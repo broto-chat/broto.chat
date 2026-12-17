@@ -18,6 +18,18 @@ describe('log seguro', () => {
     expect(t).toContain('smtp.exemplo.com')
   })
 
+  test('oculta token de bot, token fino do GitHub e chave do Google', () => {
+    const bot = `123456789:${falso(35)}`
+    const t = redige(`POST https://api.telegram.org/bot${bot}/sendMessage falhou`)
+    expect(t).not.toContain(bot)
+    expect(t).toContain('api.telegram.org')
+    const pat = `github_pat_${falso(40)}`
+    expect(redige(`git falhou com ${pat}`)).not.toContain(pat)
+    const google = `AIza${falso(35)}`
+    expect(redige(`?key=${google}&q=1`)).not.toContain(google)
+    expect(redige(`chave ${google} recusada`)).not.toContain(google)
+  })
+
   test('mantém o texto comum', () => {
     expect(redige('canal não encontrado')).toBe('canal não encontrado')
   })

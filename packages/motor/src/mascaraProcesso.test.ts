@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Banco } from '@broto/db'
-import { mascaraDoProcesso } from './ferramentas'
+import { mascaraDoProcesso } from './ferramentas/processos'
 
 const TOKEN = 'ghs_TokenDeMentiraDoTime1234567890'
 

@@ -1,3 +1,4 @@
+import { mascaraValores } from '@broto/tipos'
 import { SQL } from 'bun'
 
 export const MAX_LINHAS = 200
@@ -170,7 +171,7 @@ export async function consultaSoLeitura(endereco: string, consulta: string, o: O
   } catch (erro) {
     const senha = decodeURIComponent(u.password)
     let msg = (erro as Error).message ?? String(erro)
-    if (senha.length >= 3) msg = msg.split(senha).join('••••')
+    msg = mascaraValores([senha], 3)(msg)
     msg = msg.split(endereco).join('<endereço do cofre>')
     throw new Error(msg.slice(0, 600))
   } finally {

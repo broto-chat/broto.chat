@@ -34,6 +34,19 @@
   ],
   "regras": [
     {
+      "id": "mascara-segredo-so-por-funcao",
+      "padrao": "join\\('••••'\\)",
+      "arquivos": [
+        "apps/*.ts",
+        "apps/*.tsx",
+        "packages/*.ts",
+        ":!packages/tipos/src/mascaraSegredos.ts",
+        ":!*.test.ts",
+        ":!*.test.tsx"
+      ],
+      "mensagem": "Valor do cofre escondido à mão deixa passar o segredo em base64, hex, percent-encoding ou quando um valor começa outro. Use mascaraValores de @broto/tipos, que troca o valor e as formas codificadas."
+    },
+    {
       "id": "env-so-no-config",
       "padrao": "process\\.env",
       "arquivos": [

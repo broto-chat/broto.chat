@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { config } from '@broto/config'
 import { Banco } from '@broto/db'
 import { pastaDoAgente, rodaNaPastaDoAgente, Zeladoria } from '@broto/motor'
-import { descreveErro } from '@broto/tipos'
+import { descreveErro, redige } from '@broto/tipos'
 import { criaApp } from './app'
 import { criaCifra, segredoMestre } from './cifra'
 import { RegistroErros } from './observabilidade'
@@ -21,13 +21,13 @@ if (process.argv[2] === 'copia') {
   try {
     Banco.copiaDe(join(c.DATA_DIR, 'broto.db'), destino)
   } catch (e) {
-    console.error(`backup failed: ${e instanceof Error ? e.message : String(e)}`)
+    console.error(`backup failed: ${redige(e instanceof Error ? e.message : String(e))}`)
     process.exit(1)
   }
   try {
     Banco.defineEstadoNoArquivo(join(c.DATA_DIR, 'broto.db'), 'copia', { em: Date.now(), destino })
   } catch (e) {
-    console.error(`backup ready, but it could not be recorded: ${e instanceof Error ? e.message : String(e)}`)
+    console.error(`backup ready, but it could not be recorded: ${redige(e instanceof Error ? e.message : String(e))}`)
   }
   console.log(`backup ready at ${destino}`)
   process.exit(0)

@@ -156,5 +156,6 @@
   "texto-solto": {
     "apps/web/src/funcoes/ajustes/SegurancaSecao.tsx": 2,
     "apps/web/src/funcoes/ajustes/SsoSecao.tsx": 2
-  }
+  },
+  "mascara-segredo-so-por-funcao": {}
 }

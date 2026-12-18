@@ -1,16 +1,16 @@
 /** A saída de um processo que recebeu o token do GitHub do time chega ao agente sem ele, em nenhuma forma. */
 import { describe, expect, test } from 'bun:test'
-import { mkdtempSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { Banco } from '@broto/db'
+import { pastaTemporaria } from '@broto/tipos/temporaria'
 import { mascaraDoProcesso } from './ferramentas/processos'
 
 const TOKEN = 'ghs_TokenDeMentiraDoTime1234567890'
 
 describe('mascaraDoProcesso', () => {
   test('esconde o token cru, em base64 e dentro do cabeçalho Basic', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'broto-mascara-'))
+    const dir = pastaTemporaria('broto-mascara-')
     try {
       const db = new Banco(join(dir, 'broto.db'))
       const esconde = await mascaraDoProcesso(
@@ -30,7 +30,7 @@ describe('mascaraDoProcesso', () => {
   })
 
   test('sem conseguir buscar o token, devolve null e a saída fica retida', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'broto-mascara-'))
+    const dir = pastaTemporaria('broto-mascara-')
     try {
       const db = new Banco(join(dir, 'broto.db'))
       const esconde = await mascaraDoProcesso(

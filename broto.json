@@ -44,7 +44,11 @@
         ":!*.test.ts",
         ":!*.test.tsx"
       ],
-      "mensagem": "Valor do cofre escondido à mão deixa passar o segredo em base64, hex, percent-encoding ou quando um valor começa outro. Use mascaraValores de @broto/tipos, que troca o valor e as formas codificadas."
+      "mensagem": "Valor do cofre escondido à mão deixa passar o segredo em base64, hex, percent-encoding ou quando um valor começa outro. Use mascaraValores de @broto/tipos, que troca o valor e as formas codificadas.",
+      "exemplos": {
+        "casa": ["texto.split(valor).join('••••')"],
+        "naoCasa": ["mascaraValores(texto, valores)", "partes.join(', ')"]
+      }
     },
     {
       "id": "env-so-no-config",

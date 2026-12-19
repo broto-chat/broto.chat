@@ -1,7 +1,8 @@
 import { Image } from 'expo-image'
 import { Stack, useLocalSearchParams } from 'expo-router'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
+import { useIntervalo } from '@/ganchos/tempo'
 import { useEstado } from '@/lib/estado'
 import { useCores } from '@/ui/tema'
 
@@ -13,14 +14,15 @@ export default function TelaDoAgente() {
   const ws = useEstado((e) => e.workspaceId)
   const [url, setUrl] = useState('')
   const [erro, setErro] = useState('')
-  useEffect(() => {
-    if (!cliente || !ws || !agente?.maquinaId) return
-    const maquina = agente.maquinaId
-    const troca = () => setUrl(cliente.urlDaTela(ws, maquina, agente.id))
-    troca()
-    const t = setInterval(troca, 2000)
-    return () => clearInterval(t)
-  }, [cliente, ws, agente?.maquinaId, agente?.id])
+  const maquina = agente?.maquinaId
+  useIntervalo(
+    () => {
+      if (cliente && ws && maquina && agente) setUrl(cliente.urlDaTela(ws, maquina, agente.id))
+    },
+    cliente && ws && maquina ? 2000 : null,
+    true,
+    [cliente, ws, maquina, agente?.id],
+  )
   return (
     <View style={[estilos.tela, { backgroundColor: cores.moldura }]}>
       <Stack.Screen options={{ title: agente ? `Tela de ${agente.nome}` : 'Tela' }} />

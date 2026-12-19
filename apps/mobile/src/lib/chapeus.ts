@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react'
 import { leEstado } from './estado'
 
 const fotosBaixadas = new Map<string, Promise<string[] | null>>()
@@ -20,20 +19,4 @@ function baixa(id: string): Promise<string[] | null> {
   return pedido
 }
 
-export function useFotosDoChapeu(id: string): string[] | null {
-  const [lista, setLista] = useState<string[] | null>(null)
-  useEffect(() => {
-    if (id === 'nenhum') {
-      setLista(null)
-      return
-    }
-    let vivo = true
-    void (fotosBaixadas.get(id) ?? baixa(id)).then((v) => {
-      if (vivo) setLista(v)
-    })
-    return () => {
-      vivo = false
-    }
-  }, [id])
-  return lista
-}
+export const fotosDoChapeu = (id: string) => fotosBaixadas.get(id) ?? baixa(id)

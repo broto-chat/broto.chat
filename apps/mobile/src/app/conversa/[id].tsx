@@ -3,19 +3,20 @@ import type { Mensagem } from '@broto/tipos'
 import { coresDeNome } from '@broto/tokens'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { router, useLocalSearchParams } from 'expo-router'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { KeyboardAvoidingView, Platform, StyleSheet, TextInput, useColorScheme, View } from 'react-native'
 import Animated, {
   FadeIn,
   FadeInDown,
   useAnimatedStyle,
   useSharedValue,
-  withSpring,
   withTiming,
   ZoomIn,
   ZoomOut,
 } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useMolaAte } from '@/ganchos/animacao'
+import { useAoAbrirConversa, useDigitacao } from '@/ganchos/conversa'
 import { agrupa } from '@/lib/agrupa'
 import { leEstado, muda, useEstado } from '@/lib/estado'
 import { abreConversa } from '@/lib/sessao'
@@ -67,8 +68,7 @@ export default function ConversaTela() {
   const itens = useMemo(() => agrupa(mensagens).reverse(), [mensagens])
   const estado = agente ? ESTADO_DO_AGENTE[agente.estado] : null
 
-  useEffect(() => {
-    if (!id) return
+  useAoAbrirConversa(id, (id) => {
     abreConversa(id)
     const { cliente, workspaceId } = leEstado()
     if (cliente && workspaceId) {
@@ -83,12 +83,12 @@ export default function ConversaTela() {
       muda((e) => ({ ...e, conversas: e.conversas.map((c) => (c.id === id ? { ...c, naoLidas: 0 } : c)) }))
     }
     return () => abreConversa(null)
-  }, [id])
+  })
 
   const agenteId = agente?.id
   const dormindo = useRef(false)
   dormindo.current = agente?.estado === 'dormindo'
-  const digitacao = useMemo(
+  const digitacao = useDigitacao(
     () =>
       criarDigitacao({
         reage: (r) => {
@@ -100,7 +100,6 @@ export default function ConversaTela() {
       }),
     [agenteId],
   )
-  useEffect(() => digitacao.para, [digitacao])
   const digita = (t: string) => {
     setTexto(t)
     if (t.trim()) digitacao.tecla()
@@ -139,9 +138,7 @@ export default function ConversaTela() {
 
   const temTexto = !!texto.trim()
   const envio = useSharedValue(0)
-  useEffect(() => {
-    envio.value = withSpring(temTexto ? 1 : 0, MOLA_TOQUE)
-  }, [temTexto, envio])
+  useMolaAte(envio, temTexto ? 1 : 0, MOLA_TOQUE)
   const botao = useAnimatedStyle(() => ({
     transform: [{ scale: 0.8 + envio.value * 0.2 }],
     opacity: withTiming(0.35 + envio.value * 0.65, { duration: 120 }),

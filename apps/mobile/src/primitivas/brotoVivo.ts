@@ -1,13 +1,5 @@
-import {
-  criarAgendador,
-  criarEventos,
-  criarReator,
-  type OpcoesReage,
-  temperamento,
-} from '@broto/mascote/comportamento'
-import type { Aviso } from '@broto/tipos'
+import { criarAgendador, criarReator, type OpcoesReage, temperamento } from '@broto/mascote/comportamento'
 import { useSyncExternalStore } from 'react'
-import { leEstado } from '../cliente/estado'
 
 const reator = criarReator()
 export const agendador = criarAgendador()
@@ -34,19 +26,6 @@ export function espiadinha(origem: string) {
     const [id, chave] = lista.splice(Math.floor(Math.random() * lista.length), 1)[0] as [string, object]
     reage(id, 'espiadinha', { prioridade: 'ocioso', so: chave })
   }
-}
-
-let aberta: string | null = null
-const eventos = criarEventos({
-  reage: (agenteId, reacao) => reage(agenteId, reacao),
-  espia: espiadinha,
-  aberta: () => aberta,
-  conversa: (id) => leEstado().conversas.find((c) => c.id === id),
-})
-
-export function reageAoAviso(a: Aviso, conversaAberta: string | null) {
-  aberta = conversaAberta
-  eventos.processa(a)
 }
 
 export const ACORDADO_MS = 15000

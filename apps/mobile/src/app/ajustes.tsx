@@ -2,11 +2,11 @@ import Constants from 'expo-constants'
 import { ScrollView, StyleSheet, View } from 'react-native'
 import { useEstado } from '@/cliente/estado'
 import { sai } from '@/cliente/sessao'
-import { LinhaAgrupada, Secao } from '@/ui/Agrupado'
-import { Broto } from '@/ui/Broto'
-import { ESPACO, LADO } from '@/ui/ritmo'
-import { Texto } from '@/ui/Texto'
-import { useAgrupado } from '@/ui/tema'
+import { LinhaAgrupada, Secao } from '@/primitivas/Agrupado'
+import { Broto } from '@/primitivas/Broto'
+import { ESPACO, LADO } from '@/primitivas/ritmo'
+import { Texto } from '@/primitivas/Texto'
+import { useAgrupado } from '@/primitivas/tema'
 
 export default function Ajustes() {
   const agrupado = useAgrupado()

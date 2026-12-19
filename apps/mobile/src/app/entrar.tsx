@@ -6,11 +6,11 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { leLinkDePareamento, motivoDoLink } from '@/cliente/link'
 import { entra } from '@/cliente/sessao'
-import { Botao } from '@/ui/Botao'
-import { Broto } from '@/ui/Broto'
-import { CANTO, ESPACO, LADO, TOQUE } from '@/ui/ritmo'
-import { Texto } from '@/ui/Texto'
-import { useCores } from '@/ui/tema'
+import { Botao } from '@/primitivas/Botao'
+import { Broto } from '@/primitivas/Broto'
+import { CANTO, ESPACO, LADO, TOQUE } from '@/primitivas/ritmo'
+import { Texto } from '@/primitivas/Texto'
+import { useCores } from '@/primitivas/tema'
 
 export default function Entrar() {
   const cores = useCores()

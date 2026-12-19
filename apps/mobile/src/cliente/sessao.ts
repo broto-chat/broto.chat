@@ -1,5 +1,5 @@
+import type { Aviso } from '@broto/tipos'
 import * as Device from 'expo-device'
-import { reageAoAviso } from '../lib/brotoVivo'
 import { ouveAvisos } from './aoVivo'
 import { criaCliente, entraComBilhete } from './api'
 import { desligaAvisos, ligaAvisos } from './avisos'
@@ -9,6 +9,11 @@ import type { Pareamento } from './link'
 
 let paraDeOuvir: (() => void) | null = null
 let conversaAberta: string | null = null
+let reacoes: ((a: Aviso, conversaAberta: string | null) => void) | null = null
+
+export const ligaReacoes = (f: (a: Aviso, conversaAberta: string | null) => void) => {
+  reacoes = f
+}
 
 export const abreConversa = (id: string | null) => {
   conversaAberta = id
@@ -34,7 +39,7 @@ async function liga(g: Guardado) {
   paraDeOuvir = ouveAvisos(cliente.urlDosAvisos(ws.id), g.sessao, {
     aoAviso: (a) => {
       muda((e) => aplicaAviso(e, a, e.pessoa?.id ?? null, conversaAberta))
-      reageAoAviso(a, conversaAberta)
+      reacoes?.(a, conversaAberta)
     },
     aoVoltar: () => void relePainel(),
     aoMudar: (aoVivo) => muda((e) => ({ ...e, aoVivo })),

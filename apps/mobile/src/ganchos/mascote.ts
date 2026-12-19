@@ -1,8 +1,4 @@
-import { agendador, marcaVivo, registraBroto } from '../lib/brotoVivo'
 import { useSincroniza } from './interno'
-
-type AlvoDoReator = Parameters<typeof registraBroto>[1]
-type AlvoDoAgendador = Parameters<typeof agendador.registra>[0]
 
 export function useConfiguracaoDoMascote<C extends Record<string, unknown>>(
   aplica: (c: C) => void,
@@ -11,24 +7,31 @@ export function useConfiguracaoDoMascote<C extends Record<string, unknown>>(
   useSincroniza(() => aplica(config), Object.values(config))
 }
 
-export function useReacoesDoMascote(
+export function useReacoesDoMascote<A>(
+  registra: (agenteId: string, alvo: A) => () => void,
   agenteId: string | undefined,
   chave: object,
-  alvo: (agenteId: string) => AlvoDoReator,
+  alvo: (agenteId: string) => A,
 ) {
-  useSincroniza(() => (agenteId ? registraBroto(agenteId, alvo(agenteId)) : undefined), [agenteId, chave])
+  useSincroniza(() => (agenteId ? registra(agenteId, alvo(agenteId)) : undefined), [agenteId, chave])
 }
 
-export function useGestosDoMascote(
+export interface Gestos<A> {
+  registra(alvo: A): () => void
+  marcaVivo(chave: object, agenteId: string): () => void
+}
+
+export function useGestosDoMascote<A>(
+  gestos: Gestos<A>,
   agenteId: string | null,
   chave: object,
-  alvo: (agenteId: string) => AlvoDoAgendador,
+  alvo: (agenteId: string) => A,
   chaves: readonly unknown[] = [],
 ) {
   useSincroniza(() => {
     if (!agenteId) return
-    const tira = marcaVivo(chave, agenteId)
-    const sai = agendador.registra(alvo(agenteId))
+    const tira = gestos.marcaVivo(chave, agenteId)
+    const sai = gestos.registra(alvo(agenteId))
     return () => {
       tira()
       sai()

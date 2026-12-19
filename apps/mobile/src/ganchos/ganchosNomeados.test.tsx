@@ -29,16 +29,17 @@ function Tela() {
   useComecaOApp(async () => conta())
   useEscondeAAbertura(true)
   useToquesDosAvisos(true, solta)
-  const fotos = useFotosDoChapeu('coroa')
+  const fotos = useFotosDoChapeu('coroa', async () => ['foto'])
   useAoAbrirConversa('c1', solta)
   const d = useDigitacao(() => ({ para: conta }), ['a'])
   useConfiguracaoDoMascote(conta, { estado: 'parado' })
   useReacoesDoMascote(
+    () => conta,
     'ag',
     chave,
-    () => ({ el: chave, toca: () => false, temperamento: () => 'calmo' }) as never,
+    () => ({}),
   )
-  useGestosDoMascote('ag', chave, () => ({}) as never)
+  useGestosDoMascote({ registra: () => conta, marcaVivo: () => conta }, 'ag', chave, () => ({}))
   useReacaoPedida('pula', conta)
   return <p>{fotos === null && d ? 'ok' : 'não'}</p>
 }

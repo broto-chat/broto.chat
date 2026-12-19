@@ -1,8 +1,10 @@
 import { useState } from 'react'
-import { fotosDoChapeu } from '../cliente/chapeus'
 import { useCarrega } from './carga'
 
-export function useFotosDoChapeu(id: string): string[] | null {
+export function useFotosDoChapeu(
+  id: string,
+  baixa: (id: string) => Promise<string[] | null>,
+): string[] | null {
   const [lista, setLista] = useState<string[] | null>(null)
   useCarrega(
     (vivo) => {
@@ -10,7 +12,7 @@ export function useFotosDoChapeu(id: string): string[] | null {
         setLista(null)
         return
       }
-      return fotosDoChapeu(id).then((v) => {
+      return baixa(id).then((v) => {
         if (vivo()) setLista(v)
       })
     },

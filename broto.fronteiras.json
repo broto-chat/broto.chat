@@ -1,10 +1,17 @@
 {
   "casca-nao-importa-funcao": {},
+  "casca-nao-importa-funcao-no-celular": {},
   "cliente-nao-importa-tela": {},
+  "cliente-nao-importa-tela-no-celular": {},
   "comum-nao-importa-funcao": {},
+  "comum-nao-importa-funcao-no-celular": {},
   "dominio-nao-importa-index": {},
   "funcao-nao-importa-funcao": {},
+  "funcao-nao-importa-funcao-no-celular": {},
   "gancho-nao-importa-tela": {},
+  "gancho-nao-importa-tela-no-celular": {},
   "primitiva-nao-importa-cliente-nem-funcao": {},
-  "principal-nao-importa-preload": {}
+  "primitiva-nao-importa-cliente-nem-funcao-no-celular": {},
+  "principal-nao-importa-preload": {},
+  "rota-so-importa-funcao-e-casca": {}
 }

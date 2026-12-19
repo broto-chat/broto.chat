@@ -132,6 +132,42 @@ describe('fronteiras entre pastas de um app', () => {
     ).toEqual(['casca-nao-importa-funcao'])
   })
 
+  test('no celular as mesmas regras valem, também pelo atalho @/', () => {
+    const conversa = 'apps/mobile/src/funcoes/conversa/Conversa.tsx'
+    expect(pegos(conversa, "import { Caixa } from '@/funcoes/caixa/Caixa'")).toEqual([
+      'funcao-nao-importa-funcao-no-celular',
+    ])
+    expect(pegos(conversa, "import { agrupa } from './agrupa'")).toEqual([])
+    expect(pegos(conversa, "import { leEstado } from '@/cliente/estado'")).toEqual([])
+    expect(
+      pegos('apps/mobile/src/primitivas/Broto.tsx', "import { leEstado } from '@/cliente/estado'"),
+    ).toEqual(['primitiva-nao-importa-cliente-nem-funcao-no-celular'])
+    expect(
+      pegos('apps/mobile/src/cliente/sessao.ts', "import { reage } from '../primitivas/brotoVivo'"),
+    ).toEqual(['cliente-nao-importa-tela-no-celular'])
+    expect(
+      pegos('apps/mobile/src/ganchos/mascote.ts', "import { Broto } from '../primitivas/Broto'"),
+    ).toEqual(['gancho-nao-importa-tela-no-celular'])
+    expect(pegos('apps/mobile/src/casca/Raiz.tsx', "import Caixa from '@/funcoes/caixa/Caixa'")).toEqual([
+      'casca-nao-importa-funcao-no-celular',
+    ])
+    expect(pegos('apps/web/src/funcoes/caixa/Caixa.tsx', "import { x } from '@/funcoes/conversa/x'")).toEqual(
+      [],
+    )
+  })
+
+  test('rota do celular só reexporta a função ou a casca', () => {
+    const rota = 'apps/mobile/src/app/caixa.tsx'
+    expect(pegos(rota, "export { default } from '@/funcoes/caixa/Caixa'")).toEqual([])
+    expect(pegos('apps/mobile/src/app/_layout.tsx', "export { default } from '@/casca/Raiz'")).toEqual([])
+    expect(pegos(rota, "import { useEstado } from '@/cliente/estado'")).toEqual([
+      'rota-so-importa-funcao-e-casca',
+    ])
+    expect(pegos(rota, "import { Texto } from '@/primitivas/Texto'")).toEqual([
+      'rota-so-importa-funcao-e-casca',
+    ])
+  })
+
   test('o processo principal do app de computador não importa o preload', () => {
     const janelas = 'apps/desktop/src/principal/janelas/janelas.ts'
     expect(pegos(janelas, "import { x } from '../../preload/app'")).toEqual(['principal-nao-importa-preload'])

@@ -12,14 +12,14 @@ import {
   View,
 } from 'react-native'
 import { leEstado, muda, useEstado } from '@/cliente/estado'
-import { Secao } from '@/ui/Agrupado'
-import { Botao } from '@/ui/Botao'
-import { BrotoDoAgente } from '@/ui/Broto'
-import { quando } from '@/ui/quando'
-import { ESPACO, LADO } from '@/ui/ritmo'
-import { ESTADO_DA_TAREFA } from '@/ui/rotulos'
-import { Texto } from '@/ui/Texto'
-import { useAgrupado, useCores } from '@/ui/tema'
+import { Secao } from '@/primitivas/Agrupado'
+import { Botao } from '@/primitivas/Botao'
+import { BrotoDoAgente } from '@/primitivas/Broto'
+import { quando } from '@/primitivas/quando'
+import { ESPACO, LADO } from '@/primitivas/ritmo'
+import { ESTADO_DA_TAREFA } from '@/primitivas/rotulos'
+import { Texto } from '@/primitivas/Texto'
+import { useAgrupado, useCores } from '@/primitivas/tema'
 
 export default function TarefaTela() {
   const { id } = useLocalSearchParams<{ id: string }>()

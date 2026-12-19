@@ -17,7 +17,7 @@ import {
   VB,
 } from '@broto/mascote'
 import { type Agente, CHAPEUS_BROTO, ESTADO_BROTO, type EstadoAgente } from '@broto/tipos'
-import { useId, useMemo, useRef, useState } from 'react'
+import { createContext, useContext, useId, useMemo, useRef, useState } from 'react'
 import { type GestureResponderEvent, Pressable } from 'react-native'
 import Animated, {
   Easing,
@@ -55,13 +55,21 @@ import { agoraEmSegundos, useQuadrosDoMascote } from '@/ganchos/quadros'
 import { useDepois } from '@/ganchos/tempo'
 import {
   acorda as acordaAgente,
+  agendador,
+  marcaVivo,
   reage as reageAgente,
+  registraBroto,
   temperamento,
   ultimoEvento,
   useAcordado,
-} from '@/lib/brotoVivo'
+} from './brotoVivo'
 
 export { acordaAgente as acorda, reageAgente as reage }
+
+export const FotosDoChapeu = createContext<(id: string) => Promise<string[] | null>>(() =>
+  Promise.resolve(null),
+)
+const gestos = { registra: agendador.registra, marcaVivo }
 
 function pinta(c: Cor, tom: Tons): string {
   switch (c) {
@@ -309,7 +317,7 @@ export function Broto({
   const acessorio = (CHAPEUS_BROTO as readonly string[]).includes(chapeu ?? '')
     ? (chapeu as string)
     : 'nenhum'
-  const fotos = useFotosDoChapeu(acessorio)
+  const fotos = useFotosDoChapeu(acessorio, useContext(FotosDoChapeu))
   const leve = tamanho <= 40
   const tom = useMemo(() => {
     const c = COLOR_BY_ID.get(cor) ?? COLOR_BY_ID.get(DEFAULT_COLOR)
@@ -386,12 +394,13 @@ export function Broto({
   }
   const tocaRef = useRef(toca)
   tocaRef.current = toca
-  useReacoesDoMascote(agenteId, chave, (id) => ({
+  useReacoesDoMascote(registraBroto, agenteId, chave, (id) => ({
     el: chave,
     toca: (r) => tocaRef.current(r),
     temperamento: () => temperamento(id, config.current.expressao),
   }))
   useGestosDoMascote(
+    gestos,
     agenteId && tamanho >= 24 && !congelado ? agenteId : null,
     chave,
     (agenteId) => ({

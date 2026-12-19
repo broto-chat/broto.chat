@@ -50,6 +50,17 @@ mudar lógica.
 
 1. `cliente/`: o que fala com o servidor ou guarda estado durável (`api`, `estado`, `sessao`, `cofre`,
    `aoVivo`, `avisos`, `chapeus`, `link` do pareamento e `rotaDoAviso`), com os testes.
+2. `primitivas/`: todo o `ui/`, que já era peça sem dado (`Botao`, `Texto`, `Vidro`, `Pressionavel`,
+   `tema`, `escala`, `ritmo`, o Broto e companhia). Dois ajustes, como na web, para a primitiva não ler o
+   cliente, sem mudar o que aparece:
+   - O estado vivo do mascote (reator, agendador, acordados, espiadinha) foi para
+     `primitivas/brotoVivo.ts`. A parte que lia o estado (os eventos do mascote a cada aviso) foi para
+     `casca/mascoteNoEstado.ts`: a sessão expõe `ligaReacoes(f)`, chamado no mesmo ponto e com o mesmo
+     aviso de antes, e a raiz liga os dois ao carregar.
+   - O Broto pega a busca das fotos do chapéu de um contexto, `FotosDoChapeu`, que a raiz preenche com
+     `fotosDoChapeu` do cliente. Sem o contexto (testes), não há foto, como sem servidor.
+   - Os ganchos do mascote recebem o reator e o agendador por parâmetro, como na web, para o gancho não
+     importar primitiva.
 
 ## Consequências
 

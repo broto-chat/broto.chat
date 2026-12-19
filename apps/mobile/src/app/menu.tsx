@@ -13,12 +13,12 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useEstado } from '@/cliente/estado'
 import { useTransicaoAte } from '@/ganchos/animacao'
-import { Broto } from '@/ui/Broto'
-import { SAIDA, TEMPO } from '@/ui/movimento'
-import { Pressionavel } from '@/ui/Pressionavel'
-import { ESPACO, LADO } from '@/ui/ritmo'
-import { Texto } from '@/ui/Texto'
-import { useCores } from '@/ui/tema'
+import { Broto } from '@/primitivas/Broto'
+import { SAIDA, TEMPO } from '@/primitivas/movimento'
+import { Pressionavel } from '@/primitivas/Pressionavel'
+import { ESPACO, LADO } from '@/primitivas/ritmo'
+import { Texto } from '@/primitivas/Texto'
+import { useCores } from '@/primitivas/tema'
 
 type Icone = ComponentProps<typeof Ionicons>['name']
 

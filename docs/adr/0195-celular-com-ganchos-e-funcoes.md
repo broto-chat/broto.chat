@@ -61,6 +61,16 @@ mudar lógica.
      `fotosDoChapeu` do cliente. Sem o contexto (testes), não há foto, como sem servidor.
    - Os ganchos do mascote recebem o reator e o agendador por parâmetro, como na web, para o gancho não
      importar primitiva.
+3. `funcoes/<funcao>/`: uma pasta por tela (`inicio`, `caixa`, `conversa`, `agentes`, `agente`,
+   `tarefas`, `tarefa`, `tela`, `ajustes`, `entrar`, `menu`), com o que só ela usa (o `agrupa` da
+   conversa). O expo-router acha as telas pelos arquivos de `app/`, então `app/` fica, só com rotas
+   finas: cada uma reexporta a tela da sua função (`export { default } from '@/funcoes/caixa/Caixa'`).
+4. `casca/`: a raiz (`Raiz.tsx`, que era o `_layout`: a pilha de telas, a abertura, a sessão, os toques
+   nos avisos e o contexto das fotos do chapéu) e a ligação do mascote ao estado. O `_layout` de
+   `app/` reexporta a raiz.
+
+Não houve `comum/`: nenhuma peça com dado é usada por mais de uma tela. Quando houver, ela vai para lá,
+como na web.
 
 ## Consequências
 

@@ -36,6 +36,10 @@ trabalho; a parte que roda isolada (`comecaCarga`, `comecaIntervalo`, `comecaDep
   arquivo na regra `alocacao-no-quadro`, e a exceção da `remendo-de-ordem` (o `requestAnimationFrame`
   legítimo) passou a apontar para ele. Quem entra e sai do laço é o gancho, num arquivo sem o sufixo.
 - `lib/chapeus.ts` ficou só com a busca (`fotosDoChapeu`); o estado do chapéu na tela é do gancho.
+- Os testes rodam todos num processo do `bun test`, e o primeiro `mock.module('react-native')` fixa
+  quais nomes o módulo exporta; os seguintes só trocam os valores. Por isso todo mock de `react-native`
+  nos testes do celular declara as mesmas chaves (`Platform`, `AppState`, `Animated`), senão o teste
+  quebra conforme a ordem dos arquivos.
 - Os testes de render usam `react-dom/server`, que já era dependência do celular; entrou só o
   `@types/react-dom` de desenvolvimento, na mesma versão da web.
 

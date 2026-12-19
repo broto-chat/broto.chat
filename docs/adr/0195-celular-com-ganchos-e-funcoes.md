@@ -72,6 +72,21 @@ mudar lógica.
 Não houve `comum/`: nenhuma peça com dado é usada por mais de uma tela. Quando houver, ela vai para lá,
 como na web.
 
+### Regras
+
+- As regras de pasta do ADR 0157 valem para o celular em `REGRAS_DE_PASTA`, com o sufixo
+  `-no-celular`: função não importa função, a casca nem `app/`; primitiva não importa cliente, função,
+  `comum/`, casca nem `app/`; cliente e ganchos não importam tela; `comum/` não importa função; a
+  casca não importa função. A regra nova `rota-so-importa-funcao-e-casca` barra `app/` de importar
+  cliente, primitivas, `comum/` e ganchos, e o teste `scripts/rotas-do-celular.test.ts` confere que
+  cada rota é uma linha que reexporta a sua função (`index` é o `inicio`) e que o `_layout` reexporta a
+  casca. Catracas vazias.
+- O celular importa pelo atalho `@/` (`tsconfig`), que a fronteira das pastas não lia: só seguia import
+  relativo. Ela passou a resolver o atalho pelo app (`ATALHOS_DE_IMPORT`).
+- A regra `fora-da-estrutura` cobre `apps/mobile/src`: só `app/`, `funcoes/`, `cliente/`,
+  `primitivas/`, `comum/`, `ganchos/` e `casca/`. O que o Expo exige na raiz do app (`expo-env.d.ts`,
+  `app.config.ts`) fica fora de `src` e da regra.
+
 ## Consequências
 
 - A catraca de `sem-useeffect` ficou vazia, e a mensagem da regra aponta a pasta do celular.

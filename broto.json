@@ -406,16 +406,19 @@
     {
       "id": "fora-da-estrutura",
       "tipo": "arquivo",
-      "padrao": "^apps/web/src/(?!(casca|cliente|comum|demo|funcoes|ganchos|primitivas)/|[^/]+\\.css$|[^/]+\\.d\\.ts$|main\\.tsx$)|^apps/desktop/src/(?!(principal|preload)/)",
-      "arquivos": ["apps/web/src", "apps/desktop/src"],
-      "mensagem": "Arquivo fora da estrutura (ADR 0157 e 0167). Na web, cada coisa mora numa pasta que diz o que ela pode fazer: funcoes/<funcao>, cliente, primitivas, comum, ganchos, casca ou demo; na raiz só main.tsx, .css e .d.ts. No app de computador, principal/<responsabilidade> ou preload. Pasta nova de camada pede ADR e regra de fronteira.",
+      "padrao": "^apps/web/src/(?!(casca|cliente|comum|demo|funcoes|ganchos|primitivas)/|[^/]+\\.css$|[^/]+\\.d\\.ts$|main\\.tsx$)|^apps/desktop/src/(?!(principal|preload)/)|^apps/mobile/src/(?!(app|casca|cliente|comum|funcoes|ganchos|primitivas)/)",
+      "arquivos": ["apps/web/src", "apps/desktop/src", "apps/mobile/src"],
+      "mensagem": "Arquivo fora da estrutura (ADR 0157 e 0167). Na web, cada coisa mora numa pasta que diz o que ela pode fazer: funcoes/<funcao>, cliente, primitivas, comum, ganchos, casca ou demo; na raiz só main.tsx, .css e .d.ts. No app de computador, principal/<responsabilidade> ou preload. No app de celular, app/ só com as rotas finas que o expo-router pede, e o resto em funcoes/<funcao>, cliente, primitivas, comum, ganchos ou casca. Pasta nova de camada pede ADR e regra de fronteira.",
       "exemplos": {
         "casa": [
           "apps/web/src/telas/Caixa.tsx",
           "apps/web/src/ui/Botao.tsx",
           "apps/web/src/util.ts",
           "apps/desktop/src/main.ts",
-          "apps/desktop/src/notch/janela.ts"
+          "apps/desktop/src/notch/janela.ts",
+          "apps/mobile/src/lib/api.ts",
+          "apps/mobile/src/ui/Botao.tsx",
+          "apps/mobile/src/util.ts"
         ],
         "naoCasa": [
           "apps/web/src/funcoes/caixa/Caixa.tsx",
@@ -425,7 +428,11 @@
           "apps/web/src/broto.d.ts",
           "apps/desktop/src/principal/inicio/main.ts",
           "apps/desktop/src/preload/app.ts",
-          "apps/server/src/x.ts"
+          "apps/server/src/x.ts",
+          "apps/mobile/src/app/conversa/[id].tsx",
+          "apps/mobile/src/funcoes/caixa/Caixa.tsx",
+          "apps/mobile/src/ganchos/quadros.quente.ts",
+          "apps/mobile/expo-env.d.ts"
         ]
       }
     }

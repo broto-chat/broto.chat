@@ -200,6 +200,79 @@ export const REGRAS_DE_PASTA: RegraDePasta[] = [
       'A casca acha as funções pela lista gerada (funcoes/indice.ts, bun run funcoes). O que a função põe na casca vai no rota.tsx dela (faixas, fundo, useNaCasca); o que a casca e uma função usam vai para comum/.',
   },
   {
+    id: 'funcao-nao-importa-funcao-no-celular',
+    de: 'apps/mobile/src/funcoes/*/',
+    naoImporta: ['apps/mobile/src/funcoes/*/', 'apps/mobile/src/casca/', 'apps/mobile/src/app/'],
+    mensagem:
+      'No celular, uma função não importa outra, nem a casca, nem as rotas de app/. O que as duas usam vai para cliente/, primitivas/, ganchos/ ou comum/.',
+  },
+  {
+    id: 'primitiva-nao-importa-cliente-nem-funcao-no-celular',
+    de: 'apps/mobile/src/primitivas/',
+    naoImporta: [
+      'apps/mobile/src/cliente/',
+      'apps/mobile/src/funcoes/',
+      'apps/mobile/src/comum/',
+      'apps/mobile/src/casca/',
+      'apps/mobile/src/app/',
+    ],
+    mensagem:
+      'No celular, primitiva é peça de tela sem dado do app: recebe tudo por props ou por um contexto que a casca preenche.',
+  },
+  {
+    id: 'cliente-nao-importa-tela-no-celular',
+    de: 'apps/mobile/src/cliente/',
+    naoImporta: [
+      'apps/mobile/src/funcoes/',
+      'apps/mobile/src/primitivas/',
+      'apps/mobile/src/ganchos/',
+      'apps/mobile/src/comum/',
+      'apps/mobile/src/casca/',
+      'apps/mobile/src/app/',
+    ],
+    mensagem:
+      'No celular, o cliente (api, estado, sessão, avisos) não conhece tela. A tela é que lê o cliente; o que o cliente avisa à tela sai por uma função de ligar, como ligaReacoes.',
+  },
+  {
+    id: 'gancho-nao-importa-tela-no-celular',
+    de: 'apps/mobile/src/ganchos/',
+    naoImporta: [
+      'apps/mobile/src/funcoes/',
+      'apps/mobile/src/primitivas/',
+      'apps/mobile/src/comum/',
+      'apps/mobile/src/casca/',
+      'apps/mobile/src/app/',
+    ],
+    mensagem:
+      'No celular, gancho serve a qualquer tela e não conhece nenhuma. O que vem de uma peça (o reator do mascote, a busca do chapéu) chega por parâmetro.',
+  },
+  {
+    id: 'comum-nao-importa-funcao-no-celular',
+    de: 'apps/mobile/src/comum/',
+    naoImporta: ['apps/mobile/src/funcoes/', 'apps/mobile/src/casca/', 'apps/mobile/src/app/'],
+    mensagem:
+      'No celular, comum/ é a peça com dado que mais de uma função usa e não conhece nenhuma. O que é de uma função só fica na pasta dela.',
+  },
+  {
+    id: 'casca-nao-importa-funcao-no-celular',
+    de: 'apps/mobile/src/casca/',
+    naoImporta: ['apps/mobile/src/funcoes/*/', 'apps/mobile/src/app/'],
+    mensagem:
+      'No celular, o expo-router acha as telas pelos arquivos de app/; a casca não importa função. O que a casca e uma função usam vai para comum/.',
+  },
+  {
+    id: 'rota-so-importa-funcao-e-casca',
+    de: 'apps/mobile/src/app/',
+    naoImporta: [
+      'apps/mobile/src/cliente/',
+      'apps/mobile/src/primitivas/',
+      'apps/mobile/src/comum/',
+      'apps/mobile/src/ganchos/',
+    ],
+    mensagem:
+      'Rota em app/ é fina: só reexporta a tela da sua função (funcoes/<funcao>/) ou a raiz da casca. A tela, o dado e os ganchos moram na função.',
+  },
+  {
     id: 'principal-nao-importa-preload',
     de: 'apps/desktop/src/principal/',
     naoImporta: ['apps/desktop/src/preload/'],
@@ -215,6 +288,15 @@ export const REGRAS_DE_PASTA: RegraDePasta[] = [
 ]
 
 const ARQUIVO_CATRACA_DE_PASTAS = 'broto.fronteiras.json'
+
+export const ATALHOS_DE_IMPORT: Record<string, string> = { 'apps/mobile/': 'apps/mobile/src/' }
+
+export function caminhoDoImport(arquivo: string, especificador: string): string | undefined {
+  if (especificador.startsWith('.')) return normalize(join(dirname(arquivo), especificador))
+  if (!especificador.startsWith('@/')) return undefined
+  const app = Object.keys(ATALHOS_DE_IMPORT).find((a) => arquivo.startsWith(a))
+  return app ? normalize(`${ATALHOS_DE_IMPORT[app]}${especificador.slice(2)}`) : undefined
+}
 
 const padraoDePasta = (p: string) =>
   new RegExp(`^${p.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^/]+')}`)
@@ -247,8 +329,9 @@ export function verificarPastas(
   texto.split('\n').forEach((linha, i) => {
     const m = LINHA_DE_IMPORT.exec(linha)
     const especificador = m?.[1] ?? m?.[2] ?? m?.[3]
-    if (!especificador?.startsWith('.')) return
-    const alvo = normalize(join(dirname(arquivo), especificador)).replace(/\.(tsx?|m?js)$/, '')
+    const caminho = especificador ? caminhoDoImport(arquivo, especificador) : undefined
+    if (!caminho) return
+    const alvo = caminho.replace(/\.(tsx?|m?js)$/, '')
     const ehArquivo = modulos?.has(alvo) ?? false
     for (const { r, origem } of aplicaveis)
       if (quebraDePasta(r, origem, alvo, ehArquivo))

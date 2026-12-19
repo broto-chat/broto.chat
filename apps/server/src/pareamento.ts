@@ -2,16 +2,13 @@ import { hash } from './auth'
 
 export const VALIDADE_PAREAMENTO_MS = 2 * 60_000
 export const DURACAO_SESSAO_CELULAR_MS = 30 * 24 * 3600_000
-const MAXIMO_DE_QR_VALENDO_POR_PESSOA = 5
 
 export class BilhetesDePareamento {
   private porHash = new Map<string, { pessoaId: string; ate: number }>()
 
   emite(pessoaId: string): string {
     this.limpa()
-    const meus = [...this.porHash].filter(([, v]) => v.pessoaId === pessoaId)
-    for (const [h] of meus.slice(0, Math.max(0, meus.length - (MAXIMO_DE_QR_VALENDO_POR_PESSOA - 1))))
-      this.porHash.delete(h)
+    this.cancelaDe(pessoaId)
     const t = `pc_${Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64url')}`
     this.porHash.set(hash(t), { pessoaId, ate: Date.now() + VALIDADE_PAREAMENTO_MS })
     return t

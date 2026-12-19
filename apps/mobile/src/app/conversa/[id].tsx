@@ -15,11 +15,11 @@ import Animated, {
   ZoomOut,
 } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { leEstado, muda, useEstado } from '@/cliente/estado'
+import { abreConversa } from '@/cliente/sessao'
 import { useMolaAte } from '@/ganchos/animacao'
 import { useAoAbrirConversa, useDigitacao } from '@/ganchos/conversa'
 import { agrupa } from '@/lib/agrupa'
-import { leEstado, muda, useEstado } from '@/lib/estado'
-import { abreConversa } from '@/lib/sessao'
 import { BotaoRedondo } from '@/ui/BotaoRedondo'
 import { acorda, BrotoDoAgente, reage } from '@/ui/Broto'
 import { EsqueletoDeLista } from '@/ui/Esqueleto'

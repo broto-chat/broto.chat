@@ -43,6 +43,14 @@ trabalho; a parte que roda isolada (`comecaCarga`, `comecaIntervalo`, `comecaDep
 - Os testes de render usam `react-dom/server`, que já era dependência do celular; entrou só o
   `@types/react-dom` de desenvolvimento, na mesma versão da web.
 
+### Pastas por função
+
+O celular segue as pastas da web (ADR 0167), com os mesmos nomes, em PRs pequenos, por `git mv` sem
+mudar lógica.
+
+1. `cliente/`: o que fala com o servidor ou guarda estado durável (`api`, `estado`, `sessao`, `cofre`,
+   `aoVivo`, `avisos`, `chapeus`, `link` do pareamento e `rotaDoAviso`), com os testes.
+
 ## Consequências
 
 - A catraca de `sem-useeffect` ficou vazia, e a mensagem da regra aponta a pasta do celular.

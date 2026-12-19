@@ -17,8 +17,8 @@ import {
   VB,
 } from '@broto/mascote'
 import { type Agente, CHAPEUS_BROTO, ESTADO_BROTO, type EstadoAgente } from '@broto/tipos'
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
-import { AppState, type GestureResponderEvent, Pressable } from 'react-native'
+import { useId, useMemo, useRef, useState } from 'react'
+import { type GestureResponderEvent, Pressable } from 'react-native'
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -44,59 +44,24 @@ import Svg, {
   RadialGradient,
   Stop,
 } from 'react-native-svg'
+import { useFotosDoChapeu } from '@/ganchos/chapeu'
+import {
+  useConfiguracaoDoMascote,
+  useGestosDoMascote,
+  useReacaoPedida,
+  useReacoesDoMascote,
+} from '@/ganchos/mascote'
+import { agoraEmSegundos, useQuadrosDoMascote } from '@/ganchos/quadros'
+import { useDepois } from '@/ganchos/tempo'
 import {
   acorda as acordaAgente,
-  agendador,
-  marcaVivo,
   reage as reageAgente,
-  registraBroto,
   temperamento,
   ultimoEvento,
   useAcordado,
 } from '@/lib/brotoVivo'
-import { useFotosDoChapeu } from '@/lib/chapeus'
 
 export { acordaAgente as acorda, reageAgente as reage }
-
-type Ouvinte = { f: (t: number) => void; passo: number; ultimo: number }
-const ouvintes = new Set<Ouvinte>()
-const INICIO = Date.now()
-let laco: number | null = null
-let ativo = AppState.currentState !== 'background'
-
-function quadro() {
-  laco = null
-  if (!ativo || ouvintes.size === 0) return
-  const agora = Date.now() - INICIO
-  for (const o of ouvintes)
-    if (agora - o.ultimo >= o.passo) {
-      o.ultimo = agora
-      o.f(agora / 1000)
-    }
-  laco = requestAnimationFrame(quadro)
-}
-const liga = () => {
-  if (laco === null && ativo && ouvintes.size) laco = requestAnimationFrame(quadro)
-}
-AppState.addEventListener('change', (s) => {
-  ativo = s !== 'background'
-  liga()
-})
-const agoraEmSegundos = () => (Date.now() - INICIO) / 1000
-
-function useRelogio(f: (t: number) => void, fps: number, ligado: boolean) {
-  const ref = useRef(f)
-  ref.current = f
-  useEffect(() => {
-    if (!ligado) return
-    const o: Ouvinte = { f: (t) => ref.current(t), passo: 1000 / fps - 2, ultimo: 0 }
-    ouvintes.add(o)
-    liga()
-    return () => {
-      ouvintes.delete(o)
-    }
-  }, [fps, ligado])
-}
 
 function pinta(c: Cor, tom: Tons): string {
   switch (c) {
@@ -358,19 +323,22 @@ export function Broto({
 
   const config = useRef({ estado, tamanho, expressao })
   config.current = { estado, tamanho, expressao }
-  useEffect(() => {
-    p.configura(
-      {
-        estado: ESTADO_BROTO[estado] ?? 'idle',
-        expressao: expressao ?? 'neutre',
-        acessorio,
-        semente: agenteId ?? 0,
-        olhar: olhar ?? '',
-      },
-      agoraEmSegundos(),
-    )
-    if (congelado) setQ(p.amostra(agoraEmSegundos()))
-  }, [p, estado, expressao, acessorio, agenteId, olhar, congelado])
+  useConfiguracaoDoMascote(
+    (c) => {
+      p.configura(
+        {
+          estado: ESTADO_BROTO[c.estado] ?? 'idle',
+          expressao: c.expressao ?? 'neutre',
+          acessorio: c.acessorio,
+          semente: c.agenteId ?? 0,
+          olhar: c.olhar ?? '',
+        },
+        agoraEmSegundos(),
+      )
+      if (c.congelado) setQ(p.amostra(agoraEmSegundos()))
+    },
+    { estado, expressao, acessorio, agenteId, olhar, congelado },
+  )
 
   const menos = useReducedMotion()
   const sx = useSharedValue(1)
@@ -399,7 +367,7 @@ export function Broto({
     transform: [{ translateY: ty.value }, { scaleX: sx.value }, { scaleY: sy.value }],
   }))
 
-  useRelogio(
+  useQuadrosDoMascote(
     (t) => {
       const forca = p.pulo()
       if (forca) pula(forca)
@@ -418,18 +386,15 @@ export function Broto({
   }
   const tocaRef = useRef(toca)
   tocaRef.current = toca
-  useEffect(() => {
-    if (!agenteId) return
-    return registraBroto(agenteId, {
-      el: chave,
-      toca: (r) => tocaRef.current(r),
-      temperamento: () => temperamento(agenteId, config.current.expressao),
-    })
-  }, [agenteId, chave])
-  useEffect(() => {
-    if (!agenteId || tamanho < 24 || congelado) return
-    const tira = marcaVivo(chave, agenteId)
-    const sai = agendador.registra({
+  useReacoesDoMascote(agenteId, chave, (id) => ({
+    el: chave,
+    toca: (r) => tocaRef.current(r),
+    temperamento: () => temperamento(id, config.current.expressao),
+  }))
+  useGestosDoMascote(
+    agenteId && tamanho >= 24 && !congelado ? agenteId : null,
+    chave,
+    (agenteId) => ({
       temperamento: () => temperamento(agenteId, config.current.expressao),
       estado: () => ({
         congelado: false,
@@ -450,24 +415,20 @@ export function Broto({
         )
           reageAgente(agenteId, id, { prioridade: 'ocioso', so: chave })
       },
-    })
-    return () => {
-      tira()
-      sai()
-    }
-  }, [agenteId, tamanho, congelado, chave])
-  useEffect(() => {
-    if (!agenteId || !interativo || tamanho < 40 || jaOlhouASala) return
-    const t = setTimeout(() => {
-      if (jaOlhouASala) return
+    }),
+    [tamanho],
+  )
+  const olhaASala = agenteId && interativo && tamanho >= 40 && !jaOlhouASala ? agenteId : null
+  useDepois(
+    () => {
+      if (jaOlhouASala || !olhaASala) return
       jaOlhouASala = true
-      reageAgente(agenteId, 'varre-sala', { prioridade: 'ocioso', so: chave })
-    }, 900)
-    return () => clearTimeout(t)
-  }, [agenteId, interativo, tamanho, chave])
-  useEffect(() => {
-    if (reacao) tocaRef.current(reacao)
-  }, [reacao])
+      reageAgente(olhaASala, 'varre-sala', { prioridade: 'ocioso', so: chave })
+    },
+    olhaASala ? 900 : null,
+    [olhaASala, interativo, tamanho],
+  )
+  useReacaoPedida(reacao, (r) => tocaRef.current(r))
 
   const toquesBravo = useRef<number[]>([])
   const aponta = (e: GestureResponderEvent) => {

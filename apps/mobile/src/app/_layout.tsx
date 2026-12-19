@@ -1,10 +1,10 @@
 import { Stack } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
 import { StatusBar } from 'expo-status-bar'
-import { useEffect } from 'react'
 import { Platform } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
+import { useComecaOApp, useEscondeAAbertura, useToquesDosAvisos } from '@/ganchos/app'
 import { ouveToques } from '@/lib/avisos'
 import { useEstado } from '@/lib/estado'
 import { comeca } from '@/lib/sessao'
@@ -19,13 +19,9 @@ export default function Raiz() {
   const opcoes = useOpcoesDeTela()
   const carregando = useEstado((e) => e.carregando)
   const entrou = useEstado((e) => !!e.cliente)
-  useEffect(() => {
-    void comeca()
-  }, [])
-  useEffect(() => {
-    if (!carregando) void SplashScreen.hideAsync().catch(() => {})
-  }, [carregando])
-  useEffect(() => (entrou ? ouveToques() : undefined), [entrou])
+  useComecaOApp(comeca)
+  useEscondeAAbertura(!carregando)
+  useToquesDosAvisos(entrou, ouveToques)
   if (carregando) return null
   const ios = Platform.OS === 'ios'
   const folha = {

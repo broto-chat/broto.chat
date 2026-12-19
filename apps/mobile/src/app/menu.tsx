@@ -2,7 +2,6 @@ import { escuro } from '@broto/tokens'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { router } from 'expo-router'
 import type { ComponentProps } from 'react'
-import { useEffect } from 'react'
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native'
 import Animated, {
   runOnJS,
@@ -12,6 +11,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useTransicaoAte } from '@/ganchos/animacao'
 import { useEstado } from '@/lib/estado'
 import { Broto } from '@/ui/Broto'
 import { SAIDA, TEMPO } from '@/ui/movimento'
@@ -38,9 +38,7 @@ export default function Menu() {
     (e) => e.agentes.filter((a) => a.estado === 'trabalhando' || a.estado === 'pensando').length,
   )
 
-  useEffect(() => {
-    aberta.value = withTiming(1, { duration: menos ? 0 : TEMPO.folha, easing: SAIDA })
-  }, [aberta, menos])
+  useTransicaoAte(aberta, 1, { duration: menos ? 0 : TEMPO.folha, easing: SAIDA })
 
   const fecha = (depois?: () => void) => {
     aberta.value = withTiming(0, { duration: menos ? 0 : TEMPO.rapido, easing: SAIDA }, (ok) => {

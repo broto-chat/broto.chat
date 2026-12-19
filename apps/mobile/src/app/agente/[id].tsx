@@ -1,8 +1,9 @@
 import type { Execucao } from '@broto/tipos'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { router, Stack, useLocalSearchParams } from 'expo-router'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { ScrollView, StyleSheet, View } from 'react-native'
+import { useCarrega } from '@/ganchos/carga'
 import { leEstado, useEstado } from '@/lib/estado'
 import { LinhaAgrupada, Secao } from '@/ui/Agrupado'
 import { Botao } from '@/ui/Botao'
@@ -20,7 +21,7 @@ export default function AgenteTela() {
   const agente = useEstado((e) => e.agentes.find((a) => a.id === id))
   const conversa = useEstado((e) => e.conversas.find((c) => c.tipo === 'direta' && c.agenteId === id))
   const [execucoes, setExecucoes] = useState<Execucao[] | null>(null)
-  useEffect(() => {
+  useCarrega(() => {
     const { cliente, workspaceId } = leEstado()
     if (!cliente || !workspaceId || !id) return
     void cliente

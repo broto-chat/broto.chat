@@ -1,21 +1,11 @@
-import { useEffect, useRef } from 'react'
 import { Animated, StyleSheet, View } from 'react-native'
+import { usePulso } from '../ganchos/animacao'
 import { AVATAR_LISTA, ESPACO, LADO, LINHA_LISTA } from './ritmo'
 import { useCores } from './tema'
 
 export function EsqueletoDeLista({ linhas = 6 }: { linhas?: number }) {
   const cores = useCores()
-  const pulso = useRef(new Animated.Value(0.5)).current
-  useEffect(() => {
-    const a = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulso, { toValue: 1, duration: 700, useNativeDriver: true }),
-        Animated.timing(pulso, { toValue: 0.5, duration: 700, useNativeDriver: true }),
-      ]),
-    )
-    a.start()
-    return () => a.stop()
-  }, [pulso])
+  const pulso = usePulso(0.5, 1, 700)
   return (
     <Animated.View style={{ opacity: pulso }} accessibilityLabel="Carregando">
       {Array.from({ length: linhas }, (_, i) => (

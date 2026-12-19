@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test'
 
 const cofreDoAparelho = new Map<string, string>()
 
-mock.module('react-native', () => ({ Platform: { OS: 'ios' } }))
+mock.module('react-native', () => ({ Platform: { OS: 'ios' }, AppState: {}, Animated: {} }))
 mock.module('expo-secure-store', () => ({
   getItemAsync: async (k: string) => cofreDoAparelho.get(k) ?? null,
   setItemAsync: async (k: string, v: string) => {

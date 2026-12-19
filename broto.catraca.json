@@ -98,17 +98,7 @@
   },
   "adr-citado-no-codigo": {},
   "seletor-instavel": {},
-  "sem-useeffect": {
-    "apps/mobile/src/app/_layout.tsx": 3,
-    "apps/mobile/src/app/agente/[id].tsx": 1,
-    "apps/mobile/src/app/caixa.tsx": 1,
-    "apps/mobile/src/app/conversa/[id].tsx": 3,
-    "apps/mobile/src/app/menu.tsx": 1,
-    "apps/mobile/src/app/tela/[agente].tsx": 1,
-    "apps/mobile/src/lib/chapeus.ts": 1,
-    "apps/mobile/src/ui/Broto.tsx": 6,
-    "apps/mobile/src/ui/Esqueleto.tsx": 1
-  },
+  "sem-useeffect": {},
   "gancho-generico-so-em-ganchos": {},
   "rota-fora-da-pasta": {},
   "todo-sem-dono": {},

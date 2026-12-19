@@ -1,9 +1,10 @@
 import { type Aprovacao, type ItemCaixa, SEGURAR_MIN_MS } from '@broto/tipos'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { router, useFocusEffect } from 'expo-router'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Pressable, RefreshControl, SectionList, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useCarrega } from '@/ganchos/carga'
 import { leEstado, muda, useEstado } from '@/lib/estado'
 import { Botao } from '@/ui/Botao'
 import { BotaoRedondo } from '@/ui/BotaoRedondo'
@@ -59,9 +60,7 @@ export default function Caixa() {
     }, [le]),
   )
   const pedidosEEstados = aprovacoes.map((a) => `${a.id}:${a.estado}`).join()
-  useEffect(() => {
-    if (pedidosEEstados !== null) void le()
-  }, [pedidosEEstados, le])
+  useCarrega(() => le(), [pedidosEEstados])
 
   const decide = async (ap: Aprovacao, decisao: 'aprovada' | 'recusada', segurouMs?: number) => {
     const { cliente, workspaceId } = leEstado()

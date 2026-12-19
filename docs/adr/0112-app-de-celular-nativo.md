@@ -21,3 +21,10 @@ No celular, o broto era o app web instalável (PWA): aviso por Web Push (ADR 007
 - Sem cookie no app, o pedido do app não depende de CORS nem de cookie de terceiro; a proteção contra CSRF segue sendo o corpo JSON.
 - Publicar nas lojas pede contas de desenvolvedor da Apple e do Google; até lá, o Android instala um APK de teste.
 - Mais dependências (Expo, React Native e o cliente de SSE), todas com licença compatível.
+
+## Só o último QR vale (19/12/2026)
+
+Cada QR de pareamento vale 2 minutos, uma vez só, e entrega uma sessão de 30 dias. Gerar um QR novo
+cancela os anteriores da mesma pessoa: um QR antigo que ficou num print ou à vista na tela deixa de
+entrar na conta. Antes, até 5 valiam juntos. O custo é só que, com o pareamento aberto em duas abas,
+vale o QR da mais recente.

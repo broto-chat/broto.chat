@@ -1,7 +1,7 @@
 import { router } from 'expo-router'
 import { SectionList, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useEstado } from '@/lib/estado'
+import { useEstado } from '@/cliente/estado'
 import { BotaoRedondo } from '@/ui/BotaoRedondo'
 import { LinhaDeConversa } from '@/ui/LinhaDeConversa'
 import { ESPACO, LADO } from '@/ui/ritmo'

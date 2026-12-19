@@ -11,8 +11,8 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useEstado } from '@/cliente/estado'
 import { useTransicaoAte } from '@/ganchos/animacao'
-import { useEstado } from '@/lib/estado'
 import { Broto } from '@/ui/Broto'
 import { SAIDA, TEMPO } from '@/ui/movimento'
 import { Pressionavel } from '@/ui/Pressionavel'

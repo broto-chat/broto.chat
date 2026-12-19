@@ -7,7 +7,7 @@ import {
 } from '@broto/mascote/comportamento'
 import type { Aviso } from '@broto/tipos'
 import { useSyncExternalStore } from 'react'
-import { leEstado } from './estado'
+import { leEstado } from '../cliente/estado'
 
 const reator = criarReator()
 export const agendador = criarAgendador()

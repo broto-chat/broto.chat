@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { fotosDoChapeu } from '../lib/chapeus'
+import { fotosDoChapeu } from '../cliente/chapeus'
 import { useCarrega } from './carga'
 
 export function useFotosDoChapeu(id: string): string[] | null {

@@ -2,8 +2,8 @@ import { Image } from 'expo-image'
 import { Stack, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
+import { useEstado } from '@/cliente/estado'
 import { useIntervalo } from '@/ganchos/tempo'
-import { useEstado } from '@/lib/estado'
 import { useCores } from '@/ui/tema'
 
 export default function TelaDoAgente() {

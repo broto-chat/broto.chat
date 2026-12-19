@@ -11,7 +11,7 @@ import {
   TextInput,
   View,
 } from 'react-native'
-import { leEstado, muda, useEstado } from '@/lib/estado'
+import { leEstado, muda, useEstado } from '@/cliente/estado'
 import { Secao } from '@/ui/Agrupado'
 import { Botao } from '@/ui/Botao'
 import { BrotoDoAgente } from '@/ui/Broto'

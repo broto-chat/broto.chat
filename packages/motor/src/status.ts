@@ -1,20 +1,13 @@
-/**
- * Status sem novidade: "continua parado", "sigo esperando o Enrick", "nada mudou". Sozinho ele não
- * ajuda ninguém, e repetido a cada retorno enchia as conversas (no primeiro uso real, um agente
- * mandou seis desses em duas horas). Texto que traz um fato novo nunca conta como status.
- */
-
 const PARADO =
   /\b(continua|continuam|continuo|segue|seguem|sigo|ainda|permanece|permanecem)\b[^.!?\n]{0,50}?\b(parad[oa]s?|esperando|aguardando|travad[oa]s?|bloquead[oa]s?|sem resposta|sem retorno|fora do ar|sem acesso|igua(l|is)|na mesma|pendentes?|desligad[oa]s?|caíd[oa]s?|sem previsão)/i
 const NADA_NOVO =
   /\b(nada mudou|não mudou nada|nada de novo|sem novidades?|nenhuma novidade|mesma situação|tudo igual|nada novo)\b/i
-/** sinais de que algo andou: aí é notícia, e a mensagem sai */
-const ANDOU =
+const SINAL_DE_QUE_ANDOU =
   /\b(pront[oa]s?|terminei|terminou|conclu[ií]|abri|aberto|mergead[oa]|voltou|voltaram|resolvid[oa]|resolvi|consegui|funcionou|passou|passaram|subiu|corrigi|achei|descobri|mudou para|agora (está|esta|dá|da)|PR #?\d+)\b/i
 
 export function ehStatusSemNovidade(texto: string): boolean {
   const t = texto.trim()
   if (!t || t.length > 700) return false
-  if (ANDOU.test(t)) return false
+  if (SINAL_DE_QUE_ANDOU.test(t)) return false
   return PARADO.test(t) || NADA_NOVO.test(t)
 }

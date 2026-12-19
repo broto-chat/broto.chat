@@ -102,6 +102,22 @@ describe('imagens da web', () => {
     await expect(baixaImagem('http://site.com/a.png', rede)).rejects.toThrow('https')
     await expect(baixaImagem('https://site.com/pagina', rede)).rejects.toThrow('não é uma imagem')
   })
+  test('imagem acima de 8 MB é recusada, pelo cabeçalho ou pelos bytes', async () => {
+    const grande = new Uint8Array(8 * 1024 * 1024 + 1)
+    grande.set(PNG)
+    const pelo = (r: () => Response) => ({ resolver, fetch: (async () => r()) as unknown as typeof fetch })
+    const cabecalho = pelo(() => new Response(PNG, { headers: { 'content-length': String(grande.length) } }))
+    await expect(baixaImagem('https://site.com/a.png', cabecalho)).rejects.toThrow('8 MB')
+    const emPartes = () =>
+      new ReadableStream({
+        start(c) {
+          c.enqueue(grande)
+          c.close()
+        },
+      })
+    const bytes = pelo(() => new Response(emPartes()))
+    await expect(baixaImagem('https://site.com/a.png', bytes)).rejects.toThrow('8 MB')
+  })
 })
 
 describe('ferramentas', () => {

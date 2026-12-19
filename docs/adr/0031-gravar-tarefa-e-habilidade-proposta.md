@@ -57,3 +57,16 @@ Rotas: `POST /gravacoes` (filtra e guarda o bruto, só em servidor local), `GET 
 (apagado na próxima leitura). Habilidade `proposta` não aparece para agente (motor, barra, ferramenta).
 Trilha: `gravacao.criada`, `gravacao.aprovada`, `gravacao.descartada`, `habilidade.ativada`, sem conteúdo.
 Pendente: nova versão ao editar uma habilidade (tabela `habilidade_versoes` já existe, só a v1 é gravada).
+
+## Habilidade a partir de uma execução (#590)
+
+Uma execução que terminou `pronta` também vira habilidade `proposta`, para a próxima rodada seguir
+os passos em vez de pensar de novo. Usa o mesmo formato e o mesmo filtro de segredos da gravação:
+argumentos nunca entram, só o nome da ferramenta e o título do passo, filtrado. Ficam de fora as
+chamadas com erro, sem resultado e as de bastidor (achar ferramenta, ler ou salvar habilidade,
+lembrar). Vira sensível, e pede cartão ao rodar, o passo de risco alto, o que pediu aprovação, o do
+cofre ou de comando, o de ferramenta que sumiu ou cujo título falhou e o que tinha segredo no título
+original; passo sensível nunca leva o título. Título que repete texto digitado perde o texto, e-mail
+vira marcador e todo título fica numa linha, cortado em 80 caracteres, porque o agente segue a
+instrução na próxima rodada. O texto é cortado em 300 caracteres antes da regex de e-mail, cujo tempo
+cresce com o tamanho. No máximo 50 passos. A função é pura; quem grava a habilidade é o servidor.

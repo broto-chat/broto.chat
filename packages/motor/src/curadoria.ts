@@ -1,17 +1,5 @@
-/**
- * Dois trabalhos de fundo que usam o modelo do próprio agente, sem ferramentas:
- *
- * - curadoria da memória ("sonhar"): junta lembranças repetidas e tira as que uma mais nova
- *   contradiz. Só mexe no que o agente aprendeu sozinho; o que uma pessoa escreveu fica.
- * - avaliação de tarefa longa: um olhar cético, de fora da sessão que fez o trabalho, antes de
- *   a tarefa ir para uma pessoa revisar. Quem faz não se avalia bem; um avaliador separado é
- *   mais fácil de tornar exigente.
- *
- * Aqui ficam os textos e a leitura das respostas (funções puras, testáveis sem modelo).
- */
 import type { ItemPlano, RegistroProgresso } from '@broto/tipos'
 
-/** A memória passa por curadoria quando chega a este tamanho, no máximo uma vez por dia. */
 export const CURAR_A_PARTIR = 25
 export const CURAR_A_CADA_MS = 24 * 60 * 60_000
 
@@ -29,10 +17,6 @@ export interface Curadoria {
   remover: number[]
 }
 
-/**
- * Lê a resposta da curadoria e descarta o que não faz sentido: números fora da lista, um
- * número em duas operações, junção de um item só, texto vazio.
- */
 export function leCuradoria(resposta: string, total: number): Curadoria {
   const vazio: Curadoria = { juntar: [], remover: [] }
   const json = resposta.match(/\{[\s\S]*\}/)?.[0]
@@ -102,7 +86,6 @@ export interface Avaliacao {
   motivo: string
 }
 
-/** Lê a linha do avaliador. Fora do formato conta como aprovado: o avaliador não trava ninguém. */
 export function leAvaliacao(resposta: string, ids: string[]): Avaliacao {
   const linha =
     resposta
@@ -115,7 +98,6 @@ export function leAvaliacao(resposta: string, ids: string[]): Avaliacao {
   const resto = m[2] ?? ''
   const [numeros, ...porque] = resto.split(/\s+[—-]\s+/)
   const refazer = [...new Set((numeros ?? '').match(/\d+/g) ?? [])].filter((n) => ids.includes(n))
-  // pediu para refazer sem dizer o quê: não dá para agir, vai para a pessoa decidir
   if (!refazer.length) return { aprovado: true, refazer: [], motivo: `avaliador com dúvida: ${resto.trim()}` }
   return { aprovado: false, refazer, motivo: porque.join(' — ').trim() || resto.trim() }
 }

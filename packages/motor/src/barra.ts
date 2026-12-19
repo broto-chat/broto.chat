@@ -1,6 +1,3 @@
-// Comandos da barra ⌘K (#266). Registro, leitura do texto e execução idempotente.
-// O motor não aprova nem executa o que pede ok: devolve o cartão pendente.
-
 export type TelaBarra = 'conversa' | 'maquinas' | 'agentes' | 'geral'
 
 export type ComandoBarra = {
@@ -88,9 +85,7 @@ export type GanchosBarra = {
   criaCartao: (c: ComandoBarra, argumento: string, p: PedidoBarra) => Promise<string>
   enviaASeiva: (texto: string, p: PedidoBarra) => Promise<ResultadoBarra>
   registra: (p: PedidoBarra, r: ResultadoBarra, em: Date) => void
-  // Detalhe do erro vai só para o rastro, nunca para a pessoa.
   erro?: (e: unknown, p: PedidoBarra) => void
-  // Filtro de segredos aplicado ao texto antes de registrar e de enviar à Seiva.
   filtra?: (texto: string) => string
 }
 
@@ -126,7 +121,6 @@ export class Barra {
       return ja.trabalho
     }
     const trabalho = this.roda(p).then((r) => {
-      // Falha transitória não fica guardada: a pessoa pode tentar de novo.
       if (r.estado === 'recusado' && r.motivo === MOTIVO_FALHA) this.feitos.delete(chave)
       return r
     })
@@ -174,15 +168,12 @@ export class Barra {
   private avisaErro(e: unknown, p: PedidoBarra) {
     try {
       this.ganchos.erro?.(e, p)
-    } catch {
-      // o rastro de erro nunca derruba o pedido
-    }
+    } catch {}
   }
 }
 
 const MOTIVO_FALHA = 'Não deu certo. Tente de novo'
 
-// Executa só comando que não pede ok. A execução pós-aprovação terá caminho próprio na integração (revalida permissão e confere o cartão).
 export async function executaSemOk(
   g: GanchosBarra,
   c: ComandoBarra,

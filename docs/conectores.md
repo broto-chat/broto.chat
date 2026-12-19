@@ -48,6 +48,30 @@ este guia é a lista de conferência.
   HTTP sem sessão; a lista dela é fixa durante a execução.
 - **Prometer ferramenta que o agente não tem.** Se falta, o agente diz o que falta e quem pode ligar.
 
+## Como uma conexão se comporta
+
+- **Abertura:** conexão remota é reaberta a cada 10 minutos; a por comando local (stdio), a cada
+  hora. Abrir espera até 20 s; uma chamada de ferramenta, até 120 s. Comando local fica desligado
+  por padrão (#691): só roda se o servidor ligar, e uma conexão antiga não roda num servidor exposto.
+- **Ferramentas:** até 500 por conexão, descrição cortada em 1000 caracteres. O nome que vai ao
+  provedor é `slug__nome`, só com letras, números, `_` e `-`, até 64 caracteres.
+- **Resultado:** as partes de texto e o conteúdo dos recursos vêm juntos (o conector do GitHub
+  manda o arquivo numa parte `resource`; sem ela, o agente achava que a leitura vinha vazia). O
+  texto é cortado em 20 mil caracteres.
+- **Cabeçalhos:** os extras da pessoa vão primeiro e a autenticação da conexão vale por cima deles.
+  O token do app do GitHub só sai por https para `api.githubcopilot.com` e não divide o pedido com
+  outro `Authorization`.
+- **OAuth:** client ID e secret cadastrados à mão (servidor sem registro automático, como a Asana)
+  ficam guardados à parte e não se repetem nos dados do OAuth.
+- **Só leitura:** a marcação da pessoa vale enquanto a impressão (SHA-256 da definição inteira que o
+  servidor mandou) for a mesma. Se a definição muda, a marcação cai e a tela avisa para revisar.
+- **Registro do uso:** se o banco falhar ao anotar o uso, a chamada vale do mesmo jeito.
+- **Token do GitHub no git:** o agente recebe o da conexão oficial do GitHub em que escreve; Basic
+  (e-mail e token) não serve ao git, e `Bearer x` ou `token x` viram só o token. O token do time sem
+  agente serve só para o servidor ler os eventos das rotinas do GitHub e nunca vai a um agente; o
+  que o servidor lê do GitHub com ele só chega ao agente que tem ao menos leitura numa conexão
+  oficial do GitHub.
+
 ## Quando um agente não consegue terminar
 
 1. Abra Configurações › Workspace › Relatório de erros. Se a mensagem acabar cortada num JSON de

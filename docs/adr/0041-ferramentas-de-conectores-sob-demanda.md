@@ -64,6 +64,8 @@ Esses números da Anthropic são deles; os nossos são os da tabela.
   do agente (`ferramentasPara`: "nenhum" não entra; "ler" só traz as de leitura). A ferramenta
   achada é a mesma do kit, com o mesmo `nivel`, `risco`, categoria e passagem pela autonomia e pelo
   verificador. `buscar_ferramentas` é leitura, risco baixo, categoria conhecimento.
+- **O que o passo da busca guarda (#648):** a consulta, cortada no mesmo teto de 500 caracteres, e
+  o nome e o app de cada ferramenta liberada. A descrição vem do servidor do app e nunca é guardada.
 - **Claude Code (ponte MCP):** fora desta decisão; a lista da ponte segue inteira, sem a busca (#551).
 
 ## Efeito no cache de prompt

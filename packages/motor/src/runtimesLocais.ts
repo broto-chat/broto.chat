@@ -1,6 +1,5 @@
 import { totalmem } from 'node:os'
 
-/** Runtimes locais comuns: Ollama e LM Studio, só em 127.0.0.1. */
 export const RUNTIMES_CONHECIDOS = [
   { nome: 'Ollama', base: 'http://127.0.0.1:11434/v1' },
   { nome: 'LM Studio', base: 'http://127.0.0.1:1234/v1' },
@@ -10,7 +9,6 @@ export type Capacidade = 'bom_com_ferramentas' | 'so_conversa' | 'nao_testado'
 
 export type ModeloLocal = {
   id: string
-  /** Estimativa em GB de RAM, a partir do tamanho no nome (ex.: 7b). */
   ramGb?: number
   aviso?: string
 }
@@ -20,15 +18,11 @@ export type RuntimeLocal = { nome: string; base: string; modelos: ModeloLocal[] 
 type Busca = (url: string, init?: RequestInit) => Promise<Response>
 
 type Opcoes = {
-  /** Troca o fetch (testes, sem rede). */
   busca?: Busca
-  /** Tempo máximo de cada sondagem. Curto de propósito. */
   ms?: number
-  /** RAM total da máquina em bytes. Padrão: lida do sistema. */
   ramBytes?: number
 }
 
-/** GB de RAM estimados para um modelo quantizado (≈0,6 GB por bilhão de parâmetros, mais folga). */
 export function estimaRamGb(id: string): number | undefined {
   const m = /(\d+(?:[.,]\d+)?)\s*b(?![a-z])/i.exec(id)
   if (!m) return undefined
@@ -37,7 +31,6 @@ export function estimaRamGb(id: string): number | undefined {
   return Math.round((bilhoes * 0.6 + 1) * 10) / 10
 }
 
-/** Texto de aviso quando o modelo tende a não caber na RAM; sem aviso devolve undefined. */
 export function avisoDeHardware(id: string, ramBytes = totalmem()): string | undefined {
   const preciso = estimaRamGb(id)
   if (preciso === undefined) return undefined
@@ -56,10 +49,6 @@ async function comLimite(busca: Busca, url: string, ms: number, init: RequestIni
   }
 }
 
-/**
- * Sonda os runtimes conhecidos (GET /v1/models, timeout curto). Só lê a lista: não envia
- * nenhum dado da pessoa. Quem não responde é ignorado.
- */
 export async function descobreRuntimes(opcoes: Opcoes = {}): Promise<RuntimeLocal[]> {
   const busca = opcoes.busca ?? fetch
   const ms = opcoes.ms ?? 800
@@ -87,11 +76,6 @@ export async function descobreRuntimes(opcoes: Opcoes = {}): Promise<RuntimeLoca
   return achados.filter((x): x is RuntimeLocal => x !== null)
 }
 
-/**
- * Pede uma chamada de ferramenta inofensiva (`dizer_ola`, sem efeito). Se o modelo a chama
- * com os argumentos certos, é "bom com ferramentas"; senão, "só conversa". Falha de rede
- * ou do modelo vira "não testado", nunca um rótulo falso.
- */
 export async function testaCapacidade(
   base: string,
   modelo: string,
@@ -139,11 +123,6 @@ export async function testaCapacidade(
   }
 }
 
-/**
- * Lê o contexto real de um modelo do Ollama (POST /api/show). Vale o `num_ctx` do Modelfile;
- * sem ele, o Ollama usa um padrão baixo (4096), mesmo que o modelo aguente mais. Se o runtime
- * não for o Ollama ou falhar, devolve undefined e o motor segue com o orçamento padrão.
- */
 export async function lerContextoLocal(
   base: string,
   modelo: string,
@@ -166,13 +145,8 @@ export async function lerContextoLocal(
   }
 }
 
-/** Contexto padrão do Ollama quando o Modelfile não define `num_ctx`. */
 export const PADRAO_OLLAMA_CTX = 4096
 
-/**
- * Orçamento da conversa em caracteres para um contexto de N tokens: cerca de 35% da janela
- * (o resto fica para sistema, ferramentas e resposta), a ~3,5 caracteres por token.
- */
 export function orcamentoDeContexto(tokens: number, padrao = 12_000): number {
   if (!Number.isFinite(tokens) || tokens <= 0) return padrao
   return Math.max(1500, Math.min(padrao, Math.round(tokens * 3.5 * 0.35)))

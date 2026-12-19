@@ -1,21 +1,20 @@
 import { isIP } from 'node:net'
 
-// Proteção contra SSRF (#527): o agente não alcança a rede interna da máquina
-// (a própria API, o Ollama, os metadados da nuvem) sem exceção explícita.
-
-const faixasV4: Array<[number, number]> = [
-  [0x00000000, 8], // 0.0.0.0/8
-  [0x0a000000, 8], // 10/8
-  [0x64400000, 10], // 100.64/10 (CGNAT)
-  [0x7f000000, 8], // 127/8
-  [0xa9fe0000, 16], // 169.254/16 (inclui metadados da nuvem)
-  [0xac100000, 12], // 172.16/12
-  [0xc0000000, 24], // 192.0.0/24
-  [0xc0a80000, 16], // 192.168/16
-  [0xc6120000, 15], // 198.18/15
-  [0xe0000000, 4], // 224/4 multicast
-  [0xf0000000, 4], // 240/4 reservado e broadcast
-]
+const FAIXAS_V4_INTERNAS = (
+  [
+    ['0.0.0.0', 8],
+    ['10.0.0.0', 8],
+    ['100.64.0.0', 10],
+    ['127.0.0.0', 8],
+    ['169.254.0.0', 16],
+    ['172.16.0.0', 12],
+    ['192.0.0.0', 24],
+    ['192.168.0.0', 16],
+    ['198.18.0.0', 15],
+    ['224.0.0.0', 4],
+    ['240.0.0.0', 4],
+  ] as const
+).map(([base, bits]) => ({ base: v4ParaNumero(base), mascara: (0xffffffff << (32 - bits)) >>> 0 }))
 
 function v4ParaNumero(ip: string): number {
   return ip.split('.').reduce((n, p) => n * 256 + Number(p), 0)
@@ -23,10 +22,7 @@ function v4ParaNumero(ip: string): number {
 
 function v4Privado(ip: string): boolean {
   const n = v4ParaNumero(ip)
-  return faixasV4.some(([base, bits]) => {
-    const mascara = bits === 0 ? 0 : (0xffffffff << (32 - bits)) >>> 0
-    return (n & mascara) >>> 0 === base
-  })
+  return FAIXAS_V4_INTERNAS.some(({ base, mascara }) => (n & mascara) >>> 0 === base)
 }
 
 function expandirV6(ip: string): number[] | null {
@@ -55,19 +51,22 @@ function v6Privado(ip: string): boolean {
   if (!g) return true
   const [g0 = 0, g1 = 0, g2 = 0, g3 = 0, g4 = 0, g5 = 0, g6 = 0, g7 = 0] = g
   const zeros5 = g0 === 0 && g1 === 0 && g2 === 0 && g3 === 0 && g4 === 0
-  if (zeros5 && g5 === 0 && g6 === 0 && (g7 === 0 || g7 === 1)) return true // :: e ::1
-  const comoV4 = () => `${g6 >> 8}.${g6 & 255}.${g7 >> 8}.${g7 & 255}`
-  if (zeros5 && g5 === 0xffff) return v4Privado(comoV4()) // ::ffff:a.b.c.d
-  if (zeros5 && g5 === 0) return v4Privado(comoV4()) // ::a.b.c.d (antigo)
-  if (g0 === 0x64 && g1 === 0xff9b) return v4Privado(comoV4()) // NAT64
-  if ((g0 & 0xffc0) === 0xfe80) return true // fe80::/10
-  if ((g0 & 0xfe00) === 0xfc00) return true // fc00::/7
-  if ((g0 & 0xff00) === 0xff00) return true // multicast
-  if (g0 === 0x2002) return v4Privado(`${g1 >> 8}.${g1 & 255}.${g2 >> 8}.${g2 & 255}`) // 6to4
+  const nenhumOuLoopback = zeros5 && g5 === 0 && g6 === 0 && (g7 === 0 || g7 === 1)
+  const v4Mapeado = zeros5 && g5 === 0xffff
+  const v4CompativelAntigo = zeros5 && g5 === 0
+  const nat64 = g0 === 0x64 && g1 === 0xff9b
+  const linkLocal = (g0 & 0xffc0) === 0xfe80
+  const localUnico = (g0 & 0xfe00) === 0xfc00
+  const multicast = (g0 & 0xff00) === 0xff00
+  const seisParaQuatro = g0 === 0x2002
+  const v4DoFim = () => `${g6 >> 8}.${g6 & 255}.${g7 >> 8}.${g7 & 255}`
+  if (nenhumOuLoopback) return true
+  if (v4Mapeado || v4CompativelAntigo || nat64) return v4Privado(v4DoFim())
+  if (linkLocal || localUnico || multicast) return true
+  if (seisParaQuatro) return v4Privado(`${g1 >> 8}.${g1 & 255}.${g2 >> 8}.${g2 & 255}`)
   return false
 }
 
-/** Verdadeiro quando o IP aponta para rede interna, loopback, link-local ou reservado. Texto que não é IP conta como privado. */
 export function enderecoPrivado(ip: string): boolean {
   const limpo = ip.replace(/^\[|\]$/g, '')
   const tipo = isIP(limpo.split('%')[0] ?? '')
@@ -80,11 +79,6 @@ export type Resolver = (host: string) => Promise<string[]>
 
 export type Destino = { ok: true; enderecos: string[] } | { ok: false; motivo: string }
 
-/**
- * Confere uma URL depois da resolução DNS: todos os endereços precisam ser
- * públicos, a menos que o host esteja na lista de exceções do workspace.
- * Quem segue redirecionamento chama de novo a cada salto.
- */
 export async function conferirDestino(
   url: string,
   resolver: Resolver,
@@ -103,10 +97,8 @@ export async function conferirDestino(
   const host = u.hostname.replace(/^\[|\]$/g, '').toLowerCase()
   const comPorta = u.port ? `${host}:${u.port}` : host
   const na = (lista: readonly string[], x: string) => lista.some((e) => e.toLowerCase() === x)
-  // a porta do próprio servidor (#702): a exceção só pelo nome ("localhost") não a libera;
-  // só vale se estiver escrita com a porta
-  const propria = u.port !== '' && na(proibidos, comPorta)
-  if (propria && !na(excecoes, comPorta)) {
+  const portaDoProprioServidor = u.port !== '' && na(proibidos, comPorta)
+  if (portaDoProprioServidor && !na(excecoes, comPorta)) {
     return {
       ok: false,
       motivo: `${comPorta} é o próprio servidor do broto. Escreva ${comPorta} na lista de exceções para liberar.`,
@@ -132,17 +124,11 @@ export async function conferirDestino(
   return { ok: true, enderecos }
 }
 
-/** Resolve pelo DNS do sistema, todos os endereços (v4 e v6). */
 export const resolverDoSistema: Resolver = async (host) => {
   const { lookup } = await import('node:dns/promises')
   return (await lookup(host, { all: true, verbatim: true })).map((r) => r.address)
 }
 
-/**
- * Pedido que vai direto ao IP já conferido (contra DNS rebinding, #527): a URL leva o IP,
- * o Host leva o nome e, em https, o certificado é conferido contra o nome (tls.servername,
- * Bun 1.4.1 em diante). Sem IP (exceção do workspace), o pedido segue como veio.
- */
 export function pedidoFixado(
   url: string,
   init: RequestInit,
@@ -161,7 +147,7 @@ export function pedidoFixado(
   return { url: u.toString(), init: fixado }
 }
 
-const ERROS_DE_CONEXAO = new Set([
+const ERROS_SEM_CONEXAO_ABERTA = new Set([
   'ConnectionRefused',
   'ECONNREFUSED',
   'EHOSTUNREACH',
@@ -170,17 +156,12 @@ const ERROS_DE_CONEXAO = new Set([
   'ETIMEDOUT',
 ])
 
-/** IPv4 primeiro: máquina sem rota IPv6 não fica sem resposta. */
-function emOrdem(enderecos: string[]): string[] {
+function ipv4Primeiro(enderecos: string[]): string[] {
   return [...enderecos.filter((e) => isIP(e) === 4), ...enderecos.filter((e) => isIP(e) !== 4)]
 }
 
-/**
- * fetch padrão de buscaSegura: tenta cada IP conferido, na ordem, e só passa ao próximo
- * quando a conexão nem abriu (nada foi enviado). Nunca resolve o nome de novo.
- */
 export async function fetchFixado(url: string, init: RequestInit, enderecos: string[]): Promise<Response> {
-  const ips = emOrdem(enderecos)
+  const ips = ipv4Primeiro(enderecos)
   if (ips.length === 0) return fetch(url, init)
   let ultimo: unknown
   for (const ip of ips) {
@@ -189,7 +170,7 @@ export async function fetchFixado(url: string, init: RequestInit, enderecos: str
       return await fetch(p.url, p.init)
     } catch (e) {
       const codigo = (e as { code?: string }).code ?? ''
-      if (!ERROS_DE_CONEXAO.has(codigo)) throw e
+      if (!ERROS_SEM_CONEXAO_ABERTA.has(codigo)) throw e
       ultimo = e
     }
   }
@@ -198,25 +179,16 @@ export async function fetchFixado(url: string, init: RequestInit, enderecos: str
 
 export interface OpcoesRede {
   resolver?: Resolver
-  /** hosts (ou host:porta) da rede interna liberados de forma explícita */
   excecoes?: readonly string[]
-  /** host:porta do próprio servidor: só passam se estiverem escritos com a porta em `excecoes` (#702) */
   proibidos?: readonly string[]
-  /** troca o fetch (testes); recebe os IPs conferidos, que o padrão usa para não resolver de novo */
   fetch?: (url: string, init: RequestInit, enderecos: string[]) => Promise<Response>
-  /** confere cada salto além do destino (lista de sites do agente) */
   confere?: (url: string) => void
   maxSaltos?: number
 }
 
 const REDIRECIONA = new Set([301, 302, 303, 307, 308])
+const CABECALHOS_DE_CREDENCIAL = ['authorization', 'cookie', 'proxy-authorization']
 
-/**
- * fetch que confere o destino antes de cada salto (#527): segue o redirecionamento à mão e
- * recusa quem aponta para a rede interna. 301/302/303 viram GET sem corpo, como no navegador.
- * O pedido vai ao IP conferido (fetchFixado), então um rebinding entre a conferência e a
- * conexão não muda o destino.
- */
 export async function buscaSegura(
   url: string,
   init: RequestInit = {},
@@ -237,10 +209,9 @@ export async function buscaSegura(
     await r.body?.cancel().catch(() => {})
     const antes = new URL(atual)
     atual = new URL(destino, atual).toString()
-    // credencial não segue para outra origem
     if (new URL(atual).origin !== antes.origin && pedido.headers) {
       const h = new Headers(pedido.headers)
-      for (const n of ['authorization', 'cookie', 'proxy-authorization']) h.delete(n)
+      for (const n of CABECALHOS_DE_CREDENCIAL) h.delete(n)
       pedido = { ...pedido, headers: h }
     }
     const metodo = (pedido.method ?? 'GET').toUpperCase()

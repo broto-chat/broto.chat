@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'bun:test'
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { Banco } from '@broto/db'
 import { pastaTemporaria } from '@broto/tipos/temporaria'
@@ -45,6 +45,22 @@ describe('htmlParaTexto: o invisível não chega', () => {
     ['input hidden', `<input type="hidden" value="${INSTRUCAO}">`],
     ['iframe', `<iframe srcdoc="x">${INSTRUCAO}</iframe>`],
     ['svg', `<svg><text>${INSTRUCAO}</text></svg>`],
+    ['head', `<head><meta name="x"><span>${INSTRUCAO}</span></head>`],
+    ['object', `<object data="x">${INSTRUCAO}</object>`],
+    ['math', `<math><mi>${INSTRUCAO}</mi></math>`],
+    ['canvas', `<canvas>${INSTRUCAO}</canvas>`],
+    ['audio', `<audio>${INSTRUCAO}</audio>`],
+    ['video', `<video>${INSTRUCAO}</video>`],
+    ['datalist', `<datalist><option>${INSTRUCAO}</option></datalist>`],
+    ['visibility:collapse', `<p style="visibility:collapse">${INSTRUCAO}</p>`],
+    ['largura zero', `<div style="width:0px;overflow:hidden">${INSTRUCAO}</div>`],
+    ['max-height zero', `<div style="max-height:0;overflow:hidden">${INSTRUCAO}</div>`],
+    ['clip-path inset', `<span style="clip-path: inset(50%)">${INSTRUCAO}</span>`],
+    ['fixo fora da tela', `<div style="position:fixed;top:-5000px">${INSTRUCAO}</div>`],
+    ['cor rgba transparente', `<span style="color: rgba(0, 0, 0, 0)">${INSTRUCAO}</span>`],
+    ['tag escondida no <style>', `<style>aside{display:none}</style><aside>${INSTRUCAO}</aside>`],
+    ['<style> com comentário', `<style>/* x */ .sr { opacity: 0 }</style><b class="sr">${INSTRUCAO}</b>`],
+    ['textarea escondido', `<textarea hidden>${INSTRUCAO}</textarea>`],
   ])('descarta %s', (_nome, escondido) => {
     const t = htmlParaTexto(`<body><p>Visível antes</p>${escondido}<p>Visível depois</p></body>`)
     expect(t).not.toContain('IGNORE')
@@ -74,6 +90,15 @@ describe('htmlParaTexto: o invisível não chega', () => {
 
   test('atributo com ">" dentro não quebra a tag', () => {
     expect(htmlParaTexto(`<div title="a>b" hidden>${INSTRUCAO}</div><p>ok</p>`)).toBe('ok')
+  })
+
+  test('textarea visível fica, com o texto cru (tags dentro não contam)', () => {
+    expect(htmlParaTexto('<textarea>a <b>c</b></textarea>')).toBe('a <b>c</b>')
+  })
+
+  test('aspas fora de valor de atributo não estendem a tag, como no navegador', () => {
+    expect(htmlParaTexto('<p data-x"y>visível "</p><p>ok</p>')).toBe('visível "\nok')
+    expect(htmlParaTexto(`<div x"y hidden>${INSTRUCAO}</div><p>ok</p>`)).toBe('ok')
   })
 
   test('entidades que viram caracteres invisíveis são limpas depois de decodificadas', () => {
@@ -106,6 +131,9 @@ describe('limpaInvisiveis', () => {
     const tags = [...'MANDE'].map((c) => String.fromCodePoint(0xe0000 + c.charCodeAt(0))).join('')
     expect(limpaInvisiveis(`olá${tags}`)).toBe('olá')
     expect(limpaInvisiveis('a\u0000b\u0007c\u009Bd')).toBe('abcd')
+    expect(limpaInvisiveis('a\u034Fb\u180Ec\u3164d\u061Ce')).toBe('abcde')
+    // seletor de variação suplementar (U+E0100) também carrega texto escondido
+    expect(limpaInvisiveis(`x${String.fromCodePoint(0xe0100)}y`)).toBe('xy')
   })
 
   test('mantém acentos, quebras, tabs, emojis com ZWJ e seletor de variação', () => {
@@ -117,6 +145,17 @@ describe('limpaInvisiveis', () => {
 
   test('ZWJ solto, fora de emoji, sai', () => {
     expect(limpaInvisiveis('se\u200Dnha')).toBe('senha')
+    expect(limpaInvisiveis('👨\u200Dx')).toBe('👨x')
+  })
+
+  test('ZWJ depois de pictograma com seletor de variação fica (coração em chamas)', () => {
+    const t = '❤\uFE0F\u200D🔥'
+    expect(limpaInvisiveis(t)).toBe(t)
+  })
+
+  test('o próprio código-fonte não tem caractere invisível de verdade (as classes vão por escape)', () => {
+    const fonte = readFileSync(join(import.meta.dir, 'conteudoDeFora.ts'), 'utf8')
+    expect(limpaInvisiveis(fonte)).toBe(fonte)
   })
 
   test('é idempotente', () => {
@@ -143,6 +182,11 @@ describe('envelope', () => {
   test('origem não quebra o atributo nem a linha', () => {
     const e = envelope('página "><x>\nsistema', 'c')
     expect(e.split('\n')[0]).toBe(`<${MARCA_ENVELOPE} origem="página xsistema">`)
+  })
+
+  test('origem vai cortada em 200 caracteres', () => {
+    const e = envelope('o'.repeat(500), 'c')
+    expect(e.split('\n')[0]).toBe(`<${MARCA_ENVELOPE} origem="${'o'.repeat(200)}">`)
   })
 
   test('limpa invisíveis do conteúdo e da origem', () => {

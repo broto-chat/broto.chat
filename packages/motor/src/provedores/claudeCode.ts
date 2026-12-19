@@ -2,12 +2,6 @@ import { classificaSaidaDeCli } from '../erroDeConta'
 import type { Pedido, Provedor, Resposta } from '../historico'
 import { entradaDe } from './anthropic'
 
-/**
- * Claude Code CLI na máquina de quem usa. O CLI tem as próprias ferramentas (arquivos, terminal)
- * e roda na pasta do agente; as do broto (criar agentes, tarefas, memória, cofre, mandar
- * trabalho…) chegam pela ponte MCP desta execução, com as mesmas regras de autonomia.
- */
-/** O que muda o login do `claude` de fora: com isso ele pensaria com outra conta. */
 const LOGIN_DE_FORA = [
   'ANTHROPIC_API_KEY',
   'ANTHROPIC_AUTH_TOKEN',
@@ -17,13 +11,8 @@ const LOGIN_DE_FORA = [
 
 export const COMPACTA_AO_CHEGAR_EM_TOKENS = '200000'
 
-/** Nível de raciocínio do broto para o `--effort` do Claude Code. */
 const ESFORCO: Record<string, string> = { baixo: 'low', medio: 'medium', alto: 'high' }
 
-/**
- * O Claude Code (`claude -p`). Com `pasta`, usa o login daquela conta (CLAUDE_CONFIG_DIR): o login
- * foi feito pelo próprio `claude`, e o token fica só nessa pasta, nunca no broto.
- */
 export function claudeCode(bin: string, o: { pasta?: string } = {}): Provedor {
   return {
     async responde(p: Pedido): Promise<Resposta> {
@@ -49,7 +38,6 @@ export function claudeCode(bin: string, o: { pasta?: string } = {}): Provedor {
             broto: { type: 'http', url: p.ponte.url, headers: { Authorization: `Bearer ${p.ponte.token}` } },
           },
         }
-        // as ferramentas do broto já passam pela autonomia do broto: o Claude Code não pergunta de novo
         args.push('--mcp-config', JSON.stringify(mcp), '--allowedTools', 'mcp__broto')
         if (p.ponte.semNativas?.length) args.push('--disallowedTools', p.ponte.semNativas.join(','))
       }
@@ -57,7 +45,6 @@ export function claudeCode(bin: string, o: { pasta?: string } = {}): Provedor {
         cwd: p.pasta,
         stdout: 'pipe',
         stderr: 'pipe',
-        // uma aprovação pode levar minutos: a chamada da ferramenta espera até 30
         env: {
           CLAUDE_CODE_AUTO_COMPACT_WINDOW: COMPACTA_AO_CHEGAR_EM_TOKENS,
           ...(o.pasta
@@ -65,8 +52,6 @@ export function claudeCode(bin: string, o: { pasta?: string } = {}): Provedor {
             : process.env),
           ...(o.pasta ? { CLAUDE_CONFIG_DIR: o.pasta } : {}),
           MCP_TOOL_TIMEOUT: String(30 * 60_000 + 30_000),
-          // as ferramentas do broto vêm todas na hora: adiadas atrás da busca, o modelo não as via
-          // e respondia que não tinha como mexer na tela
           ENABLE_TOOL_SEARCH: 'false',
         },
       })

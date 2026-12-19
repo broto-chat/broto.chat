@@ -5,12 +5,12 @@ import { AGENTE, lembrancas, perguntas } from './conjunto'
 
 test('o conjunto tem pelo menos 40 casos, com fato trocado e sem resposta', () => {
   expect(perguntas.length + lembrancas.length).toBeGreaterThanOrEqual(40)
-  expect(perguntas.filter((p) => p.velho).length).toBeGreaterThanOrEqual(5)
+  expect(perguntas.filter((p) => p.idVelho).length).toBeGreaterThanOrEqual(5)
   expect(semResposta().length).toBeGreaterThanOrEqual(5)
   const ids = lembrancas.map((l) => l.id)
   for (const p of perguntas) {
     if (p.esperado) expect(ids).toContain(p.esperado)
-    if (p.velho) expect(ids.indexOf(p.velho)).toBeLessThan(ids.indexOf(p.esperado as string))
+    if (p.idVelho) expect(ids.indexOf(p.idVelho)).toBeLessThan(ids.indexOf(p.esperado as string))
   }
 })
 
@@ -29,7 +29,7 @@ test('busca híbrida (vetores falsos) não é pior que a de texto entre os 5 pri
 
 test('fato trocado: a lembrança nova aparece entre as 5 primeiras', async () => {
   const indice = await indexa('texto')
-  for (const p of perguntas.filter((x) => x.velho)) {
+  for (const p of perguntas.filter((x) => x.idVelho)) {
     const ids = (await indice.busca(AGENTE, p.consulta, 5)).map((a) => a.id)
     expect(ids).toContain(p.esperado as string)
   }

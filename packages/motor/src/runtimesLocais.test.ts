@@ -17,7 +17,7 @@ describe('runtimes locais', () => {
     const rs = await descobreRuntimes({
       ramBytes: 16 * GB,
       busca: async (url, init) => {
-        urls.push(`${init?.method ?? 'GET'} ${url}`)
+        urls.push(`${init?.method ?? 'GET'} ${url} ${init?.redirect} ${init?.body ?? 'sem corpo'}`)
         if (url.includes(':11434')) return json({ data: [{ id: 'llama3.1:8b' }, { id: 'x' }] })
         throw new Error('recusou')
       },
@@ -26,6 +26,8 @@ describe('runtimes locais', () => {
     expect(rs[0]?.nome).toBe('Ollama')
     expect(rs[0]?.modelos.map((m) => m.id)).toEqual(['llama3.1:8b', 'x'])
     expect(urls.every((u) => u.startsWith('GET http://127.0.0.1:'))).toBe(true)
+    expect(urls).toHaveLength(2)
+    expect(urls.every((u) => u.endsWith(' error sem corpo'))).toBe(true)
   })
 
   test('sondagem lenta é cortada pelo tempo', async () => {

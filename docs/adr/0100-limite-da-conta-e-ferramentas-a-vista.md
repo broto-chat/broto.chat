@@ -44,3 +44,13 @@ E o motivo real de uma falha do provedor só aparecia no arquivo de registro, qu
   centenas de tokens a mais por vez, em troca de o agente nunca achar que não as tem.
 - A leitura da hora depende do formato do texto do CLI; se ele mudar, perde-se só a hora de volta,
   não o reconhecimento do limite.
+
+## Detalhes do erro de conta
+
+- O texto cru do provedor (ou a saída do CLI) fica no campo `bruto` do `ErroDeConta`, fora da
+  mensagem e do JSON, e só vai ao log passado pelo `redige`.
+- A mensagem curta evita as palavras do reenvio automático do motor: erro de conta não passa sozinho
+  em segundos. Pela API HTTP, só chave recusada, login vencido e crédito viram erro de conta; o
+  limite por minuto (429) e o erro do servidor seguem como erro temporário, que o motor reenvia.
+- Na hora de volta por extenso, um mês anterior ao de hoje é do ano seguinte, e só a hora, já
+  passada hoje, é amanhã. A hora mostrada é a do fuso do workspace; sem fuso, a do servidor (UTC).

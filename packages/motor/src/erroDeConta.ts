@@ -1,10 +1,5 @@
 import { descreveErro, horaNoFuso, quandoNoFuso, redige } from '@broto/tipos'
 
-/**
- * Erros de conta de IA com código e dados. O que chega ao chat é só a mensagem curta em
- * português; o texto bruto do provedor (ou a saída do CLI) fica em `bruto`, que não aparece
- * em `message` nem em JSON, e só vai para o log, já sem segredos.
- */
 export type CodigoErroConta =
   | 'sem_conta'
   | 'conta_desconectada'
@@ -18,9 +13,7 @@ export type CodigoErroConta =
 export class ErroDeConta extends Error {
   readonly codigo: CodigoErroConta
   readonly provedor: string
-  /** quando o limite volta, em ms desde 1970, se o provedor disse */
   readonly voltaEm?: number
-  /** o texto cru do provedor, só para log */
   readonly bruto!: string
 
   constructor(codigo: CodigoErroConta, provedor: string, bruto: string, voltaEm?: number) {
@@ -33,8 +26,7 @@ export class ErroDeConta extends Error {
   }
 }
 
-/** A hora da volta no fuso do workspace; sem fuso, a do servidor (UTC), como antes. */
-function hora(ms: number, fuso?: string): string {
+function horaDaVoltaNoFusoOuUtc(ms: number, fuso?: string): string {
   try {
     return fuso ? quandoNoFuso(ms, fuso) : horaNoFuso(ms, 'UTC')
   } catch {
@@ -42,10 +34,6 @@ function hora(ms: number, fuso?: string): string {
   }
 }
 
-/**
- * Texto curto em português, sem JSON e sem saída do CLI. Evita as palavras do reenvio
- * automático do motor: esses erros não passam sozinhos em segundos.
- */
 export function mensagemDoErro(
   codigo: CodigoErroConta,
   provedor: string,
@@ -62,7 +50,7 @@ export function mensagemDoErro(
     case 'credito_esgotado':
       return `O crédito da conta de IA (${provedor}) acabou. Adicione crédito ou troque a conta em Configurações › Contas de IA.`
     case 'limite_esgotado': {
-      const h = voltaEm ? hora(voltaEm, fuso) : ''
+      const h = voltaEm ? horaDaVoltaNoFusoOuUtc(voltaEm, fuso) : ''
       return h
         ? `O limite de uso da conta de IA (${provedor}) acabou. Volta ${h.includes('às') ? h : `por volta das ${h}`}.`
         : `O limite de uso da conta de IA (${provedor}) acabou. Espere um pouco ou troque a conta.`
@@ -88,7 +76,6 @@ const CONTEXTO_ESTOURADO = /autocompact(?:[ _]is)?[ _]thrashing|rapid_refill_bre
 const LIMITE =
   /usage[ _]limit|limit[ _]reached|rate[ _-]?limit|too many requests|\b429\b|hit your (?:\w+ )?limit|(?:weekly|daily|session) limit|quota exceeded/i
 
-/** Instante de volta quando o provedor manda um epoch em segundos (ex.: "limit reached|1765555200"). */
 function voltaEmDe(texto: string, agora = Date.now()): number | undefined {
   const m =
     /limit reached\s*[|∙·]\s*(\d{10})\b/i.exec(texto) ?? /resets?_?at"?\s*[:=]\s*"?(\d{10})\b/i.exec(texto)
@@ -101,8 +88,7 @@ function voltaEmDe(texto: string, agora = Date.now()): number | undefined {
 
 const MESES = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
 
-/** Diferença, em ms, entre a hora num fuso e a hora UTC naquele instante. */
-function desvioDoFuso(fuso: string, instante: number): number {
+function desvioDoFusoEmMs(fuso: string, instante: number): number {
   const partes = Object.fromEntries(
     new Intl.DateTimeFormat('en-US', {
       timeZone: fuso,
@@ -128,10 +114,6 @@ function desvioDoFuso(fuso: string, instante: number): number {
   return comoUtc - instante
 }
 
-/**
- * "resets Dec 16 at 7pm (America/Maceio)" ou "resets 7:30pm (UTC)", como o Claude Code escreve
- * o fim de um limite. Sem fuso conhecido, devolve undefined.
- */
 export function voltaPorExtenso(texto: string, agora = Date.now()): number | undefined {
   const m =
     /resets?\s+(?:(\w{3})\w*\s+(\d{1,2})\s+at\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\s*\(([\w/+-]+)\)/i.exec(
@@ -152,11 +134,9 @@ export function voltaPorExtenso(texto: string, agora = Date.now()): number | und
     const mesIdx = mes ? MESES.indexOf(mes.toLowerCase()) : Number(hoje.month) - 1
     if (mesIdx < 0) return undefined
     const diaN = dia ? Number(dia) : Number(hoje.day)
-    // mês anterior ao de hoje: é do ano que vem (dezembro para janeiro)
     if (mes && mesIdx < Number(hoje.month) - 1) ano += 1
     const local = Date.UTC(ano, mesIdx, diaN, hora, Number(min ?? 0))
-    let ms = local - desvioDoFuso(fuso as string, local)
-    // só a hora, e ela já passou hoje: é amanhã
+    let ms = local - desvioDoFusoEmMs(fuso as string, local)
     if (!mes && ms <= agora) ms += 86_400_000
     return ms > agora ? ms : undefined
   } catch {
@@ -164,8 +144,7 @@ export function voltaPorExtenso(texto: string, agora = Date.now()): number | und
   }
 }
 
-/** O texto útil da saída de um CLI: o JSON do Claude Code traz `result`; o resto é ruído. */
-function textoDoCli(saida: string, erro: string): { texto: string; status?: number } {
+function textoUtilDaSaidaDoCli(saida: string, erro: string): { texto: string; status?: number } {
   let status: number | undefined
   const partes: string[] = [erro]
   try {
@@ -192,7 +171,6 @@ function textoDoCli(saida: string, erro: string): { texto: string; status?: numb
   return { texto: partes.join('\n'), ...(status !== undefined ? { status } : {}) }
 }
 
-/** Classifica o texto de um provedor e o status HTTP, se houver. */
 export function classificaTexto(
   provedor: string,
   texto: string,
@@ -210,14 +188,13 @@ export function classificaTexto(
   return new ErroDeConta(codigo, provedor, bruto, volta)
 }
 
-/** Saída de um CLI (Claude Code, Codex…) que terminou com erro. A saída nunca vai na mensagem. */
 export function classificaSaidaDeCli(
   provedor: string,
   codigo: number,
   saida: string,
   erro: string,
 ): ErroDeConta {
-  const { texto, status } = textoDoCli(saida, erro)
+  const { texto, status } = textoUtilDaSaidaDoCli(saida, erro)
   return classificaTexto(
     provedor,
     texto,
@@ -226,10 +203,6 @@ export function classificaSaidaDeCli(
   )
 }
 
-/**
- * Resposta HTTP de erro de uma API. Só devolve erro de conta (chave recusada, crédito); limite
- * por minuto (429) e erro do servidor continuam como erro temporário, que o motor reenvia.
- */
 export function classificaHttp(provedor: string, status: number, corpo: string): ErroDeConta | null {
   const e = classificaTexto(
     provedor,
@@ -240,7 +213,6 @@ export function classificaHttp(provedor: string, status: number, corpo: string):
   return e.codigo === 'falha_do_provedor' || e.codigo === 'limite_esgotado' ? null : e
 }
 
-/** Só no log, sem segredos: o texto bruto do provedor. */
 export function logaBruto(erro: unknown): void {
   if (erro instanceof ErroDeConta) console.error('[motor] provedor', erro.codigo, redige(erro.bruto))
   else console.error('[motor] erro', descreveErro(erro))

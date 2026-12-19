@@ -84,3 +84,7 @@ por token, componentes próprios, sem travessão. Já havia casos quebrando cada
   ainda fora do git que não estão ignorados.
 - Na contagem, toda regra aparece, mesmo sem ocorrência, e regra sem catraca conta como zero. Descer
   a catraca nunca sobe um número e solta a regra que saiu do contrato.
+- No motor, a verificação fica na memória do servidor, por agente: por commit, por ramo e por
+  patch, e vale 6 horas. O PR aberto pelo app do GitHub, que não vê a pasta, vale pela verificação
+  do mesmo ramo. Depois de 3 verificações que falharam na mesma execução e pasta, o agente chama a
+  pessoa.

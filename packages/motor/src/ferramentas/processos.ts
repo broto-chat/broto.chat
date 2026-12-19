@@ -304,7 +304,7 @@ export const ferramentas: Ferramenta[] = [
         freio.libera(reserva)
         throw erro
       }
-      if (pesado) freio.troca(reserva, p.id)
+      if (pesado) freio.passaReservaParaProcesso(reserva, p.id)
       ocultosDoProcesso.set(p.id, esconde)
       ctx.db.registra({
         workspaceId: ctx.agente.workspaceId,

@@ -111,4 +111,32 @@ describe('barra', () => {
     expect(chamadas.rastro[0]).toContain('[segredo]')
     expect(chamadas.rastro[0]).not.toContain('sk-abc')
   })
+  test('segredo é filtrado antes de ir à Seiva', async () => {
+    let recebido = ''
+    const barra = new Barra({
+      executa: async () => ({ estado: 'feito' }),
+      criaCartao: async () => 'c',
+      enviaASeiva: async (texto, p) => {
+        recebido = `${texto}|${p.texto}`
+        return { estado: 'pedido' }
+      },
+      registra: () => {},
+    })
+    await barra.executa({ ...base, texto: 'use ghp_abcdefghijklmnopqrstuvwx' })
+    expect(recebido).toBe('use [segredo]|use [segredo]')
+  })
+  test('gancho de erro que falha não derruba o pedido', async () => {
+    const barra = new Barra({
+      executa: async () => {
+        throw new Error('fora')
+      },
+      criaCartao: async () => 'c',
+      enviaASeiva: async () => ({ estado: 'pedido' }),
+      registra: () => {},
+      erro: () => {
+        throw new Error('rastro fora')
+      },
+    })
+    expect(await barra.executa(base)).toEqual({ estado: 'recusado', motivo: 'Não deu certo. Tente de novo' })
+  })
 })

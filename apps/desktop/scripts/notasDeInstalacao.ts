@@ -1,11 +1,3 @@
-/**
- * O começo das notas de cada lançamento: o que baixar e como instalar em cada sistema. O resto
- * das notas (o que mudou) o GitHub gera. Roda no job `publica`:
- *
- *   bun run apps/desktop/scripts/notasDeInstalacao.ts v0.2.17 [--assinado] > notas.md
- *
- * `--assinado`: o Mac saiu com Developer ID e notarização; então não há passo de "Abrir Mesmo Assim".
- */
 import { nomesDosInstaladores } from './instaladores'
 
 export function notasDeInstalacao(tag: string, macAssinado: boolean): string {

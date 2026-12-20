@@ -1,6 +1,5 @@
 import { buscaSegura, type OpcoesRede } from '@broto/motor'
 
-/** O cartão de um link nas mensagens: o que a própria página diz de si. Sem imagem (ADR 0063). */
 export interface PreviaLink {
   url: string
   site: string
@@ -25,7 +24,6 @@ function decodifica(t: string) {
 
 const corta = (t: string, n: number) => (t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t)
 
-/** Lê título, descrição e nome do site do <head>: Open Graph primeiro, depois <title> e description. */
 export function extraiPrevia(html: string, url: string): PreviaLink | null {
   const head = html.slice(0, 200_000).split(/<\/head>/i)[0] ?? ''
   const metas = new Map<string, string>()
@@ -60,7 +58,6 @@ const VALIDADE_MS = 6 * 3600_000
 const VALIDADE_FALHA_MS = 15 * 60_000
 const MAXIMO_NO_CACHE = 500
 
-/** Busca a prévia pelo servidor, com a mesma proteção de rede dos agentes, e guarda por algumas horas. */
 export class PreviasDeLink {
   private cache = new Map<string, { previa: PreviaLink | null; ate: number }>()
   private andamento = new Map<string, Promise<PreviaLink | null>>()
@@ -119,13 +116,12 @@ export class PreviasDeLink {
       await r.body?.cancel().catch(() => {})
       return null
     }
-    const html = await lePouco(r, LIMITE_BYTES)
+    const html = await leAteOFimDoHead(r, LIMITE_BYTES)
     return extraiPrevia(html, url)
   }
 }
 
-/** Lê só o começo do corpo: o <head> vem antes, e uma página enorme não ocupa a memória. */
-async function lePouco(r: Response, limite: number) {
+async function leAteOFimDoHead(r: Response, limite: number) {
   const leitor = r.body?.getReader()
   if (!leitor) return ''
   const partes: Uint8Array[] = []

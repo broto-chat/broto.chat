@@ -129,7 +129,7 @@ jq -r '.components[] | "\(.name) \(.version)"' broto-chat.cdx.json
 
 Ele também serve para ferramentas que leem CycloneDX (por exemplo `osv-scanner --sbom broto-chat.cdx.json` ou `grype sbom:broto-chat.cdx.json`).
 
-Para gerar o mesmo SBOM a partir do código: `bun scripts/sbom.ts`.
+Para gerar o mesmo SBOM a partir do código, sem rede: `bun scripts/sbom.ts [saida.cdx.json]` (padrão `broto-chat.cdx.json`). Pacotes do próprio repositório (`workspace:`, `link:`, `file:`) ficam de fora: não são de terceiros.
 
 ## Vulnerabilidades no CI
 
@@ -143,12 +143,13 @@ O lançamento só publica se o servidor empacotado sobe de verdade. O teste de f
 
 - `/api/health` responde 200 e traz o campo `publico`;
 - `/api/mcp/ponte` responde diferente de 404;
-- o nome da agente principal e o front servido.
+- o nome da agente principal (Seiva), depois de um cadastro;
+- o front servido é o da `main`: o `broto-pet.js` traz as reações do Broto (`acompanha-digitacao`, `espiadinha`, `le-mensagem`).
 
-Cada conferência imprime `ok` ou `FALHA` com o que faltou, e o script sai com erro se algo falhar. Ele não cria tag nem release.
+Cada conferência imprime `ok` ou `FALHA` com o que faltou, e o script sai com erro se algo falhar. Ele não cria tag nem release. Nenhum zip ou binário é dado como bom sem passar por ele.
 
 ```sh
 bun run smoke:release <caminho do broto-servidor> [pasta da interface]
 ```
 
-Na CI, o job `servidor-e-pc` do lançamento roda isso no servidor x64 extraído do `.tar.gz`. Para gerar e conferir na sua máquina: `bun scripts/build-release.ts`.
+Na CI, o job `servidor-e-pc` do lançamento roda isso no servidor x64 extraído do `.tar.gz`. Para gerar e conferir na sua máquina: `bun scripts/build-release.ts [pasta de saída]`. Ele faz o build da interface, compila o servidor para a máquina atual (padrão `build/release`) e roda o teste de fumaça. Não publica nada, não cria tag nem release.

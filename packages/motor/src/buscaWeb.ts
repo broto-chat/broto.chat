@@ -1,8 +1,3 @@
-/**
- * Busca na web e imagens da web (ADR 0074). A busca usa o primeiro motor disponível: Brave (com
- * a chave do time), SearXNG (o do time) e, sem nenhum dos dois, o DuckDuckGo em HTML, que não
- * pede chave. Tudo passa pela mesma proteção de rede dos agentes.
- */
 import { buscaSegura, type OpcoesRede } from './destinoSeguro'
 
 export interface Achado {
@@ -43,7 +38,6 @@ const textoDe = (html: string) =>
     .replace(/\s+/g, ' ')
     .trim()
 
-/** Os resultados da página HTML do DuckDuckGo: o link de saída traz o endereço real em `uddg`. */
 export function lePaginaDuckDuckGo(html: string): Achado[] {
   const r: Achado[] = []
   const blocos = html.split(/<div[^>]+class="[^"]*\bresult\b[^"]*"/i).slice(1)
@@ -68,7 +62,6 @@ async function json<T>(url: string, init: RequestInit, rede: OpcoesRede): Promis
   return (await r.json()) as T
 }
 
-/** Busca e devolve até `limite` achados, sem repetir endereço, e o motor que respondeu. */
 export async function buscaNaWeb(
   consulta: string,
   o: OpcoesBusca,
@@ -104,7 +97,6 @@ export async function buscaNaWeb(
   }
   if (o.searxngUrl) {
     const base = o.searxngUrl.replace(/\/+$/, '')
-    // o SearXNG do time pode estar na rede interna: o endereço que o admin pôs é a exceção
     const host = new URL(base).host
     const rede = { ...o.rede, excecoes: [...(o.rede.excecoes ?? []), host] }
     tentativas.push({
@@ -157,10 +149,8 @@ const ASSINATURAS: [string, (b: Uint8Array) => boolean][] = [
   ],
 ]
 
-/** O formato de uma imagem pelos primeiros bytes; SVG e o resto não passam. */
 export const formatoDaImagem = (b: Uint8Array) => ASSINATURAS.find(([, f]) => f(b))?.[0] ?? null
 
-/** Baixa uma imagem da web: https, até 8 MB, e só se os bytes forem mesmo de imagem. */
 export async function baixaImagem(url: string, rede: OpcoesRede, sinal?: AbortSignal) {
   if (!url.startsWith('https://')) throw new Error('só endereço https')
   const r = await buscaSegura(

@@ -3,6 +3,9 @@ import { describe, expect, test } from 'bun:test'
 import type { Agente } from './agente'
 import { type DadosCaixa, montaCaixa } from './caixa'
 import type { Conversa, Mensagem } from './conversa'
+import type { Aprovacao } from './execucao'
+import type { PaginaWiki } from './memoria'
+import type { Tarefa } from './tarefa'
 
 const agora = Date.now()
 const sol = { id: 'a1', nome: 'Sol' } as Agente
@@ -161,5 +164,57 @@ describe('montaCaixa: conversas', () => {
     expect(th[0]?.texto).toBe('subiu o PR')
     expect(th[0]?.titulo).toContain('2 respostas')
     expect(th[0]?.alvo).toEqual({ tela: 'conversa', conversaId: 'c1', threadId: 't1' })
+  })
+})
+
+describe('montaCaixa: chave e janela', () => {
+  const tarefa = {
+    id: 't1',
+    numero: 7,
+    titulo: 'Revisar contrato',
+    estado: 'revisao',
+    agenteId: 'a1',
+    provas: [],
+    atualizadoEm: agora - 30 * 86_400_000,
+  } as unknown as Tarefa
+  const aprovacao = {
+    id: 'ap1',
+    estado: 'pendente',
+    titulo: 'Mandar e-mail',
+    resumo: 'para o cliente',
+    agenteId: 'a1',
+    conversaId: null,
+    criadoEm: agora - 30 * 86_400_000,
+  } as unknown as Aprovacao
+
+  test('o mesmo fato gera a mesma chave, para lida e arquivada não voltarem', () => {
+    const dados = base({ tarefas: [tarefa], aprovacoes: [aprovacao] })
+    expect(montaCaixa(dados).map((i) => i.chave)).toEqual(montaCaixa(dados).map((i) => i.chave))
+    expect(montaCaixa(dados).map((i) => i.chave)).toContain('ap:ap1')
+  })
+
+  test('pedido de ok e revisão pendentes entram mesmo antes da janela; o resto, não', () => {
+    const itens = montaCaixa(
+      base({
+        tarefas: [tarefa],
+        aprovacoes: [aprovacao],
+        mensagens: [msg({ id: 'velha', texto: '@enrick olha', criadoEm: agora - 30 * 86_400_000 })],
+      }),
+    )
+    expect(itens.map((i) => i.tipo).sort()).toEqual(['aprovacao', 'direta', 'revisao'])
+  })
+
+  test('a wiki só entra quando um agente mexe', () => {
+    const pagina = (editorTipo: string) =>
+      ({
+        id: `p-${editorTipo}`,
+        titulo: editorTipo,
+        editorTipo,
+        editorId: editorTipo === 'agente' ? 'a1' : 'p2',
+        criadoEm: agora - 1000,
+        atualizadoEm: agora - 1000,
+      }) as unknown as PaginaWiki
+    const itens = montaCaixa(base({ paginas: [pagina('agente'), pagina('pessoa')] }))
+    expect(itens.filter((i) => i.tipo === 'wiki').map((i) => i.titulo)).toEqual(['agente'])
   })
 })

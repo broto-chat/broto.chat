@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test'
+import { afterEach, describe, expect, spyOn, test } from 'bun:test'
 import {
   buscaSegura,
   conferirDestino,
@@ -45,6 +45,16 @@ describe('enderecoPrivado', () => {
     '2002:7f00:1::',
     '[::1]',
     'não é ip',
+    '0.1.2.3',
+    '192.0.0.1',
+    '198.18.0.1',
+    '198.19.255.255',
+    '240.0.0.1',
+    'ff02::1',
+    '::127.0.0.1',
+    '::7f00:1',
+    'fe80::1%en0',
+    '64:ff9b::a9fe:a9fe',
   ])('bloqueia %s', (ip) => {
     expect(enderecoPrivado(ip)).toBe(true)
   })
@@ -57,6 +67,11 @@ describe('enderecoPrivado', () => {
     '169.255.0.1',
     '2606:4700:4700::1111',
     '::ffff:8.8.8.8',
+    '192.0.1.1',
+    '198.20.0.1',
+    '2001:4860:4860::8888',
+    '2002:808:808::',
+    '64:ff9b::808:808',
   ])('libera %s', (ip) => {
     expect(enderecoPrivado(ip)).toBe(false)
   })
@@ -251,6 +266,44 @@ describe('buscaSegura', () => {
     expect(h.get('content-type')).toBe('application/json')
   })
 
+  test('cookie e proxy-authorization também não seguem para outra origem; na mesma origem seguem', async () => {
+    const { f, pedidos } = roteiro({
+      'http://publico.exemplo/a': vai('/b'),
+      'http://publico.exemplo/b': vai('http://outro.exemplo/c'),
+      'http://outro.exemplo/c': () => new Response('ok'),
+    })
+    await buscaSegura(
+      'http://publico.exemplo/a',
+      { headers: { authorization: 'Bearer x', cookie: 's=1', 'proxy-authorization': 'Basic y', 'x-a': '1' } },
+      { resolver, fetch: f },
+    )
+    const mesma = new Headers(pedidos[1]?.init.headers)
+    expect(mesma.get('authorization')).toBe('Bearer x')
+    expect(mesma.get('cookie')).toBe('s=1')
+    const outra = new Headers(pedidos[2]?.init.headers)
+    expect(outra.get('authorization')).toBeNull()
+    expect(outra.get('cookie')).toBeNull()
+    expect(outra.get('proxy-authorization')).toBeNull()
+    expect(outra.get('x-a')).toBe('1')
+  })
+
+  test('301 e 302 de um POST viram GET sem corpo; 307 e 308 mantêm método e corpo', async () => {
+    for (const [status, metodo, corpo] of [
+      [301, 'GET', undefined],
+      [302, 'GET', undefined],
+      [307, 'POST', '{}'],
+      [308, 'POST', '{}'],
+    ] as const) {
+      const { f, pedidos } = roteiro({
+        'http://publico.exemplo/a': vai('/b', status),
+        'http://publico.exemplo/b': () => new Response('ok'),
+      })
+      await buscaSegura('http://publico.exemplo/a', { method: 'POST', body: '{}' }, { resolver, fetch: f })
+      expect(pedidos[1]?.init.method).toBe(metodo)
+      expect(pedidos[1]?.init.body).toBe(corpo)
+    }
+  })
+
   test('confere de quem chama roda em cada salto', async () => {
     const vistos: string[] = []
     const { f } = roteiro({
@@ -321,6 +374,55 @@ describe('IP fixado contra DNS rebinding', () => {
       },
     )
     expect(vistos).toEqual([['93.184.216.34'], ['93.184.216.35', '2606:2800:220:1::35']])
+  })
+
+  describe('fetchFixado com vários IPs', () => {
+    const erroDeConexao = (code: string) => Object.assign(new Error(code), { code })
+    let espiao: ReturnType<typeof spyOn<typeof globalThis, 'fetch'>> | undefined
+    afterEach(() => espiao?.mockRestore())
+
+    const comRespostas = (resposta: (url: string) => Response | Error) => {
+      const pedidos: string[] = []
+      espiao = spyOn(globalThis, 'fetch').mockImplementation((async (u: string | URL | Request) => {
+        const url = String(u)
+        pedidos.push(url)
+        const r = resposta(url)
+        if (r instanceof Error) throw r
+        return r
+      }) as typeof fetch)
+      return pedidos
+    }
+
+    test('tenta o IPv4 antes do IPv6', async () => {
+      const pedidos = comRespostas(() => new Response('ok'))
+      await fetchFixado('http://publico.exemplo/x', {}, ['2606:2800:220:1::1', '93.184.216.34'])
+      expect(pedidos).toEqual(['http://93.184.216.34/x'])
+    })
+
+    test('passa ao próximo IP só quando a conexão nem abriu', async () => {
+      const pedidos = comRespostas((u) =>
+        u.includes('93.184.216.34') ? erroDeConexao('ECONNREFUSED') : new Response('ok'),
+      )
+      const r = await fetchFixado('http://publico.exemplo/x', {}, ['93.184.216.34', '2606:2800:220:1::1'])
+      expect(await r.text()).toBe('ok')
+      expect(pedidos).toEqual(['http://93.184.216.34/x', 'http://[2606:2800:220:1::1]/x'])
+    })
+
+    test('erro depois de a conexão abrir não repete o pedido em outro IP', async () => {
+      const pedidos = comRespostas(() => erroDeConexao('ECONNRESET'))
+      await expect(
+        fetchFixado('http://publico.exemplo/x', { method: 'POST' }, ['93.184.216.34', '93.184.216.35']),
+      ).rejects.toThrow('ECONNRESET')
+      expect(pedidos).toEqual(['http://93.184.216.34/x'])
+    })
+
+    test('todos os IPs recusam: o último erro sobe', async () => {
+      const pedidos = comRespostas(() => erroDeConexao('ETIMEDOUT'))
+      await expect(
+        fetchFixado('http://publico.exemplo/x', {}, ['93.184.216.34', '93.184.216.35']),
+      ).rejects.toThrow('ETIMEDOUT')
+      expect(pedidos).toHaveLength(2)
+    })
   })
 
   test('fetchFixado conecta no IP dado sem resolver o nome de novo', async () => {

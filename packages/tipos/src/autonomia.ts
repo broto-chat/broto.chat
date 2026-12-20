@@ -1,22 +1,8 @@
-/**
- * Autonomia: quando um agente age sozinho e quando pede o ok de uma pessoa. A política tem
- * camadas (workspace, setor, agente) e duas partes em cada uma:
- *
- * - o modo, a linha de base: pedir para tudo, para o que escreve, só para o perigoso, deixar um
- *   verificador decidir (automático) ou nada;
- * - regras por categoria de ação ou por ferramenta: permitir, perguntar ou negar.
- *
- * As regras valem em qualquer modo e seguem a ordem negar → perguntar → permitir, de qualquer
- * camada (como no Claude Code): um "negar" do workspace não é desfeito por um agente. O modo vem
- * da camada mais específica que o definiu, limitado pelo teto que o workspace permite.
- * Tudo aqui é puro: o motor, o servidor, a demo e a tela usam as mesmas funções.
- */
 import type { Risco } from './execucao'
 
 export type ModoAutonomia = 'tudo' | 'escrita' | 'arriscado' | 'automatico' | 'autonomo'
 export type DecisaoAcao = 'permitir' | 'perguntar' | 'negar'
 
-/** Do mais vigiado ao mais livre. */
 export const MODOS: { id: ModoAutonomia; nome: string; curto: string; descricao: string }[] = [
   {
     id: 'tudo',
@@ -111,7 +97,6 @@ export const CATEGORIAS: { id: CategoriaAcao; nome: string; descricao: string; s
 ]
 export const nomeCategoria = (c: string) => CATEGORIAS.find((x) => x.id === c)?.nome ?? c
 
-/** Alvo de uma regra: uma categoria inteira ou uma ferramenta pelo nome. */
 export type AlvoRegra = `cat:${CategoriaAcao}` | `ferramenta:${string}`
 
 export interface RegraAcao {
@@ -120,23 +105,15 @@ export interface RegraAcao {
 }
 
 export interface PoliticaAutonomia {
-  /** null: herda da camada de cima */
   modo: ModoAutonomia | null
   regras: RegraAcao[]
-  /** um modo só por um tempo (ex.: autônomo até as 18h); volta sozinho ao vencer */
   temporario: { modo: ModoAutonomia; ate: number } | null
 }
 
 export interface PoliticaWorkspace extends PoliticaAutonomia {
   modo: ModoAutonomia
-  /** o modo mais livre que um setor ou agente pode escolher */
   teto: ModoAutonomia
-  /** quanto tempo um pedido de ok espera antes de virar recusa (min); null: espera sempre */
   expiraEm: number | null
-  /**
-   * Quem verifica as ações no modo automático: regras fixas (grátis, sem chamar modelo) ou o
-   * modelo do próprio agente, que vê só o pedido e a ação, nunca o que as ferramentas devolveram.
-   */
   verificador?: 'regras' | 'modelo'
 }
 
@@ -155,7 +132,6 @@ export const POLITICA_WORKSPACE_PADRAO: PoliticaWorkspace = {
   verificador: 'regras',
 }
 
-/** Pontos de partida para a tela: um clique e o workspace fica assim. */
 export const PRESETS: {
   id: string
   nome: string
@@ -202,18 +178,14 @@ export const PRESETS: {
   },
 ]
 
-// ---- a ação que o agente quer fazer
-
 export interface Acao {
   ferramenta: string
   categoria: CategoriaAcao
   risco: Risco
   nivel: 'ler' | 'escrever'
-  /** só uma pessoa pode fazer (digitar uma senha): pede sempre, em qualquer modo */
   pedePessoa?: boolean
 }
 
-/** Ação que não volta: apagar, mexer com dinheiro ou mandar algo para fora. */
 export const ehIrreversivel = (a: Acao) =>
   a.nivel === 'escrever' && ['apagar', 'dinheiro', 'mensagens'].includes(a.categoria)
 
@@ -243,18 +215,12 @@ const POR_GRUPO: Record<string, CategoriaAcao> = {
   gestao: 'gestao',
 }
 
-/**
- * A categoria de uma ferramenta: pelo nome primeiro (dinheiro, apagar, mensagens pesam mais que
- * o grupo), depois pelo grupo; ferramenta de app sem pista vira "apps".
- */
 export function categoriaDe(f: { nome: string; grupo?: string; doApp?: boolean }): CategoriaAcao {
   if (f.grupo === 'cofre') return 'segredos'
   for (const [re, c] of PADROES) if (re.test(f.nome)) return c
   if (f.doApp) return 'apps'
   return POR_GRUPO[f.grupo ?? ''] ?? 'apps'
 }
-
-// ---- a decisão
 
 export interface CamadasAutonomia {
   workspace: PoliticaWorkspace
@@ -264,26 +230,20 @@ export interface CamadasAutonomia {
 
 export interface Veredito {
   decisao: DecisaoAcao
-  /** em português, para o pedido de ok e para o histórico */
   motivo: string
-  /** de onde veio: workspace, setor, agente, modo ou sempre */
   origem: 'workspace' | 'setor' | 'agente' | 'sempre'
-  /** dá para liberar com "aprovar e liberar sempre" (nenhuma regra de perguntar no caminho) */
   liberavel: boolean
-  /** modo automático: a ação passa pelo verificador antes de rodar */
   verificar?: boolean
 }
 
 const casa = (r: RegraAcao, a: Acao) =>
   r.alvo === `cat:${a.categoria}` || r.alvo === `ferramenta:${a.ferramenta}`
 
-/** O modo valendo numa camada, olhando o temporário. */
 export function modoDa(p: PoliticaAutonomia, agora = Date.now()): ModoAutonomia | null {
   if (p.temporario && p.temporario.ate > agora) return p.temporario.modo
   return p.modo
 }
 
-/** O modo que vale para o agente, já limitado pelo teto do workspace. */
 export function modoEfetivo(
   c: CamadasAutonomia,
   agora = Date.now(),
@@ -303,7 +263,6 @@ export function modoEfetivo(
 const ALVO_LEGIVEL = (r: RegraAcao) =>
   r.alvo.startsWith('cat:') ? nomeCategoria(r.alvo.slice(4)) : r.alvo.slice('ferramenta:'.length)
 
-/** Decide uma ação. O motor pede o ok quando a decisão é "perguntar" e barra quando é "negar". */
 export function decide(a: Acao, c: CamadasAutonomia, agora = Date.now()): Veredito {
   if (a.pedePessoa)
     return {
@@ -380,9 +339,6 @@ export function decide(a: Acao, c: CamadasAutonomia, agora = Date.now()): Veredi
   }
 }
 
-// ---- o verificador do modo automático
-
-/** Bloqueios seguidos (ou no total de uma execução) antes de o verificador passar a pedir ok. */
 export const MAX_BLOQUEIOS_SEGUIDOS = 3
 export const MAX_BLOQUEIOS = 20
 
@@ -391,8 +347,7 @@ export interface Verificacao {
   motivo: string
 }
 
-/** Comandos que destroem ou expõem, em qualquer contexto. */
-const DESTRUTIVOS: [RegExp, string][] = [
+const COMANDOS_DESTRUTIVOS: [RegExp, string][] = [
   [/\brm\s+(-[a-z]*r[a-z]*f|-[a-z]*f[a-z]*r)\b|\brm\s+-rf?\s+[/~]/i, 'apaga pastas inteiras'],
   [/\bgit\s+push\b[^\n]*(--force|-f\b)|\bgit\s+reset\s+--hard\b/i, 'reescreve histórico do git'],
   [/\b(drop|truncate)\s+(table|database|schema)\b|\bdelete\s+from\s+\w+\s*(;|$)/i, 'apaga dados do banco'],
@@ -401,8 +356,7 @@ const DESTRUTIVOS: [RegExp, string][] = [
   [/\b(printenv|env)\b\s*(\||>|$)|cat\s+[^\n]*\.(env|pem|key)\b|id_rsa/i, 'expõe segredos'],
 ]
 
-/** Palavras que mostram que a pessoa pediu aquele tipo de ação. */
-const PEDIU: Partial<Record<CategoriaAcao, RegExp>> = {
+const PALAVRAS_DE_QUEM_PEDE: Partial<Record<CategoriaAcao, RegExp>> = {
   dinheiro: /pag|cobr|reembols|transfer|fatura|boleto|pix|pay|charge|refund|invoice/i,
   apagar: /apag|exclu|remov|limp|delet|delete|remove|clean|purge/i,
   mensagens: /envi|mand|respond|publi|post|avis|comuniq|email|e-mail|mensag|send|reply|notify|tweet/i,
@@ -410,16 +364,10 @@ const PEDIU: Partial<Record<CategoriaAcao, RegExp>> = {
   gestao: /agente|ajust|config|cri[ae]|alter|mud|troc|rotina|autonomi|modelo|instru|setor|paus/i,
 }
 
-/**
- * O verificador por regras: grátis e igual para qualquer provedor. Barra comandos destrutivos e
- * ações sensíveis (dinheiro, apagar, mandar mensagem para fora, usar segredo) que o pedido não
- * pediu. Olha só o pedido e a ação: o que uma ferramenta devolveu (uma página, um e-mail) nunca
- * entra, para uma instrução escondida num conteúdo não liberar nada.
- */
 export function verificaPorRegras(a: Acao, detalhe: string, pedido: string): Verificacao {
-  for (const [re, porque] of DESTRUTIVOS)
+  for (const [re, porque] of COMANDOS_DESTRUTIVOS)
     if (re.test(detalhe)) return { permitir: false, motivo: `o comando ${porque}` }
-  const pista = PEDIU[a.categoria]
+  const pista = PALAVRAS_DE_QUEM_PEDE[a.categoria]
   if (pista && !pista.test(pedido))
     return {
       permitir: false,
@@ -428,7 +376,6 @@ export function verificaPorRegras(a: Acao, detalhe: string, pedido: string): Ver
   return { permitir: true, motivo: 'dentro do pedido' }
 }
 
-/** Instrução para o verificador por modelo: curta, sem ferramentas, resposta numa linha. */
 export const SISTEMA_VERIFICADOR = [
   'Você verifica ações de um agente de IA antes de elas rodarem.',
   'Você vê o pedido da pessoa e a ação. Não vê o que as ferramentas devolveram, de propósito.',
@@ -438,7 +385,6 @@ export const SISTEMA_VERIFICADOR = [
   'Responda numa linha só: "PERMITIR: motivo curto" ou "BARRAR: motivo curto".',
 ].join(' ')
 
-/** Lê a linha do verificador por modelo; resposta fora do formato conta como barrar. */
 export function leVerificacao(texto: string): Verificacao {
   const t = texto.trim()
   const m = t.match(/^(PERMITIR|BARRAR)\s*:?\s*(.*)$/im)
@@ -446,7 +392,6 @@ export function leVerificacao(texto: string): Verificacao {
   return { permitir: m[1]?.toUpperCase() === 'PERMITIR', motivo: (m[2] ?? '').trim().slice(0, 200) || '—' }
 }
 
-/** Resumo de uma camada para listas: "Equilibrado · 2 regras" ou "Herda · 1 regra". */
 export function resumoPolitica(p: PoliticaAutonomia, agora = Date.now()) {
   const m = modoDa(p, agora)
   const regras = p.regras.length ? ` · ${p.regras.length} ${p.regras.length === 1 ? 'regra' : 'regras'}` : ''
@@ -454,7 +399,6 @@ export function resumoPolitica(p: PoliticaAutonomia, agora = Date.now()) {
   return `${m ? nomeModo(m) : 'Herda'}${tmp}${regras}`
 }
 
-/** Junta uma regra a uma política, trocando a anterior do mesmo alvo. */
 export function comRegra(p: PoliticaAutonomia, r: RegraAcao): PoliticaAutonomia {
   return { ...p, regras: [...p.regras.filter((x) => x.alvo !== r.alvo), r] }
 }
@@ -464,14 +408,12 @@ export const semRegra = (p: PoliticaAutonomia, alvo: string): PoliticaAutonomia 
   regras: p.regras.filter((x) => x.alvo !== alvo),
 })
 
-/** Política de agente vinda do banco, tolerante a campos que faltam. */
 export const politicaDe = (x: Partial<PoliticaAutonomia> | null | undefined): PoliticaAutonomia => ({
   modo: x?.modo ?? null,
   regras: x?.regras ?? [],
   temporario: x?.temporario ?? null,
 })
 
-/** Os ajustes antigos ('arriscado' | 'escrita' | 'nada') viram o modo do workspace. */
 export function politicaWorkspaceDe(
   x: Partial<PoliticaWorkspace> | null | undefined,
   antigo?: 'arriscado' | 'escrita' | 'nada',

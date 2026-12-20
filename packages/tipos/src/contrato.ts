@@ -1,11 +1,3 @@
-/**
- * Contrato do projeto: o `broto.json` na raiz de um repositório diz o que é "pronto" ali.
- * Portões são os comandos que precisam passar. Regras são padrões proibidos, conferidos com
- * `git grep`, com a mensagem de como corrigir. A catraca guarda quantas ocorrências cada
- * arquivo já tinha: o número só pode cair, e arquivo novo começa do zero.
- * Só lógica pura: quem roda os comandos é o script do repositório ou o motor, na pasta do agente.
- */
-
 import { type AmbienteDoProjeto, problemasNoAmbiente } from './ambienteDoProjeto'
 
 export * from './ambienteDoProjeto'
@@ -13,22 +5,17 @@ export * from './ambienteDoProjeto'
 export interface PortaoContrato {
   nome: string
   comando: string
-  /** limite de tempo; padrão 600 */
   segundos?: number
 }
 
 interface BaseDaRegra {
   id: string
-  /** pathspecs do git; ':!caminho' tira da conta */
   arquivos: string[]
-  /** como corrigir: aparece para quem quebrou a regra */
   mensagem: string
 }
 
 export interface RegraDePadrao extends BaseDaRegra {
-  /** expressão regular estendida (git grep -E) */
   padrao: string
-  /** 'conteudo' (padrão) confere as linhas; 'arquivo' confere o caminho dos arquivos versionados */
   tipo?: 'conteudo' | 'arquivo'
   exemplos?: ExemplosDaRegra
 }
@@ -60,25 +47,17 @@ export interface OpcoesDaValidacao {
 }
 
 export interface ProvasContrato {
-  /** comando que monta o app antes das provas e termina (um build) */
   construir?: string
-  /** comando que sobe o app e fica rodando (um servidor); para no fim */
   iniciar?: string
-  /** endereço de cada tela, com {rota} no lugar da rota: http://localhost:3000{rota} ou um arquivo#{rota} */
   endereco: string
-  /** ids do mapa de funções que entram em toda prova; vazio: todas */
   funcoes?: string[]
-  /** JavaScript que roda antes de cada tela abrir, como guardar uma preferência */
   antesDeAbrir?: string
 }
 
-/** Uma função do app vista por quem usa: o vocabulário comum entre pessoas e agentes. */
 export interface FuncaoDoMapa {
   id: string
   nome: string
-  /** rota concreta, que abre a tela */
   rota: string
-  /** o que a pessoa faz ali, numa frase */
   oQue: string
   pilotagem?: PilotagemDaFuncao
 }
@@ -204,20 +183,16 @@ export function validaMapa(bruto: unknown): { ok: true; mapa: MapaFuncoes } | { 
   return { ok: true, mapa: b as unknown as MapaFuncoes }
 }
 
-/** O endereço de uma rota para as provas. */
 export const enderecoDaRota = (endereco: string, rota: string) =>
   endereco.includes('{rota}') ? endereco.replace('{rota}', rota) : `${endereco.replace(/\/$/, '')}${rota}`
 
-/** 0: pessoa revisa tudo. 1: revisa as provas. 2: junta sozinho com portões e provas. 3: junta sozinho. */
 export type NivelConfianca = 0 | 1 | 2 | 3
 
 export interface ContratoProjeto {
   versao: 1
   portoes: PortaoContrato[]
   regras: RegraContrato[]
-  /** caminho do arquivo da catraca; padrão broto.catraca.json */
   catraca?: string
-  /** caminho do mapa de funções */
   mapa?: string
   desempenho?: string
   provas?: ProvasContrato
@@ -229,13 +204,11 @@ export const ARQUIVO_CONTRATO = 'broto.json'
 export const CATRACA_PADRAO = 'broto.catraca.json'
 export const DESEMPENHO_PADRAO = 'broto.desempenho.json'
 
-/** Por regra, por arquivo: quantas ocorrências. */
 export type Catraca = Record<string, Record<string, number>>
 
 export interface Achado {
   regra: string
   arquivo: string
-  /** 0 quando a regra confere o caminho */
   linha: number
   trecho: string
   ocorrencias?: number
@@ -245,7 +218,6 @@ const ID = /^[a-z0-9]+(-[a-z0-9]+)*$/
 
 const ehTexto = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
 
-/** Confere o JSON lido do broto.json. Devolve o contrato ou a lista do que está errado. */
 export function validaContrato(
   bruto: unknown,
   opcoes: OpcoesDaValidacao = {},
@@ -323,10 +295,6 @@ export function validaContrato(
   }
 }
 
-/**
- * O endereço das provas só pode ser a própria máquina (localhost, 127.x ou ::1, em http ou https)
- * ou um arquivo dentro do repositório. Nada de produção, de outro site nem de arquivo fora da pasta.
- */
 export function problemaNoEnderecoDasProvas(endereco: string): string | null {
   const e = endereco.trim()
   if (/\s/.test(e) || [...e].some((c) => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127))
@@ -350,10 +318,8 @@ export function problemaNoEnderecoDasProvas(endereco: string): string | null {
   return null
 }
 
-/** Aspas simples para o bash, sem deixar nada escapar. */
 export const aspas = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`
 
-/** O comando (argv) que lista as ocorrências de uma regra, inclusive em arquivo ainda fora do git. */
 export function argvDaRegra(r: RegraContrato): string[] {
   if (r.tipo === 'arquivo')
     return ['git', 'ls-files', '--cached', '--others', '--exclude-standard', '--', ...r.arquivos]
@@ -361,10 +327,8 @@ export function argvDaRegra(r: RegraContrato): string[] {
   return ['git', 'grep', '--untracked', '-nIE', '-e', r.padrao, '--', ...r.arquivos]
 }
 
-/** O mesmo comando, numa linha para o bash. */
 export const comandoDaRegra = (r: RegraContrato) => argvDaRegra(r).map(aspas).join(' ')
 
-/** Lê a saída do comando da regra. git grep sai com 1 quando não acha nada: saída vazia. */
 export function achadosDaSaida(r: RegraContrato, saida: string): Achado[] {
   const linhas = saida.split('\n').filter((l) => l.length)
   if (r.tipo === 'arquivo') {
@@ -526,7 +490,6 @@ export function falhasDaProva(r: RegraContrato, saida: string): string[] {
   return falhas
 }
 
-/** Conta as ocorrências por regra e arquivo. Toda regra aparece, mesmo sem ocorrência. */
 export function contaAchados(regras: RegraContrato[], achados: Achado[]): Catraca {
   const contagem = new Map<string, Map<string, number>>()
   for (const r of regras) contagem.set(r.id, new Map())
@@ -548,13 +511,10 @@ export interface Mudanca {
 }
 
 export interface Comparacao {
-  /** arquivos que ganharam ocorrências: quebram a verificação */
   piorou: Mudanca[]
-  /** arquivos que perderam ocorrências: a catraca pode descer */
   melhorou: Mudanca[]
 }
 
-/** Compara a contagem de agora com a catraca guardada. Regra sem catraca conta como zero. */
 export function comparaCatraca(guardada: Catraca, atual: Catraca): Comparacao {
   const piorou: Mudanca[] = []
   const melhorou: Mudanca[] = []
@@ -574,10 +534,6 @@ export function comparaCatraca(guardada: Catraca, atual: Catraca): Comparacao {
   return { piorou: piorou.sort(ordem), melhorou: melhorou.sort(ordem) }
 }
 
-/**
- * Catraca nova depois de uma melhora: cada arquivo fica com o menor número entre o guardado e o
- * de agora. Nunca sobe; regras que saíram do contrato somem.
- */
 export function desceCatraca(guardada: Catraca, atual: Catraca, regras: RegraContrato[]): Catraca {
   const c: Catraca = {}
   for (const { id } of regras) {
@@ -593,7 +549,6 @@ export function desceCatraca(guardada: Catraca, atual: Catraca, regras: RegraCon
   return c
 }
 
-/** Catraca do zero, com o que existe hoje: para adotar uma regra nova num código que já tem casos. */
 export function catracaInicial(atual: Catraca): Catraca {
   const c: Catraca = {}
   for (const regra of Object.keys(atual).sort()) {
@@ -608,7 +563,6 @@ export function catracaInicial(atual: Catraca): Catraca {
 export const totalDaCatraca = (c: Catraca) =>
   Object.values(c).reduce((s, porArquivo) => s + Object.values(porArquivo).reduce((x, n) => x + n, 0), 0)
 
-/** Texto para quem quebrou a regra: onde, quantas, e como corrigir. Sem tabela, curto. */
 export function relatorioDasRegras(regras: RegraContrato[], comp: Comparacao, achados: Achado[]): string {
   if (!comp.piorou.length) return ''
   const porId = new Map(regras.map((r) => [r.id, r]))
@@ -625,7 +579,6 @@ export function relatorioDasRegras(regras: RegraContrato[], comp: Comparacao, ac
   return partes.join('\n')
 }
 
-/** O pedido que a pessoa manda ao agente quando quer que uma correção vire regra. */
 export const pedidoDeRegra = (correcao: string) =>
   'Transforme esta minha correção numa regra do contrato do projeto, para eu não precisar repetir: ' +
   'use adicionar_regra (padrão, arquivos e a mensagem de como corrigir), corrija os casos que der e mande no PR. ' +
@@ -634,23 +587,17 @@ export const pedidoDeRegra = (correcao: string) =>
     .split('\n')
     .join('\n> ')}`
 
-/** O contrato com uma regra nova; a regra com o mesmo id é trocada. */
 export function comRegra(contrato: ContratoProjeto | null, r: RegraContrato): ContratoProjeto {
   const base: ContratoProjeto = contrato ?? { versao: 1, portoes: [], regras: [] }
   return { ...base, regras: [...base.regras.filter((x) => x.id !== r.id), r] }
 }
 
-/** Os números que decidem se o laço já pode juntar sozinho. */
 export interface SaudeDoProjeto {
-  /** commits que entraram no ramo principal na janela */
   entregas: number
-  /** desses, quantos são reversões */
   reversoes: number
-  /** as últimas verificações do contrato, mais nova primeiro: passou ou não */
   verificacoes: boolean[]
 }
 
-/** Limites para juntar sem pessoa: o laço só se automatiza depois de se provar. */
 export const PRONTIDAO = {
   minEntregas: 10,
   maxTaxaReversao: 0.02,
@@ -665,11 +612,6 @@ export const NOMES_DOS_NIVEIS: Record<NivelConfianca, string> = {
   3: 'junta sozinho com portões',
 }
 
-/**
- * Pode um agente juntar o próprio PR? Nível 0 e 1: nunca. Nível 2: com prova anexada. Nos dois
- * níveis altos, o contrato precisa de portões e a saúde precisa estar provada: entregas
- * suficientes, poucas reversões e verificações que costumam passar.
- */
 export function prontidao(
   nivel: NivelConfianca,
   contrato: ContratoProjeto,
@@ -702,11 +644,6 @@ export function prontidao(
   return { pode: !motivos.length, motivos }
 }
 
-/**
- * Arquivos que dizem como o laço se confere: contrato, catraca, mapa de funções, provas e o CI.
- * PR que mexe em um deles nunca é juntado sozinho, em nenhum nível: quem altera o contrato não
- * pode ser quem o aprova.
- */
 export function arquivoDeConfianca(
   caminho: string,
   contrato?: Pick<ContratoProjeto, 'catraca' | 'mapa' | 'desempenho'> | null,

@@ -1,7 +1,3 @@
-/**
- * Conjunto fixo para medir a memória (#676). Lembranças em ordem de gravação (a mais nova por
- * último), perguntas com o id esperado, ou nenhum quando a pessoa nunca disse. Dados nossos.
- */
 export interface Lembranca {
   id: string
   texto: string
@@ -9,10 +5,8 @@ export interface Lembranca {
 
 export interface Pergunta {
   consulta: string
-  /** id esperado; null = nunca foi dito, nada deve passar do corte */
   esperado: string | null
-  /** quando o fato foi trocado: o id da versão mais velha */
-  velho?: string
+  idVelho?: string
 }
 
 export const AGENTE = 'seiva'
@@ -46,7 +40,6 @@ export const lembrancas: Lembranca[] = [
   { id: 'm26', texto: 'Não come carne vermelha desde 2024' },
   { id: 'm27', texto: 'A academia fica na avenida Fernandes Lima' },
   { id: 'm28', texto: 'O orçamento mensal de mercado é de 1500 reais' },
-  // fatos trocados: o novo vem depois do velho
   { id: 'm29', texto: 'Mudou para Recife, mora agora no bairro da Boa Viagem' },
   { id: 'm30', texto: 'Agora toma café com um pouco de açúcar mascavo' },
   { id: 'm31', texto: 'A reunião de equipe passou para as quartas às 14h' },
@@ -55,11 +48,11 @@ export const lembrancas: Lembranca[] = [
 ]
 
 export const perguntas: Pergunta[] = [
-  { consulta: 'onde a pessoa mora?', esperado: 'm29', velho: 'm01' },
-  { consulta: 'como toma café?', esperado: 'm30', velho: 'm02' },
-  { consulta: 'quando é a reunião de equipe?', esperado: 'm31', velho: 'm03' },
-  { consulta: 'qual banco usa nas despesas do dia a dia?', esperado: 'm32', velho: 'm08' },
-  { consulta: 'quanto é o orçamento mensal de mercado?', esperado: 'm33', velho: 'm28' },
+  { consulta: 'onde a pessoa mora?', esperado: 'm29', idVelho: 'm01' },
+  { consulta: 'como toma café?', esperado: 'm30', idVelho: 'm02' },
+  { consulta: 'quando é a reunião de equipe?', esperado: 'm31', idVelho: 'm03' },
+  { consulta: 'qual banco usa nas despesas do dia a dia?', esperado: 'm32', idVelho: 'm08' },
+  { consulta: 'quanto é o orçamento mensal de mercado?', esperado: 'm33', idVelho: 'm28' },
   { consulta: 'nome do cachorro', esperado: 'm04' },
   { consulta: 'qual a profissão dela?', esperado: 'm05' },
   { consulta: 'tem alergia a alguma comida?', esperado: 'm06' },
@@ -83,7 +76,6 @@ export const perguntas: Pergunta[] = [
   { consulta: 'reunião com o cliente Atlas', esperado: 'm25' },
   { consulta: 'come carne vermelha?', esperado: 'm26' },
   { consulta: 'onde fica a academia', esperado: 'm27' },
-  // nunca foi dito: nada acima do corte
   { consulta: 'qual o número do passaporte?', esperado: null },
   { consulta: 'cor favorita de tinta de parede', esperado: null },
   { consulta: 'senha do cofre do banco', esperado: null },

@@ -20,6 +20,10 @@ Componente novo entra só com ADR (ou emenda a este) e esquema, teste e spec de 
 **Sem HTML.** Todo texto do cartão é texto puro, desenhado pela tela com componentes e tokens
 nossos. Sem HTML, Markdown com HTML, estilo, script, iframe, imagem remota ou link que carregue
 algo sozinho. Endereço só em ação `abrir` (https ou rota interna), e abre por clique da pessoa.
+O alvo de cada ação: `abrir` leva https (sem usuário e senha) ou rota interna (uma barra só, sem
+barra invertida); `ver_na_tela`, só rota interna; `aprovar`, só o id da aprovação. Endereço com
+caractere de controle ou espaço é recusado (o navegador tira tab e quebra de linha ao ler, e
+`/\t/x.com` viraria `//x.com`), e também com cara de segredo (chave longa, JWT, token em texto).
 
 **Esquema validado no servidor.** O servidor valida o cartão antes de gravar e antes de mandar à
 tela, com limites duros: no máximo 8 colunas, 50 linhas, 500 caracteres por célula, 8 ações, cartão
@@ -41,7 +45,9 @@ modelo) e cada ação tem `acao_id` dentro dele. Ação é só um nome do conjun
 `{cartao_id, acao_id}`; o servidor busca o cartão gravado, confere workspace, pessoa e permissão do
 setor, e executa o que **ele** gravou. Repetir o mesmo par (duplo clique, reenvio, reconexão) não
 repete o efeito: devolve o resultado da primeira vez. Cartão já resolvido ou expirado recusa.
-Sem estado no cliente que mude o efeito.
+Sem estado no cliente que mude o efeito. A pessoa que pode agir é a dona da conversa, gravada com o
+cartão; outra pessoa do mesmo workspace recebe 404. O rastro do cartão (publicado, recusado, ação)
+guarda só ids e o motivo, nunca o conteúdo.
 
 **Nada se envia sozinho.** Filtrar e ordenar a tabela é local, na tela. Só botão com nome de ação
 manda algo ao motor. `aprovar` não executa direto: leva ao cartão de aprovação da #166 e ao

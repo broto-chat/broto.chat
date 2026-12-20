@@ -26,7 +26,8 @@ Só a página do notch muda (`apps/desktop/notch/web`); o protocolo, a geometria
 4. **Estilo.** Orelhas côncavas de 14 pt nos cantos de cima (a ilha escorre para a borda da tela);
    véu na cor do que cada cartão diz, subindo do pé (atenção, trabalho, pronto, erro); halo na cor
    do estado atrás dos Brotos dos cartões; pílulas dos agentes tingidas com a cor de cada um; botões
-   em pílula que afundam ao apertar.
+   em pílula que afundam ao apertar. As cores vêm só dos tokens; o preto da ilha é o do hardware,
+   para ela sumir no notch.
 5. **O fio do passo.** O passo atual brilha (uma faixa clara atravessa o texto a cada 2,2 s); quando
    muda, o novo sobe 30 pt em 450 ms e empurra o velho para fora.
 6. **Aviso.** Marca na cor do que houve, véu e um traço que conta os 3 s do aviso sem recomeçar a

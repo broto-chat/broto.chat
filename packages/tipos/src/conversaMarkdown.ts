@@ -1,9 +1,3 @@
-/**
- * Uma conversa em Markdown, para guardar, mandar ou colar num PR: quem disse, quando, o texto e o
- * que veio junto (anexos, entregas, enquetes, opções, páginas, erros), em ordem. Função pura: o
- * servidor resolve os nomes e passa o fuso do workspace.
- */
-
 import { tamanhoLegivel } from './arquivos'
 import type { Mensagem, Parte } from './conversa'
 
@@ -14,7 +8,6 @@ export interface MensagemParaExportar {
 
 export interface ConversaParaExportar {
   titulo: string
-  /** onde: "Canal #tarefas", "Conversa com a Seiva", "Thread em #geral" */
   onde: string
   fuso: string
   exportadaEm: number
@@ -38,8 +31,7 @@ function quando(t: number, fuso: string) {
 
 const umaLinha = (t: string) => t.replace(/\s+/g, ' ').trim()
 
-/** O que uma parte vira no Markdown; vazio quando não há o que contar (passos, cartões). */
-function parte(p: Parte): string {
+function parteEmMarkdown(p: Parte): string {
   switch (p.tipo) {
     case 'anexo':
       return `> Anexo: ${p.nome} (${tamanhoLegivel(p.tamanho)})${p.voz ? `, mensagem de voz de ${Math.round(p.voz.duracaoMs / 1000)} s` : ''}`
@@ -84,7 +76,7 @@ export function conversaEmMarkdown(c: ConversaParaExportar): string {
   for (const { autor, mensagem: m } of c.mensagens) {
     linhas.push('---', '', `**${autor}** · ${quando(m.criadoEm, c.fuso)}`, '')
     if (m.texto.trim()) linhas.push(m.texto.trim(), '')
-    const extras = m.partes.map(parte).filter(Boolean)
+    const extras = m.partes.map(parteEmMarkdown).filter(Boolean)
     if (extras.length) linhas.push(...extras, '')
     if (m.respostas)
       linhas.push(`_${m.respostas} ${m.respostas === 1 ? 'resposta' : 'respostas'} na thread._`, '')

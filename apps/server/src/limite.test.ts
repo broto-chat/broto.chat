@@ -3,10 +3,11 @@ import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Banco } from '@broto/db'
 import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { Hono } from 'hono'
 import { criaApp } from './app'
 import { codigoTotp } from './auth'
 import { criaCifra } from './cifra'
-import { BloqueioTotp, Limitador } from './limite'
+import { BloqueioTotp, ipDoPedido, Limitador, limitaPorIp } from './limite'
 
 describe('Limitador', () => {
   test('bloqueia após o máximo de falhas e libera quando a janela passa', () => {
@@ -23,6 +24,59 @@ describe('Limitador', () => {
     l.falhou('a')
     l.acertou('a')
     expect(l.espera('a')).toBe(0)
+  })
+})
+
+describe('ipDoPedido', () => {
+  const ipVisto = async (confiaNoProxy: boolean, headers: Record<string, string>, env?: { ip: string }) => {
+    const app = new Hono().get('/', (c) => c.text(ipDoPedido(c, confiaNoProxy)))
+    return (await app.request('/', { headers }, env)).text()
+  }
+  const forjados = { 'x-forwarded-for': '6.6.6.6', 'x-real-ip': '5.5.5.5' }
+
+  test('sem confiar no proxy, ignora x-forwarded-for e x-real-ip e usa o IP da conexão', async () => {
+    expect(await ipVisto(false, forjados, { ip: '9.9.9.9' })).toBe('9.9.9.9')
+    expect(await ipVisto(false, forjados)).toBe('local')
+  })
+
+  test('confiando no proxy, usa o último item do x-forwarded-for', async () => {
+    expect(await ipVisto(true, { 'x-forwarded-for': '6.6.6.6, 1.2.3.4' }, { ip: '9.9.9.9' })).toBe('1.2.3.4')
+  })
+
+  test('confiando no proxy sem x-forwarded-for, usa x-real-ip e depois o IP da conexão', async () => {
+    expect(await ipVisto(true, { 'x-real-ip': '5.5.5.5' }, { ip: '9.9.9.9' })).toBe('5.5.5.5')
+    expect(await ipVisto(true, {}, { ip: '9.9.9.9' })).toBe('9.9.9.9')
+  })
+})
+
+describe('limitaPorIp', () => {
+  const montaApp = (contaTudo: boolean) => {
+    const l = new Limitador(2, 60_000)
+    const app = new Hono()
+      .use(limitaPorIp(l, () => 'ip', contaTudo))
+      .get('/:status', (c) => c.body(null, Number(c.req.param('status')) as 200))
+    return async (status: number) => (await app.request(`/${status}`)).status
+  }
+
+  test('conta 401, 403 e 404 como falha e bloqueia com 429', async () => {
+    for (const status of [401, 403, 404]) {
+      const pede = montaApp(false)
+      expect(await pede(status)).toBe(status)
+      expect(await pede(status)).toBe(status)
+      expect(await pede(200)).toBe(429)
+    }
+  })
+
+  test('não conta 200', async () => {
+    const pede = montaApp(false)
+    for (let i = 0; i < 5; i++) expect(await pede(200)).toBe(200)
+  })
+
+  test('com contaTudo, conta toda resposta', async () => {
+    const pede = montaApp(true)
+    expect(await pede(200)).toBe(200)
+    expect(await pede(200)).toBe(200)
+    expect(await pede(200)).toBe(429)
   })
 })
 

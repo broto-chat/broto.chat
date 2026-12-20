@@ -1,9 +1,3 @@
-/**
- * Transcrição neste servidor, de graça e sem rede depois de baixar: o sherpa-onnx roda o modelo
- * (Parakeet TDT v3 ou Whisper Small) na CPU. O binário nativo e o modelo vêm da internet na primeira
- * vez, com versão e hash fixos, e ficam na pasta de dados. Assim funciona igual no Docker, no código
- * e no executável compilado, que não tem node_modules.
- */
 import { createHash } from 'node:crypto'
 import { existsSync, statSync } from 'node:fs'
 import { mkdir, open, rename, rm } from 'node:fs/promises'
@@ -24,7 +18,6 @@ type ModeloLocal = ModeloVozLocal | ModeloFalaLocal
 
 const VERSAO_SHERPA = '2.0.4'
 
-/** O pacote nativo de cada plataforma no registro do npm, com o sha512 do .tgz. */
 const PACOTES_SHERPA: Record<string, { sha512: string; bytes: number }> = {
   'darwin-arm64': {
     sha512: 's4NckU2HXB+cdWVELMnSGcTEzPUXB4lHGipESIuCWnUdsLWE68YmGuxczykgaWqci5uHFp2Szd19YRcjsSAv4Q==',
@@ -52,16 +45,11 @@ const PACOTES_SHERPA: Record<string, { sha512: string; bytes: number }> = {
   },
 }
 
-/** "darwin-arm64", "linux-x64", "win-x64"…; null quando não há pacote nativo para esta máquina. */
 export function plataformaSherpa(p: string = platform(), a: string = arch()): string | null {
   const nome = `${p === 'win32' ? 'win' : p}-${a}`
   return PACOTES_SHERPA[nome] ? nome : null
 }
 
-/**
- * O áudio de um WAV PCM de 16 bits em amostras de -1 a 1, misturando os canais em um.
- * null quando não é WAV ou não é PCM de 16 bits.
- */
 export function lePcm(wav: Uint8Array): { amostras: Float32Array; taxa: number } | null {
   if (wav.length < 44) return null
   const v = new DataView(wav.buffer, wav.byteOffset, wav.byteLength)
@@ -98,7 +86,6 @@ export function lePcm(wav: Uint8Array): { amostras: Float32Array; taxa: number }
   return null
 }
 
-/** O que o servidor usa do binário do sherpa-onnx. */
 export interface AddonSherpa {
   createOfflineRecognizerAsync(config: unknown): Promise<unknown>
   createOfflineStream(reconhecedor: unknown): unknown
@@ -114,16 +101,11 @@ export interface AddonSherpa {
 
 export interface OpcoesVozLocal {
   dataDir: string
-  /** fetch dos downloads (os testes trocam) */
   busca?: typeof fetch
-  /** carrega o binário nativo de um caminho (os testes trocam) */
   carregaAddon?: (caminho: string) => AddonSherpa
-  /** abre um .tgz numa pasta (os testes trocam) */
   extrai?: (tgz: string, destino: string) => Promise<void>
-  /** quanto tempo parado antes de soltar o modelo da memória */
   ociosoMs?: number
   plataforma?: string | null
-  /** troca o catálogo de modelos e o pacote nativo (os testes, que não baixam o de verdade) */
   catalogo?: CatalogoVozLocal[]
   catalogoFala?: CatalogoFalaLocal
   pacote?: { sha512: string; bytes: number }
@@ -161,12 +143,10 @@ export class VozLocal {
     this.plataforma = o.plataforma === undefined ? plataformaSherpa() : o.plataforma
   }
 
-  /** os modelos que este servidor oferece */
   get modelos(): ModeloVozLocal[] {
     return (this.o.catalogo ?? MODELOS_VOZ_LOCAIS).map((m) => m.id)
   }
 
-  /** se esta máquina tem um binário do sherpa-onnx para baixar */
   get disponivel() {
     return this.plataforma !== null
   }
@@ -199,7 +179,6 @@ export class VozLocal {
   private runtimePronto() {
     return existsSync(this.caminhoAddon())
   }
-  /** só os arquivos que passaram pelo hash ganham o nome final; aqui basta conferir o tamanho */
   private modeloPronto(id: ModeloLocal) {
     const m = this.catalogo(id)
     return m.arquivos.every((a) => this.arquivoPronto(join(this.pastaModelo(id), a.nome), a.bytes))
@@ -219,7 +198,6 @@ export class VozLocal {
     return this.situacao(id).estado === 'pronto'
   }
 
-  /** Começa a baixar em segundo plano; quem quer saber do progresso lê `situacao`. */
   baixa(id: ModeloLocal) {
     if (!this.disponivel) throw new Error('Este servidor não roda modelos de voz locais.')
     if (this.baixando.has(id) || this.pronto(id)) return
@@ -277,7 +255,6 @@ export class VozLocal {
     }
   }
 
-  /** Baixa para um .parcial conferindo o hash; só com o hash certo o arquivo ganha o nome final. */
   private async baixaArquivo(
     url: string,
     destino: string,
@@ -290,7 +267,6 @@ export class VozLocal {
     const parcial = `${destino}.parcial`
     const r = await this.busca(url, { redirect: 'follow' })
     if (!r.ok || !r.body) throw new Error(`o download respondeu ${r.status}`)
-    // o tamanho de verdade acerta a barra (o do pacote nativo é só uma estimativa)
     const real = Number(r.headers.get('content-length'))
     if (real > 0) progresso.total += real - estimado
     const hash = createHash(algoritmo)
@@ -352,14 +328,12 @@ export class VozLocal {
       modelConfig,
     })
     this.carregado = { id, reconhecedor }
-    // se não carregar, a próxima tentativa começa do zero
     reconhecedor.catch(() => {
       if (this.carregado?.reconhecedor === reconhecedor) this.carregado = null
     })
     return reconhecedor
   }
 
-  /** O que foi dito, ou null quando não se entendeu nada. Uma transcrição por vez. */
   transcreve(id: ModeloVozLocal, pcm: { amostras: Float32Array; taxa: number }): Promise<string | null> {
     if (!this.pronto(id)) return Promise.reject(new Error('O modelo de voz ainda não foi baixado.'))
     const vez = this.fila.then(async () => {
@@ -374,7 +348,6 @@ export class VozLocal {
         const t = (r.text ?? '').replace(/\s+/g, ' ').trim()
         return t || null
       } finally {
-        // parado por um tempo, o modelo sai da memória (são perto de 1 GB)
         this.relogio = setTimeout(() => this.solta(), this.ociosoMs)
         this.relogio.unref?.()
       }

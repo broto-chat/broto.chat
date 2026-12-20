@@ -1,10 +1,6 @@
 import { connect } from 'node:net'
 import { connect as conectaTls } from 'node:tls'
 
-/**
- * Envio de e-mail por SMTP, sem dependências: smtps:// (TLS desde o começo, porta 465) ou smtp://
- * (texto puro, para um relé na rede local). Autentica com AUTH LOGIN quando a URL tem usuário.
- */
 export interface Email {
   para: string
   assunto: string
@@ -57,11 +53,10 @@ function enviaSmtp(s: Servidor, e: Email): Promise<void> {
     sock.setEncoding('utf8')
     sock.on('data', (d: string) => {
       buffer += d
-      // uma resposta termina na linha "250 ..." (sem hífen depois do código)
       for (;;) {
-        const m = buffer.match(/^(\d{3}) .*\r?\n/m)
-        if (!m || m.index === undefined) break
-        const fim = m.index + m[0].length
+        const linhaFinal = buffer.match(/^(\d{3}) .*\r?\n/m)
+        if (!linhaFinal || linhaFinal.index === undefined) break
+        const fim = linhaFinal.index + linhaFinal[0].length
         const resposta = buffer.slice(0, fim)
         buffer = buffer.slice(fim)
         fila.shift()?.(resposta)

@@ -36,7 +36,9 @@ pesa mais (cerca de 160 MB zipado), mas empacota de qualquer lugar e roda igual.
 
 **Assinatura.** Por enquanto, ad-hoc no próprio Mac (`codesign --sign -`). A assinatura com
 Developer ID e a notarização entram quando houver conta de desenvolvedor da Apple; com elas,
-vêm a atualização automática e o fim do aviso do Gatekeeper.
+vêm a atualização automática e o fim do aviso do Gatekeeper. Sem assinatura nenhuma, o macOS em
+Apple Silicon nem abre o app; o ad-hoc basta para rodar. O zip guarda os links simbólicos dos
+frameworks do Electron (`ditto` no Mac, `zip -y` fora dele): sem eles o app não abre.
 
 ## Consequências
 

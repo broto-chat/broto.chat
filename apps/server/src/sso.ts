@@ -1,9 +1,3 @@
-/**
- * SSO por OIDC (Google Workspace, Microsoft Entra, Okta, Keycloak…): descoberta do emissor,
- * fluxo de código com PKCE e verificação do id_token com WebCrypto (RS256 e ES256), sem
- * dependências. O estado de cada login fica na memória por 10 minutos.
- */
-
 import type { webcrypto } from 'node:crypto'
 
 type JsonWebKey = webcrypto.JsonWebKey
@@ -70,7 +64,6 @@ export interface Reivindicacoes {
   roles?: string[]
 }
 
-/** Confere assinatura, emissor, público, validade e nonce do id_token. */
 export async function verificaIdToken(
   token: string,
   o: { descoberta: Descoberta; clienteId: string; nonce: string; busca?: Busca; agora?: number },
@@ -97,7 +90,6 @@ export async function verificaIdToken(
   const acha = (ks: JsonWebKey[]) =>
     ks.find((k) => (k as { kid?: string }).kid === cab.kid) ?? (ks.length === 1 ? ks[0] : undefined)
   let jwk = acha(await chavesDe(o.descoberta.jwks_uri, busca))
-  // chave nova (rotação): busca de novo uma vez
   if (!jwk) jwk = acha(await chavesDe(o.descoberta.jwks_uri, busca, true))
   if (!jwk) throw new Error('chave do id_token não encontrada no emissor')
   const { alg: _a, key_ops: _k, use: _u, ...limpa } = jwk
@@ -112,18 +104,15 @@ export async function verificaIdToken(
   if (typeof r.exp !== 'number' || r.exp < agora - 60) throw new Error('id_token vencido')
   if (r.nonce !== o.nonce) throw new Error('nonce do id_token não confere')
   if (!r.email) throw new Error('o provedor não mandou o e-mail (peça o escopo email)')
-  // só vale quando o provedor afirma que verificou: ausente ou outro valor não passa
   if (r.email_verified !== true && r.email_verified !== 'true')
     throw new Error('e-mail não verificado no provedor')
   return r
 }
 
-/** Logins em andamento: state → o que é preciso para terminar. */
 export interface Pendente {
   workspaceId: string
   verificador: string
   nonce: string
-  /** quem, logado, pediu para ligar o SSO na própria conta (#688) */
   pessoaId?: string
   ate: number
 }
@@ -136,7 +125,6 @@ export class Pendentes {
     if (this.m.size > 5000) for (const [k, v] of this.m) if (v.ate < Date.now()) this.m.delete(k)
     return state
   }
-  /** Usa uma vez só. */
   pega(state: string) {
     const p = this.m.get(state)
     this.m.delete(state)

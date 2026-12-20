@@ -182,6 +182,27 @@ describe('cabeçalhos, corpo e Origin (#38)', () => {
     expect(r.headers.get('strict-transport-security')).toContain('max-age=')
   })
 
+  test('sem https no endereço, nada de HSTS', async () => {
+    const d = pastaTemporaria('broto-sem-hsts-')
+    const a = criaApp({
+      config: config({
+        DATA_DIR: d,
+        OLLAMA_URL: 'http://127.0.0.1:1',
+        PUBLIC_URL: 'http://broto.exemplo.com',
+      }),
+      db: new Banco(),
+      cifra: await criaCifra('z'.repeat(32)),
+    })
+    try {
+      const r = await a.app.request('/api/health')
+      expect(r.headers.get('x-frame-options')).toBe('DENY')
+      expect(r.headers.get('strict-transport-security')).toBeNull()
+    } finally {
+      a.encerra()
+      rmSync(d, { recursive: true, force: true })
+    }
+  })
+
   test('corpo maior que 10 MB é recusado com 413', async () => {
     const r = await app.app.request('/api/conta/entrar', {
       method: 'POST',

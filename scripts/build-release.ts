@@ -1,10 +1,4 @@
 #!/usr/bin/env bun
-/**
- * Build único do binário do servidor para a máquina atual, com checagem no fim.
- * Faz: build da interface, compila o servidor, roda o smoke test (/api/health e ponte MCP).
- * Não publica nada, não cria tag nem release.
- * Uso: bun scripts/build-release.ts [pasta de saída, padrão build/release]
- */
 import { mkdirSync, rmSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { $ } from 'bun'

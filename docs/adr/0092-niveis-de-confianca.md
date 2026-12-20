@@ -64,3 +64,10 @@ o token que usa. O que o código faz e não faz:
 
 Por isso o nível 2 ou 3 só deve ser ligado num repositório com proteção de branch no remoto. Quem
 decide o escopo dessa proteção é a pessoa dona da conta.
+
+## Os arquivos de confiança (dezembro de 2026)
+
+Além de `broto.json`, catraca, mapa de funções, provas e `.github/`, nunca juntam sozinhos os PRs que
+mexem em `broto.desempenho.json`, em `docs/provas/`, em `scripts/prova*` e `scripts/verificar*`, e
+nos caminhos de catraca, mapa e desempenho que o contrato aponta: quem altera o contrato não pode
+ser quem o aprova.

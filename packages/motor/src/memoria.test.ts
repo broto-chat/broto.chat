@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { janela, resumoExtrativo } from './memoria'
+import { depoisDo, janela, resumoExtrativo } from './memoria'
 
 const l = (i: number, texto = `m${i}`) => ({ id: String(i), em: i, autor: 'Ana', texto })
 
@@ -27,4 +27,11 @@ test('resumo sem IA guarda mais do que tem decisão e corta pelo começo', () =>
       1000,
     ).length,
   ).toBeLessThanOrEqual(1001)
+})
+
+test('depoisDo corta pelo id, mesmo com horário repetido', () => {
+  const linhas = [l(1), { ...l(2), em: 5 }, { ...l(3), em: 5 }, l(6)]
+  expect(depoisDo(linhas, { ateId: '2', ateEm: 5 }).map((x) => x.id)).toEqual(['3', '6'])
+  expect(depoisDo(linhas, { ateId: 'sumiu', ateEm: 5 }).map((x) => x.id)).toEqual(['6'])
+  expect(depoisDo(linhas, null)).toHaveLength(4)
 })

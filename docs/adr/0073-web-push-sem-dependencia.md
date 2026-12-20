@@ -33,3 +33,10 @@ aviso quando o app está fechado: pedido de ok, menção, falha e entrega. Hoje 
 - Falta a tela (permitir avisos, listar e tirar aparelhos) e o `push` no `sw.js`: vão em issue de
   front, depois do desenho da Duda.
 - iOS só recebe com o app na tela inicial; o serviço da Apple exige o `sub` do VAPID como https.
+
+## Notas
+
+- O aviso leva no `url` só um caminho do próprio broto, e avisos com a mesma `etiqueta` (o tipo
+  do aviso) se substituem no aparelho.
+- O JWT do VAPID vale 12 h. O corpo vai num registro só, terminado pelo delimitador de último
+  registro (0x02) do RFC 8188.

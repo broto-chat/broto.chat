@@ -37,3 +37,7 @@ um agente, desde que o laço de correção já seja confiável.
   Por isso o endereço vem do contrato, que aponta para teste ou demonstração.
 - No broto.chat, o explorador da noite passa a clicar em até 3 coisas por tela
   (`bun run prova --todas --cliques 3`).
+
+## Nota: como o explorador roda
+
+Os cliques acontecem uma vez por função, no computador e no tema claro; os outros prints não clicam. No CI do GitHub e como root o Chrome não abre com o sandbox do sistema, por isso existe a opção de abrir sem ele (e como root ela vale sozinha).

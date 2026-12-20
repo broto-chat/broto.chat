@@ -3,6 +3,7 @@ import { chmodSync, mkdirSync, realpathSync, rmSync, writeFileSync } from 'node:
 import { join } from 'node:path'
 import { Banco } from '@broto/db'
 import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { autoresDoPr } from './autoriaPr'
 import {
   abrePrPeloApp,
   abrePrPeloGh,
@@ -240,11 +241,9 @@ describe('registro das verificações', () => {
   })
 })
 
-describe('autoria e vereditos', () => {
-  test('quem prepara, abre ou confere como autor é autor; o veredito do autor não vale', () => {
-    let agora = 0
-    const r = new RegistroVerificacoes(() => agora)
-    r.anotaAutor('Time/App', 'feat/x', 'preparou')
+describe('conferência do autor pelo patch-id', () => {
+  test('passa no mesmo conteúdo e não em outro', () => {
+    const r = new RegistroVerificacoes(() => 0)
     r.anota('ag', 'e1', {
       raiz: '/r',
       sha: 'a',
@@ -263,24 +262,6 @@ describe('autoria e vereditos', () => {
     })
     expect(r.passouNoPatch('ag', 'Time/App', 'p1')).toBe(true)
     expect(r.passouNoPatch('ag', 'time/app', 'p2')).toBe(false)
-    expect([...r.autoresDe('time/app', ['feat/x'], null)]).toEqual(['preparou'])
-    expect(r.autoresDe('time/app', ['outro'], 'p1').has('ag')).toBe(true)
-    const autores = r.autoresDe('time/app', ['feat/x'], 'p1')
-    const veredito = {
-      repositorio: 'time/app',
-      numero: 3,
-      patchId: 'p1',
-      sha: 'a',
-      motivo: 'ok',
-    }
-    expect(r.veredito('time/app', 'p1', autores)).toEqual({ ok: false, falta: 'nenhum' })
-    r.anotaVeredito({ ...veredito, verificadorId: 'preparou', verificador: 'Teo', aprovado: true })
-    expect(r.veredito('time/app', 'p1', autores)).toMatchObject({ ok: false, falta: 'autor' })
-    r.anotaVeredito({ ...veredito, verificadorId: 'bia', verificador: 'Bia', aprovado: true })
-    expect(r.veredito('time/app', 'p1', autores)).toMatchObject({ ok: true })
-    expect(r.veredito('time/app', 'p2', autores)).toMatchObject({ ok: false, falta: 'nenhum' })
-    agora = 7 * 3_600_000
-    expect(r.veredito('time/app', 'p1', autores)).toMatchObject({ ok: false, falta: 'nenhum' })
   })
 })
 
@@ -335,7 +316,7 @@ describe('o PR só sai com o contrato passando', () => {
       head: 'outro',
     })
     expect(b).toContain('ainda não passou')
-    expect(verificacoes.autoresDe('time/app', ['outro'], null).has(agente.id)).toBe(true)
+    expect(autoresDoPr(db, 'time/app', ['outro'], null).has(agente.id)).toBe(true)
     expect(
       await portaoAntesDoPr(ctx, 'github__create_pull_request', { owner: 'x', repo: 'y', head: 'z' }),
     ).toBeNull()
@@ -586,7 +567,7 @@ describe('juntar sozinho só com o que o GitHub diz', () => {
     await verifica('sem-verificador', 5)
     const r = await junta('sem-verificador')
     expect(r).toContain('outro agente precisa verificar')
-    expect(r).toContain('verificar_pr')
+    expect(r).toContain('ninguém do time pode verificar')
   })
 
   test('o autor não se autoverifica', async () => {

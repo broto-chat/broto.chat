@@ -120,6 +120,11 @@ No Mac, o ajudante do notch (`notch/`, ADR 0039) entra como binário universal (
 cada peça antes de quem a contém, todas com o hardened runtime, e o app por último. Os
 entitlements ficam em `recursos/entitlements.mac.plist`; o ajudante do notch não recebe nenhum.
 `MAC_IDENTIDADE` troca a identidade (padrão `-`, ad-hoc). Fora do Mac o app sai sem o notch.
+Outras variáveis do `scripts/empacota.ts`: `ELECTRON_ZIP_DIR` (pasta com o
+`electron-v<versão>-<so>-<arch>.zip` já baixado, para empacotar sem internet) e `RCODESIGN`
+(caminho do rcodesign, para assinar ad-hoc o app de Mac fora do Mac). `--so-js` gera só o main e
+os preloads, para desenvolvimento. A página do notch (`notch-web`) se testa à mão com
+`bun apps/desktop/scripts/notchWeb.ts <pasta>` e `broto-notch --web <pasta>`.
 Uma tag `v<versão>` roda o workflow `lançamento`, que publica tudo isso com o `SHA256SUMS` que a
 atualização do app e o `instalar.sh` conferem.
 

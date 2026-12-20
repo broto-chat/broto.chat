@@ -4,7 +4,7 @@ import { config } from '@broto/config'
 import { Banco } from '@broto/db'
 import { pastaTemporaria } from '@broto/tipos/temporaria'
 import { criaApp } from './app'
-import { ocultaSegredos, periodoDaAuditoria } from './auditoria-exporta'
+import { enviaAuditoria, ocultaSegredos, periodoDaAuditoria } from './auditoria-exporta'
 import { criaCifra } from './cifra'
 
 // biome-ignore lint/suspicious/noExplicitAny: respostas de teste
@@ -113,5 +113,32 @@ describe('helpers', () => {
     expect(ocultaSegredos({ a: [{ apiKey: 'x', b: 1 }] })).toEqual({ a: [{ apiKey: '[oculto]', b: 1 }] })
     expect(periodoDaAuditoria('1000', '2000')).toEqual({ desde: 1000, ate: 2000 })
     expect(typeof periodoDaAuditoria('x')).toBe('string')
+  })
+
+  test('dado fundo demais sai inteiro como oculto', () => {
+    let fundo: unknown = { segredo: 'x' }
+    for (let i = 0; i < 10; i++) fundo = { n: fundo }
+    expect(JSON.stringify(ocultaSegredos(fundo))).not.toContain('"x"')
+  })
+
+  test('o webhook não segue redirecionamento e falha vira resultado, nunca exceção', async () => {
+    let pedido: RequestInit | undefined
+    const redireciona = (async (_url: string, init?: RequestInit) => {
+      pedido = init
+      return new Response(null, { status: 302, headers: { location: 'http://127.0.0.1/' } })
+    }) as unknown as typeof fetch
+    expect(await enviaAuditoria('http://webhook.test/a', [], redireciona)).toEqual({
+      ok: false,
+      erro: 'O webhook respondeu 302.',
+    })
+    expect(pedido?.redirect).toBe('manual')
+    expect(pedido?.signal).toBeInstanceOf(AbortSignal)
+    const quebra = (async () => {
+      throw new Error('rede')
+    }) as unknown as typeof fetch
+    expect(await enviaAuditoria('http://webhook.test/a', [], quebra)).toEqual({
+      ok: false,
+      erro: 'Não consegui falar com o webhook.',
+    })
   })
 })

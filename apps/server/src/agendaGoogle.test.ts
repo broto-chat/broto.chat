@@ -70,6 +70,46 @@ describe('evento do Google em evento do broto', () => {
   })
 })
 
+describe('o state da ligação', () => {
+  const tokenFalso = (async () =>
+    Response.json({
+      access_token: 'a',
+      refresh_token: 'r',
+      scope: 'calendar.events.readonly',
+      id_token: `x.${Buffer.from('{"email":"ana@x.com"}').toString('base64url')}.y`,
+    })) as unknown as typeof fetch
+  const agenda = () =>
+    new AgendaGoogle({ clienteId: 'c', segredo: 's', publicUrl: 'http://x', busca: tokenFalso })
+
+  test('vale uma vez só: a segunda volta com o mesmo state é recusada', async () => {
+    const a = agenda()
+    const { state } = await a.comeca('w1', 'p1')
+    expect((await a.termina(state, 'codigo')).ligacao).toEqual({ refresh: 'r', email: 'ana@x.com' })
+    await expect(a.termina(state, 'codigo')).rejects.toThrow('expirou')
+  })
+
+  test('perguntar de que workspace é não gasta o state', async () => {
+    const a = agenda()
+    const { state } = await a.comeca('w1', 'p1')
+    expect(a.ondeVolta(state)).toBe('w1')
+    expect(a.ondeVolta(state)).toBe('w1')
+    expect((await a.termina(state, 'codigo')).workspaceId).toBe('w1')
+    expect(a.ondeVolta(state)).toBeNull()
+  })
+
+  test('state desconhecido não liga nada', async () => {
+    await expect(agenda().termina('inventado', 'codigo')).rejects.toThrow('expirou')
+  })
+
+  test('sem a permissão de ler a agenda, não liga', async () => {
+    const semAgenda = (async () =>
+      Response.json({ refresh_token: 'r', scope: 'openid email' })) as unknown as typeof fetch
+    const a = new AgendaGoogle({ clienteId: 'c', segredo: 's', publicUrl: 'http://x', busca: semAgenda })
+    const { state } = await a.comeca('w1', 'p1')
+    await expect(a.termina(state, 'codigo')).rejects.toThrow('Sem permissão')
+  })
+})
+
 const dir = pastaTemporaria('broto-agenda-')
 const banco = new Banco(join(dir, 'b.db'))
 let app: ReturnType<typeof criaApp>

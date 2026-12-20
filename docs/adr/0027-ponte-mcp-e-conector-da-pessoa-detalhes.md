@@ -43,6 +43,9 @@ sem registro de decisão:
   sessões. O token não vence sozinho e vale até a pessoa apagá-lo, que é como se corta o acesso.
 - **Onde vai.** No cabeçalho `Authorization: Bearer` ou, para o claude.ai, no fim do endereço
   (`/api/mcp/pessoa/<token>`). O formato `brt_[\w-]+` é conferido antes de qualquer consulta.
+  Em HTTP o token trafega em claro, então a tela só trata como seguro HTTPS, a própria máquina
+  (`localhost`, `127.*`, `::1`) e a tailnet (`*.ts.net` e a faixa CGNAT 100.64.0.0/10, onde o
+  Tailscale entrega os endereços, já cifrada pelo WireGuard).
 - **Permissões da pessoa.** Cada ferramenta chama a própria API do servidor com o mesmo token,
   então vale exatamente o que a pessoa pode (papéis, escopo de visão do
   [ADR 0016](0016-escala-de-empresa-visibilidade-e-sso.md) e [ADR 0019](0019-scim-saml-e-escopo-completo.md),

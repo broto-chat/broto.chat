@@ -1,9 +1,3 @@
-/**
- * O app de computador (Mac, Windows, Linux) e a página do broto.chat conversam por uma ponte
- * pequena (`window.brotoApp.computador`). Estes são os tipos dela: o que a seção "Este
- * computador" mostra e o que ela pode pedir.
- */
-
 export type ModoApp = 'local' | 'servidor' | 'nuvem'
 export type AlcanceApp =
   | { tipo: 'local' }
@@ -14,15 +8,12 @@ export type AlcanceApp =
 export interface EstadoComputador {
   plataforma: 'darwin' | 'win32' | 'linux'
   versao: string
-  /** commit e data do build instalado (#862). Ausente em build sem essa informação */
   build?: { commit: string; data: string }
   nome: string
   modo: ModoApp
-  /** modo servidor ou nuvem: o endereço; modo local: o do servidor daqui */
   endereco: string
   servidor: { rodando: boolean; porta: number | null; publico: string; registro: string } | null
   permissoes: { id: string; nome: string; para: string; estado: 'sim' | 'nao' | 'talvez'; dica?: string }[]
-  /** precisa de você: permissões que faltam e o que mais estiver pela metade */
   pendencias: number
   alcance: AlcanceApp
   tailscale: { instalado: boolean; ligado: boolean; nome: string | null; download: string }
@@ -38,19 +29,12 @@ export interface EstadoComputador {
     automatica: boolean
     ultimaVerificacao: number | null
     disponivel: string | null
-    /** versões desfeitas (não abriram direito): a madrugada não as baixa de novo (#686). App antigo: ausente */
     recusadas?: string[]
-    /** a última volta automática; `avisada` quando a página já contou ao servidor do workspace */
     desfeita?: { de: string; para: string; em: number; avisada: boolean } | null
     baixando?: { versao: string; feitos: number; total: number } | null
   }
   naoDormir: boolean
   acordado: boolean
-  /**
-   * "Broto no notch" (Mac e Windows): `disponivel` quando o app traz o ajudante; `temNotch` se
-   * alguma tela tem notch; `ligado` é o que vale agora (o padrão vem ligado). `telas` são as
-   * ligadas agora; `escolhidas`, onde o notch aparece (null: em todas).
-   */
   notch?: {
     disponivel: boolean
     temNotch: boolean
@@ -58,7 +42,6 @@ export interface EstadoComputador {
     telas: { id: number; nome: string; principal: boolean }[]
     escolhidas: number[] | null
     tamanho?: TamanhoDoNotch
-    /** apps pelos quais o notch não convida para gravar (a pessoa pediu) */
     semChamada?: string[]
   }
   maquinas: {
@@ -81,23 +64,17 @@ export interface EstadoComputador {
   }[]
 }
 
-/** O que a página pode mudar nos ajustes do app. */
 export interface AjustesApp {
   abreAoLigar?: boolean
   naoDormir?: boolean
   notch?: boolean
-  /** em quais telas o notch aparece; null: em todas */
   notchTelas?: number[] | null
   notchTamanho?: TamanhoDoNotch
-  /** a lista nova dos apps sem convite: só tira (voltar a perguntar), nunca põe */
   appsSemChamada?: string[]
   copias?: { ligadas?: boolean; hora?: number }
-  /** `desfeitaAvisada`: a página já contou a volta ao servidor do workspace (#686) */
   atualizacao?: { automatica?: boolean; desfeitaAvisada?: boolean }
 }
 
-/** A ponte que o app de computador põe na página (`window.brotoApp`). */
-/** Para onde o app pode ir: 'local' é este computador; a lista, os servidores de fora já usados. */
 export interface ServidoresDoApp {
   atual: string | null
   lista: string[]
@@ -106,7 +83,6 @@ export interface ServidoresDoApp {
 export interface PonteApp {
   plataforma: string
   marca(n: number): void
-  /** trocar entre este computador e um servidor de fora pelo login. Ausente em app antigo */
   servidor?: {
     lista(): Promise<ServidoresDoApp>
     troca(alvo: string): Promise<{ ok: boolean; erro?: string }>
@@ -123,7 +99,6 @@ export interface PonteApp {
     escolheOutraPasta(): Promise<void>
     procuraAtualizacao(): Promise<{ versao: string | null; erro?: string }>
     atualizaAgora(): Promise<{ ok: boolean; erro?: string }>
-    /** tira a recusa da versão desfeita e instala (#686). Ausente em app antigo */
     tentaAtualizacaoDeNovo?(versao: string): Promise<{ ok: boolean; erro?: string }>
     reinicia(): Promise<void>
     ligaMaquina(m: {

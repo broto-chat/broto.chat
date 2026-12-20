@@ -1,13 +1,3 @@
-/**
- * Rotina que roda quando algo acontece no GitHub: PR aberto, issue nova, comentário,
- * push. O evento chega por dois caminhos, o webhook do app do GitHub (servidor público) e a lista de
- * eventos do repositório lida a cada minuto (servidor local, onde o GitHub não chega). Os dois viram
- * o mesmo `EventoGithub`, com a mesma chave, para a rotina nunca rodar duas vezes pelo mesmo fato.
- *
- * O filtro da rotina mora no campo `quando`: `github:<evento>` ou `github:<evento>@dono/repo`.
- * Funções puras, sem rede.
- */
-
 export const EVENTOS_ROTINA_GITHUB = [
   { id: 'pr.aberto', nome: 'PR aberto' },
   { id: 'pr.pronto', nome: 'PR pronto para revisão' },
@@ -28,11 +18,9 @@ export const repoValido = (r: string) => REPO.test(r) && !r.endsWith('.git')
 
 export interface FiltroGithub {
   evento: EventoRotinaGithub
-  /** dono/repo, em minúsculas; vazio vale para todos os repositórios que o time alcança */
   repo: string
 }
 
-/** Monta o `quando` da rotina. Recusa evento ou repositório que não existem. */
 export function quandoGithub(evento: string, repo = ''): string {
   if (!IDS.has(evento)) throw new Error('evento do GitHub desconhecido')
   const r = repo
@@ -58,13 +46,10 @@ export function descreveQuandoGithub(quando: string): string {
   return f.repo ? `quando houver ${nome} em ${f.repo}` : `quando houver ${nome}`
 }
 
-/** Um fato do GitHub, já sem o resto do payload. */
 export interface EventoGithub {
   evento: EventoRotinaGithub
   repo: string
-  /** a mesma para o webhook e para a lista de eventos: segura a rotina de rodar duas vezes */
   chave: string
-  /** o texto que o agente recebe, como dado */
   resumo: string
 }
 
@@ -75,7 +60,6 @@ const txt = (v: unknown, max = 300) =>
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
 const login = (v: unknown) => txt(obj(v).login, 60)
 
-/** As linhas de um PR ou de uma issue, com o corpo cortado: dado de fora, curto. */
 function linhasDe(tipo: 'PR' | 'Issue', x: Obj) {
   const etiquetas = Array.isArray(x.labels)
     ? x.labels
@@ -92,12 +76,6 @@ function linhasDe(tipo: 'PR' | 'Issue', x: Obj) {
   ]
 }
 
-/**
- * Lê um evento do GitHub. `tipo` é o cabeçalho `x-github-event` do webhook (`pull_request`) ou o
- * `type` da lista de eventos (`PullRequestEvent`); `payload` é o corpo do webhook ou o `payload` do
- * item da lista. `repoDoItem` vem do item da lista (`repo.name`), quando o payload não traz.
- * Devolve null para o que nenhuma rotina escuta.
- */
 export function leEventoGithub(
   tipo: string,
   payload: unknown,
@@ -191,6 +169,5 @@ export function leEventoGithub(
   return null
 }
 
-/** O evento casa com o filtro da rotina? */
 export const casaComRotina = (f: FiltroGithub, e: EventoGithub) =>
   f.evento === e.evento && (!f.repo || f.repo === e.repo)

@@ -1,9 +1,6 @@
-/** Roda um processo com tempo máximo e saída limitada, e diz se estourou. */
-
 export interface ResultadoComando {
   codigo: number
   saida: string
-  /** o comando foi encerrado: passou do tempo ou da saída permitida */
   estouro: 'tempo' | 'saida' | null
   ms: number
   bytes: number
@@ -16,11 +13,6 @@ export interface LimitesComando {
 
 const junta = (partes: Uint8Array[]) => new TextDecoder().decode(Buffer.concat(partes))
 
-/**
- * Roda `cmd` num grupo de processos próprio. No estouro (tempo, saída ou cancelamento) o grupo
- * inteiro leva SIGKILL, então um filho como `sleep 300` não segura o pipe aberto, e os leitores
- * são cancelados mesmo se algum neto escapar do grupo.
- */
 export async function rodaComLimites(
   cmd: string[],
   opcoes: { cwd: string; env: Record<string, string | undefined>; sinal?: AbortSignal },
@@ -46,7 +38,6 @@ export async function rodaComLimites(
         proc.kill('SIGKILL')
       } catch {}
     }
-    // quem escapou do grupo ainda pode segurar o pipe: não esperamos por ele
     setTimeout(() => {
       for (const c of cancelamentos) c().catch(() => {})
     }, 300)
@@ -75,9 +66,7 @@ export async function rodaComLimites(
         partes.push(parte)
         if (value.length > parte.length || orcamento.resta <= 0) encerra('saida')
       }
-    } catch {
-      // leitor cancelado depois do estouro
-    }
+    } catch {}
     return partes
   }
   try {

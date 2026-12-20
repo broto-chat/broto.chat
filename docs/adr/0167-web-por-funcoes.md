@@ -193,7 +193,8 @@ arquivo de `comum/` serve a ao menos dois donos (funções ou a casca), direto o
   pacote. O balão da `Escolha` fica no body para não ser cortado por quem rola. Brotos parados fora
   da vez dormem para não gastar CPU e GPU (#155); a pessoa escrevendo acorda o agente dormindo, só na
   cara (#554). O jardim da entrada sai igual no app de computador porque a ordem dos sorteios é a
-  mesma, e um teste confere as medidas com o `inicio.css`. No app de computador o download sai pela
+  mesma, e um teste confere as medidas com o `inicio.css`. Na tela de início, a opção que ainda
+  não abriu fica à vista, apagada e sem convidar ao clique. No app de computador o download sai pela
   capacidade `downloads`, que confirma com a pessoa; recusado, não insiste. O ditado guarda um pouco
   de som antes da fala para não comer a primeira palavra, e o ruído de fundo sobe devagar para fala
   longa não virar ruído. O microfone em uso pelo próprio broto não conta como chamada de outro app.

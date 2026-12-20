@@ -1,6 +1,6 @@
 # Memória: linha de base de avaliação (12/12/2026, #676)
 
-Conjunto fixo em `packages/motor/src/avaliacao/memoria` (33 lembranças, 36 perguntas: 28 com resposta, 5 de fato trocado, 8 sem resposta). Roda no `bun test`, sem rede. A busca híbrida usa vetores falsos (saco de palavras).
+Conjunto fixo em `packages/motor/src/avaliacao/memoria` (33 lembranças, 36 perguntas: 28 com resposta, 5 de fato trocado, 8 sem resposta). Roda no `bun test`, sem rede. A busca híbrida usa vetores falsos (saco de palavras). As lembranças estão em ordem de gravação, a mais nova por último; num fato trocado, a versão nova vem depois da velha. Pergunta sem resposta espera nenhum id: nada deve passar do corte.
 
 | busca | acerto no topo | entre os 5 primeiros | novo acima do velho (fato trocado) |
 | --- | --- | --- | --- |

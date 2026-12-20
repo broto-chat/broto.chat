@@ -1,12 +1,6 @@
 import { spawn } from 'node:child_process'
 import type { EventEmitter } from 'node:events'
 
-/**
- * Ler e mexer na página aberta no navegador do agente, por dentro (Chrome DevTools Protocol).
- * O Chrome abre com `--remote-debugging-pipe` (sem porta de rede). Assim o agente lê o texto da página e
- * clica pelo nome do botão, sem depender só da foto da tela.
- */
-
 export type AcaoPagina =
   | { acao: 'ler' }
   | { acao: 'clicar'; alvo: string }
@@ -27,30 +21,18 @@ export interface Pagina {
   campos: { tipo: string; nome: string; rotulo: string; valor?: string }[]
 }
 
-/**
- * O navegador do agente, falando por um pipe (`--remote-debugging-pipe`): nenhuma porta TCP fica
- * aberta, então outro usuário do mesmo computador não consegue controlar o Chrome do agente (e
- * ler os logins dele). Só quem abriu o processo tem os dois canais (fd 3 e 4), com mensagens JSON
- * separadas por byte nulo.
- */
 export interface Navegador {
-  /** o Chrome ainda está rodando */
   aberto: boolean
-  /** abre um endereço em uma aba nova */
   abre(url: string): Promise<void>
-  /** roda uma expressão na aba mais recente e devolve o valor */
   avalia<T>(expressao: string, ms?: number): Promise<T>
-  /** manda um comando do protocolo para a aba mais recente (foto, mouse e teclado sem tela) */
   naAba<T>(metodo: string, params?: object, ms?: number): Promise<T>
   kill(): void
 }
 
 type Resposta = { id?: number; result?: unknown; error?: { message: string } }
 
-/** Argumentos que ligam a depuração por pipe (e nunca por porta). */
 export const ARGS_DEPURACAO = ['--remote-debugging-pipe']
 
-/** Inicia o Chrome com depuração por pipe. `args` não deve trazer `--remote-debugging-port`. */
 export function lancaNavegador(
   bin: string,
   args: string[],
@@ -154,9 +136,7 @@ export function lancaNavegador(
   }
 }
 
-// O código abaixo roda dentro da página. Fica em texto porque vai pelo protocolo.
-
-const ACHA = `
+const JS_ACHA = `
 const visivel = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 }
 const rotulo = (el) => (el.getAttribute('aria-label') || (el.labels && el.labels[0] && el.labels[0].innerText)
   || el.placeholder || el.innerText || (['button', 'submit', 'reset'].includes(el.type) ? el.value : '') || el.name || el.title || '').trim().replace(/\\s+/g, ' ')
@@ -169,7 +149,7 @@ const acha = (alvo, seletor) => {
 `
 
 export const JS_LER = `(() => {
-${ACHA}
+${JS_ACHA}
   return {
     url: location.href,
     titulo: document.title,
@@ -183,7 +163,7 @@ ${ACHA}
 })()`
 
 export const jsClicar = (alvo: string) => `(() => {
-${ACHA}
+${JS_ACHA}
   const el = acha(${JSON.stringify(alvo)}, 'a, button, [role=button], [role=link], [role=tab], [role=menuitem], input[type=submit], input[type=button], input[type=checkbox], input[type=radio], label, summary')
   if (!el) throw new Error('não achei nada clicável com ' + ${JSON.stringify(JSON.stringify(alvo))})
   el.scrollIntoView({ block: 'center' })
@@ -198,7 +178,7 @@ export const jsPreencher = (
   tipo?: 'senha' | 'usuario',
   site?: string,
 ) => `(() => {
-${ACHA}
+${JS_ACHA}
   const site = ${JSON.stringify(site ?? '')}
   if (site && !(location.hostname === site || location.hostname.endsWith('.' + site)))
     throw new Error('este item do cofre não vale para o site desta página')
@@ -213,7 +193,6 @@ ${ACHA}
   el.focus()
   if (el.isContentEditable) el.innerText = ${JSON.stringify(texto)}
   else {
-    // o setter nativo faz React e companhia perceberem a mudança
     const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype
       : el instanceof HTMLSelectElement ? HTMLSelectElement.prototype : HTMLInputElement.prototype
     Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, ${JSON.stringify(texto)})
@@ -227,7 +206,6 @@ ${ACHA}
   return rotulo(el).slice(0, 80) || el.name || el.tagName.toLowerCase()
 })()`
 
-/** Faz a ação na página e devolve como ela ficou. */
 export async function naPagina(nav: Navegador, a: AcaoPagina): Promise<{ feito: string; pagina: Pagina }> {
   let feito = ''
   if (a.acao === 'clicar') feito = `Cliquei em "${await nav.avalia<string>(jsClicar(a.alvo))}".`
@@ -236,7 +214,6 @@ export async function naPagina(nav: Navegador, a: AcaoPagina): Promise<{ feito: 
     feito = `Preenchi "${campo}"${a.enviar ? ' e enviei' : ''}.`
   }
   if (a.acao !== 'ler') await Bun.sleep(900)
-  // depois de um clique a página pode estar trocando; tenta de novo uma vez
   let pagina: Pagina
   try {
     pagina = await nav.avalia<Pagina>(JS_LER)
@@ -247,11 +224,6 @@ export async function naPagina(nav: Navegador, a: AcaoPagina): Promise<{ feito: 
   return { feito, pagina }
 }
 
-// ---- navegador sem tela: a máquina não tem área de trabalho (o Mac ou o Windows rodando "Este
-// servidor", um Linux sem Xtigervnc). O Chrome roda sem janela e a foto, o mouse e o teclado
-// agem dentro da página, sem tocar na tela de ninguém.
-
-/** Os argumentos do Chrome sem janela, com o perfil do agente. */
 export function argsSemTela(perfil: string, url: string, largura: number, altura: number, root = false) {
   return [
     '--headless=new',
@@ -279,7 +251,6 @@ export interface MouseNaPagina {
 
 type Comando = { metodo: string; params: Record<string, unknown> }
 
-/** O gesto de mouse como eventos do protocolo, em ordem. */
 export function eventosDoMouse(o: MouseNaPagina): Comando[] {
   const x = Math.round(o.x ?? 0)
   const y = Math.round(o.y ?? 0)
@@ -317,8 +288,10 @@ export function eventosDoMouse(o: MouseNaPagina): Comando[] {
   throw new Error(`ação de mouse desconhecida: ${o.acao}`)
 }
 
-/** As teclas com nome (como o xdotool chama) e o que o Chrome espera. */
-const TECLAS: Record<string, { key: string; code: string; keyCode: number; texto?: string }> = {
+const TECLAS_COM_NOME_DO_XDOTOOL: Record<
+  string,
+  { key: string; code: string; keyCode: number; texto?: string }
+> = {
   return: { key: 'Enter', code: 'Enter', keyCode: 13, texto: '\r' },
   enter: { key: 'Enter', code: 'Enter', keyCode: 13, texto: '\r' },
   tab: { key: 'Tab', code: 'Tab', keyCode: 9 },
@@ -346,10 +319,6 @@ const MODIFICADORES: Record<string, number> = {
   shift: 8,
 }
 
-/**
- * Teclas como o xdotool aceita ("Return", "ctrl+a", "shift+Tab") em eventos do protocolo. Tecla
- * que não conhece vira erro, em vez de digitar outra coisa.
- */
 export function eventosDoTeclado(teclas: string): Comando[] {
   const saida: Comando[] = []
   for (const combo of teclas.split(/\s+/).filter(Boolean)) {
@@ -362,7 +331,7 @@ export function eventosDoTeclado(teclas: string): Comando[] {
       modifiers |= v
     }
     const t =
-      TECLAS[nome] ??
+      TECLAS_COM_NOME_DO_XDOTOOL[nome] ??
       (/^[a-z0-9]$/.test(nome)
         ? {
             key: nome,

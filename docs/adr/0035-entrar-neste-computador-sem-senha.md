@@ -11,7 +11,8 @@ O app de computador roda o servidor da própria pessoa. Pedir e-mail e senha tod
 ## Decisão
 
 - Desligado por padrão (`ENTRAR_NESTE_COMPUTADOR=ligado` liga). Só vale com servidor em loopback, `APP_TOKEN`
-  definido e sem proxy. Origem não local, cabeçalho de proxy ou Host de fora recebem 404.
+  definido e sem proxy de confiança (`TRUST_PROXY`). Origem não local, pedido sem IP de conexão, cabeçalho de proxy
+  (inclusive de um funnel) ou Host de fora recebem 404.
 - O app de computador pede um bilhete de uso único (60 s) com o `APP_TOKEN`, guardado só por hash. A sessão
   resultante dura 8 h.
 - **Conta com 2FA também entra por este caminho.** Quem tem o `APP_TOKEN` já controla o computador, então o

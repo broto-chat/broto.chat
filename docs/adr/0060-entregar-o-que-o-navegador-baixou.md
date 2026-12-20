@@ -39,3 +39,8 @@ máquina é outra.
 
 - Um relatório baixado num painel chega à pessoa na mesma conversa.
 - Arquivos acima de 10 MB ainda não passam. Mandar em partes fica para quando aparecer um caso real.
+
+## Notas
+
+- O HOME do agente na máquina é a pasta dele. Além de `.crdownload` e `.part`, `.download` e `.tmp`
+  também contam como download pela metade.

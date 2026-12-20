@@ -1,23 +1,9 @@
-/**
- * Regras do PR, conferidas pelo CI em vez de por um agente lendo à mão (no primeiro uso real, dois
- * agentes conferiam coautor e formato de cada PR, e deixavam passar):
- *
- * - título do PR e de cada commit no formato `tipo(escopo): o que mudou` (o squash usa o título);
- * - cada commit leva `Co-Authored-By: Claude ...`, e nenhum outro coautor (nome de agente nunca);
- * - sem travessão no título.
- *
- * Commits de merge e de robôs (Dependabot, GitHub Actions) ficam de fora. PR sem issue ligada só
- * ganha um aviso: o time ainda não liga toda mudança a uma issue.
- *
- * Uso no CI: `bun scripts/regras-do-pr.ts` com GITHUB_EVENT_PATH de um pull_request.
- */
 import { readFileSync } from 'node:fs'
 
 export interface CommitDoPr {
   sha: string
   autor: string
   mensagem: string
-  /** quantos pais: 2 ou mais é merge */
   pais: number
 }
 
@@ -28,7 +14,6 @@ const TRAVESSAO = /[—–]/
 
 export const noFormato = (linha: string) => FORMATO.test(linha)
 
-/** Os coautores declarados na mensagem do commit. */
 export function coautores(mensagem: string): string[] {
   return mensagem
     .split('\n')
@@ -38,7 +23,8 @@ export function coautores(mensagem: string): string[] {
 }
 
 export function confereCommit(c: CommitDoPr): string[] {
-  if (c.pais > 1 || ROBOS.test(c.autor)) return []
+  const ehMerge = c.pais > 1
+  if (ehMerge || ROBOS.test(c.autor)) return []
   const curto = c.sha.slice(0, 7)
   const titulo = c.mensagem.split('\n')[0]?.trim() ?? ''
   const erros: string[] = []
@@ -73,7 +59,6 @@ export function confere(pr: PrParaConferir): { erros: string[]; avisos: string[]
   return { erros, avisos }
 }
 
-/** Os commits do PR: os que a cabeça tem e a base não. */
 function commitsEntre(base: string, cabeca: string): CommitDoPr[] {
   const p = Bun.spawnSync(['git', 'log', '--format=%H%x1f%an%x1f%P%x1f%B%x1e', `${base}..${cabeca}`])
   if (p.exitCode !== 0) throw new Error(`git log falhou: ${p.stderr.toString().slice(0, 300)}`)

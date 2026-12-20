@@ -1,8 +1,15 @@
 import { expect, test } from 'bun:test'
-import { mkdirSync, utimesSync, writeFileSync } from 'node:fs'
+import { mkdirSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pastaTemporaria } from '@broto/tipos/temporaria'
-import { apagaCopiasAntigas, listaCopias, nomeDaCopia, ocupacao, pastaDasCopias } from './copiasDoServidor'
+import {
+  apagaCopiasAntigas,
+  listaCopias,
+  nomeDaCopia,
+  ocupacao,
+  pastaDasCopias,
+  tamanhoDaPasta,
+} from './copiasDoServidor'
 
 test('o nome da cópia é o mesmo do timer da noite, em UTC', () => {
   expect(nomeDaCopia(Date.UTC(2026, 11, 17, 3, 4, 5))).toBe('broto-2026-12-17_03-04-05.db')
@@ -39,4 +46,20 @@ test('a ocupação separa banco, cópias, arquivos e o resto', () => {
   expect(o.partes.find((p) => p.id === 'banco')?.bytes).toBe(100)
   expect(o.partes.find((p) => p.id === 'outros')?.bytes).toBe(7)
   expect(o.completo).toBe(true)
+})
+
+test('o tamanho da pasta não segue atalho para fora dela', () => {
+  const fora = pastaTemporaria('broto-fora-')
+  writeFileSync(join(fora, 'grande'), 'g'.repeat(1000))
+  const dados = pastaTemporaria('broto-atalho-')
+  writeFileSync(join(dados, 'a'), 'a'.repeat(10))
+  symlinkSync(fora, join(dados, 'atalho-pasta'))
+  symlinkSync(join(fora, 'grande'), join(dados, 'atalho-arquivo'))
+  expect(tamanhoDaPasta(dados)).toEqual({ bytes: 10, completo: true })
+})
+
+test('pasta enorme: para no limite e diz que a conta não terminou', () => {
+  const dados = pastaTemporaria('broto-enorme-')
+  for (let i = 0; i < 5; i++) writeFileSync(join(dados, `f${i}`), 'x')
+  expect(tamanhoDaPasta(dados, 3)).toEqual({ bytes: 3, completo: false })
 })

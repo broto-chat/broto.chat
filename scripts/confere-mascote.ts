@@ -1,11 +1,4 @@
 #!/usr/bin/env bun
-// Confere se o app acompanha o repositório do mascote (enrick-dev/broto-chat-mascot):
-//  1. os ids de cor, chapéu e expressão são os do mascote;
-//  2. o apps/web/public/broto-pet.js é o que o mascote gera hoje (build reproduzível, mesmo hash);
-//  3. o motor copiado em packages/mascote (o Broto do app de celular) é igual ao do mascote.
-// Uso: bun scripts/confere-mascote.ts [pasta do mascote] [--sem-build]
-//   sem pasta, usa MASCOT_DIR ou clona o repositório (precisa de rede e de pnpm).
-// Não entra no ci:local: depende de rede e de outro repositório. Roda na rotina semanal e sob demanda.
 import { createHash } from 'node:crypto'
 import { existsSync, mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -20,7 +13,6 @@ export interface IdsMascote {
   expressoes: string[]
 }
 
-/** Lê os ids do mascote: cores e expressões do guia (tokens.json), chapéus e cores de chapéu do motor. */
 export function lerIdsMascote(pasta: string): IdsMascote {
   const tokens = JSON.parse(readFileSync(join(pasta, 'public/broto/tokens.json'), 'utf8')) as {
     cores: { id: string }[]
@@ -50,7 +42,6 @@ function difSubconjunto(nome: string, app: readonly string[], mascote: readonly 
   return sobra.length ? [`${nome}: no app e não no mascote: ${sobra.join(', ')}`] : []
 }
 
-/** Diferenças entre os ids do app e os do mascote (lista vazia = iguais). Chapéus: o app oferece só nenhum, natal e bruxa (regra do Enrick, #917); basta serem ids do mascote. */
 export function comparaIds(m: IdsMascote): string[] {
   return [
     ...dif('cores (CORES_BROTO)', CORES_BROTO, m.cores),

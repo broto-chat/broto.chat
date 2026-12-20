@@ -3,17 +3,8 @@ import { enderecoLocal } from '@broto/config'
 import type { Id } from '@broto/tipos'
 import { aleatorio } from './sso'
 
-/**
- * GitHub App do servidor (#435, ADR 0037): fluxo manifest, instalação e token de instalação de
- * curta duração. A chave privada, o segredo do webhook e o segredo do cliente só existem cifrados
- * no cofre de segredos; o token de instalação só existe em memória. Nada disso entra em log,
- * resposta de API ou rastro.
- */
-
-/** O único co-author que um commit do app leva (regra do Enrick). */
 export const COAUTOR_GITHUB = 'Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>'
 
-/** Tira qualquer co-author da mensagem e põe só o do Claude no fim. */
 export function mensagemDeCommit(mensagem: string): string {
   const limpa = mensagem
     .split('\n')
@@ -23,7 +14,6 @@ export function mensagemDeCommit(mensagem: string): string {
   return `${limpa}\n\n${COAUTOR_GITHUB}\n`
 }
 
-/** Permissões mínimas do app (ADR 0037). Mudar a lista exige ADR novo. */
 export const PERMISSOES_GITHUB = {
   metadata: 'read',
   contents: 'write',
@@ -31,10 +21,6 @@ export const PERMISSOES_GITHUB = {
   issues: 'write',
 } as const
 
-/**
- * Eventos pedidos no manifest. O GitHub entrega `installation` e
- * `installation_repositories` a todo app e recusa o manifest que os lista.
- */
 export const EVENTOS_GITHUB: readonly string[] = [
   'issues',
   'issue_comment',
@@ -51,7 +37,6 @@ const PERMISSAO_DO_EVENTO: Record<string, string> = {
   push: 'contents',
 }
 
-/** Problemas que o GitHub apontaria no manifest. Vazio quer dizer válido. */
 export function problemasDoManifest(manifest: {
   default_permissions: Record<string, string>
   default_events: readonly string[]
@@ -91,14 +76,12 @@ export type EstadoGithubApp = {
   erro: string | null
 }
 
-/** Só https alcançável de fora serve: o GitHub precisa chamar o servidor. */
 export function urlPublicaValida(publico: string): boolean {
   return publico.startsWith('https://') && !enderecoLocal(publico)
 }
 
 type Pendente = { pessoaId: Id; workspaceId: Id; tipo: 'manifest' | 'instalar'; ate: number }
 
-/** state de uso único, 10 min, atrelado à pessoa e ao workspace (anti CSRF). */
 export class Estados {
   private readonly m = new Map<string, Pendente>()
   guarda(p: Omit<Pendente, 'ate'>) {
@@ -116,7 +99,6 @@ export class Estados {
 
 const b64u = (x: Buffer | string) => Buffer.from(x).toString('base64url')
 
-/** JWT RS256 do app (até 10 minutos), para trocar por token de instalação. */
 export function jwtDoApp(appId: number, pem: string, agora = Date.now()): string {
   const iat = Math.floor(agora / 1000) - 30
   const corpo = `${b64u(JSON.stringify({ alg: 'RS256', typ: 'JWT' }))}.${b64u(JSON.stringify({ iat, exp: iat + 9 * 60, iss: String(appId) }))}`
@@ -125,7 +107,6 @@ export function jwtDoApp(appId: number, pem: string, agora = Date.now()): string
   return `${corpo}.${s.sign(pem).toString('base64url')}`
 }
 
-/** Confere a assinatura de uma entrega do GitHub em tempo constante. */
 export function assinaturaValida(
   segredo: string,
   corpoBruto: string,

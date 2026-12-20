@@ -1,10 +1,3 @@
-/**
- * Conversas pelo Telegram (ADR 0071). Cada workspace pode ter um bot próprio (o token vem do
- * @BotFather e fica cifrado). O servidor lê o bot por long polling, sem endereço público. Cada
- * pessoa liga um chat a um agente por um link de uso único. O que ela escreve lá vira mensagem
- * dela na conversa direta com o agente, pelas mesmas rotas e permissões do app, com um token
- * pessoal "Telegram" que ela pode revogar. O que o agente responde nessa conversa volta ao chat.
- */
 import type { Banco } from '@broto/db'
 import type { Aprovacao, Aviso, ChatTelegram, Id } from '@broto/tipos'
 import { hashDoToken, novoTokenPessoal } from './auth'
@@ -14,14 +7,15 @@ type Cifra = { cifra(t: string): Promise<string>; decifra(t: string): Promise<st
 export interface DepsTelegram {
   db: Banco
   cifra: Cifra
-  /** chama a API do próprio servidor como a pessoa (Authorization: Bearer brt_…) */
-  chamaApi: (metodo: string, caminho: string, token: string, corpo?: unknown) => Promise<Response>
-  /** endereço do app, para os links "abrir no broto" */
+  chamaApi: (
+    metodo: string,
+    caminho: string,
+    tokenPessoalDaPessoa: string,
+    corpo?: unknown,
+  ) => Promise<Response>
   publicUrl: string
-  /** fetch para api.telegram.org (os testes trocam) */
   fetch?: typeof fetch
-  /** espera entre tentativas quando o Telegram falha (ms) */
-  pausa?: number
+  pausaEntreTentativasMs?: number
 }
 
 const SEGREDO = 'telegram:bot'
@@ -41,7 +35,6 @@ interface Atualizacao {
   }
 }
 
-/** Texto em pedaços que cabem numa mensagem do Telegram, cortando em quebra de linha quando dá. */
 export function pedacos(t: string, max = LIMITE_TEXTO): string[] {
   const r: string[] = []
   let resto = t.trim()
@@ -56,7 +49,6 @@ export function pedacos(t: string, max = LIMITE_TEXTO): string[] {
   return r
 }
 
-/** Aprovação que dá para decidir num toque fora do app: não é irreversível nem pede algo digitado. */
 export const decideNoTelegram = (a: Pick<Aprovacao, 'irreversivel' | 'ferramenta' | 'reservada'>) =>
   !a.irreversivel &&
   !a.reservada &&
@@ -88,13 +80,11 @@ export class PonteTelegram {
     return j.result as T
   }
 
-  /** O bot ligado ao workspace, se houver. */
   estado(ws: Id) {
     const b = this.bots.get(ws)
     return b ? { usuario: b.usuario } : null
   }
 
-  /** Confere o token com o Telegram, guarda cifrado e começa a ler. */
   async configura(ws: Id, token: string) {
     const eu = await this.chama<{ username: string }>(token, 'getMe')
     this.d.db.guardaSegredo(ws, SEGREDO, await this.d.cifra.cifra(token))
@@ -103,14 +93,12 @@ export class PonteTelegram {
     return { usuario: eu.username }
   }
 
-  /** Tira o bot do workspace: para de ler, apaga o token e desliga os chats (e os tokens deles). */
   remove(ws: Id) {
     this.para(ws)
     this.d.db.apagaSegredo(ws, SEGREDO)
     for (const c of this.d.db.chatsTelegram(ws)) this.desliga(c)
   }
 
-  /** Liga os bots guardados (na subida do servidor). */
   async religa() {
     for (const w of this.d.db.todosWorkspaces()) {
       const cifrado = this.d.db.segredo(w.id, SEGREDO)
@@ -131,7 +119,6 @@ export class PonteTelegram {
     for (const ws of [...this.bots.keys()]) this.para(ws)
   }
 
-  /** Um link de uso único que liga o chat de quem abrir a este agente, em nome desta pessoa. */
   codigo(ws: Id, pessoaId: Id, agenteId: Id) {
     const b = this.bots.get(ws)
     if (!b) return null
@@ -142,7 +129,6 @@ export class PonteTelegram {
     return { link: `https://t.me/${b.usuario}?start=${codigo}`, expiraEm: agora + VALIDADE_CODIGO }
   }
 
-  /** Desliga um chat: o token "Telegram" dele deixa de valer. */
   desliga(c: Pick<ChatTelegram, 'id'> & { tokenHash: string }) {
     this.d.db.apagaSessao(c.tokenHash)
     this.d.db.desligaTelegram(c.id)
@@ -151,11 +137,10 @@ export class PonteTelegram {
   private comeca(ws: Id, token: string, usuario: string) {
     const para = new AbortController()
     this.bots.set(ws, { token, usuario, para })
-    void this.le(ws, token, para.signal)
+    void this.leEmLongPolling(ws, token, para.signal)
   }
 
-  /** Long polling: um pedido fica aberto até 25 s esperando novidade. */
-  private async le(ws: Id, token: string, sinal: AbortSignal) {
+  private async leEmLongPolling(ws: Id, token: string, sinal: AbortSignal) {
     let desde = 0
     while (!sinal.aborted) {
       try {
@@ -171,7 +156,7 @@ export class PonteTelegram {
         }
       } catch {
         if (sinal.aborted) return
-        await new Promise((r) => setTimeout(r, this.d.pausa ?? 5000))
+        await new Promise((r) => setTimeout(r, this.d.pausaEntreTentativasMs ?? 5000))
       }
     }
   }
@@ -180,10 +165,8 @@ export class PonteTelegram {
     return this.chama(token, 'sendMessage', { chat_id: chatId, text: texto, ...extra })
   }
 
-  /** Uma atualização do Telegram (exposto para os testes). */
   async trata(ws: Id, token: string, u: Atualizacao) {
     if (u.callback_query) {
-      // só vale chat privado: em grupo ou canal qualquer pessoa pode escrever ou apertar
       if (u.callback_query.message?.chat.type !== 'private') return
       return this.botao(ws, token, u.callback_query)
     }
@@ -245,7 +228,6 @@ export class PonteTelegram {
       await this.envia(token, chatId, 'Esse agente não está mais disponível.')
       return
     }
-    // o token "Telegram" da pessoa: aparece na conta dela e pode ser revogado a qualquer hora
     const tokenPessoal = novoTokenPessoal()
     const tokenHash = hashDoToken(tokenPessoal)
     this.d.db.criaSessao(tokenHash, c.pessoaId, 100 * 365 * 86_400_000, 'token', 'Telegram')
@@ -309,7 +291,6 @@ export class PonteTelegram {
     if (q.message) await this.envia(token, chatId, aviso).catch(() => {})
   }
 
-  /** O que acontece no app e interessa ao chat: a resposta do agente e os pedidos de ok. */
   aviso(ws: Id, a: Aviso) {
     const b = this.bots.get(ws)
     if (!b) return
@@ -339,8 +320,7 @@ export class PonteTelegram {
                 ],
               ],
             }
-          : // o Telegram só aceita botão de link https; sem ele, o endereço vai no texto
-            link.startsWith('https://')
+          : link.startsWith('https://')
             ? { inline_keyboard: [[{ text: 'Abrir no broto.chat', url: link }]] }
             : null
         const corpo = teclado ? texto : `${texto}\n\nDecida no broto.chat: ${link}`

@@ -1,24 +1,3 @@
-/**
- * Os instaladores do app, a partir do que o empacota.ts deixou em build/pacote:
- *
- *   bun run scripts/instaladores.ts windows   build/broto.chat-<v>-windows-x64-setup.exe (NSIS)
- *   bun run scripts/instaladores.ts mac       build/broto.chat-<v>-mac-<arch>.dmg, das duas arquiteturas
- *   bun run scripts/instaladores.ts linux     build/broto.chat-<v>-linux-amd64.deb
- *
- * Os zips continuam saindo: são eles que a atualização automática baixa. O instalador é o que a
- * pessoa baixa na primeira vez.
- *
- * Windows: instala só para a pessoa (sem pedir administrador) em %LOCALAPPDATA%\Programs\broto.chat,
- * com o app na subpasta `app`, que é a pasta que a atualização troca. O desinstalador fica fora
- * dela, para não sumir numa atualização. Precisa do `makensis` (apt install nsis).
- *
- * Mac: um .dmg com o app e um atalho para Aplicativos, para arrastar. Com `--identidade` (Developer
- * ID), o dmg é assinado; com a chave da Apple no ambiente (ASC_KEY_P8, ASC_KEY_ID e ASC_ISSUER_ID),
- * é notarizado e grampeado.
- *
- * Linux: um .deb que põe o app em /opt/broto.chat, o comando `broto.chat` e o atalho no menu.
- * Instalado assim, a pasta é do sistema: o app avisa da versão nova e a pessoa instala o .deb novo.
- */
 import {
   chmodSync,
   cpSync,
@@ -42,41 +21,42 @@ const pkg = JSON.parse(readFileSync(join(aqui, 'package.json'), 'utf8')) as {
   description: string
 }
 
-/** Nomes dos instaladores, os mesmos que a release e as instruções usam. */
 export const nomesDosInstaladores = (versao: string) => ({
   windows: `broto.chat-${versao}-windows-x64-setup.exe`,
   mac: (arch: string) => `broto.chat-${versao}-mac-${arch}.dmg`,
   linux: `broto.chat-${versao}-linux-amd64.deb`,
 })
 
-/** Texto entre aspas para o NSIS: aspas e $ escapados. */
-const nsis = (t: string) => `"${t.replace(/\$/g, '$$$$').replace(/"/g, '$\\"')}"`
+const entreAspasNsis = (t: string) => `"${t.replace(/\$/g, '$$$$').replace(/"/g, '$\\"')}"`
 
-/** O script do NSIS do instalador do Windows. `pasta` é o app empacotado (broto.chat-win32-x64). */
-export function scriptNsis(o: { versao: string; pasta: string; icone: string; saida: string }): string {
+export function scriptNsis(o: {
+  versao: string
+  pastaDoAppEmpacotado: string
+  icone: string
+  saida: string
+}): string {
   const nome = 'broto.chat'
   const chave = 'Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\broto.chat'
-  // a versão do arquivo pede quatro números
-  const versaoArquivo = `${o.versao.split('-')[0]}.0`
+  const versaoComQuatroNumeros = `${o.versao.split('-')[0]}.0`
   return `Unicode true
 ManifestDPIAware true
 SetCompressor /SOLID lzma
 RequestExecutionLevel user
-Name ${nsis(nome)}
-OutFile ${nsis(o.saida)}
+Name ${entreAspasNsis(nome)}
+OutFile ${entreAspasNsis(o.saida)}
 InstallDir "$LOCALAPPDATA\\Programs\\broto.chat"
-BrandingText ${nsis(`${nome} ${o.versao}`)}
-VIProductVersion ${nsis(versaoArquivo)}
-VIAddVersionKey "ProductName" ${nsis(nome)}
-VIAddVersionKey "ProductVersion" ${nsis(o.versao)}
-VIAddVersionKey "FileVersion" ${nsis(o.versao)}
-VIAddVersionKey "FileDescription" ${nsis(`Instalador do ${nome}`)}
-VIAddVersionKey "CompanyName" ${nsis(nome)}
-VIAddVersionKey "LegalCopyright" ${nsis('broto.chat · AGPL-3.0')}
+BrandingText ${entreAspasNsis(`${nome} ${o.versao}`)}
+VIProductVersion ${entreAspasNsis(versaoComQuatroNumeros)}
+VIAddVersionKey "ProductName" ${entreAspasNsis(nome)}
+VIAddVersionKey "ProductVersion" ${entreAspasNsis(o.versao)}
+VIAddVersionKey "FileVersion" ${entreAspasNsis(o.versao)}
+VIAddVersionKey "FileDescription" ${entreAspasNsis(`Instalador do ${nome}`)}
+VIAddVersionKey "CompanyName" ${entreAspasNsis(nome)}
+VIAddVersionKey "LegalCopyright" ${entreAspasNsis('broto.chat · AGPL-3.0')}
 
 !include "MUI2.nsh"
-!define MUI_ICON ${nsis(o.icone)}
-!define MUI_UNICON ${nsis(o.icone)}
+!define MUI_ICON ${entreAspasNsis(o.icone)}
+!define MUI_UNICON ${entreAspasNsis(o.icone)}
 !define MUI_ABORTWARNING
 !define MUI_FINISHPAGE_RUN "$INSTDIR\\app\\broto.chat.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "Abrir o broto.chat agora"
@@ -104,15 +84,15 @@ Section "broto.chat" principal
   RMDir /r "$INSTDIR\\app.anterior"
   RMDir /r "$INSTDIR\\app.quebrada"
   SetOutPath "$INSTDIR\\app"
-  File /r ${nsis(`${o.pasta}${o.pasta.includes('/') ? '/' : '\\'}*`)}
+  File /r ${entreAspasNsis(`${o.pastaDoAppEmpacotado}${o.pastaDoAppEmpacotado.includes('/') ? '/' : '\\'}*`)}
   SetOutPath "$INSTDIR"
-  File /oname=broto.ico ${nsis(o.icone)}
+  File /oname=broto.ico ${entreAspasNsis(o.icone)}
   WriteUninstaller "$INSTDIR\\Desinstalar broto.chat.exe"
   CreateShortcut "$SMPROGRAMS\\broto.chat.lnk" "$INSTDIR\\app\\broto.chat.exe" "" "$INSTDIR\\broto.ico" 0
   CreateShortcut "$DESKTOP\\broto.chat.lnk" "$INSTDIR\\app\\broto.chat.exe" "" "$INSTDIR\\broto.ico" 0
-  WriteRegStr HKCU "${chave}" "DisplayName" ${nsis(nome)}
-  WriteRegStr HKCU "${chave}" "DisplayVersion" ${nsis(o.versao)}
-  WriteRegStr HKCU "${chave}" "Publisher" ${nsis(nome)}
+  WriteRegStr HKCU "${chave}" "DisplayName" ${entreAspasNsis(nome)}
+  WriteRegStr HKCU "${chave}" "DisplayVersion" ${entreAspasNsis(o.versao)}
+  WriteRegStr HKCU "${chave}" "Publisher" ${entreAspasNsis(nome)}
   WriteRegStr HKCU "${chave}" "DisplayIcon" "$INSTDIR\\broto.ico"
   WriteRegStr HKCU "${chave}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "${chave}" "UninstallString" '"$INSTDIR\\Desinstalar broto.chat.exe"'
@@ -137,7 +117,6 @@ SectionEnd
 `
 }
 
-/** O control do .deb. As dependências são as do Electron numa área de trabalho comum. */
 export function controlDeb(versao: string, tamanhoKb: number): string {
   return `Package: broto-chat
 Version: ${versao}
@@ -173,7 +152,10 @@ async function windows() {
     throw new Error('falta o app de Windows: rode PLATAFORMA=windows ARCH=x64 bun run scripts/empacota.ts')
   const saida = join(build, nomesDosInstaladores(versao).windows)
   const nsi = join(build, 'instalador-windows.nsi')
-  writeFileSync(nsi, scriptNsis({ versao, pasta, icone: join(recursos, 'broto.ico'), saida }))
+  writeFileSync(
+    nsi,
+    scriptNsis({ versao, pastaDoAppEmpacotado: pasta, icone: join(recursos, 'broto.ico'), saida }),
+  )
   rmSync(saida, { force: true })
   await $`makensis -V2 -INPUTCHARSET UTF8 ${nsi}`
   console.log(`pronto: ${saida}`)
@@ -188,7 +170,6 @@ async function mac(identidade: string) {
     const palco = join(build, `dmg-${arch}`)
     rmSync(palco, { recursive: true, force: true })
     mkdirSync(palco, { recursive: true })
-    // ditto guarda os links e a assinatura do app
     await $`ditto ${app} ${join(palco, 'broto.chat.app')}`
     symlinkSync('/Applications', join(palco, 'Applications'))
     const dmg = join(build, nomesDosInstaladores(versao).mac(arch))
@@ -226,7 +207,6 @@ async function linux() {
   const tamanho = Number((await $`du -sk ${raiz}`.text()).split(/\s+/)[0]) || 0
   mkdirSync(join(raiz, 'DEBIAN'), { recursive: true })
   writeFileSync(join(raiz, 'DEBIAN', 'control'), controlDeb(versao, tamanho))
-  // o sandbox do Chromium precisa ser do root com setuid; sem isso o app não abre
   const postinst = join(raiz, 'DEBIAN', 'postinst')
   writeFileSync(
     postinst,
@@ -252,7 +232,6 @@ exit 0
 if (import.meta.main) {
   const qual = process.argv[2]
   if (qual === 'windows') await windows()
-  // a identidade do codesign vem como argumento (no lançamento, a MAC_IDENTIDADE do job)
   else if (qual === 'mac') {
     const i = process.argv.indexOf('--identidade')
     await mac((i > 0 && process.argv[i + 1]) || '-')

@@ -1,11 +1,3 @@
-// Confere o contrato do projeto (broto.json): regras com catraca e, com --portoes, os portões.
-// Uso:
-//   bun scripts/verificar.ts              regras e catraca (o que o CI roda)
-//   bun scripts/verificar.ts --portoes    também os portões, um por um
-//   bun scripts/verificar.ts --descer     grava a catraca mais baixa depois de uma limpeza
-//   bun scripts/verificar.ts --adotar ID  grava na catraca o que a regra nova acha hoje
-//   bun scripts/verificar.ts --json       resultado em JSON, para agentes
-// Sai com 1 se piorou, se a catraca ficou acima do código ou se um portão falhou; 2 se o contrato é inválido.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
@@ -46,8 +38,8 @@ export function rodaRegras(raiz: string, contrato: ContratoProjeto): Achado[] {
   const achados: Achado[] = []
   for (const r of contrato.regras) {
     const p = Bun.spawnSync(argvDaRegra(r), { cwd: raiz, stdout: 'pipe', stderr: 'pipe' })
-    // git grep sai com 1 quando não acha nada; qualquer outro código é erro de verdade
-    if (p.exitCode !== 0 && p.exitCode !== 1) throw new Error(`regra ${r.id}: ${p.stderr.toString().trim()}`)
+    const gitGrepNaoAchou = p.exitCode === 1
+    if (p.exitCode !== 0 && !gitGrepNaoAchou) throw new Error(`regra ${r.id}: ${p.stderr.toString().trim()}`)
     achados.push(...achadosDaSaida(r, p.stdout.toString()))
   }
   return achados

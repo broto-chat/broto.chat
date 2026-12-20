@@ -11,7 +11,14 @@ import { Banco } from '@broto/db'
 import { pastaTemporaria } from '@broto/tipos/temporaria'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
-import { ambienteDaConta, codigoValido, type Executa, LoginsClaude, leStatus } from './loginClaude'
+import {
+  ambienteDaConta,
+  codigoValido,
+  type Executa,
+  enderecoDeEntrada,
+  LoginsClaude,
+  leStatus,
+} from './loginClaude'
 
 setDefaultTimeout(30_000)
 
@@ -63,6 +70,18 @@ describe('regras soltas', () => {
     expect(leStatus(0, JSON.stringify({ loggedIn: false })).motivo).toContain('saiu do login')
     expect(leStatus(0, JSON.stringify({ loggedIn: true, authMethod: 'api_key' })).motivo).toContain('api_key')
     expect(leStatus(0, JSON.stringify({ loggedIn: true, authMethod: 'claude.ai' })).motivo).toBeUndefined()
+  })
+
+  test('o endereço de entrada só vale se for da Anthropic', () => {
+    expect(enderecoDeEntrada('Abra:\n\x1b[1mhttps://claude.ai/oauth/authorize?x=1\x1b[0m\n')).toBe(
+      'https://claude.ai/oauth/authorize?x=1',
+    )
+    expect(enderecoDeEntrada('Abra: https://console.anthropic.com/login?a=b')).toBe(
+      'https://console.anthropic.com/login?a=b',
+    )
+    expect(enderecoDeEntrada('Abra: https://claude.ai.golpe.com/oauth')).toBe('')
+    expect(enderecoDeEntrada('Abra: https://golpe.com/claude.ai/oauth')).toBe('')
+    expect(enderecoDeEntrada('Abra: http://claude.ai/oauth')).toBe('')
   })
 
   test('código: uma linha, sem espaço nem controle, até 2000', () => {

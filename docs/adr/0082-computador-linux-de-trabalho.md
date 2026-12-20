@@ -21,7 +21,8 @@ tinha, então o agente tentava às cegas ou desistia.
    oficial (tarball do nodejs.org conferido pelo SHASUMS256), com corepack.
 3. **Ambiente dos comandos e processos** (`ambienteDoAgente`): na máquina do agente, o HOME é a
    pasta dele, `npm i -g` instala em `~/.npm-global`, e `~/.npm-global/bin`, `~/.local/bin` e
-   `~/.bun/bin` entram no PATH; o corepack não pergunta antes de baixar. No computador de uma
+   `~/.bun/bin` entram no PATH; o corepack não pergunta antes de baixar (a pergunta travaria o
+   comando, que não tem quem responda). No computador de uma
    pessoa (`conectada`), HOME e PATH continuam os dela.
 4. **A máquina conta o que tem** ao ligar (`sistema.programas`: "node 22.11", "pnpm", "python3
    3.11", "sudo apt" ou "apt (root)"…). O prompt do agente diz o sistema, essa lista e como

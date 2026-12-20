@@ -27,5 +27,6 @@ mão. Quem chega com uma coleção de skills tinha de baixar e subir uma a uma.
 ## Consequências
 
 - Sem token, o GitHub limita as consultas (a prévia gasta duas por link); quando isso acontece, a
-  mensagem pede para tentar depois.
+  mensagem pede para tentar depois. Um 403 ou 429 no meio da leitura encerra a importação com o que
+  já foi lido: o resto falharia igual e cada tentativa gastaria mais da cota de quem pediu.
 - Scripts e anexos de uma skill continuam de fora: o broto guarda o texto que o agente segue.

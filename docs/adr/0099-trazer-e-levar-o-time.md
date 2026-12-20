@@ -60,3 +60,16 @@ responde sozinho, rotinas com cron ou regra de agenda, notas de memória, e o qu
 - Um novo app de origem é só uma função que traduz o pacote dele para `broto.time`.
 - Fica para depois: histórico de conversas, pastas de agentes em arquivo (SOUL.md, AGENTS.md,
   skills/) e desfazer uma importação inteira (a tabela já diz o que ela criou).
+
+## Nota: detalhes da aplicação
+
+- A escolha da prévia é uma lista de `tipo:chave`; sem lista, vem tudo.
+- Um canal arquivado com o mesmo nome fica de fora (`existe`): não se cria outro igual nem se mexe
+  no arquivado.
+- Rotina sem canal vai para a conversa direta de quem importou com o agente. Na exportação, a
+  rotina que posta numa conversa direta sai sem canal.
+- O que veio numa importação anterior também liga os itens novos (um canal novo recebe o agente
+  que já tinha vindo).
+- Habilidade usada por um agente só fica presa a ele; usada por vários, ou por nenhum, vale para o
+  time.
+- Sem cérebro escolhido, padrão do time nem agente principal, os agentes chegam no modelo demo.

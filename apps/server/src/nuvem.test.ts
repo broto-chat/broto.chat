@@ -140,9 +140,9 @@ describe('máquinas na nuvem', () => {
     // sem a chave no cofre, sem preço (e sem erro)
     expect((await pede('GET', `/api/w/${ws}/nuvens/hetzner/precos`)).dados).toEqual({})
     const [digital, hetzner] = criaNuvens(falso)
-    expect(await digital?.precos('t')).toMatchObject({ 's-2vcpu-4gb': 24, 's-4vcpu-8gb': 48 })
+    expect(await digital?.precoMensalEmDolar('t')).toMatchObject({ 's-2vcpu-4gb': 24, 's-4vcpu-8gb': 48 })
     // na Hetzner o preço muda pela região: fica o menor
-    expect((await hetzner?.precos('t'))?.cpx21).toBe(8.49)
+    expect((await hetzner?.precoMensalEmDolar('t'))?.cpx21).toBe(8.49)
     expect((await pede('GET', `/api/w/${ws}/nuvens/digitalocean/precos`)).dados).toEqual({
       's-2vcpu-4gb': 24,
       's-4vcpu-8gb': 48,

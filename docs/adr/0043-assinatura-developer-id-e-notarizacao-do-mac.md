@@ -41,7 +41,11 @@ que tiraria dos agentes as pastas e os apps do Mac.
    --keepParent`) e só então se calcula o `SHA256SUMS`. Notarização recusada para o lançamento:
    nada é publicado sem ela.
 4. O passo final confere: `codesign --verify --deep --strict`, `spctl --assess --type execute` e
-   `stapler validate`.
+   `stapler validate`. Com ad-hoc o `spctl` recusa sempre, então ele só roda com Developer ID.
+5. Recusada a notarização, o job mostra o relatório do `notarytool log` (cada arquivo recusado e o
+   motivo), que não tem segredo. O caminho e o conteúdo da chave da API nunca são impressos.
+6. O `empacota.ts` apaga só a pasta do sistema e da arquitetura que está empacotando: o job
+   empacota arm64 e x64 em seguida, e o `notarizaMac.ts` precisa dos dois apps depois.
 
 ### Segredos do CI
 

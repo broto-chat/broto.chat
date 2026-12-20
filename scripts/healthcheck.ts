@@ -1,8 +1,3 @@
-/**
- * Healthcheck da imagem Docker (sem curl na imagem slim).
- * Falha se /api/health não responder 200 com o campo publico, ou se a ponte MCP sumir (404).
- * A ponte sem credencial responde 401, e isso é o esperado: só 404 indica rota ausente.
- */
 const base = `http://127.0.0.1:${process.env.PORT ?? 3000}`
 const limite = () => AbortSignal.timeout(4000)
 

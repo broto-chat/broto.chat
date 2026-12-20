@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from 'bun:test'
+import { afterEach, describe, expect, setSystemTime, test } from 'bun:test'
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { Banco } from '@broto/db'
@@ -110,10 +110,25 @@ describe('freio de carga da máquina', () => {
   test('a reserva de um processo passa para o id dele e se solta quando ele termina', () => {
     const f = new FreioDeCarga(1)
     expect(f.tenta('mac', 'reserva', 'Téo', 'bun test')).toBe(true)
-    f.troca('reserva', 'p123')
+    f.passaReservaParaProcesso('reserva', 'p123')
     expect(f.tenta('mac', 'outro', 'Lia', 'bun test')).toBe(false)
     f.libera('p123')
     expect(f.tenta('mac', 'outro', 'Lia', 'bun test')).toBe(true)
+  })
+
+  test('vaga presa por processo que sumiu se solta sozinha em 45 minutos', () => {
+    const inicio = Date.parse('2026-12-16T12:00:00Z')
+    try {
+      setSystemTime(new Date(inicio))
+      const f = new FreioDeCarga(1)
+      expect(f.tenta('mac', 'sumiu', 'Dani', 'bun install')).toBe(true)
+      setSystemTime(new Date(inicio + 44 * 60_000))
+      expect(f.tenta('mac', 'b', 'Lia', 'bun test')).toBe(false)
+      setSystemTime(new Date(inicio + 46 * 60_000))
+      expect(f.tenta('mac', 'b', 'Lia', 'bun test')).toBe(true)
+    } finally {
+      setSystemTime()
+    }
   })
 
   test('esperar a vaga desiste no prazo, sem rodar', async () => {

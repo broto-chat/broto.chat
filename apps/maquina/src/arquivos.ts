@@ -1,19 +1,11 @@
-/**
- * Os arquivos do agente na máquina (ADR 0083): as ferramentas de arquivo leem e escrevem aqui, na
- * mesma pasta onde rodam os comandos, e não numa cópia no servidor. Também a pasta compartilhada
- * entre os agentes deste computador.
- */
 import { existsSync, lstatSync, mkdirSync, symlinkSync } from 'node:fs'
 import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { dirname, join, relative, resolve } from 'node:path'
 import { acharArquivos, buscarNoCodigo, type OpcoesBusca } from '@broto/tipos/codigo'
 
-/** Até quanto um arquivo vai e volta pelo protocolo (base64 dentro do JSON). */
 export const MAX_ARQUIVO = 10 * 1024 * 1024
-/** O nome da pasta compartilhada, dentro da pasta de cada agente. */
 export const COMPARTILHADA = 'compartilhada'
 
-/** Caminho dentro da pasta do agente; nunca fora dela (a pasta compartilhada entra pelo link). */
 export function dentroDaPasta(pasta: string, caminho: string) {
   const alvo = resolve(pasta, caminho || '.')
   const rel = relative(pasta, alvo)
@@ -21,10 +13,6 @@ export function dentroDaPasta(pasta: string, caminho: string) {
   return alvo
 }
 
-/**
- * A pasta compartilhada do computador (`<raiz>/compartilhada`) aparece como `compartilhada/` na
- * pasta do agente. Um nome que já existe na pasta do agente fica como está.
- */
 export function ligaCompartilhada(raiz: string, pastaDoAgente: string) {
   const comum = join(raiz, COMPARTILHADA)
   mkdirSync(comum, { recursive: true })
@@ -35,9 +23,7 @@ export function ligaCompartilhada(raiz: string, pastaDoAgente: string) {
   } catch {}
   try {
     symlinkSync(comum, link, process.platform === 'win32' ? 'junction' : 'dir')
-  } catch {
-    // sistema sem link (ou sem permissão): o agente segue sem a pasta compartilhada
-  }
+  } catch {}
 }
 
 export type OrdemArquivo =

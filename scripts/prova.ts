@@ -1,12 +1,3 @@
-// Provas: abre as telas do mapa de funções num Chrome sem tela, tira prints (claro e escuro,
-// computador e celular) e junta os erros do console. A revisão olha as provas antes do diff.
-// Uso:
-//   bun run prova                    as funções de provas.funcoes do broto.json
-//   bun run prova --todas            todas as funções do mapa
-//   bun run prova --funcao caixa     só uma (repita para mais)
-//   bun run prova --sem-construir    usa o build que já existe
-//   bun run prova --cliques 6        também clica em até 6 coisas por tela, como uma pessoa
-// Sai com 1 se alguma tela teve erro no console ou não abriu. Prints e relatorio.json em prova/.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
@@ -25,8 +16,8 @@ export async function tiraProvas(
   antesDeAbrir?: string,
   cliques = 0,
 ) {
-  // o Chrome escuta em 127.0.0.1: nada de proxy no meio
-  process.env.NO_PROXY = ['127.0.0.1', process.env.NO_PROXY].filter(Boolean).join(',')
+  const chromeLocalSemProxy = ['127.0.0.1', process.env.NO_PROXY]
+  process.env.NO_PROXY = chromeLocalSemProxy.filter(Boolean).join(',')
   return explora({
     endereco,
     funcoes,

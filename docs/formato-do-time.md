@@ -66,4 +66,4 @@ Texto que parece senha ou chave chega como `[oculto]` na importação.
 Outros gerenciadores de agentes exportam um pacote parecido (`"format": "<app>.bundle"`,
 `"version": 1`, com `agents`, `skills`, `channels`, `routines`, `notes`, `todo` e `leftOut`). A
 importação traduz esse pacote para `broto.time` antes da prévia: `@apelido` vira `@Nome`, regra
-de agenda vira cron quando cabe, e o que não cabe aparece em `deFora`.
+de agenda vira cron quando cabe (horas com minutos diferentes, como 9:00 e 14:30, não cabem), e o que não cabe aparece em `deFora`.

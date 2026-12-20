@@ -10,11 +10,6 @@ import { conectaMaquina } from '../../maquina/src/conecta'
 import { recursos, tem } from '../../maquina/src/tela'
 import { diagnostico } from './doctor'
 
-/**
- * `broto`: o broto.chat no seu computador, numa VPS ou ligado à nuvem, num comando só.
- * É o núcleo do app de computador: o app vai chamar estes mesmos comandos.
- */
-
 const RAIZ = resolve(import.meta.dir, '..', '..', '..')
 const AJUDA = `broto: o broto.chat no seu computador
 

@@ -44,3 +44,16 @@ menções, falhas, entregas e páginas da wiki. Três coisas ficavam de fora:
   janela de 14 dias e limite de linhas.
 - Pergunta respondida por escrito em vez de pelo cartão sai da caixa quando alguém escreve depois
   dela na mesma conversa, mesmo que não seja uma resposta direta.
+
+## Notas
+
+- A chave de cada item é estável: o mesmo fato gera a mesma chave, para o que foi lido ou
+  arquivado não voltar.
+- Só entra o que aconteceu dentro da janela, menos pedidos de ok, propostas e revisões
+  pendentes, que entram sempre. Item que espera você não some ao ler nem ao arquivar.
+- O agente que pergunta de novo na mesma conversa e thread substitui a pergunta anterior: a pessoa
+  responde a mais nova, não a mesma decisão duas vezes.
+- Problemas de saúde do servidor só aparecem para quem cuida dos ajustes do workspace.
+- A wiki só entra quando um agente mexe numa nota; o que as pessoas escrevem elas já sabem.
+- Erro guardado com a saída crua de um CLI (o JSON do Claude Code, por exemplo) aparece na caixa
+  como uma frase curta em português; o texto bruto nunca vai para a tela.

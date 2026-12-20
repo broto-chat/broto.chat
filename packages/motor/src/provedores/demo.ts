@@ -1,10 +1,6 @@
 import { dataHoraNoFuso, NOMES_DE_AGENTE } from '@broto/tipos'
 import type { Chamada, Pedido, Provedor, Resposta, Turno } from '../historico'
 
-/**
- * Provedor de demonstração, sem IA nem rede: decide por palavras-chave. Serve para testar o
- * produto inteiro (ferramentas, aprovações, entregas) e para os testes automáticos.
- */
 export function demo(): Provedor {
   let n = 0
   const chamada = (nome: string, argumentos: Record<string, unknown>): Chamada => ({
@@ -61,7 +57,6 @@ export function demo(): Provedor {
         return r(`Feito. ${res[0]?.conteudo.slice(0, 300) ?? ''}`)
       }
 
-      // o primeiro turno traz a conversa recente antes do pedido; só o pedido importa aqui
       const pedido =
         ultimo.papel === 'usuario'
           ? (ultimo.texto.split(/(?:^|\n)(?:Pedido|Tarefa|Rotina agendada): /).pop() ?? '').trim()
@@ -79,7 +74,6 @@ export function demo(): Provedor {
         )
         return r('', [chamada('memorizar', { texto: fato.charAt(0).toUpperCase() + fato.slice(1) })])
       }
-      // "peça ao Teo para ...", "pergunte à Seiva se ...": delega e espera a resposta
       const delegar = (pedido.split('\n')[0] ?? '').match(
         /^(?:.*?\bpediu: )?(?:peça|pede|pedir|pergunte|pergunta)\s+(?:ao|à|a|para o|para a)\s+([A-ZÀ-Ú][\wÀ-ú]+)\s+(?:para |que |se )?(.+)$/is,
       )
@@ -163,14 +157,18 @@ export function demo(): Provedor {
         ])
       }
       if (/\b(crie|cria|criar|monte)\b.*\bagentes?\b/.test(baixo) && tem('criar_agente')) {
-        // um nome de gente que o time ainda não usa (os colegas vêm no texto do sistema)
-        const nome = NOMES_DE_AGENTE.find((n) => n !== 'Seiva' && !p.sistema.includes(`${n} (`)) ?? 'Tutu'
+        const nomeAindaLivre =
+          NOMES_DE_AGENTE.find((n) => n !== 'Seiva' && !p.sistema.includes(`${n} (`)) ?? 'Tutu'
         const funcao = /\b(dev|c[oó]digo|programa)/.test(baixo)
           ? 'Desenvolvimento'
           : (pedido.match(/agentes? (?:de|para|que cuide de) ([^.,!?]{3,40})/i)?.[1]?.trim() ?? 'Ajuda geral')
         return r('', [
           chamada('criar_agente', {
-            dados: { nome, funcao, instrucoes: `Você é ${nome} e cuida de ${funcao.toLowerCase()}.` },
+            dados: {
+              nome: nomeAindaLivre,
+              funcao,
+              instrucoes: `Você é ${nomeAindaLivre} e cuida de ${funcao.toLowerCase()}.`,
+            },
             motivo: pedido,
           }),
         ])

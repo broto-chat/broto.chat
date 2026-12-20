@@ -7,7 +7,7 @@ import { pastaTemporaria } from '@broto/tipos/temporaria'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
-import { Apps, appOficial, impressaoDaDefinicao, STDIO_DESLIGADO, valeLeitura } from './apps'
+import { Apps, appOficial, HOST_MCP_GITHUB, impressaoDaDefinicao, STDIO_DESLIGADO, valeLeitura } from './apps'
 import { sempreValido } from './ferramentas'
 import type { Provedor } from './historico'
 import { Motor } from './motor'
@@ -242,6 +242,21 @@ describe('apps (MCP)', () => {
     expect(t?.leituraDaPessoa).toBeUndefined()
     const f = apps.ferramentasPara(db.agente(agente.id) as never).find((x) => x.nome === 'issues__buscar')
     expect(f?.nivel).toBe('escrever')
+    await apps.encerra()
+  })
+
+  test('registro do uso que falha não derruba a chamada do app', async () => {
+    const { db, apps, motor, conexao, conversa, pede } = prepara(
+      chamaUmaVez('issues__buscar', { texto: 'login' }),
+    )
+    const ligada = await apps.testa(conexao)
+    apps.marcaLeitura(ligada, 'buscar', true)
+    db.anotaUsoDeConexao = () => {
+      throw new Error('banco travado')
+    }
+    pede('procure issues de login')
+    await motor.ocioso()
+    expect(db.mensagens(conversa.id).at(-1)?.texto).toContain('achei 2 issues sobre login')
     await apps.encerra()
   })
 
@@ -573,6 +588,49 @@ describe('conexão pelo app do GitHub', () => {
     expect(depois.estado).toBe('erro')
     expect(depois.erro).toContain('servidor MCP do GitHub')
     expect(pedidos).toBe(0)
+    await apps.encerra()
+  })
+})
+
+describe('conexão pelo app do GitHub: cabeçalhos', () => {
+  test('o Authorization da pessoa não divide o pedido com o token do app', async () => {
+    const db = new Banco()
+    const p = db.criaPessoa('g2@b.c', 'Gil', 'x')
+    const w = db.criaWorkspace('Time', p.id)
+    const enviados: Record<string, string>[] = []
+    const segredos: Record<string, string> = {}
+    const apps = new Apps({
+      db,
+      avisa: () => {},
+      publicUrl: 'http://localhost:3000',
+      cofre: { le: async (_w, nome) => segredos[nome], grava: async () => {} },
+      tokenGithubApp: async () => 'ghs_do_app',
+      rede: {
+        resolver: async () => ['93.184.216.34'],
+        fetch: async (_u, init) => {
+          enviados.push(Object.fromEntries(new Headers(init?.headers).entries()))
+          return new Response('fora do ar', { status: 503 })
+        },
+      },
+    })
+    const c0 = db.criaConexao({
+      workspaceId: w.id,
+      app: 'github',
+      nome: 'GitHub',
+      slug: 'github',
+      transporte: 'http',
+      url: `https://${HOST_MCP_GITHUB}/mcp/`,
+      args: [],
+      autenticacao: 'github-app',
+    })
+    const c = db.atualizaConexao(c0.id, { cabecalhos: ['authorization', 'X-MCP-Toolsets'] }) ?? c0
+    segredos[`conexao:${c.id}:cabecalhos`] = JSON.stringify([
+      { nome: 'authorization', valor: 'Bearer da-pessoa' },
+      { nome: 'X-MCP-Toolsets', valor: 'repos' },
+    ])
+    await apps.testa(c)
+    expect(enviados[0]?.authorization).toBe('Bearer ghs_do_app')
+    expect(enviados[0]?.['x-mcp-toolsets']).toBe('repos')
     await apps.encerra()
   })
 })

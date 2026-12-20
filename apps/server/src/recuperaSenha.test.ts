@@ -8,7 +8,7 @@ import { hashSenha } from './auth'
 import { criaCifra } from './cifra'
 import type { Email } from './email'
 import { criaLog } from './observabilidade'
-import { PedidosDeSenha } from './recuperaSenha'
+import { PedidosDeSenha, VALIDADE_LINK_SENHA_MS } from './recuperaSenha'
 
 describe('links de senha nova (#710)', () => {
   test('vale uma vez, só o último, e vence', () => {
@@ -31,6 +31,28 @@ describe('links de senha nova (#710)', () => {
     expect(JSON.stringify([...(p as unknown as { porHash: Map<string, unknown> }).porHash])).not.toContain(t)
     p.esquece('ana')
     expect(p.gasta(t)).toBeNull()
+  })
+
+  test('por padrão o link vence em 30 minutos', () => {
+    expect(VALIDADE_LINK_SENHA_MS).toBe(30 * 60_000)
+    let agora = 0
+    const p = new PedidosDeSenha(undefined, () => agora)
+    const t = p.cria('ana')
+    const u = p.cria('bia')
+    agora = 30 * 60_000 - 1
+    expect(p.gasta(t)).toBe('ana')
+    agora = 30 * 60_000
+    expect(p.gasta(u)).toBeNull()
+  })
+
+  test('excesso de pedidos: o mais antigo sai primeiro', () => {
+    const p = new PedidosDeSenha(60_000, () => 0, 2)
+    const a = p.cria('a')
+    const b = p.cria('b')
+    const c = p.cria('c')
+    expect(p.gasta(a)).toBeNull()
+    expect(p.gasta(b)).toBe('b')
+    expect(p.gasta(c)).toBe('c')
   })
 
   test('vencidos e excesso saem sozinhos', () => {

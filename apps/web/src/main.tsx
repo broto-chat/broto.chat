@@ -21,7 +21,6 @@ createRoot(raiz).render(
   </StrictMode>,
 )
 
-// service worker só da casca (issue #475); precisa de HTTPS (ou localhost) e só roda no build
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js').catch(() => {})

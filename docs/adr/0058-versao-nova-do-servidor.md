@@ -64,3 +64,14 @@ trocar o próprio programa, e não deve: dar root ao processo que fala com a int
   cópia. O banco da versão nova fica em `broto.db.quebrado`, para análise.
 - `--sem-atualizar` não instala o atualizador e desliga o de quem já tinha: a versão só muda com
   `--atualizar` rodado à mão. O botão da tela deixa de ter efeito nesse servidor.
+
+## Nota: detalhes do pedido no servidor
+
+- O servidor escreve o pedido ao lado (`atualizar.pedido.tmp`) e renomeia, para o atualizador nunca
+  ver o arquivo pela metade.
+- Um pedido sem resultado em 20 minutos conta como não atendido (o atualizador não rodou), e um
+  pedido largado mais velho que isso é apagado quando o servidor liga.
+- O resultado só fecha o pedido se for de depois dele. A versão que já está rodando deixa de ser
+  novidade.
+- A procura roda a cada 15 minutos e só vai ao GitHub de 6 em 6 horas. No canal beta a lista vem da
+  mais nova para a mais velha: a primeira versão válida que não é nova encerra a busca.

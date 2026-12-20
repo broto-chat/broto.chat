@@ -1,9 +1,3 @@
-/**
- * Índice de memória: busca nas lembranças de um agente. A interface é o que o motor usa; a
- * implementação padrão é texto (FTS5 do SQLite), sem dependência nova. Embeddings são um ponto
- * de extensão: só entram se a pessoa ligar e houver um provedor, e a busca híbrida junta os
- * dois rankings (RRF). Desligado, a busca é só de texto.
- */
 import type { Database } from 'bun:sqlite'
 
 export interface ItemIndice {
@@ -14,23 +8,19 @@ export interface ItemIndice {
 
 export interface Achado {
   id: string
-  /** quanto maior, mais perto (só serve para ordenar dentro de uma busca) */
   pontos: number
 }
 
 export interface IndiceMemoria {
-  /** insere ou atualiza (pelo id) */
   grava(item: ItemIndice): Promise<void>
   remove(id: string): Promise<void>
   busca(agenteId: string, consulta: string, limite?: number): Promise<Achado[]>
 }
 
-/** Ponto de extensão: gera o vetor de um texto. Só existe se a pessoa escolher um provedor. */
 export interface Embeddings {
   vetoriza(texto: string): Promise<number[]>
 }
 
-/** Vira uma consulta FTS5 segura: palavras entre aspas, ligadas por OR. */
 export function consultaFts(texto: string): string {
   const palavras = texto
     .normalize('NFD')
@@ -67,11 +57,10 @@ export class IndiceFts implements IndiceMemoria {
     if (!q) return []
     const linhas = this.sql
       .query(
-        'SELECT id, bm25(memorias_busca) AS r FROM memorias_busca WHERE memorias_busca MATCH ? AND agente_id = ? ORDER BY r LIMIT ?',
+        'SELECT id, bm25(memorias_busca) AS custo FROM memorias_busca WHERE memorias_busca MATCH ? AND agente_id = ? ORDER BY custo LIMIT ?',
       )
-      .all(q, agenteId, limite) as { id: string; r: number }[]
-    // bm25 do SQLite é menor = melhor (e negativo): inverte para "maior = melhor"
-    return linhas.map((l) => ({ id: l.id, pontos: -l.r }))
+      .all(q, agenteId, limite) as { id: string; custo: number }[]
+    return linhas.map((l) => ({ id: l.id, pontos: -l.custo }))
   }
 }
 
@@ -87,7 +76,6 @@ export const cosseno = (a: number[], b: number[]) => {
   return na && nb ? p / Math.sqrt(na * nb) : 0
 }
 
-/** Índice de vetores em memória, para quando há embeddings (sem extensão do SQLite). */
 export class IndiceVetores implements IndiceMemoria {
   private itens = new Map<string, { agenteId: string; v: number[] }>()
   constructor(private emb: Embeddings) {}
@@ -109,7 +97,6 @@ export class IndiceVetores implements IndiceMemoria {
   }
 }
 
-/** Junta dois rankings por posição (reciprocal rank fusion). */
 export function fundeRankings(listas: Achado[][], limite = 10, k = 60): Achado[] {
   const soma = new Map<string, number>()
   for (const lista of listas) {
@@ -121,7 +108,6 @@ export function fundeRankings(listas: Achado[][], limite = 10, k = 60): Achado[]
     .slice(0, limite)
 }
 
-/** Texto sempre; vetores só se houver (desligado por padrão). Falha nos vetores não derruba a busca. */
 export class IndiceHibrido implements IndiceMemoria {
   constructor(
     private texto: IndiceMemoria,

@@ -1,18 +1,8 @@
-/**
- * O cérebro do time: notas com tipo, modelo de seções, resumo de uma linha e ligações [[assim]].
- * O motor é o mesmo para toda empresa; o que muda são as regras (tipos, o que o agente escreve
- * sozinho, o que nunca entra). Tudo aqui é puro: servidor, demo e tela usam as mesmas funções.
- *
- * Economia de tokens: o agente recebe um índice curto (tipos e endereços), busca com orçamento
- * e lê uma seção por vez. Nunca o cérebro inteiro.
- */
-
 import type { Id } from './id'
 import type { PaginaWiki } from './memoria'
 
 export interface SecaoModelo {
   titulo: string
-  /** o que vai nesta seção (aparece como dica no editor e para o agente) */
   dica: string
 }
 
@@ -21,34 +11,25 @@ export type Escrita = 'livre' | 'revisao' | 'pessoas'
 export interface TipoNota {
   id: string
   nome: string
-  /** para que serve, em uma linha */
   descricao: string
   icone: string
   cor: string
   secoes: SecaoModelo[]
-  /** livre: o agente escreve; revisao: o agente propõe e uma pessoa aprova; pessoas: só pessoas */
   escrita: Escrita
-  /** a cada quantos dias pedir uma revisão; null: não vence */
   revisarDias: number | null
-  /** de que modelo veio (geral, desenvolvimento) ou próprio */
   modelo: string
 }
 
 export interface RegrasCerebro {
   tipos: TipoNota[]
-  /** modelos aplicados (para oferecer os que faltam) */
   modelos: string[]
-  /** palavras e assuntos que o time não quer no cérebro, além do padrão */
   nuncaGuardar: string[]
-  /** o agente busca no cérebro antes de agir num assunto do time */
   lerAntes: boolean
-  /** o agente registra o que vale para o time depois de concluir */
   escreverDepois: boolean
-  /** caracteres que uma leitura devolve de uma vez (≈ 4 por token) */
   orcamento: number
 }
 
-const s = (titulo: string, dica: string): SecaoModelo => ({ titulo, dica })
+const secao = (titulo: string, dica: string): SecaoModelo => ({ titulo, dica })
 
 const TIPOS_GERAL: TipoNota[] = [
   {
@@ -58,9 +39,9 @@ const TIPOS_GERAL: TipoNota[] = [
     icone: 'grade',
     cor: 'ouro',
     secoes: [
-      s('Resumo', 'Em três linhas: o que a empresa faz e para quem'),
-      s('Produtos e serviços', 'O que vendemos, com nomes oficiais'),
-      s('Como falamos', 'Tom, palavras que usamos e que evitamos'),
+      secao('Resumo', 'Em três linhas: o que a empresa faz e para quem'),
+      secao('Produtos e serviços', 'O que vendemos, com nomes oficiais'),
+      secao('Como falamos', 'Tom, palavras que usamos e que evitamos'),
     ],
     escrita: 'pessoas',
     revisarDias: 180,
@@ -73,10 +54,10 @@ const TIPOS_GERAL: TipoNota[] = [
     icone: 'tarefas',
     cor: 'bleu',
     secoes: [
-      s('Quando usar', 'Em que situação este processo vale'),
-      s('Passo a passo', 'Lista numerada, do começo ao fim'),
-      s('Quem participa', 'Papéis (não nomes) e quem decide'),
-      s('Cuidados', 'O que costuma dar errado'),
+      secao('Quando usar', 'Em que situação este processo vale'),
+      secao('Passo a passo', 'Lista numerada, do começo ao fim'),
+      secao('Quem participa', 'Papéis (não nomes) e quem decide'),
+      secao('Cuidados', 'O que costuma dar errado'),
     ],
     escrita: 'revisao',
     revisarDias: 120,
@@ -89,10 +70,10 @@ const TIPOS_GERAL: TipoNota[] = [
     icone: 'regras',
     cor: 'rose',
     secoes: [
-      s('Regra', 'Uma frase curta que dá para conferir'),
-      s('Por que existe', 'O problema que ela evita'),
-      s('Onde vale', 'Áreas, clientes ou situações'),
-      s('Se for quebrada', 'A consequência concreta'),
+      secao('Regra', 'Uma frase curta que dá para conferir'),
+      secao('Por que existe', 'O problema que ela evita'),
+      secao('Onde vale', 'Áreas, clientes ou situações'),
+      secao('Se for quebrada', 'A consequência concreta'),
     ],
     escrita: 'revisao',
     revisarDias: 180,
@@ -105,10 +86,10 @@ const TIPOS_GERAL: TipoNota[] = [
     icone: 'bandeira',
     cor: 'violet',
     secoes: [
-      s('Contexto', 'O que estava acontecendo'),
-      s('Decisão', 'O que foi decidido'),
-      s('Alternativas', 'O que foi descartado e por quê'),
-      s('Consequências', 'O que muda daqui em diante'),
+      secao('Contexto', 'O que estava acontecendo'),
+      secao('Decisão', 'O que foi decidido'),
+      secao('Alternativas', 'O que foi descartado e por quê'),
+      secao('Consequências', 'O que muda daqui em diante'),
     ],
     escrita: 'revisao',
     revisarDias: null,
@@ -121,9 +102,9 @@ const TIPOS_GERAL: TipoNota[] = [
     icone: 'pessoas',
     cor: 'turquoise',
     secoes: [
-      s('Quem é', 'A empresa e o que ela faz (sem dado pessoal)'),
-      s('O que combinamos', 'Prazos, escopo, preferências'),
-      s('Histórico', 'Fatos importantes, com data'),
+      secao('Quem é', 'A empresa e o que ela faz (sem dado pessoal)'),
+      secao('O que combinamos', 'Prazos, escopo, preferências'),
+      secao('Histórico', 'Fatos importantes, com data'),
     ],
     escrita: 'revisao',
     revisarDias: 90,
@@ -136,9 +117,9 @@ const TIPOS_GERAL: TipoNota[] = [
     icone: 'aviso',
     cor: 'orange',
     secoes: [
-      s('O que aconteceu', 'Fatos, com data'),
-      s('Causa', 'Por que aconteceu, não quem errou'),
-      s('O que mudou', 'O que fazemos diferente agora'),
+      secao('O que aconteceu', 'Fatos, com data'),
+      secao('Causa', 'Por que aconteceu, não quem errou'),
+      secao('O que mudou', 'O que fazemos diferente agora'),
     ],
     escrita: 'livre',
     revisarDias: null,
@@ -150,7 +131,7 @@ const TIPOS_GERAL: TipoNota[] = [
     descricao: 'O que uma palavra quer dizer aqui dentro',
     icone: 'wiki',
     cor: 'vert',
-    secoes: [s('Significado', 'Uma ou duas frases'), s('Exemplo', 'Uma frase usando o termo')],
+    secoes: [secao('Significado', 'Uma ou duas frases'), secao('Exemplo', 'Uma frase usando o termo')],
     escrita: 'livre',
     revisarDias: null,
     modelo: 'geral',
@@ -165,9 +146,9 @@ const TIPOS_DEV: TipoNota[] = [
     icone: 'pilha',
     cor: 'bleu',
     secoes: [
-      s('Resumo', 'O sistema em poucas linhas'),
-      s('Componentes', 'Serviços, pacotes e o papel de cada um'),
-      s('Fluxo principal', 'O caminho feliz, passo a passo ou em diagrama'),
+      secao('Resumo', 'O sistema em poucas linhas'),
+      secao('Componentes', 'Serviços, pacotes e o papel de cada um'),
+      secao('Fluxo principal', 'O caminho feliz, passo a passo ou em diagrama'),
     ],
     escrita: 'revisao',
     revisarDias: 120,
@@ -180,11 +161,11 @@ const TIPOS_DEV: TipoNota[] = [
     icone: 'grade',
     cor: 'violet',
     secoes: [
-      s('Resumo', 'O que esta área representa'),
-      s('Regras de negócio', 'Invariantes, com link para as regras'),
-      s('Pontos de atenção', 'O que conferir antes de mexer'),
-      s('Padrões', 'Como se faz aqui'),
-      s('Arquivos-chave', 'Caminhos dos arquivos mais importantes'),
+      secao('Resumo', 'O que esta área representa'),
+      secao('Regras de negócio', 'Invariantes, com link para as regras'),
+      secao('Pontos de atenção', 'O que conferir antes de mexer'),
+      secao('Padrões', 'Como se faz aqui'),
+      secao('Arquivos-chave', 'Caminhos dos arquivos mais importantes'),
     ],
     escrita: 'revisao',
     revisarDias: 120,
@@ -197,10 +178,10 @@ const TIPOS_DEV: TipoNota[] = [
     icone: 'tomada',
     cor: 'turquoise',
     secoes: [
-      s('Para que serve', 'O que trazemos ou mandamos'),
-      s('Como liga', 'Autenticação e variáveis (nunca o valor)'),
-      s('Mapeamento', 'Campos daqui para lá'),
-      s('Problemas conhecidos', 'Limites, erros e contornos'),
+      secao('Para que serve', 'O que trazemos ou mandamos'),
+      secao('Como liga', 'Autenticação e variáveis (nunca o valor)'),
+      secao('Mapeamento', 'Campos daqui para lá'),
+      secao('Problemas conhecidos', 'Limites, erros e contornos'),
     ],
     escrita: 'revisao',
     revisarDias: 120,
@@ -213,9 +194,9 @@ const TIPOS_DEV: TipoNota[] = [
     icone: 'ajustes',
     cor: 'ambre',
     secoes: [
-      s('Onde roda', 'Endereços, portas e como subir'),
-      s('Variáveis', 'Nome e para que serve (nunca o valor)'),
-      s('Cuidados', 'O que aponta para produção sem avisar'),
+      secao('Onde roda', 'Endereços, portas e como subir'),
+      secao('Variáveis', 'Nome e para que serve (nunca o valor)'),
+      secao('Cuidados', 'O que aponta para produção sem avisar'),
     ],
     escrita: 'revisao',
     revisarDias: 90,
@@ -227,7 +208,11 @@ const TIPOS_DEV: TipoNota[] = [
     descricao: 'Como escrevemos código aqui (testes, erros, logs, estilo)',
     icone: 'regras',
     cor: 'vert',
-    secoes: [s('Padrão', 'O que fazer'), s('Exemplo', 'Um trecho curto'), s('Evitar', 'O que não fazer')],
+    secoes: [
+      secao('Padrão', 'O que fazer'),
+      secao('Exemplo', 'Um trecho curto'),
+      secao('Evitar', 'O que não fazer'),
+    ],
     escrita: 'revisao',
     revisarDias: 180,
     modelo: 'desenvolvimento',
@@ -239,10 +224,10 @@ const TIPOS_DEV: TipoNota[] = [
     icone: 'bandeira',
     cor: 'violet',
     secoes: [
-      s('Contexto', 'O problema'),
-      s('Decisão', 'O que foi escolhido'),
-      s('Alternativas', 'O que foi descartado e por quê'),
-      s('Consequências', 'Custos e o que muda'),
+      secao('Contexto', 'O problema'),
+      secao('Decisão', 'O que foi escolhido'),
+      secao('Alternativas', 'O que foi descartado e por quê'),
+      secao('Consequências', 'Custos e o que muda'),
     ],
     escrita: 'revisao',
     revisarDias: null,
@@ -255,10 +240,10 @@ const TIPOS_DEV: TipoNota[] = [
     icone: 'aviso',
     cor: 'rose',
     secoes: [
-      s('Sintoma', 'O que se viu, com data'),
-      s('Causa raiz', 'Por que aconteceu'),
-      s('Correção', 'O que foi feito (link do PR)'),
-      s('Como evitar', 'Teste, alerta ou regra nova'),
+      secao('Sintoma', 'O que se viu, com data'),
+      secao('Causa raiz', 'Por que aconteceu'),
+      secao('Correção', 'O que foi feito (link do PR)'),
+      secao('Como evitar', 'Teste, alerta ou regra nova'),
     ],
     escrita: 'livre',
     revisarDias: null,
@@ -271,10 +256,10 @@ const TIPOS_DEV: TipoNota[] = [
     icone: 'pilha',
     cor: 'orange',
     secoes: [
-      s('Descrição', 'O que está ruim'),
-      s('Impacto', 'O que isso custa hoje'),
-      s('Sugestão', 'Como resolver'),
-      s('Situação', 'Aberta, em andamento ou resolvida, com link'),
+      secao('Descrição', 'O que está ruim'),
+      secao('Impacto', 'O que isso custa hoje'),
+      secao('Sugestão', 'Como resolver'),
+      secao('Situação', 'Aberta, em andamento ou resolvida, com link'),
     ],
     escrita: 'livre',
     revisarDias: 90,
@@ -287,10 +272,10 @@ const TIPOS_DEV: TipoNota[] = [
     icone: 'terminal',
     cor: 'ambre',
     secoes: [
-      s('Quando usar', 'A situação'),
-      s('Passo a passo', 'Comandos e conferências, na ordem'),
-      s('Como saber que deu certo', 'O que olhar no fim'),
-      s('Se der errado', 'Como voltar atrás'),
+      secao('Quando usar', 'A situação'),
+      secao('Passo a passo', 'Comandos e conferências, na ordem'),
+      secao('Como saber que deu certo', 'O que olhar no fim'),
+      secao('Se der errado', 'Como voltar atrás'),
     ],
     escrita: 'revisao',
     revisarDias: 90,
@@ -320,7 +305,6 @@ export const REGRAS_CEREBRO_PADRAO: RegrasCerebro = {
   orcamento: 6000,
 }
 
-/** Tipo de uma nota que veio da wiki antiga (sem tipo) ou de um tipo apagado. */
 export const TIPO_SOLTO: TipoNota = {
   id: 'nota',
   nome: 'Nota',
@@ -336,7 +320,6 @@ export const TIPO_SOLTO: TipoNota = {
 export const tipoDe = (regras: RegrasCerebro, id: string) =>
   regras.tipos.find((t) => t.id === id) ?? TIPO_SOLTO
 
-/** Junta os tipos de um modelo às regras (sem repetir os que já existem). */
 export function aplicaModelo(regras: RegrasCerebro, modelo: string): RegrasCerebro {
   const m = MODELOS_CEREBRO[modelo]
   if (!m) return regras
@@ -344,12 +327,9 @@ export function aplicaModelo(regras: RegrasCerebro, modelo: string): RegrasCereb
   return { ...regras, tipos: [...regras.tipos, ...novos], modelos: [...new Set([...regras.modelos, modelo])] }
 }
 
-/** O corpo inicial de uma nota: as seções do tipo, vazias. */
 export const corpoModelo = (t: TipoNota) => t.secoes.map((x) => `## ${x.titulo}\n\n`).join('')
 
-// ---- o que nunca entra
-
-const PADROES: [RegExp, string][] = [
+const PADROES_SENSIVEIS: [RegExp, string][] = [
   [/\b(sk|pk|rk)[-_](live|test|proj|ant)?[-_]?[A-Za-z0-9]{16,}/, 'parece uma chave de API'],
   [/\bgh[pousr]_[A-Za-z0-9]{20,}/, 'parece um token do GitHub'],
   [/\bAKIA[0-9A-Z]{16}\b/, 'parece uma chave da AWS'],
@@ -373,12 +353,8 @@ const luhn = (n: string) => {
   return soma % 10 === 0
 }
 
-/**
- * Por que este texto não pode entrar no cérebro: segredos, documentos pessoais, cartões e as
- * palavras que o time proibiu. Vazio: pode.
- */
 export function confereSensivel(texto: string, proibidas: string[] = []): string[] {
-  const motivos = PADROES.filter(([r]) => r.test(texto)).map(([, m]) => m)
+  const motivos = PADROES_SENSIVEIS.filter(([r]) => r.test(texto)).map(([, m]) => m)
   for (const m of texto.matchAll(/\b(?:\d[ -]?){13,19}\b/g)) {
     const n = m[0].replace(/\D/g, '')
     if (n.length >= 13 && luhn(n)) {
@@ -394,14 +370,11 @@ export function confereSensivel(texto: string, proibidas: string[] = []): string
   return [...new Set(motivos)]
 }
 
-// ---- seções, ligações e orçamento
-
 export interface SecaoNota {
   titulo: string
   texto: string
 }
 
-/** O corpo em seções pelos títulos ##. O que vem antes do primeiro título é a "Abertura". */
 export function secoesDe(corpo: string): SecaoNota[] {
   const out: SecaoNota[] = []
   let atual: SecaoNota = { titulo: 'Abertura', texto: '' }
@@ -421,7 +394,6 @@ const semAcento = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLo
 export const achaSecao = (corpo: string, nome: string) =>
   secoesDe(corpo).find((x) => semAcento(x.titulo).includes(semAcento(nome.trim())))
 
-/** As seções do modelo que a nota ainda não tem, para completar sem apagar nada. */
 export function completaSecoes(corpo: string, t: TipoNota): string {
   const tem = secoesDe(corpo).map((x) => semAcento(x.titulo))
   const faltam = t.secoes.filter((x) => !tem.includes(semAcento(x.titulo)))
@@ -429,7 +401,6 @@ export function completaSecoes(corpo: string, t: TipoNota): string {
   return `${corpo.trimEnd()}\n\n${faltam.map((x) => `## ${x.titulo}\n\n`).join('')}`.trimStart()
 }
 
-/** Endereços citados com [[endereço]] ou [[endereço|texto]]. */
 export function linksDe(corpo: string): string[] {
   const out = new Set<string>()
   for (const m of corpo.matchAll(/\[\[([^\]|#]+)(?:[#|][^\]]*)?\]\]/g)) {
@@ -439,7 +410,6 @@ export function linksDe(corpo: string): string[] {
   return [...out]
 }
 
-/** Corta no orçamento, no fim de um parágrafo quando der, e diz que cortou. */
 export function cortaNoOrcamento(texto: string, orcamento: number): { texto: string; cortou: boolean } {
   if (texto.length <= orcamento) return { texto, cortou: false }
   const pedaco = texto.slice(0, orcamento)
@@ -447,17 +417,13 @@ export function cortaNoOrcamento(texto: string, orcamento: number): { texto: str
   return { texto: (fim > orcamento * 0.6 ? pedaco.slice(0, fim) : pedaco).trimEnd(), cortou: true }
 }
 
-/** Tokens aproximados (4 caracteres por token), para mostrar o custo de uma nota. */
 export const tokensDe = (texto: string) => Math.ceil(texto.length / 4)
-
-// ---- busca sem banco (a demo e testes); o servidor usa FTS5 com a mesma ideia
 
 const termos = (consulta: string) =>
   semAcento(consulta)
     .split(/[^a-z0-9]+/)
     .filter((x) => x.length > 1)
 
-/** Pontua uma nota: título vale mais que resumo e marcadores, que valem mais que o corpo. */
 export function pontuaNota(
   n: Pick<PaginaWiki, 'titulo' | 'resumo' | 'tags' | 'corpo'>,
   consulta: string,
@@ -484,7 +450,6 @@ export function pontuaNota(
   return achados ? total * (achados / ts.length) : 0
 }
 
-/** Um trecho curto em volta do primeiro termo achado no corpo. */
 export function trechoDe(corpo: string, consulta: string, largura = 160): string {
   const plano = corpo.replace(/\s+/g, ' ')
   const base = semAcento(plano)
@@ -497,8 +462,6 @@ export function trechoDe(corpo: string, consulta: string, largura = 160): string
   }
   return ''
 }
-
-// ---- saúde: o que está quebrado, vencido ou solto
 
 export interface SaudeCerebro {
   quebrados: { notaId: Id; titulo: string; alvo: string }[]
@@ -542,8 +505,6 @@ export function saudeDo(notas: PaginaWiki[], regras: RegrasCerebro, agora = Date
   }
 }
 
-// ---- markdown com frontmatter (compatível com Obsidian)
-
 const yamlStr = (v: string) => (/^[\w\- .À-ú]*$/.test(v) && v.trim() === v ? v : JSON.stringify(v))
 
 export function paraMarkdown(n: PaginaWiki, regras: RegrasCerebro): { caminho: string; conteudo: string } {
@@ -579,7 +540,6 @@ export interface NotaImportada {
   sempre: boolean
 }
 
-/** Lê um .md (com ou sem frontmatter). O tipo vem do frontmatter ou da pasta. */
 export function deMarkdown(caminho: string, texto: string, regras: RegrasCerebro): NotaImportada {
   let corpo = texto.replace(/\r\n/g, '\n')
   const fm: Record<string, string> = {}

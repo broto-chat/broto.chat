@@ -10,6 +10,7 @@ describe('navegador do agente', () => {
   test('depura por pipe, nunca por porta TCP', () => {
     expect(ARGS_DEPURACAO).toEqual(['--remote-debugging-pipe'])
     expect(() => lancaNavegador(process.execPath, ['--remote-debugging-port=9222'])).toThrow()
+    expect(() => lancaNavegador(process.execPath, ['--remote-debugging-address=0.0.0.0'])).toThrow()
   })
 
   test('avalia na aba atual falando pelos pipes', async () => {

@@ -9,7 +9,6 @@ type Opcoes = {
   busca?: typeof fetch
 }
 
-/** Confere a instalação: versão, pasta de dados, servidor no ar, /api/health e a ponte MCP. */
 export async function diagnostico({ versao, dados, servidor, busca = fetch }: Opcoes): Promise<Checagem[]> {
   const r: Checagem[] = [{ ok: true, texto: `broto ${versao}` }]
 

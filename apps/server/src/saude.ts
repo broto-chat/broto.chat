@@ -9,7 +9,6 @@ const GB = 1024 ** 3
 export interface EstadoVersao {
   atual: string
   anterior: string | null
-  /** a versão instalada agora é mais antiga que a anterior */
   voltou: boolean
   desde: number
 }
@@ -25,7 +24,6 @@ const partes = (v: string) =>
     ?.split('.')
     .map((x) => Number.parseInt(x, 10) || 0) ?? []
 
-/** -1, 0 ou 1: compara versões x.y.z. */
 export const comparaVersao = (a: string, b: string): number => {
   const [pa, pb] = [partes(a), partes(b)]
   for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
@@ -35,10 +33,6 @@ export const comparaVersao = (a: string, b: string): number => {
   return 0
 }
 
-/**
- * Anota a versão que subiu agora. Quando muda, guarda a anterior e se foi um retorno
- * (versão mais antiga que a de antes). Chamar no início do servidor.
- */
 export function registraVersao(db: Banco, versao: string, agora = Date.now()): EstadoVersao {
   const antes = db.estadoServidor<EstadoVersao>('versao')
   if (antes && antes.valor.atual === versao) return antes.valor
@@ -56,7 +50,6 @@ export function registraCopia(db: Banco, destino: string, agora = Date.now()) {
   db.defineEstadoServidor('copia', { em: agora, destino } satisfies UltimaCopia, agora)
 }
 
-/** Espaço livre e total da pasta de dados, em bytes; null quando o sistema não diz. */
 export function lerDisco(pasta: string): { livre: number; total: number } | null {
   try {
     const s = statfsSync(pasta)
@@ -85,7 +78,6 @@ export interface EntradaSaude {
   agora: number
 }
 
-/** Monta as linhas da tela Servidor: cada uma com estado e a ação sugerida. */
 export function montaSaude(e: EntradaSaude): SaudeServidor {
   const linhas: LinhaSaude[] = []
 

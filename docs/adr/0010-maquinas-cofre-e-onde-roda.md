@@ -63,3 +63,53 @@ recebe chaves como variáveis de ambiente, com a saída mascarada. Cada uso fica
 - Próximos passos: o adaptador da nuvem; um app de computador, aberto, que instala e liga a
   máquina local e conecta à nuvem; pedir um segredo à pessoa no meio da conversa; e o navegador
   por CDP, para o agente ler a página além de ver.
+
+## Notas
+
+- O token da máquina começa com `bm_`: nunca começa com hífen, que a linha de comando leria como
+  opção, e é fácil de reconhecer. Token recusado no canal é aceito e fechado com o código 4001,
+  para a máquina saber que não adianta insistir.
+- Nas máquinas `servidor` e `docker` o token vai pelo ambiente (`BROTO_TOKEN`), nunca nos
+  argumentos, que qualquer usuário do servidor vê no `ps`. No Docker vai `-e BROTO_TOKEN` sem
+  valor: o `docker` copia do próprio ambiente. Esse ambiente é só o seguro do servidor (PATH,
+  HOME, locale), mais as variáveis `DOCKER_*` no caso do Docker: `BROTO_SECRET`, chaves de IA,
+  SMTP e tokens do servidor nunca chegam à máquina, que roda comandos de agente.
+- O registro da máquina guarda em memória as últimas 200 ordens, com um resumo que não leva o
+  que foi digitado (pode ser senha) nem o comando inteiro (só a primeira linha, até 80
+  caracteres). Foto da tela, miniatura e saúde não entram: são leituras frequentes, não ações.
+- O aviso de uso da tela (`tela_uso`) sai quando muda a conversa ou depois de 120 s do último,
+  para a foto da tela, que é frequente, não virar um aviso a cada leitura. A miniatura não liga a
+  tela e não conta como uso.
+- Toda ordem que mexe na pasta, na tela ou no navegador vai em nome de um agente: cada agente tem
+  a sua pasta e a sua tela. A ordem `reinicia` fecha todas as telas e navegadores e reconecta, e
+  os agentes voltam limpos. A máquina manda `ping` quando o relógio dela pula (o computador
+  dormiu) para conferir se a conexão ainda está viva, e o servidor responde `pong`.
+- A ordem `saude` devolve `carga` (a carga média do último minuto dividida pelos núcleos: 1 é
+  tudo ocupado), memória em MB, disco em GB, `ligadaHa` em segundos e quantas telas estão
+  abertas.
+- O programa da máquina roda com `--servidor` e `--token` (ou `BROTO_SERVIDOR` e `BROTO_TOKEN`);
+  a pasta dos dados vem de `--raiz` ou `BROTO_RAIZ`, e por padrão é `~/.broto-maquina`. Com
+  `--computador` usa a tela e o mouse de verdade deste computador (ADR 0024).
+- Só o programa baixado do servidor (`maquina.js`) se atualiza e volta para o anterior se o novo
+  travar; rodando do código-fonte, não. Para reiniciar, sob o systemd basta sair
+  (`Restart=always`); fora dele, o programa sobe uma cópia nova de si e sai.
+- O Xtigervnc de cada agente escuta só num socket de arquivo com modo 0600, sem porta TCP: só o
+  programa da máquina abre a tela, e quem assiste passa pelo servidor. O filtro de só ver deixa
+  passar apenas o que pede a tela (formato, codificações, pedidos de quadro, atualização contínua
+  e cerca); teclado, mouse, área de transferência e tamanho da tela ficam de fora, e uma mensagem
+  que o filtro não conhece corta o resto da conversa em vez de arriscar deixar algo passar.
+- Abrir um endereço com o navegador do agente já aberto usa uma aba nova da mesma janela; se ele
+  travou, fecha e abre outro com o mesmo perfil, e os logins ficam. Antes de abrir, a máquina
+  fecha qualquer Chrome com o mesmo perfil (a pessoa pode tê-lo aberto pela doca): com o perfil
+  em uso, o novo só repassaria o endereço ao antigo e sairia, e a máquina ficaria sem controle.
+- A miniatura da tela é um JPEG reduzido e nunca liga uma tela só para se mostrar.
+- A máquina guarda, por tela, o último uso (mesmo antigo) e os usos dos últimos 120 s, um por
+  conversa e agente, até 20. É só aviso: registrar nunca bloqueia nem atrasa uma ação de tela.
+- A atualização só busca o programa por https ou por http no próprio computador (loopback): em
+  http aberto o programa poderia ser trocado no caminho. Os dois downloads recusam
+  redirecionamento, o arquivo novo tem de bater com o sha256 anunciado, um protocolo mais velho
+  que o da máquina nunca entra e o mesmo programa não é tentado duas vezes (fica em `.tentado`,
+  também quando travou). A troca guarda o anterior por cópia e põe o novo com um único rename,
+  para uma queda no meio nunca deixar a máquina sem programa. O novo fica em prova (`.prova`) até
+  ligar no servidor; se o serviço o sobe de novo ainda em prova, ele travou e o anterior volta.
+  Qualquer falha deixa o programa de antes.

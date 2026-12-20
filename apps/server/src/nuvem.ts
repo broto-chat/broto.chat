@@ -1,33 +1,22 @@
 import type { NuvemDaMaquina } from '@broto/tipos'
 
-/**
- * Máquinas na nuvem da pessoa: o broto.chat cria uma VPS na conta dela (DigitalOcean ou Hetzner),
- * e o cloud-init roda o instalador da máquina, que liga de volta para este servidor com o token.
- * A chave da API do provedor fica no cofre (DIGITALOCEAN_TOKEN, HCLOUD_TOKEN), sem agente
- * nenhum com acesso.
- */
-
 export interface PedidoVps {
   nome: string
   regiao: string
   tamanho: string
-  /** script do cloud-init */
-  inicio: string
+  cloudInit: string
 }
 
 export interface ProvedorNuvem {
   id: NuvemDaMaquina['provedor']
   nome: string
-  /** nome da chave no cofre */
   chave: string
   regioes: { id: string; nome: string }[]
   tamanhos: { id: string; nome: string }[]
   cria(token: string, p: PedidoVps): Promise<{ idExterno: string }>
-  /** o endereço público, quando a VPS já tiver */
-  ip(token: string, idExterno: string): Promise<string | null>
+  ipPublico(token: string, idExterno: string): Promise<string | null>
   apaga(token: string, idExterno: string): Promise<void>
-  /** quanto custa por mês cada tamanho, em dólares, pelo provedor agora (sem o tamanho: não disse) */
-  precos(token: string): Promise<Record<string, number>>
+  precoMensalEmDolar(token: string): Promise<Record<string, number>>
 }
 
 type Busca = typeof fetch
@@ -50,7 +39,6 @@ async function chama(f: Busca, url: string, token: string, init: RequestInit = {
   return r.status === 204 ? null : await r.json()
 }
 
-/** Nome aceito pelos dois provedores: minúsculas, números e hífen. */
 export const nomeDeHost = (nome: string, id: string) =>
   `broto-${
     nome
@@ -89,13 +77,13 @@ export function criaNuvens(f: Busca = fetch): ProvedorNuvem[] {
             region: p.regiao,
             size: p.tamanho,
             image: 'ubuntu-24-04-x64',
-            user_data: p.inicio,
+            user_data: p.cloudInit,
             tags: ['broto-chat'],
           }),
         })) as { droplet: { id: number } }
         return { idExterno: String(j.droplet.id) }
       },
-      async ip(token, id) {
+      async ipPublico(token, id) {
         const j = (await chama(f, `${DO}/droplets/${id}`, token)) as {
           droplet: { networks: { v4: { ip_address: string; type: string }[] } }
         }
@@ -104,7 +92,7 @@ export function criaNuvens(f: Busca = fetch): ProvedorNuvem[] {
       async apaga(token, id) {
         await chama(f, `${DO}/droplets/${id}`, token, { method: 'DELETE' })
       },
-      async precos(token) {
+      async precoMensalEmDolar(token) {
         const j = (await chama(f, `${DO}/sizes?per_page=200`, token)) as {
           sizes?: { slug: string; price_monthly: number }[]
         }
@@ -134,13 +122,13 @@ export function criaNuvens(f: Busca = fetch): ProvedorNuvem[] {
             location: p.regiao,
             server_type: p.tamanho,
             image: 'ubuntu-24.04',
-            user_data: p.inicio,
+            user_data: p.cloudInit,
             labels: { 'broto-chat': 'maquina' },
           }),
         })) as { server: { id: number } }
         return { idExterno: String(j.server.id) }
       },
-      async ip(token, id) {
+      async ipPublico(token, id) {
         const j = (await chama(f, `${HZ}/servers/${id}`, token)) as {
           server: { public_net: { ipv4: { ip: string } | null } }
         }
@@ -149,24 +137,19 @@ export function criaNuvens(f: Busca = fetch): ProvedorNuvem[] {
       async apaga(token, id) {
         await chama(f, `${HZ}/servers/${id}`, token, { method: 'DELETE' })
       },
-      async precos(token) {
+      async precoMensalEmDolar(token) {
         const j = (await chama(f, `${HZ}/server_types?per_page=50`, token)) as {
           server_types?: { name: string; prices: { price_monthly: { gross: string } }[] }[]
         }
-        // o preço muda pela região: fica o menor, "a partir de"
-        return Object.fromEntries(
-          (j.server_types ?? []).map((x) => [
-            x.name,
-            Math.min(...x.prices.map((p) => Number(p.price_monthly.gross)).filter(Number.isFinite)),
-          ]),
-        )
+        const menorEntreRegioes = (x: { prices: { price_monthly: { gross: string } }[] }) =>
+          Math.min(...x.prices.map((p) => Number(p.price_monthly.gross)).filter(Number.isFinite))
+        return Object.fromEntries((j.server_types ?? []).map((x) => [x.name, menorEntreRegioes(x)]))
       },
     },
   ]
 }
 
-/** O cloud-init: instala a máquina com tela e a deixa ligada como serviço. */
-export const inicioDaVps = (servidor: string, token: string) => `#!/bin/sh
+export const cloudInitDaVps = (servidor: string, token: string) => `#!/bin/sh
 set -e
 curl -fsSL ${servidor}/api/maquina/instalar.sh | BROTO_PASTA=/opt/broto-maquina sh -s -- --token ${token} --tela --dev --servico
 `

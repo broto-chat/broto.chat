@@ -1,13 +1,3 @@
-/**
- * Versão nova do servidor (ADR 0058). Numa VPS instalada pelo instalar.sh, o servidor procura a
- * versão nova no GitHub, mostra a quem é dono e, no botão ou de madrugada sem agente trabalhando,
- * deixa um pedido na pasta de dados. Quem atualiza é o systemd, como root, pelo atualizador que o
- * instalar.sh deixou: o servidor roda como o usuário broto e não troca o próprio programa.
- *
- * O pedido é só um gatilho: o atualizador não lê nada de dentro dele e sempre instala a versão
- * mais nova da release, conferindo o SHA-256. Um servidor invadido não consegue escolher a versão
- * nem passar argumento para o root.
- */
 import { existsSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Banco } from '@broto/db'
@@ -22,16 +12,13 @@ import { comparaVersao } from './saude'
 export type { EstadoAtualizacao, ModoInstalacao }
 
 export const REPO = 'broto-chat/broto-chat'
-/** O atualizador instalado pelo instalar.sh; sem ele, a tela mostra o comando. */
 export const UNIDADE_ATUALIZADOR = '/etc/systemd/system/broto-chat-atualiza.path'
 export const COMANDO_VPS = `curl -fsSL https://raw.githubusercontent.com/${REPO}/main/instalar.sh | sudo sh -s -- --atualizar`
 export const COMANDO_DOCKER = 'git pull && docker compose up -d --build'
 
 const HORA = 3_600_000
-/** De quanto em quanto tempo procura versão nova. */
 export const INTERVALO_PROCURA = 6 * HORA
-/** Pedido sem resultado depois disso: o atualizador não rodou. */
-const PEDIDO_VENCE = 20 * 60_000
+const PEDIDO_SEM_RESULTADO_VENCE = 20 * 60_000
 const TAG = /^v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?)$/
 
 interface Guardado {
@@ -40,7 +27,6 @@ interface Guardado {
   erro: string | null
   automatica: boolean
   pedidoEm: number | null
-  /** versão que falhou ao instalar: a madrugada não tenta de novo (o botão tenta) */
   recusada: string | null
 }
 
@@ -63,7 +49,6 @@ interface Release {
   assets?: { name?: unknown }[]
 }
 
-/** A release que vale como "nova": versão válida, maior que a atual e com o pacote do servidor. */
 export function novidadeDe(r: Release, atual: string, exigePacote: boolean): Novidade | null {
   if (r.draft === true || typeof r.tag_name !== 'string') return null
   const versao = TAG.exec(r.tag_name)?.[1]
@@ -86,7 +71,6 @@ export function novidadeDe(r: Release, atual: string, exigePacote: boolean): Nov
   }
 }
 
-/** Procura no GitHub: a mais nova estável, ou a mais nova de todas no canal beta. */
 export async function procuraNovidade(
   busca: typeof fetch,
   canal: string,
@@ -109,8 +93,9 @@ export async function procuraNovidade(
     if (canal !== 'beta' && rel.prerelease === true) continue
     const n = novidadeDe(rel, atual, exigePacote)
     if (n) return n
-    // a lista vem da mais nova para a mais velha: achou uma válida que não é nova, para
-    if (typeof rel.tag_name === 'string' && TAG.test(rel.tag_name) && rel.draft !== true) break
+    const chegouNaAtualOuMaisVelha =
+      typeof rel.tag_name === 'string' && TAG.test(rel.tag_name) && rel.draft !== true
+    if (chegouNaAtualOuMaisVelha) break
   }
   return null
 }
@@ -160,8 +145,7 @@ export class Atualizador {
     return this.o.modo === 'vps' && this.existe(UNIDADE_ATUALIZADOR)
   }
 
-  /** O resultado que o atualizador escreveu, se for de depois do pedido. */
-  private resultado(g: Guardado): ResultadoAtualizacao | null {
+  private resultadoDepoisDoPedido(g: Guardado): ResultadoAtualizacao | null {
     try {
       const j = JSON.parse(readFileSync(this.arquivoResultado, 'utf8')) as Record<string, unknown>
       const em = typeof j.em === 'number' ? j.em * (j.em < 1e12 ? 1000 : 1) : 0
@@ -179,10 +163,12 @@ export class Atualizador {
 
   estado(): EstadoAtualizacao {
     const g = this.guardado()
-    const resultado = this.resultado(g)
+    const resultado = this.resultadoDepoisDoPedido(g)
     const pedidoVivo =
-      !!g.pedidoEm && !resultado && this.agora() - g.pedidoEm < PEDIDO_VENCE && this.o.modo === 'vps'
-    // a versão que já está rodando não é mais novidade
+      !!g.pedidoEm &&
+      !resultado &&
+      this.agora() - g.pedidoEm < PEDIDO_SEM_RESULTADO_VENCE &&
+      this.o.modo === 'vps'
     const nova = g.nova && comparaVersao(g.nova.versao, this.o.versao) > 0 ? g.nova : null
     return {
       modo: this.o.modo,
@@ -221,13 +207,11 @@ export class Atualizador {
     return this.estado()
   }
 
-  /** Deixa o gatilho para o atualizador. Lança erro com a frase para a pessoa. */
   pede(): EstadoAtualizacao {
     const e = this.estado()
     if (!e.podeAplicar) throw new Error('Este servidor não atualiza pelo botão. Rode o comando no servidor.')
     if (!e.nova) throw new Error('Não há versão nova para instalar.')
     if (e.atualizandoDesde) return e
-    // escreve ao lado e renomeia: o atualizador nunca vê o arquivo pela metade
     const tmp = `${this.pedido}.tmp`
     writeFileSync(tmp, `${JSON.stringify({ em: this.agora() })}\n`, { mode: 0o600 })
     renameSync(tmp, this.pedido)
@@ -236,14 +220,10 @@ export class Atualizador {
     return this.estado()
   }
 
-  /**
-   * A cada 15 minutos: procura de 6 em 6 horas e, entre 4h e 5h, com a automática ligada e nenhum
-   * agente trabalhando, pede a atualização. Uma versão que falhou não é tentada sozinha de novo.
-   */
   async tique() {
     if (this.o.modo === 'nenhum') return
     const g = this.guardado()
-    const r = this.resultado(g)
+    const r = this.resultadoDepoisDoPedido(g)
     if (r && !r.ok && g.nova && g.recusada !== g.nova.versao) this.guarda({ recusada: g.nova.versao })
     if (!g.procurouEm || this.agora() - g.procurouEm >= INTERVALO_PROCURA) await this.procura()
     const e = this.estado()
@@ -262,10 +242,10 @@ export class Atualizador {
     }
   }
 
-  /** Apaga um pedido largado (servidor reiniciou no meio, atualizador ausente). */
   limpaPedidoVelho() {
     try {
-      if (this.agora() - statSync(this.pedido).mtimeMs > PEDIDO_VENCE) rmSync(this.pedido, { force: true })
+      if (this.agora() - statSync(this.pedido).mtimeMs > PEDIDO_SEM_RESULTADO_VENCE)
+        rmSync(this.pedido, { force: true })
     } catch {}
   }
 }

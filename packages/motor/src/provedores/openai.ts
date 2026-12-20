@@ -2,10 +2,6 @@ import { buscaSegura, type OpcoesRede } from '../destinoSeguro'
 import { classificaHttp } from '../erroDeConta'
 import type { Chamada, Pedido, Provedor, Resposta, Turno } from '../historico'
 
-/**
- * Chat Completions com ferramentas: serve para a OpenAI e para qualquer servidor compatível,
- * incluindo o Ollama local (`http://localhost:11434/v1`).
- */
 export function openai(
   base: string,
   chave?: string,
@@ -118,7 +114,6 @@ function traduz(turnos: Turno[]) {
       })
     } else {
       for (const r of t.resultados) out.push({ role: 'tool', tool_call_id: r.chamadaId, content: r.conteudo })
-      // a Chat Completions não aceita imagem no resultado: vai numa mensagem logo depois
       const fotos = t.resultados.filter((r) => r.imagem)
       if (fotos.length)
         out.push({

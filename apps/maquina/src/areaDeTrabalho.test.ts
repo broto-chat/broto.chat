@@ -68,6 +68,17 @@ describe('área de trabalho do agente', () => {
     expect(p).not.toMatch(/<script|<link|https?:\/\/[^'"]*\.(js|css)/)
   })
 
+  test('caminho com aspas, crase, cifrão ou barra não vira comando na linha Exec do atalho', () => {
+    const h = join(home(), 'a"b`c$(d)\\e')
+    preparaVisual(visual(h))
+    const arquivos = readFileSync(
+      join(h, '.config', 'xfce4', 'panel', 'launcher-12', 'arquivos.desktop'),
+      'utf8',
+    )
+    expect(arquivos).toContain(`Exec=thunar "${h.replace(/(["`$\\])/g, '\\$1')}"`)
+    expect(arquivos).toContain('a\\"b\\`c\\$(d)\\\\e')
+  })
+
   test('atalho no formato do menu de aplicativos', () => {
     expect(atalho({ nome: 'Terminal', exec: 'xfce4-terminal', icone: 'org.xfce.terminal' })).toContain(
       '[Desktop Entry]\nVersion=1.0\nType=Application\nName=Terminal',

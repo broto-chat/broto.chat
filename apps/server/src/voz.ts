@@ -1,7 +1,3 @@
-/**
- * Transcrição das mensagens de voz (ADR 0077), no formato da API da OpenAI
- * (`/audio/transcriptions`), que também é o do Groq e dos servidores Whisper locais.
- */
 import {
   type ContaIa,
   MODELOS_VOZ_LOCAIS,
@@ -17,10 +13,6 @@ export interface MotorDeVoz {
   modelo: string
 }
 
-/**
- * Qual motor usar: o próprio da voz (`VOZ_URL`, `VOZ_API_KEY`, `VOZ_MODELO`) ou, sem ele, a conta
- * compatível com OpenAI que o time já pôs. Sem nenhum, não transcreve.
- */
 export function motorDeVoz(chave: (nome: string) => string | undefined): MotorDeVoz | null {
   const url = chave('VOZ_URL')?.trim()
   const k = chave('VOZ_API_KEY')?.trim()
@@ -33,12 +25,10 @@ export function motorDeVoz(chave: (nome: string) => string | undefined): MotorDe
   const openai = chave('OPENAI_API_KEY')?.trim()
   if (!openai) return null
   const base = (chave('OPENAI_BASE_URL')?.trim() || 'https://api.openai.com/v1').replace(/\/+$/, '')
-  // o Groq fala o mesmo formato, com outro nome de modelo; o OpenRouter não transcreve
   if (/openrouter\.ai/.test(base)) return null
   return { url: base, chave: openai, modelo: /groq\.com/.test(base) ? 'whisper-large-v3-turbo' : 'whisper-1' }
 }
 
-/** O que foi dito, ou null quando o motor não entendeu nada ou falhou. */
 export async function transcreve(
   m: MotorDeVoz,
   audio: Uint8Array,
@@ -58,8 +48,6 @@ export async function transcreve(
   form.append('file', new Blob([audio], { type: mime }), `voz.${ext}`)
   form.append('model', m.modelo)
   form.append('response_format', 'json')
-  // os nomes do time (agentes, pessoas, canais) ajudam o motor a escrever certo, e o fim do que foi
-  // dito antes dá o contexto (e a língua) para a frase que continua
   const prompt = [o.nomes?.length ? `${o.nomes.slice(0, 60).join(', ')}.` : '', o.contexto ?? '']
     .filter(Boolean)
     .join(' ')
@@ -77,7 +65,6 @@ export async function transcreve(
   return t || null
 }
 
-/** O motor que vai transcrever de fato, com o nome em texto para a tela. */
 export type MotorEscolhido =
   | ({ tipo: 'api'; descricao: string } & MotorDeVoz)
   | { tipo: 'local'; modelo: ModeloVozLocal; descricao: string }
@@ -85,10 +72,6 @@ export type MotorEscolhido =
 const nomeDoProvedor = (url: string) =>
   PROVEDORES_VOZ.find((p) => p.id === provedorVozDoEndereco(url))?.nome ?? 'Serviço compatível'
 
-/**
- * O motor do workspace: o escolhido em Ajustes, ou o automático (segredos VOZ_* e a conta
- * OpenAI ou Groq). Conta removida, pausada ou sem chave, ou chave que falta, não transcrevem.
- */
 export function escolheMotorDeVoz(o: {
   motor: MotorVoz | null | undefined
   chave: (nome: string) => string | undefined
@@ -116,7 +99,6 @@ export function escolheMotorDeVoz(o: {
   const prov = PROVEDORES_VOZ.find((p) => p.id === m.provedor)
   const url = (m.provedor === 'outro' ? m.url : prov?.url)?.trim().replace(/\/+$/, '')
   const chave = o.chave('VOZ_API_KEY')?.trim() ?? ''
-  // um servidor compatível do próprio time pode não pedir chave; OpenAI e Groq sempre pedem
   if (!url || (!chave && m.provedor !== 'outro')) return null
   return { tipo: 'api', url, chave, modelo: m.modelo, descricao: `${prov?.nome ?? 'Serviço'}, ${m.modelo}` }
 }

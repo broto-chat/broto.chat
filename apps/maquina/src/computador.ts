@@ -5,20 +5,6 @@ import { join } from 'node:path'
 import { spawnSync } from 'bun'
 import { type AcaoPagina, lancaNavegador, type Navegador, naPagina } from './pagina'
 
-/**
- * O computador de verdade de uma pessoa (o Mac, o Windows ou o Linux onde o app do broto.chat
- * está aberto), em vez de uma tela virtual por agente. Os agentes veem a tela inteira e mexem no
- * mouse e no teclado da pessoa; por isso:
- *
- * - um agente de cada vez: uma ação espera a outra terminar;
- * - cada ação é contada ao app (`@uso` na saída), que mostra quem está usando o computador e
- *   deixa parar tudo com um clique;
- * - no Mac, cada coisa pede a permissão do sistema (Gravação de tela, Acessibilidade): sem ela,
- *   o erro diz o que falta.
- *
- * Cada agente ainda tem a sua pasta (os comandos rodam nela) e o seu perfil do navegador.
- */
-
 type Mouse = {
   acao: string
   x?: number | undefined
@@ -35,7 +21,6 @@ export const tem = (prog: string) =>
     ? spawnSync(['where', prog]).exitCode === 0
     : spawnSync(['sh', '-c', `command -v ${prog}`]).exitCode === 0
 
-/** O que este computador consegue: ver a tela, mexer, abrir o navegador. */
 export function recursosDoComputador() {
   const navegador = acharNavegador()
   if (so === 'darwin') return { tela: true, navegador, janelas: 'macOS' }
@@ -44,7 +29,6 @@ export function recursosDoComputador() {
   return { tela: x11 && tem('xdotool') && tem('import'), navegador, janelas: x11 ? 'X11' : null }
 }
 
-/** O Chrome (ou Chromium, ou Edge) instalado, onde cada sistema costuma pôr. */
 export function acharNavegador(): string | null {
   const opcoes =
     so === 'darwin'
@@ -74,14 +58,11 @@ const roda = (cmd: string[], entrada?: string) => {
   return p.stdout.toString()
 }
 
-// ---- Mac: foto com screencapture, mouse e teclado com eventos do CoreGraphics (via JXA)
-
 const jxa = (script: string) => roda(['osascript', '-l', 'JavaScript', '-e', script])
 
 const MAC_PERMISSAO =
   'o macOS não deixou. Abra o broto.chat › Este computador e dê a permissão de Acessibilidade.'
 
-/** Teclas com nome (como no xdotool) → código de tecla do Mac (teclado ABNT/US). */
 const TECLA_MAC: Record<string, number> = {
   return: 36,
   enter: 36,
@@ -183,7 +164,6 @@ const mac = {
     roda(['screencapture', '-x', '-C', '-t', 'png', arq])
     if (!existsSync(arq))
       throw new Error('o macOS não deixou ver a tela. Dê a permissão de Gravação de tela ao broto.chat.')
-    // a foto vem em pixels de verdade (Retina é o dobro); o mouse anda em pontos
     const t = mac.tamanho()
     spawnSync(['sips', '-z', String(t.altura), String(t.largura), arq])
     const png = readFileSync(arq).toString('base64')
@@ -218,7 +198,6 @@ const mac = {
     else if (o.acao === 'arrastar' && o.ate)
       l.push(`m(1, ${aqui}, 0, 1)`, `m(6, ${p(o.ate.x, o.ate.y)}, 0)`, `m(2, ${p(o.ate.x, o.ate.y)}, 0, 1)`)
     else if (o.acao === 'rolar') {
-      // rolar vira setas: o evento de rolagem não passa pelo JXA
       const c = { cima: 126, baixo: 125, esquerda: 123, direita: 124 }[o.direcao ?? 'baixo'] ?? 125
       if (onde) l.push(`m(5, ${aqui}, 0)`)
       for (let i = 0; i < Math.min(30, Math.max(1, o.quantidade ?? 5)); i++)
@@ -238,7 +217,6 @@ const mac = {
     }
     mac.eventos(l)
   },
-  /** Texto vai pela área de transferência (qualquer acento e emoji), que depois volta ao que era. */
   texto(t: string) {
     const antes = spawnSync(['pbpaste']).stdout.toString()
     roda(['pbcopy'], t)
@@ -247,8 +225,6 @@ const mac = {
     roda(['pbcopy'], antes)
   },
 }
-
-// ---- Windows: PowerShell com System.Drawing e user32
 
 const ps = (script: string) =>
   roda(['powershell', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script])
@@ -342,8 +318,6 @@ const win = {
   },
 }
 
-// ---- Linux (X11): a tela que já está aberta, com xdotool e ImageMagick
-
 const xdo = (args: string[]) => roda(['xdotool', ...args])
 const linux = {
   foto() {
@@ -381,21 +355,19 @@ const driver = so === 'darwin' ? mac : so === 'win32' ? win : linux
 
 export class Computador {
   private navegadores = new Map<string, Navegador>()
-  /** um agente de cada vez no mouse e no teclado */
-  private fila: Promise<unknown> = Promise.resolve()
+  private filaDoMouseETeclado: Promise<unknown> = Promise.resolve()
 
   constructor(
     private raiz: string,
-    /** conta ao app quem está usando o computador agora */
-    private usa: (agente: string, acao: string) => void = () => {},
+    private avisaQuemUsa: (agente: string, acao: string) => void = () => {},
   ) {}
 
   private vez<T>(agente: string, acao: string, f: () => T | Promise<T>): Promise<T> {
-    const r = this.fila.then(() => {
-      this.usa(agente, acao)
+    const r = this.filaDoMouseETeclado.then(() => {
+      this.avisaQuemUsa(agente, acao)
       return f()
     })
-    this.fila = r.catch(() => {})
+    this.filaDoMouseETeclado = r.catch(() => {})
     return r
   }
 
@@ -405,7 +377,6 @@ export class Computador {
     return p
   }
 
-  /** O computador real não tem display por agente: os comandos herdam o da pessoa. */
   display(_agente: string): number | null {
     return null
   }
@@ -414,7 +385,6 @@ export class Computador {
     return this.vez(agente, 'viu a tela', () => driver.foto())
   }
 
-  /** O computador de uma pessoa não vira miniatura: a tela dela só aparece quando alguém abre. */
   miniatura(_agente: string, _largura?: number): Promise<null> {
     return Promise.resolve(null)
   }
@@ -436,7 +406,6 @@ export class Computador {
     })
   }
 
-  /** Abre um endereço num navegador com o perfil do agente (os logins dele, não os da pessoa). */
   navegador(agente: string, url: string) {
     return this.vez(agente, `abriu ${url}`, async () => {
       const bin = acharNavegador()
@@ -449,7 +418,6 @@ export class Computador {
           await aberto.abre(url)
           return { ok: true }
         } catch {
-          // travado: fecha e abre outro com o mesmo perfil
           aberto.kill()
           await Bun.sleep(500)
         }
@@ -460,7 +428,6 @@ export class Computador {
     })
   }
 
-  /** Fecha o navegador do agente; o perfil (e os logins) fica para o próximo. */
   fechaNavegador(agente: string) {
     return this.vez(agente, 'fechou o navegador', async () => {
       this.navegadores.get(agente)?.kill()

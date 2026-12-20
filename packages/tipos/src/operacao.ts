@@ -1,16 +1,10 @@
-/**
- * O painel de operação: o time inteiro de uma vez, para acompanhar dezenas de agentes trabalhando
- * juntos. Quanto da capacidade está em uso, quem faz o quê, o que espera na fila e em que ordem, o
- * que terminou no dia e como os contratos dos projetos andam.
- */
-
 import type { Agente, EstadoAgente } from './agente'
 import type { Execucao } from './execucao'
 import type { Id } from './id'
+import type { PrNoPainel } from './prsDoPainel'
 
 export type PrioridadeFila = 'conversa' | 'tarefa' | 'outro'
 
-/** A mesma ordem da fila do banco: pedido numa conversa, tarefa do quadro, o resto. */
 export function prioridadeDe(
   e: Pick<Execucao, 'conversaId' | 'tarefaId' | 'rotinaId' | 'segundoPlano'>,
 ): PrioridadeFila {
@@ -48,20 +42,22 @@ export interface PainelOperacao {
   fila: { id: Id; agenteId: Id; titulo: string; criadoEm: number; prioridade: PrioridadeFila }[]
   dia: { prontas: number; falhas: number; paradas: number; minutosMedio: number | null }
   projetos: ProjetoNaOperacao[]
+  prs: PrNoPainel[]
 }
 
 export interface DadosOperacao {
   capacidade: number
   agentes: Agente[]
-  /** na fila, rodando e esperando */
   ativas: Execucao[]
-  /** terminadas nas últimas 24 horas */
   terminadas: Execucao[]
-  /** eventos contrato.verificado dos últimos 30 dias */
   verificacoes: { criadoEm: number; dados: Record<string, unknown> }[]
+  prs?: PrNoPainel[]
 }
 
 const ESTADO_ATIVO: Record<string, number> = { rodando: 0, esperando: 1, na_fila: 2 }
+
+const rodandoEsperandoLivre = (a: AgenteNaOperacao) =>
+  a.trabalho ? (ESTADO_ATIVO[a.trabalho.estado] ?? 3) : 3
 
 export function montaOperacao(d: DadosOperacao): PainelOperacao {
   const fila = d.ativas
@@ -96,11 +92,9 @@ export function montaOperacao(d: DadosOperacao): PainelOperacao {
         naFila: minhas.filter((e) => e.estado === 'na_fila').length,
       }
     })
-    // quem trabalha em cima, depois quem espera, depois quem está livre
     .sort(
       (x, y) =>
-        (x.trabalho ? (ESTADO_ATIVO[x.trabalho.estado] ?? 3) : 3) -
-          (y.trabalho ? (ESTADO_ATIVO[y.trabalho.estado] ?? 3) : 3) ||
+        rodandoEsperandoLivre(x) - rodandoEsperandoLivre(y) ||
         y.naFila - x.naFila ||
         x.nome.localeCompare(y.nome),
     )
@@ -156,5 +150,6 @@ export function montaOperacao(d: DadosOperacao): PainelOperacao {
       minutosMedio,
     },
     projetos,
+    prs: d.prs ?? [],
   }
 }

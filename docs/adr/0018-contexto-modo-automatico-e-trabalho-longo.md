@@ -70,3 +70,7 @@ pelo link de sempre fora dele.
 - Um trabalho de várias horas atravessa sessões sem depender da memória da conversa.
 - Ficam para depois: curadoria periódica da memória por modelo, avaliador separado nas tarefas
   longas e uma tela de traço de cada volta.
+
+## Notas
+
+- Resposta do verificador por modelo fora do formato `PERMITIR:` ou `BARRAR:` conta como barrar: na dúvida sobre o que o modelo quis dizer, a ação não roda.

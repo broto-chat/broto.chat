@@ -31,6 +31,8 @@ conversa da sessão, com instrução cética. Ele vê o plano, como cada item fo
 e a última resposta.
 - REFAZER com números: os itens voltam a abertos e o agente continua, dentro do limite de voltas.
 - APROVADO, ou resposta fora do formato: a tarefa vai para revisão.
+- REFAZER sem número de item válido: não dá para agir, então conta como dúvida e a tarefa vai para
+  revisão com o motivo do avaliador.
 - A avaliação fica nos comentários da tarefa. Na demonstração, sem modelo, aprova.
 
 **Curadoria da memória ("sonhar").** Uma vez por dia, para quem tem 25 lembranças ou mais

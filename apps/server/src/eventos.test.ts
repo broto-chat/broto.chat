@@ -447,6 +447,54 @@ describe('avisoVisivel', () => {
     ).not.toBeNull()
   })
 
+  test('mensagem agendada só de quem escreveu; reunião e seus avisos só de quem gravou', () => {
+    const tudo: VisaoDoAviso = { ...restrita, tudo: true, ve: () => true, auditoria: true }
+    const de = (pessoaId: string): Aviso[] => [
+      com('agendada', 'agendada', { pessoaId, conversaId: 'c-minha' }),
+      com('reuniao', 'reuniao', { pessoaId }),
+      { tipo: 'reuniao-trecho', reuniaoId: 'r', pessoaId, trecho: {} } as unknown as Aviso,
+      { tipo: 'reuniao-transcricao', reuniaoId: 'r', pessoaId, trechos: null } as Aviso,
+      { tipo: 'reuniao-comecando', pessoaId, evento: {} } as unknown as Aviso,
+    ]
+    for (const a of de('p1'))
+      expect([a.tipo, avisoVisivel(a, restrita, participa, semExecucao) !== null]).toEqual([a.tipo, true])
+    for (const a of de('p2'))
+      expect([a.tipo, avisoVisivel(a, tudo, participa, semExecucao) !== null]).toEqual([a.tipo, false])
+  })
+
+  test('setor apagado vai a todos só com o id; setor vivo só para quem o vê', () => {
+    const setor = {
+      id: 's2',
+      workspaceId: 'w',
+      nome: 'S-SEGREDO',
+      cor: '#f00',
+      responsavelId: 'p9',
+      criadoEm: 1,
+    }
+    const r = avisoVisivel(
+      { tipo: 'setor', removido: true, setor } as unknown as Aviso,
+      restrita,
+      participa,
+      semExecucao,
+    ) as Json
+    expect(r.setor).toMatchObject({ id: 's2', nome: '', responsavelId: null })
+    expect(JSON.stringify(r)).not.toContain('SEGREDO')
+    expect(avisoVisivel(com('setor', 'setor', setor), restrita, participa, semExecucao)).toBeNull()
+    expect(
+      avisoVisivel(com('setor', 'setor', { ...setor, id: 's1' }), restrita, participa, semExecucao),
+    ).not.toBeNull()
+  })
+
+  test('a trava de disco chega a todos', () => {
+    const disco = { tipo: 'disco', travado: true, desde: 1, livre: 0, total: 1, destravaCom: 1 } as Aviso
+    expect(avisoVisivel(disco, restrita, participa, semExecucao)).toBe(disco)
+  })
+
+  test('tipo fora da lista não é entregue', () => {
+    const estranho = { tipo: 'broto-prefs', pessoaId: 'p1', prefs: {} } as unknown as Aviso
+    expect(avisoVisivel(estranho, restrita, participa, semExecucao)).toBeNull()
+  })
+
   test('escopo tudo vê os agentes, mas não as conversas dos outros', () => {
     const tudo: VisaoDoAviso = { ...restrita, tudo: true, ve: () => true, auditoria: true }
     expect(

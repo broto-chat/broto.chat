@@ -17,13 +17,6 @@ import {
   naPagina,
 } from './pagina'
 
-/**
- * A área de trabalho de cada agente: um Xtigervnc (servidor X e VNC num processo só) com a área de
- * trabalho completa (barra, doca, arquivos, terminal) quando instalada, ou só um gerenciador de
- * janelas, e o navegador do agente. O VNC escuta só num socket de arquivo, que só este programa
- * abre; quem assiste passa pelo servidor do broto.chat.
- */
-
 const LARGURA = 1280
 const ALTURA = 800
 
@@ -31,9 +24,7 @@ export { tem } from './areaDeTrabalho'
 
 import { tem } from './areaDeTrabalho'
 
-/** Os programas que a tela precisa; sem eles a máquina trabalha só com comandos. */
 export function recursos() {
-  // no Mac e no Windows o Chrome fica fora do PATH: acharNavegador olha onde ele é instalado
   const navegador = acharNavegador()
   return {
     tela: tem('Xtigervnc') && tem('xdotool') && tem('import'),
@@ -52,29 +43,50 @@ interface Desktop {
   navegador: Navegador | null
 }
 
-/** Largura e altura de um PNG em base64, lidas do cabeçalho; null se não for PNG. */
 export function tamanhoDoPng(base64: string): { largura: number; altura: number } | null {
   const b = Buffer.from(base64.slice(0, 64), 'base64')
   if (b.length < 24 || b.toString('ascii', 1, 4) !== 'PNG') return null
   return { largura: b.readUInt32BE(16), altura: b.readUInt32BE(20) }
 }
 
+export function argsDoXtigervnc(display: number, socket: string) {
+  return [
+    'Xtigervnc',
+    `:${display}`,
+    '-geometry',
+    `${LARGURA}x${ALTURA}`,
+    '-depth',
+    '24',
+    '-rfbport',
+    '-1',
+    '-rfbunixpath',
+    socket,
+    '-rfbunixmode',
+    '0600',
+    '-SecurityTypes',
+    'None',
+    '-AlwaysShared',
+    '-nolisten',
+    'tcp',
+    '-desktop',
+    'broto',
+  ]
+}
+
 export class Telas {
   private telas = new Map<string, Desktop>()
-  /** o navegador sem janela de cada agente, quando a máquina não tem área de trabalho */
-  private semTela = new Map<string, Navegador>()
+  private navegadoresSemTela = new Map<string, Navegador>()
   private proximo = 40
   private nomes = new Map<string, string>()
-  /** pastas de agente com o link da compartilhada já conferido nesta vida do programa */
-  private ligadas = new Set<string>()
+  private pastasComCompartilhadaConferida = new Set<string>()
   constructor(private raiz: string) {}
 
   pasta(agente: string) {
     const p = join(this.raiz, 'agentes', agente.replace(/[^a-zA-Z0-9_-]/g, ''))
     mkdirSync(p, { recursive: true })
-    if (!this.ligadas.has(p)) {
+    if (!this.pastasComCompartilhadaConferida.has(p)) {
       ligaCompartilhada(this.raiz, p)
-      this.ligadas.add(p)
+      this.pastasComCompartilhadaConferida.add(p)
     }
     return p
   }
@@ -83,7 +95,6 @@ export class Telas {
     return this.telas.get(agente)?.display ?? null
   }
 
-  /** Liga a tela do agente na primeira vez que alguém (ele ou uma pessoa) precisa dela. */
   async garante(agente: string): Promise<Desktop> {
     const ja = this.telas.get(agente)
     if (ja && ja.x.exitCode === null) return ja
@@ -95,30 +106,7 @@ export class Telas {
     const socket = join(this.raiz, 'telas', `${agente.replace(/[^a-zA-Z0-9_-]/g, '')}.sock`)
     mkdirSync(join(this.raiz, 'telas'), { recursive: true })
     rmSync(socket, { force: true })
-    const x = spawn(
-      [
-        'Xtigervnc',
-        `:${display}`,
-        '-geometry',
-        `${LARGURA}x${ALTURA}`,
-        '-depth',
-        '24',
-        '-rfbport',
-        '-1',
-        '-rfbunixpath',
-        socket,
-        '-rfbunixmode',
-        '0600',
-        '-SecurityTypes',
-        'None',
-        '-AlwaysShared',
-        '-nolisten',
-        'tcp',
-        '-desktop',
-        'broto',
-      ],
-      { stdout: 'ignore', stderr: 'ignore' },
-    )
+    const x = spawn(argsDoXtigervnc(display, socket), { stdout: 'ignore', stderr: 'ignore' })
     for (let i = 0; i < 50 && !existsSync(socket); i++) await Bun.sleep(100)
     if (!existsSync(socket)) {
       x.kill()
@@ -150,35 +138,30 @@ export class Telas {
     return d.sessao?.env ?? { ...process.env, DISPLAY: `:${d.display}`, HOME: this.pasta(agente) }
   }
 
-  /** O nome que aparece na área de trabalho ("Computador de Lia"). */
   nomeia(agente: string, nome: string) {
     this.nomes.set(agente, nome)
   }
 
-  /** A tela já está ligada (a miniatura nunca liga uma tela só para se mostrar). */
   ligada(agente: string) {
     const d = this.telas.get(agente)
-    return Boolean(d && d.x.exitCode === null) || Boolean(this.semTela.get(agente)?.aberto)
+    return Boolean(d && d.x.exitCode === null) || Boolean(this.navegadoresSemTela.get(agente)?.aberto)
   }
 
-  /** O navegador sem janela do agente, se a máquina não tem tela e ele está aberto. */
-  private soPagina(agente: string) {
-    const n = this.semTela.get(agente)
+  private navegadorSemTelaAberto(agente: string) {
+    const n = this.navegadoresSemTela.get(agente)
     return n?.aberto ? n : null
   }
 
-  /** Sem área de trabalho, a foto, o mouse e o teclado só existem dentro da página aberta. */
   private exigePagina(agente: string) {
-    const n = this.soPagina(agente)
+    const n = this.navegadorSemTelaAberto(agente)
     if (n) return n
     throw new Error(
       'esta máquina não tem área de trabalho: abra uma página com navegador_abrir e a foto, o mouse e o teclado passam a agir dentro dela',
     )
   }
 
-  /** Uma miniatura leve (JPEG reduzido) da tela que já está ligada; null quando está desligada. */
   async miniatura(agente: string, largura = 480) {
-    const n = this.soPagina(agente)
+    const n = this.navegadorSemTelaAberto(agente)
     if (n) {
       const metricas = await n
         .naAba<{ cssLayoutViewport: { clientWidth: number; clientHeight: number } }>('Page.getLayoutMetrics')
@@ -217,14 +200,11 @@ export class Telas {
     return { jpg: Buffer.from(p.stdout).toString('base64'), largura, altura }
   }
 
-  /** Foto da tela, em PNG. */
   async foto(agente: string) {
     if (!recursos().tela) {
       const r = await this.exigePagina(agente).naAba<{ data: string }>('Page.captureScreenshot', {
         format: 'png',
       })
-      // o Chrome sem janela desconta a barra dele da altura: vale o tamanho da foto, que é onde o
-      // mouse clica
       return { png: r.data, ...(tamanhoDoPng(r.data) ?? { largura: LARGURA, altura: ALTURA }) }
     }
     const d = await this.garante(agente)
@@ -274,7 +254,6 @@ export class Telas {
   async teclado(agente: string, o: { texto?: string | undefined; teclas?: string | undefined }) {
     if (!recursos().tela) {
       const n = this.exigePagina(agente)
-      // confere as teclas antes de digitar o texto: tecla errada não deixa meio caminho feito
       const teclas = o.teclas ? eventosDoTeclado(o.teclas) : []
       if (o.texto) await n.naAba('Input.insertText', { text: o.texto })
       for (const c of teclas) await n.naAba(c.metodo, c.params)
@@ -286,7 +265,6 @@ export class Telas {
     return { ok: true }
   }
 
-  /** Abre um endereço no navegador do agente (um perfil só dele, que guarda os logins). */
   async navegador(agente: string, url: string) {
     const r = recursos()
     if (!r.navegador)
@@ -303,14 +281,11 @@ export class Telas {
       '--test-type',
       '--disable-background-networking',
       '--disable-component-update',
-      // a depuração vai por pipe (lancaNavegador): não abre porta de rede
       ...(d.sessao ? ['--start-maximized'] : ['--window-position=0,0', `--window-size=${LARGURA},${ALTURA}`]),
       ...(process.getuid?.() === 0 ? ['--no-sandbox'] : []),
       url,
     ]
     if (d.navegador?.aberto) {
-      // já aberto: abre o endereço numa aba nova da mesma janela. Travado (não respondeu), fecha e
-      // abre outro com o mesmo perfil: os logins ficam
       try {
         await d.navegador.abre(url)
         return { ok: true }
@@ -320,8 +295,6 @@ export class Telas {
         await Bun.sleep(500)
       }
     }
-    // a pessoa pode ter aberto o navegador pela doca: com o mesmo perfil, o novo só repassaria o
-    // endereço e sairia, sem controle. Fecha o dela (os logins ficam no perfil) e abre o do agente
     spawnSync(['pkill', '-f', '--', `--user-data-dir=${perfil}`])
     preparaDownloads(perfil, this.pasta(agente))
     d.navegador = lancaNavegador(r.navegador, args, this.env(d, agente))
@@ -329,19 +302,15 @@ export class Telas {
     return { ok: true }
   }
 
-  /**
-   * Sem área de trabalho: o Chrome do agente roda sem janela, com o perfil dele. Nada aparece na
-   * tela de quem está no computador, e a página continua lida e clicada por dentro.
-   */
   private async navegadorSemTela(agente: string, url: string, bin: string) {
-    const aberto = this.semTela.get(agente)
+    const aberto = this.navegadoresSemTela.get(agente)
     if (aberto?.aberto) {
       try {
         await aberto.abre(url)
         return { ok: true }
       } catch {
         aberto.kill()
-        this.semTela.delete(agente)
+        this.navegadoresSemTela.delete(agente)
         await Bun.sleep(500)
       }
     }
@@ -349,17 +318,16 @@ export class Telas {
     if (process.platform !== 'win32') spawnSync(['pkill', '-f', '--', `--user-data-dir=${perfil}`])
     preparaDownloads(perfil, this.pasta(agente))
     const args = argsSemTela(perfil, url, LARGURA, ALTURA, process.getuid?.() === 0)
-    this.semTela.set(agente, lancaNavegador(bin, args))
+    this.navegadoresSemTela.set(agente, lancaNavegador(bin, args))
     await Bun.sleep(1500)
     return { ok: true }
   }
 
-  /** Fecha o navegador do agente; o perfil (e os logins) fica para o próximo. */
   async fechaNavegador(agente: string) {
-    const sem = this.semTela.get(agente)
+    const sem = this.navegadoresSemTela.get(agente)
     if (sem) {
       sem.kill()
-      this.semTela.delete(agente)
+      this.navegadoresSemTela.delete(agente)
       await Bun.sleep(500)
     }
     const d = this.telas.get(agente)
@@ -371,15 +339,13 @@ export class Telas {
     return { ok: true }
   }
 
-  /** Lê a página aberta no navegador do agente, ou clica e preenche por dentro dela. */
   async pagina(agente: string, a: AcaoPagina) {
-    const nav = this.soPagina(agente) ?? this.telas.get(agente)?.navegador
+    const nav = this.navegadorSemTelaAberto(agente) ?? this.telas.get(agente)?.navegador
     if (!nav?.aberto)
       throw new Error('o navegador não está aberto: abra uma página antes com navegador_abrir')
     return naPagina(nav, a)
   }
 
-  /** Um canal para o VNC do agente: quem assiste lê a tela; quem assumiu também manda teclado e mouse. */
   async abreVnc(agente: string): Promise<Socket> {
     const d = await this.garante(agente)
     return await new Promise((ok, falha) => {
@@ -390,8 +356,8 @@ export class Telas {
   }
 
   desliga(agente: string) {
-    this.semTela.get(agente)?.kill()
-    this.semTela.delete(agente)
+    this.navegadoresSemTela.get(agente)?.kill()
+    this.navegadoresSemTela.delete(agente)
     const d = this.telas.get(agente)
     if (!d) return
     d.navegador?.kill()
@@ -401,27 +367,44 @@ export class Telas {
     this.telas.delete(agente)
   }
 
-  /** Quantos agentes estão com a tela ligada agora. */
   abertas() {
-    const soNavegador = [...this.semTela.keys()].filter((a) => !this.telas.has(a)).length
+    const soNavegador = [...this.navegadoresSemTela.keys()].filter((a) => !this.telas.has(a)).length
     return this.telas.size + soNavegador
   }
 
   desligaTudo() {
-    for (const a of new Set([...this.telas.keys(), ...this.semTela.keys()])) this.desliga(a)
+    for (const a of new Set([...this.telas.keys(), ...this.navegadoresSemTela.keys()])) this.desliga(a)
   }
 }
 
-/**
- * Filtro do que vai de quem assiste para o VNC: no modo só ver, deixa passar o que pede a tela e
- * descarta teclado, mouse e área de transferência. Entende o começo da conversa RFB 3.8 sem
- * senha (versão, tipo de segurança, ClientInit) e depois mensagem por mensagem.
- */
-/** O que quem só assiste pode mandar: formato, codificações, pedidos de tela e controle de fluxo. */
-const VER = new Set([0, 2, 3, 150, 248])
+const RFB = {
+  SetPixelFormat: 0,
+  SetEncodings: 2,
+  FramebufferUpdateRequest: 3,
+  KeyEvent: 4,
+  PointerEvent: 5,
+  ClientCutText: 6,
+  EnableContinuousUpdates: 150,
+  ClientFence: 248,
+  Xvp: 250,
+  SetDesktopSize: 251,
+  QemuTeclaEstendida: 255,
+}
+
+const MENSAGENS_DE_QUEM_SO_VE = new Set<number>([
+  RFB.SetPixelFormat,
+  RFB.SetEncodings,
+  RFB.FramebufferUpdateRequest,
+  RFB.EnableContinuousUpdates,
+  RFB.ClientFence,
+])
+
+const BYTES_DA_VERSAO_RFB = 12
+const BYTES_DO_TIPO_DE_SEGURANCA = 1
+const BYTES_DO_CLIENT_INIT = 1
 
 export function filtroSomenteVer() {
-  let inicio = 12 + 1 + 1
+  let inicio = BYTES_DA_VERSAO_RFB + BYTES_DO_TIPO_DE_SEGURANCA + BYTES_DO_CLIENT_INIT
   let resto = Buffer.alloc(0)
   return (pedaco: Buffer): Buffer => {
     let buf = Buffer.concat([resto, pedaco])
@@ -435,43 +418,28 @@ export function filtroSomenteVer() {
     while (buf.length > 0) {
       const tipo = buf[0] as number
       let tam = 0
-      if (tipo === 0)
-        tam = 20 // SetPixelFormat
-      else if (tipo === 2) {
-        // SetEncodings
+      if (tipo === RFB.SetPixelFormat) tam = 20
+      else if (tipo === RFB.SetEncodings) {
         if (buf.length < 4) break
         tam = 4 + 4 * buf.readUInt16BE(2)
-      } else if (tipo === 3)
-        tam = 10 // FramebufferUpdateRequest
-      else if (tipo === 4)
-        tam = 8 // KeyEvent
-      else if (tipo === 5)
-        tam = 6 // PointerEvent
-      else if (tipo === 6) {
-        // ClientCutText
+      } else if (tipo === RFB.FramebufferUpdateRequest) tam = 10
+      else if (tipo === RFB.KeyEvent) tam = 8
+      else if (tipo === RFB.PointerEvent) tam = 6
+      else if (tipo === RFB.ClientCutText) {
         if (buf.length < 8) break
         tam = 8 + buf.readUInt32BE(4)
-      } else if (tipo === 150)
-        tam = 10 // EnableContinuousUpdates
-      else if (tipo === 248) {
-        // ClientFence
+      } else if (tipo === RFB.EnableContinuousUpdates) tam = 10
+      else if (tipo === RFB.ClientFence) {
         if (buf.length < 9) break
         tam = 9 + (buf[8] as number)
-      } else if (tipo === 251) {
-        // SetDesktopSize
+      } else if (tipo === RFB.SetDesktopSize) {
         if (buf.length < 7) break
         tam = 8 + 16 * (buf[6] as number)
-      } else if (tipo === 250)
-        tam = 4 // xvp
-      else if (tipo === 255)
-        tam = 12 // QEMU: tecla estendida
-      else {
-        // mensagem que não conhecemos: corta a conversa em vez de arriscar deixar passar algo
-        return Buffer.concat(sai)
-      }
+      } else if (tipo === RFB.Xvp) tam = 4
+      else if (tipo === RFB.QemuTeclaEstendida) tam = 12
+      else return Buffer.concat(sai)
       if (buf.length < tam) break
-      // só ver: tela sim; teclado, mouse, área de transferência, tamanho da tela e afins não
-      if (VER.has(tipo)) sai.push(buf.subarray(0, tam))
+      if (MENSAGENS_DE_QUEM_SO_VE.has(tipo)) sai.push(buf.subarray(0, tam))
       buf = buf.subarray(tam)
     }
     resto = Buffer.from(buf)

@@ -132,6 +132,42 @@ describe('fronteiras entre pastas de um app', () => {
     ).toEqual(['casca-nao-importa-funcao'])
   })
 
+  test('no celular as mesmas regras valem, também pelo atalho @/', () => {
+    const conversa = 'apps/mobile/src/funcoes/conversa/Conversa.tsx'
+    expect(pegos(conversa, "import { Caixa } from '@/funcoes/caixa/Caixa'")).toEqual([
+      'funcao-nao-importa-funcao-no-celular',
+    ])
+    expect(pegos(conversa, "import { agrupa } from './agrupa'")).toEqual([])
+    expect(pegos(conversa, "import { leEstado } from '@/cliente/estado'")).toEqual([])
+    expect(
+      pegos('apps/mobile/src/primitivas/Broto.tsx', "import { leEstado } from '@/cliente/estado'"),
+    ).toEqual(['primitiva-nao-importa-cliente-nem-funcao-no-celular'])
+    expect(
+      pegos('apps/mobile/src/cliente/sessao.ts', "import { reage } from '../primitivas/brotoVivo'"),
+    ).toEqual(['cliente-nao-importa-tela-no-celular'])
+    expect(
+      pegos('apps/mobile/src/ganchos/mascote.ts', "import { Broto } from '../primitivas/Broto'"),
+    ).toEqual(['gancho-nao-importa-tela-no-celular'])
+    expect(pegos('apps/mobile/src/casca/Raiz.tsx', "import Caixa from '@/funcoes/caixa/Caixa'")).toEqual([
+      'casca-nao-importa-funcao-no-celular',
+    ])
+    expect(pegos('apps/web/src/funcoes/caixa/Caixa.tsx', "import { x } from '@/funcoes/conversa/x'")).toEqual(
+      [],
+    )
+  })
+
+  test('rota do celular só reexporta a função ou a casca', () => {
+    const rota = 'apps/mobile/src/app/caixa.tsx'
+    expect(pegos(rota, "export { default } from '@/funcoes/caixa/Caixa'")).toEqual([])
+    expect(pegos('apps/mobile/src/app/_layout.tsx', "export { default } from '@/casca/Raiz'")).toEqual([])
+    expect(pegos(rota, "import { useEstado } from '@/cliente/estado'")).toEqual([
+      'rota-so-importa-funcao-e-casca',
+    ])
+    expect(pegos(rota, "import { Texto } from '@/primitivas/Texto'")).toEqual([
+      'rota-so-importa-funcao-e-casca',
+    ])
+  })
+
   test('o processo principal do app de computador não importa o preload', () => {
     const janelas = 'apps/desktop/src/principal/janelas/janelas.ts'
     expect(pegos(janelas, "import { x } from '../../preload/app'")).toEqual(['principal-nao-importa-preload'])
@@ -177,5 +213,34 @@ describe('fronteiras entre pastas de um app', () => {
     ).toEqual({
       'apps/web/src/primitivas/A.tsx': 2,
     })
+  })
+})
+
+describe('tabela de pacotes', () => {
+  test('o que não está na tabela é proibido, e pacote não importa app', () => {
+    expect(verificar('packages/tipos/src/a.ts', "import { config } from '@broto/config'")[0]?.destino).toBe(
+      'packages/config',
+    )
+    expect(verificar('packages/db/src/a.ts', "import { x } from '../../../apps/server/src/x'").length).toBe(1)
+  })
+
+  test('ler o package.json vale em qualquer lugar', () => {
+    expect(
+      verificar('packages/tipos/src/a.ts', "import pacote from '../../../apps/web/package.json'"),
+    ).toEqual([])
+  })
+
+  test('exceção terminada em / vale para a pasta inteira, só para o arquivo de origem', () => {
+    const linha = "import { x } from '../../maquina/src/cliente/conecta'"
+    expect(verificar('apps/server/src/maquinas.test.ts', linha)).toEqual([])
+    expect(verificar('apps/server/src/outro.ts', linha).length).toBe(1)
+  })
+
+  test('acha import em várias linhas, import dinâmico e require', () => {
+    const ruim = 'packages/tipos/src/a.ts'
+    expect(verificar(ruim, "} from '@broto/db'").length).toBe(1)
+    expect(verificar(ruim, "const m = await import('@broto/db')").length).toBe(1)
+    expect(verificar(ruim, "const m = require('@broto/db')").length).toBe(1)
+    expect(verificar(ruim, "import '@broto/db'").length).toBe(1)
   })
 })

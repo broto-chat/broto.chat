@@ -58,6 +58,25 @@ Ferramenta nova editava esse arquivo, e dois agentes com ferramentas diferentes 
   host interno escrito na lista de sites vale como exceção explícita, e lista vazia nunca libera a
   rede interna. O navegador da pessoa segue a mesma regra (#994). A primeira leitura de uma vigia
   confere o endereço e a lista na hora.
+- A conferência de destino (`destinoSeguro.ts`) vale para o agente, o MCP por HTTP e o OAuth. Ela
+  acontece depois do DNS e todos os endereços do nome têm de ser públicos; texto que não é IP conta
+  como interno. O pedido vai ao IP já conferido (a URL leva o IP, o `Host` leva o nome e, em https,
+  o certificado é conferido contra o nome pelo `tls.servername`, que o Bun tem desde a 1.4.1), então
+  um DNS rebinding entre a conferência e a conexão não muda o destino. O IPv4 vai primeiro, para
+  máquina sem rota IPv6 não ficar sem resposta, e o próximo IP só é tentado quando a conexão nem
+  abriu, para nada ser enviado duas vezes. O redirecionamento é seguido à mão e conferido a cada
+  salto: 301, 302 e 303 viram GET sem corpo, como no navegador, e `authorization`, `cookie` e
+  `proxy-authorization` não seguem para outra origem. A porta do próprio servidor (#702) só abre
+  com a exceção escrita com a porta: a exceção só pelo nome (`localhost`) não a libera.
+- Conteúdo de fora (página, arquivo, API, comando, app) chega ao modelo com três defesas contra
+  injeção de instrução (`conteudoDeFora.ts`): o HTML vira só o texto que uma pessoa veria, sem os
+  elementos e estilos que escondem; saem os caracteres que escondem ou reordenam texto (bidi,
+  largura zero, tags Unicode, seletores de variação suplementares e o ZWJ fora de emoji); e o
+  resultado vai num envelope `<dado_de_fora origem="...">`, que o prompt do sistema diz nunca ser
+  instrução e que o conteúdo não consegue fechar por dentro. A leitura do HTML é linear e lê como o
+  navegador, para uma página maliciosa não travar o servidor nem esconder do conversor o que a
+  pessoa vê. As classes de caracteres invisíveis vão por escape no código: nenhum caractere
+  invisível de verdade no arquivo, e um teste confere.
 - O cofre: o agente usa logins e chaves sem nunca ver o valor. O login só vale na página do site
   dele, conferida antes de pôr qualquer valor; com senha, só texto, porque uma foto poderia mostrar o
   valor; o valor usado é lembrado só na memória do servidor, para ser trocado por `••••` em tudo que

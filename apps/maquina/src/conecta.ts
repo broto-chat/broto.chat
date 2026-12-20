@@ -14,32 +14,23 @@ import { filtroSomenteVer, recursos, Telas } from './tela'
 import { RegistroDeUso } from './uso'
 
 export interface OpcoesMaquina {
-  /** endereço do servidor do broto.chat, como http://localhost:3000 */
   servidor: string
-  /** o token que o servidor deu ao criar esta máquina */
   token: string
-  /** onde ficam as pastas e as telas dos agentes */
   raiz: string
-  /** avisos para o terminal */
   log?: (msg: string) => void
-  /** para os testes: o relógio do vigia de sono */
   relogioDoSono?: { agora: () => number; agenda: (f: () => void, ms: number) => { para: () => void } }
-  /**
-   * o computador de verdade de uma pessoa (o app de Mac, Windows ou Linux), em vez de uma tela
-   * virtual por agente
-   */
   computador?: boolean
-  /** no modo computador: avisa quem está usando agora (o app mostra e deixa parar) */
   usa?: (agente: string, acao: string) => void
-  /** se o programa rodando é um arquivo baixado do servidor: ao ligar, troca por um mais novo e reinicia (#466) */
   atualiza?: { arquivo: string; reinicia: () => void }
 }
 
 const LIMITE_SAIDA = 20_000
+const INTERVALO_ENTRE_RETRATOS_MS = 30_000
+const ESPERA_PARA_A_RESPOSTA_SAIR_MS = 50
+const CODIGO_TOKEN_RECUSADO = 4001
 const ws = (http: string) => http.replace(/^http/, 'ws').replace(/\/$/, '')
 
-/** Roda um comando na pasta do agente, com tempo-limite e saída cortada. */
-async function exec(
+async function rodaComandoNaPasta(
   o: Extract<Ordem, { tipo: 'exec' }>,
   pasta: string,
   display: number | null,
@@ -53,7 +44,6 @@ async function exec(
     cmd,
     {
       cwd: pasta,
-      // no computador da pessoa o HOME continua o dela (os logins do git, do Claude Code…)
       env: ambienteDoAgente({ pasta, computador, display, extra: o.env }),
     },
     {
@@ -69,10 +59,6 @@ async function exec(
   }
 }
 
-/**
- * Liga esta máquina ao servidor e obedece às ordens até alguém mandar parar. Reconecta sozinha
- * quando a conexão cai (o servidor reiniciou, a rede voltou).
- */
 export function conectaMaquina(op: OpcoesMaquina) {
   const log = op.log ?? (() => {})
   const computador = Boolean(op.computador)
@@ -93,7 +79,6 @@ export function conectaMaquina(op: OpcoesMaquina) {
   const manda = (m: DaMaquina) => socket?.readyState === WebSocket.OPEN && socket.send(JSON.stringify(m))
 
   const obedece = async (o: Ordem): Promise<unknown> => {
-    // só aviso: anotar quem usou a tela nunca barra a ação
     if (
       o.tipo === 'tela' ||
       o.tipo === 'mouse' ||
@@ -107,7 +92,6 @@ export function conectaMaquina(op: OpcoesMaquina) {
         return usos.usos(o.agente)
       case 'baixados':
       case 'baixado':
-        // no computador da pessoa o navegador baixa na pasta dela: o agente não lista nem leva nada de lá
         if (computador)
           throw new Error('neste computador os downloads vão para a pasta da pessoa: peça o arquivo a ela')
         return o.tipo === 'baixados'
@@ -117,13 +101,11 @@ export function conectaMaquina(op: OpcoesMaquina) {
         op.usa?.(o.agente, `comando: ${o.comando.slice(0, 80)}`)
         {
           const pasta = telas.pasta(o.agente)
-          // conta a execução antes do retrato: um `voltar` que chegar no meio já é recusado
           rodando.set(o.agente, (rodando.get(o.agente) ?? 0) + 1)
           try {
-            // retrato antes do comando, no máximo um a cada 30 s por agente; nunca barra o comando
             const agora = Date.now()
             let retrato: string | undefined
-            if (agora - (ultimoRetrato.get(o.agente) ?? 0) > 30_000) {
+            if (agora - (ultimoRetrato.get(o.agente) ?? 0) > INTERVALO_ENTRE_RETRATOS_MS) {
               ultimoRetrato.set(o.agente, agora)
               try {
                 const t = retratos.tirar(o.agente, pasta)
@@ -142,7 +124,7 @@ export function conectaMaquina(op: OpcoesMaquina) {
                 semRetrato.set(o.agente, 'falha')
               }
             }
-            const r = await exec(o, pasta, telas.display(o.agente), computador)
+            const r = await rodaComandoNaPasta(o, pasta, telas.display(o.agente), computador)
             return retrato ? { ...r, retrato } : r
           } finally {
             const n = (rodando.get(o.agente) ?? 1) - 1
@@ -224,7 +206,6 @@ export function conectaMaquina(op: OpcoesMaquina) {
         }
       }
       case 'reinicia':
-        // responde antes, fecha tudo e reconecta logo em seguida
         setTimeout(() => {
           log('reiniciando a pedido do servidor')
           for (const st of streams.values()) {
@@ -234,7 +215,7 @@ export function conectaMaquina(op: OpcoesMaquina) {
           streams.clear()
           telas.desligaTudo()
           socket?.close()
-        }, 50)
+        }, ESPERA_PARA_A_RESPOSTA_SAIR_MS)
         return { ok: true }
     }
   }
@@ -318,7 +299,6 @@ export function conectaMaquina(op: OpcoesMaquina) {
         } catch (erro) {
           resposta = { t: 'resposta', id: m.id, ok: false, erro: (erro as Error).message }
         }
-        // a conexão caiu no meio: o servidor já deu a ordem como falha, a resposta não vale mais
         if (andamento.termina(conexao, m.id) && socket === s) manda(resposta)
       } else if (m.t === 'abre-tela') abreTela(m.sessao, m.agente, m.somenteVer)
       else if (m.t === 'fecha-tela') {
@@ -334,16 +314,13 @@ export function conectaMaquina(op: OpcoesMaquina) {
       }
     }
     s.onclose = (e) => {
-      // só a conexão atual agenda a próxima: o fechamento atrasado de uma velha não duplica
       const eraAtual = socket === s
       if (eraAtual) socket = null
       for (const o of andamento.interrompidas(conexao))
         log(`ordem interrompida pela queda da conexão: ${o.tipo} (${o.id})`)
       if (parado) return
-      // uma conexão velha, já trocada por outra ao acordar: não agenda nada
       if (!eraAtual) return
-      // token recusado: não adianta tentar de novo
-      if (e.code === 4001) {
+      if (e.code === CODIGO_TOKEN_RECUSADO) {
         log('o servidor recusou o token desta máquina')
         parado = true
         return
@@ -354,9 +331,6 @@ export function conectaMaquina(op: OpcoesMaquina) {
     s.onerror = () => {}
   }
 
-  // ao acordar, a conexão de antes do sono costuma estar morta sem aviso: troca por uma nova na
-  // hora, em vez de esperar o sistema perceber (#538)
-  /** o ping que espera resposta: um por vez */
   let esperandoPong: { n: number; ok: () => void } | null = null
   let ping = 0
   const reconectaAgora = () => {

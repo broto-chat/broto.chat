@@ -1,9 +1,4 @@
-import { MIGRACAO_ANEXOS } from './anexosDaHabilidade'
-import { MIGRACAO_PASTAS, MIGRACAO_ZELADORIA } from './zeladoria'
-/**
- * Migrações em SQL puro, aplicadas em ordem na subida. Nunca edite uma que já saiu: crie a
- * próxima. A versão aplicada fica em `PRAGMA user_version`.
- */
+import { MIGRACOES_RECENTES } from './migracoesRecentes'
 export const MIGRACOES: string[] = [
   `
   CREATE TABLE pessoas (
@@ -521,7 +516,6 @@ export const MIGRACOES: string[] = [
   );
   CREATE INDEX propostas_ws ON propostas(workspace_id, estado);
   `,
-  // 25: renome do agente principal do produto, de "Lia" para "Seiva" (#41); só quem ainda usa o nome antigo
   `
   UPDATE agentes SET nome = 'Seiva'
     WHERE nome = 'Lia'
@@ -531,7 +525,6 @@ export const MIGRACOES: string[] = [
     WHERE tipo = 'direta' AND nome = 'Lia'
       AND agente_id IN (SELECT id FROM agentes WHERE nome = 'Seiva');
   `,
-  // contas de IA (#140, ADR 0028); a credencial fica em `segredos` (nome conta-ia:<id>), aqui só o rastro
   `
   CREATE TABLE contas_ia (
     id TEXT PRIMARY KEY,
@@ -562,7 +555,6 @@ export const MIGRACOES: string[] = [
   `
   ALTER TABLE aprovacoes ADD COLUMN decidida_onde TEXT;
   `,
-  // gravar tarefa e habilidade proposta (#277, ADR 0031): o bruto expira em 24 horas
   `
   ALTER TABLE habilidades ADD COLUMN estado TEXT NOT NULL DEFAULT 'ativa';
   ALTER TABLE habilidades ADD COLUMN versao INTEGER NOT NULL DEFAULT 1;
@@ -586,7 +578,6 @@ export const MIGRACOES: string[] = [
   );
   CREATE INDEX gravacoes_ws ON gravacoes(workspace_id, expira_em);
   `,
-  // cartão nativo na Conversa (#285, ADR 0032): o servidor guarda o que desenhou e o que cada ação fez
   `
   CREATE TABLE cartoes (
     id TEXT PRIMARY KEY,
@@ -609,7 +600,6 @@ export const MIGRACOES: string[] = [
     PRIMARY KEY (cartao_id, acao_id)
   );
   `,
-  // canais: arquivar de verdade e como cada agente responde (#196)
   `
   ALTER TABLE conversas ADD COLUMN arquivada INTEGER NOT NULL DEFAULT 0;
   ALTER TABLE conversas ADD COLUMN respostas TEXT NOT NULL DEFAULT '{}';
@@ -621,26 +611,22 @@ export const MIGRACOES: string[] = [
   ALTER TABLE agentes ADD COLUMN modelo_reserva TEXT;
   ALTER TABLE agentes ADD COLUMN politica_troca TEXT NOT NULL DEFAULT 'perguntar';
   `,
-  // uso por modelo e conta (#288): o cérebro de cada execução, guardado na hora, e a versão da tabela de preço
   `
   ALTER TABLE execucoes ADD COLUMN provedor TEXT;
   ALTER TABLE execucoes ADD COLUMN modelo TEXT;
   ALTER TABLE execucoes ADD COLUMN conta_id TEXT;
   CREATE INDEX execucoes_uso ON execucoes(workspace_id, criado_em);
   `,
-  // rastro: o que iniciou a ação (#317); eventos antigos ficam "não registrado"
   `
   ALTER TABLE eventos ADD COLUMN iniciador TEXT NOT NULL DEFAULT 'nao_registrado';
   ALTER TABLE eventos ADD COLUMN iniciador_id TEXT;
   CREATE INDEX eventos_iniciador ON eventos(workspace_id, iniciador, criado_em);
   `,
-  // segurar para aprovar (#199): ação irreversível, método e tempo seguro
   `
   ALTER TABLE aprovacoes ADD COLUMN irreversivel INTEGER NOT NULL DEFAULT 0;
   ALTER TABLE aprovacoes ADD COLUMN decidida_metodo TEXT;
   ALTER TABLE aprovacoes ADD COLUMN segurou_ms INTEGER;
   `,
-  // resumo de volta (#293): última visita por dispositivo e o que a pessoa dispensou
   `
   CREATE TABLE visitas (
     workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
@@ -651,7 +637,6 @@ export const MIGRACOES: string[] = [
     PRIMARY KEY (workspace_id, pessoa_id, dispositivo)
   );
   `,
-  // estado do servidor (#479): última cópia, versão instalada e quando mudou
   `
   CREATE TABLE servidor_estado (
     chave TEXT PRIMARY KEY,
@@ -659,7 +644,6 @@ export const MIGRACOES: string[] = [
     atualizado_em INTEGER NOT NULL
   );
   `,
-  // escopo da Conversa (#294): reduções por conversa e agente; anterior serve ao desfazer
   `
   CREATE TABLE conversa_escopo (
     conversa_id TEXT NOT NULL REFERENCES conversas(id) ON DELETE CASCADE,
@@ -672,7 +656,6 @@ export const MIGRACOES: string[] = [
     PRIMARY KEY (conversa_id, agente_id, grupo)
   );
   `,
-  // notas de versão vistas por pessoa (#480)
   `
   CREATE TABLE notas_vistas (
     pessoa_id TEXT NOT NULL REFERENCES pessoas(id) ON DELETE CASCADE,
@@ -681,11 +664,9 @@ export const MIGRACOES: string[] = [
     PRIMARY KEY (pessoa_id, versao)
   );
   `,
-  // 2FA (#577): o último passo TOTP aceito, para recusar o mesmo código de novo
   `
   ALTER TABLE pessoas ADD COLUMN totp_ultimo_passo INTEGER;
   `,
-  // SSO (#688): conta ligada ao SSO de um workspace e domínio provado por DNS (ADR 0046)
   `
   CREATE TABLE sso_contas (
     workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
@@ -706,7 +687,6 @@ export const MIGRACOES: string[] = [
   );
   CREATE UNIQUE INDEX sso_dominio_provado ON sso_dominios (dominio) WHERE provado_em IS NOT NULL;
   `,
-  // preferências do Broto por pessoa, valem em todos os workspaces (#788)
   `
   CREATE TABLE broto_prefs (
     pessoa_id TEXT PRIMARY KEY REFERENCES pessoas(id) ON DELETE CASCADE,
@@ -714,21 +694,16 @@ export const MIGRACOES: string[] = [
     atualizado_em INTEGER NOT NULL
   );
   `,
-  // a "Conversa rápida" do notch: uma por pessoa e workspace, achada por marca e não por título (#783)
   `
   ALTER TABLE conversas ADD COLUMN rapida INTEGER NOT NULL DEFAULT 0;
   `,
-  // aparência por agente: chapéu e cor livre, além de cor e expressão que já eram do agente (#910)
   `
   ALTER TABLE agentes ADD COLUMN chapeu TEXT NOT NULL DEFAULT 'nenhum';
   ALTER TABLE agentes ADD COLUMN cor_livre TEXT;
   `,
-  // cor do chapéu (ids do mascote: natural, grafite, azul, rosa, verde) e cores e rostos novos do mascote (#917)
   `
   ALTER TABLE agentes ADD COLUMN chapeu_cor TEXT NOT NULL DEFAULT 'natural';
   `,
-  // aparência só por agente (#917): o que a pessoa tinha em broto_prefs (chapéu, cor do chapéu, rosto, cor)
-  // passa para os agentes dos workspaces em que ela é dona e ainda estão no padrão; depois sai das prefs
   `
   UPDATE agentes SET
     chapeu = (
@@ -782,11 +757,9 @@ export const MIGRACOES: string[] = [
   );
   UPDATE broto_prefs SET dados = json_remove(dados, '$.chapeu', '$.chapeuCor', '$.rosto', '$.cor');
   `,
-  // o app só oferece os chapéus nenhum, natal e bruxa: os outros gravados viram nenhum (#917)
   `
   UPDATE agentes SET chapeu = 'nenhum', chapeu_cor = 'natural' WHERE chapeu NOT IN ('nenhum', 'natal', 'bruxa');
   `,
-  // quando a pessoa devolveu a tela de um agente, por máquina e agente: o motor relê a tela depois (#651)
   `
   CREATE TABLE tela_devolucoes (
     maquina_id TEXT NOT NULL REFERENCES maquinas(id) ON DELETE CASCADE,
@@ -797,25 +770,20 @@ export const MIGRACOES: string[] = [
     PRIMARY KEY (maquina_id, agente_id)
   );
   `,
-  // o Broto segue o mascote à risca: sem preferências por pessoa, sem cor livre e sem cor de chapéu
   `
   DROP TABLE broto_prefs;
   ALTER TABLE agentes DROP COLUMN cor_livre;
   ALTER TABLE agentes DROP COLUMN chapeu_cor;
   `,
-  // conta de IA fixa por agente (ADR 0029); nula: automática pela ordem
   `
   ALTER TABLE agentes ADD COLUMN conta_ia_id TEXT REFERENCES contas_ia(id) ON DELETE SET NULL;
   `,
-  // a resposta da pessoa a uma pergunta do agente (ferramenta perguntar)
   `
   ALTER TABLE aprovacoes ADD COLUMN resposta TEXT;
   `,
-  // por que uma conta de IA parou, para a tela dizer (acesso recusado, limite)
   `
   ALTER TABLE contas_ia ADD COLUMN motivo TEXT;
   `,
-  // integrações: apps de fora que escrevem nos canais com o próprio token (ADR 0057)
   `
   CREATE TABLE integracoes (
     id TEXT PRIMARY KEY,
@@ -832,7 +800,6 @@ export const MIGRACOES: string[] = [
   );
   CREATE INDEX integracoes_ws ON integracoes(workspace_id);
   `,
-  // busca nas mensagens do workspace (ADR 0067): índice de texto que acompanha a tabela
   `
   CREATE VIRTUAL TABLE mensagens_busca USING fts5(
     texto, content = 'mensagens', content_rowid = 'rowid',
@@ -850,7 +817,6 @@ export const MIGRACOES: string[] = [
   END;
   INSERT INTO mensagens_busca (mensagens_busca) VALUES ('rebuild');
   `,
-  // arquivos que a pessoa manda nas conversas (ADR 0068); o conteúdo fica no disco
   `
   CREATE TABLE anexos (
     id TEXT PRIMARY KEY,
@@ -865,7 +831,6 @@ export const MIGRACOES: string[] = [
   );
   CREATE INDEX anexos_conversa ON anexos(conversa_id);
   `,
-  // conversas pelo Telegram (ADR 0071): cada chat ligado a uma pessoa e a um agente
   `
   CREATE TABLE telegram_chats (
     id TEXT PRIMARY KEY,
@@ -881,7 +846,6 @@ export const MIGRACOES: string[] = [
     UNIQUE (workspace_id, chat_id)
   );
   `,
-  // vigias (ADR 0080): o agente volta quando algo acontece (um processo termina, um link é chamado)
   `
   CREATE TABLE vigias (
     id TEXT PRIMARY KEY,
@@ -903,11 +867,9 @@ export const MIGRACOES: string[] = [
   CREATE INDEX vigias_proximas ON vigias(estado, proxima_em);
   CREATE UNIQUE INDEX vigias_token ON vigias(token_hash) WHERE token_hash IS NOT NULL;
   `,
-  // trabalho em segundo plano (ADR 0084): não ocupa o agente para as mensagens que chegam
   `
   ALTER TABLE execucoes ADD COLUMN segundo_plano INTEGER NOT NULL DEFAULT 0;
   `,
-  // inscrições de Web Push (#478): uma por aparelho, presa à pessoa; sai junto com a conta
   `
   CREATE TABLE push_inscricoes (
     endpoint TEXT PRIMARY KEY,
@@ -918,11 +880,9 @@ export const MIGRACOES: string[] = [
   );
   CREATE INDEX push_inscricoes_pessoa ON push_inscricoes (pessoa_id);
   `,
-  // provas do trabalho na tarefa: prints, vídeo, estados e a saída da verificação
   `
   ALTER TABLE tarefas ADD COLUMN provas TEXT NOT NULL DEFAULT '[]';
   `,
-  // o que uma importação de time trouxe: diz à próxima o que ela criou e se mudou
   `
   CREATE TABLE importados (
     workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
@@ -938,7 +898,6 @@ export const MIGRACOES: string[] = [
     PRIMARY KEY (workspace_id, pessoa_id, origem_app, origem_ref, tipo, chave)
   );
   `,
-  // reações nas mensagens: um emoji por autor e mensagem, pessoas e agentes
   `
   CREATE TABLE reacoes (
     mensagem_id TEXT NOT NULL REFERENCES mensagens(id) ON DELETE CASCADE,
@@ -949,12 +908,10 @@ export const MIGRACOES: string[] = [
     PRIMARY KEY (mensagem_id, autor_tipo, autor_id, emoji)
   );
   `,
-  // o segredo do endereço do webhook passa a ficar só como hash (o texto antigo é trocado no começo)
   `
   ALTER TABLE rotinas ADD COLUMN token_hash TEXT;
   CREATE UNIQUE INDEX rotinas_token_hash ON rotinas(token_hash) WHERE token_hash IS NOT NULL;
   `,
-  // mensagens agendadas: a pessoa escreve agora e o servidor envia no horário, como ela
   `
   CREATE TABLE mensagens_agendadas (
     id TEXT PRIMARY KEY,
@@ -973,11 +930,9 @@ export const MIGRACOES: string[] = [
   CREATE INDEX mensagens_agendadas_quando ON mensagens_agendadas (estado, quando);
   CREATE INDEX mensagens_agendadas_pessoa ON mensagens_agendadas (pessoa_id, workspace_id);
   `,
-  // cabeçalhos extras das conexões com apps: os nomes ficam aqui, os valores no cofre
   `
   ALTER TABLE conexoes ADD COLUMN cabecalhos TEXT NOT NULL DEFAULT '[]';
   `,
-  // reuniões transcritas: as notas e o resumo da pessoa, e os trechos do que foi dito
   `
   CREATE TABLE reunioes (
     id TEXT PRIMARY KEY,
@@ -1040,7 +995,6 @@ export const MIGRACOES: string[] = [
   CREATE INDEX reuniao_audios_reuniao ON reuniao_audios (reuniao_id, inicio_ms);
   CREATE INDEX reuniao_audios_pendentes ON reuniao_audios (estado) WHERE estado = 'pendente';
   `,
-  // notas, série, tarefas, versões das notas e dicionário de voz nas reuniões
   `
   ALTER TABLE reunioes ADD COLUMN notas_inicio TEXT NOT NULL DEFAULT '';
   ALTER TABLE reunioes ADD COLUMN serie TEXT;
@@ -1081,8 +1035,5 @@ export const MIGRACOES: string[] = [
     PRIMARY KEY (workspace_id, termo)
   );
   `,
-  MIGRACAO_ZELADORIA,
-  MIGRACAO_PASTAS,
-  'ALTER TABLE paginas ADD COLUMN sempre INTEGER NOT NULL DEFAULT 0;',
-  MIGRACAO_ANEXOS,
+  ...MIGRACOES_RECENTES,
 ]

@@ -15,24 +15,18 @@ import { dirname, join } from 'node:path'
 import { Banco } from '@broto/db'
 import { criaCifra } from './cifra'
 
-/**
- * Troca do segredo mestre (BROTO_SECRET, ADR 0079): recifra tudo que o servidor guarda cifrado
- * (cofre, segredos do workspace como tokens e chaves, e o 2FA das pessoas) com um segredo novo.
- * Nunca devolve nem imprime nenhum segredo: o relatório só tem contagens e caminhos.
- */
-
 export type RelatorioTroca = {
   copia: string
   cofre: number
   segredos: number
   doisFatores: number
-  /** onde o segredo novo ficou guardado (arquivo), nunca o valor */
   guardadoEm: string
 }
 
 export class ErroTroca extends Error {}
 
-const MINIMO = 32
+const MINIMO_DE_CARACTERES = 32
+const ESPERA_POR_OUTRO_ESCRITOR_MS = 300
 
 export function geraSegredo() {
   return Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64url')
@@ -40,8 +34,7 @@ export function geraSegredo() {
 
 type Linha = { chave: string; valor: string }
 
-/** Lê as linhas cifradas de uma tabela: [onde está, valor cifrado]. */
-function lePendentes(db: Banco) {
+function leValoresCifrados(db: Banco) {
   const q = (sql: string) => db.sql.query(sql).all() as Array<Record<string, string>>
   return {
     cofre: q('SELECT id AS a, valor AS v FROM cofre ORDER BY id'),
@@ -50,7 +43,6 @@ function lePendentes(db: Banco) {
   }
 }
 
-/** Troca atômica de arquivo com permissão 600; o .tmp nunca fica com o segredo. */
 function gravaSegredoEm(arquivo: string, valor: string, como?: { mode: number; uid: number; gid: number }) {
   mkdirSync(dirname(arquivo), { recursive: true })
   const tmp = `${arquivo}.tmp`
@@ -64,10 +56,8 @@ function gravaSegredoEm(arquivo: string, valor: string, como?: { mode: number; u
   }
 }
 
-/** Linhas de BROTO_SECRET num arquivo de ambiente (com ou sem export). */
 const LINHA_SEGREDO = /^(\s*(?:export\s+)?BROTO_SECRET\s*=).*$/
 
-/** Antes de mexer no banco: o arquivo de ambiente precisa poder ser reescrito e ter a linha. */
 function conferePodeGravarAmbiente(arquivo: string, segredoAntigo: string) {
   const texto = readFileSync(arquivo, 'utf8')
   const achou = texto.split('\n').some((l) => LINHA_SEGREDO.test(l))
@@ -86,7 +76,6 @@ function conferePodeGravarAmbiente(arquivo: string, segredoAntigo: string) {
   }
 }
 
-/** Troca TODAS as linhas BROTO_SECRET= de um arquivo de ambiente, mantendo modo e dono. */
 function gravaNoAmbiente(arquivo: string, valor: string) {
   const antigo = readFileSync(arquivo, 'utf8')
   const st = statSync(arquivo)
@@ -109,12 +98,11 @@ export async function trocaSegredo(o: {
   dataDir: string
   segredoAntigo: string
   segredoNovo: string
-  /** arquivo de ambiente com BROTO_SECRET= para reescrever (ex.: /etc/broto-chat.env) */
   ambiente?: string
   agora?: () => Date
 }): Promise<RelatorioTroca> {
-  if (o.segredoNovo.length < MINIMO)
-    throw new ErroTroca(`O segredo novo precisa ter pelo menos ${MINIMO} caracteres.`)
+  if (o.segredoNovo.length < MINIMO_DE_CARACTERES)
+    throw new ErroTroca(`O segredo novo precisa ter pelo menos ${MINIMO_DE_CARACTERES} caracteres.`)
   if (o.segredoNovo === o.segredoAntigo) throw new ErroTroca('O segredo novo é igual ao atual.')
   const arquivoBanco = join(o.dataDir, 'broto.db')
   if (!existsSync(arquivoBanco)) throw new ErroTroca(`Banco não encontrado em ${o.dataDir}.`)
@@ -125,12 +113,10 @@ export async function trocaSegredo(o: {
   const antiga = await criaCifra(o.segredoAntigo)
   const nova = await criaCifra(o.segredoNovo)
   const db = new Banco(arquivoBanco)
-  db.sql.exec('PRAGMA busy_timeout = 300') // se outro escritor segura o banco, falha limpo
+  db.sql.exec(`PRAGMA busy_timeout = ${ESPERA_POR_OUTRO_ESCRITOR_MS}`)
   const reserva = join(o.dataDir, 'segredo.novo')
   let emTransacao = false
   try {
-    // 1. Cópia antes de mexer (VACUUM INTO, o mesmo método da cópia noturna). Fica cifrada com o
-    // segredo antigo: guarde-o até ter certeza de que está tudo certo.
     const ts = (o.agora?.() ?? new Date()).toISOString().replace(/[:.]/g, '-')
     const pastaCopias = join(o.dataDir, 'copias')
     mkdirSync(pastaCopias, { recursive: true, mode: 0o700 })
@@ -138,7 +124,6 @@ export async function trocaSegredo(o: {
     db.copia(copia)
     chmodSync(copia, 0o600)
 
-    // 2. Trava de escrita: se o servidor (ou outro processo) está gravando, para limpo e sem nada.
     try {
       db.sql.exec('BEGIN IMMEDIATE')
       emTransacao = true
@@ -146,9 +131,7 @@ export async function trocaSegredo(o: {
       throw new ErroTroca('O banco está em uso por outro processo. Pare o servidor. Nada foi trocado.')
     }
 
-    // 3. Decifra tudo com o segredo antigo, antes de gravar. Uma linha que não abre quer dizer
-    // segredo errado (ou banco já adulterado): para sem mudar nada.
-    const p = lePendentes(db)
+    const p = leValoresCifrados(db)
     const abre = async (v: string) => {
       try {
         return await antiga.decifra(v)
@@ -166,14 +149,11 @@ export async function trocaSegredo(o: {
     const pessoas: Linha[] = []
     for (const l of p.pessoas) pessoas.push({ chave: l.a as string, valor: await abre(l.v as string) })
 
-    // 4. Cifra com o novo e grava tudo numa transação só: ou troca tudo, ou nada.
     const cCofre = await Promise.all(cofre.map(async (l) => [l.chave, await nova.cifra(l.valor)] as const))
     const cSeg = await Promise.all(
       segredos.map(async (l) => [l.ws, l.chave, await nova.cifra(l.valor)] as const),
     )
     const cPes = await Promise.all(pessoas.map(async (l) => [l.chave, await nova.cifra(l.valor)] as const))
-    // O segredo novo fica num arquivo de reserva antes de gravar: se algo falhar depois da troca,
-    // ele não se perde.
     gravaSegredoEm(reserva, o.segredoNovo)
     const confere = async (linhas: Array<Record<string, string>>, antes: Linha[]) => {
       if (linhas.length !== antes.length)
@@ -186,13 +166,12 @@ export async function trocaSegredo(o: {
           )
       }
     }
-    // Grava e confere dentro da mesma transação: se a conferência falhar, nada fica trocado.
     try {
       for (const [id, v] of cCofre) db.sql.query('UPDATE cofre SET valor = ? WHERE id = ?').run(v, id)
       for (const [ws, nome, v] of cSeg)
         db.sql.query('UPDATE segredos SET valor = ? WHERE workspace_id = ? AND nome = ?').run(v, ws, nome)
       for (const [id, v] of cPes) db.sql.query('UPDATE pessoas SET totp = ? WHERE id = ?').run(v, id)
-      const depois = lePendentes(db)
+      const depois = leValoresCifrados(db)
       await confere(depois.cofre, cofre)
       await confere(depois.segredos, segredos)
       await confere(depois.pessoas, pessoas)
@@ -205,7 +184,6 @@ export async function trocaSegredo(o: {
       throw e
     }
 
-    // O servidor só abre o cofre com o segredo novo depois deste passo.
     let guardadoEm: string
     try {
       if (o.ambiente) {

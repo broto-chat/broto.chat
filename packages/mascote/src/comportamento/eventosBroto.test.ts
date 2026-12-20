@@ -136,4 +136,22 @@ describe('mapa de eventos', () => {
     ])
     expect(espiou).toEqual(['ag', 'ag'])
   })
+  test('execução vista pela primeira vez já adiante (página recarregada) não reage', () => {
+    for (const estado of ['esperando', 'pronta', 'falhou', 'parada'] as const) {
+      const { ev, vistas } = monta()
+      ev.processa(exec({ estado, passos: passos(8) }))
+      expect(vistas).toEqual([])
+    }
+  })
+  test('tarefa reaberta: concluir de novo reage e espia de novo', () => {
+    const { ev, vistas, espiou } = monta()
+    const tarefa = (estado: string) =>
+      ({ tipo: 'tarefa', tarefa: { id: 't', agenteId: 'ag', estado } }) as unknown as Aviso
+    ev.processa(tarefa('feita'))
+    ev.processa(tarefa('feita'))
+    ev.processa(tarefa('aberta'))
+    ev.processa(tarefa('feita'))
+    expect(vistas).toEqual(['ag:pulinho', 'ag:pulinho'])
+    expect(espiou).toEqual(['ag', 'ag'])
+  })
 })

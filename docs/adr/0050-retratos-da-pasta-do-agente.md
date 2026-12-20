@@ -23,8 +23,9 @@ arquivo não enxergam.
    500 MB (padrão): a execução segue sem ponto de volta e o motivo vai para o registro.
 4. **Voltar** tira antes um retrato do estado atual (dá para voltar o voltar) e restaura só o que
    mudou. Recusa: execução rodando na pasta, id que não existe, caminho com `..`, pai que é link
-   simbólico e link simbólico ou submódulo dentro do retrato. Um link no lugar de um arquivo é
-   desfeito antes de escrever, para nunca seguir o link.
+   simbólico e link simbólico ou submódulo dentro do retrato. O que está no lugar (link, hardlink,
+   pasta) sai antes de escrever: escrever por cima seguiria o link ou mexeria no mesmo inode de um
+   arquivo de fora da pasta.
 5. **Apagar retratos** do agente remove o repositório inteiro (some também o que tinha segredo).
 6. O conteúdo dos retratos nunca vai a log.
 

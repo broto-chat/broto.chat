@@ -19,3 +19,12 @@ O vigia de sono reconecta sempre que o relógio do processo pula mais de 25 segu
 
 - O sono de verdade continua reconectando: a conexão morta não responde ao ping.
 - Um pulo do relógio sem sono deixa de derrubar os comandos dos agentes.
+
+## Notas
+
+- O vigia de sono compara o relógio de parede a cada 5 s; um salto de mais de 20 s além da batida
+  conta como sono. O relógio do vigia não segura o processo ligado.
+- As ordens em andamento ficam por conexão. Quando ela cai, as dela ficam interrompidas (o servidor
+  já falhou o pedido com motivo) e a resposta atrasada não vai pela conexão nova. A chave é conexão
+  mais id, porque os ids do servidor (o1, o2...) recomeçam quando ele reinicia: um o1 velho não
+  apaga nem engole o o1 da conexão nova.

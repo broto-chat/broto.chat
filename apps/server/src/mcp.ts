@@ -1,14 +1,3 @@
-/**
- * O broto.chat como servidor MCP (Model Context Protocol, transporte HTTP sem sessão), em dois
- * usos:
- *
- * - a ponte de uma execução: o Claude Code de um agente usa as ferramentas do broto (criar
- *   agentes, tarefas, memória, mandar trabalho…) com as mesmas regras de autonomia;
- * - o conector de uma pessoa: o Claude (no claude.ai, no Claude Code ou no app de computador do
- *   Claude) entra no broto.chat como essa pessoa, com um token pessoal, e conversa com os agentes,
- *   lê as conversas, decide aprovações e propostas. Cada pedido passa pela própria API, com as
- *   permissões da pessoa: o conector nunca pode mais do que ela na tela.
- */
 import { dataHoraNoFuso, horaNoFuso } from '@broto/tipos'
 import type { Context } from 'hono'
 
@@ -86,7 +75,6 @@ async function um(p: Pedido, cat: CatalogoMcp) {
   }
 }
 
-/** Responde um POST do transporte HTTP do MCP (um pedido ou um lote; notificações sem resposta). */
 export async function respondeMcp(c: Context, cat: CatalogoMcp | null): Promise<Response> {
   if (c.req.method === 'GET') return c.text('Use POST (transporte HTTP do MCP, sem fluxo SSE).', 405)
   if (c.req.method === 'DELETE') return c.body(null, 200)
@@ -112,15 +100,12 @@ export async function respondeMcp(c: Context, cat: CatalogoMcp | null): Promise<
     await responde()
     return c.body(null, 202)
   }
-  // uma chamada de ferramenta pode esperar uma pessoa por meia hora: em fluxo, o cabeçalho sai na
-  // hora e um ping a cada 20 s mantém a conexão viva (clientes HTTP e proxies cortam em minutos)
   const longa = lista.some((p) => p.method === 'tools/call')
   if (longa && (c.req.header('accept') ?? '').includes('text/event-stream'))
     return emFluxo(responde, c.req.raw.signal)
   return c.json(await responde())
 }
 
-/** Resposta do MCP em fluxo de eventos: pings em comentário até a resposta, que sai como uma mensagem. */
 export function emFluxo(responde: () => Promise<unknown>, sinal?: AbortSignal, pingMs = 20_000): Response {
   const cod = new TextEncoder()
   let ping: ReturnType<typeof setInterval> | undefined
@@ -160,8 +145,6 @@ export function emFluxo(responde: () => Promise<unknown>, sinal?: AbortSignal, p
     },
   })
 }
-
-// ---- o conector de uma pessoa: ferramentas que chamam a própria API com o token dela
 
 type Api = (metodo: string, caminho: string, corpo?: unknown) => Promise<{ status: number; dados: unknown }>
 

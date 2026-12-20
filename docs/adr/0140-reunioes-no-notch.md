@@ -25,3 +25,10 @@ As reuniões (ADR 0138) e a agenda (ADR 0139) viviam só na página do broto. Du
 - O notch só segue a agenda com o notch ligado (o fluxo de eventos é dele); a faixa "vai começar" da página continua valendo sem ele.
 - A detecção de chamada não sabe qual app usa o microfone: um app de gravação de áudio por 20 s também convida. O "Agora não" silencia por meia hora.
 - A página manda o estado umas 8 vezes por segundo enquanto grava (o volume das barrinhas); é uma linha pequena por vez.
+
+## Adendo (2026-12-19): ajustes do notch na página
+
+- Em Este computador, a pessoa escolhe em quais telas o notch aparece (sem escolha, em todas) e o
+  tamanho. O notch vem ligado por padrão quando o app traz o ajudante.
+- A pessoa pode pedir que o notch não convide para gravar por um app. A página só tira apps dessa
+  lista (voltar a perguntar), nunca põe: pôr é só pelo próprio convite.

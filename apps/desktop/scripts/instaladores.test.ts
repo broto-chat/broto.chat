@@ -17,7 +17,7 @@ describe('instaladores', () => {
   test('Windows: só para a pessoa, app numa subpasta e desinstalador fora dela', () => {
     const s = scriptNsis({
       versao: '0.2.17',
-      pasta: '/b/pacote/broto.chat-win32-x64',
+      pastaDoAppEmpacotado: '/b/pacote/broto.chat-win32-x64',
       icone: '/r/broto.ico',
       saida: '/b/setup.exe',
     })
@@ -32,7 +32,12 @@ describe('instaladores', () => {
   })
 
   test('caminho com aspas ou $ não quebra o script', () => {
-    const s = scriptNsis({ versao: '1.0.0', pasta: 'C:\\a"b$c', icone: 'i.ico', saida: 's.exe' })
+    const s = scriptNsis({
+      versao: '1.0.0',
+      pastaDoAppEmpacotado: 'C:\\a"b$c',
+      icone: 'i.ico',
+      saida: 's.exe',
+    })
     expect(s).toContain('File /r "C:\\a$\\"b$$c\\*"')
   })
 

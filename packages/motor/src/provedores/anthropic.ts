@@ -1,11 +1,6 @@
 import { classificaHttp } from '../erroDeConta'
 import type { Chamada, DefinicaoFerramenta, Pedido, Provedor, Resposta, Resultado, Turno } from '../historico'
 
-/**
- * Anthropic Messages API, com ferramentas e cache de prompt. Três pontos de cache: o fim das
- * ferramentas, o fim do sistema (os dois estáveis entre execuções) e o último turno, para que
- * cada volta do laço releia o histórico do cache em vez de pagar a entrada inteira de novo.
- */
 export function anthropic(chave: string, base = 'https://api.anthropic.com'): Provedor {
   return {
     async responde(p: Pedido): Promise<Resposta> {
@@ -13,7 +8,7 @@ export function anthropic(chave: string, base = 'https://api.anthropic.com'): Pr
         model: p.modelo,
         max_tokens: p.esforco === 'alto' ? 8000 : 4000,
         system: [{ type: 'text', text: p.sistema, cache_control: CACHE }],
-        messages: comCache(traduz(p.turnos)),
+        messages: comCacheNoUltimoTurno(traduz(p.turnos)),
         tools: ferramentas(p.ferramentas),
       }
       const r = await fetch(`${base}/v1/messages`, {
@@ -60,11 +55,6 @@ export function anthropic(chave: string, base = 'https://api.anthropic.com'): Pr
   }
 }
 
-/**
- * As ferramentas como a API quer. As adiadas vão com `defer_loading` (ficam fora do contexto até
- * a busca devolver um tool_reference) e não podem levar `cache_control`: o ponto de cache fica na
- * última carregada. Como a lista é a mesma em todas as voltas, o prefixo cacheado não muda.
- */
 export function ferramentas(lista: DefinicaoFerramenta[]) {
   const ultima = lista.findLastIndex((f) => !f.adiada)
   return lista.map((f, i) => ({
@@ -76,7 +66,6 @@ export function ferramentas(lista: DefinicaoFerramenta[]) {
   }))
 }
 
-/** Resultado de uma busca de ferramentas: tool_reference, que a API expande nas definições. */
 function conteudoDe(r: Resultado) {
   if (r.referencias?.length) return r.referencias.map((nome) => ({ type: 'tool_reference', tool_name: nome }))
   if (r.imagem)
@@ -111,10 +100,6 @@ export function traduz(turnos: Turno[]) {
 
 const CACHE = { type: 'ephemeral' } as const
 
-/**
- * Tokens de entrada em "equivalentes de entrada", para a conta de custo seguir valendo: gravar
- * no cache custa 1,25× a entrada e ler dele custa 0,1×.
- */
 export function entradaDe(u?: {
   input_tokens: number
   cache_creation_input_tokens?: number
@@ -126,8 +111,7 @@ export function entradaDe(u?: {
   )
 }
 
-/** Marca o último bloco do último turno como ponto de cache. */
-function comCache(msgs: ReturnType<typeof traduz>) {
+function comCacheNoUltimoTurno(msgs: ReturnType<typeof traduz>) {
   const ultima = msgs.at(-1)
   if (!ultima) return msgs
   const blocos: Record<string, unknown>[] =

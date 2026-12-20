@@ -1,20 +1,17 @@
 import type { EventoAgenda } from '@broto/tipos'
 import { aleatorio, pkce } from './sso'
 
-/** Só leitura dos eventos, e o e-mail para mostrar qual conta está ligada. */
 const ESCOPOS = ['openid', 'email', 'https://www.googleapis.com/auth/calendar.events.readonly']
 const AUTORIZA = 'https://accounts.google.com/o/oauth2/v2/auth'
 const TOKEN = 'https://oauth2.googleapis.com/token'
 const REVOGA = 'https://oauth2.googleapis.com/revoke'
 const EVENTOS = 'https://www.googleapis.com/calendar/v3/calendars/primary/events'
 
-/** O que fica guardado, cifrado, para cada pessoa: a chave de renovar e a conta. */
 export interface LigacaoGoogle {
   refresh: string
   email: string
 }
 
-/** A agenda recusou a chave (revogada, expirada): a pessoa precisa ligar de novo. */
 export class AgendaDesligada extends Error {}
 
 interface Pendente {
@@ -24,7 +21,6 @@ interface Pendente {
   ate: number
 }
 
-/** Evento como a API do Google devolve, só com o que usamos. */
 interface EventoGoogle {
   id?: string
   status?: string
@@ -32,7 +28,6 @@ interface EventoGoogle {
   start?: { dateTime?: string; date?: string }
   end?: { dateTime?: string; date?: string }
   hangoutLink?: string
-  /** o evento repetido de onde esta ocorrência veio */
   recurringEventId?: string
   location?: string
   description?: string
@@ -49,7 +44,6 @@ interface EventoGoogle {
 const LINK_DE_CHAMADA =
   /https:\/\/(?:[\w-]+\.)?(?:zoom\.us|meet\.google\.com|teams\.microsoft\.com|teams\.live\.com|whereby\.com|webex\.com|meet\.jit\.si)\/[^\s<>"')]+/i
 
-/** O evento do Google no formato do broto; null para o que não é reunião (cancelado, sem hora). */
 export function paraEvento(e: EventoGoogle): EventoAgenda | null {
   if (!e.id || e.status === 'cancelled') return null
   const diaInteiro = !e.start?.dateTime
@@ -76,14 +70,9 @@ export function paraEvento(e: EventoGoogle): EventoAgenda | null {
   }
 }
 
-/** Se vale avisar: tem hora, ninguém recusou e é uma chamada (link) ou tem outra pessoa. */
 export const ehReuniao = (e: EventoAgenda) =>
   !e.diaInteiro && !e.recusado && (Boolean(e.link) || e.participantes.length > 1)
 
-/**
- * O Google Agenda de cada pessoa, só leitura: liga pela conta Google (OAuth com PKCE), guarda a
- * chave de renovar e lê os eventos do dia. Quem guarda a chave (cifrada) é o servidor.
- */
 export class AgendaGoogle {
   private readonly pendentes = new Map<string, Pendente>()
   private readonly acessos = new Map<string, { token: string; ate: number }>()
@@ -93,7 +82,6 @@ export class AgendaGoogle {
     private readonly o: {
       clienteId?: string | undefined
       segredo?: string | undefined
-      /** endereço público do servidor, para a volta do Google */
       publicUrl: string
       busca?: typeof fetch
     },
@@ -111,7 +99,6 @@ export class AgendaGoogle {
     return this.o.busca ?? fetch
   }
 
-  /** O endereço para a pessoa autorizar, e o state que volta junto. */
   async comeca(workspaceId: string, pessoaId: string) {
     const { verificador, desafio } = await pkce()
     const state = aleatorio(24)
@@ -126,7 +113,6 @@ export class AgendaGoogle {
       state,
       code_challenge: desafio,
       code_challenge_method: 'S256',
-      // a chave de renovar só vem pedindo acesso offline e o consentimento de novo
       access_type: 'offline',
       prompt: 'consent',
       include_granted_scopes: 'true',
@@ -134,12 +120,10 @@ export class AgendaGoogle {
     return { url: u.toString(), state }
   }
 
-  /** De que workspace é uma ligação em andamento, sem gastá-la: para a volta saber onde mostrar o erro. */
   ondeVolta(state: string): string | null {
     return this.pendentes.get(state)?.workspaceId ?? null
   }
 
-  /** Volta do Google: troca o código pela chave de renovar. Usa o state uma vez só. */
   async termina(
     state: string,
     code: string,
@@ -171,7 +155,6 @@ export class AgendaGoogle {
     if (!d.refresh_token) throw new Error('O Google não mandou a chave de renovar. Tente de novo.')
     if (!d.scope?.includes('calendar.events.readonly'))
       throw new Error('Sem permissão para ler a agenda. Ligue de novo e marque a agenda.')
-    // o e-mail vem do id_token, que chegou direto do Google por TLS: basta ler
     const email = String(
       (
         JSON.parse(Buffer.from(d.id_token?.split('.')[1] ?? '', 'base64url').toString() || '{}') as {
@@ -214,10 +197,6 @@ export class AgendaGoogle {
     return d.access_token
   }
 
-  /**
-   * Os eventos de hoje (desde a meia-noite do servidor) até 24 horas à frente. Guardados por
-   * dois minutos: a tela e o aviso de reunião pedem sempre, o Google não precisa.
-   */
   async eventos(l: LigacaoGoogle, agora = Date.now()): Promise<EventoAgenda[]> {
     const c = this.cache.get(l.refresh)
     if (c && c.ate > agora) return c.eventos
@@ -246,7 +225,6 @@ export class AgendaGoogle {
     return eventos
   }
 
-  /** Desliga: o Google esquece a autorização, e o broto, a chave. */
   async desliga(l: LigacaoGoogle) {
     this.acessos.delete(l.refresh)
     this.cache.delete(l.refresh)

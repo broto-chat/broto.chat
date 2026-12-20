@@ -24,3 +24,7 @@ agente somente local nunca fala com a nuvem (ADR 0028).
 
 - Custo: uma chamada local por lembrança nova ou alterada e uma por busca.
 - Persistir os vetores (tabela) fica como passo seguinte, com o dono do banco.
+
+## Nota: a busca híbrida
+
+O índice de texto (FTS5 do SQLite, sem dependência nova) responde sempre. Com vetores ligados, as duas listas se juntam por posição (reciprocal rank fusion, k = 60), e o que aparece nas duas sobe. Falha nos vetores, ao gravar, apagar ou buscar, não derruba a busca de texto.

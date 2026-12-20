@@ -82,6 +82,10 @@ describe('validaContrato', () => {
       '../fora/index.html#{rota}',
       'web/../../fora.html',
       'web/index html',
+      'web/index\u0000.html',
+      'http://localhost\u0007:3000{rota}',
+      'C:/fora/index.html',
+      '\\\\servidor\\fora.html',
     ])
       expect(com(ruim).ok).toBe(false)
   })
@@ -95,6 +99,7 @@ describe('validaContrato', () => {
 describe('comando e saída', () => {
   test('o comando não deixa o padrão escapar das aspas', () => {
     expect(aspas("a'b")).toBe(`'a'\\''b'`)
+    expect(aspas('$(rm -rf ~) `x` \\')).toBe("'$(rm -rf ~) `x` \\'")
     expect(comandoDaRegra(cor)).toBe(
       `'git' 'grep' '--untracked' '-nIE' '-e' '#[0-9a-fA-F]{6}' '--' 'src/*.tsx' ':!src/tokens/*'`,
     )
@@ -327,10 +332,15 @@ describe('arquivoDeConfianca', () => {
       'docs/mapa-de-funcoes.json',
       '.github/workflows/ci.yml',
       'provas/x.json',
+      'broto.desempenho.json',
+      'docs/provas/a.png',
+      'scripts/prova.ts',
+      'scripts/verificar.ts',
     ])
       expect(arquivoDeConfianca(a)).toBe(true)
     expect(arquivoDeConfianca('mapas/outro.json', { mapa: 'mapas/outro.json' })).toBe(true)
     expect(arquivoDeConfianca('ci/catraca.json', { catraca: 'ci/catraca.json' })).toBe(true)
+    expect(arquivoDeConfianca('perf/d.json', { desempenho: 'perf/d.json' })).toBe(true)
     expect(arquivoDeConfianca('src/a.ts')).toBe(false)
   })
 })

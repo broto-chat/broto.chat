@@ -33,3 +33,5 @@ inicial ficavam iguais no seletor, e não havia como pôr a logo do time.
   limite de 150 KB na API mantêm isso pequeno.
 - A marca do workspace não usa mais a cor de acento (ADR 0066) nem as iniciais.
 - O app de celular ainda não mostra o ícone da pessoa nem o símbolo do workspace.
+- O símbolo tirado do id usa o hash FNV-1a: ids gerados em sequência, com o mesmo começo, ainda
+  caem em símbolos diferentes.

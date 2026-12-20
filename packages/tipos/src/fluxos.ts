@@ -1,14 +1,7 @@
-/**
- * Como a conversa anda entre pessoas e agentes: quem acorda com uma mensagem, até onde uma cadeia
- * de agentes vai, quando um agente não deve repetir o que já disse e quando ele prometeu voltar.
- * Só lógica pura: o servidor e o motor decidem com estas funções.
- */
 import type { Id } from './id'
 
-/** Até quantos agentes seguidos uma cadeia de chamadas por @ passa sem uma pessoa no meio. */
 export const MAX_CADEIA = 6
 
-/** Agentes chamados no texto: por @Nome, ou pelo nome no começo ("Rui, ...") ou seguido de vírgula ou dois-pontos. */
 export function marcadosNoTexto(texto: string, agentes: { id: Id; nome: string }[]): Id[] {
   const achados: Id[] = []
   const baixo = texto.toLowerCase()
@@ -18,7 +11,6 @@ export function marcadosNoTexto(texto: string, agentes: { id: Id; nome: string }
     const esc = nome.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
     const fim = '(?![\\p{L}\\d_-])'
     const comArroba = new RegExp(`(^|[^\\p{L}\\d_.])@${esc}${fim}`, 'u')
-    // pelo nome: no começo de uma linha (depois de um "oi", "ei" ou "olá", se houver), ou com vírgula ou dois-pontos
     const noComeco = new RegExp(`(^|\\n)\\s*((oi|ei|olá|ola|e aí|e ai),?\\s+)?${esc}${fim}`, 'u')
     const chamado = new RegExp(`(^|[^\\p{L}\\d_@-])${esc}\\s*[,:]`, 'u')
     if (comArroba.test(baixo) || noComeco.test(baixo) || chamado.test(baixo)) achados.push(a.id)
@@ -32,11 +24,6 @@ export interface MensagemDoCanal {
   criadoEm: number
 }
 
-/**
- * Quem responde a uma pessoa num canal quando ela não marcou ninguém: dentro de uma thread, o
- * último agente que falou nela; fora, o agente que falou por último no canal nas últimas horas; e,
- * se o canal tem um agente só, ele. Sem nenhum desses, ninguém: o canal pode ser só de pessoas.
- */
 export function quemRespondeSemMarca(d: {
   agora: number
   agentesDoCanal: Id[]
@@ -57,7 +44,6 @@ export function quemRespondeSemMarca(d: {
   return d.agentesDoCanal.length === 1 ? (d.agentesDoCanal[0] as Id) : null
 }
 
-/** A profundidade de uma cadeia guardada na chave do evento: fala:<mensagem>:<agente>:<n>. */
 export function profundidadeDaChave(chave: string | null | undefined): number {
   const m = /^(fala|marca):[^:]+:[^:]+:(\d+)$/.exec(chave ?? '')
   return m ? Number(m[2]) : chave?.startsWith('fala:') ? 1 : 0
@@ -73,7 +59,6 @@ const palavras = (t: string) =>
       .filter((p) => p.length > 2),
   )
 
-/** Duas mensagens dizem quase a mesma coisa (palavras em comum sobre o total). */
 export function quaseIgual(a: string, b: string, limite = 0.5): boolean {
   const x = palavras(a)
   const y = palavras(b)
@@ -83,10 +68,6 @@ export function quaseIgual(a: string, b: string, limite = 0.5): boolean {
   return comum / (x.size + y.size - comum) >= limite
 }
 
-/**
- * O agente prometeu voltar ("volto a olhar daqui a duas horas", "te conto assim que ele
- * responder")? Devolve em quantos minutos, ou nada.
- */
 export function prometeuVoltar(texto: string): number | null {
   const t = texto.toLowerCase()
   const promessa =

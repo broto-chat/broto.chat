@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test'
-import { classificaHttp, classificaSaidaDeCli, ErroDeConta, voltaPorExtenso } from './erroDeConta'
+import { describe, expect, spyOn, test } from 'bun:test'
+import { classificaHttp, classificaSaidaDeCli, ErroDeConta, logaBruto, voltaPorExtenso } from './erroDeConta'
 
 const exemploBia = JSON.stringify({
   type: 'result',
@@ -108,6 +108,22 @@ describe('erro de conta de IA', () => {
     )
     expect(classificaHttp('OpenAI', 429, '{"error":{"code":"rate_limit_exceeded"}}')).toBeNull()
     expect(classificaHttp('Anthropic', 529, 'overloaded')).toBeNull()
+  })
+
+  test('o bruto só vai ao log passado pelo filtro de segredos', () => {
+    const chave = `sk-ant-${'x'.repeat(40)}`
+    const e = cli(JSON.stringify({ result: `invalid x-api-key ${chave}` }))
+    expect(e.bruto).toContain(chave)
+    expect(e.message).not.toContain(chave)
+    const log = spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      logaBruto(e)
+      const escrito = log.mock.calls.flat().join(' ')
+      expect(escrito).toContain('conta_desconectada')
+      expect(escrito).not.toContain(chave)
+    } finally {
+      log.mockRestore()
+    }
   })
 
   test('sem_conta: mensagem curta, sem texto cru', () => {

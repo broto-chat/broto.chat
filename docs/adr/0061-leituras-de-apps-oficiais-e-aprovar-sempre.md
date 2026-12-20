@@ -48,3 +48,5 @@ ferramenta só lê e mentir. O servidor oficial do GitHub ou da Atlassian não �
 - Um agente que dispara várias chamadas iguais pede uma vez só.
 - Se um fornecedor marcar errado uma ferramenta de escrita como leitura, ela roda sem ok. Quem cuida
   do app pode desmarcar essa ferramenta na tela do app.
+- Os endereços regionais que o catálogo lista para o mesmo fornecedor (`enderecos`, como o Datadog
+  EU) contam como o endereço do catálogo.

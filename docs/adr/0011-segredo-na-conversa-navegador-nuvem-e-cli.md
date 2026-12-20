@@ -49,3 +49,17 @@ O token ganhou o prefixo `bm_`, para nunca começar com hífen. `apps/broto` é 
   alcançá-la; em máquina compartilhada, prefira contêiner ou VPS.
 - O app de computador com janela vai chamar o `broto` por baixo; macOS e Windows ainda não têm a
   tela dos agentes.
+
+## Notas
+
+- O Chrome fala com a máquina pelos fds 3 (entrada) e 4 (saída), com mensagens JSON separadas por
+  byte nulo. A máquina recusa abrir o navegador com `--remote-debugging-port` ou
+  `--remote-debugging-address`.
+- Preencher um campo usa o setter nativo do `value`, para React e afins perceberem a mudança.
+  Depois de clicar ou preencher, a leitura da página tenta de novo uma vez, porque a página pode
+  estar trocando.
+- Sem área de trabalho (Mac ou Windows rodando "Este servidor", Linux sem Xtigervnc), o Chrome do
+  agente roda sem janela, com o perfil dele, e a foto, o mouse e o teclado agem dentro da página,
+  sem tocar na tela de ninguém. A foto vale pelo tamanho do próprio PNG, porque o Chrome sem
+  janela desconta a barra dele da altura e é nesse tamanho que o mouse clica. As teclas são
+  conferidas antes de digitar o texto: tecla desconhecida vira erro sem deixar meio caminho feito.

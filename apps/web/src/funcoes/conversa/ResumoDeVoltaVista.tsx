@@ -175,5 +175,6 @@ export const destinoDe = (ws: string, alvo: ItemCaixa['alvo'] | undefined) => {
   if (alvo.tela === 'tarefa') return `/w/${ws}/trabalho`
   if (alvo.tela === 'entrega') return `/w/${ws}/biblioteca/arquivos`
   if (alvo.tela === 'servidor') return `/w/${ws}/ajustes/servidor`
+  if (alvo.tela === 'operacao') return `/w/${ws}/trabalho/operacao`
   return `/w/${ws}/biblioteca/wiki/${alvo.paginaId}`
 }

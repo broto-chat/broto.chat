@@ -102,6 +102,11 @@ Settings › Actions › General:
   chave conhecida é recusado antes de chegar ao GitHub. O que já está no histórico vira alerta em
   Security › Secret scanning.
 - O job **varredura de segredos** do CI cobre os padrões nossos (chave de IA, chave privada).
+  Ele roda `bun scripts/varrer-segredos.ts` (sem rede) sobre os arquivos versionados, menos
+  imagens, fontes, zips e lockfiles, e sai com 1 se achar algo. Imprime só o arquivo, a linha e a
+  regra, nunca o trecho achado. Chave de IA falsa só é aceita em `*.test.ts`; os outros padrões
+  valem também nos testes. Os padrões ficam montados em pedaços para o script não acusar a si
+  mesmo.
 - Segredo de lançamento fica no ambiente `lancamento-mac` ou no repositório, nunca no código, e
   nenhuma action de terceiros recebe um segredo.
 
@@ -116,6 +121,13 @@ Apagar o commit não basta: o repositório é público e já foi clonado.
 | `auditoria de dependências` | Em todo PR, na `main` e toda segunda | Vulnerabilidade alta ou crítica em qualquer dependência do `bun.lock`. |
 | `licenças das dependências` | Em todo PR | Licença incompatível com a AGPL-3.0. |
 | Dependabot | Alerta na hora, PR de versão toda segunda | Abre PR de correção para vulnerabilidade conhecida. |
+
+O job `licenças das dependências` roda `bun install && bun scripts/licencas.ts`, sem rede: lê o
+`package.json` de cada pacote em `node_modules/.bun` e sai com 1 se alguma licença não está na
+lista do script (permissivas e copyleft que a AGPL-3.0 aceita no mesmo programa). Licença não
+declarada é recusada. Numa expressão SPDX, `A OR B` passa se uma passa e `A AND B` só se todas
+passam. Um pacote só entra em `LIBERADOS` (liberado à mão) com o motivo e a justificativa na issue
+que trouxe a dependência.
 
 As regras dos PRs do Dependabot estão no [AGENTS.md](../AGENTS.md).
 

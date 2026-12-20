@@ -20,6 +20,7 @@ bun install
 bun test            # sem rede e sem banco externo; o provedor demo faz o papel do modelo
 bun run typecheck
 bun run lint
+bun run ci:local    # as mesmas checagens do CI; --rapido pula a auditoria, que usa rede
 ```
 
 Regra nova, teste novo na mesma pasta (`*.test.ts`). As regras puras ficam em `packages/tipos` e
@@ -30,7 +31,9 @@ se testam sem servidor.
 `cd apps/web && bun run demo` gera o front com um servidor falso dentro do navegador
 (`apps/web/src/demo/`), com time, conversas e aprovações prontos. Sirva a pasta gerada com um
 servidor estático. Com `?app=1` no endereço a demo finge a ponte do app de computador e mostra
-Ajustes › Este computador.
+Ajustes › Este computador; com `?saiu`, abre já fora da conta, na tela de entrar. O selo de
+demonstração fica no topo e tem um x, para nunca cobrir um botão. Para conferir telas por
+automação, `window.__vai('/w/broto/agentes')` navega sem clicar.
 
 Sobre a mesma demonstração, num Chrome sem tela:
 

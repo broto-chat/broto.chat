@@ -1,12 +1,3 @@
-/**
- * A regra "parece segredo" do texto que a pessoa digita no notch. Lista
- * fechada: na dúvida, bloqueia. Falso positivo custa pouco (a pessoa reescreve ou usa o app);
- * falso negativo põe uma chave num modelo. A página do notch confere para avisar cedo e o app
- * confere de novo antes de enviar: quem decide é o app.
- *
- * Função pura, sem Bun nem Node.
- */
-
 const PREFIXOS = [
   /\bsk-ant-[A-Za-z0-9_-]{8,}/,
   /\bsk-[A-Za-z0-9_-]{16,}/,
@@ -59,7 +50,6 @@ function temPalavraDeChave(texto: string): boolean {
   return false
 }
 
-/** O texto parece ter uma senha, uma chave, um token ou um cartão. */
 export function pareceSegredo(texto: string): boolean {
   if (PREFIXOS.some((r) => r.test(texto))) return true
   if (CABECALHO.test(texto) || CHAVE_PRIVADA.test(texto) || JWT.test(texto)) return true

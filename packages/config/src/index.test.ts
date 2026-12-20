@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { conexoesStdio, config, enderecoLocal, infoDoBuild, soEsteComputador } from './index'
+import { cadastroAberto, conexoesStdio, config, enderecoLocal, infoDoBuild, soEsteComputador } from './index'
 
 test('usa os padrões quando nada é informado', () => {
   const c = config({})
@@ -9,6 +9,67 @@ test('usa os padrões quando nada é informado', () => {
 
 test('recusa um segredo curto', () => {
   expect(() => config({ BROTO_SECRET: 'curto' })).toThrow(/Configuração inválida/)
+})
+
+test('padrões seguros: nada de confiança, cadastro ou entrada sem senha por omissão', () => {
+  const c = config({})
+  expect(c.TRUST_PROXY).toBe(false)
+  expect(c.ENTRAR_NESTE_COMPUTADOR).toBe('desligado')
+  expect(c.CONTAS_IA_REDE_PRIVADA).toBe(false)
+  expect(c.MEMORIA_EMBEDDINGS).toBe('desligado')
+  expect(c.CONEXOES_REDE_INTERNA).toEqual([])
+  expect(c.CADASTRO_ABERTO).toBeUndefined()
+  expect(c.CONEXOES_STDIO).toBeUndefined()
+  expect(c.APP_TOKEN).toBeUndefined()
+  expect(c.METRICAS_TOKEN).toBeUndefined()
+})
+
+test('TRUST_PROXY só liga com "true" explícito', () => {
+  expect(config({ TRUST_PROXY: 'true' }).TRUST_PROXY).toBe(true)
+  expect(config({ TRUST_PROXY: 'false' }).TRUST_PROXY).toBe(false)
+  expect(() => config({ TRUST_PROXY: '1' })).toThrow(/TRUST_PROXY/)
+})
+
+test('HOST escuta a rede toda por padrão e aceita loopback', () => {
+  expect(config({}).HOST).toBe('0.0.0.0')
+  expect(soEsteComputador(config({}).HOST)).toBe(false)
+  expect(soEsteComputador(config({ HOST: '127.0.0.1' }).HOST)).toBe(true)
+})
+
+test('segredos e tokens têm no mínimo 32 caracteres', () => {
+  const curto = 'a'.repeat(31)
+  const bom = 'a'.repeat(32)
+  for (const nome of ['BROTO_SECRET', 'BROTO_SECRET_NOVO', 'APP_TOKEN', 'METRICAS_TOKEN']) {
+    expect(() => config({ [nome]: curto })).toThrow(
+      new RegExp(`${nome}: precisa de pelo menos 32 caracteres`),
+    )
+    expect(config({ [nome]: bom })[nome as 'BROTO_SECRET']).toBe(bom)
+  }
+})
+
+test('CONEXOES_REDE_INTERNA vira lista de hosts em minúsculas, sem vazios', () => {
+  expect(config({ CONEXOES_REDE_INTERNA: ' LocalHost:8765, ,10.0.0.7 ' }).CONEXOES_REDE_INTERNA).toEqual([
+    'localhost:8765',
+    '10.0.0.7',
+  ])
+})
+
+describe('cadastro sem convite', () => {
+  test('sem opção: aberto só em endereço local', () => {
+    expect(cadastroAberto(config({ PUBLIC_URL: 'http://localhost:3000' }))).toBe(true)
+    expect(cadastroAberto(config({ PUBLIC_URL: 'http://192.168.0.5:3000' }))).toBe(true)
+    expect(cadastroAberto(config({ PUBLIC_URL: 'https://mac.exemplo.ts.net' }))).toBe(false)
+    expect(cadastroAberto(config({ PUBLIC_URL: 'https://chat.empresa.com' }))).toBe(false)
+  })
+
+  test('a opção explícita vale nos dois sentidos', () => {
+    expect(cadastroAberto(config({ CADASTRO_ABERTO: 'true', PUBLIC_URL: 'https://chat.empresa.com' }))).toBe(
+      true,
+    )
+    expect(cadastroAberto(config({ CADASTRO_ABERTO: 'false', PUBLIC_URL: 'http://localhost:3000' }))).toBe(
+      false,
+    )
+  })
 })
 
 test('erros saem em português, uma linha por variável, sem o valor', () => {

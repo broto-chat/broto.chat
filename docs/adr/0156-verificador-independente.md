@@ -82,11 +82,12 @@ Valem os limites do ADR 0092: as travas são um aviso firme para quem segue as r
 real é a proteção de branch do remoto. Sobre o verificador:
 
 - **Autoria só pelo que o broto vê.** Ramo criado à mão, PR aberto por um comando que escapa do
-  padrão do `gh` (os mesmos do ADR 0092) e commit empurrado por fora não deixam rastro de autoria.
+  padrão do `gh` (os mesmos do ADR 0092) e commit empurrado por fora do `rodar_comando` ou por um
+  comando que esconde o `git push` não deixam rastro de autoria.
   Um agente que escreveu o código assim e depois roda `verificar_pr` passa por verificador.
 - **O verificador não é barrado de mexer no ramo.** Se ele empurra um commit para o PR, o patch-id
-  muda e o veredito dele deixa de valer, mas o veredito que ele der ao conteúdo novo, se não rodou
-  `verificar_projeto` nem abriu o PR, conta como independente.
+  muda e o veredito dele deixa de valer. Desde a autoria por `git push` (abaixo), o push visto no
+  `rodar_comando` também o torna autor do ramo; um push por fora do broto ainda não.
 - **"Outro agente" é outra identidade no broto, não outro modelo nem outra conta de IA.** Dois agentes
   com o mesmo provedor e as mesmas instruções podem errar do mesmo jeito.
 - **Os portões do verificador rodam sobre os arquivos do PR**, como os do autor: um PR que enfraquece
@@ -100,5 +101,85 @@ real é a proteção de branch do remoto. Sobre o verificador:
 - **Mudança de contexto conta como mudança.** O patch-id inclui as linhas de contexto do diff: um
   rebase que muda as linhas em volta de um trecho alterado pede outra verificação, mesmo sem
   conflito.
-- Os vereditos vivem na memória do servidor, valem 6 horas e somem ao reiniciar, como as
-  verificações do ADR 0089.
+- Os vereditos e a autoria ficam no banco (ver a atualização abaixo) e valem 6 horas. A conferência
+  do próprio autor (o `verificar_projeto` passando no commit) continua na memória do servidor, como no
+  ADR 0089: depois de reiniciar, o autor roda `verificar_projeto` de novo antes de juntar.
+
+## Atualização: vereditos e autoria no banco (20/12/2026, #748)
+
+- **Duas tabelas** (migração 71): `pr_autoria` guarda quem é autor de um PR, por repositório e por
+  lugar (`ramo:<ramo>` ou `patch:<patch-id>`), com o papel (`criou_ramo`, `abriu_pr`, `conferiu`,
+  `pediu_juntar`), o número do PR quando se sabe, e a primeira e a última vez. `pr_vereditos` guarda
+  cada veredito: repositório, número, ramo, patch-id, commit, verificador, se aprova, motivo,
+  auditoria, prova, quando e até quando vale. As consultas ficam no domínio `verificacoes` do
+  `packages/db`.
+- **O motor lê e grava lá**, não mais na memória: `preparar_copia`, `gh pr create|ready|merge`,
+  `create_pull_request` e `merge_pull_request` do app, `verificar_projeto` e o pedido de juntar marcam
+  autoria; `verificar_pr` grava o veredito; juntar recalcula os autores e consulta os vereditos no
+  banco. Um reinício não derruba veredito válido nem esquece quem escreveu o PR.
+- **Nenhuma trava muda.** Vale por 6 horas (`vale_ate`, gravado junto). Falha fechada: sem diff do
+  GitHub, sem patch-id, nega. O patch-id do veredito é o do diff que o GitHub devolve, calculado no
+  servidor. O autor que roda `verificar_pr` é recusado, e ao juntar só conta o veredito mais recente
+  de quem não está entre os autores.
+- **Mais estrito em dois pontos.** O veredito só vale no time em que foi dado (antes, a memória era
+  uma só para o servidor). A autoria é lida de todos os times do servidor: ser autor em qualquer um
+  basta para o veredito não contar.
+- Guardamos todos os vereditos, não só o último de cada verificador: o histórico serve ao painel, e a
+  consulta continua pegando o mais recente.
+
+## Atualização: o broto aciona o verificador sozinho (20/12/2026, #748)
+
+Substitui o "o broto não sorteia o verificador" do item 1.
+
+- **Quando.** Um agente tenta juntar (`gh pr merge` ou `merge_pull_request` do app) num repositório
+  com contrato em nível 2 ou 3, todas as outras travas passam e falta o veredito independente para
+  o patch-id do PR (nenhum veredito, ou só o de um autor). Esse é o momento em que o PR está pronto
+  para juntar. Veredito que reprova não aciona: o autor corrige primeiro.
+- **Quem.** Entre os agentes do time que não estão pausados nem arquivados, têm o terminal
+  (`comandos`) para escrever e escrevem no GitHub ligado ao time, e não estão entre os autores do PR
+  (nem são quem pediu para juntar), o broto escolhe o que tem menos trabalhos na fila, rodando ou
+  esperando; no empate, o mais antigo no time. Menos fila é o que devolve o veredito mais cedo, e a
+  regra é previsível para quem olha o painel.
+- **Como.** Uma tarefa do quadro para o escolhido ("Verificar o PR N de repositório"), com as
+  instruções (`preparar_copia` com base no ramo do PR, ler o diff antes da descrição, provar o
+  comportamento, `verificar_pr`, `remover_copia`, não mexer no código), e um trabalho com prioridade
+  de tarefa, não de conversa (ADR 0093). O autor recebe que o pedido foi feito e encerra a vez. Quando
+  o veredito chega, o broto enfileira um trabalho para o autor, na conversa ou tarefa de onde ele
+  pediu, dizendo se aprovou ou reprovou.
+- **Sem laço.** O pedido fica na tabela `pr_pedidos_verificacao` (migração 72), única por time,
+  repositório e patch-id: o mesmo conteúdo nunca gera dois pedidos, mesmo depois de reiniciar. Um PR
+  recebe no máximo 3 pedidos (um por conteúdo); depois, para. Se o verificador escolhido termina sem
+  veredito, o broto não pede a outro para o mesmo conteúdo. A volta ao autor acontece uma vez por
+  pedido (troca condicional de estado).
+- **Sem candidato, sem veredito ou esgotado:** a pessoa de quem veio o trabalho do autor (e quem
+  cuida dos ajustes do time) recebe um item na caixa de entrada, que leva ao painel de operação, em
+  vez de o PR travar em silêncio. O item some quando um veredito chega.
+- O agente segue podendo pedir a um colega por conta própria; a trava continua a mesma.
+
+## Atualização: o papel e o veredito no painel (20/12/2026, #748)
+
+- O painel de operação ganha "PRs e verificação independente, 7 dias": por PR (repositório e número),
+  quem é autor e em que papel, quem verificou (ou quem foi escolhido), o veredito com o motivo e o
+  estado: esperando verificação, aprovado, reprovado, vencido (passou das 6 horas) ou sem verificador
+  (o broto não achou quem verificasse, o escolhido terminou sem veredito ou o PR passou de 3 pedidos).
+  O laço de cada projeto mostra a mesma lista, só do repositório.
+- A lista sai do banco (vereditos, pedidos e autoria dos últimos 7 dias), montada em
+  `montaPrsDoPainel` nos tipos, para o servidor e a demonstração mostrarem o mesmo. Vale o conteúdo
+  mais recente do PR: um pedido para um patch-id novo volta o PR para "esperando". O veredito de quem
+  está entre os autores não conta no estado, como não conta para juntar.
+
+## Atualização: autoria por `git push` (20/12/2026, #748)
+
+- Antes de rodar, o `rodar_comando` procura `git push` no comando (também `git -C <pasta> push`). Para
+  cada um, lê na pasta o ramo atual, o upstream e a URL do remoto nomeado (ou `origin`). Os ramos de
+  destino são os dos refspecs (o lado depois de `:`, sem `+` e sem `refs/heads/`); sem refspec, ou com
+  `HEAD`, contam o ramo atual e o do upstream. Quem empurra vira autor desses ramos no repositório do
+  GitHub daquele remoto, com o papel `empurrou`, mesmo que o push falhe, como no `gh pr create`.
+- **Por que é seguro.** Marcar autoria só torna a trava mais estrita: um engano a mais faz um
+  veredito deixar de contar, nunca faz um contar. Por isso a leitura do comando é larga (casa
+  `git push` até dentro de um texto), e o que ela não entende fica de fora sem abrir nada.
+- **O que muda nos limites.** O verificador que empurra um commit para o ramo do PR vira autor dele:
+  o veredito que ele der ao conteúdo novo deixa de contar como independente.
+- **O que continua escapando.** Push por script, alias, variável, `sh -c` com o comando montado em
+  tempo de execução ou por fora do broto não deixa rastro; o remoto apontado por URL que não é do
+  GitHub também não. A barreira real continua sendo a proteção de branch do remoto (ADR 0092).

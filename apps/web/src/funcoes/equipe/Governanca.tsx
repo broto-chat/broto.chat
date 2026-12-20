@@ -13,7 +13,7 @@ import { Botao, duracao, Interruptor, Segmentado } from '../../primitivas/base'
 import { Escolha, Numero } from '../../primitivas/Escolha'
 import { AvatarPessoa, cargosDe, dinheiro, MarcaSetor, NOME_CARGO } from '../../primitivas/Gente'
 import { Icone } from '../../primitivas/Icone'
-import { BarraUso } from './Lista'
+import { BarraUso } from './ListaPessoas'
 
 type Faixa = 'perto' | 'no' | 'sem'
 

@@ -32,3 +32,6 @@ montou. Para testar o broto, ela teria de recriar cada um à mão.
 - Um repositório com subagentes vira um time no broto em dois cliques, com a prévia no meio.
 - Os agentes chegam com o provedor escolhido na importação; tools e modelo de cada um se ajustam
   depois, agente por agente.
+- O filtro de caminhos (`caminhoDoClaudeCode`) confere segmento por segmento, sem expressão regular
+  sobre o texto de fora, e recusa caminho com mais de 300 caracteres: caminho comprido ou malicioso
+  não trava a leitura.

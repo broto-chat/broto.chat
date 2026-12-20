@@ -1,5 +1,3 @@
-/* broto.chat — estilos do app. Cores só por token (packages/tokens). */
-
 * {
   box-sizing: border-box;
 }
@@ -88,7 +86,6 @@ dialog {
   overflow: hidden;
 }
 
-/* ---- utilitários */
 .espaco {
   flex: 1;
 }
@@ -167,14 +164,12 @@ broto-pet {
   --pet-paper: var(--superficie);
   display: inline-block;
   line-height: 0;
-  /* camada própria: um Broto animado não obriga a página a repintar os outros (filtros e chapéu) */
   will-change: transform;
 }
 .carregando {
   flex: 1;
 }
 
-/* ---- botões e controles */
 .botao,
 .botao:hover {
   text-decoration: none;
@@ -465,7 +460,6 @@ button.avatar-pessoa {
   cursor: pointer;
 }
 
-/* ---- casca: trilho · lista · conteúdo */
 .casca {
   display: flex;
   height: 100%;
@@ -735,7 +729,6 @@ kbd {
   display: none;
 }
 
-/* ---- páginas */
 .pagina {
   flex: 1;
   min-width: 0;
@@ -854,7 +847,6 @@ kbd {
   margin-top: 8px;
 }
 
-/* ---- entrar: o fundo e o cartão estão em entrada.css */
 .entrar-local {
   display: flex;
   flex-direction: column;
@@ -865,7 +857,6 @@ kbd {
   justify-content: center;
 }
 
-/* ---- início */
 .pedido {
   display: flex;
   align-items: center;
@@ -1000,7 +991,6 @@ kbd {
   font-variant-numeric: tabular-nums;
 }
 
-/* ---- conversa */
 .conversa {
   flex: 1;
   min-width: 0;
@@ -1174,7 +1164,6 @@ kbd {
   background: none;
   padding: 0;
 }
-/* tabelas nas mensagens: rolam de lado quando não cabem, sem empurrar a conversa */
 .texto .tabela-md {
   max-width: 100%;
   overflow-x: auto;
@@ -1548,7 +1537,6 @@ kbd {
   color: var(--texto-suave);
 }
 
-/* ---- perfil do agente */
 .perfil-topo {
   display: flex;
   align-items: center;
@@ -1638,7 +1626,6 @@ kbd {
   border-color: var(--texto);
 }
 
-/* ---- novo agente */
 .fundo-modal {
   position: fixed;
   inset: 0;
@@ -1783,7 +1770,6 @@ kbd {
   gap: 14px;
 }
 
-/* ---- busca ⌘K */
 .busca {
   width: min(560px, 100%);
   align-self: flex-start;
@@ -1837,7 +1823,6 @@ kbd {
   padding: 12px;
 }
 
-/* ---- trabalho */
 .tabela {
   background: var(--superficie);
   border: 1px solid var(--linha);
@@ -1982,7 +1967,6 @@ kbd {
   margin-top: 6px;
 }
 
-/* ---- configurações */
 .ajustes {
   flex: 1;
   display: flex;
@@ -2093,7 +2077,6 @@ kbd {
   background: var(--ia);
 }
 
-/* barra de uso contra um teto (ui/BarraUso): cor pelo papel, estado também em texto */
 .barra-uso-caixa {
   display: flex;
   flex-direction: column;
@@ -2160,9 +2143,6 @@ kbd {
   }
 }
 
-/* ---- telas estreitas: um layout de celular, não um desktop espremido */
-
-/* ---- galeria de agentes: mascotes grandes, um palco por agente */
 .galeria {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
@@ -2299,7 +2279,6 @@ kbd {
   vertical-align: -1px;
 }
 
-/* ---- início: o time em uma faixa */
 .pedido-atalhos {
   margin: -6px 0 18px;
 }
@@ -2369,7 +2348,6 @@ kbd {
   white-space: nowrap;
 }
 
-/* ---- biblioteca */
 .filtros-linha input[type="search"] {
   flex: 1;
   max-width: 420px;
@@ -2459,7 +2437,6 @@ kbd {
   color: var(--texto-fraco);
 }
 
-/* ---- loja */
 .loja-secao {
   margin-bottom: 30px;
 }
@@ -2515,7 +2492,6 @@ kbd {
   overflow: hidden;
 }
 
-/* ---- memória */
 .lista-memorias {
   list-style: none;
   margin: 0;
@@ -2584,7 +2560,6 @@ kbd {
   justify-content: center;
 }
 
-/* ---- atalhos */
 .modal-estreito {
   width: min(460px, 100%);
 }
@@ -2623,7 +2598,6 @@ kbd {
   color: var(--texto-suave);
 }
 
-/* ---- uso e custo */
 .grade-numeros.tres {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
@@ -2690,7 +2664,6 @@ kbd {
   user-select: all;
 }
 
-/* ---- apps (conexões por MCP) */
 .icone-app {
   --cor-app: var(--ia);
   flex: none;
@@ -3058,7 +3031,6 @@ kbd {
   flex: none;
 }
 
-/* ---- o Broto vivo: interação, balões, personalidade */
 .broto-interativo {
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -3075,7 +3047,6 @@ kbd {
   line-height: 1.35;
   box-shadow: 0 6px 18px rgb(0 0 0 / 0.12);
 }
-/* a seta só no balão de fala do Broto; o balão de menu (.balao em molde.css) não tem seta */
 .balao-cima::after,
 .balao-pontos::after {
   content: "";
@@ -3160,7 +3131,6 @@ kbd {
   }
 }
 
-/* ---- wiki */
 .wiki {
   display: grid;
   grid-template-columns: 260px minmax(0, 1fr);
@@ -3364,7 +3334,6 @@ kbd {
   margin-top: 0;
 }
 
-/* ---- caixa de entrada */
 .caixa-lista {
   list-style: none;
   margin: 0 0 22px;
@@ -3505,7 +3474,6 @@ kbd {
   }
 }
 
-/* caixa de entrada própria (ADR 0086): o que espera você em cima, com a ação ali mesmo */
 .caixa-pede {
   border: 1px solid color-mix(in srgb, var(--atencao) 35%, var(--linha));
   background: color-mix(in srgb, var(--atencao) 5%, transparent);
@@ -3555,7 +3523,6 @@ kbd {
   color: var(--texto-suave);
 }
 
-/* ---- cérebro (a wiki com tipos, revisão, saúde e regras) */
 .cerebro .wiki-indice {
   gap: 12px;
 }
@@ -4016,7 +3983,6 @@ kbd {
   }
 }
 
-/* ---- autonomia: modos, regras, efeito, presets */
 .ef-permitir {
   --ef: var(--pronto);
   color: var(--pronto);
@@ -4330,7 +4296,6 @@ kbd {
   }
 }
 
-/* ---- pedidos entre agentes */
 .cartao-delegacao {
   display: flex;
   align-items: center;
@@ -4497,7 +4462,6 @@ kbd {
   margin: 6px 0;
 }
 
-/* ---- pessoas: o que cada um vê */
 .visao-pessoa {
   display: inline-flex;
   align-items: center;
@@ -4536,7 +4500,6 @@ kbd {
   }
 }
 
-/* ---- SSO */
 .sso-campo input {
   flex: 1;
   min-width: 0;
@@ -4604,7 +4567,6 @@ kbd {
   gap: 5px;
 }
 
-/* ---- carregando e erro de carga (Esqueleto, Falha) */
 .esqueleto {
   display: flex;
   flex-direction: column;
@@ -4652,7 +4614,6 @@ kbd {
   margin-bottom: 8px;
 }
 
-/* Contas de IA (Configurações › Contas de IA) */
 .contas-ia {
   list-style: none;
   margin: 0;
@@ -4714,7 +4675,6 @@ kbd {
   }
 }
 
-/* Modelos neste computador (Configurações › Contas de IA, #254) */
 .modelos-locais {
   margin-top: 20px;
 }
@@ -4862,7 +4822,6 @@ kbd {
   }
 }
 
-/* Segurar para aprovar (ação que não volta) */
 .segurar-bloco {
   display: inline-flex;
   flex-direction: column;
@@ -4928,7 +4887,6 @@ kbd {
   opacity: 1;
 }
 
-/* Saúde do servidor: cartão e linha de estado (#482). Só desktop. */
 .saude-cartao {
   background: var(--superficie);
   border: 1px solid var(--linha);
@@ -5002,7 +4960,6 @@ kbd {
   flex: none;
 }
 
-/* ---- entrar: painel do servidor e da máquina */
 .painel-servidor {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -5048,7 +5005,6 @@ kbd {
   white-space: nowrap;
 }
 
-/* o servidor numa linha só, no login; os detalhes abrem embaixo */
 .painel-servidor-resumo {
   font-size: 12.5px;
   color: var(--texto-suave);
@@ -5099,7 +5055,6 @@ kbd {
   margin-top: 4px;
 }
 
-/* Configurações > Broto (#789) */
 .previa-broto {
   display: flex;
   align-items: center;
@@ -5131,7 +5086,6 @@ kbd {
   gap: 8px;
   justify-content: flex-start;
 }
-/* Chips em largura total, abaixo do título, alinhados à esquerda */
 .linha-ajuste:has(> .escolha-broto) {
   flex-direction: column;
   align-items: stretch;
@@ -5167,14 +5121,12 @@ kbd {
   border-radius: 50%;
 }
 
-/* Agentes › Aparência (#907): campo da cor livre */
 .campo-hex {
   width: 7.5rem;
   font-variant-numeric: tabular-nums;
   font-family: var(--fonte-mono, ui-monospace, monospace);
 }
 
-/* Adicionar conta › Conta Claude: os dois passos do login da Anthropic */
 .passos-entrada {
   margin: 0;
   padding-left: 20px;
@@ -5195,7 +5147,6 @@ kbd {
   overflow-wrap: anywhere;
 }
 
-/* Configurações › Apps: entrada da loja, conectados, detalhe, loja e acesso dos agentes */
 .loja-entrada {
   display: flex;
   align-items: center;
@@ -5455,7 +5406,6 @@ kbd {
   overflow-wrap: anywhere;
 }
 
-/* Configurações › IA e uso: contas, ordem de uso e quem pensa */
 .linha-conta {
   display: flex;
   align-items: center;
@@ -5530,7 +5480,6 @@ kbd {
   margin: 0;
 }
 
-/* Novo agente: o Broto sorteado e a escolha de chapéu */
 .novo-previa {
   display: flex;
   flex-direction: column;
@@ -5571,7 +5520,6 @@ kbd {
   background: var(--superficie);
 }
 
-/* Pergunta do agente e "falou em" */
 .form-pergunta {
   display: flex;
   flex-direction: column;
@@ -5613,7 +5561,6 @@ kbd {
   color: var(--texto);
 }
 
-/* Apps › Integrações */
 .onde-chamam {
   margin-bottom: 24px;
   padding: 14px 16px;
@@ -5651,7 +5598,6 @@ kbd {
   color: var(--texto-suave);
 }
 
-/* mensagens achadas no ⌘K (ADR 0067): o trecho com os achados marcados */
 .busca .trecho-busca {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -5664,7 +5610,6 @@ kbd {
   padding: 0 1px;
 }
 
-/* prévia de um link nas mensagens (ADR 0063): site, título e descrição, sem imagem */
 .previa-link {
   display: grid;
   gap: 2px;
@@ -5675,7 +5620,6 @@ kbd {
   border-radius: 8px;
 }
 
-/* anexos (ADR 0068): na mensagem e no campo antes de enviar */
 .anexo-imagem {
   display: block;
   margin-top: 6px;
@@ -5726,7 +5670,6 @@ kbd {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-/* cartão de opções no fim de uma resposta (ADR 0064) */
 .cartao-escolhas {
   margin: 6px 0 0;
   padding: 10px 12px 8px;
@@ -5805,7 +5748,6 @@ kbd {
   color: var(--texto-suave);
 }
 
-/* cor do workspace nos ajustes (ADR 0066) */
 .escolha-cor {
   display: flex;
   flex-wrap: wrap;
@@ -5900,7 +5842,6 @@ kbd {
   text-decoration: none;
 }
 
-/* Telegram nas integrações (ADR 0071) */
 .secao-telegram {
   margin-bottom: 20px;
 }
@@ -5919,7 +5860,6 @@ kbd {
   margin: 4px 0 8px;
 }
 
-/* fundo das conversas (ADR 0070): só atrás das mensagens, sempre discreto */
 .fundo-conversa[data-fundo="pontos"] {
   background-image: radial-gradient(
     color-mix(in srgb, var(--fundo-cor) 22%, transparent) 1.2px,
@@ -5958,7 +5898,6 @@ kbd {
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg transform='translate(18 18)'%3E%3Ccircle cx='0' cy='-6' r='5'/%3E%3Ccircle cx='5.7' cy='-1.9' r='5'/%3E%3Ccircle cx='3.5' cy='4.9' r='5'/%3E%3Ccircle cx='-3.5' cy='4.9' r='5'/%3E%3Ccircle cx='-5.7' cy='-1.9' r='5'/%3E%3Ccircle cx='0' cy='0' r='5'/%3E%3C/g%3E%3Cg transform='translate(54 54) rotate(36)'%3E%3Ccircle cx='0' cy='-4' r='3.4'/%3E%3Ccircle cx='3.8' cy='-1.2' r='3.4'/%3E%3Ccircle cx='2.4' cy='3.2' r='3.4'/%3E%3Ccircle cx='-2.4' cy='3.2' r='3.4'/%3E%3Ccircle cx='-3.8' cy='-1.2' r='3.4'/%3E%3Ccircle cx='0' cy='0' r='3.4'/%3E%3C/g%3E%3C/svg%3E")
     0 0 / 72px 72px repeat;
 }
-/* com fundo, a bolha de quem não sou eu ganha a sombra leve dos cartões para não se perder */
 .fundo-conversa:not([data-fundo="nenhum"]) .linha-msg .bolha {
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
 }
@@ -6025,7 +5964,6 @@ kbd {
   outline-offset: 2px;
 }
 
-/* rotina sugerida ao conectar um app (ADR 0069) */
 .rotina-sugerida {
   display: grid;
   gap: 10px;
@@ -6070,7 +6008,6 @@ kbd {
   margin: 0;
 }
 
-/* parear celular por QR (#481) */
 .parear-qr {
   display: grid;
   justify-items: start;
@@ -6094,7 +6031,6 @@ kbd {
   background: var(--superficie);
 }
 
-/* imagem entregue pelo agente (ADR 0074): aparece na resposta, com a origem embaixo */
 .imagem-entregue {
   display: inline-grid;
   gap: 4px;
@@ -6122,7 +6058,6 @@ kbd {
   white-space: nowrap;
 }
 
-/* imagem entregue pelo agente (ADR 0074): aparece na resposta, com a origem embaixo */
 .imagem-entregue {
   display: inline-grid;
   gap: 4px;
@@ -6150,7 +6085,6 @@ kbd {
   white-space: nowrap;
 }
 
-/* enquete do agente (ADR 0078) */
 .cartao-enquete {
   margin: 6px 0 0;
   padding: 10px 12px 8px;
@@ -6237,7 +6171,6 @@ kbd {
   opacity: 0.75;
 }
 
-/* mensagens de voz (ADR 0077) */
 .gravando {
   flex: 1;
   display: flex;
@@ -6279,7 +6212,6 @@ kbd {
   background: var(--elevada);
   color: var(--texto);
 }
-/* ditando: o tempo ao lado do campo, que segue à vista com o texto chegando */
 .ditando {
   flex: none;
   display: inline-flex;
@@ -6320,7 +6252,6 @@ kbd {
   padding: 10px 12px;
 }
 
-/* enviar depois: o relógio ao lado de Enviar, os horários prontos e a lista do que vai sair */
 .campo-enviar.campo-agendar {
   background: transparent;
   color: var(--texto-suave);
@@ -6384,7 +6315,6 @@ kbd {
   white-space: nowrap;
 }
 
-/* ícone liso de perfil: a forma na cor do agente, o fundo na mesma cor bem mais clara */
 .icone-perfil {
   display: block;
   flex: none;
@@ -6447,8 +6377,6 @@ fieldset.escolha-cor {
   outline-offset: 2px;
 }
 
-/* ---- Reuniões: um bloco de notas, a transcrição escondida numa pílula, as notas da IA no fim */
-/* sem o respiro de baixo da página: a barra de perguntas encosta no fim da tela e o texto some por baixo dela */
 .pagina.pagina-reunioes,
 .pagina.pagina-reuniao {
   padding-bottom: 0;
@@ -6557,7 +6485,6 @@ fieldset.escolha-cor {
   font-size: 9px;
 }
 
-/* agenda */
 .agenda-ligar {
   display: flex;
   flex-wrap: wrap;
@@ -6642,7 +6569,6 @@ fieldset.escolha-cor {
   color: var(--texto-fraco);
 }
 
-/* a folha da reunião */
 .pagina-reuniao {
   display: flex;
   justify-content: center;
@@ -6719,7 +6645,6 @@ a.meta-chip:hover {
   outline: none;
   box-shadow: none;
 }
-/* a folha e o título são texto corrido: sem caixa nem sombra de campo, nem com foco */
 .folha:not(.moldura):focus,
 .reuniao-titulo:focus {
   box-shadow: none;
@@ -6776,7 +6701,6 @@ a.meta-chip:hover {
   gap: 10px;
 }
 
-/* as notas da IA: o que é seu em destaque, o que a IA completou mais suave */
 .notas-ia {
   font-size: 16px;
   line-height: 1.65;
@@ -6814,7 +6738,6 @@ a.meta-chip:hover {
 .linha-nota:focus-within {
   background: var(--elevada);
 }
-/* o botão da fonte: some até passar o mouse; pelo teclado, aparece ao focar */
 .ver-fonte {
   display: inline-grid;
   place-items: center;
@@ -6858,7 +6781,6 @@ a.meta-chip:hover {
   margin-bottom: 2px;
 }
 
-/* embaixo: a pílula da gravação ou a barra de perguntas */
 .barra-inferior {
   position: sticky;
   bottom: 0;
@@ -6868,7 +6790,6 @@ a.meta-chip:hover {
   gap: 8px;
   margin-top: 32px;
   padding: 28px 0 16px;
-  /* o texto some por baixo, em vez de bater nos botões */
   background: linear-gradient(to bottom, transparent, var(--fundo) 45%);
   pointer-events: none;
 }
@@ -7045,7 +6966,6 @@ a.meta-chip:hover {
   flex: none;
 }
 
-/* a transcrição, num painel ao lado (filho da página: vence o largura 100% de .pagina > *) */
 .pagina > .painel-transcricao {
   position: fixed;
   top: 52px;
@@ -7132,7 +7052,6 @@ a.meta-chip:hover {
   }
 }
 
-/* fora da reunião, gravando: a pílula que leva de volta */
 .lembrete-reuniao {
   position: fixed;
   left: 50%;
@@ -7153,7 +7072,6 @@ a.meta-chip:hover {
   cursor: pointer;
 }
 
-/* uma reunião da agenda vai começar */
 .aviso-reuniao {
   display: flex;
   flex-wrap: wrap;
@@ -7203,7 +7121,6 @@ a.meta-chip:hover {
   }
 }
 
-/* apps: o aviso de ferramentas que mudaram e o interruptor de leitura de cada uma */
 .aviso-linha {
   margin: 0 0 8px;
   padding: 8px 12px;
@@ -7219,7 +7136,6 @@ a.meta-chip:hover {
   margin-left: 6px;
 }
 
-/* servidor: o que ocupa o disco */
 .ocupacao-servidor {
   list-style: none;
   margin: 0 0 12px;
@@ -7234,14 +7150,12 @@ a.meta-chip:hover {
   font-variant-numeric: tabular-nums;
 }
 
-/* sem permissão: o valor aparece, mas o controle não convida a clicar */
 .segmentado:disabled button,
 .interruptor:disabled {
   cursor: not-allowed;
   opacity: 0.55;
 }
 
-/* configurações: a seção que o cargo não abre */
 .vazio-ajustes {
   padding: 40px 0;
   max-width: 420px;
@@ -7251,7 +7165,6 @@ a.meta-chip:hover {
   font-size: 18px;
 }
 
-/* configurações: a busca no topo da navegação, a visão geral e os passos para ficar pronto */
 .busca-ajustes {
   width: 100%;
   box-sizing: border-box;
@@ -7356,7 +7269,6 @@ a.meta-chip:hover {
   white-space: nowrap;
 }
 
-/* onde o broto roda: um bloco por lugar */
 .lista-onde {
   display: grid;
   gap: 14px;
@@ -7418,7 +7330,6 @@ a.meta-chip:hover {
   font-size: 13px;
 }
 
-/* o que os agentes fizeram por uma conexão */
 .titulo-com-acao {
   display: flex;
   align-items: center;
@@ -7485,7 +7396,6 @@ a.meta-chip:hover {
   font-size: 13px;
 }
 
-/* as notas da reunião como dado: próximos passos, mudar com diferença, versões, antes da reunião */
 .acoes-reuniao {
   margin: 18px 0 8px;
 }

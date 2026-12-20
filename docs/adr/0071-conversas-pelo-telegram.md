@@ -28,6 +28,8 @@ ou numa VPS sem domínio não manda notificação para o celular.
      ele.
    - Ligar o mesmo chat de novo troca a ligação.
    - Um chat que ninguém ligou recebe só o caminho para ligar.
+   - Só chat privado conta. Mensagem e botão vindos de grupo ou canal são ignorados, sem
+     resposta: lá qualquer pessoa pode escrever ou apertar em nome de quem ligou.
 4. **Pelas mesmas rotas e permissões do app.**
    - Ligar cria um token pessoal chamado "Telegram" para a pessoa, guardado cifrado.
    - O que ela escreve no chat entra em `POST /conversas/:id/mensagens` com esse token. Valem as
@@ -39,7 +41,8 @@ ou numa VPS sem domínio não manda notificação para o celular.
    - os pedidos de ok das execuções dela, com Aprovar e Recusar, que decidem pela rota de
      aprovações com o mesmo token (`onde: telegram`);
    - pedidos irreversíveis, de chave ou senha (`cofre_pedir`), perguntas (`perguntar`) e ajuda
-     na tela não têm botão: vão com o link para decidir no broto.chat.
+     na tela não têm botão: vão com o link para decidir no broto.chat. O Telegram só aceita
+     botão de link com https; sem https, o endereço vai no texto.
 
 ## Consequências
 

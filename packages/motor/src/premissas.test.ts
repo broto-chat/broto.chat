@@ -121,6 +121,33 @@ describe('modo automático', () => {
     expect(db.execucao(e.id)?.passos.some((x) => x.texto.includes('barrado pelo verificador'))).toBe(true)
   })
 
+  test('o verificador por modelo vê só o pedido e a ação, nunca o que as ferramentas devolveram', async () => {
+    const permite = fala('PERMITIR: pedido')
+    const prov = roteiro([
+      chama('rodar_comando', { comando: 'echo DEVOLVIDO_$((40+2))' }),
+      permite,
+      chama('rodar_comando', { comando: 'echo fim' }),
+      permite,
+      fala('pronto'),
+    ])
+    const { db, w, motor, agente, pede } = cena(prov)
+    const ajustes = db.workspace(w.id)?.ajustes
+    if (!ajustes) throw new Error('sem workspace')
+    db.atualizaWorkspace(w.id, { ajustes: { autonomia: { ...ajustes.autonomia, verificador: 'modelo' } } })
+    db.atualizaAgente(agente.id, { autonomia: { modo: 'automatico', regras: [], temporario: null } })
+    const e = pede('rode os dois comandos')
+    await motor.ocioso()
+    expect(db.execucao(e.id)?.estado).toBe('pronta')
+    const doAgente = prov.pedidos.filter((p) => p.ferramentas.length > 0)
+    const doVerificador = prov.pedidos.filter((p) => p.ferramentas.length === 0)
+    expect(doVerificador).toHaveLength(2)
+    expect(JSON.stringify(doAgente.at(-1)?.turnos)).toContain('DEVOLVIDO_42')
+    for (const p of doVerificador) {
+      expect(p.turnos).toHaveLength(1)
+      expect(JSON.stringify(p.turnos)).not.toContain('DEVOLVIDO_42')
+    }
+  })
+
   test('três bloqueios seguidos viram pedido de ok, sem travar o agente', async () => {
     const prov = roteiro([chama('rodar_comando', { comando: 'rm -rf /' })])
     const { db, w, motor, agente, pede } = cena(prov)

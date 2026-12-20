@@ -50,3 +50,12 @@ Um processo iniciado com chaves do cofre podia imprimir uma delas, e o aviso da 
 que recebeu (e se levou o GitHub do time), a vigia também, e toda leitura da saída (o aviso e
 `processo_ver`) passa pela máscara. Depois de um reinício, os valores são buscados de novo pelo
 nome; sem conseguir, a saída fica retida e o aviso diz isso, em vez de mostrar uma chave.
+
+## Adendo (2026-12-19): detalhes do gerente
+
+- A saída junta stdout e stderr no mesmo log. Passou de 20 MB, o log para de crescer com um aviso
+  no fim e o processo continua rodando: o disco não enche com um log infinito.
+- O grupo próprio é para parar derrubar o comando e tudo o que ele abriu (npm, node, esbuild).
+- O `estado.json` guarda os 40 processos mais novos; os logs dos mais antigos continuam na pasta.
+- As portas vêm da saída (`localhost:3000`, `0.0.0.0:8080`, `port 5173`, `porta 4000`), só entre
+  80 e 65535, e ficam gravadas no estado quando mudam.

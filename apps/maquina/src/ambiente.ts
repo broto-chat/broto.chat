@@ -1,15 +1,9 @@
-/**
- * O ambiente dos comandos do agente na máquina (ADR 0082): a pasta dele como HOME, com o que ele
- * instala para si (npm -g, pip --user, bun) no PATH, e o que a máquina já tem, contado ao servidor
- * para o agente saber o que pode usar sem tentar às cegas.
- */
 import { spawnSync } from 'node:child_process'
 import { join } from 'node:path'
 import { ambienteSeguro } from '@broto/tipos'
 
 export function ambienteDoAgente(o: {
   pasta: string
-  /** o computador da pessoa: o HOME e o PATH continuam os dela */
   computador: boolean
   display: number | null
   extra?: Record<string, string> | undefined
@@ -19,19 +13,16 @@ export function ambienteDoAgente(o: {
   if (!o.computador) {
     const globais = join(o.pasta, '.npm-global')
     proprio.HOME = o.pasta
-    // npm i -g sem root: os pacotes globais de cada agente ficam na pasta dele
     proprio.NPM_CONFIG_PREFIX = globais
     proprio.PATH = [
       join(globais, 'bin'),
       join(o.pasta, '.local', 'bin'),
       join(o.pasta, '.bun', 'bin'),
-      // o que o time instalou uma vez só, na pasta compartilhada deste computador
       join(o.pasta, 'compartilhada', '.ferramentas', 'bin'),
       base.PATH,
     ]
       .filter(Boolean)
       .join(':')
-    // pnpm e yarn pelo corepack sem a pergunta de download, que travaria o comando
     proprio.COREPACK_ENABLE_DOWNLOAD_PROMPT = '0'
   }
   return {
@@ -52,7 +43,6 @@ const versao = (cmd: string, args: string[], padrao: RegExp) => {
   }
 }
 
-/** O que esta máquina já tem para o agente, como "node 22.11", "pnpm", "sudo apt". */
 export function programasInstalados(): string[] {
   if (process.platform === 'win32') return []
   const achados: string[] = []
@@ -64,7 +54,6 @@ export function programasInstalados(): string[] {
   if (py !== null) achados.push(py ? `python3 ${py}` : 'python3')
   if (tem('pip3') || tem('pip')) achados.push('pip')
   for (const n of ['git', 'gcc', 'make', 'docker', 'go', 'cargo', 'java', 'brew']) if (tem(n)) achados.push(n)
-  // o agente instala pacotes do sistema: como root direto, ou com sudo sem senha
   if (tem('apt-get')) {
     if (process.getuid?.() === 0) achados.push('apt (root)')
     else if (tem('sudo') && spawnSync('sudo', ['-n', 'true'], { timeout: 3000 }).status === 0)

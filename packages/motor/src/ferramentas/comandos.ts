@@ -15,6 +15,8 @@ import {
   type RegraContrato,
   validaContrato,
 } from '@broto/tipos/contrato'
+import { acionaVerificador } from '../acionaVerificador'
+import { anotaAutor } from '../autoriaPr'
 import { avisoDeEstouro } from '../comando'
 import {
   abrePrPeloApp,
@@ -28,6 +30,7 @@ import {
   verificaProjeto,
 } from '../contratoProjeto'
 import { stashBarrado } from '../freio'
+import { anotaPushes } from '../pushDoAgente'
 import { lerRemoto } from '../remotoGithub'
 import * as verificador from '../verificarPr'
 import { type Contexto, type Ferramenta, guardaProva, LIMITE, obj, rodaNoAgente, str, texto } from './comum'
@@ -63,6 +66,14 @@ async function verificaNoAgente(ctx: Contexto, pasta: string, comPortoes: boolea
     v.contrato || v.errosDoContrato.length || v.repositorio
       ? verificacoes.anota(ctx.agente.id, ctx.execucao.id, v)
       : 0
+  if (v.repositorio)
+    anotaAutor(ctx.db, 'conferiu', {
+      workspaceId: ctx.agente.workspaceId,
+      repositorio: v.repositorio,
+      agenteId: ctx.agente.id,
+      ramo: v.ramo,
+      patchId: v.patchId ?? null,
+    })
   if (v.contrato || v.errosDoContrato.length)
     ctx.db.registra({
       workspaceId: ctx.agente.workspaceId,
@@ -132,7 +143,18 @@ async function podeJuntar(
   const sensiveis = [...new Set(remoto.pr.arquivos.filter((a) => arquivoDeConfianca(a, principal)))]
   if (sensiveis.length)
     return `O PR não foi juntado: ele altera o que define a confiança do projeto (${sensiveis.slice(0, 5).join(', ')}). Quem altera o contrato não o aprova. ${chamar}`
-  return verificador.faltaVeredito({ repositorio, ramo, nivel, chamar, agente: ctx.agente.id, pr: remoto.pr })
+  const falta = verificador.faltaVeredito({
+    db: ctx.db,
+    workspaceId: ctx.agente.workspaceId,
+    repositorio,
+    ramo,
+    nivel,
+    chamar,
+    agente: ctx.agente.id,
+    pr: remoto.pr,
+  })
+  if (!falta) return null
+  return falta.aciona ? `${falta.motivo} ${acionaVerificador(ctx, falta.aciona)}` : falta.texto
 }
 
 const numeroDoPr = (a: Record<string, unknown>) => {
@@ -161,7 +183,14 @@ export async function portaoAntesDoPr(
     if (onde?.codigo !== 0) return null
     const [raiz = '', sha = '', ramoAtual = '', remoto = ''] = onde.saida.split('\n').map((l) => l.trim())
     const repositorio = repositorioDoRemoto(remoto)
-    if (repositorio && ramoAtual) verificacoes.anotaAutor(repositorio, ramoAtual, ctx.agente.id)
+    if (repositorio)
+      anotaAutor(ctx.db, juntaPeloGh(comando) ? 'pediu_juntar' : 'abriu_pr', {
+        workspaceId: ctx.agente.workspaceId,
+        repositorio,
+        agenteId: ctx.agente.id,
+        ramo: ramoAtual,
+        numero: numeroDoMerge(comando),
+      })
     if (!verificacoes.passouNoCommit(ctx.agente.id, raiz, sha)) {
       const { v, texto: t } = await verificaNoAgente(ctx, pasta, true)
       if (!v.contrato && !v.errosDoContrato.length && !juntaPeloGh(comando)) return null
@@ -173,13 +202,19 @@ export async function portaoAntesDoPr(
   if (abrePrPeloApp(nome)) {
     const repositorio = `${texto(a.owner)}/${texto(a.repo)}`.toLowerCase()
     const ramo = (texto(a.head) || texto(a.branch)).replace(/^[^:]+:/, '')
+    anotaAutor(ctx.db, juntaPeloApp(nome) ? 'pediu_juntar' : 'abriu_pr', {
+      workspaceId: ctx.agente.workspaceId,
+      repositorio,
+      agenteId: ctx.agente.id,
+      ramo,
+      numero: numeroDoPr(a),
+    })
     if (juntaPeloApp(nome)) {
       const raiz = verificacoes.raizDoRamo(ctx.agente.id, repositorio, ramo)
       if (!raiz || !verificacoes.passouNoRamo(ctx.agente.id, repositorio, ramo))
         return `O PR não foi juntado: o broto não viu o verificar_projeto passar no ramo ${ramo || '(sem ramo)'} de ${repositorio}. Rode verificar_projeto na pasta do repositório, corrija o que falhar e tente de novo.`
       return podeJuntar(ctx, raiz, repositorio, numeroDoPr(a), ramo)
     }
-    if (ramo) verificacoes.anotaAutor(repositorio, ramo, ctx.agente.id)
     if (!verificacoes.temContrato(repositorio)) return null
     if (ramo && verificacoes.passouNoRamo(ctx.agente.id, repositorio, ramo)) return null
     return `O PR não foi aberto: ${repositorio} tem contrato do projeto (broto.json) e o ramo ${ramo || '(sem ramo)'} ainda não passou nele. Rode verificar_projeto na pasta do repositório, corrija o que falhar e tente de novo.`
@@ -225,6 +260,7 @@ export const ferramentas: Ferramenta[] = [
       const comando = texto(a.comando)
       const semStash = stashBarrado(comando)
       if (semStash) throw new Error(semStash)
+      await anotaPushes(ctx, comando)
       const bloqueio = await portaoAntesDoPr(ctx, 'rodar_comando', a)
       if (bloqueio) return bloqueio
       const r = await rodaNoAgente(ctx, comando, {
@@ -467,7 +503,13 @@ export const ferramentas: Ferramenta[] = [
         ? repo
         : (await rodaNoAgente(ctx, `git -C ${aspas(espelho)} remote get-url origin`).catch(() => null))?.saida
       const doRemoto = repositorioDoRemoto(origem ?? '')
-      if (doRemoto) verificacoes.anotaAutor(doRemoto, ramo, ctx.agente.id)
+      if (doRemoto)
+        anotaAutor(ctx.db, 'criou_ramo', {
+          workspaceId: ctx.agente.workspaceId,
+          repositorio: doRemoto,
+          agenteId: ctx.agente.id,
+          ramo,
+        })
       return `${r.saida.trim().split('\n').at(-1)}\nTrabalhe em ${destino}. Rode verificar_projeto com pasta "${destino}" antes do PR.`
     },
   },

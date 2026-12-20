@@ -7,24 +7,16 @@ export type JeitoPonteiro =
   | 'brinca-ponteiro'
   | 'ignora-ponteiro'
 
-/** Personalidade de movimento do agente (calculada, nunca guardada). */
 export interface Temperamento {
-  /** segundos entre gestos ociosos: [mínimo, máximo] */
   intervalo: [number, number]
-  /** peso de cada reação ociosa (id → peso); ausente = não usa */
   ociosas: Record<string, number>
-  /** chance de reagir quando o mouse para no card (0 a 1) */
   ponteiro: number
-  /** qual reação de ponteiro prefere */
   jeitoPonteiro: JeitoPonteiro
-  /** troca de reação de evento por uma do jeito dele (ex.: comemora → saltita) */
   troca: Record<string, string>
-  /** chance (0 a 1) de a troca valer; ausente = sempre */
   trocaChance?: Record<string, number>
 }
 
-/** Duração (ms) de cada reação do catálogo, da tabela do briefing da #416. */
-export const DURACAO_REACAO: Record<string, number> = {
+export const DURACAO_REACAO_MS: Record<string, number> = {
   'olha-esquerda': 1600,
   'olha-direita': 1600,
   'olha-cima': 1800,
@@ -55,8 +47,8 @@ export const DURACAO_REACAO: Record<string, number> = {
   carregando: 3000,
 }
 
-/** Gestos que o agendador pode sortear. Duração desconhecida vale 2,5 s. */
-export const duracaoReacao = (id: string) => DURACAO_REACAO[id] ?? 2500
+const DURACAO_DESCONHECIDA_MS = 2500
+export const duracaoReacao = (id: string) => DURACAO_REACAO_MS[id] ?? DURACAO_DESCONHECIDA_MS
 
 type Pesos = Record<string, number>
 interface Base {
@@ -68,8 +60,7 @@ interface Base {
   trocaChance?: Record<string, number>
 }
 
-/** Perfil base por expressão (tabela do briefing da #416). */
-const BASE: Record<(typeof EXPRESSOES_BROTO)[number], Base> = {
+const PERFIL_POR_EXPRESSAO: Record<(typeof EXPRESSOES_BROTO)[number], Base> = {
   neutre: {
     intervalo: [10, 22],
     gestos: ['olha-esquerda', 'olha-direita', 'varre-sala', 'olha-horizonte'],
@@ -138,7 +129,6 @@ const BASE: Record<(typeof EXPRESSOES_BROTO)[number], Base> = {
     ponteiro: 0.2,
     jeito: 'segue-ponteiro',
   },
-  // rostos do mascote que o catálogo ainda não tinha (#917): perfil parecido com o vizinho mais próximo
   surpris: {
     intervalo: [9, 20],
     gestos: ['estica-para-ver', 'olha-cima', 'varre-sala'],
@@ -178,7 +168,6 @@ const BASE: Record<(typeof EXPRESSOES_BROTO)[number], Base> = {
   },
 }
 
-/** FNV-1a de 32 bits: o mesmo texto dá sempre o mesmo número. */
 export function fnv1a(texto: string): number {
   let h = 0x811c9dc5
   for (let i = 0; i < texto.length; i++) {
@@ -188,7 +177,6 @@ export function fnv1a(texto: string): number {
   return h >>> 0
 }
 
-/** Gerador pseudoaleatório estável (mulberry32) a partir de uma semente. */
 export function aleatorioDe(semente: number): () => number {
   let a = semente >>> 0
   return () => {
@@ -204,11 +192,6 @@ export const MIN_OCIOSAS = 3
 
 const memo = new Map<string, Temperamento>()
 
-/**
- * Temperamento do agente: o perfil base da expressão, com variação estável pelo id
- * (intervalo ±20%, pesos ±30%, zera até 2 gestos), nunca com menos de 3 gestos.
- * Puro e memorizado: o mesmo (id, expressão) devolve o mesmo objeto.
- */
 export function temperamento(agenteId: string, expressao?: string): Temperamento {
   const chave = `${agenteId}\u0000${expressao ?? ''}`
   const guardado = memo.get(chave)
@@ -216,7 +199,7 @@ export function temperamento(agenteId: string, expressao?: string): Temperamento
   const exp = (EXPRESSOES_BROTO as readonly string[]).includes(expressao ?? '')
     ? (expressao as (typeof EXPRESSOES_BROTO)[number])
     : 'neutre'
-  const base = BASE[exp]
+  const base = PERFIL_POR_EXPRESSAO[exp]
   const rnd = aleatorioDe(fnv1a(chave))
   const pesos: Pesos = {}
   for (const id of base.gestos) pesos[id] = 0.7 + rnd() * 0.6
@@ -239,16 +222,11 @@ export function temperamento(agenteId: string, expressao?: string): Temperamento
   return t
 }
 
-/** Intervalo sorteado (ms) entre dois gestos ociosos. */
 export function intervaloMs(t: Temperamento, aleatorio: () => number): number {
   const [min, max] = t.intervalo
   return (min + aleatorio() * (max - min)) * 1000
 }
 
-/**
- * Sorteia o próximo gesto pelos pesos, sem repetir os dois últimos
- * (a menos que sobrem menos de 2 opções). `aleatorio` devolve números em [0, 1).
- */
 export function sorteia(t: Temperamento, ultimas: readonly string[], aleatorio: () => number): string {
   const evitar = ultimas.slice(-2)
   const todas = Object.entries(t.ociosas)
@@ -263,7 +241,6 @@ export function sorteia(t: Temperamento, ultimas: readonly string[], aleatorio: 
   return (opcoes[opcoes.length - 1] as [string, number])[0]
 }
 
-/** Aplica a troca do temperamento a uma reação de evento (`aleatorio` decide a chance). */
 export function trocaReacao(t: Temperamento, reacao: string, aleatorio: () => number = Math.random): string {
   const alvo = t.troca[reacao]
   if (!alvo) return reacao

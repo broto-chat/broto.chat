@@ -16,7 +16,6 @@ export async function confereSenha(senha: string, h: string) {
   return Bun.password.verify(senha, h).catch(() => false)
 }
 
-/** "Chrome no macOS": o nome da sessão na lista, a partir do navegador. */
 export function nomeDoNavegador(ua: string) {
   const nav = /Edg\//.test(ua)
     ? 'Edge'
@@ -65,10 +64,6 @@ export function abreSessao(
   })
 }
 
-/**
- * Sessão do app de celular: o mesmo tipo de sessão do navegador, mas o valor vai no cabeçalho
- * (Authorization: Bearer brs_...) e fica no cofre do aparelho, sem cookie.
- */
 export function abreSessaoDoApp(db: Banco, pessoa: Pessoa, duracaoMs: number, nome: string) {
   const token = `brs_${Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64url')}`
   db.criaSessao(hash(token), pessoa.id, duracaoMs, 'navegador', nome)
@@ -94,21 +89,16 @@ export function fechaSessao(c: Context, db: Banco) {
   deleteCookie(c, COOKIE, { path: '/' })
 }
 
-// ---- tokens pessoais (CLI e scripts): "Authorization: Bearer brt_..."
-
 export function novoTokenPessoal() {
   return `brt_${Buffer.from(crypto.getRandomValues(new Uint8Array(24))).toString('base64url')}`
 }
 
 export const hashDoToken = hash
 
-/** O hash da sessão deste pedido (para marcar "esta sessão" na lista). */
 export function hashDaSessao(c: Context) {
   const token = sessaoDoApp(c) ?? getCookie(c, COOKIE)
   return token ? hash(token) : null
 }
-
-// ---- dois fatores: TOTP (RFC 6238), 6 dígitos, 30 segundos, HMAC-SHA1
 
 const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
 
@@ -143,11 +133,6 @@ export function codigoTotp(segredo: string, t = Date.now()) {
   return String(n % 1_000_000).padStart(6, '0')
 }
 
-/**
- * O passo (janela de 30 s) em que o código vale, ou null. Aceita o passo anterior, o atual e o
- * seguinte (relógios um pouco fora). Só aceita passo depois de `ultimo`: código já usado não
- * entra de novo (RFC 6238, seção 5.2).
- */
 export function passoTotp(segredo: string, codigo: string, t = Date.now(), ultimo: number | null = null) {
   const c = codigo.replace(/\s/g, '')
   if (!/^\d{6}$/.test(c)) return null
@@ -159,7 +144,6 @@ export function passoTotp(segredo: string, codigo: string, t = Date.now(), ultim
   return null
 }
 
-/** Aceita o código atual e o do passo anterior e seguinte (relógios um pouco fora). */
 export function confereTotp(segredo: string, codigo: string, t = Date.now()) {
   return passoTotp(segredo, codigo, t) !== null
 }

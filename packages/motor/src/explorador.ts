@@ -1,9 +1,3 @@
-/**
- * O explorador: abre as telas do mapa de funções num Chrome sem tela, tira prints (claro e escuro,
- * computador e celular), junta os erros do console e, com cliques, usa a tela como uma pessoa usaria
- * e vê o que quebra. Só usa APIs que o Bun e o Node 22 têm, para rodar no servidor, no CI e na
- * máquina do agente, levado como um arquivo só.
- */
 import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -18,13 +12,10 @@ export interface OpcoesExplorador {
   endereco: string
   funcoes: FuncaoExplorada[]
   saida: string
-  /** raiz para endereço de arquivo relativo */
   raiz?: string
   antesDeAbrir?: string
-  /** quantos cliques por tela além do print; 0 só tira prints */
   cliques?: number
   chrome?: string
-  /** abre o Chrome sem o sandbox do sistema: no CI do GitHub e como root ele não abre com o sandbox */
   semSandbox?: boolean
 }
 
@@ -42,7 +33,6 @@ const LARGURAS = [
 ] as const
 const TEMAS = ['claro', 'escuro'] as const
 
-/** O que nunca se clica explorando: o que apaga, paga, envia ou sai. */
 export const NAO_CLICAR =
   /apagar|excluir|remover|deletar|delete|remove|destroy|sair|logout|log out|sign out|desconectar|disconnect|pagar|pay\b|comprar|buy|purchase|assinar|subscribe|enviar|send|publicar|publish|deploy|desfazer|cancelar|cancel|revogar|revoke|arquivar|archive|resetar|reset|zerar|limpar|clear|desativar|disable|desligar|transferir|transfer|convidar|invite|aprovar|approve|recusar|reject|restaurar|restore|sobrescrever|overwrite|confirmar|confirm/i
 
@@ -88,7 +78,6 @@ export class Cdp {
     this.ouvintes.set(evento, [...(this.ouvintes.get(evento) ?? []), f])
   }
 
-  /** O próximo evento com esse nome, ou nada depois de ms. */
   proximo(evento: string, ms: number): Promise<void> {
     return new Promise((ok) => {
       const f = () => {
@@ -175,11 +164,9 @@ export async function abreChrome(binario: string, semSandbox: boolean) {
   }
 }
 
-/** O endereço de uma rota: com {rota} no lugar, ou a rota no fim. */
 export const enderecoDaRota = (endereco: string, rota: string) =>
   endereco.includes('{rota}') ? endereco.replace('{rota}', rota) : `${endereco.replace(/\/$/, '')}${rota}`
 
-/** Script que acha o que dá para clicar na tela, em ordem estável, sem o que apaga, paga ou envia. */
 const ACHA_CLICAVEIS = `(() => {
   const nao = ${NAO_CLICAR.toString()}
   const vis = (el) => { const r = el.getBoundingClientRect(); return r.width > 4 && r.height > 4 && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth }
@@ -215,7 +202,6 @@ export async function explora(o: OpcoesExplorador): Promise<Tiro[]> {
     cdp.em('Log.entryAdded', (p) => {
       const e = p.entry as { level: string; text: string; url?: string }
       if (e.level !== 'error') return
-      // recurso de outro endereço que não carregou é da rede de quem roda, não da tela
       if (e.url && /^https?:/.test(e.url) && !e.url.startsWith(base.split('#')[0] as string)) return
       erros.push(`log: ${e.text}${e.url ? ` (${e.url})` : ''}`.slice(0, 300))
     })
@@ -255,7 +241,6 @@ export async function explora(o: OpcoesExplorador): Promise<Tiro[]> {
           const arquivo = join(o.saida, `${f.id}-${t.nome}-${tema}.png`)
           writeFileSync(arquivo, Buffer.from(data, 'base64'))
           const daTela = [...erros]
-          // os cliques: uma vez por função, no computador e no claro
           if ((o.cliques ?? 0) > 0 && t.nome === 'computador' && tema === 'claro') {
             const { result } = await cdp.envia<{ result: { value: { i: number; texto: string }[] } }>(
               'Runtime.evaluate',
@@ -279,7 +264,6 @@ export async function explora(o: OpcoesExplorador): Promise<Tiro[]> {
   return tiros
 }
 
-/** Na máquina do agente: lê as opções de um arquivo JSON e devolve o resultado em JSON. */
 if (process.argv[2] && process.argv[1] && /explorador\.(ts|mjs|js)$/.test(process.argv[1])) {
   const o = JSON.parse(readFileSync(process.argv[2], 'utf8')) as OpcoesExplorador
   explora(o)

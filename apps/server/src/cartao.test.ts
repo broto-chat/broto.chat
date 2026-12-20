@@ -125,12 +125,12 @@ describe('cartão nativo: servidor', () => {
     const part = s_.db.participantes(conv.id)
     const agente = { id: part.find((x) => x.tipo === 'agente')?.id as string }
     const pessoaId = part.find((x) => x.tipo === 'pessoa')?.id as string
-    const publica = (bruto: unknown) =>
+    const publica = (bruto: unknown, dono = pessoaId) =>
       publicaCartao(s.db, {
         workspaceId: s.ws,
         conversaId: conv.id,
         agenteId: agente.id,
-        pessoaId,
+        pessoaId: dono,
         bruto,
         origem: 'buscado',
       })
@@ -177,11 +177,25 @@ describe('cartão nativo: servidor', () => {
       acaoId: r.cartao.cartao.acoes[0]?.acaoId,
     })
     expect(t.status).toBe(409)
-    const ruim = s.publica({ tipo: 'iframe', titulo: 'x' })
+    const ruim = s.publica({ tipo: 'iframe', titulo: 'Conteudo do cartao ruim' })
     expect(ruim.ok).toBe(false)
     expect(ruim.mensagem.partes).toEqual([])
     expect(ruim.mensagem.texto).toContain('só em texto')
-    expect(s.db.eventos(s.ws, 200).some((e) => e.tipo === 'cartao.recusado')).toBe(true)
+    const recusados = s.db.eventos(s.ws, 200).filter((e) => e.tipo === 'cartao.recusado')
+    expect(recusados).toHaveLength(1)
+    expect(JSON.stringify(recusados)).not.toContain('Conteudo do cartao ruim')
+  })
+
+  test('só a pessoa dona da conversa age no cartão; outra pessoa do workspace recebe 404', async () => {
+    const s = await prepara()
+    const r = s.publica(tabela({ acoes }), 'outra-pessoa')
+    if (!r.ok) throw new Error('esperava cartão')
+    const x = await s.pede('POST', `/cartoes/${r.cartao.id}/acao`, {
+      acaoId: r.cartao.cartao.acoes[1]?.acaoId,
+    })
+    expect(x.status).toBe(404)
+    expect(s.db.cartao(r.cartao.id)?.estado).toBe('aberto')
+    expect(s.db.eventos(s.ws, 200).some((e) => e.tipo === 'cartao.acao')).toBe(false)
   })
 
   test('cartão de outro workspace é 404', async () => {

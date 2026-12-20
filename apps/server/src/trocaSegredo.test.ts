@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { chmodSync, existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { Banco } from '@broto/db'
 import { pastaTemporaria } from '@broto/tipos/temporaria'
@@ -76,6 +76,26 @@ describe('troca do segredo mestre', () => {
     expect(readFileSync(r.guardadoEm, 'utf8').trim()).toBe(NOVO)
     expect(statSync(r.guardadoEm).mode & 0o777).toBe(0o600)
     expect(existsSync(join(dir, 'segredo.novo'))).toBe(false)
+    expect(readdirSync(dir).filter((f) => f.endsWith('.tmp'))).toEqual([])
+  })
+
+  test('troca feita mas sem conseguir gravar o segredo novo: ele fica na reserva, sem aparecer no erro', async () => {
+    const { dir } = await cenario()
+    mkdirSync(join(dir, 'segredo'))
+    writeFileSync(join(dir, 'segredo', 'ocupa'), '')
+    const erro = await trocaSegredo({ dataDir: dir, segredoAntigo: ANTIGO, segredoNovo: NOVO }).catch(
+      (e: Error) => e,
+    )
+    expect(erro).toBeInstanceOf(ErroTroca)
+    expect(String((erro as Error).message)).toContain(join(dir, 'segredo.novo'))
+    expect(String((erro as Error).message)).not.toContain(NOVO)
+    expect(readFileSync(join(dir, 'segredo.novo'), 'utf8').trim()).toBe(NOVO)
+    expect(statSync(join(dir, 'segredo.novo')).mode & 0o777).toBe(0o600)
+    expect(readdirSync(dir).filter((f) => f.endsWith('.tmp'))).toEqual([])
+    const db = new Banco(join(dir, 'broto.db'))
+    const seg = db.sql.query("SELECT valor FROM segredos WHERE nome = 'OPENAI'").get() as { valor: string }
+    expect(await (await criaCifra(NOVO)).decifra(seg.valor)).toBe('sk-token-1')
+    db.fecha()
   })
 
   test('reescreve só a linha BROTO_SECRET do arquivo de ambiente', async () => {
@@ -86,6 +106,7 @@ describe('troca do segredo mestre', () => {
     await trocaSegredo({ dataDir: dir, segredoAntigo: ANTIGO, segredoNovo: NOVO, ambiente: amb })
     expect(readFileSync(amb, 'utf8')).toBe(`PORT=3000\nBROTO_SECRET=${NOVO}\nHOST=0.0.0.0\n`)
     expect(statSync(amb).mode & 0o777).toBe(0o640) // mantém o modo do original
+    expect(existsSync(`${amb}.tmp`)).toBe(false)
   })
 
   test('segredo atual errado: para sem mudar nada', async () => {

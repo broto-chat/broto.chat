@@ -5,7 +5,7 @@ import { useAtributo } from '../../ganchos/dom'
 import { useEvento } from '../../ganchos/evento'
 import { useGuardaRascunhoAoSair, useTrocaDeRascunho } from '../../ganchos/rascunho'
 import { useDepois } from '../../ganchos/tempo'
-import { CampoMensagem } from './Chat'
+import { CampoMensagem } from './CampoMensagem'
 
 type Props = ComponentProps<typeof CampoMensagem> & {
   chave: ChaveRascunho

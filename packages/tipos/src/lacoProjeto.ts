@@ -1,8 +1,3 @@
-/**
- * O laço de um projeto à vista: quanto entra no ramo principal por semana, quanto volta atrás, como
- * o contrato anda e o que falta para os agentes juntarem sozinhos. Os mesmos números que o broto usa
- * para decidir se junta um PR, agora para a pessoa acompanhar se a qualidade segura o volume.
- */
 import { type ContratoProjeto, type NivelConfianca, NOMES_DOS_NIVEIS, PRONTIDAO, prontidao } from './contrato'
 
 export const SEMANAS_DO_LACO = 8
@@ -15,7 +10,6 @@ export interface CommitDoLaco {
 }
 
 export interface SemanaDoLaco {
-  /** início da semana (o mais antigo primeiro na lista) */
   inicio: number
   entregas: number
   reversoes: number
@@ -30,14 +24,11 @@ export interface LacoDoProjeto {
   portoes: number
   regras: number
   semanas: SemanaDoLaco[]
-  /** últimos 30 dias, a mesma janela que decide juntar sozinho */
   entregas: number
   reversoes: number
   verificacoes: { feitas: number; passaram: number }
-  /** se um PR com prova anexada poderia ser juntado sozinho hoje, e o que falta ao laço */
   podeJuntar: boolean
   falta: string[]
-  /** o próximo passo, na ordem segura: regra, limpeza, verificação, e só então automatizar */
   proximoPasso: string
   lidoEm: number
 }
@@ -50,9 +41,7 @@ export interface DadosLaco {
   repositorio: string
   principal: string
   contrato: ContratoProjeto | null
-  /** commits do ramo principal, sem os de junção, mais novo ou mais velho primeiro */
   commits: CommitDoLaco[]
-  /** verificações do contrato deste repositório, mais nova primeiro */
   verificacoes: boolean[]
   agora: number
 }
@@ -101,7 +90,6 @@ export function montaLaco(d: DadosLaco): LacoDoProjeto {
     if (volta) s.reversoes++
   }
   const nivel = d.contrato?.confianca?.nivel ?? 0
-  // a saúde do laço como se o nível permitisse juntar: o nível em si é decisão de uma pessoa
   const r = d.contrato
     ? prontidao(
         Math.max(nivel, 2) as NivelConfianca,

@@ -4,6 +4,7 @@ import { Banco } from '@broto/db'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
 import { criaLog, RegistroErros, semDadosPessoais } from './observabilidade'
+import type { PreviasDeLink } from './previaLink'
 
 const TOKEN = `brt_${'Zz9Yy8Xx'.repeat(5)}`
 
@@ -145,4 +146,39 @@ test('cada conta manda no máximo 30 erros por minuto', async () => {
   expect(passou.status).toBe(429)
   expect(passou.headers.get('retry-after')).toBeTruthy()
   expect(erros.lista(ws).map((e) => e.mensagem)).not.toContain('demais')
+})
+
+test('sem lugar para mais workspaces, sai o que ficou parado há mais tempo', () => {
+  const r = new RegistroErros(100, 2)
+  r.registra('web', { mensagem: 'a1' }, undefined, 'A')
+  r.registra('web', { mensagem: 'b1' }, undefined, 'B')
+  r.registra('web', { mensagem: 'a2' }, undefined, 'A')
+  r.registra('web', { mensagem: 'c1' }, undefined, 'C')
+  expect(r.lista('B')).toHaveLength(0)
+  expect(r.lista('A').map((e) => e.mensagem)).toEqual(['a2', 'a1'])
+  expect(r.lista('C').map((e) => e.mensagem)).toEqual(['c1'])
+})
+
+test('erro 500 numa rota de workspace entra no registro daquele workspace, não no do servidor', async () => {
+  const erros = new RegistroErros()
+  const previas = {
+    previa: async () => {
+      throw new Error('quebrou na prévia')
+    },
+  } as unknown as PreviasDeLink
+  const r = criaApp({
+    config: config({ OLLAMA_URL: 'http://127.0.0.1:1' }),
+    db: new Banco(),
+    cifra: await criaCifra('z'.repeat(32)),
+    log: criaLog('error', 'json', () => {}),
+    erros,
+    previas,
+  })
+  const { cookie, ws } = await entra(r.app)
+  const resposta = await r.app.request(`/api/w/${ws}/previa?url=https://exemplo.com`, { headers: { cookie } })
+  r.encerra()
+  expect(resposta.status).toBe(500)
+  expect(erros.lista(ws)).toHaveLength(1)
+  expect(erros.lista(ws)[0]).toMatchObject({ origem: 'servidor', mensagem: 'quebrou na prévia' })
+  expect(erros.lista()).toHaveLength(0)
 })

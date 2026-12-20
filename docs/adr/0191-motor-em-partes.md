@@ -67,7 +67,9 @@ entre as partes.
 - **Antes de começar.** Conta de IA no limite com hora de volta: a execução espera na fila e quem
   pediu lê um aviso só; trabalho automático com a máquina fora espera calado; segundo plano demais
   entra aos poucos. Agente pausado ou sem verba não começa, mas uma aprovação já dada continua.
-- **A rodada.** As reduções da conversa valem (#561), e sem conseguir lê-las nada passa. Com
+- **A rodada.** As reduções da conversa valem (#561), e sem conseguir lê-las nada passa. A tela da
+  conversa usa o mesmo cálculo de acesso da execução (`escopoDoMotor`), então nunca mostra um acesso
+  que a rodada não terá. Com
   ferramentas demais, as dos conectores ficam adiadas e o modelo as acha pela busca (ADR 0041), que
   só olha o kit já filtrado; nome e descrição de app entram como dado (#526). O que escreve é anotado
   antes de rodar e não se repete numa retomada; o que vem de fora vai limpo e embrulhado como dado.
@@ -75,7 +77,8 @@ entre as partes.
   reserva vem só do item da reserva, validado pelo servidor. O Anthropic recebe todas as ferramentas
   com as adiadas marcadas, para o cache valer. Provedores com programa próprio usam as ferramentas do
   broto pela ponte MCP, e comandos sempre vão pelo broto (ADR 0085). Erro transitório repete no mesmo
-  provedor; limite com hora de volta espera na fila; conta desconectada confere de novo a cada 2
+  provedor; estouro do limite de tempo não repete ali e segue para a reserva ou a fila; limite com
+  hora de volta espera na fila; conta desconectada confere de novo a cada 2
   minutos por até meia hora. A saída do programa nunca vai à conversa, mas o dono acha o motivo no
   relatório de erros. Uma execução pode levar até 3 h em segundo plano; na conversa, o limite de
   sempre.

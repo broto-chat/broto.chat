@@ -1,43 +1,28 @@
-/**
- * Leitor dos eventos dos repositórios que têm rotina do GitHub. Num servidor local o
- * webhook do GitHub não chega; então, a cada minuto, o servidor lê `GET /repos/{repo}/events` com o
- * token do GitHub do time e entrega os fatos novos às rotinas. A primeira leitura de um repositório
- * só marca onde estamos: nada do passado dispara. O ETag poupa a cota (resposta 304 não conta).
- *
- * Só fala com api.github.com, e o repositório passa pela mesma regra estreita das rotinas.
- */
 import { type EventoGithub, leEventoGithub, repoValido } from '@broto/tipos'
 
 const API = 'https://api.github.com'
-/** o GitHub pede pelo menos este intervalo entre leituras da lista de eventos */
 export const INTERVALO_MIN_MS = 60_000
-/** a branch principal é relida de tempos em tempos (muda pouco) */
-const BRANCH_VALE_MS = 6 * 60 * 60_000
+const RELE_A_BRANCH_PRINCIPAL_A_CADA_MS = 6 * 60 * 60_000
 
 interface EstadoRepo {
   etag: string
-  /** o maior id de evento já visto; vazio antes da primeira leitura */
-  ultimo: string
+  maiorIdVisto: string
   proximaEm: number
   branch: string
   branchEm: number
-  /** o último erro, para a tela dizer por que a rotina não dispara */
-  erro: string
-  /** o repositório é público: qualquer pessoa pode escrever o que o agente vai ler */
+  ultimoErro: string
   publico: boolean
 }
 
 export interface OpcoesVigia {
   busca: typeof fetch
-  /** os repositórios com rotina do GitHub ativa, por workspace */
   repos: () => Map<string, Set<string>>
   token: (ws: string) => Promise<string | null>
   entrega: (ws: string, e: EventoGithub) => void
   agora?: () => number
 }
 
-/** Compara ids de evento (números grandes em texto). */
-const maior = (a: string, b: string) => (a.length !== b.length ? a.length > b.length : a > b)
+const idDeEventoMaior = (a: string, b: string) => (a.length !== b.length ? a.length > b.length : a > b)
 
 export class VigiaGithub {
   private estados = new Map<string, EstadoRepo>()
@@ -49,31 +34,31 @@ export class VigiaGithub {
     return this.o.agora ? this.o.agora() : Date.now()
   }
 
-  /** O estado de um repositório, para a tela (último erro, se já começou a ler). */
   estado(ws: string, repo: string) {
     const e = this.estados.get(`${ws}|${repo}`)
-    return e ? { lendo: e.ultimo !== '' || e.etag !== '', erro: e.erro, publico: e.publico } : null
+    return e
+      ? { lendo: e.maiorIdVisto !== '' || e.etag !== '', erro: e.ultimoErro, publico: e.publico }
+      : null
   }
 
-  /** Uma volta: lê os repositórios vencidos. Não roda duas ao mesmo tempo. */
   async passo() {
     if (this.rodando) return
     this.rodando = true
     try {
-      const vivos = new Set<string>()
+      const comRotinaAtiva = new Set<string>()
       for (const [ws, repos] of this.o.repos()) {
         let token: string | null | undefined
         for (const repo of repos) {
           if (!repoValido(repo)) continue
           const k = `${ws}|${repo}`
-          vivos.add(k)
+          comRotinaAtiva.add(k)
           const e = this.estados.get(k) ?? {
             etag: '',
-            ultimo: '',
+            maiorIdVisto: '',
             proximaEm: 0,
             branch: '',
             branchEm: 0,
-            erro: '',
+            ultimoErro: '',
             publico: false,
           }
           this.estados.set(k, e)
@@ -82,8 +67,7 @@ export class VigiaGithub {
           await this.le(ws, repo, e, token)
         }
       }
-      // repositório sem rotina ativa sai da memória
-      for (const k of this.estados.keys()) if (!vivos.has(k)) this.estados.delete(k)
+      for (const k of this.estados.keys()) if (!comRotinaAtiva.has(k)) this.estados.delete(k)
     } finally {
       this.rodando = false
     }
@@ -103,7 +87,7 @@ export class VigiaGithub {
     const caminho = repo.split('/').map(encodeURIComponent).join('/')
     e.proximaEm = this.agora() + INTERVALO_MIN_MS
     try {
-      if (!e.branch || this.agora() - e.branchEm > BRANCH_VALE_MS) {
+      if (!e.branch || this.agora() - e.branchEm > RELE_A_BRANCH_PRINCIPAL_A_CADA_MS) {
         const r = await this.o.busca(`${API}/repos/${caminho}`, {
           headers: this.cabecalhos(token),
           redirect: 'error',
@@ -124,7 +108,7 @@ export class VigiaGithub {
       const pede = Number(r.headers.get('x-poll-interval'))
       if (Number.isFinite(pede) && pede * 1000 > INTERVALO_MIN_MS) e.proximaEm = this.agora() + pede * 1000
       if (r.status === 304) {
-        e.erro = ''
+        e.ultimoErro = ''
         return
       }
       if (r.status === 404)
@@ -140,16 +124,18 @@ export class VigiaGithub {
         payload?: unknown
         repo?: { name?: unknown }
       }[]
-      e.erro = ''
+      e.ultimoErro = ''
       const itens = (Array.isArray(lista) ? lista : []).filter((x) => typeof x.id === 'string')
-      const maiorId = itens.reduce((m, x) => (maior(String(x.id), m) ? String(x.id) : m), e.ultimo)
-      // a primeira leitura só marca o ponto de partida
-      if (!e.ultimo) {
-        e.ultimo = maiorId || '0'
+      const maiorId = itens.reduce(
+        (m, x) => (idDeEventoMaior(String(x.id), m) ? String(x.id) : m),
+        e.maiorIdVisto,
+      )
+      if (!e.maiorIdVisto) {
+        e.maiorIdVisto = maiorId || '0'
         return
       }
-      const novos = itens.filter((x) => maior(String(x.id), e.ultimo)).reverse()
-      e.ultimo = maiorId
+      const novos = itens.filter((x) => idDeEventoMaior(String(x.id), e.maiorIdVisto)).reverse()
+      e.maiorIdVisto = maiorId
       for (const x of novos) {
         const ev = leEventoGithub(
           String(x.type ?? ''),
@@ -160,7 +146,7 @@ export class VigiaGithub {
         if (ev && ev.repo === repo) this.o.entrega(ws, ev)
       }
     } catch (erro) {
-      e.erro = (erro as Error).message.slice(0, 200)
+      e.ultimoErro = (erro as Error).message.slice(0, 200)
     }
   }
 }

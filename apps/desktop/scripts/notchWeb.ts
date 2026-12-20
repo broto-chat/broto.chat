@@ -1,9 +1,3 @@
-/**
- * A pasta `notch-web` do ajudante do notch (ADR 0039, passo 3): a página do notch, os tokens e o
- * broto-pet.js do broto-chat-mascot (com o chapéu 3D e o catálogo de gestos), tudo local, para o
- * WKWebView abrir sem rede. O empacotador a põe em Contents/Resources, ao lado do binário. Para testar à mão:
- * `bun apps/desktop/scripts/notchWeb.ts <pasta>` e `broto-notch --web <pasta>`.
- */
 import { cpSync, mkdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -14,7 +8,6 @@ export function montaNotchWeb(raiz: string, destino: string): string {
   mkdirSync(destino, { recursive: true })
   const web = join(raiz, 'apps', 'desktop', 'notch', 'web')
   for (const f of ['notch.html', 'notch.css', 'notch.js']) cpSync(join(web, f), join(destino, f))
-  // as cores vêm de packages/tokens, não de uma cópia nossa
   cpSync(join(raiz, 'packages', 'tokens', 'src', 'tokens.css'), join(destino, 'tokens.css'))
   const publico = join(raiz, 'apps', 'web', 'public')
   for (const f of ['broto-pet.js', 'chapeu3d.js', 'chapeus'])

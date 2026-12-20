@@ -26,6 +26,7 @@ import {
   type AchadoMensagem,
   type Agendada,
   type Arquivo,
+  avisaDiscoCheio,
   ErroApi,
   type Inicio,
   type Painel,
@@ -222,7 +223,12 @@ export const apiConversas = {
       headers: { 'content-type': 'audio/wav' },
       body: new Blob([t.wav], { type: 'audio/wav' }),
     })
-    const d = (await r.json().catch(() => ({}))) as { trecho?: TrechoReuniao | null; erro?: string }
+    const d = (await r.json().catch(() => ({}))) as {
+      trecho?: TrechoReuniao | null
+      erro?: string
+      disco?: unknown
+    }
+    if (r.status === 507) avisaDiscoCheio(d.disco)
     if (!r.ok) throw new ErroApi(r.status, d.erro ?? 'Não deu para transcrever. Tente de novo.')
     return d.trecho ?? null
   },

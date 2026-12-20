@@ -3,6 +3,7 @@
 O `instalar.sh` liga um timer do systemd (`broto-chat-copia.timer`) que, toda noite às 03:30 (com até 10 minutos de atraso aleatório), faz uma cópia consistente do banco com o servidor ligado. O método é o mesmo do app de computador: `VACUUM INTO`, chamado por `broto-servidor copia <arquivo>`.
 
 - As cópias ficam em `/var/lib/broto-chat/copias` (mesma pasta de dados do servidor, só o usuário `broto` lê), com nome `broto-AAAA-MM-DD_HH-MM-SS.db` (hora UTC).
+- A cópia abre o banco só para leitura e sem migração: um binário mais novo não mexe no banco do servidor que está rodando. Depois ela fica registrada no banco, e a saúde do servidor mostra a da noite como a última cópia.
 - Ficam só as 14 mais novas. Dá para mudar com `COPIAS_MANTER` no arquivo abaixo.
 - Se a VPS estava desligada na hora, o timer roda assim que ela volta (`Persistent=true`).
 - Ver o estado: `systemctl list-timers broto-chat-copia.timer` e `journalctl -u broto-chat-copia -n 20`. Fazer uma agora: `sudo systemctl start broto-chat-copia.service`.

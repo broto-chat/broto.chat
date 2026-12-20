@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { rmSync } from 'node:fs'
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { config, VERSAO, VERSAO_MINIMA_APP } from '@broto/config'
 import { Banco } from '@broto/db'
@@ -382,4 +382,29 @@ describe('api', () => {
     const arq = (await pede('POST', `/api/w/${ws}/caixa/arquiva`, { chaves: [mencao.chave] })).dados
     expect(arq.itens.some((i: { chave: string }) => i.chave === mencao.chave)).toBe(false)
   })
+})
+
+test('com WEB_DIR, arquivo existente sai como está e qualquer outra rota recebe o index da SPA', async () => {
+  const d = pastaTemporaria('broto-spa-')
+  const web = join(d, 'web')
+  mkdirSync(join(web, 'assets'), { recursive: true })
+  writeFileSync(join(web, 'index.html'), '<p>index da spa</p>')
+  writeFileSync(join(web, 'assets', 'app.js'), 'console.log(1)')
+  const a = criaApp({
+    config: config({ DATA_DIR: d, OLLAMA_URL: 'http://127.0.0.1:1', WEB_DIR: web }),
+    db: new Banco(),
+    cifra: await criaCifra('x'.repeat(32)),
+  })
+  try {
+    expect(await (await a.app.request('/assets/app.js')).text()).toBe('console.log(1)')
+    for (const rota of ['/', '/w/abc/conversa/123', '/configuracoes']) {
+      const r = await a.app.request(rota)
+      expect(r.status).toBe(200)
+      expect(await r.text()).toBe('<p>index da spa</p>')
+    }
+    expect((await a.app.request('/api/nada')).status).toBe(404)
+  } finally {
+    a.encerra()
+    rmSync(d, { recursive: true, force: true })
+  }
 })

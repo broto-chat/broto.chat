@@ -1,9 +1,3 @@
-/**
- * Processos em segundo plano dos agentes (ADR 0080): um servidor de desenvolvimento, um build
- * longo, testes que demoram. O comando roda num grupo de processos próprio, com a saída num
- * arquivo da pasta do agente, e continua depois que a ferramenta volta. O mesmo gerente serve
- * à máquina do agente e à pasta no servidor.
- */
 import {
   closeSync,
   existsSync,
@@ -28,26 +22,21 @@ export interface Processo {
   inicio: number
   fim: number | null
   codigo: number | null
-  /** portas que o processo disse que abriu (localhost:3000, porta 5173…) */
   portas: number[]
-  /** os nomes das chaves do cofre que ele recebeu e se levou o GitHub do time: a saída é lida mascarada */
   segredos?: string[]
   github?: boolean
 }
 
 export interface VistaProcesso extends Processo {
-  /** as últimas linhas da saída (stdout e stderr juntos) */
   saida: string
   bytes: number
 }
 
-/** Até quantos processos rodando por agente. */
 export const MAX_PROCESSOS = 6
-/** Acima disto, a saída para de ser gravada (o processo continua). */
-const LIMITE_LOG = 20 * 1024 * 1024
+const LIMITE_DO_LOG_GRAVADO = 20 * 1024 * 1024
 const PASTA = '.broto/processos'
+const PROCESSOS_GUARDADOS_NO_ESTADO = 40
 
-/** As portas que a saída anuncia: "localhost:3000", "0.0.0.0:8080", "port 5173", "porta 4000". */
 export function portasDaSaida(t: string): number[] {
   const r = new Set<number>()
   for (const m of t.matchAll(/(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::\]|\[::1\]):(\d{2,5})\b/g))
@@ -57,11 +46,10 @@ export function portasDaSaida(t: string): number[] {
   return [...r].filter((p) => p >= 80 && p <= 65535).sort((a, b) => a - b)
 }
 
-/** O fim de um arquivo, em até `bytes`, cortado na primeira linha inteira. */
-function fimDoArquivo(caminho: string, bytes: number) {
+function ultimasLinhasInteiras(caminho: string, maxBytes: number) {
   if (!existsSync(caminho)) return { texto: '', tamanho: 0 }
   const tamanho = statSync(caminho).size
-  const n = Math.min(bytes, tamanho)
+  const n = Math.min(maxBytes, tamanho)
   const buf = Buffer.alloc(n)
   const fd = openSync(caminho, 'r')
   try {
@@ -84,8 +72,7 @@ const vivo = (pid: number) => {
 }
 
 export class GerenteDeProcessos {
-  /** processos desta vida do programa (os de antes ficam no arquivo de estado de cada pasta) */
-  private filhos = new Map<string, ReturnType<typeof Bun.spawn>>()
+  private filhosDestaExecucao = new Map<string, ReturnType<typeof Bun.spawn>>()
 
   constructor(private o: { ambiente?: (agente: string) => Record<string, string | undefined> } = {}) {}
 
@@ -104,8 +91,10 @@ export class GerenteDeProcessos {
   }
 
   private gravaEstado(pasta: string, lista: Processo[]) {
-    // os 40 mais novos: o resto sai do estado (os logs continuam na pasta)
-    writeFileSync(join(this.pastaDe(pasta), 'estado.json'), JSON.stringify(lista.slice(-40), null, 1))
+    writeFileSync(
+      join(this.pastaDe(pasta), 'estado.json'),
+      JSON.stringify(lista.slice(-PROCESSOS_GUARDADOS_NO_ESTADO), null, 1),
+    )
   }
 
   private atualiza(pasta: string, id: string, f: (p: Processo) => Processo) {
@@ -115,11 +104,11 @@ export class GerenteDeProcessos {
     )
   }
 
-  /** Todos os processos de um agente; quem não está mais vivo e não deixou código vira "perdido". */
   lista(agente: string, pasta: string): Processo[] {
     let mudou = false
     const lista = this.leEstado(pasta).map((p) => {
-      if (p.agente !== agente || p.estado !== 'rodando' || this.filhos.has(p.id) || vivo(p.pid)) return p
+      if (p.agente !== agente || p.estado !== 'rodando' || this.filhosDestaExecucao.has(p.id) || vivo(p.pid))
+        return p
       mudou = true
       return { ...p, estado: 'perdido' as const, fim: p.fim ?? Date.now() }
     })
@@ -155,7 +144,6 @@ export class GerenteDeProcessos {
         stdin: 'ignore',
         stdout: fd,
         stderr: fd,
-        // grupo próprio: parar derruba o comando e tudo o que ele abriu (npm → node → esbuild…)
         ...(process.platform !== 'win32' ? { detached: true } : {}),
       })
     } finally {
@@ -175,10 +163,10 @@ export class GerenteDeProcessos {
       ...(d.segredos?.length ? { segredos: d.segredos.slice(0, 20) } : {}),
       ...(d.github ? { github: true } : {}),
     }
-    this.filhos.set(id, filho)
+    this.filhosDestaExecucao.set(id, filho)
     this.gravaEstado(d.pasta, [...this.leEstado(d.pasta), p])
     void filho.exited.then((codigo) => {
-      this.filhos.delete(id)
+      this.filhosDestaExecucao.delete(id)
       this.atualiza(d.pasta, id, (x) => ({
         ...x,
         estado: x.estado === 'parado' ? 'parado' : 'terminou',
@@ -186,38 +174,35 @@ export class GerenteDeProcessos {
         codigo: filho.signalCode ? 128 + 15 : codigo,
       }))
     })
-    // saída que passa do limite para de ser gravada: o disco não enche com um log infinito
-    const vigia = setInterval(() => {
-      if (!this.filhos.has(id)) return clearInterval(vigia)
+    const vigiaDoTamanhoDoLog = setInterval(() => {
+      if (!this.filhosDestaExecucao.has(id)) return clearInterval(vigiaDoTamanhoDoLog)
       try {
-        if (statSync(log).size > LIMITE_LOG) {
+        if (statSync(log).size > LIMITE_DO_LOG_GRAVADO) {
           writeFileSync(log, '\n[broto] saída acima de 20 MB: o resto não foi gravado\n', { flag: 'a' })
-          clearInterval(vigia)
+          clearInterval(vigiaDoTamanhoDoLog)
         }
       } catch {
-        clearInterval(vigia)
+        clearInterval(vigiaDoTamanhoDoLog)
       }
     }, 5000)
-    vigia.unref?.()
+    vigiaDoTamanhoDoLog.unref?.()
     return p
   }
 
-  /** Estado e o fim da saída; as portas anunciadas ficam gravadas no estado. */
   ve(agente: string, pasta: string, id: string, linhas = 80): VistaProcesso {
     const p = this.lista(agente, pasta).find((x) => x.id === id)
     if (!p) throw new Error('esse processo não existe')
     const arquivo = join(this.pastaDe(pasta), `${id}.log`)
-    const { texto, tamanho } = fimDoArquivo(arquivo, 64 * 1024)
+    const { texto, tamanho } = ultimasLinhasInteiras(arquivo, 64 * 1024)
     const saida = texto
       .split('\n')
       .slice(-Math.max(1, Math.min(linhas, 400)))
       .join('\n')
-    const portas = portasDaSaida(fimDoArquivo(arquivo, 512 * 1024).texto)
+    const portas = portasDaSaida(ultimasLinhasInteiras(arquivo, 512 * 1024).texto)
     if (portas.join() !== p.portas.join()) this.atualiza(pasta, id, (x) => ({ ...x, portas }))
     return { ...p, portas, saida, bytes: tamanho }
   }
 
-  /** Para o grupo inteiro: TERM e, 5 s depois, KILL no que sobrou. */
   async para(agente: string, pasta: string, id: string): Promise<Processo> {
     const p = this.lista(agente, pasta).find((x) => x.id === id)
     if (!p) throw new Error('esse processo não existe')
@@ -232,19 +217,18 @@ export class GerenteDeProcessos {
       try {
         process.kill(alvo, 'SIGKILL')
       } catch {}
-    if (!this.filhos.has(id)) this.atualiza(pasta, id, (x) => ({ ...x, fim: x.fim ?? Date.now() }))
+    if (!this.filhosDestaExecucao.has(id))
+      this.atualiza(pasta, id, (x) => ({ ...x, fim: x.fim ?? Date.now() }))
     return this.lista(agente, pasta).find((x) => x.id === id) as Processo
   }
 
-  /** O servidor ou a máquina vai sair: termina todos os grupos que este gerente abriu. */
   encerra() {
-    for (const filho of this.filhos.values())
+    for (const filho of this.filhosDestaExecucao.values())
       try {
         process.kill(-filho.pid, 'SIGTERM')
       } catch {}
   }
 
-  /** Para todos os processos de um agente (a máquina reinicia, o agente sai). */
   async paraTodos(agente: string, pasta: string) {
     for (const p of this.lista(agente, pasta))
       if (p.estado === 'rodando') await this.para(agente, pasta, p.id)

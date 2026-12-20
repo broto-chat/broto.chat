@@ -1,10 +1,5 @@
 import type { Acesso, CorBroto, ItemGestao } from '@broto/tipos'
 
-/**
- * Times prontos que o braço direito monta numa proposta só (ADR 0022): setor, agentes com nome
- * de gente, função, instruções e acessos. Nada muda antes de uma pessoa aplicar.
- */
-
 export interface MembroModelo {
   nome: string
   funcao: string
@@ -99,7 +94,6 @@ export const MODELOS_TIME: ModeloTime[] = [
   },
 ]
 
-/** Os itens da proposta de um modelo: o setor (se ainda não existe) e um agente por membro que ainda não existe. */
 export function itensDoModelo(
   m: ModeloTime,
   jaExiste: { setor: (nome: string) => boolean; agente: (nome: string) => boolean },

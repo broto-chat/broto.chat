@@ -12,22 +12,18 @@ import { ErroTroca, geraSegredo, trocaSegredo } from './trocaSegredo'
 
 const c = config()
 
-// `broto-servidor copia <arquivo>`: uma cópia consistente do banco (VACUUM INTO, o mesmo método do
-// app de computador) com o servidor ligado ou não. É o que o timer noturno da VPS chama (#456).
 if (process.argv[2] === 'copia') {
   const destino = process.argv[3]
   if (!destino) {
     console.error('uso: broto-servidor copia <arquivo.db>')
     process.exit(2)
   }
-  // só leitura e sem migração: um binário mais novo não mexe no banco do servidor que está rodando
   try {
     Banco.copiaDe(join(c.DATA_DIR, 'broto.db'), destino)
   } catch (e) {
     console.error(`cópia falhou: ${e instanceof Error ? e.message : String(e)}`)
     process.exit(1)
   }
-  // a saúde do servidor mostra a última cópia: a da noite conta também
   try {
     Banco.defineEstadoNoArquivo(join(c.DATA_DIR, 'broto.db'), 'copia', { em: Date.now(), destino })
   } catch (e) {
@@ -37,13 +33,9 @@ if (process.argv[2] === 'copia') {
   process.exit(0)
 }
 
-// `broto-servidor segredo-trocar [--ambiente /etc/broto-chat.env]`: troca o BROTO_SECRET (ADR 0079).
-// Com o servidor parado. Faz cópia antes, recifra cofre, segredos e 2FA, confere que tudo abre e
-// guarda o segredo novo. Nunca imprime segredo: só contagens e caminhos.
 if (process.argv[2] === 'segredo-trocar') {
   const i = process.argv.indexOf('--ambiente')
   const ambiente = i > -1 ? process.argv[i + 1] : undefined
-  // com --ambiente, a porta do serviço é a do arquivo (o shell de quem roda o comando costuma não ter PORT)
   const portaAmb =
     ambiente && existsSync(ambiente)
       ? /^\s*(?:export\s+)?PORT\s*=\s*["']?(\d+)/m.exec(readFileSync(ambiente, 'utf8'))?.[1]
@@ -94,7 +86,7 @@ if (process.argv[2] === 'segredo-trocar') {
 }
 
 mkdirSync(c.DATA_DIR, { recursive: true, mode: 0o700 })
-chmodSync(c.DATA_DIR, 0o700) // pasta que já existia com permissão ampla (#137)
+chmodSync(c.DATA_DIR, 0o700)
 const db = new Banco(join(c.DATA_DIR, 'broto.db'))
 const cifra = await criaCifra(segredoMestre(c.DATA_DIR, c.BROTO_SECRET))
 const erros = new RegistroErros()
@@ -114,9 +106,6 @@ const {
   erros,
   disco: lerDisco,
 })
-// erro que escapou de tudo vai para o log. Promessa rejeitada não derruba o servidor e fica
-// no registro sem workspace, fora do relatório de qualquer dono (#537). Exceção síncrona
-// derruba como antes, porque o estado pode estar quebrado.
 process.on('uncaughtException', (e) => {
   console.error('erro não tratado, encerrando:', descreveErro(e))
   process.exit(1)
@@ -152,7 +141,6 @@ const relogioDaZeladoria = setInterval(
   c.AGENDADOR_MS,
 )
 
-// as máquinas e quem assiste uma tela chegam por WebSocket; o resto é a API
 const servidor = Bun.serve({
   port: c.PORT,
   hostname: c.HOST,

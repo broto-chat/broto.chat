@@ -38,3 +38,5 @@ Além disso, cada agente clonava os mesmos repositórios e baixava os mesmos dad
 - Na compartilhada, um agente lê e muda o trabalho dos outros, por escolha: é para isso que ela
   existe. As pastas próprias continuam separadas pelas ferramentas; pelo terminal, numa mesma
   máquina, já não eram.
+- Num sistema sem link simbólico (ou sem permissão para criá-lo), o agente segue sem a pasta
+  compartilhada.

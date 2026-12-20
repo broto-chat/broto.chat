@@ -1,8 +1,3 @@
-/**
- * Publicar um cartão na Conversa (ADR 0032): valida, grava o cartão com id do servidor, cria a
- * mensagem e deixa o rastro. Cartão inválido vira mensagem de texto com aviso curto, sem conteúdo
- * no rastro. A origem vem de quem chama (o motor), nunca do modelo.
- */
 import { type CartaoGravado, type Id, type Mensagem, type OrigemDeCartao, validaCartao } from '@broto/tipos'
 import type { Banco } from './index'
 
@@ -15,7 +10,6 @@ export function publicaCartao(
     conversaId: Id
     threadId?: Id | null
     agenteId: Id
-    /** a pessoa dona da conversa, quem pode agir no cartão */
     pessoaId: Id
     bruto: unknown
     origem: OrigemDeCartao

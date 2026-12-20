@@ -1,17 +1,3 @@
-/**
- * Gestão pelo agente principal (o braço direito): ele lê o time inteiro, cria e altera agentes,
- * muda ajustes do workspace, agenda rotinas para outros agentes e manda trabalho. Tudo passa
- * pelas mesmas peças:
- *
- * - um item de gestão descreve uma mudança (criar agente, alterar agente, ajustes, rotina);
- * - cada item aplicado vira uma linha do histórico de mudanças, com antes e depois, quem fez
- *   (pessoa ou agente, e em nome de quem) e como desfazer;
- * - uma proposta junta vários itens com um porquê, para uma pessoa aplicar ou recusar de uma vez.
- *
- * O agente nunca pode mais do que a pessoa por quem trabalha: cada item exige a permissão que a
- * tela exigiria dela. Aqui ficam só as partes puras: tipos, limpeza dos dados e descrições.
- */
-
 import type { Agente } from './agente'
 import { CORES_BROTO } from './aparencia'
 import type { ModoAutonomia, PoliticaAutonomia } from './autonomia'
@@ -33,7 +19,6 @@ export type AlvoMudanca =
   | 'maquina'
   | 'canal'
 
-/** Como cada alvo aparece numa frase ("criou o cargo Vendas"). */
 export const NOME_ALVO: Record<AlvoMudanca, string> = {
   agente: 'o agente',
   workspace: 'o workspace',
@@ -48,22 +33,17 @@ export const NOME_ALVO: Record<AlvoMudanca, string> = {
   canal: 'o canal',
 }
 
-/** Uma mudança aplicada: o histórico que dá para ler e desfazer. */
 export interface Mudanca {
   id: Id
   workspaceId: Id
   alvoTipo: AlvoMudanca
   alvoId: Id
-  /** o nome do alvo quando mudou (o agente pode ter sido renomeado depois) */
   alvoNome: string
-  /** apagar guarda em antes o que existia (cargo e setor voltam; cofre, app e máquina não) */
   acao: 'criar' | 'alterar' | 'apagar' | 'desfazer'
-  /** só os campos que mudaram; null ao criar */
   antes: Record<string, unknown> | null
   depois: Record<string, unknown>
   autorTipo: 'pessoa' | 'agente'
   autorId: Id | null
-  /** quando um agente fez: a pessoa por quem ele trabalhava */
   emNomeDe: Id | null
   execucaoId: Id | null
   propostaId: Id | null
@@ -73,7 +53,6 @@ export interface Mudanca {
   criadoEm: number
 }
 
-/** Campos de um agente que a gestão altera (o cofre de cada item fica no próprio item). */
 export const CAMPOS_AGENTE = [
   'nome',
   'funcao',
@@ -92,17 +71,14 @@ export const CAMPOS_AGENTE = [
 ] as const satisfies readonly (keyof Agente)[]
 export type CampoAgente = (typeof CAMPOS_AGENTE)[number]
 
-/** Ajustes do workspace que a gestão altera. */
 export const CAMPOS_AJUSTES = ['autonomia', 'linguagem', 'tetoMensal', 'visibilidade', 'fuso'] as const
 export type CampoAjuste = (typeof CAMPOS_AJUSTES)[number]
 
-/** Os campos de um agente numa mudança; a autonomia pode vir só em parte (só o modo, por exemplo). */
 export type DadosAgente = Partial<Omit<Pick<Agente, CampoAgente>, 'autonomia'>> & {
   autonomia?: Partial<PoliticaAutonomia>
 }
 
 export type ItemGestao =
-  /** `setorNome`: um setor criado antes, no mesmo conjunto (ainda sem id quando a proposta é feita) */
   | { tipo: 'criar_agente'; dados: DadosAgente & { nome: string; setorNome?: string } }
   | { tipo: 'alterar_agente'; agenteId: Id; dados: DadosAgente }
   | { tipo: 'alterar_ajustes'; dados: Record<string, unknown> }
@@ -111,32 +87,25 @@ export type ItemGestao =
       agenteId: Id
       dados: { nome: string; quando: string; instrucao: string; conversaId?: Id | null }
     }
-  // os itens que apontam para algo levam o nome dele na hora (alvo), para a proposta se ler sozinha
-  // pessoas: convite, cargos, setores e o que veem. Ninguém vira dono nem deixa de ser por aqui.
   | { tipo: 'convidar_pessoa'; dados: { email: string; cargo: CargoBase } }
   | { tipo: 'alterar_pessoa'; pessoaId: Id; alvo: string; dados: DadosPessoa }
   | { tipo: 'remover_pessoa'; pessoaId: Id; alvo: string }
-  // cargos do time
   | { tipo: 'criar_cargo'; dados: DadosCargo & { nome: string } }
   | { tipo: 'alterar_cargo'; cargoId: Id; alvo: string; dados: DadosCargo }
   | { tipo: 'apagar_cargo'; cargoId: Id; alvo: string }
-  // setores
   | { tipo: 'criar_setor'; dados: DadosSetor & { nome: string } }
   | { tipo: 'alterar_setor'; setorId: Id; alvo: string; dados: DadosSetor }
   | { tipo: 'apagar_setor'; setorId: Id; alvo: string }
-  // cofre, apps e máquinas: nunca o valor, o token ou o endereço, só o que não é segredo
   | { tipo: 'alterar_cofre'; itemId: Id; alvo: string; dados: DadosCofre }
   | { tipo: 'apagar_cofre'; itemId: Id; alvo: string }
   | { tipo: 'alterar_conexao'; conexaoId: Id; alvo: string; dados: { nome?: string; ligada?: boolean } }
   | { tipo: 'apagar_conexao'; conexaoId: Id; alvo: string }
   | { tipo: 'alterar_maquina'; maquinaId: Id; alvo: string; dados: { nome: string } }
   | { tipo: 'apagar_maquina'; maquinaId: Id; alvo: string }
-  // canais: quem entra e sai vem como participantes; apagar leva as mensagens junto (sem volta)
   | { tipo: 'criar_canal'; dados: DadosCanal & { nome: string } }
   | { tipo: 'alterar_canal'; conversaId: Id; alvo: string; dados: DadosCanal }
   | { tipo: 'apagar_canal'; conversaId: Id; alvo: string }
 
-/** O cargo base que a gestão pode dar: dono só se passa pela tela, por quem é dono. */
 export type CargoBase = 'admin' | 'membro'
 export interface DadosPessoa {
   cargo?: CargoBase
@@ -159,22 +128,17 @@ export interface DadosSetor {
 }
 export interface DadosCanal {
   nome?: string
-  /** o tema do canal */
   descricao?: string
-  /** quem entra (ao criar: quem começa; sem pessoas, entram todas) */
   entram?: { tipo: 'pessoa' | 'agente'; id: Id }[]
-  /** quem sai (só ao alterar) */
   saem?: { tipo: 'pessoa' | 'agente'; id: Id }[]
 }
 export interface DadosCofre {
   nome?: string
   descricao?: string
-  /** quem pode usar; null: todos os agentes */
   agentes?: Id[] | null
   expiraEm?: number | null
 }
 
-/** Itens que apagam algo sem volta: o agente nunca aplica sozinho, sempre pede ok. */
 export const ITENS_SEM_VOLTA: ItemGestao['tipo'][] = [
   'apagar_cofre',
   'apagar_conexao',
@@ -184,7 +148,6 @@ export const ITENS_SEM_VOLTA: ItemGestao['tipo'][] = [
 
 export type EstadoProposta = 'aberta' | 'aplicada' | 'recusada' | 'falhou'
 
-/** Várias mudanças com um porquê, esperando uma pessoa aplicar ou recusar. */
 export interface Proposta {
   id: Id
   workspaceId: Id
@@ -201,7 +164,6 @@ export interface Proposta {
   criadoEm: number
 }
 
-/** A permissão que uma pessoa precisa para cada item (a mesma que a tela pede). */
 export function permissoesDoItem(item: ItemGestao): Permissao[] {
   const autonomia = (d: object) => ('autonomia' in d && d.autonomia ? (['autonomia.gerenciar'] as const) : [])
   const maquina = (d: object) => ('maquinaId' in d ? (['maquinas.gerenciar'] as const) : [])
@@ -254,10 +216,6 @@ const texto = (v: unknown, max: number, campo: string) => {
   return v.trim().slice(0, max)
 }
 
-/**
- * Limpa os dados de um agente vindos do modelo: só os campos conhecidos, com tipo e tamanho
- * certos. O que não serve é recusado com uma mensagem que o agente entende e corrige.
- */
 export function limpaDadosAgente(d: Record<string, unknown>): DadosAgente {
   const r: Record<string, unknown> = {}
   for (const [k, v] of Object.entries(d)) {
@@ -307,7 +265,6 @@ export function limpaDadosAgente(d: Record<string, unknown>): DadosAgente {
       if (!p || typeof p !== 'object') throw new Error('autonomia: {modo, regras}')
       if (p.modo !== null && p.modo !== undefined && !MODOS.includes(p.modo as ModoAutonomia))
         throw new Error(`modo: um de ${MODOS.join(', ')}, ou null para herdar`)
-      // só o que veio: o que faltar continua como está (a gestão junta com a política atual)
       r.autonomia = {
         ...('modo' in p ? { modo: (p.modo as ModoAutonomia | null) ?? null } : {}),
         ...(Array.isArray(p.regras) ? { regras: p.regras } : {}),
@@ -317,10 +274,6 @@ export function limpaDadosAgente(d: Record<string, unknown>): DadosAgente {
   return r as DadosAgente
 }
 
-/**
- * Nomes de agente são curtos e de gente, fáceis de chamar com @ e de lembrar (Seiva, Tutu, Max).
- * O que o agente faz vai na função, nunca no nome: "Dev SIM 1" é uma função com número.
- */
 export const NOMES_DE_AGENTE = [
   'Seiva',
   'Tutu',
@@ -387,7 +340,6 @@ export const NOMES_DE_AGENTE = [
 const PAPEIS =
   /\b(dev|devs|agente|bot|assistente|ia|ai|suporte|vendas|financeiro|marketing|backend|frontend|qa|helper|sim|projeto|time)\b/i
 
-/** Por que um nome não serve para agente (ou null, se serve). */
 export function problemaDoNome(nome: string): string | null {
   const n = nome.trim()
   if (/\d/.test(n)) return 'tem número'
@@ -397,10 +349,6 @@ export function problemaDoNome(nome: string): string | null {
   return null
 }
 
-/**
- * Nomes livres para sugerir (os que o time ainda não usa), sorteados: cada abertura de Novo agente
- * mostra outros. Sem `aleatorio`, na ordem da lista.
- */
 export function sugereNomes(usados: string[], quantos = 4, aleatorio?: () => number): string[] {
   const ja = new Set(usados.map((u) => u.toLowerCase()))
   const livres = NOMES_DE_AGENTE.filter((n) => !ja.has(n.toLowerCase()))
@@ -412,7 +360,6 @@ export function sugereNomes(usados: string[], quantos = 4, aleatorio?: () => num
   return livres.slice(0, quantos)
 }
 
-/** Limpa os ajustes do workspace: só os campos conhecidos, com os valores aceitos. */
 export function limpaAjustes(d: Record<string, unknown>): Record<string, unknown> {
   const r: Record<string, unknown> = {}
   for (const [k, v] of Object.entries(d)) {
@@ -445,7 +392,6 @@ export function limpaAjustes(d: Record<string, unknown>): Record<string, unknown
   return r
 }
 
-/** Uma linha legível de um item, para o pedido de ok, a proposta e o histórico. */
 export function descreveItem(item: ItemGestao, nomeDoAgente: (id: Id) => string): string {
   const campos = (d: object) =>
     Object.keys(d)
@@ -501,7 +447,6 @@ export function descreveItem(item: ItemGestao, nomeDoAgente: (id: Id) => string)
   }
 }
 
-/** Uma linha do histórico, em minúsculas ("criou o cargo Vendas"). */
 export function resumoDaMudanca(m: Pick<Mudanca, 'acao' | 'alvoTipo' | 'alvoNome' | 'depois'>): string {
   const campos = Object.keys(m.depois)
     .map((k) => NOME_CAMPO[k] ?? k)
@@ -558,7 +503,6 @@ const ids = (v: unknown, campo: string): Id[] => {
   return [...new Set(v.map((x) => texto(x, 60, campo)))].slice(0, 200)
 }
 
-/** Limpa o que muda numa pessoa: cargo base (admin ou membro), cargos do time, setores e escopo. */
 export function limpaDadosPessoa(d: Record<string, unknown>): DadosPessoa {
   const r: DadosPessoa = {}
   for (const [k, v] of Object.entries(d)) {
@@ -634,7 +578,6 @@ export function limpaDadosSetor(d: Record<string, unknown>): DadosSetor {
   return r
 }
 
-/** Do cofre só muda o que não é segredo: o valor nunca passa pelo agente. */
 export function limpaDadosCofre(d: Record<string, unknown>): DadosCofre {
   const r: DadosCofre = {}
   for (const [k, v] of Object.entries(d)) {
@@ -655,7 +598,6 @@ export function limpaDadosCofre(d: Record<string, unknown>): DadosCofre {
   return r
 }
 
-/** Valor de um campo em texto curto, para antes/depois. */
 export function valorLegivel(v: unknown): string {
   if (v === null || v === undefined) return '—'
   if (typeof v === 'boolean') return v ? 'sim' : 'não'

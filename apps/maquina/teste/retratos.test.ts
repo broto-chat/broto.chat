@@ -66,7 +66,7 @@ describe('retratos da pasta do agente', () => {
     writeFileSync(join(pasta, 'node_modules', 'y'), 'lib')
     writeFileSync(join(pasta, 'grande.bin'), 'x'.repeat(50))
     writeFileSync(join(pasta, 'a.txt'), 'um')
-    const r = new Retratos(raiz, { guardar: 20, maxArquivo: 10, maxTotal: 1000 })
+    const r = new Retratos(raiz, { retratosPorAgente: 20, maxBytesPorArquivo: 10, maxBytesDaPasta: 1000 })
     const t = r.tirar('ana', pasta)
     if (!t.ok) throw new Error(t.motivo)
     expect(t.foraGrandes).toEqual(['grande.bin'])
@@ -81,7 +81,11 @@ describe('retratos da pasta do agente', () => {
 
   test('passar do teto da pasta segue sem retrato e diz por quê', () => {
     writeFileSync(join(pasta, 'a.txt'), 'x'.repeat(100))
-    const t = new Retratos(raiz, { guardar: 20, maxArquivo: 1000, maxTotal: 10 }).tirar('ana', pasta)
+    const t = new Retratos(raiz, {
+      retratosPorAgente: 20,
+      maxBytesPorArquivo: 1000,
+      maxBytesDaPasta: 10,
+    }).tirar('ana', pasta)
     expect(t.ok).toBe(false)
     if (!t.ok) expect(t.motivo).toContain('teto')
   })
@@ -92,7 +96,7 @@ describe('retratos da pasta do agente', () => {
     spawnSync(['git', 'init', '-q'], { cwd: repo })
     writeFileSync(join(repo, 'grande.txt'), 'x'.repeat(500))
     writeFileSync(join(pasta, 'nota.txt'), 'antes')
-    const r = new Retratos(raiz, { guardar: 20, maxArquivo: 1000, maxTotal: 100 })
+    const r = new Retratos(raiz, { retratosPorAgente: 20, maxBytesPorArquivo: 1000, maxBytesDaPasta: 100 })
     const t = r.tirar('ana', pasta)
     if (!t.ok) throw new Error(t.motivo)
     writeFileSync(join(pasta, 'nota.txt'), 'depois')
@@ -102,7 +106,7 @@ describe('retratos da pasta do agente', () => {
   })
 
   test('guarda só os últimos N retratos', async () => {
-    const r = new Retratos(raiz, { guardar: 2, maxArquivo: 1e6, maxTotal: 1e6 })
+    const r = new Retratos(raiz, { retratosPorAgente: 2, maxBytesPorArquivo: 1e6, maxBytesDaPasta: 1e6 })
     const ids: string[] = []
     for (let i = 0; i < 4; i++) {
       writeFileSync(join(pasta, 'a.txt'), String(i))
@@ -197,6 +201,25 @@ describe('retratos da pasta do agente', () => {
     expect(v.ok).toBe(true)
     expect(readFileSync(fora, 'utf8')).toBe('segredo-de-fora')
     expect(ler('x')).toBe('bom')
+  })
+
+  test('link simbólico guardado no retrato não volta e é recusado', () => {
+    const fora = join(raiz, 'fora')
+    mkdirSync(fora)
+    writeFileSync(join(fora, 'alvo'), 'de-fora')
+    symlinkSync(join(fora, 'alvo'), join(pasta, 'atalho'))
+    writeFileSync(join(pasta, 'a.txt'), 'um')
+    const r = new Retratos(raiz)
+    const t = r.tirar('ana', pasta)
+    if (!t.ok) throw new Error(t.motivo)
+    rmSync(join(pasta, 'atalho'))
+    writeFileSync(join(pasta, 'a.txt'), 'dois')
+    const v = r.volta('ana', pasta, t.id, false)
+    if (!v.ok) throw new Error(v.erro)
+    expect(v.recusados).toContain('atalho')
+    expect(existsSync(join(pasta, 'atalho'))).toBe(false)
+    expect(readFileSync(join(fora, 'alvo'), 'utf8')).toBe('de-fora')
+    expect(ler('a.txt')).toBe('um')
   })
 
   test('arquivo que virou pasta volta a ser arquivo e o resto continua', () => {

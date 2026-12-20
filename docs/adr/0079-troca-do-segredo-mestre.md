@@ -26,7 +26,9 @@ Um comando, `broto-servidor segredo-trocar` (e `broto segredo trocar`), com o se
 5. **Guarda o segredo novo.** Gerado aleatoriamente (ou vindo de `BROTO_SECRET_NOVO`). Se o segredo
    atual vem do ambiente, exige `--ambiente ARQUIVO` (na VPS, `/etc/broto-chat.env`) e reescreve só
    a linha `BROTO_SECRET=`; senão grava `DATA_DIR/segredo` (600). Antes de trocar, o novo fica em
-   `segredo.novo` (600) para não se perder se a gravação final falhar; some ao terminar.
+   `segredo.novo` (600) para não se perder se a gravação final falhar; some ao terminar. Cada
+   arquivo com segredo é gravado num `.tmp` (600) e renomeado por cima, e o `.tmp` nunca fica para
+   trás.
 
 **Nunca imprime segredo**: o terminal e os erros só têm contagens e caminhos (testado).
 

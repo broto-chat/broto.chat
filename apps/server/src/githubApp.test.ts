@@ -3,7 +3,7 @@
  * webhook assinado, co-author e segredo fora de log e resposta. GitHub mockado, sem rede.
  */
 
-import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, setDefaultTimeout, setSystemTime, test } from 'bun:test'
 import { createHmac, createPublicKey, createVerify, generateKeyPairSync } from 'node:crypto'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
@@ -14,6 +14,7 @@ import { criaCifra } from './cifra'
 import {
   assinaturaValida,
   COAUTOR_GITHUB,
+  Estados,
   EVENTOS_GITHUB,
   jwtDoApp,
   mensagemDeCommit,
@@ -157,6 +158,26 @@ describe('funções puras', () => {
     expect(assinaturaValida('x', 'outro', ok)).toBe(false)
     expect(assinaturaValida('x', 'corpo', undefined)).toBe(false)
     expect(assinaturaValida('x', 'corpo', 'sha256=curto')).toBe(false)
+  })
+  test('state: uso único, vale 10 minutos e devolve a pessoa e o workspace', () => {
+    const estados = new Estados()
+    const dono = { pessoaId: 'p1', workspaceId: 'w1', tipo: 'manifest' as const }
+    const inicio = Date.now()
+    try {
+      const s1 = estados.guarda(dono)
+      expect(estados.pega(s1)).toMatchObject(dono)
+      expect(estados.pega(s1)).toBeNull()
+      expect(estados.pega('inventado')).toBeNull()
+
+      const aos9 = estados.guarda(dono)
+      const aos11 = estados.guarda(dono)
+      setSystemTime(new Date(inicio + 9 * 60_000))
+      expect(estados.pega(aos9)).toMatchObject(dono)
+      setSystemTime(new Date(inicio + 11 * 60_000))
+      expect(estados.pega(aos11)).toBeNull()
+    } finally {
+      setSystemTime()
+    }
   })
   test('só https público serve', () => {
     expect(urlPublicaValida('https://broto.exemplo.com.br')).toBe(true)

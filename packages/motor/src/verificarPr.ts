@@ -1,5 +1,8 @@
-import type { ProvaTarefa } from '@broto/tipos'
+import type { Banco } from '@broto/db'
+import type { Id, ProvaTarefa } from '@broto/tipos'
 import { aspas } from '@broto/tipos/contrato'
+import { type PrParaVerificar, voltaAoAutor } from './acionaVerificador'
+import { anotaAutor, autoresDoPr, consultaVeredito } from './autoriaPr'
 import { type Rodar, repositorioDoRemoto, verificacoes, verificaProjeto } from './contratoProjeto'
 import type { Contexto, Ferramenta } from './ferramentas/comum'
 import { lerRemoto } from './remotoGithub'
@@ -34,6 +37,8 @@ export function naoConferido(
 }
 
 export interface PedidoDeJuntar {
+  db: Banco
+  workspaceId: Id
   repositorio: string
   ramo: string
   nivel: number
@@ -42,27 +47,55 @@ export interface PedidoDeJuntar {
   pr: { patchId: string | null; ramo: string; numero: number }
 }
 
+export interface FaltaVeredito {
+  texto: string
+  motivo: string
+  aciona: PrParaVerificar | null
+}
+
+const so = (texto: string): FaltaVeredito => ({ texto, motivo: texto, aciona: null })
+
 export function faltaVeredito({
+  db,
+  workspaceId,
   repositorio,
   ramo,
   nivel,
   agente,
   chamar,
   pr,
-}: PedidoDeJuntar): string | null {
+}: PedidoDeJuntar): FaltaVeredito | null {
   if (nivel < NIVEL_COM_VERIFICADOR) return null
   const pedir = `Peça a um colega que não escreveu este código: ele prepara uma cópia do ramo do PR (preparar_copia com base origin/${pr.ramo || ramo || '<ramo do PR>'}) e roda verificar_pr com o número ${pr.numero}. O veredito vale para este conteúdo: rebase limpo mantém, mudança no conteúdo pede outro.`
   if (!pr.patchId)
-    return `O PR não foi juntado: o broto não conseguiu ler o diff do PR no GitHub para conferir o veredito do verificador. ${chamar}`
-  const autores = verificacoes.autoresDe(repositorio, [pr.ramo, ramo], pr.patchId)
+    return so(
+      `O PR não foi juntado: o broto não conseguiu ler o diff do PR no GitHub para conferir o veredito do verificador. ${chamar}`,
+    )
+  anotaAutor(db, 'pediu_juntar', {
+    workspaceId,
+    repositorio,
+    agenteId: agente,
+    ramo: pr.ramo || ramo,
+    patchId: pr.patchId,
+    numero: pr.numero,
+  })
+  const autores = autoresDoPr(db, repositorio, [pr.ramo, ramo], pr.patchId)
   autores.add(agente)
-  const c = verificacoes.veredito(repositorio, pr.patchId, autores)
+  const c = consultaVeredito(db, workspaceId, repositorio, pr.patchId, autores)
   if (c.ok) return null
   if (c.falta === 'reprovado')
-    return `O PR não foi juntado: ${c.veredito?.verificador ?? 'o verificador'} reprovou este conteúdo: ${c.veredito?.motivo ?? ''}. Corrija a causa e peça outra verificação. ${chamar}`
-  if (c.falta === 'autor')
-    return `O PR não foi juntado: o único veredito deste conteúdo é de quem escreveu o PR (${c.veredito?.verificador ?? 'um autor'}). No nível ${nivel}, quem verifica não pode ser o autor. ${pedir}`
-  return `O PR não foi juntado: no nível ${nivel}, outro agente precisa verificar o PR antes de juntar. ${pedir}`
+    return so(
+      `O PR não foi juntado: ${c.veredito?.verificador ?? 'o verificador'} reprovou este conteúdo: ${c.veredito?.motivo ?? ''}. Corrija a causa e peça outra verificação. ${chamar}`,
+    )
+  const motivo =
+    c.falta === 'autor'
+      ? `O PR não foi juntado: o único veredito deste conteúdo é de quem escreveu o PR (${c.veredito?.verificador ?? 'um autor'}). No nível ${nivel}, quem verifica não pode ser o autor.`
+      : `O PR não foi juntado: no nível ${nivel}, outro agente precisa verificar o PR antes de juntar.`
+  return {
+    texto: `${motivo} ${pedir}`,
+    motivo,
+    aciona: { repositorio, numero: pr.numero, ramo: pr.ramo || ramo, patchId: pr.patchId, autores },
+  }
 }
 
 export function ferramentaVerificarPr(d: DepsVerificarPr): Ferramenta {
@@ -118,7 +151,7 @@ export function ferramentaVerificarPr(d: DepsVerificarPr): Ferramenta {
       if (sujos.some(Boolean))
         return 'Não verifiquei: a cópia tem mudança sem commit. Quem verifica não mexe no código; descarte a mudança ou prepare outra cópia.'
       if (!pr.patchId) return 'Não verifiquei: o broto não conseguiu ler o diff do PR no GitHub.'
-      if (verificacoes.autoresDe(repositorio, [pr.ramo], pr.patchId).has(ctx.agente.id))
+      if (autoresDoPr(ctx.db, repositorio, [pr.ramo], pr.patchId).has(ctx.agente.id))
         return `Você não pode verificar o PR ${numero}: o broto viu você escrever este conteúdo (preparou o ramo, abriu o PR ou conferiu como autor). Quem verifica é outro agente: chame um colega que não mexeu neste código.`
       const v = await verificaProjeto(
         (c, segundos) => d.rodaNoAgente(ctx, c, segundos ? { segundos } : {}),
@@ -131,15 +164,26 @@ export function ferramentaVerificarPr(d: DepsVerificarPr): Ferramenta {
         a.veredito === 'aprova' && !v.ok
           ? `o contrato não passou${falhos.length ? ` (${falhos.join(', ')})` : ''}. ${motivo}`
           : motivo
-      verificacoes.anotaVeredito({
+      ctx.db.anotaVereditoPr({
+        workspaceId: ctx.agente.workspaceId,
         repositorio,
         numero,
+        ramo: pr.ramo,
         patchId: pr.patchId,
         sha,
         verificadorId: ctx.agente.id,
         verificador: ctx.agente.nome,
         aprovado,
-        motivo: motivoFinal,
+        motivo: motivoFinal.slice(0, 2000),
+        auditoria: auditoria.slice(0, 8000),
+        prova: prova.slice(0, 8000),
+      })
+      voltaAoAutor(ctx, {
+        repositorio,
+        patchId: pr.patchId,
+        numero,
+        aprovado,
+        motivo: motivoFinal.slice(0, 500),
       })
       ctx.db.registra({
         workspaceId: ctx.agente.workspaceId,

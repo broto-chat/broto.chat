@@ -1,9 +1,3 @@
-/**
- * Trazer um time de outro lugar: a prévia diz o que cada item vira, e aplicar cria ou
- * atualiza na mesma ordem (habilidades, agentes, canais, rotinas, memórias). Rodar de novo é
- * seguro: o que esta pessoa já trouxe deste pacote fica igual ou é atualizado, nunca duplicado,
- * e nada que a importação não criou é mudado.
- */
 import type { Banco } from '@broto/db'
 import { TabelaAnexos } from '@broto/db/anexosDaHabilidade'
 import { nomeDeHabilidade, proxima, valida } from '@broto/motor'
@@ -33,21 +27,20 @@ import {
 
 export interface DepsImportacao {
   db: Banco
-  /** a conversa direta da pessoa com o agente (para rotinas sem canal) */
   direta: (wsId: Id, pessoaId: Id, agente: Agente) => Conversa
   avisa: (wsId: Id, aviso: never) => void
 }
 
 export interface PedidoImportacao {
   pacote: PacoteDeTime
-  /** só estes itens (tipo:chave); sem lista, todos */
   escolha?: string[] | undefined
   cerebro?: { provedor: Provedor; modelo: string } | undefined
 }
 
+const CANAL_DE_TODOS_NOS_OUTROS_APPS = 'general'
+
 const chaveDe = (tipo: TipoDoItem, chave: string) => `${tipo}:${chave}`
 
-/** O nome livre mais próximo: "Lia", "Lia 2", "Lia 3"... */
 function nomeLivre(base: string, usados: Set<string>) {
   const limpo = base.trim().slice(0, 60) || 'Agente'
   if (!usados.has(limpo.toLowerCase())) return limpo
@@ -57,7 +50,6 @@ function nomeLivre(base: string, usados: Set<string>) {
   }
 }
 
-/** O que gravar de um item, já limpo e cortado. */
 interface DadosItem {
   nome?: string
   titulo?: string
@@ -87,7 +79,6 @@ interface Previsto {
   dados: DadosItem
 }
 
-/** A prévia: o que cada item escolhido vira. Não grava nada. */
 export function planeja(deps: DepsImportacao, ws: Workspace, pessoaId: Id, p: PedidoImportacao) {
   return monta(deps, ws, pessoaId, p).map((x) => x.item)
 }
@@ -111,7 +102,6 @@ function monta(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: PedidoImp
     return false
   }
 
-  // habilidades
   const donosDaHabilidade = new Map<string, string[]>()
   for (const a of p.agentes)
     if (escolhido('agente', a.chave))
@@ -157,7 +147,6 @@ function monta(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: PedidoImp
     } else saida.push({ item, dados })
   }
 
-  // agentes: o nome de lá, ou o próximo livre se já há alguém com ele aqui
   const usados = new Set(db.agentes(ws.id).map((a) => a.nome.toLowerCase()))
   const agentesQueVem = new Set<string>()
   for (const a of p.agentes) {
@@ -209,14 +198,12 @@ function monta(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: PedidoImp
     agentesQueVem.add(a.chave)
   }
 
-  // canais: um canal com o mesmo nome aqui é adotado (os agentes entram nele), nunca mudado
   const canaisQueVem = new Set<string>()
   const canaisAqui = db.canais(ws.id)
   for (const c of p.canais) {
     if (!escolhido('canal', c.chave)) continue
     const bruto = c.nome.replace(/^#/, '').trim().toLowerCase().replace(/\s+/g, '-').slice(0, 80) || 'canal'
-    // o canal de todos tem outro nome em outros apps; aqui é o #geral
-    const nome = bruto === 'general' ? 'geral' : bruto
+    const nome = bruto === CANAL_DE_TODOS_NOS_OUTROS_APPS ? 'geral' : bruto
     const base: ItemDoPlano = { tipo: 'canal', chave: c.chave, rotulo: `#${nome}`, acao: 'criar' }
     if (repetido('canal', c.chave)) {
       saida.push({ item: { ...base, acao: 'pular', motivo: 'repetido' }, dados: {} })
@@ -244,7 +231,6 @@ function monta(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: PedidoImp
         dados: { ...dados, impressao: imp },
       })
     else if (canaisAqui.some((x) => x.nome.toLowerCase() === nome))
-      // arquivado com o mesmo nome: não se cria outro igual nem se mexe no arquivado
       saida.push({ item: { ...base, acao: 'pular', motivo: 'existe' }, dados })
     else
       saida.push({
@@ -254,7 +240,6 @@ function monta(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: PedidoImp
     if (saida.at(-1)?.item.acao !== 'pular') canaisQueVem.add(c.chave)
   }
 
-  // rotinas: chegam sempre desligadas; quem importou liga as que quiser
   for (const r of p.rotinas) {
     if (!escolhido('rotina', r.chave)) continue
     const base: ItemDoPlano = {
@@ -305,7 +290,6 @@ function monta(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: PedidoImp
     if (antes) {
       const igual = antes.impressao === imp
       saida.push({
-        // a rotina que já veio fica ligada ou desligada como a pessoa deixou
         item: {
           ...base,
           rotulo: nome,
@@ -319,7 +303,6 @@ function monta(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: PedidoImp
     } else saida.push({ item: { ...base, rotulo: nome, ...marcas }, dados: { ...dados, impressao: imp } })
   }
 
-  // memórias: de um agente vão para a memória dele; do time todo, para o cérebro
   for (const m of p.memorias) {
     if (!escolhido('memoria', m.chave)) continue
     const titulo = (m.titulo ?? '').trim()
@@ -363,7 +346,6 @@ function monta(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: PedidoImp
   )
 }
 
-/** O cérebro dos agentes que chegam: o escolhido na prévia, o padrão do time, o do principal, ou demo. */
 export function cerebroDosImportados(
   db: Banco,
   ws: Workspace,
@@ -376,7 +358,6 @@ export function cerebroDosImportados(
   return { provedor: 'demo' as Provedor, modelo: 'demo' }
 }
 
-/** Aplica: cria ou atualiza cada item, na ordem da prévia, um de cada vez (um erro não para os outros). */
 export function aplica(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: PedidoImportacao) {
   const { db } = deps
   const avisa = deps.avisa as (wsId: Id, aviso: Record<string, unknown>) => void
@@ -398,7 +379,6 @@ export function aplica(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: P
   const agenteDe = new Map<string, Id>()
   const canalDe = new Map<string, Id>()
   const habilidades: { id: Id; donos: string[] }[] = []
-  // o que já veio antes também liga os itens novos
   for (const x of previstos)
     if (x.item.alvoId && x.item.tipo === 'agente') agenteDe.set(x.item.chave, x.item.alvoId)
     else if (x.item.alvoId && x.item.tipo === 'canal') canalDe.set(x.item.chave, x.item.alvoId)
@@ -484,7 +464,6 @@ export function aplica(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: P
           db.adicionaParticipante(id, { tipo: 'pessoa', id: pessoaId })
         for (const x of lista)
           if (!ja.has(`agente:${x.id}`)) db.adicionaParticipante(id, { tipo: 'agente', id: x.id })
-        // num canal adotado, o modo de resposta de quem já estava lá fica como está
         const respostas = { ...(c.respostas ?? {}) }
         for (const x of lista)
           if (x.sempre && !(item.adotado && ja.has(`agente:${x.id}`))) respostas[x.id] = 'sempre'
@@ -578,7 +557,6 @@ export function aplica(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: P
       feitos.push({ ...item, acao: 'pular', motivo: 'falhou' })
     }
   }
-  // habilidade de um agente só fica presa a ele; de vários (ou de nenhum), vale para o time
   for (const h of habilidades) {
     const donos = h.donos.map((k) => agenteDe.get(k)).filter(Boolean) as Id[]
     if (donos.length === 1) db.atualizaHabilidade(h.id, { agenteId: donos[0] })

@@ -38,7 +38,8 @@ Nota: o número 0026 já pertence ao ADR da identidade visual, por isso este é 
   do manifest ficam cifrados no cofre. Nunca em repositório, `.env`, log, resposta de API, tela ou contexto
   do modelo. O segredo do webhook é conferido por HMAC SHA-256 em tempo constante em cada entrega; entrega
   sem assinatura válida recebe 401 e é descartada. O código do manifest é de uso único e expira em 1 h; o
-  parâmetro `state` é aleatório, de uso único e atrelado à sessão da pessoa (anti CSRF).
+  parâmetro `state` é aleatório, de uso único, vale 10 minutos e é atrelado à pessoa e ao workspace
+  (anti CSRF).
 - **Auditoria.** Ficam no rastro: app criado, instalação adicionada ou removida, token de instalação emitido
   (sem o valor), cada ação do agente (repositório, tipo, número do PR ou da issue, agente que pediu),
   webhook recusado e credencial girada ou apagada. Nunca o valor de um segredo.
@@ -50,6 +51,10 @@ Nota: o número 0026 já pertence ao ADR da identidade visual, por isso este é 
 - **Fallback sem URL pública.** Conta de IA e agentes seguem funcionando. A pessoa pode criar o app à mão e
   colar o ID e a chave privada no cofre (sem webhook; o servidor consulta em vez de receber). Mais simples
   ainda, o conector MCP e a ponte do Claude Code (ADR 0025) usam o `gh` da própria máquina.
+
+Nota (eventos do manifest): o GitHub entrega `installation` e `installation_repositories` a todo app e
+recusa o manifest que os lista, por isso eles ficam fora de `default_events`. Cada evento pedido precisa
+da permissão que o cobre; o servidor confere isso antes de montar o manifest.
 
 ## Consequências
 

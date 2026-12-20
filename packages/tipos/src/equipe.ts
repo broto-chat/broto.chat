@@ -1,16 +1,9 @@
-/**
- * Equipe e governança: setores, hierarquia, cargos próprios, permissões, exceções por canal e
- * limites de gasto por pessoa. Só tipos e regras puras: o servidor e a demo usam as mesmas.
- */
-
 import type { Agente } from './agente'
 import type { PoliticaAutonomia } from './autonomia'
 import type { Execucao } from './execucao'
 import type { Id } from './id'
 import type { Escopo } from './visibilidade'
 import type { Cargo } from './workspace'
-
-// ---- permissões
 
 export type Permissao =
   | 'conversas.enviar'
@@ -149,7 +142,6 @@ export const GRUPOS_PERMISSOES: { titulo: string; itens: InfoPermissao[] }[] = [
 export const PERMISSOES: InfoPermissao[] = GRUPOS_PERMISSOES.flatMap((g) => g.itens)
 export const TODAS_PERMISSOES = PERMISSOES.map((p) => p.id)
 
-/** O que todo membro pode, até alguém mudar (o cargo base "Todos"). */
 export const PERMISSOES_TODOS_PADRAO: Permissao[] = [
   'conversas.enviar',
   'canais.criar',
@@ -160,7 +152,6 @@ export const PERMISSOES_TODOS_PADRAO: Permissao[] = [
   'memoria.revisar',
 ]
 
-/** Um cargo criado pelo time (Vendas, Financeiro…): soma permissões ao cargo base. */
 export interface CargoTime {
   id: Id
   workspaceId: Id
@@ -176,15 +167,11 @@ export interface MembroEquipe {
   nome: string
   email: string
   cargo: Cargo
-  /** cargos próprios do time */
   cargos: Id[]
-  /** setores de que a pessoa faz parte (vê o que é deles no escopo "setores") */
   setores: Id[]
-  /** o que a pessoa vê; null: o padrão do workspace */
   escopo: Escopo | null
 }
 
-/** Contexto para decidir o que alguém pode. */
 export interface ContextoPermissao {
   cargo: Cargo
   cargos: Id[]
@@ -192,7 +179,6 @@ export interface ContextoPermissao {
   cargosTime: CargoTime[]
 }
 
-/** Tudo o que a pessoa pode, somando o cargo base e os cargos do time. */
 export function permissoesDe(c: ContextoPermissao): Set<Permissao> {
   if (c.cargo === 'dono' || c.cargo === 'admin') return new Set(TODAS_PERMISSOES)
   const s = new Set<Permissao>(c.todos)
@@ -200,12 +186,9 @@ export function permissoesDe(c: ContextoPermissao): Set<Permissao> {
   return s
 }
 
-// ---- exceções por canal
-
 export type AcaoCanal = 'enviar' | 'chamar' | 'gerenciar'
 export type ValorExcecao = 'permitir' | 'negar'
 
-/** alvo: "todos", "cargo:<id>" (cargo do time ou admin/membro) ou "pessoa:<id>" */
 export interface ExcecaoCanal {
   alvo: string
   enviar?: ValorExcecao
@@ -234,10 +217,6 @@ export const ACOES_CANAL: { id: AcaoCanal; titulo: string; descricao: string; pa
   },
 ]
 
-/**
- * Decide uma ação num canal: exceção da pessoa > exceções dos cargos dela (permitir ganha) >
- * exceção de "todos" > o que os cargos dizem. Dono sempre pode.
- */
 export function podeNoCanal(
   acao: AcaoCanal,
   pessoaId: Id,
@@ -256,36 +235,24 @@ export function podeNoCanal(
   return { pode: permissoesDe(c).has(padrao), por: 'padrao' }
 }
 
-// ---- setores e hierarquia
-
 export interface Setor {
   id: Id
   workspaceId: Id
   nome: string
-  /** cor do Broto (ouro, violet…) */
   cor: string
-  /** pessoa que cuida do setor */
   responsavelId: Id | null
-  /** pessoa que cobre quando o responsável sai */
   substitutoId: Id | null
-  /** agente a quem os agentes do setor respondem */
   supervisorId: Id | null
-  /** modo e regras de autonomia do setor; o que não define, herda do workspace */
   autonomia: PoliticaAutonomia
   ordem: number
   criadoEm: number
 }
 
-/** Quem cuida do agente: o responsável dele, senão quem lidera o setor, senão ninguém. */
 export function quemCuida(a: Pick<Agente, 'responsavelId' | 'setorId'>, setores: Setor[]): Id | null {
   if (a.responsavelId) return a.responsavelId
   return setores.find((s) => s.id === a.setorId)?.responsavelId ?? null
 }
 
-/**
- * Quem pode decidir os pedidos de ok de um agente: o responsável, quem lidera ou cobre o setor
- * e quem tem "aprovar ações de qualquer agente".
- */
 export function podeAprovar(
   pessoaId: Id,
   a: Pick<Agente, 'responsavelId' | 'setorId'>,
@@ -298,18 +265,15 @@ export function podeAprovar(
   return !!s && (s.responsavelId === pessoaId || s.substitutoId === pessoaId)
 }
 
-/** Para quem vai o aviso de um pedido de ok: os responsáveis do agente; sem nenhum, null (todos). */
 export function destinoDoPedido(a: Pick<Agente, 'responsavelId' | 'setorId'>, setores: Setor[]): Id[] | null {
   const s = setores.find((x) => x.id === a.setorId)
   const ids = [a.responsavelId, s?.responsavelId, s?.substitutoId].filter((x): x is Id => !!x)
   return ids.length ? [...new Set(ids)] : null
 }
 
-/** Quem gerencia o agente (muda setor, responsável, a quem responde): responsável ou permissão. */
 export const gerenciaAgente = (pessoaId: Id, a: Pick<Agente, 'responsavelId'>, perms: Set<Permissao>) =>
   a.responsavelId === pessoaId || perms.has('agentes.editar') || perms.has('equipe.organizar')
 
-/** Ninguém pode responder a si mesmo nem fechar um ciclo (A → B → A). */
 export function criaCiclo(agenteId: Id, respondeA: Id | null, agentes: Pick<Agente, 'id' | 'respondeA'>[]) {
   let atual = respondeA
   const vistos = new Set<Id>()
@@ -322,7 +286,6 @@ export function criaCiclo(agenteId: Id, respondeA: Id | null, agentes: Pick<Agen
   return false
 }
 
-/** Quem pode falar com o agente: todo o time, ou só cargos e pessoas escolhidos. */
 export interface QuemFala {
   todos: boolean
   cargos: string[]
@@ -345,18 +308,11 @@ export function podeFalar(
   return [c.cargo, ...c.cargos].some((x) => q.cargos.includes(x))
 }
 
-// ---- limites por pessoa
-
 export interface LimitesPessoa {
-  /** US$ por pessoa no mês; null: sem limite */
   padrao: number | null
-  /** por cargo (admin, membro ou id de cargo do time); ausente: usa o padrão */
   porCargo: Record<string, number | null>
-  /** por pessoa; ausente: usa o cargo ou o padrão */
   porPessoa: Record<Id, number | null>
-  /** ao chegar no limite: parar trabalho novo ou só avisar */
   noLimite: 'parar' | 'avisar'
-  /** avisar a pessoa (e quem cuida dos custos) aos 80% */
   aviso80: boolean
 }
 
@@ -368,7 +324,6 @@ export const LIMITES_PADRAO: LimitesPessoa = {
   aviso80: true,
 }
 
-/** O limite que vale para a pessoa e de onde vem. Entre cargos, o mais generoso. */
 export function limiteDe(
   m: Pick<MembroEquipe, 'id' | 'cargo' | 'cargos'>,
   l: LimitesPessoa,
@@ -383,17 +338,13 @@ export function limiteDe(
   return { valor: l.padrao, origem: 'padrao' }
 }
 
-// ---- uso por pessoa
-
 export interface UsoPessoa {
   pessoaId: Id
   pedidos: number
   gasto: number
-  /** agentes mais usados, do mais para o menos */
   agentes: { agenteId: Id; pedidos: number }[]
 }
 
-/** Soma pedidos e gasto por pessoa. Pedidos de rotinas contam para quem cuida do agente. */
 export function somaUsoPorPessoa(
   execs: Pick<Execucao, 'agenteId' | 'pessoaId' | 'tokensEntrada' | 'tokensSaida'>[],
   preco: (agenteId: Id, entrada: number, saida: number) => number,
@@ -420,7 +371,6 @@ export function somaUsoPorPessoa(
   }))
 }
 
-/** Começo do mês atual (horário local do servidor). */
 export function inicioDoMes(t = Date.now()) {
   const d = new Date(t)
   d.setDate(1)

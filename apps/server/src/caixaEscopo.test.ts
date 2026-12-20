@@ -115,3 +115,21 @@ test('caixa de B não mostra entrega, revisão nem wiki de agente e setor que B 
   const vista = JSON.stringify((await bia('POST', `/api/w/${ws}/caixa/vista`)).dados)
   expect(vista).not.toContain('SECRETA')
 })
+
+test('problema de saúde do servidor só entra na caixa de quem cuida dos ajustes', async () => {
+  const ana = navegador()
+  const carla = navegador()
+  const ws: string = (await ana('POST', '/api/conta/entrar', { email: 'ana@acme.com', senha: '12345678' }))
+    .dados.workspaces[0].id
+  const cv = await ana('POST', `/api/w/${ws}/convites`, { email: 'carla@acme.com' })
+  await carla('POST', '/api/conta/cadastro', {
+    nome: 'Carla',
+    email: 'carla@acme.com',
+    senha: '12345678',
+    convite: cv.dados.link.split('/convite/')[1],
+  })
+
+  const servidor = (itens: Json[]) => itens.filter((i) => i.tipo === 'servidor').map((i) => i.chave)
+  expect(servidor((await ana('GET', `/api/w/${ws}/caixa`)).dados.itens)).toContain('sv:https')
+  expect(servidor((await carla('GET', `/api/w/${ws}/caixa`)).dados.itens)).toEqual([])
+})

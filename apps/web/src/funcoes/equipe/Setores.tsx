@@ -16,7 +16,8 @@ import { AvatarPessoa, MarcaSetor, opcoesAgentesMini, opcoesPessoas } from '../.
 import { Icone } from '../../primitivas/Icone'
 import { Menu } from '../../primitivas/Menu'
 import { Confirma, Modal } from '../../primitivas/Modal'
-import { NovoSetor, useCanaisDosAgentes } from './Lista'
+import { useCanaisDosAgentes } from './Lista'
+import { NovoSetor } from './ListaPessoas'
 
 const TIPO = 'application/x-broto-setor'
 

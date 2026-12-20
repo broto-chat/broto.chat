@@ -1,9 +1,3 @@
-/**
- * O time num arquivo: o formato aberto que o broto.chat exporta e importa, e a leitura
- * do pacote que outros gerenciadores de agentes exportam. Funções puras, sem Bun nem DOM: rodam
- * no navegador (prévia) e no servidor (que confere de novo antes de criar).
- */
-
 import type { AnexoDaHabilidade } from './anexosDaHabilidade'
 import { CHAPEUS_BROTO, CORES_BROTO, EXPRESSOES_BROTO } from './aparencia'
 import { valida } from './cron'
@@ -13,7 +7,6 @@ import { type AcessosDoPacote, acessosDoPacote } from './subagenteDoClaudeCode'
 export const FORMATO_TIME = 'broto.time'
 
 export interface AgenteDoPacote {
-  /** id do agente na origem: liga os itens entre si e diz a uma nova importação o que ela já trouxe */
   chave: string
   nome: string
   funcao: string
@@ -21,7 +14,6 @@ export interface AgenteDoPacote {
   cor?: string | null
   expressao?: string | null
   chapeu?: string | null
-  /** o agente principal da origem (o que coordena o time) */
   principal?: boolean
   habilidades: string[]
   acessos?: AcessosDoPacote
@@ -30,7 +22,6 @@ export interface AgenteDoPacote {
 
 export interface HabilidadeDoPacote {
   chave: string
-  /** o SKILL.md inteiro, com o frontmatter */
   markdown: string
   anexos?: AnexoDaHabilidade[]
 }
@@ -39,7 +30,6 @@ export interface CanalDoPacote {
   chave: string
   nome: string
   descricao: string
-  /** sempre: o agente responde toda mensagem do canal; senão, só quando é chamado */
   agentes: { chave: string; sempre: boolean }[]
 }
 
@@ -48,9 +38,7 @@ export interface RotinaDoPacote {
   nome: string
   agente: string
   instrucao: string
-  /** canal do pacote, ou null para a conversa direta com quem importou */
   canal: string | null
-  /** cron de 5 campos, 'webhook', ou 'uma vez' (com `em`) */
   quando: string
   em?: string | null
   fuso?: string | null
@@ -59,7 +47,6 @@ export interface RotinaDoPacote {
 
 export interface MemoriaDoPacote {
   chave: string
-  /** agente do pacote, ou null para o time todo (vira página do cérebro) */
   agente: string | null
   titulo?: string | null
   texto: string
@@ -69,7 +56,6 @@ export interface MemoriaDoPacote {
 export interface ItemDeFora {
   tipo: string
   rotulo: string
-  /** por que não vem: o que falta configurar aqui, ou o que este app ainda não tem */
   motivo: string
 }
 
@@ -123,8 +109,6 @@ export const LIMITES_PACOTE = {
   memoria: 8000,
 }
 
-// ---- leitura
-
 export type LeituraDoPacote =
   | { ok: true; pacote: PacoteDeTime; de: 'broto' | 'bundle' }
   | { ok: false; erro: string }
@@ -134,13 +118,12 @@ const obj = (v: unknown): v is Record<string, unknown> =>
 const txt = (v: unknown, max = 100_000) => (typeof v === 'string' ? v : '').slice(0, max)
 const lista = (v: unknown): unknown[] => (Array.isArray(v) ? v : [])
 
-/** Lê um arquivo de time: o do broto.chat ou o pacote de outro gerenciador (`*.bundle`, versão 1). */
 export function lePacote(bruto: unknown): LeituraDoPacote {
   if (!obj(bruto)) return { ok: false, erro: 'O arquivo não é um time exportado.' }
   if (bruto.formato === FORMATO_TIME) {
     if (bruto.versao !== 1)
       return { ok: false, erro: 'Esse arquivo é de uma versão mais nova do broto.chat.' }
-    return { ok: true, pacote: normaliza(bruto), de: 'broto' }
+    return { ok: true, pacote: normalizaArquivoDoBroto(bruto), de: 'broto' }
   }
   if (typeof bruto.format === 'string' && /^[a-z0-9]+\.bundle$/.test(bruto.format)) {
     if (bruto.version !== 1) return { ok: false, erro: 'Essa versão do arquivo ainda não é lida aqui.' }
@@ -150,8 +133,7 @@ export function lePacote(bruto: unknown): LeituraDoPacote {
   return { ok: false, erro: 'O arquivo não é um time exportado.' }
 }
 
-/** O arquivo do broto.chat, com cada campo no tipo e no tamanho certos. */
-function normaliza(b: Record<string, unknown>): PacoteDeTime {
+function normalizaArquivoDoBroto(b: Record<string, unknown>): PacoteDeTime {
   const o = obj(b.origem) ? b.origem : {}
   return {
     formato: FORMATO_TIME,
@@ -223,10 +205,7 @@ function normaliza(b: Record<string, unknown>): PacoteDeTime {
   }
 }
 
-// ---- o pacote de outro gerenciador
-
-/** Cores de lá para as do Broto; o resto cai no sorteio de quem cria. */
-const CORES: Record<string, (typeof CORES_BROTO)[number]> = {
+const CORES_DO_BUNDLE: Record<string, (typeof CORES_BROTO)[number]> = {
   sky: 'bleu',
   blue: 'bleu',
   indigo: 'encre',
@@ -248,7 +227,7 @@ const CORES: Record<string, (typeof CORES_BROTO)[number]> = {
   gray: 'gris',
   slate: 'gris',
 }
-const EXPRESSOES: Record<string, (typeof EXPRESSOES_BROTO)[number]> = {
+const EXPRESSOES_DO_BUNDLE: Record<string, (typeof EXPRESSOES_BROTO)[number]> = {
   round: 'neutre',
   wide: 'surpris',
   happy: 'heureux',
@@ -261,7 +240,6 @@ const EXPRESSOES: Record<string, (typeof EXPRESSOES_BROTO)[number]> = {
 
 const DIAS: Record<string, number> = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 }
 
-/** O que fazer aqui com o que lá era uma pendência de configuração. */
 const O_QUE_FAZER: Record<string, string> = {
   connection: 'conecte em Configurações, Apps',
   app: 'conecte em Configurações, Apps',
@@ -273,14 +251,12 @@ const O_QUE_FAZER: Record<string, string> = {
   webhook: 'crie uma rotina por webhook',
 }
 
-/** Por que um item ficou fora do arquivo, na língua de quem lê. */
 const POR_QUE_FICOU: Record<string, string> = {
   event_trigger: 'dispara por um evento, que este app ainda não tem',
   mail_trigger: 'dispara por e-mail, que este app ainda não tem',
   other_target: 'posta num lugar que não veio no arquivo',
 }
 
-/** Uma regra de agenda de lá para cron de 5 campos; null quando cron não a escreve. */
 export function regraParaCron(r: Record<string, unknown>): string | null {
   const freq = r.freq
   const intervalo = typeof r.interval === 'number' && r.interval > 1 ? r.interval : 1
@@ -288,7 +264,6 @@ export function regraParaCron(r: Record<string, unknown>): string | null {
     .filter((h): h is string => typeof h === 'string' && /^\d{1,2}:\d{2}$/.test(h))
     .map((h) => h.split(':').map(Number) as [number, number])
   const minutos = [...new Set(horas.map(([, m]) => m))]
-  // cron junta horas só quando o minuto é o mesmo: 9:00 e 14:00 sim, 9:00 e 14:30 não
   if (minutos.length > 1) return null
   const min = String(minutos[0] ?? 0)
   const hrs = horas.length ? [...new Set(horas.map(([h]) => h))].sort((a, b) => a - b).join(',') : '9'
@@ -315,7 +290,6 @@ export function regraParaCron(r: Record<string, unknown>): string | null {
   return cron && valida(cron) === null ? cron : null
 }
 
-/** Troca @handle de lá por @Nome daqui, para as menções seguirem chamando o colega certo. */
 export function trocaMencoes(texto: string, nomes: Map<string, string>): string {
   if (!nomes.size) return texto
   return texto.replace(
@@ -327,7 +301,6 @@ export function trocaMencoes(texto: string, nomes: Map<string, string>): string 
   )
 }
 
-/** O pacote que outro gerenciador de agentes exporta (`*.bundle`, versão 1), no formato daqui. */
 export function deBundle(b: Record<string, unknown>): PacoteDeTime {
   const fonte = obj(b.source) ? b.source : {}
   const agentes = lista(b.agents).filter(obj)
@@ -398,8 +371,8 @@ export function deBundle(b: Record<string, unknown>): PacoteDeTime {
         nome: txt(a.name, 200).trim() || txt(a.handle, 200),
         funcao: txt(a.role, 500),
         instrucoes: m(txt(a.instructions, 1_000_000)),
-        cor: CORES[txt(ap.color, 40)] ?? null,
-        expressao: EXPRESSOES[txt(ap.eyes, 40)] ?? null,
+        cor: CORES_DO_BUNDLE[txt(ap.color, 40)] ?? null,
+        expressao: EXPRESSOES_DO_BUNDLE[txt(ap.eyes, 40)] ?? null,
         chapeu: null,
         principal: a.builtin === 'right_hand',
         habilidades: lista(a.skills).map((s) => txt(s, 200)),
@@ -434,8 +407,6 @@ export function deBundle(b: Record<string, unknown>): PacoteDeTime {
   }
 }
 
-// ---- o que a importação faz com cada item
-
 export type TipoDoItem = 'habilidade' | 'agente' | 'canal' | 'rotina' | 'memoria'
 export const ORDEM_DOS_TIPOS: TipoDoItem[] = ['habilidade', 'agente', 'canal', 'rotina', 'memoria']
 
@@ -454,15 +425,10 @@ export interface ItemDoPlano {
   rotulo: string
   acao: 'criar' | 'atualizar' | 'igual' | 'pular'
   motivo?: MotivoDoItem
-  /** o nome com que chega, quando não é o do arquivo (já havia um igual) */
   renomeado?: string
-  /** campos cortados para caber nos limites daqui */
   cortado?: string[]
-  /** havia algo parecido com senha ou chave, que chega como [oculto] */
   segredoOculto?: boolean
-  /** canal que já existia aqui: os agentes só entram nele */
   adotado?: boolean
-  /** a rotina chega desligada (a pessoa liga quando quiser) */
   desligada?: boolean
   alvoId?: string
 }
@@ -477,13 +443,11 @@ export const ROTULO_MOTIVO: Record<MotivoDoItem, string> = {
   falhou: 'deu erro ao criar',
 }
 
-/** Texto que vai ser gravado: o que parece senha ou chave vira [oculto]; diz se trocou algo. */
 export function semSegredo(texto: string): { texto: string; oculto: boolean } {
   const limpo = redige(texto)
   return { texto: limpo, oculto: limpo !== texto }
 }
 
-/** Impressão de um item, para a próxima importação saber se ele mudou na origem. */
 export function impressao(v: unknown): string {
   const s = JSON.stringify(v)
   let h = 2166136261
@@ -494,12 +458,10 @@ export function impressao(v: unknown): string {
   return (h >>> 0).toString(36)
 }
 
-/** Corta no limite e diz se cortou. */
 export function cabe(texto: string, max: number): { texto: string; cortou: boolean } {
   return texto.length > max ? { texto: texto.slice(0, max), cortou: true } : { texto, cortou: false }
 }
 
-/** Contagem de um pacote, para a prévia. */
 export function contaPacote(p: PacoteDeTime) {
   return {
     agentes: p.agentes.length,
@@ -511,7 +473,6 @@ export function contaPacote(p: PacoteDeTime) {
   }
 }
 
-/** A aparência do arquivo, só com valores que o Broto conhece (o resto fica para o sorteio). */
 export function aparenciaValida(a: Pick<AgenteDoPacote, 'cor' | 'expressao' | 'chapeu'>) {
   return {
     cor:

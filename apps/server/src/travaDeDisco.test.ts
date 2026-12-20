@@ -30,11 +30,12 @@ describe('quando travar', () => {
     expect(deveTravar(Number.NaN, true)).toBe(true)
   })
 
-  test('travado, passa ler, apagar, entrar e sair; o resto que grava, não', () => {
+  test('travado, passa ler, apagar, entrar, sair e liberar espaço; o resto que grava, não', () => {
     expect(passaTravado('GET', '/api/w/x/conversas')).toBe(true)
     expect(passaTravado('DELETE', '/api/w/x/entregas/1')).toBe(true)
     expect(passaTravado('POST', '/api/conta/entrar')).toBe(true)
     expect(passaTravado('POST', '/api/conta/sair')).toBe(true)
+    expect(passaTravado('POST', '/api/servidor/disco/copias-antigas')).toBe(true)
     expect(passaTravado('POST', '/api/w/x/conversas/c/mensagens')).toBe(false)
     expect(passaTravado('PATCH', '/api/w/x/tarefas/t')).toBe(false)
     expect(passaTravado('PUT', '/api/w/x/ajustes')).toBe(false)

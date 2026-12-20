@@ -54,7 +54,6 @@ import { semeiaProduto } from './semente/produto'
 import { semeiaTime } from './semente/time'
 import { semeiaTrabalho } from './semente/trabalho'
 
-// ?saiu abre a demonstração já fora da conta, na tela de entrar
 let logado = typeof location === 'undefined' || !new URLSearchParams(location.search).has('saiu')
 
 {
@@ -120,13 +119,13 @@ function semeia() {
 
 semeia()
 
-// agendador: retornos e rotinas vencidas
-setInterval(() => {
+function disparaRotinasVencidas() {
   for (const r of rotinas) {
     if (!r.ativa || !r.proximaEm || r.proximaEm > agora()) continue
     disparaRotina(r)
   }
-}, 5000)
+}
+setInterval(disparaRotinasVencidas, 5000)
 
 export function disparaRotina(r: Rotina, manual = false) {
   const a = agente(r.agenteId)
@@ -145,8 +144,8 @@ export function disparaRotina(r: Rotina, manual = false) {
       r.ativa = false
       r.proximaEm = null
     }
-    if (/caio|contrato/i.test(r.instrucao)) {
-      // retorno com resposta própria
+    const retornoComRespostaPropria = /caio|contrato/i.test(r.instrucao)
+    if (retornoComRespostaPropria) {
       e.rotinaId = null
       e.pedido = 'Rotina agendada: confira o contrato'
     }
@@ -175,8 +174,6 @@ export function disparaRotina(r: Rotina, manual = false) {
   }
   enfileira(e)
 }
-
-// ---- a API
 
 type Corpo = Record<string, unknown>
 
@@ -295,7 +292,6 @@ function trata(p: Pedido): [number, unknown] {
   const m = p.metodo
 
   if (r0 === 'health') return [200, { ok: true, versao: 'demo' }]
-  // ADR 0058: na demonstração, um servidor de VPS com uma versão nova esperando
   if (r0 === 'servidor' && r1 === 'atualizacao') {
     if (r2 === 'aplicar') throw new ErroPedido(409, 'Na demonstração não há servidor para atualizar.')
     if (m === 'PATCH') atualizacaoDemo.automatica = b.automatica === true
@@ -335,7 +331,6 @@ function trata(p: Pedido): [number, unknown] {
     if (r1 === 'senha') {
       if (String(b.nova ?? '').length < 8)
         throw new ErroPedido(400, 'a senha precisa de pelo menos 8 caracteres')
-      // com 2FA ligado, trocar a senha também pede o código (#597)
       if (eu.doisFatores) codigoDemo(b.codigo)
       let tokensApagados = 0
       for (let i = sessoesDemo.length - 1; i >= 0; i--) {
@@ -427,7 +422,6 @@ function trata(p: Pedido): [number, unknown] {
   throw new ErroPedido(404, 'Não encontrado.')
 }
 
-/** Responde a um pedido /api/... como o servidor de verdade. */
 export async function responde(metodo: string, url: string, corpoTxt: string | null): Promise<Response> {
   const u = new URL(url, 'http://demo')
   const partes = u.pathname
@@ -439,7 +433,7 @@ export async function responde(metodo: string, url: string, corpoTxt: string | n
   try {
     corpo = corpoTxt ? (JSON.parse(corpoTxt) as Corpo) : {}
   } catch {
-    // corpo inválido: fica vazio
+    corpo = {}
   }
   await espera(60 + Math.random() * 120)
   try {

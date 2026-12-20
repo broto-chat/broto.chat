@@ -31,3 +31,9 @@ Antes, a transcrição das reuniões tinha cinco problemas:
 - O texto de cada lado chega em blocos maiores e um pouco depois: um trecho de 20 s espera a pausa. A transcrição ao vivo fica mais lenta e mais certa.
 - O idioma não é forçado: uma reunião em inglês de uma pessoa que usa o broto em português continua certa. O contexto já puxa a língua.
 - A transcrição em tempo real por WebSocket (Deepgram, Soniox) fica para depois: muda o caminho inteiro do áudio e pede uma conta desses serviços.
+
+## Notas
+
+- Palavras curtas que o motor inventa sozinhas ("you", "thank you", "obrigado", "tchau") só saem quando são o trecho inteiro: no fim de uma fala de verdade, ficam. As frases-fantasma longas saem também do fim.
+- No eco, hífen e travessão separam palavras: "quinta-feira" e "quinta feira" casam.
+- Um trecho de 4 ou mais palavras em que sobra uma palavra só depois de tirar o eco era só eco.

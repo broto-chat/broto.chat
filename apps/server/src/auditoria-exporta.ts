@@ -1,15 +1,18 @@
 import type { Evento } from '@broto/tipos'
 
-/** Nomes de campo que nunca saem na exportação, em qualquer nível. */
-const SIGILOSO = /segredo|senha|password|token|secret|chave|key|cookie|authorization|valor|credencial/i
+const PROFUNDIDADE_MAXIMA = 6
 
-/** Copia o dado trocando o que parece segredo por [oculto]. */
+const CAMPO_SIGILOSO = /segredo|senha|password|token|secret|chave|key|cookie|authorization|valor|credencial/i
+
 export function ocultaSegredos(v: unknown, fundo = 0): unknown {
-  if (fundo > 6) return '[oculto]'
+  if (fundo > PROFUNDIDADE_MAXIMA) return '[oculto]'
   if (Array.isArray(v)) return v.map((x) => ocultaSegredos(x, fundo + 1))
   if (v && typeof v === 'object') {
     return Object.fromEntries(
-      Object.entries(v).map(([k, x]) => [k, SIGILOSO.test(k) ? '[oculto]' : ocultaSegredos(x, fundo + 1)]),
+      Object.entries(v).map(([k, x]) => [
+        k,
+        CAMPO_SIGILOSO.test(k) ? '[oculto]' : ocultaSegredos(x, fundo + 1),
+      ]),
     )
   }
   return v
@@ -28,7 +31,6 @@ const paraMs = (v: string): number | null => {
   return Number.isFinite(n) && n > 0 ? n : null
 }
 
-/** Lê desde/ate (data ISO ou milissegundos). Devolve o filtro ou a mensagem de erro. */
 export function periodoDaAuditoria(desde?: string, ate?: string): { desde?: number; ate?: number } | string {
   const f: { desde?: number; ate?: number } = {}
   if (desde) {
@@ -47,7 +49,6 @@ export function periodoDaAuditoria(desde?: string, ate?: string): { desde?: numb
   return f
 }
 
-/** Envia ao webhook em JSON Lines. Falha vira resultado, nunca exceção; espera no máximo 10 s. */
 export async function enviaAuditoria(
   url: string,
   lista: Evento[],

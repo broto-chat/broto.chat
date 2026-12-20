@@ -108,6 +108,19 @@ describe('evento do GitHub', () => {
     expect(leEventoGithub('PushEvent', p, 'time/app')).toBeNull()
   })
 
+  test('o texto de fora chega cortado ao agente', () => {
+    const longo = 'a'.repeat(5000)
+    const e = leEventoGithub('pull_request', {
+      action: 'opened',
+      pull_request: { ...pr, title: longo, body: longo },
+      repository: repo,
+    })
+    expect(e?.resumo.length).toBeLessThanOrEqual(4000)
+    expect(e?.resumo).toContain(`PR #7: ${'a'.repeat(200)}\n`)
+    expect(e?.resumo).toContain(`Texto: ${'a'.repeat(1200)}`)
+    expect(e?.resumo).not.toContain('a'.repeat(1201))
+  })
+
   test('repositório estranho e evento desconhecido não passam', () => {
     expect(
       leEventoGithub('pull_request', {

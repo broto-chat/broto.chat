@@ -41,3 +41,30 @@ mapa de eventos.
   a testar com relógio falso.
 - Fora do escopo, a decidir depois: chapéu por agente (campo e migração), temperamento editável e
   o próprio modelo escolhendo o gesto.
+
+## Nota: detalhes da aplicação
+
+O comportamento mudou para `packages/mascote/src/comportamento` (ADR 0116). O que antes estava em
+comentário no código:
+
+- **Madrugada** é de 0h a 6h, hora local: `boceja` e `cochila` pesam 2,5 vezes e entram para todos,
+  com peso 0,5, mesmo para quem não os tem na rotina.
+- **Ocupado** (pensando ou trabalhando, o motor já anima a ação) só faz `confere-lista` ou
+  `carregando`, a cada 20 a 40 s. **Dormindo**, só `cochila`, a cada 60 a 120 s. Com o teto de 2
+  gestos juntos, o próximo espera de 1 a 3 s.
+- **Rostos que entraram depois no mascote** (surpris, hilare, colere, triste, effraye, confus) usam o
+  perfil do vizinho mais próximo. O sorteio estável é o hash FNV-1a de 32 bits do id e da expressão,
+  semente de um gerador mulberry32. Duração de reação fora da tabela vale 2,5 s.
+- **Reação da pessoa** (`daPessoa`, ao enviar uma mensagem) passa na frente da janela entre eventos e
+  segura os eventos do servidor até terminar, para o riso e o elogio não se perderem. Ela nunca fica
+  pendente; entre eventos pendentes, o último vence. Os intervalos contam entre chamadas, não entre os
+  Brotos da mesma chamada, e a troca do temperamento vale por Broto. Com movimento reduzido só tocam
+  os grupos `olhar` e `plataforma`, e nada de ocioso.
+- **Envio:** o gesto do envio toca antes da resposta, para vencer os eventos do servidor; se o envio
+  falha, o Broto faz `ops`, para não comemorar uma mensagem que não saiu.
+- **Digitação:** `acompanha-digitacao` na primeira tecla e a cada 4 s, parando 1,5 s depois da
+  última. Se a primeira tecla acorda o agente, o gesto espera 600 ms, o tempo do Broto abrir os olhos
+  no `<broto-pet>`; `para` (campo desmontado ou mensagem enviada) cancela essa espera.
+- **Eventos do servidor:** a execução vista pela primeira vez já adiante (página recarregada) não
+  reage; a tarefa reaberta reage de novo quando for concluída; a espiadinha vai a até 2 Brotos
+  visíveis de outros agentes.

@@ -18,6 +18,8 @@ Até a 0.2.16, o lançamento trazia só um `.zip` por sistema. No Windows, a pes
 - **A atualização automática continua pelos `.zip`.** Quando a pasta do app não é da pessoa (o `.deb` em `/opt`), o app não tenta se trocar: avisa da versão nova e pede o instalador novo.
 - **As notas de cada lançamento começam com "Instalar":** o que baixar e os passos de cada sistema, incluindo, enquanto o Mac não for notarizado, o "Abrir Mesmo Assim" e o `xattr`. O resto das notas o GitHub gera.
 - O `SHA256SUMS` cobre também os instaladores.
+- O ícone entra no `broto.chat.exe` só quando o pacote é feito no próprio Windows: fora dele o
+  rcedit pediria o wine. O instalador leva o `broto.ico` de qualquer jeito.
 
 ## Consequências
 

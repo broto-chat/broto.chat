@@ -1,9 +1,5 @@
 import type { Context, MiddlewareHandler } from 'hono'
 
-/**
- * Limite de tentativas em memória (janela deslizante). Conta só as falhas: quem acerta não
- * gasta o limite. Ao estourar, a chave fica bloqueada até a falha mais antiga sair da janela.
- */
 export class Limitador {
   private falhas = new Map<string, number[]>()
   constructor(
@@ -20,7 +16,6 @@ export class Limitador {
     return l
   }
 
-  /** segundos até poder tentar de novo; 0 se pode agora */
   espera(chave: string): number {
     const l = this.poda(chave)
     if (l.length < this.max) return 0
@@ -40,10 +35,6 @@ export class Limitador {
   }
 }
 
-/**
- * Bloqueio crescente por conta após códigos TOTP errados: a partir de `apos` falhas seguidas,
- * 30 s, depois o dobro a cada nova falha, até 1 hora. Acertar zera.
- */
 export class BloqueioTotp {
   private m = new Map<string, { n: number; ate: number }>()
   constructor(
@@ -69,10 +60,6 @@ export const recusaComEspera = (c: Context, segundos: number) =>
     'Retry-After': String(segundos),
   })
 
-/**
- * O IP de quem pediu. `X-Forwarded-For` só vale quando o servidor está atrás de um proxy de
- * confiança (TRUST_PROXY); senão qualquer um forjaria o cabeçalho para fugir do limite.
- */
 export function ipDoPedido(c: Context, confiaNoProxy: boolean): string {
   if (confiaNoProxy) {
     const xff = c.req.header('x-forwarded-for')?.split(',').at(-1)?.trim()
@@ -83,10 +70,6 @@ export function ipDoPedido(c: Context, confiaNoProxy: boolean): string {
   return (c.env as { ip?: string } | undefined)?.ip ?? 'local'
 }
 
-/**
- * Barra por IP antes da rota e conta como falha as respostas 401, 403 e 404 (ou todas, em
- * `contaTudo`, para rotas que criam coisas, como o cadastro).
- */
 export function limitaPorIp(l: Limitador, ip: (c: Context) => string, contaTudo = false): MiddlewareHandler {
   return async (c, next) => {
     const chave = ip(c)

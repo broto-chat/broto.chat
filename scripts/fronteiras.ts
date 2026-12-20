@@ -1,11 +1,7 @@
-// Fronteiras entre pacotes: cada app e pacote só importa o que a tabela abaixo deixa.
-// A regra está escrita no AGENTS.md ("Fronteiras entre pacotes"). Sem rede, sem dependência.
-// Uso: bun scripts/fronteiras.ts   (sai com 1 se achar import fora da regra)
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, normalize } from 'node:path'
 import { type Catraca, comparaCatraca, type Mudanca } from '../packages/tipos/src/contrato'
 
-// Quem pode importar quem, pelo diretório do workspace. O que não está na lista é proibido.
 export const PERMITIDO: Record<string, string[]> = {
   'packages/tipos': [],
   'packages/tokens': [],
@@ -35,7 +31,6 @@ const restricaoDe = (arquivo: string) =>
 const podeImportar = (pode: string[], especificador: string) =>
   pode.some((p) => especificador === p || especificador.startsWith(`${p}/`))
 
-// Exceções conhecidas, arquivo importado por arquivo. Cada uma precisa de motivo e de issue para sair.
 export interface Excecao {
   de: string
   para: string
@@ -69,8 +64,8 @@ export function excecoesVencidas(excecoes: Excecao[], hoje: string): string[] {
   })
 }
 
-// `para` termina em / quando vale para a pasta inteira; senão é o arquivo, sem extensão.
-const casa = (alvo: string, para: string) => (para.endsWith('/') ? alvo.startsWith(para) : alvo === para)
+const casaPastaOuArquivo = (alvo: string, para: string) =>
+  para.endsWith('/') ? alvo.startsWith(para) : alvo === para
 
 const NOMES: Record<string, string> = {
   '@broto/tipos': 'packages/tipos',
@@ -94,9 +89,7 @@ export const workspaceDe = (arquivo: string): string | undefined => {
   return m ? m[0] : undefined
 }
 
-// Só o que é import de verdade: import/export ... from '...' (também a linha "} from" de import
-// em várias linhas), import '...', import('...') e require('...').
-const IMPORT =
+const LINHA_DE_IMPORT =
   /^\s*(?:import|export|\})[^'"]*?\bfrom\s*['"]([^'"]+)['"]|^\s*import\s*['"]([^'"]+)['"]|\b(?:import|require)\s*\(\s*['"]([^'"]+)['"]/
 
 export function destinoDe(arquivo: string, especificador: string): string | undefined {
@@ -115,7 +108,7 @@ export function verificar(arquivo: string, texto: string): Violacao[] {
   const restricao = restricaoDe(arquivo)
   const violacoes: Violacao[] = []
   texto.split('\n').forEach((linha, i) => {
-    const m = IMPORT.exec(linha)
+    const m = LINHA_DE_IMPORT.exec(linha)
     const especificador = m?.[1] ?? m?.[2] ?? m?.[3]
     if (!especificador) return
     if (restricao) {
@@ -130,13 +123,13 @@ export function verificar(arquivo: string, texto: string): Violacao[] {
     }
     const caminho = destinoDe(arquivo, especificador)
     if (!caminho) return
-    // package.json (versão) pode ser lido de qualquer lugar.
-    if (caminho.endsWith('package.json')) return
+    const lePackageJson = caminho.endsWith('package.json')
+    if (lePackageJson) return
     const destino = workspaceDe(caminho) ?? (especificador.startsWith('@broto/') ? caminho : undefined)
     if (!destino || destino === origem) return
     if (permitidos?.includes(destino)) return
     const alvo = caminho.replace(/\.tsx?$/, '')
-    if (EXCECOES.some((e) => arquivo.startsWith(e.de) && casa(alvo, e.para))) return
+    if (EXCECOES.some((e) => arquivo.startsWith(e.de) && casaPastaOuArquivo(alvo, e.para))) return
     violacoes.push({ arquivo, linha: i + 1, importa: especificador, destino })
   })
   return violacoes
@@ -207,6 +200,79 @@ export const REGRAS_DE_PASTA: RegraDePasta[] = [
       'A casca acha as funções pela lista gerada (funcoes/indice.ts, bun run funcoes). O que a função põe na casca vai no rota.tsx dela (faixas, fundo, useNaCasca); o que a casca e uma função usam vai para comum/.',
   },
   {
+    id: 'funcao-nao-importa-funcao-no-celular',
+    de: 'apps/mobile/src/funcoes/*/',
+    naoImporta: ['apps/mobile/src/funcoes/*/', 'apps/mobile/src/casca/', 'apps/mobile/src/app/'],
+    mensagem:
+      'No celular, uma função não importa outra, nem a casca, nem as rotas de app/. O que as duas usam vai para cliente/, primitivas/, ganchos/ ou comum/.',
+  },
+  {
+    id: 'primitiva-nao-importa-cliente-nem-funcao-no-celular',
+    de: 'apps/mobile/src/primitivas/',
+    naoImporta: [
+      'apps/mobile/src/cliente/',
+      'apps/mobile/src/funcoes/',
+      'apps/mobile/src/comum/',
+      'apps/mobile/src/casca/',
+      'apps/mobile/src/app/',
+    ],
+    mensagem:
+      'No celular, primitiva é peça de tela sem dado do app: recebe tudo por props ou por um contexto que a casca preenche.',
+  },
+  {
+    id: 'cliente-nao-importa-tela-no-celular',
+    de: 'apps/mobile/src/cliente/',
+    naoImporta: [
+      'apps/mobile/src/funcoes/',
+      'apps/mobile/src/primitivas/',
+      'apps/mobile/src/ganchos/',
+      'apps/mobile/src/comum/',
+      'apps/mobile/src/casca/',
+      'apps/mobile/src/app/',
+    ],
+    mensagem:
+      'No celular, o cliente (api, estado, sessão, avisos) não conhece tela. A tela é que lê o cliente; o que o cliente avisa à tela sai por uma função de ligar, como ligaReacoes.',
+  },
+  {
+    id: 'gancho-nao-importa-tela-no-celular',
+    de: 'apps/mobile/src/ganchos/',
+    naoImporta: [
+      'apps/mobile/src/funcoes/',
+      'apps/mobile/src/primitivas/',
+      'apps/mobile/src/comum/',
+      'apps/mobile/src/casca/',
+      'apps/mobile/src/app/',
+    ],
+    mensagem:
+      'No celular, gancho serve a qualquer tela e não conhece nenhuma. O que vem de uma peça (o reator do mascote, a busca do chapéu) chega por parâmetro.',
+  },
+  {
+    id: 'comum-nao-importa-funcao-no-celular',
+    de: 'apps/mobile/src/comum/',
+    naoImporta: ['apps/mobile/src/funcoes/', 'apps/mobile/src/casca/', 'apps/mobile/src/app/'],
+    mensagem:
+      'No celular, comum/ é a peça com dado que mais de uma função usa e não conhece nenhuma. O que é de uma função só fica na pasta dela.',
+  },
+  {
+    id: 'casca-nao-importa-funcao-no-celular',
+    de: 'apps/mobile/src/casca/',
+    naoImporta: ['apps/mobile/src/funcoes/*/', 'apps/mobile/src/app/'],
+    mensagem:
+      'No celular, o expo-router acha as telas pelos arquivos de app/; a casca não importa função. O que a casca e uma função usam vai para comum/.',
+  },
+  {
+    id: 'rota-so-importa-funcao-e-casca',
+    de: 'apps/mobile/src/app/',
+    naoImporta: [
+      'apps/mobile/src/cliente/',
+      'apps/mobile/src/primitivas/',
+      'apps/mobile/src/comum/',
+      'apps/mobile/src/ganchos/',
+    ],
+    mensagem:
+      'Rota em app/ é fina: só reexporta a tela da sua função (funcoes/<funcao>/) ou a raiz da casca. A tela, o dado e os ganchos moram na função.',
+  },
+  {
     id: 'principal-nao-importa-preload',
     de: 'apps/desktop/src/principal/',
     naoImporta: ['apps/desktop/src/preload/'],
@@ -222,6 +288,15 @@ export const REGRAS_DE_PASTA: RegraDePasta[] = [
 ]
 
 const ARQUIVO_CATRACA_DE_PASTAS = 'broto.fronteiras.json'
+
+export const ATALHOS_DE_IMPORT: Record<string, string> = { 'apps/mobile/': 'apps/mobile/src/' }
+
+export function caminhoDoImport(arquivo: string, especificador: string): string | undefined {
+  if (especificador.startsWith('.')) return normalize(join(dirname(arquivo), especificador))
+  if (!especificador.startsWith('@/')) return undefined
+  const app = Object.keys(ATALHOS_DE_IMPORT).find((a) => arquivo.startsWith(a))
+  return app ? normalize(`${ATALHOS_DE_IMPORT[app]}${especificador.slice(2)}`) : undefined
+}
 
 const padraoDePasta = (p: string) =>
   new RegExp(`^${p.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^/]+')}`)
@@ -252,10 +327,11 @@ export function verificarPastas(
   if (!aplicaveis.length) return []
   const violacoes: ViolacaoDePasta[] = []
   texto.split('\n').forEach((linha, i) => {
-    const m = IMPORT.exec(linha)
+    const m = LINHA_DE_IMPORT.exec(linha)
     const especificador = m?.[1] ?? m?.[2] ?? m?.[3]
-    if (!especificador?.startsWith('.')) return
-    const alvo = normalize(join(dirname(arquivo), especificador)).replace(/\.(tsx?|m?js)$/, '')
+    const caminho = especificador ? caminhoDoImport(arquivo, especificador) : undefined
+    if (!caminho) return
+    const alvo = caminho.replace(/\.(tsx?|m?js)$/, '')
     const ehArquivo = modulos?.has(alvo) ?? false
     for (const { r, origem } of aplicaveis)
       if (quebraDePasta(r, origem, alvo, ehArquivo))

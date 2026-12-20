@@ -1,10 +1,3 @@
-/**
- * O passo a passo de instalar o broto numa VPS, mostrado nas boas-vindas do app de computador.
- * O jeito de chegar ao servidor decide o comando: sem domínio nem Tailscale, o servidor escuta só
- * na própria máquina e só abre por um túnel SSH (nem o app de outro computador nem o celular
- * chegam nele).
- */
-
 export const INSTALAR_SERVIDOR =
   'curl -fsSL https://raw.githubusercontent.com/broto-chat/broto-chat/main/instalar.sh | sh'
 
@@ -24,7 +17,6 @@ export const JEITOS_DE_ACESSO: { id: JeitoDeAcesso; nome: string; resumo: string
   { id: 'tunel', nome: 'Só eu, por SSH', resumo: 'Para testar. Não serve para o celular nem para o time.' },
 ]
 
-/** O que fazer antes de rodar o comando, em cada jeito. */
 export const ANTES_DE_INSTALAR: Record<JeitoDeAcesso, string> = {
   dominio:
     'Antes, aponte o domínio para o IP da VPS (um registro A no seu provedor de domínio) e deixe as portas 80 e 443 abertas.',
@@ -33,7 +25,6 @@ export const ANTES_DE_INSTALAR: Record<JeitoDeAcesso, string> = {
   tunel: 'Nenhuma porta fica aberta: no fim aparece o comando do túnel SSH para rodar neste computador.',
 }
 
-/** Onde aparece o endereço para entrar, depois do comando. */
 export const DEPOIS_DE_INSTALAR: Record<JeitoDeAcesso, string> = {
   dominio: 'No fim, o broto abre em https:// e o seu domínio. Use esse endereço aqui em "Num servidor".',
   tailscale: 'No fim aparece um endereço que termina em .ts.net. Use-o aqui em "Num servidor".',
@@ -41,7 +32,6 @@ export const DEPOIS_DE_INSTALAR: Record<JeitoDeAcesso, string> = {
     'Rode o túnel que aparece no fim e entre aqui em "Num servidor" com o endereço local que ele mostra.',
 }
 
-/** Um domínio de verdade, sem esquema nem caminho: broto.suaempresa.com. */
 export function dominioValido(d: string): boolean {
   const v = d.trim().toLowerCase()
   if (v.length > 253) return false
@@ -53,7 +43,6 @@ export function dominioValido(d: string): boolean {
   )
 }
 
-/** Tira o que a pessoa colou a mais: https://, barra e caminho. */
 export function limpaDominio(d: string): string {
   const v = d.trim().slice(0, 300)
   const esquema = v.indexOf('://')
@@ -77,7 +66,6 @@ export function comandoDeInstalar(jeito: JeitoDeAcesso, dominio = ''): ComandoDe
   return { comando: `${INSTALAR_SERVIDOR} -s -- --dominio ${d}`, ...base }
 }
 
-/** O texto para mandar a quem vai instalar. */
 export function instrucoesDeInstalar(jeito: JeitoDeAcesso, dominio = ''): string {
   const c = comandoDeInstalar(jeito, dominio)
   if ('erro' in c) return c.erro

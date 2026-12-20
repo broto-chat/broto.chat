@@ -35,14 +35,17 @@ boas-vindas explicam e deixam tentar de novo ou trocar.
 `--computador`: em vez de uma tela virtual por agente, a tela de verdade.
 - **Mac**: `screencapture` para a foto (reduzida aos pontos da tela) e eventos do CoreGraphics
   (por JXA) para o mouse e o teclado. O texto vai pela área de transferência, que volta ao que
-  era depois.
+  era depois. A rolagem vira setas do teclado, porque o evento de rolagem não passa pelo JXA.
 - **Windows**: PowerShell com System.Drawing e user32.
 - **Linux**: X11 com xdotool e ImageMagick.
 
 Um agente de cada vez mexe no mouse e no teclado. Cada ação sai como uma linha `@uso`, que o app
 mostra (barra de menu, seção, atividade) junto com "Parar os agentes neste computador". Os comandos
 rodam na pasta do agente, mas com o HOME da pessoa: os logins do git e do Claude Code dela
-continuam valendo.
+continuam valendo. O navegador, ao contrário, abre com o perfil do agente, na pasta dele: os
+logins são os do agente, nunca os da pessoa, e o perfil fica quando o navegador fecha. Navegador
+que não responde é fechado e aberto de novo com o mesmo perfil. O computador da pessoa não tem
+tela ao vivo nem miniatura, e os downloads dela ficam fora do alcance dos agentes.
 
 Para liberar o computador, a página do broto cria uma máquina "conectada" no workspace (o que pede
 `maquinas.gerenciar`) e entrega o token ao app pela ponte. O app guarda o token cifrado pelo

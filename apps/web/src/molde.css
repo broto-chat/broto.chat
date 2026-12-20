@@ -1,15 +1,9 @@
-/*
- * O molde do app: moldura escura, barra de abas, trilho de páginas e um cartão com a lista, o
- * conteúdo e o painel. Carregado depois de estilo.css; cores só por token.
- */
-
 body {
   background: var(--moldura);
   font-size: 14px;
   letter-spacing: -0.005em;
 }
 
-/* ---- casca */
 @supports (height: 100dvh) {
   .app {
     height: 100dvh;
@@ -66,7 +60,6 @@ body {
   flex: 1;
 }
 
-/* botões da moldura */
 .topo-botao {
   flex: none;
   width: 30px;
@@ -104,7 +97,6 @@ body {
   }
 }
 
-/* abas em cima: uma por conversa aberta */
 .abas-topo {
   display: flex;
   align-items: center;
@@ -191,7 +183,6 @@ body {
   flex: none;
 }
 
-/* o cérebro do agente, em pílula */
 .pilula-modelo {
   display: inline-flex;
   align-items: center;
@@ -279,7 +270,6 @@ body {
   color: var(--texto);
 }
 
-/* ---- trilho de páginas */
 .trilho-item {
   position: relative;
   width: 38px;
@@ -372,7 +362,6 @@ body {
   width: 260px;
 }
 
-/* ---- lista de conversas */
 .lista-lateral {
   flex: none;
   width: 292px;
@@ -385,7 +374,6 @@ body {
   width: 84px;
   align-items: center;
 }
-/* o workspace em que a pessoa está, no alto da lista, com a troca para os outros */
 .seletor-workspace {
   position: relative;
   padding: 10px 12px 2px;
@@ -886,7 +874,6 @@ body {
   padding: 6px 12px;
 }
 
-/* ---- conversa */
 .conversa-tela {
   flex: 1;
   min-height: 0;
@@ -913,7 +900,6 @@ body {
   padding: 14px 12px;
 }
 
-/* não perder o lugar na Conversa (#670) */
 .lugar-area {
   position: relative;
   flex: 1;
@@ -1354,7 +1340,6 @@ body {
   color: var(--atencao);
 }
 
-/* passos do trabalho, como uma lista de tarefas do turno */
 .cartao-passos {
   width: min(440px, 100%);
   border-radius: 14px;
@@ -1413,7 +1398,6 @@ body {
   margin: 0;
 }
 
-/* um arquivo entregue */
 .cartao-arquivo {
   display: flex;
   align-items: center;
@@ -1464,7 +1448,6 @@ body {
   background: color-mix(in srgb, var(--fundo) 55%, transparent);
 }
 
-/* sem pedido ainda: o Broto se apresenta */
 .vazio-agente {
   display: flex;
   flex-direction: column;
@@ -1522,7 +1505,6 @@ body {
   background: var(--elevada);
 }
 
-/* pensando */
 .pensando-linha {
   display: flex;
   align-items: center;
@@ -1574,7 +1556,6 @@ body {
   }
 }
 
-/* embaixo: o que pede você, quem está trabalhando e o campo */
 .conversa-rodape {
   flex: none;
   padding: 0 12px 12px;
@@ -1636,19 +1617,15 @@ body {
   background: var(--atencao);
   flex: none;
 }
-/* resumo de volta (#292): reaproveita a pilha; só o topo com dispensar e a lista de itens */
 .resumo-volta {
-  /* #580: nunca esconde a conversa; o resto rola por dentro */
   max-height: 45vh;
   overflow-y: auto;
-  /* sombra no fim só enquanto há mais para rolar: a capa (local) a esconde ao chegar no fim */
   background:
     linear-gradient(var(--superficie), var(--superficie)) center bottom / 100% 24px no-repeat local,
     linear-gradient(transparent, color-mix(in srgb, var(--texto) 12%, transparent)) center bottom / 100% 20px
     no-repeat scroll,
     var(--superficie);
 }
-/* com pedido pendente, quem cede espaço é o resumo: o "Precisa de você" vem primeiro */
 .resumo-volta.com-pedido {
   max-height: 25vh;
 }
@@ -1768,7 +1745,6 @@ body {
 .pedido-aberto-acoes .botao-fantasma {
   border-radius: 999px;
 }
-/* celular: Aprovar e Recusar ocupam a largura toda, empilhados, com alvo de 44px */
 @media (max-width: 64rem) {
   .pedido-aberto-acoes {
     flex-direction: column;
@@ -1825,14 +1801,12 @@ body {
 .campo-pilula textarea::placeholder {
   color: var(--texto-fraco);
 }
-/* linha de baixo do campo (#683): 12px, alinhada com o texto, logo depois do botão + */
 .rascunho-linha {
   display: flex;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
   margin: 6px 0 0;
-  /* borda 1 + respiro 8 + botão + 34 + vão 8 + respiro do texto 2 */
   padding-left: 53px;
   color: var(--texto-suave);
   font-size: 12px;
@@ -1932,7 +1906,6 @@ body {
   font-size: 12.5px;
 }
 
-/* ---- painel à direita */
 .painel-direito {
   position: relative;
   flex: none;
@@ -2142,7 +2115,6 @@ button.painel-linha {
   height: 20px;
   border-radius: 50%;
 }
-/* as abas do perfil completo, reaproveitadas numa coluna estreita */
 .painel-sub .perfil-grade,
 .painel-sub .grade-2,
 .painel-sub .grade-perfil {
@@ -2164,7 +2136,6 @@ button.painel-linha {
   font-size: 14px;
 }
 
-/* ---- novo agente */
 .novo-pagina {
   flex: 1;
   min-height: 100%;
@@ -2230,7 +2201,6 @@ button.painel-linha {
     border-color 0.12s,
     box-shadow 0.12s;
 }
-/* a linha inteira é o campo (a escolha dentro é fantasma): hover e foco seguem os campos */
 .linha-modelo:hover {
   border-color: var(--texto-fraco);
 }
@@ -2312,7 +2282,6 @@ button.painel-linha {
   overflow: hidden;
 }
 
-/* ---- páginas com navegação própria (Loja, Biblioteca, Configurações) */
 .pagina-nav {
   flex: 1;
   min-height: 0;
@@ -2475,7 +2444,6 @@ button.painel-linha {
   padding: 0;
 }
 
-/* ---- telas antigas dentro do cartão novo */
 .app-conteudo .pagina {
   background: transparent;
 }
@@ -2483,7 +2451,6 @@ button.painel-linha {
   padding-top: 72px;
 }
 
-/* ---- celular: uma coluna, trilho vira barra embaixo, lista por cima */
 .so-celular.so-celular {
   display: none;
 }
@@ -2635,7 +2602,6 @@ button.painel-linha {
   flex-wrap: wrap;
 }
 
-/* ---- trabalho: fios em grupos, como uma caixa de tarefas dos agentes */
 .trabalho-agora {
   max-width: 640px;
   margin: 0 auto;
@@ -2768,7 +2734,6 @@ button.painel-linha {
   margin: 6px 0 0 8px;
 }
 
-/* ---- máquinas, tela ao vivo e cofre */
 .tela-ao-vivo {
   position: relative;
   aspect-ratio: 1280 / 800;
@@ -3005,7 +2970,6 @@ button.painel-linha {
   gap: 5px;
 }
 
-/* tela de mentira da demonstração */
 .tela-demo {
   position: absolute;
   inset: 0;
@@ -3100,7 +3064,6 @@ button.painel-linha {
   margin-bottom: 10px;
 }
 
-/* ADR 0059: o agente pede a mão da pessoa na tela */
 .form-ajuda-tela {
   display: flex;
   flex-direction: column;
@@ -3112,7 +3075,6 @@ button.painel-linha {
   gap: 8px;
 }
 .tela-grande.ajuda {
-  /* o pedido em cima e o recado embaixo também cabem na altura da janela */
   width: min(1320px, calc(100vw - 48px), calc((100dvh - 210px) * 1.6 + 24px));
 }
 .ajuda-tela-detalhe {
@@ -3135,7 +3097,6 @@ button.painel-linha {
   min-width: 220px;
 }
 
-/* pedido de segredo: a pessoa digita e vai direto para o cofre */
 .form-segredo {
   display: flex;
   flex-direction: column;
@@ -3159,7 +3120,6 @@ button.painel-linha {
   font-size: 12px;
 }
 
-/* nova máquina na nuvem */
 .nova-nuvem {
   display: flex;
   flex-direction: column;
@@ -3192,11 +3152,6 @@ button.painel-linha {
   color: var(--atencao, #e5b549);
 }
 
-/* =====================================================================
- * Padronização (dez/2026): trilho com nomes, uma página só, um cabeçalho só.
- * ===================================================================== */
-
-/* trilho: só ícones; o nome aparece numa dica ao lado (e no celular, embaixo) */
 @media (min-width: 64rem) {
   .trilho-item[data-dica]::after {
     content: attr(data-dica);
@@ -3228,7 +3183,6 @@ button.painel-linha {
   }
 }
 
-/* os agentes que estão trabalhando ou esperando você, no trilho, com o anel do estado */
 .trilho-agentes {
   display: flex;
   flex-direction: column;
@@ -3281,7 +3235,6 @@ button.painel-linha {
   }
 }
 
-/* páginas: a mesma coluna e o mesmo cabeçalho em todas */
 .pagina {
   padding: 32px 40px 72px;
 }
@@ -3347,7 +3300,6 @@ button.painel-linha {
   grid-row: 1 / span 2;
 }
 
-/* abas de uma página (Trabalho, Biblioteca, Loja) */
 .abas-pagina {
   display: flex;
   gap: 4px;
@@ -3410,7 +3362,6 @@ button.painel-linha {
   font-size: 13px;
 }
 
-/* rotinas: colunas fixas, para o "Rodar agora" e o interruptor alinharem em toda linha */
 .lista-rotinas-grande li {
   display: grid;
   grid-template-columns: 36px minmax(0, 1fr) auto auto 44px 32px;
@@ -3454,7 +3405,6 @@ button.painel-linha {
   }
 }
 
-/* rotinas na semana */
 .semana-rotinas {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -3524,7 +3474,6 @@ button.painel-linha {
   color: var(--texto-fraco);
 }
 
-/* uso: valor em cima de cada barra e o dia embaixo */
 .barra-dia {
   position: relative;
   flex-direction: column;
@@ -3566,7 +3515,6 @@ button.painel-linha {
   color: var(--texto-fraco);
 }
 
-/* caixa: colunas alinhadas e cartões neutros; o âmbar fica só no selo e no título da seção */
 .caixa-item {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) 110px 190px;
@@ -3611,12 +3559,10 @@ button.painel-linha {
     display: none;
   }
 }
-/* o cartão de aprovação: neutro, com o selo âmbar dizendo que espera você */
 .cartao-aprovacao {
   border-color: var(--linha);
 }
 
-/* trabalho › agora: quem faz primeiro, o título inteiro e o estado embaixo */
 .fios .fio {
   display: grid;
   grid-template-columns: 40px minmax(0, 1fr) auto;
@@ -3672,7 +3618,6 @@ button.painel-linha {
   color: var(--texto-fraco);
 }
 
-/* painel do agente: o Broto grande primeiro, depois quem é, o estado e o que está fazendo */
 .painel-identidade {
   gap: 4px;
   padding: 8px 0 18px;
@@ -3742,7 +3687,6 @@ button.painel-linha {
   white-space: nowrap;
 }
 
-/* como fez: uma linha discreta depois da resposta; abre num cartão */
 .cartao-passos:not(.aberto) {
   align-self: flex-start;
   width: auto;
@@ -3768,7 +3712,6 @@ button.painel-linha {
   width: 36px;
 }
 
-/* perfil do agente */
 .lista-simples {
   list-style: none;
   margin: 0;
@@ -3804,7 +3747,6 @@ button.painel-linha {
   }
 }
 
-/* novo agente: os prontos primeiro, o formulário logo abaixo */
 .novo-sugestoes {
   width: min(1080px, 100%);
   margin: 0 auto;
@@ -3838,9 +3780,6 @@ button.painel-linha {
   text-transform: uppercase;
 }
 
-/* =====================================================================
- * Celular (abaixo de 64rem)
- * ===================================================================== */
 @media (max-width: 64rem) {
   .pagina {
     padding: 22px 16px 40px;
@@ -3864,14 +3803,12 @@ button.painel-linha {
     grid-column: 1;
     grid-row: auto;
   }
-  /* abas e subnavegação: a última fica meio cortada, para mostrar que rola */
   .abas-pagina,
   .pagina-nav-lado {
     mask-image: linear-gradient(to right, #000 85%, transparent);
     -webkit-mask-image: linear-gradient(to right, #000 85%, transparent);
     padding-right: 32px;
   }
-  /* linhas de ajuste: o rótulo em cima, o controle embaixo */
   .linha-ajuste {
     flex-direction: column;
     align-items: stretch;
@@ -3882,7 +3819,6 @@ button.painel-linha {
   .linha-ajuste > .segmentado {
     width: 100%;
   }
-  /* quadro de tarefas: uma coluna por vez, deslizando de lado */
   .quadro {
     grid-template-columns: repeat(4, 82%);
     scroll-snap-type: x mandatory;
@@ -3906,7 +3842,6 @@ button.painel-linha {
   }
 }
 
-/* menu "Mais" da barra de baixo */
 .menu-mais {
   position: fixed;
   left: 8px;
@@ -3944,7 +3879,6 @@ button.painel-linha {
   z-index: 55;
 }
 
-/* acertos da segunda olhada */
 .trabalho-agora {
   max-width: none;
   margin: 0;
@@ -3996,7 +3930,6 @@ button.painel-linha {
   max-width: none;
 }
 
-/* o conteúdo se ajusta à largura que sobra (lista e painel abertos), não só à da janela */
 .app-conteudo {
   container-type: inline-size;
   container-name: conteudo;
@@ -4030,12 +3963,10 @@ button.painel-linha {
     display: none;
   }
 }
-/* a faixa do time rola de lado: a borda some para mostrar que tem mais */
 .time-faixa {
   mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent);
   -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent);
 }
-/* cartão dentro de cartão: o de dentro perde a borda */
 .cartao .cartao-aprovacao {
   max-width: none;
   border: 0;
@@ -4087,7 +4018,6 @@ button.painel-linha {
   font-size: 11px;
 }
 
-/* caixa com o item aberto ao lado */
 .caixa.com-previa > * {
   max-width: 1320px;
 }
@@ -4172,7 +4102,6 @@ button.painel-linha {
   margin-top: -4px;
 }
 
-/* quadro: o que dá para arrastar e onde soltar */
 .cartao-tarefa {
   position: relative;
   transition:
@@ -4218,7 +4147,6 @@ button.painel-linha {
   text-align: center;
 }
 
-/* configurações: a mesma largura em todas as seções */
 .ajustes-conteudo > * {
   max-width: 880px;
 }
@@ -4270,11 +4198,6 @@ button.painel-linha {
   }
 }
 
-/* =====================================================================
- * Enxugamento (dez/2026): Início com a caixa, menos destinos, ações ao passar o mouse.
- * ===================================================================== */
-
-/* dica genérica: um ? ao lado do título e qualquer [data-dica] com a classe .dica */
 .dica {
   position: relative;
 }
@@ -4363,7 +4286,6 @@ button.painel-linha {
   z-index: 90;
 }
 
-/* Início: quem está trabalhando agora, uma linha por trabalho */
 .agora-faixa {
   display: flex;
   flex-direction: column;
@@ -4407,7 +4329,6 @@ button.painel-linha {
   margin-bottom: 22px;
 }
 
-/* lista: o ⋯ aparece ao passar o mouse (sempre no toque) e abre fixar, silenciar, arquivar */
 .lista-li {
   position: relative;
 }
@@ -4484,7 +4405,6 @@ button.painel-linha {
   justify-content: flex-end;
 }
 
-/* conversa: buscar (⌘F), com as mensagens achadas marcadas */
 .conversa-coluna {
   position: relative;
 }
@@ -4647,7 +4567,6 @@ button.painel-linha {
 .linha-msg.achada .bolha {
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--atencao) 45%, transparent);
 }
-/* mensagem aberta por link: um brilho que some sozinho */
 .linha-msg.msg-ligada .bolha {
   animation: msg-ligada 2.6s ease-out;
 }
@@ -4689,7 +4608,6 @@ button.painel-linha {
   justify-content: center;
 }
 
-/* #460: servidor sem HTTPS, fixa no alto para o dono */
 .faixa-https {
   flex: none;
   display: flex;
@@ -4715,7 +4633,6 @@ button.painel-linha {
   font-size: 12px;
 }
 
-/* ADR 0058: versão nova do app ou do servidor, numa pílula no pé da barra lateral */
 .pilula-atualizacao {
   position: relative;
   flex: none;
@@ -4842,7 +4759,6 @@ button.painel-linha {
   margin-top: 4px;
 }
 
-/* perfil: faixa de pausado, versões das instruções, limite e sites */
 .aviso-faixa {
   display: flex;
   align-items: center;
@@ -4887,7 +4803,6 @@ button.painel-linha {
   white-space: pre-wrap;
 }
 
-/* agentes: grade compacta, o Broto em cima, nome e o que está fazendo */
 .galeria.compacta {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
@@ -4990,7 +4905,6 @@ button.painel-linha {
   }
 }
 
-/* novo agente: importar e aparência recolhida */
 .novo-sugestoes-titulo {
   display: flex;
   align-items: baseline;
@@ -5072,7 +4986,6 @@ button.painel-linha {
   }
 }
 
-/* ações que só aparecem ao passar o mouse (no toque, sempre); o que está ligado fica à vista */
 .acao-ao-passar {
   opacity: 0;
   transition: opacity 0.12s;
@@ -5118,7 +5031,6 @@ button.painel-linha {
   margin-top: 6px;
 }
 
-/* configurações no celular: a lista é uma tela, a seção é outra (com voltar) */
 @media (max-width: 63.99rem) {
   .pagina-nav.na-raiz .pagina-nav-conteudo {
     display: none;
@@ -5182,7 +5094,6 @@ button.painel-linha {
   }
 }
 
-/* configurações: linhas sem cartão em volta (um nível só), separadas por divisória */
 .lista-ajustes {
   border-top: 1px solid var(--linha);
 }
@@ -5244,7 +5155,6 @@ button.painel-linha {
 .campo-codigo:placeholder-shown {
   letter-spacing: normal;
 }
-/* aviso dos tokens na troca de senha (#597): linha inteira, texto neutro e ícone de atenção */
 .aviso-tokens {
   flex-basis: 100%;
   display: flex;
@@ -5338,14 +5248,12 @@ img.avatar-pessoa.foto {
 .teto-mes {
   margin-bottom: 18px;
 }
-/* no celular a linha quebra em vez de cortar o texto */
 .teto-mes > .linha {
   flex-wrap: wrap;
   row-gap: 8px;
 }
 .teto-mes .item-textos {
   min-width: 0;
-  /* base de 180px: abaixo disso a linha quebra; sem base o texto encolhia e cortava */
   flex: 1 1 180px;
   overflow-wrap: anywhere;
 }
@@ -5366,7 +5274,6 @@ img.avatar-pessoa.foto {
   background: color-mix(in srgb, var(--texto) 3%, transparent);
 }
 
-/* tarefas: prioridade, prazo, detalhe com campos e comentários */
 .filtros-tarefas select {
   width: auto;
 }
@@ -5450,7 +5357,6 @@ img.avatar-pessoa.foto {
   min-width: 0;
 }
 
-/* rotinas: editor de horário, detalhe e histórico */
 .editor-horario {
   display: flex;
   flex-direction: column;
@@ -5510,7 +5416,6 @@ img.avatar-pessoa.foto {
   border-bottom: 0;
 }
 
-/* máquinas e cofre: linhas que abrem um detalhe embaixo */
 .maquina-linha,
 .linha-cofre {
   flex-wrap: wrap;
@@ -5566,7 +5471,6 @@ img.avatar-pessoa.foto {
   max-width: 200px;
 }
 
-/* acertos da revisão: detalhes que ocupam a linha toda, formulários em linha */
 .lista-rotinas-grande li > .rotina-detalhe {
   grid-column: 1 / -1;
 }
@@ -5621,7 +5525,6 @@ form.convite-form select {
   visibility: hidden;
 }
 
-/* celular: a barra de cima só existe na conversa (abas e painel); nas páginas, o título já basta */
 @media (max-width: 63.99rem) {
   .app:not(.pagina-conversa):not(.lista-celular) {
     grid-template-rows: 0 minmax(0, 1fr) auto;
@@ -5635,12 +5538,6 @@ form.convite-form select {
   }
 }
 
-/* =====================================================================
- * Controles próprios (dez/2026): nada do desenho do navegador.
- * ===================================================================== */
-
-/* campos de texto: o mesmo desenho em todo lugar, sem cores do autopreencher nem botões nativos.
- * A borda usa --linha-campo (3:1 no fundo, WCAG 1.4.11); hover e foco escurecem a partir dela. */
 :where(input, textarea) {
   appearance: none;
   -webkit-appearance: none;
@@ -5661,7 +5558,6 @@ form.convite-form select {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--texto) 8%, transparent);
   background: var(--fundo);
 }
-/* desabilitado volta para a linha leve: o 3:1 não vale para o que não se pode mexer */
 :where(input, textarea):where(:disabled) {
   border-color: var(--linha);
   opacity: 0.55;
@@ -5701,7 +5597,6 @@ input:-webkit-autofill:focus {
 ::selection {
   background: color-mix(in srgb, var(--ao-vivo) 35%, transparent);
 }
-/* barras de rolagem finas, na cor do tema */
 * {
   scrollbar-width: thin;
   scrollbar-color: color-mix(in srgb, var(--texto) 18%, transparent) transparent;
@@ -5732,7 +5627,6 @@ details > summary::-webkit-details-marker {
   display: none;
 }
 
-/* escolha: o botão que abre a lista (no lugar do select) */
 .escolha {
   display: inline-flex;
   align-items: center;
@@ -5818,7 +5712,6 @@ details > summary::-webkit-details-marker {
   font-variant-numeric: tabular-nums;
 }
 
-/* o balão: lista, calendário e relógio */
 .balao {
   position: fixed;
   z-index: 1000;
@@ -5892,7 +5785,6 @@ details > summary::-webkit-details-marker {
   margin-left: 8px;
 }
 
-/* calendário */
 .balao-calendario {
   width: 268px;
   padding: 10px;
@@ -5958,7 +5850,6 @@ details > summary::-webkit-details-marker {
   border-top: 1px solid var(--linha);
 }
 
-/* relógio: duas colunas que rolam */
 .balao-hora {
   display: flex;
   gap: 4px;
@@ -5992,7 +5883,6 @@ details > summary::-webkit-details-marker {
   font-weight: 600;
 }
 
-/* número com − e + */
 .numero {
   display: inline-flex;
   align-items: center;
@@ -6044,7 +5934,6 @@ details > summary::-webkit-details-marker {
   background: var(--pronto, #3fb950);
 }
 
-/* dica própria (no lugar da do navegador) */
 .dica-flutuante {
   position: fixed;
   z-index: 1100;
@@ -6066,13 +5955,11 @@ details > summary::-webkit-details-marker {
 .dica-flutuante.visivel {
   opacity: 1;
 }
-/* aviso de campo errado (no lugar do balão de validação do navegador) */
 .aviso-campo {
   margin: 5px 2px 0;
   font-size: 12.5px;
   color: var(--erro, #f85149);
 }
-/* "mais detalhes": a setinha é nossa */
 details > summary {
   display: inline-flex;
   align-items: center;
@@ -6106,12 +5993,10 @@ details[open]::details-content {
   block-size: auto;
 }
 
-/* importar SKILL.md: botão de verdade, sem o empurrão para a direita do importar agente */
 .importar-skill {
   margin-left: 0;
 }
 
-/* plano do agente numa tarefa longa */
 .tarefa-plano {
   white-space: normal;
   min-width: 0;
@@ -6149,7 +6034,6 @@ details[open]::details-content {
   color: var(--texto-suave);
 }
 
-/* provas da tarefa: prints, vídeo, estados e saída */
 .provas {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
@@ -6209,7 +6093,6 @@ details[open]::details-content {
   background: var(--elevada);
 }
 
-/* painel de operação: o time inteiro de uma vez */
 .operacao {
   display: grid;
   gap: 12px;
@@ -6309,7 +6192,31 @@ details[open]::details-content {
   font-family: var(--fonte-codigo);
 }
 
-/* SAML e SCIM no login da empresa */
+.operacao-prs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.operacao-pr {
+  display: grid;
+  gap: 2px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--linha);
+  font-size: 13px;
+}
+.operacao-pr-linha {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+.operacao-pr-motivo {
+  margin: 0;
+}
+
 .sso-certificado {
   width: 100%;
   font-family: var(--mono, ui-monospace, monospace);
@@ -6365,7 +6272,6 @@ details[open]::details-content {
   white-space: normal;
 }
 
-/* app de Mac: a barra de cima arrasta a janela e abre espaço para os botões do sistema */
 html[data-app="mac"] .app-topo {
   -webkit-app-region: drag;
   padding-left: 84px;
@@ -6374,7 +6280,6 @@ html[data-app="mac"] .app-topo :is(button, a, input, nav, [role="button"], .topo
   -webkit-app-region: no-drag;
 }
 
-/* traço de uma execução: por que rodou, o que fez, o que mudou fora */
 .traco {
   display: grid;
   gap: 18px;
@@ -6424,7 +6329,6 @@ html[data-app="mac"] .app-topo :is(button, a, input, nav, [role="button"], .topo
   padding-top: 12px;
 }
 
-/* passo da busca de ferramentas: o que liberou, em etiquetas (#647) */
 .traco-busca {
   flex: 1;
   min-width: 0;
@@ -6480,7 +6384,6 @@ html[data-app="mac"] .app-topo :is(button, a, input, nav, [role="button"], .topo
   border-color: var(--texto-fraco);
 }
 
-/* braço direito: propostas, desfazer e histórico de mudanças */
 .cartao-proposta {
   display: grid;
   gap: 8px;
@@ -6620,7 +6523,6 @@ html[data-app="mac"] .app-topo :is(button, a, input, nav, [role="button"], .topo
   color: var(--pronto);
 }
 
-/* Este computador (só no app de Mac, Windows e Linux) */
 .computador-topo {
   display: flex;
   align-items: center;
@@ -6900,7 +6802,6 @@ html[data-app="mac"] .app-topo :is(button, a, input, nav, [role="button"], .topo
   font-variant-numeric: tabular-nums;
 }
 
-/* Trazer e levar o time */
 .time-passos {
   margin: 0 0 12px;
   padding-left: 20px;
@@ -7017,7 +6918,6 @@ html[data-app="mac"] .app-topo :is(button, a, input, nav, [role="button"], .topo
   margin-top: 4px;
 }
 
-/* o laço de um projeto, aberto a partir do painel de operação */
 .operacao-projetos li.operacao-projeto {
   display: block;
   padding: 0;
@@ -7123,7 +7023,6 @@ html[data-app="mac"] .app-topo :is(button, a, input, nav, [role="button"], .topo
   right: -2px;
 }
 
-/* disco cheio: o app inteiro fica atrás do aviso até o servidor destravar */
 .disco-cheio {
   position: fixed;
   inset: 0;

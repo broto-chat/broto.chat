@@ -1,8 +1,3 @@
-/**
- * O que o broto lê do GitHub, e não do git da pasta do agente, para decidir se um PR pode ser
- * juntado sozinho: o contrato do ramo principal, o histórico dele e os arquivos do PR. O agente
- * mexe no clone (refs, origin, arquivos), mas não no que o GitHub devolve ao token do servidor.
- */
 import { type CommitDoLaco, ehReversao } from '@broto/tipos'
 import { type ContratoProjeto, validaContrato } from '@broto/tipos/contrato'
 import { buscaSegura, type OpcoesRede } from './destinoSeguro'
@@ -14,11 +9,8 @@ const MAX_PAGINAS = 30
 
 export interface PrNoRemoto {
   numero: number
-  /** commit da ponta do PR */
   sha: string
-  /** ramo para onde o PR vai */
   base: string
-  /** todos os caminhos que o PR toca, inclusive os de origem de renomeações */
   arquivos: string[]
   patchId: string | null
   ramo: string
@@ -38,7 +30,6 @@ export type ResultadoRemoto = ({ ok: true } & LeituraRemota) | { ok: false; moti
 export interface PedidoRemoto {
   repositorio: string
   token: string
-  /** o número do PR; sem ele, acha o PR aberto do ramo */
   numero?: number | null
   ramo?: string
   rede?: Omit<OpcoesRede, 'confere'>
@@ -155,7 +146,6 @@ export type LeituraLaco =
   | { ok: true; principal: string; contrato: ContratoProjeto | null; commits: CommitDoLaco[] }
   | { ok: false; motivo: string }
 
-/** O ramo principal das últimas 8 semanas e o contrato dele, para o painel do laço. */
 export async function lerLaco(p: {
   repositorio: string
   token: string

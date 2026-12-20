@@ -22,3 +22,15 @@ Pôr o `<broto-pet>` numa WebView por Broto pesa demais em lista (um navegador p
 - Mudou o mascote, roda `bun scripts/traz-mascote.ts` e o celular acompanha; a rotina semanal avisa se esquecerem.
 - O chapéu 3D ao vivo (three.js) fica de fora no celular: as fotos de 33 ângulos dão o giro da cabeça. Sem rede para o broto, o Broto aparece sem chapéu.
 - Filtros do SVG (sombra de dentro, aro, desfoque) custam no aparelho; por isso só nos Brotos maiores que 40.
+
+## Nota: detalhes da aplicação
+
+- O `Pet` recebe um relógio em segundos que só anda. O dedo em cima faz o olhar seguir o ponto, de
+  -1 a 1 em volta do Broto, com a mesma curva do `<broto-pet>`.
+- Carinho conta quando o dedo anda quatro vezes o lado do Broto em 1,6 s; toques seguidos contam
+  numa janela de 2,5 s. Uma ação ou expressão tocada como reação vale pelo tempo do Web Component,
+  com um pulinho que quem desenha consome.
+- O olhar parado aceita um nome (cima, baixo, esquerda, direita, frente) ou "x,y" de -1 a 1; o resto
+  é nenhum.
+- Fora do navegador (o celular), o comportamento não pergunta nada ao ambiente: sem movimento
+  reduzido e a tela sempre à vista, a menos que quem cria o agendador ou o reator diga outra coisa.

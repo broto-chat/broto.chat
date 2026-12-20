@@ -14,7 +14,7 @@ Saber onde o broto roda pedia abrir quatro lugares: Servidor, Este computador, M
    - as máquinas dos agentes, quantas estão ligadas e quais estão com erro;
    - o celular, com o QR.
    Para quem não é dono, ela mostra ainda como levar o broto para um servidor. O pareamento do celular sai de Sua conta, que agora tem só um atalho para lá.
-2. **Preço na escolha do tamanho da VPS**, lido da DigitalOcean ou da Hetzner com a chave do workspace. Ele fica guardado uma hora. Sem chave, ou se a consulta falhar, a tela mostra os tamanhos sem preço.
+2. **Preço na escolha do tamanho da VPS**, lido da DigitalOcean ou da Hetzner com a chave do workspace. Ele fica guardado uma hora. Sem chave, ou se a consulta falhar, a tela mostra os tamanhos sem preço. O preço é por mês, em dólares. Na Hetzner ele muda pela região: fica o menor, como "a partir de".
 3. **Uma máquina na nuvem que não conecta vira erro, com o motivo:** 5 minutos sem IP, ou 10 minutos com IP mas sem conectar.
 4. **Quando o servidor local falha, o app pergunta em vez de fechar.** As opções são tentar de novo, restaurar a última cópia, abrir o registro ou sair. Restaurar avisa quando há agentes trabalhando.
 5. **No primeiro uso, a nuvem aparece "em breve"** enquanto não estiver aberta.

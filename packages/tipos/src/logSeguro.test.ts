@@ -95,3 +95,29 @@ describe('auditoria de conexão (#678)', () => {
     expect(saida[3]).toBe(`--${longo}=[oculto]`)
   })
 })
+
+describe('o que a redação cobre', () => {
+  test('Basic, token de máquina e chaves de provedores somem', () => {
+    const v = falso(20)
+    expect(redige(`cabeçalho Basic ${v}`)).toBe('cabeçalho Basic [oculto]')
+    expect(redige(`máquina bm_${v} conectou`)).toBe('máquina [oculto] conectou')
+    for (const chave of [`ghp_${v}`, `gho_${v}`, `xoxb-${v}`, `AKIA${'A'.repeat(16)}`, `pk_${v}`])
+      expect(redige(`usou ${chave}`)).toBe('usou [oculto]')
+  })
+
+  test('urlSemSegredo passa o nome do parâmetro pela redação e nunca leva o valor', () => {
+    const t = falso(20)
+    const saida = urlSemSegredo(`https://h.com/x?brt_${t}=1&livre=valor-secreto`)
+    expect(saida).not.toContain(t)
+    expect(saida).not.toContain('valor-secreto')
+    expect(saida).toBe('https://h.com/x?[oculto]=[oculto]&livre=[oculto]')
+  })
+
+  test('o esquema do endereço só começa no início de uma palavra: texto longo sem :// é rápido', () => {
+    const inicio = performance.now()
+    redige(`${'a'.repeat(60000)}:x@`)
+    redige(`${'a+'.repeat(30000)}:`)
+    expect(performance.now() - inicio).toBeLessThan(50)
+    expect(redige('xpostgres://u:s@h')).toBe('xpostgres://[oculto]@h')
+  })
+})

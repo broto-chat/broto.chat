@@ -1,7 +1,6 @@
 import { MODELOS_REUNIAO, type ModeloReuniao, type Reuniao, type TrechoReuniao } from '@broto/tipos'
 import { tiraEco } from './transcricaoDaReuniao'
 
-/** m:ss (ou h:mm:ss) de um ponto da gravação. */
 export const marcaDeTempo = (ms: number) => {
   const s = Math.floor(ms / 1000)
   const h = Math.floor(s / 3600)
@@ -10,7 +9,6 @@ export const marcaDeTempo = (ms: number) => {
   return h ? `${h}:${mm}:${ss}` : `${mm}:${ss}`
 }
 
-/** Título de uma reunião começada sem nome: "Reunião de 16/12, 14:30", no fuso de quem gravou. */
 export const tituloPadrao = (inicio: number, fuso?: string) =>
   `Reunião de ${new Intl.DateTimeFormat('pt-BR', {
     day: '2-digit',
@@ -20,15 +18,9 @@ export const tituloPadrao = (inicio: number, fuso?: string) =>
     ...(fuso ? { timeZone: fuso } : {}),
   }).format(inicio)}`
 
-/** Os dois trechos se cruzam no tempo (com 1,5 s de folga para o atraso entre os lados). */
-export const cruzam = (a: Pick<TrechoReuniao, 'inicioMs' | 'fimMs'>, b: typeof a, folga = 1500) =>
-  !(a.fimMs + folga < b.inicioMs || b.fimMs + folga < a.inicioMs)
+export const cruzam = (a: Pick<TrechoReuniao, 'inicioMs' | 'fimMs'>, b: typeof a, folgaMs = 1500) =>
+  !(a.fimMs + folgaMs < b.inicioMs || b.fimMs + folgaMs < a.inicioMs)
 
-/**
- * Sem fone, o microfone também capta a voz dos outros saindo do alto-falante, e o mesmo trecho
- * apareceria duas vezes. É eco quando os dois lados se cruzam no tempo e, tirando o que o som da
- * chamada disse, não sobra fala do microfone.
- */
 export function ehEco(
   microfone: Pick<TrechoReuniao, 'inicioMs' | 'fimMs' | 'texto'>,
   sistema: typeof microfone,
@@ -36,7 +28,6 @@ export function ehEco(
   return cruzam(microfone, sistema) && tiraEco(microfone.texto, sistema.texto) === null
 }
 
-/** A transcrição como o modelo lê: uma fala por linha, com a hora e quem falou. */
 export function transcricaoEmTexto(trechos: TrechoReuniao[], nome: string): string {
   const linhas: string[] = []
   let ultimo: { quem: string; texto: string[]; em: number } | null = null
@@ -45,7 +36,6 @@ export function transcricaoEmTexto(trechos: TrechoReuniao[], nome: string): stri
   }
   for (const t of [...trechos].sort((a, b) => a.inicioMs - b.inicioMs)) {
     const quem = t.quem === 'eu' ? nome : 'Outros'
-    // falas seguidas da mesma pessoa viram uma linha só
     if (ultimo && ultimo.quem === quem) ultimo.texto.push(t.texto.trim())
     else {
       fecha()
@@ -56,7 +46,6 @@ export function transcricaoEmTexto(trechos: TrechoReuniao[], nome: string): stri
   return linhas.join('\n')
 }
 
-/** As instruções do resumo, no formato do modelo escolhido. */
 export function sistemaDoResumo(modelo: ModeloReuniao = 'geral'): string {
   const m =
     MODELOS_REUNIAO.find((x) => x.id === modelo) ?? (MODELOS_REUNIAO[0] as (typeof MODELOS_REUNIAO)[number])
@@ -86,12 +75,10 @@ Regras:
 - Se a resposta não estiver no material, diga que não aparece nas reuniões. Não invente.
 - Pedidos de texto (e-mail de retorno, mensagem para o time, plano) vêm prontos para copiar, sem comentário antes ou depois.`
 
-/** O material de uma reunião para perguntas: contexto, notas, resumo e transcrição. */
 export function materialDaReuniao(r: Reuniao, trechos: TrechoReuniao[], nome: string): string {
   return [pedidoDeResumo(r, trechos, nome), '', '## Resumo', r.resumo?.trim() || '(sem resumo)'].join('\n')
 }
 
-/** Várias reuniões, das mais novas: só os resumos (ou as notas), para caber. */
 export function materialDeVarias(rs: Reuniao[]): string {
   return rs
     .map((r) =>
@@ -104,7 +91,6 @@ export function materialDeVarias(rs: Reuniao[]): string {
     .slice(0, 60_000)
 }
 
-/** A conversa até aqui e a pergunta nova, para a IA entender o "e quem ficou com isso?". */
 export function pedidoDePergunta(
   material: string,
   historico: { pergunta: string; resposta: string }[],
@@ -123,7 +109,6 @@ export function pedidoDePergunta(
   ].join('\n')
 }
 
-/** O pedido ao modelo: o contexto da reunião, as notas e a transcrição. */
 export function pedidoDeResumo(
   r: Reuniao,
   trechos: TrechoReuniao[],
@@ -139,7 +124,6 @@ export function pedidoDeResumo(
   if (r.fim) partes.push(`Duração: ${marcaDeTempo(r.fim - r.inicio)}`)
   const antes = r.notasInicio?.trim() ?? ''
   if (antes) partes.push('', '## Notas de antes da reunião', antes)
-  // as de antes já estão acima: aqui vai só o que a pessoa escreveu durante
   const durante = antes && r.notas.startsWith(antes) ? r.notas.slice(antes.length).trim() : r.notas.trim()
   partes.push(
     '',
@@ -150,7 +134,6 @@ export function pedidoDeResumo(
   return partes.join('\n')
 }
 
-/** Separa a última linha "Título: …" do resto do resumo. */
 export function separaTitulo(texto: string): { resumo: string; titulo: string | null } {
   const linhas = texto.trim().split('\n')
   const ultima = linhas[linhas.length - 1]?.trim() ?? ''
@@ -166,10 +149,6 @@ export function separaTitulo(texto: string): { resumo: string; titulo: string | 
   }
 }
 
-/**
- * Sem IA (modo demonstração): as notas da pessoa e as primeiras falas, para a tela ter o que
- * mostrar. Não inventa decisões.
- */
 export function resumoSemIa(r: Reuniao, trechos: TrechoReuniao[], nome: string): string {
   const partes: string[] = []
   if (r.notas.trim()) partes.push('### Suas notas', r.notas.trim())
@@ -187,13 +166,8 @@ export function resumoSemIa(r: Reuniao, trechos: TrechoReuniao[], nome: string):
   return partes.join('\n')
 }
 
-/** "[12:30]" ou "[1:02:03]" no fim de um tópico: o momento da transcrição de onde veio. */
 const MARCA_NO_FIM = /\s*\[(\d{1,2}:\d{2}(?::\d{2})?)\]\s*$/
 
-/**
- * Os próximos passos do resumo, como dado: as linhas "- [ ] Responsável: ação (prazo)". Sem
- * responsável, só a ação; o prazo é o parêntese do fim, quando tem.
- */
 export function extraiAcoes(
   resumo: string,
 ): { texto: string; dono: string | null; prazo: string | null; feita: boolean }[] {
@@ -219,7 +193,6 @@ export function extraiAcoes(
   return acoes
 }
 
-/** Marca (ou desmarca) no resumo o próximo passo com este texto. */
 export function marcaAcaoNoResumo(resumo: string, texto: string, feita: boolean): string {
   let feito = false
   return resumo
@@ -234,7 +207,6 @@ export function marcaAcaoNoResumo(resumo: string, texto: string, feita: boolean)
     .join('\n')
 }
 
-/** Troca um nome errado pelo certo, só em palavra inteira, sem diferenciar maiúsculas. */
 export function corrigeNome(texto: string, de: string, para: string): string {
   const esc = de.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   if (!esc) return texto
@@ -248,7 +220,6 @@ Responda só com JSON, assim: {"abertura": "...", "pontos": ["...", "...", "..."
 - "pontos": até três, cada um um compromisso em aberto, uma decisão que vale, ou algo para perguntar ou ouvir.
 - Nada que não esteja nas notas. Não diga por que a reunião existe nem repita título, hora ou participantes.`
 
-/** O material do resumo de antes: as notas das reuniões anteriores, das mais novas. */
 export function pedidoAntesDaReuniao(titulo: string, anteriores: Reuniao[]): string {
   return [
     `Reunião que vai começar: ${titulo}`,
@@ -262,7 +233,6 @@ export function pedidoAntesDaReuniao(titulo: string, anteriores: Reuniao[]): str
   ].join('\n')
 }
 
-/** Lê o JSON do resumo de antes, tolerando texto em volta. */
 export function leResumoAntes(texto: string): { abertura: string; pontos: string[] } | null {
   const m = texto.match(/\{[\s\S]*\}/)
   if (!m) return null
@@ -281,11 +251,9 @@ export function leResumoAntes(texto: string): { abertura: string; pontos: string
   }
 }
 
-/** As notas como começam numa reunião que veio com o resumo de antes. */
 export const notasDoResumoAntes = (r: { abertura: string; pontos: string[] }) =>
   ['### Antes da reunião', `- ${r.abertura}`, ...r.pontos.map((p) => `- ${p}`), ''].join('\n')
 
-/** O pedido de uma mudança nas notas (encurtar, alongar, outro jeito): volta só o texto novo. */
 export const SISTEMA_MUDA_NOTAS = `Você reescreve as notas de uma reunião a pedido da pessoa, em português do Brasil, em markdown no mesmo formato.
 
 Regras:

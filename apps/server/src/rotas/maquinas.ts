@@ -3,7 +3,7 @@ import { z } from 'zod'
 import type { Contexto } from '../http/contexto'
 import { corpo, doWs, ErroPedido } from '../http/pedido'
 import { hashToken, novoToken } from '../maquinas'
-import { inicioDaVps, nomeDeHost, type ProvedorNuvem } from '../nuvem'
+import { cloudInitDaVps, nomeDeHost, type ProvedorNuvem } from '../nuvem'
 
 export function rotas({
   w,
@@ -52,7 +52,7 @@ export function rotas({
     const token = await chaveDaNuvem(ws.id, n)
     if (!token) return c.json({})
     try {
-      const todos = await n.precos(token)
+      const todos = await n.precoMensalEmDolar(token)
       const precos = Object.fromEntries(
         n.tamanhos.flatMap((t) => (Number.isFinite(todos[t.id]) ? [[t.id, todos[t.id] as number]] : [])),
       )
@@ -68,7 +68,7 @@ export function rotas({
       await Bun.sleep(i === 0 ? 5_000 : 10_000)
       const m = db.maquina(maquinaId)
       if (!m?.nuvem) return
-      const ip = await n.ip(token, idExterno).catch(() => null)
+      const ip = await n.ipPublico(token, idExterno).catch(() => null)
       if (ip) {
         const nova = db.atualizaMaquina(m.id, { nuvem: { ...m.nuvem, ip } })
         if (nova) avisa(ws, { tipo: 'maquina', maquina: nova })
@@ -134,7 +134,7 @@ export function rotas({
           nome: nomeDeHost(b.nome, m.id),
           regiao,
           tamanho,
-          inicio: inicioDaVps(cfg.PUBLIC_URL.replace(/\/$/, ''), token),
+          cloudInit: cloudInitDaVps(cfg.PUBLIC_URL.replace(/\/$/, ''), token),
         })
         const nova = db.atualizaMaquina(m.id, {
           nuvem: { provedor: nuvem.id, idExterno, regiao, tamanho, ip: null },

@@ -1,7 +1,3 @@
-/**
- * Na demonstração com `?app=1`, a página finge estar dentro do app de computador: a seção "Este
- * computador" aparece com um Mac de exemplo (permissões, quem usa, cópias, atividade).
- */
 import type { EstadoComputador, PonteApp } from '@broto/tipos'
 
 if (new URLSearchParams(location.search).has('app')) {

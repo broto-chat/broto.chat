@@ -33,7 +33,7 @@ curl -H "Authorization: Bearer $METRICAS_TOKEN" http://localhost:3000/api/metric
 
 Séries:
 
-- `broto_pedidos_total{metodo,rota,status}`: pedidos por rota (o padrão, como `/api/w/:ws/...`) e classe de status (`2xx`, `4xx`, `5xx`).
+- `broto_pedidos_total{metodo,rota,status}`: pedidos por rota (o padrão, como `/api/w/:ws/...`, para os rótulos serem poucos; pedido que não casou com rota nenhuma conta como `outra`) e classe de status (`2xx`, `4xx`, `5xx`).
 - `broto_pedidos_duracao_ms_total{metodo,rota,status}`: soma da duração. Divida pelo total para a média.
 - `broto_ativo_segundos`: tempo desde que o servidor subiu.
 
@@ -41,7 +41,7 @@ Os contadores ficam na memória e zeram quando o servidor reinicia.
 
 ## Relatório de erros
 
-O servidor guarda na memória os erros recentes, separados por workspace: até 100 por workspace, com os repetidos somados (`vezes`). Cada dono só vê os erros do próprio workspace. Nada sai sozinho: o relatório só existe quando o dono baixa.
+O servidor guarda na memória os erros recentes, separados por workspace: até 100 por workspace (o mais antigo sai primeiro, e um workspace não empurra os erros do outro) e até 500 workspaces (sai o que ficou parado há mais tempo), com os repetidos somados (`vezes`). Cada dono só vê os erros do próprio workspace. Nada sai sozinho: o relatório só existe quando o dono baixa.
 
 - Erro 5xx de uma rota de workspace (`/api/w/<workspace>/…`) entra como `origem: "servidor"`, com o método e a rota (o padrão, sem token). Erro 5xx fora de um workspace vai só para o log.
 - O app web conta um erro seu em `POST /api/w/<workspace>/erros` (precisa de sessão e de ser do workspace), com `tipo`, `mensagem`, `pilha` e `onde` (a tela). Entra como `origem: "web"`. Cada conta manda no máximo 30 por minuto; passou disso, recebe 429.
@@ -56,4 +56,4 @@ Para baixar, o dono do workspace abre:
 curl -b "<cookie da sessão>" -o relatorio.json http://localhost:3000/api/w/<workspace>/erros/relatorio
 ```
 
-O arquivo traz versão, sistema (`so`, `arquitetura`) e os erros do workspace, do mais recente ao mais antigo. A pessoa decide se manda para alguém. Os erros zeram quando o servidor reinicia.
+O arquivo traz versão, sistema (`so`, `arquitetura`) e os erros do workspace, do mais recente ao mais antigo. Em cada erro, `ts` é a última vez que aconteceu, `primeiraVez` a primeira e `onde` a rota (o padrão) ou a tela. A pessoa decide se manda para alguém. Os erros zeram quando o servidor reinicia.

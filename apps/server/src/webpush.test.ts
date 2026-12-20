@@ -84,6 +84,18 @@ describe('cifra e assinatura', () => {
   })
 })
 
+describe('chaves VAPID', () => {
+  test('ficam cifradas no banco; com outro segredo mestre nasce um par novo, sem erro', async () => {
+    const db = new Banco()
+    const antiga = await criaCifra('a'.repeat(32))
+    const primeira = await chavesVapid(db, antiga)
+    expect(await chavesVapid(db, antiga)).toEqual(primeira)
+    expect(JSON.stringify(db.estadoServidor('vapid')?.valor)).not.toContain(primeira.privada)
+    const segunda = await chavesVapid(db, await criaCifra('b'.repeat(32)))
+    expect(segunda.publica).not.toBe(primeira.publica)
+  })
+})
+
 describe('envio', () => {
   const k = (() => {
     const e = createECDH('prime256v1')

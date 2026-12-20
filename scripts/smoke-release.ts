@@ -1,10 +1,4 @@
 #!/usr/bin/env bun
-/**
- * Smoke test de release: sobe o servidor compilado com dados temporários e confere
- * /api/health (campo publico), /api/mcp/ponte (diferente de 404) e o nome da agente principal.
- * Uso: bun scripts/smoke-release.ts <caminho do binário broto-servidor> [pasta da interface]
- * Nunca dê zip ou binário como bom sem passar por aqui.
- */
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -57,11 +51,11 @@ try {
   const ponte = await fetch(`${base}/api/mcp/ponte`, { method: 'POST' })
   confere(ponte.status !== 404, `/api/mcp/ponte não é 404 (${ponte.status})`)
 
-  // o front servido tem que ser o da main: o Broto da interface traz as reações (#416)
-  const MARCAS_FRONT = ['acompanha-digitacao', 'espiadinha', 'le-mensagem']
+  const REACOES_DO_BROTO_DA_MAIN = ['acompanha-digitacao', 'espiadinha', 'le-mensagem']
   const pet = await fetch(`${base}/broto-pet.js`)
   const petTexto = pet.ok ? await pet.text() : ''
-  for (const m of MARCAS_FRONT) confere(petTexto.includes(m), `broto-pet.js servido contém "${m}"`)
+  for (const m of REACOES_DO_BROTO_DA_MAIN)
+    confere(petTexto.includes(m), `broto-pet.js servido contém "${m}"`)
 
   const cad = await fetch(`${base}/api/conta/cadastro`, {
     method: 'POST',

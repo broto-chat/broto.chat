@@ -3,6 +3,7 @@ import { config } from '@broto/config'
 import { Banco } from '@broto/db'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
+import { Bilhetes } from './entradaLocal'
 
 const TOKEN = 'a'.repeat(40)
 const LOCAL = { ip: '127.0.0.1' }
@@ -140,4 +141,15 @@ test('a sessão não vale depois de sair', async () => {
   expect((await pede('/api/conta/sair', { metodo: 'POST', headers: com })).status).toBe(200)
   expect(await quem()).toBeNull()
   encerra()
+})
+
+test('o bilhete fica guardado só pelo hash, nunca pelo valor', () => {
+  const b = new Bilhetes()
+  const t = b.emite()
+  const guardado = (b as unknown as { m: Map<string, number> }).m
+  expect(guardado.size).toBe(1)
+  expect(JSON.stringify([...guardado])).not.toContain(t)
+  expect(JSON.stringify([...guardado])).not.toContain(t.slice(3))
+  expect(b.gasta(t)).toBe(true)
+  expect(b.gasta(t)).toBe(false)
 })

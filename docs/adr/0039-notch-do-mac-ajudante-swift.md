@@ -76,6 +76,10 @@ do Mac já sai do job `mac` (`macos-latest`, `continue-on-error`, `PLATAFORMA=ma
   final, `codesign --verify --strict --deep` e `spctl --assess` conferem o pacote. A identidade é
   a mesma do app (ad-hoc hoje; Developer ID e notarização quando houver conta, como no ADR 0020,
   e então o ajudante entra na notarização). O hardened runtime vale para os dois;
+- **entitlements só para quem precisa:** o executável do Electron, os ajudantes dele e os binários
+  do Bun (servidor e máquina) recebem os do app, porque precisam de JIT. Bibliotecas, frameworks e
+  o ajudante do notch são assinados sem nenhum: menos poder, menos risco. A ordem de assinatura é a
+  do mais fundo para o mais raso, com empate em ordem alfabética, para sair sempre igual;
 - se o job `mac` falhar (inclusive a compilação do ajudante), o lançamento sai sem o zip do Mac,
   como já sai hoje.
 
@@ -103,3 +107,37 @@ do Mac já sai do job `mac` (`macos-latest`, `continue-on-error`, `PLATAFORMA=ma
 4. Aprovar no notch com `onde: 'notch'` e regra de risco.
 5. Ajuste "Broto no notch" (padrão por Mac), economia de bateria e movimento reduzido.
 6. Compilação universal e assinatura em ordem no job `mac` do `lancamento.yml`.
+
+## A ponte em detalhe (dezembro de 2026)
+
+O que o protocolo garante, conferido pelos exemplos de `apps/desktop/notch/protocolo/v1.json`, que o
+TypeScript (`packages/tipos/src/notch.ts`, funções puras, sem Bun nem Node) e o Swift
+(`apps/desktop/notch/Sources/NotchPonte`) leem nos testes para não divergirem.
+
+- **Leitura desconfiada.** Linha acima de 64 KiB é descartada sem ler. A versão é conferida antes de
+  qualquer campo. Campo a mais derruba a mensagem inteira, para nada passar escondido. Texto é de uma
+  linha, sem caractere de controle (quebra de linha, tab, escape de terminal), e o tamanho conta
+  unidades UTF-16 nos dois lados. As cores que o notch aceita são as mesmas do Broto (`CORES_BROTO`).
+- **O ajudante só vê o resultado.** Da decisão sobre um pedido volta só `feita`, `mudou` (409: o
+  pedido mudou ou já foi decidido em outro lugar) ou `erro` (sessão, permissão, rede; o app abre no
+  pedido). A mensagem do servidor nunca vai ao ajudante. Na conversa com o braço direito, o texto só
+  vem com `respondeu` (cortado em 600; a resposta inteira fica no app); `enviando`, `recusada`
+  (parecia segredo e não saiu) e `erro` vêm sem texto. O que a pessoa escreve sai sem destino: quem
+  decide para onde vai é o app.
+- **Pedidos.** Cada pedido leva a versão que o notch mostra (até 64 caracteres, o que o servidor
+  aceita). Permitir e recusar a devolvem, e o servidor recusa (409) a decisão sobre uma versão velha.
+  O tipo é `aprovacao` (o padrão), `pergunta` (só ela tem opções, sempre de 1 a 6, e a resposta é o
+  índice) ou `abrir` (revisão, proposta, enquete: só se resolve no app).
+- **Só no app.** Risco alto, ação que não volta, tudo do cofre (`cofre_*`) e `rodar_comando` não se
+  aprovam no notch, seja qual for o risco que o pedido trouxe (`aprovaSoNoApp`). O app de computador
+  mostra "abrir o app" no lugar de Permitir, e o servidor recusa com 403. Recusar vale de qualquer
+  lugar.
+- **Reunião.** O notch mostra o estado (`gravando`; `terminando`, com os últimos trechos virando
+  texto; `escrevendo`, com a IA escrevendo as notas), o tempo (até um dia), o volume de 0 a 10 e as
+  três últimas falas. O áudio e o texto inteiro ficam no app. O convite para gravar vem da agenda ou
+  de uma chamada que o Mac notou (o microfone em uso por outro app) e fica até a pessoa gravar ou
+  dispensar. O ajudante diz quais apps usam o microfone (sem o próprio broto), e o app decide se é
+  uma chamada.
+- **O resto.** As preferências do Broto (`prefs`) vêm do servidor e o notch só obedece. `esquecer`
+  chega quando o braço direito muda (outro workspace ou outro agente). `telas` diz em quais telas o
+  notch aparece (null: em todas).

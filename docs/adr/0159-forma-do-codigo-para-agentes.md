@@ -87,3 +87,45 @@ abriu, copia o exemplo mais perto e pega o caminho mais curto que compila. Entã
   pega e o que deixa passar.
 - Ficam para depois: `sem-useEffect` (com a pasta de ganchos), quebrar os arquivos grandes por domínio
   (ADR próprio, com a convenção de pastas e do registro) e o verificador independente no nível 2.
+
+## Os que ficam na catraca (#744)
+
+A #744 encolheu os arquivos grandes até a catraca `arquivo-grande` ficar só com três, que ficam de
+propósito:
+
+- `packages/db/src/migracoes.ts`: a lista histórica das migrações, em ordem, aplicada pela posição
+  (`PRAGMA user_version`). Migração que já saiu nunca é editada; a nova entra no fim. Quebrar a lista
+  em arquivos só mudaria onde se lê o histórico, sem tirar ninguém do mesmo lugar: duas migrações
+  novas sempre disputam a próxima posição, num arquivo ou em vários. A catraca segue impedindo que
+  ela cresça sem que se note, e migração nova grande vai num arquivo próprio, como já fazem
+  `MIGRACAO_ANEXOS`, `MIGRACAO_PASTAS` e `MIGRACAO_ZELADORIA`.
+- `packages/mascote/src/motor/reacoes.ts`: cópia do motor do repositório do mascote, conferida byte a
+  byte por `bun run confere:mascote` e trazida por `scripts/traz-mascote.ts`. Quebrá-la aqui faria a
+  cópia divergir do original; se for quebrar, é no repositório do mascote.
+- `apps/desktop/src/principal/inicio/main.ts`: o processo principal do app de computador. A janela,
+  a bandeja, o início e o notch vivem em variáveis do módulo que vários registros (`ipcMain`, `app.on`,
+  o menu) leem e trocam. Tirar partes dele para outros arquivos pede trocar esse estado por um objeto
+  passado adiante, o que muda o código e não só o lugar, e o app empacotado (Mac, Windows e Linux)
+  não tem prova automática que confira o resultado. Fica para um PR próprio, com o app aberto nas três
+  plataformas.
+
+## Os que ficam na catraca da sem-comentario (#743)
+
+A #743 limpou os comentários antigos: o que o nome não dizia virou nome, a regra de negócio foi para
+`docs/`, a decisão para o ADR da área, e o que guardava razão de segurança virou teste antes de sair.
+Ficam na catraca, de propósito, três grupos:
+
+- **O motor do mascote copiado** (`packages/mascote/src/motor/`): cópia byte a byte do repositório do
+  mascote, conferida por `bun run confere:mascote` e trazida por `scripts/traz-mascote.ts`. Tirar os
+  comentários aqui faria a cópia divergir do original. Eles saem quando a limpeza vier do repositório
+  de origem, junto com a correção da #746, e a catraca desce no PR que trouxer o motor de novo.
+- **Diretivas `biome-ignore`** (nos componentes da web, no `molde.css`, no `loginClaude.ts` do servidor
+  e no `conteudoDeFora.ts` do motor): não são comentário, são instrução ao lint. Nos `.ts` e `.tsx`
+  a regra `checagem-desligada` já as acompanha com catraca própria; a do `molde.css` fica só nesta.
+  Saem quando a causa de cada uma for
+  corrigida (o componente ganha o elemento semântico, a regex muda), não por esta regra.
+- **A diretiva `/// <reference types="expo/types" />`** do `apps/mobile/expo-env.d.ts`: é como o Expo
+  liga os tipos dele ao app, e o arquivo é gerado pelo Expo.
+
+Shebangs (`#!/usr/bin/env bun`) não casam com a regra e ficam. Arquivo novo segue começando do zero:
+diretiva nova também conta, e quem precisar de uma responde por ela no PR.

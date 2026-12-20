@@ -10,7 +10,15 @@ import { useSyncExternalStore } from 'react'
 import { api, ErroApi } from '../../cliente/api'
 import { ouveAvisos } from '../../cliente/store'
 import { ouveFluxo, preparaDitado } from '../../comum/ditadoAoVivo'
+import { avisa } from '../../primitivas/Avisos'
 import { codificaWav, Fatiador, Reamostrador, TAXA_DITADO } from '../../primitivas/ditado'
+import {
+  AVISO_DISCO_CHEIO,
+  AVISO_GUARDADOS_AO_TERMINAR,
+  AVISO_SEM_CONEXAO,
+  destinoDaFalha,
+  ESPERA_DISCO_CHEIO_MS,
+} from './envioDeTrechos'
 import { esqueceTrecho, guardaTrecho, trechosGuardados } from './trechosGuardados'
 
 export type SituacaoFonte = 'ouvindo' | 'religando' | 'sem-som' | 'recusado' | 'parou' | 'desligado'
@@ -96,6 +104,9 @@ export function useGravacaoReuniao(): GravacaoReuniao | null {
 
 export const noAppDoComputador = () => typeof window !== 'undefined' && 'brotoApp' in window
 
+let discoCheioAte = 0
+let ficouGuardado = false
+
 async function envia(quem: LadoDaFala) {
   const l = lados[quem]
   const g = atual
@@ -105,21 +116,33 @@ async function envia(quem: LadoDaFala) {
     while (l.fila.length) {
       const t = l.fila[0] as Lado['fila'][number]
       let tentativas = 0
-      for (;;) {
+      while (Date.now() >= discoCheioAte) {
         try {
           await api.trechoReuniao(g.ws, g.reuniaoId, { quem, inicio: t.inicio, fim: t.fim, wav: t.wav })
           void esqueceTrecho(t.id)
           if (atual?.aviso) muda({ aviso: null })
+          if (ficouGuardado) {
+            ficouGuardado = false
+            void reenviaGuardados()
+          }
           break
         } catch (e) {
-          if (e instanceof ErroApi && (e.status === 404 || e.status === 409 || e.status === 415)) {
-            muda({ aviso: e.message })
+          const destino = destinoDaFalha(e instanceof ErroApi ? e.status : null, ++tentativas)
+          if (destino === 'descarta') {
+            muda({ aviso: (e as Error).message })
             for (const x of l.fila) void esqueceTrecho(x.id)
             l.fila.length = 0
             return
           }
-          if (++tentativas >= 4) {
-            muda({ aviso: 'Sem conexão com o servidor: os trechos ficam guardados e vão quando ela voltar.' })
+          if (destino === 'disco_cheio') {
+            discoCheioAte = Date.now() + ESPERA_DISCO_CHEIO_MS
+            ficouGuardado = true
+            muda({ aviso: AVISO_DISCO_CHEIO })
+            break
+          }
+          if (destino === 'guarda') {
+            ficouGuardado = true
+            muda({ aviso: AVISO_SEM_CONEXAO })
             break
           }
           await new Promise((ok) => setTimeout(ok, 1000 * tentativas))
@@ -482,10 +505,17 @@ export async function terminaReuniao(): Promise<void> {
   delete lados.eu
   delete lados.outros
   try {
-    await api.terminaReuniao(g.ws, g.reuniaoId)
+    if (!(await sobraGuardado(g.reuniaoId))) await api.terminaReuniao(g.ws, g.reuniaoId)
   } finally {
     muda(null)
   }
+}
+
+export async function sobraGuardado(reuniaoId: string): Promise<boolean> {
+  await reenviaGuardados().catch(() => 0)
+  const sobra = (await trechosGuardados()).some((t) => t.reuniaoId === reuniaoId)
+  if (sobra) avisa(AVISO_GUARDADOS_AO_TERMINAR, { erro: true })
+  return sobra
 }
 
 let reenviando = false

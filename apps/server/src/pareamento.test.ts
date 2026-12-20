@@ -86,7 +86,7 @@ test('bilhete falso não entra', async () => {
   expect((await entra('pc_falso')).status).toBe(401)
 })
 
-test('bilhete não vale em outra pessoa e novo QR não derruba o outro até o limite', () => {
+test('bilhete é de uso único e cancelar derruba os da pessoa', () => {
   const b = new BilhetesDePareamento()
   const t = b.emite('p1')
   expect(b.gasta(t)).toBe('p1')
@@ -228,4 +228,31 @@ test('o app de celular recebe a sessão no corpo, sem cookie, e a usa no cabeça
   await app.request('/api/conta/sair', { method: 'POST', headers: doApp })
   expect(await eu(doApp)).toBeNull()
   expect(await eu({ cookie })).toBe('Ana')
+})
+
+test('o bilhete fica guardado só pelo hash, nunca pelo valor', () => {
+  const b = new BilhetesDePareamento()
+  const t = b.emite('p1')
+  const guardado = JSON.stringify([...(b as unknown as { porHash: Map<string, unknown> }).porHash])
+  expect(guardado).not.toContain(t)
+  expect(guardado).not.toContain(t.slice(3))
+  expect(b.espia(t)?.pessoaId).toBe('p1')
+})
+
+test('o bilhete vai no fragmento do endereço, que não chega a log de servidor nem de proxy', () => {
+  const u = new URL(enderecoDoPareamento('https://broto.test', 'pc_segredo'))
+  expect(u.pathname).toBe('/parear')
+  expect(u.search).toBe('')
+  expect(u.hash).toBe('#bilhete=pc_segredo')
+})
+
+test('só o último QR da pessoa vale: gerar outro derruba o anterior', () => {
+  const b = new BilhetesDePareamento()
+  const antigo = b.emite('p1')
+  const deOutra = b.emite('p2')
+  const novo = b.emite('p1')
+  expect(b.espia(antigo)).toBeNull()
+  expect(b.gasta(antigo)).toBeNull()
+  expect(b.gasta(deOutra)).toBe('p2')
+  expect(b.gasta(novo)).toBe('p1')
 })

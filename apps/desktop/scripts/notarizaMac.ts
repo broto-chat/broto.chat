@@ -1,20 +1,3 @@
-/**
- * Notariza os apps de Mac já assinados com Developer ID (ADR 0043). Roda no job `mac` do
- * lançamento, depois do empacota.ts, só quando há os segredos da Apple. Para cada app em
- * build/pacote/broto.chat-darwin-<arch>/:
- *
- *   1. manda o zip ao `notarytool` e espera a resposta da Apple;
- *   2. recusado: mostra o relatório da Apple e falha (nada é publicado sem notarização);
- *   3. aceito: grampeia o ticket no app (`stapler`), confere (`stapler validate`, `spctl`,
- *      `codesign --verify --deep --strict`) e refaz o zip com o app grampeado.
- *
- * O ajudante do notch vai dentro do app (Contents/Resources) e é notarizado junto com ele.
- *
- *   ASC_KEY_P8=/caminho/AuthKey.p8 ASC_KEY_ID=… ASC_ISSUER_ID=… bun run scripts/notarizaMac.ts
- *
- * A chave da API fica num arquivo temporário do job: este script nunca imprime o caminho nem o
- * conteúdo dela.
- */
 import { existsSync, readdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { $ } from 'bun'
@@ -26,14 +9,8 @@ export interface AppDoMac {
   zip: string
 }
 
-/** As arquiteturas que o lançamento publica para o Mac: todas têm que ser notarizadas. */
 export const ARCHS_MAC = ['arm64', 'x64'] as const
 
-/**
- * Os apps de Mac do build e o zip de cada um, com o mesmo nome que o empacota.ts usa. Falha se
- * faltar o app ou o zip de alguma arquitetura, ou se houver um zip de Mac sem o app dele: um zip
- * assinado e não notarizado nunca pode ir para o lançamento.
- */
 export function appsDoMac(build: string, versao: string): AppDoMac[] {
   const apps = ARCHS_MAC.map((arch) => ({
     arch,
@@ -52,7 +29,6 @@ export function appsDoMac(build: string, versao: string): AppDoMac[] {
   return apps
 }
 
-/** Lê a resposta do `notarytool submit --output-format json`. */
 export function resultadoDaNotarizacao(json: string): { id: string; aceito: boolean; status: string } {
   let r: { id?: unknown; status?: unknown }
   try {
@@ -76,7 +52,6 @@ async function notariza({ arch, app, zip }: AppDoMac, chave: string[]) {
   const r = resultadoDaNotarizacao(saida.stdout.toString())
   console.log(`  ${arch}: ${r.status}${r.id ? ` (${r.id})` : ''}`)
   if (!r.aceito) {
-    // o relatório lista cada arquivo recusado e o motivo; não tem segredo
     if (r.id) await $`xcrun notarytool log ${r.id} ${chave}`.nothrow()
     throw new Error(`a Apple não notarizou o app ${arch} (${r.status})`)
   }
@@ -85,13 +60,11 @@ async function notariza({ arch, app, zip }: AppDoMac, chave: string[]) {
   await $`xcrun stapler validate ${app}`
   await $`codesign --verify --deep --strict --verbose=2 ${app}`
   await $`spctl --assess --type execute --verbose=2 ${app}`
-  // o zip enviado não tem o ticket grampeado: refaz com o app de agora
   rmSync(zip, { force: true })
   await $`ditto -c -k --keepParent ${app} ${zip}`
   console.log(`  ${arch}: notarizado, grampeado e zip refeito`)
 }
 
-/** Os argumentos da chave da API da Apple para o notarytool, do ambiente do job; null sem ela. */
 export function chaveDaNotarizacao(): string[] | null {
   const { ASC_KEY_P8, ASC_KEY_ID, ASC_ISSUER_ID } = process.env
   if (!ASC_KEY_P8 || !ASC_KEY_ID || !ASC_ISSUER_ID || !existsSync(ASC_KEY_P8)) return null

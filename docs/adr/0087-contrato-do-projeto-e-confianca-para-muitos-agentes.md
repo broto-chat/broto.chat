@@ -45,8 +45,10 @@ por token, componentes próprios, sem travessão. Já havia casos quebrando cada
    contar, comparar e descer a catraca. Quem roda é o `scripts/verificar.ts` aqui, e o motor na
    pasta do agente nos projetos de clientes.
 3. **No broto.chat:** `bun run verificar` confere regras e catraca; `--portoes` roda os portões;
-   `--descer` grava a catraca mais baixa depois de uma limpeza. O CI tem o passo "contrato do
-   projeto", e o `bun test` confere o mesmo. A verificação falha quando piora **e** quando a catraca
+   `--descer` grava a catraca mais baixa depois de uma limpeza; `--adotar <id>` grava na catraca o
+   que uma regra nova acha hoje; `--json` dá o resultado em JSON, para agentes. Sai com 1 se piorou,
+   se a catraca ficou acima do código ou se um portão falhou, e com 2 se o contrato é inválido. O CI
+   tem o passo "contrato do projeto", e o `bun test` confere o mesmo. A verificação falha quando piora **e** quando a catraca
    ficou acima do código: a melhora fica travada no mesmo PR.
 4. **As regras de hoje**, cada uma com a catraca do que já existia: `env-so-no-config`,
    `cor-so-por-token`, `controle-nativo`, `sem-travessao`, `timer-zero`, `console-solto`,
@@ -76,3 +78,15 @@ por token, componentes próprios, sem travessão. Já havia casos quebrando cada
 - Uma regra nova com casos existentes entra com `--adotar`, e a catraca dela aparece na revisão.
 - `git grep -E` usa a regex do sistema: as regras evitam `\b` e classes que variam entre Linux e Mac.
 - O AGENTS.md encolhe: o que virou regra sai do texto e aponta para o `broto.json`.
+
+## Detalhes do formato (dezembro de 2026)
+
+- Portão sem `segundos` tem limite de 600.
+- Em `arquivos`, `':!caminho'` tira o caminho da conta. A regra de arquivo confere os versionados e os
+  ainda fora do git que não estão ignorados.
+- Na contagem, toda regra aparece, mesmo sem ocorrência, e regra sem catraca conta como zero. Descer
+  a catraca nunca sobe um número e solta a regra que saiu do contrato.
+- No motor, a verificação fica na memória do servidor, por agente: por commit, por ramo e por
+  patch, e vale 6 horas. O PR aberto pelo app do GitHub, que não vê a pasta, vale pela verificação
+  do mesmo ramo. Depois de 3 verificações que falharam na mesma execução e pasta, o agente chama a
+  pessoa.

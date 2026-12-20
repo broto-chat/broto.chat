@@ -1,7 +1,3 @@
-/**
- * Roda localmente as mesmas checagens do .github/workflows/ci.yml.
- * Uso: bun run ci:local [--rapido]  (--rapido pula a auditoria, que usa rede)
- */
 const rapido = process.argv.includes('--rapido')
 
 const passos: { nome: string; cmd: string[]; rede?: boolean }[] = [

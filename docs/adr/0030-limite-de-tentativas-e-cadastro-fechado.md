@@ -39,3 +39,18 @@ código TOTP, enumeração de e-mails e cadastro de estranhos no servidor de alg
 - Quem erra a senha 5 vezes espera 15 minutos; a tela mostra quanto falta.
 - Implementação e testes (bloqueio, zera ao acertar, 429 igual para e-mail inexistente, cadastro
   sem convite recusado, com convite aceito) ficam em issue para @dev1 (servidor) e @dev2 (telas).
+
+## Notas da implementação
+
+- O limitador (`limite.ts`) usa janela deslizante e conta só as falhas: quem acerta não gasta o
+  limite. Ao estourar, a chave fica bloqueada até a falha mais antiga sair da janela.
+- Nas rotas limitadas por origem, 401, 403 e 404 contam como falha; nas rotas que criam coisas,
+  como o cadastro, todo pedido conta.
+- Com `TRUST_PROXY`, a origem é o último item de `X-Forwarded-For` (o que o proxy de confiança
+  acrescentou), depois `X-Real-IP`. Sem `TRUST_PROXY` os dois cabeçalhos são ignorados e vale o IP
+  da conexão: senão qualquer um forjaria o cabeçalho para fugir do limite.
+- Código TOTP errado tem bloqueio crescente por conta: a partir de 5 falhas seguidas, 30 s, depois
+  o dobro a cada nova falha, até 1 hora. Acertar zera.
+- O TOTP segue a RFC 6238 (6 dígitos, passos de 30 s, HMAC-SHA1). Aceita o passo anterior, o atual
+  e o seguinte, para relógios um pouco fora, e nunca um passo igual ou anterior ao último aceito:
+  o mesmo código não entra duas vezes (seção 5.2).

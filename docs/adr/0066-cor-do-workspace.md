@@ -20,7 +20,9 @@ Um time também quer o app na cor dele.
    mudar é quem tem `workspace.ajustes`, pela mesma rota dos outros ajustes. A mudança entra no
    histórico e avisa o workspace (`workspace`), e todo app aberto repinta sem recarregar.
 3. **Derivada por tema, numa função pura** (`acentoDoTema` em `@broto/tokens`):
-   - a cor só muda de luminosidade, o mínimo necessário: escurece no claro e clareia no escuro;
+   - a cor só muda de luminosidade, o mínimo necessário, em passos de 1%: escurece no claro e
+     clareia no escuro; a cor rara que não chega lá nesse sentido tenta o outro, e se nenhum passa
+     fica o acento do tema;
    - o resultado passa 4,5:1 no fundo e na superfície do tema;
    - o texto por cima é branco ou grafite, o que passar 4,5:1;
    - a cor padrão devolve o acento do tema exatamente como era.

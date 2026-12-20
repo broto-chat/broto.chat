@@ -1,13 +1,3 @@
-/**
- * Os agentes e as habilidades que um projeto guarda para o Claude Code, como um time do broto.
- * Lê `.claude/agents/*.md` (subagentes: frontmatter com name, description, tools e model, e o corpo
- * com as instruções), `.claude/skills/<nome>/SKILL.md`, `.claude/commands/*.md` (comandos de barra,
- * que aqui viram habilidades) e o `CLAUDE.md` da raiz (vira página do cérebro do time). Devolve um
- * pacote `broto.time` versão 1, que passa pela mesma prévia e importação de qualquer time.
- *
- * Funções puras: rodam no navegador (pasta escolhida pela pessoa) e no servidor (link do GitHub).
- */
-
 import { anexoAceito, filtraAnexos } from './anexosDaHabilidade'
 import { acessosDoSubagente } from './subagenteDoClaudeCode'
 import { FORMATO_TIME, type PacoteDeTime } from './time'
@@ -15,18 +5,12 @@ import { FORMATO_TIME, type PacoteDeTime } from './time'
 export * from './subagenteDoClaudeCode'
 
 export interface ArquivoDoProjeto {
-  /** caminho relativo à raiz do projeto, com barras normais */
   caminho: string
   conteudo: string
 }
 
-/** Caminho maior que isso nunca é de um projeto de verdade: nem entra na checagem. */
 export const MAX_CAMINHO = 300
 
-/**
- * O que importa de um projeto: o resto do repositório nunca é lido. Confere por segmentos do
- * caminho, sem expressão regular sobre o texto de fora (nada de retrocesso em caminho comprido).
- */
 export function caminhoDoClaudeCode(c: string): boolean {
   if (c.length > MAX_CAMINHO) return false
   const seg = c.split('/')
@@ -48,7 +32,6 @@ export function caminhoDoClaudeCode(c: string): boolean {
 
 const MAX_ARQUIVO = 60_000
 
-/** Separa o frontmatter (chave: valor, uma por linha) do corpo. */
 export function frontmatter(texto: string): { campos: Record<string, string>; corpo: string } {
   const t = texto.replace(/^﻿/, '').replace(/\r\n/g, '\n')
   const m = t.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/)
@@ -68,7 +51,6 @@ export function frontmatter(texto: string): { campos: Record<string, string>; co
 const umaLinha = (t: string) => t.replace(/\s+/g, ' ').trim()
 const base = (c: string) => (c.split('/').pop() ?? c).replace(/\.md$/i, '')
 
-/** "code-reviewer" vira "Code reviewer": o nome que aparece no time. */
 export function nomeDoAgente(n: string) {
   const limpo = n.replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim()
   return (limpo.charAt(0).toUpperCase() + limpo.slice(1)).slice(0, 60) || 'Agente'
@@ -76,7 +58,6 @@ export function nomeDoAgente(n: string) {
 
 const aspas = (t: string) => `"${t.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`
 
-/** Monta um pacote do broto a partir dos arquivos do Claude Code de um projeto. */
 export function pacoteDoClaudeCode(
   arquivos: ArquivoDoProjeto[],
   origem: { ref: string; nome: string },
@@ -133,7 +114,6 @@ export function pacoteDoClaudeCode(
         ...(aceitos.length ? { anexos: aceitos } : {}),
       })
     } else if (/\.claude\/commands\//i.test(a.caminho)) {
-      // um comando de barra vira habilidade: o mesmo nome, chamado com /nome
       const { campos, corpo } = frontmatter(texto)
       if (!corpo) continue
       const nome = a.caminho

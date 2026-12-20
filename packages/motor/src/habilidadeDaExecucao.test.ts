@@ -159,6 +159,23 @@ describe('habilidade a partir de uma execução (#590)', () => {
     expect(rc.instrucao).not.toContain('ls')
   })
 
+  test('ferramenta cujo título ou risco falha vira passo sensível, sem título', () => {
+    const quebrada = {
+      grupo: 'arquivos',
+      risco: () => 'baixo' as const,
+      titulo: (): string => {
+        throw new Error('quebrou')
+      },
+    }
+    const r = habilidadeDaExecucao(
+      exec(),
+      historico([{ id: 'c1', nome: 'quebrada', argumentos: { nome: 'a' } }]),
+      () => quebrada,
+    )
+    expect(r.passos[0]?.sensivel).toBe(true)
+    expect(r.instrucao).toBe('1. quebrada (passo sensível: pede cartão de aprovação)')
+  })
+
   const reais = (n: string) => FERRAMENTAS.find((f) => f.nome === n)
 
   test('texto digitado nunca vira título, nem com risco baixo (revisão #290)', () => {

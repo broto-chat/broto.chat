@@ -79,6 +79,16 @@ mesmo desfazer. Quem não vê a auditoria só vê no histórico:
 - as rotinas;
 - o que mudou nela mesma.
 
+**Detalhes dos itens** (`packages/tipos/src/gestao.ts`).
+- Canais entraram depois, com `criar_canal`, `alterar_canal` e `apagar_canal`. Quem entra e quem
+  sai vêm como participantes (`entram`, `saem`); ao criar sem pessoas, entram todas. Apagar um
+  canal leva as mensagens junto e não tem volta, então só vai por proposta.
+- `criar_agente` pode trazer `setorNome`: um setor criado antes no mesmo conjunto, que ainda não
+  tem id quando a proposta é feita.
+- A autonomia de agente e setor pode vir só em parte (só o modo, por exemplo): o que não veio
+  continua como está.
+- No cofre, `agentes: null` quer dizer que todos os agentes podem usar o item.
+
 ## Consequências
 
 - "Crie um cargo Financeiro e dê para a Júlia", "convide a Marina", "desligue o app velho" e

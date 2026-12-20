@@ -1,7 +1,3 @@
-/**
- * Cron de 5 campos (minuto hora dia mês dia-da-semana), com *, listas, faixas e passos.
- * `proxima` devolve o próximo instante, em ms, no fuso dado.
- */
 type Campo = Set<number>
 
 const LIMITES: [number, number][] = [
@@ -100,7 +96,8 @@ export function proxima(expr: string, depois: number, fuso = 'UTC'): number {
   throw new Error('a expressão não dispara no próximo ano')
 }
 
-/** Frase curta para a interface: "todo dia às 08:00", "de seg a sex às 09:30"… */
+const LISTA_OU_FAIXA_DE_DIAS = /^[0-7](?:[,-][0-7])+$/
+
 export function descreve(expr: string): string {
   const p = expr.trim().split(/\s+/)
   if (p.length !== 5) return expr
@@ -116,8 +113,7 @@ export function descreve(expr: string): string {
   if (d === '*' && mes === '*' && /^\d$/.test(s ?? '')) return `toda ${nomes[Number(s) % 7]} às ${hora}`
   if (/^\d+$/.test(d ?? '') && mes === '*' && s === '*') return `todo dia ${d} às ${hora}`
   if (d === '*' && mes === '*' && s === '0,6') return `nos fins de semana às ${hora}`
-  // listas e faixas de dias da semana: "1,3,5", "2-4"
-  if (d === '*' && mes === '*' && /^[0-7](?:[,-][0-7])+$/.test(s ?? '')) {
+  if (d === '*' && mes === '*' && LISTA_OU_FAIXA_DE_DIAS.test(s ?? '')) {
     const dias = new Set<number>()
     for (const parte of (s ?? '').split(',')) {
       const [a, b] = parte.split('-').map(Number)

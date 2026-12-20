@@ -30,6 +30,7 @@ import {
   verificaProjeto,
 } from '../contratoProjeto'
 import { stashBarrado } from '../freio'
+import { anotaPushes } from '../pushDoAgente'
 import { lerRemoto } from '../remotoGithub'
 import * as verificador from '../verificarPr'
 import { type Contexto, type Ferramenta, guardaProva, LIMITE, obj, rodaNoAgente, str, texto } from './comum'
@@ -259,6 +260,7 @@ export const ferramentas: Ferramenta[] = [
       const comando = texto(a.comando)
       const semStash = stashBarrado(comando)
       if (semStash) throw new Error(semStash)
+      await anotaPushes(ctx, comando)
       const bloqueio = await portaoAntesDoPr(ctx, 'rodar_comando', a)
       if (bloqueio) return bloqueio
       const r = await rodaNoAgente(ctx, comando, {

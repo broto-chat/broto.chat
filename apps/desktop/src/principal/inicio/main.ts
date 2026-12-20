@@ -88,6 +88,7 @@ import {
   saudeDoBroto,
   sistema,
 } from '../servidor/servidorLocal'
+import { ehPaginaDoInicio } from './paginaInicio'
 
 const NOME = 'broto.chat'
 const NUVEM = process.env.BROTO_NUVEM ?? 'https://nuvem.broto.chat'
@@ -98,7 +99,6 @@ if (!app.requestSingleInstanceLock()) app.quit()
 
 const pastaDoApp = app.getAppPath()
 let janela: BrowserWindow | null = null
-let inicio: BrowserWindow | null = null
 let bandeja: Tray | null = null
 let saindo = false
 let erroDoInicio = ''
@@ -126,57 +126,13 @@ const comBarra = mac
   : { autoHideMenuBar: true }
 const icone = () => nativeImage.createFromPath(join(recursos, 'icone.png'))
 
-function abreInicio(erro = '') {
-  erroDoInicio = erro
-  if (inicio) {
-    inicio.webContents.reload()
-    inicio.show()
-    return
-  }
-  inicio = new BrowserWindow({
-    width: 1120,
-    height: 760,
-    minWidth: 720,
-    minHeight: 560,
-    title: NOME,
-    show: false,
-    backgroundColor: fundo,
-    icon: icone(),
-    ...comBarra,
-    webPreferences: {
-      preload: join(pastaDoApp, 'dist', 'preloadInicio.cjs'),
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: true,
-    },
-  })
-  inicio.once('ready-to-show', () => inicio?.show())
-  inicio.loadFile(join(recursos, 'inicio', 'index.html'))
-  inicio.webContents.setWindowOpenHandler(({ url }) => {
-    if (/^https?:/.test(url)) shell.openExternal(url)
-    return { action: 'deny' }
-  })
-  inicio.webContents.on('will-navigate', (e) => e.preventDefault())
-  inicio.on('closed', () => {
-    inicio = null
-    if (!janela && !saindo && !config().modo) app.quit()
-  })
-}
+const paginaDoInicio = () => join(recursos, 'inicio', 'index.html')
+const ehInicio = (url: string) => ehPaginaDoInicio(url, paginaDoInicio())
+const naInicio = () => Boolean(janela && !janela.isDestroyed() && ehInicio(janela.webContents.getURL()))
 
-function abreJanela(daInicio?: BrowserWindow | null) {
-  if (!config().modo) return abreInicio()
-  if (janela) {
-    if (janela.isMinimized()) janela.restore()
-    janela.show()
-    janela.focus()
-    if (daInicio && !daInicio.isDestroyed()) daInicio.destroy()
-    return
-  }
-  const larga = daInicio && !daInicio.isDestroyed() ? daInicio.getBounds() : { width: 1320, height: 860 }
-  janela = new BrowserWindow({
-    ...larga,
-    minWidth: 760,
-    minHeight: 520,
+function criaJanela(tamanho: { width: number; height: number }) {
+  const j = new BrowserWindow({
+    ...tamanho,
     title: NOME,
     show: false,
     backgroundColor: fundo,
@@ -190,37 +146,65 @@ function abreJanela(daInicio?: BrowserWindow | null) {
       spellcheck: true,
     },
   })
-  janela.once('ready-to-show', () => {
-    if (daInicio && !daInicio.isDestroyed() && daInicio.isMaximized()) janela?.maximize()
-    janela?.show()
-    if (daInicio && !daInicio.isDestroyed()) daInicio.destroy()
-  })
-  if (origem()) janela.loadURL(origem())
-  else janela.loadFile(join(recursos, 'inicio', 'carregando.html'))
-  janela.webContents.setWindowOpenHandler(({ url }) => {
-    if (daOrigem(url)) return { action: 'allow' }
+  j.once('ready-to-show', () => j.show())
+  j.webContents.setWindowOpenHandler(({ url }) => {
+    if (!naInicio() && daOrigem(url)) return { action: 'allow' }
     if (/^https?:|^mailto:/.test(url)) shell.openExternal(url)
     return { action: 'deny' }
   })
-  janela.webContents.on('will-navigate', (e, url) => {
+  j.webContents.on('will-navigate', (e, url) => {
+    if (naInicio()) return e.preventDefault()
     if (daOrigem(url) || url.startsWith('file:')) return
     if (/^https:/.test(url)) return
     e.preventDefault()
   })
-  janela.webContents.on('did-navigate', (_e, url) => segueWorkspace(url))
-  janela.webContents.on('did-navigate-in-page', (_e, url) => segueWorkspace(url))
-  janela.on('close', (e) => {
-    if (saindo) return
+  j.webContents.on('did-navigate', (_e, url) => segueWorkspace(url))
+  j.webContents.on('did-navigate-in-page', (_e, url) => segueWorkspace(url))
+  j.on('close', (e) => {
+    if (saindo || !config().modo) return
     e.preventDefault()
-    janela?.hide()
+    j.hide()
   })
-  janela.on('closed', () => {
+  j.on('closed', () => {
     janela = null
+    if (!saindo && !config().modo) app.quit()
   })
+  janela = j
+  return j
+}
+
+function abreInicio(erro = '') {
+  erroDoInicio = erro
+  const nova = !janela
+  const j = janela ?? criaJanela({ width: 1120, height: 760 })
+  j.setMinimumSize(720, 560)
+  if (nova) {
+    j.loadFile(paginaDoInicio())
+    return
+  }
+  if (naInicio()) j.webContents.reload()
+  else j.loadFile(paginaDoInicio())
+  if (j.isMinimized()) j.restore()
+  j.show()
+}
+
+function abreJanela() {
+  if (!config().modo) return abreInicio()
+  if (janela && !naInicio()) {
+    if (janela.isMinimized()) janela.restore()
+    janela.show()
+    janela.focus()
+    return
+  }
+  const j = janela ?? criaJanela({ width: 1320, height: 860 })
+  j.setMinimumSize(760, 520)
+  if (origem()) j.loadURL(origem())
+  else j.loadFile(join(recursos, 'inicio', 'carregando.html'))
+  if (j.isVisible()) j.focus()
 }
 
 const carrega = () => {
-  if (janela && origem()) janela.loadURL(origem())
+  if (janela && origem() && !naInicio()) janela.loadURL(origem())
 }
 
 async function liga() {
@@ -267,8 +251,6 @@ async function trocaModo() {
   encerraConectores()
   await paraServidor()
   salva({ modo: null })
-  janela?.destroy()
-  janela = null
   abreInicio()
   atualizaBandeja()
 }
@@ -492,7 +474,9 @@ function montaMenu() {
   )
 }
 
-const progresso = (p: string) => inicio?.webContents.send('broto:inicio:progresso', p)
+const progresso = (p: string) => {
+  if (naInicio()) janela?.webContents.send('broto:inicio:progresso', p)
+}
 
 async function encontrados() {
   const achados: { nome: string; endereco: string; aqui?: boolean }[] = []
@@ -515,7 +499,14 @@ function infoDoBuild(): EstadoComputador['build'] {
   }
 }
 
-ipcMain.handle('broto:inicio:info', async () => ({
+const pedidoDoInicio = (canal: string, f: (...a: never[]) => unknown) =>
+  ipcMain.handle(`broto:inicio:${canal}`, async (e, ...args) => {
+    if (!janela || e.sender !== janela.webContents || !ehInicio(e.senderFrame?.url ?? ''))
+      throw new Error('pedido de fora das boas-vindas')
+    return f(...(args as never[]))
+  })
+
+pedidoDoInicio('info', async () => ({
   versao: app.getVersion(),
   nome: hostname().replace(/\.local$/, ''),
   plataforma: process.platform,
@@ -526,20 +517,20 @@ ipcMain.handle('broto:inicio:info', async () => ({
   temDados: existsSync(join(dados, 'broto.db')),
 }))
 
-ipcMain.handle('broto:inicio:comando', (_e, jeito: unknown, dominio: unknown) => {
+pedidoDoInicio('comando', (jeito: unknown, dominio: unknown) => {
   const j = JEITOS_DE_ACESSO.find((x) => x.id === jeito)?.id ?? 'dominio'
   const d = typeof dominio === 'string' ? dominio.slice(0, 300) : ''
   return { ...comandoDeInstalar(j, d), instrucoes: instrucoesDeInstalar(j, d) }
 })
 
-ipcMain.handle('broto:inicio:local', async () => {
+pedidoDoInicio('local', async () => {
   try {
     progresso('pasta')
     salva({ modo: 'local' })
     progresso('servidor')
     await liga()
     progresso('pronto')
-    abreJanela(inicio)
+    abreJanela()
     return { ok: true }
   } catch (e) {
     salva({ modo: null })
@@ -559,16 +550,16 @@ async function entraEm(modo: 'servidor' | 'nuvem', bruto: string) {
     }
   salva({ modo, endereco: e, ...(modo === 'servidor' ? { servidores: lembra(config().servidores, e) } : {}) })
   await liga().catch(() => {})
-  abreJanela(inicio)
+  abreJanela()
   return { ok: true }
 }
 
-ipcMain.handle('broto:inicio:entra', (_e, endereco: string) => entraEm('servidor', String(endereco)))
-ipcMain.handle('broto:inicio:nuvem', () => entraEm('nuvem', NUVEM))
-ipcMain.handle('broto:inicio:nuvem-aberta', () => ehBroto(normaliza(NUVEM), 4000).catch(() => false))
-ipcMain.handle('broto:inicio:procura', () => encontrados())
-ipcMain.handle('broto:inicio:copia', (_e, t: string) => clipboard.writeText(String(t)))
-ipcMain.handle('broto:inicio:link', (_e, url: string) => {
+pedidoDoInicio('entra', (endereco: string) => entraEm('servidor', String(endereco)))
+pedidoDoInicio('nuvem', () => entraEm('nuvem', NUVEM))
+pedidoDoInicio('nuvem-aberta', () => ehBroto(normaliza(NUVEM), 4000).catch(() => false))
+pedidoDoInicio('procura', () => encontrados())
+pedidoDoInicio('copia', (t: string) => clipboard.writeText(String(t)))
+pedidoDoInicio('link', (url: string) => {
   if (/^https:\/\//.test(String(url))) shell.openExternal(String(url))
 })
 
@@ -1157,8 +1148,6 @@ app.whenReady().then(async () => {
         }
       }
     }
-    janela?.destroy()
-    janela = null
     abreInicio(`Não alcancei ${config().endereco}. Ele pode estar desligado, ou a rede mudou.`)
   }
 })

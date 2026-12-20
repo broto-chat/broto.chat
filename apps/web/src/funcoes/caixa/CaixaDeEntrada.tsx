@@ -18,7 +18,7 @@ const FILTROS_CAIXA: [string, string, (i: ItemCaixa) => boolean][] = [
   ['mencoes', 'Menções', (i) => i.tipo === 'mencao'],
   ['diretas', 'Diretas', (i) => i.tipo === 'direta'],
   ['threads', 'Threads', (i) => i.tipo === 'thread'],
-  ['problemas', 'Problemas', (i) => i.tipo === 'falha' || i.tipo === 'servidor'],
+  ['problemas', 'Problemas', (i) => i.tipo === 'falha' || i.tipo === 'servidor' || i.tipo === 'verificacao'],
 ]
 
 const DIA = 86_400_000
@@ -92,6 +92,7 @@ export function CaixaDeEntrada() {
     } else if (a.tela === 'tarefa') vai(`/w/${ws}/trabalho`)
     else if (a.tela === 'entrega') vai(`/w/${ws}/biblioteca/arquivos`)
     else if (a.tela === 'servidor') vai(`/w/${ws}/ajustes/servidor`)
+    else if (a.tela === 'operacao') vai(`/w/${ws}/trabalho/operacao`)
     else vai(`/w/${ws}/biblioteca/wiki/${a.paginaId}`)
   }
   const escolhe = (i: ItemAgrupado) => (largo ? setSel(i.chave) : abre(i))

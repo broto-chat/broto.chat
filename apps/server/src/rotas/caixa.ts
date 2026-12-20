@@ -116,6 +116,9 @@ export function rotas({
       tarefas: doEscopo(c, db.tarefas(ws.id), (t) => t.agenteId),
       paginas: notasDoEscopo(c, db.paginas(ws.id)),
       propostas: propostasDe(ws, p.id),
+      verificacoesParadas: db
+        .pedidosRecentes(ws.id, desde)
+        .filter((x) => x.pessoaId === p.id || permissoesDe(contextoDe(ws, p.id)).has('workspace.ajustes')),
       avisosServidor: permissoesDe(contextoDe(ws, p.id)).has('workspace.ajustes')
         ? saudeDe(ws)
             .linhas.filter((l) => l.estado === 'problema')

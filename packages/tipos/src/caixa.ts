@@ -5,6 +5,7 @@ import type { Proposta } from './gestao'
 import type { Id } from './id'
 import type { PaginaWiki } from './memoria'
 import type { Entrega, Tarefa } from './tarefa'
+import type { PedidoVerificacao } from './verificadorPr'
 
 export interface ItemCaixa {
   chave: string
@@ -21,6 +22,7 @@ export interface ItemCaixa {
     | 'revisao'
     | 'wiki'
     | 'servidor'
+    | 'verificacao'
   titulo: string
   texto: string
   em: number
@@ -33,6 +35,7 @@ export interface ItemCaixa {
     | { tela: 'entrega'; entregaId: Id }
     | { tela: 'wiki'; paginaId: Id }
     | { tela: 'servidor' }
+    | { tela: 'operacao' }
   pendente: boolean
   acao?:
     | { tipo: 'escolhas'; mensagemId: Id; opcoes: string[] }
@@ -56,6 +59,7 @@ export interface DadosCaixa {
   threads?: Mensagem[]
   propostas?: Proposta[]
   avisosServidor?: { chave: string; titulo: string; texto: string; em: number }[]
+  verificacoesParadas?: PedidoVerificacao[]
   desde: number
 }
 
@@ -75,6 +79,14 @@ export function erroLegivel(erro: string): string {
   if (/not logged in|\/login|invalid api key|authentication|unauthori[sz]ed|\b401\b|expired/i.test(erro))
     return 'A conta de IA está desconectada ou o login venceu. Entre de novo em Configurações › Contas de IA.'
   return 'A conta de IA falhou. Tente de novo; se repetir, o motivo está em Configurações › Workspace › Relatório de erros.'
+}
+
+const SEM_VERIFICADOR: Record<string, string> = {
+  sem_candidato:
+    'Ninguém do time pode verificar: falta um agente com terminal e GitHub que não tenha escrito o PR. Escolha quem verifica ou dê acesso a alguém.',
+  esgotado: 'Já foram 3 pedidos de verificação neste PR. Veja o que está travando antes de pedir outro.',
+  sem_veredito:
+    'O verificador escolhido terminou sem dar o veredito. Peça a outro colega ou verifique com ele.',
 }
 
 export function montaCaixa(d: DadosCaixa): ItemCaixa[] {
@@ -306,6 +318,21 @@ export function montaCaixa(d: DadosCaixa): ItemCaixa[] {
       autor: nome,
       alvo: { tela: 'wiki', paginaId: p.id },
       pendente: false,
+    })
+  }
+
+  for (const p of d.verificacoesParadas ?? []) {
+    if (!(p.estado in SEM_VERIFICADOR) || p.atualizadoEm < d.desde) continue
+    itens.push({
+      chave: `vf:${p.id}`,
+      tipo: 'verificacao',
+      titulo: `PR ${p.numero} de ${p.repositorio} sem verificador`,
+      texto: SEM_VERIFICADOR[p.estado] ?? '',
+      em: p.atualizadoEm,
+      agenteId: p.autorId,
+      autor: agente(p.autorId)?.nome ?? 'Agente',
+      alvo: { tela: 'operacao' },
+      pendente: true,
     })
   }
 

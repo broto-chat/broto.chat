@@ -7,6 +7,7 @@ import { useCarrega } from '../../ganchos/carga'
 import { Broto } from '../../primitivas/Broto'
 import { Etiqueta, quando } from '../../primitivas/base'
 import { LacoProjeto } from './LacoProjeto'
+import { PrsVerificados } from './PrsVerificados'
 
 const PRIORIDADE: Record<PrioridadeFila, string> = {
   conversa: 'pedido numa conversa',
@@ -113,6 +114,11 @@ export function Operacao() {
         )}
       </section>
 
+      <section className="cartao" aria-label="PRs e verificação">
+        <h3 className="pequeno discreto">PRs e verificação independente, 7 dias</h3>
+        <PrsVerificados prs={p.prs} />
+      </section>
+
       <section className="cartao" aria-label="Contratos dos projetos">
         <h3 className="pequeno discreto">Contratos dos projetos, 30 dias</h3>
         {p.projetos.length ? (
@@ -137,7 +143,13 @@ export function Operacao() {
                   </span>
                   <span className="discreto pequeno">{quando(r.ultimaEm)}</span>
                 </button>
-                {aberto === r.repositorio && <LacoProjeto ws={ws} repositorio={r.repositorio} />}
+                {aberto === r.repositorio && (
+                  <LacoProjeto
+                    ws={ws}
+                    repositorio={r.repositorio}
+                    prs={p.prs.filter((x) => x.repositorio === r.repositorio)}
+                  />
+                )}
               </li>
             ))}
           </ul>

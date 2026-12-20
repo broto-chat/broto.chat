@@ -2,6 +2,7 @@ import {
   type Agente,
   AJUSTES_PADRAO,
   type Aprovacao,
+  type AutoriaPr,
   type Aviso,
   type CargoTime,
   type Conexao,
@@ -22,7 +23,9 @@ import {
   type MensagemAgendada,
   type Mudanca,
   type PaginaWiki,
+  type PapelAutoria,
   type Participante,
+  type PedidoVerificacao,
   type Proposta,
   type Reuniao,
   type Rotina,
@@ -30,6 +33,7 @@ import {
   type Setor,
   type Tarefa,
   type TrechoReuniao,
+  type VereditoPr,
   type Workspace,
 } from '@broto/tipos'
 
@@ -272,6 +276,113 @@ export const verificacoesDeExemplo = [
     criadoEm: agora() - (i + 1) * 9 * HORA,
     dados: { repositorio: 'time-broto/app', ok: i % 3 !== 0, portoesFalhos: [], regras: i % 3 === 0 ? 1 : 0 },
   })),
+]
+
+const verificacaoDemo = {
+  workspaceId: 'ws-demo',
+  sha: 'a1b2c3d',
+  auditoria: '',
+  prova: '',
+  tarefaId: null,
+  pessoaId: null,
+  origemConversaId: null,
+  origemTarefaId: null,
+}
+
+export const vereditosDeExemplo: VereditoPr[] = [
+  {
+    ...verificacaoDemo,
+    id: 'vd-1',
+    repositorio: 'time-broto/site',
+    numero: 214,
+    ramo: 'feat/precos-anuais',
+    patchId: 'pt-214',
+    verificadorId: 'ag-bia',
+    verificador: 'Bia',
+    aprovado: true,
+    motivo: 'O diff faz o que a descrição diz e os testes da página de preços passaram na cópia.',
+    em: agora() - 2 * HORA,
+    valeAte: agora() + 4 * HORA,
+  },
+  {
+    ...verificacaoDemo,
+    id: 'vd-2',
+    repositorio: 'time-broto/site',
+    numero: 209,
+    ramo: 'fix/rodape',
+    patchId: 'pt-209',
+    verificadorId: 'ag-max',
+    verificador: 'Max',
+    aprovado: false,
+    motivo: 'Muda o cabeçalho também, e a descrição não diz. O teste do menu falha no celular.',
+    em: agora() - 5 * HORA,
+    valeAte: agora() + HORA,
+  },
+  {
+    ...verificacaoDemo,
+    id: 'vd-3',
+    repositorio: 'time-broto/site',
+    numero: 201,
+    ramo: 'feat/blog',
+    patchId: 'pt-201',
+    verificadorId: 'ag-bia',
+    verificador: 'Bia',
+    aprovado: true,
+    motivo: 'Aprovado; o autor não juntou a tempo.',
+    em: agora() - 30 * HORA,
+    valeAte: agora() - 24 * HORA,
+  },
+]
+
+export const pedidosDeExemplo: PedidoVerificacao[] = [
+  {
+    ...verificacaoDemo,
+    id: 'pv-1',
+    repositorio: 'time-broto/site',
+    numero: 216,
+    ramo: 'feat/busca',
+    patchId: 'pt-216',
+    autorId: 'ag-teo',
+    verificadorId: 'ag-bia',
+    estado: 'pedido',
+    criadoEm: agora() - 20 * 60_000,
+    atualizadoEm: agora() - 20 * 60_000,
+  },
+  {
+    ...verificacaoDemo,
+    id: 'pv-2',
+    repositorio: 'time-broto/app',
+    numero: 88,
+    ramo: 'feat/notificacoes',
+    patchId: 'pt-88',
+    autorId: 'ag-rui',
+    verificadorId: null,
+    estado: 'sem_candidato',
+    criadoEm: agora() - 3 * HORA,
+    atualizadoEm: agora() - 3 * HORA,
+  },
+]
+
+const autor = (agenteId: string, repositorio: string, ramo: string, papel: PapelAutoria): AutoriaPr => ({
+  workspaceId: 'ws-demo',
+  repositorio,
+  ramo,
+  patchId: null,
+  agenteId,
+  papel,
+  numero: null,
+  em: agora() - 6 * HORA,
+})
+
+export const autoriaDeExemplo: AutoriaPr[] = [
+  autor('ag-teo', 'time-broto/site', 'feat/precos-anuais', 'criou_ramo'),
+  autor('ag-teo', 'time-broto/site', 'feat/precos-anuais', 'abriu_pr'),
+  autor('ag-ana', 'time-broto/site', 'fix/rodape', 'criou_ramo'),
+  autor('ag-ana', 'time-broto/site', 'fix/rodape', 'conferiu'),
+  autor('ag-teo', 'time-broto/site', 'feat/blog', 'criou_ramo'),
+  autor('ag-teo', 'time-broto/site', 'feat/busca', 'criou_ramo'),
+  autor('ag-teo', 'time-broto/site', 'feat/busca', 'pediu_juntar'),
+  autor('ag-rui', 'time-broto/app', 'feat/notificacoes', 'criou_ramo'),
 ]
 
 export const f = (nome: string, titulo: string, soLeitura: boolean, destrutiva = false): FerramentaApp => ({

@@ -1,6 +1,7 @@
 import type { Agente, EstadoAgente } from './agente'
 import type { Execucao } from './execucao'
 import type { Id } from './id'
+import type { PrNoPainel } from './prsDoPainel'
 
 export type PrioridadeFila = 'conversa' | 'tarefa' | 'outro'
 
@@ -41,6 +42,7 @@ export interface PainelOperacao {
   fila: { id: Id; agenteId: Id; titulo: string; criadoEm: number; prioridade: PrioridadeFila }[]
   dia: { prontas: number; falhas: number; paradas: number; minutosMedio: number | null }
   projetos: ProjetoNaOperacao[]
+  prs: PrNoPainel[]
 }
 
 export interface DadosOperacao {
@@ -49,6 +51,7 @@ export interface DadosOperacao {
   ativas: Execucao[]
   terminadas: Execucao[]
   verificacoes: { criadoEm: number; dados: Record<string, unknown> }[]
+  prs?: PrNoPainel[]
 }
 
 const ESTADO_ATIVO: Record<string, number> = { rodando: 0, esperando: 1, na_fila: 2 }
@@ -147,5 +150,6 @@ export function montaOperacao(d: DadosOperacao): PainelOperacao {
       minutosMedio,
     },
     projetos,
+    prs: d.prs ?? [],
   }
 }

@@ -12,6 +12,7 @@ import {
   execucoes,
   mensagens,
   paginas,
+  pedidosDeExemplo,
   pessoas,
   rotinas,
   tarefas,
@@ -94,6 +95,7 @@ export function rotas(p: Pedido): Resposta | undefined {
         entregas,
         tarefas,
         paginas,
+        verificacoesParadas: pedidosDeExemplo,
         desde,
       }).filter((i) => i.pendente || !caixaEstado.arquivadas.includes(i.chave))
       return [200, { itens, vistaEm: caixaEstado.vistaEm }]

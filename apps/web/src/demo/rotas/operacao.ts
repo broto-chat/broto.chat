@@ -1,5 +1,15 @@
-import { montaLaco, montaOperacao } from '@broto/tipos'
-import { agentes, agora, DIA, execucoes, HORA, verificacoesDeExemplo } from '../estado'
+import { montaLaco, montaOperacao, montaPrsDoPainel } from '@broto/tipos'
+import {
+  agentes,
+  agora,
+  autoriaDeExemplo,
+  DIA,
+  execucoes,
+  HORA,
+  pedidosDeExemplo,
+  vereditosDeExemplo,
+  verificacoesDeExemplo,
+} from '../estado'
 import type { Pedido, Resposta } from '../servidor'
 
 export function rotas(p: Pedido): Resposta | undefined {
@@ -53,6 +63,13 @@ export function rotas(p: Pedido): Resposta | undefined {
           ativas: execucoes.filter((e) => ativos.has(e.estado)),
           terminadas: execucoes.filter((e) => fim.has(e.estado) && e.atualizadoEm >= agora() - DIA),
           verificacoes: verificacoesDeExemplo,
+          prs: montaPrsDoPainel({
+            vereditos: vereditosDeExemplo,
+            pedidos: pedidosDeExemplo,
+            autoria: autoriaDeExemplo,
+            agentes,
+            agora: agora(),
+          }),
         }),
       ]
     }

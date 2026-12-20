@@ -1,13 +1,22 @@
-import type { LacoDoProjeto } from '@broto/tipos'
+import type { LacoDoProjeto, PrNoPainel } from '@broto/tipos'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { useCarrega } from '../../ganchos/carga'
 import { Etiqueta } from '../../primitivas/base'
+import { PrsVerificados } from './PrsVerificados'
 
 const pct = (a: number, b: number) => (b ? Math.round((a / b) * 1000) / 10 : 0)
 const diaMes = (t: number) => new Date(t).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
 
-export function LacoProjeto({ ws, repositorio }: { ws: string; repositorio: string }) {
+export function LacoProjeto({
+  ws,
+  repositorio,
+  prs,
+}: {
+  ws: string
+  repositorio: string
+  prs: PrNoPainel[]
+}) {
   const [laco, setLaco] = useState<LacoDoProjeto | null>(null)
   const [motivo, setMotivo] = useState('')
   useCarrega(
@@ -99,6 +108,13 @@ export function LacoProjeto({ ws, repositorio }: { ws: string; repositorio: stri
         )}
         <p className="laco-passo">{laco.proximoPasso}</p>
       </div>
+
+      {prs.length > 0 && (
+        <div className="laco-prs">
+          <p className="pequeno discreto">Quem escreveu e quem verificou</p>
+          <PrsVerificados prs={prs} comRepositorio={false} />
+        </div>
+      )}
     </div>
   )
 }

@@ -154,3 +154,15 @@ Substitui o "o broto não sorteia o verificador" do item 1.
   cuida dos ajustes do time) recebe um item na caixa de entrada, que leva ao painel de operação, em
   vez de o PR travar em silêncio. O item some quando um veredito chega.
 - O agente segue podendo pedir a um colega por conta própria; a trava continua a mesma.
+
+## Atualização: o papel e o veredito no painel (20/12/2026, #748)
+
+- O painel de operação ganha "PRs e verificação independente, 7 dias": por PR (repositório e número),
+  quem é autor e em que papel, quem verificou (ou quem foi escolhido), o veredito com o motivo e o
+  estado: esperando verificação, aprovado, reprovado, vencido (passou das 6 horas) ou sem verificador
+  (o broto não achou quem verificasse, o escolhido terminou sem veredito ou o PR passou de 3 pedidos).
+  O laço de cada projeto mostra a mesma lista, só do repositório.
+- A lista sai do banco (vereditos, pedidos e autoria dos últimos 7 dias), montada em
+  `montaPrsDoPainel` nos tipos, para o servidor e a demonstração mostrarem o mesmo. Vale o conteúdo
+  mais recente do PR: um pedido para um patch-id novo volta o PR para "esperando". O veredito de quem
+  está entre os autores não conta no estado, como não conta para juntar.

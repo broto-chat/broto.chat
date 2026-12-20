@@ -7,6 +7,7 @@ import {
   montaCaixa,
   montaLaco,
   montaOperacao,
+  montaPrsDoPainel,
   permissoesDe,
   podeAprovar,
   type RespostaLaco,
@@ -157,6 +158,13 @@ export function rotas({
         .filter((e) => e.atualizadoEm >= agora - 86_400_000)
         .map(vista),
       verificacoes: db.eventos(ws.id, 1000, { tipo: 'contrato.verificado', desde: agora - 30 * 86_400_000 }),
+      prs: montaPrsDoPainel({
+        vereditos: db.vereditosRecentes(ws.id, agora - 7 * 86_400_000),
+        pedidos: db.pedidosRecentes(ws.id, agora - 7 * 86_400_000),
+        autoria: db.autoriaRecente(ws.id, agora - 7 * 86_400_000),
+        agentes: db.agentes(ws.id, true),
+        agora,
+      }),
     })
     return c.json(painel)
   })

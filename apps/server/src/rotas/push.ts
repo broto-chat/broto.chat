@@ -4,7 +4,7 @@ import { corpo } from '../http/pedido'
 import { PREFIXO_APP, tokenDoAppValido } from '../pushApp'
 import { chavesVapid, cifraCorpo, endpointValido } from '../webpush'
 
-export function rotas({ app, db, cifra, eu }: Contexto) {
+export function rotas({ app, db, cifra, eu, empurraPush }: Contexto) {
   app.get('/api/push/chave', async (c) => {
     eu(c)
     return c.json({ chave: (await chavesVapid(db, cifra)).publica })
@@ -16,6 +16,7 @@ export function rotas({ app, db, cifra, eu }: Contexto) {
       z.object({
         endpoint: z.string().max(2048),
         keys: z.object({ p256dh: z.string().max(200), auth: z.string().max(100) }),
+        nome: z.string().trim().max(80).optional(),
       }),
     )
     if (!endpointValido(b.endpoint))
@@ -25,14 +26,17 @@ export function rotas({ app, db, cifra, eu }: Contexto) {
     } catch {
       return c.json({ erro: 'As chaves do aparelho não estão certas.' }, 400)
     }
-    db.guardaPush(p.id, { endpoint: b.endpoint, p256dh: b.keys.p256dh, auth: b.keys.auth })
+    db.guardaPush(p.id, { endpoint: b.endpoint, p256dh: b.keys.p256dh, auth: b.keys.auth, nome: b.nome })
     return c.json({ ok: true })
   })
   app.post('/api/push/app', async (c) => {
     const p = eu(c)
-    const b = await corpo(c, z.object({ token: z.string().trim().max(300) }))
+    const b = await corpo(
+      c,
+      z.object({ token: z.string().trim().max(300), nome: z.string().trim().max(80).optional() }),
+    )
     if (!tokenDoAppValido(b.token)) return c.json({ erro: 'Esse não é um token de aviso do app.' }, 400)
-    db.guardaPush(p.id, { endpoint: `${PREFIXO_APP}${b.token}`, p256dh: '', auth: '' })
+    db.guardaPush(p.id, { endpoint: `${PREFIXO_APP}${b.token}`, p256dh: '', auth: '', nome: b.nome })
     return c.json({ ok: true })
   })
   app.delete('/api/push/app', async (c) => {
@@ -40,6 +44,32 @@ export function rotas({ app, db, cifra, eu }: Contexto) {
     const b = await corpo(c, z.object({ token: z.string().trim().max(300) }))
     db.apagaPush(`${PREFIXO_APP}${b.token}`, p.id)
     return c.json({ ok: true })
+  })
+  app.get('/api/push/inscricoes', (c) => c.json({ aparelhos: db.aparelhosPush(eu(c).id) }))
+  app.delete('/api/push/inscricoes/:id', (c) => {
+    if (!db.apagaPushPorId(c.req.param('id'), eu(c).id))
+      return c.json({ erro: 'Esse aparelho não está na sua lista.' }, 404)
+    return c.json({ ok: true })
+  })
+  const ultimoTestePush = new Map<string, number>()
+  app.post('/api/push/teste', async (c) => {
+    const p = eu(c)
+    const aparelhos = db.pushDe(p.id)
+    if (!aparelhos.length) return c.json({ erro: 'Nenhum aparelho recebe avisos ainda.' }, 409)
+    const agora = Date.now()
+    const antes = ultimoTestePush.get(p.id) ?? 0
+    if (agora - antes < 10_000) {
+      c.header('Retry-After', String(Math.ceil((10_000 - (agora - antes)) / 1000)))
+      return c.json({ erro: 'Espere alguns segundos para testar de novo.' }, 429)
+    }
+    ultimoTestePush.set(p.id, agora)
+    const enviados = await empurraPush(aparelhos, {
+      titulo: 'Aviso de teste',
+      texto: 'Se você leu isto, os avisos deste aparelho funcionam.',
+      url: '/',
+      etiqueta: 'teste',
+    })
+    return c.json({ ok: true, aparelhos: aparelhos.length, enviados })
   })
   app.delete('/api/push/inscricoes', async (c) => {
     const p = eu(c)

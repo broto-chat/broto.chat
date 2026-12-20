@@ -112,14 +112,22 @@ export function criaAvisosForaDoApp({ db, cfg, cifra, enviador, log, permissoes,
   }
   const empurra = async (aparelhos: Inscricao[], aviso: AvisoPush) => {
     const doApp = aparelhos.filter((i) => ehDoApp(i.endpoint)).map((i) => i.endpoint)
-    if (doApp.length) for (const morto of await enviaPushApp(doApp, aviso, buscaPush)) db.apagaPush(morto)
+    let enviados = 0
+    if (doApp.length) {
+      const mortos = await enviaPushApp(doApp, aviso, buscaPush)
+      for (const morto of mortos) db.apagaPush(morto)
+      enviados += doApp.length - mortos.length
+    }
     const navegadores = aparelhos.filter((i) => !ehDoApp(i.endpoint))
-    if (!navegadores.length) return
+    if (!navegadores.length) return enviados
     const k = await chavesVapid(db, cifra)
     const contato = cfg.PUBLIC_URL.startsWith('https://') ? cfg.PUBLIC_URL : 'https://broto.chat'
     for (const i of navegadores) {
-      if ((await enviaPush(i, aviso, k, contato, buscaPush)) === 'expirada') db.apagaPush(i.endpoint)
+      const r = await enviaPush(i, aviso, k, contato, buscaPush)
+      if (r === 'expirada') db.apagaPush(i.endpoint)
+      if (r === 'enviado') enviados++
     }
+    return enviados
   }
   const emailVisivel = (ws: Workspace, pessoaId: Id, a: Aviso) => {
     if (a.tipo === 'execucao') {
@@ -137,5 +145,5 @@ export function criaAvisosForaDoApp({ db, cfg, cifra, enviador, log, permissoes,
     }
     return true
   }
-  return porEmail
+  return { porEmail, empurra }
 }

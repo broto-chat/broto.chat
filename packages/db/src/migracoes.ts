@@ -1,5 +1,4 @@
-import { MIGRACAO_ANEXOS } from './anexosDaHabilidade'
-import { MIGRACAO_PASTAS, MIGRACAO_ZELADORIA } from './zeladoria'
+import { MIGRACOES_RECENTES } from './migracoesRecentes'
 export const MIGRACOES: string[] = [
   `
   CREATE TABLE pessoas (
@@ -1036,8 +1035,5 @@ export const MIGRACOES: string[] = [
     PRIMARY KEY (workspace_id, termo)
   );
   `,
-  MIGRACAO_ZELADORIA,
-  MIGRACAO_PASTAS,
-  'ALTER TABLE paginas ADD COLUMN sempre INTEGER NOT NULL DEFAULT 0;',
-  MIGRACAO_ANEXOS,
+  ...MIGRACOES_RECENTES,
 ]

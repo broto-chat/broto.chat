@@ -1,0 +1,44 @@
+import { MIGRACAO_ANEXOS } from './anexosDaHabilidade'
+import { MIGRACAO_PASTAS, MIGRACAO_ZELADORIA } from './zeladoria'
+
+export const MIGRACAO_VEREDITOS = `
+  CREATE TABLE pr_autoria (
+    workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+    repositorio TEXT NOT NULL,
+    onde TEXT NOT NULL,
+    agente_id TEXT NOT NULL,
+    papel TEXT NOT NULL,
+    numero INTEGER,
+    primeiro_em INTEGER NOT NULL,
+    ultimo_em INTEGER NOT NULL,
+    PRIMARY KEY (repositorio, onde, agente_id, papel, workspace_id)
+  );
+  CREATE INDEX pr_autoria_ws ON pr_autoria (workspace_id, ultimo_em DESC);
+  CREATE TABLE pr_vereditos (
+    id TEXT PRIMARY KEY,
+    workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+    repositorio TEXT NOT NULL,
+    numero INTEGER NOT NULL,
+    ramo TEXT NOT NULL DEFAULT '',
+    patch_id TEXT NOT NULL,
+    sha TEXT NOT NULL,
+    verificador_id TEXT NOT NULL,
+    verificador TEXT NOT NULL,
+    aprovado INTEGER NOT NULL,
+    motivo TEXT NOT NULL,
+    auditoria TEXT NOT NULL DEFAULT '',
+    prova TEXT NOT NULL DEFAULT '',
+    em INTEGER NOT NULL,
+    vale_ate INTEGER NOT NULL
+  );
+  CREATE INDEX pr_vereditos_patch ON pr_vereditos (workspace_id, repositorio, patch_id, em);
+  CREATE INDEX pr_vereditos_ws ON pr_vereditos (workspace_id, em DESC);
+`
+
+export const MIGRACOES_RECENTES = [
+  MIGRACAO_ZELADORIA,
+  MIGRACAO_PASTAS,
+  'ALTER TABLE paginas ADD COLUMN sempre INTEGER NOT NULL DEFAULT 0;',
+  MIGRACAO_ANEXOS,
+  MIGRACAO_VEREDITOS,
+]

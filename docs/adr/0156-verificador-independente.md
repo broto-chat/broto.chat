@@ -100,5 +100,28 @@ real é a proteção de branch do remoto. Sobre o verificador:
 - **Mudança de contexto conta como mudança.** O patch-id inclui as linhas de contexto do diff: um
   rebase que muda as linhas em volta de um trecho alterado pede outra verificação, mesmo sem
   conflito.
-- Os vereditos vivem na memória do servidor, valem 6 horas e somem ao reiniciar, como as
-  verificações do ADR 0089.
+- Os vereditos e a autoria ficam no banco (ver a atualização abaixo) e valem 6 horas. A conferência
+  do próprio autor (o `verificar_projeto` passando no commit) continua na memória do servidor, como no
+  ADR 0089: depois de reiniciar, o autor roda `verificar_projeto` de novo antes de juntar.
+
+## Atualização: vereditos e autoria no banco (20/12/2026, #748)
+
+- **Duas tabelas** (migração 71): `pr_autoria` guarda quem é autor de um PR, por repositório e por
+  lugar (`ramo:<ramo>` ou `patch:<patch-id>`), com o papel (`criou_ramo`, `abriu_pr`, `conferiu`,
+  `pediu_juntar`), o número do PR quando se sabe, e a primeira e a última vez. `pr_vereditos` guarda
+  cada veredito: repositório, número, ramo, patch-id, commit, verificador, se aprova, motivo,
+  auditoria, prova, quando e até quando vale. As consultas ficam no domínio `verificacoes` do
+  `packages/db`.
+- **O motor lê e grava lá**, não mais na memória: `preparar_copia`, `gh pr create|ready|merge`,
+  `create_pull_request` e `merge_pull_request` do app, `verificar_projeto` e o pedido de juntar marcam
+  autoria; `verificar_pr` grava o veredito; juntar recalcula os autores e consulta os vereditos no
+  banco. Um reinício não derruba veredito válido nem esquece quem escreveu o PR.
+- **Nenhuma trava muda.** Vale por 6 horas (`vale_ate`, gravado junto). Falha fechada: sem diff do
+  GitHub, sem patch-id, nega. O patch-id do veredito é o do diff que o GitHub devolve, calculado no
+  servidor. O autor que roda `verificar_pr` é recusado, e ao juntar só conta o veredito mais recente
+  de quem não está entre os autores.
+- **Mais estrito em dois pontos.** O veredito só vale no time em que foi dado (antes, a memória era
+  uma só para o servidor). A autoria é lida de todos os times do servidor: ser autor em qualquer um
+  basta para o veredito não contar.
+- Guardamos todos os vereditos, não só o último de cada verificador: o histórico serve ao painel, e a
+  consulta continua pegando o mais recente.

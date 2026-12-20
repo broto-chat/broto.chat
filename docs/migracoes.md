@@ -1,6 +1,6 @@
 # Migrações do banco: subir e voltar
 
-As migrações ficam em `packages/db/src/migracoes.ts`, em SQL puro, e rodam na subida do servidor, em ordem, cada uma numa transação. A versão aplicada fica em `PRAGMA user_version`. Nunca edite uma migração que já saiu: crie a próxima.
+As migrações ficam em `packages/db/src/migracoes.ts` (as mais novas em `migracoesRecentes.ts`, para o arquivo grande não crescer), em SQL puro, e rodam na subida do servidor, em ordem, cada uma numa transação. A versão aplicada fica em `PRAGMA user_version`. Nunca edite uma migração que já saiu: crie a próxima.
 
 ## Subir
 
@@ -29,7 +29,7 @@ Toda migração nova já entra nesses testes sozinha. Quando ela mudar o sentido
 
 ## Índice por posição
 
-A posição na lista é o número da migração (o valor de `PRAGMA user_version` depois dela). As que não aparecem aqui não têm rótulo: leia o SQL. Migração nova entra no fim, e a linha dela entra aqui.
+A posição na lista é o número da migração (o valor de `PRAGMA user_version` depois dela). As que não aparecem aqui não têm rótulo: leia o SQL. Migração nova entra no fim de `MIGRACOES_RECENTES`, e a linha dela entra aqui.
 
 | Nº | O que fez | Origem |
 | -- | --------- | ------ |
@@ -77,3 +77,4 @@ A posição na lista é o número da migração (o valor de `PRAGMA user_version
 | 68 | `MIGRACAO_PASTAS` (em `zeladoria.ts`) | |
 | 69 | Páginas: coluna `sempre` | |
 | 70 | `MIGRACAO_ANEXOS` (em `anexosDaHabilidade.ts`) | |
+| 71 | `MIGRACAO_VEREDITOS`: autoria e vereditos do verificador independente por PR | #748, ADR 0156 |

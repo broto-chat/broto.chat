@@ -131,7 +131,7 @@ export function criaApp(d: Dependencias) {
     maquinas,
     avisa: (ws, a) => avisa(ws, a),
   })
-  const porEmail = criaAvisosForaDoApp({
+  const { porEmail, empurra: empurraPush } = criaAvisosForaDoApp({
     db,
     cfg,
     cifra,
@@ -332,6 +332,7 @@ export function criaApp(d: Dependencias) {
     motor,
     eu,
     buscaAuditoria: d.fetch ?? fetch,
+    empurraPush,
     enviador,
     chaves,
     carregaChaves,

@@ -1,18 +1,44 @@
+import { createHash } from 'node:crypto'
 import type { Cargo, EstadoExecucao, Id } from '@broto/tipos'
 import { BaseBanco } from '../base'
 import { n, ou, s } from '../linhas'
 
+const idDoAparelho = (endpoint: string) => createHash('sha256').update(endpoint).digest('hex').slice(0, 16)
+
 export class Push extends BaseBanco {
-  guardaPush(pessoaId: Id, i: { endpoint: string; p256dh: string; auth: string }) {
+  guardaPush(pessoaId: Id, i: { endpoint: string; p256dh: string; auth: string; nome?: string }) {
     this.roda(
-      `INSERT INTO push_inscricoes (endpoint, pessoa_id, p256dh, auth, criado_em) VALUES (?, ?, ?, ?, ?)
-       ON CONFLICT (endpoint) DO UPDATE SET pessoa_id = excluded.pessoa_id, p256dh = excluded.p256dh, auth = excluded.auth`,
+      `INSERT INTO push_inscricoes (endpoint, pessoa_id, p256dh, auth, nome, criado_em) VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT (endpoint) DO UPDATE SET pessoa_id = excluded.pessoa_id, p256dh = excluded.p256dh, auth = excluded.auth,
+         nome = CASE WHEN excluded.nome <> '' THEN excluded.nome ELSE push_inscricoes.nome END`,
       i.endpoint,
       pessoaId,
       i.p256dh,
       i.auth,
+      i.nome ?? '',
       Date.now(),
     )
+  }
+
+  aparelhosPush(pessoaId: Id): { id: string; nome: string; app: boolean; criadoEm: number }[] {
+    return this.todos(
+      'SELECT endpoint, nome, criado_em FROM push_inscricoes WHERE pessoa_id = ? ORDER BY criado_em',
+      pessoaId,
+    ).map((l) => ({
+      id: idDoAparelho(s(l.endpoint)),
+      nome: s(l.nome),
+      app: s(l.endpoint).startsWith('expo:'),
+      criadoEm: n(l.criado_em),
+    }))
+  }
+
+  apagaPushPorId(id: string, pessoaId: Id): boolean {
+    const l = this.todos('SELECT endpoint FROM push_inscricoes WHERE pessoa_id = ?', pessoaId).find(
+      (x) => idDoAparelho(s(x.endpoint)) === id,
+    )
+    if (!l) return false
+    this.roda('DELETE FROM push_inscricoes WHERE endpoint = ? AND pessoa_id = ?', s(l.endpoint), pessoaId)
+    return true
   }
 
   pushDe(pessoaId: Id): { endpoint: string; p256dh: string; auth: string }[] {

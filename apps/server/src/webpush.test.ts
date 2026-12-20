@@ -341,4 +341,32 @@ describe('rotas', () => {
     expect(banco.aprovacao(ap.id)?.estado).toBe('pendente')
     await pede('DELETE', '/api/push/app', { token })
   })
+  test('lista os aparelhos sem chaves, guarda o nome, remove pelo código e manda aviso de teste', async () => {
+    const corpo = { endpoint: UA.endpoint, keys: { p256dh: UA.p256dh, auth: UA.auth } }
+    expect((await pede('GET', '/api/push/inscricoes', undefined, false)).status).toBe(401)
+    expect((await pede('POST', '/api/push/teste')).status).toBe(409)
+    expect((await pede('POST', '/api/push/inscricoes', { ...corpo, nome: '  iPhone da Ana ' })).status).toBe(
+      200,
+    )
+    // inscrever de novo sem nome mantém o nome
+    await pede('POST', '/api/push/inscricoes', corpo)
+    const l = await pede('GET', '/api/push/inscricoes')
+    expect(l.status).toBe(200)
+    expect(l.dados.aparelhos).toHaveLength(1)
+    expect(l.dados.aparelhos[0]).toMatchObject({ nome: 'iPhone da Ana', app: false })
+    const texto = JSON.stringify(l.dados)
+    for (const segredo of [UA.endpoint, UA.p256dh, UA.auth]) expect(texto).not.toContain(segredo)
+    statusDoPush = 201
+    pedidos.length = 0
+    const t = await pede('POST', '/api/push/teste')
+    expect(t.status).toBe(200)
+    expect(t.dados).toMatchObject({ aparelhos: 1, enviados: 1 })
+    expect(pedidos.map((x) => x.url)).toEqual([UA.endpoint])
+    const de = await pede('POST', '/api/push/teste')
+    expect(de.status).toBe(429)
+    expect(pedidos).toHaveLength(1)
+    expect((await pede('DELETE', '/api/push/inscricoes/naoexiste')).status).toBe(404)
+    expect((await pede('DELETE', `/api/push/inscricoes/${l.dados.aparelhos[0].id}`)).status).toBe(200)
+    expect((await pede('GET', '/api/push/inscricoes')).dados.aparelhos).toHaveLength(0)
+  })
 })

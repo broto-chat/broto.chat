@@ -82,11 +82,12 @@ Valem os limites do ADR 0092: as travas são um aviso firme para quem segue as r
 real é a proteção de branch do remoto. Sobre o verificador:
 
 - **Autoria só pelo que o broto vê.** Ramo criado à mão, PR aberto por um comando que escapa do
-  padrão do `gh` (os mesmos do ADR 0092) e commit empurrado por fora não deixam rastro de autoria.
+  padrão do `gh` (os mesmos do ADR 0092) e commit empurrado por fora do `rodar_comando` ou por um
+  comando que esconde o `git push` não deixam rastro de autoria.
   Um agente que escreveu o código assim e depois roda `verificar_pr` passa por verificador.
 - **O verificador não é barrado de mexer no ramo.** Se ele empurra um commit para o PR, o patch-id
-  muda e o veredito dele deixa de valer, mas o veredito que ele der ao conteúdo novo, se não rodou
-  `verificar_projeto` nem abriu o PR, conta como independente.
+  muda e o veredito dele deixa de valer. Desde a autoria por `git push` (abaixo), o push visto no
+  `rodar_comando` também o torna autor do ramo; um push por fora do broto ainda não.
 - **"Outro agente" é outra identidade no broto, não outro modelo nem outra conta de IA.** Dois agentes
   com o mesmo provedor e as mesmas instruções podem errar do mesmo jeito.
 - **Os portões do verificador rodam sobre os arquivos do PR**, como os do autor: um PR que enfraquece
@@ -166,3 +167,19 @@ Substitui o "o broto não sorteia o verificador" do item 1.
   `montaPrsDoPainel` nos tipos, para o servidor e a demonstração mostrarem o mesmo. Vale o conteúdo
   mais recente do PR: um pedido para um patch-id novo volta o PR para "esperando". O veredito de quem
   está entre os autores não conta no estado, como não conta para juntar.
+
+## Atualização: autoria por `git push` (20/12/2026, #748)
+
+- Antes de rodar, o `rodar_comando` procura `git push` no comando (também `git -C <pasta> push`). Para
+  cada um, lê na pasta o ramo atual, o upstream e a URL do remoto nomeado (ou `origin`). Os ramos de
+  destino são os dos refspecs (o lado depois de `:`, sem `+` e sem `refs/heads/`); sem refspec, ou com
+  `HEAD`, contam o ramo atual e o do upstream. Quem empurra vira autor desses ramos no repositório do
+  GitHub daquele remoto, com o papel `empurrou`, mesmo que o push falhe, como no `gh pr create`.
+- **Por que é seguro.** Marcar autoria só torna a trava mais estrita: um engano a mais faz um
+  veredito deixar de contar, nunca faz um contar. Por isso a leitura do comando é larga (casa
+  `git push` até dentro de um texto), e o que ela não entende fica de fora sem abrir nada.
+- **O que muda nos limites.** O verificador que empurra um commit para o ramo do PR vira autor dele:
+  o veredito que ele der ao conteúdo novo deixa de contar como independente.
+- **O que continua escapando.** Push por script, alias, variável, `sh -c` com o comando montado em
+  tempo de execução ou por fora do broto não deixa rastro; o remoto apontado por URL que não é do
+  GitHub também não. A barreira real continua sendo a proteção de branch do remoto (ADR 0092).

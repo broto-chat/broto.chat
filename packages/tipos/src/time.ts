@@ -69,6 +69,8 @@ export interface ClaudeCodeDoGithub {
   falhas: FalhaDoGithub[]
   cortadas: number
   comAppDoGithub: boolean
+  cota: boolean
+  lidos: number
 }
 
 export interface PreviaSkillsDoGithub {
@@ -460,6 +462,21 @@ export function impressao(v: unknown): string {
 
 export function cabe(texto: string, max: number): { texto: string; cortou: boolean } {
   return texto.length > max ? { texto: texto.slice(0, max), cortou: true } : { texto, cortou: false }
+}
+
+export const TRECHO_DA_PREVIA = 280
+
+export function pacoteEmTrecho(p: PacoteDeTime, max = TRECHO_DA_PREVIA): PacoteDeTime {
+  const corta = (t: string) => {
+    const c = cabe(t, max)
+    return c.cortou ? `${c.texto.trimEnd()}…` : c.texto
+  }
+  return {
+    ...p,
+    agentes: p.agentes.map((a) => ({ ...a, instrucoes: corta(a.instrucoes) })),
+    habilidades: p.habilidades.map((h) => ({ ...h, markdown: corta(h.markdown) })),
+    memorias: p.memorias.map((m) => ({ ...m, texto: corta(m.texto) })),
+  }
 }
 
 export function contaPacote(p: PacoteDeTime) {

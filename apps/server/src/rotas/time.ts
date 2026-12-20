@@ -5,6 +5,7 @@ import {
   LIMITES_PACOTE,
   lePacote,
   pacoteDoClaudeCode,
+  pacoteEmTrecho,
 } from '@broto/tipos'
 import { z } from 'zod'
 import { exportaTime } from '../exportaTime'
@@ -53,7 +54,7 @@ export function rotas({ w, db, avisa, motor, exige, buscaGithub, tokenGithub }: 
     return c.json({
       de: r.de,
       origem: r.pacote.origem,
-      pacote: r.pacote,
+      pacote: pacoteEmTrecho(r.pacote),
       itens,
       deFora: r.pacote.deFora,
       cerebro: cerebroDosImportados(db, ws),
@@ -85,6 +86,8 @@ export function rotas({ w, db, avisa, motor, exige, buscaGithub, tokenGithub }: 
       falhas: lido.falhas,
       cortadas: lido.cortadas,
       comAppDoGithub: lido.comAppDoGithub,
+      cota: lido.cota,
+      lidos: lido.arquivos.length,
     })
   })
 

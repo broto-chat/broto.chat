@@ -120,6 +120,7 @@ export async function arquivosDoGithub(
   arquivos: { caminho: string; conteudo: string }[]
   falhas: { caminho: string; motivo: string }[]
   cortadas: number
+  cota: boolean
 }> {
   const base = `${link.dono}/${link.repo}`
   let ref = link.ref
@@ -155,6 +156,7 @@ export async function arquivosDoGithub(
   const falhas: { caminho: string; motivo: string }[] = []
   const dentro =
     link.caminho && !/\.(md|json)$/i.test(link.caminho) ? `${link.caminho.replace(/\/$/, '')}/` : ''
+  let cota = false
   for (const caminho of caminhos.slice(0, maxArquivos)) {
     try {
       const conteudo = (await pede(
@@ -169,11 +171,12 @@ export async function arquivosDoGithub(
       falhas.push({ caminho, motivo: (erro as Error).message })
       if (erro instanceof CotaDoGithub) {
         if (!arquivos.length) throw erro
+        cota = true
         break
       }
     }
   }
-  return { fonte, arquivos, falhas, cortadas: Math.max(0, caminhos.length - maxArquivos) }
+  return { fonte, arquivos, falhas, cortadas: Math.max(0, caminhos.length - maxArquivos), cota }
 }
 
 export async function achaSkills(

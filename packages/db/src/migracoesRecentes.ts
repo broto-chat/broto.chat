@@ -35,10 +35,34 @@ export const MIGRACAO_VEREDITOS = `
   CREATE INDEX pr_vereditos_ws ON pr_vereditos (workspace_id, em DESC);
 `
 
+export const MIGRACAO_PEDIDOS_VERIFICACAO = `
+  CREATE TABLE pr_pedidos_verificacao (
+    id TEXT PRIMARY KEY,
+    workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+    repositorio TEXT NOT NULL,
+    numero INTEGER NOT NULL,
+    ramo TEXT NOT NULL DEFAULT '',
+    patch_id TEXT NOT NULL,
+    autor_id TEXT NOT NULL,
+    verificador_id TEXT,
+    tarefa_id TEXT,
+    pessoa_id TEXT,
+    origem_conversa_id TEXT,
+    origem_tarefa_id TEXT,
+    estado TEXT NOT NULL,
+    criado_em INTEGER NOT NULL,
+    atualizado_em INTEGER NOT NULL,
+    UNIQUE (workspace_id, repositorio, patch_id)
+  );
+  CREATE INDEX pr_pedidos_pr ON pr_pedidos_verificacao (workspace_id, repositorio, numero);
+  CREATE INDEX pr_pedidos_ws ON pr_pedidos_verificacao (workspace_id, atualizado_em DESC);
+`
+
 export const MIGRACOES_RECENTES = [
   MIGRACAO_ZELADORIA,
   MIGRACAO_PASTAS,
   'ALTER TABLE paginas ADD COLUMN sempre INTEGER NOT NULL DEFAULT 0;',
   MIGRACAO_ANEXOS,
   MIGRACAO_VEREDITOS,
+  MIGRACAO_PEDIDOS_VERIFICACAO,
 ]

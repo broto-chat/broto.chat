@@ -125,3 +125,32 @@ real é a proteção de branch do remoto. Sobre o verificador:
   basta para o veredito não contar.
 - Guardamos todos os vereditos, não só o último de cada verificador: o histórico serve ao painel, e a
   consulta continua pegando o mais recente.
+
+## Atualização: o broto aciona o verificador sozinho (20/12/2026, #748)
+
+Substitui o "o broto não sorteia o verificador" do item 1.
+
+- **Quando.** Um agente tenta juntar (`gh pr merge` ou `merge_pull_request` do app) num repositório
+  com contrato em nível 2 ou 3, todas as outras travas passam e falta o veredito independente para
+  o patch-id do PR (nenhum veredito, ou só o de um autor). Esse é o momento em que o PR está pronto
+  para juntar. Veredito que reprova não aciona: o autor corrige primeiro.
+- **Quem.** Entre os agentes do time que não estão pausados nem arquivados, têm o terminal
+  (`comandos`) para escrever e escrevem no GitHub ligado ao time, e não estão entre os autores do PR
+  (nem são quem pediu para juntar), o broto escolhe o que tem menos trabalhos na fila, rodando ou
+  esperando; no empate, o mais antigo no time. Menos fila é o que devolve o veredito mais cedo, e a
+  regra é previsível para quem olha o painel.
+- **Como.** Uma tarefa do quadro para o escolhido ("Verificar o PR N de repositório"), com as
+  instruções (`preparar_copia` com base no ramo do PR, ler o diff antes da descrição, provar o
+  comportamento, `verificar_pr`, `remover_copia`, não mexer no código), e um trabalho com prioridade
+  de tarefa, não de conversa (ADR 0093). O autor recebe que o pedido foi feito e encerra a vez. Quando
+  o veredito chega, o broto enfileira um trabalho para o autor, na conversa ou tarefa de onde ele
+  pediu, dizendo se aprovou ou reprovou.
+- **Sem laço.** O pedido fica na tabela `pr_pedidos_verificacao` (migração 72), única por time,
+  repositório e patch-id: o mesmo conteúdo nunca gera dois pedidos, mesmo depois de reiniciar. Um PR
+  recebe no máximo 3 pedidos (um por conteúdo); depois, para. Se o verificador escolhido termina sem
+  veredito, o broto não pede a outro para o mesmo conteúdo. A volta ao autor acontece uma vez por
+  pedido (troca condicional de estado).
+- **Sem candidato, sem veredito ou esgotado:** a pessoa de quem veio o trabalho do autor (e quem
+  cuida dos ajustes do time) recebe um item na caixa de entrada, que leva ao painel de operação, em
+  vez de o PR travar em silêncio. O item some quando um veredito chega.
+- O agente segue podendo pedir a um colega por conta própria; a trava continua a mesma.

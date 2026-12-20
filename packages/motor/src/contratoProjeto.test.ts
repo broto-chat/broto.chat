@@ -567,7 +567,7 @@ describe('juntar sozinho só com o que o GitHub diz', () => {
     await verifica('sem-verificador', 5)
     const r = await junta('sem-verificador')
     expect(r).toContain('outro agente precisa verificar')
-    expect(r).toContain('verificar_pr')
+    expect(r).toContain('ninguém do time pode verificar')
   })
 
   test('o autor não se autoverifica', async () => {

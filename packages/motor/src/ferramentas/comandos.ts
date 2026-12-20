@@ -15,6 +15,7 @@ import {
   type RegraContrato,
   validaContrato,
 } from '@broto/tipos/contrato'
+import { acionaVerificador } from '../acionaVerificador'
 import { anotaAutor } from '../autoriaPr'
 import { avisoDeEstouro } from '../comando'
 import {
@@ -141,7 +142,7 @@ async function podeJuntar(
   const sensiveis = [...new Set(remoto.pr.arquivos.filter((a) => arquivoDeConfianca(a, principal)))]
   if (sensiveis.length)
     return `O PR não foi juntado: ele altera o que define a confiança do projeto (${sensiveis.slice(0, 5).join(', ')}). Quem altera o contrato não o aprova. ${chamar}`
-  return verificador.faltaVeredito({
+  const falta = verificador.faltaVeredito({
     db: ctx.db,
     workspaceId: ctx.agente.workspaceId,
     repositorio,
@@ -151,6 +152,8 @@ async function podeJuntar(
     agente: ctx.agente.id,
     pr: remoto.pr,
   })
+  if (!falta) return null
+  return falta.aciona ? `${falta.motivo} ${acionaVerificador(ctx, falta.aciona)}` : falta.texto
 }
 
 const numeroDoPr = (a: Record<string, unknown>) => {

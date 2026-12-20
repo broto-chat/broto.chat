@@ -40,3 +40,23 @@ export interface VereditoPr {
   em: number
   valeAte: number
 }
+
+export type EstadoPedidoVerificacao = 'pedido' | 'sem_candidato' | 'esgotado' | 'sem_veredito' | 'respondido'
+
+export interface PedidoVerificacao {
+  id: Id
+  workspaceId: Id
+  repositorio: string
+  numero: number
+  ramo: string
+  patchId: string
+  autorId: Id
+  verificadorId: Id | null
+  tarefaId: Id | null
+  pessoaId: Id | null
+  origemConversaId: Id | null
+  origemTarefaId: Id | null
+  estado: EstadoPedidoVerificacao
+  criadoEm: number
+  atualizadoEm: number
+}

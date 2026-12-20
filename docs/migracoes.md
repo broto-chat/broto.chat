@@ -78,3 +78,4 @@ A posição na lista é o número da migração (o valor de `PRAGMA user_version
 | 69 | Páginas: coluna `sempre` | |
 | 70 | `MIGRACAO_ANEXOS` (em `anexosDaHabilidade.ts`) | |
 | 71 | `MIGRACAO_VEREDITOS`: autoria e vereditos do verificador independente por PR | #748, ADR 0156 |
+| 72 | `MIGRACAO_PEDIDOS_VERIFICACAO`: pedidos de verificação que o broto fez, um por patch-id | #748, ADR 0156 |

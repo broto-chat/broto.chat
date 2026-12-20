@@ -1,7 +1,9 @@
 import {
   type AutoriaPr,
+  type EstadoPedidoVerificacao,
   type Id,
   type PapelAutoria,
+  type PedidoVerificacao,
   VEREDITO_VALE_POR_MS,
   type VereditoPr,
 } from '@broto/tipos'
@@ -41,6 +43,24 @@ const paraVeredito = (l: Linha): VereditoPr => ({
   prova: s(l.prova),
   em: n(l.em),
   valeAte: n(l.vale_ate),
+})
+
+const paraPedido = (l: Linha): PedidoVerificacao => ({
+  id: s(l.id),
+  workspaceId: s(l.workspace_id),
+  repositorio: s(l.repositorio),
+  numero: n(l.numero),
+  ramo: s(l.ramo),
+  patchId: s(l.patch_id),
+  autorId: s(l.autor_id),
+  verificadorId: ou<Id>(l.verificador_id),
+  tarefaId: ou<Id>(l.tarefa_id),
+  pessoaId: ou<Id>(l.pessoa_id),
+  origemConversaId: ou<Id>(l.origem_conversa_id),
+  origemTarefaId: ou<Id>(l.origem_tarefa_id),
+  estado: s(l.estado) as EstadoPedidoVerificacao,
+  criadoEm: n(l.criado_em),
+  atualizadoEm: n(l.atualizado_em),
 })
 
 export class Verificacoes extends BaseBanco {
@@ -140,5 +160,91 @@ export class Verificacoes extends BaseBanco {
       workspaceId,
       desde,
     ).map(paraVeredito)
+  }
+
+  criaPedidoVerificacao(
+    d: Omit<PedidoVerificacao, 'id' | 'criadoEm' | 'atualizadoEm' | 'tarefaId'>,
+    em = Date.now(),
+  ): PedidoVerificacao | null {
+    const id = novoId()
+    const r = this.roda(
+      `INSERT OR IGNORE INTO pr_pedidos_verificacao (id, workspace_id, repositorio, numero, ramo, patch_id, autor_id,
+        verificador_id, pessoa_id, origem_conversa_id, origem_tarefa_id, estado, criado_em, atualizado_em)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      id,
+      d.workspaceId,
+      d.repositorio.toLowerCase(),
+      d.numero,
+      d.ramo,
+      d.patchId,
+      d.autorId,
+      d.verificadorId,
+      d.pessoaId,
+      d.origemConversaId,
+      d.origemTarefaId,
+      d.estado,
+      em,
+      em,
+    )
+    if (!r.changes) return null
+    return paraPedido(this.um('SELECT * FROM pr_pedidos_verificacao WHERE id = ?', id) as Linha)
+  }
+
+  pedidoVerificacao(workspaceId: Id, repositorio: string, patchId: string): PedidoVerificacao | null {
+    const l = this.um(
+      'SELECT * FROM pr_pedidos_verificacao WHERE workspace_id = ? AND repositorio = ? AND patch_id = ?',
+      workspaceId,
+      repositorio.toLowerCase(),
+      patchId,
+    )
+    return l ? paraPedido(l) : null
+  }
+
+  pedidosDoPr(workspaceId: Id, repositorio: string, numero: number): PedidoVerificacao[] {
+    return this.todos(
+      'SELECT * FROM pr_pedidos_verificacao WHERE workspace_id = ? AND repositorio = ? AND numero = ? ORDER BY criado_em',
+      workspaceId,
+      repositorio.toLowerCase(),
+      numero,
+    ).map(paraPedido)
+  }
+
+  ligaPedidoATarefa(id: Id, tarefaId: Id) {
+    this.roda(
+      'UPDATE pr_pedidos_verificacao SET tarefa_id = ?, atualizado_em = ? WHERE id = ?',
+      tarefaId,
+      Date.now(),
+      id,
+    )
+  }
+
+  marcaPedidoSemVeredito(id: Id) {
+    return (
+      this.roda(
+        `UPDATE pr_pedidos_verificacao SET estado = 'sem_veredito', atualizado_em = ? WHERE id = ? AND estado = 'pedido'`,
+        Date.now(),
+        id,
+      ).changes > 0
+    )
+  }
+
+  respondePedidoVerificacao(workspaceId: Id, repositorio: string, patchId: string): PedidoVerificacao | null {
+    const r = this.roda(
+      `UPDATE pr_pedidos_verificacao SET estado = 'respondido', atualizado_em = ?
+       WHERE workspace_id = ? AND repositorio = ? AND patch_id = ? AND estado <> 'respondido'`,
+      Date.now(),
+      workspaceId,
+      repositorio.toLowerCase(),
+      patchId,
+    )
+    return r.changes ? this.pedidoVerificacao(workspaceId, repositorio, patchId) : null
+  }
+
+  pedidosRecentes(workspaceId: Id, desde: number): PedidoVerificacao[] {
+    return this.todos(
+      'SELECT * FROM pr_pedidos_verificacao WHERE workspace_id = ? AND atualizado_em >= ? ORDER BY atualizado_em DESC LIMIT 500',
+      workspaceId,
+      desde,
+    ).map(paraPedido)
   }
 }

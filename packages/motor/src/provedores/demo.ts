@@ -82,11 +82,11 @@ export function demo(idioma?: Idioma): Provedor {
         return r('', [chamada('memorizar', { texto: fato.charAt(0).toUpperCase() + fato.slice(1) })])
       }
       const primeiraLinha = pedido.split('\n')[0] ?? ''
-      const marca = primeiraLinha.indexOf('asked: ')
-      const semPrefixo = marca >= 0 ? primeiraLinha.slice(marca + 7) : primeiraLinha
+      const marca = Math.max(primeiraLinha.indexOf('asked: ') + 7, primeiraLinha.indexOf('pediu: ') + 7)
+      const semPrefixo = marca >= 7 ? primeiraLinha.slice(marca) : primeiraLinha
       const delegar =
-        primeiraLinha.match(
-          /^(?:.*?\bpediu: )?(?:peça|pede|pedir|pergunte|pergunta)\s+(?:ao|à|a|para o|para a)\s+([A-ZÀ-Ú][\wÀ-ú]+)\s+(?:para |que |se )?(.+)$/is,
+        semPrefixo.match(
+          /^(?:peça|pede|pedir|pergunte|pergunta)\s+(?:ao|à|a|para o|para a)\s+([A-ZÀ-Ú][\wÀ-ú]+)\s+(?:para |que |se )?(.+)$/is,
         ) ?? semPrefixo.match(/^ask\s+([A-ZÀ-Ú][\wÀ-ú]+)\s+(?:to |that |if )(.+)$/is)
       if (
         delegar?.[1] &&

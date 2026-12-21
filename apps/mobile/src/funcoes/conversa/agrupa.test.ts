@@ -30,11 +30,11 @@ test('junta as mensagens seguidas do mesmo autor e marca os dias', () => {
     itens.map((i) =>
       i.tipo === 'dia' ? i.rotulo : `${i.chave}${i.primeira ? '^' : ''}${i.ultima ? '$' : ''}`,
     ),
-  ).toEqual(['Ontem', 'a^$', 'Hoje', 'b^$', 'c^', 'd$'])
+  ).toEqual(['Yesterday', 'a^$', 'Today', 'b^$', 'c^', 'd$'])
 })
 
 test('rótulo do dia', () => {
-  expect(rotuloDoDia(agora, agora)).toBe('Hoje')
-  expect(rotuloDoDia(agora - 3 * DIA, agora)).toBe('domingo')
-  expect(rotuloDoDia(agora - 30 * DIA, agora)).toBe('16/11/2026')
+  expect(rotuloDoDia(agora, agora)).toBe('Today')
+  expect(rotuloDoDia(agora - 3 * DIA, agora)).toBe('Sunday')
+  expect(rotuloDoDia(agora - 30 * DIA, agora)).toBe('11/16/2026')
 })

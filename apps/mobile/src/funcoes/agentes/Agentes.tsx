@@ -2,10 +2,11 @@ import { router } from 'expo-router'
 import { SectionList, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useEstado } from '@/cliente/estado'
+import { t } from '@/comum/i18n'
 import { BotaoRedondo } from '@/primitivas/BotaoRedondo'
 import { LinhaDeConversa } from '@/primitivas/LinhaDeConversa'
 import { ESPACO, LADO } from '@/primitivas/ritmo'
-import { ESTADO_DO_AGENTE } from '@/primitivas/rotulos'
+import { estadoDoAgente } from '@/primitivas/rotulos'
 import { Texto } from '@/primitivas/Texto'
 import { BarraDoTitulo, TituloGrande, useRolagemDoTitulo } from '@/primitivas/TituloGrande'
 import { useCores } from '@/primitivas/tema'
@@ -24,15 +25,17 @@ export default function Agentes() {
   const agora = lista.filter((a) => ATIVOS.has(a.estado))
   const resto = lista.filter((a) => !ATIVOS.has(a.estado))
   const secoes = [
-    ...(agora.length ? [{ titulo: 'Agora', data: agora }] : []),
-    ...(resto.length ? [{ titulo: 'Time', data: resto }] : []),
+    ...(agora.length ? [{ titulo: t('agents.now'), data: agora }] : []),
+    ...(resto.length ? [{ titulo: t('agents.team'), data: resto }] : []),
   ]
   return (
     <View style={{ flex: 1, backgroundColor: cores.fundo }}>
       <BarraDoTitulo
-        titulo="Agentes"
+        titulo={t('agents.title')}
         y={y}
-        esquerda={<BotaoRedondo icone="chevron-back" rotulo="Voltar" aoTocar={() => router.back()} />}
+        esquerda={
+          <BotaoRedondo icone="chevron-back" rotulo={t('common.back')} aoTocar={() => router.back()} />
+        }
       />
       <SectionList
         sections={secoes}
@@ -41,15 +44,15 @@ export default function Agentes() {
         scrollEventThrottle={16}
         stickySectionHeadersEnabled={false}
         contentContainerStyle={{ paddingBottom: insets.bottom + ESPACO.xl }}
-        ListHeaderComponent={<TituloGrande titulo="Agentes" legenda={time} y={y} />}
-        ListEmptyComponent={<Vazio titulo="Nenhum agente ainda" texto="Crie o primeiro no computador." />}
+        ListHeaderComponent={<TituloGrande titulo={t('agents.title')} legenda={time} y={y} />}
+        ListEmptyComponent={<Vazio titulo={t('agents.empty')} texto={t('agents.emptyHint')} />}
         renderSectionHeader={({ section }) => (
           <Texto estilo="destaque" style={estilos.secao}>
             {section.titulo}
           </Texto>
         )}
         renderItem={({ item: a, index }) => {
-          const e = ESTADO_DO_AGENTE[a.estado]
+          const e = estadoDoAgente(a.estado)
           return (
             <LinhaDeConversa
               ordem={index}

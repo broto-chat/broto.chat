@@ -1,3 +1,4 @@
+import { traduz } from '@broto/tipos'
 import { escuro } from '@broto/tokens'
 import * as Haptics from 'expo-haptics'
 import { useRef, useState } from 'react'
@@ -48,7 +49,7 @@ export function BotaoSegurar({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={rotulo}
-      accessibilityHint="Segure até a barra encher"
+      accessibilityHint={traduz('hold.hint')}
       disabled={desligado}
       onPressIn={comeca}
       onPressOut={solta}

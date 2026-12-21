@@ -3,6 +3,7 @@ import { Stack, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { useEstado } from '@/cliente/estado'
+import { t } from '@/comum/i18n'
 import { useIntervalo } from '@/ganchos/tempo'
 import { useCores } from '@/primitivas/tema'
 
@@ -25,7 +26,9 @@ export default function TelaDoAgente() {
   )
   return (
     <View style={[estilos.tela, { backgroundColor: cores.moldura }]}>
-      <Stack.Screen options={{ title: agente ? `Tela de ${agente.nome}` : 'Tela' }} />
+      <Stack.Screen
+        options={{ title: agente ? t('screen.title', { name: agente.nome }) : t('screen.titleBare') }}
+      />
       {url && cliente ? (
         <Image
           source={{ uri: url, headers: { authorization: `Bearer ${cliente.sessao}` } }}
@@ -33,8 +36,8 @@ export default function TelaDoAgente() {
           contentFit="contain"
           transition={150}
           cachePolicy="none"
-          accessibilityLabel={`A tela do computador de ${agente?.nome ?? 'agente'}`}
-          onError={() => setErro('A máquina está desligada ou a tela não abriu.')}
+          accessibilityLabel={t('screen.label', { name: agente?.nome ?? t('screen.agentFallback') })}
+          onError={() => setErro(t('screen.error'))}
           onLoad={() => setErro('')}
         />
       ) : null}

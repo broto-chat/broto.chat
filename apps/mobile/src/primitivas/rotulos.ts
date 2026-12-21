@@ -1,28 +1,34 @@
 import type { EstadoAgente, EstadoExecucao, EstadoTarefa } from '@broto/tipos'
+import { traduz } from '@broto/tipos'
 import type { Cores } from './tema'
 
-export const ESTADO_DO_AGENTE: Record<EstadoAgente, { texto: string; papel: keyof Cores }> = {
-  parado: { texto: 'disponível', papel: 'textoFraco' },
-  pensando: { texto: 'pensando', papel: 'aoVivo' },
-  trabalhando: { texto: 'trabalhando', papel: 'aoVivo' },
-  esperando: { texto: 'esperando você', papel: 'atencao' },
-  respondeu: { texto: 'respondeu', papel: 'pronto' },
-  falhou: { texto: 'falhou', papel: 'erro' },
-  dormindo: { texto: 'dormindo', papel: 'textoFraco' },
+const PAPEL_DO_AGENTE: Record<EstadoAgente, keyof Cores> = {
+  parado: 'textoFraco',
+  pensando: 'aoVivo',
+  trabalhando: 'aoVivo',
+  esperando: 'atencao',
+  respondeu: 'pronto',
+  falhou: 'erro',
+  dormindo: 'textoFraco',
 }
 
-export const ESTADO_DA_TAREFA: Record<EstadoTarefa, string> = {
-  a_fazer: 'A fazer',
-  fazendo: 'Fazendo',
-  revisao: 'Para revisar',
-  feita: 'Feita',
+const PAPEL_DA_EXECUCAO: Record<EstadoExecucao, keyof Cores> = {
+  na_fila: 'textoFraco',
+  rodando: 'aoVivo',
+  esperando: 'atencao',
+  pronta: 'pronto',
+  falhou: 'erro',
+  parada: 'textoFraco',
 }
 
-export const ESTADO_DA_EXECUCAO: Record<EstadoExecucao, { texto: string; papel: keyof Cores }> = {
-  na_fila: { texto: 'na fila', papel: 'textoFraco' },
-  rodando: { texto: 'rodando', papel: 'aoVivo' },
-  esperando: { texto: 'esperando', papel: 'atencao' },
-  pronta: { texto: 'pronta', papel: 'pronto' },
-  falhou: { texto: 'falhou', papel: 'erro' },
-  parada: { texto: 'parada', papel: 'textoFraco' },
-}
+export const estadoDoAgente = (e: EstadoAgente) => ({
+  texto: traduz(`agent.${e}`),
+  papel: PAPEL_DO_AGENTE[e],
+})
+
+export const estadoDaTarefa = (e: EstadoTarefa) => traduz(`task.${e}`)
+
+export const estadoDaExecucao = (e: EstadoExecucao) => ({
+  texto: traduz(`run.${e}`),
+  papel: PAPEL_DA_EXECUCAO[e],
+})

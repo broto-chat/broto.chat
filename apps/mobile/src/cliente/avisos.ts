@@ -1,3 +1,4 @@
+import { traduz } from '@broto/tipos'
 import Constants from 'expo-constants'
 import * as Device from 'expo-device'
 import * as Notifications from 'expo-notifications'
@@ -21,7 +22,7 @@ export async function ligaAvisos(cliente: Cliente) {
   if (Platform.OS === 'web' || !Device.isDevice) return
   if (Platform.OS === 'android')
     await Notifications.setNotificationChannelAsync('avisos', {
-      name: 'Avisos do broto',
+      name: traduz('push.channel'),
       importance: Notifications.AndroidImportance.HIGH,
     })
   const atual = await Notifications.getPermissionsAsync()

@@ -12,6 +12,7 @@ import Animated, {
 } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useEstado } from '@/cliente/estado'
+import { t, tp } from '@/comum/i18n'
 import { useTransicaoAte } from '@/ganchos/animacao'
 import { Broto } from '@/primitivas/Broto'
 import { SAIDA, TEMPO } from '@/primitivas/movimento'
@@ -80,7 +81,7 @@ export default function Menu() {
       <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: escuro.moldura }, veu]}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Fechar o menu"
+          accessibilityLabel={t('menu.close')}
           style={{ flex: 1 }}
           onPress={() => fecha()}
         />
@@ -104,22 +105,20 @@ export default function Menu() {
               {time || 'broto'}
             </Texto>
             <Texto estilo="nota" tom="textoFraco">
-              {trabalhando
-                ? `${trabalhando} ${trabalhando === 1 ? 'agente trabalhando' : 'agentes trabalhando'}`
-                : 'Tudo calmo'}
+              {trabalhando ? tp('menu.working', trabalhando) : t('menu.calm')}
             </Texto>
           </View>
         </View>
         <View style={estilos.lista}>
-          {item('chatbubbles-outline', 'Conversas', () => fecha(), naoLidas)}
-          {item('file-tray-outline', 'Caixa', () => vai('/caixa'), pedidos, true)}
-          {item('people-outline', 'Agentes', () => vai('/agentes'))}
-          {item('checkbox-outline', 'Tarefas', () => vai('/tarefas'), revisar, true)}
+          {item('chatbubbles-outline', t('menu.conversations'), () => fecha(), naoLidas)}
+          {item('file-tray-outline', t('menu.inbox'), () => vai('/caixa'), pedidos, true)}
+          {item('people-outline', t('menu.agents'), () => vai('/agentes'))}
+          {item('checkbox-outline', t('menu.tasks'), () => vai('/tarefas'), revisar, true)}
         </View>
         <View style={{ flex: 1 }} />
         <Pressionavel
           accessibilityRole="button"
-          accessibilityLabel="Ajustes"
+          accessibilityLabel={t('menu.settings')}
           onPress={() => vai('/ajustes')}
           style={estilos.eu}
         >

@@ -205,6 +205,7 @@ export function ferramentaVerificarPr(d: DepsVerificarPr): Ferramenta {
           motivo: motivoFinal.slice(0, 500),
           ok: v.ok,
           regras: v.piorou.length,
+          ...(v.contrato ? { regrasNoContrato: v.contrato.regras.length } : {}),
           portoesFalhos: falhos,
         },
       })

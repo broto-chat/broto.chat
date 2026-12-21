@@ -9,6 +9,7 @@ import { Broto } from '../../primitivas/Broto'
 import { Etiqueta, quando } from '../../primitivas/base'
 import { LacoProjeto } from './LacoProjeto'
 import { PrsVerificados } from './PrsVerificados'
+import { RegrasDoContrato } from './RegrasDoContrato'
 
 const PRIORIDADE: Record<PrioridadeFila, Chave> = {
   conversa: 'work.operation.priority.chat',
@@ -159,6 +160,7 @@ export function Operacao() {
                         })
                       : t('work.operation.nothingFailing')}
                   </span>
+                  <RegrasDoContrato projeto={r} />
                   <span className="discreto pequeno">{quando(r.ultimaEm)}</span>
                 </button>
                 {aberto === r.repositorio && (

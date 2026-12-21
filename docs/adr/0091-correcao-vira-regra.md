@@ -28,3 +28,14 @@ correção virar uma checagem que roda sempre, mas só quando vale para sempre.
 
 - A regra nova aparece no PR (broto.json e catraca), e a revisão decide se ela fica.
 - Correção que pede julgamento continua em texto (instruções, habilidade) ou vira mudança de API.
+
+## Atualização: o número de regras no painel de operação (21/12/2026, #749)
+
+O laço saudável faz o contrato crescer: cada correção repetida vira regra. Por isso o número de
+regras virou métrica. O evento `contrato.verificado` (do autor e do verificador) leva
+`regrasNoContrato`, o tamanho de `regras` no contrato conferido. O painel de operação mostra, por
+projeto, junto com as verificações dos últimos 30 dias, quantas regras o contrato tem na verificação
+mais recente, quanto isso mudou desde a primeira verificação da janela e uma série com o último
+valor de cada dia (`evolucaoDasRegras` em `packages/tipos/src/operacao.ts`). A conta é das
+verificações de qualquer ramo: uma regra nova aparece quando o agente confere o PR que a cria, antes
+de juntar. Verificações antigas, sem o campo, ficam fora da série.

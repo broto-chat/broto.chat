@@ -65,7 +65,35 @@ describe('painel de operação', () => {
           { nome: 'testes', vezes: 2 },
           { nome: 'regras', vezes: 1 },
         ],
+        regras: null,
+        regrasNoInicio: null,
+        evolucaoDasRegras: [],
       },
     ])
+  })
+
+  test('as regras do contrato por projeto: a de agora, a do começo e a última de cada dia', () => {
+    const DIA = 86_400_000
+    const p = montaOperacao({
+      capacidade: 1,
+      agentes: [],
+      ativas: [],
+      terminadas: [],
+      verificacoes: [
+        { criadoEm: 20 * DIA + 5, dados: { repositorio: 'time/app', ok: true, regrasNoContrato: 9 } },
+        { criadoEm: 2 * DIA + 1, dados: { repositorio: 'time/app', ok: true, regrasNoContrato: 6 } },
+        { criadoEm: 20 * DIA + 1, dados: { repositorio: 'time/app', ok: true, regrasNoContrato: 8 } },
+        { criadoEm: 2 * DIA + 9, dados: { repositorio: 'time/app', ok: true, regrasNoContrato: 7 } },
+        { criadoEm: 21 * DIA, dados: { repositorio: 'time/app', ok: true } },
+      ],
+    })
+    const app = p.projetos[0]
+    expect(app?.regras).toBe(9)
+    expect(app?.regrasNoInicio).toBe(6)
+    expect(app?.evolucaoDasRegras).toEqual([
+      { dia: 2 * DIA, regras: 7 },
+      { dia: 20 * DIA, regras: 9 },
+    ])
+    expect(app?.verificacoes).toBe(5)
   })
 })

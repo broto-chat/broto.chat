@@ -116,6 +116,7 @@ async function verificaNoAgente(ctx: Contexto, pasta: string, comPortoes: boolea
         verificador: ctx.agente.nome,
         ok: v.ok,
         regras: v.piorou.length,
+        ...(v.contrato ? { regrasNoContrato: v.contrato.regras.length } : {}),
         portoesFalhos: v.portoes.filter((p) => !p.ok).map((p) => p.nome),
       },
     })

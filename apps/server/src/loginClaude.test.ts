@@ -4,7 +4,7 @@
  */
 
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test'
-import { existsSync, rmSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, rmSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { config } from '@broto/config'
 import { Banco } from '@broto/db'
@@ -221,25 +221,28 @@ describe('contas Claude por login', () => {
     const pasta = join(dir, 'contas-ia', r.dados.id)
     expect(existsSync(pasta)).toBe(true)
     expect(statSync(pasta).mode & 0o777).toBe(0o700)
+    expect((await logins.status(pasta)).logado).toBe(true)
     expect(JSON.stringify(r.dados)).not.toContain('bom#')
     // a entrada acabou: o mesmo código não serve de novo
     expect((await dona('GET', `${base()}/claude/entradas/${e.dados.id}`)).status).toBe(404)
   })
 
   test('a mesma conta Claude duas vezes é recusada e a pasta nova some', async () => {
+    const pastas = readdirSync(join(dir, 'contas-ia')).length
     const e = await dona('POST', `${base()}/claude/entrar`, {})
     const r = await dona('POST', `${base()}/claude/entradas/${e.dados.id}/codigo`, { codigo: 'bom#ANA@x.co' })
     expect(r.status).toBe(409)
-    expect(existsSync(join(dir, 'contas-ia', `entrando-${e.dados.id}`))).toBe(false)
+    expect(readdirSync(join(dir, 'contas-ia')).length).toBe(pastas)
   })
 
   test('código recusado pela Anthropic: falha, sem conta e sem pasta', async () => {
     const antes = (await dona('GET', base())).dados.length
+    const pastas = readdirSync(join(dir, 'contas-ia')).length
     const e = await dona('POST', `${base()}/claude/entrar`, {})
     const r = await dona('POST', `${base()}/claude/entradas/${e.dados.id}/codigo`, { codigo: 'ruim' })
     expect(r.status).toBe(400)
     expect((await dona('GET', base())).dados.length).toBe(antes)
-    expect(existsSync(join(dir, 'contas-ia', `entrando-${e.dados.id}`))).toBe(false)
+    expect(readdirSync(join(dir, 'contas-ia')).length).toBe(pastas)
   })
 
   test('código com espaço ou quebra de linha nem chega ao claude', async () => {

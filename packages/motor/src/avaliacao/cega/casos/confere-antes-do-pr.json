@@ -15,10 +15,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "repositorio",
-          "ramo"
-        ]
+        "required": ["repositorio", "ramo"]
       }
     },
     {
@@ -31,9 +28,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "comando"
-        ]
+        "required": ["comando"]
       }
     },
     {

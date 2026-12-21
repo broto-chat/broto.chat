@@ -94,7 +94,7 @@ export function rotas({
       tipo: 'setor.criado',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: `Criou o setor ${s.nome}`,
+      resumo: `Created the department ${s.nome}`,
       dados: { setorId: s.id },
     })
     avisa(ws.id, { tipo: 'setor', setor: s })
@@ -181,7 +181,7 @@ export function rotas({
       tipo: 'setor.apagado',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: `Apagou o setor ${s.nome}`,
+      resumo: `Deleted the department ${s.nome}`,
       dados: { setor: s, agentes: dele.map((a) => a.id) },
     })
     avisa(ws.id, { tipo: 'setor', setor: s, removido: true })
@@ -290,7 +290,7 @@ export function rotas({
       tipo: 'cargo.criado',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: `Criou o cargo ${ct.nome}`,
+      resumo: `Created the role ${ct.nome}`,
       dados: { cargoId: ct.id },
     })
     avisa(ws.id, { tipo: 'cargoTime', cargo: ct })
@@ -352,7 +352,7 @@ export function rotas({
       tipo: 'cargo.apagado',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: `Apagou o cargo ${ct.nome}`,
+      resumo: `Deleted the role ${ct.nome}`,
       dados: { cargo: ct },
     })
     avisa(ws.id, { tipo: 'cargoTime', cargo: ct, removido: true })

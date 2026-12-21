@@ -34,7 +34,7 @@ export function rotas({ w, db, cifra, avisa, exige, registraMudancaDaTela }: Con
       tipo: 'cofre.criado',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: `Guardou ${it.nome} no cofre`,
+      resumo: `Saved ${it.nome} in the vault`,
       dados: { itemId: it.id },
     })
     avisa(ws.id, { tipo: 'cofre', item: it })
@@ -103,7 +103,7 @@ export function rotas({ w, db, cifra, avisa, exige, registraMudancaDaTela }: Con
       tipo: 'cofre.apagado',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: `Tirou ${it.nome} do cofre`,
+      resumo: `Removed ${it.nome} from the vault`,
       dados: { itemId: it.id },
     })
     avisa(ws.id, { tipo: 'cofre', item: it, removido: true })

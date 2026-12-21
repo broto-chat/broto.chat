@@ -117,7 +117,7 @@ export function rotas({ w, db, avisa, motor, exige, buscaGithub, tokenGithub }: 
       tipo: 'time.exportado',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: 'Exportou o time',
+      resumo: 'Exported the team',
       dados: {},
     })
     return c.json(exportaTime(db, ws), 200, {

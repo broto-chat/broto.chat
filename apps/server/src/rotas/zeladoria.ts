@@ -41,7 +41,7 @@ export function rotas({ w, db, exige }: Contexto) {
       tipo: b.ligada ? 'zeladoria.ligada' : 'zeladoria.desligada',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: b.ligada ? 'Ligou a zeladoria' : 'Desligou a zeladoria',
+      resumo: b.ligada ? 'Turned on the housekeeping' : 'Turned off the housekeeping',
       dados: { agenteId },
     })
     return c.json(painel(db, novo))

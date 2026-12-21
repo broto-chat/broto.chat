@@ -1,6 +1,7 @@
 import { VERSAO } from '@broto/config'
 import { pessoaDoPedido } from '../auth'
 import type { Contexto } from '../http/contexto'
+import { tr } from '../http/idioma'
 import { ErroPedido } from '../http/pedido'
 import { notasDaVersao, notasDesde } from '../notasVersao'
 import { comparaVersao } from '../saude'
@@ -20,11 +21,13 @@ export function rotas({ app, db }: Contexto) {
         .filter((v) => comparaVersao(v, VERSAO) < 0)
         .sort(comparaVersao)
         .at(-1) ?? null
+    const desde = notasDesde(vista, VERSAO)
     return c.json({
       versao: VERSAO,
       desde: vista,
-      notas: notasDaVersao(VERSAO),
-      ...notasDesde(vista, VERSAO),
+      notas: notasDaVersao(VERSAO).map((n) => tr(c, n)),
+      ...desde,
+      versoes: desde.versoes.map((v) => ({ ...v, notas: v.notas.map((n) => tr(c, n)) })),
       visto: vistas.includes(VERSAO),
     })
   })

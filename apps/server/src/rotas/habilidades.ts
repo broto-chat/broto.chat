@@ -142,7 +142,7 @@ export function rotas({ w, db, avisa, buscaGithub, tokenGithub }: Contexto) {
         tipo: 'habilidade.importada',
         atorTipo: 'pessoa',
         atorId: c.get('pessoa').id,
-        resumo: `${criadas.length === 1 ? 'Habilidade importada' : `${criadas.length} habilidades importadas`} de ${a.fonte}`,
+        resumo: `${criadas.length === 1 ? 'Skill imported' : `${criadas.length} skills imported`} from ${a.fonte}`,
         dados: { fonte: a.fonte, nomes: criadas.map((h) => h.nome) },
       })
     return c.json({ criadas, puladas }, criadas.length ? 201 : 200)

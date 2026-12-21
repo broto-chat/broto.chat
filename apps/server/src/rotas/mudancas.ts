@@ -115,7 +115,7 @@ export function rotas({ w, db, avisa, ganchosGestao, permissoes, visao, doEscopo
       tipo: 'gestao.proposta_recusada',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: `Recusou a proposta: ${p.titulo}`,
+      resumo: `Declined the proposal: ${p.titulo}`,
       dados: { propostaId: p.id },
     })
     const x = db.proposta(p.id) as Proposta

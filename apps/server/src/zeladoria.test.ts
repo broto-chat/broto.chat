@@ -78,8 +78,8 @@ test('o painel mostra achados abertos, medições e o que a zeladoria fez; desli
   expect(ligada.dados).toMatchObject({ ligada: true, zeladorId: zeca.id })
   expect(db.agente(zeca.id)?.arquivado).toBe(false)
   expect(ligada.dados.feitos.map((f: Json) => f.resumo)).toEqual([
-    'Ligou a zeladoria',
-    'Desligou a zeladoria',
+    'Turned on the housekeeping',
+    'Turned off the housekeeping',
   ])
 
   expect((await pede('PUT', `/api/w/${ws}/zeladoria`, { ligada: 'sim' })).status).toBe(400)

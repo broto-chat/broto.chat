@@ -75,7 +75,7 @@ describe('segredos do workspace', () => {
     expect((await u('DELETE', `/api/w/${id}/segredos/OPENAI_API_KEY`)).status).toBe(200)
     const apagados = banco.eventos(id, 50, { tipo: 'segredo.apagado' })
     expect(apagados).toHaveLength(1)
-    expect(apagados[0]?.resumo).toBe('Apagou OPENAI_API_KEY')
+    expect(apagados[0]?.resumo).toBe('Deleted OPENAI_API_KEY')
     expect(JSON.stringify(apagados)).not.toContain('valor-secreto-xyz')
     const outro = pessoa()
     const idOutro = (

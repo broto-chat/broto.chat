@@ -70,7 +70,7 @@ function rotasSso<E extends Env>({ app, db, cifra, publico, seguro, avisa }: Opc
         tipo: 'pessoa.entrou',
         atorTipo: 'pessoa',
         atorId: pessoa.id,
-        resumo: `${pessoa.nome} entrou pelo ${quem.via}`,
+        resumo: `${pessoa.nome} joined through ${quem.via}`,
         dados: { email: pessoa.email },
       })
     }

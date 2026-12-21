@@ -38,7 +38,7 @@ export function rotas({ w, cfg, db, cifra, chaves, carregaChaves, ambiente, exig
       tipo: 'segredo.salvo',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: `Salvou ${n}`,
+      resumo: `Saved ${n}`,
       dados: {},
     })
     return c.json({ ok: true })
@@ -56,7 +56,7 @@ export function rotas({ w, cfg, db, cifra, chaves, carregaChaves, ambiente, exig
       tipo: 'segredo.apagado',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: `Apagou ${n}`,
+      resumo: `Deleted ${n}`,
       dados: {},
     })
     return c.json({ ok: true })

@@ -104,7 +104,7 @@ export function rotas({ w, cfg, db, avisa, exige }: Contexto) {
         criadoPor: c.get('pessoa').id,
       })
       logins().fixaPasta(e.id, conta.id)
-      registra(c, 'conta_ia.criada', `Conectou a conta Codex ${conta.apelido}`, conta.id)
+      registra(c, 'conta_ia.criada', `Connected the Codex account ${conta.apelido}`, conta.id)
     }
     logins().fecha(e.id)
     avisa(ws.id, { tipo: 'contas_ia', workspaceId: ws.id })
@@ -133,7 +133,7 @@ export function rotas({ w, cfg, db, avisa, exige }: Contexto) {
       tipo: 'codex.instalado',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: 'Instalou o Codex neste servidor',
+      resumo: 'Installed Codex on this server',
       dados: {},
     })
     return c.json({ instalado: codexInstalado(cfg), instalando: false, tamanhoMb: TAMANHO_DO_CODEX_MB })

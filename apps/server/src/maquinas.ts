@@ -331,7 +331,7 @@ export class CentralMaquinas {
             tipo: 'maquina.desligou',
             atorTipo: 'sistema',
             atorId: null,
-            resumo: `${m.nome} desligou`,
+            resumo: `${m.nome} disconnected`,
             dados: { maquinaId: m.id },
           })
         }

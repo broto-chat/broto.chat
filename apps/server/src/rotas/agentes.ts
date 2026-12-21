@@ -72,7 +72,7 @@ export function rotas({
       tipo: 'agente.criado',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: `Criou o agente ${a.nome}`,
+      resumo: `Created the agent ${a.nome}`,
       dados: { agenteId: a.id },
     })
     registraMudancaDaTela(c, {
@@ -207,7 +207,7 @@ export function rotas({
       tipo: 'agente.criado',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: `Duplicou ${a.nome} como ${n}`,
+      resumo: `Duplicated ${a.nome} as ${n}`,
       dados: { agenteId: novo.id, origem: a.id },
     })
     avisa(ws.id, { tipo: 'agente', agente: pronto })
@@ -240,7 +240,7 @@ export function rotas({
       tipo: 'agente.arquivado',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: `Arquivou ${a.nome}`,
+      resumo: `Archived ${a.nome}`,
       dados: { agenteId: a.id },
     })
     avisa(ws.id, { tipo: 'agente', agente: novo })

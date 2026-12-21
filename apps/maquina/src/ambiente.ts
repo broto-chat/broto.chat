@@ -25,6 +25,8 @@ export function ambienteDoAgente(o: {
       .join(':')
     proprio.COREPACK_ENABLE_DOWNLOAD_PROMPT = '0'
   }
+  if (!base.LANG && process.platform !== 'win32')
+    proprio.LANG = process.platform === 'darwin' ? 'en_US.UTF-8' : 'C.UTF-8'
   return {
     ...base,
     ...proprio,

@@ -21,6 +21,16 @@ describe('ambienteDoAgente', () => {
     expect(e.NPM_CONFIG_PREFIX).toBeUndefined()
     expect(e.DISPLAY).toBeUndefined()
   })
+  test('sem LANG no processo, os comandos rodam em UTF-8, e um LANG que veio é mantido', () => {
+    const antes = process.env.LANG
+    delete process.env.LANG
+    const sem = ambienteDoAgente({ pasta: '/p', computador: true, display: null })
+    expect(sem.LANG).toMatch(/UTF-8$/)
+    process.env.LANG = 'pt_BR.UTF-8'
+    expect(ambienteDoAgente({ pasta: '/p', computador: false, display: null }).LANG).toBe('pt_BR.UTF-8')
+    if (antes === undefined) delete process.env.LANG
+    else process.env.LANG = antes
+  })
 })
 
 test('programasInstalados acha pelo menos o bun e o git', () => {

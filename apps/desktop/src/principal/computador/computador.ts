@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { createInterface } from 'node:readline'
 import { app, desktopCapturer, Notification, powerSaveBlocker, shell, systemPreferences } from 'electron'
 import { config, decifra, type MaquinaDoApp, salva } from '../config/config'
-import { pathDoTerminal, programa } from '../servidor/servidorLocal'
+import { anota, limpaOrfaos, pathDoTerminal, programa, tira } from '../servidor/servidorLocal'
 
 export type EstadoPermissao = 'sim' | 'nao' | 'talvez'
 
@@ -243,6 +243,7 @@ export async function ligaConector(m: MaquinaDoApp) {
     windowsHide: true,
   })
   conectores.set(chave(m), p)
+  anota(p.pid)
   const linhas = createInterface({ input: p.stdout as NodeJS.ReadableStream })
   linhas.on('line', (l) => {
     if (!l.startsWith('@uso ')) return
@@ -257,6 +258,7 @@ export async function ligaConector(m: MaquinaDoApp) {
     if (t) registra({ tipo: 'erro', texto: `máquina de ${m.workspaceNome}: ${t.slice(0, 200)}` })
   })
   p.on('exit', (codigo) => {
+    tira(p.pid)
     if (conectores.get(chave(m)) !== p) return
     conectores.delete(chave(m))
     registra({ tipo: 'app', texto: `A máquina de ${m.workspaceNome} parou (código ${codigo})` })
@@ -278,6 +280,7 @@ export function desligaConector(m: Pick<MaquinaDoApp, 'servidor' | 'workspaceId'
 export const conectorLigado = (m: MaquinaDoApp) => conectores.has(chave(m))
 
 export async function ligaMaquinasSalvas() {
+  await limpaOrfaos()
   for (const m of config().maquinas) if (m.ligada) await ligaConector(m).catch(() => {})
 }
 

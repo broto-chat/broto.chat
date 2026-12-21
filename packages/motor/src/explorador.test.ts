@@ -147,7 +147,7 @@ describe('explorador', () => {
           cliques: 4,
         }),
       )
-      expect(r).toContain('Explorei 2 função(ões): 8 prints')
+      expect(r).toContain('Explored 2 function(s): 8 screenshots')
       expect(r).toContain('Detalhe (quebra)')
       expect(r).toContain('depois de clicar em "Abrir detalhe"')
       expect(r).not.toContain('clicou no que apaga')

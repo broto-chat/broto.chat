@@ -65,7 +65,7 @@ export function pedidoAvaliacao(d: {
     `Plan:\n${d.plano
       .map(
         (i) =>
-          `${i.id}. ${i.texto} — ${i.feito ? `done; checked like this: ${i.verificacao || '(nothing said)'}` : 'open'}`,
+          `${i.id}. ${i.texto} - ${i.feito ? `done; checked like this: ${i.verificacao || '(nothing said)'}` : 'open'}`,
       )
       .join('\n')}`,
     d.progresso.length

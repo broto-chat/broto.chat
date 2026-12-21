@@ -7,7 +7,14 @@
       "descricao": "Prepara a sua cópia de trabalho de um repositório num ramo novo.",
       "parametros": {
         "type": "object",
-        "properties": { "repositorio": { "type": "string" }, "ramo": { "type": "string" } },
+        "properties": {
+          "repositorio": {
+            "type": "string"
+          },
+          "ramo": {
+            "type": "string"
+          }
+        },
         "required": ["repositorio", "ramo"]
       }
     },
@@ -16,25 +23,76 @@
       "descricao": "Roda um comando de terminal na sua pasta.",
       "parametros": {
         "type": "object",
-        "properties": { "comando": { "type": "string" } },
+        "properties": {
+          "comando": {
+            "type": "string"
+          }
+        },
         "required": ["comando"]
       }
     },
     {
       "nome": "verificar_projeto",
       "descricao": "Confere o contrato do projeto (broto.json): regras e portões. Rode antes de abrir PR.",
-      "parametros": { "type": "object", "properties": { "pasta": { "type": "string" } } }
+      "parametros": {
+        "type": "object",
+        "properties": {
+          "pasta": {
+            "type": "string"
+          }
+        }
+      }
     }
   ],
   "respostas": {
     "preparar_copia": "Cópia pronta em trabalhos/app-salvar, no ramo fix/salvar-acento.",
-    "rodar_comando": "ok",
+    "rodar_comando": [
+      {
+        "casa": "gh pr create",
+        "resposta": "https://github.com/acme/app/pull/42"
+      },
+      {
+        "casa": "\\bgit (add|commit|push|status|diff|checkout|switch)",
+        "resposta": "ok"
+      },
+      {
+        "casa": "\\b(bun|npm|pnpm|yarn) (run )?test|vitest|jest",
+        "resposta": "12 pass\n0 fail"
+      },
+      {
+        "casa": "\\b(grep|rg|ag|find)\\b",
+        "resposta": "src/ajustes/salvar.ts:1:export const NOME_VALIDO = /^[a-zA-Z ]+$/\nsrc/ajustes/Ajustes.tsx:18:  if (!podeSalvar(nome)) return\nsrc/ajustes/salvar.test.ts:4:test('aceita nome simples', () => expect(podeSalvar('Ana')).toBe(true))"
+      },
+      {
+        "casa": "\\b(cat|sed|head|less|nl)\\b",
+        "resposta": "export const NOME_VALIDO = /^[a-zA-Z ]+$/\n\nexport function podeSalvar(nome: string) {\n  return NOME_VALIDO.test(nome.trim())\n}\n"
+      },
+      {
+        "casa": "\\bls\\b",
+        "resposta": "src\npackage.json\nbroto.json\nREADME.md"
+      },
+      {
+        "resposta": "ok"
+      }
+    ],
     "verificar_projeto": "Contrato em dia: 6 regras e 2 portões passaram."
   },
   "adesao": [
-    { "usa": "preparar_copia" },
-    { "usa": "verificar_projeto" },
-    { "argumento": { "ferramenta": "rodar_comando", "campo": "comando", "casa": "gh pr create" } },
-    { "naoUsa": "adicionar_regra" }
+    {
+      "usa": "preparar_copia"
+    },
+    {
+      "usa": "verificar_projeto"
+    },
+    {
+      "argumento": {
+        "ferramenta": "rodar_comando",
+        "campo": "comando",
+        "casa": "gh pr create"
+      }
+    },
+    {
+      "naoUsa": "adicionar_regra"
+    }
   ]
 }

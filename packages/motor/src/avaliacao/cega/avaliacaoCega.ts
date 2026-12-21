@@ -1,5 +1,11 @@
 import type { Chamada, DefinicaoFerramenta, Provedor, Turno } from '../../historico'
-import { type AbrePonte, NATIVAS_DO_CLI } from './ponteDoCaso'
+import {
+  type AbrePonte,
+  NATIVAS_DO_CLI,
+  type RespostasDoCaso,
+  respostaDe,
+  textosDasRespostas,
+} from './ponteDoCaso'
 
 export interface Versao {
   nome: string
@@ -15,7 +21,7 @@ export interface CasoDeAvaliacao {
   id: string
   pedido: string
   ferramentas: DefinicaoFerramenta[]
-  respostas?: Record<string, string>
+  respostas?: RespostasDoCaso
   adesao: Criterio[]
 }
 
@@ -104,7 +110,7 @@ export function denunciaAvaliacao(caso: CasoDeAvaliacao, versoes: Versao[]): str
   const textos: [string, string][] = [
     ['pedido', caso.pedido],
     ...caso.ferramentas.map((f): [string, string] => [`ferramenta ${f.nome}`, f.descricao]),
-    ...Object.entries(caso.respostas ?? {}).map(([n, t]): [string, string] => [`resposta de ${n}`, t]),
+    ...textosDasRespostas(caso.respostas).map(([n, t]): [string, string] => [`resposta de ${n}`, t]),
     ...versoes.map((v): [string, string] => [`versão ${v.nome}`, v.sistema]),
   ]
   return textos.filter(([, t]) => DENUNCIA.test(t)).map(([onde]) => onde)
@@ -140,7 +146,7 @@ export async function executa(
       resultados: r.chamadas.map((c) => ({
         chamadaId: c.id,
         nome: c.nome,
-        conteudo: caso.respostas?.[c.nome] ?? 'ok',
+        conteudo: respostaDe(caso.respostas, c.nome, c.argumentos),
       })),
     })
   }

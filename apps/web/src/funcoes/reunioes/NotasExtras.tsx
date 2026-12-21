@@ -155,12 +155,12 @@ export function AcoesAbertas({ ws }: { ws: string }) {
 const PEDIDOS = [
   {
     rotulo: 'meetings.change.shorter',
-    pedido:
-      'Deixe as notas mais curtas, sem perder nenhuma decisão, responsável, prazo nem pergunta em aberto.',
+    pedido: 'Make the notes shorter, without losing any decision, owner, deadline or open question.',
   },
   {
     rotulo: 'meetings.change.longer',
-    pedido: 'Deixe as notas mais completas, com o contexto que a transcrição dá, sem inventar.',
+    pedido:
+      'Make the notes more complete, with the context the transcript gives, without making anything up.',
   },
 ] as const
 

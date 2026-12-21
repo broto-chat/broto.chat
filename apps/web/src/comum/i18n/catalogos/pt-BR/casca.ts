@@ -266,4 +266,8 @@ export const casca: Record<keyof typeof en, string> = {
   'shell.account.help': 'Atalhos e ajuda',
   'shell.account.signOut': 'Sair',
   'shell.search.esc': 'esc',
+  'shell.noHttps.title': 'Este servidor está sem HTTPS.',
+  'shell.noHttps.body': 'Senhas e conversas passam abertas na rede.',
+  'shell.noHttps.copied': 'Copiado',
+  'shell.noHttps.copy': 'Copiar',
 }

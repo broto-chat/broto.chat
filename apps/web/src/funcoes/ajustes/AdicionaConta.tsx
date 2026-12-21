@@ -64,7 +64,8 @@ const TIPOS: { id: Tipo; nome: Chave; texto: Chave; logo: string; letra: string;
   },
 ]
 
-const enderecoCurto = (u: string) => u.replace(/^https?:\/\//, '').replace(/\/.*$/, '') || 'Compatível'
+const enderecoCurto = (u: string, padrao: string) =>
+  u.replace(/^https?:\/\//, '').replace(/\/.*$/, '') || padrao
 
 export function AdicionaConta({
   ws,
@@ -136,7 +137,11 @@ export function AdicionaConta({
           provedor: tipo === 'anthropic' ? 'anthropic' : 'openai',
           apelido:
             apelido.trim() ||
-            (tipo === 'anthropic' ? 'Anthropic' : tipo === 'openai' ? 'OpenAI' : enderecoCurto(endereco)),
+            (tipo === 'anthropic'
+              ? 'Anthropic'
+              : tipo === 'openai'
+                ? 'OpenAI'
+                : enderecoCurto(endereco, t('settings.addAccount.compatible.name'))),
           credencial: chave.trim(),
           ...(tipo === 'compativel' ? { enderecoBase: endereco.trim() } : {}),
         })

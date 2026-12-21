@@ -13,7 +13,7 @@ test('avisa só quando a volta existe e ainda não foi contada', () => {
 test('o relatório leva versões e plataforma, sem dado pessoal', () => {
   expect(relatoDaVolta(volta, 'darwin')).toEqual({
     tipo: 'atualizacao-desfeita',
-    mensagem: 'versão 0.3.0 desfeita, voltou para 0.2.0',
+    mensagem: 'version 0.3.0 undone, went back to 0.2.0',
     onde: 'darwin',
   })
 })

@@ -44,6 +44,6 @@ test('ponte 404, sem publico e versão diferente falham', async () => {
   })
   const falhas = r.filter((c) => !c.ok).map((c) => c.texto)
   expect(falhas.some((t) => t.includes('publico'))).toBe(true)
-  expect(falhas.some((t) => t.includes('difere'))).toBe(true)
+  expect(falhas.some((t) => t.includes('differs'))).toBe(true)
   expect(falhas.some((t) => t.includes('404'))).toBe(true)
 })

@@ -4,6 +4,7 @@ import { api } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
 import { useEstado } from '../../cliente/store'
 import { ComQuem } from '../../comum/ComQuem'
+import { useT } from '../../comum/i18n'
 import { arvore, gerencio, mudaEmLote, type No } from '../../comum/time'
 import { avisa, avisaErro } from '../../primitivas/Avisos'
 import { Broto } from '../../primitivas/Broto'
@@ -48,6 +49,7 @@ function useAlvo(aceita: (a: Arrasto) => boolean, solta: (a: Arrasto) => void) {
 }
 
 export function Organograma() {
+  const { t } = useT()
   const painel = useEstado((e) => e.painel)
   const [modo, setModo] = useState<'pessoa' | 'setor'>('pessoa')
   const [organiza, setOrganiza] = useState<Agente | null>(null)
@@ -57,25 +59,23 @@ export function Organograma() {
     <section className="organograma">
       <div className="organograma-barra">
         <Segmentado
-          rotulo="Organograma por"
+          rotulo={t('team.org.modeLabel')}
           valor={modo}
           muda={setModo}
           opcoes={[
-            { valor: 'pessoa', texto: 'Por pessoa' },
-            { valor: 'setor', texto: 'Por setor' },
+            { valor: 'pessoa', texto: t('team.org.byPerson') },
+            { valor: 'setor', texto: t('team.org.byDepartment') },
           ]}
         />
         <p className="discreto pequeno">
           {modo === 'pessoa'
-            ? 'Cada agente sob a pessoa que cuida dele, ou sob quem lidera o setor dele quando não tem.'
-            : `Cada setor com seus agentes.${principal ? ` ${principal.nome} trabalha com todos.` : ''}`}
+            ? t('team.org.hintPerson')
+            : `${t('team.org.hintDepartment')}${principal ? ` ${t('team.org.hintMain', { name: principal.nome })}` : ''}`}
         </p>
         <span className="espaco" />
         <p className="discreto pequeno organograma-dica so-largo">
           <Icone nome="alca" tamanho={13} />
-          {modo === 'pessoa'
-            ? 'Arraste um agente até outro para ele responder a esse, ou até uma pessoa para ela cuidar dele.'
-            : 'Arraste um agente para outro setor, ou o setor até um agente para todos responderem a ele.'}
+          {modo === 'pessoa' ? t('team.org.tipPerson') : t('team.org.tipDepartment')}
         </p>
       </div>
       <div className="organograma-area">
@@ -84,7 +84,7 @@ export function Organograma() {
             <span className="org-logo">{painel.workspace.nome.slice(0, 1).toUpperCase()}</span>
             <span className="org-textos">
               <strong>{painel.workspace.nome}</strong>
-              <span className="discreto pequeno">Workspace</span>
+              <span className="discreto pequeno">{t('team.org.workspace')}</span>
             </span>
           </div>
           {principal && (
@@ -97,7 +97,7 @@ export function Organograma() {
                 tamanho={20}
               />
               <strong>{principal.nome}</strong>
-              <span className="discreto">acompanha tudo com você</span>
+              <span className="discreto">{t('team.org.followsAll')}</span>
             </button>
           )}
         </div>
@@ -105,7 +105,7 @@ export function Organograma() {
       </div>
       {organiza && (
         <Modal
-          titulo={`Organizar ${organiza.nome}`}
+          titulo={t('team.org.organize', { name: organiza.nome })}
           texto={organiza.funcao || undefined}
           fecha={() => setOrganiza(null)}
         >
@@ -117,6 +117,7 @@ export function Organograma() {
 }
 
 function PorPessoa({ organiza }: { organiza: (a: Agente) => void }) {
+  const { t } = useT()
   const painel = useEstado((e) => e.painel)
   const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
   if (!painel) return null
@@ -141,7 +142,8 @@ function PorPessoa({ organiza }: { organiza: (a: Agente) => void }) {
         <ColunaPessoa
           key={m.id}
           id={m.id}
-          titulo={m.id === eu ? `${m.nome} (você)` : m.nome}
+          titulo={m.id === eu ? t('team.org.youSuffix', { name: m.nome }) : m.nome}
+          nome={m.nome}
           sub={NOME_CARGO[m.cargo]}
           marca={<AvatarPessoa nome={m.nome} tamanho={26} voce={m.id === eu} />}
         >
@@ -151,8 +153,8 @@ function PorPessoa({ organiza }: { organiza: (a: Agente) => void }) {
       {(semNinguem.length > 0 || painel.agentes.length === 0) && (
         <ColunaPessoa
           id={null}
-          titulo="Administradores"
-          sub="Agentes sem responsável"
+          titulo={t('team.org.admins')}
+          sub={t('team.org.adminsSub')}
           marca={
             <span className="org-icone">
               <Icone nome="escudo" tamanho={14} />
@@ -162,7 +164,7 @@ function PorPessoa({ organiza }: { organiza: (a: Agente) => void }) {
           {semNinguem.length ? (
             <Arvore agentes={semNinguem} organiza={organiza} />
           ) : (
-            <p className="discreto pequeno org-vazio">Ninguém aqui.</p>
+            <p className="discreto pequeno org-vazio">{t('team.org.nobody')}</p>
           )}
         </ColunaPessoa>
       )}
@@ -173,16 +175,19 @@ function PorPessoa({ organiza }: { organiza: (a: Agente) => void }) {
 function ColunaPessoa({
   id,
   titulo,
+  nome,
   sub,
   marca,
   children,
 }: {
   id: string | null
   titulo: string
+  nome?: string
   sub: string
   marca: ReactNode
   children: ReactNode
 }) {
+  const { t } = useT()
   const painel = useEstado((e) => e.painel)
   const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
   const alvo = useAlvo(
@@ -190,11 +195,9 @@ function ColunaPessoa({
     (a) => {
       const ag = painel?.agentes.find((x) => x.id === a.id)
       if (!ag || !painel || ag.responsavelId === id) return
-      if (!gerencio(painel, eu, ag)) return avisa(`Só quem cuida de ${ag.nome} muda isso.`, { erro: true })
+      if (!gerencio(painel, eu, ag)) return avisa(t('team.org.onlyOwner', { name: ag.nome }), { erro: true })
       mudaEmLote([ag], { responsavelId: id }, (n) =>
-        id
-          ? `${titulo.replace(' (você)', '')} agora cuida de ${n}.`
-          : `Os administradores agora cuidam de ${n}.`,
+        id ? t('team.org.nowLooksAfter', { who: nome ?? titulo, n }) : t('team.org.adminsNow', { n }),
       )
     },
   )
@@ -248,6 +251,7 @@ function CartaoAgente({
   organiza: (a: Agente) => void
   mostraChefe: boolean
 }) {
+  const { t } = useT()
   const painel = useEstado((e) => e.painel)
   const ws = useEstado((e) => e.ws) as string
   const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
@@ -257,15 +261,15 @@ function CartaoAgente({
       if (!painel) return
       if (x.tipo === 'setor') {
         const s = painel.setores.find((y) => y.id === x.id)
-        if (s) supervisor(ws, s, a)
+        if (s) supervisor(ws, s, a, t)
         return
       }
       const ag = painel.agentes.find((y) => y.id === x.id)
       if (!ag || ag.respondeA === a.id) return
-      if (!gerencio(painel, eu, ag)) return avisa(`Só quem cuida de ${ag.nome} muda isso.`, { erro: true })
+      if (!gerencio(painel, eu, ag)) return avisa(t('team.org.onlyOwner', { name: ag.nome }), { erro: true })
       if (criaCiclo(ag.id, a.id, painel.agentes))
-        return avisa(`Assim ${a.nome} acabaria respondendo a ${ag.nome}, que responde a ele.`, { erro: true })
-      mudaEmLote([ag], { respondeA: a.id }, (n) => `${n} agora responde a ${a.nome}.`)
+        return avisa(t('team.org.cycle', { a: a.nome, b: ag.nome }), { erro: true })
+      mudaEmLote([ag], { respondeA: a.id }, (n) => t('team.org.answersNow', { n, name: a.nome }))
     },
   )
   if (!painel) return null
@@ -292,8 +296,10 @@ function CartaoAgente({
         />
         <span className="org-textos">
           <strong>{a.nome}</strong>
-          <span className="discreto pequeno">{a.funcao || 'Agente'}</span>
-          {chefe && mostraChefe && <span className="org-responde pequeno">responde a {chefe.nome}</span>}
+          <span className="discreto pequeno">{a.funcao || t('team.common.defaultRole')}</span>
+          {chefe && mostraChefe && (
+            <span className="org-responde pequeno">{t('team.org.answersTo', { name: chefe.nome })}</span>
+          )}
         </span>
       </button>
       <span
@@ -302,8 +308,8 @@ function CartaoAgente({
       <button
         type="button"
         className="botao-icone org-organiza"
-        aria-label={`Organizar ${a.nome}`}
-        data-dica="Responsável, setor e a quem responde"
+        aria-label={t('team.org.handleLabel', { name: a.nome })}
+        data-dica={t('team.org.handleTip')}
         onClick={() => organiza(a)}
       >
         <Icone nome="alca" tamanho={14} />
@@ -312,11 +318,11 @@ function CartaoAgente({
   )
 }
 
-async function supervisor(ws: string, s: Setor, a: Agente) {
+async function supervisor(ws: string, s: Setor, a: Agente, t: ReturnType<typeof useT>['t']) {
   const antes = s.supervisorId
   try {
     await api.mudaSetor(ws, s.id, { supervisorId: a.id })
-    avisa(`Os agentes de ${s.nome} agora respondem a ${a.nome}.`, {
+    avisa(t('team.org.supervised', { department: s.nome, name: a.nome }), {
       desfazer: () => api.mudaSetor(ws, s.id, { supervisorId: antes }).then(() => {}),
     })
   } catch (e) {
@@ -352,6 +358,7 @@ function ColunaSetor({
   agentes: Agente[]
   organiza: (a: Agente) => void
 }) {
+  const { t, plural } = useT()
   const painel = useEstado((e) => e.painel)
   const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
   const alvo = useAlvo(
@@ -360,9 +367,9 @@ function ColunaSetor({
       const ag = painel?.agentes.find((x) => x.id === a.id)
       if (!ag || !painel || ag.setorId === (s?.id ?? null)) return
       if (!gerencio(painel, eu, ag))
-        return avisa(`Só quem cuida de ${ag.nome} muda o setor dele.`, { erro: true })
+        return avisa(t('team.org.onlyOwnerDepartment', { name: ag.nome }), { erro: true })
       mudaEmLote([ag], { setorId: s?.id ?? null }, (n) =>
-        s ? `${n} foi para ${s.nome}.` : `${n} ficou sem setor.`,
+        s ? t('team.org.wentTo', { n, department: s.nome }) : t('team.org.noDepartment', { n }),
       )
     },
   )
@@ -383,15 +390,17 @@ function ColunaSetor({
         {...alvo.props}
       >
         <span className="org-textos">
-          <span className="org-rotulo">Setor</span>
+          <span className="org-rotulo">{t('team.org.department')}</span>
           <strong>
-            {s ? <MarcaSetor setor={s} /> : null} {s?.nome ?? 'Sem setor'}
+            {s ? <MarcaSetor setor={s} /> : null} {s?.nome ?? t('team.org.noDepartmentName')}
           </strong>
           <span className="discreto pequeno">
-            {agentes.length} {agentes.length === 1 ? 'agente' : 'agentes'}
-            {resp.length ? ` · Responsáveis: ${resp.join(', ')}` : s ? ' · sem responsável' : ''}
+            {plural('team.count.agents', agentes.length)}
+            {resp.length ? t('team.org.owners', { names: resp.join(', ') }) : s ? t('team.org.noOwner') : ''}
           </span>
-          {sup && <span className="org-responde pequeno">Supervisor: {sup.nome}</span>}
+          {sup && (
+            <span className="org-responde pequeno">{t('team.org.supervisor', { name: sup.nome })}</span>
+          )}
         </span>
       </div>
       <div className="org-galhos">
@@ -399,7 +408,7 @@ function ColunaSetor({
           <Arvore agentes={agentes} organiza={organiza} />
         ) : (
           <p className="discreto pequeno org-vazio">
-            {s ? 'Arraste agentes para cá.' : 'Todos os agentes têm setor.'}
+            {s ? t('team.org.dragHere') : t('team.org.allHaveDepartment')}
           </p>
         )}
       </div>

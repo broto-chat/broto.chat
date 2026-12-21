@@ -1,3 +1,4 @@
+import { agente } from './en/agente'
 import { ajustes } from './en/ajustes'
 import { ajustesAdicionaConta } from './en/ajustesAdicionaConta'
 import { ajustesApps } from './en/ajustesApps'
@@ -35,6 +36,7 @@ import { casca } from './en/casca'
 import { cliente } from './en/cliente'
 import { comum } from './en/comum'
 import { conversa } from './en/conversa'
+import { equipe } from './en/equipe'
 import { novoAgente } from './en/novoAgente'
 import { primitivas } from './en/primitivas'
 import { reunioes } from './en/reunioes'
@@ -82,4 +84,6 @@ export const en = {
   ...ajustesIa,
   ...ajustesMaquinasSub,
   ...ajustesServidor,
+  ...agente,
+  ...equipe,
 } as const

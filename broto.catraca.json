@@ -156,25 +156,7 @@
   "temporaria-de-teste": {},
   "fora-da-estrutura": {},
   "texto-solto": {
-    "apps/web/src/funcoes/agente/Acesso.tsx": 10,
-    "apps/web/src/funcoes/agente/Agente.tsx": 6,
-    "apps/web/src/funcoes/agente/Aparencia.tsx": 5,
-    "apps/web/src/funcoes/agente/AutonomiaAgente.tsx": 1,
-    "apps/web/src/funcoes/agente/CerebroAba.tsx": 13,
-    "apps/web/src/funcoes/agente/Instrucoes.tsx": 8,
-    "apps/web/src/funcoes/agente/Memoria.tsx": 9,
-    "apps/web/src/funcoes/agente/Rotinas.tsx": 2,
-    "apps/web/src/funcoes/agente/Visao.tsx": 9,
-    "apps/web/src/funcoes/agente/comum.tsx": 2,
     "apps/web/src/funcoes/ajustes/SegurancaSecao.tsx": 2,
-    "apps/web/src/funcoes/ajustes/SsoSecao.tsx": 2,
-    "apps/web/src/funcoes/equipe/Equipe.tsx": 5,
-    "apps/web/src/funcoes/equipe/Governanca.tsx": 28,
-    "apps/web/src/funcoes/equipe/Lista.tsx": 17,
-    "apps/web/src/funcoes/equipe/ListaPessoas.tsx": 20,
-    "apps/web/src/funcoes/equipe/Mapa.tsx": 4,
-    "apps/web/src/funcoes/equipe/Organograma.tsx": 6,
-    "apps/web/src/funcoes/equipe/Pedidos.tsx": 8,
-    "apps/web/src/funcoes/equipe/Setores.tsx": 25
+    "apps/web/src/funcoes/ajustes/SsoSecao.tsx": 2
   }
 }

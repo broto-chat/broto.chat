@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { api, type Provedores } from '../../cliente/api'
 import type { ProvedoresComCodex } from '../../cliente/codex'
 import { recarrega, useEstado } from '../../cliente/store'
+import { useT } from '../../comum/i18n'
 import { nomeDoModelo } from '../../comum/Modelo'
 import { useCarrega } from '../../ganchos/carga'
 import { Botao, Etiqueta, Segmentado } from '../../primitivas/base'
@@ -11,6 +12,7 @@ import { Icone } from '../../primitivas/Icone'
 import { Salvar, useSalva } from './comum'
 
 export function CerebroAba({ agente }: { agente: Ag }) {
+  const { t, plural } = useT()
   const ws = useEstado((e) => e.ws) as string
   const provedores = useEstado((e) => e.painel?.provedores)
   const [prov, setProv] = useState<Provedores | null>(null)
@@ -29,23 +31,29 @@ export function CerebroAba({ agente }: { agente: Ag }) {
   const contasDe = (p: Provedor) => contas.filter((c) => c.provedor === p && c.estado !== 'desativada')
   const status = (p: Provedor) => {
     const n = contasDe(p).length
-    if (n) return n === 1 ? '1 conta' : `${n} contas, na ordem`
+    if (n) return plural('agent.brain.status.accounts', n)
     if (!prov) return ''
     if (p === 'ollama')
       return prov.ollama.ligado
-        ? `ligado · ${prov.ollama.modelos.length} modelos`
-        : 'não encontrado nesta máquina'
-    if (p === 'claude-code') return prov.claudeCode.instalado ? 'instalado' : 'não instalado'
-    if (p === 'codex') return (prov as ProvedoresComCodex).codex?.instalado ? 'instalado' : 'não instalado'
+        ? t('agent.brain.status.ollamaOn', { n: prov.ollama.modelos.length })
+        : t('agent.brain.status.ollamaOff')
+    if (p === 'claude-code')
+      return prov.claudeCode.instalado
+        ? t('agent.brain.status.installed')
+        : t('agent.brain.status.notInstalled')
+    if (p === 'codex')
+      return (prov as ProvedoresComCodex).codex?.instalado
+        ? t('agent.brain.status.installed')
+        : t('agent.brain.status.notInstalled')
     if (p === 'anthropic')
       return prov.segredos.some((s) => s.nome === 'ANTHROPIC_API_KEY' && (s.guardado || s.noAmbiente))
-        ? 'chave cadastrada'
-        : 'falta a chave'
+        ? t('agent.brain.status.keySet')
+        : t('agent.brain.status.keyMissing')
     if (p === 'openai')
       return prov.segredos.some((s) => s.nome === 'OPENAI_API_KEY' && (s.guardado || s.noAmbiente))
-        ? 'chave cadastrada'
-        : 'falta a chave'
-    return 'responde por palavras-chave, sem IA'
+        ? t('agent.brain.status.keySet')
+        : t('agent.brain.status.keyMissing')
+    return t('agent.brain.status.keywords')
   }
   const modelos = (p: Provedor) =>
     p === 'ollama' && prov?.ollama.modelos.length
@@ -55,7 +63,7 @@ export function CerebroAba({ agente }: { agente: Ag }) {
     <div className="perfil-grade">
       <section className="cartao coluna-larga">
         <div className="cartao-topo">
-          <h2>Quem pensa por {agente.nome}</h2>
+          <h2>{t('agent.brain.thinksFor', { name: agente.nome })}</h2>
           <Salvar {...estado} />
         </div>
         <ul className="lista-provedores">
@@ -72,7 +80,7 @@ export function CerebroAba({ agente }: { agente: Ag }) {
                 <Icone nome={p.local ? 'computador' : 'ia'} tamanho={18} />
                 <span className="item-textos">
                   <span className="item-nome">
-                    {p.nome} {p.local && <Etiqueta papel="pronto">local</Etiqueta>}
+                    {p.nome} {p.local && <Etiqueta papel="pronto">{t('agent.brain.local')}</Etiqueta>}
                   </span>
                   <span className="item-sub">{status(p.id)}</span>
                 </span>
@@ -83,9 +91,9 @@ export function CerebroAba({ agente }: { agente: Ag }) {
       </section>
       <div className="coluna">
         <section className="cartao">
-          <h2>Modelo</h2>
+          <h2>{t('agent.brain.model')}</h2>
           <Escolha
-            rotulo="Modelo"
+            rotulo={t('agent.brain.model')}
             cheia
             valor={agente.modelo}
             opcoes={[...new Set([agente.modelo, ...modelos(agente.provedor)])].map((m) => ({
@@ -95,31 +103,32 @@ export function CerebroAba({ agente }: { agente: Ag }) {
             }))}
             muda={(m) => salva({ modelo: m })}
           />
-          <p className="campo-rotulo">Esforço</p>
+          <p className="campo-rotulo">{t('agent.brain.effort')}</p>
           <Segmentado
-            rotulo="Esforço"
+            rotulo={t('agent.brain.effort')}
             valor={agente.esforco}
             opcoes={[
-              { valor: 'baixo', texto: 'Baixo' },
-              { valor: 'medio', texto: 'Médio' },
-              { valor: 'alto', texto: 'Alto' },
+              { valor: 'baixo', texto: t('agent.brain.effort.low') },
+              { valor: 'medio', texto: t('agent.brain.effort.medium') },
+              { valor: 'alto', texto: t('agent.brain.effort.high') },
             ]}
             muda={(v) => salva({ esforco: v })}
           />
         </section>
         {contasDe(agente.provedor).length > 0 && (
           <section className="cartao">
-            <h2>Conta</h2>
-            <p className="discreto">
-              Na automática, {agente.nome} usa a primeira conta com limite e passa para a próxima quando uma
-              acaba. Fixada, usa só aquela.
-            </p>
+            <h2>{t('agent.brain.account.title')}</h2>
+            <p className="discreto">{t('agent.brain.account.hint', { name: agente.nome })}</p>
             <Escolha
-              rotulo="Conta"
+              rotulo={t('agent.brain.account.title')}
               cheia
               valor={agente.contaIaId ?? ''}
               opcoes={[
-                { valor: '', rotulo: 'Automática', sub: 'Na ordem de Contas de IA' },
+                {
+                  valor: '',
+                  rotulo: t('agent.brain.account.auto'),
+                  sub: t('agent.brain.account.autoSub'),
+                },
                 ...contasDe(agente.provedor).map((c) => ({
                   valor: c.id,
                   rotulo: c.apelido,
@@ -131,17 +140,14 @@ export function CerebroAba({ agente }: { agente: Ag }) {
           </section>
         )}
         <section className="cartao">
-          <h2>Cérebro de reserva</h2>
-          <p className="discreto">
-            Se o principal falhar (sem chave, fora do ar, sem internet), {agente.nome} troca para este e avisa
-            nos passos.
-          </p>
+          <h2>{t('agent.brain.backup.title')}</h2>
+          <p className="discreto">{t('agent.brain.backup.hint', { name: agente.nome })}</p>
           <Escolha
-            rotulo="Cérebro de reserva"
+            rotulo={t('agent.brain.backup.title')}
             cheia
             valor={agente.reserva ? `${agente.reserva.provedor}|${agente.reserva.modelo}` : ''}
             opcoes={[
-              { valor: '', rotulo: 'Sem reserva' },
+              { valor: '', rotulo: t('agent.brain.backup.none') },
               ...(provedores ?? []).flatMap((p) =>
                 modelos(p.id)
                   .filter((m) => !(p.id === agente.provedor && m === agente.modelo))
@@ -162,6 +168,7 @@ export function CerebroAba({ agente }: { agente: Ag }) {
 }
 
 function LimiteDeGasto({ agente }: { agente: Ag }) {
+  const { t } = useT()
   const { salva, estado } = useSalva(agente)
   const [valor, setValor] = useState(agente.limiteMensal === null ? '' : String(agente.limiteMensal))
   const n = Number(valor.replace(',', '.'))
@@ -170,10 +177,10 @@ function LimiteDeGasto({ agente }: { agente: Ag }) {
   return (
     <section className="cartao">
       <div className="cartao-topo">
-        <h2>Limite de gasto</h2>
+        <h2>{t('agent.brain.limit.title')}</h2>
         <Salvar {...estado} />
       </div>
-      <p className="discreto">Por mês, em dólares. Ao chegar nele, {agente.nome} para e avisa na conversa.</p>
+      <p className="discreto">{t('agent.brain.limit.hint', { name: agente.nome })}</p>
       <form
         className="linha"
         onSubmit={(e) => {
@@ -181,19 +188,19 @@ function LimiteDeGasto({ agente }: { agente: Ag }) {
           if (valido) salva({ limiteMensal: valor === '' ? null : n })
         }}
       >
-        <span className="prefixo-campo">US$</span>
+        <span className="prefixo-campo">{t('agent.brain.limit.currency')}</span>
         <input
           inputMode="decimal"
           value={valor}
           onChange={(e) => setValor(e.target.value)}
-          placeholder="sem limite"
+          placeholder={t('agent.brain.limit.placeholder')}
           className="campo-curto"
-          aria-label="Limite por mês em dólares"
+          aria-label={t('agent.brain.limit.label')}
           aria-invalid={!valido}
         />
         {mudou && (
           <Botao pequeno type="submit" disabled={!valido}>
-            Salvar
+            {t('agent.common.save')}
           </Botao>
         )}
       </form>
@@ -202,6 +209,7 @@ function LimiteDeGasto({ agente }: { agente: Ag }) {
 }
 
 function Principal({ agente }: { agente: Ag }) {
+  const { t } = useT()
   const painel = useEstado((e) => e.painel)
   if (!painel) return null
   const ws = painel.workspace
@@ -210,14 +218,14 @@ function Principal({ agente }: { agente: Ag }) {
   return (
     <section className="cartao">
       <h2>
-        <Icone nome="estrela" tamanho={15} className="inline" /> Agente principal
+        <Icone nome="estrela" tamanho={15} className="inline" /> {t('agent.brain.main.title')}
       </h2>
       <p className="discreto">
         {eh
-          ? `${agente.nome} é o principal: responde no Início e sabe o que os colegas fizeram nas últimas 24 horas. Pergunte "o que há de novo?".`
+          ? t('agent.brain.main.is', { name: agente.nome })
           : atual
-            ? `Hoje o principal é ${atual.nome}. O principal responde no Início e resume o trabalho do time.`
-            : 'O principal responde no Início e resume o trabalho do time.'}
+            ? t('agent.brain.main.current', { name: atual.nome })
+            : t('agent.brain.main.none')}
       </p>
       {!eh && (
         <Botao
@@ -226,7 +234,7 @@ function Principal({ agente }: { agente: Ag }) {
           icone="estrela"
           onClick={() => api.ajusta(ws.id, { ajustes: { principalId: agente.id } }).then(() => recarrega())}
         >
-          Tornar {agente.nome} o principal
+          {t('agent.brain.main.make', { name: agente.nome })}
         </Botao>
       )}
     </section>

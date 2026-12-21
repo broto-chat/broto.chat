@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react'
 import { api } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
 import { CartaoDelegacao } from '../../comum/Delegacao'
+import { useT } from '../../comum/i18n'
 import { useAvisos } from '../../ganchos/avisos'
 import { useCarrega } from '../../ganchos/carga'
 import { Broto } from '../../primitivas/Broto'
@@ -10,6 +11,7 @@ import { quando, Segmentado, Vazio } from '../../primitivas/base'
 import { Escolha } from '../../primitivas/Escolha'
 
 export function Pedidos() {
+  const { t, plural } = useT()
   const ws = useEstado((e) => e.ws) as string
   const painel = useEstado((e) => e.painel)
   const [lista, setLista] = useState<Delegacao[] | null>(null)
@@ -42,7 +44,7 @@ export function Pedidos() {
     return m
   }, [lista])
 
-  if (!painel || !lista) return <p className="discreto">Carregando…</p>
+  if (!painel || !lista) return <p className="discreto">{t('team.requests.loading')}</p>
   const visiveis = lista
     .filter((d) =>
       filtro === 'abertos'
@@ -67,24 +69,30 @@ export function Pedidos() {
       <div className="pedidos-numeros">
         <div>
           <strong>{abertos}</strong>
-          <span>em andamento</span>
+          <span>{t('team.requests.inProgress')}</span>
         </div>
         <div>
           <strong>{taxa === null ? '—' : `${taxa}%`}</strong>
-          <span>respondidos</span>
+          <span>{t('team.requests.answered')}</span>
         </div>
         <div>
-          <strong>{medio ? (medio < 60 ? `${medio} s` : `${Math.round(medio / 60)} min`) : '—'}</strong>
-          <span>tempo médio de resposta</span>
+          <strong>
+            {medio
+              ? medio < 60
+                ? t('team.requests.seconds', { n: medio })
+                : t('team.requests.minutes', { n: Math.round(medio / 60) })
+              : '—'}
+          </strong>
+          <span>{t('team.requests.avgTime')}</span>
         </div>
         <div className={problemas ? 'alerta' : ''}>
           <strong>{problemas}</strong>
-          <span>falharam ou venceram</span>
+          <span>{t('team.requests.failed')}</span>
         </div>
       </div>
       {ranking.length > 0 && (
         <div className="pedidos-ranking">
-          <p className="secao-titulo">QUEM MAIS RECEBE PEDIDOS</p>
+          <p className="secao-titulo">{t('team.requests.ranking')}</p>
           <ul>
             {ranking.map(([id, c]) => {
               const a = painel.agentes.find((x) => x.id === id)
@@ -97,8 +105,8 @@ export function Pedidos() {
                     <i style={{ width: `${(c.recebe / (ranking[0]?.[1].recebe || 1)) * 100}%` }} />
                   </span>
                   <span className="discreto pequeno">
-                    {c.recebe} · {c.abertos} {c.abertos === 1 ? 'aberto' : 'abertos'}
-                    {c.falhas ? ` · ${c.falhas} ${c.falhas === 1 ? 'falha' : 'falhas'}` : ''}
+                    {c.recebe} · {plural('team.requests.open', c.abertos)}
+                    {c.falhas ? ` · ${plural('team.requests.failure', c.falhas)}` : ''}
                   </span>
                 </li>
               )
@@ -108,31 +116,31 @@ export function Pedidos() {
       )}
       <div className="linha pedidos-filtros">
         <Segmentado
-          rotulo="Quais pedidos"
+          rotulo={t('team.requests.filterLabel')}
           valor={filtro}
           muda={setFiltro}
           opcoes={[
-            { valor: 'abertos', texto: `Em andamento (${abertos})` },
-            { valor: 'problemas', texto: 'Com problema' },
-            { valor: 'todos', texto: 'Todos' },
+            { valor: 'abertos', texto: t('team.requests.filterOpen', { n: abertos }) },
+            { valor: 'problemas', texto: t('team.requests.filterProblems') },
+            { valor: 'todos', texto: t('team.requests.filterAll') },
           ]}
         />
         <span className="espaco" />
         <Escolha
-          rotulo="Agente"
+          rotulo={t('team.requests.agentLabel')}
           tamanho="p"
           valor={agente}
           muda={setAgente}
           opcoes={[
-            { valor: '', rotulo: 'Todos os agentes' },
+            { valor: '', rotulo: t('team.requests.allAgents') },
             ...painel.agentes.map((a) => ({ valor: a.id, rotulo: a.nome })),
           ]}
         />
       </div>
       {visiveis.length === 0 ? (
         <Vazio
-          titulo={filtro === 'abertos' ? 'Nenhum pedido em andamento' : 'Nada por aqui'}
-          texto="Quando um agente pede algo a outro, o pedido aparece aqui com o estado, o prazo e a resposta."
+          titulo={filtro === 'abertos' ? t('team.requests.emptyOpen') : t('team.requests.emptyAll')}
+          texto={t('team.requests.emptyText')}
           estado="parado"
         />
       ) : (
@@ -142,7 +150,7 @@ export function Pedidos() {
               <CartaoDelegacao delegacaoId={d.id} />
               {d.estado === 'concluida' && d.resultado && (
                 <details className="pedidos-resposta">
-                  <summary>Resposta · {quando(d.atualizadoEm)}</summary>
+                  <summary>{t('team.requests.reply', { when: quando(d.atualizadoEm) })}</summary>
                   <p>{d.resultado.slice(0, 1200)}</p>
                 </details>
               )}

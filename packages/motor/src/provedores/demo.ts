@@ -86,8 +86,8 @@ export function demo(idioma?: Idioma): Provedor {
       const semPrefixo = marca >= 7 ? primeiraLinha.slice(marca) : primeiraLinha
       const delegar =
         semPrefixo.match(
-          /^(?:peça|pede|pedir|pergunte|pergunta)\s+(?:ao|à|a|para o|para a)\s+([A-ZÀ-Ú][\wÀ-ú]+)\s+(?:para |que |se )?(.+)$/is,
-        ) ?? semPrefixo.match(/^ask\s+([A-ZÀ-Ú][\wÀ-ú]+)\s+(?:to |that |if )(.+)$/is)
+          /^(?:peça|pede|pedir|pergunte|pergunta)\s+(?:ao|à|a|para o|para a)\s+([A-ZÀ-Ú][\wÀ-ú]+)\s+(?:(?:para|que|se)\s+)?(\S.*)$/is,
+        ) ?? semPrefixo.match(/^ask\s+([A-ZÀ-Ú][\wÀ-ú]+)\s+(?:to|that|if)\s+(\S.*)$/is)
       if (
         delegar?.[1] &&
         delegar[2] &&

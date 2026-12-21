@@ -5,6 +5,7 @@ import type { Context } from 'hono'
 import { z } from 'zod'
 import { MOTIVO_ENDERECO_CONTA, recusaEnderecoLocal, recusaEnderecoNuvem } from '../enderecoLocal'
 import type { Contexto } from '../http/contexto'
+import { tr } from '../http/idioma'
 import { corpo, doWs, ErroPedido, type Vars } from '../http/pedido'
 import { type Entrada, pastaDaConta } from '../loginClaude'
 import { loginsCodexDe } from '../loginCodex'
@@ -129,7 +130,7 @@ export function rotas({
       const e = await loginsClaude.comeca(ws.id, c.get('pessoa').id, b.contaId ?? null)
       return c.json({ id: e.id, url: e.url, estado: e.estado }, 201)
     } catch (erro) {
-      throw new ErroPedido(409, (erro as Error).message)
+      throw ErroPedido.de(409, erro)
     }
   })
 
@@ -143,7 +144,7 @@ export function rotas({
   w.get('/contas-ia/claude/entradas/:entrada', (c) => {
     exige(c, 'chaves.ia')
     const e = entradaDe(c)
-    return c.json({ id: e.id, url: e.url, estado: e.estado, erro: e.erro ?? null })
+    return c.json({ id: e.id, url: e.url, estado: e.estado, erro: e.erro ? tr(c, e.erro) : null })
   })
 
   w.delete('/contas-ia/claude/entradas/:entrada', (c) => {
@@ -164,10 +165,10 @@ export function rotas({
     try {
       feita = await loginsClaude.codigo(e.id, b.codigo)
     } catch (erro) {
-      throw new ErroPedido(400, (erro as Error).message)
+      throw ErroPedido.de(400, erro)
     }
     if (feita.estado !== 'pronta' || !feita.status)
-      throw new ErroPedido(400, feita.erro ?? 'A entrada falhou.')
+      throw new ErroPedido(400, feita.erro ?? 'The sign-in failed.')
     const email = feita.status.email ?? ''
     const repetida = email
       ? db

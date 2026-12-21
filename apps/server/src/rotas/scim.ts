@@ -28,7 +28,7 @@ const iguais = (a: string, b: string) => {
 function filtroEq(f: string | undefined) {
   if (!f) return null
   const m = f.match(/^\s*([\w.]+)\s+eq\s+"((?:[^"\\]|\\.)*)"\s*$/i)
-  if (!m) throw new ErroScim(400, 'Só filtros "atributo eq valor" são aceitos.', 'invalidFilter')
+  if (!m) throw new ErroScim(400, 'Only "attribute eq value" filters are accepted.', 'invalidFilter')
   return { atributo: (m[1] ?? '').toLowerCase(), valor: (m[2] ?? '').replace(/\\"/g, '"') }
 }
 
@@ -90,7 +90,7 @@ function rotasScim<E extends Env>(d: {
     const guardado = ws ? db.tokenScim(ws.id) : null
     const veio = (c.req.header('authorization') ?? '').replace(/^Bearer\s+/i, '')
     if (!ws || !guardado || !ws.ajustes.sso.scim || !veio || !iguais(hashTokenScim(veio), guardado.hash))
-      throw new ErroScim(401, 'Token SCIM inválido.')
+      throw new ErroScim(401, 'Invalid SCIM token.')
     db.usouTokenScim(ws.id)
     return ws
   }
@@ -109,7 +109,10 @@ function rotasScim<E extends Env>(d: {
     const m = db.membro(ws, p.id)
     if (!m) return
     if (m.cargo === 'dono')
-      throw new ErroScim(409, 'Dono não é desativado por SCIM: passe a posse no broto antes.')
+      throw new ErroScim(
+        409,
+        'An owner cannot be deactivated through SCIM: transfer ownership in broto first.',
+      )
     db.removeMembro(ws, p.id)
     registra(ws, 'pessoa.saiu', `${p.nome} desativado pelo provedor`, { pessoaId: p.id })
     avisa(ws, { tipo: 'membros' })
@@ -130,7 +133,7 @@ function rotasScim<E extends Env>(d: {
       .trim()
       .toLowerCase()
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e))
-      throw new ErroScim(400, 'userName ou emails precisa ser um e-mail.', 'invalidValue')
+      throw new ErroScim(400, 'userName or emails must be an email address.', 'invalidValue')
     return e
   }
   const nomeDe = (b: Json, email: string) => {
@@ -149,7 +152,7 @@ function rotasScim<E extends Env>(d: {
   const pessoaDoWs = (ws: Id, id: string) => {
     const p = db.pessoa(id)
     if (!p || !(db.membro(ws, p.id) || db.eventos(ws, 1, { dado: ['pessoaId', p.id] }).length))
-      throw new ErroScim(404, 'Usuário não encontrado.')
+      throw new ErroScim(404, 'User not found.')
     return p
   }
 
@@ -157,7 +160,7 @@ function rotasScim<E extends Env>(d: {
     try {
       return await fn(c)
     } catch (e) {
-      const x = e instanceof ErroScim ? e : new ErroScim(500, 'Erro interno.')
+      const x = e instanceof ErroScim ? e : new ErroScim(500, 'Internal error.')
       if (!(e instanceof ErroScim)) console.error('[scim]', descreveErro(e))
       return c.json(
         {
@@ -177,7 +180,7 @@ function rotasScim<E extends Env>(d: {
     try {
       return (await c.req.json()) as Json
     } catch {
-      throw new ErroScim(400, 'Corpo inválido.', 'invalidSyntax')
+      throw new ErroScim(400, 'Invalid body.', 'invalidSyntax')
     }
   }
 
@@ -217,7 +220,7 @@ function rotasScim<E extends Env>(d: {
           pessoas = p ? [{ p: db.pessoa(p.id) as Pessoa, m: db.membro(ws.id, p.id) as MembroEquipe }] : []
           if (p && !pessoas[0]?.m && !db.eventos(ws.id, 1, { dado: ['pessoaId', p.id] }).length) pessoas = []
         } else if (f.atributo === 'id') pessoas = pessoas.filter((x) => x.p.id === f.valor)
-        else throw new ErroScim(400, `Filtro por ${f.atributo} não é aceito.`, 'invalidFilter')
+        else throw new ErroScim(400, `Filtering by ${f.atributo} is not accepted.`, 'invalidFilter')
       }
       return scim(
         c,
@@ -246,11 +249,11 @@ function rotasScim<E extends Env>(d: {
       const email = emailDe(b)
       const existente = db.pessoaPorEmail(email)
       if (existente && db.membro(ws.id, existente.id))
-        throw new ErroScim(409, 'Essa pessoa já está no time.', 'uniqueness')
+        throw new ErroScim(409, 'That person is already on the team.', 'uniqueness')
       if (existente && db.donoDoDominioSso(dominioDe(email)) !== ws.id)
         throw new ErroScim(
           403,
-          'Essa conta já existe e o domínio do e-mail não foi provado por este workspace.',
+          'That account already exists and this workspace has not proven the email domain.',
         )
       const p = existente
         ? (db.pessoa(existente.id) as Pessoa)
@@ -319,7 +322,7 @@ function rotasScim<E extends Env>(d: {
 
   const setorDoWs = (ws: Id, id: string) => {
     const s = db.setores(ws).find((x) => x.id === id)
-    if (!s) throw new ErroScim(404, 'Grupo não encontrado.')
+    if (!s) throw new ErroScim(404, 'Group not found.')
     return s
   }
 
@@ -331,7 +334,7 @@ function rotasScim<E extends Env>(d: {
       let setores = db.setores(ws.id)
       if (f?.atributo === 'displayname') setores = setores.filter((s) => s.nome === f.valor)
       else if (f?.atributo === 'id') setores = setores.filter((s) => s.id === f.valor)
-      else if (f) throw new ErroScim(400, `Filtro por ${f.atributo} não é aceito.`, 'invalidFilter')
+      else if (f) throw new ErroScim(400, `Filtering by ${f.atributo} is not accepted.`, 'invalidFilter')
       return scim(
         c,
         lista(
@@ -358,7 +361,7 @@ function rotasScim<E extends Env>(d: {
       const nome = String(b.displayName ?? '')
         .trim()
         .slice(0, 80)
-      if (!nome) throw new ErroScim(400, 'displayName é obrigatório.', 'invalidValue')
+      if (!nome) throw new ErroScim(400, 'displayName is required.', 'invalidValue')
       const s = db.setores(ws.id).find((x) => x.nome === nome) ?? db.criaSetor(ws.id, { nome, cor: 'bleu' })
       mudaMembros(ws.id, s.id, idsDe(b.members), true)
       registra(ws.id, 'setor.criado', `grupo ${nome}`, { setorId: s.id })

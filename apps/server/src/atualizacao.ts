@@ -7,6 +7,7 @@ import type {
   NovidadeServidor as Novidade,
   ResultadoAtualizacao,
 } from '@broto/tipos'
+import { Falha } from './falha'
 import { comparaVersao } from './saude'
 
 export type { EstadoAtualizacao, ModoInstalacao }
@@ -209,8 +210,9 @@ export class Atualizador {
 
   pede(): EstadoAtualizacao {
     const e = this.estado()
-    if (!e.podeAplicar) throw new Error('Este servidor não atualiza pelo botão. Rode o comando no servidor.')
-    if (!e.nova) throw new Error('Não há versão nova para instalar.')
+    if (!e.podeAplicar)
+      throw new Falha('This server does not update from the button. Run the command on the server.')
+    if (!e.nova) throw new Falha('There is no new version to install.')
     if (e.atualizandoDesde) return e
     const tmp = `${this.pedido}.tmp`
     writeFileSync(tmp, `${JSON.stringify({ em: this.agora() })}\n`, { mode: 0o600 })

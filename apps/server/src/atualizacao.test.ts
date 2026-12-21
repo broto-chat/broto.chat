@@ -90,7 +90,7 @@ describe('Atualizador', () => {
     const e = novo().estado()
     expect(e.podeAplicar).toBe(false)
     expect(e.comando).toBe(COMANDO_VPS)
-    expect(() => novo().pede()).toThrow('Rode o comando')
+    expect(() => novo().pede()).toThrow('Run the command')
     comAtualizador = true
   })
 

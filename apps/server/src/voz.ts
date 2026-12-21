@@ -6,6 +6,7 @@ import {
   PROVEDORES_VOZ,
   provedorVozDoEndereco,
 } from '@broto/tipos'
+import { Falha } from './falha'
 
 export interface MotorDeVoz {
   url: string
@@ -59,7 +60,7 @@ export async function transcreve(
     body: form,
     signal: AbortSignal.timeout(o.prazoMs ?? 90_000),
   })
-  if (!r.ok) throw new Error(`o motor de voz respondeu ${r.status}`)
+  if (!r.ok) throw new Falha('the voice engine answered {status}', { status: r.status })
   const j = (await r.json().catch(() => ({}))) as { text?: string }
   const t = (j.text ?? '').replace(/\s+/g, ' ').trim()
   return t || null

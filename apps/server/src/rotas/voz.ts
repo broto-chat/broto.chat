@@ -1,12 +1,35 @@
-import { LIMITE_FALA_CARACTERES, MODELOS_VOZ_LOCAIS, VOZES_DA_FALA } from '@broto/tipos'
+import {
+  type EstadoModeloVoz,
+  LIMITE_FALA_CARACTERES,
+  MODELOS_VOZ_LOCAIS,
+  type SituacaoVoz,
+  VOZES_DA_FALA,
+} from '@broto/tipos'
 import { z } from 'zod'
 import type { Contexto } from '../http/contexto'
+import { tr } from '../http/idioma'
 import { corpo, doWs, ErroPedido } from '../http/pedido'
 import { textoParaFalar } from '../textoFalado'
 import { escreveWav } from '../wav'
 
-export function rotas({ w, db, exige, voz, cifra, log, avisa, carregaChaves }: Contexto) {
-  w.get('/voz', (c) => c.json(voz.situacao(c.get('workspace'))))
+export function rotas({ w, db, exige, voz: vozDoServidor, cifra, log, avisa, carregaChaves }: Contexto) {
+  const traduzModelo = (c: Parameters<typeof tr>[0], e: EstadoModeloVoz): EstadoModeloVoz =>
+    e.estado === 'erro' ? { ...e, motivo: tr(c, e.motivo) } : e
+  const voz = {
+    ...vozDoServidor,
+    situacaoDe: (
+      c: Parameters<typeof tr>[0],
+      ws: Parameters<typeof vozDoServidor.situacao>[0],
+    ): SituacaoVoz => {
+      const s = vozDoServidor.situacao(ws)
+      return {
+        ...s,
+        locais: s.locais.map((l) => ({ ...l, situacao: traduzModelo(c, l.situacao) })),
+        ...(s.fala ? { fala: traduzModelo(c, s.fala) } : {}),
+      }
+    },
+  }
+  w.get('/voz', (c) => c.json(voz.situacaoDe(c, c.get('workspace'))))
 
   const esquemaMotorVoz = z.discriminatedUnion('tipo', [
     z.object({ tipo: z.literal('local'), modelo: z.enum(['parakeet-tdt-v3', 'whisper-small']) }),
@@ -64,7 +87,7 @@ export function rotas({ w, db, exige, voz, cifra, log, avisa, carregaChaves }: C
       },
     })
     avisa(antes.id, { tipo: 'workspace' })
-    return c.json(voz.situacao(ws))
+    return c.json(voz.situacaoDe(c, ws))
   })
 
   w.post('/voz/transcreve', async (c) => {
@@ -114,9 +137,9 @@ export function rotas({ w, db, exige, voz, cifra, log, avisa, carregaChaves }: C
     try {
       voz.local.baixa(id)
     } catch (e) {
-      throw new ErroPedido(409, (e as Error).message)
+      throw ErroPedido.de(409, e)
     }
-    return c.json(voz.situacao(c.get('workspace')), 202)
+    return c.json(voz.situacaoDe(c, c.get('workspace')), 202)
   })
 
   w.delete('/voz/local/:modelo', async (c) => {
@@ -128,9 +151,9 @@ export function rotas({ w, db, exige, voz, cifra, log, avisa, carregaChaves }: C
       .filter((x) => x.id !== ws.id && x.ajustes.voz?.tipo === 'local' && x.ajustes.voz.modelo === id)
     if (emUso.length) throw new ErroPedido(409, 'Another space on this server uses this model.')
     await voz.local.apaga(id).catch((e) => {
-      throw new ErroPedido(409, (e as Error).message)
+      throw ErroPedido.de(409, e)
     })
-    return c.json(voz.situacao(ws))
+    return c.json(voz.situacaoDe(c, ws))
   })
 
   w.post('/voz/fala', async (c) => {
@@ -162,7 +185,7 @@ export function rotas({ w, db, exige, voz, cifra, log, avisa, carregaChaves }: C
     const audio = await voz.local
       .fala(texto, { voz: b.voz, velocidade: b.velocidade, lingua: b.lingua, passos: b.rapido ? 5 : 8 })
       .catch((e) => {
-        throw new ErroPedido(502, 'The voice failed: {reason}', { reason: (e as Error).message })
+        throw new ErroPedido(502, 'The voice failed: {reason}', { reason: e as Error })
       })
     return new Response(escreveWav(audio.amostras, audio.taxa), {
       headers: { 'content-type': 'audio/wav', 'cache-control': 'no-store' },

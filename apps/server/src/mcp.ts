@@ -190,7 +190,7 @@ export function catalogoDaPessoa(api: Api, nomeDaPessoa: string): CatalogoMcp {
       .toLowerCase()
     const w = r ? conta.workspaces.find((x) => x.id === r || x.nome.toLowerCase() === r) : conta.workspaces[0]
     if (!w)
-      throw new Error(`não há esse workspace. Os seus: ${conta.workspaces.map((x) => x.nome).join(', ')}`)
+      throw new Error(`there is no such workspace. Yours: ${conta.workspaces.map((x) => x.nome).join(', ')}`)
     return w
   }
   const agente = async (ws: string, ref: unknown) => {
@@ -202,7 +202,7 @@ export function catalogoDaPessoa(api: Api, nomeDaPessoa: string): CatalogoMcp {
     const a = lista.find((x) => !x.arquivado && (x.id === r || x.nome.toLowerCase() === r))
     if (!a)
       throw new Error(
-        `não há o agente "${ref}". Agentes: ${lista
+        `there is no agent "${ref}". Agents: ${lista
           .filter((x) => !x.arquivado)
           .map((x) => x.nome)
           .join(', ')}`,

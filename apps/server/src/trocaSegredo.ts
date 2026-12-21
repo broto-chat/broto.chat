@@ -63,7 +63,7 @@ function conferePodeGravarAmbiente(arquivo: string, segredoAntigo: string) {
   const achou = texto.split('\n').some((l) => LINHA_SEGREDO.test(l))
   if (!achou && texto.includes(segredoAntigo))
     throw new ErroTroca(
-      'O segredo atual aparece no arquivo de ambiente fora de uma linha BROTO_SECRET=. Nada foi trocado.',
+      'The current secret appears in the environment file outside a BROTO_SECRET= line. Nothing was changed.',
     )
   try {
     accessSync(arquivo, constants.R_OK | constants.W_OK)
@@ -72,7 +72,7 @@ function conferePodeGravarAmbiente(arquivo: string, segredoAntigo: string) {
     writeFileSync(tmp, '', { mode: 0o600 })
     rmSync(tmp, { force: true })
   } catch {
-    throw new ErroTroca(`Não consigo gravar em ${arquivo} (ou na pasta dele). Nada foi trocado.`)
+    throw new ErroTroca(`Cannot write to ${arquivo} (or its folder). Nothing was changed.`)
   }
 }
 
@@ -102,12 +102,11 @@ export async function trocaSegredo(o: {
   agora?: () => Date
 }): Promise<RelatorioTroca> {
   if (o.segredoNovo.length < MINIMO_DE_CARACTERES)
-    throw new ErroTroca(`O segredo novo precisa ter pelo menos ${MINIMO_DE_CARACTERES} caracteres.`)
-  if (o.segredoNovo === o.segredoAntigo) throw new ErroTroca('O segredo novo é igual ao atual.')
+    throw new ErroTroca(`The new secret must have at least ${MINIMO_DE_CARACTERES} characters.`)
+  if (o.segredoNovo === o.segredoAntigo) throw new ErroTroca('The new secret is the same as the current one.')
   const arquivoBanco = join(o.dataDir, 'broto.db')
-  if (!existsSync(arquivoBanco)) throw new ErroTroca(`Banco não encontrado em ${o.dataDir}.`)
-  if (o.ambiente && !existsSync(o.ambiente))
-    throw new ErroTroca(`Arquivo de ambiente não encontrado: ${o.ambiente}`)
+  if (!existsSync(arquivoBanco)) throw new ErroTroca(`Database not found in ${o.dataDir}.`)
+  if (o.ambiente && !existsSync(o.ambiente)) throw new ErroTroca(`Environment file not found: ${o.ambiente}`)
   if (o.ambiente) conferePodeGravarAmbiente(o.ambiente, o.segredoAntigo)
 
   const antiga = await criaCifra(o.segredoAntigo)
@@ -128,7 +127,7 @@ export async function trocaSegredo(o: {
       db.sql.exec('BEGIN IMMEDIATE')
       emTransacao = true
     } catch {
-      throw new ErroTroca('O banco está em uso por outro processo. Pare o servidor. Nada foi trocado.')
+      throw new ErroTroca('The database is in use by another process. Stop the server. Nothing was changed.')
     }
 
     const p = leValoresCifrados(db)
@@ -137,7 +136,7 @@ export async function trocaSegredo(o: {
         return await antiga.decifra(v)
       } catch {
         throw new ErroTroca(
-          'Um valor guardado não abriu com o segredo atual. Nada foi trocado. Confira se é o segredo certo.',
+          'A stored value did not open with the current secret. Nothing was changed. Check that it is the right secret.',
         )
       }
     }
@@ -156,13 +155,12 @@ export async function trocaSegredo(o: {
     const cPes = await Promise.all(pessoas.map(async (l) => [l.chave, await nova.cifra(l.valor)] as const))
     gravaSegredoEm(reserva, o.segredoNovo)
     const confere = async (linhas: Array<Record<string, string>>, antes: Linha[]) => {
-      if (linhas.length !== antes.length)
-        throw new ErroTroca('A conferência achou outra quantidade de valores.')
+      if (linhas.length !== antes.length) throw new ErroTroca('The check found a different number of values.')
       for (let i = 0; i < linhas.length; i++) {
         const lido = await nova.decifra(linhas[i]?.v as string).catch(() => null)
         if (lido !== antes[i]?.valor)
           throw new ErroTroca(
-            'A conferência falhou: um valor não abriu com o segredo novo. Nada foi trocado.',
+            'The check failed: a value did not open with the new secret. Nothing was changed.',
           )
       }
     }
@@ -194,9 +192,7 @@ export async function trocaSegredo(o: {
         gravaSegredoEm(guardadoEm, o.segredoNovo)
       }
     } catch {
-      throw new ErroTroca(
-        `A troca foi feita, mas não consegui gravar o segredo novo. Ele está em ${reserva}.`,
-      )
+      throw new ErroTroca(`The swap was done, but the new secret could not be saved. It is in ${reserva}.`)
     }
     rmSync(reserva, { force: true })
     return {

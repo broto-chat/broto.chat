@@ -19,7 +19,9 @@ import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 import { z } from 'zod'
 import { AgendaDesligada, AgendaGoogle, ehReuniao, type LigacaoGoogle } from '../agendaGoogle'
 import { apagaAudios, guardaAudio, leAudio } from '../audiosDeReuniao'
+import { Falha } from '../falha'
 import type { Contexto } from '../http/contexto'
+import { tr, trErro } from '../http/idioma'
 import { corpo, ErroPedido, type Vars } from '../http/pedido'
 import {
   corrigeNome,
@@ -82,15 +84,15 @@ export function rotas({
     if (state) deleteCookie(c, cookieAgenda(state), { path: '/api/agenda' })
     const erro = (ws: string | null, m: string) =>
       c.redirect(ws ? `/w/${ws}/reunioes?agenda=erro&motivo=${encodeURIComponent(m)}` : '/')
-    if (!state || preso !== state) return erro(null, 'A ligação expirou.')
+    if (!state || preso !== state) return erro(null, tr(c, 'The connection expired.'))
     const code = c.req.query('code')
     const ondeVolta = agenda.ondeVolta(state)
     try {
       if (!code)
-        throw new Error(
+        throw new Falha(
           c.req.query('error') === 'access_denied'
-            ? 'Você não autorizou a agenda.'
-            : 'O Google recusou a ligação.',
+            ? 'You did not authorize the calendar.'
+            : 'Google refused the connection.',
         )
       const { workspaceId, pessoaId, ligacao } = await agenda.termina(state, code)
       db.guardaSegredo(workspaceId, segredoAgenda(pessoaId), await cifra.cifra(JSON.stringify(ligacao)))
@@ -105,7 +107,7 @@ export function rotas({
       return c.redirect(`/w/${workspaceId}/reunioes?agenda=ligada`)
     } catch (e) {
       log.warn('agenda do Google não ligou', { erro: String(e) })
-      return erro(ondeVolta, (e as Error).message)
+      return erro(ondeVolta, trErro(c, e))
     }
   })
 
@@ -158,7 +160,7 @@ export function rotas({
         if (texto === null)
           return muda({ estado: 'pronta', erro: null, resumo: resumoSemIa(r, trechos, nome) })
         const { resumo, titulo } = separaTitulo(texto)
-        if (!resumo) throw new Error('resumo vazio')
+        if (!resumo) throw new Error('empty summary')
         const automatico = /^Reunião de \d{2}\/\d{2}/.test(r.titulo)
         db.guardaResumo(id, r.modelo, resumo)
         db.trocaAcoesDaReuniao(r, extraiAcoes(resumo))
@@ -202,7 +204,7 @@ export function rotas({
     } catch (e) {
       return c.json({
         ...base,
-        erro: e instanceof AgendaDesligada ? e.message : 'A agenda não respondeu agora.',
+        erro: e instanceof AgendaDesligada ? trErro(c, e) : tr(c, 'The calendar did not respond just now.'),
       })
     }
   })

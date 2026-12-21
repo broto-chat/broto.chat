@@ -39,7 +39,7 @@ describe('montaSaude', () => {
   test('cópia: nunca feita é atenção, velha é atenção e muito velha é problema', () => {
     expect(linha(montaSaude({ ...base, copia: null }), 'copia')).toMatchObject({
       estado: 'atencao',
-      acao: { id: 'copiar', rotulo: 'Fazer cópia agora' },
+      acao: { id: 'copiar', rotulo: 'Back up now' },
     })
     expect(linha(montaSaude({ ...base, agora: base.agora + 4 * DIA }), 'copia')?.estado).toBe('atencao')
     expect(linha(montaSaude({ ...base, agora: base.agora + 9 * DIA }), 'copia')?.estado).toBe('problema')

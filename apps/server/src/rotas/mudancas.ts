@@ -7,6 +7,7 @@ import {
   permissaoParaDesfazer,
 } from '@broto/motor'
 import type { Aviso, Proposta, Workspace } from '@broto/tipos'
+import { Falha } from '../falha'
 import type { Contexto } from '../http/contexto'
 import { ErroPedido } from '../http/pedido'
 
@@ -42,12 +43,12 @@ export function rotas({ w, db, avisa, ganchosGestao, permissoes, visao, doEscopo
     try {
       confereDesfazer(db, ws, m, c.get('pessoa').id)
     } catch (erro) {
-      throw new ErroPedido(403, '{reason}.', { reason: (erro as Error).message })
+      throw new ErroPedido(403, '{reason}.', { reason: erro as Error })
     }
     try {
       return c.json(desfaz(db, m.id, c.get('pessoa').id, (a) => avisa(ws.id, a), ganchosGestao))
     } catch (erro) {
-      throw new ErroPedido(409, '{reason}.', { reason: (erro as Error).message })
+      throw new ErroPedido(409, '{reason}.', { reason: erro as Error })
     }
   })
 
@@ -66,7 +67,7 @@ export function rotas({ w, db, avisa, ganchosGestao, permissoes, visao, doEscopo
     try {
       for (const item of p.itens) confereItem(db, ws, item, pessoa.id)
     } catch (erro) {
-      throw new ErroPedido(403, 'Cannot apply: {reason}.', { reason: (erro as Error).message })
+      throw new ErroPedido(403, 'Cannot apply: {reason}.', { reason: erro as Error })
     }
     const avisos: Aviso[] = []
     const depois: (() => void)[] = []
@@ -78,7 +79,8 @@ export function rotas({ w, db, avisa, ganchosGestao, permissoes, visao, doEscopo
     }
     try {
       db.transacao(() => {
-        if (!db.decideProposta(p.id, 'aplicada', pessoa.id)) throw new Error('esta proposta já foi decidida')
+        if (!db.decideProposta(p.id, 'aplicada', pessoa.id))
+          throw new Falha('this proposal has already been decided')
         for (const item of p.itens) {
           const atual = db.workspace(ws.id) as Workspace
           confereItem(db, atual, item, pessoa.id)
@@ -93,7 +95,7 @@ export function rotas({ w, db, avisa, ganchosGestao, permissoes, visao, doEscopo
         }
       })
     } catch (erro) {
-      throw new ErroPedido(409, 'Could not apply: {reason}.', { reason: (erro as Error).message })
+      throw new ErroPedido(409, 'Could not apply: {reason}.', { reason: erro as Error })
     }
     for (const f of depois) f()
     for (const a of avisos) avisa(ws.id, a)

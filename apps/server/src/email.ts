@@ -47,7 +47,7 @@ function enviaSmtp(s: Servidor, e: Email): Promise<void> {
     const sock = s.tls
       ? conectaTls({ host: s.host, port: s.porta, servername: s.host })
       : connect(s.porta, s.host)
-    sock.setTimeout(20_000, () => sock.destroy(new Error('o servidor de e-mail não respondeu')))
+    sock.setTimeout(20_000, () => sock.destroy(new Error('the email server did not respond')))
     let buffer = ''
     const fila: ((linha: string) => void)[] = []
     sock.setEncoding('utf8')

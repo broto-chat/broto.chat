@@ -1,4 +1,5 @@
 import type { NuvemDaMaquina } from '@broto/tipos'
+import { Falha } from './falha'
 
 export interface PedidoVps {
   nome: string
@@ -34,7 +35,10 @@ async function chama(f: Busca, url: string, token: string, init: RequestInit = {
       const j = JSON.parse(corpo) as { message?: string; error?: { message?: string } }
       msg = j.error?.message ?? j.message ?? corpo
     } catch {}
-    throw new Error(`o provedor recusou (${r.status}): ${msg.slice(0, 200)}`)
+    throw new Falha('the provider refused ({status}): {message}', {
+      status: r.status,
+      message: msg.slice(0, 200),
+    })
   }
   return r.status === 204 ? null : await r.json()
 }

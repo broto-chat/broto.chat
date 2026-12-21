@@ -16,6 +16,7 @@ import type {
 import { ambienteSeguro } from '@broto/tipos'
 import type { Server, ServerWebSocket, Subprocess } from 'bun'
 import { COOKIE } from './auth'
+import { Falha } from './falha'
 
 function resumoSemODigitado(o: Ordem): string {
   switch (o.tipo) {
@@ -114,7 +115,7 @@ export class CentralMaquinas {
 
   pede<T = unknown>(maquinaId: Id, ordem: Ordem, ms = 130_000): Promise<T> {
     const l = this.ligadas.get(maquinaId)
-    if (!l) return Promise.reject(new Error('a máquina deste agente está desligada'))
+    if (!l) return Promise.reject(new Falha("this agent's machine is off"))
     const id = `o${++this.seq}`
     const inicio = Date.now()
     const anota = (ok: boolean, erro: string | null) => {
@@ -134,7 +135,7 @@ export class CentralMaquinas {
       const relogio = setTimeout(() => {
         l.pendentes.delete(id)
         anota(false, 'não respondeu a tempo')
-        falha(new Error('a máquina não respondeu a tempo'))
+        falha(new Falha('the machine did not respond in time'))
       }, ms)
       l.pendentes.set(id, {
         ok: (v) => {
@@ -320,7 +321,7 @@ export class CentralMaquinas {
         this.ligadas.delete(d.maquinaId)
         for (const p of l.pendentes.values()) {
           clearTimeout(p.relogio)
-          p.falha(new Error('a máquina desligou no meio do trabalho'))
+          p.falha(new Falha('the machine shut down in the middle of the work'))
         }
         const m = this.o.db.atualizaMaquina(d.maquinaId, { estado: 'desligada', ultimoSinal: Date.now() })
         if (m) {
@@ -453,8 +454,8 @@ export class CentralMaquinas {
       stderr: 'ignore',
     })
     if (tem.exitCode !== 0)
-      throw new Error(
-        'falta a imagem broto-maquina: rode "docker build -f apps/maquina/Dockerfile -t broto-maquina ." na pasta do projeto',
+      throw new Falha(
+        'the broto-maquina image is missing: run "docker build -f apps/maquina/Dockerfile -t broto-maquina ." in the project folder',
       )
     const endereco = this.o.enderecoInterno().replace('localhost', 'host.docker.internal')
     const p = Bun.spawnSync(
@@ -480,7 +481,8 @@ export class CentralMaquinas {
       ],
       { env: this.ambienteDoDocker(token) },
     )
-    if (p.exitCode !== 0) throw new Error(`o Docker recusou: ${p.stderr.toString().slice(0, 300)}`)
+    if (p.exitCode !== 0)
+      throw new Falha('Docker refused: {reason}', { reason: p.stderr.toString().slice(0, 300) })
   }
 
   remove(m: Maquina) {

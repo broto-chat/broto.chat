@@ -54,7 +54,7 @@ export function rotas({ app, cfg, db, log, disco, atualizador }: Contexto) {
       log.info('atualização do servidor pedida', { pessoaId: p.id, versao: e.nova?.versao })
       return c.json(e)
     } catch (e) {
-      throw new ErroPedido(409, (e as Error).message)
+      throw ErroPedido.de(409, e)
     }
   })
 }

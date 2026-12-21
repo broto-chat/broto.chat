@@ -140,7 +140,7 @@ describe('cota do GitHub', () => {
 describe('repositório privado', () => {
   test('sem token não acha; com o token do time lê, e só pede o token quando precisa', async () => {
     const link = leLinkDoGithub('github.com/time/privado') as NonNullable<ReturnType<typeof leLinkDoGithub>>
-    await expect(achaSkills(link, falso)).rejects.toThrow('ligue o app do GitHub ao time')
+    await expect(achaSkills(link, falso)).rejects.toThrow('connect the GitHub app to the team')
     let pediu = 0
     const token = async () => {
       pediu++
@@ -158,7 +158,7 @@ describe('repositório privado', () => {
         (t) => achaSkills(link, falso, t),
         async () => null,
       ),
-    ).rejects.toThrow('ligue o app do GitHub')
+    ).rejects.toThrow('connect the GitHub app')
   })
 })
 

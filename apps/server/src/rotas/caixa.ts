@@ -17,7 +17,7 @@ import type { Context } from 'hono'
 import { z } from 'zod'
 import type { Contexto } from '../http/contexto'
 import { comDescricao } from '../http/esquemas'
-import { tr } from '../http/idioma'
+import { idiomaDoPedido, tr } from '../http/idioma'
 import { corpo, ErroPedido, type Vars } from '../http/pedido'
 import { type EstadoVersao, montaSaude, type UltimaCopia } from '../saude'
 
@@ -78,17 +78,20 @@ export function rotas({
       .filter((x) => gere || (x.execucaoId && db.execucao(x.execucaoId)?.pessoaId === pessoaId))
   }
 
-  const saudeDe = (ws: Workspace) =>
-    montaSaude({
-      versao: VERSAO,
-      canal: cfg.CANAL,
-      publicUrl: cfg.PUBLIC_URL,
-      versaoRegistrada: db.estadoServidor<EstadoVersao>('versao')?.valor ?? null,
-      copia: db.estadoServidor<UltimaCopia>('copia')?.valor ?? null,
-      disco: disco?.(cfg.DATA_DIR) ?? null,
-      maquinas: db.maquinas(ws.id),
-      agora: Date.now(),
-    })
+  const saudeDe = (c: Context<{ Variables: Vars }>, ws: Workspace) =>
+    montaSaude(
+      {
+        versao: VERSAO,
+        canal: cfg.CANAL,
+        publicUrl: cfg.PUBLIC_URL,
+        versaoRegistrada: db.estadoServidor<EstadoVersao>('versao')?.valor ?? null,
+        copia: db.estadoServidor<UltimaCopia>('copia')?.valor ?? null,
+        disco: disco?.(cfg.DATA_DIR) ?? null,
+        maquinas: db.maquinas(ws.id),
+        agora: Date.now(),
+      },
+      idiomaDoPedido(c),
+    )
 
   const caixaDe = (c: Context<{ Variables: Vars }>) => {
     const ws = c.get('workspace')
@@ -122,7 +125,7 @@ export function rotas({
         .pedidosRecentes(ws.id, desde)
         .filter((x) => x.pessoaId === p.id || permissoesDe(contextoDe(ws, p.id)).has('workspace.ajustes')),
       avisosServidor: permissoesDe(contextoDe(ws, p.id)).has('workspace.ajustes')
-        ? saudeDe(ws)
+        ? saudeDe(c, ws)
             .linhas.filter((l) => l.estado === 'problema')
             .map((l) => ({
               chave: `sv:${l.id}`,
@@ -138,7 +141,7 @@ export function rotas({
 
   w.get('/servidor/saude', (c) => {
     exige(c, 'workspace.ajustes')
-    return c.json(saudeDe(c.get('workspace')))
+    return c.json(saudeDe(c, c.get('workspace')))
   })
 
   w.get('/caixa', (c) => c.json(caixaDe(c)))

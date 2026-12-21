@@ -8,7 +8,8 @@ const raiz = join(import.meta.dir, '..')
 
 const usadas = () => {
   const achadas = new Map<string, string>()
-  const padrao = /(?:new ErroPedido\(\s*\d+,\s*|\btr\(\s*c,\s*)'((?:[^'\\]|\\.)*)'/g
+  const padrao =
+    /(?:new (?:ErroPedido|ErroLigar)\(\s*\d+,\s*|new (?:Falha|AgendaDesligada)\(\s*|\btr\(\s*c,\s*)'((?:[^'\\]|\\.)*)'/g
   for (const arquivo of new Glob('**/*.ts').scanSync(raiz)) {
     if (arquivo.endsWith('.test.ts')) continue
     const fonte = readFileSync(join(raiz, arquivo), 'utf8')

@@ -73,7 +73,7 @@ export function rotas({ w, db, avisa, motor, exige, buscaGithub, tokenGithub }: 
         () => tokenGithub(c.get('workspace').id),
       )
     } catch (erro) {
-      throw new ErroPedido(502, 'Could not read GitHub: {reason}.', { reason: (erro as Error).message })
+      throw new ErroPedido(502, 'Could not read GitHub: {reason}.', { reason: erro as Error })
     }
     const pacote = pacoteDoClaudeCode(lido.arquivos, { ref: lido.fonte, nome: `${link.dono}/${link.repo}` })
     if (!pacote.agentes.length && !pacote.habilidades.length)

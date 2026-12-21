@@ -6,10 +6,10 @@ import {
   type Id,
   type MensagemAgendada,
   marcadosNoTexto,
-  type Parametros,
   quemRespondeSemMarca,
 } from '@broto/tipos'
 import { z } from 'zod'
+import type { Campos } from '../falha'
 import type { Contexto } from '../http/contexto'
 import { idiomaDaPessoa, traduzNoIdioma } from '../http/idioma'
 import { type ComQuem, corpo, ErroPedido, type Vars } from '../http/pedido'
@@ -296,7 +296,7 @@ export function rotas({
     if (travaDeDisco.travado) return
     for (const a of db.agendadasVencidas(Date.now())) {
       if (!db.mudaAgendada(a.id, 'agendada', { estado: 'enviada', enviadaEm: Date.now() })) continue
-      const falha = (chave: string, parametros?: Parametros) => {
+      const falha = (chave: string, parametros?: Campos) => {
         const motivo = traduzNoIdioma(idiomaDaPessoa(db.pessoa(a.pessoaId)), chave, parametros)
         if (!db.agendada(a.id)?.mensagemId)
           db.mudaAgendada(a.id, 'enviada', { estado: 'falhou', motivo: motivo.slice(0, 300) })

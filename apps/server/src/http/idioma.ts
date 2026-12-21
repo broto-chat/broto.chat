@@ -1,12 +1,6 @@
-import {
-  type Catalogo,
-  criaTradutor,
-  type Idioma,
-  type Parametros,
-  type Pessoa,
-  primeiroIdiomaDaTela,
-} from '@broto/tipos'
+import { type Catalogo, criaTradutor, type Idioma, type Pessoa, primeiroIdiomaDaTela } from '@broto/tipos'
 import { z } from 'zod'
+import { type Campos, Falha } from '../falha'
 import { ptBR } from '../mensagens'
 import { ErroDeCorpo, type ErroPedido } from './pedido'
 
@@ -39,17 +33,31 @@ export function idiomaDoPedido(c: ComPedido): Idioma {
 export const idiomaDaPessoa = (pessoa: Pessoa | null | undefined): Idioma =>
   primeiroIdiomaDaTela(pessoa?.idioma ? [pessoa.idioma] : [])
 
-export function traduzNoIdioma(idioma: Idioma, texto: string, parametros?: Parametros) {
+export function traduzNoIdioma(idioma: Idioma, texto: string, parametros?: Campos): string {
   const { t } = tradutorDe(idioma)
   if (!parametros) return t(texto)
   const traduzidos = Object.fromEntries(
-    Object.entries(parametros).map(([nome, valor]) => [nome, typeof valor === 'string' ? t(valor) : valor]),
+    Object.entries(parametros).map(([nome, valor]) => [
+      nome,
+      valor instanceof Falha
+        ? traduzNoIdioma(idioma, valor.chave, valor.parametros)
+        : valor instanceof Error
+          ? t(valor.message)
+          : typeof valor === 'string'
+            ? t(valor)
+            : valor,
+    ]),
   )
   return t(texto, traduzidos)
 }
 
-export const tr = (c: ComPedido, texto: string, parametros?: Parametros) =>
+export const tr = (c: ComPedido, texto: string, parametros?: Campos) =>
   traduzNoIdioma(idiomaDoPedido(c), texto, parametros)
+
+export const trErro = (c: ComPedido, erro: unknown) =>
+  erro instanceof Falha
+    ? tr(c, erro.chave, erro.parametros)
+    : tr(c, erro instanceof Error ? erro.message : String(erro))
 
 export function textoDoErro(c: ComPedido, erro: ErroPedido): string {
   if (!(erro instanceof ErroDeCorpo)) return tr(c, erro.chave, erro.parametros)

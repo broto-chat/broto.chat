@@ -50,20 +50,20 @@ export function recusaEnderecoLocal(v: string, regra: RegraEndereco): string | n
   try {
     u = new URL(v)
   } catch {
-    return 'O endereço precisa começar com http:// ou https:// e não ter usuário e senha.'
+    return 'The address must start with http:// or https:// and have no username or password.'
   }
   if ((u.protocol !== 'http:' && u.protocol !== 'https:') || u.username || u.password)
-    return 'O endereço precisa começar com http:// ou https:// e não ter usuário e senha.'
+    return 'The address must start with http:// or https:// and have no username or password.'
   const c = classe(u.hostname)
   if (c === 'loopback') return null
   if (c === 'privado' && regra.redePrivada) return null
   if (c === 'privado')
-    return 'O modelo local precisa estar nesta máquina (127.0.0.1). Rede privada só com a opção do administrador.'
-  return 'O endereço do modelo local precisa ser desta máquina (127.0.0.1 ou localhost).'
+    return "The local model must be on this machine (127.0.0.1). Private network only with the administrator's option."
+  return 'The local model address must be this machine (127.0.0.1 or localhost).'
 }
 
 export function recusaEnderecoNuvem(v: string, regra: RegraEndereco): string | null {
-  const msg = 'O endereço compatível com OpenAI precisa ser https://. Modelo local entra como conta local.'
+  const msg = 'The OpenAI-compatible address must be https://. A local model is added as a local account.'
   let u: URL
   try {
     u = new URL(v)
@@ -73,7 +73,7 @@ export function recusaEnderecoNuvem(v: string, regra: RegraEndereco): string | n
   if (u.protocol !== 'https:' || u.username || u.password) return msg
   const h = u.hostname.toLowerCase().replace(/^\[|\]$/g, '')
   const interno =
-    'O endereço aponta para esta máquina ou para a rede interna. Modelo local entra como conta local.'
+    'The address points to this machine or to the internal network. A local model is added as a local account.'
   if (h === 'localhost' || h.endsWith('.localhost')) return interno
   const c = classe(h)
   if (c === 'loopback' || c === 'linklocal') return interno

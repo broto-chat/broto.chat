@@ -85,7 +85,7 @@ describe('o state da ligação', () => {
     const a = agenda()
     const { state } = await a.comeca('w1', 'p1')
     expect((await a.termina(state, 'codigo')).ligacao).toEqual({ refresh: 'r', email: 'ana@x.com' })
-    await expect(a.termina(state, 'codigo')).rejects.toThrow('expirou')
+    await expect(a.termina(state, 'codigo')).rejects.toThrow('expired')
   })
 
   test('perguntar de que workspace é não gasta o state', async () => {
@@ -98,7 +98,7 @@ describe('o state da ligação', () => {
   })
 
   test('state desconhecido não liga nada', async () => {
-    await expect(agenda().termina('inventado', 'codigo')).rejects.toThrow('expirou')
+    await expect(agenda().termina('inventado', 'codigo')).rejects.toThrow('expired')
   })
 
   test('sem a permissão de ler a agenda, não liga', async () => {
@@ -106,7 +106,7 @@ describe('o state da ligação', () => {
       Response.json({ refresh_token: 'r', scope: 'openid email' })) as unknown as typeof fetch
     const a = new AgendaGoogle({ clienteId: 'c', segredo: 's', publicUrl: 'http://x', busca: semAgenda })
     const { state } = await a.comeca('w1', 'p1')
-    await expect(a.termina(state, 'codigo')).rejects.toThrow('Sem permissão')
+    await expect(a.termina(state, 'codigo')).rejects.toThrow('No permission')
   })
 })
 
@@ -270,7 +270,7 @@ describe('ligar a agenda e seguir as reuniões', () => {
   test('chave revogada no Google vira aviso para ligar de novo; desligar apaga a chave', async () => {
     const outra = new AgendaGoogle({ clienteId: 'c', segredo: 's', publicUrl: 'http://x', busca: google })
     googleRecusa = true
-    await expect(outra.eventos({ refresh: 'velha', email: '' })).rejects.toThrow('Ligue de novo')
+    await expect(outra.eventos({ refresh: 'velha', email: '' })).rejects.toThrow('Connect again')
     googleRecusa = false
     expect((await pede('DELETE', `/w/${ws}/agenda/google`)).status).toBe(204)
     expect(pedidos.some((p) => p.url.startsWith('https://oauth2.googleapis.com/revoke'))).toBe(true)

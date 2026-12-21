@@ -1,6 +1,7 @@
 import { chmodSync, existsSync, mkdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Id } from '@broto/tipos'
+import { Falha } from './falha'
 
 const LOGIN_DE_FORA =
   /^(ANTHROPIC_(API_KEY|AUTH_TOKEN|BASE_URL|IDENTITY_TOKEN\w*)|CLAUDE_CODE_(OAUTH_\w+|USE_\w+|HOST_\w+|CUSTOM_OAUTH_URL|FORCE_WINDOWS_CREDMAN|\w+_FILE_DESCRIPTOR)|CLAUDE_SECURESTORAGE_CONFIG_DIR|CLAUDE_CONFIG_DIR|USE_STAGING_OAUTH|USE_LOCAL_OAUTH)$/
@@ -180,7 +181,7 @@ export class LoginsClaude {
       (e) => e.estado === 'esperando-codigo' || e.estado === 'conferindo',
     )
     if (ativas.length >= ENTRADAS_AO_MESMO_TEMPO)
-      throw new Error('Já há entradas demais em andamento. Termine uma ou espere alguns minutos.')
+      throw new Falha('Too many sign-ins in progress. Finish one or wait a few minutes.')
     for (const e of ativas) if (contaId && e.contaId === contaId) this.cancela(e.id)
     const id = this.o.novoId()
     const reservada = contaId ? null : this.o.novoId()
@@ -197,8 +198,8 @@ export class LoginsClaude {
     if (!url) {
       proc.mata()
       if (!contaId) rmSync(pasta, { recursive: true, force: true })
-      throw new Error(
-        'O Claude Code não mostrou o endereço de entrada. Confira se o `claude` está instalado neste servidor.',
+      throw new Falha(
+        'Claude Code did not show the sign-in address. Check that `claude` is installed on this server.',
       )
     }
     const entrada = {
@@ -218,7 +219,7 @@ export class LoginsClaude {
     void proc.fim.then(() => {
       const e = this.entradas.get(id)
       if (e?.estado === 'esperando-codigo')
-        this.falha(id, 'O Claude Code parou antes do código. Comece de novo.')
+        this.falha(id, 'Claude Code stopped before the code. Start again.')
     })
     return this.publica(entrada)
   }
@@ -248,14 +249,15 @@ export class LoginsClaude {
   async codigo(id: string, bruto: string): Promise<Entrada> {
     const e = this.entradas.get(id)
     if (!e || e.estado !== 'esperando-codigo' || !e.proc)
-      throw new Error('Essa entrada não está esperando código. Comece de novo.')
+      throw new Falha('That sign-in is not waiting for a code. Start again.')
     const codigo = codigoValido(bruto)
-    if (!codigo) throw new Error('Esse código não parece o da página da Anthropic. Copie o código inteiro.')
+    if (!codigo)
+      throw new Falha('That code does not look like the one on the Anthropic page. Copy the whole code.')
     e.estado = 'conferindo'
     e.proc.escreve(`${codigo}\n`)
     const fim = await comPrazo(e.proc.fim, ESPERA_FIM_DEPOIS_DO_CODIGO_MS, () => e.proc?.mata())
     e.proc = null
-    if (fim === null) return this.falha(id, 'O Claude Code não terminou a entrada a tempo. Comece de novo.')
+    if (fim === null) return this.falha(id, 'Claude Code did not finish signing in on time. Start again.')
     const st = await this.status(e.pasta)
     if (!st.logado)
       return this.falha(
@@ -272,9 +274,9 @@ export class LoginsClaude {
 
   fixaPasta(id: string, contaId: Id): string {
     const e = this.entradas.get(id)
-    if (!e) throw new Error('entrada sumiu')
+    if (!e) throw new Error('sign-in disappeared')
     if (e.contaId) return e.pasta
-    if (contaId !== e.reservada) throw new Error('a conta não é a reservada para esta entrada')
+    if (contaId !== e.reservada) throw new Error('the account is not the one reserved for this sign-in')
     e.contaId = contaId
     return e.pasta
   }
@@ -311,7 +313,7 @@ export class LoginsClaude {
   private expira(id: string) {
     const e = this.entradas.get(id)
     if (!e || (e.estado !== 'esperando-codigo' && e.estado !== 'conferindo')) return
-    this.falha(id, 'A entrada venceu. Comece de novo.')
+    this.falha(id, 'The sign-in expired. Start again.')
     e.estado = 'expirou'
   }
 }

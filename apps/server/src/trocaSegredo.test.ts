@@ -114,7 +114,7 @@ describe('troca do segredo mestre', () => {
     const antes = readFileSync(join(dir, 'broto.db'))
     await expect(
       trocaSegredo({ dataDir: dir, segredoAntigo: 'c'.repeat(40), segredoNovo: NOVO }),
-    ).rejects.toThrow(/Nada foi trocado/)
+    ).rejects.toThrow(/Nothing was changed/)
     const db = new Banco(join(dir, 'broto.db'))
     const seg = db.sql.query("SELECT valor FROM segredos WHERE nome = 'OPENAI'").get() as { valor: string }
     expect(await (await criaCifra(ANTIGO)).decifra(seg.valor)).toBe('sk-token-1')
@@ -180,7 +180,7 @@ describe('troca do segredo mestre', () => {
     writeFileSync(falso, `# ${ANTIGO}\nPORT=1\n`)
     await expect(
       trocaSegredo({ dataDir: dir, segredoAntigo: ANTIGO, segredoNovo: NOVO, ambiente: falso }),
-    ).rejects.toThrow(/Nada foi trocado/)
+    ).rejects.toThrow(/Nothing was changed/)
     await expect(
       trocaSegredo({ dataDir: dir, segredoAntigo: ANTIGO, segredoNovo: NOVO, ambiente: amb }),
     ).rejects.toThrow()
@@ -196,7 +196,7 @@ describe('troca do segredo mestre', () => {
     const outro = new Banco(join(dir, 'broto.db'))
     outro.sql.exec('BEGIN IMMEDIATE')
     await expect(trocaSegredo({ dataDir: dir, segredoAntigo: ANTIGO, segredoNovo: NOVO })).rejects.toThrow(
-      /em uso/,
+      /in use/,
     )
     outro.sql.exec('ROLLBACK')
     outro.fecha()

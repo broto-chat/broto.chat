@@ -115,7 +115,7 @@ export class VigiaGithub {
         throw new Error(
           token ? 'repositório não encontrado ou sem acesso' : 'repositório privado: conecte o GitHub',
         )
-      if (r.status === 403 || r.status === 429) throw new Error('o GitHub limitou as leituras agora')
+      if (r.status === 403 || r.status === 429) throw new Error('GitHub is limiting reads right now')
       if (!r.ok) throw new Error(`o GitHub respondeu ${r.status}`)
       e.etag = r.headers.get('etag') ?? ''
       const lista = (await r.json()) as {

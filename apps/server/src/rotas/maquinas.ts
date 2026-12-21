@@ -148,7 +148,7 @@ export function rotas({
       } else if (b.tipo === 'docker') await maquinas.ligaNoDocker(m, token)
     } catch (e) {
       db.apagaMaquina(m.id)
-      throw new ErroPedido(400, (e as Error).message)
+      throw ErroPedido.de(400, e)
     }
     db.registra({
       workspaceId: ws.id,
@@ -204,7 +204,7 @@ export function rotas({
       const chave = n && (await chaveDaNuvem(ws.id, n))
       if (n && chave)
         await n.apaga(chave, m.nuvem.idExterno).catch((e) => {
-          throw new ErroPedido(409, 'Could not delete the VPS: {reason}', { reason: (e as Error).message })
+          throw new ErroPedido(409, 'Could not delete the VPS: {reason}', { reason: e as Error })
         })
     }
     maquinas.remove(m)
@@ -270,7 +270,7 @@ export function rotas({
     if (!visao(c).ve(a.id)) throw new ErroPedido(404, 'Not found.')
     if (!maquinas.ligada(m.id)) throw new ErroPedido(409, 'The machine is off.')
     const t = await maquinas.tela(m.id, a.id).catch((e) => {
-      throw new ErroPedido(409, (e as Error).message)
+      throw ErroPedido.de(409, e)
     })
     return new Response(Buffer.from(t.png, 'base64'), {
       headers: { 'content-type': 'image/png', 'cache-control': 'no-store' },

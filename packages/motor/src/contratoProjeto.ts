@@ -10,8 +10,10 @@ import {
   comPathDoAmbiente,
   comparaCatraca,
   contaAchados,
+  exemplosObrigatorios,
   falhasDaProva,
   type Mudanca,
+  PRAZO_DOS_EXEMPLOS,
   pathDoAmbiente,
   type RegraContrato,
   relatorioDasRegras,
@@ -119,6 +121,7 @@ export async function verificaProjeto(
   rodar: Rodar,
   pasta: string,
   comPortoes: boolean,
+  agora = Date.now(),
 ): Promise<Verificacao> {
   const cd = `cd ${aspas(pasta)} && `
   const git = await rodar(
@@ -158,7 +161,7 @@ export async function verificaProjeto(
   } catch {
     return { ...base, errosDoContrato: ['broto.json não é JSON válido'], ok: false }
   }
-  const v = validaContrato(bruto)
+  const v = validaContrato(bruto, { exigeExemplos: exemplosObrigatorios(agora) })
   if (!v.ok) return { ...base, errosDoContrato: v.erros, ok: false }
   const contrato = v.contrato
 
@@ -223,7 +226,7 @@ const textoDoAmbiente = (path: string[]) =>
   `Este projeto pede o ambiente do broto.json, que o broto preparou. Nos seus comandos aqui, comece por: ${comPathDoAmbiente('', path).replace(/ && $/, '')}`
 
 const semExemplosTexto = (ids: string[]) =>
-  `Regra(s) sem exemplos: ${ids.join(', ')}. Acrescente a cada uma "exemplos" com "casa" (o que ela pega) e "naoCasa" (o que ela deixa passar): é como a regra prova que funciona.`
+  `Regra(s) sem exemplos: ${ids.join(', ')}. Acrescente a cada uma "exemplos" com "casa" (o que ela pega) e "naoCasa" (o que ela deixa passar): é como a regra prova que funciona. Até ${PRAZO_DOS_EXEMPLOS.split('-').reverse().join('/')} é aviso; depois, regra sem exemplos faz o contrato falhar.`
 
 export function textoDaVerificacao(v: Verificacao, tentativa: number): string {
   if (v.errosDoContrato.length)

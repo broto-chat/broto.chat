@@ -16,6 +16,7 @@ import { useCarrega } from '../ganchos/carga'
 import { Broto } from '../primitivas/Broto'
 import { Botao, Etiqueta, quando } from '../primitivas/base'
 import { Icone } from '../primitivas/Icone'
+import { type Chave, idiomaAtual, t, useT } from './i18n'
 
 const decididas = new Map<string, Proposta>()
 
@@ -47,15 +48,18 @@ type Nomeia = (id: string) => string
 function detalhes(item: ItemGestao, nomeDe: Nomeia) {
   if (!('dados' in item)) return []
   if (item.tipo === 'criar_rotina')
-    return [`quando: ${item.dados.quando}`, `faz: ${valorLegivel(item.dados.instrucao)}`]
+    return [
+      t('common.governance.when', { value: item.dados.quando }),
+      t('common.governance.does', { value: valorLegivel(item.dados.instrucao) }),
+    ]
   const legivel = (k: string, v: unknown) => {
     if (Array.isArray(v) && ['cargos', 'setores', 'agentes'].includes(k))
       return v.map((x) => nomeDe(String(x))).join(', ') || '—'
-    if (k === 'agentes' && v === null) return 'todos os agentes'
+    if (k === 'agentes' && v === null) return t('common.governance.allAgents')
     if (['setorId', 'responsavelId', 'substitutoId', 'maquinaId'].includes(k) && typeof v === 'string')
       return nomeDe(v)
-    if (k === 'expiraEm' && typeof v === 'number') return new Date(v).toLocaleDateString('pt-BR')
-    if (k === 'permissoes' && Array.isArray(v)) return v.join(', ') || 'nenhuma'
+    if (k === 'expiraEm' && typeof v === 'number') return new Date(v).toLocaleDateString(idiomaAtual())
+    if (k === 'permissoes' && Array.isArray(v)) return v.join(', ') || t('common.governance.none')
     return valorLegivel(v)
   }
   return Object.entries(item.dados)
@@ -76,15 +80,16 @@ function usaNomeia(): Nomeia {
     ].find((x) => x.id === id)?.nome ?? id
 }
 
-const ESTADO: Record<Proposta['estado'], { texto: string; papel: 'atencao' | 'pronto' | 'neutro' | 'erro' }> =
+const ESTADO: Record<Proposta['estado'], { texto: Chave; papel: 'atencao' | 'pronto' | 'neutro' | 'erro' }> =
   {
-    aberta: { texto: 'esperando você', papel: 'atencao' },
-    aplicada: { texto: 'aplicada', papel: 'pronto' },
-    recusada: { texto: 'recusada', papel: 'neutro' },
-    falhou: { texto: 'falhou', papel: 'erro' },
+    aberta: { texto: 'common.governance.open', papel: 'atencao' },
+    aplicada: { texto: 'common.governance.applied', papel: 'pronto' },
+    recusada: { texto: 'common.governance.refused', papel: 'neutro' },
+    falhou: { texto: 'common.governance.failed', papel: 'erro' },
   }
 
 export function CartaoProposta({ id }: { id: string }) {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const agentes = useEstado((e) => e.painel?.agentes) ?? []
   const p = usaProposta(id)
@@ -92,8 +97,8 @@ export function CartaoProposta({ id }: { id: string }) {
   const [abertos, setAbertos] = useState<Set<number>>(new Set())
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState('')
-  if (!p) return <div className="cartao-proposta discreto pequeno">Proposta não encontrada.</div>
-  const nome = (aid: string) => agentes.find((a) => a.id === aid)?.nome ?? 'agente'
+  if (!p) return <div className="cartao-proposta discreto pequeno">{t('common.governance.notFound')}</div>
+  const nome = (aid: string) => agentes.find((a) => a.id === aid)?.nome ?? t('common.governance.agent')
   const autor = agentes.find((a) => a.id === p.agenteId)
   const decide = async (fn: typeof api.aplicaProposta) => {
     setOcupado(true)
@@ -108,12 +113,12 @@ export function CartaoProposta({ id }: { id: string }) {
     }
   }
   return (
-    <section className="cartao-proposta" aria-label={`Proposta: ${p.titulo}`}>
+    <section className="cartao-proposta" aria-label={t('common.governance.proposal', { title: p.titulo })}>
       <header className="linha">
         {autor && <Broto cor={autor.cor} agenteId={autor.id} expressao={autor.expressao} tamanho={18} />}
         <strong className="proposta-titulo">{p.titulo}</strong>
         <span className="espaco" />
-        <Etiqueta papel={ESTADO[p.estado].papel}>{ESTADO[p.estado].texto}</Etiqueta>
+        <Etiqueta papel={ESTADO[p.estado].papel}>{t(ESTADO[p.estado].texto)}</Etiqueta>
       </header>
       {p.porque && <p className="proposta-porque">{p.porque}</p>}
       <ol className="proposta-itens">
@@ -161,17 +166,17 @@ export function CartaoProposta({ id }: { id: string }) {
             disabled={ocupado}
             onClick={() => decide(api.aplicaProposta)}
           >
-            Aplicar {p.itens.length > 1 ? `as ${p.itens.length}` : ''}
+            {p.itens.length > 1
+              ? t('common.governance.applyAll', { n: p.itens.length })
+              : t('common.governance.apply')}
           </Botao>
           <Botao pequeno tipo="fantasma" disabled={ocupado} onClick={() => decide(api.recusaProposta)}>
-            Recusar
+            {t('common.governance.refuse')}
           </Botao>
         </div>
       ) : (
         p.decididaEm && (
-          <p className="discreto pequeno">
-            Decidida {quando(p.decididaEm)}. No histórico de mudanças dá para desfazer cada item.
-          </p>
+          <p className="discreto pequeno">{t('common.governance.decided', { when: quando(p.decididaEm) })}</p>
         )
       )}
     </section>
@@ -185,6 +190,7 @@ export function DesfazerMudanca({
   parte: Extract<Parte, { tipo: 'mudanca' }>
   aoDesfazer: () => void
 }) {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const [erro, setErro] = useState('')
   const [ocupado, setOcupado] = useState(false)
@@ -208,7 +214,7 @@ export function DesfazerMudanca({
           }
         }}
       >
-        <Icone nome="desfazer" tamanho={12} /> Desfazer
+        <Icone nome="desfazer" tamanho={12} /> {t('common.governance.undo')}
       </button>
       {erro && <span className="erro-texto pequeno">{erro}</span>}
     </span>

@@ -1,4 +1,5 @@
 import type { Aprovacao, Aviso, EstadoTela, Execucao, Permissao, Preferencias } from '@broto/tipos'
+import { traduz } from '@broto/tipos'
 import { useSyncExternalStore } from 'react'
 import { api, type Caixa, type Conta, type Painel } from './api'
 import { rascunhos } from './rascunhoNoAparelho'
@@ -120,27 +121,27 @@ function avisoDoNavegador(a: Aviso) {
   const fora = document.hidden || (a.tipo === 'reuniao-comecando' && !document.hasFocus())
   if (Notification.permission !== 'granted' || !fora || emSilencio(p)) return
   const nome = (id: string | null | undefined) =>
-    estado.painel?.agentes.find((x) => x.id === id)?.nome ?? 'Um agente'
+    estado.painel?.agentes.find((x) => x.id === id)?.nome ?? traduz('client.notify.anAgent')
   const t = p.notificacoes.tipos
   let titulo = ''
   let corpo = ''
   if (a.tipo === 'aprovacao' && a.aprovacao.estado === 'pendente' && t.aprovacoes) {
-    titulo = `${nome(a.aprovacao.agenteId)} pede seu ok`
+    titulo = traduz('client.notify.asksOk', { name: nome(a.aprovacao.agenteId) })
     corpo = a.aprovacao.titulo
   } else if (a.tipo === 'execucao' && a.execucao.estado === 'falhou' && t.falhas) {
-    titulo = `${nome(a.execucao.agenteId)} não conseguiu`
+    titulo = traduz('client.notify.failed', { name: nome(a.execucao.agenteId) })
     corpo = a.execucao.titulo
   } else if (a.tipo === 'reuniao-comecando') {
-    titulo = `${a.evento.titulo} vai começar`
-    corpo = 'Abra o broto para gravar e transcrever com um toque.'
+    titulo = traduz('client.notify.meetingStarts', { title: a.evento.titulo })
+    corpo = traduz('client.notify.meetingBody')
   } else if (a.tipo === 'entrega' && t.entregas) {
-    titulo = `${nome(a.entrega.agenteId)} entregou`
+    titulo = traduz('client.notify.delivered', { name: nome(a.entrega.agenteId) })
     corpo = a.entrega.titulo
   } else if (a.tipo === 'mensagem' && a.mensagem.autorTipo === 'agente' && t.mencoes) {
     const primeiro = estado.conta?.pessoa?.nome.split(' ')[0]
     if (!primeiro || p.conversas.silenciadas.includes(a.conversaId)) return
     if (!new RegExp(`@${primeiro}\\b`, 'iu').test(a.mensagem.texto)) return
-    titulo = `${nome(a.mensagem.autorId)} mencionou você`
+    titulo = traduz('client.notify.mentioned', { name: nome(a.mensagem.autorId) })
     corpo = a.mensagem.texto.slice(0, 140)
   }
   if (!titulo) return

@@ -10,6 +10,7 @@ import { useSyncExternalStore } from 'react'
 import { api, ErroApi } from '../../cliente/api'
 import { ouveAvisos } from '../../cliente/store'
 import { ouveFluxo, preparaDitado } from '../../comum/ditadoAoVivo'
+import { idiomaAtual, t } from '../../comum/i18n'
 import { avisa } from '../../primitivas/Avisos'
 import { codificaWav, Fatiador, Reamostrador, TAXA_DITADO } from '../../primitivas/ditado'
 import {
@@ -20,6 +21,16 @@ import {
   ESPERA_DISCO_CHEIO_MS,
 } from './envioDeTrechos'
 import { esqueceTrecho, guardaTrecho, trechosGuardados } from './trechosGuardados'
+
+export const tituloDeAgora = () =>
+  t('meetings.defaultTitle', {
+    date: new Date().toLocaleString(idiomaAtual(), {
+      day: '2-digit',
+      month: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+    }),
+  })
 
 export type SituacaoFonte = 'ouvindo' | 'religando' | 'sem-som' | 'recusado' | 'parou' | 'desligado'
 
@@ -114,12 +125,17 @@ async function envia(quem: LadoDaFala) {
   l.enviando = true
   try {
     while (l.fila.length) {
-      const t = l.fila[0] as Lado['fila'][number]
+      const item = l.fila[0] as Lado['fila'][number]
       let tentativas = 0
       while (Date.now() >= discoCheioAte) {
         try {
-          await api.trechoReuniao(g.ws, g.reuniaoId, { quem, inicio: t.inicio, fim: t.fim, wav: t.wav })
-          void esqueceTrecho(t.id)
+          await api.trechoReuniao(g.ws, g.reuniaoId, {
+            quem,
+            inicio: item.inicio,
+            fim: item.fim,
+            wav: item.wav,
+          })
+          void esqueceTrecho(item.id)
           if (atual?.aviso) muda({ aviso: null })
           if (ficouGuardado) {
             ficouGuardado = false
@@ -137,12 +153,12 @@ async function envia(quem: LadoDaFala) {
           if (destino === 'disco_cheio') {
             discoCheioAte = Date.now() + ESPERA_DISCO_CHEIO_MS
             ficouGuardado = true
-            muda({ aviso: AVISO_DISCO_CHEIO })
+            muda({ aviso: t(AVISO_DISCO_CHEIO) })
             break
           }
           if (destino === 'guarda') {
             ficouGuardado = true
-            muda({ aviso: AVISO_SEM_CONEXAO })
+            muda({ aviso: t(AVISO_SEM_CONEXAO) })
             break
           }
           await new Promise((ok) => setTimeout(ok, 1000 * tentativas))
@@ -406,9 +422,9 @@ async function grava(
   ws: string,
   o: { titulo: string; eventoId?: string } | { existente: Reuniao },
 ): Promise<Reuniao> {
-  if (atual) throw new Error('Já tem uma reunião gravando. Termine aquela antes.')
+  if (atual) throw new Error(t('meetings.record.alreadyRecording'))
   if (!navigator.mediaDevices?.getUserMedia || typeof AudioContext === 'undefined')
-    throw new Error('Este navegador não grava áudio.')
+    throw new Error(t('meetings.record.noBrowserAudio'))
   const nativo = await abreSomNativo()
   const chamada = nativo ? { stream: null, situacao: nativo.situacao } : await abreSomDaChamada()
   const solta = () => {
@@ -425,8 +441,7 @@ async function grava(
       audio: { echoCancellation: !nativo?.fone, noiseSuppression: true, autoGainControl: true },
     })
     .catch(() => null)
-  if (!mic && !chamada.stream && !nativo)
-    throw new Error('Sem acesso ao microfone nem ao som da chamada. Libere nas permissões.')
+  if (!mic && !chamada.stream && !nativo) throw new Error(t('meetings.record.noAccess'))
   let r: Reuniao
   try {
     r = 'existente' in o ? o.existente : await api.criaReuniao(ws, o.titulo, o.eventoId)
@@ -514,7 +529,7 @@ export async function terminaReuniao(): Promise<void> {
 export async function sobraGuardado(reuniaoId: string): Promise<boolean> {
   await reenviaGuardados().catch(() => 0)
   const sobra = (await trechosGuardados()).some((t) => t.reuniaoId === reuniaoId)
-  if (sobra) avisa(AVISO_GUARDADOS_AO_TERMINAR, { erro: true })
+  if (sobra) avisa(t(AVISO_GUARDADOS_AO_TERMINAR), { erro: true })
   return sobra
 }
 

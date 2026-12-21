@@ -3,6 +3,7 @@ import { type ReactNode, useRef, useState } from 'react'
 import { api } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
 import { useEstado } from '../../cliente/store'
+import { type Chave, idiomaAtual, t, useT } from '../../comum/i18n'
 import { useAvisos } from '../../ganchos/avisos'
 import { useCarrega } from '../../ganchos/carga'
 import { useRolaAte } from '../../ganchos/dom'
@@ -19,6 +20,7 @@ import {
   noAppDoComputador,
   religaSomDaChamada,
   type SituacaoFonte,
+  tituloDeAgora,
   useGravacaoReuniao,
 } from './gravaReuniao'
 import { AcoesAbertas, AntesDaReuniao } from './NotasExtras'
@@ -28,16 +30,13 @@ export function Reunioes({ id }: { id?: string | undefined }) {
   return id ? <PaginaReuniao key={id} id={id} /> : <ListaReunioes />
 }
 
-const tituloDeAgora = () =>
-  `Reunião de ${new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`
-
-export const dia = (t: number) => {
-  const d = new Date(t).setHours(0, 0, 0, 0)
+export const dia = (ms: number) => {
+  const d = new Date(ms).setHours(0, 0, 0, 0)
   const hoje = new Date().setHours(0, 0, 0, 0)
-  if (d === hoje) return 'Hoje'
-  if (d === hoje - 86_400_000) return 'Ontem'
-  if (d === hoje + 86_400_000) return 'Amanhã'
-  return new Date(t).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
+  if (d === hoje) return t('meetings.day.today')
+  if (d === hoje - 86_400_000) return t('meetings.day.yesterday')
+  if (d === hoje + 86_400_000) return t('meetings.day.tomorrow')
+  return new Date(ms).toLocaleDateString(idiomaAtual(), { weekday: 'long', day: 'numeric', month: 'long' })
 }
 
 export const minutos = (ms: number) => {
@@ -141,6 +140,7 @@ export function BarraPergunta({
   placeholder: string
   antes?: ReactNode
 }) {
+  const { t } = useT()
   const [conversa, setConversa] = useState<(PerguntaReuniao & { chave: number })[]>([])
   const contador = useRef(0)
   const [esperando, setEsperando] = useState<string | null>(null)
@@ -175,7 +175,7 @@ export function BarraPergunta({
   return (
     <>
       {(total > 0 || esperando) && (
-        <section className="perguntas" aria-label="Perguntas">
+        <section className="perguntas" aria-label={t('meetings.questions.label')}>
           {conversa.map((c) => (
             <div key={c.chave} className="pergunta">
               <p className="pergunta-q">{c.pergunta}</p>
@@ -183,11 +183,11 @@ export function BarraPergunta({
                 <Texto texto={c.resposta} />
                 <BotaoIcone
                   icone="copiar"
-                  rotulo="Copiar a resposta"
+                  rotulo={t('meetings.questions.copy')}
                   onClick={() =>
                     navigator.clipboard.writeText(c.resposta).then(
-                      () => avisa('Copiado.'),
-                      () => avisa('Não deu para copiar.', { erro: true }),
+                      () => avisa(t('meetings.copied')),
+                      () => avisa(t('meetings.copyFailed'), { erro: true }),
                     )
                   }
                 />
@@ -198,7 +198,7 @@ export function BarraPergunta({
             <div className="pergunta">
               <p className="pergunta-q">{esperando}</p>
               <p className="pergunta-r pensando" role="status">
-                <span className="girando pequeno" aria-hidden="true" /> Lendo as reuniões…
+                <span className="girando pequeno" aria-hidden="true" /> {t('meetings.questions.reading')}
               </p>
             </div>
           )}
@@ -233,7 +233,7 @@ export function BarraPergunta({
           <button
             type="submit"
             className="campo-enviar"
-            aria-label="Perguntar"
+            aria-label={t('meetings.questions.ask')}
             disabled={!texto.trim() || Boolean(esperando)}
           >
             <Icone nome="enviar" tamanho={15} />
@@ -245,6 +245,7 @@ export function BarraPergunta({
 }
 
 function ListaReunioes() {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const gravacao = useGravacaoReuniao()
   const [lista, setLista] = useState<Reuniao[] | null>(null)
@@ -277,7 +278,7 @@ function ListaReunioes() {
       <div className="pagina-coluna media reunioes">
         <header className="pagina-topo">
           <div>
-            <h1>Reuniões</h1>
+            <h1>{t('meetings.title')}</h1>
           </div>
           <div className="topo-secao-acoes">
             {gravacao ? (
@@ -286,11 +287,11 @@ function ListaReunioes() {
                 icone="mic"
                 onClick={() => vai(`/w/${ws}/reunioes/${gravacao.reuniaoId}`)}
               >
-                Voltar à reunião
+                {t('meetings.back')}
               </Botao>
             ) : (
               <Botao tipo="principal" icone="mic" disabled={abrindo} onClick={() => grava()}>
-                {abrindo ? 'Abrindo…' : 'Gravar agora'}
+                {abrindo ? t('meetings.opening') : t('meetings.recordNow')}
               </Botao>
             )}
           </div>
@@ -303,12 +304,8 @@ function ListaReunioes() {
           <Esqueleto linhas={4} />
         ) : !lista.length ? (
           <Vazio
-            titulo="Nenhuma reunião ainda"
-            texto={
-              noAppDoComputador()
-                ? 'Grave a próxima chamada: o app ouve você e o som da chamada, sem robô. Anote o que importa; no fim, a IA completa as notas.'
-                : 'Grave a próxima chamada: escolha a aba dela e marque "Compartilhar áudio da aba". No app de computador, o som vem sozinho.'
-            }
+            titulo={t('meetings.empty.title')}
+            texto={noAppDoComputador() ? t('meetings.empty.app') : t('meetings.empty.browser')}
           />
         ) : (
           grupos.map(([d, rs]) => (
@@ -328,9 +325,15 @@ function ListaReunioes() {
                       <span className="reuniao-item-texto">
                         <span className="reuniao-item-topo">
                           <strong>{r.titulo}</strong>
-                          {r.estado === 'gravando' && <Etiqueta papel="ao-vivo">Gravando</Etiqueta>}
-                          {r.estado === 'resumindo' && <Etiqueta papel="ia">Escrevendo</Etiqueta>}
-                          {r.estado === 'falhou' && <Etiqueta papel="erro">Sem notas da IA</Etiqueta>}
+                          {r.estado === 'gravando' && (
+                            <Etiqueta papel="ao-vivo">{t('meetings.state.recording')}</Etiqueta>
+                          )}
+                          {r.estado === 'resumindo' && (
+                            <Etiqueta papel="ia">{t('meetings.state.writing')}</Etiqueta>
+                          )}
+                          {r.estado === 'falhou' && (
+                            <Etiqueta papel="erro">{t('meetings.state.failed')}</Etiqueta>
+                          )}
                         </span>
                         {previa(r) && <span className="reuniao-item-previa">{previa(r)}</span>}
                       </span>
@@ -350,8 +353,8 @@ function ListaReunioes() {
           <BarraPergunta
             ws={ws}
             reuniaoId={null}
-            placeholder="Pergunte sobre as suas reuniões"
-            sugestoes={['O que eu prometi esta semana?', 'Quais decisões tomamos?', 'Resuma a minha semana']}
+            placeholder={t('meetings.ask.placeholder')}
+            sugestoes={[t('meetings.ask.s1'), t('meetings.ask.s2'), t('meetings.ask.s3')]}
           />
         )}
       </div>
@@ -368,6 +371,7 @@ function Agenda({
   gravando: boolean
   grava: (e?: EventoAgenda) => Promise<void>
 }) {
+  const { t } = useT()
   const [a, setA] = useState<SituacaoAgenda | null>(null)
   const [ligando, setLigando] = useState(false)
   useCarrega(
@@ -380,9 +384,9 @@ function Agenda({
     { aCada: 60_000 },
   )
   useVoltaNoEndereco(({ busca }) => {
-    if (busca.get('agenda') === 'ligada')
-      avisa('Google Agenda ligado. O broto avisa na hora de cada reunião.')
-    if (busca.get('agenda') === 'erro') avisa(busca.get('motivo') ?? 'A agenda não ligou.', { erro: true })
+    if (busca.get('agenda') === 'ligada') avisa(t('meetings.agenda.connected'))
+    if (busca.get('agenda') === 'erro')
+      avisa(busca.get('motivo') ?? t('meetings.agenda.failed'), { erro: true })
     return busca.has('agenda')
   })
   if (!a?.disponivel) return null
@@ -393,10 +397,8 @@ function Agenda({
           <Icone nome="calendario" tamanho={18} />
         </span>
         <div>
-          <strong>Siga a sua agenda</strong>
-          <p>
-            Na hora de cada reunião, o broto avisa e grava com um toque, já com o nome e quem foi convidado.
-          </p>
+          <strong>{t('meetings.agenda.followTitle')}</strong>
+          <p>{t('meetings.agenda.followText')}</p>
         </div>
         <Botao
           disabled={ligando}
@@ -410,7 +412,7 @@ function Agenda({
             }
           }}
         >
-          Ligar o Google Agenda
+          {t('meetings.agenda.connect')}
         </Botao>
       </div>
     )
@@ -418,11 +420,11 @@ function Agenda({
   const proximas = a.eventos.filter((e) => !e.diaInteiro && !e.recusado && e.fim > agora).slice(0, 4)
   return (
     <section className="agenda">
-      <h2>Em seguida</h2>
+      <h2>{t('meetings.agenda.next')}</h2>
       {a.erro ? (
         <p className="agenda-vazia">{a.erro}</p>
       ) : !proximas.length ? (
-        <p className="agenda-vazia">Nada na agenda nas próximas 24 horas.</p>
+        <p className="agenda-vazia">{t('meetings.agenda.empty')}</p>
       ) : (
         <ul>
           {proximas.map((e) => {
@@ -430,16 +432,20 @@ function Agenda({
             return (
               <li key={e.id} className={`agenda-evento ${agoraMesmo ? 'agora' : ''}`}>
                 <span className="agenda-data">
-                  <span>{dia(e.inicio) === 'Hoje' ? 'Hoje' : dia(e.inicio).slice(0, 3)}</span>
+                  <span>
+                    {dia(e.inicio) === t('meetings.day.today') ? dia(e.inicio) : dia(e.inicio).slice(0, 3)}
+                  </span>
                   <strong>{hora(e.inicio)}</strong>
                 </span>
                 <span className="agenda-titulo">
                   <strong>{e.titulo}</strong>
                   <span>
                     {agoraMesmo && e.inicio > agora
-                      ? `começa em ${Math.max(1, Math.round((e.inicio - agora) / 60_000))} min`
+                      ? t('meetings.agenda.startsIn', {
+                          n: Math.max(1, Math.round((e.inicio - agora) / 60_000)),
+                        })
                       : agoraMesmo
-                        ? 'agora'
+                        ? t('meetings.agenda.now')
                         : minutos(e.fim - e.inicio)}
                     {e.link ? ` · ${hostDo(e.link)}` : ''}
                   </span>
@@ -448,7 +454,7 @@ function Agenda({
                 <Rostos pessoas={e.participantes} />
                 {e.reuniaoId ? (
                   <Botao pequeno onClick={() => vai(`/w/${ws}/reunioes/${e.reuniaoId}`)}>
-                    Abrir notas
+                    {t('meetings.agenda.openNotes')}
                   </Botao>
                 ) : (
                   !gravando && (
@@ -458,7 +464,7 @@ function Agenda({
                       icone="mic"
                       onClick={() => (e.link ? entraEGrava(e, grava) : void grava(e))}
                     >
-                      {e.link ? 'Entrar e gravar' : 'Gravar'}
+                      {e.link ? t('meetings.joinRecord') : t('meetings.record')}
                     </Botao>
                   )
                 )}
@@ -468,31 +474,31 @@ function Agenda({
         </ul>
       )}
       <p className="agenda-conta">
-        {a.email || 'Google Agenda'} ·{' '}
+        {a.email || t('meetings.agenda.defaultName')} ·{' '}
         <button
           type="button"
           className="link-botao"
           onClick={() =>
             api.desligaAgenda(ws).then(
               () => setA({ ...a, conectada: false, email: null, eventos: [] }),
-              () => avisa('Não deu para desligar. Tente de novo.', { erro: true }),
+              () => avisa(t('meetings.agenda.disconnectFailed'), { erro: true }),
             )
           }
         >
-          Desligar
+          {t('meetings.agenda.disconnect')}
         </button>
       </p>
     </section>
   )
 }
 
-const FONTE: Record<SituacaoFonte, string> = {
-  ouvindo: 'ouvindo',
-  religando: 'voltando',
-  'sem-som': 'sem som',
-  recusado: 'sem permissão',
-  parou: 'parou',
-  desligado: 'não disponível',
+const FONTE: Record<SituacaoFonte, Chave> = {
+  ouvindo: 'meetings.source.listening',
+  religando: 'meetings.source.reconnecting',
+  'sem-som': 'meetings.source.silent',
+  recusado: 'meetings.source.denied',
+  parou: 'meetings.source.stopped',
+  desligado: 'meetings.source.unavailable',
 }
 
 const ponte = () =>
@@ -507,23 +513,20 @@ export const noMac = () => noAppDoComputador() && ponte()?.plataforma === 'darwi
 export const abreAjustesDoSom = () => void ponte()?.computador?.abreAjustesDoSistema?.('audio')
 
 export const religa = async () => {
-  if (!(await religaSomDaChamada()))
-    avisa('O som do computador não voltou. Confira as permissões e tente de novo.', { erro: true })
+  if (!(await religaSomDaChamada())) avisa(t('meetings.source.reconnectFailed'), { erro: true })
 }
 
 export function dicaDoSomDaChamada(s: SituacaoFonte): string {
-  if (s === 'parou') return 'O som do computador parou: daqui em diante só a sua voz entra.'
-  if (s === 'religando')
-    return 'O som do computador está voltando (a saída de som mudou). A gravação segue; o intervalo fica em silêncio.'
-  const comeco = `Chamada ${FONTE[s]}: só a sua voz entra.`
-  if (noMac())
-    return `${comeco} Ative o broto.chat em Ajustes do Sistema › Privacidade e Segurança › Gravação de Áudio do Sistema. A gravação volta a ouvir os outros sozinha assim que o Mac deixar.`
-  if (noAppDoComputador())
-    return `${comeco} Confira se o sistema deixa o broto.chat gravar o áudio do computador.`
-  return `${comeco} Para ouvir os outros, grave escolhendo a aba da chamada com o áudio.`
+  if (s === 'parou') return t('meetings.source.tip.stopped')
+  if (s === 'religando') return t('meetings.source.tip.reconnecting')
+  const prefix = t('meetings.source.tip.prefix', { state: t(FONTE[s]) })
+  if (noMac()) return t('meetings.source.tip.mac', { prefix })
+  if (noAppDoComputador()) return t('meetings.source.tip.desktop', { prefix })
+  return t('meetings.source.tip.browser', { prefix })
 }
 
 export function LembreteReuniao({ rota }: { rota: string }) {
+  const { t } = useT()
   const g = useGravacaoReuniao()
   if (!g || rota === `/reunioes/${g.reuniaoId}`) return null
   return (
@@ -531,7 +534,7 @@ export function LembreteReuniao({ rota }: { rota: string }) {
       type="button"
       className="lembrete-reuniao"
       onClick={() => vai(`/w/${g.ws}/reunioes/${g.reuniaoId}`)}
-      aria-label={`Gravando reunião, ${relogio(g.decorrido)}. Abrir`}
+      aria-label={t('meetings.reminder.aria', { time: relogio(g.decorrido) })}
     >
       <Ondas nivel={Math.max(g.niveis.eu, g.niveis.outros)} />
       {relogio(g.decorrido)}
@@ -540,6 +543,7 @@ export function LembreteReuniao({ rota }: { rota: string }) {
 }
 
 export function AvisoReuniaoComecando() {
+  const { t, plural } = useT()
   const ws = useEstado((e) => e.ws)
   const gravacao = useGravacaoReuniao()
   const [evento, setEvento] = useState<EventoAgenda | null>(null)
@@ -558,8 +562,12 @@ export function AvisoReuniaoComecando() {
       <span className="aviso-reuniao-texto">
         <strong>{evento.titulo}</strong>
         <span>
-          {evento.inicio > Date.now() ? `começa às ${hora(evento.inicio)}` : 'começou'}
-          {evento.participantes.length > 1 ? ` · ${evento.participantes.length} pessoas` : ''}
+          {evento.inicio > Date.now()
+            ? t('meetings.starting.startsAt', { time: hora(evento.inicio) })
+            : t('meetings.starting.started')}
+          {evento.participantes.length > 1
+            ? ` · ${plural('meetings.starting.people', evento.participantes.length)}`
+            : ''}
         </span>
       </span>
       <span className="espaco" />
@@ -574,7 +582,7 @@ export function AvisoReuniaoComecando() {
             entraEGrava(evento, grava)
           }}
         >
-          Entrar e gravar
+          {t('meetings.joinRecord')}
         </Botao>
       )}
       <Botao
@@ -587,9 +595,9 @@ export function AvisoReuniaoComecando() {
           void grava(evento)
         }}
       >
-        {evento.link ? 'Só gravar' : 'Gravar'}
+        {evento.link ? t('meetings.starting.recordOnly') : t('meetings.record')}
       </Botao>
-      <BotaoIcone icone="x" rotulo="Agora não" onClick={fecha} />
+      <BotaoIcone icone="x" rotulo={t('meetings.starting.dismiss')} onClick={fecha} />
     </div>
   )
 }

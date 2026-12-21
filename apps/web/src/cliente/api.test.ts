@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test'
-import { api, ErroApi, erroDaDecisao, FALHA_DECISAO } from './api'
+import '../comum/i18n'
+import { api, ErroApi, erroDaDecisao } from './api'
 
 const fetchOriginal = globalThis.fetch
 afterEach(() => {
@@ -72,7 +73,9 @@ describe('erro ao decidir uma aprovação (#557)', () => {
 
   test('outro erro: não recarrega e usa o texto padrão', () => {
     let recarregou = 0
-    expect(erroDaDecisao(new ErroApi(500, 'x'), () => recarregou++)).toBe(FALHA_DECISAO)
+    expect(erroDaDecisao(new ErroApi(500, 'x'), () => recarregou++)).toBe(
+      "Couldn't record your decision. Try again.",
+    )
     expect(erroDaDecisao(new Error('rede'), () => recarregou++, 'rede')).toBe('rede')
     expect(recarregou).toBe(0)
   })

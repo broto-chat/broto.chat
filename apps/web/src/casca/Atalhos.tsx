@@ -1,48 +1,50 @@
+import { type Chave, useT } from '../comum/i18n'
 import { useEvento } from '../ganchos/evento'
 import { BotaoIcone } from '../primitivas/base'
 
-const LISTA: [string, string][] = [
-  ['⌘ K', 'Buscar ou pedir a qualquer agente'],
-  ['⌘ /', 'Mostrar estes atalhos'],
-  ['⇧ ⌘ A', 'Ver todos os agentes'],
-  ['⇧ ⌘ N', 'Criar um agente'],
-  ['⌘ F', 'Buscar na conversa aberta'],
-  ['⌘ B', 'Recolher a lista de conversas'],
-  ['⌘ .', 'Abrir ou fechar o painel do agente'],
-  ['J  K', 'Andar pela caixa de entrada'],
-  ['E', 'Arquivar o item da caixa'],
-  ['@', 'Chamar um agente na conversa'],
-  ['/', 'Usar uma habilidade salva'],
-  ['Enter', 'Enviar'],
-  ['⇧ Enter', 'Nova linha'],
-  ['Esc', 'Fechar janelas e painéis'],
+const LISTA: [string, Chave][] = [
+  ['⌘ K', 'shell.shortcuts.search'],
+  ['⌘ /', 'shell.shortcuts.show'],
+  ['⇧ ⌘ A', 'shell.shortcuts.allAgents'],
+  ['⇧ ⌘ N', 'shell.shortcuts.newAgent'],
+  ['⌘ F', 'shell.shortcuts.findInChat'],
+  ['⌘ B', 'shell.shortcuts.collapseList'],
+  ['⌘ .', 'shell.shortcuts.agentPanel'],
+  ['J  K', 'shell.shortcuts.inbox'],
+  ['E', 'shell.shortcuts.archive'],
+  ['@', 'shell.shortcuts.mention'],
+  ['/', 'shell.shortcuts.skill'],
+  ['Enter', 'shell.shortcuts.send'],
+  ['⇧ Enter', 'shell.shortcuts.newLine'],
+  ['Esc', 'shell.shortcuts.close'],
 ]
 
 export function Atalhos({ fecha }: { fecha: () => void }) {
+  const { t } = useT()
   useEvento('janela', 'keydown', (e) => e.key === 'Escape' && fecha())
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: clicar fora fecha; o teclado fecha com Esc
     <div className="fundo-modal" onMouseDown={(e) => e.target === e.currentTarget && fecha()}>
-      <dialog open className="modal modal-estreito" aria-label="Atalhos de teclado">
+      <dialog open className="modal modal-estreito" aria-label={t('shell.shortcuts.title')}>
         <header className="modal-topo">
           <div>
-            <h2>Atalhos de teclado</h2>
+            <h2>{t('shell.shortcuts.title')}</h2>
           </div>
-          <BotaoIcone icone="x" rotulo="Fechar" onClick={fecha} />
+          <BotaoIcone icone="x" rotulo={t('shell.close')} onClick={fecha} />
         </header>
         <dl className="atalhos">
-          {LISTA.map(([k, t]) => (
+          {LISTA.map(([k, chave]) => (
             <div key={k}>
               <dt>
                 {k.split(' ').map((x) => (
                   <kbd key={x}>{x}</kbd>
                 ))}
               </dt>
-              <dd>{t}</dd>
+              <dd>{t(chave)}</dd>
             </div>
           ))}
         </dl>
-        <p className="discreto pequeno atalhos-nota">No Windows e no Linux, ⌘ é Ctrl.</p>
+        <p className="discreto pequeno atalhos-nota">{t('shell.shortcuts.note')}</p>
       </dialog>
     </div>
   )

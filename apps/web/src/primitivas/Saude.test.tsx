@@ -1,12 +1,13 @@
 import { describe, expect, test } from 'bun:test'
+import '../comum/i18n'
 import { renderToString } from 'react-dom/server'
 import { CartaoSaude, LinhaSaude, piorEstado } from './Saude'
 
 describe('LinhaSaude', () => {
   test.each([
-    ['ok', 'Tudo certo'],
-    ['atencao', 'Atenção'],
-    ['problema', 'Problema'],
+    ['ok', 'All good'],
+    ['atencao', 'Attention'],
+    ['problema', 'Problem'],
   ] as const)('estado %s tem rótulo falado e classe', (estado, texto) => {
     const h = renderToString(<LinhaSaude titulo="Disco" estado={estado} />)
     expect(h).toContain(`saude-${estado}`)
@@ -40,12 +41,12 @@ describe('CartaoSaude', () => {
         <LinhaSaude titulo="A" estado="ok" />
       </CartaoSaude>,
     )
-    expect(h).toContain('2 pontos para ver')
+    expect(h).toContain('2 things to check')
     const ok = renderToString(
       <CartaoSaude titulo="Servidor" estados={['ok']}>
         {null}
       </CartaoSaude>,
     )
-    expect(ok).toContain('Tudo certo')
+    expect(ok).toContain('All good')
   })
 })

@@ -3,6 +3,7 @@ import { api, ErroApi } from '../cliente/api'
 import type { ConviteAberto } from '../cliente/respostas'
 import { vai } from '../cliente/rota'
 import { muda } from '../cliente/store'
+import { useT } from '../comum/i18n'
 import { useCarrega } from '../ganchos/carga'
 import { reage } from '../primitivas/Broto'
 import { Botao, Campo } from '../primitivas/base'
@@ -19,6 +20,7 @@ export function Entrar({
   primeiroAcesso: boolean
   convite?: ConviteAberto | undefined
 }) {
+  const { t } = useT()
   const [modo, setModo] = useState<'entrar' | 'cadastro' | 'esqueci'>(
     primeiroAcesso || convite ? 'cadastro' : 'entrar',
   )
@@ -110,12 +112,12 @@ export function Entrar({
   if (modo === 'esqueci') return <EsqueciSenha emailInicial={email} voltar={() => setModo('entrar')} />
 
   const titulo = convite
-    ? `Entrar no ${convite.workspace}`
+    ? t('shell.signIn.joinTeam', { team: convite.workspace })
     : modo === 'entrar'
-      ? 'Entrar no broto.chat'
+      ? t('shell.signIn.title')
       : primeiroAcesso
-        ? 'Comece por aqui'
-        : 'Criar conta'
+        ? t('shell.signIn.start')
+        : t('shell.signIn.createAccount')
   const expressao = foco === 'senha' ? 'timide' : foco ? 'attentif' : 'heureux'
   const reduzido = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -125,22 +127,22 @@ export function Entrar({
       cabecalho={
         <TrioEntrada expressao={expressao} olhar={olhar} ocupado={ocupado} seguir={!foco && !reduzido} />
       }
-      fora="Cada agente com o próprio computador. Senhas no cofre. O que precisa de você, num lugar só."
+      fora={t('shell.signIn.tagline')}
     >
       {!convite && <TrocaServidor />}
       <form className="entrada-form" onSubmit={envia}>
-        {convite && <p className="entrada-sobretitulo">Convite</p>}
+        {convite && <p className="entrada-sobretitulo">{t('shell.signIn.invite')}</p>}
         <h1>{titulo}</h1>
         {convite ? (
           <p className="entrada-suave">
-            Você foi convidado para o time {convite.workspace}.{' '}
-            {modo === 'cadastro' ? 'Crie a sua conta para entrar.' : 'Entre com a sua conta para aceitar.'}
+            {t('shell.signIn.invited', { team: convite.workspace })}{' '}
+            {modo === 'cadastro' ? t('shell.signIn.inviteCreate') : t('shell.signIn.inviteAccept')}
           </p>
         ) : modo === 'entrar' ? (
-          <p className="entrada-suave">Agentes de IA trabalhando com você e com o seu time.</p>
+          <p className="entrada-suave">{t('shell.signIn.subtitle')}</p>
         ) : null}
         {modo === 'cadastro' && (
-          <Campo rotulo="Seu nome">
+          <Campo rotulo={t('shell.signIn.yourName')}>
             <input
               value={nome}
               onChange={(e) => setNome(e.target.value)}
@@ -150,7 +152,7 @@ export function Entrar({
             />
           </Campo>
         )}
-        <Campo rotulo="E-mail">
+        <Campo rotulo={t('shell.signIn.email')}>
           <input
             type="email"
             value={email}
@@ -168,11 +170,14 @@ export function Entrar({
               icone="cadeado"
               onClick={() => entraSso(w.id)}
             >
-              Entrar com o login de {w.nome}
+              {t('shell.signIn.sso', { name: w.nome })}
             </Botao>
           ))}
         {!soSso && (
-          <Campo rotulo="Senha" {...(modo === 'cadastro' ? { dica: 'Pelo menos 8 caracteres.' } : {})}>
+          <Campo
+            rotulo={t('shell.signIn.password')}
+            {...(modo === 'cadastro' ? { dica: t('shell.signIn.passwordHint') } : {})}
+          >
             <input
               type="password"
               value={senha}
@@ -187,12 +192,12 @@ export function Entrar({
         {modo === 'entrar' && !soSso && (
           <p className="entrada-esqueci">
             <button type="button" className="link-botao" onClick={() => setModo('esqueci')}>
-              Esqueci a senha
+              {t('shell.signIn.forgot')}
             </button>
           </p>
         )}
         {pedeCodigo && modo === 'entrar' && (
-          <Campo rotulo="Código do app autenticador" dica="Os 6 números que aparecem no app agora.">
+          <Campo rotulo={t('shell.signIn.code')} dica={t('shell.signIn.codeHint')}>
             <input
               inputMode="numeric"
               autoComplete="one-time-code"
@@ -206,11 +211,11 @@ export function Entrar({
           </Campo>
         )}
         {modo === 'cadastro' && !convite && (
-          <Campo rotulo="Nome do time" dica="Opcional. Dá para mudar depois.">
+          <Campo rotulo={t('shell.signIn.teamName')} dica={t('shell.signIn.teamNameHint')}>
             <input
               value={workspace}
               onChange={(e) => setWorkspace(e.target.value)}
-              placeholder="Estúdio Norte"
+              placeholder={t('shell.signIn.teamPlaceholder')}
               {...ondeFoco('texto')}
             />
           </Campo>
@@ -222,7 +227,7 @@ export function Entrar({
         )}
         {!soSso && (
           <Botao tipo="principal" type="submit" disabled={ocupado} className="entrada-botao">
-            {modo === 'entrar' ? 'Entrar' : 'Criar e entrar'}
+            {modo === 'entrar' ? t('shell.signIn.submit') : t('shell.signIn.createAndEnter')}
           </Botao>
         )}
         {modo === 'entrar' && !convite && (
@@ -234,13 +239,13 @@ export function Entrar({
           />
         )}
         <p className="entrada-rodape">
-          {modo === 'entrar' ? 'Ainda não tem conta? ' : 'Já tem conta? '}
+          {modo === 'entrar' ? t('shell.signIn.noAccount') : t('shell.signIn.haveAccount')}{' '}
           <button
             type="button"
             className="link-botao"
             onClick={() => setModo(modo === 'entrar' ? 'cadastro' : 'entrar')}
           >
-            {modo === 'entrar' ? 'Criar uma' : 'Entrar'}
+            {modo === 'entrar' ? t('shell.signIn.createOne') : t('shell.signIn.submit')}
           </button>
         </p>
         <PainelServidor />

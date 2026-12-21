@@ -22,6 +22,7 @@ import type {
   TrechoReuniao,
   Workspace,
 } from '@broto/tipos'
+import { traduz } from '@broto/tipos'
 import {
   type AchadoMensagem,
   type Agendada,
@@ -139,7 +140,7 @@ export const apiConversas = {
       body: f,
     })
     const d = (await r.json().catch(() => ({}))) as { id?: string; erro?: string }
-    if (!r.ok || !d.id) throw new Error(d.erro ?? 'Não foi possível enviar o arquivo.')
+    if (!r.ok || !d.id) throw new Error(d.erro ?? traduz('client.uploadFailed'))
     return d as { id: string }
   },
   urlAnexo: (ws: string, id: string) => `/api${w(ws, `/anexos/${id}`)}`,
@@ -156,7 +157,7 @@ export const apiConversas = {
       body: new Blob([wav], { type: 'audio/wav' }),
     })
     const d = (await r.json().catch(() => ({}))) as { texto?: string; erro?: string }
-    if (!r.ok) throw new ErroApi(r.status, d.erro ?? 'Não deu para transcrever. Tente de novo.')
+    if (!r.ok) throw new ErroApi(r.status, d.erro ?? traduz('client.transcribeFailed'))
     return d.texto ?? ''
   },
   agenda: (ws: string) => pede<SituacaoAgenda>('GET', w(ws, '/agenda')),
@@ -229,7 +230,7 @@ export const apiConversas = {
       disco?: unknown
     }
     if (r.status === 507) avisaDiscoCheio(d.disco)
-    if (!r.ok) throw new ErroApi(r.status, d.erro ?? 'Não deu para transcrever. Tente de novo.')
+    if (!r.ok) throw new ErroApi(r.status, d.erro ?? traduz('client.transcribeFailed'))
     return d.trecho ?? null
   },
   lida: (ws: string, id: string) => pede('POST', w(ws, `/conversas/${id}/lida`)),

@@ -1,3 +1,5 @@
+import { t } from './i18n'
+
 export function bilheteDoHash(hash: string): string | null {
   const m = /^#?(?:.*&)?bilhete=([^&]+)/.exec(hash)
   if (!m?.[1]) return null
@@ -16,7 +18,7 @@ export function contagem(segundos: number): string {
 
 export function perguntaDoPareamento(nome: string, dispositivo: string): { titulo: string; detalhe: string } {
   return {
-    titulo: `Entrar como ${nome}?`,
-    detalhe: `Este aparelho (${dispositivo}) vai abrir a sessão de ${nome} por 30 dias. Só continue se o QR veio de você.`,
+    titulo: t('shell.pair.title', { name: nome }),
+    detalhe: t('shell.pair.detail', { device: dispositivo, name: nome }),
   }
 }

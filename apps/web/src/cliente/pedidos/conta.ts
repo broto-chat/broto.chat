@@ -12,6 +12,7 @@ import type {
   Sessao,
   Workspace,
 } from '@broto/tipos'
+import { traduz } from '@broto/tipos'
 import {
   api,
   type Conta,
@@ -114,7 +115,7 @@ export const apiConta = {
     `/api${w(ws, `/conversas/${conversaId}/exportar`)}${threadId ? `?thread=${encodeURIComponent(threadId)}` : ''}`,
   baixaConversa: async (ws: string, conversaId: string, threadId?: string) => {
     const r = await fetch(api.urlExportaConversa(ws, conversaId, threadId), { credentials: 'same-origin' })
-    if (!r.ok) throw new ErroApi(r.status, 'Não deu para baixar. Tente de novo.')
+    if (!r.ok) throw new ErroApi(r.status, traduz('client.downloadFailed'))
     const nome = /filename\*=UTF-8''([^;]+)/.exec(r.headers.get('content-disposition') ?? '')?.[1]
     const url = URL.createObjectURL(await r.blob())
     const a = document.createElement('a')

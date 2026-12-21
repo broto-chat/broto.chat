@@ -1,4 +1,5 @@
 import type { SituacaoVoz } from '@broto/tipos'
+import { traduz } from '@broto/tipos'
 import { ErroApi, pede } from './api'
 
 export interface PedidoDeFala {
@@ -21,7 +22,7 @@ export const fala = {
     })
     if (!r.ok) {
       const dados = (await r.json().catch(() => ({}))) as { erro?: string }
-      throw new ErroApi(r.status, dados.erro ?? 'A voz não saiu. Tente de novo.')
+      throw new ErroApi(r.status, dados.erro ?? traduz('client.voiceFailed'))
     }
     return r.blob()
   },

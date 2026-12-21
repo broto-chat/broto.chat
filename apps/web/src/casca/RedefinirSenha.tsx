@@ -1,12 +1,14 @@
 import { type FormEvent, useState } from 'react'
 import { api, ErroApi } from '../cliente/api'
 import { vai } from '../cliente/rota'
+import { useT } from '../comum/i18n'
 import { useVoltaNoEndereco } from '../ganchos/endereco'
 import { Botao, Campo } from '../primitivas/base'
 import { CartaoEntrada, TrioEntrada } from '../primitivas/CartaoEntrada'
 import { erroDaSenhaNova, textoDaEspera, tokenDoHash } from './senhaEsquecida'
 
 export function RedefinirSenha() {
+  const { t } = useT()
   const [token] = useState(() => tokenDoHash(location.hash))
   const [senha, setSenha] = useState('')
   const [repete, setRepete] = useState('')
@@ -41,34 +43,33 @@ export function RedefinirSenha() {
     <CartaoEntrada
       passo="esqueci"
       cabecalho={<TrioEntrada expressao="heureux" ocupado={ocupado} />}
-      fora="Cada agente com o próprio computador. Senhas no cofre. O que precisa de você, num lugar só."
+      fora={t('shell.signIn.tagline')}
     >
       <form className="entrada-form" onSubmit={envia}>
         {feito ? (
           <>
-            <h1>Senha nova criada</h1>
+            <h1>{t('shell.reset.done.title')}</h1>
             <p className="entrada-suave" role="status">
-              Pronto. Entre com a senha nova. Quem estava dentro com a senha antiga saiu de todos os
-              navegadores.
+              {t('shell.reset.done.text')}
             </p>
             <Botao tipo="principal" type="button" className="entrada-botao" onClick={entrar}>
-              Entrar
+              {t('shell.signIn.submit')}
             </Botao>
           </>
         ) : venceu || !token ? (
           <>
-            <h1>Esse link não vale mais</h1>
+            <h1>{t('shell.reset.expired.title')}</h1>
             <p className="entrada-suave" role="alert">
-              Esse link venceu ou já foi usado. Peça outro.
+              {t('shell.reset.expired.text')}
             </p>
             <Botao tipo="principal" type="button" className="entrada-botao" onClick={entrar}>
-              Pedir outro link
+              {t('shell.reset.expired.action')}
             </Botao>
           </>
         ) : (
           <>
-            <h1>Criar senha nova</h1>
-            <Campo rotulo="Senha nova" dica="Pelo menos 8 caracteres.">
+            <h1>{t('shell.reset.title')}</h1>
+            <Campo rotulo={t('shell.reset.newPassword')} dica={t('shell.signIn.passwordHint')}>
               <input
                 type="password"
                 value={senha}
@@ -79,7 +80,7 @@ export function RedefinirSenha() {
                 autoComplete="new-password"
               />
             </Campo>
-            <Campo rotulo="Repita a senha">
+            <Campo rotulo={t('shell.reset.repeat')}>
               <input
                 type="password"
                 value={repete}
@@ -94,7 +95,7 @@ export function RedefinirSenha() {
               </p>
             )}
             <Botao tipo="principal" type="submit" disabled={ocupado} className="entrada-botao">
-              Criar senha
+              {t('shell.reset.create')}
             </Botao>
           </>
         )}

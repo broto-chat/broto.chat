@@ -1,4 +1,11 @@
-import { criaTradutor, type Idioma, idiomaDaTela, type Parametros, primeiroIdiomaDaTela } from '@broto/tipos'
+import {
+  criaTradutor,
+  type Idioma,
+  idiomaDaTela,
+  type Parametros,
+  primeiroIdiomaDaTela,
+  registraTradutor,
+} from '@broto/tipos'
 import { pega, useEstado } from '../cliente/store'
 import { en } from './i18n/catalogos/en'
 import { ptBR } from './i18n/catalogos/pt-BR'
@@ -26,6 +33,12 @@ export const idiomaAtual = (): Idioma => escolhido(pega().conta?.pessoa?.idioma)
 export function t(chave: Chave, parametros?: Parametros) {
   return tradutorDe(idiomaAtual()).t(chave, parametros)
 }
+
+export function plural(chave: string, n: number, parametros?: Parametros) {
+  return tradutorDe(idiomaAtual()).plural(chave, n, parametros)
+}
+
+registraTradutor({ t: (chave, parametros) => t(chave as Chave, parametros), plural, idioma: idiomaAtual })
 
 export function useT() {
   const idioma = useEstado((e) => e.conta?.pessoa?.idioma)

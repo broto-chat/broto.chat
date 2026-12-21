@@ -1,4 +1,4 @@
-import { SEGURAR_MIN_MS } from '@broto/tipos'
+import { localeDaTela, SEGURAR_MIN_MS, traduz } from '@broto/tipos'
 import { type KeyboardEvent, useId, useRef, useState } from 'react'
 import { useEspera } from '../ganchos/espera'
 import { useQuandoMuda } from '../ganchos/quandoMuda'
@@ -21,6 +21,7 @@ export interface ComoAprovou {
 
 function gerundio(verbo: string) {
   const v = verbo.trim()
+  if (localeDaTela() !== 'pt-BR') return `${v.replace(/e$/i, '')}ing`
   const m = /^(.*?)(ar|er|ir)$/i.exec(v)
   if (!m) return v
   const fim = m[2]?.toLowerCase()
@@ -28,12 +29,12 @@ function gerundio(verbo: string) {
 }
 
 export function textoDecidido(quem?: QuemDecidiu) {
-  const quando = quem?.em ? `, às ${hora(quem.em)}` : ''
+  const quando = quem?.em ? traduz('ui.approve.at', { time: hora(quem.em) }) : ''
   if (quem?.porVoce) {
-    return `${quem.resultado === 'recusada' ? 'Recusado' : 'Aprovado'} por você${quando}`
+    return `${quem.resultado === 'recusada' ? traduz('ui.approve.refusedByYou') : traduz('ui.approve.approvedByYou')}${quando}`
   }
-  if (quem?.nome) return `Já decidido por ${quem.nome}${quando}`
-  return `Já decidido${quando}`
+  if (quem?.nome) return `${traduz('ui.approve.decidedBy', { name: quem.nome })}${quando}`
+  return `${traduz('ui.approve.decided')}${quando}`
 }
 
 export function BotaoAprovar({
@@ -45,7 +46,7 @@ export function BotaoAprovar({
   decidiu,
   tipo = 'principal',
   className = '',
-  children = 'Aprovar',
+  children,
 }: {
   irreversivel?: boolean | undefined
   onAprova: (como: ComoAprovou) => void
@@ -57,6 +58,7 @@ export function BotaoAprovar({
   className?: string
   children?: string
 }) {
+  const rotuloBase = children ?? traduz('ui.approve.label')
   const idAjuda = useId()
   const idErro = useId()
   const [segurando, setSegurando] = useState(false)
@@ -100,13 +102,13 @@ export function BotaoAprovar({
   }
 
   const tamanho = pequeno ? 14 : 16
-  const verbo = children.toLowerCase()
+  const verbo = rotuloBase.toLowerCase()
   const classe = `botao botao-${tipo} ${pequeno ? 'botao-p' : ''} ${className}`
   const linhaErro = errou ? (
     <span id={idErro} className="erro-texto segurar-erro" role="alert">
       {irreversivel
-        ? `Não deu para ${verbo}. Segure de novo para tentar.`
-        : `Não deu para ${verbo}. Toque de novo para tentar.`}
+        ? traduz('ui.approve.failedHold', { verb: verbo })
+        : traduz('ui.approve.failedTap', { verb: verbo })}
     </span>
   ) : null
 
@@ -134,7 +136,7 @@ export function BotaoAprovar({
       ))}
     </span>
   )
-  const rotuloEnviando = `${gerundio(children)}…`
+  const rotuloEnviando = children ? `${gerundio(children)}…` : traduz('ui.approve.sending')
 
   if (!irreversivel) {
     const botao = (
@@ -152,7 +154,7 @@ export function BotaoAprovar({
         }}
       >
         <Icone nome="ok" tamanho={tamanho} />
-        {rotulos(enviando ? rotuloEnviando : children, [children, rotuloEnviando])}
+        {rotulos(enviando ? rotuloEnviando : rotuloBase, [rotuloBase, rotuloEnviando])}
       </button>
     )
     if (!linhaErro) return botao
@@ -170,7 +172,7 @@ export function BotaoAprovar({
       if (!e.repeat) comeca('segurar_teclado')
     } else solta()
   }
-  const rotuloNormal = `Segurar para ${verbo}`
+  const rotuloNormal = traduz('ui.approve.holdTo', { verb: verbo })
   return (
     <span className="segurar-bloco">
       <button
@@ -194,9 +196,9 @@ export function BotaoAprovar({
       >
         <span className="segurar-barra" aria-hidden="true" />
         <Icone nome="ok" tamanho={tamanho} />
-        {rotulos(enviando ? rotuloEnviando : segurando ? 'Segure…' : rotuloNormal, [
+        {rotulos(enviando ? rotuloEnviando : segurando ? traduz('ui.approve.holding') : rotuloNormal, [
           rotuloNormal,
-          'Segure…',
+          traduz('ui.approve.holding'),
           rotuloEnviando,
         ])}
       </button>
@@ -205,7 +207,7 @@ export function BotaoAprovar({
         className={dica && !enviando && !errou ? 'segurar-dica pequeno' : 'so-leitor'}
         role="status"
       >
-        Esta ação não volta. Segure por 1 segundo.
+        {traduz('ui.approve.irreversible')}
       </span>
       {linhaErro}
     </span>

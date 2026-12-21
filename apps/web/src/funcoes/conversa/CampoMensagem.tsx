@@ -3,7 +3,7 @@ import { type Agente, tamanhoLegivel } from '@broto/tipos'
 import { Fragment, type KeyboardEvent, useRef, useState } from 'react'
 import { useEstado } from '../../cliente/store'
 import { ouve, useDitadoNoCampo } from '../../comum/BotaoDitar'
-import { SEM_SOM } from '../../comum/ditadoAoVivo'
+import { semSom } from '../../comum/ditadoAoVivo'
 import { useAvisoDeDigitacao, useDigitacao } from '../../ganchos/digitacao'
 import { useAlturaDoTexto } from '../../ganchos/dom'
 import { useQuandoMuda } from '../../ganchos/quandoMuda'
@@ -163,7 +163,7 @@ export function CampoMensagem({
     setErro('')
     const g = await gravador.para()
     if (!g) {
-      setErro(SEM_SOM)
+      setErro(semSom())
       return
     }
     if (g.duracaoMs < 700) {

@@ -12,6 +12,7 @@ import { api } from '../cliente/api'
 import { vai } from '../cliente/rota'
 import { pega } from '../cliente/store'
 import { avisa, avisaErro } from '../primitivas/Avisos'
+import { plural, t } from './i18n'
 
 export function meuContexto(p: Painel, eu: string): ContextoPermissao {
   const m = p.membros.find((x) => x.id === eu)
@@ -33,8 +34,8 @@ export const cuidaDe = (p: Painel, a: Agente) => quemCuida(a, p.setores)
 
 export const nomePessoa = (p: Painel, id: string | null | undefined, eu?: string) => {
   if (!id) return null
-  if (id === eu) return 'você'
-  return p.membros.find((m) => m.id === id)?.nome ?? 'alguém que saiu'
+  if (id === eu) return t('common.team.you')
+  return p.membros.find((m) => m.id === id)?.nome ?? t('common.team.someoneLeft')
 }
 
 export async function conversaCom(a: Agente) {
@@ -80,7 +81,10 @@ export async function mudaEmLote(
     }
     if (r.recusados.length)
       avisa(
-        `${juntaNomes(r.recusados.map((x) => x.nome))} ${r.recusados.length === 1 ? 'ficou' : 'ficaram'} como estava: ${r.recusados[0]?.motivo}.`,
+        plural('common.team.refused', r.recusados.length, {
+          names: juntaNomes(r.recusados.map((x) => x.nome)),
+          reason: r.recusados[0]?.motivo ?? '',
+        }),
         { erro: true },
       )
     return r
@@ -91,8 +95,9 @@ export async function mudaEmLote(
 
 export function juntaNomes(nomes: string[]) {
   if (nomes.length <= 1) return nomes[0] ?? ''
-  if (nomes.length > 3) return `${nomes.slice(0, 2).join(', ')} e mais ${nomes.length - 2}`
-  return `${nomes.slice(0, -1).join(', ')} e ${nomes.at(-1)}`
+  if (nomes.length > 3)
+    return t('common.team.andMore', { names: nomes.slice(0, 2).join(', '), n: nomes.length - 2 })
+  return t('common.team.and', { names: nomes.slice(0, -1).join(', '), last: nomes.at(-1) ?? '' })
 }
 
 export interface No {

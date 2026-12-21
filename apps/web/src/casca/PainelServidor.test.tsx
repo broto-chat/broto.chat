@@ -22,9 +22,9 @@ describe('painel do servidor no login', () => {
     expect(h).toContain('broto.chat 0.2.0')
     expect(h).toContain('Online')
     expect(h).toContain('localhost:3000')
-    expect(h).toContain('Público')
+    expect(h).toContain('Public')
     expect(h).toContain('https://x.dev')
-    expect(h).toContain('Navegador')
+    expect(h).toContain('Browser')
   })
 
   test('público igual ao endereço da página não repete', () => {
@@ -35,7 +35,7 @@ describe('painel do servidor no login', () => {
         noApp={false}
       />,
     )
-    expect(h).not.toContain('Público')
+    expect(h).not.toContain('Public')
   })
 
   test('público null mostra só o endereço da página', () => {
@@ -44,25 +44,25 @@ describe('painel do servidor no login', () => {
     )
     expect(h).toContain('Online')
     expect(h).toContain('localhost:3000')
-    expect(h).not.toContain('Público')
+    expect(h).not.toContain('Public')
     expect(h).not.toContain('null')
   })
 
   test('verificando, sem endereço, mostra Este computador', () => {
     const h = renderToStaticMarkup(<PainelServidorVista estado={{ tipo: 'carregando' }} endereco="" noApp />)
-    expect(h).toContain('Verificando…')
+    expect(h).toContain('Checking…')
     expect(h).not.toContain('Online')
     expect(h).toContain('endereco suave')
-    expect(h).toContain('>Este computador<')
+    expect(h).toContain('>This computer<')
   })
 
   test('sem resposta e no app', () => {
     const h = renderToStaticMarkup(
       <PainelServidorVista estado={{ tipo: 'fora' }} endereco="localhost:3000" noApp />,
     )
-    expect(h).toContain('Sem resposta')
+    expect(h).toContain('No answer')
     expect(h).toContain('localhost:3000')
-    expect(h).toContain('Este computador (app)')
+    expect(h).toContain('This computer (app)')
   })
 
   test('resposta sem app (proxy com HTML) não vira Online', () => {
@@ -70,7 +70,7 @@ describe('painel do servidor no login', () => {
     const h = renderToStaticMarkup(
       <PainelServidorVista estado={{ tipo: 'ok', info: lixo }} endereco="x.dev" noApp={false} />,
     )
-    expect(h).toContain('Sem resposta')
+    expect(h).toContain('No answer')
     expect(h).not.toContain('Online')
     expect(h).not.toContain('undefined')
   })

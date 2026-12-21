@@ -47,3 +47,22 @@ export function criaTradutor<K extends string>(
   }
   return { t: texto, plural }
 }
+
+export interface Tradutor {
+  t: (chave: string, parametros?: Parametros) => string
+  plural: (chave: string, n: number, parametros?: Parametros) => string
+  idioma: () => Idioma
+}
+
+let ativo: Tradutor | null = null
+
+export const registraTradutor = (tradutor: Tradutor) => {
+  ativo = tradutor
+}
+
+export const traduz = (chave: string, parametros?: Parametros) => (ativo ? ativo.t(chave, parametros) : chave)
+
+export const traduzPlural = (chave: string, n: number, parametros?: Parametros) =>
+  ativo ? ativo.plural(chave, n, parametros) : chave
+
+export const localeDaTela = (): Idioma => ativo?.idioma() ?? 'en'

@@ -44,7 +44,7 @@ export function zeladoriaDeExemplo(
         'z1',
         'tarefa_esquecida',
         'perguntado',
-        'a tarefa #12 está em revisão há 4 dias e ninguém olhou',
+        'task #12 has been in review for 4 days and nobody looked at it',
         null,
         b,
       ),
@@ -52,18 +52,11 @@ export function zeladoriaDeExemplo(
         'z2',
         'tarefa_parada',
         'cutucado',
-        'a tarefa #9 está em andamento há 8 horas sem trabalho rodando: o último trabalho falhou',
+        'task #9 has been in progress for 8 hours with no work running: the last job failed',
         agora + 16 * HORA,
         b,
       ),
-      achado(
-        'z3',
-        'cerebro',
-        'adiado',
-        'o cérebro do time tem 2 nota(s) vencida(s)',
-        agora + 9 * 24 * HORA,
-        null,
-      ),
+      achado('z3', 'cerebro', 'adiado', 'the team brain has 2 expired note(s)', agora + 9 * 24 * HORA, null),
     ],
     pastas: [
       {
@@ -88,8 +81,11 @@ export function zeladoriaDeExemplo(
       },
     ],
     feitos: [
-      { em: agora - 3 * HORA, resumo: 'A zeladoria limpou 4 cópia(s) de trabalho, 6 ramo(s) já no remoto' },
-      { em: agora - 27 * HORA, resumo: 'A zeladoria limpou 1 clone(s) sem uso (2,4 GB)' },
+      {
+        em: agora - 3 * HORA,
+        resumo: 'Housekeeping cleaned 4 work copies and 6 branches already on the remote',
+      },
+      { em: agora - 27 * HORA, resumo: 'Housekeeping cleaned 1 unused clone (2.4 GB)' },
     ],
   }
 }

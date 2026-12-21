@@ -31,8 +31,8 @@ const NUVENS_DEMO = [
     nome: 'DigitalOcean',
     chave: 'DIGITALOCEAN_TOKEN',
     regioes: [
-      { id: 'nyc3', nome: 'Nova York' },
-      { id: 'sfo3', nome: 'São Francisco' },
+      { id: 'nyc3', nome: 'New York' },
+      { id: 'sfo3', nome: 'San Francisco' },
       { id: 'fra1', nome: 'Frankfurt' },
     ],
     tamanhos: [
@@ -45,7 +45,7 @@ const NUVENS_DEMO = [
     nome: 'Hetzner',
     chave: 'HCLOUD_TOKEN',
     regioes: [
-      { id: 'ash', nome: 'Ashburn (EUA)' },
+      { id: 'ash', nome: 'Ashburn (USA)' },
       { id: 'nbg1', nome: 'Nuremberg' },
     ],
     tamanhos: [
@@ -73,10 +73,10 @@ export function rotas(p: Pedido): Resposta | undefined {
       if (!r3) {
         if (m === 'POST' && b.tipo === 'nuvem') {
           const n = NUVENS_DEMO.find((x) => x.id === b.provedor)
-          if (!n) throw new ErroPedido(400, 'Escolha o provedor de nuvem.')
+          if (!n) throw new ErroPedido(400, 'Choose the cloud provider.')
           if (!cofre.some((c) => c.nome === n.chave))
-            throw new ErroPedido(400, `Guarde a chave da API em ${n.chave} no cofre antes.`)
-          const mq = criaMaquinaDemo(String(b.nome ?? '').trim() || `VPS na ${n.nome}`, 'nuvem', false)
+            throw new ErroPedido(400, `Store the API key as ${n.chave} in the vault first.`)
+          const mq = criaMaquinaDemo(String(b.nome ?? '').trim() || `VPS on ${n.nome}`, 'nuvem', false)
           mq.nuvem = {
             provedor: n.id,
             idExterno: String(Math.floor(Math.random() * 9e8)),
@@ -111,7 +111,7 @@ export function rotas(p: Pedido): Resposta | undefined {
         }
         if (m === 'POST') {
           const tipo = String(b.tipo ?? 'conectada') as Maquina['tipo']
-          const mq = criaMaquinaDemo(String(b.nome ?? '').trim() || 'Nova máquina', tipo, tipo === 'servidor')
+          const mq = criaMaquinaDemo(String(b.nome ?? '').trim() || 'New machine', tipo, tipo === 'servidor')
           avisa({ tipo: 'maquina', maquina: mq })
           const token = `bm_${Math.random().toString(36).slice(2, 14)}`
           return [
@@ -132,7 +132,7 @@ export function rotas(p: Pedido): Resposta | undefined {
         const t = agora()
         const atual = {
           conversaId: null,
-          conversaTitulo: 'Revisar o PR 149',
+          conversaTitulo: 'Review PR 149',
           agenteId: r5,
           em: t - 4_000,
           acoes: 6,
@@ -145,7 +145,7 @@ export function rotas(p: Pedido): Resposta | undefined {
         return [200, estadoTelaDemo(mq.id, r5)]
       }
       if (r4 === 'saude') {
-        if (mq.estado !== 'ligada') throw new ErroPedido(409, 'A máquina está desligada.')
+        if (mq.estado !== 'ligada') throw new ErroPedido(409, 'The machine is off.')
         const total = mq.sistema?.memoriaMb ?? 8192
         const ativos = agentes.filter((a) => a.maquinaId === mq.id && a.estado !== 'parado').length
         return [
@@ -163,7 +163,7 @@ export function rotas(p: Pedido): Resposta | undefined {
       if (r4 === 'reiniciar') {
         registra(
           'maquina.reiniciada',
-          `Reiniciou ${mq.nome}`,
+          `Restarted ${mq.nome}`,
           { tipo: 'pessoa', id: eu.id },
           { maquinaId: mq.id },
         )
@@ -172,13 +172,13 @@ export function rotas(p: Pedido): Resposta | undefined {
       if (r4 === 'registro') {
         const dela = agentes.filter((a) => a.maquinaId === mq.id)
         const acoes: [string, Ordem['tipo'], number][] = [
-          ['Abriu github.com/broto-chat/broto/pulls', 'navegador', 4],
-          ['Leu a página', 'pagina', 5],
-          ['Clicou em "Files changed"', 'pagina', 7],
-          ['Rodou: bun test', 'exec', 22],
-          ['Rodou: git status', 'exec', 31],
-          ['Apertou ctrl+l', 'teclado', 48],
-          ['Digitou 24 caracteres', 'teclado', 49],
+          ['Opened github.com/broto-chat/broto/pulls', 'navegador', 4],
+          ['Read the page', 'pagina', 5],
+          ['Clicked "Files changed"', 'pagina', 7],
+          ['Ran: bun test', 'exec', 22],
+          ['Ran: git status', 'exec', 31],
+          ['Pressed ctrl+l', 'teclado', 48],
+          ['Typed 24 characters', 'teclado', 49],
         ]
         return [
           200,

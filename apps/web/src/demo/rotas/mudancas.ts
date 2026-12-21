@@ -39,7 +39,7 @@ function desfazEquipeDemo(mu: Mudanca) {
       if (typeof mu.antes.ligada === 'boolean') cx.estado = mu.antes.ligada ? 'ligada' : 'desligada'
       avisa({ tipo: 'conexao', conexao: cx })
     }
-  } else throw new ErroPedido(409, 'Na demonstração isto só vale na versão instalada.')
+  } else throw new ErroPedido(409, 'In the demo this only works in the installed version.')
   avisa({ tipo: 'membros' })
 }
 
@@ -54,7 +54,7 @@ export function rotas(p: Pedido): Resposta | undefined {
       }
       const mu = exige(mudancasDemo.find((x) => x.id === r3))
       if (r4 === 'desfazer' && m === 'POST') {
-        if (mu.desfeitaEm) throw new ErroPedido(409, 'Esta mudança já foi desfeita.')
+        if (mu.desfeitaEm) throw new ErroPedido(409, 'This change has already been undone.')
         const volta: Mudanca = {
           ...mu,
           id: novoId('mu'),
@@ -64,7 +64,7 @@ export function rotas(p: Pedido): Resposta | undefined {
           antes: mu.depois,
           depois: mu.antes ?? { arquivado: true },
           propostaId: null,
-          motivo: 'desfez pela tela',
+          motivo: 'undone from the screen',
           criadoEm: agora(),
         }
         const a = mu.alvoTipo === 'agente' ? agente(mu.alvoId) : undefined
@@ -88,7 +88,7 @@ export function rotas(p: Pedido): Resposta | undefined {
     case 'propostas': {
       if (!r3 && m === 'GET') return [200, propostasDemo]
       const pr = exige(propostasDemo.find((x) => x.id === r3))
-      if (pr.estado !== 'aberta') throw new ErroPedido(409, 'Esta proposta já foi decidida.')
+      if (pr.estado !== 'aberta') throw new ErroPedido(409, 'This proposal has already been decided.')
       if (r4 === 'aplicar' && m === 'POST') {
         for (const item of pr.itens) aplicaDemo(item, { tipo: 'pessoa', id: eu.id }, pr.id, pr.titulo)
         Object.assign(pr, { estado: 'aplicada', decididaPor: eu.id, decididaEm: agora() })

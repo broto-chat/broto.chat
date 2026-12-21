@@ -16,7 +16,7 @@ function confereDemo(b: Record<string, unknown>) {
     [b.titulo, b.resumo, b.corpo].filter((x) => typeof x === 'string').join('\n'),
     ws.ajustes.cerebro.nuncaGuardar,
   )
-  if (motivos.length) throw new ErroPedido(400, `Não dá para guardar: ${motivos.join('; ')}.`)
+  if (motivos.length) throw new ErroPedido(400, `Cannot save: ${motivos.join('; ')}.`)
 }
 
 export function rotas(p: Pedido): Resposta | undefined {
@@ -28,7 +28,7 @@ export function rotas(p: Pedido): Resposta | undefined {
       if (!r3) {
         if (m === 'POST') {
           const titulo = String(b.titulo ?? '').trim()
-          if (!titulo) throw new ErroPedido(400, 'falta o título')
+          if (!titulo) throw new ErroPedido(400, 'missing title')
           confereDemo(b)
           const p = criaPagina(
             titulo,
@@ -41,7 +41,7 @@ export function rotas(p: Pedido): Resposta | undefined {
               setorId: (b.setorId as string | null | undefined) ?? null,
             },
           )
-          registra('wiki.criada', `Registrou ${p.titulo} no cérebro`, { tipo: 'pessoa', id: eu.id })
+          registra('wiki.criada', `Saved ${p.titulo} to the Brain`, { tipo: 'pessoa', id: eu.id })
           avisa({ tipo: 'pagina', pagina: p })
           return [201, p]
         }
@@ -66,10 +66,10 @@ export function rotas(p: Pedido): Resposta | undefined {
               editorId: eu.id,
             })
           p.proposta = null
-        } else throw new ErroPedido(409, 'Não há nada para revisar nesta nota.')
+        } else throw new ErroPedido(409, 'There is nothing to review in this note.')
         registra(
           aceita ? 'cerebro.aceito' : 'cerebro.descartado',
-          `${aceita ? 'Aceitou' : 'Descartou'} a sugestão em "${p.titulo}"`,
+          `${aceita ? 'Accepted' : 'Discarded'} the suggestion on "${p.titulo}"`,
           {
             tipo: 'pessoa',
             id: eu.id,
@@ -93,9 +93,9 @@ export function rotas(p: Pedido): Resposta | undefined {
         const novo = b as Partial<PaginaWiki>
         if (novo.slug !== undefined) {
           const s = nomeDeSlug(novo.slug)
-          if (!s) throw new ErroPedido(400, 'Endereço inválido.')
+          if (!s) throw new ErroPedido(400, 'Invalid address.')
           if (s !== p.slug && paginas.some((x) => x.slug === s))
-            throw new ErroPedido(409, `Já existe a página ${s}.`)
+            throw new ErroPedido(409, `The page ${s} already exists.`)
           p.slug = s
         }
         if (novo.titulo !== undefined) p.titulo = String(novo.titulo).trim() || p.titulo
@@ -177,7 +177,7 @@ export function rotas(p: Pedido): Resposta | undefined {
         }
         ordenaPaginas()
         for (const x of paginas) avisa({ tipo: 'pagina', pagina: x })
-        registra('cerebro.importado', `Importou ${criadas + atualizadas} notas para o cérebro`, {
+        registra('cerebro.importado', `Imported ${criadas + atualizadas} notes into the Brain`, {
           tipo: 'pessoa',
           id: eu.id,
         })

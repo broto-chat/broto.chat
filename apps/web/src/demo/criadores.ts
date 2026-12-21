@@ -369,11 +369,11 @@ export const comDescricao = (r: Rotina) => ({
   ...r,
   descricao:
     r.gatilho === 'webhook'
-      ? 'quando chamarem o endereço'
+      ? 'when the address is called'
       : r.gatilho === 'github'
         ? descreveQuandoGithub(r.quando)
         : r.quando === 'uma vez'
-          ? 'uma vez'
+          ? 'once'
           : descreve(r.quando),
 })
 

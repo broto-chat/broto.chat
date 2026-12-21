@@ -6,9 +6,9 @@ const acoesDemo: AcaoDeReuniao[] = [
   {
     id: 'acao-1',
     reuniaoId: 'reuniao-1',
-    texto: 'rascunho do anúncio',
+    texto: 'announcement draft',
     dono: 'Seiva',
-    prazo: 'quarta',
+    prazo: 'Wednesday',
     feita: false,
     tarefaId: null,
     criadaEm: 0,
@@ -16,9 +16,9 @@ const acoesDemo: AcaoDeReuniao[] = [
   {
     id: 'acao-2',
     reuniaoId: 'reuniao-1',
-    texto: 'revisão final da versão',
+    texto: 'final review of the release',
     dono: 'Beto',
-    prazo: 'quarta',
+    prazo: 'Wednesday',
     feita: false,
     tarefaId: null,
     criadaEm: 0,
@@ -26,9 +26,9 @@ const acoesDemo: AcaoDeReuniao[] = [
   {
     id: 'acao-3',
     reuniaoId: 'reuniao-1',
-    texto: 'aprovar o texto',
-    dono: 'Você',
-    prazo: 'quinta, 9h',
+    texto: 'approve the text',
+    dono: 'You',
+    prazo: 'Thursday, 9am',
     feita: true,
     tarefaId: null,
     criadaEm: 0,
@@ -38,9 +38,9 @@ const acoesDemo: AcaoDeReuniao[] = [
 const agendaDemo = { conectada: true, avisou: false }
 
 const FRASES_DEMO = [
-  'Então fica combinado assim para a próxima semana.',
-  'Eu posso cuidar dessa parte até sexta.',
-  'Vale a gente olhar os números antes de decidir.',
+  'So it is settled like this for next week.',
+  'I can take care of that part by Friday.',
+  'We should look at the numbers before deciding.',
 ]
 
 export function rotas(p: Pedido): Resposta | undefined {
@@ -61,13 +61,14 @@ export function rotas(p: Pedido): Resposta | undefined {
         return [
           200,
           {
-            abertura: 'O lançamento ficou para quinta, às 10h: hoje é conferir se a revisão de quarta saiu.',
+            abertura:
+              "The launch was set for Thursday at 10am: today is about checking that Wednesday's review is done.",
             pontos: [
-              'Seiva ficou de mandar o rascunho do anúncio até quarta.',
-              'Beto faz a revisão final da versão.',
-              'Pergunte se o app de celular entra junto ou depois.',
+              'Seiva is to send the announcement draft by Wednesday.',
+              'Beto does the final review of the release.',
+              'Ask whether the mobile app ships together or later.',
             ],
-            de: [{ id: 'reuniao-1', titulo: 'Planejamento do lançamento', inicio: agora() - DIA }],
+            de: [{ id: 'reuniao-1', titulo: 'Launch planning', inicio: agora() - DIA }],
           },
         ]
       const daqui = (min: number) => Math.round((agora() + min * 60_000) / 300_000) * 300_000
@@ -91,9 +92,9 @@ export function rotas(p: Pedido): Resposta | undefined {
       })
       const eventos = agendaDemo.conectada
         ? [
-            ev('demo-daily', 'Daily do produto', 3, 15, 'https://meet.google.com/abc-defg-hij', 6),
-            ev('demo-1a1', '1:1 com o Beto', 90, 30, 'https://acme.zoom.us/j/123456', 2),
-            ev('demo-review', 'Revisão do lançamento', 240, 60, null, 4),
+            ev('demo-daily', 'Product daily', 3, 15, 'https://meet.google.com/abc-defg-hij', 6),
+            ev('demo-1a1', '1:1 with Beto', 90, 30, 'https://acme.zoom.us/j/123456', 2),
+            ev('demo-review', 'Launch review', 240, 60, null, 4),
           ]
         : []
       if (eventos[0] && !agendaDemo.avisou) {
@@ -120,7 +121,7 @@ export function rotas(p: Pedido): Resposta | undefined {
             id: `reuniao-${reunioesDemo.length + 1}`,
             workspaceId: ws.id,
             pessoaId: eu.id,
-            titulo: String(b.titulo ?? 'Reunião'),
+            titulo: String(b.titulo ?? 'Meeting'),
             notasInicio: '',
             serie: null,
             inicio: agora(),
@@ -140,19 +141,16 @@ export function rotas(p: Pedido): Resposta | undefined {
         return [200, reunioesDemo]
       }
       const resposta = (pergunta: string) =>
-        /tarefa|prometi|passos/i.test(pergunta)
-          ? '- [ ] Seiva: rascunho do anúncio (quarta)\n- [ ] Beto: revisão final da versão (quarta)\n- [ ] Você: aprovar o texto (quinta, 9h)'
+        /tarefa|prometi|passos|task|promise|steps/i.test(pergunta)
+          ? '- [ ] Seiva: announcement draft (Wednesday)\n- [ ] Beto: final review of the release (Wednesday)\n- [ ] You: approve the text (Thursday, 9am)'
           : /e-mail|email/i.test(pergunta)
-            ? 'Oi, pessoal,\n\nObrigado pela conversa. Fechamos o lançamento para quinta, às 10h, depois da revisão de quarta. A Seiva rascunha o anúncio, o Beto faz a revisão final e eu aprovo o texto na quinta cedo.\n\nAbraço'
-            : 'Na reunião **Planejamento do lançamento**, ficou decidido lançar na quinta, às 10h, sem esperar o app de celular [0:33].'
+            ? "Hi everyone,\n\nThanks for the conversation. We set the launch for Thursday at 10am, after Wednesday's review. Seiva drafts the announcement, Beto does the final review and I approve the text early Thursday.\n\nBest"
+            : 'In the **Launch planning** meeting, it was decided to launch on Thursday at 10am, without waiting for the mobile app [0:33].'
       if (r3 === 'pergunta' && m === 'POST')
         return [200, { pergunta: b.pergunta, resposta: resposta(String(b.pergunta)) }]
       if (r3 === 'acoes') {
         if (!r4)
-          return [
-            200,
-            acoesDemo.filter((a) => !a.feita).map((a) => ({ ...a, titulo: 'Planejamento do lançamento' })),
-          ]
+          return [200, acoesDemo.filter((a) => !a.feita).map((a) => ({ ...a, titulo: 'Launch planning' }))]
         const a = exige(acoesDemo.find((x) => x.id === r4))
         if (r5 === 'tarefa') {
           a.tarefaId = a.tarefaId ?? `tarefa-${a.id}`
@@ -187,7 +185,7 @@ export function rotas(p: Pedido): Resposta | undefined {
         ]
       }
       if (r4 === 'trechos') {
-        if (r.estado !== 'gravando') throw new ErroPedido(409, 'Esta reunião já terminou.')
+        if (r.estado !== 'gravando') throw new ErroPedido(409, 'This meeting has already ended.')
         const n = trechosDemo.filter((t) => t.reuniaoId === r.id).length
         const t: TrechoReuniao = {
           id: `t-${r.id}-${n}`,
@@ -209,7 +207,7 @@ export function rotas(p: Pedido): Resposta | undefined {
           return [200, r]
         }
         r.estado = 'pronta'
-        r.resumo = `${r.notas.trim() ? `### Suas notas\n${r.notas.trim()}\n\n` : ''}_Resumo da demonstração: ligue um provedor em Ajustes › IA e uso para as decisões e os próximos passos._`
+        r.resumo = `${r.notas.trim() ? `### Your notes\n${r.notas.trim()}\n\n` : ''}_Demo summary: connect a provider in Settings › AI and usage to get the decisions and next steps._`
         avisa({ tipo: 'reuniao', reuniao: r })
         return [200, r]
       }

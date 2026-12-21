@@ -88,7 +88,7 @@ export async function roda(e: Execucao) {
   const a = agente(e.agenteId)
   if (!a || paradas.has(e.id)) return
   if (a.pausado) {
-    const erro = `${a.nome} está pausado. Volte a ligar no perfil dele para continuar.`
+    const erro = `${a.nome} is paused. Turn them back on in their profile to continue.`
     salva(e, { estado: 'falhou', erro })
     posta(e, a, '', [{ tipo: 'erro', texto: erro }])
     return
@@ -109,12 +109,12 @@ export async function roda(e: Execucao) {
   const veredito = plano.aprova ? vereditoDemo(a, plano.aprova) : null
   if (plano.aprova && veredito?.decisao === 'negar') {
     salva(e, {
-      passos: [...e.passos, { texto: `${plano.aprova.titulo} (bloqueado)`, estado: 'falhou', em: agora() }],
+      passos: [...e.passos, { texto: `${plano.aprova.titulo} (blocked)`, estado: 'falhou', em: agora() }],
     })
     termina(
       e,
       a,
-      `Não fiz: ${veredito.motivo}. Se precisar, peça a quem cuida da autonomia para mudar a regra.`,
+      `I did not do it: ${veredito.motivo}. If you need it, ask whoever manages autonomy to change the rule.`,
       [],
     )
     return
@@ -139,13 +139,13 @@ export async function roda(e: Execucao) {
     salva(e, {
       passos: [
         ...e.passos,
-        { texto: `${plano.aprova.titulo} (barrado pelo verificador)`, estado: 'falhou', em: agora() },
+        { texto: `${plano.aprova.titulo} (blocked by the checker)`, estado: 'falhou', em: agora() },
       ],
     })
     termina(
       e,
       a,
-      `O verificador do modo automático barrou "${plano.aprova.titulo}": ${verificado.motivo}. Não achei outro caminho seguro; se essa ação é mesmo o que você quer, me diga com essas palavras.`,
+      `The automatic mode checker blocked "${plano.aprova.titulo}": ${verificado.motivo}. I did not find another safe way; if that action is really what you want, tell me in those words.`,
       [],
     )
     return
@@ -176,7 +176,7 @@ export async function roda(e: Execucao) {
       estado: 'esperando',
       passos: [...e.passos, { texto: ap.titulo, estado: 'esperando', em: agora() }],
     })
-    posta(e, a, plano.textoAntes ?? 'Preciso do seu ok para continuar.', [
+    posta(e, a, plano.textoAntes ?? 'I need your OK to continue.', [
       { tipo: 'aprovacao', aprovacaoId: ap.id },
     ])
     defineEstado(a, 'esperando', ap.titulo)
@@ -194,7 +194,7 @@ export async function roda(e: Execucao) {
     if (decisao === 'recusada') {
       defineEstado(a, 'pensando', e.titulo)
       await espera(800)
-      termina(e, a, 'Tudo bem, não fiz. Se quiser outro caminho, é só pedir.', [])
+      termina(e, a, 'All right, I did not do it. If you want another way, just ask.', [])
       return
     }
     defineEstado(a, 'trabalhando', plano.aprova.titulo)
@@ -277,7 +277,7 @@ async function delegaDemo(e: Execucao, de: Agente, para: Agente, pedido: string)
     execucaoId: null,
     conversaId: e.conversaId,
     pedido,
-    contexto: `A pessoa pediu: ${e.pedido.slice(0, 200)}`,
+    contexto: `The person asked: ${e.pedido.slice(0, 200)}`,
     espera: true,
     estado: 'enviada',
     resultado: '',
@@ -292,17 +292,17 @@ async function delegaDemo(e: Execucao, de: Agente, para: Agente, pedido: string)
   avisa({ tipo: 'delegacao', delegacao: d })
   salva(e, {
     estado: 'esperando',
-    passos: [...e.passos, { texto: `Pedir a ${para.nome}`, estado: 'esperando', em: agora() }],
+    passos: [...e.passos, { texto: `Ask ${para.nome}`, estado: 'esperando', em: agora() }],
   })
-  posta(e, de, `Vou pedir a ${para.nome}, que cuida disso, e sigo com a resposta.`, [
+  posta(e, de, `I will ask ${para.nome}, who handles this, and continue with the answer.`, [
     { tipo: 'delegacao', delegacaoId: d.id },
   ])
-  defineEstado(de, 'trabalhando', `Esperando ${para.nome}`)
+  defineEstado(de, 'trabalhando', `Waiting on ${para.nome}`)
   const x = criaExecucao({
     agenteId: para.id,
     conversaId: e.conversaId,
-    pedido: `${de.nome} pediu: ${pedido}`,
-    titulo: `Pedido de ${de.nome}`,
+    pedido: `${de.nome} asked: ${pedido}`,
+    titulo: `Request from ${de.nome}`,
   })
   x.delegacaoId = d.id
   Object.assign(d, { execucaoId: x.id })
@@ -325,8 +325,8 @@ async function delegaDemo(e: Execucao, de: Agente, para: Agente, pedido: string)
     e,
     de,
     fim.estado === 'concluida'
-      ? `${para.nome} respondeu. Em resumo: ${fim.resultado.split('\n')[0]?.slice(0, 240) ?? ''}`
-      : `${para.nome} não conseguiu (${fim.erro ?? fim.estado}). Quer que eu tente de outro jeito?`,
+      ? `${para.nome} replied. In short: ${fim.resultado.split('\n')[0]?.slice(0, 240) ?? ''}`
+      : `${para.nome} could not do it (${fim.erro ?? fim.estado}). Want me to try another way?`,
     [],
   )
 }
@@ -349,4 +349,4 @@ export function fechaDelegacaoDemo(e: Execucao, estado: 'concluida' | 'falhou' |
 }
 
 export const hora = (t: number) =>
-  new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+  new Date(t).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })

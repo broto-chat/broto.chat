@@ -17,8 +17,9 @@ export function rotas(p: Pedido): Resposta | undefined {
       const email = String(b.email ?? '')
         .trim()
         .toLowerCase()
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new ErroPedido(400, 'E-mail inválido.')
-      if (pessoas.some((x) => x.email === email)) throw new ErroPedido(409, 'Essa pessoa já está no time.')
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new ErroPedido(400, 'Invalid email.')
+      if (pessoas.some((x) => x.email === email))
+        throw new ErroPedido(409, 'This person is already on the team.')
       const cv: Convite = {
         id: novoId('cv'),
         workspaceId: ws.id,
@@ -30,7 +31,7 @@ export function rotas(p: Pedido): Resposta | undefined {
         aceitoEm: null,
       }
       convites.unshift(cv)
-      registra('pessoa.convidada', `Convidou ${email}`, { tipo: 'pessoa', id: eu.id })
+      registra('pessoa.convidada', `Invited ${email}`, { tipo: 'pessoa', id: eu.id })
       return [201, { convite: cv, link: `${location.origin}/convite/${cv.token}`, enviado: false }]
     }
   }

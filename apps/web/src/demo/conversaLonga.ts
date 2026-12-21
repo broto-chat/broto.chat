@@ -1,16 +1,16 @@
 const FALAS_ANTIGAS = [
-  'Bom dia, time. Hoje o foco é fechar as telas de configurações.',
-  'Subi a correção do composer no celular. Quem puder, testa no iPhone.',
-  'O gasto da semana ficou dentro do limite, com folga.',
-  'Revisei o texto do onboarding e cortei duas frases longas.',
-  'A reunião de quinta mudou para as 15h.',
-  'Deixei as notas da pesquisa com clientes na biblioteca.',
-  'O deploy de ontem passou sem erro. Vou acompanhar os logs hoje.',
-  'Alguém sabe se o beta já tem a lista de convidados final?',
-  'Fechei três tarefas do quadro e abri uma nova para o modo escuro.',
-  'Atualizei a planilha de preços com os números do mês.',
-  'O teste no Android ficou bom, só o teclado cobre o botão de enviar.',
-  'Combinado, sigo com a versão B do anúncio.',
+  'Good morning, team. Today the focus is closing the settings screens.',
+  'I pushed the composer fix for mobile. If you can, test it on the iPhone.',
+  "This week's spend stayed within the limit, with room to spare.",
+  'I reviewed the onboarding copy and cut two long sentences.',
+  "Thursday's meeting moved to 3 pm.",
+  'I left the customer research notes in the library.',
+  "Yesterday's deploy went through without errors. I'll keep an eye on the logs today.",
+  'Does anyone know if the beta already has the final guest list?',
+  'I closed three tasks on the board and opened a new one for dark mode.',
+  "I updated the pricing spreadsheet with this month's numbers.",
+  'The Android test went well, only the keyboard covers the send button.',
+  "Agreed, I'll go ahead with version B of the announcement.",
 ]
 
 export function falasAntigasDoGeral<A>(vozes: readonly [A, ...A[]], dia: number, hora: number, total = 160) {

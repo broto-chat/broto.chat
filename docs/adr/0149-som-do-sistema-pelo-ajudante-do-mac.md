@@ -1,39 +1,39 @@
-# 0149. O som do sistema das reuniões pelo ajudante do Mac, que se refaz sozinho
+# 0149. System sound for meetings through the Mac helper, which rebuilds itself
 
-Data: 17/12/2026 · Estado: aceito
+Date: 17/12/2026 · Status: accepted
 
-## Contexto
+## Context
 
-No app de Mac, o som dos outros na reunião vinha do Chromium, pelo `getDisplayMedia` com áudio de loopback. Ele já usa uma tap do CoreAudio, mas não diz nada do que acontece com ela. Numa gravação real, o som do computador parou aos 41 s, e o microfone continuou. Três coisas quebram uma tap:
+In the Mac app, the sound of the others in the meeting came from Chromium, through `getDisplayMedia` with loopback audio. It already uses a CoreAudio tap, but says nothing about what happens to it. In a real recording, the computer sound stopped at 41 s, and the microphone kept going. Three things break a tap:
 
-- a saída de som muda (fone, AirPods);
-- o fone Bluetooth troca de perfil, e o formato muda;
-- o serviço de áudio do Mac reinicia.
+- the sound output changes (headphones, AirPods);
+- the Bluetooth headset switches profile, and the format changes;
+- the Mac audio service restarts.
 
-O Chromium não avisa nenhum dos casos nem refaz a captura. Para piorar, sem permissão a faixa chega já encerrada e sem erro.
+Chromium does not warn about any of these cases nor redo the capture. To make it worse, without permission the track arrives already ended and with no error.
 
-## Decisão
+## Decision
 
-1. **Um ajudante novo em Swift, `broto-som`**, no mesmo pacote do notch (`apps/desktop/notch`). O app o liga quando uma reunião começa e o desliga quando ela termina. Os dois conversam por JSON em linhas pelo stdin/stdout. O ajudante não abre rede, não grava arquivo e leva o próprio Info.plist dentro do binário, com a frase da permissão.
-2. **A captura:**
-   - uma tap privada do CoreAudio (macOS 14.2 ou mais novo) de todo o Mac menos o próprio ajudante, mono, que não cala o som para a pessoa;
-   - um dispositivo agregado privado que contém só a tap, sem a saída, então trocar de saída nunca tira um aparelho de baixo dele;
-   - o áudio sai em 16 kHz mono, PCM de 16 bits, cada bloco com o ms em que começa.
-3. **A captura é refeita:**
-   - quando a saída padrão muda;
-   - quando o formato da tap muda;
-   - quando o serviço de áudio reinicia;
-   - quando nada chega há 3 s **e** algum app está tocando som. Uma tap não entrega nada enquanto nada toca, então silêncio de verdade não conta como queda.
+1. **A new Swift helper, `broto-som`**, in the same package as the notch (`apps/desktop/notch`). The app starts it when a meeting begins and stops it when it ends. The two talk through JSON lines over stdin/stdout. The helper opens no network, writes no file and carries its own Info.plist inside the binary, with the permission phrase.
+2. **The capture:**
+   - a private CoreAudio tap (macOS 14.2 or newer) of the whole Mac except the helper itself, mono, which does not mute the sound for the person;
+   - a private aggregate device that contains only the tap, without the output, so changing output never takes a device from under it;
+   - the audio comes out at 16 kHz mono, 16-bit PCM, each block with the ms at which it starts.
+3. **The capture is redone:**
+   - when the default output changes;
+   - when the tap format changes;
+   - when the audio service restarts;
+   - when nothing has arrived for 3 s **and** some app is playing sound. A tap delivers nothing while nothing plays, so real silence does not count as a drop.
 
-   Antes de reabrir, espera 250 ms para assentar. Se não abrir, tenta de novo a cada 1 s até a reunião acabar. A reunião nunca para por isso.
-4. **A página põe o áudio no tempo da reunião.** Um buraco vira silêncio, até 10 min de uma vez, e os tempos da transcrição seguem certos. Enquanto a captura é refeita, a pílula mostra "voltando".
-5. **A permissão "Áudio do sistema" aparece em Este computador**, lida do Mac de verdade:
-   - Permitir liga a captura por um instante, que é o que faz o Mac perguntar, e abre o painel `Privacy_AudioCapture` se continuar negada;
-   - sem permissão, o ajudante segue tentando, e a gravação volta a ouvir os outros assim que o Mac deixar.
-6. **Com fone, o microfone abre sem o cancelamento de eco**, que só abafaria a voz da pessoa.
-7. **Fora do Mac, com macOS antigo ou sem o ajudante, segue o caminho do navegador**, com o religar automático.
+   Before reopening, it waits 250 ms to settle. If it does not open, it tries again every 1 s until the meeting ends. The meeting never stops because of this.
+4. **The page puts the audio on the meeting's timeline.** A gap becomes silence, up to 10 min at a time, and the transcript times stay right. While the capture is being redone, the pill shows "reconnecting".
+5. **The "System audio" permission shows up in This computer**, read from the real Mac:
+   - Allow turns the capture on for a moment, which is what makes the Mac ask, and opens the `Privacy_AudioCapture` panel if it stays denied;
+   - without permission, the helper keeps trying, and the recording goes back to hearing the others as soon as the Mac allows it.
+6. **With headphones, the microphone opens without echo cancellation**, which would only muffle the person's voice.
+7. **Outside the Mac, with an old macOS or without the helper, the browser path stays**, with the automatic reconnect.
 
-## Consequências
+## Consequences
 
-- O app de Mac leva dois binários Swift em `Resources`. O lançamento confere o `broto-som`: universal, com o runtime endurecido e com o Info.plist dentro.
-- A permissão do áudio do sistema é pedida pelo ajudante, mas fica com o app que o liga.
+- The Mac app carries two Swift binaries in `Resources`. The release checks `broto-som`: universal, with the hardened runtime and with the Info.plist inside.
+- The system audio permission is requested by the helper, but stays with the app that starts it.

@@ -1,20 +1,20 @@
-# 0133. O app avisa o notch quando o braço direito muda: a conversa na tela some
+# 0133. The app tells the notch when the right hand changes: the conversation on screen disappears
 
-Data: 16/12/2026 · Estado: aceito (completa o ADR 0049)
+Date: 2026-12-16 · Status: accepted (completes ADR 0049)
 
-## Contexto
+## Context
 
-O notch mostra a conversa rápida com o braço direito do workspace aberto no app. Ao trocar de workspace, o ajudante só apagava a conversa se o nome do braço direito mudasse. Cada workspace tem a sua Seiva, com o mesmo nome, então a conversa de um workspace continuava na tela do outro.
+The notch shows the quick conversation with the right hand of the workspace open in the app. When switching workspaces, the helper only cleared the conversation if the right hand's name changed. Each workspace has its own Seiva, with the same name, so one workspace's conversation stayed on screen in the other.
 
-O ajudante não pode saber de qual workspace ou agente é a conversa: a ponte recusa esses campos de propósito (ADR 0049).
+The helper cannot know which workspace or agent the conversation belongs to: the bridge refuses those fields on purpose (ADR 0049).
 
-## Decisão
+## Decision
 
-- **Mensagem nova na versão 1 da ponte, `esquecer` (app → ajudante),** sem nenhum campo além de `v` e `tipo`. O ajudante apaga a conversa, a fala pendente e a última falha.
-- **Quem decide é o app:** ele guarda qual braço direito (workspace e agente) o notch mostra e manda `esquecer` antes do `braco` quando esse braço muda, de workspace ou de agente.
-- Os ajudantes (Swift e Windows) deixam de comparar nomes.
+- **A new message in version 1 of the bridge, `esquecer` (app → helper),** with no field besides `v` and `tipo`. The helper clears the conversation, the pending speech and the last failure.
+- **The app decides:** it keeps track of which right hand (workspace and agent) the notch shows and sends `esquecer` before `braco` when that hand changes, whether in workspace or in agent.
+- The helpers (Swift and Windows) stop comparing names.
 
-## Consequências
+## Consequences
 
-- A conversa nunca passa de um workspace para outro, mesmo com nomes iguais.
-- O ajudante continua sem saber para onde vai o que a pessoa escreve.
+- The conversation never crosses from one workspace to another, even with equal names.
+- The helper still does not know where what the person writes goes.

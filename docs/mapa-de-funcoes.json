@@ -13,7 +13,7 @@
           {
             "clicar": {
               "papel": "button",
-              "nome": "Início e caixa de entrada"
+              "nome": "Home and inbox"
             }
           },
           {
@@ -44,7 +44,7 @@
           {
             "clicar": {
               "papel": "button",
-              "nome": "Caixa de entrada"
+              "nome": "Inbox"
             }
           },
           {
@@ -158,7 +158,7 @@
           {
             "clicar": {
               "papel": "button",
-              "nome": "Equipe"
+              "nome": "Team"
             }
           },
           {
@@ -283,7 +283,7 @@
           {
             "clicar": {
               "papel": "button",
-              "nome": "Tarefas e rotinas"
+              "nome": "Tasks and routines"
             }
           },
           {
@@ -326,7 +326,7 @@
           {
             "clicar": {
               "papel": "button",
-              "nome": "Tarefas e rotinas"
+              "nome": "Tasks and routines"
             }
           },
           {
@@ -429,7 +429,7 @@
           {
             "clicar": {
               "papel": "button",
-              "nome": "Configurações"
+              "nome": "Settings"
             }
           },
           {

@@ -66,6 +66,7 @@ export function TimeSecao() {
   const [fora, setFora] = useState<Set<string>>(new Set())
   const [cerebro, setCerebro] = useState('')
   const [erro, setErro] = useState('')
+  const [aviso, setAviso] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const [arrastando, setArrastando] = useState(false)
   const [feito, setFeito] = useState<{ itens: ItemDoPlano[] } | null>(null)
@@ -83,6 +84,7 @@ export function TimeSecao() {
 
   const carrega = async (obter: () => Promise<{ json: unknown; nome: string }>) => {
     setErro('')
+    setAviso('')
     setFeito(null)
     setPrevia(null)
     setOcupado(true)
@@ -132,6 +134,10 @@ export function TimeSecao() {
   const leLink = () =>
     carrega(async () => {
       const r = await api.claudeCodeDoGithub(ws, link)
+      if (r.cota)
+        setAviso(
+          `O GitHub limitou as consultas depois de ${r.lidos} ${r.lidos === 1 ? 'arquivo lido' : 'arquivos lidos'}. A prévia traz só esses. Tente de novo daqui a pouco para ler o resto.`,
+        )
       const nome = r.pacote.origem.ref
       return { json: r.pacote, nome: r.comAppDoGithub ? `${nome} (lido com o app do GitHub do time)` : nome }
     })
@@ -335,6 +341,12 @@ export function TimeSecao() {
             </p>
           )}
         </>
+      )}
+
+      {aviso && (
+        <p className="discreto" role="status">
+          {aviso}
+        </p>
       )}
 
       {erro && previa && (

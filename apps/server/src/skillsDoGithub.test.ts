@@ -124,6 +124,7 @@ describe('cota do GitHub', () => {
     const r = await arquivosDoGithub(link, todos, 100, busca)
     expect(r.arquivos).toHaveLength(2)
     expect(r.falhas).toHaveLength(1)
+    expect(r.cota).toBe(true)
     expect(pedidosCru).toHaveLength(3)
   })
 

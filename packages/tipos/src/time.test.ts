@@ -1,5 +1,13 @@
 import { describe, expect, test } from 'bun:test'
-import { FORMATO_TIME, lePacote, regraParaCron, semSegredo, trocaMencoes } from './time'
+import {
+  FORMATO_TIME,
+  lePacote,
+  pacoteEmTrecho,
+  regraParaCron,
+  semSegredo,
+  TRECHO_DA_PREVIA,
+  trocaMencoes,
+} from './time'
 
 /** Um pacote como o que outro gerenciador de agentes exporta, com nomes inventados. */
 const bundle = {
@@ -201,4 +209,29 @@ describe('trocaMencoes', () => {
 test('semSegredo esconde o que parece chave', () => {
   expect(semSegredo('use token=abc123456 aqui')).toEqual({ texto: 'use token=[oculto] aqui', oculto: true })
   expect(semSegredo('nada aqui').oculto).toBe(false)
+})
+
+describe('pacoteEmTrecho', () => {
+  const longo = 'x'.repeat(5000)
+  const pacote = {
+    agentes: [{ chave: 'a', nome: 'A', funcao: 'f', instrucoes: longo, habilidades: [] }],
+    habilidades: [{ chave: 'h', markdown: longo }],
+    memorias: [{ chave: 'm', titulo: 'CLAUDE.md', texto: longo }],
+    canais: [],
+    rotinas: [],
+    deFora: [],
+  } as unknown as Parameters<typeof pacoteEmTrecho>[0]
+
+  test('corta instruções, habilidades e memórias, e não mexe no original', () => {
+    const t = pacoteEmTrecho(pacote)
+    expect((t.agentes[0]?.instrucoes ?? '').length).toBeLessThanOrEqual(TRECHO_DA_PREVIA + 1)
+    expect((t.habilidades[0]?.markdown ?? '').length).toBeLessThanOrEqual(TRECHO_DA_PREVIA + 1)
+    expect(t.memorias[0]?.texto.endsWith('…')).toBe(true)
+    expect(pacote.agentes[0]?.instrucoes.length).toBe(5000)
+  })
+
+  test('texto curto fica como está', () => {
+    const t = pacoteEmTrecho({ ...pacote, memorias: [{ chave: 'm', titulo: 't', texto: 'curto' }] } as never)
+    expect(t.memorias[0]?.texto).toBe('curto')
+  })
 })

@@ -1,4 +1,4 @@
-import { type Agente as Ag, acessoEfetivo, type Execucao } from '@broto/tipos'
+import { type Agente as Ag, acessoEfetivo, type Execucao, localeDaTela } from '@broto/tipos'
 import { useState } from 'react'
 import { vai } from '../../cliente/rota'
 import { useEstado } from '../../cliente/store'
@@ -114,7 +114,7 @@ export function Visao({
           <h2>{t('agent.overview.week')}</h2>
           <p className="numero-grande">{uso.execucoes}</p>
           <p className="discreto">
-            {t('agent.overview.runs', { tokens: (uso.entrada + uso.saida).toLocaleString('pt-BR') })}
+            {t('agent.overview.runs', { tokens: (uso.entrada + uso.saida).toLocaleString(localeDaTela()) })}
           </p>
         </section>
         <section className="cartao">

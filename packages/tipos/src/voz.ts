@@ -1,3 +1,5 @@
+import { comTextos } from './textosLazy'
+
 export const LIMITE_DITADO_MS = 5 * 60_000
 
 export type ModeloVozLocal = 'parakeet-tdt-v3' | 'whisper-small'
@@ -18,11 +20,10 @@ export interface CatalogoVozLocal {
   arquivos: ArquivoModeloVoz[]
 }
 
-export const MODELOS_VOZ_LOCAIS: CatalogoVozLocal[] = [
+const MODELOS_VOZ_BASE: Omit<CatalogoVozLocal, 'descricao'>[] = [
   {
     id: 'parakeet-tdt-v3',
     nome: 'Parakeet TDT v3',
-    descricao: '25 línguas europeias, português incluído. O mais rápido e o mais preciso daqui.',
     repositorio: 'csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8',
     revisao: '47ae16ffe8296c615b38407145d645adf5f9e8c0',
     tipo: 'transducer',
@@ -52,7 +53,6 @@ export const MODELOS_VOZ_LOCAIS: CatalogoVozLocal[] = [
   {
     id: 'whisper-small',
     nome: 'Whisper Small',
-    descricao: 'Quase 100 línguas. Mais lento e erra mais em português.',
     repositorio: 'csukuangfj/sherpa-onnx-whisper-small',
     revisao: '8f3c18b358db4d1f2fc1eae49d75cd20989e4309',
     tipo: 'whisper',
@@ -76,6 +76,10 @@ export const MODELOS_VOZ_LOCAIS: CatalogoVozLocal[] = [
   },
 ]
 
+export const MODELOS_VOZ_LOCAIS: CatalogoVozLocal[] = MODELOS_VOZ_BASE.map((m) =>
+  comTextos(m, { descricao: `voice.local.${m.id}.desc` }),
+)
+
 export const tamanhoDoModeloVoz = (m: { arquivos: ArquivoModeloVoz[] }) =>
   m.arquivos.reduce((s, a) => s + a.bytes, 0)
 
@@ -91,10 +95,9 @@ export interface CatalogoFalaLocal {
   arquivos: ArquivoModeloVoz[]
 }
 
-export const MODELO_FALA_LOCAL: CatalogoFalaLocal = {
+const MODELO_FALA_BASE: Omit<CatalogoFalaLocal, 'descricao'> = {
   id: 'supertonic-3',
   nome: 'Supertonic 3',
-  descricao: 'Lê as respostas em voz alta neste servidor, em 31 línguas, português incluído.',
   repositorio: 'csukuangfj2/sherpa-onnx-supertonic-3-tts-int8-2026-05-11',
   revisao: 'cca5a0e6c96e1d2c720986bf7e75fcc81dee3ae4',
   tipo: 'supertonic',
@@ -137,6 +140,10 @@ export const MODELO_FALA_LOCAL: CatalogoFalaLocal = {
   ],
 }
 
+export const MODELO_FALA_LOCAL: CatalogoFalaLocal = comTextos(MODELO_FALA_BASE, {
+  descricao: 'voice.speech.supertonic-3.desc',
+})
+
 export const VOZES_DA_FALA = 10
 export const LIMITE_FALA_CARACTERES = 1200
 
@@ -155,7 +162,7 @@ export const PROVEDORES_VOZ: { id: ProvedorVoz; nome: string; url: string; model
     url: 'https://api.groq.com/openai/v1',
     modelos: ['whisper-large-v3-turbo', 'whisper-large-v3'],
   },
-  { id: 'outro', nome: 'Outro compatível com OpenAI', url: '', modelos: [] },
+  comTextos({ id: 'outro' as const, url: '', modelos: [] }, { nome: 'voice.provider.outro' }),
 ]
 
 export function provedorVozDoEndereco(url: string | undefined): ProvedorVoz | null {

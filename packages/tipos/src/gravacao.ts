@@ -73,7 +73,7 @@ export function instrucaoDosPassos(passos: PassoGravado[]): string {
     .map((p) => {
       const base = `${p.ordem}. ${p.tipo} ${p.alvo}`
       const v = p.valor && !p.sensivel ? `: ${p.valor}` : ''
-      const aviso = p.sensivel ? ' (passo sensível: pede cartão de aprovação)' : ''
+      const aviso = p.sensivel ? ' (sensitive step: asks for an approval card)' : ''
       return `${base}${v}${aviso}`
     })
     .join('\n')

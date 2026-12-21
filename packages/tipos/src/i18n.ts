@@ -1,3 +1,4 @@
+import { catalogosDoTipos } from './textos'
 import type { Idioma } from './workspace'
 
 export const IDIOMA_PADRAO: Idioma = 'en'
@@ -60,9 +61,12 @@ export const registraTradutor = (tradutor: Tradutor) => {
   ativo = tradutor
 }
 
-export const traduz = (chave: string, parametros?: Parametros) => (ativo ? ativo.t(chave, parametros) : chave)
+const padrao = criaTradutor<string>(catalogosDoTipos, IDIOMA_PADRAO)
+
+export const traduz = (chave: string, parametros?: Parametros) =>
+  ativo ? ativo.t(chave, parametros) : padrao.t(chave, parametros)
 
 export const traduzPlural = (chave: string, n: number, parametros?: Parametros) =>
-  ativo ? ativo.plural(chave, n, parametros) : chave
+  ativo ? ativo.plural(chave, n, parametros) : padrao.plural(chave, n, parametros)
 
 export const localeDaTela = (): Idioma => ativo?.idioma() ?? 'en'

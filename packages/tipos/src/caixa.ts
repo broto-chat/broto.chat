@@ -2,6 +2,7 @@ import type { Agente } from './agente'
 import type { Conversa, Mensagem } from './conversa'
 import type { Aprovacao, Execucao } from './execucao'
 import type { Proposta } from './gestao'
+import { traduz, traduzPlural } from './i18n'
 import type { Id } from './id'
 import type { PaginaWiki } from './memoria'
 import type { Entrega, Tarefa } from './tarefa'
@@ -68,33 +69,32 @@ const cortaNumaLinha = (s: string, n = 160) => {
   return t.length > n ? `${t.slice(0, n - 1)}…` : t
 }
 
-const SAIDA_CRUA_DE_CLI = /saiu com \d+\s*:|duration_api_ms|session_id|"is_error"|"usage"\s*:|^\s*[{[]/i
+const SAIDA_CRUA_DE_CLI =
+  /(saiu com|exited with) \d+\s*:|duration_api_ms|session_id|"is_error"|"usage"\s*:|^\s*[{[]/i
 
 export function erroLegivel(erro: string): string {
   if (!SAIDA_CRUA_DE_CLI.test(erro)) return erro
   if (/credit balance|insufficient|out of credits?|payment required|sem crédito/i.test(erro))
-    return 'O crédito da conta de IA acabou. Adicione crédito ou troque a conta em Configurações › Contas de IA.'
+    return traduz('inbox.error.credit')
   if (/usage limit|limit reached|rate[ _-]?limit|too many requests|hit your limit/i.test(erro))
-    return 'O limite de uso da conta de IA acabou. Espere um pouco ou troque a conta.'
+    return traduz('inbox.error.limit')
   if (/not logged in|\/login|invalid api key|authentication|unauthori[sz]ed|\b401\b|expired/i.test(erro))
-    return 'A conta de IA está desconectada ou o login venceu. Entre de novo em Configurações › Contas de IA.'
-  return 'A conta de IA falhou. Tente de novo; se repetir, o motivo está em Configurações › Workspace › Relatório de erros.'
+    return traduz('inbox.error.login')
+  return traduz('inbox.error.failed')
 }
 
 const SEM_VERIFICADOR: Record<string, string> = {
-  sem_candidato:
-    'Ninguém do time pode verificar: falta um agente com terminal e GitHub que não tenha escrito o PR. Escolha quem verifica ou dê acesso a alguém.',
-  esgotado: 'Já foram 3 pedidos de verificação neste PR. Veja o que está travando antes de pedir outro.',
-  sem_veredito:
-    'O verificador escolhido terminou sem dar o veredito. Peça a outro colega ou verifique com ele.',
+  sem_candidato: 'inbox.noVerifier.noCandidate',
+  esgotado: 'inbox.noVerifier.exhausted',
+  sem_veredito: 'inbox.noVerifier.noVerdict',
 }
 
 export function montaCaixa(d: DadosCaixa): ItemCaixa[] {
   const agente = (id: Id | null) => d.agentes.find((a) => a.id === id)
   const nomeDe = (tipo: string, id: Id | null) =>
     tipo === 'agente'
-      ? (agente(id)?.nome ?? 'Agente')
-      : (d.pessoas.find((p) => p.id === id)?.nome ?? 'Alguém')
+      ? (agente(id)?.nome ?? traduz('inbox.agent'))
+      : (d.pessoas.find((p) => p.id === id)?.nome ?? traduz('inbox.someone'))
   const itens: ItemCaixa[] = []
 
   const nomesDaPessoa = [d.pessoa.nome, d.pessoa.nome.split(' ')[0] ?? '']
@@ -107,7 +107,7 @@ export function montaCaixa(d: DadosCaixa): ItemCaixa[] {
     if (!c) return undefined
     if (c.tipo === 'canal') return `#${c.nome}`
     const a = agente(c.agenteId)
-    return a ? `conversa com ${a.nome}` : c.nome || undefined
+    return a ? traduz('inbox.chatWith', { name: a.nome }) : c.nome || undefined
   }
 
   for (const p of d.propostas ?? []) {
@@ -116,10 +116,10 @@ export function montaCaixa(d: DadosCaixa): ItemCaixa[] {
       chave: `pr:${p.id}`,
       tipo: 'proposta',
       titulo: p.titulo,
-      texto: cortaNumaLinha(p.porque || `${p.itens.length} mudanças`),
+      texto: cortaNumaLinha(p.porque || traduzPlural('inbox.changes', p.itens.length)),
       em: p.criadoEm,
       agenteId: p.agenteId,
-      autor: agente(p.agenteId)?.nome ?? 'Agente',
+      autor: agente(p.agenteId)?.nome ?? traduz('inbox.agent'),
       alvo: { tela: 'conversa', conversaId: p.conversaId },
       pendente: true,
     })
@@ -134,7 +134,7 @@ export function montaCaixa(d: DadosCaixa): ItemCaixa[] {
       texto: cortaNumaLinha(ap.resumo),
       em: ap.criadoEm,
       agenteId: ap.agenteId,
-      autor: agente(ap.agenteId)?.nome ?? 'Agente',
+      autor: agente(ap.agenteId)?.nome ?? traduz('inbox.agent'),
       alvo: { tela: 'aprovar', aprovacaoId: ap.id },
       pendente: true,
       ...(ap.conversaId && ondeDe(ap.conversaId) ? { onde: ondeDe(ap.conversaId) } : {}),
@@ -148,11 +148,11 @@ export function montaCaixa(d: DadosCaixa): ItemCaixa[] {
       tipo: 'revisao',
       titulo: `#${t.numero} ${t.titulo}`,
       texto: (t.provas ?? []).length
-        ? `Pronta para a sua revisão · ${t.provas.length === 1 ? '1 prova' : `${t.provas.length} provas`}`
-        : 'Pronta para a sua revisão · sem provas',
+        ? traduz('inbox.review.ready', { proofs: traduzPlural('inbox.proofs', t.provas.length) })
+        : traduz('inbox.review.noProofs'),
       em: t.atualizadoEm,
       agenteId: t.agenteId,
-      autor: agente(t.agenteId)?.nome ?? 'Alguém',
+      autor: agente(t.agenteId)?.nome ?? traduz('inbox.someone'),
       alvo: { tela: 'tarefa', tarefaId: t.id },
       pendente: true,
     })
@@ -175,7 +175,7 @@ export function montaCaixa(d: DadosCaixa): ItemCaixa[] {
     itens.push({
       chave: `pg:${m.id}`,
       tipo: 'pergunta',
-      titulo: cortaNumaLinha(p.pergunta || `${nome} fez uma pergunta`, 200),
+      titulo: cortaNumaLinha(p.pergunta || traduz('inbox.askedQuestion', { name: nome }), 200),
       texto: cortaNumaLinha(m.texto),
       em: m.criadoEm,
       agenteId: m.autorTipo === 'agente' ? m.autorId : null,
@@ -196,7 +196,9 @@ export function montaCaixa(d: DadosCaixa): ItemCaixa[] {
       chave: `eq:${m.id}`,
       tipo: 'enquete',
       titulo: cortaNumaLinha(p.pergunta, 200),
-      texto: `Enquete de ${nome}${onde ? ` em ${onde}` : ''}`,
+      texto: onde
+        ? traduz('inbox.pollWhere', { name: nome, where: onde })
+        : traduz('inbox.poll', { name: nome }),
       em: m.criadoEm,
       agenteId: m.autorTipo === 'agente' ? m.autorId : null,
       autor: nome,
@@ -214,14 +216,14 @@ export function montaCaixa(d: DadosCaixa): ItemCaixa[] {
     itens.push({
       chave: `dm:${c.id}:${c.ultimaEm}`,
       tipo: 'direta',
-      titulo: `${nome} mandou ${c.naoLidas === 1 ? 'uma mensagem' : `${c.naoLidas} mensagens`}`,
+      titulo: traduz('inbox.sentMessages', { name: nome, count: traduzPlural('inbox.messages', c.naoLidas) }),
       texto: cortaNumaLinha(c.previa.texto),
       em: c.ultimaEm,
       agenteId: c.previa.autorTipo === 'agente' ? c.previa.autorId : null,
       autor: nome,
       alvo: { tela: 'conversa', conversaId: c.id },
       pendente: false,
-      onde: 'Mensagem direta',
+      onde: traduz('inbox.directMessage'),
     })
   }
 
@@ -241,7 +243,7 @@ export function montaCaixa(d: DadosCaixa): ItemCaixa[] {
     itens.push({
       chave: `th:${threadId}:${ultima.id}`,
       tipo: 'thread',
-      titulo: `${nome} respondeu numa thread${onde ? ` em ${onde}` : ''}${ms.length > 1 ? ` (${ms.length} respostas)` : ''}`,
+      titulo: `${traduz(onde ? 'inbox.threadReplyWhere' : 'inbox.threadReply', { name: nome, where: onde ?? '' })}${ms.length > 1 ? ` (${traduzPlural('inbox.replies', ms.length)})` : ''}`,
       texto: cortaNumaLinha(ultima.texto),
       em: ultima.criadoEm,
       agenteId: ultima.autorTipo === 'agente' ? ultima.autorId : null,
@@ -264,7 +266,10 @@ export function montaCaixa(d: DadosCaixa): ItemCaixa[] {
     itens.push({
       chave: `mn:${m.id}`,
       tipo: 'mencao',
-      titulo: `${nomeDe(m.autorTipo, m.autorId)} mencionou você${c?.tipo === 'canal' ? ` em #${c.nome}` : ''}`,
+      titulo: traduz(c?.tipo === 'canal' ? 'inbox.mentionedChannel' : 'inbox.mentioned', {
+        name: nomeDe(m.autorTipo, m.autorId),
+        channel: c?.nome ?? '',
+      }),
       texto: cortaNumaLinha(m.texto),
       em: m.criadoEm,
       agenteId: m.autorTipo === 'agente' ? m.autorId : null,
@@ -280,11 +285,11 @@ export function montaCaixa(d: DadosCaixa): ItemCaixa[] {
     itens.push({
       chave: `fl:${e.id}`,
       tipo: 'falha',
-      titulo: `${agente(e.agenteId)?.nome ?? 'Um agente'} não conseguiu terminar`,
+      titulo: traduz('inbox.failedToFinish', { name: agente(e.agenteId)?.nome ?? traduz('inbox.anAgent') }),
       texto: cortaNumaLinha(`${e.titulo}${e.erro ? `: ${erroLegivel(e.erro)}` : ''}`),
       em: e.atualizadoEm,
       agenteId: e.agenteId,
-      autor: agente(e.agenteId)?.nome ?? 'Agente',
+      autor: agente(e.agenteId)?.nome ?? traduz('inbox.agent'),
       alvo: e.conversaId
         ? { tela: 'conversa', conversaId: e.conversaId, threadId: e.threadId }
         : { tela: 'tarefa', tarefaId: e.tarefaId ?? '' },
@@ -298,10 +303,13 @@ export function montaCaixa(d: DadosCaixa): ItemCaixa[] {
       chave: `en:${en.id}`,
       tipo: 'entrega',
       titulo: en.titulo,
-      texto: `${agente(en.agenteId)?.nome ?? 'Um agente'} entregou um arquivo ${en.formato.toUpperCase()}`,
+      texto: traduz('inbox.delivered', {
+        name: agente(en.agenteId)?.nome ?? traduz('inbox.anAgent'),
+        format: en.formato.toUpperCase(),
+      }),
       em: en.criadoEm,
       agenteId: en.agenteId,
-      autor: agente(en.agenteId)?.nome ?? 'Agente',
+      autor: agente(en.agenteId)?.nome ?? traduz('inbox.agent'),
       alvo: { tela: 'entrega', entregaId: en.id },
       pendente: false,
     })
@@ -309,12 +317,14 @@ export function montaCaixa(d: DadosCaixa): ItemCaixa[] {
 
   for (const p of d.paginas) {
     if (p.editorTipo !== 'agente' || p.atualizadoEm < d.desde) continue
-    const nome = agente(p.editorId)?.nome ?? 'Um agente'
+    const nome = agente(p.editorId)?.nome ?? traduz('inbox.anAgent')
     itens.push({
       chave: `wk:${p.id}:${p.atualizadoEm}`,
       tipo: 'wiki',
       titulo: p.titulo,
-      texto: `${nome} ${p.criadoEm === p.atualizadoEm ? 'criou' : 'atualizou'} esta página da wiki`,
+      texto: traduz(p.criadoEm === p.atualizadoEm ? 'inbox.wikiCreated' : 'inbox.wikiUpdated', {
+        name: nome,
+      }),
       em: p.atualizadoEm,
       agenteId: p.editorId,
       autor: nome,
@@ -328,11 +338,11 @@ export function montaCaixa(d: DadosCaixa): ItemCaixa[] {
     itens.push({
       chave: `vf:${p.id}`,
       tipo: 'verificacao',
-      titulo: `PR ${p.numero} de ${p.repositorio} sem verificador`,
-      texto: SEM_VERIFICADOR[p.estado] ?? '',
+      titulo: traduz('inbox.noVerifier.title', { number: p.numero, repo: p.repositorio }),
+      texto: traduz(SEM_VERIFICADOR[p.estado] ?? ''),
       em: p.atualizadoEm,
       agenteId: p.autorId,
-      autor: agente(p.autorId)?.nome ?? 'Agente',
+      autor: agente(p.autorId)?.nome ?? traduz('inbox.agent'),
       alvo: { tela: 'operacao' },
       pendente: true,
     })
@@ -343,7 +353,7 @@ export function montaCaixa(d: DadosCaixa): ItemCaixa[] {
       ...a,
       tipo: 'servidor',
       agenteId: null,
-      autor: 'Servidor',
+      autor: traduz('inbox.server'),
       alvo: { tela: 'servidor' },
       pendente: true,
     })

@@ -4,8 +4,11 @@ import type { Agente } from './agente'
 import { type DadosCaixa, montaCaixa } from './caixa'
 import type { Conversa, Mensagem } from './conversa'
 import type { Aprovacao } from './execucao'
+import { usaIdiomaNosTestes } from './idiomaNosTestes'
 import type { PaginaWiki } from './memoria'
 import type { Tarefa } from './tarefa'
+
+usaIdiomaNosTestes('pt-BR')
 
 const agora = Date.now()
 const sol = { id: 'a1', nome: 'Sol' } as Agente

@@ -1,3 +1,5 @@
+import { traduz } from './i18n'
+
 export const VERSAO_MINIMA_APP = '0.0.0'
 
 export const VERSAO_MINIMA_SERVIDOR = '0.0.0'
@@ -27,12 +29,12 @@ export function avisoDeVersao(
   if (saude.versaoMinimaApp && comparaVersoes(app, saude.versaoMinimaApp) < 0)
     return {
       quem: 'app',
-      texto: `Este app (${app}) é antigo para este servidor. Atualize para a versão ${saude.versaoMinimaApp} ou mais nova.`,
+      texto: traduz('versions.appOld', { app, min: saude.versaoMinimaApp }),
     }
   if (saude.versao && comparaVersoes(saude.versao, minimaServidor) < 0)
     return {
       quem: 'servidor',
-      texto: `O servidor (${saude.versao}) é antigo para este app. Quem cuida dele precisa atualizar para a versão ${minimaServidor} ou mais nova.`,
+      texto: traduz('versions.serverOld', { versao: saude.versao, min: minimaServidor }),
     }
   return null
 }

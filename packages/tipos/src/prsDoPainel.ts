@@ -1,4 +1,6 @@
+import { traduz } from './i18n'
 import type { Id } from './id'
+import { registroTraduzido } from './registroTraduzido'
 import type { AutoriaPr, PapelAutoria, PedidoVerificacao, VereditoPr } from './verificadorPr'
 
 export type EstadoPrNoPainel = 'esperando' | 'aprovado' | 'reprovado' | 'vencido' | 'sem_verificador'
@@ -24,16 +26,16 @@ export interface DadosPrsDoPainel {
   agora: number
 }
 
-export const NOMES_DO_ESTADO_DO_PR: Record<EstadoPrNoPainel, string> = {
-  esperando: 'esperando verificação',
-  aprovado: 'aprovado',
-  reprovado: 'reprovado',
-  vencido: 'veredito vencido',
-  sem_verificador: 'sem verificador',
-}
+export const NOMES_DO_ESTADO_DO_PR: Record<EstadoPrNoPainel, string> = registroTraduzido({
+  esperando: 'prs.state.waiting',
+  aprovado: 'prs.state.approved',
+  reprovado: 'prs.state.rejected',
+  vencido: 'prs.state.expired',
+  sem_verificador: 'prs.state.noVerifier',
+})
 
 export function montaPrsDoPainel(d: DadosPrsDoPainel): PrNoPainel[] {
-  const nome = (id: Id) => d.agentes.find((a) => a.id === id)?.nome ?? 'Agente'
+  const nome = (id: Id) => d.agentes.find((a) => a.id === id)?.nome ?? traduz('inbox.agent')
   const grupos = new Map<string, { vereditos: VereditoPr[]; pedidos: PedidoVerificacao[] }>()
   const grupo = (repositorio: string, numero: number) => {
     const k = `${repositorio}#${numero}`

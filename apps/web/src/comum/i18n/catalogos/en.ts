@@ -1,3 +1,4 @@
+import { catalogosDoTipos } from '@broto/tipos'
 import { agente } from './en/agente'
 import { ajustes } from './en/ajustes'
 import { ajustesAdicionaConta } from './en/ajustesAdicionaConta'
@@ -86,4 +87,5 @@ export const en = {
   ...ajustesServidor,
   ...agente,
   ...equipe,
+  ...catalogosDoTipos.en,
 } as const

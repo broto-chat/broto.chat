@@ -1,4 +1,6 @@
+import { traduz } from './i18n'
 import type { Id } from './id'
+import { comTextos } from './textosLazy'
 
 export interface Conexao {
   id: Id
@@ -62,14 +64,14 @@ export type CategoriaApp =
   | 'local'
 
 export const CATEGORIAS_APP: { id: CategoriaApp; nome: string }[] = [
-  { id: 'trabalho', nome: 'Trabalho' },
-  { id: 'código', nome: 'Código' },
-  { id: 'dados', nome: 'Dados' },
-  { id: 'vendas', nome: 'Vendas e suporte' },
-  { id: 'pagamentos', nome: 'Pagamentos' },
-  { id: 'design', nome: 'Design' },
-  { id: 'docs', nome: 'Documentação' },
-  { id: 'local', nome: 'No seu computador' },
+  comTextos({ id: 'trabalho' as const }, { nome: 'apps.category.trabalho' }),
+  comTextos({ id: 'código' as const }, { nome: 'apps.category.codigo' }),
+  comTextos({ id: 'dados' as const }, { nome: 'apps.category.dados' }),
+  comTextos({ id: 'vendas' as const }, { nome: 'apps.category.vendas' }),
+  comTextos({ id: 'pagamentos' as const }, { nome: 'apps.category.pagamentos' }),
+  comTextos({ id: 'design' as const }, { nome: 'apps.category.design' }),
+  comTextos({ id: 'docs' as const }, { nome: 'apps.category.docs' }),
+  comTextos({ id: 'local' as const }, { nome: 'apps.category.local' }),
 ]
 
 export interface GuiaDeApp {
@@ -126,12 +128,12 @@ export const CABECALHOS_PROIBIDOS = [
 export function cabecalhoInvalido(c: CabecalhoConexao): string | null {
   const nome = c.nome.trim()
   if (!/^[A-Za-z0-9!#$%&'*+.^_`|~-]{1,100}$/.test(nome))
-    return `Nome de cabeçalho inválido: ${nome || '(vazio)'}`
+    return traduz('apps.header.invalidName', { name: nome || traduz('apps.header.empty') })
   if ((CABECALHOS_PROIBIDOS as readonly string[]).includes(nome.toLowerCase()))
-    return `O cabeçalho ${nome} é do próprio protocolo e não pode ser trocado.`
-  if (!c.valor) return `Falta o valor do cabeçalho ${nome}.`
-  if (c.valor.length > 4000) return `O valor do cabeçalho ${nome} passa de 4000 caracteres.`
-  if (/[\r\n\0]/.test(c.valor)) return `O valor do cabeçalho ${nome} não pode ter quebra de linha.`
+    return traduz('apps.header.protocol', { name: nome })
+  if (!c.valor) return traduz('apps.header.missingValue', { name: nome })
+  if (c.valor.length > 4000) return traduz('apps.header.tooLong', { name: nome })
+  if (/[\r\n\0]/.test(c.valor)) return traduz('apps.header.lineBreak', { name: nome })
   return null
 }
 

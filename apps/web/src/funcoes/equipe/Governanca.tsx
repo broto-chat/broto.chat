@@ -1,4 +1,4 @@
-import { LIMITES_PADRAO, type LimitesPessoa, limiteDe } from '@broto/tipos'
+import { LIMITES_PADRAO, type LimitesPessoa, limiteDe, localeDaTela } from '@broto/tipos'
 import { useCallback, useMemo, useState } from 'react'
 import { api, type UsoEquipe } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
@@ -101,7 +101,7 @@ function UsoPorPessoa({ irLimites }: { irLimites: () => void }) {
   const conta = (f: Faixa) =>
     uso.pessoas.filter((u) => (f === 'sem' ? u.pedidos === 0 : nivel(u.gastoMes, u.limite) === f)).length
   const total = uso.pessoas.reduce((s, u) => s + u.gasto, 0)
-  const mes = new Date().toLocaleDateString('pt-BR', { month: 'long' })
+  const mes = new Date().toLocaleDateString(localeDaTela(), { month: 'long' })
   const periodo =
     dias === '0' ? mes.charAt(0).toUpperCase() + mes.slice(1) : t('team.usage.lastDays', { n: dias })
   const nome = (id: string | null) =>
@@ -321,7 +321,7 @@ function UsoPorPessoa({ irLimites }: { irLimites: () => void }) {
                   <span className="discreto">—</span>
                 )}
               </span>
-              <span className="te-num">{u.pedidos.toLocaleString('pt-BR')}</span>
+              <span className="te-num">{u.pedidos.toLocaleString(localeDaTela())}</span>
               <span className="te-brotos te-so-largo">
                 {u.agentes.length ? (
                   <span

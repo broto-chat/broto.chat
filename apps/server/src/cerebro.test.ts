@@ -64,7 +64,7 @@ describe('cérebro', () => {
     expect(n.dados.tipo).toBe('regra')
     const ruim = await eu('POST', `/api/w/${ws}/wiki`, { titulo: 'Acesso', corpo: 'senha: superSecreta123' })
     expect(ruim.status).toBe(400)
-    expect(ruim.dados.erro).toContain('senha')
+    expect(ruim.dados.erro).toContain('password')
     const busca = (await eu('GET', `/api/w/${ws}/cerebro/busca?q=financeiro aprova`)).dados
     expect(busca[0].id).toBe(n.dados.id)
   })

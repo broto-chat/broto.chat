@@ -1,4 +1,4 @@
-import { custo, FORMAS_DE_WORKSPACE, type Permissao, simboloDoId } from '@broto/tipos'
+import { custo, FORMAS_DE_WORKSPACE, localeDaTela, type Permissao, simboloDoId } from '@broto/tipos'
 import { acentoDoTema, coresDoWorkspace } from '@broto/tokens'
 import { type CSSProperties, useMemo, useState } from 'react'
 import { api, type UsoDia } from '../../cliente/api'
@@ -467,7 +467,7 @@ export function Uso({ semTopo = false }: { semTopo?: boolean } = {}) {
   }, [diario, dias])
   const maior = Math.max(1, ...pontos.map((p) => p.valor))
   const dinheiro = (v: number) =>
-    v.toLocaleString('pt-BR', {
+    v.toLocaleString(localeDaTela(), {
       style: 'currency',
       currency: 'USD',
       minimumFractionDigits: 2,
@@ -535,7 +535,7 @@ export function Uso({ semTopo = false }: { semTopo?: boolean } = {}) {
           </p>
         </div>
         <div className="cartao">
-          <p className="numero-grande">{total.toLocaleString('pt-BR')}</p>
+          <p className="numero-grande">{total.toLocaleString(localeDaTela())}</p>
           <p className="discreto">{t('settings.usage.tokens')}</p>
         </div>
       </div>
@@ -547,7 +547,10 @@ export function Uso({ semTopo = false }: { semTopo?: boolean } = {}) {
               <div
                 key={p.dia}
                 className="barra-dia"
-                title={t('settings.usage.dayTitle', { dia: p.dia, n: p.valor.toLocaleString('pt-BR') })}
+                title={t('settings.usage.dayTitle', {
+                  dia: p.dia,
+                  n: p.valor.toLocaleString(localeDaTela()),
+                })}
               >
                 {pontos.length <= 14 && p.valor > 0 && <em className="barra-valor">{curto(p.valor)}</em>}
                 <span style={{ height: `${Math.max(p.valor ? 4 : 0, (p.valor / maior) * 100)}%` }} />
@@ -600,7 +603,7 @@ export function Uso({ semTopo = false }: { semTopo?: boolean } = {}) {
                 </div>
                 <span className="discreto uso-numeros">
                   {plural('settings.usage.line', u.execucoes, {
-                    tokens: (u.entrada + u.saida).toLocaleString('pt-BR'),
+                    tokens: (u.entrada + u.saida).toLocaleString(localeDaTela()),
                   })}
                   <strong>
                     {c === null

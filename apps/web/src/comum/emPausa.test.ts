@@ -23,7 +23,9 @@ describe('emPausa', () => {
   })
 
   test('diz quando volta, com o dia quando não é hoje', () => {
-    expect(quandoVolta(ex({ tentarEm: agora + 3_600_000 }), 'UTC', agora)).toBe('back at 23:00')
-    expect(quandoVolta(ex({ tentarEm: agora + 3.5 * 3_600_000 }), 'UTC', agora)).toContain('01:30')
+    expect(quandoVolta(ex({ tentarEm: agora + 3_600_000 }), 'UTC', agora)).toBe('back at 11:00 PM')
+    expect(quandoVolta(ex({ tentarEm: agora + 3.5 * 3_600_000 }), 'UTC', agora)).toBe(
+      'back tomorrow at 01:30 AM',
+    )
   })
 })

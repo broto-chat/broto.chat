@@ -38,7 +38,7 @@ describe('leEstados', () => {
         { de: 'Vazio', para: 'Com itens', acao: 'adicionar' },
         { de: 'Com itens', para: 'Vazio', acao: '' },
       ],
-      erros: ['linha 4: use "origem -> destino: ação"'],
+      erros: ['line 4: use "from -> to: action"'],
     })
   })
 })
@@ -102,9 +102,9 @@ describe('anexar_prova', () => {
         desde: 0,
       }).find((i) => i.tipo === 'revisao')?.texto
     const revisao = db.atualizaTarefa(t.id, { estado: 'revisao' })
-    expect(em(revisao)).toBe('Pronta para a sua revisão · sem provas')
+    expect(em(revisao)).toBe('Ready for your review · no proofs')
     await anexa({ titulo: 'Testes', saida: 'ok' })
-    expect(em(db.tarefa(t.id))).toBe('Pronta para a sua revisão · 1 prova')
+    expect(em(db.tarefa(t.id))).toBe('Ready for your review · 1 proof')
     expect(w.id).toBeTruthy()
   })
 })

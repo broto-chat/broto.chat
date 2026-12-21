@@ -40,8 +40,9 @@ function useCatalogo(ws: string): AppCatalogo[] {
     api
       .catalogoApps(ws)
       .then((r) => {
-        catalogoDoServidor = r.apps
-        setC(r.apps)
+        const doServidor = r.apps.map((a) => CATALOGO_APPS.find((x) => x.id === a.id) ?? a)
+        catalogoDoServidor = doServidor
+        setC(doServidor)
       })
       .catch(() => {})
   }, [ws])

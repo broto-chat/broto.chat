@@ -144,13 +144,13 @@ export function pacoteDoClaudeCode(
         pacote.deFora.push({
           tipo: 'app',
           rotulo: nomes.slice(0, 10).join(', '),
-          motivo: 'servidores MCP do projeto: conecte em Configurações › Apps',
+          motivo: 'teamExport.cc.mcpServers',
         })
     } else if (/settings\.json$/i.test(a.caminho)) {
       pacote.deFora.push({
         tipo: 'ajuste',
-        rotulo: 'permissões e ganchos do Claude Code',
-        motivo: 'aqui quem decide o que cada agente faz é o Acesso e a Autonomia de cada um',
+        rotulo: 'teamExport.cc.settingsLabel',
+        motivo: 'teamExport.cc.settings',
       })
     }
   }
@@ -158,22 +158,19 @@ export function pacoteDoClaudeCode(
     pacote.deFora.push({
       tipo: 'ferramentas',
       rotulo: [...ferramentas].slice(0, 10).join(', '),
-      motivo:
-        'ferramentas sem equivalente aqui; o terminal, os arquivos e a internet já vêm no Acesso de cada agente',
+      motivo: 'teamExport.cc.tools',
     })
   if (apps.size)
     pacote.deFora.push({
       tipo: 'app',
       rotulo: [...apps].slice(0, 10).join(', '),
-      motivo:
-        'apps que os subagentes usam: conecte em Configurações › Apps e libere no Acesso de cada agente',
+      motivo: 'teamExport.cc.apps',
     })
   if (modelos.size)
     pacote.deFora.push({
       tipo: 'modelo',
       rotulo: [...modelos].slice(0, 10).join(', '),
-      motivo:
-        'o modelo de cada um vem quando o cérebro da importação é Claude Code ou Anthropic; com outro, vale o escolhido',
+      motivo: 'teamExport.cc.models',
     })
   return pacote
 }

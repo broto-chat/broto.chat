@@ -168,7 +168,7 @@ describe('api', () => {
       quando: '0 9 * * 1-5',
       instrucao: 'Resuma',
     })
-    expect(boa.dados.descricao).toBe('de segunda a sexta às 09:00')
+    expect(boa.dados.descricao).toBe('Monday to Friday at 09:00')
   })
 
   test('segredo fica cifrado no banco', async () => {

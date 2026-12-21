@@ -93,3 +93,13 @@ describe('cadeia, repetição e promessa', () => {
     expect(prometeuVoltar('Pronto, o PR está aberto.')).toBeNull()
   })
 })
+
+describe('textos em inglês', () => {
+  test('saudação antes do nome e promessa de voltar', () => {
+    const time = [{ id: 'lia', nome: 'Lia' }]
+    expect(marcadosNoTexto('hey lia all good?', time)).toEqual(['lia'])
+    expect(prometeuVoltar("I'll check back in 5 minutes")).toBe(5)
+    expect(prometeuVoltar("I'll get back to you once it finishes")).toBe(30)
+    expect(prometeuVoltar('here is the answer')).toBeNull()
+  })
+})

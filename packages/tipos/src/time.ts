@@ -1,8 +1,10 @@
 import type { AnexoDaHabilidade } from './anexosDaHabilidade'
 import { CHAPEUS_BROTO, CORES_BROTO, EXPRESSOES_BROTO } from './aparencia'
 import { valida } from './cron'
+import { traduz } from './i18n'
 import { redige } from './logSeguro'
 import { type AcessosDoPacote, acessosDoPacote } from './subagenteDoClaudeCode'
+import { comTextos } from './textosLazy'
 
 export const FORMATO_TIME = 'broto.time'
 
@@ -121,18 +123,17 @@ const txt = (v: unknown, max = 100_000) => (typeof v === 'string' ? v : '').slic
 const lista = (v: unknown): unknown[] => (Array.isArray(v) ? v : [])
 
 export function lePacote(bruto: unknown): LeituraDoPacote {
-  if (!obj(bruto)) return { ok: false, erro: 'O arquivo não é um time exportado.' }
+  if (!obj(bruto)) return { ok: false, erro: traduz('teamExport.error.notTeam') }
   if (bruto.formato === FORMATO_TIME) {
-    if (bruto.versao !== 1)
-      return { ok: false, erro: 'Esse arquivo é de uma versão mais nova do broto.chat.' }
+    if (bruto.versao !== 1) return { ok: false, erro: traduz('teamExport.error.newerVersion') }
     return { ok: true, pacote: normalizaArquivoDoBroto(bruto), de: 'broto' }
   }
   if (typeof bruto.format === 'string' && /^[a-z0-9]+\.bundle$/.test(bruto.format)) {
-    if (bruto.version !== 1) return { ok: false, erro: 'Essa versão do arquivo ainda não é lida aqui.' }
-    if (!Array.isArray(bruto.agents)) return { ok: false, erro: 'O arquivo não tem a lista de agentes.' }
+    if (bruto.version !== 1) return { ok: false, erro: traduz('teamExport.error.unsupportedVersion') }
+    if (!Array.isArray(bruto.agents)) return { ok: false, erro: traduz('teamExport.error.noAgents') }
     return { ok: true, pacote: deBundle(bruto), de: 'bundle' }
   }
-  return { ok: false, erro: 'O arquivo não é um time exportado.' }
+  return { ok: false, erro: traduz('teamExport.error.notTeam') }
 }
 
 function normalizaArquivoDoBroto(b: Record<string, unknown>): PacoteDeTime {
@@ -243,21 +244,24 @@ const EXPRESSOES_DO_BUNDLE: Record<string, (typeof EXPRESSOES_BROTO)[number]> = 
 const DIAS: Record<string, number> = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 }
 
 const O_QUE_FAZER: Record<string, string> = {
-  connection: 'conecte em Configurações, Apps',
-  app: 'conecte em Configurações, Apps',
-  secret: 'guarde no Cofre',
-  model: 'escolha o cérebro do agente',
-  computer: 'configure em Máquinas',
-  file: 'traga o arquivo para a pasta do agente',
-  path: 'traga o arquivo para a pasta do agente',
-  webhook: 'crie uma rotina por webhook',
+  connection: 'teamExport.todo.connectApps',
+  app: 'teamExport.todo.connectApps',
+  secret: 'teamExport.todo.vault',
+  model: 'teamExport.todo.model',
+  computer: 'teamExport.todo.machines',
+  file: 'teamExport.todo.file',
+  path: 'teamExport.todo.file',
+  webhook: 'teamExport.todo.webhook',
 }
 
 const POR_QUE_FICOU: Record<string, string> = {
-  event_trigger: 'dispara por um evento, que este app ainda não tem',
-  mail_trigger: 'dispara por e-mail, que este app ainda não tem',
-  other_target: 'posta num lugar que não veio no arquivo',
+  event_trigger: 'teamExport.left.eventTrigger',
+  mail_trigger: 'teamExport.left.mailTrigger',
+  other_target: 'teamExport.left.otherTarget',
 }
+
+export const textoDoMotivoDeFora = (motivo: string) =>
+  motivo.startsWith('teamExport.') ? traduz(motivo) : motivo
 
 export function regraParaCron(r: Record<string, unknown>): string | null {
   const freq = r.freq
@@ -339,7 +343,7 @@ export function deBundle(b: Record<string, unknown>): PacoteDeTime {
       em = t.at
     } else if (t.webhook === true) quando = 'webhook'
     if (!quando) {
-      deFora.push({ tipo: 'rotina', rotulo: nome, motivo: 'agenda que este app ainda não repete' })
+      deFora.push({ tipo: 'rotina', rotulo: nome, motivo: 'teamExport.left.schedule' })
       continue
     }
     rotinas.push({
@@ -356,10 +360,10 @@ export function deBundle(b: Record<string, unknown>): PacoteDeTime {
   }
   for (const t of lista(b.todo).filter(obj)) {
     const tipo = txt(t.kind, 40) || 'configurar'
-    deFora.push({ tipo, rotulo: txt(t.label, 500), motivo: O_QUE_FAZER[tipo] ?? 'configure aqui' })
+    deFora.push({ tipo, rotulo: txt(t.label, 500), motivo: O_QUE_FAZER[tipo] ?? 'teamExport.todo.configure' })
   }
   for (const l of lista(b.leftOut).filter(obj)) {
-    const motivo = POR_QUE_FICOU[txt(l.reason, 40)] ?? 'não veio no arquivo'
+    const motivo = POR_QUE_FICOU[txt(l.reason, 40)] ?? 'teamExport.left.notInFile'
     deFora.push({ tipo: txt(l.kind, 40), rotulo: txt(l.label, 500), motivo })
   }
   return {
@@ -435,15 +439,15 @@ export interface ItemDoPlano {
   alvoId?: string
 }
 
-export const ROTULO_MOTIVO: Record<MotivoDoItem, string> = {
-  existe: 'já existe aqui com esse nome',
-  agente_fora: 'o agente dela não vem',
-  canal_fora: 'o canal dela não vem',
-  habilidade_invalida: 'o arquivo da habilidade não tem nome ou instruções',
-  agenda_invalida: 'agenda inválida',
-  repetido: 'aparece duas vezes no arquivo',
-  falhou: 'deu erro ao criar',
-}
+export const ROTULO_MOTIVO: Record<MotivoDoItem, string> = comTextos({}, {
+  existe: 'teamExport.reason.exists',
+  agente_fora: 'teamExport.reason.agentMissing',
+  canal_fora: 'teamExport.reason.channelMissing',
+  habilidade_invalida: 'teamExport.reason.invalidSkill',
+  agenda_invalida: 'teamExport.reason.invalidSchedule',
+  repetido: 'teamExport.reason.duplicate',
+  falhou: 'teamExport.reason.failed',
+} satisfies Record<MotivoDoItem, string>)
 
 export function semSegredo(texto: string): { texto: string; oculto: boolean } {
   const limpo = redige(texto)

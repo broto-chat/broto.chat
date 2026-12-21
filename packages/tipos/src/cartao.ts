@@ -78,20 +78,20 @@ const ehObjeto = (v: unknown): v is Record<string, unknown> =>
 
 function botoes(v: unknown, novoId: () => string): BotaoCartao[] | string {
   if (v === undefined) return []
-  if (!Array.isArray(v)) return 'ações inválidas'
-  if (v.length > LIMITES_CARTAO.acoes) return 'ações demais'
+  if (!Array.isArray(v)) return 'invalid actions'
+  if (v.length > LIMITES_CARTAO.acoes) return 'too many actions'
   const saida: BotaoCartao[] = []
   for (const b of v) {
     if (!ehObjeto(b) || !(ACOES_DE_CARTAO as readonly unknown[]).includes(b.acao))
-      return 'ação fora do conjunto'
+      return 'action not in the allowed set'
     const acao = b.acao as AcaoDeCartao
     const rotulo = textoDoCartao(b.rotulo, 60).trim()
-    if (!rotulo) return 'ação sem rótulo'
+    if (!rotulo) return 'action without a label'
     const alvo = typeof b.alvo === 'string' ? b.alvo.trim().slice(0, 500) : undefined
-    if (acao === 'abrir' && (!alvo || !enderecoPermitido(alvo))) return 'endereço não permitido'
+    if (acao === 'abrir' && (!alvo || !enderecoPermitido(alvo))) return 'address not allowed'
     if (acao === 'ver_na_tela' && (!alvo || !alvo.startsWith('/') || !enderecoPermitido(alvo)))
-      return 'rota interna inválida'
-    if (acao === 'aprovar' && (!alvo || !/^[\w-]{1,64}$/.test(alvo))) return 'aprovação sem alvo'
+      return 'invalid internal route'
+    if (acao === 'aprovar' && (!alvo || !/^[\w-]{1,64}$/.test(alvo))) return 'approval without a target'
     saida.push({ acaoId: novoId(), rotulo, acao, ...(alvo ? { alvo } : {}) })
   }
   return saida
@@ -102,14 +102,13 @@ export function validaCartao(
   origem: OrigemDeCartao,
   novoId: () => string = () => crypto.randomUUID(),
 ): ResultadoValidacao {
-  if (!ehObjeto(bruto)) return { ok: false, motivo: 'cartão inválido' }
-  if (JSON.stringify(bruto).length > LIMITES_CARTAO.bytes)
-    return { ok: false, motivo: 'cartão grande demais' }
+  if (!ehObjeto(bruto)) return { ok: false, motivo: 'invalid card' }
+  if (JSON.stringify(bruto).length > LIMITES_CARTAO.bytes) return { ok: false, motivo: 'card too large' }
   if (!(TIPOS_DE_CARTAO as readonly unknown[]).includes(bruto.tipo))
-    return { ok: false, motivo: 'tipo fora do catálogo' }
-  if (bruto.v !== undefined && bruto.v !== 1) return { ok: false, motivo: 'versão desconhecida' }
+    return { ok: false, motivo: 'type not in the catalog' }
+  if (bruto.v !== undefined && bruto.v !== 1) return { ok: false, motivo: 'unknown version' }
   const titulo = textoDoCartao(bruto.titulo, LIMITES_CARTAO.titulo).trim()
-  if (!titulo) return { ok: false, motivo: 'cartão sem título' }
+  if (!titulo) return { ok: false, motivo: 'card without a title' }
   const acoes = botoes(bruto.acoes, novoId)
   if (typeof acoes === 'string') return { ok: false, motivo: acoes }
   const base = { v: 1 as const, titulo, origem, acoes }

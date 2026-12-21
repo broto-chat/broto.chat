@@ -103,7 +103,7 @@ describe('braço direito', () => {
     const e = pede('troque o modelo do Teo para o Sonnet')
     await motor.ocioso()
     const [ap] = db.aprovacoes(w.id, 'pendente')
-    expect(ap?.motivo).toContain('Gestão do time')
+    expect(ap?.motivo).toContain('Team management')
     expect(db.agente(teo.id)?.modelo).toBe('demo')
     motor.decide(ap?.id as string, 'aprovada', dona.id)
     await motor.ocioso()
@@ -385,7 +385,7 @@ describe('braço direito: pessoas, cargos, setores, cofre, apps e máquinas', ()
   test('cofre: o segredo nunca passa; quem usa muda e volta; apagar não volta', () => {
     const { db, w, dona, teo } = cena(roteiro([]))
     const ws = db.workspace(w.id) as NonNullable<ReturnType<typeof db.workspace>>
-    expect(() => limpaDadosCofre({ valor: 'abc' })).toThrow('só mudam pela tela')
+    expect(() => limpaDadosCofre({ valor: 'abc' })).toThrow('can only be changed on screen')
     const it = db.criaItemCofre(
       {
         workspaceId: w.id,
@@ -479,7 +479,7 @@ describe('braço direito: canais', () => {
     await motor.ocioso()
     // gestão do time pede ok no padrão: nada criado antes de aprovar
     const [ap] = db.aprovacoes(w.id, 'pendente')
-    expect(ap?.motivo).toContain('Gestão do time')
+    expect(ap?.motivo).toContain('Team management')
     expect(db.canais(w.id).some((c) => c.nome === 'vendas-time')).toBe(false)
     motor.decide(ap?.id as string, 'aprovada', dona.id)
     await motor.ocioso()

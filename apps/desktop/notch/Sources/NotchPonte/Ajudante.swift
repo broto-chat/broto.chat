@@ -52,7 +52,8 @@ public final class Ajudante {
   public private(set) var encerrado = false
   /// o braço direito: o único Broto do notch
   public private(set) var braco: Braco?
-  public private(set) var aba: Aba = .pede
+  public private(set) var estado = EstadoNotch()
+  public var aba: Aba { estado.aba }
   /// a conversa desta sessão, só em memória e só as últimas
   public private(set) var conversa: [Fala] = []
   public static let falasNaTela = 6
@@ -62,9 +63,9 @@ public final class Ajudante {
   /// o que houve com a última fala que não teve resposta (recusada ou erro), para a página dizer
   public private(set) var ultimaFalha: EstadoFala?
   /// a pessoa está no campo de texto (o painel recebe o teclado)
-  public private(set) var digitando = false
+  public var digitando: Bool { estado.digitando }
   /// e já escreveu algo nele: só aí o notch não recolhe sozinho
-  public private(set) var temTexto = false
+  public var temTexto: Bool { estado.temTexto }
   /// em quais telas o notch aparece (o número de cada tela no sistema); nil: em todas
   public private(set) var telas: [Int]?
   /// a reunião que o app está gravando; nil, nenhuma
@@ -96,11 +97,11 @@ public final class Ajudante {
   public var aoMudar: (() -> Void)?
 
   /// O aviso (3 s) está na tela: veio uma reação e o tempo ainda não acabou.
-  public private(set) var avisoAtivo = false
+  public var avisoAtivo: Bool { estado.aviso }
   /// Conta cada reação nova: o painel agenda o fim do aviso e só vale se a conta não mudou.
   public private(set) var avisoSeq = 0
   /// O mouse está sobre o notch aberto (ou a pessoa o abriu por atalho).
-  public private(set) var abertoPelaPessoa = false
+  public var abertoPelaPessoa: Bool { estado.aberto }
   /// Quanto dura o aviso, em segundos.
   public static let duracaoAviso: Double = 3
   /// Aberto, recolhe sozinho depois de tanto tempo sem a pessoa voltar (15 s).
@@ -117,54 +118,48 @@ public final class Ajudante {
 
   /// A vista que vale agora: aberto vence aviso, aviso vence recolhido. Um convite para gravar
   /// é um aviso que fica até a pessoa decidir.
-  public var vistaAtual: Vista {
-    if abertoPelaPessoa { return .aberto }
-    return avisoAtivo || convite != nil ? .aviso : .recolhido
+  public var vistaAtual: Vista { estado.vista }
+
+  private func vive(_ evento: EventoNotch) -> Bool {
+    let novo = transicao(estado, evento)
+    guard novo != estado else { return false }
+    estado = novo
+    return true
   }
 
   /// Mouse entrou ou saiu da área do notch aberto. Saindo com pedido pendente, recolhe igual:
   /// o pedido segue na lista e o "pede você" continua no notch recolhido.
   public func mudaAberto(_ aberto: Bool) {
-    guard aberto != abertoPelaPessoa else { return }
-    abertoPelaPessoa = aberto
+    guard vive(.mouse(aberto: aberto)) else { return }
     atualizaVista()
   }
 
   /// O tempo do aviso acabou. `seq` é o que o painel agendou: reação mais nova segura o aviso.
   public func fimDoAviso(seq: Int) {
-    guard seq == avisoSeq, avisoAtivo else { return }
-    avisoAtivo = false
+    guard seq == avisoSeq, vive(.fimDoAviso) else { return }
     atualizaVista()
   }
 
   private func atualizaVista() {
-    // recolhido, o campo some: o texto digitado não fica para depois
-    if !abertoPelaPessoa {
-      digitando = false
-      temTexto = false
-    }
     mudaVista(vistaAtual)
     aoMudar?()
   }
 
   /// A página trocou de aba: muda o tamanho do aberto.
   public func mudaAba(_ a: Aba) {
-    guard a != aba else { return }
-    aba = a
+    guard vive(.escolheAba(a)) else { return }
     aoMudar?()
   }
 
   /// A pessoa entrou ou saiu do campo de texto.
   public func mudaDigitando(_ d: Bool) {
-    guard d != digitando, !d || abertoPelaPessoa else { return }
-    digitando = d
+    guard vive(.digita(d)) else { return }
     aoMudar?()
   }
 
   /// O campo ficou com texto ou vazio.
   public func mudaTemTexto(_ t: Bool) {
-    guard t != temTexto, !t || abertoPelaPessoa else { return }
-    temTexto = t
+    _ = vive(.escreve(t))
   }
 
   /// O que a pessoa escreveu para o braço direito. Uma fala por vez; sem braço direito, nada.
@@ -177,9 +172,8 @@ public final class Ajudante {
     ultimoN = ultimoN >= LimitesNotch.n ? 1 : ultimoN + 1
     falando = ultimoN
     ultimaFalha = nil
-    temTexto = false
+    _ = vive(.falou)
     anota(Fala(daPessoa: true, texto: t))
-    aba = .conversa
     aoMudar?()
     return escreve(.falar(n: ultimoN, texto: t))
   }
@@ -237,7 +231,7 @@ public final class Ajudante {
     case .reacao(let agente, let reacao, let texto):
       ultimaReacao = (agente, reacao, texto)
       avisoSeq += 1
-      avisoAtivo = true
+      _ = vive(.reacao)
       mudaVista(vistaAtual)
     case .prefs(let olhos, let nivel, let escala):
       olhosSeguem = olhos
@@ -265,19 +259,13 @@ public final class Ajudante {
     case .telas(let l):
       telas = l
     case .reuniao(let r):
-      let comecou = reuniao == nil && r != nil
+      _ = vive(.reuniao(r != nil))
       reuniao = r
-      // gravando, o convite já foi atendido e o aberto mostra a reunião
-      if comecou {
-        convite = nil
-        aba = .reuniao
-      } else if r == nil, aba == .reuniao, convite == nil {
-        aba = .pede
-      }
+      if !estado.convidando { convite = nil }
       mudaVista(vistaAtual)
     case .convite(let c):
-      convite = reuniao == nil ? c : nil
-      if convite != nil { aba = .reuniao }
+      _ = vive(.convite(c != nil))
+      convite = estado.convidando ? c : nil
       mudaVista(vistaAtual)
     case .encerrar:
       encerrado = true
@@ -321,6 +309,7 @@ public final class Ajudante {
       if let id {
         guard let c = convite, c.id == id else { return nil }
         convite = nil
+        _ = vive(.conviteAtendido)
         atualizaVista()
         return escreve(.gravar(id: id, entrar: entrar && c.link))
       }
@@ -338,11 +327,13 @@ public final class Ajudante {
     case .dispensar(let id):
       guard convite?.id == id else { return nil }
       convite = nil
+      _ = vive(.conviteAtendido)
       atualizaVista()
       return escreve(.dispensar(id: id))
     case .ignorar(let id):
       guard convite?.id == id, convite?.app != nil else { return nil }
       convite = nil
+      _ = vive(.conviteAtendido)
       atualizaVista()
       return escreve(.ignorar(id: id))
     }

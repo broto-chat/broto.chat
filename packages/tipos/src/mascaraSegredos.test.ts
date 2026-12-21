@@ -50,6 +50,30 @@ describe('mascaraValores', () => {
     }
   })
 
+  test('senha curta dentro do Basic some em qualquer alinhamento (curl -v -u)', () => {
+    for (const senha of ['s3nh4F0r', 'abcd', 'senha123']) {
+      const esconde = mascaraValores([senha])
+      for (const usuario of ['u', 'us', 'usr', 'pessoa']) {
+        const saida = esconde(`> Authorization: Basic ${b64(`${usuario}:${senha}`)}`)
+        expect(saida).toBe('> Authorization: Basic ••••')
+      }
+    }
+  })
+
+  test('Basic de outra credencial e a palavra Basic solta ficam como estão', () => {
+    const esconde = mascaraValores(['s3nh4F0r'])
+    const outro = `Authorization: Basic ${b64('usr:outra-senha')}`
+    expect(esconde(outro)).toBe(outro)
+    expect(esconde('Basic auth ligado')).toBe('Basic auth ligado')
+    expect(esconde('Basic !!!')).toBe('Basic !!!')
+  })
+
+  test('esconde o valor em formulário com + no lugar de espaço', () => {
+    const esconde = mascaraValores(['minha senha!'])
+    expect(esconde('usuario=eu&password=minha+senha%21')).toBe('usuario=eu&password=••••')
+    expect(mascaraValores(['pa+ss word'])('senha=pa%2Bss+word')).toBe('senha=••••')
+  })
+
   test('esconde o valor com escape de JSON', () => {
     const valor = 'abc"def\\ghi1234'
     const esconde = mascaraValores([valor])

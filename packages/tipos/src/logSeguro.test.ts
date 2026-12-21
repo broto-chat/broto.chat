@@ -117,6 +117,19 @@ describe('o que a redação cobre', () => {
       expect(redige(`usou ${chave}`)).toBe('usou [oculto]')
   })
 
+  test('Basic curto com usuário e senha some; a palavra Basic solta fica', () => {
+    expect(redige(`> Authorization: Basic ${btoa('a:b')}`)).toBe('> Authorization: Basic [oculto]')
+    expect(redige(`Basic ${btoa('u:abc')}`)).toBe('Basic [oculto]')
+    expect(redige('Basic auth ligado')).toBe('Basic auth ligado')
+    expect(redige('Authorization: Bearer abc')).toBe('Authorization: Bearer [oculto]')
+  })
+
+  test('senha com + no endereço e no formulário some inteira', () => {
+    expect(redige('https://user:pa+ss@host/x')).toBe('https://[oculto]@host/x')
+    expect(redige('password=a+b fim')).toBe('password=[oculto] fim')
+    expect(urlSemSegredo('https://user:pa+ss@host/x?password=a+b')).toBe('https://host/x?password=[oculto]')
+  })
+
   test('urlSemSegredo passa o nome do parâmetro pela redação e nunca leva o valor', () => {
     const t = falso(20)
     const saida = urlSemSegredo(`https://h.com/x?brt_${t}=1&livre=valor-secreto`)

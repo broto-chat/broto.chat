@@ -22,10 +22,26 @@ function trechosAlinhados(bytes: Uint8Array): string[] {
   return trechos
 }
 
+export function credencialDoBasic(codificado: string): string | null {
+  if (codificado.length % 4 || !/^[A-Za-z0-9+/]+={0,2}$/.test(codificado)) return null
+  try {
+    const claro = new TextDecoder('utf-8', { fatal: true }).decode(
+      Uint8Array.from(atob(codificado), (c) => c.charCodeAt(0)),
+    )
+    return claro.includes(':') ? claro : null
+  } catch {
+    return null
+  }
+}
+
+export const BASIC = /\b(Basic\s+)([A-Za-z0-9+/]+={0,2})/gi
+
 export function formasDoValor(valor: string): string[] {
   const formas = new Set<string>([valor])
   formas.add(JSON.stringify(valor).slice(1, -1))
   formas.add(encodeURIComponent(valor))
+  formas.add(encodeURIComponent(valor).replace(/%20/g, '+'))
+  formas.add(new URLSearchParams([['v', valor]]).toString().slice(2))
   const bytes = new TextEncoder().encode(valor)
   const hex = [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('')
   formas.add(hex)
@@ -39,12 +55,17 @@ export function formasDoValor(valor: string): string[] {
 }
 
 export function mascaraValores(valores: readonly string[], minimo = MINIMO): (texto: string) => string {
-  const formas = [...new Set(valores.filter((v) => v.length >= minimo).flatMap((v) => formasDoValor(v)))]
+  const crus = valores.filter((v) => v.length >= minimo)
+  const formas = [...new Set(crus.flatMap((v) => formasDoValor(v)))]
     .filter((f) => f.length >= minimo)
     .sort((a, b) => b.length - a.length)
   if (!formas.length) return (t) => t
+  const basicComValor = (tudo: string, prefixo: string, codificado: string) => {
+    const claro = credencialDoBasic(codificado)
+    return claro && crus.some((v) => claro.includes(v)) ? `${prefixo}${TROCA}` : tudo
+  }
   return (texto) => {
-    let r = texto
+    let r = texto.replace(BASIC, basicComValor)
     for (const f of formas) if (r.includes(f)) r = r.split(f).join(TROCA)
     return r
   }

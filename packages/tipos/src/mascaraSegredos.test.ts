@@ -74,6 +74,12 @@ describe('mascaraValores', () => {
     expect(mascaraValores(['pa+ss word'])('senha=pa%2Bss+word')).toBe('senha=••••')
   })
 
+  test('esconde o valor com código de endereço em letras minúsculas', () => {
+    const esconde = mascaraValores(['coração forte!'])
+    expect(esconde('senha=cora%c3%a7%c3%a3o%20forte%21')).toBe('senha=••••')
+    expect(esconde('senha=cora%c3%a7%c3%a3o+forte%21')).toBe('senha=••••')
+  })
+
   test('esconde o valor com escape de JSON', () => {
     const valor = 'abc"def\\ghi1234'
     const esconde = mascaraValores([valor])

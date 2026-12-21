@@ -39,9 +39,16 @@ export const BASIC = /\b(Basic\s+)([A-Za-z0-9+/]+={0,2})/gi
 export function formasDoValor(valor: string): string[] {
   const formas = new Set<string>([valor])
   formas.add(JSON.stringify(valor).slice(1, -1))
-  formas.add(encodeURIComponent(valor))
-  formas.add(encodeURIComponent(valor).replace(/%20/g, '+'))
-  formas.add(new URLSearchParams([['v', valor]]).toString().slice(2))
+  const url = encodeURIComponent(valor)
+  const estrito = url.replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)
+  const formulario = new URLSearchParams([['v', valor]]).toString().slice(2)
+  for (const u of [url, estrito, formulario]) {
+    for (const caixa of [u, u.replace(/%[0-9A-F]{2}/g, (c) => c.toLowerCase())]) {
+      formas.add(caixa)
+      formas.add(caixa.replace(/%20/g, '+'))
+      formas.add(caixa.replace(/\+/g, '%20'))
+    }
+  }
   const bytes = new TextEncoder().encode(valor)
   const hex = [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('')
   formas.add(hex)

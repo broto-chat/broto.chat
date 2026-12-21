@@ -19,6 +19,7 @@
       },
       "dependencies": {
         "@broto/maquina": "workspace:*",
+        "@broto/tipos": "workspace:*",
       },
     },
     "apps/desktop": {

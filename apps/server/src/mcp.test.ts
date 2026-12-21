@@ -134,7 +134,7 @@ describe('MCP', () => {
       })
       expect(r.status).toBe(401)
     }
-    expect(vistoPelaPonte.some((t) => t.includes('Agentes'))).toBe(true)
+    expect(vistoPelaPonte.some((t) => t.includes('Agents'))).toBe(true)
     // acabou a execução: o token da ponte não vale mais
     const depois = await mcp('/api/mcp/ponte', 'tools/list')
     expect(depois.status).toBe(401)

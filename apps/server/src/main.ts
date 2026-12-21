@@ -27,7 +27,9 @@ if (process.argv[2] === 'copia') {
   try {
     Banco.defineEstadoNoArquivo(join(c.DATA_DIR, 'broto.db'), 'copia', { em: Date.now(), destino })
   } catch (e) {
-    console.error(`backup ready, but it could not be recorded: ${redige(e instanceof Error ? e.message : String(e))}`)
+    console.error(
+      `backup ready, but it could not be recorded: ${redige(e instanceof Error ? e.message : String(e))}`,
+    )
   }
   console.log(`backup ready at ${destino}`)
   process.exit(0)

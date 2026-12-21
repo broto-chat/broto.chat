@@ -7,6 +7,7 @@ import {
   comRegra,
   contaAchados,
   type ExemplosDaRegra,
+  type ExemplosDeLinhas,
   falhasDaProva,
   NOMES_DOS_NIVEIS,
   prontidao,
@@ -36,6 +37,11 @@ import * as verificador from '../verificarPr'
 import { type Contexto, type Ferramenta, guardaProva, LIMITE, obj, rodaNoAgente, str, texto } from './comum'
 
 const listaDeTextos = (v: unknown) => (Array.isArray(v) ? v.map(String) : [])
+
+const exemplosDeLinhas = (v: unknown): ExemplosDeLinhas => {
+  const e = exemplosDoPedido(v)
+  return { casa: e.casa.map(Number), naoCasa: e.naoCasa.map(Number) }
+}
 
 const exemplosDoPedido = (v: unknown): ExemplosDaRegra => {
   const b = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>
@@ -367,16 +373,15 @@ export const ferramentas: Ferramenta[] = [
     grupo: 'comandos',
     nivel: 'escrever',
     descricao:
-      'Transforma uma correção numa regra do contrato do projeto (broto.json): um padrão proibido, conferido com git grep -E, com a mensagem de como corrigir. ' +
-      'Os casos que já existem entram na catraca e só podem cair; arquivo novo começa do zero. Sem broto.json, cria um com as regras de qualquer base (sem any, sem comentário...). ' +
-      'Use quando a pessoa corrigir algo que dá para conferir sempre (uma API proibida, um arquivo fora do lugar). ' +
-      'A regra precisa provar que funciona: exemplos.casa (linhas, ou caminhos no tipo arquivo, que ela pega) e exemplos.naoCasa (o que ela deixa passar), conferidos com o mesmo git antes de gravar. ' +
-      'Só para o que vale sempre: uma correção de um caso só não vira regra.',
+      'Transforma uma correção numa regra do contrato do projeto (broto.json): um padrão proibido, conferido com git grep -E, ou um limite de linhas por arquivo, com a mensagem de como corrigir. ' +
+      'Os casos que já existem entram na catraca e só podem cair; arquivo novo começa do zero. Sem broto.json, cria um com as regras de qualquer base. ' +
+      'Use quando a pessoa corrigir algo que dá para conferir sempre; correção de um caso só não vira regra. ' +
+      'Os exemplos provam a regra no mesmo git antes de gravar.',
     parametros: obj(
       {
         pasta: str('a pasta do repositório dentro da sua; padrão: a sua pasta'),
         id: str('nome curto em minúsculas com hífen, como "sem-timer-zero"'),
-        padrao: str('expressão regular estendida do git grep -E (evite \\b)'),
+        padrao: str('expressão regular estendida do git grep -E (evite \\b); sem ela no tipo linhas'),
         arquivos: {
           type: 'array',
           items: { type: 'string' },
@@ -385,12 +390,14 @@ export const ferramentas: Ferramenta[] = [
         mensagem: str('como corrigir, para quem quebrar a regra'),
         tipo: {
           type: 'string',
-          enum: ['conteudo', 'arquivo'],
-          description: 'arquivo: o padrão confere o caminho',
+          enum: ['conteudo', 'arquivo', 'linhas'],
+          description: 'arquivo: o padrão confere o caminho; linhas: arquivo acima do limite',
         },
+        limite: { type: 'integer', description: 'no tipo linhas, o máximo de linhas por arquivo' },
         exemplos: {
           type: 'object',
-          description: 'a prova da regra: casa é o que ela pega, naoCasa o que ela deixa passar',
+          description:
+            'casa: linhas (caminhos no tipo arquivo, números de linhas no tipo linhas) que ela pega; naoCasa: o que deixa passar',
           properties: {
             casa: { type: 'array', items: { type: 'string' } },
             naoCasa: { type: 'array', items: { type: 'string' } },
@@ -398,20 +405,26 @@ export const ferramentas: Ferramenta[] = [
           required: ['casa', 'naoCasa'],
         },
       },
-      ['id', 'padrao', 'arquivos', 'mensagem', 'exemplos'],
+      ['id', 'arquivos', 'mensagem', 'exemplos'],
     ),
     risco: () => 'alto',
     titulo: (a) => `Adicionar a regra ${texto(a.id).slice(0, 40)} ao contrato`,
     async executa(ctx, a) {
       const pasta = texto(a.pasta) || '.'
-      const regra: RegraContrato = {
+      const comum = {
         id: texto(a.id).trim(),
-        padrao: texto(a.padrao),
         arquivos: Array.isArray(a.arquivos) ? a.arquivos.map(String) : [],
         mensagem: texto(a.mensagem).trim(),
-        ...(a.tipo === 'arquivo' ? { tipo: 'arquivo' as const } : {}),
-        exemplos: exemplosDoPedido(a.exemplos),
       }
+      const regra: RegraContrato =
+        a.tipo === 'linhas'
+          ? { ...comum, tipo: 'linhas', limite: Number(a.limite), exemplos: exemplosDeLinhas(a.exemplos) }
+          : {
+              ...comum,
+              padrao: texto(a.padrao),
+              ...(a.tipo === 'arquivo' ? { tipo: 'arquivo' as const } : {}),
+              exemplos: exemplosDoPedido(a.exemplos),
+            }
       const raizR = await rodaNoAgente(ctx, `cd ${aspas(pasta)} && git rev-parse --show-toplevel`)
       if (raizR.codigo !== 0) throw new Error(`${pasta} não é um repositório git`)
       const naRaiz = `cd ${aspas(raizR.saida.trim())} && `
@@ -461,11 +474,14 @@ export const ferramentas: Ferramenta[] = [
       if (g1.codigo !== 0 || g2.codigo !== 0)
         throw new Error(`não consegui gravar o contrato: ${g1.saida || g2.saida}`)
       const total = achados.filter((x) => x.regra === regra.id).length
+      const linhas = Object.values(porArquivo).reduce((x, n) => x + n, 0)
       return (
         `Regra ${regra.id} no contrato${antes ? '' : ' (o projeto ganhou um broto.json)'}. ` +
-        (total
-          ? `Já havia ${total} caso(s) em ${Object.keys(porArquivo).length} arquivo(s); eles entraram na catraca e só podem cair. Corrija os que der e desça a catraca.`
-          : 'Nenhum caso hoje: a partir de agora, qualquer caso novo barra o PR.') +
+        (!total
+          ? 'Nenhum caso hoje: a partir de agora, qualquer caso novo barra o PR.'
+          : regra.tipo === 'linhas'
+            ? `Já havia ${total} arquivo(s) acima de ${regra.limite} linhas, com ${linhas} linhas na catraca: eles não podem crescer, e quem os diminui desce a catraca.`
+            : `Já havia ${total} caso(s) em ${Object.keys(porArquivo).length} arquivo(s); eles entraram na catraca e só podem cair. Corrija os que der e desça a catraca.`) +
         textoDasIniciais(iniciais, contagem, nascem.semProva) +
         ' Rode verificar_projeto e mande broto.json e a catraca no PR.'
       )

@@ -129,3 +129,12 @@ Ficam na catraca, de propósito, três grupos:
 
 Shebangs (`#!/usr/bin/env bun`) não casam com a regra e ficam. Arquivo novo segue começando do zero:
 diretiva nova também conta, e quem precisar de uma responde por ela no PR.
+
+## Atualização: `adicionar_regra` também cria a regra de linhas (21/12/2026, #749)
+
+A `adicionar_regra` aceita `tipo: "linhas"` com `limite` (sem `padrao`), como a `arquivo-grande`.
+Os exemplos são números de linhas (`casa` acima do limite, `naoCasa` até ele; texto com número
+também vale, porque o esquema da ferramenta tem uma lista de textos só) e passam pela mesma prova
+antes de gravar. Os arquivos que já passam do limite entram na catraca com o número de linhas de
+cada um: não crescem, e quem os diminui desce a catraca. O agente recebe quantos arquivos passam do
+limite e quantas linhas foram para a catraca.

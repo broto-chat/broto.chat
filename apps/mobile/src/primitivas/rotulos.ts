@@ -1,5 +1,5 @@
 import type { EstadoAgente, EstadoExecucao, EstadoTarefa } from '@broto/tipos'
-import { t } from '@/comum/i18n'
+import { traduz } from '@broto/tipos'
 import type { Cores } from './tema'
 
 const PAPEL_DO_AGENTE: Record<EstadoAgente, keyof Cores> = {
@@ -21,11 +21,14 @@ const PAPEL_DA_EXECUCAO: Record<EstadoExecucao, keyof Cores> = {
   parada: 'textoFraco',
 }
 
-export const estadoDoAgente = (e: EstadoAgente) => ({ texto: t(`agent.${e}`), papel: PAPEL_DO_AGENTE[e] })
+export const estadoDoAgente = (e: EstadoAgente) => ({
+  texto: traduz(`agent.${e}`),
+  papel: PAPEL_DO_AGENTE[e],
+})
 
-export const estadoDaTarefa = (e: EstadoTarefa) => t(`task.${e}`)
+export const estadoDaTarefa = (e: EstadoTarefa) => traduz(`task.${e}`)
 
 export const estadoDaExecucao = (e: EstadoExecucao) => ({
-  texto: t(`run.${e}`),
+  texto: traduz(`run.${e}`),
   papel: PAPEL_DA_EXECUCAO[e],
 })

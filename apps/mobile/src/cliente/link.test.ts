@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import '@/comum/i18n'
 import { leLinkDePareamento, motivoDoLink } from './link'
 
 const B = `pc_${'a'.repeat(43)}`

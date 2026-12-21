@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
+import { t } from './i18n'
 
 export const MAX_BAIXADO = 10 * 1024 * 1024
 
@@ -32,18 +33,18 @@ export function listaBaixados(pastaAgente: string): Baixado[] {
 
 export function leBaixado(pastaAgente: string, nome: string): Baixado & { base64: string } {
   if (!nome || basename(nome) !== nome || nome.startsWith('.') || nome.includes('\0'))
-    throw new Error('nome de arquivo inválido: use o nome que aparece em navegador_baixados')
-  if (pelaMetade(nome)) throw new Error('esse download ainda não terminou')
+    throw new Error(t('downloads.invalidName'))
+  if (pelaMetade(nome)) throw new Error(t('downloads.unfinished'))
   const caminho = join(pastaBaixados(pastaAgente), nome)
   let s: ReturnType<typeof statSync>
   try {
     s = statSync(caminho)
   } catch {
-    throw new Error(`não achei "${nome}" nos downloads`)
+    throw new Error(t('downloads.notFound', { nome }))
   }
-  if (!s.isFile()) throw new Error(`"${nome}" não é um arquivo`)
+  if (!s.isFile()) throw new Error(t('downloads.notAFile', { nome }))
   if (s.size > MAX_BAIXADO)
-    throw new Error(`"${nome}" tem ${Math.round(s.size / 1024 / 1024)} MB; o limite para entregar é 10 MB`)
+    throw new Error(t('downloads.tooBig', { nome, mb: Math.round(s.size / 1024 / 1024) }))
   return {
     nome,
     tamanho: s.size,

@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process'
 import type { EventEmitter } from 'node:events'
+import { t } from './i18n'
 
 export type AcaoPagina =
   | { acao: 'ler' }
@@ -39,7 +40,7 @@ export function lancaNavegador(
   env?: Record<string, string | undefined>,
 ): Navegador {
   if (args.some((a) => a.startsWith('--remote-debugging-port') || a.startsWith('--remote-debugging-address')))
-    throw new Error('a depuração do navegador não pode usar porta de rede')
+    throw new Error(t('browser.debugPort'))
   const proc = spawn(bin, [...ARGS_DEPURACAO, ...args], {
     stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'],
     ...(env ? { env: env as NodeJS.ProcessEnv } : {}),
@@ -53,7 +54,7 @@ export function lancaNavegador(
   const espera = new Map<number, (r: Resposta) => void>()
   const fecha = () => {
     aberto = false
-    for (const f of espera.values()) f({ error: { message: 'o navegador fechou' } })
+    for (const f of espera.values()) f({ error: { message: t('browser.closed') } })
     espera.clear()
   }
   const ev = proc as unknown as EventEmitter
@@ -76,11 +77,11 @@ export function lancaNavegador(
   })
   const manda = <T>(method: string, params: object = {}, sessionId?: string, ms = 10_000) =>
     new Promise<T>((ok, falha) => {
-      if (!aberto) return falha(new Error('o navegador não está aberto'))
+      if (!aberto) return falha(new Error(t('browser.notOpenShort')))
       const id = ++n
       const prazo = setTimeout(() => {
         espera.delete(id)
-        falha(new Error('a página não respondeu a tempo'))
+        falha(new Error(t('page.timeout')))
       }, ms)
       espera.set(id, (r) => {
         clearTimeout(prazo)
@@ -95,7 +96,7 @@ export function lancaNavegador(
     )
     const paginas = targetInfos.filter((t) => t.type === 'page')
     const aba = paginas.find((t) => t.targetId === ultima) ?? paginas.at(-1)
-    if (!aba) throw new Error('o navegador não tem nenhuma aba aberta')
+    if (!aba) throw new Error(t('browser.noTab'))
     const { sessionId } = await manda<{ sessionId: string }>('Target.attachToTarget', {
       targetId: aba.targetId,
       flatten: true,
@@ -126,7 +127,7 @@ export function lancaNavegador(
       )
       if (r.exceptionDetails)
         throw new Error(
-          r.exceptionDetails.exception?.description ?? r.exceptionDetails.text ?? 'erro na página',
+          r.exceptionDetails.exception?.description ?? r.exceptionDetails.text ?? t('page.error'),
         )
       return r.result?.value as T
     },
@@ -165,7 +166,7 @@ ${JS_ACHA}
 export const jsClicar = (alvo: string) => `(() => {
 ${JS_ACHA}
   const el = acha(${JSON.stringify(alvo)}, 'a, button, [role=button], [role=link], [role=tab], [role=menuitem], input[type=submit], input[type=button], input[type=checkbox], input[type=radio], label, summary')
-  if (!el) throw new Error('não achei nada clicável com ' + ${JSON.stringify(JSON.stringify(alvo))})
+  if (!el) throw new Error(${JSON.stringify(t('page.clickableNotFound'))} + ${JSON.stringify(JSON.stringify(alvo))})
   el.scrollIntoView({ block: 'center' })
   el.click()
   return rotulo(el).slice(0, 80) || el.tagName.toLowerCase()
@@ -181,14 +182,14 @@ export const jsPreencher = (
 ${JS_ACHA}
   const site = ${JSON.stringify(site ?? '')}
   if (site && !(location.hostname === site || location.hostname.endsWith('.' + site)))
-    throw new Error('este item do cofre não vale para o site desta página')
+    throw new Error(${JSON.stringify(t('page.vaultSite'))})
   const el = acha(${JSON.stringify(alvo)}, 'input:not([type=hidden]), textarea, select, [contenteditable=true]')
-  if (!el) throw new Error('não achei o campo ' + ${JSON.stringify(JSON.stringify(alvo))})
+  if (!el) throw new Error(${JSON.stringify(t('page.fieldNotFound'))} + ${JSON.stringify(JSON.stringify(alvo))})
   const ehSenha = el instanceof HTMLInputElement && el.type === 'password'
   if (${JSON.stringify(tipo ?? '')} && (!(el instanceof HTMLInputElement) || el.isContentEditable))
-    throw new Error('o cofre só preenche campo de texto ou de senha')
-  if (${JSON.stringify(tipo ?? '')} === 'senha' && !ehSenha) throw new Error('a senha só vai em campo de senha')
-  if (${JSON.stringify(tipo ?? '')} === 'usuario' && ehSenha) throw new Error('o usuário não vai em campo de senha')
+    throw new Error(${JSON.stringify(t('page.vaultFieldKind'))})
+  if (${JSON.stringify(tipo ?? '')} === 'senha' && !ehSenha) throw new Error(${JSON.stringify(t('page.passwordOnly'))})
+  if (${JSON.stringify(tipo ?? '')} === 'usuario' && ehSenha) throw new Error(${JSON.stringify(t('page.userNotInPassword'))})
   el.scrollIntoView({ block: 'center' })
   el.focus()
   if (el.isContentEditable) el.innerText = ${JSON.stringify(texto)}
@@ -285,7 +286,7 @@ export function eventosDoMouse(o: MouseNaPagina): Comando[] {
       }),
     ]
   }
-  throw new Error(`ação de mouse desconhecida: ${o.acao}`)
+  throw new Error(t('mouse.unknown', { acao: o.acao }))
 }
 
 const TECLAS_COM_NOME_DO_XDOTOOL: Record<
@@ -327,10 +328,10 @@ export function eventosDoTeclado(teclas: string): Comando[] {
     let modifiers = 0
     for (const m of partes) {
       const v = MODIFICADORES[m.toLowerCase()]
-      if (v === undefined) throw new Error(`tecla desconhecida: ${combo}`)
+      if (v === undefined) throw new Error(t('key.unknown', { combo }))
       modifiers |= v
     }
-    const t =
+    const tecla =
       TECLAS_COM_NOME_DO_XDOTOOL[nome] ??
       (/^[a-z0-9]$/.test(nome)
         ? {
@@ -340,9 +341,9 @@ export function eventosDoTeclado(teclas: string): Comando[] {
             texto: nome,
           }
         : undefined)
-    if (!t) throw new Error(`tecla desconhecida: ${combo}`)
-    const comum = { key: t.key, code: t.code, windowsVirtualKeyCode: t.keyCode, modifiers }
-    const texto = t.texto && !(modifiers & ~8) ? { text: t.texto } : {}
+    if (!tecla) throw new Error(t('key.unknown', { combo }))
+    const comum = { key: tecla.key, code: tecla.code, windowsVirtualKeyCode: tecla.keyCode, modifiers }
+    const texto = tecla.texto && !(modifiers & ~8) ? { text: tecla.texto } : {}
     saida.push(
       { metodo: 'Input.dispatchKeyEvent', params: { type: 'keyDown', ...comum, ...texto } },
       { metodo: 'Input.dispatchKeyEvent', params: { type: 'keyUp', ...comum } },

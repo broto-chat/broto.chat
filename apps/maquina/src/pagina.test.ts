@@ -53,7 +53,7 @@ function roda(
 describe('jsPreencher com tipo (cofre_digitar)', () => {
   test('a senha só entra em campo de senha', () => {
     expect(() => roda(jsPreencher('q', 'segredo', false, 'senha'), 'text')).toThrow(
-      'a senha só vai em campo de senha',
+      'the password only goes in a password field',
     )
     const ok = roda(jsPreencher('q', 'segredo', false, 'senha'), 'password')
     expect(ok.campo.value).toBe('segredo')
@@ -61,7 +61,7 @@ describe('jsPreencher com tipo (cofre_digitar)', () => {
 
   test('o usuário não entra em campo de senha', () => {
     expect(() => roda(jsPreencher('q', 'ana', false, 'usuario'), 'password')).toThrow(
-      'o usuário não vai em campo de senha',
+      'the username does not go in a password field',
     )
     expect(roda(jsPreencher('q', 'ana', false, 'usuario'), 'text').campo.value).toBe('ana')
   })
@@ -72,8 +72,8 @@ describe('jsPreencher com tipo (cofre_digitar)', () => {
 
   test('o item do cofre só vale no site dele', () => {
     const js = jsPreencher('q', 'segredo', false, 'senha', 'banco.com')
-    expect(() => roda(js, 'password', 'evil.com')).toThrow('não vale para o site')
-    expect(() => roda(js, 'password', 'banco.com.evil.com')).toThrow('não vale para o site')
+    expect(() => roda(js, 'password', 'evil.com')).toThrow('not valid for the site')
+    expect(() => roda(js, 'password', 'banco.com.evil.com')).toThrow('not valid for the site')
     expect(roda(js, 'password', 'banco.com').campo.value).toBe('segredo')
     expect(roda(js, 'password', 'www.banco.com').campo.value).toBe('segredo')
   })
@@ -81,16 +81,14 @@ describe('jsPreencher com tipo (cofre_digitar)', () => {
   test('select, textarea e contenteditable não recebem valor do cofre', () => {
     const js = jsPreencher('q', 'segredo', false, 'senha')
     expect(() => roda(js, 'password', 'x.com', { select: true })).toThrow(
-      'só preenche campo de texto ou de senha',
+      'only fills text or password fields',
     )
     expect(() => roda(js, 'password', 'x.com', { editavel: true })).toThrow(
-      'só preenche campo de texto ou de senha',
+      'only fills text or password fields',
     )
     const u = jsPreencher('q', 'ana', false, 'usuario')
-    expect(() => roda(u, 'text', 'x.com', { select: true })).toThrow('só preenche campo de texto ou de senha')
-    expect(() => roda(u, 'text', 'x.com', { editavel: true })).toThrow(
-      'só preenche campo de texto ou de senha',
-    )
+    expect(() => roda(u, 'text', 'x.com', { select: true })).toThrow('only fills text or password fields')
+    expect(() => roda(u, 'text', 'x.com', { editavel: true })).toThrow('only fills text or password fields')
   })
 })
 
@@ -121,7 +119,7 @@ describe('navegador sem tela', () => {
       deltaY: -200,
       deltaX: 0,
     })
-    expect(() => eventosDoMouse({ acao: 'chutar' })).toThrow('ação de mouse desconhecida')
+    expect(() => eventosDoMouse({ acao: 'chutar' })).toThrow('unknown mouse action')
   })
 
   test('teclas com nome e combinações viram eventos; desconhecida dá erro', () => {
@@ -134,8 +132,8 @@ describe('navegador sem tela', () => {
     expect(tudo?.text).toBeUndefined()
     expect(eventosDoTeclado('shift+Tab')[0]?.params).toMatchObject({ key: 'Tab', modifiers: 8 })
     expect(eventosDoTeclado('Tab Tab')).toHaveLength(4)
-    expect(() => eventosDoTeclado('F13')).toThrow('tecla desconhecida')
-    expect(() => eventosDoTeclado('hiper+a')).toThrow('tecla desconhecida')
+    expect(() => eventosDoTeclado('F13')).toThrow('unknown key')
+    expect(() => eventosDoTeclado('hiper+a')).toThrow('unknown key')
   })
 })
 

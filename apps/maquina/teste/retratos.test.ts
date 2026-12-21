@@ -87,7 +87,7 @@ describe('retratos da pasta do agente', () => {
       maxBytesDaPasta: 10,
     }).tirar('ana', pasta)
     expect(t.ok).toBe(false)
-    if (!t.ok) expect(t.motivo).toContain('teto')
+    if (!t.ok) expect(t.motivo).toContain('limit')
   })
 
   test('repositório dentro da pasta não conta no teto: o retrato sai e o resto volta', () => {

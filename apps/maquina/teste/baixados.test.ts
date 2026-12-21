@@ -34,14 +34,14 @@ describe('downloads do navegador do agente (ADR 0060)', () => {
   })
 
   test('nada fora da pasta, escondido, pela metade, pasta ou grande demais', () => {
-    expect(() => leBaixado(pasta, '../segredo.txt')).toThrow('nome de arquivo inválido')
-    expect(() => leBaixado(pasta, '/etc/passwd')).toThrow('nome de arquivo inválido')
-    expect(() => leBaixado(pasta, '.escondido')).toThrow('nome de arquivo inválido')
-    expect(() => leBaixado(pasta, 'pela-metade.xlsx.crdownload')).toThrow('ainda não terminou')
-    expect(() => leBaixado(pasta, 'uma-pasta')).toThrow('não é um arquivo')
-    expect(() => leBaixado(pasta, 'nao-existe.pdf')).toThrow('não achei')
+    expect(() => leBaixado(pasta, '../segredo.txt')).toThrow('invalid file name')
+    expect(() => leBaixado(pasta, '/etc/passwd')).toThrow('invalid file name')
+    expect(() => leBaixado(pasta, '.escondido')).toThrow('invalid file name')
+    expect(() => leBaixado(pasta, 'pela-metade.xlsx.crdownload')).toThrow('has not finished yet')
+    expect(() => leBaixado(pasta, 'uma-pasta')).toThrow('not a file')
+    expect(() => leBaixado(pasta, 'nao-existe.pdf')).toThrow('could not find')
     writeFileSync(join(dir, 'enorme.zip'), Buffer.alloc(MAX_BAIXADO + 1))
-    expect(() => leBaixado(pasta, 'enorme.zip')).toThrow('o limite para entregar é 10 MB')
+    expect(() => leBaixado(pasta, 'enorme.zip')).toThrow('the limit to deliver is 10 MB')
   })
 
   test('o Chrome baixa direto na pasta, sem perguntar, e as outras preferências ficam', () => {

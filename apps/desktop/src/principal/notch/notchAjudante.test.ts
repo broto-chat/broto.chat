@@ -261,7 +261,7 @@ describe('reunião no notch', () => {
   const convite = JSON.stringify({
     v: 1,
     tipo: 'convite',
-    convite: { id: 'evt_1', motivo: 'agenda', titulo: 'Daily', detalhe: 'começa às 10:00', link: true },
+    convite: { id: 'evt_1', motivo: 'agenda', titulo: 'Daily', detalhe: 'starts at 10:00', link: true },
   })
   const ultima = (s: string[]) => leSaidaNotch(s.at(-1) ?? '')
 

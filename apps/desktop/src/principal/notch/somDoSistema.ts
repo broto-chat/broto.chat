@@ -1,4 +1,5 @@
 import type { ChildProcessWithoutNullStreams } from 'node:child_process'
+import { tr } from '../i18n'
 
 export type EstadoSom = 'ouvindo' | 'religando' | 'sem-permissao' | 'indisponivel'
 
@@ -76,7 +77,7 @@ export class SomDoSistema {
         tipo: 'estado',
         estado: 'indisponivel',
         fone: false,
-        motivo: 'O ajudante de som fechou.',
+        motivo: tr('notch.soundClosed'),
       })
     })
     p.on('error', () => {})

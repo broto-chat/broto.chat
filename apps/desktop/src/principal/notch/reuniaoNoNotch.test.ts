@@ -100,7 +100,7 @@ describe('reunião no notch', () => {
     expect(m.convite()).toBeUndefined()
     m.anda(1)
     expect(m.convite()).toMatchObject({
-      convite: { motivo: 'chamada', titulo: 'Parece uma chamada', link: false },
+      convite: { motivo: 'chamada', titulo: 'Looks like a call', link: false },
     })
     m.r.saida({ v: 1, tipo: 'microfone', emUso: false })
     expect(m.convite()).toEqual({ v: 1, tipo: 'convite', convite: null })
@@ -191,7 +191,7 @@ describe('a chamada pelo app que usa o microfone', () => {
     const c = convite()
     expect(c?.tipo === 'convite' && c.convite).toMatchObject({
       motivo: 'chamada',
-      titulo: 'Parece uma chamada no zoom.us',
+      titulo: 'Looks like a call in zoom.us',
       app: 'zoom.us',
     })
     // a pessoa dispensa; o Zoom solta e pega o microfone de novo logo depois: não pergunta

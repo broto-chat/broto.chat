@@ -136,7 +136,7 @@ export class ServidorDoNotch {
         this.busca(this.url(`${base}/aprovacoes?estado=pendente`)),
         this.busca(this.url(`${base}/agentes`)),
       ])
-      if (ra.status !== 200 || rg.status !== 200) throw new Error(`aprovações ${ra.status}/${rg.status}`)
+      if (ra.status !== 200 || rg.status !== 200) throw new Error(`approvals ${ra.status}/${rg.status}`)
       const aps = (await ra.json()) as Aprovacao[]
       const nomes = new Map(((await rg.json()) as { id: Id; nome: string }[]).map((a) => [a.id, a.nome]))
       for (const ap of aps) {

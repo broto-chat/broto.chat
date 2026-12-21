@@ -291,7 +291,7 @@ describe('assinatura do SSE no processo principal (#630)', () => {
         tipo: 'reacao',
         agente: 'Seiva',
         reacao: 'pedido',
-        texto: 'Agente 2 pede você: Mandar o e-mail',
+        texto: 'Agente 2 needs you: Mandar o e-mail',
       },
     ])
     const est = m.tipo('estado')
@@ -322,7 +322,7 @@ describe('assinatura do SSE no processo principal (#630)', () => {
     const r = () => m.enviados.filter((x) => x.tipo === 'reacao')
     // a primeira passa na hora; a outra espera o intervalo do braço direito
     expect(r()).toEqual([
-      { v: 1, tipo: 'reacao', agente: 'Seiva', reacao: 'entrega', texto: 'Agente 1 terminou: Trabalho e1' },
+      { v: 1, tipo: 'reacao', agente: 'Seiva', reacao: 'entrega', texto: 'Agente 1 finished: Trabalho e1' },
     ])
     await m.rel.avanca(AVISO_MIN_MS)
     expect(r().at(-1)).toEqual({
@@ -330,7 +330,7 @@ describe('assinatura do SSE no processo principal (#630)', () => {
       tipo: 'reacao',
       agente: 'Seiva',
       reacao: 'falha',
-      texto: 'Agente 2 travou: Trabalho e2',
+      texto: 'Agente 2 is stuck: Trabalho e2',
     })
     expect(JSON.stringify(r())).not.toContain('segredo do erro')
     m.a.desliga()
@@ -492,7 +492,7 @@ describe('assinatura do SSE no processo principal (#630)', () => {
       tipo: 'fala',
       n: 1,
       estado: 'respondeu',
-      texto: 'Não consegui responder: Limite de uso da conta atingido',
+      texto: "I couldn't reply: Limite de uso da conta atingido",
     })
     m.a.desliga()
   })
@@ -596,7 +596,7 @@ describe('assinatura do SSE no processo principal (#630)', () => {
     m.dados.falha = 0
     await m.rel.avanca(ESPERAS_MS[2])
     expect(m.conexoes).toHaveLength(1)
-    expect(m.registros.some((r) => r.includes('sem o servidor'))).toBe(true)
+    expect(m.registros.some((r) => r.includes('no server'))).toBe(true)
     m.a.desliga()
   })
 
@@ -631,7 +631,7 @@ describe('assinatura do SSE no processo principal (#630)', () => {
     await m.rel.avanca(1000)
     await m.rel.avanca(ESPERAS_MS[0])
     expect(m.conexoes).toHaveLength(2)
-    expect(m.registros.some((r) => r.includes('calado'))).toBe(true)
+    expect(m.registros.some((r) => r.includes('went quiet'))).toBe(true)
     m.a.desliga()
   })
 

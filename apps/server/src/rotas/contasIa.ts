@@ -217,7 +217,7 @@ export function rotas({
         criadoPor: c.get('pessoa').id,
       })
       loginsClaude.fixaPasta(e.id, conta.id)
-      eventoConta(c, 'conta_ia.criada', `Conectou a conta Claude ${conta.apelido}`, conta.id)
+      eventoConta(c, 'conta_ia.criada', `Connected the Claude account ${conta.apelido}`, conta.id)
     }
     loginsClaude.fecha(e.id)
     conferidaEm.set(conta.id, Date.now())

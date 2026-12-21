@@ -87,7 +87,7 @@ export function rotas({ app, db, avisa, motor, ipDe, porTokenIp }: Contexto) {
       tipo: 'integracao.mensagem',
       atorTipo: 'sistema',
       atorId: null,
-      resumo: `${i.nome} escreveu em #${canal.nome}`,
+      resumo: `${i.nome} wrote in #${canal.nome}`,
       dados: { integracaoId: i.id, mensagemId: m.id, agentes: [...alvos.keys()] },
     })
     return c.json({ id: m.id, canal: { id: canal.id, nome: canal.nome } }, 201)

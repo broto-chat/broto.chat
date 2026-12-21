@@ -190,7 +190,7 @@ export function rotas({
       tipo: 'conversa.escopo.reduzido',
       atorTipo: 'pessoa',
       atorId: p.id,
-      resumo: `Reduziu ${item.nome} de ${a.nome} nesta conversa`,
+      resumo: `Reduced ${item.nome} of ${a.nome} in this conversation`,
       dados: { conversaId: conv.id, agenteId: a.id, grupo: b.grupo, de: item.acesso, para: b.acesso },
     })
     avisa(conv.workspaceId, { tipo: 'escopo', conversaId: conv.id, agenteId: a.id })
@@ -267,7 +267,7 @@ export function rotas({
         tipo: b.arquivada ? 'conversa.arquivada' : 'conversa.desarquivada',
         atorTipo: 'pessoa',
         atorId: c.get('pessoa').id,
-        resumo: `${b.arquivada ? 'Arquivou' : 'Desarquivou'} o canal #${conv.nome}`,
+        resumo: `${b.arquivada ? 'Archived' : 'Unarchived'} the channel #${conv.nome}`,
         dados: { conversaId: conv.id },
       })
     }
@@ -316,7 +316,7 @@ export function rotas({
       tipo: 'conversa.apagada',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: `Apagou o canal #${conv.nome}`,
+      resumo: `Deleted the channel #${conv.nome}`,
       dados: { conversaId: conv.id },
     })
     return c.json({ ok: true })
@@ -578,7 +578,7 @@ Go ahead with what the group decided.`,
       tipo: 'conversa.exportada',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: `Exportou ${thread ? 'uma thread de ' : ''}${nomeConv} em Markdown`,
+      resumo: `Exported ${thread ? 'a thread of ' : ''}${nomeConv} as Markdown`,
       dados: { conversaId: conv.id, ...(thread ? { threadId: thread } : {}), mensagens: ms.length },
     })
     const arquivo = `${

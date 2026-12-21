@@ -21,7 +21,7 @@ export function rotas({ app, db, motor }: Contexto) {
       tipo: 'rotina.gatilho',
       atorTipo: 'sistema',
       atorId: null,
-      resumo: `Webhook disparou ${r.nome}`,
+      resumo: `Webhook triggered ${r.nome}`,
       dados: { rotinaId: r.id },
     })
     return c.json({ ok: true, eventoId: d.evento.id }, 202)

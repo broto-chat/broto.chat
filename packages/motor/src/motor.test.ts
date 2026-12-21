@@ -434,7 +434,7 @@ describe('cron', () => {
     })
     pede('oi')
     await motor.ocioso()
-    expect(sistema).toContain('Regras do time')
+    expect(sistema).toContain('Team rules')
     expect(sistema).toContain('Commit sem citar IA e no formato tipo(escopo).')
     expect(sistema).not.toContain('Cérebro do time')
     db.atualizaAgente(agente.id, { acessos: { ...agente.acessos, wiki: 'escrever' } })

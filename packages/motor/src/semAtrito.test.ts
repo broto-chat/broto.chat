@@ -153,7 +153,7 @@ describe('freio de carga da máquina', () => {
     const cheio = await roda(comDiscoConferido('echo rodou', 1_000_000_000_000))
     expect(cheio.codigo).toBe(75)
     expect(cheio.saida).not.toContain('rodou')
-    expect(cheio.erro).toContain('disco quase cheio')
+    expect(cheio.erro).toContain('disk almost full')
     const folga = await roda(comDiscoConferido('echo rodou', 1))
     expect(folga.codigo).toBe(0)
     expect(folga.saida).toContain('rodou')
@@ -178,7 +178,7 @@ describe('git stash comum', () => {
       'cd a && git stash && git pull',
       'git stash save wip',
     ])
-      expect(stashBarrado(c)).toContain('commit provisório')
+      expect(stashBarrado(c)).toContain('temporary commit')
     for (const c of ['git stash list', 'git stash show -p stash@{0}', 'git stash apply 1a2b3c', 'git status'])
       expect(stashBarrado(c)).toBeNull()
   })

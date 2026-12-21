@@ -113,7 +113,7 @@ describe('verificaProjeto', () => {
     const v = await verificaProjeto(rodar, dir, true)
     expect(v.contrato).toBeNull()
     expect(v.ok).toBe(true)
-    expect(textoDaVerificacao(v, 1)).toContain('não tem broto.json')
+    expect(textoDaVerificacao(v, 1)).toContain('has no broto.json')
   })
 
   test('regra quebrada e portão que falha voltam com o que corrigir', async () => {
@@ -124,9 +124,9 @@ describe('verificaProjeto', () => {
     expect(v.piorou).toEqual([{ regra: 'sem-cor', arquivo: 'src/a.ts', antes: 0, agora: 1 }])
     const t = textoDaVerificacao(v, 1)
     expect(t).toContain('Regra sem-cor: Use token.')
-    expect(t).toContain('Portão testes falhou')
-    expect(t).toContain('falhou')
-    expect(textoDaVerificacao(v, 3)).toContain('Pare aqui')
+    expect(t).toContain('Gate testes failed')
+    expect(t).toContain('failed')
+    expect(textoDaVerificacao(v, 3)).toContain('Stop here')
   })
 
   test('caso antigo na catraca passa; arquivo novo fora da catraca não', async () => {
@@ -151,8 +151,8 @@ describe('verificaProjeto', () => {
     const v1 = await verificaProjeto(rodar, semExemplo, false, antes)
     expect(v1.ok).toBe(true)
     expect(v1.semExemplos).toEqual(['sem-cor'])
-    expect(textoDaVerificacao(v1, 1)).toContain('Regra(s) sem exemplos: sem-cor')
-    expect(textoDaVerificacao(v1, 1)).toContain('Até 31/03/2027 é aviso')
+    expect(textoDaVerificacao(v1, 1)).toContain('Rule(s) without examples: sem-cor')
+    expect(textoDaVerificacao(v1, 1)).toContain('Until 31/03/2027 it is a warning')
     const depois = await verificaProjeto(rodar, semExemplo, false, Date.parse('2027-04-01T00:00:00-03:00'))
     expect(depois.ok).toBe(false)
     expect(depois.errosDoContrato[0]).toContain('missing the exemplos')
@@ -183,7 +183,7 @@ describe('verificaProjeto', () => {
     )
     expect(ruim.ok).toBe(false)
     expect(ruim.falhasDosExemplos).toEqual(['rule sem-espaco: the example "ab" should be caught and is not'])
-    expect(textoDaVerificacao(ruim, 1)).toContain('não provam o que dizem')
+    expect(textoDaVerificacao(ruim, 1)).toContain('do not prove what they say')
   })
 
   test('regra de tamanho: arquivo grande antigo não cresce e arquivo novo não passa do limite', async () => {
@@ -345,7 +345,7 @@ describe('o PR só sai com o contrato passando', () => {
         pasta: 'pr-ok',
       }),
     )
-    expect(r).toContain('Contrato em dia')
+    expect(r).toContain('Contract up to date')
   })
 })
 
@@ -646,7 +646,7 @@ describe('juntar sozinho só com o que o GitHub diz', () => {
     const dir = projeto('nivel3', 3, 12)
     contratoNoClone(dir, 3)
     await verifica('nivel3', 5)
-    expect(String(await verificaPr(ctxBia, copiaDaBia('nivel3')))).toContain('você aprovou o PR 1')
+    expect(String(await verificaPr(ctxBia, copiaDaBia('nivel3')))).toContain('you approved PR 1')
     expect(await junta('nivel3')).toBeNull()
     expect(await juntaPeloApp('nivel3')).toBeNull()
     expect(db.tarefa(t.id)?.provas.some((x) => x.titulo === 'O contrato do projeto passou')).toBe(true)
@@ -660,8 +660,8 @@ describe('juntar sozinho só com o que o GitHub diz', () => {
     contratoNoClone(dir, 3)
     await verifica('sem-verificador', 5)
     const r = await junta('sem-verificador')
-    expect(r).toContain('outro agente precisa verificar')
-    expect(r).toContain('ninguém do time pode verificar')
+    expect(r).toContain('another agent must verify')
+    expect(r).toContain('nobody on the team can verify')
   })
 
   test('o autor não se autoverifica', async () => {
@@ -674,9 +674,9 @@ describe('juntar sozinho só com o que o GitHub diz', () => {
         { id: 'prova-auto', tipo: 'saida', titulo: 'Os testes passaram', texto: 'ok', em: 0 },
       ],
     })
-    expect(String(await verificaPr(ctx, 'auto'))).toContain('Você não pode verificar o PR 1')
-    expect(String(await verificaPr(ctx, copiaDaBia('auto')))).toContain('Você não pode verificar o PR 1')
-    expect(await junta('auto')).toContain('outro agente precisa verificar')
+    expect(String(await verificaPr(ctx, 'auto'))).toContain('You cannot verify PR 1')
+    expect(String(await verificaPr(ctx, copiaDaBia('auto')))).toContain('You cannot verify PR 1')
+    expect(await junta('auto')).toContain('another agent must verify')
   })
 
   test('rebase limpo mantém o veredito; mudar o conteúdo pede outro', async () => {
@@ -686,7 +686,7 @@ describe('juntar sozinho só com o que o GitHub diz', () => {
     sh('git add -A && git commit -qm "feat: um"', dir)
     await verifica('rebase', 5)
     const copia = copiaDaBia('rebase')
-    expect(String(await verificaPr(ctxBia, copia))).toContain('você aprovou')
+    expect(String(await verificaPr(ctxBia, copia))).toContain('you approved')
     expect(await junta('rebase')).toBeNull()
 
     sh(
@@ -699,16 +699,16 @@ describe('juntar sozinho só com o que o GitHub diz', () => {
 
     writeFileSync(join(dir, 'src.txt'), 'um mudou\n')
     sh('git add -A && git commit -qm "feat: muda"', dir)
-    expect(await juntaPeloApp('rebase')).toContain('não viu o verificar_projeto')
-    expect(await junta('rebase')).toContain('outro agente precisa verificar')
+    expect(await juntaPeloApp('rebase')).toContain('did not see verificar_projeto')
+    expect(await junta('rebase')).toContain('another agent must verify')
   })
 
   test('o veredito que reprova segura a junção', async () => {
     const dir = projeto('reprova', 3, 12)
     contratoNoClone(dir, 3)
     await verifica('reprova', 5)
-    expect(String(await verificaPr(ctxBia, copiaDaBia('reprova'), 'reprova'))).toContain('reprovado')
-    expect(await junta('reprova')).toContain('Bia reprovou')
+    expect(String(await verificaPr(ctxBia, copiaDaBia('reprova'), 'reprova'))).toContain('is rejected')
+    expect(await junta('reprova')).toContain('Bia rejected')
   })
 
   test('a cópia do verificador tem de estar na ponta do PR', async () => {
@@ -716,14 +716,14 @@ describe('juntar sozinho só com o que o GitHub diz', () => {
     contratoNoClone(dir, 3)
     const copia = copiaDaBia('ponta')
     sh('echo y > novo.txt && git add -A && git commit -qm "feat: depois"', dir)
-    expect(String(await verificaPr(ctxBia, copia))).toContain('Atualize a cópia')
+    expect(String(await verificaPr(ctxBia, copia))).toContain('Update the copy')
   })
 
   test('nível 1: o veredito não muda nada, quem junta é a pessoa', async () => {
     const dir = projeto('nivel1', 1, 12)
     contratoNoClone(dir, 1)
     await verifica('nivel1', 5)
-    expect(String(await verificaPr(ctxBia, copiaDaBia('nivel1')))).toContain('você aprovou')
+    expect(String(await verificaPr(ctxBia, copiaDaBia('nivel1')))).toContain('you approved')
     expect(await junta('nivel1')).toContain('the person is who merges')
   })
 
@@ -822,7 +822,7 @@ describe('juntar sozinho só com o que o GitHub diz', () => {
     })
     contratoNoClone(dir, 3)
     await verifica('outro-commit', 5)
-    expect(await junta('outro-commit')).toContain('não passou no commit que o GitHub tem')
+    expect(await junta('outro-commit')).toContain('did not pass on the commit GitHub has')
   })
 
   test('PR que não vai para o ramo principal não junta', async () => {
@@ -851,7 +851,7 @@ describe('juntar sozinho só com o que o GitHub diz', () => {
     await verifica('app-sem')
     // outro commit depois da conferência: a conferência velha não vale
     sh('echo x > novo && git add -A && git commit -qm "feat: novo"', dir)
-    expect(await juntaPeloApp('app-sem')).toContain('não viu o verificar_projeto')
+    expect(await juntaPeloApp('app-sem')).toContain('did not see verificar_projeto')
   })
 
   test('o app junta repositório sem broto.json só depois de conferir', async () => {

@@ -155,8 +155,8 @@ describe('problemaDaTarefa', () => {
       agora,
     )
     expect(p?.tipo).toBe('tarefa_parada')
-    expect(p?.motivo).toContain('falhou (limite de uso)')
-    expect(p?.motivo).toContain('1 item aberto')
+    expect(p?.motivo).toContain('the last run failed (limite de uso)')
+    expect(p?.motivo).toContain('1 open item')
   })
 
   test('antes do prazo não é parada', () => {
@@ -259,7 +259,7 @@ describe('Zeladoria', () => {
     const x = cena()
     await x.z.zela(x.w.id)
     await x.z.zela(x.w.id)
-    const zeladores = x.db.agentes(x.w.id).filter((a) => a.funcao === 'Zeladoria')
+    const zeladores = x.db.agentes(x.w.id).filter((a) => a.funcao === 'Housekeeping')
     expect(zeladores.map((a) => a.nome)).toEqual(['Zeca'])
     expect(x.db.workspace(x.w.id)?.ajustes.zeladoria?.agenteId).toBe(zeladores[0]?.id)
     expect(zeladores[0]?.provedor).toBe(x.seiva.provedor)
@@ -272,7 +272,7 @@ describe('Zeladoria', () => {
     x.db.atualizaAgente(id, { arquivado: true })
     expect(await x.z.zela(x.w.id)).toBeNull()
     expect(x.db.workspace(x.w.id)?.ajustes.zeladoria).toEqual({ ligada: false, agenteId: null })
-    expect(x.db.agentes(x.w.id).some((a) => a.funcao === 'Zeladoria')).toBe(false)
+    expect(x.db.agentes(x.w.id).some((a) => a.funcao === 'Housekeeping')).toBe(false)
   })
 
   test('tarefa parada: recado ao dono, depois do prazo a pergunta vai para a pessoa', async () => {
@@ -288,7 +288,7 @@ describe('Zeladoria', () => {
     const r1 = await x.z.zela(x.w.id)
     expect(r1?.cutucados).toBe(1)
     expect(x.eventos.at(-1)).toMatchObject({ agenteId: x.teo.id, tipo: 'tarefa', tarefaId: t.id })
-    expect(x.eventos.at(-1)?.texto).toContain('tarefa #1 (Arrumar o login)')
+    expect(x.eventos.at(-1)?.texto).toContain('task #1 (Arrumar o login)')
 
     // outra passada antes do prazo não insiste
     await x.z.zela(x.w.id)
@@ -463,10 +463,10 @@ describe('aplicaDecisao', () => {
 
   test('descontinuar arquiva a tarefa com um comentário de quem decidiu', () => {
     const { x, t, a, aplica } = prepara()
-    expect(aplica('descontinuar')).toContain('descontinuada')
+    expect(aplica('descontinuar')).toContain('discontinued')
     const depois = x.db.tarefa(t.id)
     expect(depois?.arquivada).toBe(true)
-    expect(depois?.comentarios.at(-1)?.texto).toContain('decisão de Rita')
+    expect(depois?.comentarios.at(-1)?.texto).toContain('decision of Rita')
     expect(x.tab.achado(a.id)).toMatchObject({ estado: 'resolvido', decisao: 'descontinuar' })
   })
 
@@ -585,7 +585,7 @@ describe('decidir_zeladoria', () => {
       'Descontinuar',
     )
     const r = await ferramenta?.executa(ctx(zeca), { achado: a.id })
-    expect(String(r)).toContain('descontinuada')
+    expect(String(r)).toContain('discontinued')
     expect(x.db.tarefa(t.id)?.arquivada).toBe(true)
     // de novo: já decidido, nada muda
     expect(String(await ferramenta?.executa(ctx(zeca), { achado: a.id }))).toContain(
@@ -743,8 +743,8 @@ describe('armazenamento, cérebro e pastas de arquivados', () => {
     x.espaco(x.teo.id, { trabalhos: 3 * GB, pasta: 8 * GB, livre: 2 * GB, total: 100 * GB })
     const r = await x.z.zela(x.w.id)
     expect(r?.avisos).toBe(1)
-    expect(x.postadas[0]?.texto).toContain('este servidor está com 2,0 GB livres (2%)')
-    expect(x.postadas[0]?.texto).toContain('Teo, 8,0 GB (3,0 GB em cópias de trabalho)')
+    expect(x.postadas[0]?.texto).toContain('The disk of this server has 2,0 GB free (2%)')
+    expect(x.postadas[0]?.texto).toContain('Teo, 8,0 GB (3,0 GB in work copies)')
     expect(x.postadas[0]?.conversaId).toContain(`dm:${x.rita.id}:`)
     x.avanca(HORA)
     await x.z.zela(x.w.id)
@@ -766,10 +766,10 @@ describe('armazenamento, cérebro e pastas de arquivados', () => {
       autorId: x.rita.id,
     })
     await x.z.zela(x.w.id)
-    expect(x.postadas.at(-1)?.texto).toContain('1 nota(s) vazia(s)')
+    expect(x.postadas.at(-1)?.texto).toContain('1 empty note(s)')
     x.avanca(2 * DIA)
     await x.z.zela(x.w.id)
-    expect(x.postadas.filter((p) => p.texto.includes('cérebro'))).toHaveLength(1)
+    expect(x.postadas.filter((p) => p.texto.includes('team brain'))).toHaveLength(1)
   })
 
   test('pasta de agente arquivado há um mês: o zelador pergunta, e descontinuar apaga', async () => {
@@ -792,7 +792,7 @@ describe('armazenamento, cérebro e pastas de arquivados', () => {
     await x.z.zela(x.w.id)
     const a = x.tab.porChave(x.w.id, `pasta:${velho.id}`)
     expect(a?.estado).toBe('perguntado')
-    expect(a?.pergunta).toContain('Rui foi arquivado há 31 dias e a pasta ainda ocupa 2,0 GB')
+    expect(a?.pergunta).toContain('Rui was archived 31 days ago and the folder still takes 2,0 GB')
     expect(x.comandos.includes(COMANDO_APAGAR_PASTA)).toBe(false)
 
     const zeca = x.db.workspace(x.w.id)?.ajustes.zeladoria?.agenteId as string
@@ -872,11 +872,11 @@ describe('julgamento e resumo da semana', () => {
     x.db.criaTarefa({ workspaceId: x.w.id, titulo: 'Login novo', agenteId: x.teo.id })
     x.avanca(4 * DIA)
     await x.z.zela(x.w.id)
-    expect(pedidos[0]).toContain('Tarefa parada: #1')
+    expect(pedidos[0]).toContain('Stalled task: #1')
     expect(pedidos[0]).toContain('#2 [a_fazer] Login novo')
     const a = x.tab.porChave(x.w.id, `tarefa:${velha.id}`)
     expect(a?.pergunta).toContain(
-      'Parece que a #2 (Login novo) tomou o lugar dela: o login novo cobre o mesmo pedido.',
+      'It looks like #2 (Login novo) took its place: o login novo cobre o mesmo pedido.',
     )
     expect(x.eventos.at(-1)?.texto).toContain(a?.pergunta as string)
   })
@@ -890,7 +890,7 @@ describe('julgamento e resumo da semana', () => {
     x.avanca(4 * DIA)
     await x.z.zela(x.w.id)
     expect(x.tab.porChave(x.w.id, `tarefa:${t.id}`)?.pergunta).toMatch(
-      /ninguém olhou\. O que faço com ela\?$/,
+      /nobody looked\. What should I do with it\?$/,
     )
   })
 
@@ -919,10 +919,10 @@ describe('julgamento e resumo da semana', () => {
       [{ estado: 'perguntado' }, { estado: 'cutucado' }],
     )
     expect(texto).toContain(
-      'Limpei sozinho: 2 cópia(s) de trabalho, 1 ramo(s) já no remoto, 1 clone(s) sem uso (2,0 GB).',
+      'Cleaned on my own: 2 work copy(ies), 1 branch(es) already on the remote, 1 unused clone(s) (2,0 GB).',
     )
-    expect(texto).toContain('Decisões do time: 1 descontinuada(s), 1 para depois.')
-    expect(texto).toContain('Em aberto: 1 esperando decisão, 1 com os agentes.')
+    expect(texto).toContain('Team decisions: 1 discontinued, 1 for later.')
+    expect(texto).toContain('Open: 1 waiting for a decision, 1 with the agents.')
     expect(resumoDaSemana([], [])).toBeNull()
   })
 
@@ -939,11 +939,11 @@ describe('julgamento e resumo da semana', () => {
     })
     x.avanca(8 * DIA)
     await x.z.zela(x.w.id)
-    const resumos = x.postadas.filter((p) => p.texto.startsWith('A semana da organização'))
+    const resumos = x.postadas.filter((p) => p.texto.startsWith('The organization week'))
     expect(resumos).toHaveLength(1)
-    expect(resumos[0]?.texto).toContain('2 cópia(s) de trabalho')
+    expect(resumos[0]?.texto).toContain('2 work copy(ies)')
     x.avanca(HORA)
     await x.z.zela(x.w.id)
-    expect(x.postadas.filter((p) => p.texto.startsWith('A semana da organização'))).toHaveLength(1)
+    expect(x.postadas.filter((p) => p.texto.startsWith('The organization week'))).toHaveLength(1)
   })
 })

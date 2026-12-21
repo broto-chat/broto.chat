@@ -51,7 +51,7 @@ describe('runtimes locais', () => {
   test('rótulo de capacidade vem do teste de ferramenta', async () => {
     const chama = (message: unknown) => async () => json({ choices: [{ message }] })
     const boa = chama({
-      tool_calls: [{ function: { name: 'dizer_ola', arguments: '{"nome":"teste"}' } }],
+      tool_calls: [{ function: { name: 'say_hello', arguments: '{"nome":"teste"}' } }],
     })
     expect(await testaCapacidade('http://x/v1', 'm', { busca: boa })).toBe('bom_com_ferramentas')
     expect(await testaCapacidade('http://x/v1', 'm', { busca: chama({ content: 'oi' }) })).toBe('so_conversa')

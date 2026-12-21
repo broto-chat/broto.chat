@@ -64,7 +64,7 @@ export class Cdp {
     return new Promise((ok, falha) => {
       const ws = new WebSocket(url)
       ws.addEventListener('open', () => ok(new Cdp(ws)))
-      ws.addEventListener('error', () => falha(new Error(`não abriu ${url}`)))
+      ws.addEventListener('error', () => falha(new Error(`did not open ${url}`)))
     })
   }
 
@@ -108,7 +108,7 @@ export function achaChrome(dado?: string): string {
     '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   ].filter(Boolean) as string[]
   const achado = candidatos.find((c) => existsSync(c))
-  if (!achado) throw new Error('Não achei o Chrome. Instale o Chrome ou o Chromium, ou diga onde ele está.')
+  if (!achado) throw new Error('Chrome not found. Install Chrome or Chromium, or say where it is.')
   return achado
 }
 
@@ -144,14 +144,14 @@ export async function abreChrome(binario: string, semSandbox: boolean) {
   try {
     const arquivoPorta = join(dados, 'DevToolsActivePort')
     for (let i = 0; i < 300 && !existsSync(arquivoPorta) && proc.exitCode === null; i++) await espera(100)
-    if (!existsSync(arquivoPorta)) throw new Error(`o Chrome não abriu: ${erroDoChrome}`)
+    if (!existsSync(arquivoPorta)) throw new Error(`Chrome did not open: ${erroDoChrome}`)
     const [porta] = readFileSync(arquivoPorta, 'utf8').split('\n')
     const alvos = (await (await fetch(`http://127.0.0.1:${porta}/json/list`)).json()) as {
       type: string
       webSocketDebuggerUrl: string
     }[]
     const pagina = alvos.find((a) => a.type === 'page')
-    if (!pagina) throw new Error('o Chrome abriu sem página')
+    if (!pagina) throw new Error('Chrome opened without a page')
     const cdp = await Cdp.abre(pagina.webSocketDebuggerUrl)
     const fecha = async () => {
       cdp.fecha()
@@ -187,7 +187,7 @@ export async function explora(o: OpcoesExplorador): Promise<Tiro[]> {
     let erros: string[] = []
     cdp.em('Runtime.exceptionThrown', (p) => {
       const d = p.exceptionDetails as { text?: string; exception?: { description?: string } }
-      erros.push(`exceção: ${(d.exception?.description ?? d.text ?? '').split('\n')[0]}`)
+      erros.push(`exception: ${(d.exception?.description ?? d.text ?? '').split('\n')[0]}`)
     })
     cdp.em('Runtime.consoleAPICalled', (p) => {
       if (p.type !== 'error') return
@@ -217,7 +217,7 @@ export async function explora(o: OpcoesExplorador): Promise<Tiro[]> {
       const nav = await cdp.envia<{ errorText?: string }>('Page.navigate', {
         url: enderecoDaRota(base, rota),
       })
-      if (nav.errorText) erros.push(`não abriu: ${nav.errorText}`)
+      if (nav.errorText) erros.push(`did not open: ${nav.errorText}`)
       await carregou
       await espera(1500)
     }

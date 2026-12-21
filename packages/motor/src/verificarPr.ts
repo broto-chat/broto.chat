@@ -8,7 +8,7 @@ import type { Contexto, Ferramenta } from './ferramentas/comum'
 import { lerRemoto } from './remotoGithub'
 
 export const NIVEL_COM_VERIFICADOR = 2
-export const PROVA_DO_VERIFICADOR = 'Verificação independente do PR'
+export const PROVA_DO_VERIFICADOR = 'Independent PR verification'
 export const PROVA_DO_CONTRATO = 'O contrato do projeto passou'
 export const PROVAS_DO_BROTO = new Set([PROVA_DO_CONTRATO, PROVA_DO_VERIFICADOR])
 
@@ -33,7 +33,7 @@ export function naoConferido(
 ): string | null {
   if (verificacoes.passouNoCommit(agenteId, raiz, pr.sha)) return null
   if (pr.patchId && verificacoes.passouNoPatch(agenteId, repositorio, pr.patchId)) return null
-  return `O PR não foi juntado: o broto não viu o verificar_projeto passar no que o GitHub tem no PR. Ele não passou no commit que o GitHub tem no PR (${pr.sha.slice(0, 7)}) nem num commit com o mesmo conteúdo. Faça push, rode verificar_projeto na pasta e tente de novo.`
+  return `The PR was not merged: broto did not see verificar_projeto pass on what GitHub has in the PR. It did not pass on the commit GitHub has in the PR (${pr.sha.slice(0, 7)}) nor on a commit with the same content. Push, run verificar_projeto in the folder and try again.`
 }
 
 export interface PedidoDeJuntar {
@@ -66,10 +66,10 @@ export function faltaVeredito({
   pr,
 }: PedidoDeJuntar): FaltaVeredito | null {
   if (nivel < NIVEL_COM_VERIFICADOR) return null
-  const pedir = `Peça a um colega que não escreveu este código: ele prepara uma cópia do ramo do PR (preparar_copia com base origin/${pr.ramo || ramo || '<ramo do PR>'}) e roda verificar_pr com o número ${pr.numero}. O veredito vale para este conteúdo: rebase limpo mantém, mudança no conteúdo pede outro.`
+  const pedir = `Ask a colleague who did not write this code: they prepare a copy of the PR branch (preparar_copia with base origin/${pr.ramo || ramo || '<PR branch>'}) and run verificar_pr with number ${pr.numero}. The verdict is valid for this content: a clean rebase keeps it, a content change needs another.`
   if (!pr.patchId)
     return so(
-      `O PR não foi juntado: o broto não conseguiu ler o diff do PR no GitHub para conferir o veredito do verificador. ${chamar}`,
+      `The PR was not merged: broto could not read the PR diff on GitHub to check the verifier's verdict. ${chamar}`,
     )
   anotaAutor(db, 'pediu_juntar', {
     workspaceId,
@@ -85,12 +85,12 @@ export function faltaVeredito({
   if (c.ok) return null
   if (c.falta === 'reprovado')
     return so(
-      `O PR não foi juntado: ${c.veredito?.verificador ?? 'o verificador'} reprovou este conteúdo: ${c.veredito?.motivo ?? ''}. Corrija a causa e peça outra verificação. ${chamar}`,
+      `The PR was not merged: ${c.veredito?.verificador ?? 'the verifier'} rejected this content: ${c.veredito?.motivo ?? ''}. Fix the cause and ask for another verification. ${chamar}`,
     )
   const motivo =
     c.falta === 'autor'
-      ? `O PR não foi juntado: o único veredito deste conteúdo é de quem escreveu o PR (${c.veredito?.verificador ?? 'um autor'}). No nível ${nivel}, quem verifica não pode ser o autor.`
-      : `O PR não foi juntado: no nível ${nivel}, outro agente precisa verificar o PR antes de juntar.`
+      ? `The PR was not merged: the only verdict on this content is from whoever wrote the PR (${c.veredito?.verificador ?? 'an author'}). At level ${nivel}, the verifier cannot be the author.`
+      : `The PR was not merged: at level ${nivel}, another agent must verify the PR before merging.`
   return {
     texto: `${motivo} ${pedir}`,
     motivo,
@@ -104,29 +104,31 @@ export function ferramentaVerificarPr(d: DepsVerificarPr): Ferramenta {
     grupo: 'comandos',
     nivel: 'escrever',
     descricao:
-      'Verifica o PR de outro agente como verificador independente: roda o contrato e os portões de novo numa cópia do ramo do PR (preparar_copia com base origin/<ramo do PR>) e registra o seu veredito com o motivo. ' +
-      'Leia o diff inteiro (git diff origin/<principal>...HEAD) antes da descrição do PR e desconfie dela: CI verde e aprovação de bot não são veredito. ' +
-      'Prove o comportamento (rode o teste, abra a tela) e diga o que viu. Não mexa no código: quem preparou o ramo, abriu o PR ou conferiu como autor não pode verificar. ' +
-      'O veredito vale para aquele conteúdo: rebase limpo mantém, mudança no conteúdo pede outra verificação. Nos níveis 2 e 3, o PR só junta com um veredito que aprova.',
+      "Verifies another agent's PR as an independent verifier: runs the contract and the gates again on a copy of the PR branch (preparar_copia with base origin/<PR branch>) and records your verdict with the reason. " +
+      'Read the whole diff (git diff origin/<main>...HEAD) before the PR description and distrust it: green CI and bot approval are not a verdict. ' +
+      'Prove the behavior (run the test, open the screen) and say what you saw. Do not touch the code: whoever prepared the branch, opened the PR or checked as author cannot verify. ' +
+      'The verdict is valid for that content: a clean rebase keeps it, a content change needs another verification. At levels 2 and 3, the PR only merges with an approving verdict.',
     parametros: obj(
       {
-        pasta: str('a cópia do ramo do PR, na ponta que o GitHub tem'),
-        numero: { type: 'number', description: 'o número do PR' },
-        veredito: { type: 'string', enum: ['aprova', 'reprova'], description: 'o seu veredito' },
-        motivo: str('por que aprova ou reprova, em poucas linhas'),
-        auditoria: str('o que o diff faz de fato, arquivo por arquivo, e onde difere da descrição do PR'),
-        prova: str('o que você rodou para provar o comportamento e o que viu'),
+        pasta: str('the copy of the PR branch, at the tip GitHub has'),
+        numero: { type: 'number', description: 'the PR number' },
+        veredito: { type: 'string', enum: ['aprova', 'reprova'], description: 'your verdict' },
+        motivo: str('why you approve or reject, in a few lines'),
+        auditoria: str(
+          'what the diff actually does, file by file, and where it differs from the PR description',
+        ),
+        prova: str('what you ran to prove the behavior and what you saw'),
       },
       ['pasta', 'numero', 'veredito', 'motivo', 'auditoria', 'prova'],
     ),
     risco: () => 'alto',
-    titulo: (a) => `Verificar o PR ${texto(String(a.numero ?? '')).slice(0, 10)}`,
-    deFora: () => 'saída de comando',
+    titulo: (a) => `Verify PR ${texto(String(a.numero ?? '')).slice(0, 10)}`,
+    deFora: () => 'command output',
     async executa(ctx, a) {
       const pasta = texto(a.pasta) || '.'
       const numero = Number(a.numero)
-      if (!Number.isInteger(numero) || numero <= 0) throw new Error('diga o número do PR')
-      if (a.veredito !== 'aprova' && a.veredito !== 'reprova') throw new Error('veredito: aprova ou reprova')
+      if (!Number.isInteger(numero) || numero <= 0) throw new Error('give the PR number')
+      if (a.veredito !== 'aprova' && a.veredito !== 'reprova') throw new Error('verdict: aprova or reprova')
       const motivo = texto(a.motivo).trim()
       const auditoria = texto(a.auditoria).trim()
       const prova = texto(a.prova).trim()
@@ -136,23 +138,23 @@ export function ferramentaVerificarPr(d: DepsVerificarPr): Ferramenta {
         ctx,
         `cd ${aspas(pasta)} && git rev-parse HEAD && (git remote get-url origin 2>/dev/null || echo) && git status --porcelain`,
       )
-      if (onde.codigo !== 0) throw new Error(`${pasta} não é um repositório git`)
+      if (onde.codigo !== 0) throw new Error(`${pasta} is not a git repository`)
       const [sha = '', url = '', ...sujos] = onde.saida.split('\n').map((l) => l.trim())
       const repositorio = repositorioDoRemoto(url)
       if (!repositorio)
-        return 'Não verifiquei: o remoto da cópia não é um repositório do GitHub que o broto consiga conferir.'
+        return 'Not verified: the copy remote is not a GitHub repository that broto can check.'
       const token = await ctx.credencialGit?.().catch(() => null)
-      if (!token) return 'Não verifiquei: sem o GitHub ligado ao time, o broto não lê o PR.'
+      if (!token) return 'Not verified: without GitHub connected to the team, broto cannot read the PR.'
       const remoto = await lerRemoto({ repositorio, token, numero, ...(ctx.rede ? { rede: ctx.rede } : {}) })
-      if (!remoto.ok) return `Não verifiquei: ${remoto.motivo}.`
+      if (!remoto.ok) return `Not verified: ${remoto.motivo}.`
       const { pr } = remoto
       if (pr.sha !== sha)
-        return `Não verifiquei: a cópia está em ${sha.slice(0, 7)} e o PR no GitHub está em ${pr.sha.slice(0, 7)}. Atualize a cópia (git fetch origin e git checkout --detach ${pr.sha}) e rode de novo.`
+        return `Not verified: the copy is at ${sha.slice(0, 7)} and the PR on GitHub is at ${pr.sha.slice(0, 7)}. Update the copy (git fetch origin and git checkout --detach ${pr.sha}) and run again.`
       if (sujos.some(Boolean))
-        return 'Não verifiquei: a cópia tem mudança sem commit. Quem verifica não mexe no código; descarte a mudança ou prepare outra cópia.'
-      if (!pr.patchId) return 'Não verifiquei: o broto não conseguiu ler o diff do PR no GitHub.'
+        return 'Not verified: the copy has an uncommitted change. Whoever verifies does not touch the code; discard the change or prepare another copy.'
+      if (!pr.patchId) return 'Not verified: broto could not read the PR diff on GitHub.'
       if (autoresDoPr(ctx.db, repositorio, [pr.ramo], pr.patchId).has(ctx.agente.id))
-        return `Você não pode verificar o PR ${numero}: o broto viu você escrever este conteúdo (preparou o ramo, abriu o PR ou conferiu como autor). Quem verifica é outro agente: chame um colega que não mexeu neste código.`
+        return `You cannot verify PR ${numero}: broto saw you write this content (prepared the branch, opened the PR or checked as author). The verifier is another agent: call a colleague who did not touch this code.`
       const v = await verificaProjeto(
         (c, segundos) => d.rodaNoAgente(ctx, c, segundos ? { segundos } : {}),
         pasta,
@@ -162,7 +164,7 @@ export function ferramentaVerificarPr(d: DepsVerificarPr): Ferramenta {
       const aprovado = a.veredito === 'aprova' && v.ok
       const motivoFinal =
         a.veredito === 'aprova' && !v.ok
-          ? `o contrato não passou${falhos.length ? ` (${falhos.join(', ')})` : ''}. ${motivo}`
+          ? `the contract did not pass${falhos.length ? ` (${falhos.join(', ')})` : ''}. ${motivo}`
           : motivo
       ctx.db.anotaVereditoPr({
         workspaceId: ctx.agente.workspaceId,
@@ -221,13 +223,13 @@ export function ferramentaVerificarPr(d: DepsVerificarPr): Ferramenta {
         })
       if (!aprovado)
         return [
-          `Veredito registrado: o PR ${numero} está reprovado (${motivoFinal}).`,
+          `Verdict recorded: PR ${numero} is rejected (${motivoFinal}).`,
           ...v.errosDoContrato.map((e) => `broto.json: ${e}`),
-          ...(v.relatorioRegras && !v.ok ? [`Regras quebradas:\n${v.relatorioRegras}`] : []),
-          ...v.portoes.filter((p) => !p.ok).map((p) => `Portão ${p.nome} falhou:\n${p.saida}`),
-          'Conte ao autor o que corrigir; depois de mudar, o PR pede outra verificação.',
+          ...(v.relatorioRegras && !v.ok ? [`Broken rules:\n${v.relatorioRegras}`] : []),
+          ...v.portoes.filter((p) => !p.ok).map((p) => `Gate ${p.nome} failed:\n${p.saida}`),
+          'Tell the author what to fix; after changing, the PR needs another verification.',
         ].join('\n')
-      return `Veredito registrado: você aprovou o PR ${numero} (${pr.sha.slice(0, 7)}). Vale para este conteúdo: rebase limpo mantém, mudança no conteúdo pede outra verificação.`
+      return `Verdict recorded: you approved PR ${numero} (${pr.sha.slice(0, 7)}). It is valid for this content: a clean rebase keeps it, a content change needs another verification.`
     },
   }
 }

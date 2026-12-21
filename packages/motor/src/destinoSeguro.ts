@@ -89,10 +89,10 @@ export async function conferirDestino(
   try {
     u = new URL(url)
   } catch {
-    return { ok: false, motivo: 'Endereço inválido.' }
+    return { ok: false, motivo: 'Invalid address.' }
   }
   if (u.protocol !== 'http:' && u.protocol !== 'https:') {
-    return { ok: false, motivo: 'Só http e https.' }
+    return { ok: false, motivo: 'Only http and https.' }
   }
   const host = u.hostname.replace(/^\[|\]$/g, '').toLowerCase()
   const comPorta = u.port ? `${host}:${u.port}` : host
@@ -101,7 +101,7 @@ export async function conferirDestino(
   if (portaDoProprioServidor && !na(excecoes, comPorta)) {
     return {
       ok: false,
-      motivo: `${comPorta} é o próprio servidor do broto. Escreva ${comPorta} na lista de exceções para liberar.`,
+      motivo: `${comPorta} is the broto server itself. Add ${comPorta} to the exceptions list to allow it.`,
     }
   }
   if (na(excecoes, host) || na(excecoes, comPorta)) {
@@ -114,12 +114,15 @@ export async function conferirDestino(
     try {
       enderecos = await resolver(host)
     } catch {
-      return { ok: false, motivo: 'Não consegui resolver o endereço.' }
+      return { ok: false, motivo: 'Could not resolve the address.' }
     }
   }
-  if (enderecos.length === 0) return { ok: false, motivo: 'Não consegui resolver o endereço.' }
+  if (enderecos.length === 0) return { ok: false, motivo: 'Could not resolve the address.' }
   if (enderecos.some(enderecoPrivado)) {
-    return { ok: false, motivo: `${host} aponta para a rede interna. Peça uma exceção no workspace.` }
+    return {
+      ok: false,
+      motivo: `${host} points to the internal network. Ask for an exception in the workspace.`,
+    }
   }
   return { ok: true, enderecos }
 }

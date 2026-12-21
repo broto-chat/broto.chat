@@ -35,12 +35,12 @@ export function separa<T extends Item>(
 
 export const definicaoBusca = (total: number): DefinicaoFerramenta => ({
   nome: BUSCAR_FERRAMENTAS,
-  descricao: `Acha ferramentas de apps conectados que não estão na sua lista (${total} disponíveis). Descreva o que quer fazer, com palavras do app ou da ação (ex.: "abrir issue no GitHub"). As achadas ficam liberadas pelo resto da tarefa.`,
+  descricao: `Finds tools from connected apps that are not in your list (${total} available). Describe what you want to do, with words from the app or the action (e.g. "open issue on GitHub"). The ones found stay unlocked for the rest of the task.`,
   parametros: {
     type: 'object',
     properties: {
-      consulta: { type: 'string', description: 'o que você quer fazer, em poucas palavras' },
-      limite: { type: 'number', description: 'quantas devolver (padrão 5, no máximo 20)' },
+      consulta: { type: 'string', description: 'what you want to do, in a few words' },
+      limite: { type: 'number', description: 'how many to return (default 5, at most 20)' },
     },
     required: ['consulta'],
   },
@@ -50,14 +50,14 @@ export function textoDoIndice(linhas: string[]): string {
   if (!linhas.length) return ''
   return [
     '## Apps conectados',
-    `As ferramentas destes apps não estão na sua lista: ache com ${BUSCAR_FERRAMENTAS}, descrevendo o que quer fazer. Antes de dizer que não tem como usar um deles, busque.`,
+    `The tools of these apps are not in your list: find them with ${BUSCAR_FERRAMENTAS}, describing what you want to do. Before saying you cannot use one of them, search.`,
     ...linhas,
   ].join('\n')
 }
 
 export const definicaoUsar = (): DefinicaoFerramenta => ({
   nome: USAR_FERRAMENTA,
-  descricao: `Chama uma ferramenta de app achada por ${BUSCAR_FERRAMENTAS}. Passe o nome exato que a busca devolveu e os argumentos no esquema dela.`,
+  descricao: `Calls an app tool found by ${BUSCAR_FERRAMENTAS}. Pass the exact name the search returned and the arguments in its schema.`,
   parametros: {
     type: 'object',
     properties: {
@@ -151,10 +151,9 @@ export function textoDaBusca(
   achadas: Item[],
   o: { porDespachante?: boolean; usoDoApp?: (grupo: string) => string | undefined } = {},
 ): string {
-  if (!achadas.length)
-    return 'Nenhuma ferramenta achada. Tente outras palavras (o nome do app ou a ação em inglês).'
+  if (!achadas.length) return 'No tool found. Try other words (the app name or the action).'
   if (!o.porDespachante)
-    return `Liberei ${achadas.length} ferramenta(s); já pode chamar:\n${achadas
+    return `Unlocked ${achadas.length} tool(s); you can call them now:\n${achadas
       .map((f) => `- ${f.nome}: ${f.descricao.slice(0, 200)}`)
       .join('\n')}`
   const grupos = [...new Set(achadas.map((f) => f.grupo))]

@@ -20,7 +20,7 @@ function cli(saida: string, erro = '', codigo = 1) {
 
 function semCru(e: ErroDeConta) {
   for (const t of [e.message, JSON.stringify(e), JSON.stringify({ ...e })])
-    expect(t).not.toMatch(/duration_api_ms|session_id|usage|total_cost|stop_reason/)
+    expect(t).not.toMatch(/duration_api_ms|session_id|"usage"|total_cost|stop_reason/)
   expect(e.message).not.toContain('{')
 }
 
@@ -29,7 +29,7 @@ describe('erro de conta de IA', () => {
     const e = cli(exemploBia)
     expect(e).toBeInstanceOf(ErroDeConta)
     expect(e.codigo).toBe('credito_esgotado')
-    expect(e.message).toContain('crédito')
+    expect(e.message).toContain('credit')
     semCru(e)
     expect(e.bruto).toContain('duration_api_ms')
   })
@@ -43,7 +43,7 @@ describe('erro de conta de IA', () => {
       JSON.stringify({ is_error: true, result: 'Invalid API key · Please run /login', usage: {} }),
     )
     expect(e.codigo).toBe('conta_desconectada')
-    expect(e.message).toContain('Contas de IA')
+    expect(e.message).toContain('AI accounts')
     semCru(e)
   })
 
@@ -129,7 +129,7 @@ describe('erro de conta de IA', () => {
   test('sem_conta: mensagem curta, sem texto cru', () => {
     const e = new ErroDeConta('sem_conta', 'Anthropic', 'sem ANTHROPIC_API_KEY')
     expect(e.codigo).toBe('sem_conta')
-    expect(e.message).toContain('Nenhuma conta de IA (Anthropic) conectada')
+    expect(e.message).toContain('No AI account (Anthropic) connected')
     expect(e.message).not.toContain('ANTHROPIC_API_KEY')
   })
 })
@@ -174,7 +174,7 @@ describe('contexto estourado', () => {
     })
     const e = classificaSaidaDeCli('Claude Code', 1, saida, '')
     expect(e.codigo).toBe('contexto_estourado')
-    expect(e.message).toContain('partes menores')
+    expect(e.message).toContain('smaller parts')
     expect(e.message).not.toContain('thrashing')
   })
 })
@@ -192,7 +192,7 @@ describe('pedido grande demais', () => {
   test('vira um código próprio, com mensagem que diz o que fazer', () => {
     const e = classificaSaidaDeCli('Claude Code', 1, saida, '')
     expect(e.codigo).toBe('pedido_grande_demais')
-    expect(e.message).toContain('ferramentas demais')
+    expect(e.message).toContain('too many tools')
     expect(e.message).not.toContain('1258408')
   })
 

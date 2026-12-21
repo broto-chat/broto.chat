@@ -85,7 +85,7 @@ describe('barra', () => {
       erro: (e) => detalhes.push(e),
     })
     const r = await barra.executa(base)
-    expect(r).toEqual({ estado: 'recusado', motivo: 'Não deu certo. Tente de novo' })
+    expect(r).toEqual({ estado: 'recusado', motivo: 'That did not work. Try again' })
     expect(detalhes.length).toBe(2)
     falha = false
     expect((await barra.executa(base)).estado).toBe('feito')
@@ -137,6 +137,6 @@ describe('barra', () => {
         throw new Error('rastro fora')
       },
     })
-    expect(await barra.executa(base)).toEqual({ estado: 'recusado', motivo: 'Não deu certo. Tente de novo' })
+    expect(await barra.executa(base)).toEqual({ estado: 'recusado', motivo: 'That did not work. Try again' })
   })
 })

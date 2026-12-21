@@ -470,7 +470,7 @@ describe('apps (MCP)', () => {
         )
         const r = await apps.testa(c)
         expect(r.estado).toBe('erro')
-        expect(r.erro ?? '').toContain('rede interna')
+        expect(r.erro ?? '').toContain('internal network')
         expect(buscados).toEqual([])
         await apps.encerra()
       }
@@ -586,7 +586,7 @@ describe('conexão pelo app do GitHub', () => {
     })
     const depois = await apps.testa(c)
     expect(depois.estado).toBe('erro')
-    expect(depois.erro).toContain('servidor MCP do GitHub')
+    expect(depois.erro).toContain('GitHub MCP server')
     expect(pedidos).toBe(0)
     await apps.encerra()
   })

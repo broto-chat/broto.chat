@@ -45,7 +45,7 @@ describe('túnel do banco', () => {
 
   test('sem host key, sem chave ou com destino estranho, recusa sem mostrar a chave', () => {
     expect(() => leTunelSsh(`ssh://u@b:22\n${CHAVE}`)).toThrow('hostkey')
-    expect(() => leTunelSsh(`ssh://u@b:22\nhostkey: ${HOST_KEY}`)).toThrow('chave privada')
+    expect(() => leTunelSsh(`ssh://u@b:22\nhostkey: ${HOST_KEY}`)).toThrow('private key')
     expect(() => leTunelSsh(`http://u@b\nhostkey: ${HOST_KEY}\n${CHAVE}`)).toThrow('ssh://')
     expect(() => leTunelSsh(`ssh://-oProxyCommand=x@b\nhostkey: ${HOST_KEY}\n${CHAVE}`)).toThrow()
     expect(() => leTunelSsh(`ssh://-oProxyCommand@b\nhostkey: ${HOST_KEY}\n${CHAVE}`)).toThrow()
@@ -121,7 +121,7 @@ await new Promise(() => {})`,
         },
         { ssh },
       ),
-    ).rejects.toThrow('o túnel SSH não abriu: Host key verification failed.')
+    ).rejects.toThrow('the SSH tunnel did not open: Host key verification failed.')
     expect(rodou).toBe(false)
   })
 })

@@ -1,4 +1,6 @@
 import { totalmem } from 'node:os'
+import type { Idioma } from '@broto/tipos'
+import { tradutorRaiz } from './catalogos/raiz'
 
 export const RUNTIMES_CONHECIDOS = [
   { nome: 'Ollama', base: 'http://127.0.0.1:11434/v1' },
@@ -31,12 +33,12 @@ export function estimaRamGb(id: string): number | undefined {
   return Math.round((bilhoes * 0.6 + 1) * 10) / 10
 }
 
-export function avisoDeHardware(id: string, ramBytes = totalmem()): string | undefined {
+export function avisoDeHardware(id: string, ramBytes = totalmem(), idioma?: Idioma): string | undefined {
   const preciso = estimaRamGb(id)
   if (preciso === undefined) return undefined
   const ramGb = ramBytes / 1024 ** 3
   if (preciso <= ramGb * 0.7) return undefined
-  return `Este modelo precisa de uns ${preciso} GB e a máquina tem ${Math.round(ramGb)} GB. Pode ficar lento ou travar.`
+  return tradutorRaiz(idioma).t('hardware.aviso', { preciso, ram: Math.round(ramGb) })
 }
 
 async function comLimite(busca: Busca, url: string, ms: number, init: RequestInit = {}) {
@@ -84,13 +86,13 @@ export async function testaCapacidade(
   const busca = opcoes.busca ?? fetch
   const corpo = {
     model: modelo,
-    messages: [{ role: 'user', content: 'Use a ferramenta dizer_ola com nome "teste".' }],
+    messages: [{ role: 'user', content: 'Use the say_hello tool with name "test".' }],
     tools: [
       {
         type: 'function',
         function: {
-          name: 'dizer_ola',
-          description: 'Diz olá. Não tem efeito.',
+          name: 'say_hello',
+          description: 'Says hello. Has no effect.',
           parameters: {
             type: 'object',
             properties: { nome: { type: 'string' } },
@@ -111,7 +113,7 @@ export async function testaCapacidade(
       choices?: { message?: { tool_calls?: { function?: { name?: string; arguments?: string } }[] } }[]
     }
     const c = d.choices?.[0]?.message?.tool_calls?.[0]?.function
-    if (c?.name !== 'dizer_ola') return 'so_conversa'
+    if (c?.name !== 'say_hello') return 'so_conversa'
     try {
       const a = JSON.parse(c.arguments ?? '{}') as { nome?: unknown }
       return typeof a.nome === 'string' ? 'bom_com_ferramentas' : 'so_conversa'

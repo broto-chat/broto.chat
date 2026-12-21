@@ -4,12 +4,12 @@ export const CURAR_A_PARTIR = 25
 export const CURAR_A_CADA_MS = 24 * 60 * 60_000
 
 export const SISTEMA_CURADORIA = [
-  'Você organiza a memória de um agente de IA. Ela é uma lista numerada de lembranças curtas.',
-  'Junte lembranças que dizem a mesma coisa ou se completam, numa frase só que não perca nada.',
-  'Remova uma lembrança só quando outra, mais nova (número maior), a contradiz ou a substitui.',
-  'Nunca invente informação. Na dúvida, deixe como está.',
-  'Responda só com JSON, sem texto em volta: {"juntar":[{"de":[1,4],"texto":"..."}],"remover":[3]}.',
-  'Listas vazias quando não houver nada a fazer.',
+  'You organize the memory of an AI agent. It is a numbered list of short memories.',
+  'Merge memories that say the same thing or complete each other, into a single sentence that loses nothing.',
+  'Remove a memory only when another, newer one (higher number) contradicts or replaces it.',
+  'Never invent information. When in doubt, leave it as it is.',
+  'Answer with JSON only, no text around it: {"juntar":[{"de":[1,4],"texto":"..."}],"remover":[3]}.',
+  'Empty lists when there is nothing to do.',
 ].join(' ')
 
 export interface Curadoria {
@@ -45,11 +45,11 @@ export function leCuradoria(resposta: string, total: number): Curadoria {
 }
 
 export const SISTEMA_AVALIADOR = [
-  'Você avalia, com rigor e ceticismo, o trabalho de um agente de IA numa tarefa longa.',
-  'Você vê o pedido, o plano com o que o agente diz ter conferido em cada item, o diário e a última resposta.',
-  'Desconfie de verificações vagas ("testei", "ok", "funciona") e de itens marcados sem prova de que foram feitos.',
-  'Aprove só se cada item tem uma conferência concreta e a resposta final cumpre o pedido.',
-  'Responda numa linha: "APROVADO: motivo curto" ou "REFAZER: números dos itens separados por vírgula — o que falta".',
+  'You evaluate, with rigor and skepticism, the work of an AI agent on a long task.',
+  'You see the request, the plan with what the agent says it checked on each item, the journal and the last answer.',
+  'Distrust vague checks ("tested", "ok", "works") and items marked without proof that they were done.',
+  'Approve only if each item has a concrete check and the final answer fulfills the request.',
+  'Answer in one line: "APPROVED: short reason" or "REDO: item numbers separated by comma - what is missing".',
 ].join(' ')
 
 export function pedidoAvaliacao(d: {
@@ -60,21 +60,21 @@ export function pedidoAvaliacao(d: {
   resposta: string
 }) {
   return [
-    `Tarefa: ${d.titulo}`,
-    d.descricao ? `Pedido: ${d.descricao.slice(0, 3000)}` : '',
-    `Plano:\n${d.plano
+    `Task: ${d.titulo}`,
+    d.descricao ? `Request: ${d.descricao.slice(0, 3000)}` : '',
+    `Plan:\n${d.plano
       .map(
         (i) =>
-          `${i.id}. ${i.texto} — ${i.feito ? `feito; conferido assim: ${i.verificacao || '(nada dito)'}` : 'aberto'}`,
+          `${i.id}. ${i.texto} — ${i.feito ? `done; checked like this: ${i.verificacao || '(nothing said)'}` : 'open'}`,
       )
       .join('\n')}`,
     d.progresso.length
-      ? `Diário:\n${d.progresso
+      ? `Journal:\n${d.progresso
           .slice(-8)
           .map((r) => `- ${r.texto}`)
           .join('\n')}`
       : '',
-    `Última resposta do agente:\n${d.resposta.slice(0, 4000)}`,
+    `Agent's last answer:\n${d.resposta.slice(0, 4000)}`,
   ]
     .filter(Boolean)
     .join('\n\n')
@@ -91,13 +91,15 @@ export function leAvaliacao(resposta: string, ids: string[]): Avaliacao {
     resposta
       .trim()
       .split('\n')
-      .find((l) => /^(APROVADO|REFAZER)/i.test(l.trim())) ?? ''
-  const m = linha.trim().match(/^(APROVADO|REFAZER)\s*:?\s*(.*)$/i)
-  if (!m) return { aprovado: true, refazer: [], motivo: 'o avaliador não respondeu no formato' }
-  if (m[1]?.toUpperCase() === 'APROVADO') return { aprovado: true, refazer: [], motivo: (m[2] ?? '').trim() }
+      .find((l) => /^(APPROVED|APROVADO|REDO|REFAZER)/i.test(l.trim())) ?? ''
+  const m = linha.trim().match(/^(APPROVED|APROVADO|REDO|REFAZER)\s*:?\s*(.*)$/i)
+  if (!m)
+    return { aprovado: true, refazer: [], motivo: 'the evaluator did not answer in the expected format' }
+  if (['APPROVED', 'APROVADO'].includes(m[1]?.toUpperCase() ?? ''))
+    return { aprovado: true, refazer: [], motivo: (m[2] ?? '').trim() }
   const resto = m[2] ?? ''
   const [numeros, ...porque] = resto.split(/\s+[—-]\s+/)
   const refazer = [...new Set((numeros ?? '').match(/\d+/g) ?? [])].filter((n) => ids.includes(n))
-  if (!refazer.length) return { aprovado: true, refazer: [], motivo: `avaliador com dúvida: ${resto.trim()}` }
+  if (!refazer.length) return { aprovado: true, refazer: [], motivo: `evaluator in doubt: ${resto.trim()}` }
   return { aprovado: false, refazer, motivo: porque.join(' — ').trim() || resto.trim() }
 }

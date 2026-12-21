@@ -79,7 +79,7 @@ describe('servidor exposto (HOST 0.0.0.0, sem opção)', () => {
       args: ['-c', 'echo invadido'],
     })
     expect(r.status).toBe(400)
-    expect(r.dados.erro).toContain('comando local')
+    expect(r.dados.erro).toContain('local command')
     expect(s.banco.conexoes(novo.dados.id)).toHaveLength(0)
   })
 
@@ -110,7 +110,7 @@ describe('servidor exposto (HOST 0.0.0.0, sem opção)', () => {
     // testar de novo não roda o comando: o motor recusa também
     const t = await s.pede('POST', `/api/w/${s.ws}/conexoes/${c.id}/testar`)
     expect(t.dados.conexao.estado).toBe('erro')
-    expect(t.dados.conexao.erro).toContain('comando local')
+    expect(t.dados.conexao.erro).toContain('local command')
   })
 
   test('o catálogo deste servidor esconde os apps por comando', async () => {

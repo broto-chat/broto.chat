@@ -246,7 +246,7 @@ export class Zeladoria {
       const problema = problemaDaTarefa(t, this.achados.execucoesDaTarefa(t.id), t0)
       const antes = this.achados.porChave(ws.id, chave)
       if (!problema) {
-        if (antes && antes.estado !== 'resolvido') {
+        if (antes && antes.estado !== 'resolvido' && !this.segueEsperando(antes, t)) {
           this.achados.muda(antes.id, { estado: 'resolvido' })
           r.resolvidos++
         }
@@ -591,6 +591,10 @@ export class Zeladoria {
       .roda(agente, guardar ? comandoGuardarERemover(c.pasta) : comandoRemover(c.pasta))
       .catch(() => null)
     return r?.codigo === 0
+  }
+
+  private segueEsperando(a: AchadoZeladoria, t: Pick<Tarefa, 'estado' | 'arquivada'>) {
+    return a.tipo === 'tarefa_parada' && a.estado === 'cutucado' && t.estado === 'fazendo' && !t.arquivada
   }
 
   private vaiCutucar(a: AchadoZeladoria, t0: number) {

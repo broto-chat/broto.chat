@@ -140,13 +140,14 @@ export async function executa(
     texto = r.texto
     turnos.push({ papel: 'assistente', texto: r.texto, chamadas: r.chamadas })
     if (!r.chamadas.length) break
+    const antes = rastro.length
     rastro.push(...r.chamadas)
     turnos.push({
       papel: 'ferramenta',
-      resultados: r.chamadas.map((c) => ({
+      resultados: r.chamadas.map((c, i) => ({
         chamadaId: c.id,
         nome: c.nome,
-        conteudo: respostaDe(caso.respostas, c.nome, c.argumentos),
+        conteudo: respostaDe(caso.respostas, c.nome, c.argumentos, rastro.slice(0, antes + i)),
       })),
     })
   }

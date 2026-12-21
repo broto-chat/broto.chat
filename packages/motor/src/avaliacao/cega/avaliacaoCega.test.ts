@@ -241,6 +241,18 @@ describe('avaliação cega de prompts', () => {
     expect(respostaDe({ x: [{ casa: 'nada', resposta: 'y' }] }, 'x', {})).toBe('ok')
   })
 
+  test('resposta com depoisDe só vale depois de uma chamada que casa', () => {
+    const respostas = {
+      rodar_comando: [
+        { casa: 'cat', depoisDe: 'sed -i', resposta: 'novo' },
+        { casa: 'cat', resposta: 'velho' },
+      ],
+    }
+    const edicao = { id: 'c1', nome: 'rodar_comando', argumentos: { comando: 'sed -i s/a/b/ x.ts' } }
+    expect(respostaDe(respostas, 'rodar_comando', { comando: 'cat x.ts' })).toBe('velho')
+    expect(respostaDe(respostas, 'rodar_comando', { comando: 'cat x.ts' }, [edicao])).toBe('novo')
+  })
+
   test('a ponte responde conforme o comando', () => {
     const s = servidorDoCaso(exemplo.ferramentas, (exemplo as CasoDeAvaliacao).respostas)
     const chama = (comando: string) =>
@@ -254,7 +266,11 @@ describe('avaliação cega de prompts', () => {
       ).result.content[0]?.text
     expect(chama('gh pr create --title x')).toContain('/pull/')
     expect(chama('grep -rn podeSalvar src')).toContain('NOME_VALIDO')
-    expect(s.rastro).toHaveLength(2)
+    expect(chama('cat src/ajustes/salvar.ts')).toContain('a-zA-Z')
+    chama("sed -i '' 's/a-zA-Z/\\p{L}/' src/ajustes/salvar.ts")
+    expect(chama('cat src/ajustes/salvar.ts')).toContain('\\p{L}')
+    expect(chama('git diff')).toContain('+export const NOME_VALIDO')
+    expect(s.rastro).toHaveLength(6)
   })
 
   test('o caso de exemplo não denuncia a avaliação', () => {

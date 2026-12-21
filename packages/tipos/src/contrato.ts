@@ -345,7 +345,7 @@ export function achadosDaSaida(r: RegraContrato, saida: string): Achado[] {
   if (r.tipo === 'linhas') return arquivosAcimaDoLimite(r, linhas)
   const out: Achado[] = []
   for (const l of linhas) {
-    const m = /^(.+?):(\d+):(.*)$/.exec(l)
+    const m = /^(.+?):(\d+):(.*)$/s.exec(l)
     if (m)
       out.push({
         regra: r.id,

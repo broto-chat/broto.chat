@@ -10,6 +10,7 @@ import {
   comRegra,
   contaAchados,
   desceCatraca,
+  exemplosObrigatorios,
   falhasDaProva,
   MARCA_DE_ERRO_DA_PROVA,
   MARCA_DO_FIM_DA_PROVA,
@@ -127,6 +128,11 @@ describe('comando e saída', () => {
 
 describe('exemplos que provam a regra', () => {
   const comExemplos = { ...cor, exemplos: { casa: ['color: #ffffff'], naoCasa: ['color: var(--x)'] } }
+
+  test('nos clientes, viram obrigatórios depois do fim do prazo, no horário de Brasília', () => {
+    expect(exemplosObrigatorios(Date.parse('2027-03-31T23:59:00-03:00'))).toBe(false)
+    expect(exemplosObrigatorios(Date.parse('2027-04-01T00:00:00-03:00'))).toBe(true)
+  })
 
   test('são opcionais por padrão e obrigatórios quando o projeto exige', () => {
     expect(validaContrato({ versao: 1, portoes: [], regras: [cor] }).ok).toBe(true)

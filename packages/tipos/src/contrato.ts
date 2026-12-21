@@ -42,6 +42,11 @@ export interface ExemplosDeLinhas {
 
 export const MAXIMO_DE_LINHAS_NA_PROVA = 100_000
 
+export const PRAZO_DOS_EXEMPLOS = '2027-03-31'
+
+export const exemplosObrigatorios = (agora: number) =>
+  agora > Date.parse(`${PRAZO_DOS_EXEMPLOS}T23:59:59.999-03:00`)
+
 export interface OpcoesDaValidacao {
   exigeExemplos?: boolean
 }

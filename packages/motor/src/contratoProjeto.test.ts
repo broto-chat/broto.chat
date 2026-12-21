@@ -48,7 +48,15 @@ function repo(nome: string, contrato: object | null, arquivos: Record<string, st
 const contrato = (portao: string) => ({
   versao: 1,
   portoes: [{ nome: 'testes', comando: portao, segundos: 20 }],
-  regras: [{ id: 'sem-cor', padrao: '#[0-9a-f]{6}', arquivos: ['src/*'], mensagem: 'Use token.' }],
+  regras: [
+    {
+      id: 'sem-cor',
+      padrao: '#[0-9a-f]{6}',
+      arquivos: ['src/*'],
+      mensagem: 'Use token.',
+      exemplos: { casa: ['#a1b2c3'], naoCasa: ['var(--cor)'] },
+    },
+  ],
 })
 
 describe('leitura do comando e do remoto', () => {
@@ -133,12 +141,21 @@ describe('verificaProjeto', () => {
     expect(v.portoes).toEqual([])
   })
 
-  test('regra sem exemplos passa com aviso; exemplo que não se comporta barra', async () => {
-    const semExemplo = repo('sem-exemplo', contrato('true'), { 'src/a.ts': 'ok\n' })
-    const v1 = await verificaProjeto(rodar, semExemplo, false)
+  test('regra sem exemplos passa com aviso até o prazo e falha depois; exemplo que não se comporta barra', async () => {
+    const semExemplos = {
+      ...contrato('true'),
+      regras: [{ id: 'sem-cor', padrao: '#[0-9a-f]{6}', arquivos: ['src/*'], mensagem: 'Use token.' }],
+    }
+    const semExemplo = repo('sem-exemplo', semExemplos, { 'src/a.ts': 'ok\n' })
+    const antes = Date.parse('2027-03-31T23:00:00-03:00')
+    const v1 = await verificaProjeto(rodar, semExemplo, false, antes)
     expect(v1.ok).toBe(true)
     expect(v1.semExemplos).toEqual(['sem-cor'])
     expect(textoDaVerificacao(v1, 1)).toContain('Regra(s) sem exemplos: sem-cor')
+    expect(textoDaVerificacao(v1, 1)).toContain('Até 31/03/2027 é aviso')
+    const depois = await verificaProjeto(rodar, semExemplo, false, Date.parse('2027-04-01T00:00:00-03:00'))
+    expect(depois.ok).toBe(false)
+    expect(depois.errosDoContrato[0]).toContain('faltam os exemplos')
 
     const comExemplo = (casa: string[]) => ({
       ...contrato('true'),

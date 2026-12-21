@@ -164,7 +164,7 @@
           {
             "clicar": {
               "papel": "button",
-              "nome": "Lista"
+              "nome": "List"
             }
           },
           {
@@ -211,7 +211,7 @@
           {
             "clicar": {
               "papel": "button",
-              "nome": "Visão geral"
+              "nome": "Overview"
             }
           },
           {
@@ -223,7 +223,7 @@
           "rota": "/a/ag-seiva/visao",
           "ver": [
             {
-              "texto": "Trabalho recente"
+              "texto": "Recent work"
             }
           ]
         }

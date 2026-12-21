@@ -1,5 +1,6 @@
 import { vai } from '../../cliente/rota'
 import { useEstado, usePode } from '../../cliente/store'
+import { type Chave, useT } from '../../comum/i18n'
 import { Botao } from '../../primitivas/base'
 import { Icone } from '../../primitivas/Icone'
 import { DicaTitulo } from '../../primitivas/Pagina'
@@ -10,49 +11,50 @@ import { Organograma } from './Organograma'
 import { Pedidos } from './Pedidos'
 import { Setores } from './Setores'
 
-const VISTAS: [string, string, string][] = [
-  ['lista', 'Lista', 'menu'],
-  ['organograma', 'Organograma', 'grade'],
-  ['mapa', 'Mapa', 'hash'],
-  ['pedidos', 'Pedidos', 'conversa'],
-  ['setores', 'Setores', 'pilha'],
-  ['governanca', 'Governança e uso', 'escudo'],
+const VISTAS: [string, Chave, string][] = [
+  ['lista', 'team.views.list', 'menu'],
+  ['organograma', 'team.views.orgChart', 'grade'],
+  ['mapa', 'team.views.map', 'hash'],
+  ['pedidos', 'team.views.requests', 'conversa'],
+  ['setores', 'team.views.departments', 'pilha'],
+  ['governanca', 'team.views.governance', 'escudo'],
 ]
 
 export function Equipe({ vista, novoAgente }: { vista: string; novoAgente: () => void }) {
+  const { t, plural } = useT()
   const painel = useEstado((e) => e.painel)
   const ws = useEstado((e) => e.ws) as string
   const criaAgente = usePode('agentes.criar')
   if (!painel) return null
   const atual = VISTAS.some((v) => v[0] === vista) ? vista : 'lista'
-  const n = (x: number, um: string, varios: string) => `${x} ${x === 1 ? um : varios}`
   return (
     <div className={`pagina pagina-equipe vista-${atual}`}>
       <header className="pagina-topo equipe-topo">
         <div>
           <h1>
-            Equipe
-            <DicaTitulo texto="Pessoas e agentes do time: quem cuida de quem, em que área e quanto cada um usa." />
+            {t('team.title')}
+            <DicaTitulo texto={t('team.hint')} />
           </h1>
           <p className="discreto">
-            {n(painel.membros.length, 'pessoa', 'pessoas')} · {n(painel.agentes.length, 'agente', 'agentes')}
-            {painel.setores.length ? ` · ${n(painel.setores.length, 'setor', 'setores')}` : ''}
+            {plural('team.count.people', painel.membros.length)} ·{' '}
+            {plural('team.count.agents', painel.agentes.length)}
+            {painel.setores.length ? ` · ${plural('team.count.departments', painel.setores.length)}` : ''}
             {painel.escopo !== 'tudo' && (
-              <span className="escopo-aviso" title="Peça a quem cuida das pessoas para ver mais">
+              <span className="escopo-aviso" title={t('team.scope.hint')}>
                 {' '}
-                · você vê {painel.escopo === 'setores' ? 'os seus setores' : 'só os seus agentes'}
+                · {painel.escopo === 'setores' ? t('team.scope.departments') : t('team.scope.agents')}
               </span>
             )}
           </p>
         </div>
         {criaAgente && (
           <Botao tipo="principal" icone="mais" pequeno onClick={novoAgente}>
-            Criar agente
+            {t('team.create')}
           </Botao>
         )}
       </header>
-      <nav className="vistas-equipe" aria-label="Visão da equipe">
-        {VISTAS.map(([k, t, i]) => (
+      <nav className="vistas-equipe" aria-label={t('team.views.label')}>
+        {VISTAS.map(([k, rotulo, i]) => (
           <button
             key={k}
             type="button"
@@ -61,7 +63,7 @@ export function Equipe({ vista, novoAgente }: { vista: string; novoAgente: () =>
             onClick={() => vai(`/w/${ws}/equipe/${k}`)}
           >
             <Icone nome={i} tamanho={14} />
-            <span>{t}</span>
+            <span>{t(rotulo)}</span>
           </button>
         ))}
       </nav>

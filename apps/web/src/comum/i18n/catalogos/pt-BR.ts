@@ -1,4 +1,5 @@
 import type { en } from './en'
+import { agente } from './pt-BR/agente'
 import { ajustes } from './pt-BR/ajustes'
 import { ajustesAdicionaConta } from './pt-BR/ajustesAdicionaConta'
 import { ajustesApps } from './pt-BR/ajustesApps'
@@ -36,6 +37,7 @@ import { casca } from './pt-BR/casca'
 import { cliente } from './pt-BR/cliente'
 import { comum } from './pt-BR/comum'
 import { conversa } from './pt-BR/conversa'
+import { equipe } from './pt-BR/equipe'
 import { novoAgente } from './pt-BR/novoAgente'
 import { primitivas } from './pt-BR/primitivas'
 import { reunioes } from './pt-BR/reunioes'
@@ -83,4 +85,6 @@ export const ptBR: Record<keyof typeof en, string> = {
   ...ajustesIa,
   ...ajustesMaquinasSub,
   ...ajustesServidor,
+  ...agente,
+  ...equipe,
 }

@@ -2,11 +2,13 @@ import type { Agente as Ag, Memoria } from '@broto/tipos'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
+import { useT } from '../../comum/i18n'
 import { useCarrega } from '../../ganchos/carga'
 import { Botao, quando } from '../../primitivas/base'
 import { Icone } from '../../primitivas/Icone'
 
 export function MemoriaAba({ agente }: { agente: Ag }) {
+  const { t, plural } = useT()
   const ws = useEstado((e) => e.ws) as string
   const [lista, setLista] = useState<Memoria[] | null>(null)
   const [nova, setNova] = useState('')
@@ -25,11 +27,11 @@ export function MemoriaAba({ agente }: { agente: Ag }) {
   )
   const semAcesso = (agente.acessos.memoria ?? 'nenhum') === 'nenhum'
   const adiciona = async () => {
-    const t = nova.trim()
-    if (!t) return
+    const conteudo = nova.trim()
+    if (!conteudo) return
     setErro('')
     try {
-      await api.criaMemoria(ws, agente.id, t)
+      await api.criaMemoria(ws, agente.id, conteudo)
       setNova('')
     } catch (x) {
       setErro((x as Error).message)
@@ -42,7 +44,7 @@ export function MemoriaAba({ agente }: { agente: Ag }) {
         <input
           autoFocus
           value={editando.texto}
-          aria-label="Editar memória"
+          aria-label={t('agent.memory.editLabel')}
           onChange={(e) => setEditando({ id: m.id, texto: e.target.value })}
           onKeyDown={async (e) => {
             if (e.key === 'Escape') setEditando(null)
@@ -57,7 +59,10 @@ export function MemoriaAba({ agente }: { agente: Ag }) {
         <span className="item-textos">
           <span>{m.texto}</span>
           <span className="item-sub">
-            {m.origem === 'agente' ? `${agente.nome} aprendeu` : 'você ensinou'} · {quando(m.criadoEm)}
+            {m.origem === 'agente'
+              ? t('agent.memory.learned', { name: agente.nome })
+              : t('agent.memory.taught')}{' '}
+            · {quando(m.criadoEm)}
           </span>
         </span>
       )}
@@ -68,14 +73,14 @@ export function MemoriaAba({ agente }: { agente: Ag }) {
           icone="ok"
           onClick={() => api.mudaMemoria(ws, m.id, { estado: 'ativa' })}
         >
-          Manter
+          {t('agent.memory.keep')}
         </Botao>
       )}
       <button
         type="button"
         className="botao-icone"
-        aria-label="Editar"
-        title="Editar"
+        aria-label={t('agent.memory.edit')}
+        title={t('agent.memory.edit')}
         onClick={() => setEditando({ id: m.id, texto: m.texto })}
       >
         <Icone nome="lapis" tamanho={15} />
@@ -83,8 +88,8 @@ export function MemoriaAba({ agente }: { agente: Ag }) {
       <button
         type="button"
         className="botao-icone"
-        aria-label={`Esquecer: ${m.texto}`}
-        title="Esquecer"
+        aria-label={t('agent.memory.forgetLabel', { text: m.texto })}
+        title={t('agent.memory.forget')}
         onClick={() => api.apagaMemoria(ws, m.id)}
       >
         <Icone nome="lixo" tamanho={15} />
@@ -95,18 +100,14 @@ export function MemoriaAba({ agente }: { agente: Ag }) {
     <div className="perfil-grade">
       <section className="cartao coluna-larga">
         <div className="cartao-topo">
-          <h2>O que {agente.nome} sabe</h2>
-          {lista && (
-            <span className="discreto pequeno">
-              {lista.length} {lista.length === 1 ? 'item' : 'itens'}
-            </span>
-          )}
+          <h2>{t('agent.memory.title', { name: agente.nome })}</h2>
+          {lista && <span className="discreto pequeno">{plural('agent.memory.items', lista.length)}</span>}
           {lista && lista.length > 1 && !semAcesso && (
             <Botao
               pequeno
               tipo="fantasma"
               disabled={organizando}
-              title="Junta o que se repete e tira o que ficou velho. Roda sozinho uma vez por dia quando a memória cresce."
+              title={t('agent.memory.organizeHint')}
               onClick={async () => {
                 setOrganizando(true)
                 setErro('')
@@ -114,8 +115,8 @@ export function MemoriaAba({ agente }: { agente: Ag }) {
                   const r = await api.organizaMemoria(ws, agente.id)
                   setAviso(
                     r.antes === r.depois
-                      ? 'Nada para organizar.'
-                      : `Organizado: de ${r.antes} para ${r.depois} ${r.depois === 1 ? 'item' : 'itens'}.`,
+                      ? t('agent.memory.nothingToOrganize')
+                      : plural('agent.memory.organized', r.depois, { before: r.antes }),
                   )
                   setLista(await api.memorias(ws, agente.id))
                 } catch (x) {
@@ -125,15 +126,13 @@ export function MemoriaAba({ agente }: { agente: Ag }) {
                 }
               }}
             >
-              {organizando ? 'Organizando…' : 'Organizar'}
+              {organizando ? t('agent.memory.organizing') : t('agent.memory.organize')}
             </Botao>
           )}
         </div>
         {aviso && <p className="papel-texto-pronto pequeno">{aviso}</p>}
         {semAcesso && (
-          <p className="papel-texto-risco pequeno">
-            A memória está desligada em Acesso: {agente.nome} não lê nem guarda nada daqui.
-          </p>
+          <p className="papel-texto-risco pequeno">{t('agent.memory.off', { name: agente.nome })}</p>
         )}
         <form
           className="linha form-memoria"
@@ -145,31 +144,25 @@ export function MemoriaAba({ agente }: { agente: Ag }) {
           <input
             value={nova}
             onChange={(e) => setNova(e.target.value)}
-            placeholder={`Ensine algo a ${agente.nome}: "Prefiro respostas em tópicos"`}
-            aria-label="Nova memória"
+            placeholder={t('agent.memory.placeholder', { name: agente.nome })}
+            aria-label={t('agent.memory.newLabel')}
             maxLength={500}
           />
           <Botao tipo="principal" type="submit" icone="mais" disabled={!nova.trim()}>
-            Ensinar
+            {t('agent.memory.teach')}
           </Botao>
         </form>
         {erro && <p className="erro-texto">{erro}</p>}
         {lista && lista.length === 0 && (
-          <p className="discreto">
-            Nada ainda. {agente.nome} guarda sozinho o que você pedir para lembrar ("lembre que…") e o que
-            você corrigir.
-          </p>
+          <p className="discreto">{t('agent.memory.empty', { name: agente.nome })}</p>
         )}
         {lista && lista.length > 0 && <ul className="lista-memorias">{lista.map(linha)}</ul>}
       </section>
       <div className="coluna">
         <section className="cartao">
-          <h2>Como funciona</h2>
-          <p className="discreto">
-            Tudo aqui entra no começo de cada conversa de {agente.nome}. Ele guarda sozinho quando você pede
-            para lembrar ou corrige um jeito de fazer, e você pode editar ou apagar qualquer item.
-          </p>
-          <p className="discreto">A memória é só dele: cada agente tem a sua.</p>
+          <h2>{t('agent.memory.how.title')}</h2>
+          <p className="discreto">{t('agent.memory.how.one', { name: agente.nome })}</p>
+          <p className="discreto">{t('agent.memory.how.two')}</p>
         </section>
       </div>
     </div>

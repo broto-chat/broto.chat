@@ -38,3 +38,13 @@ próprio broto.chat.
 - Mudou o commit depois de verificar, o portão confere de novo, porque a chave é o commit.
 - O portão do PR roda os portões do repositório sem pedir outro ok: quem pode abrir PR já pode rodar
   comandos ali.
+
+## Atualização: "nas suas palavras" (21/12/2026, #749)
+
+Antes de um trabalho longo (tarefa do quadro, segundo plano ou pedido com várias etapas), quem roda
+comandos começa repetindo o objetivo com as suas palavras, numa frase. É o jeito mais barato de a
+pessoa ver cedo que o agente entendeu outra coisa, antes de ele gastar a execução nisso
+(`docs/pesquisa/metodologia-dune.md`, seção 7). A frase está no prompt de quem roda comandos, e o
+teste do motor confere que ela está lá. Para o contexto fixo não crescer, o mesmo parágrafo perdeu
+três justificativas que o agente não precisa para agir (por que a cópia é só dele, por que o ADR vem
+do `reservar_adr`, por que anotar a falha conhecida): o texto ficou 19 bytes menor.

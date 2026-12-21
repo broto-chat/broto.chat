@@ -364,6 +364,9 @@ describe('incidente do time', () => {
     expect(sistema).toContain('é um incidente só')
     expect(sistema).toContain('avise o @Lodi uma vez')
     expect(sistema).toContain('reservar_adr')
+    expect(sistema).toContain(
+      'Antes de um trabalho longo (tarefa do quadro, segundo plano ou pedido com várias etapas), comece repetindo o objetivo com as suas palavras',
+    )
     expect(sistema).toContain('compartilhada/falhas-conhecidas.md')
   })
 })

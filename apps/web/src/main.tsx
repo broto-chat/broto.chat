@@ -7,10 +7,12 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './casca/App'
 import { ligaMascoteAoStore } from './casca/mascoteNoStore'
+import { ligaIdiomaAoStore } from './comum/i18n'
 import { aplicaTema, temaSalvo } from './primitivas/tema'
 
 aplicaTema(temaSalvo())
 ligaMascoteAoStore()
+ligaIdiomaAoStore()
 
 const raiz = document.getElementById('raiz')
 if (!raiz) throw new Error('elemento #raiz não encontrado')

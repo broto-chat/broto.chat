@@ -1,7 +1,7 @@
 // Service worker só da casca (issue #475): guarda os arquivos estáticos do app (JS, CSS, fontes
 // locais, ícones) para abrir rápido e dar o "instalar". Dados NUNCA passam por aqui: /api, o
 // tempo real e qualquer pedido que não seja GET do mesmo domínio vão direto para a rede.
-const VERSAO = 'casca-v3'
+const VERSAO = 'casca-v4'
 const CASCA = ['/', '/manifest.webmanifest', '/icones/icone-192.png', '/icones/icone-512.png']
 // só arquivos estáticos entram no cache. Os de assets/ têm hash no nome (nunca mudam): cache primeiro.
 // Os sem hash (o Broto e seus chapéus, ícones, manifesto) mudam a cada versão: rede primeiro, e o
@@ -56,4 +56,49 @@ self.addEventListener('fetch', (e) => {
         .catch(() => caches.match(req)),
     )
   }
+})
+
+// Avisos (issue #1053): o servidor manda { titulo, texto, url, etiqueta }. O clique só abre
+// endereço do mesmo domínio; qualquer outro vai para a raiz.
+const urlDoAviso = (url) => {
+  try {
+    const u = new URL(typeof url === 'string' ? url : '/', self.location.origin)
+    return u.origin === self.location.origin ? u.pathname + u.search + u.hash : '/'
+  } catch {
+    return '/'
+  }
+}
+
+self.addEventListener('push', (e) => {
+  let d = {}
+  try {
+    d = e.data ? e.data.json() : {}
+  } catch {
+    d = {}
+  }
+  const titulo = typeof d.titulo === 'string' && d.titulo ? d.titulo : 'broto.chat'
+  e.waitUntil(
+    self.registration.showNotification(titulo, {
+      body: typeof d.texto === 'string' ? d.texto : '',
+      icon: '/icones/icone-192.png',
+      badge: '/icones/icone-192.png',
+      tag: typeof d.etiqueta === 'string' ? d.etiqueta : undefined,
+      data: { url: urlDoAviso(d.url) },
+    }),
+  )
+})
+
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close()
+  const alvo = urlDoAviso(e.notification.data?.url)
+  e.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((abas) => {
+      const aba = abas[0]
+      if (aba) {
+        if (alvo !== '/' && 'navigate' in aba) return aba.navigate(alvo).then((a) => (a || aba).focus())
+        return aba.focus()
+      }
+      return self.clients.openWindow(alvo)
+    }),
+  )
 })

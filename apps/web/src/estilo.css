@@ -7573,3 +7573,49 @@ a.meta-chip:hover {
 .linha-nota .virar-tarefa:focus-visible {
   opacity: 1;
 }
+
+.cartao-avisos {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 20px;
+  border: 1px solid var(--linha);
+  border-radius: 12px;
+  background: var(--superficie);
+}
+.cartao-avisos-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.cartao-avisos-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.aparelhos-avisos {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.aparelho-aviso {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.aparelho-aviso .item-nome {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.aparelho-aviso-confirma {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}

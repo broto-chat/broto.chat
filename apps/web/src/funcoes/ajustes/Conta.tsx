@@ -16,8 +16,10 @@ import {
 } from '../../primitivas/IconePerfil'
 import { Linha } from '../../primitivas/Linha'
 import { salvaTema, type Tema, temaSalvo } from '../../primitivas/tema'
+import { AvisosNavegador } from './AvisosNavegador'
 import { CARGOS } from './PessoasSecao'
 import { DoisFatores, Senha, Sessoes } from './SegurancaSecao'
+import { TopoAjustes } from './TopoAjustes'
 
 export function AvatarPessoa({
   nome,
@@ -240,9 +242,11 @@ export function NotificacoesSecao() {
     mudaPrefs((p) => ({ ...p, notificacoes: f(p.notificacoes) }))
   return (
     <>
-      <header className="ajustes-topo">
-        <h2>Notificações</h2>
-      </header>
+      <TopoAjustes
+        titulo="Notificações"
+        texto="Receba um aviso quando um agente pedir seu ok ou terminar algo, mesmo com o app fechado."
+      />
+      <AvisosNavegador />
       <section className="grupo-ajustes">
         <h3>Onde avisar</h3>
         <div className="lista-ajustes">

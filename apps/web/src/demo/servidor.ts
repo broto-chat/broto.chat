@@ -48,6 +48,7 @@ import {
 } from './estado'
 import { anda, enfileira, fechaDelegacaoDemo, salva, termina } from './execucao'
 import { AREAS } from './rotas/indice'
+import { rotas as rotasPush } from './rotas/push'
 import { semeiaConhecimento } from './semente/conhecimento'
 import { semeiaConversas } from './semente/conversas'
 import { semeiaProduto } from './semente/produto'
@@ -292,6 +293,10 @@ function trata(p: Pedido): [number, unknown] {
   const m = p.metodo
 
   if (r0 === 'health') return [200, { ok: true, versao: 'demo' }]
+  if (r0 === 'push') {
+    const r = rotasPush(p)
+    if (r) return r
+  }
   if (r0 === 'servidor' && r1 === 'atualizacao') {
     if (r2 === 'aplicar') throw new ErroPedido(409, 'Na demonstração não há servidor para atualizar.')
     if (m === 'PATCH') atualizacaoDemo.automatica = b.automatica === true

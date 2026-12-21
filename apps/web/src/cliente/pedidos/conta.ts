@@ -65,6 +65,17 @@ export const apiConta = {
       bilhete,
     }),
   entraParearCelular: (bilhete: string) => pede<Conta>('POST', '/conta/parear-celular/entrar', { bilhete }),
+  chavePush: () => pede<{ chave: string }>('GET', '/push/chave'),
+  inscrevePush: (d: { endpoint: string; keys: { p256dh: string; auth: string }; nome: string }) =>
+    pede<{ ok: boolean }>('POST', '/push/inscricoes', d),
+  aparelhosPush: () =>
+    pede<{ aparelhos: { id: string; nome: string; app: boolean; criadoEm: number }[] }>(
+      'GET',
+      '/push/inscricoes',
+    ),
+  tiraPush: (id: string) => pede<{ ok: boolean }>('DELETE', `/push/inscricoes/${id}`),
+  desligaPush: (endpoint: string) => pede<{ ok: boolean }>('DELETE', '/push/inscricoes', { endpoint }),
+  testaPush: () => pede<{ ok: boolean; aparelhos: number; enviados: number }>('POST', '/push/teste'),
   sessoes: () => pede<Sessao[]>('GET', '/conta/sessoes'),
   fechaSessao: (id: string) => pede('DELETE', `/conta/sessoes/${id}`),
   criaToken: (nome: string) =>

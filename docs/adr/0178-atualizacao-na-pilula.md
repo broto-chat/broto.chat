@@ -1,19 +1,27 @@
-# 0178. Atualização numa pílula no pé da barra lateral
+# 0178. Update in a pill at the foot of the sidebar
 
-Data: 17/12/2026 · Estado: aceito (muda a tela da ADR 0058)
+Date: 2026-12-17 · Status: accepted (changes the screen of ADR 0058)
 
-## Contexto
+## Context
 
-A versão nova do app ou do servidor aparecia numa faixa no alto da tela, por cima do trabalho, e o app de computador baixava a versão inteira sem dizer quanto faltava.
+The new version of the app or the server showed up in a strip at the top of the screen, over the work,
+and the desktop app downloaded the whole version without saying how much was left.
 
-## Decisão
+## Decision
 
-- **Encaixe `rodapeDaLista`** nas funções (ao lado de `faixas` e `fundo`): o que vai no pé da barra lateral, embaixo da lista.
-- **A faixa vira uma pílula** nesse encaixe: "Versão X do app" com Atualizar, "Ver como" para o servidor sem botão, um X para depois (lembrado por versão, como antes) e "Tentar de novo" com o erro.
-- **Progresso do download:** o app de computador baixa a versão nova em pedaços e põe `atualizacao.baixando` (versão, feitos, total) no estado, avisando a tela a cada ponto percentual. A pílula mostra "Baixando a X", a porcentagem que rola dígito a dígito e uma barra fina no pé.
-- O texto troca subindo 4 px com um leve desfoque; tudo com os tokens de movimento (ADR 0171).
+- **Slot `rodapeDaLista`** in the functions (next to `faixas` and `fundo`): what goes at the foot of
+  the sidebar, below the list.
+- **The strip becomes a pill** in that slot: "Version X of the app" with Update, "See how" for the
+  server without a button, an X for later (remembered per version, as before) and "Try again" with the
+  error.
+- **Download progress:** the desktop app downloads the new version in chunks and puts
+  `atualizacao.baixando` (version, done, total) in the state, notifying the screen at every percentage
+  point. The pill shows "Downloading X", the percentage rolling digit by digit and a thin bar at the
+  bottom.
+- The text swaps by rising 4 px with a slight blur; all with the motion tokens (ADR 0171).
 
-## Consequências
+## Consequences
 
-- A área de trabalho não perde mais altura com a faixa.
-- Na barra recolhida (compacta) a pílula não aparece; a seção Versão em Ajustes continua com tudo.
+- The work area no longer loses height to the strip.
+- In the collapsed (compact) sidebar the pill does not appear; the Version section in Settings still
+  has everything.

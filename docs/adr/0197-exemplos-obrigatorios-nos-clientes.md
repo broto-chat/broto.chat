@@ -1,42 +1,42 @@
-# 0197. Exemplos obrigatórios também nos projetos de clientes, a partir de 1º de abril de 2027
+# 0197. Mandatory examples in client projects too, from April 1, 2027
 
-- Status: aceito
-- Data: 2026-12-21
-- Relacionados: 0159 (forma do código, item 4), 0196 (contrato que nasce no cliente)
+- Status: accepted
+- Date: 2026-12-21
+- Related: 0159 (shape of the code, item 4), 0196 (contract born in the client)
 
-## Contexto
+## Context
 
-O ADR 0159 tornou os exemplos (`casa` e `naoCasa`) obrigatórios no broto.chat e deixou uma
-transição nos projetos de clientes: regra antiga sem exemplo continua valendo, e `verificar_projeto`
-só avisa. Ficou para um ADR próprio o prazo para acabar a transição. Desde o 0159, toda regra nova
-já nasce com exemplos (`adicionar_regra` exige e roda a prova), e desde o 0196 o contrato que nasce
-num cliente também. Sobram as regras escritas à mão antes disso.
+ADR 0159 made the examples (`casa` and `naoCasa`) mandatory in broto.chat and left a
+transition in client projects: an old rule without examples keeps applying, and `verificar_projeto`
+only warns. The deadline to end the transition was left for its own ADR. Since 0159, every new rule
+is already born with examples (`adicionar_regra` requires them and runs the proof), and since 0196 so is a contract born
+in a client. What remains are the rules written by hand before that.
 
-## Decisão
+## Decision
 
-1. **Prazo: 31 de março de 2027, no horário de Brasília.** Até o fim desse dia, regra sem exemplos é
-   aviso. A partir de 1º de abril de 2027, `verificar_projeto` (e o `verificar_pr`, que usa a mesma
-   conferência) valida o contrato com `exigeExemplos`: regra sem exemplos deixa o contrato inválido,
-   a verificação falha e o PR não sai.
-2. **O caminho até lá.**
-   - `adicionar_regra` já exige os exemplos e roda a prova antes de gravar (0159).
-   - O contrato que nasce já vem com as regras de base, todas com exemplos (0196).
-   - Cada `verificar_projeto` que encontra regra sem exemplo lista quais são, mostra o formato e diz
-     a data em que o aviso vira falha. O agente que mexe no projeto acrescenta os exemplos no mesmo
-     PR; como o `broto.json` é arquivo de confiança (0092), quem aprova é a pessoa.
-3. **Uma data só, no código.** `PRAZO_DOS_EXEMPLOS` e `exemplosObrigatorios(agora)` ficam em
-   `packages/tipos/src/contrato.ts`. O motor recebe a hora de agora como parâmetro da verificação, e
-   os testes conferem os dois lados do prazo sem depender do relógio.
+1. **Deadline: March 31, 2027, Brasília time.** Until the end of that day, a rule without examples is a
+   warning. From April 1, 2027, `verificar_projeto` (and `verificar_pr`, which uses the same
+   check) validates the contract with `exigeExemplos`: a rule without examples makes the contract invalid,
+   the verification fails and the PR does not go out.
+2. **The path until then.**
+   - `adicionar_regra` already requires the examples and runs the proof before writing (0159).
+   - The contract that is born already comes with the base rules, all with examples (0196).
+   - Each `verificar_projeto` that finds a rule without examples lists which ones, shows the format and says
+     the date the warning becomes a failure. The agent working on the project adds the examples in the same
+     PR; since `broto.json` is a trust file (0092), the person approves.
+3. **One date only, in the code.** `PRAZO_DOS_EXEMPLOS` and `exemplosObrigatorios(agora)` live in
+   `packages/tipos/src/contrato.ts`. The engine receives the current time as a parameter of the verification, and
+   the tests check both sides of the deadline without depending on the clock.
 
-Por que três meses: dá a cada projeto ativo várias rodadas de `verificar_projeto` com o aviso, e a
-correção é pequena (duas listas por regra). Mais tempo só adia a mesma correção; menos pegaria
-projeto parado sem aviso nenhum.
+Why three months: it gives each active project several rounds of `verificar_projeto` with the warning, and the
+fix is small (two lists per rule). More time only postpones the same fix; less would catch an idle
+project with no warning at all.
 
-## Consequências
+## Consequences
 
-- Projeto de cliente que ficar parado até depois do prazo volta com o contrato falhando. A mensagem
-  diz qual regra e o que falta, e a correção é no `broto.json`.
-- `adicionar_regra` continua lendo um contrato antigo sem exemplos, para não travar quem quer
-  acrescentar regra; a falha aparece na verificação.
-- Depois do prazo, a regra vale igual no broto.chat e nos clientes, e a opção `exigeExemplos` pode
-  virar o padrão num PR próprio.
+- A client project that stays idle until after the deadline comes back with the contract failing. The message
+  says which rule and what is missing, and the fix is in `broto.json`.
+- `adicionar_regra` still reads an old contract without examples, so it does not block whoever wants to
+  add a rule; the failure shows up in the verification.
+- After the deadline, the rule holds the same in broto.chat and in clients, and the `exigeExemplos` option can
+  become the default in its own PR.

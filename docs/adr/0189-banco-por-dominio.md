@@ -1,78 +1,78 @@
-# 0189. O Banco por domínio: uma classe por área em `packages/db/src/dominios/`
+# 0189. The Database by domain: one class per area in `packages/db/src/dominios/`
 
-Data: 18/12/2026 · Estado: aceito (segue as ADRs 0087, 0159 e 0165)
+Date: 12/18/2026 · Status: accepted (follows ADRs 0087, 0159 and 0165)
 
-## Contexto
+## Context
 
-`packages/db/src/index.ts` tinha cerca de 5.100 linhas: a classe `Banco` inteira, com mais de 300
-métodos, e os conversores de linha. Como o `app.ts` do servidor (ADR 0165), era a raiz que todo
-agente editava para pôr uma consulta, e a catraca `arquivo-grande` (ADR 0159) só impedia que
-crescesse. Os chamadores (servidor, motor, testes) usam `db.metodo(...)` em milhares de lugares;
-mudar essa forma de chamar não estava em jogo.
+`packages/db/src/index.ts` had about 5,100 lines: the whole `Banco` class, with more than 300
+methods, and the row converters. Like the server's `app.ts` (ADR 0165), it was the root every agent
+edited to add a query, and the `arquivo-grande` ratchet (ADR 0159) only kept it from growing.
+Callers (server, engine, tests) use `db.metodo(...)` in thousands of places; changing that way of
+calling was not on the table.
 
-## Decisão
+## Decision
 
-- **Uma classe por domínio** em `packages/db/src/dominios/<area>.ts` (pessoas, sso, time, push,
-  agentes, conversas, reuniões, agendadas, execuções, resumos, gestão, aprovações, entregas,
-  habilidades, cartões, gravações, máquinas, cofre, integrações, auditoria). Cada uma estende
-  `BaseBanco` (`base.ts`: a conexão, as migrações, `um`, `todos`, `roda` e os dois métodos
-  estáticos de cópia), e os conversores de linha ficam em `linhas.ts`.
-- **O `Banco` é montado no `index.ts`:** os métodos de cada domínio são copiados para o protótipo
-  de uma classe que estende `BaseBanco`, e o tipo `Banco` é a interseção de `BaseBanco` com os
-  domínios. `new Banco(caminho)`, `Banco.copiaDe(...)` e `db.metodo(...)` seguem iguais.
-- **Método que chama outro domínio declara `this: Banco`.** Dentro do domínio, `this` só conhece
-  a própria classe e a base; o parâmetro `this` diz ao TypeScript que, na hora de rodar, o objeto é
-  o `Banco` inteiro. Some no JavaScript e não muda quem chama.
-- **Consulta nova vai no arquivo do domínio dela**; domínio novo é um arquivo novo e uma linha na
-  lista `DOMINIOS` do `index.ts`.
+- **One class per domain** in `packages/db/src/dominios/<area>.ts` (people, sso, team, push,
+  agents, conversations, meetings, scheduled, runs, summaries, management, approvals, deliveries,
+  skills, cards, recordings, machines, vault, integrations, audit). Each extends `BaseBanco`
+  (`base.ts`: the connection, the migrations, `um`, `todos`, `roda` and the two static copy
+  methods), and the row converters live in `linhas.ts`.
+- **`Banco` is assembled in `index.ts`:** the methods of each domain are copied to the prototype of
+  a class that extends `BaseBanco`, and the `Banco` type is the intersection of `BaseBanco` with
+  the domains. `new Banco(caminho)`, `Banco.copiaDe(...)` and `db.metodo(...)` stay the same.
+- **A method that calls another domain declares `this: Banco`.** Inside the domain, `this` only
+  knows its own class and the base; the `this` parameter tells TypeScript that, at run time, the
+  object is the whole `Banco`. It disappears in JavaScript and does not change the caller.
+- **A new query goes in the file of its domain**; a new domain is a new file and a line in the
+  `DOMINIOS` list of `index.ts`.
 
-## O porquê que estava nos comentários do código
+## The why that was in the code comments
 
-- O banco abre em WAL com chaves estrangeiras; só o dono lê o arquivo e os auxiliares do WAL (#137).
-- O segredo do endereço de webhook das rotinas nunca fica em texto: guarda-se o hash, e na subida
-  os segredos antigos em texto viram hash (a URL antiga segue valendo). O segredo só volta uma vez,
-  ao criar ou trocar.
-- A fila de trabalhos põe primeiro o pedido numa conversa, depois tarefa do quadro, depois rotina,
-  gatilho e segundo plano; dentro de cada grupo, o mais antigo. Pegar o próximo trabalho é atômico
-  (um worker ganha, nunca dois do mesmo agente ao mesmo tempo), com lease que vence se o worker
-  morrer; quem está vivo renova o lease, e execução parada de propósito (disco quase cheio) volta à
-  fila como se o worker tivesse caído.
-- A versão de um pedido de ok é a impressão do que a pessoa vê e do que vai rodar: se o pedido
-  muda, a decisão dada sobre a versão velha não vale (#533). Execução que esperava só volta para a
-  fila se ainda esperava, para duas decisões não porem a mesma execução duas vezes.
-- TOTP: gastar um passo só grava se for depois do último aceito, de forma atômica; segredo novo ou
-  desligado zera o passo. O uso de uma sessão é marcado no máximo uma vez por minuto.
-- Sessões e tokens aparecem pelo começo do hash, nunca pelo token.
-- SSO: a conta criada pelo SSO ou SCIM é `dona` e nunca volta a falso; a mesma identidade não
-  fica em duas contas; dois workspaces que provam o mesmo domínio ao mesmo tempo ficam com o
-  primeiro, pelo índice único (#712).
-- Apagar a conta (LGPD, #635): o que tem chave estrangeira some por cascata; o que guarda só o id
-  da pessoa sem chave (gravações, cartões, ações de cartão, escopos) é limpo à mão. Mensagens e
-  trilha ficam com o id solto.
-- Cada time nasce com um símbolo seu, nunca o Broto, para a lista de workspaces ficar legível.
-- `copiaDe` abre o banco só para leitura e faz `VACUUM INTO`, sem migrar nem escrever (a cópia
-  noturna da VPS, com o servidor ligado, #456), e falha se a origem não existe em vez de criar um
-  banco vazio. `defineEstadoNoArquivo` grava o estado sem abrir o `Banco`.
-- Redução de escopo de uma conversa (#294) lembra a anterior, para o desfazer; sem leitura, vale o
-  mais restrito.
-- Mensagem agendada só troca de estado se ainda estiver no estado de antes: com dois servidores,
-  só um envia. A rotina só avança se ninguém avançou antes.
-- Efeito de ferramenta que escreve é anotado antes de rodar; na retomada, devolve o anotado.
-  Evento da caixa com chave repetida devolve o que já existe.
-- Proposta da gestão é decidida por troca condicional: dois cliques não aplicam duas vezes.
-- Ação de cartão roda uma vez só por par; repetir devolve o resultado da primeira vez, numa
-  transação. Habilidade proposta não é usada por agente nenhum; aprovar uma gravação guarda só a
-  habilidade e apaga o bruto na mesma transação; as vencidas são apagadas antes de toda leitura.
-- A busca no cérebro pesa título 6, resumo e marcadores 3, corpo 1 (BM25); tenta todas as palavras
-  e, sem resultado, qualquer uma. Mudar o conteúdo de uma página conta como revisão.
-- O token de máquina só existe na hora de criar; o banco guarda o hash. O cofre e os segredos já
-  chegam cifrados e só saem cifrados. A credencial da conta de IA mora em `segredos`; remover uma
-  conta tem volta, e a credencial só é apagada depois.
-- Quem iniciou uma ação da auditoria é decidido no servidor, nunca pelo que o modelo escreve, e só
-  vale o que existe no workspace.
+- The database opens in WAL with foreign keys; only the owner reads the file and the WAL helpers (#137).
+- The secret in the routines' webhook address is never kept as text: the hash is stored, and on
+  startup old plain-text secrets become hashes (the old URL keeps working). The secret comes back
+  only once, on create or rotate.
+- The job queue puts first a request in a conversation, then a board task, then a routine, trigger
+  and background; within each group, the oldest. Taking the next job is atomic (one worker wins,
+  never two for the same agent at once), with a lease that expires if the worker dies; a live
+  worker renews the lease, and a run stopped on purpose (disk almost full) goes back to the queue
+  as if the worker had dropped.
+- The version of an approval request is the fingerprint of what the person sees and what will run:
+  if the request changes, a decision given on the old version does not apply (#533). A run that was
+  waiting only goes back to the queue if it was still waiting, so two decisions do not queue the
+  same run twice.
+- TOTP: spending a step only records if it is after the last one accepted, atomically; a new or
+  disabled secret resets the step. A session's use is marked at most once per minute.
+- Sessions and tokens appear by the start of the hash, never by the token.
+- SSO: the account created by SSO or SCIM is `dona` and never goes back to false; the same
+  identity does not sit in two accounts; two workspaces that prove the same domain at the same time
+  go to the first, through the unique index (#712).
+- Deleting the account (LGPD, #635): what has a foreign key goes away by cascade; what keeps only
+  the person's id without a key (recordings, cards, card actions, scopes) is cleaned by hand.
+  Messages and trail keep the loose id.
+- Each team is born with a symbol of its own, never the Broto, so the workspace list stays readable.
+- `copiaDe` opens the database read-only and does `VACUUM INTO`, without migrating or writing (the
+  VPS nightly copy, with the server on, #456), and fails if the source does not exist instead of
+  creating an empty database. `defineEstadoNoArquivo` writes the state without opening the `Banco`.
+- Reducing the scope of a conversation (#294) remembers the previous one, for undo; with no read,
+  the most restrictive applies.
+- A scheduled message only changes state if it is still in the earlier state: with two servers,
+  only one sends. The routine only advances if nobody advanced before.
+- The effect of a tool that writes is noted before running; on resume, it returns what was noted.
+  An inbox event with a repeated key returns what already exists.
+- A management proposal is decided by conditional swap: two clicks do not apply twice.
+- A card action runs only once per pair; repeating returns the first result, in a transaction. A
+  proposed skill is used by no agent; approving a recording keeps only the skill and deletes the
+  raw material in the same transaction; expired ones are deleted before every read.
+- Brain search weighs title 6, summary and markers 3, body 1 (BM25); it tries all the words and,
+  with no result, any one. Changing the content of a page counts as a revision.
+- The machine token only exists at creation time; the database keeps the hash. The vault and the
+  secrets already arrive encrypted and only leave encrypted. The AI account credential lives in
+  `segredos`; removing an account can be undone, and the credential is only deleted afterwards.
+- Who started an audit action is decided on the server, never by what the model writes, and only
+  what exists in the workspace counts.
 
-## Consequências
+## Consequences
 
-- `index.ts` tem cerca de 80 linhas; nenhum domínio passa de 400.
-- Um método de domínio passado solto como função (`const f = db.metodo`) perde o `this`, como já
-  perdia antes.
+- `index.ts` has about 80 lines; no domain goes over 400.
+- A domain method passed loose as a function (`const f = db.metodo`) loses the `this`, as it already did before.

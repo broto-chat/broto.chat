@@ -1,52 +1,54 @@
-# 0176. Zeladoria: o modelo vê se a tarefa foi substituída, e o time recebe o resumo da semana
+# 0176. Housekeeping: the model checks whether the task was replaced, and the team gets the weekly summary
 
-- Status: aceito
-- Data: 2026-12-17
-- Relacionados: 0169 (zeladoria), 0173 (zeladoria limpa o espaço)
+- Status: accepted
+- Date: 2026-12-17
+- Related: 0169 (housekeeping), 0173 (housekeeping cleans up space)
 
-## Contexto
+## Context
 
-A zeladoria pergunta a uma pessoa o que fazer com uma tarefa parada ou esquecida (ADR 0169). Muitas
-vezes a resposta está no próprio quadro: o trabalho mudou de rumo e continuou noutra tarefa, e a
-antiga ficou para trás. A pessoa precisava descobrir isso sozinha antes de decidir. E o que a
-zeladoria fazia durante a semana só aparecia para quem abria a tela Organização.
+Housekeeping asks a person what to do with a stalled or forgotten task (ADR 0169). Often the answer is
+on the board itself: the work changed direction and continued in another task, and the old one was
+left behind. The person had to find that out alone before deciding. And what housekeeping did during
+the week only showed up for whoever opened the Organization screen.
 
-## Decisão
+## Decision
 
-**Julgamento por modelo, só na hora de perguntar.** Quando a pergunta sobre uma tarefa parada ou
-esquecida vai mesmo sair, a zeladoria faz uma chamada única ao modelo do zelador, sem ferramentas e
-com esforço baixo. Ela manda:
+**Model judgment, only at the moment of asking.** When the question about a stalled or forgotten task
+is really going out, housekeeping makes a single call to the caretaker's model, with no tools and low
+effort. It sends:
 
-- a tarefa parada (número, estado, título, começo da descrição e o último registro do diário);
-- as outras tarefas do quadro criadas a partir do dia anterior a ela e mexidas no último mês, até 30.
+- the stalled task (number, state, title, start of the description and the last diary entry);
+- the other tasks on the board created from the day before it and touched in the last month, up to 30.
 
-O modelo responde em JSON se uma delas tomou o lugar da parada e por quê. A resposta só vale se o
-número estiver entre as candidatas. Na dúvida, o pedido manda dizer que não.
+The model answers in JSON whether one of them took the stalled task's place and why. The answer only
+counts if the number is among the candidates. When in doubt, the prompt says to answer no.
 
-Com um julgamento válido, a pergunta da pessoa ganha a frase "Parece que a #14 (título) tomou o lugar
-dela: o porquê. Se for isso, descontinuar tira esta do quadro". **A decisão continua sendo da
-pessoa**, com as mesmas três opções e aplicada em código (ADR 0169). O modelo só traz o contexto, e um
-palpite errado não muda nada no quadro. Sem resposta válida, sem candidatas ou com o zelador no modo
-de demonstração, a pergunta sai como antes. A chamada acontece uma vez por pergunta, nunca a cada
-passada.
+With a valid judgment, the person's question gains the sentence "It looks like #14 (title) took its
+place: the reason. If so, discontinuing removes this one from the board". **The decision remains the
+person's**, with the same three options and applied in code (ADR 0169). The model only brings context,
+and a wrong guess changes nothing on the board. With no valid answer, no candidates or with the
+caretaker in demo mode, the question goes out as before. The call happens once per question, never on
+every pass.
 
-**Tarefa apagada.** O achado de uma tarefa que não existe mais é marcado como resolvido na passada
-seguinte, em vez de esperar para sempre.
+**Deleted task.** The finding for a task that no longer exists is marked resolved on the next pass,
+instead of waiting forever.
 
-**Resumo da semana, sem modelo.** Uma semana depois do último resumo (ou de o zelador entrar no
-time), o Zeca manda uma mensagem direta, escrita pelo código, para quem cuida dele. Ela traz:
+**Weekly summary, no model.** A week after the last summary (or after the caretaker joined the team),
+Zeca sends a direct message, written by code, to whoever looks after it. It carries:
 
-- o que a zeladoria limpou sozinha (cópias, ramos, clones e o espaço deles, pastas de arquivados);
-- as decisões do time (continuar, descontinuar, depois);
-- quantos casos esperam decisão e quantos estão com os agentes.
+- what housekeeping cleaned up on its own (copies, branches, clones and their space, archived
+  folders);
+- the team's decisions (continue, discontinue, later);
+- how many cases await a decision and how many are with the agents.
 
-Tudo sai da auditoria `zeladoria.*` e dos achados abertos. Semana sem nada limpo, decidido ou em
-aberto não gera mensagem. O envio entra na auditoria (`zeladoria.resumo`), e é dele que conta a
-semana seguinte, então reiniciar o servidor não repete o resumo.
+Everything comes from the `zeladoria.*` audit and the open findings. A week with nothing cleaned,
+decided or open generates no message. The send goes into the audit (`zeladoria.resumo`), and the
+following week is counted from it, so restarting the server does not repeat the summary.
 
-## Consequências
+## Consequences
 
-- Quem decide sobre uma tarefa parada vê, na mesma pergunta, se o quadro já tem a substituta dela.
-- O modelo roda uma vez por pergunta sobre tarefa, com um texto curto. O resto da zeladoria segue sem
-  modelo.
-- Quem cuida do time sabe, uma vez por semana, o que foi arrumado sem precisar abrir a tela.
+- Whoever decides on a stalled task sees, in the same question, whether the board already has its
+  replacement.
+- The model runs once per task question, with a short text. The rest of housekeeping still runs
+  without a model.
+- Whoever looks after the team knows, once a week, what was tidied up without opening the screen.

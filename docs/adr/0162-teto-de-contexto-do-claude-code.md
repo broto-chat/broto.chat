@@ -1,20 +1,20 @@
-# 0162. Teto de contexto do Claude Code e o cache na conta de uso
+# 0162. Claude Code context ceiling and the cache in the usage count
 
-Data: 17/12/2026 · Estado: aceito (continua o ADR 0160)
+Date: 12/17/2026 · Status: accepted (continues ADR 0160)
 
-## Contexto
+## Context
 
-Cada vez de um agente no Claude Code é um `claude -p` novo, e o contexto cresce dentro da execução, a cada ferramenta chamada. Um trabalho em segundo plano roda até três horas (ADR 0122). Com um modelo de 1M, o Claude Code só compactava perto da janela inteira, e cada passo relia tudo até lá.
+Each turn of an agent in Claude Code is a new `claude -p`, and the context grows inside the execution, with each tool called. A background job runs up to three hours (ADR 0122). With a 1M model, Claude Code only compacted near the whole window, and each step reread everything up to there.
 
-A conta de uso desse provedor também lia só `input_tokens`. Numa execução longa, quase toda a entrada vem do cache (`cache_read_input_tokens`, `cache_creation_input_tokens`), então o uso e o custo estimado do Claude Code saíam muito abaixo do real. O provedor da API já contava o cache.
+The usage count for this provider also read only `input_tokens`. In a long execution, almost all input comes from the cache (`cache_read_input_tokens`, `cache_creation_input_tokens`), so Claude Code usage and estimated cost came out far below the real one. The API provider already counted the cache.
 
-## Decisão
+## Decision
 
-- O Claude Code recebe `CLAUDE_CODE_AUTO_COMPACT_WINDOW=200000`: compacta ao chegar a 200K, qualquer que seja o modelo. Quem já define a variável no próprio ambiente fica com o seu valor.
-- A entrada do Claude Code conta o cache como a da API: gravar vale 1,25× a entrada e ler vale 0,1×.
+- Claude Code receives `CLAUDE_CODE_AUTO_COMPACT_WINDOW=200000`: it compacts on reaching 200K, whatever the model. Whoever already sets the variable in their own environment keeps their value.
+- Claude Code input counts the cache like the API's: writing is worth 1.25× the input and reading is worth 0.1×.
 
-## Consequências
+## Consequences
 
-- Execuções longas ficam mais baratas e rápidas por passo; o começo de uma execução muito longa chega resumido, não palavra por palavra.
-- O uso do Claude Code nas telas de custo sobe, porque passa a contar o que já era gasto. Comparar com antes desta versão engana.
-- Um teto por agente, escolhido na tela, fica para quando alguém precisar de mais que 200K numa execução.
+- Long executions get cheaper and faster per step; the start of a very long execution arrives summarized, not word for word.
+- Claude Code usage on the cost screens goes up, because it now counts what was already spent. Comparing with before this version misleads.
+- A per-agent ceiling, chosen on the screen, is left for when someone needs more than 200K in an execution.

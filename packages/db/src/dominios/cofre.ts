@@ -92,9 +92,9 @@ export class Cofre extends BaseBanco {
 
   criaContaIa(
     d: Pick<ContaIa, 'workspaceId' | 'provedor' | 'apelido' | 'email' | 'plano' | 'ultimos4' | 'criadoPor'> &
-      Partial<Pick<ContaIa, 'runtime' | 'enderecoBase' | 'modelo'>>,
+      Partial<Pick<ContaIa, 'id' | 'runtime' | 'enderecoBase' | 'modelo'>>,
   ): ContaIa {
-    const id = novoId()
+    const id = d.id ?? novoId()
     const agora = Date.now()
     const ordem = n(
       this.um(

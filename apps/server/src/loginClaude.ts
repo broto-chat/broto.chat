@@ -1,4 +1,4 @@
-import { chmodSync, existsSync, mkdirSync, renameSync, rmSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Id } from '@broto/tipos'
 
@@ -84,6 +84,7 @@ export interface Entrada {
   workspaceId: Id
   pessoaId: Id
   contaId: Id | null
+  reservada: Id | null
   pasta: string
   url: string
   estado: EstadoEntrada
@@ -182,9 +183,8 @@ export class LoginsClaude {
       throw new Error('Já há entradas demais em andamento. Termine uma ou espere alguns minutos.')
     for (const e of ativas) if (contaId && e.contaId === contaId) this.cancela(e.id)
     const id = this.o.novoId()
-    const pasta = contaId
-      ? pastaDaConta(this.o.dataDir, contaId)
-      : pastaDaConta(this.o.dataDir, `entrando-${id}`)
+    const reservada = contaId ? null : this.o.novoId()
+    const pasta = pastaDaConta(this.o.dataDir, contaId ?? (reservada as Id))
     mkdirSync(pasta, { recursive: true, mode: 0o700 })
     chmodSync(pasta, 0o700)
     const proc = this.executa([this.o.bin, 'auth', 'login', '--claudeai'], ambienteDaConta(pasta))
@@ -206,6 +206,7 @@ export class LoginsClaude {
       workspaceId,
       pessoaId,
       contaId,
+      reservada,
       pasta,
       url,
       estado: 'esperando-codigo' as EstadoEntrada,
@@ -223,12 +224,13 @@ export class LoginsClaude {
   }
 
   private publica(e: Entrada): Entrada {
-    const { id, workspaceId, pessoaId, contaId, pasta, url, estado, erro, status, criadaEm } = e
+    const { id, workspaceId, pessoaId, contaId, reservada, pasta, url, estado, erro, status, criadaEm } = e
     return {
       id,
       workspaceId,
       pessoaId,
       contaId,
+      reservada,
       pasta,
       url,
       estado,
@@ -272,12 +274,9 @@ export class LoginsClaude {
     const e = this.entradas.get(id)
     if (!e) throw new Error('entrada sumiu')
     if (e.contaId) return e.pasta
-    const destino = pastaDaConta(this.o.dataDir, contaId)
-    rmSync(destino, { recursive: true, force: true })
-    renameSync(e.pasta, destino)
-    e.pasta = destino
+    if (contaId !== e.reservada) throw new Error('a conta não é a reservada para esta entrada')
     e.contaId = contaId
-    return destino
+    return e.pasta
   }
 
   fecha(id: string) {

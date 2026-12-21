@@ -198,6 +198,7 @@ export function rotas({
       for (let i = 2; db.contasIa(ws.id).some((x) => x.apelido.toLowerCase() === apelido.toLowerCase()); i++)
         apelido = `${base} ${i}`
       conta = db.criaContaIa({
+        ...(feita.reservada ? { id: feita.reservada } : {}),
         workspaceId: ws.id,
         provedor: 'claude-code',
         apelido,

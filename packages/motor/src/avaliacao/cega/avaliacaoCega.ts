@@ -1,4 +1,5 @@
 import type { Chamada, DefinicaoFerramenta, Provedor, Turno } from '../../historico'
+import { type AbrePonte, NATIVAS_DO_CLI } from './ponteDoCaso'
 
 export interface Versao {
   nome: string
@@ -51,6 +52,7 @@ export interface ResultadoDaAvaliacao {
   versoes: { A: string; B: string }
   candidato: string
   juiz: string
+  juizDoMesmoFornecedor: boolean
   rodadas: Rodada[]
   placar: { A: number; B: number; empate: number }
   adesao: { A: number; B: number }
@@ -68,7 +70,31 @@ export interface OpcoesDaAvaliacao {
   fornecedorDoJuiz: string
   rodadas?: number
   maxPassos?: number
+  ponteDoCandidato?: AbrePonte
+  ponteDoJuiz?: AbrePonte
+  pasta?: string
   agora?: () => Date
+}
+
+const FAMILIA: Record<string, string> = { 'claude-code': 'anthropic' }
+
+const normal = (t: string) => t.trim().toLowerCase()
+
+export function familiaDe(fornecedor: string) {
+  const f = normal(fornecedor)
+  return FAMILIA[f] ?? f
+}
+
+export function confereJuiz(o: {
+  fornecedorDoCandidato: string
+  modeloDoCandidato: string
+  fornecedorDoJuiz: string
+  modeloDoJuiz: string
+}): { mesmoFornecedor: boolean } {
+  const mesmoFornecedor = familiaDe(o.fornecedorDoJuiz) === familiaDe(o.fornecedorDoCandidato)
+  if (mesmoFornecedor && normal(o.modeloDoJuiz) === normal(o.modeloDoCandidato))
+    throw new Error('o juiz precisa ser de outro fornecedor ou, no mesmo fornecedor, de outro modelo')
+  return { mesmoFornecedor }
 }
 
 const DENUNCIA =
@@ -90,7 +116,9 @@ export async function executa(
   versao: Versao,
   caso: CasoDeAvaliacao,
   maxPassos: number,
+  extra: { ponte?: AbrePonte; pasta?: string } = {},
 ): Promise<Execucao> {
+  if (extra.ponte) return executaPelaPonte(provedor, modelo, versao, caso, extra.ponte, extra.pasta ?? '.')
   const turnos: Turno[] = [{ papel: 'usuario', texto: caso.pedido }]
   const rastro: Chamada[] = []
   let texto = ''
@@ -101,7 +129,7 @@ export async function executa(
       ferramentas: caso.ferramentas,
       modelo,
       esforco: 'medio',
-      pasta: '.',
+      pasta: extra.pasta ?? '.',
     })
     texto = r.texto
     turnos.push({ papel: 'assistente', texto: r.texto, chamadas: r.chamadas })
@@ -117,6 +145,31 @@ export async function executa(
     })
   }
   return { texto, rastro }
+}
+
+async function executaPelaPonte(
+  provedor: Provedor,
+  modelo: string,
+  versao: Versao,
+  caso: CasoDeAvaliacao,
+  abre: AbrePonte,
+  pasta: string,
+): Promise<Execucao> {
+  const ponte = await abre(caso.ferramentas, caso.respostas)
+  try {
+    const r = await provedor.responde({
+      sistema: versao.sistema,
+      turnos: [{ papel: 'usuario', texto: caso.pedido }],
+      ferramentas: [],
+      modelo,
+      esforco: 'medio',
+      pasta,
+      ponte: { url: ponte.url, token: ponte.token, semNativas: NATIVAS_DO_CLI },
+    })
+    return { texto: r.texto, rastro: [...ponte.rastro] }
+  } finally {
+    ponte.fecha()
+  }
 }
 
 const descreve = (c: Criterio) =>
@@ -169,14 +222,18 @@ async function julga(
   b: Execucao,
 ): Promise<Julgamento> {
   const [primeira, segunda] = ordem === 'AB' ? [a, b] : [b, a]
-  const r = await o.juiz.responde({
-    sistema: SISTEMA_DO_JUIZ,
-    turnos: [{ papel: 'usuario', texto: pedidoAoJuiz(o.caso.pedido, primeira, segunda) }],
-    ferramentas: [],
-    modelo: o.modeloDoJuiz,
-    esforco: 'medio',
-    pasta: '.',
-  })
+  const ponte = await o.ponteDoJuiz?.([])
+  const r = await o.juiz
+    .responde({
+      sistema: SISTEMA_DO_JUIZ,
+      turnos: [{ papel: 'usuario', texto: pedidoAoJuiz(o.caso.pedido, primeira, segunda) }],
+      ferramentas: [],
+      modelo: o.modeloDoJuiz,
+      esforco: 'medio',
+      pasta: o.pasta ?? '.',
+      ...(ponte ? { ponte: { url: ponte.url, token: ponte.token, semNativas: NATIVAS_DO_CLI } } : {}),
+    })
+    .finally(() => ponte?.fecha())
   const v = leVeredito(r.texto)
   const vencedor: Veredito = v === 'empate' ? 'empate' : (v === '1') === (ordem === 'AB') ? 'A' : 'B'
   return { ordem, vencedor, motivo: r.texto.trim().slice(0, 1000) }
@@ -190,14 +247,17 @@ const pctDeAdesao = (rodadas: Rodada[], lado: 'a' | 'b') => {
 export async function avalia(o: OpcoesDaAvaliacao): Promise<ResultadoDaAvaliacao> {
   const rodadas = Math.max(2, o.rodadas ?? 2)
   const maxPassos = o.maxPassos ?? 8
-  if (o.fornecedorDoJuiz.trim().toLowerCase() === o.fornecedorDoCandidato.trim().toLowerCase())
-    throw new Error('o juiz precisa ser de outro fornecedor que o candidato')
+  const { mesmoFornecedor } = confereJuiz(o)
   const denuncia = denunciaAvaliacao(o.caso, [o.a, o.b])
   if (denuncia.length)
     throw new Error(`o candidato saberia que é avaliado: tire a menção em ${denuncia.join(', ')}`)
   const lista: Rodada[] = []
   for (let numero = 1; numero <= rodadas; numero++) {
-    const roda = (v: Versao) => executa(o.candidato, o.modeloDoCandidato, v, o.caso, maxPassos)
+    const roda = (v: Versao) =>
+      executa(o.candidato, o.modeloDoCandidato, v, o.caso, maxPassos, {
+        ponte: o.ponteDoCandidato,
+        pasta: o.pasta,
+      })
     let ea: Execucao
     let eb: Execucao
     if (numero % 2) {
@@ -225,6 +285,7 @@ export async function avalia(o: OpcoesDaAvaliacao): Promise<ResultadoDaAvaliacao
     versoes: { A: o.a.nome, B: o.b.nome },
     candidato: `${o.fornecedorDoCandidato} ${o.modeloDoCandidato}`,
     juiz: `${o.fornecedorDoJuiz} ${o.modeloDoJuiz}`,
+    juizDoMesmoFornecedor: mesmoFornecedor,
     rodadas: lista,
     placar: {
       A: lista.filter((r) => r.vencedor === 'A').length,

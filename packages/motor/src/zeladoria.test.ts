@@ -346,6 +346,27 @@ describe('Zeladoria', () => {
     expect((await x.z.zela(x.w.id))?.cutucados).toBe(0)
   })
 
+  test('a execução da própria cutucada não zera o prazo: um recado, depois a pergunta', async () => {
+    const x = cena()
+    const t = x.db.criaTarefa({ workspaceId: x.w.id, titulo: 'X', agenteId: x.teo.id, criadaPor: x.rita.id })
+    x.db.atualizaTarefa(t.id, { estado: 'fazendo' })
+    x.avanca(PARADA_APOS_MS + HORA)
+    expect((await x.z.zela(x.w.id))?.cutucados).toBe(1)
+
+    const e = x.db.criaExecucao({ workspaceId: x.w.id, agenteId: x.teo.id, pedido: 'recado', tarefaId: t.id })
+    x.avanca(ZELAR_A_CADA_MS)
+    expect((await x.z.zela(x.w.id))?.resolvidos).toBe(0)
+    x.db.atualizaExecucao(e.id, { estado: 'pronta' })
+    x.db.atualizaTarefa(t.id, { estado: 'fazendo' })
+
+    x.avanca(PARADA_APOS_MS + HORA)
+    expect((await x.z.zela(x.w.id))?.cutucados).toBe(0)
+    expect(x.eventos).toHaveLength(1)
+
+    x.avanca(PRAZO_DO_AGENTE_MS)
+    expect((await x.z.zela(x.w.id))?.perguntados).toBe(1)
+  })
+
   test('tarefa que voltou a andar resolve o achado', async () => {
     const x = cena()
     const t = x.db.criaTarefa({ workspaceId: x.w.id, titulo: 'X', agenteId: x.teo.id })

@@ -75,17 +75,17 @@ describe('confereAssinatura', () => {
   })
 
   test('nunca rebaixa: com time no atual, recusa o novo ad-hoc', async () => {
-    await expect(confere({ team: TIME }, {}).r).rejects.toThrow('não tem a assinatura da Apple')
+    await expect(confere({ team: TIME }, {}).r).rejects.toThrow('lacks the')
   })
 
   test('recusa outro time, mesmo notarizado', async () => {
     await expect(confere({ team: TIME }, { team: OUTRO, notarizado: true }).r).rejects.toThrow(
-      'outro desenvolvedor',
+      'another developer',
     )
   })
 
   test('recusa o mesmo time sem notarização', async () => {
-    await expect(confere({ team: TIME }, { team: TIME, notarizado: false }).r).rejects.toThrow('notarizado')
+    await expect(confere({ team: TIME }, { team: TIME, notarizado: false }).r).rejects.toThrow('notarized')
   })
 
   test('transição: o ad-hoc aceita a primeira versão com o time fixo no código', async () => {
@@ -93,7 +93,7 @@ describe('confereAssinatura', () => {
   })
 
   test('transição: o ad-hoc recusa um time que não é o do broto.chat', async () => {
-    await expect(confere({}, { team: OUTRO, notarizado: true }).r).rejects.toThrow('outro desenvolvedor')
+    await expect(confere({}, { team: OUTRO, notarizado: true }).r).rejects.toThrow('another developer')
   })
 
   test('transição: sem time fixo no código, nenhuma versão com time passa', async () => {

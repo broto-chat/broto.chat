@@ -7,6 +7,7 @@ import { delimiter, join } from 'node:path'
 import type { SaudeServidor } from '@broto/tipos/versoes'
 import { app, safeStorage } from 'electron'
 import { config } from '../config/config'
+import { tr } from '../i18n'
 import { teamIdDe } from '../seguranca/assinaturaApp'
 import { fonteDoSegredo } from './fonteDoSegredo'
 import { listaDoPs, listaDoTasklist, orfaos, type Processo } from './orfaos'
@@ -184,7 +185,7 @@ async function segredoMestre(): Promise<string | undefined> {
       })
       renameSync(guardado, `${guardado}.migrado`)
     } catch (e) {
-      console.error('não consegui migrar o segredo do Keychain; o servidor cria um novo', e)
+      console.error('could not migrate the secret from the Keychain; the server creates a new one', e)
     }
   }
   return undefined
@@ -223,14 +224,12 @@ export async function ligaServidor(aoCair: (erro: string) => void): Promise<stri
   s.stderr?.pipe(log, { end: false })
   s.on('exit', (codigo, sinal) => {
     tira(s.pid)
-    log.write(`--- servidor saiu (código ${codigo}, sinal ${sinal})\n`)
+    log.write(`--- server exited (code ${codigo}, signal ${sinal})\n`)
     if (servidor === s) servidor = null
     if (saindo) return
     quedas++
     if (quedas > 5) {
-      aoCair(
-        `O servidor caiu ${quedas} vezes seguidas. O registro está em ${join(registros, 'servidor.log')}.`,
-      )
+      aoCair(tr('server.crashed', { quedas, log: join(registros, 'servidor.log') }))
       return
     }
     setTimeout(() => ligaServidor(aoCair).catch((e) => aoCair((e as Error).message)), 1000 * quedas)
@@ -247,10 +246,10 @@ export async function esperaPronto(base: string, limiteMs = 30_000) {
       const r = await fetch(`${base}/api/health`)
       if (r.ok) return
     } catch {}
-    if (!servidor) throw new Error('o servidor não ligou')
+    if (!servidor) throw new Error(tr('server.noStart'))
     await new Promise((r) => setTimeout(r, 200))
   }
-  throw new Error('o servidor demorou demais para ligar')
+  throw new Error(tr('server.slow'))
 }
 
 export function paraServidor(): Promise<void> {
@@ -276,7 +275,7 @@ export async function sistema<T>(caminho: string, corpo?: unknown): Promise<T> {
     headers: { 'x-broto-app': tokenDoApp, ...(corpo ? { 'content-type': 'application/json' } : {}) },
     ...(corpo ? { body: JSON.stringify(corpo) } : {}),
   })
-  if (!r.ok) throw new Error(`o servidor recusou (${r.status})`)
+  if (!r.ok) throw new Error(tr('server.refused', { status: r.status }))
   return (await r.json()) as T
 }
 

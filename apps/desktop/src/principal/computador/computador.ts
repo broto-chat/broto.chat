@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { createInterface } from 'node:readline'
 import { app, desktopCapturer, Notification, powerSaveBlocker, shell, systemPreferences } from 'electron'
 import { config, decifra, type MaquinaDoApp, salva } from '../config/config'
+import { tr } from '../i18n'
 import { anota, limpaOrfaos, pathDoTerminal, programa, tira } from '../servidor/servidorLocal'
 
 export type EstadoPermissao = 'sim' | 'nao' | 'talvez'
@@ -132,40 +133,40 @@ export function permissoes(): Permissao[] {
     return [
       {
         id: 'tela',
-        nome: 'Gravação de tela',
-        para: 'Os agentes veem a tela para usar os apps deste Mac',
+        nome: tr('perm.tela.nome'),
+        para: tr('perm.tela.para'),
         estado: status(systemPreferences.getMediaAccessStatus('screen')),
       },
       {
         id: 'acessibilidade',
-        nome: 'Acessibilidade',
-        para: 'Os agentes mexem no mouse e no teclado',
+        nome: tr('perm.acess.nome'),
+        para: tr('perm.acess.para'),
         estado: systemPreferences.isTrustedAccessibilityClient(false) ? 'sim' : 'nao',
       },
       {
         id: 'disco',
-        nome: 'Acesso total ao disco',
-        para: 'Os agentes leem arquivos fora das pastas que você deu',
+        nome: tr('perm.disco.nome'),
+        para: tr('perm.disco.para'),
         estado: temDisco(),
       },
       {
         id: 'notificacoes',
-        nome: 'Notificações',
-        para: 'Avisos de quem pede você, com a janela fechada',
+        nome: tr('perm.notif.nome'),
+        para: tr('perm.notif.para'),
         estado: Notification.isSupported() ? 'talvez' : 'nao',
       },
       {
         id: 'microfone',
-        nome: 'Microfone',
-        para: 'Ditar mensagens aos agentes e gravar a sua voz nas reuniões',
+        nome: tr('perm.mic.nome'),
+        para: tr('perm.mic.para'),
         estado: status(systemPreferences.getMediaAccessStatus('microphone')),
       },
       ...(audio
         ? [
             {
               id: 'audio',
-              nome: 'Áudio do sistema',
-              para: 'Ouvir os outros nas reuniões que você grava',
+              nome: tr('perm.audio.nome'),
+              para: tr('perm.audio.para'),
               estado: audio,
             },
           ]
@@ -177,15 +178,15 @@ export function permissoes(): Permissao[] {
     return [
       {
         id: 'x11',
-        nome: 'Sessão X11',
-        para: 'No Wayland, os agentes não veem a tela nem mexem nela',
+        nome: tr('perm.x11.nome'),
+        para: tr('perm.x11.para'),
         estado: x11 ? 'sim' : 'nao',
-        ...(x11 ? {} : { dica: 'Na tela de login, escolha a sessão "Xorg" ou "X11".' }),
+        ...(x11 ? {} : { dica: tr('perm.x11.dica') }),
       },
       {
         id: 'xdotool',
-        nome: 'xdotool e ImageMagick',
-        para: 'Os agentes mexem no mouse e no teclado e veem a tela',
+        nome: tr('perm.xdo.nome'),
+        para: tr('perm.xdo.para'),
         estado: tem('xdotool') && tem('import') ? 'sim' : 'nao',
         dica: 'sudo apt install xdotool imagemagick',
       },
@@ -212,9 +213,12 @@ export async function pedePermissao(id: string) {
     await provaAudioDoSistema()
     if (temAudioDoSistema(true) !== 'sim') await shell.openExternal(MAC_AJUSTES.audio as string)
   } else if (id === 'notificacoes') {
-    new Notification({ title: 'broto.chat', body: 'Assim chegam os avisos de quem pede você.' }).show()
+    new Notification({ title: 'broto.chat', body: tr('perm.notif.test') }).show()
   } else if (MAC_AJUSTES[id]) await shell.openExternal(MAC_AJUSTES[id] as string)
-  registra({ tipo: 'app', texto: `Pediu a permissão: ${permissoes().find((p) => p.id === id)?.nome ?? id}` })
+  registra({
+    tipo: 'app',
+    texto: tr('perm.log.asked', { nome: permissoes().find((p) => p.id === id)?.nome ?? id }),
+  })
 }
 
 export const abreAjustesDoSistema = (id: string) =>
@@ -255,19 +259,26 @@ export async function ligaConector(m: MaquinaDoApp) {
   })
   p.stderr?.on('data', (d) => {
     const t = String(d).trim()
-    if (t) registra({ tipo: 'erro', texto: `máquina de ${m.workspaceNome}: ${t.slice(0, 200)}` })
+    if (t)
+      registra({
+        tipo: 'erro',
+        texto: tr('machine.log.output', { nome: m.workspaceNome, texto: t.slice(0, 200) }),
+      })
   })
   p.on('exit', (codigo) => {
     tira(p.pid)
     if (conectores.get(chave(m)) !== p) return
     conectores.delete(chave(m))
-    registra({ tipo: 'app', texto: `A máquina de ${m.workspaceNome} parou (código ${codigo})` })
+    registra({
+      tipo: 'app',
+      texto: tr('machine.log.stopped', { nome: m.workspaceNome, codigo: codigo ?? '?' }),
+    })
     setTimeout(() => {
       const atual = config().maquinas.find((x) => chave(x) === chave(m))
       if (atual?.ligada && !conectores.has(chave(m))) ligaConector(atual).catch(() => {})
     }, 10_000)
   })
-  registra({ tipo: 'app', texto: `Os agentes de ${m.workspaceNome} podem usar este computador` })
+  registra({ tipo: 'app', texto: tr('machine.log.allowed', { nome: m.workspaceNome }) })
 }
 
 export function desligaConector(m: Pick<MaquinaDoApp, 'servidor' | 'workspaceId'>) {
@@ -288,7 +299,7 @@ export function paraTodas() {
   const ms = config().maquinas.map((m) => ({ ...m, ligada: false }))
   for (const m of ms) desligaConector(m)
   salva({ maquinas: ms })
-  registra({ tipo: 'app', texto: 'Você parou os agentes neste computador' })
+  registra({ tipo: 'app', texto: tr('machine.log.stoppedByYou') })
 }
 
 export function guardaMaquina(m: MaquinaDoApp) {

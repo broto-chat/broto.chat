@@ -39,23 +39,23 @@ describe('confereAssinaturaDasSomas', () => {
   })
   test('recusa soma alterada', () => {
     const ruim = somas.replace('a', 'b')
-    expect(() => confereAssinaturaDasSomas(ruim, assina(k, somas), k.pub)).toThrow('não confere')
+    expect(() => confereAssinaturaDasSomas(ruim, assina(k, somas), k.pub)).toThrow('does not match')
   })
   test('recusa assinatura de outra chave, mesmo com o mesmo id', () => {
     const outra = par(k.id)
-    expect(() => confereAssinaturaDasSomas(somas, assina(outra, somas), k.pub)).toThrow('não confere')
+    expect(() => confereAssinaturaDasSomas(somas, assina(outra, somas), k.pub)).toThrow('does not match')
   })
   test('recusa id de chave diferente', () => {
     const outra = par(Buffer.from('ffffffffffffffff', 'hex').subarray(0, 8))
-    expect(() => confereAssinaturaDasSomas(somas, assina(outra, somas), k.pub)).toThrow('outra chave')
+    expect(() => confereAssinaturaDasSomas(somas, assina(outra, somas), k.pub)).toThrow('another key')
   })
   test('recusa comentário assinado adulterado', () => {
     const m = assina(k, somas).replace('timestamp:1', 'timestamp:2')
-    expect(() => confereAssinaturaDasSomas(somas, m, k.pub)).toThrow('não confere')
+    expect(() => confereAssinaturaDasSomas(somas, m, k.pub)).toThrow('does not match')
   })
   test('recusa sem assinatura, com lixo, ou sem chave pública', () => {
-    expect(() => confereAssinaturaDasSomas(somas, null, k.pub)).toThrow('não traz a assinatura')
-    expect(() => confereAssinaturaDasSomas(somas, 'lixo', k.pub)).toThrow('inválida')
-    expect(() => confereAssinaturaDasSomas(somas, assina(k, somas), '')).toThrow('chave pública')
+    expect(() => confereAssinaturaDasSomas(somas, null, k.pub)).toThrow('has no SHA256SUMS signature')
+    expect(() => confereAssinaturaDasSomas(somas, 'lixo', k.pub)).toThrow('invalid')
+    expect(() => confereAssinaturaDasSomas(somas, assina(k, somas), '')).toThrow('public signing key')
   })
 })

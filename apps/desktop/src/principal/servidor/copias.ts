@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { app } from 'electron'
 import { registra } from '../computador/computador'
 import { config, salva } from '../config/config'
+import { tr } from '../i18n'
 import { dados, sistema } from './servidorLocal'
 
 export const pastaDasCopias = () => join(app.getPath('userData'), 'copias')
@@ -35,23 +36,26 @@ export async function copiaAgora(motivo: 'noite' | 'pedido' = 'pedido') {
       mkdirSync(outra, { recursive: true })
       copyFileSync(destino, join(outra, 'broto-ultima.db'))
     } catch (e) {
-      registra({ tipo: 'erro', texto: `Não deu para copiar para ${outra}: ${(e as Error).message}` })
+      registra({ tipo: 'erro', texto: tr('backup.log.copyFailed', { outra, erro: (e as Error).message }) })
     }
   }
   for (const velha of copias().slice(MANTER)) rmSync(velha.caminho, { force: true })
   salva({ copias: { ...config().copias, ultima: Date.now() } })
-  registra({ tipo: 'copia', texto: motivo === 'noite' ? 'Cópia da noite feita' : 'Cópia feita agora' })
+  registra({ tipo: 'copia', texto: motivo === 'noite' ? tr('backup.log.nightly') : tr('backup.log.now') })
   return destino
 }
 
 export function restaura(caminho: string) {
-  if (!existsSync(caminho)) throw new Error('essa cópia não existe mais')
+  if (!existsSync(caminho)) throw new Error(tr('backup.gone'))
   const banco = join(dados, 'broto.db')
   mkdirSync(pastaDasCopias(), { recursive: true })
   if (existsSync(banco)) renameSync(banco, join(pastaDasCopias(), `antes-de-restaurar-${nomeDe()}`))
   for (const extra of ['-wal', '-shm']) rmSync(`${banco}${extra}`, { force: true })
   copyFileSync(caminho, banco)
-  registra({ tipo: 'copia', texto: `Restaurou a cópia ${caminho.split(/[\\/]/).pop()}` })
+  registra({
+    tipo: 'copia',
+    texto: tr('backup.log.restored', { nome: caminho.split(/[\\/]/).pop() ?? caminho }),
+  })
 }
 
 export function agendaCopias(podeCopiar: () => boolean) {
@@ -63,7 +67,7 @@ export function agendaCopias(podeCopiar: () => boolean) {
     hoje.setHours(c.hora, 0, 0, 0)
     if (agora >= hoje && (c.ultima ?? 0) < hoje.getTime())
       copiaAgora('noite').catch((e) =>
-        registra({ tipo: 'erro', texto: `Cópia da noite falhou: ${(e as Error).message}` }),
+        registra({ tipo: 'erro', texto: tr('backup.log.nightlyFailed', { erro: (e as Error).message }) }),
       )
   }
   setTimeout(confere, 60_000)

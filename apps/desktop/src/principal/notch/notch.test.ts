@@ -262,7 +262,7 @@ describe('ponte do notch', () => {
     t.ultimo().fala('{"v":1,"tipo":"permitir","id":"ok_1","versao":"v1aaaaaaaaaaaaaa"}\n')
     t.ultimo().fala('{"v":1,"tipo":"recusar","id":"ok_1","versao":"v1aaaaaaaaaaaaaa"}\n')
     expect(t.acoes).toEqual([])
-    expect(t.registros.filter((r) => r.includes('versão velha'))).toHaveLength(2)
+    expect(t.registros.filter((r) => r.includes('old version'))).toHaveLength(2)
     const reenviadas = t.ultimo().mensagens.slice(antes)
     expect(reenviadas.map((m) => m.tipo)).toEqual(['pedidos', 'pedidos'])
     expect(reenviadas[0].lista[0].versao).toBe('v2aaaaaaaaaaaaaa')
@@ -281,7 +281,7 @@ describe('ponte do notch', () => {
     t.ultimo().fala(permitir)
     t.ultimo().fala('{"v":1,"tipo":"recusar","id":"ok_1","versao":"v1aaaaaaaaaaaaaa"}\n')
     expect(t.acoes).toEqual([{ tipo: 'permitir', id: 'ok_1', versao: 'v1aaaaaaaaaaaaaa' }])
-    expect(t.registros.filter((r) => r.includes('outra decisão a caminho'))).toHaveLength(2)
+    expect(t.registros.filter((r) => r.includes('another decision in flight'))).toHaveLength(2)
     // a resposta volta ao ajudante e libera o pedido
     t.ponte.resultado('ok_1', 'mudou')
     expect(t.ultimo().mensagens.at(-1)).toEqual({ v: 1, tipo: 'decisao', id: 'ok_1', resultado: 'mudou' })
@@ -333,7 +333,7 @@ describe('ponte do notch', () => {
     t.ultimo().fala('{"v":1,"tipo":"falar","n":2,"texto":"de novo"}\n')
     expect(t.acoes).toEqual([{ tipo: 'falar', n: 1, texto: 'oi' }])
     // o texto nunca vai ao registro
-    expect(t.registros.join(' ')).not.toContain('de novo')
+    expect(t.registros.join(' ')).not.toContain('again')
     t.ponte.envia({ v: 1, tipo: 'fala', n: 1, estado: 'enviando' })
     t.ultimo().fala('{"v":1,"tipo":"falar","n":3,"texto":"ainda não"}\n')
     expect(t.acoes).toHaveLength(1)
@@ -397,7 +397,7 @@ describe('ponte do notch', () => {
       '{"v":1,"tipo":"permitir","id":"ok_1","versao":"v1aaaaaaaaaaaaaa"}\n{"v":1,"tipo":"abrir","id":"outro"}\n',
     )
     expect(t.acoes).toEqual([])
-    expect(t.registros.filter((r) => r.includes('ignorado'))).toHaveLength(2)
+    expect(t.registros.filter((r) => r.includes('ignored'))).toHaveLength(2)
   })
 
   test('versão desconhecida ou linha estranha do ajudante: registra sem a linha e segue', () => {
@@ -410,9 +410,9 @@ describe('ponte do notch', () => {
     expect(t.acoes).toEqual([])
     expect(t.ponte.estado).toBe('pronta')
     expect(t.registros).toEqual([
-      'Notch: mensagem do ajudante em versão desconhecida (2), ignorada',
-      'Notch: mensagem invalida do ajudante, ignorada',
-      'Notch: o ajudante recusou a versão 2',
+      'Notch: helper message in unknown version (2), ignored',
+      'Notch: helper message invalida, ignored',
+      'Notch: the helper refused version 2',
     ])
     expect(t.registros.join(' ')).not.toContain('segredo')
   })
@@ -441,7 +441,7 @@ describe('ponte do notch', () => {
     expect(t.ponte.estado).toBe('desistiu')
     expect(t.esperas.filter((e) => !e.cancelada)).toHaveLength(0)
     expect(t.processos).toHaveLength(4)
-    expect(t.registros.at(-1)).toBe('Notch: o ajudante caiu de novo; o app segue sem notch')
+    expect(t.registros.at(-1)).toBe('Notch: the helper went down again; the app continues without the notch')
   })
 
   test('depois de religar, manda de novo o estado guardado', () => {
@@ -555,7 +555,7 @@ describe.skipIf(!existsSync(binario))('ponte com o ajudante compilado', () => {
       ponte.envia(PEDIDOS)
       // linha de versão futura, escrita direto no processo
       processos[0]?.escreve('{"v":9,"tipo":"estado"}\n')
-      await ate(() => registros.includes('Notch: o ajudante recusou a versão 9'))
+      await ate(() => registros.includes('Notch: the helper refused version 9'))
       ponte.desliga()
       expect(ponte.estado).toBe('desligada')
       expect(processos).toHaveLength(1)
@@ -571,7 +571,7 @@ describe.skipIf(!existsSync(binario))('ponte com o ajudante compilado', () => {
       await ate(() => ponte.estado === 'pronta')
       processos[0]?.encerra()
       await ate(() => processos.length === 2 && ponte.estado === 'pronta')
-      expect(registros).toContain('Notch: o ajudante caiu; religando (1 de 3)')
+      expect(registros).toContain('Notch: the helper went down; restarting (1 of 3)')
     },
     { timeout: 20_000 },
   )
@@ -732,7 +732,7 @@ describe('decisão do notch no servidor (#557, #504)', () => {
     expect(t.respondidas).toEqual([['ok_1', 'mudou']])
     expect(t.recargas()).toBe(1)
     expect(t.abertos).toEqual([])
-    expect(t.registros).toEqual(['Notch: o pedido mudou ou já foi decidido; recarregando'])
+    expect(t.registros).toEqual(['Notch: the request changed or was already decided; reloading'])
   })
 
   test('servidor recusa (sessão, permissão): o notch diz, o app abre no pedido', async () => {
@@ -756,7 +756,7 @@ describe('decisão do notch no servidor (#557, #504)', () => {
       throw new Error('offline')
     }
     expect(await levaAcaoDoNotch({ tipo: 'permitir', id: 'ok_1', versao: 'v1' }, t.deps)).toBe('feita')
-    expect(t.registros).toEqual(['Notch: não deu para recarregar os pedidos'])
+    expect(t.registros).toEqual(['Notch: could not reload the requests'])
   })
 
   test('abrir só abre o app, sem decidir nada', async () => {

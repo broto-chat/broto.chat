@@ -1,4 +1,5 @@
 import type { Context, MiddlewareHandler } from 'hono'
+import { tr } from './http/idioma'
 
 export class Limitador {
   private falhas = new Map<string, number[]>()
@@ -56,7 +57,7 @@ export class BloqueioTotp {
 }
 
 export const recusaComEspera = (c: Context, segundos: number) =>
-  c.json({ erro: 'Muitas tentativas. Espere um pouco e tente de novo.' }, 429, {
+  c.json({ erro: tr(c, 'Too many attempts. Wait a moment and try again.') }, 429, {
     'Retry-After': String(segundos),
   })
 

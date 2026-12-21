@@ -12,7 +12,8 @@ export function rotas({ app, db, doApp }: Contexto) {
   app.post('/api/sistema/copia', async (c) => {
     doApp(c)
     const b = await corpo(c, z.object({ destino: z.string().min(1).max(1000) }))
-    if (!isAbsolute(b.destino) || !b.destino.endsWith('.db')) throw new ErroPedido(400, 'Destino inválido.')
+    if (!isAbsolute(b.destino) || !b.destino.endsWith('.db'))
+      throw new ErroPedido(400, 'Invalid destination.')
     db.copia(b.destino)
     registraCopia(db, b.destino)
     return c.json({ ok: true })

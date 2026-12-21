@@ -26,7 +26,7 @@ export function rotas({ w, log, erros }: Contexto) {
   })
 
   w.get('/erros/relatorio', (c) => {
-    if (c.get('cargo') !== 'dono') throw new ErroPedido(403, 'Só quem é dono baixa o relatório de erros.')
+    if (c.get('cargo') !== 'dono') throw new ErroPedido(403, 'Only an owner can download the error report.')
     c.header('content-disposition', 'attachment; filename="broto-relatorio-de-erros.json"')
     return c.json(erros.relatorio(VERSAO, c.get('workspace').id))
   })

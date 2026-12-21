@@ -11,7 +11,7 @@ export function rotas({ w, cfg, db, avisa, entregasPara }: Contexto) {
 
   const entregaDoPedido = (c: Context<{ Variables: Vars }>) => {
     const e = doWs(db.entrega(c.req.param('id') ?? ''), c.get('workspace'))
-    if (!entregasPara(c)(e)) throw new ErroPedido(404, 'Não encontrado.')
+    if (!entregasPara(c)(e)) throw new ErroPedido(404, 'Not found.')
     return e
   }
 
@@ -28,7 +28,7 @@ export function rotas({ w, cfg, db, avisa, entregasPara }: Contexto) {
     const e = entregaDoPedido(c)
     const alvo = dentro(pastaDoAgente(cfg.DATA_DIR, e.agenteId), e.caminho)
     const conteudo = await readFile(alvo).catch(() => null)
-    if (!conteudo) throw new ErroPedido(404, 'O arquivo não está mais no computador do agente.')
+    if (!conteudo) throw new ErroPedido(404, "The file is no longer on the agent's computer.")
     return new Response(conteudo, { headers: cabecalhosDeArquivo(e.caminho, conteudo, e.titulo) })
   })
 }

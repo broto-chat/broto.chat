@@ -29,7 +29,7 @@ export function rotas({ w, cfg, db, cifra, chaves, carregaChaves, ambiente, exig
     exige(c, 'chaves.ia')
     const ws = c.get('workspace')
     const n = c.req.param('nome')
-    if (!SEGREDOS.includes(n as (typeof SEGREDOS)[number])) throw new ErroPedido(400, 'Segredo desconhecido.')
+    if (!SEGREDOS.includes(n as (typeof SEGREDOS)[number])) throw new ErroPedido(400, 'Unknown secret.')
     const b = await corpo(c, z.object({ valor: z.string().trim().min(1).max(2000) }))
     db.guardaSegredo(ws.id, n, await cifra.cifra(b.valor))
     await carregaChaves(ws.id)
@@ -48,7 +48,7 @@ export function rotas({ w, cfg, db, cifra, chaves, carregaChaves, ambiente, exig
     exige(c, 'chaves.ia')
     const ws = c.get('workspace')
     const n = c.req.param('nome')
-    if (!SEGREDOS.includes(n as (typeof SEGREDOS)[number])) throw new ErroPedido(400, 'Segredo desconhecido.')
+    if (!SEGREDOS.includes(n as (typeof SEGREDOS)[number])) throw new ErroPedido(400, 'Unknown secret.')
     db.apagaSegredo(ws.id, n)
     await carregaChaves(ws.id)
     db.registra({

@@ -26,6 +26,7 @@ import {
 } from '../entradaLocal'
 import type { Contexto } from '../http/contexto'
 import { nome } from '../http/esquemas'
+import { tr } from '../http/idioma'
 import { corpo, ErroPedido, exigeJson } from '../http/pedido'
 import { recusaComEspera } from '../limite'
 import {
@@ -98,16 +99,17 @@ export function rotas({
       z.object({
         nome,
         email: z.email(),
-        senha: z.string().min(8, 'a senha precisa de pelo menos 8 caracteres').max(200),
+        senha: z.string().min(8, 'the password needs at least 8 characters').max(200),
         workspace: z.string().trim().min(1).max(80).optional(),
         convite: z.string().optional(),
       }),
     )
     const convite = b.convite ? db.convitePorToken(b.convite) : null
-    if (b.convite && !convite) throw new ErroPedido(404, 'Este convite já foi usado ou foi cancelado.')
+    if (b.convite && !convite)
+      throw new ErroPedido(404, 'This invitation has already been used or was canceled.')
     if (!convite && db.contaPessoas() > 0 && !cadastroAberto(cfg))
-      throw new ErroPedido(403, 'Este servidor só aceita novas contas por convite.')
-    if (db.pessoaPorEmail(b.email)) throw new ErroPedido(409, 'Já existe uma conta com esse e-mail.')
+      throw new ErroPedido(403, 'This server only accepts new accounts by invitation.')
+    if (db.pessoaPorEmail(b.email)) throw new ErroPedido(409, 'An account with that email already exists.')
     const p = db.criaPessoa(b.email, b.nome, await hashSenha(b.senha))
     if (convite) {
       db.aceitaConvite(convite.token, p.id)
@@ -143,7 +145,7 @@ export function rotas({
       z.object({ email: z.string(), senha: z.string(), codigo: z.string().optional() }),
     )
     if (workspacesDoDominio(db, b.email).some((w) => w.ajustes.sso.exigir))
-      throw new ErroPedido(403, 'Este e-mail entra pelo login da empresa. Use “Entrar com SSO”.')
+      throw new ErroPedido(403, 'This email signs in through the company login. Use “Sign in with SSO”.')
     const chaveIp = ipDe(c)
     const chaveEmail = b.email.trim().toLowerCase()
     const espera = Math.max(porIp.espera(chaveIp), porConta.espera(chaveEmail), totp.espera(chaveEmail))
@@ -152,17 +154,23 @@ export function rotas({
     if (!p || !(await confereSenha(b.senha, p.senhaHash))) {
       porIp.falhou(chaveIp)
       porConta.falhou(chaveEmail)
-      throw new ErroPedido(401, 'E-mail ou senha não conferem.')
+      throw new ErroPedido(401, 'Email or password is incorrect.')
     }
     if (p.totp) {
       if (!b.codigo)
-        return c.json({ erro: 'Digite o código do seu app autenticador.', precisaCodigo: true }, 401)
+        return c.json(
+          { erro: tr(c, 'Enter the code from your authenticator app.'), precisaCodigo: true },
+          401,
+        )
       const segredo = await cifra.decifra(p.totp).catch(() => '')
       const passo = passoTotp(segredo, b.codigo, Date.now(), p.totpUltimoPasso)
       if (passo === null || !db.gastaPassoTotp(p.id, passo)) {
         totp.falhou(chaveEmail)
         porIp.falhou(chaveIp)
-        return c.json({ erro: 'Esse código não confere. Use o mais recente.', precisaCodigo: true }, 401)
+        return c.json(
+          { erro: tr(c, 'That code is incorrect. Use the latest one.'), precisaCodigo: true },
+          401,
+        )
       }
       totp.acertou(chaveEmail)
     }
@@ -180,10 +188,10 @@ export function rotas({
         nome: nome.optional(),
         foto: z
           .string()
-          .max(400_000, 'a foto precisa ter menos de 300 KB')
+          .max(400_000, 'the photo must be smaller than 300 KB')
           .regex(
             /^(data:image\/(png|jpeg|webp);base64,|icone:[a-z]{1,20}:[a-z]{1,20}$)/,
-            'use uma imagem PNG, JPEG ou WebP',
+            'use a PNG, JPEG or WebP image',
           )
           .nullable()
           .optional(),
@@ -212,13 +220,19 @@ export function rotas({
     }
     if (codigo !== undefined && cred.totp) {
       if (!codigo)
-        return c.json({ erro: 'Digite o código do seu app autenticador.', precisaCodigo: true }, 401)
+        return c.json(
+          { erro: tr(c, 'Enter the code from your authenticator app.'), precisaCodigo: true },
+          401,
+        )
       const segredo = await cifra.decifra(cred.totp).catch(() => '')
       const passo = passoTotp(segredo, codigo, Date.now(), cred.totpUltimoPasso)
       if (passo === null || !db.gastaPassoTotp(p.id, passo)) {
         totp.falhou(chaveEmail)
         porIp.falhou(chaveIp)
-        return c.json({ erro: 'Esse código não confere. Use o mais recente.', precisaCodigo: true }, 401)
+        return c.json(
+          { erro: tr(c, 'That code is incorrect. Use the latest one.'), precisaCodigo: true },
+          401,
+        )
       }
       totp.acertou(chaveEmail)
     }
@@ -233,7 +247,7 @@ export function rotas({
       c,
       z.object({
         atual: z.string(),
-        nova: z.string().min(8, 'a senha precisa de pelo menos 8 caracteres').max(200),
+        nova: z.string().min(8, 'the password needs at least 8 characters').max(200),
         apagarTokens: z.boolean().optional(),
         codigo: z.string().max(20).optional(),
       }),
@@ -285,7 +299,7 @@ export function rotas({
     if (presos.length > 0)
       return c.json(
         {
-          erro: 'Passe a posse dos workspaces abaixo antes de apagar a conta.',
+          erro: tr(c, 'Transfer ownership of the workspaces below before deleting the account.'),
           workspaces: presos.map((w) => ({ id: w.id, nome: w.nome })),
         },
         409,
@@ -302,7 +316,7 @@ export function rotas({
 
   app.delete('/api/conta/sessoes/:id', (c) => {
     const p = eu(c)
-    if (!db.fechaSessaoPorId(p.id, c.req.param('id'))) throw new ErroPedido(404, 'Sessão não encontrada.')
+    if (!db.fechaSessaoPorId(p.id, c.req.param('id'))) throw new ErroPedido(404, 'Session not found.')
     return c.json({ ok: true })
   })
 
@@ -324,14 +338,14 @@ export function rotas({
     const p = eu(c)
     const b = await corpo(c, z.object({ segredo: z.string().min(16).max(64), codigo: z.string() }))
     if (db.credenciais(p.id)?.totp)
-      throw new ErroPedido(409, 'O 2FA já está ligado. Desligue antes de trocar o autenticador.')
+      throw new ErroPedido(409, '2FA is already on. Turn it off before changing the authenticator.')
     const chave = p.email.trim().toLowerCase()
     const espera = totp.espera(chave)
     if (espera) return recusaComEspera(c, espera)
     const passo = passoTotp(b.segredo, b.codigo)
     if (passo === null) {
       totp.falhou(chave)
-      throw new ErroPedido(400, 'Esse código não confere. Tente o próximo.')
+      throw new ErroPedido(400, 'That code is incorrect. Try the next one.')
     }
     totp.acertou(chave)
     db.atualizaPessoa(p.id, { totp: await cifra.cifra(b.segredo) })
@@ -369,12 +383,12 @@ export function rotas({
   const entradaLocalAberta = (c: Context) => entradaLocalLigada(cfg) && pedidoDoProprioComputador(c)
   app.post('/api/sistema/entrada-local', (c) => {
     doApp(c)
-    if (!entradaLocalAberta(c)) throw new ErroPedido(404, 'Não encontrado.')
+    if (!entradaLocalAberta(c)) throw new ErroPedido(404, 'Not found.')
     return c.json({ bilhete: bilhetes.emite(), validadeS: VALIDADE_TICKET_MS / 1000 })
   })
   app.get('/api/conta/entrar-neste-computador', (c) => c.json({ disponivel: entradaLocalAberta(c) }))
   app.post('/api/conta/entrar-neste-computador', async (c) => {
-    if (!entradaLocalAberta(c)) throw new ErroPedido(404, 'Não encontrado.')
+    if (!entradaLocalAberta(c)) throw new ErroPedido(404, 'Not found.')
     const chaveIp = ipDe(c)
     const espera = porIp.espera(chaveIp)
     if (espera) return recusaComEspera(c, espera)
@@ -382,7 +396,7 @@ export function rotas({
     const dono = bilhetes.gasta(b.bilhete) ? db.pessoaMaisAntiga() : null
     if (!dono) {
       porIp.falhou(chaveIp)
-      throw new ErroPedido(401, 'Bilhete inválido ou vencido.')
+      throw new ErroPedido(401, 'Invalid or expired ticket.')
     }
     abreSessao(c, db, dono, seguro, { duracaoMs: DURACAO_ENTRADA_LOCAL_MS, nome: 'Este computador' })
     for (const w of db.workspacesDe(dono.id))
@@ -403,7 +417,7 @@ export function rotas({
 
   app.post('/api/conta/parear-celular', (c) => {
     const p = pessoaDoPedido(c, db)
-    if (!p || !hashDaSessao(c)) throw new ErroPedido(401, 'Entre na sua conta.')
+    if (!p || !hashDaSessao(c)) throw new ErroPedido(401, 'Sign in to your account.')
     const bilhete = pareamentos.emite(p.id)
     return c.json({
       bilhete,
@@ -422,7 +436,7 @@ export function rotas({
     const pessoa = v ? db.pessoa(v.pessoaId) : null
     if (!v || !pessoa) {
       porIp.falhou(chaveIp)
-      throw new ErroPedido(401, 'Bilhete inválido ou vencido.')
+      throw new ErroPedido(401, 'Invalid or expired ticket.')
     }
     return c.json({
       nome: pessoa.nome,
@@ -448,7 +462,7 @@ export function rotas({
     const pessoa = dono ? db.pessoa(dono) : null
     if (!pessoa) {
       porIp.falhou(chaveIp)
-      throw new ErroPedido(401, 'Bilhete inválido ou vencido.')
+      throw new ErroPedido(401, 'Invalid or expired ticket.')
     }
     const sessao = b.app
       ? abreSessaoDoApp(

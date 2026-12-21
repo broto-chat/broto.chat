@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { hashSenha } from '../auth'
 import type { Enviador } from '../email'
 import type { Contexto } from '../http/contexto'
+import { tr } from '../http/idioma'
 import { Limitador, recusaComEspera } from '../limite'
 import type { PedidosDeSenha } from '../recuperaSenha'
 
@@ -28,7 +29,7 @@ function rotasSenha<E extends Env>(o: OpcoesSenha<E>) {
 
   o.app.post('/api/conta/esqueci', async (c) => {
     const b = z.object({ email: z.string().trim().max(320) }).safeParse(await c.req.json().catch(() => ({})))
-    if (!b.success || !b.data.email.includes('@')) return c.json({ erro: 'Digite seu e-mail.' }, 400)
+    if (!b.success || !b.data.email.includes('@')) return c.json({ erro: tr(c, 'Enter your email.') }, 400)
     const ip = o.ip(c)
     const email = b.data.email.toLowerCase()
     const espera = Math.max(porIp.espera(ip), porEmail.espera(email))
@@ -58,7 +59,7 @@ function rotasSenha<E extends Env>(o: OpcoesSenha<E>) {
     const b = z
       .object({
         token: z.string().min(1).max(200),
-        senha: z.string().min(8, 'a senha precisa de pelo menos 8 caracteres').max(200),
+        senha: z.string().min(8, 'the password needs at least 8 characters').max(200),
       })
       .safeParse(await c.req.json().catch(() => ({})))
     if (!b.success) return c.json({ erro: b.error.issues[0]?.message ?? 'Pedido inválido.' }, 400)
@@ -68,7 +69,7 @@ function rotasSenha<E extends Env>(o: OpcoesSenha<E>) {
     const pessoaId = o.pedidos.gasta(b.data.token)
     if (!pessoaId || !o.db.pessoa(pessoaId)) {
       tokenPorIp.falhou(ip)
-      return c.json({ erro: 'Esse link venceu ou já foi usado. Peça outro.' }, 400)
+      return c.json({ erro: tr(c, 'That link has expired or was already used. Ask for another.') }, 400)
     }
     o.db.atualizaPessoa(pessoaId, { senhaHash: await hashSenha(b.data.senha) })
     o.db.fechaOutrasSessoes(pessoaId, null)

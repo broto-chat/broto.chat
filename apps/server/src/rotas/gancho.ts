@@ -7,7 +7,7 @@ export function rotas({ app, db, motor }: Contexto) {
   const chamaGancho = async (c: Context) => {
     const v = db.vigiaDoToken(hashDoToken(c.req.param('token') ?? ''))
     if (v?.tipo !== 'gancho' || v.estado !== 'ativa' || v.expiraEm <= Date.now())
-      throw new ErroPedido(404, 'Link não encontrado ou vencido.')
+      throw new ErroPedido(404, 'Link not found or expired.')
     const corpo =
       c.req.method === 'GET' ? new URL(c.req.url).search.slice(1) : await c.req.text().catch(() => '')
     const entrega =
@@ -17,7 +17,7 @@ export function rotas({ app, db, motor }: Contexto) {
       c.req.header('webhook-id') ??
       null
     if (!motor.chamaGancho(v, corpo.slice(0, 16_000), entrega ? entrega.slice(0, 200) : null))
-      throw new ErroPedido(404, 'Link não encontrado ou vencido.')
+      throw new ErroPedido(404, 'Link not found or expired.')
     db.registra({
       workspaceId: v.workspaceId,
       tipo: 'vigia.gancho',

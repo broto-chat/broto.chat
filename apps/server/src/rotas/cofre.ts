@@ -21,8 +21,9 @@ export function rotas({ w, db, cifra, avisa, exige, registraMudancaDaTela }: Con
     const ws = c.get('workspace')
     const b = await corpo(c, esquemaCofre)
     if (b.tipo === 'chave' && !/^[A-Z][A-Z0-9_]{0,63}$/.test(b.nome))
-      throw new ErroPedido(400, 'O nome de uma chave vai em maiúsculas, como GITHUB_TOKEN.')
-    if (db.itemCofrePorNome(ws.id, b.nome)) throw new ErroPedido(409, `Já existe ${b.nome} no cofre.`)
+      throw new ErroPedido(400, 'A key name is uppercase, like GITHUB_TOKEN.')
+    if (db.itemCofrePorNome(ws.id, b.nome))
+      throw new ErroPedido(409, '{name} already exists in the vault.', { name: b.nome })
     const { valor, ...resto } = b
     const it = db.criaItemCofre(
       { workspaceId: ws.id, ...resto, criadoPor: c.get('pessoa').id },

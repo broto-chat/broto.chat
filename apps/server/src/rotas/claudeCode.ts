@@ -10,7 +10,7 @@ export function rotas({ w, cfg, exige }: Contexto) {
 
   w.post('/claude-code/atualiza', async (c) => {
     exige(c, 'chaves.ia')
-    if (atualizando) throw new ErroPedido(409, 'O Claude Code já está atualizando.')
+    if (atualizando) throw new ErroPedido(409, 'Claude Code is already updating.')
     atualizando = true
     try {
       return c.json(await versoes.atualiza())

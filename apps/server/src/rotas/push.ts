@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { Contexto } from '../http/contexto'
+import { tr } from '../http/idioma'
 import { corpo } from '../http/pedido'
 import { PREFIXO_APP, tokenDoAppValido } from '../pushApp'
 import { chavesVapid, cifraCorpo, endpointValido } from '../webpush'
@@ -20,11 +21,11 @@ export function rotas({ app, db, cifra, eu, empurraPush }: Contexto) {
       }),
     )
     if (!endpointValido(b.endpoint))
-      return c.json({ erro: 'Esse endereço de aviso não é de um navegador conhecido.' }, 400)
+      return c.json({ erro: tr(c, 'That notification address does not belong to a known browser.') }, 400)
     try {
       cifraCorpo({ endpoint: b.endpoint, p256dh: b.keys.p256dh, auth: b.keys.auth }, Buffer.from('x'))
     } catch {
-      return c.json({ erro: 'As chaves do aparelho não estão certas.' }, 400)
+      return c.json({ erro: tr(c, 'The device keys are not valid.') }, 400)
     }
     db.guardaPush(p.id, { endpoint: b.endpoint, p256dh: b.keys.p256dh, auth: b.keys.auth, nome: b.nome })
     return c.json({ ok: true })
@@ -35,7 +36,8 @@ export function rotas({ app, db, cifra, eu, empurraPush }: Contexto) {
       c,
       z.object({ token: z.string().trim().max(300), nome: z.string().trim().max(80).optional() }),
     )
-    if (!tokenDoAppValido(b.token)) return c.json({ erro: 'Esse não é um token de aviso do app.' }, 400)
+    if (!tokenDoAppValido(b.token))
+      return c.json({ erro: tr(c, 'That is not an app notification token.') }, 400)
     db.guardaPush(p.id, { endpoint: `${PREFIXO_APP}${b.token}`, p256dh: '', auth: '', nome: b.nome })
     return c.json({ ok: true })
   })
@@ -48,19 +50,19 @@ export function rotas({ app, db, cifra, eu, empurraPush }: Contexto) {
   app.get('/api/push/inscricoes', (c) => c.json({ aparelhos: db.aparelhosPush(eu(c).id) }))
   app.delete('/api/push/inscricoes/:id', (c) => {
     if (!db.apagaPushPorId(c.req.param('id'), eu(c).id))
-      return c.json({ erro: 'Esse aparelho não está na sua lista.' }, 404)
+      return c.json({ erro: tr(c, 'That device is not on your list.') }, 404)
     return c.json({ ok: true })
   })
   const ultimoTestePush = new Map<string, number>()
   app.post('/api/push/teste', async (c) => {
     const p = eu(c)
     const aparelhos = db.pushDe(p.id)
-    if (!aparelhos.length) return c.json({ erro: 'Nenhum aparelho recebe avisos ainda.' }, 409)
+    if (!aparelhos.length) return c.json({ erro: tr(c, 'No device receives notifications yet.') }, 409)
     const agora = Date.now()
     const antes = ultimoTestePush.get(p.id) ?? 0
     if (agora - antes < 10_000) {
       c.header('Retry-After', String(Math.ceil((10_000 - (agora - antes)) / 1000)))
-      return c.json({ erro: 'Espere alguns segundos para testar de novo.' }, 429)
+      return c.json({ erro: tr(c, 'Wait a few seconds before testing again.') }, 429)
     }
     ultimoTestePush.set(p.id, agora)
     const enviados = await empurraPush(aparelhos, {

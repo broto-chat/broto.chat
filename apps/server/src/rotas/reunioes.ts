@@ -116,7 +116,7 @@ export function rotas({
   const minhaReuniao = (c: Context<{ Variables: Vars }>) => {
     const r = db.reuniao(c.req.param('id') ?? '')
     if (!r || r.workspaceId !== c.get('workspace').id || r.pessoaId !== c.get('pessoa').id)
-      throw new ErroPedido(404, 'Reunião não encontrada.')
+      throw new ErroPedido(404, 'Meeting not found.')
     return r
   }
   const pedeAoPrincipal = async (ws: Workspace, sistema: string, texto: string): Promise<string | null> => {
@@ -209,7 +209,7 @@ export function rotas({
 
   w.post('/agenda/google/ligar', async (c) => {
     if (!agenda.disponivel)
-      throw new ErroPedido(409, 'Este servidor ainda não tem o app do Google configurado.')
+      throw new ErroPedido(409, 'This server does not have the Google app configured yet.')
     const { url, state } = await agenda.comeca(c.get('workspace').id, c.get('pessoa').id)
     setCookie(c, cookieAgenda(state), state, {
       httpOnly: true,
@@ -270,7 +270,7 @@ export function rotas({
     const guardado = resumosAntes.get(chave)
     if (guardado && guardado.ate > Date.now()) return c.json(guardado.resumo)
     const ev = (await eventosDaPessoa(ws.id, pessoa.id)).find((e) => e.id === id)
-    if (!ev) throw new ErroPedido(404, 'Evento não encontrado na sua agenda.')
+    if (!ev) throw new ErroPedido(404, 'Event not found in your calendar.')
     const eu = pessoa.email.toLowerCase()
     const deles = new Set(ev.participantes.map((p) => p.email.toLowerCase()).filter((e) => e !== eu))
     const desde = Date.now() - 90 * 86_400_000
@@ -336,7 +336,7 @@ export function rotas({
   const minhaAcao = (c: Context<{ Variables: Vars }>) => {
     const a = db.acao(c.req.param('id') ?? '')
     if (!a || a.workspaceId !== c.get('workspace').id || a.pessoaId !== c.get('pessoa').id)
-      throw new ErroPedido(404, 'Ação não encontrada.')
+      throw new ErroPedido(404, 'Action not found.')
     return a
   }
 
@@ -386,7 +386,7 @@ export function rotas({
 
   w.post('/reunioes/:id/proposta', async (c) => {
     const r = minhaReuniao(c)
-    if (!r.resumo) throw new ErroPedido(409, 'Esta reunião ainda não tem notas da IA.')
+    if (!r.resumo) throw new ErroPedido(409, 'This meeting does not have AI notes yet.')
     const b = await corpo(c, z.object({ pedido: z.string().trim().min(1).max(500) }))
     const material = [
       '## Notas atuais',
@@ -401,12 +401,12 @@ export function rotas({
     try {
       const texto = await pedeAoPrincipal(c.get('workspace'), SISTEMA_MUDA_NOTAS, material)
       if (!texto?.trim())
-        throw new ErroPedido(409, 'Para mudar as notas, ligue um provedor de IA em Ajustes › IA e uso.')
+        throw new ErroPedido(409, 'To change the notes, connect an AI provider in Settings › AI and usage.')
       return c.json({ texto: texto.trim() })
     } catch (e) {
       if (e instanceof ErroPedido) throw e
       log.warn('proposta de notas falhou', { erro: String(e) })
-      throw new ErroPedido(502, 'A IA não respondeu agora. Tente de novo.')
+      throw new ErroPedido(502, 'The AI did not respond just now. Try again.')
     }
   })
 
@@ -587,7 +587,7 @@ export function rotas({
   w.post('/reunioes/:id/trechos', async (c) => {
     const r = minhaReuniao(c)
     const ws = c.get('workspace')
-    if (r.estado !== 'gravando') throw new ErroPedido(409, 'Esta reunião já terminou.')
+    if (r.estado !== 'gravando') throw new ErroPedido(409, 'This meeting has already ended.')
     const q = z
       .object({
         quem: z.enum(['eu', 'outros']),
@@ -595,13 +595,13 @@ export function rotas({
         fim: z.coerce.number().int().min(0),
       })
       .safeParse(c.req.query())
-    if (!q.success || q.data.fim < q.data.inicio) throw new ErroPedido(400, 'Diga quem falou e quando.')
+    if (!q.success || q.data.fim < q.data.inicio) throw new ErroPedido(400, 'Say who spoke and when.')
     const tipo = (c.req.header('content-type') ?? '').split(';')[0]?.trim().toLowerCase() ?? ''
-    if (!tipo.startsWith('audio/')) throw new ErroPedido(415, 'Envie o áudio como audio/wav.')
+    if (!tipo.startsWith('audio/')) throw new ErroPedido(415, 'Send the audio as audio/wav.')
     const semMotor = motorPronto(ws)
     if (semMotor) throw new ErroPedido(409, semMotor)
     const audio = new Uint8Array(await c.req.arrayBuffer())
-    if (!audio.length) throw new ErroPedido(400, 'O áudio veio vazio.')
+    if (!audio.length) throw new ErroPedido(400, 'The audio was empty.')
     const a = db.criaAudioDeReuniao({
       reuniaoId: r.id,
       quem: q.data.quem,
@@ -659,12 +659,11 @@ export function rotas({
   }
   w.post('/reunioes/:id/retranscreve', (c) => {
     const r = minhaReuniao(c)
-    if (r.estado === 'gravando')
-      throw new ErroPedido(409, 'Termine a reunião antes de refazer a transcrição.')
+    if (r.estado === 'gravando') throw new ErroPedido(409, 'End the meeting before redoing the transcript.')
     const semMotor = motorPronto(c.get('workspace'))
     if (semMotor) throw new ErroPedido(409, semMotor)
     if (!db.audiosDaReuniao(r.id).length)
-      throw new ErroPedido(409, 'O áudio desta reunião não está mais guardado.')
+      throw new ErroPedido(409, "This meeting's audio is no longer stored.")
     if (!retranscrevendo.has(r.id)) {
       retranscrevendo.add(r.id)
       void retranscreve(r)
@@ -703,7 +702,7 @@ export function rotas({
       })
     } catch (e) {
       log.warn('pergunta sobre reunião falhou', { erro: String(e) })
-      throw new ErroPedido(502, 'A IA não respondeu agora. Tente de novo.')
+      throw new ErroPedido(502, 'The AI did not respond just now. Try again.')
     }
   }
   w.post('/reunioes/:id/pergunta', (c) => {
@@ -721,7 +720,7 @@ export function rotas({
 
   w.post('/reunioes/:id/resume', async (c) => {
     const r = minhaReuniao(c)
-    if (r.estado === 'gravando') throw new ErroPedido(409, 'Termine a reunião antes do resumo.')
+    if (r.estado === 'gravando') throw new ErroPedido(409, 'End the meeting before the summary.')
     if (resumindoReuniao.has(r.id)) return c.json(r)
     const b = await corpo(
       c,

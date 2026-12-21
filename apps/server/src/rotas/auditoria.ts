@@ -17,7 +17,7 @@ export function rotas({ w, cfg, db, visao, eventoNoEscopo, exige, buscaAuditoria
     else if (ini) {
       const lista = ini.split(',')
       if (!lista.every((i) => INICIADORES.includes(i as IniciadorEvento)))
-        throw new ErroPedido(400, 'Iniciador inválido.')
+        throw new ErroPedido(400, 'Invalid starter.')
       iniciadores = lista as IniciadorEvento[]
     }
     const lidos = db.eventos(c.get('workspace').id, visao(c).escopo === 'tudo' ? limite : limite * 4, {
@@ -71,7 +71,7 @@ export function rotas({ w, cfg, db, visao, eventoNoEscopo, exige, buscaAuditoria
 
   w.post('/auditoria/exportar/webhook', async (c) => {
     exige(c, 'auditoria.ver')
-    if (!cfg.AUDITORIA_WEBHOOK_URL) throw new ErroPedido(400, 'Nenhum webhook de auditoria configurado.')
+    if (!cfg.AUDITORIA_WEBHOOK_URL) throw new ErroPedido(400, 'No audit webhook configured.')
     const { lista, cortado } = eventosParaExportar(c)
     const r = await enviaAuditoria(cfg.AUDITORIA_WEBHOOK_URL, lista, buscaAuditoria)
     if (!r.ok) return c.json({ erro: r.erro, enviados: 0 }, 502)

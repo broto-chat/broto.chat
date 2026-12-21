@@ -220,10 +220,12 @@ describe('api', () => {
     expect((await pede('DELETE', `/api/w/${ws}/memorias/${m.dados.id}`)).status).toBe(200)
   })
 
-  test('/api inexistente é 404 em JSON', async () => {
+  test('/api inexistente é 404 em JSON, no idioma do pedido', async () => {
     const r = await app.app.request('/api/nao-existe')
     expect(r.status).toBe(404)
-    expect(((await r.json()) as { erro: string }).erro).toBe('Não encontrado.')
+    expect(((await r.json()) as { erro: string }).erro).toBe('Not found.')
+    const pt = await app.app.request('/api/nao-existe', { headers: { 'accept-language': 'pt-BR,pt;q=0.9' } })
+    expect(((await pt.json()) as { erro: string }).erro).toBe('Não encontrado.')
   })
 
   test('rotina por webhook dispara com o segredo do endereço', async () => {

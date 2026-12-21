@@ -40,12 +40,12 @@ export function rotas({ w, db, exige, voz, cifra, log, avisa, carregaChaves }: C
     if (motor?.tipo === 'conta') {
       const conta = doWs(db.contaIa(motor.contaId), antes)
       if (conta.removidaEm || conta.provedor !== 'openai')
-        throw new ErroPedido(400, 'Essa conta não transcreve. Use uma conta da OpenAI ou do Groq.')
+        throw new ErroPedido(400, 'That account does not transcribe. Use an OpenAI or Groq account.')
     }
     if (motor?.tipo === 'chave' && motor.provedor === 'outro' && !motor.url)
-      throw new ErroPedido(400, 'Falta o endereço do serviço.')
+      throw new ErroPedido(400, 'The service address is missing.')
     if (motor?.tipo === 'local' && !voz.local.disponivel)
-      throw new ErroPedido(409, 'Este servidor não roda modelos de voz locais.')
+      throw new ErroPedido(409, 'This server does not run local voice models.')
     if (b.chave) db.guardaSegredo(antes.id, 'VOZ_API_KEY', await cifra.cifra(b.chave))
     else if (b.chave === null) db.apagaSegredo(antes.id, 'VOZ_API_KEY')
     if (b.chave !== undefined) await carregaChaves(antes.id)
@@ -70,22 +70,22 @@ export function rotas({ w, db, exige, voz, cifra, log, avisa, carregaChaves }: C
   w.post('/voz/transcreve', async (c) => {
     const ws = c.get('workspace')
     const tipo = (c.req.header('content-type') ?? '').split(';')[0]?.trim().toLowerCase() ?? ''
-    if (!tipo.startsWith('audio/')) throw new ErroPedido(415, 'Envie o áudio como audio/wav.')
+    if (!tipo.startsWith('audio/')) throw new ErroPedido(415, 'Send the audio as audio/wav.')
     const m = voz.motorDoWs(ws)
     if (!m)
       throw new ErroPedido(
         409,
-        'Ninguém transcreve a voz neste espaço. Escolha um motor em Ajustes › IA e uso › Voz.',
+        'Nothing transcribes voice in this space. Pick an engine in Settings › AI and usage › Voice.',
       )
     if (m.tipo === 'local' && !voz.local.pronto(m.modelo))
-      throw new ErroPedido(409, 'O modelo de voz ainda está sendo baixado. Tente daqui a pouco.')
+      throw new ErroPedido(409, 'The voice model is still downloading. Try again shortly.')
     const audio = new Uint8Array(await c.req.arrayBuffer())
-    if (!audio.length) throw new ErroPedido(400, 'O áudio veio vazio.')
+    if (!audio.length) throw new ErroPedido(400, 'The audio was empty.')
     try {
       return c.json({ texto: (await voz.transcreve(ws, audio, tipo)) ?? '' })
     } catch (e) {
       log.warn('ditado falhou', { erro: String(e) })
-      throw new ErroPedido(502, 'O motor de voz não respondeu. Tente de novo.')
+      throw new ErroPedido(502, 'The voice engine did not respond. Try again.')
     }
   })
 
@@ -104,7 +104,7 @@ export function rotas({ w, db, exige, voz, cifra, log, avisa, carregaChaves }: C
   const modeloDoPedido = (nome: string) => {
     if (nome === voz.local.modeloFala) return voz.local.modeloFala
     const id = MODELOS_VOZ_LOCAIS.find((x) => x.id === nome)?.id
-    if (!id) throw new ErroPedido(404, 'Modelo de voz desconhecido.')
+    if (!id) throw new ErroPedido(404, 'Unknown voice model.')
     return id
   }
 
@@ -126,7 +126,7 @@ export function rotas({ w, db, exige, voz, cifra, log, avisa, carregaChaves }: C
     const emUso = db
       .todosWorkspaces()
       .filter((x) => x.id !== ws.id && x.ajustes.voz?.tipo === 'local' && x.ajustes.voz.modelo === id)
-    if (emUso.length) throw new ErroPedido(409, 'Outro espaço deste servidor usa este modelo.')
+    if (emUso.length) throw new ErroPedido(409, 'Another space on this server uses this model.')
     await voz.local.apaga(id).catch((e) => {
       throw new ErroPedido(409, (e as Error).message)
     })
@@ -153,13 +153,16 @@ export function rotas({ w, db, exige, voz, cifra, log, avisa, carregaChaves }: C
       }),
     )
     const texto = textoParaFalar(b.texto).slice(0, LIMITE_FALA_CARACTERES)
-    if (!texto) throw new ErroPedido(400, 'Não há texto para falar.')
+    if (!texto) throw new ErroPedido(400, 'There is no text to speak.')
     if (!voz.local.pronto(voz.local.modeloFala))
-      throw new ErroPedido(409, 'A voz falada ainda não foi baixada. Baixe em Ajustes › IA e uso › Voz.')
+      throw new ErroPedido(
+        409,
+        'The spoken voice has not been downloaded yet. Download it in Settings › AI and usage › Voice.',
+      )
     const audio = await voz.local
       .fala(texto, { voz: b.voz, velocidade: b.velocidade, lingua: b.lingua, passos: b.rapido ? 5 : 8 })
       .catch((e) => {
-        throw new ErroPedido(502, `A voz não saiu: ${(e as Error).message}`)
+        throw new ErroPedido(502, 'The voice failed: {reason}', { reason: (e as Error).message })
       })
     return new Response(escreveWav(audio.amostras, audio.taxa), {
       headers: { 'content-type': 'audio/wav', 'cache-control': 'no-store' },

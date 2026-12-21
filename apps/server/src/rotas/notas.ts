@@ -8,7 +8,7 @@ import { comparaVersao } from '../saude'
 export function rotas({ app, db }: Contexto) {
   const eu = (c: Parameters<typeof pessoaDoPedido>[0]) => {
     const p = pessoaDoPedido(c, db)
-    if (!p) throw new ErroPedido(401, 'Entre na sua conta.')
+    if (!p) throw new ErroPedido(401, 'Sign in to your account.')
     return p
   }
 

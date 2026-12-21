@@ -19,6 +19,7 @@ import {
   urlPublicaValida,
 } from '../githubApp'
 import type { Contexto, Roteador } from '../http/contexto'
+import { tr } from '../http/idioma'
 import { ErroPedido, type Vars } from '../http/pedido'
 import { Limitador, recusaComEspera } from '../limite'
 import { aleatorio } from '../sso'
@@ -346,7 +347,7 @@ function rotasGithubApp(o: OpcoesGithubApp) {
     for (const [k, t] of entregas) if (agora - t > 600_000) entregas.delete(k)
     if (entrega) {
       const chave = `${ws}:${entrega}`
-      if (entregas.has(chave)) return c.json({ erro: 'Entrega repetida.' }, 409)
+      if (entregas.has(chave)) return c.json({ erro: tr(c, 'Duplicate delivery.') }, 409)
       entregas.set(chave, agora)
       if (entregas.size > 5000) entregas.delete(entregas.keys().next().value as string)
     }

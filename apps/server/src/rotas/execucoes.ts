@@ -14,8 +14,8 @@ export function rotas({ w, db, avisa, motor, leitor, visao, doEscopo }: Contexto
 
   w.get('/execucoes/:id/detalhe', (c) => {
     const e = doWs(db.execucao(c.req.param('id')), c.get('workspace'))
-    if (!visao(c).ve(e.agenteId)) throw new ErroPedido(404, 'Não encontrado.')
-    if (!leitor(c).trabalho(e)) throw new ErroPedido(404, 'Não encontrado.')
+    if (!visao(c).ve(e.agenteId)) throw new ErroPedido(404, 'Not found.')
+    if (!leitor(c).trabalho(e)) throw new ErroPedido(404, 'Not found.')
     return c.json({
       execucao: e,
       eventos: db.eventosDaExecucao(e.id),
@@ -28,7 +28,7 @@ export function rotas({ w, db, avisa, motor, leitor, visao, doEscopo }: Contexto
   w.post('/execucoes/:id/habilidade', async (c) => {
     const ws = c.get('workspace')
     const e = doWs(db.execucao(c.req.param('id')), ws)
-    if (!visao(c).ve(e.agenteId) || !leitor(c).trabalho(e)) throw new ErroPedido(404, 'Não encontrado.')
+    if (!visao(c).ve(e.agenteId) || !leitor(c).trabalho(e)) throw new ErroPedido(404, 'Not found.')
     const b = await corpo(
       c,
       z.object({
@@ -38,7 +38,7 @@ export function rotas({ w, db, avisa, motor, leitor, visao, doEscopo }: Contexto
       }),
     )
     if (db.habilidadePorNome(ws.id, b.nome, true))
-      throw new ErroPedido(409, `Já existe a habilidade /${b.nome}.`)
+      throw new ErroPedido(409, 'The skill /{name} already exists.', { name: b.nome })
     let r: ReturnType<typeof motor.rascunhoDeHabilidade>
     try {
       r = motor.rascunhoDeHabilidade(e.id)
@@ -67,7 +67,7 @@ export function rotas({ w, db, avisa, motor, leitor, visao, doEscopo }: Contexto
 
   w.post('/execucoes/:id/parar', (c) => {
     const e = doWs(db.execucao(c.req.param('id')), c.get('workspace'))
-    if (!visao(c).ve(e.agenteId) || !leitor(c).trabalho(e)) throw new ErroPedido(404, 'Não encontrado.')
+    if (!visao(c).ve(e.agenteId) || !leitor(c).trabalho(e)) throw new ErroPedido(404, 'Not found.')
     return c.json(motor.para(e.id))
   })
 }

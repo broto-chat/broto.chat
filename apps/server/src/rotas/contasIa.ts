@@ -84,7 +84,8 @@ export function rotas({
     if (db.contasIa(workspaceId).length >= cfg.MAX_CONTAS_IA)
       throw new ErroPedido(
         409,
-        `Cada espaço pode ter até ${cfg.MAX_CONTAS_IA} contas de IA. Remova alguma antes de adicionar outra.`,
+        'Each space can have up to {max} AI accounts. Remove one before adding another.',
+        { max: cfg.MAX_CONTAS_IA },
       )
   }
   const eventoConta = (c: Context<{ Variables: Vars }>, tipo: string, resumo: string, contaId: Id) =>
@@ -122,7 +123,7 @@ export function rotas({
     const b = await corpo(c, z.object({ contaId: z.string().max(80).optional() }))
     if (b.contaId) {
       const conta = doWs(db.contaIa(b.contaId), ws)
-      if (conta.removidaEm || conta.provedor !== 'claude-code') throw new ErroPedido(404, 'Não encontrado.')
+      if (conta.removidaEm || conta.provedor !== 'claude-code') throw new ErroPedido(404, 'Not found.')
     } else exigeVagaConta(ws.id)
     try {
       const e = await loginsClaude.comeca(ws.id, c.get('pessoa').id, b.contaId ?? null)
@@ -135,7 +136,7 @@ export function rotas({
   const entradaDe = (c: Context<{ Variables: Vars }>) => {
     const e = loginsClaude.entrada(c.req.param('entrada') ?? '')
     if (!e || e.workspaceId !== c.get('workspace').id || e.pessoaId !== c.get('pessoa').id)
-      throw new ErroPedido(404, 'Essa entrada não existe mais. Comece de novo.')
+      throw new ErroPedido(404, 'That sign-in no longer exists. Start again.')
     return e
   }
 
@@ -181,7 +182,9 @@ export function rotas({
     if (repetida) {
       if (!feita.contaId) await loginsClaude.remove(feita.pasta)
       loginsClaude.fecha(e.id)
-      throw new ErroPedido(409, `Essa conta Claude já está conectada como ${repetida.apelido}.`)
+      throw new ErroPedido(409, 'That Claude account is already connected as {name}.', {
+        name: repetida.apelido,
+      })
     }
     let conta: ContaIa
     if (feita.contaId) {
@@ -230,7 +233,7 @@ export function rotas({
     exige(c, 'chaves.ia')
     const b = await corpo(c, esquemaTesteLocal)
     if (recusaEnderecoLocal(b.base, { redePrivada: false }))
-      throw new ErroPedido(400, 'O teste só vale para um modelo nesta máquina (127.0.0.1).')
+      throw new ErroPedido(400, 'The test only works for a model on this machine (127.0.0.1).')
     const capacidade = await testaCapacidade(b.base, b.modelo, buscaLocal ? { busca: buscaLocal } : {})
     return c.json({ capacidade })
   })
@@ -242,22 +245,22 @@ export function rotas({
     if (b.provedor === 'claude-code')
       throw new ErroPedido(
         400,
-        'Conta Claude entra pelo login da Anthropic: use Adicionar conta › Conta Claude.',
+        'A Claude account signs in through Anthropic login: use Add account › Claude account.',
       )
     if ((b.provedor === 'anthropic' || b.provedor === 'openai' || b.provedor === 'codex') && !b.credencial)
-      throw new ErroPedido(400, 'Falta a chave da conta.')
+      throw new ErroPedido(400, 'The account key is missing.')
     if (b.provedor === 'ollama') {
-      if (!b.enderecoBase) throw new ErroPedido(400, 'Falta o endereço do modelo local.')
+      if (!b.enderecoBase) throw new ErroPedido(400, 'The local model address is missing.')
       const recusa = recusaEndereco(b.enderecoBase)
       if (recusa) throw new ErroPedido(400, recusa)
     } else if (b.provedor === 'openai' && b.enderecoBase) {
       const recusa = recusaEnderecoNuvem(b.enderecoBase, { redePrivada: cfg.CONTAS_IA_REDE_PRIVADA })
       if (recusa) throw new ErroPedido(400, recusa)
-      if (b.runtime || b.modelo) throw new ErroPedido(400, 'Runtime e modelo valem só para conta local.')
+      if (b.runtime || b.modelo) throw new ErroPedido(400, 'Runtime and model only apply to a local account.')
     } else if (b.enderecoBase || b.runtime || b.modelo)
-      throw new ErroPedido(400, 'Endereço, runtime e modelo valem só para conta local.')
+      throw new ErroPedido(400, 'Address, runtime and model only apply to a local account.')
     if (db.contasIa(ws.id).some((x) => x.apelido.toLowerCase() === b.apelido.toLowerCase()))
-      throw new ErroPedido(409, `Já existe uma conta chamada ${b.apelido}.`)
+      throw new ErroPedido(409, 'An account named {name} already exists.', { name: b.apelido })
     exigeVagaConta(ws.id)
     const { credencial, enderecoBase, ...resto } = b
     const conta = db.criaContaIa({
@@ -279,7 +282,7 @@ export function rotas({
     const ws = c.get('workspace')
     const b = await corpo(c, z.object({ ids: z.array(z.string()).max(200) }))
     if (!db.reordenaContasIa(ws.id, b.ids))
-      throw new ErroPedido(400, 'A nova ordem tem de trazer todas as contas, uma vez cada.')
+      throw new ErroPedido(400, 'The new order must include every account, once each.')
     db.registra({
       workspaceId: ws.id,
       tipo: 'conta_ia.reordenada',
@@ -296,7 +299,7 @@ export function rotas({
     exige(c, 'chaves.ia')
     const ws = c.get('workspace')
     const conta = doWs(db.contaIa(c.req.param('id')), ws)
-    if (conta.removidaEm) throw new ErroPedido(404, 'Não encontrado.')
+    if (conta.removidaEm) throw new ErroPedido(404, 'Not found.')
     const b = await corpo(
       c,
       z.object({
@@ -312,11 +315,14 @@ export function rotas({
         .contasIa(ws.id)
         .some((x) => x.id !== conta.id && x.apelido.toLowerCase() === b.apelido?.toLowerCase())
     )
-      throw new ErroPedido(409, `Já existe uma conta chamada ${b.apelido}.`)
+      throw new ErroPedido(409, 'An account named {name} already exists.', { name: b.apelido })
     if (b.estado === 'ativa' && conta.estado === 'invalida' && conta.motivo === MOTIVO_ENDERECO_CONTA)
       throw new ErroPedido(409, MOTIVO_ENDERECO_CONTA)
     if (b.estado === 'ativa' && conta.estado === 'invalida')
-      throw new ErroPedido(409, 'A credencial desta conta não vale mais. Troque a credencial para reativar.')
+      throw new ErroPedido(
+        409,
+        "This account's credential is no longer valid. Replace the credential to reactivate it.",
+      )
     const nova = db.atualizaContaIa(conta.id, b)
     eventoConta(c, 'conta_ia.alterada', `Mudou a conta de IA ${conta.apelido}`, conta.id)
     avisa(ws.id, { tipo: 'contas_ia', workspaceId: ws.id })
@@ -327,9 +333,9 @@ export function rotas({
     exige(c, 'chaves.ia')
     const ws = c.get('workspace')
     const conta = doWs(db.contaIa(c.req.param('id')), ws)
-    if (conta.removidaEm) throw new ErroPedido(404, 'Não encontrado.')
+    if (conta.removidaEm) throw new ErroPedido(404, 'Not found.')
     if (conta.provedor === 'claude-code' || (conta.provedor === 'ollama' && !conta.enderecoBase))
-      throw new ErroPedido(400, 'Esta conta não usa chave.')
+      throw new ErroPedido(400, 'This account does not use a key.')
     const b = await corpo(c, z.object({ credencial: esquemaConta.shape.credencial.unwrap() }))
     db.guardaSegredo(ws.id, nomeSegredoConta(conta.id), await cifra.cifra(b.credencial))
     const nova = db.trocaCredencialContaIa(conta.id, ultimos4De(b.credencial))
@@ -348,7 +354,7 @@ export function rotas({
     exige(c, 'chaves.ia')
     const ws = c.get('workspace')
     const conta = doWs(db.contaIa(c.req.param('id')), ws)
-    if (conta.removidaEm) throw new ErroPedido(404, 'Não encontrado.')
+    if (conta.removidaEm) throw new ErroPedido(404, 'Not found.')
     db.removeContaIa(conta.id)
     eventoConta(c, 'conta_ia.removida', `Tirou a conta de IA ${conta.apelido}`, conta.id)
     avisa(ws.id, { tipo: 'contas_ia', workspaceId: ws.id })
@@ -360,7 +366,7 @@ export function rotas({
     const ws = c.get('workspace')
     const conta = doWs(db.contaIa(c.req.param('id')), ws)
     if (!conta.removidaEm || conta.removidaEm < Date.now() - VOLTA_CONTA_MS)
-      throw new ErroPedido(404, 'Não encontrado.')
+      throw new ErroPedido(404, 'Not found.')
     exigeVagaConta(ws.id)
     const volta = db.restauraContaIa(conta.id)
     eventoConta(c, 'conta_ia.restaurada', `Trouxe de volta a conta de IA ${conta.apelido}`, conta.id)

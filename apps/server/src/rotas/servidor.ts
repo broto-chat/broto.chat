@@ -11,10 +11,10 @@ import { registraCopia } from '../saude'
 export function rotas({ app, cfg, db, log, disco, atualizador }: Contexto) {
   const exigeDonoDoServidor = (c: Context) => {
     const p = pessoaDoPedido(c, db)
-    if (!p) throw new ErroPedido(401, 'Entre na sua conta.')
+    if (!p) throw new ErroPedido(401, 'Sign in to your account.')
     const primeiro = db.todosWorkspaces().sort((a, b) => a.criadoEm - b.criadoEm)[0]
     if (!primeiro || db.cargo(primeiro.id, p.id) !== 'dono')
-      throw new ErroPedido(403, 'Só quem é dono deste servidor atualiza.')
+      throw new ErroPedido(403, "Only this server's owner can update it.")
     return p
   }
   app.get('/api/servidor/atualizacao', (c) => {

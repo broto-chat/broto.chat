@@ -74,7 +74,7 @@ export function rotas({ w, db, avisa, motor, doEscopo, exige }: Contexto) {
   w.post('/tarefas/:id/comecar', (c) => {
     const ws = c.get('workspace')
     const t = doWs(db.tarefa(c.req.param('id')), ws)
-    if (!t.agenteId) throw new ErroPedido(400, 'Escolha um agente para a tarefa.')
+    if (!t.agenteId) throw new ErroPedido(400, 'Pick an agent for the task.')
     const a = doWs(db.agente(t.agenteId), ws)
     const conv = t.conversaId ? db.conversa(t.conversaId) : motor.direta(ws.id, c.get('pessoa').id, a)
     const e = db.criaExecucao({

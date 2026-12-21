@@ -47,8 +47,8 @@ export const ptBR: Record<keyof typeof en, string> = {
   'desfecho.voltouSemAvancar':
     'Voltei sozinho e não avancei (nenhum item, diário ou prova novos), então parei de voltar até alguém me chamar. Última resposta: {resposta}',
   'desfecho.vazia': '(vazia)',
-  'desfecho.avaliacaoRefazer': 'Avaliação: refazer {itens} — {motivo}',
-  'desfecho.avaliacaoAprovado': 'Avaliação: aprovado — {motivo}',
+  'desfecho.avaliacaoRefazer': 'Avaliação: refazer {itens}: {motivo}',
+  'desfecho.avaliacaoAprovado': 'Avaliação: aprovado: {motivo}',
   'desfecho.avaliacaoTudoConferido': 'tudo conferido',
   'desfecho.avaliacaoMotivo': 'Avaliação: {motivo}',
   'controle.parouTudo.one': 'Parou tudo: {n} trabalho',

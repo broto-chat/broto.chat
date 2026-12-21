@@ -233,7 +233,9 @@ export function montaCaixa(d: DadosCaixa): ItemCaixa[] {
     porThread.set(m.threadId, [...(porThread.get(m.threadId) ?? []), m])
   }
   for (const [threadId, ms] of porThread) {
-    const ultima = ms.reduce((a, b) => (b.criadoEm > a.criadoEm ? b : a))
+    const ultima = ms.reduce((a, b) =>
+      b.criadoEm > a.criadoEm || (b.criadoEm === a.criadoEm && b.id > a.id) ? b : a,
+    )
     const nome = nomeDe(ultima.autorTipo, ultima.autorId)
     const onde = ondeDe(ultima.conversaId)
     itens.push({

@@ -345,7 +345,7 @@ export function achadosDaSaida(r: RegraContrato, saida: string): Achado[] {
   if (r.tipo === 'linhas') return arquivosAcimaDoLimite(r, linhas)
   const out: Achado[] = []
   for (const l of linhas) {
-    const m = /^(.+?):(\d+):(.*)$/.exec(l)
+    const m = /^(.+?):(\d+):(.*)$/s.exec(l)
     if (m)
       out.push({
         regra: r.id,
@@ -520,16 +520,19 @@ export interface Comparacao {
   melhorou: Mudanca[]
 }
 
+const daChave = <T>(o: Record<string, T>, chave: string): T | undefined =>
+  Object.hasOwn(o, chave) ? o[chave] : undefined
+
 export function comparaCatraca(guardada: Catraca, atual: Catraca): Comparacao {
   const piorou: Mudanca[] = []
   const melhorou: Mudanca[] = []
   const regras = new Set([...Object.keys(guardada), ...Object.keys(atual)])
   for (const regra of regras) {
-    const g = guardada[regra] ?? {}
-    const a = atual[regra] ?? {}
+    const g = daChave(guardada, regra) ?? {}
+    const a = daChave(atual, regra) ?? {}
     for (const arquivo of new Set([...Object.keys(g), ...Object.keys(a)])) {
-      const antes = g[arquivo] ?? 0
-      const agora = a[arquivo] ?? 0
+      const antes = daChave(g, arquivo) ?? 0
+      const agora = daChave(a, arquivo) ?? 0
       if (agora > antes) piorou.push({ regra, arquivo, antes, agora })
       else if (agora < antes) melhorou.push({ regra, arquivo, antes, agora })
     }
@@ -540,29 +543,35 @@ export function comparaCatraca(guardada: Catraca, atual: Catraca): Comparacao {
 }
 
 export function desceCatraca(guardada: Catraca, atual: Catraca, regras: RegraContrato[]): Catraca {
-  const c: Catraca = {}
-  for (const { id } of regras) {
-    const g = guardada[id] ?? {}
-    const a = atual[id] ?? {}
-    const porArquivo: Record<string, number> = {}
-    for (const arquivo of Object.keys(g).sort()) {
-      const n = Math.min(g[arquivo] as number, a[arquivo] ?? 0)
-      if (n > 0) porArquivo[arquivo] = n
-    }
-    c[id] = porArquivo
-  }
-  return c
+  return Object.fromEntries(
+    regras.map(({ id }) => {
+      const g = daChave(guardada, id) ?? {}
+      const a = daChave(atual, id) ?? {}
+      const porArquivo = Object.keys(g)
+        .sort()
+        .map((arquivo) => [arquivo, Math.min(g[arquivo] as number, daChave(a, arquivo) ?? 0)] as const)
+        .filter(([, n]) => n > 0)
+      return [id, Object.fromEntries(porArquivo)]
+    }),
+  )
 }
 
 export function catracaInicial(atual: Catraca): Catraca {
-  const c: Catraca = {}
-  for (const regra of Object.keys(atual).sort()) {
-    const porArquivo: Record<string, number> = {}
-    for (const arquivo of Object.keys(atual[regra] ?? {}).sort())
-      porArquivo[arquivo] = atual[regra]?.[arquivo] as number
-    c[regra] = porArquivo
-  }
-  return c
+  return Object.fromEntries(
+    Object.keys(atual)
+      .sort()
+      .map((regra) => {
+        const daRegra = atual[regra] ?? {}
+        return [
+          regra,
+          Object.fromEntries(
+            Object.keys(daRegra)
+              .sort()
+              .map((arquivo) => [arquivo, daRegra[arquivo] as number]),
+          ),
+        ]
+      }),
+  )
 }
 
 export const totalDaCatraca = (c: Catraca) =>

@@ -2,6 +2,7 @@ import { useCallback, useId, useRef, useState } from 'react'
 import { api, ErroApi } from '../../cliente/api'
 import type { CapacidadeLocal, ModeloLocal, ResultadoModelosLocais } from '../../cliente/respostas'
 import { useEstado } from '../../cliente/store'
+import { type Chave, useT } from '../../comum/i18n'
 import { useCarrega } from '../../ganchos/carga'
 import { Botao } from '../../primitivas/base'
 import { Icone } from '../../primitivas/Icone'
@@ -21,24 +22,24 @@ export function enderecoCurto(base: string): string {
   return base.replace(/^https?:\/\//, '').replace(/\/.*$/, '')
 }
 
-const SELO: Record<CapacidadeLocal, { papel: string; icone: string; texto: string; dica: string }> = {
+const SELO: Record<CapacidadeLocal, { papel: string; icone: string; texto: Chave; dica: Chave }> = {
   bom_com_ferramentas: {
     papel: 'pronto',
     icone: 'ok',
-    texto: 'Bom com ferramentas',
-    dica: 'Respondeu a uma chamada de ferramenta de teste.',
+    texto: 'settings.localModels.badge.good.label',
+    dica: 'settings.localModels.badge.good.hint',
   },
   so_conversa: {
     papel: 'agendado',
     icone: 'conversa',
-    texto: 'Só conversa',
-    dica: 'Conversa bem, mas não usou a ferramenta de teste.',
+    texto: 'settings.localModels.badge.chat.label',
+    dica: 'settings.localModels.badge.chat.hint',
   },
   nao_testado: {
     papel: 'neutro',
     icone: 'ajuda',
-    texto: 'Não testado',
-    dica: 'Ainda não testamos este modelo.',
+    texto: 'settings.localModels.badge.untested.label',
+    dica: 'settings.localModels.badge.untested.hint',
   },
 }
 
@@ -49,19 +50,20 @@ export function SeloCapacidade({
   capacidade: CapacidadeLocal
   testando?: boolean
 }) {
+  const { t } = useT()
   if (testando)
     return (
       <span className="selo-modelo papel-neutro" role="status">
         <span className="girando pequeno" aria-hidden="true" />
-        Testando…
+        {t('settings.localModels.testing')}
       </span>
     )
   const s = SELO[capacidade]
   return (
-    <span className={`selo-modelo papel-${s.papel}`} title={s.dica}>
+    <span className={`selo-modelo papel-${s.papel}`} title={t(s.dica)}>
       <Icone nome={s.icone} tamanho={12} />
-      {s.texto}
-      <span className="so-leitor">. {s.dica}</span>
+      {t(s.texto)}
+      <span className="so-leitor">. {t(s.dica)}</span>
     </span>
   )
 }
@@ -73,6 +75,7 @@ function LinhaModelo({
   modelo: ModeloLocal
   aoTestar: () => Promise<CapacidadeLocal>
 }) {
+  const { t } = useT()
   const [capacidade, setCapacidade] = useState<CapacidadeLocal>(modelo.capacidade ?? 'nao_testado')
   const [testando, setTestando] = useState(false)
   const [falhou, setFalhou] = useState(false)
@@ -85,7 +88,7 @@ function LinhaModelo({
       const r = await aoTestar()
       setCapacidade(r)
       if (r === 'nao_testado') setFalhou(true)
-      else setAnuncio(`${modelo.id}: ${SELO[r].texto}.`)
+      else setAnuncio(t('settings.localModels.announce', { id: modelo.id, estado: t(SELO[r].texto) }))
     } catch {
       setCapacidade('nao_testado')
       setFalhou(true)
@@ -104,9 +107,9 @@ function LinhaModelo({
               pequeno
               disabled={testando}
               onClick={() => void testa()}
-              aria-label={`Testar ${modelo.id}`}
+              aria-label={t('settings.localModels.testLabel', { id: modelo.id })}
             >
-              Testar
+              {t('settings.localModels.test')}
             </Botao>
           )}
         </span>
@@ -116,7 +119,7 @@ function LinhaModelo({
       </span>
       {falhou && (
         <p className="modelo-local-falha pequeno discreto" role="status">
-          Não conseguimos testar. Tente de novo.
+          {t('settings.localModels.testFailed')}
         </p>
       )}
       {modelo.aviso && (
@@ -138,12 +141,13 @@ export function CorpoModelosLocais({
   fonte: FonteModelosLocais
   aoProcurar: () => void
 }) {
+  const { t } = useT()
   if (busca.estado === 'indisponivel') return null
   if (busca.estado === 'procurando')
     return (
       <p className="modelos-locais-estado" role="status" aria-live="polite">
         <span className="girando" aria-hidden="true" />
-        Procurando Ollama e LM Studio…
+        {t('settings.localModels.searching')}
       </p>
     )
   if (busca.estado === 'erro')
@@ -151,10 +155,10 @@ export function CorpoModelosLocais({
       <div className="modelos-locais-erro" role="alert">
         <Icone nome="aviso" tamanho={18} />
         <div>
-          <p>Não deu para procurar agora.</p>
-          <p className="discreto pequeno">Tente de novo em instantes.</p>
+          <p>{t('settings.localModels.error.title')}</p>
+          <p className="discreto pequeno">{t('settings.localModels.error.hint')}</p>
           <Botao pequeno onClick={aoProcurar}>
-            Tentar de novo
+            {t('settings.localModels.retry')}
           </Botao>
         </div>
       </div>
@@ -163,12 +167,10 @@ export function CorpoModelosLocais({
   if (grupos.length === 0)
     return (
       <div className="modelos-locais-vazio">
-        <p>Nenhum modelo local por aqui.</p>
-        <p className="discreto pequeno">
-          Abra o Ollama ou o LM Studio e carregue um modelo. Depois, procure de novo.
-        </p>
+        <p>{t('settings.localModels.none.title')}</p>
+        <p className="discreto pequeno">{t('settings.localModels.none.hint')}</p>
         <Botao tipo="principal" pequeno onClick={aoProcurar}>
-          Procurar de novo
+          {t('settings.localModels.lookAgain')}
         </Botao>
       </div>
     )
@@ -198,6 +200,7 @@ export function fonteDoServidor(ws: string): FonteModelosLocais {
 }
 
 export function ModelosLocais({ fonte }: { fonte?: FonteModelosLocais }) {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const f = fonte ?? fonteDoServidor(ws)
   const fRef = useRef(f)
@@ -220,12 +223,12 @@ export function ModelosLocais({ fonte }: { fonte?: FonteModelosLocais }) {
     <section className="grupo-ajustes modelos-locais" aria-labelledby={titulo}>
       <header className="modelos-locais-topo">
         <div>
-          <h3 id={titulo}>Modelos neste computador</h3>
-          <p className="discreto pequeno">Só olhamos o que já roda aqui. Nada sai do seu computador.</p>
+          <h3 id={titulo}>{t('settings.localModels.title')}</h3>
+          <p className="discreto pequeno">{t('settings.localModels.hint')}</p>
         </div>
         {busca.estado !== 'erro' && !vazio && (
           <Botao pequeno disabled={busca.estado === 'procurando'} onClick={procura}>
-            Procurar de novo
+            {t('settings.localModels.lookAgain')}
           </Botao>
         )}
       </header>

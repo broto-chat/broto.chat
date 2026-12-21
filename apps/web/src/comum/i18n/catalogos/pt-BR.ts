@@ -1,6 +1,62 @@
 import type { en } from './en'
 import { ajustes } from './pt-BR/ajustes'
+import { ajustesAdicionaConta } from './pt-BR/ajustesAdicionaConta'
+import { ajustesApps } from './pt-BR/ajustesApps'
+import { ajustesAutonomia } from './pt-BR/ajustesAutonomia'
+import { ajustesCargos } from './pt-BR/ajustesCargos'
+import { ajustesClaude } from './pt-BR/ajustesClaude'
+import { ajustesCodex } from './pt-BR/ajustesCodex'
+import { ajustesComputador } from './pt-BR/ajustesComputador'
+import { ajustesConta } from './pt-BR/ajustesConta'
+import { ajustesExemplos } from './pt-BR/ajustesExemplos'
+import { ajustesGithub } from './pt-BR/ajustesGithub'
+import { ajustesHistorico } from './pt-BR/ajustesHistorico'
+import { ajustesIndice } from './pt-BR/ajustesIndice'
+import { ajustesMaquinas } from './pt-BR/ajustesMaquinas'
+import { ajustesModelosLocais } from './pt-BR/ajustesModelosLocais'
+import { ajustesNotch } from './pt-BR/ajustesNotch'
+import { ajustesOndeRoda } from './pt-BR/ajustesOndeRoda'
+import { ajustesPadroes } from './pt-BR/ajustesPadroes'
+import { ajustesPagina } from './pt-BR/ajustesPagina'
+import { ajustesParear } from './pt-BR/ajustesParear'
+import { ajustesPessoas } from './pt-BR/ajustesPessoas'
+import { ajustesSeguranca } from './pt-BR/ajustesSeguranca'
+import { ajustesServidorLocal } from './pt-BR/ajustesServidorLocal'
+import { ajustesSso } from './pt-BR/ajustesSso'
+import { ajustesTime } from './pt-BR/ajustesTime'
+import { ajustesUsoSecao } from './pt-BR/ajustesUsoSecao'
+import { ajustesVisaoGeral } from './pt-BR/ajustesVisaoGeral'
 import { biblioteca } from './pt-BR/biblioteca'
 import { trabalho } from './pt-BR/trabalho'
 
-export const ptBR: Record<keyof typeof en, string> = { ...ajustes, ...biblioteca, ...trabalho }
+export const ptBR: Record<keyof typeof en, string> = {
+  ...ajustes,
+  ...ajustesNotch,
+  ...ajustesParear,
+  ...ajustesClaude,
+  ...ajustesPadroes,
+  ...ajustesOndeRoda,
+  ...ajustesVisaoGeral,
+  ...ajustesHistorico,
+  ...ajustesModelosLocais,
+  ...ajustesServidorLocal,
+  ...ajustesCodex,
+  ...ajustesGithub,
+  ...ajustesMaquinas,
+  ...ajustesAutonomia,
+  ...ajustesCargos,
+  ...ajustesAdicionaConta,
+  ...ajustesPessoas,
+  ...ajustesIndice,
+  ...ajustesPagina,
+  ...ajustesSeguranca,
+  ...ajustesUsoSecao,
+  ...ajustesTime,
+  ...ajustesSso,
+  ...ajustesConta,
+  ...ajustesComputador,
+  ...ajustesApps,
+  ...ajustesExemplos,
+  ...biblioteca,
+  ...trabalho,
+}

@@ -2,6 +2,7 @@ import type { EstadoComputador } from '@broto/tipos'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
+import { useT } from '../../comum/i18n'
 import { useRelataVoltaDaAtualizacao } from '../../ganchos/ponte'
 import { Botao, Interruptor, quando } from '../../primitivas/base'
 import { Icone } from '../../primitivas/Icone'
@@ -19,10 +20,11 @@ const ICONE_ATIVIDADE: Record<string, string> = {
 }
 
 export function Atividade({ e }: { e: EstadoComputador }) {
+  const { t } = useT()
   const painel = useEstado((s) => s.painel)
-  const nome = (id?: string) => (id ? (painel?.agentes.find((a) => a.id === id)?.nome ?? 'Um agente') : '')
-  if (!e.atividade.length)
-    return <p className="discreto">Nada ainda. O que o app e os agentes fizerem aqui aparece nesta lista.</p>
+  const nome = (id?: string) =>
+    id ? (painel?.agentes.find((a) => a.id === id)?.nome ?? t('settings.localServer.anAgent')) : ''
+  if (!e.atividade.length) return <p className="discreto">{t('settings.localServer.activity.empty')}</p>
   return (
     <ul className="atividade-pc">
       {e.atividade.map((a) => (
@@ -40,6 +42,7 @@ export function Atividade({ e }: { e: EstadoComputador }) {
 }
 
 export function OApp({ e, pc }: { e: EstadoComputador; pc: Ponte }) {
+  const { t } = useT()
   const [msg, setMsg] = useState('')
   const painel = useEstado((s) => s.painel)
   const wsId = painel?.workspace.id
@@ -53,69 +56,71 @@ export function OApp({ e, pc }: { e: EstadoComputador; pc: Ponte }) {
   }, [wsId, desfeita, e.plataforma, pc])
   const tentaDeNovo = async () => {
     if (!desfeita || !pc.tentaAtualizacaoDeNovo) return
-    setMsg('Baixando…')
+    setMsg(t('settings.localServer.downloading'))
     const r = await pc.tentaAtualizacaoDeNovo(desfeita.de)
-    setMsg(r.ok ? '' : (r.erro ?? 'Não deu para tentar de novo.'))
+    setMsg(r.ok ? '' : (r.erro ?? t('settings.localServer.retryFailed')))
   }
   const procura = async () => {
-    setMsg('Procurando…')
+    setMsg(t('settings.localServer.searching'))
     const r = await pc.procuraAtualizacao()
     setMsg(
       r.erro
-        ? `Não deu para procurar: ${r.erro}`
+        ? t('settings.localServer.searchFailed', { erro: r.erro })
         : r.versao
-          ? `A versão ${r.versao} está pronta.`
-          : 'Você já está na versão mais nova.',
+          ? t('settings.localServer.versionReady', { versao: r.versao })
+          : t('settings.localServer.upToDate'),
     )
   }
   const atualiza = async () => {
-    setMsg('Baixando…')
+    setMsg(t('settings.localServer.downloading'))
     const r = await pc.atualizaAgora()
-    if (!r.ok) setMsg(r.erro ?? 'não deu')
+    if (!r.ok) setMsg(r.erro ?? t('settings.localServer.failed'))
   }
   return (
     <>
       <section className="grupo-ajustes">
-        <h3>Versão</h3>
+        <h3>{t('settings.localServer.version')}</h3>
         <div className="lista-ajustes">
           <VersaoInstalada e={e} />
           <Linha
-            titulo="Atualizações"
+            titulo={t('settings.localServer.updates.title')}
             texto={
               e.atualizacao.disponivel
-                ? `A versão ${e.atualizacao.disponivel} está pronta.`
+                ? t('settings.localServer.versionReady', { versao: e.atualizacao.disponivel })
                 : e.atualizacao.ultimaVerificacao
-                  ? `Procurou ${quando(e.atualizacao.ultimaVerificacao)}.`
-                  : 'Ainda não procurou.'
+                  ? t('settings.localServer.updates.checked', {
+                      quando: quando(e.atualizacao.ultimaVerificacao),
+                    })
+                  : t('settings.localServer.updates.never')
             }
           >
             <span className="linha">
               {e.atualizacao.disponivel ? (
                 <Botao pequeno tipo="principal" onClick={atualiza}>
-                  Atualizar agora
+                  {t('settings.localServer.updates.now')}
                 </Botao>
               ) : (
                 <Botao pequeno onClick={procura}>
-                  Procurar atualização
+                  {t('settings.localServer.updates.check')}
                 </Botao>
               )}
             </span>
           </Linha>
-          <Linha titulo="Atualizar sozinho de madrugada" texto="Só quando nenhum agente está trabalhando.">
+          <Linha titulo={t('settings.localServer.auto.title')} texto={t('settings.localServer.auto.hint')}>
             <Interruptor
-              rotulo="Atualizar sozinho"
+              rotulo={t('settings.localServer.auto.label')}
               ligado={e.atualizacao.automatica}
               muda={(v) => pc.muda({ atualizacao: { automatica: v } })}
             />
           </Linha>
           {desfeita && (
             <Linha
-              titulo={`A versão ${desfeita.de} não abriu direito`}
-              texto={`Ela foi desfeita sozinha e você está na ${desfeita.para}. Nada seu se perdeu.`}
+              titulo={t('settings.localServer.undone.title', { de: desfeita.de })}
+              texto={t('settings.localServer.undone.hint', { para: desfeita.para })}
             >
               {pc.tentaAtualizacaoDeNovo && (
                 <Botao pequeno onClick={tentaDeNovo}>
-                  Tentar de novo
+                  {t('settings.localServer.undone.retry')}
                 </Botao>
               )}
             </Linha>
@@ -128,24 +133,20 @@ export function OApp({ e, pc }: { e: EstadoComputador; pc: Ponte }) {
         )}
       </section>
       <section className="grupo-ajustes">
-        <h3>Onde o broto.chat roda</h3>
+        <h3>{t('settings.localServer.where.title')}</h3>
         <div className="lista-ajustes">
           <Linha
             titulo={
               e.modo === 'local'
-                ? 'Neste computador'
+                ? t('settings.localServer.where.local')
                 : e.modo === 'nuvem'
-                  ? 'Na nuvem do broto.chat'
-                  : 'Num servidor'
+                  ? t('settings.localServer.where.cloud')
+                  : t('settings.localServer.where.server')
             }
-            texto={
-              e.modo === 'local'
-                ? 'Trocar não apaga nada: os dados ficam aqui para quando você voltar.'
-                : e.endereco
-            }
+            texto={e.modo === 'local' ? t('settings.localServer.where.localHint') : e.endereco}
           >
             <Botao pequeno onClick={() => pc.trocaModo()}>
-              Trocar
+              {t('settings.localServer.where.switch')}
             </Botao>
           </Linha>
         </div>

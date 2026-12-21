@@ -9,7 +9,7 @@ const corpo = (busca: Parameters<typeof CorpoModelosLocais>[0]['busca']) =>
 describe('modelos neste computador', () => {
   test('procurando', () => {
     const h = corpo({ estado: 'procurando' })
-    expect(h).toContain('Procurando Ollama e LM Studio…')
+    expect(h).toContain('Looking for Ollama and LM Studio…')
     expect(h).toContain('aria-live="polite"')
   })
   test('nada encontrado', () => {
@@ -17,13 +17,13 @@ describe('modelos neste computador', () => {
       estado: 'ok',
       dados: { runtimes: [{ nome: 'Ollama', base: 'http://127.0.0.1:11434/v1', modelos: [] }] },
     })
-    expect(h).toContain('Nenhum modelo local por aqui.')
-    expect(h).toContain('Procurar de novo')
+    expect(h).toContain('No local models here.')
+    expect(h).toContain('Look again')
   })
   test('erro', () => {
     const h = corpo({ estado: 'erro' })
-    expect(h).toContain('Não deu para procurar agora.')
-    expect(h).toContain('Tentar de novo')
+    expect(h).toContain('Could not look right now.')
+    expect(h).toContain('Try again')
   })
   test('encontrado: grupos, selos, Testar só no não testado e aviso de RAM', () => {
     const h = corpo({
@@ -52,15 +52,15 @@ describe('modelos neste computador', () => {
       },
     } as never)
     expect(h).toContain('127.0.0.1:11434')
-    expect(h).toContain('Bom com ferramentas')
-    expect(h).toContain('Só conversa')
-    expect(h).toContain('Não testado')
-    expect(h.match(/>Testar</g)?.length).toBe(1)
+    expect(h).toContain('Good with tools')
+    expect(h).toContain('Chat only')
+    expect(h).toContain('Not tested')
+    expect(h.match(/>Test</g)?.length).toBe(1)
     expect(h).toContain('a máquina tem 8 GB')
   })
   test('endereço curto; testando', () => {
     expect(enderecoCurto('http://127.0.0.1:1234/v1')).toBe('127.0.0.1:1234')
-    expect(renderToStaticMarkup(<SeloCapacidade capacidade="nao_testado" testando />)).toContain('Testando…')
+    expect(renderToStaticMarkup(<SeloCapacidade capacidade="nao_testado" testando />)).toContain('Testing…')
   })
 })
 

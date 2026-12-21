@@ -2,6 +2,7 @@ import type { AjustesSso } from '@broto/tipos'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { recarrega, useEstado } from '../../cliente/store'
+import { useT } from '../../comum/i18n'
 import { useCarrega } from '../../ganchos/carga'
 import { useQuandoMuda } from '../../ganchos/quandoMuda'
 import { Botao, Interruptor } from '../../primitivas/base'
@@ -11,6 +12,7 @@ import { Linha } from '../../primitivas/Linha'
 import { TopoAjustes } from './TopoAjustes'
 
 export function SsoSecao() {
+  const { t } = useT()
   const painel = useEstado((e) => e.painel)
   const [info, setInfo] = useState<{ segredoGuardado: boolean; volta: string; entrar: string } | null>(null)
   const [rascunho, setRascunho] = useState<AjustesSso | null>(null)
@@ -38,13 +40,13 @@ export function SsoSecao() {
   if (!pode)
     return (
       <>
-        <TopoAjustes titulo="Login e SSO" texto="Quem entra com a conta da empresa, e como." />
+        <TopoAjustes titulo={t('settings.sso.title')} texto={t('settings.sso.hint')} />
         <section className="grupo-ajustes">
-          <h3>Domínios e provedor</h3>
+          <h3>{t('settings.sso.domains.title')}</h3>
           <p className="discreto">
             {rascunho.ativo
-              ? `Ligado para ${rascunho.dominios.join(', ')}.`
-              : 'Desligado. Só quem cuida dos ajustes do workspace liga.'}
+              ? t('settings.sso.on', { dominios: rascunho.dominios.join(', ') })
+              : t('settings.sso.off')}
           </p>
         </section>
       </>
@@ -80,8 +82,8 @@ export function SsoSecao() {
       const r = await api.ssoTesta(ws, s.emissor)
       setTeste(
         r.ok
-          ? { ok: true, texto: `Emissor encontrado: ${r.emissor}` }
-          : { ok: false, texto: r.erro ?? 'Falhou' },
+          ? { ok: true, texto: t('settings.sso.found', { emissor: r.emissor ?? '' }) }
+          : { ok: false, texto: r.erro ?? t('settings.sso.failedTest') },
       )
     } catch (x) {
       setTeste({ ok: false, texto: (x as Error).message })
@@ -96,82 +98,72 @@ export function SsoSecao() {
 
   return (
     <>
-      <TopoAjustes titulo="Login e SSO" texto="Quem entra com a conta da empresa, e como." />
+      <TopoAjustes titulo={t('settings.sso.title')} texto={t('settings.sso.hint')} />
       <section className="grupo-ajustes">
         <div className="linha">
-          <h3>Domínios e provedor</h3>
+          <h3>{t('settings.sso.domains.title')}</h3>
           <span className="espaco" />
           <Interruptor
-            rotulo="SSO ligado"
+            rotulo={t('settings.sso.toggle')}
             ligado={s.ativo}
             muda={(v) =>
               v && !pronto
-                ? setErro(
-                    saml
-                      ? 'Preencha o endereço de entrada, o certificado e um domínio antes de ligar.'
-                      : 'Preencha emissor, cliente e um domínio antes de ligar.',
-                  )
+                ? setErro(saml ? t('settings.sso.missing.saml') : t('settings.sso.missing.oidc'))
                 : poe({ ativo: v })
             }
           />
         </div>
         <div className="lista-ajustes">
-          <Linha titulo="Protocolo" texto="OIDC é o mais simples. SAML para provedores que só falam SAML.">
+          <Linha titulo={t('settings.sso.protocol')} texto={t('settings.sso.protocol.hint')}>
             <Escolha<'oidc' | 'saml'>
-              rotulo="Protocolo"
+              rotulo={t('settings.sso.protocol')}
               valor={s.protocolo}
               muda={(v) => poe({ protocolo: v })}
               opcoes={[
-                { valor: 'oidc', rotulo: 'OIDC', sub: 'Google, Entra, Okta, Keycloak, Auth0' },
-                { valor: 'saml', rotulo: 'SAML 2.0', sub: 'ADFS, Entra e Okta em SAML' },
+                { valor: 'oidc', rotulo: 'OIDC', sub: t('settings.sso.protocol.oidcHint') },
+                { valor: 'saml', rotulo: 'SAML 2.0', sub: t('settings.sso.protocol.samlHint') },
               ]}
             />
           </Linha>
           {saml ? (
             <>
-              <Linha titulo="Endereço de entrada" texto="A SSO URL do provedor (HTTP-Redirect).">
+              <Linha titulo={t('settings.sso.saml.entry.title')} texto={t('settings.sso.saml.entry.hint')}>
                 <input
                   value={s.saml.entrada}
                   onChange={(e) => poe({ saml: { ...s.saml, entrada: e.target.value.trim() } })}
-                  placeholder="https://empresa.okta.com/app/…/sso/saml"
-                  aria-label="Endereço de entrada SAML"
+                  placeholder={t('settings.sso.saml.entry.placeholder')}
+                  aria-label={t('settings.sso.saml.entry.label')}
                 />
               </Linha>
-              <Linha
-                titulo="Emissor do provedor"
-                texto="O Entity ID (Issuer) do provedor. Opcional, mas recomendado."
-              >
+              <Linha titulo={t('settings.sso.saml.issuer.title')} texto={t('settings.sso.saml.issuer.hint')}>
                 <input
                   value={s.saml.emissor}
                   onChange={(e) => poe({ saml: { ...s.saml, emissor: e.target.value.trim() } })}
-                  placeholder="http://www.okta.com/exk…"
-                  aria-label="Emissor do provedor SAML"
+                  placeholder={t('settings.example.samlIssuer')}
+                  aria-label={t('settings.sso.saml.issuer.label')}
                 />
               </Linha>
-              <Linha
-                titulo="Certificado do provedor"
-                texto="O certificado público que assina as respostas (PEM)."
-              >
+              <Linha titulo={t('settings.sso.saml.cert.title')} texto={t('settings.sso.saml.cert.hint')}>
                 <textarea
                   className="sso-certificado"
                   rows={4}
                   value={s.saml.certificado}
                   onChange={(e) => poe({ saml: { ...s.saml, certificado: e.target.value.trim() } })}
-                  placeholder="-----BEGIN CERTIFICATE-----"
-                  aria-label="Certificado do provedor"
+                  placeholder={t('settings.example.pem')}
+                  aria-label={t('settings.sso.saml.cert.title')}
                 />
               </Linha>
               {base && (
                 <Linha
-                  titulo="Para cadastrar no provedor"
-                  texto="Ou importe o metadado do broto, que já traz os dois."
+                  titulo={t('settings.sso.saml.register.title')}
+                  texto={t('settings.sso.saml.register.hint')}
                 >
                   <dl className="sso-urls">
-                    <dt>Entity ID e metadado</dt>
+                    <dt>{t('settings.sso.saml.entity')}</dt>
                     <dd>
                       <code className="sso-url">{`${base}/saml/metadata`}</code>
                     </dd>
-                    <dt>ACS (onde o provedor responde)</dt>
+                    <dt>{t('settings.sso.saml.acs')}</dt>
                     <dd>
                       <code className="sso-url">{`${base}/saml/acs`}</code>
                     </dd>
@@ -181,19 +173,16 @@ export function SsoSecao() {
             </>
           ) : (
             <>
-              <Linha
-                titulo="Emissor (issuer)"
-                texto="O endereço do provedor. O broto.chat lê a configuração dele sozinho."
-              >
+              <Linha titulo={t('settings.sso.oidc.issuer.title')} texto={t('settings.sso.oidc.issuer.hint')}>
                 <div className="linha sso-campo">
                   <input
                     value={s.emissor}
                     onChange={(e) => poe({ emissor: e.target.value.trim() })}
-                    placeholder="https://login.microsoftonline.com/<tenant>/v2.0"
-                    aria-label="Emissor"
+                    placeholder={t('settings.example.oidcIssuer')}
+                    aria-label={t('settings.sso.oidc.issuer.label')}
                   />
                   <Botao pequeno tipo="secundario" disabled={!s.emissor} onClick={testa}>
-                    Testar
+                    {t('settings.sso.test')}
                   </Botao>
                 </div>
                 {teste && (
@@ -202,19 +191,19 @@ export function SsoSecao() {
                   </p>
                 )}
               </Linha>
-              <Linha titulo="ID do cliente" texto="O client ID do app que você criou no provedor.">
+              <Linha titulo={t('settings.sso.oidc.client.title')} texto={t('settings.sso.oidc.client.hint')}>
                 <input
                   value={s.clienteId}
                   onChange={(e) => poe({ clienteId: e.target.value.trim() })}
-                  aria-label="ID do cliente"
+                  aria-label={t('settings.sso.oidc.client.title')}
                 />
               </Linha>
               <Linha
-                titulo="Segredo do cliente"
+                titulo={t('settings.sso.oidc.secret.title')}
                 texto={
                   info?.segredoGuardado
-                    ? 'Guardado cifrado. Digite outro para trocar.'
-                    : 'Fica cifrado; ninguém vê depois.'
+                    ? t('settings.sso.oidc.secret.stored')
+                    : t('settings.sso.oidc.secret.hint')
                 }
               >
                 <input
@@ -225,18 +214,24 @@ export function SsoSecao() {
                     setSalvo(false)
                     setSegredo(e.target.value)
                   }}
-                  placeholder={info?.segredoGuardado ? '••••••••' : 'client secret'}
-                  aria-label="Segredo do cliente"
+                  placeholder={info?.segredoGuardado ? '••••••••' : t('settings.sso.oidc.secret.placeholder')}
+                  aria-label={t('settings.sso.oidc.secret.title')}
                 />
               </Linha>
               {info && (
-                <Linha titulo="Endereço de retorno" texto="Cadastre no provedor como redirect URI.">
+                <Linha
+                  titulo={t('settings.sso.oidc.return.title')}
+                  texto={t('settings.sso.oidc.return.hint')}
+                >
                   <code className="sso-url">{info.volta}</code>
                 </Linha>
               )}
             </>
           )}
-          <Linha titulo="Domínios da empresa" texto="Quem tem e-mail nesses domínios entra pelo provedor.">
+          <Linha
+            titulo={t('settings.sso.domains.company.title')}
+            texto={t('settings.sso.domains.company.hint')}
+          >
             <div className="sso-dominios">
               {s.dominios.map((d) => (
                 <span key={d} className="pilula">
@@ -244,7 +239,7 @@ export function SsoSecao() {
                   <button
                     type="button"
                     className="botao-icone"
-                    aria-label={`Tirar ${d}`}
+                    aria-label={t('settings.sso.domains.remove', { dominio: d })}
                     onClick={() => poe({ dominios: s.dominios.filter((x) => x !== d) })}
                   >
                     <Icone nome="x" tamanho={11} />
@@ -261,8 +256,8 @@ export function SsoSecao() {
                   }
                 }}
                 onBlur={poeDominio}
-                placeholder="empresa.com.br"
-                aria-label="Novo domínio"
+                placeholder={t('settings.sso.domains.placeholder')}
+                aria-label={t('settings.sso.domains.new')}
               />
             </div>
           </Linha>
@@ -270,32 +265,30 @@ export function SsoSecao() {
       </section>
 
       <section className="grupo-ajustes">
-        <h3>Quem entra</h3>
+        <h3>{t('settings.sso.who.title')}</h3>
         <div className="lista-ajustes">
-          <Linha
-            titulo="Só pelo SSO"
-            texto="Para esses domínios, a senha deixa de valer. Use depois de testar."
-          >
-            <Interruptor rotulo="Exigir SSO" ligado={s.exigir} muda={(v) => poe({ exigir: v })} />
-          </Linha>
-          <Linha
-            titulo="Entrada automática"
-            texto="Quem é da empresa e entra pela primeira vez vira membro sem convite."
-          >
+          <Linha titulo={t('settings.sso.only.title')} texto={t('settings.sso.only.hint')}>
             <Interruptor
-              rotulo="Entrada automática"
+              rotulo={t('settings.sso.only.label')}
+              ligado={s.exigir}
+              muda={(v) => poe({ exigir: v })}
+            />
+          </Linha>
+          <Linha titulo={t('settings.sso.auto.title')} texto={t('settings.sso.auto.hint')}>
+            <Interruptor
+              rotulo={t('settings.sso.auto.title')}
               ligado={s.provisionar}
               muda={(v) => poe({ provisionar: v })}
             />
           </Linha>
-          <Linha titulo="Papel de quem chega" texto="Depois dá para mudar pessoa por pessoa.">
+          <Linha titulo={t('settings.sso.role.title')} texto={t('settings.sso.role.hint')}>
             <Escolha<'admin' | 'membro'>
-              rotulo="Papel de quem chega"
+              rotulo={t('settings.sso.role.title')}
               valor={s.cargoPadrao}
               muda={(v) => poe({ cargoPadrao: v })}
               opcoes={[
-                { valor: 'membro', rotulo: 'Membro' },
-                { valor: 'admin', rotulo: 'Admin' },
+                { valor: 'membro', rotulo: t('settings.sso.role.member') },
+                { valor: 'admin', rotulo: t('settings.sso.role.admin') },
               ]}
             />
           </Linha>
@@ -303,10 +296,13 @@ export function SsoSecao() {
       </section>
 
       <section className="grupo-ajustes">
-        <h3>Grupos do provedor</h3>
+        <h3>{t('settings.sso.groups.title')}</h3>
         <p className="discreto pequeno">
-          Quem está num grupo (claim <code>groups</code> ou <code>roles</code>) ganha o cargo e entra no setor
-          a cada login.
+          {t('settings.sso.groups.before')}
+          <code>groups</code>
+          {t('settings.sso.groups.mid')}
+          <code>roles</code>
+          {t('settings.sso.groups.after')}
         </p>
         <ul className="sso-grupos">
           {s.grupos.map((g, i) => (
@@ -316,37 +312,37 @@ export function SsoSecao() {
                 onChange={(e) =>
                   poe({ grupos: s.grupos.map((x, j) => (j === i ? { ...x, grupo: e.target.value } : x)) })
                 }
-                placeholder="nome ou id do grupo"
-                aria-label="Grupo do provedor"
+                placeholder={t('settings.sso.groups.placeholder')}
+                aria-label={t('settings.sso.groups.label')}
               />
               <Escolha
-                rotulo="Cargo do time"
+                rotulo={t('settings.sso.groups.role')}
                 tamanho="p"
                 valor={g.cargoTimeId ?? ''}
                 muda={(v) =>
                   poe({ grupos: s.grupos.map((x, j) => (j === i ? { ...x, cargoTimeId: v || null } : x)) })
                 }
                 opcoes={[
-                  { valor: '', rotulo: 'Sem cargo' },
+                  { valor: '', rotulo: t('settings.sso.groups.noRole') },
                   ...painel.cargosTime.map((c) => ({ valor: c.id, rotulo: c.nome })),
                 ]}
               />
               <Escolha
-                rotulo="Setor"
+                rotulo={t('settings.sso.groups.sector')}
                 tamanho="p"
                 valor={g.setorId ?? ''}
                 muda={(v) =>
                   poe({ grupos: s.grupos.map((x, j) => (j === i ? { ...x, setorId: v || null } : x)) })
                 }
                 opcoes={[
-                  { valor: '', rotulo: 'Sem setor' },
+                  { valor: '', rotulo: t('settings.sso.groups.noSector') },
                   ...painel.setores.map((x) => ({ valor: x.id, rotulo: x.nome })),
                 ]}
               />
               <button
                 type="button"
                 className="botao-icone"
-                aria-label="Tirar grupo"
+                aria-label={t('settings.sso.groups.remove')}
                 onClick={() => poe({ grupos: s.grupos.filter((_, j) => j !== i) })}
               >
                 <Icone nome="x" tamanho={13} />
@@ -359,7 +355,8 @@ export function SsoSecao() {
           className="link-botao pequeno sso-mais"
           onClick={() => poe({ grupos: [...s.grupos, { grupo: '', cargoTimeId: null, setorId: null }] })}
         >
-          <Icone nome="mais" tamanho={12} /> Ligar um grupo
+          <Icone nome="mais" tamanho={12} />
+          {t('settings.sso.groups.add')}
         </button>
       </section>
 
@@ -367,10 +364,10 @@ export function SsoSecao() {
 
       <div className="linha sso-rodape">
         {erro && <span className="erro-texto">{erro}</span>}
-        {salvo && <span className="papel-texto-pronto pequeno">Salvo.</span>}
+        {salvo && <span className="papel-texto-pronto pequeno">{t('settings.sso.saved')}</span>}
         <span className="espaco" />
         <Botao tipo="principal" onClick={salva} disabled={s.grupos.some((g) => !g.grupo.trim())}>
-          Salvar
+          {t('settings.sso.save')}
         </Botao>
       </div>
     </>
@@ -378,6 +375,7 @@ export function SsoSecao() {
 }
 
 function ScimSecao({ ws, ligado, muda }: { ws: string; ligado: boolean; muda: (v: boolean) => void }) {
+  const { t } = useT()
   const [info, setInfo] = useState<Awaited<ReturnType<typeof api.scim>> | null>(null)
   const [novo, setNovo] = useState('')
   const [copiado, setCopiado] = useState(false)
@@ -388,31 +386,31 @@ function ScimSecao({ ws, ligado, muda }: { ws: string; ligado: boolean; muda: (v
       .then(setInfo)
       .catch(() => {})
   useCarrega(carrega, [ws])
-  const quando = (t: number) =>
-    new Date(t).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
+  const quando = (ms: number) =>
+    new Date(ms).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
   return (
     <section className="grupo-ajustes">
       <div className="linha">
-        <h3>Provisionamento (SCIM)</h3>
+        <h3>{t('settings.scim.title')}</h3>
         <span className="espaco" />
-        <Interruptor rotulo="SCIM ligado" ligado={ligado} muda={muda} />
+        <Interruptor rotulo={t('settings.scim.label')} ligado={ligado} muda={muda} />
       </div>
-      <p className="discreto pequeno">
-        O provedor cria quem chega, tira do time quem sai na hora e mantém os grupos como setores. Dono não
-        sai por SCIM.
-      </p>
+      <p className="discreto pequeno">{t('settings.scim.hint')}</p>
       <div className="lista-ajustes">
         {info && (
-          <Linha titulo="Endereço SCIM" texto="A base URL que o provedor pede (SCIM 2.0).">
+          <Linha titulo={t('settings.scim.address.title')} texto={t('settings.scim.address.hint')}>
             <code className="sso-url">{info.url}</code>
           </Linha>
         )}
         <Linha
-          titulo="Token"
+          titulo={t('settings.scim.token.title')}
           texto={
             info?.token
-              ? `Criado em ${quando(info.token.criadoEm)}${info.token.usadoEm ? ` · usado em ${quando(info.token.usadoEm)}` : ' · ainda não usado'}`
-              : 'Sem token: o provedor não consegue falar com o broto.'
+              ? t('settings.scim.token.created', { quando: quando(info.token.criadoEm) }) +
+                (info.token.usadoEm
+                  ? t('settings.scim.token.used', { quando: quando(info.token.usadoEm) })
+                  : t('settings.scim.token.unused'))
+              : t('settings.scim.token.none')
           }
         >
           <div className="linha">
@@ -426,7 +424,7 @@ function ScimSecao({ ws, ligado, muda }: { ws: string; ligado: boolean; muda: (v
                 carrega()
               }}
             >
-              {info?.token ? 'Gerar outro' : 'Gerar token'}
+              {info?.token ? t('settings.scim.token.another') : t('settings.scim.token.generate')}
             </Botao>
             {info?.token && (
               <Botao
@@ -445,7 +443,7 @@ function ScimSecao({ ws, ligado, muda }: { ws: string; ligado: boolean; muda: (v
                   carrega()
                 }}
               >
-                {revogar ? 'Clique de novo para revogar' : 'Revogar'}
+                {revogar ? t('settings.scim.token.revokeAgain') : t('settings.scim.token.revoke')}
               </Botao>
             )}
           </div>
@@ -453,7 +451,7 @@ function ScimSecao({ ws, ligado, muda }: { ws: string; ligado: boolean; muda: (v
         {novo && (
           <output className="scim-token">
             <p className="pequeno">
-              <Icone nome="aviso" tamanho={12} /> Copie agora: este token não aparece de novo.
+              <Icone nome="aviso" tamanho={12} /> {t('settings.scim.token.copyNow')}
             </p>
             <div className="linha">
               <code className="sso-url">{novo}</code>
@@ -466,7 +464,7 @@ function ScimSecao({ ws, ligado, muda }: { ws: string; ligado: boolean; muda: (v
                   setCopiado(true)
                 }}
               >
-                {copiado ? 'Copiado' : 'Copiar'}
+                {copiado ? t('settings.scim.copied') : t('settings.scim.copy')}
               </Botao>
             </div>
           </output>

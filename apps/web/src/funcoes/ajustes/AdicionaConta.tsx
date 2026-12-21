@@ -1,6 +1,7 @@
 import type { ContaIa } from '@broto/tipos'
 import { type FormEvent, useRef, useState } from 'react'
 import { api } from '../../cliente/api'
+import { type Chave, useT } from '../../comum/i18n'
 import { useCancelaEntradaAoSair } from '../../ganchos/contas'
 import { Botao, Campo, Segmentado } from '../../primitivas/base'
 import { Icone } from '../../primitivas/Icone'
@@ -12,51 +13,51 @@ type Tipo = 'claude' | 'codex' | 'anthropic' | 'openai' | 'compativel' | 'local'
 
 const VERDE_OPENAI = '#10a37f'
 
-const TIPOS: { id: Tipo; nome: string; texto: string; logo: string; letra: string; cor: string }[] = [
+const TIPOS: { id: Tipo; nome: Chave; texto: Chave; logo: string; letra: string; cor: string }[] = [
   {
     id: 'claude',
-    nome: 'Conta Claude',
-    texto: 'Seu plano Pro ou Max, pelo login da Anthropic',
+    nome: 'settings.addAccount.claude.name',
+    texto: 'settings.addAccount.claude.hint',
     logo: 'claude',
     letra: 'C',
     cor: '#d97757',
   },
   {
     id: 'codex',
-    nome: 'Conta Codex',
-    texto: 'Seu plano do ChatGPT ou uma chave da OpenAI, pelo Codex',
+    nome: 'settings.addAccount.codex.name',
+    texto: 'settings.addAccount.codex.hint',
     logo: 'openai',
     letra: 'X',
     cor: VERDE_OPENAI,
   },
   {
     id: 'anthropic',
-    nome: 'Chave da Anthropic',
-    texto: 'API paga por uso (sk-ant-…)',
+    nome: 'settings.addAccount.anthropic.name',
+    texto: 'settings.addAccount.anthropic.hint',
     logo: 'anthropic',
     letra: 'A',
     cor: '#d97757',
   },
   {
     id: 'openai',
-    nome: 'Chave da OpenAI',
-    texto: 'API paga por uso, modelos GPT',
+    nome: 'settings.addAccount.openai.name',
+    texto: 'settings.addAccount.openai.hint',
     logo: 'openai',
     letra: 'O',
     cor: VERDE_OPENAI,
   },
   {
     id: 'compativel',
-    nome: 'Compatível com OpenAI',
-    texto: 'OpenRouter, Groq e outros, por endereço https',
+    nome: 'settings.addAccount.compatible.name',
+    texto: 'settings.addAccount.compatible.hint',
     logo: 'openrouter',
     letra: 'R',
     cor: '#6467f2',
   },
   {
     id: 'local',
-    nome: 'Modelo local',
-    texto: 'Ollama ou LM Studio nesta máquina, sem nuvem',
+    nome: 'settings.addAccount.local.name',
+    texto: 'settings.addAccount.local.hint',
     logo: 'ollama',
     letra: 'L',
     cor: '#a3a3a3',
@@ -76,6 +77,7 @@ export function AdicionaConta({
   pronta: (c: ContaIa) => void
   reentra?: ContaIa
 }) {
+  const { t } = useT()
   const [tipo, setTipo] = useState<Tipo | null>(
     reentra ? (reentra.provedor === 'codex' ? 'codex' : 'claude') : null,
   )
@@ -171,15 +173,15 @@ export function AdicionaConta({
       : tipo === 'compativel'
         ? Boolean(chave.trim() && endereco.trim())
         : Boolean(chave.trim())
-  const escolhido = TIPOS.find((t) => t.id === tipo)
+  const escolhido = TIPOS.find((x) => x.id === tipo)
   return (
     <Modal
-      titulo={reentra ? `Entrar de novo em ${reentra.apelido}` : 'Adicionar conta'}
-      texto={
+      titulo={
         reentra
-          ? undefined
-          : 'Os agentes usam as contas na ordem da lista e passam para a próxima quando uma fica sem limite.'
+          ? t('settings.addAccount.signInAgain', { apelido: reentra.apelido })
+          : t('settings.addAccount.title')
       }
+      texto={reentra ? undefined : t('settings.addAccount.hint')}
       fecha={fecha}
       largura="medio"
       rodape={
@@ -192,16 +194,16 @@ export function AdicionaConta({
                 setErro('')
               }}
             >
-              Voltar
+              {t('settings.addAccount.back')}
             </Botao>
           ) : (
             <Botao tipo="fantasma" onClick={fecha}>
-              Cancelar
+              {t('settings.addAccount.cancel')}
             </Botao>
           )}
           {tipo && (
             <Botao tipo="principal" type="submit" form="adiciona-conta" disabled={!podeEnviar || ocupado}>
-              {ocupado ? 'Conferindo…' : 'Conectar'}
+              {ocupado ? t('settings.addAccount.checking') : t('settings.addAccount.connect')}
             </Botao>
           )}
         </>
@@ -209,19 +211,19 @@ export function AdicionaConta({
     >
       {!tipo ? (
         <ul className="tipos-conta">
-          {TIPOS.map((t) => (
-            <li key={t.id}>
-              <button type="button" className="linha-app" onClick={() => setTipo(t.id)}>
+          {TIPOS.map((tp) => (
+            <li key={tp.id}>
+              <button type="button" className="linha-app" onClick={() => setTipo(tp.id)}>
                 <span
                   className="icone-app"
-                  style={{ width: 38, height: 38, '--cor-app': t.cor } as never}
+                  style={{ width: 38, height: 38, '--cor-app': tp.cor } as never}
                   aria-hidden="true"
                 >
-                  {Logo({ id: t.logo, tamanho: 20 }) ?? t.letra}
+                  {Logo({ id: tp.logo, tamanho: 20 }) ?? tp.letra}
                 </span>
                 <span className="item-textos">
-                  <span className="item-nome">{t.nome}</span>
-                  <span className="item-sub">{t.texto}</span>
+                  <span className="item-nome">{t(tp.nome)}</span>
+                  <span className="item-sub">{t(tp.texto)}</span>
                 </span>
                 <Icone nome="direita" tamanho={16} />
               </button>
@@ -239,16 +241,20 @@ export function AdicionaConta({
               >
                 {Logo({ id: escolhido.logo, tamanho: 15 }) ?? escolhido.letra}
               </span>
-              <strong>{escolhido.nome}</strong>
+              <strong>{t(escolhido.nome)}</strong>
             </p>
           )}
           {!reentra && (
-            <Campo rotulo="Nome" dica="Como a conta aparece na lista. Opcional.">
+            <Campo rotulo={t('settings.addAccount.name')} dica={t('settings.addAccount.name.hint')}>
               <input
                 value={apelido}
                 maxLength={80}
                 onChange={(e) => setApelido(e.target.value)}
-                placeholder={claude ? 'Claude do trabalho' : 'Chave do time'}
+                placeholder={
+                  claude
+                    ? t('settings.addAccount.name.placeholderClaude')
+                    : t('settings.addAccount.name.placeholderKey')
+                }
               />
             </Campo>
           )}
@@ -256,9 +262,9 @@ export function AdicionaConta({
             <>
               <ol className="passos-entrada">
                 <li>
-                  <span>Entre com a sua conta Claude (Pro ou Max) na página da Anthropic.</span>
+                  <span>{t('settings.addAccount.claude.step1')}</span>
                   <Botao pequeno icone="externo" onClick={abre} disabled={ocupado}>
-                    {entrada ? 'Abrir de novo' : 'Abrir a página'}
+                    {entrada ? t('settings.addAccount.openAgain') : t('settings.addAccount.openPage')}
                   </Botao>
                   {entrada && (
                     <a
@@ -267,14 +273,14 @@ export function AdicionaConta({
                       target="_blank"
                       rel="noreferrer"
                     >
-                      Não abriu? Use este link.
+                      {t('settings.addAccount.noOpen')}
                     </a>
                   )}
                 </li>
                 <li>
-                  <span>Copie o código que a página mostra no fim e cole aqui.</span>
+                  <span>{t('settings.addAccount.claude.step2')}</span>
                   <input
-                    aria-label="Código da Anthropic"
+                    aria-label={t('settings.addAccount.codeLabel')}
                     value={codigo}
                     onChange={(e) => setCodigo(e.target.value)}
                     disabled={!entrada}
@@ -286,17 +292,16 @@ export function AdicionaConta({
                 </li>
               </ol>
               <p className="discreto pequeno">
-                <Icone nome="cadeado" tamanho={12} className="inline" /> O login fica com o Claude Code, numa
-                pasta só desta conta neste servidor. O broto não guarda nem vê o token.
+                <Icone nome="cadeado" tamanho={12} className="inline" /> {t('settings.addAccount.privacy')}
               </p>
             </>
           ) : (
             <>
               {tipo === 'local' && (
                 <div>
-                  <p className="campo-rotulo">Onde roda</p>
+                  <p className="campo-rotulo">{t('settings.addAccount.runsOn')}</p>
                   <Segmentado
-                    rotulo="Onde roda"
+                    rotulo={t('settings.addAccount.runsOn')}
                     valor={runtime}
                     opcoes={[
                       { valor: 'ollama', texto: 'Ollama' },
@@ -308,11 +313,11 @@ export function AdicionaConta({
               )}
               {(tipo === 'compativel' || tipo === 'local') && (
                 <Campo
-                  rotulo="Endereço"
+                  rotulo={t('settings.addAccount.address')}
                   dica={
                     tipo === 'local'
-                      ? 'Endereço compatível com OpenAI. Em branco, o padrão do programa nesta máquina.'
-                      : 'O endereço da API, com https. Ex.: https://openrouter.ai/api/v1'
+                      ? t('settings.addAccount.address.local')
+                      : t('settings.addAccount.address.remote')
                   }
                 >
                   <input
@@ -331,25 +336,27 @@ export function AdicionaConta({
                 </Campo>
               )}
               {tipo === 'local' && (
-                <Campo rotulo="Modelo" dica="Um modelo já baixado. Opcional.">
+                <Campo rotulo={t('settings.addAccount.model')} dica={t('settings.addAccount.model.hint')}>
                   <input
                     value={modelo}
                     onChange={(e) => setModelo(e.target.value)}
                     className="mono"
-                    placeholder="llama3.2"
+                    placeholder={t('settings.example.localModel')}
                   />
                 </Campo>
               )}
               <Campo
-                rotulo={tipo === 'local' ? 'Chave (opcional)' : 'Chave'}
+                rotulo={
+                  tipo === 'local' ? t('settings.addAccount.keyOptional') : t('settings.addAccount.key')
+                }
                 dica={
                   tipo === 'anthropic'
-                    ? 'Do console da Anthropic, começa com sk-ant-.'
+                    ? t('settings.addAccount.key.anthropic')
                     : tipo === 'openai'
-                      ? 'Da plataforma da OpenAI.'
+                      ? t('settings.addAccount.key.openai')
                       : tipo === 'compativel'
-                        ? 'A chave do serviço. Fica cifrada no cofre.'
-                        : 'Só se o programa local pedir.'
+                        ? t('settings.addAccount.key.compatible')
+                        : t('settings.addAccount.key.local')
                 }
               >
                 <input

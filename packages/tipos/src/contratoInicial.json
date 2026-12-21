@@ -1,0 +1,97 @@
+[
+  {
+    "linguagens": ["ts"],
+    "semTestes": true,
+    "regra": {
+      "id": "sem-any",
+      "padrao": "as any([^A-Za-z0-9_]|$)|: any([^A-Za-z0-9_]|$)",
+      "mensagem": "Sem any: descreva o tipo, ou use unknown e confira antes de usar.",
+      "exemplos": {
+        "casa": ["const x = y as any", "function f(a: any) {}"],
+        "naoCasa": ["const x = y as unknown", "let x: anything"]
+      }
+    }
+  },
+  {
+    "linguagens": ["ts", "js", "py", "rb", "go"],
+    "semTestes": true,
+    "regra": {
+      "id": "checagem-desligada",
+      "padrao": "@ts-ignore|@ts-expect-error|@ts-nocheck|eslint-disable|biome-ignore|type:[[:space:]]*ignore|#[[:space:]]*noqa|pylint:[[:space:]]*disable|rubocop:disable|nolint",
+      "mensagem": "Desligar o typecheck ou o lint esconde o erro para o próximo agente copiar. Corrija o tipo ou o código.",
+      "exemplos": {
+        "casa": [
+          "// @ts-ignore",
+          "// @ts-expect-error",
+          "/* eslint-disable no-console */",
+          "// biome-ignore lint/style: motivo",
+          "x = f()  # type: ignore",
+          "import os  # noqa",
+          "def f():  # pylint: disable=unused",
+          "def f # rubocop:disable Metrics",
+          "x := f() //nolint"
+        ],
+        "naoCasa": ["const x: number = 1", "tipo = 'ignore'"]
+      }
+    }
+  },
+  {
+    "linguagens": ["ts", "js"],
+    "semTestes": false,
+    "regra": {
+      "id": "timer-zero",
+      "padrao": "setTimeout\\([^;]*,[[:space:]]*0[[:space:]]*\\)",
+      "mensagem": "setTimeout com 0 esconde um problema de ordem e se espalha. Resolva a causa: o estado certo, um evento ou a fila de quem espera.",
+      "exemplos": {
+        "casa": ["setTimeout(() => foca(), 0)", "setTimeout(fn,0)"],
+        "naoCasa": ["setTimeout(() => fecha(), 300)", "setTimeout(fn, 10)"]
+      }
+    }
+  },
+  {
+    "linguagens": ["ts", "js"],
+    "semTestes": true,
+    "fora": [":!scripts/*", ":!bin/*"],
+    "regra": {
+      "id": "console-solto",
+      "padrao": "console\\.log\\(",
+      "mensagem": "console.log no código do produto. Use o log do projeto, com nível, ou tire.",
+      "exemplos": {
+        "casa": ["console.log('chegou', x)"],
+        "naoCasa": ["console.error('falhou')", "log.info('chegou')"]
+      }
+    }
+  },
+  {
+    "linguagens": ["ts", "js", "py", "rb", "go", "chaves"],
+    "semTestes": false,
+    "regra": {
+      "id": "todo-sem-dono",
+      "padrao": "(TODO|FIXME|XXX)([^A-Za-z]|$)",
+      "mensagem": "TODO no código não tem dono e fica velho. Abra uma issue e tire o comentário, ou resolva agora.",
+      "exemplos": {
+        "casa": ["// TODO: tirar isso", "# FIXME", "// XXX"],
+        "naoCasa": ["const TODOS = []", "todo = 1"]
+      }
+    }
+  },
+  {
+    "linguagens": ["ts", "js"],
+    "semTestes": true,
+    "regra": {
+      "id": "sem-comentario",
+      "padrao": "^[[:space:]]*(//|/\\*)|[[:space:]]//[[:space:]]|\\{/\\*",
+      "mensagem": "Sem comentário no código: ele envelhece e vira justificativa para remendo. O que o nome não diz vai para um nome melhor; a decisão, para a documentação; o que não pode quebrar, para um teste ou uma regra no broto.json.",
+      "exemplos": {
+        "casa": [
+          "// comentário de linha",
+          "  /** JSDoc */",
+          "/* bloco */",
+          "const x = 1 // no fim",
+          "{/* em JSX */}"
+        ],
+        "naoCasa": ["const url = 'https://exemplo.com'", "const metade = total / 2", "const caminho = 'a//b'"]
+      }
+    }
+  }
+]

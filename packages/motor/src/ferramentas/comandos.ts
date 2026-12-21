@@ -1,11 +1,9 @@
 import {
-  achadosDaSaida,
   arquivoDeConfianca,
   aspas,
   CATRACA_PADRAO,
   type Catraca,
   comandoDaProva,
-  comandoDaRegra,
   comRegra,
   contaAchados,
   type ExemplosDaRegra,
@@ -21,9 +19,11 @@ import { avisoDeEstouro } from '../comando'
 import {
   abrePrPeloApp,
   abrePrPeloGh,
+  achadosDasRegras,
   juntaPeloApp,
   juntaPeloGh,
   pastaDoComando,
+  regrasQueNascem,
   repositorioDoRemoto,
   textoDaVerificacao,
   verificacoes,
@@ -40,6 +40,24 @@ const listaDeTextos = (v: unknown) => (Array.isArray(v) ? v.map(String) : [])
 const exemplosDoPedido = (v: unknown): ExemplosDaRegra => {
   const b = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>
   return { casa: listaDeTextos(b.casa), naoCasa: listaDeTextos(b.naoCasa) }
+}
+
+function textoDasIniciais(iniciais: RegraContrato[], contagem: Catraca, semProva: string[]) {
+  if (!iniciais.length && !semProva.length) return ''
+  const casos = iniciais.reduce(
+    (s, r) => s + Object.values(contagem[r.id] ?? {}).reduce((x, n) => x + n, 0),
+    0,
+  )
+  return (
+    (iniciais.length
+      ? ` O contrato nasceu também com as regras de qualquer base: ${iniciais.map((r) => r.id).join(', ')}` +
+        (casos ? `, com ${casos} caso(s) antigo(s) adotados na catraca` : '') +
+        '. A pessoa decide no PR se alguma sai.'
+      : '') +
+    (semProva.length
+      ? ` Ficaram de fora por não provarem os exemplos neste git: ${semProva.join(', ')}.`
+      : '')
+  )
 }
 
 export function dicaDeProgramaFaltando(codigo: number, saida: string) {
@@ -350,10 +368,10 @@ export const ferramentas: Ferramenta[] = [
     nivel: 'escrever',
     descricao:
       'Transforma uma correção numa regra do contrato do projeto (broto.json): um padrão proibido, conferido com git grep -E, com a mensagem de como corrigir. ' +
-      'Os casos que já existem entram na catraca e só podem cair; arquivo novo começa do zero. Sem broto.json, cria um. ' +
-      'Use quando a pessoa corrigir algo que dá para conferir sempre (uma API proibida, um padrão que se espalha, um arquivo fora do lugar). ' +
+      'Os casos que já existem entram na catraca e só podem cair; arquivo novo começa do zero. Sem broto.json, cria um com as regras de qualquer base (sem any, sem comentário...). ' +
+      'Use quando a pessoa corrigir algo que dá para conferir sempre (uma API proibida, um arquivo fora do lugar). ' +
       'A regra precisa provar que funciona: exemplos.casa (linhas, ou caminhos no tipo arquivo, que ela pega) e exemplos.naoCasa (o que ela deixa passar), conferidos com o mesmo git antes de gravar. ' +
-      'Só para o que vale sempre: uma correção de um caso só não vira regra. Depois rode verificar_projeto e mande o broto.json e a catraca no PR.',
+      'Só para o que vale sempre: uma correção de um caso só não vira regra.',
     parametros: obj(
       {
         pasta: str('a pasta do repositório dentro da sua; padrão: a sua pasta'),
@@ -408,15 +426,20 @@ export const ferramentas: Ferramenta[] = [
       }
       const antes = atual ? validaContrato(atual) : null
       if (antes && !antes.ok) throw new Error(`o broto.json já está inválido: ${antes.erros.join('; ')}`)
-      const v = validaContrato(comRegra(antes?.ok ? antes.contrato : null, regra))
+      const raiz = raizR.saida.trim()
+      const rodar = (c: string, segundos?: number) => rodaNoAgente(ctx, c, segundos ? { segundos } : {})
+      const nascem = antes ? { regras: [], semProva: [] } : await regrasQueNascem(rodar, raiz)
+      const base = antes?.ok ? antes.contrato : { versao: 1 as const, portoes: [], regras: nascem.regras }
+      const v = validaContrato(comRegra(base, regra))
       if (!v.ok) throw new Error(v.erros.join('; '))
       const contrato = v.contrato
       const prova = await rodaNoAgente(ctx, comandoDaProva(regra), { segundos: 60 })
       const falhas = falhasDaProva(regra, prova.saida)
       if (falhas.length) throw new Error(`a regra não prova o que diz: ${falhas.join('; ')}`)
-      const busca = await rodaNoAgente(ctx, `${naRaiz}${comandoDaRegra(regra)} || true`, { segundos: 120 })
-      const achados = achadosDaSaida(regra, busca.saida)
-      const porArquivo = contaAchados([regra], achados)[regra.id] ?? {}
+      const iniciais = nascem.regras.filter((r) => r.id !== regra.id)
+      const achados = await achadosDasRegras(rodar, raiz, [regra, ...iniciais])
+      const contagem = contaAchados([regra, ...iniciais], achados)
+      const porArquivo = contagem[regra.id] ?? {}
       const caminhoCatraca = contrato.catraca ?? CATRACA_PADRAO
       const lidaCatraca = await rodaNoAgente(ctx, `${naRaiz}cat ${aspas(caminhoCatraca)} 2>/dev/null`)
       let catraca: Catraca = {}
@@ -426,9 +449,8 @@ export const ferramentas: Ferramenta[] = [
       } catch {
         catraca = {}
       }
-      catraca[regra.id] = Object.fromEntries(
-        Object.entries(porArquivo).sort(([x], [y]) => x.localeCompare(y)),
-      )
+      for (const [id, n] of Object.entries(contagem))
+        catraca[id] = Object.fromEntries(Object.entries(n).sort(([x], [y]) => x.localeCompare(y)))
       const grava = (caminho: string, conteudo: string) =>
         rodaNoAgente(
           ctx,
@@ -438,12 +460,13 @@ export const ferramentas: Ferramenta[] = [
       const g2 = await grava(caminhoCatraca, `${JSON.stringify(catraca, null, 2)}\n`)
       if (g1.codigo !== 0 || g2.codigo !== 0)
         throw new Error(`não consegui gravar o contrato: ${g1.saida || g2.saida}`)
-      const total = achados.length
+      const total = achados.filter((x) => x.regra === regra.id).length
       return (
         `Regra ${regra.id} no contrato${antes ? '' : ' (o projeto ganhou um broto.json)'}. ` +
         (total
           ? `Já havia ${total} caso(s) em ${Object.keys(porArquivo).length} arquivo(s); eles entraram na catraca e só podem cair. Corrija os que der e desça a catraca.`
           : 'Nenhum caso hoje: a partir de agora, qualquer caso novo barra o PR.') +
+        textoDasIniciais(iniciais, contagem, nascem.semProva) +
         ' Rode verificar_projeto e mande broto.json e a catraca no PR.'
       )
     },

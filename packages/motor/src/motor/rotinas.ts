@@ -9,6 +9,7 @@ import {
   type Workspace,
 } from '@broto/tipos'
 import { proxima } from '@broto/tipos/cron'
+import { tradutorNucleo } from '../catalogos/nucleo'
 import { envelope } from '../conteudoDeFora'
 import { agora } from './comum'
 import { MotorVigias } from './vigias'
@@ -110,17 +111,18 @@ export abstract class MotorRotinas extends MotorVigias {
 
   protected marcaInterrompida(e: Execucao) {
     const agente = this.db.agente(e.agenteId)
+    const { t } = tradutorNucleo(this.idiomaDaVez(e.pessoaId, agente))
     this.db.registra({
       workspaceId: e.workspaceId,
       tipo: 'execucao.interrompida',
       atorTipo: 'sistema',
       atorId: null,
-      resumo: `Execução interrompida por queda do motor${agente ? ` (${agente.nome})` : ''}; volta para a fila`,
+      resumo: t('rotina.interrompida', { quem: agente ? ` (${agente.nome})` : '' }),
       dados: { execucaoId: e.id, agenteId: e.agenteId },
     })
-    const texto =
-      'O motor foi reiniciado no meio deste trabalho. Retomo de onde parei; o que já foi feito não se repete.'
-    const jaAvisou = e.passos.some((p) => p.texto === texto)
+    const textos = (['en', 'pt-BR'] as const).map((i) => tradutorNucleo(i).t('rotina.reiniciado'))
+    const texto = t('rotina.reiniciado')
+    const jaAvisou = e.passos.some((p) => textos.includes(p.texto))
     const passo: Passo = { texto, estado: 'esperando', em: agora() }
     this.db.atualizaExecucao(e.id, { passos: [...e.passos, passo] })
     if (agente && !jaAvisou && !e.rotinaId && !e.segundoPlano && !this.semPessoa(e))

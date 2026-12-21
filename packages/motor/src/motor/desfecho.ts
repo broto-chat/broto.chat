@@ -20,6 +20,7 @@ import {
   verificaPorRegras,
   type Workspace,
 } from '@broto/tipos'
+import { tradutorNucleo } from '../catalogos/nucleo'
 import { leAvaliacao, pedidoAvaliacao, SISTEMA_AVALIADOR } from '../curadoria'
 import { acaoDe } from '../ferramentas'
 import { type Ferramenta, pastaDoAgente } from '../ferramentas/comum'
@@ -89,7 +90,7 @@ export abstract class MotorDesfecho extends MotorControle {
           turnos: [
             {
               papel: 'usuario',
-              texto: `Pedido da pessoa:\n${e.pedido.slice(0, 4000)}\n\nAção que o agente quer fazer:\n${f.titulo(c.argumentos)}\n${detalhe.slice(0, 2000)}`,
+              texto: `Person's request:\n${e.pedido.slice(0, 4000)}\n\nAction the agent wants to take:\n${f.titulo(c.argumentos)}\n${detalhe.slice(0, 2000)}`,
             },
           ],
           ferramentas: [],
@@ -110,7 +111,10 @@ export abstract class MotorDesfecho extends MotorControle {
         tipo: 'autonomia.barrada',
         atorTipo: 'agente',
         atorId: agente.id,
-        resumo: `Verificador barrou ${f.titulo(c.argumentos)}: ${v.motivo}`,
+        resumo: tradutorNucleo(this.idiomaDe(agente)).t('desfecho.barrou', {
+          acao: f.titulo(c.argumentos),
+          motivo: v.motivo,
+        }),
         dados: { execucaoId: e.id, ferramenta: c.nome },
       })
     return v
@@ -130,13 +134,18 @@ export abstract class MotorDesfecho extends MotorControle {
       ultima.partes.every((p) => p.tipo === 'aprovacao')
     if (ultima && juntaNela) {
       const partes: Parte[] = [...ultima.partes, { tipo: 'aprovacao', aprovacaoId }]
-      const m = this.db.atualizaMensagem(ultima.id, { texto: textoDoPedido(partes.length, titulo), partes })
+      const m = this.db.atualizaMensagem(ultima.id, {
+        texto: textoDoPedido(partes.length, titulo, this.idiomaDaVez(e.pessoaId, agente)),
+        partes,
+      })
       if (m) {
         this.avisa(e.workspaceId, { tipo: 'mensagem-alterada', conversaId: e.conversaId, mensagem: m })
         return
       }
     }
-    this.posta(e, agente, textoDoPedido(1, titulo), [{ tipo: 'aprovacao', aprovacaoId }])
+    this.posta(e, agente, textoDoPedido(1, titulo, this.idiomaDaVez(e.pessoaId, agente)), [
+      { tipo: 'aprovacao', aprovacaoId },
+    ])
   }
 
   protected posta(e: Execucao, agente: Agente, texto: string, partes: Parte[]) {
@@ -183,7 +192,7 @@ export abstract class MotorDesfecho extends MotorControle {
         tipo: 'agente.calou',
         atorTipo: 'agente',
         atorId: agente.id,
-        resumo: `${agente.nome} ia repetir o que acabou de dizer e ficou quieto`,
+        resumo: tradutorNucleo(this.idiomaDe(agente)).t('desfecho.calouRepetir', { nome: agente.nome }),
         dados: { execucaoId: e.id, conversaId: e.conversaId },
       })
     return repetiu
@@ -204,7 +213,7 @@ export abstract class MotorDesfecho extends MotorControle {
         tipo: 'agente.calou',
         atorTipo: 'agente',
         atorId: agente.id,
-        resumo: `${agente.nome} ia dizer de novo que nada mudou e ficou quieto`,
+        resumo: tradutorNucleo(this.idiomaDe(agente)).t('desfecho.calouStatus', { nome: agente.nome }),
         dados: { execucaoId: e.id, conversaId: e.conversaId },
       })
     return repetiu
@@ -232,7 +241,10 @@ export abstract class MotorDesfecho extends MotorControle {
         tipo: 'agente.cadeia_longa',
         atorTipo: 'agente',
         atorId: agente.id,
-        resumo: `${agente.nome} chamou um colega, mas a cadeia já tinha ${MAX_CADEIA} agentes sem uma pessoa no meio`,
+        resumo: tradutorNucleo(this.idiomaDe(agente)).t('desfecho.cadeiaLonga', {
+          nome: agente.nome,
+          max: MAX_CADEIA,
+        }),
         dados: { execucaoId: e.id, conversaId: conv.id },
       })
       return
@@ -252,7 +264,7 @@ export abstract class MotorDesfecho extends MotorControle {
         conversaId: conv.id,
         threadId: e.threadId,
         pessoaId: e.pessoaId,
-        texto: `${agente.nome} escreveu em #${conv.nome}: ${m.texto}`,
+        texto: `${agente.nome} wrote in #${conv.nome}: ${m.texto}`,
         titulo: m.texto.slice(0, 80),
       })
     }
@@ -266,9 +278,9 @@ export abstract class MotorDesfecho extends MotorControle {
     const r = this.db.criaRotina({
       workspaceId: e.workspaceId,
       agenteId: agente.id,
-      nome: `Retorno: ${trecho.slice(0, 60)}`,
+      nome: tradutorNucleo(this.idiomaDe(agente)).t('desfecho.retornoNome', { trecho: trecho.slice(0, 60) }),
       quando: 'uma vez',
-      instrucao: `Você tinha dito: "${trecho}". Confira como está agora e conte o que mudou. Se nada mudou desde a sua última mensagem, responda apenas ${SILENCIO}: o status repetido não ajuda ninguém.${daTarefa(this.db, e.tarefaId)}`,
+      instrucao: `You had said: "${trecho}". Check how it is now and report what changed. If nothing has changed since your last message, answer only ${SILENCIO}: a repeated status helps nobody.${daTarefa(this.db, e.tarefaId)}`,
       conversaId: e.conversaId,
       proximaEm: agora() + minutos * 60_000,
     })
@@ -279,7 +291,10 @@ export abstract class MotorDesfecho extends MotorControle {
       tipo: 'agente.retorno_marcado',
       atorTipo: 'sistema',
       atorId: null,
-      resumo: `${agente.nome} disse que voltaria; o retorno ficou marcado para daqui a ${minutos} min`,
+      resumo: tradutorNucleo(this.idiomaDe(agente)).t('desfecho.retornoMarcado', {
+        nome: agente.nome,
+        minutos,
+      }),
       dados: { execucaoId: e.id, rotinaId: r.id },
     })
   }
@@ -353,7 +368,11 @@ export abstract class MotorDesfecho extends MotorControle {
         const c = this.db.comentaTarefa(t.id, {
           autorTipo: 'agente',
           autorId: agente.id,
-          texto: `Voltei sozinho e não avancei (nenhum item, diário ou prova novos), então parei de voltar até alguém me chamar. Última resposta: ${resposta.replace(/\s+/g, ' ').slice(0, 400) || '(vazia)'}`,
+          texto: tradutorNucleo(this.idiomaDe(agente)).t('desfecho.voltouSemAvancar', {
+            resposta:
+              resposta.replace(/\s+/g, ' ').slice(0, 400) ||
+              tradutorNucleo(this.idiomaDe(agente)).t('desfecho.vazia'),
+          }),
         })
         if (c) this.avisa(e.workspaceId, { tipo: 'tarefa', tarefa: c })
       }
@@ -372,7 +391,7 @@ export abstract class MotorDesfecho extends MotorControle {
         conversaId: e.conversaId,
         tarefaId: t.id,
         pessoaId: e.pessoaId,
-        texto: `Tarefa #${t.numero}: ${t.titulo}\n\nContinue do ponto em que parou. Próximo item: ${proximo.id}. ${proximo.texto}`,
+        texto: `Task #${t.numero}: ${t.titulo}\n\nContinue from where you stopped. Next item: ${proximo.id}. ${proximo.texto}`,
         titulo: t.titulo,
       })
       return
@@ -399,7 +418,7 @@ export abstract class MotorDesfecho extends MotorControle {
       conversaId: e.conversaId,
       tarefaId: t.id,
       pessoaId: e.pessoaId,
-      texto: `Tarefa #${t.numero}: ${t.titulo}\n\n${extra}Continue do ponto em que parou. Próximo item: ${proximo.id}. ${proximo.texto}`,
+      texto: `Task #${t.numero}: ${t.titulo}\n\n${extra}Continue from where you stopped. Next item: ${proximo.id}. ${proximo.texto}`,
       titulo: t.titulo,
     })
   }
@@ -407,7 +426,7 @@ export abstract class MotorDesfecho extends MotorControle {
   protected async avaliaTarefa(e: Execucao, agente: Agente, resposta: string) {
     const t = this.db.tarefa(e.tarefaId as Id)
     if (!t) return
-    let texto = 'APROVADO: sem modelo para avaliar'
+    let texto = 'APROVADO: no model to evaluate'
     if (agente.provedor !== 'demo') {
       const r = await this.provedor(agente).responde({
         sistema: SISTEMA_AVALIADOR,
@@ -424,6 +443,7 @@ export abstract class MotorDesfecho extends MotorControle {
       texto,
       t.plano.map((i) => i.id),
     )
+    const tr = tradutorNucleo(this.idiomaDe(agente))
     const comenta = (msg: string) => {
       const x = this.db.comentaTarefa(t.id, { autorTipo: 'agente', autorId: agente.id, texto: msg })
       if (x) this.avisa(e.workspaceId, { tipo: 'tarefa', tarefa: x })
@@ -433,11 +453,17 @@ export abstract class MotorDesfecho extends MotorControle {
         a.refazer.includes(i.id) ? { ...i, feito: false, verificacao: '' } : i,
       )
       this.db.atualizaTarefa(t.id, { plano })
-      comenta(`Avaliação: refazer ${a.refazer.join(', ')} — ${a.motivo}`)
-      this.continuaTarefa(e, agente, t.id, `A avaliação pediu para refazer: ${a.motivo}\n\n`)
+      comenta(tr.t('desfecho.avaliacaoRefazer', { itens: a.refazer.join(', '), motivo: a.motivo }))
+      this.continuaTarefa(e, agente, t.id, `The evaluation asked to redo: ${a.motivo}\n\n`)
       return
     }
-    comenta(a.aprovado ? `Avaliação: aprovado — ${a.motivo || 'tudo conferido'}` : `Avaliação: ${a.motivo}`)
+    comenta(
+      a.aprovado
+        ? tr.t('desfecho.avaliacaoAprovado', {
+            motivo: a.motivo || tr.t('desfecho.avaliacaoTudoConferido'),
+          })
+        : tr.t('desfecho.avaliacaoMotivo', { motivo: a.motivo }),
+    )
     this.paraRevisao(e.workspaceId, t.id)
   }
 }

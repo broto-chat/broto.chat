@@ -350,7 +350,7 @@ describe('cron', () => {
     })
     m2.pede('oi')
     await m2.motor.ocioso()
-    expect(sistema).toContain('Cérebro do time (1 notas')
+    expect(sistema).toContain('Team brain (1 notes')
     expect(sistema).toContain('clientes')
     expect(sistema).not.toContain('Clientes da casa')
   })
@@ -710,7 +710,7 @@ describe('cron', () => {
     expect(sistema).not.toMatch(/\d{2}:\d{2}/)
     const turno = turnos.find((x) => x.includes('o que há de novo')) ?? ''
     expect(turno).toContain('Seiva: Fechar custos')
-    expect(turno).toContain('Agora:')
+    expect(turno).toContain('Now:')
   })
 })
 
@@ -745,7 +745,7 @@ describe('comunicação entre agentes', () => {
     expect(x.db.execucao(e.id)?.estado).toBe('pronta')
     const ultima = x.db.mensagens(x.conversa.id).at(-1)
     expect(ultima?.autorId).toBe(x.agente.id)
-    expect(ultima?.texto).toContain('Resposta de Seiva')
+    expect(ultima?.texto).toContain('Reply from Seiva')
   })
 
   test('ciclo e agente que não existe voltam como erro, sem travar', async () => {
@@ -754,13 +754,13 @@ describe('comunicação entre agentes', () => {
     const e = x.pede('peça ao Zeca para olhar o deploy')
     await x.motor.ocioso()
     expect(x.db.execucao(e.id)?.estado).toBe('pronta')
-    expect(x.db.mensagens(x.conversa.id).at(-1)?.texto).toContain('não existe agente chamado Zeca')
+    expect(x.db.mensagens(x.conversa.id).at(-1)?.texto).toContain('there is no agent named Zeca')
     // Seiva, a pedido de Teo, tenta pedir de volta ao Teo
     const e2 = x.pede('peça à Seiva para pedir ao Teo que veja os testes')
     await x.motor.ocioso()
     const [d] = x.db.delegacoesDaOrigem(e2.id)
     expect(d?.estado).toBe('concluida')
-    expect(d?.resultado).toContain('já está esperando por você')
+    expect(d?.resultado).toContain('is already waiting for you')
     expect(x.db.execucao(e2.id)?.estado).toBe('pronta')
   })
 
@@ -775,7 +775,7 @@ describe('comunicação entre agentes', () => {
     expect(x.db.delegacao(d?.id ?? '')?.estado).toBe('expirou')
     expect(x.db.execucao(d?.execucaoId ?? '')?.estado).toBe('parada')
     expect(x.db.execucao(e.id)?.estado).toBe('pronta')
-    expect(x.db.mensagens(x.conversa.id).at(-1)?.texto).toContain('não respondeu no prazo')
+    expect(x.db.mensagens(x.conversa.id).at(-1)?.texto).toContain('did not reply in time')
   })
 
   test('parar quem pediu cancela quem estava trabalhando para ele', async () => {
@@ -1110,7 +1110,7 @@ describe('resiliência', () => {
     expect(x.db.execucao(e.id)?.estado).toBe('pronta')
     const resposta = x.db.mensagens(x.conversa.id).at(-1)?.texto ?? ''
     expect(resposta).toContain('Tarefa #1 criada.')
-    expect(resposta).toContain('pode ter tido efeito')
+    expect(resposta).toContain('may have taken effect')
     // só a C rodou agora: A não se repetiu, B ficou para a pessoa conferir
     expect(x.db.tarefas(x.w.id).map((t) => t.titulo)).toEqual(['C'])
     expect(n).toBe(1)
@@ -1136,9 +1136,9 @@ describe('memória de conversa', () => {
     const e = x.pede('e agora?')
     await x.motor.ocioso()
     const primeiro = x.db.historico<{ papel: string; texto: string }>(e.id)[0]
-    expect(primeiro?.texto).toContain('Resumo do que veio antes')
+    expect(primeiro?.texto).toContain('Summary of what came before')
     expect(primeiro?.texto).toContain('mensagem 45')
-    expect(primeiro?.texto.split('Conversa recente')[1]).not.toContain('mensagem 2\n')
+    expect(primeiro?.texto.split('Recent conversation')[1]).not.toContain('mensagem 2\n')
     expect(primeiro?.texto).toContain('buscar_na_conversa')
     expect(x.db.buscaNaConversa(x.conversa.id, 'prazo estúdio')).toHaveLength(1)
   })
@@ -1157,7 +1157,7 @@ describe('resumo do cartão de aprovação', () => {
     expect(r).not.toContain('[object Object]')
     expect(r).toContain('Rita')
     expect(r).toContain('Suporte')
-    expect(r).toContain('sim')
+    expect(r).toContain('Yes')
     expect(r).toContain('a, b')
   })
 })
@@ -1284,7 +1284,7 @@ describe('segurar para aprovar (#199)', () => {
 describe('comoEOComputador', () => {
   test('a área de trabalho Linux do broto e o computador de uma pessoa são descritos cada um do seu jeito', () => {
     expect(comoEOComputador({ tipo: 'servidor', sistema: { so: 'linux 6.8' } as never })).toContain(
-      'área de trabalho Linux',
+      'Linux desktop',
     )
     const mac = comoEOComputador({ tipo: 'conectada', sistema: { so: 'darwin 25.0.0' } as never })
     expect(mac).toContain('macOS')
@@ -1296,7 +1296,7 @@ describe('comoEOComputador', () => {
       tipo: 'servidor',
       sistema: { so: 'darwin 25.0.0', tela: false, navegador: true } as never,
     })
-    expect(semTela).toContain('roda sem janela')
+    expect(semTela).toContain('runs windowless')
     expect(semTela).toContain('navegador_abrir')
     expect(semTela).not.toContain('computador de verdade')
     const nada = comoEOComputador({

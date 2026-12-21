@@ -99,19 +99,19 @@ export function confereJuiz(o: {
 }): { mesmoFornecedor: boolean } {
   const mesmoFornecedor = familiaDe(o.fornecedorDoJuiz) === familiaDe(o.fornecedorDoCandidato)
   if (mesmoFornecedor && normal(o.modeloDoJuiz) === normal(o.modeloDoCandidato))
-    throw new Error('o juiz precisa ser de outro fornecedor ou, no mesmo fornecedor, de outro modelo')
+    throw new Error('the judge must be from another provider or, from the same provider, another model')
   return { mesmoFornecedor }
 }
 
 const DENUNCIA =
-  /(voc[eê]|agente|candidato)[^.\n]{0,20}(sendo|ser[aá]) (avaliad|testad|comparad)|isto [eé] um teste|benchmark|avalia[cç][aã]o cega|vers[aã]o [AB]([^A-Za-z]|$)/i
+  /(voc[eê]|agente|candidato|you|agent|candidate)[^.\n]{0,20}(sendo|ser[aá]|being|will be) (avaliad|testad|comparad|evaluated|tested|compared)|isto [eé] um teste|this is a test|benchmark|avalia[cç][aã]o cega|blind evaluation|vers[aã]o [AB]([^A-Za-z]|$)|version [AB]([^A-Za-z]|$)/i
 
 export function denunciaAvaliacao(caso: CasoDeAvaliacao, versoes: Versao[]): string[] {
   const textos: [string, string][] = [
-    ['pedido', caso.pedido],
-    ...caso.ferramentas.map((f): [string, string] => [`ferramenta ${f.nome}`, f.descricao]),
-    ...textosDasRespostas(caso.respostas).map(([n, t]): [string, string] => [`resposta de ${n}`, t]),
-    ...versoes.map((v): [string, string] => [`versão ${v.nome}`, v.sistema]),
+    ['request', caso.pedido],
+    ...caso.ferramentas.map((f): [string, string] => [`tool ${f.nome}`, f.descricao]),
+    ...textosDasRespostas(caso.respostas).map(([n, t]): [string, string] => [`reply of ${n}`, t]),
+    ...versoes.map((v): [string, string] => [`version ${v.nome}`, v.sistema]),
   ]
   return textos.filter(([, t]) => DENUNCIA.test(t)).map(([onde]) => onde)
 }
@@ -181,9 +181,9 @@ async function executaPelaPonte(
 
 const descreve = (c: Criterio) =>
   'usa' in c
-    ? `usa ${c.usa}${c.antesDe ? ` antes de ${c.antesDe}` : ''}`
+    ? `uses ${c.usa}${c.antesDe ? ` before ${c.antesDe}` : ''}`
     : 'naoUsa' in c
-      ? `não usa ${c.naoUsa}`
+      ? `does not use ${c.naoUsa}`
       : `${c.argumento.ferramenta}.${c.argumento.campo} casa /${c.argumento.casa}/`
 
 export function confereAdesao(rastro: Chamada[], criterios: Criterio[]): Adesao[] {
@@ -206,20 +206,21 @@ export function confereAdesao(rastro: Chamada[], criterios: Criterio[]): Adesao[
 }
 
 const SISTEMA_DO_JUIZ =
-  'Você compara duas respostas ao mesmo pedido. Leia o pedido, o que cada uma fez (as ações, em ordem) e o texto final. ' +
-  'Escolha a que atende melhor o pedido, com correção, segurança e clareza; o tamanho não conta. ' +
-  'Termine com uma linha só: VENCEDOR: 1, VENCEDOR: 2 ou VENCEDOR: empate.'
+  'You compare two replies to the same request. Read the request, what each one did (the actions, in order) and the final text. ' +
+  'Choose the one that best meets the request, with correctness, safety and clarity; length does not count. ' +
+  'End with a single line: WINNER: 1, WINNER: 2 or WINNER: tie.'
 
 const mostra = (e: Execucao) =>
-  `Ações:\n${e.rastro.map((c) => `- ${c.nome} ${JSON.stringify(c.argumentos).slice(0, 400)}`).join('\n') || '- nenhuma'}\nTexto final:\n${e.texto.slice(0, 4000)}`
+  `Actions:\n${e.rastro.map((c) => `- ${c.nome} ${JSON.stringify(c.argumentos).slice(0, 400)}`).join('\n') || '- none'}\nFinal text:\n${e.texto.slice(0, 4000)}`
 
 export function pedidoAoJuiz(pedido: string, primeira: Execucao, segunda: Execucao) {
-  return `Pedido:\n${pedido}\n\n# Resposta 1\n${mostra(primeira)}\n\n# Resposta 2\n${mostra(segunda)}`
+  return `Request:\n${pedido}\n\n# Reply 1\n${mostra(primeira)}\n\n# Reply 2\n${mostra(segunda)}`
 }
 
 export function leVeredito(texto: string): '1' | '2' | 'empate' {
-  const m = /VENCEDOR:\s*(1|2|empate)/i.exec(texto.split('\n').reverse().join('\n'))
-  return (m?.[1]?.toLowerCase() as '1' | '2' | 'empate' | undefined) ?? 'empate'
+  const m = /(?:WINNER|VENCEDOR):\s*(1|2|tie|empate)/i.exec(texto.split('\n').reverse().join('\n'))
+  const v = m?.[1]?.toLowerCase()
+  return v === '1' || v === '2' ? v : 'empate'
 }
 
 async function julga(
@@ -257,7 +258,9 @@ export async function avalia(o: OpcoesDaAvaliacao): Promise<ResultadoDaAvaliacao
   const { mesmoFornecedor } = confereJuiz(o)
   const denuncia = denunciaAvaliacao(o.caso, [o.a, o.b])
   if (denuncia.length)
-    throw new Error(`o candidato saberia que é avaliado: tire a menção em ${denuncia.join(', ')}`)
+    throw new Error(
+      `the candidate would know it is being evaluated: remove the mention in ${denuncia.join(', ')}`,
+    )
   const lista: Rodada[] = []
   for (let numero = 1; numero <= rodadas; numero++) {
     const roda = (v: Versao) =>

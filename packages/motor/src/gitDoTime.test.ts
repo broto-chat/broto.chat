@@ -128,7 +128,7 @@ describe('o time sabe do GitHub no terminal', () => {
       autenticacao: 'token',
     })
     db.atualizaConexao(c.id, { estado: 'ligada' })
-    expect(await roda()).toContain('Nunca peça uma chave do GitHub para isso')
+    expect(await roda()).toContain('Never ask for a GitHub key for that')
     motor.encerra()
   })
 })

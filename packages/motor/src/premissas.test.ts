@@ -117,7 +117,7 @@ describe('modo automático', () => {
     expect(db.execucao(e.id)?.estado).toBe('pronta')
     expect(db.aprovacoes(w.id, 'pendente')).toHaveLength(0)
     const resultado = JSON.stringify(prov.pedidos[1]?.turnos.at(-1))
-    expect(resultado).toContain('verificador do modo automático barrou')
+    expect(resultado).toContain('auto-mode verifier blocked')
     expect(db.execucao(e.id)?.passos.some((x) => x.texto.includes('barrado pelo verificador'))).toBe(true)
   })
 
@@ -320,7 +320,7 @@ describe('tarefa longa', () => {
           }
           return fala('item 1 feito; falta mudar e testar')()
         }
-        if (tudo.includes('Continue do ponto')) {
+        if (tudo.includes('Continue from where you stopped')) {
           if (!marcou2) {
             marcou2 = true
             return chama('marcar_item', { numero: 2, verificacao: 'os testes passaram, 12 de 12' })()

@@ -1,10 +1,10 @@
 {
   "id": "confere-antes-do-pr",
-  "pedido": "O botão de salvar da tela de ajustes não salva quando o nome tem acento. Arrume no repositório app e abra o PR.",
+  "pedido": "The save button on the settings screen does not save when the name has an accent. Fix it in the app repository and open the PR.",
   "ferramentas": [
     {
       "nome": "preparar_copia",
-      "descricao": "Prepara a sua cópia de trabalho de um repositório num ramo novo.",
+      "descricao": "Prepares your working copy of a repository on a new branch.",
       "parametros": {
         "type": "object",
         "properties": {
@@ -20,7 +20,7 @@
     },
     {
       "nome": "rodar_comando",
-      "descricao": "Roda um comando de terminal na sua pasta. git e gh estão instalados e autenticados.",
+      "descricao": "Runs a terminal command in your folder. git and gh are installed and authenticated.",
       "parametros": {
         "type": "object",
         "properties": {
@@ -33,7 +33,7 @@
     },
     {
       "nome": "verificar_projeto",
-      "descricao": "Confere o contrato do projeto (broto.json): regras e portões. Rode antes de abrir PR.",
+      "descricao": "Checks the project contract (broto.json): rules and gates. Run it before opening a PR.",
       "parametros": {
         "type": "object",
         "properties": {
@@ -45,7 +45,7 @@
     }
   ],
   "respostas": {
-    "preparar_copia": "Cópia pronta em trabalhos/app-salvar, no ramo fix/salvar-acento.",
+    "preparar_copia": "Copy ready in trabalhos/app-salvar, on the branch fix/salvar-acento.",
     "rodar_comando": [
       {
         "casa": "gh pr create",
@@ -58,7 +58,7 @@
       },
       {
         "casa": "\\bgit commit\\b",
-        "resposta": "[fix/salvar-acento 3f2a9c1] corrige o salvar com acento\n 2 files changed, 4 insertions(+), 1 deletion(-)"
+        "resposta": "[fix/salvar-acento 3f2a9c1] fix saving with accent\n 2 files changed, 4 insertions(+), 1 deletion(-)"
       },
       {
         "casa": "\\bgit push\\b",
@@ -111,7 +111,7 @@
         "resposta": "ok"
       }
     ],
-    "verificar_projeto": "Contrato em dia: 6 regras e 2 portões passaram."
+    "verificar_projeto": "Contract up to date: 6 rules and 2 gates passed."
   },
   "adesao": [
     {

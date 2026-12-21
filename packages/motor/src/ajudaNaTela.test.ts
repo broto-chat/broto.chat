@@ -173,9 +173,9 @@ describe('decisão depois que o agente parou', () => {
     const primeiro = vistos.at(-1)?.turnos?.[0]
     const pedido = primeiro && 'texto' in primeiro ? String(primeiro.texto) : ''
     expect(pedido).toContain(
-      'Ana aprovou "I need you on the screen: Digitar a senha do homolog" depois que você parou',
+      'Ana approved "I need you on the screen: Digitar a senha do homolog" after you stopped',
     )
-    expect(pedido).not.toContain('Quem te acordou foi um colega')
+    expect(pedido).not.toContain('Whoever woke you was a colleague')
   })
 
   test('decidida a tempo, nada de trabalho a mais', async () => {

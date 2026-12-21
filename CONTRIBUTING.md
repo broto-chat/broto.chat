@@ -49,7 +49,7 @@ o pipeline publica e o que fazer quando algo falha estão em [docs/lancar-versao
 
 ## Texto e design
 
-Português, curto, direto, sem travessão. Cores e fontes só de `packages/tokens`. Veja
+Inglês, curto, direto, sem travessão. Cores e fontes só de `packages/tokens`. Veja
 [docs/marca-e-escrita.md](docs/marca-e-escrita.md).
 
 ## Licença

@@ -21,7 +21,7 @@ O `broto.json` na raiz é o contrato: portões que definem "pronto" e regras que
 
 ## Regras
 
-- **Português no produto e nos documentos;** nomes de código podem ser em português ou inglês, mas consistentes dentro do pacote.
+- **Inglês em tudo (ADR 0199):** interface (com i18n, inglês padrão e `pt-BR` como tradução), documentos, ADRs e código novo. A migração do que ainda está em português vai em PRs pequenos; até ela acabar, nomes dentro de um pacote ficam consistentes entre si.
 - **Estilo:** 2 espaços, aspas simples, sem ponto e vírgula (Biome).
 - **Variáveis de ambiente só em `packages/config`** (regra `env-so-no-config`).
 - **Cores e fontes só de `packages/tokens`** (regra `cor-so-por-token`). Ouro nunca é cor de texto sobre fundo claro.

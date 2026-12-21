@@ -1,5 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import { erroLegivel } from './caixa'
+import { usaIdiomaNosTestes } from './idiomaNosTestes'
+
+usaIdiomaNosTestes('pt-BR')
 
 const bia = `Claude Code saiu com 1: ${JSON.stringify({
   type: 'result',

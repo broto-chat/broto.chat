@@ -326,11 +326,11 @@ describe('uma reunião do começo ao resumo', () => {
       await fala(r.id, 'outros', 0, 2000, 'Quem revisa o contrato?')
       await pede('POST', `/${r.id}/termina`)
       await espera(r.id, 'pronta')
-      expect(pedidos.at(-1)?.sistema).toContain('"### Decisões"')
+      expect(pedidos.at(-1)?.sistema).toContain('"### Decisions"')
 
       await pede('POST', `/${r.id}/resume`, { modelo: 'daily' })
       expect((await espera(r.id, 'pronta')).modelo).toBe('daily')
-      expect(pedidos.at(-1)?.sistema).toContain('um "### " por pessoa que falou')
+      expect(pedidos.at(-1)?.sistema).toContain('one "### " per person who spoke')
       expect((await pede('POST', `/${r.id}/resume`, { modelo: 'inventado' })).status).toBe(200)
       expect((await espera(r.id, 'pronta')).modelo).toBe('daily')
 

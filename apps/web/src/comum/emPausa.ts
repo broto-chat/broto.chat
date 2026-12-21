@@ -1,4 +1,4 @@
-import { type Execucao, horaNoFuso, quandoNoFuso } from '@broto/tipos'
+import { type Execucao, partesDoQuando, quandoNoFuso } from '@broto/tipos'
 import { t } from './i18n'
 
 export const emPausa = (e: Execucao, agora = Date.now()) =>
@@ -9,7 +9,7 @@ export const vaiComecar = (e: Execucao, agora = Date.now()) => e.estado === 'na_
 export function quandoVolta(e: Execucao, fuso: string, agora = Date.now()) {
   const quando = e.tentarEm ?? agora
   const q = quandoNoFuso(quando, fuso, agora)
-  return q === horaNoFuso(quando, fuso)
+  return partesDoQuando(quando, fuso, agora).dia === 'hoje'
     ? t('common.pause.returnsAt', { when: q })
     : t('common.pause.returns', { when: q })
 }

@@ -24,9 +24,9 @@ describe('filtro da rotina', () => {
     expect(leQuandoGithub('github:pr.juntado@time/app')).toEqual({ evento: 'pr.juntado', repo: 'time/app' })
     expect(leQuandoGithub('github:apaga.tudo')).toBeNull()
     expect(leQuandoGithub('0 9 * * 1-5')).toBeNull()
-    expect(() => quandoGithub('pr.aberto', 'nao é repo')).toThrow('repositório inválido')
-    expect(() => quandoGithub('qualquer')).toThrow('desconhecido')
-    expect(descreveQuandoGithub('github:pr.aberto@time/app')).toBe('quando houver pr aberto em time/app')
+    expect(() => quandoGithub('pr.aberto', 'nao é repo')).toThrow('invalid repository')
+    expect(() => quandoGithub('qualquer')).toThrow('unknown GitHub event')
+    expect(descreveQuandoGithub('github:pr.aberto@time/app')).toBe('on PR opened in time/app')
   })
 })
 
@@ -47,7 +47,7 @@ describe('evento do GitHub', () => {
     expect(doWebhook?.chave).toBe('pr.aberto:time/app:7')
     expect(daLista?.chave).toBe(doWebhook?.chave)
     expect(doWebhook?.resumo).toContain('PR #7: Corrige o login')
-    expect(doWebhook?.resumo).toContain('Etiquetas: bug')
+    expect(doWebhook?.resumo).toContain('Labels: bug')
   })
 
   test('juntado, revisão, issue, etiqueta e comentário', () => {
@@ -117,7 +117,7 @@ describe('evento do GitHub', () => {
     })
     expect(e?.resumo.length).toBeLessThanOrEqual(4000)
     expect(e?.resumo).toContain(`PR #7: ${'a'.repeat(200)}\n`)
-    expect(e?.resumo).toContain(`Texto: ${'a'.repeat(1200)}`)
+    expect(e?.resumo).toContain(`Text: ${'a'.repeat(1200)}`)
     expect(e?.resumo).not.toContain('a'.repeat(1201))
   })
 

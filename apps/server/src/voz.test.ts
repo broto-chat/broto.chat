@@ -229,7 +229,7 @@ test('a voz vira o texto da mensagem; sem transcrição, vai só o áudio e o ag
   expect(await vz.json()).toMatchObject({
     transcreve: true,
     motor: null,
-    usando: 'Outro compatível com OpenAI, whisper-1',
+    usando: 'Other OpenAI-compatible, whisper-1',
     localDisponivel: true,
   })
 

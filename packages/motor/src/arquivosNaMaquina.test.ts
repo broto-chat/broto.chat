@@ -85,7 +85,7 @@ describe('ferramentas de arquivo com máquina', () => {
     const c = cena()
     c.naMaquina.set('longo.txt', Buffer.from(Array.from({ length: 50 }, (_, i) => `l${i + 1}`).join('\n')))
     expect(await roda('ler_arquivo', c.ctx, { caminho: 'longo.txt', de_linha: '10', linhas: 2 })).toBe(
-      '[linhas 10 a 11 de 50]\nl10\nl11\n[continua: ler_arquivo com de_linha 12]',
+      '[lines 10 to 11 of 50]\nl10\nl11\n[continues: ler_arquivo with de_linha 12]',
     )
     expect(await roda('buscar_no_codigo', c.ctx, { padrao: 'Projeto', arquivos: '*.md', contexto: 2 })).toBe(
       'projeto/README.md\n  1: # Projeto',
@@ -112,7 +112,7 @@ describe('ferramentas de arquivo com máquina', () => {
     expect(c.naMaquina.get('app.ts')?.toString()).toBe('const a = 1\nconst b = 3\n')
     await expect(
       roda('editar_arquivo', c.ctx, { caminho: 'app.ts', trocar: 'const', por: 'let' }),
-    ).rejects.toThrow('aparece 2 vezes')
+    ).rejects.toThrow('appears 2 times')
     expect(
       await roda('editar_arquivo', c.ctx, { caminho: 'app.ts', trocar: 'const', por: 'let', todas: true }),
     ).toBe('Edited app.ts: 2 replacements (lines 1, 2).')

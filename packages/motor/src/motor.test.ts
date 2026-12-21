@@ -280,10 +280,10 @@ describe('cron', () => {
   test('valida e descreve', () => {
     expect(valida('0 9 * * 1-5')).toBeNull()
     expect(valida('99 * * * *')).not.toBeNull()
-    expect(descreve('0 9 * * 1-5')).toBe('de segunda a sexta às 09:00')
-    expect(descreve('*/15 * * * *')).toBe('a cada 15 min')
-    expect(descreve('0 14 * * 2,4')).toBe('terças e quintas, às 14:00')
-    expect(descreve('5 4 1 2 *')).toBe('num horário personalizado')
+    expect(descreve('0 9 * * 1-5')).toBe('Monday to Friday at 09:00')
+    expect(descreve('*/15 * * * *')).toBe('every 15 min')
+    expect(descreve('0 14 * * 2,4')).toBe('Tuesdays and Thursdays, at 14:00')
+    expect(descreve('5 4 1 2 *')).toBe('at a custom time')
   })
 
   test('memorizar guarda e entra no sistema da próxima vez', async () => {

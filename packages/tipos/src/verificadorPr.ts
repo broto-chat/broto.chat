@@ -1,14 +1,15 @@
 import type { Id } from './id'
+import { registroTraduzido } from './registroTraduzido'
 
 export type PapelAutoria = 'criou_ramo' | 'abriu_pr' | 'conferiu' | 'pediu_juntar' | 'empurrou'
 
-export const NOMES_DA_AUTORIA: Record<PapelAutoria, string> = {
-  criou_ramo: 'criou o ramo',
-  abriu_pr: 'abriu o PR',
-  conferiu: 'conferiu como autor',
-  pediu_juntar: 'pediu para juntar',
-  empurrou: 'empurrou commits',
-}
+export const NOMES_DA_AUTORIA: Record<PapelAutoria, string> = registroTraduzido({
+  criou_ramo: 'authorship.createdBranch',
+  abriu_pr: 'authorship.openedPr',
+  conferiu: 'authorship.checkedAsAuthor',
+  pediu_juntar: 'authorship.askedToMerge',
+  empurrou: 'authorship.pushed',
+})
 
 export const VEREDITO_VALE_POR_MS = 6 * 3_600_000
 

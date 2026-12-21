@@ -1,4 +1,5 @@
 import type { AjustesSso } from '@broto/tipos'
+import { localeDaTela } from '@broto/tipos'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { recarrega, useEstado } from '../../cliente/store'
@@ -387,7 +388,7 @@ function ScimSecao({ ws, ligado, muda }: { ws: string; ligado: boolean; muda: (v
       .catch(() => {})
   useCarrega(carrega, [ws])
   const quando = (ms: number) =>
-    new Date(ms).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
+    new Date(ms).toLocaleString(localeDaTela(), { dateStyle: 'short', timeStyle: 'short' })
   return (
     <section className="grupo-ajustes">
       <div className="linha">

@@ -1,4 +1,5 @@
 import type { Agente as Ag } from '@broto/tipos'
+import { localeDaTela } from '@broto/tipos'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
@@ -33,7 +34,7 @@ export function Instrucoes({ agente }: { agente: Ag }) {
         />
         <div className="linha">
           <span className="discreto">
-            {t('agent.instructions.chars', { n: texto.length.toLocaleString('pt-BR') })}
+            {t('agent.instructions.chars', { n: texto.length.toLocaleString(localeDaTela()) })}
           </span>
           <span className="espaco" />
           <Salvar {...estado} />

@@ -47,7 +47,7 @@ function expandeChaves(glob: string): string[] {
   for (const parte of partes)
     for (const resto of expandeChaves(glob.slice(0, abre) + parte + glob.slice(fecha + 1))) {
       saida.push(resto)
-      if (saida.length > MAX_ALTERNATIVAS) throw new Error('padrão com alternativas demais')
+      if (saida.length > MAX_ALTERNATIVAS) throw new Error('pattern has too many alternatives')
     }
   return saida
 }
@@ -113,7 +113,7 @@ function casaSegmentos(glob: string[], caminho: string[]): boolean {
 }
 
 export function casadorDeGlob(glob: string): (caminho: string) => boolean {
-  if (glob.length > 300) throw new Error('padrão de nome longo demais')
+  if (glob.length > 300) throw new Error('name pattern is too long')
   const alternativas = expandeChaves(glob).map((g) => {
     const segs = g.split('/').filter((x, i, todos) => x !== '' && !(x === '**' && todos[i - 1] === '**'))
     return g.includes('/') ? segs : ['**', ...segs]
@@ -149,8 +149,8 @@ function caminha(pasta: string, inicio: string, ocultos: boolean): Caminhada {
         if (PASTAS_FORA.has(i.name)) continue
         yield* desce(abs)
       } else if (i.isFile()) {
-        if (++vistos > LIMITES_CODIGO.arquivos) motivo = `olhei ${LIMITES_CODIGO.arquivos} arquivos`
-        else if (Date.now() - comeco > LIMITES_CODIGO.ms) motivo = `passou de ${LIMITES_CODIGO.ms / 1000} s`
+        if (++vistos > LIMITES_CODIGO.arquivos) motivo = `looked at ${LIMITES_CODIGO.arquivos} files`
+        else if (Date.now() - comeco > LIMITES_CODIGO.ms) motivo = `over ${LIMITES_CODIGO.ms / 1000} s`
         if (motivo) return
         yield { rel: relative(pasta, abs).split(sep).join('/'), abs }
       }
@@ -206,7 +206,7 @@ const inteiro = (v: number | undefined, padrao: number, max: number) =>
   Math.max(0, Math.min(Math.floor(Number.isFinite(v) ? (v as number) : padrao), max))
 
 export async function buscarNoCodigo(pasta: string, inicio: string, o: OpcoesBusca): Promise<ResultadoBusca> {
-  if (!o.padrao) throw new Error('diga o que procurar')
+  if (!o.padrao) throw new Error('say what to look for')
   const procura = o.regex ? await procuraPorRegex(o.padrao, o.ignorarMaiusculas === true) : procuraPorTexto(o)
   try {
     return await busca(pasta, inicio, o, procura.acha)
@@ -257,7 +257,7 @@ async function procuraPorRegex(
   ignorarMaiusculas: boolean,
 ): Promise<{ acha: Acha; fecha: () => void }> {
   if (typeof Worker === 'undefined')
-    throw new Error('busca por expressão regular indisponível aqui: use o texto exato')
+    throw new Error('regular expression search is unavailable here: use the exact text')
   const url = URL.createObjectURL(new Blob([CODIGO_DO_WORKER], { type: 'application/javascript' }))
   const worker = new Worker(url)
   const fecha = () => {
@@ -270,7 +270,7 @@ async function procuraPorRegex(
         fecha()
         falha(
           new Error(
-            `a expressão regular levou mais de ${REGEX_MS_POR_ARQUIVO / 1000} s ${onde}: simplifique ou use o texto exato`,
+            `the regular expression took more than ${REGEX_MS_POR_ARQUIVO / 1000} s ${onde}: simplify it or use the exact text`,
           ),
         )
       }, REGEX_MS_POR_ARQUIVO)
@@ -283,16 +283,16 @@ async function procuraPorRegex(
   try {
     const pronto = await pede<{ ok?: true; erro?: string }>(
       { padrao, flags: ignorarMaiusculas ? 'i' : '' },
-      'para começar',
+      'to start',
     )
-    if (pronto.erro) throw new Error(`expressão regular inválida: ${pronto.erro}`)
+    if (pronto.erro) throw new Error(`invalid regular expression: ${pronto.erro}`)
   } catch (erro) {
     fecha()
     throw erro
   }
   return {
     acha: async (linhas, limite, caminho) =>
-      (await pede<{ achados: [number, number][] }>({ linhas, limite }, `em ${caminho}`)).achados,
+      (await pede<{ achados: [number, number][] }>({ linhas, limite }, `in ${caminho}`)).achados,
     fecha,
   }
 }
@@ -345,7 +345,7 @@ export interface ResultadoAchar {
 }
 
 export async function acharArquivos(pasta: string, inicio: string, glob: string): Promise<ResultadoAchar> {
-  if (!glob) throw new Error('diga o padrão do nome, como **/*.ts')
+  if (!glob) throw new Error('say the name pattern, like **/*.ts')
   const casa = casadorDeGlob(glob)
   const ocultos = /(^|\/)\./.test(glob)
   const caminhos: string[] = []
@@ -362,8 +362,8 @@ export async function acharArquivos(pasta: string, inicio: string, glob: string)
 export function mostraBusca(r: ResultadoBusca, padrao: string): string {
   if (!r.achados.length)
     return r.parou
-      ? `Nada achado, mas a busca parou antes do fim (${r.parou}): diga uma pasta.`
-      : 'Nada achado.'
+      ? `Nothing found, but the search stopped before the end (${r.parou}): name a folder.`
+      : 'Nothing found.'
   const linhas: string[] = []
   let atual = ''
   for (const a of r.achados) {
@@ -383,22 +383,22 @@ export function mostraBusca(r: ResultadoBusca, padrao: string): string {
   if (r.cortado)
     linhas.push(
       '',
-      `Mostrei os primeiros ${r.achados.length} achados de "${padrao}". Afine com pasta, arquivos (como *.ts) ou um padrão mais exato.`,
+      `Showing the first ${r.achados.length} matches of "${padrao}". Narrow it with a folder, files (like *.ts) or a more exact pattern.`,
     )
   else if (r.parou)
-    linhas.push('', `A busca parou antes do fim (${r.parou}): diga uma pasta para olhar o resto.`)
+    linhas.push('', `The search stopped before the end (${r.parou}): name a folder to look at the rest.`)
   return linhas.join('\n')
 }
 
 export function mostraAchar(r: ResultadoAchar): string {
   if (!r.caminhos.length)
     return r.parou
-      ? `Nenhum arquivo, mas a busca parou antes do fim (${r.parou}): diga uma pasta.`
-      : 'Nenhum arquivo.'
+      ? `No files, but the search stopped before the end (${r.parou}): name a folder.`
+      : 'No files.'
   const fim = r.cortado
-    ? `\n\nMostrei os primeiros ${r.caminhos.length}. Afine o padrão ou diga uma pasta.`
+    ? `\n\nShowing the first ${r.caminhos.length}. Narrow the pattern or name a folder.`
     : r.parou
-      ? `\n\nA busca parou antes do fim (${r.parou}): diga uma pasta para olhar o resto.`
+      ? `\n\nThe search stopped before the end (${r.parou}): name a folder to look at the rest.`
       : ''
   return r.caminhos.join('\n') + fim
 }
@@ -409,7 +409,7 @@ export function trecho(texto: string, maxChars: number, deLinha?: number, quanta
   const linhas = texto.split('\n')
   const total = linhas.length
   const de = Math.max(1, Math.floor(deLinha ?? 1))
-  if (de > total) return `O arquivo tem ${total} linhas; não há linha ${de}.`
+  if (de > total) return `The file has ${total} lines; there is no line ${de}.`
   const ate = Math.min(
     total,
     de -
@@ -432,8 +432,8 @@ export function trecho(texto: string, maxChars: number, deLinha?: number, quanta
     usados += linha.length + 1
     ultima = n
   }
-  const cabeca = `[linhas ${de} a ${ultima} de ${total}]`
-  const continua = ultima < total ? `\n[continua: ler_arquivo com de_linha ${ultima + 1}]` : ''
+  const cabeca = `[lines ${de} to ${ultima} of ${total}]`
+  const continua = ultima < total ? `\n[continues: ler_arquivo with de_linha ${ultima + 1}]` : ''
   return `${cabeca}\n${saida.join('\n')}${continua}`
 }
 
@@ -448,8 +448,8 @@ function linhasDe(texto: string, alvo: string): number[] {
 }
 
 export function trocaNoTexto(texto: string, trocar: string, por: string, todas = false) {
-  if (!trocar) throw new Error('diga o trecho a trocar, como está no arquivo')
-  if (trocar === por) throw new Error('o trecho novo é igual ao antigo')
+  if (!trocar) throw new Error('say the snippet to replace, as it is in the file')
+  if (trocar === por) throw new Error('the new snippet is the same as the old one')
   let antigo = trocar
   let novo = por
   if (!texto.includes(antigo) && texto.includes('\r\n')) {
@@ -459,11 +459,11 @@ export function trocaNoTexto(texto: string, trocar: string, por: string, todas =
   const onde = linhasDe(texto, antigo)
   if (!onde.length)
     throw new Error(
-      'o trecho não está no arquivo: copie-o exatamente como está (espaços e quebras de linha), lendo o arquivo com ler_arquivo ou achando com buscar_no_codigo',
+      'the snippet is not in the file: copy it exactly as it is (spaces and line breaks), reading the file with ler_arquivo or finding it with buscar_no_codigo',
     )
   if (onde.length > 1 && !todas)
     throw new Error(
-      `o trecho aparece ${onde.length} vezes (linhas ${onde.slice(0, 10).join(', ')}): inclua mais linhas em volta para ele ficar único, ou use todas para trocar todos`,
+      `the snippet appears ${onde.length} times (lines ${onde.slice(0, 10).join(', ')}): include more surrounding lines to make it unique, or use todas to replace all`,
     )
   return {
     texto: todas ? texto.split(antigo).join(novo) : texto.replace(antigo, () => novo),

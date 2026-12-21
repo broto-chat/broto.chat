@@ -1,3 +1,4 @@
+import { localeDaTela } from '@broto/tipos'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { useT } from '../../comum/i18n'
@@ -25,7 +26,7 @@ export function ClaudeSecao() {
   const gera = async () => {
     setErro('')
     try {
-      const { token } = await api.criaToken(`Claude ${new Date().toLocaleDateString('pt-BR')}`)
+      const { token } = await api.criaToken(`Claude ${new Date().toLocaleDateString(localeDaTela())}`)
       setEndereco(`${publico}/api/mcp/pessoa/${token}`)
     } catch (e) {
       setErro((e as Error).message)

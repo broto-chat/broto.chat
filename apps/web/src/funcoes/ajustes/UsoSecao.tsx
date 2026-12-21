@@ -1,4 +1,4 @@
-import { custo, type Evento, temPreco } from '@broto/tipos'
+import { custo, type Evento, localeDaTela, temPreco } from '@broto/tipos'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { recarrega, useEstado } from '../../cliente/store'
@@ -181,7 +181,7 @@ export function PrecosProprios() {
 
 export const curto = (n: number) =>
   n >= 1_000_000
-    ? `${(n / 1_000_000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mi`
+    ? `${(n / 1_000_000).toLocaleString(localeDaTela(), { maximumFractionDigits: 1 })} mi`
     : n >= 1000
       ? `${Math.round(n / 1000)} mil`
       : String(n)
@@ -190,7 +190,7 @@ export const rotuloDia = (d?: string) => {
   if (!d) return ''
   const [a, m, dia] = d.split('-').map(Number)
   return new Date(a ?? 0, (m ?? 1) - 1, dia ?? 1)
-    .toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' })
+    .toLocaleDateString(localeDaTela(), { day: 'numeric', month: 'short' })
     .replace(' de ', ' ')
     .replace('.', '')
 }

@@ -1,4 +1,5 @@
 import type { AlcanceApp, EstadoComputador, PonteApp } from '@broto/tipos'
+import { localeDaTela } from '@broto/tipos'
 import { useCallback, useState } from 'react'
 import { api } from '../../cliente/api'
 import { useEstado, usePode } from '../../cliente/store'
@@ -670,7 +671,7 @@ function Servidor({ e, pc }: { e: EstadoComputador; pc: Ponte }) {
           {e.copias.lista.slice(0, 7).map((c) => (
             <Linha
               key={c.caminho}
-              titulo={new Date(c.em).toLocaleString('pt-BR')}
+              titulo={new Date(c.em).toLocaleString(localeDaTela())}
               texto={`${(c.bytes / 1024 / 1024).toFixed(1)} MB`}
             >
               <Botao

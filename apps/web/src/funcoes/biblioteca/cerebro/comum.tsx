@@ -1,4 +1,4 @@
-import type { PaginaWiki, TipoNota } from '@broto/tipos'
+import { localeDaTela, type PaginaWiki, type TipoNota } from '@broto/tipos'
 import { corAgente } from '@broto/tokens'
 import type { ReactNode } from 'react'
 import { type Chave, t, useT } from '../../../comum/i18n'
@@ -7,7 +7,7 @@ import { Icone } from '../../../primitivas/Icone'
 export const ordena = (x: PaginaWiki, y: PaginaWiki) =>
   Number(y.fixada) - Number(x.fixada) || y.atualizadoEm - x.atualizadoEm
 
-export const fmt = new Intl.NumberFormat('pt-BR')
+export const fmt = { format: (n: number) => new Intl.NumberFormat(localeDaTela()).format(n) }
 export const limpa = (s: string) =>
   s
     .replace(/\[\[([^\]|]+)(\|[^\]]*)?\]\]/g, '$1')

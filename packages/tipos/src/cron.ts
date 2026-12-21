@@ -1,3 +1,5 @@
+import { traduz } from './i18n'
+
 type Campo = Set<number>
 
 const LIMITES: [number, number][] = [
@@ -13,7 +15,7 @@ function campo(txt: string, [min, max]: [number, number]): Campo {
   for (const parte of txt.split(',')) {
     const [faixa, passoTxt] = parte.split('/')
     const passo = passoTxt ? Number(passoTxt) : 1
-    if (!Number.isInteger(passo) || passo < 1) throw new Error(`passo inválido: ${parte}`)
+    if (!Number.isInteger(passo) || passo < 1) throw new Error(`invalid step: ${parte}`)
     let ini = min
     let fim = max
     if (faixa && faixa !== '*') {
@@ -31,7 +33,7 @@ function campo(txt: string, [min, max]: [number, number]): Campo {
 
 export function interpreta(expr: string): Campo[] {
   const partes = expr.trim().split(/\s+/)
-  if (partes.length !== 5) throw new Error('use 5 campos: minuto hora dia mês dia-da-semana')
+  if (partes.length !== 5) throw new Error('use 5 fields: minute hour day month day-of-week')
   return partes.map((p, i) => campo(p, LIMITES[i] as [number, number]))
 }
 
@@ -93,7 +95,7 @@ export function proxima(expr: string, depois: number, fuso = 'UTC'): number {
     if (min.has(p.minuto)) return t
     t += 60_000
   }
-  throw new Error('a expressão não dispara no próximo ano')
+  throw new Error('the expression does not fire within the next year')
 }
 
 const LISTA_OU_FAIXA_DE_DIAS = /^[0-7](?:[,-][0-7])+$/
@@ -104,24 +106,28 @@ export function descreve(expr: string): string {
   const [m, h, d, mes, s] = p
   const hora =
     /^\d+$/.test(h ?? '') && /^\d+$/.test(m ?? '') ? `${h?.padStart(2, '0')}:${m?.padStart(2, '0')}` : null
-  if (m?.startsWith('*/') && h === '*') return `a cada ${m.slice(2)} min`
-  if (m === '0' && h === '*') return 'a cada hora'
-  if (!hora) return 'num horário personalizado'
-  if (d === '*' && mes === '*' && s === '*') return `todo dia às ${hora}`
-  if (d === '*' && mes === '*' && s === '1-5') return `de segunda a sexta às ${hora}`
-  const nomes = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
-  if (d === '*' && mes === '*' && /^\d$/.test(s ?? '')) return `toda ${nomes[Number(s) % 7]} às ${hora}`
-  if (/^\d+$/.test(d ?? '') && mes === '*' && s === '*') return `todo dia ${d} às ${hora}`
-  if (d === '*' && mes === '*' && s === '0,6') return `nos fins de semana às ${hora}`
+  if (m?.startsWith('*/') && h === '*') return traduz('cron.everyMin', { n: m.slice(2) })
+  if (m === '0' && h === '*') return traduz('cron.hourly')
+  if (!hora) return traduz('cron.custom')
+  if (d === '*' && mes === '*' && s === '*') return traduz('cron.daily', { time: hora })
+  if (d === '*' && mes === '*' && s === '1-5') return traduz('cron.weekdays', { time: hora })
+  if (d === '*' && mes === '*' && /^\d$/.test(s ?? ''))
+    return traduz('cron.weekly', { day: traduz(`cron.day.${Number(s) % 7}`), time: hora })
+  if (/^\d+$/.test(d ?? '') && mes === '*' && s === '*')
+    return traduz('cron.monthly', { day: d ?? '', time: hora })
+  if (d === '*' && mes === '*' && s === '0,6') return traduz('cron.weekends', { time: hora })
   if (d === '*' && mes === '*' && LISTA_OU_FAIXA_DE_DIAS.test(s ?? '')) {
     const dias = new Set<number>()
     for (const parte of (s ?? '').split(',')) {
       const [a, b] = parte.split('-').map(Number)
       for (let i = a ?? 0; i <= (b ?? a ?? 0); i++) dias.add(i % 7)
     }
-    const lista = [...dias].sort((x, y) => ((x + 6) % 7) - ((y + 6) % 7)).map((i) => `${nomes[i]}s`)
-    const juntos = lista.length > 1 ? `${lista.slice(0, -1).join(', ')} e ${lista.at(-1)}` : (lista[0] ?? '')
-    return `${juntos}, às ${hora}`
+    const lista = [...dias].sort((x, y) => ((x + 6) % 7) - ((y + 6) % 7)).map((i) => traduz(`cron.days.${i}`))
+    const juntos =
+      lista.length > 1
+        ? traduz('cron.listAnd', { head: lista.slice(0, -1).join(', '), last: lista.at(-1) ?? '' })
+        : (lista[0] ?? '')
+    return traduz('cron.list', { list: juntos, time: hora })
   }
-  return 'num horário personalizado'
+  return traduz('cron.custom')
 }

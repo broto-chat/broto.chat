@@ -104,7 +104,7 @@ describe('verificaProjeto', () => {
     const v = await verificaProjeto(rodar, dir, true)
     expect(v.ok).toBe(false)
     expect(v.portoes.map((p) => [p.nome, p.ok])).toEqual([['ambiente', false]])
-    expect(textoDaVerificacao(v, 1)).toContain('o instala de jq falhou')
+    expect(textoDaVerificacao(v, 1)).toContain('the instala of jq failed')
     expect(sh('test -f rodou', dir).codigo).toBe(1)
   })
 
@@ -155,7 +155,7 @@ describe('verificaProjeto', () => {
     expect(textoDaVerificacao(v1, 1)).toContain('Até 31/03/2027 é aviso')
     const depois = await verificaProjeto(rodar, semExemplo, false, Date.parse('2027-04-01T00:00:00-03:00'))
     expect(depois.ok).toBe(false)
-    expect(depois.errosDoContrato[0]).toContain('faltam os exemplos')
+    expect(depois.errosDoContrato[0]).toContain('missing the exemplos')
 
     const comExemplo = (casa: string[]) => ({
       ...contrato('true'),
@@ -182,7 +182,7 @@ describe('verificaProjeto', () => {
       false,
     )
     expect(ruim.ok).toBe(false)
-    expect(ruim.falhasDosExemplos).toEqual(['regra sem-espaco: o exemplo "ab" deveria ser pego e não é'])
+    expect(ruim.falhasDosExemplos).toEqual(['rule sem-espaco: the example "ab" should be caught and is not'])
     expect(textoDaVerificacao(ruim, 1)).toContain('não provam o que dizem')
   })
 
@@ -216,7 +216,7 @@ describe('verificaProjeto', () => {
       { regra: 'arquivo-grande', arquivo: 'src/a.ts', antes: 5, agora: 6 },
       { regra: 'arquivo-grande', arquivo: 'src/b.ts', antes: 0, agora: 4 },
     ])
-    expect(v.relatorioRegras).toContain('4 linhas (limite 3)')
+    expect(v.relatorioRegras).toContain('4 lines (limit 3)')
   })
 
   test('contrato inválido não passa', async () => {
@@ -449,7 +449,7 @@ describe('correção vira regra', () => {
       })
     await expect(pede()).rejects.toThrow('exemplos.casa')
     await expect(pede({ casa: ['x()', 'y()'], naoCasa: ['x'] })).rejects.toThrow(
-      'o exemplo "y()" deveria ser pego e não é',
+      'the example "y()" should be caught and is not',
     )
     expect(sh('git status --porcelain', dir).saida.trim()).toBe('')
   })
@@ -468,7 +468,7 @@ describe('correção vira regra', () => {
         exemplos,
       })
     await expect(pede({ casa: ['10'], naoCasa: ['20'] })).rejects.toThrow(
-      'o exemplo "10 linhas" deveria ser pego',
+      'the example "10 lines" should be caught',
     )
     await expect(pede({ casa: [21], naoCasa: [20] }, 'muitas')).rejects.toThrow('limite')
     expect(sh('git status --porcelain', dir).saida.trim()).toBe('')
@@ -639,7 +639,7 @@ describe('juntar sozinho só com o que o GitHub diz', () => {
 
   test('nível 0 no ramo principal: o agente não junta', async () => {
     projeto('nivel0', 0, 12)
-    expect(await junta('nivel0')).toContain('quem junta é a pessoa')
+    expect(await junta('nivel0')).toContain('the person is who merges')
   })
 
   test('nível 3 com laço provado: junta; e o contrato que passou vira prova da tarefa', async () => {
@@ -724,7 +724,7 @@ describe('juntar sozinho só com o que o GitHub diz', () => {
     contratoNoClone(dir, 1)
     await verifica('nivel1', 5)
     expect(String(await verificaPr(ctxBia, copiaDaBia('nivel1')))).toContain('você aprovou')
-    expect(await junta('nivel1')).toContain('quem junta é a pessoa')
+    expect(await junta('nivel1')).toContain('the person is who merges')
   })
 
   test('contrato.verificado carrega quem verificou e em que papel', async () => {
@@ -759,7 +759,7 @@ describe('juntar sozinho só com o que o GitHub diz', () => {
       dir,
     )
     await verifica('forja', 5)
-    expect(await junta('forja')).toContain('nível 0')
+    expect(await junta('forja')).toContain('level 0')
     // e troca o origin por um remoto local que ele controla
     const falso = join(pasta, 'forja-falso.git')
     sh(
@@ -773,7 +773,7 @@ describe('juntar sozinho só com o que o GitHub diz', () => {
     const dir = projeto('sobe', 0, 12)
     contratoNoClone(dir, 3)
     await verifica('sobe', 5)
-    expect(await junta('sobe')).toContain('nível 0')
+    expect(await junta('sobe')).toContain('level 0')
   })
 
   test('com muitas reversões no principal, não junta', async () => {
@@ -787,7 +787,7 @@ describe('juntar sozinho só com o que o GitHub diz', () => {
     })
     contratoNoClone(dir, 3)
     await verifica('reverte', 5)
-    expect(await junta('reverte')).toContain('revertidas')
+    expect(await junta('reverte')).toContain('reverted')
   })
 
   for (const arquivo of [

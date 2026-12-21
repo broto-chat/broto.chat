@@ -43,7 +43,7 @@ export function Leitura({
   const setor = painel?.setores.find((s) => s.id === nota.setorId)
   const saem = linksDe(nota.corpo)
   const mencionam = notas.filter((p) => p.id !== nota.id && linksDe(p.corpo).includes(nota.slug))
-  const secoes = secoesDe(nota.corpo).filter((s) => s.titulo !== 'Abertura')
+  const secoes = secoesDe(nota.corpo).filter((s) => s.titulo !== t('brain.opening'))
   const faltam = tipo.secoes.filter(
     (s) => !secoes.some((x) => x.titulo.toLowerCase() === s.titulo.toLowerCase()),
   )

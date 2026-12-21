@@ -1,4 +1,5 @@
 import type { Id } from './id'
+import { comTextos } from './textosLazy'
 
 export interface Memoria {
   id: Id
@@ -58,46 +59,52 @@ export interface PropostaNota {
 }
 
 export const HABILIDADES_PRONTAS: Pick<Habilidade, 'nome' | 'titulo' | 'descricao' | 'instrucao'>[] = [
-  {
-    nome: 'o-que-ha-de-novo',
-    titulo: 'O que há de novo',
-    descricao: 'Resumo do que o time fez nas últimas 24 horas',
-    instrucao:
-      '1. Comece pelo que espera a pessoa (aprovações, perguntas).\n2. Depois, o que cada agente terminou, em uma linha cada.\n3. Termine com o que está em andamento e quando deve acabar.',
-  },
-  {
-    nome: 'ata',
-    titulo: 'Ata de reunião',
-    descricao: 'Decisões, responsáveis e próximos passos',
-    instrucao:
-      '1. Leia a conversa ou as notas indicadas.\n2. Escreva ata.md com: Decisões, Responsáveis (quem faz o quê até quando) e Pendências.\n3. Entregue o arquivo.',
-  },
-  {
-    nome: 'plano-da-semana',
-    titulo: 'Plano da semana',
-    descricao: 'Organiza as tarefas abertas em dias',
-    instrucao:
-      '1. Veja as tarefas a fazer e em andamento.\n2. Distribua de segunda a sexta, no máximo 3 por dia, o mais importante primeiro.\n3. Escreva plano-da-semana.md e entregue.',
-  },
-  {
-    nome: 'revisar-texto',
-    titulo: 'Revisar texto',
-    descricao: 'Corrige, encurta e mantém o tom',
-    instrucao:
-      '1. Corrija ortografia e gramática.\n2. Corte o que repete; frases curtas.\n3. Mantenha o tom de quem escreveu.\n4. Devolva o texto revisado e, embaixo, a lista do que mudou.',
-  },
-  {
-    nome: 'pesquisa-rapida',
-    titulo: 'Pesquisa rápida',
-    descricao: 'Três a cinco fontes, com links, fato separado de opinião',
-    instrucao:
-      '1. Busque de 3 a 5 fontes recentes.\n2. Para cada uma: o que diz, em uma linha, e o link.\n3. Separe fatos de opiniões.\n4. Termine com a conclusão em duas frases.',
-  },
-  {
-    nome: 'responder-cliente',
-    titulo: 'Responder cliente',
-    descricao: 'Rascunho de resposta educada e direta',
-    instrucao:
-      '1. Entenda o pedido do cliente.\n2. Escreva um rascunho curto: agradecimento, resposta, próximo passo.\n3. Não envie: deixe o rascunho para a pessoa aprovar.',
-  },
+  comTextos(
+    { nome: 'o-que-ha-de-novo' },
+    {
+      titulo: 'skills.ready.whatsNew.title',
+      descricao: 'skills.ready.whatsNew.description',
+      instrucao: 'skills.ready.whatsNew.instructions',
+    },
+  ),
+  comTextos(
+    { nome: 'ata' },
+    {
+      titulo: 'skills.ready.minutes.title',
+      descricao: 'skills.ready.minutes.description',
+      instrucao: 'skills.ready.minutes.instructions',
+    },
+  ),
+  comTextos(
+    { nome: 'plano-da-semana' },
+    {
+      titulo: 'skills.ready.weekPlan.title',
+      descricao: 'skills.ready.weekPlan.description',
+      instrucao: 'skills.ready.weekPlan.instructions',
+    },
+  ),
+  comTextos(
+    { nome: 'revisar-texto' },
+    {
+      titulo: 'skills.ready.proofread.title',
+      descricao: 'skills.ready.proofread.description',
+      instrucao: 'skills.ready.proofread.instructions',
+    },
+  ),
+  comTextos(
+    { nome: 'pesquisa-rapida' },
+    {
+      titulo: 'skills.ready.research.title',
+      descricao: 'skills.ready.research.description',
+      instrucao: 'skills.ready.research.instructions',
+    },
+  ),
+  comTextos(
+    { nome: 'responder-cliente' },
+    {
+      titulo: 'skills.ready.replyCustomer.title',
+      descricao: 'skills.ready.replyCustomer.description',
+      instrucao: 'skills.ready.replyCustomer.instructions',
+    },
+  ),
 ]

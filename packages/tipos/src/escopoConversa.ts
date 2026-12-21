@@ -2,6 +2,7 @@ import type { Agente } from './agente'
 import type { Acesso } from './ferramentas'
 import { acessoEfetivo, GRUPOS_FERRAMENTAS } from './ferramentas'
 import type { Id } from './id'
+import { registroTraduzido } from './registroTraduzido'
 
 const ORDEM: Record<Acesso, number> = { nenhum: 0, ler: 1, escrever: 2 }
 
@@ -29,11 +30,11 @@ export interface EscopoConversa {
   restrito: boolean
 }
 
-export const TEXTO_MOTIVO: Record<MotivoNaoPode, string> = {
-  'desligado-no-agente': 'Desligado no agente',
-  'tirado-na-conversa': 'Tirado nesta conversa',
-  'escopo-ilegivel': 'Não deu para ler o escopo',
-}
+export const TEXTO_MOTIVO: Record<MotivoNaoPode, string> = registroTraduzido({
+  'desligado-no-agente': 'scope.reason.offOnAgent',
+  'tirado-na-conversa': 'scope.reason.removedInChat',
+  'escopo-ilegivel': 'scope.reason.unreadable',
+})
 
 export function podeReduzir(atual: Acesso, novo: Acesso): boolean {
   return ORDEM[novo] < ORDEM[atual]

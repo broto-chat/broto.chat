@@ -44,11 +44,11 @@ describe('desempenho', () => {
     const v = validaCatracaDesempenho(ruim)
     expect(v.ok).toBe(false)
     const erros = v.ok ? [] : v.erros
-    expect(erros).toContain('rodadas é um inteiro de 1 para cima')
-    expect(erros).toContain('medidas.abertura-ms.referencia precisa ser um número positivo')
-    expect(erros).toContain('medidas.abertura-ms.folga é uma fração de 0 a 1')
-    expect(erros).toContain('medidas.digitacao-ms.referencia precisa ser um número positivo')
-    expect(erros).toContain('medidas.outra: medida desconhecida')
+    expect(erros).toContain('rodadas is an integer from 1 up')
+    expect(erros).toContain('medidas.abertura-ms.referencia must be a positive number')
+    expect(erros).toContain('medidas.abertura-ms.folga is a fraction from 0 to 1')
+    expect(erros).toContain('medidas.digitacao-ms.referencia must be a positive number')
+    expect(erros).toContain('medidas.outra: unknown measure')
     const semAlvo = validaCatracaDesempenho({
       ...catraca(),
       abertura: { rota: '/', pronta: { papel: 'botao' } },
@@ -103,10 +103,10 @@ describe('desempenho', () => {
       },
     })
     expect(ruim.ok ? [] : ruim.erros).toEqual([
-      'ambientes.CI: nome em minúsculas, como ci',
-      'ambientes.CI.aviso é true ou false',
-      'ambientes.CI.medidas.abertura-ms.referencia precisa ser um número positivo',
-      'ambientes.CI.medidas.outra: medida desconhecida',
+      'ambientes.CI: lowercase name, like ci',
+      'ambientes.CI.aviso is true or false',
+      'ambientes.CI.medidas.abertura-ms.referencia must be a positive number',
+      'ambientes.CI.medidas.outra: unknown measure',
     ])
   })
 

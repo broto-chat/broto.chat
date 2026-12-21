@@ -10,6 +10,7 @@ import {
   ROTULO_MOTIVO,
   resumoDosAcessos,
   type TipoDoItem,
+  textoDoMotivoDeFora,
 } from '@broto/tipos'
 import { descreve } from '@broto/tipos/cron'
 import { type DragEvent, useMemo, useState } from 'react'
@@ -458,8 +459,8 @@ export function TimeSecao() {
                 {previa.deFora.map((d) => (
                   <li key={`${d.tipo}:${d.rotulo}`} className="linha-ajuste">
                     <div className="item-textos">
-                      <span className="item-nome">{d.rotulo}</span>
-                      <span className="item-sub">{d.motivo}</span>
+                      <span className="item-nome">{textoDoMotivoDeFora(d.rotulo)}</span>
+                      <span className="item-sub">{textoDoMotivoDeFora(d.motivo)}</span>
                     </div>
                   </li>
                 ))}

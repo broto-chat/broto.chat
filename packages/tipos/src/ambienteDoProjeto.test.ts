@@ -36,7 +36,7 @@ describe('ambiente do projeto', () => {
     expect(problemasNoAmbiente({ node: 'lts' })[0]).toContain('ambiente.node')
     expect(problemasNoAmbiente({ node: '22; rm -rf /' })[0]).toContain('ambiente.node')
     expect(problemasNoAmbiente({ preparar: [{ nome: 'meu jq', confere: '', instala: '' }] })).toHaveLength(3)
-    expect(problemasNoAmbiente([])[0]).toContain('objeto')
+    expect(problemasNoAmbiente([])[0]).toContain('object')
   })
 
   test('com o Node certo no PATH, não troca nada', () => {
@@ -62,7 +62,7 @@ describe('ambiente do projeto', () => {
     const passo = { nome: 'marca', confere: 'test -f marca.txt', instala: 'touch marca.txt' }
     const r = roda(scriptDoAmbiente({ preparar: [passo] }), '')
     expect(r.codigo).toBe(0)
-    expect(r.saida).toContain('preparando marca')
+    expect(r.saida).toContain('preparing marca')
     expect(existsSync(join(pasta, 'marca.txt'))).toBe(true)
     expect(roda(scriptDoAmbiente({ preparar: [passo] }), '').saida).not.toContain('preparando')
     const quebrado = roda(
@@ -70,7 +70,7 @@ describe('ambiente do projeto', () => {
       '',
     )
     expect(quebrado.codigo).toBe(5)
-    expect(quebrado.saida).toContain('o confere de nada continua falhando')
+    expect(quebrado.saida).toContain('the confere of nada still fails')
   })
 
   test('o PATH entra antes do comando, com aspas', () => {

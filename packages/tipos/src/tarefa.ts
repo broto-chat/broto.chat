@@ -66,7 +66,7 @@ export function leEstados(texto: string): { transicoes: TransicaoEstado[]; erros
     const doisPontos = resto.indexOf(':')
     const para = (doisPontos >= 0 ? resto.slice(0, doisPontos) : resto).trim()
     const acao = doisPontos >= 0 ? resto.slice(doisPontos + 1).trim() : ''
-    if (!de || !para) erros.push(`linha ${i + 1}: use "origem -> destino: ação"`)
+    if (!de || !para) erros.push(`line ${i + 1}: use "from -> to: action"`)
     else transicoes.push({ de, para, acao })
   })
   return { transicoes, erros }

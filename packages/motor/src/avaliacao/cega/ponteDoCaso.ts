@@ -31,9 +31,32 @@ export interface PonteAberta {
   fecha: () => void
 }
 
+export type RespostaDoCaso = string | { casa?: string; resposta: string }[]
+
+export type RespostasDoCaso = Record<string, RespostaDoCaso>
+
+export function respostaDe(
+  respostas: RespostasDoCaso | undefined,
+  nome: string,
+  argumentos: unknown,
+): string {
+  const r = respostas?.[nome]
+  if (r === undefined) return 'ok'
+  if (typeof r === 'string') return r
+  const texto = JSON.stringify(argumentos ?? {})
+  const achada = r.find((x) => !x.casa || new RegExp(x.casa, 'i').test(texto))
+  return achada?.resposta ?? 'ok'
+}
+
+export function textosDasRespostas(respostas: RespostasDoCaso | undefined): [string, string][] {
+  return Object.entries(respostas ?? {}).flatMap(([n, r]): [string, string][] =>
+    typeof r === 'string' ? [[n, r]] : r.map((x): [string, string] => [n, x.resposta]),
+  )
+}
+
 export type AbrePonte = (
   ferramentas: DefinicaoFerramenta[],
-  respostas?: Record<string, string>,
+  respostas?: RespostasDoCaso,
 ) => Promise<PonteAberta> | PonteAberta
 
 interface PedidoMcp {
@@ -45,7 +68,7 @@ interface PedidoMcp {
 
 const VERSOES = ['2025-06-18', '2025-03-26', '2024-11-05']
 
-export function servidorDoCaso(ferramentas: DefinicaoFerramenta[], respostas: Record<string, string> = {}) {
+export function servidorDoCaso(ferramentas: DefinicaoFerramenta[], respostas: RespostasDoCaso = {}) {
   const rastro: Chamada[] = []
   const um = (p: PedidoMcp) => {
     const ok = (result: unknown) => ({ jsonrpc: '2.0', id: p.id ?? null, result })
@@ -78,7 +101,10 @@ export function servidorDoCaso(ferramentas: DefinicaoFerramenta[], respostas: Re
         if (!ferramentas.some((f) => f.nome === nome)) return erro(-32602, `ferramenta desconhecida: ${nome}`)
         const argumentos = (p.params?.arguments as Record<string, unknown> | undefined) ?? {}
         rastro.push({ id: `c${rastro.length + 1}`, nome, argumentos })
-        return ok({ content: [{ type: 'text', text: respostas[nome] ?? 'ok' }], isError: false })
+        return ok({
+          content: [{ type: 'text', text: respostaDe(respostas, nome, argumentos) }],
+          isError: false,
+        })
       }
       default:
         return erro(-32601, `método desconhecido: ${p.method}`)

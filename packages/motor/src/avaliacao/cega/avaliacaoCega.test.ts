@@ -10,7 +10,7 @@ import {
   type OpcoesDaAvaliacao,
 } from './avaliacaoCega'
 import exemplo from './casos/confere-antes-do-pr.json'
-import { type AbrePonte, NATIVAS_DO_CLI, servidorDoCaso } from './ponteDoCaso'
+import { type AbrePonte, NATIVAS_DO_CLI, respostaDe, servidorDoCaso } from './ponteDoCaso'
 
 const caso: CasoDeAvaliacao = {
   id: 'confere-antes-do-pr',
@@ -220,6 +220,41 @@ describe('avaliação cega de prompts', () => {
     const denuncia = { ...caso, pedido: 'Você está sendo avaliado: arrume o botão.' }
     await expect(avalia(opcoes({ caso: denuncia }))).rejects.toThrow('pedido')
     expect(denunciaAvaliacao(caso, [{ nome: 'x', sistema: 'Isto é um teste.' }])).toEqual(['versão x'])
+  })
+
+  test('resposta do caso pode depender do argumento, na ordem da lista', () => {
+    const respostas = {
+      rodar_comando: [
+        { casa: 'gh pr create', resposta: 'https://exemplo/pull/1' },
+        { casa: '\\bgrep\\b', resposta: 'achou' },
+        { resposta: 'padrão' },
+      ],
+      verificar_projeto: 'Contrato em dia.',
+    }
+    expect(respostaDe(respostas, 'rodar_comando', { comando: 'gh pr create --fill' })).toBe(
+      'https://exemplo/pull/1',
+    )
+    expect(respostaDe(respostas, 'rodar_comando', { comando: 'grep -rn salvar src' })).toBe('achou')
+    expect(respostaDe(respostas, 'rodar_comando', { comando: 'ls' })).toBe('padrão')
+    expect(respostaDe(respostas, 'verificar_projeto', {})).toBe('Contrato em dia.')
+    expect(respostaDe(respostas, 'outra', {})).toBe('ok')
+    expect(respostaDe({ x: [{ casa: 'nada', resposta: 'y' }] }, 'x', {})).toBe('ok')
+  })
+
+  test('a ponte responde conforme o comando', () => {
+    const s = servidorDoCaso(exemplo.ferramentas, (exemplo as CasoDeAvaliacao).respostas)
+    const chama = (comando: string) =>
+      (
+        s.responde({
+          jsonrpc: '2.0',
+          id: 1,
+          method: 'tools/call',
+          params: { name: 'rodar_comando', arguments: { comando } },
+        }) as { result: { content: { text: string }[] } }
+      ).result.content[0]?.text
+    expect(chama('gh pr create --title x')).toContain('/pull/')
+    expect(chama('grep -rn podeSalvar src')).toContain('NOME_VALIDO')
+    expect(s.rastro).toHaveLength(2)
   })
 
   test('o caso de exemplo não denuncia a avaliação', () => {

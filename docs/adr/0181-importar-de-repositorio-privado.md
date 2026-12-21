@@ -1,30 +1,31 @@
-# 0181. Importar de repositório privado pelo app do GitHub do time
+# 0181. Import from a private repository through the team's GitHub app
 
-- Status: aceito
-- Data: 2026-12-17
-- Relacionados: 0101 (habilidades por link do GitHub), 0108 (trazer agentes do Claude Code)
+- Status: accepted
+- Date: 2026-12-17
+- Related: 0101 (skills by GitHub link), 0108 (bringing agents from Claude Code)
 
-## Contexto
+## Context
 
-As habilidades por link (0101) e o time do Claude Code por link (0108) liam só repositório público,
-sem token. As skills e os subagentes de um time costumam morar no repositório privado da empresa, e
-o app do GitHub ligado ao time já alcança esse repositório. A saída era escolher a pasta no
-computador, que só funciona para quem tem o projeto clonado.
+Skills by link (0101) and the Claude Code team by link (0108) read only public repositories, without a
+token. A team's skills and subagents usually live in the company's private repository, and the GitHub
+app linked to the team already reaches that repository. The alternative was to pick the folder on the
+computer, which only works for whoever has the project cloned.
 
-## Decisão
+## Decision
 
-1. **Primeiro sem token.** A leitura começa anônima, como antes. Repositório público continua sem
-   gastar nem expor credencial nenhuma.
-2. **Com o token do time só quando precisa.** Se o GitHub responde 404 (o que ele responde a um
-   repositório privado sem conta) ou corta pela cota, o servidor tenta de novo com o token do GitHub
-   ligado ao time (`tokenGithubDoTime`: app do GitHub, token ou OAuth de uma conexão oficial). O
-   token vai só para `api.github.com` e `raw.githubusercontent.com`, e o link continua sem escolher
-   o host.
-3. **A prévia diz.** A resposta traz `comAppDoGithub`, e a tela avisa "lido com o app do GitHub do
-   time". Sem acesso, o erro diz para ligar o app ao time ou dar a ele acesso ao repositório.
+1. **Tokenless first.** Reading starts anonymous, as before. A public repository still spends and
+   exposes no credential at all.
+2. **With the team's token only when needed.** If GitHub answers 404 (which it answers for a private
+   repository without an account) or cuts off by quota, the server tries again with the GitHub token
+   linked to the team (`tokenGithubDoTime`: GitHub app, token or OAuth of an official connection). The
+   token goes only to `api.github.com` and `raw.githubusercontent.com`, and the link still does not
+   choose the host.
+3. **The preview says so.** The response carries `comAppDoGithub`, and the screen shows "read with the
+   team's GitHub app". Without access, the error says to link the app to the team or give it access to
+   the repository.
 
-## Consequências
+## Consequences
 
-- Quem pode importar habilidades lê o que o GitHub do time alcança, só pelos caminhos de skills e
-  de `.claude/`. É o mesmo alcance que os agentes com o GitHub liberado já têm.
-- Um link errado para um repositório público inexistente gasta uma consulta a mais, com token.
+- Whoever can import skills reads what the team's GitHub reaches, only through the skills paths and
+  `.claude/`. It is the same reach that agents with GitHub enabled already have.
+- A wrong link to a nonexistent public repository costs one extra query, with a token.

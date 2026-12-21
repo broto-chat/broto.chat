@@ -1,27 +1,29 @@
-# 0166. Lista lateral agrupada por setor, tipo ou atividade
+# 0166. Sidebar list grouped by sector, type or activity
 
-- Status: aceito
-- Data: 2026-12-17
+- Status: accepted
+- Date: 2026-12-17
 
-## Contexto
+## Context
 
-A lista lateral misturava agentes e canais numa fila só, por atividade. Com mais agentes e
-setores, ficou difícil achar quem é de qual área e separar conversa direta de canal.
+The sidebar list mixed agents and channels in a single queue, ordered by activity. With more agents
+and sectors, it became hard to find who belongs to which area and to tell direct chats from channels.
 
-## Decisão
+## Decision
 
-- A lista ganha "Agrupar por": Setor, Tipo (agentes e canais) ou Atividade (a fila de antes).
-  A escolha e os grupos recolhidos ficam guardados no navegador. As fixadas seguem no topo,
-  fora dos grupos.
-- Canal não tem setor no banco. O setor dele é deduzido dos agentes do canal: quando todos são
-  do mesmo setor, o canal entra nele; senão, vai para "Todo o time". Assim nada muda no banco
-  nem na API, e o canal acompanha quando um agente troca de setor.
-- O agrupamento respeita o escopo da pessoa. O painel já chega filtrado (setores e agentes que
-  ela vê), e a opção Setor só aparece para quem vê agentes de dois setores ou mais. Quem só vê o
-  próprio setor, ou só os seus agentes, fica com Tipo e Atividade. Agente fora do escopo não
-  conta para decidir o setor de um canal.
+- The list gets a "Group by" option: Sector, Type (agents and channels) or Activity (the previous
+  queue). The choice and the collapsed groups are stored in the browser. Pinned items stay at the
+  top, outside the groups.
+- A channel has no sector in the database. Its sector is derived from the channel's agents: when all
+  of them belong to the same sector, the channel goes into it; otherwise it goes to "Whole team".
+  This way nothing changes in the database or the API, and the channel follows when an agent changes
+  sector.
+- Grouping respects the person's scope. The panel already arrives filtered (the sectors and agents
+  they can see), and the Sector option only appears for people who see agents from two or more
+  sectors. Someone who only sees their own sector, or only their own agents, gets Type and Activity.
+  An agent outside the scope does not count when deciding a channel's sector.
 
-## Consequências
+## Consequences
 
-- Um canal com agentes de setores diferentes fica em "Todo o time", mesmo sendo de uma área.
-  Se isso incomodar, o próximo passo é um setor próprio do canal, gravado no banco.
+- A channel with agents from different sectors lands in "Whole team", even if it belongs to one area.
+  If that becomes a problem, the next step is a sector of its own for the channel, stored in the
+  database.

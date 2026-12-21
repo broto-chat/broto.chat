@@ -1,19 +1,19 @@
-# 0192. Tamanho do notch
+# 0192. Notch size
 
-Data: 18/12/2026 · Estado: aceito (segue as ADRs 0105, 0124 e 0130)
+Date: 12/18/2026 · Status: accepted (follows ADRs 0105, 0124 and 0130)
 
-## Contexto
+## Context
 
-A ilha aberta do notch tinha largura fixa (660 pt no Mac, 660 px na janela do Windows). Quem lê muito no notch queria mais espaço, e em tela pequena a ilha cobria demais.
+The open notch island had a fixed width (660 pt on Mac, 660 px in the Windows window). Whoever reads a lot in the notch wanted more room, and on a small screen the island covered too much.
 
-## Decisão
+## Decision
 
-- **Tamanho do notch** em Ajustes › Este computador: Menor (90%), Padrão e Maior (115%). Muda só a largura da ilha aberta. Recolhida, aviso e altura ficam iguais, e a página do notch, que já se ajusta à área, só ganha ou perde espaço. Sem zoom, para as coordenadas da página e do ajudante continuarem as mesmas.
-- **Protocolo v1:** `prefs` ganha `escala` opcional, entre 0,8 e 1,3; sem ela, vale 1. Os dois lados (Swift e TypeScript) leem os mesmos exemplos.
-- O app manda o `prefs` junto com as telas: ao ligar o notch e a cada mudança.
-- **Windows:** a janela transparente passa de 700 para 900 px de largura, para caber a ilha maior. Fora da ilha o clique continua atravessando.
+- **Notch size** in Settings › This computer: Smaller (90%), Default and Larger (115%). It changes only the width of the open island. Collapsed, notice and height stay the same, and the notch page, which already adjusts to the area, just gains or loses room. No zoom, so the coordinates of the page and the helper stay the same.
+- **Protocol v1:** `prefs` gains an optional `escala`, between 0.8 and 1.3; without it, 1 applies. Both sides (Swift and TypeScript) read the same examples.
+- The app sends the `prefs` along with the screens: when turning the notch on and at each change.
+- **Windows:** the transparent window goes from 700 to 900 px wide, to fit the larger island. Outside the island the click still passes through.
 
-## Consequências
+## Consequences
 
-- Uma escolha por computador (fica no config do app), não por pessoa.
-- Para mudar a altura um dia, a página precisa saber da escala; por isso ela ficou de fora agora.
+- One choice per computer (kept in the app config), not per person.
+- To change the height one day, the page needs to know the scale; that is why it was left out for now.

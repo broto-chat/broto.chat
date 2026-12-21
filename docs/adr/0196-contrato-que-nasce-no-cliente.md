@@ -1,54 +1,54 @@
-# 0196. Contrato que nasce num projeto de cliente já vem com as regras de qualquer base
+# 0196. A contract born in a client project already comes with the rules of any codebase
 
-- Status: aceito
-- Data: 2026-12-21
-- Relacionados: 0087 (contrato do projeto), 0091 (correção vira regra), 0159 (forma do código)
+- Status: accepted
+- Date: 2026-12-21
+- Related: 0087 (project contract), 0091 (a fix becomes a rule), 0159 (shape of the code)
 
-## Contexto
+## Context
 
-Num projeto de cliente, o `broto.json` nasce quando um agente usa `adicionar_regra` pela primeira
-vez (ADR 0091). Até aqui ele nascia vazio, só com a regra pedida. O que deixou o broto.chat
-confiável para muitos agentes (sem `any`, sem checagem desligada, sem `setTimeout` com 0, sem TODO
-solto, sem `console.log` solto, sem comentário novo) vale em qualquer base de código, e o cliente
-precisaria descobrir cada uma sozinho, uma correção por vez.
+In a client project, `broto.json` is born when an agent uses `adicionar_regra` for the first
+time (ADR 0091). Until now it was born empty, with only the requested rule. What made broto.chat
+trustworthy for many agents (no `any`, no disabled checks, no `setTimeout` with 0, no loose TODO,
+no loose `console.log`, no new comment) holds in any codebase, and the client
+would have to discover each one alone, one fix at a time.
 
-## Decisão
+## Decision
 
-1. **O contrato nasce com as regras de qualquer base.** Quando `adicionar_regra` cria o `broto.json`,
-   ele já traz, além da regra pedida, as regras de `regrasIniciais` (`packages/tipos/src/contratoInicial.ts`),
-   cada uma com padrão, arquivos, mensagem de como corrigir e exemplos. Contrato que já existe não muda.
-2. **Adaptadas à linguagem do projeto.** O motor lista as extensões dos arquivos do repositório
-   (`git ls-files`, versionados e ainda fora do git) e só entra a regra que entende aquela linguagem:
-   - TypeScript: as seis (`sem-any`, `checagem-desligada`, `timer-zero`, `console-solto`,
+1. **The contract is born with the rules of any codebase.** When `adicionar_regra` creates `broto.json`,
+   it already brings, besides the requested rule, the rules of `regrasIniciais` (`packages/tipos/src/contratoInicial.ts`),
+   each with pattern, files, a message on how to fix and examples. A contract that already exists does not change.
+2. **Adapted to the project's language.** The engine lists the file extensions of the repository
+   (`git ls-files`, versioned and not yet in git) and only the rule that understands that language goes in:
+   - TypeScript: all six (`sem-any`, `checagem-desligada`, `timer-zero`, `console-solto`,
      `todo-sem-dono`, `sem-comentario`).
-   - JavaScript: as mesmas, sem `sem-any`.
-   - Python, Ruby e Go: `checagem-desligada` (com `type: ignore`, `noqa`, `pylint: disable`,
-     `rubocop:disable` e `nolint`) e `todo-sem-dono`.
-   - Rust, Java, Kotlin, Swift, C#, C, C++, Scala, Dart e PHP: `todo-sem-dono`.
+   - JavaScript: the same, without `sem-any`.
+   - Python, Ruby and Go: `checagem-desligada` (with `type: ignore`, `noqa`, `pylint: disable`,
+     `rubocop:disable` and `nolint`) and `todo-sem-dono`.
+   - Rust, Java, Kotlin, Swift, C#, C, C++, Scala, Dart and PHP: `todo-sem-dono`.
 
-   Testes ficam fora das regras de forma (`*.test.*`, `*.spec.*`, `*_test.*`, `test_*.py`), e
-   `console-solto` deixa de fora `scripts/` e `bin/`, onde imprimir é o trabalho. Nas outras
-   linguagens, `sem-comentario` não entra de saída: diretivas como `//go:build`, `#!` e `# -*- coding`
-   são comentário para a regex e não para o compilador. O agente acrescenta a regra da linguagem com
-   `adicionar_regra`, com exemplos que cubram as diretivas, quando a pessoa pedir.
-3. **Não quebra o projeto no primeiro dia.** Toda regra que nasce entra com a catraca adotando o que
-   já existe, como `--adotar` (0087): só caso novo barra, e arquivo novo começa do zero. Antes de
-   gravar, o motor roda a prova dos exemplos de cada regra no git do agente; a que não prova o que
-   diz ali (um git com outra regex) fica de fora, e o agente recebe quais. Nenhum portão nasce: o
-   broto não adivinha como o projeto testa.
-4. **Automático ao nascer, aprovado no PR.** A alternativa era o agente oferecer as regras e a
-   pessoa aprovar antes. Escolhemos automático porque o nascimento do contrato já é uma decisão da
-   pessoa (ela pediu para virar regra, e `adicionar_regra` tem risco alto), porque o contrato e a
-   catraca chegam num PR que a pessoa revisa (nos níveis 0 e 1 quem junta é ela, e arquivo de
-   contrato nunca junta sozinho, 0092), e porque com a catraca nada que já existe quebra. Oferecer
-   seria mais uma pergunta, com resposta quase sempre sim, e agentes tendem a pular a oferta. O
-   agente diz na resposta quais regras vieram e quantos casos antigos foram adotados; tirar uma é
-   apagar a regra no PR.
+   Tests stay out of the shape rules (`*.test.*`, `*.spec.*`, `*_test.*`, `test_*.py`), and
+   `console-solto` leaves out `scripts/` and `bin/`, where printing is the job. In the other
+   languages, `sem-comentario` does not go in by default: directives such as `//go:build`, `#!` and `# -*- coding`
+   are a comment to the regex and not to the compiler. The agent adds the language's rule with
+   `adicionar_regra`, with examples that cover the directives, when the person asks.
+3. **It does not break the project on day one.** Every rule that is born enters with the ratchet adopting what
+   already exists, like `--adotar` (0087): only a new case blocks, and a new file starts from zero. Before
+   writing, the engine runs the proof of each rule's examples in the agent's git; one that does not prove what
+   it says there (a git with another regex) stays out, and the agent is told which. No gate is born: Broto
+   does not guess how the project tests.
+4. **Automatic at birth, approved in the PR.** The alternative was for the agent to offer the rules and the
+   person to approve beforehand. We chose automatic because the birth of the contract is already a decision of the
+   person (they asked to turn it into a rule, and `adicionar_regra` is high risk), because the contract and the
+   ratchet arrive in a PR the person reviews (at levels 0 and 1 they are the one merging, and a contract
+   file never merges by itself, 0092), and because with the ratchet nothing that already exists breaks. Offering
+   would be one more question, with an almost always yes answer, and agents tend to skip the offer. The
+   agent says in the reply which rules came and how many old cases were adopted; removing one is
+   deleting the rule in the PR.
 
-## Consequências
+## Consequences
 
-- O primeiro PR de contrato de um cliente fica maior: seis regras e uma catraca com os casos de hoje.
-- As regras de base e as do broto.chat são parecidas, mas não iguais: as daqui conhecem as pastas
-  do monorepo; as de base conhecem só extensões.
-- Linguagem nova entra em `EXTENSOES` e no molde da regra, com exemplos, e o teste roda a prova de
-  todas no git de verdade.
+- The first contract PR of a client gets bigger: six rules and a ratchet with today's cases.
+- The base rules and broto.chat's are similar, but not equal: the ones here know the monorepo's folders;
+  the base ones know only extensions.
+- A new language goes in `EXTENSOES` and in the rule's mold, with examples, and the test runs the proof of
+  all of them in the real git.

@@ -1,39 +1,39 @@
-# 0152. Trocar de servidor pelo login do app
+# 0152. Switching servers from the app login
 
-- Status: aceito
-- Data: 2026-12-17
+- Status: accepted
+- Date: 2026-12-17
 
-## Contexto
+## Context
 
-O app de computador ([ADR 0024](0024-app-de-computador-modos-e-este-computador.md)) roda o broto
-neste computador ou entra num servidor de fora. Para trocar, a pessoa usava "Trocar onde o broto
-roda", que fecha a janela e volta às boas-vindas. Quem alterna entre o próprio computador e a VPS
-do time faz isso toda hora e quer só sair da conta, escolher o lugar e entrar com o login dele.
+The desktop app ([ADR 0024](0024-app-de-computador-modos-e-este-computador.md)) runs broto
+on this computer or connects to an outside server. To switch, the person used "Change where broto
+runs", which closes the window and goes back to the welcome screen. Someone who alternates between their own computer and the team
+VPS does this all the time and just wants to sign out, pick the place and sign in with their login.
 
-## Decisão
+## Decision
 
-**No login, a linha "onde".** Dentro do app, o cartão de entrar mostra onde o login vai entrar
-(Este computador ou o endereço do servidor) e um "Trocar". Abre a lista: este computador, os
-servidores de fora já usados e um campo para outro endereço. Escolher troca na hora: a janela
-carrega o login do outro lado, e cada lado tem as próprias contas.
+**On the login, a "where" line.** Inside the app, the sign-in card shows where the login will go
+(This computer or the server address) and a "Change". It opens the list: this computer, the outside
+servers already used and a field for another address. Picking one switches right away: the window
+loads the login of the other side, and each side has its own accounts.
 
-**Na barra de menu, "Ir para".** A mesma lista, para trocar sem estar no login e para quando o
-servidor de fora ainda não tem a tela nova.
+**In the menu bar, "Go to".** The same list, to switch without being on the login and for when the
+outside server does not have the new screen yet.
 
-**O app lembra os servidores.** O `app.json` ganha `servidores`: os 6 mais recentes, o atual
-primeiro. Quem já estava num servidor de fora o vê na lista sem fazer nada.
+**The app remembers the servers.** `app.json` gets `servidores`: the 6 most recent, the current one
+first. Someone who was already on an outside server sees it in the list without doing anything.
 
-**A troca.** O endereço novo passa pelo `/api/health` (`app: broto.chat`) antes de mudar.
-Indo para fora, o servidor deste computador desliga, como na troca pelas boas-vindas; voltando,
-ele liga de novo com os mesmos dados. Se o outro lado não liga, o app volta para onde estava e o
-login mostra o erro. As máquinas salvas religam depois de cada troca.
+**The switch.** The new address goes through `/api/health` (`app: broto.chat`) before changing.
+Going outside, the server on this computer shuts down, as in the switch from the welcome screen; coming back,
+it starts again with the same data. If the other side does not start, the app goes back to where it was and the
+login shows the error. Saved machines reconnect after each switch.
 
-## Consequências
+## Consequences
 
-- Trocar não apaga dados de nenhum lado nem sai da conta do lado de lá: o cookie é de cada
-  endereço, então voltar pode já cair logado.
-- A linha só aparece no login servido por uma versão que a tem; servidores antigos ficam com o
-  "Ir para" da barra de menu.
-- O pedido de troca vem da página do servidor atual, pela ponte. Um servidor de fora pode mandar
-  o app para outro endereço, mas só para um que responda como broto.chat, e a pessoa vê o
-  endereço na janela.
+- Switching does not delete data on either side nor sign out of the account on the other side: the cookie belongs to each
+  address, so going back may already land signed in.
+- The line only appears on a login served by a version that has it; old servers keep the
+  "Go to" in the menu bar.
+- The switch request comes from the current server's page, through the bridge. An outside server can send the
+  app to another address, but only one that answers as broto.chat, and the person sees the
+  address in the window.

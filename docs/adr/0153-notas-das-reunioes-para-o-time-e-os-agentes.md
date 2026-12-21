@@ -1,41 +1,41 @@
-# 0153. Notas das reuniões para o time e os agentes: próximos passos como dado, mudança com diferença, nomes certos, formatos guardados e o resumo de antes
+# 0153. Meeting notes for the team and the agents: next steps as data, change with a diff, right names, stored formats and the summary from before
 
-Data: 17/12/2026 · Estado: aceito
+Date: 12/17/2026 · Status: accepted
 
-## Contexto
+## Context
 
-As notas da IA eram um texto só:
+The AI notes were a single text:
 
-- os próximos passos não tinham estado, e os agentes não os viam;
-- refazer apagava a versão anterior;
-- pedir "mais curto" exigia editar à mão;
-- nomes que o motor de voz errava ("Lodi" por "Rodi") voltavam em toda reunião;
-- a ligação de uma linha com a transcrição era um palpite por palavras em comum;
-- não havia nada para preparar a próxima reunião com as mesmas pessoas.
+- next steps had no state, and agents did not see them;
+- redoing erased the previous version;
+- asking for "shorter" required editing by hand;
+- names the speech engine got wrong ("Lodi" for "Rodi") came back in every meeting;
+- the link from a line to the transcript was a guess by common words;
+- there was nothing to prepare the next meeting with the same people.
 
-## Decisão
+## Decision
 
-1. **Os próximos passos viram dado** (`reuniao_acoes`). Cada linha "- [ ] Responsável: ação (prazo)" das notas vira uma ação com dono, prazo, feita e tarefa.
-   - A caixinha nas próprias notas marca feito, e o texto acompanha.
-   - **"Virar tarefa"** põe a ação no quadro de tarefas do workspace, onde os agentes veem e podem pegar.
-   - A lista de reuniões mostra os próximos passos em aberto de todas elas.
-   - Refazer ou editar as notas refaz as ações e guarda o feito e a tarefa das que continuam.
-2. **Mudar as notas com a diferença à vista:** "Encurtar", "Mais detalhes" ou um pedido livre. A IA propõe, a tela mostra o que sai e o que entra, e só "Aplicar" muda.
-3. **Nomes certos** (`dicionario_voz`, em IA e uso › Voz):
-   - entram no contexto do motor de voz e no pedido das notas ("corrija o que a transcrição ouviu parecido");
-   - **"Corrigir um nome"** na reunião troca o nome em palavra inteira na transcrição e nas notas, e põe o nome certo no dicionário.
-4. **Cada formato guarda a sua versão** (`reuniao_resumos`): trocar de formato não perde a anterior, e "Outras versões" volta a ela.
-5. **O formato vale pela série da agenda.** Um evento repetido do Google (`recurringEventId`) lembra o formato escolhido na última reunião da série.
-6. **Notas de antes:** as notas que já existem quando a gravação começa ficam guardadas (`notas_inicio`). O pedido separa "antes" de "durante", e o foco é o que mudou. Os "### " da pessoa ficam como assuntos e o negrito dela não some.
-7. **O resumo de antes da reunião:** na agenda, para eventos com outras pessoas.
-   - Vem das notas das reuniões dos últimos 90 dias, até 5: da mesma série, com o mesmo título ou com alguém em comum.
-   - É uma frase de abertura e até três pontos, em JSON. Fica guardado por 1 hora.
-   - Ao gravar aquele evento, ele entra no começo das notas.
-8. **Cada tópico das notas cita o momento** da transcrição, como "[12:30]".
-   - A marca sai do texto e vira um botão com a hora, que abre a transcrição naquela fala.
-   - Sem a marca, segue o palpite por palavras.
+1. **Next steps become data** (`reuniao_acoes`). Each line "- [ ] Owner: action (deadline)" in the notes becomes an action with owner, deadline, done and task.
+   - The checkbox in the notes themselves marks done, and the text follows.
+   - **"Make task"** puts the action on the workspace task board, where agents see it and can pick it up.
+   - The meeting list shows the open next steps from all of them.
+   - Redoing or editing the notes redoes the actions and keeps the done state and the task of those that remain.
+2. **Change the notes with the diff in view:** "Shorten", "More detail" or a free request. The AI proposes, the screen shows what goes out and what comes in, and only "Apply" changes it.
+3. **Right names** (`dicionario_voz`, in AI and usage › Voice):
+   - they go into the speech engine context and the notes request ("fix what the transcript heard similarly");
+   - **"Fix a name"** in the meeting replaces the name as a whole word in the transcript and the notes, and puts the right name in the dictionary.
+4. **Each format keeps its version** (`reuniao_resumos`): switching format does not lose the previous one, and "Other versions" goes back to it.
+5. **The format applies per calendar series.** A repeated Google event (`recurringEventId`) remembers the format chosen in the last meeting of the series.
+6. **Notes from before:** the notes that already exist when recording starts are stored (`notas_inicio`). The request separates "before" from "during", and the focus is what changed. The person's "### " stay as topics and their bold is not lost.
+7. **The summary from before the meeting:** in the calendar, for events with other people.
+   - It comes from the notes of meetings in the last 90 days, up to 5: of the same series, with the same title or with someone in common.
+   - It is an opening sentence and up to three points, in JSON. It is stored for 1 hour.
+   - When recording that event, it goes at the start of the notes.
+8. **Each topic in the notes cites the moment** in the transcript, like "[12:30]".
+   - The mark leaves the text and becomes a button with the time, which opens the transcript at that line.
+   - Without the mark, the guess by words remains.
 
-## Consequências
+## Consequences
 
-- O quadro de tarefas recebe o que a pessoa escolhe das reuniões: as reuniões continuam só de quem gravou, e os agentes não leem as notas, só a tarefa que virou.
-- O dicionário vale para o workspace inteiro: qualquer membro põe, e quem cuida dos ajustes tira.
+- The task board receives what the person picks from the meetings: meetings stay only with whoever recorded them, and agents do not read the notes, only the task that was created.
+- The dictionary applies to the whole workspace: any member adds, and whoever manages settings removes.

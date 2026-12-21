@@ -72,7 +72,7 @@ export function rotas({ app, w, cfg, db, log, eu, enviador, registraMudancaDaTel
       tipo: 'pessoa.convidada',
       atorTipo: 'pessoa',
       atorId: p.id,
-      resumo: `Convidou ${cv.email}`,
+      resumo: `Invited ${cv.email}`,
       dados: { conviteId: cv.id },
     })
     return c.json({ convite: cv, link, enviado }, 201)

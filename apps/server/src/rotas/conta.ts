@@ -140,7 +140,7 @@ export function rotas({
       tipo: 'workspace.criado',
       atorTipo: 'pessoa',
       atorId: p.id,
-      resumo: `Criou o workspace ${w.nome}`,
+      resumo: `Created the workspace ${w.nome}`,
       dados: {},
     })
     abreSessao(c, db, p, seguro)
@@ -382,7 +382,7 @@ export function rotas({
       tipo: 'workspace.criado',
       atorTipo: 'pessoa',
       atorId: p.id,
-      resumo: `Criou o workspace ${w.nome}`,
+      resumo: `Created the workspace ${w.nome}`,
       dados: {},
     })
     return c.json(w, 201)

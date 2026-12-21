@@ -248,7 +248,7 @@ export function rotas({
       tipo: 'maquina.reiniciada',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: `Reiniciou ${m.nome}`,
+      resumo: `Restarted ${m.nome}`,
       dados: { maquinaId: m.id },
     })
     return c.json({ ok: true })

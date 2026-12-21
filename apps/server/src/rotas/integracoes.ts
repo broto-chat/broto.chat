@@ -45,7 +45,7 @@ export function rotas({ w, cfg, db, avisa, exige }: Contexto) {
       tipo: 'integracao.criada',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: `Conectou o app ${i.nome}`,
+      resumo: `Connected the app ${i.nome}`,
       dados: { integracaoId: i.id, canais: i.canais },
     })
     avisa(ws.id, { tipo: 'integracoes', workspaceId: ws.id })
@@ -77,7 +77,7 @@ export function rotas({ w, cfg, db, avisa, exige }: Contexto) {
       tipo: 'integracao.revogada',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: `Desconectou o app ${i.nome}`,
+      resumo: `Disconnected the app ${i.nome}`,
       dados: { integracaoId: i.id },
     })
     avisa(ws.id, { tipo: 'integracoes', workspaceId: ws.id })

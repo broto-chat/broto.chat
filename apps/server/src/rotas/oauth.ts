@@ -20,7 +20,7 @@ export function rotas({ app, db, apps }: Contexto) {
         tipo: 'conexao.ligada',
         atorTipo: 'sistema',
         atorId: null,
-        resumo: `Conectou ${ligada.nome}`,
+        resumo: `Connected ${ligada.nome}`,
         dados: { conexaoId: ligada.id },
       })
       return destino(ligada.workspaceId, `conectado=${ligada.id}`)

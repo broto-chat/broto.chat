@@ -1,5 +1,5 @@
 import { cadastroAberto } from '@broto/config'
-import { HABILIDADES_PRONTAS, type Pessoa, type Provedor, type Workspace } from '@broto/tipos'
+import { HABILIDADES_PRONTAS, type Idioma, type Pessoa, type Provedor, type Workspace } from '@broto/tipos'
 import type { Context } from 'hono'
 import { z } from 'zod'
 import {
@@ -24,9 +24,10 @@ import {
   pedidoDoProprioComputador,
   VALIDADE_TICKET_MS,
 } from '../entradaLocal'
+import type { Campos } from '../falha'
 import type { Contexto } from '../http/contexto'
 import { nome } from '../http/esquemas'
-import { tr } from '../http/idioma'
+import { idiomaDoPedido, tr, traduzNoIdioma } from '../http/idioma'
 import { corpo, ErroPedido, exigeJson } from '../http/pedido'
 import { recusaComEspera } from '../limite'
 import {
@@ -54,9 +55,10 @@ export function rotas({
   totp,
   pedidosDeSenha,
 }: Contexto) {
-  const semeia = async (w: Workspace, p: Pessoa) => {
+  const semeia = async (w: Workspace, p: Pessoa, idioma: Idioma) => {
+    const t = (texto: string, campos?: Campos) => traduzNoIdioma(idioma, texto, campos)
     db.criaConversa(w.id, 'canal', 'geral', [{ tipo: 'pessoa', id: p.id }], {
-      descricao: 'Todo mundo do time',
+      descricao: t('Everyone on the team'),
     })
     let provedor: Provedor = 'demo'
     let modelo = 'demo'
@@ -75,9 +77,11 @@ export function rotas({
     }
     const seiva = db.criaAgente(w.id, {
       nome: 'Seiva',
-      funcao: 'Braço direito',
+      funcao: t('Right hand'),
       cor: 'ouro',
-      instrucoes: 'Ajude no que for preciso. Quando um pedido for de outra área, chame o colega certo.',
+      instrucoes: t(
+        'Help with whatever is needed. When a request belongs to another area, call the right colleague.',
+      ),
       provedor,
       modelo,
       responsavelId: p.id,
@@ -89,7 +93,12 @@ export function rotas({
       conversaId: dm.id,
       autorTipo: 'agente',
       autorId: seiva.id,
-      texto: `Oi, ${p.nome.split(' ')[0]}! Eu sou a Seiva. Posso escrever documentos, organizar tarefas, marcar retornos e chamar outros agentes. ${provedor === 'demo' ? 'Estou no modo demonstração: ligue um provedor de IA em Configurações › Provedores para eu pensar de verdade.' : 'Por onde começamos?'}`,
+      texto: t(
+        provedor === 'demo'
+          ? "Hi, {name}! I'm Seiva. I can write documents, organize tasks, schedule follow-ups and call other agents. I'm in demo mode: connect an AI provider in Settings › Providers so I can really think."
+          : "Hi, {name}! I'm Seiva. I can write documents, organize tasks, schedule follow-ups and call other agents. Where do we start?",
+        { name: p.nome.split(' ')[0] ?? p.nome },
+      ),
     })
   }
 
@@ -125,7 +134,7 @@ export function rotas({
       return c.json({ pessoa: p, workspaces: db.workspacesDe(p.id) }, 201)
     }
     const w = db.criaWorkspace(b.workspace ?? `Time de ${b.nome.split(' ')[0]}`, p.id)
-    await semeia(w, p)
+    await semeia(w, p, idiomaDoPedido(c))
     db.registra({
       workspaceId: w.id,
       tipo: 'workspace.criado',
@@ -252,7 +261,7 @@ export function rotas({
         codigo: z.string().max(20).optional(),
       }),
     )
-    const recusa = await confereDeNovo(c, p, b.atual, 'A senha atual não confere.', b.codigo ?? '')
+    const recusa = await confereDeNovo(c, p, b.atual, 'The current password is incorrect.', b.codigo ?? '')
     if (recusa) return recusa
     db.atualizaPessoa(p.id, { senhaHash: await hashSenha(b.nova) })
     pedidosDeSenha.esquece(p.id)
@@ -268,7 +277,7 @@ export function rotas({
       c,
       z.object({ senha: z.string(), codigo: z.string().max(20).optional(), confirma: z.literal(true) }),
     )
-    const recusa = await confereDeNovo(c, p, b.senha, 'A senha não confere.', b.codigo ?? '')
+    const recusa = await confereDeNovo(c, p, b.senha, 'The password is incorrect.', b.codigo ?? '')
     if (recusa) return recusa
     const presos = db.transacao(() => {
       const meus = db.workspacesDe(p.id)
@@ -357,7 +366,7 @@ export function rotas({
   app.post('/api/conta/dois-fatores/desligar', async (c) => {
     const p = eu(c)
     const b = await corpo(c, z.object({ senha: z.string(), codigo: z.string().max(20).optional() }))
-    const recusa = await confereDeNovo(c, p, b.senha, 'A senha não confere.', b.codigo ?? '')
+    const recusa = await confereDeNovo(c, p, b.senha, 'The password is incorrect.', b.codigo ?? '')
     if (recusa) return recusa
     pareamentos.cancelaDe(p.id)
     return c.json(db.atualizaPessoa(p.id, { totp: null }))
@@ -367,7 +376,7 @@ export function rotas({
     const p = eu(c)
     const b = await corpo(c, z.object({ nome }))
     const w = db.criaWorkspace(b.nome, p.id)
-    await semeia(w, p)
+    await semeia(w, p, idiomaDoPedido(c))
     db.registra({
       workspaceId: w.id,
       tipo: 'workspace.criado',

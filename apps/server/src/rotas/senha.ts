@@ -3,8 +3,9 @@ import type { Context, Env, Hono } from 'hono'
 import { z } from 'zod'
 import { hashSenha } from '../auth'
 import type { Enviador } from '../email'
+import type { Campos } from '../falha'
 import type { Contexto } from '../http/contexto'
-import { tr } from '../http/idioma'
+import { idiomaDaPessoa, tr, traduzNoIdioma } from '../http/idioma'
 import { Limitador, recusaComEspera } from '../limite'
 import type { PedidosDeSenha } from '../recuperaSenha'
 
@@ -20,7 +21,7 @@ interface OpcoesSenha<E extends Env> {
   erro: (texto: string, dados: Record<string, unknown>) => void
 }
 
-const RESPOSTA_ESQUECI = 'Se esse e-mail tiver conta, chega um link para criar uma senha nova.'
+const RESPOSTA_ESQUECI = 'If that email has an account, a link to create a new password is on its way.'
 
 function rotasSenha<E extends Env>(o: OpcoesSenha<E>) {
   const porIp = new Limitador(o.tentativas, o.janelaMs)
@@ -39,20 +40,21 @@ function rotasSenha<E extends Env>(o: OpcoesSenha<E>) {
     const p = o.enviador ? o.db.pessoaPorEmail(email) : null
     if (p && o.enviador) {
       const token = o.pedidos.cria(p.id)
+      const t = (texto: string, campos?: Campos) => traduzNoIdioma(idiomaDaPessoa(p), texto, campos)
       o.enviador({
         para: p.email,
-        assunto: 'Sua senha nova no broto.chat',
+        assunto: t('Your new password on broto.chat'),
         texto: [
-          `Alguém pediu uma senha nova para a conta ${p.email}.`,
+          t('Someone asked for a new password for the account {email}.', { email: p.email }),
           '',
-          'Crie a senha por este link. Ele vale por 30 minutos e uma vez só:',
+          t('Create the password with this link. It is valid for 30 minutes and works only once:'),
           `${o.publico}/redefinir-senha#t=${token}`,
           '',
-          'Não foi você? Ignore este e-mail. Sua senha continua a mesma.',
+          t('Was this not you? Ignore this email. Your password stays the same.'),
         ].join('\n'),
       }).catch((e) => o.erro('esqueci a senha', { erro: (e as Error).message }))
     }
-    return c.json({ ok: true, texto: RESPOSTA_ESQUECI, email: Boolean(o.enviador) }, 202)
+    return c.json({ ok: true, texto: tr(c, RESPOSTA_ESQUECI), email: Boolean(o.enviador) }, 202)
   })
 
   o.app.post('/api/conta/redefinir', async (c) => {
@@ -62,7 +64,7 @@ function rotasSenha<E extends Env>(o: OpcoesSenha<E>) {
         senha: z.string().min(8, 'the password needs at least 8 characters').max(200),
       })
       .safeParse(await c.req.json().catch(() => ({})))
-    if (!b.success) return c.json({ erro: b.error.issues[0]?.message ?? 'Pedido inválido.' }, 400)
+    if (!b.success) return c.json({ erro: tr(c, b.error.issues[0]?.message ?? 'Invalid request.') }, 400)
     const ip = o.ip(c)
     const espera = tokenPorIp.espera(ip)
     if (espera) return recusaComEspera(c, espera)

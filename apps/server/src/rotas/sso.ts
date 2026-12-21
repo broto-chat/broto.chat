@@ -155,7 +155,7 @@ function rotasSso<E extends Env>({ app, db, cifra, publico, seguro, avisa }: Opc
 
   app.get('/api/sso/:ws/saml/metadata', (c) => {
     const ws = db.workspace(c.req.param('ws'))
-    if (!ws) return c.text('Workspace não encontrado.', 404)
+    if (!ws) return c.text(tr(c, 'Workspace not found.'), 404)
     const saml = new SAML({ issuer: spId(ws.id), callbackUrl: acs(ws.id), idpCert: 'x' })
     c.header('content-type', 'application/samlmetadata+xml')
     return c.body(saml.generateServiceProviderMetadata(null, null))

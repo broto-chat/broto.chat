@@ -13,10 +13,14 @@ import {
 import { entregaVisivel } from '../avisoVisivel'
 import type { Cifra } from '../cifra'
 import type { Enviador } from '../email'
+import type { Campos } from '../falha'
 import type { Permissoes } from '../http/contexto'
+import { idiomaDaPessoa, traduzNoIdioma } from '../http/idioma'
 import type { Log } from '../observabilidade'
 import { ehDoApp, enviaPushApp } from '../pushApp'
 import { type AvisoPush, chavesVapid, enviaPush, type Inscricao } from '../webpush'
+
+type Traduz = (texto: string, campos?: Campos) => string
 
 export interface DepsAvisos {
   db: Banco
@@ -41,8 +45,8 @@ export function criaAvisosForaDoApp({ db, cfg, cifra, enviador, log, permissoes,
     const ws = db.workspace(wsId)
     if (!ws) return
     let tipo: keyof Preferencias['notificacoes']['tipos'] | null = null
-    let assunto = ''
-    let texto = ''
+    let assunto: (t: Traduz) => string = () => ''
+    let texto: (t: Traduz) => string = () => ''
     let so: Id | null = null
     let para: Id[] | null = null
     let caminho = `/w/${wsId}`
@@ -51,13 +55,15 @@ export function criaAvisosForaDoApp({ db, cfg, cifra, enviador, log, permissoes,
       if (ag) para = destinoDoPedido(ag, db.setores(wsId))
       tipo = 'aprovacoes'
       caminho = `/w/${wsId}/caixa`
-      assunto = `${ag?.nome ?? 'Um agente'} pede seu ok`
-      texto = `${a.aprovacao.titulo}\n\nAbra o broto.chat para aprovar ou recusar:\n${cfg.PUBLIC_URL}/w/${wsId}`
+      assunto = (t) => t('{agent} is asking for your ok', { agent: ag?.nome ?? t('An agent') })
+      texto = (t) =>
+        `${a.aprovacao.titulo}\n\n${t('Open broto.chat to approve or decline:')}\n${cfg.PUBLIC_URL}/w/${wsId}`
     } else if (a.tipo === 'execucao' && a.execucao.estado === 'falhou') {
       const ag = db.agente(a.execucao.agenteId)
       tipo = 'falhas'
-      assunto = `${ag?.nome ?? 'Um agente'} não conseguiu: ${a.execucao.titulo}`
-      texto = `${a.execucao.erro ?? 'Algo deu errado.'}\n\n${cfg.PUBLIC_URL}/w/${wsId}`
+      assunto = (t) =>
+        t('{agent} could not finish: {title}', { agent: ag?.nome ?? t('An agent'), title: a.execucao.titulo })
+      texto = (t) => `${a.execucao.erro ?? t('Something went wrong.')}\n\n${cfg.PUBLIC_URL}/w/${wsId}`
     } else if (a.tipo === 'entrega') {
       const conversaId = a.entrega.execucaoId ? (db.execucao(a.entrega.execucaoId)?.conversaId ?? null) : null
       if (conversaId)
@@ -66,9 +72,10 @@ export function criaAvisosForaDoApp({ db, cfg, cifra, enviador, log, permissoes,
           .filter((x) => x.tipo === 'pessoa')
           .map((x) => x.id)
       tipo = 'entregas'
-      assunto = `Pronto: ${a.entrega.titulo}`
+      assunto = (t) => t('Ready: {title}', { title: a.entrega.titulo })
       caminho = `/w/${wsId}/biblioteca`
-      texto = `${a.entrega.formato.toUpperCase()} pronto na Biblioteca:\n${cfg.PUBLIC_URL}/w/${wsId}/biblioteca`
+      texto = (t) =>
+        `${t('{format} ready in the Library:', { format: a.entrega.formato.toUpperCase() })}\n${cfg.PUBLIC_URL}/w/${wsId}/biblioteca`
     } else if (a.tipo === 'mensagem' && a.mensagem.autorTipo === 'agente') {
       const ag = db.agente(a.mensagem.autorId ?? '')
       const citado = db
@@ -78,8 +85,8 @@ export function criaAvisosForaDoApp({ db, cfg, cifra, enviador, log, permissoes,
         tipo = 'mencoes'
         so = citado.id
         caminho = `/w/${wsId}/c/${a.conversaId}`
-        assunto = `${ag?.nome ?? 'Um agente'} mencionou você`
-        texto = `${a.mensagem.texto.slice(0, 2000)}\n\n${cfg.PUBLIC_URL}/w/${wsId}/c/${a.conversaId}`
+        assunto = (t) => t('{agent} mentioned you', { agent: ag?.nome ?? t('An agent') })
+        texto = () => `${a.mensagem.texto.slice(0, 2000)}\n\n${cfg.PUBLIC_URL}/w/${wsId}/c/${a.conversaId}`
       }
     }
     if (!tipo) return
@@ -97,14 +104,17 @@ export function criaAvisosForaDoApp({ db, cfg, cifra, enviador, log, permissoes,
       } catch {}
       if (!pode) continue
       if (emSilencio(pref, ws.ajustes.fuso)) continue
+      const t: Traduz = (chave, campos) => traduzNoIdioma(idiomaDaPessoa(db.pessoa(m.id)), chave, campos)
+      const assuntoDe = assunto(t)
+      const textoDe = texto(t)
       if (porMail && enviador)
-        enviador({ para: m.email, assunto, texto }).catch((e) =>
+        enviador({ para: m.email, assunto: assuntoDe, texto: textoDe }).catch((e) =>
           log.error('e-mail', { erro: descreveErro(e) }),
         )
       if (aparelhos.length > 0)
         void empurra(aparelhos, {
-          titulo: assunto,
-          texto: texto.split('\n')[0] ?? '',
+          titulo: assuntoDe,
+          texto: textoDe.split('\n')[0] ?? '',
           url: caminho,
           etiqueta: tipo,
         }).catch((e) => log.error('push', { erro: descreveErro(e) }))

@@ -10,7 +10,7 @@ export const marcaDeTempo = (ms: number) => {
 }
 
 export const tituloPadrao = (inicio: number, fuso?: string) =>
-  `Reunião de ${new Intl.DateTimeFormat('pt-BR', {
+  `Meeting on ${new Intl.DateTimeFormat('pt-BR', {
     day: '2-digit',
     month: '2-digit',
     hour: '2-digit',

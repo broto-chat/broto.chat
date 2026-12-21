@@ -1,6 +1,7 @@
 import { descreveErro } from '@broto/tipos'
 import { z } from 'zod'
 import type { Contexto } from '../http/contexto'
+import { tr } from '../http/idioma'
 import { corpo, ErroPedido } from '../http/pedido'
 
 export function rotas({ app, w, cfg, db, log, eu, enviador, registraMudancaDaTela, exige }: Contexto) {
@@ -20,7 +21,7 @@ export function rotas({ app, w, cfg, db, log, eu, enviador, registraMudancaDaTel
       tipo: 'pessoa.entrou',
       atorTipo: 'pessoa',
       atorId: p.id,
-      resumo: `${p.nome} entrou no workspace`,
+      resumo: `${p.nome} joined the workspace`,
       dados: { conviteId: cv.id },
     })
     return c.json({ workspaceId: cv.workspaceId, workspaces: db.workspacesDe(p.id) })
@@ -51,8 +52,15 @@ export function rotas({ app, w, cfg, db, log, eu, enviador, registraMudancaDaTel
     if (enviador) {
       await enviador({
         para: cv.email,
-        assunto: `${p.nome} chamou você para o ${ws.nome} no broto.chat`,
-        texto: `${p.nome} chamou você para o time ${ws.nome}, onde pessoas e agentes trabalham juntos.\n\nEntre por aqui:\n${link}`,
+        assunto: tr(c, '{inviter} invited you to {workspace} on broto.chat', {
+          inviter: p.nome,
+          workspace: ws.nome,
+        }),
+        texto: tr(
+          c,
+          '{inviter} invited you to the team {workspace}, where people and agents work together.\n\nJoin here:\n{link}',
+          { inviter: p.nome, workspace: ws.nome, link },
+        ),
       })
         .then(() => {
           enviado = true

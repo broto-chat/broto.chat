@@ -66,8 +66,8 @@ export function rotas({ app, db, cifra, eu, empurraPush }: Contexto) {
     }
     ultimoTestePush.set(p.id, agora)
     const enviados = await empurraPush(aparelhos, {
-      titulo: 'Aviso de teste',
-      texto: 'Se você leu isto, os avisos deste aparelho funcionam.',
+      titulo: tr(c, 'Test notice'),
+      texto: tr(c, 'If you read this, notifications on this device work.'),
       url: '/',
       etiqueta: 'teste',
     })

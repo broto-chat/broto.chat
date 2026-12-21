@@ -20,6 +20,7 @@ import type { Context } from 'hono'
 import { z } from 'zod'
 import type { Contexto } from '../http/contexto'
 import { esquemaPolitica, validaSomenteLocal } from '../http/esquemas'
+import { tr } from '../http/idioma'
 import { corpo, doWs, ErroPedido, type Vars } from '../http/pedido'
 
 export function rotas({
@@ -215,7 +216,7 @@ export function rotas({
       const a = db.agente(id)
       if (a?.workspaceId !== ws.id) continue
       if (!gerenciaAgente(c.get('pessoa').id, a, perms)) {
-        recusados.push({ id, nome: a.nome, motivo: 'só quem cuida dele muda' })
+        recusados.push({ id, nome: a.nome, motivo: tr(c, 'only whoever manages it can change this') })
         continue
       }
       try {

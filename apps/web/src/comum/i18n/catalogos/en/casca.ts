@@ -266,4 +266,8 @@ export const casca = {
   'shell.account.help': 'Shortcuts and help',
   'shell.account.signOut': 'Sign out',
   'shell.search.esc': 'esc',
+  'shell.noHttps.title': 'This server has no HTTPS.',
+  'shell.noHttps.body': 'Passwords and conversations travel in the open on the network.',
+  'shell.noHttps.copied': 'Copied',
+  'shell.noHttps.copy': 'Copy',
 } as const

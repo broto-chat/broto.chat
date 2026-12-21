@@ -1,23 +1,25 @@
 import { useState } from 'react'
 import type { Conta } from '../cliente/api'
 import { useEstado } from '../cliente/store'
+import { useT } from '../comum/i18n'
 
 export const COMANDO_HTTPS =
-  'curl -fsSL https://raw.githubusercontent.com/broto-chat/broto-chat/main/instalar.sh | sh -s -- --dominio seu.dominio.com'
+  'curl -fsSL https://raw.githubusercontent.com/broto-chat/broto-chat/main/instalar.sh | sh -s -- --dominio your.domain.com'
 
 export const mostraFaixaSemHttps = (conta: Conta | null | undefined, workspaceId: string | undefined) =>
   Boolean(conta?.semHttps) && (conta?.workspaces ?? []).find((w) => w.id === workspaceId)?.cargo === 'dono'
 
 export function CorpoFaixaSemHttps({ copiado, copia }: { copiado: boolean; copia: () => void }) {
+  const { t } = useT()
   return (
     <div className="faixa-https" role="status">
       <div className="faixa-https-texto">
-        <strong>Este servidor está sem HTTPS.</strong> Senhas e conversas passam abertas na rede.
+        <strong>{t('shell.noHttps.title')}</strong> {t('shell.noHttps.body')}
       </div>
       <div className="comando-maquina">
         <code>{COMANDO_HTTPS}</code>
         <button type="button" className="link-botao" onClick={copia}>
-          {copiado ? 'Copiado' : 'Copiar'}
+          {copiado ? t('shell.noHttps.copied') : t('shell.noHttps.copy')}
         </button>
       </div>
     </div>

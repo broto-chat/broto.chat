@@ -415,21 +415,6 @@ function Geral() {
   )
 }
 
-const NOMES: Record<string, [string, string]> = {
-  ANTHROPIC_API_KEY: ['Anthropic', 'Chave da API (sk-ant-…) para os modelos Claude.'],
-  OPENAI_API_KEY: ['OpenAI', 'Chave da API para modelos GPT ou serviços compatíveis.'],
-  OPENAI_BASE_URL: ['Endereço compatível com OpenAI', 'Opcional: OpenRouter, Groq, LM Studio…'],
-  OLLAMA_URL: ['Endereço do Ollama', 'Padrão: http://localhost:11434'],
-  VOZ_URL: [
-    'Voz: endereço da transcrição',
-    'Opcional: um Whisper do time, no formato da OpenAI. Sem ele, usa a conta OpenAI ou Groq.',
-  ],
-  VOZ_API_KEY: ['Voz: chave da transcrição', 'Opcional: a chave do endereço acima.'],
-  VOZ_MODELO: ['Voz: modelo', 'Opcional. Padrão: whisper-1.'],
-  BRAVE_API_KEY: ['Busca na web: Brave', 'Opcional. Sem chave, os agentes buscam pelo DuckDuckGo.'],
-  SEARXNG_URL: ['Busca na web: SearXNG', 'Opcional: o endereço do SearXNG do time, com formato JSON ligado.'],
-}
-
 export function Uso({ semTopo = false }: { semTopo?: boolean } = {}) {
   const { t, plural } = useT()
   const ws = useEstado((e) => e.ws) as string

@@ -79,7 +79,7 @@ export function rotas({ app, db, avisa, motor, ipDe, porTokenIp }: Contexto) {
         chave: `integracao:${m.id}:${a.id}`,
         conversaId: canal.id,
         ...(b.threadId ? { threadId: b.threadId } : {}),
-        texto: `${i.nome} (app de fora, não é uma pessoa) escreveu em #${canal.nome}: ${b.texto}`,
+        texto: `${i.nome} (outside app, not a person) wrote in #${canal.nome}: ${b.texto}`,
         titulo: b.texto.slice(0, 80),
       })
     db.registra({

@@ -191,7 +191,9 @@ export function rotas({
         tipo: b.ajustes.limites ? 'workspace.limites' : 'workspace.permissoes',
         atorTipo: 'pessoa',
         atorId: c.get('pessoa').id,
-        resumo: b.ajustes.limites ? 'Mudou os limites de uso por pessoa' : 'Mudou o que todo o time pode',
+        resumo: b.ajustes.limites
+          ? 'Changed the usage limits per person'
+          : 'Changed what the whole team can do',
         dados: {},
       })
     if (b.ajustes?.permissoesTodos) avisa(antes.id, { tipo: 'membros' })

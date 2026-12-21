@@ -107,7 +107,7 @@ function rotasSso<E extends Env>({ app, db, cifra, publico, seguro, avisa }: Opc
       tipo: 'pessoa.sso_ligado',
       atorTipo: 'pessoa',
       atorId: p.id,
-      resumo: `${p.nome} ligou o SSO na conta`,
+      resumo: `${p.nome} turned on SSO on the account`,
       dados: { email: p.email },
     })
   }
@@ -457,7 +457,7 @@ export function rotas({ w, cfg, db, cifra, relogios, txt, exige, app, seguro, av
         tipo: 'sso.dominio',
         atorTipo: 'sistema',
         atorId: null,
-        resumo: `O registro TXT de ${x.dominio} sumiu: o domínio deixou de valer para o SSO`,
+        resumo: `The TXT record of ${x.dominio} is gone: the domain no longer counts for SSO`,
         dados: { dominio: x.dominio },
       })
     }
@@ -493,7 +493,7 @@ export function rotas({ w, cfg, db, cifra, relogios, txt, exige, app, seguro, av
       tipo: 'sso.dominio',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: `Provou o domínio ${x.dominio} para o SSO`,
+      resumo: `Proved the domain ${x.dominio} for SSO`,
       dados: { dominio: x.dominio },
     })
     return c.json({ ...x, provado: true })
@@ -510,7 +510,7 @@ export function rotas({ w, cfg, db, cifra, relogios, txt, exige, app, seguro, av
       tipo: 'sso.segredo',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: b.valor ? 'Guardou o segredo do SSO' : 'Apagou o segredo do SSO',
+      resumo: b.valor ? 'Saved the SSO secret' : 'Deleted the SSO secret',
       dados: {},
     })
     return c.json({ segredoGuardado: Boolean(b.valor) })

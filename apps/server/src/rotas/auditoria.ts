@@ -53,7 +53,7 @@ export function rotas({ w, cfg, db, visao, eventoNoEscopo, exige, buscaAuditoria
       tipo: 'auditoria.exportada',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: `Exportou ${total} eventos da auditoria (${destino})`,
+      resumo: `Exported ${total} audit events (${destino})`,
       dados: { destino, total, desde: c.req.query('desde') ?? null, ate: c.req.query('ate') ?? null },
     })
 

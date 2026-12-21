@@ -35,7 +35,7 @@ export function rotas({ w, db, telegram, permissoes, exige, exigeFalar }: Contex
         tipo: 'telegram.bot',
         atorTipo: 'pessoa',
         atorId: c.get('pessoa').id,
-        resumo: `Ligou o bot @${r.usuario} do Telegram`,
+        resumo: `Connected the Telegram bot @${r.usuario}`,
         dados: { usuario: r.usuario },
       })
       return c.json(r)
@@ -56,7 +56,7 @@ export function rotas({ w, db, telegram, permissoes, exige, exigeFalar }: Contex
       tipo: 'telegram.bot',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: 'Tirou o bot do Telegram',
+      resumo: 'Removed the Telegram bot',
       dados: {},
     })
     return c.json({ ok: true })

@@ -24,7 +24,7 @@ export function rotas({ w, db, cifra, avisa, motor, apps, leitor, permissoes, vi
     if (d.execucaoId) motor.para(d.execucaoId)
     const x = db.delegacao(d.id)
     if (x && DELEGACAO_ABERTA.includes(x.estado)) {
-      const cancelada = db.atualizaDelegacao(d.id, { estado: 'cancelada', erro: 'cancelado por uma pessoa' })
+      const cancelada = db.atualizaDelegacao(d.id, { estado: 'cancelada', erro: 'canceled by a person' })
       if (cancelada) avisa(ws.id, { tipo: 'delegacao', delegacao: cancelada })
     }
     return c.json(db.delegacao(d.id))
@@ -123,7 +123,7 @@ export function rotas({ w, db, cifra, avisa, motor, apps, leitor, permissoes, vi
           tipo: 'cofre.criado',
           atorTipo: 'pessoa',
           atorId: c.get('pessoa').id,
-          resumo: `Guardou ${it.nome} no cofre a pedido de um agente`,
+          resumo: `Saved ${it.nome} in the vault at an agent's request`,
           dados: { itemId: it.id, aprovacaoId: ap.id },
         })
         avisa(ws.id, { tipo: 'cofre', item: it })
@@ -154,7 +154,7 @@ export function rotas({ w, db, cifra, avisa, motor, apps, leitor, permissoes, vi
         tipo: 'aprovacao.trabalho_liberado',
         atorTipo: 'pessoa',
         atorId: c.get('pessoa').id,
-        resumo: `Liberou o resto do trabalho de ${dono?.nome ?? 'um agente'}`,
+        resumo: `Released the rest of the work of ${dono?.nome ?? 'an agent'}`,
         dados: { execucaoId: ap.execucaoId, aprovacaoId: ap.id },
       })
     }

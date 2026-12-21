@@ -62,24 +62,24 @@ export function criaTravaDeDisco({
           tipo: 'servidor.disco_travado',
           atorTipo: 'sistema',
           atorId: null,
-          resumo: `Disco quase cheio (${emGb(livre)} livres): agentes parados até liberar espaço`,
+          resumo: `Disk almost full (${emGb(livre)} free): agents stopped until space is freed`,
           dados: { livre, paradas: paradas.filter((e) => e.workspaceId === w.id).length },
         })
         central.avisa(w.id, { tipo: 'disco', ...travaDeDisco.estado })
       }
       paraProcessosNoDisco().catch((e) =>
-        log.warn('parar processos na trava de disco', { erro: descreveErro(e) }),
+        log.warn('stop processes on the disk lock', { erro: descreveErro(e) }),
       )
     },
     aoDestravar: (livre) => {
-      log.info('disco com espaço de volta: agentes seguem', { livre })
+      log.info('disk has space again: agents resume', { livre })
       for (const w of db.todosWorkspaces()) {
         db.registra({
           workspaceId: w.id,
           tipo: 'servidor.disco_destravado',
           atorTipo: 'sistema',
           atorId: null,
-          resumo: `Espaço de volta (${emGb(livre)} livres): os agentes seguem de onde pararam`,
+          resumo: `Space is back (${emGb(livre)} free): agents resume from where they stopped`,
           dados: { livre },
         })
         central.avisa(w.id, { tipo: 'disco', ...travaDeDisco.estado })

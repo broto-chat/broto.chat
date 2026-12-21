@@ -222,7 +222,7 @@ test('o app de celular recebe a sessão no corpo, sem cookie, e a usa no cabeça
   const lista = (await (await app.request('/api/conta/sessoes', { headers: { cookie } })).json()) as {
     nome: string
   }[]
-  expect(lista.map((s) => s.nome)).toContain('App do broto: Pixel 9')
+  expect(lista.map((s) => s.nome)).toContain('broto app: Pixel 9')
   // sessão inventada não entra; sair pelo app fecha só a do app
   expect(await eu({ authorization: 'Bearer brs_inventada' })).toBeNull()
   await app.request('/api/conta/sair', { method: 'POST', headers: doApp })

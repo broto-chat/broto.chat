@@ -64,8 +64,8 @@ export function criaNuvens(f: Busca = fetch): ProvedorNuvem[] {
       chave: 'DIGITALOCEAN_TOKEN',
       regioes: [
         { id: 'nyc3', nome: 'Nova York' },
-        { id: 'sfo3', nome: 'São Francisco' },
-        { id: 'ams3', nome: 'Amsterdã' },
+        { id: 'sfo3', nome: 'San Francisco' },
+        { id: 'ams3', nome: 'Amsterdam' },
         { id: 'fra1', nome: 'Frankfurt' },
         { id: 'sgp1', nome: 'Singapura' },
       ],

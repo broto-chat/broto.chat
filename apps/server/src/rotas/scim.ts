@@ -114,7 +114,7 @@ function rotasScim<E extends Env>(d: {
         'An owner cannot be deactivated through SCIM: transfer ownership in broto first.',
       )
     db.removeMembro(ws, p.id)
-    registra(ws, 'pessoa.saiu', `${p.nome} desativado pelo provedor`, { pessoaId: p.id })
+    registra(ws, 'pessoa.saiu', `${p.nome} deactivated by the provider`, { pessoaId: p.id })
     avisa(ws, { tipo: 'membros' })
   }
 
@@ -122,7 +122,7 @@ function rotasScim<E extends Env>(d: {
     if (db.membro(ws, p.id)) return
     const w = db.workspace(ws)
     db.adicionaMembro(ws, p.id, w?.ajustes.sso.cargoPadrao ?? 'membro')
-    registra(ws, 'pessoa.entrou', `${p.nome} entrou pelo provedor`, { pessoaId: p.id })
+    registra(ws, 'pessoa.entrou', `${p.nome} joined through the provider`, { pessoaId: p.id })
     avisa(ws, { tipo: 'membros' })
   }
 
@@ -198,9 +198,7 @@ function rotasScim<E extends Env>(d: {
         changePassword: { supported: false },
         sort: { supported: false },
         etag: { supported: false },
-        authenticationSchemes: [
-          { type: 'oauthbearertoken', name: 'Bearer', description: 'Token do workspace' },
-        ],
+        authenticationSchemes: [{ type: 'oauthbearertoken', name: 'Bearer', description: 'Workspace token' }],
       })
     }),
   )
@@ -283,7 +281,7 @@ function rotasScim<E extends Env>(d: {
       const p = pessoaDoWs(ws.id, c.req.param('id') ?? '')
       const b = await corpoDe(c)
       if (!(b.schemas as string[] | undefined)?.includes(PATCH))
-        throw new ErroScim(400, 'Esperava um PatchOp.', 'invalidSyntax')
+        throw new ErroScim(400, 'Expected a PatchOp.', 'invalidSyntax')
       for (const op of (b.Operations ?? []) as Json[]) {
         const tipo = String(op.op ?? '').toLowerCase()
         if (tipo !== 'replace' && tipo !== 'add') continue
@@ -414,7 +412,7 @@ function rotasScim<E extends Env>(d: {
       registra(
         ws.id,
         'setor.desligado',
-        `grupo ${s.nome} apagado no provedor; o setor ficou sem as pessoas`,
+        `group ${s.nome} deleted at the provider; the department was left without the people`,
         {
           setorId: s.id,
         },
@@ -453,7 +451,7 @@ export function rotas({ app, w, cfg, db, exige, avisa }: Contexto) {
       tipo: 'scim.token',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: 'Gerou um novo token SCIM (o anterior parou de valer)',
+      resumo: 'Generated a new SCIM token (the previous one stopped working)',
       dados: {},
     })
     return c.json({ token, url: `${cfg.PUBLIC_URL}/scim/v2/${ws.id}` }, 201)

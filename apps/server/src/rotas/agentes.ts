@@ -159,7 +159,7 @@ export function rotas({
       tipo: 'agente.alterado',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: `Mudou ${campos} de ${a.nome}`,
+      resumo: `Changed ${campos} of ${a.nome}`,
       dados: {
         agenteId: a.id,
         antes: Object.fromEntries(Object.keys(mudancas).map((k) => [k, antes[k as keyof Agente]])),

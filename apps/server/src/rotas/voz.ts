@@ -79,8 +79,8 @@ export function rotas({ w, db, exige, voz: vozDoServidor, cifra, log, avisa, car
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
       resumo: motor
-        ? `Escolheu o motor de voz: ${voz.motorDoWs(ws)?.descricao ?? motor.tipo}`
-        : 'Voltou a voz ao automático',
+        ? `Chose the voice engine: ${voz.motorDoWs(ws)?.descricao ?? motor.tipo}`
+        : 'Set the voice back to automatic',
       dados: {
         tipo: motor?.tipo ?? 'automatico',
         chave: b.chave === undefined ? 'mantida' : b.chave ? 'trocada' : 'apagada',

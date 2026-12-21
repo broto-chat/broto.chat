@@ -106,4 +106,19 @@ export const textos: Record<string, string> = {
     'O modelo de voz ainda está sendo baixado. Tente daqui a pouco.',
   'already exists': 'já existe',
   'only whoever manages it can change this': 'só quem cuida dele muda',
+  'Claude Code on this account signed out. Sign in again.':
+    'O Claude Code desta conta saiu do login. Entre de novo.',
+  'Claude Code on this account is signing in with another method, not the subscription. Sign in again.':
+    'O Claude Code desta conta está entrando por outro método, não pela assinatura. Entre de novo.',
+  'Claude Code did not confirm the sign-in on this account. Sign in again.':
+    'O Claude Code não confirmou o login desta conta. Entre de novo.',
+  'Could not verify the sign-in. Start again.': 'Não deu para conferir a entrada. Comece de novo.',
+  'Anthropic did not accept that code. Start again and paste the whole code.':
+    'A Anthropic não aceitou esse código. Comece de novo e cole o código inteiro.',
+  'The address of this account points to the internal network or does not use https, and the server no longer accepts it. Delete the account and sign in as a local account, or ask whoever manages the server to allow the private network.':
+    'O endereço desta conta aponta para a rede interna ou não usa https, e o servidor não aceita mais. Apague a conta e entre como conta local, ou peça a quem cuida do servidor para liberar a rede privada.',
+  'GitHub is limiting queries right now; try again shortly':
+    'o GitHub limitou as consultas agora; tente daqui a pouco',
+  'could not find that repository or path; if it is private, connect the GitHub app to the team with access to it':
+    'não achei esse repositório ou caminho; se for privado, ligue o app do GitHub ao time com acesso a ele',
 }

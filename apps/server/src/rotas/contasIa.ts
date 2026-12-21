@@ -3,7 +3,12 @@ import { descobreRuntimes, testaCapacidade } from '@broto/motor'
 import type { ContaIa, Id } from '@broto/tipos'
 import type { Context } from 'hono'
 import { z } from 'zod'
-import { MOTIVO_ENDERECO_CONTA, recusaEnderecoLocal, recusaEnderecoNuvem } from '../enderecoLocal'
+import {
+  ehMotivoDoEndereco,
+  MOTIVO_ENDERECO_CONTA,
+  recusaEnderecoLocal,
+  recusaEnderecoNuvem,
+} from '../enderecoLocal'
 import type { Contexto } from '../http/contexto'
 import { tr } from '../http/idioma'
 import { corpo, doWs, ErroPedido, type Vars } from '../http/pedido'
@@ -37,7 +42,7 @@ export function rotas({
     for (const conta of db.contasIa(ws)) {
       if (conta.provedor !== 'openai' || !conta.enderecoBase || conta.estado === 'desativada') continue
       const recusa = recusaEnderecoNuvem(conta.enderecoBase, { redePrivada: cfg.CONTAS_IA_REDE_PRIVADA })
-      const nossa = conta.estado === 'invalida' && conta.motivo === MOTIVO_ENDERECO_CONTA
+      const nossa = conta.estado === 'invalida' && ehMotivoDoEndereco(conta.motivo)
       if (recusa && conta.estado !== 'invalida') {
         db.atualizaContaIa(conta.id, { estado: 'invalida', limiteAte: null, motivo: MOTIVO_ENDERECO_CONTA })
         db.registra({
@@ -45,7 +50,7 @@ export function rotas({
           tipo: 'conta_ia.endereco_recusado',
           atorTipo: 'sistema',
           atorId: null,
-          resumo: `A conta de IA ${conta.apelido} parou: o endereço dela não é aceito mais`,
+          resumo: `The AI account ${conta.apelido} stopped: its address is no longer accepted`,
           dados: { contaId: conta.id },
         })
         avisa(ws, { tipo: 'contas_ia', workspaceId: ws })
@@ -195,7 +200,7 @@ export function rotas({
         ...(email ? { email } : {}),
         ...(feita.status.plano ? { plano: feita.status.plano } : {}),
       }) as ContaIa
-      eventoConta(c, 'conta_ia.entrou', `Entrou de novo na conta Claude ${conta.apelido}`, conta.id)
+      eventoConta(c, 'conta_ia.entrou', `Signed in again to the Claude account ${conta.apelido}`, conta.id)
     } else {
       const base = b.apelido || (email ? `Claude ${email.split('@')[0]}` : 'Claude')
       let apelido = base
@@ -273,7 +278,7 @@ export function rotas({
     })
     if (credencial) db.guardaSegredo(ws.id, nomeSegredoConta(conta.id), await cifra.cifra(credencial))
     await carregaChaves(ws.id)
-    eventoConta(c, 'conta_ia.criada', `Adicionou a conta de IA ${conta.apelido}`, conta.id)
+    eventoConta(c, 'conta_ia.criada', `Added the AI account ${conta.apelido}`, conta.id)
     avisa(ws.id, { tipo: 'contas_ia', workspaceId: ws.id })
     return c.json(conta, 201)
   })
@@ -289,7 +294,7 @@ export function rotas({
       tipo: 'conta_ia.reordenada',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: 'Mudou a ordem de uso das contas de IA',
+      resumo: 'Changed the order in which AI accounts are used',
       dados: { ids: b.ids },
     })
     avisa(ws.id, { tipo: 'contas_ia', workspaceId: ws.id })
@@ -317,7 +322,7 @@ export function rotas({
         .some((x) => x.id !== conta.id && x.apelido.toLowerCase() === b.apelido?.toLowerCase())
     )
       throw new ErroPedido(409, 'An account named {name} already exists.', { name: b.apelido })
-    if (b.estado === 'ativa' && conta.estado === 'invalida' && conta.motivo === MOTIVO_ENDERECO_CONTA)
+    if (b.estado === 'ativa' && conta.estado === 'invalida' && ehMotivoDoEndereco(conta.motivo))
       throw new ErroPedido(409, MOTIVO_ENDERECO_CONTA)
     if (b.estado === 'ativa' && conta.estado === 'invalida')
       throw new ErroPedido(
@@ -325,7 +330,7 @@ export function rotas({
         "This account's credential is no longer valid. Replace the credential to reactivate it.",
       )
     const nova = db.atualizaContaIa(conta.id, b)
-    eventoConta(c, 'conta_ia.alterada', `Mudou a conta de IA ${conta.apelido}`, conta.id)
+    eventoConta(c, 'conta_ia.alterada', `Changed the AI account ${conta.apelido}`, conta.id)
     avisa(ws.id, { tipo: 'contas_ia', workspaceId: ws.id })
     return c.json(nova)
   })
@@ -344,7 +349,7 @@ export function rotas({
     eventoConta(
       c,
       'conta_ia.credencial_trocada',
-      `Trocou a credencial da conta de IA ${conta.apelido}`,
+      `Replaced the credential of the AI account ${conta.apelido}`,
       conta.id,
     )
     avisa(ws.id, { tipo: 'contas_ia', workspaceId: ws.id })
@@ -357,7 +362,7 @@ export function rotas({
     const conta = doWs(db.contaIa(c.req.param('id')), ws)
     if (conta.removidaEm) throw new ErroPedido(404, 'Not found.')
     db.removeContaIa(conta.id)
-    eventoConta(c, 'conta_ia.removida', `Tirou a conta de IA ${conta.apelido}`, conta.id)
+    eventoConta(c, 'conta_ia.removida', `Removed the AI account ${conta.apelido}`, conta.id)
     avisa(ws.id, { tipo: 'contas_ia', workspaceId: ws.id })
     return c.json({ ok: true, voltaAte: Date.now() + VOLTA_CONTA_MS })
   })
@@ -370,7 +375,7 @@ export function rotas({
       throw new ErroPedido(404, 'Not found.')
     exigeVagaConta(ws.id)
     const volta = db.restauraContaIa(conta.id)
-    eventoConta(c, 'conta_ia.restaurada', `Trouxe de volta a conta de IA ${conta.apelido}`, conta.id)
+    eventoConta(c, 'conta_ia.restaurada', `Brought back the AI account ${conta.apelido}`, conta.id)
     avisa(ws.id, { tipo: 'contas_ia', workspaceId: ws.id })
     return c.json(volta)
   })

@@ -220,7 +220,7 @@ export function criaApp(d: Dependencias) {
 
   app.onError((erro, c) => {
     if (erro instanceof ErroPedido) return c.json({ erro: textoDoErro(c, erro) }, erro.status)
-    log.error('erro não tratado', {
+    log.error('unhandled error', {
       erro: descreveErro(erro),
       metodo: c.req.method,
       caminho: caminhoSeguro(c.req.path),
@@ -263,7 +263,7 @@ export function criaApp(d: Dependencias) {
   if (cfg.BROTO_INSTALACAO) {
     atualizador.limpaPedidoVelho()
     const tique = () =>
-      void atualizador.tique().catch((e) => log.warn('atualização', { erro: (e as Error).message }))
+      void atualizador.tique().catch((e) => log.warn('update', { erro: (e as Error).message }))
     relogios.depois(tique, 2 * 60_000)
     relogios.aCada(tique, 15 * 60_000)
   }

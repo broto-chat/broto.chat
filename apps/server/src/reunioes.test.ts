@@ -62,7 +62,7 @@ describe('o texto da reunião', () => {
       ],
       'Ana',
     )
-    expect(t).toBe('[0:00] Ana: Bom dia. Vamos começar.\n[1:05] Outros: E o orçamento?')
+    expect(t).toBe('[0:00] Ana: Bom dia. Vamos começar.\n[1:05] Others: E o orçamento?')
     expect(marcaDeTempo(3_725_000)).toBe('1:02:05')
   })
 
@@ -89,10 +89,10 @@ describe('o texto da reunião', () => {
       },
     } as Reuniao
     const p = pedidoDeResumo(r, [trecho('outros', 0, 1000, 'Entrego sexta.')], 'Ana')
-    expect(p).toContain('Participantes convidados: Beto <b@x.com>')
-    expect(p).toContain('Duração: 15:00')
-    expect(p).toContain('## Notas da pessoa\n- prazo do relatório')
-    expect(p).toContain('[0:00] Outros: Entrego sexta.')
+    expect(p).toContain('Invited participants: Beto <b@x.com>')
+    expect(p).toContain('Duration: 15:00')
+    expect(p).toContain('## Notes from the person\n- prazo do relatório')
+    expect(p).toContain('[0:00] Others: Entrego sexta.')
   })
 })
 
@@ -268,7 +268,7 @@ describe('uma reunião do começo ao resumo', () => {
       await fala(r.id, 'outros', 0, 2000, 'Quem revisa o relatório?')
       await pede('POST', `/${r.id}/termina`)
       const pronta = await espera(r.id, 'pronta')
-      expect(pedido).toContain('[0:00] Outros: Quem revisa o relatório?')
+      expect(pedido).toContain('[0:00] Others: Quem revisa o relatório?')
       expect(pronta.titulo).toBe('Relatório da semana')
       expect(pronta.resumo).toBe('Alinhamento do relatório.\n\n### Próximos passos\n- [ ] Ana: revisar')
 
@@ -343,9 +343,9 @@ describe('uma reunião do começo ao resumo', () => {
         pergunta: 'E até quando?',
         resposta: 'A Ana revisa até sexta [0:00].',
       })
-      expect(pedidos.at(-1)?.texto).toContain('[0:00] Outros: Quem revisa o contrato?')
-      expect(pedidos.at(-1)?.texto).toContain('Pergunta: Quem revisa?\nResposta: A Ana.')
-      expect(pedidos.at(-1)?.texto.endsWith('## Pergunta\nE até quando?')).toBe(true)
+      expect(pedidos.at(-1)?.texto).toContain('[0:00] Others: Quem revisa o contrato?')
+      expect(pedidos.at(-1)?.texto).toContain('Question: Quem revisa?\nAnswer: A Ana.')
+      expect(pedidos.at(-1)?.texto.endsWith('## Question\nE até quando?')).toBe(true)
       // sobre todas: vão os resumos das reuniões da pessoa
       expect((await pede('POST', '/pergunta', { pergunta: 'O que prometi esta semana?' })).status).toBe(200)
       expect(pedidos.at(-1)?.texto).toContain('# Relatório com o Beto')
@@ -416,8 +416,8 @@ describe('as notas como dado', () => {
       fim: null,
     }
     const p = pedidoDeResumo(r, [], 'Ana', ['Broto', 'Seiva'])
-    expect(p).toContain('Nomes certos: Broto, Seiva')
-    expect(p).toContain('## Notas de antes da reunião\n### Antes da reunião\n- pauta')
-    expect(p).toContain('## Notas da pessoa durante a reunião\n- falar do contrato')
+    expect(p).toContain('Correct names: Broto, Seiva')
+    expect(p).toContain('## Notes from before the meeting\n### Antes da reunião\n- pauta')
+    expect(p).toContain('## Notes from the person during the meeting\n- falar do contrato')
   })
 })

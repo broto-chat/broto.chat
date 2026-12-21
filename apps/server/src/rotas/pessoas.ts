@@ -51,7 +51,7 @@ export function rotas({ w, db, avisa, enviador, permissoes, registraMudancaDaTel
         tipo: 'pessoa.visao',
         atorTipo: 'pessoa',
         atorId: p.id,
-        resumo: `Mudou o que ${db.pessoa(alvo)?.nome ?? 'alguém'} vê`,
+        resumo: `Changed what ${db.pessoa(alvo)?.nome ?? 'someone'} sees`,
         dados: { pessoaId: alvo, antes: { setores: antes?.setores, escopo: antes?.escopo } },
       })
       avisa(ws.id, { tipo: 'membros' })
@@ -81,7 +81,7 @@ export function rotas({ w, db, avisa, enviador, permissoes, registraMudancaDaTel
         tipo: 'pessoa.cargo',
         atorTipo: 'pessoa',
         atorId: p.id,
-        resumo: `Mudou os cargos de ${db.pessoa(alvo)?.nome ?? 'alguém'}`,
+        resumo: `Changed the roles of ${db.pessoa(alvo)?.nome ?? 'someone'}`,
         dados: { pessoaId: alvo, antes },
       })
       avisa(ws.id, { tipo: 'membros' })
@@ -109,7 +109,7 @@ export function rotas({ w, db, avisa, enviador, permissoes, registraMudancaDaTel
       tipo: 'pessoa.cargo',
       atorTipo: 'pessoa',
       atorId: p.id,
-      resumo: `Mudou ${db.pessoa(alvo)?.nome ?? 'alguém'} para ${b.cargo}`,
+      resumo: `Changed ${db.pessoa(alvo)?.nome ?? 'someone'} to ${b.cargo}`,
       dados: { pessoaId: alvo, antes: atual },
     })
     return c.json(db.membros(ws.id))
@@ -142,7 +142,10 @@ export function rotas({ w, db, avisa, enviador, permissoes, registraMudancaDaTel
       tipo: 'pessoa.saiu',
       atorTipo: 'pessoa',
       atorId: p.id,
-      resumo: alvo === p.id ? `${p.nome} saiu do time` : `Tirou ${db.pessoa(alvo)?.nome ?? 'alguém'} do time`,
+      resumo:
+        alvo === p.id
+          ? `${p.nome} left the team`
+          : `Removed ${db.pessoa(alvo)?.nome ?? 'someone'} from the team`,
       dados: { pessoaId: alvo },
     })
     return c.json({ ok: true })

@@ -218,7 +218,7 @@ export class Atualizador {
     writeFileSync(tmp, `${JSON.stringify({ em: this.agora() })}\n`, { mode: 0o600 })
     renameSync(tmp, this.pedido)
     this.guarda({ pedidoEm: this.agora() })
-    this.o.log?.(`atualização pedida para a ${e.nova.versao}`)
+    this.o.log?.(`update requested for ${e.nova.versao}`)
     return this.estado()
   }
 

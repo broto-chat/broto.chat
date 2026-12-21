@@ -67,8 +67,10 @@ describe('regras soltas', () => {
   })
 
   test('status explica por que a conta não vale', () => {
-    expect(leStatus(0, JSON.stringify({ loggedIn: false })).motivo).toContain('saiu do login')
-    expect(leStatus(0, JSON.stringify({ loggedIn: true, authMethod: 'api_key' })).motivo).toContain('api_key')
+    expect(leStatus(0, JSON.stringify({ loggedIn: false })).motivo).toContain('signed out')
+    expect(leStatus(0, JSON.stringify({ loggedIn: true, authMethod: 'api_key' })).motivo).toContain(
+      'another method',
+    )
     expect(leStatus(0, JSON.stringify({ loggedIn: true, authMethod: 'claude.ai' })).motivo).toBeUndefined()
   })
 

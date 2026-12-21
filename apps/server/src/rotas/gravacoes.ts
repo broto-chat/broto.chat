@@ -54,7 +54,7 @@ export function rotas({ w, cfg, db, avisa }: Contexto) {
       tipo: 'gravacao.criada',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: `Gravou uma tarefa (${passos.length} passos, ${passos.filter((p) => p.sensivel).length} sensíveis)`,
+      resumo: `Recorded a task (${passos.length} steps, ${passos.filter((p) => p.sensivel).length} sensitive)`,
       dados: { gravacaoId: g.id },
     })
     return c.json(g, 201)
@@ -90,7 +90,7 @@ export function rotas({ w, cfg, db, avisa }: Contexto) {
       tipo: 'gravacao.aprovada',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: `Aprovou a gravação como habilidade proposta /${b.nome}`,
+      resumo: `Approved the recording as the proposed skill /${b.nome}`,
       dados: { habilidadeId: h?.id },
     })
     if (h) avisa(ws.id, { tipo: 'habilidade', habilidade: h })
@@ -107,7 +107,7 @@ export function rotas({ w, cfg, db, avisa }: Contexto) {
       tipo: 'gravacao.descartada',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: 'Descartou uma gravação',
+      resumo: 'Dismissed a recording',
       dados: { gravacaoId: g.id },
     })
     return c.json({ ok: true })

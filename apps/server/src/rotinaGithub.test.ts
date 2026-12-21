@@ -77,7 +77,7 @@ describe('leitor de eventos', () => {
       entrega: () => {},
     })
     await v.passo()
-    expect(v.estado('ws1', 'time/sumiu')?.erro).toContain('privado')
+    expect(v.estado('ws1', 'time/sumiu')?.erro).toContain('private')
   })
 })
 
@@ -187,7 +187,7 @@ describe('rotas e disparo', () => {
     const lidos = pedidos.length
     await app.vigiaGithub.passo()
     expect(pedidos.length).toBe(lidos)
-    expect(await aviso()).toBe('o agente não tem acesso ao GitHub')
+    expect(await aviso()).toBe('the agent has no access to GitHub')
 
     // com leitura numa conexão oficial do GitHub: dispara, e o repositório público leva aviso
     const c = banco.criaConexao({
@@ -205,10 +205,10 @@ describe('rotas e disparo', () => {
     app.entregaGithub(ws, fato(51))
     expect(await rodou()).toBe(1)
     await app.vigiaGithub.passo()
-    expect(await aviso()).toContain('repositório público')
+    expect(await aviso()).toContain('public repository')
 
     // passou do teto por hora: o resto fica de fora e a lista conta
     for (let n = 60; n < 90; n++) app.entregaGithub(ws, fato(n))
-    expect(await aviso()).toContain('passou de 20 disparos por hora')
+    expect(await aviso()).toContain('went over 20 triggers per hour')
   })
 })

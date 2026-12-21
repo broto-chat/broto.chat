@@ -152,7 +152,7 @@ export function rotas({
     const minhas = new Set(db.conversasDe(ws.id, p.id).map((x) => x.id))
     const agora = Date.now()
     const vista = (e: Execucao) =>
-      e.conversaId && !minhas.has(e.conversaId) ? { ...e, titulo: 'Conversa de outras pessoas' } : e
+      e.conversaId && !minhas.has(e.conversaId) ? { ...e, titulo: "Other people's conversation" } : e
     const painel = montaOperacao({
       capacidade: motor.capacidade,
       agentes: db.agentes(ws.id, true),
@@ -297,7 +297,7 @@ export function rotas({
         tipo: 'resumo.dispensado',
         atorTipo: 'pessoa',
         atorId: p.id,
-        resumo: 'Dispensou o resumo de volta',
+        resumo: 'Dismissed the catch-up summary',
         dados: {},
       })
     }

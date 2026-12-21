@@ -47,7 +47,7 @@ describe('evento do Google em evento do broto', () => {
       location: 'Sala 2 / https://acme.zoom.us/j/123456?pwd=x',
     })
     expect(zoom?.link).toBe('https://acme.zoom.us/j/123456?pwd=x')
-    expect(zoom?.titulo).toBe('Sem título')
+    expect(zoom?.titulo).toBe('Untitled')
     // recusado, dia inteiro e sozinho sem link: sem aviso
     const recusado = paraEvento({
       id: 'e3',

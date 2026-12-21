@@ -53,7 +53,7 @@ export function rotas({ w, db, avisa, motor, visao, exige }: Contexto) {
       tipo: 'memoria.apagada',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: `Apagou uma memória de ${db.agente(m.agenteId)?.nome ?? 'agente'}`,
+      resumo: `Deleted a memory of ${db.agente(m.agenteId)?.nome ?? 'agente'}`,
       dados: { texto: m.texto },
     })
     avisa(ws.id, { tipo: 'memoria', memoria: m, removida: true })

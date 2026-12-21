@@ -21,7 +21,7 @@ export function rotas({ w, log, erros }: Contexto) {
       }),
     )
     const r = erros.registra('web', b, b.onde, c.get('workspace').id)
-    log.warn('erro do app', { origem: r.origem, tipo: r.tipo, mensagem: r.mensagem, onde: r.onde })
+    log.warn('app error', { origem: r.origem, tipo: r.tipo, mensagem: r.mensagem, onde: r.onde })
     return c.json({ ok: true })
   })
 

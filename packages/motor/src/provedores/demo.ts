@@ -82,11 +82,12 @@ export function demo(idioma?: Idioma): Provedor {
         return r('', [chamada('memorizar', { texto: fato.charAt(0).toUpperCase() + fato.slice(1) })])
       }
       const primeiraLinha = pedido.split('\n')[0] ?? ''
+      const marca = primeiraLinha.indexOf('asked: ')
+      const semPrefixo = marca >= 0 ? primeiraLinha.slice(marca + 7) : primeiraLinha
       const delegar =
         primeiraLinha.match(
-          /^(?:.*?\b(?:pediu|asked): )?(?:peça|pede|pedir|pergunte|pergunta)\s+(?:ao|à|a|para o|para a)\s+([A-ZÀ-Ú][\wÀ-ú]+)\s+(?:para |que |se )?(.+)$/is,
-        ) ??
-        primeiraLinha.match(/^(?:.*?\b(?:pediu|asked): )?ask\s+([A-ZÀ-Ú][\wÀ-ú]+)\s+(?:to |that |if )(.+)$/is)
+          /^(?:.*?\bpediu: )?(?:peça|pede|pedir|pergunte|pergunta)\s+(?:ao|à|a|para o|para a)\s+([A-ZÀ-Ú][\wÀ-ú]+)\s+(?:para |que |se )?(.+)$/is,
+        ) ?? semPrefixo.match(/^ask\s+([A-ZÀ-Ú][\wÀ-ú]+)\s+(?:to |that |if )(.+)$/is)
       if (
         delegar?.[1] &&
         delegar[2] &&
@@ -143,11 +144,13 @@ export function demo(idioma?: Idioma): Provedor {
       ) {
         const assunto =
           pedido
+            .replaceAll(' in the brain', ' no cérebro')
+            .replaceAll(' in the wiki', ' na wiki')
             .replace(
-              /^.*?\b(documente|registre|coloque|escreva|anote|document|record|write|note)( (?:n[oa]|in the) (wiki|c[ée]rebro|brain))?( que| sobre| o| a| that| about)?\s*/i,
+              /^.*?\b(documente|registre|coloque|escreva|anote)( n[oa] (wiki|c[ée]rebro))?( que| sobre| o| a)?\s*/i,
               '',
             )
-            .replace(/\s*(?:n[oa]|in the) (wiki|c[ée]rebro|brain).*$/i, '') || t('demo.notasDoTime')
+            .replace(/\s*n[oa] (wiki|c[ée]rebro).*$/i, '') || t('demo.notasDoTime')
         const titulo = assunto.charAt(0).toUpperCase() + assunto.slice(1, 60)
         return r('', [
           chamada('escrever_nota', {

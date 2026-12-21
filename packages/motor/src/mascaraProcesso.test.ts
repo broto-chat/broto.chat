@@ -1,4 +1,3 @@
-/** A saída de um processo que recebeu o token do GitHub do time chega ao agente sem ele, em nenhuma forma. */
 import { describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { join } from 'node:path'

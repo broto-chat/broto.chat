@@ -171,8 +171,8 @@ export async function consultaSoLeitura(endereco: string, consulta: string, o: O
   } catch (erro) {
     const senha = decodeURIComponent(u.password)
     let msg = (erro as Error).message ?? String(erro)
-    msg = mascaraValores([senha], 3)(msg)
     msg = msg.split(endereco).join('<endereço do cofre>')
+    msg = mascaraValores([senha], 3)(msg)
     throw new Error(msg.slice(0, 600))
   } finally {
     o.sinal?.removeEventListener('abort', fecha)

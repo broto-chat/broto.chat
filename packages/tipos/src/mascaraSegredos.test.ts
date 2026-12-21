@@ -46,7 +46,6 @@ describe('mascaraValores', () => {
       const cabecalho = b64(`${usuario}:${SEGREDO}`)
       const saida = esconde(`Authorization: Basic ${cabecalho}`)
       expect(saida).toContain('••••')
-      // sobra no máximo um punhado de letras nas bordas, nunca o segredo codificado
       expect(saida.length).toBeLessThan(`Authorization: Basic ${cabecalho}`.length - 24)
     }
   })

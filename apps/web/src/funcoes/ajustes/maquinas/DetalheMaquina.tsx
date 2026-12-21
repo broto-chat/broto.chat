@@ -2,6 +2,7 @@ import type { Evento, Maquina, OrdemRegistrada, RespostaSaude } from '@broto/tip
 import { useState } from 'react'
 import { api } from '../../../cliente/api'
 import { useEstado } from '../../../cliente/store'
+import { useT } from '../../../comum/i18n'
 import { useCarrega } from '../../../ganchos/carga'
 import { Broto } from '../../../primitivas/Broto'
 import { Botao, quando } from '../../../primitivas/base'
@@ -28,6 +29,7 @@ const duracaoLonga = (s: number) =>
       : `${Math.floor(s / 60)} min`
 
 export function DetalheMaquina({ maquina: m, pode }: { maquina: Maquina; pode: boolean }) {
+  const { t, plural } = useT()
   const ws = useEstado((e) => e.ws) as string
   const agentes = useEstado((e) => e.painel?.agentes) ?? []
   const [saude, setSaude] = useState<RespostaSaude | null>(null)
@@ -56,35 +58,45 @@ export function DetalheMaquina({ maquina: m, pode }: { maquina: Maquina; pode: b
       {ligada ? (
         saude ? (
           <div className="medidores">
-            <Medidor rotulo="Processador" parte={saude.carga} texto={`${Math.round(saude.carga * 100)}%`} />
             <Medidor
-              rotulo="Memória"
+              rotulo={t('settings.machines.health.cpu')}
+              parte={saude.carga}
+              texto={`${Math.round(saude.carga * 100)}%`}
+            />
+            <Medidor
+              rotulo={t('settings.machines.health.memory')}
               parte={saude.memoriaUsadaMb / saude.memoriaMb}
-              texto={`${(saude.memoriaUsadaMb / 1024).toFixed(1)} de ${(saude.memoriaMb / 1024).toFixed(0)} GB`}
+              texto={t('settings.machines.health.ofGb', {
+                usado: (saude.memoriaUsadaMb / 1024).toFixed(1),
+                total: (saude.memoriaMb / 1024).toFixed(0),
+              })}
             />
             {saude.disco && (
               <Medidor
-                rotulo="Disco"
+                rotulo={t('settings.machines.health.disk')}
                 parte={saude.disco.usadoGb / saude.disco.totalGb}
-                texto={`${saude.disco.usadoGb.toFixed(0)} de ${saude.disco.totalGb.toFixed(0)} GB`}
+                texto={t('settings.machines.health.ofGb', {
+                  usado: saude.disco.usadoGb.toFixed(0),
+                  total: saude.disco.totalGb.toFixed(0),
+                })}
               />
             )}
             <p className="discreto pequeno">
-              Ligada há {duracaoLonga(saude.ligadaHa)} · {saude.telas}{' '}
-              {saude.telas === 1 ? 'tela aberta' : 'telas abertas'}
+              {t('settings.machines.health.upFor', { tempo: duracaoLonga(saude.ligadaHa) })} ·{' '}
+              {plural('settings.machines.health.screens', saude.telas)}
             </p>
           </div>
         ) : (
-          <p className="discreto pequeno">Lendo a saúde…</p>
+          <p className="discreto pequeno">{t('settings.machines.health.reading')}</p>
         )
       ) : (
-        <p className="discreto pequeno">Desligada: a saúde aparece quando ela ligar.</p>
+        <p className="discreto pequeno">{t('settings.machines.health.off')}</p>
       )}
-      <p className="campo-rotulo">O que os agentes fizeram nela</p>
+      <p className="campo-rotulo">{t('settings.machines.log.title')}</p>
       {!registro ? (
-        <p className="discreto pequeno">Carregando…</p>
+        <p className="discreto pequeno">{t('settings.machines.log.loading')}</p>
       ) : registro.ordens.length === 0 ? (
-        <p className="discreto pequeno">Nada desde que o servidor ligou.</p>
+        <p className="discreto pequeno">{t('settings.machines.log.empty')}</p>
       ) : (
         <ul className="historico-rotina registro-maquina">
           {registro.ordens.slice(0, 25).map((o) => {
@@ -99,9 +111,9 @@ export function DetalheMaquina({ maquina: m, pode }: { maquina: Maquina; pode: b
                 <span className="item-textos">
                   <span className="item-nome">{o.resumo}</span>
                   <span className={`item-sub ${o.ok ? '' : 'papel-texto-erro'}`}>
-                    {a?.nome ?? 'Sistema'} · {quando(o.em)} ·{' '}
+                    {a?.nome ?? t('settings.machines.log.system')} · {quando(o.em)} ·{' '}
                     {o.ms < 1000 ? `${o.ms} ms` : `${(o.ms / 1000).toFixed(1)} s`}
-                    {o.ok ? '' : ` · ${o.erro ?? 'falhou'}`}
+                    {o.ok ? '' : ` · ${o.erro ?? t('settings.machines.log.failed')}`}
                   </span>
                 </span>
               </li>
@@ -111,7 +123,7 @@ export function DetalheMaquina({ maquina: m, pode }: { maquina: Maquina; pode: b
       )}
       {registro && registro.eventos.length > 0 && (
         <>
-          <p className="campo-rotulo">Registro</p>
+          <p className="campo-rotulo">{t('settings.machines.log.events')}</p>
           <ul className="historico-rotina">
             {registro.eventos.slice(0, 10).map((e) => (
               <li key={e.id}>
@@ -145,10 +157,10 @@ export function DetalheMaquina({ maquina: m, pode }: { maquina: Maquina; pode: b
               onClick={async () => {
                 setMsg('')
                 await api.reiniciaMaquina(ws, m.id).catch(() => {})
-                setMsg('Reiniciando: telas e navegadores fecham e a máquina volta em alguns segundos.')
+                setMsg(t('settings.machines.restarting'))
               }}
             >
-              Reiniciar
+              {t('settings.machines.restart')}
             </Botao>
           )}
           <span className="espaco" />
@@ -165,7 +177,7 @@ export function DetalheMaquina({ maquina: m, pode }: { maquina: Maquina; pode: b
               api.apagaMaquina(ws, m.id)
             }}
           >
-            {remover ? 'Clique de novo: os agentes ficam sem tela' : 'Remover'}
+            {remover ? t('settings.machines.removeConfirm') : t('settings.machines.remove')}
           </Botao>
         </div>
       )}

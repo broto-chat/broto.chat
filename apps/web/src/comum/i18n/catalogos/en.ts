@@ -1,6 +1,7 @@
 import { ajustes } from './en/ajustes'
 import { ajustesAdicionaConta } from './en/ajustesAdicionaConta'
 import { ajustesApps } from './en/ajustesApps'
+import { ajustesAppsSub } from './en/ajustesAppsSub'
 import { ajustesAutonomia } from './en/ajustesAutonomia'
 import { ajustesCargos } from './en/ajustesCargos'
 import { ajustesClaude } from './en/ajustesClaude'
@@ -10,8 +11,10 @@ import { ajustesConta } from './en/ajustesConta'
 import { ajustesExemplos } from './en/ajustesExemplos'
 import { ajustesGithub } from './en/ajustesGithub'
 import { ajustesHistorico } from './en/ajustesHistorico'
+import { ajustesIa } from './en/ajustesIa'
 import { ajustesIndice } from './en/ajustesIndice'
 import { ajustesMaquinas } from './en/ajustesMaquinas'
+import { ajustesMaquinasSub } from './en/ajustesMaquinasSub'
 import { ajustesModelosLocais } from './en/ajustesModelosLocais'
 import { ajustesNotch } from './en/ajustesNotch'
 import { ajustesOndeRoda } from './en/ajustesOndeRoda'
@@ -20,6 +23,7 @@ import { ajustesPagina } from './en/ajustesPagina'
 import { ajustesParear } from './en/ajustesParear'
 import { ajustesPessoas } from './en/ajustesPessoas'
 import { ajustesSeguranca } from './en/ajustesSeguranca'
+import { ajustesServidor } from './en/ajustesServidor'
 import { ajustesServidorLocal } from './en/ajustesServidorLocal'
 import { ajustesSso } from './en/ajustesSso'
 import { ajustesTime } from './en/ajustesTime'
@@ -74,4 +78,8 @@ export const en = {
   ...primitivas,
   ...reunioes,
   ...trabalho,
+  ...ajustesAppsSub,
+  ...ajustesIa,
+  ...ajustesMaquinasSub,
+  ...ajustesServidor,
 } as const

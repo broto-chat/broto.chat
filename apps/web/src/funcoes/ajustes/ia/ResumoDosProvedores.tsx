@@ -1,5 +1,6 @@
 import type { Agente, ContaIa } from '@broto/tipos'
 import type { ReactNode } from 'react'
+import { useT } from '../../../comum/i18n'
 import { Etiqueta } from '../../../primitivas/base'
 import { Icone } from '../../../primitivas/Icone'
 import { type ProvedorDaLista, resumoDosProvedores } from './contagemDosProvedores'
@@ -21,6 +22,7 @@ export function ResumoDosProvedores({
   muda: (p: ProvedorDaLista | null) => void
   logo: (p: ProvedorDaLista) => ReactNode
 }) {
+  const { t } = useT()
   const lista = resumoDosProvedores(contas, agentes, { claudeDetectado, chaves })
   const conectados = lista.filter((p) => p.conectado || p.contas > 0)
   const outros = lista.filter((p) => !p.conectado && p.contas === 0)
@@ -38,12 +40,12 @@ export function ResumoDosProvedores({
             {p.nome}{' '}
             {p.atencao === 'invalida' && (
               <Etiqueta papel="erro" icone="aviso">
-                Entrar de novo
+                {t('settings.ai.summary.signinAgain')}
               </Etiqueta>
             )}
             {p.atencao === 'limite' && (
               <Etiqueta papel="atencao" icone="aviso">
-                No limite
+                {t('settings.ai.summary.atLimit')}
               </Etiqueta>
             )}
           </span>
@@ -55,17 +57,17 @@ export function ResumoDosProvedores({
   )
   return (
     <section className="grupo-apps">
-      <h3>Provedores</h3>
-      <p className="discreto pequeno">Toque num provedor para ver só as contas dele.</p>
+      <h3>{t('settings.ai.summary.title')}</h3>
+      <p className="discreto pequeno">{t('settings.ai.summary.hint')}</p>
       {conectados.length > 0 && (
         <>
-          <p className="campo-rotulo">Conectados</p>
+          <p className="campo-rotulo">{t('settings.ai.summary.connected')}</p>
           <ul className="lista-apps">{conectados.map(linha)}</ul>
         </>
       )}
       {outros.length > 0 && (
         <>
-          <p className="campo-rotulo">Outros provedores</p>
+          <p className="campo-rotulo">{t('settings.ai.summary.others')}</p>
           <ul className="lista-apps">{outros.map(linha)}</ul>
         </>
       )}

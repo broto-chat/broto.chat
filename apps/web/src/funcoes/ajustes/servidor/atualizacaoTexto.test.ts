@@ -48,16 +48,16 @@ describe('faixa de versão nova', () => {
 
 describe('situação', () => {
   test('cada estado em uma frase', () => {
-    expect(situacao(base)).toBe('A versão 0.3.0 está pronta.')
-    expect(situacao({ ...base, nova: null })).toBe('Em dia.')
-    expect(situacao({ ...base, atualizandoDesde: 1 })).toContain('volta sozinha')
+    expect(situacao(base)).toBe('Version 0.3.0 is ready.')
+    expect(situacao({ ...base, nova: null })).toBe('Up to date.')
+    expect(situacao({ ...base, atualizandoDesde: 1 })).toContain('reloads on its own')
     expect(situacao({ ...base, resultado: { ok: false, versao: null, erro: 'não ligou', em: 1 } })).toBe(
-      'A atualização não deu certo: não ligou. A versão anterior continua no ar.',
+      'The update failed: não ligou. The previous version is still live.',
     )
     expect(situacao({ ...base, nova: null, erro: 'o GitHub respondeu 503' })).toContain('503')
     expect(
       situacao({ ...base, nova: null, resultado: { ok: true, versao: '0.2.0', erro: null, em: 1 } }),
-    ).toBe('Atualizado para a 0.2.0.')
+    ).toBe('Updated to 0.2.0.')
   })
 
   test('notas sem títulos de markdown nem o changelog completo', () => {

@@ -1,10 +1,19 @@
 import type { ResumoDeUsos } from '@broto/tipos'
+import { idiomaAtual, t } from '../../../comum/i18n'
 
 export function linhaDeUso(r: ResumoDeUsos | undefined, quando: (t: number) => string): string {
-  if (!r?.ultimo) return 'Nenhum agente usou ainda'
-  const partes = [`Usado ${quando(r.ultimo)}`]
-  if (r.usos) partes.push(r.usos === 1 ? '1 chamada na semana' : `${r.usos} chamadas na semana`)
-  if (r.falhas) partes.push(r.falhas === 1 ? '1 falhou' : `${r.falhas} falharam`)
+  if (!r?.ultimo) return t('settings.apps.usage.none')
+  const partes = [t('settings.apps.usage.used', { quando: quando(r.ultimo) })]
+  if (r.usos)
+    partes.push(
+      t(r.usos === 1 ? 'settings.apps.usage.calls.one' : 'settings.apps.usage.calls.other', { n: r.usos }),
+    )
+  if (r.falhas)
+    partes.push(
+      t(r.falhas === 1 ? 'settings.apps.usage.failed.one' : 'settings.apps.usage.failed.other', {
+        n: r.falhas,
+      }),
+    )
   return partes.join(' · ')
 }
 
@@ -14,7 +23,8 @@ export function falhandoMuito(r: ResumoDeUsos | undefined): boolean {
 
 export function duracao(ms: number): string {
   if (ms < 1000) return `${ms} ms`
-  if (ms < 10_000) return `${(ms / 1000).toFixed(1).replace('.', ',')} s`
+  if (ms < 10_000)
+    return `${(ms / 1000).toLocaleString(idiomaAtual(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} s`
   if (ms < 120_000) return `${Math.round(ms / 1000)} s`
   return `${Math.round(ms / 60_000)} min`
 }

@@ -25,23 +25,23 @@ const conta = (o: Partial<ContaIa> = {}): ContaIa => ({
 describe('IA e uso', () => {
   test('selo diz o estado com texto; pronta não precisa de selo', () => {
     expect(renderToStaticMarkup(<SeloConta conta={conta()} />)).toBe('')
-    expect(renderToStaticMarkup(<SeloConta conta={conta({ estado: 'desativada' })} />)).toContain('Pausada')
-    expect(renderToStaticMarkup(<SeloConta conta={conta({ estado: 'invalida' })} />)).toContain('recusado')
+    expect(renderToStaticMarkup(<SeloConta conta={conta({ estado: 'desativada' })} />)).toContain('Paused')
+    expect(renderToStaticMarkup(<SeloConta conta={conta({ estado: 'invalida' })} />)).toContain('refused')
     expect(
       renderToStaticMarkup(
         <SeloConta conta={conta({ estado: 'limite', limiteAte: Date.now() + 3_600_000 })} />,
       ),
-    ).toContain('Sem limite agora, volta')
+    ).toContain('Out of limit, back')
   })
   test('a linha mostra tipo, plano e e-mail mascarado, nunca o fim da credencial', () => {
     const d = detalheDaConta(conta())
-    expect(d).toBe('Conta Claude · max · an•••@b.c')
+    expect(d).toBe('Claude account · max · an•••@b.c')
     expect(detalheDaConta(conta({ provedor: 'anthropic', email: '' }))).not.toContain('wxyz')
     expect(
       detalheDaConta(
         conta({ provedor: 'openai', email: '', plano: '', enderecoBase: 'https://openrouter.ai/api/v1' }),
       ),
-    ).toBe('Compatível com OpenAI · openrouter.ai')
+    ).toBe('OpenAI compatible · openrouter.ai')
     expect(mascaraEmail('sem-arroba')).toBe('')
   })
   test('logos: os conhecidos desenham, o resto cai na inicial', () => {

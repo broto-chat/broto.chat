@@ -2,6 +2,7 @@ import type { en } from './en'
 import { ajustes } from './pt-BR/ajustes'
 import { ajustesAdicionaConta } from './pt-BR/ajustesAdicionaConta'
 import { ajustesApps } from './pt-BR/ajustesApps'
+import { ajustesAppsSub } from './pt-BR/ajustesAppsSub'
 import { ajustesAutonomia } from './pt-BR/ajustesAutonomia'
 import { ajustesCargos } from './pt-BR/ajustesCargos'
 import { ajustesClaude } from './pt-BR/ajustesClaude'
@@ -11,8 +12,10 @@ import { ajustesConta } from './pt-BR/ajustesConta'
 import { ajustesExemplos } from './pt-BR/ajustesExemplos'
 import { ajustesGithub } from './pt-BR/ajustesGithub'
 import { ajustesHistorico } from './pt-BR/ajustesHistorico'
+import { ajustesIa } from './pt-BR/ajustesIa'
 import { ajustesIndice } from './pt-BR/ajustesIndice'
 import { ajustesMaquinas } from './pt-BR/ajustesMaquinas'
+import { ajustesMaquinasSub } from './pt-BR/ajustesMaquinasSub'
 import { ajustesModelosLocais } from './pt-BR/ajustesModelosLocais'
 import { ajustesNotch } from './pt-BR/ajustesNotch'
 import { ajustesOndeRoda } from './pt-BR/ajustesOndeRoda'
@@ -21,6 +24,7 @@ import { ajustesPagina } from './pt-BR/ajustesPagina'
 import { ajustesParear } from './pt-BR/ajustesParear'
 import { ajustesPessoas } from './pt-BR/ajustesPessoas'
 import { ajustesSeguranca } from './pt-BR/ajustesSeguranca'
+import { ajustesServidor } from './pt-BR/ajustesServidor'
 import { ajustesServidorLocal } from './pt-BR/ajustesServidorLocal'
 import { ajustesSso } from './pt-BR/ajustesSso'
 import { ajustesTime } from './pt-BR/ajustesTime'
@@ -75,4 +79,8 @@ export const ptBR: Record<keyof typeof en, string> = {
   ...primitivas,
   ...reunioes,
   ...trabalho,
+  ...ajustesAppsSub,
+  ...ajustesIa,
+  ...ajustesMaquinasSub,
+  ...ajustesServidor,
 }

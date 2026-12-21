@@ -2,6 +2,7 @@ import type { EstadoComputador } from '@broto/tipos'
 import { useCallback, useState } from 'react'
 import { vai } from '../../../cliente/rota'
 import { useEstado } from '../../../cliente/store'
+import { useT } from '../../../comum/i18n'
 import { useMudancasDoComputador } from '../../../ganchos/ponte'
 import { Icone } from '../../../primitivas/Icone'
 import { ponteDoApp } from '../Computador'
@@ -48,6 +49,7 @@ export function Porcentagem({ valor }: { valor: number }) {
 }
 
 export function PilulaAtualizacao() {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws)
   const servidor = useAtualizacaoServidor()
   const app = useAtualizacaoDoApp()
@@ -70,7 +72,7 @@ export function PilulaAtualizacao() {
     try {
       if (f?.de === 'app') {
         const r = await app.pc?.atualizaAgora()
-        if (r && !r.ok) setErro(r.erro ?? 'Não deu para atualizar.')
+        if (r && !r.ok) setErro(r.erro ?? t('settings.server.pill.failed'))
       } else await servidor.aplica()
     } catch (e) {
       setErro((e as Error).message)
@@ -84,19 +86,19 @@ export function PilulaAtualizacao() {
   const texto = erro
     ? erro
     : baixando
-      ? `Baixando a ${versao}`
+      ? t('settings.server.pill.downloading', { versao })
       : atualizandoServidor
-        ? 'Atualizando o servidor'
+        ? t('settings.server.pill.updatingServer')
         : ocupado
-          ? 'Preparando a atualização'
+          ? t('settings.server.pill.preparing')
           : f?.de === 'app'
-            ? `Versão ${versao} do app`
-            : `Versão ${versao} do servidor`
+            ? t('settings.server.pill.appVersion', { versao })
+            : t('settings.server.pill.serverVersion', { versao })
   const comoBotao = f?.de === 'app' || (f?.de === 'servidor' && f.botao)
   return (
     <section
       className={`pilula-atualizacao${erro ? ' com-erro' : ''}${ocupada ? ' ocupada' : ''}`}
-      aria-label="Atualização"
+      aria-label={t('settings.server.pill.label')}
     >
       <span className="pilula-atualizacao-texto" key={texto} role="status">
         {texto}
@@ -109,7 +111,7 @@ export function PilulaAtualizacao() {
       ) : comoBotao ? (
         <button type="button" className="pilula-atualizacao-botao" onClick={atualiza}>
           <Icone nome={erro ? 'reiniciar' : 'download'} tamanho={14} />
-          {erro ? 'Tentar de novo' : 'Atualizar'}
+          {erro ? t('settings.server.pill.retry') : t('settings.server.pill.update')}
         </button>
       ) : (
         <button
@@ -117,15 +119,15 @@ export function PilulaAtualizacao() {
           className="pilula-atualizacao-botao"
           onClick={() => ws && vai(`/w/${ws}/ajustes/servidor`)}
         >
-          Ver como
+          {t('settings.server.pill.seeHow')}
         </button>
       )}
       {!ocupada && (
         <button
           type="button"
           className="pilula-atualizacao-depois"
-          aria-label="Depois"
-          title="Depois"
+          aria-label={t('settings.server.pill.later')}
+          title={t('settings.server.pill.later')}
           onClick={adia}
         >
           <Icone nome="x" tamanho={12} />

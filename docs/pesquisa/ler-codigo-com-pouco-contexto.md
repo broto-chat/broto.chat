@@ -21,7 +21,7 @@ Pesquisa de 17/12/2026, base do ADR 0160. Lido no código de cada projeto, na ve
 - Desliga das CLIs as skills e ferramentas que não servem dentro dele (cerca de 1.050 tokens por requisição no Codex) e mede com turnos reais.
 - Compacta antes de o cache do prompt expirar em conversas grandes.
 
-## agentes.chat (chat de equipe com agentes)
+## Outro chat de equipe com agentes
 
 - Com CLI de código, a leitura fica com a CLI, com teto de contexto por agente (200K no automático para Claude Code e Codex) e a configuração do projeto desligada.
 - Com cérebro por API: `search_files` (como grep, com glob, regex, contexto, 50 resultados, pula ocultos, `node_modules`, binários e arquivos com cara de segredo), `read_file` (cortado em 40 mil caracteres, sem trecho) e `list_files`.

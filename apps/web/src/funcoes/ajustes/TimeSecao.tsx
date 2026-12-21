@@ -25,7 +25,6 @@ import { TopoAjustes } from './TopoAjustes'
 
 function nomeDaOrigem(o: { app: string; nome: string }) {
   if (o.app === 'broto') return `broto.chat${o.nome ? ` (${o.nome})` : ''}`
-  if (o.app === 'agenteschat') return `agentes.chat${o.nome ? ` (${o.nome})` : ''}`
   if (o.app === 'claude-code') return `Claude Code${o.nome ? ` (${o.nome})` : ''}`
   return o.nome || o.app
 }
@@ -270,7 +269,7 @@ export function TimeSecao() {
       {!previa && (
         <>
           <ol className="time-passos discreto">
-            <li>No agentes.chat, exporte o workspace (Configurações, exportar). Sai um arquivo .json.</li>
+            <li>No outro app, exporte o workspace em um arquivo .json.</li>
             <li>Solte o arquivo aqui. Também vale um time exportado de outro workspace do broto.chat.</li>
             <li>Confira a prévia: nada é criado antes de você importar.</li>
           </ol>

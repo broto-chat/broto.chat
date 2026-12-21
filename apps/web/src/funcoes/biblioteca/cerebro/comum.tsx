@@ -1,6 +1,7 @@
 import type { PaginaWiki, TipoNota } from '@broto/tipos'
 import { corAgente } from '@broto/tokens'
 import type { ReactNode } from 'react'
+import { type Chave, t, useT } from '../../../comum/i18n'
 import { Icone } from '../../../primitivas/Icone'
 
 export const ordena = (x: PaginaWiki, y: PaginaWiki) =>
@@ -13,7 +14,7 @@ export const limpa = (s: string) =>
     .replace(/[#*`>_]+/g, '')
     .replace(/\s+/g, ' ')
     .trim()
-export const tokens = (n: number) => `≈ ${fmt.format(n)} tokens`
+export const tokens = (n: number) => t('library.brain.tokens', { n: fmt.format(n) })
 
 export function Ponto({ cor }: { cor: string }) {
   return <span className="cerebro-ponto" style={{ background: corAgente[cor] ?? corAgente.ouro }} />
@@ -45,9 +46,10 @@ export function Atalho({
 }
 
 export function Voltar({ abre }: { abre: (p: null) => void }) {
+  const { t } = useT()
   return (
     <button type="button" className="link-botao so-celular" onClick={() => abre(null)}>
-      <Icone nome="esquerda" tamanho={14} /> Cérebro
+      <Icone nome="esquerda" tamanho={14} /> {t('library.tab.brain')}
     </button>
   )
 }
@@ -64,10 +66,10 @@ export function ChipTipo({ tipo }: { tipo: TipoNota }) {
   )
 }
 
-export const ESCRITA: Record<TipoNota['escrita'], string> = {
-  livre: 'os agentes escrevem direto',
-  revisao: 'os agentes propõem, uma pessoa aprova',
-  pessoas: 'só pessoas escrevem',
+export const ESCRITA: Record<TipoNota['escrita'], Chave> = {
+  livre: 'library.brain.write.free',
+  revisao: 'library.brain.write.review',
+  pessoas: 'library.brain.write.people',
 }
 
 export type Autor = (tipo: string, quem: string | null) => { nome: string } | undefined

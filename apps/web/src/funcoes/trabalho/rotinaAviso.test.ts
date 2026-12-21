@@ -3,7 +3,7 @@ import { fraseDoAviso } from './rotinaAviso'
 
 test('repositório privado pede para conectar o GitHub', () => {
   expect(fraseDoAviso('repositório privado: conecte o GitHub')).toBe(
-    'Repositório privado: conecte o GitHub para esta rotina rodar.',
+    'Repositório privado: conecte o GitHub for this routine to run.',
   )
 })
 

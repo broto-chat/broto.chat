@@ -13,10 +13,12 @@ import {
   falhasDaProva,
   type Mudanca,
   pathDoAmbiente,
+  type RegraContrato,
   relatorioDasRegras,
   scriptDoAmbiente,
   validaContrato,
 } from '@broto/tipos/contrato'
+import { COMANDO_DAS_EXTENSOES, linguagensDoProjeto, regrasIniciais } from '@broto/tipos/contratoInicial'
 import { patchId } from './patchId'
 
 export type Rodar = (
@@ -53,7 +55,7 @@ const VERIFICACAO_VALE_POR_MS = 6 * 3_600_000
 const MARCA = '@@broto-regra '
 const MARCA_DA_PROVA = '@@broto-prova '
 
-function separaPorMarca(saida: string, marca: string): Map<string, string> {
+export function separaPorMarca(saida: string, marca: string): Map<string, string> {
   const partes = new Map<string, string[]>()
   let atual: string | null = null
   for (const linha of saida.split('\n')) {
@@ -63,6 +65,35 @@ function separaPorMarca(saida: string, marca: string): Map<string, string> {
     } else if (atual) partes.get(atual)?.push(linha)
   }
   return new Map([...partes].map(([id, linhas]) => [id, linhas.join('\n')]))
+}
+
+export async function regrasQueNascem(
+  rodar: Rodar,
+  raiz: string,
+): Promise<{ regras: RegraContrato[]; semProva: string[] }> {
+  const ext = await rodar(`cd ${aspas(raiz)} && ${COMANDO_DAS_EXTENSOES}`, 60)
+  const candidatas = regrasIniciais(linguagensDoProjeto(ext.saida))
+  if (!candidatas.length) return { regras: [], semProva: [] }
+  const provas = await rodar(
+    candidatas.map((r) => `echo ${aspas(MARCA_DA_PROVA + r.id)}; ${comandoDaProva(r)}`).join('; '),
+    120,
+  )
+  const porProva = separaPorMarca(provas.saida, MARCA_DA_PROVA)
+  const provada = (r: RegraContrato) => !falhasDaProva(r, porProva.get(r.id) ?? '').length
+  return {
+    regras: candidatas.filter(provada),
+    semProva: candidatas.filter((r) => !provada(r)).map((r) => r.id),
+  }
+}
+
+export async function achadosDasRegras(rodar: Rodar, raiz: string, regras: RegraContrato[]) {
+  if (!regras.length) return []
+  const r = await rodar(
+    `cd ${aspas(raiz)} && ${regras.map((x) => `echo ${aspas(MARCA + x.id)}; ${comandoDaRegra(x)} || true`).join('; ')}`,
+    120,
+  )
+  const porRegra = separaPorMarca(r.saida, MARCA)
+  return regras.flatMap((x) => achadosDaSaida(x, porRegra.get(x.id) ?? ''))
 }
 
 export function repositorioDoRemoto(url: string): string | null {
@@ -131,14 +162,7 @@ export async function verificaProjeto(
   if (!v.ok) return { ...base, errosDoContrato: v.erros, ok: false }
   const contrato = v.contrato
 
-  const regras = contrato.regras.length
-    ? await rodar(
-        `${naRaiz}${contrato.regras.map((r) => `echo ${aspas(MARCA + r.id)}; ${comandoDaRegra(r)} || true`).join('; ')}`,
-        120,
-      )
-    : { codigo: 0, saida: '', estouro: null }
-  const porRegra = separaPorMarca(regras.saida, MARCA)
-  const achados = contrato.regras.flatMap((r) => achadosDaSaida(r, porRegra.get(r.id) ?? ''))
+  const achados = await achadosDasRegras(rodar, raiz, contrato.regras)
   const comExemplos = contrato.regras.filter((r) => r.exemplos)
   const provas = comExemplos.length
     ? await rodar(

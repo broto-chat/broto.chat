@@ -382,6 +382,43 @@ describe('correção vira regra', () => {
     expect(v.relatorioRegras).toContain('Use o novo.')
   })
 
+  test('o contrato nasce com as regras de qualquer base, adotando o que já existe', async () => {
+    const dir = repo('nasce', null, {
+      'src/a.ts': 'const x = y as any\n// nota\nconsole.log(x)\n',
+      'src/a.test.ts': 'const z = w as any\n',
+      'app.py': 'import os  # noqa\n',
+    })
+    const r = String(
+      await adiciona({
+        pasta: 'nasce',
+        id: 'sem-antigo',
+        padrao: 'antigo\\(',
+        arquivos: ['src/*.ts'],
+        mensagem: 'Use o novo.',
+        exemplos: { casa: ['antigo(x)'], naoCasa: ['novo(x)'] },
+      }),
+    )
+    expect(r).toContain('regras de qualquer base: sem-any, checagem-desligada, timer-zero')
+    const c = JSON.parse(sh('cat broto.json', dir).saida)
+    expect(c.regras.map((x: { id: string }) => x.id)).toEqual([
+      'sem-any',
+      'checagem-desligada',
+      'timer-zero',
+      'console-solto',
+      'todo-sem-dono',
+      'sem-comentario',
+      'sem-antigo',
+    ])
+    const catraca = JSON.parse(sh('cat broto.catraca.json', dir).saida)
+    expect(catraca['sem-any']).toEqual({ 'src/a.ts': 1 })
+    expect(catraca['checagem-desligada']).toEqual({ 'app.py': 1 })
+    expect(catraca['sem-comentario']).toEqual({ 'src/a.ts': 1 })
+    expect((await verificaProjeto(rodar, dir, false)).ok).toBe(true)
+    writeFileSync(join(dir, 'src/b.ts'), 'export const f = (a: any) => a\n')
+    const v = await verificaProjeto(rodar, dir, false)
+    expect(v.piorou.map((m) => `${m.regra} ${m.arquivo}`)).toEqual(['sem-any src/b.ts'])
+  })
+
   test('regra sem exemplos ou com exemplo que não se comporta não grava nada', async () => {
     const dir = repo('regra-sem-prova', contrato('true'), { 'src/a.ts': 'x\n' })
     const pede = (exemplos?: object) =>

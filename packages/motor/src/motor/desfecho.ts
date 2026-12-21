@@ -426,7 +426,7 @@ export abstract class MotorDesfecho extends MotorControle {
   protected async avaliaTarefa(e: Execucao, agente: Agente, resposta: string) {
     const t = this.db.tarefa(e.tarefaId as Id)
     if (!t) return
-    let texto = 'APROVADO: no model to evaluate'
+    let texto = 'APPROVED: no model to evaluate'
     if (agente.provedor !== 'demo') {
       const r = await this.provedor(agente).responde({
         sistema: SISTEMA_AVALIADOR,

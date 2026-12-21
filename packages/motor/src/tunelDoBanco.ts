@@ -20,19 +20,18 @@ const CHAVE = /-----BEGIN ([A-Z ]*)PRIVATE KEY-----([\s\S]*?)-----END \1PRIVATE 
 export function leTunelSsh(valor: string): TunelSsh {
   const texto = valor.trim()
   const d = DESTINO.exec(texto)
-  if (!d) throw new Error('o túnel começa por ssh://usuario@bastion:22')
+  if (!d) throw new Error('the tunnel starts with ssh://user@bastion:22')
   const porta = Number(d[3] ?? 22)
-  if (!Number.isInteger(porta) || porta < 1 || porta > 65_535)
-    throw new Error('a porta do bastion é inválida')
+  if (!Number.isInteger(porta) || porta < 1 || porta > 65_535) throw new Error('the bastion port is invalid')
   const h = HOST_KEY.exec(texto)
   if (!h)
     throw new Error(
-      'falta "hostkey: ssh-ed25519 AAAA..." com a chave pública do bastion (ssh-keyscan bastion)',
+      'missing "hostkey: ssh-ed25519 AAAA..." with the bastion public key (ssh-keyscan bastion)',
     )
   const k = CHAVE.exec(texto)
   const corpo = (k?.[2] ?? '').replace(/\s+/g, '')
   if (!k || !/^[A-Za-z0-9+/]+={0,2}$/.test(corpo))
-    throw new Error('falta a chave privada do túnel (-----BEGIN ... PRIVATE KEY-----), sem senha')
+    throw new Error('missing the tunnel private key (-----BEGIN ... PRIVATE KEY-----), without a passphrase')
   const tipo = k[1] ?? ''
   return {
     usuario: d[1] as string,
@@ -139,13 +138,13 @@ export async function abreTunel(
       if (proc.exitCode !== null) {
         const erro = (await new Response(proc.stderr).text()).trim().split('\n').slice(-2).join(' ')
         await limpa()
-        throw new Error(`o túnel SSH não abriu${erro ? `: ${erro.slice(0, 300)}` : ''}`)
+        throw new Error(`the SSH tunnel did not open${erro ? `: ${erro.slice(0, 300)}` : ''}`)
       }
       if (await aceita(porta)) return { porta, fecha }
       await Bun.sleep(100)
     }
     await fecha()
-    throw new Error('o túnel SSH não abriu a tempo')
+    throw new Error('the SSH tunnel did not open in time')
   } catch (erro) {
     await limpa()
     throw erro

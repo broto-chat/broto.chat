@@ -38,7 +38,7 @@ export function ponteSobDemanda(o: {
       const alvo = String(argumentos.nome ?? '')
       if (!o.adiados.has(alvo))
         return {
-          texto: `Não há ferramenta ${alvo} nos apps deste agente. Procure com ${BUSCAR_FERRAMENTAS}.`,
+          texto: `There is no tool ${alvo} in this agent's apps. Search with ${BUSCAR_FERRAMENTAS}.`,
           erro: true,
         }
       return o.chama(alvo, objeto(argumentos.argumentos))

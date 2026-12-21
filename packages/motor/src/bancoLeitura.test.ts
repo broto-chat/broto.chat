@@ -32,15 +32,15 @@ describe('conferência do SQL', () => {
   })
 
   test('recusa escrita, duas instruções e funções com efeito', () => {
-    expect(motivo('DELETE FROM t')).toContain('só consultas de leitura')
-    expect(motivo('SELECT 1; DROP TABLE t')).toContain('uma instrução por vez')
-    expect(motivo('SELECT 1; -- x\nUPDATE t SET a = 1')).toContain('uma instrução por vez')
+    expect(motivo('DELETE FROM t')).toContain('read-only queries only')
+    expect(motivo('SELECT 1; DROP TABLE t')).toContain('one statement at a time')
+    expect(motivo('SELECT 1; -- x\nUPDATE t SET a = 1')).toContain('one statement at a time')
     expect(motivo('SELECT pg_terminate_backend(123)')).toContain('pg_terminate_backend')
     expect(motivo("SELECT set_config('transaction_read_only', 'off', true)")).toContain('set_config')
     expect(motivo('SELECT * INTO nova FROM t')).toContain('INTO')
-    expect(motivo('SET transaction_read_only = off')).toContain('só consultas de leitura')
+    expect(motivo('SET transaction_read_only = off')).toContain('read-only queries only')
     expect(motivo("SELECT 'sem fim")).toContain('sem fim')
-    expect(motivo('   ')).toContain('vazia')
+    expect(motivo('   ')).toContain('empty')
   })
 
   test('recusa função proibida com nome entre aspas ou escape unicode', () => {
@@ -90,8 +90,8 @@ describe('conferência do SQL', () => {
 
   test('endereço: só postgres', () => {
     expect(enderecoDoBanco('postgres://u:s@db.interno:5432/app').hostname).toBe('db.interno')
-    expect(() => enderecoDoBanco('mysql://u:s@h/db')).toThrow('só bancos Postgres')
-    expect(() => enderecoDoBanco('não é endereço')).toThrow('não é um endereço')
+    expect(() => enderecoDoBanco('mysql://u:s@h/db')).toThrow('Postgres databases only')
+    expect(() => enderecoDoBanco('não é endereço')).toThrow('is not a database address')
   })
 
   test('formata com tab, NULL, data e corte', () => {
@@ -105,7 +105,7 @@ describe('conferência do SQL', () => {
     expect(t).toContain('id\tnome\tem\textra')
     expect(t).toContain('1\tAna Silva\t2026-12-15T12:00:00.000Z\tNULL')
     expect(t).toContain('{"a":1}')
-    expect(t).toContain('2 linhas (cortado')
+    expect(t).toContain('2 rows (truncated')
     expect(formataLinhas([], false)).toBe('Nenhuma linha.')
   })
 })

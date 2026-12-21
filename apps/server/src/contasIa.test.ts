@@ -432,7 +432,7 @@ describe('runtimes locais (#254)', () => {
         choices: [
           {
             message: {
-              tool_calls: [{ function: { name: 'dizer_ola', arguments: '{"nome":"teste"}' } }],
+              tool_calls: [{ function: { name: 'say_hello', arguments: '{"nome":"teste"}' } }],
             },
           },
         ],

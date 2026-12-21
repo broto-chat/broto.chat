@@ -152,7 +152,7 @@ const ASSINATURAS: [string, (b: Uint8Array) => boolean][] = [
 export const formatoDaImagem = (b: Uint8Array) => ASSINATURAS.find(([, f]) => f(b))?.[0] ?? null
 
 export async function baixaImagem(url: string, rede: OpcoesRede, sinal?: AbortSignal) {
-  if (!url.startsWith('https://')) throw new Error('só endereço https')
+  if (!url.startsWith('https://')) throw new Error('https addresses only')
   const r = await buscaSegura(
     url,
     {
@@ -167,6 +167,6 @@ export async function baixaImagem(url: string, rede: OpcoesRede, sinal?: AbortSi
   const dados = new Uint8Array(await r.arrayBuffer())
   if (dados.length > 8 * 1024 * 1024) throw new Error('imagem maior que 8 MB')
   const formato = formatoDaImagem(dados)
-  if (!formato) throw new Error('o endereço não é uma imagem (PNG, JPEG, WebP ou GIF)')
+  if (!formato) throw new Error('the address is not an image (PNG, JPEG, WebP or GIF)')
   return { dados, formato }
 }

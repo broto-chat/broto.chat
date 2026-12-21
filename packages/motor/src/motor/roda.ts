@@ -758,7 +758,7 @@ export abstract class MotorRoda extends MotorRotinas {
         erro instanceof ErroDeConta
           ? {
               tipo: 'erro',
-              texto: mensagemDoErro(erro.codigo, erro.provedor, erro.voltaEm, ws.ajustes.fuso),
+              texto: mensagemDoErro(erro.codigo, erro.provedor, erro.voltaEm, ws.ajustes.fuso, idioma),
               codigo: erro.codigo,
               ...(erro.voltaEm ? { voltaEm: erro.voltaEm } : {}),
             }

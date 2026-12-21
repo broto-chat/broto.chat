@@ -110,8 +110,8 @@ export interface TarefaComProblema {
 
 const tempo = (ms: number) => {
   const h = Math.round(ms / HORA)
-  if (h < 48) return `${h} hora${h === 1 ? '' : 's'}`
-  return `${Math.round(ms / DIA)} dias`
+  if (h < 48) return `${h} hour${h === 1 ? '' : 's'}`
+  return `${Math.round(ms / DIA)} days`
 }
 
 export function problemaDaTarefa(
@@ -126,26 +126,26 @@ export function problemaDaTarefa(
   const parada = agora - mexida
   if (t.estado === 'revisao')
     return parada >= REVISAO_ESQUECIDA_MS
-      ? { tipo: 'tarefa_esquecida', motivo: `está em revisão há ${tempo(parada)} e ninguém olhou` }
+      ? { tipo: 'tarefa_esquecida', motivo: `has been in review for ${tempo(parada)} and nobody looked` }
       : null
   if (!t.agenteId) return null
   if (t.estado === 'a_fazer')
     return parada >= A_FAZER_ESQUECIDA_MS
-      ? { tipo: 'tarefa_esquecida', motivo: `está atribuída há ${tempo(parada)} e não começou` }
+      ? { tipo: 'tarefa_esquecida', motivo: `has been assigned for ${tempo(parada)} and has not started` }
       : null
   if (parada < PARADA_APOS_MS) return null
   const abertos = t.plano.filter((i) => !i.feito).length
   const porque = !ultima
-    ? 'nenhum trabalho rodou nela'
+    ? 'no work ran on it'
     : ultima.estado === 'falhou'
-      ? `o último trabalho falhou${ultima.erro ? ` (${ultima.erro.slice(0, 120)})` : ''}`
+      ? `the last run failed${ultima.erro ? ` (${ultima.erro.slice(0, 120)})` : ''}`
       : ultima.estado === 'parada'
-        ? 'o último trabalho foi parado'
-        : 'o último trabalho terminou sem fechar a tarefa'
+        ? 'the last run was stopped'
+        : 'the last run ended without closing the task'
   return {
     tipo: 'tarefa_parada',
-    motivo: `está em andamento há ${tempo(parada)} sem trabalho rodando: ${porque}${
-      abertos ? `, com ${abertos} ${abertos === 1 ? 'item aberto' : 'itens abertos'} no plano` : ''
+    motivo: `has been in progress for ${tempo(parada)} with no work running: ${porque}${
+      abertos ? `, with ${abertos} open ${abertos === 1 ? 'item' : 'items'} in the plan` : ''
     }`,
   }
 }
@@ -153,10 +153,10 @@ export function problemaDaTarefa(
 export function recadoTarefa(t: Pick<Tarefa, 'numero' | 'titulo' | 'progresso'>, motivo: string) {
   const ultimo = t.progresso.at(-1)?.texto
   return [
-    `A zeladoria viu que a tarefa #${t.numero} (${t.titulo}) ${motivo}.`,
-    ultimo ? `O último registro no diário foi: ${ultimo.slice(0, 400)}` : '',
-    'Retome e termine. Se ela não faz mais sentido (foi substituída, mudou de rumo ou depende de alguém), diga o porquê num comentário da tarefa e mova para revisão.',
-    'Se nada mudar em um dia, a pergunta vai para uma pessoa decidir.',
+    `The housekeeper saw that task #${t.numero} (${t.titulo}) ${motivo}.`,
+    ultimo ? `The last journal entry was: ${ultimo.slice(0, 400)}` : '',
+    'Resume and finish. If it no longer makes sense (it was replaced, changed course or depends on someone), say why in a task comment and move it to review.',
+    'If nothing changes in a day, the question goes to a person to decide.',
   ]
     .filter(Boolean)
     .join('\n')
@@ -164,22 +164,25 @@ export function recadoTarefa(t: Pick<Tarefa, 'numero' | 'titulo' | 'progresso'>,
 
 export function recadoCopia(c: Pick<CopiaNaPasta, 'pasta' | 'sujos' | 'semPush' | 'git' | 'ramo'>) {
   const oQue = !c.git
-    ? 'é uma pasta solta (não é mais uma cópia do git)'
-    : [c.sujos ? `${c.sujos} arquivo(s) sem commit` : '', c.semPush ? `${c.semPush} commit(s) sem push` : '']
+    ? 'is a loose folder (no longer a git copy)'
+    : [
+        c.sujos ? `${c.sujos} file(s) without commit` : '',
+        c.semPush ? `${c.semPush} commit(s) without push` : '',
+      ]
         .filter(Boolean)
-        .join(' e ')
+        .join(' and ')
   return [
-    `A zeladoria achou a cópia ${c.pasta}${c.ramo ? ` (ramo ${c.ramo})` : ''} de um trabalho que já acabou, com ${oQue}.`,
-    'Se o trabalho vale, faça commit e push (ou abra o PR) e depois remova com remover_copia. Se não vale, remova com remover_copia e forcar.',
-    'Se nada mudar em um dia, a pergunta vai para uma pessoa decidir.',
+    `The housekeeper found the copy ${c.pasta}${c.ramo ? ` (branch ${c.ramo})` : ''} of a job that already ended, which ${oQue}.`,
+    'If the work is worth keeping, commit and push (or open the PR) and then remove with remover_copia. If not, remove with remover_copia and forcar.',
+    'If nothing changes in a day, the question goes to a person to decide.',
   ].join('\n')
 }
 
 export function pedidoAoZelador(achadoId: string, pergunta: string, opcoes: readonly { texto: string }[]) {
   return [
-    `Achado da zeladoria ${achadoId}.`,
-    `Use perguntar uma vez, com a pergunta: "${pergunta}", as opções ${JSON.stringify(opcoes.map((o) => o.texto))} e outra falsa.`,
-    `Quando a pessoa responder, chame decidir_zeladoria com achado "${achadoId}". Não decida no lugar dela e não mude o texto das opções.`,
+    `Housekeeping finding ${achadoId}.`,
+    `Use perguntar once, with the question: "${pergunta}", the options ${JSON.stringify(opcoes.map((o) => o.texto))} and another one set to false.`,
+    `When the person answers, call decidir_zeladoria with finding "${achadoId}". Do not decide for them and do not change the option texts.`,
   ].join('\n')
 }
 

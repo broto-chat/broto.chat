@@ -52,7 +52,7 @@
     "apps/web/src/funcoes/equipe/ListaPessoas.tsx": 3,
     "apps/web/src/funcoes/equipe/Pedidos.tsx": 2,
     "packages/motor/src/conteudoDeFora.ts": 1,
-    "packages/motor/src/curadoria.ts": 4,
+    "packages/motor/src/curadoria.ts": 2,
     "packages/motor/src/ferramentas/comumGestao.ts": 3,
     "packages/motor/src/ferramentas/gestao.ts": 1,
     "packages/motor/src/ferramentas/wiki.ts": 1,

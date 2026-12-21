@@ -107,7 +107,7 @@ describe('habilidade a partir de uma execução (#590)', () => {
         historico([{ id: 'c3', nome: 'buscar_ferramentas', argumentos: {} }]),
         acha,
       ),
-    ).toThrow('não tem passos')
+    ).toThrow('has no steps')
   })
 
   test('nenhum valor de segredo vai para a habilidade', () => {
@@ -126,7 +126,7 @@ describe('habilidade a partir de uma execução (#590)', () => {
       expect(tudo).not.toContain(s)
     expect(r.passos.every((p) => p.sensivel)).toBe(true)
     expect(
-      r.instrucao.split('\n').every((l) => l.endsWith('(passo sensível: pede cartão de aprovação)')),
+      r.instrucao.split('\n').every((l) => l.endsWith('(sensitive step: asks for an approval card)')),
     ).toBe(true)
   })
 
@@ -173,7 +173,7 @@ describe('habilidade a partir de uma execução (#590)', () => {
       () => quebrada,
     )
     expect(r.passos[0]?.sensivel).toBe(true)
-    expect(r.instrucao).toBe('1. quebrada (passo sensível: pede cartão de aprovação)')
+    expect(r.instrucao).toBe('1. quebrada (sensitive step: asks for an approval card)')
   })
 
   const reais = (n: string) => FERRAMENTAS.find((f) => f.nome === n)

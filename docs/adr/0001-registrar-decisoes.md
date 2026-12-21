@@ -1,6 +1,6 @@
-# 0001. Registrar decisões em ADRs
+# 0001. Record decisions as ADRs
 
-- Status: aceito
-- Data: 2026-12-09
+- Status: accepted
+- Date: 2026-12-09
 
-Cada decisão de arquitetura vira um arquivo curto em `docs/adr/`: contexto, decisão e consequências. Assim quem chega (pessoa ou agente) entende o porquê sem ler o histórico inteiro. Ideia tirada de um projeto de referência que chegou a quase 300 ADRs.
+Each architecture decision becomes a short file in `docs/adr/`: context, decision and consequences. That way anyone arriving (person or agent) understands the why without reading the whole history. The idea comes from a reference project that reached almost 300 ADRs.

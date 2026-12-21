@@ -1,69 +1,69 @@
-# 0032. Cartão nativo na Conversa: catálogo fechado, esquema no servidor e ação idempotente
+# 0032. Native card in the Conversation: closed catalog, schema on the server and idempotent action
 
-- Status: proposto
-- Data: 2026-12-11
+- Status: proposed
+- Date: 2026-12-11
 
-## Contexto
+## Context
 
-Hoje a Seiva responde só em texto. Quando ajudar mais que texto, ela devolve um cartão de um catálogo
-fechado nosso (spec de tela e design aprovado na issue #284). O cartão é conteúdo que vem do modelo
-e é desenhado na tela, e um botão do cartão pode mandar algo ao motor. Por isso o formato é decisão
-de segurança: segredo nunca passa pelo modelo (ADR 0011), nunca mais do que a pessoa, tudo deixa
-rastro (ADR 0014). Só a experiência vem de referência externa; formato e código são nossos.
+Today Seiva answers only in text. When she can help with more than text, she returns a card from a closed
+catalog of ours (screen spec and approved design in issue #284). The card is content that comes from the model
+and is drawn on screen, and a card button can send something to the engine. So the format is a security
+decision: a secret never goes through the model (ADR 0011), never more than the person, everything leaves a trail
+(ADR 0014). Only the experience comes from an external reference; format and code are ours.
 
-## Decisão
+## Decision
 
-**Catálogo fechado.** v1 tem dois tipos: `tabela` e `resultado_tarefa`. Cada um tem esquema
-próprio e versão (`v: 1`). Tipo fora do catálogo é recusado, nunca desenhado "do jeito que der".
-Componente novo entra só com ADR (ou emenda a este) e esquema, teste e spec de design.
+**Closed catalog.** v1 has two types: `tabela` and `resultado_tarefa`. Each has its own schema
+and version (`v: 1`). A type outside the catalog is refused, never drawn "somehow".
+A new component enters only with an ADR (or an amendment to this one), a schema, a test and a design spec.
 
-**Sem HTML.** Todo texto do cartão é texto puro, desenhado pela tela com componentes e tokens
-nossos. Sem HTML, Markdown com HTML, estilo, script, iframe, imagem remota ou link que carregue
-algo sozinho. Endereço só em ação `abrir` (https ou rota interna), e abre por clique da pessoa.
-O alvo de cada ação: `abrir` leva https (sem usuário e senha) ou rota interna (uma barra só, sem
-barra invertida); `ver_na_tela`, só rota interna; `aprovar`, só o id da aprovação. Endereço com
-caractere de controle ou espaço é recusado (o navegador tira tab e quebra de linha ao ler, e
-`/\t/x.com` viraria `//x.com`), e também com cara de segredo (chave longa, JWT, token em texto).
+**No HTML.** All card text is plain text, drawn by the screen with our own components and tokens.
+No HTML, Markdown with HTML, style, script, iframe, remote image or link that loads
+anything by itself. An address appears only in an `abrir` action (https or internal route), and opens on the person's click.
+The target of each action: `abrir` takes https (no user and password) or an internal route (a single slash, no
+backslash); `ver_na_tela`, internal route only; `aprovar`, only the approval id. An address
+with a control character or space is refused (the browser strips tabs and line breaks when reading, and
+`/\t/x.com` would become `//x.com`), and so is one that looks like a secret (long key, JWT, plain-text token).
 
-**Esquema validado no servidor.** O servidor valida o cartão antes de gravar e antes de mandar à
-tela, com limites duros: no máximo 8 colunas, 50 linhas, 500 caracteres por célula, 8 ações, cartão
-até 64 KB. Campo desconhecido é descartado, cartão inválido vira mensagem de texto com aviso curto
-(nunca quebra a Conversa). A tela revalida (defesa em profundidade) mas não é a única barreira.
+**Schema validated on the server.** The server validates the card before saving and before sending it to the
+screen, with hard limits: at most 8 columns, 50 rows, 500 characters per cell, 8 actions, card
+up to 64 KB. An unknown field is dropped, an invalid card becomes a text message with a short warning
+(it never breaks the Conversation). The screen revalidates (defense in depth) but is not the only barrier.
 
-**Filtro de segredos.** Todo texto do cartão passa pelo `redige` antes de gravar e antes de ir à
-tela e a outro agente. Valor suspeito vira `[oculto]`. O limite é o mesmo do `redige` (ADR 0031):
-segredo sem nome nem formato conhecido pode passar; por isso cartão nunca recebe valor do cofre.
+**Secret filter.** All card text goes through `redige` before saving and before going to the
+screen and to another agent. A suspicious value becomes `[oculto]`. The limit is the same as `redige` (ADR 0031):
+a secret with no known name or format can get through; that is why a card never receives a vault value.
 
-**Origem definida pelo motor.** O selo de origem (valor da pessoa, dado buscado, resultado
-calculado, exemplo) é campo que só o motor preenche, a partir de como o dado entrou. O modelo
-pode pedir um cartão, mas o campo `origem` que ele manda é ignorado e substituído. Assim o modelo
-não pode rotular como "valor da pessoa" algo que inventou.
+**Origin set by the engine.** The origin badge (person's value, fetched data, calculated
+result, example) is a field only the engine fills in, based on how the data came in. The model
+can ask for a card, but the `origem` field it sends is ignored and replaced. So the model
+cannot label as "person's value" something it made up.
 
-**Ação idempotente com `cartao_id`.** Cada cartão tem `cartao_id` gerado pelo servidor (não pelo
-modelo) e cada ação tem `acao_id` dentro dele. Ação é só um nome do conjunto fixo
-(`abrir`, `aprovar`, `ver_na_tela`), nunca comando, rota ou código vindo do cartão. A tela envia
-`{cartao_id, acao_id}`; o servidor busca o cartão gravado, confere workspace, pessoa e permissão do
-setor, e executa o que **ele** gravou. Repetir o mesmo par (duplo clique, reenvio, reconexão) não
-repete o efeito: devolve o resultado da primeira vez. Cartão já resolvido ou expirado recusa.
-Sem estado no cliente que mude o efeito. A pessoa que pode agir é a dona da conversa, gravada com o
-cartão; outra pessoa do mesmo workspace recebe 404. O rastro do cartão (publicado, recusado, ação)
-guarda só ids e o motivo, nunca o conteúdo.
+**Idempotent action with `cartao_id`.** Each card has a `cartao_id` generated by the server (not by the
+model) and each action has an `acao_id` inside it. An action is just a name from the fixed set
+(`abrir`, `aprovar`, `ver_na_tela`), never a command, route or code coming from the card. The screen sends
+`{cartao_id, acao_id}`; the server looks up the stored card, checks workspace, person and sector
+permission, and runs what **it** stored. Repeating the same pair (double click, resend, reconnection) does not
+repeat the effect: it returns the result of the first time. An already resolved or expired card is refused.
+No client state that changes the effect. The person who can act is the owner of the conversation, stored with the
+card; another person in the same workspace gets 404. The card trail (published, refused, action)
+keeps only ids and the reason, never the content.
 
-**Nada se envia sozinho.** Filtrar e ordenar a tabela é local, na tela. Só botão com nome de ação
-manda algo ao motor. `aprovar` não executa direto: leva ao cartão de aprovação da #166 e ao
-"Segurar para aprovar" da #198, com a autonomia da pessoa valendo como sempre.
+**Nothing is sent by itself.** Filtering and sorting the table is local, on the screen. Only a button with an action name
+sends something to the engine. `aprovar` does not run directly: it leads to the approval card from #166 and to
+"Hold to approve" from #198, with the person's autonomy applying as always.
 
-**Rastro.** Gravam-se `cartao.criado`, `cartao.recusado` (esquema inválido, sem conteúdo) e
-`cartao.acao` (quem, qual ação, resultado), sem o conteúdo do cartão.
+**Trail.** `cartao.criado`, `cartao.recusado` (invalid schema, no content) and
+`cartao.acao` (who, which action, result) are recorded, without the card content.
 
-## Consequências
+## Consequences
 
-- O modelo escolhe e preenche dados, mas não escolhe origem, ação nem código. A superfície de
-  ataque (XSS, injeção por texto do modelo, ação forjada) fica pequena e testável.
-- Cartão a mais exige ADR e esquema; é de propósito, para o catálogo não virar HTML livre.
-- Teste obrigatório no servidor: tipo desconhecido, limites, HTML e script no texto vindo como texto,
-  `origem` do modelo ignorada, segredo ocultado, ação repetida sem efeito duplo, ação de outro
-  workspace ou setor recusada. Sem rede e sem banco externo.
-- Comparação de opções e outros componentes ficam para depois, cada um com seu ADR.
-- Implementação: servidor e motor na #285 do @dev1 (validação, `cartao_id`, ação, rastro);
-  tela na #284 (@dev5). Revisão de segurança do PR do servidor é do @dev6, por tocar execução de ações.
+- The model chooses and fills in data, but does not choose origin, action or code. The attack
+  surface (XSS, injection through model text, forged action) stays small and testable.
+- An extra card needs an ADR and a schema; this is on purpose, so the catalog does not turn into free HTML.
+- Mandatory server tests: unknown type, limits, HTML and script in the text arriving as text,
+  model `origem` ignored, secret hidden, repeated action without double effect, action from another
+  workspace or sector refused. No network and no external database.
+- Option comparison and other components are left for later, each with its own ADR.
+- Implementation: server and engine in #285 by @dev1 (validation, `cartao_id`, action, trail);
+  screen in #284 (@dev5). The security review of the server PR is by @dev6, since it touches action execution.

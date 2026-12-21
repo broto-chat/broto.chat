@@ -1,34 +1,34 @@
-# 0006. Memória, habilidades, cérebro de reserva e gatilhos por webhook
+# 0006. Memory, skills, fallback brain and webhook triggers
 
-- Status: aceito
-- Data: 2026-12-09
+- Status: accepted
+- Date: 2026-12-09
 
-## Contexto
+## Context
 
-Os agentes esqueciam tudo entre conversas, cada pedido repetido precisava ser explicado de novo,
-uma chave vencida derrubava o agente e as rotinas só rodavam por horário. Gerenciador Local e Grok Bot
-resolvem isso com memória por agente, habilidades salvas, modelos de reserva e gatilhos.
+Agents forgot everything between conversations, every repeated request had to be explained again,
+an expired key took the agent down and routines only ran on a schedule. Local Manager and Grok Bot
+solve this with per-agent memory, saved skills, fallback models and triggers.
 
-## Decisão
+## Decision
 
-- **Memória** (`memorias`): frases curtas por agente, escritas por ele (ferramenta `memorizar`,
-  grupo de acesso `memoria`) ou por uma pessoa. As ativas entram no sistema de cada execução
-  (até 50). A pessoa edita e apaga na aba Memória ou no cartão "Guardei na memória".
-- **Habilidades** (`habilidades`): passos salvos com nome único no workspace (`/nome`), para
-  todos ou só para um agente. `/nome` no começo da mensagem troca o pedido pelos passos; os
-  agentes as veem no sistema e as leem com `usar_habilidade`; `salvar_habilidade` deixa um
-  agente guardar o que aprendeu. Três vêm em todo workspace novo.
-- **Cérebro de reserva** (`agentes.reserva`): se montar o provedor ou a primeira chamada falhar,
-  a execução troca uma vez para a reserva e registra o passo.
-- **Agente principal** (`ajustes.principalId`): recebe no sistema um resumo das últimas 24 h do
-  time (aprovações, execuções, entregas). A Lia é a principal de todo workspace novo. _(Nota: renomeada para Seiva em 10/12/2026, ver #41; o texto original fica como foi decidido.)_
-- **Gatilho por webhook** (`rotinas.gatilho`, `rotinas.token`): `POST /api/gatilho/:token`, sem
-  sessão, dispara a rotina com o corpo como dado. O segredo tem 24 bytes aleatórios.
-- **Biblioteca**: entregas ganham `fixada`; uso diário por agente em `/uso/diario`; custo
-  estimado no front pela tabela `PRECOS` (só modelos com preço publicado).
+- **Memory** (`memorias`): short sentences per agent, written by the agent (tool `memorizar`,
+  access group `memoria`) or by a person. The active ones go into the system prompt of each run
+  (up to 50). The person edits and deletes them in the Memory tab or on the "Saved to memory" card.
+- **Skills** (`habilidades`): saved steps with a name unique in the workspace (`/name`), for
+  everyone or for a single agent. `/name` at the start of a message swaps the request for the steps;
+  agents see them in the system prompt and read them with `usar_habilidade`; `salvar_habilidade` lets an
+  agent keep what it learned. Three come in every new workspace.
+- **Fallback brain** (`agentes.reserva`): if building the provider or the first call fails,
+  the run switches once to the fallback and records the step.
+- **Main agent** (`ajustes.principalId`): gets in the system prompt a summary of the team's last
+  24 h (approvals, runs, deliverables). Lia is the main agent of every new workspace. _(Note: renamed to Seiva on 10/12/2026, see #41; the original text stays as it was decided.)_
+- **Webhook trigger** (`rotinas.gatilho`, `rotinas.token`): `POST /api/gatilho/:token`, with no
+  session, fires the routine with the body as data. The secret is 24 random bytes.
+- **Library**: deliverables get `fixada`; daily usage per agent at `/uso/diario`; estimated
+  cost on the front end from the `PRECOS` table (only models with a published price).
 
-## Consequências
+## Consequences
 
-Migração 2 acrescenta colunas e duas tabelas, sem mexer nos dados antigos. O endereço do webhook
-é o único caminho de API sem sessão: quem tiver o token dispara a rotina, então ele só aparece
-para quem vê a rotina e pode ser trocado apagando e criando outra.
+Migration 2 adds columns and two tables, without touching old data. The webhook address
+is the only API path without a session: whoever has the token fires the routine, so it only shows up
+for whoever sees the routine and can be replaced by deleting it and creating another.

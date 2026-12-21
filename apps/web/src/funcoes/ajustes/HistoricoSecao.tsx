@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
 import { resumoDaMudanca } from '../../comum/Gestao'
+import { useT } from '../../comum/i18n'
 import { useCarrega } from '../../ganchos/carga'
 import { Broto } from '../../primitivas/Broto'
 import { Botao, Etiqueta, iniciais, quando, Vazio } from '../../primitivas/base'
@@ -11,6 +12,7 @@ import { Icone } from '../../primitivas/Icone'
 import { TopoAjustes } from './TopoAjustes'
 
 export function HistoricoSecao() {
+  const { t } = useT()
   const painel = useEstado((e) => e.painel)
   const ws = painel?.workspace.id ?? ''
   const [lista, setLista] = useState<Mudanca[] | null>(null)
@@ -41,31 +43,34 @@ export function HistoricoSecao() {
   }
   return (
     <section className="grupo-ajustes">
-      <TopoAjustes
-        titulo="Histórico de mudanças"
-        texto="Toda mudança feita por uma pessoa ou pelo braço direito. Desfazer volta o valor de antes. O que foi apagado do cofre, dos apps ou das máquinas não volta."
-      >
+      <TopoAjustes titulo={t('settings.history.title')} texto={t('settings.history.hint')}>
         <Escolha
-          rotulo="Filtrar"
+          rotulo={t('settings.history.filter')}
           tamanho="p"
           valor={filtro}
           muda={setFiltro}
           opcoes={[
-            { valor: '', rotulo: 'Tudo' },
-            { valor: ws, rotulo: 'Ajustes do workspace' },
+            { valor: '', rotulo: t('settings.history.filter.all') },
+            { valor: ws, rotulo: t('settings.history.filter.workspace') },
             ...painel.agentes.map((a) => ({ valor: a.id, rotulo: a.nome })),
             ...painel.membros.map((x) => ({ valor: x.id, rotulo: x.nome })),
-            ...painel.setores.map((x) => ({ valor: x.id, rotulo: `Setor ${x.nome}` })),
-            ...painel.cargosTime.map((x) => ({ valor: x.id, rotulo: `Cargo ${x.nome}` })),
+            ...painel.setores.map((x) => ({
+              valor: x.id,
+              rotulo: t('settings.history.filter.sector', { nome: x.nome }),
+            })),
+            ...painel.cargosTime.map((x) => ({
+              valor: x.id,
+              rotulo: t('settings.history.filter.role', { nome: x.nome }),
+            })),
           ]}
         />
       </TopoAjustes>
       {!lista ? (
-        <p className="discreto">Carregando…</p>
+        <p className="discreto">{t('settings.history.loading')}</p>
       ) : lista.length === 0 ? (
         <Vazio
-          titulo="Nada mudou ainda"
-          texto="Quando alguém mudar um agente ou um ajuste, aparece aqui."
+          titulo={t('settings.history.empty.title')}
+          texto={t('settings.history.empty.hint')}
           estado="parado"
         />
       ) : (
@@ -99,20 +104,20 @@ export function HistoricoSecao() {
                     onClick={() => setAberta(abre ? null : m.id)}
                   >
                     <span>
-                      <strong>{ag?.nome ?? p?.nome ?? 'Alguém'}</strong>{' '}
+                      <strong>{ag?.nome ?? p?.nome ?? t('settings.history.someone')}</strong>{' '}
                       {resumoDaMudanca(m).replace(/^./, (x) => x.toLowerCase())}
-                      {m.desfeitaEm && <Etiqueta papel="neutro">desfeita</Etiqueta>}
+                      {m.desfeitaEm && <Etiqueta papel="neutro">{t('settings.history.undone')}</Etiqueta>}
                     </span>
                     <span className="discreto pequeno">
                       {quando(m.criadoEm)}
-                      {emNome ? ` · a pedido de ${emNome.nome}` : ''}
-                      {m.propostaId ? ' · por proposta' : ''}
+                      {emNome ? t('settings.history.onBehalf', { nome: emNome.nome }) : ''}
+                      {m.propostaId ? t('settings.history.byProposal') : ''}
                       {m.motivo ? ` · ${m.motivo}` : ''}
                     </span>
                   </button>
                   {!m.desfeitaEm && m.acao !== 'desfazer' && !semVolta && (
                     <Botao pequeno tipo="fantasma" icone="desfazer" onClick={() => desfaz(m)}>
-                      Desfazer
+                      {t('settings.history.undo')}
                     </Botao>
                   )}
                 </div>

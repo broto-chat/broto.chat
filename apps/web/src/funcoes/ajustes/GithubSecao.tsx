@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 import { api, type EstadoGithubApp } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
+import { useT } from '../../comum/i18n'
 import { useCarrega } from '../../ganchos/carga'
 import { useVoltaNoEndereco } from '../../ganchos/endereco'
 import { avisa } from '../../primitivas/Avisos'
@@ -25,6 +26,7 @@ function enviaManifest(acao: string, manifest: unknown) {
 }
 
 export function GithubAppDetalhe({ voltar }: { voltar: () => void }) {
+  const { t, plural } = useT()
   const ws = useEstado((e) => e.ws) as string
   const dono = useEstado((e) => e.painel?.cargo) === 'dono'
   const [estado, setEstado] = useState<EstadoGithubApp | null>(null)
@@ -77,42 +79,39 @@ export function GithubAppDetalhe({ voltar }: { voltar: () => void }) {
     faz(async () => {
       await api.githubDesconecta(ws)
       setRepos(null)
-      avisa('GitHub desconectado')
+      avisa(t('settings.github.disconnected'))
       carrega()
     })
 
   const selo = !estado ? null : estado.estado === 'instalado' ? (
-    <Etiqueta papel="pronto">Conectado</Etiqueta>
+    <Etiqueta papel="pronto">{t('settings.github.badge.connected')}</Etiqueta>
   ) : estado.estado === 'criado' ? (
-    <Etiqueta papel="atencao">Falta instalar</Etiqueta>
+    <Etiqueta papel="atencao">{t('settings.github.badge.install')}</Etiqueta>
   ) : estado.estado === 'erro' ? (
     <Etiqueta papel="erro" icone="aviso">
-      Com problema
+      {t('settings.github.badge.problem')}
     </Etiqueta>
   ) : null
 
   return (
     <>
       <button type="button" className="link-voltar" onClick={voltar}>
-        <Icone nome="esquerda" tamanho={14} /> Apps
+        <Icone nome="esquerda" tamanho={14} /> {t('settings.github.back')}
       </button>
       <header className="detalhe-app-topo">
         <IconeApp app="github" nome="GitHub" tamanho={56} />
         <div className="item-textos">
-          <h2>App do GitHub deste servidor</h2>
-          <span className="item-sub">{selo ?? 'Ainda não criado'}</span>
+          <h2>{t('settings.github.title')}</h2>
+          <span className="item-sub">{selo ?? t('settings.github.badge.notCreated')}</span>
         </div>
       </header>
-      <p className="discreto">
-        O GitHub cria o app já preenchido e volta para cá. Os agentes leem e mexem nos repositórios que você
-        escolher (issues, pull requests, código); escrever pede o seu ok.
-      </p>
+      <p className="discreto">{t('settings.github.hint')}</p>
       <section className="grupo-ajustes">
-        <h3>App do broto no GitHub</h3>
+        <h3>{t('settings.github.section')}</h3>
         {falhou ? (
-          <Falha nivel="h3" titulo="Não deu para ver o GitHub" aoTentar={carrega} />
+          <Falha nivel="h3" titulo={t('settings.github.failed')} aoTentar={carrega} />
         ) : !estado ? (
-          <Esqueleto rotulo="Carregando o GitHub" linhas={2} alturaMinima={100} />
+          <Esqueleto rotulo={t('settings.github.loading')} linhas={2} alturaMinima={100} />
         ) : (
           <div className="lista-ajustes">
             {!estado.podeConectar && <p className="aviso-claude">{estado.motivo}</p>}
@@ -122,14 +121,11 @@ export function GithubAppDetalhe({ voltar }: { voltar: () => void }) {
               </p>
             )}
             {estado.estado === 'nao_criado' && (
-              <Linha
-                titulo="Criar o app"
-                texto="Um app só seu, criado na sua conta ou na organização. Só você e os repositórios que escolher."
-              >
+              <Linha titulo={t('settings.github.create.title')} texto={t('settings.github.create.hint')}>
                 <span className="linha">
                   <input
-                    aria-label="Organização (opcional)"
-                    placeholder="organização (opcional)"
+                    aria-label={t('settings.github.org.label')}
+                    placeholder={t('settings.github.org.placeholder')}
                     value={org}
                     maxLength={39}
                     onChange={(e) => setOrg(e.target.value)}
@@ -141,7 +137,7 @@ export function GithubAppDetalhe({ voltar }: { voltar: () => void }) {
                     onClick={cria}
                     disabled={!dono || !estado.podeConectar || ocupado}
                   >
-                    Criar no GitHub
+                    {t('settings.github.create.button')}
                   </Botao>
                 </span>
               </Linha>
@@ -149,18 +145,22 @@ export function GithubAppDetalhe({ voltar }: { voltar: () => void }) {
             {estado.app && (
               <Linha
                 titulo={
-                  estado.instalacao ? `Instalado em ${estado.instalacao.conta || 'uma conta'}` : 'Instalar'
+                  estado.instalacao
+                    ? t('settings.github.installedOn', {
+                        conta: estado.instalacao.conta || t('settings.github.anAccount'),
+                      })
+                    : t('settings.github.install.title')
                 }
                 texto={
                   estado.instalacao
-                    ? `App ${estado.app.slug}. Para mudar os repositórios, instale de novo.`
-                    : 'Escolha a conta e os repositórios que os agentes podem ver.'
+                    ? t('settings.github.installed.hint', { slug: estado.app.slug })
+                    : t('settings.github.install.hint')
                 }
               >
                 <span className="linha">
                   {estado.instalacao && (
                     <Botao pequeno onClick={testa} disabled={!dono || ocupado}>
-                      Testar
+                      {t('settings.github.test')}
                     </Botao>
                   )}
                   <Botao
@@ -170,43 +170,39 @@ export function GithubAppDetalhe({ voltar }: { voltar: () => void }) {
                     onClick={instala}
                     disabled={!dono || !estado.podeConectar || ocupado}
                   >
-                    {estado.instalacao ? 'Repositórios' : 'Instalar no GitHub'}
+                    {estado.instalacao
+                      ? t('settings.github.repositories')
+                      : t('settings.github.install.button')}
                   </Botao>
                 </span>
               </Linha>
             )}
             {repos && (
               <div className="linha-ajuste coluna">
-                <span className="item-nome">
-                  {repos.length === 1 ? '1 repositório' : `${repos.length} repositórios`} ao alcance dos
-                  agentes
-                </span>
-                <span className="item-sub">{repos.slice(0, 20).join(', ') || 'Nenhum'}</span>
+                <span className="item-nome">{plural('settings.github.reach', repos.length)}</span>
+                <span className="item-sub">{repos.slice(0, 20).join(', ') || t('settings.github.none')}</span>
               </div>
             )}
             {estado.app && (
               <Linha
-                titulo="Desconectar"
-                texto="Remove a instalação e apaga as credenciais do app neste servidor."
+                titulo={t('settings.github.disconnect.title')}
+                texto={t('settings.github.disconnect.hint')}
               >
                 <Botao pequeno tipo="perigo" onClick={desconecta} disabled={!dono || ocupado}>
-                  Desconectar
+                  {t('settings.github.disconnect.title')}
                 </Botao>
               </Linha>
             )}
-            {!dono && <p className="discreto pequeno">Só quem é dono do servidor conecta o GitHub.</p>}
+            {!dono && <p className="discreto pequeno">{t('settings.github.ownerOnly')}</p>}
           </div>
         )}
       </section>
       <section className="grupo-ajustes">
-        <h3>Ou com um token pessoal</h3>
+        <h3>{t('settings.github.token.section')}</h3>
         <div className="lista-ajustes">
-          <Linha
-            titulo="Token clássico ou fine-grained"
-            texto="Os agentes agem como você, com o que o token permite. Bom para começar ou sem endereço público."
-          >
+          <Linha titulo={t('settings.github.token.title')} texto={t('settings.github.token.hint')}>
             <Botao pequeno onClick={() => setToken(true)}>
-              Conectar com token
+              {t('settings.github.token.button')}
             </Botao>
           </Linha>
         </div>

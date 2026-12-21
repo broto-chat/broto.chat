@@ -2,6 +2,7 @@ import { custo, type Evento, temPreco } from '@broto/tipos'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { recarrega, useEstado } from '../../cliente/store'
+import { type Chave, useT } from '../../comum/i18n'
 import { useCarrega } from '../../ganchos/carga'
 import { Broto } from '../../primitivas/Broto'
 import { Botao, quando } from '../../primitivas/base'
@@ -26,6 +27,7 @@ export function baixaCsv(nome: string, linhas: (string | number)[][]) {
 }
 
 export function TetoDoMes() {
+  const { t } = useT()
   const painel = useEstado((e) => e.painel)
   const [valor, setValor] = useState(
     painel?.workspace.ajustes.tetoMensal ? String(painel.workspace.ajustes.tetoMensal) : '',
@@ -60,10 +62,10 @@ export function TetoDoMes() {
     <section className="cartao teto-mes">
       <div className="linha">
         <span className="item-textos">
-          <span className="item-nome">Teto do mês</span>
+          <span className="item-nome">{t('settings.cap.title')}</span>
           <span className="item-sub">
-            {gasto === null ? '…' : `${dinheiro(gasto)} gastos neste mês`}
-            {teto ? ` de ${dinheiro(teto)}` : ' · sem teto'}
+            {gasto === null ? '…' : t('settings.cap.spent', { valor: dinheiro(gasto) })}
+            {teto ? t('settings.cap.of', { teto: dinheiro(teto) }) : t('settings.cap.none')}
           </span>
         </span>
         <span className="espaco" />
@@ -82,14 +84,14 @@ export function TetoDoMes() {
             value={valor}
             disabled={!pode}
             onChange={(e) => setValor(e.target.value)}
-            placeholder="sem teto"
-            aria-label="Teto do mês em dólares"
+            placeholder={t('settings.cap.placeholder')}
+            aria-label={t('settings.cap.label')}
             aria-invalid={!valido}
             className="campo-curto"
           />
           {mudou && pode && (
             <Botao pequeno type="submit" disabled={!valido}>
-              Salvar
+              {t('settings.cap.save')}
             </Botao>
           )}
         </form>
@@ -99,14 +101,13 @@ export function TetoDoMes() {
           <span style={{ width: `${parte}%` }} />
         </div>
       ) : null}
-      <p className="discreto pequeno">
-        Ao chegar no teto, os agentes param e avisam. Cada agente pode ter o próprio limite no perfil.
-      </p>
+      <p className="discreto pequeno">{t('settings.cap.hint')}</p>
     </section>
   )
 }
 
 export function PrecosProprios() {
+  const { t } = useT()
   const painel = useEstado((e) => e.painel)
   const [edita, setEdita] = useState<Record<string, { entrada: string; saida: string }>>({})
   if (!painel) return null
@@ -119,7 +120,7 @@ export function PrecosProprios() {
   const pode = painel.cargo !== 'membro'
   return (
     <section className="grupo-ajustes">
-      <h3>Preço dos modelos sem tabela</h3>
+      <h3>{t('settings.prices.title')}</h3>
       <div className="lista-ajustes">
         {modelos.map((m) => {
           const atual = precos[m]
@@ -145,15 +146,15 @@ export function PrecosProprios() {
             >
               <div className="item-textos">
                 <span className="item-nome">{m}</span>
-                <span className="item-sub">US$ por milhão de tokens (entrada / saída)</span>
+                <span className="item-sub">{t('settings.prices.hint')}</span>
               </div>
               <input
                 inputMode="decimal"
                 className="campo-curto"
                 value={e.entrada}
                 disabled={!pode}
-                placeholder="entrada"
-                aria-label={`Preço de entrada de ${m}`}
+                placeholder={t('settings.prices.input')}
+                aria-label={t('settings.prices.inputLabel', { modelo: m })}
                 onChange={(x) => setEdita((d) => ({ ...d, [m]: { ...e, entrada: x.target.value } }))}
               />
               <input
@@ -161,13 +162,13 @@ export function PrecosProprios() {
                 className="campo-curto"
                 value={e.saida}
                 disabled={!pode}
-                placeholder="saída"
-                aria-label={`Preço de saída de ${m}`}
+                placeholder={t('settings.prices.output')}
+                aria-label={t('settings.prices.outputLabel', { modelo: m })}
                 onChange={(x) => setEdita((d) => ({ ...d, [m]: { ...e, saida: x.target.value } }))}
               />
               {edita[m] && pode && (
                 <Botao pequeno type="submit" disabled={!ok}>
-                  Salvar
+                  {t('settings.prices.save')}
                 </Botao>
               )}
             </form>
@@ -194,14 +195,29 @@ export const rotuloDia = (d?: string) => {
     .replace('.', '')
 }
 
-const GRUPOS_AUDITORIA: { chave: string; rotulo: string; icone: string; prefixos: string[] }[] = [
-  { chave: 'tudo', rotulo: 'Tudo', icone: 'historico', prefixos: [] },
-  { chave: 'aprovacoes', rotulo: 'Aprovações', icone: 'cadeado', prefixos: ['aprovacao.'] },
-  { chave: 'agentes', rotulo: 'Agentes', icone: 'bot', prefixos: ['agente.', 'memoria.', 'habilidade.'] },
-  { chave: 'trabalho', rotulo: 'Trabalho', icone: 'tarefas', prefixos: ['tarefa.', 'rotina.', 'entrega.'] },
+const GRUPOS_AUDITORIA: { chave: string; rotulo: Chave; icone: string; prefixos: string[] }[] = [
+  { chave: 'tudo', rotulo: 'settings.audit.group.all', icone: 'historico', prefixos: [] },
+  {
+    chave: 'aprovacoes',
+    rotulo: 'settings.audit.group.approvals',
+    icone: 'cadeado',
+    prefixos: ['aprovacao.'],
+  },
+  {
+    chave: 'agentes',
+    rotulo: 'settings.audit.group.agents',
+    icone: 'bot',
+    prefixos: ['agente.', 'memoria.', 'habilidade.'],
+  },
+  {
+    chave: 'trabalho',
+    rotulo: 'settings.audit.group.work',
+    icone: 'tarefas',
+    prefixos: ['tarefa.', 'rotina.', 'entrega.'],
+  },
   {
     chave: 'seguranca',
-    rotulo: 'Acesso e segredos',
+    rotulo: 'settings.audit.group.security',
     icone: 'escudo',
     prefixos: ['segredo.', 'cofre.', 'pessoa.', 'conexao.', 'maquina.'],
   },
@@ -211,6 +227,7 @@ const iconeDoEvento = (tipo: string) =>
   GRUPOS_AUDITORIA.find((g) => g.prefixos.some((p) => tipo.startsWith(p)))?.icone ?? 'historico'
 
 export function Auditoria() {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const painel = useEstado((e) => e.painel)
   const [eventos, setEventos] = useState<Evento[]>([])
@@ -245,7 +262,7 @@ export function Auditoria() {
   return (
     <>
       <header className="ajustes-topo">
-        <h2>Auditoria</h2>
+        <h2>{t('settings.audit.title')}</h2>
         <Botao
           pequeno
           tipo="fantasma"
@@ -256,7 +273,7 @@ export function Auditoria() {
               ['quando', 'quem', 'tipo', 'o_que'],
               ...lista.map((e) => [
                 new Date(e.criadoEm).toISOString(),
-                nome(e) ?? 'Sistema',
+                nome(e) ?? t('settings.audit.system'),
                 e.tipo,
                 e.resumo,
               ]),
@@ -268,31 +285,31 @@ export function Auditoria() {
       </header>
       <div className="linha filtros-linha margem-baixo">
         <Escolha
-          rotulo="Período"
+          rotulo={t('settings.audit.period')}
           tamanho="p"
           valor={periodo}
           opcoes={[
-            { valor: '1', rotulo: 'Últimas 24 horas' },
-            { valor: '7', rotulo: 'Últimos 7 dias' },
-            { valor: '30', rotulo: 'Últimos 30 dias' },
-            { valor: '90', rotulo: 'Últimos 90 dias' },
-            { valor: 'tudo', rotulo: 'Desde o começo' },
+            { valor: '1', rotulo: t('settings.audit.last24h') },
+            { valor: '7', rotulo: t('settings.audit.last7d') },
+            { valor: '30', rotulo: t('settings.audit.last30d') },
+            { valor: '90', rotulo: t('settings.audit.last90d') },
+            { valor: 'tudo', rotulo: t('settings.audit.sinceStart') },
           ]}
           muda={setPeriodo}
         />
         <Escolha
-          rotulo="Quem"
+          rotulo={t('settings.audit.who')}
           tamanho="p"
           valor={ator}
           opcoes={[
-            { valor: '', rotulo: 'Todo mundo' },
+            { valor: '', rotulo: t('settings.audit.everyone') },
             ...(painel?.membros ?? []).map((m) => ({
               valor: m.id,
               rotulo: m.nome,
-              grupo: 'Pessoas',
+              grupo: t('settings.audit.people'),
               marca: <AvatarPessoa nome={m.nome} tamanho={20} />,
             })),
-            ...(painel?.agentes ?? []).map((a) => ({ ...opcaoAgente(a), grupo: 'Agentes' })),
+            ...(painel?.agentes ?? []).map((a) => ({ ...opcaoAgente(a), grupo: t('settings.audit.agents') })),
           ]}
           muda={setAtor}
         />
@@ -305,19 +322,19 @@ export function Auditoria() {
             className={`pilula ${grupo === x.chave ? 'sel' : ''}`}
             onClick={() => setGrupo(x.chave)}
           >
-            {x.rotulo}
+            {t(x.rotulo)}
           </button>
         ))}
       </div>
       <div className="lista-ajustes">
-        {lista.length === 0 && <p className="discreto">Nada registrado aqui.</p>}
+        {lista.length === 0 && <p className="discreto">{t('settings.audit.empty')}</p>}
         {lista.map((e) => (
           <div key={e.id} className="linha-ajuste linha-auditoria">
             {autor(e)}
             <div className="item-textos">
               <span className="item-nome">{e.resumo}</span>
               <span className="item-sub">
-                {nome(e) ?? 'Sistema'} · {quando(e.criadoEm)}
+                {nome(e) ?? t('settings.audit.system')} · {quando(e.criadoEm)}
               </span>
             </div>
             <span className="auditoria-tipo" title={e.tipo}>

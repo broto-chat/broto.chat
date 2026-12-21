@@ -180,6 +180,11 @@ const NOTAS: Record<string, string[]> = {
     'A conexão do Datadog feita antes da 0.2.30 se corrige sozinha: sai do grupo com centenas de ferramentas e fica só no padrão, sem precisar entrar de novo.',
   ],
   '0.2.36': ['Escolha o tamanho do notch aberto em Ajustes › Este computador: menor, padrão ou maior.'],
+  '0.2.37': [
+    'O app de computador roda um servidor só e fecha sozinho os que sobraram de aberturas antigas.',
+    'Os agentes não acumulam trabalho automático e a tarefa parada recebe um recado antes de virar pergunta.',
+    'O verificador independente revisa as entregas sozinho, e o veredito aparece no painel de operação.',
+  ],
 }
 
 const PASSOS: Record<string, PassoDepois[]> = {}

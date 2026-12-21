@@ -216,7 +216,7 @@ describe('SSO (OIDC)', () => {
       }
       const v = await volta(ida.searchParams.get('state') ?? '', preso)
       expect(v.headers.get('location')).toContain('/entrar?erro=')
-      expect(decodeURIComponent(v.headers.get('location') ?? '')).toContain('e-mail não verificado')
+      expect(decodeURIComponent(v.headers.get('location') ?? '')).toContain('email not verified')
     }
   })
 
@@ -241,7 +241,7 @@ describe('SSO (OIDC)', () => {
     const { ida: ida2, preso: preso2 } = await comeca()
     proximo = { sub: 'u-y', email: 'y@fora.com', email_verified: true, nonce: ida2.searchParams.get('nonce') }
     const v2 = await volta(ida2.searchParams.get('state') ?? '', preso2)
-    expect(decodeURIComponent(v2.headers.get('location') ?? '')).toContain('não é de um domínio')
+    expect(decodeURIComponent(v2.headers.get('location') ?? '')).toContain('is not from a domain')
   })
 })
 
@@ -288,7 +288,7 @@ describe('SSO só entra em conta ligada a ele (#688)', () => {
       409,
     )
     const v = await loginNoMal('rita@acme.com')
-    expect(decodeURIComponent(v.headers.get('location') ?? '')).toContain('ainda não foi provado')
+    expect(decodeURIComponent(v.headers.get('location') ?? '')).toContain('has not been proven')
     expect(v.headers.get('set-cookie') ?? '').not.toContain('broto_sessao=')
   })
 
@@ -299,7 +299,9 @@ describe('SSO só entra em conta ligada a ele (#688)', () => {
     expect((await ligaSsoDoMal('lia.dev')).status).toBe(200)
     expect((await prova(mal, wsMal, 'lia.dev')).dados.provado).toBe(true)
     const v = await loginNoMal('lia@lia.dev')
-    expect(decodeURIComponent(v.headers.get('location') ?? '')).toContain('Entre com sua senha e ligue o SSO')
+    expect(decodeURIComponent(v.headers.get('location') ?? '')).toContain(
+      'Sign in with your password and turn on SSO',
+    )
     expect(v.headers.get('set-cookie') ?? '').not.toContain('broto_sessao=')
     // conta nova do domínio provado é criada e é do SSO do Mal
     const nova = await loginNoMal('novo@lia.dev')
@@ -311,7 +313,7 @@ describe('SSO só entra em conta ligada a ele (#688)', () => {
     const a = await comeca()
     proximo = { sub: 'u-rita', email: 'rita@acme.com', email_verified: true, nonce: a.nonce }
     const recusa = await volta(a.state, a.preso)
-    expect(decodeURIComponent(recusa.headers.get('location') ?? '')).toContain('ligue o SSO')
+    expect(decodeURIComponent(recusa.headers.get('location') ?? '')).toContain('turn on SSO')
 
     // sem sessão não liga
     const semSessao = await app.app.request(`/api/sso/${ws}/ligar`, { method: 'POST' })
@@ -395,10 +397,10 @@ describe('SSO só entra em conta ligada a ele (#688)', () => {
     proximo = { sub: 'u-rita', email: 'rita@acme.com', email_verified: true, nonce: a.nonce }
     // o link de volta mandado a outra pessoa: sem cookie, ou com o cookie de outro login
     const semCookie = await volta(a.state, '')
-    expect(decodeURIComponent(semCookie.headers.get('location') ?? '')).toContain('O login expirou')
+    expect(decodeURIComponent(semCookie.headers.get('location') ?? '')).toContain('The sign-in expired')
     const outro = await comeca()
     const trocado = await volta(a.state, outro.preso)
-    expect(decodeURIComponent(trocado.headers.get('location') ?? '')).toContain('O login expirou')
+    expect(decodeURIComponent(trocado.headers.get('location') ?? '')).toContain('The sign-in expired')
     // quem começou ainda termina
     desafio = new URL(a.ida).searchParams.get('code_challenge') ?? ''
     const certo = await volta(a.state, a.preso)
@@ -416,7 +418,9 @@ describe('SSO só entra em conta ligada a ele (#688)', () => {
       (await eu('PATCH', `/api/w/${ws}`, { ajustes: { sso: { ...sso, dominios: ['outro.com'] } } })).status,
     ).toBe(200)
     const caiu = await entraRita()
-    expect(decodeURIComponent(caiu.headers.get('location') ?? '')).toContain('não é mais deste workspace')
+    expect(decodeURIComponent(caiu.headers.get('location') ?? '')).toContain(
+      'no longer belongs to this workspace',
+    )
     expect(caiu.headers.get('set-cookie') ?? '').not.toContain('broto_sessao=')
     // o Zé, criado por este SSO (dona), também não entra
     const a = await comeca()

@@ -94,7 +94,7 @@ export function criaApp(d: Dependencias) {
       cifra,
       central,
       tokenGithubApp: (ws) => {
-        if (!tokenGithub) throw new Error('o app do GitHub não está ligado neste servidor')
+        if (!tokenGithub) throw new Error('the GitHub app is not connected on this server')
         return tokenGithub(ws)
       },
     })

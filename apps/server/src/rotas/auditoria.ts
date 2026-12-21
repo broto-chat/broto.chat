@@ -2,6 +2,7 @@ import { INICIADORES, INICIADORES_SEM_OLHAR, type IniciadorEvento } from '@broto
 import type { Context } from 'hono'
 import { emJsonLines, enviaAuditoria, eventoExportado, periodoDaAuditoria } from '../auditoria-exporta'
 import type { Contexto } from '../http/contexto'
+import { trErro } from '../http/idioma'
 import { ErroPedido, type Vars } from '../http/pedido'
 
 export function rotas({ w, cfg, db, visao, eventoNoEscopo, exige, buscaAuditoria }: Contexto) {
@@ -74,7 +75,7 @@ export function rotas({ w, cfg, db, visao, eventoNoEscopo, exige, buscaAuditoria
     if (!cfg.AUDITORIA_WEBHOOK_URL) throw new ErroPedido(400, 'No audit webhook configured.')
     const { lista, cortado } = eventosParaExportar(c)
     const r = await enviaAuditoria(cfg.AUDITORIA_WEBHOOK_URL, lista, buscaAuditoria)
-    if (!r.ok) return c.json({ erro: r.erro, enviados: 0 }, 502)
+    if (!r.ok) return c.json({ erro: trErro(c, r.erro), enviados: 0 }, 502)
     registraExportacao(c, 'webhook', lista.length)
     return c.json({ enviados: lista.length, cortado })
   })

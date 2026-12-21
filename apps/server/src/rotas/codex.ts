@@ -4,6 +4,7 @@ import type { Context } from 'hono'
 import { z } from 'zod'
 import { instalaCodex, TAMANHO_DO_CODEX_MB } from '../ferramentaCodex'
 import type { Contexto } from '../http/contexto'
+import { tr } from '../http/idioma'
 import { corpo, doWs, ErroPedido, type Vars } from '../http/pedido'
 import { loginsCodexDe } from '../loginCodex'
 import { registroDoNpm, VersoesClaudeCode } from '../versaoClaudeCode'
@@ -56,14 +57,20 @@ export function rotas({ w, cfg, db, avisa, exige }: Contexto) {
       const e = await logins().comeca(ws.id, c.get('pessoa').id, b.contaId ?? null)
       return c.json({ id: e.id, url: e.url, codigo: e.codigo, estado: e.estado }, 201)
     } catch (erro) {
-      throw new ErroPedido(409, (erro as Error).message)
+      throw ErroPedido.de(409, erro)
     }
   })
 
   w.get('/contas-ia/codex/entradas/:entrada', (c) => {
     exige(c, 'chaves.ia')
     const e = entradaDe(c)
-    return c.json({ id: e.id, url: e.url, codigo: e.codigo, estado: e.estado, erro: e.erro ?? null })
+    return c.json({
+      id: e.id,
+      url: e.url,
+      codigo: e.codigo,
+      estado: e.estado,
+      erro: e.erro ? tr(c, e.erro) : null,
+    })
   })
 
   w.delete('/contas-ia/codex/entradas/:entrada', (c) => {
@@ -77,7 +84,7 @@ export function rotas({ w, cfg, db, avisa, exige }: Contexto) {
     const ws = c.get('workspace')
     const e = entradaDe(c)
     const b = await corpo(c, z.object({ apelido: z.string().trim().min(1).max(80).optional() }))
-    if (e.estado !== 'pronta') throw new ErroPedido(409, e.erro ?? 'A entrada ainda não terminou.')
+    if (e.estado !== 'pronta') throw new ErroPedido(409, e.erro ?? 'The sign-in has not finished yet.')
     let conta: ContaIa
     if (e.contaId) {
       conta = db.atualizaContaIa(e.contaId, { estado: 'ativa', limiteAte: null, motivo: null }) as ContaIa
@@ -117,7 +124,7 @@ export function rotas({ w, cfg, db, avisa, exige }: Contexto) {
     try {
       await instalaCodex(cfg.DATA_DIR)
     } catch (e) {
-      throw new ErroPedido(502, (e as Error).message)
+      throw ErroPedido.de(502, e)
     } finally {
       instalando = false
     }
@@ -141,7 +148,7 @@ export function rotas({ w, cfg, db, avisa, exige }: Contexto) {
     try {
       return c.json(await versoes().atualiza())
     } catch (e) {
-      throw new ErroPedido(502, (e as Error).message)
+      throw ErroPedido.de(502, e)
     } finally {
       atualizando = false
     }

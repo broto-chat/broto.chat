@@ -52,7 +52,7 @@ export function rotas({
       try {
         filtroGithub = quandoGithub(b.evento, b.repo)
       } catch (erro) {
-        throw new ErroPedido(400, 'GitHub routine: {reason}.', { reason: (erro as Error).message })
+        throw new ErroPedido(400, 'GitHub routine: {reason}.', { reason: erro as Error })
       }
     }
     doWs(db.agente(b.agenteId), ws)

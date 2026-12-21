@@ -82,7 +82,7 @@ export function cifraCorpo(
 ): Buffer {
   const ua = desb64(insc.p256dh)
   const autenticacao = desb64(insc.auth)
-  if (ua.length !== 65 || ua[0] !== 4 || autenticacao.length !== 16) throw new Error('inscrição inválida')
+  if (ua.length !== 65 || ua[0] !== 4 || autenticacao.length !== 16) throw new Error('invalid subscription')
   const ecdh = createECDH('prime256v1')
   if (efemeraFixaDeTeste) ecdh.setPrivateKey(efemeraFixaDeTeste.privada)
   else ecdh.generateKeys()

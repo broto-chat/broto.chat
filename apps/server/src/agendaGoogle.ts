@@ -1,4 +1,5 @@
 import type { EventoAgenda } from '@broto/tipos'
+import { Falha } from './falha'
 import { aleatorio, pkce } from './sso'
 
 const ESCOPOS = ['openid', 'email', 'https://www.googleapis.com/auth/calendar.events.readonly']
@@ -12,7 +13,7 @@ export interface LigacaoGoogle {
   email: string
 }
 
-export class AgendaDesligada extends Error {}
+export class AgendaDesligada extends Falha {}
 
 interface Pendente {
   workspaceId: string
@@ -130,7 +131,7 @@ export class AgendaGoogle {
   ): Promise<{ workspaceId: string; pessoaId: string; ligacao: LigacaoGoogle }> {
     const p = this.pendentes.get(state)
     this.pendentes.delete(state)
-    if (!p || p.ate < Date.now()) throw new Error('A ligação expirou. Tente de novo.')
+    if (!p || p.ate < Date.now()) throw new Falha('The connection expired. Try again.')
     const r = await this.busca(TOKEN, {
       method: 'POST',
       headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' },
@@ -144,7 +145,7 @@ export class AgendaGoogle {
       }),
       signal: AbortSignal.timeout(10_000),
     })
-    if (!r.ok) throw new Error(`O Google respondeu ${r.status} ao trocar o código.`)
+    if (!r.ok) throw new Falha('Google answered {status} when exchanging the code.', { status: r.status })
     const d = (await r.json()) as {
       refresh_token?: string
       access_token?: string
@@ -152,9 +153,9 @@ export class AgendaGoogle {
       id_token?: string
       scope?: string
     }
-    if (!d.refresh_token) throw new Error('O Google não mandou a chave de renovar. Tente de novo.')
+    if (!d.refresh_token) throw new Falha('Google did not send the refresh key. Try again.')
     if (!d.scope?.includes('calendar.events.readonly'))
-      throw new Error('Sem permissão para ler a agenda. Ligue de novo e marque a agenda.')
+      throw new Falha('No permission to read the calendar. Connect again and check the calendar box.')
     const email = String(
       (
         JSON.parse(Buffer.from(d.id_token?.split('.')[1] ?? '', 'base64url').toString() || '{}') as {
@@ -186,10 +187,10 @@ export class AgendaGoogle {
       signal: AbortSignal.timeout(10_000),
     })
     if (r.status === 400 || r.status === 401)
-      throw new AgendaDesligada('O Google não aceitou mais a ligação. Ligue de novo.')
-    if (!r.ok) throw new Error(`O Google respondeu ${r.status}.`)
+      throw new AgendaDesligada('Google no longer accepts the connection. Connect again.')
+    if (!r.ok) throw new Falha('Google answered {status}.', { status: r.status })
     const d = (await r.json()) as { access_token?: string; expires_in?: number }
-    if (!d.access_token) throw new Error('O Google não mandou o acesso.')
+    if (!d.access_token) throw new Falha('Google did not send the access.')
     this.acessos.set(l.refresh, {
       token: d.access_token,
       ate: Date.now() + ((d.expires_in ?? 3600) - 60) * 1000,
@@ -216,9 +217,9 @@ export class AgendaGoogle {
     })
     if (r.status === 401 || r.status === 403) {
       this.acessos.delete(l.refresh)
-      throw new AgendaDesligada('A agenda recusou o acesso. Ligue de novo.')
+      throw new AgendaDesligada('The calendar refused access. Connect again.')
     }
-    if (!r.ok) throw new Error(`A agenda respondeu ${r.status}.`)
+    if (!r.ok) throw new Falha('The calendar answered {status}.', { status: r.status })
     const itens = ((await r.json()) as { items?: EventoGoogle[] }).items ?? []
     const eventos = itens.map(paraEvento).filter((e): e is EventoAgenda => e !== null)
     this.cache.set(l.refresh, { eventos, ate: agora + 120_000 })

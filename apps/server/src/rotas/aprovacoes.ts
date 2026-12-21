@@ -137,7 +137,7 @@ export function rotas({ w, db, cifra, avisa, motor, apps, leitor, permissoes, vi
         versao: b.versao,
       })
     } catch (e) {
-      if (e instanceof ErroDecisao) throw new ErroPedido(400, e.message)
+      if (e instanceof ErroDecisao) throw ErroPedido.de(400, e)
       throw e
     }
     if (!feita) throw new ErroPedido(409, 'That approval has already been decided.')

@@ -1,18 +1,24 @@
-import { type Id, type Parametros, type Pessoa, preenche, type Workspace } from '@broto/tipos'
+import type { Id, Pessoa, Workspace } from '@broto/tipos'
 import type { Context } from 'hono'
 import { z } from 'zod'
+import { type Campos, Falha } from '../falha'
 
 export type Vars = { pessoa: Pessoa; workspace: Workspace; cargo: string }
 
 export type ComQuem = Pick<Context<{ Variables: Vars }>, 'get'>
 
-export class ErroPedido extends Error {
+export class ErroPedido extends Falha {
   constructor(
     readonly status: 400 | 401 | 403 | 404 | 409 | 415 | 502,
-    readonly chave: string,
-    readonly parametros?: Parametros,
+    chave: string,
+    parametros?: Campos,
   ) {
-    super(preenche(chave, parametros))
+    super(chave, parametros)
+  }
+
+  static de(status: ErroPedido['status'], erro: unknown) {
+    if (erro instanceof Falha) return new ErroPedido(status, erro.chave, erro.parametros)
+    return new ErroPedido(status, erro instanceof Error ? erro.message : String(erro))
   }
 }
 

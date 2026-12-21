@@ -43,7 +43,7 @@ export function rotas({ w, db, avisa, motor, leitor, visao, doEscopo }: Contexto
     try {
       r = motor.rascunhoDeHabilidade(e.id)
     } catch (err) {
-      if (err instanceof ErroHabilidade) throw new ErroPedido(400, err.message)
+      if (err instanceof ErroHabilidade) throw ErroPedido.de(400, err)
       throw err
     }
     const h = db.propoeHabilidade({

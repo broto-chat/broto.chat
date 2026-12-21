@@ -52,7 +52,7 @@ export function rotas({ w, db, avisa, buscaGithub, tokenGithub }: Contexto) {
     try {
       lida = deSkillMd(b.texto)
     } catch (erro) {
-      throw new ErroPedido(400, 'Could not read the skill: {reason}.', { reason: (erro as Error).message })
+      throw new ErroPedido(400, 'Could not read the skill: {reason}.', { reason: erro as Error })
     }
     const nome = nomeDeHabilidade(lida.nome)
     if (db.habilidadePorNome(ws.id, nome, true))
@@ -80,7 +80,7 @@ export function rotas({ w, db, avisa, buscaGithub, tokenGithub }: Contexto) {
       )
     } catch (erro) {
       if (erro instanceof ErroPedido) throw erro
-      throw new ErroPedido(502, 'Could not read GitHub: {reason}.', { reason: (erro as Error).message })
+      throw new ErroPedido(502, 'Could not read GitHub: {reason}.', { reason: erro as Error })
     }
   }
   const esquemaLinkSkills = z.object({ url: z.string().trim().min(1).max(500) })

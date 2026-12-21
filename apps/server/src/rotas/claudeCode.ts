@@ -15,7 +15,7 @@ export function rotas({ w, cfg, exige }: Contexto) {
     try {
       return c.json(await versoes.atualiza())
     } catch (e) {
-      throw new ErroPedido(502, (e as Error).message)
+      throw ErroPedido.de(502, e)
     } finally {
       atualizando = false
     }

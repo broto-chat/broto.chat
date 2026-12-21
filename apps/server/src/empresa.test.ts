@@ -344,7 +344,9 @@ describe('SSO por SAML 2.0', () => {
   test('conta que já existia (com senha) não é tomada pelo SAML sem a pessoa ligar (#688)', async () => {
     const a = await comeca()
     const r = await posta(resposta(a.id, 'caio@acme.com'), a)
-    expect(decodeURIComponent(r.headers.get('location') ?? '')).toContain('Entre com sua senha e ligue o SSO')
+    expect(decodeURIComponent(r.headers.get('location') ?? '')).toContain(
+      'Sign in with your password and turn on SSO',
+    )
     expect(r.headers.get('set-cookie') ?? '').not.toContain('broto_sessao=')
     // a Bia, criada por este SSO, entra de novo
     const b = await comeca()
@@ -398,7 +400,7 @@ describe('SSO por SAML 2.0', () => {
     expect(semAssinatura.headers.get('location')).toContain('/entrar?erro=')
     const b = await comeca()
     const fora = await posta(resposta(b.id, 'leo@outra.com'), b)
-    expect(decodeURIComponent(fora.headers.get('location') ?? '')).toContain('não é de um domínio')
+    expect(decodeURIComponent(fora.headers.get('location') ?? '')).toContain('is not from a domain')
     // um pedido que o broto não fez (ou que já foi usado) não serve
     const c = await comeca()
     const repetida = await posta(resposta('_pedido_inventado', 'leo@acme.com'), c)
@@ -412,7 +414,7 @@ describe('SSO por SAML 2.0', () => {
     // a vítima recebe o POST sem o cookie do atacante: sem cookie, cookie de outro login ou relay forjado
     const semCookie = await posta(resp, { relay: atacante.relay, cookie: '' })
     expect(decodeURIComponent(semCookie.headers.get('location') ?? '')).toContain(
-      'não começou neste navegador',
+      'did not start in this browser',
     )
     expect(semCookie.headers.get('set-cookie') ?? '').not.toContain('broto_sessao=')
     const outra = await comeca()

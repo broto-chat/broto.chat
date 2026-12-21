@@ -127,18 +127,15 @@ describe('helpers', () => {
       pedido = init
       return new Response(null, { status: 302, headers: { location: 'http://127.0.0.1/' } })
     }) as unknown as typeof fetch
-    expect(await enviaAuditoria('http://webhook.test/a', [], redireciona)).toEqual({
-      ok: false,
-      erro: 'O webhook respondeu 302.',
-    })
+    const recusado = await enviaAuditoria('http://webhook.test/a', [], redireciona)
+    expect(recusado.ok).toBe(false)
+    expect(recusado.ok ? '' : recusado.erro.message).toBe('The webhook answered 302.')
     expect(pedido?.redirect).toBe('manual')
     expect(pedido?.signal).toBeInstanceOf(AbortSignal)
     const quebra = (async () => {
       throw new Error('rede')
     }) as unknown as typeof fetch
-    expect(await enviaAuditoria('http://webhook.test/a', [], quebra)).toEqual({
-      ok: false,
-      erro: 'Não consegui falar com o webhook.',
-    })
+    const semRede = await enviaAuditoria('http://webhook.test/a', [], quebra)
+    expect(semRede.ok ? '' : semRede.erro.message).toBe('Could not reach the webhook.')
   })
 })

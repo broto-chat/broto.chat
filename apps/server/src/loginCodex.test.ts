@@ -117,5 +117,5 @@ test('codex que diz que não entrou vira falha mesmo saindo com 0', async () => 
   const e = await l.comeca('ws1', 'p1', null)
   f.terminaLogin(0)
   await espera()
-  expect(l.entrada(e.id)?.erro).toBe('O Codex não confirmou a entrada. Comece de novo.')
+  expect(l.entrada(e.id)?.erro).toBe('Codex did not confirm the sign-in. Start again.')
 })

@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { join } from 'node:path'
 
 const idDentroDaPasta = (id: string) => {
-  if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) throw new Error('id inválido')
+  if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) throw new Error('invalid id')
   return id
 }
 

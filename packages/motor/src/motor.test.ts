@@ -100,7 +100,7 @@ describe('motor', () => {
     pede('rode `echo um`')
     await motor.ocioso()
     const [ap] = db.aprovacoes(w.id, 'pendente')
-    expect(ap?.motivo).toBe('Modo equilibrado do workspace (risco alto)')
+    expect(ap?.motivo).toBe('Mode balanced of the workspace (risk alto)')
     expect(ap?.liberavel).toBe(true)
 
     const st = db.criaSetor(w.id, { nome: 'Produto', cor: 'bleu' })
@@ -328,7 +328,7 @@ describe('cron', () => {
     ).toBe(true)
     expect(pg?.tipo).toBe('licao')
     expect(pg?.estado).toBe('ativa')
-    expect(pg?.corpo).toContain('## Causa')
+    expect(pg?.corpo).toContain('## Cause')
     pede('o que diz o cérebro sobre deploy?')
     await motor.ocioso()
     expect(db.mensagens(conversa.id).at(-1)?.texto).toContain(pg?.slug ?? '?')
@@ -378,7 +378,7 @@ describe('cron', () => {
     expect(String(r1)).toContain('reviews')
     const sug = db.paginaPorSlug(w.id, 'desconto-maximo')
     expect(sug?.estado).toBe('sugerida')
-    expect(sug?.corpo).toContain('## Por que existe')
+    expect(sug?.corpo).toContain('## Why it exists')
     // segredo não entra
     await expect(
       roda('escrever_nota', {
@@ -387,7 +387,7 @@ describe('cron', () => {
         resumo: 'x',
         corpo: 'a senha: hunter2abc',
       }),
-    ).rejects.toThrow('senha')
+    ).rejects.toThrow('password')
     // empresa não escreve: só pessoas
     await expect(
       roda('escrever_nota', { tipo: 'empresa', titulo: 'A', resumo: 'b', corpo: '' }),

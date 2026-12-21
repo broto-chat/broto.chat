@@ -470,8 +470,8 @@ describe('avaliador e curadoria', () => {
     const fim = db.tarefa(t.id)
     expect(fim?.estado).toBe('revisao')
     expect(fim?.comentarios.map((c) => c.texto)).toEqual([
-      'Avaliação: refazer 2 — a conferência não diz o que foi checado',
-      'Avaliação: aprovado — cada item tem conferência concreta',
+      'Avaliação: refazer 2: a conferência não diz o que foi checado',
+      'Avaliação: aprovado: cada item tem conferência concreta',
     ])
     // o avaliador não viu a conversa da sessão, só o resumo da tarefa
     expect(prov.pedidos[4]?.sistema).toContain('ceticismo')

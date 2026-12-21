@@ -251,7 +251,7 @@ describe('conta, convites e preferências', () => {
     await app.motor.ocioso()
     const ex = (await dona('GET', `/api/w/${ws}/execucoes`)).dados[0]
     expect(ex.estado).toBe('falhou')
-    expect(ex.erro).toContain('pausado')
+    expect(ex.erro).toContain('paused')
     const d = await dona('POST', `/api/w/${ws}/agentes/${seiva.id}/duplicar`)
     expect(d.dados.agente.nome).toBe('Seiva 2')
     expect(d.dados.agente.sitesLiberados).toEqual(['github.com'])

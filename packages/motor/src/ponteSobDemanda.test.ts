@@ -150,5 +150,5 @@ test('pelo despachante, a aprovação é a da ferramenta de verdade', async () =
   motor.decide(ap?.id ?? '', 'recusada', p.id, 'conversa')
   await motor.ocioso()
   expect(resposta.erro).toBe(true)
-  expect(resposta.texto).toContain('recusou')
+  expect(resposta.texto).toContain('declined')
 })

@@ -20,7 +20,7 @@ Com as reuniões transcritas (ADR 0138), faltava o que faz a pessoa lembrar de g
 - Cada servidor precisa do próprio app OAuth no Google Cloud. Enquanto o app não passa pela verificação do Google, a tela de consentimento avisa que o app não foi verificado e aceita até 100 pessoas de teste.
 - Outlook e outras agendas ficam para depois; o evento já guarda o provedor.
 - O aviso depende do app ou da aba abertos: sem o broto aberto, a reunião passa sem aviso.
-- O notch do Mac ainda não mostra o aviso de reunião.
+- O notch do Mac ainda não mostra o aviso de reunião. (Atualização 21/12/2026: mostra desde o ADR 0140; o aviso `reuniao-comecando` vira convite no notch.)
 
 ## Notas
 

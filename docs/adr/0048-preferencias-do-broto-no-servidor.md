@@ -37,7 +37,7 @@ Chapéu, cor do chapéu, rosto e cor deixam de ser preferência da pessoa e pass
 
 ### Chapéus oferecidos (#917, 13/12)
 
-O app oferece só `nenhum`, `natal` e `bruxa`. `bone`, `gorro`, `cartola`, `palha` e `festa` existem no código do mascote, mas não de verdade: saem da lista (`CHAPEUS_BROTO_FORA` em `packages/tipos`, só para o `scripts/confere-mascote.ts` comparar). Uma migração leva qualquer agente com um desses chapéus para `nenhum`, com a cor do chapéu em `natural`. A estação 31/12 deixa de dar `festa`.
+O app oferece só `nenhum`, `natal` e `bruxa`. `bone`, `gorro`, `cartola`, `palha` e `festa` existem no código do mascote, mas não de verdade: saem da lista (`CHAPEUS_BROTO_FORA` em `packages/tipos`, só para o `scripts/confere-mascote.ts` comparar). Uma migração leva qualquer agente com um desses chapéus para `nenhum`, com a cor do chapéu em `natural` (a coluna `chapeu_cor` saiu depois, no #494). A estação 31/12 deixa de dar `festa`.
 
 ## Atualização: o que sobrou desta decisão (21/12/2026)
 

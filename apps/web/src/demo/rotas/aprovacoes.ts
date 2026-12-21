@@ -4,10 +4,10 @@ import { agora, aprovacoes, avisa, cofre, continuacoes, ErroPedido, eu } from '.
 import { exige, type Pedido, type Resposta } from '../servidor'
 
 function decide(ap: Aprovacao, decisao: 'aprovada' | 'recusada', sempre: boolean) {
-  if (ap.estado !== 'pendente') throw new ErroPedido(409, 'Essa aprovação já foi decidida.')
+  if (ap.estado !== 'pendente') throw new ErroPedido(409, 'This approval has already been decided.')
   Object.assign(ap, { estado: decisao, decididaPor: eu.id, decididaEm: agora() })
   avisa({ tipo: 'aprovacao', aprovacao: ap })
-  registra(`aprovacao.${decisao}`, `${decisao === 'aprovada' ? 'Aprovou' : 'Recusou'}: ${ap.titulo}`, {
+  registra(`aprovacao.${decisao}`, `${decisao === 'aprovada' ? 'Approved' : 'Declined'}: ${ap.titulo}`, {
     tipo: 'pessoa',
     id: eu.id,
   })
@@ -33,8 +33,8 @@ export function rotas(p: Pedido): Resposta | undefined {
       }
       const ap = exige(aprovacoes.find((x) => x.id === r3))
       if (ap.ferramenta === 'cofre_pedir' && b.decisao !== 'recusada') {
-        if (ap.estado !== 'pendente') throw new ErroPedido(409, 'Essa aprovação já foi decidida.')
-        if (!b.valor) throw new ErroPedido(400, 'Digite o valor para guardar.')
+        if (ap.estado !== 'pendente') throw new ErroPedido(409, 'This approval has already been decided.')
+        if (!b.valor) throw new ErroPedido(400, 'Enter the value to store.')
         const args = ap.argumentos as { tipo?: string; nome?: string; site?: string; motivo?: string }
         const nome = String(args.nome ?? 'CHAVE')
         const existe = cofre.find((x) => x.nome.toLowerCase() === nome.toLowerCase())

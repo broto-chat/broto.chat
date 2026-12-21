@@ -36,17 +36,17 @@ export function rotas(p: Pedido): Resposta | undefined {
       if (!r3) {
         if (m === 'POST') {
           const nome = String(b.nome ?? '').trim()
-          if (!nome) throw new ErroPedido(400, 'Dê um nome ao agente.')
-          if (agentePorNome(nome)) throw new ErroPedido(409, `Já existe um agente chamado ${nome}.`)
+          if (!nome) throw new ErroPedido(400, 'Give the agent a name.')
+          if (agentePorNome(nome)) throw new ErroPedido(409, `An agent named ${nome} already exists.`)
           const a = criaAgente({ ...(b as Partial<Agente>), nome })
-          registra('agente.criado', `Criou o agente ${a.nome}`, { tipo: 'pessoa', id: eu.id })
+          registra('agente.criado', `Created the agent ${a.nome}`, { tipo: 'pessoa', id: eu.id })
           avisa({ tipo: 'agente', agente: a })
           const dm = direta(a)
           const oi = criaMensagem({
             conversaId: dm.id,
             autorTipo: 'agente',
             autorId: a.id,
-            texto: `Oi! Sou ${a.nome}${a.funcao ? `, de ${a.funcao.toLowerCase()}` : ''}. Me diga o que precisa: posso escrever documentos, criar tarefas e marcar retornos.`,
+            texto: `Hi! I'm ${a.nome}${a.funcao ? `, ${a.funcao.toLowerCase()}` : ''}. Tell me what you need: I can write documents, create tasks and schedule follow-ups.`,
           })
           dm.lidaEm = oi.criadoEm
           avisa({ tipo: 'conversa', conversa: conversaParaLista(dm) })
@@ -62,7 +62,7 @@ export function rotas(p: Pedido): Resposta | undefined {
           if (!a) continue
           const { id: _, ...mud } = it
           if (mud.respondeA && criaCiclo(a.id, mud.respondeA, agentes)) {
-            recusados.push({ id: a.id, nome: a.nome, motivo: 'fecharia um ciclo' })
+            recusados.push({ id: a.id, nome: a.nome, motivo: 'would close a loop' })
             continue
           }
           Object.assign(a, mud)
@@ -72,7 +72,7 @@ export function rotas(p: Pedido): Resposta | undefined {
         if (feitos.length)
           registra(
             'agente.lote',
-            `Mudou ${feitos.length === 1 ? feitos[0]?.nome : `${feitos.length} agentes`} de uma vez`,
+            `Changed ${feitos.length === 1 ? feitos[0]?.nome : `${feitos.length} agents`} at once`,
             { tipo: 'pessoa', id: eu.id },
           )
         return [200, { feitos, recusados }]
@@ -82,14 +82,14 @@ export function rotas(p: Pedido): Resposta | undefined {
         if (m === 'PATCH') {
           const novo = b as Partial<Agente>
           if (novo.nome && novo.nome.toLowerCase() !== a.nome.toLowerCase() && agentePorNome(novo.nome))
-            throw new ErroPedido(409, `Já existe um agente chamado ${novo.nome}.`)
+            throw new ErroPedido(409, `An agent named ${novo.nome} already exists.`)
           if (novo.respondeA && criaCiclo(a.id, novo.respondeA, agentes))
-            throw new ErroPedido(409, 'Assim um agente acabaria respondendo a si mesmo.')
+            throw new ErroPedido(409, 'That would end up with an agent reporting to itself.')
           const antes = Object.fromEntries(Object.keys(novo).map((k) => [k, a[k as keyof Agente]]))
           Object.assign(a, novo)
           registra(
             'agente.alterado',
-            `Mudou ${Object.keys(novo).join(', ')} de ${a.nome}`,
+            `Changed ${Object.keys(novo).join(', ')} of ${a.nome}`,
             { tipo: 'pessoa', id: eu.id },
             { agenteId: a.id, antes },
           )
@@ -116,7 +116,7 @@ export function rotas(p: Pedido): Resposta | undefined {
       if (r4 === 'arquivar') {
         if (ws.ajustes.principalId === a.id) ws.ajustes.principalId = null
         Object.assign(a, { arquivado: true, estado: 'dormindo' })
-        registra('agente.arquivado', `Arquivou ${a.nome}`, { tipo: 'pessoa', id: eu.id })
+        registra('agente.arquivado', `Archived ${a.nome}`, { tipo: 'pessoa', id: eu.id })
         avisa({ tipo: 'agente', agente: a })
         return [200, a]
       }
@@ -136,7 +136,7 @@ export function rotas(p: Pedido): Resposta | undefined {
           ...resto
         } = a
         const novo = criaAgente({ ...resto, nome: n })
-        registra('agente.criado', `Duplicou ${a.nome} como ${n}`, { tipo: 'pessoa', id: eu.id })
+        registra('agente.criado', `Duplicated ${a.nome} as ${n}`, { tipo: 'pessoa', id: eu.id })
         avisa({ tipo: 'agente', agente: novo })
         const dm = direta(novo)
         avisa({ tipo: 'conversa', conversa: conversaParaLista(dm) })
@@ -154,7 +154,7 @@ export function rotas(p: Pedido): Resposta | undefined {
             )
             .map((e) => ({
               em: e.criadoEm,
-              por: pessoas.find((x) => x.id === e.atorId)?.nome ?? 'Sistema',
+              por: pessoas.find((x) => x.id === e.atorId)?.nome ?? 'System',
               instrucoes: (e.dados.antes as { instrucoes: string }).instrucoes,
             })),
         ]
@@ -173,7 +173,7 @@ export function rotas(p: Pedido): Resposta | undefined {
       if (r4 === 'memorias') {
         if (m === 'POST') {
           const texto = String(b.texto ?? '').trim()
-          if (!texto) throw new ErroPedido(400, 'Escreva o que o agente deve lembrar.')
+          if (!texto) throw new ErroPedido(400, 'Write what the agent should remember.')
           const nova = criaMemoria(a, texto.slice(0, 500), 'pessoa')
           avisa({ tipo: 'memoria', memoria: nova })
           return [201, nova]

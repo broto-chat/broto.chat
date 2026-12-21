@@ -8,11 +8,11 @@ export function semeiaTime() {
     {
       id: 'ag-seiva',
       nome: 'Seiva',
-      funcao: 'Braço direito',
+      funcao: 'Right hand',
       cor: 'ouro',
       expressao: 'heureux',
       instrucoes:
-        'Ajude no que for preciso. Organize a semana, escreva documentos curtos e chame o colega certo quando o pedido for de outra área.',
+        'Help with whatever is needed. Organize the week, write short documents and call the right teammate when the request belongs to another area.',
       provedor: 'anthropic',
       modelo: 'claude-sonnet-5-5',
     },
@@ -26,7 +26,7 @@ export function semeiaTime() {
       cor: 'bleu',
       expressao: 'curieux',
       instrucoes:
-        'Cuide do código do broto.chat. Rode os testes antes de dizer que terminou. Nunca faça push sem pedir.',
+        'Take care of the broto.chat code. Run the tests before saying you are done. Never push without asking.',
       provedor: 'claude-code',
       modelo: 'padrão',
       esforco: 'alto',
@@ -40,10 +40,10 @@ export function semeiaTime() {
     {
       id: 'ag-ana',
       nome: 'Ana',
-      funcao: 'Pesquisa',
+      funcao: 'Research',
       cor: 'violet',
       expressao: 'fier',
-      instrucoes: 'Pesquise concorrentes e referências. Cite sempre as fontes e separe fato de opinião.',
+      instrucoes: 'Research competitors and references. Always cite sources and separate fact from opinion.',
       provedor: 'anthropic',
       modelo: 'claude-opus-5-5',
       esforco: 'alto',
@@ -55,10 +55,10 @@ export function semeiaTime() {
     {
       id: 'ag-rui',
       nome: 'Rui',
-      funcao: 'Financeiro',
+      funcao: 'Finance',
       cor: 'vert',
       expressao: 'attentif',
-      instrucoes: 'Acompanhe custos de IA e assinaturas. Toda sexta, mande o resumo da semana em #geral.',
+      instrucoes: 'Track AI costs and subscriptions. Every Friday, send the weekly summary in #general.',
       provedor: 'ollama',
       modelo: 'qwen2.5',
       acessos: { web: 'nenhum' },
@@ -73,7 +73,7 @@ export function semeiaTime() {
       cor: 'rose',
       expressao: 'timide',
       instrucoes:
-        'Teste cada tela nova no celular e no computador. Abra uma tarefa para cada problema, com o passo a passo.',
+        'Test every new screen on mobile and on desktop. Open a task for each problem, with the steps to reproduce.',
       provedor: 'openai',
       modelo: 'gpt-5-mini',
       acessos: { comandos: 'ler' },
@@ -84,10 +84,10 @@ export function semeiaTime() {
     {
       id: 'ag-max',
       nome: 'Max',
-      funcao: 'Vendas',
+      funcao: 'Sales',
       cor: 'orange',
       expressao: 'excite',
-      instrucoes: 'Prepare propostas e acompanhe os contatos do mês.',
+      instrucoes: "Prepare proposals and follow up on this month's contacts.",
       provedor: 'anthropic',
       modelo: 'claude-haiku-5-5',
       estado: 'dormindo',
@@ -97,10 +97,10 @@ export function semeiaTime() {
 
   ws.ajustes.principalId = seiva.id
 
-  const setorProduto = criaSetorDemo('Produto', 'violet', eu.id, t0 - 25 * DIA)
+  const setorProduto = criaSetorDemo('Product', 'violet', eu.id, t0 - 25 * DIA)
   setorProduto.substitutoId = 'p-marina'
   setorProduto.supervisorId = teo.id
-  const operacoes = criaSetorDemo('Operações', 'vert', 'p-marina', t0 - 18 * DIA)
+  const operacoes = criaSetorDemo('Operations', 'vert', 'p-marina', t0 - 18 * DIA)
   for (const a of [teo, ana, bia]) a.setorId = setorProduto.id
   for (const a of [rui, max]) a.setorId = operacoes.id
   bia.respondeA = teo.id
@@ -150,8 +150,8 @@ export function semeiaTime() {
   seiva.autonomia = { modo: null, regras: [], temporario: { modo: 'autonomo', ate: fimDoDia.getTime() } }
   max.autonomia = { modo: null, regras: [{ alvo: 'cat:apagar', decisao: 'negar' }], temporario: null }
 
-  const doServidor = criaMaquinaDemo('Este servidor', 'servidor', true, t0 - 20 * DIA)
-  const notebook = criaMaquinaDemo('Notebook do Enrick', 'conectada', true, t0 - 9 * DIA)
+  const doServidor = criaMaquinaDemo('This server', 'servidor', true, t0 - 20 * DIA)
+  const notebook = criaMaquinaDemo("Enrick's laptop", 'conectada', true, t0 - 9 * DIA)
   teo.maquinaId = notebook.id
   ana.maquinaId = doServidor.id
   seiva.maquinaId = doServidor.id
@@ -159,7 +159,7 @@ export function semeiaTime() {
     {
       tipo: 'chave',
       nome: 'GITHUB_TOKEN',
-      descricao: 'Token do GitHub para push e PRs',
+      descricao: 'GitHub token for push and PRs',
       agentes: [teo.id],
       usadoEm: t0 - 3 * HORA,
     },
@@ -168,16 +168,16 @@ export function semeiaTime() {
   criaItemCofreDemo(
     {
       tipo: 'login',
-      nome: 'Painel da Stripe',
+      nome: 'Stripe dashboard',
       site: 'https://dashboard.stripe.com',
       usuario: 'financeiro@broto.chat',
-      descricao: 'Só leitura de relatórios',
+      descricao: 'Read-only access to reports',
       agentes: [rui.id],
     },
     t0 - 12 * DIA,
   )
   criaItemCofreDemo(
-    { tipo: 'chave', nome: 'OPENAI_API_KEY', descricao: 'Para scripts de teste', expiraEm: t0 + 5 * DIA },
+    { tipo: 'chave', nome: 'OPENAI_API_KEY', descricao: 'For test scripts', expiraEm: t0 + 5 * DIA },
     t0 - 7 * DIA,
   )
   ana.sitesLiberados = ['nimbo.dev', 'orbita.dev', 'github.com']

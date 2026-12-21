@@ -12,7 +12,7 @@ export function rotas(p: Pedido): Resposta | undefined {
       if (!r3) {
         if (m === 'POST') {
           const titulo = String(b.titulo ?? '').trim()
-          if (!titulo) throw new ErroPedido(400, 'Dê um título à tarefa.')
+          if (!titulo) throw new ErroPedido(400, 'Give the task a title.')
           const t = criaTarefa({
             titulo,
             descricao: String(b.descricao ?? ''),
@@ -35,13 +35,13 @@ export function rotas(p: Pedido): Resposta | undefined {
       const t = exige(tarefas.find((x) => x.id === r3))
       if (r4 === 'comecar') {
         const a = agente(t.agenteId ?? '')
-        if (!a) throw new ErroPedido(400, 'Escolha um agente para a tarefa.')
+        if (!a) throw new ErroPedido(400, 'Choose an agent for the task.')
         const conv = t.conversaId ?? direta(a).id
         const e = criaExecucao({
           agenteId: a.id,
           conversaId: conv,
           tarefaId: t.id,
-          pedido: `Tarefa #${t.numero}: ${t.titulo}${t.descricao ? `\n\n${t.descricao}` : ''}`,
+          pedido: `Task #${t.numero}: ${t.titulo}${t.descricao ? `\n\n${t.descricao}` : ''}`,
           titulo: t.titulo,
         })
         Object.assign(t, { estado: 'fazendo', atualizadoEm: agora() })
@@ -52,7 +52,7 @@ export function rotas(p: Pedido): Resposta | undefined {
       }
       if (r4 === 'comentarios') {
         const texto = String(b.texto ?? '').trim()
-        if (!texto) throw new ErroPedido(400, 'Escreva o comentário.')
+        if (!texto) throw new ErroPedido(400, 'Write the comment.')
         t.comentarios = [
           ...t.comentarios,
           { id: novoId('cm'), autorTipo: 'pessoa', autorId: eu.id, texto, em: agora() },

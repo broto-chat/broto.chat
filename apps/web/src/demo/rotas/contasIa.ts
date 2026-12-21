@@ -13,7 +13,7 @@ export function rotas(p: Pedido): Resposta | undefined {
           const c = contaDemo({
             id: `ci-${contasIa.length + 1}`,
             provedor: b.provedor as ContaIa['provedor'],
-            apelido: String(b.apelido ?? 'Conta'),
+            apelido: String(b.apelido ?? 'Account'),
             ordem: contasIa.length,
             ...(typeof b.enderecoBase === 'string' ? { enderecoBase: b.enderecoBase } : {}),
           })
@@ -31,7 +31,7 @@ export function rotas(p: Pedido): Resposta | undefined {
         })
         return [200, { ok: true }]
       }
-      if (r3 === 'claude') throw new ErroPedido(409, 'Na demonstração não há login de verdade.')
+      if (r3 === 'claude') throw new ErroPedido(409, 'The demo has no real login.')
       const c = exige(contasIa.find((x) => x.id === r3))
       if (m === 'PATCH') Object.assign(c, b)
       if (m === 'DELETE') c.removidaEm = Date.now()

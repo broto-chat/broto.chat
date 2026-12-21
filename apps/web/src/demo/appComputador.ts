@@ -10,7 +10,7 @@ if (new URLSearchParams(location.search).has('app')) {
     plataforma: 'darwin',
     versao: '0.2.0',
     build: { commit: 'a1b2c3d', data: '2026-12-12T15:00:00.000Z' },
-    nome: 'MacBook Pro do Enrick',
+    nome: "Enrick's MacBook Pro",
     modo: 'local',
     endereco: 'http://localhost:47821',
     servidor: {
@@ -22,29 +22,29 @@ if (new URLSearchParams(location.search).has('app')) {
     permissoes: [
       {
         id: 'tela',
-        nome: 'Gravação de tela',
-        para: 'Os agentes veem a tela para usar os apps deste Mac',
+        nome: 'Screen recording',
+        para: 'Agents see the screen to use the apps on this Mac',
         estado: 'nao',
       },
       {
         id: 'acessibilidade',
-        nome: 'Acessibilidade',
-        para: 'Os agentes mexem no mouse e no teclado',
+        nome: 'Accessibility',
+        para: 'Agents control the mouse and keyboard',
         estado: 'sim',
       },
       {
         id: 'disco',
-        nome: 'Acesso total ao disco',
-        para: 'Os agentes leem arquivos fora das pastas que você deu',
+        nome: 'Full disk access',
+        para: 'Agents read files outside the folders you gave them',
         estado: 'nao',
       },
       {
         id: 'notificacoes',
-        nome: 'Notificações',
-        para: 'Avisos de quem pede você, com a janela fechada',
+        nome: 'Notifications',
+        para: 'Alerts from whoever needs you, with the window closed',
         estado: 'talvez',
       },
-      { id: 'microfone', nome: 'Microfone', para: 'Ditar mensagens aos agentes', estado: 'sim' },
+      { id: 'microfone', nome: 'Microphone', para: 'Dictate messages to agents', estado: 'sim' },
     ],
     pendencias: 1,
     alcance: { tipo: 'local' },
@@ -78,8 +78,8 @@ if (new URLSearchParams(location.search).has('app')) {
       temNotch: true,
       ligado: true,
       telas: [
-        { id: 1, nome: 'Tela embutida', principal: true },
-        { id: 2, nome: 'Monitor de cima', principal: false },
+        { id: 1, nome: 'Built-in display', principal: true },
+        { id: 2, nome: 'Top monitor', principal: false },
       ],
       escolhidas: null,
     },
@@ -87,7 +87,7 @@ if (new URLSearchParams(location.search).has('app')) {
       {
         servidor: 'http://localhost:47821',
         workspaceId: 'broto',
-        workspaceNome: 'Time Broto',
+        workspaceNome: 'Broto Team',
         maquinaId: 'mq-mac',
         ligada: true,
         conectada: true,
@@ -115,16 +115,16 @@ if (new URLSearchParams(location.search).has('app')) {
       {
         em: agora - 2 * 60_000,
         tipo: 'uso',
-        texto: 'abriu https://github.com/broto-chat/broto-chat/pulls',
+        texto: 'opened https://github.com/broto-chat/broto-chat/pulls',
         agente: '',
       },
-      { em: agora - 3 * 60_000, tipo: 'uso', texto: 'viu a tela', agente: '' },
-      { em: agora - 9 * 3600_000, tipo: 'copia', texto: 'Cópia da noite feita' },
-      { em: agora - 26 * 3600_000, tipo: 'servidor', texto: 'Servidor ligado em http://localhost:47821' },
+      { em: agora - 3 * 60_000, tipo: 'uso', texto: 'viewed the screen', agente: '' },
+      { em: agora - 9 * 3600_000, tipo: 'copia', texto: 'Nightly backup done' },
+      { em: agora - 26 * 3600_000, tipo: 'servidor', texto: 'Server running at http://localhost:47821' },
       {
         em: agora - 26 * 3600_000,
         tipo: 'app',
-        texto: 'Os agentes de Time Broto podem usar este computador',
+        texto: 'The agents of Broto Team can use this computer',
       },
     ],
   }
@@ -185,7 +185,7 @@ if (new URLSearchParams(location.search).has('app')) {
         e.copias.outraPasta = '/Users/enrick/Library/Mobile Documents/iCloud Drive/broto'
       }),
       procuraAtualizacao: async () => ({ versao: null }),
-      atualizaAgora: async () => ({ ok: false, erro: 'já está na versão mais nova' }),
+      atualizaAgora: async () => ({ ok: false, erro: 'already on the latest version' }),
       tentaAtualizacaoDeNovo: async () => {
         e.atualizacao.desfeita = null
         avisa()

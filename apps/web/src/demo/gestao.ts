@@ -51,7 +51,7 @@ export function aplicaDemo(
     }
   } else if (item.tipo === 'alterar_agente') {
     const a = agente(item.agenteId)
-    if (!a) throw new ErroPedido(404, 'Agente não encontrado.')
+    if (!a) throw new ErroPedido(404, 'Agent not found.')
     const d: Record<string, unknown> = { ...item.dados }
     if (item.dados.autonomia) d.autonomia = { ...a.autonomia, ...item.dados.autonomia }
     const antes = Object.fromEntries(Object.keys(d).map((k) => [k, a[k as keyof Agente]]))
@@ -121,7 +121,7 @@ function aplicaEquipeDemo(
   }
   if (item.tipo === 'alterar_pessoa') {
     const pe = pessoas.find((x) => x.id === item.pessoaId)
-    if (!pe) throw new ErroPedido(404, 'Pessoa não encontrada.')
+    if (!pe) throw new ErroPedido(404, 'Person not found.')
     const antes = so({ ...pe, setores: pe.setores ?? [], escopo: pe.escopo ?? null }, Object.keys(item.dados))
     Object.assign(pe, item.dados)
     avisa({ tipo: 'membros' })
@@ -159,7 +159,7 @@ function aplicaEquipeDemo(
   }
   if (item.tipo === 'alterar_cargo') {
     const ct = cargosTime.find((x) => x.id === item.cargoId)
-    if (!ct) throw new ErroPedido(404, 'Cargo não encontrado.')
+    if (!ct) throw new ErroPedido(404, 'Role not found.')
     const antes = so(ct, Object.keys(item.dados))
     Object.assign(ct, item.dados)
     avisa({ tipo: 'cargoTime', cargo: ct })
@@ -200,7 +200,7 @@ function aplicaEquipeDemo(
   }
   if (item.tipo === 'alterar_conexao') {
     const cx = conexoes.find((x) => x.id === item.conexaoId)
-    if (!cx) throw new ErroPedido(404, 'App não encontrado.')
+    if (!cx) throw new ErroPedido(404, 'App not found.')
     const antes = {
       ...(item.dados.nome ? { nome: cx.nome } : {}),
       ...(item.dados.ligada !== undefined ? { ligada: cx.estado !== 'desligada' } : {}),
@@ -218,5 +218,5 @@ function aplicaEquipeDemo(
       depois: { ...item.dados },
     }
   }
-  throw new ErroPedido(409, 'Na demonstração isto só vale na versão instalada.')
+  throw new ErroPedido(409, 'In the demo this only works in the installed version.')
 }

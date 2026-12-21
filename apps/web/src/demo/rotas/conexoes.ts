@@ -21,7 +21,7 @@ function usosDemo(c: Conexao): UsoDeConexao[] {
       conversaId: null,
       nivel: t.soLeitura ? 'ler' : 'escrever',
       ok: !falhou,
-      erro: falhou ? 'O app demorou demais para responder (120 s).' : null,
+      erro: falhou ? 'The app took too long to respond (120 s).' : null,
       duracaoMs: falhou ? 120_000 : 300 + ((i * 731) % 2400),
       em: agora() - (i * i * 47 + 12 + n * 95) * 60_000,
     }
@@ -55,7 +55,7 @@ export function rotas(p: Pedido): Resposta | undefined {
             ag.acessos = { ...ag.acessos, [`app:${c.id}`]: 'escrever' }
             avisa({ tipo: 'agente', agente: ag })
           }
-          registra('conexao.criada', `Adicionou a conexão ${c.nome}`, { tipo: 'pessoa', id: eu.id })
+          registra('conexao.criada', `Added the connection ${c.nome}`, { tipo: 'pessoa', id: eu.id })
           avisa({ tipo: 'conexao', conexao: c })
           return [201, { conexao: c, entrar: null }]
         }

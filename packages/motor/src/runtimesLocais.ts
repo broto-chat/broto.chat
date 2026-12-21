@@ -26,7 +26,7 @@ type Opcoes = {
 }
 
 export function estimaRamGb(id: string): number | undefined {
-  const m = /(\d+(?:[.,]\d+)?)\s*b(?![a-z])/i.exec(id)
+  const m = /(\d{1,4}(?:[.,]\d{1,3})?)\s{0,3}b(?![a-z])/i.exec(id)
   if (!m) return undefined
   const bilhoes = Number((m[1] as string).replace(',', '.'))
   if (!Number.isFinite(bilhoes) || bilhoes <= 0) return undefined

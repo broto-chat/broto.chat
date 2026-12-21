@@ -166,7 +166,7 @@ export function rotas({ w, db, avisa, buscaGithub, tokenGithub }: Contexto) {
       tipo: 'habilidade.ativada',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: `Ativou a habilidade /${h.nome} (versão ${h.versao ?? 1})`,
+      resumo: `Turned on the skill /${h.nome} (version ${h.versao ?? 1})`,
       dados: { habilidadeId: h.id },
     })
     if (nova) avisa(ws.id, { tipo: 'habilidade', habilidade: nova })

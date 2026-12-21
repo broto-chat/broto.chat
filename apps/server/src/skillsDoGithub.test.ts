@@ -133,7 +133,7 @@ describe('cota do GitHub', () => {
       String(url).includes('/git/trees/')
         ? new Response(JSON.stringify(tree))
         : new Response('', { status: 403 })) as typeof fetch
-    await expect(arquivosDoGithub(link, todos, 100, busca)).rejects.toThrow('limitou')
+    await expect(arquivosDoGithub(link, todos, 100, busca)).rejects.toThrow('limiting')
   })
 })
 

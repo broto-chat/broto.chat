@@ -42,7 +42,7 @@ test('a ocupação separa banco, cópias, arquivos e o resto', () => {
   writeFileSync(join(dados, 'anexos', 'w1', 'a.pdf'), 'a'.repeat(500))
   writeFileSync(join(dados, 'segredo'), 's'.repeat(7))
   const o = ocupacao(dados)
-  expect(o.partes[0]).toEqual({ id: 'arquivos', nome: 'Arquivos das conversas', bytes: 500 })
+  expect(o.partes[0]).toEqual({ id: 'arquivos', nome: 'Conversation files', bytes: 500 })
   expect(o.partes.find((p) => p.id === 'banco')?.bytes).toBe(100)
   expect(o.partes.find((p) => p.id === 'outros')?.bytes).toBe(7)
   expect(o.completo).toBe(true)

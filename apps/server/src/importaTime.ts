@@ -159,7 +159,7 @@ function monta(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: PedidoImp
     const instr = cabe(a.instrucoes, LIMITES_PACOTE.instrucoes)
     const limpo = semSegredo(instr.texto)
     const funcao = cabe(a.funcao.trim(), 120)
-    const cortado = [...(instr.cortou ? ['instruções'] : []), ...(funcao.cortou ? ['função'] : [])]
+    const cortado = [...(instr.cortou ? ['instructions'] : []), ...(funcao.cortou ? ['role'] : [])]
     const conteudo = {
       funcao: funcao.texto,
       instrucoes: limpo.texto,
@@ -283,7 +283,7 @@ function monta(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: PedidoImp
     }
     const imp = impressao(dados)
     const marcas = {
-      ...(instr.cortou ? { cortado: ['instrução'] } : {}),
+      ...(instr.cortou ? { cortado: ['instruction'] } : {}),
       ...(limpo.oculto ? { segredoOculto: true } : {}),
     }
     const antes = existe('rotina', r.chave, (id) => Boolean(db.rotina(id)))
@@ -566,7 +566,7 @@ export function aplica(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: P
     tipo: 'time.importado',
     atorTipo: 'pessoa',
     atorId: pessoaId,
-    resumo: `Importou um time: ${feitos.filter((i) => i.acao === 'criar').length} criados, ${feitos.filter((i) => i.acao === 'atualizar').length} atualizados`,
+    resumo: `Imported a team: ${feitos.filter((i) => i.acao === 'criar').length} created, ${feitos.filter((i) => i.acao === 'atualizar').length} updated`,
     dados: { app: p.origem.app, contagem: contagem(feitos) },
   })
   return feitos

@@ -51,7 +51,7 @@ export function rotas({ app, cfg, db, log, disco, atualizador }: Contexto) {
     const p = exigeDonoDoServidor(c)
     try {
       const e = atualizador.pede()
-      log.info('atualização do servidor pedida', { pessoaId: p.id, versao: e.nova?.versao })
+      log.info('server update requested', { pessoaId: p.id, versao: e.nova?.versao })
       return c.json(e)
     } catch (e) {
       throw ErroPedido.de(409, e)

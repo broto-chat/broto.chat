@@ -32,7 +32,7 @@ function resumoSemODigitado(o: Ordem): string {
       return `Abriu ${o.url.replace(/^https?:\/\//, '').slice(0, 80)}`
     case 'pagina':
       return o.acao === 'ler'
-        ? 'Leu a página'
+        ? 'Read the page'
         : o.acao === 'clicar'
           ? `Clicou em "${o.alvo.slice(0, 40)}"`
           : `Preencheu "${o.alvo.slice(0, 40)}"`
@@ -134,7 +134,7 @@ export class CentralMaquinas {
     return new Promise<T>((ok, falha) => {
       const relogio = setTimeout(() => {
         l.pendentes.delete(id)
-        anota(false, 'não respondeu a tempo')
+        anota(false, 'did not respond in time')
         falha(new Falha('the machine did not respond in time'))
       }, ms)
       l.pendentes.set(id, {
@@ -265,7 +265,7 @@ export class CentralMaquinas {
       if (d.tipo === 'canal') {
         if (!d.maquinaId) return ws.close(4001, 'token recusado')
         const antiga = this.ligadas.get(d.maquinaId)
-        if (antiga) antiga.ws.close(4000, 'outra conexão desta máquina')
+        if (antiga) antiga.ws.close(4000, 'another connection from this machine')
         this.ligadas.set(d.maquinaId, { ws, pendentes: new Map() })
         return
       }
@@ -280,7 +280,7 @@ export class CentralMaquinas {
             tipo: 'tela.assumida',
             atorTipo: 'pessoa',
             atorId: s.pessoaId,
-            resumo: 'Assumiu a tela de um agente',
+            resumo: "Took over an agent's screen",
             dados: { maquinaId: s.maquinaId, agenteId: s.agenteId },
           })
           this.o.avisa(s.workspaceId, {
@@ -363,7 +363,7 @@ export class CentralMaquinas {
         tipo: 'tela.devolvida',
         atorTipo: 'pessoa',
         atorId: s.pessoaId,
-        resumo: 'Devolveu a tela de um agente',
+        resumo: "Gave an agent's screen back",
         dados: { maquinaId: s.maquinaId, agenteId: s.agenteId },
       })
       this.o.aoDevolver?.({
@@ -399,7 +399,7 @@ export class CentralMaquinas {
           tipo: 'maquina.ligou',
           atorTipo: 'sistema',
           atorId: null,
-          resumo: `${mq.nome} ligou (${m.sistema.host}, versão ${m.sistema.versao})`,
+          resumo: `${mq.nome} connected (${m.sistema.host}, version ${m.sistema.versao})`,
           dados: { maquinaId: mq.id },
         })
       }
@@ -410,7 +410,7 @@ export class CentralMaquinas {
       l.pendentes.delete(m.id)
       clearTimeout(p.relogio)
       if (m.ok) p.ok(m.dados)
-      else p.falha(new Error(m.erro ?? 'a máquina não conseguiu'))
+      else p.falha(new Error(m.erro ?? 'the machine could not do it'))
     } else if (m.t === 'tela-fechou') this.encerraSessao(m.sessao)
     else if (m.t === 'ping') {
       const pong: DoServidor = { t: 'pong', n: m.n }

@@ -13,7 +13,7 @@ export function rotas({ app, db, motor }: Contexto) {
         ? {
             nome: 'broto',
             instrucoes:
-              'Ferramentas do broto.chat para esta execução: criar e mudar agentes, tarefas, memória, cofre, mandar trabalho a colegas. Ações sensíveis podem esperar o ok de uma pessoa: a chamada só volta quando ela decidir.',
+              "broto.chat tools for this run: create and change agents, tasks, memory, vault, send work to colleagues. Sensitive actions may wait for a person's ok: the call only returns when they decide.",
             ferramentas: p.ferramentas,
             chama: p.chama,
           }

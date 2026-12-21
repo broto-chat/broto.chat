@@ -46,7 +46,7 @@ export function criaMaquinas({ db, cfg, central, log, motor, quemDecideAgente }:
         try {
           motor().decide(ap.id, 'aprovada', pessoaId, 'conversa')
         } catch (e) {
-          log.warn('ajuda na tela', { erro: descreveErro(e) })
+          log.warn('screen help', { erro: descreveErro(e) })
         }
       }
     },
@@ -89,7 +89,7 @@ export function criaMaquinaDoTime({ db, cfg, cifra, log, maquinas, avisa }: Deps
         maquinas.ligaNoServidor(nova, token)
       } catch (e) {
         db.apagaMaquina(nova.id)
-        log.warn('máquina do time', { erro: descreveErro(e) })
+        log.warn('team machine', { erro: descreveErro(e) })
         return null
       }
       db.registra({
@@ -97,7 +97,7 @@ export function criaMaquinaDoTime({ db, cfg, cifra, log, maquinas, avisa }: Deps
         tipo: 'maquina.criada',
         atorTipo: 'sistema',
         atorId: null,
-        resumo: 'Ligou a máquina Este servidor para os agentes',
+        resumo: 'Turned on the machine Este servidor for the agents',
         dados: { maquinaId: nova.id, tipo: 'servidor' },
       })
       avisa(wsId, { tipo: 'maquina', maquina: nova })

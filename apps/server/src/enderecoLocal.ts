@@ -93,6 +93,12 @@ export function ipPrivadoLiberado(v: string): string | null {
 }
 
 export const MOTIVO_ENDERECO_CONTA =
+  'The address of this account points to the internal network or does not use https, and the server no longer accepts it. Delete the account and sign in as a local account, or ask whoever manages the server to allow the private network.'
+
+const MOTIVO_ENDERECO_CONTA_ANTIGO =
   'O endereço desta conta aponta para a rede interna ou não usa https, e o servidor não aceita mais. Apague a conta e entre como conta local, ou peça a quem cuida do servidor para liberar a rede privada.'
+
+export const ehMotivoDoEndereco = (motivo: string | null | undefined) =>
+  motivo === MOTIVO_ENDERECO_CONTA || motivo === MOTIVO_ENDERECO_CONTA_ANTIGO
 
 export const laco = (h: string) => h === 'localhost' || h === '127.0.0.1' || h === '[::1]'

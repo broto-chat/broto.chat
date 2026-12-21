@@ -88,7 +88,7 @@ export function rotas({ w, cfg, db, avisa, exige }: Contexto) {
     let conta: ContaIa
     if (e.contaId) {
       conta = db.atualizaContaIa(e.contaId, { estado: 'ativa', limiteAte: null, motivo: null }) as ContaIa
-      registra(c, 'conta_ia.entrou', `Entrou de novo na conta Codex ${conta.apelido}`, conta.id)
+      registra(c, 'conta_ia.entrou', `Signed in again to the Codex account ${conta.apelido}`, conta.id)
     } else {
       const base = b.apelido || 'Codex'
       let apelido = base

@@ -23,7 +23,7 @@ export function rotas({ app, db, motor }: Contexto) {
       tipo: 'vigia.gancho',
       atorTipo: 'sistema',
       atorId: null,
-      resumo: 'Chamaram um link de retorno',
+      resumo: 'A callback link was called',
       dados: { vigiaId: v.id, agenteId: v.agenteId },
     })
     return c.json({ ok: true }, 202)

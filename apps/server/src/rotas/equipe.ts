@@ -134,7 +134,7 @@ export function rotas({
       tipo: 'setor.alterado',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: `Mudou ${Object.keys(b).join(', ')} do setor ${novo.nome}`,
+      resumo: `Changed ${Object.keys(b).join(', ')} of the department ${novo.nome}`,
       dados: { setorId: s.id, antes: s },
     })
     avisa(ws.id, { tipo: 'setor', setor: novo })
@@ -236,7 +236,7 @@ export function rotas({
         tipo: 'agente.lote',
         atorTipo: 'pessoa',
         atorId: c.get('pessoa').id,
-        resumo: `Mudou ${feitos.length === 1 ? feitos[0]?.nome : `${feitos.length} agentes`} de uma vez`,
+        resumo: `Changed ${feitos.length === 1 ? feitos[0]?.nome : `${feitos.length} agents`} in bulk`,
         dados: {
           agentes: feitos.map((a) => a.id),
           campos: [...new Set(b.itens.flatMap((i) => Object.keys(i)))],
@@ -323,7 +323,7 @@ export function rotas({
       tipo: 'cargo.alterado',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: `Mudou o cargo ${novo.nome}`,
+      resumo: `Changed the role ${novo.nome}`,
       dados: { cargoId: ct.id, antes: ct },
     })
     avisa(ws.id, { tipo: 'cargoTime', cargo: novo })

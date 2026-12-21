@@ -58,7 +58,7 @@ export function rotas({ w, db, avisa, motor, leitor, visao, doEscopo }: Contexto
       tipo: 'habilidade.da_execucao',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: `Salvou uma execução como habilidade proposta /${b.nome}`,
+      resumo: `Saved a run as the proposed skill /${b.nome}`,
       dados: { habilidadeId: h.id, ...r.origem },
     })
     avisa(ws.id, { tipo: 'habilidade', habilidade: h })

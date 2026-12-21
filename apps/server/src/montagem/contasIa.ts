@@ -89,12 +89,12 @@ export function criaContasIa({ db, cfg, chaves, loginsClaude, log, avisa }: Deps
   const marcaConta = (contaId: Id, codigo: CodigoErroConta, voltaEm?: number, erro?: ErroDeConta) => {
     const conta = db.contaIa(contaId)
     if (!conta) return
-    if (erro) log.warn('conta de IA parou', { contaId, codigo, bruto: erro.bruto.slice(0, 600) })
+    if (erro) log.warn('AI account stopped', { contaId, codigo, bruto: erro.bruto.slice(0, 600) })
     const limite = codigo === 'limite_esgotado' || codigo === 'credito_esgotado'
     if (!limite && conta.provedor === 'claude-code') {
       void loginsClaude.status(pastaDaConta(cfg.DATA_DIR, conta.id)).then((st) => {
         if (st.logado) {
-          log.warn('conta Claude falhou mas segue logada; não marquei como recusada', { contaId, codigo })
+          log.warn('Claude account failed but is still signed in; not marked as refused', { contaId, codigo })
           return
         }
         aplicaMarca(conta, codigo, voltaEm, st.motivo ?? erro?.message)
@@ -118,7 +118,7 @@ export function criaContasIa({ db, cfg, chaves, loginsClaude, log, avisa }: Deps
       tipo: 'conta_ia.indisponivel',
       atorTipo: 'sistema',
       atorId: null,
-      resumo: `A conta de IA ${conta.apelido} ficou ${nova?.estado === 'invalida' ? 'sem acesso' : 'no limite'}`,
+      resumo: `The AI account ${conta.apelido} became ${nova?.estado === 'invalida' ? 'without access' : 'at the limit'}`,
       dados: { contaId, codigo },
     })
     avisa(conta.workspaceId, { tipo: 'contas_ia', workspaceId: conta.workspaceId })

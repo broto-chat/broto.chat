@@ -36,11 +36,11 @@ import {
   pedidoDePergunta,
   pedidoDeResumo,
   resumoSemIa,
-  SISTEMA_ANTES_DA_REUNIAO,
-  SISTEMA_MUDA_NOTAS,
-  SISTEMA_PERGUNTA_REUNIAO,
   separaTitulo,
+  sistemaAntesDaReuniao,
+  sistemaDaPergunta,
   sistemaDoResumo,
+  sistemaMudaNotas,
   transcricaoEmTexto,
 } from '../reunioes'
 import { contextoDoLado, limpaTranscricao, tiraEco, valeTrocar } from '../transcricaoDaReuniao'
@@ -101,12 +101,12 @@ export function rotas({
         tipo: 'agenda.ligada',
         atorTipo: 'pessoa',
         atorId: pessoaId,
-        resumo: 'Ligou o Google Agenda às Reuniões',
+        resumo: 'Connected Google Calendar to Meetings',
         dados: {},
       })
       return c.redirect(`/w/${workspaceId}/reunioes?agenda=ligada`)
     } catch (e) {
-      log.warn('agenda do Google não ligou', { erro: String(e) })
+      log.warn('Google calendar did not connect', { erro: String(e) })
       return erro(ondeVolta, trErro(c, e))
     }
   })
@@ -155,7 +155,7 @@ export function rotas({
       try {
         const texto = await pedeAoPrincipal(
           ws,
-          sistemaDoResumo(r.modelo),
+          sistemaDoResumo(r.modelo, idiomaDaPessoa(db.pessoa(r.pessoaId))),
           pedidoDeResumo(r, trechos, nome, db.dicionarioDaVoz(wsId)),
         )
         if (texto === null)
@@ -167,7 +167,7 @@ export function rotas({
         db.trocaAcoesDaReuniao(r, extraiAcoes(resumo))
         muda({ estado: 'pronta', erro: null, resumo, ...(titulo && automatico ? { titulo } : {}) })
       } catch (e) {
-        log.warn('resumo da reunião falhou', { erro: String(e) })
+        log.warn('meeting summary failed', { erro: String(e) })
         muda({ estado: 'falhou', erro: trDono('The AI could not write the summary. Try again.') })
       }
     } finally {
@@ -258,8 +258,7 @@ export function rotas({
     }
   }
   relogios.aCada(
-    () =>
-      void avisaReunioesComecando().catch((e) => log.warn('aviso de reunião falhou', { erro: String(e) })),
+    () => void avisaReunioesComecando().catch((e) => log.warn('meeting notice failed', { erro: String(e) })),
     30_000,
   )
 
@@ -291,10 +290,10 @@ export function rotas({
     if (anteriores.length) {
       const texto = await pedeAoPrincipal(
         ws,
-        SISTEMA_ANTES_DA_REUNIAO,
+        sistemaAntesDaReuniao(idiomaDaPessoa(pessoa)),
         pedidoAntesDaReuniao(ev.titulo, anteriores),
       ).catch((e) => {
-        log.warn('resumo de antes da reunião falhou', { erro: String(e) })
+        log.warn('pre-meeting summary failed', { erro: String(e) })
         return null
       })
       const lido = texto ? leResumoAntes(texto) : null
@@ -364,8 +363,8 @@ export function rotas({
       workspaceId: ws.id,
       titulo: a.texto.slice(0, 200),
       descricao: [
-        `Da reunião "${r?.titulo ?? ''}".`,
-        a.dono ? `Responsável: ${a.dono}.` : '',
+        `From the meeting "${r?.titulo ?? ''}".`,
+        a.dono ? `Owner: ${a.dono}.` : '',
         a.prazo ? `Prazo: ${a.prazo}.` : '',
       ]
         .filter(Boolean)
@@ -392,23 +391,27 @@ export function rotas({
     if (!r.resumo) throw new ErroPedido(409, 'This meeting does not have AI notes yet.')
     const b = await corpo(c, z.object({ pedido: z.string().trim().min(1).max(500) }))
     const material = [
-      '## Notas atuais',
+      '## Current notes',
       r.resumo,
       '',
-      '## Transcrição',
+      '## Transcript',
       transcricaoDaReuniao(r).slice(0, 60_000),
       '',
-      '## O pedido',
+      '## The request',
       b.pedido,
     ].join('\n')
     try {
-      const texto = await pedeAoPrincipal(c.get('workspace'), SISTEMA_MUDA_NOTAS, material)
+      const texto = await pedeAoPrincipal(
+        c.get('workspace'),
+        sistemaMudaNotas(idiomaDaPessoa(c.get('pessoa'))),
+        material,
+      )
       if (!texto?.trim())
         throw new ErroPedido(409, 'To change the notes, connect an AI provider in Settings › AI and usage.')
       return c.json({ texto: texto.trim() })
     } catch (e) {
       if (e instanceof ErroPedido) throw e
-      log.warn('proposta de notas falhou', { erro: String(e) })
+      log.warn('notes proposal failed', { erro: String(e) })
       throw new ErroPedido(502, 'The AI did not respond just now. Try again.')
     }
   })
@@ -544,7 +547,7 @@ export function rotas({
       return registraTexto(r, a, texto)
     } catch (e) {
       const tentativas = a.tentativas + 1
-      log.warn('trecho de reunião falhou', { erro: String(e), tentativas })
+      log.warn('meeting segment failed', { erro: String(e), tentativas })
       db.mudaAudioDeReuniao(a.id, {
         tentativas,
         erro: String(e).slice(0, 300),
@@ -584,7 +587,7 @@ export function rotas({
     try {
       esqueceAudiosAntigos()
     } catch (e) {
-      log.warn('limpeza do áudio das reuniões falhou', { erro: String(e) })
+      log.warn('meeting audio cleanup failed', { erro: String(e) })
     }
   }, 6 * 3_600_000)
 
@@ -659,7 +662,7 @@ export function rotas({
       const criados = limpos.map((t) => db.criaTrecho(t))
       fim(criados)
     } catch (e) {
-      log.warn('refazer a transcrição falhou', { erro: String(e) })
+      log.warn('redoing the transcript failed', { erro: String(e) })
       fim(null, trDono('The voice engine did not respond. The old transcript was kept.'))
     } finally {
       retranscrevendo.delete(r.id)
@@ -700,7 +703,7 @@ export function rotas({
     try {
       const resposta = await pedeAoPrincipal(
         c.get('workspace'),
-        SISTEMA_PERGUNTA_REUNIAO,
+        sistemaDaPergunta(idiomaDaPessoa(c.get('pessoa'))),
         pedidoDePergunta(material, b.historico, b.pergunta),
       )
       return c.json({
@@ -709,7 +712,7 @@ export function rotas({
           resposta ?? tr(c, 'To ask about meetings, connect an AI provider in Settings › AI and usage.'),
       })
     } catch (e) {
-      log.warn('pergunta sobre reunião falhou', { erro: String(e) })
+      log.warn('meeting question failed', { erro: String(e) })
       throw new ErroPedido(502, 'The AI did not respond just now. Try again.')
     }
   }

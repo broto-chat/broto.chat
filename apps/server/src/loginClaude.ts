@@ -55,14 +55,13 @@ export function leStatus(codigo: number | null, saida: string): StatusClaude {
       ? o.subscriptionType
       : undefined
   const logado = o.loggedIn === true && codigo === 0 && o.authMethod === 'claude.ai'
-  const metodo = typeof o.authMethod === 'string' ? o.authMethod.slice(0, 40) : ''
   const motivo = logado
     ? undefined
     : o.loggedIn !== true
-      ? 'O Claude Code desta conta saiu do login. Entre de novo.'
-      : metodo && metodo !== 'claude.ai'
-        ? `O Claude Code desta conta está entrando por ${metodo}, não pela assinatura. Entre de novo.`
-        : 'O Claude Code não confirmou o login desta conta. Entre de novo.'
+      ? 'Claude Code on this account signed out. Sign in again.'
+      : typeof o.authMethod === 'string' && o.authMethod && o.authMethod !== 'claude.ai'
+        ? 'Claude Code on this account is signing in with another method, not the subscription. Sign in again.'
+        : 'Claude Code did not confirm the sign-in on this account. Sign in again.'
   return {
     logado,
     ...(email ? { email } : {}),
@@ -263,8 +262,8 @@ export class LoginsClaude {
       return this.falha(
         id,
         st.incerto
-          ? 'Não deu para conferir a entrada. Comece de novo.'
-          : 'A Anthropic não aceitou esse código. Comece de novo e cole o código inteiro.',
+          ? 'Could not verify the sign-in. Start again.'
+          : 'Anthropic did not accept that code. Start again and paste the whole code.',
       )
     clearTimeout(e.vence)
     e.estado = 'pronta'

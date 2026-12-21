@@ -71,7 +71,7 @@ export type MotorEscolhido =
   | { tipo: 'local'; modelo: ModeloVozLocal; descricao: string }
 
 const nomeDoProvedor = (url: string) =>
-  PROVEDORES_VOZ.find((p) => p.id === provedorVozDoEndereco(url))?.nome ?? 'Serviço compatível'
+  PROVEDORES_VOZ.find((p) => p.id === provedorVozDoEndereco(url))?.nome ?? 'Compatible service'
 
 export function escolheMotorDeVoz(o: {
   motor: MotorVoz | null | undefined
@@ -101,5 +101,5 @@ export function escolheMotorDeVoz(o: {
   const url = (m.provedor === 'outro' ? m.url : prov?.url)?.trim().replace(/\/+$/, '')
   const chave = o.chave('VOZ_API_KEY')?.trim() ?? ''
   if (!url || (!chave && m.provedor !== 'outro')) return null
-  return { tipo: 'api', url, chave, modelo: m.modelo, descricao: `${prov?.nome ?? 'Serviço'}, ${m.modelo}` }
+  return { tipo: 'api', url, chave, modelo: m.modelo, descricao: `${prov?.nome ?? 'Service'}, ${m.modelo}` }
 }

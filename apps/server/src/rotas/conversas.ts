@@ -118,7 +118,7 @@ export function rotas({
         tipo: 'cartao.acao',
         atorTipo: 'pessoa',
         atorId: p.id,
-        resumo: `Usou o botão ${botao.acao} de um cartão`,
+        resumo: `Used the ${botao.acao} button on a card`,
         dados: { cartaoId: k.id, acao: botao.acao },
       })
     return c.json({ ...r.resultado, repetida: r.repetida })
@@ -214,7 +214,7 @@ export function rotas({
       tipo: 'conversa.escopo.desfeito',
       atorTipo: 'pessoa',
       atorId: p.id,
-      resumo: `Desfez a redução de ${a.nome} nesta conversa`,
+      resumo: `Undid the reduction of ${a.nome} in this conversation`,
       dados: { conversaId: conv.id, agenteId: a.id, grupo: b.grupo, voltouPara: r.anterior },
     })
     avisa(conv.workspaceId, { tipo: 'escopo', conversaId: conv.id, agenteId: a.id })
@@ -257,7 +257,7 @@ export function rotas({
         tipo: 'conversa.respostas',
         atorTipo: 'pessoa',
         atorId: c.get('pessoa').id,
-        resumo: `Mudou como os agentes respondem em #${conv.nome}`,
+        resumo: `Changed how agents reply in #${conv.nome}`,
         dados: { conversaId: conv.id, antes: conv.respostas ?? {} },
       })
     }
@@ -296,7 +296,7 @@ export function rotas({
         tipo: 'conversa.permissoes',
         atorTipo: 'pessoa',
         atorId: c.get('pessoa').id,
-        resumo: `Mudou as permissões de #${conv.nome}`,
+        resumo: `Changed the permissions of #${conv.nome}`,
         dados: { conversaId: conv.id, antes: conv.permissoes ?? [] },
       })
     }
@@ -370,7 +370,7 @@ export function rotas({
     const agente = m.autorTipo === 'agente' && m.autorId ? db.agente(m.autorId) : null
     if (!agente || agente.arquivado) return
     const { porOpcao, votantes } = contaEnquete(e)
-    const nomeDe = (id: Id) => db.pessoa(id)?.nome ?? 'alguém'
+    const nomeDe = (id: Id) => db.pessoa(id)?.nome ?? 'someone'
     const linhas = e.opcoes.map(
       (o, k) =>
         `- ${o}: ${(porOpcao[k] ?? []).length}${(porOpcao[k] ?? []).length ? ` (${(porOpcao[k] ?? []).map(nomeDe).join(', ')})` : ''}`,
@@ -382,7 +382,9 @@ export function rotas({
       chave: `enquete:${m.id}`,
       conversaId: m.conversaId,
       threadId: m.threadId,
-      texto: `A enquete "${e.pergunta}" fechou com ${votantes} ${votantes === 1 ? 'voto' : 'votos'}:\n${linhas.join('\n')}\nSiga com o que o grupo decidiu.`,
+      texto: `The poll "${e.pergunta}" closed with ${votantes} ${votantes === 1 ? 'vote' : 'votes'}:
+${linhas.join('\n')}
+Go ahead with what the group decided.`,
       titulo: `Resultado: ${e.pergunta}`.slice(0, 80),
     })
   }
@@ -492,7 +494,9 @@ export function rotas({
       conversaId: conv.id,
       threadId: b.threadId,
       pessoaId: c.get('pessoa').id,
-      pedido: `${pedido.texto}\n\n(Faça de novo: a resposta anterior não serviu.)`,
+      pedido: `${pedido.texto}
+
+(Do it again: the previous answer was not good enough.)`,
       titulo: pedido.texto.slice(0, 80),
     })
     motor.enfileira(e)
@@ -551,7 +555,7 @@ export function rotas({
           (m.autorTipo === 'pessoa' && m.autorId && db.pessoa(m.autorId)?.nome) ||
             (m.autorTipo === 'agente' && m.autorId && db.agente(m.autorId)?.nome) ||
             (m.autorTipo === 'integracao' && m.autorId && db.integracao(m.autorId)?.nome) ||
-            (m.autorTipo === 'sistema' ? 'broto' : 'alguém'),
+            (m.autorTipo === 'sistema' ? 'broto' : 'someone'),
         )
       return nomes.get(k) as string
     }

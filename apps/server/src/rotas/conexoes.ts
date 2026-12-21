@@ -205,7 +205,7 @@ export function rotas({
       tipo: 'conexao.criada',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: `Adicionou a conexão ${nome}`,
+      resumo: `Added the connection ${nome}`,
       dados: {
         conexaoId: conexao.id,
         app: b.app,
@@ -329,7 +329,7 @@ export function rotas({
         : semCredencial
           ? {
               estado: 'precisa-entrar' as const,
-              erro: 'O endereço mudou. Conecte de novo para este destino.',
+              erro: 'The address changed. Connect again for this destination.',
               ...(conexao.autenticacao === 'oauth' ? { oauthEstado: null } : {}),
             }
           : {}),
@@ -425,7 +425,7 @@ export function rotas({
       tipo: 'conexao.apagada',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: `Removeu a conexão ${conexao.nome}`,
+      resumo: `Removed the connection ${conexao.nome}`,
       dados: { conexaoId: conexao.id },
     })
     avisa(ws.id, { tipo: 'conexao', conexao, removida: true })

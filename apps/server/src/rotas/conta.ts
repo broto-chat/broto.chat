@@ -127,7 +127,7 @@ export function rotas({
         tipo: 'pessoa.entrou',
         atorTipo: 'pessoa',
         atorId: p.id,
-        resumo: `${p.nome} entrou no workspace`,
+        resumo: `${p.nome} joined the workspace`,
         dados: { conviteId: convite.id },
       })
       abreSessao(c, db, p, seguro)
@@ -297,7 +297,7 @@ export function rotas({
             tipo: 'pessoa.saiu',
             atorTipo: 'pessoa',
             atorId: p.id,
-            resumo: `${p.nome} apagou a própria conta`,
+            resumo: `${p.nome} deleted their own account`,
             dados: {},
           })
         }
@@ -414,7 +414,7 @@ export function rotas({
         tipo: 'conta.entrada_local',
         atorTipo: 'pessoa',
         atorId: dono.id,
-        resumo: `${dono.nome} entrou neste computador, sem senha`,
+        resumo: `${dono.nome} signed in on this computer, without a password`,
         dados: {
           origem: 'loopback',
           validadeH: DURACAO_ENTRADA_LOCAL_MS / 3600_000,
@@ -478,7 +478,7 @@ export function rotas({
           db,
           pessoa,
           DURACAO_SESSAO_CELULAR_MS,
-          `App do broto: ${[...(b.aparelho ?? '')].filter((ch) => ch.charCodeAt(0) >= 32 && ch.charCodeAt(0) !== 127).join('') || 'celular'}`,
+          `broto app: ${[...(b.aparelho ?? '')].filter((ch) => ch.charCodeAt(0) >= 32 && ch.charCodeAt(0) !== 127).join('') || 'phone'}`,
         )
       : null
     if (!sessao)
@@ -492,7 +492,7 @@ export function rotas({
         tipo: 'conta.celular_pareado',
         atorTipo: 'pessoa',
         atorId: pessoa.id,
-        resumo: `${pessoa.nome} pareou um celular por QR`,
+        resumo: `${pessoa.nome} paired a phone by QR`,
         dados: { validadeDias: DURACAO_SESSAO_CELULAR_MS / 86_400_000, app: !!sessao },
       })
     return c.json({ pessoa, workspaces: db.workspacesDe(pessoa.id), ...(sessao ? { sessao } : {}) })

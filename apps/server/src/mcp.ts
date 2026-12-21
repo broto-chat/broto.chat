@@ -71,12 +71,12 @@ async function um(p: Pedido, cat: CatalogoMcp) {
       }
     }
     default:
-      return erro(-32601, `método desconhecido: ${p.method}`)
+      return erro(-32601, `unknown method: ${p.method}`)
   }
 }
 
 export async function respondeMcp(c: Context, cat: CatalogoMcp | null): Promise<Response> {
-  if (c.req.method === 'GET') return c.text('Use POST (transporte HTTP do MCP, sem fluxo SSE).', 405)
+  if (c.req.method === 'GET') return c.text('Use POST (MCP HTTP transport, without an SSE stream).', 405)
   if (c.req.method === 'DELETE') return c.body(null, 200)
   if (!cat)
     return c.json(
@@ -150,7 +150,7 @@ type Api = (metodo: string, caminho: string, corpo?: unknown) => Promise<{ statu
 
 const obj = (props: Record<string, unknown>, required: string[] = []) => ({ properties: props, required })
 const str = (description: string) => ({ type: 'string', description })
-const WS = { workspace: str('nome ou id do workspace; vazio: o primeiro') }
+const WS = { workspace: str('workspace name or id; empty: the first one') }
 
 interface MensagemApi {
   id: string
@@ -217,7 +217,7 @@ export function catalogoDaPessoa(api: Api, nomeDaPessoa: string): CatalogoMcp {
     const extras = m.partes
       .map((p) =>
         p.tipo === 'aprovacao'
-          ? `[pede aprovação: ${p.aprovacaoId}]`
+          ? `[asks for approval: ${p.aprovacaoId}]`
           : p.tipo === 'proposta'
             ? `[proposta: ${p.propostaId}]`
             : p.tipo === 'erro'
@@ -241,7 +241,7 @@ export function catalogoDaPessoa(api: Api, nomeDaPessoa: string): CatalogoMcp {
   const ferramentas: (FerramentaMcp & { faz: (a: Record<string, unknown>) => Promise<string> })[] = [
     {
       nome: 'ver_workspaces',
-      descricao: 'Lista os workspaces desta pessoa no broto.chat.',
+      descricao: "Lists this person's workspaces in broto.chat.",
       parametros: obj({}),
       faz: async () => {
         const c = await pega<{ workspaces: { id: string; nome: string }[] }>('GET', '/api/conta')
@@ -251,7 +251,7 @@ export function catalogoDaPessoa(api: Api, nomeDaPessoa: string): CatalogoMcp {
     {
       nome: 'ver_time',
       descricao:
-        'Mostra o time de um workspace: agentes (função, estado, cérebro), pessoas, aprovações e propostas esperando.',
+        "Shows a workspace's team: agents (role, state, brain), people, approvals and proposals waiting.",
       parametros: obj(WS),
       faz: async (a) => {
         const w = await workspace(a.workspace)
@@ -264,16 +264,16 @@ export function catalogoDaPessoa(api: Api, nomeDaPessoa: string): CatalogoMcp {
         }>('GET', `/api/w/${w.id}`)
         return [
           `Workspace ${w.nome} (${w.id})`,
-          `Agentes:\n${p.agentes
+          `Agents:\n${p.agentes
             .filter((x) => !x.arquivado)
             .map(
               (x) =>
-                `- ${x.nome}${x.id === p.workspace.ajustes.principalId ? ' (principal)' : ''}: ${x.funcao || 'sem função'} · ${x.pausado ? 'pausado' : x.estado} · ${x.provedor}/${x.modelo}`,
+                `- ${x.nome}${x.id === p.workspace.ajustes.principalId ? ' (main)' : ''}: ${x.funcao || 'no role'} · ${x.pausado ? 'paused' : x.estado} · ${x.provedor}/${x.modelo}`,
             )
             .join('\n')}`,
-          `Pessoas: ${p.membros.map((m) => `${m.nome} (${m.cargo})`).join(', ')}`,
+          `People: ${p.membros.map((m) => `${m.nome} (${m.cargo})`).join(', ')}`,
           p.aprovacoes.length
-            ? `Aprovações esperando: ${p.aprovacoes.map((x) => `${x.titulo} [${x.id}]`).join('; ')}`
+            ? `Approvals waiting: ${p.aprovacoes.map((x) => `${x.titulo} [${x.id}]`).join('; ')}`
             : '',
           p.propostas.length
             ? `Propostas abertas: ${p.propostas.map((x) => `${x.titulo} [${x.id}]`).join('; ')}`
@@ -286,14 +286,14 @@ export function catalogoDaPessoa(api: Api, nomeDaPessoa: string): CatalogoMcp {
     {
       nome: 'conversar',
       descricao:
-        'Manda uma mensagem a um agente, na conversa direta desta pessoa com ele, e espera a resposta (até esperar_segundos). Se ele pedir aprovação, a resposta mostra o id para decidir com decidir_aprovacao.',
+        "Sends a message to an agent, in this person's direct conversation with it, and waits for the reply (up to esperar_segundos). If it asks for approval, the reply shows the id to decide with decidir_aprovacao.",
       parametros: obj(
         {
-          agente: str('nome do agente (ex.: Seiva)'),
-          mensagem: str('o que dizer'),
+          agente: str('agent name (e.g. Seiva)'),
+          mensagem: str('what to say'),
           esperar_segundos: {
             type: 'number',
-            description: 'quanto esperar a resposta (padrão 120, máx. 600)',
+            description: 'how long to wait for the reply (default 120, max 600)',
           },
           ...WS,
         },
@@ -324,13 +324,13 @@ export function catalogoDaPessoa(api: Api, nomeDaPessoa: string): CatalogoMcp {
           if (ms.length && parado && Date.now() - ultimaMudanca > 2000)
             return ms.map((m) => descreve(m, nomes, w.ajustes?.fuso)).join('\n')
         }
-        return `${ag.nome} ainda está trabalhando. Leia depois com ler_conversa.`
+        return `${ag.nome} is still working. Read later with ler_conversa.`
       },
     },
     {
       nome: 'ler_conversa',
-      descricao: 'Lê as últimas mensagens da conversa direta desta pessoa com um agente.',
-      parametros: obj({ agente: str('nome do agente'), limite: { type: 'number' }, ...WS }, ['agente']),
+      descricao: "Reads the latest messages of this person's direct conversation with an agent.",
+      parametros: obj({ agente: str('agent name'), limite: { type: 'number' }, ...WS }, ['agente']),
       faz: async (a) => {
         const w = await workspace(a.workspace)
         const ag = await agente(w.id, a.agente)
@@ -347,10 +347,11 @@ export function catalogoDaPessoa(api: Api, nomeDaPessoa: string): CatalogoMcp {
     },
     {
       nome: 'decidir_aprovacao',
-      descricao: 'Aprova ou recusa um pedido de ok de um agente (o id aparece na conversa ou em ver_time).',
+      descricao:
+        "Approves or declines an agent's request for ok (the id shows in the conversation or in ver_time).",
       parametros: obj(
         {
-          aprovacao: str('id da aprovação'),
+          aprovacao: str('approval id'),
           decisao: { type: 'string', enum: ['aprovar', 'recusar'] },
           ...WS,
         },
@@ -367,9 +368,9 @@ export function catalogoDaPessoa(api: Api, nomeDaPessoa: string): CatalogoMcp {
     {
       nome: 'decidir_proposta',
       descricao:
-        'Aplica ou recusa uma proposta de mudanças do agente principal (o id aparece na conversa ou em ver_time).',
+        'Applies or declines a change proposal from the main agent (the id shows in the conversation or in ver_time).',
       parametros: obj(
-        { proposta: str('id da proposta'), decisao: { type: 'string', enum: ['aplicar', 'recusar'] }, ...WS },
+        { proposta: str('proposal id'), decisao: { type: 'string', enum: ['aplicar', 'recusar'] }, ...WS },
         ['proposta', 'decisao'],
       ),
       faz: async (a) => {
@@ -383,7 +384,7 @@ export function catalogoDaPessoa(api: Api, nomeDaPessoa: string): CatalogoMcp {
     },
     {
       nome: 'historico_de_mudancas',
-      descricao: 'As últimas mudanças de configuração do workspace (de pessoas e de agentes).',
+      descricao: 'The latest configuration changes in the workspace (by people and agents).',
       parametros: obj(WS),
       faz: async (a) => {
         const w = await workspace(a.workspace)
@@ -396,18 +397,18 @@ export function catalogoDaPessoa(api: Api, nomeDaPessoa: string): CatalogoMcp {
               (m) =>
                 `- ${dataHoraNoFuso(m.criadoEm, w.ajustes?.fuso ?? '')}: ${m.acao} ${m.alvoTipo} ${m.alvoNome}${m.motivo ? ` (${m.motivo})` : ''}`,
             )
-            .join('\n') || 'Nenhuma mudança.'
+            .join('\n') || 'No changes.'
         )
       },
     },
   ]
   return {
     nome: 'broto.chat',
-    instrucoes: `Você entra no broto.chat como ${nomeDaPessoa}: fala com os agentes dela (conversar), lê as conversas e decide aprovações e propostas. Tudo o que fizer aparece para ela como feito por ela. Comece por ver_time.`,
+    instrucoes: `You enter broto.chat as ${nomeDaPessoa}: talk to their agents (conversar), read the conversations and decide approvals and proposals. Everything you do shows up as done by them. Start with ver_time.`,
     ferramentas,
     chama: async (nome, args) => {
       const f = ferramentas.find((x) => x.nome === nome)
-      if (!f) return { texto: `não há ${nome}`, erro: true }
+      if (!f) return { texto: `there is no ${nome}`, erro: true }
       return { texto: await f.faz(args) }
     },
   }

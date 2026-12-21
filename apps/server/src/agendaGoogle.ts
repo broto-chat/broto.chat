@@ -57,7 +57,7 @@ export function paraEvento(e: EventoGoogle): EventoAgenda | null {
   const eu = e.attendees?.find((a) => a.self)
   return {
     id: e.id,
-    titulo: e.summary?.trim() || 'Sem título',
+    titulo: e.summary?.trim() || 'Untitled',
     inicio,
     fim,
     diaInteiro,

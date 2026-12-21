@@ -70,7 +70,9 @@ export function rotas({ w, db, cifra, avisa, exige, registraMudancaDaTela }: Con
       tipo: 'cofre.alterado',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: valor ? `Trocou o valor de ${it.nome}` : `Mudou ${Object.keys(resto).join(', ')} de ${it.nome}`,
+      resumo: valor
+        ? `Changed the value of ${it.nome}`
+        : `Changed ${Object.keys(resto).join(', ')} of ${it.nome}`,
       dados: { itemId: it.id },
     })
     if (novo) avisa(ws.id, { tipo: 'cofre', item: novo })

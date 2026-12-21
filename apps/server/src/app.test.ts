@@ -241,7 +241,7 @@ describe('api', () => {
     expect(r.dados.url).toContain('/api/gatilho/')
     expect(r.dados.token).toBeNull()
     expect(r.dados.temEndereco).toBe(true)
-    expect(r.dados.descricao).toBe('quando chamarem o endereço')
+    expect(r.dados.descricao).toBe('when the address is called')
     expect((await pede('POST', '/api/gatilho/errado')).status).toBe(404)
     const g = await app.app.request(new URL(r.dados.url).pathname, { method: 'POST', body: 'pedido #42' })
     expect(g.status).toBe(202)

@@ -18,7 +18,7 @@ export function rotas({ app, cfg, dirMaquina }: Contexto) {
     }).then(async (r) => {
       const saida = r.outputs[0]
       if (!r.success || !saida)
-        throw new Error(r.logs.map(String).join('\n') || 'não deu para montar o programa')
+        throw new Error(r.logs.map(String).join('\n') || 'could not build the program')
       return saida.text()
     })
     return programa.catch((e) => {

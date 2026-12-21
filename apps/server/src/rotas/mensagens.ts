@@ -64,7 +64,7 @@ export function rotas({
         const dados = await readFile(caminhoDoAnexo(cfg.DATA_DIR, ws.id, audio.id)).catch(() => null)
         if (dados)
           dito = await vozDoWs.transcreve(ws, new Uint8Array(dados), audio.mime).catch((e) => {
-            log.warn('transcrição falhou', { erro: String(e) })
+            log.warn('transcription failed', { erro: String(e) })
             return null
           })
       }
@@ -115,7 +115,7 @@ export function rotas({
         tipo: 'conversa.mensagem_do_notch',
         atorTipo: 'pessoa',
         atorId: p.id,
-        resumo: 'Escreveu pelo notch',
+        resumo: 'Wrote from the notch',
         dados: { conversaId: conv.id, mensagemId: m.id, onde: 'notch' },
       })
 
@@ -183,7 +183,7 @@ export function rotas({
         threadId: b.threadId,
         pessoaId: p.id,
         texto: pedido,
-        titulo: (texto || 'Mensagem de voz').slice(0, 80),
+        titulo: (texto || 'Voice message').slice(0, 80),
       })
     }
     return m

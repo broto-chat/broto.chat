@@ -92,7 +92,7 @@ export function rotas({ w, db, avisa, exige, notasDoEscopo }: Contexto) {
       tipo: b.acao === 'aceitar' ? 'cerebro.aceito' : 'cerebro.descartado',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: `${b.acao === 'aceitar' ? 'Aceitou' : 'Descartou'} a sugestão em "${p.titulo}"`,
+      resumo: `${b.acao === 'aceitar' ? 'Accepted' : 'Dismissed'} the suggestion on "${p.titulo}"`,
       dados: { paginaId: p.id },
     })
     avisa(ws.id, nova ? { tipo: 'pagina', pagina: nova } : { tipo: 'pagina', pagina: p, removida: true })
@@ -169,7 +169,7 @@ export function rotas({ w, db, avisa, exige, notasDoEscopo }: Contexto) {
       tipo: 'cerebro.importado',
       atorTipo: 'pessoa',
       atorId: p.id,
-      resumo: `Importou ${criadas + atualizadas} notas para o cérebro`,
+      resumo: `Imported ${criadas + atualizadas} notes into the brain`,
       dados: { criadas, atualizadas, recusadas: recusadas.length },
     })
     for (const n of db.paginas(ws.id)) avisa(ws.id, { tipo: 'pagina', pagina: n })
@@ -205,7 +205,7 @@ export function rotas({ w, db, avisa, exige, notasDoEscopo }: Contexto) {
       tipo: 'wiki.criada',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: `Criou a página ${p.titulo} na wiki`,
+      resumo: `Created the page ${p.titulo} in the wiki`,
       dados: { paginaId: p.id },
     })
     avisa(ws.id, { tipo: 'pagina', pagina: p })
@@ -241,7 +241,7 @@ export function rotas({ w, db, avisa, exige, notasDoEscopo }: Contexto) {
       tipo: 'wiki.apagada',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: `Apagou a página ${p.titulo} da wiki`,
+      resumo: `Deleted the page ${p.titulo} from the wiki`,
       dados: { paginaId: p.id },
     })
     avisa(ws.id, { tipo: 'pagina', pagina: p, removida: true })

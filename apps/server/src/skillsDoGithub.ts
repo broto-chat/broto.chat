@@ -69,7 +69,7 @@ type Busca = typeof fetch
 
 export class CotaDoGithub extends Error {
   constructor() {
-    super('o GitHub limitou as consultas agora; tente daqui a pouco')
+    super('GitHub is limiting queries right now; try again shortly')
   }
 }
 
@@ -226,7 +226,7 @@ export async function achaSkills(
         if (b.tamanho > LIMITES_ANEXOS.bytes || leituras >= MAX_ANEXOS_POR_LINK) {
           falhas.push({
             caminho: b.caminho,
-            motivo: 'ficou de fora: grande demais ou passou do limite do link',
+            motivo: 'left out: too large or past the link limit',
           })
           continue
         }

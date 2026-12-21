@@ -213,7 +213,7 @@ describe('SCIM 2.0', () => {
     expect(volta.dados.active).toBe(true)
     expect((await scim('DELETE', `/Users/${id}`)).status).toBe(204)
     const aud = (await dona('GET', `/api/w/${ws}/auditoria`)).dados.map((e: Json) => e.resumo)
-    expect(aud.some((r: string) => r.includes('desativado pelo provedor'))).toBe(true)
+    expect(aud.some((r: string) => r.includes('deactivated by the provider'))).toBe(true)
   })
 
   test('dono não é desativado por SCIM', async () => {

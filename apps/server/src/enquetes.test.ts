@@ -87,7 +87,7 @@ test('votar, trocar e tirar o voto; com todos votando, fecha e o resultado vai a
   expect(e?.tipo === 'enquete' && e.votos).toEqual({ [ana.id]: [1] })
   expect((await vota(m.id, [0])).status).toBe(409)
   const ev = banco.eventosEntrada(ws, { agenteId: seiva.id }).find((x) => x.chave === `enquete:${m.id}`)
-  expect(ev?.texto).toContain('A enquete "Que dia?" fechou com 1 voto')
+  expect(ev?.texto).toContain('The poll "Que dia?" closed with 1 vote')
   expect(ev?.texto).toContain('- Quinta: 1 (Ana)')
 })
 

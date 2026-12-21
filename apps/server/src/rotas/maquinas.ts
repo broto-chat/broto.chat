@@ -80,14 +80,14 @@ export function rotas({
         return falhouNaNuvem(
           ws,
           maquinaId,
-          `A VPS ligou (${ip}), mas a máquina não se conectou em 10 minutos. Ela precisa alcançar este servidor pelo endereço público dele; confira o firewall, ou remova e crie de novo.`,
+          `The VPS is up (${ip}), but the machine did not connect within 10 minutes. It must reach this server at its public address; check the firewall, or remove and create it again.`,
         )
       }
     }
     falhouNaNuvem(
       ws,
       maquinaId,
-      'A VPS não ficou pronta em 5 minutos. Confira no painel do provedor; se ela não aparecer lá, remova e crie de novo.',
+      'The VPS was not ready within 5 minutes. Check the provider dashboard; if it does not appear there, remove and create it again.',
     )
   }
   const falhouNaNuvem = (ws: Id, maquinaId: Id, erro: string) => {
@@ -155,7 +155,7 @@ export function rotas({
       tipo: 'maquina.criada',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: `Criou a máquina ${m.nome}`,
+      resumo: `Created the machine ${m.nome}`,
       dados: { maquinaId: m.id, tipo: m.tipo },
     })
     avisa(ws.id, { tipo: 'maquina', maquina: m })

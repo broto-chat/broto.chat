@@ -224,7 +224,7 @@ export class VozLocal {
         }
       } catch (e) {
         this.erros.set(id, (e as Error).message)
-        this.o.log?.warn('download do modelo de voz falhou', { modelo: id, erro: String(e) })
+        this.o.log?.warn('voice model download failed', { modelo: id, erro: String(e) })
       } finally {
         this.baixando.delete(id)
       }

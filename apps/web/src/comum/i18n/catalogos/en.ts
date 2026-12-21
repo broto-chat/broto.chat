@@ -1,6 +1,4 @@
 import { ajustes } from './en/ajustes'
-import { biblioteca } from './en/biblioteca'
-import { trabalho } from './en/trabalho'
 import { ajustesAdicionaConta } from './en/ajustesAdicionaConta'
 import { ajustesApps } from './en/ajustesApps'
 import { ajustesAutonomia } from './en/ajustesAutonomia'
@@ -27,6 +25,8 @@ import { ajustesSso } from './en/ajustesSso'
 import { ajustesTime } from './en/ajustesTime'
 import { ajustesUsoSecao } from './en/ajustesUsoSecao'
 import { ajustesVisaoGeral } from './en/ajustesVisaoGeral'
+import { biblioteca } from './en/biblioteca'
+import { trabalho } from './en/trabalho'
 
 export const en = {
   ...ajustes,

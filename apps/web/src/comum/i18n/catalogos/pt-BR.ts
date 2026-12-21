@@ -1,7 +1,5 @@
 import type { en } from './en'
 import { ajustes } from './pt-BR/ajustes'
-import { biblioteca } from './pt-BR/biblioteca'
-import { trabalho } from './pt-BR/trabalho'
 import { ajustesAdicionaConta } from './pt-BR/ajustesAdicionaConta'
 import { ajustesApps } from './pt-BR/ajustesApps'
 import { ajustesAutonomia } from './pt-BR/ajustesAutonomia'
@@ -28,6 +26,8 @@ import { ajustesSso } from './pt-BR/ajustesSso'
 import { ajustesTime } from './pt-BR/ajustesTime'
 import { ajustesUsoSecao } from './pt-BR/ajustesUsoSecao'
 import { ajustesVisaoGeral } from './pt-BR/ajustesVisaoGeral'
+import { biblioteca } from './pt-BR/biblioteca'
+import { trabalho } from './pt-BR/trabalho'
 
 export const ptBR: Record<keyof typeof en, string> = {
   ...ajustes,

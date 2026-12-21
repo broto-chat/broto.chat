@@ -156,7 +156,8 @@ export function AvisosNavegador() {
     voltaPara.current = id
   }
   useFoco(() => {
-    if (confirma !== null || !voltaPara.current) return null
+    if (confirma !== null) return document.getElementById(`cancelar-${confirma}`)
+    if (!voltaPara.current) return null
     const alvo = document.getElementById(`tirar-${voltaPara.current}`)
     voltaPara.current = null
     return alvo
@@ -203,6 +204,9 @@ export function AvisosNavegador() {
       </section>
       <section className="grupo-ajustes">
         <h3>Aparelhos com avisos</h3>
+        {estado === 'bloqueado' && aparelhos.length > 0 && (
+          <p className="discreto">Este navegador está bloqueado. Os aparelhos abaixo são outros.</p>
+        )}
         {estado === 'carregando' ? (
           <Esqueleto rotulo="Carregando aparelhos" linhas={2} />
         ) : falhouLista ? (
@@ -216,32 +220,45 @@ export function AvisosNavegador() {
           <p className="discreto">Nenhum aparelho com avisos ainda.</p>
         ) : (
           <ul className="aparelhos-avisos" ref={lista$} tabIndex={-1}>
-            {aparelhos.map((a) => (
-              <li key={a.id} className="cartao-avisos aparelho-aviso">
-                <div className="item-textos">
-                  <span className="item-nome">
-                    {a.nome || 'Navegador'}
-                    {a.id === atual && <Etiqueta papel="neutro">Este aparelho</Etiqueta>}
-                  </span>
-                  <span className="item-sub">{ligadoEm(a.criadoEm)}</span>
-                </div>
-                {confirma === a.id ? (
-                  <span className="aparelho-aviso-confirma">
-                    <span>Tirar este aparelho?</span>
-                    <Botao pequeno onClick={() => tira(a)}>
+            {aparelhos.map((a) => {
+              const nomeAcessivel = a.nome || 'Navegador'
+              return (
+                <li key={a.id} className="cartao-avisos aparelho-aviso">
+                  <div className="item-textos">
+                    <span className="item-nome">
+                      {a.nome || 'Navegador'}
+                      {a.id === atual && <Etiqueta papel="neutro">Este aparelho</Etiqueta>}
+                    </span>
+                    <span className="item-sub">{ligadoEm(a.criadoEm)}</span>
+                  </div>
+                  {confirma === a.id ? (
+                    <span className="aparelho-aviso-confirma">
+                      <span>Tirar este aparelho?</span>
+                      <Botao
+                        pequeno
+                        tipo="perigo"
+                        aria-label={`Tirar ${nomeAcessivel}`}
+                        onClick={() => tira(a)}
+                      >
+                        Tirar
+                      </Botao>
+                      <Botao pequeno id={`cancelar-${a.id}`} onClick={() => cancela(a.id)}>
+                        Cancelar
+                      </Botao>
+                    </span>
+                  ) : (
+                    <Botao
+                      pequeno
+                      id={`tirar-${a.id}`}
+                      aria-label={`Tirar ${nomeAcessivel}`}
+                      onClick={() => setConfirma(a.id)}
+                    >
                       Tirar
                     </Botao>
-                    <Botao pequeno onClick={() => cancela(a.id)}>
-                      Cancelar
-                    </Botao>
-                  </span>
-                ) : (
-                  <Botao pequeno id={`tirar-${a.id}`} onClick={() => setConfirma(a.id)}>
-                    Tirar
-                  </Botao>
-                )}
-              </li>
-            ))}
+                  )}
+                </li>
+              )
+            })}
           </ul>
         )}
       </section>

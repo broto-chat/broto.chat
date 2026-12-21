@@ -454,6 +454,46 @@ describe('correção vira regra', () => {
     expect(sh('git status --porcelain', dir).saida.trim()).toBe('')
   })
 
+  test('regra de linhas: o arquivo grande de hoje entra na catraca e não cresce', async () => {
+    const grande = Array.from({ length: 30 }, (_, i) => `${i}`).join('\n')
+    const dir = repo('linhas', contrato('true'), { 'src/a.ts': `${grande}\n`, 'src/b.ts': 'ok\n' })
+    const pede = (exemplos: object, limite: unknown = 20) =>
+      adiciona({
+        pasta: 'linhas',
+        id: 'arquivo-grande',
+        tipo: 'linhas',
+        limite,
+        arquivos: ['src/*.ts'],
+        mensagem: 'Quebre o arquivo.',
+        exemplos,
+      })
+    await expect(pede({ casa: ['10'], naoCasa: ['20'] })).rejects.toThrow(
+      'o exemplo "10 linhas" deveria ser pego',
+    )
+    await expect(pede({ casa: [21], naoCasa: [20] }, 'muitas')).rejects.toThrow('limite')
+    expect(sh('git status --porcelain', dir).saida.trim()).toBe('')
+    const r = String(await pede({ casa: ['21', 500], naoCasa: [20, 1] }))
+    expect(r).toContain('1 arquivo(s) acima de 20 linhas, com 30 linhas na catraca')
+    const c = JSON.parse(sh('cat broto.json', dir).saida)
+    expect(c.regras.at(-1)).toEqual({
+      id: 'arquivo-grande',
+      arquivos: ['src/*.ts'],
+      mensagem: 'Quebre o arquivo.',
+      tipo: 'linhas',
+      limite: 20,
+      exemplos: { casa: [21, 500], naoCasa: [20, 1] },
+    })
+    expect(JSON.parse(sh('cat broto.catraca.json', dir).saida)['arquivo-grande']).toEqual({ 'src/a.ts': 30 })
+    expect((await verificaProjeto(rodar, dir, false)).ok).toBe(true)
+    writeFileSync(join(dir, 'src/a.ts'), `${grande}\n31\n`)
+    writeFileSync(join(dir, 'src/c.ts'), `${grande}\n`)
+    const v = await verificaProjeto(rodar, dir, false)
+    expect(v.piorou.map((m) => `${m.arquivo} ${m.antes}->${m.agora}`)).toEqual([
+      'src/a.ts 30->31',
+      'src/c.ts 0->30',
+    ])
+  })
+
   test('regra inválida não grava nada', async () => {
     repo('regra-ruim', contrato('true'), { 'src/a.ts': 'x\n' })
     await expect(

@@ -12,15 +12,16 @@ const PASTAS = ['apps/server/src', 'apps/maquina/src', 'packages/motor/src', 'pa
 const SEGURO = /\b(redige|descreveErro|argsSemSegredo|urlSemSegredo|logaBruto)\(/
 // o que se sabe que não é segredo: caminho de dados, porta, texto da própria linha de comando
 const PERMITIDOS: RegExp[] = [
-  /cópia pronta em \$\{destino\}/,
-  /cópia falhou: \$\{e instanceof Error/,
-  /broto\.chat em http:\/\/localhost:\$\{servidor\.port\}/,
+  /backup ready at \$\{destino\}/,
+  /backup failed: \$\{e instanceof Error/,
+  /backup ready, but it could not be recorded: \$\{e instanceof Error/,
+  /broto\.chat at http:\/\/localhost:\$\{servidor\.port\}/,
   // broto-servidor segredo-trocar (ADR 0079): só porta, caminhos, contagens e mensagens fixas do ErroTroca
-  /O servidor está ligado na porta \$\{porta\}/,
-  /Cópia antes da troca: \$\{r\.copia\}/,
-  /Recifrados: \$\{r\.cofre\} itens/,
-  /Segredo novo guardado em \$\{r\.guardadoEm\}/,
-  /Guarde o segredo antigo até conferir/,
+  /The server is running on port \$\{porta\}/,
+  /Backup before the swap: \$\{r\.copia\}/,
+  /Re-encrypted: \$\{r\.cofre\} vault items/,
+  /New secret saved in \$\{r\.guardadoEm\}/,
+  /Keep the old secret until you check/,
   /e instanceof ErroTroca \? e\.message/,
   /@uso \$\{JSON\.stringify\(\{ agente, acao, em: Date\.now\(\) \}\)\}/,
 ]

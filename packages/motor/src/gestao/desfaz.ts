@@ -16,6 +16,7 @@ import {
   type Setor,
   type Workspace,
 } from '@broto/tipos'
+import { tradutorNucleo } from '../catalogos/nucleo'
 import { mudaConexao, mudaPessoa } from './aplica'
 import { type GanchosGestao, permissoesDaPessoa, so } from './confere'
 
@@ -40,7 +41,7 @@ export function confereDesfazer(db: Banco, ws: Workspace, m: Mudanca, pessoaId: 
   const perms = permissoesDaPessoa(db, ws, pessoaId)
   const darSo = (novas: Permissao[]) => {
     const falta = novas.filter((p) => !perms.has(p))
-    if (falta.length) throw new Error(`você não pode dar o que não tem (${falta.join(', ')})`)
+    if (falta.length) throw new Error(`you cannot grant what you do not have (${falta.join(', ')})`)
   }
   const antes = (m.antes ?? {}) as Record<string, unknown>
   if (m.alvoTipo === 'cargo') {
@@ -51,7 +52,7 @@ export function confereDesfazer(db: Banco, ws: Workspace, m: Mudanca, pessoaId: 
   }
   if (m.alvoTipo === 'pessoa') {
     if (typeof antes.cargo === 'string' && db.cargo(ws.id, pessoaId) !== 'dono')
-      throw new Error('só quem é dono muda o papel das pessoas')
+      throw new Error("only an owner changes people's roles")
     for (const id of (antes.cargos as Id[] | undefined) ?? []) darSo(db.cargoTime(id)?.permissoes ?? [])
   }
 }
@@ -64,15 +65,16 @@ export function desfaz(
   ganchos: GanchosGestao = {},
 ): Mudanca {
   const m = db.mudanca(mudancaId)
-  if (!m) throw new Error('mudança não encontrada')
-  if (m.desfeitaEm) throw new Error('esta mudança já foi desfeita')
-  if (m.acao === 'desfazer') throw new Error('para voltar, desfaça a mudança original de novo pela tela')
+  if (!m) throw new Error('change not found')
+  if (m.desfeitaEm) throw new Error('this change was already undone')
+  if (m.acao === 'desfazer') throw new Error('to go back, undo the original change again through the screen')
   const ws = db.workspace(m.workspaceId) as Workspace
+  const idioma = db.pessoa(pessoaId)?.idioma
   const depois = db
     .mudancas(ws.id, { alvoId: m.alvoId, limite: 200 })
     .filter((x) => x.criadoEm > m.criadoEm && !x.desfeitaEm && x.acao !== 'desfazer')
   const mexeu = depois.find((x) => x.acao === 'apagar' || Object.keys(x.depois).some((k) => k in m.depois))
-  if (mexeu) throw new Error('isto mudou de novo depois; desfaça a mudança mais nova primeiro')
+  if (mexeu) throw new Error('this changed again afterwards; undo the newer change first')
   const registra = (antes: Record<string, unknown> | null, dep: Record<string, unknown>, alvoId = m.alvoId) =>
     db.registraMudanca({
       workspaceId: ws.id,
@@ -85,7 +87,9 @@ export function desfaz(
       emNomeDe: pessoaId,
       execucaoId: null,
       propostaId: null,
-      motivo: `desfez a mudança de ${dataHoraNoFuso(m.criadoEm, ws.ajustes.fuso)}`,
+      motivo: tradutorNucleo(idioma).t('gestao.desfezMotivo', {
+        quando: dataHoraNoFuso(m.criadoEm, ws.ajustes.fuso),
+      }),
       antes,
       depois: dep,
     })
@@ -95,7 +99,7 @@ export function desfaz(
   switch (m.alvoTipo) {
     case 'agente': {
       const a = db.agente(m.alvoId)
-      if (!a) throw new Error('o agente não existe mais')
+      if (!a) throw new Error('the agent no longer exists')
       if (m.acao === 'criar') {
         const x = db.atualizaAgente(a.id, { arquivado: true, estado: 'dormindo' }) as Agente
         volta = registra({ arquivado: false }, { arquivado: true })
@@ -121,7 +125,9 @@ export function desfaz(
       break
     case 'convite': {
       if (!db.convites(ws.id).some((c) => c.id === m.alvoId))
-        throw new Error('o convite já foi aceito ou cancelado; se for o caso, tire a pessoa do time')
+        throw new Error(
+          'the invitation was already accepted or canceled; if so, remove the person from the team',
+        )
       db.apagaConvite(ws.id, m.alvoId)
       avisa({ tipo: 'membros' })
       volta = registra(m.depois, { cancelado: true })
@@ -129,8 +135,8 @@ export function desfaz(
     }
     case 'pessoa': {
       if (m.acao === 'apagar') {
-        if (!db.pessoa(m.alvoId)) throw new Error('essa pessoa não existe mais')
-        if (db.membro(ws.id, m.alvoId)) throw new Error('essa pessoa já voltou para o time')
+        if (!db.pessoa(m.alvoId)) throw new Error('that person no longer exists')
+        if (db.membro(ws.id, m.alvoId)) throw new Error('that person already came back to the team')
         db.adicionaMembro(ws.id, m.alvoId, (antes.cargo as MembroEquipe['cargo']) ?? 'membro')
         const cargos = new Set(db.cargosTime(ws.id).map((c) => c.id))
         const setores = new Set(db.setores(ws.id).map((s) => s.id))
@@ -142,7 +148,7 @@ export function desfaz(
         volta = registra({ removida: true }, { voltou: true })
       } else {
         const alvo = db.membro(ws.id, m.alvoId)
-        if (!alvo) throw new Error('essa pessoa não está mais no time')
+        if (!alvo) throw new Error('that person is no longer on the team')
         const atual = atualDe(alvo)
         mudaPessoa(db, ws.id, alvo.id, antes)
         volta = registra(atual, antes)
@@ -159,7 +165,7 @@ export function desfaz(
       } else if (m.acao === 'apagar') {
         const velho = antes.cargo as CargoTime
         if (db.cargosTime(ws.id).some((c) => c.nome.toLowerCase() === velho.nome.toLowerCase()))
-          throw new Error(`já existe outro cargo ${velho.nome}`)
+          throw new Error(`another role ${velho.nome} already exists`)
         const ct = db.criaCargoTime(ws.id, velho)
         for (const id of (antes.membros as Id[]) ?? []) {
           const x = db.membro(ws.id, id)
@@ -169,7 +175,7 @@ export function desfaz(
         volta = registra({ apagado: true }, { voltou: true, novoId: ct.id }, ct.id)
       } else {
         const ct = db.cargoTime(m.alvoId)
-        if (!ct) throw new Error('o cargo não existe mais')
+        if (!ct) throw new Error('the role no longer exists')
         const atual = atualDe(ct)
         const x = db.atualizaCargoTime(ct.id, antes) as CargoTime
         avisa({ tipo: 'cargoTime', cargo: x })
@@ -192,7 +198,7 @@ export function desfaz(
       } else if (m.acao === 'apagar') {
         const velho = antes.setor as Setor
         if (db.setores(ws.id).some((s) => s.nome.toLowerCase() === velho.nome.toLowerCase()))
-          throw new Error(`já existe outro setor ${velho.nome}`)
+          throw new Error(`another sector ${velho.nome} already exists`)
         const novo = db.criaSetor(ws.id, {
           nome: velho.nome,
           cor: velho.cor,
@@ -219,7 +225,7 @@ export function desfaz(
         volta = registra({ apagado: true }, { voltou: true, novoId: st.id }, st.id)
       } else {
         const st = db.setor(m.alvoId)
-        if (!st) throw new Error('o setor não existe mais')
+        if (!st) throw new Error('the sector no longer exists')
         const atual = atualDe(st)
         const x = db.atualizaSetor(st.id, antes as Partial<Setor>) as Setor
         avisa({ tipo: 'setor', setor: x })
@@ -228,12 +234,12 @@ export function desfaz(
       break
     }
     case 'canal': {
-      if (m.acao === 'apagar') throw new Error('um canal apagado não volta, nem as mensagens dele')
+      if (m.acao === 'apagar') throw new Error('a deleted channel does not come back, nor do its messages')
       const conv = db.conversa(m.alvoId)
-      if (!conv) throw new Error('o canal não existe mais')
+      if (!conv) throw new Error('the channel no longer exists')
       if (m.acao === 'criar') {
         if (db.mensagens(conv.id).length)
-          throw new Error('o canal já tem mensagens; apagar é com uma pessoa, pela tela')
+          throw new Error('the channel already has messages; deleting is up to a person, through the screen')
         db.apagaConversa(conv.id)
         avisa({ tipo: 'conversa', conversa: conv, removida: true })
         volta = registra(m.depois, { apagado: true })
@@ -275,18 +281,18 @@ export function desfaz(
     case 'maquina': {
       if (m.acao === 'apagar')
         throw new Error(
-          'o que foi apagado do cofre, dos apps ou das máquinas não volta; cadastre de novo pela tela',
+          'what was deleted from the vault, apps or machines does not come back; register it again through the screen',
         )
       if (m.alvoTipo === 'cofre') {
         const it = db.itemCofre(m.alvoId)
-        if (!it) throw new Error('o item do cofre não existe mais')
+        if (!it) throw new Error('the vault item no longer exists')
         const atual = atualDe(it)
         const x = db.atualizaItemCofre(it.id, antes)
         if (x) avisa({ tipo: 'cofre', item: x })
         volta = registra(atual, antes)
       } else if (m.alvoTipo === 'conexao') {
         const c = db.conexao(m.alvoId)
-        if (!c) throw new Error('o app não existe mais')
+        if (!c) throw new Error('the app no longer exists')
         const atual = {
           ...('nome' in antes ? { nome: c.nome } : {}),
           ...('ligada' in antes ? { ligada: c.estado !== 'desligada' } : {}),
@@ -296,7 +302,7 @@ export function desfaz(
         volta = registra(atual, antes)
       } else {
         const mq = db.maquina(m.alvoId)
-        if (!mq) throw new Error('a máquina não existe mais')
+        if (!mq) throw new Error('the machine no longer exists')
         const x = db.atualizaMaquina(mq.id, { nome: String(antes.nome ?? mq.nome) }) as Maquina
         avisa({ tipo: 'maquina', maquina: x })
         volta = registra({ nome: mq.nome }, antes)
@@ -312,7 +318,7 @@ export function desfaz(
     tipo: 'gestao.desfeita',
     atorTipo: 'pessoa',
     atorId: pessoaId,
-    resumo: `Desfez: ${resumoMudanca(m)}`,
+    resumo: tradutorNucleo(idioma).t('gestao.desfezResumo', { resumo: resumoMudanca(m) }),
     dados: { mudancaId: m.id, desfazId: volta.id },
   })
   return volta

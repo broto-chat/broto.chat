@@ -86,7 +86,7 @@ describe('braço direito', () => {
     const nomes = prov.pedidos[0]?.ferramentas.map((f) => f.nome) ?? []
     expect(nomes).toContain('alterar_agente')
     expect(nomes).toContain('propor_mudancas')
-    expect(prov.pedidos[0]?.sistema).toContain('braço direito')
+    expect(prov.pedidos[0]?.sistema).toContain('right hand')
     expect(disponiveis(teo.acessos).some((f) => f.grupo === 'gestao')).toBe(false)
   })
 
@@ -136,7 +136,7 @@ describe('braço direito', () => {
     pede('pause o Teo', caio.id)
     await motor.ocioso()
     expect(db.agente(teo.id)?.pausado).toBe(false)
-    expect(JSON.stringify(prov.pedidos[1]?.turnos.at(-1))).toContain('não tem permissão')
+    expect(JSON.stringify(prov.pedidos[1]?.turnos.at(-1))).toContain('does not have permission')
     expect(db.mudancas(w.id)).toHaveLength(0)
   })
 
@@ -200,7 +200,7 @@ describe('braço direito', () => {
         autor,
         () => {},
       ),
-    ).toThrow('somente local')
+    ).toThrow('local-only')
     expect(db.agente(a.id)?.provedor).toBe('ollama')
   })
 
@@ -277,7 +277,7 @@ describe('braço direito: pessoas, cargos, setores, cofre, apps e máquinas', ()
     db.mudaCargosDoMembro(w.id, caio.id, [rh.id])
     const cria = (permissoes: string[]) =>
       confereItem(db, ws, { tipo: 'criar_cargo', dados: { nome: 'Novo', permissoes } as never }, caio.id)
-    expect(() => cria(['custos.ver'])).toThrow('não pode dar')
+    expect(() => cria(['custos.ver'])).toThrow('cannot grant')
     expect(() => cria(['pessoas.gerenciar'])).not.toThrow()
     // dar a alguém um cargo com mais do que eu tenho também não
     const fin = db.criaCargoTime(w.id, {
@@ -290,13 +290,13 @@ describe('braço direito: pessoas, cargos, setores, cofre, apps e máquinas', ()
     db.adicionaMembro(w.id, ana.id, 'membro')
     const muda = (dados: Record<string, unknown>) =>
       confereItem(db, ws, { tipo: 'alterar_pessoa', pessoaId: ana.id, alvo: 'Ana', dados }, caio.id)
-    expect(() => muda({ cargos: [fin.id] })).toThrow('não pode dar')
+    expect(() => muda({ cargos: [fin.id] })).toThrow('cannot grant')
     expect(() => muda({ cargos: [rh.id] })).not.toThrow()
-    expect(() => muda({ cargo: 'admin' })).toThrow('só quem é dono')
+    expect(() => muda({ cargo: 'admin' })).toThrow('only an owner')
     // nem a dona tira um dono (nem a si mesma) por aqui
     const remove = (id: string, quem: string) =>
       confereItem(db, ws, { tipo: 'remover_pessoa', pessoaId: id, alvo: '?' }, quem)
-    expect(() => remove(dona.id, dona.id)).toThrow('tela')
+    expect(() => remove(dona.id, dona.id)).toThrow('screen')
     expect(() => remove(ana.id, caio.id)).not.toThrow()
   })
 
@@ -417,7 +417,7 @@ describe('braço direito: pessoas, cargos, setores, cofre, apps e máquinas', ()
       () => {},
     )
     expect(db.itemCofre(it.id)).toBeNull()
-    expect(() => desfaz(db, ap.id, dona.id, () => {})).toThrow('não volta')
+    expect(() => desfaz(db, ap.id, dona.id, () => {})).toThrow('does not come back')
   })
 
   test('pelo agente: cria cargo direto; apagar um app sem volta só vai por proposta', async () => {
@@ -524,12 +524,12 @@ describe('braço direito: canais', () => {
     db.criaConversa(w.id, 'canal', 'geral', [{ tipo: 'pessoa', id: dona.id }])
     const outro = db.criaConversa(w.id, 'canal', 'dev', [{ tipo: 'pessoa', id: dona.id }])
     expect(() => confereItem(db, ws, { tipo: 'criar_canal', dados: { nome: 'Geral' } }, dona.id)).toThrow(
-      'já existe o canal',
+      'already exists',
     )
     const caio = db.criaPessoa('caio@a.com', 'Caio', 'x')
     db.adicionaMembro(w.id, caio.id, 'membro')
     const apaga = { tipo: 'apagar_canal' as const, conversaId: outro.id, alvo: 'dev' }
-    expect(() => confereItem(db, ws, apaga, caio.id)).toThrow('permissão')
+    expect(() => confereItem(db, ws, apaga, caio.id)).toThrow('permission')
     // uma exceção do canal dá a quem não tinha o direito de gerenciar
     db.atualizaConversa(outro.id, { permissoes: [{ alvo: `pessoa:${caio.id}`, gerenciar: 'permitir' }] })
     expect(() => confereItem(db, ws, apaga, caio.id)).not.toThrow()
@@ -565,7 +565,7 @@ describe('braço direito: canais', () => {
       () => {},
     )
     expect(db.conversa(velho.id)).toBeNull()
-    expect(() => desfaz(db, m.id, dona.id, () => {})).toThrow('não volta')
+    expect(() => desfaz(db, m.id, dona.id, () => {})).toThrow('does not come back')
   })
 })
 

@@ -123,7 +123,7 @@ describe('voltar_quando: página', () => {
     await c.motor.verificaVigias()
     expect(c.recebidos).toHaveLength(1)
     expect(c.recebidos[0]?.chave).toBe(`vigia:${v.id}`)
-    expect(c.recebidos[0]?.texto).toContain('Apareceu "Deploy concluído"')
+    expect(c.recebidos[0]?.texto).toContain('"Deploy concluído" appeared')
     expect(c.recebidos[0]?.texto).toContain('avisar a Ana')
     expect(c.recebidos[0]?.texto).not.toContain('ignore')
     expect(c.db.vigia(v.id)?.estado).toBe('disparou')
@@ -165,7 +165,7 @@ describe('voltar_quando: página', () => {
     pagina = '<p>Fila parada</p>'
     c.db.atualizaVigia(v.id, { proximaEm: 0 })
     await c.motor.verificaVigias()
-    expect(c.recebidos[0]?.texto).toContain('mudou')
+    expect(c.recebidos[0]?.texto).toContain('changed')
 
     const c2 = cena()
     await chama('voltar_quando', c2.ctx, { tipo: 'pagina', url: url(), condicao: 'mudar', motivo: 'x' })
@@ -175,7 +175,7 @@ describe('voltar_quando: página', () => {
       c2.db.atualizaVigia(v2?.id as string, { proximaEm: 0 })
       await c2.motor.verificaVigias()
     }
-    expect(c2.recebidos[0]?.texto).toContain('não abre há 6 tentativas')
+    expect(c2.recebidos[0]?.texto).toContain('has failed to open for 6 attempts')
   })
 })
 
@@ -190,7 +190,7 @@ describe('voltar_quando: link', () => {
     if (!v) throw new Error('sem vigia')
     expect(c.motor.chamaGancho(v, '{"pago":true}', null)).toBe(true)
     expect(c.recebidos[0]?.texto).toContain('{"pago":true}')
-    expect(c.recebidos[0]?.texto).toContain('conteúdo de fora')
+    expect(c.recebidos[0]?.texto).toContain('outside content')
     const depois = c.db.vigia(v.id)
     if (!depois) throw new Error('sumiu')
     expect(c.motor.chamaGancho(depois, 'de novo', null)).toBe(false)

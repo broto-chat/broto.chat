@@ -126,7 +126,7 @@ describe('fluxos entre agentes', () => {
     }
     expect(f.doCanal()).toEqual([`Max: ${status}`])
     expect(f.db.eventos(f.w.id, 5, { tipo: 'agente.calou' })).toHaveLength(1)
-    expect(JSON.stringify(f.pedidos.Max?.[0]?.turnos)).toContain('não uma pessoa')
+    expect(JSON.stringify(f.pedidos.Max?.[0]?.turnos)).toContain('not a person')
   })
 
   test('quem promete voltar ganha o retorno marcado', async () => {

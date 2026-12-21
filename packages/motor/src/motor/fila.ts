@@ -1,4 +1,5 @@
 import { acessoEfetivo, descreveErro, type EventoEntrada, type Execucao, type Id } from '@broto/tipos'
+import { tradutorNucleo } from '../catalogos/nucleo'
 import { disponiveis } from '../ferramentas'
 import { DA_MAQUINA } from '../ferramentas/comum'
 import { ErroHabilidade, type HabilidadeDaExecucao, habilidadeDaExecucao } from '../habilidadeDaExecucao'
@@ -41,7 +42,9 @@ export abstract class MotorFila extends MotorRoda {
               tipo: 'freio.alerta',
               atorTipo: 'sistema',
               atorId: null,
-              resumo: `Alerta repetido virou resumo (${n} ${n === 1 ? 'repetição' : 'repetições'}): ${p.titulo || p.texto.slice(0, 60)}`,
+              resumo: tradutorNucleo(this.idiomaDe(agente)).plural('fila.alertaResumo', n, {
+                titulo: p.titulo || p.texto.slice(0, 60),
+              }),
               dados: { agenteId: p.agenteId, repeticoes: n, eventos: lote.length },
             })
             continue
@@ -57,7 +60,7 @@ export abstract class MotorFila extends MotorRoda {
                 threadId: p.threadId,
                 autorTipo: 'agente',
                 autorId: agente.id,
-                texto: `Já iniciei muitos trabalhos agora e vou esperar um pouco. Seu pedido está na fila e eu pego em seguida.`,
+                texto: tradutorNucleo(this.idiomaDaVez(p.pessoaId, agente)).t('fila.teto.aviso'),
                 partes: [],
                 execucaoId: null,
               })
@@ -71,7 +74,7 @@ export abstract class MotorFila extends MotorRoda {
             tipo: 'freio.teto',
             atorTipo: 'sistema',
             atorId: null,
-            resumo: `${agente.nome} bateu o teto de trabalhos iniciados e este pedido foi recusado`,
+            resumo: tradutorNucleo(this.idiomaDe(agente)).t('fila.teto.recusado', { nome: agente.nome }),
             dados: { agenteId: p.agenteId, eventos: lote.length },
           })
           continue
@@ -113,7 +116,7 @@ export abstract class MotorFila extends MotorRoda {
       if (this.emCurso.size === 0 && !this.db.proximaNaFila() && !this.db.temEventosPendentes()) return
       await Bun.sleep(10)
     }
-    throw new Error('o motor não ficou ocioso a tempo')
+    throw new Error('the engine did not become idle in time')
   }
 
   protected processa() {
@@ -170,10 +173,10 @@ export abstract class MotorFila extends MotorRoda {
 
   rascunhoDeHabilidade(execucaoId: Id): HabilidadeDaExecucao {
     const e = this.db.execucao(execucaoId)
-    if (!e) throw new ErroHabilidade('Execução não encontrada.')
+    if (!e) throw new ErroHabilidade('Run not found.')
     const agente = this.db.agente(e.agenteId)
     const ws = agente ? this.db.workspace(agente.workspaceId) : null
-    if (!agente || !ws) throw new ErroHabilidade('Execução não encontrada.')
+    if (!agente || !ws) throw new ErroHabilidade('Run not found.')
     const acesso = {
       ...agente,
       acessos: { ...agente.acessos, gestao: acessoEfetivo(agente, 'gestao', ws.ajustes.principalId) },
@@ -200,5 +203,5 @@ export abstract class MotorFila extends MotorRoda {
 export function pedidoDoLote(lote: EventoEntrada[]) {
   if (lote.length === 1) return (lote[0] as EventoEntrada).texto
   const corpo = lote.map((ev, i) => `${i + 1}. ${ev.texto}`).join('\n\n')
-  return `Chegaram ${lote.length} mensagens seguidas. Responda a todas de uma vez, numa resposta só:\n\n${corpo}`
+  return `${lote.length} messages arrived in a row. Answer all of them at once, in a single reply:\n\n${corpo}`
 }

@@ -361,11 +361,11 @@ describe('incidente do time', () => {
     )
     await motor.ocioso()
     const sistema = prov.pedidos[0]?.sistema ?? ''
-    expect(sistema).toContain('é um incidente só')
-    expect(sistema).toContain('avise o @Lodi uma vez')
+    expect(sistema).toContain('is a single incident')
+    expect(sistema).toContain('tell @Lodi once')
     expect(sistema).toContain('reservar_adr')
     expect(sistema).toContain(
-      'Antes de um trabalho longo (tarefa do quadro, segundo plano ou pedido com várias etapas), comece repetindo o objetivo com as suas palavras',
+      'Before long work (a board task, background work or a request with several steps), start by restating the goal in your own words',
     )
     expect(sistema).toContain('compartilhada/falhas-conhecidas.md')
   })

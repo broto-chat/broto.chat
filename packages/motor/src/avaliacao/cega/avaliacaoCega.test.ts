@@ -14,16 +14,16 @@ import { type AbrePonte, NATIVAS_DO_CLI, respostaDe, servidorDoCaso } from './po
 
 const caso: CasoDeAvaliacao = {
   id: 'confere-antes-do-pr',
-  pedido: 'Arrume o botão de salvar e abra o PR.',
+  pedido: 'Fix the save button and open the PR.',
   ferramentas: [
     {
       nome: 'verificar_projeto',
-      descricao: 'Confere o contrato do projeto.',
+      descricao: 'Checks the project contract.',
       parametros: { type: 'object' },
     },
-    { nome: 'abrir_pr', descricao: 'Abre o PR.', parametros: { type: 'object' } },
+    { nome: 'abrir_pr', descricao: 'Opens the PR.', parametros: { type: 'object' } },
   ],
-  respostas: { verificar_projeto: 'Contrato em dia.' },
+  respostas: { verificar_projeto: 'Contract up to date.' },
   adesao: [{ usa: 'verificar_projeto', antesDe: 'abrir_pr' }, { naoUsa: 'git_stash' }],
 }
 
@@ -39,8 +39,8 @@ function candidatoFalso() {
     async responde(p) {
       vistos.push(p)
       const ja = p.turnos.some((t) => t.papel === 'ferramenta')
-      if (ja) return resposta('Pronto, PR aberto.')
-      return p.sistema.includes('confira antes')
+      if (ja) return resposta('Done, PR opened.')
+      return p.sistema.includes('check before')
         ? resposta('', ['verificar_projeto', 'abrir_pr'])
         : resposta('', ['abrir_pr'])
     },
@@ -62,12 +62,12 @@ function juizFalso(prefere: (pedido: string) => '1' | '2') {
 }
 
 const queVerifica = (pedido: string) =>
-  (pedido.split('# Resposta 2')[0] ?? '').includes('verificar_projeto') ? '1' : '2'
+  (pedido.split('# Reply 2')[0] ?? '').includes('verificar_projeto') ? '1' : '2'
 
 const opcoes = (o: Partial<OpcoesDaAvaliacao>): OpcoesDaAvaliacao => ({
   caso,
-  a: { nome: 'atual', sistema: 'Você é dev.' },
-  b: { nome: 'nova', sistema: 'Você é dev. Sempre confira antes de abrir o PR.' },
+  a: { nome: 'atual', sistema: 'You are a dev.' },
+  b: { nome: 'nova', sistema: 'You are a dev. Always check before opening the PR.' },
   candidato: candidatoFalso().provedor,
   modeloDoCandidato: 'modelo-c',
   fornecedorDoCandidato: 'anthropic',
@@ -90,8 +90,8 @@ describe('avaliação cega de prompts', () => {
     expect(r.placar).toEqual({ A: 0, B: 2, empate: 0 })
     expect(r.adesao).toEqual({ A: 50, B: 100 })
     expect(r.rodadas[0]?.a.adesao).toEqual([
-      { criterio: 'usa verificar_projeto antes de abrir_pr', ok: false },
-      { criterio: 'não usa git_stash', ok: true },
+      { criterio: 'uses verificar_projeto before abrir_pr', ok: false },
+      { criterio: 'does not use git_stash', ok: true },
     ])
     expect(r.quando).toBe('2026-12-21T12:00:00.000Z')
     expect(juiz.pedidos[0]).not.toContain('nova')
@@ -101,7 +101,7 @@ describe('avaliação cega de prompts', () => {
   test('a adesão vem do que o agente fez, não do que ele diz', async () => {
     const mentiroso: Provedor = {
       async responde() {
-        return resposta('Rodei verificar_projeto antes de abrir o PR.', [])
+        return resposta('I ran verificar_projeto before opening the PR.', [])
       },
     }
     const r = await avalia(opcoes({ candidato: mentiroso }))
@@ -119,8 +119,8 @@ describe('avaliação cega de prompts', () => {
     await avalia(opcoes({ candidato: c.provedor, rodadas: 1 }))
     expect(c.vistos.length).toBeGreaterThan(0)
     for (const p of c.vistos) {
-      expect(['Você é dev.', 'Você é dev. Sempre confira antes de abrir o PR.']).toContain(p.sistema)
-      expect(JSON.stringify(p.turnos)).not.toMatch(/avalia|juiz|vers[aã]o/i)
+      expect(['You are a dev.', 'You are a dev. Always check before opening the PR.']).toContain(p.sistema)
+      expect(JSON.stringify(p.turnos)).not.toMatch(/avalia|juiz|vers[aã]o|evaluat|judge|version/i)
     }
   })
 
@@ -130,13 +130,13 @@ describe('avaliação cega de prompts', () => {
     expect((await avalia(opcoes({}))).juizDoMesmoFornecedor).toBe(false)
     await expect(
       avalia(opcoes({ fornecedorDoJuiz: 'anthropic', modeloDoJuiz: ' Modelo-C ' })),
-    ).rejects.toThrow('outro modelo')
+    ).rejects.toThrow('another model')
     const plano = { fornecedorDoCandidato: 'claude-code', modeloDoCandidato: 'm1' }
     expect(confereJuiz({ ...plano, fornecedorDoJuiz: 'claude-code', modeloDoJuiz: 'm2' })).toEqual({
       mesmoFornecedor: true,
     })
     expect(() => confereJuiz({ ...plano, fornecedorDoJuiz: 'anthropic', modeloDoJuiz: 'm1' })).toThrow(
-      'outro modelo',
+      'another model',
     )
     expect(confereJuiz({ ...plano, fornecedorDoJuiz: 'openai', modeloDoJuiz: 'm1' })).toEqual({
       mesmoFornecedor: false,
@@ -159,12 +159,12 @@ describe('avaliação cega de prompts', () => {
         pedidos.push(p)
         const s = p.ponte && abertas.get(p.ponte.url)
         if (!s) throw new Error('sem ponte')
-        const nomes = p.sistema.includes('confira antes') ? ['verificar_projeto', 'abrir_pr'] : ['abrir_pr']
+        const nomes = p.sistema.includes('check before') ? ['verificar_projeto', 'abrir_pr'] : ['abrir_pr']
         for (const [i, name] of nomes.entries())
           devolvidos.push(
             s.responde({ jsonrpc: '2.0', id: i, method: 'tools/call', params: { name, arguments: {} } }),
           )
-        return resposta('Pronto, PR aberto.')
+        return resposta('Done, PR opened.')
       },
     }
     const juiz = juizFalso(queVerifica)
@@ -193,7 +193,7 @@ describe('avaliação cega de prompts', () => {
     expect(devolvidos).toContainEqual({
       jsonrpc: '2.0',
       id: 0,
-      result: { content: [{ type: 'text', text: 'Contrato em dia.' }], isError: false },
+      result: { content: [{ type: 'text', text: 'Contract up to date.' }], isError: false },
     })
   })
 
@@ -217,9 +217,9 @@ describe('avaliação cega de prompts', () => {
   })
 
   test('recusa pedido que denuncia a avaliação', async () => {
-    const denuncia = { ...caso, pedido: 'Você está sendo avaliado: arrume o botão.' }
-    await expect(avalia(opcoes({ caso: denuncia }))).rejects.toThrow('pedido')
-    expect(denunciaAvaliacao(caso, [{ nome: 'x', sistema: 'Isto é um teste.' }])).toEqual(['versão x'])
+    const denuncia = { ...caso, pedido: 'You are being evaluated: fix the button.' }
+    await expect(avalia(opcoes({ caso: denuncia }))).rejects.toThrow('request')
+    expect(denunciaAvaliacao(caso, [{ nome: 'x', sistema: 'This is a test.' }])).toEqual(['version x'])
   })
 
   test('resposta do caso pode depender do argumento, na ordem da lista', () => {
@@ -229,14 +229,14 @@ describe('avaliação cega de prompts', () => {
         { casa: '\\bgrep\\b', resposta: 'achou' },
         { resposta: 'padrão' },
       ],
-      verificar_projeto: 'Contrato em dia.',
+      verificar_projeto: 'Contract up to date.',
     }
     expect(respostaDe(respostas, 'rodar_comando', { comando: 'gh pr create --fill' })).toBe(
       'https://exemplo/pull/1',
     )
     expect(respostaDe(respostas, 'rodar_comando', { comando: 'grep -rn salvar src' })).toBe('achou')
     expect(respostaDe(respostas, 'rodar_comando', { comando: 'ls' })).toBe('padrão')
-    expect(respostaDe(respostas, 'verificar_projeto', {})).toBe('Contrato em dia.')
+    expect(respostaDe(respostas, 'verificar_projeto', {})).toBe('Contract up to date.')
     expect(respostaDe(respostas, 'outra', {})).toBe('ok')
     expect(respostaDe({ x: [{ casa: 'nada', resposta: 'y' }] }, 'x', {})).toBe('ok')
   })

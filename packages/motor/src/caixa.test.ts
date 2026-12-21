@@ -75,7 +75,7 @@ describe('caixa de entrada', () => {
     await motor.ocioso()
     const es = db.execucoes(w.id)
     expect(es).toHaveLength(1)
-    expect(es[0]?.pedido).toContain('Chegaram 3 mensagens')
+    expect(es[0]?.pedido).toContain('3 messages arrived')
     expect(es[0]?.pedido.indexOf('primeiro')).toBeLessThan(es[0]?.pedido.indexOf('terceiro') ?? 0)
     expect(db.eventosEntrada(w.id).every((e) => e.estado === 'feito' && e.execucaoId === es[0]?.id)).toBe(
       true,

@@ -57,8 +57,7 @@
     "packages/motor/src/ferramentas/gestao.ts": 1,
     "packages/motor/src/ferramentas/wiki.ts": 1,
     "packages/motor/src/motor/comum.ts": 3,
-    "packages/motor/src/motor/contexto.ts": 2,
-    "packages/motor/src/motor/desfecho.ts": 2
+    "packages/motor/src/motor/contexto.ts": 1
   },
   "timer-zero": {
     "apps/desktop/src/principal/notch/notchEventos.test.ts": 1

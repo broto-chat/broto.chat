@@ -105,7 +105,7 @@ export function servidorDoCaso(ferramentas: DefinicaoFerramenta[], respostas: Re
         })
       case 'tools/call': {
         const nome = String(p.params?.name ?? '')
-        if (!ferramentas.some((f) => f.nome === nome)) return erro(-32602, `ferramenta desconhecida: ${nome}`)
+        if (!ferramentas.some((f) => f.nome === nome)) return erro(-32602, `unknown tool: ${nome}`)
         const argumentos = (p.params?.arguments as Record<string, unknown> | undefined) ?? {}
         const texto = respostaDe(respostas, nome, argumentos, rastro)
         rastro.push({ id: `c${rastro.length + 1}`, nome, argumentos })
@@ -115,7 +115,7 @@ export function servidorDoCaso(ferramentas: DefinicaoFerramenta[], respostas: Re
         })
       }
       default:
-        return erro(-32601, `método desconhecido: ${p.method}`)
+        return erro(-32601, `unknown method: ${p.method}`)
     }
   }
   const responde = (corpo: unknown): unknown => {
@@ -150,7 +150,7 @@ export function abrePonteLocal(o: { serve?: Serve; token?: () => string } = {}):
       async fetch(pedido) {
         if (pedido.headers.get('authorization') !== `Bearer ${token}`)
           return Response.json(
-            { jsonrpc: '2.0', id: null, error: { code: -32001, message: 'token inválido' } },
+            { jsonrpc: '2.0', id: null, error: { code: -32001, message: 'invalid token' } },
             { status: 401 },
           )
         if (pedido.method === 'DELETE') return new Response(null, { status: 200 })
@@ -160,7 +160,7 @@ export function abrePonteLocal(o: { serve?: Serve; token?: () => string } = {}):
           corpo = await pedido.json()
         } catch {
           return Response.json(
-            { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'JSON inválido' } },
+            { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'invalid JSON' } },
             { status: 400 },
           )
         }

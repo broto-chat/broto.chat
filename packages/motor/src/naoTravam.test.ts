@@ -252,7 +252,7 @@ describe('pedidos de ok', () => {
   test('título hostil (milhares de espaços ou hífens) não trava o texto nem o nome do arquivo', () => {
     const t0 = performance.now()
     expect(textoDoPedido(1, `a${' \t'.repeat(50_000)}b${' '.repeat(50_000)}.`)).toStartWith(
-      'Preciso do seu ok: a',
+      'I need your OK: a',
     )
     expect(
       caminhoEntregaRecebida({
@@ -265,9 +265,12 @@ describe('pedidos de ok', () => {
   })
 
   test('texto do pedido', () => {
-    expect(textoDoPedido(1, 'Rodar `ls`.')).toBe('Preciso do seu ok: Rodar `ls`.')
-    expect(textoDoPedido(1, '')).toBe('Preciso do seu ok para continuar.')
-    expect(textoDoPedido(3, '')).toBe('Preciso do seu ok em 3 pedidos.')
+    expect(textoDoPedido(1, 'Rodar `ls`.')).toBe('I need your OK: Rodar `ls`.')
+    expect(textoDoPedido(1, '')).toBe('I need your OK to continue.')
+    expect(textoDoPedido(3, '')).toBe('I need your OK on 3 requests.')
+    expect(textoDoPedido(1, 'Rodar `ls`.', 'pt-BR')).toBe('Preciso do seu ok: Rodar `ls`.')
+    expect(textoDoPedido(1, '', 'pt-BR')).toBe('Preciso do seu ok para continuar.')
+    expect(textoDoPedido(3, '', 'pt-BR')).toBe('Preciso do seu ok em 3 pedidos.')
   })
 })
 
@@ -353,7 +356,7 @@ describe('entregas chegam a quem lê a conversa', () => {
     const linha = linhaDeAnexos([
       { tipo: 'entrega', entregaId: 'abcdef123456', titulo: 'Gravação aba 1', formato: 'webm', resumo: '' },
     ])
-    expect(linha).toBe('[Entregas na sua pasta: recebidos/123456-Gravacao-aba-1.webm (Gravação aba 1)]')
+    expect(linha).toBe('[Deliveries in your folder: recebidos/123456-Gravacao-aba-1.webm (Gravação aba 1)]')
   })
 })
 
@@ -366,9 +369,9 @@ describe('o agente sabe o que tem e o que falta', () => {
     )
     await motor.ocioso()
     const sistema = prov.pedidos[0]?.sistema ?? ''
-    expect(sistema).toContain('Você não roda comandos de terminal')
-    expect(sistema).toContain('Ana, em Time › Rui › Acessos')
-    expect(sistema).not.toContain('Seus comandos rodam no servidor')
+    expect(sistema).toContain('You do not run terminal commands')
+    expect(sistema).toContain('Ana, in Team › Rui › Access')
+    expect(sistema).not.toContain('Your commands run on the broto server')
   })
 
   test('com comandos e sem máquina, ouve o que o servidor tem e que pode instalar sem pedir', async () => {
@@ -379,15 +382,15 @@ describe('o agente sabe o que tem e o que falta', () => {
     )
     await motor.ocioso()
     const sistema = prov.pedidos[0]?.sistema ?? ''
-    expect(sistema).toContain('Seus comandos rodam no servidor do broto')
-    expect(sistema).toContain('Instale sem pedir licença')
-    expect(sistema).not.toContain('Você não roda comandos')
-    expect(JSON.stringify(prov.pedidos[0]?.turnos)).toContain('no fuso America/Sao_Paulo')
+    expect(sistema).toContain('Your commands run on the broto server')
+    expect(sistema).toContain('Install it without asking permission')
+    expect(sistema).not.toContain('You do not run terminal commands')
+    expect(JSON.stringify(prov.pedidos[0]?.turnos)).toContain('in the timezone America/Sao_Paulo')
   })
 
   test('o texto do servidor lista o que tem e o que falta', () => {
     const t = oQueOServidorTem((p) => p === 'git' || p === 'bun')
-    expect(t).toMatch(/já tem (git, bun|[\w, ]+)/)
+    expect(t).toMatch(/already has (git, bun|[\w, ]+)/)
   })
 })
 

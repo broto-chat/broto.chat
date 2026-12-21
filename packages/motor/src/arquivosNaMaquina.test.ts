@@ -108,23 +108,23 @@ describe('ferramentas de arquivo com máquina', () => {
     c.naMaquina.set('app.ts', Buffer.from('const a = 1\nconst b = 2\n'))
     expect(
       await roda('editar_arquivo', c.ctx, { caminho: 'app.ts', trocar: 'const b = 2', por: 'const b = 3' }),
-    ).toBe('Editei app.ts na linha 2.')
+    ).toBe('Edited app.ts at line 2.')
     expect(c.naMaquina.get('app.ts')?.toString()).toBe('const a = 1\nconst b = 3\n')
     await expect(
       roda('editar_arquivo', c.ctx, { caminho: 'app.ts', trocar: 'const', por: 'let' }),
     ).rejects.toThrow('aparece 2 vezes')
     expect(
       await roda('editar_arquivo', c.ctx, { caminho: 'app.ts', trocar: 'const', por: 'let', todas: true }),
-    ).toBe('Editei app.ts: 2 trocas (linhas 1, 2).')
+    ).toBe('Edited app.ts: 2 replacements (lines 1, 2).')
   })
 
   test('máquina com programa antigo: a busca diz o que fazer enquanto ele não se atualiza', async () => {
     const c = cena(true, true)
     await expect(roda('buscar_no_codigo', c.ctx, { padrao: 'x' })).rejects.toThrow(
-      'use rodar_comando com grep',
+      'use rodar_comando with grep',
     )
     await expect(roda('achar_arquivos', c.ctx, { padrao: '*.ts' })).rejects.toThrow(
-      'se atualiza quando religa',
+      'it updates when it restarts',
     )
   })
 
@@ -138,7 +138,7 @@ describe('ferramentas de arquivo com máquina', () => {
     )
     expect(await roda('achar_arquivos', semMaquina, { padrao: '*.ts' })).toBe('app/src/index.ts')
     await expect(roda('buscar_no_codigo', semMaquina, { padrao: 'x', pasta: '../fora' })).rejects.toThrow(
-      'fora da pasta',
+      'outside the agent folder',
     )
     expect(c.ordens).toEqual([])
   })
@@ -161,12 +161,12 @@ describe('ferramentas de arquivo com máquina', () => {
 
   test('caminho de fora é recusado antes de ir à máquina; máquina desligada avisa', async () => {
     const c = cena()
-    await expect(roda('ler_arquivo', c.ctx, { caminho: '../outro/x' })).rejects.toThrow('fora da pasta')
+    await expect(roda('ler_arquivo', c.ctx, { caminho: '../outro/x' })).rejects.toThrow(
+      'outside the agent folder',
+    )
     expect(c.ordens).toHaveLength(0)
     const d = cena(false)
-    await expect(roda('escrever_arquivo', d.ctx, { caminho: 'x', conteudo: 'y' })).rejects.toThrow(
-      'desligada',
-    )
+    await expect(roda('escrever_arquivo', d.ctx, { caminho: 'x', conteudo: 'y' })).rejects.toThrow('is off')
   })
 })
 

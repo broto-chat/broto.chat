@@ -160,7 +160,7 @@ describe('cofre_digitar', () => {
     expect(ordens.some((o) => o.tipo === 'tela')).toBe(false)
     expect(JSON.stringify(vistos.at(-1)?.turnos)).not.toContain('iVBORw0KGgo=')
     const depois = JSON.stringify(vistos.at(-1)?.turnos)
-    expect(depois).toContain('Pus a senha de \\"homolog\\" no campo \\"Senha\\" e enviei')
+    expect(depois).toContain('Put the password of \\"homolog\\" in the field \\"Senha\\" and submitted')
     expect(depois).not.toContain(SENHA)
   })
 
@@ -180,7 +180,7 @@ describe('cofre_digitar', () => {
     pede('entre no homolog')
     await aprovaTudo()
     expect(ordens.some((o) => o.tipo === 'teclado')).toBe(false)
-    expect(JSON.stringify(vistos.at(-1)?.turnos)).toContain('só entram com campo_da_pagina')
+    expect(JSON.stringify(vistos.at(-1)?.turnos)).toContain('only go in with campo_da_pagina')
     expect(JSON.stringify(vistos.at(-1)?.turnos)).not.toContain(SENHA)
   })
 
@@ -200,7 +200,7 @@ describe('cofre_digitar', () => {
     await aprovaTudo()
     expect(ordens.some((o) => o.tipo === 'pagina' && o.acao === 'preencher')).toBe(false)
     expect(ordens.some((o) => o.tipo === 'teclado')).toBe(false)
-    expect(JSON.stringify(vistos.at(-1)?.turnos)).toContain('só vale em homolog.x')
+    expect(JSON.stringify(vistos.at(-1)?.turnos)).toContain('only works on homolog.x')
   })
 
   test('o site do item vai na ordem, para a página conferir de novo', async () => {
@@ -247,7 +247,7 @@ describe('cofre_digitar', () => {
     const fim = JSON.stringify(vistos.at(-1)?.turnos)
     expect(fim).not.toContain(SENHA)
     expect(fim).not.toContain('iVBORw0KGgo=')
-    expect(fim).toContain('Não tirei a foto')
+    expect(fim).toContain('I did not take the picture')
     expect(ordens.filter((o) => o.tipo === 'tela')).toHaveLength(0)
   })
 })

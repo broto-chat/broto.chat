@@ -86,7 +86,9 @@ describe('explorador', () => {
     }
     const f = ferramenta('explorar_app') as NonNullable<ReturnType<typeof ferramenta>>
     await expect(f.executa(ctx, { pasta: 'app2' })).rejects.toThrow('touch rodou')
-    await expect(f.executa(ctx, { pasta: 'app2', iniciar: 'outra coisa' })).rejects.toThrow('vão rodar')
+    await expect(f.executa(ctx, { pasta: 'app2', iniciar: 'outra coisa' })).rejects.toThrow(
+      'will run on your machine',
+    )
     expect(existsSync(join(dir, 'rodou'))).toBe(false)
   })
 

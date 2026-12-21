@@ -240,7 +240,7 @@ describe('braço direito', () => {
     })
     pede('monte um time')
     await motor.ocioso()
-    expect(JSON.stringify(prov.pedidos[1]?.turnos.at(-1))).toContain('modelo: um de')
+    expect(JSON.stringify(prov.pedidos[1]?.turnos.at(-1))).toContain('modelo: one of')
     const [p] = db.propostas(w.id, 'aberta')
     const nomes = p?.itens.map((i) => (i.tipo === 'criar_agente' ? i.dados.nome : i.tipo))
     expect(nomes).toEqual(['criar_setor', 'Bia'])

@@ -109,7 +109,7 @@ describe('voltar_quando: página', () => {
       texto: 'Deploy concluído',
       motivo: 'avisar a Ana que está no ar',
     })
-    expect(r).toContain('a cada 15 min')
+    expect(r).toContain('every 15 min')
     const [v] = c.db.vigiasDoAgente(c.agente.id, true)
     if (!v) throw new Error('sem vigia')
 
@@ -139,7 +139,7 @@ describe('voltar_quando: página', () => {
         texto: 'andamento',
         motivo: 'x',
       }),
-    ).toContain('Já aparece')
+    ).toContain('already appears')
     expect(c.db.vigiasDoAgente(c.agente.id, true)).toHaveLength(0)
     const fora = { ...c.ctx, agente: { ...c.agente, sitesLiberados: ['exemplo.com'] } }
     await expect(chama('voltar_quando', fora, { tipo: 'pagina', url: url(), motivo: 'x' })).rejects.toThrow()
@@ -212,13 +212,13 @@ describe('voltar_quando: link', () => {
     const c = cena()
     await chama('voltar_quando', c.ctx, { tipo: 'link', motivo: 'esperar o CI' })
     const lista = await chama('ver_vigias', c.ctx, {})
-    expect(lista).toContain('link de retorno')
+    expect(lista).toContain('return link')
     expect(lista).toContain('esperar o CI')
     const [v] = c.db.vigiasDoAgente(c.agente.id, true)
     const outro = { ...c.ctx, agente: { ...c.agente, id: 'outro' } }
-    await expect(chama('cancelar_vigia', outro, { id: v?.id })).rejects.toThrow('não existe')
-    expect(await chama('cancelar_vigia', c.ctx, { id: v?.id })).toBe('Cancelada.')
-    expect(await chama('ver_vigias', c.ctx, {})).toContain('não tem vigias')
+    await expect(chama('cancelar_vigia', outro, { id: v?.id })).rejects.toThrow('does not exist')
+    expect(await chama('cancelar_vigia', c.ctx, { id: v?.id })).toBe('Cancelled.')
+    expect(await chama('ver_vigias', c.ctx, {})).toContain('no active watches')
   })
 
   test('sem conversa para onde voltar, recusa', async () => {

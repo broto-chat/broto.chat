@@ -188,7 +188,7 @@ describe('habilidade a partir de uma execução (#590)', () => {
       reais,
     )
     expect(JSON.stringify(r)).not.toContain('Abc!2024xyz')
-    expect(r.passos.map((p) => p.valor)).toEqual([TITULO_SEM_TEXTO, 'Preencher "Senha"'])
+    expect(r.passos.map((p) => p.valor)).toEqual([TITULO_SEM_TEXTO, 'Fill in "Senha"'])
   })
 
   test('e-mail sai do título do passo e do título da habilidade', () => {

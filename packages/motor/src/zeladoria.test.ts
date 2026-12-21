@@ -548,7 +548,7 @@ describe('decidir_zeladoria', () => {
     const zeca = x.db.agente(x.db.workspace(x.w.id)?.ajustes.zeladoria?.agenteId as string) as Agente
     expect(disponiveis(zeca.acessos).some((f) => f.nome === 'decidir_zeladoria')).toBe(true)
     await expect(ferramenta?.executa(ctx(x.teo), { achado: a.id }) as Promise<unknown>).rejects.toThrow(
-      'só o zelador',
+      'only the team housekeeper',
     )
     limpa()
   })
@@ -562,7 +562,7 @@ describe('decidir_zeladoria', () => {
       'Descontinuar',
     )
     await expect(ferramenta?.executa(ctx(zeca), { achado: a.id }) as Promise<unknown>).rejects.toThrow(
-      'ainda não há resposta',
+      'no answer yet',
     )
     expect(x.tab.achado(a.id)?.estado).toBe('perguntado')
     limpa()
@@ -572,7 +572,7 @@ describe('decidir_zeladoria', () => {
     const { zeca, a, ctx, cartao, limpa } = await prepara()
     cartao('A tarefa #1 parou. O que faço com ela?', ['Sim', 'Não'], 'Sim')
     await expect(ferramenta?.executa(ctx(zeca), { achado: a.id }) as Promise<unknown>).rejects.toThrow(
-      'ainda não há resposta',
+      'no answer yet',
     )
     limpa()
   })
@@ -588,7 +588,9 @@ describe('decidir_zeladoria', () => {
     expect(String(r)).toContain('descontinuada')
     expect(x.db.tarefa(t.id)?.arquivada).toBe(true)
     // de novo: já decidido, nada muda
-    expect(String(await ferramenta?.executa(ctx(zeca), { achado: a.id }))).toContain('não espera decisão')
+    expect(String(await ferramenta?.executa(ctx(zeca), { achado: a.id }))).toContain(
+      'not waiting for a decision',
+    )
     limpa()
   })
 })

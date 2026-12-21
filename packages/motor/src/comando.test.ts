@@ -71,7 +71,7 @@ describe('limites de comando', () => {
     const roda = (c: string) =>
       (ferramenta('rodar_comando') as NonNullable<ReturnType<typeof ferramenta>>).executa(ctx, { comando: c })
     const ok = String(await roda('echo feito'))
-    expect(ok).toContain('código de saída 0')
+    expect(ok).toContain('exit code 0')
     const longo = String(await roda('yes'))
     expect(longo).toContain('a saída passou de 4 KB')
     const lento = String(await roda('sleep 30'))

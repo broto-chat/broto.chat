@@ -93,13 +93,13 @@ test('o agente reage à última mensagem da pessoa e fica registrado que reagiu'
     avisa: (a: Aviso) => void avisos.push(a),
   } as unknown as Parameters<typeof f.executa>[0]
 
-  expect(await f.executa(ctx, { emoji: '🙏' })).toBe('Reagiu 🙏.')
+  expect(await f.executa(ctx, { emoji: '🙏' })).toBe('Reacted 🙏.')
   expect(banco.mensagem(ultima.id)?.reacoes).toEqual([
     { emoji: '🙏', quem: [{ tipo: 'agente', id: seiva.id }] },
   ])
   expect(avisos[0]?.tipo).toBe('mensagem-alterada')
   expect(banco.agenteReagiuDesde(seiva.id, conv.id, antes)).toBe(true)
 
-  await expect(f.executa(ctx, { emoji: '💩' })).rejects.toThrow('fora da lista')
-  await expect(f.executa(ctx, { emoji: '👍', mensagem: 'outra-conversa' })).rejects.toThrow('não achei')
+  await expect(f.executa(ctx, { emoji: '💩' })).rejects.toThrow('not in the list')
+  await expect(f.executa(ctx, { emoji: '👍', mensagem: 'outra-conversa' })).rejects.toThrow('did not find')
 })

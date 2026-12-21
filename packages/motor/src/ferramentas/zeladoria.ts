@@ -29,33 +29,33 @@ export const ferramentas: Ferramenta[] = [
     nivel: 'escrever',
     categoria: 'agentes',
     descricao:
-      'Aplica a decisão da pessoa sobre um achado da zeladoria (continuar, descontinuar ou deixar para depois). ' +
-      'Só depois de perguntar com o texto e as opções que o pedido deu: a decisão sai da resposta dela no cartão.',
+      "Applies the person's decision on a housekeeping finding (keep going, discontinue or leave for later). " +
+      'Only after asking with the text and the options the request gave: the decision comes from their answer on the card.',
     parametros: {
       type: 'object',
-      properties: { achado: { type: 'string', description: 'o id do achado, como veio no pedido' } },
+      properties: { achado: { type: 'string', description: 'the finding id, as it came in the request' } },
       required: ['achado'],
     },
     risco: () => 'baixo',
-    titulo: () => 'Aplicar a decisão da zeladoria',
+    titulo: () => 'Apply the housekeeping decision',
     async executa(ctx, a) {
       const ws = ctx.db.workspace(ctx.agente.workspaceId)
       if (!ws || ctx.agente.id !== ws.ajustes.zeladoria?.agenteId)
-        throw new Error('só o zelador do time aplica decisões da zeladoria')
+        throw new Error('only the team housekeeper applies housekeeping decisions')
       const achado = new TabelaZeladoria(ctx.db).achado(txt(a.achado).trim())
-      if (!achado || achado.workspaceId !== ws.id) throw new Error('não achei esse achado')
+      if (!achado || achado.workspaceId !== ws.id) throw new Error('I did not find that finding')
       if (achado.estado !== 'perguntado' || achado.decisao || !achado.pergunta)
-        return 'Esse achado não espera decisão agora (já foi decidido ou mudou). Nada mudou.'
+        return 'That finding is not waiting for a decision now (it was already decided or changed). Nothing changed.'
       const cartao = cartaoDoAchado(ctx, achado.pergunta)
       if (!cartao?.resposta)
         throw new Error(
-          `ainda não há resposta: pergunte com perguntar, pergunta "${achado.pergunta}", opções ${JSON.stringify(
+          `no answer yet: ask with perguntar, question "${achado.pergunta}", options ${JSON.stringify(
             OPCOES_ZELADORIA.map((o) => o.texto),
-          )} e outra falsa`,
+          )} and another one set to false`,
         )
       const decisao = decisaoDaResposta(cartao.resposta)
       if (!decisao)
-        return `A pessoa respondeu "${cartao.resposta}", que não é uma das opções. Nada mudou; conte isso na conversa.`
+        return `The person answered "${cartao.resposta}", which is not one of the options. Nothing changed; say so in the conversation.`
       return aplicaDecisao({ db: ctx.db, recebe: (d) => ctx.recebe?.(d) }, achado, decisao, {
         pessoaId: cartao.decididaPor,
         agenteId: ctx.agente.id,

@@ -141,7 +141,7 @@ describe('agentes conversam', () => {
     const ctx = { db, agente: teo, execucao, partes: [] } as unknown as Parameters<Ferramenta['executa']>[0]
     for (const para of ['Bia', '#Bia', '@bia'])
       await expect(falar?.executa(ctx, { para, texto: 'oi' })).rejects.toThrow(
-        'Bia é agente, não pessoa nem canal. Para pedir algo e esperar a resposta, use chamar_agente',
+        'Bia is an agent, not a person or channel. To ask for something and wait for the answer, use chamar_agente',
       )
   })
 

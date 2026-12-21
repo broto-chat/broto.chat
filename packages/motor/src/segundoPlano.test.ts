@@ -63,13 +63,13 @@ describe('trabalhar_em_segundo_plano', () => {
       titulo: 'revisar os erros de ontem',
       pedido: 'Leia os logs de ontem e diga o que mais falhou.',
     })
-    expect(r).toContain('segundo plano')
+    expect(r).toContain('in the background')
     const [x] = c.enfileiradas
     expect(x?.segundoPlano).toBe(true)
     expect(x?.agenteId).toBe(c.agente.id)
     expect(x?.conversaId).toBe(c.conversa.id)
-    expect(x?.titulo).toBe('Segundo plano: revisar os erros de ontem')
-    expect(x?.pedido).toContain('relatório')
+    expect(x?.titulo).toBe('Background: revisar os erros de ontem')
+    expect(x?.pedido).toContain('report')
     // a execução em segundo plano na fila não segura a próxima mensagem do agente
     expect(c.db.agentesOcupados().has(c.agente.id)).toBe(false)
     expect(c.db.trabalhosDoAgente(c.agente.id).map((t) => t.id)).toEqual([x?.id as string])
@@ -80,28 +80,28 @@ describe('trabalhar_em_segundo_plano', () => {
     for (let i = 0; i < 3; i++)
       await roda('trabalhar_em_segundo_plano', c.ctx, { titulo: `t${i}`, pedido: 'x' })
     await expect(roda('trabalhar_em_segundo_plano', c.ctx, { titulo: 't4', pedido: 'x' })).rejects.toThrow(
-      'já tem 3',
+      'already have 3',
     )
     const dentro = { ...c.ctx, execucao: c.enfileiradas[0] }
     await expect(roda('trabalhar_em_segundo_plano', dentro, { titulo: 'y', pedido: 'y' })).rejects.toThrow(
-      'faça aqui mesmo',
+      'do it right here',
     )
     const sem = { ...c.ctx, execucao: { ...c.origem, conversaId: null } }
     await expect(roda('trabalhar_em_segundo_plano', sem, { titulo: 'y', pedido: 'y' })).rejects.toThrow(
-      'conversa',
+      'conversation',
     )
   })
 
   test('ver_trabalhos lista e parar_trabalho para só os seus', async () => {
     const c = cena()
-    expect(await roda('ver_trabalhos', c.ctx, {})).toContain('não tem')
+    expect(await roda('ver_trabalhos', c.ctx, {})).toContain('no background jobs')
     await roda('trabalhar_em_segundo_plano', c.ctx, { titulo: 'montar o site', pedido: 'x' })
     const id = c.enfileiradas[0]?.id as string
-    expect(await roda('ver_trabalhos', c.ctx, {})).toContain(`${id} · montar o site · na fila`)
-    await expect(roda('parar_trabalho', c.ctx, { id: c.origem.id })).rejects.toThrow('não existe')
-    expect(await roda('parar_trabalho', c.ctx, { id })).toBe('Parado.')
+    expect(await roda('ver_trabalhos', c.ctx, {})).toContain(`${id} · montar o site · queued`)
+    await expect(roda('parar_trabalho', c.ctx, { id: c.origem.id })).rejects.toThrow('does not exist')
+    expect(await roda('parar_trabalho', c.ctx, { id })).toBe('Stopped.')
     expect(c.paradas).toEqual([id])
-    expect(await roda('parar_trabalho', c.ctx, { id })).toContain('já terminou')
+    expect(await roda('parar_trabalho', c.ctx, { id })).toContain('already finished')
   })
 })
 

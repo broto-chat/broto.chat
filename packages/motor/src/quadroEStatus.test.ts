@@ -115,8 +115,8 @@ describe('ler o quadro de tarefas', () => {
     )
     await motor.ocioso()
     const lista = JSON.stringify(prov.pedidos[1]?.turnos)
-    expect(lista).toContain('#1 [fazendo] Agente lê o quadro · dono: Bruno · prioridade alta · plano 1/2')
-    expect(lista).toContain('#2 [a fazer] Lista de espera · dono: ninguém')
+    expect(lista).toContain('#1 [doing] Agente lê o quadro · owner: Bruno · priority alta · plan 1/2')
+    expect(lista).toContain('#2 [to do] Lista de espera · owner: nobody')
     // arquivada só aparece quando pedem
     expect(lista).not.toContain('Coisa antiga')
     const semDono = JSON.stringify(prov.pedidos[2]?.turnos?.at(-1))
@@ -124,10 +124,10 @@ describe('ler o quadro de tarefas', () => {
     expect(semDono).not.toContain('Agente lê o quadro')
     const lida = resultados(prov)
     expect(lida).toContain('listar e ler pelo número, só leitura')
-    expect(lida).toContain('[x] ferramenta de listar (conferido: teste passa)')
+    expect(lida).toContain('[x] ferramenta de listar (checked: teste passa)')
     expect(lida).toContain('[ ] ferramenta de ler')
     expect(lida).toContain('Ana: revisão passa pelo Téo')
-    expect(lida).toContain('Criada por Ana')
+    expect(lida).toContain('Created by Ana')
   })
 
   test('agente de outro setor não lê a tarefa, nem comenta nela', async () => {
@@ -148,7 +148,7 @@ describe('ler o quadro de tarefas', () => {
     )
     await motor.ocioso()
     const r = resultados(prov)
-    expect(r).toContain('não há tarefa #1 que você possa ver')
+    expect(r).toContain('there is no task #1 that you can see')
     expect(r).not.toContain('segredo do setor')
     expect(db.tarefas(w.id)[0]?.comentarios).toHaveLength(0)
   })

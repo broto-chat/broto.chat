@@ -286,7 +286,7 @@ describe('motor: todo resultado de fora vai no envelope', () => {
     await motor.ocioso()
 
     expect(sistema).toContain(REGRA_ENVELOPE)
-    expect(resultado.startsWith(`<${MARCA_ENVELOPE} origem="arquivo nota.txt">`)).toBe(true)
+    expect(resultado.startsWith(`<${MARCA_ENVELOPE} origem="file nota.txt">`)).toBe(true)
     expect(resultado.endsWith(`</${MARCA_ENVELOPE}>`)).toBe(true)
     expect(resultado.match(new RegExp(`</${MARCA_ENVELOPE}>`, 'g'))?.length).toBe(1)
     expect(resultado).toContain('Reunião às 10h.')

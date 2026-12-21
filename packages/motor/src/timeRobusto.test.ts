@@ -100,15 +100,15 @@ describe('a PM move o quadro', () => {
     await motor.ocioso()
     expect(db.tarefa(t1.id)?.estado).toBe('feita')
     expect(db.tarefa(t1.id)?.comentarios.at(-1)?.texto).toBe(
-      'estado: a fazer → feita. Motivo: entrou na main pelo PR #701',
+      'state: to do → done. Reason: entrou na main pelo PR #701',
     )
     expect(db.tarefa(t2.id)?.agenteId).toBe(bruno.id)
     expect(db.tarefa(t2.id)?.prioridade).toBe('alta')
     expect(db.tarefa(t2.id)?.comentarios.at(-1)?.texto).toContain(
-      'dono: Paula → Bruno; prioridade: normal → alta',
+      'owner: Paula → Bruno; priority: normal → alta',
     )
     expect(db.tarefa(t3.id)?.arquivada).toBe(true)
-    expect(JSON.stringify(prov.pedidos.at(-1)?.turnos)).toContain('não há agente chamado Ninguém Existe')
+    expect(JSON.stringify(prov.pedidos.at(-1)?.turnos)).toContain('there is no agent called Ninguém Existe')
   })
 
   test('com tarefas só em ler, não há mover_tarefa', async () => {

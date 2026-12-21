@@ -375,7 +375,7 @@ describe('cron', () => {
       resumo: 'Ninguém dá mais de 10% sem o financeiro',
       corpo: '## Regra\n\nNo máximo 10%.',
     })
-    expect(String(r1)).toContain('revisa')
+    expect(String(r1)).toContain('reviews')
     const sug = db.paginaPorSlug(w.id, 'desconto-maximo')
     expect(sug?.estado).toBe('sugerida')
     expect(sug?.corpo).toContain('## Por que existe')
@@ -391,7 +391,7 @@ describe('cron', () => {
     // empresa não escreve: só pessoas
     await expect(
       roda('escrever_nota', { tipo: 'empresa', titulo: 'A', resumo: 'b', corpo: '' }),
-    ).rejects.toThrow('só pessoas')
+    ).rejects.toThrow('only people')
     // lê só a seção pedida
     db.criaPagina({
       workspaceId: w.id,
@@ -410,7 +410,7 @@ describe('cron', () => {
     const s = db.criaSetor(w.id, { nome: 'Vendas', cor: 'ouro' })
     const outra = db.paginaPorSlug(w.id, 'deploy')
     db.atualizaPagina(outra?.id ?? '', { setorId: s.id, editorTipo: 'pessoa', editorId: null })
-    expect(String(await roda('buscar_cerebro', { consulta: 'deploy' }))).toContain('Nada no cérebro')
+    expect(String(await roda('buscar_cerebro', { consulta: 'deploy' }))).toContain('Nothing in the brain')
   })
 
   test('regras do time entram inteiras mesmo sem o cérebro, e o agente só propõe mudança nelas', async () => {
@@ -454,7 +454,7 @@ describe('cron', () => {
       corpo: 'Pode citar IA.',
       nota: 'commits',
     })
-    expect(String(r)).toContain('revisa')
+    expect(String(r)).toContain('reviews')
     const depois = db.pagina(regra.id)
     expect(depois?.corpo).toBe('Commit sem citar IA e no formato tipo(escopo).')
     expect(depois?.proposta?.corpo).toContain('Pode citar IA.')

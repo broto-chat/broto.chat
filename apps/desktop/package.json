@@ -1,7 +1,7 @@
 {
   "name": "@broto/desktop",
   "productName": "broto.chat",
-  "version": "0.2.36",
+  "version": "0.2.37",
   "description": "broto.chat para Mac, Windows e Linux: o servidor e os agentes no seu computador, ou um servidor seu",
   "private": true,
   "type": "module",

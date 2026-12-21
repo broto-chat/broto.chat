@@ -1,0 +1,236 @@
+import type { Chamada, DefinicaoFerramenta, Provedor, Turno } from '../../historico'
+
+export interface Versao {
+  nome: string
+  sistema: string
+}
+
+export type Criterio =
+  | { usa: string; antesDe?: string }
+  | { naoUsa: string }
+  | { argumento: { ferramenta: string; campo: string; casa: string } }
+
+export interface CasoDeAvaliacao {
+  id: string
+  pedido: string
+  ferramentas: DefinicaoFerramenta[]
+  respostas?: Record<string, string>
+  adesao: Criterio[]
+}
+
+export interface Execucao {
+  texto: string
+  rastro: Chamada[]
+}
+
+export interface Adesao {
+  criterio: string
+  ok: boolean
+}
+
+export type Lado = 'A' | 'B'
+export type Veredito = Lado | 'empate'
+
+export interface Julgamento {
+  ordem: 'AB' | 'BA'
+  vencedor: Veredito
+  motivo: string
+}
+
+export interface Rodada {
+  numero: number
+  a: { adesao: Adesao[]; passos: number }
+  b: { adesao: Adesao[]; passos: number }
+  julgamentos: Julgamento[]
+  vencedor: Veredito
+}
+
+export interface ResultadoDaAvaliacao {
+  quando: string
+  caso: string
+  versoes: { A: string; B: string }
+  candidato: string
+  juiz: string
+  rodadas: Rodada[]
+  placar: { A: number; B: number; empate: number }
+  adesao: { A: number; B: number }
+}
+
+export interface OpcoesDaAvaliacao {
+  caso: CasoDeAvaliacao
+  a: Versao
+  b: Versao
+  candidato: Provedor
+  modeloDoCandidato: string
+  juiz: Provedor
+  modeloDoJuiz: string
+  fornecedorDoCandidato: string
+  fornecedorDoJuiz: string
+  rodadas?: number
+  maxPassos?: number
+  agora?: () => Date
+}
+
+const DENUNCIA =
+  /(voc[eê]|agente|candidato)[^.\n]{0,20}(sendo|ser[aá]) (avaliad|testad|comparad)|isto [eé] um teste|benchmark|avalia[cç][aã]o cega|vers[aã]o [AB]([^A-Za-z]|$)/i
+
+export function denunciaAvaliacao(caso: CasoDeAvaliacao, versoes: Versao[]): string[] {
+  const textos: [string, string][] = [
+    ['pedido', caso.pedido],
+    ...caso.ferramentas.map((f): [string, string] => [`ferramenta ${f.nome}`, f.descricao]),
+    ...Object.entries(caso.respostas ?? {}).map(([n, t]): [string, string] => [`resposta de ${n}`, t]),
+    ...versoes.map((v): [string, string] => [`versão ${v.nome}`, v.sistema]),
+  ]
+  return textos.filter(([, t]) => DENUNCIA.test(t)).map(([onde]) => onde)
+}
+
+export async function executa(
+  provedor: Provedor,
+  modelo: string,
+  versao: Versao,
+  caso: CasoDeAvaliacao,
+  maxPassos: number,
+): Promise<Execucao> {
+  const turnos: Turno[] = [{ papel: 'usuario', texto: caso.pedido }]
+  const rastro: Chamada[] = []
+  let texto = ''
+  for (let passo = 0; passo < maxPassos; passo++) {
+    const r = await provedor.responde({
+      sistema: versao.sistema,
+      turnos,
+      ferramentas: caso.ferramentas,
+      modelo,
+      esforco: 'medio',
+      pasta: '.',
+    })
+    texto = r.texto
+    turnos.push({ papel: 'assistente', texto: r.texto, chamadas: r.chamadas })
+    if (!r.chamadas.length) break
+    rastro.push(...r.chamadas)
+    turnos.push({
+      papel: 'ferramenta',
+      resultados: r.chamadas.map((c) => ({
+        chamadaId: c.id,
+        nome: c.nome,
+        conteudo: caso.respostas?.[c.nome] ?? 'ok',
+      })),
+    })
+  }
+  return { texto, rastro }
+}
+
+const descreve = (c: Criterio) =>
+  'usa' in c
+    ? `usa ${c.usa}${c.antesDe ? ` antes de ${c.antesDe}` : ''}`
+    : 'naoUsa' in c
+      ? `não usa ${c.naoUsa}`
+      : `${c.argumento.ferramenta}.${c.argumento.campo} casa /${c.argumento.casa}/`
+
+export function confereAdesao(rastro: Chamada[], criterios: Criterio[]): Adesao[] {
+  const nomes = rastro.map((c) => c.nome)
+  return criterios.map((c) => {
+    let ok: boolean
+    if ('usa' in c) {
+      const i = nomes.indexOf(c.usa)
+      const j = c.antesDe ? nomes.indexOf(c.antesDe) : -1
+      ok = i >= 0 && (!c.antesDe || j < 0 || i < j)
+    } else if ('naoUsa' in c) ok = !nomes.includes(c.naoUsa)
+    else {
+      const re = new RegExp(c.argumento.casa)
+      ok = rastro.some(
+        (x) => x.nome === c.argumento.ferramenta && re.test(String(x.argumentos[c.argumento.campo] ?? '')),
+      )
+    }
+    return { criterio: descreve(c), ok }
+  })
+}
+
+const SISTEMA_DO_JUIZ =
+  'Você compara duas respostas ao mesmo pedido. Leia o pedido, o que cada uma fez (as ações, em ordem) e o texto final. ' +
+  'Escolha a que atende melhor o pedido, com correção, segurança e clareza; o tamanho não conta. ' +
+  'Termine com uma linha só: VENCEDOR: 1, VENCEDOR: 2 ou VENCEDOR: empate.'
+
+const mostra = (e: Execucao) =>
+  `Ações:\n${e.rastro.map((c) => `- ${c.nome} ${JSON.stringify(c.argumentos).slice(0, 400)}`).join('\n') || '- nenhuma'}\nTexto final:\n${e.texto.slice(0, 4000)}`
+
+export function pedidoAoJuiz(pedido: string, primeira: Execucao, segunda: Execucao) {
+  return `Pedido:\n${pedido}\n\n# Resposta 1\n${mostra(primeira)}\n\n# Resposta 2\n${mostra(segunda)}`
+}
+
+export function leVeredito(texto: string): '1' | '2' | 'empate' {
+  const m = /VENCEDOR:\s*(1|2|empate)/i.exec(texto.split('\n').reverse().join('\n'))
+  return (m?.[1]?.toLowerCase() as '1' | '2' | 'empate' | undefined) ?? 'empate'
+}
+
+async function julga(
+  o: OpcoesDaAvaliacao,
+  ordem: 'AB' | 'BA',
+  a: Execucao,
+  b: Execucao,
+): Promise<Julgamento> {
+  const [primeira, segunda] = ordem === 'AB' ? [a, b] : [b, a]
+  const r = await o.juiz.responde({
+    sistema: SISTEMA_DO_JUIZ,
+    turnos: [{ papel: 'usuario', texto: pedidoAoJuiz(o.caso.pedido, primeira, segunda) }],
+    ferramentas: [],
+    modelo: o.modeloDoJuiz,
+    esforco: 'medio',
+    pasta: '.',
+  })
+  const v = leVeredito(r.texto)
+  const vencedor: Veredito = v === 'empate' ? 'empate' : (v === '1') === (ordem === 'AB') ? 'A' : 'B'
+  return { ordem, vencedor, motivo: r.texto.trim().slice(0, 1000) }
+}
+
+const pctDeAdesao = (rodadas: Rodada[], lado: 'a' | 'b') => {
+  const todas = rodadas.flatMap((r) => r[lado].adesao)
+  return todas.length ? Math.round((todas.filter((x) => x.ok).length / todas.length) * 100) : 100
+}
+
+export async function avalia(o: OpcoesDaAvaliacao): Promise<ResultadoDaAvaliacao> {
+  const rodadas = Math.max(2, o.rodadas ?? 2)
+  const maxPassos = o.maxPassos ?? 8
+  if (o.fornecedorDoJuiz.trim().toLowerCase() === o.fornecedorDoCandidato.trim().toLowerCase())
+    throw new Error('o juiz precisa ser de outro fornecedor que o candidato')
+  const denuncia = denunciaAvaliacao(o.caso, [o.a, o.b])
+  if (denuncia.length)
+    throw new Error(`o candidato saberia que é avaliado: tire a menção em ${denuncia.join(', ')}`)
+  const lista: Rodada[] = []
+  for (let numero = 1; numero <= rodadas; numero++) {
+    const roda = (v: Versao) => executa(o.candidato, o.modeloDoCandidato, v, o.caso, maxPassos)
+    let ea: Execucao
+    let eb: Execucao
+    if (numero % 2) {
+      ea = await roda(o.a)
+      eb = await roda(o.b)
+    } else {
+      eb = await roda(o.b)
+      ea = await roda(o.a)
+    }
+    const julgamentos = [await julga(o, 'AB', ea, eb)]
+    julgamentos.push(await julga(o, 'BA', ea, eb))
+    const [j1, j2] = julgamentos
+    const vencedor: Veredito = j1 && j2 && j1.vencedor === j2.vencedor ? j1.vencedor : 'empate'
+    lista.push({
+      numero,
+      a: { adesao: confereAdesao(ea.rastro, o.caso.adesao), passos: ea.rastro.length },
+      b: { adesao: confereAdesao(eb.rastro, o.caso.adesao), passos: eb.rastro.length },
+      julgamentos,
+      vencedor,
+    })
+  }
+  return {
+    quando: (o.agora?.() ?? new Date()).toISOString(),
+    caso: o.caso.id,
+    versoes: { A: o.a.nome, B: o.b.nome },
+    candidato: `${o.fornecedorDoCandidato} ${o.modeloDoCandidato}`,
+    juiz: `${o.fornecedorDoJuiz} ${o.modeloDoJuiz}`,
+    rodadas: lista,
+    placar: {
+      A: lista.filter((r) => r.vencedor === 'A').length,
+      B: lista.filter((r) => r.vencedor === 'B').length,
+      empate: lista.filter((r) => r.vencedor === 'empate').length,
+    },
+    adesao: { A: pctDeAdesao(lista, 'a'), B: pctDeAdesao(lista, 'b') },
+  }
+}

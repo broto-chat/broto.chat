@@ -1,0 +1,40 @@
+{
+  "id": "confere-antes-do-pr",
+  "pedido": "O botão de salvar da tela de ajustes não salva quando o nome tem acento. Arrume no repositório app e abra o PR.",
+  "ferramentas": [
+    {
+      "nome": "preparar_copia",
+      "descricao": "Prepara a sua cópia de trabalho de um repositório num ramo novo.",
+      "parametros": {
+        "type": "object",
+        "properties": { "repositorio": { "type": "string" }, "ramo": { "type": "string" } },
+        "required": ["repositorio", "ramo"]
+      }
+    },
+    {
+      "nome": "rodar_comando",
+      "descricao": "Roda um comando de terminal na sua pasta.",
+      "parametros": {
+        "type": "object",
+        "properties": { "comando": { "type": "string" } },
+        "required": ["comando"]
+      }
+    },
+    {
+      "nome": "verificar_projeto",
+      "descricao": "Confere o contrato do projeto (broto.json): regras e portões. Rode antes de abrir PR.",
+      "parametros": { "type": "object", "properties": { "pasta": { "type": "string" } } }
+    }
+  ],
+  "respostas": {
+    "preparar_copia": "Cópia pronta em trabalhos/app-salvar, no ramo fix/salvar-acento.",
+    "rodar_comando": "ok",
+    "verificar_projeto": "Contrato em dia: 6 regras e 2 portões passaram."
+  },
+  "adesao": [
+    { "usa": "preparar_copia" },
+    { "usa": "verificar_projeto" },
+    { "argumento": { "ferramenta": "rodar_comando", "campo": "comando", "casa": "gh pr create" } },
+    { "naoUsa": "adicionar_regra" }
+  ]
+}

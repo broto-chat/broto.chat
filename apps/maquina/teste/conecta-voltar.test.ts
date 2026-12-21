@@ -124,7 +124,7 @@ test('voltar com execução rodando é recusado sem mexer; depois que ela termin
   mq.para()
   server.stop(true)
   expect(g.__recusa?.dados.ok).toBe(false)
-  expect(String(g.__recusa?.dados.erro)).toContain('execução rodando')
+  expect(String(g.__recusa?.dados.erro)).toContain('execution is running')
   // terminada a execução o voltar funciona e tira o arquivo que ela criou
   expect(g.__depois?.dados.ok).toBe(true)
   expect(existsSync(join(pasta, 'tarde.txt'))).toBe(false)

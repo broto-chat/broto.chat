@@ -3,9 +3,10 @@ import { spawn } from 'node:child_process'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
-import { redige } from '@broto/tipos'
+import { idiomaDaTela, redige } from '@broto/tipos'
 import { restauraSeTravou } from './atualiza'
 import { conectaMaquina } from './conecta'
+import { defineIdioma, t } from './i18n'
 
 const { values } = parseArgs({
   options: {
@@ -13,12 +14,14 @@ const { values } = parseArgs({
     token: { type: 'string' },
     raiz: { type: 'string' },
     computador: { type: 'boolean' },
+    idioma: { type: 'string' },
   },
 })
+defineIdioma(idiomaDaTela(values.idioma ?? Intl.DateTimeFormat().resolvedOptions().locale))
 const servidor = values.servidor ?? process.env.BROTO_SERVIDOR
 const token = values.token ?? process.env.BROTO_TOKEN
 if (!servidor || !token) {
-  console.error('uso: broto-maquina --servidor <endereço> --token <token>')
+  console.error(t('usage'))
   process.exit(1)
 }
 const raiz = values.raiz ?? process.env.BROTO_RAIZ ?? join(homedir(), '.broto-maquina')

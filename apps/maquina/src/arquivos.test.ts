@@ -23,9 +23,9 @@ function raiz() {
 describe('dentroDaPasta', () => {
   test('recusa sair da pasta', () => {
     expect(dentroDaPasta('/x/a', 'sub/arq.txt')).toBe('/x/a/sub/arq.txt')
-    expect(() => dentroDaPasta('/x/a', '../b/segredo')).toThrow('fora da pasta')
-    expect(() => dentroDaPasta('/x/a', 'compartilhada/../../b')).toThrow('fora da pasta')
-    expect(() => dentroDaPasta('/x/a', '/etc/passwd')).toThrow('fora da pasta')
+    expect(() => dentroDaPasta('/x/a', '../b/segredo')).toThrow("outside the agent's folder")
+    expect(() => dentroDaPasta('/x/a', 'compartilhada/../../b')).toThrow("outside the agent's folder")
+    expect(() => dentroDaPasta('/x/a', '/etc/passwd')).toThrow("outside the agent's folder")
   })
 })
 
@@ -74,8 +74,10 @@ describe('arquivo', () => {
       base64: Buffer.from('olá').toString('base64'),
       tamanho: 4,
     })
-    await expect(arquivo(a, { acao: 'ler', caminho: 'x' })).rejects.toThrow('não é um arquivo')
-    await expect(arquivo(a, { acao: 'ler', caminho: '../b2/z' })).rejects.toThrow('fora da pasta')
+    await expect(arquivo(a, { acao: 'ler', caminho: 'x' })).rejects.toThrow('not a file')
+    await expect(arquivo(a, { acao: 'ler', caminho: '../b2/z' })).rejects.toThrow(
+      "outside the agent's folder",
+    )
   })
 })
 
@@ -96,10 +98,8 @@ describe('busca na máquina', () => {
       parou: null,
     })
     await expect(arquivo(a, { acao: 'buscar', caminho: '../b2', padrao: 'x' })).rejects.toThrow(
-      'fora da pasta',
+      "outside the agent's folder",
     )
-    await expect(arquivo(a, { acao: 'apagar', caminho: 'x' } as never)).rejects.toThrow(
-      'ordem de arquivo desconhecida',
-    )
+    await expect(arquivo(a, { acao: 'apagar', caminho: 'x' } as never)).rejects.toThrow('unknown file order')
   })
 })

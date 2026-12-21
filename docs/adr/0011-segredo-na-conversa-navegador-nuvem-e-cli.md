@@ -46,7 +46,8 @@ O token ganhou o prefixo `bm_`, para nunca começar com hífen. `apps/broto` é 
 - Os provedores de nuvem foram testados com respostas simuladas; a primeira VPS de verdade é o
   teste que falta.
 - A porta de depuração do Chrome é local, mas outro usuário do mesmo computador conseguiria
-  alcançá-la; em máquina compartilhada, prefira contêiner ou VPS.
+  alcançá-la; em máquina compartilhada, prefira contêiner ou VPS. (Deixou de valer com o
+  `--remote-debugging-pipe`, #15: não há mais porta. Ver a atualização abaixo.)
 - O app de computador com janela vai chamar o `broto` por baixo; macOS e Windows ainda não têm a
   tela dos agentes.
 
@@ -63,3 +64,22 @@ O token ganhou o prefixo `bm_`, para nunca começar com hífen. `apps/broto` é 
   sem tocar na tela de ninguém. A foto vale pelo tamanho do próprio PNG, porque o Chrome sem
   janela desconta a barra dele da altura e é nesse tamanho que o mouse clica. As teclas são
   conferidas antes de digitar o texto: tecla desconhecida vira erro sem deixar meio caminho feito.
+
+## Atualização: o texto em dia com o código (21/12/2026)
+
+O que mudou desde a decisão, sem mudar o que ela decidiu:
+
+- **Não há mais porta de depuração.** Desde o #15, o Chrome do agente só fala pelo pipe
+  (`--remote-debugging-pipe`), e a máquina recusa `--remote-debugging-port` e
+  `--remote-debugging-address`. A consequência sobre outro usuário alcançar a porta não vale mais.
+- **Usar o cofre também é leitura.** O `cofre_digitar` passou ao nível "ler" do grupo `cofre` com o
+  ADR 0096 (#587): o item já é liberado agente por agente. No grupo, só o `banco_consultar` ficou
+  em "escrever".
+- **O cloud-init da VPS** roda o instalador da máquina com `--tela --dev --servico`: o `--dev`
+  (Node, Python com venv e compiladores) entrou com o computador do agente como Linux de trabalho
+  (#563).
+- **O comando `broto`** ganhou `doctor` (dados, servidor, `/api/health` e ponte MCP; #66) e
+  `segredo trocar` (troca o `BROTO_SECRET` e recifra o cofre; #556), além dos que a decisão lista.
+- **O app de computador** (ADR 0020) não chama o `broto`: ele liga o servidor compilado
+  (`broto-servidor`) e a máquina compilada (`broto-maquina`). A máquina já tinha tela, mouse e
+  teclado no Mac e no Windows desde o modo computador, no mesmo dia desta decisão.

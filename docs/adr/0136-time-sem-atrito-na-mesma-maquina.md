@@ -37,3 +37,7 @@ O time que cuida do próprio broto.chat trabalhou um dia inteiro no broto.chat l
 - Uma vaga presa por processo que sumiu sem aviso só se solta em 45 minutos.
 - A espera pela conta ou pela máquina não gasta chamada de IA. Uma execução que aguarda a máquina confere de novo a cada 2 minutos, sem prazo.
 - Este ADR corrige o número do ADR anterior, que saiu como 0131 junto com o dos ícones e virou o 0135.
+
+## Atualização: a espera de 5 minutos no código (21/12/2026)
+
+A espera pela vaga continua de 5 minutos. Os dois que pedem vaga, o `rodaNoAgente` (`ferramentas/comum.ts`, usado pelo `rodar_comando`) e o `processo_iniciar` (`ferramentas/processos.ts`), passam `maxMs: 5 * 60_000`, e a mensagem de volta diz "a vaga não abriu em 5 minutos". Os 10 minutos que aparecem em `FreioDeCarga.espera` são só o valor quando ninguém diz o limite, e hoje ninguém deixa de dizer.

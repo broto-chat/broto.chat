@@ -1,10 +1,11 @@
 import { leEstados, type ProvaTarefa } from '@broto/tipos'
 import { api } from '../../cliente/api'
+import { useT } from '../../comum/i18n'
 import { Icone } from '../../primitivas/Icone'
 
 export function Provas({ ws, provas }: { ws: string; provas: ProvaTarefa[] }) {
-  if (!provas.length)
-    return <p className="discreto pequeno">Sem provas ainda. Peça ao agente um print da tela rodando.</p>
+  const { t } = useT()
+  if (!provas.length) return <p className="discreto pequeno">{t('work.proofs.none')}</p>
   return (
     <div className="provas">
       {provas.map((p) => (
@@ -32,15 +33,16 @@ export function Provas({ ws, provas }: { ws: string; provas: ProvaTarefa[] }) {
 }
 
 function Estados({ texto }: { texto: string }) {
+  const { t } = useT()
   const { transicoes } = leEstados(texto)
   return (
-    <ol className="prova-estados" aria-label="Diagrama de estados">
-      {transicoes.map((t) => (
-        <li key={`${t.de}>${t.para}:${t.acao}`}>
-          <span className="prova-estado">{t.de}</span>
+    <ol className="prova-estados" aria-label={t('work.proofs.diagram')}>
+      {transicoes.map((tr) => (
+        <li key={`${tr.de}>${tr.para}:${tr.acao}`}>
+          <span className="prova-estado">{tr.de}</span>
           <Icone nome="direita" tamanho={12} />
-          <span className="prova-estado">{t.para}</span>
-          {t.acao && <small className="discreto">{t.acao}</small>}
+          <span className="prova-estado">{tr.para}</span>
+          {tr.acao && <small className="discreto">{tr.acao}</small>}
         </li>
       ))}
     </ol>

@@ -8,6 +8,7 @@ import {
   tokensDe,
 } from '@broto/tipos'
 import { useState } from 'react'
+import { useT } from '../../../comum/i18n'
 import { Icone } from '../../../primitivas/Icone'
 import { fmt, tokens, type Vista, Voltar } from './comum'
 
@@ -38,6 +39,7 @@ export function Saude({
   regras: RegrasCerebro
   abre: (p: PaginaWiki | Vista | null) => void
 }) {
+  const { t } = useT()
   const [aberto, setAberto] = useState<string | null>(null)
   const ativas = notas.filter((n) => n.estado === 'ativa')
   const total = ativas.reduce((s, n) => s + tokensDe(n.corpo), 0)
@@ -46,36 +48,36 @@ export function Saude({
   const blocos: { chave: string; titulo: string; dica: string; notas: PaginaWiki[]; papel: string }[] = [
     {
       chave: 'quebrados',
-      titulo: 'Ligações quebradas',
-      dica: '[[endereço]] que não leva a nenhuma nota',
+      titulo: t('library.health.broken.title'),
+      dica: t('library.health.broken.hint'),
       notas: lista(saude.quebrados.map((q) => q.notaId)),
       papel: 'erro',
     },
     {
       chave: 'vencidas',
-      titulo: 'Vencidas',
-      dica: 'Passaram do prazo de revisão do tipo',
+      titulo: t('library.health.due.title'),
+      dica: t('library.health.due.hint'),
       notas: lista(saude.vencidas),
       papel: 'atencao',
     },
     {
       chave: 'semResumo',
-      titulo: 'Sem resumo',
-      dica: 'O agente precisa abrir para saber do que trata',
+      titulo: t('library.health.noSummary.title'),
+      dica: t('library.health.noSummary.hint'),
       notas: lista(saude.semResumo),
       papel: 'atencao',
     },
     {
       chave: 'vazias',
-      titulo: 'Quase vazias',
-      dica: 'Só o molde, sem conteúdo',
+      titulo: t('library.health.empty.title'),
+      dica: t('library.health.empty.hint'),
       notas: lista(saude.vazias),
       papel: 'neutro',
     },
     {
       chave: 'orfas',
-      titulo: 'Soltas',
-      dica: 'Nenhuma outra nota liga para elas',
+      titulo: t('library.health.orphans.title'),
+      dica: t('library.health.orphans.hint'),
       notas: lista(saude.orfas),
       papel: 'neutro',
     },
@@ -83,23 +85,23 @@ export function Saude({
   return (
     <div className="cerebro-vista">
       <Voltar abre={abre} />
-      <h2>Saúde do cérebro</h2>
+      <h2>{t('library.health.title')}</h2>
       <div className="cerebro-custos">
         <div>
           <strong>{fmt.format(ativas.length)}</strong>
-          <span>notas valendo</span>
+          <span>{t('library.health.activeNotes')}</span>
         </div>
         <div>
           <strong>{tokens(indice)}</strong>
-          <span>o índice em cada conversa de agente</span>
+          <span>{t('library.health.index')}</span>
         </div>
         <div>
           <strong>{tokens(Math.min(regras.orcamento, 9600) / 4)}</strong>
-          <span>no máximo por busca ou leitura</span>
+          <span>{t('library.health.perRead')}</span>
         </div>
         <div>
           <strong>{tokens(total)}</strong>
-          <span>o cérebro inteiro, que nenhum agente lê de uma vez</span>
+          <span>{t('library.health.whole')}</span>
         </div>
       </div>
       <ul className="cerebro-saude">

@@ -2,6 +2,7 @@ import { MODELOS_CEREBRO, type PaginaWiki, type RegrasCerebro, type TipoNota } f
 import { useRef, useState } from 'react'
 import { api } from '../../../cliente/api'
 import { pode, recarrega, useEstado } from '../../../cliente/store'
+import { useT } from '../../../comum/i18n'
 import { baixa } from '../../../primitivas/baixar'
 import { Botao, Etiqueta, Interruptor, Segmentado } from '../../../primitivas/base'
 import { Escolha } from '../../../primitivas/Escolha'
@@ -9,14 +10,7 @@ import { Icone } from '../../../primitivas/Icone'
 import { zipa } from '../zip'
 import { Ponto, type Vista, Voltar } from './comum'
 
-export const PRAZOS = [
-  { valor: 'nunca', rotulo: 'Não vence' },
-  { valor: '30', rotulo: 'A cada 30 dias' },
-  { valor: '90', rotulo: 'A cada 90 dias' },
-  { valor: '120', rotulo: 'A cada 120 dias' },
-  { valor: '180', rotulo: 'A cada 180 dias' },
-  { valor: '365', rotulo: 'Uma vez por ano' },
-]
+const DIAS_DE_PRAZO = ['30', '90', '120', '180']
 
 export function Regras({
   regras,
@@ -27,6 +21,12 @@ export function Regras({
   notas: PaginaWiki[]
   abre: (p: PaginaWiki | Vista | null) => void
 }) {
+  const { t } = useT()
+  const prazos = [
+    { valor: 'nunca', rotulo: t('library.rules.due.never') },
+    ...DIAS_DE_PRAZO.map((n) => ({ valor: n, rotulo: t('library.rules.due.every', { n }) })),
+    { valor: '365', rotulo: t('library.rules.due.yearly') },
+  ]
   const ws = useEstado((e) => e.ws) as string
   const podeMudar = pode('workspace.ajustes')
   const podeImportar = pode('wiki.editar')
@@ -47,11 +47,11 @@ export function Regras({
     }
   }
   const mudaTipo = (id: string, d: Partial<TipoNota>) =>
-    salva({ tipos: regras.tipos.map((t) => (t.id === id ? { ...t, ...d } : t)) })
+    salva({ tipos: regras.tipos.map((tp) => (tp.id === id ? { ...tp, ...d } : tp)) })
   const aplica = (modelo: string) => {
     const m = MODELOS_CEREBRO[modelo]
     if (!m) return
-    const novos = m.tipos.filter((t) => !regras.tipos.some((x) => x.id === t.id))
+    const novos = m.tipos.filter((tp) => !regras.tipos.some((x) => x.id === tp.id))
     salva({ tipos: [...regras.tipos, ...novos], modelos: [...new Set([...regras.modelos, modelo])] })
   }
   const criaTipo = () => {
@@ -62,7 +62,7 @@ export function Regras({
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '')
-    if (!id || regras.tipos.some((t) => t.id === id)) return setErro('Já existe um tipo com esse nome.')
+    if (!id || regras.tipos.some((tp) => tp.id === id)) return setErro(t('library.rules.exists'))
     setNovo('')
     salva({
       tipos: [
@@ -104,11 +104,13 @@ export function Regras({
       )
       const r = await api.importaCerebro(ws, fs)
       setAviso(
-        `${r.criadas} notas novas, ${r.atualizadas} atualizadas${
-          r.recusadas.length
-            ? `. Ficaram de fora (dado sensível): ${r.recusadas.map((x) => x.caminho).join(', ')}`
-            : ''
-        }.`,
+        r.recusadas.length
+          ? t('library.rules.importedLeftOut', {
+              created: r.criadas,
+              updated: r.atualizadas,
+              list: r.recusadas.map((x) => x.caminho).join(', '),
+            })
+          : t('library.rules.imported', { created: r.criadas, updated: r.atualizadas }),
       )
     } catch (x) {
       setErro((x as Error).message)
@@ -119,21 +121,16 @@ export function Regras({
   return (
     <div className="cerebro-vista cerebro-regras">
       <Voltar abre={abre} />
-      <h2>Regras e modelos</h2>
-      <p className="discreto">
-        Cada empresa guarda coisas diferentes. Escolha os tipos de nota do time, quem escreve cada um e o que
-        nunca entra.
-      </p>
-      {!podeMudar && (
-        <p className="discreto pequeno">Só quem cuida dos ajustes do workspace muda as regras.</p>
-      )}
+      <h2>{t('library.brain.rules')}</h2>
+      <p className="discreto">{t('library.rules.hint')}</p>
+      {!podeMudar && <p className="discreto pequeno">{t('library.rules.adminOnly')}</p>}
       {erro && (
         <p className="erro-texto" role="alert">
           {erro}
         </p>
       )}
 
-      <h3>Modelos</h3>
+      <h3>{t('library.rules.templates')}</h3>
       <div className="cerebro-modelos">
         {Object.entries(MODELOS_CEREBRO).map(([k, m]) => {
           const ja = regras.modelos.includes(k)
@@ -144,19 +141,19 @@ export function Regras({
                 <span className="espaco" />
                 {ja ? (
                   <Etiqueta papel="pronto" icone="ok">
-                    aplicado
+                    {t('library.rules.applied')}
                   </Etiqueta>
                 ) : (
                   <Botao pequeno tipo="secundario" disabled={!podeMudar} onClick={() => aplica(k)}>
-                    Aplicar
+                    {t('library.rules.apply')}
                   </Botao>
                 )}
               </div>
               <p className="discreto pequeno">{m.descricao}</p>
               <div className="filtros">
-                {m.tipos.map((t) => (
-                  <span key={t.id} className="pilula pequena">
-                    <Ponto cor={t.cor} /> {t.nome}
+                {m.tipos.map((tp) => (
+                  <span key={tp.id} className="pilula pequena">
+                    <Ponto cor={tp.cor} /> {tp.nome}
                   </span>
                 ))}
               </div>
@@ -165,49 +162,59 @@ export function Regras({
         })}
       </div>
 
-      <h3>Tipos de nota</h3>
+      <h3>{t('library.rules.types')}</h3>
       <ul className="cerebro-tipos">
-        {regras.tipos.map((t) => (
-          <li key={t.id}>
+        {regras.tipos.map((tp) => (
+          <li key={tp.id}>
             <div className="cerebro-tipo-nome">
-              <Ponto cor={t.cor} />
+              <Ponto cor={tp.cor} />
               <span>
-                <b>{t.nome}</b>
+                <b>{tp.nome}</b>
                 <span className="discreto pequeno">
                   {' '}
-                  · {usados(t.id)} {usados(t.id) === 1 ? 'nota' : 'notas'}
-                  {t.secoes.length > 0 && ` · ${t.secoes.length} seções`}
+                  ·{' '}
+                  {usados(tp.id) === 1
+                    ? t('library.rules.notes.one', { n: usados(tp.id) })
+                    : t('library.rules.notes.other', { n: usados(tp.id) })}
+                  {tp.secoes.length > 0 &&
+                    ` · ${
+                      tp.secoes.length === 1
+                        ? t('library.rules.sections.one', { n: tp.secoes.length })
+                        : t('library.rules.sections.other', { n: tp.secoes.length })
+                    }`}
                 </span>
                 <br />
-                <span className="discreto pequeno">{t.descricao}</span>
+                <span className="discreto pequeno">{tp.descricao}</span>
               </span>
             </div>
             <div className="cerebro-tipo-controles">
               <Segmentado
-                rotulo={`Quem escreve ${t.nome}`}
-                valor={t.escrita}
-                muda={(v) => podeMudar && mudaTipo(t.id, { escrita: v })}
+                rotulo={t('library.rules.whoWrites', { name: tp.nome })}
+                valor={tp.escrita}
+                muda={(v) => podeMudar && mudaTipo(tp.id, { escrita: v })}
                 opcoes={[
-                  { valor: 'livre', texto: 'Agente escreve' },
-                  { valor: 'revisao', texto: 'Agente propõe' },
-                  { valor: 'pessoas', texto: 'Só pessoas' },
+                  { valor: 'livre', texto: t('library.rules.agentWrites') },
+                  { valor: 'revisao', texto: t('library.rules.agentProposes') },
+                  { valor: 'pessoas', texto: t('library.rules.onlyPeople') },
                 ]}
               />
               <Escolha
-                valor={t.revisarDias === null ? 'nunca' : String(t.revisarDias)}
-                opcoes={PRAZOS}
-                muda={(v) => mudaTipo(t.id, { revisarDias: v === 'nunca' ? null : Number(v) })}
-                rotulo={`Revisão de ${t.nome}`}
+                valor={tp.revisarDias === null ? 'nunca' : String(tp.revisarDias)}
+                opcoes={prazos}
+                muda={(v) => mudaTipo(tp.id, { revisarDias: v === 'nunca' ? null : Number(v) })}
+                rotulo={t('library.rules.reviewOf', { name: tp.nome })}
                 tamanho="p"
                 desativado={!podeMudar}
               />
               <button
                 type="button"
                 className="botao-icone"
-                aria-label={`Tirar o tipo ${t.nome}`}
-                title={usados(t.id) ? 'As notas deste tipo viram “Nota”' : 'Tirar o tipo'}
+                aria-label={t('library.rules.removeType', { name: tp.nome })}
+                title={
+                  usados(tp.id) ? t('library.rules.removeTypeNotes') : t('library.rules.removeTypeTitle')
+                }
                 disabled={!podeMudar}
-                onClick={() => salva({ tipos: regras.tipos.filter((x) => x.id !== t.id) })}
+                onClick={() => salva({ tipos: regras.tipos.filter((x) => x.id !== tp.id) })}
               >
                 <Icone nome="x" tamanho={14} />
               </button>
@@ -226,74 +233,65 @@ export function Regras({
           <input
             value={novo}
             onChange={(e) => setNovo(e.target.value)}
-            placeholder="Novo tipo, ex.: Fornecedor"
+            placeholder={t('library.rules.newType')}
             maxLength={40}
           />
           <Botao pequeno tipo="secundario" type="submit" disabled={!novo.trim()}>
-            Criar tipo
+            {t('library.rules.createType')}
           </Botao>
         </form>
       )}
 
-      <h3>Os agentes</h3>
+      <h3>{t('library.rules.agents')}</h3>
       <div className="cerebro-interruptores">
         <div className="linha">
           <span>
-            <b>Buscar antes de agir</b>
+            <b>{t('library.rules.searchFirst')}</b>
             <br />
-            <span className="discreto pequeno">
-              Num assunto do time, o agente procura no cérebro antes de perguntar.
-            </span>
+            <span className="discreto pequeno">{t('library.rules.searchFirstHint')}</span>
           </span>
           <span className="espaco" />
           <Interruptor
-            rotulo="Buscar antes de agir"
+            rotulo={t('library.rules.searchFirst')}
             ligado={regras.lerAntes}
             muda={(v) => podeMudar && salva({ lerAntes: v })}
           />
         </div>
         <div className="linha">
           <span>
-            <b>Registrar depois de concluir</b>
+            <b>{t('library.rules.recordAfter')}</b>
             <br />
-            <span className="discreto pequeno">
-              Decisões, lições e regras que valem para o time viram nota (ou sugestão, conforme o tipo).
-            </span>
+            <span className="discreto pequeno">{t('library.rules.recordAfterHint')}</span>
           </span>
           <span className="espaco" />
           <Interruptor
-            rotulo="Registrar depois de concluir"
+            rotulo={t('library.rules.recordAfter')}
             ligado={regras.escreverDepois}
             muda={(v) => podeMudar && salva({ escreverDepois: v })}
           />
         </div>
         <div className="linha">
           <span>
-            <b>Quanto cada leitura traz</b>
+            <b>{t('library.rules.readSize')}</b>
             <br />
-            <span className="discreto pequeno">
-              Busca e leitura param aqui; o agente pede uma seção específica se precisar de mais.
-            </span>
+            <span className="discreto pequeno">{t('library.rules.readSizeHint')}</span>
           </span>
           <span className="espaco" />
           <Segmentado
-            rotulo="Tamanho de cada leitura"
+            rotulo={t('library.rules.readSizeLabel')}
             valor={String(regras.orcamento)}
             muda={(v) => podeMudar && salva({ orcamento: Number(v) })}
             opcoes={[
-              { valor: '2000', texto: '≈ 500 tokens' },
-              { valor: '6000', texto: '≈ 1.500' },
-              { valor: '12000', texto: '≈ 3.000' },
+              { valor: '2000', texto: t('library.rules.read.small') },
+              { valor: '6000', texto: t('library.rules.read.medium') },
+              { valor: '12000', texto: t('library.rules.read.large') },
             ]}
           />
         </div>
       </div>
 
-      <h3>O que nunca entra</h3>
-      <p className="discreto pequeno">
-        Senhas, chaves de API, tokens, chaves privadas, CPF e cartões já são barrados para todo mundo,
-        inclusive para os agentes. Acrescente palavras e assuntos do seu time, uma por linha.
-      </p>
+      <h3>{t('library.rules.never')}</h3>
+      <p className="discreto pequeno">{t('library.rules.neverHint')}</p>
       <textarea
         className="cerebro-proibidas"
         rows={4}
@@ -311,21 +309,18 @@ export function Regras({
           ].slice(0, 100)
           if (lista.join('\n') !== regras.nuncaGuardar.join('\n')) salva({ nuncaGuardar: lista })
         }}
-        placeholder={'salário\nprocesso trabalhista'}
-        aria-label="Palavras que nunca entram no cérebro"
+        placeholder={t('library.rules.neverPlaceholder')}
+        aria-label={t('library.rules.neverLabel')}
       />
 
-      <h3>Levar e trazer</h3>
-      <p className="discreto pequeno">
-        Uma pasta de Markdown com uma subpasta por tipo e o resumo no cabeçalho: abre no Obsidian, num
-        repositório git ou em qualquer editor.
-      </p>
+      <h3>{t('library.rules.transfer')}</h3>
+      <p className="discreto pequeno">{t('library.rules.transferHint')}</p>
       <div className="linha">
         <Botao pequeno tipo="secundario" icone="download" onClick={exporta}>
-          Exportar (.zip)
+          {t('library.rules.export')}
         </Botao>
         <Botao pequeno tipo="secundario" disabled={!podeImportar} onClick={() => arquivos.current?.click()}>
-          Importar arquivos .md
+          {t('library.rules.importFiles')}
         </Botao>
         <Botao
           pequeno
@@ -334,7 +329,7 @@ export function Regras({
           disabled={!podeImportar}
           onClick={() => pasta.current?.click()}
         >
-          Importar uma pasta
+          {t('library.rules.importFolder')}
         </Botao>
         <input
           ref={arquivos}

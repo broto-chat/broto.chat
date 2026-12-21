@@ -11,6 +11,7 @@ import {
 import { type MouseEvent, useState } from 'react'
 import { api } from '../../../cliente/api'
 import { useEstado } from '../../../cliente/store'
+import { useT } from '../../../comum/i18n'
 import { Botao, Etiqueta, quando } from '../../../primitivas/base'
 import { Icone } from '../../../primitivas/Icone'
 import { Texto } from '../../../primitivas/Texto'
@@ -32,6 +33,7 @@ export function Leitura({
   abre: (p: PaginaWiki | Vista | null) => void
   edita: () => void
 }) {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const painel = useEstado((e) => e.painel)
   const [apagar, setApagar] = useState(false)
@@ -70,7 +72,7 @@ export function Leitura({
         <div className="linha">
           <ChipTipo tipo={tipo} />
           {setor && <span className="pilula pequena">{setor.nome}</span>}
-          {nota.estado === 'arquivada' && <Etiqueta papel="neutro">arquivada</Etiqueta>}
+          {nota.estado === 'arquivada' && <Etiqueta papel="neutro">{t('library.reading.archived')}</Etiqueta>}
         </div>
         <div className="linha">
           <h2>{nota.titulo}</h2>
@@ -79,8 +81,8 @@ export function Leitura({
             type="button"
             className={`botao-icone ${nota.fixada ? 'ativo' : ''}`}
             aria-pressed={nota.fixada}
-            aria-label={nota.fixada ? 'Desafixar' : 'Fixar: os agentes sempre veem o resumo'}
-            title={nota.fixada ? 'Desafixar' : 'Fixar: os agentes sempre veem o resumo'}
+            aria-label={nota.fixada ? t('library.reading.unpin') : t('library.reading.pin')}
+            title={nota.fixada ? t('library.reading.unpin') : t('library.reading.pin')}
             onClick={() => age(() => api.mudaPagina(ws, nota.id, { fixada: !nota.fixada }))}
           >
             <Icone nome="fixar" tamanho={15} />
@@ -89,32 +91,30 @@ export function Leitura({
             type="button"
             className={`botao-icone ${nota.sempre ? 'ativo' : ''}`}
             aria-pressed={nota.sempre}
-            aria-label={
-              nota.sempre ? 'Tirar das regras do time' : 'Regra do time: todo agente lê a nota inteira'
-            }
-            title={nota.sempre ? 'Tirar das regras do time' : 'Regra do time: todo agente lê a nota inteira'}
+            aria-label={nota.sempre ? t('library.reading.unrule') : t('library.reading.rule')}
+            title={nota.sempre ? t('library.reading.unrule') : t('library.reading.rule')}
             onClick={() => age(() => api.mudaPagina(ws, nota.id, { sempre: !nota.sempre }))}
           >
             <Icone nome="regras" tamanho={15} />
           </button>
           <Botao pequeno tipo="secundario" icone="lapis" onClick={edita}>
-            Editar
+            {t('library.reading.edit')}
           </Botao>
         </div>
         {nota.resumo ? (
           <p className="cerebro-resumo">{nota.resumo}</p>
         ) : (
-          <p className="cerebro-resumo falta">Sem resumo: no índice dos agentes aparece só o endereço.</p>
+          <p className="cerebro-resumo falta">{t('library.reading.noSummary')}</p>
         )}
         <p className="discreto pequeno cerebro-meta">
           <code>{nota.slug}</code>
           <span>
-            editada por {editor?.nome ?? '?'} {quando(nota.atualizadoEm)}
+            {t('library.reading.editedBy', { name: editor?.nome ?? '?', when: quando(nota.atualizadoEm) })}
           </span>
-          <span title="Quanto custa um agente ler esta nota inteira">{tokens(tokensDe(nota.corpo))}</span>
-          {nota.tags.map((t) => (
-            <span key={t} className="cerebro-tag">
-              #{t}
+          <span title={t('library.reading.cost')}>{tokens(tokensDe(nota.corpo))}</span>
+          {nota.tags.map((tag) => (
+            <span key={tag} className="cerebro-tag">
+              #{tag}
             </span>
           ))}
         </p>
@@ -123,11 +123,11 @@ export function Leitura({
       {nota.estado === 'sugerida' && (
         <Aviso icone="ia" papel="ia">
           <span>
-            <b>{autor(nota.autorTipo, nota.autorId)?.nome ?? 'Um agente'}</b> sugeriu esta nota. Ela só entra
-            no cérebro quando alguém aceitar.
+            <b>{autor(nota.autorTipo, nota.autorId)?.nome ?? t('library.review.anAgent')}</b>{' '}
+            {t('library.reading.suggested')}
           </span>
           <Botao pequeno tipo="principal" onClick={() => age(() => api.revisaNota(ws, nota.id, 'aceitar'))}>
-            Aceitar
+            {t('library.review.accept')}
           </Botao>
           <Botao
             pequeno
@@ -139,7 +139,7 @@ export function Leitura({
               })
             }
           >
-            Descartar
+            {t('library.review.discard')}
           </Botao>
         </Aviso>
       )}
@@ -147,14 +147,17 @@ export function Leitura({
       {vencida && (
         <Aviso icone="relogio" papel="atencao">
           <span>
-            Revisada há {diasDesde} dias ({tipo.nome.toLowerCase()} vence a cada {tipo.revisarDias}). Ainda
-            vale?
+            {t('library.reading.overdue', {
+              days: diasDesde,
+              type: tipo.nome.toLowerCase(),
+              n: tipo.revisarDias ?? 0,
+            })}
           </span>
           <Botao pequeno tipo="secundario" onClick={() => age(() => api.confirmaNota(ws, nota.id))}>
-            Ainda vale
+            {t('library.reading.stillValid')}
           </Botao>
           <Botao pequeno tipo="fantasma" onClick={edita}>
-            Atualizar
+            {t('library.reading.update')}
           </Botao>
         </Aviso>
       )}
@@ -162,8 +165,10 @@ export function Leitura({
         <Aviso icone="regras" papel={foraDoTeto ? 'atencao' : 'ia'}>
           <span>
             {foraDoTeto
-              ? `As regras do time passam de ${fmt.format(Math.ceil(LIMITE_SEMPRE / 4))} tokens. Esta não cabe: os agentes só veem o endereço dela. Encurte as regras ou tire alguma.`
-              : `Regra do time: todo agente ${setor ? `de ${setor.nome}` : 'do time'} lê esta nota inteira em todo trabalho. Mudança de um agente espera o seu ok.`}
+              ? t('library.reading.overBudget', { n: fmt.format(Math.ceil(LIMITE_SEMPRE / 4)) })
+              : setor
+                ? t('library.reading.ruleSector', { sector: setor.nome })
+                : t('library.reading.ruleTeam')}
           </span>
         </Aviso>
       )}
@@ -181,7 +186,9 @@ export function Leitura({
             </span>
           ))}
           {faltam.length > 0 && (
-            <span className="falta">faltam: {faltam.map((f) => f.titulo).join(', ')}</span>
+            <span className="falta">
+              {t('library.reading.missing', { list: faltam.map((f) => f.titulo).join(', ') })}
+            </span>
           )}
         </p>
       )}
@@ -190,12 +197,12 @@ export function Leitura({
       <div className="wiki-corpo" onClick={clique}>
         {nota.corpo.trim() ? (
           <Texto
-            texto={nota.corpo.replace(/^\s*#\s+(.+)\n+/, (l, t: string) =>
-              t.trim() === nota.titulo ? '' : l,
+            texto={nota.corpo.replace(/^\s*#\s+(.+)\n+/, (l, txt: string) =>
+              txt.trim() === nota.titulo ? '' : l,
             )}
           />
         ) : (
-          <p className="discreto">Nota em branco. Clique em Editar para escrever.</p>
+          <p className="discreto">{t('library.reading.blank')}</p>
         )}
       </div>
 
@@ -203,7 +210,7 @@ export function Leitura({
         <footer className="wiki-mencoes cerebro-ligacoes">
           {saem.length > 0 && (
             <div>
-              <p className="secao-titulo">LIGA PARA</p>
+              <p className="secao-titulo">{t('library.reading.linksTo')}</p>
               <div className="filtros">
                 {saem.map((s) => {
                   const alvo = notas.find((p) => p.slug === s)
@@ -212,7 +219,7 @@ export function Leitura({
                       {alvo.titulo}
                     </button>
                   ) : (
-                    <span key={s} className="pilula quebrada" title="Nenhuma nota com este endereço">
+                    <span key={s} className="pilula quebrada" title={t('library.reading.noNote')}>
                       {s}
                     </span>
                   )
@@ -222,7 +229,7 @@ export function Leitura({
           )}
           {mencionam.length > 0 && (
             <div>
-              <p className="secao-titulo">CITADA EM</p>
+              <p className="secao-titulo">{t('library.reading.mentionedIn')}</p>
               <div className="filtros">
                 {mencionam.map((p) => (
                   <button key={p.id} type="button" className="pilula" onClick={() => abre(p)}>
@@ -237,7 +244,9 @@ export function Leitura({
       <div className="linha wiki-rodape">
         {apagar ? (
           <>
-            <span className="papel-texto-erro">Apagar "{nota.titulo}" para todo o time?</span>
+            <span className="papel-texto-erro">
+              {t('library.reading.confirmDelete', { title: nota.titulo })}
+            </span>
             <Botao
               pequeno
               tipo="perigo"
@@ -248,10 +257,10 @@ export function Leitura({
                 })
               }
             >
-              Apagar
+              {t('library.reading.delete')}
             </Botao>
             <Botao pequeno tipo="fantasma" onClick={() => setApagar(false)}>
-              Cancelar
+              {t('library.reading.cancel')}
             </Botao>
           </>
         ) : (
@@ -268,10 +277,10 @@ export function Leitura({
               }
             >
               <Icone nome="pasta" tamanho={13} />{' '}
-              {nota.estado === 'arquivada' ? 'Trazer de volta' : 'Arquivar'}
+              {nota.estado === 'arquivada' ? t('library.reading.restore') : t('library.reading.archive')}
             </button>
             <button type="button" className="link-botao pequeno discreto" onClick={() => setApagar(true)}>
-              <Icone nome="lixo" tamanho={13} /> Apagar
+              <Icone nome="lixo" tamanho={13} /> {t('library.reading.delete')}
             </button>
           </>
         )}

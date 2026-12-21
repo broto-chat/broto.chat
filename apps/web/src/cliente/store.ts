@@ -46,6 +46,13 @@ export function useEstado<T>(sel: (e: Estado) => T): T {
   )
 }
 
+export function ouveEstado(f: () => void) {
+  ouvintes.add(f)
+  return () => {
+    ouvintes.delete(f)
+  }
+}
+
 export function ouveAvisos(f: (a: Aviso) => void) {
   ouvintesAviso.add(f)
   return () => {

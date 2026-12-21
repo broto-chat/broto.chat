@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
 import { fechaWorkspace, muda, mudaPrefs, useEstado } from '../../cliente/store'
+import { useT } from '../../comum/i18n'
 import { useCarrega } from '../../ganchos/carga'
 import { Botao, Etiqueta, Interruptor, iniciais, Segmentado } from '../../primitivas/base'
 import { Escolha, HoraEscolha } from '../../primitivas/Escolha'
@@ -79,23 +80,24 @@ export function IrParaOCelular() {
 }
 
 export function Aparencia() {
+  const { t } = useT()
   const [tema, setTema] = useState<Tema>(temaSalvo())
   return (
     <section className="grupo-ajustes">
-      <h3>Aparência</h3>
+      <h3>{t('settings.appearance.title')}</h3>
       <div className="lista-ajustes">
-        <Linha titulo="Tema" texto="Escuro é o padrão. Vale só para você, neste navegador.">
+        <Linha titulo={t('settings.theme.title')} texto={t('settings.theme.hint')}>
           <Segmentado<Tema>
-            rotulo="Tema"
+            rotulo={t('settings.theme.title')}
             valor={tema}
             opcoes={[
-              { valor: 'sistema', texto: 'Sistema' },
-              { valor: 'escuro', texto: 'Escuro' },
-              { valor: 'claro', texto: 'Claro' },
+              { valor: 'sistema', texto: t('settings.theme.system') },
+              { valor: 'escuro', texto: t('settings.theme.dark') },
+              { valor: 'claro', texto: t('settings.theme.light') },
             ]}
-            muda={(t) => {
-              setTema(t)
-              salvaTema(t)
+            muda={(v) => {
+              setTema(v)
+              salvaTema(v)
             }}
           />
         </Linha>
@@ -105,6 +107,7 @@ export function Aparencia() {
 }
 
 export function ContaSecao() {
+  const { t } = useT()
   const pessoa = useEstado((e) => e.conta?.pessoa)
   const [nome, setNome] = useState(pessoa?.nome ?? '')
   const [erro, setErro] = useState('')
@@ -192,9 +195,9 @@ export function ContaSecao() {
           <Linha titulo="E-mail" texto="É como você entra.">
             <span className="discreto">{pessoa.email}</span>
           </Linha>
-          <Linha titulo="Língua dos agentes" texto="Em que língua os agentes de que você cuida respondem.">
+          <Linha titulo={t('settings.language.title')} texto={t('settings.language.hint')}>
             <Escolha<Idioma>
-              rotulo="Língua dos agentes"
+              rotulo={t('settings.language.title')}
               valor={pessoa.idioma ?? 'pt-BR'}
               opcoes={(Object.entries(IDIOMAS) as [Idioma, string][]).map(([k, v]) => ({
                 valor: k,

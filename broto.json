@@ -435,6 +435,25 @@
           "apps/mobile/expo-env.d.ts"
         ]
       }
+    },
+    {
+      "id": "texto-solto",
+      "padrao": "[^=]>[[:space:]]*([A-Za-z]|[^ -~])[^<>{}=;()]*([a-z]|[^ -~])[[:space:]]*<|^[[:space:]]+([A-Z]|[^ -~])[^<>{}=;()\"'`$]*([a-z.!?]|[^ -~])$|(titulo|texto|rotulo|title|placeholder|aria-label|alt|dica|legenda)=[\"'][^\"']*([A-Za-z]|[^ -~]){3}",
+      "arquivos": [
+        "apps/web/src/*.tsx",
+        ":!apps/web/src/comum/i18n/*",
+        ":!apps/web/src/demo/*",
+        ":!*.test.tsx"
+      ],
+      "mensagem": "Texto de tela só pelo catálogo: adicione a chave em apps/web/src/comum/i18n/catalogos/en/<área>.ts e em pt-BR/<área>.ts e use t('chave') de useT(). Nada de texto direto no JSX.",
+      "exemplos": {
+        "casa": ["<h3>Appearance</h3>", "        Save", "<Linha titulo=\"Theme\" texto=\"x\">"],
+        "naoCasa": [
+          "<h3>{t('settings.appearance.title')}</h3>",
+          "useState<Tema>(temaSalvo())",
+          "const f = (a: number) => a < 3"
+        ]
+      }
     }
   ],
   "mapa": "docs/mapa-de-funcoes.json",

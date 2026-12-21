@@ -6,8 +6,8 @@ import './entrada.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './casca/App'
+import { ligaIdiomaAoStore } from './casca/idiomaNoStore'
 import { ligaMascoteAoStore } from './casca/mascoteNoStore'
-import { ligaIdiomaAoStore } from './comum/i18n'
 import { aplicaTema, temaSalvo } from './primitivas/tema'
 
 aplicaTema(temaSalvo())

@@ -1,7 +1,7 @@
 import { criaTradutor, type Idioma, idiomaDaTela, type Parametros, primeiroIdiomaDaTela } from '@broto/tipos'
-import { ouveEstado, pega, useEstado } from '../../cliente/store'
-import { en } from './catalogos/en'
-import { ptBR } from './catalogos/pt-BR'
+import { pega, useEstado } from '../cliente/store'
+import { en } from './i18n/catalogos/en'
+import { ptBR } from './i18n/catalogos/pt-BR'
 
 export type Chave = keyof typeof en
 
@@ -30,10 +30,4 @@ export function t(chave: Chave, parametros?: Parametros) {
 export function useT() {
   const idioma = useEstado((e) => e.conta?.pessoa?.idioma)
   return tradutorDe(escolhido(idioma))
-}
-
-export function ligaIdiomaAoStore() {
-  const aplica = () => document.documentElement.setAttribute('lang', idiomaAtual())
-  aplica()
-  ouveEstado(aplica)
 }

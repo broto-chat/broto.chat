@@ -438,7 +438,7 @@
     },
     {
       "id": "texto-solto",
-      "padrao": "[^=]>[[:space:]]*[[:alpha:]][^<>{}=;()]*[[:lower:]][[:space:]]*<|^[[:space:]]+[[:upper:]][[:alpha:] ,.'!?:-]*[[:lower:].!?]$|(titulo|texto|rotulo|title|placeholder|aria-label|alt|dica|legenda)=[\"'][^\"']*[[:alpha:]]{3}",
+      "padrao": "[^=]>[[:space:]]*([A-Za-z]|[^ -~])[^<>{}=;()]*([a-z]|[^ -~])[[:space:]]*<|^[[:space:]]+([A-Z]|[^ -~])[^<>{}=;()\"'`$]*([a-z.!?]|[^ -~])$|(titulo|texto|rotulo|title|placeholder|aria-label|alt|dica|legenda)=[\"'][^\"']*([A-Za-z]|[^ -~]){3}",
       "arquivos": [
         "apps/web/src/*.tsx",
         ":!apps/web/src/comum/i18n/*",

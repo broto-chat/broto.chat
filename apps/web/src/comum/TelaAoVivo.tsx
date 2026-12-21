@@ -2,8 +2,10 @@ import { useRef } from 'react'
 import { api } from '../cliente/api'
 import { useEstado } from '../cliente/store'
 import { useTelaVnc } from '../ganchos/telaRemota'
+import { useT } from './i18n'
 
 const DEMO = import.meta.env.VITE_ROTA === 'memoria'
+const DEMO_ENDERECO = 'app.linear.app/broto/issues'
 
 export function TelaAoVivo({
   maquinaId,
@@ -16,6 +18,7 @@ export function TelaAoVivo({
   assumir: boolean
   aoCair?: (motivo: string) => void
 }) {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const caixa = useRef<HTMLDivElement>(null)
   const estado = useTelaVnc(caixa, {
@@ -31,10 +34,10 @@ export function TelaAoVivo({
         <div className="tela-aviso" role="status" aria-live="polite">
           {estado === 'ligando' ? (
             <>
-              <span className="girando" aria-hidden="true" /> Ligando a tela…
+              <span className="girando" aria-hidden="true" /> {t('common.liveScreen.starting')}
             </>
           ) : (
-            'A tela não está disponível agora.'
+            t('common.liveScreen.unavailable')
           )}
         </div>
       )}
@@ -50,7 +53,7 @@ function TelaDemo() {
           <i />
           <i />
           <i />
-          <span>app.linear.app/broto/issues</span>
+          <span>{DEMO_ENDERECO}</span>
         </div>
         <div className="tela-demo-corpo">
           <div className="tela-demo-lado">

@@ -5,8 +5,10 @@ import { useEstado } from '../cliente/store'
 import { useCarrega } from '../ganchos/carga'
 import { Botao, Vazio } from '../primitivas/base'
 import { Icone } from '../primitivas/Icone'
+import { useT } from './i18n'
 
 export function ComputadorAba({ agente }: { agente: Ag }) {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const [pasta, setPasta] = useState('.')
   const [itens, setItens] = useState<Arquivo[] | null>(null)
@@ -22,7 +24,8 @@ export function ComputadorAba({ agente }: { agente: Ag }) {
     <section className="cartao">
       <div className="cartao-topo">
         <h2>
-          <Icone nome="computador" tamanho={18} className="inline" /> Pasta de {agente.nome}
+          <Icone nome="computador" tamanho={18} className="inline" />{' '}
+          {t('common.computer.folder', { name: agente.nome })}
           {pasta !== '.' && <span className="discreto"> / {pasta}</span>}
         </h2>
         {pasta !== '.' && (
@@ -31,19 +34,17 @@ export function ComputadorAba({ agente }: { agente: Ag }) {
             icone="esquerda"
             onClick={() => setPasta(pasta.split('/').slice(0, -1).join('/') || '.')}
           >
-            Voltar
+            {t('common.computer.back')}
           </Botao>
         )}
       </div>
-      <p className="discreto">
-        Tudo o que {agente.nome} cria fica aqui, na sua máquina. Só ele mexe nesta pasta.
-      </p>
+      <p className="discreto">{t('common.computer.note', { name: agente.nome })}</p>
       {itens === null ? (
-        <p className="discreto">Abrindo…</p>
+        <p className="discreto">{t('common.computer.opening')}</p>
       ) : itens.length === 0 ? (
         <Vazio
-          titulo="Pasta vazia"
-          texto={`Peça a ${agente.nome} um documento e ele aparece aqui.`}
+          titulo={t('common.computer.emptyTitle')}
+          texto={t('common.computer.emptyText', { name: agente.nome })}
           estado="parado"
         />
       ) : (

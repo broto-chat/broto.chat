@@ -1,3 +1,5 @@
+import { traduz } from '@broto/tipos'
+
 export const TAXA_DITADO = 16000
 
 export function codificaWav(amostras: Float32Array, taxa: number): Uint8Array<ArrayBuffer> {
@@ -29,7 +31,7 @@ export function codificaWav(amostras: Float32Array, taxa: number): Uint8Array<Ar
 export async function paraWav(audio: Blob): Promise<Uint8Array<ArrayBuffer>> {
   const bruto = await audio.arrayBuffer()
   const decodificado = await new OfflineAudioContext(1, 1, TAXA_DITADO).decodeAudioData(bruto).catch(() => {
-    throw new Error('Não deu para ler o áudio gravado. Grave de novo.')
+    throw new Error(traduz('ui.audio.unreadable'))
   })
   const ctx = new OfflineAudioContext(
     1,

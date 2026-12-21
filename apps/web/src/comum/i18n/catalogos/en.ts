@@ -26,6 +26,11 @@ import { ajustesTime } from './en/ajustesTime'
 import { ajustesUsoSecao } from './en/ajustesUsoSecao'
 import { ajustesVisaoGeral } from './en/ajustesVisaoGeral'
 import { biblioteca } from './en/biblioteca'
+import { casca } from './en/casca'
+import { cliente } from './en/cliente'
+import { comum } from './en/comum'
+import { primitivas } from './en/primitivas'
+import { reunioes } from './en/reunioes'
 import { trabalho } from './en/trabalho'
 
 export const en = {
@@ -58,4 +63,9 @@ export const en = {
   ...ajustesExemplos,
   ...biblioteca,
   ...trabalho,
+  ...casca,
+  ...cliente,
+  ...comum,
+  ...primitivas,
+  ...reunioes,
 } as const

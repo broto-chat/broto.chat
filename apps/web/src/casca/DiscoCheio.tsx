@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { type EstadoDisco, EVENTO_DISCO_CHEIO } from '../cliente/api'
+import { idiomaAtual, useT } from '../comum/i18n'
 import { useAvisos } from '../ganchos/avisos'
 import { useCarrega } from '../ganchos/carga'
 import { useEvento } from '../ganchos/evento'
 import { useIntervalo } from '../ganchos/tempo'
 
-const emGb = (b: number) => `${(b / 1024 ** 3).toFixed(1).replace('.', ',')} GB`
+const emGb = (b: number) =>
+  `${(b / 1024 ** 3).toLocaleString(idiomaAtual(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} GB`
 
 async function confere(): Promise<boolean | null> {
   try {
@@ -54,21 +56,18 @@ export function DiscoCheio() {
 }
 
 export function CartaoDiscoCheio({ disco, conferir }: { disco: EstadoDisco; conferir: () => void }) {
+  const { t } = useT()
   return (
     <div className="disco-cheio" role="alertdialog" aria-modal="true" aria-labelledby="disco-cheio-titulo">
       <div className="disco-cheio-cartao">
-        <h2 id="disco-cheio-titulo">O disco do servidor está cheio</h2>
+        <h2 id="disco-cheio-titulo">{t('shell.disk.full.title')}</h2>
         <p>
-          {disco.livre !== null ? `Restam ${emGb(disco.livre)} livres. ` : ''}
-          Os agentes pararam para nada ser gravado pela metade, e o broto não aceita mudanças até liberar
-          espaço. Nada se perdeu: o trabalho espera na fila.
+          {disco.livre !== null ? `${t('shell.disk.full.left', { free: emGb(disco.livre) })} ` : ''}
+          {t('shell.disk.full.text')}
         </p>
-        <p>
-          Libere espaço no computador que roda o broto.chat. Com {emGb(disco.destravaCom ?? 3 * 1024 ** 3)}{' '}
-          livres, os agentes voltam sozinhos de onde pararam.
-        </p>
+        <p>{t('shell.disk.full.free', { free: emGb(disco.destravaCom ?? 3 * 1024 ** 3) })}</p>
         <button type="button" className="botao botao-secundario" onClick={conferir}>
-          Conferir de novo
+          {t('shell.disk.full.check')}
         </button>
       </div>
     </div>

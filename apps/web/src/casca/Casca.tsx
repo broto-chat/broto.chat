@@ -4,6 +4,7 @@ import { rascunhos } from '../cliente/rascunhoNoAparelho'
 import { casa, rotaPeloHash, vai } from '../cliente/rota'
 import { fechaWorkspace, muda, useEstado } from '../cliente/store'
 import { entregasNovas, naoVistos, pedeVoce } from '../comum/contagemDaCaixa'
+import { useT } from '../comum/i18n'
 import { ModeloAgente } from '../comum/Modelo'
 import { FUNCOES } from '../funcoes/indice'
 import { useMidia } from '../ganchos/dom'
@@ -32,6 +33,7 @@ const NA_CASCA = FUNCOES.flatMap((f) => (f.useNaCasca ? [f.useNaCasca] : []))
 const appDoComputador = () => (window as unknown as { brotoApp?: { marca(n: number): void } }).brotoApp
 
 export function Casca({ caminho }: { caminho: string }) {
+  const { t, plural } = useT()
   const painel = useEstado((e) => e.painel)
   const conta = useEstado((e) => e.conta)
   const execucoes = useEstado((e) => e.execucoes)
@@ -170,8 +172,8 @@ export function Casca({ caminho }: { caminho: string }) {
         <button
           type="button"
           className="topo-botao so-largo"
-          aria-label={compacta ? 'Mostrar a lista' : 'Recolher a lista'}
-          title={`${compacta ? 'Mostrar' : 'Recolher'} a lista (⌘B)`}
+          aria-label={compacta ? t('shell.top.showList') : t('shell.top.hideList')}
+          title={compacta ? t('shell.top.showListKey') : t('shell.top.hideListKey')}
           onClick={() => setCompacta((v) => !v)}
           disabled={!comLista}
         >
@@ -180,8 +182,8 @@ export function Casca({ caminho }: { caminho: string }) {
         <button
           type="button"
           className="topo-botao so-largo"
-          aria-label="Voltar"
-          title="Voltar"
+          aria-label={t('shell.top.back')}
+          title={t('shell.top.back')}
           onClick={() => history.back()}
         >
           <Icone nome="esquerda" tamanho={16} />
@@ -189,13 +191,13 @@ export function Casca({ caminho }: { caminho: string }) {
         <button
           type="button"
           className="topo-botao so-largo"
-          aria-label="Avançar"
-          title="Avançar"
+          aria-label={t('shell.top.forward')}
+          title={t('shell.top.forward')}
           onClick={() => history.forward()}
         >
           <Icone nome="direita" tamanho={16} />
         </button>
-        <nav className="abas-topo" aria-label="Abas">
+        <nav className="abas-topo" aria-label={t('shell.top.tabs')}>
           {abas
             .map((id) => painel.conversas.find((c) => c.id === id))
             .filter((c) => c !== undefined)
@@ -225,7 +227,7 @@ export function Casca({ caminho }: { caminho: string }) {
                   <button
                     type="button"
                     className="aba-topo-fecha"
-                    aria-label={`Fechar a aba ${a?.nome ?? c.nome}`}
+                    aria-label={t('shell.top.closeTab', { name: a?.nome ?? c.nome })}
                     onClick={() => fechaAba(c.id)}
                   >
                     <Icone nome="x" tamanho={12} />
@@ -236,8 +238,8 @@ export function Casca({ caminho }: { caminho: string }) {
           <button
             type="button"
             className="topo-botao"
-            aria-label="Abrir outra conversa"
-            title="Abrir outra conversa (⌘K)"
+            aria-label={t('shell.top.openChat')}
+            title={t('shell.top.openChatKey')}
             onClick={() => setBusca(true)}
           >
             <Icone nome="mais" tamanho={16} />
@@ -247,7 +249,7 @@ export function Casca({ caminho }: { caminho: string }) {
         {pagina !== 'conversa' && (
           <button type="button" className="busca-topo so-largo" onClick={() => setBusca(true)}>
             <Icone nome="busca" tamanho={14} />
-            Buscar ou pedir
+            {t('shell.top.searchOrAsk')}
             <kbd>⌘K</kbd>
           </button>
         )}
@@ -256,9 +258,9 @@ export function Casca({ caminho }: { caminho: string }) {
           <button
             type="button"
             className={`topo-botao ${painelAberto ? 'ativo' : ''}`}
-            aria-label={painelAberto ? 'Fechar o painel' : 'Abrir o painel'}
+            aria-label={painelAberto ? t('shell.top.closePanel') : t('shell.top.openPanel')}
             aria-pressed={painelAberto}
-            title={`${painelAberto ? 'Fechar' : 'Abrir'} o painel (⌘.)`}
+            title={painelAberto ? t('shell.top.closePanelKey') : t('shell.top.openPanelKey')}
             onClick={() => setPainelAberto((v) => !v)}
           >
             <Icone nome="painel" tamanho={17} />
@@ -266,10 +268,10 @@ export function Casca({ caminho }: { caminho: string }) {
         )}
       </header>
 
-      <nav className="app-trilho" aria-label="Páginas">
+      <nav className="app-trilho" aria-label={t('shell.rail.pages')}>
         <ItemTrilho
           icone="conversa"
-          rotulo="Conversas"
+          rotulo={t('shell.rail.chats')}
           ativo={pagina === 'conversa' || listaCelular}
           onClick={() => {
             if (!largoAgora()) {
@@ -280,15 +282,15 @@ export function Casca({ caminho }: { caminho: string }) {
         />
         <ItemTrilho
           icone="inicio"
-          rotulo="Início"
-          titulo="Início e caixa de entrada"
+          rotulo={t('shell.rail.home')}
+          titulo={t('shell.rail.homeTitle')}
           ativo={pagina === 'inicio' && !listaCelular}
           onClick={() => ir('')}
         />
         <ItemTrilho
           icone="caixa"
-          rotulo="Caixa"
-          titulo="Caixa de entrada: o que espera você, menções, diretas e threads"
+          rotulo={t('shell.rail.inbox')}
+          titulo={t('shell.rail.inboxTitle')}
           ativo={pagina === 'caixa' && !listaCelular}
           contador={pede}
           vivo={caixaNova}
@@ -296,31 +298,31 @@ export function Casca({ caminho }: { caminho: string }) {
         />
         <ItemTrilho
           icone="tarefas"
-          rotulo="Trabalho"
-          titulo="Tarefas e rotinas"
+          rotulo={t('shell.rail.work')}
+          titulo={t('shell.rail.workTitle')}
           ativo={pagina === 'trabalho' && !listaCelular}
           vivo={rodando}
           onClick={() => ir('/trabalho')}
         />
         <ItemTrilho
           icone="mic"
-          rotulo="Reuniões"
-          titulo="Reuniões: grave, transcreva e resuma as suas chamadas"
+          rotulo={t('meetings.title')}
+          titulo={t('shell.rail.meetingsTitle')}
           ativo={pagina === 'reunioes' && !listaCelular}
           onClick={() => ir('/reunioes')}
           so="largo"
         />
         <ItemTrilho
           icone="pessoas"
-          rotulo="Equipe"
-          titulo="Equipe: agentes, pessoas, setores e governança"
+          rotulo={t('shell.rail.team')}
+          titulo={t('shell.rail.teamTitle')}
           ativo={(pagina === 'agentes' || pagina === 'equipe') && !listaCelular}
           onClick={() => ir('/equipe')}
         />
         <ItemTrilho
           icone="biblioteca"
-          rotulo="Biblioteca"
-          titulo="Arquivos, habilidades e cérebro"
+          rotulo={t('shell.rail.library')}
+          titulo={t('shell.rail.libraryTitle')}
           ativo={pagina === 'biblioteca'}
           vivo={bibliotecaNova}
           onClick={() => ir('/biblioteca')}
@@ -333,8 +335,8 @@ export function Casca({ caminho }: { caminho: string }) {
                 key={a.id}
                 type="button"
                 className={`trilho-agente trilho-item-sem-fundo ${pedeOk.has(a.id) ? 'esperando' : ''}`}
-                aria-label={`${a.nome}: ${pedeOk.has(a.id) ? 'esperando você' : a.atividade || 'trabalhando'}`}
-                data-dica={`${a.nome} · ${pedeOk.has(a.id) ? 'esperando você' : a.atividade || 'trabalhando'}`}
+                aria-label={`${a.nome}: ${pedeOk.has(a.id) ? t('shell.rail.waitingYou') : a.atividade || t('shell.rail.working')}`}
+                data-dica={`${a.nome} · ${pedeOk.has(a.id) ? t('shell.rail.waitingYou') : a.atividade || t('shell.rail.working')}`}
                 onClick={async () => {
                   const c =
                     painel.conversas.find((x) => x.tipo === 'direta' && x.agenteId === a.id) ??
@@ -350,8 +352,8 @@ export function Casca({ caminho }: { caminho: string }) {
         <span className="trilho-espaco" />
         <ItemTrilho
           icone="ajustes"
-          rotulo="Ajustes"
-          titulo="Configurações"
+          rotulo={t('shell.rail.settings')}
+          titulo={t('shell.rail.settingsTitle')}
           ativo={pagina === 'ajustes'}
           onClick={() => ir('/ajustes')}
           so="largo"
@@ -360,7 +362,7 @@ export function Casca({ caminho }: { caminho: string }) {
           <button
             type="button"
             className="trilho-time"
-            aria-label={`${painel.workspace.nome} e sua conta`}
+            aria-label={t('shell.rail.teamAndAccount', { name: painel.workspace.nome })}
             aria-expanded={menuConta}
             data-dica={painel.workspace.nome}
             onClick={() => setMenuConta((v) => !v)}
@@ -375,10 +377,10 @@ export function Casca({ caminho }: { caminho: string }) {
               estado={estadoTime}
               resumo={
                 pede
-                  ? `${pede} ${pede === 1 ? 'coisa espera' : 'coisas esperam'} você`
+                  ? plural('shell.rail.waitingCount', pede)
                   : rodando
-                    ? 'O time está trabalhando'
-                    : 'Tudo em dia'
+                    ? t('shell.rail.teamWorking')
+                    : t('shell.rail.allCaughtUp')
               }
               atalhos={() => setAtalhos(true)}
             />
@@ -387,12 +389,12 @@ export function Casca({ caminho }: { caminho: string }) {
         <button
           type="button"
           className={`trilho-item so-celular ${maisAberto ? 'ativo' : ''}`}
-          aria-label="Mais páginas"
+          aria-label={t('shell.rail.morePages')}
           aria-expanded={maisAberto}
           onClick={() => setMaisAberto((v) => !v)}
         >
           <Icone nome="pontos" tamanho={19} />
-          <span className="trilho-rotulo">Mais</span>
+          <span className="trilho-rotulo">{t('shell.rail.more')}</span>
           {bibliotecaNova && <span className="trilho-vivo" />}
         </button>
       </nav>
@@ -403,13 +405,13 @@ export function Casca({ caminho }: { caminho: string }) {
           onClick={() => setMaisAberto(false)}
           onKeyDown={(e) => e.key === 'Escape' && setMaisAberto(false)}
         >
-          <nav className="menu-mais" aria-label="Mais páginas">
+          <nav className="menu-mais" aria-label={t('shell.rail.morePages')}>
             {(
               [
-                ['mic', 'Reuniões', '/reunioes'],
-                ['biblioteca', 'Biblioteca', '/biblioteca'],
-                ['ajustes', 'Ajustes', '/ajustes'],
-                ['pessoas', 'Sua conta', '/ajustes/conta'],
+                ['mic', t('meetings.title'), '/reunioes'],
+                ['biblioteca', t('shell.rail.library'), '/biblioteca'],
+                ['ajustes', t('shell.rail.settings'), '/ajustes'],
+                ['pessoas', t('shell.account.yours'), '/ajustes/conta'],
               ] as const
             ).map(([icone, rotulo, rota]) => (
               <button
@@ -482,6 +484,7 @@ function MenuConta({
   resumo: string
   atalhos: () => void
 }) {
+  const { t } = useT()
   const painel = useEstado((e) => e.painel)
   const conta = useEstado((e) => e.conta)
   if (!painel || !conta?.pessoa) return null
@@ -513,11 +516,11 @@ function MenuConta({
           {resumo}
         </p>
         <hr />
-        {item('pessoas', 'Sua conta', () => ir('/ajustes/conta'))}
-        {item('ajuda', 'Atalhos e ajuda', atalhos)}
+        {item('pessoas', t('shell.account.yours'), () => ir('/ajustes/conta'))}
+        {item('ajuda', t('shell.account.help'), atalhos)}
         {item(
           'sair',
-          'Sair',
+          t('shell.account.signOut'),
           async () => {
             await api.sair()
             rascunhos.apagaDaConta(conta.pessoa?.id ?? '')

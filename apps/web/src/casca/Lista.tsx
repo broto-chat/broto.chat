@@ -4,6 +4,7 @@ import { api, type MapaEquipe } from '../cliente/api'
 import { useRascunhosDaLista } from '../cliente/rascunhoNoAparelho'
 import { alternaConversa, recarrega, useEstado } from '../cliente/store'
 import { emPausa, quandoVolta } from '../comum/emPausa'
+import { idiomaAtual, t, useT } from '../comum/i18n'
 import { FUNCOES } from '../funcoes/indice'
 import { useCarrega } from '../ganchos/carga'
 import { usePreferencia } from '../ganchos/preferencia'
@@ -15,16 +16,17 @@ import { CartaoDoDisco } from './CartaoDoDisco'
 import { AGRUPAMENTOS, type Agrupamento, agrupa, podeAgruparPorSetor, setorDoCanal } from './listaAgrupa'
 import { SeletorWorkspace } from './Workspaces'
 
-function dataCurta(t: number) {
-  const d = new Date(t)
+function dataCurta(ms: number) {
+  const d = new Date(ms)
+  const loc = idiomaAtual()
   const hoje = new Date()
   const dias = Math.floor(
     (new Date(hoje.toDateString()).getTime() - new Date(d.toDateString()).getTime()) / 864e5,
   )
-  if (dias <= 0) return d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
-  if (dias === 1) return 'ontem'
-  if (dias < 7) return d.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '')
-  return d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' }).replace('.', '')
+  if (dias <= 0) return d.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' })
+  if (dias === 1) return t('shell.list.yesterday')
+  if (dias < 7) return d.toLocaleDateString(loc, { weekday: 'short' }).replace('.', '')
+  return d.toLocaleDateString(loc, { day: 'numeric', month: 'short' }).replace('.', '')
 }
 
 interface Item {
@@ -54,6 +56,7 @@ export function ListaLateral({
   buscar: () => void
   novoAgente: () => void
 }) {
+  const { t } = useT()
   const painel = useEstado((e) => e.painel)
   const conta = useEstado((e) => e.conta)
   const execucoes = useEstado((e) => e.execucoes)
@@ -103,7 +106,7 @@ export function ListaLateral({
   const ws = painel.workspace.id
   const eu = conta?.pessoa?.id
 
-  const t = busca.trim().toLowerCase()
+  const termo = busca.trim().toLowerCase()
   const fixadas = new Set(prefs?.conversas.fixadas ?? [])
   const silenciadas = new Set(prefs?.conversas.silenciadas ?? [])
   const arquivadas = new Set(prefs?.conversas.arquivadas ?? [])
@@ -116,9 +119,9 @@ export function ListaLateral({
       !dados.pend.has(i.agente?.id ?? '')
     )
       return false
-    if (!t) return true
+    if (!termo) return true
     const nome = i.agente ? `${i.agente.nome} ${i.agente.funcao}` : (i.conversa?.nome ?? '')
-    return nome.toLowerCase().includes(t)
+    return nome.toLowerCase().includes(termo)
   })
   const precisam = visiveis
     .filter((i) => fixadas.has(i.chave))
@@ -153,16 +156,18 @@ export function ListaLateral({
       : undefined
     const pausa = trabalho && emPausa(trabalho)
     const previa = pede
-      ? a?.atividade || 'Precisa do seu ok'
+      ? a?.atividade || t('shell.list.needsOk')
       : trabalho && pausa
-        ? `Em pausa, ${quandoVolta(trabalho, painel?.workspace.ajustes.fuso ?? 'America/Sao_Paulo')}`
+        ? t('shell.list.paused', {
+            when: quandoVolta(trabalho, painel?.workspace.ajustes.fuso ?? 'America/Sao_Paulo'),
+          })
         : trabalho
-          ? trabalho.passos.at(-1)?.texto.replace(/`/g, '') || 'Trabalhando…'
+          ? trabalho.passos.at(-1)?.texto.replace(/`/g, '') || t('shell.list.working')
           : c?.previa
-            ? `${c.previa.autorTipo === 'pessoa' && c.previa.autorId === eu ? 'Você: ' : ''}${c.previa.texto}`
+            ? `${c.previa.autorTipo === 'pessoa' && c.previa.autorId === eu ? `${t('shell.list.you')} ` : ''}${c.previa.texto}`
             : a
-              ? a.funcao || 'Comece uma conversa'
-              : c?.descricao || 'Canal'
+              ? a.funcao || t('shell.list.startChat')
+              : c?.descricao || t('shell.list.channel')
     const rascunho = !pede && c && !sel ? rascunhosDaLista.get(c.id) : undefined
     const nome = a?.nome ?? `#${c?.nome}`
     if (compacta)
@@ -222,7 +227,7 @@ export function ListaLateral({
               </span>
             )}
             {pede ? (
-              <span className="selo-atencao" title="Precisa de você">
+              <span className="selo-atencao" title={t('shell.list.needsYou')}>
                 <Icone nome="cadeado" tamanho={10} />
               </span>
             ) : null}
@@ -232,11 +237,11 @@ export function ListaLateral({
               <span className="lista-item-nome">{nome}</span>
               {a?.funcao && <span className="lista-item-papel">{a.funcao}</span>}
               {painel.workspace.ajustes.principalId === a?.id && (
-                <span className="estrela-principal" title="Agente principal">
+                <span className="estrela-principal" title={t('shell.list.mainAgent')}>
                   <Icone nome="estrela" tamanho={11} />
                 </span>
               )}
-              {a?.pausado && <span className="lista-item-pausado">pausado</span>}
+              {a?.pausado && <span className="lista-item-pausado">{t('shell.list.pausedBadge')}</span>}
               {fixadas.has(i.chave) && <Icone nome="fixar" tamanho={11} className="lista-item-marca" />}
               {mudo && <Icone nome="mudo" tamanho={12} className="lista-item-marca" />}
               <span className="espaco" />
@@ -245,7 +250,7 @@ export function ListaLateral({
             <span className="lista-item-linha">
               {rascunho ? (
                 <span className="lista-item-previa">
-                  <span className="lista-item-rascunho">Rascunho:</span> {rascunho}
+                  <span className="lista-item-rascunho">{t('shell.list.draft')}</span> {rascunho}
                 </span>
               ) : (
                 <span className={`lista-item-previa ${pede ? 'atencao' : trabalho && !pausa ? 'vivo' : ''}`}>
@@ -257,25 +262,25 @@ export function ListaLateral({
           </span>
         </button>
         <Menu
-          rotulo={`Opções de ${nome}`}
+          rotulo={t('shell.list.options', { name: nome })}
           classeBase="lista-item-mais"
           aberto={aberto}
           aoMudar={(v) => setMenuItem(v ? i.chave : null)}
           itens={[
             {
-              rotulo: fixadas.has(i.chave) ? 'Desafixar' : 'Fixar no topo',
+              rotulo: fixadas.has(i.chave) ? t('shell.list.unpin') : t('shell.list.pin'),
               icone: 'fixar',
               faz: () => alternaConversa('fixadas', i.chave),
             },
             {
-              rotulo: mudo ? 'Voltar a avisar' : 'Silenciar',
+              rotulo: mudo ? t('shell.list.unmute') : t('shell.list.mute'),
               icone: 'mudo',
               faz: () => alternaConversa('silenciadas', i.chave),
             },
             ...(c && nao > 0
               ? [
                   {
-                    rotulo: 'Marcar como lida',
+                    rotulo: t('shell.list.markRead'),
                     icone: 'ok',
                     faz: async () => {
                       await api.lida(ws, c.id).catch(() => {})
@@ -285,19 +290,24 @@ export function ListaLateral({
                 ]
               : []),
             {
-              rotulo: arquivadas.has(i.chave) ? 'Desarquivar' : 'Arquivar',
+              rotulo: arquivadas.has(i.chave) ? t('shell.list.unarchive') : t('shell.list.archive'),
               icone: 'arquivo',
               faz: () => alternaConversa('arquivadas', i.chave),
             },
-            ...(a ? [{ rotulo: 'Ver perfil', icone: 'bot', faz: () => ir(`/a/${a.id}`) }] : []),
+            ...(a ? [{ rotulo: t('shell.list.profile'), icone: 'bot', faz: () => ir(`/a/${a.id}`) }] : []),
             ...(c?.tipo === 'canal' && painel.cargo !== 'membro'
               ? [
                   {
-                    rotulo: 'Renomear',
+                    rotulo: t('shell.list.rename'),
                     icone: 'lapis',
                     faz: () => setRenomeia({ id: c.id, nome: c.nome }),
                   },
-                  { rotulo: 'Apagar canal', icone: 'lixo', perigo: true, faz: () => setApagar(c.id) },
+                  {
+                    rotulo: t('shell.list.deleteChannel'),
+                    icone: 'lixo',
+                    perigo: true,
+                    faz: () => setApagar(c.id),
+                  },
                 ]
               : []),
           ]}
@@ -319,7 +329,7 @@ export function ListaLateral({
               onChange={(e) => setRenomeia({ id: c.id, nome: e.target.value })}
               onKeyDown={(e) => e.key === 'Escape' && setRenomeia(null)}
               onBlur={() => setRenomeia(null)}
-              aria-label="Novo nome do canal"
+              aria-label={t('shell.list.newChannelName')}
             />
           </form>
         )}
@@ -327,16 +337,16 @@ export function ListaLateral({
           <div
             className="confirma-lista"
             role="alertdialog"
-            aria-label="Apagar o canal"
+            aria-label={t('shell.list.deleteTheChannel')}
             onKeyDown={(e) => e.key === 'Escape' && setApagar(null)}
             ref={(el) => el?.querySelector<HTMLButtonElement>('button')?.focus()}
           >
             <p>
-              Apagar <strong>#{c.nome}</strong> com todas as mensagens? Não dá para desfazer.
+              {t('shell.list.deleteBefore')} <strong>#{c.nome}</strong> {t('shell.list.deleteAfter')}
             </p>
             <div className="linha">
               <button type="button" className="botao botao-fantasma botao-p" onClick={() => setApagar(null)}>
-                Cancelar
+                {t('shell.pair.cancel')}
               </button>
               <button
                 type="button"
@@ -348,7 +358,7 @@ export function ListaLateral({
                   recarrega()
                 }}
               >
-                Apagar
+                {t('shell.list.delete')}
               </button>
             </div>
           </div>
@@ -358,10 +368,15 @@ export function ListaLateral({
   }
 
   return (
-    <aside className={`lista-lateral ${compacta ? 'compacta' : ''}`} aria-label="Conversas">
+    <aside className={`lista-lateral ${compacta ? 'compacta' : ''}`} aria-label={t('shell.list.chats')}>
       <SeletorWorkspace compacto={compacta} />
       {compacta ? (
-        <button type="button" className="topo-botao centro" aria-label="Buscar" onClick={buscar}>
+        <button
+          type="button"
+          className="topo-botao centro"
+          aria-label={t('shell.list.search')}
+          onClick={buscar}
+        >
           <Icone nome="busca" tamanho={16} />
         </button>
       ) : (
@@ -372,26 +387,26 @@ export function ListaLateral({
               <input
                 value={busca}
                 onChange={(e) => setBusca(e.target.value)}
-                placeholder="Buscar"
-                aria-label="Buscar nas conversas"
+                placeholder={t('shell.list.search')}
+                aria-label={t('shell.list.searchChats')}
               />
             </label>
             <Menu
-              rotulo="Novo"
+              rotulo={t('shell.list.new')}
               icone="mais"
               classeBase="botao-redondo"
               itens={[
-                { rotulo: 'Novo agente', icone: 'bot', atalho: '⇧⌘N', faz: novoAgente },
-                { rotulo: 'Novo canal', icone: 'hash', faz: () => setCriaCanal(true) },
+                { rotulo: t('shell.list.newAgent'), icone: 'bot', atalho: '⇧⌘N', faz: novoAgente },
+                { rotulo: t('shell.list.newChannel'), icone: 'hash', faz: () => setCriaCanal(true) },
               ]}
             />
           </div>
-          <div className="lista-filtros" role="tablist" aria-label="Filtro">
+          <div className="lista-filtros" role="tablist" aria-label={t('shell.list.filter')}>
             {(
               [
-                ['todas', 'Todas'],
-                ['naoLidas', 'Não lidas'],
-                ...(arquivadas.size ? ([['arquivadas', 'Arquivadas']] as const) : []),
+                ['todas', t('shell.list.all')],
+                ['naoLidas', t('shell.list.unread')],
+                ...(arquivadas.size ? ([['arquivadas', t('shell.list.archived')]] as const) : []),
               ] as const
             ).map(([k, rotulo]) => (
               <button
@@ -407,9 +422,9 @@ export function ListaLateral({
             ))}
           </div>
           <div className="lista-agrupa">
-            <span>Agrupar por</span>
+            <span>{t('shell.list.groupBy')}</span>
             <div className="lista-agrupa-opcoes">
-              {AGRUPAMENTOS.filter(([k]) => k !== 'setor' || temSetores).map(([k, rotulo]) => (
+              {AGRUPAMENTOS.filter(([k]) => k !== 'setor' || temSetores).map(([k, chave]) => (
                 <button
                   key={k}
                   type="button"
@@ -417,7 +432,7 @@ export function ListaLateral({
                   className={agrupamento === k ? 'sel' : ''}
                   onClick={() => setAgrupamento(k)}
                 >
-                  {rotulo}
+                  {t(chave)}
                 </button>
               ))}
             </div>
@@ -438,8 +453,8 @@ export function ListaLateral({
                 autoFocus
                 value={nomeCanal}
                 onChange={(e) => setNomeCanal(e.target.value)}
-                placeholder="nome-do-canal"
-                aria-label="Nome do canal"
+                placeholder={t('shell.list.channelPlaceholder')}
+                aria-label={t('shell.list.channelName')}
                 onBlur={() => !nomeCanal && setCriaCanal(false)}
               />
             </form>
@@ -463,7 +478,7 @@ export function ListaLateral({
             )
           const fechado = recolhido.has(`${agrupamento}:${g.chave}`)
           const novas = g.itens.reduce(
-            (t, i) => t + (silenciadas.has(i.chave) ? 0 : (i.conversa?.naoLidas ?? 0)),
+            (soma, i) => soma + (silenciadas.has(i.chave) ? 0 : (i.conversa?.naoLidas ?? 0)),
             0,
           )
           const pedem = g.itens.some((i) => i.agente && dados.pend.has(i.agente.id))
@@ -488,7 +503,7 @@ export function ListaLateral({
                 )}
                 <span className="lista-grupo-nome">{g.nome}</span>
                 {fechado && pedem && (
-                  <span className="selo-atencao lista-grupo-pede" title="Precisa de você">
+                  <span className="selo-atencao lista-grupo-pede" title={t('shell.list.needsYou')}>
                     <Icone nome="cadeado" tamanho={10} />
                   </span>
                 )}
@@ -502,10 +517,10 @@ export function ListaLateral({
         {visiveis.length === 0 && !compacta && (
           <p className="discreto pequeno lista-nada">
             {filtro === 'naoLidas'
-              ? 'Nada por ler.'
+              ? t('shell.list.nothingUnread')
               : filtro === 'arquivadas'
-                ? 'Nada arquivado.'
-                : 'Nenhuma conversa com esse nome.'}
+                ? t('shell.list.nothingArchived')
+                : t('shell.list.noMatch')}
           </p>
         )}
       </div>

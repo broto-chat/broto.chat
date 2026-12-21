@@ -4,9 +4,10 @@ import { api } from '../cliente/api'
 import { useSoltaMicrofoneAoSair } from '../ganchos/microfone'
 import { codificaWav, Fatiador, juntaDitos, Reamostrador, TAXA_DITADO } from '../primitivas/ditado'
 import { marcaMicrofone } from '../primitivas/microfoneEmUso'
+import { t } from './i18n'
 
-export const SEM_SOM = 'O microfone não mandou som. Confira se ele está ligado e liberado.'
-export const SEM_FALA = 'Não deu para entender. Fale de novo, mais perto do microfone.'
+export const semSom = () => t('common.dictation.noSound')
+export const semFala = () => t('common.dictation.noSpeech')
 
 export async function preparaDitado(ws: string): Promise<{ motivo: string | null; provisorio: boolean }> {
   const v = await api.voz(ws).catch(() => null)
@@ -16,8 +17,10 @@ export async function preparaDitado(ws: string): Promise<{ motivo: string | null
   return {
     motivo:
       baixando?.estado === 'baixando'
-        ? `O modelo de voz ainda está baixando (${Math.floor((100 * baixando.feitos) / Math.max(1, baixando.total))}%).`
-        : 'A voz ainda não vira texto aqui. Escolha um motor em Ajustes › IA e uso › Voz.',
+        ? t('common.dictation.downloading', {
+            pct: Math.floor((100 * baixando.feitos) / Math.max(1, baixando.total)),
+          })
+        : t('common.dictation.noEngine'),
     provisorio: false,
   }
 }
@@ -36,11 +39,11 @@ const PROCESSADOR = `registerProcessor('broto-microfone', class extends AudioWor
 
 export async function abreMicrofone(recebe: (x: Float32Array, taxa: number) => void): Promise<() => void> {
   if (!navigator.mediaDevices?.getUserMedia || typeof AudioContext === 'undefined')
-    throw new Error('Este navegador não grava áudio.')
+    throw new Error(t('meetings.record.noBrowserAudio'))
   const stream = await navigator.mediaDevices
     .getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
     .catch(() => {
-      throw new Error('Sem acesso ao microfone. Libere nas permissões do navegador.')
+      throw new Error(t('common.dictation.noMic'))
     })
   const solta = marcaMicrofone()
   const fecha = await ouveFluxo(stream, recebe).catch((e) => {
@@ -250,7 +253,7 @@ export function useDitadoAoVivo(o: {
     const texto = juntaDitos(x.ditos)
     if (texto) cb.current.aoAcabar(texto)
     if (x.erro) cb.current.aoErro(x.erro)
-    else if (!texto) cb.current.aoErro(x.recebeuSom ? SEM_FALA : SEM_SOM)
+    else if (!texto) cb.current.aoErro(x.recebeuSom ? semFala() : semSom())
   }
 
   const cancela = () => {

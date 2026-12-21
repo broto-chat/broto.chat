@@ -10,17 +10,17 @@ const passo = (p: Partial<Passo>): Passo => ({ texto: 'x', estado: 'feito', em: 
 describe('textoDaBusca', () => {
   test('um app só', () => {
     const t = textoDaBusca({ consulta: 'abrir issue', liberadas: [f('a', 'GitHub'), f('b', 'GitHub')] })
-    expect(`${t.texto} · ${t.resultado}`).toBe('Procurou ferramentas: abrir issue · liberou 2 do GitHub')
+    expect(`${t.texto} · ${t.resultado}`).toBe('Searched for tools: abrir issue · unlocked 2 from GitHub')
   })
   test('apps diferentes', () => {
     expect(textoDaBusca({ consulta: 'x', liberadas: [f('a', 'Drive'), f('b', 'Planilhas')] }).resultado).toBe(
-      'liberou 2 em 2 apps',
+      'unlocked 2 across 2 apps',
     )
   })
-  test('nenhuma achada', () => {
+  test('none found', () => {
     const t = textoDaBusca({ consulta: 'mandar fax', liberadas: [] })
     expect(t.vazio).toBe(true)
-    expect(t.resultado).toBe('nenhuma achada')
+    expect(t.resultado).toBe('none found')
   })
 })
 
@@ -39,14 +39,14 @@ describe('ferramentasDoRodape', () => {
       passo({ busca: { consulta: 'a', liberadas: [f('x', 'G'), f('y', 'G')] } }),
       passo({ busca: { consulta: 'b', liberadas: [f('x', 'G')] } }),
     ]
-    expect(ferramentasDoRodape(passos)).toBe('52 ferramentas carregadas, 60 sob demanda')
+    expect(ferramentasDoRodape(passos)).toBe('52 tools loaded, 60 on demand')
   })
   test('nada sob demanda: só o total', () => {
     const passos = [
       passo({ kit: { carregadas: 2, sobDemanda: 1 } }),
       passo({ busca: { consulta: 'a', liberadas: [f('x', 'G')] } }),
     ]
-    expect(ferramentasDoRodape(passos)).toBe('3 ferramentas')
+    expect(ferramentasDoRodape(passos)).toBe('3 tools')
   })
 })
 
@@ -56,21 +56,21 @@ describe('PassoBusca', () => {
     const busca = { consulta: 'planilha', liberadas }
     const h = renderToString(<PassoBusca passo={passo({ busca })} busca={busca} />)
     expect(h.match(/class="traco-etiqueta"/g)?.length).toBe(6)
-    expect(h).toContain('aria-label="Mostrar mais 5 ferramentas"')
+    expect(h).toContain('aria-label="Show 5 more tools"')
     expect(h).toContain('+<!-- -->5')
-    expect(h).toContain('aria-label="Ferramentas liberadas"')
+    expect(h).toContain('aria-label="Unlocked tools"')
     expect(h).toContain('<span>Drive</span>')
   })
   test('um app só: etiqueta sem o nome do app', () => {
     const busca = { consulta: 'issue', liberadas: [f('criar_issue', 'GitHub'), f('listar_issues', 'GitHub')] }
     const h = renderToString(<PassoBusca passo={passo({ busca })} busca={busca} />)
-    expect(h).toContain('liberou 2 do GitHub')
+    expect(h).toContain('unlocked 2 from GitHub')
     expect(h).not.toContain('<span>GitHub</span>')
   })
   test('nenhuma achada não tem etiquetas', () => {
     const busca = { consulta: 'fax', liberadas: [] }
     const h = renderToString(<PassoBusca passo={passo({ busca })} busca={busca} />)
-    expect(h).toContain('nenhuma achada')
+    expect(h).toContain('none found')
     expect(h).not.toContain('traco-etiqueta')
   })
 })

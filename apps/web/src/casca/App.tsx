@@ -3,6 +3,7 @@ import { api } from '../cliente/api'
 import type { ConviteAberto } from '../cliente/respostas'
 import { casa, useCaminho, vai } from '../cliente/rota'
 import { muda, useEstado } from '../cliente/store'
+import { useT } from '../comum/i18n'
 import { useCarrega } from '../ganchos/carga'
 import { useWorkspaceDaRota } from '../ganchos/workspace'
 import { Avisos } from '../primitivas/Avisos'
@@ -27,6 +28,7 @@ export function App() {
 }
 
 function Conteudo() {
+  const { t } = useT()
   const caminho = useCaminho()
   const conta = useEstado((e) => e.conta)
   const painel = useEstado((e) => e.painel)
@@ -46,7 +48,7 @@ function Conteudo() {
       api
         .conta()
         .then((c) => muda(() => ({ conta: c })))
-        .catch(() => setErro('Não consegui falar com o servidor. Ele está rodando?')),
+        .catch(() => setErro(t('shell.app.serverDown'))),
     [],
   )
 
@@ -71,9 +73,9 @@ function Conteudo() {
   if (token && convite === 'invalido')
     return (
       <main className="tela-cheia">
-        <p>Este convite já foi usado ou foi cancelado. Peça um novo a quem convidou você.</p>
+        <p>{t('shell.app.inviteUsed')}</p>
         <button type="button" className="link-botao" onClick={() => vai('/', true)}>
-          Ir para o broto.chat
+          {t('shell.app.goHome')}
         </button>
       </main>
     )

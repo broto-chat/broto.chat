@@ -27,6 +27,11 @@ import { ajustesTime } from './pt-BR/ajustesTime'
 import { ajustesUsoSecao } from './pt-BR/ajustesUsoSecao'
 import { ajustesVisaoGeral } from './pt-BR/ajustesVisaoGeral'
 import { biblioteca } from './pt-BR/biblioteca'
+import { casca } from './pt-BR/casca'
+import { cliente } from './pt-BR/cliente'
+import { comum } from './pt-BR/comum'
+import { primitivas } from './pt-BR/primitivas'
+import { reunioes } from './pt-BR/reunioes'
 import { trabalho } from './pt-BR/trabalho'
 
 export const ptBR: Record<keyof typeof en, string> = {
@@ -59,4 +64,9 @@ export const ptBR: Record<keyof typeof en, string> = {
   ...ajustesExemplos,
   ...biblioteca,
   ...trabalho,
+  ...casca,
+  ...cliente,
+  ...comum,
+  ...primitivas,
+  ...reunioes,
 }

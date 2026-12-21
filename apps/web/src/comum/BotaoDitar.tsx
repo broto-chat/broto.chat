@@ -6,6 +6,7 @@ import { BotaoIcone } from '../primitivas/base'
 import { insereDitado, paraWav } from '../primitivas/ditado'
 import { relogio } from '../primitivas/gravador'
 import { useDitadoAoVivo } from './ditadoAoVivo'
+import { useT } from './i18n'
 
 export async function ouve(ws: string, audio: Blob, duracaoMs: number): Promise<string> {
   return duracaoMs <= LIMITE_DITADO_MS ? api.dita(ws, await paraWav(audio)) : ''
@@ -99,11 +100,12 @@ export function BotaoDitar({
   texto: string
   muda: (t: string) => void
 }) {
+  const { t } = useT()
   const d = useDitadoNoCampo({ campo, texto, muda, aoErro: (m) => avisa(m, { erro: true }) })
 
   if (d.estado === 'terminando')
     return (
-      <span className="botao-icone" role="status" aria-label="Terminando o ditado">
+      <span className="botao-icone" role="status" aria-label={t('common.dictation.finishing')}>
         <span className="girando pequeno" aria-hidden="true" />
       </span>
     )
@@ -113,15 +115,15 @@ export function BotaoDitar({
         <button
           type="button"
           className="botao botao-secundario botao-p"
-          aria-label={`Ouvindo ${relogio(d.decorrido)}. Terminar o ditado`}
-          title="Terminar o ditado"
+          aria-label={t('common.dictation.listening', { time: relogio(d.decorrido) })}
+          title={t('common.dictation.finish')}
           onClick={d.termina}
         >
           <span className="ponto-gravando" aria-hidden="true" />
           {relogio(d.decorrido)}
         </button>
-        <BotaoIcone icone="x" rotulo="Cancelar o ditado" onClick={d.cancela} />
+        <BotaoIcone icone="x" rotulo={t('common.dictation.cancel')} onClick={d.cancela} />
       </>
     )
-  return <BotaoIcone icone="mic" rotulo="Ditar" onClick={() => d.comeca(ws)} />
+  return <BotaoIcone icone="mic" rotulo={t('common.dictation.dictate')} onClick={() => d.comeca(ws)} />
 }

@@ -6,7 +6,13 @@ import { useAcoesNaJanela, useMandaParaOApp } from '../../ganchos/ponte'
 import { useDepois } from '../../ganchos/tempo'
 import { avisa } from '../../primitivas/Avisos'
 import { microfoneAberto, useMicrofoneAberto } from '../../primitivas/microfoneEmUso'
-import { comecaReuniao, type GravacaoReuniao, terminaReuniao, useGravacaoReuniao } from './gravaReuniao'
+import {
+  comecaReuniao,
+  type GravacaoReuniao,
+  terminaReuniao,
+  tituloDeAgora,
+  useGravacaoReuniao,
+} from './gravaReuniao'
 
 type PonteReuniao = { estado: (e: unknown) => void }
 const ponte = (): PonteReuniao | undefined =>
@@ -22,9 +28,6 @@ declare global {
     __brotoReuniao?: AcoesDoNotch
   }
 }
-
-const tituloDeAgora = () =>
-  `Reunião de ${new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`
 
 export function useReuniaoNoApp() {
   const ws = useEstado((e) => e.ws)

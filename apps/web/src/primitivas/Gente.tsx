@@ -1,4 +1,5 @@
 import type { Agente, Cargo, CargoTime, Setor } from '@broto/tipos'
+import { localeDaTela, traduz } from '@broto/tipos'
 import { corAgente } from '@broto/tokens'
 import { Broto } from './Broto'
 import { iniciais } from './base'
@@ -11,7 +12,17 @@ interface Membro {
   cargos: string[]
 }
 
-export const NOME_CARGO: Record<Cargo, string> = { dono: 'Dono', admin: 'Admin', membro: 'Membro' }
+export const NOME_CARGO: Record<Cargo, string> = {
+  get dono() {
+    return traduz('ui.people.owner')
+  },
+  get admin() {
+    return traduz('ui.people.admin')
+  },
+  get membro() {
+    return traduz('ui.people.member')
+  },
+}
 
 export function AvatarPessoa({
   nome,
@@ -35,7 +46,7 @@ export function AvatarPessoa({
 
 export const opcaoPessoa = (m: Membro, eu?: string, sub?: string): Opcao => ({
   valor: m.id,
-  rotulo: m.id === eu ? `${m.nome} (você)` : m.nome,
+  rotulo: m.id === eu ? traduz('ui.people.you', { name: m.nome }) : m.nome,
   sub: sub ?? NOME_CARGO[m.cargo],
   marca: <AvatarPessoa nome={m.nome} tamanho={18} />,
 })
@@ -79,7 +90,6 @@ export function cargosDe(m: Membro, cargosTime: CargoTime[]) {
   return [NOME_CARGO[m.cargo], ...proprios].join(' · ')
 }
 
-export const dinheiro = (v: number) =>
-  v < 0.01 && v > 0
-    ? '< US$ 0,01'
-    : `US$ ${v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+const usd = (v: number) => v.toLocaleString(localeDaTela(), { style: 'currency', currency: 'USD' })
+
+export const dinheiro = (v: number) => (v < 0.01 && v > 0 ? `< ${usd(0.01)}` : usd(v))

@@ -1,9 +1,10 @@
+import { traduz } from '@broto/tipos'
 import { useRef } from 'react'
 import { useFoco } from '../ganchos/dom'
 import { Botao } from './base'
 
 export function Esqueleto({
-  rotulo = 'Carregando',
+  rotulo = traduz('ui.states.loading'),
   linhas = 3,
   alturaMinima,
 }: {
@@ -28,8 +29,8 @@ export function Esqueleto({
 }
 
 export function Falha({
-  titulo = 'Não deu para carregar',
-  texto = 'Confira a conexão e tente de novo.',
+  titulo = traduz('ui.states.failedTitle'),
+  texto = traduz('ui.states.failedText'),
   aoTentar,
   nivel = 'h2',
 }: {
@@ -45,7 +46,7 @@ export function Falha({
     <div className="falha" role="alert" ref={caixa}>
       <Titulo className="falha-titulo">{titulo}</Titulo>
       <p className="falha-texto">{texto}</p>
-      <Botao onClick={aoTentar}>Tentar de novo</Botao>
+      <Botao onClick={aoTentar}>{traduz('ui.states.retry')}</Botao>
     </div>
   )
 }

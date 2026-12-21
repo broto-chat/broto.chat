@@ -6,24 +6,26 @@ import { useCarrega } from '../ganchos/carga'
 import { Etiqueta, hora, quando } from '../primitivas/base'
 import { Icone } from '../primitivas/Icone'
 import { Modal } from '../primitivas/Modal'
-import { DICA_RODAPE, etiquetasEmOrdem, ferramentasDoRodape, MAX_ETIQUETAS, textoDaBusca } from './tracoBusca'
+import { type Chave, idiomaAtual, useT } from './i18n'
+import { etiquetasEmOrdem, ferramentasDoRodape, MAX_ETIQUETAS, textoDaBusca } from './tracoBusca'
 
-const ORIGEM: Record<EventoEntrada['tipo'], string> = {
-  mensagem: 'Mensagem',
-  webhook: 'Webhook',
-  rotina: 'Rotina agendada',
-  tarefa: 'Tarefa',
-  continuar: 'Continuou sozinho',
-  refazer: 'Refazer',
+const ORIGEM: Record<EventoEntrada['tipo'], Chave> = {
+  mensagem: 'common.run.origin.message',
+  webhook: 'common.run.origin.webhook',
+  rotina: 'common.run.origin.routine',
+  tarefa: 'common.run.origin.task',
+  continuar: 'common.run.origin.continued',
+  refazer: 'common.run.origin.redo',
 }
 
-const EFEITO: Record<Efeito['estado'], { texto: string; papel: 'pronto' | 'erro' | 'atencao' }> = {
-  feito: { texto: 'feito', papel: 'pronto' },
-  falhou: { texto: 'falhou', papel: 'erro' },
-  fazendo: { texto: 'incerto', papel: 'atencao' },
+const EFEITO: Record<Efeito['estado'], { texto: Chave; papel: 'pronto' | 'erro' | 'atencao' }> = {
+  feito: { texto: 'common.run.effect.done', papel: 'pronto' },
+  falhou: { texto: 'common.run.effect.failed', papel: 'erro' },
+  fazendo: { texto: 'common.run.effect.uncertain', papel: 'atencao' },
 }
 
 export function DetalheExecucao({ id, fecha }: { id: string; fecha: () => void }) {
+  const { t, plural } = useT()
   const ws = useEstado((e) => e.ws) as string
   const agentes = useEstado((e) => e.painel?.agentes) ?? []
   const [d, setD] = useState<Awaited<ReturnType<typeof api.detalheExecucao>> | null>(null)
@@ -34,33 +36,35 @@ export function DetalheExecucao({ id, fecha }: { id: string; fecha: () => void }
       .then(setD)
       .catch((x) => setErro((x as Error).message))
   }, [ws, id])
-  const nome = (agenteId: string) => agentes.find((a) => a.id === agenteId)?.nome ?? 'outro agente'
+  const nome = (agenteId: string) =>
+    agentes.find((a) => a.id === agenteId)?.nome ?? t('common.run.otherAgent')
   const e = d?.execucao
   const passos = e?.passos.filter((p) => !p.kit) ?? []
   const ferramentas = e ? ferramentasDoRodape(e.passos) : null
   return (
     <Modal
-      titulo={e?.titulo || 'Execução'}
+      titulo={e?.titulo || t('common.run.title')}
       texto={e ? `${quando(e.criadoEm)} · ${e.estado}` : ''}
       fecha={fecha}
       largura="medio"
     >
       {erro && <p className="erro-texto">{erro}</p>}
       {!d || !e ? (
-        !erro && <p className="discreto">Carregando…</p>
+        !erro && <p className="discreto">{t('common.run.loading')}</p>
       ) : (
         <div className="traco">
           <section>
-            <h3>Por que rodou</h3>
+            <h3>{t('common.run.why')}</h3>
             {d.origem ? (
               <p>
-                <Icone nome="bot" tamanho={14} /> {nome(d.origem.deAgenteId)} pediu: {d.origem.pedido}
+                <Icone nome="bot" tamanho={14} />{' '}
+                {t('common.run.asked', { name: nome(d.origem.deAgenteId), request: d.origem.pedido })}
               </p>
             ) : d.eventos.length ? (
               <ul className="traco-lista">
                 {d.eventos.map((ev) => (
                   <li key={ev.id}>
-                    <Etiqueta papel="neutro">{ORIGEM[ev.tipo]}</Etiqueta>
+                    <Etiqueta papel="neutro">{t(ORIGEM[ev.tipo])}</Etiqueta>
                     <span className="traco-texto">{ev.texto}</span>
                     <span className="discreto pequeno">{hora(ev.criadoEm)}</span>
                   </li>
@@ -70,14 +74,12 @@ export function DetalheExecucao({ id, fecha }: { id: string; fecha: () => void }
               <p className="traco-texto">{e.pedido}</p>
             )}
             {d.eventos.length > 1 && (
-              <p className="discreto pequeno">
-                {d.eventos.length} eventos chegaram em sequência e viraram uma execução só.
-              </p>
+              <p className="discreto pequeno">{t('common.run.merged', { n: d.eventos.length })}</p>
             )}
           </section>
 
           <section>
-            <h3>O que fez</h3>
+            <h3>{t('common.run.did')}</h3>
             {passos.length ? (
               <ol className="traco-lista">
                 {passos.map((p, i) =>
@@ -97,33 +99,31 @@ export function DetalheExecucao({ id, fecha }: { id: string; fecha: () => void }
                 )}
               </ol>
             ) : (
-              <p className="discreto">Respondeu sem usar ferramentas.</p>
+              <p className="discreto">{t('common.run.noTools')}</p>
             )}
           </section>
 
           {d.efeitos.length > 0 && (
             <section>
-              <h3>O que mudou fora</h3>
+              <h3>{t('common.run.outside')}</h3>
               <ul className="traco-lista">
                 {d.efeitos.map((ef) => (
                   <li key={ef.id}>
-                    <Etiqueta papel={EFEITO[ef.estado].papel}>{EFEITO[ef.estado].texto}</Etiqueta>
+                    <Etiqueta papel={EFEITO[ef.estado].papel}>{t(EFEITO[ef.estado].texto)}</Etiqueta>
                     <code className="traco-ferramenta">{ef.ferramenta}</code>
                     <span className="traco-texto discreto">{ef.resultado.slice(0, 160)}</span>
                   </li>
                 ))}
               </ul>
               {d.efeitos.some((ef) => ef.estado === 'fazendo') && (
-                <p className="papel-texto-atencao pequeno">
-                  "Incerto": a ação começou e o servidor caiu antes de confirmar. Confira antes de repetir.
-                </p>
+                <p className="papel-texto-atencao pequeno">{t('common.run.uncertainNote')}</p>
               )}
             </section>
           )}
 
           {d.delegacoes.length > 0 && (
             <section>
-              <h3>Pediu ajuda</h3>
+              <h3>{t('common.run.askedHelp')}</h3>
               <ul className="traco-lista">
                 {d.delegacoes.map((x) => (
                   <li key={x.id}>
@@ -139,16 +139,14 @@ export function DetalheExecucao({ id, fecha }: { id: string; fecha: () => void }
 
           <section className="traco-rodape">
             <span className="discreto pequeno">
-              {(e.tokensEntrada + e.tokensSaida).toLocaleString('pt-BR')} tokens
+              {(e.tokensEntrada + e.tokensSaida).toLocaleString(idiomaAtual())} {t('common.run.tokens')}
               {ferramentas && (
                 <>
                   {' · '}
-                  <span title={DICA_RODAPE}>{ferramentas}</span>
+                  <span title={t('common.run.footerHint')}>{ferramentas}</span>
                 </>
               )}
-              {e.tentativas
-                ? ` · ${e.tentativas} ${e.tentativas === 1 ? 'nova tentativa' : 'novas tentativas'}`
-                : ''}
+              {e.tentativas ? ` · ${plural('common.run.retries', e.tentativas)}` : ''}
             </span>
             {e.erro && <span className="erro-texto pequeno">{e.erro}</span>}
           </section>
@@ -159,6 +157,7 @@ export function DetalheExecucao({ id, fecha }: { id: string; fecha: () => void }
 }
 
 export function PassoBusca({ passo, busca }: { passo: Passo; busca: NonNullable<Passo['busca']> }) {
+  const { t, plural } = useT()
   const [todas, setTodas] = useState(false)
   const idLista = useId()
   const { texto, resultado, vazio, variosApps } = textoDaBusca(busca)
@@ -173,7 +172,7 @@ export function PassoBusca({ passo, busca }: { passo: Passo; busca: NonNullable<
           {texto} · <span className={vazio ? 'discreto' : ''}>{resultado}</span>
         </span>
         {!vazio && (
-          <ul className="traco-etiquetas" id={idLista} aria-label="Ferramentas liberadas">
+          <ul className="traco-etiquetas" id={idLista} aria-label={t('common.run.unlockedTools')}>
             {mostradas.map((f) => (
               <li key={`${f.app}-${f.nome}`} className="traco-etiqueta">
                 <code>{f.nome}</code>
@@ -191,7 +190,7 @@ export function PassoBusca({ passo, busca }: { passo: Passo; busca: NonNullable<
                   type="button"
                   className="traco-mais"
                   aria-controls={idLista}
-                  aria-label={`Mostrar mais ${resto} ${resto === 1 ? 'ferramenta' : 'ferramentas'}`}
+                  aria-label={plural('common.run.showMore', resto)}
                   onClick={() => setTodas(true)}
                 >
                   +{resto}

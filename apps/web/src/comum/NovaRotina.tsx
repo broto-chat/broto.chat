@@ -6,15 +6,16 @@ import { useEstado } from '../cliente/store'
 import { Botao, Campo, Etiqueta, Segmentado } from '../primitivas/base'
 import { Escolha, HoraEscolha, Numero } from '../primitivas/Escolha'
 import { opcoesAgentes } from '../primitivas/opcoes'
+import { type Chave, useT } from './i18n'
 
-const DIAS: [number, string][] = [
-  [1, 'seg'],
-  [2, 'ter'],
-  [3, 'qua'],
-  [4, 'qui'],
-  [5, 'sex'],
-  [6, 'sáb'],
-  [0, 'dom'],
+const DIAS: [number, Chave][] = [
+  [1, 'common.routine.mon'],
+  [2, 'common.routine.tue'],
+  [3, 'common.routine.wed'],
+  [4, 'common.routine.thu'],
+  [5, 'common.routine.fri'],
+  [6, 'common.routine.sat'],
+  [0, 'common.routine.sun'],
 ]
 
 function leCron(c: string): { hora: string; dias: number[] | null; cadaHora: boolean } | null {
@@ -42,6 +43,7 @@ function escreveCron(hora: string, dias: number[] | null, cadaHora: boolean) {
 }
 
 export function EditorHorario({ valor, muda }: { valor: string; muda: (c: string) => void }) {
+  const { t } = useT()
   const lido = leCron(valor)
   const [avancado, setAvancado] = useState(!lido)
   const atual = lido ?? { hora: '09:00', dias: [1, 2, 3, 4, 5], cadaHora: false }
@@ -56,26 +58,26 @@ export function EditorHorario({ valor, muda }: { valor: string; muda: (c: string
         <>
           <div className="linha editor-horario-linha">
             <Segmentado
-              rotulo="Frequência"
+              rotulo={t('common.routine.frequency')}
               valor={atual.cadaHora ? 'hora' : 'dias'}
               opcoes={[
-                { valor: 'dias', texto: 'Em dias' },
-                { valor: 'hora', texto: 'A cada hora' },
+                { valor: 'dias', texto: t('common.routine.onDays') },
+                { valor: 'hora', texto: t('common.routine.hourly') },
               ]}
               muda={(v) => muda(escreveCron(atual.hora, atual.dias, v === 'hora'))}
             />
             {!atual.cadaHora && (
               <HoraEscolha
-                rotulo="Hora"
+                rotulo={t('common.routine.time')}
                 valor={atual.hora}
                 muda={(v) => muda(escreveCron(v, atual.dias, false))}
               />
             )}
             {atual.cadaHora && (
               <span className="linha pequeno">
-                no minuto
+                {t('common.routine.atMinute')}
                 <Numero
-                  rotulo="Minuto"
+                  rotulo={t('common.routine.minute')}
                   min={0}
                   max={59}
                   passo={5}
@@ -86,7 +88,7 @@ export function EditorHorario({ valor, muda }: { valor: string; muda: (c: string
             )}
           </div>
           {!atual.cadaHora && (
-            <fieldset className="dias-semana" aria-label="Dias da semana">
+            <fieldset className="dias-semana" aria-label={t('common.routine.weekdays')}>
               {DIAS.map(([d, n]) => {
                 const on = dias.includes(d)
                 return (
@@ -100,7 +102,7 @@ export function EditorHorario({ valor, muda }: { valor: string; muda: (c: string
                       if (novo.length) muda(escreveCron(atual.hora, novo.length === 7 ? null : novo, false))
                     }}
                   >
-                    {n}
+                    {t(n)}
                   </button>
                 )
               })}
@@ -108,12 +110,12 @@ export function EditorHorario({ valor, muda }: { valor: string; muda: (c: string
           )}
         </>
       ) : (
-        <Campo rotulo="Cron" dica="minuto hora dia mês dia-da-semana">
+        <Campo rotulo={t('common.routine.cron')} dica={t('common.routine.cronHint')}>
           <input value={valor} onChange={(e) => muda(e.target.value)} required className="mono" />
         </Campo>
       )}
       <p className="linha discreto pequeno">
-        {texto ? `Roda ${texto}.` : 'Horário inválido.'}
+        {texto ? t('common.routine.runs', { when: texto }) : t('common.routine.invalid')}
         <span className="espaco" />
         <button
           type="button"
@@ -123,7 +125,7 @@ export function EditorHorario({ valor, muda }: { valor: string; muda: (c: string
             setAvancado((v) => !v)
           }}
         >
-          {avancado ? 'Escolher na semana' : 'Avançado (cron)'}
+          {avancado ? t('common.routine.pickWeek') : t('common.routine.advanced')}
         </button>
       </p>
     </div>
@@ -131,6 +133,7 @@ export function EditorHorario({ valor, muda }: { valor: string; muda: (c: string
 }
 
 export function NovaRotina({ agenteId, fecha }: { agenteId?: string; fecha: () => void }) {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const agentes = useEstado((e) => e.painel?.agentes) ?? []
   const [agente, setAgente] = useState(agenteId ?? agentes[0]?.id ?? '')
@@ -148,9 +151,9 @@ export function NovaRotina({ agenteId, fecha }: { agenteId?: string; fecha: () =
     setErro('')
     if (gatilho === 'github') {
       const r = repo.trim()
-      if (!r) return setErroRepo('Informe o repositório, no formato dono/repo.')
+      if (!r) return setErroRepo(t('common.routine.repoMissing'))
       if (!repoValido(r.replace(/^https?:\/\/github\.com\//i, '').replace(/\/+$/, '')))
-        return setErroRepo('Use o formato dono/repo.')
+        return setErroRepo(t('common.routine.repoFormat'))
     }
     try {
       const criada = await api.criaRotina(ws, {
@@ -171,29 +174,35 @@ export function NovaRotina({ agenteId, fecha }: { agenteId?: string; fecha: () =
   return (
     <form className="nova-rotina" onSubmit={cria}>
       <div className="grade-2">
-        <Campo rotulo="Nome">
+        <Campo rotulo={t('common.routine.name')}>
           <input
             value={nome}
             onChange={(e) => setNome(e.target.value)}
             required
-            placeholder="Resumo da manhã"
+            placeholder={t('common.routine.namePlaceholder')}
           />
         </Campo>
         {!agenteId && (
-          <Campo rotulo="Agente">
-            <Escolha rotulo="Agente" cheia valor={agente} opcoes={opcoesAgentes(agentes)} muda={setAgente} />
+          <Campo rotulo={t('common.routine.agent')}>
+            <Escolha
+              rotulo={t('common.routine.agent')}
+              cheia
+              valor={agente}
+              opcoes={opcoesAgentes(agentes)}
+              muda={setAgente}
+            />
           </Campo>
         )}
       </div>
       <div>
-        <p className="campo-rotulo">Quando roda</p>
+        <p className="campo-rotulo">{t('common.routine.whenRuns')}</p>
         <Segmentado
-          rotulo="Quando roda"
+          rotulo={t('common.routine.whenRuns')}
           valor={gatilho}
           opcoes={[
-            { valor: 'agenda', texto: 'Num horário' },
-            { valor: 'webhook', texto: 'Quando chamarem um endereço' },
-            { valor: 'github', texto: 'Quando algo acontecer no GitHub' },
+            { valor: 'agenda', texto: t('common.routine.atTime') },
+            { valor: 'webhook', texto: t('common.routine.onCall') },
+            { valor: 'github', texto: t('common.routine.onGithub') },
           ]}
           muda={setGatilho}
         />
@@ -203,16 +212,16 @@ export function NovaRotina({ agenteId, fecha }: { agenteId?: string; fecha: () =
       ) : gatilho === 'github' ? (
         <>
           <div className="grade-2">
-            <Campo rotulo="O que acontece">
+            <Campo rotulo={t('common.routine.whatHappens')}>
               <Escolha
-                rotulo="O que acontece"
+                rotulo={t('common.routine.whatHappens')}
                 cheia
                 valor={evento}
                 opcoes={EVENTOS_ROTINA_GITHUB.map((e) => ({ valor: e.id as string, rotulo: e.nome }))}
                 muda={setEvento}
               />
             </Campo>
-            <Campo rotulo="Repositório">
+            <Campo rotulo={t('common.routine.repo')}>
               <input
                 value={repo}
                 onChange={(e) => {
@@ -221,7 +230,7 @@ export function NovaRotina({ agenteId, fecha }: { agenteId?: string; fecha: () =
                 }}
                 aria-invalid={erroRepo ? true : undefined}
                 aria-describedby={erroRepo ? 'erro-repo-rotina' : undefined}
-                placeholder="dono/repo"
+                placeholder={t('common.routine.repoPlaceholder')}
               />
               {erroRepo && (
                 <span id="erro-repo-rotina" role="alert" className="erro-texto">
@@ -230,34 +239,28 @@ export function NovaRotina({ agenteId, fecha }: { agenteId?: string; fecha: () =
               )}
             </Campo>
           </div>
-          <p className="discreto pequeno">
-            O agente recebe o PR, a issue ou o comentário como dado. Com o GitHub conectado, o broto confere a
-            cada minuto.
-          </p>
+          <p className="discreto pequeno">{t('common.routine.githubNote')}</p>
         </>
       ) : (
-        <p className="discreto pequeno">
-          A rotina ganha um endereço secreto. Um POST nele (de um formulário, de outro sistema, do Zapier) faz
-          o agente rodar com o corpo do pedido como dado.
-        </p>
+        <p className="discreto pequeno">{t('common.routine.webhookNote')}</p>
       )}
-      <Campo rotulo="O que fazer">
+      <Campo rotulo={t('common.routine.whatToDo')}>
         <textarea
           value={instrucao}
           onChange={(e) => setInstrucao(e.target.value)}
           required
           rows={3}
-          placeholder="Leia os e-mails da manhã e me mande um resumo em 5 linhas."
+          placeholder={t('common.routine.instructionPlaceholder')}
         />
       </Campo>
       {erro && <p className="erro-texto">{erro}</p>}
       <div className="linha">
         <span className="espaco" />
         <Botao tipo="fantasma" onClick={fecha}>
-          Cancelar
+          {t('shell.pair.cancel')}
         </Botao>
         <Botao tipo="principal" type="submit" icone="ok">
-          Criar rotina
+          {t('common.routine.create')}
         </Botao>
       </div>
     </form>
@@ -265,6 +268,7 @@ export function NovaRotina({ agenteId, fecha }: { agenteId?: string; fecha: () =
 }
 
 function CopiaUrl({ url, aoCopiar }: { url: string; aoCopiar?: () => void }) {
+  const { t } = useT()
   const [copiado, setCopiado] = useState(false)
   return (
     <Botao
@@ -281,28 +285,27 @@ function CopiaUrl({ url, aoCopiar }: { url: string; aoCopiar?: () => void }) {
           .catch(() => {})
       }
     >
-      {copiado ? 'Copiado' : 'Copiar URL'}
+      {copiado ? t('common.routine.copied') : t('common.routine.copyUrl')}
     </Botao>
   )
 }
 
 export function UrlUmaVez({ url, fecha, aviso }: { url: string; fecha: () => void; aviso?: string }) {
+  const { t } = useT()
   const [copiou, setCopiou] = useState(false)
   const [duvida, setDuvida] = useState(false)
   return (
     <div className="url-uma-vez" role="status">
       <div className="linha">
-        <p className="campo-rotulo">Copie a URL agora</p>
+        <p className="campo-rotulo">{t('common.routine.copyNow')}</p>
         <Etiqueta papel="atencao" icone="aviso">
-          Só aparece agora
+          {t('common.routine.onlyNow')}
         </Etiqueta>
       </div>
       <code className="url-completa">{url}</code>
       {aviso && <p className="discreto pequeno">{aviso}</p>}
-      <p className="discreto pequeno">Ela não aparece de novo. Se perder, gere uma nova URL.</p>
-      {duvida && !copiou && (
-        <p className="discreto pequeno">Você ainda não copiou. Clique de novo para fechar.</p>
-      )}
+      <p className="discreto pequeno">{t('common.routine.notAgain')}</p>
+      {duvida && !copiou && <p className="discreto pequeno">{t('common.routine.notCopied')}</p>}
       <div className="linha">
         <CopiaUrl url={url} aoCopiar={() => setCopiou(true)} />
         <span className="espaco" />
@@ -314,7 +317,7 @@ export function UrlUmaVez({ url, fecha, aviso }: { url: string; fecha: () => voi
             else fecha()
           }}
         >
-          Já copiei
+          {t('common.routine.copiedIt')}
         </Botao>
       </div>
     </div>

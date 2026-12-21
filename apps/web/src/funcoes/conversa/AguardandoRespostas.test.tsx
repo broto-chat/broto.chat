@@ -12,7 +12,7 @@ describe('AguardandoRespostas', () => {
       <AguardandoRespostas ativas={[ex({ tentarEm: Date.now() + 3 * 3_600_000 })]} />,
     )
     expect(h).toContain('Em pausa')
-    expect(h).toContain('volta ')
+    expect(h).toContain('back ')
     expect(h).not.toContain('Trabalhando')
     expect(h).not.toContain('girando')
     expect(h).not.toContain('vai começar')

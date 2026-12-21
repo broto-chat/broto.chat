@@ -3,6 +3,7 @@ import { useRef, useState } from 'react'
 import { api } from '../../../cliente/api'
 import { fala } from '../../../cliente/fala'
 import { abreMicrofone, preparaDitado } from '../../../comum/ditadoAoVivo'
+import { t, useT } from '../../../comum/i18n'
 import { useAvisos } from '../../../ganchos/avisos'
 import { useEvento } from '../../../ganchos/evento'
 import { useSoltaMicrofoneAoSair } from '../../../ganchos/microfone'
@@ -14,12 +15,12 @@ import { Icone } from '../../../primitivas/Icone'
 import { type EstadoDaVoz, type ModoDaVoz, SessaoDeVoz, type Toque } from './sessaoDeVoz'
 
 export function textoDoEstado(estado: EstadoDaVoz, modo: ModoDaVoz, nome: string): string {
-  if (estado === 'preparando') return 'Preparando…'
-  if (estado === 'entendendo') return 'Entendendo…'
-  if (estado === 'pensando') return `${nome} está pensando…`
-  if (estado === 'falando') return `${nome} está falando`
-  if (estado === 'parada') return 'Conversa por voz parada'
-  return modo === 'segurar' ? 'Segure espaço para falar' : 'Pode falar'
+  if (estado === 'preparando') return t('chat.voice.preparing')
+  if (estado === 'entendendo') return t('chat.voice.understanding')
+  if (estado === 'pensando') return t('chat.voice.thinking', { nome })
+  if (estado === 'falando') return t('chat.voice.speaking', { nome })
+  if (estado === 'parada') return t('chat.voice.stopped')
+  return modo === 'segurar' ? t('chat.voice.hold') : t('chat.voice.ready')
 }
 
 function tocaAudio(audio: Blob): Toque {
@@ -58,6 +59,7 @@ export function VozNaConversa({
   conversaId: string
   agente: Agente
 }) {
+  const { t } = useT()
   const [estado, setEstado] = useState<EstadoDaVoz | null>(null)
   const [modo, setModo] = usePreferencia<ModoDaVoz>('voz-modo', 'maos-livres')
   const pref = usePreferenciaDeFala()
@@ -81,7 +83,7 @@ export function VozNaConversa({
     }
     const voz = await api.voz(ws).catch(() => null)
     const falaPronta = voz?.fala?.estado === 'pronto'
-    if (!falaPronta) avisa('Para ouvir as respostas, baixe a voz falada em Ajustes › IA e uso › Voz.')
+    if (!falaPronta) avisa(t('chat.voice.downloadVoice'))
     const s = new SessaoDeVoz(
       {
         abreMicrofone,
@@ -144,8 +146,8 @@ export function VozNaConversa({
       <button
         type="button"
         className="busca-conversa-abre voz-conversa-abre"
-        aria-label={`Conversar por voz com ${agente.nome}`}
-        title={`Conversar por voz com ${agente.nome}`}
+        aria-label={t('chat.voice.talkTo', { nome: agente.nome })}
+        title={t('chat.voice.talkTo', { nome: agente.nome })}
         onClick={comeca}
       >
         <Icone nome="som" tamanho={15} />
@@ -153,7 +155,7 @@ export function VozNaConversa({
     )
 
   return (
-    <section className={`barra-voz estado-${estado}`} aria-label="Conversa por voz">
+    <section className={`barra-voz estado-${estado}`} aria-label={t('chat.voice.label')}>
       <span className="barra-voz-broto">
         <Broto
           cor={agente.cor}
@@ -170,17 +172,17 @@ export function VozNaConversa({
         type="button"
         className="barra-voz-botao barra-voz-modo"
         aria-pressed={modo === 'segurar'}
-        title={modo === 'segurar' ? 'Passar para mãos livres' : 'Passar para segurar espaço'}
+        title={modo === 'segurar' ? t('chat.voice.toHandsFree') : t('chat.voice.toHold')}
         onClick={trocaModo}
       >
-        {modo === 'segurar' ? 'Segurar espaço' : 'Mãos livres'}
+        {modo === 'segurar' ? t('chat.voice.holdSpace') : t('chat.voice.handsFree')}
       </button>
       {estado === 'falando' && (
         <button
           type="button"
           className="barra-voz-botao"
-          aria-label="Parar a fala"
-          title="Parar a fala"
+          aria-label={t('chat.voice.stopSpeech')}
+          title={t('chat.voice.stopSpeech')}
           onClick={() => sessao.current?.calaTudo()}
         >
           <Icone nome="parar" tamanho={14} />
@@ -189,8 +191,8 @@ export function VozNaConversa({
       <button
         type="button"
         className="barra-voz-botao"
-        aria-label="Sair da conversa por voz"
-        title="Sair da conversa por voz"
+        aria-label={t('chat.voice.leave')}
+        title={t('chat.voice.leave')}
         onClick={sai}
       >
         <Icone nome="x" tamanho={14} />

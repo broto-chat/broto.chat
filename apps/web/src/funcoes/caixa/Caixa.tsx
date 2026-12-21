@@ -6,6 +6,7 @@ import { muda, recarrega, useEstado } from '../../cliente/store'
 import { BotaoDitar } from '../../comum/BotaoDitar'
 import { CartaoAprovacao, FormSegredo } from '../../comum/Cartoes'
 import { DA_CAIXA } from '../../comum/contagemDaCaixa'
+import { type Chave, idiomaAtual, useT } from '../../comum/i18n'
 import { AcaoNaCaixa } from '../../comum/PerguntasDeOutroLugar'
 import { useEvento } from '../../ganchos/evento'
 import { useQuandoMuda } from '../../ganchos/quandoMuda'
@@ -20,11 +21,15 @@ import { Texto } from '../../primitivas/Texto'
 import { AGORA_A_VISTA, agoraAVista } from './agora'
 import { agrupaFalhas, type ItemAgrupado } from './caixaAgrupa'
 
-const FILTROS: [string, string, (i: ItemCaixa) => boolean][] = [
-  ['tudo', 'Tudo', () => true],
-  ['voce', 'Pede você', (i) => i.pendente],
-  ['mencoes', 'Menções', (i) => i.tipo === 'mencao'],
-  ['problemas', 'Problemas', (i) => i.tipo === 'falha' || i.tipo === 'servidor' || i.tipo === 'verificacao'],
+const FILTROS: [string, Chave, (i: ItemCaixa) => boolean][] = [
+  ['tudo', 'inbox.filter.all', () => true],
+  ['voce', 'inbox.filter.asks', (i) => i.pendente],
+  ['mencoes', 'inbox.filter.mentions', (i) => i.tipo === 'mencao'],
+  [
+    'problemas',
+    'inbox.filter.problems',
+    (i) => i.tipo === 'falha' || i.tipo === 'servidor' || i.tipo === 'verificacao',
+  ],
 ]
 
 export const ICONE: Record<ItemCaixa['tipo'], string> = {
@@ -44,6 +49,7 @@ export const ICONE: Record<ItemCaixa['tipo'], string> = {
 }
 
 export function Inicio() {
+  const { t, plural } = useT()
   const ws = useEstado((e) => e.ws) as string
   const caixa = useEstado((e) => e.caixa)
   const conta = useEstado((e) => e.conta)
@@ -104,10 +110,15 @@ export function Inicio() {
   const ativas = Object.values(execucoes).filter((e) => e.estado === 'rodando' || e.estado === 'na_fila')
   const primeiro = conta?.pessoa?.nome.split(' ')[0]
   const h = new Date().getHours()
-  const saudacao = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'
+  const saudacao =
+    h < 12
+      ? t('inbox.greeting.morning')
+      : h < 18
+        ? t('inbox.greeting.afternoon')
+        : t('inbox.greeting.evening')
   const resumo = [
-    pede.length ? `${pede.length} ${pede.length === 1 ? 'espera' : 'esperam'} você` : '',
-    ativas.length ? `${ativas.length} trabalhando` : '',
+    pede.length ? plural('inbox.home.summary.waiting', pede.length) : '',
+    ativas.length ? t('inbox.home.summary.working', { n: ativas.length }) : '',
   ]
     .filter(Boolean)
     .join(' · ')
@@ -148,18 +159,18 @@ export function Inicio() {
             <Aprovar id={i.alvo.aprovacaoId} />
           ) : i.semConta ? (
             <Botao pequeno tipo="secundario" onClick={() => abre(i)}>
-              Conectar contas de IA
+              {t('inbox.connectAi')}
             </Botao>
           ) : i.acao ? null : i.pendente ? (
             <Botao pequeno tipo="secundario" onClick={() => abre(i)}>
-              Revisar
+              {t('inbox.review')}
             </Botao>
           ) : (
             <button
               type="button"
               className="botao-icone caixa-arquivar"
-              aria-label="Arquivar"
-              title="Arquivar"
+              aria-label={t('inbox.archive')}
+              title={t('inbox.archive')}
               onClick={() => arquiva(i.chaves)}
             >
               <Icone nome="ok" tamanho={15} />
@@ -185,7 +196,7 @@ export function Inicio() {
             {saudacao}
             {primeiro ? `, ${primeiro}` : ''}
           </h1>
-          <p className="discreto">{resumo || 'Tudo em dia'}</p>
+          <p className="discreto">{resumo || t('inbox.allCaughtUp')}</p>
         </div>
         {antes.length + novos.length > 0 && (
           <Botao
@@ -194,7 +205,7 @@ export function Inicio() {
             icone="ok"
             onClick={() => arquiva([...novos, ...antes].flatMap((i) => i.chaves))}
           >
-            Arquivar tudo
+            {t('inbox.home.archiveAll')}
           </Botao>
         )}
       </header>
@@ -202,7 +213,7 @@ export function Inicio() {
       <PedidoRapido />
       {ativas.length > 0 && <TrabalhandoAgora ativas={ativas} />}
       <div className="filtros margem-baixo">
-        {FILTROS.map(([k, t, f]) => {
+        {FILTROS.map(([k, rotuloFiltro, f]) => {
           const n = caixa.itens.filter(DA_CAIXA).filter(f).length
           return (
             <button
@@ -212,7 +223,7 @@ export function Inicio() {
               aria-pressed={filtro === k}
               onClick={() => setFiltro(k)}
             >
-              {t}
+              {t(rotuloFiltro)}
               {n > 0 && <span className="discreto"> {n}</span>}
             </button>
           )
@@ -220,12 +231,8 @@ export function Inicio() {
       </div>
       {itens.length === 0 ? (
         <Vazio
-          titulo="Tudo em dia"
-          texto={
-            filtro === 'tudo'
-              ? 'Quando um agente precisar do seu ok, mencionar você ou tiver um problema, aparece aqui.'
-              : 'Nada aqui com esse filtro.'
-          }
+          titulo={t('inbox.allCaughtUp')}
+          texto={filtro === 'tudo' ? t('inbox.home.empty') : t('inbox.empty.filtered')}
           estado="parado"
         />
       ) : (
@@ -233,19 +240,19 @@ export function Inicio() {
           <div className="caixa-colunas">
             {pede.length > 0 && (
               <>
-                <p className="secao-titulo papel-texto-atencao">PEDE VOCÊ · {pede.length}</p>
+                <p className="secao-titulo papel-texto-atencao">{t('inbox.home.asks', { n: pede.length })}</p>
                 <ul className="caixa-lista">{pede.map(linha)}</ul>
               </>
             )}
             {novos.length > 0 && (
               <>
-                <p className="secao-titulo">NOVOS · {novos.length}</p>
+                <p className="secao-titulo">{t('inbox.home.new', { n: novos.length })}</p>
                 <ul className="caixa-lista">{novos.map(linha)}</ul>
               </>
             )}
             {antes.length > 0 && (
               <>
-                <p className="secao-titulo">ANTES</p>
+                <p className="secao-titulo">{t('inbox.home.before')}</p>
                 <ul className="caixa-lista">{antes.map(linha)}</ul>
               </>
             )}
@@ -313,6 +320,7 @@ export function PreviaCaixa({
   abre: () => void
   arquiva: () => void
 }) {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const agentes = useEstado((e) => e.painel?.agentes) ?? []
   const aprovacoes = useEstado((e) => e.painel?.aprovacoes) ?? []
@@ -334,14 +342,14 @@ export function PreviaCaixa({
   }
   const rotuloAbrir =
     a.tela === 'conversa' || a.tela === 'aprovar'
-      ? 'Abrir a conversa'
+      ? t('inbox.preview.openConversation')
       : a.tela === 'tarefa'
-        ? 'Abrir a tarefa'
+        ? t('inbox.preview.openTask')
         : a.tela === 'entrega'
-          ? 'Abrir o arquivo'
-          : 'Abrir a página'
+          ? t('inbox.preview.openFile')
+          : t('inbox.preview.openPage')
   return (
-    <aside className="caixa-previa" aria-label="Item aberto">
+    <aside className="caixa-previa" aria-label={t('inbox.preview.label')}>
       <header className="caixa-previa-topo">
         {ag ? (
           <Broto cor={ag.cor} estado={ag.estado} expressao={ag.expressao} agenteId={ag.id} tamanho={52} />
@@ -356,8 +364,8 @@ export function PreviaCaixa({
         <button
           type="button"
           className="botao-icone"
-          aria-label="Fechar (Esc)"
-          title="Fechar (Esc)"
+          aria-label={t('inbox.preview.close')}
+          title={t('inbox.preview.close')}
           onClick={fecha}
         >
           <Icone nome="x" tamanho={15} />
@@ -375,7 +383,7 @@ export function PreviaCaixa({
           target="_blank"
           rel="noreferrer"
         >
-          <Icone nome="arquivo" tamanho={15} /> Ver o arquivo
+          <Icone nome="arquivo" tamanho={15} /> {t('inbox.preview.viewFile')}
         </a>
       )}
       {a.tela === 'conversa' && (
@@ -390,7 +398,7 @@ export function PreviaCaixa({
             ref={campoResposta}
             value={resposta}
             onChange={(e) => setResposta(e.target.value)}
-            placeholder={a.threadId ? 'Responder na thread' : 'Responder na conversa'}
+            placeholder={a.threadId ? t('inbox.preview.replyThread') : t('inbox.preview.replyConversation')}
             rows={3}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey) {
@@ -400,11 +408,11 @@ export function PreviaCaixa({
             }}
           />
           <div className="linha">
-            {enviado && <span className="papel-texto-pronto pequeno">Enviado.</span>}
+            {enviado && <span className="papel-texto-pronto pequeno">{t('inbox.preview.sent')}</span>}
             <span className="espaco" />
             <BotaoDitar ws={ws} campo={campoResposta} texto={resposta} muda={setResposta} />
             <Botao pequeno tipo="principal" icone="enviar" type="submit" disabled={!resposta.trim()}>
-              Responder
+              {t('inbox.preview.reply')}
             </Botao>
           </div>
         </form>
@@ -415,18 +423,19 @@ export function PreviaCaixa({
         </Botao>
         {!item.pendente && (
           <Botao pequeno tipo="fantasma" icone="ok" onClick={arquiva}>
-            Arquivar <kbd>E</kbd>
+            {t('inbox.archive')} <kbd>E</kbd>
           </Botao>
         )}
       </footer>
       <p className="discreto pequeno caixa-previa-dica">
-        <kbd>J</kbd> <kbd>K</kbd> para andar pela caixa
+        <kbd>J</kbd> <kbd>K</kbd> {t('inbox.preview.keysHint')}
       </p>
     </aside>
   )
 }
 
 export function Aprovar({ id }: { id: string }) {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const ap = useEstado((e) => e.painel?.aprovacoes.find((a) => a.id === id))
   const [ocupado, setOcupado] = useState(false)
@@ -452,7 +461,7 @@ export function Aprovar({ id }: { id: string }) {
         onAprova={(como) => decide('aprovada', como)}
       />
       <Botao pequeno tipo="fantasma" disabled={ocupado} onClick={() => decide('recusada')}>
-        Recusar
+        {t('inbox.decline')}
       </Botao>
       {erro && (
         <span className="erro-texto pequeno" role="alert">
@@ -464,6 +473,7 @@ export function Aprovar({ id }: { id: string }) {
 }
 
 function PedidoRapido() {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const painel = useEstado((e) => e.painel)
   const [pedido, setPedido] = useState('')
@@ -495,7 +505,7 @@ function PedidoRapido() {
       >
         <span className="pedido-agente">
           <Escolha
-            rotulo="Para qual agente"
+            rotulo={t('inbox.ask.toWhich')}
             variante="fantasma"
             valor={alvo.id}
             opcoes={opcoesAgentes(agentes)}
@@ -506,11 +516,11 @@ function PedidoRapido() {
           ref={campoPedido}
           value={pedido}
           onChange={(e) => setPedido(e.target.value)}
-          placeholder={`Peça algo para ${alvo.nome}`}
-          aria-label="Pedido"
+          placeholder={t('inbox.ask.placeholder', { nome: alvo.nome })}
+          aria-label={t('inbox.ask.label')}
         />
         <BotaoDitar ws={ws} campo={campoPedido} texto={pedido} muda={setPedido} />
-        <button type="submit" className="enviar" aria-label="Enviar" disabled={!pedido.trim()}>
+        <button type="submit" className="enviar" aria-label={t('inbox.send')} disabled={!pedido.trim()}>
           <Icone nome="enviar" tamanho={17} />
         </button>
       </form>
@@ -534,13 +544,14 @@ function PedidoRapido() {
 }
 
 function TrabalhandoAgora({ ativas }: { ativas: Execucao[] }) {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const agentes = useEstado((e) => e.painel?.agentes) ?? []
   const conversas = useEstado((e) => e.painel?.conversas) ?? []
   const [tudo, setTudo] = useState(false)
   const { lista, escondidas, naFila } = agoraAVista(ativas, tudo)
   return (
-    <section className="agora-faixa" aria-label="Trabalhando agora">
+    <section className="agora-faixa" aria-label={t('inbox.now.label')}>
       {lista.map((e) => {
         const a = agentes.find((x) => x.id === e.agenteId)
         if (!a) return null
@@ -557,16 +568,19 @@ function TrabalhandoAgora({ ativas }: { ativas: Execucao[] }) {
               <span className="item-textos">
                 <span className="item-nome">{e.titulo}</span>
                 <span className="item-sub papel-texto-ao-vivo">
-                  {a.nome} · {e.estado === 'na_fila' ? 'na fila' : `há ${duracao(e.criadoEm)}`}
-                  {e.passos.length ? ` · ${feitos} de ${e.passos.length} passos` : ''}
+                  {a.nome} ·{' '}
+                  {e.estado === 'na_fila'
+                    ? t('inbox.now.queued')
+                    : t('inbox.now.since', { tempo: duracao(e.criadoEm) })}
+                  {e.passos.length ? ` · ${t('inbox.now.steps', { feitos, n: e.passos.length })}` : ''}
                 </span>
               </span>
             </button>
             <button
               type="button"
               className="botao-icone"
-              aria-label={`Parar ${e.titulo}`}
-              title="Parar"
+              aria-label={t('inbox.now.stopNamed', { titulo: e.titulo })}
+              title={t('inbox.now.stop')}
               onClick={() => api.para(ws, e.id)}
             >
               <Icone nome="parar" tamanho={14} />
@@ -581,7 +595,9 @@ function TrabalhandoAgora({ ativas }: { ativas: Execucao[] }) {
           aria-expanded={tudo}
           onClick={() => setTudo(!tudo)}
         >
-          {tudo ? 'Mostrar menos' : `Mais ${escondidas} trabalhando${naFila ? `, ${naFila} na fila` : ''}`}
+          {tudo
+            ? t('inbox.now.less')
+            : `${t('inbox.now.more', { n: escondidas })}${naFila ? t('inbox.now.moreQueued', { n: naFila }) : ''}`}
         </button>
       )}
     </section>
@@ -589,26 +605,27 @@ function TrabalhandoAgora({ ativas }: { ativas: Execucao[] }) {
 }
 
 function AvisoDoLimite() {
+  const { t } = useT()
   const uso = useEstado((e) => e.painel?.meuUso)
   const ws = useEstado((e) => e.ws) as string
   if (!uso?.limite || uso.gasto < uso.limite * 0.8) return null
   const no = uso.gasto >= uso.limite
   const v = (x: number) =>
-    `US$ ${x.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+    `US$ ${x.toLocaleString(idiomaAtual(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
   return (
     <output className={`aviso-limite ${no ? 'no' : 'perto'}`}>
       <Icone nome="aviso" tamanho={16} />
       <span>
-        <strong>{no ? 'Você chegou ao seu limite do mês.' : 'Você já usou 80% do seu limite do mês.'}</strong>{' '}
-        {v(uso.gasto)} de {v(uso.limite)}.{' '}
+        <strong>{no ? t('inbox.limit.reached') : t('inbox.limit.near')}</strong>{' '}
+        {t('inbox.limit.of', { gasto: v(uso.gasto), limite: v(uso.limite) })}{' '}
         {no
           ? uso.noLimite === 'parar'
-            ? 'Os agentes não começam trabalho novo pedido por você até o mês virar.'
-            : 'Os agentes continuam, e quem cuida dos custos já sabe.'
-          : `Faltam ${v(uso.limite - uso.gasto)}.`}
+            ? t('inbox.limit.stop')
+            : t('inbox.limit.goOn')
+          : t('inbox.limit.left', { valor: v(uso.limite - uso.gasto) })}
       </span>
       <button type="button" className="link-botao" onClick={() => vai(`/w/${ws}/equipe/governanca`)}>
-        Ver uso
+        {t('inbox.limit.view')}
       </button>
     </output>
   )

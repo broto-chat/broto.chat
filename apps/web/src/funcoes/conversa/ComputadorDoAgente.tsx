@@ -2,6 +2,7 @@ import type { Agente } from '@broto/tipos'
 import { useRef, useState } from 'react'
 import { api } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
+import { useT } from '../../comum/i18n'
 import { EstadoMaquina, maquinaDoAgente } from '../../comum/maquinas'
 import { TelaAoVivo } from '../../comum/TelaAoVivo'
 import { aprovo } from '../../comum/time'
@@ -14,6 +15,7 @@ import { Icone } from '../../primitivas/Icone'
 import { UsoDaTela } from './UsoDaTela'
 
 export function ComputadorDoAgente({ agente }: { agente: Agente }) {
+  const { t } = useT()
   const painel = useEstado((e) => e.painel)
   const conta = useEstado((e) => e.conta)
   const maquinaId = useEstado((e) => maquinaDoAgente(agente, e.painel?.workspace))
@@ -28,39 +30,36 @@ export function ComputadorDoAgente({ agente }: { agente: Agente }) {
   const eu = conta?.pessoa?.id ?? ''
   const possoAssumir = painel.permissoes.includes('maquinas.gerenciar') || aprovo(painel, eu, agente)
   const padrao = painel.maquinas.find((x) => x.id === painel.workspace.ajustes.maquinaPadraoId)
-  const nomeDe = (id: string) => painel.membros.find((p) => p.id === id)?.nome ?? 'Alguém'
+  const nomeDe = (id: string) => painel.membros.find((p) => p.id === id)?.nome ?? t('chat.computer.someone')
 
   return (
     <div className="computador-agente">
       <label className="campo-painel">
-        <span>Máquina</span>
+        <span>{t('chat.computer.machine')}</span>
         <Escolha
-          rotulo="Máquina"
+          rotulo={t('chat.computer.machine')}
           cheia
           desativado={painel.cargo === 'membro'}
           valor={agente.maquinaId ?? ''}
           opcoes={[
             {
               valor: '',
-              rotulo: padrao ? `A do time: ${padrao.nome}` : 'A do time',
-              sub: padrao ? 'Muda em Configurações › Máquinas' : 'Nenhuma ainda: só a pasta no servidor',
+              rotulo: padrao
+                ? t('chat.computer.teamDefaultNamed', { nome: padrao.nome })
+                : t('chat.computer.teamDefault'),
+              sub: padrao ? t('chat.computer.changeIn') : t('chat.computer.noneYet'),
             },
             ...painel.maquinas.map((x) => ({
               valor: x.id,
               rotulo: x.nome,
-              sub: x.estado === 'ligada' ? 'ligada' : 'desligada',
+              sub: x.estado === 'ligada' ? t('chat.computer.on') : t('chat.computer.off'),
               marca: <span className={`ponto-estado ${x.estado === 'ligada' ? 'ligado' : ''}`} />,
             })),
           ]}
           muda={(v) => api.mudaAgente(ws, agente.id, { maquinaId: v || null })}
         />
       </label>
-      {painel.maquinas.length === 0 && (
-        <p className="discreto pequeno">
-          Nenhuma máquina no time ainda. Ligue uma em Configurações › Máquinas: neste servidor, num contêiner
-          ou num computador seu.
-        </p>
-      )}
+      {painel.maquinas.length === 0 && <p className="discreto pequeno">{t('chat.computer.noMachines')}</p>}
 
       {m && (
         <>
@@ -68,7 +67,7 @@ export function ComputadorDoAgente({ agente }: { agente: Agente }) {
             <EstadoMaquina m={m} />
             <span className="espaco" />
             {tela && tela.assistindo > 0 && (
-              <span className="discreto pequeno">{tela.assistindo} assistindo</span>
+              <span className="discreto pequeno">{t('chat.computer.watching', { n: tela.assistindo })}</span>
             )}
           </div>
           {m.estado === 'ligada' && m.sistema?.tela ? (
@@ -84,18 +83,18 @@ export function ComputadorDoAgente({ agente }: { agente: Agente }) {
                 />
               ) : (
                 <button type="button" className="tela-parada" onClick={() => setModo('assistir')}>
-                  <Icone nome="play" tamanho={18} /> Assistir a tela de {agente.nome}
+                  <Icone nome="play" tamanho={18} /> {t('chat.computer.watchScreen', { nome: agente.nome })}
                 </button>
               )}
               {outraPessoa && tela?.assumidaPor && (
                 <p className="papel-texto-atencao pequeno">
-                  {nomeDe(tela.assumidaPor)} está usando a tela agora.
+                  {t('chat.computer.someoneUsing', { nome: nomeDe(tela.assumidaPor) })}
                 </p>
               )}
               <div className="linha computador-acoes">
                 {modo === 'assumir' ? (
                   <Botao pequeno tipo="principal" icone="desfazer" onClick={() => setModo('assistir')}>
-                    Devolver para {agente.nome}
+                    {t('chat.computer.handBackTo', { nome: agente.nome })}
                   </Botao>
                 ) : (
                   <Botao
@@ -103,22 +102,24 @@ export function ComputadorDoAgente({ agente }: { agente: Agente }) {
                     tipo="secundario"
                     icone="lapis"
                     disabled={Boolean(outraPessoa) || !possoAssumir}
-                    title={possoAssumir ? undefined : `Só quem cuida de ${agente.nome} assume a tela`}
+                    title={
+                      possoAssumir ? undefined : t('chat.computer.onlyCaretakers', { nome: agente.nome })
+                    }
                     onClick={() => {
                       setAviso('')
                       setModo('assumir')
                     }}
                   >
-                    Assumir
+                    {t('chat.computer.takeOver')}
                   </Botao>
                 )}
                 {modo !== 'nada' && (
                   <>
                     <Botao pequeno tipo="fantasma" icone="externo" onClick={() => setGrande(true)}>
-                      Ampliar
+                      {t('chat.computer.enlarge')}
                     </Botao>
                     <Botao pequeno tipo="fantasma" onClick={() => setModo('nada')}>
-                      Fechar
+                      {t('chat.computer.close')}
                     </Botao>
                   </>
                 )}
@@ -138,14 +139,16 @@ export function ComputadorDoAgente({ agente }: { agente: Agente }) {
                         expressao={agente.expressao}
                         tamanho={24}
                       />
-                      <strong>Tela de {agente.nome}</strong>
+                      <strong>{t('chat.computer.screenOf', { nome: agente.nome })}</strong>
                       <span className="discreto pequeno">
-                        {modo === 'assumir' ? '· você está no controle' : '· assistindo'}
+                        {modo === 'assumir'
+                          ? t('chat.computer.youControl')
+                          : t('chat.computer.watchingShort')}
                       </span>
                       <span className="espaco" />
                       {modo === 'assumir' ? (
                         <Botao pequeno tipo="principal" icone="desfazer" onClick={() => setModo('assistir')}>
-                          Devolver
+                          {t('chat.computer.handBack')}
                         </Botao>
                       ) : (
                         <Botao
@@ -154,13 +157,13 @@ export function ComputadorDoAgente({ agente }: { agente: Agente }) {
                           disabled={Boolean(outraPessoa) || !possoAssumir}
                           onClick={() => setModo('assumir')}
                         >
-                          Assumir
+                          {t('chat.computer.takeOver')}
                         </Botao>
                       )}
                       <button
                         type="button"
                         className="topo-botao"
-                        aria-label="Fechar"
+                        aria-label={t('chat.computer.close')}
                         onClick={() => setGrande(false)}
                       >
                         <Icone nome="x" tamanho={16} />
@@ -177,20 +180,15 @@ export function ComputadorDoAgente({ agente }: { agente: Agente }) {
               )}
               <p className="discreto pequeno">
                 {modo === 'assumir'
-                  ? `Você está no controle. ${agente.nome} espera até você devolver.`
-                  : 'Assistindo: o mouse e o teclado não chegam à máquina.'}
+                  ? t('chat.computer.controlNote', { nome: agente.nome })
+                  : t('chat.computer.watchNote')}
               </p>
               {aviso && <p className="erro-texto pequeno">{aviso}</p>}
             </>
           ) : m.estado === 'ligada' ? (
-            <p className="discreto pequeno">
-              Esta máquina não tem tela. Para os agentes usarem navegador, instale nela o Xtigervnc, o
-              xdotool, o ImageMagick e o Chrome (o contêiner Docker já vem com tudo).
-            </p>
+            <p className="discreto pequeno">{t('chat.computer.noScreen')}</p>
           ) : (
-            <p className="discreto pequeno">
-              A máquina está desligada. Os comandos voltam a rodar nela quando ela ligar.
-            </p>
+            <p className="discreto pequeno">{t('chat.computer.machineOff')}</p>
           )}
         </>
       )}
@@ -217,6 +215,7 @@ async function temConteudo(img: HTMLImageElement) {
 }
 
 export function MiniaturaTela({ agente, abre }: { agente: Agente; abre: () => void }) {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const m = useEstado((e) =>
     e.painel?.maquinas.find((x) => x.id === maquinaDoAgente(agente, e.painel?.workspace)),
@@ -241,7 +240,7 @@ export function MiniaturaTela({ agente, abre }: { agente: Agente; abre: () => vo
       type="button"
       className="miniatura-tela"
       onClick={abre}
-      aria-label={`Abrir a tela de ${agente.nome}`}
+      aria-label={t('chat.computer.openScreen', { nome: agente.nome })}
     >
       <span className="miniatura-repouso" aria-hidden="true">
         <span className="repouso-barra" />
@@ -253,7 +252,7 @@ export function MiniaturaTela({ agente, abre }: { agente: Agente; abre: () => vo
       </span>
       {foto && <img src={foto} alt="" className="miniatura-foto" />}
       <span className="miniatura-rotulo">
-        {trabalhando && <span className="ponto-vivo" />} Tela de {agente.nome}
+        {trabalhando && <span className="ponto-vivo" />} {t('chat.computer.screenOf', { nome: agente.nome })}
       </span>
     </button>
   )

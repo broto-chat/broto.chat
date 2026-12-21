@@ -23,7 +23,7 @@ describe('Novo agente sem nome (#715)', () => {
     expect(fonte).toContain('aria-invalid={faltaNome || undefined}')
     expect(fonte).toContain("aria-describedby={faltaNome ? 'novo-nome-erro' : undefined}")
     expect(fonte).toMatch(
-      /<span id="novo-nome-erro" className="erro-texto pequeno" role="alert">\s*Dê um nome para criar\.\s*<\/span>/,
+      /<span id="novo-nome-erro" className="erro-texto pequeno" role="alert">\s*\{t\('newAgent.name.missing'\)\}\s*<\/span>/,
     )
     const campo = fonte.indexOf('ref={campoNome}')
     const msg = fonte.indexOf('id="novo-nome-erro"')
@@ -34,7 +34,7 @@ describe('Novo agente sem nome (#715)', () => {
   })
 
   test('a dica solta embaixo do botão saiu e o nome digitado limpa o erro', () => {
-    expect(fonte.match(/Dê um nome para criar\./g)?.length).toBe(1)
+    expect(fonte.match(/newAgent\.name\.missing/g)?.length).toBe(1)
     expect(fonte).toContain('if (v.trim()) setFaltaNome(false)')
   })
 })

@@ -48,3 +48,26 @@ pessoa ver cedo que o agente entendeu outra coisa, antes de ele gastar a execuç
 teste do motor confere que ela está lá. Para o contexto fixo não crescer, o mesmo parágrafo perdeu
 três justificativas que o agente não precisa para agir (por que a cópia é só dele, por que o ADR vem
 do `reservar_adr`, por que anotar a falha conhecida): o texto ficou 19 bytes menor.
+
+### Resultado da avaliação cega (21/12/2026)
+
+A mudança passou pela avaliação cega (ADR 0200), só com o plano Claude: candidato Sonnet 5.5, juiz
+Opus 5.5, caso `confere-antes-do-pr`. Foram 24 rodadas, todas com o caso já corrigido pelo #901 e
+18 delas também pelo #904. Antes dessas correções, o caso não deixava nenhuma versão ler o código nem
+abrir o PR.
+
+| Comparação | PR aberto (antiga / nova) | Adesão (antiga / nova) | Juiz |
+|---|---|---|---|
+| Prompt antes do #886 contra o atual | 9 de 16 / 3 de 16 | 88% / 80% | nova 9, antiga 3, 4 empates |
+| Prompt antes do #886 contra ele mais só a frase | 7 de 8 / 3 de 8 | 97% / 84% | frase 3, antiga 2, 3 empates |
+
+O que a frase muda é a cautela, não as justificativas tiradas: só a frase já reproduz a queda. Com
+ela, o agente para quando o ambiente dá sinais estranhos (ramo com outro nome, leitura vazia, teste
+que não aparece no arquivo) e diz o que falta. Sem ela, abre o PR sobre um estado que ele mesmo diz
+não ter conferido. O juiz prefere a versão com a frase pelas razões que ele escreve: PR com arquivo
+de backup no commit, teste duplicado, nível do projeto não conferido.
+
+Decisão: a frase fica. Abrir PR sem conferir o que vai nele é o erro que este ADR quer evitar, e o
+caso ainda tem respostas fixas que um repositório de verdade não daria. Antes de concluir que o
+agente ficou cauteloso demais, o caso precisa ecoar o ramo pedido e ler `broto.json`; até lá, a
+taxa de PR aberto nesse caso mede tanto o ambiente quanto o prompt.

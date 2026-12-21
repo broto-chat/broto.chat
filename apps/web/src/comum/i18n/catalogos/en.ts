@@ -26,46 +26,52 @@ import { ajustesTime } from './en/ajustesTime'
 import { ajustesUsoSecao } from './en/ajustesUsoSecao'
 import { ajustesVisaoGeral } from './en/ajustesVisaoGeral'
 import { biblioteca } from './en/biblioteca'
+import { caixa } from './en/caixa'
 import { casca } from './en/casca'
 import { cliente } from './en/cliente'
 import { comum } from './en/comum'
+import { conversa } from './en/conversa'
+import { novoAgente } from './en/novoAgente'
 import { primitivas } from './en/primitivas'
 import { reunioes } from './en/reunioes'
 import { trabalho } from './en/trabalho'
 
 export const en = {
   ...ajustes,
-  ...ajustesNotch,
-  ...ajustesParear,
-  ...ajustesClaude,
-  ...ajustesPadroes,
-  ...ajustesOndeRoda,
-  ...ajustesVisaoGeral,
-  ...ajustesHistorico,
-  ...ajustesModelosLocais,
-  ...ajustesServidorLocal,
-  ...ajustesCodex,
-  ...ajustesGithub,
-  ...ajustesMaquinas,
+  ...ajustesAdicionaConta,
+  ...ajustesApps,
   ...ajustesAutonomia,
   ...ajustesCargos,
-  ...ajustesAdicionaConta,
-  ...ajustesPessoas,
-  ...ajustesIndice,
-  ...ajustesPagina,
-  ...ajustesSeguranca,
-  ...ajustesUsoSecao,
-  ...ajustesTime,
-  ...ajustesSso,
-  ...ajustesConta,
+  ...ajustesClaude,
+  ...ajustesCodex,
   ...ajustesComputador,
-  ...ajustesApps,
+  ...ajustesConta,
   ...ajustesExemplos,
+  ...ajustesGithub,
+  ...ajustesHistorico,
+  ...ajustesIndice,
+  ...ajustesMaquinas,
+  ...ajustesModelosLocais,
+  ...ajustesNotch,
+  ...ajustesOndeRoda,
+  ...ajustesPadroes,
+  ...ajustesPagina,
+  ...ajustesParear,
+  ...ajustesPessoas,
+  ...ajustesSeguranca,
+  ...ajustesServidorLocal,
+  ...ajustesSso,
+  ...ajustesTime,
+  ...ajustesUsoSecao,
+  ...ajustesVisaoGeral,
   ...biblioteca,
-  ...trabalho,
+  ...caixa,
   ...casca,
   ...cliente,
   ...comum,
+  ...conversa,
+  ...novoAgente,
   ...primitivas,
   ...reunioes,
+  ...trabalho,
 } as const

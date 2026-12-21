@@ -26,7 +26,7 @@
           "ver": [
             {
               "papel": "button",
-              "nome": "Pede você"
+              "nome": "Needs you"
             }
           ]
         }
@@ -56,7 +56,7 @@
           "rota": "/caixa",
           "ver": [
             {
-              "texto": "Esperando você"
+              "texto": "Waiting for you"
             }
           ]
         }
@@ -79,13 +79,13 @@
           },
           {
             "esperar": {
-              "rotulo": "Mensagem para Seiva"
+              "rotulo": "Message Seiva"
             }
           },
           {
             "digitar": "Pode me mandar o resumo do dia?",
             "em": {
-              "rotulo": "Mensagem para Seiva"
+              "rotulo": "Message Seiva"
             }
           },
           {

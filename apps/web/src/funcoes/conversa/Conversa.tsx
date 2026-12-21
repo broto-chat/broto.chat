@@ -9,11 +9,12 @@ import {
 import { pedidoDeRegra } from '@broto/tipos/contrato'
 import { corAgente } from '@broto/tokens'
 import { type CSSProperties, useMemo, useRef, useState } from 'react'
-import { type Agendada, api, ErroApi } from '../../cliente/api'
+import { api, ErroApi } from '../../cliente/api'
 import { rascunhos } from '../../cliente/rascunhoNoAparelho'
 import { vai } from '../../cliente/rota'
 import { muda, ouveAvisos, pega, useEstado } from '../../cliente/store'
 import { emPausa, vaiComecar } from '../../comum/emPausa'
+import { useT } from '../../comum/i18n'
 import { PerguntasDeOutroLugar } from '../../comum/PerguntasDeOutroLugar'
 import { nomeDoAutor } from '../../comum/pecas'
 import { meuContexto } from '../../comum/time'
@@ -26,6 +27,7 @@ import { useDepois, useRelogio } from '../../ganchos/tempo'
 import { Broto, reage } from '../../primitivas/Broto'
 import { CartaoComPonteiro } from '../../primitivas/CartaoComPonteiro'
 import { Icone } from '../../primitivas/Icone'
+import { AgendadasDaConversa } from './AgendadasDaConversa'
 import { AguardandoRespostas } from './AguardandoRespostas'
 import { BaixarConversa } from './BaixarConversa'
 import { CampoRascunho } from './CampoRascunho'
@@ -66,6 +68,7 @@ export function Conversa({
   thread: string | null
   painel: boolean
 }) {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const painel = useEstado((e) => e.painel)
   const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
@@ -89,9 +92,9 @@ export function Conversa({
   const [lendoResposta, setLendoResposta] = useState(false)
   const [anunciado, setAnunciado] = useState('')
   const relogioAviso = useRelogio()
-  const avisa = (t: string) => {
+  const avisa = (texto: string) => {
     setAnunciado('')
-    relogioAviso.agenda(() => setAnunciado(t), 50)
+    relogioAviso.agenda(() => setAnunciado(texto), 50)
   }
   const abriu = useRef(false)
   const abertaNoInicio = useRef<string | null>(null)
@@ -361,20 +364,20 @@ export function Conversa({
                   setAchado((n) => n - 1)
                 }
               }}
-              placeholder={`Buscar em ${nomeConversa}`}
-              aria-label="Buscar nesta conversa"
+              placeholder={t('chat.search.in', { nome: nomeConversa })}
+              aria-label={t('chat.search.label')}
             />
             <span className="discreto pequeno">
               {termo
                 ? achados.length
-                  ? `${achados.indexOf(atual ?? '') + 1} de ${achados.length}`
-                  : 'nada'
+                  ? t('chat.search.position', { i: achados.indexOf(atual ?? '') + 1, n: achados.length })
+                  : t('chat.search.nothing')
                 : ''}
             </span>
             <button
               type="button"
               className="botao-icone"
-              aria-label="Anterior"
+              aria-label={t('chat.search.previous')}
               disabled={!achados.length}
               onClick={() => setAchado((n) => n - 1)}
             >
@@ -383,7 +386,7 @@ export function Conversa({
             <button
               type="button"
               className="botao-icone"
-              aria-label="Próxima"
+              aria-label={t('chat.search.next')}
               disabled={!achados.length}
               onClick={() => setAchado((n) => n + 1)}
             >
@@ -392,7 +395,7 @@ export function Conversa({
             <button
               type="button"
               className="botao-icone"
-              aria-label="Fechar a busca"
+              aria-label={t('chat.search.close')}
               onClick={() => setBusca(null)}
             >
               <Icone nome="x" tamanho={15} />
@@ -402,8 +405,8 @@ export function Conversa({
           <button
             type="button"
             className="busca-conversa-abre"
-            aria-label="Buscar nesta conversa (⌘F)"
-            title="Buscar nesta conversa (⌘F)"
+            aria-label={t('chat.search.open')}
+            title={t('chat.search.open')}
             onClick={() => setBusca('')}
           >
             <Icone nome="busca" tamanho={15} />
@@ -416,7 +419,7 @@ export function Conversa({
             threadId={null}
             vazia={mensagens.length === 0}
             className="busca-conversa-abre exporta-conversa"
-            rotulo="Baixar a conversa em Markdown"
+            rotulo={t('chat.download.conversation')}
             tamanho={15}
           />
         )}
@@ -432,7 +435,7 @@ export function Conversa({
             ref={rolagem}
             // biome-ignore lint/a11y/noNoninteractiveTabindex: a lista rola pelo teclado e o Esc tira a linha "Novas"
             tabIndex={0}
-            aria-label={`Mensagens de ${nomeConversa}`}
+            aria-label={t('chat.messagesOf', { nome: nomeConversa })}
             onKeyDown={(e) => {
               if (e.key === 'Escape' && e.target === e.currentTarget) setNovasDesde(null)
             }}
@@ -462,16 +465,18 @@ export function Conversa({
                   reacao="piscadinha"
                 />
                 <h2>
-                  <span className="vazio-cinza">{agente.nome} está pronto.</span>
+                  <span className="vazio-cinza">{t('chat.empty.ready', { nome: agente.nome })}</span>
                   <br />
-                  Peça e veja {agente.nome.length > 10 ? 'o agente' : agente.nome}{' '}
-                  <em className="palavra-viva">trabalhar</em>.
+                  {t('chat.empty.askBefore', {
+                    nome: agente.nome.length > 10 ? t('chat.empty.theAgent') : agente.nome,
+                  })}{' '}
+                  <em className="palavra-viva">{t('chat.empty.work')}</em>.
                 </h2>
-                <p className="discreto">{agente.funcao || 'Escreve, organiza, lembra e chama colegas.'}</p>
+                <p className="discreto">{agente.funcao || t('chat.empty.defaultRole')}</p>
                 <div className="vazio-sugestoes">
-                  {sugestoesPara(agente).map((t) => (
-                    <button key={t} type="button" className="sugestao" onClick={() => api.envia(ws, id, t)}>
-                      {t}
+                  {sugestoesPara(agente).map((s) => (
+                    <button key={s} type="button" className="sugestao" onClick={() => api.envia(ws, id, s)}>
+                      {s}
                     </button>
                   ))}
                   {painel.habilidades
@@ -498,9 +503,9 @@ export function Conversa({
                 <h2>
                   <span className="vazio-cinza">#{conversa.nome}</span>
                   <br />
-                  Comece a conversa.
+                  {t('chat.empty.channelStart')}
                 </h2>
-                <p className="discreto">Use @nome para chamar um agente. Todo mundo do canal vê.</p>
+                <p className="discreto">{t('chat.empty.channelHint')}</p>
               </div>
             )}
             {mensagens.map((m, i) => {
@@ -535,10 +540,10 @@ export function Conversa({
               )
             })}
             {pensando && (
-              <output className="pensando-linha" aria-label={`${agente.nome} está pensando`}>
+              <output className="pensando-linha" aria-label={t('chat.thinking.label', { nome: agente.nome })}>
                 <Broto cor={agente.cor} agenteId={agente.id} estado="pensando" tamanho={28} />
                 <span className="pensando-texto">
-                  {agente.atividade || 'Pensando'}
+                  {agente.atividade || t('chat.thinking.default')}
                   <span className="reticencias" aria-hidden="true">
                     <i />
                     <i />
@@ -553,13 +558,15 @@ export function Conversa({
               type="button"
               className={`ir-fim${rotulo.texto ? ' pilula' : ''}${lendoResposta ? ' fim-resposta' : chegadas.marcaram ? ' marcada' : ''}`}
               aria-label={rotulo.aria}
-              title="Ir para o fim (⌘↓)"
+              title={t('chat.jump.title')}
               onClick={vaiAoFim}
             >
               <Icone nome="baixo" tamanho={14} />
               {rotulo.texto && <span className="ir-fim-conta">{rotulo.texto}</span>}
               {!lendoResposta && chegadas.n > 0 && (
-                <span className="ir-fim-quem">{chegadas.marcaram ? 'marcaram você' : chegadas.quem}</span>
+                <span className="ir-fim-quem">
+                  {chegadas.marcaram ? t('chat.jump.mentioned') : chegadas.quem}
+                </span>
               )}
             </button>
           )}
@@ -579,9 +586,9 @@ export function Conversa({
             <p className="campo-bloqueado">
               <Icone nome="cadeado" tamanho={14} />
               {!podeEnviar
-                ? `Você não pode enviar mensagens em #${conversa.nome}.`
-                : `Você não está entre quem pode falar com ${agente?.nome ?? 'este agente'}.`}{' '}
-              Peça a quem cuida {canal ? 'do canal' : 'dele'}.
+                ? t('chat.blocked.cannotSend', { nome: conversa.nome })
+                : t('chat.blocked.cannotTalk', { nome: agente?.nome ?? t('chat.blocked.thisAgent') })}{' '}
+              {canal ? t('chat.blocked.askChannel') : t('chat.blocked.askAgent')}
             </p>
           ) : (
             <>
@@ -589,9 +596,9 @@ export function Conversa({
               <CampoRascunho
                 chave={{ pessoa: eu, ws, conversa: id, thread: null }}
                 anuncia={avisa}
-                agenda={async (t, quando) => {
-                  await api.agendaMensagem(ws, id, t, quando)
-                  avisa('Mensagem agendada.')
+                agenda={async (texto, quando) => {
+                  await api.agendaMensagem(ws, id, texto, quando)
+                  avisa(t('chat.compose.scheduled'))
                 }}
                 para={nomeConversa}
                 agente={agente}
@@ -601,18 +608,18 @@ export function Conversa({
                   for (const e of ativas) if (e.estado !== 'esperando' && !emPausa(e)) api.para(ws, e.id)
                 }}
                 anexa={(f) => api.anexa(ws, id, f)}
-                envia={async (t, anexos, voz) => {
+                envia={async (texto, anexos, voz) => {
                   colado.current = true
                   setNovasDesde(null)
                   setChegaram([])
                   setLendoResposta(false)
-                  await api.envia(ws, id, t, null, anexos, voz)
+                  await api.envia(ws, id, texto, null, anexos, voz)
                 }}
                 placeholder={
                   canal
                     ? podeChamar
-                      ? `Mensagem para ${nomeConversa} · @ chama um agente`
-                      : `Mensagem para ${nomeConversa} · aqui você não chama agentes`
+                      ? t('chat.compose.channelPlaceholder', { nome: nomeConversa })
+                      : t('chat.compose.channelNoCall', { nome: nomeConversa })
                     : undefined
                 }
               />
@@ -651,11 +658,12 @@ function Thread({
 }: {
   conversaId: string
   threadId: string
-  anuncia: (t: string) => void
+  anuncia: (texto: string) => void
   aprovacoes: Aprovacao[]
   canal: boolean
   fecha: () => void
 }) {
+  const { t, plural } = useT()
   const ws = useEstado((e) => e.ws) as string
   const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
   const comoFiz = useEstado((e) => e.painel?.workspace.ajustes.comoFizAberto ?? false)
@@ -666,10 +674,10 @@ function Thread({
       setMs((l) => (l.some((m) => m.id === a.mensagem.id) ? l : [...l, a.mensagem]))
   })
   return (
-    <aside className="painel-direito" aria-label="Thread">
+    <aside className="painel-direito" aria-label={t('chat.thread.title')}>
       <header className="painel-topo">
-        <span className="painel-titulo">Thread</span>
-        <span className="discreto pequeno">{Math.max(0, ms.length - 1)} respostas</span>
+        <span className="painel-titulo">{t('chat.thread.title')}</span>
+        <span className="discreto pequeno">{plural('chat.thread.replies', Math.max(0, ms.length - 1))}</span>
         <span className="espaco" />
         <BaixarConversa
           ws={ws}
@@ -677,10 +685,10 @@ function Thread({
           threadId={threadId}
           vazia={ms.length === 0}
           className="topo-botao topo-botao-32"
-          rotulo="Baixar a thread em Markdown"
+          rotulo={t('chat.download.thread')}
           tamanho={16}
         />
-        <button type="button" className="topo-botao" aria-label="Fechar thread" onClick={fecha}>
+        <button type="button" className="topo-botao" aria-label={t('chat.thread.close')} onClick={fecha}>
           <Icone nome="x" tamanho={16} />
         </button>
       </header>
@@ -701,100 +709,17 @@ function Thread({
         <CampoRascunho
           chave={{ pessoa: eu, ws, conversa: conversaId, thread: threadId }}
           anuncia={anuncia}
-          para="a thread"
-          placeholder="Responder na thread"
-          envia={async (t) => {
-            await api.envia(ws, conversaId, t, threadId)
+          para={t('chat.thread.to')}
+          placeholder={t('chat.thread.reply')}
+          envia={async (texto) => {
+            await api.envia(ws, conversaId, texto, threadId)
           }}
-          agenda={async (t, quando) => {
-            await api.agendaMensagem(ws, conversaId, t, quando, threadId)
-            anuncia('Mensagem agendada.')
+          agenda={async (texto, quando) => {
+            await api.agendaMensagem(ws, conversaId, texto, quando, threadId)
+            anuncia(t('chat.compose.scheduled'))
           }}
         />
       </div>
     </aside>
-  )
-}
-
-const quandoSai = (t: number) => {
-  const dia = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
-  const hora = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' }).format(new Date(t))
-  const dias = Math.round((dia(new Date(t)) - dia(new Date())) / 86_400_000)
-  if (dias === 0) return `hoje, ${hora}`
-  if (dias === 1) return `amanhã, ${hora}`
-  return quandoSaiLongo(t)
-}
-
-const quandoSaiLongo = (t: number) =>
-  new Intl.DateTimeFormat('pt-BR', {
-    weekday: 'short',
-    day: '2-digit',
-    month: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(new Date(t))
-
-function AgendadasDaConversa({
-  ws,
-  conversaId,
-  threadId,
-}: {
-  ws: string
-  conversaId: string
-  threadId: string | null
-}) {
-  const [lista, setLista] = useState<Agendada[]>([])
-  useCarrega(
-    (vivo) =>
-      api
-        .agendadas(ws)
-        .then((l) => {
-          if (vivo()) setLista(l)
-        })
-        .catch(() => {}),
-    [ws],
-    { aviso: (a) => a.tipo === 'agendada' },
-  )
-  const daqui = lista.filter(
-    (a) =>
-      a.conversaId === conversaId &&
-      a.threadId === threadId &&
-      (a.estado === 'agendada' || (a.estado === 'falhou' && Date.now() - a.quando < 86_400_000)),
-  )
-  if (!daqui.length) return null
-  return (
-    <ul className="agendadas" aria-label="Mensagens agendadas">
-      {daqui.map((a) => (
-        <li key={a.id} className={`agendada ${a.estado}`}>
-          <Icone nome={a.estado === 'falhou' ? 'aviso' : 'relogio'} tamanho={13} />
-          <span className="agendada-quando">
-            {a.estado === 'falhou' ? `Não saiu (${a.motivo ?? 'erro'})` : `Sai ${quandoSai(a.quando)}`}
-          </span>
-          <span className="agendada-texto" title={a.texto}>
-            {a.texto}
-          </span>
-          {a.estado === 'falhou' && (
-            <button
-              type="button"
-              className="botao botao-fantasma botao-p agendada-acao"
-              onClick={() => {
-                api.tentaAgendadaDeNovo(ws, a.id).catch(() => {})
-              }}
-            >
-              Tentar de novo
-            </button>
-          )}
-          <button
-            type="button"
-            className="botao botao-fantasma botao-p agendada-acao"
-            onClick={() => {
-              api.cancelaAgendada(ws, a.id).catch(() => {})
-            }}
-          >
-            Cancelar
-          </button>
-        </li>
-      ))}
-    </ul>
   )
 }

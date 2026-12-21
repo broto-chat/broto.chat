@@ -189,21 +189,6 @@
     "apps/web/src/funcoes/ajustes/servidor/Novidades.tsx": 4,
     "apps/web/src/funcoes/ajustes/servidor/PilulaAtualizacao.tsx": 4,
     "apps/web/src/funcoes/ajustes/servidor/SaudeDoServidor.tsx": 2,
-    "apps/web/src/funcoes/caixa/Caixa.tsx": 16,
-    "apps/web/src/funcoes/caixa/CaixaDeEntrada.tsx": 8,
-    "apps/web/src/funcoes/conversa/AguardandoRespostas.tsx": 1,
-    "apps/web/src/funcoes/conversa/BaixarConversa.tsx": 1,
-    "apps/web/src/funcoes/conversa/CampoMensagem.tsx": 24,
-    "apps/web/src/funcoes/conversa/CampoRascunho.tsx": 3,
-    "apps/web/src/funcoes/conversa/Chat.tsx": 23,
-    "apps/web/src/funcoes/conversa/ComputadorDoAgente.tsx": 11,
-    "apps/web/src/funcoes/conversa/Conversa.tsx": 18,
-    "apps/web/src/funcoes/conversa/LinhaNovas.tsx": 1,
-    "apps/web/src/funcoes/conversa/PainelAgente.tsx": 14,
-    "apps/web/src/funcoes/conversa/PermissoesCanal.tsx": 6,
-    "apps/web/src/funcoes/conversa/ResumoDeVoltaVista.tsx": 4,
-    "apps/web/src/funcoes/conversa/SeletorFundo.tsx": 6,
-    "apps/web/src/funcoes/conversa/voz/VozNaConversa.tsx": 5,
     "apps/web/src/funcoes/equipe/Equipe.tsx": 5,
     "apps/web/src/funcoes/equipe/Governanca.tsx": 28,
     "apps/web/src/funcoes/equipe/Lista.tsx": 17,
@@ -211,7 +196,6 @@
     "apps/web/src/funcoes/equipe/Mapa.tsx": 4,
     "apps/web/src/funcoes/equipe/Organograma.tsx": 6,
     "apps/web/src/funcoes/equipe/Pedidos.tsx": 8,
-    "apps/web/src/funcoes/equipe/Setores.tsx": 25,
-    "apps/web/src/funcoes/novo-agente/NovoAgente.tsx": 18
+    "apps/web/src/funcoes/equipe/Setores.tsx": 25
   }
 }

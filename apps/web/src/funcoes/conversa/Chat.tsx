@@ -25,6 +25,7 @@ import {
 import { CartaoDelegacao } from '../../comum/Delegacao'
 import { ErroConta } from '../../comum/ErroConta'
 import { CartaoProposta } from '../../comum/Gestao'
+import { idiomaAtual, t, useT } from '../../comum/i18n'
 import { nomeDoAutor } from '../../comum/pecas'
 import { aprovo, cuidaDe } from '../../comum/time'
 import { useLembraPendentes } from '../../ganchos/aprovacoes'
@@ -40,14 +41,14 @@ import { primeiroLink } from './primeiroLink'
 
 const origemPropria = typeof location === 'undefined' ? '' : location.origin
 
-function dataSeparador(t: number) {
-  const d = new Date(t)
+function dataSeparador(ts: number) {
+  const d = new Date(ts)
   const hoje = new Date().setHours(0, 0, 0, 0)
-  if (t >= hoje) return `Hoje, ${hora(t)}`
-  if (t >= hoje - 864e5) return `Ontem, ${hora(t)}`
+  if (ts >= hoje) return t('chat.date.today', { hora: hora(ts) })
+  if (ts >= hoje - 864e5) return t('chat.date.yesterday', { hora: hora(ts) })
   return `${d
-    .toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' })
-    .replace(/\./g, '')}, ${hora(t)}`
+    .toLocaleDateString(idiomaAtual(), { weekday: 'short', day: 'numeric', month: 'short' })
+    .replace(/\./g, '')}, ${hora(ts)}`
 }
 
 export const precisaSeparador = (m: Msg, ant: Msg | undefined) =>
@@ -64,6 +65,7 @@ export function Separador({ em }: { em: number }) {
 }
 
 export function CartaoPassos({ itens, aberto: inicial }: { itens: Passo[]; aberto: boolean }) {
+  const { plural } = useT()
   const [aberto, setAberto] = useState(inicial)
   const feitos = itens.filter((p) => p.estado === 'feito').length
   const falhou = itens.some((p) => p.estado === 'falhou')
@@ -90,8 +92,8 @@ export function CartaoPassos({ itens, aberto: inicial }: { itens: Passo[]; abert
         )}
         <span>
           {rodando
-            ? `${feitos} de ${itens.length} ${itens.length === 1 ? 'passo' : 'passos'}`
-            : `${itens.length} ${itens.length === 1 ? 'passo' : 'passos'}`}
+            ? plural('chat.steps.progress', itens.length, { feitos })
+            : plural('chat.steps.total', itens.length)}
           {tempo ? ` · ${tempo}` : ''}
         </span>
         <Icone nome={aberto ? 'baixo' : 'direita'} tamanho={14} />
@@ -118,6 +120,7 @@ export function CartaoPassos({ itens, aberto: inicial }: { itens: Passo[]; abert
 }
 
 export function CartaoArquivo({ parte }: { parte: Extract<Parte, { tipo: 'entrega' }> }) {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const url = api.urlEntrega(ws, parte.entregaId)
   const resumo = resumoEstragado(parte.resumo) ? '' : parte.resumo
@@ -128,7 +131,7 @@ export function CartaoArquivo({ parte }: { parte: Extract<Parte, { tipo: 'entreg
           <track kind="captions" />
         </video>
         <figcaption>
-          <a href={url} download title="Baixar">
+          <a href={url} download title={t('chat.file.download')}>
             {resumo ? `${parte.titulo} · ${resumo}` : parte.titulo}
           </a>
         </figcaption>
@@ -155,7 +158,13 @@ export function CartaoArquivo({ parte }: { parte: Extract<Parte, { tipo: 'entreg
           {resumo ? ` · ${resumo}` : ''}
         </span>
       </span>
-      <a className="botao-icone" href={url} download aria-label={`Baixar ${parte.titulo}`} title="Baixar">
+      <a
+        className="botao-icone"
+        href={url}
+        download
+        aria-label={t('chat.file.downloadNamed', { titulo: parte.titulo })}
+        title={t('chat.file.download')}
+      >
         <Icone nome="download" tamanho={16} />
       </a>
       <a
@@ -163,8 +172,8 @@ export function CartaoArquivo({ parte }: { parte: Extract<Parte, { tipo: 'entreg
         href={url}
         target="_blank"
         rel="noreferrer"
-        aria-label={`Abrir ${parte.titulo}`}
-        title="Abrir"
+        aria-label={t('chat.file.openNamed', { titulo: parte.titulo })}
+        title={t('chat.file.open')}
       >
         <Icone nome="externo" tamanho={16} />
       </a>
@@ -235,6 +244,7 @@ export function Bolha({
   viraRegra?: ((texto: string) => void) | undefined
   link?: string | undefined
 }) {
+  const { t, plural } = useT()
   const painel = useEstado((e) => e.painel)
   const conta = useEstado((e) => e.conta)
   const [copiado, setCopiado] = useState(false)
@@ -250,10 +260,10 @@ export function Bolha({
   }
   const nomeDe = (q: { tipo: 'pessoa' | 'agente'; id: string }) =>
     q.tipo === 'pessoa' && q.id === eu
-      ? 'você'
+      ? t('chat.msg.you')
       : q.tipo === 'agente'
-        ? (painel.agentes.find((a) => a.id === q.id)?.nome ?? 'um agente')
-        : (painel.membros.find((p) => p.id === q.id)?.nome ?? 'alguém')
+        ? (painel.agentes.find((a) => a.id === q.id)?.nome ?? t('chat.msg.anAgent'))
+        : (painel.membros.find((p) => p.id === q.id)?.nome ?? t('chat.msg.someone'))
   const minha = m.autorTipo === 'pessoa' && m.autorId === eu
   const sistema = m.autorTipo === 'sistema'
   const agente = m.autorTipo === 'agente' ? painel.agentes.find((a) => a.id === m.autorId) : undefined
@@ -306,7 +316,7 @@ export function Bolha({
         {mostraAutor && (
           <span className="msg-nome" style={corNome ? { color: corNome } : undefined}>
             {nome}
-            {m.autorTipo === 'integracao' && <span className="chip-mcp">app</span>}
+            {m.autorTipo === 'integracao' && <span className="chip-mcp">{t('chat.msg.app')}</span>}
           </span>
         )}
         {canal && minha && !agrupada && null}
@@ -332,7 +342,7 @@ export function Bolha({
                   e.currentTarget.form?.requestSubmit()
                 }
               }}
-              aria-label="Editar mensagem"
+              aria-label={t('chat.msg.editLabel')}
             />
             <span className="linha">
               <button
@@ -340,10 +350,10 @@ export function Bolha({
                 className="botao botao-fantasma botao-p"
                 onClick={() => setEditando(null)}
               >
-                Cancelar
+                {t('chat.msg.cancel')}
               </button>
               <button type="submit" className="botao botao-principal botao-p" disabled={!editando.trim()}>
-                Salvar
+                {t('chat.msg.save')}
               </button>
             </span>
           </form>
@@ -369,7 +379,10 @@ export function Bolha({
                   type="button"
                   className="msg-reacao"
                   aria-pressed={minhaReacao}
-                  title={`${r.quem.map(nomeDe).join(', ')} ${r.quem.length === 1 ? 'reagiu' : 'reagiram'} ${r.emoji}`}
+                  title={plural('chat.msg.reacted', r.quem.length, {
+                    quem: r.quem.map(nomeDe).join(', '),
+                    emoji: r.emoji,
+                  })}
                   onClick={() => reage(r.emoji)}
                 >
                   <span aria-hidden="true">{r.emoji}</span> {r.quem.length}
@@ -380,9 +393,14 @@ export function Bolha({
         ) : null}
         {paleta && (
           <fieldset className="msg-paleta">
-            <legend className="so-leitor">Reagir</legend>
+            <legend className="so-leitor">{t('chat.msg.react')}</legend>
             {EMOJIS_DE_REACAO.map((e) => (
-              <button key={e} type="button" aria-label={`Reagir ${e}`} onClick={() => reage(e)}>
+              <button
+                key={e}
+                type="button"
+                aria-label={t('chat.msg.reactWith', { emoji: e })}
+                onClick={() => reage(e)}
+              >
                 {e}
               </button>
             ))}
@@ -390,8 +408,7 @@ export function Bolha({
         )}
         {abreThread && m.respostas ? (
           <button type="button" className="msg-respostas" onClick={() => abreThread(m.id)}>
-            <Icone nome="conversa" tamanho={13} /> {m.respostas}{' '}
-            {m.respostas === 1 ? 'resposta' : 'respostas'}
+            <Icone nome="conversa" tamanho={13} /> {plural('chat.msg.replies', m.respostas)}
           </button>
         ) : null}
       </div>
@@ -401,8 +418,8 @@ export function Bolha({
         </time>
         <button
           type="button"
-          aria-label="Reagir"
-          title="Reagir"
+          aria-label={t('chat.msg.react')}
+          title={t('chat.msg.react')}
           aria-expanded={paleta}
           onClick={() => setPaleta((v) => !v)}
         >
@@ -411,8 +428,8 @@ export function Bolha({
         {m.texto.trim() && (
           <button
             type="button"
-            aria-label="Copiar"
-            title={copiado ? 'Copiado' : 'Copiar'}
+            aria-label={t('chat.msg.copy')}
+            title={copiado ? t('chat.msg.copied') : t('chat.msg.copy')}
             onClick={() => {
               navigator.clipboard?.writeText(m.texto).then(() => {
                 setCopiado(true)
@@ -426,8 +443,8 @@ export function Bolha({
         {link && (
           <button
             type="button"
-            aria-label="Copiar link da mensagem"
-            title={linkCopiado ? 'Link copiado' : 'Copiar link da mensagem'}
+            aria-label={t('chat.msg.copyLink')}
+            title={linkCopiado ? t('chat.msg.linkCopied') : t('chat.msg.copyLink')}
             onClick={() => {
               navigator.clipboard?.writeText(link).then(() => {
                 setLinkCopiado(true)
@@ -441,8 +458,8 @@ export function Bolha({
         {abreThread && (
           <button
             type="button"
-            aria-label="Responder em thread"
-            title="Responder em thread"
+            aria-label={t('chat.msg.replyInThread')}
+            title={t('chat.msg.replyInThread')}
             onClick={() => abreThread(m.id)}
           >
             <Icone nome="conversa" tamanho={14} />
@@ -451,8 +468,8 @@ export function Bolha({
         {minha && edita && editando === null && (
           <button
             type="button"
-            aria-label="Editar"
-            title="Editar"
+            aria-label={t('chat.msg.edit')}
+            title={t('chat.msg.edit')}
             onClick={() => {
               setEditando(m.texto)
               aoEditar?.()
@@ -464,15 +481,15 @@ export function Bolha({
         {minha && viraRegra && m.texto.trim() && (
           <button
             type="button"
-            aria-label="Virar regra do projeto"
-            title="Virar regra do projeto: o agente transforma esta correção numa checagem que roda sempre"
+            aria-label={t('chat.msg.makeRule')}
+            title={t('chat.msg.makeRuleHint')}
             onClick={() => viraRegra(m.texto)}
           >
             <Icone nome="escudo" tamanho={14} />
           </button>
         )}
         {refaz && (
-          <button type="button" aria-label="Refazer a resposta" title="Refazer a resposta" onClick={refaz}>
+          <button type="button" aria-label={t('chat.msg.redo')} title={t('chat.msg.redo')} onClick={refaz}>
             <Icone nome="reiniciar" tamanho={14} />
           </button>
         )}
@@ -482,6 +499,7 @@ export function Bolha({
 }
 
 export function PrecisaDeVoce({ aprovacoes }: { aprovacoes: Aprovacao[] }) {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const agentes = useEstado((e) => e.painel?.agentes) ?? []
   const [aberto, setAberto] = useState(true)
@@ -499,7 +517,7 @@ export function PrecisaDeVoce({ aprovacoes }: { aprovacoes: Aprovacao[] }) {
   const quemDecide = (ap: Aprovacao) => {
     const ag = agentes.find((x) => x.id === ap.agenteId)
     const id = ag && painel ? cuidaDe(painel, ag) : null
-    return (id && painel?.membros.find((m) => m.id === id)?.nome) || 'quem cuida dele'
+    return (id && painel?.membros.find((m) => m.id === id)?.nome) || t('chat.needs.whoCares')
   }
   const a = agentes.find((x) => x.id === primeira.agenteId)
   const decide = async (ap: Aprovacao, d: 'aprovada' | 'recusada', sempre = false, como?: ComoAprovou) => {
@@ -514,7 +532,7 @@ export function PrecisaDeVoce({ aprovacoes }: { aprovacoes: Aprovacao[] }) {
     }
   }
   return (
-    <section className="pilha-cartao precisa" aria-label="Precisa de você">
+    <section className="pilha-cartao precisa" aria-label={t('chat.needs.label')}>
       <button
         type="button"
         className="pilha-topo"
@@ -523,8 +541,8 @@ export function PrecisaDeVoce({ aprovacoes }: { aprovacoes: Aprovacao[] }) {
       >
         <span className="ponto-atencao" />
         <strong>
-          {a?.nome ?? 'Um agente'} precisa de você
-          {aprovacoes.length > 1 ? ` · ${aprovacoes.length} pedidos` : ''}
+          {t('chat.needs.title', { nome: a?.nome ?? t('chat.needs.anAgent') })}
+          {aprovacoes.length > 1 ? ` · ${t('chat.needs.requests', { n: aprovacoes.length })}` : ''}
         </strong>
         <span className="espaco" />
         <Icone nome={aberto ? 'baixo' : 'cima'} tamanho={14} />
@@ -537,13 +555,12 @@ export function PrecisaDeVoce({ aprovacoes }: { aprovacoes: Aprovacao[] }) {
               <span className="espaco" />
               <span className={`selo-espera ${ap.risco === 'alto' ? 'risco' : ''}`}>
                 <span className="girando pequeno" />{' '}
-                {ap.risco === 'alto' ? 'Ação de risco' : 'Esperando você'}
+                {ap.risco === 'alto' ? t('chat.needs.risky') : t('chat.needs.waiting')}
               </span>
             </div>
             {!decido(ap) ? (
               <p className="discreto pequeno pedido-de-outro">
-                <Icone nome="cadeado" tamanho={12} /> Quem decide é {quemDecide(ap)}. Você vê o pedido, mas
-                não aprova.
+                <Icone nome="cadeado" tamanho={12} /> {t('chat.needs.decidedBy', { quem: quemDecide(ap) })}
               </p>
             ) : ap.ferramenta === 'cofre_pedir' ? (
               <FormSegredo aprovacao={ap} />
@@ -573,7 +590,7 @@ export function PrecisaDeVoce({ aprovacoes }: { aprovacoes: Aprovacao[] }) {
                     disabled={ocupado === ap.id}
                     onClick={() => decide(ap, 'recusada')}
                   >
-                    Recusar
+                    {t('chat.needs.decline')}
                   </button>
                   <span className="espaco" />
                   {ap.liberavel && !ap.irreversivel && (
@@ -581,10 +598,10 @@ export function PrecisaDeVoce({ aprovacoes }: { aprovacoes: Aprovacao[] }) {
                       type="button"
                       className="link-botao pequeno discreto"
                       disabled={ocupado === ap.id}
-                      title="Esta ferramenta não pede mais aprovação para este agente"
+                      title={t('chat.needs.alwaysAllowHint')}
                       onClick={() => decide(ap, 'aprovada', true)}
                     >
-                      Sempre permitir
+                      {t('chat.needs.alwaysAllow')}
                     </button>
                   )}
                 </div>
@@ -602,6 +619,7 @@ export function PrecisaDeVoce({ aprovacoes }: { aprovacoes: Aprovacao[] }) {
 }
 
 function AnexoNaMensagem({ anexo }: { anexo: Extract<Parte, { tipo: 'anexo' }> }) {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const url = api.urlAnexo(ws, anexo.id)
   if (anexo.mime.startsWith('audio/'))
@@ -611,7 +629,9 @@ function AnexoNaMensagem({ anexo }: { anexo: Extract<Parte, { tipo: 'anexo' }> }
         <audio controls preload="metadata" src={url} />
         <span className="discreto pequeno">
           {anexo.voz
-            ? `Mensagem de voz · ${relogio(anexo.voz.duracaoMs)}${anexo.voz.transcrita ? '' : ' · sem transcrição'}`
+            ? t(anexo.voz.transcrita ? 'chat.attach.voice' : 'chat.attach.voiceNoTranscript', {
+                tempo: relogio(anexo.voz.duracaoMs),
+              })
             : anexo.nome}
         </span>
       </div>

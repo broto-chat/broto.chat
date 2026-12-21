@@ -27,46 +27,52 @@ import { ajustesTime } from './pt-BR/ajustesTime'
 import { ajustesUsoSecao } from './pt-BR/ajustesUsoSecao'
 import { ajustesVisaoGeral } from './pt-BR/ajustesVisaoGeral'
 import { biblioteca } from './pt-BR/biblioteca'
+import { caixa } from './pt-BR/caixa'
 import { casca } from './pt-BR/casca'
 import { cliente } from './pt-BR/cliente'
 import { comum } from './pt-BR/comum'
+import { conversa } from './pt-BR/conversa'
+import { novoAgente } from './pt-BR/novoAgente'
 import { primitivas } from './pt-BR/primitivas'
 import { reunioes } from './pt-BR/reunioes'
 import { trabalho } from './pt-BR/trabalho'
 
 export const ptBR: Record<keyof typeof en, string> = {
   ...ajustes,
-  ...ajustesNotch,
-  ...ajustesParear,
-  ...ajustesClaude,
-  ...ajustesPadroes,
-  ...ajustesOndeRoda,
-  ...ajustesVisaoGeral,
-  ...ajustesHistorico,
-  ...ajustesModelosLocais,
-  ...ajustesServidorLocal,
-  ...ajustesCodex,
-  ...ajustesGithub,
-  ...ajustesMaquinas,
+  ...ajustesAdicionaConta,
+  ...ajustesApps,
   ...ajustesAutonomia,
   ...ajustesCargos,
-  ...ajustesAdicionaConta,
-  ...ajustesPessoas,
-  ...ajustesIndice,
-  ...ajustesPagina,
-  ...ajustesSeguranca,
-  ...ajustesUsoSecao,
-  ...ajustesTime,
-  ...ajustesSso,
-  ...ajustesConta,
+  ...ajustesClaude,
+  ...ajustesCodex,
   ...ajustesComputador,
-  ...ajustesApps,
+  ...ajustesConta,
   ...ajustesExemplos,
+  ...ajustesGithub,
+  ...ajustesHistorico,
+  ...ajustesIndice,
+  ...ajustesMaquinas,
+  ...ajustesModelosLocais,
+  ...ajustesNotch,
+  ...ajustesOndeRoda,
+  ...ajustesPadroes,
+  ...ajustesPagina,
+  ...ajustesParear,
+  ...ajustesPessoas,
+  ...ajustesSeguranca,
+  ...ajustesServidorLocal,
+  ...ajustesSso,
+  ...ajustesTime,
+  ...ajustesUsoSecao,
+  ...ajustesVisaoGeral,
   ...biblioteca,
-  ...trabalho,
+  ...caixa,
   ...casca,
   ...cliente,
   ...comum,
+  ...conversa,
+  ...novoAgente,
   ...primitivas,
   ...reunioes,
+  ...trabalho,
 }

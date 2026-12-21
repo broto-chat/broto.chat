@@ -4,6 +4,7 @@ import { api } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
 import { muda, useEstado } from '../../cliente/store'
 import { DA_CAIXA } from '../../comum/contagemDaCaixa'
+import { type Chave, useT } from '../../comum/i18n'
 import { AcaoNaCaixa } from '../../comum/PerguntasDeOutroLugar'
 import { useDepois } from '../../ganchos/tempo'
 import { Broto } from '../../primitivas/Broto'
@@ -12,13 +13,17 @@ import { Icone } from '../../primitivas/Icone'
 import { Aprovar, ICONE, PreviaCaixa, TeclasCaixa } from './Caixa'
 import { agrupaFalhas, type ItemAgrupado } from './caixaAgrupa'
 
-const FILTROS_CAIXA: [string, string, (i: ItemCaixa) => boolean][] = [
-  ['tudo', 'Tudo', () => true],
-  ['voce', 'Esperando você', (i) => i.pendente],
-  ['mencoes', 'Menções', (i) => i.tipo === 'mencao'],
-  ['diretas', 'Diretas', (i) => i.tipo === 'direta'],
-  ['threads', 'Threads', (i) => i.tipo === 'thread'],
-  ['problemas', 'Problemas', (i) => i.tipo === 'falha' || i.tipo === 'servidor' || i.tipo === 'verificacao'],
+const FILTROS_CAIXA: [string, Chave, (i: ItemCaixa) => boolean][] = [
+  ['tudo', 'inbox.filter.all', () => true],
+  ['voce', 'inbox.filter.waiting', (i) => i.pendente],
+  ['mencoes', 'inbox.filter.mentions', (i) => i.tipo === 'mencao'],
+  ['diretas', 'inbox.filter.directs', (i) => i.tipo === 'direta'],
+  ['threads', 'inbox.filter.threads', (i) => i.tipo === 'thread'],
+  [
+    'problemas',
+    'inbox.filter.problems',
+    (i) => i.tipo === 'falha' || i.tipo === 'servidor' || i.tipo === 'verificacao',
+  ],
 ]
 
 const DIA = 86_400_000
@@ -33,9 +38,15 @@ export function grupoDoDia(em: number, agora = Date.now()): 'hoje' | 'ontem' | '
   return 'antes'
 }
 
-const NOME_DO_GRUPO = { hoje: 'Hoje', ontem: 'Ontem', semana: 'Nesta semana', antes: 'Antes' } as const
+const NOME_DO_GRUPO = {
+  hoje: 'inbox.group.today',
+  ontem: 'inbox.group.yesterday',
+  semana: 'inbox.group.week',
+  antes: 'inbox.group.before',
+} as const satisfies Record<string, Chave>
 
 export function CaixaDeEntrada() {
+  const { t, plural } = useT()
   const ws = useEstado((e) => e.ws) as string
   const caixa = useEstado((e) => e.caixa)
   const agentes = useEstado((e) => e.painel?.agentes) ?? []
@@ -134,22 +145,22 @@ export function CaixaDeEntrada() {
             <Aprovar id={i.alvo.aprovacaoId} />
           ) : i.semConta ? (
             <Botao pequeno tipo="secundario" onClick={() => abre(i)}>
-              Conectar contas de IA
+              {t('inbox.connectAi')}
             </Botao>
           ) : i.acao ? (
             <Botao pequeno tipo="fantasma" onClick={() => abre(i)}>
-              Abrir
+              {t('inbox.open')}
             </Botao>
           ) : i.pendente ? (
             <Botao pequeno tipo="secundario" onClick={() => abre(i)}>
-              Revisar
+              {t('inbox.review')}
             </Botao>
           ) : (
             <button
               type="button"
               className="botao-icone caixa-arquivar"
-              aria-label="Arquivar"
-              title="Arquivar"
+              aria-label={t('inbox.archive')}
+              title={t('inbox.archive')}
               onClick={() => arquiva(i.chaves)}
             >
               <Icone nome="ok" tamanho={15} />
@@ -161,8 +172,8 @@ export function CaixaDeEntrada() {
   }
 
   const subtitulo = [
-    pede.length ? `${pede.length} ${pede.length === 1 ? 'coisa esperando' : 'coisas esperando'} você` : '',
-    naoVistosAgora ? `${naoVistosAgora} não ${naoVistosAgora === 1 ? 'lida' : 'lidas'}` : '',
+    pede.length ? plural('inbox.subtitle.waiting', pede.length) : '',
+    naoVistosAgora ? plural('inbox.subtitle.unread', naoVistosAgora) : '',
   ]
     .filter(Boolean)
     .join(' · ')
@@ -178,17 +189,17 @@ export function CaixaDeEntrada() {
       />
       <header className="pagina-topo">
         <div>
-          <h1>Caixa de entrada</h1>
-          <p className="discreto">{subtitulo || 'Tudo em dia'}</p>
+          <h1>{t('inbox.title')}</h1>
+          <p className="discreto">{subtitulo || t('inbox.allCaughtUp')}</p>
         </div>
         {resto.length > 0 && (
           <Botao pequeno tipo="fantasma" icone="ok" onClick={() => arquiva(resto.flatMap((i) => i.chaves))}>
-            Arquivar o que não espera você
+            {t('inbox.archiveRest')}
           </Botao>
         )}
       </header>
       <div className="filtros margem-baixo">
-        {FILTROS_CAIXA.map(([k, t, f]) => {
+        {FILTROS_CAIXA.map(([k, rotuloFiltro, f]) => {
           const n = caixa.itens.filter(DA_CAIXA).filter(f).length
           return (
             <button
@@ -198,7 +209,7 @@ export function CaixaDeEntrada() {
               aria-pressed={filtro === k}
               onClick={() => setFiltro(k)}
             >
-              {t}
+              {t(rotuloFiltro)}
               {n > 0 && <span className="discreto"> {n}</span>}
             </button>
           )
@@ -206,30 +217,28 @@ export function CaixaDeEntrada() {
       </div>
       {itens.length === 0 ? (
         <Vazio
-          titulo="Tudo em dia"
-          texto={
-            filtro === 'tudo'
-              ? 'Quando um agente precisar do seu ok, perguntar algo, mencionar você ou responder sua thread, aparece aqui.'
-              : 'Nada aqui com esse filtro.'
-          }
+          titulo={t('inbox.allCaughtUp')}
+          texto={filtro === 'tudo' ? t('inbox.empty.all') : t('inbox.empty.filtered')}
           estado="parado"
         />
       ) : (
         <div className="caixa-corpo">
           <div className="caixa-colunas">
             {pede.length > 0 && (
-              <section aria-label="Esperando você">
-                <p className="secao-titulo papel-texto-atencao">ESPERANDO VOCÊ · {pede.length}</p>
+              <section aria-label={t('inbox.filter.waiting')}>
+                <p className="secao-titulo papel-texto-atencao">
+                  {t('inbox.section.waiting', { n: pede.length })}
+                </p>
                 <ul className="caixa-lista">{pede.map(linha)}</ul>
               </section>
             )}
             {grupos.map(({ g, itens: doGrupo }) => {
               const n = doGrupo.filter((i) => i.em > vista).length
               return (
-                <section key={g} aria-label={NOME_DO_GRUPO[g]}>
+                <section key={g} aria-label={t(NOME_DO_GRUPO[g])}>
                   <p className="secao-titulo">
-                    {NOME_DO_GRUPO[g].toUpperCase()}
-                    {n ? ` · ${n} ${n === 1 ? 'NÃO LIDA' : 'NÃO LIDAS'}` : ''}
+                    {t(NOME_DO_GRUPO[g]).toUpperCase()}
+                    {n ? ` · ${n} ${plural('inbox.unread', n).toUpperCase()}` : ''}
                   </p>
                   <ul className="caixa-lista">{doGrupo.map(linha)}</ul>
                 </section>

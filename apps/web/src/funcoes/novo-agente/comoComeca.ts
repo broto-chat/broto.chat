@@ -1,19 +1,17 @@
 import type { Acesso } from '@broto/tipos'
+import { type Chave, t } from '../../comum/i18n'
 
-const FRASES: Record<string, { ler?: string; escrever: string }> = {
-  arquivos: { ler: 'Lê arquivos da pasta dele', escrever: 'Lê e escreve na pasta dele' },
-  comandos: { ler: 'Lê no terminal', escrever: 'Usa o terminal na pasta dele' },
-  web: { ler: 'Abre páginas da internet', escrever: 'Abre páginas e chama APIs' },
-  tarefas: { ler: 'Vê as tarefas', escrever: 'Cria tarefas e marca retornos' },
-  memoria: { ler: 'Lê a memória', escrever: 'Lembra preferências entre conversas' },
-  computador: { ler: 'Vê a tela da máquina dele', escrever: 'Usa a tela e o navegador da máquina dele' },
-  cofre: {
-    ler: 'Vê os nomes das chaves do cofre, nunca os valores',
-    escrever: 'Usa as chaves do cofre, sem ver os valores',
-  },
-  wiki: { ler: 'Lê a wiki do time', escrever: 'Lê e escreve na wiki do time' },
-  conversas: { ler: 'Lê as conversas', escrever: 'Escreve em canais e chama colegas' },
-  gestao: { ler: 'Vê o time e os ajustes', escrever: 'Cria e muda agentes e rotinas' },
+const FRASES: Record<string, { ler?: Chave; escrever: Chave }> = {
+  arquivos: { ler: 'newAgent.can.files.read', escrever: 'newAgent.can.files.write' },
+  comandos: { ler: 'newAgent.can.commands.read', escrever: 'newAgent.can.commands.write' },
+  web: { ler: 'newAgent.can.web.read', escrever: 'newAgent.can.web.write' },
+  tarefas: { ler: 'newAgent.can.tasks.read', escrever: 'newAgent.can.tasks.write' },
+  memoria: { ler: 'newAgent.can.memory.read', escrever: 'newAgent.can.memory.write' },
+  computador: { ler: 'newAgent.can.computer.read', escrever: 'newAgent.can.computer.write' },
+  cofre: { ler: 'newAgent.can.vault.read', escrever: 'newAgent.can.vault.write' },
+  wiki: { ler: 'newAgent.can.wiki.read', escrever: 'newAgent.can.wiki.write' },
+  conversas: { ler: 'newAgent.can.conversations.read', escrever: 'newAgent.can.conversations.write' },
+  gestao: { ler: 'newAgent.can.management.read', escrever: 'newAgent.can.management.write' },
 }
 
 export interface GrupoAcesso {
@@ -29,16 +27,16 @@ export interface ComoComeca {
 
 export function comoComeca(grupos: GrupoAcesso[], ajustes?: Record<string, Acesso> | undefined): ComoComeca {
   const jaPode: string[] = []
-  const aindaNao: string[] = ['Seus apps e contas']
+  const aindaNao: string[] = [t('newAgent.not.apps')]
   for (const g of grupos) {
     const acesso = ajustes?.[g.id] ?? g.padrao
     const f = FRASES[g.id]
     if (acesso !== 'nenhum' && f) {
-      jaPode.push(acesso === 'escrever' ? f.escrever : (f.ler ?? f.escrever))
+      jaPode.push(t(acesso === 'escrever' ? f.escrever : (f.ler ?? f.escrever)))
     } else if (g.id === 'comandos') {
-      aindaNao.push('Terminal')
+      aindaNao.push(t('newAgent.not.terminal'))
     }
-    if (g.id === 'cofre' && acesso !== 'escrever') aindaNao.push('Usar as chaves do cofre')
+    if (g.id === 'cofre' && acesso !== 'escrever') aindaNao.push(t('newAgent.not.vault'))
   }
   return { jaPode, aindaNao }
 }

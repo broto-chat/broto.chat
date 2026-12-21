@@ -5,13 +5,13 @@
     "rota": "/",
     "pronta": {
       "papel": "button",
-      "nome": "Pede você"
+      "nome": "Needs you"
     }
   },
   "conversaLonga": {
     "rota": "/c/cv-geral",
     "campo": {
-      "rotulo": "Mensagem para"
+      "rotulo": "Message #"
     },
     "teclas": 40
   },
@@ -33,11 +33,11 @@
       "folga": 0.15
     },
     "bundle-bytes": {
-      "referencia": 1912335,
+      "referencia": 1969348,
       "folga": 0.02
     },
     "bundle-gzip-bytes": {
-      "referencia": 536557,
+      "referencia": 551082,
       "folga": 0.02
     }
   },

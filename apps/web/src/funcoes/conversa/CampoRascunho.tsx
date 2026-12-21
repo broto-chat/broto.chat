@@ -1,6 +1,7 @@
 import { type ComponentProps, useId, useRef, useState } from 'react'
 import { type ChaveRascunho, chaveDe, ESPERA_MS, quandoFoi } from '../../cliente/rascunho'
 import { rascunhos } from '../../cliente/rascunhoNoAparelho'
+import { useT } from '../../comum/i18n'
 import { useAtributo } from '../../ganchos/dom'
 import { useEvento } from '../../ganchos/evento'
 import { useGuardaRascunhoAoSair, useTrocaDeRascunho } from '../../ganchos/rascunho'
@@ -13,7 +14,6 @@ type Props = ComponentProps<typeof CampoMensagem> & {
 }
 
 const DESFAZER_MS = 5000
-export const FALHOU = 'Não foi enviada. O texto ficou aqui.'
 
 function poeNoCampo(el: HTMLTextAreaElement, texto: string) {
   Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set?.call(el, texto)
@@ -21,6 +21,7 @@ function poeNoCampo(el: HTMLTextAreaElement, texto: string) {
 }
 
 export function CampoRascunho({ chave, anuncia, envia, ...resto }: Props) {
+  const { t } = useT()
   const k = chaveDe(chave)
   const caixa = useRef<HTMLDivElement>(null)
   const atual = useRef(chave)
@@ -64,7 +65,7 @@ export function CampoRascunho({ chave, anuncia, envia, ...resto }: Props) {
     setLinha(r ? quandoFoi(r.em, Date.now()) : null)
     if (r) {
       poe(r.texto)
-      fala.current('Rascunho recuperado')
+      fala.current(t('chat.draft.recovered'))
     }
   })
 
@@ -112,16 +113,16 @@ export function CampoRascunho({ chave, anuncia, envia, ...resto }: Props) {
       }
     : undefined
 
-  const mandou = async (t: string, anexos?: string[], voz?: { anexo: string; duracaoMs: number }) => {
+  const mandou = async (texto: string, anexos?: string[], voz?: { anexo: string; duracaoMs: number }) => {
     const c = atual.current
     setFalhou(false)
     try {
-      await envia(t, anexos, voz)
+      await envia(texto, anexos, voz)
     } catch {
       esquece()
-      rascunhos.guarda(c, ultimo.current || t)
+      rascunhos.guarda(c, ultimo.current || texto)
       setFalhou(true)
-      fala.current(FALHOU)
+      fala.current(t('chat.draft.failed'))
       throw new Error('')
     }
     rascunhos.apaga(c)
@@ -160,23 +161,23 @@ export function CampoRascunho({ chave, anuncia, envia, ...resto }: Props) {
         <p id={idLinha} className={`rascunho-linha ${falhou ? 'falhou' : ''}`}>
           {falhou ? (
             <>
-              {FALHOU}{' '}
+              {t('chat.draft.failed')}{' '}
               <button type="button" className="link-botao" onClick={tentaDeNovo}>
-                Tentar de novo
+                {t('chat.draft.retry')}
               </button>
             </>
           ) : apagado !== null ? (
             <>
-              Rascunho apagado.{' '}
+              {t('chat.draft.deleted')}{' '}
               <button type="button" className="link-botao" onClick={desfaz}>
-                Desfazer
+                {t('chat.draft.undo')}
               </button>
             </>
           ) : (
             <>
               {linha}{' '}
               <button type="button" className="link-botao" onClick={apaga}>
-                Apagar
+                {t('chat.draft.delete')}
               </button>
             </>
           )}

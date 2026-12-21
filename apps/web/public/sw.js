@@ -63,7 +63,9 @@ self.addEventListener('fetch', (e) => {
 const urlDoAviso = (url) => {
   try {
     const u = new URL(typeof url === 'string' ? url : '/', self.location.origin)
-    return u.origin === self.location.origin ? u.pathname + u.search + u.hash : '/'
+    if (u.origin !== self.location.origin) return '/'
+    const alvo = u.pathname + u.search + u.hash
+    return alvo.startsWith('//') ? '/' : alvo
   } catch {
     return '/'
   }

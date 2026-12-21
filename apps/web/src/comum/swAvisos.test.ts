@@ -68,3 +68,11 @@ test('clique com outro domínio ou lixo abre a raiz', async () => {
     expect(aberturas).toEqual(['/'])
   }
 })
+
+test('caminho que vira //outro-dominio abre a raiz', async () => {
+  for (const url of ['/.//mal.exemplo/x', '/a/..//mal.exemplo']) {
+    const { ouvintes, aberturas } = carrega()
+    await clica(ouvintes, url)
+    expect(aberturas).toEqual(['/'])
+  }
+})

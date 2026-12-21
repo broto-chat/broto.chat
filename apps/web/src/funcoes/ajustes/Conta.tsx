@@ -225,9 +225,6 @@ export function NotificacoesSecao() {
   const prefs = useEstado((e) => e.prefs)
   const [email, setEmail] = useState<boolean | null>(null)
   const ws = useEstado((e) => e.ws) as string
-  const [permissao, setPermissao] = useState(
-    typeof Notification === 'undefined' ? 'indisponivel' : Notification.permission,
-  )
   useCarrega(
     () =>
       api
@@ -250,29 +247,6 @@ export function NotificacoesSecao() {
       <section className="grupo-ajustes">
         <h3>Onde avisar</h3>
         <div className="lista-ajustes">
-          <Linha
-            titulo="No navegador"
-            texto={
-              permissao === 'denied'
-                ? 'O navegador bloqueou os avisos deste site. Libere nas permissões do site.'
-                : permissao === 'indisponivel'
-                  ? 'Este navegador não mostra avisos.'
-                  : 'Com o broto.chat aberto numa aba, mesmo em segundo plano.'
-            }
-          >
-            <Interruptor
-              rotulo="Avisos no navegador"
-              ligado={n.navegador && permissao === 'granted'}
-              muda={async (v) => {
-                if (v && permissao !== 'granted' && typeof Notification !== 'undefined') {
-                  const r = await Notification.requestPermission()
-                  setPermissao(r)
-                  if (r !== 'granted') return
-                }
-                mudaN((x) => ({ ...x, navegador: v }))
-              }}
-            />
-          </Linha>
           <Linha
             titulo="Por e-mail"
             texto={

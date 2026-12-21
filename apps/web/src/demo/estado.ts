@@ -270,11 +270,28 @@ export const verificacoesDeExemplo = [
       ok: i % 6 !== 2,
       portoesFalhos: i % 6 === 2 ? ['testes'] : [],
       regras: 0,
+      regrasNoContrato: 23 - Math.floor(i / 6),
+    },
+  })),
+  ...Array.from({ length: 6 }, (_, i) => ({
+    criadoEm: agora() - (i + 1) * 4 * DIA,
+    dados: {
+      repositorio: 'time-broto/site',
+      ok: true,
+      portoesFalhos: [],
+      regras: 0,
+      regrasNoContrato: 20 - i,
     },
   })),
   ...Array.from({ length: 7 }, (_, i) => ({
     criadoEm: agora() - (i + 1) * 9 * HORA,
-    dados: { repositorio: 'time-broto/app', ok: i % 3 !== 0, portoesFalhos: [], regras: i % 3 === 0 ? 1 : 0 },
+    dados: {
+      repositorio: 'time-broto/app',
+      ok: i % 3 !== 0,
+      portoesFalhos: [],
+      regras: i % 3 === 0 ? 1 : 0,
+      regrasNoContrato: 4,
+    },
   })),
 ]
 

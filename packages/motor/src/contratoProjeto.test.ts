@@ -737,12 +737,14 @@ describe('juntar sozinho só com o que o GitHub diz', () => {
     const doAutor = dados.find((d) => d.papel === 'autor')
     const doVerificador = dados.find((d) => d.papel === 'verificador')
     expect(doAutor?.verificadorId).toBe(agente.id)
+    expect(doAutor?.regrasNoContrato).toBe(1)
     expect(doVerificador).toMatchObject({
       verificadorId: bia.id,
       verificador: 'Bia',
       veredito: 'aprova',
       numero: 1,
       ok: true,
+      regrasNoContrato: 1,
     })
     expect(doVerificador?.patchId).toBe(doAutor?.patchId)
     expect(String(doVerificador?.patchId)).toMatch(/^[0-9a-f]{40}$/)

@@ -31,6 +31,22 @@ export interface ProjetoNaOperacao {
   passaram: number
   ultimaEm: number
   portoesQueFalham: { nome: string; vezes: number }[]
+  regras: number | null
+  regrasNoInicio: number | null
+  evolucaoDasRegras: { dia: number; regras: number }[]
+}
+
+const DIA_MS = 86_400_000
+
+export function evolucaoDasRegras(pontos: { em: number; regras: number }[]) {
+  const ordem = [...pontos].sort((a, b) => a.em - b.em)
+  const porDia = new Map<number, number>()
+  for (const p of ordem) porDia.set(Math.floor(p.em / DIA_MS) * DIA_MS, p.regras)
+  return {
+    regras: ordem.at(-1)?.regras ?? null,
+    regrasNoInicio: ordem[0]?.regras ?? null,
+    evolucaoDasRegras: [...porDia].map(([dia, regras]) => ({ dia, regras })),
+  }
 }
 
 export interface PainelOperacao {
@@ -105,7 +121,13 @@ export function montaOperacao(d: DadosOperacao): PainelOperacao {
     ? Math.round(duracoes.reduce((s, x) => s + x, 0) / duracoes.length / 60_000)
     : null
 
-  const porRepo = new Map<string, ProjetoNaOperacao & { falhas: Map<string, number> }>()
+  const porRepo = new Map<
+    string,
+    Omit<ProjetoNaOperacao, 'regras' | 'regrasNoInicio' | 'evolucaoDasRegras'> & {
+      falhas: Map<string, number>
+      pontos: { em: number; regras: number }[]
+    }
+  >()
   for (const v of d.verificacoes) {
     const repositorio = String(v.dados.repositorio ?? '')
     if (!repositorio) continue
@@ -116,19 +138,23 @@ export function montaOperacao(d: DadosOperacao): PainelOperacao {
       ultimaEm: 0,
       portoesQueFalham: [],
       falhas: new Map<string, number>(),
+      pontos: [],
     }
     p.verificacoes++
     if (v.dados.ok === true) p.passaram++
     p.ultimaEm = Math.max(p.ultimaEm, v.criadoEm)
     for (const nome of Array.isArray(v.dados.portoesFalhos) ? v.dados.portoesFalhos.map(String) : [])
       p.falhas.set(nome, (p.falhas.get(nome) ?? 0) + 1)
+    if (typeof v.dados.regrasNoContrato === 'number')
+      p.pontos.push({ em: v.criadoEm, regras: v.dados.regrasNoContrato })
     if (typeof v.dados.regras === 'number' && v.dados.regras > 0)
       p.falhas.set('regras', (p.falhas.get('regras') ?? 0) + 1)
     porRepo.set(repositorio, p)
   }
   const projetos = [...porRepo.values()]
-    .map(({ falhas, ...p }) => ({
+    .map(({ falhas, pontos, ...p }) => ({
       ...p,
+      ...evolucaoDasRegras(pontos),
       portoesQueFalham: [...falhas.entries()]
         .map(([nome, vezes]) => ({ nome, vezes }))
         .sort((a, b) => b.vezes - a.vezes)

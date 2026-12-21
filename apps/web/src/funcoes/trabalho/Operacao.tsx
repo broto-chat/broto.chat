@@ -8,6 +8,7 @@ import { Broto } from '../../primitivas/Broto'
 import { Etiqueta, quando } from '../../primitivas/base'
 import { LacoProjeto } from './LacoProjeto'
 import { PrsVerificados } from './PrsVerificados'
+import { RegrasDoContrato } from './RegrasDoContrato'
 
 const PRIORIDADE: Record<PrioridadeFila, string> = {
   conversa: 'pedido numa conversa',
@@ -141,6 +142,7 @@ export function Operacao() {
                       ? `mais falha: ${r.portoesQueFalham.map((x) => `${x.nome} (${x.vezes})`).join(', ')}`
                       : 'nada falhando'}
                   </span>
+                  <RegrasDoContrato projeto={r} />
                   <span className="discreto pequeno">{quando(r.ultimaEm)}</span>
                 </button>
                 {aberto === r.repositorio && (

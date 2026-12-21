@@ -30,7 +30,8 @@ o `chapeu3d.js` e os chapéus que o mascote gera, sem catálogo nem animação p
 - **Notch:** a página só escolhe para onde o Broto olha (`look`, com o mouse que vem do Swift) e qual
   gesto do catálogo tocar (aviso de pedido, entrega e falha; abrir a ilha; cliques seguidos). O
   ajudante Swift ainda aceita a mensagem `prefs` do protocolo v1, mas o app não a manda mais; tirar
-  do Swift fica para quando houver Mac na CI.
+  do Swift fica para quando houver Mac na CI. (Atualização 21/12/2026: o app voltou a mandar `prefs`
+  com o ADR 0192, #831, agora levando `escala`, o tamanho do notch.)
 - **Paridade conferida:** `scripts/confere-mascote.ts` compara ids e o hash do `broto-pet.js` com o
   repositório do mascote. Cores e expressões vêm do `public/broto/tokens.json` do mascote e precisam
   ser iguais; os chapéus vêm do `src/motor/acessorios.ts` e basta o app oferecer um subconjunto

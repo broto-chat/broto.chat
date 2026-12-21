@@ -20,3 +20,13 @@ O notch do braço direito (ADR 0123) existia só no Mac, num ajudante em Swift. 
 - Uma página para os dois sistemas; o que muda no Windows é a forma da ilha.
 - As regras do ajudante existem em dois lugares (Swift e TypeScript). Os mesmos exemplos da ponte e testes parecidos dos dois lados seguram a igualdade.
 - Ainda não visto num Windows de verdade: a janela foi aberta num Electron sem tela, no Linux, com o fechado, o aberto respondendo uma pergunta e o aviso.
+
+## Atualização: o texto em dia com o código (21/12/2026)
+
+Decisões seguintes mudaram partes desta. O que vale hoje no Windows:
+
+- **Uma janela por tela, não só na principal.** Desde o ADR 0126 (#670), o notch aparece em todas as telas (ou nas escolhidas em "Telas do notch"), cada uma com a sua janela, centrada no topo da área de trabalho dela. Só a tela do mouse mostra o aberto.
+- **Abrir pede uma pausa** de 0,3 s com o mouse sobre a ilha (ADR 0126). Recolher continua em 0,6 s depois que o mouse sai, e só o texto escrito no campo segura o aberto.
+- **O aberto tem uma altura só**, 660 × 290 nas abas (ADR 0132, #686): o campo de pedir fica sempre embaixo, e as abas e o fechar ficam à esquerda dele, não embaixo do braço direito. Há também a aba das reuniões (ADR 0140).
+- **A largura do aberto segue o "Tamanho do notch"** (ADR 0192, #831): 90%, 100% ou 115% dos 660. A janela transparente tem 900 × 320 para caber a ilha maior. Fechado (150 × 32, a 10 do topo) e aviso (440 × 58) não mudam.
+- **O ajudante** mora em `apps/desktop/src/principal/notch/notchAjudante.ts`, com a janela em `notchJanela.ts`.

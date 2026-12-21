@@ -38,3 +38,9 @@ Chapéu, cor do chapéu, rosto e cor deixam de ser preferência da pessoa e pass
 ### Chapéus oferecidos (#917, 13/12)
 
 O app oferece só `nenhum`, `natal` e `bruxa`. `bone`, `gorro`, `cartola`, `palha` e `festa` existem no código do mascote, mas não de verdade: saem da lista (`CHAPEUS_BROTO_FORA` em `packages/tipos`, só para o `scripts/confere-mascote.ts` comparar). Uma migração leva qualquer agente com um desses chapéus para `nenhum`, com a cor do chapéu em `natural`. A estação 31/12 deixa de dar `festa`.
+
+## Atualização: o que sobrou desta decisão (21/12/2026)
+
+Nada da decisão acima está mais no código. O ADR 0052 (#494) tirou `GET` e `PUT /api/broto/prefs`, o aviso `broto-prefs`, o `reacoes.js` e a tabela `broto_prefs` (a migração faz `DROP TABLE broto_prefs`, junto com as colunas `cor_livre` e `chapeu_cor` dos agentes). A aparência é só do agente: cor (as 13 do mascote) e chapéu, e o rosto é automático.
+
+Na seção dos chapéus acima, `CHAPEUS_BROTO_FORA` nunca existiu no código. O que vale é `CHAPEUS_BROTO` (`nenhum`, `natal`, `bruxa`, em `packages/tipos/src/aparencia.ts`), e o `scripts/confere-mascote.ts` confere que ele é um subconjunto dos chapéus do mascote. A migração para `nenhum` e o fim do `festa` em 31/12 continuam valendo.

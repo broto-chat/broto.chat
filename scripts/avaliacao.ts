@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, dirname } from 'node:path'
 import { parseArgs } from 'node:util'
 import { config } from '../packages/config/src/index'
@@ -7,18 +7,36 @@ import {
   type CasoDeAvaliacao,
   type ResultadoDaAvaliacao,
 } from '../packages/motor/src/avaliacao/cega/avaliacaoCega'
+import { abrePonteLocal } from '../packages/motor/src/avaliacao/cega/ponteDoCaso'
 import type { Provedor } from '../packages/motor/src/historico'
 import { anthropic } from '../packages/motor/src/provedores/anthropic'
+import { claudeCode } from '../packages/motor/src/provedores/claudeCode'
 import { openai } from '../packages/motor/src/provedores/openai'
+import { pastaTemporaria } from '../packages/tipos/src/temporaria'
 
 const AJUDA = `Avaliação cega de duas versões de um prompt ou habilidade.
 
 bun scripts/avaliacao.ts --caso <caso.json> --a <versao-a.md> --b <versao-b.md>
   --candidato anthropic:<modelo> --juiz openai:<modelo> [--rodadas 2] [--saida prova/avaliacao.json]
 
-Chaves: ANTHROPIC_API_KEY e OPENAI_API_KEY (OPENAI_BASE_URL para outro endereço compatível).`
+Fornecedores: anthropic, openai e claude-code (o login do plano Claude, sem chave).
+Chaves: ANTHROPIC_API_KEY e OPENAI_API_KEY (OPENAI_BASE_URL para outro endereço compatível).
 
-export function provedorDe(fornecedor: string, c = config()): Provedor {
+Só com o plano Claude (juiz do mesmo fornecedor precisa ser de outro modelo):
+bun scripts/avaliacao.ts --caso <caso.json> --a <versao-a.md> --b <versao-b.md>
+  --candidato claude-code:<modelo> --juiz claude-code:<outro-modelo>
+O uso conta no crédito do plano. CLAUDE_BIN aponta o binário se o claude não estiver no PATH.`
+
+export function provedorDe(
+  fornecedor: string,
+  c = config(),
+  acha: (bin: string) => string | null = (bin) => Bun.which(bin),
+): Provedor {
+  if (fornecedor === 'claude-code') {
+    const bin = acha(c.CLAUDE_BIN)
+    if (!bin) throw new Error(`não achei o ${c.CLAUDE_BIN}: instale o Claude Code ou aponte CLAUDE_BIN`)
+    return claudeCode(bin)
+  }
   if (fornecedor === 'anthropic') {
     if (!c.ANTHROPIC_API_KEY) throw new Error('falta ANTHROPIC_API_KEY')
     return anthropic(c.ANTHROPIC_API_KEY)
@@ -27,7 +45,7 @@ export function provedorDe(fornecedor: string, c = config()): Provedor {
     if (!c.OPENAI_API_KEY && !c.OPENAI_BASE_URL) throw new Error('falta OPENAI_API_KEY')
     return openai(c.OPENAI_BASE_URL ?? 'https://api.openai.com/v1', c.OPENAI_API_KEY)
   }
-  throw new Error(`fornecedor desconhecido: ${fornecedor} (use anthropic ou openai)`)
+  throw new Error(`fornecedor desconhecido: ${fornecedor} (use anthropic, openai ou claude-code)`)
 }
 
 export function separaModelo(valor: string): { fornecedor: string; modelo: string } {
@@ -42,6 +60,11 @@ export function resumo(r: ResultadoDaAvaliacao): string {
     `Caso ${r.caso}: ${r.rodadas.length} rodadas, candidato ${r.candidato}, juiz ${r.juiz}.`,
     `${r.versoes.A} (A) venceu ${r.placar.A}, ${r.versoes.B} (B) venceu ${r.placar.B}, ${r.placar.empate} empate(s).`,
     `Adesão no rastro: A ${r.adesao.A}%, B ${r.adesao.B}%.`,
+    ...(r.juizDoMesmoFornecedor
+      ? [
+          'Aviso: juiz do mesmo fornecedor do candidato (outro modelo). Ele pode gostar mais do estilo da casa: a adesão pesa mais que o placar.',
+        ]
+      : []),
   ].join('\n')
 }
 
@@ -58,6 +81,8 @@ async function roda(values: {
   const versao = (caminho: string) => ({ nome: basename(caminho), sistema: readFileSync(caminho, 'utf8') })
   const candidato = separaModelo(values.candidato)
   const juiz = separaModelo(values.juiz)
+  const ponte = (fornecedor: string) => (fornecedor === 'claude-code' ? abrePonteLocal() : undefined)
+  const pasta = pastaTemporaria('broto-avaliacao-')
   const r = await avalia({
     caso,
     a: versao(values.a),
@@ -69,7 +94,10 @@ async function roda(values: {
     modeloDoJuiz: juiz.modelo,
     fornecedorDoJuiz: juiz.fornecedor,
     rodadas: Number(values.rodadas),
-  })
+    ponteDoCandidato: ponte(candidato.fornecedor),
+    ponteDoJuiz: ponte(juiz.fornecedor),
+    pasta,
+  }).finally(() => rmSync(pasta, { recursive: true, force: true }))
   mkdirSync(dirname(values.saida), { recursive: true })
   writeFileSync(values.saida, `${JSON.stringify(r, null, 2)}\n`)
   process.stdout.write(`${resumo(r)}\nResultado em ${values.saida}\n`)

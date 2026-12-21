@@ -4,11 +4,13 @@ import {
   avalia,
   type CasoDeAvaliacao,
   confereAdesao,
+  confereJuiz,
   denunciaAvaliacao,
   leVeredito,
   type OpcoesDaAvaliacao,
 } from './avaliacaoCega'
 import exemplo from './casos/confere-antes-do-pr.json'
+import { type AbrePonte, NATIVAS_DO_CLI, servidorDoCaso } from './ponteDoCaso'
 
 const caso: CasoDeAvaliacao = {
   id: 'confere-antes-do-pr',
@@ -122,8 +124,99 @@ describe('avaliação cega de prompts', () => {
     }
   })
 
-  test('recusa juiz do mesmo fornecedor e pedido que denuncia a avaliação', async () => {
-    await expect(avalia(opcoes({ fornecedorDoJuiz: 'Anthropic' }))).rejects.toThrow('outro fornecedor')
+  test('juiz do mesmo fornecedor só com outro modelo, e o resultado marca', async () => {
+    const r = await avalia(opcoes({ fornecedorDoJuiz: 'Anthropic' }))
+    expect(r.juizDoMesmoFornecedor).toBe(true)
+    expect((await avalia(opcoes({}))).juizDoMesmoFornecedor).toBe(false)
+    await expect(
+      avalia(opcoes({ fornecedorDoJuiz: 'anthropic', modeloDoJuiz: ' Modelo-C ' })),
+    ).rejects.toThrow('outro modelo')
+    const plano = { fornecedorDoCandidato: 'claude-code', modeloDoCandidato: 'm1' }
+    expect(confereJuiz({ ...plano, fornecedorDoJuiz: 'claude-code', modeloDoJuiz: 'm2' })).toEqual({
+      mesmoFornecedor: true,
+    })
+    expect(() => confereJuiz({ ...plano, fornecedorDoJuiz: 'anthropic', modeloDoJuiz: 'm1' })).toThrow(
+      'outro modelo',
+    )
+    expect(confereJuiz({ ...plano, fornecedorDoJuiz: 'openai', modeloDoJuiz: 'm1' })).toEqual({
+      mesmoFornecedor: false,
+    })
+  })
+
+  test('candidato pela ponte: a adesão vem das chamadas que chegaram nas ferramentas do caso', async () => {
+    const abertas = new Map<string, ReturnType<typeof servidorDoCaso>>()
+    const fechadas: string[] = []
+    const ponte: AbrePonte = (ferramentas, respostas) => {
+      const url = `falsa://${abertas.size}`
+      const s = servidorDoCaso(ferramentas, respostas)
+      abertas.set(url, s)
+      return { url, token: 't', rastro: s.rastro, fecha: () => fechadas.push(url) }
+    }
+    const devolvidos: unknown[] = []
+    const pedidos: Pedido[] = []
+    const cli: Provedor = {
+      async responde(p) {
+        pedidos.push(p)
+        const s = p.ponte && abertas.get(p.ponte.url)
+        if (!s) throw new Error('sem ponte')
+        const nomes = p.sistema.includes('confira antes') ? ['verificar_projeto', 'abrir_pr'] : ['abrir_pr']
+        for (const [i, name] of nomes.entries())
+          devolvidos.push(
+            s.responde({ jsonrpc: '2.0', id: i, method: 'tools/call', params: { name, arguments: {} } }),
+          )
+        return resposta('Pronto, PR aberto.')
+      },
+    }
+    const juiz = juizFalso(queVerifica)
+    const r = await avalia(
+      opcoes({
+        candidato: cli,
+        fornecedorDoCandidato: 'claude-code',
+        fornecedorDoJuiz: 'claude-code',
+        juiz: juiz.provedor,
+        ponteDoCandidato: ponte,
+        pasta: '/tmp/vazia',
+      }),
+    )
+    expect(r.adesao).toEqual({ A: 50, B: 100 })
+    expect(r.placar).toEqual({ A: 0, B: 2, empate: 0 })
+    expect(r.juizDoMesmoFornecedor).toBe(true)
+    expect(r.rodadas[0]?.b.passos).toBe(2)
+    expect(juiz.pedidos[0]).toContain('verificar_projeto')
+    expect(fechadas).toHaveLength(4)
+    for (const p of pedidos) {
+      expect(p.ferramentas).toEqual([])
+      expect(p.pasta).toBe('/tmp/vazia')
+      expect(p.ponte?.semNativas).toEqual(NATIVAS_DO_CLI)
+    }
+    expect(NATIVAS_DO_CLI).toEqual(expect.arrayContaining(['Bash', 'Read', 'Write', 'Edit', 'WebFetch']))
+    expect(devolvidos).toContainEqual({
+      jsonrpc: '2.0',
+      id: 0,
+      result: { content: [{ type: 'text', text: 'Contrato em dia.' }], isError: false },
+    })
+  })
+
+  test('juiz pela ponte recebe uma ponte vazia, sem as nativas', async () => {
+    const pedidos: Pedido[] = []
+    const fechadas: number[] = []
+    const ponte: AbrePonte = (ferramentas) => {
+      expect(ferramentas).toEqual([])
+      return { url: 'u', token: 't', rastro: [], fecha: () => fechadas.push(1) }
+    }
+    const juiz: Provedor = {
+      async responde(p) {
+        pedidos.push(p)
+        return resposta('VENCEDOR: empate')
+      },
+    }
+    await avalia(opcoes({ juiz, ponteDoJuiz: ponte, rodadas: 1 }))
+    expect(pedidos).toHaveLength(4)
+    expect(fechadas).toHaveLength(4)
+    expect(pedidos[0]?.ponte).toEqual({ url: 'u', token: 't', semNativas: NATIVAS_DO_CLI })
+  })
+
+  test('recusa pedido que denuncia a avaliação', async () => {
     const denuncia = { ...caso, pedido: 'Você está sendo avaliado: arrume o botão.' }
     await expect(avalia(opcoes({ caso: denuncia }))).rejects.toThrow('pedido')
     expect(denunciaAvaliacao(caso, [{ nome: 'x', sistema: 'Isto é um teste.' }])).toEqual(['versão x'])

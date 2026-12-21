@@ -1,56 +1,57 @@
-# 0100. Limite da conta reconhecido, ferramentas à vista e erro que chega ao dono
+# 0100. Account limit recognized, tools in plain view and an error that reaches the owner
 
-- Status: aceito
-- Data: 2026-12-15
-- Relacionados: 0096 (ponte que espera), 0097 (área de trabalho)
+- Status: accepted
+- Date: 2026-12-15
+- Related: 0096 (bridge that waits), 0097 (desktop)
 
-## Contexto
+## Context
 
-Um agente no computador da própria pessoa (macOS) parou de mexer na tela. Cada execução terminava
-com "O Claude Code não conseguiu terminar" e nada mais. No registro do servidor, todas as falhas
-eram a mesma saída do CLI: status 429, `api_error: "usage_limit_reached"` e o texto
-"You've hit your weekly limit · resets Dec 16 at 7pm (America/Maceio)". O classificador não via
-limite ali ("hit your limit" pedia as palavras coladas e o 429 não era lido), então tratava como
-falha genérica: sem rodízio para outra conta, sem dizer quando volta.
+An agent on the person's own computer (macOS) stopped moving on the screen. Each run ended with
+"Claude Code could not finish" and nothing else. In the server log, all the failures were the same CLI
+output: status 429, `api_error: "usage_limit_reached"` and the text
+"You've hit your weekly limit · resets Dec 16 at 7pm (America/Maceio)". The classifier did not see a
+limit there ("hit your limit" required the words together and the 429 was not read), so it treated it
+as a generic failure: no rotation to another account, no saying when it comes back.
 
-Numa execução anterior, sem erro, o agente respondeu que não tinha ferramentas de tela. O Claude
-Code adia ferramentas de MCP atrás de uma busca quando há muitas; o modelo não buscava e concluía
-que elas não existiam. O texto do sistema também descrevia sempre uma área de trabalho Linux,
-mesmo num Mac emprestado.
+In an earlier run, with no error, the agent answered that it had no screen tools. Claude Code defers
+MCP tools behind a search when there are many; the model did not search and concluded they did not
+exist. The system text also always described a Linux desktop, even on a borrowed Mac.
 
-E o motivo real de uma falha do provedor só aparecia no arquivo de registro, que quase ninguém abre.
+And the real reason for a provider failure only showed up in the log file, which almost nobody opens.
 
-## Decisão
+## Decision
 
-1. **429 é limite.** Status 429, `usage_limit_reached` ou "hit your weekly/daily limit" viram
-   `limite_esgotado`; a conta entra no rodízio como qualquer outro limite.
-2. **A hora de volta por extenso.** "resets Dec 16 at 7pm (America/Maceio)" e "resets 7:30pm (UTC)"
-   viram `voltaEm`, no fuso que o próprio CLI dá. Sem fuso conhecido, fica sem hora.
-3. **Ferramentas do broto sempre à vista.** O Claude Code roda com `ENABLE_TOOL_SEARCH=false`, e o
-   texto do sistema diz que as ferramentas aparecem com o prefixo `mcp__broto__`.
-4. **O computador como ele é.** O texto do sistema descreve a área de trabalho Linux só em máquina
-   Linux; em macOS e Windows diz que são os apps de quem emprestou e que o navegador do agente é
-   dele.
-5. **O motivo vai ao relatório de erros.** Toda falha de conta de um provedor entra no relatório de
-   erros do workspace, já sem segredos e cortada em 500 caracteres. O dono baixa o relatório em
-   Configurações › Workspace, e a mensagem genérica do chat aponta para lá. O chat continua sem o
-   texto cru.
+1. **429 is a limit.** Status 429, `usage_limit_reached` or "hit your weekly/daily limit" become
+   `limite_esgotado`; the account enters the rotation like any other limit.
+2. **The return time spelled out.** "resets Dec 16 at 7pm (America/Maceio)" and "resets 7:30pm (UTC)"
+   become `voltaEm`, in the time zone the CLI itself gives. Without a known time zone, there is no
+   time.
+3. **Broto tools always in view.** Claude Code runs with `ENABLE_TOOL_SEARCH=false`, and the system
+   text says the tools appear with the `mcp__broto__` prefix.
+4. **The computer as it is.** The system text describes the Linux desktop only on a Linux machine; on
+   macOS and Windows it says these are the apps of whoever lent it and that the agent's browser is its
+   own.
+5. **The reason goes to the error report.** Every provider account failure goes into the workspace's
+   error report, already without secrets and cut at 500 characters. The owner downloads the report in
+   Settings › Workspace, and the chat's generic message points there. The chat still has no raw text.
 
-## Consequências
+## Consequences
 
-- Com o limite semanal batido e sem outra conta válida, o chat diz que o limite acabou e quando
-  volta, em vez de uma falha sem motivo.
-- Todas as ferramentas do broto entram no contexto de cada execução do Claude Code: algumas
-  centenas de tokens a mais por vez, em troca de o agente nunca achar que não as tem.
-- A leitura da hora depende do formato do texto do CLI; se ele mudar, perde-se só a hora de volta,
-  não o reconhecimento do limite.
+- With the weekly limit hit and no other valid account, the chat says the limit ran out and when it
+  comes back, instead of a failure with no reason.
+- All of broto's tools enter the context of each Claude Code run: a few hundred more tokens each
+  time, in exchange for the agent never thinking it does not have them.
+- Reading the time depends on the format of the CLI text; if it changes, only the return time is
+  lost, not the recognition of the limit.
 
-## Detalhes do erro de conta
+## Account error details
 
-- O texto cru do provedor (ou a saída do CLI) fica no campo `bruto` do `ErroDeConta`, fora da
-  mensagem e do JSON, e só vai ao log passado pelo `redige`.
-- A mensagem curta evita as palavras do reenvio automático do motor: erro de conta não passa sozinho
-  em segundos. Pela API HTTP, só chave recusada, login vencido e crédito viram erro de conta; o
-  limite por minuto (429) e o erro do servidor seguem como erro temporário, que o motor reenvia.
-- Na hora de volta por extenso, um mês anterior ao de hoje é do ano seguinte, e só a hora, já
-  passada hoje, é amanhã. A hora mostrada é a do fuso do workspace; sem fuso, a do servidor (UTC).
+- The provider's raw text (or the CLI output) stays in the `bruto` field of `ErroDeConta`, outside the
+  message and the JSON, and only goes to the log passed through `redige`.
+- The short message avoids the words of the engine's automatic retry: an account error does not clear
+  up on its own in seconds. Through the HTTP API, only a refused key, an expired login and credit
+  become an account error; the per-minute limit (429) and the server error stay as a temporary error,
+  which the engine retries.
+- In the spelled-out return time, a month earlier than today's is from next year, and only the time,
+  already past today, is tomorrow. The time shown is in the workspace's time zone; without one, the
+  server's (UTC).

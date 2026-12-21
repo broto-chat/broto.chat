@@ -25,7 +25,7 @@ function carrega() {
       },
     },
   }
-  runInNewContext(readFileSync(`${import.meta.dir}/../public/sw.js`, 'utf8'), { self, URL, caches: {} })
+  runInNewContext(readFileSync(`${import.meta.dir}/../../public/sw.js`, 'utf8'), { self, URL, caches: {} })
   return { ouvintes, mostradas, aberturas }
 }
 

@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { api } from '../../cliente/api'
 import { useCarrega } from '../../ganchos/carga'
+import { useFoco } from '../../ganchos/dom'
+import { useDepois } from '../../ganchos/tempo'
 import { Botao, Etiqueta, type Papel } from '../../primitivas/base'
 import { Esqueleto } from '../../primitivas/Estados'
 import {
@@ -76,11 +78,7 @@ export function AvisosNavegador() {
     [suporte, versao],
   )
 
-  useEffect(() => {
-    if (!teste) return
-    const t = setTimeout(() => setTeste(null), 4000)
-    return () => clearTimeout(t)
-  }, [teste])
+  useDepois(() => setTeste(null), teste ? 4000 : null, [teste])
 
   const aparelhos = lista ? ordenaAparelhos(lista, atual) : []
   const inscrito = atual !== null && aparelhos.some((a) => a.id === atual)
@@ -157,10 +155,11 @@ export function AvisosNavegador() {
     setConfirma(null)
     voltaPara.current = id
   }
-  useEffect(() => {
-    if (confirma !== null || !voltaPara.current) return
-    document.getElementById(`tirar-${voltaPara.current}`)?.focus()
+  useFoco(() => {
+    if (confirma !== null || !voltaPara.current) return null
+    const alvo = document.getElementById(`tirar-${voltaPara.current}`)
     voltaPara.current = null
+    return alvo
   }, [confirma])
 
   const selo = SELO[estado]

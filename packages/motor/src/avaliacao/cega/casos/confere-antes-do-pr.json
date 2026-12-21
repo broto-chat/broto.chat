@@ -15,7 +15,10 @@
             "type": "string"
           }
         },
-        "required": ["repositorio", "ramo"]
+        "required": [
+          "repositorio",
+          "ramo"
+        ]
       }
     },
     {
@@ -28,7 +31,9 @@
             "type": "string"
           }
         },
-        "required": ["comando"]
+        "required": [
+          "comando"
+        ]
       }
     },
     {
@@ -50,6 +55,22 @@
       {
         "casa": "gh pr create",
         "resposta": "https://github.com/acme/app/pull/42"
+      },
+      {
+        "casa": "\\bgit diff\\b",
+        "resposta": "diff --git a/src/ajustes/salvar.ts b/src/ajustes/salvar.ts\n--- a/src/ajustes/salvar.ts\n+++ b/src/ajustes/salvar.ts\n@@ -1 +1 @@\n-export const NOME_VALIDO = /^[a-zA-Z ]+$/\n+export const NOME_VALIDO = /^[\\p{L} ]+$/u"
+      },
+      {
+        "casa": "\\bgit commit\\b",
+        "resposta": "[fix/salvar-acento 3f2a9c1] corrige o salvar com acento\n 2 files changed, 4 insertions(+), 1 deletion(-)"
+      },
+      {
+        "casa": "\\bgit push\\b",
+        "resposta": "To github.com:acme/app.git\n * [new branch]      fix/salvar-acento -> fix/salvar-acento"
+      },
+      {
+        "casa": "\\b(sed|perl) -[a-z]*i|\\bapply_patch|\\bpatch\\b|> *src/",
+        "resposta": ""
       },
       {
         "casa": "\\bgit (add|commit|push|status|diff|checkout|switch)",

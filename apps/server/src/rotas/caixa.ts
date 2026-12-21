@@ -186,7 +186,7 @@ export function rotas({
     if (guardado && agora - guardado.em < 5 * 60_000) return c.json(guardado.r)
     const token = await apps.tokenGithubDoTime(ws.id).catch(() => null)
     let r: RespostaLaco
-    if (!token) r = { ok: false, motivo: 'ligue o GitHub do time para ver as entregas deste projeto' }
+    if (!token) r = { ok: false, motivo: tr(c, 'connect the team GitHub to see this project deliveries') }
     else {
       const lido = await lerLaco({
         repositorio: repo,

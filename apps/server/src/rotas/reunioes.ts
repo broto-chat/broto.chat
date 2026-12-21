@@ -21,7 +21,7 @@ import { AgendaDesligada, AgendaGoogle, ehReuniao, type LigacaoGoogle } from '..
 import { apagaAudios, guardaAudio, leAudio } from '../audiosDeReuniao'
 import { Falha } from '../falha'
 import type { Contexto } from '../http/contexto'
-import { tr, trErro } from '../http/idioma'
+import { idiomaDaPessoa, tr, traduzNoIdioma, trErro } from '../http/idioma'
 import { corpo, ErroPedido, type Vars } from '../http/pedido'
 import {
   corrigeNome,
@@ -145,12 +145,13 @@ export function rotas({
       const nome = db.pessoa(r.pessoaId)?.nome ?? 'Eu'
       await tentaPendentes(id).catch(() => {})
       const trechos = db.trechosDa(id)
+      const trDono = (texto: string) => traduzNoIdioma(idiomaDaPessoa(db.pessoa(r.pessoaId)), texto)
       const muda = (d: Parameters<typeof db.mudaReuniao>[1]) => {
         const nova = db.mudaReuniao(id, d)
         if (nova) avisa(wsId, { tipo: 'reuniao', reuniao: nova })
       }
       if (!trechos.length && !r.notas.trim())
-        return muda({ estado: 'falhou', erro: 'Nada foi dito nem anotado nesta reunião.' })
+        return muda({ estado: 'falhou', erro: trDono('Nothing was said or noted in this meeting.') })
       try {
         const texto = await pedeAoPrincipal(
           ws,
@@ -161,13 +162,13 @@ export function rotas({
           return muda({ estado: 'pronta', erro: null, resumo: resumoSemIa(r, trechos, nome) })
         const { resumo, titulo } = separaTitulo(texto)
         if (!resumo) throw new Error('empty summary')
-        const automatico = /^Reunião de \d{2}\/\d{2}/.test(r.titulo)
+        const automatico = /^(Reunião de|Meeting on) \d{2}\/\d{2}/.test(r.titulo)
         db.guardaResumo(id, r.modelo, resumo)
         db.trocaAcoesDaReuniao(r, extraiAcoes(resumo))
         muda({ estado: 'pronta', erro: null, resumo, ...(titulo && automatico ? { titulo } : {}) })
       } catch (e) {
         log.warn('resumo da reunião falhou', { erro: String(e) })
-        muda({ estado: 'falhou', erro: 'A IA não conseguiu escrever o resumo. Tente de novo.' })
+        muda({ estado: 'falhou', erro: trDono('The AI could not write the summary. Try again.') })
       }
     } finally {
       resumindoReuniao.delete(id)
@@ -520,9 +521,10 @@ export function rotas({
 
   const motorPronto = (ws: Workspace): string | null => {
     const m = voz.motorDoWs(ws)
-    if (!m) return 'Ninguém transcreve a voz neste espaço. Escolha um motor em Ajustes › IA e uso › Voz.'
+    if (!m)
+      return 'Nothing transcribes voice in this space. Pick an engine in Settings › AI and usage › Voice.'
     if (m.tipo === 'local' && !voz.local.pronto(m.modelo))
-      return 'O modelo de voz ainda está sendo baixado. Tente daqui a pouco.'
+      return 'The voice model is still downloading. Try again shortly.'
     return null
   }
 
@@ -621,6 +623,7 @@ export function rotas({
   const retranscreve = async (r: Reuniao) => {
     const ws = db.workspace(r.workspaceId)
     if (!ws) return
+    const trDono = (texto: string) => traduzNoIdioma(idiomaDaPessoa(db.pessoa(r.pessoaId)), texto)
     const fim = (trechos: TrechoReuniao[] | null, motivo?: string) =>
       avisa(r.workspaceId, {
         tipo: 'reuniao-transcricao',
@@ -648,13 +651,16 @@ export function rotas({
       })
       const antigos = db.trechosDa(r.id)
       if (!valeTrocar(antigos, limpos))
-        return fim(null, 'A transcrição nova saiu bem menor que a antiga: ficou a antiga.')
+        return fim(
+          null,
+          trDono('The new transcript came out much smaller than the old one: the old one was kept.'),
+        )
       for (const t of antigos) db.apagaTrecho(t.id)
       const criados = limpos.map((t) => db.criaTrecho(t))
       fim(criados)
     } catch (e) {
       log.warn('refazer a transcrição falhou', { erro: String(e) })
-      fim(null, 'O motor de voz não respondeu. A transcrição antiga ficou.')
+      fim(null, trDono('The voice engine did not respond. The old transcript was kept.'))
     } finally {
       retranscrevendo.delete(r.id)
     }
@@ -700,7 +706,7 @@ export function rotas({
       return c.json({
         pergunta: b.pergunta,
         resposta:
-          resposta ?? 'Para perguntar sobre as reuniões, ligue um provedor de IA em Ajustes › IA e uso.',
+          resposta ?? tr(c, 'To ask about meetings, connect an AI provider in Settings › AI and usage.'),
       })
     } catch (e) {
       log.warn('pergunta sobre reunião falhou', { erro: String(e) })

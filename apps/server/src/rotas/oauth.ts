@@ -1,4 +1,5 @@
 import type { Contexto } from '../http/contexto'
+import { tr } from '../http/idioma'
 
 export function rotas({ app, db, apps }: Contexto) {
   app.get('/api/oauth/retorno', async (c) => {
@@ -6,9 +7,9 @@ export function rotas({ app, db, apps }: Contexto) {
     const codigo = c.req.query('code')
     const antes = db.conexaoPorEstadoOAuth(estado)
     const destino = (ws: string, q: string) => c.redirect(`/w/${ws}/ajustes/apps?${q}`)
-    if (!antes) return c.text('Entrada expirada. Volte ao broto.chat e tente conectar de novo.', 400)
+    if (!antes) return c.text(tr(c, 'Sign-in expired. Go back to broto.chat and try to connect again.'), 400)
     if (!codigo) {
-      const msg = c.req.query('error_description') ?? c.req.query('error') ?? 'entrada cancelada'
+      const msg = c.req.query('error_description') ?? c.req.query('error') ?? 'sign-in canceled'
       db.atualizaConexao(antes.id, { estado: 'precisa-entrar', erro: msg.slice(0, 300), oauthEstado: null })
       return destino(antes.workspaceId, `erro=${encodeURIComponent(msg)}`)
     }

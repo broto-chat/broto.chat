@@ -55,13 +55,13 @@ function rotasGithubApp(o: OpcoesGithubApp) {
   type Ctx = Context<{ Variables: Vars }>
 
   const exigeDono = (c: Ctx) => {
-    if (c.get('cargo') !== 'dono') throw new Erro(403, 'Só quem é dono do servidor conecta o GitHub.')
+    if (c.get('cargo') !== 'dono') throw new Erro(403, "Only this server's owner can connect GitHub.")
   }
   const exigeUrlPublica = () => {
     if (!urlPublicaValida(publico))
       throw new Erro(
         400,
-        'O GitHub precisa chamar este servidor: defina PUBLIC_URL com um endereço https público. Enquanto isso, use o gh da sua máquina pela ponte do Claude Code.',
+        'GitHub needs to call this server: set PUBLIC_URL to a public https address. Meanwhile, use the gh on your machine through the Claude Code bridge.',
       )
   }
   const rastro = (
@@ -100,7 +100,7 @@ function rotasGithubApp(o: OpcoesGithubApp) {
       },
       signal: AbortSignal.timeout(15_000),
     }).catch(() => null)
-    if (!r) throw new Erro(502, 'Não consegui falar com o GitHub agora. Tente de novo em instantes.')
+    if (!r) throw new Erro(502, 'Could not reach GitHub right now. Try again in a moment.')
     return r
   }
 
@@ -117,39 +117,39 @@ function rotasGithubApp(o: OpcoesGithubApp) {
   const emiteToken = async (ws: Id): Promise<string> => {
     const cred = await credenciais(ws)
     const inst = await instalacao(ws)
-    if (!cred || !inst) throw new Erro(409, 'O GitHub ainda não está conectado a este workspace.')
+    if (!cred || !inst) throw new Erro(409, 'GitHub is not connected to this workspace yet.')
     const r = await pedeGithub(`/app/installations/${inst.id}/access_tokens`, {
       method: 'POST',
       jwt: jwtDoApp(cred.appId, cred.pem),
     })
     if (!r.ok) {
-      erros.set(ws, 'O GitHub recusou emitir o token. Confira se o app ainda está instalado.')
-      throw new Erro(502, 'O GitHub recusou emitir o token de instalação.')
+      erros.set(ws, 'GitHub refused to issue the token. Check that the app is still installed.')
+      throw new Erro(502, 'GitHub refused to issue the installation token.')
     }
     const j = (await r.json()) as { token?: string; expires_at?: string }
-    if (!j.token) throw new Erro(502, 'O GitHub respondeu sem token.')
+    if (!j.token) throw new Erro(502, 'GitHub answered without a token.')
     erros.delete(ws)
     tokens.set(ws, {
       token: j.token,
       ate: j.expires_at ? Date.parse(j.expires_at) : Date.now() + 55 * 60_000,
     })
-    rastro(ws, 'github.token_emitido', 'Emitiu um token de instalação do GitHub', null, {
+    rastro(ws, 'github.token_emitido', 'Issued a GitHub installation token', null, {
       instalacaoId: inst.id,
     })
     return j.token
   }
 
-  const estadoDe = async (ws: Id): Promise<EstadoGithubApp> => {
+  const estadoDe = async (ws: Id, t: (texto: string) => string = (x) => x): Promise<EstadoGithubApp> => {
     const cred = await credenciais(ws)
     const inst = await instalacao(ws)
     const publicoOk = urlPublicaValida(publico)
-    const erroAtual = erros.get(ws) ?? null
+    const erroAtual = erros.get(ws) ? t(erros.get(ws) as string) : null
     return {
       estado: erroAtual ? 'erro' : inst ? 'instalado' : cred ? 'criado' : 'nao_criado',
       podeConectar: publicoOk,
       motivo: publicoOk
         ? null
-        : 'O GitHub precisa chamar este servidor: defina PUBLIC_URL com um endereço https público.',
+        : t('GitHub needs to call this server: set PUBLIC_URL to a public https address.'),
       app: cred ? { id: cred.appId, slug: cred.slug } : null,
       instalacao: inst,
       erro: erroAtual,
@@ -159,17 +159,18 @@ function rotasGithubApp(o: OpcoesGithubApp) {
   const volta = (ws: Id, ok: boolean, texto: string) =>
     `${base}/w/${ws}/ajustes/apps/github?github=${ok ? 'ok' : 'erro'}&mensagem=${encodeURIComponent(texto)}`
 
-  w.get('/github-app', async (c) => c.json(await estadoDe(c.get('workspace').id)))
+  w.get('/github-app', async (c) => c.json(await estadoDe(c.get('workspace').id, (x) => tr(c, x))))
 
   w.post('/github-app/manifest', async (c) => {
     exigeDono(c)
     exigeUrlPublica()
     const ws = c.get('workspace')
-    if (await credenciais(ws.id)) throw new Erro(409, 'O app já foi criado. Desconecte antes de criar outro.')
+    if (await credenciais(ws.id))
+      throw new Erro(409, 'The app was already created. Disconnect before creating another.')
     const corpo = (await c.req.json().catch(() => ({}))) as { organizacao?: string }
     const org = corpo.organizacao?.trim()
     if (org && !/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/.test(org))
-      throw new Erro(400, 'O nome da organização não parece certo.')
+      throw new Erro(400, 'The organization name does not look right.')
     const quem = c.get('pessoa').id
     const state = pendentes.guarda({ pessoaId: quem, workspaceId: ws.id, tipo: 'manifest' })
     const manifest = {
@@ -184,7 +185,7 @@ function rotasGithubApp(o: OpcoesGithubApp) {
       default_permissions: PERMISSOES_GITHUB,
       default_events: [...EVENTOS_GITHUB],
     }
-    rastro(ws.id, 'github.manifest_criado', 'Começou a conectar o GitHub (manifest montado)', quem)
+    rastro(ws.id, 'github.manifest_criado', 'Started connecting GitHub (manifest built)', quem)
     return c.json({
       acao: org
         ? `https://github.com/organizations/${org}/settings/apps/new?state=${state}`
@@ -200,15 +201,18 @@ function rotasGithubApp(o: OpcoesGithubApp) {
     const code = c.req.query('code') ?? ''
     const p = pendentes.pega(c.req.query('state') ?? '')
     if (!p || p.tipo !== 'manifest' || p.pessoaId !== quem || p.workspaceId !== ws.id || !code) {
-      rastro(ws.id, 'github.state_recusado', 'Recusou um retorno do GitHub com state inválido', quem, {
+      rastro(ws.id, 'github.state_recusado', 'Refused a GitHub return with an invalid state', quem, {
         etapa: 'callback',
       })
-      return c.redirect(volta(ws.id, false, 'Esse retorno do GitHub não vale mais. Comece de novo.'), 302)
+      return c.redirect(
+        volta(ws.id, false, tr(c, 'That GitHub return is no longer valid. Start again.')),
+        302,
+      )
     }
     const r = await pedeGithub(`/app-manifests/${encodeURIComponent(code)}/conversions`, { method: 'POST' })
     if (!r.ok) {
-      rastro(ws.id, 'github.app_falhou', 'O GitHub recusou o código do manifest', quem, { status: r.status })
-      return c.redirect(volta(ws.id, false, 'O GitHub recusou o código. Comece de novo.'), 302)
+      rastro(ws.id, 'github.app_falhou', 'GitHub refused the manifest code', quem, { status: r.status })
+      return c.redirect(volta(ws.id, false, tr(c, 'GitHub refused the code. Start again.')), 302)
     }
     const j = (await r.json()) as {
       id?: number
@@ -219,7 +223,7 @@ function rotasGithubApp(o: OpcoesGithubApp) {
       webhook_secret?: string
     }
     if (!j.id || !j.slug || !j.pem)
-      return c.redirect(volta(ws.id, false, 'O GitHub respondeu incompleto.'), 302)
+      return c.redirect(volta(ws.id, false, tr(c, 'GitHub answered incompletely.')), 302)
     const cred: Credenciais = {
       appId: j.id,
       slug: j.slug,
@@ -230,11 +234,14 @@ function rotasGithubApp(o: OpcoesGithubApp) {
     }
     db.guardaSegredo(ws.id, SEGREDO_GITHUB_APP, await cifra.cifra(JSON.stringify(cred)))
     erros.delete(ws.id)
-    rastro(ws.id, 'github.app_criado', `Criou o app ${cred.slug} no GitHub`, quem, {
+    rastro(ws.id, 'github.app_criado', `Created the app ${cred.slug} on GitHub`, quem, {
       appId: cred.appId,
       slug: cred.slug,
     })
-    return c.redirect(volta(ws.id, true, 'App criado. Falta instalar nos repositórios.'), 302)
+    return c.redirect(
+      volta(ws.id, true, tr(c, 'App created. It still needs to be installed on the repositories.')),
+      302,
+    )
   })
 
   w.post('/github-app/instalar', async (c) => {
@@ -242,7 +249,7 @@ function rotasGithubApp(o: OpcoesGithubApp) {
     exigeUrlPublica()
     const ws = c.get('workspace')
     const cred = await credenciais(ws.id)
-    if (!cred) throw new Erro(409, 'Crie o app antes de instalar.')
+    if (!cred) throw new Erro(409, 'Create the app before installing.')
     const state = pendentes.guarda({ pessoaId: c.get('pessoa').id, workspaceId: ws.id, tipo: 'instalar' })
     return c.json({ acao: `https://github.com/apps/${cred.slug}/installations/new?state=${state}` })
   })
@@ -261,32 +268,44 @@ function rotasGithubApp(o: OpcoesGithubApp) {
       !Number.isInteger(id) ||
       id <= 0
     ) {
-      rastro(ws.id, 'github.state_recusado', 'Recusou um retorno do GitHub com state inválido', quem, {
+      rastro(ws.id, 'github.state_recusado', 'Refused a GitHub return with an invalid state', quem, {
         etapa: 'instalacao',
       })
-      return c.redirect(volta(ws.id, false, 'Esse retorno do GitHub não vale mais. Comece de novo.'), 302)
+      return c.redirect(
+        volta(ws.id, false, tr(c, 'That GitHub return is no longer valid. Start again.')),
+        302,
+      )
     }
     const cred = await credenciais(ws.id)
-    if (!cred) return c.redirect(volta(ws.id, false, 'Crie o app antes de instalar.'), 302)
+    if (!cred) return c.redirect(volta(ws.id, false, tr(c, 'Create the app before installing.')), 302)
     const r = await pedeGithub(`/app/installations/${id}`, { jwt: jwtDoApp(cred.appId, cred.pem) })
-    if (!r.ok) return c.redirect(volta(ws.id, false, 'O GitHub não confirmou a instalação.'), 302)
+    if (!r.ok) return c.redirect(volta(ws.id, false, tr(c, 'GitHub did not confirm the installation.')), 302)
     const j = (await r.json()) as { app_id?: number; account?: { login?: string } }
     if (j.app_id !== cred.appId) {
-      rastro(ws.id, 'github.state_recusado', 'Recusou uma instalação que não é do app', quem, {
-        etapa: 'instalacao',
-      })
-      return c.redirect(volta(ws.id, false, 'Essa instalação não é do app do servidor.'), 302)
+      rastro(
+        ws.id,
+        'github.state_recusado',
+        'Refused an installation that does not belong to the app',
+        quem,
+        {
+          etapa: 'instalacao',
+        },
+      )
+      return c.redirect(
+        volta(ws.id, false, tr(c, "That installation does not belong to the server's app.")),
+        302,
+      )
     }
     const conta = j.account?.login ?? ''
     db.guardaSegredo(ws.id, SEGREDO_GITHUB_INSTALACAO, await cifra.cifra(JSON.stringify({ id, conta })))
     tokens.delete(ws.id)
     erros.delete(ws.id)
-    rastro(ws.id, 'github.instalado', `Instalou o app em ${conta || 'uma conta'}`, quem, {
+    rastro(ws.id, 'github.instalado', `Installed the app on ${conta || 'an account'}`, quem, {
       instalacaoId: id,
       conta,
     })
     o.aoInstalar?.(ws.id, quem)
-    return c.redirect(volta(ws.id, true, 'GitHub conectado.'), 302)
+    return c.redirect(volta(ws.id, true, tr(c, 'GitHub connected.')), 302)
   })
 
   w.post('/github-app/testar', async (c) => {
@@ -294,7 +313,7 @@ function rotasGithubApp(o: OpcoesGithubApp) {
     const ws = c.get('workspace')
     const token = await tokenDeInstalacao(ws.id)
     const r = await pedeGithub('/installation/repositories?per_page=100', { token })
-    if (!r.ok) throw new Erro(502, 'O GitHub não listou os repositórios.')
+    if (!r.ok) throw new Erro(502, 'GitHub did not list the repositories.')
     const j = (await r.json()) as { repositories?: { full_name: string }[] }
     return c.json({ repositorios: (j.repositories ?? []).map((x) => x.full_name) })
   })
@@ -313,7 +332,12 @@ function rotasGithubApp(o: OpcoesGithubApp) {
     db.apagaSegredo(ws.id, SEGREDO_GITHUB_INSTALACAO)
     tokens.delete(ws.id)
     erros.delete(ws.id)
-    rastro(ws.id, 'github.desconectado', 'Desconectou o GitHub e apagou as credenciais', c.get('pessoa').id)
+    rastro(
+      ws.id,
+      'github.desconectado',
+      'Disconnected GitHub and deleted the credentials',
+      c.get('pessoa').id,
+    )
     return c.json({ ok: true })
   })
 
@@ -328,20 +352,20 @@ function rotasGithubApp(o: OpcoesGithubApp) {
       if (db.workspace(ws) && agora - (recusaEm.get(ws) ?? 0) > 60_000) {
         recusaEm.set(ws, agora)
         if (recusaEm.size > 5000) recusaEm.delete(recusaEm.keys().next().value as Id)
-        rastro(ws, 'github.webhook_recusado', 'Recusou uma entrega do GitHub sem assinatura válida', null)
+        rastro(ws, 'github.webhook_recusado', 'Refused a GitHub delivery without a valid signature', null)
       }
       return c.json({ erro }, status)
     }
     const declarado = Number(c.req.header('content-length') ?? 0)
-    if (declarado > TETO_WEBHOOK) return recusa(413, 'Corpo grande demais.')
+    if (declarado > TETO_WEBHOOK) return recusa(413, 'Body too large.')
     const bruto = await c.req.text()
-    if (Buffer.byteLength(bruto) > TETO_WEBHOOK) return recusa(413, 'Corpo grande demais.')
+    if (Buffer.byteLength(bruto) > TETO_WEBHOOK) return recusa(413, 'Body too large.')
     const cred = await credenciais(ws)
     if (
       !cred?.webhookSecret ||
       !assinaturaValida(cred.webhookSecret, bruto, c.req.header('x-hub-signature-256'))
     )
-      return recusa(401, 'Assinatura inválida.')
+      return recusa(401, 'Invalid signature.')
     const entrega = c.req.header('x-github-delivery')
     const agora = Date.now()
     for (const [k, t] of entregas) if (agora - t > 600_000) entregas.delete(k)
@@ -367,7 +391,7 @@ function rotasGithubApp(o: OpcoesGithubApp) {
         if (atual && j.installation?.id === atual.id) {
           db.apagaSegredo(ws, SEGREDO_GITHUB_INSTALACAO)
           tokens.delete(ws)
-          rastro(ws, 'github.instalacao_removida', 'O app foi desinstalado no GitHub', null, {
+          rastro(ws, 'github.instalacao_removida', 'The app was uninstalled on GitHub', null, {
             instalacaoId: j.installation?.id,
           })
         }

@@ -4,6 +4,7 @@ import { deSkillMd, type Id, paraSkillMd } from '@broto/tipos'
 import { z } from 'zod'
 import type { Contexto } from '../http/contexto'
 import { esquemaHabilidade } from '../http/esquemas'
+import { tr } from '../http/idioma'
 import { corpo, doWs, ErroPedido } from '../http/pedido'
 import { achaSkills, comTokenSePreciso, leLinkDoGithub } from '../skillsDoGithub'
 
@@ -126,7 +127,7 @@ export function rotas({ w, db, avisa, buscaGithub, tokenGithub }: Contexto) {
       if (!querem.has(s.caminho)) continue
       const nome = nomeDeHabilidade(s.nome)
       if (db.habilidadePorNome(ws.id, nome, true)) {
-        puladas.push({ nome, motivo: 'já existe' })
+        puladas.push({ nome, motivo: tr(c, 'already exists') })
         continue
       }
       const { caminho: _caminho, anexos, ...lida } = s

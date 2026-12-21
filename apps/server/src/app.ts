@@ -15,7 +15,7 @@ import type { Cifra } from './cifra'
 import { criaEnviador, type Enviador } from './email'
 import { Central } from './eventos'
 import type { GithubApp } from './githubApp'
-import { textoDoErro, tr } from './http/idioma'
+import { idiomaDoPedido, textoDoErro, tr } from './http/idioma'
 import { ErroPedido, type Vars } from './http/pedido'
 import { criaPermissoes } from './http/permissoes'
 import { registraRotas } from './http/registro'
@@ -210,7 +210,7 @@ export function criaApp(d: Dependencias) {
     if (!travaDeDisco.travado || passaTravado(c.req.method, c.req.path)) return next()
     return c.json(
       {
-        erro: textoDaTrava(travaDeDisco.estado.livre ?? 0),
+        erro: textoDaTrava(travaDeDisco.estado.livre ?? 0, idiomaDoPedido(c)),
         codigo: 'disco_cheio',
         disco: travaDeDisco.estado,
       },

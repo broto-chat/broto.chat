@@ -262,7 +262,7 @@ describe('conta, convites e preferências', () => {
     const seiva = (await dona('GET', `/api/w/${ws}`)).dados.agentes[0]
     await dona('PATCH', `/api/w/${ws}/agentes/${seiva.id}`, { instrucoes: 'Seja breve.' })
     const v = (await dona('GET', `/api/w/${ws}/agentes/${seiva.id}/versoes`)).dados
-    expect(v[0].instrucoes).toContain('Ajude no que for preciso')
+    expect(v[0].instrucoes).toContain('Help with whatever is needed')
   })
 
   test('tarefa com prazo, prioridade, comentário e arquivo', async () => {

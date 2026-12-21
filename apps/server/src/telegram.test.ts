@@ -89,7 +89,7 @@ test('liga o bot, liga um chat por link, conversa nos dois sentidos e desliga', 
 
   // chat que ninguém ligou recebe o caminho para ligar
   await tg.trata(ws, TOKEN_BOT, { update_id: 1, message: { chat: { id: 99, type: 'private' }, text: 'oi' } })
-  expect(String(ultima('sendMessage')?.params.text)).toContain('ainda não está ligado')
+  expect(String(ultima('sendMessage')?.params.text)).toContain('is not linked to an agent yet')
 
   await tg.trata(ws, TOKEN_BOT, {
     update_id: 2,
@@ -101,7 +101,7 @@ test('liga o bot, liga um chat por link, conversa nos dois sentidos e desliga', 
     update_id: 3,
     message: { chat: { id: 43, type: 'private' }, text: `/start ${codigo}` },
   })
-  expect(String(ultima('sendMessage')?.params.text)).toContain('venceu ou já foi usado')
+  expect(String(ultima('sendMessage')?.params.text)).toContain('expired or was already used')
 
   const estado = await pede('GET', `/api/w/${ws}/telegram`)
   expect(estado.dados.bot).toEqual({ usuario: 'broto_teste_bot' })
@@ -169,7 +169,7 @@ test('liga o bot, liga um chat por link, conversa nos dois sentidos e desliga', 
     update_id: 6,
     message: { chat: { id: 42, type: 'private' }, text: 'oi de novo' },
   })
-  expect(String(ultima('sendMessage')?.params.text)).toContain('ainda não está ligado')
+  expect(String(ultima('sendMessage')?.params.text)).toContain('is not linked to an agent yet')
 
   expect((await pede('DELETE', `/api/w/${ws}/telegram`)).status).toBe(200)
   expect(banco.segredo(ws, 'telegram:bot')).toBeNull()

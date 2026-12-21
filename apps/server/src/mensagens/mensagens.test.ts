@@ -9,11 +9,12 @@ const raiz = join(import.meta.dir, '..')
 const usadas = () => {
   const achadas = new Map<string, string>()
   const padrao =
-    /(?:new (?:ErroPedido|ErroLigar)\(\s*\d+,\s*|new (?:Falha|AgendaDesligada)\(\s*|\btr\(\s*c,\s*)'((?:[^'\\]|\\.)*)'/g
+    /(?:new (?:ErroPedido|ErroLigar|Erro)\(\s*\d+,\s*|new (?:Falha|AgendaDesligada)\(\s*|\btr\(\s*c,\s*)'((?:[^'\\]|\\.)*)'/g
   for (const arquivo of new Glob('**/*.ts').scanSync(raiz)) {
     if (arquivo.endsWith('.test.ts')) continue
     const fonte = readFileSync(join(raiz, arquivo), 'utf8')
-    for (const m of fonte.matchAll(padrao)) achadas.set(m[1]?.replace(/\\'/g, "'") ?? '', arquivo)
+    for (const m of fonte.matchAll(padrao))
+      achadas.set(m[1]?.replace(/\\'/g, "'").replace(/\\n/g, '\n') ?? '', arquivo)
   }
   return achadas
 }

@@ -492,7 +492,7 @@ describe('time criado pela conversa', () => {
       motor.decide(ap.id, 'aprovada', p.id)
       await motor.ocioso()
     }
-    expect(JSON.stringify(prov.pedidos.at(-1)?.turnos)).toContain('Acessos de Rui agora: comandos escrever')
+    expect(JSON.stringify(prov.pedidos.at(-1)?.turnos)).toContain('Access of Rui now: comandos escrever')
     expect(db.agente(agente.id)?.acessos.comandos).toBe('escrever')
   })
 })

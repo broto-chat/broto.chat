@@ -217,8 +217,8 @@ describe('número de ADR', () => {
       await motor.ocioso()
     }
     const resultados = JSON.stringify(prov.pedidos.at(-1)?.turnos)
-    expect(resultados).toContain('Use o ADR 0123')
-    expect(resultados).toContain('Use o ADR 0124')
+    expect(resultados).toContain('Use ADR 0123')
+    expect(resultados).toContain('Use ADR 0124')
   })
 })
 

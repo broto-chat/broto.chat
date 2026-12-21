@@ -56,13 +56,11 @@ function textoDasIniciais(iniciais: RegraContrato[], contagem: Catraca, semProva
   )
   return (
     (iniciais.length
-      ? ` O contrato nasceu também com as regras de qualquer base: ${iniciais.map((r) => r.id).join(', ')}` +
-        (casos ? `, com ${casos} caso(s) antigo(s) adotados na catraca` : '') +
-        '. A pessoa decide no PR se alguma sai.'
+      ? ` The contract was also born with the rules for any codebase: ${iniciais.map((r) => r.id).join(', ')}` +
+        (casos ? `, with ${casos} old case(s) adopted into the ratchet` : '') +
+        '. The person decides in the PR whether any of them goes.'
       : '') +
-    (semProva.length
-      ? ` Ficaram de fora por não provarem os exemplos neste git: ${semProva.join(', ')}.`
-      : '')
+    (semProva.length ? ` Left out for not proving the examples in this git: ${semProva.join(', ')}.` : '')
   )
 }
 
@@ -73,11 +71,11 @@ export function dicaDeProgramaFaltando(codigo: number, saida: string) {
   const programa = m[1] as string
   const como =
     programa === 'gh'
-      ? 'baixe o gh do release oficial (github.com/cli/cli/releases, o .tar.gz linux_amd64 ou linux_arm64, conforme uname -m) e ponha o binário em .ferramentas/bin'
+      ? 'download gh from the official release (github.com/cli/cli/releases, the linux_amd64 or linux_arm64 .tar.gz, according to uname -m) and put the binary in .ferramentas/bin'
       : programa === 'node' || programa === 'npm' || programa === 'npx'
-        ? 'use o bun no lugar (bun install, bun run, bunx), ou baixe o Node oficial (nodejs.org/dist, linux-x64 ou linux-arm64) e ponha a pasta bin dele em .ferramentas/bin'
-        : 'instale na sua pasta: npm i -g <pacote> cai em .ferramentas/, e um binário baixado do site oficial vai em .ferramentas/bin'
-  return `\n[${programa} não está instalado aqui. Não precisa pedir licença: ${como}. As duas pastas já estão no PATH.]`
+        ? 'use bun instead (bun install, bun run, bunx), or download the official Node (nodejs.org/dist, linux-x64 or linux-arm64) and put its bin folder in .ferramentas/bin'
+        : 'install it in your folder: npm i -g <package> lands in .ferramentas/, and a binary downloaded from the official site goes in .ferramentas/bin'
+  return `\n[${programa} is not installed here. No need to ask permission: ${como}. Both folders are already on the PATH.]`
 }
 
 async function verificaNoAgente(ctx: Contexto, pasta: string, comPortoes: boolean) {
@@ -104,7 +102,7 @@ async function verificaNoAgente(ctx: Contexto, pasta: string, comPortoes: boolea
       tipo: 'contrato.verificado',
       atorTipo: 'agente',
       atorId: ctx.agente.id,
-      resumo: `${ctx.agente.nome} conferiu o contrato de ${v.repositorio ?? v.raiz}: ${v.ok ? 'passou' : 'não passou'}`,
+      resumo: `${ctx.agente.nome} checked the contract of ${v.repositorio ?? v.raiz}: ${v.ok ? 'passed' : 'did not pass'}`,
       dados: {
         execucaoId: ctx.execucao.id,
         repositorio: v.repositorio ?? v.raiz,
@@ -124,7 +122,7 @@ async function verificaNoAgente(ctx: Contexto, pasta: string, comPortoes: boolea
     guardaProva(ctx, {
       tipo: 'saida',
       titulo: verificador.PROVA_DO_CONTRATO,
-      texto: `${v.ramo} · ${v.sha.slice(0, 7)}\n${v.contrato.regras.length} regras em dia\n${v.portoes.map((p) => `passou  ${p.nome}`).join('\n')}`,
+      texto: `${v.ramo} · ${v.sha.slice(0, 7)}\n${v.contrato.regras.length} rules up to date\n${v.portoes.map((p) => `passed  ${p.nome}`).join('\n')}`,
     })
   return { v, texto: textoDaVerificacao(v, Math.max(tentativa, 1)) }
 }
@@ -136,12 +134,12 @@ async function podeJuntar(
   numero: number | null,
   ramo: string,
 ): Promise<string | null> {
-  const chamar = 'Deixe o PR pronto, com as provas, e chame a pessoa para juntar.'
+  const chamar = 'Leave the PR ready, with the proofs, and call the person to merge it.'
   if (!repositorio)
-    return `O PR não foi juntado: o remoto não é um repositório do GitHub que o broto consiga conferir. ${chamar}`
+    return `The PR was not merged: the remote is not a GitHub repository that broto can check. ${chamar}`
   const token = await ctx.credencialGit?.().catch(() => null)
   if (!token)
-    return `O PR não foi juntado: sem o GitHub ligado ao time, o broto não lê o contrato do remoto. ${chamar}`
+    return `The PR was not merged: without GitHub connected to the team, broto cannot read the contract on the remote. ${chamar}`
   const remoto = await lerRemoto({
     repositorio,
     token,
@@ -149,7 +147,7 @@ async function podeJuntar(
     ramo,
     ...(ctx.rede ? { rede: ctx.rede } : {}),
   })
-  if (!remoto.ok) return `O PR não foi juntado: ${remoto.motivo}. ${chamar}`
+  if (!remoto.ok) return `The PR was not merged: ${remoto.motivo}. ${chamar}`
   const naoVisto = verificador.naoConferido(ctx.agente.id, raiz, repositorio, remoto.pr)
   if (naoVisto) return naoVisto
   const principal = remoto.contrato
@@ -162,12 +160,12 @@ async function podeJuntar(
   const temProva = !!tarefa?.provas.some((p) => !verificador.PROVAS_DO_BROTO.has(p.titulo))
   const r = prontidao(nivel, principal, { ...remoto.historico, verificacoes: recentes }, temProva)
   if (!r.pode)
-    return `O PR não foi juntado: ${r.motivos.join('; ')}. ${chamar} O nível de confiança (${NOMES_DOS_NIVEIS[nivel]}) só muda no broto.json do ramo principal, por uma pessoa.`
+    return `The PR was not merged: ${r.motivos.join('; ')}. ${chamar} The trust level (${NOMES_DOS_NIVEIS[nivel]}) only changes in the broto.json of the main branch, by a person.`
   if (remoto.pr.base !== remoto.principal)
-    return `O PR não foi juntado: ele vai para ${remoto.pr.base}, não para ${remoto.principal}. ${chamar}`
+    return `The PR was not merged: it goes to ${remoto.pr.base}, not to ${remoto.principal}. ${chamar}`
   const sensiveis = [...new Set(remoto.pr.arquivos.filter((a) => arquivoDeConfianca(a, principal)))]
   if (sensiveis.length)
-    return `O PR não foi juntado: ele altera o que define a confiança do projeto (${sensiveis.slice(0, 5).join(', ')}). Quem altera o contrato não o aprova. ${chamar}`
+    return `The PR was not merged: it changes what defines the project trust (${sensiveis.slice(0, 5).join(', ')}). Whoever changes the contract does not approve it. ${chamar}`
   const falta = verificador.faltaVeredito({
     db: ctx.db,
     workspaceId: ctx.agente.workspaceId,
@@ -219,7 +217,7 @@ export async function portaoAntesDoPr(
     if (!verificacoes.passouNoCommit(ctx.agente.id, raiz, sha)) {
       const { v, texto: t } = await verificaNoAgente(ctx, pasta, true)
       if (!v.contrato && !v.errosDoContrato.length && !juntaPeloGh(comando)) return null
-      if (!v.ok) return `O PR não foi aberto: o contrato do projeto precisa passar antes.\n\n${t}`
+      if (!v.ok) return `The PR was not opened: the project contract must pass first.\n\n${t}`
     }
     if (!juntaPeloGh(comando)) return null
     return podeJuntar(ctx, raiz, repositorio, numeroDoMerge(comando), ramoAtual)
@@ -237,12 +235,12 @@ export async function portaoAntesDoPr(
     if (juntaPeloApp(nome)) {
       const raiz = verificacoes.raizDoRamo(ctx.agente.id, repositorio, ramo)
       if (!raiz || !verificacoes.passouNoRamo(ctx.agente.id, repositorio, ramo))
-        return `O PR não foi juntado: o broto não viu o verificar_projeto passar no ramo ${ramo || '(sem ramo)'} de ${repositorio}. Rode verificar_projeto na pasta do repositório, corrija o que falhar e tente de novo.`
+        return `The PR was not merged: broto did not see verificar_projeto pass on branch ${ramo || '(no branch)'} of ${repositorio}. Run verificar_projeto in the repository folder, fix whatever fails and try again.`
       return podeJuntar(ctx, raiz, repositorio, numeroDoPr(a), ramo)
     }
     if (!verificacoes.temContrato(repositorio)) return null
     if (ramo && verificacoes.passouNoRamo(ctx.agente.id, repositorio, ramo)) return null
-    return `O PR não foi aberto: ${repositorio} tem contrato do projeto (broto.json) e o ramo ${ramo || '(sem ramo)'} ainda não passou nele. Rode verificar_projeto na pasta do repositório, corrija o que falhar e tente de novo.`
+    return `The PR was not opened: ${repositorio} has a project contract (broto.json) and branch ${ramo || '(no branch)'} has not passed it yet. Run verificar_projeto in the repository folder, fix whatever fails and try again.`
   }
   return null
 }
@@ -264,23 +262,23 @@ export const ferramentas: Ferramenta[] = [
     grupo: 'comandos',
     nivel: 'escrever',
     descricao:
-      'Roda um comando de terminal (bash) na sua pasta, com limite de tempo (60 s por padrão) e de saída; passou do limite, o comando é encerrado. Com segredos, as chaves do cofre entram como variáveis de ambiente (você não vê os valores). ' +
-      'git e gh no github.com já entram com o GitHub ligado ao time, quando você escreve no app GitHub: clone, branch, commit, push e gh pr funcionam sem chave no cofre.',
+      'Runs a terminal command (bash) in your folder, with a time limit (60 s by default) and an output limit; past the limit, the command is stopped. With segredos, the vault keys enter as environment variables (you do not see the values). ' +
+      'git and gh on github.com already use the GitHub connected to the team, when you write to the GitHub app: clone, branch, commit, push and gh pr work without a key in the vault.',
     parametros: obj(
       {
-        comando: str('o comando'),
+        comando: str('the command'),
         segredos: {
           type: 'array',
           items: { type: 'string' },
-          description: 'nomes de chaves do cofre, como GITHUB_TOKEN',
+          description: 'names of vault keys, like GITHUB_TOKEN',
         },
       },
       ['comando'],
     ),
     risco: () => 'alto',
     titulo: (a) =>
-      `Rodar \`${texto(a.comando).slice(0, 80)}\`${Array.isArray(a.segredos) && a.segredos.length ? ` com ${a.segredos.join(', ')}` : ''}`,
-    deFora: () => 'saída de comando',
+      `Run \`${texto(a.comando).slice(0, 80)}\`${Array.isArray(a.segredos) && a.segredos.length ? ` with ${a.segredos.join(', ')}` : ''}`,
+    deFora: () => 'command output',
     async executa(ctx, a) {
       const comando = texto(a.comando)
       const semStash = stashBarrado(comando)
@@ -291,8 +289,8 @@ export const ferramentas: Ferramenta[] = [
       const r = await rodaNoAgente(ctx, comando, {
         segredos: Array.isArray(a.segredos) ? a.segredos.map(String) : [],
       })
-      const corpo = r.saida.slice(0, LIMITE) || '(sem saída)'
-      return `${r.estouro ? `${avisoDeEstouro(r.estouro, r.lim)}\n` : ''}código de saída ${r.codigo}\n${corpo}${dicaDeProgramaFaltando(r.codigo, r.saida)}`
+      const corpo = r.saida.slice(0, LIMITE) || '(no output)'
+      return `${r.estouro ? `${avisoDeEstouro(r.estouro, r.lim)}\n` : ''}exit code ${r.codigo}\n${corpo}${dicaDeProgramaFaltando(r.codigo, r.saida)}`
     },
   },
   {
@@ -300,17 +298,17 @@ export const ferramentas: Ferramenta[] = [
     grupo: 'comandos',
     nivel: 'escrever',
     descricao:
-      'Reserva o número do próximo ADR de um repositório, para você e por 7 dias: olha docs/adr na main, nos PRs abertos e as reservas dos colegas. ' +
-      'Use antes de criar o arquivo do ADR; nunca chute o próximo número, porque vários agentes escolhiam o mesmo ao mesmo tempo.',
+      "Reserves the next ADR number of a repository, for you and for 7 days: looks at docs/adr on main, in open PRs and at colleagues' reservations. " +
+      'Use it before creating the ADR file; never guess the next number, because several agents used to pick the same one at the same time.',
     parametros: obj(
       {
-        pasta: str('a pasta do repositório dentro da sua; padrão: a sua pasta'),
-        assunto: str('o assunto do ADR, curto'),
+        pasta: str('the repository folder inside yours; default: your folder'),
+        assunto: str('the ADR subject, short'),
       },
       ['assunto'],
     ),
     risco: () => 'baixo',
-    titulo: (a) => `Reservar o número do ADR: ${texto(a.assunto).slice(0, 60)}`,
+    titulo: (a) => `Reserve the ADR number: ${texto(a.assunto).slice(0, 60)}`,
     async executa(ctx, a) {
       const pasta = texto(a.pasta) || '.'
       const r = await rodaNoAgente(
@@ -326,7 +324,7 @@ export const ferramentas: Ferramenta[] = [
           .replace(/\.git$/, '') || pasta
       const usados = numerosDeAdr(r.saida)
       if (!usados.length && r.codigo !== 0)
-        throw new Error(`não consegui ler docs/adr em ${pasta}: ${r.saida.slice(-300)}`)
+        throw new Error(`could not read docs/adr in ${pasta}: ${r.saida.slice(-300)}`)
       const semana = Date.now() - 7 * 24 * 3_600_000
       const reservados = ctx.db
         .eventos(ctx.agente.workspaceId, 2000, { desde: semana, tipo: 'adr.reservado' })
@@ -339,10 +337,10 @@ export const ferramentas: Ferramenta[] = [
         tipo: 'adr.reservado',
         atorTipo: 'agente',
         atorId: ctx.agente.id,
-        resumo: `${ctx.agente.nome} reservou o ADR ${id} (${texto(a.assunto).slice(0, 80)})`,
+        resumo: `${ctx.agente.nome} reserved ADR ${id} (${texto(a.assunto).slice(0, 80)})`,
         dados: { repo, numero, assunto: texto(a.assunto).slice(0, 200), execucaoId: ctx.execucao.id },
       })
-      return `Use o ADR ${id}: está reservado para você por 7 dias. O maior em uso era ${String(Math.max(0, ...usados)).padStart(4, '0')}${reservados.length ? `, e os colegas já reservaram até ${String(Math.max(...reservados)).padStart(4, '0')}` : ''}.`
+      return `Use ADR ${id}: it is reserved for you for 7 days. The highest in use was ${String(Math.max(0, ...usados)).padStart(4, '0')}${reservados.length ? `, and colleagues already reserved up to ${String(Math.max(...reservados)).padStart(4, '0')}` : ''}.`
     },
   },
   {
@@ -350,19 +348,19 @@ export const ferramentas: Ferramenta[] = [
     grupo: 'comandos',
     nivel: 'escrever',
     descricao:
-      'Confere o contrato do projeto (broto.json na raiz do repositório): as regras com a catraca e os portões (lint, tipos, testes...). ' +
-      'Rode antes de dizer que terminou e antes de abrir PR: o PR só sai com o contrato passando no commit. Falhou? Corrija a causa e rode de novo; ' +
-      'nunca desligue a checagem nem contorne a regra. Depois de 3 falhas no mesmo trabalho, pare e chame a pessoa.',
+      'Checks the project contract (broto.json at the repository root): the rules with the ratchet and the gates (lint, types, tests...). ' +
+      'Run it before saying you are done and before opening a PR: the PR only goes out with the contract passing on the commit. Failed? Fix the cause and run again; ' +
+      'never turn the check off or work around the rule. After 3 failures on the same job, stop and call the person.',
     parametros: obj(
       {
-        pasta: str('a pasta do repositório dentro da sua; padrão: a sua pasta'),
-        portoes: { type: 'boolean', description: 'rodar também os portões; padrão sim' },
+        pasta: str('the repository folder inside yours; default: your folder'),
+        portoes: { type: 'boolean', description: 'also run the gates; default yes' },
       },
       [],
     ),
     risco: () => 'alto',
-    titulo: (a) => `Conferir o contrato${texto(a.pasta) ? ` de ${texto(a.pasta).slice(0, 60)}` : ''}`,
-    deFora: () => 'saída de comando',
+    titulo: (a) => `Check the contract${texto(a.pasta) ? ` of ${texto(a.pasta).slice(0, 60)}` : ''}`,
+    deFora: () => 'command output',
     async executa(ctx, a) {
       const { texto: t } = await verificaNoAgente(ctx, texto(a.pasta) || '.', a.portoes !== false)
       return t
@@ -374,31 +372,31 @@ export const ferramentas: Ferramenta[] = [
     grupo: 'comandos',
     nivel: 'escrever',
     descricao:
-      'Transforma uma correção numa regra do contrato do projeto (broto.json): um padrão proibido, conferido com git grep -E, ou um limite de linhas por arquivo, com a mensagem de como corrigir. ' +
-      'Os casos que já existem entram na catraca e só podem cair; arquivo novo começa do zero. Sem broto.json, cria um com as regras de qualquer base. ' +
-      'Use quando a pessoa corrigir algo que dá para conferir sempre; correção de um caso só não vira regra. ' +
-      'Os exemplos provam a regra no mesmo git antes de gravar.',
+      'Turns a correction into a rule of the project contract (broto.json): a forbidden pattern, checked with git grep -E, or a line limit per file, with the message on how to fix it. ' +
+      'The cases that already exist go into the ratchet and can only go down; a new file starts from zero. Without broto.json, it creates one with the rules for any codebase. ' +
+      'Use it when the person corrects something that can always be checked; a correction of a single case does not become a rule. ' +
+      'The examples prove the rule in the same git before saving.',
     parametros: obj(
       {
-        pasta: str('a pasta do repositório dentro da sua; padrão: a sua pasta'),
-        id: str('nome curto em minúsculas com hífen, como "sem-timer-zero"'),
-        padrao: str('expressão regular estendida do git grep -E (evite \\b); sem ela no tipo linhas'),
+        pasta: str('the repository folder inside yours; default: your folder'),
+        id: str('short lowercase name with hyphens, like "no-zero-timer"'),
+        padrao: str('extended regular expression for git grep -E (avoid \\b); omit it for the linhas type'),
         arquivos: {
           type: 'array',
           items: { type: 'string' },
-          description: 'pathspecs do git, como "src/*.ts" e ":!*.test.ts"',
+          description: 'git pathspecs, like "src/*.ts" and ":!*.test.ts"',
         },
-        mensagem: str('como corrigir, para quem quebrar a regra'),
+        mensagem: str('how to fix it, for whoever breaks the rule'),
         tipo: {
           type: 'string',
           enum: ['conteudo', 'arquivo', 'linhas'],
-          description: 'arquivo: o padrão confere o caminho; linhas: arquivo acima do limite',
+          description: 'arquivo: the pattern checks the path; linhas: file above the limit',
         },
-        limite: { type: 'integer', description: 'no tipo linhas, o máximo de linhas por arquivo' },
+        limite: { type: 'integer', description: 'for the linhas type, the maximum lines per file' },
         exemplos: {
           type: 'object',
           description:
-            'casa: linhas (caminhos no tipo arquivo, números de linhas no tipo linhas) que ela pega; naoCasa: o que deixa passar',
+            'casa: lines (paths for the arquivo type, line numbers for the linhas type) that it catches; naoCasa: what it lets through',
           properties: {
             casa: { type: 'array', items: { type: 'string' } },
             naoCasa: { type: 'array', items: { type: 'string' } },
@@ -409,7 +407,7 @@ export const ferramentas: Ferramenta[] = [
       ['id', 'arquivos', 'mensagem', 'exemplos'],
     ),
     risco: () => 'alto',
-    titulo: (a) => `Adicionar a regra ${texto(a.id).slice(0, 40)} ao contrato`,
+    titulo: (a) => `Add the rule ${texto(a.id).slice(0, 40)} to the contract`,
     async executa(ctx, a) {
       const pasta = texto(a.pasta) || '.'
       const comum = {
@@ -427,7 +425,7 @@ export const ferramentas: Ferramenta[] = [
               exemplos: exemplosDoPedido(a.exemplos),
             }
       const raizR = await rodaNoAgente(ctx, `cd ${aspas(pasta)} && git rev-parse --show-toplevel`)
-      if (raizR.codigo !== 0) throw new Error(`${pasta} não é um repositório git`)
+      if (raizR.codigo !== 0) throw new Error(`${pasta} is not a git repository`)
       const naRaiz = `cd ${aspas(raizR.saida.trim())} && `
       const lido = await rodaNoAgente(ctx, `${naRaiz}cat broto.json 2>/dev/null`)
       let atual: unknown = null
@@ -435,11 +433,11 @@ export const ferramentas: Ferramenta[] = [
         try {
           atual = JSON.parse(lido.saida)
         } catch {
-          throw new Error('o broto.json do repositório não é JSON válido; corrija antes')
+          throw new Error('the repository broto.json is not valid JSON; fix it first')
         }
       }
       const antes = atual ? validaContrato(atual) : null
-      if (antes && !antes.ok) throw new Error(`o broto.json já está inválido: ${antes.erros.join('; ')}`)
+      if (antes && !antes.ok) throw new Error(`broto.json is already invalid: ${antes.erros.join('; ')}`)
       const raiz = raizR.saida.trim()
       const rodar = (c: string, segundos?: number) => rodaNoAgente(ctx, c, segundos ? { segundos } : {})
       const nascem = antes ? { regras: [], semProva: [] } : await regrasQueNascem(rodar, raiz)
@@ -449,7 +447,7 @@ export const ferramentas: Ferramenta[] = [
       const contrato = v.contrato
       const prova = await rodaNoAgente(ctx, comandoDaProva(regra), { segundos: 60 })
       const falhas = falhasDaProva(regra, prova.saida)
-      if (falhas.length) throw new Error(`a regra não prova o que diz: ${falhas.join('; ')}`)
+      if (falhas.length) throw new Error(`the rule does not prove what it says: ${falhas.join('; ')}`)
       const iniciais = nascem.regras.filter((r) => r.id !== regra.id)
       const achados = await achadosDasRegras(rodar, raiz, [regra, ...iniciais])
       const contagem = contaAchados([regra, ...iniciais], achados)
@@ -473,18 +471,18 @@ export const ferramentas: Ferramenta[] = [
       const g1 = await grava('broto.json', `${JSON.stringify(contrato, null, 2)}\n`)
       const g2 = await grava(caminhoCatraca, `${JSON.stringify(catraca, null, 2)}\n`)
       if (g1.codigo !== 0 || g2.codigo !== 0)
-        throw new Error(`não consegui gravar o contrato: ${g1.saida || g2.saida}`)
+        throw new Error(`could not save the contract: ${g1.saida || g2.saida}`)
       const total = achados.filter((x) => x.regra === regra.id).length
       const linhas = Object.values(porArquivo).reduce((x, n) => x + n, 0)
       return (
-        `Regra ${regra.id} no contrato${antes ? '' : ' (o projeto ganhou um broto.json)'}. ` +
+        `Rule ${regra.id} in the contract${antes ? '' : ' (the project got a broto.json)'}. ` +
         (!total
-          ? 'Nenhum caso hoje: a partir de agora, qualquer caso novo barra o PR.'
+          ? 'No cases today: from now on, any new case blocks the PR.'
           : regra.tipo === 'linhas'
-            ? `Já havia ${total} arquivo(s) acima de ${regra.limite} linhas, com ${linhas} linhas na catraca: eles não podem crescer, e quem os diminui desce a catraca.`
-            : `Já havia ${total} caso(s) em ${Object.keys(porArquivo).length} arquivo(s); eles entraram na catraca e só podem cair. Corrija os que der e desça a catraca.`) +
+            ? `There were already ${total} file(s) above ${regra.limite} lines, with ${linhas} lines in the ratchet: they cannot grow, and whoever shrinks them lowers the ratchet.`
+            : `There were already ${total} case(s) in ${Object.keys(porArquivo).length} file(s); they went into the ratchet and can only go down. Fix the ones you can and lower the ratchet.`) +
         textoDasIniciais(iniciais, contagem, nascem.semProva) +
-        ' Rode verificar_projeto e mande broto.json e a catraca no PR.'
+        ' Run verificar_projeto and send broto.json and the ratchet in the PR.'
       )
     },
   },
@@ -493,26 +491,26 @@ export const ferramentas: Ferramenta[] = [
     grupo: 'comandos',
     nivel: 'escrever',
     descricao:
-      'Prepara a sua cópia de trabalho de um repositório: um clone compartilhado em compartilhada/repos (feito uma vez, depois só atualizado) ' +
-      'e uma cópia só sua (git worktree) num ramo novo, em trabalhos/. Cada trabalho tem a sua cópia, e vários agentes mexem no mesmo repositório sem pisar um no outro. ' +
-      'Use sempre que for mudar código. Ao terminar e depois do PR, remova com remover_copia.',
+      'Prepares your working copy of a repository: a shared clone in compartilhada/repos (made once, then only updated) ' +
+      'and a copy that is only yours (git worktree) on a new branch, in trabalhos/. Each job has its own copy, and several agents work on the same repository without stepping on each other. ' +
+      'Use it whenever you are going to change code. When you finish and after the PR, remove it with remover_copia.',
     parametros: obj(
       {
-        repositorio: str('endereço do repositório (https ou git@) ou pasta de um clone que já existe'),
-        ramo: str('nome do ramo novo, como feat/arrastar-cartoes'),
-        base: str('de onde o ramo sai; padrão: o ramo principal do remoto'),
+        repositorio: str('repository address (https or git@) or folder of an existing clone'),
+        ramo: str('name of the new branch, like feat/drag-cards'),
+        base: str('where the branch starts from; default: the main branch of the remote'),
       },
       ['repositorio', 'ramo'],
     ),
     risco: () => 'alto',
     titulo: (a) =>
-      `Preparar a cópia de ${texto(a.repositorio).slice(0, 60)} no ramo ${texto(a.ramo).slice(0, 40)}`,
-    deFora: () => 'saída de comando',
+      `Prepare the copy of ${texto(a.repositorio).slice(0, 60)} on branch ${texto(a.ramo).slice(0, 40)}`,
+    deFora: () => 'command output',
     async executa(ctx, a) {
       const repo = texto(a.repositorio).trim()
       const ramo = texto(a.ramo).trim()
       if (!/^[A-Za-z0-9._/-]+$/.test(ramo) || ramo.startsWith('-') || ramo.includes('..'))
-        throw new Error('nome de ramo inválido: letras, números, ponto, hífen e barra')
+        throw new Error('invalid branch name: letters, numbers, dot, hyphen and slash')
       const remoto = /^(https:\/\/|git@)/.test(repo)
       const nome = (
         repositorioDoRemoto(repo) ??
@@ -525,7 +523,7 @@ export const ferramentas: Ferramenta[] = [
       )
         .replace(/[^A-Za-z0-9._-]+/g, '__')
         .toLowerCase()
-      if (!nome) throw new Error('não reconheci o repositório')
+      if (!nome) throw new Error('I did not recognize the repository')
       const espelho = remoto ? `compartilhada/repos/${nome}` : repo
       const destino = `trabalhos/${ctx.execucao.id.slice(0, 8)}-${ramo.replace(/[^A-Za-z0-9._-]+/g, '-')}`
       const passos = [
@@ -535,10 +533,10 @@ export const ferramentas: Ferramenta[] = [
         `base=${texto(a.base).trim() ? aspas(texto(a.base).trim()) : `"$(git -C ${aspas(espelho)} symbolic-ref -q --short refs/remotes/origin/HEAD || echo origin/main)"`}`,
         `git -C ${aspas(espelho)} worktree prune`,
         `git -C ${aspas(espelho)} worktree add -q -b ${aspas(ramo)} "$PWD/${destino}" "$base"`,
-        `echo "pronto: ${destino} (ramo ${ramo}, de $base)"`,
+        `echo "ready: ${destino} (branch ${ramo}, from $base)"`,
       ]
       const r = await rodaNoAgente(ctx, passos.join(' && '), { segundos: 300 })
-      if (r.codigo !== 0) throw new Error(r.saida.slice(-1500) || 'não consegui preparar a cópia')
+      if (r.codigo !== 0) throw new Error(r.saida.slice(-1500) || 'could not prepare the copy')
       const origem = remoto
         ? repo
         : (await rodaNoAgente(ctx, `git -C ${aspas(espelho)} remote get-url origin`).catch(() => null))?.saida
@@ -550,7 +548,7 @@ export const ferramentas: Ferramenta[] = [
           agenteId: ctx.agente.id,
           ramo,
         })
-      return `${r.saida.trim().split('\n').at(-1)}\nTrabalhe em ${destino}. Rode verificar_projeto com pasta "${destino}" antes do PR.`
+      return `${r.saida.trim().split('\n').at(-1)}\nWork in ${destino}. Run verificar_projeto with pasta "${destino}" before the PR.`
     },
   },
   {
@@ -558,20 +556,20 @@ export const ferramentas: Ferramenta[] = [
     grupo: 'comandos',
     nivel: 'escrever',
     descricao:
-      'Remove uma cópia de trabalho feita com preparar_copia, depois do PR. Recusa se houver mudança sem commit ou commit sem push, a menos que forcar seja verdadeiro.',
+      'Removes a working copy made with preparar_copia, after the PR. Refuses if there is an uncommitted change or an unpushed commit, unless forcar is true.',
     parametros: obj(
       {
-        pasta: str('a pasta da cópia, como trabalhos/ab12cd34-feat-x'),
-        forcar: { type: 'boolean', description: 'remover mesmo com trabalho não salvo' },
+        pasta: str('the copy folder, like trabalhos/ab12cd34-feat-x'),
+        forcar: { type: 'boolean', description: 'remove even with unsaved work' },
       },
       ['pasta'],
     ),
     risco: () => 'alto',
-    titulo: (a) => `Remover a cópia ${texto(a.pasta).slice(0, 60)}`,
+    titulo: (a) => `Remove the copy ${texto(a.pasta).slice(0, 60)}`,
     async executa(ctx, a) {
       const pasta = texto(a.pasta).trim().replace(/\/+$/, '')
       if (!/^trabalhos\/[A-Za-z0-9][A-Za-z0-9._-]*$/.test(pasta) || pasta.includes('..'))
-        throw new Error('só removo cópias em trabalhos/, uma pasta por vez e sem ..')
+        throw new Error('I only remove copies in trabalhos/, one folder at a time and without ..')
       const p = aspas(pasta)
       if (a.forcar !== true) {
         const pendente = await rodaNoAgente(
@@ -579,14 +577,14 @@ export const ferramentas: Ferramenta[] = [
           `git -C ${p} status --porcelain; if git -C ${p} rev-parse -q --verify @{u} >/dev/null; then git -C ${p} log --oneline @{u}..HEAD; else git -C ${p} log --oneline origin/HEAD..HEAD 2>/dev/null; fi`,
         )
         if (pendente.saida.trim())
-          return `A cópia tem trabalho não salvo (mudança sem commit ou commit sem push) e ficou onde está:\n${pendente.saida.trim().slice(0, 1500)}\nFaça commit e push, ou use forcar se pode jogar fora.`
+          return `The copy has unsaved work (an uncommitted change or an unpushed commit) and was left where it is:\n${pendente.saida.trim().slice(0, 1500)}\nCommit and push, or use forcar if it can be thrown away.`
       }
       const r = await rodaNoAgente(
         ctx,
         `comum="$(git -C ${p} rev-parse --path-format=absolute --git-common-dir)" && git -C "$comum/.." worktree remove --force "$PWD/${pasta}" && git -C "$comum/.." worktree prune`,
       )
       if (r.codigo !== 0) throw new Error(r.saida.slice(-1000))
-      return `Cópia ${pasta} removida.`
+      return `Copy ${pasta} removed.`
     },
   },
 ]

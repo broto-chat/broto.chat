@@ -39,7 +39,7 @@ export function achaAgente(ctx: Contexto, nome: string): Agente {
       .agentes(ctx.agente.workspaceId)
       .map((x) => x.nome)
       .join(', ')
-    throw new Error(`não há agente "${nome}". Agentes: ${nomes}`)
+    throw new Error(`there is no agent "${nome}". Agents: ${nomes}`)
   }
   return a
 }
@@ -51,7 +51,7 @@ function resolveSetor(ctx: Contexto, d: Record<string, unknown>) {
   const s = ctx.db
     .setores(ctx.agente.workspaceId)
     .find((x) => x.nome.toLowerCase() === txt(setor).toLowerCase())
-  if (!s) throw new Error(`não há setor "${txt(setor)}"`)
+  if (!s) throw new Error(`there is no sector "${txt(setor)}"`)
   return { ...resto, setorId: s.id }
 }
 
@@ -60,22 +60,22 @@ export const igual = (a: string, b: string) => a.trim().toLowerCase() === b.trim
 function achaPessoa(ctx: Contexto, ref: string) {
   const todas = ctx.db.membros(ctx.agente.workspaceId)
   const p = todas.find((x) => igual(x.email, ref) || igual(x.nome, ref.replace(/^@/, '')))
-  if (!p) throw new Error(`não há "${ref}" no time. Pessoas: ${todas.map((x) => x.nome).join(', ')}`)
+  if (!p) throw new Error(`there is no "${ref}" on the team. People: ${todas.map((x) => x.nome).join(', ')}`)
   return p
 }
 
 function acha<T extends { nome: string }>(lista: T[], ref: string, o: string): T {
   const x = lista.find((i) => igual(i.nome, ref))
-  if (!x) throw new Error(`não há ${o} "${ref}". Existem: ${lista.map((i) => i.nome).join(', ') || 'nenhum'}`)
+  if (!x)
+    throw new Error(`there is no ${o} "${ref}". Existing: ${lista.map((i) => i.nome).join(', ') || 'none'}`)
   return x
 }
 
-const achaCargo = (ctx: Contexto, ref: string) =>
-  acha(ctx.db.cargosTime(ctx.agente.workspaceId), ref, 'cargo')
+const achaCargo = (ctx: Contexto, ref: string) => acha(ctx.db.cargosTime(ctx.agente.workspaceId), ref, 'role')
 const achaSetorPorNome = (ctx: Contexto, ref: string) =>
-  acha(ctx.db.setores(ctx.agente.workspaceId), ref, 'setor')
+  acha(ctx.db.setores(ctx.agente.workspaceId), ref, 'sector')
 const achaCofre = (ctx: Contexto, ref: string) =>
-  acha(ctx.db.cofre(ctx.agente.workspaceId), ref, 'item no cofre')
+  acha(ctx.db.cofre(ctx.agente.workspaceId), ref, 'vault item')
 const achaApp = (ctx: Contexto, ref: string) => {
   const lista = ctx.db.conexoes(ctx.agente.workspaceId)
   return lista.find((c) => igual(c.slug, ref)) ?? acha(lista, ref, 'app')
@@ -88,7 +88,9 @@ function achaCanal(ctx: Contexto, ref: string) {
   const todos = ctx.db.canais(ctx.agente.workspaceId)
   const c = todos.find((x) => x.nome.toLowerCase() === nome)
   if (!c)
-    throw new Error(`não há canal "${ref}". Canais: ${todos.map((x) => `#${x.nome}`).join(', ') || 'nenhum'}`)
+    throw new Error(
+      `there is no channel "${ref}". Channels: ${todos.map((x) => `#${x.nome}`).join(', ') || 'none'}`,
+    )
   return c
 }
 
@@ -101,7 +103,7 @@ function achaMembro(ctx: Contexto, ref: string): Participante {
 }
 
 const achaMaquina = (ctx: Contexto, ref: string) =>
-  acha(ctx.db.maquinas(ctx.agente.workspaceId), ref, 'máquina')
+  acha(ctx.db.maquinas(ctx.agente.workspaceId), ref, 'machine')
 
 const lista = (v: unknown): string[] =>
   (Array.isArray(v) ? v : typeof v === 'string' ? v.split(',') : [])
@@ -133,13 +135,13 @@ function acessosValendo(ctx: Contexto, item: ItemGestao, alvoId: string | null) 
   const grupos =
     item.tipo === 'criar_agente' ? ['comandos', 'arquivos'] : Object.keys(item.dados.acessos ?? {})
   if (!grupos.length) return ''
-  return ` Acessos de ${a.nome} agora: ${grupos.map((g) => `${g} ${a.acessos[g] ?? 'nenhum'}`).join(', ')}.`
+  return ` Access of ${a.nome} now: ${grupos.map((g) => `${g} ${a.acessos[g] ?? 'none'}`).join(', ')}.`
 }
 
 export function aplica(ctx: Contexto, item: ItemGestao, motivo: string): string {
   if (ITENS_SEM_VOLTA.includes(item.tipo))
     throw new Error(
-      'isto apaga algo sem volta; não faço direto. Use propor_mudancas para uma pessoa aplicar pelo botão',
+      'this deletes something with no way back; I do not do it directly. Use propor_mudancas for a person to apply it with the button',
     )
   const ws = wsDe(ctx)
   const pessoa = emNomeDe(ctx)
@@ -167,7 +169,7 @@ export function aplica(ctx: Contexto, item: ItemGestao, motivo: string): string 
         ? alvo
         : m.acao === 'apagar'
           ? alvo
-          : `${chaves.map((k) => NOME_CAMPO[k] ?? k).join(', ')} ${m.alvoTipo === 'workspace' ? 'do workspace' : `de ${m.alvoNome}`}`,
+          : `${chaves.map((k) => NOME_CAMPO[k] ?? k).join(', ')} ${m.alvoTipo === 'workspace' ? 'of the workspace' : `of ${m.alvoNome}`}`,
     antes: m.acao === 'criar' ? '—' : m.acao === 'apagar' ? m.alvoNome : linha(m.antes),
     depois: m.acao === 'criar' ? alvo : m.acao === 'apagar' ? '—' : linha(m.depois),
     motivo,
@@ -175,7 +177,7 @@ export function aplica(ctx: Contexto, item: ItemGestao, motivo: string): string 
     acao: m.acao === 'desfazer' ? 'alterar' : m.acao,
   }
   ctx.partes.push(parte)
-  return `Mudança aplicada: ${descreveItem(item, (id) => ctx.db.agente(id)?.nome ?? '?')}.${acessosValendo(ctx, item, m.alvoId)} Fica no histórico de mudanças e dá para desfazer.`
+  return `Change applied: ${descreveItem(item, (id) => ctx.db.agente(id)?.nome ?? '?')}.${acessosValendo(ctx, item, m.alvoId)} It stays in the change history and can be undone.`
 }
 
 export function itemDe(ctx: Contexto, bruto: Record<string, unknown>): ItemGestao {
@@ -186,18 +188,18 @@ export function itemDe(ctx: Contexto, bruto: Record<string, unknown>): ItemGesta
   const dados = resolveMaquina(ctx, resolveModo(resolveSetor(ctx, cru)))
   if (tipo === 'criar_agente') {
     const d = limpaDadosAgente(dados)
-    if (!d.nome) throw new Error('criar_agente: diga o nome')
+    if (!d.nome) throw new Error('criar_agente: say the name')
     return { tipo, dados: { ...d, nome: d.nome } }
   }
   if (tipo === 'alterar_agente') {
     const a = achaAgente(ctx, txt(bruto.agente))
     const d = limpaDadosAgente(dados)
-    if (!Object.keys(d).length) throw new Error('alterar_agente: diga o que mudar')
+    if (!Object.keys(d).length) throw new Error('alterar_agente: say what to change')
     return { tipo, agenteId: a.id, dados: d }
   }
   if (tipo === 'alterar_ajustes') {
     const d = limpaAjustes(dados)
-    if (!Object.keys(d).length) throw new Error('alterar_ajustes: diga o que mudar')
+    if (!Object.keys(d).length) throw new Error('alterar_ajustes: say what to change')
     return { tipo, dados: d }
   }
   if (tipo === 'criar_rotina') {
@@ -205,10 +207,10 @@ export function itemDe(ctx: Contexto, bruto: Record<string, unknown>): ItemGesta
     const nome = txt(dados.nome).trim()
     const quando = txt(dados.quando).trim()
     const instrucao = txt(dados.instrucao).trim()
-    if (!nome || !quando || !instrucao) throw new Error('criar_rotina: nome, quando (cron) e instrucao')
+    if (!nome || !quando || !instrucao) throw new Error('criar_rotina: nome, quando (cron) and instrucao')
     return { tipo, agenteId: a.id, dados: { nome, quando, instrucao } }
   }
-  throw new Error(`tipo: um de ${TIPOS.join(', ')}`)
+  throw new Error(`tipo: one of ${TIPOS.join(', ')}`)
 }
 
 const TIPOS: ItemGestao['tipo'][] = [
@@ -253,11 +255,11 @@ function itemNovo(
 ): ItemGestao | null {
   const ref = (campo: string) => {
     const v = txt(bruto[campo] ?? d[campo]).trim()
-    if (!v) throw new Error(`${tipo}: diga ${campo}`)
+    if (!v) throw new Error(`${tipo}: say ${campo}`)
     return v
   }
   const semVazio = <T extends object>(x: T, o: string): T => {
-    if (!Object.keys(x).length) throw new Error(`${o}: diga o que mudar`)
+    if (!Object.keys(x).length) throw new Error(`${o}: say what to change`)
     return x
   }
   const nomesCargos = (v: unknown) => lista(v).map((n) => achaCargo(ctx, n).id)
@@ -266,7 +268,7 @@ function itemNovo(
     case 'convidar_pessoa': {
       const email = ref('email').toLowerCase()
       const cargo = (txt(d.cargo ?? bruto.cargo) || 'membro') as CargoBase
-      if (cargo !== 'admin' && cargo !== 'membro') throw new Error('papel do convite: admin ou membro')
+      if (cargo !== 'admin' && cargo !== 'membro') throw new Error('invite role: admin or membro')
       return { tipo, dados: { email, cargo } }
     }
     case 'alterar_pessoa': {
@@ -286,7 +288,7 @@ function itemNovo(
     }
     case 'criar_cargo': {
       const dados = limpaDadosCargo(d)
-      if (!dados.nome) throw new Error('criar_cargo: diga o nome')
+      if (!dados.nome) throw new Error('criar_cargo: say the name')
       return { tipo, dados: { ...dados, nome: dados.nome } }
     }
     case 'alterar_cargo':
@@ -306,7 +308,7 @@ function itemNovo(
         resolveModo(resolvePessoas(ctx, resto, { lider: 'responsavelId', substituto: 'substitutoId' })),
       )
       if (tipo === 'criar_setor') {
-        if (!dados.nome) throw new Error('criar_setor: diga o nome')
+        if (!dados.nome) throw new Error('criar_setor: say the name')
         return { tipo, dados: { ...dados, nome: dados.nome } }
       }
       const s = st as NonNullable<typeof st>
@@ -340,13 +342,15 @@ function itemNovo(
       const dados: { nome?: string; ligada?: boolean } = {}
       if (d.nome !== undefined) {
         const n = txt(d.nome).trim().slice(0, 60)
-        if (!n) throw new Error('nome vazio')
+        if (!n) throw new Error('empty name')
         dados.nome = n
       }
       if (d.ligada !== undefined) dados.ligada = Boolean(d.ligada)
       for (const k of Object.keys(d))
         if (!['app', 'nome', 'ligada'].includes(k))
-          throw new Error('de um app só mudam o nome e ligar/desligar; endereço e token só pela tela')
+          throw new Error(
+            'for an app only the name and on/off can change; address and token only through the screen',
+          )
       return { tipo, conexaoId: c.id, alvo: c.nome, dados: semVazio(dados, tipo) }
     }
     case 'criar_canal':
@@ -359,8 +363,8 @@ function itemNovo(
       if (v('entram') !== undefined) dados.entram = lista(v('entram')).map((n) => achaMembro(ctx, n))
       if (v('saem') !== undefined) dados.saem = lista(v('saem')).map((n) => achaMembro(ctx, n))
       if (tipo === 'criar_canal') {
-        if (!dados.nome) throw new Error('criar_canal: diga o nome')
-        if (dados.saem) throw new Error('criar_canal: não há quem tirar num canal novo')
+        if (!dados.nome) throw new Error('criar_canal: say the name')
+        if (dados.saem) throw new Error('criar_canal: there is no one to remove from a new channel')
         return { tipo, dados: { ...dados, nome: dados.nome } }
       }
       const c = achaCanal(ctx, ref('canal'))
@@ -376,7 +380,7 @@ function itemNovo(
       const mq = achaMaquina(ctx, ref('maquina'))
       if (tipo === 'apagar_maquina') return { tipo, maquinaId: mq.id, alvo: mq.nome }
       const nome = txt(d.nome).trim().slice(0, 60)
-      if (!nome) throw new Error('alterar_maquina: diga o nome novo')
+      if (!nome) throw new Error('alterar_maquina: say the new name')
       return { tipo, maquinaId: mq.id, alvo: mq.nome, dados: { nome } }
     }
   }
@@ -385,12 +389,12 @@ function itemNovo(
 
 function dataDe(v: string): number {
   const t = Date.parse(v)
-  if (Number.isNaN(t)) throw new Error('validade: uma data como 2027-03-31')
+  if (Number.isNaN(t)) throw new Error('validade: a date like 2027-03-31')
   return t
 }
 
 export const CAMPOS_TEXTO =
-  'Campos: nome, funcao, instrucoes (o texto inteiro, não um trecho), cor, provedor (anthropic, openai, ollama, claude-code, codex, demo), modelo, esforco (baixo, medio, alto), setor (nome; null tira), maquina (nome; null tira), responsavelId, acessos ({grupo: nenhum|ler|escrever}; quem programa ou testa precisa de comandos: escrever para clonar, instalar e rodar testes, e o broto já liga isso pela função quando você não disser), modo_autonomia (tudo, escrita, arriscado, automatico, autonomo; null herda), pausado, limiteMensal (US$ ou null).'
+  'Fields: nome, funcao, instrucoes (the whole text, not a snippet), cor, provedor (anthropic, openai, ollama, claude-code, codex, demo), modelo, esforco (baixo, medio, alto), setor (name; null removes), maquina (name; null removes), responsavelId, acessos ({group: nenhum|ler|escrever}; whoever programs or tests needs comandos: escrever to clone, install and run tests, and broto already turns that on from the role when you do not say), modo_autonomia (tudo, escrita, arriscado, automatico, autonomo; null inherits), pausado, limiteMensal (US$ or null).'
 
 export function gerir(
   nome: string,
@@ -405,7 +409,7 @@ export function gerir(
     nivel: 'escrever',
     categoria: 'gestao',
     descricao,
-    parametros: obj({ ...props, motivo: str('por que (vai para o histórico)') }, ['acao', 'motivo']),
+    parametros: obj({ ...props, motivo: str('why (goes to the history)') }, ['acao', 'motivo']),
     risco: () => 'alto',
     titulo,
     async executa(ctx, a) {
@@ -416,12 +420,12 @@ export function gerir(
 
 export const acaoEm = (a: Record<string, unknown>, mapa: Record<string, string>) => {
   const t = mapa[txt(a.acao)]
-  if (!t) throw new Error(`acao: uma de ${Object.keys(mapa).join(', ')}`)
+  if (!t) throw new Error(`acao: one of ${Object.keys(mapa).join(', ')}`)
   return t
 }
 
 export const SEM_VOLTA =
-  ' Apagar não tem volta: não faço direto; mande em propor_mudancas para uma pessoa aplicar pelo botão.'
+  ' Deleting cannot be undone: I do not do it directly; send it in propor_mudancas for a person to apply with the button.'
 
 export function propoe(ctx: Contexto, titulo: string, porque: string, itens: ItemGestao[]) {
   const p = ctx.db.criaProposta({
@@ -429,7 +433,7 @@ export function propoe(ctx: Contexto, titulo: string, porque: string, itens: Ite
     agenteId: ctx.agente.id,
     execucaoId: ctx.execucao.id,
     conversaId: ctx.execucao.conversaId,
-    titulo: titulo.trim() || 'Proposta',
+    titulo: titulo.trim() || 'Proposal',
     porque,
     itens,
   })
@@ -440,8 +444,8 @@ export function propoe(ctx: Contexto, titulo: string, porque: string, itens: Ite
     tipo: 'gestao.proposta',
     atorTipo: 'agente',
     atorId: ctx.agente.id,
-    resumo: `${ctx.agente.nome} propôs: ${p.titulo} (${itens.length} ${itens.length === 1 ? 'mudança' : 'mudanças'})`,
+    resumo: `${ctx.agente.nome} proposed: ${p.titulo} (${itens.length} ${itens.length === 1 ? 'change' : 'changes'})`,
     dados: { propostaId: p.id },
   })
-  return `Proposta criada com ${itens.length} ${itens.length === 1 ? 'mudança' : 'mudanças'}. Ela aparece na conversa para uma pessoa aplicar ou recusar.`
+  return `Proposal created with ${itens.length} ${itens.length === 1 ? 'change' : 'changes'}. It appears in the conversation for a person to apply or decline.`
 }

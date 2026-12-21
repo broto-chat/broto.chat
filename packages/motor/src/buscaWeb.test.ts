@@ -150,8 +150,8 @@ describe('ferramentas', () => {
         { url: 'https://museu.org/pagina' },
       ],
     })
-    expect(r).toContain('1 imagem(ns) na resposta')
-    expect(r).toContain('não mostrei https://museu.org/pagina')
+    expect(r).toContain('1 image(s) in the answer')
+    expect(r).toContain('did not show https://museu.org/pagina')
     expect(partes).toEqual([
       { tipo: 'entrega', entregaId: 'en1', titulo: 'A obra', formato: 'png', resumo: 'museu.org' },
     ])

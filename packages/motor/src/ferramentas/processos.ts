@@ -30,7 +30,7 @@ async function codigoDoExplorador() {
     format: 'esm',
   })
   const saida = r.outputs[0]
-  if (!r.success || !saida) throw new Error('não consegui montar o explorador')
+  if (!r.success || !saida) throw new Error('could not build the explorer')
   explorador = await saida.text()
   return explorador
 }
@@ -44,7 +44,7 @@ const gravaPeloComando = (ctx: Contexto, caminho: string, conteudo: string) =>
 const ocultosDoProcesso = new Map<string, (t: string) => string>()
 
 export const SAIDA_RETIDA =
-  '(a saída fica retida: o processo recebeu chaves do cofre e não consegui buscá-las para escondê-las)'
+  '(output withheld: the process received keys from the vault and I could not fetch them to hide them)'
 
 export async function mascaraDoProcesso(
   o: {
@@ -90,11 +90,11 @@ export function descreveProcesso(
       : ms < 3_600_000
         ? `${Math.round(ms / 60_000)} min`
         : `${(ms / 3_600_000).toFixed(1)} h`
-  if (p.estado === 'rodando') return `rodando há ${dur(agora - p.inicio)}`
+  if (p.estado === 'rodando') return `running for ${dur(agora - p.inicio)}`
   if (p.estado === 'terminou')
-    return `terminou com código ${p.codigo ?? '?'} em ${dur((p.fim ?? agora) - p.inicio)}`
-  if (p.estado === 'parado') return 'parado'
-  return 'perdido (a máquina reiniciou ou o processo sumiu)'
+    return `finished with code ${p.codigo ?? '?'} in ${dur((p.fim ?? agora) - p.inicio)}`
+  if (p.estado === 'parado') return 'stopped'
+  return 'lost (the machine restarted or the process vanished)'
 }
 
 async function pedeProcesso<T>(
@@ -104,7 +104,7 @@ async function pedeProcesso<T>(
 ): Promise<T> {
   if (!ctx.maquina) return local()
   const m = ctx.maquina
-  if (!m.central.ligada(m.id)) throw new Error('a sua máquina está desligada agora')
+  if (!m.central.ligada(m.id)) throw new Error('your machine is off right now')
   return m.central.pede<T>(m.id, { tipo: 'processo', agente: ctx.agente.id, ...acao })
 }
 
@@ -116,36 +116,36 @@ export const ferramentas: Ferramenta[] = [
     grupo: 'comandos',
     nivel: 'escrever',
     descricao:
-      'Usa o app como uma pessoa usaria e conta o que quebra: abre cada função do mapa de funções num Chrome sem tela, tira prints (claro e escuro, computador e celular), ' +
-      'clica no que dá para clicar (nunca no que apaga, paga, envia ou sai) e junta os erros do console. Lê do broto.json o endereço das provas, como montar e como subir o app. ' +
-      'Só aponte para um ambiente de teste ou de demonstração, nunca para produção. Ao achar erro: uma tarefa por problema, preparar_copia, corrigir a causa, verificar_projeto e anexar_prova.',
+      'Uses the app the way a person would and reports what breaks: opens each function in the function map in a headless Chrome, takes screenshots (light and dark, desktop and mobile), ' +
+      'clicks whatever can be clicked (never what deletes, pays, sends or signs out) and collects the console errors. Reads from broto.json the address of the proofs, how to build and how to start the app. ' +
+      'Only point it at a test or demo environment, never production. When you find an error: one task per problem, preparar_copia, fix the cause, verificar_projeto and anexar_prova.',
     parametros: obj(
       {
-        pasta: str('a pasta do repositório dentro da sua; padrão: a sua pasta'),
-        funcoes: { type: 'array', items: { type: 'string' }, description: 'ids do mapa; padrão: todas' },
-        cliques: { type: 'number', description: 'cliques por tela; padrão 6, 0 só tira prints' },
+        pasta: str('the repository folder inside yours; default: your folder'),
+        funcoes: { type: 'array', items: { type: 'string' }, description: 'map ids; default: all' },
+        cliques: { type: 'number', description: 'clicks per screen; default 6, 0 only takes screenshots' },
         construir: str(
-          'o "construir" das provas do broto.json, igual, para a pessoa ver no pedido; vazio se não houver',
+          'the "construir" of the broto.json proofs, identical, so the person sees it in the request; empty if there is none',
         ),
-        iniciar: str('o "iniciar" das provas do broto.json, igual; vazio se não houver'),
-        antes_de_abrir: str('o "antesDeAbrir" das provas do broto.json, igual; vazio se não houver'),
+        iniciar: str('the "iniciar" of the broto.json proofs, identical; empty if there is none'),
+        antes_de_abrir: str('the "antesDeAbrir" of the broto.json proofs, identical; empty if there is none'),
       },
       [],
     ),
     risco: () => 'alto',
-    titulo: (a) => `Explorar o app${texto(a.pasta) ? ` de ${texto(a.pasta).slice(0, 60)}` : ''}`,
-    deFora: () => 'saída do explorador',
+    titulo: (a) => `Explore the app${texto(a.pasta) ? ` in ${texto(a.pasta).slice(0, 60)}` : ''}`,
+    deFora: () => 'explorer output',
     async executa(ctx, a) {
       const pasta = texto(a.pasta) || '.'
       const raizR = await rodaNoAgente(ctx, `cd ${aspas(pasta)} && git rev-parse --show-toplevel`)
-      if (raizR.codigo !== 0) throw new Error(`${pasta} não é um repositório git`)
+      if (raizR.codigo !== 0) throw new Error(`${pasta} is not a git repository`)
       const raiz = raizR.saida.trim()
       const lido = await rodaNoAgente(ctx, `cd ${aspas(raiz)} && cat broto.json`)
       const v = validaContrato(JSON.parse(lido.codigo === 0 && lido.saida.trim() ? lido.saida : 'null'))
-      if (!v.ok) throw new Error('o repositório precisa de um broto.json válido, com mapa e provas')
+      if (!v.ok) throw new Error('the repository needs a valid broto.json, with a map and proofs')
       const { mapa, provas } = v.contrato
       if (!mapa || !provas)
-        throw new Error('o broto.json precisa de "mapa" e "provas" (o endereço das telas)')
+        throw new Error('broto.json needs "mapa" and "provas" (the address of the screens)')
       const queRoda = {
         construir: provas.construir ?? '',
         iniciar: provas.iniciar ?? '',
@@ -154,18 +154,18 @@ export const ferramentas: Ferramenta[] = [
       const conferidos = Object.entries(queRoda).every(([k, esperado]) => texto(a[k]) === esperado)
       if (!conferidos)
         throw new Error(
-          `Estes comandos do broto.json vão rodar na sua máquina. Chame explorar_app de novo passando-os, iguais, para a pessoa ver no pedido: ${JSON.stringify(queRoda)} (endereço: ${provas.endereco})`,
+          `These broto.json commands will run on your machine. Call explorar_app again passing them, identical, so the person sees them in the request: ${JSON.stringify(queRoda)} (address: ${provas.endereco})`,
         )
       const mapaLido = await rodaNoAgente(ctx, `cd ${aspas(raiz)} && cat ${aspas(mapa)}`)
       const m = validaMapa(
         JSON.parse(mapaLido.codigo === 0 && mapaLido.saida.trim() ? mapaLido.saida : 'null'),
       )
-      if (!m.ok) throw new Error(`o mapa de funções está inválido: ${m.erros.slice(0, 3).join('; ')}`)
+      if (!m.ok) throw new Error(`the function map is invalid: ${m.erros.slice(0, 3).join('; ')}`)
       const pedidas = Array.isArray(a.funcoes) ? a.funcoes.map(String) : []
       const funcoes = (
         pedidas.length ? m.mapa.funcoes.filter((f) => pedidas.includes(f.id)) : m.mapa.funcoes
       ).map((f) => ({ id: f.id, rota: f.rota }))
-      if (!funcoes.length) throw new Error('nenhuma função do mapa com esses ids')
+      if (!funcoes.length) throw new Error('no function in the map with those ids')
       const saida = `provas/explorador-${ctx.execucao.id.slice(0, 8)}`
       const opcoes = {
         endereco: provas.endereco,
@@ -177,8 +177,7 @@ export const ferramentas: Ferramenta[] = [
       }
       const g1 = await gravaPeloComando(ctx, '.broto/explorador.mjs', await codigoDoExplorador())
       const g2 = await gravaPeloComando(ctx, '.broto/explorador.json', JSON.stringify(opcoes))
-      if (g1.codigo !== 0 || g2.codigo !== 0)
-        throw new Error('não consegui levar o explorador para a sua pasta')
+      if (g1.codigo !== 0 || g2.codigo !== 0) throw new Error('could not bring the explorer to your folder')
       const corre =
         '(command -v bun >/dev/null && bun .broto/explorador.mjs .broto/explorador.json || node .broto/explorador.mjs .broto/explorador.json)'
       const passos = [
@@ -195,7 +194,7 @@ export const ferramentas: Ferramenta[] = [
         if (!Array.isArray(lidoJson)) throw new Error(lidoJson.erro)
         tiros = lidoJson
       } catch (e) {
-        throw new Error(`o explorador não terminou: ${(e as Error).message || r.saida.slice(-800)}`)
+        throw new Error(`the explorer did not finish: ${(e as Error).message || r.saida.slice(-800)}`)
       }
       const comErro = tiros.filter((t) => t.erros.length)
       const nomes = new Map(m.mapa.funcoes.map((f) => [f.id, f.nome]))
@@ -204,7 +203,7 @@ export const ferramentas: Ferramenta[] = [
           const e = await entregaDoArquivo(
             ctx,
             `${saida}/${t.arquivo.split('/').at(-1)}`,
-            `${nomes.get(t.funcao) ?? t.funcao} com erro`,
+            `${nomes.get(t.funcao) ?? t.funcao} with an error`,
           )
           guardaProva(ctx, {
             tipo: 'imagem',
@@ -215,17 +214,17 @@ export const ferramentas: Ferramenta[] = [
         }
       const funcoesComErro = [...new Set(comErro.map((t) => t.funcao))]
       return [
-        `Explorei ${funcoes.length} função(ões): ${tiros.length} prints em ${saida}.`,
+        `Explored ${funcoes.length} function(s): ${tiros.length} screenshots in ${saida}.`,
         funcoesComErro.length
-          ? `${funcoesComErro.length} com erro:\n${funcoesComErro
+          ? `${funcoesComErro.length} with errors:\n${funcoesComErro
               .map((f) => {
                 const t = comErro.filter((x) => x.funcao === f)
                 return `- ${nomes.get(f) ?? f} (${f}), ${t.map((x) => `${x.tela} ${x.tema}`).join(', ')}:\n  ${[...new Set(t.flatMap((x) => x.erros))].slice(0, 5).join('\n  ')}`
               })
               .join(
                 '\n',
-              )}\nPara cada problema: uma tarefa, preparar_copia, corrigir a causa, verificar_projeto e anexar_prova com o print de antes e depois.`
-          : 'Nenhum erro no console nem nos cliques.',
+              )}\nFor each problem: one task, preparar_copia, fix the cause, verificar_projeto and anexar_prova with the before and after screenshot.`
+          : 'No errors in the console or in the clicks.',
       ].join('\n')
     },
   },
@@ -234,24 +233,24 @@ export const ferramentas: Ferramenta[] = [
     grupo: 'comandos',
     nivel: 'escrever',
     descricao:
-      'Inicia um comando que continua rodando em segundo plano no seu computador: servidor de desenvolvimento ' +
-      '(npm run dev), build ou testes demorados, um download grande. Volta na hora com o id; leia a saída com ' +
-      'processo_ver e pare com processo_parar. Por padrão você é acordado nesta conversa quando ele terminar, com o ' +
-      'código e as últimas linhas: não fique conferindo em loop. Para comandos rápidos, use rodar_comando.',
+      'Starts a command that keeps running in the background on your computer: development server ' +
+      '(npm run dev), long build or tests, a big download. Returns right away with the id; read the output with ' +
+      'processo_ver and stop it with processo_parar. By default you are woken in this conversation when it finishes, with the ' +
+      'exit code and the last lines: do not check in a loop. For quick commands, use rodar_comando.',
     parametros: obj(
       {
-        comando: str('o comando'),
-        nome: str('nome curto, como "dev do site"'),
-        avisar_ao_terminar: { type: 'boolean', description: 'acordar você quando terminar; padrão sim' },
-        segredos: { type: 'array', items: { type: 'string' }, description: 'nomes de chaves do cofre' },
+        comando: str('the command'),
+        nome: str('short name, like "site dev"'),
+        avisar_ao_terminar: { type: 'boolean', description: 'wake you when it finishes; default yes' },
+        segredos: { type: 'array', items: { type: 'string' }, description: 'names of vault keys' },
       },
       ['comando'],
     ),
     risco: () => 'alto',
-    titulo: (a) => `Iniciar \`${texto(a.comando).slice(0, 80)}\` em segundo plano`,
+    titulo: (a) => `Start \`${texto(a.comando).slice(0, 80)}\` in the background`,
     async executa(ctx, a) {
       const comando = texto(a.comando).trim()
-      if (!comando) throw new Error('falta o comando')
+      if (!comando) throw new Error('missing the command')
       const semStash = stashBarrado(comando)
       if (semStash) throw new Error(semStash)
       const pesado = ehPesado(comando)
@@ -265,20 +264,20 @@ export const ferramentas: Ferramenta[] = [
         }))
       )
         throw new Error(
-          `a máquina está ocupada com comandos pesados (${freio.quemUsa(chave).join('; ') || 'outros agentes'}) e a vaga não abriu em 5 minutos. Nada foi iniciado: tente de novo mais tarde.`,
+          `the machine is busy with heavy commands (${freio.quemUsa(chave).join('; ') || 'other agents'}) and no slot opened within 5 minutes. Nothing was started: try again later.`,
         )
       const executado = preparaComando(ctx, comando, pesado)
       const { env, segredosUsados, esconde } = await ambienteDoComando(ctx, a)
       const nome = texto(a.nome).trim().slice(0, 80) || undefined
       const marcas = {
         ...(Array.isArray(a.segredos) && a.segredos.length ? { segredos: a.segredos.map(String) } : {}),
-        ...(segredosUsados.includes('GitHub do time') ? { github: true } : {}),
+        ...(segredosUsados.includes('Team GitHub') ? { github: true } : {}),
       }
       let p: Processo
       try {
         if (ctx.maquina) {
           const m = ctx.maquina
-          if (!m.central.ligada(m.id)) throw new Error('a sua máquina está desligada agora')
+          if (!m.central.ligada(m.id)) throw new Error('your machine is off right now')
           p = await m.central.pede<Processo>(m.id, {
             tipo: 'processo',
             agente: ctx.agente.id,
@@ -289,7 +288,7 @@ export const ferramentas: Ferramenta[] = [
             ...marcas,
           })
         } else {
-          if (!ctx.processos) throw new Error('processos em segundo plano não estão disponíveis aqui')
+          if (!ctx.processos) throw new Error('background processes are not available here')
           await mkdir(ctx.pasta, { recursive: true })
           p = ctx.processos.inicia({
             agente: ctx.agente.id,
@@ -311,7 +310,7 @@ export const ferramentas: Ferramenta[] = [
         tipo: 'comando.processo',
         atorTipo: 'agente',
         atorId: ctx.agente.id,
-        resumo: `${ctx.agente.nome} iniciou \`${esconde(comando).slice(0, 80)}\` em segundo plano`,
+        resumo: `${ctx.agente.nome} started \`${esconde(comando).slice(0, 80)}\` in the background`,
         dados: {
           execucaoId: ctx.execucao.id,
           processo: p.id,
@@ -335,13 +334,13 @@ export const ferramentas: Ferramenta[] = [
             ...marcas,
             ...(ctx.maquina ? { maquina: ctx.maquina.id } : {}),
           },
-          motivo: `o processo ${p.nome} terminar`,
+          motivo: `the process ${p.nome} finishes`,
           proximaEm: Date.now() + 10_000,
           expiraEm: Date.now() + 7 * 86_400_000,
         })
-      return `Processo ${p.id} (${p.nome}) rodando em segundo plano, pid ${p.pid}.${
-        avisa ? ' Você será acordado aqui quando ele terminar.' : ''
-      } Veja a saída com processo_ver.`
+      return `Process ${p.id} (${p.nome}) running in the background, pid ${p.pid}.${
+        avisa ? ' You will be woken here when it finishes.' : ''
+      } See the output with processo_ver.`
     },
   },
   {
@@ -349,22 +348,22 @@ export const ferramentas: Ferramenta[] = [
     grupo: 'comandos',
     nivel: 'ler',
     descricao:
-      'Mostra o estado de um processo em segundo plano (rodando, terminou, parado), o código de saída, as portas ' +
-      'que ele anunciou e as últimas linhas da saída. Sem id, lista os seus processos.',
+      'Shows the state of a background process (running, finished, stopped), the exit code, the ports ' +
+      'it announced and the last lines of the output. Without an id, lists your processes.',
     parametros: obj({
-      id: str('o id do processo; vazio lista todos'),
-      linhas: { type: 'number', description: 'até 400; padrão 80' },
+      id: str('the process id; empty lists all'),
+      linhas: { type: 'number', description: 'up to 400; default 80' },
     }),
     risco: () => 'baixo',
-    titulo: (a) => (texto(a.id) ? `Ver o processo ${texto(a.id)}` : 'Listar processos'),
-    deFora: () => 'saída de processo',
+    titulo: (a) => (texto(a.id) ? `View the process ${texto(a.id)}` : 'List processes'),
+    deFora: () => 'process output',
     async executa(ctx, a) {
       const id = texto(a.id).trim()
       if (!id) {
         const lista = await pedeProcesso<{ processos: Processo[] }>(ctx, { acao: 'listar' }, () => ({
           processos: ctx.processos?.lista(ctx.agente.id, ctx.pasta) ?? [],
         }))
-        if (!lista.processos.length) return 'Você não tem processos em segundo plano.'
+        if (!lista.processos.length) return 'You have no background processes.'
         return lista.processos
           .slice(-20)
           .reverse()
@@ -373,7 +372,7 @@ export const ferramentas: Ferramenta[] = [
       }
       const linhas = Math.max(1, Math.min(Number(a.linhas) || 80, 400))
       const v = await pedeProcesso<VistaProcesso>(ctx, { acao: 'ver', id, linhas }, () => {
-        if (!ctx.processos) throw new Error('esse processo não existe')
+        if (!ctx.processos) throw new Error('that process does not exist')
         return ctx.processos.ve(ctx.agente.id, ctx.pasta, id, linhas)
       })
       const esconde = await mascaraDoProcesso(
@@ -386,8 +385,8 @@ export const ferramentas: Ferramenta[] = [
         v,
       )
       const saida = esconde ? esconde(v.saida).slice(-LIMITE) : SAIDA_RETIDA
-      return `${v.nome} · ${descreveProcesso(v)}${v.portas.length ? ` · portas ${v.portas.join(', ')}` : ''}\n${
-        saida || '(sem saída ainda)'
+      return `${v.nome} · ${descreveProcesso(v)}${v.portas.length ? ` · ports ${v.portas.join(', ')}` : ''}\n${
+        saida || '(no output yet)'
       }`
     },
   },
@@ -395,14 +394,14 @@ export const ferramentas: Ferramenta[] = [
     nome: 'processo_parar',
     grupo: 'comandos',
     nivel: 'escrever',
-    descricao: 'Para um processo em segundo plano seu, com tudo o que ele abriu.',
-    parametros: obj({ id: str('o id do processo') }, ['id']),
+    descricao: 'Stops one of your background processes, with everything it opened.',
+    parametros: obj({ id: str('the process id') }, ['id']),
     risco: () => 'baixo',
-    titulo: (a) => `Parar o processo ${texto(a.id)}`,
+    titulo: (a) => `Stop the process ${texto(a.id)}`,
     async executa(ctx, a) {
       const id = texto(a.id).trim()
       const p = await pedeProcesso<Processo>(ctx, { acao: 'parar', id }, () => {
-        if (!ctx.processos) throw new Error('esse processo não existe')
+        if (!ctx.processos) throw new Error('that process does not exist')
         return ctx.processos.para(ctx.agente.id, ctx.pasta, id)
       })
       freio.libera(id)

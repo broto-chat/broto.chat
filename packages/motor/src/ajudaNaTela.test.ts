@@ -123,13 +123,13 @@ describe('pedir_ajuda_na_tela', () => {
     expect(db.execucao(e.id)?.estado).toBe('esperando')
     const [ap] = db.aprovacoes(w.id, 'pendente')
     expect(ap?.ferramenta).toBe('pedir_ajuda_na_tela')
-    expect(ap?.titulo).toBe('Preciso de você na tela: Entrar na conta Google da empresa')
+    expect(ap?.titulo).toBe('I need you on the screen: Entrar na conta Google da empresa')
     db.respondeAprovacao(ap?.id ?? '', 'Entrei com a conta suporte@')
     motor.decide(ap?.id ?? '', 'aprovada', p.id)
     await motor.ocioso()
     expect(db.execucao(e.id)?.estado).toBe('pronta')
     const depois = JSON.stringify(vistos.at(-1)?.turnos)
-    expect(depois).toContain('Ana fez o que você pediu na tela')
+    expect(depois).toContain('Ana did what you asked on the screen')
     expect(depois).toContain('Entrei com a conta suporte@')
     // olhou a tela de novo
     expect(ordens.some((o) => o.tipo === 'tela')).toBe(true)
@@ -152,7 +152,7 @@ describe('pedir_ajuda_na_tela', () => {
 describe('página que monta no navegador', () => {
   test('quase vazia: com máquina, manda abrir no navegador; sem, diz o que falta', () => {
     expect(dicaDePaginaVazia('MASP Exposições', true)).toContain('navegador_abrir')
-    expect(dicaDePaginaVazia('MASP Exposições', false)).toContain('computador com navegador')
+    expect(dicaDePaginaVazia('MASP Exposições', false)).toContain('computer with a browser')
     expect(dicaDePaginaVazia('x'.repeat(500), true)).toBe('')
   })
 })
@@ -173,7 +173,7 @@ describe('decisão depois que o agente parou', () => {
     const primeiro = vistos.at(-1)?.turnos?.[0]
     const pedido = primeiro && 'texto' in primeiro ? String(primeiro.texto) : ''
     expect(pedido).toContain(
-      'Ana aprovou "Preciso de você na tela: Digitar a senha do homolog" depois que você parou',
+      'Ana aprovou "I need you on the screen: Digitar a senha do homolog" depois que você parou',
     )
     expect(pedido).not.toContain('Quem te acordou foi um colega')
   })

@@ -313,7 +313,7 @@ describe('o PR só sai com o contrato passando', () => {
         comando: 'cd pr && gh pr create --fill',
       }),
     )
-    expect(r).toContain('O PR não foi aberto')
+    expect(r).toContain('The PR was not opened')
     expect(r).toContain('Regra sem-cor')
   })
 
@@ -332,7 +332,7 @@ describe('o PR só sai com o contrato passando', () => {
       repo: 'app',
       head: 'outro',
     })
-    expect(b).toContain('ainda não passou')
+    expect(b).toContain('has not passed it yet')
     expect(autoresDoPr(db, 'time/app', ['outro'], null).has(agente.id)).toBe(true)
     expect(
       await portaoAntesDoPr(ctx, 'github__create_pull_request', { owner: 'x', repo: 'y', head: 'z' }),
@@ -390,8 +390,8 @@ describe('correção vira regra', () => {
         exemplos: { casa: ['antigo(x)'], naoCasa: ['novo(x)', 'antigo'] },
       }),
     )
-    expect(r).toContain('o projeto ganhou um broto.json')
-    expect(r).toContain('2 caso(s) em 1 arquivo(s)')
+    expect(r).toContain('the project got a broto.json')
+    expect(r).toContain('2 case(s) in 1 file(s)')
     expect((await verificaProjeto(rodar, dir, false)).ok).toBe(true)
     writeFileSync(join(dir, 'src/b.ts'), 'antigo(h)\n')
     const v = await verificaProjeto(rodar, dir, false)
@@ -415,7 +415,7 @@ describe('correção vira regra', () => {
         exemplos: { casa: ['antigo(x)'], naoCasa: ['novo(x)'] },
       }),
     )
-    expect(r).toContain('regras de qualquer base: sem-any, checagem-desligada, timer-zero')
+    expect(r).toContain('rules for any codebase: sem-any, checagem-desligada, timer-zero')
     const c = JSON.parse(sh('cat broto.json', dir).saida)
     expect(c.regras.map((x: { id: string }) => x.id)).toEqual([
       'sem-any',
@@ -473,7 +473,7 @@ describe('correção vira regra', () => {
     await expect(pede({ casa: [21], naoCasa: [20] }, 'muitas')).rejects.toThrow('limite')
     expect(sh('git status --porcelain', dir).saida.trim()).toBe('')
     const r = String(await pede({ casa: ['21', 500], naoCasa: [20, 1] }))
-    expect(r).toContain('1 arquivo(s) acima de 20 linhas, com 30 linhas na catraca')
+    expect(r).toContain('1 file(s) above 20 lines, with 30 lines in the ratchet')
     const c = JSON.parse(sh('cat broto.json', dir).saida)
     expect(c.regras.at(-1)).toEqual({
       id: 'arquivo-grande',
@@ -766,7 +766,7 @@ describe('juntar sozinho só com o que o GitHub diz', () => {
       `git init -q --bare -b main ${falso} && git remote set-url origin ${falso} && git push -q origin main`,
       dir,
     )
-    expect(await junta('forja')).toContain('não é um repositório do GitHub')
+    expect(await junta('forja')).toContain('is not a GitHub repository')
   })
 
   test('subir o nível só no ramo do agente não vale', async () => {
@@ -802,8 +802,8 @@ describe('juntar sozinho só com o que o GitHub diz', () => {
       const dir = projeto(nome, 3, 12, { arquivos: [{ filename: 'src/a.ts' }, { filename: arquivo }] })
       contratoNoClone(dir, 3)
       await verifica(nome, 5)
-      expect(await junta(nome)).toContain('define a confiança')
-      expect(await juntaPeloApp(nome)).toContain('define a confiança')
+      expect(await junta(nome)).toContain('defines the project trust')
+      expect(await juntaPeloApp(nome)).toContain('defines the project trust')
     })
 
   test('renomear um arquivo de confiança também conta', async () => {
@@ -812,7 +812,7 @@ describe('juntar sozinho só com o que o GitHub diz', () => {
     })
     contratoNoClone(dir, 3)
     await verifica('renomeia', 5)
-    expect(await junta('renomeia')).toContain('define a confiança')
+    expect(await junta('renomeia')).toContain('defines the project trust')
   })
 
   test('a conferência tem de ser do commit que o GitHub tem no PR', async () => {
@@ -829,7 +829,7 @@ describe('juntar sozinho só com o que o GitHub diz', () => {
     const dir = projeto('base-outra', 3, 12, { base: 'release' })
     contratoNoClone(dir, 3)
     await verifica('base-outra', 5)
-    expect(await junta('base-outra')).toContain('não para main')
+    expect(await junta('base-outra')).toContain('not to main')
   })
 
   test('sem o GitHub ligado ao time, não junta', async () => {
@@ -838,7 +838,7 @@ describe('juntar sozinho só com o que o GitHub diz', () => {
     await verifica('sem-token', 5)
     token = null
     try {
-      expect(await junta('sem-token')).toContain('sem o GitHub ligado')
+      expect(await junta('sem-token')).toContain('without GitHub connected')
     } finally {
       token = 'tok'
     }
@@ -847,7 +847,7 @@ describe('juntar sozinho só com o que o GitHub diz', () => {
   test('o app não junta sem verificar_projeto do mesmo commit, em qualquer nível', async () => {
     const dir = projeto('app-sem', 3, 12)
     contratoNoClone(dir, 3)
-    expect(await juntaPeloApp('app-sem')).toContain('não viu o verificar_projeto')
+    expect(await juntaPeloApp('app-sem')).toContain('did not see verificar_projeto')
     await verifica('app-sem')
     // outro commit depois da conferência: a conferência velha não vale
     sh('echo x > novo && git add -A && git commit -qm "feat: novo"', dir)
@@ -856,7 +856,7 @@ describe('juntar sozinho só com o que o GitHub diz', () => {
 
   test('o app junta repositório sem broto.json só depois de conferir', async () => {
     projeto('sem-contrato', null, 0)
-    expect(await juntaPeloApp('sem-contrato')).toContain('não viu o verificar_projeto')
+    expect(await juntaPeloApp('sem-contrato')).toContain('did not see verificar_projeto')
     await verifica('sem-contrato')
     expect(await juntaPeloApp('sem-contrato')).toBeNull()
   })

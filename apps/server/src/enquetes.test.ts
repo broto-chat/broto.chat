@@ -59,10 +59,10 @@ test('a ferramenta põe a enquete na resposta: 2 a 8 opções, prazo até 7 dias
   await f.executa(ctx, { pergunta: 'Que dia?', opcoes: ['Terça', 'Quinta'], horas: 9999 })
   const e = partes[0]
   expect(e?.tipo === 'enquete' && Math.round((e.fechaEm - Date.now()) / 3600_000)).toBe(168)
-  await expect(f.executa(ctx, { pergunta: 'De novo', opcoes: ['a', 'b'] })).rejects.toThrow('já há')
+  await expect(f.executa(ctx, { pergunta: 'De novo', opcoes: ['a', 'b'] })).rejects.toThrow('already')
   // biome-ignore lint/suspicious/noExplicitAny: idem
   const rotina = { partes: [], execucao: { conversaId: 'c1', rotinaId: 'r1' } } as any
-  expect(await f.executa(rotina, { pergunta: 'x', opcoes: ['a', 'b'] })).toContain('só numa conversa')
+  expect(await f.executa(rotina, { pergunta: 'x', opcoes: ['a', 'b'] })).toContain('only in a conversation')
 })
 
 test('votar, trocar e tirar o voto; com todos votando, fecha e o resultado vai ao agente', async () => {

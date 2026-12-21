@@ -53,14 +53,14 @@ test('a ferramenta põe o cartão na resposta: 2 a 6 opções, sem repetir, um p
   // biome-ignore lint/suspicious/noExplicitAny: contexto mínimo, só o que a ferramenta usa
   const ctx = { partes } as any
   const ok = await f.executa(ctx, { pergunta: 'Qual ambiente?', opcoes: [' Produção ', 'Homologação'] })
-  expect(ok).toContain('cartão')
+  expect(ok).toContain('card')
   expect(partes).toEqual([
     { tipo: 'escolhas', pergunta: 'Qual ambiente?', opcoes: ['Produção', 'Homologação'] },
   ])
-  await expect(f.executa(ctx, { pergunta: 'De novo?', opcoes: ['a', 'b'] })).rejects.toThrow('já há')
+  await expect(f.executa(ctx, { pergunta: 'De novo?', opcoes: ['a', 'b'] })).rejects.toThrow('already')
   const vazio = { partes: [] } as unknown as typeof ctx
-  await expect(f.executa(vazio, { pergunta: 'x', opcoes: ['só uma'] })).rejects.toThrow('2 a 6')
-  await expect(f.executa(vazio, { pergunta: 'x', opcoes: ['A', 'a'] })).rejects.toThrow('repetidas')
+  await expect(f.executa(vazio, { pergunta: 'x', opcoes: ['só uma'] })).rejects.toThrow('2 to 6')
+  await expect(f.executa(vazio, { pergunta: 'x', opcoes: ['A', 'a'] })).rejects.toThrow('repeated')
 })
 
 test('um toque responde: a escolha vira mensagem da pessoa e o cartão fecha para todos', async () => {

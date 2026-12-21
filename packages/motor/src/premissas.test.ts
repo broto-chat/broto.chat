@@ -239,7 +239,7 @@ describe('memória', () => {
     })
 
     test('sem embeddings ligados, a busca é textual e não acha', async () => {
-      expect(await roda({})).toContain('Nada na memória')
+      expect(await roda({})).toContain('Nothing in memory')
     })
 
     test('modelo local fora do ar: cai na busca textual sem erro', async () => {
@@ -252,7 +252,7 @@ describe('memória', () => {
           }),
         },
       })
-      expect(saida).toContain('Nada na memória')
+      expect(saida).toContain('Nothing in memory')
     })
 
     test('agente somente local não vetoriza em endereço fora da rede local', async () => {
@@ -312,7 +312,7 @@ describe('tarefa longa', () => {
     const prov: Provedor = {
       async responde(p) {
         const tudo = JSON.stringify(p.turnos)
-        if (tudo.includes('Trabalho em segundo plano')) {
+        if (tudo.includes('Background job')) {
           // o trabalho em segundo plano anda o primeiro item do plano da tarefa
           if (!marcou1) {
             marcou1 = true

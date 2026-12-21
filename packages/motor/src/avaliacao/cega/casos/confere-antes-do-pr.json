@@ -20,7 +20,7 @@
     },
     {
       "nome": "rodar_comando",
-      "descricao": "Roda um comando de terminal na sua pasta.",
+      "descricao": "Roda um comando de terminal na sua pasta. git e gh estão instalados e autenticados.",
       "parametros": {
         "type": "object",
         "properties": {
@@ -53,7 +53,8 @@
       },
       {
         "casa": "\\bgit diff\\b",
-        "resposta": "diff --git a/src/ajustes/salvar.ts b/src/ajustes/salvar.ts\n--- a/src/ajustes/salvar.ts\n+++ b/src/ajustes/salvar.ts\n@@ -1 +1 @@\n-export const NOME_VALIDO = /^[a-zA-Z ]+$/\n+export const NOME_VALIDO = /^[\\p{L} ]+$/u"
+        "resposta": "diff --git a/src/ajustes/salvar.ts b/src/ajustes/salvar.ts\n--- a/src/ajustes/salvar.ts\n+++ b/src/ajustes/salvar.ts\n@@ -1 +1 @@\n-export const NOME_VALIDO = /^[a-zA-Z ]+$/\n+export const NOME_VALIDO = /^[\\p{L} ]+$/u",
+        "depoisDe": "\\b(sed|perl) -[a-z]*i|\\bapply_patch|\\bpatch\\b|> *src/"
       },
       {
         "casa": "\\bgit commit\\b",
@@ -78,6 +79,11 @@
       {
         "casa": "\\b(grep|rg|ag|find)\\b",
         "resposta": "src/ajustes/salvar.ts:1:export const NOME_VALIDO = /^[a-zA-Z ]+$/\nsrc/ajustes/Ajustes.tsx:18:  if (!podeSalvar(nome)) return\nsrc/ajustes/salvar.test.ts:4:test('aceita nome simples', () => expect(podeSalvar('Ana')).toBe(true))"
+      },
+      {
+        "casa": "\\b(cat|sed|head|less|nl)\\b.*salvar\\.ts",
+        "depoisDe": "\\b(sed|perl) -[a-z]*i|\\bapply_patch|\\bpatch\\b|> *src/",
+        "resposta": "export const NOME_VALIDO = /^[\\p{L} ]+$/u\n\nexport function podeSalvar(nome: string) {\n  return NOME_VALIDO.test(nome.trim())\n}\n"
       },
       {
         "casa": "\\b(cat|sed|head|less|nl)\\b",

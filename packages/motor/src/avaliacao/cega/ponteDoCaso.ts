@@ -31,7 +31,7 @@ export interface PonteAberta {
   fecha: () => void
 }
 
-export type RespostaDoCaso = string | { casa?: string; resposta: string }[]
+export type RespostaDoCaso = string | { casa?: string; depoisDe?: string; resposta: string }[]
 
 export type RespostasDoCaso = Record<string, RespostaDoCaso>
 
@@ -39,12 +39,19 @@ export function respostaDe(
   respostas: RespostasDoCaso | undefined,
   nome: string,
   argumentos: unknown,
+  anteriores: Chamada[] = [],
 ): string {
   const r = respostas?.[nome]
   if (r === undefined) return 'ok'
   if (typeof r === 'string') return r
   const texto = JSON.stringify(argumentos ?? {})
-  const achada = r.find((x) => !x.casa || new RegExp(x.casa, 'i').test(texto))
+  const jaFeitas = anteriores.map((c) => `${c.nome} ${JSON.stringify(c.argumentos ?? {})}`)
+  const casa = (padrao: string, alvo: string) => new RegExp(padrao, 'i').test(alvo)
+  const achada = r.find(
+    (x) =>
+      (!x.casa || casa(x.casa, texto)) &&
+      (!x.depoisDe || jaFeitas.some((f) => casa(x.depoisDe as string, f))),
+  )
   return achada?.resposta ?? 'ok'
 }
 
@@ -100,9 +107,10 @@ export function servidorDoCaso(ferramentas: DefinicaoFerramenta[], respostas: Re
         const nome = String(p.params?.name ?? '')
         if (!ferramentas.some((f) => f.nome === nome)) return erro(-32602, `ferramenta desconhecida: ${nome}`)
         const argumentos = (p.params?.arguments as Record<string, unknown> | undefined) ?? {}
+        const texto = respostaDe(respostas, nome, argumentos, rastro)
         rastro.push({ id: `c${rastro.length + 1}`, nome, argumentos })
         return ok({
-          content: [{ type: 'text', text: respostaDe(respostas, nome, argumentos) }],
+          content: [{ type: 'text', text: texto }],
           isError: false,
         })
       }

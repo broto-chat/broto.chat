@@ -17,6 +17,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { leEstado, muda, useEstado } from '@/cliente/estado'
 import { abreConversa } from '@/cliente/sessao'
+import { t } from '@/comum/i18n'
 import { useMolaAte } from '@/ganchos/animacao'
 import { useAoAbrirConversa, useDigitacao } from '@/ganchos/conversa'
 import { BotaoRedondo } from '@/primitivas/BotaoRedondo'
@@ -25,7 +26,7 @@ import { EsqueletoDeLista } from '@/primitivas/Esqueleto'
 import { MOLA_TOQUE, SAIDA } from '@/primitivas/movimento'
 import { Pressionavel } from '@/primitivas/Pressionavel'
 import { ESPACO, LADO, TOQUE } from '@/primitivas/ritmo'
-import { ESTADO_DO_AGENTE } from '@/primitivas/rotulos'
+import { estadoDoAgente } from '@/primitivas/rotulos'
 import { Texto } from '@/primitivas/Texto'
 import { useCores } from '@/primitivas/tema'
 import { Vazio } from '@/primitivas/Vazio'
@@ -66,7 +67,7 @@ export default function ConversaTela() {
   const titulo =
     agente?.nome ?? (conversa ? (conversa.tipo === 'canal' ? `#${conversa.nome}` : conversa.nome) : '')
   const itens = useMemo(() => agrupa(mensagens).reverse(), [mensagens])
-  const estado = agente ? ESTADO_DO_AGENTE[agente.estado] : null
+  const estado = agente ? estadoDoAgente(agente.estado) : null
 
   useAoAbrirConversa(id, (id) => {
     abreConversa(id)
@@ -77,7 +78,7 @@ export default function ConversaTela() {
         .then((ms) =>
           muda((e) => ({ ...e, mensagens: { ...e.mensagens, [id]: ms.filter((m) => !m.threadId) } })),
         )
-        .catch(() => setErro('Não deu para ler a conversa agora.'))
+        .catch(() => setErro(t('chat.loadError')))
         .finally(() => setCarregando(false))
       void cliente.lida(workspaceId, id).catch(() => {})
       muda((e) => ({ ...e, conversas: e.conversas.map((c) => (c.id === id ? { ...c, naoLidas: 0 } : c)) }))
@@ -107,15 +108,15 @@ export default function ConversaTela() {
   }
 
   const envia = async () => {
-    const t = texto.trim()
+    const corpo = texto.trim()
     const { cliente, workspaceId } = leEstado()
-    if (!t || !cliente || !workspaceId || !id) return
+    if (!corpo || !cliente || !workspaceId || !id) return
     setTexto('')
     setErro('')
     digitacao.para()
     try {
       await enviaComGesto(
-        t,
+        corpo,
         async (x) => {
           const m = await cliente.envia(workspaceId, id, x)
           muda((e) => {
@@ -131,8 +132,8 @@ export default function ConversaTela() {
         agente?.expressao,
       )
     } catch (e) {
-      setTexto(t)
-      setErro(e instanceof Error ? e.message : 'Não foi.')
+      setTexto(corpo)
+      setErro(e instanceof Error ? e.message : t('chat.failed'))
     }
   }
 
@@ -152,10 +153,10 @@ export default function ConversaTela() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <View pointerEvents="box-none" style={[estilos.barra, { paddingTop: insets.top + ESPACO.s }]}>
-        <BotaoRedondo icone="chevron-back" rotulo="Voltar" aoTocar={() => router.back()} />
+        <BotaoRedondo icone="chevron-back" rotulo={t('common.back')} aoTocar={() => router.back()} />
         <Pressionavel
           accessibilityRole="button"
-          accessibilityLabel={agente ? `Perfil de ${agente.nome}` : titulo}
+          accessibilityLabel={agente ? t('chat.profile', { name: agente.nome }) : titulo}
           onPress={perfil}
           disabled={!agente}
           vibra
@@ -185,7 +186,9 @@ export default function ConversaTela() {
           </Vidro>
         </Pressionavel>
         <View style={{ width: TOQUE }}>
-          {agente ? <BotaoRedondo icone="ellipsis-horizontal" rotulo="Mais" aoTocar={perfil} /> : null}
+          {agente ? (
+            <BotaoRedondo icone="ellipsis-horizontal" rotulo={t('chat.more')} aoTocar={perfil} />
+          ) : null}
         </View>
       </View>
 
@@ -207,7 +210,7 @@ export default function ConversaTela() {
         ListFooterComponent={
           !carregando && !mensagens.length ? (
             <Vazio
-              titulo={agente ? `Diga oi para ${agente.nome}` : 'Nenhuma mensagem ainda'}
+              titulo={agente ? t('chat.sayHi', { name: agente.nome }) : t('chat.none')}
               texto={agente?.funcao}
             />
           ) : undefined
@@ -328,16 +331,16 @@ export default function ConversaTela() {
           <TextInput
             value={texto}
             onChangeText={digita}
-            placeholder={agente ? `Mensagem para ${agente.nome}` : 'Mensagem'}
+            placeholder={agente ? t('chat.messageTo', { name: agente.nome }) : t('chat.message')}
             placeholderTextColor={cores.textoFraco}
             multiline
-            accessibilityLabel="Mensagem"
+            accessibilityLabel={t('chat.message')}
             style={[estilos.entrada, { color: cores.texto }]}
           />
           <Animated.View style={botao}>
             <Pressionavel
               accessibilityRole="button"
-              accessibilityLabel="Enviar"
+              accessibilityLabel={t('chat.send')}
               disabled={!temTexto}
               onPress={() => void envia()}
               vibra

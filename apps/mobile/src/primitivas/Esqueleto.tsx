@@ -1,4 +1,5 @@
 import { Animated, StyleSheet, View } from 'react-native'
+import { t } from '@/comum/i18n'
 import { usePulso } from '../ganchos/animacao'
 import { AVATAR_LISTA, ESPACO, LADO, LINHA_LISTA } from './ritmo'
 import { useCores } from './tema'
@@ -7,7 +8,7 @@ export function EsqueletoDeLista({ linhas = 6 }: { linhas?: number }) {
   const cores = useCores()
   const pulso = usePulso(0.5, 1, 700)
   return (
-    <Animated.View style={{ opacity: pulso }} accessibilityLabel="Carregando">
+    <Animated.View style={{ opacity: pulso }} accessibilityLabel={t('common.loading')}>
       {Array.from({ length: linhas }, (_, i) => (
         <View key={i} style={estilos.linha}>
           <View style={[estilos.avatar, { backgroundColor: cores.elevada }]} />

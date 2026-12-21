@@ -1,3 +1,5 @@
+import { t } from '@/comum/i18n'
+
 export interface Pareamento {
   base: string
   bilhete: string
@@ -34,12 +36,10 @@ export function motivoDoLink(texto: string): string {
   try {
     u = new URL(texto.trim())
   } catch {
-    return 'Este não é o link do QR. No broto (no computador ou na VPS), abra Ajustes e depois Celular.'
+    return t('link.notQr')
   }
-  if (u.protocol === 'http:' && !enderecoLocal(u.hostname))
-    return 'O celular só entra por HTTPS fora da rede de casa. Instale o broto na VPS com um domínio ou pelo Tailscale.'
-  if (u.protocol !== 'https:' && u.protocol !== 'http:') return 'Este não é o link do QR do broto.'
-  if (!/\/parear\/?$/.test(u.pathname))
-    return 'Este é o endereço do broto, não o link do QR. Abra Ajustes e depois Celular nele.'
-  return 'Este QR já venceu ou está incompleto. Gere outro em Ajustes e depois Celular.'
+  if (u.protocol === 'http:' && !enderecoLocal(u.hostname)) return t('link.https')
+  if (u.protocol !== 'https:' && u.protocol !== 'http:') return t('link.notBroto')
+  if (!/\/parear\/?$/.test(u.pathname)) return t('link.address')
+  return t('link.expired')
 }

@@ -3,6 +3,7 @@ import * as Device from 'expo-device'
 import * as Notifications from 'expo-notifications'
 import { router } from 'expo-router'
 import { Platform } from 'react-native'
+import { t } from '@/comum/i18n'
 import type { Cliente } from './api'
 import { rotaDoAviso } from './rotaDoAviso'
 
@@ -21,7 +22,7 @@ export async function ligaAvisos(cliente: Cliente) {
   if (Platform.OS === 'web' || !Device.isDevice) return
   if (Platform.OS === 'android')
     await Notifications.setNotificationChannelAsync('avisos', {
-      name: 'Avisos do broto',
+      name: t('push.channel'),
       importance: Notifications.AndroidImportance.HIGH,
     })
   const atual = await Notifications.getPermissionsAsync()

@@ -35,9 +35,9 @@ describe('link de pareamento', () => {
   })
 
   test('diz por que o link não serve', () => {
-    expect(motivoDoLink('olá')).toContain('não é o link do QR')
+    expect(motivoDoLink('hello')).toContain('not the QR link')
     expect(motivoDoLink(`http://203.0.113.9:47821/parear#bilhete=${B}`)).toContain('HTTPS')
-    expect(motivoDoLink('https://broto.exemplo.com')).toContain('endereço do broto')
-    expect(motivoDoLink('https://broto.exemplo.com/parear#bilhete=curto')).toContain('Gere outro')
+    expect(motivoDoLink('https://broto.exemplo.com')).toContain('broto address')
+    expect(motivoDoLink('https://broto.exemplo.com/parear#bilhete=curto')).toContain('Generate another')
   })
 })

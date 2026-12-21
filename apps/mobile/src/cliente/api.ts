@@ -9,6 +9,7 @@ import type {
   Tarefa,
   Workspace,
 } from '@broto/tipos'
+import { t } from '@/comum/i18n'
 
 export class ErroDaApi extends Error {
   constructor(
@@ -34,7 +35,7 @@ export interface Entrada {
 
 async function le<T>(r: Response): Promise<T> {
   const corpo = (await r.json().catch(() => null)) as { erro?: string } | null
-  if (!r.ok) throw new ErroDaApi(r.status, corpo?.erro ?? `O servidor respondeu ${r.status}.`)
+  if (!r.ok) throw new ErroDaApi(r.status, corpo?.erro ?? t('api.status', { status: r.status }))
   return corpo as T
 }
 
@@ -44,14 +45,10 @@ export async function entraComBilhete(base: string, bilhete: string, aparelho: s
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ bilhete, app: true, aparelho }),
   }).catch(() => {
-    throw new ErroDaApi(
-      0,
-      `Não alcancei ${new URL(base).host}. Confira se o broto está ligado e se o endereço abre no navegador do celular.`,
-    )
+    throw new ErroDaApi(0, t('api.unreachable', { host: new URL(base).host }))
   })
   const e = await le<Partial<Entrada>>(r)
-  if (!e.sessao || !e.pessoa || !e.workspaces)
-    throw new ErroDaApi(500, 'Este broto é antigo demais para o app: atualize o servidor.')
+  if (!e.sessao || !e.pessoa || !e.workspaces) throw new ErroDaApi(500, t('api.tooOld'))
   return e as Entrada
 }
 

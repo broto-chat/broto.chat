@@ -2,6 +2,7 @@ import { escuro } from '@broto/tokens'
 import * as Haptics from 'expo-haptics'
 import { useRef, useState } from 'react'
 import { Animated, Easing, Platform, Pressable, StyleSheet } from 'react-native'
+import { t } from '@/comum/i18n'
 import { TOQUE } from './ritmo'
 import { Texto } from './Texto'
 import { useCores } from './tema'
@@ -48,7 +49,7 @@ export function BotaoSegurar({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={rotulo}
-      accessibilityHint="Segure até a barra encher"
+      accessibilityHint={t('hold.hint')}
       disabled={desligado}
       onPressIn={comeca}
       onPressOut={solta}

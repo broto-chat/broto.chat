@@ -1,5 +1,6 @@
 import type { Aviso } from '@broto/tipos'
 import * as Device from 'expo-device'
+import { t } from '@/comum/i18n'
 import { ouveAvisos } from './aoVivo'
 import { criaCliente, entraComBilhete } from './api'
 import { desligaAvisos, ligaAvisos } from './avisos'
@@ -66,10 +67,10 @@ export async function comeca() {
 }
 
 export async function entra(p: Pareamento) {
-  const aparelho = [Device.manufacturer, Device.modelName].filter(Boolean).join(' ') || 'celular'
+  const aparelho = [Device.manufacturer, Device.modelName].filter(Boolean).join(' ') || t('session.device')
   const e = await entraComBilhete(p.base, p.bilhete, aparelho)
   const ws = e.workspaces[0]
-  if (!ws) throw new Error('Sua conta ainda não está em nenhum time.')
+  if (!ws) throw new Error(t('session.noTeam'))
   const g = { base: p.base, sessao: e.sessao, workspaceId: ws.id }
   await guarda(g)
   await liga(g)

@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { api } from '../../../cliente/api'
 import { vai } from '../../../cliente/rota'
 import { useEstado } from '../../../cliente/store'
+import { useT } from '../../../comum/i18n'
 import { useCarrega } from '../../../ganchos/carga'
 import { Botao } from '../../../primitivas/base'
 import { Escolha } from '../../../primitivas/Escolha'
@@ -25,6 +26,7 @@ const marcaVista = (id: string) => {
 }
 
 export function RotinaSugerida({ conexao }: { conexao: Conexao }) {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const painel = useEstado((e) => e.painel)
   const modelo = rotinaDoApp(conexao.app)
@@ -81,17 +83,17 @@ export function RotinaSugerida({ conexao }: { conexao: Conexao }) {
       <section className="rotina-sugerida feita" aria-live="polite">
         <Icone nome="ok" tamanho={16} />
         <p>
-          <strong>{modelo.nome}</strong> criada. {criada.agente} já está olhando agora; depois,{' '}
-          {modelo.quandoTexto}, na sua conversa com {criada.agente}.
+          <strong>{modelo.nome}</strong>{' '}
+          {t('settings.apps.suggested.created', { agente: criada.agente, quando: modelo.quandoTexto })}
         </p>
         <Botao pequeno tipo="fantasma" onClick={() => vai(`/w/${ws}/trabalho/rotinas`)}>
-          Ver rotinas
+          {t('settings.apps.suggested.seeRoutines')}
         </Botao>
       </section>
     )
 
   return (
-    <section className="rotina-sugerida" aria-label="Rotina sugerida">
+    <section className="rotina-sugerida" aria-label={t('settings.apps.suggested.label')}>
       <div className="rotina-sugerida-topo">
         <Icone nome="relogio" tamanho={16} />
         <div>
@@ -104,7 +106,7 @@ export function RotinaSugerida({ conexao }: { conexao: Conexao }) {
       {candidatos.length ? (
         <div className="rotina-sugerida-acoes">
           <Escolha
-            rotulo="Quem faz"
+            rotulo={t('settings.apps.suggested.who')}
             valor={quem}
             opcoes={candidatos.map((a) => opcaoAgente(a))}
             muda={setAgenteId}
@@ -112,20 +114,18 @@ export function RotinaSugerida({ conexao }: { conexao: Conexao }) {
           />
           <span className="espaco" />
           <Botao pequeno tipo="fantasma" onClick={fecha}>
-            Agora não
+            {t('settings.apps.suggested.notNow')}
           </Botao>
           <Botao pequeno tipo="principal" onClick={cria} disabled={ocupado}>
-            {ocupado ? 'Criando…' : 'Criar rotina'}
+            {ocupado ? t('settings.apps.suggested.creating') : t('settings.apps.suggested.create')}
           </Botao>
         </div>
       ) : (
         <div className="rotina-sugerida-acoes">
-          <p className="discreto pequeno">
-            Nenhum agente usa este app ainda. Dê acesso a um em Agentes e acesso.
-          </p>
+          <p className="discreto pequeno">{t('settings.apps.suggested.noAgent')}</p>
           <span className="espaco" />
           <Botao pequeno tipo="fantasma" onClick={fecha}>
-            Agora não
+            {t('settings.apps.suggested.notNow')}
           </Botao>
         </div>
       )}

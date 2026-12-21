@@ -1,5 +1,9 @@
 import type { en } from './en'
 import { ajustes } from './pt-BR/ajustes'
+import { ajustesAppsSub } from './pt-BR/ajustesAppsSub'
+import { ajustesIa } from './pt-BR/ajustesIa'
+import { ajustesMaquinasSub } from './pt-BR/ajustesMaquinasSub'
+import { ajustesServidor } from './pt-BR/ajustesServidor'
 import { ajustesAdicionaConta } from './pt-BR/ajustesAdicionaConta'
 import { ajustesApps } from './pt-BR/ajustesApps'
 import { ajustesAutonomia } from './pt-BR/ajustesAutonomia'
@@ -75,4 +79,8 @@ export const ptBR: Record<keyof typeof en, string> = {
   ...primitivas,
   ...reunioes,
   ...trabalho,
+  ...ajustesAppsSub,
+  ...ajustesIa,
+  ...ajustesMaquinasSub,
+  ...ajustesServidor,
 }

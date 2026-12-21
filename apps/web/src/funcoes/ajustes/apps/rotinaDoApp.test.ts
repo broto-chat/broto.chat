@@ -3,8 +3,8 @@ import type { Agente } from '@broto/tipos'
 import { quemFaz, rotinaDoApp } from './rotinaDoApp'
 
 test('apps com rotina e sem', () => {
-  expect(rotinaDoApp('github')?.nome).toBe('PRs esperando revisão')
-  expect(rotinaDoApp('stripe')?.instrucao('Stripe')).toContain('No Stripe')
+  expect(rotinaDoApp('github')?.nome).toBe('PRs waiting for review')
+  expect(rotinaDoApp('stripe')?.instrucao('Stripe')).toContain('In Stripe')
   expect(rotinaDoApp('notion')).toBeNull()
   expect(rotinaDoApp('mcp')).toBeNull()
 })

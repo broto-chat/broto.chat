@@ -1,4 +1,5 @@
 import { type Agente, type Conexao, chaveApp } from '@broto/tipos'
+import { type Chave, t } from '../../../comum/i18n'
 
 export interface RotinaDoApp {
   nome: string
@@ -7,58 +8,56 @@ export interface RotinaDoApp {
   instrucao: (app: string) => string
 }
 
-const SO_COM_NOVIDADE = 'Se não houver nada, não poste nada.'
-
-const tarefas: RotinaDoApp = {
-  nome: 'Tarefas atrasadas',
-  quando: '0 9 * * 1-5',
-  quandoTexto: 'dias úteis, 9h',
-  instrucao: (app) =>
-    `No ${app}, veja as tarefas atrasadas ou que vencem hoje. Liste cada uma com o responsável e o link. ${SO_COM_NOVIDADE}`,
+interface ModeloDeRotina {
+  nome: Chave
+  quando: string
+  quandoTexto: Chave
+  instrucao: Chave
 }
-const pagamentos: RotinaDoApp = {
-  nome: 'Pagamentos que falharam',
+
+const tarefas: ModeloDeRotina = {
+  nome: 'settings.apps.routine.tasks.name',
+  quando: '0 9 * * 1-5',
+  quandoTexto: 'settings.apps.routine.when.weekdays9',
+  instrucao: 'settings.apps.routine.tasks.instruction',
+}
+const pagamentos: ModeloDeRotina = {
+  nome: 'settings.apps.routine.payments.name',
   quando: '0 9 * * *',
-  quandoTexto: 'todo dia, 9h',
-  instrucao: (app) =>
-    `No ${app}, veja os pagamentos que falharam ou foram contestados desde ontem: cliente, valor e motivo. ${SO_COM_NOVIDADE}`,
+  quandoTexto: 'settings.apps.routine.when.daily9',
+  instrucao: 'settings.apps.routine.payments.instruction',
 }
-const leads: RotinaDoApp = {
-  nome: 'Leads novos',
+const leads: ModeloDeRotina = {
+  nome: 'settings.apps.routine.leads.name',
   quando: '0 9 * * 1-5',
-  quandoTexto: 'dias úteis, 9h',
-  instrucao: (app) =>
-    `No ${app}, veja os leads e negócios que entraram desde o último dia útil e os que estão parados há mais de uma semana. Resuma em poucas linhas, com links. ${SO_COM_NOVIDADE}`,
+  quandoTexto: 'settings.apps.routine.when.weekdays9',
+  instrucao: 'settings.apps.routine.leads.instruction',
 }
-const deploys: RotinaDoApp = {
-  nome: 'Deploys que falharam',
+const deploys: ModeloDeRotina = {
+  nome: 'settings.apps.routine.deploys.name',
   quando: '0 9 * * 1-5',
-  quandoTexto: 'dias úteis, 9h',
-  instrucao: (app) =>
-    `No ${app}, veja os deploys que falharam desde o último dia útil: projeto, quando e o erro. ${SO_COM_NOVIDADE}`,
+  quandoTexto: 'settings.apps.routine.when.weekdays9',
+  instrucao: 'settings.apps.routine.deploys.instruction',
 }
 
-const ROTINAS: Record<string, RotinaDoApp> = {
+const ROTINAS: Record<string, ModeloDeRotina> = {
   github: {
-    nome: 'PRs esperando revisão',
+    nome: 'settings.apps.routine.github.name',
     quando: '0 9 * * 1-5',
-    quandoTexto: 'dias úteis, 9h',
-    instrucao: () =>
-      `No GitHub, liste os pull requests abertos esperando revisão há mais de um dia, com o autor, o repositório e o link. ${SO_COM_NOVIDADE}`,
+    quandoTexto: 'settings.apps.routine.when.weekdays9',
+    instrucao: 'settings.apps.routine.github.instruction',
   },
   sentry: {
-    nome: 'Erros novos',
+    nome: 'settings.apps.routine.sentry.name',
     quando: '0 9,15 * * 1-5',
-    quandoTexto: 'dias úteis, 9h e 15h',
-    instrucao: () =>
-      `No Sentry, veja os erros novos ou que voltaram desde a última vez: quantas vezes, quantas pessoas e o link. ${SO_COM_NOVIDADE}`,
+    quandoTexto: 'settings.apps.routine.when.weekdays9and15',
+    instrucao: 'settings.apps.routine.sentry.instruction',
   },
   intercom: {
-    nome: 'Clientes esperando resposta',
+    nome: 'settings.apps.routine.intercom.name',
     quando: '0 9,14 * * 1-5',
-    quandoTexto: 'dias úteis, 9h e 14h',
-    instrucao: () =>
-      `No Intercom, veja as conversas de clientes esperando resposta há mais de duas horas, da mais antiga para a mais nova. ${SO_COM_NOVIDADE}`,
+    quandoTexto: 'settings.apps.routine.when.weekdays9and14',
+    instrucao: 'settings.apps.routine.intercom.instruction',
   },
   linear: tarefas,
   asana: tarefas,
@@ -76,7 +75,16 @@ const ROTINAS: Record<string, RotinaDoApp> = {
   netlify: deploys,
 }
 
-export const rotinaDoApp = (app: string): RotinaDoApp | null => ROTINAS[app] ?? null
+export function rotinaDoApp(app: string): RotinaDoApp | null {
+  const m = ROTINAS[app]
+  if (!m) return null
+  return {
+    nome: t(m.nome),
+    quando: m.quando,
+    quandoTexto: t(m.quandoTexto),
+    instrucao: (nome) => t(m.instrucao, { app: nome }),
+  }
+}
 
 export function quemFaz(
   agentes: Agente[],

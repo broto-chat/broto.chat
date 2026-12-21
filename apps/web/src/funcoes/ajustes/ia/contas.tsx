@@ -1,4 +1,5 @@
 import type { ContaIa } from '@broto/tipos'
+import { t, useT } from '../../../comum/i18n'
 import { Etiqueta, quando } from '../../../primitivas/base'
 
 export function mascaraEmail(email: string | null | undefined): string {
@@ -11,35 +12,39 @@ export function mascaraEmail(email: string | null | undefined): string {
 export function detalheDaConta(c: ContaIa): string {
   const tipo =
     c.provedor === 'claude-code'
-      ? 'Conta Claude'
+      ? t('settings.ai.account.claude')
       : c.provedor === 'codex'
         ? c.ultimos4
-          ? 'Codex com chave da OpenAI'
-          : 'Codex com o ChatGPT'
+          ? t('settings.ai.account.codexKey')
+          : t('settings.ai.account.codexChatgpt')
         : c.provedor === 'anthropic'
-          ? 'Chave da Anthropic'
+          ? t('settings.ai.account.anthropicKey')
           : c.provedor === 'openai'
             ? c.enderecoBase
-              ? 'Compatível com OpenAI'
-              : 'Chave da OpenAI'
-            : 'Modelo local'
+              ? t('settings.ai.account.openaiCompatible')
+              : t('settings.ai.account.openaiKey')
+            : t('settings.ai.account.local')
   const onde = c.enderecoBase ? c.enderecoBase.replace(/^https?:\/\//, '').replace(/\/.*$/, '') : ''
   return [tipo, c.plano, mascaraEmail(c.email), onde, c.modelo].filter(Boolean).join(' · ')
 }
 
 export function SeloConta({ conta }: { conta: ContaIa }) {
+  const { t } = useT()
   if (conta.estado === 'limite')
     return (
       <Etiqueta papel="atencao" icone="aviso">
-        Sem limite agora{conta.limiteAte ? `, volta ${quando(conta.limiteAte)}` : ''}
+        {conta.limiteAte
+          ? t('settings.ai.badge.limitUntil', { quando: quando(conta.limiteAte) })
+          : t('settings.ai.badge.limit')}
       </Etiqueta>
     )
   if (conta.estado === 'invalida')
     return (
       <Etiqueta papel="erro" icone="aviso">
-        Acesso recusado
+        {t('settings.ai.badge.refused')}
       </Etiqueta>
     )
-  if (conta.estado === 'desativada') return <Etiqueta papel="neutro">Pausada</Etiqueta>
+  if (conta.estado === 'desativada')
+    return <Etiqueta papel="neutro">{t('settings.ai.badge.paused')}</Etiqueta>
   return null
 }

@@ -1,4 +1,8 @@
 import { ajustes } from './en/ajustes'
+import { ajustesAppsSub } from './en/ajustesAppsSub'
+import { ajustesIa } from './en/ajustesIa'
+import { ajustesMaquinasSub } from './en/ajustesMaquinasSub'
+import { ajustesServidor } from './en/ajustesServidor'
 import { ajustesAdicionaConta } from './en/ajustesAdicionaConta'
 import { ajustesApps } from './en/ajustesApps'
 import { ajustesAutonomia } from './en/ajustesAutonomia'
@@ -74,4 +78,8 @@ export const en = {
   ...primitivas,
   ...reunioes,
   ...trabalho,
+  ...ajustesAppsSub,
+  ...ajustesIa,
+  ...ajustesMaquinasSub,
+  ...ajustesServidor,
 } as const

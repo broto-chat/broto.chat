@@ -26,7 +26,7 @@ export function rotas({ w, cfg, db, avisa, exige }: Contexto) {
   const entradaDe = (c: Context<{ Variables: Vars }>) => {
     const e = logins().entrada(c.req.param('entrada') ?? '')
     if (!e || e.workspaceId !== c.get('workspace').id || e.pessoaId !== c.get('pessoa').id)
-      throw new ErroPedido(404, 'Essa entrada não existe mais. Comece de novo.')
+      throw new ErroPedido(404, 'That sign-in no longer exists. Start again.')
     return e
   }
   const registra = (c: Context<{ Variables: Vars }>, tipo: string, resumo: string, contaId: string) =>
@@ -45,11 +45,12 @@ export function rotas({ w, cfg, db, avisa, exige }: Contexto) {
     const b = await corpo(c, z.object({ contaId: z.string().max(80).optional() }))
     if (b.contaId) {
       const conta = doWs(db.contaIa(b.contaId), ws)
-      if (conta.removidaEm || conta.provedor !== 'codex') throw new ErroPedido(404, 'Não encontrado.')
+      if (conta.removidaEm || conta.provedor !== 'codex') throw new ErroPedido(404, 'Not found.')
     } else if (db.contasIa(ws.id).length >= cfg.MAX_CONTAS_IA)
       throw new ErroPedido(
         409,
-        `Cada espaço pode ter até ${cfg.MAX_CONTAS_IA} contas de IA. Remova alguma antes de adicionar outra.`,
+        'Each space can have up to {max} AI accounts. Remove one before adding another.',
+        { max: cfg.MAX_CONTAS_IA },
       )
     try {
       const e = await logins().comeca(ws.id, c.get('pessoa').id, b.contaId ?? null)
@@ -111,7 +112,7 @@ export function rotas({ w, cfg, db, avisa, exige }: Contexto) {
     exige(c, 'chaves.ia')
     if (codexInstalado(cfg))
       return c.json({ instalado: true, instalando: false, tamanhoMb: TAMANHO_DO_CODEX_MB })
-    if (instalando) throw new ErroPedido(409, 'O Codex já está instalando.')
+    if (instalando) throw new ErroPedido(409, 'Codex is already installing.')
     instalando = true
     try {
       await instalaCodex(cfg.DATA_DIR)
@@ -135,7 +136,7 @@ export function rotas({ w, cfg, db, avisa, exige }: Contexto) {
 
   w.post('/codex/atualiza', async (c) => {
     exige(c, 'chaves.ia')
-    if (atualizando) throw new ErroPedido(409, 'O Codex já está atualizando.')
+    if (atualizando) throw new ErroPedido(409, 'Codex is already updating.')
     atualizando = true
     try {
       return c.json(await versoes().atualiza())

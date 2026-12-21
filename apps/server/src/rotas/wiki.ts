@@ -31,7 +31,7 @@ export function rotas({ w, db, avisa, exige, notasDoEscopo }: Contexto) {
       [b.titulo, b.resumo, b.corpo].filter(Boolean).join('\n'),
       ws.ajustes.cerebro.nuncaGuardar,
     )
-    if (motivos.length) throw new ErroPedido(400, `Não dá para guardar: ${motivos.join('; ')}.`)
+    if (motivos.length) throw new ErroPedido(400, 'Cannot save: {reasons}.', { reasons: motivos.join('; ') })
   }
 
   w.get('/wiki', (c) => c.json(notasDoEscopo(c, db.paginas(c.get('workspace').id))))
@@ -86,7 +86,7 @@ export function rotas({ w, db, avisa, exige, notasDoEscopo }: Contexto) {
               ...quem,
             })
           : db.atualizaPagina(p.id, { proposta: null, revisadaEm: p.revisadaEm, ...quem })
-    } else throw new ErroPedido(409, 'Não há nada para revisar nesta nota.')
+    } else throw new ErroPedido(409, 'There is nothing to review in this note.')
     db.registra({
       workspaceId: ws.id,
       tipo: b.acao === 'aceitar' ? 'cerebro.aceito' : 'cerebro.descartado',
@@ -183,7 +183,8 @@ export function rotas({ w, db, avisa, exige, notasDoEscopo }: Contexto) {
     const ws = c.get('workspace')
     const b = await corpo(c, esquemaPagina)
     const base = b.slug || nomeDeSlug(b.titulo) || 'pagina'
-    if (b.slug && db.paginaPorSlug(ws.id, b.slug)) throw new ErroPedido(409, `Já existe a página ${b.slug}.`)
+    if (b.slug && db.paginaPorSlug(ws.id, b.slug))
+      throw new ErroPedido(409, 'The page {slug} already exists.', { slug: b.slug })
     confereNota(ws, b)
     if (b.setorId) doWs(db.setor(b.setorId), ws)
     const p = db.criaPagina({
@@ -216,9 +217,9 @@ export function rotas({ w, db, avisa, exige, notasDoEscopo }: Contexto) {
     const ws = c.get('workspace')
     const p = doWs(db.pagina(c.req.param('id')), ws)
     const b = await corpo(c, esquemaPagina.partial())
-    if (b.slug !== undefined && !b.slug) throw new ErroPedido(400, 'Endereço inválido.')
+    if (b.slug !== undefined && !b.slug) throw new ErroPedido(400, 'Invalid address.')
     if (b.slug && b.slug !== p.slug && db.paginaPorSlug(ws.id, b.slug))
-      throw new ErroPedido(409, `Já existe a página ${b.slug}.`)
+      throw new ErroPedido(409, 'The page {slug} already exists.', { slug: b.slug })
     confereNota(ws, b)
     if (b.setorId) doWs(db.setor(b.setorId), ws)
     const nova = db.atualizaPagina(p.id, {

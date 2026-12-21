@@ -30,11 +30,11 @@ export function criaUso(db: Banco) {
   const validaOrganizacao = (ws: Workspace, antes: Agente, m: Partial<Agente>) => {
     if (m.setorId) doWs(db.setor(m.setorId), ws)
     if (m.responsavelId && !db.membro(ws.id, m.responsavelId))
-      throw new ErroPedido(400, 'Essa pessoa não está no time.')
+      throw new ErroPedido(400, 'That person is not on the team.')
     if (m.respondeA) {
       doWs(db.agente(m.respondeA), ws)
       if (criaCiclo(antes.id, m.respondeA, db.agentes(ws.id)))
-        throw new ErroPedido(409, 'Assim um agente acabaria respondendo a si mesmo.')
+        throw new ErroPedido(409, 'That would make an agent reply to itself.')
     }
   }
   return { precoDe, donoDe, usoDaPessoa, validaOrganizacao }

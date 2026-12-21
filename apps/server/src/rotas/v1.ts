@@ -14,7 +14,7 @@ export function rotas({ app, db, avisa, motor, ipDe, porTokenIp }: Contexto) {
     const i = token ? db.integracaoDoToken(hashDoToken(token)) : null
     if (!i) {
       porTokenIp.falhou(ipDe(c))
-      throw new ErroPedido(401, 'Token de integração inválido ou revogado.')
+      throw new ErroPedido(401, 'Invalid or revoked integration token.')
     }
     return i
   }
@@ -41,10 +41,11 @@ export function rotas({ app, db, avisa, motor, ipDe, porTokenIp }: Contexto) {
     )
     const alvo = b.canal.replace(/^#/, '').toLowerCase()
     const canal = canaisDa(i).find((x) => x.id === b.canal || x.nome.toLowerCase() === alvo)
-    if (!canal) throw new ErroPedido(403, 'Esta integração não escreve nesse canal.')
+    if (!canal) throw new ErroPedido(403, 'This integration does not write to that channel.')
     if (b.threadId) {
       const raiz = db.mensagem(b.threadId)
-      if (!raiz || raiz.conversaId !== canal.id) throw new ErroPedido(400, 'Essa conversa não é deste canal.')
+      if (!raiz || raiz.conversaId !== canal.id)
+        throw new ErroPedido(400, 'That conversation does not belong to this channel.')
     }
     const m = db.criaMensagem({
       conversaId: canal.id,

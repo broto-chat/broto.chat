@@ -34,9 +34,9 @@ export function rotas({
       if (!m.contaId) continue
       const conta = db.contaIa(m.contaId)
       if (!conta || conta.workspaceId !== ws.id)
-        throw new ErroPedido(400, 'A conta da reserva não existe neste workspace.')
+        throw new ErroPedido(400, 'The fallback account does not exist in this workspace.')
       if (conta.provedor !== m.provedor)
-        throw new ErroPedido(400, 'O provedor da reserva não é o da conta escolhida.')
+        throw new ErroPedido(400, "The fallback provider is not the chosen account's provider.")
     }
   }
 
@@ -44,7 +44,8 @@ export function rotas({
     const ws = c.get('workspace')
     exige(c, 'agentes.criar')
     const b = await corpo(c, esquemaAgente)
-    if (db.agentePorNome(ws.id, b.nome)) throw new ErroPedido(409, `Já existe um agente chamado ${b.nome}.`)
+    if (db.agentePorNome(ws.id, b.nome))
+      throw new ErroPedido(409, 'An agent named {name} already exists.', { name: b.nome })
     if (b.setorId) doWs(db.setor(b.setorId), ws)
     if (b.somenteLocal) validaSomenteLocal(b.provedor, b.reserva, b.modeloReserva)
     validaModeloReserva(b.modeloReserva)
@@ -90,7 +91,7 @@ export function rotas({
   w.get('/agentes/:id', (c) => {
     const ws = c.get('workspace')
     const a = doWs(db.agente(c.req.param('id')), ws)
-    if (!visao(c).ve(a.id)) throw new ErroPedido(404, 'Não encontrado.')
+    if (!visao(c).ve(a.id)) throw new ErroPedido(404, 'Not found.')
     const semana = Date.now() - 7 * 86_400_000
     return c.json({
       agente: a,
@@ -117,7 +118,7 @@ export function rotas({
       mudancas.nome.toLowerCase() !== antes.nome.toLowerCase() &&
       db.agentePorNome(ws.id, mudancas.nome)
     ) {
-      throw new ErroPedido(409, `Já existe um agente chamado ${mudancas.nome}.`)
+      throw new ErroPedido(409, 'An agent named {name} already exists.', { name: mudancas.nome })
     }
     if (mudancas.maquinaId) doWs(db.maquina(mudancas.maquinaId), ws)
     validaOrganizacao(ws, antes, mudancas)
@@ -132,11 +133,11 @@ export function rotas({
       exige(c, 'chaves.ia')
       const conta = db.contaIa(mudancas.contaIaId)
       if (!conta || conta.workspaceId !== ws.id || conta.removidaEm)
-        throw new ErroPedido(400, 'Essa conta de IA não existe neste workspace.')
+        throw new ErroPedido(400, 'That AI account does not exist in this workspace.')
       if (conta.provedor !== final.provedor)
         throw new ErroPedido(
           400,
-          'A conta é de outro provedor. Troque o provedor do agente ou escolha outra conta.',
+          "The account belongs to another provider. Change the agent's provider or pick another account.",
         )
     }
     const a = db.atualizaAgente(antes.id, mudancas) as Agente
@@ -276,7 +277,7 @@ export function rotas({
     const a = doWs(db.agente(c.req.param('id')), ws)
     const alvo = dentro(pastaDoAgente(cfg.DATA_DIR, a.id), c.req.query('caminho') ?? '')
     const conteudo = await readFile(alvo).catch(() => null)
-    if (!conteudo) throw new ErroPedido(404, 'Arquivo não encontrado.')
+    if (!conteudo) throw new ErroPedido(404, 'File not found.')
     return new Response(conteudo, { headers: cabecalhosDeArquivo(alvo, conteudo) })
   })
 }

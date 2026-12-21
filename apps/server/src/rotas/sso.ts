@@ -9,6 +9,7 @@ import { z } from 'zod'
 import { abreSessao, hashSenha, pessoaDoPedido } from '../auth'
 import type { Cifra } from '../cifra'
 import type { Contexto } from '../http/contexto'
+import { tr } from '../http/idioma'
 import { corpo, ErroPedido } from '../http/pedido'
 import { SEGREDO_SSO, workspacesDoDominio } from '../rotasSso'
 import { aleatorio, descobre, dominioDe, Pendentes, pkce, verificaIdToken } from '../sso'
@@ -285,15 +286,18 @@ function rotasSso<E extends Env>({ app, db, cifra, publico, seguro, avisa }: Opc
 
   app.post('/api/sso/:ws/ligar', async (c) => {
     const ws = db.workspace(c.req.param('ws'))
-    if (!ws) return c.json({ erro: 'Workspace não encontrado.' }, 404)
+    if (!ws) return c.json({ erro: tr(c, 'Workspace not found.') }, 404)
     const saml = ws.ajustes.sso.protocolo === 'saml'
-    if (saml ? !samlPronto(ws) : !oidcPronto(ws)) return c.json({ erro: 'SSO não está ligado.' }, 400)
+    if (saml ? !samlPronto(ws) : !oidcPronto(ws)) return c.json({ erro: tr(c, 'SSO is not turned on.') }, 400)
     try {
       const p = quemLiga(c, ws)
       return c.json({ url: saml ? await comecaSaml(c, ws, p.id) : await comecaOidc(c, ws, p.id) })
     } catch (e) {
       if (e instanceof ErroLigar) return c.json({ erro: e.message }, e.status)
-      return c.json({ erro: `Não deu para falar com o provedor: ${(e as Error).message}` }, 502)
+      return c.json(
+        { erro: tr(c, 'Could not reach the provider: {reason}', { reason: (e as Error).message }) },
+        502,
+      )
     }
   })
 
@@ -465,7 +469,7 @@ export function rotas({ w, cfg, db, cifra, relogios, txt, exige, app, seguro, av
     const ws = c.get('workspace')
     const b = await corpo(c, z.object({ dominio: z.string().trim().toLowerCase().max(253) }))
     const x = dominiosDoSso(ws).find((y) => y.dominio === b.dominio)
-    if (!x) throw new ErroPedido(404, 'Esse domínio não está no SSO deste workspace.')
+    if (!x) throw new ErroPedido(404, "That domain is not in this workspace's SSO.")
     if (x.provado) return c.json(x)
     let registros: string[][] = []
     try {
@@ -474,10 +478,11 @@ export function rotas({ w, cfg, db, cifra, relogios, txt, exige, app, seguro, av
     if (!registros.some((partes) => partes.join('') === x.valor))
       throw new ErroPedido(
         400,
-        `Não achei o registro TXT ${x.registro} com ${x.valor}. O DNS pode levar alguns minutos.`,
+        'Could not find the TXT record {record} with {value}. DNS can take a few minutes.',
+        { record: x.registro, value: x.valor },
       )
     if (!db.provaDominioSso(ws.id, x.dominio))
-      throw new ErroPedido(409, 'Outro workspace já provou esse domínio.')
+      throw new ErroPedido(409, 'Another workspace has already proven that domain.')
     db.registra({
       workspaceId: ws.id,
       tipo: 'sso.dominio',

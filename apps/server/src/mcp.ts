@@ -80,14 +80,14 @@ export async function respondeMcp(c: Context, cat: CatalogoMcp | null): Promise<
   if (c.req.method === 'DELETE') return c.body(null, 200)
   if (!cat)
     return c.json(
-      { jsonrpc: '2.0', id: null, error: { code: -32001, message: 'token inválido ou vencido' } },
+      { jsonrpc: '2.0', id: null, error: { code: -32001, message: 'invalid or expired token' } },
       401,
     )
   let corpo: Pedido | Pedido[]
   try {
     corpo = (await c.req.json()) as Pedido | Pedido[]
   } catch {
-    return c.json({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'JSON inválido' } }, 400)
+    return c.json({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'invalid JSON' } }, 400)
   }
   const lista = Array.isArray(corpo) ? corpo : [corpo]
   const responde = async () => {
@@ -122,7 +122,7 @@ export function emFluxo(responde: () => Promise<unknown>, sinal?: AbortSignal, p
         .then((r) => manda(`event: message\ndata: ${JSON.stringify(r)}\n\n`))
         .catch(() =>
           manda(
-            `event: message\ndata: ${JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32603, message: 'erro interno ao responder' } })}\n\n`,
+            `event: message\ndata: ${JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32603, message: 'internal error while replying' } })}\n\n`,
           ),
         )
         .finally(() => {

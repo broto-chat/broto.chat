@@ -155,7 +155,7 @@ export const esquemaAgente = z.object({
         .trim()
         .min(1)
         .max(253)
-        .regex(/^(\*\.)?[a-z0-9.-]+$/i, 'use só o domínio, como github.com'),
+        .regex(/^(\*\.)?[a-z0-9.-]+$/i, 'use only the domain, like github.com'),
     )
     .max(200)
     .nullable()
@@ -173,7 +173,7 @@ export function validaSomenteLocal(
     (reserva && !PROVEDORES_LOCAIS.includes(reserva.provedor)) ||
     modeloReserva.some((m) => !PROVEDORES_LOCAIS.includes(m.provedor))
   ) {
-    throw new ErroPedido(400, 'Agente somente local só pode usar provedor local, também na reserva.')
+    throw new ErroPedido(400, 'A local-only agent can only use a local provider, including as the fallback.')
   }
 }
 
@@ -183,7 +183,7 @@ export function validaModeloReserva(
   const vistos = new Set<string>()
   for (const m of lista ?? []) {
     const k = `${m.contaId ?? ''}|${m.provedor}|${m.modelo}`
-    if (vistos.has(k)) throw new ErroPedido(400, 'Reserva repetida: cada modelo entra uma vez só.')
+    if (vistos.has(k)) throw new ErroPedido(400, 'Duplicate fallback: each model can be listed only once.')
     vistos.add(k)
   }
 }
@@ -195,7 +195,7 @@ export const esquemaHabilidade = z.object({
     .min(1)
     .max(60)
     .transform((n) => nomeDeHabilidade(n))
-    .refine((n) => n.length > 0, 'nome inválido'),
+    .refine((n) => n.length > 0, 'invalid name'),
   titulo: z.string().trim().min(1).max(120),
   descricao: z.string().trim().max(300).default(''),
   instrucao: z.string().trim().min(1).max(20_000),

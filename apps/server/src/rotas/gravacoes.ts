@@ -12,7 +12,7 @@ export function rotas({ w, cfg, db, avisa }: Contexto) {
     try {
       host = new URL(cfg.PUBLIC_URL).hostname
     } catch {}
-    if (!laco(host)) throw new ErroPedido(403, 'Gravar uma tarefa só vale no servidor desta máquina.')
+    if (!laco(host)) throw new ErroPedido(403, "Recording a task only works on this machine's server.")
   }
 
   const esquemaGravacao = z.object({
@@ -34,7 +34,7 @@ export function rotas({ w, cfg, db, avisa }: Contexto) {
   const gravacaoDaPessoa = (c: Context, id: string) => {
     const g = db.gravacao(id)
     if (!g || g.workspaceId !== c.get('workspace').id || g.pessoaId !== c.get('pessoa').id)
-      throw new ErroPedido(404, 'Gravação não encontrada (ela some sozinha em 24 horas).')
+      throw new ErroPedido(404, 'Recording not found (it disappears on its own after 24 hours).')
     return g
   }
 
@@ -78,7 +78,7 @@ export function rotas({ w, cfg, db, avisa }: Contexto) {
       }),
     )
     if (db.habilidadePorNome(ws.id, b.nome, true))
-      throw new ErroPedido(409, `Já existe a habilidade /${b.nome}.`)
+      throw new ErroPedido(409, 'The skill /{name} already exists.', { name: b.nome })
     const h = db.aprovaGravacao(g.id, {
       nome: b.nome,
       titulo: redige(b.titulo ?? g.titulo),

@@ -7,13 +7,13 @@ export function rotas({ w, db, avisa, motor, visao, exige }: Contexto) {
     const a = doWs(db.agente(c.req.param('id')), c.get('workspace'))
     exige(c, 'agentes.editar')
     const r = await motor.curaMemoria(a.id, true)
-    if (!r) throw new ErroPedido(400, `A memória de ${a.nome} está desligada em Acesso.`)
+    if (!r) throw new ErroPedido(400, "{agent}'s memory is turned off in Access.", { agent: a.nome })
     return c.json(r)
   })
 
   w.get('/agentes/:id/memorias', (c) => {
     const a = doWs(db.agente(c.req.param('id')), c.get('workspace'))
-    if (!visao(c).ve(a.id)) throw new ErroPedido(404, 'Não encontrado.')
+    if (!visao(c).ve(a.id)) throw new ErroPedido(404, 'Not found.')
     return c.json(db.memorias(a.id))
   })
 

@@ -34,7 +34,7 @@ export function rotas({ w, db, avisa, ganchosGestao, permissoes, visao, doEscopo
   w.post('/mudancas/:id/desfazer', (c) => {
     const ws = c.get('workspace')
     const m = db.mudanca(c.req.param('id'))
-    if (!m || m.workspaceId !== ws.id) throw new ErroPedido(404, 'Mudança não encontrada.')
+    if (!m || m.workspaceId !== ws.id) throw new ErroPedido(404, 'Change not found.')
     const precisa = permissaoParaDesfazer(m)
     const cuida = m.alvoTipo === 'agente' && db.agente(m.alvoId)?.responsavelId === c.get('pessoa').id
     if (!permissoes(c).has(precisa) && !cuida) exige(c, precisa)
@@ -42,12 +42,12 @@ export function rotas({ w, db, avisa, ganchosGestao, permissoes, visao, doEscopo
     try {
       confereDesfazer(db, ws, m, c.get('pessoa').id)
     } catch (erro) {
-      throw new ErroPedido(403, `${(erro as Error).message}.`)
+      throw new ErroPedido(403, '{reason}.', { reason: (erro as Error).message })
     }
     try {
       return c.json(desfaz(db, m.id, c.get('pessoa').id, (a) => avisa(ws.id, a), ganchosGestao))
     } catch (erro) {
-      throw new ErroPedido(409, `${(erro as Error).message}.`)
+      throw new ErroPedido(409, '{reason}.', { reason: (erro as Error).message })
     }
   })
 
@@ -60,13 +60,13 @@ export function rotas({ w, db, avisa, ganchosGestao, permissoes, visao, doEscopo
   w.post('/propostas/:id/aplicar', (c) => {
     const ws = c.get('workspace')
     const p = db.proposta(c.req.param('id'))
-    if (!p || p.workspaceId !== ws.id) throw new ErroPedido(404, 'Proposta não encontrada.')
-    if (p.estado !== 'aberta') throw new ErroPedido(409, 'Esta proposta já foi decidida.')
+    if (!p || p.workspaceId !== ws.id) throw new ErroPedido(404, 'Proposal not found.')
+    if (p.estado !== 'aberta') throw new ErroPedido(409, 'This proposal has already been decided.')
     const pessoa = c.get('pessoa')
     try {
       for (const item of p.itens) confereItem(db, ws, item, pessoa.id)
     } catch (erro) {
-      throw new ErroPedido(403, `Não dá para aplicar: ${(erro as Error).message}.`)
+      throw new ErroPedido(403, 'Cannot apply: {reason}.', { reason: (erro as Error).message })
     }
     const avisos: Aviso[] = []
     const depois: (() => void)[] = []
@@ -93,7 +93,7 @@ export function rotas({ w, db, avisa, ganchosGestao, permissoes, visao, doEscopo
         }
       })
     } catch (erro) {
-      throw new ErroPedido(409, `Não deu para aplicar: ${(erro as Error).message}.`)
+      throw new ErroPedido(409, 'Could not apply: {reason}.', { reason: (erro as Error).message })
     }
     for (const f of depois) f()
     for (const a of avisos) avisa(ws.id, a)
@@ -105,9 +105,9 @@ export function rotas({ w, db, avisa, ganchosGestao, permissoes, visao, doEscopo
   w.post('/propostas/:id/recusar', (c) => {
     const ws = c.get('workspace')
     const p = db.proposta(c.req.param('id'))
-    if (!p || p.workspaceId !== ws.id) throw new ErroPedido(404, 'Proposta não encontrada.')
+    if (!p || p.workspaceId !== ws.id) throw new ErroPedido(404, 'Proposal not found.')
     if (!db.decideProposta(p.id, 'recusada', c.get('pessoa').id))
-      throw new ErroPedido(409, 'Esta proposta já foi decidida.')
+      throw new ErroPedido(409, 'This proposal has already been decided.')
     db.registra({
       workspaceId: ws.id,
       tipo: 'gestao.proposta_recusada',

@@ -27,7 +27,7 @@ export function rotas({
 }: Contexto) {
   w.get('/previa', async (c) => {
     const url = c.req.query('url') ?? ''
-    if (url.length > 2000) throw new ErroPedido(400, 'Endereço longo demais.')
+    if (url.length > 2000) throw new ErroPedido(400, 'Address too long.')
     const previa = await previas.previa(url)
     c.header('cache-control', 'private, max-age=3600')
     return c.json({ previa })
@@ -86,13 +86,13 @@ export function rotas({
               .max(60)
               .refine(
                 simboloDeWorkspaceValido,
-                'escolha uma forma e uma cor da lista (o Broto é só para pessoas)',
+                'pick a shape and a color from the list (the Broto is for people only)',
               )
               .nullable(),
             logo: z
               .string()
-              .max(200_000, 'a logo precisa ter menos de 150 KB')
-              .regex(/^data:image\/(png|jpeg|webp);base64,/, 'use uma imagem PNG, JPEG ou WebP')
+              .max(200_000, 'the logo must be smaller than 150 KB')
+              .regex(/^data:image\/(png|jpeg|webp);base64,/, 'use a PNG, JPEG or WebP image')
               .nullable(),
             principalId: z.string().nullable(),
             maquinaPadraoId: z.string().nullable(),
@@ -153,7 +153,7 @@ export function rotas({
               } catch {
                 return false
               }
-            }, 'fuso horário inválido'),
+            }, 'invalid time zone'),
           })
           .partial()
           .optional(),
@@ -225,9 +225,9 @@ export function rotas({
 
   w.delete('/', async (c) => {
     const ws = c.get('workspace')
-    if (c.get('cargo') !== 'dono') throw new ErroPedido(403, 'Só quem é dono apaga o workspace.')
+    if (c.get('cargo') !== 'dono') throw new ErroPedido(403, 'Only an owner can delete the workspace.')
     const b = await corpo(c, z.object({ confirma: z.string() }))
-    if (b.confirma.trim() !== ws.nome) throw new ErroPedido(400, 'Digite o nome do workspace para confirmar.')
+    if (b.confirma.trim() !== ws.nome) throw new ErroPedido(400, 'Type the workspace name to confirm.')
     for (const e of db.execucoes(ws.id, { estados: ['na_fila', 'rodando', 'esperando'], limite: 500 }))
       motor.para(e.id)
     db.apagaWorkspace(ws.id)

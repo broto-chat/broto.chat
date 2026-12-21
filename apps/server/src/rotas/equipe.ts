@@ -68,7 +68,7 @@ export function rotas({
     exige(c, 'equipe.organizar')
     const b = await corpo(c, esquemaSetor.extend({ agentes: z.array(z.string()).max(500).default([]) }))
     if (db.setores(ws.id).some((s) => s.nome.toLowerCase() === b.nome.toLowerCase()))
-      throw new ErroPedido(409, `Já existe o setor ${b.nome}.`)
+      throw new ErroPedido(409, 'The department {name} already exists.', { name: b.nome })
     const s = db.criaSetor(ws.id, {
       nome: b.nome,
       cor: b.cor,
@@ -111,10 +111,10 @@ export function rotas({
       b.nome.toLowerCase() !== s.nome.toLowerCase() &&
       db.setores(ws.id).some((x) => x.nome.toLowerCase() === b.nome?.toLowerCase())
     )
-      throw new ErroPedido(409, `Já existe o setor ${b.nome}.`)
+      throw new ErroPedido(409, 'The department {name} already exists.', { name: b.nome })
     for (const k of ['responsavelId', 'substitutoId'] as const) {
       const id = b[k]
-      if (id && !db.membro(ws.id, id)) throw new ErroPedido(400, 'Essa pessoa não está no time.')
+      if (id && !db.membro(ws.id, id)) throw new ErroPedido(400, 'That person is not on the team.')
     }
     if (b.supervisorId) doWs(db.agente(b.supervisorId), ws)
     const novo = db.atualizaSetor(s.id, b) as Setor
@@ -259,7 +259,9 @@ export function rotas({
     const falta = novas.filter((p) => !antes.includes(p) && !meus.has(p))
     if (falta.length) {
       const nomes = falta.map((p) => PERMISSOES.find((x) => x.id === p)?.titulo.toLowerCase()).join(', ')
-      throw new ErroPedido(403, `Você não pode dar o que não tem: ${nomes}.`)
+      throw new ErroPedido(403, 'You cannot grant what you do not have: {permissions}.', {
+        permissions: nomes,
+      })
     }
   }
 
@@ -271,7 +273,7 @@ export function rotas({
       ['dono', 'admin', 'membro', 'todos'].includes(b.nome.toLowerCase()) ||
       db.cargosTime(ws.id).some((x) => x.nome.toLowerCase() === b.nome.toLowerCase())
     )
-      throw new ErroPedido(409, `Já existe o cargo ${b.nome}.`)
+      throw new ErroPedido(409, 'The role {name} already exists.', { name: b.nome })
     exigeDarPermissoes(c, b.permissoes)
     const ct = db.criaCargoTime(ws.id, b)
     registraMudancaDaTela(c, {
@@ -304,7 +306,7 @@ export function rotas({
       b.nome.toLowerCase() !== ct.nome.toLowerCase() &&
       db.cargosTime(ws.id).some((x) => x.nome.toLowerCase() === b.nome?.toLowerCase())
     )
-      throw new ErroPedido(409, `Já existe o cargo ${b.nome}.`)
+      throw new ErroPedido(409, 'The role {name} already exists.', { name: b.nome })
     if (b.permissoes) exigeDarPermissoes(c, b.permissoes, ct.permissoes)
     const novo = db.atualizaCargoTime(ct.id, b) as CargoTime
     registraMudancaDaTela(c, {
@@ -396,7 +398,7 @@ export function rotas({
     const a = doWs(db.agente(b.agenteId), ws)
     const perms = permissoes(c)
     if (!gerenciaAgente(c.get('pessoa').id, a, perms) && !perms.has('canais.gerenciar'))
-      throw new ErroPedido(403, `Só quem cuida de ${a.nome} muda os canais dele.`)
+      throw new ErroPedido(403, 'Only whoever manages {agent} can change its channels.', { agent: a.nome })
     const de = b.de ? doWs(db.conversa(b.de), ws) : null
     const para = b.para ? doWs(db.conversa(b.para), ws) : null
     if (para) {

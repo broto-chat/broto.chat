@@ -20,7 +20,7 @@ export function rotas({ w, db, cifra, avisa, motor, apps, leitor, permissoes, vi
     const ws = c.get('workspace')
     const d = doWs(db.delegacao(c.req.param('id')), ws)
     exige(c, 'agentes.editar')
-    if (!DELEGACAO_ABERTA.includes(d.estado)) throw new ErroPedido(409, 'Esse pedido já terminou.')
+    if (!DELEGACAO_ABERTA.includes(d.estado)) throw new ErroPedido(409, 'That request has already finished.')
     if (d.execucaoId) motor.para(d.execucaoId)
     const x = db.delegacao(d.id)
     if (x && DELEGACAO_ABERTA.includes(x.estado)) {
@@ -47,7 +47,7 @@ export function rotas({ w, db, cifra, avisa, motor, apps, leitor, permissoes, vi
     const ap = doWs(db.aprovacao(c.req.param('id')), ws)
     const dono = db.agente(ap.agenteId)
     if (dono && !podeAprovar(c.get('pessoa').id, dono, db.setores(ws.id), permissoes(c)))
-      throw new ErroPedido(403, `Quem decide os pedidos de ${dono.nome} é quem cuida dele.`)
+      throw new ErroPedido(403, 'Whoever manages {agent} decides its requests.', { agent: dono.nome })
     const b = await corpo(
       c,
       z.object({
@@ -64,35 +64,35 @@ export function rotas({ w, db, cifra, avisa, motor, apps, leitor, permissoes, vi
       }),
     )
     if (b.onde === 'notch' && b.decisao === 'aprovada' && aprovaSoNoApp(ap))
-      throw new ErroPedido(403, 'Esse pedido só se aprova no app.')
+      throw new ErroPedido(403, 'That request can only be approved in the app.')
     if (b.versao && ap.estado === 'pendente' && b.versao !== ap.versao) {
       motor.decide(ap.id, b.decisao, c.get('pessoa').id, b.onde, { metodo: b.metodo, versao: b.versao })
-      throw new ErroPedido(409, 'Esse pedido mudou. Abra de novo para decidir.')
+      throw new ErroPedido(409, 'That request changed. Open it again to decide.')
     }
     if (ap.ferramenta === 'perguntar' && b.decisao === 'aprovada') {
-      if (ap.estado !== 'pendente') throw new ErroPedido(409, 'Essa pergunta já foi respondida.')
-      if (!b.resposta) throw new ErroPedido(400, 'Escolha uma opção ou escreva a resposta.')
+      if (ap.estado !== 'pendente') throw new ErroPedido(409, 'That question has already been answered.')
+      if (!b.resposta) throw new ErroPedido(400, 'Pick an option or write the answer.')
       const args = ap.argumentos as { opcoes?: unknown; outra?: unknown }
       const opcoes = Array.isArray(args.opcoes) ? args.opcoes.map(String) : []
       if (args.outra === false && !opcoes.includes(b.resposta))
-        throw new ErroPedido(400, 'Escolha uma das opções.')
+        throw new ErroPedido(400, 'Pick one of the options.')
       db.respondeAprovacao(ap.id, b.resposta)
     }
     if (ap.ferramenta === 'pedir_ajuda_na_tela' && b.decisao === 'aprovada') {
-      if (ap.estado !== 'pendente') throw new ErroPedido(409, 'Esse pedido já foi respondido.')
+      if (ap.estado !== 'pendente') throw new ErroPedido(409, 'That request has already been answered.')
       db.respondeAprovacao(ap.id, b.resposta ?? 'feito')
     }
     if (ap.ferramenta === 'cofre_pedir' && b.decisao === 'aprovada') {
-      if (ap.estado !== 'pendente') throw new ErroPedido(409, 'Essa aprovação já foi decidida.')
-      if (!b.valor) throw new ErroPedido(400, 'Digite o valor para guardar.')
+      if (ap.estado !== 'pendente') throw new ErroPedido(409, 'That approval has already been decided.')
+      if (!b.valor) throw new ErroPedido(400, 'Type the value to save.')
       const args = ap.argumentos as { tipo?: string; nome?: string; site?: string; motivo?: string }
       const tipo = args.tipo === 'login' ? 'login' : 'chave'
       const nome = String(args.nome ?? '').trim()
-      if (!nome) throw new ErroPedido(400, 'O pedido veio sem nome.')
+      if (!nome) throw new ErroPedido(400, 'The request came without a name.')
       const valorCifrado = await cifra.cifra(b.valor)
       if (db.aprovacao(ap.id)?.estado !== 'pendente') {
         motor.decide(ap.id, b.decisao, c.get('pessoa').id, b.onde, { metodo: b.metodo, versao: b.versao })
-        throw new ErroPedido(409, 'Essa aprovação já foi decidida.')
+        throw new ErroPedido(409, 'That approval has already been decided.')
       }
       const existe = db.itemCofrePorNome(ws.id, nome)
       const it = existe
@@ -140,7 +140,7 @@ export function rotas({ w, db, cifra, avisa, motor, apps, leitor, permissoes, vi
       if (e instanceof ErroDecisao) throw new ErroPedido(400, e.message)
       throw e
     }
-    if (!feita) throw new ErroPedido(409, 'Essa aprovação já foi decidida.')
+    if (!feita) throw new ErroPedido(409, 'That approval has already been decided.')
     if (b.trabalho && b.decisao === 'aprovada' && ap.liberavel) {
       motor.trabalhoLiberado.add(ap.execucaoId)
       for (const x of db.aprovacoes(ws.id, 'pendente')) {

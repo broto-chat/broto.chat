@@ -17,6 +17,7 @@ import type { Context } from 'hono'
 import { z } from 'zod'
 import type { Contexto } from '../http/contexto'
 import { comDescricao } from '../http/esquemas'
+import { tr } from '../http/idioma'
 import { corpo, ErroPedido, type Vars } from '../http/pedido'
 import { type EstadoVersao, montaSaude, type UltimaCopia } from '../saude'
 
@@ -176,7 +177,7 @@ export function rotas({
     const agora = Date.now()
     const eventos = db.eventos(ws.id, 1000, { tipo: 'contrato.verificado', desde: agora - 30 * 86_400_000 })
     const doRepo = eventos.filter((e) => e.dados.repositorio === repo)
-    if (!doRepo.length) return c.json({ erro: 'projeto sem verificações neste time' }, 404)
+    if (!doRepo.length) return c.json({ erro: tr(c, 'project without checks on this team') }, 404)
     const chave = `${ws.id}:${repo}`
     const guardado = cacheLaco.get(chave)
     if (guardado && agora - guardado.em < 5 * 60_000) return c.json(guardado.r)
@@ -268,7 +269,7 @@ export function rotas({
 
   w.get('/resumo', (c) => {
     const d = dispositivoDe.safeParse(c.req.query('dispositivo'))
-    if (!d.success) throw new ErroPedido(400, 'Dispositivo inválido.')
+    if (!d.success) throw new ErroPedido(400, 'Invalid device.')
     return c.json(resumoDe(c, d.data))
   })
 

@@ -15,7 +15,7 @@ export function rotas({ w, db, avisa, buscaGithub, tokenGithub }: Contexto) {
     const b = await corpo(c, esquemaHabilidade)
     if (b.agenteId) doWs(db.agente(b.agenteId), ws)
     if (db.habilidadePorNome(ws.id, b.nome, true))
-      throw new ErroPedido(409, `Já existe a habilidade /${b.nome}.`)
+      throw new ErroPedido(409, 'The skill /{name} already exists.', { name: b.nome })
     const h = db.criaHabilidade({ workspaceId: ws.id, ...b })
     avisa(ws.id, { tipo: 'habilidade', habilidade: h })
     return c.json(h, 201)
@@ -26,7 +26,7 @@ export function rotas({ w, db, avisa, buscaGithub, tokenGithub }: Contexto) {
     const h = doWs(db.habilidade(c.req.param('id')), ws)
     const b = await corpo(c, esquemaHabilidade.partial())
     if (b.nome && b.nome !== h.nome && db.habilidadePorNome(ws.id, b.nome, true))
-      throw new ErroPedido(409, `Já existe a habilidade /${b.nome}.`)
+      throw new ErroPedido(409, 'The skill /{name} already exists.', { name: b.nome })
     const enviado = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
     const mudancas = Object.fromEntries(Object.entries(b).filter(([k]) => k in enviado))
     const nova = db.atualizaHabilidade(h.id, mudancas)
@@ -52,10 +52,11 @@ export function rotas({ w, db, avisa, buscaGithub, tokenGithub }: Contexto) {
     try {
       lida = deSkillMd(b.texto)
     } catch (erro) {
-      throw new ErroPedido(400, `Não deu para ler a skill: ${(erro as Error).message}.`)
+      throw new ErroPedido(400, 'Could not read the skill: {reason}.', { reason: (erro as Error).message })
     }
     const nome = nomeDeHabilidade(lida.nome)
-    if (db.habilidadePorNome(ws.id, nome, true)) throw new ErroPedido(409, `Já existe a habilidade /${nome}.`)
+    if (db.habilidadePorNome(ws.id, nome, true))
+      throw new ErroPedido(409, 'The skill /{name} already exists.', { name: nome })
     const h = db.criaHabilidade({ workspaceId: ws.id, ...lida, nome, agenteId: b.agenteId })
     avisa(ws.id, { tipo: 'habilidade', habilidade: h })
     return c.json(h, 201)
@@ -66,7 +67,7 @@ export function rotas({ w, db, avisa, buscaGithub, tokenGithub }: Contexto) {
     if (!link)
       throw new ErroPedido(
         400,
-        'Cole o link de um repositório, pasta ou SKILL.md do GitHub (github.com/dono/repo).',
+        'Paste the link to a GitHub repository, folder or SKILL.md (github.com/owner/repo).',
       )
     return link
   }
@@ -79,7 +80,7 @@ export function rotas({ w, db, avisa, buscaGithub, tokenGithub }: Contexto) {
       )
     } catch (erro) {
       if (erro instanceof ErroPedido) throw erro
-      throw new ErroPedido(502, `Não deu para ler o GitHub: ${(erro as Error).message}.`)
+      throw new ErroPedido(502, 'Could not read GitHub: {reason}.', { reason: (erro as Error).message })
     }
   }
   const esquemaLinkSkills = z.object({ url: z.string().trim().min(1).max(500) })
@@ -157,7 +158,7 @@ export function rotas({ w, db, avisa, buscaGithub, tokenGithub }: Contexto) {
   w.post('/habilidades/:id/ativar', (c) => {
     const ws = c.get('workspace')
     const h = doWs(db.habilidade(c.req.param('id')), ws)
-    if (h.estado !== 'proposta') throw new ErroPedido(409, 'Esta habilidade já está ativa.')
+    if (h.estado !== 'proposta') throw new ErroPedido(409, 'This skill is already active.')
     const nova = db.ativaHabilidade(h.id)
     db.registra({
       workspaceId: ws.id,

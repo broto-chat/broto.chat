@@ -17,7 +17,8 @@ export function rotas({ w, cfg, db, avisa, exige }: Contexto) {
   })
   const canaisValidos = (ws: Id, ids: string[]) => {
     const meus = new Set(db.canais(ws).map((x) => x.id))
-    if (ids.some((x) => !meus.has(x))) throw new ErroPedido(400, 'Um dos canais não é deste workspace.')
+    if (ids.some((x) => !meus.has(x)))
+      throw new ErroPedido(400, 'One of the channels does not belong to this workspace.')
     return [...new Set(ids)]
   }
 
@@ -25,7 +26,8 @@ export function rotas({ w, cfg, db, avisa, exige }: Contexto) {
     exige(c, 'apps.conectar')
     const ws = c.get('workspace')
     const b = await corpo(c, esquemaIntegracao)
-    if (db.integracoes(ws.id).length >= 50) throw new ErroPedido(409, 'Chegou ao teto de 50 integrações.')
+    if (db.integracoes(ws.id).length >= 50)
+      throw new ErroPedido(409, 'You reached the limit of 50 integrations.')
     const token = `brti_${Buffer.from(crypto.getRandomValues(new Uint8Array(24))).toString('base64url')}`
     const i = db.criaIntegracao(
       {
@@ -54,7 +56,7 @@ export function rotas({ w, cfg, db, avisa, exige }: Contexto) {
     exige(c, 'apps.conectar')
     const ws = c.get('workspace')
     const i = doWs(db.integracao(c.req.param('id')), ws)
-    if (i.revogadaEm) throw new ErroPedido(404, 'Não encontrado.')
+    if (i.revogadaEm) throw new ErroPedido(404, 'Not found.')
     const b = await corpo(c, esquemaIntegracao.partial())
     const nova = db.atualizaIntegracao(i.id, {
       ...(b.nome ? { nome: b.nome } : {}),

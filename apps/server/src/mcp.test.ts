@@ -186,6 +186,6 @@ describe('MCP em fluxo', () => {
     const r = emFluxo(() => Promise.reject(new Error('senha-do-banco-123')), undefined, 1000)
     const texto = await new Response(r.body).text()
     expect(texto).not.toContain('senha-do-banco-123')
-    expect(texto).toContain('erro interno ao responder')
+    expect(texto).toContain('internal error while replying')
   })
 })

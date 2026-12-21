@@ -132,7 +132,7 @@ describe('esqueci a senha, para quem só entrava por SSO (#710)', () => {
     // uso único
     const deNovo = await pede('/api/conta/redefinir', { token, senha: 'outra-senha-boa' })
     expect(deNovo.status).toBe(400)
-    expect(deNovo.dados.erro).toContain('venceu ou já foi usado')
+    expect(deNovo.dados.erro).toContain('expired or was already used')
   }, 30_000)
 
   test('e-mail sem conta recebe a mesma resposta e nenhum e-mail', async () => {

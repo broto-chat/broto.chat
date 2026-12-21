@@ -92,6 +92,12 @@ export async function encerraOrfaos(): Promise<number> {
   return pids.length
 }
 
+let limpeza: Promise<number> | null = null
+export const limpaOrfaos = () => {
+  limpeza ??= encerraOrfaos()
+  return limpeza
+}
+
 let servidor: ChildProcess | null = null
 let porta = 0
 let saindo = false
@@ -185,6 +191,7 @@ async function segredoMestre(): Promise<string | undefined> {
 }
 
 export async function ligaServidor(aoCair: (erro: string) => void): Promise<string> {
+  await limpaOrfaos()
   saindo = false
   mkdirSync(dados, { recursive: true })
   mkdirSync(registros, { recursive: true })

@@ -77,7 +77,6 @@ import {
   dados,
   defineEnderecoTailscale,
   ehBroto,
-  encerraOrfaos,
   endereco,
   enderecoPublico,
   ligaServidor,
@@ -1054,9 +1053,6 @@ app.whenReady().then(async () => {
   screen.on('display-added', telasMudaram)
   screen.on('display-removed', telasMudaram)
   atualiza.confereAoAbrir()
-  const encerrados = await encerraOrfaos()
-  if (encerrados)
-    registra({ tipo: 'app', texto: `Encerrei ${encerrados} processos que ficaram de uma abertura anterior` })
   app.setAboutPanelOptions({
     applicationName: NOME,
     applicationVersion: app.getVersion(),

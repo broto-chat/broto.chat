@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { createInterface } from 'node:readline'
 import { app, desktopCapturer, Notification, powerSaveBlocker, shell, systemPreferences } from 'electron'
 import { config, decifra, type MaquinaDoApp, salva } from '../config/config'
-import { anota, pathDoTerminal, programa, tira } from '../servidor/servidorLocal'
+import { anota, limpaOrfaos, pathDoTerminal, programa, tira } from '../servidor/servidorLocal'
 
 export type EstadoPermissao = 'sim' | 'nao' | 'talvez'
 
@@ -280,6 +280,7 @@ export function desligaConector(m: Pick<MaquinaDoApp, 'servidor' | 'workspaceId'
 export const conectorLigado = (m: MaquinaDoApp) => conectores.has(chave(m))
 
 export async function ligaMaquinasSalvas() {
+  await limpaOrfaos()
   for (const m of config().maquinas) if (m.ligada) await ligaConector(m).catch(() => {})
 }
 

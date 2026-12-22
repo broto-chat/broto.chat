@@ -20,9 +20,8 @@ import { AutonomiaSecao } from './AutonomiaSecao'
 import { useAjustaWorkspace } from './ajustaWorkspace'
 import { AppsSecao } from './apps/Hub'
 import { CargosSecao } from './Cargos'
-import { ClaudeSecao } from './ClaudeSecao'
 import { ComputadorSecao, ponteDoApp } from './Computador'
-import { ContaSecao, fotoPequena, NotificacoesSecao, WorkspaceSecao } from './Conta'
+import { AparenciaSecao, ContaSecao, fotoPequena, NotificacoesSecao, WorkspaceSecao } from './Conta'
 import { HistoricoSecao } from './HistoricoSecao'
 import { IaSecao } from './ia/IaEUso'
 import { buscaAjustes } from './indiceDeAjustes'
@@ -42,28 +41,26 @@ const GRUPOS: { titulo?: Chave; itens: [string, Chave, string][] }[] = [
     titulo: 'settings.nav.you',
     itens: [
       ['conta', 'settings.nav.account', 'usuario'],
+      ['aparencia', 'settings.nav.appearance', 'olho'],
       ['notificacoes', 'settings.nav.notifications', 'sino'],
-      ['claude', 'settings.nav.claude', 'ia'],
     ],
   },
   {
-    titulo: 'settings.nav.workspace',
+    titulo: 'settings.nav.team',
     itens: [
       ['inicio', 'settings.nav.overview', 'inicio'],
-      ['geral', 'settings.nav.identity', 'grade'],
+      ['workspace', 'settings.nav.workspace', 'grade'],
       ['pessoas', 'settings.nav.people', 'pessoas'],
       ['cargos', 'settings.nav.roles', 'escudo'],
       ['sso', 'settings.nav.sso', 'cadeado'],
       ['historico', 'settings.nav.history', 'desfazer'],
       ['auditoria', 'settings.nav.audit', 'historico'],
-      ['workspace', 'settings.nav.data', 'download'],
     ],
   },
   {
     titulo: 'settings.nav.agents',
     itens: [
-      ['agentes', 'settings.nav.agentDefaults', 'bot'],
-      ['autonomia', 'settings.nav.autonomy', 'escudo'],
+      ['comportamento', 'settings.nav.behavior', 'bot'],
       ['ia', 'settings.nav.ai', 'ia'],
       ['apps', 'settings.nav.apps', 'tomada'],
       ['maquinas', 'settings.nav.machines', 'computador'],
@@ -74,6 +71,15 @@ const GRUPOS: { titulo?: Chave; itens: [string, Chave, string][] }[] = [
 ]
 
 const PRECISA = PERMISSAO_DA_SECAO
+
+const ANTIGAS: Record<string, [string, string?]> = {
+  geral: ['workspace'],
+  claude: ['ia', 'claude'],
+  agentes: ['comportamento'],
+  autonomia: ['comportamento', 'autonomia'],
+  provedores: ['ia'],
+  contas: ['ia'],
+}
 
 function SemAcesso() {
   const { t } = useT()
@@ -86,9 +92,9 @@ function SemAcesso() {
 }
 
 export function Ajustes({
-  secao,
+  secao: pedida,
   raiz = false,
-  sub,
+  sub: subPedida,
   id,
 }: {
   secao: string
@@ -97,6 +103,7 @@ export function Ajustes({
   id?: string | undefined
 }) {
   const { t } = useT()
+  const [secao, sub = subPedida]: [string, string?] = ANTIGAS[pedida] ?? [pedida]
   const ws = useEstado((e) => e.ws) as string
   const perms = useEstado((e) => e.painel?.permissoes) ?? []
   const pode = (k: string) => !PRECISA[k] || perms.includes(PRECISA[k] as Permissao)
@@ -170,14 +177,18 @@ export function Ajustes({
         {!pode(secao) || (secao === 'ia' && sub === 'uso' && !pode('ia/uso')) ? null : (
           <>
             {secao === 'conta' && <ContaSecao />}
+            {secao === 'aparencia' && <AparenciaSecao />}
             {secao === 'notificacoes' && <NotificacoesSecao />}
-            {secao === 'claude' && <ClaudeSecao />}
             {secao === 'inicio' && <VisaoGeral />}
             {secao === 'onde' && <OndeRoda />}
-            {secao === 'geral' && <Geral />}
-            {secao === 'agentes' && <PadroesDosAgentes />}
-            {secao === 'autonomia' && <AutonomiaSecao />}
-            {(secao === 'ia' || secao === 'provedores' || secao === 'contas') && <IaSecao sub={sub} />}
+            {secao === 'workspace' && (
+              <>
+                <Geral />
+                <WorkspaceSecao />
+              </>
+            )}
+            {secao === 'comportamento' && (sub === 'autonomia' ? <AutonomiaSecao /> : <PadroesDosAgentes />)}
+            {secao === 'ia' && <IaSecao sub={sub} />}
             {secao === 'apps' && <AppsSecao sub={sub} id={id} />}
             {secao === 'github' && <AppsSecao sub="github" />}
             {secao === 'maquinas' && <MaquinasSecao />}
@@ -189,7 +200,6 @@ export function Ajustes({
             {secao === 'sso' && <SsoSecao />}
             {secao === 'historico' && <HistoricoSecao />}
             {secao === 'auditoria' && <Auditoria />}
-            {secao === 'workspace' && <WorkspaceSecao />}
             {secao === 'computador' && <ComputadorSecao />}
             {secao === 'servidor' && <ServidorSecao />}
           </>
@@ -285,7 +295,7 @@ function Geral() {
       {!pode && <p className="aviso-linha atencao">{t('settings.identity.noPermission')}</p>}
       {erro && <p className="erro-texto">{erro}</p>}
       <section className="grupo-ajustes">
-        <h3>{t('settings.identity.title')}</h3>
+        <h3>{t('settings.identity.section')}</h3>
         <div className="lista-ajustes">
           <Linha titulo={t('settings.identity.name.title')} texto={t('settings.identity.name.hint')}>
             <form

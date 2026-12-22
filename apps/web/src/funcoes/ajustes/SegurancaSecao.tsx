@@ -8,7 +8,7 @@ import { useIntervalo } from '../../ganchos/tempo'
 import { Botao, Etiqueta, Interruptor, quando } from '../../primitivas/base'
 import { Icone } from '../../primitivas/Icone'
 import { Linha } from '../../primitivas/Linha'
-import { Aparencia, atualizaPessoa, IrParaOCelular } from './Conta'
+import { atualizaPessoa, IrParaOCelular } from './Conta'
 import {
   avisoTokens,
   esperaDoErro,
@@ -394,7 +394,6 @@ export function Sessoes() {
   return (
     <>
       <IrParaOCelular />
-      <Aparencia />
       <section className="grupo-ajustes">
         <h3>{t('settings.security.open')}</h3>
         <div className="lista-ajustes">{navegadores.map(linha)}</div>

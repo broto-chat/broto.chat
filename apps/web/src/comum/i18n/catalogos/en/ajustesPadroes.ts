@@ -1,5 +1,5 @@
 export const ajustesPadroes = {
-  'settings.agentDefaults.title': 'Agent defaults',
+  'settings.agentDefaults.title': 'Behavior',
   'settings.agentDefaults.hint':
     'What applies to every agent in this workspace. Each agent can change its own in its profile.',
   'settings.agentDefaults.noPermission': 'Only people who manage the team settings can change these options.',

@@ -80,30 +80,34 @@ export function IrParaOCelular() {
   )
 }
 
-export function Aparencia() {
+export function AparenciaSecao() {
   const { t } = useT()
   const [tema, setTema] = useState<Tema>(temaSalvo())
   return (
-    <section className="grupo-ajustes">
-      <h3>{t('settings.appearance.title')}</h3>
-      <div className="lista-ajustes">
-        <Linha titulo={t('settings.theme.title')} texto={t('settings.theme.hint')}>
-          <Segmentado<Tema>
-            rotulo={t('settings.theme.title')}
-            valor={tema}
-            opcoes={[
-              { valor: 'sistema', texto: t('settings.theme.system') },
-              { valor: 'escuro', texto: t('settings.theme.dark') },
-              { valor: 'claro', texto: t('settings.theme.light') },
-            ]}
-            muda={(v) => {
-              setTema(v)
-              salvaTema(v)
-            }}
-          />
-        </Linha>
-      </div>
-    </section>
+    <>
+      <header className="ajustes-topo">
+        <h2>{t('settings.appearance.title')}</h2>
+      </header>
+      <section className="grupo-ajustes">
+        <div className="lista-ajustes">
+          <Linha titulo={t('settings.theme.title')} texto={t('settings.theme.hint')}>
+            <Segmentado<Tema>
+              rotulo={t('settings.theme.title')}
+              valor={tema}
+              opcoes={[
+                { valor: 'sistema', texto: t('settings.theme.system') },
+                { valor: 'escuro', texto: t('settings.theme.dark') },
+                { valor: 'claro', texto: t('settings.theme.light') },
+              ]}
+              muda={(v) => {
+                setTema(v)
+                salvaTema(v)
+              }}
+            />
+          </Linha>
+        </div>
+      </section>
+    </>
   )
 }
 
@@ -363,10 +367,6 @@ export function WorkspaceSecao() {
   const dono = painel.cargo === 'dono'
   return (
     <>
-      <header className="ajustes-topo">
-        <h2>{t('settings.data.title')}</h2>
-        <p className="discreto">{t('settings.data.hint')}</p>
-      </header>
       {erro && <p className="erro-texto">{erro}</p>}
       <section className="grupo-ajustes">
         <h3>{t('settings.data.mine')}</h3>

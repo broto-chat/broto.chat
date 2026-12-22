@@ -47,8 +47,6 @@ export const ajustesConta: Record<keyof typeof en, string> = {
   'settings.notifications.quiet.end': 'Fim do silêncio',
   'settings.notifications.muted':
     'Conversas silenciadas (no ⋯ de cada conversa) nunca avisam e não contam como não lidas.',
-  'settings.data.title': 'Dados e exclusão',
-  'settings.data.hint': 'Seus workspaces, o backup deste e o que não tem volta.',
   'settings.data.mine': 'Seus workspaces',
   'settings.data.open': 'aberto',
   'settings.data.openAction': 'Abrir',

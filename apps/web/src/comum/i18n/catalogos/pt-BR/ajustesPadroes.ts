@@ -1,7 +1,7 @@
 import type { ajustesPadroes as en } from '../en/ajustesPadroes'
 
 export const ajustesPadroes: Record<keyof typeof en, string> = {
-  'settings.agentDefaults.title': 'Padrões dos agentes',
+  'settings.agentDefaults.title': 'Comportamento',
   'settings.agentDefaults.hint':
     'O que vale para todos os agentes deste workspace. Cada agente pode mudar o seu no perfil.',
   'settings.agentDefaults.noPermission': 'Só quem cuida dos ajustes do time muda estas opções.',
@@ -13,7 +13,7 @@ export const ajustesPadroes: Record<keyof typeof en, string> = {
   'settings.agentDefaults.rightHand.changed': '{nome} é o braço direito agora',
   'settings.agentDefaults.autonomy.title': 'Autonomia',
   'settings.agentDefaults.autonomy.hint': 'Quanto os agentes fazem sozinhos e o que pede o seu ok.',
-  'settings.agentDefaults.autonomy.rules.one': '{modo} · {n} regras',
+  'settings.agentDefaults.autonomy.rules.one': '{modo} · {n} regra',
   'settings.agentDefaults.autonomy.rules.other': '{modo} · {n} regras',
   'settings.agentDefaults.language.title': 'Como os agentes falam com você',
   'settings.agentDefaults.language.hint':

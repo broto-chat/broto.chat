@@ -74,7 +74,7 @@ export const comum = {
   'common.dictation.noSpeech': "Couldn't understand. Say it again, closer to the microphone.",
   'common.dictation.downloading': 'The voice model is still downloading ({pct}%).',
   'common.dictation.noEngine':
-    "Voice doesn't turn into text here yet. Pick an engine in Settings › AI and usage › Voice.",
+    "Voice doesn't turn into text here yet. Pick an engine in Settings › AI › Voice.",
   'common.dictation.noMic': 'No access to the microphone. Allow it in the browser permissions.',
   'common.computer.folder': "{name}'s folder",
   'common.computer.back': 'Back',

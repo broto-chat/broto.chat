@@ -1,6 +1,6 @@
 # Architecture decisions
 
-> Rename note (12/10/2026, #41): the product's main agent, formerly called Lia, is now called Seiva, to avoid confusion with the development team's Lia. The history below was kept as it was.
+> Rename note (2026-12-10, #41): the product's main agent, formerly called Lia, is now called Seiva, to avoid confusion with the development team's Lia. The history below was kept as it was.
 
 One decision per file, numbered, never deleted: when one changes, a new ADR is added and the old one gets "Superseded by".
 
@@ -198,7 +198,7 @@ One decision per file, numbered, never deleted: when one changes, a new ADR is a
 | [0194](0194-liberacao-aos-poucos-do-app.md) | Gradual rollout of the desktop app: a number from 0 to 99 drawn and stored only on the install, `liberacao.json` in the release outside SHA256SUMS, missing or malformed means released, a manual check ignores it (accepted) |
 | [0195](0195-celular-com-ganchos-e-funcoes.md) | Mobile app with its own hooks in `apps/mobile/src/ganchos/` (effects only there, internal blocked from outside, mascot loop in `.quente.ts`) and folders by function like the web (accepted) |
 | [0196](0196-contrato-que-nasce-no-cliente.md) | Contract born in a client project: `adicionar_regra` creates `broto.json` with the rules of any base adapted to the language (no any, check off, zero timer, stray console, TODO, comment), ratchet adopting what exists, automatic on birth and approved in the PR (accepted) |
-| [0197](0197-exemplos-obrigatorios-nos-clientes.md) | Mandatory examples in client projects: warning until 03/31/2027 (Brasília time), then a rule without examples makes `verificar_projeto` fail; `adicionar_regra` and the contract that is born already require them (accepted) |
+| [0197](0197-exemplos-obrigatorios-nos-clientes.md) | Mandatory examples in client projects: warning until 2027-03-31 (Brasília time), then a rule without examples makes `verificar_projeto` fail; `adicionar_regra` and the contract that is born already require them (accepted) |
 | [0198](0198-zeladoria-cutuca-uma-vez.md) | Housekeeping nudges once and then asks: the already nudged stalled-task finding keeps waiting while the task is in progress, instead of resolving itself with the note's own run and nudging again every six hours (accepted) |
 | [0199](0199-english-as-the-project-language.md) | English is the language of the project: i18n with English as the default and the current text as `pt-BR`, everything renamed (code, files, routes, database) in small scripted PRs, with migrations and aliases so existing installs keep working (accepted) |
 | [0200](0200-avaliacao-cega-de-prompts.md) | Blind evaluation of prompts and skills: `scripts/avaliacao.ts` runs two versions on the same case, candidate unaware of being evaluated, judge from another vendor, A/B order swapped, at least two rounds and adherence checked in the tool trace (accepted) |

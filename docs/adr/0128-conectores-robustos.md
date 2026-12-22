@@ -1,6 +1,6 @@
 # 0128. Robust connectors: several accounts of the same app, reconnecting, headers and Datadog
 
-Date: 16/12/2026 · Status: accepted
+Date: 2026-12-16 · Status: accepted
 
 ## Context
 

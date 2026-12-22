@@ -1,10 +1,10 @@
 # 0145. A team that understands itself: a readable board, status only when it changes, PR rules in CI and a headless browser
 
-Date: 17/12/2026 · Status: accepted
+Date: 2026-12-17 · Status: accepted
 
 ## Context
 
-The same workday as ADR 0136 (16/12/2026, the team that looks after broto.chat itself inside the local broto.chat) left four communication and control problems, besides the load ones:
+The same workday as ADR 0136 (2026-12-16, the team that looks after broto.chat itself inside the local broto.chat) left four communication and control problems, besides the load ones:
 
 - The PM had no way to read the Tasks board. The tools could only create tasks and comment. She did the triage without checking, wrote "every issue has an owner" and took it back 4 minutes later. Two agents worked on the same task, and another went through three owners in different messages.
 - The follow-ups repeated the same status every 10 or 20 minutes ("still blocked", "still waiting"), each time in other words. One agent sent six of these, another seven. The repetition guard only caught text almost identical to the last message.

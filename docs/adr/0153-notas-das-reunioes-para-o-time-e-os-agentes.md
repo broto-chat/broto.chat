@@ -1,6 +1,6 @@
 # 0153. Meeting notes for the team and the agents: next steps as data, change with a diff, right names, stored formats and the summary from before
 
-Date: 12/17/2026 · Status: accepted
+Date: 2026-12-17 · Status: accepted
 
 ## Context
 

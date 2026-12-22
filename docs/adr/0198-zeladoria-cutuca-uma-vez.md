@@ -1,6 +1,6 @@
 # 0198. Housekeeping nudges once and then asks
 
-Date: 12/21/2026 · Status: accepted (follows ADRs 0169 and 0193)
+Date: 2026-12-21 · Status: accepted (follows ADRs 0169 and 0193)
 
 ## Context
 

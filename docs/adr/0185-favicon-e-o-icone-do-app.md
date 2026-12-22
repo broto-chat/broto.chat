@@ -1,6 +1,6 @@
 # 0185. The favicon is the app icon, plate only
 
-Date: 12/17/2026 · Status: accepted (changes part of ADR 0125)
+Date: 2026-12-17 · Status: accepted (changes part of ADR 0125)
 
 ## Context
 

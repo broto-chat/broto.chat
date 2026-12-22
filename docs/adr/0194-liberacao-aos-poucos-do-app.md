@@ -1,6 +1,6 @@
 # 0194. Gradual rollout of desktop app versions
 
-Date: 12/18/2026 · Status: accepted
+Date: 2026-12-18 · Status: accepted
 
 ## Context
 

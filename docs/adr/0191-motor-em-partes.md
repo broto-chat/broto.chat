@@ -1,6 +1,6 @@
 # 0191. The `Motor` in parts: a chain of classes in `packages/motor/src/motor/`
 
-Date: 12/18/2026 · Status: accepted (follows ADRs 0087, 0159, 0189 and 0190)
+Date: 2026-12-18 · Status: accepted (follows ADRs 0087, 0159, 0189 and 0190)
 
 ## Context
 

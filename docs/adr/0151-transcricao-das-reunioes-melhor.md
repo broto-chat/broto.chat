@@ -1,6 +1,6 @@
 # 0151. Meeting transcription: chunks at natural pauses, context, invented phrases removed, word-by-word echo and redo later
 
-Date: 12/17/2026 · Status: accepted
+Date: 2026-12-17 · Status: accepted
 
 ## Context
 

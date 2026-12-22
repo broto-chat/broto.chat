@@ -54,7 +54,7 @@ Claude Code's own, and broto stays out of the token's path.
 
 - One server serves several accounts without mixing logins; each folder is isolated by mode 700 and by the
   clean environment.
-- Use through the subscription follows each person's account rules. Since 06/15/2026, programmatic use of Claude
+- Use through the subscription follows each person's account rules. Since 2026-06-15, programmatic use of Claude
   Code counts against that subscription's Agent SDK credit.
 - Restarting the server cancels sign-ins in progress (they are only in memory); ready accounts
   do not change.

@@ -1,6 +1,6 @@
 # 0193. Housekeeping wakes stalled tasks gradually
 
-Date: 12/18/2026 · Status: accepted (follows ADRs 0169 and 0188)
+Date: 2026-12-18 · Status: accepted (follows ADRs 0169 and 0188)
 
 ## Context
 

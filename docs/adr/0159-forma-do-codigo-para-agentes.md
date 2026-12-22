@@ -129,7 +129,7 @@ Three groups stay in the ratchet, on purpose:
 Shebangs (`#!/usr/bin/env bun`) do not match the rule and stay. A new file still starts from zero:
 a new directive also counts, and whoever needs one answers for it in the PR.
 
-## Update: `adicionar_regra` also creates the lines rule (12/21/2026, #749)
+## Update: `adicionar_regra` also creates the lines rule (2026-12-21, #749)
 
 `adicionar_regra` accepts `tipo: "linhas"` with `limite` (no `padrao`), like `arquivo-grande`.
 The examples are line counts (`casa` above the limit, `naoCasa` up to it; text with a number

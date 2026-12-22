@@ -1,6 +1,6 @@
 # 0142. Settings organized by owner: you, the workspace and the agents, with overview, search and undo
 
-Date: 17/12/2026 · Status: accepted
+Date: 2026-12-17 · Status: accepted
 
 ## Context
 

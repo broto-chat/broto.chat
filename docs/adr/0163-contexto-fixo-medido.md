@@ -1,6 +1,6 @@
 # 0163. The fixed context of agents is measured and does not grow by accident
 
-Date: 12/17/2026 · Status: accepted (continues ADR 0160)
+Date: 2026-12-17 · Status: accepted (continues ADR 0160)
 
 ## Context
 

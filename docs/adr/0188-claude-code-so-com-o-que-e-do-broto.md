@@ -1,6 +1,6 @@
 # 0188. Claude Code with only what belongs to Broto
 
-Date: 12/17/2026 · Status: accepted (follows ADRs 0025, 0100 and 0162; records the `--strict-mcp-config` of PR #815)
+Date: 2026-12-17 · Status: accepted (follows ADRs 0025, 0100 and 0162; records the `--strict-mcp-config` of PR #815)
 
 ## Context
 

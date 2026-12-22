@@ -1,6 +1,6 @@
 # 0155. The meeting cycle: the call by the app that uses the microphone, ask once, and stop when it ends
 
-Date: 12/17/2026 · Status: accepted
+Date: 2026-12-17 · Status: accepted
 
 ## Context
 

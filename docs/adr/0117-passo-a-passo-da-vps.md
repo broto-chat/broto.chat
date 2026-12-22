@@ -1,6 +1,6 @@
 # 0117. VPS step by step in the welcome screen and on the phone
 
-Date: 16/12/2026 · Status: accepted
+Date: 2026-12-16 · Status: accepted
 
 ## Context
 

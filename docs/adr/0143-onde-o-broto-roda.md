@@ -1,6 +1,6 @@
 # 0143. Where Broto runs: one page for the server, this computer, the machines and the phone, and the app that does not close when the local server fails
 
-Date: 17/12/2026 · Status: accepted
+Date: 2026-12-17 · Status: accepted
 
 ## Context
 

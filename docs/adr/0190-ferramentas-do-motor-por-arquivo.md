@@ -1,6 +1,6 @@
 # 0190. Engine tools by file, found through a generated list
 
-Date: 12/18/2026 · Status: accepted (follows ADRs 0087, 0159 and 0165)
+Date: 2026-12-18 · Status: accepted (follows ADRs 0087, 0159 and 0165)
 
 ## Context
 

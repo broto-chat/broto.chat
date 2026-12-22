@@ -1,6 +1,6 @@
 # 0192. Notch size
 
-Date: 12/18/2026 · Status: accepted (follows ADRs 0105, 0124 and 0130)
+Date: 2026-12-18 · Status: accepted (follows ADRs 0105, 0124 and 0130)
 
 ## Context
 

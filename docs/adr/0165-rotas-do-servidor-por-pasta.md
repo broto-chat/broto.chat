@@ -258,7 +258,7 @@ this way, its ratchet is empty and any real route outside `rotas/` breaks the ve
   `automatico` goes in open and, if the server refuses without an account (401/403 or a request to
   sign in), switches to OAuth. A custom server without a name keeps the address until it says its own
   name. Whoever uses starts safe: the main one reads and writes (writing asks for ok), the others only
-  read, and whoever manages the apps opens more in "Who uses". Reconnecting signs in again to the same
+  read, and whoever manages the apps opens more in "Who uses it". Reconnecting signs in again to the same
   account, or swaps token, headers or OAuth app, without losing who uses it or the tool marking; in
   OAuth it forgets the earlier sign-in, and a pasted token does not replace the sign-in. The GitHub
   app's token only goes to GitHub's own MCP server. The person decides that an app tool only reads;
@@ -303,7 +303,7 @@ this way, its ratchet is empty and any real route outside `rotas/` breaks the ve
 - `rotas/aprovacoes.ts` (`/delegacoes` and `/aprovacoes`, the requests between agents and the ok
   requests): the decision body carries what applies to the rest of the work (what can be released and
   is taken back), what the person typed in the `cofre_pedir` card (goes straight to the vault), the
-  `perguntar` option, where the person decided (the card shows "You approved on your phone"), how
+  `perguntar` option, where the person decided (conversation, inbox, phone or notch; recorded in the decision), how
   they approved (hold, key, two steps or tap; an action that cannot be undone asks to hold) and the
   version of the request they saw: an old version decides nothing (#533). The notch only approves
   what is low and reversible; the rest is approved in the app (#655). In `pedir_ajuda_na_tela` the
@@ -575,7 +575,7 @@ part, each with a `cria...` function that receives what it uses:
 - `maquinas.ts`: the machine hub and the team machine. Taking over the screen is being able to do
   everything the agent does on it: only whoever decides its requests or manages the machines. Giving
   the screen back with an open help request makes the agent continue. On a VPS, "This server" turns on
-  by itself the first time an agent works ("none" in the settings turns that off), and the first
+  by itself the first time an agent works ("None" in the settings turns that off), and the first
   action waits for the connection so it does not say "off".
 - `avisos.ts`: email and push for whoever asked, outside quiet hours (which cross midnight). A file
   that came out of a conversation goes only to whoever is in it (#675); the visibility is the same as

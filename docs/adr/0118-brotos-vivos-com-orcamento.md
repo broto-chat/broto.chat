@@ -1,6 +1,6 @@
 # 0118. Live Brotos with a budget
 
-Date: 16/12/2026 · Status: accepted
+Date: 2026-12-16 · Status: accepted
 
 ## Context
 

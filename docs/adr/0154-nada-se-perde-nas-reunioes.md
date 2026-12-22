@@ -1,31 +1,31 @@
-# 0154. Nada se perde nas reuniões: o áudio guardado antes de virar texto, os trechos guardados no aparelho e a reunião retomada
+# 0154. Nothing is lost in meetings: audio stored before becoming text, chunks stored on the device and the resumed meeting
 
-Data: 17/12/2026 · Estado: aceito
+Date: 12/17/2026 · Status: accepted
 
-## Contexto
+## Context
 
-Um trecho de reunião existia só na memória da página até o servidor transcrevê-lo:
+A meeting chunk existed only in the page memory until the server transcribed it:
 
-- se o motor de voz falhava 4 vezes, o trecho se perdia;
-- se o app caía, a página recarregava ou a rede sumia, a fila em memória ia junto;
-- uma reunião que ficou gravando (o app fechou no meio) só podia ser terminada, nunca retomada;
-- sair do app ou o Mac dormir no meio da gravação não avisava nem encerrava nada.
+- if the speech engine failed 4 times, the chunk was lost;
+- if the app crashed, the page reloaded or the network dropped, the in-memory queue went with it;
+- a meeting left recording (the app closed midway) could only be finished, never resumed;
+- quitting the app or the Mac sleeping in the middle of recording neither warned nor ended anything.
 
-## Decisão
+## Decision
 
-1. **O servidor guarda o áudio de cada trecho antes de transcrever.** O arquivo vai para `DATA_DIR/reunioes/<id>/` e a linha para `reuniao_audios`.
-   - Se o motor falhar, o trecho fica **pendente** e o servidor responde 202. Um trabalho tenta de novo a cada minuto, até `TENTATIVAS_DO_TRECHO` vezes.
-   - Ao terminar, os pendentes daquela reunião têm uma última chance antes das notas.
-   - O áudio fica `DIAS_DO_AUDIO_DA_REUNIAO` dias depois do fim, para dar para retranscrever, e sai junto quando a reunião é apagada.
-2. **A página guarda no IndexedDB cada trecho cortado** (o WAV, quem falou, quando e de que reunião) e só o esquece quando o servidor o recebe.
-   - Sem servidor agora, o trecho fica guardado. A casca manda o que ficou ao abrir e de novo a cada 2 minutos.
-   - O servidor recusando de vez (reunião apagada ou terminada) também esquece o trecho.
-3. **Uma reunião que ficou gravando pode ser retomada.** "Continuar gravando" volta a gravar na mesma reunião, com os tempos contando do começo de verdade. "Terminar e escrever as notas" manda antes o que ficou guardado no aparelho.
-4. **No app:**
-   - sair no meio de uma gravação pergunta antes; "Parar e sair" termina a reunião e espera até 15 s;
-   - o Mac indo dormir termina a reunião limpa, e o que não chegou fica guardado no aparelho.
+1. **The server stores each chunk's audio before transcribing.** The file goes to `DATA_DIR/reunioes/<id>/` and the row to `reuniao_audios`.
+   - If the engine fails, the chunk stays **pending** and the server answers 202. A job retries every minute, up to `TENTATIVAS_DO_TRECHO` times.
+   - At the end, that meeting's pending chunks get one last chance before the notes.
+   - The audio stays `DIAS_DO_AUDIO_DA_REUNIAO` days after the end, so it can be retranscribed, and goes away together with the meeting when it is deleted.
+2. **The page stores each cut chunk in IndexedDB** (the WAV, who spoke, when and from which meeting) and only forgets it when the server receives it.
+   - With no server right now, the chunk stays stored. The shell sends what is left on open and again every 2 minutes.
+   - The server refusing for good (meeting deleted or finished) also makes it forget the chunk.
+3. **A meeting left recording can be resumed.** "Keep recording" goes back to recording in the same meeting, with times counting from the real start. "Finish and write the notes" first sends what stayed stored on the device.
+4. **In the app:**
+   - quitting in the middle of a recording asks first; "Stop and quit" ends the meeting and waits up to 15 s;
+   - the Mac going to sleep ends the meeting cleanly, and what did not arrive stays stored on the device.
 
-## Consequências
+## Consequences
 
-- O servidor passa a guardar o áudio das reuniões por 30 dias. Antes, só o texto ficava.
-- Um trecho pode chegar ao texto minutos depois de falado, quando o motor de voz voltar. A transcrição ao vivo mostra quando ele chega.
+- The server now stores meeting audio for 30 days. Before, only the text stayed.
+- A chunk may reach the text minutes after it was spoken, when the speech engine comes back. Live transcription shows when it arrives.

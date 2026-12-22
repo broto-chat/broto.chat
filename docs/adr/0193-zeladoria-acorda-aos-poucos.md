@@ -1,18 +1,18 @@
-# 0193. Zeladoria acorda tarefas paradas aos poucos
+# 0193. Housekeeping wakes stalled tasks gradually
 
-Data: 18/12/2026 · Estado: aceito (segue as ADRs 0169 e 0188)
+Date: 12/18/2026 · Status: accepted (follows ADRs 0169 and 0188)
 
-## Contexto
+## Context
 
-A zeladoria manda um recado ao dono de cada tarefa parada (ADR 0169). Numa volta, ela achou 11 tarefas paradas e acordou as 11 no mesmo segundo. Cada recado abre uma execução inteira, com sistema, ferramentas e o diário da tarefa. Cinco terminaram e somaram 1,25 milhão de tokens de entrada, quase tudo o que o time gastou naquele dia. As outras seis falharam: a rajada esgotou o limite da conta, e elas foram contadas como cutucadas mesmo assim.
+Housekeeping sends a note to the owner of each stalled task (ADR 0169). In one pass, it found 11 stalled tasks and woke all 11 in the same second. Each note opens a whole run, with system, tools and the task diary. Five finished and added up to 1.25 million input tokens, almost everything the team spent that day. The other six failed: the burst exhausted the account limit, and they were counted as nudged anyway.
 
-## Decisão
+## Decision
 
-- Numa volta, a zeladoria cutuca no máximo 2 tarefas paradas (`CUTUCADAS_POR_VOLTA`) e no máximo uma por agente.
-- As outras ficam com o achado aberto e entram na volta seguinte, 30 minutos depois.
-- Perguntas para pessoas, cópias e espaço seguem como estavam.
+- In one pass, housekeeping nudges at most 2 stalled tasks (`CUTUCADAS_POR_VOLTA`) and at most one per agent.
+- The others keep the finding open and enter the next pass, 30 minutes later.
+- Questions to people, copies and space stay as they were.
 
-## Consequências
+## Consequences
 
-- Um acúmulo de tarefas paradas vira algumas execuções por hora, e não uma rajada que esgota o limite da conta e faz as próprias cutucadas falharem.
-- Com muitas tarefas paradas, a última pode esperar algumas horas pelo recado. Para tarefa parada há mais de 6 horas, isso não muda nada para quem usa.
+- A pile of stalled tasks becomes a few runs per hour, not a burst that exhausts the account limit and makes the nudges themselves fail.
+- With many stalled tasks, the last one may wait a few hours for the note. For a task stalled for more than 6 hours, this changes nothing for the user.

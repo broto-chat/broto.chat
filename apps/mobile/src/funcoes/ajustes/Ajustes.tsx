@@ -2,6 +2,7 @@ import Constants from 'expo-constants'
 import { ScrollView, StyleSheet, View } from 'react-native'
 import { useEstado } from '@/cliente/estado'
 import { sai } from '@/cliente/sessao'
+import { t } from '@/comum/i18n'
 import { LinhaAgrupada, Secao } from '@/primitivas/Agrupado'
 import { Broto } from '@/primitivas/Broto'
 import { ESPACO, LADO } from '@/primitivas/ritmo'
@@ -32,13 +33,16 @@ export default function Ajustes() {
           {pessoa?.email}
         </Texto>
       </View>
-      <Secao titulo="Time">
-        <LinhaAgrupada rotulo="Nome" valor={time} />
-        <LinhaAgrupada rotulo="Servidor" valor={base.replace(/^https?:\/\//, '')} />
-        <LinhaAgrupada rotulo="Ao vivo" valor={aoVivo ? 'Conectado' : 'Reconectando'} />
+      <Secao titulo={t('settings.team')}>
+        <LinhaAgrupada rotulo={t('settings.name')} valor={time} />
+        <LinhaAgrupada rotulo={t('settings.server')} valor={base.replace(/^https?:\/\//, '')} />
+        <LinhaAgrupada
+          rotulo={t('settings.live')}
+          valor={aoVivo ? t('settings.connected') : t('settings.reconnecting')}
+        />
       </Secao>
-      <Secao rodape="Sair apaga a sessão deste celular. Os outros aparelhos continuam como estão.">
-        <LinhaAgrupada rotulo="Sair deste celular" destrutiva aoTocar={() => void sai()} />
+      <Secao rodape={t('settings.footer')}>
+        <LinhaAgrupada rotulo={t('settings.signOut')} destrutiva aoTocar={() => void sai()} />
       </Secao>
       <View style={estilos.sobre}>
         <Broto tamanho={40} interativo />

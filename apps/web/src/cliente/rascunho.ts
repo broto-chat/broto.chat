@@ -1,3 +1,5 @@
+import { localeDaTela, traduz } from '@broto/tipos'
+
 export interface Armazem {
   getItem(chave: string): string | null
   setItem(chave: string, valor: string): void
@@ -122,8 +124,6 @@ export function trocaDeConversa(
   return abre(arm, para, agora)
 }
 
-const DIAS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
-const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 const doisDigitos = (n: number) => String(n).padStart(2, '0')
 
 export function quandoFoi(em: number, agora: number): string | null {
@@ -138,11 +138,11 @@ export function quandoFoi(em: number, agora: number): string | null {
   )
   const dia =
     dias <= 0
-      ? 'hoje'
+      ? traduz('client.draft.today')
       : dias === 1
-        ? 'ontem'
+        ? traduz('client.draft.yesterday')
         : dias < 7
-          ? DIAS[d.getDay()]
-          : `${d.getDate()} de ${MESES[d.getMonth()]}`
-  return `Rascunho de ${dia}, ${hora}`
+          ? d.toLocaleDateString(localeDaTela(), { weekday: 'long' })
+          : d.toLocaleDateString(localeDaTela(), { day: 'numeric', month: 'short' }).replace('.', '')
+  return traduz('client.draft.from', { day: dia, time: hora })
 }

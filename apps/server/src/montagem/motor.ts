@@ -7,6 +7,8 @@ import type { Cifra } from '../cifra'
 import type { Enviador } from '../email'
 import { ipPrivadoLiberado } from '../enderecoLocal'
 import type { Central } from '../eventos'
+import type { Campos } from '../falha'
+import { idiomaDaPessoa, traduzNoIdioma } from '../http/idioma'
 import type { CentralMaquinas } from '../maquinas'
 import type { Log } from '../observabilidade'
 import type { criaContasIa } from './contasIa'
@@ -123,11 +125,20 @@ export function preencheGanchosGestao({
 }: DepsGanchos) {
   ganchos.convidou = (cv, ws, quem) => {
     if (!enviador) return
-    const nome = (quem && db.pessoa(quem)?.nome) || 'Alguém'
+    const convidante = quem ? db.pessoa(quem) : null
+    const t = (texto: string, campos?: Campos) => traduzNoIdioma(idiomaDaPessoa(convidante), texto, campos)
+    const campos = {
+      inviter: convidante?.nome || t('Someone'),
+      workspace: ws.nome,
+      link: `${cfg.PUBLIC_URL}/convite/${cv.token}`,
+    }
     enviador({
       para: cv.email,
-      assunto: `${nome} chamou você para o ${ws.nome} no broto.chat`,
-      texto: `${nome} chamou você para o time ${ws.nome}, onde pessoas e agentes trabalham juntos.\n\nEntre por aqui:\n${cfg.PUBLIC_URL}/convite/${cv.token}`,
+      assunto: t('{inviter} invited you to {workspace} on broto.chat', campos),
+      texto: t(
+        '{inviter} invited you to the team {workspace}, where people and agents work together.\n\nJoin here:\n{link}',
+        campos,
+      ),
     }).catch((e) => log.error('convite', { erro: descreveErro(e) }))
   }
   ganchos.conexaoMudou = (cx, ligar) => {
@@ -155,7 +166,7 @@ export function criaLiga({ db, apps, avisa }: { db: Banco; apps: Apps; avisa: (w
         return { conexao: db.conexao(conexao.id) ?? conexao, entrar: url }
       } catch (erro) {
         const nova = db.atualizaConexao(conexao.id, {
-          estado: 'erro',
+          estado: 'error',
           erro: (erro as Error).message.slice(0, 300),
         })
         if (nova) avisa(nova.workspaceId, { tipo: 'conexao', conexao: nova })

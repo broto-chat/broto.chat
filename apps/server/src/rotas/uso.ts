@@ -2,13 +2,13 @@ import { custo, type Id, VERSAO_PRECOS } from '@broto/tipos'
 import type { Contexto } from '../http/contexto'
 
 export function rotas({ w, db, exige }: Contexto) {
-  w.get('/uso', (c) => {
+  w.get('/usage', (c) => {
     exige(c, 'custos.ver')
     const dias = Math.min(90, Number(c.req.query('dias') ?? 7) || 7)
     return c.json(db.uso(c.get('workspace').id, Date.now() - dias * 86_400_000))
   })
 
-  w.get('/uso/agregado', (c) => {
+  w.get('/usage/aggregate', (c) => {
     exige(c, 'custos.ver')
     const ws = c.get('workspace')
     const dias = Math.min(90, Number(c.req.query('dias') ?? 30) || 30)
@@ -35,7 +35,7 @@ export function rotas({ w, db, exige }: Contexto) {
     return c.json({ versaoPrecos: VERSAO_PRECOS, dias, linhas })
   })
 
-  w.get('/uso/diario', (c) => {
+  w.get('/usage/daily', (c) => {
     exige(c, 'custos.ver')
     const dias = Math.min(90, Number(c.req.query('dias') ?? 30) || 30)
     return c.json(db.usoDiario(c.get('workspace').id, Date.now() - dias * 86_400_000))

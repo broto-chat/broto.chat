@@ -1,4 +1,5 @@
 import type { ItemCaixa } from '@broto/tipos'
+import { t } from '../../comum/i18n'
 
 export type ItemAgrupado = ItemCaixa & { chaves: string[]; vezes: number; semConta: boolean }
 
@@ -27,8 +28,6 @@ export function agrupaFalhas(itens: ItemCaixa[]): ItemAgrupado[] {
     }
   }
   return fora.map((g) =>
-    g.semConta
-      ? { ...g, titulo: 'Nenhuma conta de IA conectada.', texto: 'Conecte uma para os agentes responderem.' }
-      : g,
+    g.semConta ? { ...g, titulo: t('inbox.noAccount.title'), texto: t('inbox.noAccount.text') } : g,
   )
 }

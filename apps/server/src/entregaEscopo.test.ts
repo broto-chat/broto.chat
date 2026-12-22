@@ -73,11 +73,11 @@ describe('entregas e parar execução respeitam escopo e conversa (#675)', () =>
   let dmAnaId = ''
 
   beforeAll(async () => {
-    ws = (await ana('POST', '/api/conta/cadastro', { nome: 'Ana', email: 'ana@acme.com', senha: '12345678' }))
+    ws = (await ana('POST', '/api/account/signup', { nome: 'Ana', email: 'ana@acme.com', senha: '12345678' }))
       .dados.workspaces[0].id
-    const cv = await ana('POST', `/api/w/${ws}/convites`, { email: 'bia@acme.com' })
+    const cv = await ana('POST', `/api/w/${ws}/invites`, { email: 'bia@acme.com' })
     biaId = (
-      await bia('POST', '/api/conta/cadastro', {
+      await bia('POST', '/api/account/signup', {
         nome: 'Bia',
         email: 'bia@acme.com',
         senha: '12345678',
@@ -97,24 +97,24 @@ describe('entregas e parar execução respeitam escopo e conversa (#675)', () =>
     const doc = entrega(ws, agenteId, e.id, 'RELATORIO-DA-ANA')
     const solta = entrega(ws, agenteId, null, 'ENTREGA-DE-ROTINA')
 
-    expect((await bia('GET', `/api/w/${ws}/entregas/${doc.id}/arquivo`)).status).toBe(404)
-    expect((await bia('POST', `/api/w/${ws}/entregas/${doc.id}/fixar`, { fixada: true })).status).toBe(404)
+    expect((await bia('GET', `/api/w/${ws}/deliveries/${doc.id}/file`)).status).toBe(404)
+    expect((await bia('POST', `/api/w/${ws}/deliveries/${doc.id}/pin`, { fixada: true })).status).toBe(404)
     expect(banco.entrega(doc.id)?.fixada).toBe(false)
     const listasBia = JSON.stringify([
-      (await bia('GET', `/api/w/${ws}/entregas`)).dados,
-      (await bia('GET', `/api/w/${ws}/inicio`)).dados.entregas,
-      (await bia('GET', `/api/w/${ws}/caixa`)).dados,
+      (await bia('GET', `/api/w/${ws}/deliveries`)).dados,
+      (await bia('GET', `/api/w/${ws}/home`)).dados.entregas,
+      (await bia('GET', `/api/w/${ws}/inbox`)).dados,
     ])
     expect(listasBia).not.toContain('RELATORIO-DA-ANA')
     expect(listasBia).toContain('ENTREGA-DE-ROTINA')
     // sem conversa (rotina, tarefa), quem vê o agente baixa
-    expect((await bia('GET', `/api/w/${ws}/entregas/${solta.id}/arquivo`)).status).toBe(200)
+    expect((await bia('GET', `/api/w/${ws}/deliveries/${solta.id}/file`)).status).toBe(200)
 
     // a Ana participa: baixa, fixa e vê na lista
-    const r = await ana('GET', `/api/w/${ws}/entregas/${doc.id}/arquivo`)
+    const r = await ana('GET', `/api/w/${ws}/deliveries/${doc.id}/file`)
     expect(r.status).toBe(200)
-    expect((await ana('POST', `/api/w/${ws}/entregas/${doc.id}/fixar`, { fixada: true })).status).toBe(200)
-    expect(JSON.stringify((await ana('GET', `/api/w/${ws}/entregas`)).dados)).toContain('RELATORIO-DA-ANA')
+    expect((await ana('POST', `/api/w/${ws}/deliveries/${doc.id}/pin`, { fixada: true })).status).toBe(200)
+    expect(JSON.stringify((await ana('GET', `/api/w/${ws}/deliveries`)).dados)).toContain('RELATORIO-DA-ANA')
   })
 
   test('quem decide os pedidos do agente baixa a entrega de uma DM alheia', async () => {
@@ -125,48 +125,48 @@ describe('entregas e parar execução respeitam escopo e conversa (#675)', () =>
     ])
     const e = banco.criaExecucao({ workspaceId: ws, agenteId, conversaId: dmBia.id, pedido: 'p' })
     const doc = entrega(ws, agenteId, e.id, 'DA-BIA')
-    expect((await ana('GET', `/api/w/${ws}/entregas/${doc.id}/arquivo`)).status).toBe(200)
-    expect((await bia('GET', `/api/w/${ws}/entregas/${doc.id}/arquivo`)).status).toBe(200)
+    expect((await ana('GET', `/api/w/${ws}/deliveries/${doc.id}/file`)).status).toBe(200)
+    expect((await bia('GET', `/api/w/${ws}/deliveries/${doc.id}/file`)).status).toBe(200)
   })
 
   test('execução apagada: a entrega fica só para quem decide os pedidos', async () => {
     // entrega não tem chave estrangeira para a execução; sem ela, não dá para saber a conversa
     const doc = entrega(ws, agenteId, 'execucao-que-sumiu', 'SEM-EXECUCAO')
-    expect((await bia('GET', `/api/w/${ws}/entregas/${doc.id}/arquivo`)).status).toBe(404)
-    expect((await bia('POST', `/api/w/${ws}/entregas/${doc.id}/fixar`, { fixada: true })).status).toBe(404)
+    expect((await bia('GET', `/api/w/${ws}/deliveries/${doc.id}/file`)).status).toBe(404)
+    expect((await bia('POST', `/api/w/${ws}/deliveries/${doc.id}/pin`, { fixada: true })).status).toBe(404)
     const listasBia = JSON.stringify([
-      (await bia('GET', `/api/w/${ws}/entregas`)).dados,
-      (await bia('GET', `/api/w/${ws}/caixa`)).dados,
+      (await bia('GET', `/api/w/${ws}/deliveries`)).dados,
+      (await bia('GET', `/api/w/${ws}/inbox`)).dados,
     ])
     expect(listasBia).not.toContain('SEM-EXECUCAO')
     // a Ana é dona do agente e decide os pedidos dele
-    expect((await ana('GET', `/api/w/${ws}/entregas/${doc.id}/arquivo`)).status).toBe(200)
+    expect((await ana('GET', `/api/w/${ws}/deliveries/${doc.id}/file`)).status).toBe(200)
   })
 
   test('parar execução da DM alheia dá 404; quem participa para', async () => {
     const e = banco.criaExecucao({ workspaceId: ws, agenteId, conversaId: dmAnaId, pedido: 'p' })
-    expect((await bia('POST', `/api/w/${ws}/execucoes/${e.id}/parar`)).status).toBe(404)
+    expect((await bia('POST', `/api/w/${ws}/runs/${e.id}/stop`)).status).toBe(404)
     expect(banco.execucao(e.id)?.estado).not.toBe('cancelada')
-    expect((await ana('POST', `/api/w/${ws}/execucoes/${e.id}/parar`)).status).toBeLessThan(300)
+    expect((await ana('POST', `/api/w/${ws}/runs/${e.id}/stop`)).status).toBeLessThan(300)
   })
 
   test('agente fora do escopo: arquivo, fixar e parar dão 404', async () => {
-    const setor = await ana('POST', `/api/w/${ws}/setores`, { nome: 'Financeiro' })
-    const novo = await ana('POST', `/api/w/${ws}/agentes`, {
+    const setor = await ana('POST', `/api/w/${ws}/departments`, { nome: 'Financeiro' })
+    const novo = await ana('POST', `/api/w/${ws}/agents`, {
       nome: 'Fausto',
       funcao: 'contas',
       setorId: setor.dados.id,
     })
     const fausto: string = (novo.dados.agente ?? novo.dados).id
     expect(
-      (await ana('PATCH', `/api/w/${ws}/membros/${biaId}`, { escopo: 'setores', setores: [] })).status,
+      (await ana('PATCH', `/api/w/${ws}/members/${biaId}`, { escopo: 'setores', setores: [] })).status,
     ).toBeLessThan(300)
     const doc = entrega(ws, fausto, null, 'CONTAS-DO-MES')
     const e = banco.criaExecucao({ workspaceId: ws, agenteId: fausto, conversaId: null, pedido: 'p' })
-    expect((await bia('GET', `/api/w/${ws}/entregas/${doc.id}/arquivo`)).status).toBe(404)
-    expect((await bia('POST', `/api/w/${ws}/entregas/${doc.id}/fixar`, { fixada: true })).status).toBe(404)
-    expect((await bia('POST', `/api/w/${ws}/execucoes/${e.id}/parar`)).status).toBe(404)
-    expect(JSON.stringify((await bia('GET', `/api/w/${ws}/entregas`)).dados)).not.toContain('CONTAS-DO-MES')
+    expect((await bia('GET', `/api/w/${ws}/deliveries/${doc.id}/file`)).status).toBe(404)
+    expect((await bia('POST', `/api/w/${ws}/deliveries/${doc.id}/pin`, { fixada: true })).status).toBe(404)
+    expect((await bia('POST', `/api/w/${ws}/runs/${e.id}/stop`)).status).toBe(404)
+    expect(JSON.stringify((await bia('GET', `/api/w/${ws}/deliveries`)).dados)).not.toContain('CONTAS-DO-MES')
   })
 })
 

@@ -25,7 +25,7 @@ function time() {
     args: [],
     autenticacao: 'github-app',
   })
-  db.atualizaConexao(github.id, { estado: 'ligada' })
+  db.atualizaConexao(github.id, { estado: 'connected' })
   const dev = (nome: string, acessos: Record<string, 'nenhum' | 'ler' | 'escrever'>) =>
     db.criaAgente(w.id, {
       nome,
@@ -83,10 +83,10 @@ describe('quem verifica', () => {
   test('com só o autor no time, ninguém é escolhido e a pessoa fica sabendo', () => {
     const { db, p, w, ctx, enfileiradas, caio } = time()
     const r = acionaVerificador(ctx, pr())
-    expect(r).toContain('Ela já foi avisada')
+    expect(r).toContain('They were already notified')
     expect(enfileiradas).toHaveLength(0)
     const pedido = db.pedidoVerificacao(w.id, 'time/app', 'p1')
-    expect(pedido).toMatchObject({ estado: 'sem_candidato', verificadorId: null, autorId: caio.id })
+    expect(pedido).toMatchObject({ estado: 'no_candidate', verificadorId: null, autorId: caio.id })
     const itens = montaCaixa({
       pessoa: p,
       agentes: db.agentes(w.id),
@@ -112,16 +112,16 @@ describe('acionar o verificador', () => {
     const { db, w, dev, pode, ctx, enfileiradas, caio } = time()
     const bia = dev('Bia', pode)
     const r = acionaVerificador(ctx, { ...pr(), autores: new Set([caio.id]) })
-    expect(r).toContain('Pedi a Bia')
+    expect(r).toContain('I asked Bia')
     expect(enfileiradas).toHaveLength(1)
     const x = enfileiradas[0] as Execucao
     expect(x.agenteId).toBe(bia.id)
     expect(x.conversaId).toBeNull()
     expect(x.pedido).toContain('preparar_copia')
     expect(x.pedido).toContain('verificar_pr')
-    expect(db.tarefa(x.tarefaId as string)).toMatchObject({ agenteId: bia.id, estado: 'fazendo' })
+    expect(db.tarefa(x.tarefaId as string)).toMatchObject({ agenteId: bia.id, estado: 'doing' })
     expect(db.pedidoVerificacao(w.id, 'time/app', 'p1')).toMatchObject({
-      estado: 'pedido',
+      estado: 'requested',
       verificadorId: bia.id,
     })
   })
@@ -131,7 +131,7 @@ describe('acionar o verificador', () => {
     dev('Bia', pode)
     acionaVerificador(ctx, pr())
     const segunda = acionaVerificador(ctx, pr())
-    expect(segunda).toContain('Já pedi a Bia')
+    expect(segunda).toContain('I already asked Bia')
     expect(enfileiradas).toHaveLength(1)
     expect(db.pedidosDoPr(w.id, 'time/app', 7)).toHaveLength(1)
   })
@@ -140,9 +140,9 @@ describe('acionar o verificador', () => {
     const { db, w, dev, pode, ctx, enfileiradas } = time()
     dev('Bia', pode)
     acionaVerificador(ctx, pr())
-    db.atualizaExecucao((enfileiradas[0] as Execucao).id, { estado: 'pronta' })
-    expect(acionaVerificador(ctx, pr())).toContain('terminou sem dar o veredito')
-    expect(db.pedidoVerificacao(w.id, 'time/app', 'p1')?.estado).toBe('sem_veredito')
+    db.atualizaExecucao((enfileiradas[0] as Execucao).id, { estado: 'ready' })
+    expect(acionaVerificador(ctx, pr())).toContain('finished without giving a verdict')
+    expect(db.pedidoVerificacao(w.id, 'time/app', 'p1')?.estado).toBe('no_verdict')
     expect(enfileiradas).toHaveLength(1)
   })
 
@@ -150,9 +150,9 @@ describe('acionar o verificador', () => {
     const { db, w, dev, pode, ctx, enfileiradas } = time()
     dev('Bia', pode)
     for (let i = 0; i < MAX_PEDIDOS_POR_PR; i++) acionaVerificador(ctx, pr(`p${i}`))
-    expect(acionaVerificador(ctx, pr('outro'))).toContain(`já foram ${MAX_PEDIDOS_POR_PR} pedidos`)
+    expect(acionaVerificador(ctx, pr('outro'))).toContain(`${MAX_PEDIDOS_POR_PR} verification requests`)
     expect(enfileiradas).toHaveLength(MAX_PEDIDOS_POR_PR)
-    expect(db.pedidoVerificacao(w.id, 'time/app', 'outro')?.estado).toBe('esgotado')
+    expect(db.pedidoVerificacao(w.id, 'time/app', 'outro')?.estado).toBe('exhausted')
   })
 
   test('respeita o nível: abaixo de 2 não aciona', () => {
@@ -182,6 +182,6 @@ describe('acionar o verificador', () => {
     voltaAoAutor(daBia, v)
     expect(enfileiradas).toHaveLength(2)
     expect(enfileiradas[1]).toMatchObject({ agenteId: caio.id })
-    expect((enfileiradas[1] as Execucao).pedido).toContain('Tente juntar de novo')
+    expect((enfileiradas[1] as Execucao).pedido).toContain('Try to merge again')
   })
 })

@@ -22,7 +22,7 @@ export function rotas({
   exigeGerencia,
   exigeFalar,
 }: Contexto) {
-  w.get('/agentes', (c) =>
+  w.get('/agents', (c) =>
     c.json(doEscopo(c, db.agentes(c.get('workspace').id, c.req.query('arquivados') === '1'), (a) => a.id)),
   )
 
@@ -34,17 +34,18 @@ export function rotas({
       if (!m.contaId) continue
       const conta = db.contaIa(m.contaId)
       if (!conta || conta.workspaceId !== ws.id)
-        throw new ErroPedido(400, 'A conta da reserva não existe neste workspace.')
+        throw new ErroPedido(400, 'The fallback account does not exist in this workspace.')
       if (conta.provedor !== m.provedor)
-        throw new ErroPedido(400, 'O provedor da reserva não é o da conta escolhida.')
+        throw new ErroPedido(400, "The fallback provider is not the chosen account's provider.")
     }
   }
 
-  w.post('/agentes', async (c) => {
+  w.post('/agents', async (c) => {
     const ws = c.get('workspace')
     exige(c, 'agentes.criar')
     const b = await corpo(c, esquemaAgente)
-    if (db.agentePorNome(ws.id, b.nome)) throw new ErroPedido(409, `Já existe um agente chamado ${b.nome}.`)
+    if (db.agentePorNome(ws.id, b.nome))
+      throw new ErroPedido(409, 'An agent named {name} already exists.', { name: b.nome })
     if (b.setorId) doWs(db.setor(b.setorId), ws)
     if (b.somenteLocal) validaSomenteLocal(b.provedor, b.reserva, b.modeloReserva)
     validaModeloReserva(b.modeloReserva)
@@ -71,7 +72,7 @@ export function rotas({
       tipo: 'agente.criado',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: `Criou o agente ${a.nome}`,
+      resumo: `Created the agent ${a.nome}`,
       dados: { agenteId: a.id },
     })
     registraMudancaDaTela(c, {
@@ -87,10 +88,10 @@ export function rotas({
     return c.json({ agente: a, conversaId: dm.id }, 201)
   })
 
-  w.get('/agentes/:id', (c) => {
+  w.get('/agents/:id', (c) => {
     const ws = c.get('workspace')
     const a = doWs(db.agente(c.req.param('id')), ws)
-    if (!visao(c).ve(a.id)) throw new ErroPedido(404, 'Não encontrado.')
+    if (!visao(c).ve(a.id)) throw new ErroPedido(404, 'Not found.')
     const semana = Date.now() - 7 * 86_400_000
     return c.json({
       agente: a,
@@ -100,7 +101,7 @@ export function rotas({
     })
   })
 
-  w.patch('/agentes/:id', async (c) => {
+  w.patch('/agents/:id', async (c) => {
     const ws = c.get('workspace')
     const antes = doWs(db.agente(c.req.param('id')), ws)
     const b = await corpo(
@@ -117,7 +118,7 @@ export function rotas({
       mudancas.nome.toLowerCase() !== antes.nome.toLowerCase() &&
       db.agentePorNome(ws.id, mudancas.nome)
     ) {
-      throw new ErroPedido(409, `Já existe um agente chamado ${mudancas.nome}.`)
+      throw new ErroPedido(409, 'An agent named {name} already exists.', { name: mudancas.nome })
     }
     if (mudancas.maquinaId) doWs(db.maquina(mudancas.maquinaId), ws)
     validaOrganizacao(ws, antes, mudancas)
@@ -132,11 +133,11 @@ export function rotas({
       exige(c, 'chaves.ia')
       const conta = db.contaIa(mudancas.contaIaId)
       if (!conta || conta.workspaceId !== ws.id || conta.removidaEm)
-        throw new ErroPedido(400, 'Essa conta de IA não existe neste workspace.')
+        throw new ErroPedido(400, 'That AI account does not exist in this workspace.')
       if (conta.provedor !== final.provedor)
         throw new ErroPedido(
           400,
-          'A conta é de outro provedor. Troque o provedor do agente ou escolha outra conta.',
+          "The account belongs to another provider. Change the agent's provider or pick another account.",
         )
     }
     const a = db.atualizaAgente(antes.id, mudancas) as Agente
@@ -158,7 +159,7 @@ export function rotas({
       tipo: 'agente.alterado',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: `Mudou ${campos} de ${a.nome}`,
+      resumo: `Changed ${campos} of ${a.nome}`,
       dados: {
         agenteId: a.id,
         antes: Object.fromEntries(Object.keys(mudancas).map((k) => [k, antes[k as keyof Agente]])),
@@ -168,7 +169,7 @@ export function rotas({
     return c.json(a)
   })
 
-  w.post('/agentes/:id/duplicar', (c) => {
+  w.post('/agents/:id/duplicate', (c) => {
     const ws = c.get('workspace')
     exige(c, 'agentes.criar')
     const a = doWs(db.agente(c.req.param('id')), ws)
@@ -206,7 +207,7 @@ export function rotas({
       tipo: 'agente.criado',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: `Duplicou ${a.nome} como ${n}`,
+      resumo: `Duplicated ${a.nome} as ${n}`,
       dados: { agenteId: novo.id, origem: a.id },
     })
     avisa(ws.id, { tipo: 'agente', agente: pronto })
@@ -214,7 +215,7 @@ export function rotas({
     return c.json({ agente: pronto, conversaId: conversa.id }, 201)
   })
 
-  w.get('/agentes/:id/versoes', (c) => {
+  w.get('/agents/:id/versions', (c) => {
     const ws = c.get('workspace')
     const a = doWs(db.agente(c.req.param('id')), ws)
     const versoes = db
@@ -228,7 +229,7 @@ export function rotas({
     return c.json(versoes)
   })
 
-  w.post('/agentes/:id/arquivar', (c) => {
+  w.post('/agents/:id/archive', (c) => {
     const ws = c.get('workspace')
     exigeGerencia(c, db.agente(c.req.param('id')))
     const a = doWs(db.agente(c.req.param('id')), ws)
@@ -239,21 +240,21 @@ export function rotas({
       tipo: 'agente.arquivado',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: `Arquivou ${a.nome}`,
+      resumo: `Archived ${a.nome}`,
       dados: { agenteId: a.id },
     })
     avisa(ws.id, { tipo: 'agente', agente: novo })
     return c.json(novo)
   })
 
-  w.post('/agentes/:id/conversa', (c) => {
+  w.post('/agents/:id/conversation', (c) => {
     const ws = c.get('workspace')
     const a = doWs(db.agente(c.req.param('id')), ws)
     exigeFalar(c, a)
     return c.json(motor.direta(ws.id, c.get('pessoa').id, a))
   })
 
-  w.get('/agentes/:id/arquivos', async (c) => {
+  w.get('/agents/:id/files', async (c) => {
     const ws = c.get('workspace')
     const a = doWs(db.agente(c.req.param('id')), ws)
     const pasta = pastaDoAgente(cfg.DATA_DIR, a.id)
@@ -271,12 +272,12 @@ export function rotas({
     return c.json(lista.sort((x, y) => Number(y.pasta) - Number(x.pasta) || x.nome.localeCompare(y.nome)))
   })
 
-  w.get('/agentes/:id/arquivo', async (c) => {
+  w.get('/agents/:id/file', async (c) => {
     const ws = c.get('workspace')
     const a = doWs(db.agente(c.req.param('id')), ws)
     const alvo = dentro(pastaDoAgente(cfg.DATA_DIR, a.id), c.req.query('caminho') ?? '')
     const conteudo = await readFile(alvo).catch(() => null)
-    if (!conteudo) throw new ErroPedido(404, 'Arquivo não encontrado.')
+    if (!conteudo) throw new ErroPedido(404, 'File not found.')
     return new Response(conteudo, { headers: cabecalhosDeArquivo(alvo, conteudo) })
   })
 }

@@ -26,6 +26,14 @@ const falso = (async (url: string | URL | Request) => {
         { path: 'src/index.ts', type: 'blob' },
       ],
     })
+  if (u === 'https://api.github.com/repos/time/cota') return json({ default_branch: 'main' })
+  if (u === 'https://api.github.com/repos/time/cota/git/trees/main?recursive=1')
+    return json({
+      tree: ['a', 'b', 'c'].map((n) => ({ path: `.claude/agents/${n}.md`, type: 'blob' })),
+    })
+  if (u.endsWith('/cota/main/.claude/agents/a.md'))
+    return new Response('---\nname: ana\ndescription: Faz a\n---\nFaça a.')
+  if (u.includes('/cota/main/')) return new Response('', { status: 429 })
   if (u.endsWith('/main/CLAUDE.md')) return new Response('Use bun.')
   if (u.endsWith('/main/.claude/agents/revisor.md'))
     return new Response('---\nname: revisor\ndescription: Revisa PRs\n---\nRevise o diff.')
@@ -45,7 +53,7 @@ beforeAll(async () => {
     cifra: await criaCifra('c'.repeat(32)),
     buscaGithub: falso,
   })
-  const r = await app.app.request('http://localhost/api/conta/cadastro', {
+  const r = await app.app.request('http://localhost/api/account/signup', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ nome: 'Ana', email: 'ana@cc.test', senha: 'senha-bem-longa-1' }),
@@ -66,7 +74,7 @@ const pede = (caminho: string, corpo: unknown) =>
   })
 
 test('lê só o que é do Claude Code, e o pacote passa pela prévia do time', async () => {
-  const r = await pede('/time/claude-code/github', { url: 'https://github.com/time/app' })
+  const r = await pede('/team/claude-code/github', { url: 'https://github.com/time/app' })
   expect(r.status).toBe(200)
   const { pacote } = (await r.json()) as {
     pacote: { agentes: { nome: string }[]; habilidades: unknown[]; memorias: unknown[] }
@@ -76,7 +84,7 @@ test('lê só o que é do Claude Code, e o pacote passa pela prévia do time', a
   expect(pacote.memorias.length).toBe(1)
   expect(pedidos.some((p) => p.endsWith('/.env') || p.endsWith('/src/index.ts'))).toBe(false)
 
-  const p = await pede('/time/previa', { arquivo: pacote })
+  const p = await pede('/team/preview', { arquivo: pacote })
   expect(p.status).toBe(200)
   const previa = (await p.json()) as { itens: { tipo: string; acao: string }[] }
   expect(
@@ -86,5 +94,39 @@ test('lê só o que é do Claude Code, e o pacote passa pela prévia do time', a
       .sort(),
   ).toEqual(['agente', 'habilidade', 'memoria'])
 
-  expect((await pede('/time/claude-code/github', { url: 'https://exemplo.com/x/y' })).status).toBe(400)
+  expect((await pede('/team/claude-code/github', { url: 'https://exemplo.com/x/y' })).status).toBe(400)
+})
+
+test('a prévia leva só o começo das instruções e do CLAUDE.md', async () => {
+  const r = await pede('/team/claude-code/github', { url: 'https://github.com/time/app' })
+  const { pacote } = (await r.json()) as {
+    pacote: { agentes: { instrucoes: string }[]; memorias: { texto: string }[] }
+  }
+  const longo = 'palavra '.repeat(2000)
+  for (const a of pacote.agentes) a.instrucoes = longo
+  for (const m of pacote.memorias) m.texto = longo
+  const p = await pede('/team/preview', { arquivo: pacote })
+  const previa = (await p.json()) as {
+    pacote: { agentes: { instrucoes: string }[]; memorias: { texto: string }[] }
+  }
+  expect((previa.pacote.agentes[0]?.instrucoes ?? '').length).toBeLessThan(400)
+  expect((previa.pacote.memorias[0]?.texto ?? '').length).toBeLessThan(400)
+  expect(previa.pacote.agentes[0]?.instrucoes?.endsWith('…')).toBe(true)
+})
+
+test('cota do GitHub esgotada no meio: devolve o que leu e avisa', async () => {
+  const r = await pede('/team/claude-code/github', { url: 'https://github.com/time/cota' })
+  expect(r.status).toBe(200)
+  const j = (await r.json()) as { pacote: { agentes: { nome: string }[] }; cota: boolean; lidos: number }
+  expect(j.cota).toBe(true)
+  expect(j.lidos).toBe(1)
+  expect(j.pacote.agentes.map((a) => a.nome)).toEqual(['Ana'])
+})
+
+test('cota esgotada antes de ler qualquer arquivo: erro claro', async () => {
+  const r = await pede('/team/claude-code/github', {
+    url: 'https://github.com/time/cota/blob/main/.claude/agents/b.md',
+  })
+  expect(r.status).toBe(502)
+  expect(((await r.json()) as { erro?: string; error?: string }).erro ?? '').toContain('limitou')
 })

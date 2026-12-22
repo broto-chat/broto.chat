@@ -31,6 +31,22 @@ export interface ProjetoNaOperacao {
   passaram: number
   ultimaEm: number
   portoesQueFalham: { nome: string; vezes: number }[]
+  regras: number | null
+  regrasNoInicio: number | null
+  evolucaoDasRegras: { dia: number; regras: number }[]
+}
+
+const DIA_MS = 86_400_000
+
+export function evolucaoDasRegras(pontos: { em: number; regras: number }[]) {
+  const ordem = [...pontos].sort((a, b) => a.em - b.em)
+  const porDia = new Map<number, number>()
+  for (const p of ordem) porDia.set(Math.floor(p.em / DIA_MS) * DIA_MS, p.regras)
+  return {
+    regras: ordem.at(-1)?.regras ?? null,
+    regrasNoInicio: ordem[0]?.regras ?? null,
+    evolucaoDasRegras: [...porDia].map(([dia, regras]) => ({ dia, regras })),
+  }
 }
 
 export interface PainelOperacao {
@@ -54,14 +70,14 @@ export interface DadosOperacao {
   prs?: PrNoPainel[]
 }
 
-const ESTADO_ATIVO: Record<string, number> = { rodando: 0, esperando: 1, na_fila: 2 }
+const ESTADO_ATIVO: Record<string, number> = { running: 0, waiting: 1, queued: 2 }
 
 const rodandoEsperandoLivre = (a: AgenteNaOperacao) =>
   a.trabalho ? (ESTADO_ATIVO[a.trabalho.estado] ?? 3) : 3
 
 export function montaOperacao(d: DadosOperacao): PainelOperacao {
   const fila = d.ativas
-    .filter((e) => e.estado === 'na_fila')
+    .filter((e) => e.estado === 'queued')
     .map((e) => ({
       id: e.id,
       agenteId: e.agenteId,
@@ -79,7 +95,7 @@ export function montaOperacao(d: DadosOperacao): PainelOperacao {
         .sort(
           (x, y) => (ESTADO_ATIVO[x.estado] ?? 9) - (ESTADO_ATIVO[y.estado] ?? 9) || x.criadoEm - y.criadoEm,
         )
-      const atual = minhas.find((e) => e.estado !== 'na_fila')
+      const atual = minhas.find((e) => e.estado !== 'queued')
       return {
         id: a.id,
         nome: a.nome,
@@ -89,7 +105,7 @@ export function montaOperacao(d: DadosOperacao): PainelOperacao {
         trabalho: atual
           ? { id: atual.id, titulo: atual.titulo, desde: atual.atualizadoEm, estado: atual.estado }
           : null,
-        naFila: minhas.filter((e) => e.estado === 'na_fila').length,
+        naFila: minhas.filter((e) => e.estado === 'queued').length,
       }
     })
     .sort(
@@ -99,13 +115,19 @@ export function montaOperacao(d: DadosOperacao): PainelOperacao {
         x.nome.localeCompare(y.nome),
     )
 
-  const prontas = d.terminadas.filter((e) => e.estado === 'pronta')
+  const prontas = d.terminadas.filter((e) => e.estado === 'ready')
   const duracoes = prontas.map((e) => e.atualizadoEm - e.criadoEm).filter((ms) => ms > 0)
   const minutosMedio = duracoes.length
     ? Math.round(duracoes.reduce((s, x) => s + x, 0) / duracoes.length / 60_000)
     : null
 
-  const porRepo = new Map<string, ProjetoNaOperacao & { falhas: Map<string, number> }>()
+  const porRepo = new Map<
+    string,
+    Omit<ProjetoNaOperacao, 'regras' | 'regrasNoInicio' | 'evolucaoDasRegras'> & {
+      falhas: Map<string, number>
+      pontos: { em: number; regras: number }[]
+    }
+  >()
   for (const v of d.verificacoes) {
     const repositorio = String(v.dados.repositorio ?? '')
     if (!repositorio) continue
@@ -116,19 +138,23 @@ export function montaOperacao(d: DadosOperacao): PainelOperacao {
       ultimaEm: 0,
       portoesQueFalham: [],
       falhas: new Map<string, number>(),
+      pontos: [],
     }
     p.verificacoes++
     if (v.dados.ok === true) p.passaram++
     p.ultimaEm = Math.max(p.ultimaEm, v.criadoEm)
     for (const nome of Array.isArray(v.dados.portoesFalhos) ? v.dados.portoesFalhos.map(String) : [])
       p.falhas.set(nome, (p.falhas.get(nome) ?? 0) + 1)
+    if (typeof v.dados.regrasNoContrato === 'number')
+      p.pontos.push({ em: v.criadoEm, regras: v.dados.regrasNoContrato })
     if (typeof v.dados.regras === 'number' && v.dados.regras > 0)
       p.falhas.set('regras', (p.falhas.get('regras') ?? 0) + 1)
     porRepo.set(repositorio, p)
   }
   const projetos = [...porRepo.values()]
-    .map(({ falhas, ...p }) => ({
+    .map(({ falhas, pontos, ...p }) => ({
       ...p,
+      ...evolucaoDasRegras(pontos),
       portoesQueFalham: [...falhas.entries()]
         .map(([nome, vezes]) => ({ nome, vezes }))
         .sort((a, b) => b.vezes - a.vezes)
@@ -138,15 +164,15 @@ export function montaOperacao(d: DadosOperacao): PainelOperacao {
 
   return {
     capacidade: d.capacidade,
-    rodando: d.ativas.filter((e) => e.estado === 'rodando').length,
+    rodando: d.ativas.filter((e) => e.estado === 'running').length,
     naFila: fila.length,
-    esperando: d.ativas.filter((e) => e.estado === 'esperando').length,
+    esperando: d.ativas.filter((e) => e.estado === 'waiting').length,
     agentes,
     fila: fila.slice(0, 50),
     dia: {
       prontas: prontas.length,
-      falhas: d.terminadas.filter((e) => e.estado === 'falhou').length,
-      paradas: d.terminadas.filter((e) => e.estado === 'parada').length,
+      falhas: d.terminadas.filter((e) => e.estado === 'failed').length,
+      paradas: d.terminadas.filter((e) => e.estado === 'stopped').length,
       minutosMedio,
     },
     projetos,

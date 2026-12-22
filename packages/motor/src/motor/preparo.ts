@@ -9,13 +9,13 @@ import {
   type Execucao,
   type Id,
   type Parte,
-  quandoNoFuso,
   type Workspace,
 } from '@broto/tipos'
+import { tradutorNucleo } from '../catalogos/nucleo'
 import { caminhoDoAnexo, pastaDoAgente } from '../ferramentas/comum'
 import type { Turno } from '../historico'
 import { depoisDo, formata, janela } from '../memoria'
-import { agora, SILENCIO } from './comum'
+import { agora, quandoNoIdioma, SILENCIO } from './comum'
 import { MotorDesfecho } from './desfecho'
 
 export abstract class MotorPreparo extends MotorDesfecho {
@@ -100,7 +100,7 @@ export abstract class MotorPreparo extends MotorDesfecho {
   }
 
   protected primeiroTurno(e: Execucao, agente: Agente, ws: Workspace, orcamento?: number): Turno {
-    const agoraTexto = `Agora: ${agoraPorExtenso(Date.now(), ws.ajustes.fuso)}, no fuso ${ws.ajustes.fuso}. Diga horários sempre neste fuso.`
+    const agoraTexto = `Now: ${agoraPorExtenso(Date.now(), ws.ajustes.fuso)}, in the timezone ${ws.ajustes.fuso}. Always state times in this timezone.`
     let contexto =
       ws.ajustes.principalId === agente.id
         ? `${agoraTexto}\n${this.novidades(ws, agente)}\n\n`
@@ -110,19 +110,19 @@ export abstract class MotorPreparo extends MotorDesfecho {
       const linhas = depoisDo(this.linhasDa(e.conversaId, e.threadId), resumo)
       const { recentes, deFora } = janela(linhas, orcamento)
       const partes = [
-        resumo ? `Resumo do que veio antes nesta conversa:\n${resumo.texto}` : '',
-        recentes.length ? `Conversa recente:\n${recentes.map(formata).join('\n')}` : '',
+        resumo ? `Summary of what came before in this conversation:\n${resumo.texto}` : '',
+        recentes.length ? `Recent conversation:\n${recentes.map(formata).join('\n')}` : '',
         resumo || deFora > 0
-          ? '(Há mensagens mais antigas. Para achar algo específico que foi dito, use buscar_na_conversa.)'
+          ? '(There are older messages. To find something specific that was said, use buscar_na_conversa.)'
           : '',
       ].filter(Boolean)
       if (partes.length) contexto += `${partes.join('\n\n')}\n\n`
     }
-    const origem = e.rotinaId ? 'Rotina agendada' : e.tarefaId ? 'Tarefa' : 'Pedido'
+    const origem = e.rotinaId ? 'Scheduled routine' : e.tarefaId ? 'Task' : 'Request'
     const silencio = e.rotinaId
-      ? `\n\n(Se não houver nada novo ou útil para contar, responda apenas ${SILENCIO} e nada será postado.)`
+      ? `\n\n(If there is nothing new or useful to report, answer only ${SILENCIO} and nothing will be posted.)`
       : this.semPessoa(e)
-        ? `\n\n(Quem te acordou foi um colega ou o sistema, não uma pessoa. Se nada mudou desde a sua última mensagem, responda apenas ${SILENCIO}: repetir o mesmo status não ajuda ninguém.)`
+        ? `\n\n(Whoever woke you was a colleague or the system, not a person. If nothing has changed since your last message, answer only ${SILENCIO}: repeating the same status helps nobody.)`
         : ''
     return {
       papel: 'usuario',
@@ -134,12 +134,12 @@ export abstract class MotorPreparo extends MotorDesfecho {
     const t = e.tarefaId ? this.db.tarefa(e.tarefaId) : null
     if (!t) return ''
     const plano = t.plano.length
-      ? `Plano (${t.plano.filter((i) => i.feito).length}/${t.plano.length} feitos):\n${t.plano
+      ? `Plan (${t.plano.filter((i) => i.feito).length}/${t.plano.length} done):\n${t.plano
           .map((i) => `${i.feito ? '[x]' : '[ ]'} ${i.id}. ${i.texto}`)
           .join('\n')}`
-      : 'Ainda sem plano.'
+      : 'No plan yet.'
     const diario = t.progresso.length
-      ? `Diário (mais recente por último):\n${t.progresso
+      ? `Journal (most recent last):\n${t.progresso
           .slice(-5)
           .map(
             (r) =>
@@ -152,9 +152,9 @@ export abstract class MotorPreparo extends MotorDesfecho {
       '',
       plano,
       diario,
-      'Como trabalhar nesta tarefa: se ela tem mais de um passo e não tem plano, crie com planejar. Pegue um item aberto por vez; ' +
-        'ao terminar, confira que funciona e use marcar_item dizendo como conferiu. Antes de encerrar, registre com registrar_progresso ' +
-        'o que ficou feito e o que vem depois. Deixe tudo num estado limpo, que outra sessão possa continuar.',
+      'How to work on this task: if it has more than one step and no plan, create one with planejar. Take one open item at a time; ' +
+        'when done, check that it works and use marcar_item saying how you checked. Before ending, record with registrar_progresso ' +
+        'what is done and what comes next. Leave everything in a clean state that another session can continue.',
     ]
       .filter((x, i) => i < 2 || x)
       .join('\n')
@@ -172,8 +172,10 @@ export abstract class MotorPreparo extends MotorDesfecho {
 
   protected adiaSePreciso(e: Execucao, agente: Agente, ws: Workspace) {
     const t = agora()
+    const idioma = this.idiomaDaVez(e.pessoaId, agente)
+    const { t: tr } = tradutorNucleo(idioma)
     const adia = (ate: number, porque: string) => {
-      const x = this.db.atualizaExecucao(e.id, { estado: 'na_fila', tentarEm: ate, erro: porque })
+      const x = this.db.atualizaExecucao(e.id, { estado: 'queued', tentarEm: ate, erro: porque })
       if (x) this.avisa(ws.id, { tipo: 'execucao', execucao: x })
       this.estado(ws.id, agente.id, 'esperando', porque)
       return true
@@ -185,19 +187,20 @@ export abstract class MotorPreparo extends MotorDesfecho {
       conta.voltaEm &&
       conta.voltaEm > t
     ) {
-      const quando = quandoNoFuso(conta.voltaEm + 60_000, ws.ajustes.fuso)
-      const aviso = `O limite de uso da conta de IA acabou. Retomo sozinho ${quando.includes('às') ? quando : `às ${quando}`}, de onde parei.`
+      const quando = quandoNoIdioma(conta.voltaEm + 60_000, ws.ajustes.fuso, idioma)
+      const aviso = tr('adia.limiteConta', { quando })
+      const inicios = (['en', 'pt-BR'] as const).map((i) => tradutorNucleo(i).t('adia.limiteConta.inicio'))
       if (e.conversaId && !this.semPessoa(e)) {
         const ultima = this.db
           .mensagens(e.conversaId, e.threadId ? { threadId: e.threadId } : { limite: 1 })
           .at(-1)
-        if (!ultima?.texto.startsWith('O limite de uso da conta de IA')) this.posta(e, agente, aviso, [])
+        if (!inicios.some((p) => ultima?.texto.startsWith(p))) this.posta(e, agente, aviso, [])
       }
-      return adia(conta.voltaEm + 60_000, `Esperando a conta de IA voltar (${quando})`)
+      return adia(conta.voltaEm + 60_000, tr('adia.esperaConta', { quando }))
     }
     const automatica = this.automatica(e)
     if (automatica && agente.maquinaId && this.o.maquinas && !this.o.maquinas.ligada(agente.maquinaId))
-      return adia(t + 2 * 60_000, 'Esperando a máquina voltar')
+      return adia(t + 2 * 60_000, tr('adia.esperaMaquina'))
     if (automatica) {
       let fundo = 0
       let automaticas = 0
@@ -209,9 +212,9 @@ export abstract class MotorPreparo extends MotorDesfecho {
         if (this.automatica(x)) automaticas++
       }
       if (e.segundoPlano && fundo >= (this.o.segundoPlanoPorWorkspace ?? 2))
-        return adia(t + 30_000, 'Esperando a vez: outros trabalhos em segundo plano estão rodando')
+        return adia(t + 30_000, tr('adia.vezSegundoPlano'))
       if (automaticas >= (this.o.automaticasPorWorkspace ?? 4))
-        return adia(t + 30_000, 'Esperando a vez: outros trabalhos automáticos estão rodando')
+        return adia(t + 30_000, tr('adia.vezAutomaticos'))
     }
     return false
   }

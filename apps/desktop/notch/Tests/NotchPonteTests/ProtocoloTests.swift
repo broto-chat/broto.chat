@@ -3,7 +3,7 @@ import XCTest
 
 @testable import NotchPonte
 
-/// Os mesmos exemplos que o teste em TypeScript lê (protocolo/v1.json).
+/// The same examples the TypeScript test reads (protocolo/v1.json).
 private struct Exemplos: Decodable {
   struct Invalida: Decodable {
     let linha: String

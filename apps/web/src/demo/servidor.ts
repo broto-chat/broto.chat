@@ -1,4 +1,5 @@
 import {
+  caminhoLegado,
   custo,
   type Execucao,
   GRUPOS_FERRAMENTAS,
@@ -62,23 +63,23 @@ let logado = typeof location === 'undefined' || !new URLSearchParams(location.se
     id: 'reuniao-1',
     workspaceId: ws.id,
     pessoaId: eu.id,
-    titulo: 'Planejamento do lançamento',
+    titulo: 'Launch planning',
     notasInicio: '',
     serie: null,
     inicio,
     fim: inicio + 32 * 60_000,
-    estado: 'pronta',
-    notas: '- data do lançamento\n- quem escreve o anúncio',
+    estado: 'ready',
+    notas: '- launch date\n- who writes the announcement',
     resumo:
-      'Alinhamento da data e das tarefas do lançamento da nova versão.\n\n### Data\n- Data do lançamento: quinta-feira, 10h, depois da revisão de quarta.\n  - Se a revisão atrasar, passa para a segunda seguinte.\n\n### Anúncio\n- Quem escreve o anúncio: a Seiva, a partir das notas da versão.\n  - Texto curto no blog e no canal #geral.\n\n### Decisões\n- O lançamento não espera o app de celular.\n\n### Próximos passos\n- [ ] Seiva: rascunho do anúncio (quarta)\n- [ ] Beto: revisão final da versão (quarta)\n- [ ] Você: aprovar o texto (quinta, 9h)',
-    modelo: 'geral',
+      "Alignment on the date and tasks for the launch of the new version.\n\n### Date\n- Launch date: Thursday, 10am, after Wednesday's review.\n  - If the review slips, it moves to the following Monday.\n\n### Announcement\n- Who writes the announcement: Seiva, from the release notes.\n  - Short text on the blog and in the #general channel.\n\n### Decisions\n- The launch does not wait for the mobile app.\n\n### Next steps\n- [ ] Seiva: announcement draft (Wednesday)\n- [ ] Beto: final review of the release (Wednesday)\n- [ ] You: approve the text (Thursday, 9am)",
+    modelo: 'general',
     erro: null,
     evento: {
       id: 'demo-lancamento',
       provedor: 'google',
       link: 'https://meet.google.com/abc-defg-hij',
       participantes: [
-        { nome: 'Você', email: 'voce@exemplo.com' },
+        { nome: 'You', email: 'voce@exemplo.com' },
         { nome: 'Beto', email: 'beto@exemplo.com' },
         { nome: 'Carla', email: 'carla@exemplo.com' },
       ],
@@ -87,15 +88,19 @@ let logado = typeof location === 'undefined' || !new URLSearchParams(location.se
   }
   reunioesDemo.push(r)
   const falas: [TrechoReuniao['quem'], number, string][] = [
-    ['eu', 4, 'Bom dia, pessoal. Hoje a ideia é fechar a data do lançamento e quem escreve o anúncio.'],
-    ['outros', 11, 'Pela revisão, quinta-feira às dez funciona, se a gente revisar na quarta.'],
-    ['outros', 19, 'E se a revisão atrasar, passa para a segunda seguinte.'],
-    ['eu', 27, 'Fechado. O app de celular entra junto?'],
-    ['outros', 33, 'Não, o lançamento não espera o celular, ele vem depois.'],
+    [
+      'eu',
+      4,
+      'Good morning, everyone. Today the idea is to settle the launch date and who writes the announcement.',
+    ],
+    ['outros', 11, 'Given the review, Thursday at ten works, if we review on Wednesday.'],
+    ['outros', 19, 'And if the review slips, it moves to the following Monday.'],
+    ['eu', 27, 'Settled. Does the mobile app go along with it?'],
+    ['outros', 33, 'No, the launch does not wait for mobile, it comes later.'],
     [
       'eu',
       41,
-      'Combinado. A Seiva rascunha o anúncio a partir das notas da versão e eu aprovo na quinta cedo.',
+      'Agreed. Seiva drafts the announcement from the release notes and I approve it early Thursday.',
     ],
   ]
   for (const [quem, s, texto] of falas)
@@ -133,40 +138,40 @@ export function disparaRotina(r: Rotina, manual = false) {
   const conversaId = r.conversaId ?? direta(a).id
   const e = criaExecucao({
     agenteId: a.id,
-    pedido: `Rotina agendada: ${r.instrucao}`,
+    pedido: `Scheduled routine: ${r.instrucao}`,
     titulo: r.nome,
     conversaId,
     rotinaId: r.id,
   })
   r.ultimaEm = agora()
-  if (r.quando === 'uma vez') {
+  if (r.quando === 'once') {
     if (!manual) {
       r.ativa = false
       r.proximaEm = null
     }
-    const retornoComRespostaPropria = /caio|contrato/i.test(r.instrucao)
+    const retornoComRespostaPropria = /caio|contrato|contract/i.test(r.instrucao)
     if (retornoComRespostaPropria) {
       e.rotinaId = null
-      e.pedido = 'Rotina agendada: confira o contrato'
+      e.pedido = 'Scheduled routine: check the contract'
     }
   } else if (!manual) r.proximaEm = proxima(r.quando, agora() + MIN, ws.ajustes.fuso)
   avisa({ tipo: 'rotina', rotina: r })
   avisa({ tipo: 'execucao', execucao: e })
-  if (/caio|contrato/i.test(r.instrucao)) {
+  if (/caio|contrato|contract/i.test(r.instrucao)) {
     filas.set(
       a.id,
       (filas.get(a.id) ?? Promise.resolve()).then(async () => {
-        salva(e, { estado: 'rodando' })
+        salva(e, { estado: 'running' })
         defineEstado(a, 'pensando', r.nome)
         await espera(1200)
-        if (!(await anda(e, a, ['Li as mensagens do Caio em #geral']))) return
+        if (!(await anda(e, a, ["Read Caio's messages in #general"]))) return
         termina(
           e,
           a,
-          'Voltei, como combinado: o Caio ainda não respondeu sobre o contrato. Quer que eu mande um lembrete para ele em #geral?',
+          'I am back, as agreed: Caio has not answered about the contract yet. Want me to send him a reminder in #general?',
           [],
         )
-        r.ultimoEstado = 'pronta'
+        r.ultimoEstado = 'ready'
         avisa({ tipo: 'rotina', rotina: r })
       }),
     )
@@ -188,7 +193,7 @@ export type Resposta = [number, unknown]
 
 export type Area = (p: Pedido) => Resposta | undefined
 
-export const exige = <T>(x: T | null | undefined, msg = 'Não encontrado.'): T => {
+export const exige = <T>(x: T | null | undefined, msg = 'Not found.'): T => {
   if (x === null || x === undefined) throw new ErroPedido(404, msg)
   return x
 }
@@ -207,8 +212,8 @@ export function painel() {
     conversas: conversas
       .map(conversaParaLista)
       .sort((a, b) => a.tipo.localeCompare(b.tipo) || a.nome.localeCompare(b.nome)),
-    aprovacoes: aprovacoes.filter((a) => a.estado === 'pendente'),
-    propostas: propostasDemo.filter((x) => x.estado === 'aberta'),
+    aprovacoes: aprovacoes.filter((a) => a.estado === 'pending'),
+    propostas: propostasDemo.filter((x) => x.estado === 'open'),
     habilidades: [...habilidades].sort((a, b) => b.usos - a.usos || a.titulo.localeCompare(b.titulo)),
     conexoes,
     provedores: PROVEDORES,
@@ -251,13 +256,13 @@ export function conta() {
 }
 
 export function para(e: Execucao) {
-  if (['pronta', 'falhou', 'parada'].includes(e.estado)) return e
+  if (['ready', 'failed', 'stopped'].includes(e.estado)) return e
   paradas.add(e.id)
-  salva(e, { estado: 'parada' })
-  fechaDelegacaoDemo(e, 'cancelada', 'uma pessoa parou o trabalho')
+  salva(e, { estado: 'stopped' })
+  fechaDelegacaoDemo(e, 'canceled', 'a person stopped the work')
   for (const ap of aprovacoes) {
-    if (ap.execucaoId === e.id && ap.estado === 'pendente') {
-      Object.assign(ap, { estado: 'recusada', decididaEm: agora() })
+    if (ap.execucaoId === e.id && ap.estado === 'pending') {
+      Object.assign(ap, { estado: 'declined', decididaEm: agora() })
       avisa({ tipo: 'aprovacao', aprovacao: ap })
     }
   }
@@ -273,7 +278,7 @@ const atualizacaoDemo = {
   nova: {
     versao: '0.3.0',
     notas:
-      '## Novidades\n- Integrações: apps de fora escrevem nos canais\n- Agentes conversam e perguntam com opções\n- Contas Claude por login, com rodízio',
+      "## What's new\n- Integrations: outside apps write in channels\n- Agents talk and ask with options\n- Claude accounts by login, with rotation",
     endereco: 'https://github.com/broto-chat/broto-chat/releases',
     publicadaEm: null,
   },
@@ -293,7 +298,7 @@ function trata(p: Pedido): [number, unknown] {
 
   if (r0 === 'health') return [200, { ok: true, versao: 'demo' }]
   if (r0 === 'servidor' && r1 === 'atualizacao') {
-    if (r2 === 'aplicar') throw new ErroPedido(409, 'Na demonstração não há servidor para atualizar.')
+    if (r2 === 'aplicar') throw new ErroPedido(409, 'In the demo there is no server to update.')
     if (m === 'PATCH') atualizacaoDemo.automatica = b.automatica === true
     if (r2 === 'procurar') atualizacaoDemo.procurouEm = agora()
     return [200, atualizacaoDemo]
@@ -310,7 +315,7 @@ function trata(p: Pedido): [number, unknown] {
   if (r0 === 'convite') {
     const cv = exige(
       convites.find((x) => x.token === r1 && !x.aceitoEm),
-      'Este convite já foi usado ou foi cancelado.',
+      'This invitation has already been used or was canceled.',
     )
     if (r2 === 'aceitar') {
       cv.aceitoEm = agora()
@@ -319,7 +324,7 @@ function trata(p: Pedido): [number, unknown] {
     return [200, { workspace: ws.nome, email: cv.email, cargo: cv.cargo }]
   }
   if (r0 === 'workspaces' && m === 'POST')
-    throw new ErroPedido(409, 'Na demonstração há um workspace só. Instale o broto.chat para ter vários.')
+    throw new ErroPedido(409, 'In the demo there is only one workspace. Install broto.chat to have several.')
   if (r0 === 'conta') {
     if (!r1 && m === 'PATCH') {
       if (typeof b.nome === 'string' && b.nome.trim()) eu.nome = b.nome.trim()
@@ -330,13 +335,13 @@ function trata(p: Pedido): [number, unknown] {
     if (!r1) return [200, conta()]
     if (r1 === 'senha') {
       if (String(b.nova ?? '').length < 8)
-        throw new ErroPedido(400, 'a senha precisa de pelo menos 8 caracteres')
+        throw new ErroPedido(400, 'the password needs at least 8 characters')
       if (eu.doisFatores) codigoDemo(b.codigo)
       let tokensApagados = 0
       for (let i = sessoesDemo.length - 1; i >= 0; i--) {
         const s = sessoesDemo[i]
         if (!s || s.atual) continue
-        if (s.tipo === 'navegador' || b.apagarTokens === true) {
+        if (s.tipo === 'browser' || b.apagarTokens === true) {
           if (s.tipo === 'token') tokensApagados++
           sessoesDemo.splice(i, 1)
         }
@@ -347,7 +352,7 @@ function trata(p: Pedido): [number, unknown] {
     if (r1 === 'sessoes') {
       if (m === 'DELETE') {
         const i = sessoesDemo.findIndex((x) => x.id === r2)
-        if (i < 0) throw new ErroPedido(404, 'Sessão não encontrada.')
+        if (i < 0) throw new ErroPedido(404, 'Session not found.')
         sessoesDemo.splice(i, 1)
         return [200, { ok: true }]
       }
@@ -376,9 +381,9 @@ function trata(p: Pedido): [number, unknown] {
       }
       if (r2 === 'ligar') {
         if (eu.doisFatores)
-          throw new ErroPedido(409, 'O 2FA já está ligado. Desligue antes de trocar o autenticador.')
+          throw new ErroPedido(409, '2FA is already on. Turn it off before changing the authenticator.')
         if (!/^\d{6}$/.test(String(b.codigo ?? '').replace(/\s/g, '')))
-          throw new ErroPedido(400, 'Digite os 6 números do app.')
+          throw new ErroPedido(400, 'Enter the 6 digits from the app.')
         eu.doisFatores = true
         return [200, conta().pessoa]
       }
@@ -393,13 +398,14 @@ function trata(p: Pedido): [number, unknown] {
         202,
         {
           ok: true,
-          texto: 'Se esse e-mail tiver conta, chega um link para criar uma senha nova.',
+          texto: 'If that email has an account, a link to create a new password is on its way.',
           email: true,
         },
       ]
     }
     if (r1 === 'redefinir') {
-      if (b.token === 'vencido') throw new ErroPedido(400, 'Esse link venceu ou já foi usado. Peça outro.')
+      if (b.token === 'vencido')
+        throw new ErroPedido(400, 'That link expired or was already used. Request another.')
       return [200, { ok: true }]
     }
     if (r1 === 'sair') {
@@ -411,20 +417,20 @@ function trata(p: Pedido): [number, unknown] {
       return [r1 === 'cadastro' ? 201 : 200, conta()]
     }
   }
-  if (r0 !== 'w') throw new ErroPedido(404, 'Não encontrado.')
-  if (!logado) throw new ErroPedido(401, 'Entre na sua conta.')
-  if (r1 !== ws.id) throw new ErroPedido(404, 'Workspace não encontrado.')
+  if (r0 !== 'w') throw new ErroPedido(404, 'Not found.')
+  if (!logado) throw new ErroPedido(401, 'Sign in to your account.')
+  if (r1 !== ws.id) throw new ErroPedido(404, 'Workspace not found.')
 
   for (const area of AREAS) {
     const r = area(p)
     if (r) return r
   }
-  throw new ErroPedido(404, 'Não encontrado.')
+  throw new ErroPedido(404, 'Not found.')
 }
 
 export async function responde(metodo: string, url: string, corpoTxt: string | null): Promise<Response> {
   const u = new URL(url, 'http://demo')
-  const partes = u.pathname
+  const partes = (caminhoLegado(u.pathname) ?? u.pathname)
     .replace(/^\/api\/?/, '')
     .split('/')
     .filter(Boolean)
@@ -441,7 +447,7 @@ export async function responde(metodo: string, url: string, corpoTxt: string | n
     return new Response(JSON.stringify(dados), { status, headers: { 'content-type': 'application/json' } })
   } catch (e) {
     const status = e instanceof ErroPedido ? e.status : 500
-    const msg = e instanceof ErroPedido ? e.message : 'Algo deu errado do nosso lado.'
+    const msg = e instanceof ErroPedido ? e.message : 'Something went wrong on our end.'
     if (!(e instanceof ErroPedido)) console.error(e)
     const extra = e instanceof ErroPedido ? e.extra : {}
     return new Response(JSON.stringify({ erro: msg, ...extra }), {

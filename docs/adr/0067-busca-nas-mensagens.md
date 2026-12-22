@@ -1,37 +1,37 @@
-# 0067. Busca nas mensagens do workspace, no ⌘K
+# 0067. Search in workspace messages, in ⌘K
 
-- Status: aceito
-- Data: 2026-12-15
-- Relacionados: link de uma mensagem (#524)
+- Status: accepted
+- Date: 2026-12-15
+- Related: link to a message (#524)
 
-## Contexto
+## Context
 
-O ⌘K levava a agentes, canais, páginas e notas do cérebro, mas não achava o que foi dito. Para
-achar "aquela mensagem sobre o faturamento", era preciso lembrar a conversa, abrir e usar a busca
-de dentro dela.
+⌘K led to agents, channels, pages and brain notes, but did not find what was said. To find "that
+message about billing", you had to remember the conversation, open it and use the search inside it.
 
-## Decisão
+## Decision
 
-1. **Índice de texto no SQLite (FTS5) que acompanha a tabela `mensagens`:**
-   - é uma tabela de conteúdo externo, sem cópia do texto;
-   - gatilhos de inserir, apagar e editar a mantêm em dia;
-   - a migração reconstrói o índice das mensagens que já existem;
-   - o tokenizador é o mesmo do cérebro (`unicode61`, sem acento).
-2. **Só o que a pessoa vê:** mensagens de conversas em que ela é participante. Mensagens do
-   sistema ficam de fora. O filtro está na consulta, não na tela.
-3. **Como procura:** todas as palavras, por começo de palavra, sem acento, mais novas primeiro,
-   até 30. O trecho volta com os achados marcados.
-4. **Filtros no próprio campo:**
-   - `de:nome` filtra por agente ou pessoa;
-   - `em:canal` filtra por canal, com ou sem #, ou pela conversa direta com um agente;
-   - os nomes valem pelo começo, sem acento;
-   - com filtro, o ⌘K mostra só mensagens e não oferece "Pedir a…".
-5. **Escolher um achado** abre a conversa na mensagem (`?m=`, do #524). Numa thread, abre na
-   mensagem que começou a thread.
+1. **A text index in SQLite (FTS5) that follows the `mensagens` table:**
+   - it is an external-content table, with no copy of the text;
+   - insert, delete and update triggers keep it up to date;
+   - the migration rebuilds the index for the messages that already exist;
+   - the tokenizer is the same as the brain's (`unicode61`, accent-insensitive).
+2. **Only what the person sees:** messages from conversations they take part in. System messages
+   are left out. The filter is in the query, not on screen.
+3. **How it searches:** all the words, by word prefix, accent-insensitive, newest first, up to 30.
+   The snippet comes back with the hits highlighted.
+4. **Filters in the field itself:**
+   - `de:nome` filters by agent or person;
+   - `em:canal` filters by channel, with or without #, or by the direct conversation with an agent;
+   - names match by prefix, accent-insensitive;
+   - with a filter, ⌘K shows only messages and does not offer "Ask…".
+5. **Picking a hit** opens the conversation at the message (`?m=`, from #524). In a thread, it
+   opens at the message that started the thread.
 
-## Consequências
+## Consequences
 
-- A migração lê todas as mensagens uma vez. Num banco grande, a primeira subida depois da
-  atualização demora um pouco mais.
-- O índice ocupa mais espaço em disco, proporcional ao texto das mensagens.
-- Busca por trecho no meio da palavra ("turamento") não acha. Começo de palavra acha.
+- The migration reads all messages once. On a large database, the first startup after the update
+  takes a bit longer.
+- The index takes more disk space, proportional to the message text.
+- Searching for a fragment in the middle of a word ("ramento") does not find it. A word prefix
+  does.

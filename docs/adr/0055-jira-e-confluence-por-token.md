@@ -1,33 +1,33 @@
-# 0055. Jira e Confluence por token de API, além do OAuth
+# 0055. Jira and Confluence by API token, besides OAuth
 
-- Status: aceito
-- Data: 2026-12-14
-- Relacionados: 0047 (confiança em ferramentas de apps MCP)
+- Status: accepted
+- Date: 2026-12-14
+- Related: 0047 (trust in MCP app tools)
 
-## Contexto
+## Context
 
-O conector do Jira e do Confluence (Atlassian Rovo MCP, `https://mcp.atlassian.com/v2/mcp`) só entrava
-por OAuth. Numa VPS de cliente isso costuma travar: o admin da organização Atlassian precisa liberar o
-domínio de cada cliente MCP (Rovo MCP server › Domains). O Rovo MCP também aceita token de API, quando o
-admin liga essa entrada: token pessoal como `Authorization: Basic base64(email:token)` e chave de conta
-de serviço como `Authorization: Bearer <chave>`. Token de API não passa pela lista de domínios, mas
-continua sujeito à lista de IPs da organização.
+The Jira and Confluence connector (Atlassian Rovo MCP, `https://mcp.atlassian.com/v2/mcp`) only came in
+through OAuth. On a customer's VPS this usually gets stuck: the Atlassian organization admin has to allow the
+domain of each MCP client (Rovo MCP server › Domains). Rovo MCP also accepts an API token, when the
+admin turns on that entry: a personal token as `Authorization: Basic base64(email:token)` and a service
+account key as `Authorization: Bearer <key>`. An API token does not go through the domain list, but
+is still subject to the organization's IP list.
 
-## Decisão
+## Decision
 
-1. **Modos de token no catálogo.** `AppCatalogo.modosToken` lista outras entradas por token de um app.
-   O Atlassian ganha `pessoal` (e-mail + token de API, vira `Basic`) e `servico` (chave de conta de
-   serviço, vai como `Bearer`). O OAuth continua o padrão.
-2. **O servidor monta o cabeçalho.** A rota recebe `modoToken`, `email` e `token`, confere que o modo
-   existe para aquele app, que o e-mail é válido quando o modo pede, e que a chave de serviço não traz
-   espaço (não dá para enfiar outro esquema). Guarda no cofre o valor pronto, como qualquer token.
-3. **A tela explica o que o admin precisa fazer.** No OAuth, o aviso da lista de domínios; nos modos de
-   token, onde gerar e que a entrada por token precisa estar ligada.
+1. **Token modes in the catalog.** `AppCatalogo.modosToken` lists other token entries for an app.
+   Atlassian gains `pessoal` (email + API token, becomes `Basic`) and `servico` (service account
+   key, goes as `Bearer`). OAuth remains the default.
+2. **The server builds the header.** The route receives `modoToken`, `email` and `token`, checks that the mode
+   exists for that app, that the email is valid when the mode asks for one, and that the service key has no
+   space (no way to sneak in another scheme). It stores the ready value in the vault, like any token.
+3. **The screen explains what the admin needs to do.** For OAuth, the domain list notice; for the token
+   modes, where to generate it and that token entry must be turned on.
 
-## Consequências
+## Consequences
 
-- Um cliente sem acesso ao admin para liberar domínio entra com token pessoal no mesmo dia.
-- Os agentes agem como a pessoa do token (ou como a conta de serviço), com o que ela pode no Jira e no
+- A customer without admin access to allow a domain gets in with a personal token the same day.
+- The agents act as the token's person (or as the service account), with whatever they can do in Jira and
   Confluence.
-- Trocar o token de uma conexão `pessoal` pede criar a conexão de novo (a troca de token ainda não
-  pede e-mail).
+- Changing the token of a `pessoal` connection requires creating the connection again (changing the token still
+  does not ask for an email).

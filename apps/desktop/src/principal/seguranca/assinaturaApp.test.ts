@@ -12,13 +12,13 @@ const OUTRO = 'ZZZZZ99999'
 
 interface App {
   team?: string
-  /** a assinatura confere (`--verify --deep --strict`) */
+  /** the signature checks out (`--verify --deep --strict`) */
   integro?: boolean
-  /** o Gatekeeper aceita (notarizado) */
+  /** Gatekeeper accepts (notarized) */
   notarizado?: boolean
 }
 
-/** Simula o codesign e o spctl para dois apps: o atual e o novo. Guarda o que foi chamado. */
+/** Simulates codesign and spctl for two apps: the current and the new one. Records what was called. */
 function simulador(apps: Record<string, App>) {
   const chamadas: string[] = []
   const exec: Executor = async (cmd, args) => {
@@ -43,12 +43,12 @@ const confere = (atual: App, novo: App, teamFixo = TIME) => {
 }
 
 describe('teamIdDe', () => {
-  test('lê o Team ID e trata ad-hoc como sem time', async () => {
+  test('reads the Team ID and treats ad-hoc as no team', async () => {
     const { exec } = simulador({ '/a.app': { team: TIME }, '/b.app': {} })
     expect(await teamIdDe('/a.app', exec)).toBe(TIME)
     expect(await teamIdDe('/b.app', exec)).toBeNull()
   })
-  test('sem assinatura ou com um time fora do formato, não há time', async () => {
+  test('with no signature or a team in the wrong format, there is no team', async () => {
     const semAssinatura: Executor = async () => ({ codigo: 1, texto: 'code object is not signed at all' })
     expect(await teamIdDe('/a.app', semAssinatura)).toBeNull()
     const estranho: Executor = async () => ({ codigo: 0, texto: 'TeamIdentifier=abc"; x' })
@@ -57,46 +57,46 @@ describe('teamIdDe', () => {
 })
 
 describe('confereAssinatura', () => {
-  test('ad-hoc para ad-hoc segue aceito, depois do --verify', async () => {
+  test('ad-hoc to ad-hoc is still accepted, after --verify', async () => {
     const { r, chamadas } = confere({}, {})
     expect(await r).toEqual({ teamId: null })
     expect(chamadas[0]).toBe('codesign --verify --deep --strict /novo.app')
   })
 
-  test('recusa um app com a assinatura quebrada', async () => {
+  test('rejects an app with a broken signature', async () => {
     await expect(confere({}, { integro: false }).r).rejects.toThrow(AssinaturaRecusada)
   })
 
-  test('mesmo time, notarizado: aceita (a atualização mantém a assinatura)', async () => {
+  test('same team, notarized: accepts (the update keeps the signature)', async () => {
     const { r, chamadas } = confere({ team: TIME }, { team: TIME, notarizado: true })
     expect(await r).toEqual({ teamId: TIME })
     expect(chamadas).toContain(`codesign --verify --deep --strict -R ${requisitoDoTime(TIME)} /novo.app`)
     expect(chamadas).toContain('spctl --assess --type execute /novo.app')
   })
 
-  test('nunca rebaixa: com time no atual, recusa o novo ad-hoc', async () => {
-    await expect(confere({ team: TIME }, {}).r).rejects.toThrow('não tem a assinatura da Apple')
+  test('never downgrades: with a team on the current one, rejects the new ad-hoc', async () => {
+    await expect(confere({ team: TIME }, {}).r).rejects.toThrow('lacks the')
   })
 
-  test('recusa outro time, mesmo notarizado', async () => {
+  test('rejects another team, even notarized', async () => {
     await expect(confere({ team: TIME }, { team: OUTRO, notarizado: true }).r).rejects.toThrow(
-      'outro desenvolvedor',
+      'another developer',
     )
   })
 
-  test('recusa o mesmo time sem notarização', async () => {
-    await expect(confere({ team: TIME }, { team: TIME, notarizado: false }).r).rejects.toThrow('notarizado')
+  test('rejects the same team without notarization', async () => {
+    await expect(confere({ team: TIME }, { team: TIME, notarizado: false }).r).rejects.toThrow('notarized')
   })
 
-  test('transição: o ad-hoc aceita a primeira versão com o time fixo no código', async () => {
+  test('transition: ad-hoc accepts the first version with the team fixed in the code', async () => {
     expect(await confere({}, { team: TIME, notarizado: true }).r).toEqual({ teamId: TIME })
   })
 
-  test('transição: o ad-hoc recusa um time que não é o do broto.chat', async () => {
-    await expect(confere({}, { team: OUTRO, notarizado: true }).r).rejects.toThrow('outro desenvolvedor')
+  test('transition: ad-hoc rejects a team that is not the broto.chat one', async () => {
+    await expect(confere({}, { team: OUTRO, notarizado: true }).r).rejects.toThrow('another developer')
   })
 
-  test('transição: sem time fixo no código, nenhuma versão com time passa', async () => {
+  test('transition: with no team fixed in the code, no version with a team passes', async () => {
     await expect(confere({}, { team: TIME, notarizado: true }, '').r).rejects.toThrow(AssinaturaRecusada)
   })
 })

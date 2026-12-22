@@ -6,6 +6,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { leLinkDePareamento, motivoDoLink } from '@/cliente/link'
 import { entra } from '@/cliente/sessao'
+import { t } from '@/comum/i18n'
 import { Botao } from '@/primitivas/Botao'
 import { Broto } from '@/primitivas/Broto'
 import { CANTO, ESPACO, LADO, TOQUE } from '@/primitivas/ritmo'
@@ -36,7 +37,7 @@ export default function Entrar() {
       await entra(p)
       router.replace('/')
     } catch (e) {
-      setErro(e instanceof Error ? e.message : 'Não deu para entrar.')
+      setErro(e instanceof Error ? e.message : t('login.failed'))
       setLendoQr(false)
     } finally {
       lendo.current = false
@@ -54,7 +55,7 @@ export default function Entrar() {
               broto
             </Texto>
             <Texto estilo="corpo" tom="textoSuave" style={{ textAlign: 'center', maxWidth: 320 }}>
-              Seu time de agentes no bolso. Entre com o QR do seu broto, no computador ou na VPS.
+              {t('login.tagline')}
             </Texto>
           </View>
 
@@ -71,12 +72,9 @@ export default function Entrar() {
           ) : (
             <View style={[estilos.passos, { backgroundColor: cores.superficie }]}>
               {[
-                [
-                  'desktop-outline',
-                  'Abra o seu broto: no app do computador ou no navegador, pelo endereço da VPS.',
-                ],
-                ['settings-outline', 'Vá em Ajustes e depois Celular.'],
-                ['qr-code-outline', 'Aponte a câmera para o QR.'],
+                ['desktop-outline', t('login.step1')],
+                ['settings-outline', t('login.step2')],
+                ['qr-code-outline', t('login.step3')],
               ].map(([icone, texto], i) => (
                 <View key={texto} style={estilos.passo}>
                   <View style={[estilos.numero, { backgroundColor: cores.elevada }]}>
@@ -95,7 +93,7 @@ export default function Entrar() {
 
           {camera ? (
             <Botao
-              rotulo={lendoQr ? 'Fechar a câmera' : 'Ler o QR'}
+              rotulo={lendoQr ? t('login.closeCamera') : t('login.readQr')}
               tipo={lendoQr ? 'tonal' : 'principal'}
               icone={
                 lendoQr ? undefined : (
@@ -111,7 +109,7 @@ export default function Entrar() {
 
           <View style={estilos.colar}>
             <Texto estilo="nota" tom="textoSuave">
-              Ou cole o link do QR
+              {t('login.orPaste')}
             </Texto>
             <TextInput
               value={link}
@@ -121,13 +119,13 @@ export default function Entrar() {
               inputMode="url"
               placeholder="https://seu-broto/parear#bilhete=…"
               placeholderTextColor={cores.textoFraco}
-              accessibilityLabel="Link do QR"
+              accessibilityLabel={t('login.linkLabel')}
               onSubmitEditing={() => void tenta(link)}
               style={[estilos.entrada, { color: cores.texto, backgroundColor: cores.superficie }]}
             />
             <Botao
               tipo={camera ? 'tonal' : 'principal'}
-              rotulo="Entrar"
+              rotulo={t('login.submit')}
               ocupado={entrando}
               desligado={!link.trim()}
               aoTocar={() => void tenta(link)}

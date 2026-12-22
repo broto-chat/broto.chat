@@ -179,7 +179,7 @@ describe('rotas', () => {
         return new Response(null, { status: statusDoPush })
       },
     })
-    const r = await criado.app.request('http://localhost/api/conta/cadastro', {
+    const r = await criado.app.request('http://localhost/api/account/signup', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ nome: 'Ana', email: 'ana@push.test', senha: 'senha-bem-longa-1' }),
@@ -193,8 +193,8 @@ describe('rotas', () => {
   })
 
   test('chave pública só para quem entrou; a privada nunca sai nem fica em claro', async () => {
-    expect((await pede('GET', '/api/push/chave', undefined, false)).status).toBe(401)
-    const r = await pede('GET', '/api/push/chave')
+    expect((await pede('GET', '/api/push/key', undefined, false)).status).toBe(401)
+    const r = await pede('GET', '/api/push/key')
     expect(r.status).toBe(200)
     expect(b(r.dados.chave)).toHaveLength(65)
     expect(JSON.stringify(r.dados)).not.toContain('privada')
@@ -206,30 +206,30 @@ describe('rotas', () => {
 
   test('inscreve, troca de dono pelo endereço e remove; recusa endereço e chave ruins', async () => {
     const corpo = { endpoint: UA.endpoint, keys: { p256dh: UA.p256dh, auth: UA.auth } }
-    expect((await pede('POST', '/api/push/inscricoes', corpo, false)).status).toBe(401)
+    expect((await pede('POST', '/api/push/subscriptions', corpo, false)).status).toBe(401)
     expect(
-      (await pede('POST', '/api/push/inscricoes', { ...corpo, endpoint: 'https://127.0.0.1/x' })).status,
+      (await pede('POST', '/api/push/subscriptions', { ...corpo, endpoint: 'https://127.0.0.1/x' })).status,
     ).toBe(400)
     expect(
-      (await pede('POST', '/api/push/inscricoes', { ...corpo, endpoint: 'http://fcm.googleapis.com/x' }))
+      (await pede('POST', '/api/push/subscriptions', { ...corpo, endpoint: 'http://fcm.googleapis.com/x' }))
         .status,
     ).toBe(400)
     expect(
-      (await pede('POST', '/api/push/inscricoes', { ...corpo, keys: { p256dh: 'x', auth: 'y' } })).status,
+      (await pede('POST', '/api/push/subscriptions', { ...corpo, keys: { p256dh: 'x', auth: 'y' } })).status,
     ).toBe(400)
-    expect((await pede('POST', '/api/push/inscricoes', corpo)).status).toBe(200)
+    expect((await pede('POST', '/api/push/subscriptions', corpo)).status).toBe(200)
     const ana = banco.pessoaPorEmail('ana@push.test')
     expect(banco.pushDe(ana?.id ?? '')).toHaveLength(1)
     // repetir não duplica
-    await pede('POST', '/api/push/inscricoes', corpo)
+    await pede('POST', '/api/push/subscriptions', corpo)
     expect(banco.pushDe(ana?.id ?? '')).toHaveLength(1)
-    expect((await pede('DELETE', '/api/push/inscricoes', { endpoint: UA.endpoint })).status).toBe(200)
+    expect((await pede('DELETE', '/api/push/subscriptions', { endpoint: UA.endpoint })).status).toBe(200)
     expect(banco.pushDe(ana?.id ?? '')).toHaveLength(0)
   })
 
   test('um aviso de entrega vai ao aparelho, e inscrição morta é apagada', async () => {
     const corpo = { endpoint: UA.endpoint, keys: { p256dh: UA.p256dh, auth: UA.auth } }
-    await pede('POST', '/api/push/inscricoes', corpo)
+    await pede('POST', '/api/push/subscriptions', corpo)
     const ana = banco.pessoaPorEmail('ana@push.test')
     const [ag] = banco.agentes(ws)
     if (!ag || !ana) throw new Error('sem agente')
@@ -338,7 +338,35 @@ describe('rotas', () => {
       expect(Object.keys(aviso)).not.toContain(chave)
     expect(String(aviso.body)).not.toContain('/api/')
     // nada foi decidido só por ter chegado o aviso
-    expect(banco.aprovacao(ap.id)?.estado).toBe('pendente')
+    expect(banco.aprovacao(ap.id)?.estado).toBe('pending')
     await pede('DELETE', '/api/push/app', { token })
+  })
+  test('lista os aparelhos sem chaves, guarda o nome, remove pelo código e manda aviso de teste', async () => {
+    const corpo = { endpoint: UA.endpoint, keys: { p256dh: UA.p256dh, auth: UA.auth } }
+    expect((await pede('GET', '/api/push/subscriptions', undefined, false)).status).toBe(401)
+    expect((await pede('POST', '/api/push/test')).status).toBe(409)
+    expect(
+      (await pede('POST', '/api/push/subscriptions', { ...corpo, nome: '  iPhone da Ana ' })).status,
+    ).toBe(200)
+    // inscrever de novo sem nome mantém o nome
+    await pede('POST', '/api/push/subscriptions', corpo)
+    const l = await pede('GET', '/api/push/subscriptions')
+    expect(l.status).toBe(200)
+    expect(l.dados.aparelhos).toHaveLength(1)
+    expect(l.dados.aparelhos[0]).toMatchObject({ nome: 'iPhone da Ana', app: false })
+    const texto = JSON.stringify(l.dados)
+    for (const segredo of [UA.endpoint, UA.p256dh, UA.auth]) expect(texto).not.toContain(segredo)
+    statusDoPush = 201
+    pedidos.length = 0
+    const t = await pede('POST', '/api/push/test')
+    expect(t.status).toBe(200)
+    expect(t.dados).toMatchObject({ aparelhos: 1, enviados: 1 })
+    expect(pedidos.map((x) => x.url)).toEqual([UA.endpoint])
+    const de = await pede('POST', '/api/push/test')
+    expect(de.status).toBe(429)
+    expect(pedidos).toHaveLength(1)
+    expect((await pede('DELETE', '/api/push/subscriptions/naoexiste')).status).toBe(404)
+    expect((await pede('DELETE', `/api/push/subscriptions/${l.dados.aparelhos[0].id}`)).status).toBe(200)
+    expect((await pede('GET', '/api/push/subscriptions')).dados.aparelhos).toHaveLength(0)
   })
 })

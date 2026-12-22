@@ -1,17 +1,17 @@
 /**
- * As reacoes do Broto: gestos curtos (1 a 4 s) que tocam por cima do que ele
- * estiver fazendo e voltam sozinhos ao repouso. Servem para cada Broto da
- * plataforma ter vida propria: olhar em volta, virar o corpo, ver o horizonte,
- * seguir o ponteiro por um tempo, reagir a quem digita no chat dele.
+ * Broto reactions: short gestures (1 to 4 s) that play on top of whatever it is
+ * doing and return to rest on their own. They give each Broto on the
+ * platform a life of its own: looking around, turning the body, watching the horizon,
+ * following the pointer for a while, reacting to whoever types in its chat.
  *
- * Uma reacao nao e uma acao: ela nao troca o estado. O motor mistura a pose dela
- * com a da acao atual por um envelope (entra e sai suave), entao a reacao pode
- * comecar e acabar a qualquer momento sem salto.
+ * A reaction is not an action: it does not change the state. The engine blends its pose
+ * with the current action's pose through an envelope (soft in and out), so a reaction can
+ * start and end at any moment without a jump.
  *
- * O corpo da reacao e um AJUSTE (soma em x, y, rot e giroPetala; multiplica sx,
- * sy e petala): a respiracao e o jeito da expressao continuam por baixo. O olhar
- * e absoluto (radianos, os mesmos da expressao). Os olhos sao ajustes por cima
- * dos olhos atuais.
+ * A reaction's body is an ADJUSTMENT (adds to x, y, rot and giroPetala; multiplies sx,
+ * sy and petala): breathing and the expression's manner keep going underneath. The gaze
+ * is absolute (radians, the same as the expression). The eyes are adjustments on top
+ * of the current eyes.
  */
 import { clamp, curvas, R, TAU } from './base'
 import type { PoseCorpo } from './forma'
@@ -22,25 +22,25 @@ import { FECHADO } from './vida'
 export type GrupoReacao = 'olhar' | 'corpo' | 'ponteiro' | 'plataforma' | 'emocao'
 
 export const GRUPOS_REACAO: { id: GrupoReacao; nome: string; descricao: string }[] = [
-  { id: 'olhar', nome: 'Olhar', descricao: 'olha em volta sem sair do lugar' },
-  { id: 'corpo', nome: 'Corpo', descricao: 'vira, estica, pula, cochila' },
-  { id: 'ponteiro', nome: 'Ponteiro', descricao: 'reage ao mouse; as que seguem pedem o ponteiro' },
-  { id: 'plataforma', nome: 'Plataforma', descricao: 'reage ao que acontece no chat e na tela' },
-  { id: 'emocao', nome: 'Emoção', descricao: 'sentimento rápido, sem trocar a expressão' }
+  { id: 'olhar', nome: 'Look', descricao: 'looks around without moving' },
+  { id: 'corpo', nome: 'Body', descricao: 'turns, stretches, jumps, dozes' },
+  { id: 'ponteiro', nome: 'Pointer', descricao: 'reacts to the mouse; the ones that follow need the pointer' },
+  { id: 'plataforma', nome: 'Platform', descricao: 'reacts to what happens in the chat and on screen' },
+  { id: 'emocao', nome: 'Emotion', descricao: 'quick feeling, without changing the expression' }
 ]
 
-/** Ajuste do corpo: soma em x, y (fracao de R), rot e giroPetala (graus); multiplica sx, sy e petala. */
+/** Body adjustment: adds to x, y (fraction of R), rot and giroPetala (degrees); multiplies sx, sy and petala. */
 export type AjusteCorpo = Partial<Pick<PoseCorpo, 'x' | 'y' | 'rot' | 'giroPetala' | 'sx' | 'sy' | 'petala'>>
 
 export interface PoseReacao {
   corpo?: AjusteCorpo
-  /** para onde olhar, em radianos; ausente = o olhar da acao */
+  /** where to look, in radians; absent = the action's gaze */
   olhar?: { guinada: number; arfagem: number }
-  /** ajustes de forma por cima dos olhos atuais: [esquerdo, direito] */
+  /** shape adjustments on top of the current eyes: [left, right] */
   olhos?: [Partial<FormaOlho>, Partial<FormaOlho>]
-  /** abertura de cada olho, 1 aberto */
+  /** opening of each eye, 1 is open */
   abertura?: [number, number]
-  /** a piscada automatica continua? (padrao: sim) */
+  /** does the automatic blink continue? (default: yes) */
   pisca?: boolean
   atras?: Marca[]
   frente?: Marca[]
@@ -50,25 +50,25 @@ export interface ReacaoDef {
   id: string
   nome: string
   grupo: GrupoReacao
-  /** quando usar: o gatilho para quem sorteia as reacoes */
+  /** when to use: the trigger for whoever draws the reactions */
   quando: string
-  /** duracao total, em segundos */
+  /** total duration, in seconds */
   duracao: number
-  /** o olhar segue o ponteiro durante a reacao (quem desenha precisa mandar a mira) */
+  /** the gaze follows the pointer during the reaction (whoever draws must send the aim) */
   segue?: boolean
   pose(t: number): PoseReacao
 }
 
 const { suave, saida, arco } = curvas
 
-/** Sobe de 0 a 1 entre `a` e `b`. */
+/** Rises from 0 to 1 between `a` and `b`. */
 const sobe = (t: number, a: number, b: number) => suave(clamp((t - a) / (b - a)))
-/** Sobe entre a e b, fica em 1, desce entre c e d. */
+/** Rises between a and b, stays at 1, falls between c and d. */
 const janela = (t: number, a: number, b: number, c: number, d: number) => sobe(t, a, b) * (1 - sobe(t, c, d))
-/** Salto rapido entre fixacoes (como uma sacada): quase degrau, sem deslizar. */
+/** Quick jump between fixations (like a saccade): almost a step, no sliding. */
 const salto = (t: number, a: number) => saida(clamp((t - a) / 0.07))
 
-/** Pulo com antecipacao e pouso, como ajuste de corpo. */
+/** Jump with anticipation and landing, as a body adjustment. */
 function pulo(t: number, inicio: number, duracao: number, altura: number): AjusteCorpo {
   const q = (t - inicio) / duracao
   const prepara = t < inicio && t > inicio - 0.08 ? arco((t - inicio + 0.08) / 0.16) : 0
@@ -81,7 +81,7 @@ function pulo(t: number, inicio: number, duracao: number, altura: number): Ajust
   }
 }
 
-/** Soma dois ajustes de corpo. */
+/** Adds two body adjustments. */
 function junta(...ajustes: AjusteCorpo[]): AjusteCorpo {
   const out: AjusteCorpo = {}
   for (const a of ajustes)
@@ -94,12 +94,12 @@ function junta(...ajustes: AjusteCorpo[]): AjusteCorpo {
 
 const ambos = (f: Partial<FormaOlho>): [Partial<FormaOlho>, Partial<FormaOlho>] => [f, f]
 const olhar = (guinada: number, arfagem: number) => ({ guinada, arfagem })
-/** Fecha os dois olhos na proporcao `f` (0 aberto, 1 fechado). */
+/** Closes both eyes in proportion `f` (0 open, 1 closed). */
 const fecha = (f: number): [number, number] => [1 - (1 - FECHADO) * f, 1 - (1 - FECHADO) * f]
-/** Uma piscada rapida centrada em `c`. */
+/** A quick blink centered on `c`. */
 const piscaEm = (t: number, c: number) => arco(clamp((t - c + 0.09) / 0.18))
 
-/** Olha para um lado e volta: o modelo de olha-esquerda e olha-direita. */
+/** Looks to one side and back: the model for look-left and look-right. */
 function olhaPara(lado: -1 | 1): (t: number) => PoseReacao {
   return (t) => {
     const j = janela(t, 0.05, 0.3, 1.15, 1.5)
@@ -110,7 +110,7 @@ function olhaPara(lado: -1 | 1): (t: number) => PoseReacao {
   }
 }
 
-/** Vira o corpo inteiro para um lado (o giro 3D vem do olhar) e fica um pouco. */
+/** Turns the whole body to one side (the 3D turn comes from the gaze) and stays a little. */
 function viraPara(lado: -1 | 1): (t: number) => PoseReacao {
   return (t) => {
     const j = janela(t, 0, 0.45, 1.8, 2.35)
@@ -125,25 +125,25 @@ export const REACOES: ReacaoDef[] = [
   /* ------------------------------------------------------------ olhar */
   {
     id: 'olha-esquerda',
-    nome: 'Olha para a esquerda',
+    nome: 'Looks left',
     grupo: 'olhar',
-    quando: 'algo mudou do lado esquerdo da tela (lista, menu)',
+    quando: 'something changed on the left side of the screen (list, menu)',
     duracao: 1.6,
     pose: olhaPara(-1)
   },
   {
     id: 'olha-direita',
-    nome: 'Olha para a direita',
+    nome: 'Looks right',
     grupo: 'olhar',
-    quando: 'algo mudou do lado direito da tela',
+    quando: 'something changed on the right side of the screen',
     duracao: 1.6,
     pose: olhaPara(1)
   },
   {
     id: 'olha-cima',
-    nome: 'Olha para cima',
+    nome: 'Looks up',
     grupo: 'olhar',
-    quando: 'notificação ou barra no alto da tela; ocioso',
+    quando: 'notification or bar at the top of the screen; idle',
     duracao: 1.8,
     pose: (t) => {
       const j = janela(t, 0.05, 0.35, 1.25, 1.7)
@@ -152,9 +152,9 @@ export const REACOES: ReacaoDef[] = [
   },
   {
     id: 'olha-baixo',
-    nome: 'Olha para baixo',
+    nome: 'Looks down',
     grupo: 'olhar',
-    quando: 'o campo de mensagem ganhou foco; ocioso',
+    quando: 'the message field gained focus; idle',
     duracao: 1.8,
     pose: (t) => {
       const j = janela(t, 0.05, 0.35, 1.25, 1.7)
@@ -163,9 +163,9 @@ export const REACOES: ReacaoDef[] = [
   },
   {
     id: 'olha-horizonte',
-    nome: 'Vê o horizonte',
+    nome: 'Sees the horizon',
     grupo: 'olhar',
-    quando: 'ocioso por muito tempo; agente esperando algo demorado',
+    quando: 'idle for a long time; agent waiting on something slow',
     duracao: 3.8,
     pose: (t) => {
       const j = janela(t, 0.1, 0.9, 3, 3.7)
@@ -178,9 +178,9 @@ export const REACOES: ReacaoDef[] = [
   },
   {
     id: 'varre-sala',
-    nome: 'Varre a sala',
+    nome: 'Sweeps the room',
     grupo: 'olhar',
-    quando: 'ocioso; acabou de chegar na tela',
+    quando: 'idle; just arrived on screen',
     duracao: 3.4,
     pose: (t) => {
       const j = janela(t, 0, 0.3, 3, 3.4)
@@ -190,21 +190,21 @@ export const REACOES: ReacaoDef[] = [
   },
   {
     id: 'espiadinha',
-    nome: 'Espiadinha',
+    nome: 'Little peek',
     grupo: 'olhar',
-    quando: 'ocioso; outro agente fez algo',
+    quando: 'idle; another agent did something',
     duracao: 1.5,
     pose: (t) => {
-      // duas sacadas: direita, esquerda, de volta ao centro
+      // two saccades: right, left, back to center
       const g = 0.38 * salto(t, 0.1) - 0.72 * salto(t, 0.5) + 0.34 * salto(t, 0.95)
       return { olhar: olhar(g, -0.03 * (salto(t, 0.1) - salto(t, 0.95))) }
     }
   },
   {
     id: 'olha-por-cima-do-ombro',
-    nome: 'Olha por cima do ombro',
+    nome: 'Looks over the shoulder',
     grupo: 'olhar',
-    quando: 'algo aconteceu atrás, fora da tela; desconfiado',
+    quando: 'something happened behind, off screen; suspicious',
     duracao: 2.4,
     pose: (t) => {
       const j = janela(t, 0.05, 0.45, 1.6, 2.3)
@@ -217,9 +217,9 @@ export const REACOES: ReacaoDef[] = [
   },
   {
     id: 'segue-mosca',
-    nome: 'Segue uma mosca',
+    nome: 'Follows a fly',
     grupo: 'olhar',
-    quando: 'ocioso, brincalhão',
+    quando: 'idle, playful',
     duracao: 3.4,
     pose: (t) => {
       const j = janela(t, 0, 0.3, 3, 3.4)
@@ -232,9 +232,9 @@ export const REACOES: ReacaoDef[] = [
   },
   {
     id: 'olha-o-ceu',
-    nome: 'Olha o céu',
+    nome: 'Looks at the sky',
     grupo: 'olhar',
-    quando: 'ocioso, sonhador; pensando longe',
+    quando: 'idle, dreamy; thinking far away',
     duracao: 2.8,
     pose: (t) => {
       const j = janela(t, 0.1, 0.6, 2, 2.7)
@@ -247,9 +247,9 @@ export const REACOES: ReacaoDef[] = [
   },
   {
     id: 'revira-olhos',
-    nome: 'Revira os olhos',
+    nome: 'Rolls eyes',
     grupo: 'olhar',
-    quando: 'pedido repetido; pouca paciência (com humor)',
+    quando: 'repeated request; little patience (humorously)',
     duracao: 1.8,
     pose: (t) => {
       const j = janela(t, 0, 0.2, 1.4, 1.8)
@@ -263,9 +263,9 @@ export const REACOES: ReacaoDef[] = [
   },
   {
     id: 'desconfia',
-    nome: 'Desconfia',
+    nome: 'Gets suspicious',
     grupo: 'olhar',
-    quando: 'resposta estranha; algo não bate',
+    quando: 'strange answer; something does not add up',
     duracao: 2.4,
     pose: (t) => {
       const j = janela(t, 0.05, 0.4, 1.8, 2.3)
@@ -280,25 +280,25 @@ export const REACOES: ReacaoDef[] = [
   /* ------------------------------------------------------------ corpo */
   {
     id: 'vira-esquerda',
-    nome: 'Vira para a esquerda',
+    nome: 'Turns left',
     grupo: 'corpo',
-    quando: 'quem fala está à esquerda; algo chamou a atenção ao lado',
+    quando: 'whoever is talking is on the left; something caught attention to the side',
     duracao: 2.4,
     pose: viraPara(-1)
   },
   {
     id: 'vira-direita',
-    nome: 'Vira para a direita',
+    nome: 'Turns right',
     grupo: 'corpo',
-    quando: 'quem fala está à direita; algo chamou a atenção ao lado',
+    quando: 'whoever is talking is on the right; something caught attention to the side',
     duracao: 2.4,
     pose: viraPara(1)
   },
   {
     id: 'espreguica',
-    nome: 'Espreguiça',
+    nome: 'Stretches',
     grupo: 'corpo',
-    quando: 'voltou depois de muito tempo parado; início do dia',
+    quando: 'back after a long time idle; start of the day',
     duracao: 2.8,
     pose: (t) => {
       const estica = janela(t, 0.2, 0.9, 1.5, 2)
@@ -313,9 +313,9 @@ export const REACOES: ReacaoDef[] = [
   },
   {
     id: 'boceja',
-    nome: 'Boceja',
+    nome: 'Yawns',
     grupo: 'corpo',
-    quando: 'tarde da noite; muito tempo sem atividade',
+    quando: 'late at night; long time without activity',
     duracao: 2.6,
     pose: (t) => {
       const abre = janela(t, 0.2, 0.9, 1.4, 2)
@@ -330,9 +330,9 @@ export const REACOES: ReacaoDef[] = [
   },
   {
     id: 'cochila',
-    nome: 'Cochila e acorda',
+    nome: 'Dozes off and wakes',
     grupo: 'corpo',
-    quando: 'esperando muito tempo; madrugada',
+    quando: 'waiting a long time; late night',
     duracao: 3.4,
     pose: (t) => {
       const cai = sobe(t, 0.1, 2.1) * (1 - salto(t, 2.2))
@@ -350,9 +350,9 @@ export const REACOES: ReacaoDef[] = [
   },
   {
     id: 'balanca',
-    nome: 'Balança',
+    nome: 'Sways',
     grupo: 'corpo',
-    quando: 'ocioso, contente; música, clima leve',
+    quando: 'idle, content; music, light mood',
     duracao: 2.8,
     pose: (t) => {
       const j = janela(t, 0, 0.3, 2.4, 2.8)
@@ -362,17 +362,17 @@ export const REACOES: ReacaoDef[] = [
   },
   {
     id: 'pulinho',
-    nome: 'Pulinho',
+    nome: 'Little hop',
     grupo: 'corpo',
-    quando: 'pequena alegria; tarefa simples concluída',
+    quando: 'small joy; simple task done',
     duracao: 1.1,
     pose: (t) => ({ corpo: pulo(t, 0.12, 0.45, 0.1), olhar: olhar(0, -0.08 * arco(clamp(t / 0.8))) })
   },
   {
     id: 'pulo-duplo',
-    nome: 'Pulo duplo',
+    nome: 'Double hop',
     grupo: 'corpo',
-    quando: 'animado; recebeu algo bom',
+    quando: 'excited; received something good',
     duracao: 1.6,
     pose: (t) => ({
       corpo: junta(pulo(t, 0.1, 0.4, 0.1), pulo(t, 0.62, 0.42, 0.12)),
@@ -382,9 +382,9 @@ export const REACOES: ReacaoDef[] = [
   },
   {
     id: 'encolhe',
-    nome: 'Encolhe',
+    nome: 'Shrinks',
     grupo: 'corpo',
-    quando: 'levou bronca; erro do próprio agente',
+    quando: 'got scolded; the agent\'s own mistake',
     duracao: 2,
     pose: (t) => {
       const j = janela(t, 0, 0.3, 1.5, 2)
@@ -397,9 +397,9 @@ export const REACOES: ReacaoDef[] = [
   },
   {
     id: 'inclina-curioso',
-    nome: 'Inclina curioso',
+    nome: 'Tilts curiously',
     grupo: 'corpo',
-    quando: 'pergunta nova; algo diferente apareceu',
+    quando: 'new question; something different appeared',
     duracao: 2.2,
     pose: (t) => {
       const j = janela(t, 0.05, 0.4, 1.6, 2.1)
@@ -412,9 +412,9 @@ export const REACOES: ReacaoDef[] = [
   },
   {
     id: 'rodopio',
-    nome: 'Rodopio',
+    nome: 'Spins',
     grupo: 'corpo',
-    quando: 'comemoração rápida; trocou de modo',
+    quando: 'quick celebration; switched mode',
     duracao: 1.4,
     pose: (t) => {
       const p = saida(clamp((t - 0.05) / 1.1))
@@ -423,9 +423,9 @@ export const REACOES: ReacaoDef[] = [
   },
   {
     id: 'respira-fundo',
-    nome: 'Respira fundo',
+    nome: 'Breathes deeply',
     grupo: 'corpo',
-    quando: 'antes de uma tarefa grande; depois de um erro',
+    quando: 'before a big task; after a mistake',
     duracao: 3,
     pose: (t) => {
       const enche = janela(t, 0.1, 1.2, 1.5, 2.6)
@@ -440,9 +440,9 @@ export const REACOES: ReacaoDef[] = [
   },
   {
     id: 'treme-frio',
-    nome: 'Treme de frio',
+    nome: 'Shivers with cold',
     grupo: 'corpo',
-    quando: 'brincadeira de inverno; susto pequeno',
+    quando: 'winter game; small scare',
     duracao: 2,
     pose: (t) => {
       const j = janela(t, 0, 0.2, 1.6, 2)
@@ -457,18 +457,18 @@ export const REACOES: ReacaoDef[] = [
   /* ------------------------------------------------------------ ponteiro */
   {
     id: 'segue-ponteiro',
-    nome: 'Segue o ponteiro',
+    nome: 'Follows the pointer',
     grupo: 'ponteiro',
-    quando: 'o mouse passou perto ou parou sobre o card do agente',
+    quando: 'the mouse passed near or stopped over the agent\'s card',
     duracao: 4,
     segue: true,
     pose: () => ({})
   },
   {
     id: 'encara-ponteiro',
-    nome: 'Encara o ponteiro',
+    nome: 'Stares at the pointer',
     grupo: 'ponteiro',
-    quando: 'o mouse ficou parado em cima do agente',
+    quando: 'the mouse stayed still over the agent',
     duracao: 3.2,
     segue: true,
     pose: (t) => {
@@ -478,9 +478,9 @@ export const REACOES: ReacaoDef[] = [
   },
   {
     id: 'vigia-ponteiro',
-    nome: 'Vigia o ponteiro',
+    nome: 'Watches the pointer',
     grupo: 'ponteiro',
-    quando: 'o mouse rondando sem clicar; desconfiado',
+    quando: 'the mouse hovering without clicking; suspicious',
     duracao: 3.6,
     segue: true,
     pose: (t) => {
@@ -490,9 +490,9 @@ export const REACOES: ReacaoDef[] = [
   },
   {
     id: 'brinca-ponteiro',
-    nome: 'Brinca com o ponteiro',
+    nome: 'Plays with the pointer',
     grupo: 'ponteiro',
-    quando: 'o mouse mexendo rápido perto do agente',
+    quando: 'the mouse moving fast near the agent',
     duracao: 3.2,
     segue: true,
     pose: (t) => ({
@@ -502,9 +502,9 @@ export const REACOES: ReacaoDef[] = [
   },
   {
     id: 'ignora-ponteiro',
-    nome: 'Ignora o ponteiro',
+    nome: 'Ignores the pointer',
     grupo: 'ponteiro',
-    quando: 'o mouse insiste; o agente está ocupado',
+    quando: 'the mouse insists; the agent is busy',
     duracao: 2.4,
     pose: (t) => {
       const olha = janela(t, 0.05, 0.25, 0.7, 0.8)
@@ -520,13 +520,13 @@ export const REACOES: ReacaoDef[] = [
   /* ------------------------------------------------------------ plataforma */
   {
     id: 'le-mensagem',
-    nome: 'Lê a mensagem',
+    nome: 'Reads the message',
     grupo: 'plataforma',
-    quando: 'chegou uma mensagem para o agente; abriu a conversa',
+    quando: 'a message arrived for the agent; opened the conversation',
     duracao: 3.6,
     pose: (t) => {
       const j = janela(t, 0, 0.3, 3.2, 3.6)
-      // tres linhas: cada uma varre da esquerda para a direita e pula para a proxima
+      // three lines: each sweeps left to right and jumps to the next
       const u = Math.max(0, t - 0.3)
       const linha = Math.min(2, Math.floor(u))
       const dentro = clamp((u - linha) / 0.85)
@@ -539,9 +539,9 @@ export const REACOES: ReacaoDef[] = [
   },
   {
     id: 'acompanha-digitacao',
-    nome: 'Acompanha quem digita',
+    nome: 'Follows whoever types',
     grupo: 'plataforma',
-    quando: 'alguém está escrevendo no chat deste agente',
+    quando: 'someone is typing in this agent\'s chat',
     duracao: 3.2,
     pose: (t) => {
       const j = janela(t, 0, 0.3, 2.8, 3.2)
@@ -555,9 +555,9 @@ export const REACOES: ReacaoDef[] = [
   },
   {
     id: 'ouve-atento',
-    nome: 'Ouve atento',
+    nome: 'Listens closely',
     grupo: 'plataforma',
-    quando: 'alguém fala com o agente (áudio, chamada); mensagem longa chegando',
+    quando: 'someone talks to the agent (audio, call); long message arriving',
     duracao: 2.8,
     pose: (t) => {
       const j = janela(t, 0, 0.35, 2.3, 2.8)
@@ -570,9 +570,9 @@ export const REACOES: ReacaoDef[] = [
   },
   {
     id: 'chegou-mensagem',
-    nome: 'Chegou mensagem',
+    nome: 'Message arrived',
     grupo: 'plataforma',
-    quando: 'nova mensagem para o agente, antes de abrir',
+    quando: 'new message for the agent, before opening',
     duracao: 1.8,
     pose: (t) => {
       const olha = janela(t, 0.15, 0.3, 1.2, 1.6)
@@ -587,9 +587,9 @@ export const REACOES: ReacaoDef[] = [
   },
   {
     id: 'enviou',
-    nome: 'Enviou',
+    nome: 'Sent',
     grupo: 'plataforma',
-    quando: 'o agente acabou de mandar uma resposta',
+    quando: 'the agent just sent a reply',
     duracao: 1.6,
     pose: (t) => {
       const empurra = arco(clamp((t - 0.1) / 0.5))
@@ -603,13 +603,13 @@ export const REACOES: ReacaoDef[] = [
   },
   {
     id: 'confere-lista',
-    nome: 'Confere a lista',
+    nome: 'Checks the list',
     grupo: 'plataforma',
-    quando: 'listando tarefas, arquivos ou resultados',
+    quando: 'listing tasks, files or results',
     duracao: 3.2,
     pose: (t) => {
       const j = janela(t, 0, 0.3, 2.8, 3.2)
-      // desce em degraus, como quem marca item por item
+      // goes down in steps, like someone ticking item by item
       const a = -0.1 + 0.11 * (salto(t, 0.4) + salto(t, 0.9) + salto(t, 1.4) + salto(t, 1.9))
       return {
         corpo: { y: 0.008 * j },
@@ -620,9 +620,9 @@ export const REACOES: ReacaoDef[] = [
   },
   {
     id: 'espera-resposta',
-    nome: 'Espera a resposta',
+    nome: 'Waits for the answer',
     grupo: 'plataforma',
-    quando: 'o agente perguntou algo e espera o humano',
+    quando: 'the agent asked something and waits for the human',
     duracao: 3.2,
     pose: (t) => {
       const j = janela(t, 0, 0.3, 2.8, 3.2)
@@ -635,9 +635,9 @@ export const REACOES: ReacaoDef[] = [
   },
   {
     id: 'concorda',
-    nome: 'Concorda',
+    nome: 'Agrees',
     grupo: 'plataforma',
-    quando: 'recebeu uma instrução clara; humano confirmou',
+    quando: 'received a clear instruction; human confirmed',
     duracao: 1.6,
     pose: (t) => {
       const j = janela(t, 0, 0.15, 1.3, 1.6)
@@ -647,9 +647,9 @@ export const REACOES: ReacaoDef[] = [
   },
   {
     id: 'discorda',
-    nome: 'Discorda',
+    nome: 'Disagrees',
     grupo: 'plataforma',
-    quando: 'pedido que o agente não pode fazer; erro de entrada',
+    quando: 'request the agent cannot do; input error',
     duracao: 1.6,
     pose: (t) => {
       const j = janela(t, 0, 0.15, 1.2, 1.6)
@@ -663,9 +663,9 @@ export const REACOES: ReacaoDef[] = [
   },
   {
     id: 'pensa-rapido',
-    nome: 'Pensa rápido',
+    nome: 'Thinks fast',
     grupo: 'plataforma',
-    quando: 'pergunta curta; o agente vai responder logo',
+    quando: 'short question; the agent will answer soon',
     duracao: 2,
     pose: (t) => {
       const j = janela(t, 0, 0.25, 1.5, 1.95)
@@ -680,9 +680,9 @@ export const REACOES: ReacaoDef[] = [
   },
   {
     id: 'eureca',
-    nome: 'Eureca',
+    nome: 'Eureka',
     grupo: 'plataforma',
-    quando: 'o agente achou a solução ou a causa de um problema',
+    quando: 'the agent found the solution or the cause of a problem',
     duracao: 1.8,
     pose: (t) => {
       const brilho = clamp((t - 0.15) / 0.8)
@@ -696,9 +696,9 @@ export const REACOES: ReacaoDef[] = [
   },
   {
     id: 'ops',
-    nome: 'Ops',
+    nome: 'Oops',
     grupo: 'plataforma',
-    quando: 'erro pequeno; ferramenta falhou e o agente vai tentar de novo',
+    quando: 'small error; tool failed and the agent will try again',
     duracao: 1.9,
     pose: (t) => {
       const susto = arco(clamp(t / 0.4))
@@ -714,9 +714,9 @@ export const REACOES: ReacaoDef[] = [
   },
   {
     id: 'comemora',
-    nome: 'Comemora',
+    nome: 'Celebrates',
     grupo: 'plataforma',
-    quando: 'tarefa grande concluída; deploy, PR aprovado',
+    quando: 'big task completed; deploy, PR approved',
     duracao: 2.2,
     pose: (t) => {
       const feliz = janela(t, 0, 0.2, 1.8, 2.2)
@@ -739,9 +739,9 @@ export const REACOES: ReacaoDef[] = [
   },
   {
     id: 'carregando',
-    nome: 'Carregando',
+    nome: 'Loading',
     grupo: 'plataforma',
-    quando: 'esperando uma ferramenta ou página carregar',
+    quando: 'waiting for a tool or page to load',
     duracao: 3,
     pose: (t) => {
       const j = janela(t, 0, 0.3, 2.6, 3)
@@ -754,9 +754,9 @@ export const REACOES: ReacaoDef[] = [
   },
   {
     id: 'percebe-alerta',
-    nome: 'Percebe um problema',
+    nome: 'Notices a problem',
     grupo: 'plataforma',
-    quando: 'apareceu um aviso na tela; algo precisa de atenção',
+    quando: 'a warning appeared on screen; something needs attention',
     duracao: 1.8,
     pose: (t) => {
       const s = saida(clamp((t - 0.05) / 0.2))
@@ -773,9 +773,9 @@ export const REACOES: ReacaoDef[] = [
   /* ------------------------------------------------------------ emocao */
   {
     id: 'ri',
-    nome: 'Ri',
+    nome: 'Laughs',
     grupo: 'emocao',
-    quando: 'humano mandou uma piada ou um emoji de riso',
+    quando: 'human sent a joke or a laughing emoji',
     duracao: 2,
     pose: (t) => {
       const j = janela(t, 0, 0.15, 1.6, 2)
@@ -790,9 +790,9 @@ export const REACOES: ReacaoDef[] = [
   },
   {
     id: 'suspira',
-    nome: 'Suspira',
+    nome: 'Sighs',
     grupo: 'emocao',
-    quando: 'tarefa chata ou repetida; esperou muito',
+    quando: 'boring or repeated task; waited a lot',
     duracao: 2.4,
     pose: (t) => {
       const enche = arco(clamp(t / 0.6))
@@ -806,9 +806,9 @@ export const REACOES: ReacaoDef[] = [
   },
   {
     id: 'assusta',
-    nome: 'Assusta',
+    nome: 'Gets scared',
     grupo: 'emocao',
-    quando: 'mudança brusca na tela; som alto; erro grave',
+    quando: 'sudden change on screen; loud sound; serious error',
     duracao: 1.6,
     pose: (t) => {
       const j = janela(t, 0, 0.08, 1.1, 1.6)
@@ -823,9 +823,9 @@ export const REACOES: ReacaoDef[] = [
   },
   {
     id: 'timido',
-    nome: 'Tímido',
+    nome: 'Shy',
     grupo: 'emocao',
-    quando: 'recebeu um elogio; agradeceram o agente',
+    quando: 'received a compliment; they thanked the agent',
     duracao: 2.6,
     pose: (t) => {
       const j = janela(t, 0.05, 0.45, 2, 2.6)
@@ -838,9 +838,9 @@ export const REACOES: ReacaoDef[] = [
   },
   {
     id: 'bravo',
-    nome: 'Bravinho',
+    nome: 'Grumpy',
     grupo: 'emocao',
-    quando: 'muitos cliques seguidos; tarefa cancelada no meio (com humor)',
+    quando: 'many clicks in a row; task canceled midway (humorously)',
     duracao: 2,
     pose: (t) => {
       const j = janela(t, 0, 0.2, 1.5, 2)
@@ -854,9 +854,9 @@ export const REACOES: ReacaoDef[] = [
   },
   {
     id: 'orgulhoso',
-    nome: 'Orgulhoso',
+    nome: 'Proud',
     grupo: 'emocao',
-    quando: 'o agente entregou algo difícil; elogio pelo resultado',
+    quando: 'the agent delivered something hard; praise for the result',
     duracao: 2.4,
     pose: (t) => {
       const j = janela(t, 0.05, 0.45, 1.9, 2.4)
@@ -870,9 +870,9 @@ export const REACOES: ReacaoDef[] = [
   },
   {
     id: 'piscada-dupla',
-    nome: 'Piscada dupla',
+    nome: 'Double wink',
     grupo: 'emocao',
-    quando: 'surpresa leve; "como assim?"',
+    quando: 'light surprise; "what do you mean?"',
     duracao: 1.1,
     pose: (t) => {
       const f = Math.max(piscaEm(t, 0.2), piscaEm(t, 0.5))
@@ -881,9 +881,9 @@ export const REACOES: ReacaoDef[] = [
   },
   {
     id: 'confuso',
-    nome: 'Confuso',
+    nome: 'Confused',
     grupo: 'emocao',
-    quando: 'pedido ambíguo; o agente vai fazer uma pergunta',
+    quando: 'ambiguous request; the agent will ask a question',
     duracao: 2.4,
     pose: (t) => {
       const j = janela(t, 0, 0.3, 2, 2.4)
@@ -897,9 +897,9 @@ export const REACOES: ReacaoDef[] = [
   },
   {
     id: 'aliviado',
-    nome: 'Aliviado',
+    nome: 'Relieved',
     grupo: 'emocao',
-    quando: 'um erro foi resolvido; o teste passou depois de falhar',
+    quando: 'an error was fixed; the test passed after failing',
     duracao: 2.4,
     pose: (t) => {
       const solta = janela(t, 0.3, 0.9, 1.8, 2.4)
@@ -916,9 +916,9 @@ export const REACOES: ReacaoDef[] = [
   /* ------------------------------------------------------------ mais olhar e corpo */
   {
     id: 'olha-diagonal',
-    nome: 'Olha para o canto de cima',
+    nome: 'Looks at the top corner',
     grupo: 'olhar',
-    quando: 'lembrando de algo; procurando uma ideia',
+    quando: 'remembering something; looking for an idea',
     duracao: 2,
     pose: (t) => {
       const j = janela(t, 0.05, 0.3, 1.5, 1.9)
@@ -927,9 +927,9 @@ export const REACOES: ReacaoDef[] = [
   },
   {
     id: 'olha-chao',
-    nome: 'Olha o canto de baixo',
+    nome: 'Looks at the bottom corner',
     grupo: 'olhar',
-    quando: 'perto da lista de conversas ou do rodapé; ocioso',
+    quando: 'near the conversation list or the footer; idle',
     duracao: 1.9,
     pose: (t) => {
       const j = janela(t, 0.05, 0.3, 1.4, 1.85)
@@ -938,9 +938,9 @@ export const REACOES: ReacaoDef[] = [
   },
   {
     id: 'saltita',
-    nome: 'Saltita',
+    nome: 'Skips',
     grupo: 'corpo',
-    quando: 'muito animado; várias boas notícias seguidas',
+    quando: 'very excited; several good news in a row',
     duracao: 2.2,
     pose: (t) => ({
       corpo: junta(pulo(t, 0.05, 0.3, 0.06), pulo(t, 0.55, 0.3, 0.06), pulo(t, 1.05, 0.3, 0.06), pulo(t, 1.55, 0.3, 0.06)),
@@ -949,9 +949,9 @@ export const REACOES: ReacaoDef[] = [
   },
   {
     id: 'estica-para-ver',
-    nome: 'Estica para ver',
+    nome: 'Stretches to see',
     grupo: 'corpo',
-    quando: 'algo apareceu acima do agente na tela',
+    quando: 'something appeared above the agent on screen',
     duracao: 2.2,
     pose: (t) => {
       const j = janela(t, 0.05, 0.5, 1.6, 2.2)
@@ -964,9 +964,9 @@ export const REACOES: ReacaoDef[] = [
   },
   {
     id: 'murcha',
-    nome: 'Murcha',
+    nome: 'Wilts',
     grupo: 'emocao',
-    quando: 'tarefa falhou de vez; conversa encerrada sem sucesso',
+    quando: 'task failed for good; conversation ended unsuccessfully',
     duracao: 2.6,
     pose: (t) => {
       const j = janela(t, 0.05, 0.7, 2, 2.6)
@@ -981,14 +981,14 @@ export const REACOES: ReacaoDef[] = [
 
 export const REACAO_BY_ID = new Map<string, ReacaoDef>(REACOES.map((r) => [r.id, r]))
 
-/** Duracao das bordas do envelope: quanto a reacao leva para entrar e para sair. */
+/** Duration of the envelope edges: how long the reaction takes to enter and to leave. */
 export const ENTRA_REACAO = 0.22
 export const SAI_REACAO = 0.35
 
 /**
- * Peso da reacao no instante local `u`: sobe no comeco, desce no fim, 0 fora.
- * As poses ja comecam e terminam perto do repouso; o envelope garante que a
- * troca nunca salta.
+ * Weight of the reaction at local instant `u`: rises at the start, falls at the end, 0 outside.
+ * The poses already start and end near rest; the envelope guarantees the
+ * swap never jumps.
  */
 export function pesoDaReacao(def: ReacaoDef, u: number): number {
   if (u < 0 || u >= def.duracao) return 0

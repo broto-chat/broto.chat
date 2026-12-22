@@ -141,7 +141,7 @@ describe('agentes conversam', () => {
     const ctx = { db, agente: teo, execucao, partes: [] } as unknown as Parameters<Ferramenta['executa']>[0]
     for (const para of ['Bia', '#Bia', '@bia'])
       await expect(falar?.executa(ctx, { para, texto: 'oi' })).rejects.toThrow(
-        'Bia é agente, não pessoa nem canal. Para pedir algo e esperar a resposta, use chamar_agente',
+        'Bia is an agent, not a person or channel. To ask for something and wait for the answer, use chamar_agente',
       )
   })
 
@@ -154,7 +154,7 @@ describe('agentes conversam', () => {
     // a Ana pede numa conversa com o Rui presente? Não: o Teo fala com a Ana, numa conversa direta nova
     const e = pede('me avise')
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('pronta')
+    expect(db.execucao(e.id)?.estado).toBe('ready')
     const direta = motor.direta(w.id, p.id, teo)
     expect(db.mensagens(direta.id).length).toBeGreaterThan(0)
   })
@@ -165,13 +165,13 @@ describe('agentes conversam', () => {
     })
     const e = pede('suba a versão')
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('esperando')
-    const [ap] = db.aprovacoes(w.id, 'pendente')
+    expect(db.execucao(e.id)?.estado).toBe('waiting')
+    const [ap] = db.aprovacoes(w.id, 'pending')
     expect(ap?.ferramenta).toBe('perguntar')
     db.respondeAprovacao(ap?.id ?? '', 'teste')
-    motor.decide(ap?.id ?? '', 'aprovada', p.id)
+    motor.decide(ap?.id ?? '', 'approved', p.id)
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('pronta')
+    expect(db.execucao(e.id)?.estado).toBe('ready')
     expect(db.aprovacao(ap?.id ?? '')?.resposta).toBe('teste')
   })
 })

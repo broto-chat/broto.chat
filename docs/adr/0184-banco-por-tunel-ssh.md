@@ -1,34 +1,36 @@
-# 0184. Banco por túnel SSH aberto só durante a consulta
+# 0184. Database through an SSH tunnel open only during the query
 
-- Status: aceito
-- Data: 2026-12-17
-- Relacionados: 0104 (banco Postgres só leitura), 0098 (cofre preso ao site)
+- Status: accepted
+- Date: 2026-12-17
+- Related: 0104 (read-only Postgres database), 0098 (vault bound to the site)
 
-## Contexto
+## Context
 
-O `banco_consultar` (0104) só alcança um banco que a rede do servidor já vê. O banco de produção de
-um time costuma estar numa rede privada, atrás de um bastion. As saídas eram ruins: um túnel
-permanente na VPS, aberto mesmo quando ninguém consulta, ou pôr o servidor dentro da rede do banco.
+`banco_consultar` (0104) only reaches a database the server's network already sees. A team's
+production database is usually on a private network, behind a bastion. The options were bad: a
+permanent tunnel on the VPS, open even when nobody queries, or putting the server inside the
+database network.
 
-## Decisão
+## Decision
 
-1. **O endereço diz qual túnel usar.** `postgres://...?ssh=NOME` aponta para outro item do cofre,
-   que o agente também precisa ter liberado. O parâmetro sai do endereço antes de conectar.
-2. **O item do túnel** tem `ssh://usuario@bastion:porta`, a linha `hostkey:` com a chave pública do
-   bastion e a chave privada, sem senha. O leitor aceita o texto com ou sem quebras de linha (o campo
-   de senha do cofre tira as quebras) e refaz as linhas da chave. Usuário e host começam por letra ou
-   número, para nada virar opção do `ssh`.
-3. **O túnel abre por consulta.** O servidor grava a chave e o `known_hosts` numa pasta temporária
-   (0600), roda `ssh -N -L 127.0.0.1:<porta livre>:<host do banco>:<porta>` com
-   `StrictHostKeyChecking=yes`, `BatchMode=yes` e `-F /dev/null`, espera a porta aceitar conexão
-   (até 15 s), roda a consulta por ela e, no fim, mata o processo e apaga a pasta. As travas do 0104
-   valem iguais.
-4. **O erro diz o motivo do ssh** (as duas últimas linhas, até 300 caracteres), nunca a chave.
-5. A imagem Docker passa a ter o `openssh-client`.
+1. **The address says which tunnel to use.** `postgres://...?ssh=NOME` points to another vault
+   item, which the agent must also have been granted. The parameter is removed from the address
+   before connecting.
+2. **The tunnel item** has `ssh://usuario@bastion:porta`, the `hostkey:` line with the bastion's
+   public key, and the private key, without a passphrase. The reader accepts the text with or
+   without line breaks (the vault password field strips the breaks) and rebuilds the key lines.
+   User and host start with a letter or digit, so nothing becomes an `ssh` option.
+3. **The tunnel opens per query.** The server writes the key and the `known_hosts` to a temporary
+   folder (0600), runs `ssh -N -L 127.0.0.1:<free port>:<database host>:<port>` with
+   `StrictHostKeyChecking=yes`, `BatchMode=yes` and `-F /dev/null`, waits for the port to accept
+   connections (up to 15 s), runs the query through it and, at the end, kills the process and
+   deletes the folder. The 0104 limits apply the same.
+4. **The error gives the ssh reason** (the last two lines, up to 300 characters), never the key.
+5. The Docker image now has the `openssh-client`.
 
-## Consequências
+## Consequences
 
-- Um time consulta o banco privado sem túnel aberto entre as consultas e sem o servidor na rede do banco.
-- Cada consulta paga a abertura do túnel (perto de um segundo).
-- A barreira de verdade continua sendo do lado de lá: a chave no bastion deve só encaminhar a porta
-  do banco (`permitopen=`, sem shell), e o usuário do banco só lê.
+- A team queries the private database with no tunnel open between queries and without the server on the database network.
+- Each query pays for opening the tunnel (about one second).
+- The real barrier remains on the other side: the key on the bastion should only forward the
+  database port (`permitopen=`, no shell), and the database user only reads.

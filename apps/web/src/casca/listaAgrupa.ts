@@ -1,11 +1,12 @@
 import type { Agente, Conversa, Setor } from '@broto/tipos'
+import { type Chave, t } from '../comum/i18n'
 
 export type Agrupamento = 'setor' | 'tipo' | 'atividade'
 
-export const AGRUPAMENTOS: readonly (readonly [Agrupamento, string])[] = [
-  ['setor', 'Setor'],
-  ['tipo', 'Tipo'],
-  ['atividade', 'Atividade'],
+export const AGRUPAMENTOS: readonly (readonly [Agrupamento, Chave])[] = [
+  ['setor', 'shell.list.groupBy.sector'],
+  ['tipo', 'shell.list.groupBy.kind'],
+  ['atividade', 'shell.list.groupBy.activity'],
 ]
 
 export interface ItemDaLista {
@@ -47,8 +48,13 @@ export function agrupa<T extends ItemDaLista>(
   const grupos: Grupo<T>[] =
     modo === 'tipo'
       ? [
-          { chave: 'agentes', nome: 'Agentes', cor: null, itens: itens.filter((i) => i.agente) },
-          { chave: 'canais', nome: 'Canais', cor: null, itens: itens.filter((i) => !i.agente) },
+          { chave: 'agentes', nome: t('shell.list.agents'), cor: null, itens: itens.filter((i) => i.agente) },
+          {
+            chave: 'canais',
+            nome: t('shell.list.channels'),
+            cor: null,
+            itens: itens.filter((i) => !i.agente),
+          },
         ]
       : [
           ...[...setores]
@@ -61,7 +67,7 @@ export function agrupa<T extends ItemDaLista>(
             })),
           {
             chave: 'time',
-            nome: 'Todo o time',
+            nome: t('shell.list.wholeTeam'),
             cor: null,
             itens: itens.filter((i) => {
               const s = setorDoItem(i, canais)

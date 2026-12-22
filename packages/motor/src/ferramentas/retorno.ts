@@ -14,19 +14,19 @@ import { type Ferramenta, fusoDe, obj, rede, str, TAREFA_PELO_NUMERO, tarefaDa, 
 export function daTarefa(db: Pick<Banco, 'tarefa'>, tarefaId: Id | null | undefined) {
   const t = tarefaId ? db.tarefa(tarefaId) : null
   return t
-    ? ` Isto é da tarefa #${t.numero} (${t.titulo}): para marcar item, registrar progresso ou anexar prova, mande tarefa: ${t.numero}.`
+    ? ` This belongs to task #${t.numero} (${t.titulo}): to tick an item, record progress or attach proof, send tarefa: ${t.numero}.`
     : ''
 }
 
 const MAX_TRABALHOS = 3
 
 const ESTADO_DO_TRABALHO: Record<string, string> = {
-  na_fila: 'na fila',
-  rodando: 'trabalhando',
-  esperando: 'esperando um ok ou outro agente',
-  pronta: 'terminou',
-  falhou: 'falhou',
-  parada: 'parado',
+  na_fila: 'queued',
+  rodando: 'working',
+  esperando: 'waiting for an ok or another agent',
+  pronta: 'finished',
+  falhou: 'failed',
+  parada: 'stopped',
 }
 
 const MAX_VIGIAS = 20
@@ -40,23 +40,23 @@ export const ferramentas: Ferramenta[] = [
     nivel: 'escrever',
     categoria: 'tarefas',
     descricao:
-      'Escreve no diário da tarefa o que foi feito e o que vem depois. Faça antes de terminar uma sessão: a próxima começa lendo isto, sem o resto da conversa.',
+      'Writes in the task diary what was done and what comes next. Do it before ending a session: the next one starts by reading this, without the rest of the conversation.',
     parametros: obj(
       {
-        texto: str('o que ficou feito, o que falta, o que a próxima sessão precisa saber'),
+        texto: str('what got done, what is left, what the next session needs to know'),
         ...TAREFA_PELO_NUMERO,
       },
       ['texto'],
     ),
     risco: () => 'baixo',
-    titulo: () => 'Registrar progresso',
+    titulo: () => 'Record progress',
     async executa(ctx, a) {
       const t = tarefaDa(ctx, a)
       const linha = texto(a.texto).trim().slice(0, 1500)
-      if (!linha) throw new Error('nada para registrar')
+      if (!linha) throw new Error('nothing to record')
       const x = ctx.db.atualizaTarefa(t.id, { progresso: [...t.progresso, { em: Date.now(), texto: linha }] })
       if (x) ctx.avisa({ tipo: 'tarefa', tarefa: x })
-      return 'Registrado.'
+      return 'Recorded.'
     },
   },
   {
@@ -64,31 +64,31 @@ export const ferramentas: Ferramenta[] = [
     grupo: 'tarefas',
     nivel: 'escrever',
     descricao:
-      'Marca um retorno: você volta a trabalhar neste assunto daqui a alguns minutos, nesta mesma conversa.',
+      'Schedules a return: you go back to work on this subject in a few minutes, in this same conversation.',
     parametros: obj(
       {
-        em_minutos: { type: 'number', description: 'daqui a quantos minutos' },
-        motivo: str('o que fazer na volta'),
+        em_minutos: { type: 'number', description: 'in how many minutes' },
+        motivo: str('what to do on return'),
       },
       ['em_minutos', 'motivo'],
     ),
     risco: () => 'baixo',
-    titulo: (a) => `Marcar retorno em ${Number(a.em_minutos) || 60} min`,
+    titulo: (a) => `Schedule a return in ${Number(a.em_minutos) || 60} min`,
     async executa(ctx, a) {
       const minutos = Math.max(1, Math.min(60 * 24 * 30, Number(a.em_minutos) || 60))
       const quando = Date.now() + minutos * 60_000
       const r = ctx.db.criaRotina({
         workspaceId: ctx.agente.workspaceId,
         agenteId: ctx.agente.id,
-        nome: `Retorno: ${texto(a.motivo).slice(0, 60)}`,
-        quando: 'uma vez',
+        nome: `Return: ${texto(a.motivo).slice(0, 60)}`,
+        quando: 'once',
         instrucao: `${texto(a.motivo)}${daTarefa(ctx.db, ctx.execucao.tarefaId)}`,
         conversaId: ctx.execucao.conversaId,
         proximaEm: quando,
       })
       ctx.avisa({ tipo: 'rotina', rotina: r })
       const hora = quandoNoFuso(quando, fusoDe(ctx))
-      return `Volto ${hora.includes('às') ? hora : `às ${hora}`} (fuso ${fusoDe(ctx)}).`
+      return `I will be back ${/ (às|at) /.test(hora) ? hora : `at ${hora}`} (time zone ${fusoDe(ctx)}).`
     },
   },
   {
@@ -96,50 +96,50 @@ export const ferramentas: Ferramenta[] = [
     grupo: 'tarefas',
     nivel: 'escrever',
     descricao:
-      'Marca para você voltar a esta conversa quando algo acontecer, sem ficar conferindo em loop. ' +
-      '"pagina": confere uma página de tempos em tempos e volta quando um texto aparecer, sumir ou quando ela ' +
-      'mudar (um deploy no ar, um status, um preço). "link": cria um endereço único que, quando alguém ou um ' +
-      'sistema chamar (webhook de CI, de pagamento, de formulário), te acorda aqui com o que chegou. Para voltar ' +
-      'num horário, use agendar_retorno; para o fim de um processo seu, processo_iniciar já avisa.',
+      'Schedules you to return to this conversation when something happens, without checking in a loop. ' +
+      '"pagina": checks a page from time to time and returns when a text appears, disappears or when it ' +
+      'changes (a deploy going live, a status, a price). "link": creates a unique address that, when someone or a ' +
+      'system calls it (CI, payment or form webhook), wakes you here with what arrived. To return ' +
+      'at a given time, use agendar_retorno; for the end of a process of yours, processo_iniciar already notifies you.',
     parametros: obj(
       {
-        tipo: { type: 'string', enum: ['pagina', 'link'], description: 'o que vigiar' },
-        motivo: str('o que fazer quando acontecer'),
-        url: str('pagina: o endereço https'),
+        tipo: { type: 'string', enum: ['pagina', 'link'], description: 'what to watch' },
+        motivo: str('what to do when it happens'),
+        url: str('pagina: the https address'),
         condicao: {
           type: 'string',
           enum: ['aparecer', 'sumir', 'mudar'],
-          description: 'pagina: voltar quando o texto aparecer, sumir, ou quando a página mudar',
+          description: 'pagina: return when the text appears, disappears, or when the page changes',
         },
-        texto: str('pagina: o texto procurado (para aparecer ou sumir)'),
+        texto: str('pagina: the text to look for (for aparecer or sumir)'),
         a_cada_minutos: {
           type: 'number',
-          description: 'pagina: de quanto em quanto tempo conferir; mínimo 5, padrão 15',
+          description: 'pagina: how often to check; minimum 5, default 15',
         },
         repetir: {
           type: 'boolean',
-          description: 'link: acordar a cada chamada até o prazo, não só na primeira',
+          description: 'link: wake on every call until the deadline, not only the first',
         },
-        prazo_horas: { type: 'number', description: 'até quando vigiar; padrão 72, máximo 720 (30 dias)' },
+        prazo_horas: { type: 'number', description: 'how long to watch; default 72, maximum 720 (30 days)' },
       },
       ['tipo', 'motivo'],
     ),
     risco: () => 'baixo',
     titulo: (a) =>
       texto(a.tipo) === 'link'
-        ? 'Criar um link de retorno'
-        : `Voltar ${descreveCondicao({ condicao: (texto(a.condicao) || 'mudar') as CondicaoPagina, texto: texto(a.texto) })} em ${texto(
+        ? 'Create a return link'
+        : `Return ${descreveCondicao({ condicao: (texto(a.condicao) || 'mudar') as CondicaoPagina, texto: texto(a.texto) })} on ${texto(
             a.url,
           )
             .replace(/^https?:\/\//, '')
             .slice(0, 50)}`,
     async executa(ctx, a) {
       const motivo = texto(a.motivo).trim().slice(0, 500)
-      if (!motivo) throw new Error('diga o que fazer quando acontecer')
-      if (!ctx.execucao.conversaId) throw new Error('este trabalho não está numa conversa para onde voltar')
-      const ativas = ctx.db.vigiasDoAgente(ctx.agente.id, true).filter((v) => v.tipo !== 'processo')
+      if (!motivo) throw new Error('say what to do when it happens')
+      if (!ctx.execucao.conversaId) throw new Error('this work is not in a conversation to return to')
+      const ativas = ctx.db.vigiasDoAgente(ctx.agente.id, true).filter((v) => v.tipo !== 'process')
       if (ativas.length >= MAX_VIGIAS)
-        throw new Error(`você já tem ${MAX_VIGIAS} vigias ativas; cancele alguma com cancelar_vigia`)
+        throw new Error(`you already have ${MAX_VIGIAS} active watches; cancel one with cancelar_vigia`)
       const horas = Math.max(1, Math.min(720, Number(a.prazo_horas) || 72))
       const base = {
         workspaceId: ctx.agente.workspaceId,
@@ -152,64 +152,64 @@ export const ferramentas: Ferramenta[] = [
       }
       const prazo = dataHoraNoFuso(base.expiraEm, fusoDe(ctx))
       if (texto(a.tipo) === 'link') {
-        if (!ctx.urlPublica) throw new Error('este servidor não tem endereço público para receber chamadas')
+        if (!ctx.urlPublica) throw new Error('this server has no public address to receive calls')
         const g = novoGancho()
         ctx.db.criaVigia({
           ...base,
-          tipo: 'gancho',
+          tipo: 'hook',
           alvo: { repetir: a.repetir === true, chamadas: 0 },
           proximaEm: base.expiraEm,
           tokenHash: g.hash,
         })
         return (
-          `Link de retorno (vale até ${prazo}${a.repetir === true ? ', acorda a cada chamada' : ', acorda na primeira chamada'}):\n` +
-          `${ctx.urlPublica.replace(/\/$/, '')}/api/gancho/${g.token}\n` +
-          'Aceita GET ou POST; o corpo (até 16 KB) chega para você. Passe o link para quem vai chamar; ele não aparece de novo.'
+          `Return link (valid until ${prazo}${a.repetir === true ? ', wakes on every call' : ', wakes on the first call'}):\n` +
+          `${ctx.urlPublica.replace(/\/$/, '')}/api/hook/${g.token}\n` +
+          'Accepts GET or POST; the body (up to 16 KB) reaches you. Give the link to whoever will call it; it will not be shown again.'
         )
       }
       const url = texto(a.url).trim()
-      if (!/^https?:\/\//.test(url)) throw new Error('use um endereço http ou https')
+      if (!/^https?:\/\//.test(url)) throw new Error('use an http or https address')
       const condicao = (texto(a.condicao) || (texto(a.texto) ? 'aparecer' : 'mudar')) as CondicaoPagina
       if (!['aparecer', 'sumir', 'mudar'].includes(condicao))
-        throw new Error('condição: aparecer, sumir ou mudar')
+        throw new Error('condition: aparecer, sumir or mudar')
       const procura = texto(a.texto).trim().slice(0, 300)
-      if (condicao !== 'mudar' && !procura) throw new Error('diga o texto que deve aparecer ou sumir')
+      if (condicao !== 'mudar' && !procura) throw new Error('say the text that should appear or disappear')
       const aCada = Math.max(MIN_MINUTOS_PAGINA, Math.min(1440, Number(a.a_cada_minutos) || 15))
       const alvo: AlvoPagina = { url, condicao, aCada, ...(procura ? { texto: procura } : {}) }
       const leitura = await lePagina(url, rede(ctx), ctx.sinal)
       if (condicao === 'mudar') alvo.hash = leitura.hash
       else if (condicaoAtendida(alvo, leitura))
-        return `Já ${condicao === 'aparecer' ? 'aparece' : 'não aparece'} "${procura}" na página agora; não criei a vigia.`
+        return `"${procura}" ${condicao === 'aparecer' ? 'already appears' : 'already does not appear'} on the page now; I did not create the watch.`
       const v = ctx.db.criaVigia({
         ...base,
-        tipo: 'pagina',
+        tipo: 'page',
         alvo: { ...alvo },
         proximaEm: Date.now() + aCada * 60_000,
       })
-      return `Vigia ${v.id}: confiro a página a cada ${aCada} min e volto aqui ${descreveCondicao(alvo)}. Vale até ${prazo}.`
+      return `Watch ${v.id}: I check the page every ${aCada} min and return here ${descreveCondicao(alvo)}. Valid until ${prazo}.`
     },
   },
   {
     nome: 'ver_vigias',
     grupo: 'tarefas',
     nivel: 'ler',
-    descricao: 'Lista as suas vigias ativas (páginas, links de retorno e processos), com o id e o prazo.',
+    descricao: 'Lists your active watches (pages, return links and processes), with the id and deadline.',
     parametros: obj({}),
     risco: () => 'baixo',
-    titulo: () => 'Ver vigias',
+    titulo: () => 'View watches',
     async executa(ctx) {
       const lista = ctx.db.vigiasDoAgente(ctx.agente.id, true)
-      if (!lista.length) return 'Você não tem vigias ativas.'
+      if (!lista.length) return 'You have no active watches.'
       return lista
         .map((v) => {
           const o =
-            v.tipo === 'pagina'
-              ? `página ${String(v.alvo.url)} ${descreveCondicao(v.alvo as unknown as AlvoPagina)}`
-              : v.tipo === 'gancho'
-                ? `link de retorno (${Number(v.alvo.chamadas) || 0} chamadas)`
-                : `processo ${String(v.alvo.nome ?? v.alvo.processo)}`
+            v.tipo === 'page'
+              ? `page ${String(v.alvo.url)} ${descreveCondicao(v.alvo as unknown as AlvoPagina)}`
+              : v.tipo === 'hook'
+                ? `return link (${Number(v.alvo.chamadas) || 0} calls)`
+                : `process ${String(v.alvo.nome ?? v.alvo.processo)}`
           const ate = dataHoraNoFuso(v.expiraEm, fusoDe(ctx))
-          return `${v.id} · ${o} · até ${ate} · ${v.motivo.slice(0, 120)}`
+          return `${v.id} · ${o} · until ${ate} · ${v.motivo.slice(0, 120)}`
         })
         .join('\n')
     },
@@ -218,17 +218,16 @@ export const ferramentas: Ferramenta[] = [
     nome: 'cancelar_vigia',
     grupo: 'tarefas',
     nivel: 'escrever',
-    descricao:
-      'Cancela uma vigia sua pelo id (de ver_vigias). Um link de retorno cancelado deixa de funcionar.',
-    parametros: obj({ id: str('o id da vigia') }, ['id']),
+    descricao: 'Cancels one of your watches by id (from ver_vigias). A cancelled return link stops working.',
+    parametros: obj({ id: str('the watch id') }, ['id']),
     risco: () => 'baixo',
-    titulo: (a) => `Cancelar a vigia ${texto(a.id)}`,
+    titulo: (a) => `Cancel the watch ${texto(a.id)}`,
     async executa(ctx, a) {
       const v = ctx.db.vigia(texto(a.id).trim())
-      if (!v || v.agenteId !== ctx.agente.id) throw new Error('essa vigia não existe')
-      if (v.estado !== 'ativa') return `Essa vigia já está ${v.estado}.`
-      ctx.db.atualizaVigia(v.id, { estado: 'cancelada' })
-      return 'Cancelada.'
+      if (!v || v.agenteId !== ctx.agente.id) throw new Error('that watch does not exist')
+      if (v.estado !== 'active') return `That watch is already ${v.estado}.`
+      ctx.db.atualizaVigia(v.id, { estado: 'canceled' })
+      return 'Cancelled.'
     },
   },
   {
@@ -236,32 +235,33 @@ export const ferramentas: Ferramenta[] = [
     grupo: 'tarefas',
     nivel: 'escrever',
     descricao:
-      'Passa um trabalho longo para você mesmo, em segundo plano: investigar logs, montar ou consertar um projeto, ' +
-      'revisar muita coisa, qualquer coisa de mais que alguns passos. A conversa fica livre (você responde ' +
-      'outras mensagens enquanto isso) e o relatório do trabalho chega aqui quando ele terminar. Depois de ' +
-      'chamar, diga numa linha o que vai fazer e termine a sua vez; não confira o andamento em loop.',
+      'Hands a long job to yourself, in the background: investigating logs, building or fixing a project, ' +
+      'reviewing a lot of things, anything beyond a few steps. The conversation stays free (you answer ' +
+      'other messages meanwhile) and the job report arrives here when it finishes. After ' +
+      'calling it, say in one line what you will do and end your turn; do not check progress in a loop.',
     parametros: obj(
       {
-        titulo: str('nome curto do trabalho, como "revisar os erros de ontem"'),
-        pedido: str('o que fazer, com o que importa da conversa e o que deve voltar no relatório'),
+        titulo: str('short job name, like "review yesterday errors"'),
+        pedido: str(
+          'what to do, with what matters from the conversation and what should come back in the report',
+        ),
       },
       ['titulo', 'pedido'],
     ),
     risco: () => 'baixo',
-    titulo: (a) => `Trabalhar em segundo plano: ${texto(a.titulo).slice(0, 60)}`,
+    titulo: (a) => `Work in the background: ${texto(a.titulo).slice(0, 60)}`,
     async executa(ctx, a) {
-      if (ctx.execucao.segundoPlano)
-        throw new Error('você já está num trabalho em segundo plano: faça aqui mesmo')
-      if (!ctx.execucao.conversaId) throw new Error('este trabalho não está numa conversa para onde voltar')
+      if (ctx.execucao.segundoPlano) throw new Error('you are already in a background job: do it right here')
+      if (!ctx.execucao.conversaId) throw new Error('this work is not in a conversation to return to')
       const titulo = texto(a.titulo).trim().replace(/\s+/g, ' ').slice(0, 80)
       const pedido = texto(a.pedido).trim().slice(0, 8000)
-      if (!titulo || !pedido) throw new Error('diga o título e o que fazer')
+      if (!titulo || !pedido) throw new Error('say the title and what to do')
       const ativos = ctx.db
         .trabalhosDoAgente(ctx.agente.id, 20)
-        .filter((x) => ['na_fila', 'rodando', 'esperando'].includes(x.estado))
+        .filter((x) => ['queued', 'running', 'waiting'].includes(x.estado))
       if (ativos.length >= MAX_TRABALHOS)
         throw new Error(
-          `você já tem ${ativos.length} trabalhos em segundo plano andando; espere um terminar ou pare um com parar_trabalho`,
+          `you already have ${ativos.length} background jobs running; wait for one to finish or stop one with parar_trabalho`,
         )
       const x = ctx.db.criaExecucao({
         workspaceId: ctx.agente.workspaceId,
@@ -270,41 +270,41 @@ export const ferramentas: Ferramenta[] = [
         threadId: ctx.execucao.threadId,
         pessoaId: ctx.execucao.pessoaId,
         tarefaId: ctx.execucao.tarefaId,
-        titulo: `Segundo plano: ${titulo}`,
+        titulo: `Background: ${titulo}`,
         segundoPlano: true,
         pedido:
-          `Trabalho em segundo plano: "${titulo}".\n${pedido}\n\n` +
-          'Você está em segundo plano: a conversa segue sem você e quem pediu está fazendo outras coisas. ' +
-          'Vá até o fim sem pedir confirmação a cada passo. Termine com o relatório, que é a sua resposta na ' +
-          'conversa: o que encontrou, o que fez e o que falta.',
+          `Background job: "${titulo}".\n${pedido}\n\n` +
+          'You are in the background: the conversation goes on without you and whoever asked is doing other things. ' +
+          'Go all the way without asking for confirmation at every step. Finish with the report, which is your answer in the ' +
+          'conversation: what you found, what you did and what is left.',
       })
       ctx.db.registra({
         workspaceId: ctx.agente.workspaceId,
         tipo: 'trabalho.iniciou',
         atorTipo: 'agente',
         atorId: ctx.agente.id,
-        resumo: `${ctx.agente.nome} começou em segundo plano: ${titulo}`,
+        resumo: `${ctx.agente.nome} started in the background: ${titulo}`,
         dados: { execucaoId: x.id, origem: ctx.execucao.id },
       })
       ctx.enfileira(x)
-      return `Trabalho ${x.id} começou em segundo plano. O relatório chega nesta conversa quando terminar; diga em uma linha o que vai fazer e encerre a sua vez.`
+      return `Job ${x.id} started in the background. The report arrives in this conversation when it finishes; say in one line what you will do and end your turn.`
     },
   },
   {
     nome: 'ver_trabalhos',
     grupo: 'tarefas',
     nivel: 'ler',
-    descricao: 'Lista os seus trabalhos em segundo plano mais recentes, com o id e o estado.',
+    descricao: 'Lists your most recent background jobs, with the id and state.',
     parametros: obj({}),
     risco: () => 'baixo',
-    titulo: () => 'Ver trabalhos em segundo plano',
+    titulo: () => 'View background jobs',
     async executa(ctx) {
       const lista = ctx.db.trabalhosDoAgente(ctx.agente.id, 10)
-      if (!lista.length) return 'Você não tem trabalhos em segundo plano.'
+      if (!lista.length) return 'You have no background jobs.'
       return lista
         .map(
           (x) =>
-            `${x.id} · ${x.titulo.replace(/^Segundo plano: /, '')} · ${ESTADO_DO_TRABALHO[x.estado] ?? x.estado}`,
+            `${x.id} · ${x.titulo.replace(/^(Segundo plano|Background): /, '')} · ${ESTADO_DO_TRABALHO[x.estado] ?? x.estado}`,
         )
         .join('\n')
     },
@@ -313,19 +313,19 @@ export const ferramentas: Ferramenta[] = [
     nome: 'parar_trabalho',
     grupo: 'tarefas',
     nivel: 'escrever',
-    descricao: 'Para um trabalho seu em segundo plano pelo id (de ver_trabalhos).',
-    parametros: obj({ id: str('o id do trabalho') }, ['id']),
+    descricao: 'Stops one of your background jobs by id (from ver_trabalhos).',
+    parametros: obj({ id: str('the job id') }, ['id']),
     risco: () => 'baixo',
-    titulo: (a) => `Parar o trabalho ${texto(a.id)}`,
+    titulo: (a) => `Stop the job ${texto(a.id)}`,
     async executa(ctx, a) {
       const x = ctx.db.execucao(texto(a.id).trim())
-      if (!x || x.agenteId !== ctx.agente.id || !x.segundoPlano) throw new Error('esse trabalho não existe')
-      if (x.id === ctx.execucao.id)
-        throw new Error('para terminar este trabalho, só responda com o relatório')
-      if (['pronta', 'falhou', 'parada'].includes(x.estado)) return `Esse trabalho já terminou (${x.estado}).`
-      if (!ctx.paraTrabalho) throw new Error('não dá para parar daqui')
+      if (!x || x.agenteId !== ctx.agente.id || !x.segundoPlano) throw new Error('that job does not exist')
+      if (x.id === ctx.execucao.id) throw new Error('to finish this job, just answer with the report')
+      if (['ready', 'failed', 'stopped'].includes(x.estado))
+        return `That job has already finished (${x.estado}).`
+      if (!ctx.paraTrabalho) throw new Error('cannot stop from here')
       ctx.paraTrabalho(x.id)
-      return 'Parado.'
+      return 'Stopped.'
     },
   },
 ]

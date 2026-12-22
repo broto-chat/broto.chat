@@ -54,7 +54,7 @@ describe('api', () => {
   })
 
   test('cadastro cria workspace, #geral e a Seiva', async () => {
-    const r = await pede('POST', '/api/conta/cadastro', {
+    const r = await pede('POST', '/api/account/signup', {
       nome: 'Ana Souza',
       email: 'ana@ex.com',
       senha: '12345678',
@@ -75,66 +75,66 @@ describe('api', () => {
 
   test('senha errada não entra', async () => {
     const guardado = cookie
-    expect((await pede('POST', '/api/conta/entrar', { email: 'ana@ex.com', senha: 'errada' })).status).toBe(
-      401,
-    )
+    expect(
+      (await pede('POST', '/api/account/sign-in', { email: 'ana@ex.com', senha: 'errada' })).status,
+    ).toBe(401)
     cookie = guardado
   })
 
   test('mensagem na conversa direta faz o agente responder', async () => {
     const w = await pede('GET', `/api/w/${ws}`)
     const dm = w.dados.conversas.find((c: { tipo: string }) => c.tipo === 'direta')
-    await pede('POST', `/api/w/${ws}/conversas/${dm.id}/mensagens`, { texto: 'escreva um relatório' })
+    await pede('POST', `/api/w/${ws}/conversations/${dm.id}/messages`, { texto: 'escreva um relatório' })
     await app.motor.ocioso()
-    const ms = (await pede('GET', `/api/w/${ws}/conversas/${dm.id}/mensagens`)).dados
+    const ms = (await pede('GET', `/api/w/${ws}/conversations/${dm.id}/messages`)).dados
     expect(ms.at(-1).partes.some((p: { tipo: string }) => p.tipo === 'entrega')).toBe(true)
-    const entregas = (await pede('GET', `/api/w/${ws}/entregas`)).dados
-    const arq = await pede('GET', `/api/w/${ws}/entregas/${entregas[0].id}/arquivo`)
+    const entregas = (await pede('GET', `/api/w/${ws}/deliveries`)).dados
+    const arq = await pede('GET', `/api/w/${ws}/deliveries/${entregas[0].id}/file`)
     expect(arq.dados).toContain('Relatorio')
   })
 
   test('@menção no canal chama o agente e aprovação continua', async () => {
     const w = await pede('GET', `/api/w/${ws}`)
     const seiva = w.dados.agentes[0]
-    await pede('PATCH', `/api/w/${ws}/agentes/${seiva.id}`, {
+    await pede('PATCH', `/api/w/${ws}/agents/${seiva.id}`, {
       acessos: { ...seiva.acessos, comandos: 'escrever' },
     })
     const geral = w.dados.conversas.find((c: { nome: string }) => c.nome === 'geral')
-    await pede('POST', `/api/w/${ws}/conversas/${geral.id}/mensagens`, {
+    await pede('POST', `/api/w/${ws}/conversations/${geral.id}/messages`, {
       texto: '@Seiva rode `echo oi-canal`',
     })
     await app.motor.ocioso()
-    const [ap] = (await pede('GET', `/api/w/${ws}/aprovacoes?estado=pendente`)).dados
+    const [ap] = (await pede('GET', `/api/w/${ws}/approvals?estado=pendente`)).dados
     expect(ap.ferramenta).toBe('rodar_comando')
-    const r = await pede('POST', `/api/w/${ws}/aprovacoes/${ap.id}`, { decisao: 'aprovada', sempre: true })
+    const r = await pede('POST', `/api/w/${ws}/approvals/${ap.id}`, { decisao: 'approved', sempre: true })
     expect(r.status).toBe(200)
     await app.motor.ocioso()
-    const ms = (await pede('GET', `/api/w/${ws}/conversas/${geral.id}/mensagens`)).dados
+    const ms = (await pede('GET', `/api/w/${ws}/conversations/${geral.id}/messages`)).dados
     expect(ms.at(-1).texto).toContain('oi-canal')
-    const agente = (await pede('GET', `/api/w/${ws}/agentes/${seiva.id}`)).dados.agente
+    const agente = (await pede('GET', `/api/w/${ws}/agents/${seiva.id}`)).dados.agente
     expect(agente.sempreAprovado).toContain('rodar_comando')
   })
 
   test('o agente pede uma chave, a pessoa guarda no cartão e ele continua sem ver o valor', async () => {
     const w = await pede('GET', `/api/w/${ws}`)
     const dm = w.dados.conversas.find((c: { tipo: string }) => c.tipo === 'direta')
-    await pede('POST', `/api/w/${ws}/conversas/${dm.id}/mensagens`, { texto: 'peça a chave STRIPE_KEY' })
+    await pede('POST', `/api/w/${ws}/conversations/${dm.id}/messages`, { texto: 'peça a chave STRIPE_KEY' })
     await app.motor.ocioso()
-    const [ap] = (await pede('GET', `/api/w/${ws}/aprovacoes?estado=pendente`)).dados
+    const [ap] = (await pede('GET', `/api/w/${ws}/approvals?estado=pendente`)).dados
     expect(ap.ferramenta).toBe('cofre_pedir')
-    const sem = await pede('POST', `/api/w/${ws}/aprovacoes/${ap.id}`, { decisao: 'aprovada' })
+    const sem = await pede('POST', `/api/w/${ws}/approvals/${ap.id}`, { decisao: 'approved' })
     expect(sem.status).toBe(400)
-    const r = await pede('POST', `/api/w/${ws}/aprovacoes/${ap.id}`, {
-      decisao: 'aprovada',
+    const r = await pede('POST', `/api/w/${ws}/approvals/${ap.id}`, {
+      decisao: 'approved',
       valor: 'sk_123segredo',
     })
     expect(r.status).toBe(200)
     await app.motor.ocioso()
-    const item = (await pede('GET', `/api/w/${ws}/cofre`)).dados.find(
+    const item = (await pede('GET', `/api/w/${ws}/vault`)).dados.find(
       (i: { nome: string }) => i.nome === 'STRIPE_KEY',
     )
     expect(item.agentes).toEqual([w.dados.agentes[0].id])
-    const ms = (await pede('GET', `/api/w/${ws}/conversas/${dm.id}/mensagens`)).dados
+    const ms = (await pede('GET', `/api/w/${ws}/conversations/${dm.id}/messages`)).dados
     expect(ms.at(-1).texto).toContain('STRIPE_KEY')
     expect(JSON.stringify(ms)).not.toContain('sk_123segredo')
   })
@@ -142,47 +142,47 @@ describe('api', () => {
   test('tarefa começa e vai para revisão', async () => {
     const w = await pede('GET', `/api/w/${ws}`)
     const t = (
-      await pede('POST', `/api/w/${ws}/tarefas`, {
+      await pede('POST', `/api/w/${ws}/tasks`, {
         titulo: 'Resumo da semana',
         agenteId: w.dados.agentes[0].id,
       })
     ).dados
-    await pede('POST', `/api/w/${ws}/tarefas/${t.id}/comecar`)
+    await pede('POST', `/api/w/${ws}/tasks/${t.id}/start`)
     await app.motor.ocioso()
-    const lista = (await pede('GET', `/api/w/${ws}/tarefas`)).dados
-    expect(lista.find((x: { id: string }) => x.id === t.id).estado).toBe('revisao')
+    const lista = (await pede('GET', `/api/w/${ws}/tasks`)).dados
+    expect(lista.find((x: { id: string }) => x.id === t.id).estado).toBe('review')
   })
 
   test('rotina valida o cron', async () => {
     const w = await pede('GET', `/api/w/${ws}`)
-    const ruim = await pede('POST', `/api/w/${ws}/rotinas`, {
+    const ruim = await pede('POST', `/api/w/${ws}/routines`, {
       agenteId: w.dados.agentes[0].id,
       nome: 'x',
       quando: 'toda hora',
       instrucao: 'y',
     })
     expect(ruim.status).toBe(400)
-    const boa = await pede('POST', `/api/w/${ws}/rotinas`, {
+    const boa = await pede('POST', `/api/w/${ws}/routines`, {
       agenteId: w.dados.agentes[0].id,
       nome: 'Resumo',
       quando: '0 9 * * 1-5',
       instrucao: 'Resuma',
     })
-    expect(boa.dados.descricao).toBe('de segunda a sexta às 09:00')
+    expect(boa.dados.descricao).toBe('Monday to Friday at 09:00')
   })
 
   test('segredo fica cifrado no banco', async () => {
-    expect((await pede('PUT', `/api/w/${ws}/segredos/ANTHROPIC_API_KEY`, { valor: 'sk-teste' })).status).toBe(
+    expect((await pede('PUT', `/api/w/${ws}/secrets/ANTHROPIC_API_KEY`, { valor: 'sk-teste' })).status).toBe(
       200,
     )
-    const p = (await pede('GET', `/api/w/${ws}/provedores`)).dados
+    const p = (await pede('GET', `/api/w/${ws}/providers`)).dados
     expect(p.segredos.find((s: { nome: string }) => s.nome === 'ANTHROPIC_API_KEY').guardado).toBe(true)
   })
 
   test('habilidades: criar, chamar com barra e apagar', async () => {
-    const lista = await pede('GET', `/api/w/${ws}/habilidades`)
+    const lista = await pede('GET', `/api/w/${ws}/skills`)
     expect(lista.dados.map((h: { nome: string }) => h.nome)).toContain('ata')
-    const r = await pede('POST', `/api/w/${ws}/habilidades`, {
+    const r = await pede('POST', `/api/w/${ws}/skills`, {
       nome: 'Resumo Diário!',
       titulo: 'Resumo diário',
       instrucao: 'Três linhas.',
@@ -190,92 +190,93 @@ describe('api', () => {
     expect(r.status).toBe(201)
     expect(r.dados.nome).toBe('resumo-diario')
     expect(
-      (await pede('POST', `/api/w/${ws}/habilidades`, { nome: 'resumo diario', titulo: 'x', instrucao: 'y' }))
+      (await pede('POST', `/api/w/${ws}/skills`, { nome: 'resumo diario', titulo: 'x', instrucao: 'y' }))
         .status,
     ).toBe(409)
     const painel = await pede('GET', `/api/w/${ws}`)
     const dm = painel.dados.conversas.find((c: { nome: string }) => c.nome === 'Seiva')
-    await pede('POST', `/api/w/${ws}/conversas/${dm.id}/mensagens`, { texto: '/resumo-diario de hoje' })
+    await pede('POST', `/api/w/${ws}/conversations/${dm.id}/messages`, { texto: '/resumo-diario de hoje' })
     await app.motor.ocioso()
-    const ex = await pede('GET', `/api/w/${ws}/execucoes`)
+    const ex = await pede('GET', `/api/w/${ws}/runs`)
     expect(ex.dados[0].pedido).toContain('Três linhas.')
     expect(
-      (await pede('GET', `/api/w/${ws}/habilidades`)).dados.find((h: { id: string }) => h.id === r.dados.id)
-        .usos,
+      (await pede('GET', `/api/w/${ws}/skills`)).dados.find((h: { id: string }) => h.id === r.dados.id).usos,
     ).toBe(1)
-    expect((await pede('DELETE', `/api/w/${ws}/habilidades/${r.dados.id}`)).status).toBe(200)
+    expect((await pede('DELETE', `/api/w/${ws}/skills/${r.dados.id}`)).status).toBe(200)
   })
 
   test('memória: pessoa escreve, edita e apaga', async () => {
     const painel = await pede('GET', `/api/w/${ws}`)
     const seiva = painel.dados.agentes[0]
     expect(painel.dados.workspace.ajustes.principalId).toBe(seiva.id)
-    const m = await pede('POST', `/api/w/${ws}/agentes/${seiva.id}/memorias`, {
+    const m = await pede('POST', `/api/w/${ws}/agents/${seiva.id}/memories`, {
       texto: 'Prefere respostas curtas',
     })
     expect(m.status).toBe(201)
-    await pede('PATCH', `/api/w/${ws}/memorias/${m.dados.id}`, { texto: 'Prefere respostas bem curtas' })
-    const l = await pede('GET', `/api/w/${ws}/agentes/${seiva.id}/memorias`)
+    await pede('PATCH', `/api/w/${ws}/memories/${m.dados.id}`, { texto: 'Prefere respostas bem curtas' })
+    const l = await pede('GET', `/api/w/${ws}/agents/${seiva.id}/memories`)
     expect(l.dados.map((x: { texto: string }) => x.texto)).toContain('Prefere respostas bem curtas')
-    expect((await pede('DELETE', `/api/w/${ws}/memorias/${m.dados.id}`)).status).toBe(200)
+    expect((await pede('DELETE', `/api/w/${ws}/memories/${m.dados.id}`)).status).toBe(200)
   })
 
-  test('/api inexistente é 404 em JSON', async () => {
+  test('/api inexistente é 404 em JSON, no idioma do pedido', async () => {
     const r = await app.app.request('/api/nao-existe')
     expect(r.status).toBe(404)
-    expect(((await r.json()) as { erro: string }).erro).toBe('Não encontrado.')
+    expect(((await r.json()) as { erro: string }).erro).toBe('Not found.')
+    const pt = await app.app.request('/api/nao-existe', { headers: { 'accept-language': 'pt-BR,pt;q=0.9' } })
+    expect(((await pt.json()) as { erro: string }).erro).toBe('Não encontrado.')
   })
 
   test('rotina por webhook dispara com o segredo do endereço', async () => {
     const painel = await pede('GET', `/api/w/${ws}`)
     const seiva = painel.dados.agentes[0]
-    const r = await pede('POST', `/api/w/${ws}/rotinas`, {
+    const r = await pede('POST', `/api/w/${ws}/routines`, {
       agenteId: seiva.id,
       nome: 'Novo pedido',
       gatilho: 'webhook',
       instrucao: 'Resuma o pedido recebido',
     })
     expect(r.status).toBe(201)
-    expect(r.dados.url).toContain('/api/gatilho/')
+    expect(r.dados.url).toContain('/api/trigger/')
     expect(r.dados.token).toBeNull()
     expect(r.dados.temEndereco).toBe(true)
-    expect(r.dados.descricao).toBe('quando chamarem o endereço')
-    expect((await pede('POST', '/api/gatilho/errado')).status).toBe(404)
+    expect(r.dados.descricao).toBe('when the address is called')
+    expect((await pede('POST', '/api/trigger/errado')).status).toBe(404)
     const g = await app.app.request(new URL(r.dados.url).pathname, { method: 'POST', body: 'pedido #42' })
     expect(g.status).toBe(202)
     await app.motor.ocioso()
-    const ex = await pede('GET', `/api/w/${ws}/execucoes`)
+    const ex = await pede('GET', `/api/w/${ws}/runs`)
     expect(ex.dados[0].pedido).toContain('pedido #42')
   })
 
   test('nova URL do webhook invalida a antiga e a lista nunca devolve o segredo (#1089)', async () => {
     const seiva = (await pede('GET', `/api/w/${ws}`)).dados.agentes[0]
-    const r = await pede('POST', `/api/w/${ws}/rotinas`, {
+    const r = await pede('POST', `/api/w/${ws}/routines`, {
       agenteId: seiva.id,
       nome: 'Outro pedido',
       gatilho: 'webhook',
       instrucao: 'Resuma',
     })
     const velho = (r.dados.url as string).split('/').pop() as string
-    const lista = await pede('GET', `/api/w/${ws}/rotinas`)
+    const lista = await pede('GET', `/api/w/${ws}/routines`)
     expect(JSON.stringify(lista.dados)).not.toContain(velho)
-    const t = await pede('POST', `/api/w/${ws}/rotinas/${r.dados.id}/nova-url`)
+    const t = await pede('POST', `/api/w/${ws}/routines/${r.dados.id}/new-url`)
     expect(t.status).toBe(200)
     expect(t.dados.token).toBeNull()
     expect(t.dados.url).not.toContain(velho)
     expect(lista.dados.find((x: { id: string }) => x.id === r.dados.id).temEndereco).toBe(true)
-    expect((await app.app.request(`/api/gatilho/${velho}`, { method: 'POST', body: 'x' })).status).toBe(404)
+    expect((await app.app.request(`/api/trigger/${velho}`, { method: 'POST', body: 'x' })).status).toBe(404)
     expect((await app.app.request(new URL(t.dados.url).pathname, { method: 'POST', body: 'x' })).status).toBe(
       202,
     )
     await app.motor.ocioso()
-    const agenda = await pede('POST', `/api/w/${ws}/rotinas`, {
+    const agenda = await pede('POST', `/api/w/${ws}/routines`, {
       agenteId: seiva.id,
       nome: 'Diária',
       quando: '0 9 * * *',
       instrucao: 'x',
     })
-    expect((await pede('POST', `/api/w/${ws}/rotinas/${agenda.dados.id}/nova-url`)).status).toBe(400)
+    expect((await pede('POST', `/api/w/${ws}/routines/${agenda.dados.id}/new-url`)).status).toBe(400)
   })
 
   test('link de retorno de uma vigia acorda o agente uma vez e depois some', async () => {
@@ -287,43 +288,43 @@ describe('api', () => {
       conversaId: null,
       threadId: null,
       pessoaId: null,
-      tipo: 'gancho',
+      tipo: 'hook',
       alvo: { repetir: false, chamadas: 0 },
       motivo: 'conferir o deploy',
       proximaEm: Date.now() + 3_600_000,
       expiraEm: Date.now() + 3_600_000,
       tokenHash: g.hash,
     })
-    expect((await app.app.request('/api/gancho/inventado', { method: 'POST' })).status).toBe(404)
-    const r = await app.app.request(`/api/gancho/${g.token}`, { method: 'POST', body: 'build 812 verde' })
+    expect((await app.app.request('/api/hook/inventado', { method: 'POST' })).status).toBe(404)
+    const r = await app.app.request(`/api/hook/${g.token}`, { method: 'POST', body: 'build 812 verde' })
     expect(r.status).toBe(202)
-    expect(banco.vigia(v.id)?.estado).toBe('disparou')
+    expect(banco.vigia(v.id)?.estado).toBe('fired')
     await app.motor.ocioso()
-    const ex = await pede('GET', `/api/w/${ws}/execucoes`)
+    const ex = await pede('GET', `/api/w/${ws}/runs`)
     expect(ex.dados[0].pedido).toContain('build 812 verde')
-    expect((await app.app.request(`/api/gancho/${g.token}?x=1`)).status).toBe(404)
+    expect((await app.app.request(`/api/hook/${g.token}?x=1`)).status).toBe(404)
   })
 
   test('biblioteca fixa entregas e uso diário', async () => {
-    const e = await pede('GET', `/api/w/${ws}/entregas`)
+    const e = await pede('GET', `/api/w/${ws}/deliveries`)
     if (e.dados[0]) {
-      const f = await pede('POST', `/api/w/${ws}/entregas/${e.dados[0].id}/fixar`, { fixada: true })
+      const f = await pede('POST', `/api/w/${ws}/deliveries/${e.dados[0].id}/pin`, { fixada: true })
       expect(f.dados.fixada).toBe(true)
     }
-    const u = await pede('GET', `/api/w/${ws}/uso/diario?dias=7`)
+    const u = await pede('GET', `/api/w/${ws}/usage/daily?dias=7`)
     expect(Array.isArray(u.dados)).toBe(true)
     expect(u.dados[0]?.dia).toMatch(/^\d{4}-\d{2}-\d{2}$/)
   })
 
   test('conexões: MCP local liga, dá acesso aos agentes, desliga e sai', async () => {
     const servidor = join(import.meta.dir, '../../../packages/motor/src/teste/servidor-stdio.ts')
-    const http = await pede('POST', `/api/w/${ws}/conexoes`, {
+    const http = await pede('POST', `/api/w/${ws}/connections`, {
       app: 'mcp',
       nome: 'X',
       url: 'http://exemplo.com/mcp',
     })
     expect(http.status).toBe(400)
-    const r = await pede('POST', `/api/w/${ws}/conexoes`, {
+    const r = await pede('POST', `/api/w/${ws}/connections`, {
       app: 'mcp',
       nome: 'Eco local',
       transporte: 'stdio',
@@ -331,16 +332,16 @@ describe('api', () => {
       args: [servidor],
     })
     expect(r.status).toBe(201)
-    expect(r.dados.conexao.estado).toBe('ligada')
+    expect(r.dados.conexao.estado).toBe('connected')
     expect(r.dados.conexao.slug).toBe('eco_local')
     expect(r.dados.conexao.ferramentas.map((f: { nome: string }) => f.nome)).toEqual(['eco'])
     const id = r.dados.conexao.id
     const painel = await pede('GET', `/api/w/${ws}`)
     expect(painel.dados.agentes[0].acessos[`app:${id}`]).toBe('escrever')
-    const off = await pede('PATCH', `/api/w/${ws}/conexoes/${id}`, { ligada: false })
-    expect(off.dados.estado).toBe('desligada')
-    expect((await pede('GET', '/api/oauth/retorno?state=nada&code=x')).status).toBe(400)
-    expect((await pede('DELETE', `/api/w/${ws}/conexoes/${id}`)).status).toBe(200)
+    const off = await pede('PATCH', `/api/w/${ws}/connections/${id}`, { ligada: false })
+    expect(off.dados.estado).toBe('disconnected')
+    expect((await pede('GET', '/api/oauth/callback?state=nada&code=x')).status).toBe(400)
+    expect((await pede('DELETE', `/api/w/${ws}/connections/${id}`)).status).toBe(200)
     const depois = await pede('GET', `/api/w/${ws}`)
     expect(`app:${id}` in depois.dados.agentes[0].acessos).toBe(false)
     await app.apps.encerra()
@@ -373,13 +374,13 @@ describe('api', () => {
       autorId: seiva.id,
       texto: '@Ana pode olhar?',
     })
-    const cx = (await pede('GET', `/api/w/${ws}/caixa`)).dados
+    const cx = (await pede('GET', `/api/w/${ws}/inbox`)).dados
     const mencao = cx.itens.find((i: { tipo: string }) => i.tipo === 'mencao')
     expect(mencao?.autor).toBe(seiva.nome)
     expect(cx.vistaEm).toBe(0)
-    const vista = (await pede('POST', `/api/w/${ws}/caixa/vista`)).dados
+    const vista = (await pede('POST', `/api/w/${ws}/inbox/viewed`)).dados
     expect(vista.vistaEm).toBeGreaterThan(0)
-    const arq = (await pede('POST', `/api/w/${ws}/caixa/arquiva`, { chaves: [mencao.chave] })).dados
+    const arq = (await pede('POST', `/api/w/${ws}/inbox/archive`, { chaves: [mencao.chave] })).dados
     expect(arq.itens.some((i: { chave: string }) => i.chave === mencao.chave)).toBe(false)
   })
 })

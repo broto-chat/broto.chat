@@ -1,5 +1,5 @@
-# broto.chat: um processo só, com os dados (SQLite, segredo, pastas dos agentes) num volume.
-#   cp .env.example .env   (opcional: BROTO_SECRET e chaves de provedores)
+# broto.chat: a single process, with the data (SQLite, secret, agent folders) in a volume.
+#   cp .env.example .env   (optional: BROTO_SECRET and provider keys)
 #   docker compose up -d   (http://localhost:3000)
 services:
   app:
@@ -9,9 +9,9 @@ services:
         required: false
     environment:
       DATA_DIR: /dados
-      # a tela Servidor avisa da versão nova e mostra o comando para atualizar (ADR 0058)
+      # the Server screen announces new versions and shows the update command (ADR 0058)
       BROTO_INSTALACAO: docker
-      # Ollama rodando no computador hospedeiro
+      # Ollama running on the host computer
       OLLAMA_URL: "${OLLAMA_URL:-http://host.docker.internal:11434}"
     extra_hosts:
       - "host.docker.internal:host-gateway"

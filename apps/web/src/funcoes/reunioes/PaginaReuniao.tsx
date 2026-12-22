@@ -10,6 +10,7 @@ import { type ReactNode, useRef, useState } from 'react'
 import { api } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
 import { useEstado } from '../../cliente/store'
+import { useT } from '../../comum/i18n'
 import { useAvisos } from '../../ganchos/avisos'
 import { useCarrega } from '../../ganchos/carga'
 import { useAlturaDoTexto, useRolaAte, useSegueOFim } from '../../ganchos/dom'
@@ -54,6 +55,7 @@ function PilulaGravando({
   transcricao: boolean
   alternaTranscricao: () => void
 }) {
+  const { t } = useT()
   const semChamada = g.fontes.outros !== 'ouvindo'
   return (
     <div className="barra-inferior">
@@ -62,12 +64,12 @@ function PilulaGravando({
           {g.aviso ?? dicaDoSomDaChamada(g.fontes.outros)}
           {!g.aviso && g.fontes.outros === 'parou' && (
             <button type="button" className="link-botao" onClick={() => void religa()}>
-              Religar
+              {t('meetings.page.reconnect')}
             </button>
           )}
           {!g.aviso && g.fontes.outros === 'recusado' && noMac() && (
             <button type="button" className="link-botao" onClick={() => abreAjustesDoSom()}>
-              Abrir os Ajustes
+              {t('meetings.page.openSettings')}
             </button>
           )}
         </p>
@@ -77,21 +79,21 @@ function PilulaGravando({
           type="button"
           className={`pilula-som ${transcricao ? 'sel' : ''}`}
           aria-pressed={transcricao}
-          aria-label={transcricao ? 'Esconder a transcrição' : 'Ver a transcrição ao vivo'}
-          title="Transcrição ao vivo"
+          aria-label={transcricao ? t('meetings.transcript.hide') : t('meetings.transcript.showLive')}
+          title={t('meetings.transcript.live')}
           onClick={alternaTranscricao}
         >
           <Ondas nivel={Math.max(g.niveis.eu, g.niveis.outros)} />
           <span className="pilula-tempo">{relogio(g.decorrido)}</span>
         </button>
-        {g.pendentes > 0 && <span className="pilula-pendentes">transcrevendo…</span>}
+        {g.pendentes > 0 && <span className="pilula-pendentes">{t('meetings.page.transcribing')}</span>}
         <button
           type="button"
           className="pilula-terminar"
           disabled={g.terminando}
           onClick={() => void terminaReuniao()}
         >
-          {g.terminando ? 'Terminando…' : 'Terminar'}
+          {g.terminando ? t('meetings.page.finishing') : t('meetings.page.finish')}
         </button>
       </div>
     </div>
@@ -111,6 +113,7 @@ function PainelTranscricao({
   foco?: string | null
   fecha: () => void
 }) {
+  const { t } = useT()
   const lista = useRef<HTMLDivElement>(null)
   const total = trechos.length
   useRolaAte(
@@ -122,38 +125,38 @@ function PainelTranscricao({
   )
   useSegueOFim(lista, total)
   return (
-    <aside className="painel-transcricao" aria-label="Transcrição">
+    <aside className="painel-transcricao" aria-label={t('meetings.transcript.title')}>
       <header>
-        <strong>Transcrição</strong>
+        <strong>{t('meetings.transcript.title')}</strong>
         {aoVivo && (
           <span className="ao-vivo">
-            <span className="ponto-gravando" aria-hidden="true" /> ao vivo
+            <span className="ponto-gravando" aria-hidden="true" /> {t('meetings.transcript.liveBadge')}
           </span>
         )}
         <span className="espaco" />
-        <BotaoIcone icone="x" rotulo="Fechar a transcrição" onClick={fecha} />
+        <BotaoIcone icone="x" rotulo={t('meetings.transcript.close')} onClick={fecha} />
       </header>
       <div className="falas" ref={lista}>
         {!total ? (
           <p className="falas-vazio">
-            {aoVivo ? 'Ouvindo… cada fala aparece aqui depois de uma pausa.' : 'Nada foi transcrito.'}
+            {aoVivo ? t('meetings.transcript.listening') : t('meetings.transcript.empty')}
           </p>
         ) : (
-          trechos.map((t, i) => {
+          trechos.map((tr, i) => {
             const antes = trechos[i - 1]
-            const novo = !antes || antes.quem !== t.quem || t.inicioMs - antes.fimMs > 60_000
+            const novo = !antes || antes.quem !== tr.quem || tr.inicioMs - antes.fimMs > 60_000
             return (
               <div
-                key={t.id}
-                data-trecho={t.id}
-                className={`fala ${t.quem} ${novo || foco === t.id ? 'nova' : ''} ${foco === t.id ? 'em-foco' : ''}`}
+                key={tr.id}
+                data-trecho={tr.id}
+                className={`fala ${tr.quem} ${novo || foco === tr.id ? 'nova' : ''} ${foco === tr.id ? 'em-foco' : ''}`}
               >
-                {(novo || foco === t.id) && (
+                {(novo || foco === tr.id) && (
                   <span className="fala-quem">
-                    {t.quem === 'eu' ? nome : 'Outros'} · {relogio(t.inicioMs)}
+                    {tr.quem === 'eu' ? nome : t('meetings.transcript.others')} · {relogio(tr.inicioMs)}
                   </span>
                 )}
-                <p>{t.texto}</p>
+                <p>{tr.texto}</p>
               </div>
             )
           })
@@ -164,6 +167,7 @@ function PainelTranscricao({
 }
 
 function Notas({ ws, r, gravando }: { ws: string; r: Reuniao; gravando: boolean }) {
+  const { t } = useT()
   const [texto, setTexto] = useState(r.notas)
   const salvo = useRef(r.notas)
   const ref = useRef<HTMLTextAreaElement>(null)
@@ -173,7 +177,7 @@ function Notas({ ws, r, gravando }: { ws: string; r: Reuniao; gravando: boolean 
       salvo.current = texto
       api
         .mudaReuniao(ws, r.id, { notas: texto })
-        .catch(() => avisa('As notas não salvaram. Tente de novo.', { erro: true }))
+        .catch(() => avisa(t('meetings.notes.saveFailed'), { erro: true }))
     },
     800,
     [texto, ws, r.id],
@@ -185,20 +189,16 @@ function Notas({ ws, r, gravando }: { ws: string; r: Reuniao; gravando: boolean 
       className="folha"
       value={texto}
       onChange={(e) => setTexto(e.target.value)}
-      placeholder={
-        gravando
-          ? 'Escreva o que importa para você. A IA completa o resto com a transcrição.'
-          : 'Suas notas desta reunião.'
-      }
-      aria-label="Suas notas"
+      placeholder={gravando ? t('meetings.notes.placeholderLive') : t('meetings.notes.placeholder')}
+      aria-label={t('meetings.notes.label')}
     />
   )
 }
 
-const comNegrito = (t: string) => {
+const comNegrito = (texto: string) => {
   const pedacos: ReactNode[] = []
   let de = 0
-  for (const p of t.split(/(\*\*[^*]+\*\*)/g)) {
+  for (const p of texto.split(/(\*\*[^*]+\*\*)/g)) {
     pedacos.push(
       p.startsWith('**') && p.endsWith('**') ? (
         <strong key={de}>{p.slice(2, -2)}</strong>
@@ -221,9 +221,10 @@ function NotasDaIa({
   r: Reuniao
   trechos: TrechoReuniao[]
   nome: string
-  abreFonte: (t: TrechoReuniao) => void
+  abreFonte: (trecho: TrechoReuniao) => void
   acao: (texto: string, parte: 'caixa' | 'depois') => ReactNode
 }) {
+  const { t } = useT()
   const blocos = blocosDasNotas(r.resumo ?? '', r.notas, trechos)
   return (
     <article className="notas-ia">
@@ -247,7 +248,7 @@ function NotasDaIa({
               <button
                 type="button"
                 className={`ver-fonte ${b.citada ? 'citada' : ''}`}
-                aria-label={`Ver na transcrição: ${relogio(b.fonte.inicioMs)}`}
+                aria-label={t('meetings.transcript.seeSource', { time: relogio(b.fonte.inicioMs) })}
                 onClick={() => b.fonte && abreFonte(b.fonte)}
               >
                 {b.citada ? relogio(b.fonte.inicioMs) : <Icone nome="conversa" tamanho={12} />}
@@ -256,7 +257,8 @@ function NotasDaIa({
             {b.fonte && (
               <span className="fonte-da-linha" role="tooltip">
                 <span className="fala-quem">
-                  {b.fonte.quem === 'eu' ? nome : 'Outros'} · {relogio(b.fonte.inicioMs)}
+                  {b.fonte.quem === 'eu' ? nome : t('meetings.transcript.others')} ·{' '}
+                  {relogio(b.fonte.inicioMs)}
                 </span>
                 “{b.fonte.texto}”
               </span>
@@ -270,8 +272,9 @@ function NotasDaIa({
 }
 
 export function PaginaReuniao({ id }: { id: string }) {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
-  const nome = useEstado((e) => e.conta?.pessoa?.nome?.split(' ')[0] ?? 'Você')
+  const nome = useEstado((e) => e.conta?.pessoa?.nome?.split(' ')[0]) ?? t('meetings.page.you')
   const conversas = useEstado((e) => e.painel?.conversas)
   const gravacao = useGravacaoReuniao()
   const [r, setR] = useState<Reuniao | null>(null)
@@ -306,7 +309,7 @@ export function PaginaReuniao({ id }: { id: string }) {
     if (a.tipo === 'reuniao' && a.reuniao.id === id) {
       if (a.removida) return vai(`/w/${ws}/reunioes`)
       setR(a.reuniao)
-      if (a.reuniao.estado === 'pronta')
+      if (a.reuniao.estado === 'ready')
         api.reuniao(ws, id).then(
           (d) => {
             setAcoes(d.acoes ?? [])
@@ -314,20 +317,22 @@ export function PaginaReuniao({ id }: { id: string }) {
           },
           () => {},
         )
-      setTitulo((t) => (document.activeElement?.classList.contains('reuniao-titulo') ? t : a.reuniao.titulo))
+      setTitulo((atual) =>
+        document.activeElement?.classList.contains('reuniao-titulo') ? atual : a.reuniao.titulo,
+      )
     }
     if (a.tipo === 'reuniao-transcricao' && a.reuniaoId === id) {
       setRefazendo(false)
       if (a.trechos) {
         setTrechos(a.trechos)
-        avisa('Transcrição refeita. Para as notas usarem a nova, refaça as notas.')
-      } else avisa(a.motivo ?? 'A transcrição antiga ficou.', { erro: true })
+        avisa(t('meetings.transcript.redone'))
+      } else avisa(a.motivo ?? t('meetings.transcript.kept'), { erro: true })
     }
     if (a.tipo === 'reuniao-trecho' && a.reuniaoId === id)
       setTrechos((ts) =>
         a.removido
-          ? ts.filter((t) => t.id !== a.trecho.id)
-          : ts.some((t) => t.id === a.trecho.id)
+          ? ts.filter((x) => x.id !== a.trecho.id)
+          : ts.some((x) => x.id === a.trecho.id)
             ? ts
             : [...ts, a.trecho].sort((x, y) => x.inicioMs - y.inicioMs),
       )
@@ -336,19 +341,21 @@ export function PaginaReuniao({ id }: { id: string }) {
   if (falhou)
     return (
       <Falha
-        titulo="Reunião não encontrada"
-        texto="Ela pode ter sido apagada."
+        titulo={t('meetings.page.notFound.title')}
+        texto={t('meetings.page.notFound.text')}
         aoTentar={() => vai(`/w/${ws}/reunioes`)}
       />
     )
   if (!r) return <Esqueleto linhas={6} />
 
   const aqui = gravacao?.reuniaoId === r.id ? gravacao : null
-  const gravando = r.estado === 'gravando'
+  const gravando = r.estado === 'recording'
   const salvaTitulo = () => {
-    const t = titulo.trim()
-    if (!t || t === r.titulo) return setTitulo(r.titulo)
-    api.mudaReuniao(ws, r.id, { titulo: t }).then(setR, () => avisa('O título não salvou.', { erro: true }))
+    const novo = titulo.trim()
+    if (!novo || novo === r.titulo) return setTitulo(r.titulo)
+    api
+      .mudaReuniao(ws, r.id, { titulo: novo })
+      .then(setR, () => avisa(t('meetings.page.titleSaveFailed'), { erro: true }))
   }
   const refaz = (modelo?: ModeloReuniao) =>
     api.resumeReuniao(ws, r.id, modelo).then(setR, (e) => avisa((e as Error).message, { erro: true }))
@@ -365,30 +372,33 @@ export function PaginaReuniao({ id }: { id: string }) {
       <div className="folha-coluna">
         <nav className="folha-topo">
           <button type="button" className="link-botao" onClick={() => vai(`/w/${ws}/reunioes`)}>
-            ‹ Reuniões
+            ‹ {t('meetings.title')}
           </button>
           <span className="espaco" />
           {!gravando && (r.resumo || r.notas) && (
             <Menu
-              rotulo="Enviar as notas"
+              rotulo={t('meetings.page.send')}
               icone="enviar"
               itens={[
                 {
-                  rotulo: 'Copiar as notas',
+                  rotulo: t('meetings.page.copyNotes'),
                   icone: 'copiar',
                   faz: () =>
                     void navigator.clipboard.writeText(`# ${r.titulo}\n\n${r.resumo ?? r.notas}`).then(
-                      () => avisa('Notas copiadas.'),
-                      () => avisa('Não deu para copiar.', { erro: true }),
+                      () => avisa(t('meetings.page.notesCopied')),
+                      () => avisa(t('meetings.copyFailed'), { erro: true }),
                     ),
                 },
                 ...destinos.map((c, i) => ({
-                  rotulo: c.tipo === 'canal' ? `Enviar para #${c.nome}` : `Enviar para ${c.nome}`,
+                  rotulo: t('meetings.page.sendTo', { name: `${c.tipo === 'canal' ? '#' : ''}${c.nome}` }),
                   icone: c.tipo === 'canal' ? 'hash' : 'conversa',
                   separa: i === 0,
                   faz: () =>
                     void api.envia(ws, c.id, textoParaFora).then(
-                      () => avisa(`Notas enviadas para ${c.tipo === 'canal' ? '#' : ''}${c.nome}.`),
+                      () =>
+                        avisa(
+                          t('meetings.page.sentTo', { name: `${c.tipo === 'canal' ? '#' : ''}${c.nome}` }),
+                        ),
                       (e) => avisa((e as Error).message, { erro: true }),
                     ),
                 })),
@@ -397,18 +407,18 @@ export function PaginaReuniao({ id }: { id: string }) {
           )}
           {!aqui && (
             <Menu
-              rotulo="Mais"
+              rotulo={t('meetings.page.more')}
               itens={[
-                ...(r.estado !== 'gravando'
+                ...(r.estado !== 'recording'
                   ? [
                       {
-                        rotulo: refazendo ? 'Refazendo a transcrição…' : 'Refazer a transcrição',
+                        rotulo: refazendo ? t('meetings.page.redoing') : t('meetings.page.redo'),
                         icone: 'reiniciar',
                         faz: () => {
                           if (refazendo) return
                           setRefazendo(true)
                           api.retranscreveReuniao(ws, r.id).then(
-                            () => avisa('Refazendo a transcrição com o áudio guardado.'),
+                            () => avisa(t('meetings.page.redoingWithAudio')),
                             (e) => {
                               setRefazendo(false)
                               avisa((e as Error).message, { erro: true })
@@ -418,14 +428,14 @@ export function PaginaReuniao({ id }: { id: string }) {
                       },
                     ]
                   : []),
-                ...(r.estado !== 'gravando'
-                  ? [{ rotulo: 'Corrigir um nome', icone: 'lapis', faz: () => setCorrigindo(true) }]
+                ...(r.estado !== 'recording'
+                  ? [{ rotulo: t('meetings.page.fixName'), icone: 'lapis', faz: () => setCorrigindo(true) }]
                   : []),
                 {
-                  rotulo: 'Apagar a reunião',
+                  rotulo: t('meetings.page.delete'),
                   icone: 'lixo',
                   perigo: true,
-                  separa: r.estado !== 'gravando',
+                  separa: r.estado !== 'recording',
                   faz: () => setApagando(true),
                 },
               ]}
@@ -439,7 +449,7 @@ export function PaginaReuniao({ id }: { id: string }) {
           onChange={(e) => setTitulo(e.target.value)}
           onBlur={salvaTitulo}
           onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
-          aria-label="Título da reunião"
+          aria-label={t('meetings.page.titleLabel')}
           maxLength={200}
         />
         <div className="reuniao-meta">
@@ -451,9 +461,17 @@ export function PaginaReuniao({ id }: { id: string }) {
           {participantes.length > 0 && (
             <span className="meta-chip">
               <Rostos pessoas={participantes} max={4} />
-              {participantes.length <= 2
-                ? participantes.map(nomeDe).join(' e ')
-                : `${nomeDe(participantes[0] as Pessoa)} e mais ${participantes.length - 1}`}
+              {participantes.length === 1
+                ? nomeDe(participantes[0] as Pessoa)
+                : participantes.length === 2
+                  ? t('meetings.page.pair', {
+                      a: nomeDe(participantes[0] as Pessoa),
+                      b: nomeDe(participantes[1] as Pessoa),
+                    })
+                  : t('meetings.page.andMore', {
+                      name: nomeDe(participantes[0] as Pessoa),
+                      n: participantes.length - 1,
+                    })}
             </span>
           )}
           {r.evento?.link && (
@@ -468,7 +486,7 @@ export function PaginaReuniao({ id }: { id: string }) {
           <>
             {!aqui && (
               <div className="reuniao-parada">
-                <span>Esta reunião ficou aberta, mas não está gravando aqui.</span>
+                <span>{t('meetings.page.stalled')}</span>
                 <Botao
                   pequeno
                   icone="mic"
@@ -477,7 +495,7 @@ export function PaginaReuniao({ id }: { id: string }) {
                     continuaReuniao(ws, r).catch((e) => avisa((e as Error).message, { erro: true }))
                   }
                 >
-                  Continuar gravando
+                  {t('meetings.page.resume')}
                 </Botao>
                 <Botao
                   pequeno
@@ -488,7 +506,7 @@ export function PaginaReuniao({ id }: { id: string }) {
                       .then(setR, (e) => avisa((e as Error).message, { erro: true }))
                   }}
                 >
-                  Terminar e escrever as notas
+                  {t('meetings.page.finishAndWrite')}
                 </Botao>
               </div>
             )}
@@ -498,19 +516,19 @@ export function PaginaReuniao({ id }: { id: string }) {
           <>
             <div className="vista-notas">
               <Segmentado
-                rotulo="Que notas ver"
+                rotulo={t('meetings.page.whichNotes')}
                 valor={vista}
                 muda={setVista}
                 opcoes={[
-                  { valor: 'ia', texto: 'Notas da IA' },
-                  { valor: 'minhas', texto: 'Minhas notas' },
+                  { valor: 'ia', texto: t('meetings.page.aiNotes') },
+                  { valor: 'minhas', texto: t('meetings.page.myNotes') },
                 ]}
               />
               <span className="espaco" />
-              {vista === 'ia' && r.estado !== 'resumindo' && editando === null && (
+              {vista === 'ia' && r.estado !== 'summarizing' && editando === null && (
                 <>
                   <Menu
-                    rotulo="Modelo das notas"
+                    rotulo={t('meetings.page.template')}
                     gatilho={
                       <span className="modelo-gatilho">
                         {modelo?.nome} <Icone nome="baixo" tamanho={12} />
@@ -524,13 +542,13 @@ export function PaginaReuniao({ id }: { id: string }) {
                   {r.resumo && (
                     <BotaoIcone
                       icone="lapis"
-                      rotulo="Editar as notas da IA"
+                      rotulo={t('meetings.page.editAi')}
                       onClick={() => setEditando(r.resumo ?? '')}
                     />
                   )}
                   <BotaoIcone
                     icone="reiniciar"
-                    rotulo="Escrever de novo com as notas de agora"
+                    rotulo={t('meetings.page.rewrite')}
                     onClick={() => void refaz()}
                   />
                 </>
@@ -538,10 +556,10 @@ export function PaginaReuniao({ id }: { id: string }) {
             </div>
             {vista === 'minhas' ? (
               <Notas ws={ws} r={r} gravando={false} />
-            ) : r.estado === 'resumindo' ? (
+            ) : r.estado === 'summarizing' ? (
               <div className="escrevendo" role="status">
                 <span className="girando pequeno" aria-hidden="true" />
-                Escrevendo as notas com o que você anotou e a transcrição…
+                {t('meetings.page.writing')}
               </div>
             ) : editando !== null ? (
               <div className="editando-notas">
@@ -549,7 +567,7 @@ export function PaginaReuniao({ id }: { id: string }) {
                   className="folha moldura"
                   value={editando}
                   onChange={(e) => setEditando(e.target.value)}
-                  aria-label="Notas da IA"
+                  aria-label={t('meetings.page.aiNotes')}
                 />
                 <div className="linha">
                   <Botao
@@ -562,20 +580,20 @@ export function PaginaReuniao({ id }: { id: string }) {
                       })
                     }
                   >
-                    Salvar
+                    {t('meetings.page.save')}
                   </Botao>
                   <Botao pequeno onClick={() => setEditando(null)}>
-                    Cancelar
+                    {t('meetings.page.cancel')}
                   </Botao>
                 </div>
               </div>
             ) : (
               <>
-                {r.estado === 'falhou' && (
+                {r.estado === 'failed' && (
                   <div className="reuniao-parada">
-                    <span>{r.erro ?? 'As notas da IA não saíram.'}</span>
+                    <span>{r.erro ?? t('meetings.page.aiFailed')}</span>
                     <Botao pequeno onClick={() => void refaz()}>
-                      Tentar de novo
+                      {t('meetings.page.retry')}
                     </Botao>
                   </div>
                 )}
@@ -584,9 +602,9 @@ export function PaginaReuniao({ id }: { id: string }) {
                     r={r}
                     trechos={trechos}
                     nome={nome}
-                    abreFonte={(t) => {
+                    abreFonte={(trecho) => {
                       setTranscricao(true)
-                      setFoco(t.id)
+                      setFoco(trecho.id)
                     }}
                     acao={(texto, parte) => {
                       const a = acoes.find((x) => texto.includes(x.texto))
@@ -613,11 +631,11 @@ export function PaginaReuniao({ id }: { id: string }) {
                 <MudarNotas
                   ws={ws}
                   r={r}
-                  aoAplicar={(t) =>
-                    api.mudaReuniao(ws, r.id, { resumo: t }).then(
+                  aoAplicar={(texto) =>
+                    api.mudaReuniao(ws, r.id, { resumo: texto }).then(
                       (n) => {
                         setR(n)
-                        avisa('Notas atualizadas.')
+                        avisa(t('meetings.page.updated'))
                       },
                       (e) => avisa((e as Error).message, { erro: true }),
                     )
@@ -639,15 +657,15 @@ export function PaginaReuniao({ id }: { id: string }) {
             <BarraPergunta
               ws={ws}
               reuniaoId={r.id}
-              placeholder="Pergunte sobre esta reunião"
-              sugestoes={['Liste as tarefas', 'Escreva o e-mail de retorno', 'O que ficou em aberto?']}
+              placeholder={t('meetings.page.ask.placeholder')}
+              sugestoes={[t('meetings.page.ask.s1'), t('meetings.page.ask.s2'), t('meetings.page.ask.s3')]}
               antes={
                 <button
                   type="button"
                   className={`pilula-som ${transcricao ? 'sel' : ''}`}
                   aria-pressed={transcricao}
-                  aria-label={transcricao ? 'Esconder a transcrição' : 'Ver a transcrição'}
-                  title="Transcrição"
+                  aria-label={transcricao ? t('meetings.transcript.hide') : t('meetings.transcript.show')}
+                  title={t('meetings.transcript.title')}
                   onClick={() => setTranscricao((v) => !v)}
                 >
                   <Ondas nivel={0.5} />
@@ -682,9 +700,9 @@ export function PaginaReuniao({ id }: { id: string }) {
       )}
       {apagando && (
         <Confirma
-          titulo="Apagar a reunião?"
-          texto="A transcrição, as suas notas e as da IA somem de vez."
-          acao="Apagar"
+          titulo={t('meetings.page.deleteConfirm.title')}
+          texto={t('meetings.page.deleteConfirm.text')}
+          acao={t('meetings.page.deleteConfirm.action')}
           fecha={() => setApagando(false)}
           confirma={async () => {
             await api.apagaReuniao(ws, r.id)

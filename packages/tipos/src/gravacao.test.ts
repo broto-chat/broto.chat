@@ -49,7 +49,7 @@ describe('filtro de segredos da gravação', () => {
       filtraPassos([{ tipo: 'digitar', alvo: 'Senha', valor: 'hunter2hunter2', campo: 'password' }]),
     )
     expect(t).not.toContain('hunter2')
-    expect(t).toContain('cartão de aprovação')
+    expect(t).toContain('approval card')
   })
 
   test('chave longa no alvo de clicar ou escolher some e marca sensível', () => {

@@ -1,8 +1,8 @@
-# A máquina dos agentes num contêiner: um Linux de trabalho com área de trabalho virtual,
-# navegador, Node (npm, pnpm, yarn pelo corepack), Bun, Python e compiladores, e o programa que
-# liga ao servidor do broto.chat (ADR 0082). Construir na raiz do repositório:
+# The agents' machine in a container: a working Linux with a virtual desktop, a browser,
+# Node (npm, pnpm, yarn through corepack), Bun, Python and compilers, and the program that
+# connects to the broto.chat server (ADR 0082). Build from the repository root:
 #   docker build -f apps/maquina/Dockerfile -t broto-maquina .
-# Sem sudo para os agentes (pacotes do sistema ficam como estão):
+# Without sudo for the agents (system packages stay as they are):
 #   docker build -f apps/maquina/Dockerfile --build-arg SUDO_AGENTE=nao -t broto-maquina .
 FROM node:26-bookworm-slim@sha256:4a5807762790d6e489c993634938788d597859e636be4c5219f4f3690119ba2f AS node
 
@@ -15,7 +15,7 @@ RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-ins
       python3 python3-pip python3-venv python3-dev build-essential pkg-config \
       sudo procps less nano jq ripgrep unzip zip xz-utils file \
     && rm -rf /var/lib/apt/lists/*
-# Node da imagem oficial, com npm e o corepack (pnpm e yarn sob demanda)
+# Node from the official image, with npm and corepack (pnpm and yarn on demand)
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
 COPY --from=node /usr/local/lib/node_modules /usr/local/lib/node_modules
 RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
@@ -28,8 +28,8 @@ COPY package.json bun.lock ./
 COPY packages/tipos packages/tipos
 COPY apps/maquina apps/maquina
 RUN bun install --filter @broto/maquina --production
-# O contêiner é o limite de isolamento: com sudo, os agentes desta máquina instalam pacotes do
-# sistema (apt) e podem mexer em tudo dentro dele, inclusive na pasta uns dos outros.
+# The container is the isolation boundary: with sudo, this machine's agents install system
+# packages (apt) and can touch everything inside it, including each other's folders.
 RUN useradd -m -s /bin/bash agente && mkdir -p /dados && chown agente /dados \
     && if [ "$SUDO_AGENTE" = sim ]; then \
          echo 'agente ALL=(root) NOPASSWD: ALL' > /etc/sudoers.d/agente && chmod 440 /etc/sudoers.d/agente; \

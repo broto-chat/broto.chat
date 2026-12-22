@@ -37,7 +37,7 @@ describe('computador de uma pessoa', () => {
 
   test('sem tela ao vivo nem miniatura: a tela só aparece por foto pedida', async () => {
     const c = new Computador(raiz())
-    await expect(c.abreVnc('ana')).rejects.toThrow('não há tela ao vivo')
+    await expect(c.abreVnc('ana')).rejects.toThrow('no live screen')
     expect(await c.miniatura('ana', 480)).toBeNull()
   })
 

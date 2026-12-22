@@ -23,48 +23,59 @@ export function semeiaProduto({
   t0,
   teo,
 }: ReturnType<typeof semeiaTime> & ReturnType<typeof semeiaConversas>) {
-  m(produto.id, eu, '@Ana pesquisa como Nimbo, Orbita e Construct mostram as aprovações?', 3 * DIA)
+  m(produto.id, eu, '@Ana can you research how Nimbo, Orbita and Construct show approvals?', 3 * DIA)
   m(
     produto.id,
     ana,
-    'Pesquisei os três. O Nimbo é o mais claro: cartão na conversa com aprovar, recusar e aprovar sempre. O Orbita mostra só no painel lateral, fácil de perder.',
+    'I researched all three. Nimbo is the clearest: a card in the conversation with approve, decline and always approve. Orbita shows it only in the side panel, easy to miss.',
     3 * DIA - 6 * MIN,
     {
       partes: [
-        passos(3 * DIA, 'Abri Nimbo', 'Abri orbita.dev', 'Abri construct.computer', 'Comparei os fluxos'),
+        passos(
+          3 * DIA,
+          'Opened Nimbo',
+          'Opened orbita.dev',
+          'Opened construct.computer',
+          'Compared the flows',
+        ),
       ],
     },
   )
   m(
     produto.id,
     marina,
-    'Vamos de cartão na conversa + bloco "Precisa de você" no topo da lista.',
+    'Let\'s go with a card in the conversation + a "Needs you" block at the top of the list.',
     3 * DIA - 30 * MIN,
   )
   m(
     produto.id,
     bia,
-    'Testei o composer no celular: o botão de enviar some atrás do teclado no iPhone. Abri a tarefa #3.',
+    'I tested the composer on mobile: the send button disappears behind the keyboard on the iPhone. I opened task #3.',
     7 * HORA,
     {
       partes: [
-        passos(7 * HORA, 'Abri o app no iPhone 15', 'Reproduzi o problema 3 vezes', 'Criei a tarefa #3'),
+        passos(
+          7 * HORA,
+          'Opened the app on the iPhone 15',
+          'Reproduced the problem 3 times',
+          'Created task #3',
+        ),
       ],
     },
   )
   m(
     produto.id,
     teo,
-    'Corrigi com `env(safe-area-inset-bottom)`. Mudança pequena, aqui o antes e depois:',
+    'Fixed it with `env(safe-area-inset-bottom)`. Small change, here is the before and after:',
     3 * HORA,
     {
       partes: [
         {
           tipo: 'mudanca',
-          titulo: 'Composer respeita a área segura',
+          titulo: 'Composer respects the safe area',
           antes: 'padding-bottom: 12px',
           depois: 'padding-bottom: max(12px, env(safe-area-inset-bottom))',
-          motivo: 'No iPhone o teclado cobria o botão de enviar.',
+          motivo: 'On the iPhone the keyboard covered the send button.',
         },
       ],
     },
@@ -90,7 +101,7 @@ export function semeiaProduto({
       pedido,
       contexto: '',
       espera: true,
-      estado: 'concluida',
+      estado: 'completed',
       resultado: '',
       erro: null,
       profundidade: 0,
@@ -106,71 +117,78 @@ export function semeiaProduto({
   const d1 = pede(
     teo,
     bia,
-    'Rodar o teste no celular da build 0.9.3 e dizer se o composer aparece com o teclado aberto',
+    'Run the mobile test on build 0.9.3 and say whether the composer shows with the keyboard open',
     6 * HORA,
     {
-      resultado: 'Testei no iPhone 15 e no Pixel 8: o composer fica visível com o teclado. Nada a corrigir.',
+      resultado:
+        'Tested on the iPhone 15 and the Pixel 8: the composer stays visible with the keyboard. Nothing to fix.',
     },
     produto.id,
   )
-  m(produto.id, teo, 'Pedi à Bia o teste no celular antes de soltar a 0.9.3.', 6 * HORA, {
+  m(produto.id, teo, 'I asked Bia for the mobile test before releasing 0.9.3.', 6 * HORA, {
     partes: [{ tipo: 'delegacao', delegacaoId: d1.id }],
   })
   m(
     produto.id,
     bia,
-    'Testei no iPhone 15 e no Pixel 8: o composer fica visível com o teclado.',
+    'Tested on the iPhone 15 and the Pixel 8: the composer stays visible with the keyboard.',
     6 * HORA - 4 * MIN,
   )
-  m(produto.id, teo, 'Perfeito, a Bia confirmou. Pode subir a 0.9.3.', 6 * HORA - 5 * MIN)
+  m(produto.id, teo, 'Perfect, Bia confirmed. You can ship 0.9.3.', 6 * HORA - 5 * MIN)
   const d2 = pede(
     seiva,
     rui,
-    'Somar o gasto de IA da semana por agente e apontar quem passou do teto',
+    "Add up the week's AI spend per agent and point out who went over the cap",
     25 * MIN,
-    { estado: 'trabalhando', prazoEm: t0 + 20 * MIN, atualizadoEm: t0 - 2 * MIN },
+    { estado: 'working', prazoEm: t0 + 20 * MIN, atualizadoEm: t0 - 2 * MIN },
     geral.id,
   )
-  m(geral.id, seiva, 'Pedi ao Rui o gasto da semana; trago o resumo assim que ele responder.', 25 * MIN, {
-    partes: [{ tipo: 'delegacao', delegacaoId: d2.id }],
-  })
+  m(
+    geral.id,
+    seiva,
+    "I asked Rui for the week's spend; I'll bring the summary as soon as he replies.",
+    25 * MIN,
+    {
+      partes: [{ tipo: 'delegacao', delegacaoId: d2.id }],
+    },
+  )
   pede(
     max,
     ana,
-    'Levantar o preço dos três concorrentes para a proposta da Padaria Flor',
+    'Look up the prices of the three competitors for the Padaria Flor proposal',
     2 * DIA,
-    { estado: 'expirou', erro: 'sem resposta em 30 min', atualizadoEm: t0 - 2 * DIA + 30 * MIN },
+    { estado: 'expired', erro: 'no reply in 30 min', atualizadoEm: t0 - 2 * DIA + 30 * MIN },
     lancamento.id,
   )
   pede(
     seiva,
     teo,
-    'Resumir o que mudou no motor esta semana para a ata',
+    'Summarize what changed in the engine this week for the minutes',
     1 * DIA,
     {
       resultado:
-        'Três mudanças: aprovações retomam do mesmo ponto, rotinas aceitam cron e entregas viram cartão.',
+        'Three changes: approvals resume from the same point, routines accept cron and deliveries become a card.',
     },
     geral.id,
   )
   pede(
     teo,
     ana,
-    'Ver como os concorrentes mostram o pedido de ok',
+    'See how competitors show the request for an ok',
     3 * DIA,
     {
-      resultado: 'Nimbo mostra o motivo, Orbita só o comando. Recomendo mostrar o motivo.',
+      resultado: 'Nimbo shows the reason, Orbita only the command. I recommend showing the reason.',
       atualizadoEm: t0 - 3 * DIA + 9 * MIN,
     },
     produto.id,
   )
   delegacoes.sort((a, b) => b.criadoEm - a.criadoEm)
 
-  m(lancamento.id, eu, 'Plano: beta fechado com 20 times na primeira semana.', 2 * DIA)
+  m(lancamento.id, eu, 'Plan: closed beta with 20 teams in the first week.', 2 * DIA)
   m(
     lancamento.id,
     max,
-    'Separei uma lista de 32 times que pediram acesso. Quer que eu escreva o convite?',
+    'I put together a list of 32 teams that asked for access. Want me to write the invitation?',
     2 * DIA - 20 * MIN,
   )
 
@@ -179,31 +197,31 @@ export function semeiaProduto({
   m(
     dLia.id,
     seiva,
-    `Oi, Enrick! Eu sou a Seiva. Posso escrever documentos, organizar tarefas, marcar retornos e chamar outros agentes. Por onde começamos?`,
+    `Hi, Enrick! I am Seiva. I can write documents, organize tasks, schedule follow-ups and call other agents. Where do we start?`,
     40 * DIA,
   )
-  m(dLia.id, eu, 'Deixe o Max no modo automático, ele está pedindo ok para tudo', 3 * HORA)
+  m(dLia.id, eu, 'Put Max in automatic mode, he keeps asking for an ok on everything', 3 * HORA)
   {
     const mu = aplicaDemo(
       { tipo: 'alterar_agente', agenteId: max.id, dados: { autonomia: { modo: 'automatico' } } },
       { tipo: 'agente', id: seiva.id },
       null,
-      'pedia ok para cada e-mail; o verificador barra o que fugir do pedido',
+      'he asked for an ok on every email; the verifier blocks anything that strays from the request',
     )
     mu.criadoEm = t0 - 3 * HORA + MIN
     m(
       dLia.id,
       seiva,
-      'Pronto: o Max agora está no modo automático. Se não gostar, dá para desfazer aqui mesmo.',
+      'Done: Max is now in automatic mode. If you do not like it, you can undo it right here.',
       3 * HORA - MIN,
       {
         partes: [
-          passos(3 * HORA, 'Vi como o Max está (ver_agente)', 'Mudei a autonomia do Max'),
+          passos(3 * HORA, 'Checked how Max is doing (ver_agente)', "Changed Max's autonomy"),
           {
             tipo: 'mudanca',
-            titulo: 'autonomia de Max',
-            antes: 'herda do workspace (Equilibrado)',
-            depois: 'Automático',
+            titulo: "Max's autonomy",
+            antes: 'inherits from the workspace (Balanced)',
+            depois: 'Automatic',
             motivo: mu.motivo,
             mudancaId: mu.id,
           },
@@ -211,7 +229,7 @@ export function semeiaProduto({
       },
     )
   }
-  m(dLia.id, eu, 'O Rui está gastando muito com relatórios simples. O que dá para fazer?', 50 * MIN)
+  m(dLia.id, eu, 'Rui is spending a lot on simple reports. What can we do?', 50 * MIN)
   {
     const pr: Proposta = {
       id: novoId('pr'),
@@ -219,9 +237,9 @@ export function semeiaProduto({
       agenteId: seiva.id,
       execucaoId: null,
       conversaId: dLia.id,
-      titulo: 'Baixar o custo do Rui',
+      titulo: "Lower Rui's cost",
       porque:
-        'O Rui roda no modelo maior para tudo. Os relatórios de custo são repetitivos: um modelo menor e uma rotina semanal no lugar de pedidos avulsos resolvem.',
+        'Rui runs on the larger model for everything. Cost reports are repetitive: a smaller model and a weekly routine instead of one-off requests solve it.',
       itens: [
         {
           tipo: 'alterar_agente',
@@ -232,108 +250,122 @@ export function semeiaProduto({
           tipo: 'criar_rotina',
           agenteId: rui.id,
           dados: {
-            nome: 'Custos da semana',
+            nome: 'Weekly costs',
             quando: '0 9 * * 1',
-            instrucao: 'Feche os custos da semana e poste o resumo em #geral.',
+            instrucao: "Close the week's costs and post the summary in #general.",
           },
         },
       ],
-      estado: 'aberta',
+      estado: 'open',
       decididaPor: null,
       decididaEm: null,
       erro: null,
       criadoEm: t0 - 48 * MIN,
     }
     propostasDemo.unshift(pr)
-    m(dLia.id, seiva, 'Montei uma proposta com duas mudanças. Nada muda até você aplicar.', 48 * MIN, {
-      partes: [
-        passos(50 * MIN, 'Vi o gasto do Rui no mês', 'Li as rotinas e o modelo dele'),
-        { tipo: 'proposta', propostaId: pr.id },
-      ],
-    })
+    m(
+      dLia.id,
+      seiva,
+      'I put together a proposal with two changes. Nothing changes until you apply it.',
+      48 * MIN,
+      {
+        partes: [
+          passos(50 * MIN, "Checked Rui's spend for the month", 'Read his routines and model'),
+          { tipo: 'proposta', propostaId: pr.id },
+        ],
+      },
+    )
   }
-  m(dLia.id, eu, 'Me lembre amanhã de revisar o contrato com o Caio', 26 * HORA)
-  m(dLia.id, seiva, 'Combinado. Volto amanhã às 09:00.', 26 * HORA - MIN, {
-    partes: [passos(26 * HORA, 'Marquei um retorno')],
+  m(dLia.id, eu, 'Remind me tomorrow to review the contract with Caio', 26 * HORA)
+  m(dLia.id, seiva, 'Agreed. I will be back tomorrow at 09:00.', 26 * HORA - MIN, {
+    partes: [passos(26 * HORA, 'Scheduled a follow-up')],
   })
   const plano = criaEntrega(
     seiva,
-    'plano-da-semana.md',
-    'Plano da semana',
-    documento('Plano da semana', 'Organize a semana do beta', seiva),
+    'weekly-plan.md',
+    'Weekly plan',
+    documento('Weekly plan', 'Organize the beta week', seiva),
     null,
   )
   plano.criadoEm = t0 - 3 * HORA
   plano.fixada = true
-  m(dLia.id, eu, 'Organize a semana do beta num plano', 3 * HORA + 2 * MIN)
-  m(dLia.id, seiva, 'Pronto. O plano está aqui embaixo, com o que já mudou e os próximos passos.', 3 * HORA, {
+  m(dLia.id, eu, 'Organize the beta week into a plan', 3 * HORA + 2 * MIN)
+  m(dLia.id, seiva, 'Done. The plan is below, with what has already changed and the next steps.', 3 * HORA, {
     partes: [
       passos(
         3 * HORA,
-        'Li as tarefas abertas',
-        'Juntei as decisões de #produto',
-        'Escrevi plano-da-semana.md',
+        'I read the open tasks',
+        'I gathered the decisions from #product',
+        'I wrote weekly-plan.md',
       ),
       {
         tipo: 'entrega',
         entregaId: plano.id,
         titulo: plano.titulo,
         formato: 'md',
-        resumo: 'Três frentes da semana e o que vem depois do beta.',
+        resumo: 'Three fronts for the week and what comes after the beta.',
       },
     ],
   })
-  const memoBeta = memorias.find((x) => x.texto.startsWith('O beta fecha'))
-  m(dLia.id, eu, 'Lembre que o beta fecha na sexta e a prioridade é aprovação e celular', 2 * DIA + 5 * MIN)
+  const memoBeta = memorias.find((x) => x.texto.startsWith('The beta closes'))
+  m(
+    dLia.id,
+    eu,
+    'Remember that the beta closes on Friday and the priority is approval and mobile',
+    2 * DIA + 5 * MIN,
+  )
   if (memoBeta)
-    m(dLia.id, seiva, 'Anotado. Vou lembrar disso nas próximas conversas.', 2 * DIA, {
+    m(dLia.id, seiva, 'Noted. I will remember this in the next conversations.', 2 * DIA, {
       partes: [
-        passos(2 * DIA, 'Guardar na memória'),
+        passos(2 * DIA, 'Save to memory'),
         { tipo: 'memoria', memoriaId: memoBeta.id, texto: memoBeta.texto },
       ],
     })
   dLia.lidaEm = t0 - 3 * HORA - MIN
 
   const dTeo = direta(teo)
-  m(dTeo.id, eu, 'Teo, implementa o arrastar e soltar no quadro de tarefas e roda os testes', 25 * MIN)
-  disco(teo.id).set('broto-chat/README.md', '# broto.chat\n\nOnde seus agentes brotam.\n')
+  m(dTeo.id, eu, 'Teo, implement drag and drop on the task board and run the tests', 25 * MIN)
+  disco(teo.id).set('broto-chat/README.md', '# broto.chat\n\nWhere your agents sprout.\n')
   disco(teo.id).set('broto-chat/package.json', '{\n  "name": "broto-chat",\n  "private": true\n}\n')
   disco(teo.id).set(
-    'notas/arrastar-e-soltar.md',
-    '# Arrastar e soltar\n\n- usar a API nativa de drag\n- coluna destaca ao passar por cima\n- teclado: setas movem o cartão\n',
+    'notes/drag-and-drop.md',
+    '# Drag and drop\n\n- use the native drag API\n- column highlights on hover\n- keyboard: arrows move the card\n',
   )
   disco(teo.id).set(
-    'notas/decisoes.md',
-    '# Decisões técnicas\n\n- SQLite local primeiro\n- SSE em vez de WebSocket\n',
+    'notes/decisions.md',
+    '# Technical decisions\n\n- Local SQLite first\n- SSE instead of WebSocket\n',
   )
 
   const dAna = direta(ana)
-  m(dAna.id, eu, 'Ana, puxa os preços atuais do Nimbo pela API pública deles', 12 * MIN)
-  disco(ana.id).set('fontes.md', '# Fontes\n\n- nimbo.dev/precos\n- orbita.dev/docs\n- construct.computer\n')
+  m(dAna.id, eu, "Ana, pull Nimbo's current prices from their public API", 12 * MIN)
+  disco(ana.id).set(
+    'sources.md',
+    '# Sources\n\n- nimbo.dev/precos\n- orbita.dev/docs\n- construct.computer\n',
+  )
 
   const dRui = direta(rui)
-  m(dRui.id, rui, 'Ajustei minha rotina de custos para sexta às 17h, como você pediu.', 2 * DIA, {
+  m(dRui.id, rui, 'I adjusted my costs routine to Friday at 5 pm, as you asked.', 2 * DIA, {
     partes: [
       {
         tipo: 'mudanca',
-        titulo: 'Rotina "Custos da semana"',
-        antes: 'toda segunda às 09:00',
-        depois: 'toda sexta às 17:00',
-        motivo: 'Pedido do Enrick em #geral.',
+        titulo: 'Routine "Weekly costs"',
+        antes: 'every Monday at 09:00',
+        depois: 'every Friday at 17:00',
+        motivo: 'Requested by Enrick in #general.',
       },
     ],
   })
   m(dRui.id, rui, '', 4 * DIA, {
-    partes: [{ tipo: 'erro', texto: 'O Ollama não respondeu em 60 s. Ele está rodando em localhost:11434?' }],
+    partes: [{ tipo: 'erro', texto: 'Ollama did not respond in 60 s. Is it running on localhost:11434?' }],
   })
   dRui.lidaEm = t0
 
   const dBia = direta(bia)
-  m(dBia.id, bia, 'Terminei a rodada de testes no celular: 2 problemas, os dois viraram tarefa.', 6 * HORA)
+  m(dBia.id, bia, 'I finished the round of mobile tests: 2 problems, both became tasks.', 6 * HORA)
   dBia.lidaEm = t0 - 7 * HORA
 
   const dMax = direta(max)
-  m(dMax.id, max, 'Oi! Sou o Max, de vendas. Preparo propostas e acompanho contatos.', 6 * DIA)
+  m(dMax.id, max, 'Hi! I am Max, from sales. I prepare proposals and follow up on contacts.', 6 * DIA)
   dMax.lidaEm = t0
 
   for (const f of falasAntigasDoGeral<PessoaD | Agente>([marina, caio, seiva, rui, eu], DIA, HORA))

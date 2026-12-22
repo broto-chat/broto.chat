@@ -9,6 +9,7 @@ import {
   type SaidaNotch,
   VERSAO_NOTCH,
 } from '@broto/tipos'
+import { tr } from '../i18n'
 import { VERSAO_AUSENTE } from './notchServidor'
 
 export const RELIGA_MAX = 3
@@ -172,7 +173,7 @@ export class PonteNotch {
     try {
       p = this.deps.inicia()
     } catch (erro) {
-      this.deps.registra(`Notch: o ajudante não abriu (${(erro as Error).message})`)
+      this.deps.registra(tr('notch.log.helperNoOpen', { erro: (erro as Error).message }))
       this.processo = null
       this.caiu()
       return
@@ -180,7 +181,7 @@ export class PonteNotch {
     this.processo = p
     const leitor = new LeitorDeLinhas(
       (linha) => this.recebe(linha),
-      () => this.deps.registra('Notch: linha longa demais do ajudante, ignorada'),
+      () => this.deps.registra(tr('notch.log.longLine')),
     )
     p.aoLer((pedaco) => {
       if (this.processo === p) leitor.empurra(pedaco)
@@ -197,13 +198,13 @@ export class PonteNotch {
     if (this.agora() - this.ligadoEm >= DE_PE_MS) this.quedas = 0
     if (this.quedas >= RELIGA_MAX) {
       this.estadoAtual = 'desistiu'
-      this.deps.registra('Notch: o ajudante caiu de novo; o app segue sem notch')
+      this.deps.registra(tr('notch.log.helperDownAgain'))
       return
     }
     const ms = RELIGA_ESPERAS_MS[this.quedas] ?? 4000
     this.quedas++
     this.estadoAtual = 'esperando'
-    this.deps.registra(`Notch: o ajudante caiu; religando (${this.quedas} de ${RELIGA_MAX})`)
+    this.deps.registra(tr('notch.log.helperDown', { quedas: this.quedas, max: RELIGA_MAX }))
     this.cancelaEspera = this.espera(ms, () => {
       this.cancelaEspera = null
       if (this.estadoAtual === 'esperando') this.inicia()
@@ -215,8 +216,8 @@ export class PonteNotch {
     if (!r.ok) {
       this.deps.registra(
         r.motivo === 'versao_desconhecida'
-          ? `Notch: mensagem do ajudante em versão desconhecida (${r.recebida}), ignorada`
-          : `Notch: mensagem ${r.motivo} do ajudante, ignorada`,
+          ? tr('notch.log.unknownVersion', { recebida: r.recebida ?? '?' })
+          : tr('notch.log.badMessage', { motivo: r.motivo }),
       )
       return
     }
@@ -224,7 +225,7 @@ export class PonteNotch {
     switch (m.tipo) {
       case 'pronto':
         if (!m.versoes.includes(VERSAO_NOTCH)) {
-          this.deps.registra(`Notch: o ajudante não fala a versão ${VERSAO_NOTCH}; notch desligado`)
+          this.deps.registra(tr('notch.log.noVersion', { versao: VERSAO_NOTCH }))
           this.desliga()
           return
         }
@@ -235,8 +236,8 @@ export class PonteNotch {
       case 'erro':
         this.deps.registra(
           m.motivo === 'versao_desconhecida'
-            ? `Notch: o ajudante recusou a versão ${m.recebida}`
-            : `Notch: o ajudante recusou uma mensagem (${m.motivo})`,
+            ? tr('notch.log.refusedVersion', { recebida: m.recebida ?? '?' })
+            : tr('notch.log.refusedMessage', { motivo: m.motivo }),
         )
         return
       case 'gravar':
@@ -259,7 +260,7 @@ export class PonteNotch {
         if (!pedido) return this.ignora(m.tipo)
         if (pedido.tipo !== 'pergunta' || m.opcao >= (pedido.opcoes?.length ?? 0)) return this.ignora(m.tipo)
         if (this.decidindo.has(m.id)) {
-          this.deps.registra('Notch: responder com outra resposta a caminho, ignorado')
+          this.deps.registra(tr('notch.log.replyBusy'))
           return
         }
         this.decidindo.add(m.id)
@@ -268,7 +269,7 @@ export class PonteNotch {
       }
       case 'falar':
         if (this.falando !== null) {
-          this.deps.registra('Notch: falar com outra fala a caminho, ignorado')
+          this.deps.registra(tr('notch.log.speakBusy'))
           return
         }
         this.falando = m.n
@@ -279,7 +280,7 @@ export class PonteNotch {
         const pedido = this.pedidos.get(m.id)
         if (!pedido) return this.ignora(m.tipo)
         if (m.versao !== pedido.versao) {
-          this.deps.registra(`Notch: ${m.tipo} sobre uma versão velha do pedido, ignorado`)
+          this.deps.registra(tr('notch.log.staleRequest', { tipo: m.tipo }))
           const atual = this.ultimas.get('pedidos')
           if (atual) this.escreve(atual)
           return
@@ -289,7 +290,7 @@ export class PonteNotch {
           return this.deps.aoAgir({ tipo: 'abrir', id: m.id })
         if (pedido.versao === VERSAO_AUSENTE) return this.deps.aoAgir({ tipo: 'abrir', id: m.id })
         if (this.decidindo.has(m.id)) {
-          this.deps.registra(`Notch: ${m.tipo} com outra decisão a caminho, ignorado`)
+          this.deps.registra(tr('notch.log.decisionBusy', { tipo: m.tipo }))
           return
         }
         this.decidindo.add(m.id)
@@ -300,12 +301,12 @@ export class PonteNotch {
   }
 
   private ignora(tipo: string) {
-    this.deps.registra(`Notch: ${tipo} para um pedido que não está no notch, ignorado`)
+    this.deps.registra(tr('notch.log.notInNotch', { tipo }))
   }
 }
 
 export interface DepsDecisao {
-  decide: (id: string, decisao: 'aprovada' | 'recusada', versao: string) => Promise<ResultadoDecisaoNotch>
+  decide: (id: string, decisao: 'approved' | 'declined', versao: string) => Promise<ResultadoDecisaoNotch>
   responde: (id: string, opcao: number) => Promise<ResultadoDecisaoNotch>
   fala: (n: number, texto: string) => Promise<void>
   resultado: (id: string, resultado: ResultadoDecisaoNotch) => void
@@ -331,7 +332,7 @@ export async function levaAcaoDoNotch(
     try {
       await deps.fala(acao.n, acao.texto)
     } catch {
-      deps.registra('Notch: a fala para o braço direito falhou')
+      deps.registra(tr('notch.log.speakFailed'))
     }
     return null
   }
@@ -340,20 +341,20 @@ export async function levaAcaoDoNotch(
     r =
       acao.tipo === 'responder'
         ? await deps.responde(acao.id, acao.opcao)
-        : await deps.decide(acao.id, acao.tipo === 'permitir' ? 'aprovada' : 'recusada', acao.versao)
+        : await deps.decide(acao.id, acao.tipo === 'permitir' ? 'approved' : 'declined', acao.versao)
   } catch {
     r = 'erro'
   }
   deps.resultado(acao.id, r)
-  if (r === 'mudou') deps.registra('Notch: o pedido mudou ou já foi decidido; recarregando')
+  if (r === 'mudou') deps.registra(tr('notch.log.requestChanged'))
   if (r === 'erro') {
-    deps.registra('Notch: o servidor não aceitou a decisão; abrindo o app')
+    deps.registra(tr('notch.log.decisionRefused'))
     deps.abre(acao.id)
   }
   try {
     await deps.recarrega()
   } catch {
-    deps.registra('Notch: não deu para recarregar os pedidos')
+    deps.registra(tr('notch.log.reloadFailed'))
   }
   return r
 }

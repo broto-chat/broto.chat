@@ -1,26 +1,26 @@
-# 0144. O que os agentes fizeram em cada app: o último uso na lista e o registro de cada chamada
+# 0144. What the agents did in each app: the last use in the list and the log of each call
 
-Data: 17/12/2026 · Estado: aceito
+Date: 2026-12-17 · Status: accepted
 
-## Contexto
+## Context
 
-Na lista de apps dava para ver quem tinha acesso a cada conexão, mas não se ela era usada. No detalhe também não havia como saber o que os agentes tinham feito por ela. O registro de efeitos guarda só as escritas, por execução, para retomar sem repetir. Ele não responde "o que o Teo fez no GitHub esta semana?" nem "esse app anda falhando?".
+In the app list you could see who had access to each connection, but not whether it was used. In the detail there was also no way to know what the agents had done through it. The effects log keeps only writes, per run, to resume without repeating. It does not answer "what did Teo do on GitHub this week?" nor "is this app failing?".
 
-## Decisão
+## Decision
 
-1. **Cada chamada a uma ferramenta de app é anotada** na tabela `conexao_usos`. Ela guarda:
-   - a ferramenta e o título;
-   - o agente, a execução e a conversa;
-   - se lê ou se muda algo;
-   - se deu certo, com o erro quando falhou;
-   - quanto tempo levou.
+1. **Each call to an app tool is recorded** in the `conexao_usos` table. It stores:
+   - the tool and the title;
+   - the agent, the run and the conversation;
+   - whether it reads or changes something;
+   - whether it worked, with the error when it failed;
+   - how long it took.
 
-   A anotação acontece em volta da chamada, no motor. Se ela falhar, a ação segue mesmo assim. O registro guarda 90 dias e vai embora junto com a conexão.
-2. **Na lista de apps**, cada conexão mostra quando foi usada pela última vez, quantas chamadas teve na semana e quantas falharam. Quando metade ou mais das chamadas da semana falha (e ao menos duas falharam), a linha fica em atenção.
-3. **No detalhe da conexão**, a seção "O que os agentes fizeram" lista as últimas 50 chamadas: quem fez, quando, quanto tempo levou e se deu certo. Cada uma leva para a conversa. O filtro mostra todas, só as que mudam algo ou só as que falharam.
-4. O registro não guarda os argumentos nem o resultado. Esses ficam na conversa, com as permissões dela.
+   The recording happens around the call, in the engine. If it fails, the action goes on anyway. The log keeps 90 days and goes away together with the connection.
+2. **In the app list**, each connection shows when it was last used, how many calls it had in the week and how many failed. When half or more of the week's calls fail (and at least two failed), the row is flagged for attention.
+3. **In the connection detail**, the "What the agents did" section lists the last 50 calls: who made it, when, how long it took and whether it worked. Each one leads to the conversation. The filter shows all, only those that change something or only those that failed.
+4. The log does not keep the arguments or the result. Those stay in the conversation, with its permissions.
 
-## Consequências
+## Consequences
 
-- Quem pode ver os apps do workspace vê o registro: o título da ferramenta, o agente e o erro.
-- Escrita a mais por chamada de app: uma linha pequena no SQLite, e a limpeza dos 90 dias roda na própria anotação.
+- Whoever can see the workspace apps sees the log: the tool title, the agent and the error.
+- One extra write per app call: a small row in SQLite, and the 90-day cleanup runs in the recording itself.

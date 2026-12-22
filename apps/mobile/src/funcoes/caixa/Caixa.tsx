@@ -5,6 +5,7 @@ import { useCallback, useState } from 'react'
 import { Pressable, RefreshControl, SectionList, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { leEstado, muda, useEstado } from '@/cliente/estado'
+import { t } from '@/comum/i18n'
 import { useCarrega } from '@/ganchos/carga'
 import { Botao } from '@/primitivas/Botao'
 import { BotaoRedondo } from '@/primitivas/BotaoRedondo'
@@ -50,7 +51,7 @@ export default function Caixa() {
       setItens(c.itens)
       setErro('')
     } catch {
-      setErro('Não deu para ler a Caixa agora.')
+      setErro(t('inbox.loadError'))
     }
   }, [])
 
@@ -62,7 +63,7 @@ export default function Caixa() {
   const pedidosEEstados = aprovacoes.map((a) => `${a.id}:${a.estado}`).join()
   useCarrega(() => le(), [pedidosEEstados])
 
-  const decide = async (ap: Aprovacao, decisao: 'aprovada' | 'recusada', segurouMs?: number) => {
+  const decide = async (ap: Aprovacao, decisao: 'approved' | 'declined', segurouMs?: number) => {
     const { cliente, workspaceId } = leEstado()
     if (!cliente || !workspaceId) return
     setDecidindo(ap.id)
@@ -71,13 +72,13 @@ export default function Caixa() {
         workspaceId,
         ap.id,
         decisao,
-        segurouMs !== undefined ? { metodo: 'segurar', segurouMs } : { metodo: 'toque' },
+        segurouMs !== undefined ? { metodo: 'hold', segurouMs } : { metodo: 'tap' },
         ap.versao,
       )
       muda((e) => ({ ...e, aprovacoes: e.aprovacoes.map((x) => (x.id === nova.id ? nova : x)) }))
       await le()
     } catch (e) {
-      setErro(e instanceof Error ? e.message : 'Não foi.')
+      setErro(e instanceof Error ? e.message : t('chat.failed'))
     } finally {
       setDecidindo(null)
     }
@@ -98,16 +99,18 @@ export default function Caixa() {
   const pendentes = (itens ?? []).filter((i) => i.pendente)
   const resto = (itens ?? []).filter((i) => !i.pendente)
   const secoes = [
-    ...(pendentes.length ? [{ titulo: 'Espera você', data: pendentes }] : []),
-    ...(resto.length ? [{ titulo: 'Novidades', data: resto }] : []),
+    ...(pendentes.length ? [{ chave: 'espera', titulo: t('inbox.waiting'), data: pendentes }] : []),
+    ...(resto.length ? [{ chave: 'novidades', titulo: t('inbox.news'), data: resto }] : []),
   ]
 
   return (
     <View style={{ flex: 1, backgroundColor: cores.fundo }}>
       <BarraDoTitulo
-        titulo="Caixa"
+        titulo={t('inbox.title')}
         y={y}
-        esquerda={<BotaoRedondo icone="chevron-back" rotulo="Voltar" aoTocar={() => router.back()} />}
+        esquerda={
+          <BotaoRedondo icone="chevron-back" rotulo={t('common.back')} aoTocar={() => router.back()} />
+        }
       />
       <SectionList
         onScroll={aoRolarJs}
@@ -133,7 +136,7 @@ export default function Caixa() {
         ListHeaderComponent={
           <>
             <View style={{ marginHorizontal: -LADO }}>
-              <TituloGrande titulo="Caixa" legenda={time} y={y} />
+              <TituloGrande titulo={t('inbox.title')} legenda={time} y={y} />
             </View>
             {erro ? (
               <Texto estilo="nota" tom="erro" style={{ paddingVertical: ESPACO.s }}>
@@ -146,15 +149,12 @@ export default function Caixa() {
           itens === null ? (
             <EsqueletoDeLista linhas={4} />
           ) : (
-            <Vazio
-              titulo="Nada esperando você"
-              texto="Quando um agente pedir um ok ou precisar de você, aparece aqui."
-            />
+            <Vazio titulo={t('inbox.emptyTitle')} texto={t('inbox.emptyHint')} />
           )
         }
         renderSectionHeader={({ section }) => (
           <View style={estilos.secao}>
-            {section.titulo === 'Espera você' ? (
+            {section.chave === 'espera' ? (
               <View style={[estilos.ponto, { backgroundColor: cores.atencao }]} />
             ) : null}
             <Texto estilo="destaque">
@@ -166,7 +166,7 @@ export default function Caixa() {
           const agente = agentes.find((a) => a.id === i.agenteId)
           const alvo = i.alvo
           const ap = alvo.tela === 'aprovar' ? aprovacoes.find((a) => a.id === alvo.aprovacaoId) : undefined
-          const decideAqui = ap && ap.estado === 'pendente' && !ap.reservada && ap.ferramenta !== 'perguntar'
+          const decideAqui = ap && ap.estado === 'pending' && !ap.reservada && ap.ferramenta !== 'perguntar'
           const icone = ICONE[i.tipo]
           return (
             <Pressable
@@ -214,23 +214,23 @@ export default function Caixa() {
                   <Botao
                     flex
                     tipo="tonal"
-                    rotulo="Recusar"
+                    rotulo={t('inbox.reject')}
                     desligado={decidindo === ap.id}
-                    aoTocar={() => void decide(ap, 'recusada')}
+                    aoTocar={() => void decide(ap, 'declined')}
                   />
                   {ap.irreversivel ? (
                     <BotaoSegurar
-                      rotulo="Segure para aprovar"
+                      rotulo={t('inbox.holdApprove')}
                       ms={SEGURAR_MIN_MS}
                       desligado={decidindo === ap.id}
-                      aoCompletar={(ms) => void decide(ap, 'aprovada', ms)}
+                      aoCompletar={(ms) => void decide(ap, 'approved', ms)}
                     />
                   ) : (
                     <Botao
                       flex
-                      rotulo="Aprovar"
+                      rotulo={t('inbox.approve')}
                       ocupado={decidindo === ap.id}
-                      aoTocar={() => void decide(ap, 'aprovada')}
+                      aoTocar={() => void decide(ap, 'approved')}
                     />
                   )}
                 </View>

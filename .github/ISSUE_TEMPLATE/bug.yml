@@ -1,22 +1,22 @@
 name: Bug
-description: Algo não funciona como deveria
+description: Something does not work as it should
 labels: [bug]
 body:
   - type: markdown
     attributes:
       value: |
-        Não cole segredos, chaves, tokens ou conteúdo de .env aqui. Para vulnerabilidades, veja a política de segurança.
+        Do not paste secrets, keys, tokens or .env contents here. For vulnerabilities, see the security policy.
   - type: textarea
     id: o-que
     attributes:
-      label: O que aconteceu
-      description: O que você viu e o que esperava ver.
+      label: What happened
+      description: What you saw and what you expected to see.
     validations:
       required: true
   - type: textarea
     id: passos
     attributes:
-      label: Como reproduzir
+      label: How to reproduce
       placeholder: |
         1. ...
         2. ...
@@ -25,15 +25,15 @@ body:
   - type: input
     id: versao
     attributes:
-      label: Versão
-      description: Campo versao de /api/health, ou o commit.
+      label: Version
+      description: The versao field of /api/health, or the commit.
   - type: dropdown
     id: ambiente
     attributes:
-      label: Ambiente
-      options: [Mac (app), Linux (servidor), Windows, VPS, Docker, Outro]
+      label: Environment
+      options: [Mac (app), Linux (server), Windows, VPS, Docker, Other]
   - type: textarea
     id: logs
     attributes:
-      label: Logs ou capturas de tela
-      description: 'Revise antes de colar: nada de segredos.'
+      label: Logs or screenshots
+      description: 'Review before pasting: no secrets.'

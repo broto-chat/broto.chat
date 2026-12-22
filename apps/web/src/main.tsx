@@ -6,14 +6,16 @@ import './entrada.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './casca/App'
+import { ligaIdiomaAoStore } from './casca/idiomaNoStore'
 import { ligaMascoteAoStore } from './casca/mascoteNoStore'
 import { aplicaTema, temaSalvo } from './primitivas/tema'
 
 aplicaTema(temaSalvo())
 ligaMascoteAoStore()
+ligaIdiomaAoStore()
 
 const raiz = document.getElementById('raiz')
-if (!raiz) throw new Error('elemento #raiz não encontrado')
+if (!raiz) throw new Error('element #raiz not found')
 
 createRoot(raiz).render(
   <StrictMode>

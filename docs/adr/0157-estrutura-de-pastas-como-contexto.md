@@ -1,257 +1,257 @@
-# 0157. Estrutura de pastas como contexto: a pasta diz o que o arquivo pode importar, e o nome diz o contrato dele
+# 0157. Folder structure as context: the folder says what the file can import, and the name says its contract
 
-- Status: aceito
-- Data: 2026-12-17
-- Relacionados: 0087 (contrato do projeto), 0159 (forma do código para agentes), 0164 (efeito só em
-  ganchos), 0165 (rotas do servidor por pasta)
+- Status: accepted
+- Date: 2026-12-17
+- Related: 0087 (project contract), 0159 (code shape for agents), 0164 (effects only in
+  hooks), 0165 (server routes by folder)
 
-## Contexto
+## Context
 
-O agente vê só os arquivos que abriu e copia o vizinho mais perto. Se a pasta não diz o que um
-arquivo pode fazer, o vizinho decide: uma peça genérica de `ui/` que importa a `store` vira o modelo
-da próxima peça, e o `index.ts` dos tipos, com 2.441 linhas, vira o lugar onde todo tipo novo cai.
-A estrutura de pastas é uma forma de contexto, e ela só vale se a máquina conferir.
+The agent sees only the files it opened and copies the nearest neighbor. If the folder does not say what a
+file can do, the neighbor decides: a generic `ui/` piece that imports the `store` becomes the model
+for the next piece, and the types `index.ts`, with 2,441 lines, becomes the place where every new type lands.
+Folder structure is a form of context, and it is only worth it if the machine checks it.
 
-Hoje a máquina confere a fronteira entre pacotes (`scripts/fronteiras.ts`, a tabela do AGENTS.md) e,
-desde o ADR 0159, um caso dentro de um app: o preload do app de computador, casado pelo nome
-`preload*.ts`. Dentro de cada app, as pastas não tinham regra nenhuma. O modelo de referência que
-seguimos separa o processo da tela em funções, cliente e primitivas, o processo principal em pastas
-por responsabilidade, e os dois só dividem tipos. O nome do arquivo também carrega contrato: um
-sufixo diz "isto roda a cada quadro".
+Today the machine checks the boundary between packages (`scripts/fronteiras.ts`, the AGENTS.md table) and,
+since ADR 0159, one case inside an app: the desktop app preload, matched by the name
+`preload*.ts`. Inside each app, the folders had no rule at all. The reference model
+we follow separates the screen process into functions, client and primitives, the main process into folders
+by responsibility, and the two only share types. The file name also carries a contract: a
+suffix says "this runs every frame".
 
-## Decisão
+## Decision
 
-### 1. Estrutura-alvo
+### 1. Target structure
 
-**`apps/web/src`** (não se move neste PR; ver a ordem da migração)
+**`apps/web/src`** (not moved in this PR; see the migration order)
 
-| Pasta | O que vive ali | Não importa |
+| Folder | What lives there | Does not import |
 | --- | --- | --- |
-| `funcoes/<funcao>/` | uma pasta por função de `docs/mapa-de-funcoes.json`, com a tela e o que só ela usa | outra função |
-| `cliente/` | api, store, rota, eventos: o único escritor do estado durável | funções, primitivas, ganchos |
-| `primitivas/` | a peça de tela genérica (o `ui/` de hoje sem dado do app); recebe tudo por props | cliente, funções |
-| `ganchos/` | o único lugar com `useEffect` (ADR 0164) | funções, primitivas |
+| `funcoes/<funcao>/` | one folder per function in `docs/mapa-de-funcoes.json`, with the screen and what only it uses | another function |
+| `cliente/` | api, store, route, events: the only writer of durable state | functions, primitives, hooks |
+| `primitivas/` | the generic screen piece (today's `ui/` without app data); receives everything by props | client, functions |
+| `ganchos/` | the only place with `useEffect` (ADR 0164) | functions, primitives |
 
-Função importa cliente, primitivas e ganchos. O que duas funções usam sobe para uma dessas três
-pastas; nunca uma função importa a outra.
+A function imports client, primitives and hooks. What two functions use moves up to one of these three
+folders; a function never imports another.
 
-**`apps/desktop/src`** (movido neste PR)
+**`apps/desktop/src`** (moved in this PR)
 
-| Pasta | O que vive ali |
+| Folder | What lives there |
 | --- | --- |
-| `principal/inicio/` | `main.ts`: abertura, janelas, bandeja, boas-vindas e a ligação de tudo |
-| `principal/config/` | o que o app guarda sobre este computador e os servidores já usados |
-| `principal/servidor/` | o servidor local, o segredo dele, o proxy, as cópias do banco e o alcance (Tailscale) |
-| `principal/computador/` | o computador para os agentes: permissões, máquinas, não dormir |
-| `principal/atualizacao/` | atualização do app, conferência do SHA-256 e as versões recusadas |
-| `principal/seguranca/` | assinatura minisign, assinatura do app de Mac e as pastas que a página pode abrir |
-| `principal/notch/` | a ponte do notch, o ajudante fora do Mac, os eventos, as reuniões no notch e o som do sistema delas (o ajudante `broto-som`) |
-| `preload/` | `app.ts`, `inicio.ts`, `notch.ts`: as pontes das páginas |
+| `principal/inicio/` | `main.ts`: startup, windows, tray, welcome and the wiring of everything |
+| `principal/config/` | what the app stores about this computer and the servers already used |
+| `principal/servidor/` | the local server, its secret, the proxy, the database copies and reach (Tailscale) |
+| `principal/computador/` | the computer for the agents: permissions, machines, keep awake |
+| `principal/atualizacao/` | app update, SHA-256 check and the refused versions |
+| `principal/seguranca/` | minisign signature, Mac app signature and the folders the page can open |
+| `principal/notch/` | the notch bridge, the helper outside the Mac, the events, the meetings in the notch and their system sound (the `broto-som` helper) |
+| `preload/` | `app.ts`, `inicio.ts`, `notch.ts`: the page bridges |
 
-O processo principal e o preload só conversam por IPC e só dividem tipos, de `@broto/tipos`. As
-pastas de `principal/` podem importar umas às outras: `inicio/main.ts` liga todas.
+The main process and the preload only talk through IPC and only share types, from `@broto/tipos`. The
+`principal/` folders can import each other: `inicio/main.ts` wires them all.
 
-**`packages/tipos/src`**: um arquivo por domínio. O `index.ts` só reexporta e não recebe código
-novo. Arquivo de domínio importa o arquivo do outro domínio, nunca o `index.ts`.
+**`packages/tipos/src`**: one file per domain. `index.ts` only re-exports and gets no new
+code. A domain file imports the other domain's file, never `index.ts`.
 
-**`packages/mascote`**: o código que roda a cada quadro tem o sufixo `.quente.ts` (item 4).
+**`packages/mascote`**: code that runs every frame has the suffix `.quente.ts` (item 4).
 
-### 2. Fronteira entre pastas, com catraca
+### 2. Boundary between folders, with a ratchet
 
-`scripts/fronteiras.ts` ganha `REGRAS_DE_PASTA`: cada regra tem `id`, a pasta de origem (`de`), o
-que ela não importa (`naoImporta`, pasta terminada em `/` ou arquivo sem extensão) e a mensagem de
-como corrigir. `*` num segmento é "uma pasta qualquer", e a pasta do próprio arquivo nunca conta
-como "outra": é assim que `funcoes/*/` não importa `funcoes/*/`, mas importa a si mesma. Só import
-relativo entra (import de pacote é a tabela de sempre), e teste fica de fora.
+`scripts/fronteiras.ts` gains `REGRAS_DE_PASTA`: each rule has `id`, the source folder (`de`), what
+it does not import (`naoImporta`, a folder ending in `/` or a file without extension) and the message on
+how to fix it. `*` in a segment means "any one folder", and the file's own folder never counts
+as "another": that is how `funcoes/*/` does not import `funcoes/*/`, but imports itself. Only a
+relative import counts (a package import is the usual table), and tests are left out.
 
-Escolhemos lista do que **não** pode, e não do que pode: assim a regra vale para pastas que ainda não
-existem, e a migração da web cai nelas sem mudar o script.
+We chose a list of what **cannot** be done, not of what can: that way the rule holds for folders that do not yet
+exist, and the web migration falls into them without changing the script.
 
-| Regra | Catraca hoje |
+| Rule | Ratchet today |
 | --- | --- |
-| `funcao-nao-importa-funcao` | vazia (a pasta não existe ainda) |
-| `primitiva-nao-importa-cliente-nem-funcao` | vazia (idem) |
-| `cliente-nao-importa-tela` | vazia (idem) |
-| `gancho-nao-importa-tela` | vazia |
-| `ui-nao-importa-telas` | 4 imports em 3 arquivos |
-| `ui-nao-importa-cliente` (`ui/` não importa `api`, `store`, `rota`) | 40 imports em 22 arquivos |
-| `principal-nao-importa-preload` | vazia |
-| `dominio-nao-importa-index` | 11 imports em 11 arquivos (eram 18 em 16) |
+| `funcao-nao-importa-funcao` | empty (the folder does not exist yet) |
+| `primitiva-nao-importa-cliente-nem-funcao` | empty (same) |
+| `cliente-nao-importa-tela` | empty (same) |
+| `gancho-nao-importa-tela` | empty |
+| `ui-nao-importa-telas` | 4 imports in 3 files |
+| `ui-nao-importa-cliente` (`ui/` does not import `api`, `store`, `rota`) | 40 imports in 22 files |
+| `principal-nao-importa-preload` | empty |
+| `dominio-nao-importa-index` | 11 imports in 11 files (were 18 in 16) |
 
-As duas regras de `ui/` congelam o que vai pesar na migração: cada peça que hoje busca dado terá de
-receber por props antes de ir para `primitivas/`.
+The two `ui/` rules freeze what will weigh on the migration: each piece that today fetches data will have to
+receive it by props before going to `primitivas/`.
 
-**A catraca fica num arquivo próprio, `broto.fronteiras.json`**, no mesmo formato do
-`broto.catraca.json` (regra, arquivo, número). Não entra no `broto.catraca.json` porque o
-`verificar` compara aquele arquivo com as regras do `broto.json`: uma chave a mais conta como
-"catraca acima do código" e o `--descer` a apagaria. O script compara com `comparaCatraca` do
-contrato, falha se piorou ou se a catraca ficou acima do código, e aceita `--descer` e
-`--adotar <id>`, como o `verificar`. Os portões não mudam: `bun scripts/fronteiras.ts` já é um deles.
+**The ratchet lives in its own file, `broto.fronteiras.json`**, in the same format as
+`broto.catraca.json` (rule, file, number). It does not go in `broto.catraca.json` because
+`verificar` compares that file with the rules in `broto.json`: an extra key counts as
+"ratchet above the code" and `--descer` would erase it. The script compares with `comparaCatraca` from the
+contract, fails if it got worse or if the ratchet is above the code, and accepts `--descer` and
+`--adotar <id>`, like `verificar`. The gates do not change: `bun scripts/fronteiras.ts` is already one of them.
 
-A fronteira dos preloads (ADR 0159) passa a casar pela pasta, `apps/desktop/src/preload/*.ts`, e não
-mais pelo nome. `apps/desktop/scripts/entradas.ts` lista as entradas do empacotamento (a fonte e o
-`.cjs` gerado), e um teste confere que cada entrada existe, que todo arquivo de `preload/` é uma
-entrada e que o `main.ts` carrega cada preload pelo nome gerado.
+The preload boundary (ADR 0159) now matches by folder, `apps/desktop/src/preload/*.ts`, and no
+longer by name. `apps/desktop/scripts/entradas.ts` lists the packaging entries (the source and the generated
+`.cjs`), and a test checks that each entry exists, that every file in `preload/` is an
+entry and that `main.ts` loads each preload by the generated name.
 
-### 3. Renome e catraca
+### 3. Rename and ratchet
 
-A catraca é por caminho. Um arquivo movido sai da catraca antiga (que fica acima do código) e entra
-na nova do zero. Decidimos:
+The ratchet is per path. A moved file leaves the old ratchet (which stays above the code) and enters
+the new one from zero. We decided:
 
-- **Comentário não viaja.** Arquivo movido é código novo para `sem-comentario`: os comentários saem
-  no mesmo commit, e o porquê que valia a pena está no fim deste ADR. Para conferir que nada mais
-  mudou, o JS gerado por cada arquivo movido, sem comentários e sem as linhas de import, é igual ao
-  de antes.
-- **O resto da catraca segue o arquivo.** Para as regras que pedem mudar lógica (`env-so-no-config`,
-  `arquivo-grande`, `timer-zero`), a entrada muda de chave para o caminho novo com o mesmo número, e
-  o `--descer` acerta o que caiu. O `main.ts` foi de 1.247 para 1.173 linhas na catraca.
-- **Tipo tirado do `index.ts` também é código novo**: entra no arquivo do domínio sem comentário.
+- **Comments do not travel.** A moved file is new code for `sem-comentario`: the comments go out
+  in the same commit, and the why that was worth keeping is at the end of this ADR. To check that nothing else
+  changed, the JS generated by each moved file, without comments and without the import lines, is equal to
+  the previous one.
+- **The rest of the ratchet follows the file.** For the rules that require changing logic (`env-so-no-config`,
+  `arquivo-grande`, `timer-zero`), the entry changes key to the new path with the same number, and
+  `--descer` fixes what fell. `main.ts` went from 1,247 to 1,173 lines in the ratchet.
+- **A type taken out of `index.ts` is also new code**: it goes into the domain file without comments.
 
-### 4. Sufixo que carrega contrato: `.quente.ts`
+### 4. A suffix that carries a contract: `.quente.ts`
 
-Arquivo `.quente.ts` (ou `.quente.tsx`) roda a cada quadro. A regra `alocacao-no-quadro` do
-`broto.json` barra alocação óbvia nas linhas com recuo, isto é, dentro de função: `new` com
-maiúscula, spread, `.map(`, `.filter(`, `.slice(`, `.split(`, `.join(`, `Object.keys` e parentes,
-objeto ou lista literal depois de `=`, de `return`, de `=>` ou como argumento. Linha sem recuo fica
-de fora: a tabela ou o `new Map()` no topo do módulo nasce uma vez, e é ali (ou em quem chama) que o
-buffer deve nascer. Os exemplos da regra provam os dois lados no mesmo `git grep -E`. O que ela não
-pega: closure criada no laço, string montada com template e alocação escondida numa função chamada.
+A `.quente.ts` (or `.quente.tsx`) file runs every frame. The `alocacao-no-quadro` rule in
+`broto.json` blocks obvious allocation on indented lines, that is, inside a function: `new` with a
+capital letter, spread, `.map(`, `.filter(`, `.slice(`, `.split(`, `.join(`, `Object.keys` and relatives,
+an object or list literal after `=`, `return`, `=>` or as an argument. A line without indentation is left
+out: the table or the `new Map()` at the top of the module is born once, and that is where (or in the caller) the
+buffer should be born. The rule's examples prove both sides in the same `git grep -E`. What it does not
+catch: a closure created in the loop, a string built with a template and an allocation hidden in a called function.
 
-Conferido no código: no mascote, o que roda a cada quadro é `Pet.amostra` (o app de celular chama a
-cada `requestAnimationFrame`) e o motor que ela chama. A parte nossa foi para
-`packages/mascote/src/quadro.quente.ts` (`amostraDoMotor`), sem alocação. O resto de `pet.ts` roda
-em toque, configuração e reação, e fica sem o sufixo. O motor em `packages/mascote/src/motor/` é a
-cópia byte a byte do repositório do mascote (`scripts/traz-mascote.ts` e `confere-mascote.ts`
-comparam nome e conteúdo, e os arquivos se importam pelo nome), então não é renomeado aqui. Ele
-aloca a cada quadro: a regra acharia 31 casos em `motor.ts`, 97 em `reacoes.ts`. A correção é lá: quando o
-mascote adotar o sufixo, o `traz-mascote` traz os nomes novos sem mudar nada aqui.
+Checked in the code: in the mascot, what runs every frame is `Pet.amostra` (the mobile app calls it
+every `requestAnimationFrame`) and the engine it calls. Our part went to
+`packages/mascote/src/quadro.quente.ts` (`amostraDoMotor`), with no allocation. The rest of `pet.ts` runs
+on touch, configuration and reaction, and stays without the suffix. The engine in `packages/mascote/src/motor/` is the
+byte-for-byte copy from the mascot repository (`scripts/traz-mascote.ts` and `confere-mascote.ts`
+compare name and content, and the files import each other by name), so it is not renamed here. It
+allocates every frame: the rule would find 31 cases in `motor.ts`, 97 in `reacoes.ts`. The fix is there: when the
+mascot adopts the suffix, `traz-mascote` brings the new names without changing anything here.
 
-Não criamos outro sufixo: só entra sufixo que uma regra confere. `.test.ts` já é o outro.
+We did not create another suffix: only a suffix that a rule checks gets in. `.test.ts` is already the other.
 
-### 5. Tipos por domínio: o index reexporta, os domínios não passam por ele
+### 5. Types by domain: the index re-exports, the domains do not go through it
 
-Saíram do `index.ts`, um domínio por commit: `id.ts` (`Id`), `apps.ts` (catálogo de apps e
-conexões), `aparencia.ts` (cores, chapéus, expressões e sorteio do Broto), `atualizacaoServidor.ts`,
-`arquivos.ts` (anexos e leitura de arquivo), `provedores.ts` (provedores de IA e preços) e
-`ferramentas.ts` (acesso e grupos de ferramentas). O `index.ts` foi de 2.441 para 1.237 linhas, e a
-catraca de `arquivo-grande` desceu junto.
+Out of `index.ts`, one domain per commit: `id.ts` (`Id`), `apps.ts` (app catalog and
+connections), `aparencia.ts` (colors, hats, expressions and Broto draw), `atualizacaoServidor.ts`,
+`arquivos.ts` (attachments and file reading), `provedores.ts` (AI providers and prices) and
+`ferramentas.ts` (access and tool groups). `index.ts` went from 2,441 to 1,237 lines, and the
+`arquivo-grande` ratchet went down with it.
 
-Os 236 imports de `@broto/tipos` fora do pacote continuam iguais: o `index.ts` reexporta cada
-domínio com `export *`, como já fazia com os 28 que existiam. Isso não é camada de compatibilidade:
-o `index.ts` não guarda definição nenhuma do domínio, é a porta do pacote. O caminho velho que se
-apaga é a definição dentro do `index.ts`. Dentro do pacote, os chamadores migram no mesmo commit
-(os domínios importam o arquivo novo, e a regra `dominio-nao-importa-index` desce), e os scripts que
-liam `packages/tipos/src/index` direto passam a ler o arquivo do domínio. Trocar os consumidores para
-subcaminhos (`@broto/tipos/apps`) mexeria em centenas de arquivos da web, que outro trabalho está
-mudando agora; fica para quando valer por si.
+The 236 imports of `@broto/tipos` outside the package stay the same: `index.ts` re-exports each
+domain with `export *`, as it already did with the 28 that existed. This is not a compatibility layer:
+`index.ts` holds no domain definition, it is the package door. The old path that gets deleted is the definition
+inside `index.ts`. Inside the package, the callers migrate in the same commit
+(the domains import the new file, and the `dominio-nao-importa-index` rule goes down), and the scripts that
+read `packages/tipos/src/index` directly now read the domain file. Switching the consumers to
+subpaths (`@broto/tipos/apps`) would touch hundreds of web files, which other work is
+changing right now; it is left for when it is worth it on its own.
 
-Ajustes de tipo sem mudar comportamento: o preço próprio do workspace ganhou nome
-(`PrecosDoWorkspace`), e `acessoEfetivo` recebe `{ id, acessos }` em vez de `Pick<Agente, ...>`,
-para o domínio não depender do `index.ts`.
+Type adjustments without behavior change: the workspace's own price got a name
+(`PrecosDoWorkspace`), and `acessoEfetivo` receives `{ id, acessos }` instead of `Pick<Agente, ...>`,
+so the domain does not depend on `index.ts`.
 
-### 6. Ordem da migração
+### 6. Migration order
 
-1. Este PR: o ADR, as regras de pasta valendo já (com catraca para `ui/` e para os tipos), o app de
-   computador movido, os domínios mais usados dos tipos e o `.quente.ts` no mascote.
-2. Depois do PR dos ganchos (ADR 0164): a web vai para `funcoes/`, `cliente/`, `primitivas/`, uma
-   função por PR, com `git mv` e as importações ajustadas. Peça de `ui/` que busca dado recebe por
-   props antes de virar primitiva; o que é de uma função só vai para a pasta dela. A catraca das
-   regras de `ui/` some quando a pasta acabar.
-3. O resto do `index.ts` dos tipos, um domínio por PR: workspace e pessoa, agente e conversa,
-   execução, tarefa, memória e habilidade, máquina e cofre, contas de IA, eventos e avisos, Telegram
-   e vigias.
-4. O laço do Broto no app de celular (`apps/mobile/src/ui/Broto.tsx`) e na web vira `.quente.ts`
-   quando cada app for mexido.
+1. This PR: the ADR, the folder rules in force now (with a ratchet for `ui/` and the types), the desktop
+   app moved, the most used type domains and `.quente.ts` in the mascot.
+2. After the hooks PR (ADR 0164): the web goes to `funcoes/`, `cliente/`, `primitivas/`, one
+   function per PR, with `git mv` and imports adjusted. A `ui/` piece that fetches data receives it by
+   props before becoming a primitive; what belongs to a single function goes to its folder. The ratchet of
+   the `ui/` rules goes away when the folder ends.
+3. The rest of the types `index.ts`, one domain per PR: workspace and person, agent and conversation,
+   execution, task, memory and skill, machine and vault, AI accounts, events and notices, Telegram
+   and watchers.
+4. The Broto loop in the mobile app (`apps/mobile/src/ui/Broto.tsx`) and on the web becomes `.quente.ts`
+   when each app is touched.
 
-## Consequências
+## Consequences
 
-- Um agente que abre `primitivas/Botao.tsx` vê pela pasta que não busca dado, e a fronteira falha se
-  ele tentar. O mesmo para uma função que importa outra.
-- Limpou um import antigo de pasta? `bun scripts/fronteiras.ts --descer` e o `broto.fronteiras.json`
-  no mesmo PR. Ramos que mexem em `ui/` ou nos tipos podem precisar disso depois do merge.
-- Mover arquivo tem custo: os comentários saem e a catraca muda de chave. É de propósito: mover é a
-  hora de deixar o arquivo no formato novo.
-- O app de computador mudou de lugar por inteiro: ramos abertos que mexem em `apps/desktop/src`
-  terão o conflito de renome (o git acha o arquivo novo pelo conteúdo, mas os comentários saíram).
+- An agent that opens `primitivas/Botao.tsx` sees from the folder that it does not fetch data, and the boundary fails if
+  it tries. The same for a function that imports another.
+- Cleaned an old folder import? `bun scripts/fronteiras.ts --descer` and `broto.fronteiras.json`
+  in the same PR. Branches that touch `ui/` or the types may need this after the merge.
+- Moving a file has a cost: the comments go out and the ratchet changes key. It is on purpose: moving is the
+  time to leave the file in the new format.
+- The desktop app moved as a whole: open branches that touch `apps/desktop/src`
+  will have the rename conflict (git finds the new file by content, but the comments went out).
 
-## O porquê que estava nos comentários (app de computador e tipos)
+## The why that was in the comments (desktop app and types)
 
-O que o nome e os testes não dizem, e que não está em outro ADR:
+What the name and the tests do not say, and that is not in another ADR:
 
-- **Preloads.** A página não ganha Node: só o que cada ponte expõe, e todo pedido passa pelo
-  processo principal, que confere o que chega. A ponte do notch fora do Mac não tem sessão nem rede.
-- **Atualização.** Descompacta ao lado do app, no mesmo disco, para a troca ser instantânea e não
-  falhar no meio. No Windows o programa aberto prende a pasta: um script espera o app fechar e troca.
-  Duas aberturas sem confirmar voltam para a versão de antes, e a versão que falhou fica recusada para
-  a madrugada não baixá-la de novo (#686); uma mais nova segue normal. Procura de 6 em 6 horas e só
-  instala entre 4h e 5h, com a automática ligada e ninguém trabalhando. Instalado pelo .deb, em
-  `/opt`, o app não troca a própria pasta.
-- **Configuração.** O JSON é gravado num arquivo ao lado e trocado: um corte de luz não deixa o
-  arquivo pela metade. Os tokens das máquinas vão cifrados pelo sistema.
-- **Servidor local.** Escuta só em 127.0.0.1. App aberto pelo Finder ou pelo menu do Windows recebe um
-  PATH mínimo, então o servidor ganha o PATH do terminal da pessoa (Claude Code, git, Ollama). O
-  segredo mestre fica no cofre do sistema em app assinado; em app ad-hoc, num arquivo 0600 na pasta
-  de dados, porque o Keychain pede liberação a cada rebuild e o `safeStorage` trava a subida (#878).
-  Com o Tailscale, o proxy fala a partir de 127.0.0.1: sem `TRUST_PROXY` o limite de tentativas
-  travaria o login de todo mundo; nos outros alcances não se confia em proxy. "Entrar neste
-  computador" só vale com o servidor em loopback e sem proxy. As cópias do banco usam `VACUUM INTO`
-  no servidor, consistente com os agentes trabalhando, e restaurar guarda o banco de antes como cópia.
-- **Segurança.** O Team ID do broto.chat fica no código, e não em configuração, para ninguém trocá-lo
-  sem revisão. A pasta que a página pede para abrir tem de bater exatamente com uma da lista, depois
-  de resolver `../` e links: uma página comprometida não abre outro arquivo.
-- **Janela e página.** O som do sistema das reuniões chega pelo `getDisplayMedia`, que o Chromium
-  pede como `display-capture`; o Chromium exige um vídeo junto, que a página descarta.
-- **Notch.** O ajudante não recebe sessão, segredo, ambiente nem os argumentos de um pedido (é ali
-  que podem estar um caminho, um comando ou um valor). Risco alto, ação que não volta, cofre e
-  terminal só abrem o app. Pedido sem versão não se decide no notch: o servidor daria 409 e o notch
-  recarregaria o mesmo pedido em laço. O texto escrito no notch nunca vai a registro. O SSE é tido
-  como morto sem dado por 70 s (o servidor manda ping a cada 25 s), e o Mac que acorda refaz a
-  conexão na hora. O braço direito fala no máximo uma vez a cada tanto: 50 agentes não viram 50
-  avisos.
-- **Preços** (`provedores.ts`). A tabela é a de preço por milhão de tokens (entrada, saída) das páginas
-  de preço de dez/2026, com o Haiku na faixa de até 100 mil tokens; modelo sem preço aparece só em
-  tokens, e o limite de gasto estima pelo mais caro da tabela. `VERSAO_PRECOS` muda junto com a tabela.
-- **Cores do Broto** (`aparencia.ts`). Os ids e a ordem são os do repositório do mascote; não se
-  acrescenta nem se renomeia aqui sem mudar lá (`bun run confere:mascote` acusa).
+- **Preloads.** The page does not get Node: only what each bridge exposes, and every request goes through the
+  main process, which checks what arrives. The notch bridge outside the Mac has no session or network.
+- **Update.** It unpacks next to the app, on the same disk, so the swap is instant and does not
+  fail midway. On Windows the open program holds the folder: a script waits for the app to close and swaps.
+  Two launches without confirming go back to the previous version, and the version that failed stays refused so
+  the early-morning check does not download it again (#686); a newer one continues normally. It checks every 6 hours and only
+  installs between 4h and 5h, with automatic on and nobody working. Installed from the .deb, in
+  `/opt`, the app does not swap its own folder.
+- **Configuration.** The JSON is written to a file next to it and swapped: a power cut does not leave the
+  file half written. Machine tokens are encrypted by the system.
+- **Local server.** It listens only on 127.0.0.1. An app opened from Finder or the Windows menu gets a
+  minimal PATH, so the server gets the PATH of the person's terminal (Claude Code, git, Ollama). The
+  master secret stays in the system vault on a signed app; on an ad-hoc app, in a 0600 file in the data
+  folder, because Keychain asks for approval on every rebuild and `safeStorage` blocks startup (#878).
+  With Tailscale, the proxy speaks from 127.0.0.1: without `TRUST_PROXY` the attempt limit
+  would block everyone's login; on the other reaches, a proxy is not trusted. "Sign in to this
+  computer" only applies with the server on loopback and without a proxy. Database copies use `VACUUM INTO`
+  on the server, consistent with agents working, and restoring keeps the previous database as a copy.
+- **Security.** The broto.chat Team ID stays in the code, not in configuration, so nobody changes it
+  without review. The folder the page asks to open must match exactly one on the list, after
+  resolving `../` and links: a compromised page does not open another file.
+- **Window and page.** The meetings' system sound arrives through `getDisplayMedia`, which Chromium
+  requests as `display-capture`; Chromium requires a video along with it, which the page discards.
+- **Notch.** The helper does not receive session, secret, environment nor the arguments of a request (that is
+  where a path, a command or a value may be). High risk, an action that cannot be undone, vault and
+  terminal only open the app. A request without a version is not decided in the notch: the server would give 409 and the notch
+  would reload the same request in a loop. Text written in the notch never goes to a log. SSE is considered
+  dead with no data for 70 s (the server pings every 25 s), and a Mac that wakes up redoes the
+  connection right away. The right arm speaks at most once in a while: 50 agents do not become 50
+  notices.
+- **Prices** (`provedores.ts`). The table is the price per million tokens (input, output) from the pricing pages
+  of Dec/2026, with Haiku in the up-to-100-thousand-token tier; a model without a price shows only in
+  tokens, and the spending limit estimates by the most expensive in the table. `VERSAO_PRECOS` changes with the table.
+- **Broto colors** (`aparencia.ts`). The ids and order are those of the mascot repository; nothing is
+  added or renamed here without changing there (`bun run confere:mascote` flags it).
 
-## O resto do `index.ts` dos tipos (#744)
+## The rest of the types `index.ts` (#744)
 
-O `index.ts` dos tipos passou a só reexportar. Os domínios que ainda moravam nele foram, num PR só,
-para `workspace.ts` (pessoa, convite, sessão, preferências, workspace, ajustes e SSO), `agente.ts`,
-`conversa.ts` (conversa, participante, partes, mensagem, reação, agendada e a contagem da enquete),
-`execucao.ts` (execução, evento de entrada, delegação, risco e aprovação), `tarefa.ts` (tarefa,
-plano, prova, efeito, rotina e entrega), `memoria.ts` (memória, habilidade, página da wiki e as
-habilidades prontas), `maquina.ts` (a máquina e o uso da tela, junto do que já estava lá),
-`cofre.ts`, `contasIa.ts` (conta de IA e integração), `eventos.ts` (iniciador, evento e aviso),
-`telegram.ts` e `vigias.ts`. Os domínios que importavam o `index.ts` passaram a importar o arquivo
-do domínio, e a catraca `dominio-nao-importa-index` ficou vazia.
+The types `index.ts` now only re-exports. The domains that still lived in it went, in a single PR,
+to `workspace.ts` (person, invite, session, preferences, workspace, settings and SSO), `agente.ts`,
+`conversa.ts` (conversation, participant, parts, message, reaction, scheduled and the poll count),
+`execucao.ts` (execution, input event, delegation, risk and approval), `tarefa.ts` (task,
+plan, proof, effect, routine and delivery), `memoria.ts` (memory, skill, wiki page and the ready-made
+skills), `maquina.ts` (the machine and screen use, together with what was already there),
+`cofre.ts`, `contasIa.ts` (AI account and integration), `eventos.ts` (initiator, event and notice),
+`telegram.ts` and `vigias.ts`. The domains that imported `index.ts` now import the domain
+file, and the `dominio-nao-importa-index` ratchet became empty.
 
-O porquê dos comentários que saíram:
+The why of the comments that went out:
 
-- Só tipos e constantes puras: nada nos tipos importa Bun, Node ou o DOM.
-- A versão de um pedido de ok é calculada pelo servidor sobre o que vai rodar e o que a pessoa vê; a
-  decisão leva id e versão, e versão velha é ignorada (#533). Ação que não volta (apagar, dinheiro,
-  enviar) é decidida só pelo servidor e pede "segurar para aprovar".
-- Execução e pedido de ok de uma conversa de outra pessoa saem vazios para quem não participa (só
-  id, estado e agente), e o pedido também para quem não decide (#662).
-- Evento da caixa de entrada com chave não entra duas vezes, e vários seguidos viram uma execução.
-  Uma delegação guarda os agentes no caminho para barrar ciclos.
-- Efeito de ferramenta que escreve é anotado antes de rodar e fechado depois: numa retomada, o que
-  já foi feito não se repete, e o que caiu no meio fica incerto.
-- `leEstados` lê a linha sem regex com repetição aninhada: a linha vem do agente e pode ser longa.
-- O segredo do webhook de uma rotina só vem uma vez; no banco fica o hash.
-- O iniciador de uma ação do rastro (#317) só o servidor preenche; `nao_registrado` são os eventos
-  de antes da coluna, e nunca se afirma o que não se sabe.
-- O valor de um item do cofre nunca sai do servidor para a tela; a credencial de uma conta de IA
-  aparece só pelos 4 últimos caracteres, e o token de uma integração só uma vez.
-- O uso da tela leva o título só para quem participa da conversa, e a hora vem do servidor.
+- Only types and pure constants: nothing in the types imports Bun, Node or the DOM.
+- The version of an approval request is computed by the server over what will run and what the person sees; the
+  decision carries id and version, and an old version is ignored (#533). An action that cannot be undone (delete, money,
+  send) is decided only by the server and asks to "hold for approval".
+- Execution and approval request of another person's conversation come out empty for whoever does not participate (only
+  id, state and agent), and the request also for whoever does not decide (#662).
+- An inbox event with a key does not enter twice, and several in a row become one execution.
+  A delegation stores the agents on the path to block cycles.
+- The effect of a tool that writes is noted before running and closed after: on a resume, what
+  was already done is not repeated, and what fell midway is left uncertain.
+- `leEstados` reads the line without a regex with nested repetition: the line comes from the agent and may be long.
+- A routine's webhook secret comes only once; the database keeps the hash.
+- The initiator of a trail action (#317) is filled in only by the server; `nao_registrado` are the events
+  from before the column, and what is not known is never claimed.
+- The value of a vault item never leaves the server for the screen; an AI account credential
+  appears only by its last 4 characters, and an integration token only once.
+- Screen use carries the title only for whoever participates in the conversation, and the time comes from the server.
 
-## O cliente da API por área (#744)
+## The API client by area (#744)
 
-O objeto `api` de `apps/web/src/cliente/api.ts` passou a juntar quatro partes de
-`cliente/pedidos/`: `conta.ts` (servidor, conta, pessoas, SSO, importar e exportar),
-`conversas.ts` (painel, agentes, conversas, mensagens, voz e reuniões), `trabalho.ts` (execuções,
-aprovações, tarefas, rotinas, entregas, contas de IA e integrações) e `administracao.ts`
-(provedores, uso, auditoria, memória, habilidades, máquinas, cofre, caixa, wiki, conexões e equipe).
-As telas seguem chamando `api.metodo(...)`, e os tipos das respostas continuam em `api.ts`. Pedido
-novo vai na parte da área dele.
+The `api` object in `apps/web/src/cliente/api.ts` now joins four parts of
+`cliente/pedidos/`: `conta.ts` (server, account, people, SSO, import and export),
+`conversas.ts` (panel, agents, conversations, messages, voice and meetings), `trabalho.ts` (executions,
+approvals, tasks, routines, deliveries, AI accounts and integrations) and `administracao.ts`
+(providers, usage, audit, memory, skills, machines, vault, inbox, wiki, connections and team).
+The screens keep calling `api.metodo(...)`, and the response types stay in `api.ts`. A new
+request goes in its area's part.

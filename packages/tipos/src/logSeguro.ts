@@ -1,19 +1,28 @@
+import { credencialDoBasic } from './mascaraSegredos'
+
 const OCULTO = '[oculto]'
 
 const PADROES: [RegExp, string][] = [
   [/(?<![a-z0-9+.-])([a-z][a-z0-9+.-]*:\/\/)[^\s/@:]+:[^\s/@]+@/gi, `$1${OCULTO}@`],
-  [/\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{8,}/gi, `$1 ${OCULTO}`],
+  [/\b(Bearer)\s+[A-Za-z0-9._~+/=-]{8,}/gi, `$1 ${OCULTO}`],
   [
-    /((?:api[_-]?key|token|secret|segredo|senha|password|passwd|authorization|cookie)["']?\s*[:=]\s*["']?)[^\s"',;}]+/gi,
+    /((?:api[_-]?key|token|secret|segredo|senha|password|passwd|authorization|cookie)["']?\s*[:=]\s*["']?(?:(?:Basic|Bearer)\s+)?)[^\s"',;}]+/gi,
     `$1${OCULTO}`,
   ],
   [/brt_[A-Za-z0-9_-]+/g, OCULTO],
   [/\bbm_[A-Za-z0-9_-]+/g, OCULTO],
+  [/(?<![A-Za-z0-9])(bot)?\d{6,12}:[A-Za-z0-9_-]{30,}/g, `$1${OCULTO}`],
+  [/\bgithub_pat_[A-Za-z0-9_]{20,}/g, OCULTO],
+  [/\bAIza[A-Za-z0-9_-]{30,}/g, OCULTO],
   [/\b(?:sk|pk|ghp|gho|ghs|xox[abprs]|AKIA)[-_]?[A-Za-z0-9_-]{16,}\b/g, OCULTO],
 ]
 
+const BASIC_QUALQUER = /\bBasic\s+([A-Za-z0-9._~+/=-]+)/gi
+const basicOculto = (tudo: string, valor: string) =>
+  valor.length >= 8 || credencialDoBasic(valor) ? `Basic ${OCULTO}` : tudo
+
 export function redige(texto: string): string {
-  let saida = texto
+  let saida = texto.replace(BASIC_QUALQUER, basicOculto)
   for (const [padrao, troca] of PADROES) saida = saida.replace(padrao, troca)
   return saida
 }

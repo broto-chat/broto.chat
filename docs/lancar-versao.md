@@ -1,81 +1,81 @@
-# Lançar uma versão
+# Release a version
 
-Uma versão sai de uma tag `v*` na `main`. O pipeline `.github/workflows/lancamento.yml` empacota
-tudo e publica a release. Para conferir uma release depois de publicada, veja
+A version comes out of a `v*` tag on `main`. The `.github/workflows/lancamento.yml` pipeline packages
+everything and publishes the release. To check a release after it is published, see
 [verificar-lancamento.md](verificar-lancamento.md).
 
-## Passo a passo
+## Walkthrough
 
-1. **PR da versão**, a partir da `main` atualizada, mudando:
-   - `version` no `package.json` da raiz e no `apps/desktop/package.json` (os dois iguais). A versão
-     do servidor vem do `package.json` da raiz, que o `bun build --compile` embute no binário;
-   - a linha do workspace `@broto/desktop` no `bun.lock`;
-   - uma entrada nova em `apps/server/src/notasVersao.ts`, com até três frases curtas que a pessoa
-     lê depois de atualizar (sem travessão).
-   - se a pessoa precisa fazer algo depois de atualizar (atualizar o servidor, conectar um app de
-     novo), um passo em `PASSOS` no mesmo arquivo, com um `tipo` (passos do mesmo tipo em versões
-     seguidas aparecem uma vez, o da versão mais nova) e, se houver, o caminho no app em `ir`.
-   - em `packages/tipos/src/versoes.ts`, `VERSAO_MINIMA_APP` sobe só quando o servidor passa a mandar
-     algo que o app antigo não entende, e `VERSAO_MINIMA_SERVIDOR` só quando o app passa a depender
-     de algo novo do servidor. Servidor antigo, sem o campo `versaoMinimaApp`, não bloqueia o app.
-2. **Merge do PR.**
-3. **Só depois do merge, a tag**, no commit em que a versão já mudou:
+1. **Version PR**, from the updated `main`, changing:
+   - `version` in the root `package.json` and in `apps/desktop/package.json` (both the same). The server
+     version comes from the root `package.json`, which `bun build --compile` embeds in the binary;
+   - the `@broto/desktop` workspace line in `bun.lock`;
+   - a new entry in `apps/server/src/notasVersao.ts`, with up to three short sentences the person
+     reads after updating (no em dash).
+   - if the person needs to do something after updating (update the server, reconnect an app),
+     a step in `PASSOS` in the same file, with a `tipo` (steps of the same type in consecutive versions
+     appear once, the one from the newest version) and, if any, the path in the app in `ir`.
+   - in `packages/tipos/src/versoes.ts`, `VERSAO_MINIMA_APP` goes up only when the server starts sending
+     something the old app does not understand, and `VERSAO_MINIMA_SERVIDOR` only when the app starts depending
+     on something new from the server. An old server, without the `versaoMinimaApp` field, does not block the app.
+2. **Merge the PR.**
+3. **Only after the merge, the tag**, on the commit where the version has already changed:
 
    ```sh
    git checkout main && git pull --ff-only
-   grep '"version"' package.json        # tem que mostrar a versão nova
+   grep '"version"' package.json        # must show the new version
    git tag v0.2.18 && git push origin v0.2.18
    ```
 
-A tag criada antes do merge aponta para um commit com a versão antiga, e o primeiro passo do
-pipeline recusa ("a tag bate com a versão do app"). A tag não pode ser apagada: suba a versão
-seguinte.
+A tag created before the merge points to a commit with the old version, and the pipeline's first step
+refuses it ("the tag matches the app version"). A tag cannot be deleted: bump to the
+next version.
 
-Mais de três tags enviadas de uma vez não disparam o pipeline; envie uma por vez.
+More than three tags sent at once do not trigger the pipeline; send one at a time.
 
-Só admin cria tag `v*`, e uma tag de versão não pode ser apagada nem movida
-([seguranca-do-repositorio.md](seguranca-do-repositorio.md)). Se o pipeline recusar a tag, ou o
-lançamento sair errado, suba a versão seguinte (PR da versão de novo, com a próxima `v*`).
+Only an admin creates a `v*` tag, and a version tag cannot be deleted or moved
+([seguranca-do-repositorio.md](seguranca-do-repositorio.md)). If the pipeline refuses the tag, or the
+release comes out wrong, bump to the next version (version PR again, with the next `v*`).
 
-4. **Aprove o job do Mac** na página do run (Review deployments › `lancamento-mac`). Sem a
-   aprovação, o Mac não sai e a release continua em rascunho até o Mac falhar ou ser aprovado.
+4. **Approve the Mac job** on the run page (Review deployments › `lancamento-mac`). Without the
+   approval, the Mac does not ship and the release stays a draft until the Mac fails or is approved.
 
-## O que o pipeline faz
+## What the pipeline does
 
-| Job | O que sai | Quando |
+| Job | What comes out | When |
 |---|---|---|
-| `servidor-e-pc` | Servidor para VPS (x64 e arm64), app de Windows e Linux (`.zip`), instalador do Windows (`-setup.exe`), `.deb`, SBOM. Sobe o servidor do próprio pacote e confere `/api/health`. | Sempre |
-| `imagem` | Imagem Docker `ghcr.io/broto-chat/broto-chat` (amd64 e arm64), com a versão e `latest`. O `HEALTHCHECK` roda `bun scripts/healthcheck.ts` (a imagem slim não tem curl): falha se `/api/health` não der 200 com o campo `publico` ou se a ponte MCP der 404. Sem credencial a ponte responde 401, o esperado; só 404 indica rota ausente. | Sempre; só publica em tag |
-| `mac` | App de Mac (`.zip` e `.dmg`, Apple Silicon e Intel), com o ajudante do notch. Com os segredos da Apple, assinado e notarizado (ADR 0043); sem eles, ad-hoc. | Sempre; pode falhar sem travar o resto |
-| `publica` | Cria a release em rascunho com os arquivos, o `SHA256SUMS`, o atestado de procedência de cada arquivo e as notas: primeiro "Instalar" (`scripts/notasDeInstalacao.ts`), depois as notas que o GitHub gera. | Em tag, depois de `servidor-e-pc` |
-| `publica-mac` | Põe os arquivos do Mac na release, com atestado, e refaz o `SHA256SUMS`. | Em tag, se o `mac` deu certo |
-| `finaliza` | Publica o rascunho. Depois disso a release é imutável. | Em tag, depois do `publica-mac` dar certo ou ficar de fora |
+| `servidor-e-pc` | Server for VPS (x64 and arm64), Windows and Linux app (`.zip`), Windows installer (`-setup.exe`), `.deb`, SBOM. Starts the server from the package itself and checks `/api/health`. | Always |
+| `imagem` | Docker image `ghcr.io/broto-chat/broto-chat` (amd64 and arm64), with the version and `latest`. The `HEALTHCHECK` runs `bun scripts/healthcheck.ts` (the slim image has no curl): it fails if `/api/health` does not give 200 with the `publico` field or if the MCP bridge gives 404. Without credentials the bridge answers 401, as expected; only 404 means a missing route. | Always; only publishes on a tag |
+| `mac` | Mac app (`.zip` and `.dmg`, Apple Silicon and Intel), with the notch helper. With Apple secrets, signed and notarized (ADR 0043); without them, ad-hoc. | Always; may fail without blocking the rest |
+| `publica` | Creates the draft release with the files, the `SHA256SUMS`, each file's provenance attestation and the notes: first "Install" (`scripts/notasDeInstalacao.ts`), then the notes GitHub generates. | On a tag, after `servidor-e-pc` |
+| `publica-mac` | Puts the Mac files in the release, with attestation, and redoes the `SHA256SUMS`. | On a tag, if `mac` succeeded |
+| `finaliza` | Publishes the draft. After that the release is immutable. | On a tag, after `publica-mac` succeeds or is left out |
 
-Os `.zip` são os que o app baixa para se atualizar sozinho; os instaladores (`.dmg`,
-`-setup.exe`, `.deb`) são o que a pessoa baixa na primeira vez (ADR 0129).
+The `.zip` files are the ones the app downloads to update itself; the installers (`.dmg`,
+`-setup.exe`, `.deb`) are what the person downloads the first time (ADR 0129).
 
-Teste de fumaça sem publicar: aba Actions › lançamento › **Run workflow**.
+Smoke test without publishing: Actions tab › release › **Run workflow**.
 
-## Quando algo falha
+## When something fails
 
-| Sintoma | Causa e o que fazer |
+| Symptom | Cause and what to do |
 |---|---|
-| `servidor-e-pc` para em "a tag bate com a versão do app" | A tag foi criada antes do merge da versão. A tag não pode ser apagada: suba a versão seguinte. |
-| `mac` fica em "Waiting" | Espera a aprovação no ambiente `lancamento-mac` (passo 4). |
-| A release ficou em rascunho | O `publica-mac` falhou no meio. Veja o log; para publicar sem o Mac, rode `gh release edit <tag> --draft=false` depois de conferir o `SHA256SUMS` do rascunho. |
-| Um workflow nem começa ("not allowed to be used") | Uma action fora da lista do repositório. Veja "Pôr uma action nova" em [seguranca-do-repositorio.md](seguranca-do-repositorio.md). |
-| `imagem` falha com `permission_denied: read_package` | O pacote `broto-chat` no GitHub não dá escrita a este repositório. Na página do pacote › Package settings › Manage Actions access, adicione `broto-chat/broto-chat` com o papel Write e rode de novo. |
-| `imagem` falha ao baixar o BuildKit ("authentication required") | O Docker Hub recusou o download anônimo. Rode o job de novo. O builder já baixa as imagens pelo espelho `mirror.gcr.io`, o que evita a maioria dessas recusas. |
-| `mac` fica na fila sem começar | Fila das máquinas de Mac do GitHub. Espere ou cancele e rode de novo. Se não sair, confira em Settings › Actions da organização se as máquinas do GitHub estão liberadas. |
-| `mac` falha em "assinatura da Apple ligada?" | Há `MAC_TEAM_ID` sem os segredos da Apple: numa tag, o Mac não sai ad-hoc por engano. Ponha os segredos no ambiente `lancamento-mac` ou tire a variável. |
+| `servidor-e-pc` stops at "the tag matches the app version" | The tag was created before the version merge. A tag cannot be deleted: bump to the next version. |
+| `mac` stays on "Waiting" | It is waiting for approval in the `lancamento-mac` environment (step 4). |
+| The release stayed a draft | `publica-mac` failed midway. Check the log; to publish without the Mac, run `gh release edit <tag> --draft=false` after checking the draft's `SHA256SUMS`. |
+| A workflow does not even start ("not allowed to be used") | An action outside the repository's list. See "Adding a new action" in [seguranca-do-repositorio.md](seguranca-do-repositorio.md). |
+| `imagem` fails with `permission_denied: read_package` | The `broto-chat` package on GitHub does not give write access to this repository. On the package page › Package settings › Manage Actions access, add `broto-chat/broto-chat` with the Write role and run again. |
+| `imagem` fails downloading BuildKit ("authentication required") | Docker Hub refused the anonymous download. Run the job again. The builder already pulls images through the `mirror.gcr.io` mirror, which avoids most of these refusals. |
+| `mac` sits in the queue without starting | GitHub's Mac machine queue. Wait or cancel and run again. If it does not go out, check in the organization's Settings › Actions that GitHub's machines are enabled. |
+| `mac` fails at "is Apple signing on?" | There is `MAC_TEAM_ID` without the Apple secrets: on a tag, the Mac does not go out ad-hoc by mistake. Put the secrets in the `lancamento-mac` environment or remove the variable. |
 
-## Depois de publicar
+## After publishing
 
-- O app de computador e os servidores `vps` acham a versão nova sozinhos: avisam e instalam de
-  madrugada, se nenhum agente estiver trabalhando.
-- Se a versão nova do app de computador não abre direito, ele volta sozinho para a anterior e
-  recusa a desfeita: a madrugada não a baixa de novo. Em Este computador, "tentar de novo" tira a
-  recusa e instala. A página conta a volta ao servidor do workspace uma vez só.
-- Instalações de antes da 0.2.15 ainda procuram o repositório antigo e precisam de uma
-  atualização à mão, uma vez: no Mac e no Windows, baixando o instalador; numa VPS, com
+- The desktop app and the `vps` servers find the new version by themselves: they warn and install
+  overnight, if no agent is working.
+- If the desktop app's new version does not open properly, it goes back to the previous one by itself and
+  refuses the undone one: the overnight run does not download it again. In This computer, "try again" removes the
+  refusal and installs. The page reports the rollback to the workspace's server only once.
+- Installations from before 0.2.15 still look at the old repository and need a
+  manual update, once: on Mac and Windows, by downloading the installer; on a VPS, with
   `curl -fsSL https://raw.githubusercontent.com/broto-chat/broto-chat/main/instalar.sh | sudo sh -s -- --atualizar`.

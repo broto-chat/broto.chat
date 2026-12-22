@@ -13,9 +13,10 @@ import type {
   RespostaMiniatura,
   RespostaTela,
 } from '@broto/tipos'
-import { ambienteSeguro } from '@broto/tipos'
+import { ambienteSeguro, caminhoAtual } from '@broto/tipos'
 import type { Server, ServerWebSocket, Subprocess } from 'bun'
 import { COOKIE } from './auth'
+import { Falha } from './falha'
 
 function resumoSemODigitado(o: Ordem): string {
   switch (o.tipo) {
@@ -31,7 +32,7 @@ function resumoSemODigitado(o: Ordem): string {
       return `Abriu ${o.url.replace(/^https?:\/\//, '').slice(0, 80)}`
     case 'pagina':
       return o.acao === 'ler'
-        ? 'Leu a página'
+        ? 'Read the page'
         : o.acao === 'clicar'
           ? `Clicou em "${o.alvo.slice(0, 40)}"`
           : `Preencheu "${o.alvo.slice(0, 40)}"`
@@ -114,7 +115,7 @@ export class CentralMaquinas {
 
   pede<T = unknown>(maquinaId: Id, ordem: Ordem, ms = 130_000): Promise<T> {
     const l = this.ligadas.get(maquinaId)
-    if (!l) return Promise.reject(new Error('a máquina deste agente está desligada'))
+    if (!l) return Promise.reject(new Falha("this agent's machine is off"))
     const id = `o${++this.seq}`
     const inicio = Date.now()
     const anota = (ok: boolean, erro: string | null) => {
@@ -133,8 +134,8 @@ export class CentralMaquinas {
     return new Promise<T>((ok, falha) => {
       const relogio = setTimeout(() => {
         l.pendentes.delete(id)
-        anota(false, 'não respondeu a tempo')
-        falha(new Error('a máquina não respondeu a tempo'))
+        anota(false, 'did not respond in time')
+        falha(new Falha('the machine did not respond in time'))
       }, ms)
       l.pendentes.set(id, {
         ok: (v) => {
@@ -207,21 +208,22 @@ export class CentralMaquinas {
 
   upgrade(req: Request, server: Server<Dados>): boolean {
     const url = new URL(req.url)
-    if (url.pathname === '/api/maquina/canal') {
+    const caminho = caminhoAtual(url.pathname) ?? url.pathname
+    if (caminho === '/api/machine/channel') {
       const m = this.o.db.maquinaPorToken(hash(url.searchParams.get('token') ?? ''))
       if (!m) {
         return server.upgrade(req, { data: { tipo: 'canal', maquinaId: '' } })
       }
       return server.upgrade(req, { data: { tipo: 'canal', maquinaId: m.id } })
     }
-    if (url.pathname === '/api/maquina/tela') {
+    if (caminho === '/api/machine/screen') {
       const sessao = url.searchParams.get('sessao') ?? ''
       const s = this.sessoes.get(sessao)
       const m = this.o.db.maquinaPorToken(hash(url.searchParams.get('token') ?? ''))
       if (!s || !m || m.id !== s.maquinaId) return false
       return server.upgrade(req, { data: { tipo: 'tela-maquina', sessao } })
     }
-    const p = url.pathname.match(/^\/api\/w\/([^/]+)\/maquinas\/([^/]+)\/tela\/([^/]+)$/)
+    const p = caminho.match(/^\/api\/w\/([^/]+)\/machines\/([^/]+)\/screen\/([^/]+)$/)
     if (p) {
       const origem = req.headers.get('origin')
       if (origem && this.o.origemPermitida && !this.o.origemPermitida(origem, req.headers.get('host')))
@@ -264,7 +266,7 @@ export class CentralMaquinas {
       if (d.tipo === 'canal') {
         if (!d.maquinaId) return ws.close(4001, 'token recusado')
         const antiga = this.ligadas.get(d.maquinaId)
-        if (antiga) antiga.ws.close(4000, 'outra conexão desta máquina')
+        if (antiga) antiga.ws.close(4000, 'another connection from this machine')
         this.ligadas.set(d.maquinaId, { ws, pendentes: new Map() })
         return
       }
@@ -279,7 +281,7 @@ export class CentralMaquinas {
             tipo: 'tela.assumida',
             atorTipo: 'pessoa',
             atorId: s.pessoaId,
-            resumo: 'Assumiu a tela de um agente',
+            resumo: "Took over an agent's screen",
             dados: { maquinaId: s.maquinaId, agenteId: s.agenteId },
           })
           this.o.avisa(s.workspaceId, {
@@ -320,9 +322,9 @@ export class CentralMaquinas {
         this.ligadas.delete(d.maquinaId)
         for (const p of l.pendentes.values()) {
           clearTimeout(p.relogio)
-          p.falha(new Error('a máquina desligou no meio do trabalho'))
+          p.falha(new Falha('the machine shut down in the middle of the work'))
         }
-        const m = this.o.db.atualizaMaquina(d.maquinaId, { estado: 'desligada', ultimoSinal: Date.now() })
+        const m = this.o.db.atualizaMaquina(d.maquinaId, { estado: 'disconnected', ultimoSinal: Date.now() })
         if (m) {
           this.o.avisa(m.workspaceId, { tipo: 'maquina', maquina: m })
           this.o.db.registra({
@@ -330,7 +332,7 @@ export class CentralMaquinas {
             tipo: 'maquina.desligou',
             atorTipo: 'sistema',
             atorId: null,
-            resumo: `${m.nome} desligou`,
+            resumo: `${m.nome} disconnected`,
             dados: { maquinaId: m.id },
           })
         }
@@ -362,7 +364,7 @@ export class CentralMaquinas {
         tipo: 'tela.devolvida',
         atorTipo: 'pessoa',
         atorId: s.pessoaId,
-        resumo: 'Devolveu a tela de um agente',
+        resumo: "Gave an agent's screen back",
         dados: { maquinaId: s.maquinaId, agenteId: s.agenteId },
       })
       this.o.aoDevolver?.({
@@ -386,7 +388,7 @@ export class CentralMaquinas {
     }
     if (m.t === 'ola') {
       const mq = this.o.db.atualizaMaquina(maquinaId, {
-        estado: 'ligada',
+        estado: 'connected',
         sistema: m.sistema,
         ultimoSinal: Date.now(),
         erro: null,
@@ -398,7 +400,7 @@ export class CentralMaquinas {
           tipo: 'maquina.ligou',
           atorTipo: 'sistema',
           atorId: null,
-          resumo: `${mq.nome} ligou (${m.sistema.host}, versão ${m.sistema.versao})`,
+          resumo: `${mq.nome} connected (${m.sistema.host}, version ${m.sistema.versao})`,
           dados: { maquinaId: mq.id },
         })
       }
@@ -409,7 +411,7 @@ export class CentralMaquinas {
       l.pendentes.delete(m.id)
       clearTimeout(p.relogio)
       if (m.ok) p.ok(m.dados)
-      else p.falha(new Error(m.erro ?? 'a máquina não conseguiu'))
+      else p.falha(new Error(m.erro ?? 'the machine could not do it'))
     } else if (m.t === 'tela-fechou') this.encerraSessao(m.sessao)
     else if (m.t === 'ping') {
       const pong: DoServidor = { t: 'pong', n: m.n }
@@ -453,8 +455,8 @@ export class CentralMaquinas {
       stderr: 'ignore',
     })
     if (tem.exitCode !== 0)
-      throw new Error(
-        'falta a imagem broto-maquina: rode "docker build -f apps/maquina/Dockerfile -t broto-maquina ." na pasta do projeto',
+      throw new Falha(
+        'the broto-maquina image is missing: run "docker build -f apps/maquina/Dockerfile -t broto-maquina ." in the project folder',
       )
     const endereco = this.o.enderecoInterno().replace('localhost', 'host.docker.internal')
     const p = Bun.spawnSync(
@@ -480,7 +482,8 @@ export class CentralMaquinas {
       ],
       { env: this.ambienteDoDocker(token) },
     )
-    if (p.exitCode !== 0) throw new Error(`o Docker recusou: ${p.stderr.toString().slice(0, 300)}`)
+    if (p.exitCode !== 0)
+      throw new Falha('Docker refused: {reason}', { reason: p.stderr.toString().slice(0, 300) })
   }
 
   remove(m: Maquina) {

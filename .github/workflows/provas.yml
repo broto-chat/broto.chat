@@ -12,7 +12,7 @@ on:
       - "packages/motor/src/explorador.ts"
       - "broto.desempenho.json"
       - ".github/workflows/provas.yml"
-  # Explorador da noite: todas as telas do mapa, claro e escuro, computador e celular.
+  # Nightly explorer: every screen in the map, light and dark, desktop and phone.
   schedule:
     - cron: "30 6 * * *"
   workflow_dispatch:
@@ -26,7 +26,7 @@ permissions:
 
 jobs:
   provas:
-    name: prints das telas e erros do console
+    name: screenshots and console errors
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -45,10 +45,10 @@ jobs:
           key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
           restore-keys: bun-${{ runner.os }}-
       - run: bun install --frozen-lockfile
-      - name: provas do PR
+      - name: PR proofs
         if: github.event_name == 'pull_request'
         run: bun run prova
-      - name: explorador, todas as telas
+      - name: explorer, all screens
         if: github.event_name != 'pull_request'
         run: bun run prova --todas --cliques 3
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -57,20 +57,20 @@ jobs:
           name: provas
           path: prova/
           retention-days: 14
-      - name: abre ou atualiza a issue do explorador
+      - name: open or update the explorer issue
         if: failure() && github.event_name == 'schedule'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          titulo="Explorador da noite achou erro nas telas"
-          corpo="A rodada ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }} achou erro no console. Os prints e o relatorio.json estão no artefato provas."
+          titulo="Nightly explorer found errors in the screens"
+          corpo="The run ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }} found a console error. The screenshots and relatorio.json are in the provas artifact."
           n=$(gh issue list --state open --search "in:title \"$titulo\"" --json number --jq '.[0].number')
           if [ -n "$n" ]; then gh issue comment "$n" --body "$corpo"; else gh issue create --title "$titulo" --body "$corpo"; fi
 
-  # Desempenho com a referência do runner (ambientes.ci de broto.desempenho.json) e a pilotagem das
-  # funções da prova de todo PR. O desempenho só avisa enquanto ambientes.ci.aviso for true.
+  # Performance against the runner reference (ambientes.ci in broto.desempenho.json) and the piloting of
+  # the proof functions of every PR. Performance only warns while ambientes.ci.aviso is true.
   desempenho:
-    name: desempenho e pilotagem
+    name: performance and piloting
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -86,9 +86,9 @@ jobs:
           key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
           restore-keys: bun-${{ runner.os }}-
       - run: bun install --frozen-lockfile
-      - name: desempenho no runner
+      - name: performance on the runner
         run: bun run prova --desempenho --ambiente ci
-      - name: pilotagem das funções da prova
+      - name: piloting of the proof functions
         if: success() || failure()
         run: bun run prova --pilotar --sem-construir
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

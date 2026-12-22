@@ -12,12 +12,13 @@ import {
   View,
 } from 'react-native'
 import { leEstado, muda, useEstado } from '@/cliente/estado'
+import { idiomaAtual, t as tr } from '@/comum/i18n'
 import { Secao } from '@/primitivas/Agrupado'
 import { Botao } from '@/primitivas/Botao'
 import { BrotoDoAgente } from '@/primitivas/Broto'
 import { quando } from '@/primitivas/quando'
 import { ESPACO, LADO } from '@/primitivas/ritmo'
-import { ESTADO_DA_TAREFA } from '@/primitivas/rotulos'
+import { estadoDaTarefa } from '@/primitivas/rotulos'
 import { Texto } from '@/primitivas/Texto'
 import { useAgrupado, useCores } from '@/primitivas/tema'
 
@@ -46,7 +47,7 @@ export default function TarefaTela() {
         muda((e) => ({ ...e, tarefas: e.tarefas.map((x) => (x.id === nova.id ? nova : x)) }))
       }
     } catch (e) {
-      setErro(e instanceof Error ? e.message : 'Não foi.')
+      setErro(e instanceof Error ? e.message : tr('chat.failed'))
     } finally {
       setOcupado(false)
     }
@@ -59,7 +60,7 @@ export default function TarefaTela() {
     setComentario('')
     void faz((ws) => c.comentaTarefa(ws, t.id, texto))
   }
-  const revisao = t.estado === 'revisao'
+  const revisao = t.estado === 'review'
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -69,7 +70,7 @@ export default function TarefaTela() {
         keyboardShouldPersistTaps="handled"
         contentInsetAdjustmentBehavior="automatic"
       >
-        <Stack.Screen options={{ title: `Tarefa #${t.numero}` }} />
+        <Stack.Screen options={{ title: tr('task.title', { n: t.numero }) }} />
         <View style={{ gap: ESPACO.s }}>
           <View style={estilos.linha}>
             <View style={[estilos.estado, { backgroundColor: revisao ? cores.atencao : cores.superficie }]}>
@@ -78,12 +79,12 @@ export default function TarefaTela() {
                 peso="600"
                 style={{ color: revisao ? cores.moldura : cores.textoSuave }}
               >
-                {ESTADO_DA_TAREFA[t.estado].toUpperCase()}
+                {estadoDaTarefa(t.estado).toUpperCase()}
               </Texto>
             </View>
-            {t.prioridade === 'alta' ? (
+            {t.prioridade === 'high' ? (
               <Texto estilo="legenda" peso="600" tom="risco">
-                PRIORIDADE ALTA
+                {tr('task.highPriority')}
               </Texto>
             ) : null}
           </View>
@@ -92,11 +93,16 @@ export default function TarefaTela() {
             {agente ? <BrotoDoAgente agente={agente} tamanho={22} /> : null}
             <Texto estilo="subtitulo" tom="textoSuave">
               {[
-                agente?.nome ?? 'Sem agente',
+                agente?.nome ?? tr('task.noAgent'),
                 t.prazo
-                  ? `prazo ${new Date(t.prazo).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}`
+                  ? tr('task.due', {
+                      date: new Date(t.prazo).toLocaleDateString(idiomaAtual(), {
+                        day: '2-digit',
+                        month: '2-digit',
+                      }),
+                    })
                   : '',
-                `atualizada ${quando(t.atualizadoEm)}`,
+                tr('task.updated', { when: quando(t.atualizadoEm) }),
               ]
                 .filter(Boolean)
                 .join(' · ')}
@@ -106,17 +112,17 @@ export default function TarefaTela() {
 
         {revisao ? (
           <Botao
-            rotulo="Aprovar e concluir"
+            rotulo={tr('task.approveDone')}
             ocupado={ocupado}
             aoTocar={() => {
               const c = cliente()
-              if (c) void faz((ws) => c.mudaTarefa(ws, t.id, { estado: 'feita' }))
+              if (c) void faz((ws) => c.mudaTarefa(ws, t.id, { estado: 'done' }))
             }}
           />
         ) : null}
-        {t.estado === 'a_fazer' && t.agenteId ? (
+        {t.estado === 'todo' && t.agenteId ? (
           <Botao
-            rotulo={`Pedir para ${agente?.nome ?? 'o agente'} começar`}
+            rotulo={tr('task.askStart', { name: agente?.nome ?? tr('task.theAgent') })}
             ocupado={ocupado}
             aoTocar={() => {
               const c = cliente()
@@ -131,7 +137,7 @@ export default function TarefaTela() {
         ) : null}
 
         {t.descricao ? (
-          <Secao titulo="Descrição">
+          <Secao titulo={tr('task.description')}>
             <Texto selectable style={estilos.bloco}>
               {t.descricao}
             </Texto>
@@ -139,7 +145,9 @@ export default function TarefaTela() {
         ) : null}
 
         {t.plano.length ? (
-          <Secao titulo={`Plano · ${t.plano.filter((i) => i.feito).length} de ${t.plano.length}`}>
+          <Secao
+            titulo={tr('task.plan', { done: t.plano.filter((i) => i.feito).length, total: t.plano.length })}
+          >
             {t.plano.map((i) => (
               <View key={i.id} style={estilos.item}>
                 <Ionicons
@@ -161,7 +169,7 @@ export default function TarefaTela() {
         ) : null}
 
         {t.provas.length ? (
-          <Secao titulo={`Provas · ${t.provas.length}`}>
+          <Secao titulo={tr('task.proofs', { n: t.provas.length })}>
             {t.provas.map((p) => (
               <View key={p.id} style={estilos.item}>
                 <Ionicons
@@ -193,14 +201,14 @@ export default function TarefaTela() {
           </Secao>
         ) : null}
 
-        <Secao titulo="Comentários">
+        <Secao titulo={tr('task.comments')}>
           {t.comentarios.map((c) => {
             const nome =
               c.autorTipo === 'agente'
-                ? (agentes.find((a) => a.id === c.autorId)?.nome ?? 'Agente')
+                ? (agentes.find((a) => a.id === c.autorId)?.nome ?? tr('task.agent'))
                 : c.autorId === pessoa?.id
-                  ? 'Você'
-                  : 'Alguém do time'
+                  ? tr('task.you')
+                  : tr('task.someone')
             return (
               <View key={c.id} style={estilos.bloco}>
                 <Texto estilo="nota" tom="textoFraco">
@@ -214,15 +222,15 @@ export default function TarefaTela() {
             <TextInput
               value={comentario}
               onChangeText={setComentario}
-              placeholder={revisao ? 'Peça um ajuste' : 'Escreva um comentário'}
+              placeholder={revisao ? tr('task.askAdjust') : tr('task.writeComment')}
               placeholderTextColor={cores.textoFraco}
-              accessibilityLabel="Comentário"
+              accessibilityLabel={tr('task.comment')}
               onSubmitEditing={comenta}
               style={[estilos.entrada, { color: cores.texto }]}
             />
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Comentar"
+              accessibilityLabel={tr('task.commentAction')}
               disabled={!comentario.trim() || ocupado}
               onPress={comenta}
               style={[estilos.enviar, { backgroundColor: comentario.trim() ? cores.acento : cores.elevada }]}

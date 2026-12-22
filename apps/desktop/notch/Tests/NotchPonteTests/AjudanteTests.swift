@@ -3,7 +3,7 @@ import XCTest
 @testable import NotchPonte
 
 private let pedidos =
-  "{\"v\":1,\"tipo\":\"pedidos\",\"lista\":[{\"id\":\"ok_1\",\"versao\":\"v1a\",\"agente\":\"Lia\",\"texto\":\"Mandar o e-mail?\",\"risco\":\"baixo\"},{\"id\":\"ok_2\",\"versao\":\"v1b\",\"agente\":\"Max\",\"texto\":\"Apagar a pasta\",\"risco\":\"alto\"}]}"
+  "{\"v\":1,\"tipo\":\"pedidos\",\"lista\":[{\"id\":\"ok_1\",\"versao\":\"v1a\",\"agente\":\"Lia\",\"texto\":\"Send the email?\",\"risco\":\"baixo\"},{\"id\":\"ok_2\",\"versao\":\"v1b\",\"agente\":\"Max\",\"texto\":\"Delete the folder\",\"risco\":\"alto\"}]}"
 
 final class AjudanteTests: XCTestCase {
   func testComecaDizendoAVersao() {
@@ -18,12 +18,12 @@ final class AjudanteTests: XCTestCase {
       ), [])
     XCTAssertEqual(a.recebe(pedidos), [])
     XCTAssertEqual(a.recebe("{\"v\":1,\"tipo\":\"execucoes\",\"lista\":[{\"id\":\"ex_1\",\"agente\":\"Lia\",\"passo\":\"Lendo\"}]}"), [])
-    XCTAssertEqual(a.recebe("{\"v\":1,\"tipo\":\"reacao\",\"agente\":\"Lia\",\"reacao\":\"entrega\",\"texto\":\"Pronto\"}"), [])
+    XCTAssertEqual(a.recebe("{\"v\":1,\"tipo\":\"reacao\",\"agente\":\"Lia\",\"reacao\":\"entrega\",\"texto\":\"Done\"}"), [])
     XCTAssertEqual(a.time, [Agente(id: "ag_1", nome: "Lia", estado: .esperando)])
     XCTAssertEqual(a.pedeVoce, 2)
     XCTAssertEqual(a.pedidos.map(\.id), ["ok_1", "ok_2"])
     XCTAssertEqual(a.execucoes.map(\.passo), ["Lendo"])
-    XCTAssertEqual(a.ultimaReacao?.texto, "Pronto")
+    XCTAssertEqual(a.ultimaReacao?.texto, "Done")
     XCTAssertFalse(a.encerrado)
   }
 
@@ -34,10 +34,24 @@ final class AjudanteTests: XCTestCase {
     XCTAssertEqual(a.recebe("{\"v\":1,\"tipo\":\"prefs\",\"olhosSeguem\":false,\"reacoes\":\"poucas\"}"), [])
     XCTAssertFalse(a.olhosSeguem)
     XCTAssertEqual(a.nivelReacoes, .poucas)
-    // valor estranho: recusa e fica como estava
+    // odd value: refuses and stays as it was
     _ = a.recebe("{\"v\":1,\"tipo\":\"prefs\",\"olhosSeguem\":true,\"reacoes\":\"sempre\"}")
     XCTAssertFalse(a.olhosSeguem)
     XCTAssertEqual(a.nivelReacoes, .poucas)
+  }
+
+  func testLanguageDefaultsToEnglishAndReachesTheScene() {
+    let a = Ajudante()
+    XCTAssertEqual(a.idioma, "en")
+    XCTAssertTrue(cenaJSON(a).contains("\"idioma\":\"en\""))
+    XCTAssertEqual(
+      a.recebe("{\"v\":1,\"tipo\":\"prefs\",\"olhosSeguem\":true,\"reacoes\":\"todas\",\"idioma\":\"pt-BR\"}"), [])
+    XCTAssertEqual(a.idioma, "pt-BR")
+    XCTAssertTrue(cenaJSON(a).contains("\"idioma\":\"pt-BR\""))
+    _ = a.recebe("{\"v\":1,\"tipo\":\"prefs\",\"olhosSeguem\":true,\"reacoes\":\"todas\",\"idioma\":\"klingon\"}")
+    XCTAssertEqual(a.idioma, "pt-BR")
+    _ = a.recebe("{\"v\":1,\"tipo\":\"prefs\",\"olhosSeguem\":true,\"reacoes\":\"todas\"}")
+    XCTAssertEqual(a.idioma, "en")
   }
 
   func testRecusaVersaoDesconhecidaSemMudarOEstado() {
@@ -64,7 +78,7 @@ final class AjudanteTests: XCTestCase {
     let a = Ajudante()
     _ = a.recebe(pedidos)
     _ = a.recebe(
-      "{\"v\":1,\"tipo\":\"pedidos\",\"lista\":[{\"id\":\"ok_1\",\"versao\":\"v2a\",\"agente\":\"Lia\",\"texto\":\"Mandar para todos?\",\"risco\":\"baixo\"}]}"
+      "{\"v\":1,\"tipo\":\"pedidos\",\"lista\":[{\"id\":\"ok_1\",\"versao\":\"v2a\",\"agente\":\"Lia\",\"texto\":\"Send to everyone?\",\"risco\":\"baixo\"}]}"
     )
     XCTAssertEqual(
       a.acao(.permitir("ok_1")), "{\"v\":1,\"tipo\":\"permitir\",\"id\":\"ok_1\",\"versao\":\"v2a\"}\n")
@@ -91,10 +105,10 @@ final class AjudanteTests: XCTestCase {
     _ = a.recebe(pedidos)
     XCTAssertNotNil(a.acao(.permitir("ok_1")))
     XCTAssertFalse(a.podeDecidir("ok_1"))
-    // segundo clique e recusar no mesmo pedido: nada sai
+    // second click and refuse on the same request: nothing goes out
     XCTAssertNil(a.acao(.permitir("ok_1")))
     XCTAssertNil(a.acao(.recusar("ok_1")))
-    // outro pedido segue livre
+    // another request stays free
     XCTAssertTrue(a.podeDecidir("ok_2"))
     XCTAssertEqual(a.recebe("{\"v\":1,\"tipo\":\"decisao\",\"id\":\"ok_1\",\"resultado\":\"mudou\"}"), [])
     XCTAssertEqual(a.ultimoResultado?.id, "ok_1")
@@ -166,12 +180,12 @@ final class CenaTests: XCTestCase {
     let a = Ajudante()
     var mudancas = 0
     a.aoMudar = { mudancas += 1 }
-    _ = a.recebe("{\"v\":1,\"tipo\":\"reacao\",\"agente\":\"Lia\",\"reacao\":\"entrega\",\"texto\":\"Pronto\"}")
+    _ = a.recebe("{\"v\":1,\"tipo\":\"reacao\",\"agente\":\"Lia\",\"reacao\":\"entrega\",\"texto\":\"Done\"}")
     XCTAssertEqual(a.vistaAtual, .aviso)
     XCTAssertEqual(a.movimentoAtual, .cheio)
     let c = objeto(a)
     XCTAssertEqual(c["vista"] as? String, "aviso")
-    XCTAssertEqual((c["aviso"] as? [String: Any])?["texto"] as? String, "Pronto")
+    XCTAssertEqual((c["aviso"] as? [String: Any])?["texto"] as? String, "Done")
     XCTAssertGreaterThan(mudancas, 0)
     a.fimDoAviso(seq: a.avisoSeq)
     XCTAssertEqual(a.vistaAtual, .recolhido)
@@ -180,9 +194,9 @@ final class CenaTests: XCTestCase {
 
   func testReacaoMaisNovaSegueOAvisoQueOTempoAntigoNaoTira() {
     let a = Ajudante()
-    _ = a.recebe("{\"v\":1,\"tipo\":\"reacao\",\"agente\":\"Lia\",\"reacao\":\"entrega\",\"texto\":\"Um\"}")
+    _ = a.recebe("{\"v\":1,\"tipo\":\"reacao\",\"agente\":\"Lia\",\"reacao\":\"entrega\",\"texto\":\"One\"}")
     let velho = a.avisoSeq
-    _ = a.recebe("{\"v\":1,\"tipo\":\"reacao\",\"agente\":\"Max\",\"reacao\":\"falha\",\"texto\":\"Dois\"}")
+    _ = a.recebe("{\"v\":1,\"tipo\":\"reacao\",\"agente\":\"Max\",\"reacao\":\"falha\",\"texto\":\"Two\"}")
     a.fimDoAviso(seq: velho)
     XCTAssertEqual(a.vistaAtual, .aviso)
     a.fimDoAviso(seq: a.avisoSeq)
@@ -191,7 +205,7 @@ final class CenaTests: XCTestCase {
 
   func testMouseAbreEVenceOAviso() {
     let a = Ajudante()
-    _ = a.recebe("{\"v\":1,\"tipo\":\"reacao\",\"agente\":\"Lia\",\"reacao\":\"pedido\",\"texto\":\"Pede ok\"}")
+    _ = a.recebe("{\"v\":1,\"tipo\":\"reacao\",\"agente\":\"Lia\",\"reacao\":\"pedido\",\"texto\":\"Asks ok\"}")
     a.mudaAberto(true)
     XCTAssertEqual(a.vistaAtual, .aberto)
     a.mudaAberto(false)

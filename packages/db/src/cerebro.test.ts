@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { Banco } from './index'
 
-test('cérebro: busca por relevância, sem acento e com qualquer palavra quando todas não acham', () => {
+test('brain: search by relevance, accent-insensitive, with any word when not all match', () => {
   const b = new Banco()
   const ws = b.criaWorkspace('T', b.criaPessoa('a@a.com', 'A', 'x').id)
   b.criaPagina({

@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { api, type UsoTela } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
+import { useT } from '../../comum/i18n'
 import { useCarrega } from '../../ganchos/carga'
 import { Icone } from '../../primitivas/Icone'
 
 export function UsoDaTela({ maquinaId, agenteId }: { maquinaId: string; agenteId: string }) {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const agentes = useEstado((e) => e.painel?.agentes)
   const [uso, setUso] = useState<UsoTela | null>(null)
@@ -20,7 +22,7 @@ export function UsoDaTela({ maquinaId, agenteId }: { maquinaId: string; agenteId
   )
 
   if (!uso) return null
-  const nomeDe = (id: string) => agentes?.find((a) => a.id === id)?.nome ?? 'Um agente'
+  const nomeDe = (id: string) => agentes?.find((a) => a.id === id)?.nome ?? t('chat.screen.anAgent')
   const atual = uso.atual
   const outros = [
     ...new Set(uso.recentes.filter((u) => u.agenteId !== agenteId).map((u) => nomeDe(u.agenteId))),
@@ -32,7 +34,7 @@ export function UsoDaTela({ maquinaId, agenteId }: { maquinaId: string; agenteId
         <p className="uso-tela-etiqueta pequeno" role="status">
           <Icone nome="agente" tamanho={14} />
           <span>
-            {nomeDe(atual.agenteId)} está usando a tela
+            {t('chat.screen.using', { nome: nomeDe(atual.agenteId) })}
             {atual.conversaTitulo ? ` · ${atual.conversaTitulo}` : ''}
           </span>
         </p>
@@ -40,9 +42,7 @@ export function UsoDaTela({ maquinaId, agenteId }: { maquinaId: string; agenteId
       {outros.length > 0 && (
         <p className="uso-tela-aviso papel-texto-atencao pequeno">
           <Icone nome="aviso" tamanho={14} />
-          <span>
-            {outros.join(', ')} usou a tela nos últimos 2 minutos. Veja antes de assumir o controle.
-          </span>
+          <span>{t('chat.screen.othersUsed', { nomes: outros.join(', ') })}</span>
         </p>
       )}
     </div>

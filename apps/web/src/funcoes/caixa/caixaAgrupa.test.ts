@@ -24,8 +24,8 @@ describe('caixa: falhas repetidas', () => {
     expect(r[0]?.vezes).toBe(2)
     expect(r[0]?.chaves).toEqual(['a', 'b'])
     expect(r[0]?.em).toBe(5)
-    expect(r[0]?.titulo).toBe('Nenhuma conta de IA conectada.')
-    expect(r[0]?.texto).toBe('Conecte uma para os agentes responderem.')
+    expect(r[0]?.titulo).toBe('No AI account connected.')
+    expect(r[0]?.texto).toBe('Connect one so the agents can reply.')
     expect(r[0]?.semConta).toBe(true)
   })
   test('outras falhas só agrupam se forem idênticas', () => {

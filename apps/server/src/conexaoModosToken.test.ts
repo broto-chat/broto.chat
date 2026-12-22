@@ -45,7 +45,7 @@ beforeAll(async () => {
     db: banco,
     cifra,
   })
-  const r = await pede('POST', '/api/conta/cadastro', {
+  const r = await pede('POST', '/api/account/signup', {
     nome: 'Ana',
     email: 'ana@modos.test',
     senha: '12345678',
@@ -62,7 +62,7 @@ const tokenGuardado = async (id: string) => cifra.decifra(banco.segredo(ws, `con
 
 describe('Atlassian por token', () => {
   test('token de API pessoal vira Basic com o e-mail', async () => {
-    const r = await pede('POST', `/api/w/${ws}/conexoes`, {
+    const r = await pede('POST', `/api/w/${ws}/connections`, {
       app: 'atlassian',
       modoToken: 'pessoal',
       email: 'ana@empresa.com',
@@ -77,7 +77,7 @@ describe('Atlassian por token', () => {
   })
 
   test('chave de conta de serviço fica como está (vai como Bearer)', async () => {
-    const r = await pede('POST', `/api/w/${ws}/conexoes`, {
+    const r = await pede('POST', `/api/w/${ws}/connections`, {
       app: 'atlassian',
       nome: 'Jira (serviço)',
       modoToken: 'servico',
@@ -89,16 +89,23 @@ describe('Atlassian por token', () => {
 
   test('recusas: sem e-mail, e-mail inválido, modo desconhecido, e-mail sem modo, chave com espaço', async () => {
     const base = { app: 'atlassian', token: 't' }
-    expect((await pede('POST', `/api/w/${ws}/conexoes`, { ...base, modoToken: 'pessoal' })).status).toBe(400)
-    expect(
-      (await pede('POST', `/api/w/${ws}/conexoes`, { ...base, modoToken: 'pessoal', email: 'nao-e-email' }))
-        .status,
-    ).toBe(400)
-    expect((await pede('POST', `/api/w/${ws}/conexoes`, { ...base, modoToken: 'outro' })).status).toBe(400)
-    expect((await pede('POST', `/api/w/${ws}/conexoes`, { ...base, email: 'a@b.co' })).status).toBe(400)
+    expect((await pede('POST', `/api/w/${ws}/connections`, { ...base, modoToken: 'pessoal' })).status).toBe(
+      400,
+    )
     expect(
       (
-        await pede('POST', `/api/w/${ws}/conexoes`, {
+        await pede('POST', `/api/w/${ws}/connections`, {
+          ...base,
+          modoToken: 'pessoal',
+          email: 'nao-e-email',
+        })
+      ).status,
+    ).toBe(400)
+    expect((await pede('POST', `/api/w/${ws}/connections`, { ...base, modoToken: 'outro' })).status).toBe(400)
+    expect((await pede('POST', `/api/w/${ws}/connections`, { ...base, email: 'a@b.co' })).status).toBe(400)
+    expect(
+      (
+        await pede('POST', `/api/w/${ws}/connections`, {
           app: 'atlassian',
           modoToken: 'servico',
           token: 'Basic x',
@@ -108,7 +115,7 @@ describe('Atlassian por token', () => {
     // outro app não tem esses modos
     expect(
       (
-        await pede('POST', `/api/w/${ws}/conexoes`, {
+        await pede('POST', `/api/w/${ws}/connections`, {
           app: 'github',
           modoToken: 'pessoal',
           token: 't',

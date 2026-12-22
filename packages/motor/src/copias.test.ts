@@ -55,16 +55,18 @@ describe('uma cópia por trabalho', () => {
 
   test('não remove cópia com trabalho não salvo; remove depois do push', async () => {
     const pasta1 = 'trabalhos/aaaaaaaa-feat-um'
-    expect(String(await usa('remover_copia', 'x', { pasta: pasta1 }))).toContain('trabalho não salvo')
+    expect(String(await usa('remover_copia', 'x', { pasta: pasta1 }))).toContain('unsaved work')
     sh(
       `cd ${pasta1} && git config user.email a@b.c && git config user.name a && git commit -qam m && git push -q -u origin feat/um`,
     )
-    expect(String(await usa('remover_copia', 'x', { pasta: pasta1 }))).toContain('removida')
+    expect(String(await usa('remover_copia', 'x', { pasta: pasta1 }))).toContain('removed')
     expect(existsSync(join(pasta, pasta1))).toBe(false)
   })
 
   test('recusa ramo esquisito e pasta fora de trabalhos/', async () => {
-    await expect(usa('preparar_copia', 'c', { repositorio: 'base', ramo: '--force' })).rejects.toThrow('ramo')
+    await expect(usa('preparar_copia', 'c', { repositorio: 'base', ramo: '--force' })).rejects.toThrow(
+      'branch',
+    )
     await expect(usa('remover_copia', 'c', { pasta: 'base' })).rejects.toThrow('trabalhos/')
     for (const ruim of [
       'trabalhos/../base',

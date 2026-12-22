@@ -1,5 +1,7 @@
+import { localeDaTela } from '@broto/tipos'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
+import { useT } from '../../comum/i18n'
 import { useCarrega } from '../../ganchos/carga'
 import { Botao } from '../../primitivas/base'
 import { Icone } from '../../primitivas/Icone'
@@ -10,6 +12,7 @@ const soAqui = (url: string) =>
   /^https?:\/\/(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(url)
 
 export function ClaudeSecao() {
+  const { t } = useT()
   const [publico, setPublico] = useState(location.origin)
   const [endereco, setEndereco] = useState('')
   const [copiado, setCopiado] = useState('')
@@ -23,14 +26,14 @@ export function ClaudeSecao() {
   const gera = async () => {
     setErro('')
     try {
-      const { token } = await api.criaToken(`Claude ${new Date().toLocaleDateString('pt-BR')}`)
-      setEndereco(`${publico}/api/mcp/pessoa/${token}`)
+      const { token } = await api.criaToken(`Claude ${new Date().toLocaleDateString(localeDaTela())}`)
+      setEndereco(`${publico}/api/mcp/person/${token}`)
     } catch (e) {
       setErro((e as Error).message)
     }
   }
-  const copia = (t: string, qual: string) => {
-    navigator.clipboard?.writeText(t)
+  const copia = (texto: string, qual: string) => {
+    navigator.clipboard?.writeText(texto)
     setCopiado(qual)
     setTimeout(() => setCopiado(''), 1500)
   }
@@ -39,33 +42,27 @@ export function ClaudeSecao() {
   return (
     <>
       <header className="ajustes-topo">
-        <h2>Conectar ao Claude</h2>
-        <p className="discreto">
-          O Claude entra no broto.chat como você: conversa com os seus agentes, lê as conversas e decide
-          aprovações e propostas. Ele só pode o que você pode.
-        </p>
+        <h2>{t('settings.claude.title')}</h2>
+        <p className="discreto">{t('settings.claude.hint')}</p>
       </header>
       <section className="grupo-ajustes">
         <div className="lista-ajustes">
           {!endereco ? (
-            <Linha
-              titulo="Endereço do conector"
-              texto="Um endereço só seu, com uma chave dentro. Trate como uma senha."
-            >
+            <Linha titulo={t('settings.claude.address.title')} texto={t('settings.claude.address.hint')}>
               <Botao tipo="principal" pequeno onClick={gera}>
-                Gerar o endereço
+                {t('settings.claude.address.generate')}
               </Botao>
             </Linha>
           ) : (
             <div className="linha-ajuste coluna">
-              <span className="item-nome">Endereço do conector</span>
+              <span className="item-nome">{t('settings.claude.address.title')}</span>
               <div className="comando-copia">
                 <code>{endereco}</code>
                 <Botao pequeno icone="copiar" onClick={() => copia(endereco, 'endereco')}>
-                  {copiado === 'endereco' ? 'Copiado' : 'Copiar'}
+                  {copiado === 'endereco' ? t('settings.claude.copied') : t('settings.claude.copy')}
                 </Botao>
               </div>
-              <span className="item-sub">Aparece uma vez só. Se perder, gere outro.</span>
+              <span className="item-sub">{t('settings.claude.address.once')}</span>
             </div>
           )}
         </div>
@@ -73,42 +70,35 @@ export function ClaudeSecao() {
       </section>
       {local && (
         <p className="aviso-claude">
-          <Icone nome="aviso" tamanho={14} /> Este endereço ({publico}) só abre aqui. O claude.ai roda na
-          nuvem e não chega nele.{' '}
-          {ponteDoApp()
-            ? 'Em Este computador › Servidor aqui, escolha "Pela internet (Tailscale Funnel)" e gere o endereço de novo.'
-            : 'Ponha o broto.chat num endereço com https (Tailscale Funnel ou um domínio) e gere de novo.'}{' '}
-          Pelo Claude Code neste mesmo computador, funciona como está.
+          <Icone nome="aviso" tamanho={14} /> {t('settings.claude.localOnly', { publico })}{' '}
+          {ponteDoApp() ? t('settings.claude.localFixApp') : t('settings.claude.localFixWeb')}{' '}
+          {t('settings.claude.localCli')}
         </p>
       )}
       <section className="grupo-ajustes">
-        <h3>Onde colar</h3>
+        <h3>{t('settings.claude.where.title')}</h3>
         <ol className="passos-claude">
           <li>
-            <strong>claude.ai ou o app do Claude:</strong> Configurações › Conectores › Adicionar conector
-            personalizado. Dê o nome broto.chat e cole o endereço.
+            <strong>{t('settings.claude.where.app')}</strong> {t('settings.claude.where.appSteps')}
           </li>
           <li>
-            <strong>Claude Code, no terminal:</strong>
+            <strong>{t('settings.claude.where.cli')}</strong>
             {endereco ? (
               <div className="comando-copia">
                 <code>{comando}</code>
                 <Botao pequeno icone="copiar" onClick={() => copia(comando, 'comando')}>
-                  {copiado === 'comando' ? 'Copiado' : 'Copiar'}
+                  {copiado === 'comando' ? t('settings.claude.copied') : t('settings.claude.copy')}
                 </Botao>
               </div>
             ) : (
-              <span className="discreto"> o comando aparece depois de gerar o endereço.</span>
+              <span className="discreto"> {t('settings.claude.where.cliWait')}</span>
             )}
           </li>
           <li>
-            Peça ao Claude algo como <em>"veja como está o meu time no broto.chat e teste a Seiva"</em>.
+            {t('settings.claude.where.ask')} <em>{t('settings.claude.where.askExample')}</em>.
           </li>
         </ol>
-        <p className="discreto pequeno">
-          Para cortar o acesso, apague o token "Claude" em Sua conta › Tokens para o CLI e scripts. As
-          conversas que ele mandar aparecem como suas.
-        </p>
+        <p className="discreto pequeno">{t('settings.claude.revoke')}</p>
       </section>
     </>
   )

@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { api, type RotinaD } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
 import { useEstado } from '../../cliente/store'
+import { idiomaAtual, useT } from '../../comum/i18n'
 import { EditorHorario, NovaRotina, UrlUmaVez } from '../../comum/NovaRotina'
 import { useCarrega } from '../../ganchos/carga'
 import { Broto } from '../../primitivas/Broto'
@@ -13,6 +14,7 @@ import { Modal } from '../../primitivas/Modal'
 import { fraseDoAviso } from './rotinaAviso'
 
 export function Rotinas() {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const agentes = useEstado((e) => e.painel?.agentes) ?? []
   const [rotinas, setRotinas] = useState<RotinaD[]>([])
@@ -41,38 +43,38 @@ export function Rotinas() {
           <span className="item-nome">{r.nome}</span>
           <span className="item-sub">
             {a?.nome} · {r.descricao}
-            {r.ativa && r.proximaEm ? ` · próxima ${quando(r.proximaEm)}` : ''}
-            {r.ultimaEm ? ` · última ${quando(r.ultimaEm)}` : ''}
+            {r.ativa && r.proximaEm ? ` · ${t('work.routines.next', { when: quando(r.proximaEm) })}` : ''}
+            {r.ultimaEm ? ` · ${t('work.routines.last', { when: quando(r.ultimaEm) })}` : ''}
           </span>
           {r.gatilho === 'webhook' && r.temEndereco && <EnderecoWebhook rotina={r} />}
           {r.aviso && <span className="item-sub aviso-rotina">{fraseDoAviso(r.aviso)}</span>}
         </span>
         <span className="rotina-selo">
-          {r.ultimoEstado === 'falhou' && (
+          {r.ultimoEstado === 'failed' && (
             <Etiqueta papel="erro" icone="aviso">
-              falhou
+              {t('work.routines.failed')}
             </Etiqueta>
           )}
         </span>
         <span className="linha acao-ao-passar">
           <Botao pequeno tipo="fantasma" icone="play" onClick={() => api.rodaRotina(ws, r.id)}>
-            Rodar agora
+            {t('work.routines.runNow')}
           </Botao>
           <button
             type="button"
             className="botao-icone"
-            aria-label={`Editar e ver o histórico de ${r.nome}`}
+            aria-label={t('work.routines.editLabel', { name: r.nome })}
             aria-expanded={aberta === r.id}
-            title="Editar e histórico"
+            title={t('work.routines.editTitle')}
             onClick={() => setAberta(aberta === r.id ? null : r.id)}
           >
             <Icone nome={aberta === r.id ? 'cima' : 'historico'} tamanho={15} />
           </button>
         </span>
         <span className="rotina-interruptor">
-          {r.quando !== 'uma vez' && r.gatilho !== 'webhook' && (
+          {r.quando !== 'once' && r.gatilho !== 'webhook' && (
             <Interruptor
-              rotulo={`Rotina ${r.nome} ligada`}
+              rotulo={t('work.routines.on', { name: r.nome })}
               ligado={r.ativa}
               muda={(v) => api.mudaRotina(ws, r.id, { ativa: v })}
             />
@@ -81,8 +83,12 @@ export function Rotinas() {
         <button
           type="button"
           className={`botao-icone ${apagar === r.id ? 'perigo' : ''}`}
-          aria-label={apagar === r.id ? `Confirmar: apagar ${r.nome}` : `Apagar ${r.nome}`}
-          title={apagar === r.id ? 'Clique de novo para apagar' : 'Apagar'}
+          aria-label={
+            apagar === r.id
+              ? t('work.routines.confirmDelete', { name: r.nome })
+              : t('work.routines.delete', { name: r.nome })
+          }
+          title={apagar === r.id ? t('work.routines.clickAgain') : t('work.routines.deleteTitle')}
           onClick={async () => {
             if (apagar !== r.id) {
               setApagar(r.id)
@@ -103,17 +109,17 @@ export function Rotinas() {
     <section>
       <div className="linha margem-baixo">
         <Segmentado
-          rotulo="Ver as rotinas"
+          rotulo={t('work.routines.view')}
           valor={vista}
           muda={setVista}
           opcoes={[
-            { valor: 'lista', texto: 'Lista' },
-            { valor: 'semana', texto: 'Semana' },
+            { valor: 'lista', texto: t('work.routines.list') },
+            { valor: 'semana', texto: t('work.routines.week') },
           ]}
         />
         <span className="espaco" />
         <Botao tipo="principal" pequeno icone="mais" onClick={() => setNova(true)}>
-          Nova rotina
+          {t('work.routines.new')}
         </Botao>
       </div>
       {nova && (
@@ -122,12 +128,9 @@ export function Rotinas() {
         </section>
       )}
       {rotinas.length === 0 && !nova ? (
-        <Vazio
-          titulo="Nenhuma rotina ainda"
-          texto="Por exemplo: todo dia às 8h, o agente resume as notícias do seu setor."
-        >
+        <Vazio titulo={t('work.routines.empty.title')} texto={t('work.routines.empty.text')}>
           <Botao tipo="principal" icone="mais" onClick={() => setNova(true)}>
-            Nova rotina
+            {t('work.routines.new')}
           </Botao>
         </Vazio>
       ) : vista === 'semana' ? (
@@ -137,7 +140,7 @@ export function Rotinas() {
           {ativas.length > 0 && <ul className="lista-rotinas-grande">{ativas.map(linha)}</ul>}
           {paradas.length > 0 && (
             <>
-              <p className="secao-titulo">PAUSADAS OU JÁ RODADAS</p>
+              <p className="secao-titulo">{t('work.routines.paused')}</p>
               <ul className="lista-rotinas-grande">{paradas.map(linha)}</ul>
             </>
           )}
@@ -148,9 +151,10 @@ export function Rotinas() {
 }
 
 function DetalheRotina({ rotina: r, fecha }: { rotina: RotinaD; fecha: () => void }) {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const [nome, setNome] = useState(r.nome)
-  const [quandoR, setQuandoR] = useState(r.quando === 'uma vez' || r.gatilho !== 'agenda' ? '' : r.quando)
+  const [quandoR, setQuandoR] = useState(r.quando === 'once' || r.gatilho !== 'schedule' ? '' : r.quando)
   const [instrucao, setInstrucao] = useState(r.instrucao)
   const [vezes, setVezes] = useState<Execucao[] | null>(null)
   const [erro, setErro] = useState('')
@@ -179,11 +183,11 @@ function DetalheRotina({ rotina: r, fecha }: { rotina: RotinaD; fecha: () => voi
           }
         }}
       >
-        <Campo rotulo="Nome">
+        <Campo rotulo={t('work.routines.name')}>
           <input value={nome} onChange={(e) => setNome(e.target.value)} required />
         </Campo>
         {quandoR && <EditorHorario valor={quandoR} muda={setQuandoR} />}
-        <Campo rotulo="O que fazer">
+        <Campo rotulo={t('work.routines.whatToDo')}>
           <textarea value={instrucao} onChange={(e) => setInstrucao(e.target.value)} rows={3} required />
         </Campo>
         {erro && <p className="erro-texto">{erro}</p>}
@@ -191,24 +195,24 @@ function DetalheRotina({ rotina: r, fecha }: { rotina: RotinaD; fecha: () => voi
           <div className="linha">
             <span className="espaco" />
             <Botao pequeno tipo="principal" type="submit">
-              Salvar
+              {t('work.routines.save')}
             </Botao>
           </div>
         )}
       </form>
-      <p className="campo-rotulo">Últimas vezes</p>
+      <p className="campo-rotulo">{t('work.routines.lastRuns')}</p>
       {vezes === null ? (
-        <p className="discreto pequeno">Carregando…</p>
+        <p className="discreto pequeno">{t('work.routines.loading')}</p>
       ) : vezes.length === 0 ? (
-        <p className="discreto pequeno">Ainda não rodou.</p>
+        <p className="discreto pequeno">{t('work.routines.neverRan')}</p>
       ) : (
         <ul className="historico-rotina">
           {vezes.map((e) => (
             <li key={e.id}>
               <Icone
-                nome={e.estado === 'pronta' ? 'feito' : e.estado === 'falhou' ? 'falhou' : 'relogio'}
+                nome={e.estado === 'ready' ? 'done' : e.estado === 'failed' ? 'failed' : 'relogio'}
                 tamanho={14}
-                className={`papel-texto-${e.estado === 'falhou' ? 'erro' : e.estado === 'pronta' ? 'pronto' : 'neutro'}`}
+                className={`papel-texto-${e.estado === 'failed' ? 'erro' : e.estado === 'ready' ? 'pronto' : 'neutro'}`}
               />
               <span className="item-textos">
                 <span className="item-nome">
@@ -216,8 +220,16 @@ function DetalheRotina({ rotina: r, fecha }: { rotina: RotinaD; fecha: () => voi
                 </span>
                 <span className="item-sub">
                   {e.erro ??
-                    (e.estado === 'pronta'
-                      ? `${e.passos.length} ${e.passos.length === 1 ? 'passo' : 'passos'} · ${(e.tokensEntrada + e.tokensSaida).toLocaleString('pt-BR')} tokens`
+                    (e.estado === 'ready'
+                      ? t(
+                          e.passos.length === 1
+                            ? 'work.routines.runSummary.one'
+                            : 'work.routines.runSummary.other',
+                          {
+                            n: e.passos.length,
+                            tokens: (e.tokensEntrada + e.tokensSaida).toLocaleString(idiomaAtual()),
+                          },
+                        )
                       : e.estado)}
                 </span>
               </span>
@@ -227,7 +239,7 @@ function DetalheRotina({ rotina: r, fecha }: { rotina: RotinaD; fecha: () => voi
                   className="link-botao pequeno"
                   onClick={() => vai(`/w/${ws}/c/${e.conversaId}`)}
                 >
-                  Ver
+                  {t('work.routines.see')}
                 </button>
               )}
             </li>
@@ -239,6 +251,7 @@ function DetalheRotina({ rotina: r, fecha }: { rotina: RotinaD; fecha: () => voi
 }
 
 function SemanaRotinas({ rotinas, fuso }: { rotinas: RotinaD[]; fuso: string }) {
+  const { t } = useT()
   const agentes = useEstado((e) => e.painel?.agentes) ?? []
   const hoje = new Date()
   hoje.setHours(0, 0, 0, 0)
@@ -248,20 +261,20 @@ function SemanaRotinas({ rotinas, fuso }: { rotinas: RotinaD[]; fuso: string }) 
   const vezes: Vez[] = []
   for (const r of rotinas) {
     if (r.ultimaEm && r.ultimaEm >= ini) vezes.push({ r, em: r.ultimaEm, feita: true })
-    if (!r.ativa || r.gatilho !== 'agenda') continue
-    if (r.quando === 'uma vez') {
+    if (!r.ativa || r.gatilho !== 'schedule') continue
+    if (r.quando === 'once') {
       if (r.proximaEm && r.proximaEm < fim) vezes.push({ r, em: r.proximaEm, feita: false })
       continue
     }
-    let t = Date.now()
+    let ts = Date.now()
     for (let i = 0; i < 40; i++) {
       try {
-        t = proxima(r.quando, t, fuso)
+        ts = proxima(r.quando, ts, fuso)
       } catch {
         break
       }
-      if (t >= fim) break
-      vezes.push({ r, em: t, feita: false })
+      if (ts >= fim) break
+      vezes.push({ r, em: ts, feita: false })
     }
   }
   const dias = Array.from({ length: 7 }, (_, i) => ini + i * 86_400_000)
@@ -273,15 +286,19 @@ function SemanaRotinas({ rotinas, fuso }: { rotinas: RotinaD[]; fuso: string }) 
         return (
           <section key={d} className={`semana-dia ${i === 0 ? 'hoje' : ''}`}>
             <header>
-              <span>{i === 0 ? 'Hoje' : data.toLocaleDateString('pt-BR', { weekday: 'short' })}</span>
+              <span>
+                {i === 0
+                  ? t('work.routines.today')
+                  : data.toLocaleDateString(idiomaAtual(), { weekday: 'short' })}
+              </span>
               <strong>{data.getDate()}</strong>
             </header>
             {doDia.length === 0 ? (
-              <p className="discreto pequeno">nada</p>
+              <p className="discreto pequeno">{t('work.routines.nothing')}</p>
             ) : (
               doDia.map((v) => {
                 const a = agentes.find((x) => x.id === v.r.agenteId)
-                const falhou = v.feita && v.r.ultimoEstado === 'falhou'
+                const falhou = v.feita && v.r.ultimoEstado === 'failed'
                 return (
                   <div
                     key={`${v.r.id}-${v.em}`}
@@ -311,6 +328,7 @@ function SemanaRotinas({ rotinas, fuso }: { rotinas: RotinaD[]; fuso: string }) 
 }
 
 function EnderecoWebhook({ rotina }: { rotina: RotinaD }) {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const [confirma, setConfirma] = useState(false)
   const [url, setUrl] = useState<string | null>(null)
@@ -321,31 +339,30 @@ function EnderecoWebhook({ rotina }: { rotina: RotinaD }) {
     try {
       setUrl((await api.novaUrlRotina(ws, rotina.id)).url)
     } catch (x) {
-      setErro(`${(x as Error).message} A URL atual continua valendo.`)
+      setErro(t('work.routines.urlKept', { message: (x as Error).message }))
     }
   }
-  if (url)
-    return <UrlUmaVez url={url} aviso="O endereço antigo já parou de funcionar." fecha={() => setUrl(null)} />
+  if (url) return <UrlUmaVez url={url} aviso={t('work.routines.oldUrl')} fecha={() => setUrl(null)} />
   return (
     <span className="webhook">
       <Icone nome="link" tamanho={13} />
-      <span>Endereço secreto guardado. Não aparece de novo.</span>
+      <span>{t('work.routines.secretSaved')}</span>
       <button type="button" className="link-botao pequeno" onClick={() => setConfirma(true)}>
-        Gerar nova URL
+        {t('work.routines.newUrl')}
       </button>
       {erro && <span className="erro-texto">{erro}</span>}
       {confirma && (
         <Modal
-          titulo="Gerar nova URL?"
-          texto="A URL atual para de funcionar na hora. Quem a usa precisa trocar."
+          titulo={t('work.routines.newUrlTitle')}
+          texto={t('work.routines.newUrlText')}
           fecha={() => setConfirma(false)}
           rodape={
             <>
               <Botao tipo="fantasma" onClick={() => setConfirma(false)}>
-                Cancelar
+                {t('work.routines.cancel')}
               </Botao>
               <Botao tipo="principal" onClick={gera}>
-                Gerar nova URL
+                {t('work.routines.newUrl')}
               </Botao>
             </>
           }

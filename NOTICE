@@ -1,9 +1,9 @@
 broto.chat
 Copyright (c) 2026 enrick-dev
 
-Este programa é software livre sob a GNU Affero General Public License v3 (LICENSE).
+This program is free software under the GNU Affero General Public License v3 (LICENSE).
 
-"broto.chat", "Broto" e o desenho do mascote são marcas do broto.chat. A licença do código
-não dá direito de usar o nome nem o mascote em outro produto.
+"broto.chat", "Broto" and the mascot drawing are trademarks of broto.chat. The code license
+does not grant the right to use the name or the mascot in another product.
 
-O notch usa tempos e regras de comportamento do Coucou (MIT), reescritos como código nosso. Detalhes e a licença em THIRD_PARTY.md.
+The notch uses timings and behavior rules from Coucou (MIT), rewritten as our own code. Details and the license in THIRD_PARTY.md.

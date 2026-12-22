@@ -1,46 +1,46 @@
-# 0060. O agente entrega na conversa o que o navegador baixou
+# 0060. The agent delivers in the conversation what the browser downloaded
 
-- Status: aceito
-- Data: 2026-12-14
-- Relacionados: 0059 (máquina do time e ajuda na tela)
+- Status: accepted
+- Date: 2026-12-14
+- Related: 0059 (team machine and help on the screen)
 
-## Contexto
+## Context
 
-Um agente clicou em "baixar XLSX" num painel e disse que não conseguia trazer o arquivo para a
-conversa. O download existia, mas ficava na máquina, na pasta de downloads do Chrome do agente.
-`entregar` só enxerga a pasta do agente no servidor, e as duas pastas não são a mesma quando a
-máquina é outra.
+An agent clicked "download XLSX" in a dashboard and said it could not bring the file into the
+conversation. The download existed, but it stayed on the machine, in the downloads folder of the agent's Chrome.
+`entregar` only sees the agent's folder on the server, and the two folders are not the same when the
+machine is another one.
 
-## Decisão
+## Decision
 
-1. **Onde o Chrome baixa.**
-   - Antes de abrir o navegador do agente, a máquina grava nas preferências do perfil dele que os
-     downloads vão para `<pasta do agente>/Downloads`, sem perguntar onde salvar.
-   - As outras preferências ficam como estão. A janela de "salvar como" obrigaria o agente a achar
-     o botão na tela.
-2. **Duas ordens novas para a máquina.**
-   - `baixados` lista os arquivos terminados, do mais novo ao mais velho, no máximo 50.
-   - `baixado` devolve um arquivo pelo nome exato, em base64, até 10 MB. É o que passa inteiro pelo
-     canal da máquina, que aceita até 16 MB.
-   - Nome com caminho, arquivo escondido, download pela metade (`.crdownload`, `.part`) e pasta são
-     recusados.
-   - No computador da pessoa (app de computador), o navegador baixa na pasta dela: as duas ordens
-     recusam, e o agente pede o arquivo à pessoa.
-3. **Duas ferramentas da máquina, no grupo `computador`, nível ler.**
-   - `navegador_baixados` lista nome, tamanho e há quanto tempo.
-   - `entregar_baixado` grava o arquivo em `baixados/` na pasta do agente no servidor, com o nome
-     limpo de barras e pontos do começo, e cria a entrega. O cartão aparece na conversa como o de
+1. **Where Chrome downloads.**
+   - Before opening the agent's browser, the machine writes into its profile preferences that
+     downloads go to `<agent folder>/Downloads`, without asking where to save.
+   - The other preferences stay as they are. The "save as" window would force the agent to find
+     the button on the screen.
+2. **Two new orders for the machine.**
+   - `baixados` lists finished files, newest to oldest, at most 50.
+   - `baixado` returns a file by exact name, in base64, up to 10 MB. That is what fits whole through the
+     machine channel, which accepts up to 16 MB.
+   - A name with a path, a hidden file, a half-finished download (`.crdownload`, `.part`) and a folder are
+     refused.
+   - On the person's computer (desktop app), the browser downloads into their folder: both orders
+     refuse, and the agent asks the person for the file.
+3. **Two machine tools, in the `computador` group, read level.**
+   - `navegador_baixados` lists name, size and how long ago.
+   - `entregar_baixado` writes the file to `baixados/` in the agent's folder on the server, with the name
+     stripped of slashes and leading dots, and creates the delivery. The card appears in the conversation like the one from
      `entregar`.
-   - Quem tem só o computador entrega o que baixou, sem precisar do acesso a arquivos.
-4. As instruções do agente com máquina citam as duas ferramentas e pedem para tentar antes de dizer
-   que não consegue trazer um download.
+   - Whoever has only the computer delivers what was downloaded, without needing file access.
+4. The instructions of an agent with a machine mention both tools and ask it to try before saying
+   it cannot bring a download.
 
-## Consequências
+## Consequences
 
-- Um relatório baixado num painel chega à pessoa na mesma conversa.
-- Arquivos acima de 10 MB ainda não passam. Mandar em partes fica para quando aparecer um caso real.
+- A report downloaded in a dashboard reaches the person in the same conversation.
+- Files above 10 MB still do not go through. Sending in parts waits until a real case shows up.
 
-## Notas
+## Notes
 
-- O HOME do agente na máquina é a pasta dele. Além de `.crdownload` e `.part`, `.download` e `.tmp`
-  também contam como download pela metade.
+- The agent's HOME on the machine is its folder. Besides `.crdownload` and `.part`, `.download` and `.tmp`
+  also count as a half-finished download.

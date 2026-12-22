@@ -20,6 +20,7 @@ import type { Context } from 'hono'
 import { z } from 'zod'
 import type { Contexto } from '../http/contexto'
 import { esquemaPolitica, validaSomenteLocal } from '../http/esquemas'
+import { tr } from '../http/idioma'
 import { corpo, doWs, ErroPedido, type Vars } from '../http/pedido'
 
 export function rotas({
@@ -63,12 +64,12 @@ export function rotas({
     }
   }
 
-  w.post('/setores', async (c) => {
+  w.post('/departments', async (c) => {
     const ws = c.get('workspace')
     exige(c, 'equipe.organizar')
     const b = await corpo(c, esquemaSetor.extend({ agentes: z.array(z.string()).max(500).default([]) }))
     if (db.setores(ws.id).some((s) => s.nome.toLowerCase() === b.nome.toLowerCase()))
-      throw new ErroPedido(409, `Já existe o setor ${b.nome}.`)
+      throw new ErroPedido(409, 'The department {name} already exists.', { name: b.nome })
     const s = db.criaSetor(ws.id, {
       nome: b.nome,
       cor: b.cor,
@@ -93,14 +94,14 @@ export function rotas({
       tipo: 'setor.criado',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: `Criou o setor ${s.nome}`,
+      resumo: `Created the department ${s.nome}`,
       dados: { setorId: s.id },
     })
     avisa(ws.id, { tipo: 'setor', setor: s })
     return c.json(s, 201)
   })
 
-  w.patch('/setores/:id', async (c) => {
+  w.patch('/departments/:id', async (c) => {
     const ws = c.get('workspace')
     const s = doWs(db.setor(c.req.param('id')), ws)
     exigeSetor(c, s)
@@ -111,10 +112,10 @@ export function rotas({
       b.nome.toLowerCase() !== s.nome.toLowerCase() &&
       db.setores(ws.id).some((x) => x.nome.toLowerCase() === b.nome?.toLowerCase())
     )
-      throw new ErroPedido(409, `Já existe o setor ${b.nome}.`)
+      throw new ErroPedido(409, 'The department {name} already exists.', { name: b.nome })
     for (const k of ['responsavelId', 'substitutoId'] as const) {
       const id = b[k]
-      if (id && !db.membro(ws.id, id)) throw new ErroPedido(400, 'Essa pessoa não está no time.')
+      if (id && !db.membro(ws.id, id)) throw new ErroPedido(400, 'That person is not on the team.')
     }
     if (b.supervisorId) doWs(db.agente(b.supervisorId), ws)
     const novo = db.atualizaSetor(s.id, b) as Setor
@@ -133,14 +134,14 @@ export function rotas({
       tipo: 'setor.alterado',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: `Mudou ${Object.keys(b).join(', ')} do setor ${novo.nome}`,
+      resumo: `Changed ${Object.keys(b).join(', ')} of the department ${novo.nome}`,
       dados: { setorId: s.id, antes: s },
     })
     avisa(ws.id, { tipo: 'setor', setor: novo })
     return c.json(novo)
   })
 
-  w.post('/setores/ordem', async (c) => {
+  w.post('/departments/order', async (c) => {
     const ws = c.get('workspace')
     exige(c, 'equipe.organizar')
     const b = await corpo(c, z.object({ ids: z.array(z.string()).max(200) }))
@@ -153,7 +154,7 @@ export function rotas({
     return c.json(db.setores(ws.id))
   })
 
-  w.delete('/setores/:id', (c) => {
+  w.delete('/departments/:id', (c) => {
     const ws = c.get('workspace')
     const s = doWs(db.setor(c.req.param('id')), ws)
     exige(c, 'equipe.organizar')
@@ -180,14 +181,14 @@ export function rotas({
       tipo: 'setor.apagado',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: `Apagou o setor ${s.nome}`,
+      resumo: `Deleted the department ${s.nome}`,
       dados: { setor: s, agentes: dele.map((a) => a.id) },
     })
     avisa(ws.id, { tipo: 'setor', setor: s, removido: true })
     return c.json({ ok: true })
   })
 
-  w.post('/agentes/lote', async (c) => {
+  w.post('/agents/batch', async (c) => {
     const ws = c.get('workspace')
     const b = await corpo(
       c,
@@ -215,7 +216,7 @@ export function rotas({
       const a = db.agente(id)
       if (a?.workspaceId !== ws.id) continue
       if (!gerenciaAgente(c.get('pessoa').id, a, perms)) {
-        recusados.push({ id, nome: a.nome, motivo: 'só quem cuida dele muda' })
+        recusados.push({ id, nome: a.nome, motivo: tr(c, 'only whoever manages it can change this') })
         continue
       }
       try {
@@ -235,7 +236,7 @@ export function rotas({
         tipo: 'agente.lote',
         atorTipo: 'pessoa',
         atorId: c.get('pessoa').id,
-        resumo: `Mudou ${feitos.length === 1 ? feitos[0]?.nome : `${feitos.length} agentes`} de uma vez`,
+        resumo: `Changed ${feitos.length === 1 ? feitos[0]?.nome : `${feitos.length} agents`} in bulk`,
         dados: {
           agentes: feitos.map((a) => a.id),
           campos: [...new Set(b.itens.flatMap((i) => Object.keys(i)))],
@@ -259,11 +260,13 @@ export function rotas({
     const falta = novas.filter((p) => !antes.includes(p) && !meus.has(p))
     if (falta.length) {
       const nomes = falta.map((p) => PERMISSOES.find((x) => x.id === p)?.titulo.toLowerCase()).join(', ')
-      throw new ErroPedido(403, `Você não pode dar o que não tem: ${nomes}.`)
+      throw new ErroPedido(403, 'You cannot grant what you do not have: {permissions}.', {
+        permissions: nomes,
+      })
     }
   }
 
-  w.post('/cargos', async (c) => {
+  w.post('/roles', async (c) => {
     const ws = c.get('workspace')
     exige(c, 'cargos.gerenciar')
     const b = await corpo(c, esquemaCargo)
@@ -271,7 +274,7 @@ export function rotas({
       ['dono', 'admin', 'membro', 'todos'].includes(b.nome.toLowerCase()) ||
       db.cargosTime(ws.id).some((x) => x.nome.toLowerCase() === b.nome.toLowerCase())
     )
-      throw new ErroPedido(409, `Já existe o cargo ${b.nome}.`)
+      throw new ErroPedido(409, 'The role {name} already exists.', { name: b.nome })
     exigeDarPermissoes(c, b.permissoes)
     const ct = db.criaCargoTime(ws.id, b)
     registraMudancaDaTela(c, {
@@ -287,14 +290,14 @@ export function rotas({
       tipo: 'cargo.criado',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: `Criou o cargo ${ct.nome}`,
+      resumo: `Created the role ${ct.nome}`,
       dados: { cargoId: ct.id },
     })
     avisa(ws.id, { tipo: 'cargoTime', cargo: ct })
     return c.json(ct, 201)
   })
 
-  w.patch('/cargos/:id', async (c) => {
+  w.patch('/roles/:id', async (c) => {
     const ws = c.get('workspace')
     const ct = doWs(db.cargoTime(c.req.param('id')), ws)
     exige(c, 'cargos.gerenciar')
@@ -304,7 +307,7 @@ export function rotas({
       b.nome.toLowerCase() !== ct.nome.toLowerCase() &&
       db.cargosTime(ws.id).some((x) => x.nome.toLowerCase() === b.nome?.toLowerCase())
     )
-      throw new ErroPedido(409, `Já existe o cargo ${b.nome}.`)
+      throw new ErroPedido(409, 'The role {name} already exists.', { name: b.nome })
     if (b.permissoes) exigeDarPermissoes(c, b.permissoes, ct.permissoes)
     const novo = db.atualizaCargoTime(ct.id, b) as CargoTime
     registraMudancaDaTela(c, {
@@ -320,14 +323,14 @@ export function rotas({
       tipo: 'cargo.alterado',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: `Mudou o cargo ${novo.nome}`,
+      resumo: `Changed the role ${novo.nome}`,
       dados: { cargoId: ct.id, antes: ct },
     })
     avisa(ws.id, { tipo: 'cargoTime', cargo: novo })
     return c.json(novo)
   })
 
-  w.delete('/cargos/:id', (c) => {
+  w.delete('/roles/:id', (c) => {
     const ws = c.get('workspace')
     const ct = doWs(db.cargoTime(c.req.param('id')), ws)
     exige(c, 'cargos.gerenciar')
@@ -349,7 +352,7 @@ export function rotas({
       tipo: 'cargo.apagado',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: `Apagou o cargo ${ct.nome}`,
+      resumo: `Deleted the role ${ct.nome}`,
       dados: { cargo: ct },
     })
     avisa(ws.id, { tipo: 'cargoTime', cargo: ct, removido: true })
@@ -357,7 +360,7 @@ export function rotas({
     return c.json({ ok: true })
   })
 
-  w.get('/equipe/mapa', (c) => {
+  w.get('/team/map', (c) => {
     const ws = c.get('workspace')
     const canais = db
       .conversasDe(ws.id, c.get('pessoa').id)
@@ -383,7 +386,7 @@ export function rotas({
     return c.json({ canais, ajudas: [...ajudas.values()] })
   })
 
-  w.post('/equipe/mapa/mover', async (c) => {
+  w.post('/team/map/move', async (c) => {
     const ws = c.get('workspace')
     const b = await corpo(
       c,
@@ -396,7 +399,7 @@ export function rotas({
     const a = doWs(db.agente(b.agenteId), ws)
     const perms = permissoes(c)
     if (!gerenciaAgente(c.get('pessoa').id, a, perms) && !perms.has('canais.gerenciar'))
-      throw new ErroPedido(403, `Só quem cuida de ${a.nome} muda os canais dele.`)
+      throw new ErroPedido(403, 'Only whoever manages {agent} can change its channels.', { agent: a.nome })
     const de = b.de ? doWs(db.conversa(b.de), ws) : null
     const para = b.para ? doWs(db.conversa(b.para), ws) : null
     if (para) {
@@ -421,7 +424,7 @@ export function rotas({
     return c.json({ ok: true })
   })
 
-  w.get('/equipe/uso', (c) => {
+  w.get('/team/usage', (c) => {
     const ws = c.get('workspace')
     const p = c.get('pessoa')
     const dias = Number(c.req.query('dias') ?? 0)
@@ -449,7 +452,7 @@ export function rotas({
         }
       })
     const agora = db
-      .execucoes(ws.id, { estados: ['rodando', 'esperando', 'na_fila'], limite: 50 })
+      .execucoes(ws.id, { estados: ['running', 'waiting', 'queued'], limite: 50 })
       .filter((e) => todos || e.pessoaId === p.id)
       .map((e) => ({
         id: e.id,

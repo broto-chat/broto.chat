@@ -1,6 +1,7 @@
 import type { Id } from './id'
+import { comTextos } from './textosLazy'
 
-export type EstadoReuniao = 'gravando' | 'resumindo' | 'pronta' | 'falhou'
+export type EstadoReuniao = 'recording' | 'summarizing' | 'ready' | 'failed'
 
 export type LadoDaFala = 'eu' | 'outros'
 
@@ -67,45 +68,33 @@ export interface SituacaoAgenda {
 
 export const AVISO_REUNIAO_ANTES_MS = 5 * 60_000
 
-export type ModeloReuniao = 'geral' | 'daily' | 'um-a-um' | 'cliente' | 'entrevista' | 'planejamento'
+export type ModeloReuniao = 'general' | 'daily' | 'one-on-one' | 'client' | 'interview' | 'planning'
 
 export const MODELOS_REUNIAO: { id: ModeloReuniao; nome: string; secoes: string }[] = [
-  {
-    id: 'geral',
-    nome: 'Geral',
-    secoes:
-      'um "### " para cada assunto discutido; "### Decisões", só se houve alguma; "### Próximos passos"',
-  },
-  {
-    id: 'daily',
-    nome: 'Daily',
-    secoes:
-      'um "### " por pessoa que falou, com o que fez, o que vai fazer e o que a bloqueia; "### Bloqueios" juntando os que precisam de ajuda; "### Próximos passos"',
-  },
-  {
-    id: 'um-a-um',
-    nome: '1:1',
-    secoes:
-      '"### Como está", com o clima e o que preocupa; um "### " para cada assunto; "### Feedback", nos dois sentidos, só se houve; "### Combinados"',
-  },
-  {
-    id: 'cliente',
-    nome: 'Conversa com cliente',
-    secoes:
-      '"### Contexto do cliente"; "### Dores e necessidades"; "### Objeções e dúvidas"; "### Interesse e orçamento", só o que foi dito; "### Próximos passos"',
-  },
-  {
-    id: 'entrevista',
-    nome: 'Entrevista',
-    secoes:
-      '"### Sobre a pessoa", com a trajetória que ela contou; "### Pontos fortes"; "### Pontos de atenção"; "### Perguntas dela"; "### Próximos passos"',
-  },
-  {
-    id: 'planejamento',
-    nome: 'Planejamento',
-    secoes:
-      '"### Objetivo"; "### Opções discutidas"; "### Decisões"; "### Riscos", só se apareceram; "### Próximos passos", com responsável e prazo',
-  },
+  comTextos(
+    { id: 'general' as const },
+    { nome: 'meetingTemplates.general.name', secoes: 'meetingTemplates.general.sections' },
+  ),
+  comTextos(
+    { id: 'daily' as const },
+    { nome: 'meetingTemplates.daily.name', secoes: 'meetingTemplates.daily.sections' },
+  ),
+  comTextos(
+    { id: 'one-on-one' as const },
+    { nome: 'meetingTemplates.oneOnOne.name', secoes: 'meetingTemplates.oneOnOne.sections' },
+  ),
+  comTextos(
+    { id: 'client' as const },
+    { nome: 'meetingTemplates.customer.name', secoes: 'meetingTemplates.customer.sections' },
+  ),
+  comTextos(
+    { id: 'interview' as const },
+    { nome: 'meetingTemplates.interview.name', secoes: 'meetingTemplates.interview.sections' },
+  ),
+  comTextos(
+    { id: 'planning' as const },
+    { nome: 'meetingTemplates.planning.name', secoes: 'meetingTemplates.planning.sections' },
+  ),
 ]
 
 export interface PerguntaReuniao {
@@ -120,7 +109,7 @@ export interface AudioDeReuniao {
   inicioMs: number
   fimMs: number
   tipo: string
-  estado: 'pendente' | 'feito' | 'vazio' | 'falhou'
+  estado: 'pending' | 'done' | 'empty' | 'failed'
   tentativas: number
   erro: string | null
   criadoEm: number

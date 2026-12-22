@@ -19,7 +19,7 @@ let ws = ''
 
 beforeAll(async () => {
   app = criaApp({ config: cfg, db: banco, cifra: await criaCifra('b'.repeat(32)) })
-  const r = await app.app.request('http://localhost/api/conta/cadastro', {
+  const r = await app.app.request('http://localhost/api/account/signup', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ nome: 'Ana', email: 'ana@binaria.test', senha: 'senha-bem-longa-1' }),
@@ -47,7 +47,7 @@ const entrega = (caminho: string, titulo: string, dados: Uint8Array | string) =>
     caminho,
     tamanho: typeof dados === 'string' ? dados.length : dados.length,
   })
-  return app.app.request(`http://localhost/api/w/${ws}/entregas/${e.id}/arquivo`, { headers: { cookie } })
+  return app.app.request(`http://localhost/api/w/${ws}/deliveries/${e.id}/file`, { headers: { cookie } })
 }
 
 test('vídeo, zip, sem extensão e texto: cada um com o seu tipo e o nome com extensão', async () => {

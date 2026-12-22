@@ -35,7 +35,7 @@ const navegador = () => {
 
 test('trocar a senha e desligar o 2FA passam pelo limite de tentativas', async () => {
   const eu = navegador()
-  const cad = await eu('POST', '/api/conta/cadastro', {
+  const cad = await eu('POST', '/api/account/signup', {
     nome: 'Rita Lopes',
     email: 'rita@ex.com',
     senha: '12345678',
@@ -43,15 +43,15 @@ test('trocar a senha e desligar o 2FA passam pelo limite de tentativas', async (
   expect(cad.status).toBe(201)
   for (let k = 0; k < 3; k++)
     expect(
-      (await eu('POST', '/api/conta/senha', { atual: `errada${k}00`, nova: 'qualquer123' })).status,
+      (await eu('POST', '/api/account/password', { atual: `errada${k}00`, nova: 'qualquer123' })).status,
     ).toBe(403)
   // com a conta no limite, nem a senha certa passa: sessão roubada não testa senhas sem espera
-  const certa = await eu('POST', '/api/conta/senha', { atual: '12345678', nova: 'novasenha3' })
+  const certa = await eu('POST', '/api/account/password', { atual: '12345678', nova: 'novasenha3' })
   expect(certa.status).toBe(429)
   expect(Number(certa.retry)).toBeGreaterThan(0)
-  expect((await eu('POST', '/api/conta/dois-fatores/desligar', { senha: '12345678' })).status).toBe(429)
+  expect((await eu('POST', '/api/account/two-factor/disable', { senha: '12345678' })).status).toBe(429)
   // e o login da mesma conta também espera
   expect(
-    (await navegador()('POST', '/api/conta/entrar', { email: 'rita@ex.com', senha: '12345678' })).status,
+    (await navegador()('POST', '/api/account/sign-in', { email: 'rita@ex.com', senha: '12345678' })).status,
   ).toBe(429)
 })

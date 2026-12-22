@@ -51,18 +51,18 @@ if (import.meta.main) {
   const contrato = leContrato(raiz)
   if (o.bundle) process.exit(provaDoBundle({ raiz, contrato, descer: !!o.descer }))
   if (!contrato.mapa || !contrato.provas) {
-    console.error('O broto.json precisa de "mapa" e "provas" para tirar provas.')
+    console.error('broto.json needs "mapa" and "provas" to take proofs.')
     process.exit(2)
   }
   const v = validaMapa(JSON.parse(readFileSync(join(raiz, contrato.mapa), 'utf8')))
   if (!v.ok) {
-    console.error(`Mapa de funções inválido:\n${v.erros.join('\n')}`)
+    console.error(`Invalid function map:\n${v.erros.join('\n')}`)
     process.exit(2)
   }
   const escolhidas = o.funcao?.length ? o.funcao : o.todas ? [] : (contrato.provas.funcoes ?? [])
   const desconhecidas = escolhidas.filter((id) => !v.mapa.funcoes.some((f) => f.id === id))
   if (desconhecidas.length) {
-    console.error(`Fora do mapa: ${desconhecidas.join(', ')}`)
+    console.error(`Not in the map: ${desconhecidas.join(', ')}`)
     process.exit(2)
   }
   const funcoes = escolhidas.length ? v.mapa.funcoes.filter((f) => escolhidas.includes(f.id)) : v.mapa.funcoes
@@ -115,7 +115,7 @@ if (import.meta.main) {
       )
       writeFileSync(join(saida, 'relatorio.json'), `${JSON.stringify(tiros, null, 2)}\n`)
       const comErro = tiros.filter((t) => t.erros.length)
-      console.log(`${tiros.length} prints de ${funcoes.length} funções em ${saida}`)
+      console.log(`${tiros.length} screenshots of ${funcoes.length} functions in ${saida}`)
       for (const t of comErro)
         console.error(`\n${t.funcao} (${t.tela}, ${t.tema}):\n  ${t.erros.join('\n  ')}`)
       process.exitCode = comErro.length ? 1 : 0

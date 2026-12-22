@@ -24,29 +24,29 @@ export const ferramentas: Ferramenta[] = [
     grupo: 'computador',
     nivel: 'ler',
     descricao:
-      'Tira uma foto da tela do seu computador (1280×800). Use antes de clicar, para saber onde estão as coisas.',
+      'Takes a picture of your computer screen (1280×800). Use it before clicking, to know where things are.',
     parametros: obj({}),
     risco: () => 'baixo',
-    titulo: () => 'Olhar a tela',
-    executa: (ctx) => foto(ctx, 'Esta é a sua tela agora.'),
+    titulo: () => 'Look at the screen',
+    executa: (ctx) => foto(ctx, 'This is your screen now.'),
   },
   {
     nome: 'tela_clicar',
     grupo: 'computador',
     nivel: 'escrever',
     descricao:
-      'Clica num ponto da tela (em pixels, a partir do canto de cima à esquerda) e devolve a tela depois.',
+      'Clicks a point on the screen (in pixels, from the top-left corner) and returns the screen afterwards.',
     parametros: obj(
       {
-        x: num('posição horizontal, de 0 a 1279'),
-        y: num('posição vertical, de 0 a 799'),
-        botao: { type: 'string', enum: ['esquerdo', 'direito'], description: 'padrão: esquerdo' },
-        duplo: { type: 'boolean', description: 'clique duplo' },
+        x: num('horizontal position, from 0 to 1279'),
+        y: num('vertical position, from 0 to 799'),
+        botao: { type: 'string', enum: ['esquerdo', 'direito'], description: 'default: esquerdo' },
+        duplo: { type: 'boolean', description: 'double click' },
       },
       ['x', 'y'],
     ),
     risco: () => 'baixo',
-    titulo: (a) => `Clicar em ${Math.round(Number(a.x))}, ${Math.round(Number(a.y))}`,
+    titulo: (a) => `Click at ${Math.round(Number(a.x))}, ${Math.round(Number(a.y))}`,
     async executa(ctx, a) {
       const m = maquinaLivre(ctx)
       const acao = a.duplo ? 'duplo' : a.botao === 'direito' ? 'direito' : 'clicar'
@@ -58,17 +58,17 @@ export const ferramentas: Ferramenta[] = [
         x: Number(a.x),
         y: Number(a.y),
       })
-      return foto(ctx, 'Cliquei.')
+      return foto(ctx, 'Clicked.')
     },
   },
   {
     nome: 'tela_digitar',
     grupo: 'computador',
     nivel: 'escrever',
-    descricao: 'Digita um texto onde o cursor está. Para senhas e chaves, use cofre_digitar.',
-    parametros: obj({ texto: str('o texto') }, ['texto']),
+    descricao: 'Types text where the cursor is. For passwords and keys, use cofre_digitar.',
+    parametros: obj({ texto: str('the text') }, ['texto']),
     risco: () => 'baixo',
-    titulo: (a) => `Digitar "${texto(a.texto).slice(0, 40)}"`,
+    titulo: (a) => `Type "${texto(a.texto).slice(0, 40)}"`,
     async executa(ctx, a) {
       const m = maquinaLivre(ctx)
       await m.central.pede(m.id, {
@@ -77,7 +77,7 @@ export const ferramentas: Ferramenta[] = [
         ...conv(ctx),
         texto: texto(a.texto),
       })
-      return foto(ctx, 'Digitei.')
+      return foto(ctx, 'Typed.')
     },
   },
   {
@@ -85,10 +85,10 @@ export const ferramentas: Ferramenta[] = [
     grupo: 'computador',
     nivel: 'escrever',
     descricao:
-      'Aperta teclas ou atalhos, separados por espaço, no formato do xdotool: Return, Tab, Escape, BackSpace, ctrl+l, ctrl+a, alt+F4.',
-    parametros: obj({ teclas: str('as teclas, como "ctrl+l" ou "Return"') }, ['teclas']),
+      'Presses keys or shortcuts, separated by spaces, in xdotool format: Return, Tab, Escape, BackSpace, ctrl+l, ctrl+a, alt+F4.',
+    parametros: obj({ teclas: str('the keys, like "ctrl+l" or "Return"') }, ['teclas']),
     risco: () => 'baixo',
-    titulo: (a) => `Apertar ${texto(a.teclas)}`,
+    titulo: (a) => `Press ${texto(a.teclas)}`,
     async executa(ctx, a) {
       const m = maquinaLivre(ctx)
       await m.central.pede(m.id, {
@@ -97,25 +97,25 @@ export const ferramentas: Ferramenta[] = [
         ...conv(ctx),
         teclas: texto(a.teclas),
       })
-      return foto(ctx, 'Apertei.')
+      return foto(ctx, 'Pressed.')
     },
   },
   {
     nome: 'tela_rolar',
     grupo: 'computador',
     nivel: 'escrever',
-    descricao: 'Rola a tela (ou o que estiver sob o ponto x, y) para cima ou para baixo.',
+    descricao: 'Scrolls the screen (or whatever is under the point x, y) up or down.',
     parametros: obj(
       {
         direcao: { type: 'string', enum: ['cima', 'baixo'] },
-        quantidade: num('quanto rolar, de 1 a 30 (padrão 5)'),
-        x: num('opcional: onde rolar'),
-        y: num('opcional: onde rolar'),
+        quantidade: num('how much to scroll, from 1 to 30 (default 5)'),
+        x: num('optional: where to scroll'),
+        y: num('optional: where to scroll'),
       },
       ['direcao'],
     ),
     risco: () => 'baixo',
-    titulo: (a) => `Rolar para ${texto(a.direcao, 'baixo')}`,
+    titulo: (a) => `Scroll ${texto(a.direcao, 'baixo')}`,
     async executa(ctx, a) {
       const m = maquinaLivre(ctx)
       await m.central.pede(m.id, {
@@ -127,7 +127,7 @@ export const ferramentas: Ferramenta[] = [
         quantidade: Number(a.quantidade ?? 5),
         ...(a.x !== undefined && a.y !== undefined ? { x: Number(a.x), y: Number(a.y) } : {}),
       })
-      return foto(ctx, 'Rolei.')
+      return foto(ctx, 'Scrolled.')
     },
   },
   {
@@ -135,23 +135,23 @@ export const ferramentas: Ferramenta[] = [
     grupo: 'computador',
     nivel: 'escrever',
     descricao:
-      'Abre um endereço no seu navegador (na sua tela, com os logins que você já fez nele) e devolve a tela. Use para sites que precisam de login ou de cliques; para só ler uma página pública, abrir_pagina é mais rápido.',
-    parametros: obj({ url: str('endereço completo, com https://') }, ['url']),
+      'Opens an address in your browser (on your screen, with the logins you already made in it) and returns the screen. Use it for sites that need a login or clicks; to just read a public page, abrir_pagina is faster.',
+    parametros: obj({ url: str('full address, with https://') }, ['url']),
     risco: () => 'baixo',
     titulo: (a) =>
-      `Abrir ${texto(a.url)
+      `Open ${texto(a.url)
         .replace(/^https?:\/\//, '')
-        .slice(0, 60)} no navegador`,
+        .slice(0, 60)} in the browser`,
     async executa(ctx, a) {
       const m = maquinaLivre(ctx)
       const url = texto(a.url)
-      if (!/^https?:\/\//.test(url)) throw new Error('o endereço precisa começar com http:// ou https://')
+      if (!/^https?:\/\//.test(url)) throw new Error('the address must start with http:// or https://')
       confereSite(ctx.agente, url)
       const o = rede(ctx)
       const d = await conferirDestino(url, o.resolver ?? resolverDoSistema, o.excecoes, o.proibidos)
       if (!d.ok) throw new Error(d.motivo)
       await m.central.pede(m.id, { tipo: 'navegador', agente: ctx.agente.id, ...conv(ctx), url }, 60_000)
-      return foto(ctx, `Abri ${url}.`)
+      return foto(ctx, `Opened ${url}.`)
     },
   },
   {
@@ -159,11 +159,11 @@ export const ferramentas: Ferramenta[] = [
     grupo: 'computador',
     nivel: 'ler',
     descricao:
-      'Lê a página aberta no seu navegador por dentro: endereço, título, texto, links e campos (com os nomes que servem para navegador_clicar e navegador_preencher). Mais preciso que a foto para ler.',
+      'Reads the page open in your browser from the inside: address, title, text, links and fields (with the names that work for navegador_clicar and navegador_preencher). More precise than the picture for reading.',
     parametros: obj({}),
     risco: () => 'baixo',
-    titulo: () => 'Ler a página aberta',
-    deFora: () => 'página aberta no navegador',
+    titulo: () => 'Read the open page',
+    deFora: () => 'page open in the browser',
     async executa(ctx) {
       const r = await naPagina(ctx, { acao: 'ler' })
       return descrevePagina(r.pagina, 12_000)
@@ -174,11 +174,11 @@ export const ferramentas: Ferramenta[] = [
     grupo: 'computador',
     nivel: 'escrever',
     descricao:
-      'Clica num link ou botão da página aberta pelo texto dele ("Entrar", "Próxima página") ou por um seletor CSS. Devolve a tela e o texto da página depois.',
-    parametros: obj({ alvo: str('o texto do botão ou link, ou um seletor CSS') }, ['alvo']),
+      'Clicks a link or button on the open page by its text ("Sign in", "Next page") or by a CSS selector. Returns the screen and the page text afterwards.',
+    parametros: obj({ alvo: str('the button or link text, or a CSS selector') }, ['alvo']),
     risco: () => 'baixo',
-    titulo: (a) => `Clicar em "${texto(a.alvo).slice(0, 40)}"`,
-    deFora: () => 'página aberta no navegador',
+    titulo: (a) => `Click "${texto(a.alvo).slice(0, 40)}"`,
+    deFora: () => 'page open in the browser',
     async executa(ctx, a) {
       const r = await naPagina(ctx, { acao: 'clicar', alvo: texto(a.alvo) })
       return comFoto(ctx, `${r.feito}\n\n${descrevePagina(r.pagina, 3000)}`)
@@ -189,18 +189,18 @@ export const ferramentas: Ferramenta[] = [
     grupo: 'computador',
     nivel: 'escrever',
     descricao:
-      'Preenche um campo da página aberta, achado pelo rótulo, pelo placeholder, pelo nome ou por um seletor CSS. Com enviar, envia o formulário. Nunca use para senhas: para isso há cofre_digitar.',
+      'Fills in a field on the open page, found by label, placeholder, name or CSS selector. With enviar, submits the form. Never use it for passwords: there is cofre_digitar for that.',
     parametros: obj(
       {
-        alvo: str('rótulo, placeholder, nome do campo ou seletor CSS'),
-        texto: str('o que escrever'),
-        enviar: { type: 'boolean', description: 'enviar o formulário depois' },
+        alvo: str('label, placeholder, field name or CSS selector'),
+        texto: str('what to write'),
+        enviar: { type: 'boolean', description: 'submit the form afterwards' },
       },
       ['alvo', 'texto'],
     ),
     risco: () => 'baixo',
-    titulo: (a) => `Preencher "${texto(a.alvo).slice(0, 30)}"${a.enviar ? ' e enviar' : ''}`,
-    deFora: () => 'página aberta no navegador',
+    titulo: (a) => `Fill in "${texto(a.alvo).slice(0, 30)}"${a.enviar ? ' and submit' : ''}`,
+    deFora: () => 'page open in the browser',
     async executa(ctx, a) {
       const r = await naPagina(ctx, {
         acao: 'preencher',

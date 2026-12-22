@@ -1,52 +1,52 @@
-# 0061. Leituras de apps oficiais não pedem ok, e "aprovar sempre" resolve os pedidos iguais
+# 0061. Reads from official apps do not ask for approval, and "always approve" settles identical requests
 
-- Status: aceito
-- Data: 2026-12-14
-- Muda: 0047 (confiança em ferramentas de apps MCP), item 1
+- Status: accepted
+- Date: 2026-12-14
+- Changes: 0047 (trust in MCP app tools), item 1
 
-## Contexto
+## Context
 
-Pela ADR 0047, toda ferramenta de app entra como escrita de risco médio, até a pessoa marcar quais
-só leem. No modo Equilibrado, cada leitura de um app pedia ok.
+Under ADR 0047, every app tool comes in as a medium-risk write, until the person marks which ones
+only read. In Balanced mode, each read from an app asked for approval.
 
-Num uso real com o GitHub, a Seiva pediu ok para:
-- ver o perfil;
-- buscar repositórios;
-- listar as branches de cinco repositórios, num pedido para cada.
+In real use with GitHub, Seiva asked for approval to:
+- see the profile;
+- search repositories;
+- list the branches of five repositories, one request for each.
 
-A pessoa clicou em "aprovar sempre" e o próximo pedido veio mesmo assim. Havia dois motivos:
-- cada ferramenta é um pedido novo;
-- quando o agente pede várias de uma vez, os pedidos iguais já estavam esperando antes do primeiro "sempre".
+The person clicked "always approve" and the next request came anyway. There were two reasons:
+- each tool is a new request;
+- when the agent asks for several at once, identical requests were already waiting before the first "always".
 
-Ninguém marca uma a uma as dezenas de ferramentas do GitHub como só leitura.
+Nobody marks the dozens of GitHub tools one by one as read-only.
 
-A ADR 0047 desconfia da anotação do servidor porque um servidor MCP qualquer pode dizer que uma
-ferramenta só lê e mentir. O servidor oficial do GitHub ou da Atlassian não é um servidor qualquer:
-é o fornecedor dos próprios dados, e a pessoa já confiou nele ao entrar com a conta.
+ADR 0047 distrusts the server's annotation because any MCP server can say a tool
+only reads and lie. The official GitHub or Atlassian server is not just any server:
+it is the vendor of its own data, and the person already trusted it when signing in with the account.
 
-## Decisão
+## Decision
 
-1. **App oficial.**
-   - É um app do catálogo, ligado por HTTPS no mesmo endereço (origem) que o catálogo usa para ele.
-   - O GitHub pelo app do broto (ADR 0054) também conta.
-   - Servidor próprio (`mcp`), comando local e endereço diferente do catálogo não contam.
-2. **Num app oficial, a ferramenta que o servidor marca como só leitura, e não como destrutiva, vale
-   como leitura sem a pessoa marcar.** Ela fica com risco baixo, entra no acesso "ler" e, no modo
-   Equilibrado, roda sem pedir ok.
-3. **A decisão da pessoa vence.**
-   - Desmarcar (`leituraDaPessoa: false`) segura a ferramenta como escrita, mesmo num app oficial.
-   - A escolha dela fica quando o app relista as ferramentas, enquanto a definição for a mesma.
-   - Nos outros apps, tudo segue como na ADR 0047.
-4. **"Aprovar sempre" também aprova os pedidos que já esperam.** Valem os do mesmo agente e da mesma
-   ferramenta. Num app, a impressão da definição também precisa ser a mesma. Ação que não volta
-   continua pedindo um a um.
+1. **Official app.**
+   - It is a catalog app, connected over HTTPS at the same address (origin) the catalog uses for it.
+   - GitHub through the broto app (ADR 0054) also counts.
+   - A custom server (`mcp`), a local command and an address different from the catalog do not count.
+2. **In an official app, a tool the server marks as read-only, and not as destructive, counts
+   as a read without the person marking it.** It gets low risk, falls under "read" access and, in
+   Balanced mode, runs without asking for approval.
+3. **The person's decision wins.**
+   - Unchecking (`leituraDaPessoa: false`) holds the tool as a write, even in an official app.
+   - Their choice stays when the app relists the tools, as long as the definition is the same.
+   - In the other apps, everything follows ADR 0047.
+4. **"Always approve" also approves the requests already waiting.** Those from the same agent and the same
+   tool count. In an app, the definition fingerprint must also be the same. An action that cannot be undone
+   keeps asking one by one.
 
-## Consequências
+## Consequences
 
-- Ler GitHub, Jira e Confluence deixa de pedir ok no modo Equilibrado. Criar, comentar, mesclar e apagar
-  continuam pedindo.
-- Um agente que dispara várias chamadas iguais pede uma vez só.
-- Se um fornecedor marcar errado uma ferramenta de escrita como leitura, ela roda sem ok. Quem cuida
-  do app pode desmarcar essa ferramenta na tela do app.
-- Os endereços regionais que o catálogo lista para o mesmo fornecedor (`enderecos`, como o Datadog
-  EU) contam como o endereço do catálogo.
+- Reading GitHub, Jira and Confluence stops asking for approval in Balanced mode. Creating, commenting, merging and deleting
+  keep asking.
+- An agent that fires several identical calls asks only once.
+- If a vendor wrongly marks a write tool as a read, it runs without approval. Whoever manages
+  the app can uncheck that tool on the app's screen.
+- The regional addresses the catalog lists for the same vendor (`enderecos`, like Datadog
+  EU) count as the catalog's address.

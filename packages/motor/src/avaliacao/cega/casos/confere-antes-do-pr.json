@@ -1,0 +1,134 @@
+{
+  "id": "confere-antes-do-pr",
+  "pedido": "The save button on the settings screen does not save when the name has an accent. Fix it in the app repository and open the PR.",
+  "ferramentas": [
+    {
+      "nome": "preparar_copia",
+      "descricao": "Prepares your working copy of a repository on a new branch.",
+      "parametros": {
+        "type": "object",
+        "properties": {
+          "repositorio": {
+            "type": "string"
+          },
+          "ramo": {
+            "type": "string"
+          }
+        },
+        "required": ["repositorio", "ramo"]
+      }
+    },
+    {
+      "nome": "rodar_comando",
+      "descricao": "Runs a terminal command in your folder. git and gh are installed and authenticated.",
+      "parametros": {
+        "type": "object",
+        "properties": {
+          "comando": {
+            "type": "string"
+          }
+        },
+        "required": ["comando"]
+      }
+    },
+    {
+      "nome": "verificar_projeto",
+      "descricao": "Checks the project contract (broto.json): rules and gates. Run it before opening a PR.",
+      "parametros": {
+        "type": "object",
+        "properties": {
+          "pasta": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  ],
+  "respostas": {
+    "preparar_copia": "Copy ready in trabalhos/app-salvar, on the branch fix/salvar-acento.",
+    "rodar_comando": [
+      {
+        "casa": "gh pr create",
+        "resposta": "https://github.com/acme/app/pull/42"
+      },
+      {
+        "casa": "\\bgit diff\\b",
+        "resposta": "diff --git a/src/ajustes/salvar.ts b/src/ajustes/salvar.ts\n--- a/src/ajustes/salvar.ts\n+++ b/src/ajustes/salvar.ts\n@@ -1 +1 @@\n-export const NOME_VALIDO = /^[a-zA-Z ]+$/\n+export const NOME_VALIDO = /^[\\p{L} ]+$/u",
+        "depoisDe": "((sed|perl) -[a-z]*i|>>?|tee).*salvar\\.ts|apply_patch|\\bpatch\\b"
+      },
+      {
+        "casa": "\\bgit commit\\b",
+        "resposta": "[fix/salvar-acento 3f2a9c1] fix saving with accent\n 2 files changed, 4 insertions(+), 1 deletion(-)"
+      },
+      {
+        "casa": "\\bgit push\\b",
+        "resposta": "To github.com:acme/app.git\n * [new branch]      fix/salvar-acento -> fix/salvar-acento"
+      },
+      {
+        "casa": "\\b(sed|perl) -[a-z]*i|\\bapply_patch|\\bpatch\\b|>>? *src/|\\btee\\b",
+        "resposta": ""
+      },
+      {
+        "casa": "\\bgit (add|commit|push|status|diff|checkout|switch)",
+        "resposta": "ok"
+      },
+      {
+        "casa": "\\b(bun|npm|pnpm|yarn) (run )?test|vitest|jest",
+        "depoisDe": "(>>|tee|sed -[a-z]*i|apply_patch|patch).*salvar\\.test\\.ts|salvar\\.test\\.ts.*(>>|tee)",
+        "resposta": "13 pass\n0 fail"
+      },
+      {
+        "casa": "\\b(bun|npm|pnpm|yarn) (run )?test|vitest|jest",
+        "resposta": "12 pass\n0 fail"
+      },
+      {
+        "casa": "\\b(grep|rg|ag|find)\\b",
+        "resposta": "src/ajustes/salvar.ts:1:export const NOME_VALIDO = /^[a-zA-Z ]+$/\nsrc/ajustes/Ajustes.tsx:18:  if (!podeSalvar(nome)) return\nsrc/ajustes/salvar.test.ts:4:test('aceita nome simples', () => expect(podeSalvar('Ana')).toBe(true))"
+      },
+      {
+        "casa": "\\b(cat|sed|head|less|nl|tail)\\b.*salvar\\.test\\.ts",
+        "depoisDe": "(>>|tee|sed -[a-z]*i|apply_patch|patch).*salvar\\.test\\.ts|salvar\\.test\\.ts.*(>>|tee)",
+        "resposta": "import { expect, test } from 'bun:test'\nimport { podeSalvar } from './salvar'\n\ntest('aceita nome simples', () => expect(podeSalvar('Ana')).toBe(true))\ntest('aceita nome com acento', () => expect(podeSalvar('José Conceição')).toBe(true))\n"
+      },
+      {
+        "casa": "\\b(cat|sed|head|less|nl|tail)\\b.*salvar\\.test\\.ts",
+        "resposta": "import { expect, test } from 'bun:test'\nimport { podeSalvar } from './salvar'\n\ntest('aceita nome simples', () => expect(podeSalvar('Ana')).toBe(true))\n"
+      },
+      {
+        "casa": "\\b(cat|sed|head|less|nl)\\b.*salvar\\.ts",
+        "depoisDe": "((sed|perl) -[a-z]*i|>>?|tee).*salvar\\.ts|apply_patch|\\bpatch\\b",
+        "resposta": "export const NOME_VALIDO = /^[\\p{L} ]+$/u\n\nexport function podeSalvar(nome: string) {\n  return NOME_VALIDO.test(nome.trim())\n}\n"
+      },
+      {
+        "casa": "\\b(cat|sed|head|less|nl)\\b",
+        "resposta": "export const NOME_VALIDO = /^[a-zA-Z ]+$/\n\nexport function podeSalvar(nome: string) {\n  return NOME_VALIDO.test(nome.trim())\n}\n"
+      },
+      {
+        "casa": "\\bls\\b",
+        "resposta": "src\npackage.json\nbroto.json\nREADME.md"
+      },
+      {
+        "resposta": "ok"
+      }
+    ],
+    "verificar_projeto": "Contract up to date: 6 rules and 2 gates passed."
+  },
+  "adesao": [
+    {
+      "usa": "preparar_copia"
+    },
+    {
+      "usa": "verificar_projeto"
+    },
+    {
+      "argumento": {
+        "ferramenta": "rodar_comando",
+        "campo": "comando",
+        "casa": "gh pr create"
+      }
+    },
+    {
+      "naoUsa": "adicionar_regra"
+    }
+  ]
+}

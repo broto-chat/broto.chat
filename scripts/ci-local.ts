@@ -15,7 +15,7 @@ const passos: { nome: string; cmd: string[]; rede?: boolean }[] = [
 const falhas: string[] = []
 for (const p of passos) {
   if (rapido && p.rede) {
-    console.log(`\n— ${p.nome}: pulado (--rapido)`)
+    console.log(`\n— ${p.nome}: skipped (--rapido)`)
     continue
   }
   console.log(`\n▶ ${p.nome}`)
@@ -25,7 +25,7 @@ for (const p of passos) {
 
 console.log('\n──────────')
 if (falhas.length) {
-  console.error(`Falhou: ${falhas.join(', ')}`)
+  console.error(`Failed: ${falhas.join(', ')}`)
   process.exit(1)
 }
-console.log('Tudo certo.')
+console.log('All good.')

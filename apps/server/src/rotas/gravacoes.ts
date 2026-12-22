@@ -12,7 +12,7 @@ export function rotas({ w, cfg, db, avisa }: Contexto) {
     try {
       host = new URL(cfg.PUBLIC_URL).hostname
     } catch {}
-    if (!laco(host)) throw new ErroPedido(403, 'Gravar uma tarefa só vale no servidor desta máquina.')
+    if (!laco(host)) throw new ErroPedido(403, "Recording a task only works on this machine's server.")
   }
 
   const esquemaGravacao = z.object({
@@ -34,11 +34,11 @@ export function rotas({ w, cfg, db, avisa }: Contexto) {
   const gravacaoDaPessoa = (c: Context, id: string) => {
     const g = db.gravacao(id)
     if (!g || g.workspaceId !== c.get('workspace').id || g.pessoaId !== c.get('pessoa').id)
-      throw new ErroPedido(404, 'Gravação não encontrada (ela some sozinha em 24 horas).')
+      throw new ErroPedido(404, 'Recording not found (it disappears on its own after 24 hours).')
     return g
   }
 
-  w.post('/gravacoes', async (c) => {
+  w.post('/recordings', async (c) => {
     soLocal()
     const ws = c.get('workspace')
     const b = await corpo(c, esquemaGravacao)
@@ -54,18 +54,18 @@ export function rotas({ w, cfg, db, avisa }: Contexto) {
       tipo: 'gravacao.criada',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: `Gravou uma tarefa (${passos.length} passos, ${passos.filter((p) => p.sensivel).length} sensíveis)`,
+      resumo: `Recorded a task (${passos.length} steps, ${passos.filter((p) => p.sensivel).length} sensitive)`,
       dados: { gravacaoId: g.id },
     })
     return c.json(g, 201)
   })
 
-  w.get('/gravacoes/:id', (c) => {
+  w.get('/recordings/:id', (c) => {
     soLocal()
     return c.json(gravacaoDaPessoa(c, c.req.param('id')))
   })
 
-  w.post('/gravacoes/:id/aprovar', async (c) => {
+  w.post('/recordings/:id/approve', async (c) => {
     soLocal()
     const ws = c.get('workspace')
     const g = gravacaoDaPessoa(c, c.req.param('id'))
@@ -78,7 +78,7 @@ export function rotas({ w, cfg, db, avisa }: Contexto) {
       }),
     )
     if (db.habilidadePorNome(ws.id, b.nome, true))
-      throw new ErroPedido(409, `Já existe a habilidade /${b.nome}.`)
+      throw new ErroPedido(409, 'The skill /{name} already exists.', { name: b.nome })
     const h = db.aprovaGravacao(g.id, {
       nome: b.nome,
       titulo: redige(b.titulo ?? g.titulo),
@@ -90,14 +90,14 @@ export function rotas({ w, cfg, db, avisa }: Contexto) {
       tipo: 'gravacao.aprovada',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: `Aprovou a gravação como habilidade proposta /${b.nome}`,
+      resumo: `Approved the recording as the proposed skill /${b.nome}`,
       dados: { habilidadeId: h?.id },
     })
     if (h) avisa(ws.id, { tipo: 'habilidade', habilidade: h })
     return c.json(h, 201)
   })
 
-  w.delete('/gravacoes/:id', (c) => {
+  w.delete('/recordings/:id', (c) => {
     soLocal()
     const ws = c.get('workspace')
     const g = gravacaoDaPessoa(c, c.req.param('id'))
@@ -107,7 +107,7 @@ export function rotas({ w, cfg, db, avisa }: Contexto) {
       tipo: 'gravacao.descartada',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: 'Descartou uma gravação',
+      resumo: 'Dismissed a recording',
       dados: { gravacaoId: g.id },
     })
     return c.json({ ok: true })

@@ -70,10 +70,10 @@ export interface OcupacaoDoServidor {
 
 export function ocupacao(dataDir: string): OcupacaoDoServidor {
   const conhecidas: [OcupacaoDoServidor['partes'][number]['id'], string, string][] = [
-    ['copias', 'Cópias do banco', 'copias'],
-    ['arquivos', 'Arquivos das conversas', 'anexos'],
-    ['agentes', 'Pastas dos agentes', 'agentes'],
-    ['voz', 'Modelos de voz', 'voz'],
+    ['copias', 'Database backups', 'copias'],
+    ['arquivos', 'Conversation files', 'anexos'],
+    ['agentes', 'Agent folders', 'agentes'],
+    ['voz', 'Voice models', 'voz'],
   ]
   let completo = true
   const partes: OcupacaoDoServidor['partes'] = []
@@ -91,7 +91,7 @@ export function ocupacao(dataDir: string): OcupacaoDoServidor {
   const total = tamanhoDaPasta(dataDir)
   completo &&= total.completo
   const somadas = partes.reduce((n, p) => n + p.bytes, 0)
-  partes.push({ id: 'outros', nome: 'Outros', bytes: Math.max(0, total.bytes - somadas) })
+  partes.push({ id: 'outros', nome: 'Others', bytes: Math.max(0, total.bytes - somadas) })
   const copiasAntigas = listaCopias(pastaDasCopias(dataDir))
     .slice(2)
     .reduce((n, c) => n + c.bytes, 0)

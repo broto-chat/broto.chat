@@ -34,6 +34,23 @@
   ],
   "regras": [
     {
+      "id": "mascara-segredo-so-por-funcao",
+      "padrao": "join\\('••••'\\)",
+      "arquivos": [
+        "apps/*.ts",
+        "apps/*.tsx",
+        "packages/*.ts",
+        ":!packages/tipos/src/mascaraSegredos.ts",
+        ":!*.test.ts",
+        ":!*.test.tsx"
+      ],
+      "mensagem": "Valor do cofre escondido à mão deixa passar o segredo em base64, hex, percent-encoding ou quando um valor começa outro. Use mascaraValores de @broto/tipos, que troca o valor e as formas codificadas.",
+      "exemplos": {
+        "casa": ["texto.split(valor).join('••••')"],
+        "naoCasa": ["mascaraValores(texto, valores)", "partes.join(', ')"]
+      }
+    },
+    {
       "id": "env-so-no-config",
       "padrao": "process\\.env",
       "arquivos": [
@@ -44,7 +61,7 @@
         ":!*.test.ts",
         ":!*.test.tsx"
       ],
-      "mensagem": "Variável de ambiente só em packages/config. Acrescente a chave ao esquema de lá e importe o valor de @broto/config.",
+      "mensagem": "Environment variables only in packages/config. Add the key to its schema and import the value from @broto/config.",
       "exemplos": {
         "casa": ["const porta = process.env.PORTA"],
         "naoCasa": ["const porta = config.porta", "const processoEnv = 1"]
@@ -54,7 +71,7 @@
       "id": "hora-no-fuso",
       "padrao": "toLocale(Time|Date)?String\\(",
       "arquivos": ["packages/motor/*.ts", "apps/server/*.ts", ":!*.test.ts"],
-      "mensagem": "Hora para gente ou agente sai no fuso do workspace: use horaNoFuso, dataHoraNoFuso, dataNoFuso ou quandoNoFuso de @broto/tipos. O servidor roda em UTC, e o agente repetia a hora errada.",
+      "mensagem": "Times shown to people or agents use the workspace time zone: use horaNoFuso, dataHoraNoFuso, dataNoFuso or quandoNoFuso from @broto/tipos. The server runs in UTC, and the agent kept repeating the wrong time.",
       "exemplos": {
         "casa": ["d.toLocaleTimeString('pt-BR')", "d.toLocaleDateString()", "d.toLocaleString()"],
         "naoCasa": ["horaNoFuso(d, fuso)", "d.toISOString()"]
@@ -64,7 +81,7 @@
       "id": "caminho-de-url-decodificado",
       "padrao": "import\\.meta\\.url\\)\\.pathname",
       "arquivos": ["*.ts", "*.tsx"],
-      "mensagem": "URL.pathname deixa o espaço como %20 e o arquivo some numa pasta como Application Support. Use fileURLToPath(new URL(..., import.meta.url)) ou import.meta.dir.",
+      "mensagem": "URL.pathname leaves the space as %20 and the file vanishes in a folder like Application Support. Use fileURLToPath(new URL(..., import.meta.url)) or import.meta.dir.",
       "exemplos": {
         "casa": ["const pasta = new URL('.', import.meta.url).pathname"],
         "naoCasa": ["const pasta = fileURLToPath(new URL('.', import.meta.url))"]
@@ -82,7 +99,7 @@
         ":!*.test.ts",
         ":!*.test.tsx"
       ],
-      "mensagem": "Cor só por token: use var(--...) vindo de packages/tokens. Falta a cor? Ela entra nos tokens, nunca solta na tela.",
+      "mensagem": "Color only through tokens: use var(--...) from packages/tokens. Missing a color? It goes into the tokens, never loose on the screen.",
       "exemplos": {
         "casa": [
           "color: #1f2937;",
@@ -97,7 +114,7 @@
       "id": "movimento-so-por-token",
       "padrao": "(^|[[:space:](,:])[0-9]*\\.?[0-9]+m?s([[:space:],;)]|$)|cubic-bezier\\(",
       "arquivos": ["apps/web/src/*.css"],
-      "mensagem": "Movimento só por token: use var(--duracao-...) e var(--curva-...) de packages/tokens. Falta uma duração ou curva? Ela entra nos tokens, e o movimento reduzido já vem junto.",
+      "mensagem": "Motion only through tokens: use var(--duracao-...) and var(--curva-...) from packages/tokens. Missing a duration or curve? It goes into the tokens, and reduced motion comes along with it.",
       "exemplos": {
         "casa": [
           "transition: opacity 0.12s ease-out;",
@@ -116,7 +133,7 @@
       "id": "controle-nativo",
       "padrao": "<select|type=\"(checkbox|radio|date|time|range|color)\"",
       "arquivos": ["apps/web/src/*.tsx"],
-      "mensagem": "Controle do navegador com a cara padrão. Use os componentes de apps/web/src/primitivas (Escolha, DataEscolha, HoraEscolha, Numero). Falta peça? Ela entra em primitivas/, nunca local na tela.",
+      "mensagem": "Browser control with the default look. Use the components in apps/web/src/primitivas (Escolha, DataEscolha, HoraEscolha, Numero). Missing a piece? It goes into primitivas/, never local to the screen.",
       "exemplos": {
         "casa": ["<select value={valor}>", "<input type=\"checkbox\" />", "<input type=\"date\" />"],
         "naoCasa": ["<Escolha valor={valor} />", "<input type=\"text\" />"]
@@ -135,7 +152,7 @@
         ":!*.test.ts",
         ":!*.test.tsx"
       ],
-      "mensagem": "Sem travessão no texto do produto (docs/marca-e-escrita.md). Troque por ponto, vírgula ou dois-pontos.",
+      "mensagem": "No em dash in product text (docs/marca-e-escrita.md). Use a period, comma or colon instead.",
       "exemplos": {
         "casa": ["texto: 'Pronto — salvo'"],
         "naoCasa": ["texto: 'Pronto, salvo'", "const resto = total - usado"]
@@ -145,7 +162,7 @@
       "id": "timer-zero",
       "padrao": "setTimeout\\([^;]*,[[:space:]]*0[[:space:]]*\\)",
       "arquivos": ["apps/*.ts", "apps/*.tsx", "packages/*.ts"],
-      "mensagem": "setTimeout com 0 esconde um problema de ordem e se espalha. Resolva a causa: o estado certo no render, um evento ou a fila do componente.",
+      "mensagem": "setTimeout with 0 hides an ordering problem and spreads. Fix the cause: the right state in render, an event or the component queue.",
       "exemplos": {
         "casa": ["setTimeout(() => foca(), 0)", "setTimeout(fn,0)"],
         "naoCasa": ["setTimeout(() => fecha(), 300)", "setTimeout(fn, 10)"]
@@ -163,7 +180,7 @@
         ":!*.test.ts",
         ":!*.test.tsx"
       ],
-      "mensagem": "console.log no código do produto. Use o log do servidor, com nível, ou tire.",
+      "mensagem": "console.log in product code. Use the server log, with a level, or remove it.",
       "exemplos": {
         "casa": ["console.log('chegou', x)"],
         "naoCasa": ["console.error('falhou')", "log.info('chegou')"]
@@ -173,7 +190,7 @@
       "id": "checagem-desligada",
       "padrao": "@ts-ignore|@ts-expect-error|biome-ignore",
       "arquivos": ["apps/*.ts", "apps/*.tsx", "packages/*.ts", ":!*.test.ts", ":!*.test.tsx"],
-      "mensagem": "Desligar o typecheck ou o lint esconde o erro para o próximo agente copiar. Corrija o tipo ou o código.",
+      "mensagem": "Turning off typecheck or lint hides the error for the next agent to copy. Fix the type or the code.",
       "exemplos": {
         "casa": ["// @ts-ignore", "// @ts-expect-error", "// biome-ignore lint/style: motivo"],
         "naoCasa": ["const x: number = 1"]
@@ -183,7 +200,7 @@
       "id": "sem-any",
       "padrao": "as any([^A-Za-z0-9_]|$)|: any([^A-Za-z0-9_]|$)",
       "arquivos": ["apps/*.ts", "apps/*.tsx", "packages/*.ts", ":!*.test.ts", ":!*.test.tsx"],
-      "mensagem": "Sem any: descreva o tipo, ou use unknown e confira antes de usar.",
+      "mensagem": "No any: describe the type, or use unknown and check before using.",
       "exemplos": {
         "casa": ["const x = y as any", "function f(a: any) {}"],
         "naoCasa": ["const x = y as unknown", "let x: anything"]
@@ -194,7 +211,7 @@
       "tipo": "arquivo",
       "padrao": "\\.md$",
       "arquivos": ["*", ":(exclude)docs/*", ":(exclude,glob)*.md", ":(exclude)*.LICENSE.md"],
-      "mensagem": "Markdown fora de docs/ vira nota que ninguém mantém. O que é regra vira checagem no broto.json; o que é decisão vira ADR em docs/adr.",
+      "mensagem": "Markdown outside docs/ becomes a note nobody maintains. What is a rule becomes a check in broto.json; what is a decision becomes an ADR in docs/adr.",
       "exemplos": {
         "casa": ["apps/web/NOTAS.md", "packages/motor/src/PLANO.md"],
         "naoCasa": ["README.md", "docs/adr/0001-x.md", "apps/web/src/a.ts", "apps/web/dist/x.LICENSE.md"]
@@ -204,7 +221,7 @@
       "id": "adr-citado-no-codigo",
       "padrao": "ADR ?0?[0-9]{3,4}",
       "arquivos": ["apps/*.ts", "apps/*.tsx", "packages/*.ts", ":!*.test.ts", ":!*.test.tsx"],
-      "mensagem": "Código não cita ADR para se justificar. O porquê fica no ADR, que aponta para o código; no código, um nome claro ou uma regra no broto.json.",
+      "mensagem": "Code does not cite an ADR to justify itself. The why stays in the ADR, which points to the code; in the code, a clear name or a rule in broto.json.",
       "exemplos": {
         "casa": ["const x = 1 // ver ADR 0087", "// ADR0123"],
         "naoCasa": ["const adr = lerAdr(87)", "ADR 12"]
@@ -214,7 +231,7 @@
       "id": "seletor-instavel",
       "padrao": "useEstado\\([^;]*[^)] \\?\\? (\\[\\]|\\{\\})\\)",
       "arquivos": ["apps/web/src/*.ts", "apps/web/src/*.tsx"],
-      "mensagem": "O seletor do useEstado devolve lista ou objeto novo a cada leitura, e a tela entra em laço infinito. Devolva o valor do estado e ponha o ?? fora: useEstado((e) => e.x) ?? [].",
+      "mensagem": "The useEstado selector returns a new list or object on every read, and the screen falls into an infinite loop. Return the state value and put the ?? outside: useEstado((e) => e.x) ?? [].",
       "exemplos": {
         "casa": ["const xs = useEstado((e) => e.lista ?? [])", "const o = useEstado((e) => e.mapa ?? {})"],
         "naoCasa": ["const xs = useEstado((e) => e.lista) ?? []"]
@@ -237,7 +254,7 @@
         "casa": ["useEffect(() => {", "React.useLayoutEffect(() => {"],
         "naoCasa": ["useCarrega(() => api.tarefas(ws), [ws])", "import { useEffect } from 'react'"]
       },
-      "mensagem": "Efeito só nos ganchos nomeados de apps/web/src/ganchos. Dado da API: useCarrega (com aviso, aCada e espera). Evento do DOM: useEvento. Avisos do workspace: useAvisos. Tempo: useDepois, useAte, useIntervalo, useRelogio. Foco, rolagem e medida: useFoco, useRolaAte, useAtributo, useAlturaDoTexto, useSegueOFim, useAoRedimensionar, useVisivel, useMidia. Estado que copia prop: useQuandoMuda, cálculo no render ou key. Endereço, ponte do app, mascote, tela remota, balão, rascunho: veja os arquivos de ganchos/. Falta gancho? Ele entra em ganchos/ com nome do que faz e teste, nunca como efeito genérico nem solto na tela. No app de celular, os ganchos ficam em apps/mobile/src/ganchos: dado do servidor, useCarrega; tempo, useIntervalo e useDepois; animação, usePulso, useMolaAte e useTransicaoAte; raiz do app, conversa e mascote, veja os arquivos de lá."
+      "mensagem": "Effects only in the named hooks of apps/web/src/ganchos. API data: useCarrega (with notice, aCada and wait). DOM event: useEvento. Workspace notices: useAvisos. Time: useDepois, useAte, useIntervalo, useRelogio. Focus, scroll and measure: useFoco, useRolaAte, useAtributo, useAlturaDoTexto, useSegueOFim, useAoRedimensionar, useVisivel, useMidia. State that copies a prop: useQuandoMuda, a computation in render or key. Address, app bridge, mascot, remote screen, balloon, draft: see the files in ganchos/. Missing a hook? It goes into ganchos/ named for what it does and with a test, never as a generic effect nor loose on the screen. In the mobile app, the hooks live in apps/mobile/src/ganchos: server data, useCarrega; time, useIntervalo and useDepois; animation, usePulso, useMolaAte and useTransicaoAte; app root, conversation and mascot, see the files there."
     },
     {
       "id": "gancho-generico-so-em-ganchos",
@@ -261,13 +278,13 @@
           "import { useCarrega } from '@/ganchos/carga'"
         ]
       },
-      "mensagem": "useSincroniza, useAoMontar, useAoDesmontar e companhia são useEffect com outro nome e vivem só dentro de apps/web/src/ganchos e apps/mobile/src/ganchos. Use um gancho nomeado pelo que faz, ou crie um em ganchos/ (com teste) que use o interno por dentro."
+      "mensagem": "useSincroniza, useAoMontar, useAoDesmontar and the like are useEffect under another name and live only inside apps/web/src/ganchos and apps/mobile/src/ganchos. Use a hook named for what it does, or create one in ganchos/ (with a test) that uses the internal one inside."
     },
     {
       "id": "rota-fora-da-pasta",
       "padrao": "(^|[^A-Za-z0-9_])(app|w)\\.(get|post|put|patch|delete|all|on)\\(([^']|'[^'*]*'|$)",
       "arquivos": ["apps/server/src/*.ts", ":!apps/server/src/rotas/*", ":!*.test.ts"],
-      "mensagem": "Rota nova do servidor vai num arquivo próprio em apps/server/src/rotas/<area>.ts, que exporta rotas(ctx), e depois bun run rotas. Não edite app.ts para isso.",
+      "mensagem": "A new server route goes in its own file at apps/server/src/rotas/<area>.ts, which exports rotas(ctx), and then bun run rotas. Do not edit app.ts for this.",
       "exemplos": {
         "casa": [
           "app.get('/x', (c) => c.json({ ok: true }))",
@@ -279,7 +296,7 @@
           "app.use('*', cabecalhos)",
           "  w.use('*', async (c, next) => {",
           "app.route('/api/w/:ws', w)",
-          "app.all('/api/*', (c) => c.json({ erro: 'Não encontrado.' }, 404))",
+          "app.all('/api/*', (c) => c.json({ erro: 'Not found.' }, 404))",
           "export function rotas(ctx: Contexto) {",
           "const valor = mapa.get(chave)",
           "snapp.get('/x')"
@@ -290,7 +307,7 @@
       "id": "todo-sem-dono",
       "padrao": "(TODO|FIXME|XXX)([^A-Za-z]|$)",
       "arquivos": ["apps/*.ts", "apps/*.tsx", "packages/*.ts"],
-      "mensagem": "TODO no código não tem dono e fica velho. Abra uma issue e tire o comentário, ou resolva agora.",
+      "mensagem": "A TODO in code has no owner and gets stale. Open an issue and remove the comment, or fix it now.",
       "exemplos": {
         "casa": ["// TODO: tirar isso", "// FIXME", "// XXX"],
         "naoCasa": ["const TODOS = []", "const todo = 1"]
@@ -310,10 +327,10 @@
         ":!*.test.ts",
         ":!*.test.tsx"
       ],
-      "mensagem": "Sem comentário no código: ele envelhece e vira justificativa para remendo. O que o nome não diz vai para um nome melhor; a regra de negócio, para docs/; a decisão, para um ADR; o que não pode quebrar, para um teste ou uma regra no broto.json.",
+      "mensagem": "No comments in code: they age and become an excuse for a patch. What the name does not say goes to a better name; business rules, to docs/; the decision, to an ADR; what must not break, to a test or a rule in broto.json.",
       "exemplos": {
         "casa": [
-          "// comentário de linha",
+          "// line comment",
           "  /** JSDoc */",
           "/* bloco */",
           "const x = 1 // no fim da linha",
@@ -336,7 +353,7 @@
         ":!*.test.ts",
         ":!*.test.tsx"
       ],
-      "mensagem": "requestAnimationFrame e requestIdleCallback fora de animação adiam o código para o próximo quadro e escondem um problema de ordem, como o setTimeout com 0. Resolva a causa: o estado certo no render, um evento, useLayoutEffect para medir ou ref de callback para focar. Animação de verdade fica no mascote.",
+      "mensagem": "requestAnimationFrame and requestIdleCallback outside animation push the code to the next frame and hide an ordering problem, like setTimeout with 0. Fix the cause: the right state in render, an event, useLayoutEffect to measure or a callback ref to focus. Real animation stays in the mascot.",
       "exemplos": {
         "casa": ["requestAnimationFrame(() => foca())", "window.requestIdleCallback(carrega)"],
         "naoCasa": ["cancelAnimationFrame(quadro)", "el.addEventListener('transitionend', fecha)"]
@@ -346,7 +363,7 @@
       "id": "alocacao-no-quadro",
       "padrao": "^[[:space:]]+.*(new [A-Z]|\\.\\.\\.|\\.(map|filter|reduce|flatMap|concat|slice|splice|split|join|keys|values|entries|from|fromEntries|assign)\\(|[^=!<>]=[[:space:]]*[[{]|return[[:space:]]+[[{]|=>[[:space:]]*\\(?[[]|=>[[:space:]]*\\(\\{|\\([[:space:]]*[[{])",
       "arquivos": ["*.quente.ts", "*.quente.tsx", ":!*.test.ts", ":!*.test.tsx"],
-      "mensagem": "Arquivo .quente.ts roda a cada quadro: nada de alocar dentro das funções (new, spread, map, filter, slice, objeto ou lista literal). O que precisa existir nasce uma vez no topo do módulo ou chega de quem chama, e o quadro só escreve nele. O que não roda a cada quadro sai para um arquivo sem o sufixo.",
+      "mensagem": "A .quente.ts file runs every frame: no allocating inside functions (new, spread, map, filter, slice, object or list literal). What must exist is born once at the top of the module or comes from the caller, and the frame only writes into it. What does not run every frame moves to a file without the suffix.",
       "exemplos": {
         "casa": [
           "  const v = new Vetor(1, 2)",
@@ -384,7 +401,7 @@
         ":!*.test.ts",
         ":!*.test.tsx"
       ],
-      "mensagem": "Arquivo com mais de 800 linhas vira colisão entre agentes e contexto desperdiçado. Não faça ele crescer: o trabalho novo vai para um arquivo próprio, do domínio dele. Arquivo grande antigo só diminui; arquivo novo nasce abaixo do limite.",
+      "mensagem": "A file over 800 lines becomes a collision between agents and wasted context. Do not let it grow: new work goes to its own file, in its own domain. An old big file only shrinks; a new file is born under the limit.",
       "exemplos": {
         "casa": [801, 1500],
         "naoCasa": [800, 12]
@@ -394,7 +411,7 @@
       "id": "temporaria-de-teste",
       "padrao": "mkdtemp(Sync)?\\(",
       "arquivos": ["*.test.ts", "*.test.tsx"],
-      "mensagem": "Pasta temporária em teste só por pastaTemporaria('prefixo-') de @broto/tipos/temporaria. Ela nasce na pasta da rodada, que o preload dos testes apaga no fim; mkdtemp solto deixava centenas de pastas no temporário do sistema a cada bun test e encheu o disco.",
+      "mensagem": "A temporary folder in a test only through pastaTemporaria('prefixo-') from @broto/tipos/temporaria. It is born in the run folder, which the test preload deletes at the end; a loose mkdtemp left hundreds of folders in the system temp on every bun test and filled the disk.",
       "exemplos": {
         "casa": [
           "const dir = mkdtempSync(join(tmpdir(), 'broto-x-'))",
@@ -408,7 +425,7 @@
       "tipo": "arquivo",
       "padrao": "^apps/web/src/(?!(casca|cliente|comum|demo|funcoes|ganchos|primitivas)/|[^/]+\\.css$|[^/]+\\.d\\.ts$|main\\.tsx$)|^apps/desktop/src/(?!(principal|preload)/)|^apps/mobile/src/(?!(app|casca|cliente|comum|funcoes|ganchos|primitivas)/)",
       "arquivos": ["apps/web/src", "apps/desktop/src", "apps/mobile/src"],
-      "mensagem": "Arquivo fora da estrutura (ADR 0157 e 0167). Na web, cada coisa mora numa pasta que diz o que ela pode fazer: funcoes/<funcao>, cliente, primitivas, comum, ganchos, casca ou demo; na raiz só main.tsx, .css e .d.ts. No app de computador, principal/<responsabilidade> ou preload. No app de celular, app/ só com as rotas finas que o expo-router pede, e o resto em funcoes/<funcao>, cliente, primitivas, comum, ganchos ou casca. Pasta nova de camada pede ADR e regra de fronteira.",
+      "mensagem": "File outside the structure (ADR 0157 and 0167). On the web, each thing lives in a folder that says what it may do: funcoes/<funcao>, cliente, primitivas, comum, ganchos, casca or demo; at the root only main.tsx, .css and .d.ts. In the desktop app, principal/<responsabilidade> or preload. In the mobile app, app/ only with the thin routes expo-router asks for, and the rest in funcoes/<funcao>, cliente, primitivas, comum, ganchos or casca. A new layer folder needs an ADR and a boundary rule.",
       "exemplos": {
         "casa": [
           "apps/web/src/telas/Caixa.tsx",
@@ -433,6 +450,25 @@
           "apps/mobile/src/funcoes/caixa/Caixa.tsx",
           "apps/mobile/src/ganchos/quadros.quente.ts",
           "apps/mobile/expo-env.d.ts"
+        ]
+      }
+    },
+    {
+      "id": "texto-solto",
+      "padrao": "[^=]>[[:space:]]*([A-Za-z]|[^ -~])[^<>{}=;()]*([a-z]|[^ -~])[[:space:]]*<|^[[:space:]]+([A-Z]|[^ -~])[^<>{}=;()\"'`$]*([a-z.!?]|[^ -~])$|(titulo|texto|rotulo|title|placeholder|aria-label|alt|dica|legenda)=[\"'][^\"']*([A-Za-z]|[^ -~]){3}",
+      "arquivos": [
+        "apps/web/src/*.tsx",
+        ":!apps/web/src/comum/i18n/*",
+        ":!apps/web/src/demo/*",
+        ":!*.test.tsx"
+      ],
+      "mensagem": "Screen text only through the catalog: add the key in apps/web/src/comum/i18n/catalogos/en/<area>.ts and in pt-BR/<area>.ts and use t('key') from useT(). No text directly in JSX.",
+      "exemplos": {
+        "casa": ["<h3>Appearance</h3>", "        Save", "<Linha titulo=\"Theme\" texto=\"x\">"],
+        "naoCasa": [
+          "<h3>{t('settings.appearance.title')}</h3>",
+          "useState<Tema>(temaSalvo())",
+          "const f = (a: number) => a < 3"
         ]
       }
     }

@@ -1,34 +1,34 @@
-# 0065. O agente diz numa linha o que vai fazer, antes de um trabalho demorado
+# 0065. The agent says in one line what it will do, before a long job
 
-- Status: aceito
-- Data: 2026-12-14
-- Relacionados: 0064 (cartão de opções)
+- Status: accepted
+- Date: 2026-12-14
+- Related: 0064 (options card)
 
-## Contexto
+## Context
 
-Entre um pedido que leva um ou dois minutos (uma pesquisa, uma página no navegador, alguns
-arquivos) e a resposta, a conversa só mostra "Pensando" e o nome do passo. Esse é o app dizendo que
-o agente trabalha, não o agente dizendo o que vai fazer. A pessoa não sabe se ele entendeu o pedido
-até a resposta chegar.
+Between a request that takes a minute or two (a search, a browser page, a few files) and the
+reply, the conversation only shows "Thinking" and the step name. That is the app saying the agent
+is working, not the agent saying what it will do. The person does not know whether it understood
+the request until the reply arrives.
 
-## Decisão
+## Decision
 
-1. **Nova ferramenta `avisar_agora({ texto })`.** Ela posta na hora, na conversa (e na thread) que
-   a execução atende, uma linha do agente dizendo o que ele vai fazer. A descrição proíbe resultado,
-   prazo, pergunta e pedido de chave, porque o resultado vai na resposta. Ela também manda não usar
-   para coisa rápida.
-2. **O que a pessoa lê (`linhaDeAgora`):**
-   - uma linha só, até 200 caracteres;
-   - sem `@`, para não acordar ninguém;
-   - uma linha com cara de chave, senha ou token é recusada inteira, não mascarada.
-3. **Uma por execução.** A segunda chamada devolve "siga com o trabalho" e não posta nada.
-4. **Só quando há alguém esperando:** a execução precisa ter conversa e uma pessoa por trás. Em
-   rotina e em pedido de outro agente, a ferramenta não posta e diz ao agente só para fazer o
-   trabalho.
-5. A linha é uma mensagem comum do agente, ligada à execução. Ela não chama outros agentes e fica
-   no histórico.
+1. **New tool `avisar_agora({ texto })`.** It posts right away, in the conversation (and thread)
+   that the run serves, a line from the agent saying what it will do. The description forbids
+   results, deadlines, questions and requests for a key, because the result goes in the reply. It
+   also says not to use it for quick things.
+2. **What the person reads (`linhaDeAgora`):**
+   - a single line, up to 200 characters;
+   - no `@`, so it does not wake anyone;
+   - a line that looks like a key, password or token is refused whole, not masked.
+3. **One per run.** The second call returns "carry on with the work" and posts nothing.
+4. **Only when someone is waiting:** the run must have a conversation and a person behind it. In a
+   routine and in a request from another agent, the tool does not post and tells the agent to just
+   do the work.
+5. The line is an ordinary agent message, tied to the run. It does not call other agents and stays
+   in the history.
 
-## Consequências
+## Consequences
 
-- Um agente que não usa a ferramenta continua mudo até a resposta, como antes.
-- Uma conversa com muito trabalho demorado ganha uma linha a mais por pedido.
+- An agent that does not use the tool stays silent until the reply, as before.
+- A conversation with a lot of long work gets one extra line per request.

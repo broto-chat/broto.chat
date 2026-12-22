@@ -2,6 +2,7 @@ import type { Sessao } from '@broto/tipos'
 import { useRef, useState } from 'react'
 import { api } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
+import { useT } from '../../comum/i18n'
 import { useCarrega } from '../../ganchos/carga'
 import { useIntervalo } from '../../ganchos/tempo'
 import { Botao, Etiqueta, Interruptor, quando } from '../../primitivas/base'
@@ -27,6 +28,7 @@ function CampoCodigo({
   muda: (v: string) => void
   ref?: React.Ref<HTMLInputElement>
 }) {
+  const { t } = useT()
   return (
     <input
       ref={ref}
@@ -34,8 +36,8 @@ function CampoCodigo({
       autoComplete="one-time-code"
       value={valor}
       onChange={(e) => muda(e.target.value.replace(/\D/g, '').slice(0, 6))}
-      placeholder="Código do app"
-      aria-label="Código do app autenticador"
+      placeholder={t('settings.security.code.placeholder')}
+      aria-label={t('settings.security.code.label')}
       className="campo-codigo"
     />
   )
@@ -66,13 +68,17 @@ function useEspera() {
   return { resta, livre, comeca }
 }
 
-const FimDaEspera = ({ livre }: { livre: boolean }) => (
-  <span className="so-leitor" aria-live="polite">
-    {livre ? 'Pode tentar de novo.' : ''}
-  </span>
-)
+function FimDaEspera({ livre }: { livre: boolean }) {
+  const { t } = useT()
+  return (
+    <span className="so-leitor" aria-live="polite">
+      {livre ? t('settings.security.canRetry') : ''}
+    </span>
+  )
+}
 
 export function Senha({ aoTrocar }: { aoTrocar: () => void }) {
+  const { t } = useT()
   const doisFatores = useEstado((e) => Boolean(e.conta?.pessoa?.doisFatores))
   const [aberta, setAberta] = useState(false)
   const [atual, setAtual] = useState('')
@@ -101,9 +107,9 @@ export function Senha({ aoTrocar }: { aoTrocar: () => void }) {
   const pronto = atual && nova.length >= 8 && (!doisFatores || codigo.length === 6)
   return (
     <section className="grupo-ajustes">
-      <h3>Segurança</h3>
+      <h3>{t('settings.security.title')}</h3>
       <div className="lista-ajustes">
-        <Linha titulo="Senha" texto="Trocar a senha fecha as suas outras sessões no navegador.">
+        <Linha titulo={t('settings.security.password.title')} texto={t('settings.security.password.hint')}>
           {!aberta && (
             <Botao
               pequeno
@@ -113,7 +119,7 @@ export function Senha({ aoTrocar }: { aoTrocar: () => void }) {
                 setAberta(true)
               }}
             >
-              Trocar
+              {t('settings.security.change')}
             </Botao>
           )}
         </Linha>
@@ -149,16 +155,16 @@ export function Senha({ aoTrocar }: { aoTrocar: () => void }) {
               autoComplete="current-password"
               value={atual}
               onChange={(e) => setAtual(e.target.value)}
-              placeholder="Senha atual"
-              aria-label="Senha atual"
+              placeholder={t('settings.security.password.current')}
+              aria-label={t('settings.security.password.current')}
             />
             <input
               type="password"
               autoComplete="new-password"
               value={nova}
               onChange={(e) => setNova(e.target.value)}
-              placeholder="Nova senha (8 ou mais)"
-              aria-label="Nova senha"
+              placeholder={t('settings.security.password.new')}
+              aria-label={t('settings.security.password.newLabel')}
               minLength={8}
             />
             {doisFatores && <CampoCodigo ref={refCodigo} valor={codigo} muda={setCodigo} />}
@@ -175,10 +181,12 @@ export function Senha({ aoTrocar }: { aoTrocar: () => void }) {
               </div>
             )}
             <Botao pequeno tipo="principal" type="submit" disabled={!pronto || enviando || espera.resta > 0}>
-              {espera.resta > 0 ? `Tente em ${relogio(espera.resta)}` : 'Salvar'}
+              {espera.resta > 0
+                ? t('settings.security.tryIn', { tempo: relogio(espera.resta) })
+                : t('settings.security.save')}
             </Botao>
             <Botao pequeno tipo="fantasma" onClick={fecha}>
-              Cancelar
+              {t('settings.security.cancel')}
             </Botao>
             <FimDaEspera livre={espera.livre} />
           </form>
@@ -194,6 +202,7 @@ export function Senha({ aoTrocar }: { aoTrocar: () => void }) {
 }
 
 export function DoisFatores() {
+  const { t } = useT()
   const pessoa = useEstado((e) => e.conta?.pessoa)
   const [novo, setNovo] = useState<{ segredo: string; link: string } | null>(null)
   const [codigo, setCodigo] = useState('')
@@ -216,17 +225,13 @@ export function DoisFatores() {
     <section className="grupo-ajustes">
       <div className="lista-ajustes">
         <Linha
-          titulo="Verificação em duas etapas"
-          texto={
-            ligado
-              ? 'Ligada: ao entrar, além da senha, você digita o código do app autenticador.'
-              : 'Além da senha, um código do app autenticador (Google Authenticator, 1Password, Authy…).'
-          }
+          titulo={t('settings.security.twoStep.title')}
+          texto={ligado ? t('settings.security.twoStep.on') : t('settings.security.twoStep.off')}
         >
           {ligado
             ? !desligando && (
                 <Botao pequeno tipo="fantasma" onClick={() => setDesligando(true)}>
-                  Desligar
+                  {t('settings.security.turnOff')}
                 </Botao>
               )
             : !novo && (
@@ -239,7 +244,7 @@ export function DoisFatores() {
                     setNovo(await api.iniciaDoisFatores())
                   }}
                 >
-                  Ligar
+                  {t('settings.security.turnOn')}
                 </Botao>
               )}
         </Linha>
@@ -260,21 +265,21 @@ export function DoisFatores() {
           >
             <ol>
               <li>
-                No app autenticador, adicione uma conta com esta chave:{' '}
+                {t('settings.security.twoStep.add')}{' '}
                 <code className="segredo-totp">{novo.segredo.replace(/(.{4})/g, '$1 ').trim()}</code>{' '}
                 <a href={novo.link} className="link-botao pequeno">
-                  abrir no app
+                  {t('settings.security.twoStep.open')}
                 </a>
               </li>
-              <li>Digite o código de 6 números que aparecer:</li>
+              <li>{t('settings.security.twoStep.type')}</li>
             </ol>
             <span className="linha">
               <CampoCodigo valor={codigo} muda={setCodigo} />
               <Botao pequeno tipo="principal" type="submit" disabled={codigo.length !== 6}>
-                Confirmar
+                {t('settings.security.confirm')}
               </Botao>
               <Botao pequeno tipo="fantasma" onClick={() => setNovo(null)}>
-                Cancelar
+                {t('settings.security.cancel')}
               </Botao>
             </span>
           </form>
@@ -306,8 +311,8 @@ export function DoisFatores() {
               autoComplete="current-password"
               value={senha}
               onChange={(e) => setSenha(e.target.value)}
-              placeholder="Sua senha, para confirmar"
-              aria-label="Sua senha"
+              placeholder={t('settings.security.password.confirm')}
+              aria-label={t('settings.security.password.yours')}
             />
             <CampoCodigo ref={refCodigo} valor={codigoOff} muda={setCodigoOff} />
             <Botao
@@ -316,10 +321,12 @@ export function DoisFatores() {
               type="submit"
               disabled={!senha || codigoOff.length !== 6 || enviando || espera.resta > 0}
             >
-              {espera.resta > 0 ? `Tente em ${relogio(espera.resta)}` : 'Desligar'}
+              {espera.resta > 0
+                ? t('settings.security.tryIn', { tempo: relogio(espera.resta) })
+                : t('settings.security.turnOff')}
             </Botao>
             <Botao pequeno tipo="fantasma" onClick={fechaDesligar}>
-              Cancelar
+              {t('settings.security.cancel')}
             </Botao>
             <FimDaEspera livre={espera.livre} />
           </form>
@@ -335,6 +342,7 @@ export function DoisFatores() {
 }
 
 export function Sessoes() {
+  const { t } = useT()
   const [lista, setLista] = useState<Sessao[] | null>(null)
   const [nomeToken, setNomeToken] = useState('')
   const [token, setToken] = useState<string | null>(null)
@@ -346,22 +354,27 @@ export function Sessoes() {
       .then(setLista)
       .catch(() => setLista([]))
   useCarrega(carrega, [])
-  const navegadores = lista?.filter((s) => s.tipo === 'navegador') ?? []
+  const navegadores = lista?.filter((s) => s.tipo === 'browser') ?? []
   const tokens = lista?.filter((s) => s.tipo === 'token') ?? []
   const linha = (s: Sessao) => (
     <div key={s.id} className="linha-ajuste">
       <Icone nome={s.tipo === 'token' ? 'terminal' : 'computador'} tamanho={18} />
       <div className="item-textos">
         <span className="item-nome">
-          {s.nome || (s.tipo === 'token' ? 'Token' : 'Navegador')}
+          {s.nome ||
+            (s.tipo === 'token'
+              ? t('settings.security.session.token')
+              : t('settings.security.session.browser'))}
           {s.atual && (
             <Etiqueta papel="pronto" icone="ok">
-              esta
+              {t('settings.security.session.this')}
             </Etiqueta>
           )}
         </span>
         <span className="item-sub">
-          {s.usadoEm ? `usado ${quando(s.usadoEm)}` : 'nunca usado'} · criado {quando(s.criadoEm)}
+          {s.usadoEm
+            ? t('settings.security.session.used', { quando: quando(s.usadoEm), criado: quando(s.criadoEm) })
+            : t('settings.security.session.never', { criado: quando(s.criadoEm) })}
         </span>
       </div>
       {!s.atual && (
@@ -373,7 +386,7 @@ export function Sessoes() {
             carrega()
           }}
         >
-          {s.tipo === 'token' ? 'Apagar' : 'Sair dela'}
+          {s.tipo === 'token' ? t('settings.security.session.delete') : t('settings.security.session.leave')}
         </Botao>
       )}
     </div>
@@ -383,14 +396,17 @@ export function Sessoes() {
       <IrParaOCelular />
       <Aparencia />
       <section className="grupo-ajustes">
-        <h3>Sessões abertas</h3>
+        <h3>{t('settings.security.open')}</h3>
         <div className="lista-ajustes">{navegadores.map(linha)}</div>
       </section>
       <section className="grupo-ajustes">
-        <h3>Tokens para o CLI e scripts</h3>
+        <h3>{t('settings.security.tokens.title')}</h3>
         <p className="discreto pequeno">
-          Use com <code>broto</code> ou em qualquer pedido: <code>Authorization: Bearer brt_…</code>. Cada
-          token vale até você apagar.
+          {t('settings.security.tokens.use')}
+          <code>broto</code>
+          {t('settings.security.tokens.or')}
+          <code>Authorization: Bearer brt_…</code>
+          {t('settings.security.tokens.valid')}
         </p>
         <div className="lista-ajustes">
           {tokens.map(linha)}
@@ -409,25 +425,22 @@ export function Sessoes() {
             <input
               value={nomeToken}
               onChange={(e) => setNomeToken(e.target.value)}
-              placeholder="Nome do token (ex.: notebook)"
-              aria-label="Nome do token"
+              placeholder={t('settings.security.tokens.placeholder')}
+              aria-label={t('settings.security.tokens.label')}
               maxLength={80}
             />
             <Botao pequeno tipo="secundario" icone="mais" type="submit" disabled={!nomeToken.trim()}>
-              Criar token
+              {t('settings.security.tokens.create')}
             </Botao>
           </form>
         </div>
         {token && (
           <output className="token-novo">
-            <p>Copie agora: este token não aparece de novo.</p>
+            <p>{t('settings.security.tokens.copyNow')}</p>
             {urlInsegura && (
               <div className="aviso-url">
-                <strong>Este endereço não é seguro</strong>
-                <span>
-                  O token viaja sem criptografia por HTTP. Use HTTPS (funnel ou um domínio) antes de usar o
-                  token fora desta rede.
-                </span>
+                <strong>{t('settings.security.tokens.insecure')}</strong>
+                <span>{t('settings.security.tokens.insecureHint')}</span>
               </div>
             )}
             <code>{token}</code>
@@ -442,7 +455,7 @@ export function Sessoes() {
                 })
               }}
             >
-              {copiado ? 'Copiado' : 'Copiar'}
+              {copiado ? t('settings.security.copied') : t('settings.security.copy')}
             </Botao>
           </output>
         )}

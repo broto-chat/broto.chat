@@ -66,16 +66,16 @@ const para = () => enviados.map((e) => e.para).sort()
 test('e-mail de falha e de entrega só para quem vê o agente e a conversa (#698)', async () => {
   const ana = navegador()
   const bia = navegador()
-  const cad = await ana('POST', '/api/conta/cadastro', {
+  const cad = await ana('POST', '/api/account/signup', {
     nome: 'Ana',
     email: 'ana@acme.com',
     senha: '12345678',
   })
   const ws: string = cad.dados.workspaces[0].id
   const anaId: string = cad.dados.pessoa.id
-  const cv = await ana('POST', `/api/w/${ws}/convites`, { email: 'bia@acme.com' })
+  const cv = await ana('POST', `/api/w/${ws}/invites`, { email: 'bia@acme.com' })
   const biaId: string = (
-    await bia('POST', '/api/conta/cadastro', {
+    await bia('POST', '/api/account/signup', {
       nome: 'Bia',
       email: 'bia@acme.com',
       senha: '12345678',
@@ -113,7 +113,7 @@ test('e-mail de falha e de entrega só para quem vê o agente e a conversa (#698
     pedido: 'p',
     titulo: 't',
   })
-  const falha = banco.atualizaExecucao(ex.id, { estado: 'falhou', erro: 'ERRO-DA-DM' })
+  const falha = banco.atualizaExecucao(ex.id, { estado: 'failed', erro: 'ERRO-DA-DM' })
   if (!falha) throw new Error('sem execução')
   enviados.length = 0
   app.avisa(ws, { tipo: 'execucao', execucao: falha })
@@ -121,7 +121,7 @@ test('e-mail de falha e de entrega só para quem vê o agente e a conversa (#698
 
   // a mesma falha sem conversa (rotina) vai para as duas
   const ex2 = banco.criaExecucao({ workspaceId: ws, agenteId: max.id, pedido: 'p', titulo: 't' })
-  const falha2 = banco.atualizaExecucao(ex2.id, { estado: 'falhou', erro: 'x' })
+  const falha2 = banco.atualizaExecucao(ex2.id, { estado: 'failed', erro: 'x' })
   if (!falha2) throw new Error('sem execução')
   enviados.length = 0
   app.avisa(ws, { tipo: 'execucao', execucao: falha2 })
@@ -130,7 +130,7 @@ test('e-mail de falha e de entrega só para quem vê o agente e a conversa (#698
   // 2. a Bia passa a ver só o que é dela: Otto (setor Financeiro) fica de fora
   banco.mudaVisaoDoMembro(ws, biaId, { escopo: 'proprio' })
   const ex3 = banco.criaExecucao({ workspaceId: ws, agenteId: otto.id, pedido: 'p', titulo: 't' })
-  const falha3 = banco.atualizaExecucao(ex3.id, { estado: 'falhou', erro: 'ERRO-DO-SETOR' })
+  const falha3 = banco.atualizaExecucao(ex3.id, { estado: 'failed', erro: 'ERRO-DO-SETOR' })
   if (!falha3) throw new Error('sem execução')
   enviados.length = 0
   app.avisa(ws, { tipo: 'execucao', execucao: falha3 })

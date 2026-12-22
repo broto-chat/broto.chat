@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test'
-import { api, ErroApi, erroDaDecisao, FALHA_DECISAO } from './api'
+import '../comum/i18n'
+import { api, ErroApi, erroDaDecisao } from './api'
 
 const fetchOriginal = globalThis.fetch
 afterEach(() => {
@@ -19,24 +20,24 @@ function fetchFalso(status = 200, resposta: unknown = { id: 'ap1' }) {
 describe('api.decide (#560)', () => {
   test('manda a versão do pedido que a pessoa viu', async () => {
     const corpos = fetchFalso()
-    await api.decide('ws1', 'ap1', 'aprovada', false, { metodo: 'toque' }, 'abcdef0123456789')
+    await api.decide('ws1', 'ap1', 'approved', false, { metodo: 'tap' }, 'abcdef0123456789')
     expect(corpos[0]).toEqual({
-      decisao: 'aprovada',
+      decisao: 'approved',
       sempre: false,
-      metodo: 'toque',
+      metodo: 'tap',
       versao: 'abcdef0123456789',
     })
   })
 
   test('sem versão, o corpo fica como antes', async () => {
     const corpos = fetchFalso()
-    await api.decide('ws1', 'ap1', 'recusada')
-    expect(corpos[0]).toEqual({ decisao: 'recusada', sempre: false })
+    await api.decide('ws1', 'ap1', 'declined')
+    expect(corpos[0]).toEqual({ decisao: 'declined', sempre: false })
   })
 
   test('pedido que mudou vira ErroApi 409 com o texto do servidor', async () => {
     fetchFalso(409, { erro: 'Esse pedido mudou. Abra de novo para decidir.' })
-    const e = await api.decide('ws1', 'ap1', 'aprovada', false, undefined, '0000000000000000').catch((x) => x)
+    const e = await api.decide('ws1', 'ap1', 'approved', false, undefined, '0000000000000000').catch((x) => x)
     expect(e).toBeInstanceOf(ErroApi)
     expect(e.status).toBe(409)
     expect(e.message).toBe('Esse pedido mudou. Abra de novo para decidir.')
@@ -48,7 +49,7 @@ describe('api.guardaSegredo (#560)', () => {
     const corpos = fetchFalso()
     await api.guardaSegredo('ws1', 'ap1', 'segredo', 'ana', 'abcdef0123456789')
     expect(corpos[0]).toEqual({
-      decisao: 'aprovada',
+      decisao: 'approved',
       valor: 'segredo',
       usuario: 'ana',
       versao: 'abcdef0123456789',
@@ -58,7 +59,7 @@ describe('api.guardaSegredo (#560)', () => {
   test('sem versão, o corpo fica como antes', async () => {
     const corpos = fetchFalso()
     await api.guardaSegredo('ws1', 'ap1', 'segredo')
-    expect(corpos[0]).toEqual({ decisao: 'aprovada', valor: 'segredo' })
+    expect(corpos[0]).toEqual({ decisao: 'approved', valor: 'segredo' })
   })
 })
 
@@ -72,7 +73,9 @@ describe('erro ao decidir uma aprovação (#557)', () => {
 
   test('outro erro: não recarrega e usa o texto padrão', () => {
     let recarregou = 0
-    expect(erroDaDecisao(new ErroApi(500, 'x'), () => recarregou++)).toBe(FALHA_DECISAO)
+    expect(erroDaDecisao(new ErroApi(500, 'x'), () => recarregou++)).toBe(
+      "Couldn't record your decision. Try again.",
+    )
     expect(erroDaDecisao(new Error('rede'), () => recarregou++, 'rede')).toBe('rede')
     expect(recarregou).toBe(0)
   })

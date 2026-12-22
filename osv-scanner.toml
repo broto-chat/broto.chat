@@ -1,27 +1,27 @@
-# Vulnerabilidades conhecidas que não alcançam o broto.chat, com motivo e prazo (ADR 0168).
-# Vencido o prazo, o Scorecard e o osv-scanner voltam a acusar e a decisão é revista.
+# Known vulnerabilities that do not reach broto.chat, with reason and deadline (ADR 0168).
+# Once the deadline passes, Scorecard and osv-scanner flag them again and the decision is reviewed.
 
 [[IgnoredVulns]]
 id = "GHSA-2xp8-p559-r942"
 ignoreUntil = 2027-03-17
-reason = "css-what 6 vem do react-native-svg (app de celular), que só o chama no SvgXml e no SvgCss, e o app não usa nenhum dos dois. A correção está no 8, só ESM, que o css-select 5 não carrega."
+reason = "css-what 6 comes from react-native-svg (mobile app), which only calls it in SvgXml and SvgCss, and the app uses neither. The fix is in 8, ESM only, which css-select 5 does not load."
 
 [[IgnoredVulns]]
 id = "GHSA-4x64-245j-54h4"
 ignoreUntil = 2027-03-17
-reason = "css-what 6 vem do react-native-svg (app de celular), que só o chama no SvgXml e no SvgCss, e o app não usa nenhum dos dois. A correção está no 8, só ESM, que o css-select 5 não carrega."
+reason = "css-what 6 comes from react-native-svg (mobile app), which only calls it in SvgXml and SvgCss, and the app uses neither. The fix is in 8, ESM only, which css-select 5 does not load."
 
 [[IgnoredVulns]]
 id = "GHSA-9j36-46c5-8qff"
 ignoreUntil = 2027-03-17
-reason = "css-what 6 vem do react-native-svg (app de celular), que só o chama no SvgXml e no SvgCss, e o app não usa nenhum dos dois. A correção está no 8, só ESM, que o css-select 5 não carrega."
+reason = "css-what 6 comes from react-native-svg (mobile app), which only calls it in SvgXml and SvgCss, and the app uses neither. The fix is in 8, ESM only, which css-select 5 does not load."
 
 [[IgnoredVulns]]
 id = "GHSA-c859-jr93-m5j4"
 ignoreUntil = 2027-03-17
-reason = "minimatch 10 vem do @expo/fingerprint, que roda só na compilação do app de celular, com padrões nossos. A correção está no 11, fora da faixa que o pacote aceita."
+reason = "minimatch 10 comes from @expo/fingerprint, which runs only when building the mobile app, with our own patterns. The fix is in 11, outside the range the package accepts."
 
 [[IgnoredVulns]]
 id = "GHSA-g3hv-75wg-m249"
 ignoreUntil = 2027-03-17
-reason = "minimatch 10 vem do @expo/fingerprint, que roda só na compilação do app de celular, com padrões nossos. A correção está no 11, fora da faixa que o pacote aceita."
+reason = "minimatch 10 comes from @expo/fingerprint, which runs only when building the mobile app, with our own patterns. The fix is in 11, outside the range the package accepts."

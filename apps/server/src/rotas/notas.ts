@@ -1,6 +1,7 @@
 import { VERSAO } from '@broto/config'
 import { pessoaDoPedido } from '../auth'
 import type { Contexto } from '../http/contexto'
+import { tr } from '../http/idioma'
 import { ErroPedido } from '../http/pedido'
 import { notasDaVersao, notasDesde } from '../notasVersao'
 import { comparaVersao } from '../saude'
@@ -8,11 +9,11 @@ import { comparaVersao } from '../saude'
 export function rotas({ app, db }: Contexto) {
   const eu = (c: Parameters<typeof pessoaDoPedido>[0]) => {
     const p = pessoaDoPedido(c, db)
-    if (!p) throw new ErroPedido(401, 'Entre na sua conta.')
+    if (!p) throw new ErroPedido(401, 'Sign in to your account.')
     return p
   }
 
-  app.get('/api/conta/notas-versao', (c) => {
+  app.get('/api/account/release-notes', (c) => {
     const p = eu(c)
     const vistas = db.notasVistas(p.id)
     const vista =
@@ -20,16 +21,18 @@ export function rotas({ app, db }: Contexto) {
         .filter((v) => comparaVersao(v, VERSAO) < 0)
         .sort(comparaVersao)
         .at(-1) ?? null
+    const desde = notasDesde(vista, VERSAO)
     return c.json({
       versao: VERSAO,
       desde: vista,
-      notas: notasDaVersao(VERSAO),
-      ...notasDesde(vista, VERSAO),
+      notas: notasDaVersao(VERSAO).map((n) => tr(c, n)),
+      ...desde,
+      versoes: desde.versoes.map((v) => ({ ...v, notas: v.notas.map((n) => tr(c, n)) })),
       visto: vistas.includes(VERSAO),
     })
   })
 
-  app.post('/api/conta/notas-versao/visto', (c) => {
+  app.post('/api/account/release-notes/viewed', (c) => {
     db.marcaNotaVista(eu(c).id, VERSAO)
     return c.json({ ok: true })
   })

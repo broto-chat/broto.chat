@@ -31,13 +31,13 @@ describe('quando travar', () => {
   })
 
   test('travado, passa ler, apagar, entrar, sair e liberar espaço; o resto que grava, não', () => {
-    expect(passaTravado('GET', '/api/w/x/conversas')).toBe(true)
-    expect(passaTravado('DELETE', '/api/w/x/entregas/1')).toBe(true)
-    expect(passaTravado('POST', '/api/conta/entrar')).toBe(true)
-    expect(passaTravado('POST', '/api/conta/sair')).toBe(true)
-    expect(passaTravado('POST', '/api/servidor/disco/copias-antigas')).toBe(true)
-    expect(passaTravado('POST', '/api/w/x/conversas/c/mensagens')).toBe(false)
-    expect(passaTravado('PATCH', '/api/w/x/tarefas/t')).toBe(false)
+    expect(passaTravado('GET', '/api/w/x/conversations')).toBe(true)
+    expect(passaTravado('DELETE', '/api/w/x/deliveries/1')).toBe(true)
+    expect(passaTravado('POST', '/api/account/sign-in')).toBe(true)
+    expect(passaTravado('POST', '/api/account/sign-out')).toBe(true)
+    expect(passaTravado('POST', '/api/server/disk/old-backups')).toBe(true)
+    expect(passaTravado('POST', '/api/w/x/conversations/c/messages')).toBe(false)
+    expect(passaTravado('PATCH', '/api/w/x/tasks/t')).toBe(false)
     expect(passaTravado('PUT', '/api/w/x/ajustes')).toBe(false)
   })
 
@@ -98,7 +98,7 @@ describe('o servidor com o disco quase cheio', () => {
   })
 
   test('trava: o motor para, o que grava volta 507 com o motivo, ler continua e o health diz', async () => {
-    const r = await pede('POST', '/api/conta/cadastro', {
+    const r = await pede('POST', '/api/account/signup', {
       nome: 'Ana',
       email: 'ana@ex.com',
       senha: '12345678',
@@ -109,16 +109,16 @@ describe('o servidor com o disco quase cheio', () => {
     expect(app.travaDeDisco.confere()).toBe(true)
     expect(app.motor.travado).not.toBeNull()
 
-    const grava = await pede('POST', `/api/w/${ws}/tarefas`, { titulo: 'nova' })
+    const grava = await pede('POST', `/api/w/${ws}/tasks`, { titulo: 'nova' })
     expect(grava.status).toBe(507)
     expect(grava.dados.codigo).toBe('disco_cheio')
     expect(grava.dados.erro).toContain('quase cheio')
     expect(grava.dados.disco.travado).toBe(true)
 
-    expect((await pede('GET', `/api/w/${ws}/tarefas`)).status).toBe(200)
+    expect((await pede('GET', `/api/w/${ws}/tasks`)).status).toBe(200)
     expect((await pede('GET', '/api/health')).dados.disco).toEqual({ travado: true })
     // o porquê fica no registro do workspace
-    const eventos = (await pede('GET', `/api/w/${ws}/auditoria`)).dados
+    const eventos = (await pede('GET', `/api/w/${ws}/audit`)).dados
     expect(JSON.stringify(eventos)).toContain('servidor.disco_travado')
   })
 
@@ -142,7 +142,7 @@ describe('o servidor sem a leitura de disco', () => {
     })
     expect(app.travaDeDisco.confere()).toBe(false)
     expect(app.travaDeDisco.estado.livre).toBeNull()
-    const r = await app.app.request('/api/conta/cadastro', {
+    const r = await app.app.request('/api/account/signup', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ nome: 'Bia', email: 'bia@ex.com', senha: '12345678' }),

@@ -1,12 +1,12 @@
-// Protocolo da ponte com o app (ADR 0039): um JSON por linha, com a versão primeiro,
-// `{"v":1,"tipo":...}`. O mesmo protocolo está em TypeScript (packages/tipos/src/notch.ts); os
-// dois lados leem os exemplos de protocolo/v1.json nos testes.
+// Bridge protocol with the app (ADR 0039): one JSON per line, with the version first,
+// `{"v":1,"tipo":...}`. The same protocol exists in TypeScript (packages/tipos/src/notch.ts); both
+// sides read the protocol examples from protocolo/v1.json in the tests.
 
 import Foundation
 
 public let versaoNotch = 1
 
-/// Linha maior que isso é recusada sem ler (em unidades UTF-16, como no app).
+/// A line longer than this is refused without reading (in UTF-16 units, as in the app).
 public let linhaMaxNotch = 64 * 1024
 
 public enum LimitesNotch {
@@ -17,22 +17,22 @@ public enum LimitesNotch {
   public static let time = 32
   public static let pedidos = 50
   public static let execucoes = 20
-  /// pergunta no notch: até 6 opções, cada uma numa pílula
+  /// question in the notch: up to 6 options, each in a pill
   public static let opcoes = 6
   public static let opcao = 80
-  /// o que a pessoa escreve para o braço direito e a resposta curta dele
+  /// what the person writes to the right arm and its short answer
   public static let falar = 1000
   public static let fala = 600
   public static let n = 1_000_000
-  /// as últimas falas da reunião que o notch mostra
+  /// the latest lines of the meeting the notch shows
   public static let falasReuniao = 3
-  /// a reunião mais longa que o notch conta, em segundos (um dia)
+  /// the longest meeting the notch counts, in seconds (one day)
   public static let decorrido = 86_400
-  /// o volume da gravação, de 0 a 10
+  /// the recording volume, from 0 to 10
   public static let nivel = 10
 }
 
-/// A reunião que o app está gravando. O áudio e o texto inteiro ficam no app.
+/// The meeting the app is recording. The audio and the full text stay in the app.
 public enum EstadoReuniao: String, Equatable { case gravando, terminando, escrevendo }
 
 public struct FalaReuniao: Equatable {
@@ -49,7 +49,7 @@ public struct Reuniao: Equatable {
   public let titulo: String
   public let decorrido: Int
   public let nivel: Int
-  /// se o som da chamada está chegando
+  /// whether the call sound is arriving
   public let chamada: Bool
   public let falas: [FalaReuniao]
   public init(estado: EstadoReuniao, titulo: String, decorrido: Int, nivel: Int, chamada: Bool, falas: [FalaReuniao]) {
@@ -62,11 +62,11 @@ public struct Reuniao: Equatable {
   }
 }
 
-/// Um convite para gravar: reunião da agenda que vai começar, ou chamada que o Mac notou.
-/// `fim`: gravando, a chamada parece ter acabado; o notch pergunta se para.
+/// An invite to record: a meeting from the calendar about to start, or a call the Mac noticed.
+/// `fim`: recording, the call seems to have ended; the notch asks whether to stop.
 public enum MotivoConvite: String, Equatable { case agenda, chamada, fim }
 
-/// Um app usando o microfone agora (sem o próprio broto).
+/// An app using the microphone now (not counting broto itself).
 public struct AppMicrofone: Equatable {
   public let id: String
   public let nome: String
@@ -82,7 +82,7 @@ public struct Convite: Equatable {
   public let titulo: String
   public let detalhe: String?
   public let link: Bool
-  /// o app da chamada notada: dá para não perguntar mais por ele
+  /// the app of the noticed call: it is possible to stop asking about it
   public let app: String?
   public init(id: String, motivo: MotivoConvite, titulo: String, detalhe: String?, link: Bool, app: String? = nil) {
     self.id = id
@@ -98,54 +98,54 @@ public enum EstadoBroto: String, Equatable { case trabalhando, esperando, dormin
 public enum Risco: String, Equatable { case baixo, medio, alto }
 public enum TipoReacao: String, Equatable { case pedido, entrega, falha }
 public enum NivelReacoes: String, Equatable { case todas, poucas, nenhuma }
-/// O que o pedido pede. Sem o campo, aprovação.
+/// What the request asks for. Without the field, approval.
 public enum TipoPedido: String, Equatable { case aprovacao, pergunta, abrir }
-/// Onde está o que a pessoa escreveu para o braço direito.
+/// Where what the person wrote to the right arm goes.
 public enum EstadoFala: String, Equatable { case enviando, respondeu, recusada, erro }
 public enum MotivoErro: String, Equatable { case versaoDesconhecida = "versao_desconhecida", invalida, longa }
 
-/// As cores do Broto que o notch conhece (as de `CORES_BROTO`, em packages/tipos).
+/// The Broto colors the notch knows (the ones in `CORES_BROTO`, in packages/tipos).
 public let coresDoAgente: Set<String> = ["ouro", "orange", "rose", "violet", "bleu", "turquoise", "vert", "ambre", "rouge", "brun", "gris", "creme", "encre"]
 
 public struct Agente: Equatable {
   public let id: String
   public let nome: String
   public let estado: EstadoBroto
-  /// cor do Broto do agente (uma das oito), quando vem
+  /// the agent's Broto color (one of the eight), when it comes
   public var cor: String? = nil
 }
 
 public struct Pedido: Equatable {
   public let id: String
-  /// a versão do pedido que o notch mostra: volta no permitir e no recusar (#557)
+  /// the version of the request the notch shows: comes back in allow and refuse (#557)
   public let versao: String
   public let agente: String
-  /// o mesmo texto do cartão no app
+  /// the same text as the card in the app
   public let texto: String
-  /// risco alto não se aprova no notch: só abre o app
+  /// high risk is not approved in the notch: it only opens the app
   public let risco: Risco
   public var tipo: TipoPedido = .aprovacao
-  /// só na pergunta: as opções, na ordem do cartão
+  /// only on the question: the options, in the card's order
   public var opcoes: [String] = []
-  /// a cor do Broto de quem pede
+  /// the Broto color of whoever asks
   public var cor: String? = nil
 }
 
-/// O braço direito: o único Broto do notch.
+/// The right arm: the only Broto in the notch.
 public struct Braco: Equatable {
   public let nome: String
   public var cor: String? = nil
-  /// quantos do time trabalham agora
+  /// how many of the team are working now
   public let trabalhando: Int
 }
 
-/// O que o servidor fez com a decisão que saiu do notch (#504).
+/// What the server did with the decision that left the notch (#504).
 public enum ResultadoDecisao: String, Equatable {
-  /// decidido: o pedido sai da lista na próxima `pedidos`
+  /// decided: the request leaves the list in the next `pedidos`
   case feita
-  /// 409: o pedido mudou ou já foi decidido em outro lugar; a lista nova vem em seguida
+  /// 409: the request changed or was already decided elsewhere; the new list follows
   case mudou
-  /// o servidor recusou (sessão, permissão) ou não respondeu; o app abre no pedido
+  /// the server refused (session, permission) or did not answer; the app opens on the request
   case erro
 }
 
@@ -155,51 +155,51 @@ public struct Execucao: Equatable {
   public let passo: String
 }
 
-/// App → ajudante.
+/// App → helper.
 public enum Entrada: Equatable {
   case estado(time: [Agente], pedeVoce: Int)
   case pedidos([Pedido])
   case execucoes([Execucao])
   case reacao(agente: String, reacao: TipoReacao, texto: String)
-  /// a resposta do servidor a um permitir ou recusar: libera o botão do pedido
+  /// the server's answer to an allow or refuse: frees the request's button
   case decisao(id: String, resultado: ResultadoDecisao)
-  /// o Broto da pessoa (#788): os olhos seguem o mouse? quanto ele reage?
-  case prefs(olhosSeguem: Bool, reacoes: NivelReacoes, escala: Double)
-  /// quem é o braço direito e quantos trabalham
+  /// the person's Broto (#788): do the eyes follow the mouse? how much does it react?
+  case prefs(olhosSeguem: Bool, reacoes: NivelReacoes, escala: Double, idioma: String)
+  /// who the right arm is and how many are working
   case braco(Braco)
-  /// o que houve com o que a pessoa escreveu; o texto só vem com a resposta
+  /// what happened to what the person wrote; the text only comes with the answer
   case fala(n: Int, estado: EstadoFala, texto: String?)
-  /// em quais telas o notch aparece (o número de cada tela no sistema); nil: em todas
+  /// which screens the notch shows on (each screen's number in the system); nil: all of them
   case telas([Int]?)
-  /// o braço direito mudou (outro workspace ou outro agente): a conversa era com o de antes
+  /// the right arm changed (another workspace or another agent): the chat was with the previous one
   case esquecer
-  /// a reunião gravando agora; nil, nenhuma
+  /// the meeting recording now; nil, none
   case reuniao(Reuniao?)
-  /// o convite para gravar; nil, nenhum
+  /// the invite to record; nil, none
   case convite(Convite?)
   case encerrar
 }
 
-/// Ajudante → app.
+/// Helper → app.
 public enum Saida: Equatable {
   case pronto(versoes: [Int])
   case permitir(id: String, versao: String)
   case recusar(id: String, versao: String)
   case abrir(id: String?)
-  /// a opção escolhida numa pergunta
+  /// the option chosen in a question
   case responder(id: String, opcao: Int)
-  /// o que a pessoa escreveu para o braço direito, sem destino: o app decide para onde vai
+  /// what the person wrote to the right arm, with no destination: the app decides where it goes
   case falar(n: Int, texto: String)
-  /// gravar a reunião do convite (id) ou uma nova (nil); `entrar` abre a chamada junto
+  /// record the invite's meeting (id) or a new one (nil); `entrar` opens the call too
   case gravar(id: String?, entrar: Bool)
   case terminar
   case abrirReuniao
-  /// a pessoa pediu para tirar o notch (botão direito na ilha)
+  /// the person asked to remove the notch (right button on the island)
   case esconder
   case dispensar(id: String)
-  /// o microfone deste Mac está em uso, e por quais apps (sem o broto)
+  /// this Mac's microphone is in use, and by which apps (not counting broto)
   case microfone(emUso: Bool, apps: [AppMicrofone])
-  /// não perguntar mais pelo app da chamada deste convite
+  /// stop asking about the call app of this invite
   case ignorar(id: String)
   case erro(motivo: MotivoErro, recebida: Int?)
 }
@@ -209,13 +209,13 @@ public enum Leitura<T: Equatable>: Equatable {
   case recusada(MotivoErro, recebida: Int?)
 }
 
-// MARK: - leitura
+// MARK: - reading
 
 private typealias Obj = [String: Any]
 
 private func ehBooleano(_ n: NSNumber) -> Bool { CFGetTypeID(n) == CFBooleanGetTypeID() }
 
-/// Inteiro de verdade (não booleano, sem parte fracionária).
+/// A real integer (not a boolean, no fractional part).
 private func inteiro(_ x: Any?) -> Int? {
   guard let n = x as? NSNumber, !ehBooleano(n) else { return nil }
   let d = n.doubleValue
@@ -239,7 +239,7 @@ private func ehId(_ x: Any?) -> String? {
   return ok ? s : nil
 }
 
-/// A versão do pedido: letras, números, _ e -, até 64.
+/// The request version: letters, numbers, _ and -, up to 64.
 private func ehVersao(_ x: Any?) -> String? {
   guard let s = x as? String else { return nil }
   let u = Array(s.utf8)
@@ -250,7 +250,7 @@ private func ehVersao(_ x: Any?) -> String? {
   return ok ? s : nil
 }
 
-/// Texto curto de uma linha, sem caractere de controle.
+/// Short one-line text, with no control character.
 private func texto(_ x: Any?, max: Int) -> String? {
   guard let s = x as? String else { return nil }
   let n = s.utf16.count
@@ -259,7 +259,7 @@ private func texto(_ x: Any?, max: Int) -> String? {
   return s
 }
 
-/// Só os campos esperados: campo a mais derruba a mensagem.
+/// Only the expected fields: an extra field drops the message.
 private func soCampos(_ o: Obj, _ campos: Set<String>) -> Bool { Set(o.keys).isSubset(of: campos) }
 
 private func lista<T>(_ x: Any?, max: Int, _ item: (Any) -> T?) -> [T]? {
@@ -279,11 +279,18 @@ private func falaReuniao(_ x: Any) -> FalaReuniao? {
   return FalaReuniao(eu: n.boolValue, texto: t)
 }
 
-/// A escala da largura do notch aberto: um número entre 0,8 e 1,3 (não booleano).
+/// The scale of the open notch width: a number between 0.8 and 1.3 (not a boolean).
 private func escala(_ x: Any?) -> Double? {
   guard let n = x as? NSNumber, !ehBooleano(n) else { return nil }
   let d = n.doubleValue
   return d.isFinite && d >= 0.8 && d <= 1.3 ? d : nil
+}
+
+/// The screen language: absent means English; a value that is not known text invalidates the message.
+private func idioma(_ x: Any?) -> String? {
+  guard let x else { return "en" }
+  guard let s = x as? String, ["en", "pt-BR", "es"].contains(s) else { return nil }
+  return s
 }
 
 private func booleano(_ x: Any?) -> Bool? {
@@ -333,7 +340,7 @@ private func agente(_ x: Any) -> Agente? {
   return Agente(id: id, nome: nome, estado: estado, cor: cor)
 }
 
-/// A cor, quando vem: só uma das do Broto.
+/// The color, when it comes: only one of the Broto ones.
 private func cor(_ o: Obj) -> (ok: Bool, cor: String?) {
   guard let c = o["cor"] else { return (true, nil) }
   guard let s = c as? String, coresDoAgente.contains(s) else { return (false, nil) }
@@ -356,7 +363,7 @@ private func pedido(_ x: Any) -> Pedido? {
   }
   var opcoes: [String] = []
   if tipo == .pergunta {
-    // a pergunta sempre tem opções
+    // the question always has options
     guard let l = lista(o["opcoes"], max: LimitesNotch.opcoes, { texto($0, max: LimitesNotch.opcao) }), !l.isEmpty
     else { return nil }
     opcoes = l
@@ -374,7 +381,7 @@ private func execucao(_ x: Any) -> Execucao? {
   return Execucao(id: id, agente: ag, passo: passo)
 }
 
-/// Lê o envelope: tamanho, JSON, objeto e versão. A versão é conferida antes de qualquer campo.
+/// Reads the envelope: size, JSON, object and version. The version is checked before any field.
 private func envelope(_ linha: String) -> Result<(Obj, String), Recusa> {
   if linha.utf16.count > linhaMaxNotch { return .failure(Recusa(.longa, nil)) }
   guard let dados = linha.data(using: .utf8),
@@ -395,7 +402,7 @@ private struct Recusa: Error {
   }
 }
 
-/// Lê uma linha que o app manda ao ajudante.
+/// Reads a line the app sends to the helper.
 public func leEntrada(_ linha: String) -> Leitura<Entrada> {
   let o: Obj
   let tipo: String
@@ -433,13 +440,13 @@ public func leEntrada(_ linha: String) -> Leitura<Entrada> {
       m = .decisao(id: id, resultado: resultado)
     } else { m = nil }
   case "prefs":
-    if soCampos(o, ["v", "tipo", "olhosSeguem", "reacoes", "escala"]), let b = o["olhosSeguem"] as? Bool,
-      let r = o["reacoes"] as? String, let nivel = NivelReacoes(rawValue: r)
+    if soCampos(o, ["v", "tipo", "olhosSeguem", "reacoes", "escala", "idioma"]), let b = o["olhosSeguem"] as? Bool,
+      let r = o["reacoes"] as? String, let nivel = NivelReacoes(rawValue: r), let lingua = idioma(o["idioma"])
     {
       if o["escala"] == nil {
-        m = .prefs(olhosSeguem: b, reacoes: nivel, escala: 1)
+        m = .prefs(olhosSeguem: b, reacoes: nivel, escala: 1, idioma: lingua)
       } else if let e = escala(o["escala"]) {
-        m = .prefs(olhosSeguem: b, reacoes: nivel, escala: e)
+        m = .prefs(olhosSeguem: b, reacoes: nivel, escala: e, idioma: lingua)
       } else { m = nil }
     } else { m = nil }
   case "braco":
@@ -453,7 +460,7 @@ public func leEntrada(_ linha: String) -> Leitura<Entrada> {
     if soCampos(o, ["v", "tipo", "n", "estado", "texto"]), let n = inteiro(o["n"], max: LimitesNotch.n), n > 0,
       let e = o["estado"] as? String, let estado = EstadoFala(rawValue: e)
     {
-      // o texto só vem com a resposta; nos outros estados, nem a mensagem do servidor
+      // the text only comes with the answer; in the other states, not even the server's message
       if estado == .respondeu {
         if let t = texto(o["texto"], max: LimitesNotch.fala) {
           m = .fala(n: n, estado: estado, texto: t)
@@ -497,7 +504,7 @@ public func leEntrada(_ linha: String) -> Leitura<Entrada> {
   return .ok(m)
 }
 
-/// Lê uma linha que o ajudante manda ao app (usada nos testes, para os dois lados concordarem).
+/// Reads a line the helper sends to the app (used in the tests, so both sides agree).
 public func leSaida(_ linha: String) -> Leitura<Saida> {
   let o: Obj
   let tipo: String
@@ -582,7 +589,7 @@ public func leSaida(_ linha: String) -> Leitura<Saida> {
   return .ok(m)
 }
 
-// MARK: - escrita
+// MARK: - writing
 
 private func json(_ s: String) -> String {
   let e = JSONEncoder()
@@ -591,7 +598,7 @@ private func json(_ s: String) -> String {
   return t
 }
 
-/// Escreve uma mensagem do ajudante como linha, com `v` sempre primeiro.
+/// Writes a helper message as a line, with `v` always first.
 public func escreve(_ s: Saida) -> String {
   let corpo: String
   switch s {

@@ -1,12 +1,35 @@
-import { LIMITE_FALA_CARACTERES, MODELOS_VOZ_LOCAIS, VOZES_DA_FALA } from '@broto/tipos'
+import {
+  type EstadoModeloVoz,
+  LIMITE_FALA_CARACTERES,
+  MODELOS_VOZ_LOCAIS,
+  type SituacaoVoz,
+  VOZES_DA_FALA,
+} from '@broto/tipos'
 import { z } from 'zod'
 import type { Contexto } from '../http/contexto'
+import { tr } from '../http/idioma'
 import { corpo, doWs, ErroPedido } from '../http/pedido'
 import { textoParaFalar } from '../textoFalado'
 import { escreveWav } from '../wav'
 
-export function rotas({ w, db, exige, voz, cifra, log, avisa, carregaChaves }: Contexto) {
-  w.get('/voz', (c) => c.json(voz.situacao(c.get('workspace'))))
+export function rotas({ w, db, exige, voz: vozDoServidor, cifra, log, avisa, carregaChaves }: Contexto) {
+  const traduzModelo = (c: Parameters<typeof tr>[0], e: EstadoModeloVoz): EstadoModeloVoz =>
+    e.estado === 'erro' ? { ...e, motivo: tr(c, e.motivo) } : e
+  const voz = {
+    ...vozDoServidor,
+    situacaoDe: (
+      c: Parameters<typeof tr>[0],
+      ws: Parameters<typeof vozDoServidor.situacao>[0],
+    ): SituacaoVoz => {
+      const s = vozDoServidor.situacao(ws)
+      return {
+        ...s,
+        locais: s.locais.map((l) => ({ ...l, situacao: traduzModelo(c, l.situacao) })),
+        ...(s.fala ? { fala: traduzModelo(c, s.fala) } : {}),
+      }
+    },
+  }
+  w.get('/voice', (c) => c.json(voz.situacaoDe(c, c.get('workspace'))))
 
   const esquemaMotorVoz = z.discriminatedUnion('tipo', [
     z.object({ tipo: z.literal('local'), modelo: z.enum(['parakeet-tdt-v3', 'whisper-small']) }),
@@ -26,7 +49,7 @@ export function rotas({ w, db, exige, voz, cifra, log, avisa, carregaChaves }: C
     }),
   ])
 
-  w.put('/voz', async (c) => {
+  w.put('/voice', async (c) => {
     exige(c, 'chaves.ia')
     const antes = c.get('workspace')
     const b = await corpo(
@@ -40,12 +63,12 @@ export function rotas({ w, db, exige, voz, cifra, log, avisa, carregaChaves }: C
     if (motor?.tipo === 'conta') {
       const conta = doWs(db.contaIa(motor.contaId), antes)
       if (conta.removidaEm || conta.provedor !== 'openai')
-        throw new ErroPedido(400, 'Essa conta não transcreve. Use uma conta da OpenAI ou do Groq.')
+        throw new ErroPedido(400, 'That account does not transcribe. Use an OpenAI or Groq account.')
     }
     if (motor?.tipo === 'chave' && motor.provedor === 'outro' && !motor.url)
-      throw new ErroPedido(400, 'Falta o endereço do serviço.')
+      throw new ErroPedido(400, 'The service address is missing.')
     if (motor?.tipo === 'local' && !voz.local.disponivel)
-      throw new ErroPedido(409, 'Este servidor não roda modelos de voz locais.')
+      throw new ErroPedido(409, 'This server does not run local voice models.')
     if (b.chave) db.guardaSegredo(antes.id, 'VOZ_API_KEY', await cifra.cifra(b.chave))
     else if (b.chave === null) db.apagaSegredo(antes.id, 'VOZ_API_KEY')
     if (b.chave !== undefined) await carregaChaves(antes.id)
@@ -56,46 +79,46 @@ export function rotas({ w, db, exige, voz, cifra, log, avisa, carregaChaves }: C
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
       resumo: motor
-        ? `Escolheu o motor de voz: ${voz.motorDoWs(ws)?.descricao ?? motor.tipo}`
-        : 'Voltou a voz ao automático',
+        ? `Chose the voice engine: ${voz.motorDoWs(ws)?.descricao ?? motor.tipo}`
+        : 'Set the voice back to automatic',
       dados: {
         tipo: motor?.tipo ?? 'automatico',
         chave: b.chave === undefined ? 'mantida' : b.chave ? 'trocada' : 'apagada',
       },
     })
     avisa(antes.id, { tipo: 'workspace' })
-    return c.json(voz.situacao(ws))
+    return c.json(voz.situacaoDe(c, ws))
   })
 
-  w.post('/voz/transcreve', async (c) => {
+  w.post('/voice/transcribe', async (c) => {
     const ws = c.get('workspace')
     const tipo = (c.req.header('content-type') ?? '').split(';')[0]?.trim().toLowerCase() ?? ''
-    if (!tipo.startsWith('audio/')) throw new ErroPedido(415, 'Envie o áudio como audio/wav.')
+    if (!tipo.startsWith('audio/')) throw new ErroPedido(415, 'Send the audio as audio/wav.')
     const m = voz.motorDoWs(ws)
     if (!m)
       throw new ErroPedido(
         409,
-        'Ninguém transcreve a voz neste espaço. Escolha um motor em Ajustes › IA e uso › Voz.',
+        'Nothing transcribes voice in this space. Pick an engine in Settings › AI and usage › Voice.',
       )
     if (m.tipo === 'local' && !voz.local.pronto(m.modelo))
-      throw new ErroPedido(409, 'O modelo de voz ainda está sendo baixado. Tente daqui a pouco.')
+      throw new ErroPedido(409, 'The voice model is still downloading. Try again shortly.')
     const audio = new Uint8Array(await c.req.arrayBuffer())
-    if (!audio.length) throw new ErroPedido(400, 'O áudio veio vazio.')
+    if (!audio.length) throw new ErroPedido(400, 'The audio was empty.')
     try {
       return c.json({ texto: (await voz.transcreve(ws, audio, tipo)) ?? '' })
     } catch (e) {
       log.warn('ditado falhou', { erro: String(e) })
-      throw new ErroPedido(502, 'O motor de voz não respondeu. Tente de novo.')
+      throw new ErroPedido(502, 'The voice engine did not respond. Try again.')
     }
   })
 
-  w.get('/voz/dicionario', (c) => c.json(db.dicionarioDaVoz(c.get('workspace').id)))
-  w.post('/voz/dicionario', async (c) => {
+  w.get('/voice/dictionary', (c) => c.json(db.dicionarioDaVoz(c.get('workspace').id)))
+  w.post('/voice/dictionary', async (c) => {
     const b = await corpo(c, z.object({ termo: z.string().trim().min(1).max(80) }))
     db.poeNoDicionario(c.get('workspace').id, b.termo)
     return c.json(db.dicionarioDaVoz(c.get('workspace').id))
   })
-  w.delete('/voz/dicionario/:termo', (c) => {
+  w.delete('/voice/dictionary/:termo', (c) => {
     exige(c, 'workspace.ajustes')
     db.tiraDoDicionario(c.get('workspace').id, decodeURIComponent(c.req.param('termo')))
     return c.json(db.dicionarioDaVoz(c.get('workspace').id))
@@ -104,36 +127,36 @@ export function rotas({ w, db, exige, voz, cifra, log, avisa, carregaChaves }: C
   const modeloDoPedido = (nome: string) => {
     if (nome === voz.local.modeloFala) return voz.local.modeloFala
     const id = MODELOS_VOZ_LOCAIS.find((x) => x.id === nome)?.id
-    if (!id) throw new ErroPedido(404, 'Modelo de voz desconhecido.')
+    if (!id) throw new ErroPedido(404, 'Unknown voice model.')
     return id
   }
 
-  w.post('/voz/local/:modelo', (c) => {
+  w.post('/voice/local/:modelo', (c) => {
     exige(c, 'chaves.ia')
     const id = modeloDoPedido(c.req.param('modelo'))
     try {
       voz.local.baixa(id)
     } catch (e) {
-      throw new ErroPedido(409, (e as Error).message)
+      throw ErroPedido.de(409, e)
     }
-    return c.json(voz.situacao(c.get('workspace')), 202)
+    return c.json(voz.situacaoDe(c, c.get('workspace')), 202)
   })
 
-  w.delete('/voz/local/:modelo', async (c) => {
+  w.delete('/voice/local/:modelo', async (c) => {
     exige(c, 'chaves.ia')
     const ws = c.get('workspace')
     const id = modeloDoPedido(c.req.param('modelo'))
     const emUso = db
       .todosWorkspaces()
       .filter((x) => x.id !== ws.id && x.ajustes.voz?.tipo === 'local' && x.ajustes.voz.modelo === id)
-    if (emUso.length) throw new ErroPedido(409, 'Outro espaço deste servidor usa este modelo.')
+    if (emUso.length) throw new ErroPedido(409, 'Another space on this server uses this model.')
     await voz.local.apaga(id).catch((e) => {
-      throw new ErroPedido(409, (e as Error).message)
+      throw ErroPedido.de(409, e)
     })
-    return c.json(voz.situacao(ws))
+    return c.json(voz.situacaoDe(c, ws))
   })
 
-  w.post('/voz/fala', async (c) => {
+  w.post('/voice/speech', async (c) => {
     const b = await corpo(
       c,
       z.object({
@@ -153,13 +176,16 @@ export function rotas({ w, db, exige, voz, cifra, log, avisa, carregaChaves }: C
       }),
     )
     const texto = textoParaFalar(b.texto).slice(0, LIMITE_FALA_CARACTERES)
-    if (!texto) throw new ErroPedido(400, 'Não há texto para falar.')
+    if (!texto) throw new ErroPedido(400, 'There is no text to speak.')
     if (!voz.local.pronto(voz.local.modeloFala))
-      throw new ErroPedido(409, 'A voz falada ainda não foi baixada. Baixe em Ajustes › IA e uso › Voz.')
+      throw new ErroPedido(
+        409,
+        'The spoken voice has not been downloaded yet. Download it in Settings › AI and usage › Voice.',
+      )
     const audio = await voz.local
       .fala(texto, { voz: b.voz, velocidade: b.velocidade, lingua: b.lingua, passos: b.rapido ? 5 : 8 })
       .catch((e) => {
-        throw new ErroPedido(502, `A voz não saiu: ${(e as Error).message}`)
+        throw new ErroPedido(502, 'The voice failed: {reason}', { reason: e as Error })
       })
     return new Response(escreveWav(audio.amostras, audio.taxa), {
       headers: { 'content-type': 'audio/wav', 'cache-control': 'no-store' },

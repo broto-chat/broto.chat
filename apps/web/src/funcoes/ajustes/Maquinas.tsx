@@ -2,6 +2,7 @@ import type { Maquina } from '@broto/tipos'
 import { type FormEvent, useState } from 'react'
 import { api } from '../../cliente/api'
 import { recarrega, useEstado } from '../../cliente/store'
+import { useT } from '../../comum/i18n'
 import { Comando, EstadoMaquina, maquinaDoAgente, NOME_TIPO, TIPOS } from '../../comum/maquinas'
 import { Broto } from '../../primitivas/Broto'
 import { Botao } from '../../primitivas/base'
@@ -12,6 +13,7 @@ import { NovaNaNuvem } from './maquinas/NovaNaNuvem'
 import { TopoAjustes } from './TopoAjustes'
 
 export function MaquinasSecao() {
+  const { t } = useT()
   const painel = useEstado((e) => e.painel)
   const [nova, setNova] = useState<Maquina['tipo'] | null>(null)
   const [nome, setNome] = useState('')
@@ -26,12 +28,12 @@ export function MaquinasSecao() {
 
   const cria = async (e: FormEvent) => {
     e.preventDefault()
-    if (!nova || nova === 'nuvem') return
+    if (!nova || nova === 'cloud') return
     setErro('')
     setOcupado(true)
     try {
       const r = await api.criaMaquina(ws, {
-        nome: nome || TIPOS.find((t) => t.tipo === nova)?.titulo || 'Máquina',
+        nome: nome || TIPOS.find((x) => x.tipo === nova)?.titulo || t('settings.machines.defaultName'),
         tipo: nova,
       })
       if (r.comando) setComando({ maquinaId: r.maquina.id, comando: r.comando })
@@ -46,48 +48,49 @@ export function MaquinasSecao() {
 
   return (
     <>
-      <TopoAjustes
-        titulo="Máquinas"
-        texto="Cada agente pode ter um computador: tela, navegador e terminal. Você assiste ao vivo e assume quando quiser."
-      />
+      <TopoAjustes titulo={t('settings.machines.title')} texto={t('settings.machines.hint')} />
 
       {comando && (
         <section className="cartao aviso-comando">
-          <strong>Rode isto na máquina que vai ligar</strong>
+          <strong>{t('settings.machines.run.title')}</strong>
           <p className="discreto">
-            Instala o que falta e liga. No Linux, <code>--tela</code> no fim instala a área de trabalho e o
-            navegador, e <code>--servico</code> deixa ligada sempre. O token aparece só agora.
+            {t('settings.machines.run.before')}
+            <code>--tela</code>
+            {t('settings.machines.run.mid')}
+            <code>--servico</code>
+            {t('settings.machines.run.after')}
           </p>
           <Comando comando={comando.comando} />
           <Botao pequeno tipo="fantasma" onClick={() => setComando(null)}>
-            Pronto
+            {t('settings.machines.done')}
           </Botao>
         </section>
       )}
 
       {painel.maquinas.length > 0 && (
         <section className="grupo-ajustes">
-          <h3>Máquina dos agentes</h3>
+          <h3>{t('settings.machines.agents.title')}</h3>
           <div className="lista-ajustes">
             <div className="linha-ajuste">
               <div className="item-textos">
-                <span className="item-nome">Quem não escolheu uma usa</span>
-                <span className="item-sub">
-                  Cada agente tem a própria tela, navegador e pasta nela. No perfil de um agente dá para
-                  escolher outra.
-                </span>
+                <span className="item-nome">{t('settings.machines.agents.default')}</span>
+                <span className="item-sub">{t('settings.machines.agents.hint')}</span>
               </div>
               <Escolha
-                rotulo="Máquina dos agentes"
+                rotulo={t('settings.machines.agents.title')}
                 desativado={!painel.permissoes.includes('maquinas.gerenciar')}
                 valor={painel.workspace.ajustes.maquinaPadraoId ?? 'nenhuma'}
                 opcoes={[
                   ...painel.maquinas.map((x) => ({
                     valor: x.id,
                     rotulo: x.nome,
-                    sub: x.estado === 'ligada' ? 'ligada' : 'desligada',
+                    sub: x.estado === 'connected' ? t('settings.machines.on') : t('settings.machines.off'),
                   })),
-                  { valor: 'nenhuma', rotulo: 'Nenhuma', sub: 'Só a pasta no servidor' },
+                  {
+                    valor: 'nenhuma',
+                    rotulo: t('settings.machines.none'),
+                    sub: t('settings.machines.none.hint'),
+                  },
                 ]}
                 muda={async (v) => {
                   setErroPadrao('')
@@ -110,11 +113,9 @@ export function MaquinasSecao() {
       )}
 
       <section className="grupo-ajustes">
-        <h3>Do time</h3>
+        <h3>{t('settings.machines.team')}</h3>
         {painel.maquinas.length === 0 ? (
-          <p className="discreto margem-baixo">
-            Nenhuma máquina ainda. Os agentes trabalham só na pasta deles, sem tela.
-          </p>
+          <p className="discreto margem-baixo">{t('settings.machines.empty')}</p>
         ) : (
           <div className="lista-ajustes">
             {painel.maquinas.map((m) => {
@@ -126,9 +127,9 @@ export function MaquinasSecao() {
                       nome={
                         m.tipo === 'docker'
                           ? 'pilha'
-                          : m.tipo === 'conectada'
+                          : m.tipo === 'connected'
                             ? 'tomada'
-                            : m.tipo === 'nuvem'
+                            : m.tipo === 'cloud'
                               ? 'ia'
                               : 'computador'
                       }
@@ -154,8 +155,8 @@ export function MaquinasSecao() {
                           {' '}
                           · {m.sistema.host} · {m.sistema.cpus} CPUs ·{' '}
                           {Math.round(m.sistema.memoriaMb / 1024)} GB
-                          {m.sistema.tela ? ' · tela' : ' · sem tela'}
-                          {m.sistema.navegador ? ' · navegador' : ''}
+                          {m.sistema.tela ? t('settings.machines.screen') : t('settings.machines.noScreen')}
+                          {m.sistema.navegador ? t('settings.machines.browser') : ''}
                         </>
                       )}
                     </span>
@@ -177,7 +178,7 @@ export function MaquinasSecao() {
                   </div>
                   {pode && (
                     <span className="linha">
-                      {m.tipo === 'conectada' && m.estado !== 'ligada' && (
+                      {m.tipo === 'connected' && m.estado !== 'connected' && (
                         <Botao
                           pequeno
                           tipo="fantasma"
@@ -186,7 +187,7 @@ export function MaquinasSecao() {
                             setComando({ maquinaId: m.id, comando: r.comando })
                           }}
                         >
-                          Novo comando
+                          {t('settings.machines.newCommand')}
                         </Botao>
                       )}
                     </span>
@@ -194,9 +195,9 @@ export function MaquinasSecao() {
                   <button
                     type="button"
                     className="botao-icone"
-                    aria-label={`Detalhes de ${m.nome}`}
+                    aria-label={t('settings.machines.detailsOf', { nome: m.nome })}
                     aria-expanded={aberta === m.id}
-                    title="Saúde, registro e ações"
+                    title={t('settings.machines.detailsHint')}
                     onClick={() => setAberta(aberta === m.id ? null : m.id)}
                   >
                     <Icone nome={aberta === m.id ? 'cima' : 'baixo'} tamanho={15} />
@@ -211,44 +212,55 @@ export function MaquinasSecao() {
 
       {pode && (
         <section className="grupo-ajustes">
-          <h3>Adicionar</h3>
+          <h3>{t('settings.machines.add')}</h3>
           <div className="tipos-maquina">
-            {TIPOS.map((t) => (
+            {TIPOS.map((tp) => (
               <button
-                key={t.tipo}
+                key={tp.tipo}
                 type="button"
-                className={`tipo-maquina ${nova === t.tipo ? 'sel' : ''}`}
-                disabled={t.emBreve}
+                className={`tipo-maquina ${nova === tp.tipo ? 'sel' : ''}`}
+                disabled={tp.emBreve}
                 onClick={() => {
-                  setNova(t.tipo)
-                  setNome(t.tipo === 'servidor' ? 'Este servidor' : t.tipo === 'docker' ? 'Contêiner' : '')
+                  setNova(tp.tipo)
+                  setNome(
+                    tp.tipo === 'server'
+                      ? t('settings.machines.thisServer')
+                      : tp.tipo === 'docker'
+                        ? t('settings.machines.container')
+                        : '',
+                  )
                 }}
               >
                 <span className="maquina-icone">
-                  <Icone nome={t.icone} tamanho={18} />
+                  <Icone nome={tp.icone} tamanho={18} />
                 </span>
                 <strong>
-                  {t.titulo} {t.emBreve && <span className="selo-breve">em breve</span>}
+                  {tp.titulo}{' '}
+                  {tp.emBreve && <span className="selo-breve">{t('settings.machines.soon')}</span>}
                 </strong>
-                <span className="discreto pequeno">{t.texto}</span>
+                <span className="discreto pequeno">{tp.texto}</span>
               </button>
             ))}
           </div>
-          {nova && nova !== 'nuvem' && (
+          {nova && nova !== 'cloud' && (
             <form className="linha nova-maquina" onSubmit={cria}>
               <input
                 value={nome}
                 onChange={(e) => setNome(e.target.value)}
-                placeholder={nova === 'conectada' ? 'Notebook do Enrick, VPS da empresa…' : 'Nome'}
-                aria-label="Nome da máquina"
+                placeholder={
+                  nova === 'connected'
+                    ? t('settings.machines.nameHint.connected')
+                    : t('settings.machines.name')
+                }
+                aria-label={t('settings.machines.nameLabel')}
                 maxLength={60}
               />
               <Botao tipo="principal" type="submit" disabled={ocupado}>
-                {nova === 'conectada' ? 'Gerar comando' : 'Ligar'}
+                {nova === 'connected' ? t('settings.machines.generate') : t('settings.machines.connect')}
               </Botao>
             </form>
           )}
-          {nova === 'nuvem' && <NovaNaNuvem ws={ws} pronto={() => setNova(null)} />}
+          {nova === 'cloud' && <NovaNaNuvem ws={ws} pronto={() => setNova(null)} />}
           {erro && <p className="erro-texto">{erro}</p>}
         </section>
       )}

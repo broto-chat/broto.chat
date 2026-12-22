@@ -1,4 +1,5 @@
 import { type ContratoProjeto, type NivelConfianca, NOMES_DOS_NIVEIS, PRONTIDAO, prontidao } from './contrato'
+import { traduz } from './i18n'
 
 export const SEMANAS_DO_LACO = 8
 const SEMANA_MS = 7 * 86_400_000
@@ -47,23 +48,14 @@ export interface DadosLaco {
 }
 
 function proximoPassoDe(d: DadosLaco, entregas: number, falta: string[], nivel: NivelConfianca) {
-  if (!d.contrato)
-    return 'Crie um broto.json com os portões do projeto: sem contrato, toda mudança depende só de quem revisa.'
-  if (!d.contrato.portoes.length)
-    return 'Ponha portões no contrato (testes, tipos, lint) antes de pensar em juntar sozinho.'
-  if (!d.contrato.regras.length)
-    return 'Quando corrigir a mesma coisa duas vezes, use "Virar regra do projeto" na mensagem: a correção vira checagem.'
-  if (d.verificacoes.length < PRONTIDAO.minVerificacoes)
-    return 'Peça aos agentes para rodar verificar_projeto antes de cada PR: é isso que prova o laço.'
-  if (entregas < PRONTIDAO.minEntregas)
-    return 'O laço ainda está se provando: falta volume de entregas no ramo principal.'
-  if (falta.length)
-    return nivel >= 2
-      ? 'Enquanto faltar algo da lista, os PRs voltam para uma pessoa juntar.'
-      : 'Resolva o que falta da lista antes de subir o nível de confiança.'
-  if (nivel < 2)
-    return 'O laço está provado. Se quiser, uma pessoa sobe confianca.nivel no broto.json do ramo principal.'
-  return 'O laço está provado e o nível permite juntar sozinho. Continue acompanhando as reversões.'
+  if (!d.contrato) return traduz('loop.next.noContract')
+  if (!d.contrato.portoes.length) return traduz('loop.next.noGates')
+  if (!d.contrato.regras.length) return traduz('loop.next.noRules')
+  if (d.verificacoes.length < PRONTIDAO.minVerificacoes) return traduz('loop.next.fewChecks')
+  if (entregas < PRONTIDAO.minEntregas) return traduz('loop.next.fewDeliveries')
+  if (falta.length) return nivel >= 2 ? traduz('loop.next.missingHigh') : traduz('loop.next.missingLow')
+  if (nivel < 2) return traduz('loop.next.provenRaise')
+  return traduz('loop.next.proven')
 }
 
 export function montaLaco(d: DadosLaco): LacoDoProjeto {
@@ -97,7 +89,7 @@ export function montaLaco(d: DadosLaco): LacoDoProjeto {
         { entregas, reversoes, verificacoes: d.verificacoes },
         true,
       )
-    : { pode: false, motivos: ['o repositório não tem broto.json no ramo principal'] }
+    : { pode: false, motivos: [traduz('loop.noContractOnMain')] }
   return {
     repositorio: d.repositorio,
     principal: d.principal,

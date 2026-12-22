@@ -2,6 +2,7 @@ import type { ChatTelegram } from '@broto/tipos'
 import { useCallback, useState } from 'react'
 import { api } from '../../../cliente/api'
 import { useEstado } from '../../../cliente/store'
+import { useT } from '../../../comum/i18n'
 import { useCarrega } from '../../../ganchos/carga'
 import { Botao, Campo, quando } from '../../../primitivas/base'
 import { Escolha } from '../../../primitivas/Escolha'
@@ -9,6 +10,7 @@ import { Icone } from '../../../primitivas/Icone'
 import { opcaoAgente } from '../../../primitivas/opcoes'
 
 export function TelegramSecao() {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const agentes = useEstado((e) => e.painel?.agentes) ?? []
   const principal = useEstado((e) => e.painel?.workspace.ajustes.principalId)
@@ -47,17 +49,18 @@ export function TelegramSecao() {
   }
 
   if (!estado) return null
-  const nomeDo = (id: string) => agentes.find((a) => a.id === id)?.nome ?? 'agente'
+  const nomeDo = (id: string) =>
+    agentes.find((a) => a.id === id)?.nome ?? t('settings.apps.telegram.agentFallback')
 
   return (
     <section className="grupo-apps secao-telegram">
       <div className="linha">
-        <h3>Telegram</h3>
+        <h3>{'Telegram'}</h3>
         {estado.bot && <span className="discreto pequeno">@{estado.bot.usuario}</span>}
         <span className="espaco" />
         {estado.bot && estado.podeConfigurar && (
           <Botao pequeno tipo="fantasma" onClick={() => faz(() => api.tiraTelegram(ws))} disabled={ocupado}>
-            Tirar o bot
+            {t('settings.apps.telegram.removeBot')}
           </Botao>
         )}
       </div>
@@ -73,35 +76,31 @@ export function TelegramSecao() {
               })
             }}
           >
-            <p className="discreto">
-              Converse com os agentes pelo Telegram. No Telegram, fale com o @BotFather, crie um bot com
-              /newbot e cole aqui o token que ele mostrar. O servidor só precisa sair para a internet; não
-              precisa de endereço público.
-            </p>
+            <p className="discreto">{t('settings.apps.telegram.setup')}</p>
             <div className="linha">
-              <Campo rotulo="Token do bot">
+              <Campo rotulo={t('settings.apps.telegram.tokenLabel')}>
                 <input
                   type="password"
                   autoComplete="off"
                   value={token}
                   onChange={(e) => setToken(e.currentTarget.value)}
-                  placeholder="123456789:AA…"
+                  placeholder={'123456789:AA…'}
                 />
               </Campo>
               <Botao tipo="principal" type="submit" disabled={!token.trim() || ocupado}>
-                {ocupado ? 'Conferindo…' : 'Ligar o bot'}
+                {ocupado ? t('settings.apps.telegram.checking') : t('settings.apps.telegram.connectBot')}
               </Botao>
             </div>
           </form>
         ) : (
-          <p className="discreto">Peça a quem cuida do workspace para ligar um bot do Telegram aqui.</p>
+          <p className="discreto">{t('settings.apps.telegram.askAdmin')}</p>
         )
       ) : (
         <>
           <div className="linha telegram-ligar">
-            <span className="discreto">Falar com</span>
+            <span className="discreto">{t('settings.apps.telegram.talkTo')}</span>
             <Escolha
-              rotulo="Agente"
+              rotulo={t('settings.apps.telegram.agent')}
               valor={quem}
               opcoes={ativos.map((a) => opcaoAgente(a))}
               muda={setAgenteId}
@@ -121,16 +120,16 @@ export function TelegramSecao() {
                 })
               }
             >
-              Ligar meu Telegram
+              {t('settings.apps.telegram.connectMine')}
             </Botao>
           </div>
           {link && (
             <p className="discreto pequeno">
-              Abra{' '}
+              {t('settings.apps.telegram.linkBefore')}{' '}
               <a href={link} target="_blank" rel="noreferrer">
-                este link
+                {t('settings.apps.telegram.linkText')}
               </a>{' '}
-              no celular ou no Telegram Desktop e toque em Começar. Ele vale por 15 minutos e uma vez só.
+              {t('settings.apps.telegram.linkAfter')}
             </p>
           )}
           {estado.chats.length > 0 && (
@@ -141,13 +140,18 @@ export function TelegramSecao() {
                     <Icone nome="conversa" tamanho={17} />
                   </span>
                   <span className="item-textos">
-                    <span className="item-nome">{c.nomeChat || 'Chat do Telegram'}</span>
+                    <span className="item-nome">
+                      {c.nomeChat || t('settings.apps.telegram.chatFallback')}
+                    </span>
                     <span className="item-sub">
-                      fala com {nomeDo(c.agenteId)} · desde {quando(c.criadoEm)}
+                      {t('settings.apps.telegram.chatInfo', {
+                        agente: nomeDo(c.agenteId),
+                        quando: quando(c.criadoEm),
+                      })}
                     </span>
                   </span>
                   <Botao pequeno tipo="fantasma" onClick={() => faz(() => api.desligaTelegram(ws, c.id))}>
-                    Desligar
+                    {t('settings.apps.telegram.disconnect')}
                   </Botao>
                 </li>
               ))}

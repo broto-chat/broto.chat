@@ -1,23 +1,23 @@
-// Onde o notch fica na tela (ADR 0039, passo 2). Só contas, sem AppKit: o painel lê as telas do
-// NSScreen, passa para cá e só aplica o resultado. Assim cada caso (com notch, sem notch, monitor
-// externo, tela cheia) tem teste sem precisar de tela.
+// Where the notch sits on the screen (ADR 0039, step 2). Just math, no AppKit: the panel reads the screens from
+// NSScreen, passes them here and only applies the result. That way each case (with notch, without notch, external
+// monitor, full screen) has a test without needing a screen.
 //
-// Coordenadas: as do AppKit (origem no canto de baixo da tela principal, y para cima), salvo onde
-// o nome diz CG (origem no canto de cima, y para baixo, como o CGWindowList devolve).
+// Coordinates: AppKit's (origin at the bottom corner of the main screen, y up), except where
+// the name says CG (origin at the top corner, y down, as CGWindowList returns).
 
 import CoreGraphics
 
-/// O que o painel precisa saber de uma tela, lido do NSScreen.
+/// What the panel needs to know about a screen, read from NSScreen.
 public struct DadosTela: Equatable {
-  /// UUID do monitor (estável entre religadas, ao contrário do número da tela)
+  /// the monitor's UUID (stable across reconnects, unlike the screen number)
   public let id: String?
   /// `frame`
   public let quadro: CGRect
-  /// `visibleFrame`: sem a barra de menu e o Dock
+  /// `visibleFrame`: without the menu bar and the Dock
   public let visivel: CGRect
-  /// `safeAreaInsets.top`: maior que zero só em tela com notch
+  /// `safeAreaInsets.top`: greater than zero only on a screen with a notch
   public let topoSeguro: CGFloat
-  /// `auxiliaryTopLeftArea` e `auxiliaryTopRightArea`: a barra de menu de cada lado do notch
+  /// `auxiliaryTopLeftArea` and `auxiliaryTopRightArea`: the menu bar on each side of the notch
   public let auxEsquerda: CGRect?
   public let auxDireita: CGRect?
 
@@ -33,11 +33,11 @@ public struct DadosTela: Equatable {
     self.auxDireita = auxDireita
   }
 
-  /// Tem notch: área segura no topo. Só tela com notch tem `safeAreaInsets.top` maior que zero.
+  /// Has a notch: safe area at the top. Only a screen with a notch has `safeAreaInsets.top` greater than zero.
   public var temNotch: Bool { topoSeguro > 0 }
 
-  /// O vão entre as duas áreas auxiliares, quando dá para medir: maior que zero e menor que a
-  /// tela. Sem isso, o notch fica com a largura padrão, centrado.
+  /// The gap between the two auxiliary areas, when it can be measured: greater than zero and smaller than the
+  /// screen. Without it, the notch gets the default width, centered.
   public var vaoMedido: (x: CGFloat, largura: CGFloat)? {
     guard let e = auxEsquerda, let d = auxDireita else { return nil }
     let l = quadro.width - e.width - d.width
@@ -46,43 +46,43 @@ public struct DadosTela: Equatable {
   }
 }
 
-/// Medidas do painel. O painel já nasce do tamanho do notch aberto (passo 3); fora da ilha o
-/// clique atravessa.
+/// Panel measurements. The panel is born the size of the open notch (step 3); outside the island the
+/// click passes through.
 public enum Medidas {
-  /// O painel nasce com folga sobre o aberto: 660 de largura e a altura do aberto na faixa mais
-  /// alta, mais uma orelha de cada lado. Fora do aberto o clique atravessa.
+  /// The panel is born with slack over the open one: 660 wide and the height of the open one in the
+  /// tallest band, plus an ear on each side. Outside the open one the click passes through.
   public static let larguraAberta: CGFloat = 660
-  /// a orelha: a curva com que a ilha escorre para dentro da borda da tela, fora da ilha, de cada
-  /// lado. O painel guarda esse espaço para ela não ser cortada no aberto (as orelhas de notch.css).
+  /// the ear: the curve the island flows into the screen edge with, outside the island, on each
+  /// side. The panel keeps this space so it is not cut off in the open view (the ears in notch.css).
   public static let orelha: CGFloat = 14
   public static let alturaAberta: CGFloat = 340
-  /// recolhido: uma orelha de cada lado do notch, para o braço direito e o "pede você"
+  /// collapsed: an ear on each side of the notch, for the right arm and the "asks you"
   public static let abaRecolhida: CGFloat = 44
-  /// notch sem as áreas auxiliares medidas, ou desenhado em tela sem notch: a largura dos MacBook
-  /// com notch
+  /// notch without the auxiliary areas measured, or drawn on a screen without a notch: the width of the MacBooks
+  /// with a notch
   public static let larguraNotchPadrao: CGFloat = 184
-  /// barra de menu quando ela está escondida (some sozinha ou tela cheia)
+  /// menu bar when it is hidden (hides itself or full screen)
   public static let alturaBarraPadrao: CGFloat = 24
 }
 
-/// Onde pôr o painel numa tela.
+/// Where to put the panel on a screen.
 public struct Posicao: Equatable {
-  /// o quadro do painel (NSPanel.setFrame)
+  /// the panel's frame (NSPanel.setFrame)
   public let painel: CGRect
-  /// a ilha recolhida, o que aparece: o notch com uma aba de cada lado para o broto do time. É
-  /// também a área do mouse: dentro dela o painel recebe o clique; fora, o clique atravessa para a
-  /// janela de baixo.
+  /// the collapsed island, what shows: the notch with a tab on each side for the team's broto. It is
+  /// also the mouse area: inside it the panel receives the click; outside, the click passes through to the
+  /// window below.
   public let ilha: CGRect
-  /// o notch: o de verdade, medido, ou, em tela sem notch, um desenhado da altura da barra de menu
+  /// the notch: the real one, measured, or, on a screen without a notch, a drawn one the height of the menu bar
   public let notch: CGRect
 }
 
-/// Calcula onde fica o notch na tela.
-/// - Com notch: o notch é o vão entre as duas áreas auxiliares, da altura da área segura do topo.
-///   Sem as áreas medidas, a largura padrão, centrado.
-/// - Sem notch (Mac sem notch ou monitor externo): um notch desenhado, da largura padrão e da
-///   altura da barra de menu, centrado. A ilha tem o mesmo jeito nos dois casos.
-/// A ilha é o notch com uma aba de cada lado, para o broto do time (passo 3).
+/// Computes where the notch sits on the screen.
+/// - With a notch: the notch is the gap between the two auxiliary areas, the height of the top safe area.
+///   Without the areas measured, the default width, centered.
+/// - Without a notch (Mac without a notch or external monitor): a drawn notch, the default width and the
+///   height of the menu bar, centered. The island looks the same in both cases.
+/// The island is the notch with a tab on each side, for the team's broto (step 3).
 public func posicao(
   em tela: DadosTela, alturaBarra: CGFloat = Medidas.alturaBarraPadrao, escala: CGFloat = 1
 ) -> Posicao {
@@ -97,7 +97,7 @@ public func posicao(
   return Posicao(painel: painel, ilha: ilha, notch: notch)
 }
 
-/// A altura da barra de menu nesta tela. Escondida (some sozinha ou tela cheia), a padrão.
+/// The menu bar height on this screen. Hidden (hides itself or full screen), the default.
 public func alturaDaBarra(_ tela: DadosTela, padrao: CGFloat = Medidas.alturaBarraPadrao) -> CGFloat {
   let medida = tela.quadro.maxY - tela.visivel.maxY
   return medida > 0 ? medida : padrao
@@ -110,17 +110,17 @@ private func painelCentrado(em meio: CGFloat, quadro q: CGRect, largura: CGFloat
   return CGRect(x: x, y: q.maxY - h, width: l, height: h)
 }
 
-/// Qual tela recebe o notch: a que a pessoa escolheu (pelo UUID, se ainda estiver ligada), senão
-/// a que tem notch, senão a da barra de menu (a primeira). Com o Mac fechado, a tela embutida some
-/// da lista e o notch vai para a da barra de menu.
+/// Which screen gets the notch: the one the person chose (by UUID, if still connected), otherwise
+/// the one with a notch, otherwise the menu bar one (the first). With the Mac closed, the built-in screen disappears
+/// from the list and the notch goes to the menu bar one.
 public func indiceDaTela(_ telas: [DadosTela], escolhida: String? = nil) -> Int? {
   guard !telas.isEmpty else { return nil }
   if let escolhida, let i = telas.firstIndex(where: { $0.id == escolhida }) { return i }
   return telas.firstIndex(where: { $0.temNotch }) ?? 0
 }
 
-/// Uma janela da lista do sistema (CGWindowListCopyWindowInfo, só as visíveis). Camada, dono e
-/// quadro não pedem a permissão de gravar a tela.
+/// A window from the system list (CGWindowListCopyWindowInfo, only the visible ones). Layer, owner and
+/// frame do not ask for the screen recording permission.
 public struct JanelaVisivel: Equatable {
   public let camada: Int
   public let pid: Int32
@@ -133,16 +133,16 @@ public struct JanelaVisivel: Equatable {
   }
 }
 
-/// O quadro de uma tela nas coordenadas CG. `alturaPrincipal`: a altura da tela da barra de menu,
-/// que é a origem das duas.
+/// A screen's frame in CG coordinates. `alturaPrincipal`: the height of the menu bar screen,
+/// which is the origin of both.
 public func quadroCG(_ quadro: CGRect, alturaPrincipal: CGFloat) -> CGRect {
   CGRect(x: quadro.minX, y: alturaPrincipal - quadro.maxY, width: quadro.width, height: quadro.height)
 }
 
-/// Algum app está em tela cheia nesta tela: uma janela comum (camada 0), de outro processo, que
-/// cobre a tela inteira, barra de menu inclusive. Janela só maximizada não cobre a barra e não
-/// conta. O painel já não entra no espaço de tela cheia (sem `fullScreenAuxiliary`); isto cobre
-/// também apresentação e jogo que tomam a tela sem criar espaço próprio.
+/// Some app is in full screen on this screen: an ordinary window (layer 0), of another process, that
+/// covers the whole screen, menu bar included. A window only maximized does not cover the bar and does not
+/// count. The panel no longer enters the full screen space (no `fullScreenAuxiliary`); this also covers
+/// presentations and games that take the screen without creating their own space.
 public func emTelaCheia(_ janelas: [JanelaVisivel], telaCG: CGRect, meuPid: Int32) -> Bool {
   janelas.contains { j in
     j.camada == 0 && j.pid != meuPid && quaseIgual(j.quadroCG, telaCG)
@@ -154,7 +154,7 @@ private func quaseIgual(_ a: CGRect, _ b: CGRect) -> Bool {
     && abs(a.height - b.height) <= 1
 }
 
-/// O que o notch mostra, do ponto de vista da área: recolhido, aviso ou aberto.
+/// What the notch shows, from the area's point of view: collapsed, notice or open.
 public enum AreaVista: Equatable {
   case recolhido
   case aviso
@@ -162,32 +162,32 @@ public enum AreaVista: Equatable {
 }
 
 extension Medidas {
-  /// o aviso cresce até esta largura e ganha esta altura abaixo da ilha: a frase fica toda abaixo
-  /// do notch, nunca atrás dele
+  /// the notice grows to this width and gets this height below the island: the whole phrase stays below
+  /// the notch, never behind it
   public static let larguraAviso: CGFloat = 440
   public static let alturaAvisoExtra: CGFloat = 52
 }
 
 extension Medidas {
-  /// o aberto: a faixa do notch guarda as abas e o "trabalhando"; abaixo dela, 4 pt e o
-  /// cartão da aba; embaixo do cartão, o campo de pedir à Seiva, o mesmo nas duas abas (8 pt,
-  /// o campo de 44, 4 pt e o aviso do cofre); 10 pt de borda embaixo
+  /// the open one: the notch band holds the tabs and the "working"; below it, 4 pt and the
+  /// tab's card; below the card, the field to ask Seiva, the same in both tabs (8 pt,
+  /// the 44 field, 4 pt and the vault notice); 10 pt of edge at the bottom
   public static let folgaTopo: CGFloat = 4
   public static let cartao: CGFloat = 200
   public static let campo: CGFloat = 70
   public static let respiroBaixo: CGFloat = 10
 }
 
-/// Altura do aberto, igual nas duas abas: a faixa da ilha, a folga, o cartão, o campo e o respiro.
+/// Open height, the same in both tabs: the island band, the slack, the card, the field and the breathing room.
 public func alturaDoAberto(faixa: CGFloat) -> CGFloat {
   faixa + Medidas.folgaTopo + Medidas.cartao + Medidas.campo + Medidas.respiroBaixo
 }
 
-/// A área que a vista ocupa na tela, nas coordenadas da tela: o que se desenha e onde o painel
-/// recebe o mouse. Sempre dentro do painel, com espaço para uma orelha de cada lado. Recolhido é
-/// a ilha; aviso é a ilha mais larga e mais alta; aberto tem 660 de largura, centrado no notch.
+/// The area the view takes on the screen, in the screen's coordinates: what is drawn and where the panel
+/// receives the mouse. Always inside the panel, with room for an ear on each side. Collapsed is
+/// the island; notice is the island wider and taller; open is 660 wide, centered on the notch.
 public func areaDaVista(_ p: Posicao, _ v: AreaVista, escala: CGFloat = 1) -> CGRect {
-  // onde a vista pode ir sem cortar as orelhas (em tela estreita demais, o painel inteiro)
+  // where the view can go without cutting the ears (on a screen too narrow, the whole panel)
   let livre = p.painel.width > 2 * Medidas.orelha ? p.painel.insetBy(dx: Medidas.orelha, dy: 0) : p.painel
   switch v {
   case .recolhido:

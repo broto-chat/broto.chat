@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-  Entitlements do app de Mac assinado com Developer ID (ADR 0043). Iguais aos do ad-hoc
-  (entitlements.mac.plist), menos o disable-library-validation: com o Team ID, o app e os
-  frameworks são do mesmo time e a validação de biblioteca fica ligada. O ajudante do notch não
-  recebe estes entitlements (scripts/assinaturaMac.ts).
+  Entitlements of the Mac app signed with Developer ID (ADR 0043). Same as the ad-hoc ones
+  (entitlements.mac.plist), minus disable-library-validation: with the Team ID, the app and the
+  frameworks belong to the same team and library validation stays on. The notch helper does not
+  get these entitlements (scripts/assinaturaMac.ts).
 -->
 <plist version="1.0">
 <dict>
@@ -12,7 +12,7 @@
   <true/>
   <key>com.apple.security.cs.allow-unsigned-executable-memory</key>
   <true/>
-  <!-- o hardened runtime bloqueia o microfone e os Apple Events sem estes (ditado e uso dos apps) -->
+  <!-- the hardened runtime blocks the microphone and Apple Events without these (dictation and app use) -->
   <key>com.apple.security.device.audio-input</key>
   <true/>
   <key>com.apple.security.automation.apple-events</key>

@@ -129,7 +129,7 @@ const pessoa = (host = PUBLICA) => {
 
 const novo = async (email: string) => {
   const u = pessoa()
-  const ws = (await u('POST', '/api/conta/cadastro', { nome: 'Dono', email, senha: 'senha-bem-longa-1' }))
+  const ws = (await u('POST', '/api/account/signup', { nome: 'Dono', email, senha: 'senha-bem-longa-1' }))
     .dados.workspaces[0].id as string
   return { u, ws }
 }
@@ -257,11 +257,11 @@ describe('fluxo completo', () => {
     const cx = doApp[0]?.id as string
     // o endereço não muda nem recebe token: o token do app só vai para o GitHub
     expect(
-      (await u('PATCH', `/api/w/${ws}/conexoes/${cx}`, { url: 'https://outro.exemplo.com/mcp' })).status,
+      (await u('PATCH', `/api/w/${ws}/connections/${cx}`, { url: 'https://outro.exemplo.com/mcp' })).status,
     ).toBe(400)
-    expect((await u('PATCH', `/api/w/${ws}/conexoes/${cx}`, { token: 'ghp_x' })).status).toBe(400)
+    expect((await u('PATCH', `/api/w/${ws}/connections/${cx}`, { token: 'ghp_x' })).status).toBe(400)
     // pedir de novo não cria outra; e só vale para o GitHub do catálogo
-    const r1 = await u('POST', `/api/w/${ws}/conexoes`, { app: 'slack', autenticacao: 'github-app' })
+    const r1 = await u('POST', `/api/w/${ws}/connections`, { app: 'slack', autenticacao: 'github-app' })
     expect(r1.status).toBe(400)
 
     // token sob demanda e em cache; testar não devolve o token
@@ -326,7 +326,7 @@ describe('fluxo completo', () => {
 
   test('ferramentas pelo app só depois de instalado', async () => {
     const { u, ws } = await novo('dono-ferramentas@github-app.test')
-    const r = await u('POST', `/api/w/${ws}/conexoes`, { app: 'github', autenticacao: 'github-app' })
+    const r = await u('POST', `/api/w/${ws}/connections`, { app: 'github', autenticacao: 'github-app' })
     expect(r.status).toBe(409)
     expect(banco.conexoes(ws)).toHaveLength(0)
   })
@@ -350,7 +350,7 @@ describe('fluxo completo', () => {
       cifra: await criaCifra('s'.repeat(32)),
       buscaGithub: falsoGithub,
     })
-    const r = await local.app.request('http://localhost:3000/api/conta/cadastro', {
+    const r = await local.app.request('http://localhost:3000/api/account/signup', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ nome: 'L', email: 'l@github-app.test', senha: 'senha-bem-longa-1' }),

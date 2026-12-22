@@ -22,10 +22,10 @@ final class MovimentoTests: XCTestCase {
     }
     XCTAssertEqual(
       movimento(vista: .aberto, energia: Energia(naBateria: true, nivel: 21), reduzMovimento: false), .cheio)
-    // carregando com pouca carga: na tomada, segue normal
+    // charging with a low charge: plugged in, stays normal
     XCTAssertEqual(
       movimento(vista: .aberto, energia: Energia(naBateria: false, nivel: 5), reduzMovimento: false), .cheio)
-    // na bateria sem leitura da carga: não para à toa
+    // on battery with no charge reading: does not stop needlessly
     XCTAssertEqual(movimento(vista: .aviso, energia: Energia(naBateria: true), reduzMovimento: false), .cheio)
   }
 
@@ -41,11 +41,11 @@ final class MovimentoTests: XCTestCase {
     a.aoMudarMovimento = { vistos.append($0) }
     XCTAssertEqual(a.movimentoAtual, .poucosQuadros(4))
     a.mudaVista(.aviso)
-    a.mudaVista(.aberto)  // cheio de novo: sem aviso
-    a.mudaEnergia(Energia(naBateria: true, nivel: 50))  // nada muda
+    a.mudaVista(.aberto)  // full again: no notice
+    a.mudaEnergia(Energia(naBateria: true, nivel: 50))  // nothing changes
     a.mudaEnergia(Energia(naBateria: true, nivel: 10))
-    a.mudaReduzMovimento(true)  // já parado
-    a.mudaEnergia(.tomada)  // ainda parado pelo movimento reduzido
+    a.mudaReduzMovimento(true)  // already stopped
+    a.mudaEnergia(.tomada)  // still stopped by reduced motion
     a.mudaReduzMovimento(false)
     a.mudaVista(.recolhido)
     XCTAssertEqual(vistos, [.cheio, .parado, .cheio, .poucosQuadros(4)])

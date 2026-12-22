@@ -124,6 +124,7 @@ describe('cota do GitHub', () => {
     const r = await arquivosDoGithub(link, todos, 100, busca)
     expect(r.arquivos).toHaveLength(2)
     expect(r.falhas).toHaveLength(1)
+    expect(r.cota).toBe(true)
     expect(pedidosCru).toHaveLength(3)
   })
 
@@ -132,14 +133,14 @@ describe('cota do GitHub', () => {
       String(url).includes('/git/trees/')
         ? new Response(JSON.stringify(tree))
         : new Response('', { status: 403 })) as typeof fetch
-    await expect(arquivosDoGithub(link, todos, 100, busca)).rejects.toThrow('limitou')
+    await expect(arquivosDoGithub(link, todos, 100, busca)).rejects.toThrow('limiting')
   })
 })
 
 describe('repositório privado', () => {
   test('sem token não acha; com o token do time lê, e só pede o token quando precisa', async () => {
     const link = leLinkDoGithub('github.com/time/privado') as NonNullable<ReturnType<typeof leLinkDoGithub>>
-    await expect(achaSkills(link, falso)).rejects.toThrow('ligue o app do GitHub ao time')
+    await expect(achaSkills(link, falso)).rejects.toThrow('connect the GitHub app to the team')
     let pediu = 0
     const token = async () => {
       pediu++
@@ -157,7 +158,7 @@ describe('repositório privado', () => {
         (t) => achaSkills(link, falso, t),
         async () => null,
       ),
-    ).rejects.toThrow('ligue o app do GitHub')
+    ).rejects.toThrow('connect the GitHub app')
   })
 })
 
@@ -209,17 +210,17 @@ describe('rotas', () => {
 
   test('prévia marca o que já existe; importa só o escolhido e pula repetida', async () => {
     const ws = (
-      await chama('POST', '/api/conta/cadastro', {
+      await chama('POST', '/api/account/signup', {
         nome: 'Dono',
         email: 'd@x.dev',
         senha: 'senha-bem-longa-1',
       })
     ).dados.workspaces[0]?.id
-    const base = `/api/w/${ws}/habilidades`
-    expect((await chama('POST', `${base}/importar`, { texto: skill('revisar-pr') })).status).toBe(201)
+    const base = `/api/w/${ws}/skills`
+    expect((await chama('POST', `${base}/import`, { texto: skill('revisar-pr') })).status).toBe(201)
 
     const url = 'https://github.com/time/skills/tree/principal/skills'
-    const p = await chama('POST', `${base}/github/previa`, { url })
+    const p = await chama('POST', `${base}/github/preview`, { url })
     expect(p.status).toBe(200)
     expect(p.dados.skills.map((s) => [s.nome, (s as unknown as { anexos: number }).anexos])).toEqual([
       ['escrever-adr', 0],
@@ -230,7 +231,7 @@ describe('rotas', () => {
       ['revisar-pr', true],
     ])
 
-    const i = await chama('POST', `${base}/github/importar`, {
+    const i = await chama('POST', `${base}/github/import`, {
       url,
       caminhos: ['skills/escrever-adr/SKILL.md', 'skills/revisar-pr/SKILL.md'],
     })
@@ -239,7 +240,7 @@ describe('rotas', () => {
     expect(i.dados.puladas.map((h) => h.nome)).toEqual(['revisar-pr'])
     const manual = banco.habilidadePorNome(ws as string, 'revisar-pr')
     expect((await chama('DELETE', `${base}/${manual?.id}`)).status).toBe(200)
-    const outra = await chama('POST', `${base}/github/importar`, {
+    const outra = await chama('POST', `${base}/github/import`, {
       url,
       caminhos: ['skills/revisar-pr/SKILL.md'],
     })
@@ -249,13 +250,13 @@ describe('rotas', () => {
       { caminho: 'scripts/checa.sh', conteudo: 'gh pr diff "$1"' },
     ])
 
-    const ruim = await chama('POST', `${base}/github/previa`, { url: 'https://exemplo.com/time/skills' })
+    const ruim = await chama('POST', `${base}/github/preview`, { url: 'https://exemplo.com/time/skills' })
     expect(ruim.status).toBe(400)
-    const sumiu = await chama('POST', `${base}/github/previa`, { url: 'https://github.com/time/nada' })
+    const sumiu = await chama('POST', `${base}/github/preview`, { url: 'https://github.com/time/nada' })
     expect(sumiu.status).toBe(502)
 
     const privado = 'https://github.com/time/privado'
-    const semApp = await chama('POST', `${base}/github/previa`, { url: privado })
+    const semApp = await chama('POST', `${base}/github/preview`, { url: privado })
     expect(semApp.status).toBe(502)
     expect(semApp.dados.erro).toContain('ligue o app do GitHub ao time')
     const c = banco.criaConexao({
@@ -268,9 +269,9 @@ describe('rotas', () => {
       args: [],
       autenticacao: 'token',
     })
-    banco.atualizaConexao(c.id, { estado: 'ligada' })
+    banco.atualizaConexao(c.id, { estado: 'connected' })
     banco.guardaSegredo(ws as string, `conexao:${c.id}:token`, await cifra.cifra('ghp_time'))
-    const comApp = await chama('POST', `${base}/github/previa`, { url: privado })
+    const comApp = await chama('POST', `${base}/github/preview`, { url: privado })
     expect(comApp.status).toBe(200)
     expect(comApp.dados.skills.map((s) => s.nome)).toEqual(['segredo'])
     expect((comApp.dados as unknown as { comAppDoGithub: boolean }).comAppDoGithub).toBe(true)

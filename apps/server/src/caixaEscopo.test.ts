@@ -47,11 +47,11 @@ test('caixa de B não mostra entrega, revisão nem wiki de agente e setor que B 
   const ana = navegador()
   const bia = navegador()
   const ws: string = (
-    await ana('POST', '/api/conta/cadastro', { nome: 'Ana', email: 'ana@acme.com', senha: '12345678' })
+    await ana('POST', '/api/account/signup', { nome: 'Ana', email: 'ana@acme.com', senha: '12345678' })
   ).dados.workspaces[0].id
-  const cv = await ana('POST', `/api/w/${ws}/convites`, { email: 'bia@acme.com' })
+  const cv = await ana('POST', `/api/w/${ws}/invites`, { email: 'bia@acme.com' })
   const biaId: string = (
-    await bia('POST', '/api/conta/cadastro', {
+    await bia('POST', '/api/account/signup', {
       nome: 'Bia',
       email: 'bia@acme.com',
       senha: '12345678',
@@ -73,7 +73,7 @@ test('caixa de B não mostra entrega, revisão nem wiki de agente e setor que B 
 
   const ex = banco.criaExecucao({ workspaceId: ws, agenteId: agente.id, pedido: 'p', titulo: 't' })
   // falha sem conversa (rotina, tarefa): o erro pode trazer dado do setor
-  banco.atualizaExecucao(ex.id, { estado: 'falhou', erro: 'FALHA-SECRETA' })
+  banco.atualizaExecucao(ex.id, { estado: 'failed', erro: 'FALHA-SECRETA' })
   banco.criaEntrega({
     workspaceId: ws,
     agenteId: agente.id,
@@ -83,7 +83,7 @@ test('caixa de B não mostra entrega, revisão nem wiki de agente e setor que B 
     caminho: 'x.pdf',
     tamanho: 1,
   })
-  banco.criaTarefa({ workspaceId: ws, titulo: 'TAREFA-SECRETA', agenteId: agente.id, estado: 'revisao' })
+  banco.criaTarefa({ workspaceId: ws, titulo: 'TAREFA-SECRETA', agenteId: agente.id, estado: 'review' })
   banco.criaPagina({
     workspaceId: ws,
     slug: 'folha',
@@ -96,11 +96,11 @@ test('caixa de B não mostra entrega, revisão nem wiki de agente e setor que B 
 
   // a Bia não vê o agente nem o setor pelas rotas
   expect(
-    (await bia('GET', `/api/w/${ws}/tarefas`)).dados.some((t: Json) => t.titulo === 'TAREFA-SECRETA'),
+    (await bia('GET', `/api/w/${ws}/tasks`)).dados.some((t: Json) => t.titulo === 'TAREFA-SECRETA'),
   ).toBe(false)
 
-  const daAna = JSON.stringify((await ana('GET', `/api/w/${ws}/caixa`)).dados)
-  const daBia = JSON.stringify((await bia('GET', `/api/w/${ws}/caixa`)).dados)
+  const daAna = JSON.stringify((await ana('GET', `/api/w/${ws}/inbox`)).dados)
+  const daBia = JSON.stringify((await bia('GET', `/api/w/${ws}/inbox`)).dados)
   // a Ana vê tudo: o teste só vale se os itens existem
   expect(daAna).toContain('ENTREGA-SECRETA')
   expect(daAna).toContain('TAREFA-SECRETA')
@@ -112,17 +112,17 @@ test('caixa de B não mostra entrega, revisão nem wiki de agente e setor que B 
   expect(daBia).not.toContain('PAGINA-SECRETA')
 
   // o mesmo corte vale ao marcar como vista e ao arquivar
-  const vista = JSON.stringify((await bia('POST', `/api/w/${ws}/caixa/vista`)).dados)
+  const vista = JSON.stringify((await bia('POST', `/api/w/${ws}/inbox/viewed`)).dados)
   expect(vista).not.toContain('SECRETA')
 })
 
 test('problema de saúde do servidor só entra na caixa de quem cuida dos ajustes', async () => {
   const ana = navegador()
   const carla = navegador()
-  const ws: string = (await ana('POST', '/api/conta/entrar', { email: 'ana@acme.com', senha: '12345678' }))
+  const ws: string = (await ana('POST', '/api/account/sign-in', { email: 'ana@acme.com', senha: '12345678' }))
     .dados.workspaces[0].id
-  const cv = await ana('POST', `/api/w/${ws}/convites`, { email: 'carla@acme.com' })
-  await carla('POST', '/api/conta/cadastro', {
+  const cv = await ana('POST', `/api/w/${ws}/invites`, { email: 'carla@acme.com' })
+  await carla('POST', '/api/account/signup', {
     nome: 'Carla',
     email: 'carla@acme.com',
     senha: '12345678',
@@ -130,6 +130,6 @@ test('problema de saúde do servidor só entra na caixa de quem cuida dos ajuste
   })
 
   const servidor = (itens: Json[]) => itens.filter((i) => i.tipo === 'servidor').map((i) => i.chave)
-  expect(servidor((await ana('GET', `/api/w/${ws}/caixa`)).dados.itens)).toContain('sv:https')
-  expect(servidor((await carla('GET', `/api/w/${ws}/caixa`)).dados.itens)).toEqual([])
+  expect(servidor((await ana('GET', `/api/w/${ws}/inbox`)).dados.itens)).toContain('sv:https')
+  expect(servidor((await carla('GET', `/api/w/${ws}/inbox`)).dados.itens)).toEqual([])
 })

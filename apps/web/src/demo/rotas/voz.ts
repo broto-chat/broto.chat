@@ -18,7 +18,7 @@ function situacaoVozDemo(): SituacaoVoz {
   const usando = !m
     ? 'OpenAI, whisper-1'
     : m.tipo === 'local'
-      ? `${m.modelo === 'parakeet-tdt-v3' ? 'Parakeet TDT v3' : 'Whisper Small'}, neste servidor`
+      ? `${m.modelo === 'parakeet-tdt-v3' ? 'Parakeet TDT v3' : 'Whisper Small'}, on this server`
       : m.modelo
   return {
     ...vozDemo,
@@ -40,7 +40,7 @@ export function rotas(p: Pedido): Resposta | undefined {
         return [200, situacaoVozDemo()]
       }
       if (r3 === 'transcreve')
-        return [200, { texto: 'Teo, revisa o PR da tela de conta e me avisa quando passar.' }]
+        return [200, { texto: 'Teo, review the PR for the account screen and let me know when it passes.' }]
       if (r3 === 'local' && r4) {
         const l = vozDemo.locais.find((x) => x.id === r4)
         if (l) l.situacao = m === 'DELETE' ? { estado: 'ausente' } : { estado: 'pronto' }

@@ -9,6 +9,7 @@ import { ouveToques } from '@/cliente/avisos'
 import { fotosDoChapeu } from '@/cliente/chapeus'
 import { useEstado } from '@/cliente/estado'
 import { comeca } from '@/cliente/sessao'
+import { t } from '@/comum/i18n'
 import { useComecaOApp, useEscondeAAbertura, useToquesDosAvisos } from '@/ganchos/app'
 import { FotosDoChapeu } from '@/primitivas/Broto'
 import { useOpcoesDeTela } from '@/primitivas/cabecalho'
@@ -63,7 +64,7 @@ export default function Raiz() {
             <Stack.Screen name="agentes" options={{ headerShown: false }} />
             <Stack.Screen name="tarefas" options={{ headerShown: false }} />
             <Stack.Screen name="conversa/[id]" options={{ headerShown: false }} />
-            <Stack.Screen name="ajustes" options={{ ...folha, title: 'Ajustes' }} />
+            <Stack.Screen name="ajustes" options={{ ...folha, title: t('settings.title') }} />
             <Stack.Screen name="agente/[id]" options={{ ...folha, title: '' }} />
             <Stack.Screen name="tarefa/[id]" options={{ ...folha, title: '' }} />
             <Stack.Screen name="tela/[agente]" options={{ title: '' }} />

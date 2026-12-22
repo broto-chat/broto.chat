@@ -45,7 +45,7 @@ export function useRascunhosDaLista(pessoa: string | undefined, ws: string | und
     },
     () => versao,
   )
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a versão diz quando o armazém mudou
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the version says when the store changed
   return useMemo(
     () =>
       (pessoa && ws ? com((a) => r.daLista(a, pessoa, ws, Date.now()), false) : null) ??

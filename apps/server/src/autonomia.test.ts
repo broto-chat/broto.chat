@@ -46,7 +46,7 @@ let ws = ''
 
 describe('autonomia', () => {
   test('workspace, setor e agente; só quem tem a permissão muda', async () => {
-    const r = await eu('POST', '/api/conta/cadastro', {
+    const r = await eu('POST', '/api/account/signup', {
       nome: 'Rita',
       email: 'rita@au.com',
       senha: '12345678',
@@ -64,14 +64,14 @@ describe('autonomia', () => {
       },
     })
     expect(aj.status).toBe(200)
-    const ag = await eu('POST', `/api/w/${ws}/agentes`, {
+    const ag = await eu('POST', `/api/w/${ws}/agents`, {
       nome: 'Rui',
       funcao: 'Financeiro',
       provedor: 'demo',
       modelo: 'demo',
     })
     expect(ag.status).toBe(201)
-    const mudou = await eu('PATCH', `/api/w/${ws}/agentes/${ag.dados.agente.id}`, {
+    const mudou = await eu('PATCH', `/api/w/${ws}/agents/${ag.dados.agente.id}`, {
       autonomia: {
         modo: 'tudo',
         regras: [{ alvo: 'ferramenta:rodar_comando', decisao: 'permitir' }],
@@ -80,7 +80,7 @@ describe('autonomia', () => {
     })
     expect(mudou.status, JSON.stringify(mudou.dados)).toBe(200)
     expect(mudou.dados.autonomia.modo).toBe('tudo')
-    const ruim = await eu('PATCH', `/api/w/${ws}/agentes/${ag.dados.agente.id}`, {
+    const ruim = await eu('PATCH', `/api/w/${ws}/agents/${ag.dados.agente.id}`, {
       autonomia: {
         modo: 'tudo',
         regras: [{ alvo: 'qualquer coisa', decisao: 'permitir' }],
@@ -88,38 +88,38 @@ describe('autonomia', () => {
       },
     })
     expect(ruim.status).toBe(400)
-    const st = await eu('POST', `/api/w/${ws}/setores`, { nome: 'Financeiro' })
-    const s2 = await eu('PATCH', `/api/w/${ws}/setores/${st.dados.id}`, {
+    const st = await eu('POST', `/api/w/${ws}/departments`, { nome: 'Financeiro' })
+    const s2 = await eu('PATCH', `/api/w/${ws}/departments/${st.dados.id}`, {
       autonomia: { modo: 'escrita', regras: [], temporario: null },
     })
     expect(s2.dados.autonomia.modo).toBe('escrita')
 
     // um membro sem a permissão não muda a autonomia de um agente nem de um setor
-    const cv = await eu('POST', `/api/w/${ws}/convites`, { email: 'beto@au.com' })
+    const cv = await eu('POST', `/api/w/${ws}/invites`, { email: 'beto@au.com' })
     const token = String(cv.dados.link ?? cv.dados.url ?? '').split('/convite/')[1] ?? cv.dados.token
     const beto = navegador()
-    await beto('POST', '/api/conta/cadastro', { nome: 'Beto', email: 'beto@au.com', senha: '12345678' })
-    await beto('POST', `/api/convite/${token}/aceitar`)
-    const meu = await beto('POST', `/api/w/${ws}/agentes`, {
+    await beto('POST', '/api/account/signup', { nome: 'Beto', email: 'beto@au.com', senha: '12345678' })
+    await beto('POST', `/api/invite/${token}/accept`)
+    const meu = await beto('POST', `/api/w/${ws}/agents`, {
       nome: 'Bia',
       funcao: 'QA',
       provedor: 'demo',
       modelo: 'demo',
     })
     expect(meu.status).toBe(201)
-    const negado = await beto('PATCH', `/api/w/${ws}/agentes/${meu.dados.agente.id}`, {
+    const negado = await beto('PATCH', `/api/w/${ws}/agents/${meu.dados.agente.id}`, {
       autonomia: { modo: 'autonomo', regras: [], temporario: null },
     })
     expect(negado.status).toBe(403)
-    const pode = await beto('PATCH', `/api/w/${ws}/agentes/${meu.dados.agente.id}`, { funcao: 'Testes' })
+    const pode = await beto('PATCH', `/api/w/${ws}/agents/${meu.dados.agente.id}`, { funcao: 'Testes' })
     expect(pode.status).toBe(200)
   })
 
   test('pedidos entre agentes aparecem e podem ser cancelados', async () => {
-    const l = await eu('GET', `/api/w/${ws}/delegacoes`)
+    const l = await eu('GET', `/api/w/${ws}/delegations`)
     expect(l.status).toBe(200)
     expect(Array.isArray(l.dados)).toBe(true)
-    const nao = await eu('POST', `/api/w/${ws}/delegacoes/nao-existe/cancelar`)
+    const nao = await eu('POST', `/api/w/${ws}/delegations/nao-existe/cancel`)
     expect(nao.status).toBe(404)
   })
 })

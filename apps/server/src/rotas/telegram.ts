@@ -25,7 +25,7 @@ export function rotas({ w, db, telegram, permissoes, exige, exigeFalar }: Contex
         token: z
           .string()
           .trim()
-          .regex(/^\d{5,15}:[\w-]{30,60}$/, 'Token do @BotFather inválido.'),
+          .regex(/^\d{5,15}:[\w-]{30,60}$/, 'Invalid @BotFather token.'),
       }),
     )
     try {
@@ -35,12 +35,15 @@ export function rotas({ w, db, telegram, permissoes, exige, exigeFalar }: Contex
         tipo: 'telegram.bot',
         atorTipo: 'pessoa',
         atorId: c.get('pessoa').id,
-        resumo: `Ligou o bot @${r.usuario} do Telegram`,
+        resumo: `Connected the Telegram bot @${r.usuario}`,
         dados: { usuario: r.usuario },
       })
       return c.json(r)
     } catch {
-      throw new ErroPedido(400, 'O Telegram recusou o token. Confira se copiou inteiro do @BotFather.')
+      throw new ErroPedido(
+        400,
+        'Telegram rejected the token. Check that you copied all of it from @BotFather.',
+      )
     }
   })
 
@@ -53,7 +56,7 @@ export function rotas({ w, db, telegram, permissoes, exige, exigeFalar }: Contex
       tipo: 'telegram.bot',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: 'Tirou o bot do Telegram',
+      resumo: 'Removed the Telegram bot',
       dados: {},
     })
     return c.json({ ok: true })
@@ -65,14 +68,14 @@ export function rotas({ w, db, telegram, permissoes, exige, exigeFalar }: Contex
     const a = doWs(db.agente(b.agenteId), ws)
     exigeFalar(c, a)
     const r = telegram.codigo(ws.id, c.get('pessoa').id, a.id)
-    if (!r) throw new ErroPedido(409, 'O workspace ainda não tem um bot do Telegram.')
+    if (!r) throw new ErroPedido(409, 'The workspace does not have a Telegram bot yet.')
     return c.json(r)
   })
 
   w.delete('/telegram/chats/:id', (c) => {
     const ws = c.get('workspace')
     const chat = db.chatsTelegram(ws.id).find((x) => x.id === c.req.param('id'))
-    if (!chat || chat.pessoaId !== c.get('pessoa').id) throw new ErroPedido(404, 'Chat não encontrado.')
+    if (!chat || chat.pessoaId !== c.get('pessoa').id) throw new ErroPedido(404, 'Chat not found.')
     telegram.desliga(chat)
     return c.json({ ok: true })
   })

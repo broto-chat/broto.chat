@@ -28,22 +28,22 @@ export const ferramentas: Ferramenta[] = [
     grupo: 'memoria',
     nivel: 'escrever',
     descricao:
-      'Guarda algo para lembrar nas próximas conversas: uma preferência, um fato sobre o trabalho ou um jeito de fazer. Use quando a pessoa pedir para lembrar, ou quando ela corrigir você de um jeito que vale para sempre. Uma frase curta. ' +
-      'Correção de código que dá para conferir sempre (num repositório com contrato do projeto) vai para adicionar_regra, não para a memória.',
-    parametros: obj({ texto: str('o que lembrar, numa frase') }, ['texto']),
+      'Saves something to remember in future conversations: a preference, a fact about the work or a way of doing things. Use it when the person asks you to remember, or when they correct you in a way that holds forever. One short sentence. ' +
+      'A code correction that can always be checked (in a repository with a project contract) goes to adicionar_regra, not to memory.',
+    parametros: obj({ texto: str('what to remember, in one sentence') }, ['texto']),
     risco: () => 'baixo',
-    titulo: () => 'Guardar na memória',
+    titulo: () => 'Save to memory',
     async executa(ctx, a) {
       const t = texto(a.texto).trim().slice(0, 500)
-      if (!t) throw new Error('nada para guardar')
+      if (!t) throw new Error('nothing to save')
       const ja = ctx.db.memorias(ctx.agente.id).find((m) => mesmaLembranca(m.texto, t))
       if (ja) {
         if (t.length > ja.texto.length) {
           const m = ctx.db.atualizaMemoria(ja.id, { texto: t })
           if (m) ctx.avisa({ tipo: 'memoria', memoria: m })
-          return 'Já sabia disso; atualizei com o texto novo.'
+          return 'I already knew that; updated it with the new text.'
         }
-        return 'Já estava guardado.'
+        return 'Already saved.'
       }
       const m = ctx.db.criaMemoria({
         workspaceId: ctx.agente.workspaceId,
@@ -53,7 +53,7 @@ export const ferramentas: Ferramenta[] = [
       })
       ctx.avisa({ tipo: 'memoria', memoria: m })
       ctx.partes.push({ tipo: 'memoria', memoriaId: m.id, texto: m.texto })
-      return 'Guardado.'
+      return 'Saved.'
     },
   },
   {
@@ -61,16 +61,16 @@ export const ferramentas: Ferramenta[] = [
     grupo: 'memoria',
     nivel: 'ler',
     descricao:
-      'Procura na sua memória lembranças que não estão no topo (as mais antigas). Use antes de agir num assunto em que você pode ter uma regra guardada.',
-    parametros: obj({ busca: str('palavras do assunto') }, ['busca']),
+      'Searches your memory for memories that are not at the top (the oldest ones). Use it before acting on a subject where you may have a rule saved.',
+    parametros: obj({ busca: str('words about the subject') }, ['busca']),
     risco: () => 'baixo',
-    titulo: (a) => `Buscar na memória: ${texto(a.busca)}`,
+    titulo: (a) => `Search memory: ${texto(a.busca)}`,
     async executa(ctx, a) {
       const termos = normaliza(texto(a.busca))
         .split(' ')
         .filter((x) => x.length > 2)
-      if (!termos.length) throw new Error('diga o que buscar')
-      const todas = ctx.db.memorias(ctx.agente.id, 'ativa')
+      if (!termos.length) throw new Error('say what to search for')
+      const todas = ctx.db.memorias(ctx.agente.id, 'active')
       const ids = (await ctx.buscaSimilar?.(todas, texto(a.busca))) ?? null
       if (ids?.length) {
         const porId = new Map(todas.map((m) => [m.id, m]))
@@ -81,7 +81,7 @@ export const ferramentas: Ferramenta[] = [
         .filter((x) => x.n > 0)
         .sort((x, y) => y.n - x.n)
         .slice(0, 12)
-      if (!achadas.length) return 'Nada na memória sobre isso.'
+      if (!achadas.length) return 'Nothing in memory about that.'
       return achadas.map((x) => `- ${x.m.texto}`).join('\n')
     },
   },
@@ -89,13 +89,13 @@ export const ferramentas: Ferramenta[] = [
     nome: 'usar_habilidade',
     grupo: 'memoria',
     nivel: 'ler',
-    descricao: 'Lê os passos de uma habilidade salva do time, para seguir à risca.',
-    parametros: obj({ nome: str('nome da habilidade, sem a barra') }, ['nome']),
+    descricao: 'Reads the steps of a saved team skill, to follow to the letter.',
+    parametros: obj({ nome: str('skill name, without the slash') }, ['nome']),
     risco: () => 'baixo',
-    titulo: (a) => `Seguir /${nomeDeHabilidade(texto(a.nome))}`,
+    titulo: (a) => `Follow /${nomeDeHabilidade(texto(a.nome))}`,
     async executa(ctx, a) {
       const h = ctx.db.habilidadePorNome(ctx.agente.workspaceId, nomeDeHabilidade(texto(a.nome)))
-      if (!h || (h.agenteId && h.agenteId !== ctx.agente.id)) throw new Error('habilidade não encontrada')
+      if (!h || (h.agenteId && h.agenteId !== ctx.agente.id)) throw new Error('skill not found')
       ctx.db.usaHabilidade(h.id)
       const arquivos = await anexosNaPasta(ctx.db, h, (c, d) => arquivosDe(ctx).escrever(c, d))
       return `${h.titulo}\n\n${h.instrucao}${arquivos}`
@@ -106,20 +106,20 @@ export const ferramentas: Ferramenta[] = [
     grupo: 'memoria',
     nivel: 'escrever',
     descricao:
-      'Salva um jeito de fazer como habilidade do time, para repetir depois com /nome ou numa rotina. Use quando a pessoa ensinar um passo a passo e pedir para guardar.',
+      'Saves a way of doing things as a team skill, to repeat later with /name or in a routine. Use it when the person teaches a step by step and asks you to save it.',
     parametros: obj(
       {
-        nome: str('nome curto, vira /nome'),
-        titulo: str('título legível'),
-        instrucao: str('os passos, claros o bastante para outro agente seguir'),
+        nome: str('short name, becomes /name'),
+        titulo: str('readable title'),
+        instrucao: str('the steps, clear enough for another agent to follow'),
       },
       ['nome', 'titulo', 'instrucao'],
     ),
     risco: () => 'baixo',
-    titulo: (a) => `Salvar a habilidade /${nomeDeHabilidade(texto(a.nome))}`,
+    titulo: (a) => `Save the skill /${nomeDeHabilidade(texto(a.nome))}`,
     async executa(ctx, a) {
       const nome = nomeDeHabilidade(texto(a.nome))
-      if (!nome) throw new Error('nome inválido')
+      if (!nome) throw new Error('invalid name')
       const existe = ctx.db.habilidadePorNome(ctx.agente.workspaceId, nome, true)
       const h = existe
         ? ctx.db.atualizaHabilidade(existe.id, { titulo: texto(a.titulo), instrucao: texto(a.instrucao) })
@@ -128,10 +128,10 @@ export const ferramentas: Ferramenta[] = [
             nome,
             titulo: texto(a.titulo, nome),
             instrucao: texto(a.instrucao),
-            descricao: `Ensinada a ${ctx.agente.nome}`,
+            descricao: `Taught to ${ctx.agente.nome}`,
           })
       if (h) ctx.avisa({ tipo: 'habilidade', habilidade: h })
-      return `Habilidade /${nome} ${existe ? 'atualizada' : 'salva'}.`
+      return `Skill /${nome} ${existe ? 'updated' : 'saved'}.`
     },
   },
 ]

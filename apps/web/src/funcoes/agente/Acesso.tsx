@@ -2,6 +2,7 @@ import { type Acesso, type Agente as Ag, acessoEfetivo } from '@broto/tipos'
 import { useState } from 'react'
 import { vai } from '../../cliente/rota'
 import { useEstado } from '../../cliente/store'
+import { useT } from '../../comum/i18n'
 import { Botao, Segmentado } from '../../primitivas/base'
 import { Icone } from '../../primitivas/Icone'
 import { IconeApp } from '../../primitivas/IconeApp'
@@ -9,6 +10,7 @@ import { AutonomiaAgente } from './AutonomiaAgente'
 import { Salvar, useSalva } from './comum'
 
 export function AcessoAba({ agente }: { agente: Ag }) {
+  const { t } = useT()
   const grupos = useEstado((e) => e.painel?.grupos)
   const principalId = useEstado((e) => e.painel?.workspace.ajustes.principalId ?? null)
   const conexoes = useEstado((e) => e.painel?.conexoes) ?? []
@@ -17,7 +19,7 @@ export function AcessoAba({ agente }: { agente: Ag }) {
     <div className="perfil-grade">
       <section className="cartao coluna-larga">
         <div className="cartao-topo">
-          <h2>Ferramentas</h2>
+          <h2>{t('agent.access.tools')}</h2>
           <Salvar {...estado} />
         </div>
         <ul className="lista-acessos">
@@ -30,17 +32,17 @@ export function AcessoAba({ agente }: { agente: Ag }) {
                   agente.acessos.comandos === 'escrever' &&
                   !agente.sempreAprovado.includes('rodar_comando') && (
                     <span className="papel-texto-risco item-sub">
-                      <Icone nome="cadeado" tamanho={12} className="inline" /> Cada comando pede aprovação
+                      <Icone nome="cadeado" tamanho={12} className="inline" /> {t('agent.access.eachCommand')}
                     </span>
                   )}
               </span>
               <Segmentado<Acesso>
-                rotulo={`Acesso a ${g.nome}`}
+                rotulo={t('agent.access.groupLabel', { name: g.nome })}
                 valor={acessoEfetivo(agente, g.id, principalId)}
                 opcoes={[
-                  { valor: 'nenhum', texto: 'Sem acesso' },
-                  { valor: 'ler', texto: 'Ler' },
-                  { valor: 'escrever', texto: 'Ler e escrever' },
+                  { valor: 'nenhum', texto: t('agent.access.level.none') },
+                  { valor: 'ler', texto: t('agent.access.level.read') },
+                  { valor: 'escrever', texto: t('agent.access.level.write') },
                 ]}
                 muda={(v) => salva({ acessos: { ...agente.acessos, [g.id]: v } })}
               />
@@ -48,19 +50,17 @@ export function AcessoAba({ agente }: { agente: Ag }) {
           ))}
         </ul>
         <div className="cartao-topo">
-          <h2>Apps</h2>
+          <h2>{t('agent.access.apps')}</h2>
           <button
             type="button"
             className="link-botao pequeno"
             onClick={() => vai(`/w/${agente.workspaceId}/ajustes/apps`)}
           >
-            Conectar app
+            {t('agent.access.connectApp')}
           </button>
         </div>
         {conexoes.length === 0 ? (
-          <p className="discreto">
-            Nenhum app conectado ainda. Conecte GitHub, Slack, Notion e outros em Configurações › Apps.
-          </p>
+          <p className="discreto">{t('agent.access.noApps')}</p>
         ) : (
           <ul className="lista-acessos">
             {conexoes.map((c) => (
@@ -69,20 +69,22 @@ export function AcessoAba({ agente }: { agente: Ag }) {
                 <span className="item-textos">
                   <span className="item-nome">{c.nome}</span>
                   <span className="item-sub">
-                    {c.ferramentas.filter((f) => f.soLeitura).length} de leitura ·{' '}
-                    {c.ferramentas.filter((f) => !f.soLeitura).length} que mudam algo (pedem ok)
-                    {c.estado !== 'ligada'
-                      ? ` · ${c.estado === 'desligada' ? 'desligado' : 'precisa de atenção'}`
+                    {t('agent.access.appSummary', {
+                      reads: c.ferramentas.filter((f) => f.soLeitura).length,
+                      writes: c.ferramentas.filter((f) => !f.soLeitura).length,
+                    })}
+                    {c.estado !== 'connected'
+                      ? ` · ${c.estado === 'disconnected' ? t('agent.access.appOff') : t('agent.access.appAttention')}`
                       : ''}
                   </span>
                 </span>
                 <Segmentado<Acesso>
-                  rotulo={`Acesso ao ${c.nome}`}
+                  rotulo={t('agent.access.appLabel', { name: c.nome })}
                   valor={agente.acessos[`app:${c.id}`] ?? 'nenhum'}
                   opcoes={[
-                    { valor: 'nenhum', texto: 'Sem acesso' },
-                    { valor: 'ler', texto: 'Ler' },
-                    { valor: 'escrever', texto: 'Ler e mudar' },
+                    { valor: 'nenhum', texto: t('agent.access.level.none') },
+                    { valor: 'ler', texto: t('agent.access.level.read') },
+                    { valor: 'escrever', texto: t('agent.access.level.change') },
                   ]}
                   muda={(v) => salva({ acessos: { ...agente.acessos, [`app:${c.id}`]: v } })}
                 />
@@ -95,9 +97,9 @@ export function AcessoAba({ agente }: { agente: Ag }) {
       <div className="coluna">
         <SitesLiberados agente={agente} />
         <section className="cartao">
-          <h2>Aprovado sempre</h2>
+          <h2>{t('agent.access.always.title')}</h2>
           {agente.sempreAprovado.length === 0 ? (
-            <p className="discreto">Nada. Use “Aprovar sempre” num cartão de aprovação.</p>
+            <p className="discreto">{t('agent.access.always.empty')}</p>
           ) : (
             <ul className="lista-simples">
               {agente.sempreAprovado.map((f) => (
@@ -108,7 +110,7 @@ export function AcessoAba({ agente }: { agente: Ag }) {
                   <button
                     type="button"
                     className="botao-icone"
-                    aria-label={`Voltar a pedir aprovação para ${f}`}
+                    aria-label={t('agent.access.always.revoke', { name: f })}
                     onClick={() => salva({ sempreAprovado: agente.sempreAprovado.filter((x) => x !== f) })}
                   >
                     <Icone nome="x" tamanho={15} />
@@ -124,6 +126,7 @@ export function AcessoAba({ agente }: { agente: Ag }) {
 }
 
 function SitesLiberados({ agente }: { agente: Ag }) {
+  const { t } = useT()
   const { salva, estado } = useSalva(agente)
   const [novo, setNovo] = useState('')
   const sites = agente.sitesLiberados
@@ -140,15 +143,15 @@ function SitesLiberados({ agente }: { agente: Ag }) {
   return (
     <section className="cartao">
       <div className="cartao-topo">
-        <h2>Sites</h2>
+        <h2>{t('agent.access.sites.title')}</h2>
         <Salvar {...estado} />
       </div>
       <Segmentado
-        rotulo="Que sites pode abrir"
+        rotulo={t('agent.access.sites.label')}
         valor={sites === null ? 'todos' : 'lista'}
         opcoes={[
-          { valor: 'todos', texto: 'Qualquer site' },
-          { valor: 'lista', texto: 'Só estes' },
+          { valor: 'todos', texto: t('agent.access.sites.any') },
+          { valor: 'lista', texto: t('agent.access.sites.only') },
         ]}
         muda={(v) => salva({ sitesLiberados: v === 'todos' ? null : (sites ?? []) })}
       />
@@ -163,14 +166,14 @@ function SitesLiberados({ agente }: { agente: Ag }) {
                 <button
                   type="button"
                   className="botao-icone"
-                  aria-label={`Tirar ${d}`}
+                  aria-label={t('agent.access.sites.remove', { domain: d })}
                   onClick={() => salva({ sitesLiberados: sites.filter((x) => x !== d) })}
                 >
                   <Icone nome="x" tamanho={15} />
                 </button>
               </li>
             ))}
-            {sites.length === 0 && <li className="discreto">Nenhum: o agente não abre site nenhum.</li>}
+            {sites.length === 0 && <li className="discreto">{t('agent.access.sites.none')}</li>}
           </ul>
           <form
             className="linha"
@@ -182,14 +185,14 @@ function SitesLiberados({ agente }: { agente: Ag }) {
             <input
               value={novo}
               onChange={(e) => setNovo(e.target.value)}
-              placeholder="github.com"
-              aria-label="Domínio para liberar"
+              placeholder={t('agent.access.sites.placeholder')}
+              aria-label={t('agent.access.sites.domainLabel')}
             />
             <Botao pequeno type="submit" disabled={!novo.trim()}>
-              Liberar
+              {t('agent.access.sites.allow')}
             </Botao>
           </form>
-          <p className="discreto pequeno">Vale para subdomínios (api.github.com entra com github.com).</p>
+          <p className="discreto pequeno">{t('agent.access.sites.hint')}</p>
         </>
       )}
     </section>

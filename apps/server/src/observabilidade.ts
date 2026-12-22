@@ -66,7 +66,7 @@ export class Metricas {
   texto(): string {
     const esc = (s: string) => s.replace(/[\\"\n]/g, '_')
     const linhas = [
-      '# HELP broto_pedidos_total Pedidos HTTP por método, rota e classe de status.',
+      '# HELP broto_pedidos_total HTTP requests by method, route and status class.',
       '# TYPE broto_pedidos_total counter',
     ]
     for (const [k, n] of this.pedidos) {
@@ -74,7 +74,7 @@ export class Metricas {
       linhas.push(`broto_pedidos_total{metodo="${esc(m)}",rota="${esc(r)}",status="${s}"} ${n}`)
     }
     linhas.push(
-      '# HELP broto_pedidos_duracao_ms_total Soma da duração dos pedidos, em ms.',
+      '# HELP broto_pedidos_duracao_ms_total Sum of request durations, in ms.',
       '# TYPE broto_pedidos_duracao_ms_total counter',
     )
     for (const [k, ms] of this.duracaoMs) {
@@ -84,7 +84,7 @@ export class Metricas {
       )
     }
     linhas.push(
-      '# HELP broto_ativo_segundos Tempo desde que o servidor subiu.',
+      '# HELP broto_ativo_segundos Time since the server started.',
       '# TYPE broto_ativo_segundos gauge',
       `broto_ativo_segundos ${Math.round((Date.now() - this.inicio) / 1000)}`,
     )
@@ -92,7 +92,8 @@ export class Metricas {
   }
 }
 
-const SEGREDO_NO_CAMINHO = /\/(gatilho|convite)\/[^/]+|\/mcp\/pessoa\/[^/]+|\/mcp\/(?!pessoa(?:\/|$))[^/]+/g
+const SEGREDO_NO_CAMINHO =
+  /\/(trigger|invite|gatilho|convite)\/[^/]+|\/mcp\/(?:person|pessoa)\/[^/]+|\/mcp\/(?!(?:person|pessoa)(?:\/|$))[^/]+/g
 
 export const caminhoSeguro = (caminho: string) =>
   redige(
@@ -118,7 +119,7 @@ export function observa(log: Log, metricas: Metricas): MiddlewareHandler {
     const rota = c.req.routePath && c.req.routePath !== '/*' ? caminhoSeguro(c.req.routePath) : 'outra'
     const status = c.res.status
     metricas.registra(METODOS.has(c.req.method) ? c.req.method : 'outro', rota, status, ms)
-    if (caminho === '/api/health' || (caminho === '/api/metricas' && status < 400)) return
+    if (caminho === '/api/health' || (caminho === '/api/metrics' && status < 400)) return
     const n: Nivel = status >= 500 ? 'error' : status >= 400 ? 'warn' : 'info'
     log[n]('pedido', { id, metodo: c.req.method, caminho, status, ms: Math.round(ms) })
   }

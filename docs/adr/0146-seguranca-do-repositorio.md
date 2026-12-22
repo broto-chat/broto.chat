@@ -1,48 +1,49 @@
-# 0146. Segurança do repositório: main protegida, versões imutáveis e pipeline de lançamento fechado
+# 0146. Repository security: protected main, immutable versions and a closed release pipeline
 
-Data: 16/12/2026 · Estado: aceito
+Date: 2026-12-16 · Status: accepted
 
-## Contexto
+## Context
 
-O repositório é público e o que sai dele vai para o computador e o servidor das pessoas: o app se
-atualiza sozinho a partir das releases. Até aqui, a `main` aceitava push direto e force push, uma
-tag `v*` podia ser apagada e recriada apontando para outro commit, o pipeline de lançamento tinha
-escrita no repositório em todos os jobs, usava cache e actions presas por tag, e o ambiente
-`lancamento-mac` não tinha regra nenhuma, embora o workflow dissesse que pedia aprovação.
+The repository is public and what comes out of it goes to people's computers and servers: the app
+updates itself from the releases. Until now, `main` accepted direct push and force push, a
+`v*` tag could be deleted and recreated pointing to another commit, the release pipeline had
+write access to the repository in every job, used cache and actions pinned by tag, and the
+`lancamento-mac` environment had no rule at all, although the workflow said it asked for approval.
 
-O risco não é só alguém de fora: é uma conta de quem mantém roubada, uma action de terceiros
-comprometida (uma tag movida para código malicioso) ou um PR de fork que roda código no CI.
+The risk is not only an outsider: it is a stolen maintainer account, a compromised third-party
+action (a tag moved to malicious code) or a fork PR that runs code in CI.
 
-## Decisão
+## Decision
 
-- **A `main` só muda por PR com o CI verde.** Ruleset sem apagar e sem force push, PR obrigatório
-  com conversas resolvidas, checagens obrigatórias presas ao GitHub Actions e CodeQL barrando
-  alerta alto. O admin pode fazer merge com checagem vermelha, nunca push direto. Aprovação
-  obrigatória fica em 0 enquanto houver só uma pessoa mantendo.
-- **Versão publicada não muda.** Tag `v*` sem apagar nem mover, só admin cria, e release imutável.
-  A release nasce em rascunho e é publicada pelo job `finaliza` quando está completa.
-- **O pipeline só roda código que conhecemos.** Lista fechada de actions, todas presas por SHA,
-  permissão mínima por job, checkout sem credencial guardada e build de lançamento sem cache. O
-  zizmor confere os workflows em todo PR.
-- **Procedência verificável.** Cada arquivo da release e a imagem levam atestado de procedência
-  do GitHub (SLSA, Sigstore), além do `SHA256SUMS` e da assinatura minisign (ADR 0072).
-- **O ambiente do Mac pede aprovação** e só aceita tags `v*`, sem exceção para admin.
-- **PR de fork só roda o CI com aprovação**, em todo PR.
-- **Segredos e dependências:** varredura de segredos com bloqueio no push, Dependabot com PR de
-  correção, revisão de dependências no PR, além da auditoria e das licenças que já existiam.
-- **OpenSSF Scorecard** mede o repositório toda semana.
-- **2FA obrigatório** na organização. Wiki desligada (estava vazia e é mais um lugar para editar).
+- **`main` only changes through a PR with green CI.** A ruleset with no deletion and no force push,
+  mandatory PR with resolved conversations, required checks pinned to GitHub Actions and CodeQL
+  blocking high alerts. The admin can merge with a red check, never push directly. Required
+  approval stays at 0 while there is only one maintainer.
+- **A published version does not change.** A `v*` tag with no deletion or move, only admin creates,
+  and an immutable release. The release starts as a draft and is published by the `finaliza` job
+  when it is complete.
+- **The pipeline only runs code we know.** A closed list of actions, all pinned by SHA, minimal
+  permission per job, checkout without stored credentials and a release build without cache. zizmor
+  checks the workflows on every PR.
+- **Verifiable provenance.** Each release file and the image carry a GitHub provenance attestation
+  (SLSA, Sigstore), besides the `SHA256SUMS` and the minisign signature (ADR 0072).
+- **The Mac environment asks for approval** and only accepts `v*` tags, with no exception for admin.
+- **A fork PR only runs CI with approval**, on every PR.
+- **Secrets and dependencies:** secret scanning with push blocking, Dependabot with fix PRs,
+  dependency review on the PR, besides the audit and licenses that already existed.
+- **OpenSSF Scorecard** measures the repository every week.
+- **Mandatory 2FA** in the organization. Wiki turned off (it was empty and is one more place to edit).
 
-O que está ligado e como mexer: [docs/seguranca-do-repositorio.md](../seguranca-do-repositorio.md).
+What is turned on and how to change it: [docs/seguranca-do-repositorio.md](../seguranca-do-repositorio.md).
 
-## Consequências
+## Consequences
 
-- Todo lançamento espera a aprovação no ambiente `lancamento-mac` antes do job do Mac.
-- Uma action nova precisa entrar na lista do repositório e ser presa por SHA, senão o workflow nem
-  começa.
-- Release errada não se conserta trocando arquivo: sai a versão seguinte.
-- O Dependabot passa a abrir PR de SHA das actions, com a versão no comentário.
-- Quem contribui de fora espera a aprovação para ver o CI rodar no PR.
-- Ficou de fora, por ora: commit assinado obrigatório (exige chave de assinatura em toda máquina
-  que faz commit) e aprovação obrigatória no PR (só há uma pessoa mantendo). Os dois entram quando
-  houver a segunda pessoa com escrita.
+- Every release waits for approval in the `lancamento-mac` environment before the Mac job.
+- A new action needs to enter the repository list and be pinned by SHA, otherwise the workflow does
+  not even start.
+- A wrong release is not fixed by swapping a file: the next version goes out.
+- Dependabot starts opening PRs for action SHAs, with the version in the comment.
+- Outside contributors wait for approval to see CI run on the PR.
+- Left out, for now: mandatory signed commits (requires a signing key on every machine that makes
+  commits) and mandatory PR approval (there is only one maintainer). Both come in when there is a
+  second person with write access.

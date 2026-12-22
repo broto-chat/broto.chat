@@ -2,6 +2,7 @@ import type { EstadoComputador, Maquina } from '@broto/tipos'
 import { type ReactNode, useState } from 'react'
 import { vai } from '../../cliente/rota'
 import { useEstado } from '../../cliente/store'
+import { type Chave, useT } from '../../comum/i18n'
 import { useCarrega } from '../../ganchos/carga'
 import { Botao, quando } from '../../primitivas/base'
 import { Icone } from '../../primitivas/Icone'
@@ -11,11 +12,11 @@ import { useAtualizacaoServidor } from './servidor/Atualizacao'
 import { InstalacaoGuiada } from './servidor/InstalacaoGuiada'
 import { SaudeDoServidor } from './servidor/SaudeDoServidor'
 
-const ALCANCE: Record<EstadoComputador['alcance']['tipo'], string> = {
-  local: 'só neste computador',
-  tailscale: 'pela rede do Tailscale',
-  funnel: 'pela internet, pelo Tailscale',
-  endereco: 'por um endereço seu',
+const ALCANCE: Record<EstadoComputador['alcance']['tipo'], Chave> = {
+  local: 'settings.where.reach.local',
+  tailscale: 'settings.where.reach.tailscale',
+  funnel: 'settings.where.reach.funnel',
+  endereco: 'settings.where.reach.address',
 }
 
 function Bloco({
@@ -53,6 +54,7 @@ function Bloco({
 }
 
 export function OndeRoda() {
+  const { t, plural } = useT()
   const painel = useEstado((e) => e.painel)
   const servidor = useAtualizacaoServidor().estado
   const pc = ponteDoApp()
@@ -67,28 +69,35 @@ export function OndeRoda() {
   const dono = !!servidor && servidor.modo !== 'nenhum'
   const local = computador?.modo === 'local'
   const maquinas: Maquina[] = painel.maquinas
-  const ligadas = maquinas.filter((m) => m.estado === 'ligada').length
-  const comErro = maquinas.filter((m) => m.estado === 'erro')
+  const ligadas = maquinas.filter((m) => m.estado === 'connected').length
+  const comErro = maquinas.filter((m) => m.estado === 'error')
 
   return (
     <>
       <header className="ajustes-topo">
-        <h2>Onde o broto roda</h2>
-        <p className="discreto">O servidor, este computador, as máquinas dos agentes e o seu celular.</p>
+        <h2>{t('settings.where.title')}</h2>
+        <p className="discreto">{t('settings.where.hint')}</p>
       </header>
 
       <div className="lista-onde">
         <Bloco
           icone="chip"
-          titulo="Servidor"
+          titulo={t('settings.where.server.title')}
           texto={
             dono
-              ? `broto.chat ${servidor?.atual ?? ''}, ${servidor?.modo === 'docker' ? 'no Docker' : 'numa VPS'}. Você cuida dele.`
+              ? t(
+                  servidor?.modo === 'docker' ? 'settings.where.server.docker' : 'settings.where.server.vps',
+                  {
+                    versao: servidor?.atual ?? '',
+                  },
+                )
               : local
-                ? 'Roda neste computador, dentro do app. Os dados ficam aqui.'
-                : `Você entra por ${location.host}. Quem é dono do servidor cuida das atualizações e das cópias.`
+                ? t('settings.where.server.local')
+                : t('settings.where.server.remote', { host: location.host })
           }
-          detalhe={dono ? { rotulo: 'Atualizações e cópias', vai: () => ir('servidor') } : undefined}
+          detalhe={
+            dono ? { rotulo: t('settings.where.server.detail'), vai: () => ir('servidor') } : undefined
+          }
         >
           {dono && <SaudeDoServidor />}
         </Bloco>
@@ -96,44 +105,56 @@ export function OndeRoda() {
         {pc && computador && (
           <Bloco
             icone="computador"
-            titulo="Este computador"
+            titulo={t('settings.where.computer.title')}
             texto={
               computador.modo === 'local'
-                ? `O servidor roda aqui e é visto ${ALCANCE[computador.alcance.tipo]}. ${
-                    computador.copias.ultima
-                      ? `Última cópia ${quando(computador.copias.ultima)}.`
-                      : 'Nenhuma cópia ainda.'
-                  }`
-                : 'Conectado a um servidor de fora. Aqui ficam as permissões e as pastas que os agentes usam.'
+                ? t('settings.where.computer.local', {
+                    alcance: t(ALCANCE[computador.alcance.tipo]),
+                    copia: computador.copias.ultima
+                      ? t('settings.where.computer.lastBackup', { quando: quando(computador.copias.ultima) })
+                      : t('settings.where.computer.noBackup'),
+                  })
+                : t('settings.where.computer.remote')
             }
-            detalhe={{ rotulo: 'Detalhes', vai: () => ir('computador') }}
+            detalhe={{ rotulo: t('settings.where.computer.detail'), vai: () => ir('computador') }}
           />
         )}
 
         <Bloco
           icone="computador"
-          titulo="Máquinas dos agentes"
+          titulo={t('settings.where.machines.title')}
           texto={
             !maquinas.length
-              ? 'Nenhuma ainda. Uma máquina dá tela, navegador e terminal para os agentes.'
-              : `${ligadas} de ${maquinas.length} ligada${maquinas.length === 1 ? '' : 's'}${
-                  comErro.length ? `, ${comErro.length} com problema` : ''
-                }.`
+              ? t('settings.where.machines.none')
+              : plural('settings.where.machines.on', maquinas.length, {
+                  ligadas,
+                  problemas: comErro.length
+                    ? t('settings.where.machines.problems', { n: comErro.length })
+                    : '',
+                })
           }
-          detalhe={{ rotulo: maquinas.length ? 'Ver as máquinas' : 'Adicionar', vai: () => ir('maquinas') }}
+          detalhe={{
+            rotulo: maquinas.length ? t('settings.where.machines.see') : t('settings.where.machines.add'),
+            vai: () => ir('maquinas'),
+          }}
         >
           {comErro.length > 0 && (
             <ul className="onde-problemas">
               {comErro.slice(0, 3).map((m) => (
                 <li key={m.id}>
-                  <strong>{m.nome}</strong> <span className="discreto">{m.erro ?? 'com erro'}</span>
+                  <strong>{m.nome}</strong>{' '}
+                  <span className="discreto">{m.erro ?? t('settings.where.machines.error')}</span>
                 </li>
               ))}
             </ul>
           )}
         </Bloco>
 
-        <Bloco icone="usuario" titulo="Celular" texto="Entre no broto pelo celular, sem digitar senha.">
+        <Bloco
+          icone="usuario"
+          titulo={t('settings.where.phone.title')}
+          texto={t('settings.where.phone.hint')}
+        >
           <ParearCelularSecao semTitulo />
         </Bloco>
 
@@ -144,11 +165,8 @@ export function OndeRoda() {
                 <Icone nome="download" tamanho={18} />
               </span>
               <span className="bloco-onde-texto">
-                <strong>Levar o broto para um servidor</strong>
-                <span className="discreto">
-                  Para o time entrar de qualquer lugar, com o broto ligado o tempo todo: o comando para uma
-                  VPS.
-                </span>
+                <strong>{t('settings.where.install.title')}</strong>
+                <span className="discreto">{t('settings.where.install.hint')}</span>
               </span>
             </summary>
             <InstalacaoGuiada />

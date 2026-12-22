@@ -1,5 +1,5 @@
-// A permissão "Gravação de áudio do sistema" sem abrir nada: o Mac não tem pergunta pública para
-// ela, então lê o que o TCC já decidiu. "permitido", "negado", "nao-perguntado" ou "desconhecido".
+// The "System audio recording" permission without opening anything: the Mac has no public question for
+// it, so this reads what TCC already decided. "permitido", "negado", "nao-perguntado" or "desconhecido".
 
 import Foundation
 

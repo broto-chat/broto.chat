@@ -6,6 +6,7 @@ import {
   type CategoriaAcao,
   type DecisaoAcao,
   decide,
+  localeDaTela,
   MODOS,
   type ModoAutonomia,
   modoDa,
@@ -14,25 +15,28 @@ import {
   type PoliticaAutonomia,
   type PoliticaWorkspace,
   type Setor,
+  traduz,
   type Workspace,
 } from '@broto/tipos'
 import { Icone } from './Icone'
 
-const EXEMPLO: Record<CategoriaAcao, Pick<Acao, 'risco' | 'nivel'> & { texto: string }> = {
-  dinheiro: { risco: 'alto', nivel: 'escrever', texto: 'Fazer um reembolso' },
-  mensagens: { risco: 'medio', nivel: 'escrever', texto: 'Mandar um e-mail a um cliente' },
-  apagar: { risco: 'alto', nivel: 'escrever', texto: 'Apagar um registro num app' },
-  segredos: { risco: 'medio', nivel: 'escrever', texto: 'Usar uma senha do cofre' },
-  comandos: { risco: 'alto', nivel: 'escrever', texto: 'Rodar um comando' },
-  computador: { risco: 'medio', nivel: 'escrever', texto: 'Preencher um formulário' },
-  internet: { risco: 'baixo', nivel: 'ler', texto: 'Ler uma página' },
-  apps: { risco: 'medio', nivel: 'escrever', texto: 'Criar um card num app' },
-  agentes: { risco: 'baixo', nivel: 'escrever', texto: 'Pedir algo a outro agente' },
-  arquivos: { risco: 'baixo', nivel: 'escrever', texto: 'Escrever um arquivo' },
-  tarefas: { risco: 'baixo', nivel: 'escrever', texto: 'Criar uma tarefa' },
-  conhecimento: { risco: 'baixo', nivel: 'escrever', texto: 'Registrar no cérebro' },
-  gestao: { risco: 'alto', nivel: 'escrever', texto: 'Mudar as instruções de outro agente' },
+const EXEMPLO: Record<CategoriaAcao, Pick<Acao, 'risco' | 'nivel'>> = {
+  dinheiro: { risco: 'alto', nivel: 'escrever' },
+  mensagens: { risco: 'medio', nivel: 'escrever' },
+  apagar: { risco: 'alto', nivel: 'escrever' },
+  segredos: { risco: 'medio', nivel: 'escrever' },
+  comandos: { risco: 'alto', nivel: 'escrever' },
+  computador: { risco: 'medio', nivel: 'escrever' },
+  internet: { risco: 'baixo', nivel: 'ler' },
+  apps: { risco: 'medio', nivel: 'escrever' },
+  agentes: { risco: 'baixo', nivel: 'escrever' },
+  arquivos: { risco: 'baixo', nivel: 'escrever' },
+  tarefas: { risco: 'baixo', nivel: 'escrever' },
+  conhecimento: { risco: 'baixo', nivel: 'escrever' },
+  gestao: { risco: 'alto', nivel: 'escrever' },
 }
+
+const textoDoExemplo = (c: CategoriaAcao) => traduz(`ui.autonomy.example.${c}`)
 
 export const camadasDoAgente = (a: Agente, ws: Workspace, setores: Setor[]): CamadasAutonomia => {
   const s = setores.find((x) => x.id === a.setorId)
@@ -47,9 +51,15 @@ export const decideCategoria = (c: CategoriaAcao, camadas: CamadasAutonomia) =>
   decide({ ferramenta: `exemplo:${c}`, categoria: c, ...EXEMPLO[c] }, camadas)
 
 const ROTULO: Record<DecisaoAcao, string> = {
-  permitir: 'faz sozinho',
-  perguntar: 'pede ok',
-  negar: 'nunca faz',
+  get permitir() {
+    return traduz('ui.autonomy.allow')
+  },
+  get perguntar() {
+    return traduz('ui.autonomy.ask')
+  },
+  get negar() {
+    return traduz('ui.autonomy.deny')
+  },
 }
 const ICONE: Record<DecisaoAcao, string> = { permitir: 'ok', perguntar: 'cadeado', negar: 'x' }
 
@@ -59,9 +69,11 @@ export function Efeito({ camadas, compacto }: { camadas: CamadasAutonomia; compa
   return (
     <div className={`efeito ${compacto ? 'compacto' : ''}`}>
       <p className="efeito-placar">
-        <span className="ef-permitir">{conta('permitir')} sozinho</span>
-        <span className="ef-perguntar">{conta('perguntar')} com ok</span>
-        {conta('negar') > 0 && <span className="ef-negar">{conta('negar')} nunca</span>}
+        <span className="ef-permitir">{traduz('ui.autonomy.alone', { n: conta('permitir') })}</span>
+        <span className="ef-perguntar">{traduz('ui.autonomy.withOk', { n: conta('perguntar') })}</span>
+        {conta('negar') > 0 && (
+          <span className="ef-negar">{traduz('ui.autonomy.never', { n: conta('negar') })}</span>
+        )}
       </p>
       <ul>
         {linhas.map(({ c, v }) => (
@@ -69,7 +81,7 @@ export function Efeito({ camadas, compacto }: { camadas: CamadasAutonomia; compa
             <span className={`ef-${v.decisao}`}>
               <Icone nome={ICONE[v.decisao]} tamanho={12} />
             </span>
-            <span className="efeito-nome">{compacto ? c.nome : EXEMPLO[c.id].texto}</span>
+            <span className="efeito-nome">{compacto ? c.nome : textoDoExemplo(c.id)}</span>
             <span className="espaco" />
             <span className={`efeito-decisao ef-${v.decisao}`}>{ROTULO[v.decisao]}</span>
             {!compacto && <span className="efeito-motivo">{v.motivo}</span>}
@@ -94,7 +106,7 @@ export function EscolheModo({
   desativado?: boolean
 }) {
   return (
-    <fieldset className="modos" aria-label="Modo de autonomia">
+    <fieldset className="modos" aria-label={traduz('ui.autonomy.mode')}>
       {herdado !== undefined && (
         <button
           type="button"
@@ -103,9 +115,11 @@ export function EscolheModo({
           disabled={desativado}
           onClick={() => muda(null)}
         >
-          <span className="modo-nome">Herdar</span>
+          <span className="modo-nome">{traduz('ui.autonomy.inherit')}</span>
           <span className="modo-sub">
-            {herdado ? `${nomeModo(herdado.modo)}, ${herdado.de}` : 'do workspace'}
+            {herdado
+              ? traduz('ui.autonomy.inherited', { mode: nomeModo(herdado.modo), from: herdado.de })
+              : traduz('ui.autonomy.fromWorkspace')}
           </span>
         </button>
       )}
@@ -118,7 +132,7 @@ export function EscolheModo({
             aria-pressed={valor === m.id}
             className={`modo modo-${m.id} ${valor === m.id ? 'sel' : ''}`}
             disabled={desativado || acima}
-            title={acima ? 'Acima do teto que o workspace permite' : m.descricao}
+            title={acima ? traduz('ui.autonomy.aboveCapLong') : m.descricao}
             onClick={() => muda(m.id)}
           >
             <span className="modo-barras" aria-hidden="true">
@@ -127,7 +141,7 @@ export function EscolheModo({
               ))}
             </span>
             <span className="modo-nome">{m.nome}</span>
-            <span className="modo-sub">{acima ? 'acima do teto' : m.curto}</span>
+            <span className="modo-sub">{acima ? traduz('ui.autonomy.aboveCap') : m.curto}</span>
           </button>
         )
       })}
@@ -167,7 +181,7 @@ export function Regras({
               <span className="regra-textos">
                 <span className="regra-nome">
                   {c.nome}
-                  {c.sensivel && <span className="regra-sensivel">sensível</span>}
+                  {c.sensivel && <span className="regra-sensivel">{traduz('ui.autonomy.sensitive')}</span>}
                 </span>
                 <span className="regra-desc">
                   {c.descricao}
@@ -181,17 +195,17 @@ export function Regras({
               </span>
               <fieldset
                 className="segmentado regra-seg"
-                aria-label={`Regra para ${c.nome}`}
+                aria-label={traduz('ui.autonomy.ruleFor', { name: c.nome })}
                 disabled={desativado}
               >
                 {(
                   [
-                    ['', 'Pelo modo'],
-                    ['permitir', 'Sozinho'],
-                    ['perguntar', 'Pede ok'],
-                    ['negar', 'Nunca'],
+                    ['', traduz('ui.autonomy.byMode')],
+                    ['permitir', traduz('ui.autonomy.segAlone')],
+                    ['perguntar', traduz('ui.autonomy.segAsk')],
+                    ['negar', traduz('ui.autonomy.segNever')],
                   ] as const
-                ).map(([d, t]) => (
+                ).map(([d, rotulo]) => (
                   <button
                     key={d}
                     type="button"
@@ -199,7 +213,7 @@ export function Regras({
                     className={`${v === d ? 'sel' : ''} ${d ? `seg-${d}` : ''}`}
                     onClick={() => poe(c.id, d)}
                   >
-                    {t}
+                    {rotulo}
                   </button>
                 ))}
               </fieldset>
@@ -209,7 +223,7 @@ export function Regras({
       </ul>
       {ferramentas.length > 0 && (
         <div className="regras-ferramentas">
-          <p className="secao-titulo">FERRAMENTAS ESPECÍFICAS</p>
+          <p className="secao-titulo">{traduz('ui.autonomy.specificTools')}</p>
           {ferramentas.map((r) => (
             <span key={r.alvo} className={`pilula ef-${r.decisao}`}>
               <code>{r.alvo.slice('ferramenta:'.length)}</code> {ROTULO[r.decisao]}
@@ -217,7 +231,7 @@ export function Regras({
                 <button
                   type="button"
                   className="botao-icone"
-                  aria-label="Tirar regra"
+                  aria-label={traduz('ui.autonomy.removeRule')}
                   onClick={() =>
                     muda({ ...politica, regras: politica.regras.filter((x) => x.alvo !== r.alvo) })
                   }
@@ -255,8 +269,14 @@ export function Temporario({
       {ativo ? (
         <>
           <span className="pilula ef-permitir">
-            <Icone nome="relogio" tamanho={12} /> {nomeModo(ativo.modo)} até{' '}
-            {new Date(ativo.ate).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+            <Icone nome="relogio" tamanho={12} />{' '}
+            {traduz('ui.autonomy.until', {
+              mode: nomeModo(ativo.modo),
+              time: new Date(ativo.ate).toLocaleTimeString(localeDaTela(), {
+                hour: '2-digit',
+                minute: '2-digit',
+              }),
+            })}
           </span>
           <button
             type="button"
@@ -264,19 +284,21 @@ export function Temporario({
             disabled={desativado}
             onClick={() => muda({ ...politica, temporario: null })}
           >
-            Voltar ao normal agora
+            {traduz('ui.autonomy.backToNormal')}
           </button>
         </>
       ) : (
         <>
-          <span className="discreto pequeno">Liberar por um tempo ({nomeModo(modo).toLowerCase()}):</span>
+          <span className="discreto pequeno">
+            {traduz('ui.autonomy.allowFor', { mode: nomeModo(modo).toLowerCase() })}
+          </span>
           <button
             type="button"
             className="pilula"
             disabled={desativado}
             onClick={() => poe(agora + 3_600_000)}
           >
-            1 hora
+            {traduz('ui.autonomy.oneHour')}
           </button>
           <button
             type="button"
@@ -284,7 +306,7 @@ export function Temporario({
             disabled={desativado}
             onClick={() => poe(agora + 4 * 3_600_000)}
           >
-            4 horas
+            {traduz('ui.autonomy.fourHours')}
           </button>
           <button
             type="button"
@@ -292,7 +314,7 @@ export function Temporario({
             disabled={desativado}
             onClick={() => poe(fimDoDia.getTime())}
           >
-            Até o fim do dia
+            {traduz('ui.autonomy.endOfDay')}
           </button>
         </>
       )}
@@ -303,10 +325,15 @@ export function Temporario({
 export function heranca(ws: PoliticaWorkspace, setor?: Setor | null) {
   const doSetor = setor ? modoDa(setor.autonomia) : null
   const modo = doSetor ?? modoDa(ws) ?? 'arriscado'
-  const de = doSetor ? `do setor ${setor?.nome}` : 'do workspace'
+  const de = doSetor
+    ? traduz('ui.autonomy.fromSector', { name: setor?.nome ?? '' })
+    : traduz('ui.autonomy.fromWorkspace')
   const regras = [
-    ...ws.regras.map((r) => ({ ...r, de: 'Workspace' })),
-    ...(setor?.autonomia.regras ?? []).map((r) => ({ ...r, de: `Setor ${setor?.nome}` })),
+    ...ws.regras.map((r) => ({ ...r, de: traduz('ui.autonomy.workspace') })),
+    ...(setor?.autonomia.regras ?? []).map((r) => ({
+      ...r,
+      de: traduz('ui.autonomy.sector', { name: setor?.nome ?? '' }),
+    })),
   ]
   return { modo, de, regras }
 }

@@ -1,68 +1,110 @@
+import { type Chave, t } from '../../comum/i18n'
+
 export interface AjusteNoIndice {
-  titulo: string
+  titulo: Chave
   caminho: string
-  termos?: string
+  termos?: Chave
 }
 
 export const INDICE_DE_AJUSTES: AjusteNoIndice[] = [
-  { titulo: 'Foto e ícone', caminho: 'conta', termos: 'perfil avatar imagem' },
-  { titulo: 'Nome e e-mail', caminho: 'conta', termos: 'perfil' },
-  { titulo: 'Senha', caminho: 'conta', termos: 'trocar senha login' },
-  { titulo: 'Verificação em duas etapas', caminho: 'conta', termos: '2fa autenticador totp segurança' },
-  { titulo: 'Sessões abertas', caminho: 'conta', termos: 'aparelhos sair dispositivos' },
-  { titulo: 'Tokens pessoais', caminho: 'conta', termos: 'api chave acesso' },
-  { titulo: 'Língua dos agentes', caminho: 'conta', termos: 'idioma português inglês' },
-  { titulo: 'Tema claro ou escuro', caminho: 'conta', termos: 'aparência modo escuro dark' },
-  { titulo: 'Parear celular', caminho: 'onde', termos: 'qr telefone app' },
-  { titulo: 'Onde o broto roda', caminho: 'onde', termos: 'servidor computador vps máquinas instalar' },
-  { titulo: 'Avisos no navegador', caminho: 'notificacoes', termos: 'notificação push' },
-  { titulo: 'Avisos por e-mail', caminho: 'notificacoes', termos: 'notificação email' },
-  { titulo: 'Horário de silêncio', caminho: 'notificacoes', termos: 'não perturbe noite' },
-  { titulo: 'Conectar ao Claude', caminho: 'claude', termos: 'mcp conector claude.ai' },
-  { titulo: 'Visão geral', caminho: 'inicio', termos: 'começar pronto checklist resumo' },
-  { titulo: 'Nome do workspace', caminho: 'geral', termos: 'time renomear' },
-  { titulo: 'Logo e símbolo', caminho: 'geral', termos: 'marca imagem ícone' },
-  { titulo: 'Cor do workspace', caminho: 'geral', termos: 'tema marca' },
-  { titulo: 'Fuso horário', caminho: 'geral', termos: 'hora horário relógio' },
-  { titulo: 'Braço direito', caminho: 'agentes', termos: 'agente principal seiva' },
-  { titulo: 'Como os agentes falam', caminho: 'agentes', termos: 'linguagem simples técnico' },
-  { titulo: 'Como fiz aberto', caminho: 'agentes', termos: 'passos' },
-  { titulo: 'Autonomia e aprovações', caminho: 'autonomia', termos: 'pedir ok regras permissão' },
-  { titulo: 'Contas de IA', caminho: 'ia', termos: 'claude openai anthropic chave modelo provedor' },
-  { titulo: 'Ordem de uso das contas', caminho: 'ia', termos: 'limite próxima conta' },
-  { titulo: 'Voz e ditado', caminho: 'ia/voz', termos: 'transcrição parakeet whisper microfone' },
-  { titulo: 'Uso e custo', caminho: 'ia/uso', termos: 'gasto dinheiro tokens' },
-  { titulo: 'Teto do mês', caminho: 'ia/uso', termos: 'limite gasto orçamento' },
-  { titulo: 'Loja de apps', caminho: 'apps/loja', termos: 'conectar github notion slack mcp' },
-  { titulo: 'Quem acessa cada app', caminho: 'apps/acesso', termos: 'agentes acesso permissão' },
-  { titulo: 'Integrações', caminho: 'apps', termos: 'bots webhook telegram token' },
-  { titulo: 'App do GitHub', caminho: 'apps/github', termos: 'repositório' },
+  { titulo: 'settings.index.photo.title', caminho: 'conta', termos: 'settings.index.photo.terms' },
+  { titulo: 'settings.index.nameEmail.title', caminho: 'conta', termos: 'settings.index.nameEmail.terms' },
+  { titulo: 'settings.index.password.title', caminho: 'conta', termos: 'settings.index.password.terms' },
+  { titulo: 'settings.index.twoStep.title', caminho: 'conta', termos: 'settings.index.twoStep.terms' },
+  { titulo: 'settings.index.sessions.title', caminho: 'conta', termos: 'settings.index.sessions.terms' },
+  { titulo: 'settings.index.tokens.title', caminho: 'conta', termos: 'settings.index.tokens.terms' },
   {
-    titulo: 'Máquinas dos agentes',
-    caminho: 'maquinas',
-    termos: 'computador docker vps nuvem tela navegador',
+    titulo: 'settings.index.agentLanguage.title',
+    caminho: 'conta',
+    termos: 'settings.index.agentLanguage.terms',
   },
-  { titulo: 'Cofre de senhas e chaves', caminho: 'cofre', termos: 'segredo login credencial' },
-  { titulo: 'Importar e exportar o time', caminho: 'time', termos: 'trazer levar claude code backup' },
-  { titulo: 'Convidar pessoas', caminho: 'pessoas', termos: 'convite membro time' },
-  { titulo: 'O que um membro vê', caminho: 'pessoas', termos: 'visibilidade' },
-  { titulo: 'Cargos e permissões', caminho: 'cargos', termos: 'admin dono acesso' },
-  { titulo: 'Login com a conta da empresa', caminho: 'sso', termos: 'sso saml oidc google microsoft' },
-  { titulo: 'Histórico de mudanças', caminho: 'historico', termos: 'desfazer' },
-  { titulo: 'Auditoria', caminho: 'auditoria', termos: 'registro log quem fez' },
-  { titulo: 'Baixar o backup', caminho: 'workspace', termos: 'exportar cópia json dados' },
-  { titulo: 'Apagar o workspace', caminho: 'workspace', termos: 'excluir zona de perigo' },
-  { titulo: 'Novo workspace', caminho: 'workspace', termos: 'criar outro time' },
-  { titulo: 'Atualizar o servidor', caminho: 'servidor', termos: 'versão nova' },
-  { titulo: 'Cópia do servidor', caminho: 'servidor', termos: 'backup disco espaço' },
-  { titulo: 'Domínio e HTTPS', caminho: 'servidor', termos: 'instalar vps tailscale' },
-  { titulo: 'Quem alcança este computador', caminho: 'computador', termos: 'rede alcance celular endereço' },
-  { titulo: 'Cópias deste computador', caminho: 'computador', termos: 'backup restaurar' },
-  { titulo: 'Broto no notch', caminho: 'computador', termos: 'mac barra' },
+  { titulo: 'settings.index.theme.title', caminho: 'conta', termos: 'settings.index.theme.terms' },
+  { titulo: 'settings.index.pairPhone.title', caminho: 'onde', termos: 'settings.index.pairPhone.terms' },
+  { titulo: 'settings.index.whereRuns.title', caminho: 'onde', termos: 'settings.index.whereRuns.terms' },
+  {
+    titulo: 'settings.index.browserAlerts.title',
+    caminho: 'notificacoes',
+    termos: 'settings.index.browserAlerts.terms',
+  },
+  {
+    titulo: 'settings.index.emailAlerts.title',
+    caminho: 'notificacoes',
+    termos: 'settings.index.emailAlerts.terms',
+  },
+  { titulo: 'settings.index.quiet.title', caminho: 'notificacoes', termos: 'settings.index.quiet.terms' },
+  { titulo: 'settings.index.claude.title', caminho: 'claude', termos: 'settings.index.claude.terms' },
+  { titulo: 'settings.index.overview.title', caminho: 'inicio', termos: 'settings.index.overview.terms' },
+  { titulo: 'settings.index.wsName.title', caminho: 'geral', termos: 'settings.index.wsName.terms' },
+  { titulo: 'settings.index.wsLogo.title', caminho: 'geral', termos: 'settings.index.wsLogo.terms' },
+  { titulo: 'settings.index.wsColor.title', caminho: 'geral', termos: 'settings.index.wsColor.terms' },
+  { titulo: 'settings.index.timezone.title', caminho: 'geral', termos: 'settings.index.timezone.terms' },
+  { titulo: 'settings.index.rightHand.title', caminho: 'agentes', termos: 'settings.index.rightHand.terms' },
+  {
+    titulo: 'settings.index.agentsTalk.title',
+    caminho: 'agentes',
+    termos: 'settings.index.agentsTalk.terms',
+  },
+  { titulo: 'settings.index.howIDid.title', caminho: 'agentes', termos: 'settings.index.howIDid.terms' },
+  { titulo: 'settings.index.autonomy.title', caminho: 'autonomia', termos: 'settings.index.autonomy.terms' },
+  { titulo: 'settings.index.aiAccounts.title', caminho: 'ia', termos: 'settings.index.aiAccounts.terms' },
+  { titulo: 'settings.index.accountOrder.title', caminho: 'ia', termos: 'settings.index.accountOrder.terms' },
+  { titulo: 'settings.index.voice.title', caminho: 'ia/voz', termos: 'settings.index.voice.terms' },
+  { titulo: 'settings.index.usage.title', caminho: 'ia/uso', termos: 'settings.index.usage.terms' },
+  { titulo: 'settings.index.monthCap.title', caminho: 'ia/uso', termos: 'settings.index.monthCap.terms' },
+  { titulo: 'settings.index.appStore.title', caminho: 'apps/loja', termos: 'settings.index.appStore.terms' },
+  {
+    titulo: 'settings.index.appAccess.title',
+    caminho: 'apps/acesso',
+    termos: 'settings.index.appAccess.terms',
+  },
+  {
+    titulo: 'settings.index.integrations.title',
+    caminho: 'apps',
+    termos: 'settings.index.integrations.terms',
+  },
+  { titulo: 'settings.index.github.title', caminho: 'apps/github', termos: 'settings.index.github.terms' },
+  { titulo: 'settings.index.machines.title', caminho: 'maquinas', termos: 'settings.index.machines.terms' },
+  { titulo: 'settings.index.vault.title', caminho: 'cofre', termos: 'settings.index.vault.terms' },
+  {
+    titulo: 'settings.index.importExport.title',
+    caminho: 'time',
+    termos: 'settings.index.importExport.terms',
+  },
+  { titulo: 'settings.index.invite.title', caminho: 'pessoas', termos: 'settings.index.invite.terms' },
+  {
+    titulo: 'settings.index.memberSees.title',
+    caminho: 'pessoas',
+    termos: 'settings.index.memberSees.terms',
+  },
+  { titulo: 'settings.index.roles.title', caminho: 'cargos', termos: 'settings.index.roles.terms' },
+  { titulo: 'settings.index.sso.title', caminho: 'sso', termos: 'settings.index.sso.terms' },
+  { titulo: 'settings.index.history.title', caminho: 'historico', termos: 'settings.index.history.terms' },
+  { titulo: 'settings.index.audit.title', caminho: 'auditoria', termos: 'settings.index.audit.terms' },
+  { titulo: 'settings.index.backup.title', caminho: 'workspace', termos: 'settings.index.backup.terms' },
+  { titulo: 'settings.index.deleteWs.title', caminho: 'workspace', termos: 'settings.index.deleteWs.terms' },
+  { titulo: 'settings.index.newWs.title', caminho: 'workspace', termos: 'settings.index.newWs.terms' },
+  {
+    titulo: 'settings.index.updateServer.title',
+    caminho: 'servidor',
+    termos: 'settings.index.updateServer.terms',
+  },
+  {
+    titulo: 'settings.index.serverBackup.title',
+    caminho: 'servidor',
+    termos: 'settings.index.serverBackup.terms',
+  },
+  { titulo: 'settings.index.domain.title', caminho: 'servidor', termos: 'settings.index.domain.terms' },
+  { titulo: 'settings.index.reach.title', caminho: 'computador', termos: 'settings.index.reach.terms' },
+  {
+    titulo: 'settings.index.pcBackups.title',
+    caminho: 'computador',
+    termos: 'settings.index.pcBackups.terms',
+  },
+  { titulo: 'settings.index.notch.title', caminho: 'computador', termos: 'settings.index.notch.terms' },
 ]
 
-const normaliza = (t: string) =>
-  t
+const normaliza = (s: string) =>
+  s
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -73,8 +115,8 @@ export function buscaAjustes(termo: string, podeAbrir: (secao: string) => boolea
   const achados: { a: AjusteNoIndice; noTitulo: boolean }[] = []
   for (const a of INDICE_DE_AJUSTES) {
     if (!podeAbrir(a.caminho)) continue
-    const titulo = normaliza(a.titulo)
-    const tudo = `${titulo} ${normaliza(a.termos ?? '')}`
+    const titulo = normaliza(t(a.titulo))
+    const tudo = `${titulo} ${normaliza(a.termos ? t(a.termos) : '')}`
     if (!palavras.every((p) => tudo.includes(p))) continue
     achados.push({ a, noTitulo: palavras.every((p) => titulo.includes(p)) })
   }

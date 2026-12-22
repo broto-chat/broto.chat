@@ -1,6 +1,7 @@
 import { descreve, nomeDeHabilidade } from '@broto/motor'
 import {
   type AjustesSso,
+  type CampoDeValor,
   type CategoriaAcao,
   CHAPEUS_BROTO,
   CORES_BROTO,
@@ -10,9 +11,15 @@ import {
   type Permissao,
   type Rotina,
   SSO_PADRAO,
+  valorEmIngles,
 } from '@broto/tipos'
 import { z } from 'zod'
 import { ErroPedido } from './pedido'
+
+export const enumeraAceitandoAntigo = <const T extends readonly [string, ...string[]]>(
+  campo: CampoDeValor,
+  valores: T,
+) => z.preprocess((v) => valorEmIngles(campo, v), z.enum(valores))
 
 export const nome = z.string().trim().min(1).max(80)
 
@@ -22,11 +29,11 @@ export const comDescricao = <T extends { quando: string; gatilho?: string }>(r: 
   ...r,
   descricao:
     r.gatilho === 'webhook'
-      ? 'quando chamarem o endereço'
+      ? 'when the address is called'
       : r.gatilho === 'github'
         ? descreveQuandoGithub(r.quando)
-        : r.quando === 'uma vez'
-          ? 'uma vez'
+        : r.quando === 'once'
+          ? 'once'
           : descreve(r.quando),
 })
 
@@ -155,7 +162,7 @@ export const esquemaAgente = z.object({
         .trim()
         .min(1)
         .max(253)
-        .regex(/^(\*\.)?[a-z0-9.-]+$/i, 'use só o domínio, como github.com'),
+        .regex(/^(\*\.)?[a-z0-9.-]+$/i, 'use only the domain, like github.com'),
     )
     .max(200)
     .nullable()
@@ -173,7 +180,7 @@ export function validaSomenteLocal(
     (reserva && !PROVEDORES_LOCAIS.includes(reserva.provedor)) ||
     modeloReserva.some((m) => !PROVEDORES_LOCAIS.includes(m.provedor))
   ) {
-    throw new ErroPedido(400, 'Agente somente local só pode usar provedor local, também na reserva.')
+    throw new ErroPedido(400, 'A local-only agent can only use a local provider, including as the fallback.')
   }
 }
 
@@ -183,7 +190,7 @@ export function validaModeloReserva(
   const vistos = new Set<string>()
   for (const m of lista ?? []) {
     const k = `${m.contaId ?? ''}|${m.provedor}|${m.modelo}`
-    if (vistos.has(k)) throw new ErroPedido(400, 'Reserva repetida: cada modelo entra uma vez só.')
+    if (vistos.has(k)) throw new ErroPedido(400, 'Duplicate fallback: each model can be listed only once.')
     vistos.add(k)
   }
 }
@@ -195,7 +202,7 @@ export const esquemaHabilidade = z.object({
     .min(1)
     .max(60)
     .transform((n) => nomeDeHabilidade(n))
-    .refine((n) => n.length > 0, 'nome inválido'),
+    .refine((n) => n.length > 0, 'invalid name'),
   titulo: z.string().trim().min(1).max(120),
   descricao: z.string().trim().max(300).default(''),
   instrucao: z.string().trim().min(1).max(20_000),

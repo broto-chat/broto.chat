@@ -2,12 +2,14 @@ import { useState } from 'react'
 import { api } from '../cliente/api'
 import { vai } from '../cliente/rota'
 import { muda, useEstado } from '../cliente/store'
+import { useT } from '../comum/i18n'
 import { Botao, Campo } from '../primitivas/base'
 import { Icone } from '../primitivas/Icone'
 import { MarcaWorkspace } from '../primitivas/MarcaWorkspace'
 import { Modal } from '../primitivas/Modal'
 
 export function SeletorWorkspace({ compacto = false }: { compacto?: boolean }) {
+  const { t } = useT()
   const painel = useEstado((e) => e.painel)
   const conta = useEstado((e) => e.conta)
   const [aberto, setAberto] = useState(false)
@@ -16,7 +18,12 @@ export function SeletorWorkspace({ compacto = false }: { compacto?: boolean }) {
   const atual = painel.workspace
   const todos = conta.workspaces ?? []
   const pedeLogo = !atual.ajustes.logo && painel.permissoes.includes('workspace.ajustes')
-  const cargo = (c: string) => (c === 'dono' ? 'Dono' : c === 'admin' ? 'Admin' : 'Membro')
+  const cargo = (c: string) =>
+    c === 'dono'
+      ? t('shell.workspaces.owner')
+      : c === 'admin'
+        ? t('shell.workspaces.admin')
+        : t('shell.workspaces.member')
   return (
     <div className={`seletor-workspace ${compacto ? 'compacto' : ''}`}>
       <button
@@ -24,7 +31,7 @@ export function SeletorWorkspace({ compacto = false }: { compacto?: boolean }) {
         className="seletor-workspace-botao"
         aria-haspopup="menu"
         aria-expanded={aberto}
-        aria-label={`Workspace ${atual.nome}. Trocar de workspace`}
+        aria-label={t('shell.workspaces.switchLabel', { name: atual.nome })}
         onClick={() => setAberto((v) => !v)}
       >
         <span className="marca-com-pedido">
@@ -49,14 +56,14 @@ export function SeletorWorkspace({ compacto = false }: { compacto?: boolean }) {
       </button>
       {aberto && (
         <>
-          {/* biome-ignore lint/a11y/noStaticElementInteractions: clicar fora fecha; Esc também */}
+          {/* biome-ignore lint/a11y/noStaticElementInteractions: clicking outside closes; Esc too */}
           <div
             className="fundo-transparente"
             onClick={() => setAberto(false)}
             onKeyDown={(e) => e.key === 'Escape' && setAberto(false)}
           />
           <div className="menu menu-workspaces" role="menu">
-            <p className="menu-titulo">Seus workspaces</p>
+            <p className="menu-titulo">{t('shell.workspaces.yours')}</p>
             {todos.map((w) => (
               <button
                 key={w.id}
@@ -92,7 +99,7 @@ export function SeletorWorkspace({ compacto = false }: { compacto?: boolean }) {
                   vai(`/w/${atual.id}/ajustes/geral`)
                 }}
               >
-                <Icone nome="mais" tamanho={15} /> Adicionar logo
+                <Icone nome="mais" tamanho={15} /> {t('shell.workspaces.addLogo')}
               </button>
             )}
             <button
@@ -103,7 +110,7 @@ export function SeletorWorkspace({ compacto = false }: { compacto?: boolean }) {
                 setNovo(true)
               }}
             >
-              <Icone nome="mais" tamanho={15} /> Novo workspace
+              <Icone nome="mais" tamanho={15} /> {t('shell.workspaces.new')}
             </button>
             <button
               type="button"
@@ -113,7 +120,7 @@ export function SeletorWorkspace({ compacto = false }: { compacto?: boolean }) {
                 vai(`/w/${atual.id}/ajustes/geral`)
               }}
             >
-              <Icone nome="ajustes" tamanho={15} /> Ajustes do workspace
+              <Icone nome="ajustes" tamanho={15} /> {t('shell.workspaces.settings')}
             </button>
           </div>
         </>
@@ -124,6 +131,7 @@ export function SeletorWorkspace({ compacto = false }: { compacto?: boolean }) {
 }
 
 export function NovoWorkspace({ fecha }: { fecha: () => void }) {
+  const { t } = useT()
   const [nome, setNome] = useState('')
   const [erro, setErro] = useState('')
   const [ocupado, setOcupado] = useState(false)
@@ -144,16 +152,16 @@ export function NovoWorkspace({ fecha }: { fecha: () => void }) {
   }
   return (
     <Modal
-      titulo="Novo workspace"
-      texto="Um time à parte, com agentes, conversas, arquivos e cofre próprios. Você entra como dono e a Seiva já chega para ajudar."
+      titulo={t('shell.workspaces.new')}
+      texto={t('shell.workspaces.newText')}
       fecha={fecha}
       rodape={
         <>
           <Botao tipo="fantasma" onClick={fecha}>
-            Cancelar
+            {t('shell.pair.cancel')}
           </Botao>
           <Botao tipo="principal" disabled={!nome.trim() || ocupado} onClick={cria}>
-            {ocupado ? 'Criando…' : 'Criar e entrar'}
+            {ocupado ? t('shell.workspaces.creating') : t('shell.signIn.createAndEnter')}
           </Botao>
         </>
       }
@@ -165,11 +173,11 @@ export function NovoWorkspace({ fecha }: { fecha: () => void }) {
           void cria()
         }}
       >
-        <Campo rotulo="Nome do time" dica="Dá para mudar depois.">
+        <Campo rotulo={t('shell.signIn.teamName')} dica={t('shell.workspaces.nameHint')}>
           <input
             value={nome}
             maxLength={80}
-            placeholder="Estúdio Norte"
+            placeholder={t('shell.signIn.teamPlaceholder')}
             onChange={(e) => setNome(e.target.value)}
           />
         </Campo>

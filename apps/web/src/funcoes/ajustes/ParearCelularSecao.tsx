@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { api } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
 import { useEstado } from '../../cliente/store'
+import { useT } from '../../comum/i18n'
 import { contagem } from '../../comum/parear'
 import { useIntervalo } from '../../ganchos/tempo'
 import { Botao } from '../../primitivas/base'
@@ -39,6 +40,7 @@ export const soNesteComputador = (url: string) => {
 }
 
 export function ParearCelularSecao({ semTitulo = false }: { semTitulo?: boolean } = {}) {
+  const { t } = useT()
   const [qr, setQr] = useState<{ url: string; ate: number } | null>(null)
   const [restante, setRestante] = useState(0)
   const [ocupado, setOcupado] = useState(false)
@@ -68,7 +70,7 @@ export function ParearCelularSecao({ semTitulo = false }: { semTitulo?: boolean 
       setQr({ url: r.url, ate: Date.now() + r.validadeS * 1000 })
       setRestante(r.validadeS)
     } catch (x) {
-      setErro((x as Error).message || 'Não consegui gerar o QR agora.')
+      setErro((x as Error).message || t('settings.pairPhone.error'))
     } finally {
       setOcupado(false)
     }
@@ -76,33 +78,29 @@ export function ParearCelularSecao({ semTitulo = false }: { semTitulo?: boolean 
 
   return (
     <section className="grupo-ajustes">
-      {!semTitulo && <h3>Parear celular</h3>}
-      <p className="discreto pequeno">
-        Aponte a câmera do celular para o QR. Ele vale 2 minutos e só uma vez. O celular entra na sua conta
-        por 30 dias e você o vê (e pode tirar) em Sessões abertas.
-      </p>
+      {!semTitulo && <h3>{t('settings.pairPhone.title')}</h3>}
+      <p className="discreto pequeno">{t('settings.pairPhone.hint')}</p>
       {qr ? (
         <div className="parear-qr">
-          <QrSvg texto={qr.url} rotulo="QR para parear o celular" />
+          <QrSvg texto={qr.url} rotulo={t('settings.pairPhone.qrLabel')} />
           <p className="discreto pequeno" role="status">
-            Vale por mais {contagem(restante)}.
+            {t('settings.pairPhone.validFor', { tempo: contagem(restante) })}
           </p>
           <Botao pequeno tipo="fantasma" onClick={() => setQr(null)}>
-            Esconder
+            {t('settings.pairPhone.hide')}
           </Botao>
         </div>
       ) : (
         <Botao pequeno tipo="secundario" onClick={pede} disabled={ocupado}>
-          {ocupado ? 'Gerando…' : 'Mostrar QR'}
+          {ocupado ? t('settings.pairPhone.generating') : t('settings.pairPhone.show')}
         </Botao>
       )}
       {semAlcance && (
         <div className="aviso-linha atencao" role="alert">
-          O celular não alcança este servidor: ele só é visto neste computador. Libere o acesso pela rede (ou
-          por um endereço seu) e gere o QR de novo.{' '}
+          {t('settings.pairPhone.unreachable')}{' '}
           {'brotoApp' in window && ws && (
             <button type="button" className="link-botao" onClick={() => vai(`/w/${ws}/ajustes/computador`)}>
-              Abrir Este computador › Alcançar
+              {t('settings.pairPhone.openReach')}
             </button>
           )}
         </div>

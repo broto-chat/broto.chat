@@ -2,6 +2,7 @@ import type { Agente } from './agente'
 import type { PoliticaAutonomia } from './autonomia'
 import type { Execucao } from './execucao'
 import type { Id } from './id'
+import { comTextos } from './textosLazy'
 import type { Escopo } from './visibilidade'
 import type { Cargo } from './workspace'
 
@@ -36,107 +37,34 @@ export interface InfoPermissao {
   descricao: string
 }
 
+const permissao = (id: Permissao): InfoPermissao =>
+  comTextos({ id }, { titulo: `team.perm.${id}.title`, descricao: `team.perm.${id}.desc` })
+
+const grupo = (chave: string, ids: Permissao[]): { titulo: string; itens: InfoPermissao[] } =>
+  comTextos({ itens: ids.map(permissao) }, { titulo: `team.perm.group.${chave}` })
+
 export const GRUPOS_PERMISSOES: { titulo: string; itens: InfoPermissao[] }[] = [
-  {
-    titulo: 'Conversas',
-    itens: [
-      { id: 'conversas.enviar', titulo: 'Mandar mensagens', descricao: 'Escrever e responder nas conversas' },
-      { id: 'canais.criar', titulo: 'Criar canais', descricao: 'Abrir canais novos para o time' },
-      {
-        id: 'canais.gerenciar',
-        titulo: 'Organizar canais',
-        descricao: 'Renomear, apagar e mudar quem pode o quê em qualquer canal',
-      },
-    ],
-  },
-  {
-    titulo: 'Agentes',
-    itens: [
-      {
-        id: 'agentes.conversar',
-        titulo: 'Conversar com agentes',
-        descricao: 'Pedir coisas e chamar agentes',
-      },
-      { id: 'agentes.criar', titulo: 'Criar agentes', descricao: 'Quem cria vira o responsável' },
-      {
-        id: 'autonomia.gerenciar',
-        titulo: 'Mudar a autonomia',
-        descricao: 'Quanto cada setor e agente age sem pedir ok (dentro do teto do workspace)',
-      },
-      {
-        id: 'agentes.editar',
-        titulo: 'Editar qualquer agente',
-        descricao: 'O responsável sempre edita os dele; isto vale para todos',
-      },
-      {
-        id: 'agentes.aprovar',
-        titulo: 'Aprovar ações de qualquer agente',
-        descricao: 'O responsável sempre aprova as dos dele',
-      },
-      {
-        id: 'rotinas.criar',
-        titulo: 'Criar tarefas e rotinas',
-        descricao: 'Dar trabalho e agendar os agentes',
-      },
-      {
-        id: 'equipe.organizar',
-        titulo: 'Organizar a equipe',
-        descricao: 'Setores, responsáveis e a quem cada agente responde',
-      },
-      {
-        id: 'equipe.ver_tudo',
-        titulo: 'Ver todo o time',
-        descricao: 'Todos os setores e agentes, mesmo com o escopo restrito',
-      },
-    ],
-  },
-  {
-    titulo: 'Apps e máquinas',
-    itens: [
-      { id: 'apps.conectar', titulo: 'Conectar apps', descricao: 'Ligar e desligar apps e servidores MCP' },
-      {
-        id: 'maquinas.gerenciar',
-        titulo: 'Máquinas',
-        descricao: 'Criar, ligar e apagar as máquinas dos agentes',
-      },
-      { id: 'cofre.gerenciar', titulo: 'Cofre', descricao: 'Guardar e trocar logins e chaves' },
-      { id: 'chaves.ia', titulo: 'Chaves de IA', descricao: 'Trocar as chaves dos provedores de IA' },
-    ],
-  },
-  {
-    titulo: 'Wiki e memória',
-    itens: [
-      { id: 'wiki.editar', titulo: 'Editar a wiki', descricao: 'Criar e mudar páginas do time' },
-      {
-        id: 'memoria.revisar',
-        titulo: 'Revisar o que os agentes aprendem',
-        descricao: 'Aceitar, editar e apagar memórias',
-      },
-    ],
-  },
-  {
-    titulo: 'Workspace',
-    itens: [
-      { id: 'pessoas.convidar', titulo: 'Convidar pessoas', descricao: 'Mandar e cancelar convites' },
-      {
-        id: 'pessoas.gerenciar',
-        titulo: 'Gerenciar pessoas',
-        descricao: 'Tirar pessoas do time e dar cargos',
-      },
-      {
-        id: 'cargos.gerenciar',
-        titulo: 'Criar e editar cargos',
-        descricao: 'Só dá o que a própria pessoa tem',
-      },
-      { id: 'custos.ver', titulo: 'Ver gastos de todos', descricao: 'Uso e custo por pessoa e por agente' },
-      { id: 'auditoria.ver', titulo: 'Ver a auditoria', descricao: 'Tudo o que pessoas e agentes fizeram' },
-      {
-        id: 'workspace.ajustes',
-        titulo: 'Ajustes do workspace',
-        descricao: 'Nome, autonomia do workspace, SSO, limites e exportação',
-      },
-    ],
-  },
+  grupo('conversations', ['conversas.enviar', 'canais.criar', 'canais.gerenciar']),
+  grupo('agents', [
+    'agentes.conversar',
+    'agentes.criar',
+    'autonomia.gerenciar',
+    'agentes.editar',
+    'agentes.aprovar',
+    'rotinas.criar',
+    'equipe.organizar',
+    'equipe.ver_tudo',
+  ]),
+  grupo('appsMachines', ['apps.conectar', 'maquinas.gerenciar', 'cofre.gerenciar', 'chaves.ia']),
+  grupo('wikiMemory', ['wiki.editar', 'memoria.revisar']),
+  grupo('workspace', [
+    'pessoas.convidar',
+    'pessoas.gerenciar',
+    'cargos.gerenciar',
+    'custos.ver',
+    'auditoria.ver',
+    'workspace.ajustes',
+  ]),
 ]
 
 export const PERMISSOES: InfoPermissao[] = GRUPOS_PERMISSOES.flatMap((g) => g.itens)
@@ -197,24 +125,18 @@ export interface ExcecaoCanal {
 }
 
 export const ACOES_CANAL: { id: AcaoCanal; titulo: string; descricao: string; padrao: Permissao }[] = [
-  {
-    id: 'enviar',
-    titulo: 'Mandar mensagens',
-    descricao: 'Escrever e responder aqui',
-    padrao: 'conversas.enviar',
-  },
-  {
-    id: 'chamar',
-    titulo: 'Chamar agentes',
-    descricao: 'Pedir algo aos agentes deste canal',
-    padrao: 'agentes.conversar',
-  },
-  {
-    id: 'gerenciar',
-    titulo: 'Gerenciar o canal',
-    descricao: 'Nome, membros, apagar e estas permissões',
-    padrao: 'canais.gerenciar',
-  },
+  comTextos(
+    { id: 'enviar' as const, padrao: 'conversas.enviar' as const },
+    { titulo: 'team.channel.enviar.title', descricao: 'team.channel.enviar.desc' },
+  ),
+  comTextos(
+    { id: 'chamar' as const, padrao: 'agentes.conversar' as const },
+    { titulo: 'team.channel.chamar.title', descricao: 'team.channel.chamar.desc' },
+  ),
+  comTextos(
+    { id: 'gerenciar' as const, padrao: 'canais.gerenciar' as const },
+    { titulo: 'team.channel.gerenciar.title', descricao: 'team.channel.gerenciar.desc' },
+  ),
 ]
 
 export function podeNoCanal(

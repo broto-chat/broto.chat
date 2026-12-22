@@ -71,10 +71,10 @@ describe('provedor Codex', () => {
     const f = falso()
     await codex(f.bin).responde({
       ...base,
-      ponte: { url: 'http://127.0.0.1:3000/api/mcp/ponte', token: 'segredo-da-ponte', semNativas: ['Bash'] },
+      ponte: { url: 'http://127.0.0.1:3000/api/mcp/bridge', token: 'segredo-da-ponte', semNativas: ['Bash'] },
     })
     const a = f.args()
-    expect(a).toContain('mcp_servers.broto.url="http://127.0.0.1:3000/api/mcp/ponte"')
+    expect(a).toContain('mcp_servers.broto.url="http://127.0.0.1:3000/api/mcp/bridge"')
     expect(a).toContain('mcp_servers.broto.bearer_token_env_var="BROTO_PONTE_TOKEN"')
     expect(a.join(' ')).not.toContain('segredo-da-ponte')
     expect(f.env()[2]).toBe('segredo-da-ponte')

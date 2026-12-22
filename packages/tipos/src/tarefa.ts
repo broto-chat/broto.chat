@@ -1,7 +1,7 @@
 import type { EstadoExecucao } from './execucao'
 import type { Id } from './id'
 
-export type EstadoTarefa = 'a_fazer' | 'fazendo' | 'revisao' | 'feita'
+export type EstadoTarefa = 'todo' | 'doing' | 'review' | 'done'
 
 export interface Tarefa {
   id: Id
@@ -66,7 +66,7 @@ export function leEstados(texto: string): { transicoes: TransicaoEstado[]; erros
     const doisPontos = resto.indexOf(':')
     const para = (doisPontos >= 0 ? resto.slice(0, doisPontos) : resto).trim()
     const acao = doisPontos >= 0 ? resto.slice(doisPontos + 1).trim() : ''
-    if (!de || !para) erros.push(`linha ${i + 1}: use "origem -> destino: ação"`)
+    if (!de || !para) erros.push(`line ${i + 1}: use "from -> to: action"`)
     else transicoes.push({ de, para, acao })
   })
   return { transicoes, erros }
@@ -77,7 +77,7 @@ export interface Efeito {
   execucaoId: Id
   chamadaId: string
   ferramenta: string
-  estado: 'fazendo' | 'feito' | 'falhou'
+  estado: 'doing' | 'done' | 'failed'
   resultado: string
   criadoEm: number
   atualizadoEm: number
@@ -99,7 +99,7 @@ export function mesmaLembranca(a: string, b: string) {
 
 export const MAX_VOLTAS_TAREFA = 8
 
-export type Prioridade = 'baixa' | 'normal' | 'alta'
+export type Prioridade = 'low' | 'normal' | 'high'
 
 export interface ComentarioTarefa {
   id: Id
@@ -121,7 +121,7 @@ export interface Rotina {
   proximaEm: number | null
   ultimaEm: number | null
   ultimoEstado: EstadoExecucao | null
-  gatilho: 'agenda' | 'webhook' | 'github'
+  gatilho: 'schedule' | 'webhook' | 'github'
   token: string | null
   temEndereco: boolean
   criadoEm: number

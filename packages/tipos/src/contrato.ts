@@ -1,4 +1,5 @@
 import { type AmbienteDoProjeto, problemasNoAmbiente } from './ambienteDoProjeto'
+import { traduz } from './i18n'
 
 export * from './ambienteDoProjeto'
 
@@ -41,6 +42,11 @@ export interface ExemplosDeLinhas {
 }
 
 export const MAXIMO_DE_LINHAS_NA_PROVA = 100_000
+
+export const PRAZO_DOS_EXEMPLOS = '2027-03-31'
+
+export const exemplosObrigatorios = (agora: number) =>
+  agora > Date.parse(`${PRAZO_DOS_EXEMPLOS}T23:59:59.999-03:00`)
 
 export interface OpcoesDaValidacao {
   exigeExemplos?: boolean
@@ -99,60 +105,61 @@ export interface PilotagemDaFuncao {
 
 export function problemasNoAlvo(bruto: unknown, onde: string): string[] {
   if (!bruto || typeof bruto !== 'object' || Array.isArray(bruto))
-    return [`${onde}: alvo é um objeto com papel, rotulo, acao ou texto`]
+    return [`${onde}: target is an object with papel, rotulo, acao or texto`]
   const a = bruto as Record<string, unknown>
   const chaves = ['papel', 'rotulo', 'acao', 'texto'].filter((k) => a[k] !== undefined)
-  if (chaves.length !== 1) return [`${onde}: alvo tem uma só entre papel, rotulo, acao ou texto`]
+  if (chaves.length !== 1) return [`${onde}: target has exactly one of papel, rotulo, acao or texto`]
   const k = chaves[0] as string
-  if (!ehTexto(a[k])) return [`${onde}.${k} precisa de texto`]
+  if (!ehTexto(a[k])) return [`${onde}.${k} needs text`]
   if (k === 'papel' && !(PAPEIS_PILOTO as readonly string[]).includes(a.papel as string))
-    return [`${onde}.papel é um de ${PAPEIS_PILOTO.join(', ')}`]
-  if (a.nome !== undefined && (k !== 'papel' || !ehTexto(a.nome))) return [`${onde}.nome só vale com papel`]
+    return [`${onde}.papel is one of ${PAPEIS_PILOTO.join(', ')}`]
+  if (a.nome !== undefined && (k !== 'papel' || !ehTexto(a.nome)))
+    return [`${onde}.nome only works with papel`]
   return []
 }
 
 function problemasNoPasso(bruto: unknown, onde: string): string[] {
-  if (!bruto || typeof bruto !== 'object' || Array.isArray(bruto)) return [`${onde}: passo é um objeto`]
+  if (!bruto || typeof bruto !== 'object' || Array.isArray(bruto)) return [`${onde}: step is an object`]
   const p = bruto as Record<string, unknown>
   if (p.clicar !== undefined) return problemasNoAlvo(p.clicar, `${onde}.clicar`)
   if (p.esperar !== undefined) return problemasNoAlvo(p.esperar, `${onde}.esperar`)
   if (p.digitar !== undefined)
     return [
-      ...(typeof p.digitar === 'string' ? [] : [`${onde}.digitar precisa do texto`]),
+      ...(typeof p.digitar === 'string' ? [] : [`${onde}.digitar needs the text`]),
       ...problemasNoAlvo(p.em, `${onde}.em`),
     ]
   if (p.tecla !== undefined)
     return (TECLAS_PILOTO as readonly unknown[]).includes(p.tecla)
       ? []
-      : [`${onde}.tecla é uma de ${TECLAS_PILOTO.join(', ')}`]
+      : [`${onde}.tecla is one of ${TECLAS_PILOTO.join(', ')}`]
   if (p.retrato !== undefined)
     return ehTexto(p.retrato) && ID.test(p.retrato)
       ? []
-      : [`${onde}.retrato é um nome em minúsculas com hífen`]
-  return [`${onde}: passo é clicar, digitar, tecla, esperar ou retrato`]
+      : [`${onde}.retrato is a lowercase name with hyphens`]
+  return [`${onde}: step is clicar, digitar, tecla, esperar or retrato`]
 }
 
 export function problemasNaPilotagem(bruto: unknown, onde: string): string[] {
-  if (!bruto || typeof bruto !== 'object' || Array.isArray(bruto)) return [`${onde}: pilotagem é um objeto`]
+  if (!bruto || typeof bruto !== 'object' || Array.isArray(bruto)) return [`${onde}: pilotagem is an object`]
   const p = bruto as Record<string, unknown>
   const erros: string[] = []
   if (!Array.isArray(p.comoChegar) || !p.comoChegar.length || !p.comoChegar.every(ehTexto))
-    erros.push(`${onde}.comoChegar é a lista do caminho, do ponto de vista de quem usa`)
+    erros.push(`${onde}.comoChegar is the list of the path, from the point of view of whoever uses it`)
   if (p.partida !== undefined && !(ehTexto(p.partida) && p.partida.startsWith('/')))
-    erros.push(`${onde}.partida começa com /`)
-  if (!Array.isArray(p.passos) || !p.passos.length) erros.push(`${onde}.passos precisa de ao menos um passo`)
+    erros.push(`${onde}.partida starts with /`)
+  if (!Array.isArray(p.passos) || !p.passos.length) erros.push(`${onde}.passos needs at least one step`)
   else for (const [i, x] of p.passos.entries()) erros.push(...problemasNoPasso(x, `${onde}.passos[${i}]`))
   const e = (p.efeito ?? null) as Record<string, unknown> | null
-  if (!e || !ehTexto(e.oQue)) erros.push(`${onde}.efeito.oQue diz o que se vê no fim`)
+  if (!e || !ehTexto(e.oQue)) erros.push(`${onde}.efeito.oQue says what is seen at the end`)
   else {
     if (e.rota !== undefined && !(ehTexto(e.rota) && e.rota.startsWith('/')))
-      erros.push(`${onde}.efeito.rota começa com /`)
-    if (e.ver !== undefined && !Array.isArray(e.ver)) erros.push(`${onde}.efeito.ver é uma lista de alvos`)
+      erros.push(`${onde}.efeito.rota starts with /`)
+    if (e.ver !== undefined && !Array.isArray(e.ver)) erros.push(`${onde}.efeito.ver is a list of targets`)
     else
       for (const [i, a] of ((e.ver as unknown[]) ?? []).entries())
         erros.push(...problemasNoAlvo(a, `${onde}.efeito.ver[${i}]`))
     if (e.rota === undefined && !(e.ver as unknown[] | undefined)?.length)
-      erros.push(`${onde}.efeito precisa de rota ou ver para conferir`)
+      erros.push(`${onde}.efeito needs rota or ver to check`)
   }
   return erros
 }
@@ -165,18 +172,17 @@ export interface MapaFuncoes {
 export function validaMapa(bruto: unknown): { ok: true; mapa: MapaFuncoes } | { ok: false; erros: string[] } {
   const erros: string[] = []
   const b = (bruto ?? {}) as Record<string, unknown>
-  if (b.versao !== 1) erros.push('versao precisa ser 1')
-  if (!Array.isArray(b.funcoes) || !b.funcoes.length)
-    erros.push('funcoes precisa ser uma lista com ao menos uma')
+  if (b.versao !== 1) erros.push('versao must be 1')
+  if (!Array.isArray(b.funcoes) || !b.funcoes.length) erros.push('funcoes must be a list with at least one')
   const ids = new Set<string>()
   for (const [i, f] of (Array.isArray(b.funcoes) ? b.funcoes : []).entries()) {
     const x = (f ?? {}) as Record<string, unknown>
-    if (!ehTexto(x.id) || !ID.test(x.id)) erros.push(`funcoes[${i}]: id em minúsculas com hífen`)
-    else if (ids.has(x.id)) erros.push(`funcoes[${i}]: id repetido "${x.id}"`)
+    if (!ehTexto(x.id) || !ID.test(x.id)) erros.push(`funcoes[${i}]: id in lowercase with hyphens`)
+    else if (ids.has(x.id)) erros.push(`funcoes[${i}]: duplicate id "${x.id}"`)
     else ids.add(x.id)
-    if (!ehTexto(x.nome)) erros.push(`funcoes[${i}]: falta o nome`)
-    if (!ehTexto(x.rota) || !x.rota.startsWith('/')) erros.push(`funcoes[${i}]: rota começa com /`)
-    if (!ehTexto(x.oQue)) erros.push(`funcoes[${i}]: falta o que a pessoa faz ali`)
+    if (!ehTexto(x.nome)) erros.push(`funcoes[${i}]: missing name`)
+    if (!ehTexto(x.rota) || !x.rota.startsWith('/')) erros.push(`funcoes[${i}]: rota starts with /`)
+    if (!ehTexto(x.oQue)) erros.push(`funcoes[${i}]: missing what the person does there`)
     if (x.pilotagem !== undefined) erros.push(...problemasNaPilotagem(x.pilotagem, `funcoes[${i}].pilotagem`))
   }
   if (erros.length) return { ok: false, erros }
@@ -224,62 +230,62 @@ export function validaContrato(
 ): { ok: true; contrato: ContratoProjeto } | { ok: false; erros: string[] } {
   const erros: string[] = []
   if (!bruto || typeof bruto !== 'object' || Array.isArray(bruto))
-    return { ok: false, erros: ['broto.json precisa ser um objeto'] }
+    return { ok: false, erros: ['broto.json must be an object'] }
   const b = bruto as Record<string, unknown>
-  if (b.versao !== 1) erros.push('versao precisa ser 1')
+  if (b.versao !== 1) erros.push('versao must be 1')
   const portoes = Array.isArray(b.portoes) ? b.portoes : []
-  if (b.portoes !== undefined && !Array.isArray(b.portoes)) erros.push('portoes precisa ser uma lista')
+  if (b.portoes !== undefined && !Array.isArray(b.portoes)) erros.push('portoes must be a list')
   const nomes = new Set<string>()
   portoes.forEach((p, i) => {
     const x = p as Record<string, unknown>
-    if (!ehTexto(x?.nome)) erros.push(`portoes[${i}]: falta o nome`)
-    else if (nomes.has(x.nome)) erros.push(`portoes[${i}]: nome repetido "${x.nome}"`)
+    if (!ehTexto(x?.nome)) erros.push(`portoes[${i}]: missing name`)
+    else if (nomes.has(x.nome)) erros.push(`portoes[${i}]: duplicate name "${x.nome}"`)
     else nomes.add(x.nome)
-    if (!ehTexto(x?.comando)) erros.push(`portoes[${i}]: falta o comando`)
+    if (!ehTexto(x?.comando)) erros.push(`portoes[${i}]: missing command`)
     if (x?.segundos !== undefined && !(typeof x.segundos === 'number' && x.segundos > 0))
-      erros.push(`portoes[${i}]: segundos precisa ser um número positivo`)
+      erros.push(`portoes[${i}]: segundos must be a positive number`)
   })
   const regras = Array.isArray(b.regras) ? b.regras : []
-  if (b.regras !== undefined && !Array.isArray(b.regras)) erros.push('regras precisa ser uma lista')
+  if (b.regras !== undefined && !Array.isArray(b.regras)) erros.push('regras must be a list')
   const ids = new Set<string>()
   regras.forEach((r, i) => {
     const x = r as Record<string, unknown>
     if (!ehTexto(x?.id) || !ID.test(x.id))
-      erros.push(`regras[${i}]: id em minúsculas com hífen, como "cor-so-por-token"`)
-    else if (ids.has(x.id)) erros.push(`regras[${i}]: id repetido "${x.id}"`)
+      erros.push(`regras[${i}]: id in lowercase with hyphens, like "cor-so-por-token"`)
+    else if (ids.has(x.id)) erros.push(`regras[${i}]: duplicate id "${x.id}"`)
     else ids.add(x.id)
     const tipo = x?.tipo ?? 'conteudo'
     if (tipo !== 'conteudo' && tipo !== 'arquivo' && tipo !== 'linhas')
-      erros.push(`regras[${i}]: tipo é "conteudo", "arquivo" ou "linhas"`)
+      erros.push(`regras[${i}]: tipo is "conteudo", "arquivo" or "linhas"`)
     if (tipo === 'linhas') {
       if (!(typeof x.limite === 'number' && Number.isInteger(x.limite) && x.limite > 0))
-        erros.push(`regras[${i}]: limite precisa ser um número inteiro de linhas`)
-    } else if (!ehTexto(x?.padrao)) erros.push(`regras[${i}]: falta o padrao`)
+        erros.push(`regras[${i}]: limite must be a whole number of lines`)
+    } else if (!ehTexto(x?.padrao)) erros.push(`regras[${i}]: missing padrao`)
     else {
       try {
         new RegExp(x.padrao)
       } catch {
-        erros.push(`regras[${i}]: padrao inválido`)
+        erros.push(`regras[${i}]: invalid padrao`)
       }
     }
     if (!Array.isArray(x?.arquivos) || !x.arquivos.length || !x.arquivos.every(ehTexto))
-      erros.push(`regras[${i}]: arquivos precisa ser uma lista de caminhos`)
-    if (!ehTexto(x?.mensagem)) erros.push(`regras[${i}]: falta a mensagem de como corrigir`)
+      erros.push(`regras[${i}]: arquivos must be a list of paths`)
+    if (!ehTexto(x?.mensagem)) erros.push(`regras[${i}]: missing the message on how to fix it`)
     if (x?.exemplos === undefined) {
       if (opcoes.exigeExemplos)
-        erros.push(`regras[${i}]: faltam os exemplos (casa e naoCasa) que provam que a regra funciona`)
+        erros.push(`regras[${i}]: missing the exemplos (casa and naoCasa) that prove the rule works`)
     } else
       for (const p of problemasNosExemplos(tipo as TipoDeRegra, x.exemplos)) erros.push(`regras[${i}]: ${p}`)
   })
   const nivel = (b.confianca as Record<string, unknown> | undefined)?.nivel
   if (b.confianca !== undefined && ![0, 1, 2, 3].includes(nivel as number))
-    erros.push('confianca.nivel vai de 0 a 3')
+    erros.push('confianca.nivel goes from 0 to 3')
   if (b.ambiente !== undefined) erros.push(...problemasNoAmbiente(b.ambiente))
   for (const k of ['catraca', 'mapa', 'desempenho'] as const)
-    if (b[k] !== undefined && !ehTexto(b[k])) erros.push(`${k} precisa ser um caminho`)
+    if (b[k] !== undefined && !ehTexto(b[k])) erros.push(`${k} must be a path`)
   const provas = b.provas as Record<string, unknown> | undefined
   if (provas !== undefined && !ehTexto(provas?.endereco))
-    erros.push('provas.endereco precisa do endereço das telas')
+    erros.push('provas.endereco needs the address of the screens')
   else if (provas !== undefined) {
     const motivo = problemaNoEnderecoDasProvas(provas.endereco as string)
     if (motivo) erros.push(`provas.endereco ${motivo}`)
@@ -298,23 +304,23 @@ export function validaContrato(
 export function problemaNoEnderecoDasProvas(endereco: string): string | null {
   const e = endereco.trim()
   if (/\s/.test(e) || [...e].some((c) => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127))
-    return 'não pode ter espaço nem caractere de controle'
+    return 'cannot contain spaces or control characters'
   const esquema = /^([A-Za-z][A-Za-z0-9+.-]*):/.exec(e)?.[1]?.toLowerCase()
   if (esquema === 'http' || esquema === 'https') {
     let url: URL
     try {
       url = new URL(e.replace('{rota}', '/'))
     } catch {
-      return 'não é um endereço válido'
+      return 'is not a valid address'
     }
-    if (url.username || url.password) return 'não pode ter usuário nem senha'
+    if (url.username || url.password) return 'cannot contain a user or password'
     const host = url.hostname.replace(/^\[|\]$/g, '').toLowerCase()
     const local = host === 'localhost' || host === '::1' || /^127(\.\d{1,3}){3}$/.test(host)
-    return local ? null : 'precisa ser localhost: as provas rodam só em ambiente de teste ou de demonstração'
+    return local ? null : 'must be localhost: the proofs only run in a test or demo environment'
   }
-  if (esquema && esquema.length > 1) return 'precisa ser localhost ou um arquivo do repositório'
-  if (e.startsWith('/') || e.startsWith('\\') || /^[A-Za-z]:/.test(e)) return 'não pode ser caminho absoluto'
-  if (e.split(/[\\/#?]/).includes('..')) return 'não pode sair da pasta do repositório (..)'
+  if (esquema && esquema.length > 1) return 'must be localhost or a file in the repository'
+  if (e.startsWith('/') || e.startsWith('\\') || /^[A-Za-z]:/.test(e)) return 'cannot be an absolute path'
+  if (e.split(/[\\/#?]/).includes('..')) return 'cannot leave the repository folder (..)'
   return null
 }
 
@@ -340,7 +346,7 @@ export function achadosDaSaida(r: RegraContrato, saida: string): Achado[] {
   if (r.tipo === 'linhas') return arquivosAcimaDoLimite(r, linhas)
   const out: Achado[] = []
   for (const l of linhas) {
-    const m = /^(.+?):(\d+):(.*)$/.exec(l)
+    const m = /^(.+?):(\d+):(.*)$/s.exec(l)
     if (m)
       out.push({
         regra: r.id,
@@ -362,7 +368,7 @@ function arquivosAcimaDoLimite(r: RegraDeLinhas, linhas: string[]): Achado[] {
         regra: r.id,
         arquivo: m[1] as string,
         linha: 0,
-        trecho: `${total} linhas (limite ${r.limite})`,
+        trecho: `${total} lines (limit ${r.limite})`,
         ocorrencias: total,
       })
   }
@@ -371,25 +377,25 @@ function arquivosAcimaDoLimite(r: RegraDeLinhas, linhas: string[]): Achado[] {
 
 export function problemasNosExemplos(tipo: TipoDeRegra, bruto: unknown): string[] {
   if (!bruto || typeof bruto !== 'object' || Array.isArray(bruto))
-    return ['exemplos precisa ser um objeto com casa e naoCasa']
+    return ['exemplos must be an object with casa and naoCasa']
   const b = bruto as Record<string, unknown>
   const erros: string[] = []
   const vistos = new Set<string>()
   for (const lado of ['casa', 'naoCasa'] as const) {
     const lista = b[lado]
     if (!Array.isArray(lista) || !lista.length) {
-      erros.push(`exemplos.${lado} precisa de ao menos um exemplo`)
+      erros.push(`exemplos.${lado} needs at least one example`)
       continue
     }
     for (const [i, ex] of lista.entries()) {
       const onde = `exemplos.${lado}[${i}]`
       if (tipo === 'linhas') {
         if (!(typeof ex === 'number' && Number.isInteger(ex) && ex > 0 && ex <= MAXIMO_DE_LINHAS_NA_PROVA))
-          erros.push(`${onde} precisa ser um número de linhas, de 1 a ${MAXIMO_DE_LINHAS_NA_PROVA}`)
+          erros.push(`${onde} must be a number of lines, from 1 to ${MAXIMO_DE_LINHAS_NA_PROVA}`)
         continue
       }
       if (!ehTexto(ex) || ex.includes('\n')) {
-        erros.push(`${onde} precisa ser um texto de uma linha`)
+        erros.push(`${onde} must be a one-line text`)
         continue
       }
       if (tipo === 'arquivo') {
@@ -398,8 +404,8 @@ export function problemasNosExemplos(tipo: TipoDeRegra, bruto: unknown): string[
           ex.includes('\\') ||
           ex.split('/').some((p) => p === '..' || p === '.' || !p)
         )
-          erros.push(`${onde} precisa ser um caminho relativo, sem . nem ..`)
-        else if (vistos.has(ex)) erros.push(`${onde} repete o caminho "${ex}"`)
+          erros.push(`${onde} must be a relative path, without . or ..`)
+        else if (vistos.has(ex)) erros.push(`${onde} repeats the path "${ex}"`)
         vistos.add(ex)
       }
     }
@@ -426,7 +432,7 @@ export function arquivosDaProva(r: RegraContrato): ArquivoDaProva[] {
       lista.map((n, i) => ({
         caminho: caminhoDaProva(casa, i),
         conteudo: { linhas: n },
-        exemplo: `${n} linhas`,
+        exemplo: `${n} lines`,
         casa,
       }))
     return [...lado(ex.casa, true), ...lado(ex.naoCasa, false)]
@@ -473,19 +479,19 @@ export function comandoDaProva(r: RegraContrato): string {
 export function falhasDaProva(r: RegraContrato, saida: string): string[] {
   const linhas = saida.split('\n')
   const fim = linhas.findIndex((l) => l.trim() === MARCA_DO_FIM_DA_PROVA)
-  if (fim < 0) return [`regra ${r.id}: a prova dos exemplos não rodou`]
+  if (fim < 0) return [`rule ${r.id}: the proof of the examples did not run`]
   const erro = linhas.slice(0, fim).find((l) => l.startsWith(MARCA_DE_ERRO_DA_PROVA))
   if (erro)
     return [
-      `regra ${r.id}: o git recusou o padrão na prova (${erro.slice(MARCA_DE_ERRO_DA_PROVA.length).trim()})`,
+      `rule ${r.id}: git rejected the pattern in the proof (${erro.slice(MARCA_DE_ERRO_DA_PROVA.length).trim()})`,
     ]
   const pegos = new Set(achadosDaSaida(r, linhas.slice(0, fim).join('\n')).map((a) => a.arquivo))
   const falhas: string[] = []
   for (const a of arquivosDaProva(r)) {
     if (a.casa && !pegos.has(a.caminho))
-      falhas.push(`regra ${r.id}: o exemplo "${a.exemplo}" deveria ser pego e não é`)
+      falhas.push(`rule ${r.id}: the example "${a.exemplo}" should be caught and is not`)
     if (!a.casa && pegos.has(a.caminho))
-      falhas.push(`regra ${r.id}: o exemplo "${a.exemplo}" não deveria ser pego e é`)
+      falhas.push(`rule ${r.id}: the example "${a.exemplo}" should not be caught and is`)
   }
   return falhas
 }
@@ -515,16 +521,19 @@ export interface Comparacao {
   melhorou: Mudanca[]
 }
 
+const daChave = <T>(o: Record<string, T>, chave: string): T | undefined =>
+  Object.hasOwn(o, chave) ? o[chave] : undefined
+
 export function comparaCatraca(guardada: Catraca, atual: Catraca): Comparacao {
   const piorou: Mudanca[] = []
   const melhorou: Mudanca[] = []
   const regras = new Set([...Object.keys(guardada), ...Object.keys(atual)])
   for (const regra of regras) {
-    const g = guardada[regra] ?? {}
-    const a = atual[regra] ?? {}
+    const g = daChave(guardada, regra) ?? {}
+    const a = daChave(atual, regra) ?? {}
     for (const arquivo of new Set([...Object.keys(g), ...Object.keys(a)])) {
-      const antes = g[arquivo] ?? 0
-      const agora = a[arquivo] ?? 0
+      const antes = daChave(g, arquivo) ?? 0
+      const agora = daChave(a, arquivo) ?? 0
       if (agora > antes) piorou.push({ regra, arquivo, antes, agora })
       else if (agora < antes) melhorou.push({ regra, arquivo, antes, agora })
     }
@@ -535,29 +544,35 @@ export function comparaCatraca(guardada: Catraca, atual: Catraca): Comparacao {
 }
 
 export function desceCatraca(guardada: Catraca, atual: Catraca, regras: RegraContrato[]): Catraca {
-  const c: Catraca = {}
-  for (const { id } of regras) {
-    const g = guardada[id] ?? {}
-    const a = atual[id] ?? {}
-    const porArquivo: Record<string, number> = {}
-    for (const arquivo of Object.keys(g).sort()) {
-      const n = Math.min(g[arquivo] as number, a[arquivo] ?? 0)
-      if (n > 0) porArquivo[arquivo] = n
-    }
-    c[id] = porArquivo
-  }
-  return c
+  return Object.fromEntries(
+    regras.map(({ id }) => {
+      const g = daChave(guardada, id) ?? {}
+      const a = daChave(atual, id) ?? {}
+      const porArquivo = Object.keys(g)
+        .sort()
+        .map((arquivo) => [arquivo, Math.min(g[arquivo] as number, daChave(a, arquivo) ?? 0)] as const)
+        .filter(([, n]) => n > 0)
+      return [id, Object.fromEntries(porArquivo)]
+    }),
+  )
 }
 
 export function catracaInicial(atual: Catraca): Catraca {
-  const c: Catraca = {}
-  for (const regra of Object.keys(atual).sort()) {
-    const porArquivo: Record<string, number> = {}
-    for (const arquivo of Object.keys(atual[regra] ?? {}).sort())
-      porArquivo[arquivo] = atual[regra]?.[arquivo] as number
-    c[regra] = porArquivo
-  }
-  return c
+  return Object.fromEntries(
+    Object.keys(atual)
+      .sort()
+      .map((regra) => {
+        const daRegra = atual[regra] ?? {}
+        return [
+          regra,
+          Object.fromEntries(
+            Object.keys(daRegra)
+              .sort()
+              .map((arquivo) => [arquivo, daRegra[arquivo] as number]),
+          ),
+        ]
+      }),
+  )
 }
 
 export const totalDaCatraca = (c: Catraca) =>
@@ -580,12 +595,9 @@ export function relatorioDasRegras(regras: RegraContrato[], comp: Comparacao, ac
 }
 
 export const pedidoDeRegra = (correcao: string) =>
-  'Transforme esta minha correção numa regra do contrato do projeto, para eu não precisar repetir: ' +
-  'use adicionar_regra (padrão, arquivos e a mensagem de como corrigir), corrija os casos que der e mande no PR. ' +
-  `Se não der para conferir com um padrão, me diga e proponha uma mudança no código que torne o erro impossível.\n\n> ${correcao
-    .trim()
-    .split('\n')
-    .join('\n> ')}`
+  traduz('chatPrompt.ruleFromFix', {
+    fix: correcao.trim().split('\n').join('\n> '),
+  })
 
 export function comRegra(contrato: ContratoProjeto | null, r: RegraContrato): ContratoProjeto {
   const base: ContratoProjeto = contrato ?? { versao: 1, portoes: [], regras: [] }
@@ -606,10 +618,10 @@ export const PRONTIDAO = {
 }
 
 export const NOMES_DOS_NIVEIS: Record<NivelConfianca, string> = {
-  0: 'a pessoa revisa tudo',
-  1: 'a pessoa revisa as provas',
-  2: 'junta sozinho com portões e provas',
-  3: 'junta sozinho com portões',
+  0: 'the person reviews everything',
+  1: 'the person reviews the proofs',
+  2: 'merges on its own with gates and proofs',
+  3: 'merges on its own with gates',
 }
 
 export function prontidao(
@@ -622,25 +634,23 @@ export function prontidao(
   if (nivel < 2)
     return {
       pode: false,
-      motivos: [`neste projeto ${NOMES_DOS_NIVEIS[nivel]} (nível ${nivel}): quem junta é a pessoa`],
+      motivos: [`in this project ${NOMES_DOS_NIVEIS[nivel]} (level ${nivel}): the person is who merges`],
     }
-  if (!contrato.portoes.length) motivos.push('o contrato não tem portões')
-  if (nivel === 2 && !temProva) motivos.push('o nível 2 pede uma prova anexada à tarefa (anexar_prova)')
+  if (!contrato.portoes.length) motivos.push('the contract has no gates')
+  if (nivel === 2 && !temProva) motivos.push('level 2 requires a proof attached to the task (anexar_prova)')
   if (saude.entregas < PRONTIDAO.minEntregas)
     motivos.push(
-      `só ${saude.entregas} entregas nos últimos 30 dias; o laço precisa de ${PRONTIDAO.minEntregas} para se provar`,
+      `only ${saude.entregas} deliveries in the last 30 days; the loop needs ${PRONTIDAO.minEntregas} to prove itself`,
     )
   else if (saude.reversoes / saude.entregas > PRONTIDAO.maxTaxaReversao)
     motivos.push(
-      `${saude.reversoes} de ${saude.entregas} entregas foram revertidas (${Math.round((saude.reversoes / saude.entregas) * 1000) / 10}%); o limite é ${PRONTIDAO.maxTaxaReversao * 100}%`,
+      `${saude.reversoes} of ${saude.entregas} deliveries were reverted (${Math.round((saude.reversoes / saude.entregas) * 1000) / 10}%); the limit is ${PRONTIDAO.maxTaxaReversao * 100}%`,
     )
   const v = saude.verificacoes
   if (v.length < PRONTIDAO.minVerificacoes)
-    motivos.push(
-      `só ${v.length} verificações do contrato registradas; precisa de ${PRONTIDAO.minVerificacoes}`,
-    )
+    motivos.push(`only ${v.length} contract checks recorded; it needs ${PRONTIDAO.minVerificacoes}`)
   else if (v.filter(Boolean).length / v.length < PRONTIDAO.minTaxaVerificacao)
-    motivos.push(`menos de ${PRONTIDAO.minTaxaVerificacao * 100}% das últimas verificações passaram`)
+    motivos.push(`fewer than ${PRONTIDAO.minTaxaVerificacao * 100}% of the latest checks passed`)
   return { pode: !motivos.length, motivos }
 }
 

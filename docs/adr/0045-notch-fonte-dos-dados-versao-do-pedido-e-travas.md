@@ -1,66 +1,66 @@
-# 0045. Notch: de onde vêm os dados, decisão presa à versão do pedido, travas e bandeja
+# 0045. Notch: where the data comes from, decision tied to the request version, locks and tray
 
-- Status: proposto
-- Data: 2026-12-12
-- Tarefa: #633 (decisões da seção 7 do estudo #595). Complementa o ADR 0039 e antecede o 0049.
+- Status: proposed
+- Date: 2026-12-12
+- Task: #633 (decisions from section 7 of study #595). Complements ADR 0039 and precedes 0049.
 
-## Contexto
+## Context
 
-O ADR 0039 definiu o ajudante Swift e a ponte de uma linha de JSON por mensagem, com `v: 1`. Faltava
-registrar quatro decisões que o código e as issues da Fase 4 já assumem: quem alimenta o notch, o que
-acontece quando a pessoa decide num pedido que mudou, o que impede um clique acidental e o que Windows e
-Linux usam no lugar do notch.
+ADR 0039 defined the Swift helper and the bridge of one JSON line per message, with `v: 1`. Four decisions
+were missing that the code and the Phase 4 issues already assume: who feeds the notch, what
+happens when the person decides on a request that changed, what prevents an accidental click and what Windows and
+Linux use in place of the notch.
 
-## Decisão
+## Decision
 
-### 1. A fonte dos dados é o processo principal do Electron (#628, #630)
+### 1. The data source is the Electron main process (#628, #630)
 
-- O processo principal assina `GET /api/w/:ws/eventos` com **a sessão que o app já tem**, faz a foto
-  inicial (`/aprovacoes`, `/execucoes`) e traduz tudo em mensagens da ponte (`estado`, `pedidos`,
-  `execucoes`, `reacao`). O ajudante **não fala com o servidor, não guarda sessão nem token**, como no 0039.
-- A assinatura retoma de onde parou: o servidor manda `id` em cada evento e aceita `Last-Event-ID` (#628).
-  Se o servidor não consegue retomar, avisa com `event: recarregar` e o processo principal refaz a foto.
-- Atualizações chegam ao ajudante juntadas, no máximo uma a cada 250 ms, e `execucoes` leva só os três
-  agentes mais recentes.
-- **Nada de canal novo no preload:** o notch não é uma tela do app e não pede nada ao renderizador.
-- O que cada pessoa vê no notch segue a mesma regra de visibilidade do SSE do app (#593): quem não pode
-  ler a conversa não recebe o pedido.
+- The main process subscribes to `GET /api/w/:ws/eventos` with **the session the app already has**, takes the
+  initial snapshot (`/aprovacoes`, `/execucoes`) and translates everything into bridge messages (`estado`, `pedidos`,
+  `execucoes`, `reacao`). The helper **does not talk to the server, and holds no session or token**, as in 0039.
+- The subscription resumes where it stopped: the server sends `id` in each event and accepts `Last-Event-ID` (#628).
+  If the server cannot resume, it warns with `event: recarregar` and the main process redoes the snapshot.
+- Updates reach the helper batched, at most one every 250 ms, and `execucoes` carries only the three
+  most recent agents.
+- **No new channel in the preload:** the notch is not an app screen and asks nothing of the renderer.
+- What each person sees in the notch follows the same visibility rule as the app's SSE (#593): whoever cannot
+  read the conversation does not receive the request.
 
-### 2. A decisão vai presa à versão do pedido, dentro do v1 (#557, PR #261)
+### 2. The decision is tied to the request version, inside v1 (#557, PR #261)
 
-Cada pedido leva `id` e `versao` (um resumo do que será executado). Permitir e Recusar devolvem os dois.
-Se o pedido mudou depois que o notch o desenhou, o servidor responde 409, o Electron recarrega a foto e
-o notch mostra o pedido novo. A versão do pedido já entrou **no `v: 1`** pelo PR #261, porque ajudante e
-app saem no mesmo pacote: **não existe ponte v2**. Mudança que quebre o formato de uma mensagem existente
-é que pede `v: 2`, com ADR próprio.
+Each request carries `id` and `versao` (a digest of what will be executed). Allow and Deny return both.
+If the request changed after the notch drew it, the server answers 409, Electron reloads the snapshot and
+the notch shows the new request. The request version already entered **`v: 1`** through PR #261, because helper and
+app ship in the same package: **there is no bridge v2**. Only a change that breaks the format of an existing message
+calls for `v: 2`, with its own ADR.
 
-### 3. Travas contra clique acidental e tela bloqueada (#631)
+### 3. Locks against accidental clicks and locked screen (#631)
 
-- Pedido de risco alto não se aprova no notch: o botão vira "abrir o app" (já no 0039).
-- Com a tela bloqueada ou o Mac em proteção de tela, o notch não aceita Permitir.
-- Depois que o notch abre sob o mouse, os botões só respondem após um instante curto, para que passar o
-  mouse pelo caminho não aprove nada. A recusa não tem espera.
-- Toda decisão feita no notch registra `onde: 'notch'` no rastro (#627), igual às de outras telas.
+- A high-risk request is not approved in the notch: the button becomes "open the app" (already in 0039).
+- With the screen locked or the Mac on screen saver, the notch does not accept Allow.
+- After the notch opens under the mouse, the buttons only respond after a short moment, so that moving the
+  mouse across does not approve anything. Deny has no wait.
+- Every decision made in the notch records `onde: 'notch'` in the trail (#627), like those from other screens.
 
-### 4. Windows e Linux: bandeja, não notch (#632)
+### 4. Windows and Linux: tray, not notch (#632)
 
-O notch é só do Mac. Em Windows e Linux, o mesmo estado (quantos pedem você, algum trabalhando) aparece
-no ícone da bandeja do sistema, com o menu "Abrir o broto". Decisão e botões de aprovar ficam no app.
+The notch is Mac only. On Windows and Linux, the same state (how many ask for you, any working) appears
+in the system tray icon, with the menu "Open broto". Decision and approve buttons stay in the app.
 
-### 5. O que fica fora
+### 5. What stays out
 
-- **Celular:** fora até decisão do Enrick. Nada aqui assume tela de celular.
-- **Aprovar pedido de risco alto no notch:** continua fora.
+- **Phone:** out until Enrick decides. Nothing here assumes a phone screen.
+- **Approving a high-risk request in the notch:** stays out.
 
-## Consequências
+## Consequences
 
-- Há um só dono da sessão (o Electron) e um só caminho de dados para o notch, fácil de auditar.
-- O servidor precisa guardar o `id` de evento e a janela de retomada (custo pequeno de memória).
-- A conferência de versão evita aprovar algo diferente do que se leu, ao custo de um 409 raro que a
-  tela resolve sozinha.
+- There is a single owner of the session (Electron) and a single data path to the notch, easy to audit.
+- The server needs to keep the event `id` and the resume window (small memory cost).
+- The version check avoids approving something different from what was read, at the cost of a rare 409 that the
+  screen resolves on its own.
 
-## Alternativas descartadas
+## Discarded alternatives
 
-- **Ajudante falando direto com o servidor:** duplica a sessão e abre outra superfície de ataque.
-- **Ponte v2 só para a versão do pedido:** não precisa; o campo entrou no v1 e os dois lados saem juntos.
-- **Canal novo no preload para alimentar o notch:** amplia a superfície do renderizador sem necessidade.
+- **Helper talking directly to the server:** duplicates the session and opens another attack surface.
+- **Bridge v2 just for the request version:** not needed; the field entered v1 and both sides ship together.
+- **New preload channel to feed the notch:** widens the renderer surface without need.

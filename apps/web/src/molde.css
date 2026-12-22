@@ -2752,7 +2752,7 @@ button.painel-linha {
   inset: 0;
 }
 .tela-vnc > div {
-  /* biome-ignore lint/complexity/noImportantStyles: o noVNC põe o fundo em style inline */
+  /* biome-ignore lint/complexity/noImportantStyles: noVNC puts the background in an inline style */
   background: transparent !important;
 }
 .tela-aviso {
@@ -5285,10 +5285,10 @@ img.avatar-pessoa.foto {
 .coluna-acao {
   margin-left: auto;
 }
-.cartao-tarefa.prioridade-alta {
+.cartao-tarefa.prioridade-high {
   box-shadow: inset 3px 0 0 color-mix(in srgb, var(--erro, #f85149) 70%, transparent);
 }
-.cartao-tarefa.prioridade-baixa .cartao-tarefa-titulo {
+.cartao-tarefa.prioridade-low .cartao-tarefa-titulo {
   color: color-mix(in srgb, var(--texto) 70%, transparent);
 }
 .marca-prioridade {
@@ -6924,8 +6924,9 @@ html[data-app="mac"] .app-topo :is(button, a, input, nav, [role="button"], .topo
 }
 .operacao-projeto-linha {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 4px 10px;
   width: 100%;
   min-width: 0;
   padding: 6px 0;
@@ -6935,6 +6936,23 @@ html[data-app="mac"] .app-topo :is(button, a, input, nav, [role="button"], .topo
   font: inherit;
   text-align: left;
   cursor: pointer;
+}
+.operacao-regras {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.operacao-regras-serie {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 16px;
+}
+.operacao-regras-serie > span {
+  width: 4px;
+  border-radius: 1px;
+  background: var(--acento);
 }
 .operacao-projeto-linha:hover .operacao-repo {
   text-decoration: underline;

@@ -10,16 +10,14 @@ test('compara versões', () => {
 test('app antigo para o servidor avisa', () => {
   const a = avisoDeVersao('0.5.0', { versao: '0.9.0', versaoMinimaApp: '0.8.0' })
   expect(a?.quem).toBe('app')
-  expect(a?.texto).toBe(
-    'Este app (0.5.0) é antigo para este servidor. Atualize para a versão 0.8.0 ou mais nova.',
-  )
+  expect(a?.texto).toBe('This app (0.5.0) is too old for this server. Update to version 0.8.0 or newer.')
 })
 
 test('servidor antigo para o app avisa e diz quem age', () => {
   const a = avisoDeVersao('0.9.0', { versao: '0.3.0' }, '0.5.0')
   expect(a?.quem).toBe('servidor')
   expect(a?.texto).toBe(
-    'O servidor (0.3.0) é antigo para este app. Quem cuida dele precisa atualizar para a versão 0.5.0 ou mais nova.',
+    'The server (0.3.0) is too old for this app. Whoever looks after it needs to update to version 0.5.0 or newer.',
   )
 })
 

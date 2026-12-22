@@ -1,5 +1,6 @@
 import { execFile } from 'node:child_process'
 import { existsSync } from 'node:fs'
+import { tr } from '../i18n'
 import { ehBroto, pathDoTerminal } from './servidorLocal'
 
 const CANDIDATOS =
@@ -82,18 +83,17 @@ export async function estadoTailscale(): Promise<EstadoTailscale> {
 
 export async function ligaTailscale(porta: number, internet = false): Promise<string> {
   const bin = await tailscale()
-  if (!bin) throw new Error('o Tailscale não está instalado')
+  if (!bin) throw new Error(tr('reach.noTailscale'))
   const s = await status()
-  if (s?.BackendState !== 'Running') throw new Error('abra o Tailscale e entre na sua conta antes')
+  if (s?.BackendState !== 'Running') throw new Error(tr('reach.signIn'))
   try {
     await roda(bin, [internet ? 'funnel' : 'serve', '--bg', '--https=443', `http://127.0.0.1:${porta}`])
   } catch (e) {
     const m = (e as Error).message
     if (/funnel/i.test(m) && /not enabled|not allowed|policy|attribute/i.test(m))
-      throw new Error('ligue o Funnel no painel do Tailscale (Access controls › Funnel) e tente de novo')
-    if (/https/i.test(m) && /enable|disabled|not enabled/i.test(m))
-      throw new Error('ligue o HTTPS no painel do Tailscale (DNS › HTTPS Certificates) e tente de novo')
-    throw new Error(`o Tailscale recusou: ${m}`)
+      throw new Error(tr('reach.funnel'))
+    if (/https/i.test(m) && /enable|disabled|not enabled/i.test(m)) throw new Error(tr('reach.https'))
+    throw new Error(tr('reach.refused', { m }))
   }
   return `https://${semPonto(s.Self?.DNSName)}`
 }

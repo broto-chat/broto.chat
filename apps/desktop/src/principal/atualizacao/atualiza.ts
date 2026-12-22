@@ -12,6 +12,7 @@ import {
 import { app } from 'electron'
 import { registra } from '../computador/computador'
 import { config, salva } from '../config/config'
+import { tr } from '../i18n'
 import { confereAssinatura } from '../seguranca/assinaturaApp'
 import { podeSeTrocar } from './trocaPasta'
 import { confereSoma } from './verifica'
@@ -65,7 +66,7 @@ export function tentaDeNovo(versao: string) {
       desfeita: desfeitaDepoisDeTentar(a.desfeita, versao),
     },
   })
-  registra({ tipo: 'atualizacao', texto: `A versão ${versao} pode ser instalada de novo` })
+  registra({ tipo: 'atualizacao', texto: tr('update.log.canReinstall', { versao }) })
 }
 
 interface ReleaseGithub {
@@ -84,7 +85,7 @@ export async function procura({ manual = false } = {}): Promise<Lancamento | nul
   })
   salva({ atualizacao: { ...config().atualizacao, ultimaVerificacao: Date.now() } })
   if (r.status === 404) return null
-  if (!r.ok) throw new Error(`o GitHub respondeu ${r.status}`)
+  if (!r.ok) throw new Error(tr('update.githubStatus', { status: r.status }))
   const corpo = (await r.json()) as ReleaseGithub | ReleaseGithub[]
   const j = escolheLancamento(Array.isArray(corpo) ? corpo : [corpo], config().atualizacao.canal)
   if (!j) {
@@ -148,7 +149,7 @@ export const baixandoAgora = () => baixando
 
 async function baixaComProgresso(url: string, versao: string, aoMudar: () => void): Promise<Buffer> {
   const r = await fetch(url, { signal: AbortSignal.timeout(600_000) })
-  if (!r.ok || !r.body) throw new Error(`o download falhou (${r.status})`)
+  if (!r.ok || !r.body) throw new Error(tr('update.downloadFailed', { status: r.status }))
   const total = Number(r.headers.get('content-length')) || 0
   const partes: Uint8Array[] = []
   let feitos = 0
@@ -177,12 +178,10 @@ async function baixaComProgresso(url: string, versao: string, aoMudar: () => voi
 }
 
 export async function instala(l: Lancamento, aoMudar: () => void = () => {}) {
-  if (!app.isPackaged) throw new Error('em desenvolvimento não há o que atualizar')
+  if (!app.isPackaged) throw new Error(tr('update.devMode'))
   if (!podeSeTrocar(ondeEstou()))
-    throw new Error(
-      `o app foi instalado pelo sistema: baixe o instalador da ${l.versao} em github.com/${REPO}/releases`,
-    )
-  registra({ tipo: 'atualizacao', texto: `Baixando a versão ${l.versao}` })
+    throw new Error(tr('update.systemInstall', { versao: l.versao, repo: REPO }))
+  registra({ tipo: 'atualizacao', texto: tr('update.log.downloading', { versao: l.versao }) })
   const tmp = join(tmpdir(), `broto-atualizacao-${l.versao}`)
   rmSync(tmp, { recursive: true, force: true })
   mkdirSync(tmp, { recursive: true })
@@ -199,13 +198,16 @@ export async function instala(l: Lancamento, aoMudar: () => void = () => {}) {
     process.platform === 'darwin'
       ? join(ao, 'broto.chat.app')
       : join(ao, `broto.chat-${process.platform}-${process.arch}`)
-  if (!existsSync(novo)) throw new Error('o pacote baixado não tem o app')
+  if (!existsSync(novo)) throw new Error(tr('update.noAppInPackage'))
   if (process.platform === 'darwin') {
     try {
       await confereAssinatura(novo, aqui)
     } catch (e) {
       rmSync(ao, { recursive: true, force: true })
-      registra({ tipo: 'erro', texto: `Atualização para a ${l.versao} recusada: ${(e as Error).message}` })
+      registra({
+        tipo: 'erro',
+        texto: tr('update.log.refused', { versao: l.versao, erro: (e as Error).message }),
+      })
       throw e
     }
   }
@@ -229,7 +231,7 @@ export async function instala(l: Lancamento, aoMudar: () => void = () => {}) {
       ].join('\r\n'),
     )
     spawn('cmd', ['/c', script], { detached: true, stdio: 'ignore', windowsHide: true }).unref()
-    registra({ tipo: 'atualizacao', texto: `Instalando a versão ${l.versao}` })
+    registra({ tipo: 'atualizacao', texto: tr('update.log.installing', { versao: l.versao }) })
     app.exit(0)
     return
   }
@@ -237,7 +239,7 @@ export async function instala(l: Lancamento, aoMudar: () => void = () => {}) {
   renameSync(aqui, anterior)
   renameSync(novo, aqui)
   rmSync(ao, { recursive: true, force: true })
-  registra({ tipo: 'atualizacao', texto: `Versão ${l.versao} instalada, abrindo de novo` })
+  registra({ tipo: 'atualizacao', texto: tr('update.log.installed', { versao: l.versao }) })
   app.relaunch({
     execPath:
       process.platform === 'darwin' ? join(aqui, 'Contents', 'MacOS', 'broto.chat') : process.execPath,
@@ -261,7 +263,7 @@ export function confereAoAbrir() {
   m.tentativas++
   writeFileSync(marca(), JSON.stringify(m))
   if (m.tentativas <= 2 || !existsSync(m.anterior) || process.platform === 'win32') return
-  registra({ tipo: 'atualizacao', texto: `A versão ${m.para} não abriu direito; voltando para a ${m.de}` })
+  registra({ tipo: 'atualizacao', texto: tr('update.log.rollback', { para: m.para, de: m.de }) })
   const a = config().atualizacao
   salva({
     atualizacao: {
@@ -289,7 +291,7 @@ export function confirma() {
   if (app.getVersion() !== m.para) return
   rmSync(marca(), { force: true })
   rmSync(m.anterior, { recursive: true, force: true })
-  registra({ tipo: 'atualizacao', texto: `Atualizado para a versão ${m.para}` })
+  registra({ tipo: 'atualizacao', texto: tr('update.log.updated', { para: m.para }) })
 }
 
 export function agendaAtualizacao(semTrabalho: () => Promise<boolean>, aoAchar?: (versao: string) => void) {
@@ -307,7 +309,7 @@ export function agendaAtualizacao(semTrabalho: () => Promise<boolean>, aoAchar?:
       }
       if (l && horaDeInstalar && (await semTrabalho())) await instala(l)
     } catch (e) {
-      registra({ tipo: 'erro', texto: `Atualização: ${(e as Error).message}` })
+      registra({ tipo: 'erro', texto: tr('update.log.error', { erro: (e as Error).message }) })
     }
   }
   setTimeout(confere, 60_000)

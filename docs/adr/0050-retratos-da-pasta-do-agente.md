@@ -1,48 +1,47 @@
-# 0050. Retratos da pasta do agente com um git sombra
+# 0050. Agent folder snapshots with a shadow git
 
-- Status: proposto
-- Data: 2026-12-13
-- Tarefa: #713. Primeira parte: o módulo da máquina. A ligação com a execução, a ordem "voltar arquivos" e a API da tela vêm depois.
+- Status: proposed
+- Date: 2026-12-13
+- Task: #713. First part: the machine module. The link to the run, the "restore files" order and the screen API come later.
 
-## Contexto
+## Context
 
-O "quase tudo volta" do produto cobre só a gestão. O que o agente faz nos arquivos da própria pasta
-(`apps/maquina`, `pasta()`) não tem volta: um `rm`, um script que sobrescreve ou uma instalação
-ficam como estão. Mudanças feitas por comandos de shell são justamente as que ferramentas de
-arquivo não enxergam.
+The product's "almost everything can be undone" covers only management. What the agent does to the files of its own folder
+(`apps/maquina`, `pasta()`) has no undo: an `rm`, a script that overwrites or an install
+stay as they are. Changes made by shell commands are exactly the ones file tools
+do not see.
 
-## Decisão
+## Decision
 
-1. **Retrato antes da primeira ação que escreve**, com um git sombra: o repositório fica fora da
-   pasta (`<raiz>/retratos/<agente>.git`, permissão 0700), então as ferramentas do agente não o
-   alcançam e comandos de shell também entram no retrato. Sem dependência nova (usa o `git` da
-   máquina).
-2. **Cada retrato é um commit sem pai** em `refs/retratos/<id>`. Guardar só os últimos 20 por agente
-   (padrão) é apagar a ref e rodar `gc`.
-3. **Fora do retrato:** `.navegador`, `node_modules`, arquivos acima de 20 MB (padrão). Pasta acima de
-   500 MB (padrão): a execução segue sem ponto de volta e o motivo vai para o registro.
-4. **Voltar** tira antes um retrato do estado atual (dá para voltar o voltar) e restaura só o que
-   mudou. Recusa: execução rodando na pasta, id que não existe, caminho com `..`, pai que é link
-   simbólico e link simbólico ou submódulo dentro do retrato. O que está no lugar (link, hardlink,
-   pasta) sai antes de escrever: escrever por cima seguiria o link ou mexeria no mesmo inode de um
-   arquivo de fora da pasta.
-5. **Apagar retratos** do agente remove o repositório inteiro (some também o que tinha segredo).
-6. O conteúdo dos retratos nunca vai a log.
+1. **A snapshot before the first action that writes**, with a shadow git: the repository stays outside the
+   folder (`<root>/retratos/<agent>.git`, permission 0700), so the agent's tools do not
+   reach it and shell commands also enter the snapshot. No new dependency (uses the machine's `git`).
+2. **Each snapshot is a parentless commit** in `refs/retratos/<id>`. Keeping only the last 20 per agent
+   (default) means deleting the ref and running `gc`.
+3. **Outside the snapshot:** `.navegador`, `node_modules`, files above 20 MB (default). A folder above
+   500 MB (default): the run continues without a restore point and the reason goes to the log.
+4. **Restoring** first takes a snapshot of the current state (you can undo the restore) and restores only what
+   changed. It refuses: a run in progress in the folder, an id that does not exist, a path with `..`, a parent that is a symlink
+   and a symlink or submodule inside the snapshot. What is in place (link, hardlink,
+   folder) is removed before writing: writing over it would follow the link or touch the same inode of a
+   file outside the folder.
+5. **Deleting snapshots** of the agent removes the whole repository (what had a secret goes too).
+6. The content of the snapshots never goes to a log.
 
-## O que fica fora
+## What stays out
 
-- A ligação com a execução (guardar o id do retrato), a ordem da máquina, a API da tela e o botão
-  de desligar por agente.
-- Retrato de pasta com mais de 500 MB: sem ponto de volta, de propósito.
+- The link to the run (storing the snapshot id), the machine order, the screen API and the per-agent
+  turn-off button.
+- Snapshot of a folder over 500 MB: no restore point, on purpose.
 
-## Custo
+## Cost
 
-Medido numa pasta de 100 MB com 5 mil arquivos: o primeiro retrato leva alguns segundos, os
-seguintes cerca de 150 ms (git só relê o que mudou). Se o primeiro atrasar a primeira ação de forma
-perceptível, tirar o primeiro retrato em segundo plano quando o agente é criado.
+Measured on a 100 MB folder with 5 thousand files: the first snapshot takes a few seconds, the
+following ones about 150 ms (git only rereads what changed). If the first one noticeably delays the first action, take the first snapshot
+in the background when the agent is created.
 
-## Limites conhecidos
+## Known limits
 
-- Um `.gitattributes` dentro da pasta pode alterar o conteúdo restaurado (integridade, não escape).
-- Dois retratos ao mesmo tempo no mesmo agente dividem o índice; falta um trinco por agente.
-- O nome do agente é limpo para formar o nome do repositório, então nomes como `a.b` e `ab` podem colidir.
+- A `.gitattributes` inside the folder can alter the restored content (integrity, not escape).
+- Two snapshots at the same time on the same agent share the index; a per-agent lock is missing.
+- The agent name is cleaned to form the repository name, so names like `a.b` and `ab` may collide.

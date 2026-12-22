@@ -3,6 +3,7 @@ import { type FormEvent, useState } from 'react'
 import { api } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
 import { useEstado } from '../../cliente/store'
+import { type Chave, useT } from '../../comum/i18n'
 import { useAvisos } from '../../ganchos/avisos'
 import { useCarrega } from '../../ganchos/carga'
 import { Broto } from '../../primitivas/Broto'
@@ -17,24 +18,25 @@ import { Provas } from './Provas'
 import { diaDoInput, textoPrazo } from './prazoDaTarefa'
 import { Rotinas } from './Rotinas'
 
-const ABAS: [string, string][] = [
-  ['tarefas', 'Tarefas'],
-  ['rotinas', 'Rotinas'],
-  ['operacao', 'Operação'],
-  ['organizacao', 'Organização'],
+const ABAS: [string, Chave][] = [
+  ['tarefas', 'work.tab.tasks'],
+  ['rotinas', 'work.tab.routines'],
+  ['operacao', 'work.tab.operation'],
+  ['organizacao', 'work.tab.organization'],
 ]
 
 export function Trabalho({ aba }: { aba: string }) {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   return (
     <PaginaComAbas
-      titulo="Trabalho"
+      titulo={t('work.title')}
       atual={aba}
       ir={(k) => vai(`/w/${ws}/trabalho/${k}`)}
       largura={aba === 'rotinas' ? 'media' : 'larga'}
       abas={ABAS.map(([k, r]) => ({
         chave: k,
-        rotulo: r,
+        rotulo: t(r),
         icone:
           k === 'tarefas' ? 'trabalho' : k === 'rotinas' ? 'relogio' : k === 'organizacao' ? 'ok' : 'grade',
       }))}
@@ -47,16 +49,17 @@ export function Trabalho({ aba }: { aba: string }) {
   )
 }
 
-const COLUNAS: [EstadoTarefa, string][] = [
-  ['a_fazer', 'A fazer'],
-  ['fazendo', 'Fazendo'],
-  ['revisao', 'Em revisão'],
-  ['feita', 'Feito'],
+const COLUNAS: [EstadoTarefa, Chave][] = [
+  ['todo', 'work.column.todo'],
+  ['doing', 'work.column.doing'],
+  ['review', 'work.column.review'],
+  ['done', 'work.column.done'],
 ]
 
-const PESO: Record<Tarefa['prioridade'], number> = { alta: 0, normal: 1, baixa: 2 }
+const PESO: Record<Tarefa['prioridade'], number> = { high: 0, normal: 1, low: 2 }
 
 function Tarefas() {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const agentes = useEstado((e) => e.painel?.agentes) ?? []
   const membros = useEstado((e) => e.painel?.membros) ?? []
@@ -94,63 +97,66 @@ function Tarefas() {
     await api.criaTarefa(ws, { titulo, agenteId: agenteId || null })
     setTitulo('')
   }
-  const move = (t: Tarefa, estado: EstadoTarefa) => {
-    setTarefas((l) => l.map((x) => (x.id === t.id ? { ...x, estado } : x)))
-    return api.mudaTarefa(ws, t.id, { estado })
+  const move = (tf: Tarefa, estado: EstadoTarefa) => {
+    setTarefas((l) => l.map((x) => (x.id === tf.id ? { ...x, estado } : x)))
+    return api.mudaTarefa(ws, tf.id, { estado })
   }
-  const muda = (t: Tarefa, d: Partial<Tarefa>) => {
-    setTarefas((l) => l.map((x) => (x.id === t.id ? { ...x, ...d } : x)))
-    return api.mudaTarefa(ws, t.id, d)
+  const muda = (tf: Tarefa, d: Partial<Tarefa>) => {
+    setTarefas((l) => l.map((x) => (x.id === tf.id ? { ...x, ...d } : x)))
+    return api.mudaTarefa(ws, tf.id, d)
   }
   const autor = (c: Tarefa['comentarios'][number]) =>
     c.autorTipo === 'agente'
-      ? (agentes.find((a) => a.id === c.autorId)?.nome ?? 'Agente')
-      : (membros.find((m) => m.id === c.autorId)?.nome ?? 'Alguém')
+      ? (agentes.find((a) => a.id === c.autorId)?.nome ?? t('work.task.agent'))
+      : (membros.find((m) => m.id === c.autorId)?.nome ?? t('work.task.someone'))
   const visiveis = tarefas.filter(
-    (t) => !t.arquivada && (!filtro || (filtro === 'sem' ? !t.agenteId : t.agenteId === filtro)),
+    (tf) => !tf.arquivada && (!filtro || (filtro === 'sem' ? !tf.agenteId : tf.agenteId === filtro)),
   )
-  const arquivadas = tarefas.filter((t) => t.arquivada).length
+  const arquivadas = tarefas.filter((tf) => tf.arquivada).length
   return (
     <section>
       <form className="nova-tarefa" onSubmit={cria}>
         <input
           value={titulo}
           onChange={(e) => setTitulo(e.target.value)}
-          placeholder="Nova tarefa…"
-          aria-label="Título da tarefa"
+          placeholder={t('work.task.new')}
+          aria-label={t('work.task.titleLabel')}
         />
         <Escolha
-          rotulo="Para quem"
+          rotulo={t('work.task.forWhom')}
           valor={agenteId}
-          opcoes={opcoesAgentes(agentes, [{ valor: '', rotulo: 'Sem agente' }])}
+          opcoes={opcoesAgentes(agentes, [{ valor: '', rotulo: t('work.task.noAgent') }])}
           muda={setAgenteId}
         />
         <Botao tipo="principal" type="submit" icone="mais" pequeno>
-          Criar
+          {t('work.task.create')}
         </Botao>
       </form>
       <div className="linha margem-baixo filtros-tarefas">
         <Escolha
-          rotulo="Mostrar tarefas de"
+          rotulo={t('work.task.showTasksOf')}
           tamanho="p"
           valor={filtro}
           opcoes={opcoesAgentes(agentes, [
-            { valor: '', rotulo: 'Todos os agentes' },
-            { valor: 'sem', rotulo: 'Sem agente' },
+            { valor: '', rotulo: t('work.task.allAgents') },
+            { valor: 'sem', rotulo: t('work.task.noAgent') },
           ])}
           muda={setFiltro}
         />
         <span className="espaco" />
         {arquivadas > 0 && (
           <span className="discreto pequeno">
-            {arquivadas} {arquivadas === 1 ? 'arquivada' : 'arquivadas'}
+            {arquivadas === 1
+              ? t('work.task.archived.one', { n: arquivadas })
+              : t('work.task.archived.other', { n: arquivadas })}
           </span>
         )}
       </div>
       <div className="quadro">
-        {COLUNAS.map(([estado, nome]) => {
+        {COLUNAS.map(([estado, chaveNome]) => {
+          const nome = t(chaveNome)
           const doEstado = visiveis
-            .filter((t) => t.estado === estado)
+            .filter((tf) => tf.estado === estado)
             .sort(
               (x, y) =>
                 PESO[x.prioridade] - PESO[y.prioridade] ||
@@ -171,39 +177,39 @@ function Tarefas() {
               }}
               onDrop={(e) => {
                 const id = e.dataTransfer.getData('text/plain')
-                const t = tarefas.find((x) => x.id === id)
-                if (t && t.estado !== estado) move(t, estado)
+                const tf = tarefas.find((x) => x.id === id)
+                if (tf && tf.estado !== estado) move(tf, estado)
                 setSobre(null)
                 setArrastando(null)
               }}
             >
               <h2>
                 {nome} <span className="discreto">{doEstado.length}</span>
-                {estado === 'feita' && doEstado.length > 0 && (
+                {estado === 'done' && doEstado.length > 0 && (
                   <button
                     type="button"
                     className="link-botao pequeno coluna-acao"
                     onClick={() => api.arquivaFeitas(ws)}
-                    title="Tirar as feitas do quadro"
+                    title={t('work.task.archiveDoneTitle')}
                   >
-                    Arquivar
+                    {t('work.task.archive')}
                   </button>
                 )}
               </h2>
-              {doEstado.length === 0 && <p className="coluna-vazia">Arraste uma tarefa para cá</p>}
-              {doEstado.map((t) => {
-                const a = agentes.find((x) => x.id === t.agenteId)
-                const p = t.prazo && t.estado !== 'feita' ? textoPrazo(t.prazo) : null
+              {doEstado.length === 0 && <p className="coluna-vazia">{t('work.task.dragHere')}</p>}
+              {doEstado.map((tf) => {
+                const a = agentes.find((x) => x.id === tf.agenteId)
+                const p = tf.prazo && tf.estado !== 'done' ? textoPrazo(tf.prazo) : null
                 return (
                   <article
-                    key={t.id}
-                    className={`cartao-tarefa prioridade-${t.prioridade} ${arrastando === t.id ? 'arrastando' : ''}`}
+                    key={tf.id}
+                    className={`cartao-tarefa prioridade-${tf.prioridade} ${arrastando === tf.id ? 'arrastando' : ''}`}
                     draggable
-                    title="Arraste para mudar de etapa"
+                    title={t('work.task.dragToMove')}
                     onDragStart={(e) => {
-                      e.dataTransfer.setData('text/plain', t.id)
+                      e.dataTransfer.setData('text/plain', tf.id)
                       e.dataTransfer.effectAllowed = 'move'
-                      setArrastando(t.id)
+                      setArrastando(tf.id)
                     }}
                     onDragEnd={() => {
                       setArrastando(null)
@@ -216,30 +222,30 @@ function Tarefas() {
                     <button
                       type="button"
                       className="cartao-tarefa-titulo"
-                      aria-expanded={aberta === t.id}
+                      aria-expanded={aberta === tf.id}
                       onClick={() => {
-                        setAberta(aberta === t.id ? null : t.id)
+                        setAberta(aberta === tf.id ? null : tf.id)
                         setComentario('')
                         setDescricao(null)
                       }}
                     >
-                      {t.prioridade === 'alta' && (
-                        <span className="marca-prioridade" title="Prioridade alta">
+                      {tf.prioridade === 'high' && (
+                        <span className="marca-prioridade" title={t('work.task.highPriority')}>
                           <Icone nome="bandeira" tamanho={12} />
                         </span>
                       )}
-                      {t.titulo}
+                      {tf.titulo}
                     </button>
                     <div className="linha">
-                      <span className="discreto">#{t.numero}</span>
+                      <span className="discreto">#{tf.numero}</span>
                       {p && (
                         <span className={`prazo-tarefa papel-texto-${p.papel}`}>
                           <Icone nome="calendario" tamanho={12} /> {p.texto}
                         </span>
                       )}
-                      {t.comentarios.length > 0 && (
+                      {tf.comentarios.length > 0 && (
                         <span className="discreto pequeno">
-                          <Icone nome="conversa" tamanho={12} /> {t.comentarios.length}
+                          <Icone nome="conversa" tamanho={12} /> {tf.comentarios.length}
                         </span>
                       )}
                       <span className="espaco" />
@@ -254,25 +260,25 @@ function Tarefas() {
                           />
                         </span>
                       )}
-                      {estado === 'a_fazer' && a && (
+                      {estado === 'todo' && a && (
                         <Botao
                           pequeno
                           tipo="fantasma"
                           icone="play"
-                          onClick={() => api.comecaTarefa(ws, t.id)}
+                          onClick={() => api.comecaTarefa(ws, tf.id)}
                         >
-                          Começar
+                          {t('work.task.start')}
                         </Botao>
                       )}
                     </div>
-                    {aberta === t.id && (
+                    {aberta === tf.id && (
                       <div className="tarefa-detalhe">
-                        {descricao?.id === t.id ? (
+                        {descricao?.id === tf.id ? (
                           <form
                             className="tarefa-descricao"
                             onSubmit={async (e) => {
                               e.preventDefault()
-                              await muda(t, { descricao: descricao.texto })
+                              await muda(tf, { descricao: descricao.texto })
                               setDescricao(null)
                             }}
                           >
@@ -280,16 +286,16 @@ function Tarefas() {
                               autoFocus
                               rows={3}
                               value={descricao.texto}
-                              onChange={(e) => setDescricao({ id: t.id, texto: e.target.value })}
-                              aria-label="Detalhes da tarefa"
+                              onChange={(e) => setDescricao({ id: tf.id, texto: e.target.value })}
+                              aria-label={t('work.task.detailsLabel')}
                             />
                             <span className="linha">
                               <span className="espaco" />
                               <Botao pequeno tipo="fantasma" onClick={() => setDescricao(null)}>
-                                Cancelar
+                                {t('work.task.cancel')}
                               </Botao>
                               <Botao pequeno tipo="principal" type="submit">
-                                Salvar
+                                {t('work.task.save')}
                               </Botao>
                             </span>
                           </form>
@@ -297,89 +303,95 @@ function Tarefas() {
                           <button
                             type="button"
                             className="tarefa-descricao-texto"
-                            onClick={() => setDescricao({ id: t.id, texto: t.descricao })}
+                            onClick={() => setDescricao({ id: tf.id, texto: tf.descricao })}
                           >
-                            {t.descricao || <span className="discreto">Adicionar detalhes…</span>}
+                            {tf.descricao || <span className="discreto">{t('work.task.addDetails')}</span>}
                           </button>
                         )}
                         <div className="tarefa-campos">
                           <label>
-                            <span>Agente</span>
+                            <span>{t('work.task.agent')}</span>
                             <Escolha
-                              rotulo="Agente"
+                              rotulo={t('work.task.agent')}
                               tamanho="p"
                               cheia
-                              valor={t.agenteId ?? ''}
-                              opcoes={opcoesAgentes(agentes, [{ valor: '', rotulo: 'Sem agente' }])}
-                              muda={(v) => muda(t, { agenteId: v || null })}
+                              valor={tf.agenteId ?? ''}
+                              opcoes={opcoesAgentes(agentes, [{ valor: '', rotulo: t('work.task.noAgent') }])}
+                              muda={(v) => muda(tf, { agenteId: v || null })}
                             />
                           </label>
                           <label>
-                            <span>Etapa</span>
+                            <span>{t('work.task.stage')}</span>
                             <Escolha<EstadoTarefa>
-                              rotulo="Etapa"
+                              rotulo={t('work.task.stage')}
                               tamanho="p"
                               cheia
-                              valor={t.estado}
-                              opcoes={COLUNAS.map(([k, n]) => ({ valor: k, rotulo: n }))}
-                              muda={(v) => move(t, v)}
+                              valor={tf.estado}
+                              opcoes={COLUNAS.map(([k, n]) => ({ valor: k, rotulo: t(n) }))}
+                              muda={(v) => move(tf, v)}
                             />
                           </label>
                           <label>
-                            <span>Prazo</span>
+                            <span>{t('work.task.deadline')}</span>
                             <DataEscolha
-                              rotulo="Prazo"
+                              rotulo={t('work.task.deadline')}
                               tamanho="p"
-                              valor={diaDoInput(t.prazo)}
-                              muda={(v) => muda(t, { prazo: v ? new Date(`${v}T00:00:00`).getTime() : null })}
+                              valor={diaDoInput(tf.prazo)}
+                              muda={(v) =>
+                                muda(tf, { prazo: v ? new Date(`${v}T00:00:00`).getTime() : null })
+                              }
                             />
                           </label>
                           <label>
-                            <span>Prioridade</span>
+                            <span>{t('work.task.priority')}</span>
                             <Escolha<Tarefa['prioridade']>
-                              rotulo="Prioridade"
+                              rotulo={t('work.task.priority')}
                               tamanho="p"
                               cheia
-                              valor={t.prioridade}
+                              valor={tf.prioridade}
                               opcoes={[
                                 {
-                                  valor: 'alta',
-                                  rotulo: 'Alta',
+                                  valor: 'high',
+                                  rotulo: t('work.task.high'),
                                   marca: <Icone nome="bandeira" tamanho={13} className="papel-texto-erro" />,
                                 },
-                                { valor: 'normal', rotulo: 'Normal' },
-                                { valor: 'baixa', rotulo: 'Baixa' },
+                                { valor: 'normal', rotulo: t('work.task.normal') },
+                                { valor: 'low', rotulo: t('work.task.low') },
                               ]}
-                              muda={(v) => muda(t, { prioridade: v })}
+                              muda={(v) => muda(tf, { prioridade: v })}
                             />
                           </label>
                         </div>
-                        {(t.provas.length > 0 || t.estado === 'revisao') && (
+                        {(tf.provas.length > 0 || tf.estado === 'review') && (
                           <div className="tarefa-plano">
                             <strong className="pequeno">
-                              Provas{t.provas.length ? ` · ${t.provas.length}` : ''}
+                              {t('work.task.proofs')}
+                              {tf.provas.length ? ` · ${tf.provas.length}` : ''}
                             </strong>
-                            <Provas ws={ws} provas={t.provas} />
+                            <Provas ws={ws} provas={tf.provas} />
                           </div>
                         )}
-                        {t.plano.length > 0 && (
+                        {tf.plano.length > 0 && (
                           <div className="tarefa-plano">
                             <div className="linha">
                               <strong className="pequeno">
-                                Plano do agente · {t.plano.filter((i) => i.feito).length}/{t.plano.length}
+                                {t('work.task.plan', {
+                                  done: tf.plano.filter((i) => i.feito).length,
+                                  total: tf.plano.length,
+                                })}
                               </strong>
                               <span className="espaco" />
                               <span className="pequeno discreto linha-curta">
                                 <Interruptor
-                                  rotulo="Continuar sozinho"
-                                  ligado={t.continuar}
-                                  muda={(v) => muda(t, { continuar: v })}
+                                  rotulo={t('work.task.keepGoing')}
+                                  ligado={tf.continuar}
+                                  muda={(v) => muda(tf, { continuar: v })}
                                 />
-                                Continua sozinho
+                                {t('work.task.keepsGoing')}
                               </span>
                             </div>
                             <ol>
-                              {t.plano.map((i) => (
+                              {tf.plano.map((i) => (
                                 <li key={i.id} className={i.feito ? 'feito' : ''}>
                                   <Icone nome={i.feito ? 'feito' : 'relogio'} tamanho={13} />
                                   <span>
@@ -389,14 +401,16 @@ function Tarefas() {
                                 </li>
                               ))}
                             </ol>
-                            {t.progresso.length > 0 && (
-                              <p className="discreto pequeno">Último registro: {t.progresso.at(-1)?.texto}</p>
+                            {tf.progresso.length > 0 && (
+                              <p className="discreto pequeno">
+                                {t('work.task.lastRecord', { text: tf.progresso.at(-1)?.texto ?? '' })}
+                              </p>
                             )}
                           </div>
                         )}
-                        {t.comentarios.length > 0 && (
+                        {tf.comentarios.length > 0 && (
                           <ul className="tarefa-comentarios">
-                            {t.comentarios.map((c) => (
+                            {tf.comentarios.map((c) => (
                               <li key={c.id}>
                                 <strong>{autor(c)}</strong>{' '}
                                 <span className="discreto pequeno">{quando(c.em)}</span>
@@ -410,40 +424,40 @@ function Tarefas() {
                           onSubmit={async (e) => {
                             e.preventDefault()
                             if (!comentario.trim()) return
-                            await api.comentaTarefa(ws, t.id, comentario.trim())
+                            await api.comentaTarefa(ws, tf.id, comentario.trim())
                             setComentario('')
                           }}
                         >
                           <input
                             value={comentario}
                             onChange={(e) => setComentario(e.target.value)}
-                            placeholder="Comentar…"
-                            aria-label="Comentário"
+                            placeholder={t('work.task.commentPlaceholder')}
+                            aria-label={t('work.task.commentLabel')}
                           />
                           <Botao pequeno type="submit" disabled={!comentario.trim()}>
-                            Enviar
+                            {t('work.task.send')}
                           </Botao>
                         </form>
                         <div className="linha">
-                          {t.conversaId && (
+                          {tf.conversaId && (
                             <Botao
                               pequeno
                               tipo="fantasma"
                               icone="conversa"
-                              onClick={() => vai(`/w/${ws}/c/${t.conversaId}`)}
+                              onClick={() => vai(`/w/${ws}/c/${tf.conversaId}`)}
                             >
-                              Conversa
+                              {t('work.task.conversation')}
                             </Botao>
                           )}
                           <span className="espaco" />
-                          {t.estado === 'feita' && (
+                          {tf.estado === 'done' && (
                             <Botao
                               pequeno
                               tipo="fantasma"
                               icone="arquivo"
-                              onClick={() => muda(t, { arquivada: true })}
+                              onClick={() => muda(tf, { arquivada: true })}
                             >
-                              Arquivar
+                              {t('work.task.archive')}
                             </Botao>
                           )}
                           <Botao
@@ -451,11 +465,11 @@ function Tarefas() {
                             tipo="perigo"
                             icone="lixo"
                             onClick={async () => {
-                              await api.apagaTarefa(ws, t.id)
-                              setTarefas((l) => l.filter((x) => x.id !== t.id))
+                              await api.apagaTarefa(ws, tf.id)
+                              setTarefas((l) => l.filter((x) => x.id !== tf.id))
                             }}
                           >
-                            Apagar
+                            {t('work.task.delete')}
                           </Botao>
                         </div>
                       </div>

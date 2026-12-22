@@ -1,32 +1,33 @@
 import { descreveErro } from '@broto/tipos'
 import { z } from 'zod'
 import type { Contexto } from '../http/contexto'
+import { tr } from '../http/idioma'
 import { corpo, ErroPedido } from '../http/pedido'
 
 export function rotas({ app, w, cfg, db, log, eu, enviador, registraMudancaDaTela, exige }: Contexto) {
-  app.get('/api/convite/:token', (c) => {
+  app.get('/api/invite/:token', (c) => {
     const cv = db.convitePorToken(c.req.param('token'))
-    if (!cv) throw new ErroPedido(404, 'Este convite já foi usado ou foi cancelado.')
+    if (!cv) throw new ErroPedido(404, 'This invitation has already been used or was canceled.')
     const ws = db.workspace(cv.workspaceId)
     return c.json({ workspace: ws?.nome ?? '', email: cv.email, cargo: cv.cargo })
   })
 
-  app.post('/api/convite/:token/aceitar', (c) => {
+  app.post('/api/invite/:token/accept', (c) => {
     const p = eu(c)
     const cv = db.aceitaConvite(c.req.param('token'), p.id)
-    if (!cv) throw new ErroPedido(404, 'Este convite já foi usado ou foi cancelado.')
+    if (!cv) throw new ErroPedido(404, 'This invitation has already been used or was canceled.')
     db.registra({
       workspaceId: cv.workspaceId,
       tipo: 'pessoa.entrou',
       atorTipo: 'pessoa',
       atorId: p.id,
-      resumo: `${p.nome} entrou no workspace`,
+      resumo: `${p.nome} joined the workspace`,
       dados: { conviteId: cv.id },
     })
     return c.json({ workspaceId: cv.workspaceId, workspaces: db.workspacesDe(p.id) })
   })
 
-  w.post('/convites', async (c) => {
+  w.post('/invites', async (c) => {
     exige(c, 'pessoas.convidar')
     const ws = c.get('workspace')
     const p = c.get('pessoa')
@@ -35,7 +36,8 @@ export function rotas({ app, w, cfg, db, log, eu, enviador, registraMudancaDaTel
       z.object({ email: z.email(), cargo: z.enum(['admin', 'membro']).default('membro') }),
     )
     const ja = db.pessoaPorEmail(b.email)
-    if (ja && db.cargo(ws.id, ja.id)) throw new ErroPedido(409, `${ja.nome} já está no time.`)
+    if (ja && db.cargo(ws.id, ja.id))
+      throw new ErroPedido(409, '{name} is already on the team.', { name: ja.nome })
     const cv = db.criaConvite({ workspaceId: ws.id, email: b.email, cargo: b.cargo, criadoPor: p.id })
     registraMudancaDaTela(c, {
       alvoTipo: 'convite',
@@ -50,8 +52,15 @@ export function rotas({ app, w, cfg, db, log, eu, enviador, registraMudancaDaTel
     if (enviador) {
       await enviador({
         para: cv.email,
-        assunto: `${p.nome} chamou você para o ${ws.nome} no broto.chat`,
-        texto: `${p.nome} chamou você para o time ${ws.nome}, onde pessoas e agentes trabalham juntos.\n\nEntre por aqui:\n${link}`,
+        assunto: tr(c, '{inviter} invited you to {workspace} on broto.chat', {
+          inviter: p.nome,
+          workspace: ws.nome,
+        }),
+        texto: tr(
+          c,
+          '{inviter} invited you to the team {workspace}, where people and agents work together.\n\nJoin here:\n{link}',
+          { inviter: p.nome, workspace: ws.nome, link },
+        ),
       })
         .then(() => {
           enviado = true
@@ -63,13 +72,13 @@ export function rotas({ app, w, cfg, db, log, eu, enviador, registraMudancaDaTel
       tipo: 'pessoa.convidada',
       atorTipo: 'pessoa',
       atorId: p.id,
-      resumo: `Convidou ${cv.email}`,
+      resumo: `Invited ${cv.email}`,
       dados: { conviteId: cv.id },
     })
     return c.json({ convite: cv, link, enviado }, 201)
   })
 
-  w.delete('/convites/:id', (c) => {
+  w.delete('/invites/:id', (c) => {
     exige(c, 'pessoas.convidar')
     db.apagaConvite(c.get('workspace').id, c.req.param('id'))
     return c.json({ ok: true })

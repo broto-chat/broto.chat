@@ -64,5 +64,5 @@ if (import.meta.main) {
   const { version } = await Bun.file(`${raiz}/package.json`).json()
   const sbom = gerarSbom(lock, version, new Date())
   await Bun.write(saida, `${JSON.stringify(sbom, null, 2)}\n`)
-  console.log(`SBOM com ${sbom.components.length} componentes em ${saida}`)
+  console.log(`SBOM with ${sbom.components.length} components in ${saida}`)
 }

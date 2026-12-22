@@ -3,6 +3,7 @@ import type { Socket } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawnSync } from 'bun'
+import { t } from './i18n'
 import { type AcaoPagina, lancaNavegador, type Navegador, naPagina } from './pagina'
 
 type Mouse = {
@@ -54,14 +55,14 @@ export function acharNavegador(): string | null {
 
 const roda = (cmd: string[], entrada?: string) => {
   const p = spawnSync(cmd, { ...(entrada !== undefined ? { stdin: Buffer.from(entrada) } : {}) })
-  if (p.exitCode !== 0) throw new Error(p.stderr.toString().trim().slice(0, 300) || `${cmd[0]} falhou`)
+  if (p.exitCode !== 0)
+    throw new Error(p.stderr.toString().trim().slice(0, 300) || t('command.failed', { cmd: String(cmd[0]) }))
   return p.stdout.toString()
 }
 
 const jxa = (script: string) => roda(['osascript', '-l', 'JavaScript', '-e', script])
 
-const MAC_PERMISSAO =
-  'o macOS não deixou. Abra o broto.chat › Este computador e dê a permissão de Acessibilidade.'
+const macPermissao = () => t('mac.accessibility')
 
 const TECLA_MAC: Record<string, number> = {
   return: 36,
@@ -162,13 +163,12 @@ const mac = {
     const arq = join(tmpdir(), `broto-tela-${process.pid}.png`)
     rmSync(arq, { force: true })
     roda(['screencapture', '-x', '-C', '-t', 'png', arq])
-    if (!existsSync(arq))
-      throw new Error('o macOS não deixou ver a tela. Dê a permissão de Gravação de tela ao broto.chat.')
-    const t = mac.tamanho()
-    spawnSync(['sips', '-z', String(t.altura), String(t.largura), arq])
+    if (!existsSync(arq)) throw new Error(t('mac.screenRecording'))
+    const tam = mac.tamanho()
+    spawnSync(['sips', '-z', String(tam.altura), String(tam.largura), arq])
     const png = readFileSync(arq).toString('base64')
     rmSync(arq, { force: true })
-    return { png, ...t }
+    return { png, ...tam }
   },
   eventos(linhas: string[]) {
     try {
@@ -180,7 +180,7 @@ const mac = {
         ${linhas.join(';\n')}`)
     } catch (e) {
       throw new Error(
-        /not allowed|-1719|assistive/i.test((e as Error).message) ? MAC_PERMISSAO : (e as Error).message,
+        /not allowed|-1719|assistive/i.test((e as Error).message) ? macPermissao() : (e as Error).message,
       )
     }
   },
@@ -202,7 +202,7 @@ const mac = {
       if (onde) l.push(`m(5, ${aqui}, 0)`)
       for (let i = 0; i < Math.min(30, Math.max(1, o.quantidade ?? 5)); i++)
         l.push(`k(${c}, 0, true)`, `k(${c}, 0, false)`)
-    } else throw new Error(`ação de mouse desconhecida: ${o.acao}`)
+    } else throw new Error(t('mouse.unknown', { acao: o.acao }))
     mac.eventos(l)
   },
   teclas(combos: string[]) {
@@ -212,7 +212,7 @@ const mac = {
       const tecla = partes.pop() as string
       const flags = partes.reduce((f, m) => f | (MOD_MAC[m] ?? 0), 0)
       const cod = TECLA_MAC[tecla]
-      if (cod === undefined) throw new Error(`tecla desconhecida no Mac: ${tecla}`)
+      if (cod === undefined) throw new Error(t('key.unknownMac', { tecla }))
       l.push(`k(${cod}, ${flags}, true)`, `k(${cod}, ${flags}, false)`)
     }
     mac.eventos(l)
@@ -294,7 +294,7 @@ const win = {
       const lado = o.direcao === 'esquerda' || o.direcao === 'direita'
       const sinal = o.direcao === 'cima' || o.direcao === 'direita' ? 1 : -1
       s += ev(lado ? 0x1000 : 0x800, sinal * 120 * n)
-    } else throw new Error(`ação de mouse desconhecida: ${o.acao}`)
+    } else throw new Error(t('mouse.unknown', { acao: o.acao }))
     ps(`${USER32} ${s}`)
   },
   teclas(combos: string[]) {
@@ -303,7 +303,7 @@ const win = {
         const partes = combo.toLowerCase().split('+')
         const tecla = partes.pop() as string
         if (partes.some((m) => m === 'super' || m === 'cmd' || m === 'win'))
-          throw new Error('a tecla Windows não passa pelo SendKeys')
+          throw new Error(t('key.windowsUnsupported'))
         return partes.map((m) => MOD_WIN[m] ?? '').join('') + (TECLA_WIN[tecla] ?? escapaSendKeys(tecla))
       })
       .join('')
@@ -322,7 +322,7 @@ const xdo = (args: string[]) => roda(['xdotool', ...args])
 const linux = {
   foto() {
     const p = spawnSync(['import', '-window', 'root', 'png:-'])
-    if (p.exitCode !== 0) throw new Error(`não deu para ver a tela: ${p.stderr.toString().slice(0, 200)}`)
+    if (p.exitCode !== 0) throw new Error(t('screen.failed', { detalhe: p.stderr.toString().slice(0, 200) }))
     const [largura, altura] = roda(['xdotool', 'getdisplaygeometry']).trim().split(/\s+/).map(Number)
     return { png: Buffer.from(p.stdout).toString('base64'), largura: largura ?? 0, altura: altura ?? 0 }
   },
@@ -341,7 +341,7 @@ const linux = {
     else if (o.acao === 'rolar') {
       const b = { cima: '4', baixo: '5', esquerda: '6', direita: '7' }[o.direcao ?? 'baixo'] ?? '5'
       xdo([...v, 'click', '--repeat', String(Math.min(30, Math.max(1, o.quantidade ?? 5))), b])
-    } else throw new Error(`ação de mouse desconhecida: ${o.acao}`)
+    } else throw new Error(t('mouse.unknown', { acao: o.acao }))
   },
   teclas(combos: string[]) {
     xdo(['key', '--', ...combos])
@@ -409,7 +409,7 @@ export class Computador {
   navegador(agente: string, url: string) {
     return this.vez(agente, `abriu ${url}`, async () => {
       const bin = acharNavegador()
-      if (!bin) throw new Error('este computador não tem o Google Chrome (nem Chromium ou Edge)')
+      if (!bin) throw new Error(t('browser.noChrome'))
       const perfil = join(this.pasta(agente), '.navegador')
       const args = [`--user-data-dir=${perfil}`, '--no-first-run', '--no-default-browser-check', url]
       const aberto = this.navegadores.get(agente)
@@ -439,13 +439,12 @@ export class Computador {
 
   pagina(agente: string, a: AcaoPagina) {
     const nav = this.navegadores.get(agente)
-    if (!nav?.aberto)
-      throw new Error('o navegador não está aberto: abra uma página antes com navegador_abrir')
-    return this.vez(agente, `página: ${a.acao}`, () => naPagina(nav, a))
+    if (!nav?.aberto) throw new Error(t('browser.notOpen'))
+    return this.vez(agente, t('page.action', { acao: a.acao }), () => naPagina(nav, a))
   }
 
   async abreVnc(_agente: string): Promise<Socket> {
-    throw new Error('no computador de uma pessoa não há tela ao vivo: os agentes trabalham por fotos')
+    throw new Error(t('screen.noLive'))
   }
 
   desliga(agente: string) {

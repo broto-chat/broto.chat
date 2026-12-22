@@ -33,12 +33,12 @@ describe('pilotagem no mapa de funções', () => {
 
   test('alvo tem um jeito só de achar, e papel conhecido', () => {
     expect(problemasNoAlvo({ papel: 'button', nome: 'Ok' }, 'a')).toEqual([])
-    expect(problemasNoAlvo({ papel: 'botao' }, 'a')[0]).toContain('a.papel é um de')
+    expect(problemasNoAlvo({ papel: 'botao' }, 'a')[0]).toContain('a.papel is one of')
     expect(problemasNoAlvo({ texto: 'x', acao: 'y' }, 'a')).toEqual([
-      'a: alvo tem uma só entre papel, rotulo, acao ou texto',
+      'a: target has exactly one of papel, rotulo, acao or texto',
     ])
-    expect(problemasNoAlvo({ rotulo: 'x', nome: 'y' }, 'a')).toEqual(['a.nome só vale com papel'])
-    expect(problemasNoAlvo('#id', 'a')).toEqual(['a: alvo é um objeto com papel, rotulo, acao ou texto'])
+    expect(problemasNoAlvo({ rotulo: 'x', nome: 'y' }, 'a')).toEqual(['a.nome only works with papel'])
+    expect(problemasNoAlvo('#id', 'a')).toEqual(['a: target is an object with papel, rotulo, acao or texto'])
   })
 
   test('diz o que está errado em cada parte', () => {
@@ -55,19 +55,17 @@ describe('pilotagem no mapa de funções', () => {
         efeito: { oQue: 'abre' },
       }),
     ).toEqual([
-      'funcoes[0].pilotagem.comoChegar é a lista do caminho, do ponto de vista de quem usa',
-      'funcoes[0].pilotagem.partida começa com /',
-      'funcoes[0].pilotagem.passos[0]: passo é clicar, digitar, tecla, esperar ou retrato',
-      'funcoes[0].pilotagem.passos[1].tecla é uma de Enter, Escape, Tab, ArrowDown, ArrowUp',
-      'funcoes[0].pilotagem.passos[2].retrato é um nome em minúsculas com hífen',
-      'funcoes[0].pilotagem.passos[3].digitar precisa do texto',
-      'funcoes[0].pilotagem.efeito precisa de rota ou ver para conferir',
+      'funcoes[0].pilotagem.comoChegar is the list of the path, from the point of view of whoever uses it',
+      'funcoes[0].pilotagem.partida starts with /',
+      'funcoes[0].pilotagem.passos[0]: step is clicar, digitar, tecla, esperar or retrato',
+      'funcoes[0].pilotagem.passos[1].tecla is one of Enter, Escape, Tab, ArrowDown, ArrowUp',
+      'funcoes[0].pilotagem.passos[2].retrato is a lowercase name with hyphens',
+      'funcoes[0].pilotagem.passos[3].digitar needs the text',
+      'funcoes[0].pilotagem.efeito needs rota or ver to check',
     ])
-    expect(erros({ ...boa, passos: [] })).toEqual([
-      'funcoes[0].pilotagem.passos precisa de ao menos um passo',
-    ])
+    expect(erros({ ...boa, passos: [] })).toEqual(['funcoes[0].pilotagem.passos needs at least one step'])
     expect(erros({ ...boa, efeito: { rota: '/' } })).toEqual([
-      'funcoes[0].pilotagem.efeito.oQue diz o que se vê no fim',
+      'funcoes[0].pilotagem.efeito.oQue says what is seen at the end',
     ])
   })
 })

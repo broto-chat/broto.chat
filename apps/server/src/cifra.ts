@@ -22,7 +22,7 @@ export async function criaCifra(segredo: string) {
     },
     async decifra(valor: string) {
       const [iv, c] = valor.split('.')
-      if (!iv || !c) throw new Error('segredo malformado')
+      if (!iv || !c) throw new Error('malformed secret')
       const p = await crypto.subtle.decrypt(
         { name: 'AES-GCM', iv: Buffer.from(iv, 'base64url') },
         chave,

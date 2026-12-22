@@ -28,8 +28,8 @@ describe('passo a passo de instalar na VPS', () => {
 
   test('as instruções para outra pessoa levam o antes, o comando e onde entrar', () => {
     const t = instrucoesDeInstalar('dominio', 'broto.exemplo.com')
-    expect(t).toContain('registro A')
+    expect(t).toContain('an A record')
     expect(t).toContain('--dominio broto.exemplo.com')
-    expect(t).toContain('Ajustes > Celular')
+    expect(t).toContain('Settings > Phone')
   })
 })

@@ -1,3 +1,6 @@
+import type { Idioma } from '@broto/tipos'
+import { traduzNoIdioma } from './http/idioma'
+
 const GB = 1024 ** 3
 
 export const DISCO_AVISO = 5 * GB
@@ -12,19 +15,26 @@ export function deveTravar(livre: number | null, travadoAgora: boolean): boolean
   return travadoAgora ? livre < DISCO_DESTRAVA : livre < DISCO_TRAVA
 }
 
-export const emGb = (b: number) => `${(b / GB).toFixed(1).replace('.', ',')} GB`
+export const emGb = (b: number, idioma: Idioma = 'en') => {
+  const n = (b / GB).toFixed(1)
+  return `${idioma === 'pt-BR' ? n.replace('.', ',') : n} GB`
+}
 
-export function textoDaTrava(livre: number) {
-  return `O disco do servidor está quase cheio (${emGb(livre)} livres). Os agentes pararam para nada ser gravado pela metade, e nada que muda dados é aceito até liberar espaço. Com ${emGb(DISCO_DESTRAVA)} livres, tudo volta sozinho de onde parou.`
+export function textoDaTrava(livre: number, idioma: Idioma = 'en') {
+  return traduzNoIdioma(
+    idioma,
+    'The server disk is almost full ({free} free). The agents stopped so nothing is written halfway, and nothing that changes data is accepted until space is freed. With {restore} free, everything resumes on its own from where it stopped.',
+    { free: emGb(livre, idioma), restore: emGb(DISCO_DESTRAVA, idioma) },
+  )
 }
 
 export function passaTravado(metodo: string, caminho: string) {
   if (metodo === 'GET' || metodo === 'HEAD' || metodo === 'OPTIONS' || metodo === 'DELETE') return true
   return [
-    '/api/conta/entrar',
-    '/api/conta/sair',
-    '/api/conta/entrar-neste-computador',
-    '/api/servidor/disco/copias-antigas',
+    '/api/account/sign-in',
+    '/api/account/sign-out',
+    '/api/account/sign-in-this-computer',
+    '/api/server/disk/old-backups',
   ].includes(caminho)
 }
 

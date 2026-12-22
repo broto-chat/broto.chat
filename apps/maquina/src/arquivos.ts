@@ -2,6 +2,7 @@ import { existsSync, lstatSync, mkdirSync, symlinkSync } from 'node:fs'
 import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { dirname, join, relative, resolve } from 'node:path'
 import { acharArquivos, buscarNoCodigo, type OpcoesBusca } from '@broto/tipos/codigo'
+import { t } from './i18n'
 
 export const MAX_ARQUIVO = 10 * 1024 * 1024
 export const COMPARTILHADA = 'compartilhada'
@@ -9,7 +10,7 @@ export const COMPARTILHADA = 'compartilhada'
 export function dentroDaPasta(pasta: string, caminho: string) {
   const alvo = resolve(pasta, caminho || '.')
   const rel = relative(pasta, alvo)
-  if (rel.startsWith('..') || resolve(pasta, rel) !== alvo) throw new Error('caminho fora da pasta do agente')
+  if (rel.startsWith('..') || resolve(pasta, rel) !== alvo) throw new Error(t('files.outside'))
   return alvo
 }
 
@@ -50,8 +51,8 @@ export async function arquivo(pasta: string, o: OrdemArquivo) {
   }
   if (o.acao === 'ler') {
     const info = await stat(alvo)
-    if (!info.isFile()) throw new Error('não é um arquivo')
-    if (info.size > MAX_ARQUIVO) throw new Error('arquivo maior que 10 MB')
+    if (!info.isFile()) throw new Error(t('files.notAFile'))
+    if (info.size > MAX_ARQUIVO) throw new Error(t('files.tooBig'))
     return { base64: (await readFile(alvo)).toString('base64'), tamanho: info.size }
   }
   if (o.acao === 'buscar') {
@@ -59,9 +60,9 @@ export async function arquivo(pasta: string, o: OrdemArquivo) {
     return buscarNoCodigo(pasta, alvo, opcoes)
   }
   if (o.acao === 'achar') return acharArquivos(pasta, alvo, o.padrao)
-  if (o.acao !== 'escrever') throw new Error(`ordem de arquivo desconhecida: ${(o as { acao: string }).acao}`)
+  if (o.acao !== 'escrever') throw new Error(t('files.unknownOrder', { acao: (o as { acao: string }).acao }))
   const dados = Buffer.from(o.base64, 'base64')
-  if (dados.length > MAX_ARQUIVO) throw new Error('arquivo maior que 10 MB')
+  if (dados.length > MAX_ARQUIVO) throw new Error(t('files.tooBig'))
   await mkdir(dirname(alvo), { recursive: true })
   await writeFile(alvo, dados)
   return { tamanho: dados.length }

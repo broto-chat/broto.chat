@@ -11,26 +11,26 @@ import { registraCopia } from '../saude'
 export function rotas({ app, cfg, db, log, disco, atualizador }: Contexto) {
   const exigeDonoDoServidor = (c: Context) => {
     const p = pessoaDoPedido(c, db)
-    if (!p) throw new ErroPedido(401, 'Entre na sua conta.')
+    if (!p) throw new ErroPedido(401, 'Sign in to your account.')
     const primeiro = db.todosWorkspaces().sort((a, b) => a.criadoEm - b.criadoEm)[0]
     if (!primeiro || db.cargo(primeiro.id, p.id) !== 'dono')
-      throw new ErroPedido(403, 'Só quem é dono deste servidor atualiza.')
+      throw new ErroPedido(403, "Only this server's owner can update it.")
     return p
   }
-  app.get('/api/servidor/atualizacao', (c) => {
+  app.get('/api/server/update', (c) => {
     exigeDonoDoServidor(c)
     return c.json(atualizador.estado())
   })
-  app.post('/api/servidor/atualizacao/procurar', async (c) => {
+  app.post('/api/server/update/check', async (c) => {
     exigeDonoDoServidor(c)
     return c.json(await atualizador.procura())
   })
-  app.patch('/api/servidor/atualizacao', async (c) => {
+  app.patch('/api/server/update', async (c) => {
     exigeDonoDoServidor(c)
     const b = await corpo(c, z.object({ automatica: z.boolean() }))
     return c.json(atualizador.mudaAutomatica(b.automatica))
   })
-  app.post('/api/servidor/copia', (c) => {
+  app.post('/api/server/backup', (c) => {
     exigeDonoDoServidor(c)
     const pasta = pastaDasCopias(cfg.DATA_DIR)
     mkdirSync(pasta, { recursive: true, mode: 0o700 })
@@ -39,22 +39,22 @@ export function rotas({ app, cfg, db, log, disco, atualizador }: Contexto) {
     registraCopia(db, destino)
     return c.json({ destino })
   })
-  app.get('/api/servidor/disco', (c) => {
+  app.get('/api/server/disk', (c) => {
     exigeDonoDoServidor(c)
     return c.json({ ...ocupacao(cfg.DATA_DIR), disco: disco?.(cfg.DATA_DIR) ?? null })
   })
-  app.post('/api/servidor/disco/copias-antigas', (c) => {
+  app.post('/api/server/disk/old-backups', (c) => {
     exigeDonoDoServidor(c)
     return c.json(apagaCopiasAntigas(pastaDasCopias(cfg.DATA_DIR), 2))
   })
-  app.post('/api/servidor/atualizacao/aplicar', (c) => {
+  app.post('/api/server/update/apply', (c) => {
     const p = exigeDonoDoServidor(c)
     try {
       const e = atualizador.pede()
-      log.info('atualização do servidor pedida', { pessoaId: p.id, versao: e.nova?.versao })
+      log.info('server update requested', { pessoaId: p.id, versao: e.nova?.versao })
       return c.json(e)
     } catch (e) {
-      throw new ErroPedido(409, (e as Error).message)
+      throw ErroPedido.de(409, e)
     }
   })
 }

@@ -32,8 +32,8 @@ function relogio() {
   }
 }
 
-describe('digitação', () => {
-  test('40 teclas em 5 s dão 2 reações', () => {
+describe('typing', () => {
+  test('40 keys in 5 s give 2 reactions', () => {
     const r = relogio()
     const vistas: string[] = []
     const d = criarDigitacao({ reage: (x) => vistas.push(x), set: r.set, clear: r.clear })
@@ -44,7 +44,7 @@ describe('digitação', () => {
     r.avanca(3000)
     expect(vistas).toEqual(['acompanha-digitacao', 'acompanha-digitacao'])
   })
-  test('para 1,5 s depois da última tecla e volta a reagir na próxima', () => {
+  test('stops 1.5 s after the last key and reacts again on the next', () => {
     const r = relogio()
     const vistas: string[] = []
     const d = criarDigitacao({ reage: (x) => vistas.push(x), set: r.set, clear: r.clear })
@@ -56,18 +56,27 @@ describe('digitação', () => {
   })
 })
 
-describe('riso e elogio', () => {
-  test('riso', () => {
+describe('laughter and praise', () => {
+  test('laughter', () => {
     for (const t of ['kkkk', 'haha', 'hahaha ótimo', '😂', 'foi 🤣 demais', 'rsrs'])
       expect(temRiso(t)).toBe(true)
     for (const t of ['kk', 'bahamas', 'tarefa concluída']) expect(temRiso(t)).toBe(false)
   })
-  test('elogio', () => {
-    for (const t of ['Obrigado!', 'obrigada', 'valeu', 'ótimo trabalho', 'otimo trabalho', '👏'])
+  test('praise', () => {
+    for (const t of [
+      'Obrigado!',
+      'obrigada',
+      'valeu',
+      'ótimo trabalho',
+      'otimo trabalho',
+      'Thanks!',
+      'great job',
+      '👏',
+    ])
       expect(temElogio(t)).toBe(true)
-    expect(temElogio('faz isso')).toBe(false)
+    expect(temElogio('do this')).toBe(false)
   })
-  test('qual reação no envio', () => {
+  test('which reaction on send', () => {
     expect(reacaoDoEnvio('kkk valeu')).toBe('ri')
     expect(reacaoDoEnvio('valeu')).toBe('timido')
     expect(reacaoDoEnvio('valeu', 'fier')).toBe('orgulhoso')
@@ -76,8 +85,8 @@ describe('riso e elogio', () => {
   })
 })
 
-describe('acordar e enviar (#579)', () => {
-  test('dormindo: o acompanhar espera os olhos abrirem', () => {
+describe('waking up and sending (#579)', () => {
+  test('sleeping: acompanhar waits for the eyes to open', () => {
     const r = relogio()
     const vistas: string[] = []
     const d = criarDigitacao({ reage: (x) => vistas.push(x), acorda: () => true, set: r.set, clear: r.clear })
@@ -86,7 +95,7 @@ describe('acordar e enviar (#579)', () => {
     r.avanca(ABRE_OLHOS_MS)
     expect(vistas).toEqual(['acompanha-digitacao'])
   })
-  test('para (campo desmontado) cancela o acompanhar que esperava os olhos abrirem', () => {
+  test('stop (field unmounted) cancels the acompanhar that was waiting for the eyes to open', () => {
     const r = relogio()
     const vistas: string[] = []
     const d = criarDigitacao({ reage: (x) => vistas.push(x), acorda: () => true, set: r.set, clear: r.clear })
@@ -95,7 +104,7 @@ describe('acordar e enviar (#579)', () => {
     r.avanca(10000)
     expect(vistas).toEqual([])
   })
-  test('envio que dá certo: só o gesto do envio', async () => {
+  test('send that works: only the send gesture', async () => {
     const vistas: string[] = []
     await enviaComGesto(
       'valeu',
@@ -104,7 +113,7 @@ describe('acordar e enviar (#579)', () => {
     )
     expect(vistas).toEqual(['timido'])
   })
-  test('envio que falha: o Broto faz ops e o erro segue', async () => {
+  test('send that fails: the Broto does ops and the error goes on', async () => {
     const vistas: string[] = []
     const falha = enviaComGesto(
       'kkk',

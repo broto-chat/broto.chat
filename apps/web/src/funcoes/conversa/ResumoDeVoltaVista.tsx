@@ -1,16 +1,17 @@
 import type { ItemCaixa } from '@broto/tipos'
 import { useState } from 'react'
 import type { ItemResumo, ResumoDeVolta as Resumo } from '../../cliente/api'
+import { type Chave as ChaveI18n, t, useT } from '../../comum/i18n'
 import { quando } from '../../primitivas/base'
 import { Icone } from '../../primitivas/Icone'
 
 const POR_GRUPO = 3
 
 const GRUPOS = [
-  { chave: 'esperando', rotulo: 'Esperando você', icone: 'relogio' },
-  { chave: 'falhou', rotulo: 'Falhou', icone: 'falhou' },
-  { chave: 'feito', rotulo: 'Feito', icone: 'feito' },
-] as const
+  { chave: 'esperando', rotulo: 'chat.away.waiting', icone: 'relogio' },
+  { chave: 'falhou', rotulo: 'chat.away.failed', icone: 'falhou' },
+  { chave: 'feito', rotulo: 'chat.away.done', icone: 'feito' },
+] as const satisfies readonly { chave: string; rotulo: ChaveI18n; icone: string }[]
 
 type Chave = (typeof GRUPOS)[number]['chave']
 
@@ -26,15 +27,16 @@ export function separa(resumo: Resumo) {
 }
 
 export function rotuloCaixa(lista: Record<Chave, ItemResumo[]>, feitoAberto: boolean) {
-  if (!feitoAberto && lista.feito.length > 0) return 'Ver tudo na Caixa'
+  if (!feitoAberto && lista.feito.length > 0) return t('chat.away.seeAll')
   const sobra = GRUPOS.reduce((n, g) => n + Math.max(0, lista[g.chave].length - POR_GRUPO), 0)
-  return sobra > 0 ? `Mais ${sobra} na Caixa` : 'Ver tudo na Caixa'
+  return sobra > 0 ? t('chat.away.more', { n: sobra }) : t('chat.away.seeAll')
 }
 
 export function anuncio(resumo: Resumo) {
   const n = resumo.total
   const esp = resumo.grupos.esperando.length
-  return `${n} ${n === 1 ? 'novidade' : 'novidades'} enquanto você esteve fora${esp ? `, ${esp} esperando você` : ''}`
+  const base = t(n === 1 ? 'chat.away.announce.one' : 'chat.away.announce.other', { n })
+  return `${base}${esp ? t('chat.away.announceWaiting', { n: esp }) : ''}`
 }
 
 export function dispositivo(guarda: Pick<Storage, 'getItem' | 'setItem'> = localStorage) {
@@ -50,7 +52,8 @@ export function tempoFora(ms: number) {
   if (min < 60) return `${min} min`
   const h = Math.round(min / 60)
   if (h < 48) return `${h} h`
-  return `${Math.round(h / 24)} dias`
+  const dias = Math.round(h / 24)
+  return t(dias === 1 ? 'chat.away.days.one' : 'chat.away.days.other', { n: dias })
 }
 
 export function ResumoDeVoltaVista({
@@ -64,6 +67,7 @@ export function ResumoDeVoltaVista({
   aoVerCaixa: () => void
   aoDispensar: () => void
 }) {
+  const { t, plural } = useT()
   const [aberto, setAberto] = useState(true)
   const [feitoAberto, setFeitoAberto] = useState(false)
   if (!resumo.mostrar || resumo.total === 0) return null
@@ -71,7 +75,7 @@ export function ResumoDeVoltaVista({
   return (
     <section
       className={`pilha-cartao resumo-volta${aprovacoes > 0 ? ' com-pedido' : ''}`}
-      aria-label="Enquanto você esteve fora"
+      aria-label={t('chat.away.title')}
     >
       <p className="so-leitor" role="status" aria-live="polite">
         {anuncio(resumo)}
@@ -84,9 +88,9 @@ export function ResumoDeVoltaVista({
           onClick={() => setAberto((v) => !v)}
         >
           <Icone nome="historico" tamanho={14} />
-          <strong>Enquanto você esteve fora</strong>
+          <strong>{t('chat.away.title')}</strong>
           <span className="discreto pequeno">
-            {tempoFora(resumo.fora)} · {resumo.total} {resumo.total === 1 ? 'novidade' : 'novidades'}
+            {tempoFora(resumo.fora)} · {plural('chat.away.news', resumo.total)}
           </span>
           <span className="espaco" />
           <Icone nome={aberto ? 'baixo' : 'cima'} tamanho={14} />
@@ -94,8 +98,8 @@ export function ResumoDeVoltaVista({
         <button
           type="button"
           className="botao-icone"
-          aria-label="Dispensar o resumo"
-          title="Dispensar"
+          aria-label={t('chat.away.dismissLabel')}
+          title={t('chat.away.dismiss')}
           onClick={aoDispensar}
         >
           <Icone nome="x" tamanho={14} />
@@ -113,10 +117,13 @@ export function ResumoDeVoltaVista({
             const rotulo = (
               <>
                 <Icone nome={g.icone} tamanho={13} className={`resumo-volta-icone ${g.chave}`} />
-                <strong>{g.rotulo}</strong>
+                <strong>{t(g.rotulo)}</strong>
                 <span className="discreto pequeno">
                   {conta}
-                  {abaixo > 0 && (itens.length ? ` · ${abaixo} nos pedidos abaixo` : ' · nos pedidos abaixo')}
+                  {abaixo > 0 &&
+                    (itens.length
+                      ? ` · ${t('chat.away.inRequests', { n: abaixo })}`
+                      : ` · ${t('chat.away.inRequestsOnly')}`)}
                 </span>
               </>
             )

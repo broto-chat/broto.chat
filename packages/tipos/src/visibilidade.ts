@@ -1,14 +1,13 @@
 import type { Agente } from './agente'
 import type { Permissao, Setor } from './equipe'
 import type { Id } from './id'
+import { comTextos } from './textosLazy'
 
 export type Escopo = 'tudo' | 'setores' | 'proprio'
 
-export const ESCOPOS: { id: Escopo; nome: string; descricao: string }[] = [
-  { id: 'tudo', nome: 'Todo o time', descricao: 'Vê todos os setores e agentes' },
-  { id: 'setores', nome: 'Os seus setores', descricao: 'Vê os setores de que faz parte ou que lidera' },
-  { id: 'proprio', nome: 'Só os seus agentes', descricao: 'Vê os agentes de que cuida ou que criou' },
-]
+export const ESCOPOS: { id: Escopo; nome: string; descricao: string }[] = (
+  ['tudo', 'setores', 'proprio'] as const
+).map((id) => comTextos({ id }, { nome: `access.scope.${id}.name`, descricao: `access.scope.${id}.desc` }))
 
 export interface QuemVe {
   pessoaId: Id

@@ -1,4 +1,5 @@
 import type { Mensagem } from '@broto/tipos'
+import { type Chave, t } from '@/comum/i18n'
 
 export type ItemDaConversa =
   | { tipo: 'dia'; chave: string; rotulo: string }
@@ -8,13 +9,16 @@ const JUNTA_MS = 3 * 60_000
 
 const mesmoDia = (a: number, b: number) => new Date(a).toDateString() === new Date(b).toDateString()
 
-export function rotuloDoDia(t: number, agora = Date.now()) {
-  if (mesmoDia(t, agora)) return 'Hoje'
-  if (mesmoDia(t, agora - 86_400_000)) return 'Ontem'
-  const d = new Date(t)
-  const dias = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
-  if (agora - t < 6 * 86_400_000) return dias[d.getDay()] ?? ''
-  return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`
+export function rotuloDoDia(ms: number, agora = Date.now()) {
+  if (mesmoDia(ms, agora)) return t('day.today')
+  if (mesmoDia(ms, agora - 86_400_000)) return t('day.yesterday')
+  const d = new Date(ms)
+  if (agora - ms < 6 * 86_400_000) return t(`day.${d.getDay()}` as Chave)
+  return t('day.full', {
+    d: String(d.getDate()).padStart(2, '0'),
+    m: String(d.getMonth() + 1).padStart(2, '0'),
+    y: d.getFullYear(),
+  })
 }
 
 export function agrupa(ms: Mensagem[], agora = Date.now()): ItemDaConversa[] {

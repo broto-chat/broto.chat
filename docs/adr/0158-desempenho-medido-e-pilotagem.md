@@ -1,114 +1,114 @@
-# 0158. Desempenho medido com catraca e pilotagem por função no mapa
+# 0158. Measured performance with a ratchet and per-function piloting on the map
 
-- Status: aceito
-- Data: 2026-12-17
-- Relacionados: 0088 (mapa de funções e provas), 0090 (provas na tarefa), 0094 (explorador de versão)
+- Status: accepted
+- Date: 2026-12-17
+- Related: 0088 (function map and proofs), 0090 (proofs in the task), 0094 (version explorer)
 
-## Contexto
+## Context
 
-Times que juntam milhares de PRs de agentes por mês mostram que velocidade não precisa custar
-desempenho: medem a cada versão a abertura a frio, a latência de digitação numa conversa longa e a
-memória ociosa, e o número não piora. O broto.chat não media nada disso. O `bun run prova` só abria
-as telas e tirava prints, e a verificação de uma função dependia de quem lia o print saber como se
-chega nela.
+Teams that merge thousands of agent PRs a month show that speed does not have to cost
+performance: they measure on every version the cold start, the typing latency in a long conversation and the
+idle memory, and the number does not get worse. broto.chat measured none of that. `bun run prova` only opened
+the screens and took screenshots, and verifying a function depended on whoever read the screenshot knowing how
+to get there.
 
-O mapa de funções já era o vocabulário comum (0088). Faltava dizer, para cada função, como uma
-pessoa chega lá e o que ela vê no fim, num formato que um script siga e que um agente reaproveite
-em vez de gastar tokens descobrindo a tela de novo.
+The function map was already the common vocabulary (0088). What was missing was saying, for each function, how a
+person gets there and what they see at the end, in a format that a script follows and an agent reuses
+instead of spending tokens discovering the screen again.
 
-## Decisão
+## Decision
 
-1. **Medidas sobre a demonstração, no Chrome sem tela**, pelo mesmo protocolo de depuração do
-   explorador (`packages/motor/src/piloto.ts`), cada rodada num Chrome novo, com perfil vazio:
-   - `abertura-ms`: do início da navegação até a primeira tela útil, o momento em que o alvo
-     `abertura.pronta` (no Início, o botão "Pede você", que só aparece com os dados) está visível.
-     Conferido a cada mudança da página, por um observador de mudanças, não por espera fixa nem a
-     cada quadro (requestAnimationFrame fica para animação, regra `remendo-de-ordem`).
-   - `digitacao-ms`: mediana do tempo entre a tecla e o fim do trabalho que ela causa (o React, os
-     efeitos síncronos e o layout forçado), em 40 teclas no campo de mensagem do #geral. A
-     demonstração ganhou 160 mensagens antigas no #geral; a tela carrega as últimas 100. O p90 vai
-     no relatório, fora da catraca.
-   - `memoria-js-bytes`: heap JS usado na conversa longa depois de assentar e de duas coletas de lixo.
-   - `bundle-bytes` e `bundle-gzip-bytes`: os `.js` e `.css` do build de produção do web
-     (`apps/web/dist/assets`), sem a demonstração.
+1. **Measurements over the demo, in headless Chrome**, through the same debugging protocol as the
+   explorer (`packages/motor/src/piloto.ts`), each round in a new Chrome, with an empty profile:
+   - `abertura-ms`: from the start of navigation to the first useful screen, the moment the target
+     `abertura.pronta` (on Home, the "Pede você" button, which only appears with the data) is visible.
+     Checked on every page change, by a mutation observer, not by a fixed wait nor on
+     every frame (requestAnimationFrame is left for animation, rule `remendo-de-ordem`).
+   - `digitacao-ms`: median time between the key and the end of the work it causes (React, synchronous
+     effects and forced layout), over 40 keys in the message field of #geral. The
+     demo gained 160 old messages in #geral; the screen loads the last 100. The p90 goes
+     in the report, outside the ratchet.
+   - `memoria-js-bytes`: JS heap used in the long conversation after settling and two garbage collections.
+   - `bundle-bytes` and `bundle-gzip-bytes`: the `.js` and `.css` of the web production build
+     (`apps/web/dist/assets`), without the demo.
 
-   O `--desempenho` roda 5 rodadas e usa a mediana, e grava tudo em `prova/desempenho.json`: as
-   rodadas, mínimo, máximo e espalhamento de cada medida, o bundle por arquivo e a máquina.
-   "Assentar" é esperar 300 ms sem mudança no DOM (até 6 s), nunca um sono fixo.
-2. **A catraca fica em `broto.desempenho.json`**, ao lado do contrato, e o `broto.json` aponta para
-   ela (`desempenho`), como faz com o mapa. Arquivo à parte porque `--descer` reescreve as
-   referências, e o diff de desempenho fica separado do diff das regras. Ele diz o que medir (rotas
-   e alvos), quantas rodadas e, por medida, `referencia` e `folga` (fração). É arquivo de confiança:
-   PR que mexe nele nunca junta sozinho.
-3. **Folgas** (medidas nesta máquina, quatro rodadas de 5): a mediana da abertura variou de 982 a
-   1200 ms entre rodadas (22%), a da digitação de 14,0 a 15,0 ms (7%) e a da memória de 13,9 a
-   14,7 MB (6%). O bundle é igual a cada build.
-   - abertura: 35%. É a mais barulhenta: depende da carga da máquina, e outros agentes rodam nela.
-   - digitação: 30%. Pega um custo novo de uns 4 ms por tecla, o tamanho de uma renderização a mais
-     da lista inteira.
-   - memória: 15%. A demonstração sorteia dados e a coleta de lixo não é exata.
-   - bundle: 2%. Não tem barulho; a folga só deixa passar mudança pequena. Crescer mais que isso
-     pede subir a referência no PR, com o motivo.
+   `--desempenho` runs 5 rounds and uses the median, and writes everything to `prova/desempenho.json`: the
+   rounds, minimum, maximum and spread of each measurement, the bundle per file and the machine.
+   "Settling" is waiting 300 ms without a DOM change (up to 6 s), never a fixed sleep.
+2. **The ratchet lives in `broto.desempenho.json`**, next to the contract, and `broto.json` points to
+   it (`desempenho`), as it does with the map. A separate file because `--descer` rewrites the
+   references, and the performance diff stays apart from the rules diff. It says what to measure (routes
+   and targets), how many rounds and, per measurement, `referencia` and `folga` (fraction). It is a trust file:
+   a PR that touches it never merges by itself.
+3. **Slacks** (measured on this machine, four rounds of 5): the median opening varied from 982 to
+   1200 ms between rounds (22%), typing from 14.0 to 15.0 ms (7%) and memory from 13.9 to
+   14.7 MB (6%). The bundle is the same on every build.
+   - opening: 35%. It is the noisiest: it depends on machine load, and other agents run on it.
+   - typing: 30%. It catches a new cost of about 4 ms per key, the size of one more render
+     of the whole list.
+   - memory: 15%. The demo draws random data and garbage collection is not exact.
+   - bundle: 2%. No noise; the slack only lets a small change through. Growing more than that
+     requires raising the reference in the PR, with the reason.
 
-   `--descer` grava o valor medido quando ele fica abaixo da referência. Uma mediana de sorte pode
-   apertar a catraca; a folga percentual cobre isso, e quem precisar sobe a referência à mão, com
-   motivo.
-4. **No laço do CI** (atualizado em 18/12/2026, #747). Antes a medida rodava só à mão.
-   - **Bundle nos portões e em todo PR.** `bun run prova --bundle` monta só o web e compara
-     `bundle-bytes` e `bundle-gzip-bytes`, em uns 7 s. É o portão `bundle` do `broto.json` e o job
-     `tamanho do bundle` do `ci.yml`. O runner dá o mesmo número que a máquina local, byte a byte.
-     Na entrada, a main já estava 5% acima da referência por PRs de produto (voz, novidades,
-     zeladoria, conectores); a referência subiu para 1.620.244 bytes (469.213 com gzip).
-   - **Desempenho e pilotagem no `provas.yml`**, no job `desempenho e pilotagem`: nos PRs que mexem
-     no web ou na própria medida, toda noite e à mão. Roda `--desempenho --ambiente ci` e depois
-     `--pilotar` nas funções da prova de todo PR, e guarda `desempenho.json` e `pilotagem.json`
-     no artefato `desempenho`. Rodadas pedidas à mão não cancelam umas às outras.
-   - **Referência por ambiente no mesmo arquivo.** `ambientes.<nome>` em `broto.desempenho.json`
-     tem `medidas` (só as que mudam; o resto vale a da raiz) e `aviso`. `--ambiente ci` usa essas
-     referências, e `--descer --ambiente ci` desce só as do ambiente. A raiz continua sendo a
-     máquina local. Um arquivo só porque é a mesma catraca, com a mesma confiança (0092), e quem
-     sobe uma referência vê a outra no mesmo diff. Para gravar a do runner: rode o workflow à mão
-     algumas vezes, leia as medianas no artefato e escreva-as no PR, com o motivo.
-   - **Números do runner** (ubuntu-latest, 4 núcleos; seis rodadas de 5): abertura de 670 a 898 ms
-     (28%), digitação de 15,7 a 16,3 ms (4%), memória de 14,05 a 14,61 MB (4%). Referências:
-     abertura 815 ms com folga de 50%, digitação 16,2 ms com 25%, memória 14,6 MB com 15%.
-   - **Começa como aviso** (`aviso: true`): a abertura no runner é barulhenta demais para derrubar
-     PR. Piorar além da folga vira um aviso no PR (`::warning`), e o job passa. A pilotagem não é
-     tempo e já derruba o job. Depois de umas duas semanas de rodadas da noite sem alarme falso, o
-     `aviso` sai e o job pode virar check obrigatório.
-   - Na máquina local nada muda: sem `--ambiente`, vale a referência da raiz.
+   `--descer` writes the measured value when it is below the reference. A lucky median
+   can tighten the ratchet; the percentage slack covers that, and whoever needs to raises the reference by hand, with
+   a reason.
+4. **In the CI loop** (updated on 2026-12-18, #747). Before, the measurement only ran by hand.
+   - **Bundle in the gates and on every PR.** `bun run prova --bundle` builds only the web and compares
+     `bundle-bytes` and `bundle-gzip-bytes`, in about 7 s. It is the `bundle` gate of `broto.json` and the job
+     `tamanho do bundle` of `ci.yml`. The runner gives the same number as the local machine, byte for byte.
+     At entry, main was already 5% above the reference because of product PRs (voice, news,
+     housekeeping, connectors); the reference went up to 1,620,244 bytes (469,213 gzipped).
+   - **Performance and piloting in `provas.yml`**, in the job `desempenho e pilotagem`: on PRs that touch
+     the web or the measurement itself, every night and by hand. It runs `--desempenho --ambiente ci` and then
+     `--pilotar` on the functions of the every-PR proof, and stores `desempenho.json` and `pilotagem.json`
+     in the artifact `desempenho`. Rounds requested by hand do not cancel each other.
+   - **Per-environment reference in the same file.** `ambientes.<nome>` in `broto.desempenho.json`
+     has `medidas` (only those that change; the rest uses the root's) and `aviso`. `--ambiente ci` uses these
+     references, and `--descer --ambiente ci` lowers only the environment's. The root is still the local
+     machine. One file because it is the same ratchet, with the same trust (0092), and whoever
+     raises a reference sees the other in the same diff. To record the runner's: run the workflow by hand
+     a few times, read the medians in the artifact and write them in the PR, with the reason.
+   - **Runner numbers** (ubuntu-latest, 4 cores; six rounds of 5): opening from 670 to 898 ms
+     (28%), typing from 15.7 to 16.3 ms (4%), memory from 14.05 to 14.61 MB (4%). References:
+     opening 815 ms with 50% slack, typing 16.2 ms with 25%, memory 14.6 MB with 15%.
+   - **It starts as a warning** (`aviso: true`): opening on the runner is too noisy to fail a
+     PR. Getting worse beyond the slack becomes a warning on the PR (`::warning`), and the job passes. Piloting is not
+     timing and already fails the job. After about two weeks of nightly rounds with no false alarm, the
+     `aviso` goes away and the job can become a required check.
+   - On the local machine nothing changes: without `--ambiente`, the root reference applies.
 
-5. **Pilotagem por função no mapa.** Cada função pode ter `pilotagem`:
-   - `comoChegar`: o caminho do ponto de vista de quem usa ("Ajustes na barra da esquerda",
-     "Identidade");
-   - `partida`: a rota de onde começa (padrão `/`);
-   - `passos`: `clicar`, `digitar` (com `em`), `tecla` (Enter, Escape, Tab e as setas), `esperar` e
-     `retrato`. O alvo é um entre `papel` (com `nome`, o nome acessível), `rotulo`
-     (aria-label, placeholder, title ou label), `acao` (o atributo `data-acao`) ou `texto`. Nada de
-     seletor CSS nem de espera em milissegundos: depois de cada passo a tela assenta;
-   - `efeito`: `oQue` diz o que se vê, `rota` e `ver` conferem.
+5. **Per-function piloting on the map.** Each function can have `pilotagem`:
+   - `comoChegar`: the path from the point of view of whoever uses it ("Settings on the left bar",
+     "Identity");
+   - `partida`: the route where it starts (default `/`);
+   - `passos`: `clicar`, `digitar` (with `em`), `tecla` (Enter, Escape, Tab and the arrows), `esperar` and
+     `retrato`. The target is one of `papel` (with `nome`, the accessible name), `rotulo`
+     (aria-label, placeholder, title or label), `acao` (the `data-acao` attribute) or `texto`. No CSS
+     selector nor wait in milliseconds: after each step the screen settles;
+   - `efeito`: `oQue` says what is seen, `rota` and `ver` check it.
 
-   `validaMapa` confere o formato. As funções de `provas.funcoes` já têm pilotagem, e um teste
-   cobra isso. `bun run prova --funcao <id> --pilotar` clica com o mouse de verdade, digita com
-   teclas de verdade, grava os retratos em `prova/pilotagem/` e o resultado em
-   `prova/pilotagem.json`; sai com 1 se um passo falha, se o efeito não aparece ou se o console deu
-   erro. Nenhuma tela precisou de `data-acao`: os nomes acessíveis bastaram. Na demonstração a rota
-   fica em memória, e o roteador agora escreve a rota em `data-rota` no `<html>` para o piloto
-   conferir.
+   `validaMapa` checks the format. The functions in `provas.funcoes` already have piloting, and a test
+   demands it. `bun run prova --funcao <id> --pilotar` clicks with a real mouse, types with
+   real keys, writes the snapshots to `prova/pilotagem/` and the result to
+   `prova/pilotagem.json`; it exits 1 if a step fails, if the effect does not appear or if the console gave an
+   error. No screen needed `data-acao`: the accessible names were enough. In the demo the route
+   stays in memory, and the router now writes the route to `data-rota` on `<html>` so the pilot
+   can check it.
 
-## Consequências
+## Consequences
 
-- O mesmo piloto serve à pessoa, ao agente e ao CI. Um agente que vai conferir uma função lê a
-  pilotagem do mapa e roda o comando, em vez de descobrir a tela.
-- Os números desta versão: abertura 997 ms, digitação 14,6 ms por tecla, memória 13,9 MB, bundle
-  1.542.250 bytes (444.781 com gzip). Os 14,6 ms por tecla numa conversa de 100 mensagens já
-  apontam um alvo de melhora.
-- A abertura medida é a da demonstração, num arquivo só, com o servidor em memória: compara uma
-  versão com a outra, não com o app servido de verdade.
-- Tela nova pode ganhar pilotagem no mesmo PR; tela da prova de todo PR precisa ter.
-- A demonstração não traz os chapéus do Broto: num arquivo só, aberto por `file://`, eles teriam de
-  ir dentro do HTML (de 1,78 para 2,45 MB, uns 100 ms a mais na abertura e 0,5 MB de memória). O
-  `fetch` da demonstração responde que não há chapéu, e o Broto aparece sem ele, sem erro no
-  console.
-- A prova com servidor (`provas.iniciar`) sonda o endereço até ele responder, em vez de esperar um
-  tempo fixo.
+- The same pilot serves the person, the agent and CI. An agent that is going to check a function reads the
+  map's piloting and runs the command, instead of discovering the screen.
+- The numbers of this version: opening 997 ms, typing 14.6 ms per key, memory 13.9 MB, bundle
+  1,542,250 bytes (444,781 gzipped). The 14.6 ms per key in a conversation of 100 messages already
+  point to an improvement target.
+- The measured opening is the demo's, in a single file, with the server in memory: it compares one
+  version with another, not with the app actually served.
+- A new screen can get piloting in the same PR; a screen in the every-PR proof must have it.
+- The demo does not bring Broto's hats: in a single file, opened by `file://`, they would have to
+  go inside the HTML (from 1.78 to 2.45 MB, about 100 ms more on opening and 0.5 MB of memory). The
+  demo's `fetch` answers that there is no hat, and Broto appears without it, with no console
+  error.
+- The proof with a server (`provas.iniciar`) probes the address until it answers, instead of waiting a
+  fixed time.

@@ -57,18 +57,18 @@ export const baseDoEndereco = (o: OpcoesNavegador) =>
     : `file://${isAbsolute(o.endereco) ? o.endereco : join(o.raiz ?? process.cwd(), o.endereco)}`
 
 export const descrevePasso = (p: PassoPiloto): string => {
-  if ('clicar' in p) return `clicar em ${descreveAlvo(p.clicar)}`
-  if ('digitar' in p) return `digitar "${p.digitar}" em ${descreveAlvo(p.em)}`
-  if ('tecla' in p) return `apertar ${p.tecla}`
-  if ('esperar' in p) return `esperar ${descreveAlvo(p.esperar)}`
-  return `retrato ${p.retrato}`
+  if ('clicar' in p) return `click ${descreveAlvo(p.clicar)}`
+  if ('digitar' in p) return `type "${p.digitar}" in ${descreveAlvo(p.em)}`
+  if ('tecla' in p) return `press ${p.tecla}`
+  if ('esperar' in p) return `wait for ${descreveAlvo(p.esperar)}`
+  return `screenshot ${p.retrato}`
 }
 
 export const descreveAlvo = (a: AlvoPiloto): string => {
   if ('papel' in a) return a.nome ? `${a.papel} "${a.nome}"` : a.papel
-  if ('rotulo' in a) return `rótulo "${a.rotulo}"`
+  if ('rotulo' in a) return `label "${a.rotulo}"`
   if ('acao' in a) return `data-acao "${a.acao}"`
-  return `texto "${a.texto}"`
+  return `text "${a.texto}"`
 }
 
 const ACHA = `(alvo) => {
@@ -205,7 +205,7 @@ async function avalia<T>(cdp: Cdp, expressao: string, esperaPromessa = false): P
       awaitPromise: esperaPromessa,
     },
   )
-  if (r.exceptionDetails) throw new Error(r.exceptionDetails.text ?? 'erro no script da página')
+  if (r.exceptionDetails) throw new Error(r.exceptionDetails.text ?? 'error in the page script')
   return r.result.value as T
 }
 
@@ -284,14 +284,14 @@ async function navega(cdp: Cdp, url: string) {
   await branco
   const carregou = cdp.proximo('Page.loadEventFired', 15_000)
   const nav = await cdp.envia<{ errorText?: string }>('Page.navigate', { url })
-  if (nav.errorText) throw new Error(`não abriu ${url}: ${nav.errorText}`)
+  if (nav.errorText) throw new Error(`did not open ${url}: ${nav.errorText}`)
   await carregou
 }
 
 function juntaErros(cdp: Cdp, lista: string[]) {
   cdp.em('Runtime.exceptionThrown', (p) => {
     const d = p.exceptionDetails as { text?: string; exception?: { description?: string } }
-    lista.push(`exceção: ${(d.exception?.description ?? d.text ?? '').split('\n')[0]}`)
+    lista.push(`exception: ${(d.exception?.description ?? d.text ?? '').split('\n')[0]}`)
   })
   cdp.em('Runtime.consoleAPICalled', (p) => {
     if (p.type !== 'error') return
@@ -320,7 +320,7 @@ export async function pilota(
   o: OpcoesNavegador & { funcao: FuncaoDoMapa; saida: string },
 ): Promise<ResultadoPilotagem> {
   const pil = o.funcao.pilotagem
-  if (!pil) throw new Error(`a função ${o.funcao.id} não tem pilotagem no mapa`)
+  if (!pil) throw new Error(`the function ${o.funcao.id} has no piloting in the map`)
   mkdirSync(o.saida, { recursive: true })
   for (const velho of readdirSync(o.saida))
     if (new RegExp(`^${o.funcao.id}-\\d{2}-[a-z0-9-]+\\.png$`).test(velho)) rmSync(join(o.saida, velho))
@@ -350,7 +350,7 @@ export async function pilota(
         else {
           const alvo = 'clicar' in p ? p.clicar : 'digitar' in p ? p.em : p.esperar
           const ponto = await achaAlvo(cdp, alvo)
-          if (!ponto) throw new Error(`não achei ${descreveAlvo(alvo)}`)
+          if (!ponto) throw new Error(`could not find ${descreveAlvo(alvo)}`)
           if ('clicar' in p) await clica(cdp, ponto)
           if ('digitar' in p) {
             await clica(cdp, ponto)
@@ -380,7 +380,7 @@ export async function pilota(
           '({ href: location.href, rota: document.documentElement.dataset.rota ?? null })',
         )
         const agora = rotaAtual(onde.href, onde.rota)
-        if (agora !== pil.efeito.rota) faltou.push(`rota ${pil.efeito.rota} (está em ${agora})`)
+        if (agora !== pil.efeito.rota) faltou.push(`route ${pil.efeito.rota} (it is at ${agora})`)
       }
       for (const a of pil.efeito.ver ?? []) if (!(await achaAlvo(cdp, a))) faltou.push(descreveAlvo(a))
       retratos.push(await retrata(cdp, nomeRetrato('fim')))
@@ -401,7 +401,7 @@ export async function pilota(
   }
 }
 
-const FRASE = 'conferindo a latência do campo numa conversa longa '
+const FRASE = 'checking the field latency in a long conversation '
 
 export async function medeRodada(o: OpcoesDesempenho): Promise<RodadaDesempenho> {
   const base = baseDoEndereco(o)
@@ -419,12 +419,14 @@ export async function medeRodada(o: OpcoesDesempenho): Promise<RodadaDesempenho>
       true,
     )
     if (aberturaMs === null)
-      throw new Error(`a tela ${o.abertura.rota} não ficou pronta: ${descreveAlvo(o.abertura.pronta)}`)
+      throw new Error(
+        `the screen ${o.abertura.rota} did not become ready: ${descreveAlvo(o.abertura.pronta)}`,
+      )
     for (const identifier of observaPronta)
       await cdp.envia('Page.removeScriptToEvaluateOnNewDocument', { identifier })
     await navega(cdp, enderecoDaRota(base, o.conversaLonga.rota))
     const campo = await achaAlvo(cdp, o.conversaLonga.campo)
-    if (!campo) throw new Error(`não achei o campo ${descreveAlvo(o.conversaLonga.campo)}`)
+    if (!campo) throw new Error(`could not find the field ${descreveAlvo(o.conversaLonga.campo)}`)
     await assenta(cdp)
     await cdp.envia('HeapProfiler.collectGarbage')
     await cdp.envia('HeapProfiler.collectGarbage')
@@ -442,7 +444,7 @@ export async function medeRodada(o: OpcoesDesempenho): Promise<RodadaDesempenho>
     }
     const tempos = await avalia<number[]>(cdp, 'window.__brotoTeclas')
     if (tempos.length < letras.length)
-      throw new Error(`o campo só registrou ${tempos.length} de ${letras.length} teclas`)
+      throw new Error(`the field only registered ${tempos.length} of ${letras.length} keys`)
     const ordenados = [...tempos].sort((a, b) => a - b)
     const no = (q: number) =>
       ordenados[Math.min(ordenados.length - 1, Math.floor(q * ordenados.length))] as number

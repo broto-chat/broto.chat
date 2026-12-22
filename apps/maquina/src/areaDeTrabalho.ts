@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { type Subprocess, spawn, spawnSync } from 'bun'
+import { t } from './i18n'
 
 export const tem = (prog: string) => spawnSync(['sh', '-c', `command -v ${prog}`]).exitCode === 0
 
@@ -75,7 +76,7 @@ const entreAspasNaLinhaExec = (s: string) => `"${s.replace(/(["`$\\])/g, '\\$1')
 
 export function paginaInicial(nome: string) {
   return `<!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><title>Início</title>
+<html lang="${t('home.lang')}"><head><meta charset="utf-8"><title>${t('home.title')}</title>
 <style>
   html,body{margin:0;height:100%;font-family:"Noto Sans",system-ui,sans-serif;background:#111317;color:#eceff3}
   main{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px}
@@ -90,11 +91,11 @@ export function paginaInicial(nome: string) {
   <div class="marca"><svg class="flor" viewBox="0 0 40 40" aria-hidden="true">
     <circle cx="20" cy="13" r="8" fill="#7fd6c2" opacity=".85"/><circle cx="12" cy="22" r="8" fill="#8fb8ff" opacity=".8"/>
     <circle cx="28" cy="22" r="8" fill="#c7a7ff" opacity=".8"/><circle cx="20" cy="21" r="4" fill="#fff4d6"/></svg>
-    Computador de ${esc(nome)}</div>
+    ${esc(t('home.computerOf', { nome }))}</div>
   <form onsubmit="var v=this.q.value.trim();if(!v)return false;location.href=/^[a-z]+:\\/\\//i.test(v)||/^[^\\s]+\\.[^\\s]+$/.test(v)?(/^[a-z]+:/i.test(v)?v:'https://'+v):'https://duckduckgo.com/?q='+encodeURIComponent(v);return false">
-    <input name="q" placeholder="Endereço ou busca" autofocus>
+    <input name="q" placeholder="${t('home.placeholder')}" autofocus>
   </form>
-  <p>Tudo o que acontece aqui fica visível para o time.</p>
+  <p>${t('home.visible')}</p>
 </main></body></html>
 `
 }

@@ -1,53 +1,52 @@
-# 0020. App para Mac: Electron em volta do servidor compilado
+# 0020. Mac app: Electron around the compiled server
 
-- Status: aceito
-- Data: 2026-12-10
+- Status: accepted
+- Date: 2026-12-10
 
-## Contexto
+## Context
 
-O broto.chat é local primeiro (ADR 0004), mas até aqui pedia terminal: `bun` instalado e
-`broto iniciar`. Quem usa Mac quer um app: ícone no Dock, abrir ao ligar, agentes trabalhando
-com a janela fechada.
+broto.chat is local first (ADR 0004), but until now it asked for a terminal: `bun` installed and
+`broto iniciar`. Mac users want an app: a Dock icon, opening at login, agents working with the
+window closed.
 
-## Decisão
+## Decision
 
-**O servidor vai compilado.** `bun build --compile --target=bun-darwin-arm64` gera um
-executável único (Bun, servidor, motor e SQLite). O Mac não precisa de Bun, e o empacotamento
-funciona de qualquer sistema, inclusive Linux na CI.
+**The server ships compiled.** `bun build --compile --target=bun-darwin-arm64` generates a single
+executable (Bun, server, engine and SQLite). The Mac does not need Bun, and packaging works from
+any system, including Linux in CI.
 
-**Electron em volta, sem mudar a interface.** O processo principal:
-- liga o servidor numa porta fixa (47821, ou outra livre) e espera o `/api/health`;
-- reinicia o servidor se ele cair, até 5 vezes seguidas;
-- abre a mesma interface web numa janela com a barra de título integrada;
-- fecha a janela sem parar nada: o broto fica na barra de menu, com abrir, abrir no navegador,
-  abrir ao ligar o Mac, pasta dos dados, registro e sair;
-- usa o PATH do terminal da pessoa (apps abertos pelo Finder recebem um PATH mínimo), para o
-  Claude Code, o git e o Ollama funcionarem;
-- guarda o segredo-mestre no Keychain (`safeStorage`), não num arquivo solto;
-- abre links de fora no navegador, libera microfone e notificações só para a página do broto e
-  mostra no Dock o mesmo número de "pede você" da tela.
+**Electron around it, without changing the interface.** The main process:
+- starts the server on a fixed port (47821, or another free one) and waits for `/api/health`;
+- restarts the server if it crashes, up to 5 times in a row;
+- opens the same web interface in a window with an integrated title bar;
+- closes the window without stopping anything: broto stays in the menu bar, with open, open in
+  the browser, open at Mac login, data folder, log and quit;
+- uses the PATH of the person's terminal (apps opened from Finder get a minimal PATH), so Claude
+  Code, git and Ollama work;
+- keeps the master secret in the Keychain (`safeStorage`), not in a loose file;
+- opens outside links in the browser, allows microphone and notifications only for the broto page
+  and shows on the Dock the same "needs you" number as the screen.
 
-A página só ganha uma ponte mínima (`brotoApp`: plataforma e número do Dock), sem Node,
-com isolamento de contexto e sandbox.
+The page only gets a minimal bridge (`brotoApp`: platform and Dock number), without Node, with
+context isolation and sandbox.
 
-**Tauri ficou de fora** porque compila só no próprio Mac e usaria o WebKit do sistema, com
-diferenças de comportamento em relação ao Chromium em que a interface já é testada. O Electron
-pesa mais (cerca de 160 MB zipado), mas empacota de qualquer lugar e roda igual.
+**Tauri was left out** because it only compiles on the Mac itself and would use the system's
+WebKit, with behavior differences from the Chromium the interface is already tested on. Electron
+weighs more (about 160 MB zipped), but it packages from anywhere and runs the same.
 
-**Assinatura.** Por enquanto, ad-hoc no próprio Mac (`codesign --sign -`). A assinatura com
-Developer ID e a notarização entram quando houver conta de desenvolvedor da Apple; com elas,
-vêm a atualização automática e o fim do aviso do Gatekeeper. Sem assinatura nenhuma, o macOS em
-Apple Silicon nem abre o app; o ad-hoc basta para rodar. O zip guarda os links simbólicos dos
-frameworks do Electron (`ditto` no Mac, `zip -y` fora dele): sem eles o app não abre.
+**Signing.** For now, ad-hoc on the Mac itself (`codesign --sign -`). Signing with a Developer ID
+and notarization come when there is an Apple developer account; with them come automatic updates
+and the end of the Gatekeeper warning. With no signature at all, macOS on Apple Silicon will not
+even open the app; ad-hoc is enough to run. The zip keeps the symbolic links of Electron's
+frameworks (`ditto` on the Mac, `zip -y` elsewhere): without them the app does not open.
 
-## Consequências
+## Consequences
 
-- Um zip, arrastar para Aplicativos, abrir. Os dados ficam em
+- One zip, drag to Applications, open. Data lives in
   `~/Library/Application Support/broto.chat`.
-- O mesmo processo serve para Windows e Linux depois: muda o alvo do `--compile` e do
-  empacotador.
-- A máquina dos agentes no Mac continua sendo a pasta de trabalho; controlar a tela do Mac é
-  outro passo.
+- The same process serves Windows and Linux later: the `--compile` target and the packager change.
+- The agents' machine on the Mac is still the working folder; controlling the Mac screen is
+  another step.
 
-Atualização: os modos (neste computador, num servidor, nuvem), o Windows e o Linux, e o
-computador da pessoa como máquina dos agentes estão no [ADR 0024](0024-app-de-computador-modos-e-este-computador.md).
+Update: the modes (this computer, a server, cloud), Windows and Linux, and the person's computer
+as the agents' machine are in [ADR 0024](0024-app-de-computador-modos-e-este-computador.md).

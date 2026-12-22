@@ -13,11 +13,13 @@ import {
 } from '../primitivas/Gente'
 import { Icone } from '../primitivas/Icone'
 import { Modal } from '../primitivas/Modal'
+import { useT } from './i18n'
 import { gerencio, nomePessoa } from './time'
 
 type Campo = 'responsavelId' | 'setorId' | 'respondeA' | 'quemFala'
 
 export function ComQuem({ agente: a, compacto = false }: { agente: Agente; compacto?: boolean }) {
+  const { t } = useT()
   const painel = useEstado((e) => e.painel)
   const ws = useEstado((e) => e.ws) as string
   const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
@@ -38,13 +40,13 @@ export function ComQuem({ agente: a, compacto = false }: { agente: Agente; compa
 
   const fala = a.quemFala
   const textoFala = fala.todos
-    ? 'Todo o time'
+    ? t('common.whoTalks.wholeTeam')
     : !fala.cargos.length && !fala.pessoas.length
-      ? 'Só quem cuida dele'
+      ? t('common.whoTalks.onlyOwner')
       : [
           ...fala.cargos.map((c) =>
             c in NOME_CARGO
-              ? `${NOME_CARGO[c as keyof typeof NOME_CARGO]}s`
+              ? t('common.whoTalks.plural', { role: NOME_CARGO[c as keyof typeof NOME_CARGO] })
               : (painel.cargosTime.find((x) => x.id === c)?.nome ?? '?'),
           ),
           ...fala.pessoas.map((p) => nomePessoa(painel, p, eu) ?? '?'),
@@ -56,11 +58,11 @@ export function ComQuem({ agente: a, compacto = false }: { agente: Agente; compa
     <div className={`com-quem ${compacto ? 'compacto' : ''}`}>
       <div className="com-quem-linha">
         <span className="com-quem-rotulo">
-          <Icone nome="usuario" tamanho={14} /> Responsável
+          <Icone nome="usuario" tamanho={14} /> {t('common.whoTalks.owner')}
         </span>
         {posso ? (
           <Escolha
-            rotulo="Responsável"
+            rotulo={t('common.whoTalks.owner')}
             tamanho="p"
             variante="fantasma"
             valor={a.responsavelId ?? ''}
@@ -70,12 +72,15 @@ export function ComQuem({ agente: a, compacto = false }: { agente: Agente; compa
                 'responsavelId',
                 v || null,
                 n
-                  ? `${n.id === eu ? 'Você' : n.nome} agora cuida de ${a.nome}.`
-                  : `Os administradores agora cuidam de ${a.nome}.`,
+                  ? t('common.whoTalks.nowOwns', {
+                      who: n.id === eu ? t('common.whoTalks.you') : n.nome,
+                      name: a.nome,
+                    })
+                  : t('common.whoTalks.adminsOwn', { name: a.nome }),
               )
             }}
             opcoes={opcoesPessoas(painel.membros, eu, [
-              { valor: '', rotulo: 'Os administradores', sub: 'Ninguém em especial' },
+              { valor: '', rotulo: t('common.whoTalks.admins'), sub: t('common.whoTalks.nobody') },
             ])}
           />
         ) : (
@@ -83,40 +88,46 @@ export function ComQuem({ agente: a, compacto = false }: { agente: Agente; compa
             {a.responsavelId ? (
               <AvatarPessoa nome={nomePessoa(painel, a.responsavelId) ?? '?'} tamanho={18} />
             ) : null}
-            {nomePessoa(painel, a.responsavelId, eu) ?? 'Os administradores'}
+            {nomePessoa(painel, a.responsavelId, eu) ?? t('common.whoTalks.admins')}
           </span>
         )}
       </div>
-      <p className="com-quem-dica discreto pequeno">Recebe os avisos de gasto e aprova as ações sensíveis.</p>
+      <p className="com-quem-dica discreto pequeno">{t('common.whoTalks.ownerHint')}</p>
 
       <div className="com-quem-linha">
         <span className="com-quem-rotulo">
-          <Icone nome="pilha" tamanho={14} /> Setor
+          <Icone nome="pilha" tamanho={14} /> {t('common.whoTalks.sector')}
         </span>
         {posso ? (
           <Escolha
-            rotulo="Setor"
+            rotulo={t('common.whoTalks.sector')}
             tamanho="p"
             variante="fantasma"
             valor={a.setorId ?? ''}
             muda={(v) => {
               const s = painel.setores.find((x) => x.id === v)
-              muda('setorId', v || null, s ? `${a.nome} foi para ${s.nome}.` : `${a.nome} ficou sem setor.`)
+              muda(
+                'setorId',
+                v || null,
+                s
+                  ? t('common.whoTalks.movedTo', { name: a.nome, sector: s.nome })
+                  : t('common.whoTalks.noSectorNow', { name: a.nome }),
+              )
             }}
-            opcoes={opcoesSetores(painel.setores, [{ valor: '', rotulo: 'Sem setor' }])}
+            opcoes={opcoesSetores(painel.setores, [{ valor: '', rotulo: t('common.whoTalks.noSector') }])}
           />
         ) : (
-          <span className="com-quem-valor">{setor?.nome ?? 'Sem setor'}</span>
+          <span className="com-quem-valor">{setor?.nome ?? t('common.whoTalks.noSector')}</span>
         )}
       </div>
 
       <div className="com-quem-linha">
         <span className="com-quem-rotulo">
-          <Icone nome="grade" tamanho={14} /> Responde a
+          <Icone nome="grade" tamanho={14} /> {t('common.whoTalks.reportsTo')}
         </span>
         {posso ? (
           <Escolha
-            rotulo="Responde a"
+            rotulo={t('common.whoTalks.reportsTo')}
             tamanho="p"
             variante="fantasma"
             valor={a.respondeA ?? ''}
@@ -125,24 +136,24 @@ export function ComQuem({ agente: a, compacto = false }: { agente: Agente; compa
               muda(
                 'respondeA',
                 v || null,
-                x ? `${a.nome} agora responde a ${x.nome}.` : `${a.nome} não responde mais a um agente.`,
+                x
+                  ? t('common.whoTalks.nowReports', { name: a.nome, to: x.nome })
+                  : t('common.whoTalks.reportsToNone', { name: a.nome }),
               )
             }}
-            opcoes={opcoesAgentesMini(outros, [{ valor: '', rotulo: 'Ninguém' }])}
+            opcoes={opcoesAgentesMini(outros, [{ valor: '', rotulo: t('common.whoTalks.noOne') }])}
           />
         ) : (
           <span className="com-quem-valor">
-            {painel.agentes.find((x) => x.id === a.respondeA)?.nome ?? 'Ninguém'}
+            {painel.agentes.find((x) => x.id === a.respondeA)?.nome ?? t('common.whoTalks.noOne')}
           </span>
         )}
       </div>
-      <p className="com-quem-dica discreto pequeno">
-        Só diz a quem {a.nome} presta contas, no organograma. Não dá nenhuma permissão.
-      </p>
+      <p className="com-quem-dica discreto pequeno">{t('common.whoTalks.reportsHint', { name: a.nome })}</p>
 
       <div className="com-quem-linha">
         <span className="com-quem-rotulo">
-          <Icone nome="conversa" tamanho={14} /> Quem pode falar
+          <Icone nome="conversa" tamanho={14} /> {t('common.whoTalks.title')}
         </span>
         {posso ? (
           <button type="button" className="link-botao com-quem-botao" onClick={() => setQuemFala(true)}>
@@ -156,7 +167,7 @@ export function ComQuem({ agente: a, compacto = false }: { agente: Agente; compa
         <QuemPodeFalar
           agente={a}
           fecha={() => setQuemFala(false)}
-          salva={(q) => muda('quemFala', q, `Quem pode falar com ${a.nome} mudou.`)}
+          salva={(q) => muda('quemFala', q, t('common.whoTalks.changed', { name: a.nome }))}
         />
       )}
     </div>
@@ -172,6 +183,7 @@ function QuemPodeFalar({
   fecha: () => void
   salva: (q: QuemFala) => void
 }) {
+  const { t } = useT()
   const painel = useEstado((e) => e.painel)
   const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
   const [modo, setModo] = useState<'todos' | 'dono' | 'escolher'>(
@@ -187,19 +199,23 @@ function QuemPodeFalar({
     set(n)
   }
   const cargosOpcoes = [
-    { id: 'membro', nome: 'Membros', sub: 'Todos que são membro' },
-    ...painel.cargosTime.map((c) => ({ id: c.id, nome: c.nome, sub: c.descricao || 'Cargo do time' })),
+    { id: 'membro', nome: t('common.whoTalks.members'), sub: t('common.whoTalks.allMembers') },
+    ...painel.cargosTime.map((c) => ({
+      id: c.id,
+      nome: c.nome,
+      sub: c.descricao || t('common.whoTalks.teamRole'),
+    })),
   ]
   return (
     <Modal
-      titulo={`Quem pode falar com ${a.nome}`}
-      texto="Donos, admins e quem cuida dele sempre podem."
+      titulo={t('common.whoTalks.modalTitle', { name: a.nome })}
+      texto={t('common.whoTalks.modalText')}
       fecha={fecha}
       rodape={
         <>
           <span className="espaco" />
           <button type="button" className="botao botao-fantasma" onClick={fecha}>
-            Cancelar
+            {t('shell.pair.cancel')}
           </button>
           <button
             type="button"
@@ -215,27 +231,29 @@ function QuemPodeFalar({
               fecha()
             }}
           >
-            Salvar
+            {t('meetings.page.save')}
           </button>
         </>
       }
     >
-      <div className="opcoes-radio" role="radiogroup" aria-label="Quem pode falar">
+      <div className="opcoes-radio" role="radiogroup" aria-label={t('common.whoTalks.title')}>
         {(
           [
-            ['todos', 'Todo o time', 'Qualquer pessoa pode conversar e chamar'],
+            ['todos', t('common.whoTalks.wholeTeam'), t('common.whoTalks.anyone')],
             [
               'dono',
-              'Só quem cuida dele',
-              `${nomePessoa(painel, a.responsavelId, eu) ?? 'Os administradores'}, donos e admins`,
+              t('common.whoTalks.onlyOwner'),
+              t('common.whoTalks.ownerAndAdmins', {
+                who: nomePessoa(painel, a.responsavelId, eu) ?? t('common.whoTalks.admins'),
+              }),
             ],
-            ['escolher', 'Escolher cargos e pessoas', 'Além de quem cuida dele'],
+            ['escolher', t('common.whoTalks.pick'), t('common.whoTalks.besidesOwner')],
           ] as const
-        ).map(([v, t, s]) => (
+        ).map(([v, titulo, s]) => (
           <label key={v} className={`opcao-radio ${modo === v ? 'sel' : ''}`}>
             <input type="radio" name="quem-fala" checked={modo === v} onChange={() => setModo(v)} />
             <span>
-              <strong>{t}</strong>
+              <strong>{titulo}</strong>
               <span className="discreto pequeno">{s}</span>
             </span>
           </label>
@@ -243,7 +261,7 @@ function QuemPodeFalar({
       </div>
       {modo === 'escolher' && (
         <div className="quem-fala-escolhe">
-          <p className="campo-rotulo">Cargos</p>
+          <p className="campo-rotulo">{t('common.whoTalks.roles')}</p>
           <div className="lista-marcavel">
             {cargosOpcoes.map((c) => (
               <label key={c.id} className="linha-marcavel">
@@ -260,7 +278,7 @@ function QuemPodeFalar({
               </label>
             ))}
           </div>
-          <p className="campo-rotulo">Pessoas</p>
+          <p className="campo-rotulo">{t('common.whoTalks.people')}</p>
           <div className="lista-marcavel">
             {painel.membros
               .filter((m) => m.cargo === 'membro' && m.id !== a.responsavelId)
@@ -280,7 +298,7 @@ function QuemPodeFalar({
                 </label>
               ))}
             {!painel.membros.some((m) => m.cargo === 'membro' && m.id !== a.responsavelId) && (
-              <p className="discreto pequeno">Não há outros membros no time.</p>
+              <p className="discreto pequeno">{t('common.whoTalks.noOthers')}</p>
             )}
           </div>
         </div>

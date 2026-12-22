@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { api } from '../cliente/api'
+import { useT } from '../comum/i18n'
 import { useCarrega } from '../ganchos/carga'
 import { Botao } from '../primitivas/base'
 
@@ -20,11 +21,12 @@ export function BotaoEntrarNesteComputador({
   erro: string
   aoClicar: () => void
 }) {
+  const { t } = useT()
   return (
     <div className="entrar-local">
-      <p className="entrada-ou">ou</p>
+      <p className="entrada-ou">{t('shell.signIn.or')}</p>
       <Botao tipo="secundario" icone="computador" onClick={aoClicar} disabled={ocupado}>
-        {ocupado ? 'Entrando…' : 'Entrar neste computador'}
+        {ocupado ? t('shell.signIn.signingIn') : t('shell.signIn.thisComputer')}
       </Botao>
       {erro && (
         <p className="erro-texto" role="alert">
@@ -36,6 +38,7 @@ export function BotaoEntrarNesteComputador({
 }
 
 export function EntrarNesteComputador({ aoEntrar }: { aoEntrar: (conta: Conta) => void }) {
+  const { t } = useT()
   const [disponivel, setDisponivel] = useState(false)
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState('')
@@ -56,10 +59,10 @@ export function EntrarNesteComputador({ aoEntrar }: { aoEntrar: (conta: Conta) =
     setOcupado(true)
     try {
       const b = await bilhete()
-      if (!b) throw new Error('O app não conseguiu o bilhete. Entre com e-mail e senha.')
+      if (!b) throw new Error(t('shell.signIn.noTicket'))
       aoEntrar(await api.entraNesteComputador(b))
     } catch (x) {
-      setErro((x as Error).message || 'Não deu para entrar agora. Entre com e-mail e senha.')
+      setErro((x as Error).message || t('shell.signIn.failed'))
       setOcupado(false)
     }
   }

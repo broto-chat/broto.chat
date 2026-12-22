@@ -55,11 +55,11 @@ export function deSkillMd(texto: string): SkillLida {
   }
   corpo = corpo.trim()
   const h1 = corpo.match(/^#\s+(.+)\n?/)
-  const titulo = umaLinha(h1?.[1] ?? campos.name ?? 'Habilidade importada').slice(0, 120)
+  const titulo = umaLinha(h1?.[1] ?? campos.name ?? 'Imported skill').slice(0, 120)
   const instrucao = (h1 ? corpo.slice(h1[0].length) : corpo).trim()
   const nome = nomeDeSkill(campos.name ?? titulo)
-  if (!nome) throw new Error('a skill não tem nome')
-  if (!instrucao) throw new Error('a skill não tem instruções')
+  if (!nome) throw new Error('the skill has no name')
+  if (!instrucao) throw new Error('the skill has no instructions')
   return {
     nome: nome.slice(0, 60),
     titulo,

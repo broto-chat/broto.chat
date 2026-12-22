@@ -17,7 +17,10 @@ test('tudo certo', async () => {
     versao: '1.0.0',
     dados: pasta(),
     servidor: 'http://x/',
-    busca: falso({ '/api/health': () => saude(), '/api/mcp/ponte': () => new Response('', { status: 401 }) }),
+    busca: falso({
+      '/api/health': () => saude(),
+      '/api/mcp/bridge': () => new Response('', { status: 401 }),
+    }),
   })
   expect(r.every((c) => c.ok)).toBe(true)
 })
@@ -39,11 +42,11 @@ test('ponte 404, sem publico e versão diferente falham', async () => {
     servidor: 'http://x',
     busca: falso({
       '/api/health': () => saude({ publico: undefined }),
-      '/api/mcp/ponte': () => new Response('', { status: 404 }),
+      '/api/mcp/bridge': () => new Response('', { status: 404 }),
     }),
   })
   const falhas = r.filter((c) => !c.ok).map((c) => c.texto)
   expect(falhas.some((t) => t.includes('publico'))).toBe(true)
-  expect(falhas.some((t) => t.includes('difere'))).toBe(true)
+  expect(falhas.some((t) => t.includes('differs'))).toBe(true)
   expect(falhas.some((t) => t.includes('404'))).toBe(true)
 })

@@ -17,13 +17,13 @@ export const ferramentas: Ferramenta[] = [
     nome: 'listar_arquivos',
     grupo: 'arquivos',
     nivel: 'ler',
-    descricao: 'Lista os arquivos de uma pasta do seu computador (a sua pasta de trabalho).',
-    parametros: obj({ pasta: str('subpasta, opcional') }),
+    descricao: 'Lists the files in a folder on your computer (your working folder).',
+    parametros: obj({ pasta: str('subfolder, optional') }),
     risco: () => 'baixo',
-    titulo: (a) => `Listar ${texto(a.pasta, 'a pasta')}`,
+    titulo: (a) => `List ${texto(a.pasta, 'the folder')}`,
     async executa(ctx, a) {
       const itens = await arquivosDe(ctx).listar(texto(a.pasta, '.'))
-      if (!itens.length) return '(pasta vazia)'
+      if (!itens.length) return '(empty folder)'
       return itens.map((i) => (i.pasta ? `${i.nome}/` : i.nome)).join('\n')
     },
   },
@@ -32,19 +32,19 @@ export const ferramentas: Ferramenta[] = [
     grupo: 'arquivos',
     nivel: 'ler',
     descricao:
-      'Olha uma imagem da sua pasta (PNG, JPEG, WebP ou GIF, até 5 MB), por exemplo uma foto ou um print que ' +
-      'a pessoa anexou em recebidos/. Você vê a imagem no resultado.',
-    parametros: obj({ caminho: str('caminho relativo à sua pasta') }, ['caminho']),
+      'Looks at an image in your folder (PNG, JPEG, WebP or GIF, up to 5 MB), for example a photo or a screenshot ' +
+      'the person attached in recebidos/. You see the image in the result.',
+    parametros: obj({ caminho: str('path relative to your folder') }, ['caminho']),
     risco: () => 'baixo',
-    titulo: (a) => `Ver ${texto(a.caminho)}`,
+    titulo: (a) => `View ${texto(a.caminho)}`,
     async executa(ctx, a) {
       const caminho = texto(a.caminho)
       const tipo = TIPOS_DE_IMAGEM[extname(caminho).toLowerCase()]
-      if (!tipo) throw new Error('só PNG, JPEG, WebP ou GIF')
+      if (!tipo) throw new Error('only PNG, JPEG, WebP or GIF')
       const dados = await arquivosDe(ctx).ler(caminho)
-      if (dados.length > 5 * 1024 * 1024) throw new Error('imagem maior que 5 MB')
+      if (dados.length > 5 * 1024 * 1024) throw new Error('image larger than 5 MB')
       return {
-        texto: `Imagem ${caminho} (${tamanhoLegivel(dados.length)}).`,
+        texto: `Image ${caminho} (${tamanhoLegivel(dados.length)}).`,
         imagem: dados.toString('base64'),
         imagemTipo: tipo,
       }
@@ -54,16 +54,16 @@ export const ferramentas: Ferramenta[] = [
     nome: 'escrever_arquivo',
     grupo: 'arquivos',
     nivel: 'escrever',
-    descricao: 'Cria ou substitui um arquivo de texto no seu computador.',
-    parametros: obj({ caminho: str('caminho relativo à sua pasta'), conteudo: str('conteúdo completo') }, [
+    descricao: 'Creates or replaces a text file on your computer.',
+    parametros: obj({ caminho: str('path relative to your folder'), conteudo: str('full content') }, [
       'caminho',
       'conteudo',
     ]),
     risco: () => 'baixo',
-    titulo: (a) => `Escrever ${texto(a.caminho)}`,
+    titulo: (a) => `Write ${texto(a.caminho)}`,
     async executa(ctx, a) {
       await arquivosDe(ctx).escrever(texto(a.caminho), Buffer.from(texto(a.conteudo), 'utf8'))
-      return `Escrevi ${texto(a.caminho)} (${texto(a.conteudo).length} caracteres).`
+      return `Wrote ${texto(a.caminho)} (${texto(a.conteudo).length} characters).`
     },
   },
   {
@@ -71,16 +71,16 @@ export const ferramentas: Ferramenta[] = [
     grupo: 'arquivos',
     nivel: 'escrever',
     descricao:
-      'Entrega um arquivo que você criou: ele aparece como cartão na conversa para a pessoa abrir. Use ao terminar um documento, relatório ou planilha.',
-    parametros: obj({ caminho: str('arquivo já escrito na sua pasta'), titulo: str('título curto') }, [
+      'Delivers a file you created: it shows up as a card in the conversation for the person to open. Use it when you finish a document, report or spreadsheet.',
+    parametros: obj({ caminho: str('file already written in your folder'), titulo: str('short title') }, [
       'caminho',
       'titulo',
     ]),
     risco: () => 'baixo',
-    titulo: (a) => `Entregar ${texto(a.titulo, texto(a.caminho))}`,
+    titulo: (a) => `Deliver ${texto(a.titulo, texto(a.caminho))}`,
     async executa(ctx, a) {
       const e = await entregaDoArquivo(ctx, texto(a.caminho), texto(a.titulo, texto(a.caminho)))
-      return `Entrega criada: ${e.titulo}.`
+      return `Delivery created: ${e.titulo}.`
     },
   },
 ]

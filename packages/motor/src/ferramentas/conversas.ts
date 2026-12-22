@@ -43,20 +43,20 @@ export const ferramentas: Ferramenta[] = [
     nivel: 'ler',
     categoria: 'conhecimento',
     descricao:
-      'Procura nesta conversa mensagens antigas que contêm as palavras dadas: o que alguém disse, decidiu ou pediu antes.',
-    parametros: obj({ palavras: str('palavras que a mensagem deve conter') }, ['palavras']),
+      'Searches this conversation for old messages containing the given words: what someone said, decided or asked before.',
+    parametros: obj({ palavras: str('words the message must contain') }, ['palavras']),
     risco: () => 'baixo',
-    titulo: (a) => `Procurar "${texto(a.palavras)}" na conversa`,
+    titulo: (a) => `Search "${texto(a.palavras)}" in the conversation`,
     async executa(ctx, a) {
-      if (!ctx.execucao.conversaId) return 'Este trabalho não está numa conversa.'
+      if (!ctx.execucao.conversaId) return 'This work is not in a conversation.'
       const achadas = ctx.db.buscaNaConversa(ctx.execucao.conversaId, texto(a.palavras))
-      if (!achadas.length) return 'Nenhuma mensagem com essas palavras nesta conversa.'
+      if (!achadas.length) return 'No message with these words in this conversation.'
       const nome = (tipo: string, id: Id | null) =>
         (id && (tipo === 'agente' ? ctx.db.agente(id)?.nome : ctx.db.pessoa(id)?.nome)) || '?'
       return achadas
         .map(
           (m) =>
-            `${dataHoraNoFuso(m.criadoEm, fusoDe(ctx))} — ${nome(m.autorTipo, m.autorId)}: ${m.texto.slice(0, 600)}`,
+            `${dataHoraNoFuso(m.criadoEm, fusoDe(ctx))} - ${nome(m.autorTipo, m.autorId)}: ${m.texto.slice(0, 600)}`,
         )
         .join('\n')
     },
@@ -67,33 +67,33 @@ export const ferramentas: Ferramenta[] = [
     nivel: 'escrever',
     categoria: 'agentes',
     descricao:
-      'Pede trabalho a outro agente do time. Por padrão você espera a resposta dele e continua daqui com ela. ' +
-      'Ele não vê o que você viu: diga o objetivo, ponha em contexto os dados, decisões e restrições que importam, ' +
-      'diga o formato da resposta e o que fica fora do trabalho dele. Dimensione: o que você resolve em poucos passos, ' +
-      'faça você; um assunto, um agente; partes independentes, vários agentes chamados na mesma volta. ' +
-      'Resultado longo: peça que ele entregue um arquivo e devolva só o resumo e o nome. ' +
-      'Use esperar=false só para avisos que não precisam de retorno.',
+      'Asks another team agent to do work. By default you wait for their answer and carry on from here with it. ' +
+      'They do not see what you saw: state the goal, put in context the data, decisions and constraints that matter, ' +
+      'give the format of the answer and what is outside their work. Size it right: what you can solve in a few steps, ' +
+      'do yourself; one subject, one agent; independent parts, several agents called in the same turn. ' +
+      'Long result: ask them to deliver a file and return only the summary and the name. ' +
+      'Use esperar=false only for notices that need no reply.',
     parametros: obj(
       {
-        agente: str('nome do agente'),
-        pedido: str('o que ele deve fazer e o que você espera receber de volta'),
-        contexto: str('o que ele precisa saber para fazer sem perguntar'),
+        agente: str('agent name'),
+        pedido: str('what they should do and what you expect to get back'),
+        contexto: str('what they need to know to do it without asking'),
         formato: str(
-          'como a resposta deve voltar (ex.: lista de 5 itens com link; tabela; sim/não e o porquê)',
+          'how the answer should come back (e.g. list of 5 items with a link; table; yes/no and why)',
         ),
-        limites: str('o que ele não deve fazer ou até onde ir (ex.: só ler, não mandar nada para fora)'),
-        esperar: { type: 'boolean', description: 'esperar a resposta para continuar (padrão: sim)' },
+        limites: str('what they must not do or how far to go (e.g. read only, send nothing outside)'),
+        esperar: { type: 'boolean', description: 'wait for the answer to continue (default: yes)' },
         onde: str(
-          'canal onde ele trabalha e responde, como "#tarefas"; use quando o time combinou que o assunto fica num canal. Sem isto, nesta conversa',
+          'channel where they work and answer, like "#tasks"; use it when the team agreed the subject lives in a channel. Without this, in this conversation',
         ),
-        prazo_minutos: { type: 'number', description: 'quanto esperar antes de desistir (padrão 30)' },
+        prazo_minutos: { type: 'number', description: 'how long to wait before giving up (default 30)' },
       },
       ['agente', 'pedido'],
     ),
     risco: () => 'baixo',
-    titulo: (a) => `Pedir a ${texto(a.agente)}`,
+    titulo: (a) => `Ask ${texto(a.agente)}`,
     async executa(ctx, a) {
-      if (!ctx.delega) throw new Error('não dá para chamar outro agente daqui')
+      if (!ctx.delega) throw new Error('cannot call another agent from here')
       return ctx.delega({
         agente: texto(a.agente),
         pedido: texto(a.pedido),
@@ -112,30 +112,32 @@ export const ferramentas: Ferramenta[] = [
     nivel: 'escrever',
     categoria: 'agentes',
     descricao:
-      'Manda uma mensagem num canal do time (para: "#nome") ou para uma pessoa (para: o nome dela), fora desta conversa. ' +
-      'Num canal, marque colegas com @Nome para eles lerem e responderem lá. Use para avisar, combinar ou pedir algo a ' +
-      'quem não está aqui; para pedir trabalho e esperar o resultado, use chamar_agente. Nesta conversa, só responda.',
+      'Sends a message in a team channel (para: "#name") or to a person (para: their name), outside this conversation. ' +
+      'In a channel, tag colleagues with @Name so they read and answer there. Use it to notify, agree or ask something of ' +
+      'whoever is not here; to ask for work and wait for the result, use chamar_agente. In this conversation, just answer.',
     parametros: obj(
       {
-        para: str('"#canal" ou o nome de uma pessoa do time'),
-        texto: str('a mensagem, curta e direta; @Nome marca um agente'),
+        para: str('"#channel" or the name of a person on the team'),
+        texto: str('the message, short and direct; @Name tags an agent'),
       },
       ['para', 'texto'],
     ),
     risco: () => 'baixo',
-    titulo: (a) => `Falar com ${texto(a.para)}`,
+    titulo: (a) => `Talk to ${texto(a.para)}`,
     async executa(ctx, a) {
       const para = texto(a.para).trim()
       const msg = texto(a.texto).trim().slice(0, 4000)
-      if (!para || !msg) throw new Error('diga para quem e o quê')
+      if (!para || !msg) throw new Error('say to whom and what')
       const ws = ctx.agente.workspaceId
       const ja = ctx.partes.filter((p) => p.tipo === 'fala').length
       if (ja >= MAX_FALAS)
-        throw new Error(`você já mandou ${ja} mensagens fora daqui nesta tarefa; termine com o que tem`)
+        throw new Error(
+          `you already sent ${ja} messages outside here in this task; finish with what you have`,
+        )
       const colega = agenteNoLugarDe(ctx, para)
       if (colega)
         throw new Error(
-          `${colega.nome} é agente, não pessoa nem canal. Para pedir algo e esperar a resposta, use chamar_agente; para só avisar, escreva num canal marcando @${colega.nome}.`,
+          `${colega.nome} is an agent, not a person or channel. To ask for something and wait for the answer, use chamar_agente; to just notify, write in a channel tagging @${colega.nome}.`,
         )
       let conversaId: Id
       let onde: string
@@ -148,11 +150,11 @@ export const ferramentas: Ferramenta[] = [
             .filter((c) => !c.arquivada)
             .map((c) => `#${c.nome}`)
             .slice(0, 12)
-          throw new Error(`não existe o canal ${para}. Canais: ${nomes.join(', ') || 'nenhum'}`)
+          throw new Error(`there is no channel ${para}. Channels: ${nomes.join(', ') || 'none'}`)
         }
         if (!ctx.db.participantes(canal.id).some((p) => p.tipo === 'agente' && p.id === ctx.agente.id))
-          throw new Error(`você não está no ${para}; peça a uma pessoa para te pôr lá`)
-        if (canal.id === ctx.execucao.conversaId) return 'É esta conversa: só responda aqui.'
+          throw new Error(`you are not in ${para}; ask a person to add you`)
+        if (canal.id === ctx.execucao.conversaId) return 'This is this conversation: just answer here.'
         conversaId = canal.id
         onde = `#${canal.nome}`
       } else {
@@ -162,18 +164,18 @@ export const ferramentas: Ferramenta[] = [
             .membros(ws)
             .map((m) => m.nome)
             .slice(0, 12)
-          throw new Error(`não há ninguém chamado ${para} no time. Pessoas: ${nomes.join(', ')}`)
+          throw new Error(`there is nobody called ${para} on the team. People: ${nomes.join(', ')}`)
         }
-        if (!ctx.direta) throw new Error('não dá para falar com pessoas daqui')
+        if (!ctx.direta) throw new Error('cannot talk to people from here')
         conversaId = ctx.direta(pessoa.id, ctx.agente)
-        if (conversaId === ctx.execucao.conversaId) return 'É esta conversa: só responda aqui.'
+        if (conversaId === ctx.execucao.conversaId) return 'This is this conversation: just answer here.'
         onde = pessoa.nome
       }
       const m = ctx.db.criaMensagem({ conversaId, autorTipo: 'agente', autorId: ctx.agente.id, texto: msg })
       ctx.avisa({ tipo: 'mensagem', conversaId, mensagem: m })
       ctx.partes.push({ tipo: 'fala', conversaId, mensagemId: m.id, onde })
       const eventos = ctx.db.eventosDaExecucao(ctx.execucao.id)
-      const daPessoa = eventos.some((ev) => ev.tipo === 'mensagem' && ev.chave?.startsWith('mensagem:'))
+      const daPessoa = eventos.some((ev) => ev.tipo === 'message' && ev.chave?.startsWith('mensagem:'))
       const passo = (daPessoa ? 0 : Math.max(0, ...eventos.map((ev) => profundidadeDaChave(ev.chave)))) + 1
       const marcados: string[] = []
       if (para.startsWith('#') && ctx.recebe && passo <= MAX_CADEIA)
@@ -187,16 +189,16 @@ export const ferramentas: Ferramenta[] = [
           ctx.recebe({
             workspaceId: ws,
             agenteId: alvo.id,
-            tipo: 'mensagem',
+            tipo: 'message',
             chave: `fala:${m.id}:${alvo.id}:${passo}`,
             conversaId,
             pessoaId: ctx.execucao.pessoaId,
-            texto: `${ctx.agente.nome} escreveu em ${onde}: ${msg}`,
+            texto: `${ctx.agente.nome} wrote in ${onde}: ${msg}`,
             titulo: msg.slice(0, 80),
           })
           marcados.push(alvo.nome)
         }
-      return `Mandei em ${onde}.${marcados.length ? ` ${marcados.join(', ')} vai ler e responder lá.` : ''}`
+      return `Sent in ${onde}.${marcados.length ? ` ${marcados.join(', ')} will read it and answer there.` : ''}`
     },
   },
   {
@@ -205,20 +207,22 @@ export const ferramentas: Ferramenta[] = [
     nivel: 'ler',
     categoria: 'agentes',
     descricao:
-      'Antes de um trabalho que vai levar mais de um minuto (pesquisa, navegador, vários arquivos, comandos longos), ' +
-      'diga numa linha curta, na hora, o que vai fazer ("Vou abrir o painel e conferir os pedidos de hoje."). A pessoa ' +
-      'vê a linha na conversa enquanto você trabalha. Uma vez por tarefa. Nunca um resultado, um prazo, uma pergunta ' +
-      'ou um pedido de chave: o resultado vai na resposta. Para algo rápido, só responda.',
-    parametros: obj({ texto: str('uma linha, até 200 caracteres, no idioma da pessoa') }, ['texto']),
+      'Before a job that will take more than a minute (research, browser, several files, long commands), ' +
+      'say in one short line, right away, what you are going to do ("I will open the dashboard and check today\'s orders."). The person ' +
+      'sees the line in the conversation while you work. Once per task. Never a result, a deadline, a question ' +
+      'or a request for a key: the result goes in the answer. For something quick, just answer.',
+    parametros: obj({ texto: str("one line, up to 200 characters, in the person's language") }, ['texto']),
     risco: () => 'baixo',
     titulo: (a) => texto(a.texto).slice(0, 120),
     async executa(ctx, a) {
       const e = ctx.execucao
       if (!e.conversaId || !e.pessoaId || e.rotinaId || e.delegacaoId)
-        return 'Aqui ninguém está esperando na conversa: só faça o trabalho.'
-      if (disseAgora.has(e.id)) return 'Você já disse o que vai fazer nesta tarefa: siga com o trabalho.'
+        return 'Nobody is waiting in the conversation here: just do the work.'
+      if (disseAgora.has(e.id))
+        return 'You already said what you are going to do in this task: carry on with the work.'
       const linha = linhaDeAgora(texto(a.texto))
-      if (!linha) throw new Error('mande uma linha curta dizendo o que vai fazer, sem chaves nem senhas')
+      if (!linha)
+        throw new Error('send a short line saying what you are going to do, with no keys or passwords')
       disseAgora.add(e.id)
       if (disseAgora.size > 5000) disseAgora.delete(disseAgora.values().next().value as Id)
       const m = ctx.db.criaMensagem({
@@ -230,7 +234,7 @@ export const ferramentas: Ferramenta[] = [
         execucaoId: e.id,
       })
       ctx.avisa({ tipo: 'mensagem', conversaId: e.conversaId, mensagem: m })
-      return 'A pessoa já viu a linha. Agora faça o trabalho e responda com o resultado, sem repetir o aviso.'
+      return 'The person has seen the line. Now do the work and answer with the result, without repeating the notice.'
     },
   },
   {
@@ -240,13 +244,13 @@ export const ferramentas: Ferramenta[] = [
     pedePessoa: true,
     categoria: 'agentes',
     descricao:
-      'Faz uma pergunta à pessoa com opções para ela tocar (2 a 5), quando você precisa de uma decisão para seguir. ' +
-      'Você espera a resposta. Use quando a escolha muda o trabalho; para dúvida pequena, decida e diga o que escolheu.',
+      'Asks the person a question with options to tap (2 to 5), when you need a decision to carry on. ' +
+      'You wait for the answer. Use it when the choice changes the work; for a small doubt, decide and say what you chose.',
     parametros: obj(
       {
-        pergunta: str('a pergunta, curta'),
-        opcoes: { type: 'array', items: { type: 'string' }, description: 'de 2 a 5 opções curtas' },
-        outra: { type: 'boolean', description: 'deixar a pessoa escrever outra resposta (padrão: sim)' },
+        pergunta: str('the question, short'),
+        opcoes: { type: 'array', items: { type: 'string' }, description: '2 to 5 short options' },
+        outra: { type: 'boolean', description: 'let the person write another answer (default: yes)' },
       },
       ['pergunta', 'opcoes'],
     ),
@@ -254,8 +258,8 @@ export const ferramentas: Ferramenta[] = [
     titulo: (a) => texto(a.pergunta).slice(0, 200),
     async executa(ctx) {
       const ap = ctx.chamadaId ? ctx.db.aprovacaoDaChamada(ctx.execucao.id, ctx.chamadaId) : null
-      if (!ap?.resposta) throw new Error('a pessoa não respondeu')
-      return `A pessoa respondeu: ${ap.resposta}`
+      if (!ap?.resposta) throw new Error('the person did not answer')
+      return `The person answered: ${ap.resposta}`
     },
   },
   {
@@ -264,24 +268,24 @@ export const ferramentas: Ferramenta[] = [
     nivel: 'ler',
     categoria: 'agentes',
     descricao:
-      `Reage com um emoji a uma mensagem da conversa (${EMOJIS_DE_REACAO.join(' ')}). Sem mensagem, reage à ` +
-      'última mensagem de uma pessoa aqui. Use para confirmar que viu ou agradecer sem encher a conversa: se a ' +
-      `reação já basta, responda apenas [[silencio]] e nada mais é postado. Chamar de novo com o mesmo emoji tira a reação.`,
+      `Reacts with an emoji to a message in the conversation (${EMOJIS_DE_REACAO.join(' ')}). Without a message, reacts to the ` +
+      'last message from a person here. Use it to confirm you saw it or to say thanks without filling the conversation: if the ' +
+      `reaction is enough, answer only [[silencio]] and nothing else is posted. Calling again with the same emoji removes the reaction.`,
     parametros: obj(
       {
-        emoji: { type: 'string', enum: [...EMOJIS_DE_REACAO], description: 'o emoji' },
-        mensagem: str('id da mensagem; padrão: a última mensagem de uma pessoa nesta conversa'),
+        emoji: { type: 'string', enum: [...EMOJIS_DE_REACAO], description: 'the emoji' },
+        mensagem: str('message id; default: the last message from a person in this conversation'),
       },
       ['emoji'],
     ),
     risco: () => 'baixo',
-    titulo: (a) => `Reagir ${texto(a.emoji)}`,
+    titulo: (a) => `React ${texto(a.emoji)}`,
     async executa(ctx, a) {
       const conversaId = ctx.execucao.conversaId
-      if (!conversaId) return 'Reação só numa conversa.'
+      if (!conversaId) return 'Reactions only in a conversation.'
       const emoji = texto(a.emoji)
       if (!(EMOJIS_DE_REACAO as readonly string[]).includes(emoji))
-        throw new Error(`emoji fora da lista: use ${EMOJIS_DE_REACAO.join(' ')}`)
+        throw new Error(`emoji not in the list: use ${EMOJIS_DE_REACAO.join(' ')}`)
       const id = texto(a.mensagem).trim()
       const alvo = id
         ? ctx.db.mensagem(id)
@@ -292,11 +296,12 @@ export const ferramentas: Ferramenta[] = [
             })
             .filter((m) => m.autorTipo === 'pessoa')
             .at(-1)
-      if (!alvo || alvo.conversaId !== conversaId) throw new Error('não achei essa mensagem nesta conversa')
+      if (!alvo || alvo.conversaId !== conversaId)
+        throw new Error('I did not find that message in this conversation')
       const pos = ctx.db.alternaReacao(alvo.id, { tipo: 'agente', id: ctx.agente.id }, emoji)
       const nova = ctx.db.mensagem(alvo.id)
       if (nova) ctx.avisa({ tipo: 'mensagem-alterada', conversaId, mensagem: nova })
-      return pos ? `Reagiu ${emoji}.` : `Tirou a reação ${emoji}.`
+      return pos ? `Reacted ${emoji}.` : `Removed the reaction ${emoji}.`
     },
   },
   {
@@ -305,33 +310,34 @@ export const ferramentas: Ferramenta[] = [
     nivel: 'ler',
     categoria: 'agentes',
     descricao:
-      'Abre uma enquete na sua resposta quando um grupo precisa decidir junto (data, opção, prioridade). Cada ' +
-      'pessoa da conversa vota; fecha no prazo (padrão 24 h, até 7 dias) ou quando todos votaram, e o ' +
-      'resultado volta para você como mensagem. Uma por resposta. Para a decisão de uma pessoa só, use ' +
+      'Opens a poll in your answer when a group needs to decide together (date, option, priority). Each ' +
+      'person in the conversation votes; it closes at the deadline (default 24 h, up to 7 days) or when everyone voted, and the ' +
+      'result comes back to you as a message. One per answer. For the decision of a single person, use ' +
       'oferecer_escolhas.',
     parametros: obj(
       {
-        pergunta: str('a pergunta, curta'),
-        opcoes: { type: 'array', items: { type: 'string' }, description: 'de 2 a 8 opções curtas' },
-        multipla: { type: 'boolean', description: 'cada pessoa pode marcar mais de uma; padrão não' },
-        horas: { type: 'number', description: 'em quantas horas fecha; padrão 24, máximo 168' },
+        pergunta: str('the question, short'),
+        opcoes: { type: 'array', items: { type: 'string' }, description: '2 to 8 short options' },
+        multipla: { type: 'boolean', description: 'each person can tick more than one; default no' },
+        horas: { type: 'number', description: 'in how many hours it closes; default 24, maximum 168' },
       },
       ['pergunta', 'opcoes'],
     ),
     risco: () => 'baixo',
-    titulo: (a) => `Enquete: ${texto(a.pergunta).slice(0, 160)}`,
+    titulo: (a) => `Poll: ${texto(a.pergunta).slice(0, 160)}`,
     async executa(ctx, a) {
       if (!ctx.execucao.conversaId || ctx.execucao.rotinaId)
-        return 'Enquete só numa conversa com pessoas; aqui, só faça o trabalho.'
+        return 'Polls only in a conversation with people; here, just do the work.'
       const pergunta = texto(a.pergunta).trim().slice(0, 300)
       const opcoes = (Array.isArray(a.opcoes) ? a.opcoes : [])
         .map((o) => texto(o).replace(/\s+/g, ' ').trim().slice(0, 120))
         .filter(Boolean)
-      if (!pergunta) throw new Error('falta a pergunta')
-      if (opcoes.length < 2 || opcoes.length > 8) throw new Error('mande de 2 a 8 opções')
+      if (!pergunta) throw new Error('missing the question')
+      if (opcoes.length < 2 || opcoes.length > 8) throw new Error('send 2 to 8 options')
       if (new Set(opcoes.map((o) => o.toLowerCase())).size !== opcoes.length)
-        throw new Error('há opções repetidas')
-      if (ctx.partes.some((p) => p.tipo === 'enquete')) throw new Error('já há uma enquete nesta resposta')
+        throw new Error('there are repeated options')
+      if (ctx.partes.some((p) => p.tipo === 'enquete'))
+        throw new Error('there is already a poll in this answer')
       const horas = Math.min(Math.max(Number(a.horas) || 24, 1), 168)
       ctx.partes.push({
         tipo: 'enquete',
@@ -342,7 +348,7 @@ export const ferramentas: Ferramenta[] = [
         fechaEm: Date.now() + horas * 3600_000,
         fechada: false,
       })
-      return `A enquete vai na sua resposta e fecha em ${horas} h (ou quando todos votarem); o resultado chega como mensagem. Termine com uma linha curta, sem repetir as opções.`
+      return `The poll goes in your answer and closes in ${horas} h (or when everyone votes); the result arrives as a message. Finish with a short line, without repeating the options.`
     },
   },
   {
@@ -351,14 +357,14 @@ export const ferramentas: Ferramenta[] = [
     nivel: 'ler',
     categoria: 'agentes',
     descricao:
-      'Quando sua resposta termina pedindo que a pessoa escolha entre opções claras, ponha as opções num cartão ' +
-      'em vez de uma lista numerada: ela responde com um toque e a escolha chega como mensagem dela. Não espera a ' +
-      'resposta: depois, termine com uma linha curta, sem repetir as opções. Uma por resposta. Não use para pergunta ' +
-      'aberta, segredo ou aprovação; para uma decisão de que você precisa no meio do trabalho, use perguntar.',
+      'When your answer ends by asking the person to choose between clear options, put the options in a card ' +
+      'instead of a numbered list: they answer with a tap and the choice arrives as a message from them. It does not wait for the ' +
+      'answer: afterwards, finish with a short line, without repeating the options. One per answer. Do not use it for an open ' +
+      'question, a secret or an approval; for a decision you need in the middle of the work, use perguntar.',
     parametros: obj(
       {
-        pergunta: str('a pergunta, curta'),
-        opcoes: { type: 'array', items: { type: 'string' }, description: 'de 2 a 6 opções curtas' },
+        pergunta: str('the question, short'),
+        opcoes: { type: 'array', items: { type: 'string' }, description: '2 to 6 short options' },
       },
       ['pergunta', 'opcoes'],
     ),
@@ -369,14 +375,14 @@ export const ferramentas: Ferramenta[] = [
       const opcoes = (Array.isArray(a.opcoes) ? a.opcoes : [])
         .map((o) => texto(o).replace(/\s+/g, ' ').trim().slice(0, 120))
         .filter(Boolean)
-      if (!pergunta) throw new Error('falta a pergunta')
-      if (opcoes.length < 2 || opcoes.length > 6) throw new Error('mande de 2 a 6 opções')
+      if (!pergunta) throw new Error('missing the question')
+      if (opcoes.length < 2 || opcoes.length > 6) throw new Error('send 2 to 6 options')
       if (new Set(opcoes.map((o) => o.toLowerCase())).size !== opcoes.length)
-        throw new Error('há opções repetidas')
+        throw new Error('there are repeated options')
       if (ctx.partes.some((p) => p.tipo === 'escolhas'))
-        throw new Error('já há um cartão de opções nesta resposta')
+        throw new Error('there is already an options card in this answer')
       ctx.partes.push({ tipo: 'escolhas', pergunta, opcoes })
-      return 'O cartão com as opções vai junto da sua resposta. Termine com uma linha curta, sem repetir as opções.'
+      return 'The card with the options goes along with your answer. Finish with a short line, without repeating the options.'
     },
   },
 ]

@@ -25,4 +25,12 @@ describe('erroLegivel', () => {
   test('mensagem normal passa igual', () => {
     expect(erroLegivel('agente ou workspace não existe mais')).toBe('agente ou workspace não existe mais')
   })
+  test('erro do provedor com chave ou endereço com senha não leva o segredo para a tela', () => {
+    const t = erroLegivel(
+      'fetch falhou em https://usuario:s3nh4Forte@api.exemplo.com com Authorization: Bearer sk-ant-abcdefghijklmnop1234',
+    )
+    expect(t).not.toContain('s3nh4Forte')
+    expect(t).not.toContain('sk-ant-abcdefghijklmnop1234')
+    expect(t).toContain('[oculto]')
+  })
 })

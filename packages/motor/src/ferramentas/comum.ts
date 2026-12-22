@@ -8,6 +8,7 @@ import {
   type CategoriaAcao,
   type Execucao,
   type Id,
+  mascaraValores,
   type Ordem,
   type Parte,
   type ProvaTarefa,
@@ -151,7 +152,7 @@ export async function ambienteDoComando(ctx: Contexto, a: Record<string, unknown
     }
   }
   if (/\bgit\b/.test(texto(a.comando)) && !env.EMAIL) env.EMAIL = EMAIL_DE_RESERVA
-  const esconde = (t: string) => ocultos.reduce((x, v) => (v.length >= 4 ? x.split(v).join('••••') : x), t)
+  const esconde = mascaraValores(ocultos)
   return { env, segredosUsados, esconde }
 }
 
@@ -491,9 +492,7 @@ function lembraSegredo(agenteId: Id, valor: string) {
 export function escondeSegredos(agenteId: Id, t: string) {
   const e = SEGREDOS_USADOS.get(agenteId)
   if (!e) return t
-  let r = t
-  for (const v of [...e.valores].sort((a, b) => b.length - a.length)) r = r.split(v).join('••••')
-  return r
+  return mascaraValores([...e.valores], 3)(t)
 }
 
 function escondePagina(agenteId: Id, r: RespostaPagina): RespostaPagina {

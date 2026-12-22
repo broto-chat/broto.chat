@@ -4,6 +4,7 @@ import type { Aprovacao, Execucao } from './execucao'
 import type { Proposta } from './gestao'
 import { traduz, traduzPlural } from './i18n'
 import type { Id } from './id'
+import { redige } from './logSeguro'
 import type { PaginaWiki } from './memoria'
 import type { Entrega, Tarefa } from './tarefa'
 import type { PedidoVerificacao } from './verificadorPr'
@@ -73,7 +74,7 @@ const SAIDA_CRUA_DE_CLI =
   /(saiu com|exited with) \d+\s*:|duration_api_ms|session_id|"is_error"|"usage"\s*:|^\s*[{[]/i
 
 export function erroLegivel(erro: string): string {
-  if (!SAIDA_CRUA_DE_CLI.test(erro)) return erro
+  if (!SAIDA_CRUA_DE_CLI.test(erro)) return redige(erro)
   if (/credit balance|insufficient|out of credits?|payment required|sem crédito/i.test(erro))
     return traduz('inbox.error.credit')
   if (/usage limit|limit reached|rate[ _-]?limit|too many requests|hit your limit/i.test(erro))

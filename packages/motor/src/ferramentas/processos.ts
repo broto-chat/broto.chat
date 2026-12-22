@@ -1,7 +1,7 @@
 import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Banco } from '@broto/db'
-import type { Id } from '@broto/tipos'
+import { type Id, mascaraValores } from '@broto/tipos'
 import { aspas, validaContrato, validaMapa } from '@broto/tipos/contrato'
 import type { Processo, VistaProcesso } from '@broto/tipos/processos'
 import { ehPesado, freio, stashBarrado } from '../freio'
@@ -75,7 +75,7 @@ export async function mascaraDoProcesso(
   } catch {
     return null
   }
-  const esconde = (t: string) => ocultos.reduce((x, v) => (v.length >= 4 ? x.split(v).join('••••') : x), t)
+  const esconde = mascaraValores(ocultos)
   ocultosDoProcesso.set(p.id, esconde)
   return esconde
 }

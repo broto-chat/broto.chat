@@ -280,7 +280,7 @@ export class Zeladoria {
               this.d.recebe({
                 workspaceId: ws.id,
                 agenteId: podeCutucar.id,
-                tipo: 'tarefa',
+                tipo: 'task',
                 chave: `zeladoria:${achado.id}:${t0}`,
                 tarefaId: t.id,
                 conversaId: t.conversaId,
@@ -407,7 +407,7 @@ export class Zeladoria {
                 this.d.recebe({
                   workspaceId: ws.id,
                   agenteId: agente.id,
-                  tipo: 'rotina',
+                  tipo: 'routine',
                   chave: `zeladoria:${achado.id}:${t0}`,
                   texto: recadoCopia(c),
                   titulo: `Housekeeping: ${c.pasta}`.slice(0, 80),
@@ -641,7 +641,7 @@ export class Zeladoria {
     this.d.recebe({
       workspaceId: a.workspaceId,
       agenteId: zelador.id,
-      tipo: 'rotina',
+      tipo: 'routine',
       chave: `zeladoria:${a.id}:pergunta:${this.agora}`,
       conversaId: conversa.id,
       pessoaId: pessoa,
@@ -686,7 +686,7 @@ export function aplicaDecisao(
       d.recebe({
         workspaceId: a.workspaceId,
         agenteId: agente.id,
-        tipo: a.tipo === 'pending_copy' ? 'rotina' : 'tarefa',
+        tipo: a.tipo === 'pending_copy' ? 'routine' : 'task',
         chave: `zeladoria:${a.id}:continuar:${t0}`,
         tarefaId: a.tipo === 'pending_copy' ? null : (tarefa?.id ?? null),
         conversaId: a.tipo === 'pending_copy' ? null : (tarefa?.conversaId ?? null),

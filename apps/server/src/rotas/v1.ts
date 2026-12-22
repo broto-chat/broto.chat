@@ -75,7 +75,7 @@ export function rotas({ app, db, avisa, motor, ipDe, porTokenIp }: Contexto) {
       motor.recebe({
         workspaceId: i.workspaceId,
         agenteId: a.id,
-        tipo: 'mensagem',
+        tipo: 'message',
         chave: `integracao:${m.id}:${a.id}`,
         conversaId: canal.id,
         ...(b.threadId ? { threadId: b.threadId } : {}),

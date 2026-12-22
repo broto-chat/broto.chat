@@ -286,7 +286,7 @@ export function criaExecucao(
     tarefaId: null,
     rotinaId: null,
     titulo: d.titulo ?? resumoDe(d.pedido),
-    estado: 'na_fila',
+    estado: 'queued',
     passos: [],
     tokensEntrada: 0,
     tokensSaida: 0,

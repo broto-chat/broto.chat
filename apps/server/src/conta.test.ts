@@ -252,7 +252,7 @@ describe('conta, convites e preferências', () => {
     await dona('POST', `/api/w/${ws}/conversations/${conv.id}/messages`, { texto: 'oi' })
     await app.motor.ocioso()
     const ex = (await dona('GET', `/api/w/${ws}/runs`)).dados[0]
-    expect(ex.estado).toBe('falhou')
+    expect(ex.estado).toBe('failed')
     expect(ex.erro).toContain('paused')
     const d = await dona('POST', `/api/w/${ws}/agents/${seiva.id}/duplicate`)
     expect(d.dados.agente.nome).toBe('Seiva 2')

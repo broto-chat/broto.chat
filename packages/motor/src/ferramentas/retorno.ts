@@ -258,7 +258,7 @@ export const ferramentas: Ferramenta[] = [
       if (!titulo || !pedido) throw new Error('say the title and what to do')
       const ativos = ctx.db
         .trabalhosDoAgente(ctx.agente.id, 20)
-        .filter((x) => ['na_fila', 'rodando', 'esperando'].includes(x.estado))
+        .filter((x) => ['queued', 'running', 'waiting'].includes(x.estado))
       if (ativos.length >= MAX_TRABALHOS)
         throw new Error(
           `you already have ${ativos.length} background jobs running; wait for one to finish or stop one with parar_trabalho`,
@@ -321,7 +321,7 @@ export const ferramentas: Ferramenta[] = [
       const x = ctx.db.execucao(texto(a.id).trim())
       if (!x || x.agenteId !== ctx.agente.id || !x.segundoPlano) throw new Error('that job does not exist')
       if (x.id === ctx.execucao.id) throw new Error('to finish this job, just answer with the report')
-      if (['pronta', 'falhou', 'parada'].includes(x.estado))
+      if (['ready', 'failed', 'stopped'].includes(x.estado))
         return `That job has already finished (${x.estado}).`
       if (!ctx.paraTrabalho) throw new Error('cannot stop from here')
       ctx.paraTrabalho(x.id)

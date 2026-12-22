@@ -2,7 +2,7 @@ import type { Id } from './id'
 import type { Passo } from './passo'
 import type { Provedor } from './provedores'
 
-export type EstadoExecucao = 'na_fila' | 'rodando' | 'esperando' | 'pronta' | 'falhou' | 'parada'
+export type EstadoExecucao = 'queued' | 'running' | 'waiting' | 'ready' | 'failed' | 'stopped'
 
 export interface Execucao {
   id: Id
@@ -32,9 +32,9 @@ export interface Execucao {
   atualizadoEm: number
 }
 
-export type TipoEvento = 'mensagem' | 'webhook' | 'rotina' | 'tarefa' | 'continuar' | 'refazer'
+export type TipoEvento = 'message' | 'webhook' | 'routine' | 'task' | 'continue' | 'redo'
 
-export type EstadoEventoEntrada = 'pendente' | 'processando' | 'feito' | 'falhou' | 'descartado'
+export type EstadoEventoEntrada = 'pending' | 'processing' | 'done' | 'failed' | 'discarded'
 
 export interface EventoEntrada {
   id: Id

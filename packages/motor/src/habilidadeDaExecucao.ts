@@ -63,7 +63,7 @@ export function habilidadeDaExecucao(
   acha: (nome: string) => FerramentaDaHabilidade | undefined,
   idsDasChamadasAprovadas: ReadonlySet<string> = new Set(),
 ): HabilidadeDaExecucao {
-  if (e.estado !== 'pronta') throw new ErroHabilidade('Only a successfully completed run becomes a skill.')
+  if (e.estado !== 'ready') throw new ErroHabilidade('Only a successfully completed run becomes a skill.')
   const erros = new Set<string>()
   for (const t of historico)
     if (t.papel === 'ferramenta') for (const r of t.resultados) if (r.erro) erros.add(r.chamadaId)

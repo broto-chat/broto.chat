@@ -50,7 +50,7 @@ export function Rotinas() {
           {r.aviso && <span className="item-sub aviso-rotina">{fraseDoAviso(r.aviso)}</span>}
         </span>
         <span className="rotina-selo">
-          {r.ultimoEstado === 'falhou' && (
+          {r.ultimoEstado === 'failed' && (
             <Etiqueta papel="erro" icone="aviso">
               {t('work.routines.failed')}
             </Etiqueta>
@@ -210,9 +210,9 @@ function DetalheRotina({ rotina: r, fecha }: { rotina: RotinaD; fecha: () => voi
           {vezes.map((e) => (
             <li key={e.id}>
               <Icone
-                nome={e.estado === 'pronta' ? 'feito' : e.estado === 'falhou' ? 'falhou' : 'relogio'}
+                nome={e.estado === 'ready' ? 'done' : e.estado === 'failed' ? 'failed' : 'relogio'}
                 tamanho={14}
-                className={`papel-texto-${e.estado === 'falhou' ? 'erro' : e.estado === 'pronta' ? 'pronto' : 'neutro'}`}
+                className={`papel-texto-${e.estado === 'failed' ? 'erro' : e.estado === 'ready' ? 'pronto' : 'neutro'}`}
               />
               <span className="item-textos">
                 <span className="item-nome">
@@ -220,7 +220,7 @@ function DetalheRotina({ rotina: r, fecha }: { rotina: RotinaD; fecha: () => voi
                 </span>
                 <span className="item-sub">
                   {e.erro ??
-                    (e.estado === 'pronta'
+                    (e.estado === 'ready'
                       ? t(
                           e.passos.length === 1
                             ? 'work.routines.runSummary.one'
@@ -298,7 +298,7 @@ function SemanaRotinas({ rotinas, fuso }: { rotinas: RotinaD[]; fuso: string }) 
             ) : (
               doDia.map((v) => {
                 const a = agentes.find((x) => x.id === v.r.agenteId)
-                const falhou = v.feita && v.r.ultimoEstado === 'falhou'
+                const falhou = v.feita && v.r.ultimoEstado === 'failed'
                 return (
                   <div
                     key={`${v.r.id}-${v.em}`}

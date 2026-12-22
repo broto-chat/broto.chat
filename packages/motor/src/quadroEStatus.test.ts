@@ -237,7 +237,7 @@ describe('falar só quando muda', () => {
       motor.recebe({
         workspaceId: w.id,
         agenteId: agente.id,
-        tipo: 'mensagem',
+        tipo: 'message',
         chave: `mensagem:${m.id}`,
         conversaId: conversa.id,
         pessoaId: p.id,

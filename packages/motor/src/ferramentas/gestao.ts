@@ -541,7 +541,7 @@ export const ferramentas: Ferramenta[] = [
         ctx.recebe({
           workspaceId: ctx.agente.workspaceId,
           agenteId: alvo.id,
-          tipo: 'tarefa',
+          tipo: 'task',
           chave: `tarefa:${t.id}`,
           tarefaId: t.id,
           conversaId,

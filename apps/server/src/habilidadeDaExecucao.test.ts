@@ -49,11 +49,11 @@ test('salvar execução como habilidade: entra como proposta, sem argumentos nem
   const rota = `/api/w/${ws}/runs/${ex.id}/skill`
 
   // execução que não terminou bem não vira habilidade
-  banco.atualizaExecucao(ex.id, { estado: 'falhou', erro: 'x' })
+  banco.atualizaExecucao(ex.id, { estado: 'failed', erro: 'x' })
   expect((await pede('POST', rota, { nome: 'resumo' })).status).toBe(400)
 
   banco.atualizaExecucao(ex.id, {
-    estado: 'pronta',
+    estado: 'ready',
     historico: [
       { papel: 'usuario', texto: 'resumir' },
       {

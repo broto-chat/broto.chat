@@ -452,7 +452,7 @@ export function rotas({
         }
       })
     const agora = db
-      .execucoes(ws.id, { estados: ['rodando', 'esperando', 'na_fila'], limite: 50 })
+      .execucoes(ws.id, { estados: ['running', 'waiting', 'queued'], limite: 50 })
       .filter((e) => todos || e.pessoaId === p.id)
       .map((e) => ({
         id: e.id,

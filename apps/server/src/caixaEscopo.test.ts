@@ -73,7 +73,7 @@ test('caixa de B não mostra entrega, revisão nem wiki de agente e setor que B 
 
   const ex = banco.criaExecucao({ workspaceId: ws, agenteId: agente.id, pedido: 'p', titulo: 't' })
   // falha sem conversa (rotina, tarefa): o erro pode trazer dado do setor
-  banco.atualizaExecucao(ex.id, { estado: 'falhou', erro: 'FALHA-SECRETA' })
+  banco.atualizaExecucao(ex.id, { estado: 'failed', erro: 'FALHA-SECRETA' })
   banco.criaEntrega({
     workspaceId: ws,
     agenteId: agente.id,

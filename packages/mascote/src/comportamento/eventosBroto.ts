@@ -39,10 +39,10 @@ export function criarEventos(deps: DepsEventos) {
     if (exec.size > 1000) exec.clear()
     exec.set(e.id, agoraMem)
     if (e.conversaId && falhas > (antes?.falhas ?? 0)) falhouEm.set(e.conversaId, agora())
-    const vistaPelaPrimeiraVezJaAdiante = !antes && e.estado !== 'na_fila' && e.estado !== 'rodando'
+    const vistaPelaPrimeiraVezJaAdiante = !antes && e.estado !== 'queued' && e.estado !== 'running'
     if (vistaPelaPrimeiraVezJaAdiante) return
     if (antes && antes.estado === e.estado) {
-      if (e.estado === 'rodando') {
+      if (e.estado === 'running') {
         if (falhas > antes.falhas) deps.reage(e.agenteId, 'ops')
         else if (Math.floor(agoraMem.passos / PASSOS_LISTA) > Math.floor(antes.passos / PASSOS_LISTA))
           deps.reage(e.agenteId, 'confere-lista')
@@ -50,14 +50,14 @@ export function criarEventos(deps: DepsEventos) {
       return
     }
     switch (e.estado) {
-      case 'rodando':
-        if (!antes || antes.estado === 'na_fila')
+      case 'running':
+        if (!antes || antes.estado === 'queued')
           deps.reage(e.agenteId, e.pedido.length > PEDIDO_LONGO ? 'respira-fundo' : 'pensa-rapido')
         break
-      case 'esperando':
+      case 'waiting':
         deps.reage(e.agenteId, 'espera-resposta')
         break
-      case 'pronta': {
+      case 'ready': {
         const t = e.conversaId ? falhouEm.get(e.conversaId) : undefined
         const recuperou = falhas > 0 || (t !== undefined && agora() - t < JANELA_ALIVIO_MS)
         deps.reage(
@@ -66,11 +66,11 @@ export function criarEventos(deps: DepsEventos) {
         )
         break
       }
-      case 'falhou':
+      case 'failed':
         if (e.conversaId) falhouEm.set(e.conversaId, agora())
         deps.reage(e.agenteId, 'murcha')
         break
-      case 'parada':
+      case 'stopped':
         deps.reage(e.agenteId, 'suspira')
         break
     }

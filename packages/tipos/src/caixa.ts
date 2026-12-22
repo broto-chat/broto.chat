@@ -282,7 +282,7 @@ export function montaCaixa(d: DadosCaixa): ItemCaixa[] {
   }
 
   for (const e of d.execucoes) {
-    if (e.estado !== 'falhou' || e.atualizadoEm < d.desde) continue
+    if (e.estado !== 'failed' || e.atualizadoEm < d.desde) continue
     itens.push({
       chave: `fl:${e.id}`,
       tipo: 'falha',

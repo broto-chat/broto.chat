@@ -13,7 +13,7 @@ const CHAVE = `sk-${'x'.repeat(40)}`
 const CARTAO = '4111 1111 1111 1111'
 const JWT = `eyJ${'a'.repeat(12)}.${'b'.repeat(12)}.${'c'.repeat(12)}`
 
-const exec = (estado: 'pronta' | 'falhou' | 'parada' | 'rodando' | 'esperando' = 'pronta') => ({
+const exec = (estado: 'ready' | 'failed' | 'stopped' | 'running' | 'waiting' = 'ready') => ({
   id: 'e1',
   estado,
   titulo: 'Resumo semanal',
@@ -66,7 +66,7 @@ const historico = (
 describe('habilidade a partir de uma execução (#590)', () => {
   test('só execução pronta vira habilidade', () => {
     const h = historico([{ id: 'c1', nome: 'ler_planilha', argumentos: { nome: 'vendas' } }])
-    for (const estado of ['falhou', 'parada', 'rodando', 'esperando'] as const)
+    for (const estado of ['failed', 'stopped', 'running', 'waiting'] as const)
       expect(() => habilidadeDaExecucao(exec(estado), h, acha)).toThrow(ErroHabilidade)
     const r = habilidadeDaExecucao(exec(), h, acha)
     expect(r.passos).toEqual([

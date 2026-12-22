@@ -137,7 +137,7 @@ export function semeiaTrabalho({
     ultima?: number,
   ) => {
     const r = criaRotina({ agenteId: a.id, nome, quando, instrucao, conversaId, criadoEm: t0 - 20 * DIA })
-    if (ultima) Object.assign(r, { ultimaEm: t0 - ultima, ultimoEstado: 'pronta' })
+    if (ultima) Object.assign(r, { ultimaEm: t0 - ultima, ultimoEstado: 'ready' })
     return r
   }
   rt(
@@ -184,7 +184,7 @@ export function semeiaTrabalho({
     instrucao: 'Read the contact that came in from the website form and prepare a reply.',
     conversaId: lancamento.id,
     ultimaEm: t0 - 5 * HORA,
-    ultimoEstado: 'pronta',
+    ultimoEstado: 'ready',
   })
   criaRotina({
     agenteId: seiva.id,
@@ -203,7 +203,7 @@ export function semeiaTrabalho({
     tarefaId: quadro.id,
     criadoEm: t0 - 24 * MIN,
   })
-  eTeo.estado = 'rodando'
+  eTeo.estado = 'running'
   eTeo.passos = [
     { texto: 'I read Trabalho.tsx and the board style', estado: 'feito', em: t0 - 23 * MIN },
     { texto: 'I wrote the drag with the native API', estado: 'feito', em: t0 - 15 * MIN },
@@ -220,7 +220,7 @@ export function semeiaTrabalho({
     conversaId: dAna.id,
     criadoEm: t0 - 11 * MIN,
   })
-  eAna.estado = 'esperando'
+  eAna.estado = 'waiting'
   eAna.passos = [
     { texto: 'I found the API documentation', estado: 'feito', em: t0 - 11 * MIN },
     { texto: 'Call api.nimbo.dev/v1/planos', estado: 'esperando', em: t0 - 10 * MIN },
@@ -313,7 +313,7 @@ export function semeiaTrabalho({
         continuacoes.delete(eAna.id)
         const aprovada = apAna.estado === 'approved'
         salva(eAna, {
-          estado: 'rodando',
+          estado: 'running',
           passos: eAna.passos.map((p) =>
             p.estado === 'esperando' ? { ...p, estado: aprovada ? 'feito' : 'falhou' } : p,
           ),

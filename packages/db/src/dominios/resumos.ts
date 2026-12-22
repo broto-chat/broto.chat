@@ -63,12 +63,12 @@ export class Resumos extends BaseBanco {
   pegaDaFila(dono: string, leaseMs: number): Execucao | null {
     const agora = Date.now()
     const l = this.um(
-      `UPDATE runs SET state = 'rodando', owner = ?, lease_until = ?, updated_at = ?
+      `UPDATE runs SET state = 'running', owner = ?, lease_until = ?, updated_at = ?
        WHERE id = (
-         SELECT e.id FROM runs e WHERE e.state = 'na_fila' AND (e.retry_at IS NULL OR e.retry_at <= ?)
-           AND NOT EXISTS (SELECT 1 FROM runs o WHERE o.agent_id = e.agent_id AND o.state = 'rodando')
+         SELECT e.id FROM runs e WHERE e.state = 'queued' AND (e.retry_at IS NULL OR e.retry_at <= ?)
+           AND NOT EXISTS (SELECT 1 FROM runs o WHERE o.agent_id = e.agent_id AND o.state = 'running')
          ORDER BY ${ORDEM_DA_FILA} LIMIT 1
-       ) AND state = 'na_fila'
+       ) AND state = 'queued'
        RETURNING *`,
       dono,
       agora + leaseMs,
@@ -93,7 +93,7 @@ export class Resumos extends BaseBanco {
   agentesOcupados(): Set<Id> {
     return new Set(
       this.todos(
-        "SELECT DISTINCT agent_id FROM runs WHERE state IN ('na_fila', 'rodando') AND background = 0",
+        "SELECT DISTINCT agent_id FROM runs WHERE state IN ('queued', 'running') AND background = 0",
       ).map((l) => String(l.agent_id)),
     )
   }
@@ -101,7 +101,7 @@ export class Resumos extends BaseBanco {
   renovaLeases(dono: string, ids: Id[], leaseMs: number) {
     if (!ids.length) return
     this.roda(
-      `UPDATE runs SET lease_until = ? WHERE owner = ? AND state = 'rodando' AND id IN (${ids.map(() => '?').join(',')})`,
+      `UPDATE runs SET lease_until = ? WHERE owner = ? AND state = 'running' AND id IN (${ids.map(() => '?').join(',')})`,
       Date.now() + leaseMs,
       dono,
       ...ids,
@@ -110,7 +110,7 @@ export class Resumos extends BaseBanco {
 
   execucoesSemDono(t = Date.now()): Execucao[] {
     return this.todos(
-      `SELECT * FROM runs WHERE state = 'rodando' AND (lease_until IS NULL OR lease_until < ?)`,
+      `SELECT * FROM runs WHERE state = 'running' AND (lease_until IS NULL OR lease_until < ?)`,
       t,
     ).map(paraExecucao)
   }
@@ -119,7 +119,7 @@ export class Resumos extends BaseBanco {
     let n = 0
     for (const id of ids)
       n += this.roda(
-        `UPDATE runs SET state = 'na_fila', owner = NULL, lease_until = NULL WHERE id = ? AND state = 'rodando'`,
+        `UPDATE runs SET state = 'queued', owner = NULL, lease_until = NULL WHERE id = ? AND state = 'running'`,
         id,
       ).changes
     return n
@@ -127,7 +127,7 @@ export class Resumos extends BaseBanco {
 
   recuperaExecucoes(t = Date.now()) {
     return this.roda(
-      `UPDATE runs SET state = 'na_fila', owner = NULL WHERE state = 'rodando' AND (lease_until IS NULL OR lease_until < ?)`,
+      `UPDATE runs SET state = 'queued', owner = NULL WHERE state = 'running' AND (lease_until IS NULL OR lease_until < ?)`,
       t,
     ).changes
   }

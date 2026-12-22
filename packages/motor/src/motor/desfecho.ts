@@ -169,9 +169,9 @@ export abstract class MotorDesfecho extends MotorControle {
     if (!eventos.length) return false
     return !eventos.some(
       (ev) =>
-        (ev.tipo === 'mensagem' &&
+        (ev.tipo === 'message' &&
           (!ev.chave || ev.chave.startsWith('mensagem:') || ev.chave.startsWith('decisao:'))) ||
-        ev.tipo === 'refazer',
+        ev.tipo === 'redo',
     )
   }
 
@@ -232,7 +232,7 @@ export abstract class MotorDesfecho extends MotorControle {
     const eventos = this.db.eventosDaExecucao(e.id)
     const daPessoa = eventos.some(
       (ev) =>
-        ev.tipo === 'mensagem' && (ev.chave?.startsWith('mensagem:') || ev.chave?.startsWith('decisao:')),
+        ev.tipo === 'message' && (ev.chave?.startsWith('mensagem:') || ev.chave?.startsWith('decisao:')),
     )
     const passo = (daPessoa ? 0 : Math.max(0, ...eventos.map((ev) => profundidadeDaChave(ev.chave)))) + 1
     if (passo > MAX_CADEIA) {
@@ -259,7 +259,7 @@ export abstract class MotorDesfecho extends MotorControle {
       this.recebe({
         workspaceId: e.workspaceId,
         agenteId: id,
-        tipo: 'mensagem',
+        tipo: 'message',
         chave: `marca:${m.id}:${id}:${passo}`,
         conversaId: conv.id,
         threadId: e.threadId,
@@ -323,7 +323,7 @@ export abstract class MotorDesfecho extends MotorControle {
     )
     if (e.tarefaId) this.segueTarefa(e, agente, texto)
     if (e.rotinaId) {
-      const r = this.db.atualizaRotina(e.rotinaId, { ultimoEstado: 'pronta' })
+      const r = this.db.atualizaRotina(e.rotinaId, { ultimoEstado: 'ready' })
       if (r) this.avisa(e.workspaceId, { tipo: 'rotina', rotina: r })
     }
   }
@@ -348,7 +348,7 @@ export abstract class MotorDesfecho extends MotorControle {
     const emSegundoPlano = this.db
       .trabalhosDoAgente(agente.id, 20)
       .some(
-        (x) => x.id !== e.id && x.tarefaId === t.id && ['na_fila', 'rodando', 'esperando'].includes(x.estado),
+        (x) => x.id !== e.id && x.tarefaId === t.id && ['queued', 'running', 'waiting'].includes(x.estado),
       )
     if (emSegundoPlano && abertos.length) {
       if (t.estado !== 'doing') {
@@ -386,7 +386,7 @@ export abstract class MotorDesfecho extends MotorControle {
       this.recebe({
         workspaceId: e.workspaceId,
         agenteId: agente.id,
-        tipo: 'continuar',
+        tipo: 'continue',
         chave: `continuar:${t.id}:${t.voltas + 1}`,
         conversaId: e.conversaId,
         tarefaId: t.id,
@@ -413,7 +413,7 @@ export abstract class MotorDesfecho extends MotorControle {
     this.recebe({
       workspaceId: e.workspaceId,
       agenteId: agente.id,
-      tipo: 'continuar',
+      tipo: 'continue',
       chave: `continuar:${t.id}:${t.voltas + 1}`,
       conversaId: e.conversaId,
       tarefaId: t.id,

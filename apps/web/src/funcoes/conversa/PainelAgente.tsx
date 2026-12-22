@@ -73,7 +73,7 @@ export function PainelAgente({ agenteId }: { agenteId: string }) {
       aviso: (a) =>
         (a.tipo === 'rotina' && a.rotina.agenteId === agenteId) ||
         (a.tipo === 'memoria' && a.memoria.agenteId === agenteId) ||
-        (a.tipo === 'execucao' && a.execucao.agenteId === agenteId && a.execucao.estado === 'pronta'),
+        (a.tipo === 'execucao' && a.execucao.agenteId === agenteId && a.execucao.estado === 'ready'),
     },
   )
 
@@ -146,11 +146,9 @@ export function PainelAgente({ agenteId }: { agenteId: string }) {
                         onClick={() => setDetalhe(e.id)}
                       >
                         <Icone
-                          nome={
-                            e.estado === 'pronta' ? 'feito' : e.estado === 'falhou' ? 'falhou' : 'relogio'
-                          }
+                          nome={e.estado === 'ready' ? 'done' : e.estado === 'failed' ? 'failed' : 'relogio'}
                           tamanho={15}
-                          className={`papel-texto-${e.estado === 'falhou' ? 'erro' : e.estado === 'esperando' ? 'atencao' : 'neutro'}`}
+                          className={`papel-texto-${e.estado === 'failed' ? 'erro' : e.estado === 'waiting' ? 'atencao' : 'neutro'}`}
                         />
                         <span className="painel-recente-titulo">{e.titulo}</span>
                         <span className="discreto pequeno">{quando(e.atualizadoEm)}</span>

@@ -89,11 +89,11 @@ export async function roda(e: Execucao) {
   if (!a || paradas.has(e.id)) return
   if (a.pausado) {
     const erro = `${a.nome} is paused. Turn them back on in their profile to continue.`
-    salva(e, { estado: 'falhou', erro })
+    salva(e, { estado: 'failed', erro })
     posta(e, a, '', [{ tipo: 'erro', texto: erro }])
     return
   }
-  salva(e, { estado: 'rodando' })
+  salva(e, { estado: 'running' })
   marcaDelegacaoDemo(e, 'working')
   defineEstado(a, 'pensando', e.titulo)
   await espera(900 + Math.random() * 600)
@@ -173,7 +173,7 @@ export async function roda(e: Execucao) {
     marcaDelegacaoDemo(e, 'needs_info')
     avisa({ tipo: 'aprovacao', aprovacao: ap })
     salva(e, {
-      estado: 'esperando',
+      estado: 'waiting',
       passos: [...e.passos, { texto: ap.titulo, estado: 'esperando', em: agora() }],
     })
     posta(e, a, plano.textoAntes ?? 'I need your OK to continue.', [
@@ -186,7 +186,7 @@ export async function roda(e: Execucao) {
     continuacoes.delete(e.id)
     if (paradas.has(e.id)) return
     salva(e, {
-      estado: 'rodando',
+      estado: 'running',
       passos: e.passos.map((x) =>
         x.estado === 'esperando' ? { ...x, estado: decisao === 'approved' ? 'feito' : 'falhou' } : x,
       ),
@@ -218,7 +218,7 @@ export function termina(e: Execucao, a: Agente, texto: string, partes: Parte[]) 
       ]
     : partes
   posta(e, a, texto, comPassos)
-  salva(e, { estado: 'pronta', tokensEntrada: entrada, tokensSaida: saida })
+  salva(e, { estado: 'ready', tokensEntrada: entrada, tokensSaida: saida })
   defineEstado(a, 'respondeu')
   fechaDelegacaoDemo(e, 'completed', texto)
   if (e.tarefaId) {
@@ -231,7 +231,7 @@ export function termina(e: Execucao, a: Agente, texto: string, partes: Parte[]) 
   if (e.rotinaId) {
     const r = rotinas.find((x) => x.id === e.rotinaId)
     if (r) {
-      r.ultimoEstado = 'pronta'
+      r.ultimoEstado = 'ready'
       avisa({ tipo: 'rotina', rotina: r })
     }
   }
@@ -291,7 +291,7 @@ async function delegaDemo(e: Execucao, de: Agente, para: Agente, pedido: string)
   delegacoes.unshift(d)
   avisa({ tipo: 'delegacao', delegacao: d })
   salva(e, {
-    estado: 'esperando',
+    estado: 'waiting',
     passos: [...e.passos, { texto: `Ask ${para.nome}`, estado: 'esperando', em: agora() }],
   })
   posta(e, de, `I will ask ${para.nome}, who handles this, and continue with the answer.`, [
@@ -314,7 +314,7 @@ async function delegaDemo(e: Execucao, de: Agente, para: Agente, pedido: string)
   esperasDelegacao.delete(d.id)
   if (paradas.has(e.id)) return
   salva(e, {
-    estado: 'rodando',
+    estado: 'running',
     passos: e.passos.map((p) =>
       p.estado === 'esperando' ? { ...p, estado: fim.estado === 'completed' ? 'feito' : 'falhou' } : p,
     ),

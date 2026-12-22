@@ -196,7 +196,7 @@ describe('equipe e governança', () => {
     })
     const e = banco.criaExecucao({ workspaceId: ws, agenteId: caro.id, pedido: 'x' })
     expect(e.pessoaId).toBe(caioId)
-    banco.atualizaExecucao(e.id, { estado: 'pronta', tokens: { entrada: 1_000_000, saida: 0 } })
+    banco.atualizaExecucao(e.id, { estado: 'ready', tokens: { entrada: 1_000_000, saida: 0 } })
     expect(app.motor.gastoDaPessoa(w, caioId)).toBeCloseTo(4)
     banco.atualizaWorkspace(ws, { ajustes: { limites: { ...LIMITES_PADRAO, padrao: 3 } } })
     const w2 = banco.workspace(ws)

@@ -110,7 +110,7 @@ export function semeiaConversas({ ana, bia, max, rui, seiva, t0, teo }: ReturnTy
     a: Agente,
     titulo: string,
     atras: number,
-    estado: Execucao['estado'] = 'pronta',
+    estado: Execucao['estado'] = 'ready',
     conversaId: string | null = null,
   ) => {
     const e = criaExecucao({ agenteId: a.id, pedido: titulo, titulo, conversaId, criadoEm: t0 - atras })
@@ -123,8 +123,8 @@ export function semeiaConversas({ ana, bia, max, rui, seiva, t0, teo }: ReturnTy
           ? (a.responsavelId ?? eu.id)
           : (['p-enrick', 'p-marina', 'p-caio', 'p-julia'][Math.floor(Math.random() * 4)] ?? eu.id),
       atualizadoEm: t0 - atras + 40_000,
-      passos: [{ texto: 'Done', estado: estado === 'falhou' ? 'falhou' : 'feito', em: t0 - atras }],
-      ...(estado === 'falhou' ? { erro: 'Ollama did not respond in 60 s.' } : {}),
+      passos: [{ texto: 'Done', estado: estado === 'failed' ? 'failed' : 'done', em: t0 - atras }],
+      ...(estado === 'failed' ? { erro: 'Ollama did not respond in 60 s.' } : {}),
     })
     return e
   }
@@ -145,7 +145,7 @@ export function semeiaConversas({ ana, bia, max, rui, seiva, t0, teo }: ReturnTy
           a,
           tarefasDia[i]?.[(d * 3 + k) % (tarefasDia[i]?.length ?? 1)] ?? 'Request',
           d * DIA + (k + 1) * 2 * HORA + i * 7 * MIN,
-          a === rui && d === 3 ? 'falhou' : 'pronta',
+          a === rui && d === 3 ? 'failed' : 'ready',
         )
       }
     }

@@ -120,7 +120,7 @@ export function Casca({ caminho }: { caminho: string }) {
   const comLista = pagina !== 'ajustes' && pagina !== 'equipe'
 
   const pendentes = pede
-  const rodando = Object.values(execucoes).some((x) => x.estado === 'rodando' || x.estado === 'na_fila')
+  const rodando = Object.values(execucoes).some((x) => x.estado === 'running' || x.estado === 'queued')
   const hora = new Date().getHours()
   const estadoTime = pendentes
     ? 'esperando'

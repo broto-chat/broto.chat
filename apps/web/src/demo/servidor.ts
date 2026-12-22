@@ -161,7 +161,7 @@ export function disparaRotina(r: Rotina, manual = false) {
     filas.set(
       a.id,
       (filas.get(a.id) ?? Promise.resolve()).then(async () => {
-        salva(e, { estado: 'rodando' })
+        salva(e, { estado: 'running' })
         defineEstado(a, 'pensando', r.nome)
         await espera(1200)
         if (!(await anda(e, a, ["Read Caio's messages in #general"]))) return
@@ -171,7 +171,7 @@ export function disparaRotina(r: Rotina, manual = false) {
           'I am back, as agreed: Caio has not answered about the contract yet. Want me to send him a reminder in #general?',
           [],
         )
-        r.ultimoEstado = 'pronta'
+        r.ultimoEstado = 'ready'
         avisa({ tipo: 'rotina', rotina: r })
       }),
     )
@@ -256,9 +256,9 @@ export function conta() {
 }
 
 export function para(e: Execucao) {
-  if (['pronta', 'falhou', 'parada'].includes(e.estado)) return e
+  if (['ready', 'failed', 'stopped'].includes(e.estado)) return e
   paradas.add(e.id)
-  salva(e, { estado: 'parada' })
+  salva(e, { estado: 'stopped' })
   fechaDelegacaoDemo(e, 'canceled', 'a person stopped the work')
   for (const ap of aprovacoes) {
     if (ap.execucaoId === e.id && ap.estado === 'pending') {

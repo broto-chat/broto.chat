@@ -34,15 +34,15 @@ describe('painel de operação', () => {
       capacidade: 16,
       agentes: [ag('a', 'Ana'), ag('b', 'Bia'), ag('c', 'Caio')],
       ativas: [
-        ex('r1', 'b', 'rodando'),
-        ex('f-rotina', 'a', 'na_fila', { rotinaId: 'r', criadoEm: 10 }),
-        ex('f-conversa', 'b', 'na_fila', { conversaId: 'c', criadoEm: 20 }),
-        ex('e1', 'c', 'esperando'),
+        ex('r1', 'b', 'running'),
+        ex('f-rotina', 'a', 'queued', { rotinaId: 'r', criadoEm: 10 }),
+        ex('f-conversa', 'b', 'queued', { conversaId: 'c', criadoEm: 20 }),
+        ex('e1', 'c', 'waiting'),
       ],
       terminadas: [
-        ex('ok1', 'a', 'pronta', { criadoEm: 0, atualizadoEm: 120_000 }),
-        ex('ok2', 'a', 'pronta', { criadoEm: 0, atualizadoEm: 240_000 }),
-        ex('x', 'a', 'falhou'),
+        ex('ok1', 'a', 'ready', { criadoEm: 0, atualizadoEm: 120_000 }),
+        ex('ok2', 'a', 'ready', { criadoEm: 0, atualizadoEm: 240_000 }),
+        ex('x', 'a', 'failed'),
       ],
       verificacoes: [
         { criadoEm: 5, dados: { repositorio: 'time/app', ok: true } },

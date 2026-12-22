@@ -205,7 +205,7 @@ export function rotas(p: Pedido): Resposta | undefined {
           }
         })
         const ativas = execucoes
-          .filter((e) => ['rodando', 'esperando', 'na_fila'].includes(e.estado))
+          .filter((e) => ['running', 'waiting', 'queued'].includes(e.estado))
           .slice(0, 50)
           .map((e) => ({
             id: e.id,

@@ -3,9 +3,9 @@ import type { Contexto } from '../http/contexto'
 import { corpo, doWs, ErroPedido } from '../http/pedido'
 
 export function rotas({ w, db, avisa, motor, doEscopo, exige }: Contexto) {
-  w.get('/tarefas', (c) => c.json(doEscopo(c, db.tarefas(c.get('workspace').id), (t) => t.agenteId)))
+  w.get('/tasks', (c) => c.json(doEscopo(c, db.tarefas(c.get('workspace').id), (t) => t.agenteId)))
 
-  w.post('/tarefas', async (c) => {
+  w.post('/tasks', async (c) => {
     const ws = c.get('workspace')
     exige(c, 'rotinas.criar')
     const b = await corpo(
@@ -24,7 +24,7 @@ export function rotas({ w, db, avisa, motor, doEscopo, exige }: Contexto) {
     return c.json(t, 201)
   })
 
-  w.patch('/tarefas/:id', async (c) => {
+  w.patch('/tasks/:id', async (c) => {
     const ws = c.get('workspace')
     const t = doWs(db.tarefa(c.req.param('id')), ws)
     const b = await corpo(
@@ -46,7 +46,7 @@ export function rotas({ w, db, avisa, motor, doEscopo, exige }: Contexto) {
     return c.json(nova)
   })
 
-  w.post('/tarefas/:id/comentarios', async (c) => {
+  w.post('/tasks/:id/comments', async (c) => {
     const ws = c.get('workspace')
     const t = doWs(db.tarefa(c.req.param('id')), ws)
     const b = await corpo(c, z.object({ texto: z.string().trim().min(1).max(5000) }))
@@ -55,7 +55,7 @@ export function rotas({ w, db, avisa, motor, doEscopo, exige }: Contexto) {
     return c.json(nova, 201)
   })
 
-  w.post('/tarefas/arquivar-feitas', (c) => {
+  w.post('/tasks/archive-done', (c) => {
     const ws = c.get('workspace')
     const feitas = db.tarefas(ws.id).filter((x) => x.estado === 'feita' && !x.arquivada)
     for (const t of doEscopo(c, feitas, (x) => x.agenteId)) {
@@ -65,13 +65,13 @@ export function rotas({ w, db, avisa, motor, doEscopo, exige }: Contexto) {
     return c.json({ ok: true })
   })
 
-  w.delete('/tarefas/:id', (c) => {
+  w.delete('/tasks/:id', (c) => {
     const t = doWs(db.tarefa(c.req.param('id')), c.get('workspace'))
     db.apagaTarefa(t.id)
     return c.json({ ok: true })
   })
 
-  w.post('/tarefas/:id/comecar', (c) => {
+  w.post('/tasks/:id/start', (c) => {
     const ws = c.get('workspace')
     const t = doWs(db.tarefa(c.req.param('id')), ws)
     if (!t.agenteId) throw new ErroPedido(400, 'Pick an agent for the task.')

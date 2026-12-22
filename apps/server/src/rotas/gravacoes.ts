@@ -38,7 +38,7 @@ export function rotas({ w, cfg, db, avisa }: Contexto) {
     return g
   }
 
-  w.post('/gravacoes', async (c) => {
+  w.post('/recordings', async (c) => {
     soLocal()
     const ws = c.get('workspace')
     const b = await corpo(c, esquemaGravacao)
@@ -60,12 +60,12 @@ export function rotas({ w, cfg, db, avisa }: Contexto) {
     return c.json(g, 201)
   })
 
-  w.get('/gravacoes/:id', (c) => {
+  w.get('/recordings/:id', (c) => {
     soLocal()
     return c.json(gravacaoDaPessoa(c, c.req.param('id')))
   })
 
-  w.post('/gravacoes/:id/aprovar', async (c) => {
+  w.post('/recordings/:id/approve', async (c) => {
     soLocal()
     const ws = c.get('workspace')
     const g = gravacaoDaPessoa(c, c.req.param('id'))
@@ -97,7 +97,7 @@ export function rotas({ w, cfg, db, avisa }: Contexto) {
     return c.json(h, 201)
   })
 
-  w.delete('/gravacoes/:id', (c) => {
+  w.delete('/recordings/:id', (c) => {
     soLocal()
     const ws = c.get('workspace')
     const g = gravacaoDaPessoa(c, c.req.param('id'))

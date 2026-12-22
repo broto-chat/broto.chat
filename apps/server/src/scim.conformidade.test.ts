@@ -56,7 +56,7 @@ const conta = (email: string) => {
 /** um workspace com SCIM ligado e o token na mão */
 async function sobe(email: string, dominio: string) {
   const dona = conta(email)
-  const ws = (await dona('POST', '/api/conta/cadastro', { nome: 'Dona', email, senha: 'senha-bem-longa-1' }))
+  const ws = (await dona('POST', '/api/account/signup', { nome: 'Dona', email, senha: 'senha-bem-longa-1' }))
     .dados.workspaces[0].id as string
   const token = (await dona('POST', `/api/w/${ws}/scim/token`)).dados.token as string
   const sso = (await dona('GET', `/api/w/${ws}`)).dados.workspace.ajustes.sso
@@ -134,7 +134,7 @@ describe('SCIM: criação e validação', () => {
   test('a pessoa criada pelo provedor não tem senha que funcione', async () => {
     const s = await sobe('dona5@a.com', 'a.com')
     await s.scim('POST', '/Users', { userName: 'semsenha@a.com' })
-    const r = await app.app.request('/api/conta/entrar', {
+    const r = await app.app.request('/api/account/sign-in', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ email: 'semsenha@a.com', senha: '' }),
@@ -325,7 +325,7 @@ describe('SCIM: conta que já existe no servidor (#709)', () => {
   test('sem domínio provado, POST /Users não puxa a conta de outro lugar e o filtro não a revela', async () => {
     const s = await sobe('dona-709@a.com', 'a.com')
     const vitima = conta('vitima-709@a.com')
-    await vitima('POST', '/api/conta/cadastro', {
+    await vitima('POST', '/api/account/signup', {
       nome: 'Vítima',
       email: 'vitima-709@a.com',
       senha: 'senha-bem-longa-1',
@@ -347,7 +347,7 @@ describe('SCIM: conta que já existe no servidor (#709)', () => {
     banco.provaDominioSso(outro.ws, 'b.com')
     const s = await sobe('dona-709c@c.com', 'b.com')
     const v = conta('v709@b.com')
-    await v('POST', '/api/conta/cadastro', { nome: 'V', email: 'v709@b.com', senha: 'senha-bem-longa-1' })
+    await v('POST', '/api/account/signup', { nome: 'V', email: 'v709@b.com', senha: 'senha-bem-longa-1' })
     expect((await s.scim('POST', '/Users', { userName: 'v709@b.com' })).status).toBe(403)
   })
 })

@@ -17,7 +17,7 @@ Walkthrough (automated in `scripts/rebuild-mac.sh`) to replace the installed app
 ## After the swap
 
 1. `/api/health` answers 200, with the expected commit in `build.commit` and the `publico` field.
-2. `/api/mcp/ponte` answers something other than 404 (401 or 405 are right).
+2. `/api/mcp/bridge` answers something other than 404 (401 or 405 are right).
 3. Server and notch are running.
 4. Note whether macOS asked for Keychain access. The expectation is that it asks for nothing new. Watch the screen during startup and write "yes" or "no" in the table; without direct observation, write "not observed".
 5. If the server did not come up, put back the app kept as rollback and open it again.

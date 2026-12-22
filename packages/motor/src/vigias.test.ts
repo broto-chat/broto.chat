@@ -183,8 +183,8 @@ describe('voltar_quando: link', () => {
   test('cria um link único que acorda o agente com o corpo; repetir acorda a cada entrega', async () => {
     const c = cena()
     const r = await chama('voltar_quando', c.ctx, { tipo: 'link', motivo: 'conferir o pagamento' })
-    const token = /\/api\/gancho\/([\w-]+)/.exec(r)?.[1]
-    expect(r).toContain('https://broto.exemplo.com/api/gancho/')
+    const token = /\/api\/hook\/([\w-]+)/.exec(r)?.[1]
+    expect(r).toContain('https://broto.exemplo.com/api/hook/')
     const v = c.db.vigiaDoToken(hashDoGancho(token as string))
     expect(v?.tipo).toBe('gancho')
     if (!v) throw new Error('sem vigia')
@@ -196,7 +196,7 @@ describe('voltar_quando: link', () => {
     expect(c.motor.chamaGancho(depois, 'de novo', null)).toBe(false)
 
     const r2 = await chama('voltar_quando', c.ctx, { tipo: 'link', motivo: 'cada build', repetir: true })
-    const v2 = c.db.vigiaDoToken(hashDoGancho(/\/api\/gancho\/([\w-]+)/.exec(r2)?.[1] as string))
+    const v2 = c.db.vigiaDoToken(hashDoGancho(/\/api\/hook\/([\w-]+)/.exec(r2)?.[1] as string))
     if (!v2) throw new Error('sem vigia')
     c.motor.chamaGancho(v2, 'build 1', 'entrega-1')
     c.motor.chamaGancho(c.db.vigia(v2.id) ?? v2, 'build 2', 'entrega-2')

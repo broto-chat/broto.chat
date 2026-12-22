@@ -5,7 +5,7 @@ import type { Contexto } from '../http/contexto'
 import { corpo, doWs, ErroPedido } from '../http/pedido'
 
 export function rotas({ w, db, cifra, avisa, motor, apps, leitor, permissoes, visao, exige }: Contexto) {
-  w.get('/delegacoes', (c) => {
+  w.get('/delegations', (c) => {
     const ws = c.get('workspace')
     const abertas = c.req.query('abertas') === '1'
     const v = visao(c)
@@ -16,7 +16,7 @@ export function rotas({ w, db, cifra, avisa, motor, apps, leitor, permissoes, vi
     )
   })
 
-  w.post('/delegacoes/:id/cancelar', (c) => {
+  w.post('/delegations/:id/cancel', (c) => {
     const ws = c.get('workspace')
     const d = doWs(db.delegacao(c.req.param('id')), ws)
     exige(c, 'agentes.editar')
@@ -30,7 +30,7 @@ export function rotas({ w, db, cifra, avisa, motor, apps, leitor, permissoes, vi
     return c.json(db.delegacao(d.id))
   })
 
-  w.get('/aprovacoes', (c) => {
+  w.get('/approvals', (c) => {
     const estado = c.req.query('estado') as Aprovacao['estado'] | undefined
     const v = visao(c)
     const l = leitor(c)
@@ -42,7 +42,7 @@ export function rotas({ w, db, cifra, avisa, motor, apps, leitor, permissoes, vi
     )
   })
 
-  w.post('/aprovacoes/:id', async (c) => {
+  w.post('/approvals/:id', async (c) => {
     const ws = c.get('workspace')
     const ap = doWs(db.aprovacao(c.req.param('id')), ws)
     const dono = db.agente(ap.agenteId)

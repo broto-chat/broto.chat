@@ -29,7 +29,7 @@ export function rotas({ w, db, exige, voz: vozDoServidor, cifra, log, avisa, car
       }
     },
   }
-  w.get('/voz', (c) => c.json(voz.situacaoDe(c, c.get('workspace'))))
+  w.get('/voice', (c) => c.json(voz.situacaoDe(c, c.get('workspace'))))
 
   const esquemaMotorVoz = z.discriminatedUnion('tipo', [
     z.object({ tipo: z.literal('local'), modelo: z.enum(['parakeet-tdt-v3', 'whisper-small']) }),
@@ -49,7 +49,7 @@ export function rotas({ w, db, exige, voz: vozDoServidor, cifra, log, avisa, car
     }),
   ])
 
-  w.put('/voz', async (c) => {
+  w.put('/voice', async (c) => {
     exige(c, 'chaves.ia')
     const antes = c.get('workspace')
     const b = await corpo(
@@ -90,7 +90,7 @@ export function rotas({ w, db, exige, voz: vozDoServidor, cifra, log, avisa, car
     return c.json(voz.situacaoDe(c, ws))
   })
 
-  w.post('/voz/transcreve', async (c) => {
+  w.post('/voice/transcribe', async (c) => {
     const ws = c.get('workspace')
     const tipo = (c.req.header('content-type') ?? '').split(';')[0]?.trim().toLowerCase() ?? ''
     if (!tipo.startsWith('audio/')) throw new ErroPedido(415, 'Send the audio as audio/wav.')
@@ -112,13 +112,13 @@ export function rotas({ w, db, exige, voz: vozDoServidor, cifra, log, avisa, car
     }
   })
 
-  w.get('/voz/dicionario', (c) => c.json(db.dicionarioDaVoz(c.get('workspace').id)))
-  w.post('/voz/dicionario', async (c) => {
+  w.get('/voice/dictionary', (c) => c.json(db.dicionarioDaVoz(c.get('workspace').id)))
+  w.post('/voice/dictionary', async (c) => {
     const b = await corpo(c, z.object({ termo: z.string().trim().min(1).max(80) }))
     db.poeNoDicionario(c.get('workspace').id, b.termo)
     return c.json(db.dicionarioDaVoz(c.get('workspace').id))
   })
-  w.delete('/voz/dicionario/:termo', (c) => {
+  w.delete('/voice/dictionary/:termo', (c) => {
     exige(c, 'workspace.ajustes')
     db.tiraDoDicionario(c.get('workspace').id, decodeURIComponent(c.req.param('termo')))
     return c.json(db.dicionarioDaVoz(c.get('workspace').id))
@@ -131,7 +131,7 @@ export function rotas({ w, db, exige, voz: vozDoServidor, cifra, log, avisa, car
     return id
   }
 
-  w.post('/voz/local/:modelo', (c) => {
+  w.post('/voice/local/:modelo', (c) => {
     exige(c, 'chaves.ia')
     const id = modeloDoPedido(c.req.param('modelo'))
     try {
@@ -142,7 +142,7 @@ export function rotas({ w, db, exige, voz: vozDoServidor, cifra, log, avisa, car
     return c.json(voz.situacaoDe(c, c.get('workspace')), 202)
   })
 
-  w.delete('/voz/local/:modelo', async (c) => {
+  w.delete('/voice/local/:modelo', async (c) => {
     exige(c, 'chaves.ia')
     const ws = c.get('workspace')
     const id = modeloDoPedido(c.req.param('modelo'))
@@ -156,7 +156,7 @@ export function rotas({ w, db, exige, voz: vozDoServidor, cifra, log, avisa, car
     return c.json(voz.situacaoDe(c, ws))
   })
 
-  w.post('/voz/fala', async (c) => {
+  w.post('/voice/speech', async (c) => {
     const b = await corpo(
       c,
       z.object({

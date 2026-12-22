@@ -18,7 +18,7 @@ export function rotas({
   exige,
   conversaVisivel,
 }: Contexto) {
-  w.get('/rotinas', (c) => {
+  w.get('/routines', (c) => {
     const ws = c.get('workspace').id
     return c.json(
       doEscopo(c, db.rotinas(ws), (r) => r.agenteId).map((r) => {
@@ -29,7 +29,7 @@ export function rotas({
     )
   })
 
-  w.post('/rotinas', async (c) => {
+  w.post('/routines', async (c) => {
     const ws = c.get('workspace')
     exige(c, 'rotinas.criar')
     const b = await corpo(
@@ -68,12 +68,12 @@ export function rotas({
     })
     avisa(ws.id, { tipo: 'rotina', rotina: semSegredo(r) })
     return c.json(
-      { ...comDescricao(semSegredo(r)), url: r.token ? `${cfg.PUBLIC_URL}/api/gatilho/${r.token}` : null },
+      { ...comDescricao(semSegredo(r)), url: r.token ? `${cfg.PUBLIC_URL}/api/trigger/${r.token}` : null },
       201,
     )
   })
 
-  w.patch('/rotinas/:id', async (c) => {
+  w.patch('/routines/:id', async (c) => {
     const ws = c.get('workspace')
     const r = doWs(db.rotina(c.req.param('id')), ws)
     const b = await corpo(
@@ -101,7 +101,7 @@ export function rotas({
     return c.json(nova && comDescricao(nova))
   })
 
-  w.post('/rotinas/:id/nova-url', (c) => {
+  w.post('/routines/:id/new-url', (c) => {
     const ws = c.get('workspace')
     const r = doWs(db.rotina(c.req.param('id')), ws)
     if (!visao(c).ve(r.agenteId)) throw new ErroPedido(404, 'Not found.')
@@ -109,17 +109,17 @@ export function rotas({
     const nova = db.trocaTokenDaRotina(r.id, tokenDeGatilho())
     if (!nova) throw new ErroPedido(404, 'Not found.')
     avisa(ws.id, { tipo: 'rotina', rotina: semSegredo(nova) })
-    return c.json({ ...comDescricao(semSegredo(nova)), url: `${cfg.PUBLIC_URL}/api/gatilho/${nova.token}` })
+    return c.json({ ...comDescricao(semSegredo(nova)), url: `${cfg.PUBLIC_URL}/api/trigger/${nova.token}` })
   })
 
-  w.get('/rotinas/:id/execucoes', (c) => {
+  w.get('/routines/:id/runs', (c) => {
     const ws = c.get('workspace')
     const r = doWs(db.rotina(c.req.param('id')), ws)
     if (!visao(c).ve(r.agenteId)) throw new ErroPedido(404, 'Not found.')
     return c.json(db.execucoes(ws.id, { rotinaId: r.id, limite: 30 }).map(leitor(c).execucao))
   })
 
-  w.post('/rotinas/:id/rodar', (c) => {
+  w.post('/routines/:id/run', (c) => {
     const ws = c.get('workspace')
     const r = doWs(db.rotina(c.req.param('id')), ws)
     const d = motor.disparaRotina(r, r.gatilho === 'agenda' ? '' : '(teste manual, sem dados)')
@@ -127,7 +127,7 @@ export function rotas({
     return c.json({ ok: true })
   })
 
-  w.delete('/rotinas/:id', (c) => {
+  w.delete('/routines/:id', (c) => {
     const r = doWs(db.rotina(c.req.param('id')), c.get('workspace'))
     db.apagaRotina(r.id)
     return c.json({ ok: true })

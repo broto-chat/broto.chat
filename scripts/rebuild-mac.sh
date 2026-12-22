@@ -78,7 +78,7 @@ for _ in $(seq 1 24); do r=$(saude); [ -n "$r" ] && break; sleep 10; done
 echo "$r"
 [ -n "$r" ] || { echo "ERROR: server did NOT come up after the swap. Rollback: $ROLLBACK"; exit 1; }
 [ "$(commit_de "$r")" = "$SHA" ] || { echo "ERROR: the running server is not commit $SHA. Rollback: $ROLLBACK"; exit 1; }
-echo "bridge GET: $(curl -s -o /dev/null -w '%{http_code}' "127.0.0.1:$PORTA/api/mcp/ponte") (404 is an error)"
+echo "bridge GET: $(curl -s -o /dev/null -w '%{http_code}' "127.0.0.1:$PORTA/api/mcp/bridge") (404 is an error)"
 pgrep -fl broto-servidor || echo "server NOT running"
 pgrep -fl broto-notch || echo "notch NOT running"
 echo "previous app was ${ANT:-unknown}. Rollback: $ROLLBACK. Database: $BK"

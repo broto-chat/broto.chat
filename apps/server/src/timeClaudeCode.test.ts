@@ -53,7 +53,7 @@ beforeAll(async () => {
     cifra: await criaCifra('c'.repeat(32)),
     buscaGithub: falso,
   })
-  const r = await app.app.request('http://localhost/api/conta/cadastro', {
+  const r = await app.app.request('http://localhost/api/account/signup', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ nome: 'Ana', email: 'ana@cc.test', senha: 'senha-bem-longa-1' }),
@@ -74,7 +74,7 @@ const pede = (caminho: string, corpo: unknown) =>
   })
 
 test('lê só o que é do Claude Code, e o pacote passa pela prévia do time', async () => {
-  const r = await pede('/time/claude-code/github', { url: 'https://github.com/time/app' })
+  const r = await pede('/team/claude-code/github', { url: 'https://github.com/time/app' })
   expect(r.status).toBe(200)
   const { pacote } = (await r.json()) as {
     pacote: { agentes: { nome: string }[]; habilidades: unknown[]; memorias: unknown[] }
@@ -84,7 +84,7 @@ test('lê só o que é do Claude Code, e o pacote passa pela prévia do time', a
   expect(pacote.memorias.length).toBe(1)
   expect(pedidos.some((p) => p.endsWith('/.env') || p.endsWith('/src/index.ts'))).toBe(false)
 
-  const p = await pede('/time/previa', { arquivo: pacote })
+  const p = await pede('/team/preview', { arquivo: pacote })
   expect(p.status).toBe(200)
   const previa = (await p.json()) as { itens: { tipo: string; acao: string }[] }
   expect(
@@ -94,18 +94,18 @@ test('lê só o que é do Claude Code, e o pacote passa pela prévia do time', a
       .sort(),
   ).toEqual(['agente', 'habilidade', 'memoria'])
 
-  expect((await pede('/time/claude-code/github', { url: 'https://exemplo.com/x/y' })).status).toBe(400)
+  expect((await pede('/team/claude-code/github', { url: 'https://exemplo.com/x/y' })).status).toBe(400)
 })
 
 test('a prévia leva só o começo das instruções e do CLAUDE.md', async () => {
-  const r = await pede('/time/claude-code/github', { url: 'https://github.com/time/app' })
+  const r = await pede('/team/claude-code/github', { url: 'https://github.com/time/app' })
   const { pacote } = (await r.json()) as {
     pacote: { agentes: { instrucoes: string }[]; memorias: { texto: string }[] }
   }
   const longo = 'palavra '.repeat(2000)
   for (const a of pacote.agentes) a.instrucoes = longo
   for (const m of pacote.memorias) m.texto = longo
-  const p = await pede('/time/previa', { arquivo: pacote })
+  const p = await pede('/team/preview', { arquivo: pacote })
   const previa = (await p.json()) as {
     pacote: { agentes: { instrucoes: string }[]; memorias: { texto: string }[] }
   }
@@ -115,7 +115,7 @@ test('a prévia leva só o começo das instruções e do CLAUDE.md', async () =>
 })
 
 test('cota do GitHub esgotada no meio: devolve o que leu e avisa', async () => {
-  const r = await pede('/time/claude-code/github', { url: 'https://github.com/time/cota' })
+  const r = await pede('/team/claude-code/github', { url: 'https://github.com/time/cota' })
   expect(r.status).toBe(200)
   const j = (await r.json()) as { pacote: { agentes: { nome: string }[] }; cota: boolean; lidos: number }
   expect(j.cota).toBe(true)
@@ -124,7 +124,7 @@ test('cota do GitHub esgotada no meio: devolve o que leu e avisa', async () => {
 })
 
 test('cota esgotada antes de ler qualquer arquivo: erro claro', async () => {
-  const r = await pede('/time/claude-code/github', {
+  const r = await pede('/team/claude-code/github', {
     url: 'https://github.com/time/cota/blob/main/.claude/agents/b.md',
   })
   expect(r.status).toBe(502)

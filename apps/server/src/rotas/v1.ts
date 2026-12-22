@@ -21,12 +21,12 @@ export function rotas({ app, db, avisa, motor, ipDe, porTokenIp }: Contexto) {
   const canaisDa = (i: Integracao) =>
     db.canais(i.workspaceId).filter((x) => i.canais.includes(x.id) && !x.arquivada)
 
-  app.get('/api/v1/canais', (c) => {
+  app.get('/api/v1/channels', (c) => {
     const i = integracaoDe(c)
     return c.json(canaisDa(i).map((x) => ({ id: x.id, nome: x.nome })))
   })
 
-  app.post('/api/v1/mensagens', async (c) => {
+  app.post('/api/v1/messages', async (c) => {
     const i = integracaoDe(c)
     const espera = porIntegracao.espera(i.id)
     if (espera) return recusaComEspera(c, espera)

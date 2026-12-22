@@ -163,7 +163,7 @@ export const ferramentas: Ferramenta[] = [
         })
         return (
           `Return link (valid until ${prazo}${a.repetir === true ? ', wakes on every call' : ', wakes on the first call'}):\n` +
-          `${ctx.urlPublica.replace(/\/$/, '')}/api/gancho/${g.token}\n` +
+          `${ctx.urlPublica.replace(/\/$/, '')}/api/hook/${g.token}\n` +
           'Accepts GET or POST; the body (up to 16 KB) reaches you. Give the link to whoever will call it; it will not be shown again.'
         )
       }

@@ -1,4 +1,5 @@
 import {
+  caminhoLegado,
   custo,
   type Execucao,
   GRUPOS_FERRAMENTAS,
@@ -429,7 +430,7 @@ function trata(p: Pedido): [number, unknown] {
 
 export async function responde(metodo: string, url: string, corpoTxt: string | null): Promise<Response> {
   const u = new URL(url, 'http://demo')
-  const partes = u.pathname
+  const partes = (caminhoLegado(u.pathname) ?? u.pathname)
     .replace(/^\/api\/?/, '')
     .split('/')
     .filter(Boolean)

@@ -180,7 +180,7 @@ function rotasSso<E extends Env>({ app, db, cifra, publico, seguro, avisa }: Opc
     return samlDo(ws).getAuthorizeUrlAsync(relay, undefined, {})
   }
 
-  app.get('/api/sso/:ws/saml/inicio', async (c) => {
+  app.get('/api/sso/:ws/saml/start', async (c) => {
     const ws = db.workspace(c.req.param('ws'))
     if (!ws || !samlPronto(ws)) return c.redirect(erroNaTela(tr(c, 'SSO through SAML is not turned on.')))
     try {
@@ -236,7 +236,7 @@ function rotasSso<E extends Env>({ app, db, cifra, publico, seguro, avisa }: Opc
     }
   })
 
-  app.get('/api/sso/descobrir', (c) => {
+  app.get('/api/sso/discover', (c) => {
     const email = c.req.query('email') ?? ''
     return c.json(
       workspacesDoDominio(db, email).map((w) => ({ id: w.id, nome: w.nome, exigir: w.ajustes.sso.exigir })),
@@ -278,10 +278,9 @@ function rotasSso<E extends Env>({ app, db, cifra, publico, seguro, avisa }: Opc
   const oidcPronto = (ws: Workspace | null) =>
     !!ws?.ajustes.sso.ativo && !!ws.ajustes.sso.emissor && !!ws.ajustes.sso.clienteId
 
-  app.get('/api/sso/:ws/inicio', async (c) => {
+  app.get('/api/sso/:ws/start', async (c) => {
     const ws = db.workspace(c.req.param('ws'))
-    if (ws && ws.ajustes.sso.protocolo === 'saml')
-      return c.redirect(`${publico}/api/sso/${ws.id}/saml/inicio`)
+    if (ws && ws.ajustes.sso.protocolo === 'saml') return c.redirect(`${publico}/api/sso/${ws.id}/saml/start`)
     if (!ws || !oidcPronto(ws)) return c.redirect(erroNaTela(tr(c, 'SSO is not turned on.')))
     try {
       return c.redirect(await comecaOidc(c, ws))
@@ -290,7 +289,7 @@ function rotasSso<E extends Env>({ app, db, cifra, publico, seguro, avisa }: Opc
     }
   })
 
-  app.post('/api/sso/:ws/ligar', async (c) => {
+  app.post('/api/sso/:ws/link', async (c) => {
     const ws = db.workspace(c.req.param('ws'))
     if (!ws) return c.json({ erro: tr(c, 'Workspace not found.') }, 404)
     const saml = ws.ajustes.sso.protocolo === 'saml'
@@ -304,7 +303,7 @@ function rotasSso<E extends Env>({ app, db, cifra, publico, seguro, avisa }: Opc
     }
   })
 
-  app.get('/api/sso/:ws/volta', async (c) => {
+  app.get('/api/sso/:ws/callback', async (c) => {
     const state = c.req.query('state') ?? ''
     const preso = getCookie(c, cookieSso(c.req.query('state') ?? '')) ?? ''
     if (!state || !preso || !iguais(preso, state))
@@ -411,7 +410,7 @@ export function rotas({ w, cfg, db, cifra, relogios, txt, exige, app, seguro, av
     return c.json({
       segredoGuardado: Boolean(db.segredo(ws.id, SEGREDO_SSO)),
       volta: `${cfg.PUBLIC_URL}/api/sso/${ws.id}/volta`,
-      entrar: `${cfg.PUBLIC_URL}/api/sso/${ws.id}/inicio`,
+      entrar: `${cfg.PUBLIC_URL}/api/sso/${ws.id}/start`,
     })
   })
 
@@ -464,12 +463,12 @@ export function rotas({ w, cfg, db, cifra, relogios, txt, exige, app, seguro, av
   }
   relogios.aCada(() => void reverificaDominiosSso(), 6 * 60 * 60_000)
 
-  w.get('/sso/dominios', (c) => {
+  w.get('/sso/domains', (c) => {
     exige(c, 'workspace.ajustes')
     return c.json(dominiosDoSso(c.get('workspace')))
   })
 
-  w.post('/sso/dominios/provar', async (c) => {
+  w.post('/sso/domains/verify', async (c) => {
     exige(c, 'workspace.ajustes')
     const ws = c.get('workspace')
     const b = await corpo(c, z.object({ dominio: z.string().trim().toLowerCase().max(253) }))
@@ -499,7 +498,7 @@ export function rotas({ w, cfg, db, cifra, relogios, txt, exige, app, seguro, av
     return c.json({ ...x, provado: true })
   })
 
-  w.put('/sso/segredo', async (c) => {
+  w.put('/sso/secret', async (c) => {
     exige(c, 'workspace.ajustes')
     const ws = c.get('workspace')
     const b = await corpo(c, z.object({ valor: z.string().max(2000) }))
@@ -516,7 +515,7 @@ export function rotas({ w, cfg, db, cifra, relogios, txt, exige, app, seguro, av
     return c.json({ segredoGuardado: Boolean(b.valor) })
   })
 
-  w.post('/sso/testar', async (c) => {
+  w.post('/sso/test', async (c) => {
     exige(c, 'workspace.ajustes')
     const b = await corpo(c, z.object({ emissor: z.url() }))
     try {

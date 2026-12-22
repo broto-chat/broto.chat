@@ -3,7 +3,7 @@ import type { Contexto } from '../http/contexto'
 import { corpo, doWs, ErroPedido } from '../http/pedido'
 
 export function rotas({ w, db, avisa, motor, visao, exige }: Contexto) {
-  w.post('/agentes/:id/memoria/organizar', async (c) => {
+  w.post('/agents/:id/memory/organize', async (c) => {
     const a = doWs(db.agente(c.req.param('id')), c.get('workspace'))
     exige(c, 'agentes.editar')
     const r = await motor.curaMemoria(a.id, true)
@@ -11,13 +11,13 @@ export function rotas({ w, db, avisa, motor, visao, exige }: Contexto) {
     return c.json(r)
   })
 
-  w.get('/agentes/:id/memorias', (c) => {
+  w.get('/agents/:id/memories', (c) => {
     const a = doWs(db.agente(c.req.param('id')), c.get('workspace'))
     if (!visao(c).ve(a.id)) throw new ErroPedido(404, 'Not found.')
     return c.json(db.memorias(a.id))
   })
 
-  w.post('/agentes/:id/memorias', async (c) => {
+  w.post('/agents/:id/memories', async (c) => {
     const ws = c.get('workspace')
     exige(c, 'memoria.revisar')
     const a = doWs(db.agente(c.req.param('id')), ws)
@@ -27,7 +27,7 @@ export function rotas({ w, db, avisa, motor, visao, exige }: Contexto) {
     return c.json(m, 201)
   })
 
-  w.patch('/memorias/:id', async (c) => {
+  w.patch('/memories/:id', async (c) => {
     exige(c, 'memoria.revisar')
     const ws = c.get('workspace')
     const m = doWs(db.memoria(c.req.param('id')), ws)
@@ -43,7 +43,7 @@ export function rotas({ w, db, avisa, motor, visao, exige }: Contexto) {
     return c.json(nova)
   })
 
-  w.delete('/memorias/:id', (c) => {
+  w.delete('/memories/:id', (c) => {
     exige(c, 'memoria.revisar')
     const ws = c.get('workspace')
     const m = doWs(db.memoria(c.req.param('id')), ws)

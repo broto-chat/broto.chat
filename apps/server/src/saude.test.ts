@@ -127,7 +127,7 @@ describe('rota /servidor/saude', () => {
         ...(o.corpo ? { body: JSON.stringify(o.corpo) } : {}),
       })
     const cadastra = async (email: string, convite?: string) => {
-      const x = await pede('/api/conta/cadastro', {
+      const x = await pede('/api/account/signup', {
         corpo: { nome: 'Pessoa', email, senha: 'senha-bem-longa-1', ...(convite ? { convite } : {}) },
       })
       return {
@@ -140,29 +140,29 @@ describe('rota /servidor/saude', () => {
 
   test('sem login 401; a dona vê as linhas; membro sem ajustes recebe 403', async () => {
     const s = await sobe()
-    expect((await s.pede('/api/w/x/servidor/saude')).status).toBe(401)
+    expect((await s.pede('/api/w/x/server/health')).status).toBe(401)
     const dona = await s.cadastra('dona@x.com')
-    const r = await s.pede(`/api/w/${dona.ws}/servidor/saude`, { cookie: dona.cookie })
+    const r = await s.pede(`/api/w/${dona.ws}/server/health`, { cookie: dona.cookie })
     expect(r.status).toBe(200)
     const j = (await r.json()) as SaudeServidor
     expect(j.linhas.map((l) => l.id)).toEqual(
       expect.arrayContaining(['versao', 'atualizacao', 'copia', 'https', 'disco']),
     )
 
-    const cv = await s.pede(`/api/w/${dona.ws}/convites`, {
+    const cv = await s.pede(`/api/w/${dona.ws}/invites`, {
       cookie: dona.cookie,
       corpo: { email: 'm@x.com', cargo: 'membro' },
     })
     const token = ((await cv.json()) as { link: string }).link.split('/convite/')[1]
     const membro = await s.cadastra('m@x.com', token)
-    expect((await s.pede(`/api/w/${dona.ws}/servidor/saude`, { cookie: membro.cookie })).status).toBe(403)
+    expect((await s.pede(`/api/w/${dona.ws}/server/health`, { cookie: membro.cookie })).status).toBe(403)
     s.encerra()
   }, 30_000)
 
   test('problema (HTTP público) cai na caixa de entrada da dona e o health traz a máquina', async () => {
     const s = await sobe({ PUBLIC_URL: 'http://broto.exemplo.com' })
     const dona = await s.cadastra('dona2@x.com')
-    const cx = (await (await s.pede(`/api/w/${dona.ws}/caixa`, { cookie: dona.cookie })).json()) as {
+    const cx = (await (await s.pede(`/api/w/${dona.ws}/inbox`, { cookie: dona.cookie })).json()) as {
       itens: { tipo: string; titulo: string; alvo: { tela: string } }[]
     }
     const item = cx.itens.find((i) => i.tipo === 'servidor')

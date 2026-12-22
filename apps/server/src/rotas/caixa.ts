@@ -47,7 +47,7 @@ export function rotas({
     })
   }
 
-  w.get('/inicio', (c) => {
+  w.get('/home', (c) => {
     const ws = c.get('workspace')
     const inicioDoDia = new Date().setHours(0, 0, 0, 0)
     const l = leitor(c)
@@ -139,14 +139,14 @@ export function rotas({
     return { itens, vistaEm: estado.vistaEm }
   }
 
-  w.get('/servidor/saude', (c) => {
+  w.get('/server/health', (c) => {
     exige(c, 'workspace.ajustes')
     return c.json(saudeDe(c, c.get('workspace')))
   })
 
-  w.get('/caixa', (c) => c.json(caixaDe(c)))
+  w.get('/inbox', (c) => c.json(caixaDe(c)))
 
-  w.get('/operacao', (c) => {
+  w.get('/operation', (c) => {
     const ws = c.get('workspace')
     const p = c.get('pessoa')
     const minhas = new Set(db.conversasDe(ws.id, p.id).map((x) => x.id))
@@ -174,7 +174,7 @@ export function rotas({
   })
 
   const cacheLaco = new Map<string, { em: number; r: RespostaLaco }>()
-  w.get('/operacao/laco', async (c) => {
+  w.get('/operation/loop', async (c) => {
     const ws = c.get('workspace')
     const repo = c.req.query('repo') ?? ''
     const agora = Date.now()
@@ -220,14 +220,14 @@ export function rotas({
     return c.json(r)
   })
 
-  w.post('/caixa/vista', (c) => {
+  w.post('/inbox/viewed', (c) => {
     const ws = c.get('workspace')
     const p = c.get('pessoa')
     db.mudaCaixa(ws.id, p.id, { vistaEm: Date.now() })
     return c.json(caixaDe(c))
   })
 
-  w.post('/caixa/arquiva', async (c) => {
+  w.post('/inbox/archive', async (c) => {
     const ws = c.get('workspace')
     const p = c.get('pessoa')
     const b = await corpo(c, z.object({ chaves: z.array(z.string().max(200)).max(200) }))
@@ -270,13 +270,13 @@ export function rotas({
     return { mostrar: total > 0, fora: agora - v.ultimaVisita, grupos, total }
   }
 
-  w.get('/resumo', (c) => {
+  w.get('/summary', (c) => {
     const d = dispositivoDe.safeParse(c.req.query('dispositivo'))
     if (!d.success) throw new ErroPedido(400, 'Invalid device.')
     return c.json(resumoDe(c, d.data))
   })
 
-  w.post('/resumo/visita', async (c) => {
+  w.post('/summary/visit', async (c) => {
     const ws = c.get('workspace')
     const p = c.get('pessoa')
     const b = await corpo(c, z.object({ dispositivo: dispositivoDe }))
@@ -284,7 +284,7 @@ export function rotas({
     return c.json({ ok: true })
   })
 
-  w.post('/resumo/dispensa', async (c) => {
+  w.post('/summary/dismiss', async (c) => {
     const ws = c.get('workspace')
     const p = c.get('pessoa')
     const b = await corpo(c, z.object({ dispositivo: dispositivoDe }))

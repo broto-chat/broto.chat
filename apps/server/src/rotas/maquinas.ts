@@ -18,7 +18,7 @@ export function rotas({
   exige,
 }: Contexto) {
   const comandoMaquina = (token: string) =>
-    `curl -fsSL ${cfg.PUBLIC_URL.replace(/\/$/, '')}/api/maquina/instalar.sh | sh -s -- --token ${token}`
+    `curl -fsSL ${cfg.PUBLIC_URL.replace(/\/$/, '')}/api/machine/install.sh | sh -s -- --token ${token}`
 
   const chaveDaNuvem = async (ws: Id, n: ProvedorNuvem) => {
     const it = db.itemCofrePorNome(ws, n.chave)
@@ -26,7 +26,7 @@ export function rotas({
     return v ? await cifra.decifra(v) : null
   }
 
-  w.get('/nuvens', (c) => {
+  w.get('/clouds', (c) => {
     const ws = c.get('workspace')
     return c.json({
       publico: !/^https?:\/\/(localhost|127\.|0\.0\.0\.0|\[::1\])/.test(cfg.PUBLIC_URL),
@@ -42,7 +42,7 @@ export function rotas({
   })
 
   const precosDaNuvem = new Map<string, { em: number; precos: Record<string, number> }>()
-  w.get('/nuvens/:id/precos', async (c) => {
+  w.get('/clouds/:id/prices', async (c) => {
     const ws = c.get('workspace')
     const n = nuvens.find((x) => x.id === c.req.param('id'))
     if (!n) throw new ErroPedido(404, 'Unknown provider.')
@@ -97,9 +97,9 @@ export function rotas({
     if (nova) avisa(ws, { tipo: 'maquina', maquina: nova })
   }
 
-  w.get('/maquinas', (c) => c.json(db.maquinas(c.get('workspace').id)))
+  w.get('/machines', (c) => c.json(db.maquinas(c.get('workspace').id)))
 
-  w.post('/maquinas', async (c) => {
+  w.post('/machines', async (c) => {
     exige(c, 'maquinas.gerenciar')
     const ws = c.get('workspace')
     const b = await corpo(
@@ -165,7 +165,7 @@ export function rotas({
     )
   })
 
-  w.post('/maquinas/:id/token', async (c) => {
+  w.post('/machines/:id/token', async (c) => {
     exige(c, 'maquinas.gerenciar')
     const ws = c.get('workspace')
     const m = doWs(db.maquina(c.req.param('id')), ws)
@@ -176,7 +176,7 @@ export function rotas({
     return c.json({ token, comando: comandoMaquina(token) })
   })
 
-  w.patch('/maquinas/:id', async (c) => {
+  w.patch('/machines/:id', async (c) => {
     exige(c, 'maquinas.gerenciar')
     const ws = c.get('workspace')
     const m = doWs(db.maquina(c.req.param('id')), ws)
@@ -195,7 +195,7 @@ export function rotas({
     return c.json(nova)
   })
 
-  w.delete('/maquinas/:id', async (c) => {
+  w.delete('/machines/:id', async (c) => {
     exige(c, 'maquinas.gerenciar')
     const ws = c.get('workspace')
     const m = doWs(db.maquina(c.req.param('id')), ws)
@@ -231,13 +231,13 @@ export function rotas({
     return c.json({ ok: true })
   })
 
-  w.get('/maquinas/:id/saude', async (c) => {
+  w.get('/machines/:id/health', async (c) => {
     const m = doWs(db.maquina(c.req.param('id')), c.get('workspace'))
     if (!maquinas.ligada(m.id)) throw new ErroPedido(409, 'The machine is off.')
     return c.json(await maquinas.pede<RespostaSaude>(m.id, { tipo: 'saude' }, 10_000))
   })
 
-  w.post('/maquinas/:id/reiniciar', async (c) => {
+  w.post('/machines/:id/restart', async (c) => {
     exige(c, 'maquinas.gerenciar')
     const ws = c.get('workspace')
     const m = doWs(db.maquina(c.req.param('id')), ws)
@@ -254,7 +254,7 @@ export function rotas({
     return c.json({ ok: true })
   })
 
-  w.get('/maquinas/:id/registro', (c) => {
+  w.get('/machines/:id/log', (c) => {
     const ws = c.get('workspace')
     const m = doWs(db.maquina(c.req.param('id')), ws)
     return c.json({
@@ -263,7 +263,7 @@ export function rotas({
     })
   })
 
-  w.get('/maquinas/:id/tela/:agente/foto', async (c) => {
+  w.get('/machines/:id/screen/:agente/photo', async (c) => {
     const ws = c.get('workspace')
     const m = doWs(db.maquina(c.req.param('id')), ws)
     const a = doWs(db.agente(c.req.param('agente')), ws)
@@ -277,7 +277,7 @@ export function rotas({
     })
   })
 
-  w.get('/maquinas/:id/tela/:agente/miniatura', async (c) => {
+  w.get('/machines/:id/screen/:agente/thumbnail', async (c) => {
     const ws = c.get('workspace')
     const m = doWs(db.maquina(c.req.param('id')), ws)
     const a = doWs(db.agente(c.req.param('agente')), ws)
@@ -291,7 +291,7 @@ export function rotas({
     })
   })
 
-  w.get('/maquinas/:id/tela/:agente', (c) => {
+  w.get('/machines/:id/screen/:agente', (c) => {
     const ws = c.get('workspace')
     const m = doWs(db.maquina(c.req.param('id')), ws)
     const a = doWs(db.agente(c.req.param('agente')), ws)
@@ -299,7 +299,7 @@ export function rotas({
     return c.json(maquinas.estadoTela(m.id, a.id))
   })
 
-  w.get('/maquinas/:id/tela/:agente/uso', async (c) => {
+  w.get('/machines/:id/screen/:agente/usage', async (c) => {
     const ws = c.get('workspace')
     const eu = c.get('pessoa')
     const m = doWs(db.maquina(c.req.param('id')), ws)

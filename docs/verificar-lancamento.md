@@ -142,7 +142,7 @@ An exception only with a record: open an issue explaining why the advisory does 
 The release only publishes if the packaged server actually starts. The smoke test starts the binary on a temporary port and data folder and checks:
 
 - `/api/health` answers 200 and carries the `publico` field;
-- `/api/mcp/ponte` answers something other than 404;
+- `/api/mcp/bridge` answers something other than 404;
 - the main agent's name (Seiva), after a sign-up;
 - the served front end is the one from `main`: `broto-pet.js` carries the Broto reactions (`acompanha-digitacao`, `espiadinha`, `le-mensagem`).
 

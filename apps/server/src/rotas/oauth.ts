@@ -2,7 +2,7 @@ import type { Contexto } from '../http/contexto'
 import { tr } from '../http/idioma'
 
 export function rotas({ app, db, apps }: Contexto) {
-  app.get('/api/oauth/retorno', async (c) => {
+  app.get('/api/oauth/callback', async (c) => {
     const estado = c.req.query('state') ?? ''
     const codigo = c.req.query('code')
     const antes = db.conexaoPorEstadoOAuth(estado)

@@ -45,7 +45,7 @@ export function rotas({ w, db, avisa, motor, exige, buscaGithub, tokenGithub }: 
     avisa: avisa as never,
   }
 
-  w.post('/time/previa', async (c) => {
+  w.post('/team/preview', async (c) => {
     exige(c, 'agentes.criar')
     const ws = c.get('workspace')
     const b = await corpo(c, esquemaTime)
@@ -61,7 +61,7 @@ export function rotas({ w, db, avisa, motor, exige, buscaGithub, tokenGithub }: 
     })
   })
 
-  w.post('/time/claude-code/github', async (c) => {
+  w.post('/team/claude-code/github', async (c) => {
     exige(c, 'agentes.criar')
     const b = await corpo(c, z.object({ url: z.string().trim().min(1).max(500) }))
     const link = leLinkDoGithub(b.url)
@@ -90,7 +90,7 @@ export function rotas({ w, db, avisa, motor, exige, buscaGithub, tokenGithub }: 
     })
   })
 
-  w.post('/time/importar', async (c) => {
+  w.post('/team/import', async (c) => {
     exige(c, 'agentes.criar')
     const ws = c.get('workspace')
     const b = await corpo(c, esquemaTime)
@@ -103,12 +103,12 @@ export function rotas({ w, db, avisa, motor, exige, buscaGithub, tokenGithub }: 
     return c.json({ itens, contagem: contagem(itens) })
   })
 
-  w.get('/time/importados', (c) => {
+  w.get('/team/imported', (c) => {
     exige(c, 'agentes.criar')
     return c.json({ pacotes: db.pacotesImportados(c.get('workspace').id) })
   })
 
-  w.get('/time/exportar', (c) => {
+  w.get('/team/export', (c) => {
     exige(c, 'workspace.ajustes')
     const ws = c.get('workspace')
     const dia = new Date().toISOString().slice(0, 10)

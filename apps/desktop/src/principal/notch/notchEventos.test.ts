@@ -110,25 +110,25 @@ function monta(opcoes: { agentes?: string[] } = {}) {
     if (dados.falha) return { status: dados.falha, json: async () => ({}) }
     const caminho = url.replace(/^.*\/api/, '')
     const resp = (x: unknown) => ({ status: 200, json: async () => x })
-    if (caminho === '/conta')
+    if (caminho === '/account')
       return resp({
         pessoa: dados.pessoa ? { id: 'p1' } : null,
         workspaces: dados.workspaces.map((id) => ({ id })),
       })
     if (dados.w2 && caminho.startsWith('/w/w2')) {
       if (caminho === '/w/w2') return resp({ workspace: { ajustes: { principalId: dados.w2.principal } } })
-      if (caminho.includes('/aprovacoes')) return resp(dados.w2.aprovacoes)
-      if (caminho.includes('/agentes')) return resp(dados.w2.agentes)
-      if (caminho.includes('/execucoes')) return resp(dados.w2.execucoes)
+      if (caminho.includes('/approvals')) return resp(dados.w2.aprovacoes)
+      if (caminho.includes('/agents')) return resp(dados.w2.agentes)
+      if (caminho.includes('/runs')) return resp(dados.w2.execucoes)
       return { status: 404, json: async () => ({}) }
     }
     if (caminho === '/w/w1') return resp({ workspace: { ajustes: { principalId: dados.principal } } })
-    if (caminho === '/w/w1/caixa') return resp({ itens: dados.caixa })
-    if (caminho === '/w/w1/conversa-rapida') return resp({ id: 'cr1' })
-    if (caminho === '/w/w1/conversas/cr1/mensagens') return { status: 201, json: async () => ({}) }
-    if (caminho.includes('/aprovacoes')) return resp(dados.aprovacoes)
-    if (caminho.includes('/agentes')) return resp(dados.agentes)
-    if (caminho.includes('/execucoes')) return resp(dados.execucoes)
+    if (caminho === '/w/w1/inbox') return resp({ itens: dados.caixa })
+    if (caminho === '/w/w1/quick-conversation') return resp({ id: 'cr1' })
+    if (caminho === '/w/w1/conversations/cr1/messages') return { status: 201, json: async () => ({}) }
+    if (caminho.includes('/approvals')) return resp(dados.aprovacoes)
+    if (caminho.includes('/agents')) return resp(dados.agentes)
+    if (caminho.includes('/runs')) return resp(dados.execucoes)
     return { status: 404, json: async () => ({}) }
   }
   const conexoes: Conexao[] = []
@@ -202,7 +202,7 @@ describe('SSE subscription in the main process (#630)', () => {
     m.a.liga()
     await esvazia()
     expect(m.conexoes).toHaveLength(1)
-    expect(m.conexoes[0]?.url).toBe('http://127.0.0.1:4310/api/w/w1/eventos')
+    expect(m.conexoes[0]?.url).toBe('http://127.0.0.1:4310/api/w/w1/events')
     expect(Object.keys(m.conexoes[0]?.headers ?? {})).toEqual(['accept'])
     const estado = m.tipo('estado')[0]
     expect(estado?.pedeVoce).toBe(1)
@@ -420,7 +420,7 @@ describe('SSE subscription in the main process (#630)', () => {
     const chave = ['sk-', 'proj', 'AbCdEfGhIjKl12345678'].join('')
     await m.a.falar(1, `use the key ${chave}`)
     expect(m.tipo('fala')).toEqual([{ v: 1, tipo: 'fala', n: 1, estado: 'recusada' }])
-    expect(m.pedidosDeRede.some((u) => u.includes('conversa-rapida'))).toBe(false)
+    expect(m.pedidosDeRede.some((u) => u.includes('quick-conversation'))).toBe(false)
     expect(m.registros.join(' ')).not.toContain(chave)
 
     await m.a.falar(2, 'Which is the most urgent?')
@@ -551,8 +551,8 @@ describe('SSE subscription in the main process (#630)', () => {
 
     // speech goes to the right hand of the open workspace
     await m.a.falar(1, 'hi')
-    expect(m.pedidosDeRede.some((u) => u.endsWith('/w/w2/conversa-rapida'))).toBe(true)
-    expect(m.pedidosDeRede.some((u) => u.endsWith('/w/w1/conversa-rapida'))).toBe(false)
+    expect(m.pedidosDeRede.some((u) => u.endsWith('/w/w2/quick-conversation'))).toBe(true)
+    expect(m.pedidosDeRede.some((u) => u.endsWith('/w/w1/quick-conversation'))).toBe(false)
     m.a.desliga()
   })
 
@@ -561,7 +561,7 @@ describe('SSE subscription in the main process (#630)', () => {
     m.a.liga()
     await esvazia()
     await m.rel.avanca(JUNCAO_MS)
-    const fotos = () => m.pedidosDeRede.filter((u) => u.endsWith('/conta')).length
+    const fotos = () => m.pedidosDeRede.filter((u) => u.endsWith('/account')).length
     expect(fotos()).toBe(1)
     m.dados.aprovacoes = [aprovacao('ap5')] // arrived while it was away
     ;(m.conexoes[0] as Conexao).fecha()
@@ -585,7 +585,7 @@ describe('SSE subscription in the main process (#630)', () => {
     m.a.liga()
     await esvazia()
     expect(m.conexoes).toHaveLength(0)
-    const fotos = () => m.pedidosDeRede.filter((u) => u.endsWith('/conta')).length
+    const fotos = () => m.pedidosDeRede.filter((u) => u.endsWith('/account')).length
     expect(fotos()).toBe(1)
     await m.rel.avanca(ESPERAS_MS[0])
     expect(fotos()).toBe(2)

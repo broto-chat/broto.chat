@@ -21,7 +21,7 @@ const pede = (caminho: string, cookie = '', metodo = 'GET', corpo?: unknown) =>
 const cadastra = async (email: string) =>
   (
     (
-      await pede('/api/conta/cadastro', '', 'POST', { nome: 'Pessoa', email, senha: 'senha-bem-longa-1' })
+      await pede('/api/account/signup', '', 'POST', { nome: 'Pessoa', email, senha: 'senha-bem-longa-1' })
     ).headers.get('set-cookie') ?? ''
   ).split(';')[0] as string
 
@@ -31,20 +31,22 @@ test('a versão em uso tem notas', () => {
 })
 
 test('notas da versão atual: sem login 401; depois de ver, só quem viu fica como visto', async () => {
-  expect((await pede('/api/conta/notas-versao')).status).toBe(401)
+  expect((await pede('/api/account/release-notes')).status).toBe(401)
   const ana = await cadastra('ana@x.com')
   const bia = await cadastra('bia@x.com')
-  const antes = (await (await pede('/api/conta/notas-versao', ana)).json()) as {
+  const antes = (await (await pede('/api/account/release-notes', ana)).json()) as {
     versao: string
     notas: string[]
     visto: boolean
   }
   expect(antes).toMatchObject({ versao: VERSAO, visto: false })
   expect(antes.notas.length).toBeGreaterThan(0)
-  expect((await pede('/api/conta/notas-versao/visto', ana, 'POST')).status).toBe(200)
-  expect((await pede('/api/conta/notas-versao/visto', ana, 'POST')).status).toBe(200) // repetir não quebra
-  expect(((await (await pede('/api/conta/notas-versao', ana)).json()) as { visto: boolean }).visto).toBe(true)
-  expect(((await (await pede('/api/conta/notas-versao', bia)).json()) as { visto: boolean }).visto).toBe(
+  expect((await pede('/api/account/release-notes/viewed', ana, 'POST')).status).toBe(200)
+  expect((await pede('/api/account/release-notes/viewed', ana, 'POST')).status).toBe(200) // repetir não quebra
+  expect(((await (await pede('/api/account/release-notes', ana)).json()) as { visto: boolean }).visto).toBe(
+    true,
+  )
+  expect(((await (await pede('/api/account/release-notes', bia)).json()) as { visto: boolean }).visto).toBe(
     false,
   )
 }, 30_000)
@@ -81,7 +83,7 @@ test('versão posterior à atual não entra', () => {
 
 test('a rota junta as versões que a pessoa não viu', async () => {
   const cris = await cadastra('cris@x.com')
-  const r = (await (await pede('/api/conta/notas-versao', cris)).json()) as {
+  const r = (await (await pede('/api/account/release-notes', cris)).json()) as {
     desde: string | null
     versoes: { versao: string }[]
     passos: unknown[]

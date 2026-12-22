@@ -40,7 +40,7 @@ export function rotas({ w, cfg, db, avisa, exige }: Contexto) {
       dados: { contaId },
     })
 
-  w.post('/contas-ia/codex/entrar', async (c) => {
+  w.post('/ai-accounts/codex/sign-in', async (c) => {
     exige(c, 'chaves.ia')
     const ws = c.get('workspace')
     const b = await corpo(c, z.object({ contaId: z.string().max(80).optional() }))
@@ -61,7 +61,7 @@ export function rotas({ w, cfg, db, avisa, exige }: Contexto) {
     }
   })
 
-  w.get('/contas-ia/codex/entradas/:entrada', (c) => {
+  w.get('/ai-accounts/codex/logins/:entrada', (c) => {
     exige(c, 'chaves.ia')
     const e = entradaDe(c)
     return c.json({
@@ -73,13 +73,13 @@ export function rotas({ w, cfg, db, avisa, exige }: Contexto) {
     })
   })
 
-  w.delete('/contas-ia/codex/entradas/:entrada', (c) => {
+  w.delete('/ai-accounts/codex/logins/:entrada', (c) => {
     exige(c, 'chaves.ia')
     logins().cancela(entradaDe(c).id)
     return c.json({ ok: true })
   })
 
-  w.post('/contas-ia/codex/entradas/:entrada/conclui', async (c) => {
+  w.post('/ai-accounts/codex/logins/:entrada/complete', async (c) => {
     exige(c, 'chaves.ia')
     const ws = c.get('workspace')
     const e = entradaDe(c)
@@ -111,11 +111,11 @@ export function rotas({ w, cfg, db, avisa, exige }: Contexto) {
     return c.json(conta, e.contaId ? 200 : 201)
   })
 
-  w.get('/codex/instalacao', (c) =>
+  w.get('/codex/installation', (c) =>
     c.json({ instalado: codexInstalado(cfg), instalando, tamanhoMb: TAMANHO_DO_CODEX_MB }),
   )
 
-  w.post('/codex/instala', async (c) => {
+  w.post('/codex/install', async (c) => {
     exige(c, 'chaves.ia')
     if (codexInstalado(cfg))
       return c.json({ instalado: true, instalando: false, tamanhoMb: TAMANHO_DO_CODEX_MB })
@@ -139,9 +139,9 @@ export function rotas({ w, cfg, db, avisa, exige }: Contexto) {
     return c.json({ instalado: codexInstalado(cfg), instalando: false, tamanhoMb: TAMANHO_DO_CODEX_MB })
   })
 
-  w.get('/codex/versao', async (c) => c.json(await versoes().estado()))
+  w.get('/codex/version', async (c) => c.json(await versoes().estado()))
 
-  w.post('/codex/atualiza', async (c) => {
+  w.post('/codex/update', async (c) => {
     exige(c, 'chaves.ia')
     if (atualizando) throw new ErroPedido(409, 'Codex is already updating.')
     atualizando = true

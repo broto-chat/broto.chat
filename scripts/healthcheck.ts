@@ -8,7 +8,7 @@ try {
     console.error(`invalid health (${h.status})`)
     process.exit(1)
   }
-  const p = await fetch(`${base}/api/mcp/ponte`, { method: 'POST', signal: limite() })
+  const p = await fetch(`${base}/api/mcp/bridge`, { method: 'POST', signal: limite() })
   if (p.status === 404) {
     console.error('MCP bridge missing (404)')
     process.exit(1)

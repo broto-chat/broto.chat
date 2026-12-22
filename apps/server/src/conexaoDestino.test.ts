@@ -57,7 +57,7 @@ const pede = async (
 
 beforeAll(async () => {
   app = criaApp({ config: cfg, db: banco, cifra: await criaCifra('x'.repeat(32)) })
-  const r = await pede('POST', '/api/conta/cadastro', {
+  const r = await pede('POST', '/api/account/signup', {
     nome: 'Ana Souza',
     email: 'ana@ex.com',
     senha: '12345678',
@@ -73,7 +73,7 @@ afterAll(async () => {
 })
 
 const criaComToken = async () => {
-  const r = await pede('POST', `/api/w/${ws}/conexoes`, {
+  const r = await pede('POST', `/api/w/${ws}/connections`, {
     app: 'mcp',
     nome: 'Falso',
     url: a.url,
@@ -90,14 +90,14 @@ describe('trocar o endereço de uma conexão (#678)', () => {
     expect(a.vistos.some((h) => h.includes('segredo-do-dono'))).toBe(true)
     expect(banco.segredo(ws, `conexao:${id}:token`)).not.toBeNull()
 
-    const r = await pede('PATCH', `/api/w/${ws}/conexoes/${id}`, { url: b.url })
+    const r = await pede('PATCH', `/api/w/${ws}/connections/${id}`, { url: b.url })
     expect(r.status).toBe(200)
     expect(r.dados.estado).toBe('precisa-entrar')
     expect(b.vistos.some((h) => h.includes('segredo-do-dono'))).toBe(false)
     expect(banco.segredo(ws, `conexao:${id}:token`)).toBeNull()
 
     // testar depois também não manda nada antigo
-    await pede('POST', `/api/w/${ws}/conexoes/${id}/testar`)
+    await pede('POST', `/api/w/${ws}/connections/${id}/test`)
     expect(b.vistos.some((h) => h.includes('segredo-do-dono'))).toBe(false)
 
     const m = banco.mudancas(ws, { alvoId: id, alvoTipo: 'conexao' })[0]
@@ -108,7 +108,7 @@ describe('trocar o endereço de uma conexão (#678)', () => {
   test('outra origem com token novo: vai o token novo', async () => {
     const id = await criaComToken()
     b.vistos.length = 0
-    const r = await pede('PATCH', `/api/w/${ws}/conexoes/${id}`, { url: b.url, token: 'token-novo' })
+    const r = await pede('PATCH', `/api/w/${ws}/connections/${id}`, { url: b.url, token: 'token-novo' })
     expect(r.status).toBe(200)
     expect(b.vistos.some((h) => h.includes('token-novo'))).toBe(true)
     expect(b.vistos.some((h) => h.includes('segredo-do-dono'))).toBe(false)
@@ -116,13 +116,13 @@ describe('trocar o endereço de uma conexão (#678)', () => {
 
   test('mesma origem, outro caminho: o token fica', async () => {
     const id = await criaComToken()
-    await pede('PATCH', `/api/w/${ws}/conexoes/${id}`, { url: `${a.url}/v2` })
+    await pede('PATCH', `/api/w/${ws}/connections/${id}`, { url: `${a.url}/v2` })
     expect(banco.segredo(ws, `conexao:${id}:token`)).not.toBeNull()
   }, 20_000)
 
   test('http:// fora de localhost é recusado, como no cadastro', async () => {
     const id = await criaComToken()
-    const r = await pede('PATCH', `/api/w/${ws}/conexoes/${id}`, { url: 'http://exemplo.com/mcp' })
+    const r = await pede('PATCH', `/api/w/${ws}/connections/${id}`, { url: 'http://exemplo.com/mcp' })
     expect(r.status).toBe(400)
     expect(banco.segredo(ws, `conexao:${id}:token`)).not.toBeNull()
     expect(banco.conexao(id)?.url).toBe(a.url)
@@ -131,7 +131,7 @@ describe('trocar o endereço de uma conexão (#678)', () => {
   test('a auditoria não guarda segredo do endereço', async () => {
     const id = await criaComToken()
     const url = 'https://ana:senha-da-url@127.0.0.1:1/mcp?api_key=chave-da-url&modo=x'
-    const r = await pede('PATCH', `/api/w/${ws}/conexoes/${id}`, { url })
+    const r = await pede('PATCH', `/api/w/${ws}/connections/${id}`, { url })
     expect(r.status).toBe(200)
     expect(banco.conexao(id)?.url).toBe(url)
     const m = banco.mudancas(ws, { alvoId: id, alvoTipo: 'conexao' })[0]
@@ -144,7 +144,7 @@ describe('trocar o endereço de uma conexão (#678)', () => {
 
 describe('conexão de comando local (stdio)', () => {
   const criaStdio = async () => {
-    const r = await pede('POST', `/api/w/${ws}/conexoes`, {
+    const r = await pede('POST', `/api/w/${ws}/connections`, {
       app: 'mcp',
       nome: 'Local',
       transporte: 'stdio',
@@ -167,7 +167,7 @@ describe('conexão de comando local (stdio)', () => {
       '--porta',
       '2',
     ]
-    const r = await pede('PATCH', `/api/w/${ws}/conexoes/${id}`, { args })
+    const r = await pede('PATCH', `/api/w/${ws}/connections/${id}`, { args })
     expect(r.status).toBe(200)
     expect(r.dados.estado).toBe('precisa-entrar')
     expect(banco.segredo(ws, `conexao:${id}:token`)).toBeNull()
@@ -189,7 +189,7 @@ describe('conexão de comando local (stdio)', () => {
 
   test('mesmo comando e mesmos args: o token fica', async () => {
     const id = await criaStdio()
-    await pede('PATCH', `/api/w/${ws}/conexoes/${id}`, { args: ['--porta', '1'], nome: 'Local 2' })
+    await pede('PATCH', `/api/w/${ws}/connections/${id}`, { args: ['--porta', '1'], nome: 'Local 2' })
     expect(banco.segredo(ws, `conexao:${id}:token`)).not.toBeNull()
   }, 20_000)
 })

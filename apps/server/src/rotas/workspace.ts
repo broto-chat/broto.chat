@@ -25,7 +25,7 @@ export function rotas({
   registraMudancaDaTela,
   exige,
 }: Contexto) {
-  w.get('/previa', async (c) => {
+  w.get('/preview', async (c) => {
     const url = c.req.query('url') ?? ''
     if (url.length > 2000) throw new ErroPedido(400, 'Address too long.')
     const previa = await previas.previa(url)
@@ -202,7 +202,7 @@ export function rotas({
     return c.json(ws)
   })
 
-  w.get('/exportar', (c) => {
+  w.get('/export', (c) => {
     exige(c, 'workspace.ajustes')
     const ws = c.get('workspace')
     const conversas = db.conversasDe(ws.id, c.get('pessoa').id)

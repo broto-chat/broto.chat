@@ -65,7 +65,7 @@ export const en = {
   'doctor.versionDiffers': 'server version ({servidor}) differs from the command version ({comando})',
   'doctor.notBroto': '{base} answered, but does not look like a broto.chat',
   'doctor.serverDown': 'server down at {base}: run "broto iniciar"',
-  'doctor.bridge404': 'MCP bridge not found (/api/mcp/ponte returned 404)',
+  'doctor.bridge404': 'MCP bridge not found (/api/mcp/bridge returned 404)',
   'doctor.bridgeOk': 'MCP bridge present (answered {status})',
   'doctor.bridgeSilent': 'MCP bridge did not answer',
 } as const
@@ -137,7 +137,7 @@ export const ptBR: Record<keyof typeof en, string> = {
   'doctor.versionDiffers': 'versão do servidor ({servidor}) difere da do comando ({comando})',
   'doctor.notBroto': '{base} respondeu, mas não parece um broto.chat',
   'doctor.serverDown': 'servidor fora do ar em {base}: rode "broto iniciar"',
-  'doctor.bridge404': 'ponte MCP não encontrada (/api/mcp/ponte deu 404)',
+  'doctor.bridge404': 'ponte MCP não encontrada (/api/mcp/bridge deu 404)',
   'doctor.bridgeOk': 'ponte MCP presente (respondeu {status})',
   'doctor.bridgeSilent': 'ponte MCP não respondeu',
 }

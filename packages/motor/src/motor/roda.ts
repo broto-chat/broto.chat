@@ -495,7 +495,7 @@ export abstract class MotorRoda extends MotorRotinas {
       const ponte =
         tokenPonte && this.o.enderecoPonte
           ? {
-              url: `${this.o.enderecoPonte()}/api/mcp/ponte`,
+              url: `${this.o.enderecoPonte()}/api/mcp/bridge`,
               token: tokenPonte,
               semNativas: naMaquina ? [...TERMINAL_DO_CLI, ...ARQUIVOS_DO_CLI] : TERMINAL_DO_CLI,
             }

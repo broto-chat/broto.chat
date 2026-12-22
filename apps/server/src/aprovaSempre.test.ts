@@ -35,7 +35,7 @@ const pede = async (metodo: string, caminho: string, corpo?: unknown) => {
 beforeAll(async () => {
   const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1', LIMITE_TENTATIVAS: '1000' })
   app = criaApp({ config: cfg, db: banco, cifra: await criaCifra('s'.repeat(32)) })
-  const r = await pede('POST', '/api/conta/cadastro', {
+  const r = await pede('POST', '/api/account/signup', {
     nome: 'Ana',
     email: 'ana@sempre.test',
     senha: 'senha-bem-longa-1',
@@ -83,7 +83,7 @@ test('aprovar sempre resolve os pedidos iguais que esperam; os de outra ferramen
   const a3 = pedido(ag, 'rodar_comando', 'c3', { irreversivel: true })
   const b1 = pedido(ag, 'escrever_arquivo', 'c4')
   const c1 = pedido(outro.id, 'rodar_comando', 'c5')
-  const r = await pede('POST', `/api/w/${ws}/aprovacoes/${a1.id}`, { decisao: 'aprovada', sempre: true })
+  const r = await pede('POST', `/api/w/${ws}/approvals/${a1.id}`, { decisao: 'aprovada', sempre: true })
   expect(r.status).toBe(200)
   expect(banco.aprovacao(a2.id)?.estado).toBe('aprovada')
   expect(banco.aprovacao(a3.id)?.estado).toBe('pendente')

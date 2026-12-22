@@ -124,7 +124,7 @@ export class ServidorDoNotch {
   }
 
   async pendentes(): Promise<PedidoNotch[]> {
-    const rc = await this.busca(this.url('/conta'))
+    const rc = await this.busca(this.url('/account'))
     if (rc.status !== 200) throw new Error(`conta ${rc.status}`)
     const conta = (await rc.json()) as ContaResposta
     if (!conta.pessoa) return []
@@ -133,8 +133,8 @@ export class ServidorDoNotch {
     for (const w of conta.workspaces ?? []) {
       const base = `/w/${encodeURIComponent(w.id)}`
       const [ra, rg] = await Promise.all([
-        this.busca(this.url(`${base}/aprovacoes?estado=pendente`)),
-        this.busca(this.url(`${base}/agentes`)),
+        this.busca(this.url(`${base}/approvals?estado=pendente`)),
+        this.busca(this.url(`${base}/agents`)),
       ])
       if (ra.status !== 200 || rg.status !== 200) throw new Error(`approvals ${ra.status}/${rg.status}`)
       const aps = (await ra.json()) as Aprovacao[]
@@ -151,7 +151,7 @@ export class ServidorDoNotch {
   }
 
   async foto(): Promise<FotoDoNotch> {
-    const rc = await this.busca(this.url('/conta'))
+    const rc = await this.busca(this.url('/account'))
     if (rc.status !== 200) throw new Error(`conta ${rc.status}`)
     const conta = (await rc.json()) as ContaResposta
     const foto: FotoDoNotch = {
@@ -167,9 +167,9 @@ export class ServidorDoNotch {
     for (const w of conta.workspaces ?? []) {
       const base = `/w/${encodeURIComponent(w.id)}`
       const [ra, rg, re, rw] = await Promise.all([
-        this.busca(this.url(`${base}/aprovacoes?estado=pendente`)),
-        this.busca(this.url(`${base}/agentes`)),
-        this.busca(this.url(`${base}/execucoes?estados=na_fila,rodando,esperando`)),
+        this.busca(this.url(`${base}/approvals?estado=pendente`)),
+        this.busca(this.url(`${base}/agents`)),
+        this.busca(this.url(`${base}/runs?estados=na_fila,rodando,esperando`)),
         this.busca(this.url(base)),
       ])
       if (ra.status !== 200 || rg.status !== 200 || re.status !== 200)
@@ -205,7 +205,7 @@ export class ServidorDoNotch {
   async daCaixa(ws: Id, agentes: Map<Id, { nome: string; cor?: string }>): Promise<PedidoNotch[] | null> {
     let r: { status: number; json: () => Promise<unknown> }
     try {
-      r = await this.busca(this.url(`/w/${encodeURIComponent(ws)}/caixa`))
+      r = await this.busca(this.url(`/w/${encodeURIComponent(ws)}/inbox`))
     } catch {
       return null
     }
@@ -222,7 +222,7 @@ export class ServidorDoNotch {
     let r: { status: number }
     try {
       r = await this.busca(
-        this.url(`/w/${encodeURIComponent(ws)}/mensagens/${encodeURIComponent(id)}/escolha`),
+        this.url(`/w/${encodeURIComponent(ws)}/messages/${encodeURIComponent(id)}/choice`),
         {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
@@ -240,7 +240,7 @@ export class ServidorDoNotch {
   async fala(ws: Id, texto: string): Promise<Id | null> {
     try {
       const base = `/w/${encodeURIComponent(ws)}`
-      const rc = await this.busca(this.url(`${base}/conversa-rapida`), {
+      const rc = await this.busca(this.url(`${base}/quick-conversation`), {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: '{}',
@@ -249,7 +249,7 @@ export class ServidorDoNotch {
       const conversa = (await rc.json()) as Pick<Conversa, 'id'>
       if (!conversa?.id) return null
       const rm = await this.busca(
-        this.url(`${base}/conversas/${encodeURIComponent(conversa.id)}/mensagens`),
+        this.url(`${base}/conversations/${encodeURIComponent(conversa.id)}/messages`),
         {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
@@ -268,7 +268,7 @@ export class ServidorDoNotch {
     if (versao === VERSAO_AUSENTE || !VERSAO.test(versao)) return 'erro'
     let r: { status: number }
     try {
-      r = await this.busca(this.url(`/w/${encodeURIComponent(ws)}/aprovacoes/${encodeURIComponent(id)}`), {
+      r = await this.busca(this.url(`/w/${encodeURIComponent(ws)}/approvals/${encodeURIComponent(id)}`), {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ decisao, versao, onde: 'notch', metodo: 'toque' }),

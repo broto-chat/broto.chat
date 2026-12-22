@@ -28,7 +28,7 @@ function rotasSenha<E extends Env>(o: OpcoesSenha<E>) {
   const porEmail = new Limitador(3, o.janelaMs)
   const tokenPorIp = new Limitador(o.tentativas, o.janelaMs)
 
-  o.app.post('/api/conta/esqueci', async (c) => {
+  o.app.post('/api/account/forgot', async (c) => {
     const b = z.object({ email: z.string().trim().max(320) }).safeParse(await c.req.json().catch(() => ({})))
     if (!b.success || !b.data.email.includes('@')) return c.json({ erro: tr(c, 'Enter your email.') }, 400)
     const ip = o.ip(c)
@@ -57,7 +57,7 @@ function rotasSenha<E extends Env>(o: OpcoesSenha<E>) {
     return c.json({ ok: true, texto: tr(c, RESPOSTA_ESQUECI), email: Boolean(o.enviador) }, 202)
   })
 
-  o.app.post('/api/conta/redefinir', async (c) => {
+  o.app.post('/api/account/reset', async (c) => {
     const b = z
       .object({
         token: z.string().min(1).max(200),

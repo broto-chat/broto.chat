@@ -27,7 +27,7 @@ export function ClaudeSecao() {
     setErro('')
     try {
       const { token } = await api.criaToken(`Claude ${new Date().toLocaleDateString(localeDaTela())}`)
-      setEndereco(`${publico}/api/mcp/pessoa/${token}`)
+      setEndereco(`${publico}/api/mcp/person/${token}`)
     } catch (e) {
       setErro((e as Error).message)
     }

@@ -179,7 +179,7 @@ function rotasGithubApp(o: OpcoesGithubApp) {
         .replace(/[^a-z0-9]/g, 'x')}`.slice(0, 34),
       url: base,
       redirect_url: `${base}/api/w/${ws.id}/github-app/callback`,
-      setup_url: `${base}/api/w/${ws.id}/github-app/instalada`,
+      setup_url: `${base}/api/w/${ws.id}/github-app/installed`,
       hook_attributes: { url: `${base}/api/github-app/${ws.id}/webhook`, active: true },
       public: false,
       default_permissions: PERMISSOES_GITHUB,
@@ -244,7 +244,7 @@ function rotasGithubApp(o: OpcoesGithubApp) {
     )
   })
 
-  w.post('/github-app/instalar', async (c) => {
+  w.post('/github-app/install', async (c) => {
     exigeDono(c)
     exigeUrlPublica()
     const ws = c.get('workspace')
@@ -254,7 +254,7 @@ function rotasGithubApp(o: OpcoesGithubApp) {
     return c.json({ acao: `https://github.com/apps/${cred.slug}/installations/new?state=${state}` })
   })
 
-  w.get('/github-app/instalada', async (c) => {
+  w.get('/github-app/installed', async (c) => {
     exigeDono(c)
     const ws = c.get('workspace')
     const quem = c.get('pessoa').id
@@ -308,7 +308,7 @@ function rotasGithubApp(o: OpcoesGithubApp) {
     return c.redirect(volta(ws.id, true, tr(c, 'GitHub connected.')), 302)
   })
 
-  w.post('/github-app/testar', async (c) => {
+  w.post('/github-app/test', async (c) => {
     exigeDono(c)
     const ws = c.get('workspace')
     const token = await tokenDeInstalacao(ws.id)

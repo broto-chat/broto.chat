@@ -215,7 +215,7 @@ export class PonteTelegram {
     void this.chama(token, 'sendChatAction', { chat_id: chatId, action: 'typing' }).catch(() => {})
     const r = await this.d.chamaApi(
       'POST',
-      `/api/w/${ws}/conversas/${chat.conversaId}/mensagens`,
+      `/api/w/${ws}/conversations/${chat.conversaId}/messages`,
       tokenPessoal,
       { texto },
     )
@@ -264,7 +264,7 @@ export class PonteTelegram {
     const tokenPessoal = novoTokenPessoal()
     const tokenHash = hashDoToken(tokenPessoal)
     this.d.db.criaSessao(tokenHash, c.pessoaId, 100 * 365 * 86_400_000, 'token', 'Telegram')
-    const r = await this.d.chamaApi('POST', `/api/w/${ws}/agentes/${agente.id}/conversa`, tokenPessoal)
+    const r = await this.d.chamaApi('POST', `/api/w/${ws}/agents/${agente.id}/conversation`, tokenPessoal)
     if (!r.ok) {
       this.d.db.apagaSessao(tokenHash)
       await this.envia(token, chatId, t('You cannot talk to {agent}.', { agent: agente.nome }))
@@ -309,7 +309,7 @@ export class PonteTelegram {
     else if (!decideNoTelegram(ap)) aviso = t('This request can only be decided in broto.chat.')
     else {
       const decisao = m[2] === 'a' ? 'aprovada' : 'recusada'
-      const r = await this.d.chamaApi('POST', `/api/w/${ws}/aprovacoes/${ap.id}`, tokenPessoal, {
+      const r = await this.d.chamaApi('POST', `/api/w/${ws}/approvals/${ap.id}`, tokenPessoal, {
         decisao,
         onde: 'telegram',
         metodo: 'toque',

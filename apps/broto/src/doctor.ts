@@ -53,7 +53,7 @@ export async function diagnostico({ versao, dados, servidor, busca = fetch }: Op
 
   if (saude) {
     try {
-      const res = await pede('/api/mcp/ponte')
+      const res = await pede('/api/mcp/bridge')
       if (res.status === 404) r.push({ ok: false, texto: t('doctor.bridge404') })
       else r.push({ ok: true, texto: t('doctor.bridgeOk', { status: res.status }) })
     } catch {

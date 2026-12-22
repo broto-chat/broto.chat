@@ -63,7 +63,7 @@ const pede = async (
 beforeAll(async () => {
   const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1', LIMITE_TENTATIVAS: '1000' })
   app = criaApp({ config: cfg, db: banco, cifra: await criaCifra('s'.repeat(32)) })
-  const r = await pede('ana', 'POST', '/api/conta/cadastro', {
+  const r = await pede('ana', 'POST', '/api/account/signup', {
     nome: 'Ana',
     email: 'ana@anexo.test',
     senha: 'senha-bem-longa-1',
@@ -81,7 +81,7 @@ test('sobe, vai numa mensagem uma vez só, baixa com segurança e chega à pasta
   if (!seiva || !ana) throw new Error('sem dados')
   const conv = banco.criaConversaRapida(ws, ana.id, seiva)
   const conteudo = new TextEncoder().encode('nome,valor\nacme,10\n')
-  const url = `/api/w/${ws}/conversas/${conv.id}/anexos`
+  const url = `/api/w/${ws}/conversations/${conv.id}/attachments`
 
   expect(
     (await pede('ana', 'POST', url, conteudo, { 'content-type': 'text/plain', 'x-nome': 'a.csv' })).status,
@@ -104,7 +104,7 @@ test('sobe, vai numa mensagem uma vez só, baixa com segurança e chega à pasta
   const a = (await up.json()) as { id: string; nome: string; mime: string; tamanho: number }
   expect(a).toMatchObject({ nome: 'Clientes ação.csv', mime: 'text/csv', tamanho: conteudo.length })
 
-  const envia = await pede('ana', 'POST', `/api/w/${ws}/conversas/${conv.id}/mensagens`, {
+  const envia = await pede('ana', 'POST', `/api/w/${ws}/conversations/${conv.id}/messages`, {
     texto: '',
     anexos: [a.id],
   })
@@ -113,16 +113,16 @@ test('sobe, vai numa mensagem uma vez só, baixa com segurança e chega à pasta
   expect(m.partes).toEqual([
     { tipo: 'anexo', id: a.id, nome: a.nome, mime: 'text/csv', tamanho: conteudo.length },
   ])
-  const de_novo = await pede('ana', 'POST', `/api/w/${ws}/conversas/${conv.id}/mensagens`, {
+  const de_novo = await pede('ana', 'POST', `/api/w/${ws}/conversations/${conv.id}/messages`, {
     texto: 'x',
     anexos: [a.id],
   })
   expect(de_novo.status).toBe(400)
   expect(
-    (await pede('ana', 'POST', `/api/w/${ws}/conversas/${conv.id}/mensagens`, { texto: '' })).status,
+    (await pede('ana', 'POST', `/api/w/${ws}/conversations/${conv.id}/messages`, { texto: '' })).status,
   ).toBe(400)
 
-  const baixa = await pede('ana', 'GET', `/api/w/${ws}/anexos/${a.id}`)
+  const baixa = await pede('ana', 'GET', `/api/w/${ws}/attachments/${a.id}`)
   expect(baixa.status).toBe(200)
   expect(baixa.headers.get('content-type')).toBe('application/octet-stream')
   expect(baixa.headers.get('content-disposition')).toStartWith('attachment;')
@@ -130,12 +130,12 @@ test('sobe, vai numa mensagem uma vez só, baixa com segurança e chega à pasta
   expect(new Uint8Array(await baixa.arrayBuffer())).toEqual(conteudo)
 
   // outra pessoa do workspace, fora da conversa, não baixa
-  await pede('bia', 'POST', '/api/conta/cadastro', {
+  await pede('bia', 'POST', '/api/account/signup', {
     nome: 'Bia',
     email: 'bia@anexo.test',
     senha: 'senha-bem-longa-1',
   })
-  expect((await pede('bia', 'GET', `/api/w/${ws}/anexos/${a.id}`)).status).toBe(404)
+  expect((await pede('bia', 'GET', `/api/w/${ws}/attachments/${a.id}`)).status).toBe(404)
 
   // a execução copia o anexo para a pasta do agente, em recebidos/
   const destino = join(pastaDoAgente(dir, seiva.id), caminhoRecebido(a))

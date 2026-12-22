@@ -87,11 +87,11 @@ describe('notch server (#504)', () => {
       pedidos.push({ url, method, body: init?.body ? JSON.parse(init.body) : undefined })
       const caminho = url.replace('http://local:4310/api', '')
       const corpo: Record<string, unknown> = {
-        '/conta': { pessoa: { id: 'p_1' }, workspaces: [{ id: 'ws_1' }, { id: 'ws_2' }] },
-        '/w/ws_1/aprovacoes?estado=pendente': [ap(), ap({ id: 'ap_2', risco: 'alto' })],
-        '/w/ws_1/agentes': [{ id: 'ag_1', nome: 'Lia' }],
-        '/w/ws_2/aprovacoes?estado=pendente': [ap({ id: 'ap_3', workspaceId: 'ws_2', agenteId: 'ag_9' })],
-        '/w/ws_2/agentes': [{ id: 'ag_9', nome: 'Max' }],
+        '/account': { pessoa: { id: 'p_1' }, workspaces: [{ id: 'ws_1' }, { id: 'ws_2' }] },
+        '/w/ws_1/approvals?estado=pendente': [ap(), ap({ id: 'ap_2', risco: 'alto' })],
+        '/w/ws_1/agents': [{ id: 'ag_1', nome: 'Lia' }],
+        '/w/ws_2/approvals?estado=pendente': [ap({ id: 'ap_3', workspaceId: 'ws_2', agenteId: 'ag_9' })],
+        '/w/ws_2/agents': [{ id: 'ag_9', nome: 'Max' }],
       }
       const s = status[`${method} ${caminho}`] ?? 200
       if (s === 0) throw new Error('offline')
@@ -115,7 +115,7 @@ describe('notch server (#504)', () => {
     await t.s.pendentes()
     expect(await t.s.decide('ap_3', 'aprovada', 'abcdef0123456789')).toBe('feita')
     expect(t.pedidos.at(-1)).toEqual({
-      url: 'http://local:4310/api/w/ws_2/aprovacoes/ap_3',
+      url: 'http://local:4310/api/w/ws_2/approvals/ap_3',
       method: 'POST',
       body: { decisao: 'aprovada', versao: 'abcdef0123456789', onde: 'notch', metodo: 'toque' },
     })
@@ -123,14 +123,14 @@ describe('notch server (#504)', () => {
 
   test('409 is changed; 401, 403, 400 and network are error', async () => {
     const t = monta({
-      'POST /w/ws_1/aprovacoes/ap_1': 409,
-      'POST /w/ws_2/aprovacoes/ap_3': 403,
+      'POST /w/ws_1/approvals/ap_1': 409,
+      'POST /w/ws_2/approvals/ap_3': 403,
     })
     await t.s.pendentes()
     expect(await t.s.decide('ap_1', 'aprovada', 'v')).toBe('mudou')
     expect(await t.s.decide('ap_3', 'recusada', 'v')).toBe('erro')
     for (const s of [400, 401, 500, 0]) {
-      const u = monta({ 'POST /w/ws_1/aprovacoes/ap_1': s })
+      const u = monta({ 'POST /w/ws_1/approvals/ap_1': s })
       await u.s.pendentes()
       expect(await u.s.decide('ap_1', 'aprovada', 'v')).toBe('erro')
     }
@@ -159,7 +159,7 @@ describe('notch server (#504)', () => {
       json: async () => ({ pessoa: null }),
     }))
     expect(await semSessao.pendentes()).toEqual([])
-    const t = monta({ 'GET /conta': 401 })
+    const t = monta({ 'GET /account': 401 })
     expect(t.s.pendentes()).rejects.toThrow()
   })
 })

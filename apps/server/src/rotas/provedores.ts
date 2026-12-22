@@ -5,7 +5,7 @@ import type { Contexto } from '../http/contexto'
 import { corpo, ErroPedido } from '../http/pedido'
 
 export function rotas({ w, cfg, db, cifra, chaves, carregaChaves, ambiente, exige }: Contexto) {
-  w.get('/provedores', async (c) => {
+  w.get('/providers', async (c) => {
     const ws = c.get('workspace')
     const guardados = db.nomesDeSegredos(ws.id)
     const ollamaUrl = chaves.get(`${ws.id}:OLLAMA_URL`) || cfg.OLLAMA_URL
@@ -25,7 +25,7 @@ export function rotas({ w, cfg, db, cifra, chaves, carregaChaves, ambiente, exig
     })
   })
 
-  w.put('/segredos/:nome', async (c) => {
+  w.put('/secrets/:nome', async (c) => {
     exige(c, 'chaves.ia')
     const ws = c.get('workspace')
     const n = c.req.param('nome')
@@ -44,7 +44,7 @@ export function rotas({ w, cfg, db, cifra, chaves, carregaChaves, ambiente, exig
     return c.json({ ok: true })
   })
 
-  w.delete('/segredos/:nome', async (c) => {
+  w.delete('/secrets/:nome', async (c) => {
     exige(c, 'chaves.ia')
     const ws = c.get('workspace')
     const n = c.req.param('nome')

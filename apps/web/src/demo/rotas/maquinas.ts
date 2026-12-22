@@ -23,7 +23,7 @@ const estadoTelaDemo = (maquinaId: string, agenteId: string): EstadoTela => ({
 })
 
 const comandoMaquina = (token: string) =>
-  `curl -fsSL http://localhost:3000/api/maquina/instalar.sh | sh -s -- --token ${token}`
+  `curl -fsSL http://localhost:3000/api/machine/install.sh | sh -s -- --token ${token}`
 
 const NUVENS_DEMO = [
   {

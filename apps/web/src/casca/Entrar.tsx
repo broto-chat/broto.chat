@@ -54,7 +54,7 @@ export function Entrar({
   )
   const soSso = sso.some((x) => x.exigir)
   const entraSso = (id: string) => {
-    location.href = `/api/sso/${id}/inicio?email=${encodeURIComponent(email)}`
+    location.href = `/api/sso/${id}/start?email=${encodeURIComponent(email)}`
   }
   const [foco, setFoco] = useState<'texto' | 'senha' | null>(null)
   const largo = typeof matchMedia === 'function' && matchMedia('(min-width: 64rem)').matches

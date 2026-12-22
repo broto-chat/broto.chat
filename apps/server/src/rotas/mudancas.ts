@@ -12,7 +12,7 @@ import type { Contexto } from '../http/contexto'
 import { ErroPedido } from '../http/pedido'
 
 export function rotas({ w, db, avisa, ganchosGestao, permissoes, visao, doEscopo, exige }: Contexto) {
-  w.get('/mudancas', (c) => {
+  w.get('/changes', (c) => {
     const ws = c.get('workspace')
     const alvo = c.req.query('alvo')
     const lista = db.mudancas(ws.id, {
@@ -32,7 +32,7 @@ export function rotas({ w, db, avisa, ganchosGestao, permissoes, visao, doEscopo
     )
   })
 
-  w.post('/mudancas/:id/desfazer', (c) => {
+  w.post('/changes/:id/undo', (c) => {
     const ws = c.get('workspace')
     const m = db.mudanca(c.req.param('id'))
     if (!m || m.workspaceId !== ws.id) throw new ErroPedido(404, 'Change not found.')
@@ -52,13 +52,13 @@ export function rotas({ w, db, avisa, ganchosGestao, permissoes, visao, doEscopo
     }
   })
 
-  w.get('/propostas', (c) => {
+  w.get('/proposals', (c) => {
     const ws = c.get('workspace')
     const estado = c.req.query('estado') as Proposta['estado'] | undefined
     return c.json(doEscopo(c, db.propostas(ws.id, estado), (p) => p.agenteId))
   })
 
-  w.post('/propostas/:id/aplicar', (c) => {
+  w.post('/proposals/:id/apply', (c) => {
     const ws = c.get('workspace')
     const p = db.proposta(c.req.param('id'))
     if (!p || p.workspaceId !== ws.id) throw new ErroPedido(404, 'Proposal not found.')
@@ -104,7 +104,7 @@ export function rotas({ w, db, avisa, ganchosGestao, permissoes, visao, doEscopo
     return c.json(x)
   })
 
-  w.post('/propostas/:id/recusar', (c) => {
+  w.post('/proposals/:id/reject', (c) => {
     const ws = c.get('workspace')
     const p = db.proposta(c.req.param('id'))
     if (!p || p.workspaceId !== ws.id) throw new ErroPedido(404, 'Proposal not found.')

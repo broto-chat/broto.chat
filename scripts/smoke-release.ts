@@ -48,8 +48,8 @@ try {
     confere(health.versao !== 'dev', `health.versao is not "dev" (${String(health.versao)})`)
   }
 
-  const ponte = await fetch(`${base}/api/mcp/ponte`, { method: 'POST' })
-  confere(ponte.status !== 404, `/api/mcp/ponte is not 404 (${ponte.status})`)
+  const ponte = await fetch(`${base}/api/mcp/bridge`, { method: 'POST' })
+  confere(ponte.status !== 404, `/api/mcp/bridge is not 404 (${ponte.status})`)
 
   const REACOES_DO_BROTO_DA_MAIN = ['acompanha-digitacao', 'espiadinha', 'le-mensagem']
   const pet = await fetch(`${base}/broto-pet.js`)
@@ -57,7 +57,7 @@ try {
   for (const m of REACOES_DO_BROTO_DA_MAIN)
     confere(petTexto.includes(m), `served broto-pet.js contains "${m}"`)
 
-  const cad = await fetch(`${base}/api/conta/cadastro`, {
+  const cad = await fetch(`${base}/api/account/signup`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ nome: 'Smoke', email: 'smoke@example.com', senha: 'smoke-12345678' }),

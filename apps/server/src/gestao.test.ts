@@ -49,20 +49,20 @@ let teo: Json
 
 describe('histórico de mudanças e propostas', () => {
   test('mudanças pela tela entram no histórico e dá para desfazer', async () => {
-    ws = (await dona('POST', '/api/conta/cadastro', { nome: 'Rita', email: 'rita@g.com', senha: '12345678' }))
+    ws = (await dona('POST', '/api/account/signup', { nome: 'Rita', email: 'rita@g.com', senha: '12345678' }))
       .dados.workspaces[0].id
-    const cv = await dona('POST', `/api/w/${ws}/convites`, { email: 'caio@g.com' })
-    await caio('POST', '/api/conta/cadastro', {
+    const cv = await dona('POST', `/api/w/${ws}/invites`, { email: 'caio@g.com' })
+    await caio('POST', '/api/account/signup', {
       nome: 'Caio',
       email: 'caio@g.com',
       senha: '12345678',
       convite: cv.dados.link.split('/convite/')[1],
     })
     seiva = (await dona('GET', `/api/w/${ws}`)).dados.agentes[0]
-    teo = (await dona('POST', `/api/w/${ws}/agentes`, { nome: 'Teo', funcao: 'Dev' })).dados.agente
-    await dona('PATCH', `/api/w/${ws}/agentes/${teo.id}`, { funcao: 'Dev e QA', instrucoes: 'Teste tudo.' })
+    teo = (await dona('POST', `/api/w/${ws}/agents`, { nome: 'Teo', funcao: 'Dev' })).dados.agente
+    await dona('PATCH', `/api/w/${ws}/agents/${teo.id}`, { funcao: 'Dev e QA', instrucoes: 'Teste tudo.' })
     await dona('PATCH', `/api/w/${ws}`, { ajustes: { linguagem: 'tecnica' } })
-    const h = (await dona('GET', `/api/w/${ws}/mudancas`)).dados
+    const h = (await dona('GET', `/api/w/${ws}/changes`)).dados
     expect(h.map((m: Json) => `${m.acao}:${m.alvoTipo}`)).toEqual([
       'alterar:workspace',
       'alterar:agente',
@@ -71,13 +71,13 @@ describe('histórico de mudanças e propostas', () => {
     ])
     expect(h[1].antes).toEqual({ funcao: 'Dev', instrucoes: '' })
     // desfazer a função do Teo
-    const d = await dona('POST', `/api/w/${ws}/mudancas/${h[1].id}/desfazer`)
+    const d = await dona('POST', `/api/w/${ws}/changes/${h[1].id}/undo`)
     expect(d.status).toBe(200)
-    const t = (await dona('GET', `/api/w/${ws}/agentes`)).dados.find((a: Json) => a.id === teo.id)
+    const t = (await dona('GET', `/api/w/${ws}/agents`)).dados.find((a: Json) => a.id === teo.id)
     expect(t.funcao).toBe('Dev')
     // desfazer de novo não vale; membro sem permissão não desfaz o ajuste do workspace
-    expect((await dona('POST', `/api/w/${ws}/mudancas/${h[1].id}/desfazer`)).status).toBe(409)
-    expect((await caio('POST', `/api/w/${ws}/mudancas/${h[0].id}/desfazer`)).status).toBe(403)
+    expect((await dona('POST', `/api/w/${ws}/changes/${h[1].id}/undo`)).status).toBe(409)
+    expect((await caio('POST', `/api/w/${ws}/changes/${h[0].id}/undo`)).status).toBe(403)
   })
 
   test('proposta: quem não pode não aplica; quem pode aplica tudo de uma vez, uma vez só', async () => {
@@ -93,17 +93,17 @@ describe('histórico de mudanças e propostas', () => {
         { tipo: 'alterar_agente', agenteId: teo.id, dados: { pausado: true } },
       ],
     })
-    expect((await caio('POST', `/api/w/${ws}/propostas/${p.id}/aplicar`)).status).toBe(403)
+    expect((await caio('POST', `/api/w/${ws}/proposals/${p.id}/apply`)).status).toBe(403)
     expect((await dona('GET', `/api/w/${ws}`)).dados.propostas.map((x: Json) => x.id)).toEqual([p.id])
-    const r = await dona('POST', `/api/w/${ws}/propostas/${p.id}/aplicar`)
+    const r = await dona('POST', `/api/w/${ws}/proposals/${p.id}/apply`)
     expect(r.status).toBe(200)
     expect(r.dados.estado).toBe('aplicada')
-    const agentes = (await dona('GET', `/api/w/${ws}/agentes`)).dados
+    const agentes = (await dona('GET', `/api/w/${ws}/agents`)).dados
     expect(agentes.some((a: Json) => a.nome === 'Max')).toBe(true)
     expect(agentes.find((a: Json) => a.id === teo.id).pausado).toBe(true)
-    const h = (await dona('GET', `/api/w/${ws}/mudancas`)).dados
+    const h = (await dona('GET', `/api/w/${ws}/changes`)).dados
     expect(h.filter((m: Json) => m.propostaId === p.id)).toHaveLength(2)
-    expect((await dona('POST', `/api/w/${ws}/propostas/${p.id}/aplicar`)).status).toBe(409)
+    expect((await dona('POST', `/api/w/${ws}/proposals/${p.id}/apply`)).status).toBe(409)
   })
 
   test('proposta com um item que não dá não aplica nenhum', async () => {
@@ -119,11 +119,11 @@ describe('histórico de mudanças e propostas', () => {
         { tipo: 'criar_agente', dados: { nome: 'Max' } },
       ],
     })
-    expect((await dona('POST', `/api/w/${ws}/propostas/${p.id}/aplicar`)).status).toBe(403)
-    expect((await dona('GET', `/api/w/${ws}/agentes`)).dados.find((a: Json) => a.id === teo.id).funcao).toBe(
+    expect((await dona('POST', `/api/w/${ws}/proposals/${p.id}/apply`)).status).toBe(403)
+    expect((await dona('GET', `/api/w/${ws}/agents`)).dados.find((a: Json) => a.id === teo.id).funcao).toBe(
       'Dev',
     )
-    expect((await dona('POST', `/api/w/${ws}/propostas/${p.id}/recusar`)).dados.estado).toBe('recusada')
+    expect((await dona('POST', `/api/w/${ws}/proposals/${p.id}/reject`)).dados.estado).toBe('recusada')
   })
 
   test('proposta de equipe: cargo, setor e app; desfazer pede o que fazer pedia', async () => {
@@ -153,15 +153,15 @@ describe('histórico de mudanças e propostas', () => {
       ],
     })
     // quem não conecta apps nem organiza o time não aplica
-    expect((await caio('POST', `/api/w/${ws}/propostas/${p.id}/aplicar`)).status).toBe(403)
-    const r = await dona('POST', `/api/w/${ws}/propostas/${p.id}/aplicar`)
+    expect((await caio('POST', `/api/w/${ws}/proposals/${p.id}/apply`)).status).toBe(403)
+    const r = await dona('POST', `/api/w/${ws}/proposals/${p.id}/apply`)
     expect(r.status).toBe(200)
     const painel = (await dona('GET', `/api/w/${ws}`)).dados
     expect(painel.cargosTime.map((c: Json) => c.nome)).toContain('Financeiro')
     expect(painel.setores.map((s: Json) => s.nome)).toContain('Produto')
     expect(painel.membros.find((m: Json) => m.id === caioId).escopo).toBe('proprio')
     expect(banco.conexao(cx.id)).toBeNull()
-    const h = (await dona('GET', `/api/w/${ws}/mudancas`)).dados.filter((m: Json) => m.propostaId === p.id)
+    const h = (await dona('GET', `/api/w/${ws}/changes`)).dados.filter((m: Json) => m.propostaId === p.id)
     expect(h.map((m: Json) => `${m.acao}:${m.alvoTipo}`).sort()).toEqual([
       'alterar:pessoa',
       'apagar:conexao',
@@ -171,9 +171,9 @@ describe('histórico de mudanças e propostas', () => {
     const cargo = h.find((m: Json) => m.alvoTipo === 'cargo')
     const app2 = h.find((m: Json) => m.alvoTipo === 'conexao')
     // membro não desfaz o cargo; o app apagado não volta
-    expect((await caio('POST', `/api/w/${ws}/mudancas/${cargo.id}/desfazer`)).status).toBe(403)
-    expect((await dona('POST', `/api/w/${ws}/mudancas/${app2.id}/desfazer`)).status).toBe(409)
-    expect((await dona('POST', `/api/w/${ws}/mudancas/${cargo.id}/desfazer`)).status).toBe(200)
+    expect((await caio('POST', `/api/w/${ws}/changes/${cargo.id}/undo`)).status).toBe(403)
+    expect((await dona('POST', `/api/w/${ws}/changes/${app2.id}/undo`)).status).toBe(409)
+    expect((await dona('POST', `/api/w/${ws}/changes/${cargo.id}/undo`)).status).toBe(200)
     expect((await dona('GET', `/api/w/${ws}`)).dados.cargosTime.map((c: Json) => c.nome)).not.toContain(
       'Financeiro',
     )

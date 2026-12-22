@@ -139,7 +139,7 @@ bun run smoke:release build/servidor/broto-servidor   # path to the server binar
 ```
 
 It uses temporary data and fails if `/api/health` does not answer, if the `publico` field is
-missing, if the version is `dev`, if `/api/mcp/ponte` returns 404 or if the main agent is not named
+missing, if the version is `dev`, if `/api/mcp/bridge` returns 404 or if the main agent is not named
 Seiva.
 
 ## Develop

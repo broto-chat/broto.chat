@@ -60,7 +60,7 @@ const ultima = (metodo: string) => [...enviadas].reverse().find((x) => x.metodo 
 beforeAll(async () => {
   const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1', LIMITE_TENTATIVAS: '1000' })
   criado = criaApp({ config: cfg, db: banco, cifra: await criaCifra('s'.repeat(32)), fetchTelegram: falsa })
-  const r = await criado.app.request('http://localhost/api/conta/cadastro', {
+  const r = await criado.app.request('http://localhost/api/account/signup', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ nome: 'Ana', email: 'ana@tg.test', senha: 'senha-bem-longa-1' }),

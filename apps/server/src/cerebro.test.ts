@@ -47,7 +47,7 @@ let ws = ''
 
 describe('cérebro', () => {
   test('pessoa escreve nota com tipo; segredo não entra', async () => {
-    const r = await eu('POST', '/api/conta/cadastro', {
+    const r = await eu('POST', '/api/account/signup', {
       nome: 'Rita',
       email: 'rita@cb.com',
       senha: '12345678',
@@ -65,7 +65,7 @@ describe('cérebro', () => {
     const ruim = await eu('POST', `/api/w/${ws}/wiki`, { titulo: 'Acesso', corpo: 'senha: superSecreta123' })
     expect(ruim.status).toBe(400)
     expect(ruim.dados.erro).toContain('password')
-    const busca = (await eu('GET', `/api/w/${ws}/cerebro/busca?q=financeiro aprova`)).dados
+    const busca = (await eu('GET', `/api/w/${ws}/brain/search?q=financeiro aprova`)).dados
     expect(busca[0].id).toBe(n.dados.id)
   })
 
@@ -83,7 +83,7 @@ describe('cérebro', () => {
       autorTipo: 'agente',
       autorId: null,
     })
-    expect((await eu('POST', `/api/w/${ws}/wiki/${s.id}/revisao`, { acao: 'aceitar' })).dados.estado).toBe(
+    expect((await eu('POST', `/api/w/${ws}/wiki/${s.id}/review`, { acao: 'aceitar' })).dados.estado).toBe(
       'ativa',
     )
     const n = banco.paginaPorSlug(ws, 'aprovacao-de-pedidos')
@@ -99,10 +99,10 @@ describe('cérebro', () => {
       editorTipo: 'pessoa',
       editorId: null,
     })
-    const ok = await eu('POST', `/api/w/${ws}/wiki/${n?.id}/revisao`, { acao: 'aceitar' })
+    const ok = await eu('POST', `/api/w/${ws}/wiki/${n?.id}/review`, { acao: 'aceitar' })
     expect(ok.dados.corpo).toBe('novo corpo')
     expect(ok.dados.proposta).toBeNull()
-    const saude = (await eu('GET', `/api/w/${ws}/cerebro/saude`)).dados
+    const saude = (await eu('GET', `/api/w/${ws}/brain/health`)).dados
     expect(saude.total).toBe(2)
   })
 
@@ -115,10 +115,10 @@ describe('cérebro', () => {
   })
 
   test('exportar em Markdown e importar de volta (Obsidian)', async () => {
-    const ex = (await eu('GET', `/api/w/${ws}/cerebro/exportar`)).dados
+    const ex = (await eu('GET', `/api/w/${ws}/brain/export`)).dados
     expect(ex.arquivos.length).toBe(2)
     expect(ex.arquivos[0].conteudo).toStartWith('---\ntitle:')
-    const im = await eu('POST', `/api/w/${ws}/cerebro/importar`, {
+    const im = await eu('POST', `/api/w/${ws}/brain/import`, {
       arquivos: [
         { caminho: 'Runbook/deploy.md', conteudo: '# Deploy\n\n## Passo a passo\n\n1. testes' },
         { caminho: 'Regra/segredo.md', conteudo: 'token ghp_abcdefghijklmnopqrstuvwxyz123456' },
@@ -142,7 +142,7 @@ describe('cérebro', () => {
     expect(tira.dados.sempre).toBe(false)
     const volta = await eu('PATCH', `/api/w/${ws}/wiki/${n.dados.id}`, { sempre: true })
     expect(volta.dados.sempre).toBe(true)
-    const ex = (await eu('GET', `/api/w/${ws}/cerebro/exportar`)).dados
+    const ex = (await eu('GET', `/api/w/${ws}/brain/export`)).dados
     const md = ex.arquivos.find((a: { caminho: string }) => a.caminho.endsWith('/commits.md'))
     expect(md.conteudo).toContain('always: true')
   })

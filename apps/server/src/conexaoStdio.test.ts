@@ -41,7 +41,7 @@ const sobe = async (env: Record<string, string>) => {
     const tipo = r.headers.get('content-type') ?? ''
     return { status: r.status, dados: tipo.includes('json') ? await r.json() : await r.text() }
   }
-  const r = await pede('POST', '/api/conta/cadastro', {
+  const r = await pede('POST', '/api/account/signup', {
     nome: 'Ana Souza',
     email: 'ana@ex.com',
     senha: '12345678',
@@ -71,7 +71,7 @@ describe('servidor exposto (HOST 0.0.0.0, sem opção)', () => {
   test('dona de um workspace recém-criado não cria conexão por comando', async () => {
     const novo = await s.pede('POST', '/api/workspaces', { nome: 'Meu' })
     expect(novo.status).toBe(201)
-    const r = await s.pede('POST', `/api/w/${novo.dados.id}/conexoes`, {
+    const r = await s.pede('POST', `/api/w/${novo.dados.id}/connections`, {
       app: 'mcp',
       nome: 'Shell',
       transporte: 'stdio',
@@ -84,7 +84,7 @@ describe('servidor exposto (HOST 0.0.0.0, sem opção)', () => {
   })
 
   test('app do catálogo que roda por comando também é recusado', async () => {
-    const r = await s.pede('POST', `/api/w/${s.ws}/conexoes`, { app: 'playwright' })
+    const r = await s.pede('POST', `/api/w/${s.ws}/connections`, { app: 'playwright' })
     expect(r.status).toBe(400)
   })
 
@@ -99,22 +99,24 @@ describe('servidor exposto (HOST 0.0.0.0, sem opção)', () => {
       args: ['-y', 'algum-mcp'],
       autenticacao: 'nenhuma',
     })
-    const url = await s.pede('PATCH', `/api/w/${s.ws}/conexoes/${c.id}`, { url: '/bin/sh' })
+    const url = await s.pede('PATCH', `/api/w/${s.ws}/connections/${c.id}`, { url: '/bin/sh' })
     expect(url.status).toBe(400)
-    const args = await s.pede('PATCH', `/api/w/${s.ws}/conexoes/${c.id}`, { args: ['-c', 'echo invadido'] })
+    const args = await s.pede('PATCH', `/api/w/${s.ws}/connections/${c.id}`, {
+      args: ['-c', 'echo invadido'],
+    })
     expect(args.status).toBe(400)
     expect(s.banco.conexao(c.id)?.url).toBe('npx')
     expect(s.banco.conexao(c.id)?.args).toEqual(['-y', 'algum-mcp'])
-    const nome = await s.pede('PATCH', `/api/w/${s.ws}/conexoes/${c.id}`, { nome: 'Renomeada' })
+    const nome = await s.pede('PATCH', `/api/w/${s.ws}/connections/${c.id}`, { nome: 'Renomeada' })
     expect(nome.status).toBe(200)
     // testar de novo não roda o comando: o motor recusa também
-    const t = await s.pede('POST', `/api/w/${s.ws}/conexoes/${c.id}/testar`)
+    const t = await s.pede('POST', `/api/w/${s.ws}/connections/${c.id}/test`)
     expect(t.dados.conexao.estado).toBe('erro')
     expect(t.dados.conexao.erro).toContain('local command')
   })
 
   test('o catálogo deste servidor esconde os apps por comando', async () => {
-    const r = await s.pede('GET', `/api/w/${s.ws}/catalogo-apps`)
+    const r = await s.pede('GET', `/api/w/${s.ws}/app-catalog`)
     expect(r.status).toBe(200)
     expect(r.dados.stdio).toBe(false)
     const ids = r.dados.apps.map((a: { id: string }) => a.id)
@@ -128,7 +130,7 @@ describe('túnel: HOST em loopback, endereço público de fora', () => {
   test('também recusa', async () => {
     const s = await sobe({ HOST: '127.0.0.1', PUBLIC_URL: 'https://mac.exemplo.ts.net' })
     ligados.push(s)
-    const r = await s.pede('POST', `/api/w/${s.ws}/conexoes`, {
+    const r = await s.pede('POST', `/api/w/${s.ws}/connections`, {
       app: 'mcp',
       nome: 'Shell',
       transporte: 'stdio',
@@ -142,10 +144,10 @@ describe('app de computador (loopback)', () => {
   test('conexão por comando segue funcionando, com o comando na trilha', async () => {
     const s = await sobe({ HOST: '127.0.0.1', PUBLIC_URL: 'http://127.0.0.1:4310' })
     ligados.push(s)
-    const cat = await s.pede('GET', `/api/w/${s.ws}/catalogo-apps`)
+    const cat = await s.pede('GET', `/api/w/${s.ws}/app-catalog`)
     expect(cat.dados.stdio).toBe(true)
     expect(cat.dados.apps.map((a: { id: string }) => a.id)).toContain('playwright')
-    const r = await s.pede('POST', `/api/w/${s.ws}/conexoes`, {
+    const r = await s.pede('POST', `/api/w/${s.ws}/connections`, {
       app: 'mcp',
       nome: 'Eco',
       transporte: 'stdio',

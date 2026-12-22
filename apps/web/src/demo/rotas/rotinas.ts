@@ -55,7 +55,7 @@ export function rotas(p: Pedido): Resposta | undefined {
             instrucao: String(b.instrucao ?? ''),
             conversaId: (b.conversaId as string | null) ?? null,
           })
-          const url = r.token ? `http://localhost:3000/api/gatilho/${r.token}` : null
+          const url = r.token ? `http://localhost:3000/api/trigger/${r.token}` : null
           avisa({ tipo: 'rotina', rotina: semSegredo(r) })
           return [201, { ...comDescricao(semSegredo(r)), url }]
         }
@@ -68,7 +68,7 @@ export function rotas(p: Pedido): Resposta | undefined {
         const token = Array.from(crypto.getRandomValues(new Uint8Array(18)), (x) =>
           (x % 36).toString(36),
         ).join('')
-        return [200, { ...comDescricao(semSegredo(r)), url: `http://localhost:3000/api/gatilho/${token}` }]
+        return [200, { ...comDescricao(semSegredo(r)), url: `http://localhost:3000/api/trigger/${token}` }]
       }
       if (r4 === 'rodar') {
         disparaRotina(r, true)

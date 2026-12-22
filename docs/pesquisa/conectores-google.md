@@ -15,7 +15,7 @@ How does a broto.chat that runs on the person's computer or VPS connect Google's
 ## Today (read in the repository)
 
 - Apps come in through MCP (ADR 0007): HTTP or stdio, with open access, by token or by OAuth 2.1 with PKCE and automatic client registration. When the server has no automatic registration, the person pastes the client ID and secret.
-- Tokens, PKCE verifier and credentials stay encrypted in the `secrets` table. The OAuth return is `GET /api/oauth/retorno`, found by `state`, at the `PUBLIC_URL` address.
+- Tokens, PKCE verifier and credentials stay encrypted in the `secrets` table. The OAuth return is `GET /api/oauth/callback`, found by `state`, at the `PUBLIC_URL` address.
 - The app's tools become the agent's tools (`slug__tool`), with access per agent (`nenhum`, `ler`, `escrever`). What changes something in an app asks for ok by default.
 - The model never sees the token: the server puts the header on the call to MCP and the agent only receives the tool's result.
 - The catalog has no Google. There is no open issue about Gmail, Drive, Calendar or Google OAuth beyond this one.
@@ -52,7 +52,7 @@ Two cautions of the "desktop app" type. Google says that client's secret is not 
 
 ## Server and VPS
 
-- With the person's own project, there is no problem: they create a "web application" client with the return `https://<PUBLIC_URL>/api/oauth/retorno`, as we already do with other apps.
+- With the person's own project, there is no problem: they create a "web application" client with the return `https://<PUBLIC_URL>/api/oauth/callback`, as we already do with other apps.
 - With a shared official client, the problem shows up: we cannot register each VPS's domain at Google. Two ways out. (a) The desktop app does the login by loopback on the person's computer and sends the encrypted token to the VPS. (b) A return hosted by us, like the ADR 0040 bridge, only relays the code to the VPS; with PKCE, the code alone is worth nothing without the verifier, which never leaves the VPS.
 - A service account with delegation for the whole domain serves companies on Workspace, but needs the admin and goes through the same confirmation rules from Google. It stays for later.
 

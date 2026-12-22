@@ -66,16 +66,16 @@ const para = () => enviados.map((e) => e.para).sort()
 test('e-mail de falha e de entrega só para quem vê o agente e a conversa (#698)', async () => {
   const ana = navegador()
   const bia = navegador()
-  const cad = await ana('POST', '/api/conta/cadastro', {
+  const cad = await ana('POST', '/api/account/signup', {
     nome: 'Ana',
     email: 'ana@acme.com',
     senha: '12345678',
   })
   const ws: string = cad.dados.workspaces[0].id
   const anaId: string = cad.dados.pessoa.id
-  const cv = await ana('POST', `/api/w/${ws}/convites`, { email: 'bia@acme.com' })
+  const cv = await ana('POST', `/api/w/${ws}/invites`, { email: 'bia@acme.com' })
   const biaId: string = (
-    await bia('POST', '/api/conta/cadastro', {
+    await bia('POST', '/api/account/signup', {
       nome: 'Bia',
       email: 'bia@acme.com',
       senha: '12345678',

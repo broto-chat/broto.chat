@@ -223,7 +223,7 @@ export function conectaMaquina(op: OpcoesMaquina) {
     try {
       const vnc = await telas.abreVnc(agente)
       const canal = new WebSocket(
-        `${ws(op.servidor)}/api/maquina/tela?sessao=${encodeURIComponent(sessao)}&token=${encodeURIComponent(op.token)}`,
+        `${ws(op.servidor)}/api/machine/screen?sessao=${encodeURIComponent(sessao)}&token=${encodeURIComponent(op.token)}`,
       )
       canal.binaryType = 'arraybuffer'
       const filtro = somenteVer ? filtroSomenteVer() : null
@@ -258,7 +258,7 @@ export function conectaMaquina(op: OpcoesMaquina) {
   const liga = () => {
     if (parado) return
     clearTimeout(tentativa)
-    const s = new WebSocket(`${ws(op.servidor)}/api/maquina/canal?token=${encodeURIComponent(op.token)}`)
+    const s = new WebSocket(`${ws(op.servidor)}/api/machine/channel?token=${encodeURIComponent(op.token)}`)
     socket = s
     const conexao = andamento.novaConexao()
     s.onopen = () => {

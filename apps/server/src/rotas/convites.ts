@@ -5,14 +5,14 @@ import { tr } from '../http/idioma'
 import { corpo, ErroPedido } from '../http/pedido'
 
 export function rotas({ app, w, cfg, db, log, eu, enviador, registraMudancaDaTela, exige }: Contexto) {
-  app.get('/api/convite/:token', (c) => {
+  app.get('/api/invite/:token', (c) => {
     const cv = db.convitePorToken(c.req.param('token'))
     if (!cv) throw new ErroPedido(404, 'This invitation has already been used or was canceled.')
     const ws = db.workspace(cv.workspaceId)
     return c.json({ workspace: ws?.nome ?? '', email: cv.email, cargo: cv.cargo })
   })
 
-  app.post('/api/convite/:token/aceitar', (c) => {
+  app.post('/api/invite/:token/accept', (c) => {
     const p = eu(c)
     const cv = db.aceitaConvite(c.req.param('token'), p.id)
     if (!cv) throw new ErroPedido(404, 'This invitation has already been used or was canceled.')
@@ -27,7 +27,7 @@ export function rotas({ app, w, cfg, db, log, eu, enviador, registraMudancaDaTel
     return c.json({ workspaceId: cv.workspaceId, workspaces: db.workspacesDe(p.id) })
   })
 
-  w.post('/convites', async (c) => {
+  w.post('/invites', async (c) => {
     exige(c, 'pessoas.convidar')
     const ws = c.get('workspace')
     const p = c.get('pessoa')
@@ -78,7 +78,7 @@ export function rotas({ app, w, cfg, db, log, eu, enviador, registraMudancaDaTel
     return c.json({ convite: cv, link, enviado }, 201)
   })
 
-  w.delete('/convites/:id', (c) => {
+  w.delete('/invites/:id', (c) => {
     exige(c, 'pessoas.convidar')
     db.apagaConvite(c.get('workspace').id, c.req.param('id'))
     return c.json({ ok: true })

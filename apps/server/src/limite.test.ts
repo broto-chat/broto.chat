@@ -119,18 +119,18 @@ describe('login com TOTP e IP atrás de proxy', () => {
     })
 
   test('código TOTP errado várias vezes bloqueia a conta (mesmo com o código certo depois)', async () => {
-    const cad = await pede('/api/conta/cadastro', {
+    const cad = await pede('/api/account/signup', {
       nome: 'Rita Teste',
       email: 'rita@exemplo.com',
       senha: 'senha-bem-longa-1',
     })
     const cookie = (cad.headers.get('set-cookie') ?? '').split(';')[0] as string
-    const ini = await app.app.request('/api/conta/dois-fatores/iniciar', {
+    const ini = await app.app.request('/api/account/two-factor/start', {
       method: 'POST',
       headers: { cookie },
     })
     const { segredo } = (await ini.json()) as { segredo: string }
-    const lig = await app.app.request('/api/conta/dois-fatores/ligar', {
+    const lig = await app.app.request('/api/account/two-factor/enable', {
       method: 'POST',
       headers: { cookie, 'content-type': 'application/json' },
       body: JSON.stringify({ segredo, codigo: codigoTotp(segredo) }),
@@ -138,7 +138,7 @@ describe('login com TOTP e IP atrás de proxy', () => {
     expect(lig.status).toBe(200)
     const entra = (codigo: string, ip: string) =>
       pede(
-        '/api/conta/entrar',
+        '/api/account/sign-in',
         { email: 'rita@exemplo.com', senha: 'senha-bem-longa-1', codigo },
         { 'x-forwarded-for': ip },
       )
@@ -150,7 +150,7 @@ describe('login com TOTP e IP atrás de proxy', () => {
   }, 30_000)
 
   test('com TRUST_PROXY, cada IP real tem o próprio limite', async () => {
-    const r = await pede('/api/convite/x', {}, { 'x-forwarded-for': '7.7.7.7' })
+    const r = await pede('/api/invite/x', {}, { 'x-forwarded-for': '7.7.7.7' })
     expect(r.status).toBe(404)
   })
 })

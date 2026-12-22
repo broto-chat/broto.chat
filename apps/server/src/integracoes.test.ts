@@ -48,7 +48,7 @@ const comoDona = (m: string, c: string, b?: unknown) => pede(m, c, b, { cookie }
 
 beforeAll(async () => {
   app = criaApp({ config: cfg, db: banco, cifra: await criaCifra('i'.repeat(32)) })
-  const r = await pede('POST', '/api/conta/cadastro', {
+  const r = await pede('POST', '/api/account/signup', {
     nome: 'Ana',
     email: 'ana@int.test',
     senha: 'senha-bem-longa-1',
@@ -68,7 +68,7 @@ describe('integrações', () => {
   let id = ''
 
   test('cria com os canais escolhidos; o token aparece uma vez e o banco guarda só o hash', async () => {
-    const r = await comoDona('POST', `/api/w/${ws}/integracoes`, {
+    const r = await comoDona('POST', `/api/w/${ws}/integrations`, {
       nome: 'Robô de suporte',
       canais: [produto],
     })
@@ -78,23 +78,23 @@ describe('integrações', () => {
     expect(token).toMatch(/^brti_/)
     expect(r.dados.endereco).toBe('https://broto.exemplo.com/api/v1')
     expect(r.dados.integracao.prefixo).toBe(token.slice(0, 9))
-    const lista = await comoDona('GET', `/api/w/${ws}/integracoes`)
+    const lista = await comoDona('GET', `/api/w/${ws}/integrations`)
     expect(lista.texto).not.toContain(token)
     expect(JSON.stringify(banco.integracoes(ws))).not.toContain(token)
   })
 
   test('canal de outro workspace é recusado', async () => {
-    const r = await comoDona('POST', `/api/w/${ws}/integracoes`, { nome: 'X', canais: ['nao-existe'] })
+    const r = await comoDona('POST', `/api/w/${ws}/integrations`, { nome: 'X', canais: ['nao-existe'] })
     expect(r.status).toBe(400)
   })
 
   test('escreve no canal liberado, como ela mesma, e @Seiva acorda a Seiva', async () => {
     const auth = { authorization: `Bearer ${token}` }
-    const canais = await pede('GET', '/api/v1/canais', undefined, auth)
+    const canais = await pede('GET', '/api/v1/channels', undefined, auth)
     expect(canais.dados).toEqual([{ id: produto, nome: 'produto' }])
     const r = await pede(
       'POST',
-      '/api/v1/mensagens',
+      '/api/v1/messages',
       { canal: '#produto', texto: 'Chamado 42 aberto. @Seiva pode olhar?' },
       auth,
     )
@@ -109,24 +109,24 @@ describe('integrações', () => {
 
   test('canal não liberado, token errado e token revogado são recusados', async () => {
     const auth = { authorization: `Bearer ${token}` }
-    expect((await pede('POST', '/api/v1/mensagens', { canal: vendas, texto: 'oi' }, auth)).status).toBe(403)
+    expect((await pede('POST', '/api/v1/messages', { canal: vendas, texto: 'oi' }, auth)).status).toBe(403)
     expect(
       (
         await pede(
           'POST',
-          '/api/v1/mensagens',
+          '/api/v1/messages',
           { canal: '#produto', texto: 'oi' },
           { authorization: 'Bearer brti_errado_errado_errado_1234' },
         )
       ).status,
     ).toBe(401)
-    expect((await pede('GET', '/api/v1/canais')).status).toBe(401)
-    expect((await comoDona('DELETE', `/api/w/${ws}/integracoes/${id}`)).status).toBe(200)
-    expect((await pede('GET', '/api/v1/canais', undefined, auth)).status).toBe(401)
-    expect((await comoDona('GET', `/api/w/${ws}/integracoes`)).dados).toEqual([])
+    expect((await pede('GET', '/api/v1/channels')).status).toBe(401)
+    expect((await comoDona('DELETE', `/api/w/${ws}/integrations/${id}`)).status).toBe(200)
+    expect((await pede('GET', '/api/v1/channels', undefined, auth)).status).toBe(401)
+    expect((await comoDona('GET', `/api/w/${ws}/integrations`)).dados).toEqual([])
   })
 
   test('sem login não cria', async () => {
-    expect((await pede('POST', `/api/w/${ws}/integracoes`, { nome: 'Y', canais: [] })).status).toBe(401)
+    expect((await pede('POST', `/api/w/${ws}/integrations`, { nome: 'Y', canais: [] })).status).toBe(401)
   })
 })

@@ -28,7 +28,7 @@ const sobe = async (publica = 'http://localhost:3000') => {
     cifra: await criaCifra('c'.repeat(32)),
   })
   apps.push(a)
-  const r = await a.app.request('/api/conta/cadastro', {
+  const r = await a.app.request('/api/account/signup', {
     method: 'POST',
     headers: { 'content-type': 'application/json', origin: publica },
     body: JSON.stringify({ nome: 'Pessoa Teste', email: 'p@exemplo.com', senha: 'senha-bem-longa-1' }),
@@ -56,19 +56,19 @@ const passos = [
 describe('gravar tarefa (ADR 0031)', () => {
   test('filtra segredo, aprova como proposta, apaga o bruto e só ativa depois da revisão', async () => {
     const s = await sobe()
-    const c = await s.pede('POST', '/gravacoes', { titulo: 'Relatório', passos })
+    const c = await s.pede('POST', '/recordings', { titulo: 'Relatório', passos })
     expect(c.status).toBe(201)
     expect(JSON.stringify(c.dados)).not.toContain('hunter2')
     expect(c.dados.passos[1]).toMatchObject({ valor: '[oculto]', sensivel: true })
-    const a = await s.pede('POST', `/gravacoes/${c.dados.id}/aprovar`, { nome: 'relatorio-gravado' })
+    const a = await s.pede('POST', `/recordings/${c.dados.id}/approve`, { nome: 'relatorio-gravado' })
     expect(a.status).toBe(201)
     expect(a.dados).toMatchObject({ estado: 'proposta', versao: 1 })
     expect(a.dados.instrucao).not.toContain('hunter2')
-    expect((await s.pede('GET', `/gravacoes/${c.dados.id}`)).status).toBe(404)
+    expect((await s.pede('GET', `/recordings/${c.dados.id}`)).status).toBe(404)
     // proposta não vale para agente nenhum
     expect(s.db.habilidadePorNome(s.ws, 'relatorio-gravado')).toBeNull()
     expect(s.db.habilidades(s.ws).some((h) => h.nome === 'relatorio-gravado')).toBe(false)
-    const at = await s.pede('POST', `/habilidades/${a.dados.id}/ativar`)
+    const at = await s.pede('POST', `/skills/${a.dados.id}/activate`)
     expect(at.dados.estado).toBe('ativa')
     expect(s.db.habilidadePorNome(s.ws, 'relatorio-gravado')).not.toBeNull()
     const tipos = s.db.eventos(s.ws, 50).map((e) => e.tipo)
@@ -79,18 +79,18 @@ describe('gravar tarefa (ADR 0031)', () => {
 
   test('descartar apaga e deixa rastro sem conteúdo; expira em 24 horas', async () => {
     const s = await sobe()
-    const c = await s.pede('POST', '/gravacoes', { titulo: 'X', passos })
-    expect((await s.pede('DELETE', `/gravacoes/${c.dados.id}`)).status).toBe(200)
+    const c = await s.pede('POST', '/recordings', { titulo: 'X', passos })
+    expect((await s.pede('DELETE', `/recordings/${c.dados.id}`)).status).toBe(200)
     expect(s.db.gravacao(c.dados.id)).toBeNull()
     const ev = s.db.eventos(s.ws, 50).find((e) => e.tipo === 'gravacao.descartada')
     expect(JSON.stringify(ev)).not.toContain('relatório')
-    const d = await s.pede('POST', '/gravacoes', { titulo: 'Y', passos })
+    const d = await s.pede('POST', '/recordings', { titulo: 'Y', passos })
     expect(s.db.expiraGravacoes(Date.now() + 24 * 3600 * 1000 + 1).length).toBe(1)
     expect(s.db.gravacao(d.dados.id)).toBeNull()
   })
 
   test('servidor remoto não grava', async () => {
     const s = await sobe('https://mac.tailnet.ts.net')
-    expect((await s.pede('POST', '/gravacoes', { titulo: 'X', passos })).status).toBe(403)
+    expect((await s.pede('POST', '/recordings', { titulo: 'X', passos })).status).toBe(403)
   })
 })

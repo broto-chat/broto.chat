@@ -120,36 +120,36 @@ afterAll(() => idp.stop(true))
 
 /** Começa o login como um navegador: guarda o cookie que prende o state (#688). */
 const comeca = async (cookie = '', extra = '') => {
-  const ini = await app.app.request(`/api/sso/${ws}/inicio${extra}`, { headers: { cookie } })
+  const ini = await app.app.request(`/api/sso/${ws}/start${extra}`, { headers: { cookie } })
   const ida = new URL(ini.headers.get('location') ?? '')
   desafio = ida.searchParams.get('code_challenge') ?? ''
   const preso = (ini.headers.get('set-cookie') ?? '').split(';')[0] ?? ''
   return { ida, preso, state: ida.searchParams.get('state') ?? '', nonce: ida.searchParams.get('nonce') }
 }
 const volta = (state: string, cookie: string) =>
-  app.app.request(`/api/sso/${ws}/volta?code=abc&state=${state}`, { headers: { cookie } })
+  app.app.request(`/api/sso/${ws}/callback?code=abc&state=${state}`, { headers: { cookie } })
 /** Prova o domínio no DNS de mentira. */
 const prova = async (quem: ReturnType<typeof navegador>, w: string, dominio: string) => {
-  const lista = (await quem('GET', `/api/w/${w}/sso/dominios`)).dados as Json[]
+  const lista = (await quem('GET', `/api/w/${w}/sso/domains`)).dados as Json[]
   const x = lista.find((y) => y.dominio === dominio)
   dns.set(x.registro, [[x.valor]])
-  return quem('POST', `/api/w/${w}/sso/dominios/provar`, { dominio })
+  return quem('POST', `/api/w/${w}/sso/domains/verify`, { dominio })
 }
 
 describe('SSO (OIDC)', () => {
   let setor = ''
   test('entra pelo provedor, vira membro, grupos viram setor e senha deixa de valer', async () => {
-    const r = await eu('POST', '/api/conta/cadastro', {
+    const r = await eu('POST', '/api/account/signup', {
       nome: 'Rita',
       email: 'rita@acme.com',
       senha: '12345678',
     })
     ws = r.dados.workspaces[0].id
-    setor = (await eu('POST', `/api/w/${ws}/setores`, { nome: 'Vendas' })).dados.id
+    setor = (await eu('POST', `/api/w/${ws}/departments`, { nome: 'Vendas' })).dados.id
     const emissor = `http://127.0.0.1:${idp.port}`
-    expect((await eu('POST', `/api/w/${ws}/sso/testar`, { emissor })).dados.ok).toBe(true)
+    expect((await eu('POST', `/api/w/${ws}/sso/test`, { emissor })).dados.ok).toBe(true)
     expect(
-      (await eu('PUT', `/api/w/${ws}/sso/segredo`, { valor: 'segredo-do-cliente' })).dados.segredoGuardado,
+      (await eu('PUT', `/api/w/${ws}/sso/secret`, { valor: 'segredo-do-cliente' })).dados.segredoGuardado,
     ).toBe(true)
     const aj = await eu('PATCH', `/api/w/${ws}`, {
       ajustes: {
@@ -168,11 +168,11 @@ describe('SSO (OIDC)', () => {
     })
     expect(aj.status).toBe(200)
     // sem prova de domínio, o domínio não exige SSO nem aparece na descoberta
-    expect((await eu('GET', '/api/sso/descobrir?email=ze@acme.com')).dados).toEqual([])
-    const semRegistro = await eu('POST', `/api/w/${ws}/sso/dominios/provar`, { dominio: 'acme.com' })
+    expect((await eu('GET', '/api/sso/discover?email=ze@acme.com')).dados).toEqual([])
+    const semRegistro = await eu('POST', `/api/w/${ws}/sso/domains/verify`, { dominio: 'acme.com' })
     expect(semRegistro.status).toBe(400)
     expect((await prova(eu, ws, 'acme.com')).dados.provado).toBe(true)
-    const desc = await eu('GET', '/api/sso/descobrir?email=ze@acme.com')
+    const desc = await eu('GET', '/api/sso/discover?email=ze@acme.com')
     expect(desc.dados[0].id).toBe(ws)
 
     const ze = navegador()
@@ -201,7 +201,7 @@ describe('SSO (OIDC)', () => {
     // o mesmo state não serve duas vezes
     const de_novo = await volta(ida.searchParams.get('state') ?? '', preso)
     expect(de_novo.headers.get('location')).toContain('/entrar?erro=')
-    const senha = await ze('POST', '/api/conta/entrar', { email: 'ze@acme.com', senha: 'qualquer' })
+    const senha = await ze('POST', '/api/account/sign-in', { email: 'ze@acme.com', senha: 'qualquer' })
     expect(senha.status).toBe(403)
   })
 
@@ -251,7 +251,7 @@ describe('SSO só entra em conta ligada a ele (#688)', () => {
   let wsMal = ''
   const ligaSsoDoMal = async (dominio: string) => {
     const sso = (await mal('GET', `/api/w/${wsMal}`)).dados.workspace.ajustes.sso
-    await mal('PUT', `/api/w/${wsMal}/sso/segredo`, { valor: 'segredo-do-cliente' })
+    await mal('PUT', `/api/w/${wsMal}/sso/secret`, { valor: 'segredo-do-cliente' })
     return mal('PATCH', `/api/w/${wsMal}`, {
       ajustes: {
         sso: {
@@ -266,25 +266,25 @@ describe('SSO só entra em conta ligada a ele (#688)', () => {
     })
   }
   const loginNoMal = async (email: string, sub = 'u-mal') => {
-    const ini = await app.app.request(`/api/sso/${wsMal}/inicio`)
+    const ini = await app.app.request(`/api/sso/${wsMal}/start`)
     const ida = new URL(ini.headers.get('location') ?? '')
     desafio = ida.searchParams.get('code_challenge') ?? ''
     const preso = (ini.headers.get('set-cookie') ?? '').split(';')[0] ?? ''
     proximo = { sub, email, email_verified: true, nonce: ida.searchParams.get('nonce') }
-    return app.app.request(`/api/sso/${wsMal}/volta?code=abc&state=${ida.searchParams.get('state')}`, {
+    return app.app.request(`/api/sso/${wsMal}/callback?code=abc&state=${ida.searchParams.get('state')}`, {
       headers: { cookie: preso },
     })
   }
 
   test('dono de outro workspace com provedor próprio não entra na conta de quem já existe', async () => {
     wsMal = (
-      await mal('POST', '/api/conta/cadastro', { nome: 'Mal', email: 'mal@fora.dev', senha: '12345678' })
+      await mal('POST', '/api/account/signup', { nome: 'Mal', email: 'mal@fora.dev', senha: '12345678' })
     ).dados.workspaces[0].id
     expect((await ligaSsoDoMal('acme.com')).status).toBe(200)
     // acme.com já foi provado pelo workspace da Rita: o Mal não prova
-    const lista = (await mal('GET', `/api/w/${wsMal}/sso/dominios`)).dados as Json[]
+    const lista = (await mal('GET', `/api/w/${wsMal}/sso/domains`)).dados as Json[]
     dns.set(lista[0].registro, [[lista[0].valor]])
-    expect((await mal('POST', `/api/w/${wsMal}/sso/dominios/provar`, { dominio: 'acme.com' })).status).toBe(
+    expect((await mal('POST', `/api/w/${wsMal}/sso/domains/verify`, { dominio: 'acme.com' })).status).toBe(
       409,
     )
     const v = await loginNoMal('rita@acme.com')
@@ -295,7 +295,7 @@ describe('SSO só entra em conta ligada a ele (#688)', () => {
   test('mesmo com o domínio provado, conta que já existia não é tomada', async () => {
     // Lia tem conta com senha; o Mal controla o DNS de lia.dev e prova o domínio
     const lia = navegador()
-    await lia('POST', '/api/conta/cadastro', { nome: 'Lia', email: 'lia@lia.dev', senha: '12345678' })
+    await lia('POST', '/api/account/signup', { nome: 'Lia', email: 'lia@lia.dev', senha: '12345678' })
     expect((await ligaSsoDoMal('lia.dev')).status).toBe(200)
     expect((await prova(mal, wsMal, 'lia.dev')).dados.provado).toBe(true)
     const v = await loginNoMal('lia@lia.dev')
@@ -316,10 +316,10 @@ describe('SSO só entra em conta ligada a ele (#688)', () => {
     expect(decodeURIComponent(recusa.headers.get('location') ?? '')).toContain('turn on SSO')
 
     // sem sessão não liga
-    const semSessao = await app.app.request(`/api/sso/${ws}/ligar`, { method: 'POST' })
+    const semSessao = await app.app.request(`/api/sso/${ws}/link`, { method: 'POST' })
     expect(semSessao.status).toBe(401)
     // ligar por GET (link ou navegação de outro site) não existe mais: vira login comum e é recusado
-    const porGet = await eu('GET', `/api/sso/${ws}/inicio?ligar=1`)
+    const porGet = await eu('GET', `/api/sso/${ws}/start?ligar=1`)
     const idaGet = new URL(porGet.onde)
     desafio = idaGet.searchParams.get('code_challenge') ?? ''
     proximo = {
@@ -330,18 +330,18 @@ describe('SSO só entra em conta ligada a ele (#688)', () => {
     }
     const naoLigou = await eu(
       'GET',
-      `/api/sso/${ws}/volta?code=abc&state=${idaGet.searchParams.get('state')}`,
+      `/api/sso/${ws}/callback?code=abc&state=${idaGet.searchParams.get('state')}`,
     )
     expect(naoLigou.onde).toContain('ligue o SSO')
     // POST vindo de outro site é recusado mesmo com a sessão
-    const deFora = await app.app.request(`/api/sso/${ws}/ligar`, {
+    const deFora = await app.app.request(`/api/sso/${ws}/link`, {
       method: 'POST',
       headers: { cookie: eu.cookie(), 'sec-fetch-site': 'cross-site' },
     })
     expect(deFora.status).toBe(403)
 
     // com a sessão da Rita (aberta no cadastro), mas o provedor confirma outra pessoa: não liga
-    const outra = await eu('POST', `/api/sso/${ws}/ligar`)
+    const outra = await eu('POST', `/api/sso/${ws}/link`)
     expect(outra.status).toBe(200)
     const ida1 = new URL(outra.dados.url)
     desafio = ida1.searchParams.get('code_challenge') ?? ''
@@ -351,10 +351,10 @@ describe('SSO só entra em conta ligada a ele (#688)', () => {
       email_verified: true,
       nonce: ida1.searchParams.get('nonce'),
     }
-    const errada = await eu('GET', `/api/sso/${ws}/volta?code=abc&state=${ida1.searchParams.get('state')}`)
+    const errada = await eu('GET', `/api/sso/${ws}/callback?code=abc&state=${ida1.searchParams.get('state')}`)
     expect(errada.onde).toContain('mas a sua conta é rita@acme.com')
 
-    const liga = await eu('POST', `/api/sso/${ws}/ligar`)
+    const liga = await eu('POST', `/api/sso/${ws}/link`)
     const ida = new URL(liga.dados.url)
     desafio = ida.searchParams.get('code_challenge') ?? ''
     proximo = {
@@ -363,7 +363,7 @@ describe('SSO só entra em conta ligada a ele (#688)', () => {
       email_verified: true,
       nonce: ida.searchParams.get('nonce'),
     }
-    const ligou = await eu('GET', `/api/sso/${ws}/volta?code=abc&state=${ida.searchParams.get('state')}`)
+    const ligou = await eu('GET', `/api/sso/${ws}/callback?code=abc&state=${ida.searchParams.get('state')}`)
     expect(ligou.onde).toBe(
       `http://localhost:3000/w/${ws}?sso=ligado`.replace('http://localhost:3000', cfg.PUBLIC_URL),
     )
@@ -385,11 +385,11 @@ describe('SSO só entra em conta ligada a ele (#688)', () => {
     // Rita (acme.com) entra no workspace do Mal, que controla o provedor e afirma o e-mail dela
     const rita = banco.pessoaPorEmail('rita@acme.com')
     banco.adicionaMembro(wsMal, rita?.id ?? '', 'membro')
-    const r = await eu('POST', `/api/sso/${wsMal}/ligar`)
+    const r = await eu('POST', `/api/sso/${wsMal}/link`)
     expect(r.status).toBe(403)
     expect(r.dados.erro).toContain('Só o workspace que provou o domínio')
     // o próprio Mal (fora.dev, não provado) também não liga
-    expect((await mal('POST', `/api/sso/${wsMal}/ligar`)).status).toBe(403)
+    expect((await mal('POST', `/api/sso/${wsMal}/link`)).status).toBe(403)
   })
 
   test('volta sem o cookie do navegador que começou não entra nem gasta o state (login CSRF)', async () => {
@@ -453,10 +453,10 @@ describe('SSO: ajustes da revisão do #689 (#712)', () => {
   })
 
   test('o registro TXT que sumiu solta o domínio na segunda conferência; erro de rede não solta', async () => {
-    const lista = (await eu('GET', `/api/w/${ws}/sso/dominios`)).dados as Json[]
+    const lista = (await eu('GET', `/api/w/${ws}/sso/domains`)).dados as Json[]
     const x = lista.find((y) => y.dominio === 'acme.com')
     const estado = async () =>
-      ((await eu('GET', `/api/w/${ws}/sso/dominios`)).dados as Json[]).find((y) => y.dominio === 'acme.com')
+      ((await eu('GET', `/api/w/${ws}/sso/domains`)).dados as Json[]).find((y) => y.dominio === 'acme.com')
         .provado
     await app.reverificaDominiosSso()
     expect(await estado()).toBe(true)
@@ -480,7 +480,7 @@ describe('SSO: ajustes da revisão do #689 (#712)', () => {
     const liga = async (nome: string) => {
       const quem = navegador()
       const w = (
-        await quem('POST', '/api/conta/cadastro', {
+        await quem('POST', '/api/account/signup', {
           nome,
           email: `${nome}@fora-${nome}.dev`,
           senha: '12345678',
@@ -488,7 +488,7 @@ describe('SSO: ajustes da revisão do #689 (#712)', () => {
       ).dados.workspaces[0].id as string
       const sso = (await quem('GET', `/api/w/${w}`)).dados.workspace.ajustes.sso
       await quem('PATCH', `/api/w/${w}`, { ajustes: { sso: { ...sso, dominios: [dominio] } } })
-      const [x] = (await quem('GET', `/api/w/${w}/sso/dominios`)).dados as Json[]
+      const [x] = (await quem('GET', `/api/w/${w}/sso/domains`)).dados as Json[]
       return { quem, w, registro: x.registro as string, valor: x.valor as string }
     }
     const a = await liga('ana')
@@ -496,17 +496,15 @@ describe('SSO: ajustes da revisão do #689 (#712)', () => {
     expect(a.registro).toBe(b.registro)
     dns.set(a.registro, [[a.valor], [b.valor]])
     const [ra, rb] = await Promise.all([
-      a.quem('POST', `/api/w/${a.w}/sso/dominios/provar`, { dominio }),
-      b.quem('POST', `/api/w/${b.w}/sso/dominios/provar`, { dominio }),
+      a.quem('POST', `/api/w/${a.w}/sso/domains/verify`, { dominio }),
+      b.quem('POST', `/api/w/${b.w}/sso/domains/verify`, { dominio }),
     ])
     expect([ra.status, rb.status].sort()).toEqual([200, 409])
     const venceu = ra.status === 200 ? a.w : b.w
     expect(banco.donoDoDominioSso(dominio)).toBe(venceu)
     // quem perdeu continua sem a prova, mesmo tentando de novo
     const perdeu = ra.status === 200 ? b : a
-    expect((await perdeu.quem('POST', `/api/w/${perdeu.w}/sso/dominios/provar`, { dominio })).status).toBe(
-      409,
-    )
+    expect((await perdeu.quem('POST', `/api/w/${perdeu.w}/sso/domains/verify`, { dominio })).status).toBe(409)
     expect(banco.donoDoDominioSso(dominio)).toBe(venceu)
   })
 })

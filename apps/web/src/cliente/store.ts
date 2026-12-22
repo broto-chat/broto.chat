@@ -296,7 +296,7 @@ export async function abreWorkspace(ws: string) {
   muda(() => ({ painel, prefs, execucoes: Object.fromEntries(ativas.map((x) => [x.id, x])) }))
   podaRascunhos(ws, painel)
   recarregaCaixa(true)
-  fonte = new EventSource(`/api/w/${ws}/eventos`)
+  fonte = new EventSource(`/api/w/${ws}/events`)
   fonte.addEventListener('aviso', (ev) => aplica(JSON.parse((ev as MessageEvent).data) as Aviso))
   fonte.addEventListener('pronto', () => {
     if (estado.conexao === 'caiu') recarrega()

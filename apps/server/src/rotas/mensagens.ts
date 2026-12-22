@@ -189,7 +189,7 @@ export function rotas({
     return m
   }
 
-  w.post('/conversas/:id/mensagens', async (c) => {
+  w.post('/conversations/:id/messages', async (c) => {
     const conv = conversaVisivel(c, c.req.param('id'))
     const b = await corpo(
       c,
@@ -226,7 +226,7 @@ export function rotas({
     }
   }
 
-  w.post('/conversas/:id/agendadas', async (c) => {
+  w.post('/conversations/:id/scheduled', async (c) => {
     const ws = c.get('workspace')
     const p = c.get('pessoa')
     const conv = conversaVisivel(c, c.req.param('id'))
@@ -261,11 +261,11 @@ export function rotas({
     return c.json(comConversa(a), 201)
   })
 
-  w.get('/agendadas', (c) =>
+  w.get('/scheduled', (c) =>
     c.json(db.agendadasDa(c.get('workspace').id, c.get('pessoa').id).map(comConversa)),
   )
 
-  w.delete('/agendadas/:id', (c) => {
+  w.delete('/scheduled/:id', (c) => {
     const ws = c.get('workspace')
     const a = db.agendada(c.req.param('id'))
     if (!a || a.workspaceId !== ws.id || a.pessoaId !== c.get('pessoa').id)
@@ -280,7 +280,7 @@ export function rotas({
     return c.json(comConversa(nova))
   })
 
-  w.post('/agendadas/:id/tentar-de-novo', (c) => {
+  w.post('/scheduled/:id/retry', (c) => {
     const ws = c.get('workspace')
     const a = db.agendada(c.req.param('id'))
     if (!a || a.workspaceId !== ws.id || a.pessoaId !== c.get('pessoa').id)

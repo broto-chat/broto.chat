@@ -57,7 +57,7 @@ beforeAll(async () => {
     websocket: app.maquinas.websocket,
   })
   base = `http://localhost:${srv.port}`
-  const r = await pede('POST', '/api/conta/cadastro', {
+  const r = await pede('POST', '/api/account/signup', {
     nome: 'Rita Souza',
     email: 'rita@ex.com',
     senha: '12345678',
@@ -75,7 +75,7 @@ afterAll(() => {
 
 describe('máquinas', () => {
   test('uma máquina conectada liga com o token, roda comandos e some ao ser removida', async () => {
-    const r = await pede('POST', `/api/w/${ws}/maquinas`, { nome: 'Notebook', tipo: 'conectada' })
+    const r = await pede('POST', `/api/w/${ws}/machines`, { nome: 'Notebook', tipo: 'conectada' })
     expect(r.status).toBe(201)
     expect(r.dados.comando).toContain(r.dados.token)
     const id = r.dados.maquina.id
@@ -94,9 +94,9 @@ describe('máquinas', () => {
   })
 
   test('ping da máquina tem pong: ela confere a conexão sem derrubar os comandos', async () => {
-    const r = await pede('POST', `/api/w/${ws}/maquinas`, { nome: 'Ping', tipo: 'conectada' })
+    const r = await pede('POST', `/api/w/${ws}/machines`, { nome: 'Ping', tipo: 'conectada' })
     const c = new WebSocket(
-      `${base.replace('http', 'ws')}/api/maquina/canal?token=${encodeURIComponent(r.dados.token)}`,
+      `${base.replace('http', 'ws')}/api/machine/channel?token=${encodeURIComponent(r.dados.token)}`,
     )
     const pong = new Promise<unknown>((ok) => {
       c.onmessage = (e) => {
@@ -113,15 +113,15 @@ describe('máquinas', () => {
   })
 
   test('saúde, registro das ordens e reiniciar', async () => {
-    const maq = (await pede('GET', `/api/w/${ws}/maquinas`)).dados[0]
-    const s = await pede('GET', `/api/w/${ws}/maquinas/${maq.id}/saude`)
+    const maq = (await pede('GET', `/api/w/${ws}/machines`)).dados[0]
+    const s = await pede('GET', `/api/w/${ws}/machines/${maq.id}/health`)
     expect(s.status).toBe(200)
     expect(s.dados.memoriaMb).toBeGreaterThan(0)
     expect(s.dados.ligadaHa).toBeGreaterThan(0)
-    const r = (await pede('GET', `/api/w/${ws}/maquinas/${maq.id}/registro`)).dados
+    const r = (await pede('GET', `/api/w/${ws}/machines/${maq.id}/log`)).dados
     expect(r.ordens[0].resumo).toContain('Rodou: echo oi-$FULANO')
     expect(r.eventos.some((e: { tipo: string }) => e.tipo === 'maquina.ligou')).toBe(true)
-    expect((await pede('POST', `/api/w/${ws}/maquinas/${maq.id}/reiniciar`)).status).toBe(200)
+    expect((await pede('POST', `/api/w/${ws}/machines/${maq.id}/restart`)).status).toBe(200)
     // reconecta sozinha
     await Bun.sleep(300)
     expect(await ate(() => app.maquinas.ligada(maq.id))).toBe(true)
@@ -135,23 +135,23 @@ describe('máquinas', () => {
   })
 
   test('o agente roda comando na máquina com chave do cofre e a saída não mostra o valor', async () => {
-    const lista = (await pede('GET', `/api/w/${ws}/maquinas`)).dados
+    const lista = (await pede('GET', `/api/w/${ws}/machines`)).dados
     const maq = lista[0]
     const w = await pede('GET', `/api/w/${ws}`)
     const seiva = w.dados.agentes[0]
-    await pede('PATCH', `/api/w/${ws}/agentes/${seiva.id}`, {
+    await pede('PATCH', `/api/w/${ws}/agents/${seiva.id}`, {
       maquinaId: maq.id,
       acessos: { ...seiva.acessos, comandos: 'escrever', cofre: 'escrever' },
       sempreAprovado: ['rodar_comando'],
     })
-    const c = await pede('POST', `/api/w/${ws}/cofre`, {
+    const c = await pede('POST', `/api/w/${ws}/vault`, {
       tipo: 'chave',
       nome: 'TOKEN_X',
       valor: 'segredo-123456',
     })
     expect(c.status).toBe(201)
     expect(JSON.stringify(c.dados)).not.toContain('segredo-123456')
-    const minusculo = await pede('POST', `/api/w/${ws}/cofre`, { tipo: 'chave', nome: 'token', valor: 'x' })
+    const minusculo = await pede('POST', `/api/w/${ws}/vault`, { tipo: 'chave', nome: 'token', valor: 'x' })
     expect(minusculo.status).toBe(400)
     const { FERRAMENTAS } = await import('@broto/motor')
     const rodar = FERRAMENTAS.find((f) => f.nome === 'rodar_comando')
@@ -180,7 +180,7 @@ describe('máquinas', () => {
   })
 
   test('uso da tela: janela de 120 s, hora do servidor e título só de conversa que a pessoa vê', async () => {
-    const maq = (await pede('GET', `/api/w/${ws}/maquinas`)).dados[0]
+    const maq = (await pede('GET', `/api/w/${ws}/machines`)).dados[0]
     const ag = banco.agentes(ws)[0]?.id ?? ''
     const pid = banco.membros(ws)[0]?.id ?? ''
     const minha = banco.criaConversa(ws, 'canal', 'meu-canal', [{ tipo: 'pessoa', id: pid }])
@@ -192,7 +192,7 @@ describe('máquinas', () => {
     await app.maquinas
       .pede(maq.id, { tipo: 'teclado', agente: ag, conversa: alheia.id, texto: 'y' })
       .catch(() => {})
-    const r = await pede('GET', `/api/w/${ws}/maquinas/${maq.id}/tela/${ag}/uso`)
+    const r = await pede('GET', `/api/w/${ws}/machines/${maq.id}/screen/${ag}/usage`)
     expect(r.status).toBe(200)
     expect(r.dados.janelaMs).toBe(120_000)
     expect(Math.abs(r.dados.agora - Date.now())).toBeLessThan(5000)
@@ -205,11 +205,11 @@ describe('máquinas', () => {
   })
 
   test('assumir a tela pelo caminho da pessoa grava tela.assumida; só ver não grava', async () => {
-    const id = (await pede('GET', `/api/w/${ws}/maquinas`)).dados[0].id
+    const id = (await pede('GET', `/api/w/${ws}/machines`)).dados[0].id
     const ag = banco.agentes(ws)[0]?.id ?? ''
     const abre = async (modo: string) => {
       const v = new WebSocket(
-        `${base.replace('http', 'ws')}/api/w/${ws}/maquinas/${id}/tela/${ag}?modo=${modo}`,
+        `${base.replace('http', 'ws')}/api/w/${ws}/machines/${id}/screen/${ag}?modo=${modo}`,
         {
           headers: { cookie },
         } as never,
@@ -234,11 +234,11 @@ describe('máquinas', () => {
   })
 
   test('devolver a tela grava o momento e quem estava no controle; só ver não grava (#651)', async () => {
-    const id = (await pede('GET', `/api/w/${ws}/maquinas`)).dados[0].id
+    const id = (await pede('GET', `/api/w/${ws}/machines`)).dados[0].id
     const ag = banco.agentes(ws)[0]?.id ?? ''
     const abre = async (modo: string) => {
       const v = new WebSocket(
-        `${base.replace('http', 'ws')}/api/w/${ws}/maquinas/${id}/tela/${ag}?modo=${modo}`,
+        `${base.replace('http', 'ws')}/api/w/${ws}/machines/${id}/screen/${ag}?modo=${modo}`,
         { headers: { cookie } } as never,
       )
       await new Promise<void>((ok, falha) => {
@@ -265,7 +265,7 @@ describe('máquinas', () => {
     await Bun.sleep(100)
     a2.close()
     expect(await ate(() => (banco.devolucaoTela(ws, id, ag)?.em ?? 0) > (d1?.em ?? 0))).toBe(true)
-    const r = await pede('GET', `/api/w/${ws}/maquinas/${id}/tela/${ag}`)
+    const r = await pede('GET', `/api/w/${ws}/machines/${id}/screen/${ag}`)
     expect(r.dados.devolucao.em).toBe(banco.devolucaoTela(ws, id, ag)?.em)
     expect(banco.eventos(ws, 50, { tipo: 'tela.devolvida' }).length).toBe(nEventos + 2)
     // outro workspace, outra máquina ou outro agente: nada
@@ -293,17 +293,17 @@ describe('máquinas', () => {
   test.skipIf(!recursos().tela)(
     'tela: foto, teclado e quem assiste pela central',
     async () => {
-      const id = (await pede('GET', `/api/w/${ws}/maquinas`)).dados[0].id
+      const id = (await pede('GET', `/api/w/${ws}/machines`)).dados[0].id
       const seiva = (await pede('GET', `/api/w/${ws}`)).dados.agentes[0]
       const t = await app.maquinas.tela(id, seiva.id)
       expect(Buffer.from(t.png, 'base64').subarray(1, 4).toString()).toBe('PNG')
-      const foto = await fetch(`${base}/api/w/${ws}/maquinas/${id}/tela/${seiva.id}/foto`, {
+      const foto = await fetch(`${base}/api/w/${ws}/machines/${id}/screen/${seiva.id}/photo`, {
         headers: { cookie },
       })
       expect(foto.headers.get('content-type')).toBe('image/png')
       // quem assume a tela recebe o RFB do VNC pela central
       const v = new WebSocket(
-        `${base.replace('http', 'ws')}/api/w/${ws}/maquinas/${id}/tela/${seiva.id}?modo=assumir`,
+        `${base.replace('http', 'ws')}/api/w/${ws}/machines/${id}/screen/${seiva.id}?modo=assumir`,
         {
           headers: { cookie },
         } as never,
@@ -341,7 +341,7 @@ describe('máquinas', () => {
         },
       })
       try {
-        const id = (await pede('GET', `/api/w/${ws}/maquinas`)).dados[0].id
+        const id = (await pede('GET', `/api/w/${ws}/machines`)).dados[0].id
         const seiva = (await pede('GET', `/api/w/${ws}`)).dados.agentes[0]
         await app.maquinas.pede(
           id,
@@ -390,7 +390,7 @@ describe('máquinas', () => {
   )
 
   test('devolver a tela com um pedido de ajuda aberto responde o pedido e o agente segue (ADR 0059)', async () => {
-    const id = (await pede('GET', `/api/w/${ws}/maquinas`)).dados[0].id
+    const id = (await pede('GET', `/api/w/${ws}/machines`)).dados[0].id
     const ag = banco.agentes(ws)[0]?.id ?? ''
     // as sessões dos testes de antes terminam de fechar (cada devolução chamaria o aoDevolver)
     expect(await ate(() => !app.maquinas.assumidaPor(id, ag))).toBe(true)
@@ -411,7 +411,7 @@ describe('máquinas', () => {
       chamadaId: 'c-ajuda',
     })
     const v = new WebSocket(
-      `${base.replace('http', 'ws')}/api/w/${ws}/maquinas/${id}/tela/${ag}?modo=assumir`,
+      `${base.replace('http', 'ws')}/api/w/${ws}/machines/${id}/screen/${ag}?modo=assumir`,
       {
         headers: { cookie },
       } as never,
@@ -427,11 +427,11 @@ describe('máquinas', () => {
   })
 
   test('assumir a tela: só quem cuida do agente ou gerencia máquinas; assistir, qualquer membro (ADR 0059)', async () => {
-    const id = (await pede('GET', `/api/w/${ws}/maquinas`)).dados[0].id
+    const id = (await pede('GET', `/api/w/${ws}/machines`)).dados[0].id
     const ag = banco.agentes(ws)[0]?.id ?? ''
     const bia = banco.criaPessoa('bia-maq@ex.com', 'Bia', await hashSenha('12345678'))
     banco.adicionaMembro(ws, bia.id, 'membro')
-    const entrou = await fetch(`${base}/api/conta/entrar`, {
+    const entrou = await fetch(`${base}/api/account/sign-in`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ email: 'bia-maq@ex.com', senha: '12345678' }),
@@ -441,7 +441,7 @@ describe('máquinas', () => {
     const tenta = (modo: string) =>
       new Promise<boolean>((ok) => {
         const v = new WebSocket(
-          `${base.replace('http', 'ws')}/api/w/${ws}/maquinas/${id}/tela/${ag}?modo=${modo}`,
+          `${base.replace('http', 'ws')}/api/w/${ws}/machines/${id}/screen/${ag}?modo=${modo}`,
           {
             headers: { cookie: daBia },
           } as never,
@@ -457,7 +457,7 @@ describe('máquinas', () => {
   })
 
   test('máquina do time: só deste workspace; apagada, os agentes ficam só com a pasta (ADR 0059)', async () => {
-    const id = (await pede('GET', `/api/w/${ws}/maquinas`)).dados[0].id
+    const id = (await pede('GET', `/api/w/${ws}/machines`)).dados[0].id
     const outro = banco.criaWorkspace('Outro', banco.criaPessoa('zeca@ex.com', 'Zeca', 'x').id)
     const alheia = banco.criaMaquina({ workspaceId: outro.id, nome: 'Dele', tipo: 'servidor' }, 'hx')
     expect((await pede('PATCH', `/api/w/${ws}`, { ajustes: { maquinaPadraoId: alheia.id } })).status).toBe(
@@ -469,8 +469,8 @@ describe('máquinas', () => {
   })
 
   test('remover a máquina desliga e solta os agentes', async () => {
-    const id = (await pede('GET', `/api/w/${ws}/maquinas`)).dados[0].id
-    expect((await pede('DELETE', `/api/w/${ws}/maquinas/${id}`)).status).toBe(200)
+    const id = (await pede('GET', `/api/w/${ws}/machines`)).dados[0].id
+    expect((await pede('DELETE', `/api/w/${ws}/machines/${id}`)).status).toBe(200)
     expect(await ate(() => !app.maquinas.ligada(id))).toBe(true)
     expect(banco.agentes(ws).every((a) => a.maquinaId === null)).toBe(true)
     expect(banco.workspace(ws)?.ajustes.maquinaPadraoId).toBeNull()

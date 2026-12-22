@@ -25,17 +25,19 @@ export function rotas({
   registraMudancaDaTela,
   exige,
 }: Contexto) {
-  w.get('/conexoes', (c) => c.json(db.conexoes(c.get('workspace').id)))
+  w.get('/connections', (c) => c.json(db.conexoes(c.get('workspace').id)))
 
-  w.get('/conexoes/usos', (c) => c.json(db.resumoDeUsos(c.get('workspace').id, Date.now() - 7 * 86_400_000)))
+  w.get('/connections/usages', (c) =>
+    c.json(db.resumoDeUsos(c.get('workspace').id, Date.now() - 7 * 86_400_000)),
+  )
 
-  w.get('/conexoes/:id/usos', (c) => {
+  w.get('/connections/:id/usages', (c) => {
     const conexao = doWs(db.conexao(c.req.param('id')), c.get('workspace'))
     const limite = Number(c.req.query('limite') ?? 50)
     return c.json(db.usosDaConexao(conexao.id, Number.isFinite(limite) ? limite : 50))
   })
 
-  w.get('/catalogo-apps', (c) => {
+  w.get('/app-catalog', (c) => {
     const stdio = conexoesStdio(cfg)
     return c.json({ stdio, apps: CATALOGO_APPS.filter((x) => stdio || x.transporte !== 'stdio') })
   })
@@ -115,7 +117,7 @@ export function rotas({
   const pedeConta = (erro: string | null) =>
     Boolean(erro && /\b40[13]\b|unauthori[sz]ed|forbidden|entre na sua conta|invalid_token/i.test(erro))
 
-  w.post('/conexoes', async (c) => {
+  w.post('/connections', async (c) => {
     exige(c, 'apps.conectar')
     const ws = c.get('workspace')
     const b = await corpo(
@@ -232,7 +234,7 @@ export function rotas({
     return c.json(ligacao, 201)
   })
 
-  w.post('/conexoes/:id/reconectar', async (c) => {
+  w.post('/connections/:id/reconnect', async (c) => {
     exige(c, 'apps.conectar')
     const ws = c.get('workspace')
     let conexao = doWs(db.conexao(c.req.param('id')), ws)
@@ -285,7 +287,7 @@ export function rotas({
     return c.json(await liga(conexao))
   })
 
-  w.patch('/conexoes/:id', async (c) => {
+  w.patch('/connections/:id', async (c) => {
     exige(c, 'apps.conectar')
     const ws = c.get('workspace')
     const conexao = doWs(db.conexao(c.req.param('id')), ws)
@@ -367,7 +369,7 @@ export function rotas({
     return c.json(nova)
   })
 
-  w.put('/conexoes/:id/ferramentas/:nome/leitura', async (c) => {
+  w.put('/connections/:id/tools/:nome/read', async (c) => {
     exige(c, 'apps.conectar')
     const conexao = doWs(db.conexao(c.req.param('id')), c.get('workspace'))
     const b = await corpo(
@@ -395,12 +397,12 @@ export function rotas({
     return c.json(feita.conexao)
   })
 
-  w.post('/conexoes/:id/testar', async (c) => {
+  w.post('/connections/:id/test', async (c) => {
     const conexao = doWs(db.conexao(c.req.param('id')), c.get('workspace'))
     return c.json(await liga(conexao))
   })
 
-  w.delete('/conexoes/:id', async (c) => {
+  w.delete('/connections/:id', async (c) => {
     exige(c, 'apps.conectar')
     const ws = c.get('workspace')
     const conexao = doWs(db.conexao(c.req.param('id')), ws)

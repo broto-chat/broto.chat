@@ -4,7 +4,7 @@ import { avisoVisivel, MUDA_VISAO, type VisaoDoAviso } from '../avisoVisivel'
 import type { Contexto } from '../http/contexto'
 
 export function rotas({ w, db, central, leitor, conversaDaExecucao, permissoes, visao }: Contexto) {
-  w.get('/eventos', (c) => {
+  w.get('/events', (c) => {
     const ws = c.get('workspace')
     const eu = c.get('pessoa').id
     let vista: { v: VisaoDoAviso; em: number } | null = null

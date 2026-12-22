@@ -155,5 +155,5 @@ export function criaNuvens(f: Busca = fetch): ProvedorNuvem[] {
 
 export const cloudInitDaVps = (servidor: string, token: string) => `#!/bin/sh
 set -e
-curl -fsSL ${servidor}/api/maquina/instalar.sh | BROTO_PASTA=/opt/broto-maquina sh -s -- --token ${token} --tela --dev --servico
+curl -fsSL ${servidor}/api/machine/install.sh | BROTO_PASTA=/opt/broto-maquina sh -s -- --token ${token} --tela --dev --servico
 `

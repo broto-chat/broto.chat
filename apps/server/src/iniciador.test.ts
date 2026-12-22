@@ -26,7 +26,7 @@ const evento = (tipo: string, atorTipo: 'pessoa' | 'agente' | 'sistema', atorId:
 beforeAll(async () => {
   const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1', PUBLIC_URL: 'http://broto.test' })
   app = criaApp({ config: cfg, db: banco, cifra: await criaCifra('z'.repeat(32)) })
-  const r = await app.app.request('/api/conta/cadastro', {
+  const r = await app.app.request('/api/account/signup', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ nome: 'Rita', email: 'rita@acme.com', senha: '12345678' }),
@@ -130,16 +130,16 @@ describe('iniciador no rastro (#317)', () => {
   })
 
   test('filtro por iniciador e o atalho "sem ninguém olhando"', async () => {
-    const todos = await chama(`/api/w/${ws}/auditoria`)
+    const todos = await chama(`/api/w/${ws}/audit`)
     expect(todos.json.length).toBeGreaterThan(5)
-    const so = await chama(`/api/w/${ws}/auditoria?iniciador=rotina`)
+    const so = await chama(`/api/w/${ws}/audit?iniciador=rotina`)
     expect(so.json.length).toBe(1)
     expect(so.json[0].iniciador).toBe('rotina')
-    const fora = await chama(`/api/w/${ws}/auditoria?iniciador=sem_ninguem_olhando`)
+    const fora = await chama(`/api/w/${ws}/audit?iniciador=sem_ninguem_olhando`)
     expect(fora.json.map((e: Json) => e.iniciador).sort()).toEqual(['memoria', 'passagem', 'rotina'])
-    const dois = await chama(`/api/w/${ws}/auditoria?iniciador=pessoa,sistema`)
+    const dois = await chama(`/api/w/${ws}/audit?iniciador=pessoa,sistema`)
     expect(dois.json.every((e: Json) => ['pessoa', 'sistema'].includes(e.iniciador))).toBe(true)
-    expect((await chama(`/api/w/${ws}/auditoria?iniciador=lixo`)).r.status).toBe(400)
+    expect((await chama(`/api/w/${ws}/audit?iniciador=lixo`)).r.status).toBe(400)
   })
 
   test('eventos antigos ficam "não registrado", nunca "pessoa"', () => {

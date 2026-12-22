@@ -115,7 +115,7 @@ export function rotas({
   })
   const recusaEndereco = (v: string) => recusaEnderecoLocal(v, { redePrivada: cfg.CONTAS_IA_REDE_PRIVADA })
 
-  w.get('/contas-ia', (c) => {
+  w.get('/ai-accounts', (c) => {
     exige(c, 'chaves.ia')
     purgaContas()
     confereLogins(c.get('workspace').id)
@@ -123,7 +123,7 @@ export function rotas({
     return c.json(db.contasIa(c.get('workspace').id))
   })
 
-  w.post('/contas-ia/claude/entrar', async (c) => {
+  w.post('/ai-accounts/claude/sign-in', async (c) => {
     exige(c, 'chaves.ia')
     const ws = c.get('workspace')
     const b = await corpo(c, z.object({ contaId: z.string().max(80).optional() }))
@@ -146,19 +146,19 @@ export function rotas({
     return e
   }
 
-  w.get('/contas-ia/claude/entradas/:entrada', (c) => {
+  w.get('/ai-accounts/claude/logins/:entrada', (c) => {
     exige(c, 'chaves.ia')
     const e = entradaDe(c)
     return c.json({ id: e.id, url: e.url, estado: e.estado, erro: e.erro ? tr(c, e.erro) : null })
   })
 
-  w.delete('/contas-ia/claude/entradas/:entrada', (c) => {
+  w.delete('/ai-accounts/claude/logins/:entrada', (c) => {
     exige(c, 'chaves.ia')
     loginsClaude.cancela(entradaDe(c).id)
     return c.json({ ok: true })
   })
 
-  w.post('/contas-ia/claude/entradas/:entrada/codigo', async (c) => {
+  w.post('/ai-accounts/claude/logins/:entrada/code', async (c) => {
     exige(c, 'chaves.ia')
     const ws = c.get('workspace')
     const e = entradaDe(c)
@@ -225,7 +225,7 @@ export function rotas({
     return c.json(conta, feita.contaId ? 200 : 201)
   })
 
-  w.get('/contas-ia/locais', async (c) => {
+  w.get('/ai-accounts/local', async (c) => {
     exige(c, 'chaves.ia')
     const runtimes = await descobreRuntimes(buscaLocal ? { busca: buscaLocal } : {})
     return c.json({ runtimes })
@@ -235,7 +235,7 @@ export function rotas({
     base: z.string().trim().max(500),
     modelo: z.string().trim().min(1).max(120),
   })
-  w.post('/contas-ia/locais/testar', async (c) => {
+  w.post('/ai-accounts/local/test', async (c) => {
     exige(c, 'chaves.ia')
     const b = await corpo(c, esquemaTesteLocal)
     if (recusaEnderecoLocal(b.base, { redePrivada: false }))
@@ -244,7 +244,7 @@ export function rotas({
     return c.json({ capacidade })
   })
 
-  w.post('/contas-ia', async (c) => {
+  w.post('/ai-accounts', async (c) => {
     exige(c, 'chaves.ia')
     const ws = c.get('workspace')
     const b = await corpo(c, esquemaConta)
@@ -283,7 +283,7 @@ export function rotas({
     return c.json(conta, 201)
   })
 
-  w.patch('/contas-ia/reordenar', async (c) => {
+  w.patch('/ai-accounts/reorder', async (c) => {
     exige(c, 'chaves.ia')
     const ws = c.get('workspace')
     const b = await corpo(c, z.object({ ids: z.array(z.string()).max(200) }))
@@ -301,7 +301,7 @@ export function rotas({
     return c.json(db.contasIa(ws.id))
   })
 
-  w.patch('/contas-ia/:id', async (c) => {
+  w.patch('/ai-accounts/:id', async (c) => {
     exige(c, 'chaves.ia')
     const ws = c.get('workspace')
     const conta = doWs(db.contaIa(c.req.param('id')), ws)
@@ -335,7 +335,7 @@ export function rotas({
     return c.json(nova)
   })
 
-  w.put('/contas-ia/:id/credencial', async (c) => {
+  w.put('/ai-accounts/:id/credential', async (c) => {
     exige(c, 'chaves.ia')
     const ws = c.get('workspace')
     const conta = doWs(db.contaIa(c.req.param('id')), ws)
@@ -356,7 +356,7 @@ export function rotas({
     return c.json(nova)
   })
 
-  w.delete('/contas-ia/:id', (c) => {
+  w.delete('/ai-accounts/:id', (c) => {
     exige(c, 'chaves.ia')
     const ws = c.get('workspace')
     const conta = doWs(db.contaIa(c.req.param('id')), ws)
@@ -367,7 +367,7 @@ export function rotas({
     return c.json({ ok: true, voltaAte: Date.now() + VOLTA_CONTA_MS })
   })
 
-  w.post('/contas-ia/:id/restaurar', (c) => {
+  w.post('/ai-accounts/:id/restore', (c) => {
     exige(c, 'chaves.ia')
     const ws = c.get('workspace')
     const conta = doWs(db.contaIa(c.req.param('id')), ws)

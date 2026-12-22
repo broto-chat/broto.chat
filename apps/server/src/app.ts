@@ -15,6 +15,7 @@ import type { Cifra } from './cifra'
 import { criaEnviador, type Enviador } from './email'
 import { Central } from './eventos'
 import type { GithubApp } from './githubApp'
+import { registraAliasesDeRotas } from './http/aliases'
 import { idiomaDoPedido, textoDoErro, tr } from './http/idioma'
 import { ErroPedido, type Vars } from './http/pedido'
 import { criaPermissoes } from './http/permissoes'
@@ -156,6 +157,7 @@ export function criaApp(d: Dependencias) {
   avisaDoMotor = avisa
 
   const app = new Hono<{ Variables: Vars }>()
+  registraAliasesDeRotas(app)
   app.use('*', observa(log, metricas))
   app.use('/api/*', async (c, next) => {
     const quem = pessoaDoPedido(c, db)
@@ -173,14 +175,14 @@ export function criaApp(d: Dependencias) {
   const ipDe = (c: Context) => ipDoPedido(c, cfg.TRUST_PROXY)
   for (const caminho of [
     '/scim/*',
-    '/api/gatilho/*',
-    '/api/gancho/*',
+    '/api/trigger/*',
+    '/api/hook/*',
     '/api/mcp/*',
-    '/api/convite/*',
+    '/api/invite/*',
     '/api/v1/*',
   ])
     app.use(caminho, limitaPorIp(porTokenIp, ipDe))
-  app.use('/api/conta/cadastro', async (c, next) =>
+  app.use('/api/account/signup', async (c, next) =>
     c.req.method === 'POST' ? limitaPorIp(porCadastro, ipDe, true)(c, next) : next(),
   )
   app.use(

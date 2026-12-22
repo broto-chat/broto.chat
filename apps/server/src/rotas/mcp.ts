@@ -4,7 +4,7 @@ import type { Contexto } from '../http/contexto'
 import { catalogoDaPessoa, respondeMcp } from '../mcp'
 
 export function rotas({ app, db, motor }: Contexto) {
-  app.all('/api/mcp/ponte', (c) => {
+  app.all('/api/mcp/bridge', (c) => {
     const token = c.req.header('authorization')?.match(/^Bearer (.+)$/)?.[1] ?? ''
     const p = token ? motor.ponte(token) : null
     return respondeMcp(
@@ -34,8 +34,8 @@ export function rotas({ app, db, motor }: Contexto) {
     }
     return respondeMcp(c, pessoa ? catalogoDaPessoa(api, pessoa.nome) : null)
   }
-  app.all('/api/mcp/pessoa', (c) =>
+  app.all('/api/mcp/person', (c) =>
     conectorDaPessoa(c, c.req.header('authorization')?.match(/^Bearer (.+)$/)?.[1] ?? ''),
   )
-  app.all('/api/mcp/pessoa/:token', (c) => conectorDaPessoa(c, c.req.param('token')))
+  app.all('/api/mcp/person/:token', (c) => conectorDaPessoa(c, c.req.param('token')))
 }

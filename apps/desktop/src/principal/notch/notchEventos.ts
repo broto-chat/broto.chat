@@ -321,7 +321,7 @@ export class AssinanteNotch {
     acaba: (m: 'caiu' | 'recarregar') => void,
   ) {
     try {
-      const r = await this.deps.fluxo(servidor.urlApi(`/w/${encodeURIComponent(ws)}/eventos`), {
+      const r = await this.deps.fluxo(servidor.urlApi(`/w/${encodeURIComponent(ws)}/events`), {
         signal,
         headers: { accept: 'text/event-stream' },
       })

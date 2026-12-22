@@ -38,7 +38,7 @@ describe('provedor Claude Code', () => {
     const f = falso()
     const r = await claudeCode(f.bin).responde({
       ...base,
-      ponte: { url: 'http://x/api/mcp/ponte', token: 'brt_abc', semNativas: ['Bash', 'BashOutput'] },
+      ponte: { url: 'http://x/api/mcp/bridge', token: 'brt_abc', semNativas: ['Bash', 'BashOutput'] },
     })
     expect(r.texto).toBe('oi')
     expect(r.uso).toEqual({ entrada: 3, saida: 4 })
@@ -60,7 +60,7 @@ describe('provedor Claude Code', () => {
     await claudeCode(f.bin).responde(base)
     expect(f.args()).toContain('--strict-mcp-config')
     expect(f.args()).toContain('--disable-slash-commands')
-    await claudeCode(f.bin).responde({ ...base, ponte: { url: 'http://x/api/mcp/ponte', token: 'brt_abc' } })
+    await claudeCode(f.bin).responde({ ...base, ponte: { url: 'http://x/api/mcp/bridge', token: 'brt_abc' } })
     expect(f.args()).toContain('--strict-mcp-config')
     expect(f.args()).toContain('--disable-slash-commands')
   })

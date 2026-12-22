@@ -51,7 +51,7 @@ const MIN = 60_000
 
 describe('resumo de volta (#293)', () => {
   test('prepara', async () => {
-    const r = await ana('POST', '/api/conta/cadastro', {
+    const r = await ana('POST', '/api/account/signup', {
       nome: 'Ana Souza',
       email: 'ana@ex.com',
       senha: '12345678',
@@ -59,30 +59,30 @@ describe('resumo de volta (#293)', () => {
     expect(r.status).toBe(201)
     ws = r.dados.workspaces[0].id
     pessoaId = r.dados.pessoa.id
-    await bia('POST', '/api/conta/cadastro', { nome: 'Bia', email: 'bia@ex.com', senha: '12345678' })
+    await bia('POST', '/api/account/signup', { nome: 'Bia', email: 'bia@ex.com', senha: '12345678' })
   })
 
   test('sem sessão ou sem dispositivo válido, nada', async () => {
-    expect((await bia('GET', `/api/w/${ws}/resumo?dispositivo=${D1}`)).status).toBeGreaterThanOrEqual(400)
-    expect((await ana('GET', `/api/w/${ws}/resumo?dispositivo=x`)).status).toBe(400)
-    expect((await ana('POST', `/api/w/${ws}/resumo/visita`, { dispositivo: '../x' })).status).toBe(400)
+    expect((await bia('GET', `/api/w/${ws}/summary?dispositivo=${D1}`)).status).toBeGreaterThanOrEqual(400)
+    expect((await ana('GET', `/api/w/${ws}/summary?dispositivo=x`)).status).toBe(400)
+    expect((await ana('POST', `/api/w/${ws}/summary/visit`, { dispositivo: '../x' })).status).toBe(400)
   })
 
   test('primeira vez no dispositivo: sem resumo', async () => {
-    const r = await ana('GET', `/api/w/${ws}/resumo?dispositivo=${D1}`)
+    const r = await ana('GET', `/api/w/${ws}/summary?dispositivo=${D1}`)
     expect(r.dados.mostrar).toBe(false)
   })
 
   test('menos de 30 min fora: sem resumo, mesmo com item novo', async () => {
     banco.marcaVisita(ws, pessoaId, D1, { ultimaVisita: Date.now() - 10 * MIN })
-    const t = await ana('POST', `/api/w/${ws}/tarefas`, { titulo: 'Revisar contrato de joao@empresa.com' })
-    await ana('PATCH', `/api/w/${ws}/tarefas/${t.dados.id}`, { estado: 'revisao' })
-    expect((await ana('GET', `/api/w/${ws}/resumo?dispositivo=${D1}`)).dados.mostrar).toBe(false)
+    const t = await ana('POST', `/api/w/${ws}/tasks`, { titulo: 'Revisar contrato de joao@empresa.com' })
+    await ana('PATCH', `/api/w/${ws}/tasks/${t.dados.id}`, { estado: 'revisao' })
+    expect((await ana('GET', `/api/w/${ws}/summary?dispositivo=${D1}`)).dados.mostrar).toBe(false)
   })
 
   test('30 min ou mais fora e item novo: agrupa, com e-mail mascarado', async () => {
     banco.marcaVisita(ws, pessoaId, D1, { ultimaVisita: Date.now() - 40 * MIN })
-    const r = await ana('GET', `/api/w/${ws}/resumo?dispositivo=${D1}`)
+    const r = await ana('GET', `/api/w/${ws}/summary?dispositivo=${D1}`)
     expect(r.dados.mostrar).toBe(true)
     expect(r.dados.grupos.esperando.length).toBe(1)
     expect(r.dados.total).toBe(1)
@@ -92,44 +92,44 @@ describe('resumo de volta (#293)', () => {
   })
 
   test('outro dispositivo tem a própria visita', async () => {
-    const r = await ana('GET', `/api/w/${ws}/resumo?dispositivo=outro-dispositivo`)
+    const r = await ana('GET', `/api/w/${ws}/summary?dispositivo=outro-dispositivo`)
     expect(r.dados.mostrar).toBe(false)
   })
 
   test('dispensar esconde o resumo, deixa a Caixa intacta e deixa rastro', async () => {
-    const antes = (await ana('GET', `/api/w/${ws}/caixa`)).dados.itens.length
-    expect((await ana('POST', `/api/w/${ws}/resumo/dispensa`, { dispositivo: D1 })).status).toBe(200)
-    expect((await ana('GET', `/api/w/${ws}/resumo?dispositivo=${D1}`)).dados.mostrar).toBe(false)
-    expect((await ana('GET', `/api/w/${ws}/caixa`)).dados.itens.length).toBe(antes)
+    const antes = (await ana('GET', `/api/w/${ws}/inbox`)).dados.itens.length
+    expect((await ana('POST', `/api/w/${ws}/summary/dismiss`, { dispositivo: D1 })).status).toBe(200)
+    expect((await ana('GET', `/api/w/${ws}/summary?dispositivo=${D1}`)).dados.mostrar).toBe(false)
+    expect((await ana('GET', `/api/w/${ws}/inbox`)).dados.itens.length).toBe(antes)
     expect(banco.eventos(ws, 20).some((e) => e.tipo === 'resumo.dispensado')).toBe(true)
   })
 
   test('dispensar de novo em menos de 1 min não repete o rastro (#377)', async () => {
     const conta = () => banco.eventos(ws, 200).filter((e) => e.tipo === 'resumo.dispensado').length
-    await ana('POST', `/api/w/${ws}/resumo/dispensa`, { dispositivo: D1 })
+    await ana('POST', `/api/w/${ws}/summary/dismiss`, { dispositivo: D1 })
     const antes = conta()
-    for (let i = 0; i < 5; i++) await ana('POST', `/api/w/${ws}/resumo/dispensa`, { dispositivo: D1 })
+    for (let i = 0; i < 5; i++) await ana('POST', `/api/w/${ws}/summary/dismiss`, { dispositivo: D1 })
     expect(conta()).toBe(antes)
   })
 
   test('registrar visita atualiza a última visita', async () => {
-    await ana('POST', `/api/w/${ws}/resumo/visita`, { dispositivo: D1 })
+    await ana('POST', `/api/w/${ws}/summary/visit`, { dispositivo: D1 })
     expect(Date.now() - (banco.visita(ws, pessoaId, D1)?.ultimaVisita ?? 0)).toBeLessThan(5000)
   })
   test('sessão válida de outro workspace não lê nem grava o dispositivo alheio (#376)', async () => {
-    const eu = await bia('GET', '/api/conta')
+    const eu = await bia('GET', '/api/account')
     const wsBia = eu.dados.workspaces?.[0]?.id as string | undefined
     expect(wsBia).toBeTruthy()
     expect(wsBia).not.toBe(ws)
-    await ana('POST', `/api/w/${ws}/resumo/visita`, { dispositivo: D1 })
+    await ana('POST', `/api/w/${ws}/summary/visit`, { dispositivo: D1 })
     const antes = banco.visita(ws, pessoaId, D1)
     const eventosAntes = banco.eventos(ws, 100).length
 
-    for (const caminho of [`/api/w/${ws}/resumo/visita`, `/api/w/${ws}/resumo/dispensa`]) {
+    for (const caminho of [`/api/w/${ws}/summary/visit`, `/api/w/${ws}/summary/dismiss`]) {
       const r = await bia('POST', caminho, { dispositivo: D1 })
       expect([401, 403, 404]).toContain(r.status)
     }
-    const lido = await bia('GET', `/api/w/${ws}/resumo?dispositivo=${D1}`)
+    const lido = await bia('GET', `/api/w/${ws}/summary?dispositivo=${D1}`)
     expect([401, 403, 404]).toContain(lido.status)
 
     expect(banco.visita(ws, pessoaId, D1)).toEqual(antes)

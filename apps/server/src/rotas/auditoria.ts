@@ -6,7 +6,7 @@ import { trErro } from '../http/idioma'
 import { ErroPedido, type Vars } from '../http/pedido'
 
 export function rotas({ w, cfg, db, visao, eventoNoEscopo, exige, buscaAuditoria }: Contexto) {
-  w.get('/auditoria', (c) => {
+  w.get('/audit', (c) => {
     exige(c, 'auditoria.ver')
     const q = (k: string) => c.req.query(k)
     const num = (k: string) => (q(k) ? Number(q(k)) || undefined : undefined)
@@ -57,7 +57,7 @@ export function rotas({ w, cfg, db, visao, eventoNoEscopo, exige, buscaAuditoria
       dados: { destino, total, desde: c.req.query('desde') ?? null, ate: c.req.query('ate') ?? null },
     })
 
-  w.get('/auditoria/exportar', (c) => {
+  w.get('/audit/export', (c) => {
     exige(c, 'auditoria.ver')
     const { lista, cortado } = eventosParaExportar(c)
     registraExportacao(c, 'download', lista.length)
@@ -70,7 +70,7 @@ export function rotas({ w, cfg, db, visao, eventoNoEscopo, exige, buscaAuditoria
     })
   })
 
-  w.post('/auditoria/exportar/webhook', async (c) => {
+  w.post('/audit/export/webhook', async (c) => {
     exige(c, 'auditoria.ver')
     if (!cfg.AUDITORIA_WEBHOOK_URL) throw new ErroPedido(400, 'No audit webhook configured.')
     const { lista, cortado } = eventosParaExportar(c)

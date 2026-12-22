@@ -20,7 +20,7 @@ let ws = ''
 const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1', LIMITE_TENTATIVAS: '1000' })
 
 const vota = (id: string, opcoes: number[]) =>
-  app.app.request(`http://localhost/api/w/${ws}/mensagens/${id}/voto`, {
+  app.app.request(`http://localhost/api/w/${ws}/messages/${id}/vote`, {
     method: 'POST',
     headers: { cookie, 'content-type': 'application/json' },
     body: JSON.stringify({ opcoes }),
@@ -37,7 +37,7 @@ const enquete = (multipla = false, fechaEm = Date.now() + 3600_000): Parte => ({
 
 beforeAll(async () => {
   app = criaApp({ config: cfg, db: banco, cifra: await criaCifra('s'.repeat(32)) })
-  const r = await app.app.request('http://localhost/api/conta/cadastro', {
+  const r = await app.app.request('http://localhost/api/account/signup', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ nome: 'Ana', email: 'ana@enquete.test', senha: 'senha-bem-longa-1' }),

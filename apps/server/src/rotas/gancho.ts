@@ -28,6 +28,6 @@ export function rotas({ app, db, motor }: Contexto) {
     })
     return c.json({ ok: true }, 202)
   }
-  app.post('/api/gancho/:token', chamaGancho)
-  app.get('/api/gancho/:token', chamaGancho)
+  app.post('/api/hook/:token', chamaGancho)
+  app.get('/api/hook/:token', chamaGancho)
 }

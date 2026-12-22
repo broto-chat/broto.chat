@@ -140,7 +140,7 @@ describe('rota /previa', () => {
       fetch: async () => new Response(PAGINA, { headers: { 'content-type': 'text/html' } }),
     })
     app = criaApp({ config: cfg, db: new Banco(), cifra: await criaCifra('s'.repeat(32)), previas })
-    const r = await app.app.request('http://localhost/api/conta/cadastro', {
+    const r = await app.app.request('http://localhost/api/account/signup', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ nome: 'Ana', email: 'ana@previa.test', senha: 'senha-bem-longa-1' }),
@@ -155,12 +155,14 @@ describe('rota /previa', () => {
 
   test('quem é do workspace recebe a prévia; quem não entrou, não', async () => {
     const url = encodeURIComponent('https://masp.org/a')
-    const r = await app.app.request(`http://localhost/api/w/${ws}/previa?url=${url}`, { headers: { cookie } })
+    const r = await app.app.request(`http://localhost/api/w/${ws}/preview?url=${url}`, {
+      headers: { cookie },
+    })
     expect(r.status).toBe(200)
     expect(((await r.json()) as { previa: { titulo: string } }).previa.titulo).toBe(
       'MASP & tickets: o painel',
     )
-    const fora = await app.app.request(`http://localhost/api/w/${ws}/previa?url=${url}`)
+    const fora = await app.app.request(`http://localhost/api/w/${ws}/preview?url=${url}`)
     expect(fora.status).toBe(401)
   })
 })

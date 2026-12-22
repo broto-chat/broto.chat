@@ -39,7 +39,7 @@ const pede = async (
 
 describe('Notch quick chat (#783, ADR 0049)', () => {
   test('o servidor acha ou cria uma só, marcada, e a mensagem do notch vai ao rastro sem o texto', async () => {
-    const r = await pede('POST', '/api/conta/cadastro', {
+    const r = await pede('POST', '/api/account/signup', {
       nome: 'Ana',
       email: 'ana@ex.com',
       senha: '12345678',
@@ -47,11 +47,11 @@ describe('Notch quick chat (#783, ADR 0049)', () => {
     ws = r.dados.workspaces[0].id
     const antes = (await pede('GET', `/api/w/${ws}`)).dados.conversas.length
 
-    const a = await pede('POST', `/api/w/${ws}/conversa-rapida`)
+    const a = await pede('POST', `/api/w/${ws}/quick-conversation`)
     expect(a.status).toBe(201)
     expect(a.dados.rapida).toBe(true)
     expect(a.dados.nome).toBe('Quick chat')
-    const b = await pede('POST', `/api/w/${ws}/conversa-rapida`)
+    const b = await pede('POST', `/api/w/${ws}/quick-conversation`)
     expect(b.status).toBe(200)
     expect(b.dados.id).toBe(a.dados.id)
     expect((await pede('GET', `/api/w/${ws}`)).dados.conversas.length).toBe(antes + 1)
@@ -62,16 +62,16 @@ describe('Notch quick chat (#783, ADR 0049)', () => {
     )
     expect(direta.rapida).toBeUndefined()
 
-    const m = await pede('POST', `/api/w/${ws}/conversas/${a.dados.id}/mensagens`, {
+    const m = await pede('POST', `/api/w/${ws}/conversations/${a.dados.id}/messages`, {
       texto: 'marca a reunião de amanhã',
       onde: 'notch',
     })
     expect(m.status).toBe(201)
-    const rastro = JSON.stringify((await pede('GET', `/api/w/${ws}/auditoria`)).dados)
+    const rastro = JSON.stringify((await pede('GET', `/api/w/${ws}/audit`)).dados)
     expect(rastro).toContain('conversa.mensagem_do_notch')
     expect(rastro).not.toContain('marca a reunião')
 
-    const ruim = await pede('POST', `/api/w/${ws}/conversas/${a.dados.id}/mensagens`, {
+    const ruim = await pede('POST', `/api/w/${ws}/conversations/${a.dados.id}/messages`, {
       texto: 'oi',
       onde: 'celular',
     })
@@ -80,16 +80,16 @@ describe('Notch quick chat (#783, ADR 0049)', () => {
 
   test('outra pessoa não enxerga a rápida de Ana e tem a sua', async () => {
     const ana = cookie
-    const r = await pede('POST', '/api/conta/cadastro', {
+    const r = await pede('POST', '/api/account/signup', {
       nome: 'Bia',
       email: 'bia@ex.com',
       senha: '12345678',
     })
     const wsBia = r.dados.workspaces[0].id
-    const x = await pede('POST', `/api/w/${wsBia}/conversa-rapida`)
+    const x = await pede('POST', `/api/w/${wsBia}/quick-conversation`)
     expect(x.status).toBe(201)
     cookie = ana
-    const y = await pede('POST', `/api/w/${ws}/conversa-rapida`)
+    const y = await pede('POST', `/api/w/${ws}/quick-conversation`)
     expect(y.dados.id).not.toBe(x.dados.id)
   })
 })

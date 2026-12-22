@@ -92,7 +92,8 @@ export class Metricas {
   }
 }
 
-const SEGREDO_NO_CAMINHO = /\/(gatilho|convite)\/[^/]+|\/mcp\/pessoa\/[^/]+|\/mcp\/(?!pessoa(?:\/|$))[^/]+/g
+const SEGREDO_NO_CAMINHO =
+  /\/(trigger|invite|gatilho|convite)\/[^/]+|\/mcp\/(?:person|pessoa)\/[^/]+|\/mcp\/(?!(?:person|pessoa)(?:\/|$))[^/]+/g
 
 export const caminhoSeguro = (caminho: string) =>
   redige(
@@ -118,7 +119,7 @@ export function observa(log: Log, metricas: Metricas): MiddlewareHandler {
     const rota = c.req.routePath && c.req.routePath !== '/*' ? caminhoSeguro(c.req.routePath) : 'outra'
     const status = c.res.status
     metricas.registra(METODOS.has(c.req.method) ? c.req.method : 'outro', rota, status, ms)
-    if (caminho === '/api/health' || (caminho === '/api/metricas' && status < 400)) return
+    if (caminho === '/api/health' || (caminho === '/api/metrics' && status < 400)) return
     const n: Nivel = status >= 500 ? 'error' : status >= 400 ? 'warn' : 'info'
     log[n]('pedido', { id, metodo: c.req.method, caminho, status, ms: Math.round(ms) })
   }

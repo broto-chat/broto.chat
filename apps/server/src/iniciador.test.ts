@@ -56,16 +56,16 @@ describe('iniciador no rastro (#317)', () => {
     const xs = banco.criaExecucao({ workspaceId: ws, agenteId, pedido: 'x' })
 
     expect(evento('a.pessoa', 'pessoa', pessoaId)).toMatchObject({
-      iniciador: 'pessoa',
+      iniciador: 'person',
       iniciadorId: pessoaId,
     })
-    expect(evento('a.sistema', 'sistema', null)).toMatchObject({ iniciador: 'sistema', iniciadorId: null })
+    expect(evento('a.sistema', 'sistema', null)).toMatchObject({ iniciador: 'system', iniciadorId: null })
     expect(evento('a.rotina', 'agente', agenteId, { execucaoId: xr.id })).toMatchObject({
-      iniciador: 'rotina',
+      iniciador: 'routine',
       iniciadorId: rotina.id,
     })
     expect(evento('a.conversa', 'agente', agenteId, { execucaoId: xp.id })).toMatchObject({
-      iniciador: 'pessoa',
+      iniciador: 'person',
       iniciadorId: pessoaId,
     })
     const dl = banco.criaDelegacao({
@@ -83,16 +83,16 @@ describe('iniciador no rastro (#317)', () => {
       prazoEm: Date.now() + 60000,
     })
     expect(evento('delegacao.falhou', 'agente', agenteId, { delegacaoId: dl.id })).toMatchObject({
-      iniciador: 'passagem',
+      iniciador: 'handoff',
       iniciadorId: dl.id,
     })
     expect(evento('memoria.organizada', 'agente', agenteId)).toMatchObject({
-      iniciador: 'memoria',
+      iniciador: 'memory',
       iniciadorId: agenteId,
     })
     // sem como saber, nunca afirma "pessoa"
-    expect(evento('a.solto', 'agente', agenteId, { execucaoId: xs.id }).iniciador).toBe('pessoa')
-    expect(evento('a.solto2', 'agente', agenteId).iniciador).toBe('nao_registrado')
+    expect(evento('a.solto', 'agente', agenteId, { execucaoId: xs.id }).iniciador).toBe('person')
+    expect(evento('a.solto2', 'agente', agenteId).iniciador).toBe('unrecorded')
   })
 
   test('id inventado ou de outro workspace não vira iniciador', () => {
@@ -118,14 +118,14 @@ describe('iniciador no rastro (#317)', () => {
       { execucaoId: xOutra.id },
     ]) {
       const e = evento('a.forjado2', 'agente', agenteId, dados)
-      expect(e.iniciador).toBe('nao_registrado')
+      expect(e.iniciador).toBe('unrecorded')
       expect(e.iniciadorId).toBeNull()
     }
   })
 
   test('o modelo não define o iniciador: o que vem em dados é ignorado', () => {
-    const e = evento('a.forjado', 'agente', agenteId, { iniciador: 'pessoa', iniciadorId: 'outro' })
-    expect(e.iniciador).toBe('nao_registrado')
+    const e = evento('a.forjado', 'agente', agenteId, { iniciador: 'person', iniciadorId: 'outro' })
+    expect(e.iniciador).toBe('unrecorded')
     expect(e.iniciadorId).toBeNull()
   })
 
@@ -134,11 +134,13 @@ describe('iniciador no rastro (#317)', () => {
     expect(todos.json.length).toBeGreaterThan(5)
     const so = await chama(`/api/w/${ws}/audit?iniciador=rotina`)
     expect(so.json.length).toBe(1)
-    expect(so.json[0].iniciador).toBe('rotina')
-    const fora = await chama(`/api/w/${ws}/audit?iniciador=sem_ninguem_olhando`)
-    expect(fora.json.map((e: Json) => e.iniciador).sort()).toEqual(['memoria', 'passagem', 'rotina'])
-    const dois = await chama(`/api/w/${ws}/audit?iniciador=pessoa,sistema`)
-    expect(dois.json.every((e: Json) => ['pessoa', 'sistema'].includes(e.iniciador))).toBe(true)
+    expect(so.json[0].iniciador).toBe('routine')
+    const fora = await chama(`/api/w/${ws}/audit?iniciador=unattended`)
+    expect(fora.json.map((e: Json) => e.iniciador).sort()).toEqual(['handoff', 'memory', 'routine'])
+    const antigo = await chama(`/api/w/${ws}/audit?iniciador=sem_ninguem_olhando`)
+    expect(antigo.json.length).toBe(fora.json.length)
+    const dois = await chama(`/api/w/${ws}/audit?iniciador=person,sistema`)
+    expect(dois.json.every((e: Json) => ['person', 'system'].includes(e.iniciador))).toBe(true)
     expect((await chama(`/api/w/${ws}/audit?iniciador=lixo`)).r.status).toBe(400)
   })
 
@@ -148,7 +150,7 @@ describe('iniciador no rastro (#317)', () => {
        VALUES ('velho', '${ws}', 'antigo', 'pessoa', 'p', 'antigo', '{}', 1)`,
     )
     const velho = banco.eventos(ws, 1000).find((e) => e.id === 'velho')
-    expect(velho?.iniciador).toBe('nao_registrado')
+    expect(velho?.iniciador).toBe('unrecorded')
     expect(velho?.iniciadorId).toBeNull()
   })
 })

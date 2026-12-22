@@ -1,4 +1,4 @@
-import { INICIADORES, INICIADORES_SEM_OLHAR, type IniciadorEvento } from '@broto/tipos'
+import { INICIADORES, INICIADORES_SEM_OLHAR, type IniciadorEvento, textoEmIngles } from '@broto/tipos'
 import type { Context } from 'hono'
 import { emJsonLines, enviaAuditoria, eventoExportado, periodoDaAuditoria } from '../auditoria-exporta'
 import type { Contexto } from '../http/contexto'
@@ -14,9 +14,9 @@ export function rotas({ w, cfg, db, visao, eventoNoEscopo, exige, buscaAuditoria
     const noEscopo = eventoNoEscopo(c)
     const ini = q('iniciador')
     let iniciadores: IniciadorEvento[] | undefined
-    if (ini === 'sem_ninguem_olhando') iniciadores = [...INICIADORES_SEM_OLHAR]
+    if (ini === 'unattended' || ini === 'sem_ninguem_olhando') iniciadores = [...INICIADORES_SEM_OLHAR]
     else if (ini) {
-      const lista = ini.split(',')
+      const lista = ini.split(',').map((i) => textoEmIngles('events.initiator', i))
       if (!lista.every((i) => INICIADORES.includes(i as IniciadorEvento)))
         throw new ErroPedido(400, 'Invalid starter.')
       iniciadores = lista as IniciadorEvento[]

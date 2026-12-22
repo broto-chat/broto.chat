@@ -264,7 +264,7 @@ export function semeiaTrabalho({
       tipo,
       atorTipo: 'workspaceId' in ator ? 'agente' : 'pessoa',
       atorId: ator.id,
-      iniciador: 'workspaceId' in ator ? 'nao_registrado' : 'pessoa',
+      iniciador: 'workspaceId' in ator ? 'unrecorded' : 'person',
       iniciadorId: 'workspaceId' in ator ? null : ator.id,
       resumo,
       dados: {},

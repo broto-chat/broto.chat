@@ -29,7 +29,10 @@ function servidorDeTeste() {
       inputSchema: { texto: z.string() },
       annotations: { readOnlyHint: true },
     },
-    async ({ texto }) => ({ content: [{ type: 'text', text: `achei 2 issues sobre ${texto}` }] }),
+    async ({ texto }) =>
+      texto.startsWith('quebra:')
+        ? { content: [{ type: 'text', text: `401: token ${texto.slice(7)} recusado` }], isError: true }
+        : { content: [{ type: 'text', text: `achei 2 issues sobre ${texto}` }] },
   )
   s.registerTool(
     'apagar',
@@ -257,6 +260,137 @@ describe('apps (MCP)', () => {
     pede('procure issues de login')
     await motor.ocioso()
     expect(db.mensagens(conversa.id).at(-1)?.texto).toContain('achei 2 issues sobre login')
+    await apps.encerra()
+  })
+
+  test('erro do app com token não chega ao modelo nem ao registro de uso', async () => {
+    const token = `ghp_${'x'.repeat(36)}`
+    const { db, apps, motor, conexao, conversa, pede } = prepara(
+      chamaUmaVez('issues__buscar', { texto: `quebra:${token}` }),
+    )
+    const ligada = await apps.testa(conexao)
+    apps.marcaLeitura(ligada, 'buscar', true)
+    pede('procure issues')
+    await motor.ocioso()
+    const ultima = db.mensagens(conversa.id).at(-1)
+    expect(ultima?.texto).toContain('recusado')
+    expect(ultima?.texto).not.toContain(token)
+    const [uso] = db.usosDaConexao(conexao.id)
+    expect(uso?.ok).toBe(false)
+    expect(uso?.erro).toContain('recusado')
+    expect(uso?.erro).not.toContain(token)
+    await apps.encerra()
+  })
+
+  for (const [formato, token] of [
+    ['Linear', `lin_api_${'a1B2'.repeat(10)}`],
+    ['JWT', `eyJhbGciOiJIUzI1NiJ9.${'eyJzdWIiOiIxIn0'}.${'c2lnbmF0dXJh'.repeat(3)}`],
+    ['Notion', `ntn_${'9zQ'.repeat(15)}`],
+    ['sem formato', 'Q7w2E9r4T6y1U8i3O5p0A2s4D6f8G1h3J5k7L9zX'],
+  ] as const)
+    test(`erro do app esconde o token guardado da conexão (${formato})`, async () => {
+      const { db, apps, motor, conexao, conversa, pede, cofre } = prepara(
+        chamaUmaVez('issues__buscar', { texto: `quebra:${token}` }),
+      )
+      cofre.set(`conexao:${conexao.id}:token`, token)
+      const ligada = await apps.testa(conexao)
+      apps.marcaLeitura(ligada, 'buscar', true)
+      pede('procure issues')
+      await motor.ocioso()
+      const ultima = db.mensagens(conversa.id).at(-1)
+      expect(ultima?.texto).toContain('recusado')
+      expect(ultima?.texto).not.toContain(token)
+      const [uso] = db.usosDaConexao(conexao.id)
+      expect(uso?.erro).toContain('recusado')
+      expect(uso?.erro).not.toContain(token)
+      await apps.encerra()
+    })
+
+  test('erro de ferramenta fora do padrão não derruba a resposta do agente', async () => {
+    const { db, apps, motor, conexao, conversa, pede } = prepara(
+      chamaUmaVez('issues__buscar', { texto: 'qualquer' }),
+    )
+    const ligada = await apps.testa(conexao)
+    apps.marcaLeitura(ligada, 'buscar', true)
+    apps.chama = async () => {
+      throw undefined
+    }
+    pede('procure issues')
+    await motor.ocioso()
+    const [uso] = db.usosDaConexao(conexao.id)
+    expect(uso?.ok).toBe(false)
+    expect(uso?.erro).toBe('undefined')
+    expect(db.mensagens(conversa.id).at(-1)?.texto).toBeTruthy()
+    await apps.encerra()
+  })
+
+  test('erro ao ligar a conexão esconde o token guardado e o do endereço', async () => {
+    const db = new Banco()
+    const p = db.criaPessoa('a@b.c', 'Ana', 'x')
+    const w = db.criaWorkspace('Time', p.id)
+    const guardado = 'Zr8Kp2Lm5Nq7Wx3Vb9Cd'
+    const naUrl = 'k3yN0Formato4Conhecido'
+    const c = db.criaConexao({
+      workspaceId: w.id,
+      app: 'mcp',
+      nome: 'Remoto',
+      slug: 'remoto',
+      transporte: 'http',
+      url: `https://mcp.exemplo.com/mcp?key=${naUrl}`,
+      args: [],
+      autenticacao: 'token',
+    })
+    const apps = new Apps({
+      db,
+      avisa: () => {},
+      publicUrl: 'http://localhost:3000',
+      cofre: {
+        le: async (_w, n) => (n === `conexao:${c.id}:token` ? guardado : undefined),
+        grava: async () => {},
+      },
+      transporteDe: () => {
+        throw new Error(`falhou ${c.url} com o token ${guardado}`)
+      },
+    })
+    const r = await apps.testa(c)
+    expect(r.estado).toBe('erro')
+    expect(r.erro).toContain('falhou')
+    expect(r.erro).not.toContain(guardado)
+    expect(r.erro).not.toContain(naUrl)
+    await apps.encerra()
+  })
+
+  test('erro ao ligar a conexão não guarda token do endereço nem do cabeçalho', async () => {
+    const db = new Banco()
+    const p = db.criaPessoa('a@b.c', 'Ana', 'x')
+    const w = db.criaWorkspace('Time', p.id)
+    const chave = `sk-${'y'.repeat(32)}`
+    const apps = new Apps({
+      db,
+      avisa: () => {},
+      publicUrl: 'http://localhost:3000',
+      cofre: { le: async () => undefined, grava: async () => {} },
+      transporteDe: () => {
+        throw new Error(
+          `falhou https://mcp.exemplo.com/sse?api_key=${chave} com Authorization: Bearer ${chave}`,
+        )
+      },
+    })
+    const c = db.criaConexao({
+      workspaceId: w.id,
+      app: 'mcp',
+      nome: 'Remoto',
+      slug: 'remoto',
+      transporte: 'http',
+      url: 'https://mcp.exemplo.com/sse',
+      args: [],
+      autenticacao: 'nenhuma',
+    })
+    const r = await apps.testa(c)
+    expect(r.estado).toBe('erro')
+    expect(r.erro).toContain('falhou')
+    expect(r.erro).not.toContain(chave)
+    expect(db.conexao(c.id)?.erro).not.toContain(chave)
     await apps.encerra()
   })
 

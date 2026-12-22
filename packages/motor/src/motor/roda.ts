@@ -38,7 +38,13 @@ import { ErroDeConta, logaBruto, mensagemDoErro } from '../erroDeConta'
 import { aplicaReducoes } from '../escopo'
 import { acaoDe, camadasDe, disponiveis } from '../ferramentas'
 import { portaoAntesDoPr } from '../ferramentas/comandos'
-import { type Contexto, DA_MAQUINA, type Ferramenta, pastaDoAgente } from '../ferramentas/comum'
+import {
+  type Contexto,
+  DA_MAQUINA,
+  escondeSegredos,
+  type Ferramenta,
+  pastaDoAgente,
+} from '../ferramentas/comum'
 import { aliviaImagens, type Chamada, type Provedor, type Resultado, type Turno } from '../historico'
 import { comLimite } from '../limite'
 import { comIndice, ponteSobDemanda } from '../ponteSobDemanda'
@@ -271,8 +277,11 @@ export abstract class MotorRoda extends MotorRotinas {
             }
       } catch (erro) {
         marcaUltimo('falhou')
-        if (ef) db.fechaEfeito(ef.id, 'falhou', (erro as Error).message)
-        return { chamadaId: c.id, nome: c.nome, conteudo: `Error: ${(erro as Error).message}`, erro: true }
+        const mensagem = redige(
+          escondeSegredos(agente.id, erro instanceof Error ? erro.message : String(erro)),
+        )
+        if (ef) db.fechaEfeito(ef.id, 'falhou', mensagem)
+        return { chamadaId: c.id, nome: c.nome, conteudo: `Error: ${mensagem}`, erro: true }
       }
     }
 

@@ -474,4 +474,39 @@ describe('SSO: ajustes da revisão do #689 (#712)', () => {
     // dá para provar de novo
     expect((await prova(eu, ws, 'acme.com')).dados.provado).toBe(true)
   })
+
+  test('dois workspaces provando o mesmo domínio ao mesmo tempo: um prova, o outro recebe 409', async () => {
+    const dominio = 'ao-mesmo-tempo.dev'
+    const liga = async (nome: string) => {
+      const quem = navegador()
+      const w = (
+        await quem('POST', '/api/conta/cadastro', {
+          nome,
+          email: `${nome}@fora-${nome}.dev`,
+          senha: '12345678',
+        })
+      ).dados.workspaces[0].id as string
+      const sso = (await quem('GET', `/api/w/${w}`)).dados.workspace.ajustes.sso
+      await quem('PATCH', `/api/w/${w}`, { ajustes: { sso: { ...sso, dominios: [dominio] } } })
+      const [x] = (await quem('GET', `/api/w/${w}/sso/dominios`)).dados as Json[]
+      return { quem, w, registro: x.registro as string, valor: x.valor as string }
+    }
+    const a = await liga('ana')
+    const b = await liga('bia')
+    expect(a.registro).toBe(b.registro)
+    dns.set(a.registro, [[a.valor], [b.valor]])
+    const [ra, rb] = await Promise.all([
+      a.quem('POST', `/api/w/${a.w}/sso/dominios/provar`, { dominio }),
+      b.quem('POST', `/api/w/${b.w}/sso/dominios/provar`, { dominio }),
+    ])
+    expect([ra.status, rb.status].sort()).toEqual([200, 409])
+    const venceu = ra.status === 200 ? a.w : b.w
+    expect(banco.donoDoDominioSso(dominio)).toBe(venceu)
+    // quem perdeu continua sem a prova, mesmo tentando de novo
+    const perdeu = ra.status === 200 ? b : a
+    expect((await perdeu.quem('POST', `/api/w/${perdeu.w}/sso/dominios/provar`, { dominio })).status).toBe(
+      409,
+    )
+    expect(banco.donoDoDominioSso(dominio)).toBe(venceu)
+  })
 })

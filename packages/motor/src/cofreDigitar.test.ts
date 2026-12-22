@@ -22,6 +22,7 @@ function prepara(
   chamadas: Chamada[],
   acessoCofre: 'ler' | 'escrever' | 'nenhum' = 'ler',
   pagina: { url: string; texto?: string; valor?: string } = { url: 'https://homolog.x' },
+  falhaForaDaPagina?: string,
 ) {
   const dataDir = pastaTemporaria('broto-cofre-digitar-')
   pastas.push(dataDir)
@@ -58,6 +59,7 @@ function prepara(
               : [],
           },
         } as T
+      if (falhaForaDaPagina) throw new Error(falhaForaDaPagina)
       return { png: 'iVBORw0KGgo=', largura: 1280, altura: 800 } as T
     },
   }
@@ -249,5 +251,26 @@ describe('cofre_digitar', () => {
     expect(fim).not.toContain('iVBORw0KGgo=')
     expect(fim).toContain('I did not take the picture')
     expect(ordens.filter((o) => o.tipo === 'tela')).toHaveLength(0)
+  })
+
+  test('depois de usar a senha, o erro de outra ferramenta não a devolve ao agente', async () => {
+    const { pede, vistos, aprovaTudo } = prepara(
+      [
+        {
+          id: 'c1',
+          nome: 'cofre_digitar',
+          argumentos: { nome: 'homolog', campo: 'senha', campo_da_pagina: 'Senha' },
+        },
+        { id: 'c2', nome: 'tela_clicar', argumentos: { x: 10, y: 10 } },
+      ],
+      'ler',
+      { url: 'https://homolog.x', texto: 'tudo certo' },
+      `a tela travou com o campo mostrando ${SENHA}`,
+    )
+    pede('entre no homolog')
+    await aprovaTudo()
+    const fim = JSON.stringify(vistos.at(-1)?.turnos)
+    expect(fim).toContain('a tela travou')
+    expect(fim).not.toContain(SENHA)
   })
 })

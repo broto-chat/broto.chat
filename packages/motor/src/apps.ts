@@ -12,6 +12,7 @@ import {
   chaveApp,
   type FerramentaApp,
   type Id,
+  redige,
   semTodosOsGrupos,
   type UsoDeConexao,
   valeLeitura,
@@ -273,7 +274,7 @@ export class Apps {
             estado: 'precisa-entrar',
             erro: 'Sign in to your account to turn this connection on.',
           })
-        } else this.muda(c, { estado: 'erro', erro: (erro as Error).message.slice(0, 300) })
+        } else this.muda(c, { estado: 'erro', erro: redige((erro as Error).message).slice(0, 300) })
         throw erro
       }
       const reabreEmMs = c.transporte === 'stdio' ? 3_600_000 : 600_000
@@ -444,7 +445,7 @@ export class Apps {
               anota(null)
               return r
             } catch (e) {
-              anota(e instanceof Error ? e.message : String(e))
+              anota(redige(e instanceof Error ? e.message : String(e)))
               throw e
             }
           },

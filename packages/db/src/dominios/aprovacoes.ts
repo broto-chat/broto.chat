@@ -53,7 +53,7 @@ export class Aprovacoes extends BaseBanco {
   }
 
   respondeAprovacao(id: Id, resposta: string) {
-    this.roda("UPDATE approvals SET response = ? WHERE id = ? AND state = 'pendente'", resposta, id)
+    this.roda("UPDATE approvals SET response = ? WHERE id = ? AND state = 'pending'", resposta, id)
     return this.aprovacao(id)
   }
 
@@ -73,7 +73,7 @@ export class Aprovacoes extends BaseBanco {
   }
 
   aprovacoesPendentes() {
-    return this.todos("SELECT * FROM approvals WHERE state = 'pendente' ORDER BY created_at LIMIT 500").map(
+    return this.todos("SELECT * FROM approvals WHERE state = 'pending' ORDER BY created_at LIMIT 500").map(
       paraAprovacao,
     )
   }
@@ -86,13 +86,13 @@ export class Aprovacoes extends BaseBanco {
 
   decide(
     id: Id,
-    estado: 'aprovada' | 'recusada',
+    estado: 'approved' | 'declined',
     pessoaId: Id,
     onde?: LugarDecisao,
     como?: { metodo?: MetodoDecisao; segurouMs?: number },
   ) {
     const r = this.roda(
-      `UPDATE approvals SET state = ?, decided_by = ?, decided_at = ?, decided_where = ?, decided_method = ?, held_ms = ? WHERE id = ? AND state = 'pendente'`,
+      `UPDATE approvals SET state = ?, decided_by = ?, decided_at = ?, decided_where = ?, decided_method = ?, held_ms = ? WHERE id = ? AND state = 'pending'`,
       estado,
       pessoaId,
       Date.now(),
@@ -115,7 +115,7 @@ export class Aprovacoes extends BaseBanco {
 
   expiraAprovacao(id: Id, t = Date.now()) {
     const r = this.roda(
-      `UPDATE approvals SET state = 'expirada', decided_by = NULL, decided_at = ? WHERE id = ? AND state = 'pendente'`,
+      `UPDATE approvals SET state = 'expired', decided_by = NULL, decided_at = ? WHERE id = ? AND state = 'pending'`,
       t,
       id,
     )

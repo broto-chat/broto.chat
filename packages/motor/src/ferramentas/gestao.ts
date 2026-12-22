@@ -56,7 +56,7 @@ export const ferramentas: Ferramenta[] = [
           (a) =>
             `- ${a.nome}${a.id === ws.ajustes.principalId ? ' (main)' : ''}: ${a.funcao || 'no role'} · ${nomeSetor(a.setorId)} · ${a.provedor}/${a.modelo} · autonomy ${resumoPolitica(a.autonomia)} · ${a.pausado ? 'paused' : a.estado} · looked after by: ${nomePessoa(a.responsavelId)} · ${rotinas.filter((r) => r.agenteId === a.id).length} routines`,
         )
-      const abertas = ctx.db.propostas(ws.id, 'aberta')
+      const abertas = ctx.db.propostas(ws.id, 'open')
       return [
         `Workspace ${ws.nome}: autonomy ${nomeModo(ws.ajustes.autonomia.modo)} (ceiling ${nomeModo(ws.ajustes.autonomia.teto)}), visibility ${ws.ajustes.visibilidade}, language ${ws.ajustes.linguagem}, monthly cap ${ws.ajustes.tetoMensal ?? 'no cap'}, time zone ${ws.ajustes.fuso}.`,
         `Agents (${agentes.length}):\n${agentes.join('\n')}`,

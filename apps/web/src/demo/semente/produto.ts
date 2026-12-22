@@ -101,7 +101,7 @@ export function semeiaProduto({
       pedido,
       contexto: '',
       espera: true,
-      estado: 'concluida',
+      estado: 'completed',
       resultado: '',
       erro: null,
       profundidade: 0,
@@ -140,7 +140,7 @@ export function semeiaProduto({
     rui,
     "Add up the week's AI spend per agent and point out who went over the cap",
     25 * MIN,
-    { estado: 'trabalhando', prazoEm: t0 + 20 * MIN, atualizadoEm: t0 - 2 * MIN },
+    { estado: 'working', prazoEm: t0 + 20 * MIN, atualizadoEm: t0 - 2 * MIN },
     geral.id,
   )
   m(
@@ -157,7 +157,7 @@ export function semeiaProduto({
     ana,
     'Look up the prices of the three competitors for the Padaria Flor proposal',
     2 * DIA,
-    { estado: 'expirou', erro: 'no reply in 30 min', atualizadoEm: t0 - 2 * DIA + 30 * MIN },
+    { estado: 'expired', erro: 'no reply in 30 min', atualizadoEm: t0 - 2 * DIA + 30 * MIN },
     lancamento.id,
   )
   pede(
@@ -256,7 +256,7 @@ export function semeiaProduto({
           },
         },
       ],
-      estado: 'aberta',
+      estado: 'open',
       decididaPor: null,
       decididaEm: null,
       erro: null,

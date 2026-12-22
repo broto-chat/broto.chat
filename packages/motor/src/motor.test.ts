@@ -87,9 +87,9 @@ describe('motor', () => {
     await motor.ocioso()
     expect(db.execucao(e.id)?.estado).toBe('esperando')
     expect(db.agente(agente.id)?.estado).toBe('esperando')
-    const [ap] = db.aprovacoes(w.id, 'pendente')
+    const [ap] = db.aprovacoes(w.id, 'pending')
     expect(ap?.ferramenta).toBe('rodar_comando')
-    motor.decide(ap?.id ?? '', 'aprovada', p.id)
+    motor.decide(ap?.id ?? '', 'approved', p.id)
     await motor.ocioso()
     expect(db.execucao(e.id)?.estado).toBe('pronta')
     expect(db.mensagens(conversa.id).at(-1)?.texto).toContain('ola-broto')
@@ -99,7 +99,7 @@ describe('motor', () => {
     const { db, motor, pede, w, agente } = prepara()
     pede('rode `echo um`')
     await motor.ocioso()
-    const [ap] = db.aprovacoes(w.id, 'pendente')
+    const [ap] = db.aprovacoes(w.id, 'pending')
     expect(ap?.motivo).toBe('Mode balanced of the workspace (risk alto)')
     expect(ap?.liberavel).toBe(true)
 
@@ -109,7 +109,7 @@ describe('motor', () => {
     const e2 = pede('rode `echo dois`')
     await motor.ocioso()
     expect(db.execucao(e2.id)?.estado).toBe('pronta')
-    expect(db.aprovacoes(w.id, 'pendente')).toHaveLength(1)
+    expect(db.aprovacoes(w.id, 'pending')).toHaveLength(1)
 
     db.atualizaAgente(agente.id, {
       autonomia: { modo: null, regras: [{ alvo: 'cat:comandos', decisao: 'negar' }], temporario: null },
@@ -117,7 +117,7 @@ describe('motor', () => {
     const e3 = pede('rode `echo tres`')
     await motor.ocioso()
     expect(db.execucao(e3.id)?.estado).toBe('pronta')
-    expect(db.aprovacoes(w.id, 'pendente')).toHaveLength(1)
+    expect(db.aprovacoes(w.id, 'pending')).toHaveLength(1)
     expect(db.execucao(e3.id)?.passos.some((x) => x.texto.endsWith('(bloqueado)'))).toBe(true)
   })
 
@@ -125,8 +125,8 @@ describe('motor', () => {
     const { db, motor, pede, p, w } = prepara()
     const e = pede('rode `rm -rf /`')
     await motor.ocioso()
-    const [ap] = db.aprovacoes(w.id, 'pendente')
-    motor.decide(ap?.id ?? '', 'recusada', p.id)
+    const [ap] = db.aprovacoes(w.id, 'pending')
+    motor.decide(ap?.id ?? '', 'declined', p.id)
     await motor.ocioso()
     expect(db.execucao(e.id)?.estado).toBe('pronta')
     expect(db.execucao(e.id)?.passos.some((x) => x.estado === 'falhou')).toBe(true)
@@ -141,20 +141,20 @@ describe('motor', () => {
       })
     const e = pede('rode `echo um`')
     await motor.ocioso()
-    const [ap] = db.aprovacoes(w.id, 'pendente')
+    const [ap] = db.aprovacoes(w.id, 'pending')
     motor.verificaPrazos((ap?.criadoEm ?? 0) + 11 * 60_000)
     const exp = db.aprovacao(ap?.id ?? '')
-    expect(exp?.estado).toBe('expirada')
+    expect(exp?.estado).toBe('expired')
     expect(exp?.decididaPor).toBeNull()
     expect(exp?.expiradaEm).toBe((ap?.criadoEm ?? 0) + 11 * 60_000)
-    expect(motor.decide(ap?.id ?? '', 'aprovada', p.id)).toBeNull()
+    expect(motor.decide(ap?.id ?? '', 'approved', p.id)).toBeNull()
     await motor.ocioso()
     expect(db.execucao(e.id)?.estado).toBe('pronta')
 
     pede('rode `echo dois`')
     await motor.ocioso()
-    const [ap2] = db.aprovacoes(w.id, 'pendente')
-    expect(motor.decide(ap2?.id ?? '', 'aprovada', p.id, 'celular')?.decididaOnde).toBe('celular')
+    const [ap2] = db.aprovacoes(w.id, 'pending')
+    expect(motor.decide(ap2?.id ?? '', 'approved', p.id, 'phone')?.decididaOnde).toBe('phone')
   })
 
   test('o demo olha só o pedido, não a conversa anterior', async () => {
@@ -735,12 +735,12 @@ describe('comunicação entre agentes', () => {
     // Seiva precisa de ok para o comando: a delegação fica esperando informação
     const [d] = x.db.delegacoesDaOrigem(e.id)
     expect(d?.paraAgenteId).toBe(seiva.id)
-    expect(d?.estado).toBe('precisa_info')
+    expect(d?.estado).toBe('needs_info')
     expect(x.db.execucao(e.id)?.estado).toBe('esperando')
-    const [ap] = x.db.aprovacoes(x.w.id, 'pendente')
-    x.motor.decide(ap?.id ?? '', 'aprovada', x.p.id)
+    const [ap] = x.db.aprovacoes(x.w.id, 'pending')
+    x.motor.decide(ap?.id ?? '', 'approved', x.p.id)
     await x.motor.ocioso()
-    expect(x.db.delegacao(d?.id ?? '')?.estado).toBe('concluida')
+    expect(x.db.delegacao(d?.id ?? '')?.estado).toBe('completed')
     expect(x.db.delegacao(d?.id ?? '')?.resultado).toContain('da-seiva')
     expect(x.db.execucao(e.id)?.estado).toBe('pronta')
     const ultima = x.db.mensagens(x.conversa.id).at(-1)
@@ -759,7 +759,7 @@ describe('comunicação entre agentes', () => {
     const e2 = x.pede('peça à Seiva para pedir ao Teo que veja os testes')
     await x.motor.ocioso()
     const [d] = x.db.delegacoesDaOrigem(e2.id)
-    expect(d?.estado).toBe('concluida')
+    expect(d?.estado).toBe('completed')
     expect(d?.resultado).toContain('is already waiting for you')
     expect(x.db.execucao(e2.id)?.estado).toBe('pronta')
   })
@@ -772,7 +772,7 @@ describe('comunicação entre agentes', () => {
     const [d] = x.db.delegacoesDaOrigem(e.id)
     x.motor.verificaPrazos((d?.prazoEm ?? 0) + 1)
     await x.motor.ocioso()
-    expect(x.db.delegacao(d?.id ?? '')?.estado).toBe('expirou')
+    expect(x.db.delegacao(d?.id ?? '')?.estado).toBe('expired')
     expect(x.db.execucao(d?.execucaoId ?? '')?.estado).toBe('parada')
     expect(x.db.execucao(e.id)?.estado).toBe('pronta')
     expect(x.db.mensagens(x.conversa.id).at(-1)?.texto).toContain('did not reply in time')
@@ -785,9 +785,9 @@ describe('comunicação entre agentes', () => {
     await x.motor.ocioso()
     const [d] = x.db.delegacoesDaOrigem(e.id)
     x.motor.para(e.id)
-    expect(x.db.delegacao(d?.id ?? '')?.estado).toBe('cancelada')
+    expect(x.db.delegacao(d?.id ?? '')?.estado).toBe('canceled')
     expect(x.db.execucao(d?.execucaoId ?? '')?.estado).toBe('parada')
-    expect(x.db.aprovacoes(x.w.id, 'pendente')).toHaveLength(0)
+    expect(x.db.aprovacoes(x.w.id, 'pending')).toHaveLength(0)
   })
 })
 
@@ -1248,20 +1248,20 @@ describe('segurar para aprovar (#199)', () => {
 
   test('irreversível: toque e segurar curto são barrados; segurar 1s aprova e deixa rastro', () => {
     const { db, motor, p, ap } = pendente(true)
-    expect(() => motor.decide(ap.id, 'aprovada', p.id)).toThrow(ErroDecisao)
-    expect(() => motor.decide(ap.id, 'aprovada', p.id, 'celular', { metodo: 'toque' })).toThrow(ErroDecisao)
-    expect(() =>
-      motor.decide(ap.id, 'aprovada', p.id, 'celular', { metodo: 'segurar', segurouMs: 999 }),
-    ).toThrow(ErroDecisao)
-    expect(db.aprovacao(ap.id)?.estado).toBe('pendente')
-    const feita = motor.decide(ap.id, 'aprovada', p.id, 'celular', { metodo: 'segurar', segurouMs: 1000 })
-    expect(feita?.estado).toBe('aprovada')
-    expect(feita?.decididaMetodo).toBe('segurar')
+    expect(() => motor.decide(ap.id, 'approved', p.id)).toThrow(ErroDecisao)
+    expect(() => motor.decide(ap.id, 'approved', p.id, 'phone', { metodo: 'tap' })).toThrow(ErroDecisao)
+    expect(() => motor.decide(ap.id, 'approved', p.id, 'phone', { metodo: 'hold', segurouMs: 999 })).toThrow(
+      ErroDecisao,
+    )
+    expect(db.aprovacao(ap.id)?.estado).toBe('pending')
+    const feita = motor.decide(ap.id, 'approved', p.id, 'phone', { metodo: 'hold', segurouMs: 1000 })
+    expect(feita?.estado).toBe('approved')
+    expect(feita?.decididaMetodo).toBe('hold')
     expect(feita?.segurouMs).toBe(1000)
     const ev = db.eventos(feita?.workspaceId ?? '').find((x) => x.tipo === 'aprovacao.aprovada')
     expect(ev?.dados).toMatchObject({
-      metodo: 'segurar',
-      onde: 'celular',
+      metodo: 'hold',
+      onde: 'phone',
       irreversivel: true,
       segurouMs: 1000,
     })
@@ -1269,15 +1269,15 @@ describe('segurar para aprovar (#199)', () => {
 
   test('aprovação é idempotente e recusar não exige segurar', () => {
     const { motor, p, ap } = pendente(true)
-    expect(motor.decide(ap.id, 'aprovada', p.id, 'caixa', { metodo: 'dois_passos' })?.estado).toBe('aprovada')
-    expect(motor.decide(ap.id, 'aprovada', p.id, 'caixa', { metodo: 'dois_passos' })).toBeNull()
+    expect(motor.decide(ap.id, 'approved', p.id, 'inbox', { metodo: 'two_step' })?.estado).toBe('approved')
+    expect(motor.decide(ap.id, 'approved', p.id, 'inbox', { metodo: 'two_step' })).toBeNull()
     const outra = pendente(true)
-    expect(outra.motor.decide(outra.ap.id, 'recusada', outra.p.id)?.estado).toBe('recusada')
+    expect(outra.motor.decide(outra.ap.id, 'declined', outra.p.id)?.estado).toBe('declined')
   })
 
   test('reversível aprova com um toque', () => {
     const { motor, p, ap } = pendente(false)
-    expect(motor.decide(ap.id, 'aprovada', p.id)?.estado).toBe('aprovada')
+    expect(motor.decide(ap.id, 'approved', p.id)?.estado).toBe('approved')
   })
 })
 

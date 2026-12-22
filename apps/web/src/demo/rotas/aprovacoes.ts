@@ -3,15 +3,19 @@ import { agente, criaItemCofreDemo, registra } from '../criadores'
 import { agora, aprovacoes, avisa, cofre, continuacoes, ErroPedido, eu } from '../estado'
 import { exige, type Pedido, type Resposta } from '../servidor'
 
-function decide(ap: Aprovacao, decisao: 'aprovada' | 'recusada', sempre: boolean) {
-  if (ap.estado !== 'pendente') throw new ErroPedido(409, 'This approval has already been decided.')
+function decide(ap: Aprovacao, decisao: 'approved' | 'declined', sempre: boolean) {
+  if (ap.estado !== 'pending') throw new ErroPedido(409, 'This approval has already been decided.')
   Object.assign(ap, { estado: decisao, decididaPor: eu.id, decididaEm: agora() })
   avisa({ tipo: 'aprovacao', aprovacao: ap })
-  registra(`aprovacao.${decisao}`, `${decisao === 'aprovada' ? 'Approved' : 'Declined'}: ${ap.titulo}`, {
-    tipo: 'pessoa',
-    id: eu.id,
-  })
-  if (sempre && decisao === 'aprovada' && ap.liberavel) {
+  registra(
+    decisao === 'approved' ? 'aprovacao.aprovada' : 'aprovacao.recusada',
+    `${decisao === 'approved' ? 'Approved' : 'Declined'}: ${ap.titulo}`,
+    {
+      tipo: 'pessoa',
+      id: eu.id,
+    },
+  )
+  if (sempre && decisao === 'approved' && ap.liberavel) {
     const a = agente(ap.agenteId)
     if (a && !a.sempreAprovado.includes(ap.ferramenta)) {
       a.sempreAprovado = [...a.sempreAprovado, ap.ferramenta]
@@ -32,8 +36,8 @@ export function rotas(p: Pedido): Resposta | undefined {
         return [200, aprovacoes.filter((a) => !estado || a.estado === estado)]
       }
       const ap = exige(aprovacoes.find((x) => x.id === r3))
-      if (ap.ferramenta === 'cofre_pedir' && b.decisao !== 'recusada') {
-        if (ap.estado !== 'pendente') throw new ErroPedido(409, 'This approval has already been decided.')
+      if (ap.ferramenta === 'cofre_pedir' && b.decisao !== 'declined') {
+        if (ap.estado !== 'pending') throw new ErroPedido(409, 'This approval has already been decided.')
         if (!b.valor) throw new ErroPedido(400, 'Enter the value to store.')
         const args = ap.argumentos as { tipo?: string; nome?: string; site?: string; motivo?: string }
         const nome = String(args.nome ?? 'CHAVE')
@@ -53,7 +57,7 @@ export function rotas(p: Pedido): Resposta | undefined {
             agentes: [ap.agenteId],
           })
       }
-      return [200, decide(ap, b.decisao === 'recusada' ? 'recusada' : 'aprovada', Boolean(b.sempre))]
+      return [200, decide(ap, b.decisao === 'declined' ? 'declined' : 'approved', Boolean(b.sempre))]
     }
   }
   return undefined

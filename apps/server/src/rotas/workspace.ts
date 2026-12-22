@@ -50,10 +50,10 @@ export function rotas({
       agentes: v.agentes,
       conversas: db.conversasDe(ws.id, p.id),
       aprovacoes: db
-        .aprovacoes(ws.id, 'pendente')
+        .aprovacoes(ws.id, 'pending')
         .filter((a) => v.ve(a.agenteId))
         .map(l.aprovacao),
-      propostas: db.propostas(ws.id, 'aberta').filter((x) => v.ve(x.agenteId)),
+      propostas: db.propostas(ws.id, 'open').filter((x) => v.ve(x.agenteId)),
       habilidades: doEscopo(c, db.habilidades(ws.id), (h) => h.agenteId),
       conexoes: db.conexoes(ws.id),
       integracoes: db.integracoes(ws.id).map((x) => ({ id: x.id, nome: x.nome })),

@@ -43,7 +43,7 @@ export function FormAjudaTela({ aprovacao }: { aprovacao: Aprovacao }) {
     setOcupado(true)
     setErro('')
     try {
-      await api.decide(ws, aprovacao.id, 'recusada', false, undefined, aprovacao.versao)
+      await api.decide(ws, aprovacao.id, 'declined', false, undefined, aprovacao.versao)
       setAberta(false)
     } catch (e) {
       setErro(erroDaDecisao(e, atualiza, (e as Error).message))

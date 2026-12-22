@@ -90,9 +90,9 @@ export function criarEventos(deps: DepsEventos) {
           break
         case 'aprovacao': {
           const ap = a.aprovacao
-          if (ap.estado === 'pendente') reageUmaVez(`ap:${ap.id}`, 'pendente', ap.agenteId, 'espera-resposta')
-          else if (ap.estado === 'aprovada') reageUmaVez(`ap:${ap.id}`, 'ok', ap.agenteId, 'concorda')
-          else if (ap.estado === 'recusada') reageUmaVez(`ap:${ap.id}`, 'nao', ap.agenteId, 'encolhe')
+          if (ap.estado === 'pending') reageUmaVez(`ap:${ap.id}`, 'pending', ap.agenteId, 'espera-resposta')
+          else if (ap.estado === 'approved') reageUmaVez(`ap:${ap.id}`, 'ok', ap.agenteId, 'concorda')
+          else if (ap.estado === 'declined') reageUmaVez(`ap:${ap.id}`, 'nao', ap.agenteId, 'encolhe')
           break
         }
         case 'memoria':

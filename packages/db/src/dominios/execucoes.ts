@@ -153,7 +153,7 @@ export class Execucoes extends BaseBanco {
     this.roda(
       `INSERT INTO delegations (id, workspace_id, from_agent_id, to_agent_id, source_run_id, call_id, conversation_id,
         request, context, wait, state, depth, chain, deadline_at, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'enviada', ?, ?, ?, ?, ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'sent', ?, ?, ?, ?, ?)`,
       id,
       d.workspaceId,
       d.deAgenteId,
@@ -188,7 +188,7 @@ export class Execucoes extends BaseBanco {
   delegacoes(workspaceId: Id, opcoes: { abertas?: boolean; limite?: number } = {}): Delegacao[] {
     return this.todos(
       `SELECT * FROM delegations WHERE workspace_id = ? ${
-        opcoes.abertas ? "AND state IN ('enviada', 'trabalhando', 'precisa_info')" : ''
+        opcoes.abertas ? "AND state IN ('sent', 'working', 'needs_info')" : ''
       } ORDER BY created_at DESC LIMIT ?`,
       workspaceId,
       opcoes.limite ?? 200,
@@ -197,7 +197,7 @@ export class Execucoes extends BaseBanco {
 
   delegacoesVencidas(t = Date.now()): Delegacao[] {
     return this.todos(
-      `SELECT * FROM delegations WHERE state IN ('enviada', 'trabalhando', 'precisa_info') AND deadline_at <= ?`,
+      `SELECT * FROM delegations WHERE state IN ('sent', 'working', 'needs_info') AND deadline_at <= ?`,
       t,
     ).map(paraDelegacao)
   }

@@ -306,7 +306,7 @@ export class PonteNotch {
 }
 
 export interface DepsDecisao {
-  decide: (id: string, decisao: 'aprovada' | 'recusada', versao: string) => Promise<ResultadoDecisaoNotch>
+  decide: (id: string, decisao: 'approved' | 'declined', versao: string) => Promise<ResultadoDecisaoNotch>
   responde: (id: string, opcao: number) => Promise<ResultadoDecisaoNotch>
   fala: (n: number, texto: string) => Promise<void>
   resultado: (id: string, resultado: ResultadoDecisaoNotch) => void
@@ -341,7 +341,7 @@ export async function levaAcaoDoNotch(
     r =
       acao.tipo === 'responder'
         ? await deps.responde(acao.id, acao.opcao)
-        : await deps.decide(acao.id, acao.tipo === 'permitir' ? 'aprovada' : 'recusada', acao.versao)
+        : await deps.decide(acao.id, acao.tipo === 'permitir' ? 'approved' : 'declined', acao.versao)
   } catch {
     r = 'erro'
   }

@@ -12,7 +12,7 @@ function cartaoDoAchado(ctx: Contexto, pergunta: string) {
     .filter(
       (ap) =>
         ap.ferramenta === 'perguntar' &&
-        ap.estado === 'aprovada' &&
+        ap.estado === 'approved' &&
         Boolean(ap.resposta) &&
         txt(ap.argumentos.pergunta).trim() === pergunta &&
         JSON.stringify(ap.argumentos.opcoes) === opcoes,

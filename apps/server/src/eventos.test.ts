@@ -428,10 +428,10 @@ describe('avisoVisivel', () => {
       titulo: 'X-SEGREDO',
       resumo: 'X-SEGREDO',
       motivo: 'X-SEGREDO',
-      estado: 'pendente',
+      estado: 'pending',
     }
     const ra = avisoVisivel(com('aprovacao', 'aprovacao', ap), restrita, participa, semExecucao) as Json
-    expect(ra.aprovacao).toMatchObject({ id: 'a1', agenteId: 'ag-meu', estado: 'pendente', reservada: true })
+    expect(ra.aprovacao).toMatchObject({ id: 'a1', agenteId: 'ag-meu', estado: 'pending', reservada: true })
     expect(JSON.stringify(ra)).not.toContain('SEGREDO')
     const decide: VisaoDoAviso = { ...restrita, decide: (id) => id === 'ag-outro' || id === 'ag-meu' }
     expect(

@@ -211,9 +211,9 @@ describe('número de ADR', () => {
       db.criaExecucao({ workspaceId: w.id, agenteId: agente.id, conversaId: conversa.id, pedido: 'adr' }),
     )
     await motor.ocioso()
-    const [ap] = db.aprovacoes(w.id, 'pendente')
+    const [ap] = db.aprovacoes(w.id, 'pending')
     if (ap) {
-      motor.decide(ap.id, 'aprovada', db.agente(agente.id)?.responsavelId ?? '')
+      motor.decide(ap.id, 'approved', db.agente(agente.id)?.responsavelId ?? '')
       await motor.ocioso()
     }
     const resultados = JSON.stringify(prov.pedidos.at(-1)?.turnos)

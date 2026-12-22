@@ -212,8 +212,8 @@ export function painel() {
     conversas: conversas
       .map(conversaParaLista)
       .sort((a, b) => a.tipo.localeCompare(b.tipo) || a.nome.localeCompare(b.nome)),
-    aprovacoes: aprovacoes.filter((a) => a.estado === 'pendente'),
-    propostas: propostasDemo.filter((x) => x.estado === 'aberta'),
+    aprovacoes: aprovacoes.filter((a) => a.estado === 'pending'),
+    propostas: propostasDemo.filter((x) => x.estado === 'open'),
     habilidades: [...habilidades].sort((a, b) => b.usos - a.usos || a.titulo.localeCompare(b.titulo)),
     conexoes,
     provedores: PROVEDORES,
@@ -259,10 +259,10 @@ export function para(e: Execucao) {
   if (['pronta', 'falhou', 'parada'].includes(e.estado)) return e
   paradas.add(e.id)
   salva(e, { estado: 'parada' })
-  fechaDelegacaoDemo(e, 'cancelada', 'a person stopped the work')
+  fechaDelegacaoDemo(e, 'canceled', 'a person stopped the work')
   for (const ap of aprovacoes) {
-    if (ap.execucaoId === e.id && ap.estado === 'pendente') {
-      Object.assign(ap, { estado: 'recusada', decididaEm: agora() })
+    if (ap.execucaoId === e.id && ap.estado === 'pending') {
+      Object.assign(ap, { estado: 'declined', decididaEm: agora() })
       avisa({ tipo: 'aprovacao', aprovacao: ap })
     }
   }

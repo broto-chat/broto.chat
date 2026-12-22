@@ -21,16 +21,16 @@ export const apiTrabalho = {
     pede<Aprovacao[]>('GET', w(ws, `/approvals${estado ? `?estado=${estado}` : ''}`)),
   responde: (ws: string, id: string, resposta: string, versao?: string) =>
     pede<Aprovacao>('POST', w(ws, `/approvals/${id}`), {
-      decisao: 'aprovada',
+      decisao: 'approved',
       resposta,
       ...(versao ? { versao } : {}),
     }),
   decide: (
     ws: string,
     id: string,
-    decisao: 'aprovada' | 'recusada',
+    decisao: 'approved' | 'declined',
     sempre = false,
-    como?: { metodo: 'toque' | 'segurar' | 'segurar_teclado'; segurouMs?: number },
+    como?: { metodo: 'tap' | 'hold' | 'hold_keyboard'; segurouMs?: number },
     versao?: string,
     trabalho = false,
   ) =>
@@ -43,7 +43,7 @@ export const apiTrabalho = {
     }),
   guardaSegredo: (ws: string, id: string, valor: string, usuario?: string, versao?: string) =>
     pede<Aprovacao>('POST', w(ws, `/approvals/${id}`), {
-      decisao: 'aprovada',
+      decisao: 'approved',
       valor,
       ...(usuario ? { usuario } : {}),
       ...(versao ? { versao } : {}),

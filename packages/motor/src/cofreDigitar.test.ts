@@ -114,7 +114,7 @@ function prepara(
   // pede o ok da pessoa (risco médio) e segue com ele
   const aprovaTudo = async () => {
     await motor.ocioso()
-    for (const ap of db.aprovacoes(w.id, 'pendente')) motor.decide(ap.id, 'aprovada', p.id)
+    for (const ap of db.aprovacoes(w.id, 'pending')) motor.decide(ap.id, 'approved', p.id)
     await motor.ocioso()
   }
   return { motor, pede, vistos, ordens, aprovaTudo }

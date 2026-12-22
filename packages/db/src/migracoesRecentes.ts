@@ -68,6 +68,7 @@ export const GRUPOS_MIGRADOS = [
   'housekeeping',
   'events',
   'connections',
+  'approvals',
 ] as const
 
 export const MIGRACOES_RECENTES = [

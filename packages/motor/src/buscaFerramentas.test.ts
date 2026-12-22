@@ -296,7 +296,7 @@ describe('ferramentas sob demanda no motor', () => {
       motor.enfileira(e)
       await motor.ocioso()
       expect(db.execucao(e.id)?.estado).toBe('esperando')
-      const [ap] = db.aprovacoes(w.id, 'pendente')
+      const [ap] = db.aprovacoes(w.id, 'pending')
       expect(ap?.ferramenta).toBe('git__fechar_issue')
       expect(ap?.risco).toBe('alto')
     }
@@ -325,8 +325,8 @@ describe('ferramentas sob demanda no motor', () => {
     const antes = pedidos.length
     // a ferramenta achada sai da lista antes da retomada
     estado.conector = estado.conector.filter((f) => f.nome !== 'git__fechar_issue')
-    const [ap] = db.aprovacoes(w.id, 'pendente')
-    motor.decide(ap?.id ?? '', 'aprovada', p.id, 'conversa')
+    const [ap] = db.aprovacoes(w.id, 'pending')
+    motor.decide(ap?.id ?? '', 'approved', p.id, 'conversation')
     await motor.ocioso()
     const depois = pedidos.slice(antes)
     expect(depois.length).toBeGreaterThan(0)

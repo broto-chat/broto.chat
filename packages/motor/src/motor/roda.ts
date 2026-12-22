@@ -303,7 +303,7 @@ export abstract class MotorRoda extends MotorRotinas {
           if (d) {
             if (DELEGACAO_ABERTA.includes(d.estado)) esperando.push(d.id)
             else ultimo.resultados.push(this.respostaDe(d, c))
-          } else if (ap?.estado === 'aprovada') {
+          } else if (ap?.estado === 'approved') {
             const r = await executa(c)
             if (r.aguarda) esperando.push(r.aguarda)
             else ultimo.resultados.push(r)
@@ -463,7 +463,7 @@ export abstract class MotorRoda extends MotorRotinas {
               this.estado(ws.id, agente.id, 'esperando', f.titulo(argumentos))
               const decisao = await this.esperaDecisao(ap.id, sinal)
               this.estado(ws.id, agente.id, 'trabalhando', f.titulo(argumentos))
-              if (decisao !== 'aprovada')
+              if (decisao !== 'approved')
                 return {
                   texto:
                     decisao === 'expirou'
@@ -676,7 +676,7 @@ export abstract class MotorRoda extends MotorRotinas {
             )
           this.posta(e, agente, texto, [...partes.splice(0), ...novas])
           const esperou = salva({ estado: 'esperando' })
-          if (esperou) this.marcaDelegacao(esperou, 'precisa_info')
+          if (esperou) this.marcaDelegacao(esperou, 'needs_info')
           this.estado(
             ws.id,
             agente.id,
@@ -762,7 +762,7 @@ export abstract class MotorRoda extends MotorRotinas {
         return
       }
       const falha = salva({ estado: 'falhou', erro: msg })
-      if (falha) this.fechaDelegacao(falha, 'falhou', msg)
+      if (falha) this.fechaDelegacao(falha, 'failed', msg)
       const parteErro: Parte =
         erro instanceof ErroDeConta
           ? {

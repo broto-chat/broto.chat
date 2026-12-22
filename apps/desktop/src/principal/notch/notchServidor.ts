@@ -29,7 +29,7 @@ export function soNoApp(ap: Pick<Aprovacao, 'risco' | 'irreversivel' | 'ferramen
 }
 
 export function pedidoDoNotch(ap: Aprovacao, nomeDoAgente: string, cor?: string): PedidoNotch | null {
-  if (ap.estado !== 'pendente' || !ID.test(ap.id)) return null
+  if (ap.estado !== 'pending' || !ID.test(ap.id)) return null
   const texto = linha(ap.titulo, LIMITES_NOTCH.texto)
   const agente = linha(nomeDoAgente, LIMITES_NOTCH.nome)
   if (!texto || !agente) return null
@@ -133,7 +133,7 @@ export class ServidorDoNotch {
     for (const w of conta.workspaces ?? []) {
       const base = `/w/${encodeURIComponent(w.id)}`
       const [ra, rg] = await Promise.all([
-        this.busca(this.url(`${base}/approvals?estado=pendente`)),
+        this.busca(this.url(`${base}/approvals?estado=pending`)),
         this.busca(this.url(`${base}/agents`)),
       ])
       if (ra.status !== 200 || rg.status !== 200) throw new Error(`approvals ${ra.status}/${rg.status}`)
@@ -167,7 +167,7 @@ export class ServidorDoNotch {
     for (const w of conta.workspaces ?? []) {
       const base = `/w/${encodeURIComponent(w.id)}`
       const [ra, rg, re, rw] = await Promise.all([
-        this.busca(this.url(`${base}/approvals?estado=pendente`)),
+        this.busca(this.url(`${base}/approvals?estado=pending`)),
         this.busca(this.url(`${base}/agents`)),
         this.busca(this.url(`${base}/runs?estados=na_fila,rodando,esperando`)),
         this.busca(this.url(base)),
@@ -262,7 +262,7 @@ export class ServidorDoNotch {
     }
   }
 
-  async decide(id: Id, decisao: 'aprovada' | 'recusada', versao: string): Promise<ResultadoDecisaoNotch> {
+  async decide(id: Id, decisao: 'approved' | 'declined', versao: string): Promise<ResultadoDecisaoNotch> {
     const ws = this.wsDoPedido.get(id)
     if (!ws) return 'mudou'
     if (versao === VERSAO_AUSENTE || !VERSAO.test(versao)) return 'erro'
@@ -271,7 +271,7 @@ export class ServidorDoNotch {
       r = await this.busca(this.url(`/w/${encodeURIComponent(ws)}/approvals/${encodeURIComponent(id)}`), {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ decisao, versao, onde: 'notch', metodo: 'toque' }),
+        body: JSON.stringify({ decisao, versao, onde: 'notch', metodo: 'tap' }),
       })
     } catch {
       return 'erro'

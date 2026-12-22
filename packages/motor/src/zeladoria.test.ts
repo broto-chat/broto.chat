@@ -535,7 +535,7 @@ describe('decidir_zeladoria', () => {
         liberavel: false,
       })
       x.db.respondeAprovacao(ap.id, resposta)
-      x.db.decide(ap.id, 'aprovada', x.rita.id)
+      x.db.decide(ap.id, 'approved', x.rita.id)
     }
     const limpa = () => rmSync(pasta, { recursive: true, force: true })
     return { x, zeca, t, a, ctx, cartao, limpa }

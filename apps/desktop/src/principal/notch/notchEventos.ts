@@ -484,7 +484,7 @@ export class AssinanteNotch {
   private aprovacao(ws: Id, ap: Aprovacao) {
     const havia = this.pedidos.has(ap.id)
     const p =
-      ap.estado === 'pendente'
+      ap.estado === 'pending'
         ? pedidoDoNotch(ap, this.nome(ap.agenteId), this.agentes.get(ap.agenteId)?.cor)
         : null
     if (!p) {

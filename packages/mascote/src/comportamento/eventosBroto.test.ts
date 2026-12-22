@@ -115,9 +115,9 @@ describe('event map', () => {
   test('approval, memory, task, delivery and delegation (without repeating)', () => {
     const { ev, vistas, espiou } = monta()
     const avisos = [
-      { tipo: 'aprovacao', aprovacao: { id: 'a1', agenteId: 'ag', estado: 'pendente' } },
-      { tipo: 'aprovacao', aprovacao: { id: 'a1', agenteId: 'ag', estado: 'aprovada' } },
-      { tipo: 'aprovacao', aprovacao: { id: 'a2', agenteId: 'ag', estado: 'recusada' } },
+      { tipo: 'aprovacao', aprovacao: { id: 'a1', agenteId: 'ag', estado: 'pending' } },
+      { tipo: 'aprovacao', aprovacao: { id: 'a1', agenteId: 'ag', estado: 'approved' } },
+      { tipo: 'aprovacao', aprovacao: { id: 'a2', agenteId: 'ag', estado: 'declined' } },
       { tipo: 'memoria', memoria: { id: 'm', agenteId: 'ag', estado: 'active' } },
       { tipo: 'tarefa', tarefa: { id: 't', agenteId: 'ag', estado: 'done' } },
       { tipo: 'entrega', entrega: { id: 'e', agenteId: 'ag' } },

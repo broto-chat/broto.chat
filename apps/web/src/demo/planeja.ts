@@ -171,7 +171,7 @@ export function planeja(e: Execucao, a: Agente): Plano {
                 ]
               : []),
           ],
-          estado: 'aberta',
+          estado: 'open',
           decididaPor: null,
           decididaEm: null,
           erro: null,
@@ -228,7 +228,7 @@ export function planeja(e: Execucao, a: Agente): Plano {
               },
             },
           ],
-          estado: 'aberta',
+          estado: 'open',
           decididaPor: null,
           decididaEm: null,
           erro: null,
@@ -690,7 +690,7 @@ export function planeja(e: Execucao, a: Agente): Plano {
 function novidades(a: Agente) {
   const desde = agora() - DIA
   const nome = (id: string) => agente(id)?.nome ?? '?'
-  const pend = aprovacoes.filter((x) => x.estado === 'pendente')
+  const pend = aprovacoes.filter((x) => x.estado === 'pending')
   const feitas = execucoes.filter((x) => x.criadoEm >= desde && x.estado === 'pronta' && x.agenteId !== a.id)
   const rodando = execucoes.filter((x) => x.estado === 'rodando' && x.agenteId !== a.id)
   const ents = entregas.filter((x) => x.criadoEm >= desde)

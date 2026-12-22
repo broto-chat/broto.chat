@@ -73,7 +73,7 @@ describe('Notch quick chat (#783, ADR 0049)', () => {
 
     const ruim = await pede('POST', `/api/w/${ws}/conversations/${a.dados.id}/messages`, {
       texto: 'oi',
-      onde: 'celular',
+      onde: 'phone',
     })
     expect(ruim.status).toBe(400)
   })

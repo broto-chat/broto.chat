@@ -97,7 +97,7 @@ describe('histórico de mudanças e propostas', () => {
     expect((await dona('GET', `/api/w/${ws}`)).dados.propostas.map((x: Json) => x.id)).toEqual([p.id])
     const r = await dona('POST', `/api/w/${ws}/proposals/${p.id}/apply`)
     expect(r.status).toBe(200)
-    expect(r.dados.estado).toBe('aplicada')
+    expect(r.dados.estado).toBe('applied')
     const agentes = (await dona('GET', `/api/w/${ws}/agents`)).dados
     expect(agentes.some((a: Json) => a.nome === 'Max')).toBe(true)
     expect(agentes.find((a: Json) => a.id === teo.id).pausado).toBe(true)
@@ -123,7 +123,7 @@ describe('histórico de mudanças e propostas', () => {
     expect((await dona('GET', `/api/w/${ws}/agents`)).dados.find((a: Json) => a.id === teo.id).funcao).toBe(
       'Dev',
     )
-    expect((await dona('POST', `/api/w/${ws}/proposals/${p.id}/reject`)).dados.estado).toBe('recusada')
+    expect((await dona('POST', `/api/w/${ws}/proposals/${p.id}/reject`)).dados.estado).toBe('declined')
   })
 
   test('proposta de equipe: cargo, setor e app; desfazer pede o que fazer pedia', async () => {

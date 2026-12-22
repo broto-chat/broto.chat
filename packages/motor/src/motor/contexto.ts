@@ -477,7 +477,7 @@ export abstract class MotorContexto extends MotorBase {
       .filter((x) => x.criadoEm >= desde && x.agenteId !== agente.id)
       .map((x) => `- ${nome(x.agenteId)}: ${x.titulo} (${x.estado})`)
     const aps = this.db
-      .aprovacoes(ws.id, 'pendente')
+      .aprovacoes(ws.id, 'pending')
       .map((a) => `- ${nome(a.agenteId)} is waiting for an OK: ${a.titulo}`)
     const ents = this.db
       .entregas(ws.id, 10)

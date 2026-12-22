@@ -140,14 +140,14 @@ test('pelo despachante, a aprovação é a da ferramenta de verdade', async () =
     return 'ok'
   })
   motor.enfileira(e)
-  let ap = db.aprovacoes(w.id, 'pendente')[0]
+  let ap = db.aprovacoes(w.id, 'pending')[0]
   for (let i = 0; i < 200 && !ap; i++) {
     await Bun.sleep(10)
-    ap = db.aprovacoes(w.id, 'pendente')[0]
+    ap = db.aprovacoes(w.id, 'pending')[0]
   }
   expect(ap?.ferramenta).toBe('git__fechar_issue')
   expect(ap?.risco).toBe('alto')
-  motor.decide(ap?.id ?? '', 'recusada', p.id, 'conversa')
+  motor.decide(ap?.id ?? '', 'declined', p.id, 'conversation')
   await motor.ocioso()
   expect(resposta.erro).toBe(true)
   expect(resposta.texto).toContain('declined')

@@ -124,8 +124,8 @@ test('an approval is decided only once', () => {
     motivo: 'Modo equilibrado do workspace (risco medio)',
     liberavel: true,
   })
-  expect(b.decide(ap.id, 'aprovada', p.id)?.estado).toBe('aprovada')
-  expect(b.decide(ap.id, 'recusada', p.id)).toBeNull()
+  expect(b.decide(ap.id, 'approved', p.id)?.estado).toBe('approved')
+  expect(b.decide(ap.id, 'declined', p.id)).toBeNull()
 })
 
 test('tasks are numbered per workspace', () => {

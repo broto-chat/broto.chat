@@ -80,7 +80,7 @@ const aprovacao = (id: string, agenteId = 'ag1', extra: Record<string, unknown> 
   argumentos: { para: 'ana@example.com', senha: 'never-in-notch' },
   titulo: 'Send the email',
   risco: 'baixo',
-  estado: 'pendente',
+  estado: 'pending',
   ...extra,
 })
 
@@ -301,7 +301,7 @@ describe('SSE subscription in the main process (#630)', () => {
     await m.rel.avanca(JUNCAO_MS)
     expect(m.enviados.filter((x) => x.tipo === 'reacao')).toHaveLength(1)
     // decided elsewhere: leaves the notch
-    m.aviso(c, { tipo: 'aprovacao', aprovacao: aprovacao('ap9', 'ag2', { estado: 'aprovada' }) })
+    m.aviso(c, { tipo: 'aprovacao', aprovacao: aprovacao('ap9', 'ag2', { estado: 'approved' }) })
     await m.rel.avanca(JUNCAO_MS)
     const ped = m.tipo('pedidos')
     expect(ped[ped.length - 1]?.lista).toEqual([])

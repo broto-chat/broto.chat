@@ -40,11 +40,11 @@ export function criaMaquinas({ db, cfg, central, log, motor, quemDecideAgente }:
     podeAssumir: (wsId, pessoaId, agenteId) => quemDecideAgente(wsId, pessoaId, agenteId, true),
     aoDevolver: ({ workspaceId, agenteId, pessoaId }) => {
       if (!quemDecideAgente(workspaceId, pessoaId, agenteId, false)) return
-      for (const ap of db.aprovacoes(workspaceId, 'pendente')) {
+      for (const ap of db.aprovacoes(workspaceId, 'pending')) {
         if (ap.agenteId !== agenteId || ap.ferramenta !== 'pedir_ajuda_na_tela') continue
         db.respondeAprovacao(ap.id, 'feito')
         try {
-          motor().decide(ap.id, 'aprovada', pessoaId, 'conversa')
+          motor().decide(ap.id, 'approved', pessoaId, 'conversation')
         } catch (e) {
           log.warn('screen help', { erro: descreveErro(e) })
         }

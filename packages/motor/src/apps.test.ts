@@ -185,9 +185,9 @@ describe('apps (MCP)', () => {
     const e = pede('apague a issue 42')
     await motor.ocioso()
     expect(apagados).toEqual([])
-    const ap = db.aprovacoes(db.execucao(e.id)?.workspaceId ?? '', 'pendente')[0]
+    const ap = db.aprovacoes(db.execucao(e.id)?.workspaceId ?? '', 'pending')[0]
     expect(ap?.risco).toBe('alto')
-    motor.decide(ap?.id ?? '', 'aprovada', 'x', undefined, { metodo: 'segurar', segurouMs: 1000 })
+    motor.decide(ap?.id ?? '', 'approved', 'x', undefined, { metodo: 'hold', segurouMs: 1000 })
     await motor.ocioso()
     expect(apagados).toEqual(['42'])
     expect(db.mensagens(conversa.id).at(-1)?.texto).toContain('\napaguei 42\n')
@@ -224,7 +224,7 @@ describe('apps (MCP)', () => {
     expect(f?.risco({})).toBe('medio')
     const e = pede('procure issues de login')
     await motor.ocioso()
-    const ap = db.aprovacoes(db.execucao(e.id)?.workspaceId ?? '', 'pendente')[0]
+    const ap = db.aprovacoes(db.execucao(e.id)?.workspaceId ?? '', 'pending')[0]
     expect(ap?.risco).toBe('medio')
     await apps.encerra()
   })
@@ -814,7 +814,7 @@ describe('apps oficiais (ADR 0061)', () => {
     await apps.testa(gh)
     const e = pede('procure')
     await motor.ocioso()
-    expect(db.aprovacoes(db.execucao(e.id)?.workspaceId ?? '', 'pendente')).toHaveLength(0)
+    expect(db.aprovacoes(db.execucao(e.id)?.workspaceId ?? '', 'pending')).toHaveLength(0)
     expect(db.mensagens(conversa.id).at(-1)?.texto).toContain('achei 2 issues')
     await apps.encerra()
   })

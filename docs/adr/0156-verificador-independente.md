@@ -75,7 +75,7 @@ PR merge by itself:
 - A PR whose branch changes content after the verdict goes back to requiring verification, even if the change
   is small: that is the price of not trusting the author to say what is small.
 
-## Known limits (security review, 12/17/2026)
+## Known limits (security review, 2026-12-17)
 
 The limits of ADR 0092 apply: the locks are a firm warning for those who follow the rules, and the real barrier
 is the remote's branch protection. About the verifier:
@@ -104,7 +104,7 @@ is the remote's branch protection. About the verifier:
   check (`verificar_projeto` passing on the commit) stays in server memory, as in
   ADR 0089: after a restart, the author runs `verificar_projeto` again before merging.
 
-## Update: verdicts and authorship in the database (12/20/2026, #748)
+## Update: verdicts and authorship in the database (2026-12-20, #748)
 
 - **Two tables** (migration 71): `pr_autoria` stores who is the author of a PR, by repository and by
   place (`ramo:<branch>` or `patch:<patch-id>`), with the role (`criou_ramo`, `abriu_pr`, `conferiu`,
@@ -126,7 +126,7 @@ is the remote's branch protection. About the verifier:
 - We store all verdicts, not only the last of each verifier: the history serves the panel, and the
   query still picks the most recent.
 
-## Update: broto triggers the verifier by itself (12/20/2026, #748)
+## Update: broto triggers the verifier by itself (2026-12-20, #748)
 
 Replaces the "broto does not draw the verifier" of item 1.
 
@@ -155,7 +155,7 @@ Replaces the "broto does not draw the verifier" of item 1.
   the PR getting stuck silently. The item goes away when a verdict arrives.
 - The agent can still ask a colleague on its own; the lock stays the same.
 
-## Update: the role and the verdict in the panel (12/20/2026, #748)
+## Update: the role and the verdict in the panel (2026-12-20, #748)
 
 - The operations panel gains "PRs and independent verification, 7 days": per PR (repository and number),
   who is the author and in what role, who verified (or who was chosen), the verdict with the reason and the
@@ -167,7 +167,7 @@ Replaces the "broto does not draw the verifier" of item 1.
   applies: a request for a new patch-id returns the PR to "waiting". The verdict of someone
   among the authors does not count in the state, as it does not count for merging.
 
-## Update: authorship by `git push` (12/20/2026, #748)
+## Update: authorship by `git push` (2026-12-20, #748)
 
 - Before running, `rodar_comando` looks for `git push` in the command (also `git -C <folder> push`). For
   each one, it reads in the folder the current branch, the upstream and the URL of the named remote (or `origin`). The destination

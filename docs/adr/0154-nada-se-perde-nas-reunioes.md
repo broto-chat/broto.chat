@@ -1,6 +1,6 @@
 # 0154. Nothing is lost in meetings: audio stored before becoming text, chunks stored on the device and the resumed meeting
 
-Date: 12/17/2026 · Status: accepted
+Date: 2026-12-17 · Status: accepted
 
 ## Context
 

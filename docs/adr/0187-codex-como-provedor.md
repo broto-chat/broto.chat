@@ -1,6 +1,6 @@
 # 0187. Codex as a provider
 
-Date: 12/17/2026 · Status: accepted (follows ADRs 0025, 0028, 0029, 0053, 0085, 0100, 0162 and 0174)
+Date: 2026-12-17 · Status: accepted (follows ADRs 0025, 0028, 0029, 0053, 0085, 0100, 0162 and 0174)
 
 ## Context
 

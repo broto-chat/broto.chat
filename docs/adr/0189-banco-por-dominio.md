@@ -1,6 +1,6 @@
 # 0189. The Database by domain: one class per area in `packages/db/src/dominios/`
 
-Date: 12/18/2026 · Status: accepted (follows ADRs 0087, 0159 and 0165)
+Date: 2026-12-18 · Status: accepted (follows ADRs 0087, 0159 and 0165)
 
 ## Context
 

@@ -53,7 +53,7 @@ instead of spending tokens discovering the screen again.
    `--descer` writes the measured value when it is below the reference. A lucky median
    can tighten the ratchet; the percentage slack covers that, and whoever needs to raises the reference by hand, with
    a reason.
-4. **In the CI loop** (updated on 12/18/2026, #747). Before, the measurement only ran by hand.
+4. **In the CI loop** (updated on 2026-12-18, #747). Before, the measurement only ran by hand.
    - **Bundle in the gates and on every PR.** `bun run prova --bundle` builds only the web and compares
      `bundle-bytes` and `bundle-gzip-bytes`, in about 7 s. It is the `bundle` gate of `broto.json` and the job
      `tamanho do bundle` of `ci.yml`. The runner gives the same number as the local machine, byte for byte.

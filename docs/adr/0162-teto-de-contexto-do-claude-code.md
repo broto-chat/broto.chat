@@ -1,6 +1,6 @@
 # 0162. Claude Code context ceiling and the cache in the usage count
 
-Date: 12/17/2026 · Status: accepted (continues ADR 0160)
+Date: 2026-12-17 · Status: accepted (continues ADR 0160)
 
 ## Context
 

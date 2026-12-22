@@ -1,6 +1,6 @@
 # 0121. Home shows what needs you before the work in progress
 
-Date: 16/12/2026 · Status: accepted
+Date: 2026-12-16 · Status: accepted
 
 ## Context
 

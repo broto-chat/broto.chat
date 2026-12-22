@@ -1,6 +1,6 @@
 # 0120. The task waits for its own background work
 
-Date: 16/12/2026 · Status: accepted (adjusts ADR 0084 and the task's turn loop)
+Date: 2026-12-16 · Status: accepted (adjusts ADR 0084 and the task's turn loop)
 
 ## Context
 

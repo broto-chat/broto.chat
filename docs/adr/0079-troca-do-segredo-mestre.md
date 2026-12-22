@@ -3,7 +3,7 @@
 - Status: accepted
 - Date: 2026-12-15
 - Task: #473
-- Related: [0011](0011-cifra-dos-segredos.md) (secret encryption), [0016](0016-cofre-de-credenciais.md) (vault)
+- Related: [0010](0010-maquinas-cofre-e-onde-roda.md) (vault and secret encryption)
 
 ## Context
 

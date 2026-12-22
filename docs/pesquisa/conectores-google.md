@@ -136,7 +136,7 @@ They are for Paula to decide. None was created on GitHub.
 
 ### 1. Gmail, Drive and Calendar in the catalog through Google's official MCP servers
 
-Labels: área: servidor, área: web.
+Labels: area: server, area: web.
 
 Context: the app catalog (ADR 0007) has no Google. Google publishes official MCP servers for Gmail, Drive and Calendar, which ask for an OAuth client from the person's own project.
 
@@ -151,7 +151,7 @@ Acceptance criteria:
 
 ### 2. Google OAuth: renewal, revocation and scope per access level
 
-Labels: área: servidor, segurança.
+Labels: area: server, security.
 
 Context: app OAuth stores encrypted tokens, but Google has its own rules: a 1-hour access token, renewal that can be revoked and scopes that grow with new consent.
 
@@ -166,7 +166,7 @@ Acceptance criteria:
 
 ### 3. MCP client answers the server's confirmation request
 
-Labels: área: motor, área: web.
+Labels: area: engine, area: web.
 
 Context: Google's servers ask the person for confirmation before sensitive actions through MCP's form request. Without that support, the agent only reaches a limited path and gets an error on actions that ask for ok.
 
@@ -181,7 +181,7 @@ Acceptance criteria:
 
 ### 4. Google data out of long memory
 
-Labels: área: motor, segurança.
+Labels: area: engine, security.
 
 Context: Google's AI addendum forbids storing data taken from Workspace for long. Today memory, wiki and the team brain may store excerpts of any tool result.
 
@@ -194,7 +194,7 @@ Acceptance criteria:
 
 ### 5. Official broto.chat project in Google Cloud
 
-Labels: área: ci e lançamento, pesquisa, bloqueada.
+Labels: area: ci and release, research, blocked.
 
 Context: with the person's own project there is friction. An official verified project removes the friction, but costs a deadline, a site, a privacy policy and, for restricted scopes, a paid annual assessment.
 

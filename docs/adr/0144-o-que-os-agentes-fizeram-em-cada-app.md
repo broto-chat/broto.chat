@@ -1,6 +1,6 @@
 # 0144. What the agents did in each app: the last use in the list and the log of each call
 
-Date: 17/12/2026 · Status: accepted
+Date: 2026-12-17 · Status: accepted
 
 ## Context
 

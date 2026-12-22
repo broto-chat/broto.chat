@@ -1,6 +1,6 @@
 # 0160. Reading code with little context: search, find and read in slices
 
-Date: 12/17/2026 · Status: accepted (the first stage; the others follow in their own ADRs)
+Date: 2026-12-17 · Status: accepted (the first stage; the others follow in their own ADRs)
 
 ## Context
 

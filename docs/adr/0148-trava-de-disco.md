@@ -1,10 +1,10 @@
 # 0148. Disk lock: Broto stops the agents before a full disk cuts a write
 
-Date: 17/12/2026 · Status: accepted
+Date: 2026-12-17 · Status: accepted
 
 ## Context
 
-In the second round of the broto.chat team on the host's Mac (17/12/2026), 4 agents testing and building the app took the disk from 5 GB to 2 GB free in 15 minutes. The server went down and came back three times in the middle of the work (4 interrupted runs), and the repository's own tests, running on the same disk, got "disk I/O error" in SQLite.
+In the second round of the broto.chat team on the host's Mac (2026-12-17), 4 agents testing and building the app took the disk from 5 GB to 2 GB free in 15 minutes. The server went down and came back three times in the middle of the work (4 interrupted runs), and the repository's own tests, running on the same disk, got "disk I/O error" in SQLite.
 
 With a full disk, the worst part is not stopping: it is stopping in the middle. A message goes out cut, a run is saved halfway, an event is lost. Until now, Broto only showed "Disk space" in Problems and let everything go on until it failed.
 

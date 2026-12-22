@@ -1,10 +1,10 @@
 # 0150. A sturdier team: the PM moves the board, a reconnecting account takes no one down, a call beats "always" and a quiet crash
 
-Date: 17/12/2026 · Status: accepted
+Date: 2026-12-17 · Status: accepted
 
 ## Context
 
-The second round of the broto.chat team on the Mac (17/12/2026) showed four frictions:
+The second round of the broto.chat team on the Mac (2026-12-17) showed four frictions:
 
 - The PM did the triage in a minute with `ver_quadro`, but could not change state or owner. She handed the list to the person to move by hand.
 - The person reconnected the Claude account right when the PM called 4 devs. The account left and came back within seconds, but the 7 runs of that moment failed with "account disconnected", posted 7 error bubbles in the channel and the devs stopped.

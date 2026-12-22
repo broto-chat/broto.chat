@@ -1,6 +1,6 @@
 # 0125. The app icon is the peeking Broto; the whole Broto becomes the logo
 
-Date: 16/12/2026 · Status: accepted (changes the icon from #633)
+Date: 2026-12-16 · Status: accepted (changes the icon from #633)
 
 ## Context
 

@@ -124,7 +124,7 @@ const celula = (v: unknown): string => {
 }
 
 export function formataLinhas(linhas: Record<string, unknown>[], cortadas: boolean) {
-  if (linhas.length === 0) return 'Nenhuma linha.'
+  if (linhas.length === 0) return 'No rows.'
   const colunas = Object.keys(linhas[0] as Record<string, unknown>)
   const partes = [colunas.join('\t')]
   let tamanho = partes[0]?.length ?? 0

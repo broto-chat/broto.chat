@@ -1,11 +1,11 @@
-// Service worker só da casca (issue #475): guarda os arquivos estáticos do app (JS, CSS, fontes
-// locais, ícones) para abrir rápido e dar o "instalar". Dados NUNCA passam por aqui: /api, o
-// tempo real e qualquer pedido que não seja GET do mesmo domínio vão direto para a rede.
+// Shell-only service worker (issue #475): keeps the app's static files (JS, CSS, local fonts,
+// icons) so it opens fast and offers "install". Data NEVER goes through here: /api, real time
+// and any request that is not a same-origin GET go straight to the network.
 const VERSAO = 'casca-v3'
 const CASCA = ['/', '/manifest.webmanifest', '/icones/icone-192.png', '/icones/icone-512.png']
-// só arquivos estáticos entram no cache. Os de assets/ têm hash no nome (nunca mudam): cache primeiro.
-// Os sem hash (o Broto e seus chapéus, ícones, manifesto) mudam a cada versão: rede primeiro, e o
-// cache só serve sem rede. Antes eram cache primeiro e o app ficava com o Broto velho para sempre (#917).
+// only static files enter the cache. Those under assets/ have a hash in the name (never change): cache first.
+// Those without a hash (Broto and its hats, icons, manifest) change on every version: network first, and the
+// cache only serves offline. They used to be cache first and the app kept the old Broto forever (#917).
 const COM_HASH = /^\/assets\//
 const SEM_HASH = /^\/(icones\/|chapeus\/|broto-pet\.js$|reacoes\.js$|chapeu3d\.js$|manifest\.webmanifest$)/
 
@@ -33,7 +33,7 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET' || url.origin !== self.location.origin) return
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/.well-known/')) return
 
-  // a página: rede primeiro (traz a versão nova); sem rede, a casca guardada
+  // the page: network first (brings the new version); offline, the stored shell
   if (req.mode === 'navigate') {
     e.respondWith(fetch(req).catch(() => caches.match('/')))
     return

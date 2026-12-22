@@ -2752,7 +2752,7 @@ button.painel-linha {
   inset: 0;
 }
 .tela-vnc > div {
-  /* biome-ignore lint/complexity/noImportantStyles: o noVNC põe o fundo em style inline */
+  /* biome-ignore lint/complexity/noImportantStyles: noVNC puts the background in an inline style */
   background: transparent !important;
 }
 .tela-aviso {

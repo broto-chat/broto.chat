@@ -125,7 +125,7 @@ export function ComputadorDoAgente({ agente }: { agente: Agente }) {
                 )}
               </div>
               {grande && modo !== 'nada' && (
-                // biome-ignore lint/a11y/noStaticElementInteractions: clicar fora fecha; Esc também
+                // biome-ignore lint/a11y/noStaticElementInteractions: clicking outside closes; Esc too
                 <div
                   className="fundo-modal"
                   onMouseDown={(e) => e.target === e.currentTarget && setGrande(false)}

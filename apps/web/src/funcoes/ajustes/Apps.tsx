@@ -234,7 +234,7 @@ export function ConectarApp({
         : modelo.descricao
 
   return createPortal(
-    // biome-ignore lint/a11y/noStaticElementInteractions: clicar fora fecha; o teclado fecha com Esc
+    // biome-ignore lint/a11y/noStaticElementInteractions: clicking outside closes; the keyboard closes with Esc
     <div className="fundo-modal" onMouseDown={(e) => e.target === e.currentTarget && fecha()}>
       <dialog open className="modal modal-medio" aria-label={titulo}>
         <header className="modal-topo">

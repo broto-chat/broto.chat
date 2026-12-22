@@ -217,7 +217,7 @@ export function Busca({ fecha }: { fecha: () => void }) {
         rotulo: (
           <span className="trecho-busca">
             {pedacosDoTrecho(m.trecho).map((p, i) =>
-              // biome-ignore lint/suspicious/noArrayIndexKey: pedaços fixos de um trecho
+              // biome-ignore lint/suspicious/noArrayIndexKey: fixed pieces of a snippet
               p.achado ? <mark key={i}>{p.texto}</mark> : <span key={i}>{p.texto}</span>,
             )}
           </span>
@@ -264,7 +264,7 @@ export function Busca({ fecha }: { fecha: () => void }) {
   }
 
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: clicar fora fecha; o teclado fecha com Esc
+    // biome-ignore lint/a11y/noStaticElementInteractions: clicking outside closes; the keyboard closes with Esc
     <div className="fundo-modal" onMouseDown={(e) => e.target === e.currentTarget && fecha()}>
       <dialog open className="busca" aria-label={t('shell.search.label')}>
         <div className="busca-campo">

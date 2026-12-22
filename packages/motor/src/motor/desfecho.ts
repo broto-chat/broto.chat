@@ -340,7 +340,7 @@ export abstract class MotorDesfecho extends MotorControle {
     const abertos = t.plano.filter((i) => !i.feito)
     if (!abertos.length && t.plano.length >= 2) {
       this.avaliaTarefa(e, agente, resposta).catch((erro) => {
-        console.error(rotuloMotor(e.id, 'avaliação'), descreveErro(erro))
+        console.error(rotuloMotor(e.id, 'evaluation'), descreveErro(erro))
         this.paraRevisao(e.workspaceId, t.id)
       })
       return

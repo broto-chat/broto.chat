@@ -26,7 +26,7 @@ export abstract class MotorMemoria extends MotorContexto {
   async curaMemoria(agenteId: Id, forcar = false) {
     const agente = this.db.agente(agenteId)
     if (!agente || (agente.acessos.memoria ?? 'nenhum') === 'nenhum') return null
-    const todas = this.db.memorias(agente.id, 'ativa')
+    const todas = this.db.memorias(agente.id, 'active')
     const ultima = this.db.memoriaCuradaEm(agente.id)
     if (!forcar && (todas.length < CURAR_A_PARTIR || (ultima && agora() - ultima < CURAR_A_CADA_MS)))
       return null
@@ -99,7 +99,7 @@ export abstract class MotorMemoria extends MotorContexto {
         dados: { agenteId: agente.id, antes: todas.length },
       })
     this.avisa(agente.workspaceId, { tipo: 'agente', agente })
-    return { antes: todas.length, depois: this.db.memorias(agente.id, 'ativa').length, juntadas, removidas }
+    return { antes: todas.length, depois: this.db.memorias(agente.id, 'active').length, juntadas, removidas }
   }
 
   protected async curaMemorias() {

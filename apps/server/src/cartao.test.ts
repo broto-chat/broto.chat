@@ -194,7 +194,7 @@ describe('cartão nativo: servidor', () => {
       acaoId: r.cartao.cartao.acoes[1]?.acaoId,
     })
     expect(x.status).toBe(404)
-    expect(s.db.cartao(r.cartao.id)?.estado).toBe('aberto')
+    expect(s.db.cartao(r.cartao.id)?.estado).toBe('open')
     expect(s.db.eventos(s.ws, 200).some((e) => e.tipo === 'cartao.acao')).toBe(false)
   })
 

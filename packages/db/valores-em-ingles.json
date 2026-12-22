@@ -6,16 +6,36 @@
       "columns": {
         "tasks.state": {
           "default": "a_fazer",
-          "values": { "a_fazer": "todo", "fazendo": "doing", "revisao": "review", "feita": "done" }
+          "values": {
+            "a_fazer": "todo",
+            "fazendo": "doing",
+            "revisao": "review",
+            "feita": "done"
+          }
         },
-        "tasks.priority": { "default": "normal", "values": { "baixa": "low", "alta": "high" } }
+        "tasks.priority": {
+          "default": "normal",
+          "values": {
+            "baixa": "low",
+            "alta": "high"
+          }
+        }
       }
     },
     "routines": {
       "status": "migrated",
       "columns": {
-        "routines.trigger_type": { "default": "agenda", "values": { "agenda": "schedule" } },
-        "routines.schedule": { "values": { "uma vez": "once" } }
+        "routines.trigger_type": {
+          "default": "agenda",
+          "values": {
+            "agenda": "schedule"
+          }
+        },
+        "routines.schedule": {
+          "values": {
+            "uma vez": "once"
+          }
+        }
       }
     },
     "agents": {
@@ -33,27 +53,60 @@
             "dormindo": "sleeping"
           }
         },
-        "agents.color": { "default": "ouro", "values": { "ouro": "gold" } },
+        "agents.color": {
+          "default": "ouro",
+          "values": {
+            "ouro": "gold"
+          }
+        },
         "agents.effort": {
           "default": "medio",
-          "values": { "baixo": "low", "medio": "medium", "alto": "high" }
+          "values": {
+            "baixo": "low",
+            "medio": "medium",
+            "alto": "high"
+          }
         },
         "agents.switch_policy": {
           "default": "perguntar",
-          "values": { "perguntar": "ask", "automatico": "automatic", "nunca": "never" }
+          "values": {
+            "perguntar": "ask",
+            "automatico": "automatic",
+            "nunca": "never"
+          }
         },
         "agents.hat": {
           "default": "nenhum",
-          "values": { "nenhum": "none", "natal": "christmas", "bruxa": "witch" }
+          "values": {
+            "nenhum": "none",
+            "natal": "christmas",
+            "bruxa": "witch"
+          }
         },
-        "approvals.risk": { "values": { "baixo": "low", "medio": "medium", "alto": "high" } }
+        "approvals.risk": {
+          "values": {
+            "baixo": "low",
+            "medio": "medium",
+            "alto": "high"
+          }
+        }
       }
     },
     "conversations": {
       "status": "planned",
       "columns": {
-        "conversations.type": { "values": { "canal": "channel", "direta": "direct" } },
-        "participants.type": { "values": { "pessoa": "person", "agente": "agent" } },
+        "conversations.type": {
+          "values": {
+            "canal": "channel",
+            "direta": "direct"
+          }
+        },
+        "participants.type": {
+          "values": {
+            "pessoa": "person",
+            "agente": "agent"
+          }
+        },
         "messages.author_type": {
           "values": {
             "pessoa": "person",
@@ -62,19 +115,60 @@
             "integracao": "integration"
           }
         },
-        "reactions.author_type": { "values": { "pessoa": "person", "agente": "agent" } },
-        "pages.author_type": { "values": { "pessoa": "person", "agente": "agent" } },
-        "pages.editor_type": { "values": { "pessoa": "person", "agente": "agent" } },
-        "changes.author_type": { "values": { "pessoa": "person", "agente": "agent" } },
-        "events.actor_type": { "values": { "pessoa": "person", "agente": "agent", "sistema": "system" } },
-        "memories.source": { "values": { "pessoa": "person", "agente": "agent" } }
+        "reactions.author_type": {
+          "values": {
+            "pessoa": "person",
+            "agente": "agent"
+          }
+        },
+        "pages.author_type": {
+          "values": {
+            "pessoa": "person",
+            "agente": "agent"
+          }
+        },
+        "pages.editor_type": {
+          "values": {
+            "pessoa": "person",
+            "agente": "agent"
+          }
+        },
+        "changes.author_type": {
+          "values": {
+            "pessoa": "person",
+            "agente": "agent"
+          }
+        },
+        "events.actor_type": {
+          "values": {
+            "pessoa": "person",
+            "agente": "agent",
+            "sistema": "system"
+          }
+        },
+        "memories.source": {
+          "values": {
+            "pessoa": "person",
+            "agente": "agent"
+          }
+        }
       }
     },
     "roles": {
       "status": "planned",
       "columns": {
-        "members.role": { "values": { "dono": "owner", "membro": "member" } },
-        "invites.role": { "values": { "dono": "owner", "membro": "member" } }
+        "members.role": {
+          "values": {
+            "dono": "owner",
+            "membro": "member"
+          }
+        },
+        "invites.role": {
+          "values": {
+            "dono": "owner",
+            "membro": "member"
+          }
+        }
       }
     },
     "approvals": {
@@ -90,7 +184,11 @@
           }
         },
         "approvals.decided_where": {
-          "values": { "conversa": "conversation", "caixa": "inbox", "celular": "phone" }
+          "values": {
+            "conversa": "conversation",
+            "caixa": "inbox",
+            "celular": "phone"
+          }
         },
         "approvals.decided_method": {
           "values": {
@@ -113,7 +211,12 @@
         },
         "proposals.state": {
           "default": "aberta",
-          "values": { "aberta": "open", "aplicada": "applied", "recusada": "declined", "falhou": "failed" }
+          "values": {
+            "aberta": "open",
+            "aplicada": "applied",
+            "recusada": "declined",
+            "falhou": "failed"
+          }
         }
       }
     },
@@ -159,7 +262,13 @@
             "refazer": "redo"
           }
         },
-        "effects.state": { "values": { "fazendo": "doing", "feito": "done", "falhou": "failed" } }
+        "effects.state": {
+          "values": {
+            "fazendo": "doing",
+            "feito": "done",
+            "falhou": "failed"
+          }
+        }
       }
     },
     "events": {
@@ -192,38 +301,98 @@
             "desligada": "disconnected"
           }
         },
-        "connections.authentication": { "values": { "nenhuma": "none" } },
-        "connection_uses.level": { "values": { "ler": "read", "escrever": "write" } },
+        "connections.authentication": {
+          "values": {
+            "nenhuma": "none"
+          }
+        },
+        "connection_uses.level": {
+          "values": {
+            "ler": "read",
+            "escrever": "write"
+          }
+        },
         "machines.state": {
           "default": "nova",
-          "values": { "nova": "new", "ligada": "connected", "desligada": "disconnected", "erro": "error" }
+          "values": {
+            "nova": "new",
+            "ligada": "connected",
+            "desligada": "disconnected",
+            "erro": "error"
+          }
         },
-        "machines.type": { "values": { "servidor": "server", "conectada": "connected", "nuvem": "cloud" } },
-        "sessions.type": { "default": "navegador", "values": { "navegador": "browser" } },
+        "machines.type": {
+          "values": {
+            "servidor": "server",
+            "conectada": "connected",
+            "nuvem": "cloud"
+          }
+        },
+        "sessions.type": {
+          "default": "navegador",
+          "values": {
+            "navegador": "browser"
+          }
+        },
         "ai_accounts.state": {
           "default": "ativa",
-          "values": { "ativa": "active", "limite": "limit", "invalida": "invalid", "desativada": "disabled" }
+          "values": {
+            "ativa": "active",
+            "limite": "limit",
+            "invalida": "invalid",
+            "desativada": "disabled"
+          }
         }
       }
     },
     "knowledge": {
-      "status": "planned",
+      "status": "migrated",
       "columns": {
-        "memories.state": { "default": "ativa", "values": { "ativa": "active", "sugerida": "suggested" } },
+        "memories.state": {
+          "default": "ativa",
+          "values": {
+            "ativa": "active",
+            "sugerida": "suggested"
+          }
+        },
         "pages.state": {
           "default": "ativa",
-          "values": { "ativa": "active", "sugerida": "suggested", "arquivada": "archived" }
+          "values": {
+            "ativa": "active",
+            "sugerida": "suggested",
+            "arquivada": "archived"
+          }
         },
-        "pages.type": { "default": "nota", "values": { "nota": "note" } },
-        "skills.state": { "default": "ativa", "values": { "proposta": "proposed", "ativa": "active" } },
+        "skills.state": {
+          "default": "ativa",
+          "values": {
+            "proposta": "proposed",
+            "ativa": "active"
+          }
+        },
         "watchers.state": {
           "default": "ativa",
-          "values": { "ativa": "active", "disparou": "fired", "vencida": "expired", "cancelada": "canceled" }
+          "values": {
+            "ativa": "active",
+            "disparou": "fired",
+            "vencida": "expired",
+            "cancelada": "canceled"
+          }
         },
-        "watchers.type": { "values": { "processo": "process", "gancho": "hook", "pagina": "page" } },
+        "watchers.type": {
+          "values": {
+            "processo": "process",
+            "gancho": "hook",
+            "pagina": "page"
+          }
+        },
         "cards.state": {
           "default": "aberto",
-          "values": { "aberto": "open", "resolvido": "resolved", "expirado": "expired" }
+          "values": {
+            "aberto": "open",
+            "resolvido": "resolved",
+            "expirado": "expired"
+          }
         },
         "scheduled_messages.state": {
           "default": "agendada",
@@ -234,7 +403,24 @@
             "falhou": "failed"
           }
         }
-      }
+      },
+      "indexes": [
+        {
+          "name": "memories_agent",
+          "before": "CREATE INDEX memories_agent ON \"memories\"(agent_id, state)",
+          "after": "CREATE INDEX memories_agent ON \"memories\"(agent_id, state)"
+        },
+        {
+          "name": "scheduled_messages_send_at",
+          "before": "CREATE INDEX scheduled_messages_send_at ON \"scheduled_messages\" (state, send_at)",
+          "after": "CREATE INDEX scheduled_messages_send_at ON \"scheduled_messages\" (state, send_at)"
+        },
+        {
+          "name": "watchers_next",
+          "before": "CREATE INDEX watchers_next ON \"watchers\"(state, next_at)",
+          "after": "CREATE INDEX watchers_next ON \"watchers\"(state, next_at)"
+        }
+      ]
     },
     "meetings": {
       "status": "planned",
@@ -260,7 +446,12 @@
         },
         "meeting_audios.state": {
           "default": "pendente",
-          "values": { "pendente": "pending", "feito": "done", "vazio": "empty", "falhou": "failed" }
+          "values": {
+            "pendente": "pending",
+            "feito": "done",
+            "vazio": "empty",
+            "falhou": "failed"
+          }
         }
       }
     },
@@ -288,7 +479,11 @@
           }
         },
         "housekeeping.decision": {
-          "values": { "continuar": "continue", "descontinuar": "discontinue", "depois": "later" }
+          "values": {
+            "continuar": "continue",
+            "descontinuar": "discontinue",
+            "depois": "later"
+          }
         },
         "pr_authorship.role": {
           "values": {
@@ -313,9 +508,19 @@
   },
   "notStoredInTheDatabase": {
     "about": "Values that travel only in the API or inside stored JSON; the JSON PRs handle them.",
-    "messageParts": { "tipo": { "escolhas": "choices", "enquete": "poll", "resposta": "answer" } },
-    "appCategory": { "código": "code" },
-    "meetingModel": { "padrão": "default" },
+    "messageParts": {
+      "tipo": {
+        "escolhas": "choices",
+        "enquete": "poll",
+        "resposta": "answer"
+      }
+    },
+    "appCategory": {
+      "código": "code"
+    },
+    "meetingModel": {
+      "padrão": "default"
+    },
     "agentTokens": {
       "uma vez": "once",
       "[[silencio]]": "[[silence]]",

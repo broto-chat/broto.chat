@@ -396,7 +396,7 @@ export abstract class MotorContexto extends MotorBase {
 
   protected memoriaDe(agente: Agente) {
     if ((agente.acessos.memoria ?? 'nenhum') === 'nenhum') return ''
-    const ms = this.db.memorias(agente.id, 'ativa')
+    const ms = this.db.memorias(agente.id, 'active')
     const regra =
       'When the person asks you to remember something, or corrects you in a way that holds forever, use the memorizar tool.'
     if (!ms.length) return `\n${regra}`
@@ -427,7 +427,7 @@ export abstract class MotorContexto extends MotorBase {
     const r = ws.ajustes.cerebro
     const notas = this.db
       .paginas(agente.workspaceId)
-      .filter((n) => n.estado === 'ativa' && (!n.setorId || n.setorId === agente.setorId))
+      .filter((n) => n.estado === 'active' && (!n.setorId || n.setorId === agente.setorId))
     const linhas: string[] = []
     for (const t of r.tipos) {
       const deste = notas.filter((n) => n.tipo === t.id)

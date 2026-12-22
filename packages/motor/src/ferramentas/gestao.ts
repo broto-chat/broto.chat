@@ -100,7 +100,7 @@ export const ferramentas: Ferramenta[] = [
           ? `Routines:\n${rotinas.map((r) => `- ${r.nome} (${r.quando}${r.ativa ? '' : ', off'})`).join('\n')}`
           : 'No routines.',
         execs.length ? `Recent work:\n${execs.map((x) => `- ${x.titulo} (${x.estado})`).join('\n')}` : '',
-        `Memory: ${ctx.db.memorias(ag.id, 'ativa').length} memories`,
+        `Memory: ${ctx.db.memorias(ag.id, 'active').length} memories`,
       ]
         .filter(Boolean)
         .join('\n')

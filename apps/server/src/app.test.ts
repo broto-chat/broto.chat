@@ -288,7 +288,7 @@ describe('api', () => {
       conversaId: null,
       threadId: null,
       pessoaId: null,
-      tipo: 'gancho',
+      tipo: 'hook',
       alvo: { repetir: false, chamadas: 0 },
       motivo: 'conferir o deploy',
       proximaEm: Date.now() + 3_600_000,
@@ -298,7 +298,7 @@ describe('api', () => {
     expect((await app.app.request('/api/hook/inventado', { method: 'POST' })).status).toBe(404)
     const r = await app.app.request(`/api/hook/${g.token}`, { method: 'POST', body: 'build 812 verde' })
     expect(r.status).toBe(202)
-    expect(banco.vigia(v.id)?.estado).toBe('disparou')
+    expect(banco.vigia(v.id)?.estado).toBe('fired')
     await app.motor.ocioso()
     const ex = await pede('GET', `/api/w/${ws}/runs`)
     expect(ex.dados[0].pedido).toContain('build 812 verde')

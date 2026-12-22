@@ -70,7 +70,7 @@ export const ferramentas: Ferramenta[] = [
         .split(' ')
         .filter((x) => x.length > 2)
       if (!termos.length) throw new Error('say what to search for')
-      const todas = ctx.db.memorias(ctx.agente.id, 'ativa')
+      const todas = ctx.db.memorias(ctx.agente.id, 'active')
       const ids = (await ctx.buscaSimilar?.(todas, texto(a.busca))) ?? null
       if (ids?.length) {
         const porId = new Map(todas.map((m) => [m.id, m]))

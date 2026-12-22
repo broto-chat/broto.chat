@@ -64,7 +64,7 @@ export function Cerebro({ id }: { id: string | undefined }) {
   if (!notas || !painel || !regras || !saude) return <p className="discreto">{t('library.brain.loading')}</p>
 
   const vista = VISTAS.includes(id as Vista) ? (id as Vista) : null
-  const visiveis = notas.filter((n) => arquivadas || n.estado !== 'arquivada')
+  const visiveis = notas.filter((n) => arquivadas || n.estado !== 'archived')
   const aberta = vista ? null : ((id ? notas.find((p) => p.id === id || p.slug === id) : visiveis[0]) ?? null)
   const abre = (p: PaginaWiki | Vista | null) => {
     setEditando(null)
@@ -195,14 +195,14 @@ export function Cerebro({ id }: { id: string | undefined }) {
                         <li key={p.id}>
                           <button
                             type="button"
-                            className={`wiki-item ${aberta?.id === p.id ? 'sel' : ''} ${p.estado !== 'ativa' ? 'apagado' : ''}`}
+                            className={`wiki-item ${aberta?.id === p.id ? 'sel' : ''} ${p.estado !== 'active' ? 'apagado' : ''}`}
                             onClick={() => abre(p)}
                           >
                             <span className="wiki-item-titulo">
                               {p.fixada && <Icone nome="fixar" tamanho={12} />}
                               {p.sempre && <Icone nome="regras" tamanho={12} />}
                               {p.titulo}
-                              {p.estado === 'sugerida' && (
+                              {p.estado === 'suggested' && (
                                 <Etiqueta papel="ia">{t('library.brain.suggested')}</Etiqueta>
                               )}
                               {p.proposta && <Etiqueta papel="atencao">{t('library.brain.change')}</Etiqueta>}
@@ -216,7 +216,7 @@ export function Cerebro({ id }: { id: string | undefined }) {
                 </section>
               )
             })}
-            {notas.some((n) => n.estado === 'arquivada') && (
+            {notas.some((n) => n.estado === 'archived') && (
               <button
                 type="button"
                 className="link-botao pequeno discreto"

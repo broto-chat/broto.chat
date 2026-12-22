@@ -14,7 +14,7 @@ export class Habilidades extends BaseBanco {
       d.agenteId,
       d.texto.trim(),
       d.origem,
-      d.estado ?? 'ativa',
+      d.estado ?? 'active',
       Date.now(),
     )
     return this.memoria(id) as Memoria
@@ -84,7 +84,7 @@ export class Habilidades extends BaseBanco {
 
   memoriasSugeridas(workspaceId: Id): Memoria[] {
     return this.todos(
-      "SELECT * FROM memories WHERE workspace_id = ? AND state = 'sugerida' ORDER BY created_at",
+      "SELECT * FROM memories WHERE workspace_id = ? AND state = 'suggested' ORDER BY created_at",
       workspaceId,
     ).map(paraMemoria)
   }
@@ -135,12 +135,12 @@ export class Habilidades extends BaseBanco {
   habilidadePorNome(workspaceId: Id, nome: string, incluiPropostas = false): Habilidade | null {
     const l = this.um('SELECT * FROM skills WHERE workspace_id = ? AND name = ?', workspaceId, nome)
     const h = l ? paraHabilidade(l) : null
-    return h && (incluiPropostas || h.estado !== 'proposta') ? h : null
+    return h && (incluiPropostas || h.estado !== 'proposed') ? h : null
   }
 
   habilidades(workspaceId: Id, incluiPropostas = false): Habilidade[] {
     return this.todos('SELECT * FROM skills WHERE workspace_id = ? ORDER BY uses DESC, title', workspaceId)
       .map(paraHabilidade)
-      .filter((h) => incluiPropostas || h.estado !== 'proposta')
+      .filter((h) => incluiPropostas || h.estado !== 'proposed')
   }
 }

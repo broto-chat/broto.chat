@@ -62,14 +62,14 @@ describe('gravar tarefa (ADR 0031)', () => {
     expect(c.dados.passos[1]).toMatchObject({ valor: '[oculto]', sensivel: true })
     const a = await s.pede('POST', `/recordings/${c.dados.id}/approve`, { nome: 'relatorio-gravado' })
     expect(a.status).toBe(201)
-    expect(a.dados).toMatchObject({ estado: 'proposta', versao: 1 })
+    expect(a.dados).toMatchObject({ estado: 'proposed', versao: 1 })
     expect(a.dados.instrucao).not.toContain('hunter2')
     expect((await s.pede('GET', `/recordings/${c.dados.id}`)).status).toBe(404)
     // proposta não vale para agente nenhum
     expect(s.db.habilidadePorNome(s.ws, 'relatorio-gravado')).toBeNull()
     expect(s.db.habilidades(s.ws).some((h) => h.nome === 'relatorio-gravado')).toBe(false)
     const at = await s.pede('POST', `/skills/${a.dados.id}/activate`)
-    expect(at.dados.estado).toBe('ativa')
+    expect(at.dados.estado).toBe('active')
     expect(s.db.habilidadePorNome(s.ws, 'relatorio-gravado')).not.toBeNull()
     const tipos = s.db.eventos(s.ws, 50).map((e) => e.tipo)
     expect(tipos).toEqual(

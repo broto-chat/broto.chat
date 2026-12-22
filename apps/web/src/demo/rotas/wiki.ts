@@ -50,9 +50,9 @@ export function rotas(p: Pedido): Resposta | undefined {
       const p = exige(paginas.find((x) => x.id === r3))
       if (r4 === 'revisao' && m === 'POST') {
         const aceita = b.acao === 'aceitar'
-        if (p.estado === 'sugerida') {
+        if (p.estado === 'suggested') {
           if (aceita)
-            Object.assign(p, { estado: 'ativa', revisadaEm: agora(), editorTipo: 'pessoa', editorId: eu.id })
+            Object.assign(p, { estado: 'active', revisadaEm: agora(), editorTipo: 'pessoa', editorId: eu.id })
           else paginas.splice(paginas.indexOf(p), 1)
         } else if (p.proposta) {
           if (aceita)
@@ -125,7 +125,7 @@ export function rotas(p: Pedido): Resposta | undefined {
         return [
           200,
           paginas
-            .filter((x) => x.estado !== 'arquivada' && (!tipo || x.tipo === tipo))
+            .filter((x) => x.estado !== 'archived' && (!tipo || x.tipo === tipo))
             .map((x) => ({ x, n: pontuaNota(x, q) }))
             .filter((y) => y.n > 0)
             .sort((a, b) => b.n - a.n)
@@ -139,7 +139,7 @@ export function rotas(p: Pedido): Resposta | undefined {
           200,
           {
             regras: r,
-            arquivos: paginas.filter((x) => x.estado !== 'sugerida').map((x) => paraMarkdown(x, r)),
+            arquivos: paginas.filter((x) => x.estado !== 'suggested').map((x) => paraMarkdown(x, r)),
           },
         ]
       if (r3 === 'importar' && m === 'POST') {

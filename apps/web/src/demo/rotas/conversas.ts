@@ -177,7 +177,7 @@ export function rotas(p: Pedido): Resposta | undefined {
           pessoaId: eu.id,
           texto: String(b.texto ?? ''),
           quando,
-          estado: 'agendada',
+          estado: 'scheduled',
           motivo: null,
           mensagemId: null,
           criadoEm: Date.now(),

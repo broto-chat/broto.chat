@@ -327,7 +327,7 @@ describe('cron', () => {
         ?.partes.some((x) => x.tipo === 'pagina'),
     ).toBe(true)
     expect(pg?.tipo).toBe('licao')
-    expect(pg?.estado).toBe('ativa')
+    expect(pg?.estado).toBe('active')
     expect(pg?.corpo).toContain('## Cause')
     pede('o que diz o cérebro sobre deploy?')
     await motor.ocioso()
@@ -377,7 +377,7 @@ describe('cron', () => {
     })
     expect(String(r1)).toContain('reviews')
     const sug = db.paginaPorSlug(w.id, 'desconto-maximo')
-    expect(sug?.estado).toBe('sugerida')
+    expect(sug?.estado).toBe('suggested')
     expect(sug?.corpo).toContain('## Why it exists')
     // segredo não entra
     await expect(

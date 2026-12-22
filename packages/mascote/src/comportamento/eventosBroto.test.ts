@@ -118,7 +118,7 @@ describe('event map', () => {
       { tipo: 'aprovacao', aprovacao: { id: 'a1', agenteId: 'ag', estado: 'pendente' } },
       { tipo: 'aprovacao', aprovacao: { id: 'a1', agenteId: 'ag', estado: 'aprovada' } },
       { tipo: 'aprovacao', aprovacao: { id: 'a2', agenteId: 'ag', estado: 'recusada' } },
-      { tipo: 'memoria', memoria: { id: 'm', agenteId: 'ag', estado: 'ativa' } },
+      { tipo: 'memoria', memoria: { id: 'm', agenteId: 'ag', estado: 'active' } },
       { tipo: 'tarefa', tarefa: { id: 't', agenteId: 'ag', estado: 'done' } },
       { tipo: 'entrega', entrega: { id: 'e', agenteId: 'ag' } },
       { tipo: 'delegacao', delegacao: { id: 'd', paraAgenteId: 'outro' } },

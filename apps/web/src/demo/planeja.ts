@@ -315,7 +315,7 @@ export function planeja(e: Execucao, a: Agente): Plano {
       .toLowerCase()
     const achadas = termo
       ? paginas
-          .filter((p) => p.estado === 'ativa')
+          .filter((p) => p.estado === 'active')
           .map((p) => ({ p, n: pontuaNota(p, termo) }))
           .filter((x) => x.n > 0)
           .sort((x, y) => y.n - x.n)

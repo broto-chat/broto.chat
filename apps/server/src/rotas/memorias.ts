@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { Contexto } from '../http/contexto'
+import { enumeraAceitandoAntigo } from '../http/esquemas'
 import { corpo, doWs, ErroPedido } from '../http/pedido'
 
 export function rotas({ w, db, avisa, motor, visao, exige }: Contexto) {
@@ -35,7 +36,7 @@ export function rotas({ w, db, avisa, motor, visao, exige }: Contexto) {
       c,
       z.object({
         texto: z.string().trim().min(1).max(500).optional(),
-        estado: z.enum(['ativa', 'sugerida']).optional(),
+        estado: enumeraAceitandoAntigo('memories.state', ['active', 'suggested']).optional(),
       }),
     )
     const nova = db.atualizaMemoria(m.id, b)

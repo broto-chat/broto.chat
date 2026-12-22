@@ -237,7 +237,7 @@ export class Gestao extends BaseBanco {
   agentesComMemoria(minimo: number): Id[] {
     return this.todos(
       `SELECT m.agent_id FROM memories m JOIN agents a ON a.id = m.agent_id
-       WHERE m.state = 'ativa' AND a.archived = 0 GROUP BY m.agent_id HAVING count(*) >= ?`,
+       WHERE m.state = 'active' AND a.archived = 0 GROUP BY m.agent_id HAVING count(*) >= ?`,
       minimo,
     ).map((l) => s(l.agent_id))
   }

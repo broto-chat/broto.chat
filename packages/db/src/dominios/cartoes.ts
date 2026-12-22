@@ -18,7 +18,7 @@ export class Cartoes extends BaseBanco {
       conversaId: s(l.conversation_id),
       mensagemId: ou(l.message_id),
       pessoaId: s(l.person_id),
-      estado: estado === 'aberto' && vencido ? 'expirado' : estado,
+      estado: estado === 'open' && vencido ? 'expired' : estado,
       cartao: JSON.parse(s(l.content)) as Cartao,
       criadoEm: n(l.created_at),
       expiraEm: n(l.expires_at),
@@ -41,7 +41,7 @@ export class Cartoes extends BaseBanco {
       d.conversaId,
       d.mensagemId ?? null,
       d.pessoaId,
-      'aberto',
+      'open',
       JSON.stringify(d.cartao),
       agora,
       agora + EXPIRA_CARTAO_MS,
@@ -81,7 +81,7 @@ export class Cartoes extends BaseBanco {
           resultado: JSON.parse(s(antes.result)) as ResultadoAcaoCartao,
           repetida: true,
         }
-      if (c.estado !== 'aberto') return { ok: false as const, motivo: 'fechado' as const }
+      if (c.estado !== 'open') return { ok: false as const, motivo: 'fechado' as const }
       const r = calcula(c)
       if (!r) return { ok: false as const, motivo: 'sem_acao' as const }
       this.roda(
@@ -92,7 +92,7 @@ export class Cartoes extends BaseBanco {
         JSON.stringify(r),
         Date.now(),
       )
-      if (resolve) this.roda("UPDATE cards SET state = 'resolvido' WHERE id = ?", cartaoId)
+      if (resolve) this.roda("UPDATE cards SET state = 'resolved' WHERE id = ?", cartaoId)
       return { ok: true as const, resultado: r, repetida: false }
     })()
   }

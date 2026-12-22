@@ -384,7 +384,7 @@ export function criaMemoria(a: Agente, texto: string, origem: Memoria['origem'],
     agenteId: a.id,
     texto,
     origem,
-    estado: 'ativa',
+    estado: 'active',
     criadoEm,
   }
   memorias.push(m)
@@ -486,7 +486,7 @@ export function criaPagina(
     resumo: '',
     tags: [],
     setorId: null,
-    estado: 'ativa',
+    estado: 'active',
     proposta: null,
     criadoEm: agora(),
     atualizadoEm: agora(),

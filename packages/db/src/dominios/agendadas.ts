@@ -30,7 +30,7 @@ export class Agendadas extends BaseBanco {
   agendadasDa(workspaceId: Id, pessoaId: Id, desde = Date.now() - 7 * 86_400_000): MensagemAgendada[] {
     return this.todos(
       `SELECT * FROM scheduled_messages WHERE workspace_id = ? AND person_id = ?
-       AND (state = 'agendada' OR coalesce(sent_at, created_at) >= ?) ORDER BY send_at LIMIT 200`,
+       AND (state = 'scheduled' OR coalesce(sent_at, created_at) >= ?) ORDER BY send_at LIMIT 200`,
       workspaceId,
       pessoaId,
       desde,
@@ -39,7 +39,7 @@ export class Agendadas extends BaseBanco {
 
   agendadasVencidas(agora: number, limite = 50): MensagemAgendada[] {
     return this.todos(
-      "SELECT * FROM scheduled_messages WHERE state = 'agendada' AND send_at <= ? ORDER BY send_at LIMIT ?",
+      "SELECT * FROM scheduled_messages WHERE state = 'scheduled' AND send_at <= ? ORDER BY send_at LIMIT ?",
       agora,
       limite,
     ).map(paraAgendada)

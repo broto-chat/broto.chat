@@ -12,7 +12,7 @@ import {
   MEDIDAS_FLUTUANTE,
 } from './notchAjudante'
 
-// um relógio à mão: o teste anda o tempo
+// a hand-made clock: the test moves time
 class Relogio {
   t = 0
   private fila: { em: number; fn: () => void; id: number }[] = []
@@ -49,7 +49,7 @@ function monta() {
     telas: (ids) => telas.push(ids),
     espera: rel.espera,
   })
-  // o mouse para sobre a ilha até ela abrir
+  // the mouse rests on the island until it opens
   const entra = (quem = 'principal') => {
     a.age({ tipo: 'mouse', dentro: true }, quem)
     rel.anda(ESPERA_DA_ENTRADA_MS)
@@ -60,11 +60,11 @@ function monta() {
 }
 
 const PEDIDOS =
-  '{"v":1,"tipo":"pedidos","lista":[{"id":"ms_1","versao":"sem-versao","agente":"Rafael","texto":"Qual modelo?","risco":"baixo","tipo":"pergunta","opcoes":["A","B"]},{"id":"ok_1","versao":"v1","agente":"Lia","texto":"Mandar?","risco":"baixo"},{"id":"ok_2","versao":"v2","agente":"Max","texto":"Apagar","risco":"alto"},{"id":"pr_1","versao":"sem-versao","agente":"Duda","texto":"Telas","risco":"baixo","tipo":"abrir"}]}'
+  '{"v":1,"tipo":"pedidos","lista":[{"id":"ms_1","versao":"sem-versao","agente":"Rafael","texto":"Which model?","risco":"baixo","tipo":"pergunta","opcoes":["A","B"]},{"id":"ok_1","versao":"v1","agente":"Lia","texto":"Send it?","risco":"baixo"},{"id":"ok_2","versao":"v2","agente":"Max","texto":"Delete","risco":"alto"},{"id":"pr_1","versao":"sem-versao","agente":"Duda","texto":"Screens","risco":"baixo","tipo":"abrir"}]}'
 const BRACO = '{"v":1,"tipo":"braco","nome":"Seiva","cor":"ouro","trabalhando":3}'
 
-describe('o ajudante do notch no Windows', () => {
-  test('começa dizendo a versão e desenha a ilha fechada no topo', () => {
+describe('the notch helper on Windows', () => {
+  test('starts by stating the version and draws the closed island at the top', () => {
     const t = monta()
     t.a.inicio()
     expect(t.lidas()).toEqual([{ v: 1, tipo: 'pronto', versoes: [1] }])
@@ -72,7 +72,7 @@ describe('o ajudante do notch no Windows', () => {
     expect(t.a.area()).toEqual({ x: 375, y: MEDIDAS_FLUTUANTE.topo, w: 150, h: 32 })
   })
 
-  test('aceita os exemplos válidos do protocolo e recusa os inválidos com o mesmo motivo', () => {
+  test('accepts the valid protocol examples and rejects the invalid ones with the same reason', () => {
     const ex = JSON.parse(
       readFileSync(join(import.meta.dir, '..', '..', '..', 'notch', 'protocolo', 'v1.json'), 'utf8'),
     ) as { entrada: { validas: string[]; invalidas: { linha: string; motivo: string }[] } }
@@ -90,9 +90,9 @@ describe('o ajudante do notch no Windows', () => {
     }
   })
 
-  test('aviso dura 3 s; o mouse abre e vence o aviso; sair recolhe um pouco depois', () => {
+  test('the notice lasts 3 s; the mouse opens and beats the notice; leaving collapses a bit later', () => {
     const t = monta()
-    t.a.recebe('{"v":1,"tipo":"reacao","agente":"Seiva","reacao":"entrega","texto":"Pronto"}')
+    t.a.recebe('{"v":1,"tipo":"reacao","agente":"Seiva","reacao":"entrega","texto":"Done"}')
     expect(t.ultima().vista).toBe('aviso')
     expect(t.a.area().h).toBe(58)
     t.rel.anda(DURACAO_AVISO_MS)
@@ -109,7 +109,20 @@ describe('o ajudante do notch no Windows', () => {
     expect(t.ultima().vista).toBe('recolhido')
   })
 
-  test('passar o mouse por cima não abre; parar em cima abre; clicar abre na hora', () => {
+  test('the language comes with the prefs and is english when missing', () => {
+    const t = monta()
+    expect(t.a.cena().idioma).toBe('en')
+    t.a.recebe(JSON.stringify({ v: 1, tipo: 'prefs', olhosSeguem: true, reacoes: 'todas', idioma: 'pt-BR' }))
+    expect(t.a.cena().idioma).toBe('pt-BR')
+    t.a.recebe(
+      JSON.stringify({ v: 1, tipo: 'prefs', olhosSeguem: true, reacoes: 'todas', idioma: 'klingon' }),
+    )
+    expect(t.a.cena().idioma).toBe('pt-BR')
+    t.a.recebe(JSON.stringify({ v: 1, tipo: 'prefs', olhosSeguem: true, reacoes: 'todas' }))
+    expect(t.a.cena().idioma).toBe('en')
+  })
+
+  test('passing the mouse over does not open; stopping on it opens; clicking opens at once', () => {
     const t = monta()
     t.a.age({ tipo: 'mouse', dentro: true })
     t.rel.anda(ESPERA_DA_ENTRADA_MS - 1)
@@ -120,7 +133,7 @@ describe('o ajudante do notch no Windows', () => {
     expect(t.ultima().vista).toBe('aberto')
   })
 
-  test('com o campo vazio, sair recolhe; com texto escrito, só o fechar recolhe', () => {
+  test('with an empty field, leaving collapses; with text typed, only close collapses', () => {
     const t = monta()
     t.a.recebe(BRACO)
     t.entra()
@@ -140,19 +153,19 @@ describe('o ajudante do notch no Windows', () => {
     expect(t.a.teclado('principal')).toBe(false)
   })
 
-  test('esperando a resposta do braço direito, sair recolhe', () => {
+  test('waiting for the right-hand answer, leaving collapses', () => {
     const t = monta()
     t.a.recebe(BRACO)
     t.entra()
     t.a.age({ tipo: 'foco', sim: true })
     t.a.age({ tipo: 'texto', tem: true })
-    t.a.age({ tipo: 'falar', texto: 'oi' })
+    t.a.age({ tipo: 'falar', texto: 'hi' })
     t.a.age({ tipo: 'mouse', dentro: false })
     t.rel.anda(ESPERA_DA_SAIDA_MS)
     expect(t.ultima().vista).toBe('recolhido')
   })
 
-  test('várias telas: só a do mouse abre, e o app escolhe as telas', () => {
+  test('several screens: only the one under the mouse opens, and the app picks the screens', () => {
     const t = monta()
     t.entra('2')
     expect(t.a.cena('2').vista).toBe('aberto')
@@ -165,7 +178,7 @@ describe('o ajudante do notch no Windows', () => {
     expect(t.a.telas).toBeNull()
   })
 
-  test('aprovar, responder e abrir saem como no Mac, uma decisão por vez', () => {
+  test('approve, answer and open go out as on the Mac, one decision at a time', () => {
     const t = monta()
     t.a.recebe(PEDIDOS)
     t.a.age({ tipo: 'permitir', id: 'ok_1' })
@@ -188,50 +201,50 @@ describe('o ajudante do notch no Windows', () => {
     expect(t.lidas()).toHaveLength(5)
   })
 
-  test('falar: só com braço direito, uma por vez; recusada sai da tela', () => {
+  test('speak: only with a right-hand, one at a time; a refused one leaves the screen', () => {
     const t = monta()
-    t.a.age({ tipo: 'falar', texto: 'oi' })
+    t.a.age({ tipo: 'falar', texto: 'hi' })
     expect(t.saidas).toEqual([])
     t.a.recebe(BRACO)
-    t.a.age({ tipo: 'falar', texto: '  Qual a mais urgente? ' })
-    t.a.age({ tipo: 'falar', texto: 'e agora?' })
-    expect(t.lidas()).toEqual([{ v: 1, tipo: 'falar', n: 1, texto: 'Qual a mais urgente?' }])
+    t.a.age({ tipo: 'falar', texto: '  Which is the most urgent? ' })
+    t.a.age({ tipo: 'falar', texto: 'and now?' })
+    expect(t.lidas()).toEqual([{ v: 1, tipo: 'falar', n: 1, texto: 'Which is the most urgent?' }])
     expect(t.ultima().aba).toBe('conversa')
-    t.a.recebe('{"v":1,"tipo":"fala","n":1,"estado":"respondeu","texto":"O preço da #422."}')
+    t.a.recebe('{"v":1,"tipo":"fala","n":1,"estado":"respondeu","texto":"The price of #422."}')
     expect(t.ultima().conversa).toEqual([
-      { eu: true, texto: 'Qual a mais urgente?' },
-      { eu: false, texto: 'O preço da #422.' },
+      { eu: true, texto: 'Which is the most urgent?' },
+      { eu: false, texto: 'The price of #422.' },
     ])
-    t.a.age({ tipo: 'falar', texto: 'segredo' })
+    t.a.age({ tipo: 'falar', texto: 'secret' })
     t.a.recebe('{"v":1,"tipo":"fala","n":2,"estado":"recusada"}')
     expect((t.ultima().conversa as unknown[]).length).toBe(2)
     expect(t.ultima().falha).toBe('recusada')
   })
 
-  test('esquecer tira a conversa, mesmo com o braço direito de mesmo nome', () => {
+  test('forget removes the conversation, even with a right-hand of the same name', () => {
     const t = monta()
     t.a.recebe(BRACO)
-    t.a.age({ tipo: 'falar', texto: 'oi' })
-    t.a.recebe('{"v":1,"tipo":"fala","n":1,"estado":"respondeu","texto":"Oi!"}')
+    t.a.age({ tipo: 'falar', texto: 'hi' })
+    t.a.recebe('{"v":1,"tipo":"fala","n":1,"estado":"respondeu","texto":"Hi!"}')
     t.a.recebe(BRACO)
     expect((t.ultima().conversa as unknown[]).length).toBe(2)
     t.a.recebe('{"v":1,"tipo":"esquecer"}')
     expect(t.ultima().conversa).toEqual([])
   })
 
-  test('as duas abas têm a mesma altura e o encerrar esquece tudo', () => {
+  test('both tabs have the same height and quitting forgets everything', () => {
     const t = monta()
     t.a.recebe(BRACO)
     t.entra()
     t.a.age({ tipo: 'aba', aba: 'conversa' })
     expect(t.a.area().h).toBe(290)
-    t.a.age({ tipo: 'falar', texto: 'oi' })
+    t.a.age({ tipo: 'falar', texto: 'hi' })
     t.a.recebe('{"v":1,"tipo":"encerrar"}')
     expect(t.a.encerrado).toBe(true)
     expect(t.a.conversa).toEqual([])
   })
 
-  test('da página, só formas conhecidas', () => {
+  test('from the page, only known shapes', () => {
     expect(lePedidoDaPagina({ tipo: 'permitir', id: 'ok_1' })).toEqual({ tipo: 'permitir', id: 'ok_1' })
     expect(lePedidoDaPagina({ tipo: 'permitir', id: '../x' })).toBeNull()
     expect(lePedidoDaPagina({ tipo: 'responder', id: 'ms_1', opcao: 6 })).toBeNull()
@@ -245,7 +258,7 @@ describe('o ajudante do notch no Windows', () => {
   })
 })
 
-describe('reunião no notch', () => {
+describe('meeting in the notch', () => {
   const gravando = JSON.stringify({
     v: 1,
     tipo: 'reuniao',
@@ -255,7 +268,7 @@ describe('reunião no notch', () => {
       decorrido: 75,
       nivel: 6,
       chamada: true,
-      falas: [{ eu: false, texto: 'Quinta às dez.' }],
+      falas: [{ eu: false, texto: 'Thursday at ten.' }],
     },
   })
   const convite = JSON.stringify({
@@ -265,7 +278,7 @@ describe('reunião no notch', () => {
   })
   const ultima = (s: string[]) => leSaidaNotch(s.at(-1) ?? '')
 
-  test('o convite fica no aviso até a pessoa decidir, e dispensar só vale para ele', () => {
+  test('the invite stays in the notice until the person decides, and dismissing only applies to it', () => {
     const { a, rel, saidas } = monta()
     a.recebe(convite)
     expect(a.vista).toBe('aviso')
@@ -280,7 +293,7 @@ describe('reunião no notch', () => {
     expect(a.vista).toBe('recolhido')
   })
 
-  test('gravar o convite entra na chamada só com link; sem convite, é uma reunião nova', () => {
+  test('recording the invite joins the call only with a link; with no invite, it is a new meeting', () => {
     const { a, saidas } = monta()
     a.recebe(convite)
     a.age({ tipo: 'gravar', id: 'evt_1', entrar: true })
@@ -293,7 +306,7 @@ describe('reunião no notch', () => {
     expect(ultima(saidas)).toEqual({ ok: true, mensagem: { v: 1, tipo: 'gravar', id: null, entrar: false } })
   })
 
-  test('gravando: a reunião vai para a cena, o convite sai, terminar e abrir valem', () => {
+  test('recording: the meeting goes to the scene, the invite leaves, finish and open apply', () => {
     const { a, saidas } = monta()
     a.recebe(convite)
     a.recebe(gravando)
@@ -315,7 +328,7 @@ describe('reunião no notch', () => {
     expect(a.aba).toBe('pede')
   })
 
-  test('a página só pede formas conhecidas', () => {
+  test('the page only requests known shapes', () => {
     expect(lePedidoDaPagina({ tipo: 'gravar', id: 'evt_1', entrar: true })).toEqual({
       tipo: 'gravar',
       id: 'evt_1',

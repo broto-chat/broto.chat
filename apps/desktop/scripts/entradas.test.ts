@@ -5,17 +5,17 @@ import { ENTRADAS_DO_APP } from './entradas'
 
 const src = join(import.meta.dir, '..', 'src')
 
-test('cada entrada do app existe em src', () => {
+test('each app entry exists in src', () => {
   for (const [entrada] of ENTRADAS_DO_APP) expect(existsSync(join(src, `${entrada}.ts`))).toBe(true)
 })
 
-test('o main carrega cada preload pelo nome que o empacotamento gera', () => {
+test('main loads each preload by the name the packaging generates', () => {
   const main = readFileSync(join(src, 'principal', 'inicio', 'main.ts'), 'utf8')
   for (const [entrada, saida] of ENTRADAS_DO_APP)
     if (entrada.startsWith('preload/')) expect(main).toContain(`'${saida}.cjs'`)
 })
 
-test('o package.json aponta para o main gerado', () => {
+test('package.json points to the generated main', () => {
   const pkg = JSON.parse(readFileSync(join(import.meta.dir, '..', 'package.json'), 'utf8')) as {
     main: string
   }
@@ -23,7 +23,7 @@ test('o package.json aponta para o main gerado', () => {
   expect(pkg.main).toBe(`dist/${main?.[1]}.cjs`)
 })
 
-test('todo preload em src/preload é uma entrada do app', () => {
+test('every preload in src/preload is an app entry', () => {
   const preloads = new Bun.Glob('*.ts').scanSync(join(src, 'preload'))
   const entradas = ENTRADAS_DO_APP.map(([e]) => e)
   for (const f of preloads)

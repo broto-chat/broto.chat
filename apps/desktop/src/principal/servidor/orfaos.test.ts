@@ -8,18 +8,18 @@ const ps = [
   `  101   100 ${PASTA}/broto-maquina --servidor http://localhost:47821 --raiz /x`,
   `  200     1 ${PASTA}/broto-maquina --servidor http://localhost:58559 --raiz /x`,
   `  300   900 ${PASTA}/broto-servidor`,
-  '  400     1 /Applications/Outro.app/Contents/Resources/servidor/broto-servidor',
+  '  400     1 /Applications/Other.app/Contents/Resources/servidor/broto-servidor',
   `  500     1 ${PASTA}/broto-notch`,
-  '  600     1 /usr/bin/broto-servidor-de-outra-coisa',
+  '  600     1 /usr/bin/broto-servidor-of-something-else',
 ].join('\n')
 
-test('o que ficou de uma abertura anterior sai; os filhos deste app e o resto, não', () => {
+test('what was left from a previous launch goes; the children of this app and the rest do not', () => {
   const lista = listaDoPs(ps)
   expect(lista).toHaveLength(7)
   expect(orfaos(lista, { pasta: PASTA, eu: 900, anotados: new Set() })).toEqual([100, 101, 200])
 })
 
-test('outra instalação, outro programa da pasta e o próprio app ficam', () => {
+test('another installation, another program in the folder and the app itself stay', () => {
   const lista = listaDoPs(ps)
   const pids = orfaos(lista, { pasta: `${PASTA}/`, eu: 900, anotados: new Set() })
   expect(pids).not.toContain(300)
@@ -28,7 +28,7 @@ test('outra instalação, outro programa da pasta e o próprio app ficam', () =>
   expect(pids).not.toContain(600)
 })
 
-test('no Windows, sem caminho: só o que o app anotou e ainda tem o nome nosso', () => {
+test('on Windows, with no path: only what the app recorded and still has our name', () => {
   const lista = listaDoTasklist(
     [
       '"broto-servidor.exe","1200","Console","1","90.000 K"',

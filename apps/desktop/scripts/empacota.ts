@@ -25,6 +25,27 @@ async function infoDoBuild() {
     ).trim()
   return commit ? { commit, data: new Date().toISOString() } : undefined
 }
+const PERMISSOES_DO_MAC = {
+  en: {
+    NSMicrophoneUsageDescription: 'To dictate messages to the agents and transcribe your meetings.',
+    NSAudioCaptureUsageDescription: 'To transcribe what the others say in your meetings.',
+    NSAppleEventsUsageDescription: 'So the agents can use the apps on this Mac when you allow it.',
+  },
+  'pt-BR': {
+    NSMicrophoneUsageDescription: 'Para ditar mensagens aos agentes e transcrever as suas reuniões.',
+    NSAudioCaptureUsageDescription: 'Para transcrever o que os outros dizem nas suas reuniões.',
+    NSAppleEventsUsageDescription: 'Para os agentes usarem os apps deste Mac quando você deixar.',
+  },
+} as const
+
+function escreveTextosDePermissao(appPath: string) {
+  const pasta = join(appPath, 'Contents', 'Resources', 'pt_BR.lproj')
+  mkdirSync(pasta, { recursive: true })
+  const linhas = Object.entries(PERMISSOES_DO_MAC['pt-BR']).map(
+    ([chave, texto]) => `"${chave}" = "${texto}";`,
+  )
+  writeFileSync(join(pasta, 'InfoPlist.strings'), `${linhas.join('\n')}\n`)
+}
 const passo = (t: string) => console.log(`\n▸ ${t}`)
 
 type Plataforma = 'mac' | 'windows' | 'linux'
@@ -64,15 +85,15 @@ if (process.argv.includes('--servidor')) {
   const pasta = join(build, `servidor-linux-${arch}`)
   rmSync(pasta, { recursive: true, force: true })
   mkdirSync(pasta, { recursive: true })
-  passo('interface')
+  passo('web interface')
   await $`bun run --filter @broto/web build`.cwd(raiz)
   cpSync(join(raiz, 'apps', 'web', 'dist'), join(pasta, 'web'), { recursive: true })
-  passo(`servidor (${alvo})`)
+  passo(`server (${alvo})`)
   await compila(join(raiz, 'apps', 'server', 'src', 'main.ts'), join(pasta, 'broto-servidor'), alvo)
   await compila(join(raiz, 'apps', 'maquina', 'src', 'main.ts'), join(pasta, 'broto-maquina'), alvo)
   const tar = join(build, `broto-servidor-linux-${arch}.tar.gz`)
   await $`tar -czf ${tar} -C ${pasta} .`
-  console.log(`\npronto: ${tar}`)
+  console.log(`\ndone: ${tar}`)
   process.exit(0)
 }
 
@@ -83,12 +104,12 @@ rmSync(join(build, 'pacote', `${pkg.productName}-${SO[plataforma]}-${arch}`), {
 })
 mkdirSync(join(build, 'app', 'dist'), { recursive: true })
 
-passo('interface')
+passo('web interface')
 await $`bun run --filter @broto/web build`.cwd(raiz)
 rmSync(join(build, 'web'), { recursive: true, force: true })
 cpSync(join(raiz, 'apps', 'web', 'dist'), join(build, 'web'), { recursive: true })
 
-passo(`servidor e máquina (${alvoBun})`)
+passo(`server and machine (${alvoBun})`)
 rmSync(join(build, 'servidor'), { recursive: true, force: true })
 mkdirSync(join(build, 'servidor'), { recursive: true })
 await compila(join(raiz, 'apps', 'server', 'src', 'main.ts'), join(build, 'servidor', `broto-servidor${exe}`))
@@ -96,15 +117,15 @@ await compila(join(raiz, 'apps', 'maquina', 'src', 'main.ts'), join(build, 'serv
 
 const binarioRodaAqui = SO[plataforma] === process.platform && arch === process.arch
 if (binarioRodaAqui) {
-  passo('smoke test do servidor compilado')
+  passo('smoke test of the compiled server')
   await $`bun ${join(raiz, 'scripts', 'smoke-release.ts')} ${join(build, 'servidor', `broto-servidor${exe}`)} ${join(build, 'web')}`
 } else {
   console.log(
-    `\n(smoke test pulado: o alvo ${plataforma}/${arch} não roda aqui; rode 'bun run smoke:release' na máquina certa)`,
+    `\n(smoke test skipped: the ${plataforma}/${arch} target does not run here; run 'bun run smoke:release' on the right machine)`,
   )
 }
 
-passo('app (main, preloads e boas-vindas)')
+passo('app (main, preloads and welcome screen)')
 await mainPreloadsEBoasVindas(join(build, 'app', 'dist'))
 writeFileSync(
   join(build, 'app', 'package.json'),
@@ -120,10 +141,10 @@ writeFileSync(
 async function ajudanteNotch(): Promise<string | undefined> {
   if (plataforma !== 'mac') return undefined
   if (process.platform !== 'darwin') {
-    console.log('\n(ajudante do notch pulado: o Swift só compila no Mac; o app sai sem o notch)')
+    console.log('\n(notch helper skipped: Swift only compiles on the Mac; the app ships without the notch)')
     return undefined
   }
-  passo('ajudante do notch (universal)')
+  passo('notch helper (universal)')
   const pasta = join(aqui, 'notch')
   const arquiteturas = ['--arch', 'arm64', '--arch', 'x86_64']
   await $`swift build -c release ${arquiteturas}`.cwd(pasta)
@@ -131,13 +152,13 @@ async function ajudanteNotch(): Promise<string | undefined> {
   const binario = join(bin, AJUDANTE_NOTCH)
   const archs = (await $`lipo -archs ${binario}`.text()).trim().split(/\s+/)
   for (const a of ['arm64', 'x86_64'])
-    if (!archs.includes(a)) throw new Error(`ajudante do notch sem ${a} (lipo -archs: ${archs.join(' ')})`)
+    if (!archs.includes(a)) throw new Error(`notch helper is missing ${a} (lipo -archs: ${archs.join(' ')})`)
   console.log(`  ${binario} (${archs.join(' ')})`)
   const som = join(bin, AJUDANTE_SOM)
   const archsSom = (await $`lipo -archs ${som}`.text()).trim().split(/\s+/)
   for (const a of ['arm64', 'x86_64'])
     if (!archsSom.includes(a))
-      throw new Error(`ajudante do som sem ${a} (lipo -archs: ${archsSom.join(' ')})`)
+      throw new Error(`sound helper is missing ${a} (lipo -archs: ${archsSom.join(' ')})`)
   ajudanteSom = som
   return binario
 }
@@ -146,7 +167,7 @@ const notch = await ajudanteNotch()
 const notchWeb =
   notch || plataforma === 'windows' ? montaNotchWeb(raiz, join(build, PASTA_NOTCH_WEB)) : undefined
 
-passo(`empacotando para ${plataforma} ${arch}`)
+passo(`packaging for ${plataforma} ${arch}`)
 const versaoElectron = pkg.devDependencies.electron as string
 const recursos = join(aqui, 'recursos')
 const icone =
@@ -183,27 +204,26 @@ const [saida] = await packager({
     ...(notchWeb ? [notchWeb] : []),
   ],
   extendInfo: {
-    NSMicrophoneUsageDescription: 'Para ditar mensagens aos agentes e transcrever as suas reuniões.',
-    NSAudioCaptureUsageDescription: 'Para transcrever o que os outros dizem nas suas reuniões.',
-    NSAppleEventsUsageDescription: 'Para os agentes usarem os apps deste Mac quando você deixar.',
+    ...PERMISSOES_DO_MAC.en,
     LSMinimumSystemVersion: '12.0',
     NSHumanReadableCopyright: 'broto.chat · AGPL-3.0',
   },
   win32metadata: { CompanyName: 'broto.chat', ProductName: 'broto.chat', FileDescription: 'broto.chat' },
 })
-if (!saida) throw new Error('o empacotador não gerou nada')
+if (!saida) throw new Error('the packager produced nothing')
 
 const zip = join(build, `broto.chat-${pkg.version}-${plataforma}-${arch}.zip`)
 rmSync(zip, { force: true })
 if (plataforma === 'mac') {
   const appPath = join(saida, `${pkg.productName}.app`)
+  escreveTextosDePermissao(appPath)
   const identidade = process.env.MAC_IDENTIDADE || '-'
-  passo(identidade === '-' ? 'assinatura ad-hoc, de dentro para fora' : 'assinatura, de dentro para fora')
+  passo(identidade === '-' ? 'ad-hoc signing, inside out' : 'signing, inside out')
   const rcodesign = process.env.RCODESIGN
   if (process.platform === 'darwin')
     await assinaApp(appPath, { identidade, entitlements: entitlementsPara(recursos, identidade) })
   else if (rcodesign && existsSync(rcodesign)) await $`${rcodesign} sign ${appPath}`
-  else console.log('  sem assinador: no Mac, rode  codesign --force --deep --sign - "broto.chat.app"')
+  else console.log('  no signer: on the Mac, run  codesign --force --deep --sign - "broto.chat.app"')
   passo('zip')
   if (process.platform === 'darwin') await $`ditto -c -k --keepParent ${appPath} ${zip}`
   else await $`zip -qry ${zip} ${pkg.productName}.app`.cwd(saida)
@@ -212,4 +232,4 @@ if (plataforma === 'mac') {
   const pasta = saida.split(/[\\/]/).pop() as string
   await $`zip -qry ${zip} ${pasta}`.cwd(join(saida, '..'))
 }
-console.log(`\npronto: ${zip}`)
+console.log(`\ndone: ${zip}`)

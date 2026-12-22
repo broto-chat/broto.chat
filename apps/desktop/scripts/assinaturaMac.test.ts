@@ -21,7 +21,7 @@ function arquivo(caminho: string, conteudo: Buffer | string) {
   writeFileSync(caminho, conteudo)
 }
 
-/** Um app no formato do que o @electron/packager gera, com o ajudante do notch e o servidor do Bun. */
+/** An app shaped like what @electron/packager generates, with the notch helper and the Bun server. */
 function appFalso(): string {
   const app = join(pastaTemporaria('app-'), 'broto.chat.app')
   const c = join(app, 'Contents')
@@ -31,7 +31,7 @@ function appFalso(): string {
   arquivo(join(fw, 'Versions', 'A', 'Electron Framework'), MACHO)
   arquivo(join(fw, 'Versions', 'A', 'Libraries', 'libffmpeg.dylib'), MACHO)
   arquivo(join(fw, 'Versions', 'A', 'Helpers', 'chrome_crashpad_handler'), MACHO)
-  // links simbólicos dos frameworks: não podem virar peça repetida
+  // framework symlinks: they must not become duplicate pieces
   symlinkSync('A', join(fw, 'Versions', 'Current'))
   symlinkSync('Versions/Current/Libraries', join(fw, 'Libraries'))
   arquivo(join(c, 'Frameworks', 'broto.chat Helper.app', 'Contents', 'MacOS', 'broto.chat Helper'), MACHO)
@@ -42,7 +42,7 @@ function appFalso(): string {
   return app
 }
 
-test('acha cada peça com código uma vez, sem seguir links nem pegar o executável principal à parte', () => {
+test('finds each piece with code once, without following links or picking up the main executable separately', () => {
   const app = appFalso()
   const nomes = pecasDoApp(app).map((p) => `${p.tipo} ${relative(app, p.caminho) || '.'}`)
   expect(nomes.sort()).toEqual(
@@ -58,7 +58,7 @@ test('acha cada peça com código uma vez, sem seguir links nem pegar o executá
   )
 })
 
-test('assina de dentro para fora: ninguém vem depois de quem o contém, e o app fecha', () => {
+test('signs inside out: nothing comes after what contains it, and the app comes last', () => {
   const app = appFalso()
   const ordem = pecasDoApp(app).map((p) => p.caminho)
   expect(ordem.at(-1)).toBe(app)
@@ -69,7 +69,7 @@ test('assina de dentro para fora: ninguém vem depois de quem o contém, e o app
   expect(ordem.findIndex((p) => p.endsWith(AJUDANTE_NOTCH))).toBeLessThan(ordem.length - 1)
 })
 
-test('a ordem é estável e não repete o app', () => {
+test('the order is stable and does not repeat the app', () => {
   const app = '/x/a.app'
   const pecas = [
     { caminho: '/x/a.app', tipo: 'pacote' as const },
@@ -83,7 +83,7 @@ test('a ordem é estável e não repete o app', () => {
   ])
 })
 
-test('o ajudante do notch, bibliotecas e frameworks não recebem os entitlements do app', () => {
+test('the notch helper, libraries and frameworks do not get the app entitlements', () => {
   expect(
     levaEntitlements({ caminho: `/a.app/Contents/Resources/${AJUDANTE_NOTCH}`, tipo: 'executavel' }),
   ).toBe(false)
@@ -96,7 +96,7 @@ test('o ajudante do notch, bibliotecas e frameworks não recebem os entitlements
   ).toBe(true)
 })
 
-test('Developer ID usa entitlements sem desligar a validação de biblioteca; o ad-hoc segue com ela', () => {
+test('Developer ID uses entitlements without disabling library validation; ad-hoc keeps it disabled', () => {
   const recursos = join(import.meta.dir, '..', 'recursos')
   const adhoc = readFileSync(entitlementsPara(recursos, '-'), 'utf8')
   const devid = readFileSync(entitlementsPara(recursos, 'Developer ID Application: X (ABCDE12345)'), 'utf8')

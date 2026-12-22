@@ -1,12 +1,12 @@
-// O som do sistema (os outros da chamada) por uma "tap" do CoreAudio (macOS 14.2 ou mais novo).
+// The system sound (the others in the call) through a CoreAudio "tap" (macOS 14.2 or newer).
 //
-// - Tap privada de todo o Mac menos este processo, mono, sem calar o som para a pessoa.
-// - Um dispositivo agregado privado só com a tap (sem a saída): trocar de saída nunca tira um
-//   aparelho de baixo dele. A tap liga sozinha e compensa a diferença de relógio.
-// - Refeita quando a saída padrão muda (fone, AirPods), quando o formato da tap muda (fone
-//   Bluetooth trocando de perfil), quando o serviço de áudio do Mac reinicia, e quando ela para
-//   de entregar áudio com algum app tocando. Espera 250 ms para assentar; se não abrir, tenta a
-//   cada 1 s até a gravação parar. A gravação nunca para por isso: o buraco é silêncio.
+// - Private tap of the whole Mac except this process, mono, without muting the sound for the person.
+// - A private aggregate device with just the tap (no output): switching outputs never pulls a
+//   device out from under it. The tap turns on by itself and compensates for the clock difference.
+// - Redone when the default output changes (headphones, AirPods), when the tap format changes (Bluetooth
+//   headphones switching profile), when the Mac's audio service restarts, and when it stops
+//   delivering audio with some app playing. Waits 250 ms to settle; if it does not open, retries
+//   every 1 s until recording stops. Recording never stops because of this: the gap is silence.
 
 import AVFoundation
 import CoreAudio
@@ -34,17 +34,19 @@ final class SomDoSistema {
   private var vigia: DispatchSourceTimer?
   private var ouvintes: [(AudioObjectID, AudioObjectPropertyAddress, AudioObjectPropertyListenerBlock)] = []
   private var ultimoEstado = ""
+  private var idioma = "en"
 
   init(manda: @escaping (String) -> Void) {
     self.manda = manda
   }
 
-  // MARK: ligar e desligar
+  // MARK: turn on and off
 
-  func comeca() {
+  func comeca(idioma: String = "en") {
     fila.async {
       guard !self.ligado else { return }
       self.ligado = true
+      self.idioma = idioma
       self.inicioNs = agoraNs()
       self.ouveSistema()
       self.abreOuTentaDeNovo()
@@ -67,7 +69,7 @@ final class SomDoSistema {
     }
   }
 
-  // MARK: abrir e fechar a tap
+  // MARK: open and close the tap
 
   private func abreOuTentaDeNovo() {
     guard ligado else { return }
@@ -75,7 +77,7 @@ final class SomDoSistema {
     case .ok:
       avisa("ouvindo")
     case .semPermissao:
-      avisa("sem-permissao", motivo: "O Mac não deixou gravar o áudio do sistema.")
+      avisa("sem-permissao", motivo: MotivoSom.macDenied.texto(idioma))
       fila.asyncAfter(deadline: .now() + Vigia.tentarDeNovoMs / 1000) { self.abreOuTentaDeNovo() }
     case .falhou(let motivo):
       avisa("religando", motivo: motivo)
@@ -94,7 +96,7 @@ final class SomDoSistema {
     var novaTap = AudioObjectID(kAudioObjectUnknown)
     var st = AudioHardwareCreateProcessTap(descricao, &novaTap)
     if st != noErr {
-      // sem a permissão "Gravação de áudio do sistema", criar a tap falha
+      // without the "System audio recording" permission, creating the tap fails
       return Permissao.audioDoSistema() == "negado" ? .semPermissao : .falhou("tap \(st)")
     }
     tap = novaTap
@@ -111,12 +113,12 @@ final class SomDoSistema {
     ]
     var novoAgregado = AudioObjectID(kAudioObjectUnknown)
     st = AudioHardwareCreateAggregateDevice(config as CFDictionary, &novoAgregado)
-    if st != noErr { fecha(); return .falhou("agregado \(st)") }
+    if st != noErr { fecha(); return .falhou("aggregate \(st)") }
     agregado = novoAgregado
 
     guard var asbd = formatoDaTap(), let entrada = AVAudioFormat(streamDescription: &asbd) else {
       fecha()
-      return .falhou("formato")
+      return .falhou("format")
     }
     formatoEntrada = entrada
     conversor = AVAudioConverter(from: AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: entrada.sampleRate, channels: 1, interleaved: false)!, to: formatoSaida)
@@ -148,12 +150,12 @@ final class SomDoSistema {
     conversor = nil
   }
 
-  /// Refaz a captura: fecha, espera assentar e abre de novo. Pedido no meio vira mais uma volta.
-  private func refaz(_ motivo: String) {
+  /// Redoes the capture: closes, waits to settle and opens again. A request in the middle becomes one more round.
+  private func refaz(_ motivo: MotivoSom) {
     guard ligado else { return }
     if refazendo { refazerDeNovo = true; return }
     refazendo = true
-    avisa("religando", motivo: motivo)
+    avisa("religando", motivo: motivo.texto(idioma))
     fecha()
     fila.asyncAfter(deadline: .now() + Vigia.assentarMs / 1000) {
       self.refazendo = false
@@ -165,7 +167,7 @@ final class SomDoSistema {
     }
   }
 
-  // MARK: o áudio que chega
+  // MARK: the audio that arrives
 
   private func recebe(_ lista: UnsafePointer<AudioBufferList>, hora: AudioTimeStamp) {
     guard ligado, hora.mFlags.contains(.hostTimeValid), let entrada = formatoEntrada else { return }
@@ -176,7 +178,7 @@ final class SomDoSistema {
     let quadros = min(65_536, Int(primeiro.mDataByteSize) / MemoryLayout<Float>.size / (intercalado ? canais : 1))
     guard quadros > 0 else { return }
 
-    // várias saídas viram uma: média dos canais
+    // several outputs become one: average of the channels
     var mono = [Float](repeating: 0, count: quadros)
     if intercalado {
       let p = dados.assumingMemoryBound(to: Float.self)
@@ -222,23 +224,23 @@ final class SomDoSistema {
     return Array(UnsafeBufferPointer(start: p, count: Int(saida.frameLength)))
   }
 
-  // MARK: vigias
+  // MARK: watchers
 
   private func ouveSistema() {
     let sistema = AudioObjectID(kAudioObjectSystemObject)
-    ouve(sistema, kAudioHardwarePropertyDefaultOutputDevice) { [weak self] in self?.refaz("a saída de som mudou") }
-    ouve(sistema, kAudioHardwarePropertyServiceRestarted) { [weak self] in self?.refaz("o áudio do Mac reiniciou") }
+    ouve(sistema, kAudioHardwarePropertyDefaultOutputDevice) { [weak self] in self?.refaz(MotivoSom.outputChanged) }
+    ouve(sistema, kAudioHardwarePropertyServiceRestarted) { [weak self] in self?.refaz(MotivoSom.audioRestarted) }
   }
 
   private func ouveFormatoDaTap() {
-    // a tap é nova a cada abertura: tira o ouvinte da anterior
+    // the tap is new on each opening: remove the listener from the previous one
     ouvintes.removeAll { item in
       guard item.1.mSelector == kAudioTapPropertyFormat else { return false }
       var e = item.1
       AudioObjectRemovePropertyListenerBlock(item.0, &e, fila, item.2)
       return true
     }
-    ouve(tap, kAudioTapPropertyFormat) { [weak self] in self?.refaz("o formato do som mudou") }
+    ouve(tap, kAudioTapPropertyFormat) { [weak self] in self?.refaz(MotivoSom.formatChanged) }
   }
 
   private func ouve(_ objeto: AudioObjectID, _ seletor: AudioObjectPropertySelector, _ faz: @escaping () -> Void) {
@@ -259,16 +261,16 @@ final class SomDoSistema {
         entregou: self.entregou, ultimoMs: self.ultimoMs, agoraMs: self.msDesdeOComeco(),
         algoTocando: algumAppTocando())
       {
-        self.refaz("o som do computador parou")
+        self.refaz(.soundStopped)
       }
-      // o fone pode ter entrado sem trocar a saída padrão (fone no plugue do Mac)
+      // the headphones may have come in without changing the default output (headphones in the Mac's jack)
       self.avisa(self.ultimoEstado.isEmpty ? "ouvindo" : self.ultimoEstado, repete: false)
     }
     t.resume()
     vigia = t
   }
 
-  // MARK: apoio
+  // MARK: support
 
   private var ultimoFone: Bool?
 
@@ -294,7 +296,7 @@ final class SomDoSistema {
   private func msDesdeOComeco() -> Double { Double(agoraNs() - inicioNs) / 1_000_000 }
 }
 
-// MARK: CoreAudio sem estado
+// MARK: stateless CoreAudio
 
 func agoraNs() -> UInt64 { hostParaNs(mach_absolute_time()) }
 
@@ -321,7 +323,7 @@ func lista(_ objeto: AudioObjectID, _ seletor: AudioObjectPropertySelector) -> [
   return ids
 }
 
-/// O objeto de processo do CoreAudio deste ajudante, para a tap não ouvir a si mesma.
+/// This helper's CoreAudio process object, so the tap does not listen to itself.
 func processoDesteApp() -> AudioObjectID? {
   var endereco = AudioObjectPropertyAddress(
     mSelector: kAudioHardwarePropertyTranslatePIDToProcessObject, mScope: kAudioObjectPropertyScopeGlobal,
@@ -334,7 +336,7 @@ func processoDesteApp() -> AudioObjectID? {
   return st == noErr && obj != kAudioObjectUnknown ? obj : nil
 }
 
-/// Algum app está tocando som agora (a tap só fica quieta de verdade quando nada toca).
+/// Some app is playing sound now (the tap only really goes quiet when nothing plays).
 @available(macOS 14.2, *)
 func algumAppTocando() -> Bool {
   lista(AudioObjectID(kAudioObjectSystemObject), kAudioHardwarePropertyProcessObjectList).contains { p in
@@ -342,7 +344,7 @@ func algumAppTocando() -> Bool {
   }
 }
 
-/// A saída padrão é um fone (Bluetooth ou USB com nome de fone, ou o plugue do Mac com fone).
+/// The default output is headphones (Bluetooth or USB with a headphone name, or the Mac's jack with headphones).
 func saidaEhFone() -> Bool {
   let saida: AudioObjectID = propriedade(
     AudioObjectID(kAudioObjectSystemObject), kAudioHardwarePropertyDefaultOutputDevice, AudioObjectID(kAudioObjectUnknown))
@@ -354,7 +356,7 @@ func saidaEhFone() -> Bool {
   var tamanho = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
   _ = AudioObjectGetPropertyData(saida, &endereco, 0, nil, &tamanho, &nomeLido)
   let nome = nomeLido?.takeRetainedValue() ?? ("" as CFString)
-  // 'hdpn': fone no plugue do próprio Mac
+  // 'hdpn': headphones in the Mac's own jack
   let fonte: UInt32 = propriedade(saida, kAudioDevicePropertyDataSource, UInt32(0), escopo: kAudioDevicePropertyScopeOutput)
   return Saida.ehFone(
     nome: nome as String,

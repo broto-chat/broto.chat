@@ -1,42 +1,42 @@
-# 0078. Enquetes do agente
+# 0078. Agent polls
 
-- Status: aceito
-- Data: 2026-12-15
-- Relacionados: 0064 (cartão de opções)
+- Status: accepted
+- Date: 2026-12-15
+- Related: 0064 (options card)
 
-## Contexto
+## Context
 
-Num canal, o agente que precisa da decisão do grupo (a data da reunião, qual proposta seguir)
-pergunta em texto, e as respostas se espalham pela conversa. Ninguém conta os votos, e o agente
-não sabe quando parar de esperar. O cartão de opções (0064) é a escolha de uma pessoa só: a
-primeira que toca decide.
+In a channel, an agent that needs the group's decision (the meeting date, which proposal to follow)
+asks in text, and the answers scatter across the conversation. Nobody counts the votes, and the
+agent does not know when to stop waiting. The options card (0064) is a single person's choice: the
+first one to tap decides.
 
-## Decisão
+## Decision
 
-1. **Nova ferramenta `abrir_enquete({ pergunta, opcoes, multipla, horas })`:**
-   - de 2 a 8 opções, sem repetir, uma enquete por resposta;
-   - prazo padrão de 24 h, no máximo 7 dias;
-   - só numa conversa com pessoas: em rotina, a ferramenta diz ao agente para só fazer o trabalho;
-   - a enquete vai na resposta do agente como a parte `enquete`, com os votos dentro.
-2. **Quem vota:** cada pessoa participante da conversa, por `POST /mensagens/:id/voto` com a lista
-   das opções escolhidas.
-   - Votar de novo troca o voto, e a lista vazia tira o voto.
-   - Sem `multipla`, vale uma opção só.
-   - Quem não participa recebe 403, e uma enquete fechada recebe 409.
-3. **Fecha quando todos votaram ou no prazo.** O servidor confere os prazos a cada minuto e na
-   subida. Ao fechar, a enquete fica encerrada para todos, e o resultado (votos por opção e quem
-   votou) vai ao agente como mensagem da caixa de entrada, uma vez só (`enquete:<id>`). Assim ele
-   segue o trabalho com a decisão do grupo.
-4. **Na tela:**
-   - cada opção vem com uma barra do tamanho dos votos, a contagem e, ao passar o mouse, quem
-     votou nela;
-   - a opção que a pessoa marcou fica destacada;
-   - o rodapé mostra quantos votos há e quando fecha;
-   - encerrada, a enquete destaca a opção vencedora.
+1. **New tool `abrir_enquete({ pergunta, opcoes, multipla, horas })`:**
+   - 2 to 8 options, no repeats, one poll per reply;
+   - default deadline of 24 h, at most 7 days;
+   - only in a conversation with people: in a routine, the tool tells the agent to just do the work;
+   - the poll goes in the agent's reply as the `enquete` part, with the votes inside.
+2. **Who votes:** each participant in the conversation, through `POST /mensagens/:id/voto` with the
+   list of chosen options.
+   - Voting again replaces the vote, and an empty list removes it.
+   - Without `multipla`, only one option counts.
+   - Someone who is not a participant gets 403, and a closed poll gets 409.
+3. **It closes when everyone has voted or at the deadline.** The server checks deadlines every
+   minute and at startup. On closing, the poll is closed for everyone, and the result (votes per
+   option and who voted) goes to the agent as an inbox message, only once (`enquete:<id>`). This way
+   it continues the work with the group's decision.
+4. **On screen:**
+   - each option comes with a bar sized by its votes, the count and, on mouse hover, who voted for
+     it;
+   - the option the person picked is highlighted;
+   - the footer shows how many votes there are and when it closes;
+   - once closed, the poll highlights the winning option.
 
-## Consequências
+## Consequences
 
-- Os votos ficam na própria mensagem: quem vê a conversa vê quem votou em quê. Não há voto
-  secreto.
-- Pessoas que entram na conversa depois de aberta a enquete também votam, e o "todos votaram"
-  conta quem está na conversa na hora de cada voto.
+- The votes live in the message itself: whoever sees the conversation sees who voted for what.
+  There is no secret ballot.
+- People who join the conversation after the poll is open also vote, and "everyone voted" counts
+  whoever is in the conversation at the time of each vote.

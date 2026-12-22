@@ -5,18 +5,18 @@ import { join } from 'node:path'
 import { pastaTemporaria } from '../packages/tipos/src/temporaria'
 import { abreRodada, PREFIXO_DA_RODADA, rodadasMortas } from './rodada-de-testes'
 
-test('pasta temporária de teste nasce dentro da pasta da rodada', () => {
+test('a test temporary folder is born inside the run folder', () => {
   const pasta = pastaTemporaria('broto-rodada-')
   expect(pasta.startsWith(tmpdir())).toBe(true)
   expect(tmpdir()).toContain(PREFIXO_DA_RODADA)
 })
 
-test('só a rodada de processo morto é apagada', () => {
+test('only the run of a dead process is deleted', () => {
   const nomes = [`${PREFIXO_DA_RODADA}10-abc`, `${PREFIXO_DA_RODADA}20-def`, 'broto-outra-30-x', 'instalar-1']
   expect(rodadasMortas(nomes, (pid) => pid === 20)).toEqual([`${PREFIXO_DA_RODADA}10-abc`])
 })
 
-test('a rodada aponta o temporário para a pasta dela e apaga tudo ao fechar', () => {
+test('the run points the temp dir to its folder and deletes everything on close', () => {
   const base = pastaTemporaria('broto-base-')
   mkdirSync(join(base, `${PREFIXO_DA_RODADA}999999-velha`))
   const antes = tmpdir()

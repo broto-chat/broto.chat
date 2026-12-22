@@ -474,7 +474,7 @@ describe('avaliador e curadoria', () => {
       'Avaliação: aprovado: cada item tem conferência concreta',
     ])
     // o avaliador não viu a conversa da sessão, só o resumo da tarefa
-    expect(prov.pedidos[4]?.sistema).toContain('ceticismo')
+    expect(prov.pedidos[4]?.sistema).toContain('skepticism')
     expect(prov.pedidos[4]?.ferramentas).toHaveLength(0)
   })
 

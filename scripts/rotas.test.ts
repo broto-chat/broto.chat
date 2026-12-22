@@ -8,15 +8,15 @@ import {
   indiceGravadoDaDemo,
 } from './gera-rotas'
 
-test('a lista das áreas de rotas está em dia: rode bun run rotas', () => {
+test('the list of route areas is up to date: run bun run rotas', () => {
   expect(indiceGravado()).toBe(indiceEsperado())
 })
 
-test('a lista das áreas do servidor da demonstração está em dia: rode bun run rotas', () => {
+test('the list of demo server areas is up to date: run bun run rotas', () => {
   expect(indiceGravadoDaDemo()).toBe(indiceEsperadoDaDemo())
 })
 
-test('a lista pega só as áreas, em ordem alfabética', () => {
+test('the list takes only the areas, in alphabetical order', () => {
   expect(areasDaPasta(['wiki.ts', 'cofre.ts', 'indice.ts', 'cofre.test.ts', 'Leia.md', 'x.tsx'])).toEqual([
     'cofre',
     'wiki',
@@ -26,7 +26,7 @@ test('a lista pega só as áreas, em ordem alfabética', () => {
   )
 })
 
-test('lista longa sai uma área por linha, como o formatador deixa', () => {
+test('a long list comes out one area per line, as the formatter leaves it', () => {
   const areas = Array.from({ length: 12 }, (_, i) => `areaNumero${i}`)
   const indice = indiceDasRotas(areas)
   expect(indice).toContain('export const AREAS = [\n  areaNumero0,\n')

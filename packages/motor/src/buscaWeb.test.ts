@@ -100,7 +100,7 @@ describe('imagens da web', () => {
     }
     expect((await baixaImagem('https://site.com/a.png', rede)).formato).toBe('png')
     await expect(baixaImagem('http://site.com/a.png', rede)).rejects.toThrow('https')
-    await expect(baixaImagem('https://site.com/pagina', rede)).rejects.toThrow('não é uma imagem')
+    await expect(baixaImagem('https://site.com/pagina', rede)).rejects.toThrow('not an image')
   })
   test('imagem acima de 8 MB é recusada, pelo cabeçalho ou pelos bytes', async () => {
     const grande = new Uint8Array(8 * 1024 * 1024 + 1)

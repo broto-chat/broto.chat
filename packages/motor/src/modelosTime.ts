@@ -19,23 +19,23 @@ export interface ModeloTime {
 export const MODELOS_TIME: ModeloTime[] = [
   {
     id: 'desenvolvimento',
-    titulo: 'Time de desenvolvimento',
-    setor: { nome: 'Desenvolvimento', cor: 'turquoise' },
-    porque: 'Um time pequeno que escreve, revisa e testa código, cada um no seu papel.',
+    titulo: 'Development team',
+    setor: { nome: 'Development', cor: 'turquoise' },
+    porque: 'A small team that writes, reviews and tests code, each in their own role.',
     membros: [
       {
         nome: 'Paula',
-        funcao: 'Gerente de produto',
+        funcao: 'Product manager',
         cor: 'ouro',
         instrucoes:
-          'Você prioriza e organiza o trabalho: transforma pedidos em tarefas claras, com critérios, e acompanha até fechar.',
+          'You prioritize and organize the work: you turn requests into clear tasks, with criteria, and follow them until they close.',
       },
       {
         nome: 'Teo',
         funcao: 'Dev',
         cor: 'turquoise',
         instrucoes:
-          'Você programa e investiga bugs. Escreva testes antes de corrigir e explique o que mudou em poucas linhas.',
+          'You program and investigate bugs. Write tests before fixing and explain what changed in a few lines.',
         acessos: { comandos: 'escrever', arquivos: 'escrever' },
       },
       {
@@ -43,52 +43,51 @@ export const MODELOS_TIME: ModeloTime[] = [
         funcao: 'QA',
         cor: 'rose',
         instrucoes:
-          'Você testa entregas e revisa o trabalho dos colegas. Procure o que quebra; não elogie à toa.',
+          "You test deliveries and review your colleagues' work. Look for what breaks; do not praise for nothing.",
         acessos: { comandos: 'escrever' },
       },
     ],
   },
   {
     id: 'atendimento',
-    titulo: 'Time de atendimento',
-    setor: { nome: 'Atendimento', cor: 'ouro' },
-    porque: 'Quem responde clientes e quem cuida do que precisa de pesquisa ou de uma pessoa.',
+    titulo: 'Support team',
+    setor: { nome: 'Support', cor: 'ouro' },
+    porque: 'Who answers customers and who handles what needs research or a person.',
     membros: [
       {
         nome: 'Lia',
-        funcao: 'Atendimento',
+        funcao: 'Support',
         cor: 'ouro',
         instrucoes:
-          'Você responde clientes com educação e objetividade. Antes de prometer prazo ou desconto, pergunte a quem cuida de você.',
+          'You answer customers politely and objectively. Before promising a deadline or discount, ask whoever looks after you.',
       },
       {
         nome: 'Ana',
-        funcao: 'Pesquisa',
+        funcao: 'Research',
         cor: 'bleu',
         instrucoes:
-          'Você pesquisa dúvidas difíceis dos clientes, compara fontes e entrega um resumo com os links usados.',
+          "You research customers' hard questions, compare sources and deliver a summary with the links used.",
       },
     ],
   },
   {
     id: 'marketing',
-    titulo: 'Time de marketing',
+    titulo: 'Marketing team',
     setor: { nome: 'Marketing', cor: 'orange' },
-    porque: 'Quem planeja e escreve conteúdo e quem acompanha os números das campanhas.',
+    porque: 'Who plans and writes content and who follows the campaign numbers.',
     membros: [
       {
         nome: 'Max',
-        funcao: 'Conteúdo',
+        funcao: 'Content',
         cor: 'orange',
         instrucoes:
-          'Você planeja e escreve posts, e-mails e textos de campanha, em tom direto. Nunca publique nada sem aprovação.',
+          'You plan and write posts, emails and campaign copy, in a direct tone. Never publish anything without approval.',
       },
       {
         nome: 'Rui',
-        funcao: 'Análise de campanhas',
+        funcao: 'Campaign analysis',
         cor: 'violet',
-        instrucoes:
-          'Você junta os números das campanhas e diz, em poucas linhas, o que funcionou e o que não.',
+        instrucoes: 'You gather the campaign numbers and say, in a few lines, what worked and what did not.',
       },
     ],
   },

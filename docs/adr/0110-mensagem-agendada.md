@@ -1,31 +1,32 @@
-# 0110. Mensagem agendada
+# 0110. Scheduled message
 
-- Status: aceito
-- Data: 2026-12-15
-- Relacionados: 0049 (conversa rápida), 0068 (anexos)
+- Status: accepted
+- Date: 2026-12-15
+- Related: 0049 (quick chat), 0068 (attachments)
 
-## Contexto
+## Context
 
-Muita coisa que a pessoa quer dizer ao time tem hora certa: o pedido para quando a conta de IA
-voltar do limite, a tarefa para a manhã de segunda, o lembrete para o canal antes da reunião.
-Sem agendar, ela precisa estar no computador na hora, ou criar uma rotina para algo que acontece
-uma vez só.
+Much of what a person wants to tell the team has a right time: the request for when the AI account
+comes back from its limit, the task for Monday morning, the reminder to the channel before the
+meeting. Without scheduling, they need to be at the computer at that time, or create a routine for
+something that happens only once.
 
-## Decisão
+## Decision
 
-1. **Enviar depois** no campo de mensagem (conversa e thread): um relógio ao lado de Enviar abre os
-   horários prontos (daqui a 1 hora, amanhã às 9:00, segunda às 9:00) e um dia e hora à escolha.
-   Entre 1 minuto e 1 ano à frente; até 100 pendentes por pessoa; só texto, sem anexo.
-2. **No horário, sai como a pessoa.** O envio da rota virou `enviaMensagem`, usada pela rota e pelo
-   relógio das agendadas: as mesmas conferências de permissão (canal, falar com o agente), as
-   mesmas menções e o mesmo despertar de quem responde, com a pessoa e o cargo lidos do banco na
-   hora, não os de quando ela agendou.
-3. **Uma vez só.** A agendada troca de estado antes de enviar, numa troca condicional: com dois
-   servidores, só um envia. Se não der (a pessoa saiu do workspace, perdeu a permissão, o canal foi
-   arquivado), fica como falhou, com o motivo, e a conversa mostra isso no lugar da agendada.
-4. **Só de quem escreveu.** A lista, o cancelar e os avisos em tempo real são só da pessoa.
+1. **Send later** in the message field (conversation and thread): a clock next to Send opens the
+   preset times (in 1 hour, tomorrow at 9:00, Monday at 9:00) and a day and time of choice. Between
+   1 minute and 1 year ahead; up to 100 pending per person; text only, no attachment.
+2. **At the time, it goes out as the person.** The route's send became `enviaMensagem`, used by the
+   route and by the scheduled-message clock: the same permission checks (channel, talking to the
+   agent), the same mentions and the same waking of whoever answers, with the person and role read
+   from the database at that moment, not the ones from when they scheduled.
+3. **Only once.** The scheduled message changes state before sending, in a conditional swap: with
+   two servers, only one sends. If it cannot (the person left the workspace, lost the permission, the
+   channel was archived), it is left as failed, with the reason, and the conversation shows that in
+   place of the scheduled message.
+4. **Only for whoever wrote it.** The list, cancel and realtime notices are for that person only.
 
-## Consequências
+## Consequences
 
-- O relógio confere a cada 20 s: a mensagem sai até 20 s depois do horário.
-- O texto fica guardado no banco até sair, como um rascunho no servidor.
+- The clock checks every 20 s: the message goes out up to 20 s after the time.
+- The text stays stored in the database until it goes out, like a draft on the server.

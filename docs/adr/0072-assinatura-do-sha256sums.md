@@ -1,55 +1,60 @@
-# 0072. Assinar o SHA256SUMS de cada lançamento (minisign)
+# 0072. Sign each release's SHA256SUMS (minisign)
 
-- Status: proposto. A chave é do Enrick: só passa a valer depois que ele gerar o par e guardar a
-  chave secreta no GitHub (passos abaixo). Até lá nada muda para quem instala ou atualiza.
-- Data: 2026-12-15
-- Tarefa: #462
-- Completa: [0043](0043-assinatura-developer-id-e-notarizacao-do-mac.md)
+- Status: proposed. The key is Enrick's: it only takes effect after he generates the pair and stores
+  the secret key on GitHub (steps below). Until then nothing changes for those who install or
+  update.
+- Date: 2026-12-15
+- Task: #462
+- Completes: [0043](0043-assinatura-developer-id-e-notarizacao-do-mac.md)
 
-## Contexto
+## Context
 
-O app de computador e o `instalar.sh` conferem o SHA-256 do arquivo contra o `SHA256SUMS` da
-release. Mas o `SHA256SUMS` vem do mesmo lançamento do GitHub que o arquivo. Quem consegue trocar
-a release (conta ou token roubado) troca os dois juntos, e a conferência passa. A soma prova que o
-download chegou inteiro, não quem o fez. O ADR 0043 resolve isso só no Mac, e só com a conta da
-Apple. Servidor da VPS, Linux e Windows ficam sem prova de origem.
+The desktop app and `instalar.sh` check the file's SHA-256 against the release's `SHA256SUMS`. But
+the `SHA256SUMS` comes from the same GitHub release as the file. Whoever can swap the release
+(stolen account or token) swaps both together, and the check passes. The sum proves the download
+arrived whole, not who made it. ADR 0043 solves this only on the Mac, and only with the Apple
+account. The VPS server, Linux and Windows stay without proof of origin.
 
-## Decisão
+## Decision
 
-**Assinar o `SHA256SUMS` com minisign (Ed25519) e verificar a assinatura antes de confiar na soma.**
+**Sign the `SHA256SUMS` with minisign (Ed25519) and verify the signature before trusting the sum.**
 
-- O job de publicação gera `SHA256SUMS.minisig` com `scripts/assina-somas.sh`, a partir do segredo
-  `MINISIGN_CHAVE_SECRETA` do GitHub (chave sem senha). Sem o segredo, o lançamento sai como hoje,
-  sem assinatura, e o script avisa.
-- A **chave pública** fica no código (`CHAVE_PUBLICA` em `apps/desktop/src/assinatura.ts`, e a mesma
-  no `instalar.sh`), não numa configuração: trocá-la passa por revisão.
-- `confereAssinaturaDasSomas` usa só `node:crypto` (sem dependência nova). Aceita as duas formas do
-  minisign (`Ed`, sobre o arquivo, e `ED`, sobre o BLAKE2b-512) e confere também o comentário
-  assinado. Recusa soma alterada, chave de outro id, assinatura de outra chave com o mesmo id,
-  comentário adulterado e assinatura ausente. Com a chave pública vazia recusa tudo.
-- O `SHA256SUMS.minisig` é refeito junto com o `SHA256SUMS` quando os zips do Mac entram.
+- The publish job generates `SHA256SUMS.minisig` with `scripts/assina-somas.sh`, from the GitHub
+  secret `MINISIGN_CHAVE_SECRETA` (key without a password). Without the secret, the release goes
+  out as today, unsigned, and the script warns.
+- The **public key** lives in the code (`CHAVE_PUBLICA` in `apps/desktop/src/assinatura.ts`, and the
+  same one in `instalar.sh`), not in a setting: changing it goes through review.
+- `confereAssinaturaDasSomas` uses only `node:crypto` (no new dependency). It accepts both minisign
+  forms (`Ed`, over the file, and `ED`, over the BLAKE2b-512) and also checks the signed comment.
+  It refuses an altered sum, a key with another id, a signature from another key with the same id,
+  a tampered comment and a missing signature. With an empty public key it refuses everything.
+- `SHA256SUMS.minisig` is redone together with `SHA256SUMS` when the Mac zips come in.
 
-## Em etapas
+## In stages
 
-1. Este ADR, o módulo de verificação com testes e o passo de assinatura no lançamento. Nada é
-   ligado ao atualizador nem ao `instalar.sh`: nenhum comportamento muda.
-2. O Enrick gera a chave (abaixo) e põe a pública no código.
-3. Ligar a verificação no `atualiza.ts` e no `instalar.sh`, recusando release sem assinatura que
-   bata. Só depois da primeira release assinada, para não travar quem atualiza hoje.
+1. This ADR, the verification module with tests and the signing step in the release. Nothing is
+   wired to the updater or to `instalar.sh`: no behavior changes.
+2. Enrick generates the key (below) and puts the public one in the code.
+3. Wire the verification into `atualiza.ts` and `instalar.sh`, refusing a release without a
+   matching signature. Only after the first signed release, so as not to lock out those who update
+   today.
 
-## Como o Enrick gera a chave
+## How Enrick generates the key
 
-1. Num computador seu: `minisign -G -W -p broto.pub -s broto.key` (`-W` = sem senha, para o CI usar).
-2. Em GitHub › Settings › Secrets › Actions, crie `MINISIGN_CHAVE_SECRETA` com o conteúdo de `broto.key`.
-3. Guarde `broto.key` fora do computador do dia a dia (cofre de senhas) e apague a cópia solta.
-4. Mande a segunda linha de `broto.pub` (a chave pública) para entrar no código.
+1. On your own computer: `minisign -G -W -p broto.pub -s broto.key` (`-W` = no password, so CI can
+   use it).
+2. In GitHub › Settings › Secrets › Actions, create `MINISIGN_CHAVE_SECRETA` with the contents of
+   `broto.key`.
+3. Keep `broto.key` off your everyday computer (password vault) and delete the loose copy.
+4. Send the second line of `broto.pub` (the public key) to go into the code.
 
-## Consequências
+## Consequences
 
-- Quem troca a release sem a chave secreta não consegue fazer o app ou a VPS aceitar o arquivo.
-- Perder a chave obriga a lançar uma versão nova do app com outra chave pública, à mão. Por isso
-  a cópia no cofre.
-- Quem roubar o segredo do GitHub assina em nome do projeto. O segredo fica só no job de
-  publicação, que roda em tag.
-- Não cobre a primeira instalação: quem baixa o `instalar.sh` ou o app já vai confiar na chave que
-  vem junto. Conferir a chave pública por fora (site, README) fica como passo do leitor cuidadoso.
+- Whoever swaps the release without the secret key cannot make the app or the VPS accept the file.
+- Losing the key forces a new app version to be released with another public key, by hand. Hence
+  the copy in the vault.
+- Whoever steals the GitHub secret signs in the project's name. The secret lives only in the
+  publish job, which runs on tags.
+- It does not cover the first install: whoever downloads `instalar.sh` or the app already trusts
+  the key that comes with it. Checking the public key out of band (site, README) is left as a step
+  for the careful reader.

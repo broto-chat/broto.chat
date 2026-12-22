@@ -6,153 +6,153 @@ Uma decisão por arquivo, numerada, nunca apagada: quando muda, entra um ADR nov
 
 | # | Decisão |
 |---|---|
-| [0001](0001-registrar-decisoes.md) | Registrar decisões em ADRs |
+| [0001](0001-registrar-decisoes.md) | Record decisions as ADRs |
 | [0002](0002-stack.md) | Stack: Bun, Hono, React, Postgres |
-| [0003](0003-licenca-e-cla.md) | AGPL-3.0 com acordo de contribuição |
-| [0004](0004-local-primeiro-sqlite.md) | Local primeiro: SQLite no lugar do Postgres |
-| [0005](0005-motor-de-agentes.md) | Motor de agentes: execuções, ferramentas, aprovações e rotinas |
-| [0006](0006-memoria-habilidades-gatilhos.md) | Memória, habilidades, cérebro de reserva e gatilhos por webhook |
-| [0007](0007-apps-por-mcp.md) | Conexões com apps pelo MCP |
-| [0008](0008-wiki-caixa-e-broto-vivo.md) | Wiki do time, caixa de entrada e o Broto com personalidade |
-| [0009](0009-molde-do-gerenciador-local.md) | A interface no molde do Gerenciador Local (substituído pelo 0026) |
-| [0010](0010-maquinas-cofre-e-onde-roda.md) | Máquinas dos agentes, cofre e onde o broto.chat roda |
-| [0011](0011-segredo-na-conversa-navegador-nuvem-e-cli.md) | Segredo pedido na conversa, navegador por dentro, VPS na nuvem e o comando broto |
-| [0012](0012-equipe-cargos-e-governanca.md) | Equipe, cargos próprios e governança |
-| [0013](0013-cerebro-do-time.md) | Cérebro do time: notas com tipo, regras por empresa e leitura barata |
-| [0014](0014-autonomia-em-camadas.md) | Autonomia em camadas: modo, regras por categoria e teto |
-| [0015](0015-comunicacao-entre-agentes-e-memoria.md) | Pedidos entre agentes com ciclo de vida, resiliência e memória de conversa |
-| [0016](0016-escala-de-empresa-visibilidade-e-sso.md) | Escala de empresa: visibilidade por escopo e SSO por OIDC |
-| [0017](0017-caixa-de-entrada-lease-e-temporizadores.md) | Caixa de entrada por agente, lease entre servidores e temporizadores |
-| [0018](0018-contexto-modo-automatico-e-trabalho-longo.md) | Contexto barato, modo automático, trabalho longo e skills abertas |
-| [0019](0019-scim-saml-e-escopo-completo.md) | SCIM, SAML e escopo de visão em todo lugar |
-| [0020](0020-app-para-mac.md) | App para Mac: Electron em volta do servidor compilado |
-| [0021](0021-efeitos-avaliador-curadoria-e-traco.md) | Registro de efeitos, avaliador, curadoria da memória e traço das execuções |
-| [0022](0022-braco-direito.md) | O braço direito: o agente principal gere o time, com histórico e desfazer |
-| [0023](0023-gestao-de-pessoas-acessos-e-recursos.md) | Gestão de pessoas, acessos e recursos pelo braço direito |
-| [0024](0024-app-de-computador-modos-e-este-computador.md) | App de computador: onde o broto roda, e este computador para os agentes |
-| [0025](0025-conector-mcp-da-pessoa-e-ponte-do-claude-code.md) | Conector MCP da pessoa e ponte do Claude Code |
-| [0026](0026-identidade-visual-propria.md) | Identidade visual própria: papel quente, a pessoa em destaque, acento só para foco |
-| [0027](0027-ponte-mcp-e-conector-da-pessoa-detalhes.md) | Ponte MCP e conector da pessoa: limites, token e riscos (detalha o 0025) |
-| [0028](0028-varias-contas-de-ia-ordem-de-uso-e-failover.md) | Várias contas de IA: ordem de uso, failover e credenciais |
-| [0029](0029-contas-claude-distribuicao-fixar-e-limite.md) | Várias contas Claude: distribuição automática, conta fixa por agente e limite |
-| [0030](0030-limite-de-tentativas-e-cadastro-fechado.md) | Limite de tentativas e cadastro fechado |
-| [0031](0031-gravar-tarefa-e-habilidade-proposta.md) | Gravar uma tarefa e propor uma habilidade: só local, passos sem imagem, filtro de segredos |
-| [0032](0032-cartao-nativo-na-conversa.md) | Cartão nativo na Conversa: catálogo fechado, esquema no servidor e ação idempotente |
-| [0033](0033-memoria-com-busca-por-similaridade-local.md) | Memória com busca por similaridade local |
-| [0034](0034-modelo-de-preco-e-planos.md) | Modelo de preço e planos: núcleo local grátis, Pessoal e Equipe por workspace (rascunho) |
-| [0035](0035-entrar-neste-computador-sem-senha.md) | Entrar neste computador, sem senha: loopback, bilhete do app, 2FA pulado e uma pessoa só |
-| [0036](0036-broto-reage-por-temperamento-e-agendador.md) | O Broto reage por temperamento, com agendador único e prioridade |
-| [0037](0037-github-app-do-servidor-fluxo-manifest.md) | GitHub App do servidor: fluxo manifest, permissões mínimas, segredos no cofre e URL pública |
-| [0038](0038-cerebro-como-produto-separado.md) | Cérebro como produto separado e conectores de dados nele (proposto, adiado) |
-| [0039](0039-notch-do-mac-ajudante-swift.md) | Notch do Mac: ajudante nativo em Swift e job macos no lançamento |
-| [0040](0040-ponte-hospedada-para-o-celular.md) | Ponte hospedada: o celular alcança o broto do Mac sem instalar nada (proposto) |
-| [0041](0041-ferramentas-de-conectores-sob-demanda.md) | Ferramentas de conectores sob demanda: busca nossa, defer_loading no Anthropic e acesso igual |
-| [0042](0042-instalador-escuta-so-local-por-padrao.md) | Instalador escuta só em 127.0.0.1 por padrão, --inseguro e túnel SSH |
-| [0043](0043-assinatura-developer-id-e-notarizacao-do-mac.md) | App de Mac: Developer ID, notarização e conferência da assinatura na atualização (proposto, espera a conta da Apple) |
-| [0044](0044-conexoes-por-comando-so-neste-computador.md) | Conexões por comando local (stdio) só quando o servidor é deste computador, ou com `CONEXOES_STDIO` |
-| [0045](0045-notch-fonte-dos-dados-versao-do-pedido-e-travas.md) | Notch: de onde vêm os dados, decisão presa à versão do pedido, travas e bandeja (proposto) |
-| [0046](0046-sso-conta-ligada-e-dominio-provado.md) | SSO só entra em conta ligada a ele e em domínio provado por DNS (proposto) |
-| [0047](0047-confianca-em-ferramentas-de-apps-mcp.md) | Confiança em ferramentas de apps MCP: anotações não decidem e a definição fica presa por impressão (proposto) |
-| [0048](0048-preferencias-do-broto-no-servidor.md) | Preferências do Broto ficam no servidor, por pessoa (substituído pelo 0052) |
-| [0049](0049-conversa-rapida-no-notch.md) | Conversa rápida no notch: mensagens `falar` e `fala` na ponte e texto digitado só em memória, com regra de segredo nos dois lados (aceito) |
-| [0050](0050-retratos-da-pasta-do-agente.md) | Retratos da pasta do agente com um git sombra (proposto) |
-| [0051](0051-sse-retoma-de-onde-parou.md) | Tempo real que retoma de onde parou: SSE com id (proposto) |
-| [0052](0052-broto-segue-o-mascote-a-risca.md) | O Broto do app e do notch segue o broto-chat-mascot à risca: sem catálogo, preferências ou animação próprios (aceito) |
-| [0053](0053-varias-contas-claude-por-login.md) | Várias contas Claude por login do próprio `claude`, uma pasta por conta, e o motor alternando entre as contas no limite (aceito) |
-| [0054](0054-ferramentas-do-github-pelo-app.md) | Ferramentas do GitHub para os agentes pelo app do broto (token de instalação só para o MCP do GitHub) ou por token pessoal (aceito) |
-| [0055](0055-jira-e-confluence-por-token.md) | Jira e Confluence por token de API pessoal (Basic com e-mail) ou chave de conta de serviço, além do OAuth (aceito) |
-| [0056](0056-agentes-falam-e-perguntam.md) | Agentes falam em canais (com @ que acorda colegas, sem pingue-pongue) e com pessoas, e perguntam com opções (aceito) |
-| [0057](0057-integracoes-apps-de-fora.md) | Integrações: apps de fora escrevem nos canais escolhidos com o próprio token e chamam agentes com @ (aceito) |
-| [0058](0058-versao-nova-do-servidor.md) | Versão nova do servidor: aviso na tela, botão Atualizar e madrugada, com o root disparado só por um gatilho na pasta de dados (aceito) |
-| [0059](0059-maquina-do-time-e-ajuda-na-tela.md) | Máquina do time para todo agente (na VPS, "Este servidor" liga sozinho), o agente pede a mão da pessoa na tela, e só quem cuida do agente assume (aceito) |
-| [0060](0060-entregar-o-que-o-navegador-baixou.md) | O agente lista o que o navegador baixou e entrega na conversa (até 10 MB); o Chrome baixa direto na pasta dele (aceito) |
-| [0061](0061-leituras-de-apps-oficiais-e-aprovar-sempre.md) | Leituras de apps oficiais (catálogo, no endereço do fornecedor) não pedem ok; "aprovar sempre" resolve os pedidos iguais que esperam (aceito, muda a 0047) |
-| [0062](0062-git-com-o-github-do-time.md) | git e gh nos comandos do agente usam o GitHub ligado ao time (helper de credencial só para github.com), sem chave no cofre (aceito) |
-| [0063](0063-previa-de-links-nas-mensagens.md) | Prévia de links nas mensagens: o servidor lê o `<head>` com a proteção de rede dos agentes; cartão só de texto, sem imagem (aceito) |
-| [0064](0064-cartao-de-opcoes.md) | Cartão de opções no fim da resposta: um toque responde, uma vez só, e a escolha vira mensagem da pessoa (aceito) |
-| [0065](0065-o-agente-diz-o-que-vai-fazer.md) | O agente diz numa linha o que vai fazer antes de trabalho demorado (`avisar_agora`), uma vez por tarefa, sem @ nem segredo (aceito) |
-| [0066](0066-cor-do-workspace.md) | A cor do workspace vira o acento da interface, ajustada por tema para passar 4,5:1 (aceito) |
-| [0067](0067-busca-nas-mensagens.md) | Busca nas mensagens do workspace no ⌘K: índice FTS5, só o que a pessoa vê, filtros `de:` e `em:` (aceito) |
-| [0068](0068-anexos-nas-mensagens.md) | Anexos nas mensagens: o arquivo sobe cru, vai na mensagem pelo id e chega à pasta do agente em `recebidos/`; `ver_imagem` (aceito) |
-| [0069](0069-rotina-ao-conectar-um-app.md) | Uma rotina sugerida ao conectar um app: fixa por app, com quem tem acesso, na conversa de quem criou, roda a primeira vez na hora (aceito) |
-| [0070](0070-fundo-das-conversas.md) | Fundo das conversas: escolha de cada pessoa neste navegador, para todas ou por conversa, na cor da conversa (aceito) |
-| [0071](0071-conversas-pelo-telegram.md) | Conversas pelo Telegram: um bot por workspace lido por long polling, cada pessoa liga o chat por link, tudo pelas rotas do app com um token pessoal revogável (aceito) |
-| [0072](0072-assinatura-do-sha256sums.md) | O SHA256SUMS de cada lançamento é assinado com minisign e a chave pública fica no código; verificação pronta, ligação ao atualizador depois da chave do Enrick (proposto) |
-| [0073](0073-web-push-sem-dependencia.md) | Avisos no celular por Web Push direto do servidor, com `node:crypto`, chaves VAPID cifradas, endereço só de serviço de push conhecido e a mesma regra do e-mail (aceito) |
-| [0074](0074-busca-na-web-e-imagens-da-web.md) | Busca na web (Brave, SearXNG ou DuckDuckGo sem chave) e imagens da web na resposta, copiadas e entregues (aceito) |
-| [0077](0077-mensagens-de-voz.md) | Mensagens de voz: o áudio vai como anexo e o texto da mensagem é a transcrição (formato OpenAI: OpenAI, Groq ou Whisper do time) (aceito) |
-| [0078](0078-enquetes.md) | Enquetes do agente: cada pessoa da conversa vota, fecha no prazo ou quando todos votaram, e o resultado volta ao agente (aceito) |
-| [0079](0079-troca-do-segredo-mestre.md) | Troca do BROTO_SECRET num comando: cópia antes, recifra cofre, segredos e 2FA, confere e só então guarda o novo; nunca imprime segredo (aceito) |
-| [0080](0080-processos-em-segundo-plano-e-vigias.md) | Processos em segundo plano (na máquina ou na pasta do servidor) e vigias que acordam o agente na conversa quando o processo termina (aceito) |
-| [0081](0081-voltar-quando-pagina-ou-link.md) | Voltar quando: vigia de página (texto aparece, some ou a página muda) e link de retorno que acorda o agente com o que chegou (aceito) |
-| [0082](0082-computador-linux-de-trabalho.md) | O computador do agente é um Linux de trabalho: Node, pnpm, Python e compiladores na imagem e na VPS, npm -g na pasta do agente, e o prompt diz o que a máquina tem (aceito) |
-| [0083](0083-arquivos-na-maquina-e-pasta-compartilhada.md) | As ferramentas de arquivo trabalham na máquina do agente (anexos e entregas vão e voltam), e uma pasta compartilhada por computador ou por time (aceito) |
-| [0084](0084-trabalho-em-segundo-plano.md) | Trabalho em segundo plano do próprio agente: não segura as mensagens novas, vai até 40 voltas e o relatório chega na conversa; até 3 por agente (aceito) |
-| [0085](0085-comandos-do-claude-code-pelo-broto.md) | Os comandos do Claude Code passam pelo broto: o terminal dele fica desligado, rodar_comando vai pela ponte (GitHub do time, máquina, pedidos de ok), e com máquina os arquivos também (aceito) |
-| [0086](0086-caixa-de-entrada-propria.md) | Caixa de entrada própria: o que espera você em cima com a ação ali mesmo (ok, pergunta, enquete, revisão), menções, diretas e threads por dia; o agente mostra os pedidos dele de qualquer lugar (aceito) |
-| [0087](0087-contrato-do-projeto-e-confianca-para-muitos-agentes.md) | Contrato do projeto (broto.json): portões, regras com catraca, mapa, provas e nível de confiança; toda correção a um agente vira checagem, e o mesmo formato serve aos projetos dos clientes (aceito) |
-| [0088](0088-mapa-de-funcoes-e-provas.md) | Mapa de funções do app e `bun run prova`: prints claro e escuro, computador e celular, com os erros do console; explorador toda noite e regra contra seletor instável (aceito) |
-| [0089](0089-laco-de-alta-confianca.md) | Laço de alta confiança: verificar_projeto confere o broto.json na pasta do agente, e o PR (gh ou app do GitHub) só sai com o contrato passando no commit; 3 tentativas e chama a pessoa (aceito) |
-| [0090](0090-provas-na-tarefa.md) | Provas na tarefa: prints, vídeo, diagrama de estados e saída dos testes com anexar_prova; o contrato que passou vira prova, e a revisão na caixa diz quantas provas há (aceito) |
-| [0091](0091-correcao-vira-regra.md) | Correção vira regra: adicionar_regra grava a regra no broto.json com a catraca dos casos de hoje, e o botão "Virar regra do projeto" na mensagem da pessoa pede isso ao agente (aceito) |
-| [0092](0092-niveis-de-confianca.md) | Níveis de confiança por projeto (0 a 3) lidos do ramo principal; juntar sozinho só com portões, provas e o laço provado em 30 dias (entregas, reversões, verificações) (aceito) |
-| [0093](0093-escala-para-50-agentes.md) | Escala para 50 agentes: capacidade pela memória (ou EXECUCOES_SIMULTANEAS), fila com prioridade, uma cópia por trabalho com git worktree e o painel de operação (aceito) |
-| [0094](0094-explorador-de-versao.md) | Explorador de versão: o mesmo explorador (prints e cliques, sem o que apaga ou paga) no bun run prova e no explorar_app dos clientes; modelos Dev e QA já trazem o laço (aceito) |
-| [0095](0095-fluxos-entre-pessoas-e-agentes.md) | Fluxos entre pessoas e agentes: a resposta com @ acorda o colega, cadeia de até 6 agentes, canal sem @ responde quem está na conversa, status repetido não sai, promessa vira retorno, chamar_agente num canal e aprovar o resto do trabalho (aceito) |
-| [0096](0096-cofre-na-tela-e-ponte-que-espera.md) | Cofre na tela e uma ponte que espera: cofre_digitar com o cofre em leitura e direto no campo da página, a ponte do MCP responde em fluxo com ping, e a decisão que chega depois acorda o agente (aceito) |
-| [0097](0097-area-de-trabalho-de-verdade.md) | Um computador com área de trabalho de verdade (barra, doca, arquivos, terminal e navegador, peça por peça sob um D-Bus próprio) e a miniatura leve que não pisca nem liga a tela (aceito) |
-| [0098](0098-cofre-preso-ao-site-e-valor-que-nao-volta.md) | Login do cofre preso ao site e valor que não volta: só vale na página do site do item, valores usados mascarados em páginas e erros, foto retida quando a página os mostra, erros da ponte com mensagem fixa (aceito) |
-| [0099](0099-trazer-e-levar-o-time.md) | Trazer e levar o time: formato aberto broto.time, leitura do pacote de outros gerenciadores (menções por nome, agenda em cron), prévia e importação idempotente com a origem guardada, rotinas desligadas, segredos ocultos e o time exportado num arquivo (aceito) |
-| [0100](0100-limite-da-conta-e-ferramentas-a-vista.md) | Limite da conta reconhecido (429 e limite semanal viram limite esgotado, com a hora de volta), ferramentas do broto sempre à vista no Claude Code, texto do computador conforme o sistema e o motivo da falha no relatório de erros do dono (aceito) |
-| [0101](0101-habilidades-por-link-do-github.md) | Habilidades por link do GitHub: repositório, pasta ou SKILL.md, prévia com o que já existe e o que falhou, escolha do que importar, e o servidor falando só com o GitHub (aceito) |
-| [0102](0102-reacoes-nas-mensagens.md) | Reações nas mensagens: oito emojis para pessoas e agentes, tabela própria, ferramenta reagir e silêncio só quando o agente de fato reagiu (aceito) |
-| [0103](0103-arquivo-binario-nunca-vira-texto.md) | Arquivo binário nunca vira texto: resumo só de texto, tipo pela extensão e binário na dúvida, nome com extensão no download, vídeo tocando na conversa (aceito) |
-| [0104](0104-banco-postgres-so-leitura.md) | Banco Postgres só de leitura: endereço no cofre, ferramenta banco_consultar, uma instrução de leitura, transação READ ONLY com tempo limite e até 200 linhas (aceito) |
-| [0105](0105-notch-vivo-movimento-e-estilo.md) | Notch vivo: duas molas, conteúdo que entra e sai em camadas, Brotos como atores que deslizam entre as vistas, orelhas, véus, halo, fio do passo, aviso com tempo, gestos, preferências do Broto e chapéu da época (aceito) |
-| [0106](0106-token-de-gatilho-so-como-hash.md) | Token de gatilho das rotinas só como hash: SHA-256 no banco, URL mostrada uma vez, nova URL invalida a antiga e tokens antigos viram hash sem quebrar as URLs já configuradas |
-| [0107](0107-rotina-por-evento-do-github.md) | Rotina por evento do GitHub: PR, issue, comentário, revisão e push; webhook do app no servidor público e leitura dos eventos a cada minuto em qualquer servidor, com a mesma chave para não rodar duas vezes (aceito) |
-| [0108](0108-trazer-agentes-do-claude-code.md) | Trazer agentes do Claude Code: .claude/agents, skills, comandos de barra e o CLAUDE.md viram um pacote de time, por link do GitHub ou pela pasta do projeto, com a prévia de sempre (aceito) |
-| [0109](0109-exportar-conversa-em-markdown.md) | Exportar a conversa em Markdown: botão na conversa e na thread, autor, hora no fuso do workspace e o que veio junto em citação, com a visibilidade da conversa (aceito) |
-| [0110](0110-mensagem-agendada.md) | Mensagem agendada: enviar depois pelo campo de mensagem, no horário sai como a pessoa e com as permissões de agora, uma vez só, e falha com motivo (aceito) |
-| [0111](0111-laco-do-projeto-a-vista.md) | Laço do projeto à vista: no painel de operação, entregas por semana, reversões, verificações, regras e o que falta para os agentes juntarem sozinhos, lidos do GitHub do time só para projetos já verificados (aceito) |
-| [0112](0112-app-de-celular-nativo.md) | App de celular nativo: Expo em apps/mobile, entrada pelo QR com sessão no cofre do aparelho e no cabeçalho, avisos ao vivo pelo mesmo fluxo da web (aceito) |
-| [0113](0113-caixa-e-avisos-no-app-de-celular.md) | Caixa e avisos no app de celular: aprovar e recusar na lista, segurar para o que não volta, token do Expo guardado com as inscrições e envio pelo serviço do Expo com a regra do Web Push (aceito) |
-| [0114](0114-design-nativo-do-app-de-celular.md) | Design nativo do app de celular: kit próprio com a escala de texto e o ritmo do sistema, título grande por aba, listas de mensagem e agrupadas, bolhas que se juntam, vermelho para não lida e âmbar para o que espera você (aceito) |
-| [0115](0115-app-de-celular-minimalista.md) | App de celular minimalista: sem abas, início com o título grande, os agentes em cima e a busca no pé, gaveta para as páginas, folhas para Ajustes, perfil e tarefa, vidro e movimento curto em tudo (aceito) |
-| [0116](0116-broto-do-desktop-no-celular.md) | O Broto do desktop no celular: motor do mascote copiado em packages/mascote, comportamento da web compartilhado, desenho em react-native-svg com chapéu, reações, toque e carinho (aceito) |
-| [0117](0117-passo-a-passo-da-vps.md) | Passo a passo da VPS: as boas-vindas perguntam como o time chega ao broto (domínio, Tailscale ou túnel) e montam o comando; o celular explica por que um link não serve (aceito) |
-| [0118](0118-brotos-vivos-com-orcamento.md) | Brotos vivos com orçamento: camada própria para cada Broto e no máximo 6 se mexendo ao mesmo tempo, primeiro o tocado, o que reage e o de quem trabalha (aceito) |
-| [0119](0119-maquina-confere-antes-de-reconectar.md) | A máquina confere a conexão com ping antes de reconectar quando o relógio pula: sem sono de verdade, a conexão e os comandos dos agentes ficam (aceito) |
-| [0120](0120-tarefa-espera-o-segundo-plano.md) | A tarefa espera o próprio trabalho em segundo plano: o trabalho leva o tarefaId e a tarefa não gasta voltas nem cai em revisão enquanto ele roda (aceito) |
-| [0121](0121-inicio-mostra-o-que-pede-voce.md) | O Início mostra o que pede você antes do trabalho em andamento: 3 trabalhos à vista e só a pergunta mais nova de cada agente por conversa (aceito) |
-| [0122](0122-segundo-plano-ate-tres-horas.md) | Trabalho em segundo plano pode levar até 3 horas por sessão do provedor; na conversa, o limite de sempre (aceito) |
-| [0123](0123-notch-so-do-braco-direito.md) | O notch do Mac é só do braço direito: um Broto, o "pede você" respondido ali (aprovação, pergunta, abrir), aviso só dele abaixo da câmera e conversa rápida (aceito) |
-| [0124](0124-notch-no-windows.md) | O notch no Windows é uma janela do app com a mesma página do Mac: ilha flutuante no topo, sem faixa do notch, ajudante dentro do app falando a mesma ponte (aceito) |
-| [0125](0125-icone-do-app-broto-espiando.md) | O ícone dos apps é o Broto espiando (Mac, Windows, Linux, iOS e Android); o Broto inteiro vira o logo do produto e a abertura do celular (aceito) |
-| [0126](0126-notch-abre-com-pausa-e-segue-o-workspace.md) | O notch abre com uma pausa e só o texto escrito o segura aberto; mostra o workspace aberto no app; a falha da resposta chega na hora; aparece em todas as telas por padrão, com escolha de telas nos ajustes (aceito) |
-| [0127](0127-logo-com-nome.md) | O logo com o nome é o Broto espiando ao lado de "broto.chat" em Inter, com o ponto em forma de Broto em ouro; versões para fundo escuro e claro, no README conforme o tema (aceito) |
-| [0128](0128-conectores-robustos.md) | Conectores robustos: várias contas do mesmo app, reconectar sem perder acessos, cabeçalhos extras com valor só no cofre, entrada automática, opções avançadas no catálogo e Datadog (aceito) |
-| [0129](0129-instaladores.md) | Instaladores: .dmg no Mac, -setup.exe (NSIS, só para a pessoa) no Windows e .deb no Linux; notas do lançamento com os passos; a atualização segue pelos .zip (aceito) |
-| [0130](0130-notch-desenhado-em-tela-sem-notch.md) | Em tela sem notch (Mac sem notch e monitor externo), o Mac desenha um notch da altura da barra de menu, no mesmo jeito do notch de verdade; a pílula sai do Mac (aceito) |
-| [0131](0131-icones-lisos-de-perfil-e-workspace.md) | Ícones lisos: a pessoa escolhe forma e cor (padrão, o Broto dourado) e o workspace tem logo ou um símbolo sorteado, nunca o Broto (aceito) |
-| [0132](0132-campo-de-pedir-fixo-no-notch.md) | O campo de pedir à Seiva fica sempre embaixo do notch aberto, nas duas abas; o aberto tem uma altura só (aceito) |
-| [0133](0133-notch-esquece-a-conversa-ao-trocar-de-braco.md) | O app manda `esquecer` ao notch quando o braço direito muda (de workspace ou de agente): a conversa na tela some, mesmo com nomes iguais (aceito) |
-| [0134](0134-ditado-e-motor-de-voz.md) | Ditado no campo, em qualquer conversa, e motor de voz por workspace: Parakeet ou Whisper neste servidor (sherpa-onnx baixado com hash fixo), conta de IA existente ou chave nova (aceito) |
-| [0135](0135-agentes-que-nao-travam.md) | Agentes que não travam: dev e QA nascem com terminal, GitHub pelo git e gh, instalar sem pedir, pedido de ok único, ajuda na tela que não expira, tarefa que não reabre em laço, hora no fuso, entregas que chegam e limite que retoma sozinho (aceito) |
-| [0136](0136-time-sem-atrito-na-mesma-maquina.md) | Time sem atrito na mesma máquina: duas vagas por máquina para o que pesa, disco conferido, pipefail, espera em vez de falha (conta, máquina e segundo plano), um incidente só, git stash barrado e número de ADR reservado (aceito) |
-| [0137](0137-ditado-ao-vivo.md) | Ditado ao vivo: o navegador corta a fala nas pausas e cada trecho vira texto no campo enquanto se fala; provisório a cada segundo só com o modelo no próprio servidor (aceito) |
-| [0138](0138-reunioes-transcritas.md) | Reuniões transcritas: o app ouve o microfone e o som da chamada sem robô, cada lado vira trechos de texto ao vivo, o eco é descartado; a página é uma folha com a transcrição numa pílula, e no fim as notas da IA (por modelo, com o que é da pessoa em destaque e a fala de origem) e uma barra de perguntas (aceito) |
-| [0139](0139-agenda-do-google-nas-reunioes.md) | As Reuniões seguem o Google Agenda de cada pessoa (OAuth com PKCE, só leitura, chave cifrada por pessoa) e avisam na hora, com o gravar a um toque e o evento ligado à reunião (aceito) |
-| [0140](0140-reunioes-no-notch.md) | As reuniões no notch: gravando (ponto, ondas, tempo e últimas falas), convite da agenda e da chamada identificada pelo microfone em uso, gravar e terminar com um toque e notas prontas; a página grava, o notch só mostra (aceito) |
-| [0141](0141-configuracoes-sem-armadilhas.md) | Configurações sem armadilhas: a regra de leitura dos apps igual na tela e no motor, conexão nova segura por padrão, cofre vazio é ninguém, cópia e disco do servidor pela tela, permissões de verdade em cada controle (aceito) |
-| [0142](0142-configuracoes-organizadas.md) | Configurações por dono (você, workspace, agentes), com Visão geral e passos para ficar pronto, busca por ajuste, desfazer em cada mudança, o braço direito escolhido pela tela e confirmação que diz o que se perde (aceito) |
-| [0143](0143-onde-o-broto-roda.md) | Onde o broto roda: uma página para servidor, este computador, máquinas e celular; preço na VPS nova, máquina que não conecta vira erro e o app pergunta em vez de fechar quando o servidor local falha (aceito) |
-| [0144](0144-o-que-os-agentes-fizeram-em-cada-app.md) | O que os agentes fizeram em cada app: cada chamada anotada (quem, quando, se deu certo, quanto levou, 90 dias), o último uso e as falhas da semana na lista, e o registro com filtro no detalhe (aceito) |
-| [0145](0145-time-que-se-entende.md) | Time que se entende: o agente lê o quadro de tarefas (com a regra de setor das notas), status sem novidade sai uma vez só, regras do PR no CI e navegador sem janela na máquina sem área de trabalho (aceito) |
-| [0146](0146-seguranca-do-repositorio.md) | Segurança do repositório: main só por PR com CI verde, tag e release de versão imutáveis, pipeline de lançamento com actions conhecidas presas por SHA, permissão mínima e atestado de procedência (aceito) |
-| [0148](0148-trava-de-disco.md) | Trava de disco: abaixo de 2 GB livres o broto para os agentes de propósito (o que roda volta à fila), recusa o que grava com 507 e mostra uma tela de disco cheio; volta sozinho com 3 GB (aceito) |
-| [0149](0149-som-do-sistema-pelo-ajudante-do-mac.md) | O som do sistema das reuniões pelo ajudante do Mac (broto-som): tap privada do CoreAudio que se refaz sozinha quando a saída, o formato ou o áudio do Mac mudam, e quando para com algum app tocando; buraco vira silêncio; permissão "Áudio do sistema" em Este computador; sem eco no mic com fone (aceito) |
-| [0150](0150-time-mais-robusto.md) | Time mais robusto: a PM move o quadro com mover_tarefa, conta reconectando espera em vez de falhar, chamado na mensagem vale sobre o modo "sempre" e queda do motor só avisa quem pediu, uma vez (aceito) |
+| [0003](0003-licenca-e-cla.md) | AGPL-3.0 with a contribution agreement |
+| [0004](0004-local-primeiro-sqlite.md) | Local first: SQLite instead of Postgres |
+| [0005](0005-motor-de-agentes.md) | Agent engine: runs, tools, approvals and routines |
+| [0006](0006-memoria-habilidades-gatilhos.md) | Memory, skills, fallback brain and webhook triggers |
+| [0007](0007-apps-por-mcp.md) | App connections through MCP |
+| [0008](0008-wiki-caixa-e-broto-vivo.md) | Team wiki, inbox and the Broto with personality |
+| [0009](0009-molde-do-gerenciador-local.md) | The interface in the Local Manager mold (superseded by 0026) |
+| [0010](0010-maquinas-cofre-e-onde-roda.md) | Agent machines, vault and where broto.chat runs |
+| [0011](0011-segredo-na-conversa-navegador-nuvem-e-cli.md) | Secrets asked in the conversation, browser from the inside, cloud VPS and the broto command |
+| [0012](0012-equipe-cargos-e-governanca.md) | Team, custom roles and governance |
+| [0013](0013-cerebro-do-time.md) | Team brain: typed notes, per-company rules and cheap reading |
+| [0014](0014-autonomia-em-camadas.md) | Layered autonomy: mode, rules per category and ceiling |
+| [0015](0015-comunicacao-entre-agentes-e-memoria.md) | Requests between agents with a lifecycle, resilience and conversation memory |
+| [0016](0016-escala-de-empresa-visibilidade-e-sso.md) | Company scale: visibility by scope and SSO through OIDC |
+| [0017](0017-caixa-de-entrada-lease-e-temporizadores.md) | Inbox per agent, lease between servers and timers |
+| [0018](0018-contexto-modo-automatico-e-trabalho-longo.md) | Cheap context, auto mode, long work and open skills |
+| [0019](0019-scim-saml-e-escopo-completo.md) | SCIM, SAML and view scope everywhere |
+| [0020](0020-app-para-mac.md) | Mac app: Electron around the compiled server |
+| [0021](0021-efeitos-avaliador-curadoria-e-traco.md) | Effects log, evaluator, memory curation and run trace |
+| [0022](0022-braco-direito.md) | The right hand: the main agent runs the team, with history and undo |
+| [0023](0023-gestao-de-pessoas-acessos-e-recursos.md) | Management of people, access and resources by the right hand |
+| [0024](0024-app-de-computador-modos-e-este-computador.md) | Desktop app: where broto runs, and this computer for the agents |
+| [0025](0025-conector-mcp-da-pessoa-e-ponte-do-claude-code.md) | Person's MCP connector and Claude Code bridge |
+| [0026](0026-identidade-visual-propria.md) | Own visual identity |
+| [0027](0027-ponte-mcp-e-conector-da-pessoa-detalhes.md) | MCP bridge and person's connector: limits, token and risks |
+| [0028](0028-varias-contas-de-ia-ordem-de-uso-e-failover.md) | Multiple AI accounts: order of use, failover and credentials |
+| [0029](0029-contas-claude-distribuicao-fixar-e-limite.md) | Multiple Claude accounts: automatic distribution, pinned account per agent and limit |
+| [0030](0030-limite-de-tentativas-e-cadastro-fechado.md) | Attempt limit and closed sign-up |
+| [0031](0031-gravar-tarefa-e-habilidade-proposta.md) | Record a task and propose a skill ("Teach Seiva by doing") |
+| [0032](0032-cartao-nativo-na-conversa.md) | Native card in the Conversation: closed catalog, schema on the server and idempotent action |
+| [0033](0033-memoria-com-busca-por-similaridade-local.md) | Memory with local similarity search |
+| [0034](0034-modelo-de-preco-e-planos.md) | Pricing model and plans |
+| [0035](0035-entrar-neste-computador-sem-senha.md) | Sign in on this computer, without a password |
+| [0036](0036-broto-reage-por-temperamento-e-agendador.md) | Broto reacts by temperament, with a single scheduler and priority |
+| [0037](0037-github-app-do-servidor-fluxo-manifest.md) | Server GitHub App: manifest flow, minimum permissions and secrets in the vault |
+| [0038](0038-cerebro-como-produto-separado.md) | Brain as a separate product and data connectors in it |
+| [0039](0039-notch-do-mac-ajudante-swift.md) | Mac notch: native Swift helper and macos job on release |
+| [0040](0040-ponte-hospedada-para-o-celular.md) | Hosted bridge: the phone reaches the Mac's Broto without installing anything |
+| [0041](0041-ferramentas-de-conectores-sob-demanda.md) | On-demand connector tools |
+| [0042](0042-instalador-escuta-so-local-por-padrao.md) | Installer listens only on 127.0.0.1 by default |
+| [0043](0043-assinatura-developer-id-e-notarizacao-do-mac.md) | Mac app: Developer ID, notarization and signature check on update |
+| [0044](0044-conexoes-por-comando-so-neste-computador.md) | Local command connections only when the server is this computer |
+| [0045](0045-notch-fonte-dos-dados-versao-do-pedido-e-travas.md) | Notch: where the data comes from, decision tied to the request version, locks and tray |
+| [0046](0046-sso-conta-ligada-e-dominio-provado.md) | SSO only signs in to a linked account and a proven domain |
+| [0047](0047-confianca-em-ferramentas-de-apps-mcp.md) | Trust in MCP app tools: annotations decide nothing and the definition is pinned by fingerprint |
+| [0048](0048-preferencias-do-broto-no-servidor.md) | Broto preferences live on the server, per person (superseded by 0052) |
+| [0049](0049-conversa-rapida-no-notch.md) | Quick chat in the notch: two new bridge messages and typed text that never becomes a secret |
+| [0050](0050-retratos-da-pasta-do-agente.md) | Agent folder snapshots with a shadow git |
+| [0051](0051-sse-retoma-de-onde-parou.md) | Real time that resumes where it left off: SSE with id (proposed) |
+| [0052](0052-broto-segue-o-mascote-a-risca.md) | The Broto in the app and the notch follows broto-chat-mascot to the letter: no catalog, preferences or animation of its own (accepted) |
+| [0053](0053-varias-contas-claude-por-login.md) | Several Claude accounts through the login of `claude` itself, one folder per account, with the engine switching accounts at the limit (accepted) |
+| [0054](0054-ferramentas-do-github-pelo-app.md) | GitHub tools for agents through the Broto app (installation token only for the GitHub MCP) or through a personal token (accepted) |
+| [0055](0055-jira-e-confluence-por-token.md) | Jira and Confluence through a personal API token (Basic with email) or a service account key, besides OAuth (accepted) |
+| [0056](0056-agentes-falam-e-perguntam.md) | Agents talk in channels (with @ that wakes colleagues, no ping-pong) and with people, and ask with options (accepted) |
+| [0057](0057-integracoes-apps-de-fora.md) | Integrations: outside apps write to the chosen channels with their own token and call agents with @ (accepted) |
+| [0058](0058-versao-nova-do-servidor.md) | New server version: notice on screen, Update button and overnight, with root triggered only by a trigger in the data folder (accepted) |
+| [0059](0059-maquina-do-time-e-ajuda-na-tela.md) | Team machine for every agent (on the VPS, "This server" turns on by itself), the agent asks for the person's hand on screen, and only whoever looks after the agent takes over (accepted) |
+| [0060](0060-entregar-o-que-o-navegador-baixou.md) | The agent lists what the browser downloaded and delivers it in the conversation (up to 10 MB); Chrome downloads straight into its folder (accepted) |
+| [0061](0061-leituras-de-apps-oficiais-e-aprovar-sempre.md) | Reads from official apps (catalog, at the vendor's address) need no approval; "always approve" resolves the identical requests that are waiting (accepted, changes 0047) |
+| [0062](0062-git-com-o-github-do-time.md) | git and gh in agent commands use the GitHub linked to the team (credential helper only for github.com), with no key in the vault (accepted) |
+| [0063](0063-previa-de-links-nas-mensagens.md) | Link preview in messages: the server reads the `<head>` with the agents' network protection; text-only card, no image (accepted) |
+| [0064](0064-cartao-de-opcoes.md) | Options card at the end of the reply: one tap answers, only once, and the choice becomes a message from the person (accepted) |
+| [0065](0065-o-agente-diz-o-que-vai-fazer.md) | The agent says in one line what it will do before long work (`avisar_agora`), once per task, with no @ and no secret (accepted) |
+| [0066](0066-cor-do-workspace.md) | The workspace color becomes the interface accent, adjusted per theme to pass 4.5:1 (accepted) |
+| [0067](0067-busca-nas-mensagens.md) | Workspace message search in ⌘K: FTS5 index, only what the person can see, `de:` and `em:` filters (accepted) |
+| [0068](0068-anexos-nas-mensagens.md) | Attachments in messages: the file uploads raw, goes in the message by id and reaches the agent's folder in `recebidos/`; `ver_imagem` (accepted) |
+| [0069](0069-rotina-ao-conectar-um-app.md) | A suggested routine when connecting an app: fixed per app, with whoever has access, in the creator's conversation, runs the first time right away (accepted) |
+| [0070](0070-fundo-das-conversas.md) | Conversation background: each person's choice in this browser, for all conversations or per conversation, in the conversation's color (accepted) |
+| [0071](0071-conversas-pelo-telegram.md) | Conversations through Telegram: one bot per workspace read by long polling, each person links the chat by link, all through the app's routes with a revocable personal token (accepted) |
+| [0072](0072-assinatura-do-sha256sums.md) | Each release's SHA256SUMS is signed with minisign and the public key lives in the code; verification ready, hookup to the updater after Enrick's key (proposed) |
+| [0073](0073-web-push-sem-dependencia.md) | Phone notifications by Web Push straight from the server, with `node:crypto`, encrypted VAPID keys, only known push service addresses and the same rule as email (accepted) |
+| [0074](0074-busca-na-web-e-imagens-da-web.md) | Web search (Brave, SearXNG or DuckDuckGo without a key) and web images in the reply, copied and delivered (accepted) |
+| [0077](0077-mensagens-de-voz.md) | Voice messages: the audio goes as an attachment and the message text is the transcription (OpenAI format: OpenAI, Groq or the team's Whisper) (accepted) |
+| [0078](0078-enquetes.md) | Agent polls: each person in the conversation votes, closes at the deadline or when everyone voted, and the result goes back to the agent (accepted) |
+| [0079](0079-troca-do-segredo-mestre.md) | Rotating BROTO_SECRET in one command: backup first, re-encrypts vault, secrets and 2FA, checks and only then saves the new one; never prints a secret (accepted) |
+| [0080](0080-processos-em-segundo-plano-e-vigias.md) | Background processes (on the machine or in the server folder) and watchers that wake the agent in the conversation when the process ends (accepted) |
+| [0081](0081-voltar-quando-pagina-ou-link.md) | Come back when: page watcher (text appears, disappears or the page changes) and return link that wakes the agent with what arrived (accepted) |
+| [0082](0082-computador-linux-de-trabalho.md) | The agent's computer is a working Linux: Node, pnpm, Python and compilers in the image and on the VPS, npm -g in the agent's folder, and the prompt says what the machine has (accepted) |
+| [0083](0083-arquivos-na-maquina-e-pasta-compartilhada.md) | File tools work on the agent's machine (attachments and deliveries go back and forth), and a folder shared per computer or per team (accepted) |
+| [0084](0084-trabalho-em-segundo-plano.md) | The agent's own background work: does not hold up new messages, runs up to 40 turns and the report arrives in the conversation; up to 3 per agent (accepted) |
+| [0085](0085-comandos-do-claude-code-pelo-broto.md) | Claude Code commands go through Broto: its terminal is off, rodar_comando goes through the bridge (team GitHub, machine, approval requests), and with a machine the files too (accepted) |
+| [0086](0086-caixa-de-entrada-propria.md) | Own inbox: what waits for you on top with the action right there (approval, question, poll, review), mentions, directs and threads per day; the agent shows its requests from anywhere (accepted) |
+| [0087](0087-contrato-do-projeto-e-confianca-para-muitos-agentes.md) | Project contract (broto.json): gates, rules with ratchet, map, proofs and trust level; every correction to an agent becomes a check, and the same format serves clients' projects (accepted) |
+| [0088](0088-mapa-de-funcoes-e-provas.md) | App function map and `bun run prova`: light and dark screenshots, desktop and phone, with console errors; nightly explorer and a rule against unstable selectors (accepted) |
+| [0089](0089-laco-de-alta-confianca.md) | High-trust loop: verificar_projeto checks broto.json in the agent's folder, and the PR (gh or GitHub app) only goes out with the contract passing on the commit; 3 attempts then calls the person (accepted) |
+| [0090](0090-provas-na-tarefa.md) | Proofs in the task: screenshots, video, state diagram and test output with anexar_prova; the passing contract becomes a proof, and the inbox review says how many proofs there are (accepted) |
+| [0091](0091-correcao-vira-regra.md) | Correction becomes a rule: adicionar_regra writes the rule to broto.json with the ratchet of today's cases, and the "Make it a project rule" button on the person's message asks the agent for it (accepted) |
+| [0092](0092-niveis-de-confianca.md) | Trust levels per project (0 to 3) read from the main branch; merging alone only with gates, proofs and the loop proven over 30 days (deliveries, reverts, checks) (accepted) |
+| [0093](0093-escala-para-50-agentes.md) | Scale to 50 agents: capacity by memory (or EXECUCOES_SIMULTANEAS), priority queue, one copy per job with git worktree and the operations panel (accepted) |
+| [0094](0094-explorador-de-versao.md) | Version explorer: the same explorer (screenshots and clicks, without what deletes or pays) in bun run prova and in clients' explorar_app; Dev and QA templates already bring the loop (accepted) |
+| [0095](0095-fluxos-entre-pessoas-e-agentes.md) | Flows between people and agents: the reply with @ wakes the colleague, chain of up to 6 agents, a channel without @ is answered by whoever is in the conversation, repeated status does not go out, a promise becomes a return, chamar_agente in a channel and approving the rest of the work (accepted) |
+| [0096](0096-cofre-na-tela-e-ponte-que-espera.md) | Vault on screen and a bridge that waits: cofre_digitar with the vault read-only and straight into the page field, the MCP bridge answers as a stream with ping, and the decision that arrives later wakes the agent (accepted) |
+| [0097](0097-area-de-trabalho-de-verdade.md) | A computer with a real desktop (bar, dock, files, terminal and browser, piece by piece under its own D-Bus) and the light thumbnail that neither flickers nor turns the screen on (accepted) |
+| [0098](0098-cofre-preso-ao-site-e-valor-que-nao-volta.md) | Vault login tied to the site and a value that does not come back: only valid on the item's site page, used values masked in pages and errors, photo withheld when the page shows them, bridge errors with a fixed message (accepted) |
+| [0099](0099-trazer-e-levar-o-time.md) | Bring and take the team: open broto.time format, reading the package of other managers (mentions by name, schedule in cron), idempotent preview and import with the origin kept, routines off, secrets hidden and the team exported to a file (accepted) |
+| [0100](0100-limite-da-conta-e-ferramentas-a-vista.md) | Account limit recognized (429 and weekly limit become exhausted limit, with the return time), broto tools always in sight in Claude Code, computer text according to the system and the failure reason in the owner's error report (accepted) |
+| [0101](0101-habilidades-por-link-do-github.md) | Skills by GitHub link: repository, folder or SKILL.md, preview showing what already exists and what failed, choice of what to import, and the server talking only to GitHub (accepted) |
+| [0102](0102-reacoes-nas-mensagens.md) | Reactions on messages: eight emojis for people and agents, its own table, the reagir tool, and silence only when the agent actually reacted (accepted) |
+| [0103](0103-arquivo-binario-nunca-vira-texto.md) | A binary file never becomes text: text-only summary, type by extension and binary when in doubt, file name with extension on download, video playing in the conversation (accepted) |
+| [0104](0104-banco-postgres-so-leitura.md) | Read-only Postgres database: address in the vault, banco_consultar tool, a single read statement, READ ONLY transaction with a timeout and up to 200 rows (accepted) |
+| [0105](0105-notch-vivo-movimento-e-estilo.md) | Living notch: two springs, content entering and leaving in layers, Brotos as actors sliding between views, ears, veils, halo, step thread, timed notice, gestures, Broto preferences and the hat of the season (accepted) |
+| [0106](0106-token-de-gatilho-so-como-hash.md) | Routine trigger token only as a hash: SHA-256 in the database, URL shown once, a new URL invalidates the old one, and old tokens become hashes without breaking URLs already configured |
+| [0107](0107-rotina-por-evento-do-github.md) | Routine by GitHub event: PR, issue, comment, review and push; app webhook on the public server and event polling every minute on any server, with the same key so it never runs twice (accepted) |
+| [0108](0108-trazer-agentes-do-claude-code.md) | Bring in Claude Code agents: .claude/agents, skills, slash commands and CLAUDE.md become a team package, by GitHub link or from the project folder, with the usual preview (accepted) |
+| [0109](0109-exportar-conversa-em-markdown.md) | Export the conversation as Markdown: button on the conversation and the thread, author, time in the workspace time zone and what came along as a quote, respecting the conversation visibility (accepted) |
+| [0110](0110-mensagem-agendada.md) | Scheduled message: send later from the message field, at the time it goes out as the person and with the permissions of that moment, only once, and fails with a reason (accepted) |
+| [0111](0111-laco-do-projeto-a-vista.md) | Project loop in view: in the operations panel, deliveries per week, reverts, checks, rules and what is missing for agents to merge on their own, read from the team's GitHub only for already verified projects (accepted) |
+| [0112](0112-app-de-celular-nativo.md) | Native mobile app: Expo in apps/mobile, sign-in by QR with the session in the device vault and in the header, live notices through the same flow as the web (accepted) |
+| [0113](0113-caixa-e-avisos-no-app-de-celular.md) | Inbox and notices in the mobile app: approve and decline in the list, hold for what cannot be undone, Expo token stored with the subscriptions and sending through the Expo service with the Web Push rule (accepted) |
+| [0114](0114-design-nativo-do-app-de-celular.md) | Native design of the mobile app: own kit with the system text scale and rhythm, large title per tab, message and grouped lists, bubbles that join, red for unread and amber for what waits on you (accepted) |
+| [0115](0115-app-de-celular-minimalista.md) | Minimalist mobile app: no tabs, home with the large title, agents on top and search at the bottom, drawer for pages, sheets for Settings, profile and task, glass and short motion everywhere (accepted) |
+| [0116](0116-broto-do-desktop-no-celular.md) | The desktop Broto on mobile: mascot engine copied into packages/mascote, web behavior shared, drawing in react-native-svg with hat, reactions, touch and petting (accepted) |
+| [0117](0117-passo-a-passo-da-vps.md) | VPS walkthrough: the welcome asks how the team reaches broto (domain, Tailscale or tunnel) and builds the command; mobile explains why a link will not work (accepted) |
+| [0118](0118-brotos-vivos-com-orcamento.md) | Living Brotos with a budget: a layer of its own for each Broto and at most 6 moving at the same time, first the touched one, the one reacting and the one of whoever is working (accepted) |
+| [0119](0119-maquina-confere-antes-de-reconectar.md) | The machine checks the connection with a ping before reconnecting when the clock jumps: without a real sleep, the connection and the agents' commands stay (accepted) |
+| [0120](0120-tarefa-espera-o-segundo-plano.md) | The task waits for its own background work: the work carries the tarefaId and the task spends no turns and does not fall into review while it runs (accepted) |
+| [0121](0121-inicio-mostra-o-que-pede-voce.md) | Home shows what asks for you before the work in progress: 3 jobs in view and only the newest question from each agent per conversation (accepted) |
+| [0122](0122-segundo-plano-ate-tres-horas.md) | Background work can take up to 3 hours per provider session; in the conversation, the usual limit (accepted) |
+| [0123](0123-notch-so-do-braco-direito.md) | The Mac notch belongs only to the right arm: one Broto, the "asks you" answered there (approval, question, open), notice only from it below the camera and quick chat (accepted) |
+| [0124](0124-notch-no-windows.md) | The notch on Windows is an app window with the same page as the Mac: floating island at the top, no notch strip, helper inside the app speaking the same bridge (accepted) |
+| [0125](0125-icone-do-app-broto-espiando.md) | The app icon is the peeking Broto (Mac, Windows, Linux, iOS and Android); the whole Broto becomes the product logo and the mobile opening (accepted) |
+| [0126](0126-notch-abre-com-pausa-e-segue-o-workspace.md) | The notch opens with a pause and only written text keeps it open; it shows the workspace open in the app; a failed reply arrives right away; it appears on all screens by default, with a screen choice in settings (accepted) |
+| [0127](0127-logo-com-nome.md) | The logo with the name is the peeking Broto beside "broto.chat" in Inter, with the dot shaped like a gold Broto; versions for dark and light backgrounds, in the README according to the theme (accepted) |
+| [0128](0128-conectores-robustos.md) | Robust connectors: several accounts of the same app, reconnect without losing access, extra headers with the value only in the vault, automatic entry, advanced options in the catalog and Datadog (accepted) |
+| [0129](0129-instaladores.md) | Installers: .dmg on Mac, -setup.exe (NSIS, per user only) on Windows and .deb on Linux; release notes with the steps; updates keep going through the .zip files (accepted) |
+| [0130](0130-notch-desenhado-em-tela-sem-notch.md) | On a screen without a notch (Mac without a notch and external monitor), the Mac draws a notch the height of the menu bar, the same way as the real notch; the pill leaves the Mac (accepted) |
+| [0131](0131-icones-lisos-de-perfil-e-workspace.md) | Plain icons: the person chooses shape and color (default, the gold Broto) and the workspace has a logo or a random symbol, never the Broto (accepted) |
+| [0132](0132-campo-de-pedir-fixo-no-notch.md) | The field to ask Seiva always sits below the open notch, in both tabs; the open notch has a single height (accepted) |
+| [0133](0133-notch-esquece-a-conversa-ao-trocar-de-braco.md) | The app sends `esquecer` to the notch when the right arm changes (workspace or agent): the conversation on screen disappears, even with equal names (accepted) |
+| [0134](0134-ditado-e-motor-de-voz.md) | Dictation in the field, in any conversation, and a voice engine per workspace: Parakeet or Whisper on this server (sherpa-onnx downloaded with a fixed hash), existing AI account or new key (accepted) |
+| [0135](0135-agentes-que-nao-travam.md) | Agents that do not get stuck: dev and QA are born with a terminal, GitHub through git and gh, install without asking, single ok request, on-screen help that does not expire, task that does not reopen in a loop, time in the time zone, deliveries that arrive and a limit that resumes on its own (accepted) |
+| [0136](0136-time-sem-atrito-na-mesma-maquina.md) | Team without friction on the same machine: two slots per machine for what is heavy, disk checked, pipefail, wait instead of failing (account, machine and background), a single incident, git stash blocked and ADR number reserved (accepted) |
+| [0137](0137-ditado-ao-vivo.md) | Live dictation: the browser cuts speech at pauses and each piece becomes text in the field while you speak; provisional text every second only with the model on the server itself (accepted) |
+| [0138](0138-reunioes-transcritas.md) | Transcribed meetings: the app listens to the microphone and the call sound without a bot, each side becomes pieces of text live, echo is discarded; the page is a sheet with the transcript in a pill, and at the end the AI notes (by template, with what belongs to the person highlighted and the original speech) and a question bar (accepted) |
+| [0139](0139-agenda-do-google-nas-reunioes.md) | Meetings follow each person's Google Calendar (OAuth with PKCE, read-only, key encrypted per person) and notify right away, with one-tap record and the event linked to the meeting (accepted) |
+| [0140](0140-reunioes-no-notch.md) | Meetings in the notch: recording (dot, waves, time and latest speech), invitation from the calendar and from the call identified by the microphone in use, record and finish with one tap and notes ready; the page records, the notch only shows (accepted) |
+| [0141](0141-configuracoes-sem-armadilhas.md) | Settings without traps: the apps read rule equal on screen and in the engine, new connection safe by default, empty vault means nobody, server backup and disk from the screen, real permissions on each control (accepted) |
+| [0142](0142-configuracoes-organizadas.md) | Settings by owner (you, workspace, agents), with Overview and steps to get ready, search by setting, undo on each change, the right arm chosen from the screen and confirmation that says what is lost (accepted) |
+| [0143](0143-onde-o-broto-roda.md) | Where broto runs: one page for server, this computer, machines and phone; price on the new VPS, a machine that does not connect becomes an error and the app asks instead of closing when the local server fails (accepted) |
+| [0144](0144-o-que-os-agentes-fizeram-em-cada-app.md) | What the agents did in each app: each call noted (who, when, whether it worked, how long it took, 90 days), the last use and the week's failures in the list, and the log with a filter in the detail (accepted) |
+| [0145](0145-time-que-se-entende.md) | A team that understands itself: the agent reads the task board (with the notes sector rule), a status with no news goes out only once, PR rules in CI and a windowless browser on a machine with no desktop (accepted) |
+| [0146](0146-seguranca-do-repositorio.md) | Repository security: main only by PR with green CI, immutable version tags and releases, release pipeline with known actions pinned by SHA, minimal permission and provenance attestation (accepted) |
+| [0148](0148-trava-de-disco.md) | Disk lock: below 2 GB free broto stops the agents on purpose (what is running goes back to the queue), refuses what writes with 507 and shows a full disk screen; it returns on its own at 3 GB (accepted) |
+| [0149](0149-som-do-sistema-pelo-ajudante-do-mac.md) | System sound for meetings through the Mac helper (broto-som): a private CoreAudio tap that rebuilds itself when the output, the format or the Mac audio change, and when it stops with some app playing; a gap becomes silence; "System audio" permission in This computer; no mic echo with headphones (accepted) |
+| [0150](0150-time-mais-robusto.md) | More robust team: the PM moves the board with mover_tarefa, an account reconnecting waits instead of failing, a mention in the message beats the "always" mode and an engine crash only notifies whoever asked, once (accepted) |
 | [0151](0151-transcricao-das-reunioes-melhor.md) | Transcrição das reuniões melhor: corte nas pausas naturais (3–20–25 s), contexto do que veio antes no motor, frases inventadas fora, eco tirado palavra por palavra, e refazer a transcrição com o áudio guardado sem perder texto (aceito) |
 | [0152](0152-trocar-de-servidor-pelo-login.md) | Trocar de servidor pelo login do app: a linha "onde" no cartão de entrar e o "Ir para" na barra de menu trocam entre este computador e os servidores já usados, sem voltar às boas-vindas (aceito) |
 | [0153](0153-notas-das-reunioes-para-o-time-e-os-agentes.md) | Notas das reuniões para o time e os agentes: próximos passos como dado (feito, virar tarefa no quadro), mudar com a diferença à vista, nomes certos no motor e nas notas, versão por formato, formato pela série da agenda, notas de antes, resumo de antes da reunião e cada tópico citando o momento da transcrição (aceito) |

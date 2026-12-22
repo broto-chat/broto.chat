@@ -1,16 +1,16 @@
-# Memória: linha de base de avaliação (12/12/2026, #676)
+# Memory: evaluation baseline (2026-12-12, #676)
 
-Conjunto fixo em `packages/motor/src/avaliacao/memoria` (33 lembranças, 36 perguntas: 28 com resposta, 5 de fato trocado, 8 sem resposta). Roda no `bun test`, sem rede. A busca híbrida usa vetores falsos (saco de palavras). As lembranças estão em ordem de gravação, a mais nova por último; num fato trocado, a versão nova vem depois da velha. Pergunta sem resposta espera nenhum id: nada deve passar do corte.
+Fixed set in `packages/motor/src/avaliacao/memoria` (33 memories, 36 questions: 28 with an answer, 5 with a replaced fact, 8 with no answer). It runs in `bun test`, with no network. Hybrid search uses fake vectors (bag of words). Memories are in write order, the newest last; for a replaced fact, the new version comes after the old one. A question with no answer expects no id: nothing should pass the cutoff.
 
-| busca | acerto no topo | entre os 5 primeiros | novo acima do velho (fato trocado) |
+| search | hit at the top | within the first 5 | new above old (replaced fact) |
 | --- | --- | --- | --- |
-| texto (FTS5) | 22/28 | 26/28 | 1/5 |
-| híbrida | 20/28 | 26/28 | 2/5 |
+| text (FTS5) | 22/28 | 26/28 | 1/5 |
+| hybrid | 20/28 | 26/28 | 2/5 |
 
-Achados que a #540 e a #298 devem melhorar:
+Findings that #540 and #298 should improve:
 
-- Fato trocado: a lembrança nova aparece, mas quase nunca acima da velha. A busca não conhece a idade.
-- Sem resposta: a busca de texto sempre devolve algo (palavras de ligação casam). Pontos do topo: 6,77 com resposta contra 2,11 sem. Falta um corte.
-- A curadoria só protege o que ela mesma juntou. Proteger o que a pessoa escreveu depende da origem da mensagem (#530 e #531).
+- Replaced fact: the new memory shows up, but almost never above the old one. Search does not know age.
+- No answer: text search always returns something (connecting words match). Top scores: 6.77 with an answer against 2.11 without. A cutoff is missing.
+- Curation only protects what it merged itself. Protecting what the person wrote depends on the origin of the message (#530 and #531).
 
-Ainda falta o script com modelo (lembrar, dizer "não sei", não inventar), fora do CI.
+Still missing: the script with a model (remember, say "I don't know", do not invent), outside CI.

@@ -1,42 +1,42 @@
-# 0062. git e gh nos comandos do agente usam o GitHub ligado ao time
+# 0062. git and gh in agent commands use the GitHub linked to the team
 
-- Status: aceito
-- Data: 2026-12-14
-- Relacionados: 0054 (ferramentas do GitHub pelo app), 0061 (apps oficiais)
+- Status: accepted
+- Date: 2026-12-14
+- Related: 0054 (GitHub tools through the app), 0061 (official apps)
 
-## Contexto
+## Context
 
-Com o GitHub ligado, o agente lia o código e abria PR pelo conector. Mas, para clonar, testar e
-mandar commits pela máquina, ele precisava de uma chave do GitHub no cofre. O login do conector
-ficava só no conector. Um agente de desenvolvimento parou uma tarefa esperando essa chave, e a
-pessoa não entendeu por que "o GitHub dele" não servia.
+With GitHub linked, the agent read code and opened PRs through the connector. But to clone, test and
+push commits from the machine, it needed a GitHub key in the vault. The connector's login
+stayed only in the connector. A development agent stopped a task waiting for that key, and the
+person did not understand why "its GitHub" was not enough.
 
-## Decisão
+## Decision
 
-1. **O agente pode usar a credencial** quando escreve (acesso "escrever") numa conexão oficial do
-   GitHub. Conexão oficial é a do catálogo, no endereço do fornecedor, ou o app do broto (ADR 0061).
-   A credencial é a da conexão:
-   - pelo app do broto, o token de instalação;
-   - por token, o token guardado, sem o "Bearer";
-   - por OAuth, o token de acesso.
-   - Basic (e-mail e token, da Atlassian) não serve ao git e fica de fora.
-2. **Só quando o comando chama `git` ou `gh`,** o `rodar_comando` acrescenta ao ambiente:
-   - um helper de credencial só para `https://github.com`, que lê o token de uma variável. O token não
-     vai em argumento nem em arquivo;
-   - a troca de `git@github.com:` por https;
+1. **The agent can use the credential** when it writes ("write" access) on an official
+   GitHub connection. An official connection is the catalog's, at the vendor's address, or the broto app (ADR 0061).
+   The credential is the connection's:
+   - through the broto app, the installation token;
+   - through a token, the stored token, without the "Bearer";
+   - through OAuth, the access token.
+   - Basic (email and token, from Atlassian) does not work for git and is left out.
+2. **Only when the command calls `git` or `gh`,** `rodar_comando` adds to the environment:
+   - a credential helper only for `https://github.com`, which reads the token from a variable. The token does not
+     go in an argument or a file;
+   - the swap of `git@github.com:` for https;
    - `GIT_TERMINAL_PROMPT=0`;
-   - `GH_TOKEN` e `GITHUB_TOKEN` para o `gh`, a menos que o agente tenha trazido os seus do cofre.
-3. **O token nunca aparece:** a saída e o rastro trocam o valor por ••••, e o rastro registra "GitHub do
-   time" entre os segredos usados.
-4. A descrição do `rodar_comando` diz que git e gh já entram, sem chave no cofre.
-5. **O time inteiro sabe disso** (adendo da 0.2.4): com o GitHub oficial ligado, as instruções de todo
-   agente dizem que git e gh valem no terminal, inclusive em repositório privado. Antes, a Seiva, que
-   não roda comandos e não vê a descrição do `rodar_comando`, mandava a pessoa pôr uma chave no cofre.
-6. **O instalador põe o `git` na VPS,** na instalação e no `--atualizar`, se ainda não houver.
+   - `GH_TOKEN` and `GITHUB_TOKEN` for `gh`, unless the agent brought its own from the vault.
+3. **The token never appears:** the output and the audit trail replace the value with ••••, and the trail records "team
+   GitHub" among the secrets used.
+4. The `rodar_comando` description says git and gh are already included, with no key in the vault.
+5. **The whole team knows this** (0.2.4 addendum): with official GitHub linked, every agent's
+   instructions say git and gh work in the terminal, including on a private repository. Before, Seiva, which
+   does not run commands and does not see the `rodar_comando` description, told the person to put a key in the vault.
+6. **The installer puts `git` on the VPS,** at install and on `--atualizar`, if it is not there yet.
 
-## Consequências
+## Consequences
 
-- Rodar comandos continua pedindo o acesso "comandos". Quem tem esse acesso e escreve no GitHub
-  clona, faz commit, push e abre PR com o mesmo login do conector.
-- Um agente com comandos consegue ler o token de dentro do comando, como já consegue ler uma chave do
-  cofre que recebe. Por isso o token só vai a quem pode escrever no GitHub.
+- Running commands still requires the "commands" access. Whoever has that access and writes to GitHub
+  clones, commits, pushes and opens a PR with the same login as the connector.
+- An agent with commands can read the token from inside the command, as it can already read a vault key it
+  receives. That is why the token only goes to whoever can write to GitHub.

@@ -16,34 +16,34 @@ function rodarAviso(segredo: string) {
   return r.stdout.toString() + r.stderr.toString()
 }
 
-test('o aviso diz onde está o segredo e por que guardar fora, sem o valor', () => {
-  const valor = 'valor-secreto-de-teste-123'
+test('the notice says where the secret is and why to keep it offsite, without the value', () => {
+  const valor = 'secret-test-value-123'
   const saida = rodarAviso(valor)
   expect(saida).toContain('BROTO_SECRET')
   expect(saida).toContain('/etc/broto-chat.env')
-  expect(saida).toContain('fora do servidor')
-  expect(saida).toContain('não restaura o cofre')
+  expect(saida).toContain('outside the server')
+  expect(saida).toContain('does not restore the vault')
   expect(saida).not.toContain(valor)
   expect(saida).not.toContain('—')
 })
 
-test('o instalador chama o aviso no fim e nunca imprime o segredo', () => {
+test('the installer calls the notice at the end and never prints the secret', () => {
   expect(script).toMatch(/\naviso_segredo\n[^\n]*\nexit 0/)
   expect(script).not.toMatch(/(echo|printf|diz)[^\n]*\$SEGREDO/)
 })
 
-// ---- #581: valor das opções, soma obrigatória, atualização que volta sozinha
+// ---- #581: option values, mandatory sum, update that rolls back on its own
 
-// uma função do instalar.sh: de uma linha só ou com o } sozinho no fim
+// a function from instalar.sh: single-line or with the } alone at the end
 function funcao(nome: string) {
   const linha = script.match(new RegExp(`^${nome}\\(\\) \\{.*\\}$`, 'm'))?.[0]
   return linha ?? script.match(new RegExp(`^${nome}\\(\\) \\{\\n[\\s\\S]*?\\n\\}`, 'm'))?.[0] ?? ''
 }
 const base = ['diz', 'falha', 'valor', 'porta_valida'].map(funcao).join('\n')
 
-// roda um trecho com comandos falsos (curl, systemctl, sha256sum) no começo do PATH
-// Com isolado, o PATH só tem as ferramentas básicas (sed, grep...) e os falsos: apt-get, ufw, sshd,
-// ss, docker e sudo do computador que roda o teste nunca são chamados (nem na CI, nem como root).
+// runs a snippet with fake commands (curl, systemctl, sha256sum) at the start of PATH
+// With isolado, PATH only has the basic tools (sed, grep...) and the fakes: apt-get, ufw, sshd,
+// ss, docker and sudo of the computer running the test are never called (neither in CI nor as root).
 const BASICAS =
   'sed sort tr grep awk cat head tail cut wc mkdir chmod rm touch sleep dirname basename id uname sh'
 function rodar(corpo: string, falsos: Record<string, string>, extra = '', isolado = false) {
@@ -69,11 +69,11 @@ function rodar(corpo: string, falsos: Record<string, string>, extra = '', isolad
   return { codigo: r.exitCode, saida: r.stdout.toString() + r.stderr.toString(), dir }
 }
 
-test('opção sem valor para com mensagem clara, sem erro do shell', () => {
+test('an option without a value stops with a clear message, without a shell error', () => {
   for (const args of ['--porta', '--dominio --tailscale', '--versao ""']) {
     const r = rodar(`set -- ${args}\nvalor "$@"\necho passou`, {})
     expect(r.codigo).toBe(1)
-    expect(r.saida).toContain(`a opção ${args.split(' ')[0]} precisa de um valor`)
+    expect(r.saida).toContain(`option ${args.split(' ')[0]} needs a value`)
     expect(r.saida).not.toContain('passou')
   }
   expect(rodar('set -- --porta 8080\nvalor "$@"\necho passou', {}).saida).toContain('passou')
@@ -84,7 +84,7 @@ const soma = funcao('confere_soma')
 const curlSomas = (conteudo: string) => `[ "$3" = "-o" ] || exit 1\nprintf '%s' '${conteudo}' > "$4"`
 const sha = 'echo "abc123  $1"'
 
-test('soma SHA-256 confere: instala', () => {
+test('SHA-256 sum matches: installs', () => {
   const r = rodar(
     'confere_soma "$D/x.tar.gz" https://x/SHA256SUMS broto.tar.gz && echo ok',
     {
@@ -96,11 +96,11 @@ test('soma SHA-256 confere: instala', () => {
   expect(r.saida).toContain('ok')
 })
 
-test('sem SHA256SUMS, sem a linha do arquivo ou com soma diferente: não instala', () => {
+test('without SHA256SUMS, without the file line or with a different sum: does not install', () => {
   const casos: [string, string][] = [
-    ['exit 22', 'não deu para baixar a soma'],
-    [curlSomas('abc123  outro.tar.gz\n'), 'não está no SHA256SUMS'],
-    [curlSomas('fff999  broto.tar.gz\n'), 'não confere (SHA-256)'],
+    ['exit 22', 'could not download the SHA-256 sum'],
+    [curlSomas('abc123  outro.tar.gz\n'), 'is not in SHA256SUMS'],
+    [curlSomas('fff999  broto.tar.gz\n'), 'does not match (SHA-256)'],
   ]
   for (const [curl, msg] of casos) {
     const r = rodar(
@@ -112,17 +112,17 @@ test('sem SHA256SUMS, sem a linha do arquivo ou com soma diferente: não instala
     expect(r.saida).toContain(msg)
     expect(r.saida).not.toContain('instalou')
   }
-  // não sobra o caminho antigo, em que a soma era opcional
+  // the old path, where the sum was optional, is gone
   expect(script).not.toMatch(/\[ -z "\$ESPERADO" \] \|\|/)
 })
 
-// DADOS e ANTES vêm do instalador; no teste ficam dentro da pasta temporária
+// DADOS and ANTES come from the installer; in the test they stay inside the temporary folder
 const atualiza =
   'DADOS="$TMP/dados"\nANTES="$DADOS/broto.db.antes-da-atualizacao"\nmkdir -p "$DADOS"\n' +
   ['espera_saude', 'volta_anterior', 'copia_antes', 'sem_atualizador'].map(funcao).join('\n')
 
-test('--atualizar: versão nova que não liga volta para a anterior, que fica no ar', () => {
-  // a saúde só responde depois que a anterior volta (marca criada pelo systemctl falso)
+test('--atualizar: a new version that does not start goes back to the previous one, which stays up', () => {
+  // health only answers after the previous one is back (marker created by the fake systemctl)
   const r = rodar(
     'mkdir -p "$PASTA" "$PASTA.anterior"\ntouch "$PASTA/nova" "$PASTA.anterior/velha"\nsleep() { :; }\nespera_saude 47821 3 || volta_anterior 47821',
     {
@@ -132,7 +132,7 @@ test('--atualizar: versão nova que não liga volta para a anterior, que fica no
     atualiza,
   )
   expect(r.codigo).toBe(1)
-  expect(r.saida).toContain('a anterior voltou e está no ar')
+  expect(r.saida).toContain('the previous one is back and running')
   const log = readFileSync(join(r.dir, 'log'), 'utf8')
   expect(log).toContain('systemctl stop broto-chat')
   expect(log).toContain('systemctl restart broto-chat')
@@ -140,41 +140,41 @@ test('--atualizar: versão nova que não liga volta para a anterior, que fica no
   expect(Bun.file(join(r.dir, 'opt.quebrada', 'nova')).size).toBe(0)
 })
 
-test('--atualizar: a volta devolve também o banco de antes da troca', () => {
+test('--atualizar: the rollback also restores the database from before the swap', () => {
   const r = rodar(
     'mkdir -p "$PASTA" "$PASTA.anterior"\ntouch "$PASTA.anterior/velha"\nprintf novo >"$DADOS/broto.db"\nprintf wal >"$DADOS/broto.db-wal"\nprintf antigo >"$ANTES"\nsleep() { :; }\nespera_saude 47821 3 || volta_anterior 47821',
     { curl: '[ -f "$D/opt/velha" ]', systemctl: 'true', chown: 'true' },
     atualiza,
   )
-  expect(r.saida).toContain('a anterior voltou e está no ar')
+  expect(r.saida).toContain('the previous one is back and running')
   expect(readFileSync(join(r.dir, 'dados', 'broto.db'), 'utf8')).toBe('antigo')
   expect(readFileSync(join(r.dir, 'dados', 'broto.db.quebrado'), 'utf8')).toBe('novo')
   expect(Bun.file(join(r.dir, 'dados', 'broto.db-wal')).size).toBe(0)
 })
 
-test('--atualizar: sem a cópia do banco, nada é trocado', () => {
+test('--atualizar: without the database copy, nothing is swapped', () => {
   const r = rodar(
     'mkdir -p "$PASTA" "$PASTA.anterior"\ntouch "$PASTA/nova" "$PASTA.anterior/velha" "$PASTA.anterior/broto-servidor" "$DADOS/broto.db"\nchmod +x "$PASTA.anterior/broto-servidor"\ncopia_antes',
     { su: 'exit 1' },
     atualiza,
   )
   expect(r.codigo).toBe(1)
-  expect(r.saida).toContain('Nada foi trocado')
+  expect(r.saida).toContain('Nothing was changed')
   expect(Bun.file(join(r.dir, 'opt', 'velha')).size).toBe(0)
 })
 
-test('--atualizar: com a cópia feita, a troca segue', () => {
+test('--atualizar: with the copy done, the swap goes on', () => {
   const r = rodar(
     'mkdir -p "$PASTA.anterior"\ntouch "$PASTA.anterior/broto-servidor" "$DADOS/broto.db"\nchmod +x "$PASTA.anterior/broto-servidor"\ncopia_antes',
     { su: 'touch "$D/dados/broto.db.antes-da-atualizacao.parcial"' },
     atualiza,
   )
   expect(r.codigo).toBe(0)
-  expect(r.saida).toContain('cópia do banco guardada')
+  expect(r.saida).toContain('database copy kept')
   expect(Bun.file(join(r.dir, 'dados', 'broto.db.antes-da-atualizacao')).size).toBe(0)
 })
 
-test('--sem-atualizar desliga o atualizador e o instalador respeita a opção', () => {
+test('--sem-atualizar turns off the updater and the installer respects the option', () => {
   const r = rodar('sem_atualizador', { systemctl: 'echo "systemctl $*" >> "$D/log"' }, atualiza)
   expect(r.codigo).toBe(0)
   expect(readFileSync(join(r.dir, 'log'), 'utf8')).toContain('disable --now broto-chat-atualiza.path')
@@ -185,41 +185,41 @@ test('--sem-atualizar desliga o atualizador e o instalador respeita a opção', 
   expect(script).toMatch(/copia_antes\n[^\n]*SEM_ATUALIZADOR/)
 })
 
-test('--atualizar: versão nova que liga fica, sem voltar', () => {
+test('--atualizar: a new version that starts stays, without rolling back', () => {
   const r = rodar(
-    'mkdir -p "$PASTA" "$PASTA.anterior"\nespera_saude 47821 3 || volta_anterior 47821\necho ficou',
+    'mkdir -p "$PASTA" "$PASTA.anterior"\nespera_saude 47821 3 || volta_anterior 47821\necho stayed',
     { curl: 'exit 0', systemctl: 'echo "systemctl $*" >> "$D/log"' },
     atualiza,
   )
-  expect(r.saida).toContain('ficou')
-  expect(r.saida).not.toContain('voltando')
+  expect(r.saida).toContain('stayed')
+  expect(r.saida).not.toContain('going back')
 })
 
-test('--atualizar confere a saúde na porta do serviço instalado', () => {
+test('--atualizar checks health on the installed service port', () => {
   expect(script).toMatch(/PORTA_SERVICO="\$\(\$SUDO sed -n 's\/\^PORT=\/\/p' "\$AMBIENTE"/)
   expect(script).toMatch(/espera_saude "\$PORTA_SERVICO" 60 \|\| volta_anterior "\$PORTA_SERVICO"/)
 })
 
-test('porta só aceita número de 1 a 65535', () => {
+test('port only accepts a number from 1 to 65535', () => {
   for (const p of ['0', '65536', 'abc', '80;x', '-1', '0000080']) {
     const r = rodar(`porta_valida '${p}' && echo passou`, {})
-    expect(r.saida).toContain('porta inválida')
+    expect(r.saida).toContain('invalid port')
     expect(r.saida).not.toContain('passou')
   }
   for (const p of ['1', '8080', '65535'])
     expect(rodar(`porta_valida ${p} && echo passou`, {}).saida).toContain('passou')
 })
 
-test('--atualizar usa só a última linha PORT= do ambiente', () => {
+test('--atualizar uses only the last PORT= line of the environment', () => {
   expect(script).toMatch(/s\/\^PORT=\/\/p' "\$AMBIENTE" 2>\/dev\/null \| tail -1/)
 })
 
-test('o script inteiro barra porta inválida ou sem valor antes de qualquer coisa', () => {
+test('the whole script rejects an invalid port or a missing value before anything else', () => {
   const casos: [string[], string][] = [
-    [['--porta', 'abc'], 'porta inválida'],
-    [['--porta', '0'], 'porta inválida'],
-    [['--porta', '70000'], 'porta inválida'],
-    [['--porta'], 'precisa de um valor'],
+    [['--porta', 'abc'], 'invalid port'],
+    [['--porta', '0'], 'invalid port'],
+    [['--porta', '70000'], 'invalid port'],
+    [['--porta'], 'needs a value'],
   ]
   for (const [args, msg] of casos) {
     const r = Bun.spawnSync(['sh', join(import.meta.dir, '..', 'instalar.sh'), ...args], {
@@ -233,12 +233,12 @@ test('o script inteiro barra porta inválida ou sem valor antes de qualquer cois
   }
 })
 
-test('a sintaxe do instalar.sh é válida', () => {
+test('the instalar.sh syntax is valid', () => {
   const r = Bun.spawnSync(['sh', '-n', fileURLToPath(new URL('../instalar.sh', import.meta.url))])
   expect(r.exitCode).toBe(0)
 })
 
-test('o padrão escuta só em 127.0.0.1 e 0.0.0.0 só vem com --inseguro', () => {
+test('the default listens only on 127.0.0.1 and 0.0.0.0 only comes with --inseguro', () => {
   expect(script).toContain('HOST=127.0.0.1')
   const atribuicoes = script.match(/^\s+HOST=0\.0\.0\.0$/gm) ?? []
   expect(atribuicoes.length).toBe(1)
@@ -247,11 +247,11 @@ test('o padrão escuta só em 127.0.0.1 e 0.0.0.0 só vem com --inseguro', () =>
   expect(script).toContain('--inseguro) INSEGURO=1')
 })
 
-test('o fim mostra o túnel SSH no modo local', () => {
+test('the end shows the SSH tunnel in local mode', () => {
   expect(script).toContain('ssh -L $PORTA:127.0.0.1:$PORTA')
 })
 
-// ---- #458: portas, regras existentes, atualizações automáticas, logs e token
+// ---- #458: ports, existing rules, automatic updates, logs and token
 
 const protecao = [
   'portas_ssh',
@@ -263,12 +263,12 @@ const protecao = [
   .map(funcao)
   .join('\n')
 
-// ufw falso: 'show added' devolve as regras já cadastradas; o resto vai para o log
+// fake ufw: 'show added' returns the rules already registered; the rest goes to the log
 const ufwFalso = (regras: string) =>
   `case "$1" in show) printf '%s\\n' 'Added user rules (see ufw status for running firewall):' '${regras}' ;; status) echo 'Status: inactive' ;; *) echo "ufw $*" >> "$D/log" ;; esac`
 const SEM_REGRAS = '(None)'
 const COM_REGRAS = 'ufw allow 22/tcp'
-// ss falso: o que escuta (coluna 4 = endereço local)
+// fake ss: what is listening (column 4 = local address)
 const ssFalso = (...locais: string[]) =>
   `case "$*" in *p*) exit 0 ;; esac\nprintf '%s\\n' ${locais.map((l) => `'LISTEN 0 128 ${l} 0.0.0.0:*'`).join(' ')}`
 const SO_LOCAL = ssFalso('127.0.0.1:47821', '[::1]:631', '127.0.0.53%lo:53')
@@ -281,7 +281,7 @@ function logDe(dir: string) {
   }
 }
 
-test('sem regras: abre só o SSH e as portas do modo, negando o resto', () => {
+test('without rules: opens only SSH and the mode ports, denying the rest', () => {
   const r = rodar('protege_servidor "80 443"', { ufw: ufwFalso(SEM_REGRAS), ss: SO_LOCAL }, protecao, true)
   const log = logDe(r.dir)
   expect(log).toContain('ufw allow 22/tcp')
@@ -289,12 +289,12 @@ test('sem regras: abre só o SSH e as portas do modo, negando o resto', () => {
   expect(log).toContain('ufw allow 443/tcp')
   expect(log).toContain('ufw default deny incoming')
   expect(log).toContain('ufw --force enable')
-  // o SSH é liberado antes de ligar
+  // SSH is allowed before turning it on
   expect(log.indexOf('allow 22/tcp')).toBeLessThan(log.indexOf('--force enable'))
   expect(log).not.toMatch(/ufw allow (?!(22|80|443)\/tcp)/)
 })
 
-test('SSH: soma a porta do sshd, a que o sshd escuta de verdade e a da sessão atual', () => {
+test('SSH: adds the sshd port, the one sshd really listens on and the current session one', () => {
   const r = rodar(
     'SSH_CONNECTION="1.2.3.4 5555 5.6.7.8 2200"\nportas_ssh',
     {
@@ -307,7 +307,7 @@ test('SSH: soma a porta do sshd, a que o sshd escuta de verdade e a da sessão a
   expect(r.saida.trim().split(/\s+/).sort()).toEqual(['22', '2200', '2222', '2323'])
 })
 
-test('Tailscale: libera a interface tailscale0 e só ela; sem Tailscale, nada disso', () => {
+test('Tailscale: allows the tailscale0 interface and only it; without Tailscale, none of that', () => {
   const falsos = { ufw: ufwFalso(SEM_REGRAS), ss: SO_LOCAL }
   const com = rodar('TAILSCALE=1\nprotege_servidor ""', falsos, protecao, true)
   const log = logDe(com.dir)
@@ -318,7 +318,7 @@ test('Tailscale: libera a interface tailscale0 e só ela; sem Tailscale, nada di
   expect(logDe(sem.dir)).not.toContain('tailscale0')
 })
 
-test('serviço já escutando na rede: sem terminal não liga o ufw e lista as portas', () => {
+test('a service already listening on the network: without a terminal it does not turn on ufw and lists the ports', () => {
   const r = rodar(
     'protege_servidor "80 443"',
     {
@@ -329,13 +329,13 @@ test('serviço já escutando na rede: sem terminal não liga o ufw e lista as po
     true,
   )
   expect(r.codigo).toBe(0)
-  expect(r.saida).toContain('não liguei o ufw')
+  expect(r.saida).toContain('I did not turn on ufw')
   expect(r.saida).toContain('5432')
   expect(r.saida).toContain('25')
   expect(logDe(r.dir)).toBe('')
 })
 
-test('serviço escutando e resposta sim: liga, com o SSH liberado antes', () => {
+test('a service listening and a yes answer: turns it on, with SSH allowed first', () => {
   const r = rodar(
     'protege_servidor ""',
     { ufw: ufwFalso(SEM_REGRAS), ss: ssFalso('0.0.0.0:5432') },
@@ -347,18 +347,18 @@ test('serviço escutando e resposta sim: liga, com o SSH liberado antes', () => 
   expect(log).toContain('ufw default deny incoming')
 })
 
-test('regras cadastradas com o ufw desligado contam como regras: sem resposta, não mexe', () => {
+test('rules registered with ufw off count as rules: without an answer, it does not touch them', () => {
   const r = rodar(
     'protege_servidor "80 443"',
     { ufw: ufwFalso(COM_REGRAS), ss: SO_LOCAL },
     `${protecao}\nconfirma() { return 1; }`,
     true,
   )
-  expect(r.saida).toContain('não mexi nas suas regras')
+  expect(r.saida).toContain('I did not touch your ufw rules')
   expect(logDe(r.dir)).toBe('')
 })
 
-test('com regras e resposta sim: só acrescenta, sem trocar o padrão nem apagar', () => {
+test('with rules and a yes answer: only adds, without changing the default or deleting', () => {
   const r = rodar(
     'protege_servidor "80 443"',
     { ufw: ufwFalso(COM_REGRAS), ss: SO_LOCAL },
@@ -371,45 +371,48 @@ test('com regras e resposta sim: só acrescenta, sem trocar o padrão nem apagar
   expect(log).not.toMatch(/delete|reset/)
 })
 
-test('sem ufw: não mexe e avisa', () => {
+test('without ufw: does not touch anything and warns', () => {
   const r = rodar('protege_servidor ""', {}, protecao, true)
   expect(r.codigo).toBe(0)
-  expect(r.saida).toContain('não tem o ufw')
+  expect(r.saida).toContain('does not have ufw')
 })
 
-test('Docker presente: avisa que ele publica portas por fora do ufw', () => {
+test('Docker present: warns that it publishes ports outside ufw', () => {
   const r = rodar(
     'protege_servidor ""',
     { ufw: ufwFalso(SEM_REGRAS), ss: SO_LOCAL, docker: 'exit 0' },
     protecao,
     true,
   )
-  expect(r.saida).toContain('Docker publica portas por fora do ufw')
+  expect(r.saida).toContain('Docker publishes ports outside ufw')
 })
 
-// o confirma de verdade, no sh do sistema (dash na CI), sem terminal de controle (ssh sem -t, cloud-init)
+// the real confirma, in the system sh (dash in CI), without a controlling terminal (ssh without -t, cloud-init)
 const temSetsid = Bun.which('setsid') !== null
-test.skipIf(!temSetsid)('confirma sem terminal: devolve 1 e o script continua (não morre no dash)', () => {
-  const r = Bun.spawnSync(
-    [
-      'setsid',
-      '/bin/sh',
-      '-c',
-      `${funcao('confirma')}\nconfirma "pergunta?" </dev/null\necho "codigo=$?"\necho depois`,
-    ],
-    { stdin: 'ignore' },
-  )
-  const saida = r.stdout.toString()
-  expect(saida).toContain('codigo=1')
-  expect(saida).toContain('depois')
-})
+test.skipIf(!temSetsid)(
+  'confirma without a terminal: returns 1 and the script goes on (does not die in dash)',
+  () => {
+    const r = Bun.spawnSync(
+      [
+        'setsid',
+        '/bin/sh',
+        '-c',
+        `${funcao('confirma')}\nconfirma "question?" </dev/null\necho "codigo=$?"\necho after`,
+      ],
+      { stdin: 'ignore' },
+    )
+    const saida = r.stdout.toString()
+    expect(saida).toContain('codigo=1')
+    expect(saida).toContain('after')
+  },
+)
 
-test('a trava do terminal usa subshell, sem builtin especial com redirecionamento', () => {
+test('the terminal guard uses a subshell, with no special builtin with redirection', () => {
   expect(funcao('confirma')).toContain('(exec </dev/tty) 2>/dev/null')
   expect(funcao('confirma')).not.toContain('{ : </dev/tty; }')
 })
 
-test('unattended-upgrades é instalado e ligado; o apt do computador nunca é chamado', () => {
+test('unattended-upgrades is installed and turned on; the computer apt is never called', () => {
   const r = rodar(
     'atualizacoes_automaticas',
     { 'apt-get': 'echo "apt-get $*" >> "$D/log"', tee: 'cat > "$D/auto$$"' },
@@ -417,47 +420,47 @@ test('unattended-upgrades é instalado e ligado; o apt do computador nunca é ch
     true,
   )
   expect(logDe(r.dir)).toContain('install -y -qq unattended-upgrades')
-  expect(r.saida).not.toContain('não consegui')
-  // sem apt-get no PATH: não faz nada, nem erro
+  expect(r.saida).not.toContain('could not')
+  // without apt-get on PATH: does nothing, not even an error
   const sem = rodar('atualizacoes_automaticas && echo ok', {}, protecao, true)
   expect(sem.saida).toContain('ok')
   expect(logDe(sem.dir)).toBe('')
 })
 
-test('apt ocupado ou falhando não derruba o instalador: avisa e segue', () => {
+test('a busy or failing apt does not bring the installer down: warns and goes on', () => {
   const r = rodar(
-    'atualizacoes_automaticas\necho seguiu',
+    'atualizacoes_automaticas\necho carried on',
     { 'apt-get': 'exit 100', tee: 'cat >/dev/null' },
     protecao,
     true,
   )
   expect(r.codigo).toBe(0)
-  expect(r.saida).toContain('não consegui ligar as atualizações automáticas')
-  expect(r.saida).toContain('seguiu')
+  expect(r.saida).toContain('could not turn on automatic updates')
+  expect(r.saida).toContain('carried on')
 })
 
-test('o arquivo de ambiente nasce com umask 077, sem janela legível por outros', () => {
+test('the environment file is created with umask 077, with no window readable by others', () => {
   expect(script).toMatch(/umask 077; cat > "\$1"' _ "\$AMBIENTE"/)
 })
 
-test('o ambiente sai com logs JSON e o token das métricas, e o fim não imprime o token', () => {
+test('the environment ships with JSON logs and the metrics token, and the end does not print the token', () => {
   expect(script).toContain('LOG_FORMATO=json')
   expect(script).toContain('METRICAS_TOKEN=$METRICAS')
   expect(script).toMatch(/sed -n 's\/\^METRICAS_TOKEN=\/\/p'/)
   expect(script).not.toMatch(/(echo|printf|diz)[^\n]*\$METRICAS/)
 })
 
-test('o SSH só é recomendado: o instalador nunca edita o sshd_config', () => {
+test('SSH is only recommended: the installer never edits sshd_config', () => {
   expect(script).toContain('recomenda_ssh')
   expect(script).not.toMatch(/(sed -i|tee|>>?)[^\n]*sshd_config/)
   expect(script).not.toMatch(/systemctl (re)?(start|load|restart) (ssh|sshd)/)
 })
 
-test('o firewall roda antes de esperar o serviço e só na instalação completa', () => {
+test('the firewall runs before waiting for the service and only in the full install', () => {
   expect(script.indexOf('protege_servidor "$ABRIR"')).toBeGreaterThan(script.indexOf('exit 0\nfi\n'))
 })
 
-// ---- ADR 0058: o atualizador que o servidor dispara pelo gatilho
+// ---- ADR 0058: the updater that the server fires through the trigger
 
 const atualizador = script.match(/<<'ATUALIZA_SH'\n([\s\S]*?)\nATUALIZA_SH/)?.[1] ?? ''
 
@@ -468,7 +471,7 @@ function rodaAtualizador(instalador: string, curlBaixa = true) {
   mkdirSync(dados)
   mkdirSync(bin)
   writeFileSync(join(dir, 'ambiente'), 'PORT=5555\n')
-  // o pedido traz lixo de propósito: nada dele pode chegar ao instalador
+  // the request carries junk on purpose: none of it may reach the installer
   writeFileSync(join(dados, 'atualizar.pedido'), '{"versao":"0.0.1; rm -rf /"}')
   const falsos: Record<string, string> = {
     chown: 'exit 0',
@@ -509,7 +512,7 @@ function rodaAtualizador(instalador: string, curlBaixa = true) {
   }
 }
 
-test('o atualizador está no instalador, sobe no --atualizar e na instalação completa', () => {
+test('the updater is in the installer, goes up on --atualizar and on the full install', () => {
   expect(atualizador).toContain('PEDIDO=')
   expect(script).toMatch(
     /PORTA_SERVICO="\$PORTA"\n {2}copia_antes\n {2}if \[ "\$SEM_ATUALIZADOR" = 1 \]; then sem_atualizador; else instala_atualizador; fi/,
@@ -521,41 +524,41 @@ test('o atualizador está no instalador, sobe no --atualizar e na instalação c
   expect(script).toContain('PathExists=$DADOS/atualizar.pedido')
 })
 
-test('o atualizador nunca lê o pedido: só confere que existe e apaga', () => {
+test('the updater never reads the request: it only checks that it exists and deletes it', () => {
   const usos = atualizador.split('\n').filter((l) => l.includes('$PEDIDO'))
   expect(usos).toEqual(['[ -e "$PEDIDO" ] || exit 0', 'rm -f "$PEDIDO"'])
 })
 
-test('deu certo: apaga o pedido, roda --atualizar sem argumento de fora e escreve a versão', () => {
-  const r = rodaAtualizador('echo "args:$*" > "$ARGS_LOG"; echo "▸ atualizado"; exit 0')
+test('success: deletes the request, runs --atualizar with no outside argument and writes the version', () => {
+  const r = rodaAtualizador('echo "args:$*" > "$ARGS_LOG"; echo "▸ updated"; exit 0')
   expect(r.status).toBe(0)
   expect(r.le('atualizar.pedido')).toBe('')
   expect(readFileSync(join(r.dir, 'args'), 'utf8').trim()).toBe('args:--atualizar')
   const j = JSON.parse(r.resultado)
   expect(j).toMatchObject({ ok: true, versao: '9.9.9', erro: null })
   expect(j.em).toBeNumber()
-  expect(r.log).toContain('atualizado')
+  expect(r.log).toContain('updated')
 })
 
-test('deu errado: o resultado traz a frase do instalador, sem aspas que quebrem o JSON', () => {
-  const r = rodaAtualizador(`printf '\\033[1;31m✗\\033[0m a versão "nova" não ligou\\n' >&2; exit 1`)
+test('failure: the result carries the installer sentence, with no quotes that break the JSON', () => {
+  const r = rodaAtualizador(`printf '\\033[1;31m✗\\033[0m the "new" version did not start\\n' >&2; exit 1`)
   const j = JSON.parse(r.resultado)
   expect(j.ok).toBe(false)
-  expect(j.erro).toBe('a versão nova não ligou')
+  expect(j.erro).toBe('the new version did not start')
 })
 
-test('sem baixar o instalador: resultado com erro e nada roda', () => {
+test('without downloading the installer: result with an error and nothing runs', () => {
   const r = rodaAtualizador('exit 0', false)
-  expect(JSON.parse(r.resultado)).toMatchObject({ ok: false, erro: 'não deu para baixar o instalador' })
+  expect(JSON.parse(r.resultado)).toMatchObject({ ok: false, erro: 'could not download the installer' })
 })
 
-test('o git entra na instalação e no --atualizar, sem reinstalar se já existe (ADR 0062)', () => {
+test('git goes in on install and on --atualizar, without reinstalling if it exists (ADR 0062)', () => {
   expect(script).toMatch(/instala_atualizador; fi\n {2}garante_git\n {2}\$SUDO systemctl restart broto-chat/)
   expect(script).toMatch(/instala_atualizador; fi\ngarante_git\n\$SUDO systemctl restart broto-chat/)
   expect(script).toContain('command -v git >/dev/null 2>&1 && return 0')
 })
 
-test('gh e Node entram junto com o git, cada um sem travar a instalação (ADR 0135)', () => {
+test('gh and Node go in along with git, each one without blocking the install (ADR 0135)', () => {
   expect(script).toMatch(/garante_git\(\) \{\n {2}garante_ferramentas\n/)
   expect(script).toContain('for par in gh:gh node:nodejs npm:npm; do')
   expect(script).toContain('command -v "$prog" >/dev/null 2>&1 && continue')

@@ -290,7 +290,7 @@ export const ferramentas: Ferramenta[] = [
         texto: `${feito.join('; ')}. Reason: ${motivo.slice(0, 300)}`,
       })
       if (x) ctx.avisa({ tipo: 'tarefa', tarefa: x })
-      return `Tarefa #${t.numero}: ${feito.join('; ')}.`
+      return `Task #${t.numero}: ${feito.join('; ')}.`
     },
   },
   {

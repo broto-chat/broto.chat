@@ -1,43 +1,43 @@
-# 0044. Conexões por comando local só quando o servidor é deste computador
+# 0044. Local command connections only when the server is this computer
 
-- Status: aceito
-- Data: 2026-12-12
-- Complementa: [0007](0007-apps-por-mcp.md)
+- Status: accepted
+- Date: 2026-12-12
+- Complements: [0007](0007-apps-por-mcp.md)
 
-## Contexto
+## Context
 
-O 0007 deixa uma conexão com app rodar um comando (MCP stdio) no processo do broto e diz que só
-donos e admins criam conexões. Só que dono de workspace não é dono do servidor. Qualquer conta
-cria um workspace e vira dona dele, e um cargo personalizado com `apps.conectar` tem o mesmo poder.
-Com isso, uma conexão `{ transporte: 'stdio', url: '/bin/sh', args: ['-c', '...'] }` rodava
-qualquer comando com as permissões do servidor: o banco de todos os workspaces, o segredo-mestre
-e o cofre (#691).
+0007 lets an app connection run a command (MCP stdio) in the broto process and says only
+owners and admins create connections. But a workspace owner is not the server owner. Any account
+creates a workspace and becomes its owner, and a custom role with `apps.conectar` has the same power.
+So a connection `{ transporte: 'stdio', url: '/bin/sh', args: ['-c', '...'] }` ran
+any command with the server's permissions: every workspace's database, the master secret
+and the vault (#691).
 
-Num app de computador isso é o esperado: a pessoa é a dona da máquina e quer o navegador ou uma
-pasta dela. Num servidor exposto (VPS, túnel, rede), não.
+In a desktop app that is expected: the person owns the machine and wants the browser or a
+folder of theirs. On an exposed server (VPS, tunnel, network), it is not.
 
-## Decisão
+## Decision
 
-- **Opção do servidor `CONEXOES_STDIO`** (`ligado` ou `desligado`) em `packages/config`. Sem
-  valor, fica ligada só quando o `HOST` é loopback **e** o `PUBLIC_URL` também aponta para este
-  computador. Com HOST em loopback mas endereço público de fora (túnel, proxy), fica desligada:
-  o servidor está exposto mesmo assim.
-- **Com a opção desligada:**
-  - `POST /conexoes` recusa `transporte: 'stdio'` (também os apps stdio do catálogo) com 400.
-  - `PATCH /conexoes/:id` recusa trocar o comando ou os args de uma conexão stdio. Nome e
-    ligar/desligar seguem livres.
-  - `Apps` no motor recusa abrir stdio (opção `stdio`, desligada por padrão), antes de qualquer
-    transporte. Uma conexão antiga, criada antes, vira estado "erro" sem rodar nada.
-  - `GET /catalogo-apps` devolve o catálogo sem os apps stdio e `stdio: false`, para a tela
-    esconder o que o servidor não aceita.
-- **Trilha:** `conexao.criada` guarda transporte, endereço/comando e args, sem segredo
-  (`urlSemSegredo`/`argsSemSegredo`, como no #678). A troca de comando ou args já ia para a mudança.
-- Quem administra um servidor exposto e quer comando local liga `CONEXOES_STDIO=ligado`, sabendo
-  que toda conta com `apps.conectar` passa a rodar comando no servidor.
+- **Server option `CONEXOES_STDIO`** (`ligado` or `desligado`) in `packages/config`. With no
+  value, it is on only when `HOST` is loopback **and** `PUBLIC_URL` also points to this
+  computer. With HOST on loopback but a public address from outside (tunnel, proxy), it is off:
+  the server is exposed anyway.
+- **With the option off:**
+  - `POST /conexoes` refuses `transporte: 'stdio'` (also the catalog's stdio apps) with 400.
+  - `PATCH /conexoes/:id` refuses changing the command or args of a stdio connection. Name and
+    turn on/off stay free.
+  - `Apps` in the engine refuses to open stdio (option `stdio`, off by default), before any
+    transport. An old connection, created earlier, becomes "error" state without running anything.
+  - `GET /catalogo-apps` returns the catalog without the stdio apps and `stdio: false`, so the screen
+    hides what the server does not accept.
+- **Trail:** `conexao.criada` stores transport, address/command and args, without secrets
+  (`urlSemSegredo`/`argsSemSegredo`, as in #678). A change of command or args already went into the change record.
+- Whoever administers an exposed server and wants local commands sets `CONEXOES_STDIO=ligado`, knowing
+  that every account with `apps.conectar` can then run commands on the server.
 
-## Consequências
+## Consequences
 
-Num servidor exposto, Playwright e "Pasta do computador" deixam de aparecer e só ficam os apps por
-endereço (https://). O app de computador não muda: ele sobe o servidor em loopback com endereço
-local. Quem usa o servidor com HOST em loopback atrás de túnel perde o comando local até ligar a
-opção. Os testes do servidor que usam stdio ligam a opção de forma explícita.
+On an exposed server, Playwright and "Computer folder" stop appearing and only apps by
+address (https://) remain. The desktop app does not change: it brings the server up on loopback with a local
+address. Whoever uses the server with HOST on loopback behind a tunnel loses the local command until turning on the
+option. Server tests that use stdio turn the option on explicitly.

@@ -1,28 +1,28 @@
-# Revisão de logs e erros: segredos fora do registro (#224)
+# Review of logs and errors: secrets out of the record (#224)
 
-Data: 13/12/2026. Escopo: tudo que escreve em `console.*` no servidor, no motor, na máquina e no banco. Base: ADR 0011 e `packages/tipos/src/logSeguro.ts`.
+Date: 2026-12-13. Scope: everything that writes to `console.*` in the server, the engine, the machine and the database. Basis: ADR 0011 and `packages/tipos/src/logSeguro.ts`.
 
-## O que existe
+## What exists
 
-- Redação: `redige`, `descreveErro`, `argsSemSegredo` e `urlSemSegredo` (testes em `packages/tipos/src/logSeguro.test.ts`).
-  - `redige` troca por `[oculto]`: usuário e senha de endereço, `Bearer` e `Basic`, `chave=valor` com nome sensível, token pessoal `brt_`, token de máquina `bm_` e chaves de provedores por prefixo conhecido. Tudo que vai para `console.error` passa por ela.
-  - `urlSemSegredo` (auditoria de conexão): tira usuário e senha, esconde trecho do caminho com cara de token (20 ou mais caracteres, com letra e número) e o valor de todo parâmetro; o nome do parâmetro fica, também passado por `redige`.
-  - `argsSemSegredo` (auditoria de comando): esconde o valor depois de opção sensível (`--token x`, `--access-token=x`) e de `CHAVE=valor` sensível.
-  - Tudo roda em tempo linear com entrada longa: o esquema do endereço só começa no início de uma palavra, e o nome da opção é separado no primeiro `=` e testado à parte, sem regex com quantificadores vizinhos (o CodeQL acusou retrocesso quadrático numa versão anterior).
-- Log estruturado do servidor com campos sensíveis em `[oculto]` e caminho sem token de gatilho, convite e MCP (`docs/observabilidade.md`).
-- Erro de conta de IA: o texto bruto do provedor só vai ao log, por `redige`; no chat vai só a mensagem curta.
-- CI: `bun audit --audit-level=high` falha com vulnerabilidade alta conhecida (job `auditoria`).
+- Redaction: `redige`, `descreveErro`, `argsSemSegredo` and `urlSemSegredo` (tests in `packages/tipos/src/logSeguro.test.ts`).
+  - `redige` replaces with `[oculto]`: address user and password, `Bearer` and `Basic`, `key=value` with a sensitive name, personal token `brt_`, machine token `bm_` and provider keys by known prefix. Everything that goes to `console.error` passes through it.
+  - `urlSemSegredo` (connection audit): removes user and password, hides path segments that look like a token (20 or more characters, with letters and digits) and the value of every parameter; the parameter name stays, also passed through `redige`.
+  - `argsSemSegredo` (command audit): hides the value after a sensitive option (`--token x`, `--access-token=x`) and after a sensitive `KEY=value`.
+  - Everything runs in linear time on long input: the address scheme only starts at the beginning of a word, and the option name is split at the first `=` and tested separately, with no regex with adjacent quantifiers (CodeQL flagged quadratic backtracking in an earlier version).
+- Structured server log with sensitive fields as `[oculto]` and path without trigger, invitation and MCP token (`docs/observabilidade.md`).
+- AI account error: the provider's raw text only goes to the log, through `redige`; in the chat only the short message goes.
+- CI: `bun audit --audit-level=high` fails on a known high vulnerability (job `auditoria`).
 
-## O que achei (22 chamadas de `console.*` revisadas)
+## What I found (22 `console.*` calls reviewed)
 
-- `packages/motor/src/motor.ts` (fila e tarefa atrasada): escreviam `e.message` cru. Agora passam por `descreveErro`.
-- `apps/maquina/src/main.ts`: o `log` da máquina escrevia a mensagem crua. Agora passa por `redige`.
-- As demais são texto fixo, porta, caminho de dados ou já passam por redação.
+- `packages/motor/src/motor.ts` (queue and delayed task): wrote raw `e.message`. Now they go through `descreveErro`.
+- `apps/maquina/src/main.ts`: the machine `log` wrote the raw message. Now it goes through `redige`.
+- The rest are fixed text, port, data path or already go through redaction.
 
-## Trava
+## Lock
 
-`scripts/logsSemSegredo.test.ts` varre servidor, motor, máquina e banco: `console.*` com texto montado (`${...}`, `.message`, erro cru) sem redação falha o `bun test`. Sem a correção acima o teste falha nas três linhas; com ela passa.
+`scripts/logsSemSegredo.test.ts` scans server, engine, machine and database: `console.*` with built text (`${...}`, `.message`, raw error) without redaction fails `bun test`. Without the fix above the test fails on the three lines; with it, it passes.
 
-## Fica de fora desta revisão
+## Left out of this review
 
-Cofre, sessões e permissões já foram revisados PR a PR (SSO e SCIM no #688, #709 e #708; escopo da caixa no #277; SSE no #257). Uma auditoria própria do cofre continua aberta na #224.
+Vault, sessions and permissions were already reviewed PR by PR (SSO and SCIM in #688, #709 and #708; inbox scope in #277; SSE in #257). A dedicated vault audit remains open in #224.

@@ -49,7 +49,7 @@ export interface OpcoesApps {
 export const HOST_MCP_GITHUB = 'api.githubcopilot.com'
 
 export const STDIO_DESLIGADO =
-  'Este servidor não roda apps por comando local. Use um app por endereço (https://).'
+  'This server does not run apps by local command. Use an app by address (https://).'
 
 interface DadosOAuth {
   cliente?: OAuthClientInformationMixed
@@ -100,7 +100,7 @@ function textoDaParte(p: ParteMcp) {
   if (p.type === 'resource' && p.resource) {
     const nome = p.resource.uri ? `${p.resource.uri}\n` : ''
     if (typeof p.resource.text === 'string') return `${nome}${p.resource.text}`
-    return `[arquivo ${p.resource.uri ?? ''} (${p.resource.mimeType ?? 'binário'}), sem texto]`
+    return `[file ${p.resource.uri ?? ''} (${p.resource.mimeType ?? 'binary'}), no text]`
   }
   if (p.type === 'resource_link') return `[link: ${p.name ?? ''} ${p.uri ?? ''}]`.replace(/\s+]/, ']')
   return `[${p.type}]`
@@ -109,9 +109,9 @@ function textoDaParte(p: ParteMcp) {
 export function textoDoResultado(r: { content?: unknown; structuredContent?: unknown; isError?: boolean }) {
   const partes = Array.isArray(r.content) ? (r.content as ParteMcp[]) : []
   const texto = partes.map(textoDaParte).join('\n').trim()
-  const final = texto || (r.structuredContent ? JSON.stringify(r.structuredContent) : '(sem conteúdo)')
+  const final = texto || (r.structuredContent ? JSON.stringify(r.structuredContent) : '(no content)')
   return final.length > 20_000
-    ? `${final.slice(0, 20_000)}\n…(cortado em 20 mil caracteres: para o arquivo inteiro, clone o repositório e leia por lá)`
+    ? `${final.slice(0, 20_000)}\n…(cut at 20 thousand characters: for the whole file, clone the repository and read it there)`
     : final
 }
 
@@ -189,7 +189,7 @@ class ProvedorOAuth implements OAuthClientProvider {
   }
   async codeVerifier() {
     await this.carrega()
-    if (!this.dados.verificador) throw new Error('sem verificador PKCE: comece a entrada de novo')
+    if (!this.dados.verificador) throw new Error('no PKCE verifier: start the sign-in again')
     return this.dados.verificador
   }
 }
@@ -237,13 +237,13 @@ export class Apps {
     }
     if (c.autenticacao === 'token') {
       const t = await this.o.cofre.le(c.workspaceId, segredoToken(c.id))
-      if (!t) throw new Error('falta o token desta conexão')
+      if (!t) throw new Error('missing the token of this connection')
       headers.Authorization = /^\S+\s/.test(t) ? t : `Bearer ${t}`
     }
     if (c.autenticacao === 'github-app') {
-      if (!this.o.tokenGithubApp) throw new Error('o app do GitHub não está ligado neste servidor')
+      if (!this.o.tokenGithubApp) throw new Error('the GitHub app is not connected on this server')
       if (url.protocol !== 'https:' || url.hostname !== HOST_MCP_GITHUB)
-        throw new Error('o token do app do GitHub só vai para o servidor MCP do GitHub')
+        throw new Error('the GitHub app token only goes to the GitHub MCP server')
       headers.Authorization = `Bearer ${await this.o.tokenGithubApp(c.workspaceId)}`
     }
     const opcoes = {
@@ -269,7 +269,10 @@ export class Apps {
       } catch (erro) {
         await cliente.close().catch(() => {})
         if (erro instanceof UnauthorizedError) {
-          this.muda(c, { estado: 'precisa-entrar', erro: 'Entre na sua conta para ligar esta conexão.' })
+          this.muda(c, {
+            estado: 'precisa-entrar',
+            erro: 'Sign in to your account to turn this connection on.',
+          })
         } else this.muda(c, { estado: 'erro', erro: (erro as Error).message.slice(0, 300) })
         throw erro
       }
@@ -351,7 +354,7 @@ export class Apps {
           tipo: 'conexao',
           conexao: {
             ...nova,
-            erro: `O app mudou ${mudou.length === 1 ? 'esta ferramenta' : 'estas ferramentas'}: ${mudou.join(', ')}. Revise.`,
+            erro: `The app changed ${mudou.length === 1 ? 'this tool' : 'these tools'}: ${mudou.join(', ')}. Review.`,
           },
         })
       return nova
@@ -423,7 +426,8 @@ export class Apps {
           deFora: () => `app ${c.nome}`,
           executa: async (ctx, args) => {
             const atual = this.o.db.conexao(c.id)
-            if (!atual || atual.estado === 'desligada') throw new Error(`a conexão ${c.nome} foi desligada`)
+            if (!atual || atual.estado === 'desligada')
+              throw new Error(`the connection ${c.nome} was turned off`)
             const inicio = Date.now()
             const anota = (erro: string | null) =>
               this.anotaUsoSemDerrubarAChamada(ctx, {
@@ -533,16 +537,16 @@ export class Apps {
       await this.testa(this.o.db.conexao(c.id) ?? c)
       return null
     }
-    if (!provedor.urlDeEntrada) throw new Error('o servidor não devolveu o endereço de entrada')
+    if (!provedor.urlDeEntrada) throw new Error('the server did not return the sign-in address')
     return provedor.urlDeEntrada.toString()
   }
 
   async terminaEntrada(estado: string, codigo: string): Promise<Conexao> {
     const c = this.o.db.conexaoPorEstadoOAuth(estado)
-    if (!c) throw new Error('entrada expirada ou desconhecida: comece de novo')
+    if (!c) throw new Error('sign-in expired or unknown: start again')
     const provedor = new ProvedorOAuth(c, this.o, estado)
     const r = await auth(provedor, { serverUrl: c.url, authorizationCode: codigo, fetchFn: this.busca })
-    if (r !== 'AUTHORIZED') throw new Error('o servidor não aceitou a entrada')
+    if (r !== 'AUTHORIZED') throw new Error('the server did not accept the sign-in')
     this.muda(c, { oauthEstado: null })
     return this.testa(this.o.db.conexao(c.id) ?? c)
   }

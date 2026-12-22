@@ -1,20 +1,20 @@
 # 0002. Stack: Bun, Hono, React, Postgres
 
-- Status: aceito
-- Data: 2026-12-09
+- Status: accepted
+- Date: 2026-12-09
 
-## Decisão
+## Decision
 
-| Assunto | Escolha |
+| Topic | Choice |
 |---|---|
-| Runtime e pacotes | Bun, com workspaces (`apps/*`, `packages/*`) |
-| API | Hono; tempo real com o WebSocket nativo do Bun |
-| Front | Vite + React (como as referências de chat de equipe e Construct) |
-| Banco | SQLite local (ver 0004); Postgres como adaptador futuro |
-| Filas | outbox no próprio Postgres, sem Redis no começo |
-| Lint e formato | Biome |
-| Testes | `bun test`, sem rede e sem banco externo |
+| Runtime and packages | Bun, with workspaces (`apps/*`, `packages/*`) |
+| API | Hono; real time with Bun's native WebSocket |
+| Front end | Vite + React (like the team chat and Construct references) |
+| Database | Local SQLite (see 0004); Postgres as a future adapter |
+| Queues | outbox in Postgres itself, no Redis at first |
+| Lint and format | Biome |
+| Tests | `bun test`, with no network and no external database |
 
-## Consequências
+## Consequences
 
-Um processo só para o self-host (servidor serve a API e o front). Redis, busca dedicada e afins entram como adaptadores, só quando a escala pedir.
+A single process for self-hosting (the server serves the API and the front end). Redis, dedicated search and the like come in as adapters, only when scale demands it.

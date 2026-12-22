@@ -1,148 +1,148 @@
-# 0043. App de Mac: Developer ID, notarização e conferência da assinatura na atualização
+# 0043. Mac app: Developer ID, notarization and signature check on update
 
-- Status: proposto. Só entra em vigor depois do sim do Enrick à conta do Apple Developer Program
-  (99 USD por ano). Até lá vale o ADR 0020 (assinatura ad-hoc), agora com o hardened runtime do
+- Status: proposed. It only takes effect after Enrick's yes to the Apple Developer Program account
+  (99 USD per year). Until then ADR 0020 (ad-hoc signing) holds, now with the hardened runtime from
   ADR 0039.
-- Data: 2026-12-11
-- Tarefa: #271 (estudo em `docs/pesquisa/empacotamento-mac.md`)
-- Completa: [0020](0020-app-para-mac.md) e [0039](0039-notch-do-mac-ajudante-swift.md)
+- Date: 2026-12-11
+- Task: #271 (study in `docs/pesquisa/empacotamento-mac.md`)
+- Completes: [0020](0020-app-para-mac.md) and [0039](0039-notch-do-mac-ajudante-swift.md)
 
-## Contexto
+## Context
 
-O app de Mac sai assinado ad-hoc. Isso custa três coisas (detalhe no estudo):
+The Mac app ships signed ad-hoc. That costs three things (detail in the study):
 
-1. O Gatekeeper bloqueia o primeiro uso, e o README manda tirar a quarentena no Terminal.
-2. Cada versão tem uma assinatura diferente, e o macOS pode pedir de novo Gravação de tela e
-   Acessibilidade depois de cada atualização.
-3. O `atualiza.ts` confere o SHA-256 do zip, mas a soma vem do mesmo lançamento do GitHub que o
-   zip. Quem consegue trocar o lançamento troca os dois juntos. A soma prova que o download chegou
-   inteiro, não quem o fez.
+1. Gatekeeper blocks first use, and the README tells users to remove the quarantine in Terminal.
+2. Each version has a different signature, and macOS may ask again for Screen Recording and
+   Accessibility after every update.
+3. `atualiza.ts` checks the SHA-256 of the zip, but the sum comes from the same GitHub release as the
+   zip. Whoever can swap the release swaps both together. The sum proves the download arrived
+   whole, not who made it.
 
-O estudo comparou ficar como está, Developer ID com o nosso `atualiza.ts`, o `autoUpdater` do
-Electron, o Sparkle e a Mac App Store. Ficou a segunda opção.
+The study compared staying as is, Developer ID with our `atualiza.ts`, Electron's `autoUpdater`, Sparkle
+and the Mac App Store. The second option won.
 
-## Decisão
+## Decision
 
-**Assinar com Developer ID e notarizar no job `mac` do `lancamento.yml`, e manter o
-`atualiza.ts`.** O nosso atualizador já espera os agentes pararem e volta sozinho se a versão nova
-não abrir. O `autoUpdater` e o Sparkle não fazem nenhum dos dois. A Mac App Store exige sandbox, o
-que tiraria dos agentes as pastas e os apps do Mac.
+**Sign with Developer ID and notarize in the `mac` job of `lancamento.yml`, and keep
+`atualiza.ts`.** Our updater already waits for the agents to stop and rolls back on its own if the new version
+does not open. `autoUpdater` and Sparkle do neither. The Mac App Store requires a sandbox,
+which would take the Mac folders and apps away from the agents.
 
-### No lançamento
+### At release
 
-1. O certificado entra num keychain temporário do job, criado com uma senha aleatória gerada ali
-   mesmo, nunca no keychain de login. O passo de limpeza roda com `if: always()` e apaga o keychain
-   e os arquivos decodificados, mesmo quando o job falha.
-2. `empacota.ts` assina de dentro para fora (ADR 0039) com `MAC_IDENTIDADE` = a identidade
-   "Developer ID Application", com `--timestamp` e o hardened runtime. Com o Team ID, o
-   `disable-library-validation` sai dos entitlements, porque ele só existe por causa do ad-hoc.
-3. Cada zip (arm64 e x64) vai ao `xcrun notarytool submit --wait` com a chave da API do App Store
-   Connect. Depois se roda `xcrun stapler staple` no app, o zip é refeito (`ditto -c -k
-   --keepParent`) e só então se calcula o `SHA256SUMS`. Notarização recusada para o lançamento:
-   nada é publicado sem ela.
-4. O passo final confere: `codesign --verify --deep --strict`, `spctl --assess --type execute` e
-   `stapler validate`. Com ad-hoc o `spctl` recusa sempre, então ele só roda com Developer ID.
-5. Recusada a notarização, o job mostra o relatório do `notarytool log` (cada arquivo recusado e o
-   motivo), que não tem segredo. O caminho e o conteúdo da chave da API nunca são impressos.
-6. O `empacota.ts` apaga só a pasta do sistema e da arquitetura que está empacotando: o job
-   empacota arm64 e x64 em seguida, e o `notarizaMac.ts` precisa dos dois apps depois.
+1. The certificate goes into a temporary keychain of the job, created with a random password generated right there,
+   never into the login keychain. The cleanup step runs with `if: always()` and deletes the keychain
+   and the decoded files, even when the job fails.
+2. `empacota.ts` signs from the inside out (ADR 0039) with `MAC_IDENTIDADE` = the
+   "Developer ID Application" identity, with `--timestamp` and the hardened runtime. With the Team ID,
+   `disable-library-validation` leaves the entitlements, because it only exists because of ad-hoc.
+3. Each zip (arm64 and x64) goes to `xcrun notarytool submit --wait` with the App Store
+   Connect API key. Then `xcrun stapler staple` runs on the app, the zip is rebuilt (`ditto -c -k
+   --keepParent`) and only then is `SHA256SUMS` computed. Notarization rejected fails the release:
+   nothing is published without it.
+4. The final step checks: `codesign --verify --deep --strict`, `spctl --assess --type execute` and
+   `stapler validate`. With ad-hoc `spctl` always refuses, so it only runs with Developer ID.
+5. If notarization is rejected, the job shows the `notarytool log` report (each rejected file and the
+   reason), which has no secret. The path and content of the API key are never printed.
+6. `empacota.ts` deletes only the folder of the system and architecture it is packaging: the job
+   packages arm64 and x64 in sequence, and `notarizaMac.ts` needs both apps afterwards.
 
-### Segredos do CI
+### CI secrets
 
-| Segredo | O que é |
+| Secret | What it is |
 | --- | --- |
-| `MAC_CERT_P12_BASE64` | certificado Developer ID Application com a chave privada, `.p12` em base64 |
-| `MAC_CERT_SENHA` | senha do `.p12` |
-| `ASC_KEY_ID`, `ASC_ISSUER_ID` | identificadores da chave da API do App Store Connect |
-| `ASC_KEY_P8_BASE64` | a chave da API (`.p8`) em base64, para o `notarytool` |
+| `MAC_CERT_P12_BASE64` | Developer ID Application certificate with the private key, `.p12` in base64 |
+| `MAC_CERT_SENHA` | `.p12` password |
+| `ASC_KEY_ID`, `ASC_ISSUER_ID` | identifiers of the App Store Connect API key |
+| `ASC_KEY_P8_BASE64` | the API key (`.p8`) in base64, for `notarytool` |
 
-`MAC_IDENTIDADE` e o Team ID não são segredo e ficam como variável do ambiente.
+`MAC_IDENTIDADE` and the Team ID are not secret and stay as an environment variable.
 
-Regras:
+Rules:
 
-- **Num ambiente do GitHub, não no repositório:** o ambiente `lancamento-mac` tem os segredos, só
-  roda para tags `v*` e pede a aprovação do Enrick a cada execução. O `workflow_dispatch` (teste
-  de fumaça) e os PRs não entram nele e continuam assinando ad-hoc. Nenhum workflow usa
+- **In a GitHub environment, not in the repository:** the `lancamento-mac` environment holds the secrets, only
+  runs for `v*` tags and asks for Enrick's approval on each run. `workflow_dispatch` (smoke test)
+  and PRs do not enter it and keep signing ad-hoc. No workflow uses
   `pull_request_target`.
-- **Só no passo que precisa:** os segredos vão por `env:` no passo de importar e no de notarizar,
-  nunca no job inteiro. Os arquivos decodificados ficam em `$RUNNER_TEMP` e são apagados no fim.
-  Nada é impresso (`set +x` e nenhum `echo` de variável).
-- **Sem action de terceiros com acesso aos segredos:** o keychain se monta com o `security` do
-  macOS. Toda action do job `mac` fica presa por SHA.
-- **A chave da API com o papel mínimo:** "Developer" no App Store Connect, nunca "Admin". Ela
-  notariza, mas não mexe na conta.
+- **Only in the step that needs it:** the secrets go through `env:` in the import step and the notarize step,
+  never on the whole job. The decoded files stay in `$RUNNER_TEMP` and are deleted at the end.
+  Nothing is printed (`set +x` and no `echo` of a variable).
+- **No third-party action with access to the secrets:** the keychain is built with macOS `security`.
+  Every action in the `mac` job is pinned by SHA.
+- **The API key with the minimum role:** "Developer" in App Store Connect, never "Admin". It
+  notarizes, but does not touch the account.
 
-### Quem tem acesso
+### Who has access
 
-- A conta da Apple é do Enrick (Account Holder). Só ele gera e revoga o certificado e a chave.
-- No GitHub, quem administra o repositório pode trocar ou apagar os segredos, mas não lê-los. O
-  `CODEOWNERS` já põe o `.github/` sob a revisão do Enrick, então um workflow que tente vazar um
-  segredo passa por ele.
-- Os agentes nunca recebem o `.p12`, a senha ou a `.p8`, nem pelo chat nem pelo cofre. Quem sobe
-  os segredos é o Enrick, direto nas configurações do repositório.
+- The Apple account is Enrick's (Account Holder). Only he generates and revokes the certificate and the key.
+- On GitHub, whoever administers the repository can replace or delete the secrets, but not read them.
+  `CODEOWNERS` already puts `.github/` under Enrick's review, so a workflow that tries to leak a
+  secret goes through him.
+- Agents never receive the `.p12`, the password or the `.p8`, neither through chat nor through the vault. Enrick
+  uploads the secrets himself, directly in the repository settings.
 
-### Como revogar
+### How to revoke
 
-Se um segredo vazar (ou houver suspeita):
+If a secret leaks (or is suspected):
 
-1. Revogar a chave da API no App Store Connect (Usuários e acesso, Chaves).
-2. Revogar o certificado no developer.apple.com e pedir à Apple, pelo suporte do programa, que
-   marque a data do vazamento. Assinaturas com data posterior deixam de valer, e as antigas, com
-   carimbo de tempo anterior, continuam abrindo.
-3. Apagar os segredos do ambiente `lancamento-mac` e gerar um certificado e uma chave novos.
-4. Publicar uma versão nova assinada com o certificado novo. O Team ID não muda com o
-   certificado, então a conferência do `atualiza.ts` continua aceitando a versão nova.
-5. Registrar o caso numa issue de segurança, com a linha do tempo.
+1. Revoke the API key in App Store Connect (Users and Access, Keys).
+2. Revoke the certificate at developer.apple.com and ask Apple, through program support, to
+   mark the leak date. Signatures dated after it stop being valid, and old ones, with an earlier
+   timestamp, keep opening.
+3. Delete the secrets from the `lancamento-mac` environment and generate a new certificate and key.
+4. Publish a new version signed with the new certificate. The Team ID does not change with the
+   certificate, so the `atualiza.ts` check keeps accepting the new version.
+5. Record the case in a security issue, with the timeline.
 
-### Na atualização (`atualiza.ts`)
+### On update (`atualiza.ts`)
 
-Antes de trocar o app, além do SHA-256:
+Before swapping the app, besides the SHA-256:
 
-1. `codesign --verify --deep --strict` no app novo. Falhou, não troca.
-2. Ler o Team ID do app que está rodando e conferir o novo com o requisito
+1. `codesign --verify --deep --strict` on the new app. If it fails, no swap.
+2. Read the Team ID of the running app and check the new one against the requirement
    `anchor apple generic and certificate leaf[subject.OU] = "<Team ID>"` (`codesign --verify -R`).
-   Só a cadeia da Apple com o mesmo time passa.
-3. `spctl --assess --type execute` no app novo (notarizado).
-4. Nunca rebaixar: se o app atual tem Team ID e o novo não tem (ad-hoc ou sem assinatura), a
-   atualização é recusada e fica registrada.
-5. Transição única: o app ad-hoc de hoje não tem Team ID para comparar. Ele aceita a primeira versão
-   com Developer ID se ela passar nos itens 1 e 3 e o Team ID for o que vem fixo no código
-   (constante `TEAM_ID_BROTO` em `apps/desktop/src/assinaturaApp.ts`: o app de computador não
-   depende de `packages/config`, e uma constante no código só muda com revisão). Daí em diante,
-   vale o item 2.
+   Only the Apple chain with the same team passes.
+3. `spctl --assess --type execute` on the new (notarized) app.
+4. Never downgrade: if the current app has a Team ID and the new one does not (ad-hoc or unsigned), the
+   update is refused and logged.
+5. One-time transition: today's ad-hoc app has no Team ID to compare. It accepts the first Developer ID
+   version if it passes items 1 and 3 and the Team ID is the one fixed in the code
+   (constant `TEAM_ID_BROTO` in `apps/desktop/src/assinaturaApp.ts`: the desktop app does not
+   depend on `packages/config`, and a constant in the code only changes with review). From then on,
+   item 2 applies.
 
-Com isso, um zip trocado no GitHub não passa sem a chave da Apple. Isso fecha o item 3 do
-contexto.
+With this, a zip swapped on GitHub does not pass without Apple's key. This closes item 3 of the
+context.
 
-## Consequências
+## Consequences
 
-- Quem baixa abre o app sem passar pelo Terminal. O README do app perde esse passo.
-- As permissões do macOS (Gravação de tela, Acessibilidade, microfone) ficam presas ao Team ID e
-  deixam de ser pedidas a cada versão.
-- Custo fixo de 99 USD por ano, e o lançamento passa a depender do serviço de notarização da
-  Apple. Se ele cair, o lançamento espera.
-- Um segredo de alto valor entra no CI. Por isso ele fica no ambiente com aprovação e só para tags.
-- O `atualiza.ts` ganha código que só roda no Mac. Os testes simulam a saída do `codesign` e do
-  `spctl`, sem chamar a Apple (testes sem rede).
-- Implementação, depois do sim: segredos e ambiente (Enrick), passos do `lancamento.yml` (Caio),
-  conferência no `atualiza.ts` com testes (Caio, com revisão de segurança do Téo).
+- Whoever downloads opens the app without going through Terminal. The app README loses that step.
+- macOS permissions (Screen Recording, Accessibility, microphone) stay tied to the Team ID and
+  stop being asked for on every version.
+- Fixed cost of 99 USD per year, and the release now depends on Apple's notarization service. If it
+  goes down, the release waits.
+- A high-value secret enters CI. That is why it stays in the environment with approval and only for tags.
+- `atualiza.ts` gains code that only runs on the Mac. The tests simulate the output of `codesign` and
+  `spctl`, without calling Apple (tests without network).
+- Implementation, after the yes: secrets and environment (Enrick), `lancamento.yml` steps (Caio),
+  check in `atualiza.ts` with tests (Caio, with security review by Téo).
 
-## Implementação (#484)
+## Implementation (#484)
 
-O código já está pronto e desligado: sem os segredos, o job `mac` segue ad-hoc como hoje. Para
-ligar, depois da conta:
+The code is already ready and off: without the secrets, the `mac` job stays ad-hoc as today. To
+turn it on, after the account:
 
-1. No GitHub, criar o ambiente `lancamento-mac` com os cinco segredos da tabela e a variável
-   `MAC_TEAM_ID`. Três regras seguram a segurança:
-   - os segredos existem só no ambiente, nunca como segredos do repositório (lá, qualquer branch
-     com o workflow alterado os leria);
-   - o ambiente aceita só tags `v*` e tem o Enrick como revisor obrigatório (um
-     `workflow_dispatch` disparado numa tag também entra nele);
-   - um ruleset para as tags `v*` limita quem pode criá-las.
-   No teste de fumaça seguinte, a página do job `mac` não pode mostrar ambiente nenhum.
-2. Pôr o mesmo Team ID em `TEAM_ID_BROTO` (`apps/desktop/src/assinaturaApp.ts`) e lançar uma
-   versão ainda ad-hoc com ele: é ela que aceita a primeira versão com Developer ID.
-3. Lançar a versão seguinte: o job importa o certificado, assina com
-   `entitlements.mac.devid.plist`, notariza com `scripts/notarizaMac.ts` e confere tudo.
+1. On GitHub, create the `lancamento-mac` environment with the five secrets from the table and the variable
+   `MAC_TEAM_ID`. Three rules hold the security:
+   - the secrets exist only in the environment, never as repository secrets (there, any branch
+     with the workflow changed would read them);
+   - the environment accepts only `v*` tags and has Enrick as required reviewer (a
+     `workflow_dispatch` fired on a tag also enters it);
+   - a ruleset for `v*` tags limits who can create them.
+   On the next smoke test, the `mac` job page must show no environment.
+2. Put the same Team ID in `TEAM_ID_BROTO` (`apps/desktop/src/assinaturaApp.ts`) and release
+   a still ad-hoc version with it: that is the one that accepts the first Developer ID version.
+3. Release the next version: the job imports the certificate, signs with
+   `entitlements.mac.devid.plist`, notarizes with `scripts/notarizaMac.ts` and checks everything.
 
-Com a `MAC_TEAM_ID` definida, uma tag sem os segredos falha em vez de sair ad-hoc.
+With `MAC_TEAM_ID` defined, a tag without the secrets fails instead of going out ad-hoc.

@@ -122,13 +122,13 @@ describe('depois de reiniciar', () => {
         pr: { patchId: 'p1', ramo: 'feat/x', numero: 3 },
       }
       expect(faltaVeredito({ ...pedido, agente: 'caio' })).toBeNull()
-      expect(faltaVeredito({ ...pedido, agente: 'bia' })?.texto).toContain('quem escreveu o PR')
+      expect(faltaVeredito({ ...pedido, agente: 'bia' })?.texto).toContain('whoever wrote the PR')
       expect(
         faltaVeredito({ ...pedido, pr: { ...pedido.pr, patchId: 'p2' }, agente: 'caio' })?.texto,
-      ).toContain('outro agente precisa verificar')
+      ).toContain('another agent must verify')
       expect(
         faltaVeredito({ ...pedido, pr: { ...pedido.pr, patchId: null }, agente: 'caio' })?.texto,
-      ).toContain('não conseguiu ler o diff')
+      ).toContain('could not read the PR diff')
       depois.fecha()
     } finally {
       rmSync(pasta, { recursive: true, force: true })

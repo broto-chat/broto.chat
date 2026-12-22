@@ -439,7 +439,7 @@ describe('resultado de app MCP', () => {
         { type: 'resource_link', uri: 'repo://x/a.md', name: 'a.md' },
       ],
     })
-    expect(t).toContain('[arquivo repo://x/logo.png (image/png), sem texto]')
+    expect(t).toContain('[file repo://x/logo.png (image/png), no text]')
     expect(t).toContain('[link: a.md repo://x/a.md]')
   })
 })

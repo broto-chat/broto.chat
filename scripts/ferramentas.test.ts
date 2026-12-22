@@ -1,11 +1,11 @@
 import { expect, test } from 'bun:test'
 import { gruposDaPasta, indiceDasFerramentas, indiceEsperado, indiceGravado } from './gera-ferramentas'
 
-test('a lista dos grupos de ferramentas está em dia: rode bun run ferramentas', () => {
+test('the list of tool groups is up to date: run bun run ferramentas', () => {
   expect(indiceGravado()).toBe(indiceEsperado())
 })
 
-test('a lista pega só os grupos, na ORDEM de cada arquivo', () => {
+test('the list takes only the groups, in the ORDEM of each file', () => {
   const arquivos = [
     { nome: 'web.ts', conteudo: 'export const ORDEM = 2\n' },
     { nome: 'arquivos.ts', conteudo: 'export const ORDEM = 1\n' },
@@ -20,13 +20,13 @@ test('a lista pega só os grupos, na ORDEM de cada arquivo', () => {
   )
 })
 
-test('grupo sem ORDEM não entra calado', () => {
+test('a group without ORDEM does not slip in silently', () => {
   expect(() => gruposDaPasta([{ nome: 'novo.ts', conteudo: 'export const ferramentas = []\n' }])).toThrow(
-    'não exporta ORDEM',
+    'does not export ORDEM',
   )
 })
 
-test('lista longa sai um grupo por linha, como o formatador deixa', () => {
+test('a long list comes out one group per line, as the formatter leaves it', () => {
   const grupos = Array.from({ length: 12 }, (_, i) => `grupoNumero${i}`)
   const indice = indiceDasFerramentas(grupos)
   expect(indice).toContain('  grupoNumero11,\n]\n')

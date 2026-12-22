@@ -3,18 +3,18 @@ import { readFileSync } from 'node:fs'
 export type Achado = { arquivo: string; linha: number; regra: string }
 
 const REGRAS: { nome: string; re: RegExp }[] = [
-  { nome: 'chave privada', re: new RegExp(`-----BEGIN ${'[A-Z ]*'}PRIVATE ${'KEY'}-----`) },
-  { nome: 'chave AWS', re: new RegExp(`\\b(AK${'IA'}|AS${'IA'})[0-9A-Z]{16}\\b`) },
-  { nome: 'token GitHub', re: new RegExp(`\\bgh[pousr]${'_'}[A-Za-z0-9]{36,}\\b`) },
-  { nome: 'token Slack', re: new RegExp(`\\bxox[baprs]${'-'}[A-Za-z0-9-]{20,}`) },
-  { nome: 'chave de IA', re: new RegExp(`\\bsk${'-'}(ant-)?[A-Za-z0-9_-]{32,}`) },
+  { nome: 'private key', re: new RegExp(`-----BEGIN ${'[A-Z ]*'}PRIVATE ${'KEY'}-----`) },
+  { nome: 'AWS key', re: new RegExp(`\\b(AK${'IA'}|AS${'IA'})[0-9A-Z]{16}\\b`) },
+  { nome: 'GitHub token', re: new RegExp(`\\bgh[pousr]${'_'}[A-Za-z0-9]{36,}\\b`) },
+  { nome: 'Slack token', re: new RegExp(`\\bxox[baprs]${'-'}[A-Za-z0-9-]{20,}`) },
+  { nome: 'AI key', re: new RegExp(`\\bsk${'-'}(ant-)?[A-Za-z0-9_-]{32,}`) },
 ]
 
 export function varrerTexto(arquivo: string, texto: string): Achado[] {
   const achados: Achado[] = []
   texto.split('\n').forEach((linha, i) => {
     for (const r of REGRAS) {
-      if (r.nome === 'chave de IA' && arquivo.endsWith('.test.ts')) continue
+      if (r.nome === 'AI key' && arquivo.endsWith('.test.ts')) continue
       if (r.re.test(linha)) achados.push({ arquivo, linha: i + 1, regra: r.nome })
     }
   })
@@ -36,5 +36,5 @@ if (import.meta.main) {
   }
   for (const a of achados) console.error(`${a.arquivo}:${a.linha} ${a.regra}`)
   if (achados.length) process.exit(1)
-  console.log(`varredura de segredos ok (${lista.length} arquivos)`)
+  console.log(`secret scan ok (${lista.length} files)`)
 }

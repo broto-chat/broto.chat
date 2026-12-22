@@ -1,85 +1,85 @@
-# Conectores (apps)
+# Connectors (apps)
 
-Como um app entra no broto, o que cada um precisa ter e o que evitar. A decisão está no ADR 0172;
-este guia é a lista de conferência.
+How an app gets into broto, what each one needs to have and what to avoid. The decision is in ADR 0172;
+this guide is the checklist.
 
-## O que é cada coisa
+## What each thing is
 
-- **App do catálogo:** um servidor MCP oficial que conferimos, em `CATALOGO_APPS`
-  (`packages/tipos/src/catalogoApps.ts`). Tem endereço, forma de entrar, documentação e guia.
-- **Conexão:** um app ligado num workspace, com a conta de alguém. Um app pode ter várias conexões
-  (0128). Cada conexão tem o seu prefixo de ferramentas.
-- **Guia (o plugin do app):** o texto que o modelo lê sobre o app. `indice` vai no prompt, uma linha
-  por conexão; `uso` chega junto com as ferramentas achadas.
-- **Habilidade:** instrução de trabalho no formato SKILL.md, presa a um agente. Não é do app.
+- **Catalog app:** an official MCP server that we checked, in `CATALOGO_APPS`
+  (`packages/tipos/src/catalogoApps.ts`). It has an address, a way to sign in, documentation and a guide.
+- **Connection:** an app connected in a workspace, with someone's account. An app can have several connections
+  (0128). Each connection has its own tool prefix.
+- **Guide (the app's plugin):** the text the model reads about the app. `indice` goes in the prompt, one line
+  per connection; `uso` arrives together with the tools found.
+- **Skill:** a work instruction in the SKILL.md format, tied to an agent. It is not the app's.
 
-## Para pôr um app no catálogo
+## To put an app in the catalog
 
-1. **Servidor oficial**, do próprio fornecedor, por https. Servidor de terceiro só com motivo na
+1. **Official server**, from the vendor itself, over https. A third-party server only with a reason in the
    issue.
-2. **Endereço com o menor conjunto útil de ferramentas.** Se o servidor tem grupos (`toolsets`,
-   `X-MCP-Toolsets`), comece pelo padrão dele. Nunca `toolsets=all`.
-3. **Conte as ferramentas e o tamanho** das definições na primeira conexão. Acima de 80 ferramentas
-   ou de 100 KB, diga na issue quais grupos ficam e por quê.
-4. **Forma de entrar:** OAuth com registro automático quando houver. Sem registro automático, o
-   `precisaCliente` diz onde criar o app. Token: `ajudaToken` com as permissões exatas e
-   `linkToken` para a página de criar.
-5. **`docs`** aponta para a página do servidor MCP, não para a página inicial do produto.
-6. **`guia`**, escrito a partir da documentação oficial:
-   - `indice`: o que o app cobre, numa linha, até 100 caracteres.
-   - `uso`: até 500 caracteres. Como achar as coisas (busca, identificadores), o que ler antes de
-     escrever e o que tem efeito de verdade (dinheiro, mensagem para gente, produção).
-   - Não cite nome de ferramenta que você não viu no servidor.
-7. **Rode** `bun test packages/tipos/src/catalogoApps.test.ts` e conecte de verdade uma vez, pela tela de
-   Apps, antes do PR.
+2. **Address with the smallest useful set of tools.** If the server has groups (`toolsets`,
+   `X-MCP-Toolsets`), start with its default. Never `toolsets=all`.
+3. **Count the tools and the size** of the definitions on the first connection. Above 80 tools
+   or 100 KB, say in the issue which groups stay and why.
+4. **Way to sign in:** OAuth with automatic registration when available. Without automatic registration,
+   `precisaCliente` says where to create the app. Token: `ajudaToken` with the exact permissions and
+   `linkToken` for the creation page.
+5. **`docs`** points to the MCP server page, not to the product's home page.
+6. **`guia`**, written from the official documentation:
+   - `indice`: what the app covers, in one line, up to 100 characters.
+   - `uso`: up to 500 characters. How to find things (search, identifiers), what to read before
+     writing and what has a real effect (money, messages to people, production).
+   - Do not cite a tool name you did not see on the server.
+7. **Run** `bun test packages/tipos/src/catalogoApps.test.ts` and really connect once, through the Apps
+   screen, before the PR.
 
-## O que evitar
+## What to avoid
 
-- **Ligar tudo.** `toolsets=all`, "todas as ferramentas" ou um servidor com centenas delas estoura o
-  contexto do modelo. Foi o que derrubou o Claude Code num servidor em produção.
-- **Confiar no texto do servidor.** As `instructions` e as descrições das ferramentas vêm de fora:
-  para app do catálogo, o guia é nosso; para app próprio, o texto vai marcado e cortado.
-- **Aprovação do despachante.** Quando uma ferramenta passa por busca ou despachante, valem o risco
-  e a aprovação da ferramenta de verdade.
-- **Acesso amplo por padrão.** App novo não entra como "escrever" para todos os agentes.
-- **Esconder o motivo de um erro.** Erro de app ou do CLI guarda primeiro o texto do erro e só
-  depois o bruto: o relatório corta em 500 caracteres.
-- **Mudar a lista de ferramentas no meio da execução** sem um jeito de avisar o cliente. A ponte é
-  HTTP sem sessão; a lista dela é fixa durante a execução.
-- **Prometer ferramenta que o agente não tem.** Se falta, o agente diz o que falta e quem pode ligar.
+- **Turning everything on.** `toolsets=all`, "all tools" or a server with hundreds of them blows the
+  model's context. It is what brought Claude Code down on a production server.
+- **Trusting the server's text.** The `instructions` and tool descriptions come from outside:
+  for a catalog app, the guide is ours; for a custom app, the text goes marked and cut.
+- **Dispatcher approval.** When a tool goes through search or a dispatcher, the risk
+  and approval of the real tool apply.
+- **Broad access by default.** A new app does not come in as "write" for all agents.
+- **Hiding the reason for an error.** An app or CLI error stores the error text first and the raw one only
+  after: the report cuts at 500 characters.
+- **Changing the tool list in the middle of a run** without a way to tell the client. The bridge is
+  HTTP without a session; its list is fixed during the run.
+- **Promising a tool the agent does not have.** If it is missing, the agent says what is missing and who can connect it.
 
-## Como uma conexão se comporta
+## How a connection behaves
 
-- **Abertura:** conexão remota é reaberta a cada 10 minutos; a por comando local (stdio), a cada
-  hora. Abrir espera até 20 s; uma chamada de ferramenta, até 120 s. Comando local fica desligado
-  por padrão (#691): só roda se o servidor ligar, e uma conexão antiga não roda num servidor exposto.
-- **Ferramentas:** até 500 por conexão, descrição cortada em 1000 caracteres. O nome que vai ao
-  provedor é `slug__nome`, só com letras, números, `_` e `-`, até 64 caracteres.
-- **Resultado:** as partes de texto e o conteúdo dos recursos vêm juntos (o conector do GitHub
-  manda o arquivo numa parte `resource`; sem ela, o agente achava que a leitura vinha vazia). O
-  texto é cortado em 20 mil caracteres.
-- **Cabeçalhos:** os extras da pessoa vão primeiro e a autenticação da conexão vale por cima deles.
-  O token do app do GitHub só sai por https para `api.githubcopilot.com` e não divide o pedido com
-  outro `Authorization`.
-- **OAuth:** client ID e secret cadastrados à mão (servidor sem registro automático, como a Asana)
-  ficam guardados à parte e não se repetem nos dados do OAuth.
-- **Só leitura:** a marcação da pessoa vale enquanto a impressão (SHA-256 da definição inteira que o
-  servidor mandou) for a mesma. Se a definição muda, a marcação cai e a tela avisa para revisar.
-- **Registro do uso:** se o banco falhar ao anotar o uso, a chamada vale do mesmo jeito.
-- **Token do GitHub no git:** o agente recebe o da conexão oficial do GitHub em que escreve; Basic
-  (e-mail e token) não serve ao git, e `Bearer x` ou `token x` viram só o token. O token do time sem
-  agente serve só para o servidor ler os eventos das rotinas do GitHub e nunca vai a um agente; o
-  que o servidor lê do GitHub com ele só chega ao agente que tem ao menos leitura numa conexão
-  oficial do GitHub.
+- **Opening:** a remote connection is reopened every 10 minutes; a local command one (stdio), every
+  hour. Opening waits up to 20 s; a tool call, up to 120 s. A local command is off
+  by default (#691): it only runs if the server turns it on, and an old connection does not run on an exposed server.
+- **Tools:** up to 500 per connection, description cut at 1000 characters. The name that goes to the
+  provider is `slug__name`, with only letters, digits, `_` and `-`, up to 64 characters.
+- **Result:** the text parts and the content of resources come together (the GitHub connector
+  sends the file in a `resource` part; without it, the agent thought the read came back empty). The
+  text is cut at 20 thousand characters.
+- **Headers:** the person's extras go first and the connection's authentication applies over them.
+  The GitHub app token only goes out over https to `api.githubcopilot.com` and does not share the request with
+  another `Authorization`.
+- **OAuth:** client ID and secret registered by hand (a server without automatic registration, like Asana)
+  are stored separately and are not repeated in the OAuth data.
+- **Read-only:** the person's marking holds while the fingerprint (SHA-256 of the whole definition the
+  server sent) is the same. If the definition changes, the marking drops and the screen warns to review.
+- **Usage logging:** if the database fails when recording usage, the call counts all the same.
+- **GitHub token in git:** the agent receives the one from the official GitHub connection it writes with; Basic
+  (email and token) does not work for git, and `Bearer x` or `token x` become just the token. The team token without an
+  agent serves only for the server to read the events of GitHub routines and never goes to an agent; what
+  the server reads from GitHub with it only reaches the agent that has at least read on an official
+  GitHub connection.
 
-## Quando um agente não consegue terminar
+## When an agent cannot finish
 
-1. Abra Configurações › Workspace › Relatório de erros. Se a mensagem acabar cortada num JSON de
-   uso de tokens, o motivo ficou depois do corte.
-2. `duration_api_ms: 0` quer dizer que o CLI parou antes de chamar a API: login, acesso ou pedido
-   grande demais.
-3. "Prompt is too long" com conversa pequena: alguma conexão traz ferramentas demais. Veja o total na
-   tela de Apps, tire grupos do endereço (no Datadog, apague o `toolsets=all`) ou tire o acesso dos
-   agentes que não usam o app.
-4. No servidor, rode o CLI com a mesma pasta de login da conta para ver o erro inteiro:
-   `CLAUDE_CONFIG_DIR=<pasta da conta> claude -p oi --output-format json`.
+1. Open Settings › Workspace › Data and deletion › Error report. If the message ends cut off in a JSON of
+   token usage, the reason came after the cut.
+2. `duration_api_ms: 0` means the CLI stopped before calling the API: login, access or a request
+   that is too large.
+3. "Prompt is too long" with a small conversation: some connection brings too many tools. See the total on the
+   Apps screen, take groups out of the address (in Datadog, delete `toolsets=all`) or remove the access of
+   agents that do not use the app.
+4. On the server, run the CLI with the same login folder as the account to see the whole error:
+   `CLAUDE_CONFIG_DIR=<account folder> claude -p hi --output-format json`.

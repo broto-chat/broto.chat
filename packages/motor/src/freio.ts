@@ -76,7 +76,7 @@ export function comDiscoConferido(comando: string, minimoKb = DISCO_MINIMO_KB) {
   return (
     `livre=$(df -Pk . 2>/dev/null | awk 'NR==2{print $4}'); ` +
     `if [ -n "$livre" ] && [ "$livre" -lt ${minimoKb} ]; then ` +
-    `echo "[broto] disco quase cheio: $((livre / 1024)) MB livres. Antes de instalar, montar ou testar, apague o que não usa: node_modules e build de cópias antigas, e as cópias que já viraram PR (remover_copia)." >&2; exit 75; fi\n` +
+    `echo "[broto] disk almost full: $((livre / 1024)) MB free. Before installing, building or testing, delete what you do not use: node_modules and builds of old copies, and copies that already became a PR (remover_copia)." >&2; exit 75; fi\n` +
     comando
   )
 }
@@ -89,9 +89,9 @@ const GUARDA_OU_TIRA_DO_STASH_COMUM =
 export function stashBarrado(comando: string) {
   if (!GUARDA_OU_TIRA_DO_STASH_COMUM.test(comando)) return null
   return (
-    'git stash está barrado: a gaveta é a mesma para todas as cópias do repositório, e o trabalho de um agente ' +
-    'já foi parar na cópia de outro. Para guardar mudanças de lado, faça um commit provisório no seu ramo ' +
-    '(git add -A && git commit -m "wip"; depois git reset --soft HEAD~1). Para recuperar algo que já está na ' +
-    'gaveta, use git stash list e git stash apply <sha>, conferindo que é seu.'
+    "git stash is blocked: the stash is shared by all copies of the repository, and one agent's work has " +
+    "already ended up in another's copy. To set changes aside, make a temporary commit on your branch " +
+    '(git add -A && git commit -m "wip"; then git reset --soft HEAD~1). To recover something already in the ' +
+    'stash, use git stash list and git stash apply <sha>, checking that it is yours.'
   )
 }

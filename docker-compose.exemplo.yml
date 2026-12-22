@@ -1,8 +1,8 @@
-# broto.chat numa VPS com HTTPS: Caddy na frente, o app sem porta aberta e a cópia noturna do banco.
-# Passo a passo em docs/docker-vps.md. Em resumo, na pasta do compose:
-#   1. crie o arquivo de ambiente (.env) com BROTO_DOMINIO e BROTO_SECRET (mínimo 32 caracteres)
+# broto.chat on a VPS with HTTPS: Caddy in front, the app with no open port and the nightly database copy.
+# Step by step in docs/docker-vps.md. In short, in the compose folder:
+#   1. create the environment file (.env) with BROTO_DOMINIO and BROTO_SECRET (at least 32 characters)
 #   2. docker compose -f docker-compose.exemplo.yml up -d
-# Só o Caddy publica portas (80 e 443). O app e a cópia rodam sem root, sem capacidades extras.
+# Only Caddy publishes ports (80 and 443). The app and the copy run without root, with no extra capabilities.
 services:
   app:
     image: ghcr.io/broto-chat/broto-chat:${BROTO_VERSAO:-latest}
@@ -10,8 +10,8 @@ services:
       - .env
     environment:
       DATA_DIR: /dados
-      PUBLIC_URL: "https://${BROTO_DOMINIO:?defina BROTO_DOMINIO}"
-      TRUST_PROXY: "true" # atrás do Caddy o IP vem de X-Forwarded-For
+      PUBLIC_URL: "https://${BROTO_DOMINIO:?set BROTO_DOMINIO}"
+      TRUST_PROXY: "true" # behind Caddy the IP comes from X-Forwarded-For
     volumes:
       - dados:/dados
     cap_drop: [ALL]
@@ -35,7 +35,7 @@ services:
   caddy:
     image: caddy:2
     environment:
-      BROTO_DOMINIO: "${BROTO_DOMINIO:?defina BROTO_DOMINIO}"
+      BROTO_DOMINIO: "${BROTO_DOMINIO:?set BROTO_DOMINIO}"
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-dados:/data

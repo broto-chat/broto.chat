@@ -1,53 +1,56 @@
-# 0019. SCIM, SAML e escopo de visão em todo lugar
+# 0019. SCIM, SAML and view scope everywhere
 
-- Status: aceito
-- Data: 2026-12-10
+- Status: accepted
+- Date: 2026-12-10
 
-## Contexto
+## Context
 
-O ADR 0016 deixou três pontas para empresas grandes: quem sai da empresa só perdia o acesso no
-próximo login; provedores que só falam SAML ficavam de fora; e listas menos usadas (auditoria,
-cérebro, tarefas, rotinas, entregas) ainda mostravam tudo para quem tem escopo restrito.
+ADR 0016 left three open ends for large companies: whoever left the company only lost access at
+the next login; providers that only speak SAML were left out; and less used lists (audit, brain,
+tasks, routines, deliveries) still showed everything to someone with a restricted scope.
 
-## Decisão
+## Decision
 
-**SCIM 2.0** em `/scim/v2/<workspace>`, para Okta, Entra, Google e JumpCloud.
-- Um token por workspace, mostrado uma vez. Guardamos só o hash e comparamos em tempo
-  constante. Gerar outro invalida o anterior, e dá para revogar. O SCIM também precisa estar
-  ligado nos ajustes.
-- Users são pessoas: criar, buscar por `userName eq`, PUT, PATCH e DELETE. O PATCH aceita os
-  dois formatos que os provedores mandam (`path: active` com texto e `value: {active}`).
-- `active: false` ou DELETE tiram a pessoa do time na hora. Histórico, conversas e agentes ficam.
-  Dono não sai por SCIM: a posse passa na tela.
-- Quem já foi membro continua achável por e-mail, para o provedor reativar em vez de duplicar.
-- Groups são setores: listar, criar (ou achar pelo nome), mudar membros e renomear. Apagar o
-  grupo tira as pessoas do setor, mas o setor fica (agentes e regras moram nele).
-- Tudo vai para a auditoria como "SCIM: …".
+**SCIM 2.0** at `/scim/v2/<workspace>`, for Okta, Entra, Google and JumpCloud.
+- One token per workspace, shown once. We store only the hash and compare in constant time.
+  Generating another invalidates the previous one, and it can be revoked. SCIM also has to be
+  turned on in the settings.
+- Users are people: create, search by `userName eq`, PUT, PATCH and DELETE. PATCH accepts both
+  formats providers send (`path: active` with text and `value: {active}`).
+- `active: false` or DELETE removes the person from the team at once. History, conversations and
+  agents stay. An owner does not leave through SCIM: ownership is transferred on the screen.
+- Whoever was once a member can still be found by email, so the provider reactivates instead of
+  duplicating.
+- Groups are departments: list, create (or find by name), change members and rename. Deleting the
+  group removes the people from the department, but the department stays (agents and rules live
+  in it).
+- Everything goes to the audit as "SCIM: …".
 
-**SAML 2.0** com `@node-saml/node-saml`. Assinatura XML é o tipo de coisa que não se escreve à
-mão.
-- O SSO ganhou `protocolo` (oidc ou saml). O começo do login é um só e o protocolo decide o
-  caminho.
-- O broto publica o próprio metadado (entity ID e ACS) para cadastrar no provedor.
-- As respostas precisam de assertion assinada pelo certificado configurado, emissor certo,
-  público, validade e `InResponseTo` de um pedido feito pelo broto nos últimos 10 minutos.
-- Depois da validação, o mesmo provisionamento do OIDC: domínio, entrada automática, papel de
-  quem chega e grupos (`groups`, `memberOf` e os claims da Microsoft) virando cargos e setores.
-  O provisionamento passou a ser uma função só para os dois protocolos.
+**SAML 2.0** with `@node-saml/node-saml`. XML signing is the kind of thing you do not write by
+hand.
+- SSO gained `protocolo` (oidc or saml). The login start is a single one and the protocol decides
+  the path.
+- Broto publishes its own metadata (entity ID and ACS) to register with the provider.
+- Responses need an assertion signed by the configured certificate, the right issuer, audience,
+  validity and `InResponseTo` of a request made by broto in the last 10 minutes.
+- After validation, the same provisioning as OIDC: domain, automatic join, role of whoever
+  arrives and groups (`groups`, `memberOf` and Microsoft's claims) becoming roles and departments.
+  Provisioning became a single function for both protocols.
 
-**Escopo em todo lugar.** Com escopo restrito, só aparece o que é de um agente que a pessoa vê,
-ou de nenhum agente:
-- agentes, execuções, tarefas, rotinas, entregas e habilidades;
-- notas de setor no cérebro e na busca do cérebro, só para quem vê o setor;
-- na auditoria, o que a própria pessoa fez e o que envolve um agente visível (quem agiu, o
-  agente citado, o dono da execução ou da rotina).
+**Scope everywhere.** With a restricted scope, only what belongs to an agent the person sees, or
+to no agent, shows up:
+- agents, runs, tasks, routines, deliveries and skills;
+- department notes in the brain and in the brain search, only for whoever sees the department;
+- in the audit, what the person themselves did and what involves a visible agent (who acted, the
+  agent cited, the owner of the run or routine).
 
-A busca global da tela já usava o painel, que já filtrava.
+The screen's global search already used the dashboard, which already filtered.
 
-## Consequências
+## Consequences
 
-- Uma empresa desliga alguém no provedor e o acesso some na hora, sem esperar o próximo login.
-- Provedores só SAML (ADFS, configurações antigas do Entra e do Okta) entram.
-- Uma dependência nova no servidor (`@node-saml/node-saml`, com `xml-crypto`), na versão fixa.
-- Os testes usam uma resposta SAML assinada de verdade, com certificado gerado na hora.
-- Atualiza as pontas abertas do ADR 0016.
+- A company turns someone off at the provider and access disappears at once, without waiting for
+  the next login.
+- SAML-only providers (ADFS, old Entra and Okta setups) get in.
+- A new dependency on the server (`@node-saml/node-saml`, with `xml-crypto`), at a pinned version.
+- The tests use a truly signed SAML response, with a certificate generated on the spot.
+- Updates the open ends of ADR 0016.

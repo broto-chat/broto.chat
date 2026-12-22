@@ -1,37 +1,37 @@
-# 0026. Identidade visual própria
+# 0026. Own visual identity
 
-- Status: aceito
-- Data: 2026-12-10
-- Substitui: [0009](0009-molde-do-gerenciador-local.md)
+- Status: accepted
+- Date: 2026-12-10
+- Supersedes: [0009](0009-molde-do-gerenciador-local.md)
 
-## Contexto
+## Context
 
-O ADR 0009 refez a interface no molde do Gerenciador Local (moldura escura, grafite neutro, bolha
-da pessoa em azul) e já dizia que o próximo passo era trocar o que ainda era do molde pelo que é
-nosso. A issue #19 auditou a interface e a Duda entregou a spec com tokens próprios. Daqui em
-diante a referência é só de experiência de uso; a cara é do broto.chat.
+ADR 0009 rebuilt the interface on the Local Manager mold (dark frame, neutral graphite, the
+person's bubble in blue) and already said the next step was to replace what was still from the
+mold with what is ours. Issue #19 audited the interface and Duda delivered the spec with our own
+tokens. From here on the reference is only for user experience; the look is broto.chat's.
 
-## Decisão
+## Decision
 
-- **Papel quente.** O fundo e as superfícies saem do grafite frio para tons de papel quente, com
-  o tema escuro como variação do mesmo papel (não um preto neutro). Os valores ficam só em
+- **Warm paper.** The background and surfaces move from cold graphite to warm paper tones, with
+  the dark theme as a variation of the same paper (not a neutral black). The values live only in
   `packages/tokens`.
-- **A mensagem da pessoa é a principal.** O que a pessoa escreve ganha o destaque da conversa
-  (cor e peso); as mensagens dos agentes ficam em superfície neutra, sem competir.
-- **Acento só para foco.** O acento deixa de colorir bolhas e botões em geral e marca apenas
-  foco, seleção e o próximo passo. O âmbar continua sendo só do que espera a pessoa, e o ouro, do
-  Broto.
-- **Componentes e textos nossos.** Nada de molde visual copiado: componentes próprios sobre os
-  tokens, texto em português, curto, sem travessão longo, e nomes de agente como nomes de gente.
-- O layout e o jeito de usar (casca, trilho de páginas, lista de conversas, painel do agente)
-  seguem como descritos em `docs/produto.md`; muda a identidade, não a estrutura.
-- Nenhuma referência é citada pelo nome na interface.
+- **The person's message is the main one.** What the person writes gets the conversation's
+  emphasis (color and weight); the agents' messages stay on a neutral surface, without competing.
+- **Accent only for focus.** The accent stops coloring bubbles and buttons in general and marks
+  only focus, selection and the next step. Amber stays only for what waits on the person, and
+  gold for Broto.
+- **Our own components and texts.** No copied visual mold: own components on the tokens, text in
+  Portuguese, short, without a long dash, and agent names as people's names.
+- The layout and way of use (shell, page rail, conversation list, agent panel) stay as described
+  in `docs/produto.md`; the identity changes, not the structure.
+- No reference is cited by name in the interface.
 
-## Consequências
+## Consequences
 
-- O ADR 0009 passa a "substituído por 0026" (o texto dele fica, só muda o status).
-- O front (issues encadeadas da #19, para @dev2 e @dev5) só começa com o "design aprovado" e o PR
-  de front precisa do ok visual da Duda.
-- `molde.css` e os tokens `moldura`, `fundo`, `superficie`, `elevada`, `bolha` e `acento` serão
-  revistos pela issue de front; até lá o código atual continua valendo.
-- Contraste continua obrigatório nos dois temas (AA no texto), conferido nos testes de tokens.
+- ADR 0009 becomes "superseded by 0026" (its text stays, only the status changes).
+- The front end (chained issues from #19, for @dev2 and @dev5) only starts with the "approved
+  design" and the front PR needs Duda's visual approval.
+- `molde.css` and the tokens `moldura`, `fundo`, `superficie`, `elevada`, `bolha` and `acento`
+  will be reviewed by the front issue; until then the current code stays valid.
+- Contrast stays mandatory in both themes (AA on text), checked in the token tests.

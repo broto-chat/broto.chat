@@ -1,14 +1,14 @@
-# Como conferir um lançamento
+# How to check a release
 
-Cada release do GitHub (tag `v*`) traz os instaladores (`.dmg`, `-setup.exe`, `.deb`), os `.zip`
-que o app baixa para se atualizar, o servidor para VPS e, além deles:
+Each GitHub release (`v*` tag) carries the installers (`.dmg`, `-setup.exe`, `.deb`), the `.zip` files
+the app downloads to update itself, the server for VPS and, besides them:
 
-- `SHA256SUMS`: o SHA-256 de cada arquivo da release. O app de computador e o `instalar.sh` recusam o que não bate.
-- `broto-chat.cdx.json`: o SBOM, a lista de todas as dependências de terceiros com versão e hash (formato CycloneDX 1.5), gerado do `bun.lock` da tag.
+- `SHA256SUMS`: the SHA-256 of each file in the release. The desktop app and `instalar.sh` refuse what does not match.
+- `broto-chat.cdx.json`: the SBOM, the list of all third-party dependencies with version and hash (CycloneDX 1.5 format), generated from the tag's `bun.lock`.
 
-## Conferir os arquivos baixados
+## Check the downloaded files
 
-Na pasta com os arquivos e o `SHA256SUMS` da mesma release:
+In the folder with the files and the `SHA256SUMS` of the same release:
 
 ```sh
 # Linux
@@ -17,45 +17,45 @@ sha256sum --check --ignore-missing SHA256SUMS
 shasum -a 256 --check --ignore-missing SHA256SUMS
 ```
 
-Cada arquivo tem que sair `OK`. Qualquer `FAILED` quer dizer: não instale.
+Each file must come out `OK`. Any `FAILED` means: do not install.
 
-## Conferir de onde veio (atestado de procedência)
+## Check where it came from (provenance attestation)
 
-Cada arquivo da release e a imagem Docker têm um atestado do GitHub, assinado com Sigstore, que
-diz de qual repositório, workflow e commit ele saiu. Com o [GitHub CLI](https://cli.github.com):
+Each file in the release and the Docker image have a GitHub attestation, signed with Sigstore, that
+says which repository, workflow and commit it came from. With the [GitHub CLI](https://cli.github.com):
 
 ```sh
 gh attestation verify broto.chat-0.2.20-windows-x64-setup.exe --repo broto-chat/broto-chat
 gh attestation verify oci://ghcr.io/broto-chat/broto-chat:0.2.20 --repo broto-chat/broto-chat
 ```
 
-Tem que sair `Verification succeeded!`. Um arquivo sem atestado, ou com atestado de outro
-repositório, não saiu do nosso lançamento: não instale. Os lançamentos feitos antes do ADR 0146
-não têm atestado.
+It must print `Verification succeeded!`. A file without an attestation, or with an attestation from another
+repository, did not come from our release: do not install. Releases made before ADR 0146
+have no attestation.
 
-O atestado também vem dentro da release (ADR 0168): `broto-chat.intoto.jsonl` cobre os arquivos de
-Windows, Linux e servidor, e `broto-chat-mac.intoto.jsonl` os do Mac. Com ele a conferência não
-precisa da API do GitHub:
+The attestation also comes inside the release (ADR 0168): `broto-chat.intoto.jsonl` covers the
+Windows, Linux and server files, and `broto-chat-mac.intoto.jsonl` the Mac ones. With it the check
+does not need the GitHub API:
 
 ```sh
 gh attestation verify broto.chat-0.2.20-windows-x64-setup.exe --repo broto-chat/broto-chat --bundle broto-chat.intoto.jsonl
 ```
 
-## Conferir a assinatura do SHA256SUMS
+## Check the SHA256SUMS signature
 
-Quando o lançamento traz `SHA256SUMS.minisig` (ADR 0072), a soma foi assinada com a chave do projeto.
-Com o [minisign](https://jedisct1.github.io/minisign/) e a chave pública do projeto:
+When the release brings `SHA256SUMS.minisig` (ADR 0072), the sum was signed with the project's key.
+With [minisign](https://jedisct1.github.io/minisign/) and the project's public key:
 
 ```sh
-minisign -Vm SHA256SUMS -P <chave pública>
+minisign -Vm SHA256SUMS -P <public key>
 ```
 
-Sem `SHA256SUMS.minisig`, o lançamento ainda não é assinado (a chave está por gerar): vale só a soma.
+Without `SHA256SUMS.minisig`, the release is not yet signed (the key is yet to be generated): only the sum counts.
 
-## Conferir a assinatura do app de Mac
+## Check the Mac app signature
 
-Quando o lançamento sai com Developer ID (ADR 0043), o app vem assinado pelo time do broto.chat e
-notarizado pela Apple, com o ajudante do notch dentro:
+When the release ships with Developer ID (ADR 0043), the app comes signed by the broto.chat team and
+notarized by Apple, with the notch helper inside:
 
 ```sh
 codesign --verify --deep --strict broto.chat.app
@@ -64,92 +64,92 @@ spctl --assess --type execute --verbose broto.chat.app   # "accepted, source=Not
 xcrun stapler validate broto.chat.app
 ```
 
-Enquanto a assinatura é ad-hoc (ADR 0020), o `TeamIdentifier` sai `not set` e o `spctl` recusa:
-isso é esperado. A atualização automática do app faz as mesmas conferências antes de trocar de
-versão, e recusa um app de outro time ou sem a assinatura que o atual tem.
+While the signature is ad-hoc (ADR 0020), `TeamIdentifier` prints `not set` and `spctl` refuses:
+that is expected. The app's automatic update runs the same checks before switching
+versions, and refuses an app from another team or without the signature the current one has.
 
-## Liberar a versão do app aos poucos
+## Roll out the app version gradually
 
-O app de computador só traz sozinho a versão onde ela já foi liberada (ADR 0194). Cada instalação
-tem um número de 0 a 99, sorteado uma vez e guardado só nela. A release traz `liberacao.json` com o
-percentual liberado:
+The desktop app only brings the version by itself where it has already been released (ADR 0194). Each installation
+has a number from 0 to 99, drawn once and kept only on it. The release carries `liberacao.json` with the
+released percentage:
 
 ```json
 { "percentual": 25 }
 ```
 
-Com 25, só as instalações de número 0 a 24 veem a versão e instalam de madrugada. O workflow
-publica com 100, ou com a variável `LIBERACAO_INICIAL` do repositório (Settings, Secrets and
-variables, Actions, Variables). Para começar sempre devagar, ponha `LIBERACAO_INICIAL` em `10`.
+With 25, only installations numbered 0 to 24 see the version and install overnight. The workflow
+publishes with 100, or with the repository's `LIBERACAO_INICIAL` variable (Settings, Secrets and
+variables, Actions, Variables). To always start slowly, set `LIBERACAO_INICIAL` to `10`.
 
-### Segurar uma versão
+### Hold a version
 
-Ninguém mais recebe a versão sozinho:
+Nobody else gets the version by itself:
 
 ```sh
 echo '{"percentual": 0}' > liberacao.json
 gh release upload v0.2.40 liberacao.json --clobber --repo broto-chat/broto-chat
 ```
 
-Quem já instalou fica com ela. Para tirar de quem já tem, publique uma versão nova com a correção.
+Whoever already installed keeps it. To take it from whoever has it, publish a new version with the fix.
 
-### Subir o percentual
+### Raise the percentage
 
-O mesmo comando com o número novo, por exemplo 10, depois 50, depois 100:
+The same command with the new number, for example 10, then 50, then 100:
 
 ```sh
 echo '{"percentual": 50}' > liberacao.json
 gh release upload v0.2.40 liberacao.json --clobber --repo broto-chat/broto-chat
 ```
 
-Confira o que ficou publicado:
+Check what was published:
 
 ```sh
 gh release download v0.2.40 --pattern liberacao.json --output - --repo broto-chat/broto-chat
 ```
 
-O app lê o arquivo de novo a cada 6 horas e instala na madrugada seguinte.
+The app rereads the file every 6 hours and installs the following night.
 
-- Buscar à mão, **Atualizar agora** e **Tentar de novo** ignoram o percentual.
-- Release sem `liberacao.json` vale para todos (100).
-- Arquivo malformado, ou percentual fora de 0 a 100, também vale 100: libera. Segurar exige
-  `{"percentual": 0}` escrito certo, por isso confira depois de subir.
-- O `liberacao.json` fica fora do `SHA256SUMS` e da proveniência porque muda depois da publicação.
-- Pré-lançamentos e rascunhos não chegam ao app: ele só lê a release marcada como mais recente.
+- Fetching by hand, **Update now** and **Try again** ignore the percentage.
+- A release without `liberacao.json` applies to everyone (100).
+- A malformed file, or a percentage outside 0 to 100, also counts as 100: it releases. Holding requires
+  `{"percentual": 0}` written correctly, so check after uploading.
+- `liberacao.json` stays out of `SHA256SUMS` and provenance because it changes after publishing.
+- Pre-releases and drafts do not reach the app: it only reads the release marked as latest.
 
-## Conferir as dependências
+## Check the dependencies
 
-O SBOM serve para saber o que vai dentro de uma versão e cruzar com avisos de vulnerabilidade, sem baixar o código:
+The SBOM is for knowing what goes inside a version and cross-checking with vulnerability advisories, without downloading the code:
 
 ```sh
-# quantas dependências e quais
+# how many dependencies and which
 jq '.components | length' broto-chat.cdx.json
 jq -r '.components[] | "\(.name) \(.version)"' broto-chat.cdx.json
 ```
 
-Ele também serve para ferramentas que leem CycloneDX (por exemplo `osv-scanner --sbom broto-chat.cdx.json` ou `grype sbom:broto-chat.cdx.json`).
+It also serves tools that read CycloneDX (for example `osv-scanner --sbom broto-chat.cdx.json` or `grype sbom:broto-chat.cdx.json`).
 
-Para gerar o mesmo SBOM a partir do código, sem rede: `bun scripts/sbom.ts [saida.cdx.json]` (padrão `broto-chat.cdx.json`). Pacotes do próprio repositório (`workspace:`, `link:`, `file:`) ficam de fora: não são de terceiros.
+To generate the same SBOM from the code, with no network: `bun scripts/sbom.ts [output.cdx.json]` (default `broto-chat.cdx.json`). Packages of the repository itself (`workspace:`, `link:`, `file:`) are left out: they are not third-party.
 
-## Vulnerabilidades no CI
+## Vulnerabilities in CI
 
-O job `auditoria de dependências` do CI roda `bun audit --audit-level=high` em todo PR, na main e toda segunda. Vulnerabilidade alta ou crítica derruba o CI.
+The CI `auditoria de dependências` job runs `bun audit --audit-level=high` on every PR, on main and every Monday. A high or critical vulnerability breaks CI.
 
-Exceção só com registro: abra uma issue explicando por que o aviso não se aplica (ou até quando fica), e acrescente `--ignore <ID do aviso>` ao comando no `.github/workflows/ci.yml`, com um comentário apontando para a issue. Sem issue, sem exceção.
+An exception only with a record: open an issue explaining why the advisory does not apply (or until when it stays), and add `--ignore <advisory ID>` to the command in `.github/workflows/ci.yml`, with a comment pointing to the issue. No issue, no exception.
 
-## Conferir que o servidor sobe (pós-subida)
+## Check that the server starts (post-start)
 
-O lançamento só publica se o servidor empacotado sobe de verdade. O teste de fumaça sobe o binário numa porta e numa pasta de dados temporárias e confere:
+The release only publishes if the packaged server actually starts. The smoke test starts the binary on a temporary port and data folder and checks:
 
-- `/api/health` responde 200 e traz o campo `publico`;
-- `/api/mcp/ponte` responde diferente de 404;
-- o nome da agente principal (Seiva), depois de um cadastro;
-- o front servido é o da `main`: o `broto-pet.js` traz as reações do Broto (`acompanha-digitacao`, `espiadinha`, `le-mensagem`).
+- `/api/health` answers 200 and carries the `publico` field;
+- `/api/mcp/ponte` answers something other than 404;
+- the main agent's name (Seiva), after a sign-up;
+- the served front end is the one from `main`: `broto-pet.js` carries the Broto reactions (`acompanha-digitacao`, `espiadinha`, `le-mensagem`).
 
-Cada conferência imprime `ok` ou `FALHA` com o que faltou, e o script sai com erro se algo falhar. Ele não cria tag nem release. Nenhum zip ou binário é dado como bom sem passar por ele.
+Each check prints `ok` or `FALHA` with what was missing, and the script exits with an error if anything fails. It does not create a tag or a release. No zip or binary is accepted without passing through it.
 
 ```sh
-bun run smoke:release <caminho do broto-servidor> [pasta da interface]
+bun run smoke:release <path to broto-servidor> [interface folder]
 ```
 
-Na CI, o job `servidor-e-pc` do lançamento roda isso no servidor x64 extraído do `.tar.gz`. Para gerar e conferir na sua máquina: `bun scripts/build-release.ts [pasta de saída]`. Ele faz o build da interface, compila o servidor para a máquina atual (padrão `build/release`) e roda o teste de fumaça. Não publica nada, não cria tag nem release.
+In CI, the release's `servidor-e-pc` job runs this on the x64 server extracted from the `.tar.gz`. To build and check on your machine: `bun scripts/build-release.ts [output folder]`. It builds the interface, compiles the server for the current machine (default `build/release`) and runs the smoke test. It publishes nothing, creates no tag or release.

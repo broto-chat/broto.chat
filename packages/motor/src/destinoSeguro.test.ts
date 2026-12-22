@@ -171,7 +171,7 @@ describe('buscaSegura', () => {
       'http://publico.exemplo/a': vai('http://169.254.169.254/latest/meta-data/'),
     })
     await expect(buscaSegura('http://publico.exemplo/a', {}, { resolver, fetch: f })).rejects.toThrow(
-      'rede interna',
+      'internal network',
     )
     expect(pedidos).toHaveLength(1)
   })
@@ -179,7 +179,7 @@ describe('buscaSegura', () => {
   test('nome que resolve para loopback é recusado sem pedido nenhum', async () => {
     const { f, pedidos } = roteiro({})
     await expect(buscaSegura('http://rebind.exemplo/', {}, { resolver, fetch: f })).rejects.toThrow(
-      'rede interna',
+      'internal network',
     )
     expect(pedidos).toHaveLength(0)
   })
@@ -187,7 +187,7 @@ describe('buscaSegura', () => {
   test('redirecionamento para nome que resolve para loopback também é recusado', async () => {
     const { f } = roteiro({ 'http://publico.exemplo/a': vai('http://rebind.exemplo:8080/api') })
     await expect(buscaSegura('http://publico.exemplo/a', {}, { resolver, fetch: f })).rejects.toThrow(
-      'rede interna',
+      'internal network',
     )
   })
 
@@ -214,14 +214,14 @@ describe('buscaSegura', () => {
         {},
         { resolver, fetch: f, excecoes: ['localhost'], proibidos: proprios },
       ),
-    ).rejects.toThrow('próprio servidor')
+    ).rejects.toThrow('the broto server itself')
     await expect(
       buscaSegura(
         'http://127.0.0.1:3000/api/w',
         {},
         { resolver, fetch: f, excecoes: ['127.0.0.1'], proibidos: proprios },
       ),
-    ).rejects.toThrow('próprio servidor')
+    ).rejects.toThrow('the broto server itself')
     const outra = await buscaSegura(
       'http://localhost:8765/mcp',
       {},
@@ -463,13 +463,13 @@ describe('ferramentas de rede', () => {
     const pedidos: string[] = []
     await expect(
       ferramenta('abrir_pagina').executa(ctx(null, pedidos), { url: 'http://127.0.0.1:4310/api/conta' }),
-    ).rejects.toThrow('rede interna')
+    ).rejects.toThrow('internal network')
     await expect(
       ferramenta('chamar_api').executa(ctx(null, pedidos), {
         url: 'http://169.254.169.254/latest/api/token',
         metodo: 'PUT',
       }),
-    ).rejects.toThrow('rede interna')
+    ).rejects.toThrow('internal network')
     expect(pedidos).toHaveLength(0)
   })
 
@@ -496,7 +496,7 @@ describe('ferramentas de rede', () => {
       } as unknown as Contexto
       await expect(
         ferramenta('chamar_api').executa(c, { url: 'https://api.exemplo/v1', metodo: 'POST', corpo: '{}' }),
-      ).rejects.toThrow('rede interna')
+      ).rejects.toThrow('internal network')
       // só o primeiro salto (público) foi pedido; o destino interno nunca
       expect(pedidos).toEqual(['https://api.exemplo/v1'])
     }
@@ -519,10 +519,10 @@ describe('ferramentas de rede', () => {
       ({ ...ctx(sites, []), maquina, execucao: {} }) as unknown as Contexto
     await expect(
       ferramenta('navegador_abrir').executa(comMaquina(null), { url: 'http://169.254.169.254/latest' }),
-    ).rejects.toThrow('rede interna')
+    ).rejects.toThrow('internal network')
     await expect(
       ferramenta('navegador_abrir').executa(comMaquina(null), { url: 'http://nome.exemplo/x' }),
-    ).rejects.toThrow('rede interna')
+    ).rejects.toThrow('internal network')
     expect(pedidos).toHaveLength(0)
   })
 })

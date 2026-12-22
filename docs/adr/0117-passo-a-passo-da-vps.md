@@ -1,18 +1,18 @@
-# 0117. Passo a passo da VPS nas boas-vindas e no celular
+# 0117. VPS step by step in the welcome screen and on the phone
 
-Data: 16/12/2026 · Estado: aceito
+Date: 16/12/2026 · Status: accepted
 
-## Contexto
+## Context
 
-As boas-vindas do app de computador mostravam o comando do instalador sem opções. Sem `--dominio` nem `--tailscale`, o servidor escuta só na própria VPS e abre por um túnel SSH: o endereço do fim não serve para o app de outro computador nem para o celular, que só entra por HTTPS fora da rede de casa. A tela de entrar do celular falava só do computador e respondia a qualquer link ruim com a mesma frase.
+The desktop app's welcome screen showed the installer command with no options. Without `--dominio` or `--tailscale`, the server listens only on the VPS itself and opens through an SSH tunnel: the address at the end does not work for another computer's app or for the phone, which only connects over HTTPS outside the home network. The phone's sign-in screen talked only about the computer and answered any bad link with the same sentence.
 
-## Decisão
+## Decision
 
-- Instalar num servidor pergunta primeiro como o time vai chegar ao broto: com um domínio, pelo Tailscale ou só eu por SSH. O comando sai montado com a opção certa (`packages/tipos/src/instalarServidor.ts`), com o que fazer antes (apontar o domínio e abrir 80 e 443, ou instalar o Tailscale) e onde aparece o endereço para entrar. Domínio que não é domínio não vira comando.
-- As instruções para outra pessoa saem do mesmo jeito e dizem como entrar no app e no celular.
-- No celular, os passos falam do broto no computador ou na VPS. O link ruim ganha o motivo: endereço sem HTTPS fora de casa, endereço do broto no lugar do link do QR, ou QR vencido. Servidor fora do ar diz qual endereço não respondeu.
+- Installing on a server first asks how the team will reach the broto: with a domain, through Tailscale, or just me over SSH. The command comes out built with the right option (`packages/tipos/src/instalarServidor.ts`), with what to do beforehand (point the domain and open 80 and 443, or install Tailscale) and where the address to sign in appears. A domain that is not a domain does not become a command.
+- The instructions for another person come out the same way and say how to sign in on the app and on the phone.
+- On the phone, the steps talk about the broto on the computer or on the VPS. The bad link now gets the reason: an address without HTTPS outside home, the broto's address in place of the QR link, or an expired QR. A server that is down says which address did not respond.
 
-## Consequências
+## Consequences
 
-- O caminho de domínio é o padrão: é o único que serve ao time e ao celular sem instalar nada a mais.
-- O comando montado vem do processo principal do app: a página de boas-vindas não monta texto de terminal.
+- The domain path is the default: it is the only one that serves the team and the phone without installing anything extra.
+- The built command comes from the app's main process: the welcome page does not build terminal text.

@@ -1,50 +1,50 @@
-# 0046. SSO só entra em conta ligada a ele e em domínio provado
+# 0046. SSO only signs in to a linked account and a proven domain
 
-- Status: proposto
-- Data: 2026-12-12
-- Completa: 0016 e 0019 (a parte de achar a conta pelo e-mail)
+- Status: proposed
+- Date: 2026-12-12
+- Completes: 0016 and 0019 (the part about finding the account by email)
 
-## Contexto
+## Context
 
-O login por SSO (OIDC e SAML) achava a pessoa pelo e-mail que o provedor mandava. Quem é dono de um
-workspace configura o próprio provedor, então podia afirmar qualquer e-mail, inclusive de quem já tinha
-conta no servidor, e entrar nela (#688). A lista de domínios do SSO também era só declarada: qualquer
-workspace podia dizer que `acme.com` era dele. E o `state` do OIDC não ficava preso ao navegador que
-começou o login.
+SSO login (OIDC and SAML) found the person by the email the provider sent. Whoever owns a
+workspace configures their own provider, so they could claim any email, including that of someone who already had
+an account on the server, and sign in to it (#688). The SSO domain list was also only declared: any
+workspace could say `acme.com` was theirs. And the OIDC `state` was not tied to the browser that
+started the login.
 
-## Decisão
+## Decision
 
-- Cada conta guarda, por workspace, a identidade do SSO que a usa (`sso_contas`: origem e sujeito). A
-  origem é a impressão da configuração (emissor e cliente no OIDC, entrada e hash do certificado no SAML);
-  o sujeito é o `sub` ou o `NameID`. Trocar o provedor faz os vínculos antigos pararem de valer.
-- O SSO entra numa conta só se ela está ligada àquela identidade, ou se foi criada pelo próprio SSO ou SCIM
-  desse workspace (`dona`). Conta que já existia não entra pelo e-mail: a pessoa entra com a senha e liga o
-  SSO em Ajustes da conta, e o e-mail do provedor tem que ser o dela.
-- Só o workspace que provou o domínio do e-mail da conta liga SSO nela: quem controla o provedor afirma
-  qualquer e-mail, então ser membro não basta. A ligação começa só por `POST /api/sso/:ws/ligar` da tela
-  do broto (cookie de sessão Lax, `Sec-Fetch-Site` de outro site recusado), que devolve o endereço do
-  provedor; nunca por `GET`.
-- A ligação vale enquanto o domínio do e-mail da conta continuar provado por esse workspace: domínio solto
-  ou provado por outro faz o SSO deixar de entrar nela, até ser provado de novo.
-- Domínio do SSO é provado por DNS: registro TXT `_broto-chat.<dominio>` com
-  `broto-chat-verificacao=<token>`. Um domínio provado pertence a um workspace só. Sem domínio provado não há
-  criação de conta, exigência de SSO nem descoberta pelo e-mail.
-- O `state` do OIDC vai num cookie `broto_sso` (httpOnly, SameSite=Lax, 10 minutos, só em `/api/sso`) e a
-  volta confere os dois com comparação de tempo constante.
+- Each account stores, per workspace, the SSO identity that uses it (`sso_contas`: origin and subject). The
+  origin is the fingerprint of the configuration (issuer and client in OIDC, entry point and certificate hash in SAML);
+  the subject is the `sub` or the `NameID`. Changing the provider makes old links stop being valid.
+- SSO signs in to an account only if it is linked to that identity, or if it was created by that workspace's own SSO or SCIM
+  (`dona`). An account that already existed does not sign in by email: the person signs in with the password and links
+  SSO in Account settings, and the provider's email has to be theirs.
+- Only the workspace that proved the domain of the account's email links SSO to it: whoever controls the provider claims
+  any email, so being a member is not enough. Linking starts only through `POST /api/sso/:ws/ligar` from the broto screen
+  (Lax session cookie, `Sec-Fetch-Site` from another site refused), which returns the provider's address;
+  never through `GET`.
+- The link holds as long as the domain of the account's email stays proven by that workspace: a loose domain
+  or one proven by another makes SSO stop signing in to it, until it is proven again.
+- The SSO domain is proven by DNS: TXT record `_broto-chat.<domain>` with
+  `broto-chat-verificacao=<token>`. A proven domain belongs to one workspace only. Without a proven domain there is no
+  account creation, SSO requirement or discovery by email.
+- The OIDC `state` goes in a `broto_sso` cookie (httpOnly, SameSite=Lax, 10 minutes, only on `/api/sso`) and the
+  return checks both with constant-time comparison.
 
-## Consequências
+## Consequences
 
-- Dono de workspace não toma conta de ninguém pelo SSO.
-- Contas criadas por SSO antes desta mudança não têm vínculo e o servidor ainda não tem "esqueci a senha".
-  Quem só entrava por SSO precisa de uma senha (issue própria para o caminho de recuperar) antes de ligar o
-  SSO. O texto de erro diz o caminho.
-- Falta a tela de provar domínio e o botão de ligar o SSO (issue própria para o web).
-- Fica para depois: prender o `RelayState` do SAML ao navegador e o SCIM não adicionar conta existente em
-  domínio não provado (issues próprias).
+- A workspace owner does not take over anyone's account through SSO.
+- Accounts created by SSO before this change have no link and the server does not yet have "forgot password".
+  Whoever only signed in by SSO needs a password (own issue for the recovery path) before linking
+  SSO. The error text states the path.
+- Missing: the screen to prove a domain and the button to link SSO (own issue for the web).
+- Left for later: tying the SAML `RelayState` to the browser and having SCIM not add an existing account on an
+  unproven domain (own issues).
 
-## Ajustes depois da revisão (#712)
+## Adjustments after review (#712)
 
-- **Disputa de domínio:** quando dois workspaces provam o mesmo domínio ao mesmo tempo, o índice único deixa só o primeiro e o outro recebe 409, nunca 500.
-- **Reverificação:** a cada 6 horas o servidor confere de novo o TXT de cada domínio provado. Se o registro some em duas conferências seguidas, o domínio deixa de valer e o fato entra no rastro. Erro de rede não solta nada. Provar de novo é só conferir o mesmo registro.
-- **Abas paralelas:** o cookie que prende o login ao navegador tem um nome por login (`broto_sso_<início do state>` no OIDC, `broto_saml_<início do segredo>` no SAML). Dois logins em abas diferentes não se cancelam.
-- **Estado pendente em memória:** o `state` do OIDC (`Pendentes`) e o pedido de ligar do SAML (`ligandoSaml`) ficam só na memória do processo e vencem em 10 minutos. Com uma única instância, que é o desenho de hoje, isso basta. Com mais de uma instância (#218), esse estado precisa ir para o banco ou para a afinidade de sessão antes de ligar a segunda.
+- **Domain race:** when two workspaces prove the same domain at the same time, the unique index keeps only the first and the other gets 409, never 500.
+- **Reverification:** every 6 hours the server checks again the TXT of each proven domain. If the record disappears in two checks in a row, the domain stops being valid and the fact goes into the trail. A network error releases nothing. Proving again is just checking the same record.
+- **Parallel tabs:** the cookie that ties login to the browser has one name per login (`broto_sso_<start of state>` in OIDC, `broto_saml_<start of secret>` in SAML). Two logins in different tabs do not cancel each other.
+- **Pending state in memory:** the OIDC `state` (`Pendentes`) and the SAML link request (`ligandoSaml`) live only in the process memory and expire in 10 minutes. With a single instance, which is today's design, that is enough. With more than one instance (#218), this state needs to go to the database or to session affinity before turning on the second.

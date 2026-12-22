@@ -47,11 +47,11 @@ export function resumoExtrativo(anterior: string, linhas: LinhaConversa[], max =
 }
 
 export const SISTEMA_RESUMO = [
-  'Você resume uma conversa de trabalho para um agente que vai continuar nela.',
-  'Junte o resumo anterior com as mensagens novas num texto só, em português, em até 400 palavras.',
-  'Guarde: decisões e quem decidiu, pedidos em aberto, prazos, valores, nomes, preferências ditas e o que já foi entregue.',
-  'Corte: cumprimentos, repetições e conversa sem consequência. Não invente nada.',
+  'You summarize a work conversation for an agent that will continue it.',
+  'Merge the previous summary with the new messages into a single text, in the language of the conversation, in up to 400 words.',
+  'Keep: decisions and who made them, open requests, deadlines, amounts, names, stated preferences and what was already delivered.',
+  'Cut: greetings, repetitions and conversation without consequence. Do not invent anything.',
 ].join('\n')
 
 export const pedidoResumo = (anterior: string, linhas: LinhaConversa[]) =>
-  `${anterior ? `Resumo anterior:\n${anterior}\n\n` : ''}Mensagens novas:\n${linhas.map(formata).join('\n')}`
+  `${anterior ? `Previous summary:\n${anterior}\n\n` : ''}New messages:\n${linhas.map(formata).join('\n')}`

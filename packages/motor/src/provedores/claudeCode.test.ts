@@ -101,7 +101,7 @@ describe('provedor Claude Code', () => {
     const quebra = join(dir, 'quebra')
     writeFileSync(quebra, '#!/bin/sh\necho "falhou" >&2\nexit 3\n')
     chmodSync(quebra, 0o755)
-    await expect(claudeCode(quebra).responde(base)).rejects.toThrow('não conseguiu terminar')
+    await expect(claudeCode(quebra).responde(base)).rejects.toThrow('could not finish')
   })
 
   test('com a pasta da conta, o login de fora não passa e vale só a pasta', async () => {

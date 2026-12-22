@@ -1,81 +1,81 @@
-# Migrações do banco: subir e voltar
+# Database migrations: up and back
 
-As migrações ficam em `packages/db/src/migracoes.ts` (as mais novas em `migracoesRecentes.ts`, para o arquivo grande não crescer), em SQL puro, e rodam na subida do servidor, em ordem, cada uma numa transação. A versão aplicada fica em `PRAGMA user_version`. Nunca edite uma migração que já saiu: crie a próxima.
+Migrations live in `packages/db/src/migracoes.ts` (the newest in `migracoesRecentes.ts`, so the big file does not grow), in plain SQL, and run when the server starts, in order, each in a transaction. The applied version is kept in `PRAGMA user_version`. Never edit a migration that has shipped: create the next one.
 
-## Subir
+## Up
 
-Ao abrir o banco, o servidor aplica sozinho o que falta. Se uma migração falha, a transação volta e o banco fica na versão anterior.
+When opening the database, the server applies what is missing by itself. If a migration fails, the transaction rolls back and the database stays at the previous version.
 
-## Voltar
+## Back
 
-As migrações só andam para frente (não há "desfazer" em SQL). A volta é restaurar a cópia feita antes de subir:
+Migrations only move forward (there is no "undo" in SQL). Going back means restoring the backup made before going up:
 
-1. Pare o servidor.
-2. Faça a cópia: `sqlite3 broto.db "VACUUM INTO 'broto.antes.db'"` (ou copie `broto.db` com o servidor parado).
-3. Instale a versão nova e abra o servidor. Ele migra sozinho.
-4. Se algo der errado: pare o servidor, volte a versão anterior do app e copie `broto.antes.db` por cima de `broto.db` (apague `broto.db-wal` e `broto.db-shm`).
+1. Stop the server.
+2. Make the backup: `sqlite3 broto.db "VACUUM INTO 'broto.antes.db'"` (or copy `broto.db` with the server stopped).
+3. Install the new version and open the server. It migrates by itself.
+4. If something goes wrong: stop the server, go back to the previous app version and copy `broto.antes.db` over `broto.db` (delete `broto.db-wal` and `broto.db-shm`).
 
-O que se escreveu depois da subida se perde na volta. Por isso a cópia vem antes.
+What was written after going up is lost on the way back. That is why the backup comes first.
 
-## Testes
+## Tests
 
-`packages/db/src/migracoes.test.ts`, que o CI roda junto com `bun test`:
+`packages/db/src/migracoes.test.ts`, which CI runs along with `bun test`:
 
-- cria um banco na versão 1 com dados de exemplo inventados e sobe uma migração por vez, conferindo as contagens a cada degrau, a integridade e as chaves estrangeiras;
-- abre um arquivo antigo pelo `Banco` e confere que os dados continuam, e que reabrir não reaplica nada;
-- faz a cópia antes de subir, restaura e confere que o banco volta idêntico e sobe de novo.
+- creates a version 1 database with made-up sample data and goes up one migration at a time, checking the counts at each step, integrity and foreign keys;
+- opens an old file through `Banco` and checks that the data is still there, and that reopening reapplies nothing;
+- makes the backup before going up, restores it and checks that the database comes back identical and goes up again.
 
-Toda migração nova já entra nesses testes sozinha. Quando ela mudar o sentido de uma coluna antiga, ajuste a exceção em `confere`.
+Every new migration enters these tests by itself. When it changes the meaning of an old column, adjust the exception in `confere`.
 
-## Índice por posição
+## Index by position
 
-A posição na lista é o número da migração (o valor de `PRAGMA user_version` depois dela). As que não aparecem aqui não têm rótulo: leia o SQL. Migração nova entra no fim de `MIGRACOES_RECENTES`, e a linha dela entra aqui.
+The position in the list is the migration number (the value of `PRAGMA user_version` after it). The ones not shown here have no label: read the SQL. A new migration goes at the end of `MIGRACOES_RECENTES`, and its row goes here.
 
-| Nº | O que fez | Origem |
+| No. | What it did | Origin |
 | -- | --------- | ------ |
-| 20 | Renome do agente principal de "Lia" para "Seiva", só onde ainda usava o nome antigo | #41 |
-| 21 | Contas de IA; a credencial fica em `segredos` (nome `conta-ia:<id>`), aqui só o rastro | #140, ADR 0028 |
-| 25 | Gravar tarefa e habilidade proposta; o bruto expira em 24 horas | #277, ADR 0031 |
-| 26 | Cartão nativo na Conversa: o servidor guarda o que desenhou e o que cada ação fez | #285, ADR 0032 |
-| 27 | Canais: arquivar de verdade e como cada agente responde | #196 |
-| 30 | Uso por modelo e conta: o cérebro de cada execução, guardado na hora, e a versão da tabela de preço | #288 |
-| 31 | Rastro: o que iniciou a ação; eventos antigos ficam "não registrado" | #317 |
-| 32 | Segurar para aprovar: ação irreversível, método e tempo seguro | #199 |
-| 33 | Resumo de volta: última visita por dispositivo e o que a pessoa dispensou | #293 |
-| 34 | Estado do servidor: última cópia, versão instalada e quando mudou | #479 |
-| 35 | Escopo da Conversa: reduções por conversa e agente; `anterior` serve ao desfazer | #294 |
-| 36 | Notas de versão vistas por pessoa | #480 |
-| 37 | 2FA: o último passo TOTP aceito, para recusar o mesmo código de novo | #577 |
-| 38 | SSO: conta ligada ao SSO de um workspace e domínio provado por DNS | #688, ADR 0046 |
-| 39 | Preferências do Broto por pessoa, valem em todos os workspaces | #788 |
-| 40 | A "Conversa rápida" do notch: uma por pessoa e workspace, achada por marca e não por título | #783 |
-| 41 | Aparência por agente: chapéu e cor livre, além da cor e da expressão que já eram do agente | #910 |
-| 42 | Cor do chapéu (ids do mascote: natural, grafite, azul, rosa, verde) e cores e rostos novos do mascote | #917 |
-| 43 | Aparência só por agente: o que a pessoa tinha em `broto_prefs` (chapéu, cor do chapéu, rosto, cor) passa para os agentes dos workspaces em que ela é dona e ainda estão no padrão; depois sai das prefs | #917 |
-| 44 | O app só oferece os chapéus nenhum, natal e bruxa: os outros gravados viram nenhum | #917 |
-| 45 | Quando a pessoa devolveu a tela de um agente, por máquina e agente: o motor relê a tela depois | #651 |
-| 46 | O Broto segue o mascote à risca: sem preferências por pessoa, sem cor livre e sem cor de chapéu | |
-| 47 | Conta de IA fixa por agente; nula: automática pela ordem | ADR 0029 |
-| 48 | A resposta da pessoa a uma pergunta do agente (ferramenta perguntar) | |
-| 49 | Por que uma conta de IA parou, para a tela dizer (acesso recusado, limite) | |
-| 50 | Integrações: apps de fora que escrevem nos canais com o próprio token | ADR 0057 |
-| 51 | Busca nas mensagens do workspace: índice de texto que acompanha a tabela | ADR 0067 |
-| 52 | Arquivos que a pessoa manda nas conversas; o conteúdo fica no disco | ADR 0068 |
-| 53 | Conversas pelo Telegram: cada chat ligado a uma pessoa e a um agente | ADR 0071 |
-| 54 | Vigias: o agente volta quando algo acontece (um processo termina, um link é chamado) | ADR 0080 |
-| 55 | Trabalho em segundo plano: não ocupa o agente para as mensagens que chegam | ADR 0084 |
-| 56 | Inscrições de Web Push: uma por aparelho, presa à pessoa; sai junto com a conta | #478 |
-| 57 | Provas do trabalho na tarefa: prints, vídeo, estados e a saída da verificação | |
-| 58 | O que uma importação de time trouxe: diz à próxima o que ela criou e se mudou | |
-| 59 | Reações nas mensagens: um emoji por autor e mensagem, pessoas e agentes | |
-| 60 | O segredo do endereço do webhook passa a ficar só como hash (o texto antigo é trocado no começo) | |
-| 61 | Mensagens agendadas: a pessoa escreve agora e o servidor envia no horário, como ela | |
-| 62 | Cabeçalhos extras das conexões com apps: os nomes ficam aqui, os valores no cofre | |
-| 63 | Reuniões transcritas: as notas e o resumo da pessoa, e os trechos do que foi dito | |
-| 66 | Notas, série, tarefas, versões das notas e dicionário de voz nas reuniões | |
-| 67 | `MIGRACAO_ZELADORIA` (em `zeladoria.ts`) | |
-| 68 | `MIGRACAO_PASTAS` (em `zeladoria.ts`) | |
-| 69 | Páginas: coluna `sempre` | |
-| 70 | `MIGRACAO_ANEXOS` (em `anexosDaHabilidade.ts`) | |
-| 71 | `MIGRACAO_VEREDITOS`: autoria e vereditos do verificador independente por PR | #748, ADR 0156 |
-| 72 | `MIGRACAO_PEDIDOS_VERIFICACAO`: pedidos de verificação que o broto fez, um por patch-id | #748, ADR 0156 |
+| 20 | Rename of the main agent from "Lia" to "Seiva", only where it still used the old name | #41 |
+| 21 | AI accounts; the credential lives in `segredos` (name `conta-ia:<id>`), only the trace here | #140, ADR 0028 |
+| 25 | Record task and proposed skill; the raw data expires in 24 hours | #277, ADR 0031 |
+| 26 | Native card in the Conversation: the server stores what it drew and what each action did | #285, ADR 0032 |
+| 27 | Channels: real archiving and how each agent replies | #196 |
+| 30 | Usage by model and account: the brain of each run, stored on the spot, and the price table version | #288 |
+| 31 | Trace: what started the action; old events stay "not recorded" | #317 |
+| 32 | Hold to approve: irreversible action, method and safe time | #199 |
+| 33 | Summary on return: last visit per device and what the person dismissed | #293 |
+| 34 | Server state: last backup, installed version and when it changed | #479 |
+| 35 | Conversation scope: reductions per conversation and agent; `anterior` serves undo | #294 |
+| 36 | Release notes seen per person | #480 |
+| 37 | 2FA: the last accepted TOTP step, to reject the same code again | #577 |
+| 38 | SSO: account linked to a workspace's SSO and domain proven by DNS | #688, ADR 0046 |
+| 39 | Broto preferences per person, valid in all workspaces | #788 |
+| 40 | The notch's "Quick conversation": one per person and workspace, found by marker and not by title | #783 |
+| 41 | Appearance per agent: hat and free color, besides the color and expression that were already the agent's | #910 |
+| 42 | Hat color (mascot ids: natural, graphite, blue, pink, green) and new mascot colors and faces | #917 |
+| 43 | Appearance only per agent: what the person had in `broto_prefs` (hat, hat color, face, color) moves to the agents of the workspaces where they are owner and that are still at the default; then it leaves the prefs | #917 |
+| 44 | The app only offers the hats none, christmas and witch: the other stored ones become none | #917 |
+| 45 | When the person handed an agent's screen back, per machine and agent: the engine rereads the screen afterwards | #651 |
+| 46 | The Broto follows the mascot to the letter: no per-person preferences, no free color and no hat color | |
+| 47 | AI account pinned per agent; null: automatic by order | ADR 0029 |
+| 48 | The person's reply to an agent's question (ask tool) | |
+| 49 | Why an AI account stopped, so the screen can say (access denied, limit) | |
+| 50 | Integrations: outside apps that write to channels with their own token | ADR 0057 |
+| 51 | Search in workspace messages: text index that follows the table | ADR 0067 |
+| 52 | Files the person sends in conversations; the content stays on disk | ADR 0068 |
+| 53 | Telegram conversations: each chat linked to a person and an agent | ADR 0071 |
+| 54 | Watchers: the agent comes back when something happens (a process ends, a link is called) | ADR 0080 |
+| 55 | Background work: does not occupy the agent for incoming messages | ADR 0084 |
+| 56 | Web Push subscriptions: one per device, tied to the person; leaves with the account | #478 |
+| 57 | Work proofs on the task: screenshots, video, states and the verification output | |
+| 58 | What a team import brought: tells the next one what it created and whether it changed | |
+| 59 | Reactions on messages: one emoji per author and message, people and agents | |
+| 60 | The webhook address secret is now stored only as a hash (the old text is replaced at the start) | |
+| 61 | Scheduled messages: the person writes now and the server sends at the time, as them | |
+| 62 | Extra headers of app connections: the names stay here, the values in the vault | |
+| 63 | Transcribed meetings: the person's notes and summary, and the excerpts of what was said | |
+| 66 | Notes, series, tasks, note versions and voice dictionary in meetings | |
+| 67 | `MIGRACAO_ZELADORIA` (in `zeladoria.ts`) | |
+| 68 | `MIGRACAO_PASTAS` (in `zeladoria.ts`) | |
+| 69 | Pages: `sempre` column | |
+| 70 | `MIGRACAO_ANEXOS` (in `anexosDaHabilidade.ts`) | |
+| 71 | `MIGRACAO_VEREDITOS`: authorship and verdicts of the independent verifier per PR | #748, ADR 0156 |
+| 72 | `MIGRACAO_PEDIDOS_VERIFICACAO`: verification requests broto made, one per patch-id | #748, ADR 0156 |

@@ -1,37 +1,37 @@
-# 0108. Trazer agentes do Claude Code
+# 0108. Bringing in Claude Code agents
 
-- Status: aceito
-- Data: 2026-12-15
-- Relacionados: 0099 (trazer e levar o time), 0101 (habilidades por link do GitHub)
+- Status: accepted
+- Date: 2026-12-15
+- Related: 0099 (bringing and taking the team), 0101 (skills from a GitHub link)
 
-## Contexto
+## Context
 
-Quem desenvolve com o Claude Code costuma ter, no próprio repositório, subagentes em
-`.claude/agents/*.md`, skills em `.claude/skills/*/SKILL.md`, comandos de barra em
-`.claude/commands/*.md` e um `CLAUDE.md` com as regras do projeto. É o time que essa pessoa já
-montou. Para testar o broto, ela teria de recriar cada um à mão.
+Whoever develops with Claude Code usually has, in the repository itself, subagents in
+`.claude/agents/*.md`, skills in `.claude/skills/*/SKILL.md`, slash commands in
+`.claude/commands/*.md` and a `CLAUDE.md` with the project rules. That is the team this person has
+already built. To try Broto, they would have to recreate each one by hand.
 
-## Decisão
+## Decision
 
-1. **O projeto vira um pacote de time.** `pacoteDoClaudeCode` (em `packages/tipos`, puro) monta um
-   `broto.time` versão 1: subagente vira agente (nome do frontmatter, `description` como função,
-   corpo como instruções), skill vira habilidade, comando de barra vira habilidade com o mesmo nome
-   (`$ARGUMENTS` vira "o que a pessoa pediu"), e o `CLAUDE.md` da raiz vira uma página do cérebro do
-   time. O pacote passa pela mesma prévia e importação de qualquer time: nada é criado antes de a
-   pessoa conferir, e importar de novo atualiza o que veio.
-2. **Duas portas.** O link de um repositório do GitHub (o servidor lê só os caminhos de `.claude/`,
-   o `CLAUDE.md` da raiz e o `.mcp.json`, até 300 arquivos, pelo mesmo leitor das habilidades por
-   link) ou a pasta do projeto escolhida no computador (o navegador lê só esses arquivos; o resto do
-   projeto não sai da máquina).
-3. **O que não tem equivalente fica dito.** A lista de ferramentas e o modelo de cada subagente, os
-   servidores MCP do `.mcp.json` e as permissões e ganchos do `settings.json` aparecem em "não vem",
-   com onde ajustar aqui (Acesso, Cérebro, Apps, Autonomia).
+1. **The project becomes a team package.** `pacoteDoClaudeCode` (in `packages/tipos`, pure) builds a
+   `broto.time` version 1: a subagent becomes an agent (name from the frontmatter, `description` as
+   the role, body as the instructions), a skill becomes a skill, a slash command becomes a skill with
+   the same name (`$ARGUMENTS` becomes "what the person asked"), and the root `CLAUDE.md` becomes a
+   page of the team's brain. The package goes through the same preview and import as any team:
+   nothing is created before the person checks it, and importing again updates what came in.
+2. **Two doors.** The link to a GitHub repository (the server reads only the paths under `.claude/`,
+   the root `CLAUDE.md` and the `.mcp.json`, up to 300 files, through the same reader as skills by
+   link) or the project folder chosen on the computer (the browser reads only those files; the rest
+   of the project does not leave the machine).
+3. **What has no equivalent is stated.** Each subagent's tool list and model, the `.mcp.json` MCP
+   servers and the `settings.json` permissions and hooks appear under "not included", with where to
+   adjust them here (Access, Brain, Apps, Autonomy).
 
-## Consequências
+## Consequences
 
-- Um repositório com subagentes vira um time no broto em dois cliques, com a prévia no meio.
-- Os agentes chegam com o provedor escolhido na importação; tools e modelo de cada um se ajustam
-  depois, agente por agente.
-- O filtro de caminhos (`caminhoDoClaudeCode`) confere segmento por segmento, sem expressão regular
-  sobre o texto de fora, e recusa caminho com mais de 300 caracteres: caminho comprido ou malicioso
-  não trava a leitura.
+- A repository with subagents becomes a team in Broto in two clicks, with the preview in between.
+- The agents arrive with the provider chosen at import; each one's tools and model are adjusted
+  later, agent by agent.
+- The path filter (`caminhoDoClaudeCode`) checks segment by segment, with no regular expression over
+  the outside text, and refuses a path longer than 300 characters: a long or malicious path does not
+  hang the read.

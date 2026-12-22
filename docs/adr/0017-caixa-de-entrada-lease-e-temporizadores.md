@@ -1,49 +1,49 @@
-# 0017. Caixa de entrada por agente, lease entre servidores e temporizadores
+# 0017. Inbox per agent, lease between servers and timers
 
-- Status: aceito
-- Data: 2026-12-10
+- Status: accepted
+- Date: 2026-12-10
 
-## Contexto
+## Context
 
-O motor criava uma execução para cada coisa que chegava. Duas mensagens seguidas viravam duas
-execuções. Um webhook repetido rodava de novo. Com dois servidores, uma rotina podia disparar
-duas vezes. E um reinício devolvia à fila tudo que estava rodando, mesmo o que outro servidor
-ainda estava fazendo. Os artigos sobre agentes sempre ligados (ver
-[pesquisa](../pesquisa/agentes-sempre-ligados.md)) separam quem recebe do que trabalha: uma
-caixa durável, com deduplicação e lote, e um trabalhador por caixa.
+The engine created a run for everything that arrived. Two messages in a row became two runs. A
+repeated webhook ran again. With two servers, a routine could fire twice. And a restart put back
+in the queue everything that was running, even what another server was still doing. The articles
+on always-on agents (see [research](../pesquisa/agentes-sempre-ligados.md)) separate who receives
+from what works: a durable inbox, with deduplication and batching, and one worker per inbox.
 
-## Decisão
+## Decision
 
-**Caixa de entrada** (`eventos_entrada`). Mensagens, webhooks, rotinas e retornos de tarefa
-viram eventos antes de virar execução.
-- Chave opcional, única por workspace: a mesma entrega não entra duas vezes. Mensagem usa
-  `mensagem:<id>:<agente>`. Webhook usa o id da entrega que o remetente manda
-  (`Idempotency-Key`, `X-GitHub-Delivery`, `X-Event-Id`, `webhook-id`); repetido responde 200
-  com `repetido: true`. Rotina usa `timer:<rotina>:<horário>`.
-- Lote: mensagens esperam 800 ms (`juntaMs`). Eventos do mesmo agente e lugar (conversa, fio,
-  tarefa, rotina) viram uma execução com um pedido só.
-- Um trabalhador por caixa: agente com execução na fila ou rodando faz a caixa esperar. O que
-  chega no meio vai para a próxima execução.
-- Consumir é uma transação `IMMEDIATE`: dois processos no mesmo banco não pegam o mesmo lote.
-- O evento fecha como feito ou falhou quando a execução termina (ou é parada).
+**Inbox** (`eventos_entrada`). Messages, webhooks, routines and task returns become events before
+becoming a run.
+- Optional key, unique per workspace: the same delivery does not enter twice. A message uses
+  `mensagem:<id>:<agente>`. A webhook uses the delivery id the sender sends (`Idempotency-Key`,
+  `X-GitHub-Delivery`, `X-Event-Id`, `webhook-id`); a repeat answers 200 with `repetido: true`. A
+  routine uses `timer:<rotina>:<horário>`.
+- Batch: messages wait 800 ms (`juntaMs`). Events of the same agent and place (conversation,
+  thread, task, routine) become one run with a single request.
+- One worker per inbox: an agent with a run queued or running makes the inbox wait. What arrives
+  in the middle goes to the next run.
+- Consuming is an `IMMEDIATE` transaction: two processes on the same database do not take the
+  same batch.
+- The event closes as done or failed when the run ends (or is stopped).
 
-**Lease.** Pegar trabalho é um `UPDATE … RETURNING` que grava o dono e o prazo (60 s). Cada
-processo renova o lease do que roda a cada 20 s e devolve à fila o que venceu. Quem morre perde
-o trabalho para outro sem duplicar o que segue vivo. A retomada usa o mesmo caminho de antes
-("interrompida por um reinício").
+**Lease.** Taking work is an `UPDATE … RETURNING` that records the owner and the deadline (60 s).
+Each process renews the lease of what it runs every 20 s and puts back in the queue what expired.
+Whoever dies loses the work to another without duplicating what is still alive. Resuming uses the
+same path as before ("interrupted by a restart").
 
-**Temporizadores.** O relógio só põe eventos na caixa. O avanço da próxima vez é uma troca
-condicional (`proxima_em` esperado): com dois servidores, um avança e o outro desiste.
-"Rodar agora" e o teste de webhook viram um disparo avulso, sem mexer na agenda.
+**Timers.** The clock only puts events in the inbox. Advancing the next time is a conditional swap
+(`proxima_em` expected): with two servers, one advances and the other gives up. "Run now" and the
+webhook test become a one-off trigger, without touching the schedule.
 
-**O que segue direto.** Ações de uma pessoa na tela que devolvem a execução (refazer, começar
-tarefa) e os pedidos entre agentes criam a execução na hora; os dois já têm trava própria.
+**What goes straight through.** A person's actions on the screen that return the run (redo, start
+task) and requests between agents create the run immediately; both already have their own lock.
 
-## Consequências
+## Consequences
 
-- Mensagens em rajada custam uma execução, não várias, e o agente responde a tudo junto.
-- Webhooks podem ser reenviados pelo remetente sem efeito repetido.
-- Vários processos podem dividir o mesmo banco SQLite (mesma máquina, WAL). Vários servidores em
-  máquinas diferentes pedem um banco compartilhado; o desenho do lease já é o mesmo.
-- A caixa guarda o histórico do que acordou cada agente (`eventosEntrada`), base para uma tela
-  de "por que ele rodou".
+- A burst of messages costs one run, not several, and the agent answers everything together.
+- Webhooks can be resent by the sender without a repeated effect.
+- Several processes can share the same SQLite database (same machine, WAL). Several servers on
+  different machines need a shared database; the lease design is already the same.
+- The inbox keeps the history of what woke each agent (`eventosEntrada`), a base for a "why did it
+  run" screen.

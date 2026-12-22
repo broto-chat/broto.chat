@@ -1,42 +1,43 @@
-# 0096. Cofre na tela e uma ponte que espera a pessoa
+# 0096. Vault on screen and a bridge that waits for the person
 
-- Status: aceito
-- Data: 2026-12-15
-- Relacionados: 0059 (ajuda na tela), 0085 (comandos pelo broto), 0095 (fluxos entre pessoas e agentes)
+- Status: accepted
+- Date: 2026-12-15
+- Related: 0059 (help on screen), 0085 (commands through broto), 0095 (flows between people and agents)
 
-## Contexto
+## Context
 
-A QA do time precisava entrar no homolog. A pessoa pôs o login no cofre e liberou o item para ela.
-Mesmo assim a agente não conseguia digitar a senha:
+The team's QA needed to log in to the staging site. The person put the login in the vault and released
+the item to her. Even so, the agent could not type the password:
 
-- `cofre_digitar` era uma ferramenta de escrita no cofre, e o acesso padrão ao cofre é leitura. Ela
-  via o item, podia pedir um login, mas não tinha como usá-lo.
-- Ela pediu ajuda na tela. O pedido "expirou depois de 5 minutos", mas a pessoa aprovou logo
-  depois, e a aprovação se perdeu: ninguém acordou a agente.
+- `cofre_digitar` was a vault write tool, and the default vault access is read. She saw the item and
+  could ask for a login, but had no way to use it.
+- She asked for help on screen. The request "expired after 5 minutes", but the person approved right
+  after, and the approval was lost: nobody woke the agent.
 
-Os 5 minutos não vêm do broto, que espera até 30. Vêm do cliente HTTP do Claude Code: uma resposta
-sem cabeçalho por 5 minutos é cortada, e proxies costumam cortar antes.
+The 5 minutes do not come from broto, which waits up to 30. They come from Claude Code's HTTP client:
+a response with no header for 5 minutes is cut off, and proxies tend to cut earlier.
 
-## Decisão
+## Decision
 
-1. **Digitar o que recebeu é leitura.** `cofre_digitar` passa ao nível de leitura do cofre. O item
-   já é liberado agente por agente e o valor nunca chega ao modelo; o acesso de escrita fica para
-   usar chaves em comandos. A ação segue com risco médio, então a política de autonomia decide se
-   pede o ok.
-2. **Direto no campo.** `cofre_digitar` aceita `campo_da_pagina` (rótulo, placeholder ou seletor) e
-   `enviar`: preenche no navegador sem depender do cursor. O texto da página que volta ao agente
-   troca o valor por `••••`, e o rótulo de um campo de senha nunca usa o valor dele.
-3. **A ponte responde em fluxo.** Uma chamada de ferramenta pela ponte do MCP, quando o cliente
-   aceita `text/event-stream`, recebe o cabeçalho na hora e um comentário de ping a cada 20 s até a
-   resposta, que sai como uma mensagem do fluxo. A espera de até 30 minutos por uma pessoa deixa de
-   cair em 5.
-4. **Decisão tardia acorda o agente.** Se a pessoa aprova ou recusa depois que o trabalho já
-   terminou, o agente é acordado na mesma conversa com o que ela decidiu e o recado, para retomar de
-   onde parou. Conta como pedido de pessoa: ele não fica em silêncio.
+1. **Typing what it received is a read.** `cofre_digitar` moves to the vault's read level. The item is
+   already released agent by agent and the value never reaches the model; write access stays for using
+   keys in commands. The action stays medium risk, so the autonomy policy decides whether to ask for
+   the OK.
+2. **Straight into the field.** `cofre_digitar` accepts `campo_da_pagina` (label, placeholder or
+   selector) and `enviar`: it fills in the browser without depending on the cursor. The page text that
+   goes back to the agent swaps the value for `••••`, and the label of a password field never uses its
+   value.
+3. **The bridge answers as a stream.** A tool call through the MCP bridge, when the client accepts
+   `text/event-stream`, gets the header right away and a ping comment every 20 s until the response,
+   which comes out as one message of the stream. The wait of up to 30 minutes for a person no longer
+   drops at 5.
+4. **A late decision wakes the agent.** If the person approves or refuses after the job already
+   finished, the agent is woken in the same conversation with what they decided and the note, to
+   resume where it stopped. It counts as a person's request: it does not stay silent.
 
-## Consequências
+## Consequences
 
-- O agente com o cofre em leitura e o item liberado entra sozinho em sites de homologação, com o ok
-  da pessoa quando a política pede.
-- Nenhuma decisão de pessoa se perde: ou a chamada ainda espera, ou o agente acorda.
-- Clientes que não aceitam fluxo continuam recebendo JSON, como antes.
+- An agent with the vault on read and the item released logs in to staging sites by itself, with the
+  person's OK when the policy asks.
+- No person's decision is lost: either the call is still waiting, or the agent wakes up.
+- Clients that do not accept a stream keep receiving JSON, as before.

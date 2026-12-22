@@ -1,6 +1,6 @@
 #!/bin/sh
-# Mudou de lugar: o instalador de servidor agora é o instalar.sh da raiz, que baixa o servidor já
-# compilado (sem Bun nem git na VPS). Este aqui só traduz as opções antigas e chama o novo.
+# Moved: the server installer is now the root instalar.sh, which downloads the already
+# built server (no Bun or git on the VPS). This one only translates the old options and calls the new one.
 #
 #   curl -fsSL https://raw.githubusercontent.com/broto-chat/broto-chat/main/instalar.sh | sh
 set -eu
@@ -14,7 +14,7 @@ while [ $# -gt 0 ]; do
       shift 2 ;;
     --porta) ARGS="$ARGS --porta $2"; shift 2 ;;
     --sem-tela) ARGS="$ARGS --sem-tela"; shift ;;
-    *) echo "opção desconhecida: $1" >&2; exit 1 ;;
+    *) echo "unknown option: $1" >&2; exit 1 ;;
   esac
 done
 # shellcheck disable=SC2086

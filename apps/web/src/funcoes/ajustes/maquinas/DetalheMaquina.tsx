@@ -36,7 +36,7 @@ export function DetalheMaquina({ maquina: m, pode }: { maquina: Maquina; pode: b
   const [registro, setRegistro] = useState<{ eventos: Evento[]; ordens: OrdemRegistrada[] } | null>(null)
   const [msg, setMsg] = useState('')
   const [remover, setRemover] = useState(false)
-  const ligada = m.estado === 'ligada'
+  const ligada = m.estado === 'connected'
   useCarrega(
     (vivo) => {
       if (ligada)

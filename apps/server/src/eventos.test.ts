@@ -229,7 +229,7 @@ describe('/eventos só entrega o que a pessoa vê (#593)', () => {
     expect((await bia('GET', `/api/w/${ws}`)).dados.agentes.some((a: Json) => a.id === agenteId)).toBe(false)
 
     const maquinaId = banco.criaMaquina(
-      { workspaceId: ws, nome: 'mac', tipo: 'conectada' },
+      { workspaceId: ws, nome: 'mac', tipo: 'connected' },
       'hash-de-teste',
     ).id
     const memBia = await bia('GET', `/api/w/${ws}/agents/${agenteId}/memories`)

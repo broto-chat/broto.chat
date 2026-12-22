@@ -50,9 +50,9 @@ function useCatalogo(ws: string): AppCatalogo[] {
 }
 
 export const semTerminar = (c: Conexao) =>
-  c.estado === 'nova' || c.estado === 'precisa-entrar' || (c.estado === 'erro' && c.ferramentas.length === 0)
+  c.estado === 'new' || c.estado === 'needs-login' || (c.estado === 'error' && c.ferramentas.length === 0)
 
-export const quebrada = (c: Conexao) => c.estado === 'erro' && c.ferramentas.length > 0
+export const quebrada = (c: Conexao) => c.estado === 'error' && c.ferramentas.length > 0
 
 const comAcesso = (agentes: Agente[], c: Conexao) =>
   agentes.filter((a) => (a.acessos[chaveDe(c)] ?? 'nenhum') !== 'nenhum')
@@ -168,7 +168,7 @@ function Conectados({ ir }: { ir: (resto?: string) => void }) {
     setTestando(c.id)
     try {
       const { conexao: d } = await api.testaConexao(ws, c.id)
-      const ok = d.estado === 'ligada'
+      const ok = d.estado === 'connected'
       avisa(
         ok
           ? t('settings.apps.backWorking', { nome: c.nome })
@@ -225,9 +225,9 @@ function Conectados({ ir }: { ir: (resto?: string) => void }) {
                 <span className="item-textos">
                   <span className="item-nome">{c.nome}</span>
                   <span
-                    className={`item-sub ${c.estado === 'erro' ? 'papel-texto-erro' : 'papel-texto-atencao'}`}
+                    className={`item-sub ${c.estado === 'error' ? 'papel-texto-erro' : 'papel-texto-atencao'}`}
                   >
-                    {c.estado === 'erro'
+                    {c.estado === 'error'
                       ? (c.erro ?? t('settings.apps.setup.failed'))
                       : c.autenticacao === 'oauth'
                         ? t('settings.apps.setup.needsSignin')
@@ -338,7 +338,7 @@ function Conectados({ ir }: { ir: (resto?: string) => void }) {
                     <span className="item-textos">
                       <span className="item-nome">
                         {c.nome}
-                        {c.estado !== 'ligada' && <Etiqueta papel={info.papel}>{info.texto}</Etiqueta>}
+                        {c.estado !== 'connected' && <Etiqueta papel={info.papel}>{info.texto}</Etiqueta>}
                       </span>
                       <span className="item-sub">
                         {ondeRoda(c)} · {plural('settings.apps.tools', c.ferramentas.length)}

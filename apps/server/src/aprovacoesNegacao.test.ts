@@ -307,7 +307,7 @@ describe('aprovações: casos de negação', () => {
       transporte: 'http',
       url: 'http://127.0.0.1:1',
       args: [],
-      autenticacao: 'nenhuma',
+      autenticacao: 'none',
     })
     banco.atualizaConexao(cx.id, {
       ferramentas: [

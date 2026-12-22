@@ -79,7 +79,7 @@ export function oQueAMaquinaTem(m: Pick<Maquina, 'tipo' | 'sistema'> | null) {
         : sis.so.slice(0, 30)
   const partes = [
     `Your computer runs ${so}${programas.length ? ` and already has ${programas.join(', ')}` : ''}.`,
-    m.tipo === 'conectada'
+    m.tipo === 'connected'
       ? "It is a person's computer: install only what the work needs, inside your folder, and ask before touching the system."
       : 'You can install whatever the work needs: project dependencies (npm, pnpm, yarn, bun, pip in a venv: python3 -m venv .venv), ' +
         `global tools with npm i -g (they stay in your folder)${aptDo(programas)}. ` +
@@ -354,7 +354,9 @@ export abstract class MotorContexto extends MotorBase {
       .conexoes(ws.id)
       .some(
         (c) =>
-          c.estado === 'ligada' && (c.app === 'github' || c.autenticacao === 'github-app') && appOficial(c),
+          c.estado === 'connected' &&
+          (c.app === 'github' || c.autenticacao === 'github-app') &&
+          appOficial(c),
       )
     return ligado
       ? 'The GitHub connected to the team also works in the terminal: whoever writes in the GitHub app and runs commands clones, commits, pushes and opens PRs with git and gh, including in a private repository, without a key in the vault. Never ask for a GitHub key for that. ' +

@@ -103,7 +103,7 @@ export const apiTrabalho = {
   mudaContaIa: (
     ws: string,
     id: string,
-    d: { apelido?: string; email?: string; plano?: string; estado?: 'ativa' | 'desativada' },
+    d: { apelido?: string; email?: string; plano?: string; estado?: 'active' | 'disabled' },
   ) => pede<ContaIa>('PATCH', w(ws, `/ai-accounts/${id}`), d),
   removeContaIa: (ws: string, id: string) =>
     pede<{ ok: true; voltaAte: number }>('DELETE', w(ws, `/ai-accounts/${id}`)),

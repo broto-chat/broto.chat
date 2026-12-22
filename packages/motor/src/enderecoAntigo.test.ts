@@ -53,7 +53,7 @@ describe('endereço que liga todos os grupos de ferramentas', () => {
         autenticacao: 'oauth',
       })
     const ligada = nova('dd')
-    db.atualizaConexao(ligada.id, { estado: 'ligada' })
+    db.atualizaConexao(ligada.id, { estado: 'connected' })
     const desligada = nova('dd2')
     await apps.corrigeEnderecosAntigos()
     expect(db.conexao(ligada.id)?.url).toBe('https://mcp.datadoghq.com/v1/mcp')

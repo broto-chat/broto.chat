@@ -217,7 +217,7 @@ describe('contas Claude por login', () => {
       provedor: 'claude-code',
       email: 'ana@x.co',
       plano: 'max',
-      estado: 'ativa',
+      estado: 'active',
     })
     expect(r.dados.apelido).toBe('Claude ana')
     const pasta = join(dir, 'contas-ia', r.dados.id)
@@ -276,7 +276,7 @@ describe('contas Claude por login', () => {
     const e = await dona('POST', `${base()}/claude/sign-in`, { contaId: conta.id })
     const r = await dona('POST', `${base()}/claude/logins/${e.dados.id}/code`, { codigo: 'bom#ana@x.co' })
     expect(r.status).toBe(200)
-    expect(r.dados).toMatchObject({ id: conta.id, estado: 'ativa' })
+    expect(r.dados).toMatchObject({ id: conta.id, estado: 'active' })
     expect(falso.logados.get(pasta)).toBe('ana@x.co')
   })
 
@@ -286,7 +286,7 @@ describe('contas Claude por login', () => {
     falso.logados.delete(join(dir, 'contas-ia', conta.id))
     const e = await dona('POST', `${base()}/claude/sign-in`, { contaId: conta.id })
     const r = await dona('POST', `${base()}/claude/logins/${e.dados.id}/code`, { codigo: 'bom#ana@x.co' })
-    expect(r.dados.estado).toBe('ativa')
+    expect(r.dados.estado).toBe('active')
     expect(r.dados.motivo ?? null).toBeNull()
   })
 

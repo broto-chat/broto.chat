@@ -52,8 +52,8 @@ export function ComputadorDoAgente({ agente }: { agente: Agente }) {
             ...painel.maquinas.map((x) => ({
               valor: x.id,
               rotulo: x.nome,
-              sub: x.estado === 'ligada' ? t('chat.computer.on') : t('chat.computer.off'),
-              marca: <span className={`ponto-estado ${x.estado === 'ligada' ? 'ligado' : ''}`} />,
+              sub: x.estado === 'connected' ? t('chat.computer.on') : t('chat.computer.off'),
+              marca: <span className={`ponto-estado ${x.estado === 'connected' ? 'ligado' : ''}`} />,
             })),
           ]}
           muda={(v) => api.mudaAgente(ws, agente.id, { maquinaId: v || null })}
@@ -70,7 +70,7 @@ export function ComputadorDoAgente({ agente }: { agente: Agente }) {
               <span className="discreto pequeno">{t('chat.computer.watching', { n: tela.assistindo })}</span>
             )}
           </div>
-          {m.estado === 'ligada' && m.sistema?.tela ? (
+          {m.estado === 'connected' && m.sistema?.tela ? (
             <>
               <UsoDaTela maquinaId={m.id} agenteId={agente.id} />
               {modo !== 'nada' && !(outraPessoa && modo === 'assumir') ? (
@@ -185,7 +185,7 @@ export function ComputadorDoAgente({ agente }: { agente: Agente }) {
               </p>
               {aviso && <p className="erro-texto pequeno">{aviso}</p>}
             </>
-          ) : m.estado === 'ligada' ? (
+          ) : m.estado === 'connected' ? (
             <p className="discreto pequeno">{t('chat.computer.noScreen')}</p>
           ) : (
             <p className="discreto pequeno">{t('chat.computer.machineOff')}</p>
@@ -224,7 +224,7 @@ export function MiniaturaTela({ agente, abre }: { agente: Agente; abre: () => vo
   const visivel = useVisivel(caixa)
   const trabalhando =
     agente.estado === 'trabalhando' || agente.estado === 'pensando' || agente.estado === 'esperando'
-  const ligada = Boolean(m && m.estado === 'ligada' && m.sistema?.tela)
+  const ligada = Boolean(m && m.estado === 'connected' && m.sistema?.tela)
   const maquinaId = m?.id
 
   const foto = useMiniaturaDaTela({

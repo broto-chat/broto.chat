@@ -12,7 +12,7 @@ const conta = (o: Partial<ContaIa> = {}): ContaIa => ({
   email: 'ana@b.c',
   plano: 'max',
   ordem: 0,
-  estado: 'ativa',
+  estado: 'active',
   limiteAte: null,
   ultimos4: 'wxyz',
   criadoPor: null,
@@ -25,11 +25,11 @@ const conta = (o: Partial<ContaIa> = {}): ContaIa => ({
 describe('IA e uso', () => {
   test('selo diz o estado com texto; pronta não precisa de selo', () => {
     expect(renderToStaticMarkup(<SeloConta conta={conta()} />)).toBe('')
-    expect(renderToStaticMarkup(<SeloConta conta={conta({ estado: 'desativada' })} />)).toContain('Paused')
-    expect(renderToStaticMarkup(<SeloConta conta={conta({ estado: 'invalida' })} />)).toContain('refused')
+    expect(renderToStaticMarkup(<SeloConta conta={conta({ estado: 'disabled' })} />)).toContain('Paused')
+    expect(renderToStaticMarkup(<SeloConta conta={conta({ estado: 'invalid' })} />)).toContain('refused')
     expect(
       renderToStaticMarkup(
-        <SeloConta conta={conta({ estado: 'limite', limiteAte: Date.now() + 3_600_000 })} />,
+        <SeloConta conta={conta({ estado: 'limit', limiteAte: Date.now() + 3_600_000 })} />,
       ),
     ).toContain('Out of limit, back')
   })

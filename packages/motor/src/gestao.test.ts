@@ -445,7 +445,7 @@ describe('braço direito: pessoas, cargos, setores, cofre, apps e máquinas', ()
       transporte: 'http',
       url: 'https://x',
       args: [],
-      autenticacao: 'nenhuma',
+      autenticacao: 'none',
     })
     const atual = db.workspace(w.id)?.ajustes.autonomia
     if (atual)
@@ -456,7 +456,7 @@ describe('braço direito: pessoas, cargos, setores, cofre, apps e máquinas', ()
     expect(JSON.stringify(prov.pedidos[2]?.turnos.at(-1))).toContain('propor_mudancas')
     const [p] = db.propostas(w.id, 'aberta')
     expect(p?.itens[0]).toMatchObject({ tipo: 'apagar_conexao', conexaoId: cx.id, alvo: 'GitHub' })
-    expect(db.conexao(cx.id)?.estado).toBe('desligada')
+    expect(db.conexao(cx.id)?.estado).toBe('disconnected')
     const tipos = db.mudancas(w.id).map((m) => m.alvoTipo)
     expect(tipos).toEqual(['conexao', 'cargo'])
   })

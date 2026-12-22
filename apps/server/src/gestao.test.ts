@@ -136,7 +136,7 @@ describe('histórico de mudanças e propostas', () => {
       transporte: 'http',
       url: 'http://127.0.0.1:1',
       args: [],
-      autenticacao: 'nenhuma',
+      autenticacao: 'none',
     })
     const p = banco.criaProposta({
       workspaceId: ws,

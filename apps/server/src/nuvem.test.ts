@@ -96,7 +96,7 @@ describe('máquinas na nuvem', () => {
   test('sem a chave no cofre, pede para guardar antes', async () => {
     const r = await pede('POST', `/api/w/${ws}/machines`, {
       nome: 'Nuvem',
-      tipo: 'nuvem',
+      tipo: 'cloud',
       provedor: 'digitalocean',
     })
     expect(r.status).toBe(400)
@@ -115,7 +115,7 @@ describe('máquinas na nuvem', () => {
     })
     const r = await pede('POST', `/api/w/${ws}/machines`, {
       nome: 'Máquina da Seiva',
-      tipo: 'nuvem',
+      tipo: 'cloud',
       provedor: 'digitalocean',
       regiao: 'nyc3',
     })

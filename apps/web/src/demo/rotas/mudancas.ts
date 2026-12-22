@@ -36,7 +36,7 @@ function desfazEquipeDemo(mu: Mudanca) {
     const cx = conexoes.find((x) => x.id === mu.alvoId)
     if (cx && mu.antes) {
       if (typeof mu.antes.nome === 'string') cx.nome = mu.antes.nome
-      if (typeof mu.antes.ligada === 'boolean') cx.estado = mu.antes.ligada ? 'ligada' : 'desligada'
+      if (typeof mu.antes.ligada === 'boolean') cx.estado = mu.antes.ligada ? 'connected' : 'disconnected'
       avisa({ tipo: 'conexao', conexao: cx })
     }
   } else throw new ErroPedido(409, 'In the demo this only works in the installed version.')

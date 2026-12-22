@@ -97,7 +97,7 @@ describe('servidor exposto (HOST 0.0.0.0, sem opção)', () => {
       transporte: 'stdio',
       url: 'npx',
       args: ['-y', 'algum-mcp'],
-      autenticacao: 'nenhuma',
+      autenticacao: 'none',
     })
     const url = await s.pede('PATCH', `/api/w/${s.ws}/connections/${c.id}`, { url: '/bin/sh' })
     expect(url.status).toBe(400)
@@ -111,7 +111,7 @@ describe('servidor exposto (HOST 0.0.0.0, sem opção)', () => {
     expect(nome.status).toBe(200)
     // testar de novo não roda o comando: o motor recusa também
     const t = await s.pede('POST', `/api/w/${s.ws}/connections/${c.id}/test`)
-    expect(t.dados.conexao.estado).toBe('erro')
+    expect(t.dados.conexao.estado).toBe('error')
     expect(t.dados.conexao.erro).toContain('local command')
   })
 
@@ -155,7 +155,7 @@ describe('app de computador (loopback)', () => {
       args: [servidorStdio, '--token', 'segredo-no-arg'],
     })
     expect(r.status).toBe(201)
-    expect(r.dados.conexao.estado).toBe('ligada')
+    expect(r.dados.conexao.estado).toBe('connected')
     const ev = s.banco.eventos(s.ws, 10, { tipo: 'conexao.criada' })[0] as { dados: Json } | undefined
     expect(ev?.dados.transporte).toBe('stdio')
     expect(ev?.dados.url).toBe(process.execPath)

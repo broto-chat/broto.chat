@@ -269,7 +269,7 @@ describe('rotas', () => {
       args: [],
       autenticacao: 'token',
     })
-    banco.atualizaConexao(c.id, { estado: 'ligada' })
+    banco.atualizaConexao(c.id, { estado: 'connected' })
     banco.guardaSegredo(ws as string, `conexao:${c.id}:token`, await cifra.cifra('ghp_time'))
     const comApp = await chama('POST', `${base}/github/preview`, { url: privado })
     expect(comApp.status).toBe(200)

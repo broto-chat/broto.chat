@@ -66,17 +66,17 @@ describe('montaSaude', () => {
   })
 
   test('máquinas: ligada na mesma versão ok; versão diferente e desligada atenção; erro problema', () => {
-    const m = (id: string, estado: 'ligada' | 'desligada' | 'erro', versao = '0.2.0') => ({
+    const m = (id: string, estado: 'connected' | 'disconnected' | 'error', versao = '0.2.0') => ({
       id,
       nome: id,
       estado,
-      erro: estado === 'erro' ? 'sem sinal' : null,
+      erro: estado === 'error' ? 'sem sinal' : null,
       ultimoSinal: null,
       sistema: { so: 'linux', host: 'h', cpus: 2, memoriaMb: 1, tela: false, navegador: false, versao },
     })
     const s = montaSaude({
       ...base,
-      maquinas: [m('a', 'ligada'), m('b', 'ligada', '0.1.0'), m('c', 'desligada'), m('d', 'erro')],
+      maquinas: [m('a', 'connected'), m('b', 'connected', '0.1.0'), m('c', 'disconnected'), m('d', 'error')],
     })
     expect(['a', 'b', 'c', 'd'].map((i) => linha(s, `maquina:${i}`)?.estado)).toEqual([
       'ok',

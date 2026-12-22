@@ -135,7 +135,7 @@ export const convites: Convite[] = []
 export const sessoesDemo: Sessao[] = [
   {
     id: 's-este',
-    tipo: 'navegador',
+    tipo: 'browser',
     nome: 'This browser',
     criadoEm: agora() - 3 * DIA,
     usadoEm: agora(),
@@ -144,7 +144,7 @@ export const sessoesDemo: Sessao[] = [
   },
   {
     id: 's-celular',
-    tipo: 'navegador',
+    tipo: 'browser',
     nome: 'Safari on iOS',
     criadoEm: agora() - 9 * DIA,
     usadoEm: agora() - 20 * HORA,
@@ -226,7 +226,7 @@ export const contaDemo = (o: Partial<ContaIa> & Pick<ContaIa, 'id' | 'provedor' 
   email: '',
   plano: '',
   ordem: 0,
-  estado: 'ativa',
+  estado: 'active',
   limiteAte: null,
   ultimos4: '',
   criadoPor: null,
@@ -252,7 +252,7 @@ export const contasIa: ContaIa[] = [
     email: 'enrick@gmail.com',
     plano: 'pro',
     ordem: 1,
-    estado: 'limite',
+    estado: 'limit',
     limiteAte: Date.now() + 2 * 3_600_000,
   }),
   contaDemo({ id: 'ci-3', provedor: 'anthropic', apelido: 'Team API', ordem: 2 }),

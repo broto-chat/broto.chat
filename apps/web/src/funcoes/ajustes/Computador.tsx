@@ -340,7 +340,7 @@ function QuemUsa({ e, pc }: { e: EstadoComputador; pc: Ponte }) {
     setErro('')
     setOcupado(true)
     try {
-      const r = await api.criaMaquina(ws.id, { nome: e.nome, tipo: 'conectada' })
+      const r = await api.criaMaquina(ws.id, { nome: e.nome, tipo: 'connected' })
       if (!r.token) throw new Error(t('settings.computer.noToken'))
       const x = await pc.ligaMaquina({
         workspaceId: ws.id,

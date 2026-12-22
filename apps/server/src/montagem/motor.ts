@@ -166,7 +166,7 @@ export function criaLiga({ db, apps, avisa }: { db: Banco; apps: Apps; avisa: (w
         return { conexao: db.conexao(conexao.id) ?? conexao, entrar: url }
       } catch (erro) {
         const nova = db.atualizaConexao(conexao.id, {
-          estado: 'erro',
+          estado: 'error',
           erro: (erro as Error).message.slice(0, 300),
         })
         if (nova) avisa(nova.workspaceId, { tipo: 'conexao', conexao: nova })

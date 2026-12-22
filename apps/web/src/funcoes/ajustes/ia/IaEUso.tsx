@@ -60,7 +60,7 @@ const entraPorLogin = (c: ContaIa) => c.provedor === 'claude-code' || (c.provedo
 
 function quemPensa(conta: ContaIa, contas: ContaIa[], agentes: Agente[]): Agente[] {
   const primeira = contas.find(
-    (x) => x.provedor === conta.provedor && !x.removidaEm && (x.estado === 'ativa' || x.estado === 'limite'),
+    (x) => x.provedor === conta.provedor && !x.removidaEm && (x.estado === 'active' || x.estado === 'limit'),
   )
   return agentes.filter(
     (a) =>
@@ -247,9 +247,9 @@ function ContasDeIa() {
                         </span>
                       )}
                       <span className="item-sub">{detalheDaConta(c)}</span>
-                      {c.motivo && (c.estado === 'invalida' || c.estado === 'limite') ? (
+                      {c.motivo && (c.estado === 'invalid' || c.estado === 'limit') ? (
                         <span
-                          className={`item-sub ${c.estado === 'invalida' ? 'papel-texto-erro' : 'papel-texto-atencao'}`}
+                          className={`item-sub ${c.estado === 'invalid' ? 'papel-texto-erro' : 'papel-texto-atencao'}`}
                         >
                           {c.motivo}
                         </span>
@@ -262,7 +262,7 @@ function ContasDeIa() {
                         <Broto key={a.id} cor={a.cor} agenteId={a.id} expressao={a.expressao} tamanho={22} />
                       ))}
                     </span>
-                    {entraPorLogin(c) && c.estado === 'invalida' && podeContas && (
+                    {entraPorLogin(c) && c.estado === 'invalid' && podeContas && (
                       <Botao pequeno onClick={() => setAdicionando({ reentra: c })}>
                         {t('settings.ai.accounts.signinAgain')}
                       </Botao>
@@ -286,14 +286,14 @@ function ContasDeIa() {
                         },
                         {
                           rotulo:
-                            c.estado === 'desativada'
+                            c.estado === 'disabled'
                               ? t('settings.ai.accounts.resume')
                               : t('settings.ai.accounts.pause'),
-                          icone: c.estado === 'desativada' ? 'play' : 'pausa',
+                          icone: c.estado === 'disabled' ? 'play' : 'pausa',
                           faz: () =>
                             tenta(() =>
                               api.mudaContaIa(ws, c.id, {
-                                estado: c.estado === 'desativada' ? 'ativa' : 'desativada',
+                                estado: c.estado === 'disabled' ? 'active' : 'disabled',
                               }),
                             ),
                         },
@@ -393,9 +393,9 @@ function ContasDeIa() {
                     <span className="ordem-numero">{i + 1}</span>
                     <span className="item-textos">
                       <span className="item-nome">{c.apelido}</span>
-                      {c.estado !== 'ativa' && (
+                      {c.estado !== 'active' && (
                         <span className="item-sub">
-                          {c.estado === 'desativada'
+                          {c.estado === 'disabled'
                             ? t('settings.ai.order.pausedSkipped')
                             : t('settings.ai.order.skippedNow')}
                         </span>

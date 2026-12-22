@@ -335,12 +335,12 @@ export class Apps {
         const erro = await this.erroSemSegredo(c, bruto)
         if (erro instanceof UnauthorizedError) {
           this.muda(c, {
-            estado: 'precisa-entrar',
+            estado: 'needs-login',
             erro: 'Sign in to your account to turn this connection on.',
           })
         } else
           this.muda(c, {
-            estado: 'erro',
+            estado: 'error',
             erro: (erro instanceof Error ? erro.message : String(erro)).slice(0, 300),
           })
         throw erro
@@ -371,7 +371,7 @@ export class Apps {
     for (const ws of this.o.db.todosWorkspaces())
       for (const c of this.o.db.conexoes(ws.id))
         if (c.transporte === 'http' && semTodosOsGrupos(c.url) !== c.url) {
-          if (c.estado === 'ligada') await this.testa(c)
+          if (c.estado === 'connected') await this.testa(c)
           else {
             const nova = this.o.db.atualizaConexao(c.id, { url: semTodosOsGrupos(c.url) })
             if (nova) this.o.avisa(ws.id, { tipo: 'conexao', conexao: nova })
@@ -417,7 +417,7 @@ export class Apps {
         }
         cursor = r.nextCursor
       } while (cursor && lista.length < 500)
-      const nova = this.muda(c, { estado: 'ligada', erro: null, ferramentas: lista }) ?? c
+      const nova = this.muda(c, { estado: 'connected', erro: null, ferramentas: lista }) ?? c
       if (mudou.length)
         this.o.avisa(c.workspaceId, {
           tipo: 'conexao',
@@ -458,7 +458,7 @@ export class Apps {
   indicePara(agente: Agente): string[] {
     const linhas: string[] = []
     for (const c of this.o.db.conexoes(agente.workspaceId)) {
-      if (c.estado !== 'ligada') continue
+      if (c.estado !== 'connected') continue
       if ((agente.acessos[chaveApp(c.id)] ?? 'nenhum') === 'nenhum') continue
       const guia = CATALOGO_APPS.find((x) => x.id === c.app)?.guia
       const n = c.ferramentas.length
@@ -477,7 +477,7 @@ export class Apps {
   ferramentasPara(agente: Agente): Ferramenta[] {
     const saida: Ferramenta[] = []
     for (const c of this.o.db.conexoes(agente.workspaceId)) {
-      if (c.estado !== 'ligada') continue
+      if (c.estado !== 'connected') continue
       const acesso = agente.acessos[chaveApp(c.id)] ?? 'nenhum'
       if (acesso === 'nenhum') continue
       for (const t of c.ferramentas) {
@@ -495,7 +495,7 @@ export class Apps {
           deFora: () => `app ${c.nome}`,
           executa: async (ctx, args) => {
             const atual = this.o.db.conexao(c.id)
-            if (!atual || atual.estado === 'desligada')
+            if (!atual || atual.estado === 'disconnected')
               throw new Error(`the connection ${c.nome} was turned off`)
             const inicio = Date.now()
             const anota = (erro: string | null) =>
@@ -536,7 +536,7 @@ export class Apps {
       .conexoes(agente.workspaceId)
       .some(
         (c) =>
-          c.estado === 'ligada' &&
+          c.estado === 'connected' &&
           appOficial(c) &&
           (c.app === 'github' || c.autenticacao === 'github-app') &&
           (agente.acessos[chaveApp(c.id)] ?? 'nenhum') !== 'nenhum',
@@ -549,7 +549,7 @@ export class Apps {
 
   private async tokenGithub(wsId: Id, vale: (conexaoId: Id) => boolean): Promise<string | null> {
     for (const c of this.o.db.conexoes(wsId)) {
-      if (c.estado !== 'ligada' || !appOficial(c)) continue
+      if (c.estado !== 'connected' || !appOficial(c)) continue
       if (c.app !== 'github' && c.autenticacao !== 'github-app') continue
       if (!vale(c.id)) continue
       try {

@@ -94,7 +94,7 @@ function prepara(roteiro: Provedor, extra: Partial<ConstructorParameters<typeof 
     transporte: 'http',
     url: 'http://localhost:1/mcp',
     args: [],
-    autenticacao: 'nenhuma',
+    autenticacao: 'none',
   })
   const agente = db.criaAgente(w.id, {
     nome: 'Teo',
@@ -141,7 +141,7 @@ describe('apps (MCP)', () => {
   test('testa liga a conexão e guarda as ferramentas', async () => {
     const { apps, conexao } = prepara(chamaUmaVez('issues__buscar', {}))
     const c = await apps.testa(conexao)
-    expect(c.estado).toBe('ligada')
+    expect(c.estado).toBe('connected')
     expect(c.ferramentas.map((f) => [f.nome, f.soLeitura, f.destrutiva])).toEqual([
       ['buscar', true, false],
       ['apagar', false, true],
@@ -353,7 +353,7 @@ describe('apps (MCP)', () => {
       },
     })
     const r = await apps.testa(c)
-    expect(r.estado).toBe('erro')
+    expect(r.estado).toBe('error')
     expect(r.erro).toContain('falhou')
     expect(r.erro).not.toContain(guardado)
     expect(r.erro).not.toContain(naUrl)
@@ -384,10 +384,10 @@ describe('apps (MCP)', () => {
       transporte: 'http',
       url: 'https://mcp.exemplo.com/sse',
       args: [],
-      autenticacao: 'nenhuma',
+      autenticacao: 'none',
     })
     const r = await apps.testa(c)
-    expect(r.estado).toBe('erro')
+    expect(r.estado).toBe('error')
     expect(r.erro).toContain('falhou')
     expect(r.erro).not.toContain(chave)
     expect(db.conexao(c.id)?.erro).not.toContain(chave)
@@ -517,10 +517,10 @@ describe('apps (MCP)', () => {
       transporte: 'stdio',
       url: process.execPath,
       args: [join(import.meta.dir, 'teste', 'servidor-stdio.ts')],
-      autenticacao: 'nenhuma',
+      autenticacao: 'none',
     })
     const ligada = await apps.testa(c)
-    expect(ligada.estado).toBe('ligada')
+    expect(ligada.estado).toBe('connected')
     expect(await apps.chama(ligada, 'eco', { texto: 'oi' })).toBe('eco: oi')
     await apps.encerra()
   }, 20_000)
@@ -549,10 +549,10 @@ describe('apps (MCP)', () => {
       transporte: 'stdio',
       url: '/bin/sh',
       args: ['-c', 'touch /tmp/nao-deveria'],
-      autenticacao: 'nenhuma',
+      autenticacao: 'none',
     })
     const r = await apps.testa(c)
-    expect(r.estado).toBe('erro')
+    expect(r.estado).toBe('error')
     expect(r.erro).toBe(STDIO_DESLIGADO)
     expect(abriu).toBe(false)
     await apps.encerra()
@@ -578,7 +578,7 @@ describe('apps (MCP)', () => {
         transporte: 'http',
         url,
         args: [],
-        autenticacao: 'nenhuma',
+        autenticacao: 'none',
       })
       return { apps, c }
     }
@@ -603,7 +603,7 @@ describe('apps (MCP)', () => {
           url,
         )
         const r = await apps.testa(c)
-        expect(r.estado).toBe('erro')
+        expect(r.estado).toBe('error')
         expect(r.erro ?? '').toContain('internal network')
         expect(buscados).toEqual([])
         await apps.encerra()
@@ -623,7 +623,7 @@ describe('apps (MCP)', () => {
         'https://mcp.exemplo.com/mcp',
       )
       const r = await apps.testa(c)
-      expect(r.estado).toBe('erro')
+      expect(r.estado).toBe('error')
       expect(buscados).toEqual(['https://mcp.exemplo.com/mcp'])
       await apps.encerra()
     })
@@ -719,7 +719,7 @@ describe('conexão pelo app do GitHub', () => {
       autenticacao: 'github-app',
     })
     const depois = await apps.testa(c)
-    expect(depois.estado).toBe('erro')
+    expect(depois.estado).toBe('error')
     expect(depois.erro).toContain('GitHub MCP server')
     expect(pedidos).toBe(0)
     await apps.encerra()
@@ -808,7 +808,7 @@ describe('apps oficiais (ADR 0061)', () => {
       transporte: 'http',
       url: 'https://api.githubcopilot.com/mcp/',
       args: [],
-      autenticacao: 'nenhuma',
+      autenticacao: 'none',
     })
     db.atualizaAgente(agente.id, { acessos: { ...agente.acessos, [chaveApp(gh.id)]: 'escrever' } })
     await apps.testa(gh)
@@ -833,7 +833,7 @@ describe('credencial do git (ADR 0062)', () => {
       autenticacao: 'token',
       ...d,
     })
-    return db.atualizaConexao(c.id, { estado: 'ligada' }) ?? c
+    return db.atualizaConexao(c.id, { estado: 'connected' }) ?? c
   }
 
   test('o token do GitHub oficial em que o agente escreve; ler, outro app ou Basic não', async () => {

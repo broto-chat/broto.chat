@@ -85,7 +85,7 @@ export class Integracoes extends BaseBanco {
     const motivo =
       d.motivo !== undefined
         ? d.motivo
-        : x.estado === 'ativa' || x.estado === 'desativada'
+        : x.estado === 'active' || x.estado === 'disabled'
           ? null
           : (c.motivo ?? null)
     this.roda(
@@ -104,7 +104,7 @@ export class Integracoes extends BaseBanco {
 
   trocaCredencialContaIa(this: Banco, id: Id, ultimos4: string): ContaIa | null {
     this.roda(
-      "UPDATE ai_accounts SET last4 = ?, state = 'ativa', limit_until = NULL, reason = NULL, updated_at = ? WHERE id = ?",
+      "UPDATE ai_accounts SET last4 = ?, state = 'active', limit_until = NULL, reason = NULL, updated_at = ? WHERE id = ?",
       ultimos4,
       Date.now(),
       id,

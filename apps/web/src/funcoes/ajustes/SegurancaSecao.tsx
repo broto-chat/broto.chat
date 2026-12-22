@@ -354,7 +354,7 @@ export function Sessoes() {
       .then(setLista)
       .catch(() => setLista([]))
   useCarrega(carrega, [])
-  const navegadores = lista?.filter((s) => s.tipo === 'navegador') ?? []
+  const navegadores = lista?.filter((s) => s.tipo === 'browser') ?? []
   const tokens = lista?.filter((s) => s.tipo === 'token') ?? []
   const linha = (s: Sessao) => (
     <div key={s.id} className="linha-ajuste">

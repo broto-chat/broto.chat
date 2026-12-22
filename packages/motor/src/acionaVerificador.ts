@@ -12,7 +12,7 @@ export function escreveNoGithub(db: Banco, agente: Pick<Agente, 'workspaceId' | 
     .conexoes(agente.workspaceId)
     .some(
       (c) =>
-        c.estado === 'ligada' &&
+        c.estado === 'connected' &&
         appOficial(c) &&
         (c.app === 'github' || c.autenticacao === 'github-app') &&
         agente.acessos[chaveApp(c.id)] === 'escrever',

@@ -70,6 +70,18 @@ export const VALORES_RENOMEADOS = {
     sistema: 'system',
     nao_registrado: 'unrecorded',
   },
+  'connections.state': {
+    nova: 'new',
+    ligada: 'connected',
+    'precisa-entrar': 'needs-login',
+    erro: 'error',
+    desligada: 'disconnected',
+  },
+  'connections.authentication': { nenhuma: 'none' },
+  'machines.state': { nova: 'new', ligada: 'connected', desligada: 'disconnected', erro: 'error' },
+  'machines.type': { servidor: 'server', conectada: 'connected', nuvem: 'cloud' },
+  'sessions.type': { navegador: 'browser' },
+  'ai_accounts.state': { ativa: 'active', limite: 'limit', invalida: 'invalid', desativada: 'disabled' },
 } as const satisfies Record<string, Record<string, string>>
 
 export type CampoDeValor = keyof typeof VALORES_RENOMEADOS

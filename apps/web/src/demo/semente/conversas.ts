@@ -18,7 +18,7 @@ export function semeiaConversas({ ana, bia, max, rui, seiva, t0, teo }: ReturnTy
   const notion = criaConexao('notion', { criadoEm: t0 - 8 * DIA })
   criaConexao('linear', {
     criadoEm: t0 - 2 * HORA,
-    estado: 'precisa-entrar',
+    estado: 'needs-login',
     erro: 'Sign in to your account to turn this connection on.',
     ferramentas: [],
   })

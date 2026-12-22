@@ -341,7 +341,7 @@ function trata(p: Pedido): [number, unknown] {
       for (let i = sessoesDemo.length - 1; i >= 0; i--) {
         const s = sessoesDemo[i]
         if (!s || s.atual) continue
-        if (s.tipo === 'navegador' || b.apagarTokens === true) {
+        if (s.tipo === 'browser' || b.apagarTokens === true) {
           if (s.tipo === 'token') tokensApagados++
           sessoesDemo.splice(i, 1)
         }

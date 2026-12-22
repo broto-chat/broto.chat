@@ -24,7 +24,7 @@ function prepara(chamadas: Chamada[], comMaquinaDoTime = true) {
   const db = new Banco()
   const p = db.criaPessoa('ana@b.c', 'Ana', 'x')
   const w = db.criaWorkspace('Time', p.id)
-  const maquina = db.criaMaquina({ workspaceId: w.id, nome: 'Este servidor', tipo: 'servidor' }, 'h')
+  const maquina = db.criaMaquina({ workspaceId: w.id, nome: 'Este servidor', tipo: 'server' }, 'h')
   const vistos: Pedido[] = []
   let i = 0
   const provedor: Provedor = {
@@ -105,7 +105,7 @@ describe('máquina do time', () => {
   test('máquina de outro workspace não vale', async () => {
     const { db, motor, pede, vistos } = prepara([], false)
     const outro = db.criaWorkspace('Outro', db.criaPessoa('rui@b.c', 'Rui', 'x').id)
-    const alheia = db.criaMaquina({ workspaceId: outro.id, nome: 'Dele', tipo: 'servidor' }, 'h2')
+    const alheia = db.criaMaquina({ workspaceId: outro.id, nome: 'Dele', tipo: 'server' }, 'h2')
     ;(motor as unknown as { o: { maquinaPadrao: () => string } }).o.maquinaPadrao = () => alheia.id
     pede('abra o site')
     await motor.ocioso()

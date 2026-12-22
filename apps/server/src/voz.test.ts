@@ -68,7 +68,7 @@ describe('o motor escolhido em Ajustes', () => {
     email: '',
     plano: '',
     ordem: 0,
-    estado: 'ativa',
+    estado: 'active',
     limiteAte: null,
     ultimos4: '',
     criadoPor: null,
@@ -102,7 +102,7 @@ describe('o motor escolhido em Ajustes', () => {
     expect(
       escolhe(m, { contas: [conta({ enderecoBase: 'https://openrouter.ai/api/v1' })], chaveDaConta: 'o' }),
     ).toBeNull()
-    expect(escolhe(m, { contas: [conta({ estado: 'desativada' })], chaveDaConta: 'k' })).toBeNull()
+    expect(escolhe(m, { contas: [conta({ estado: 'disabled' })], chaveDaConta: 'k' })).toBeNull()
     expect(escolhe(m, { contas: [conta({})] })).toBeNull()
     expect(escolhe(m, { contas: [] })).toBeNull()
   })

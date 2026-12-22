@@ -25,7 +25,7 @@ function time() {
     args: [],
     autenticacao: 'github-app',
   })
-  db.atualizaConexao(github.id, { estado: 'ligada' })
+  db.atualizaConexao(github.id, { estado: 'connected' })
   const dev = (nome: string, acessos: Record<string, 'nenhum' | 'ler' | 'escrever'>) =>
     db.criaAgente(w.id, {
       nome,

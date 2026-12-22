@@ -200,7 +200,7 @@ describe('rotas e disparo', () => {
       args: [],
       autenticacao: 'token',
     })
-    banco.atualizaConexao(c.id, { estado: 'ligada' })
+    banco.atualizaConexao(c.id, { estado: 'connected' })
     banco.atualizaAgente(agente.id, { acessos: { ...agente.acessos, [`app:${c.id}`]: 'ler' } })
     app.entregaGithub(ws, fato(51))
     expect(await rodou()).toBe(1)

@@ -10,6 +10,7 @@ import {
   recusaEnderecoNuvem,
 } from '../enderecoLocal'
 import type { Contexto } from '../http/contexto'
+import { enumeraAceitandoAntigo } from '../http/esquemas'
 import { tr } from '../http/idioma'
 import { corpo, doWs, ErroPedido, type Vars } from '../http/pedido'
 import { type Entrada, pastaDaConta } from '../loginClaude'
@@ -40,11 +41,11 @@ export function rotas({
   }
   const confereEnderecosContasIa = (ws: Id) => {
     for (const conta of db.contasIa(ws)) {
-      if (conta.provedor !== 'openai' || !conta.enderecoBase || conta.estado === 'desativada') continue
+      if (conta.provedor !== 'openai' || !conta.enderecoBase || conta.estado === 'disabled') continue
       const recusa = recusaEnderecoNuvem(conta.enderecoBase, { redePrivada: cfg.CONTAS_IA_REDE_PRIVADA })
-      const nossa = conta.estado === 'invalida' && ehMotivoDoEndereco(conta.motivo)
-      if (recusa && conta.estado !== 'invalida') {
-        db.atualizaContaIa(conta.id, { estado: 'invalida', limiteAte: null, motivo: MOTIVO_ENDERECO_CONTA })
+      const nossa = conta.estado === 'invalid' && ehMotivoDoEndereco(conta.motivo)
+      if (recusa && conta.estado !== 'invalid') {
+        db.atualizaContaIa(conta.id, { estado: 'invalid', limiteAte: null, motivo: MOTIVO_ENDERECO_CONTA })
         db.registra({
           workspaceId: ws,
           tipo: 'conta_ia.endereco_recusado',
@@ -55,7 +56,7 @@ export function rotas({
         })
         avisa(ws, { tipo: 'contas_ia', workspaceId: ws })
       } else if (!recusa && nossa) {
-        db.atualizaContaIa(conta.id, { estado: 'ativa', motivo: null })
+        db.atualizaContaIa(conta.id, { estado: 'active', motivo: null })
         avisa(ws, { tipo: 'contas_ia', workspaceId: ws })
       }
     }
@@ -64,7 +65,7 @@ export function rotas({
   const confereLogins = (ws: Id) => {
     for (const conta of db.contasIa(ws)) {
       const login = conta.provedor === 'claude-code' || (conta.provedor === 'codex' && !conta.ultimos4)
-      if (!login || conta.estado === 'desativada') continue
+      if (!login || conta.estado === 'disabled') continue
       if (Date.now() - (conferidaEm.get(conta.id) ?? 0) < 10 * 60_000) continue
       conferidaEm.set(conta.id, Date.now())
       const pasta = pastaDaConta(cfg.DATA_DIR, conta.id)
@@ -74,9 +75,9 @@ export function rotas({
         if (st.incerto) return
         const atual = db.contaIa(conta.id)
         if (!atual || atual.removidaEm) return
-        if (!st.logado && atual.estado !== 'invalida')
-          db.atualizaContaIa(conta.id, { estado: 'invalida', limiteAte: null, motivo: st.motivo ?? null })
-        else if (st.logado && atual.estado === 'invalida') db.atualizaContaIa(conta.id, { estado: 'ativa' })
+        if (!st.logado && atual.estado !== 'invalid')
+          db.atualizaContaIa(conta.id, { estado: 'invalid', limiteAte: null, motivo: st.motivo ?? null })
+        else if (st.logado && atual.estado === 'invalid') db.atualizaContaIa(conta.id, { estado: 'active' })
         else return
         avisa(ws, { tipo: 'contas_ia', workspaceId: ws })
       })
@@ -195,7 +196,7 @@ export function rotas({
     let conta: ContaIa
     if (feita.contaId) {
       conta = db.atualizaContaIa(feita.contaId, {
-        estado: 'ativa',
+        estado: 'active',
         limiteAte: null,
         ...(email ? { email } : {}),
         ...(feita.status.plano ? { plano: feita.status.plano } : {}),
@@ -312,7 +313,7 @@ export function rotas({
         apelido: esquemaConta.shape.apelido.optional(),
         email: esquemaConta.shape.email.optional(),
         plano: esquemaConta.shape.plano.optional(),
-        estado: z.enum(['ativa', 'desativada']).optional(),
+        estado: enumeraAceitandoAntigo('ai_accounts.state', ['active', 'disabled']).optional(),
       }),
     )
     if (
@@ -322,9 +323,9 @@ export function rotas({
         .some((x) => x.id !== conta.id && x.apelido.toLowerCase() === b.apelido?.toLowerCase())
     )
       throw new ErroPedido(409, 'An account named {name} already exists.', { name: b.apelido })
-    if (b.estado === 'ativa' && conta.estado === 'invalida' && ehMotivoDoEndereco(conta.motivo))
+    if (b.estado === 'active' && conta.estado === 'invalid' && ehMotivoDoEndereco(conta.motivo))
       throw new ErroPedido(409, MOTIVO_ENDERECO_CONTA)
-    if (b.estado === 'ativa' && conta.estado === 'invalida')
+    if (b.estado === 'active' && conta.estado === 'invalid')
       throw new ErroPedido(
         409,
         "This account's credential is no longer valid. Replace the credential to reactivate it.",

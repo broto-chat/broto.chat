@@ -282,7 +282,7 @@ describe('esperar em vez de falhar', () => {
       assumidaPor: () => null,
     }
     const { db, w, p, motor, agente, conversa } = cena(prov, { maquinas })
-    const mac = db.criaMaquina({ workspaceId: w.id, nome: 'Este servidor', tipo: 'servidor' }, 'h')
+    const mac = db.criaMaquina({ workspaceId: w.id, nome: 'Este servidor', tipo: 'server' }, 'h')
     db.atualizaAgente(agente.id, { maquinaId: mac.id })
     const r = db.criaRotina({
       workspaceId: w.id,

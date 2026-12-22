@@ -19,10 +19,10 @@ interface Passo {
 }
 
 const PROBLEMA_CONTA: Record<ContaIa['estado'], Chave | null> = {
-  ativa: null,
-  limite: 'settings.overview.problem.limit',
-  invalida: 'settings.overview.problem.invalid',
-  desativada: 'settings.overview.problem.disabled',
+  active: null,
+  limit: 'settings.overview.problem.limit',
+  invalid: 'settings.overview.problem.invalid',
+  disabled: 'settings.overview.problem.disabled',
 }
 
 export function VisaoGeral() {
@@ -65,7 +65,7 @@ export function VisaoGeral() {
       id: 'apps',
       titulo: t('settings.overview.step.apps.title'),
       texto: t('settings.overview.step.apps.hint'),
-      feito: painel.conexoes.some((c) => c.estado === 'ligada'),
+      feito: painel.conexoes.some((c) => c.estado === 'connected'),
       onde: 'apps/loja',
     },
     {
@@ -156,7 +156,7 @@ export function VisaoGeral() {
                   .slice(0, 2)
                   .map((c) => {
                     const problema = t(PROBLEMA_CONTA[c.estado] as Chave)
-                    return c.estado === 'limite' && c.limiteAte
+                    return c.estado === 'limit' && c.limiteAte
                       ? t('settings.overview.accounts.lineUntil', {
                           apelido: c.apelido,
                           problema,

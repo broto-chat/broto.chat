@@ -69,8 +69,8 @@ export function OndeRoda() {
   const dono = !!servidor && servidor.modo !== 'nenhum'
   const local = computador?.modo === 'local'
   const maquinas: Maquina[] = painel.maquinas
-  const ligadas = maquinas.filter((m) => m.estado === 'ligada').length
-  const comErro = maquinas.filter((m) => m.estado === 'erro')
+  const ligadas = maquinas.filter((m) => m.estado === 'connected').length
+  const comErro = maquinas.filter((m) => m.estado === 'error')
 
   return (
     <>

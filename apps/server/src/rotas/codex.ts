@@ -87,7 +87,7 @@ export function rotas({ w, cfg, db, avisa, exige }: Contexto) {
     if (e.estado !== 'pronta') throw new ErroPedido(409, e.erro ?? 'The sign-in has not finished yet.')
     let conta: ContaIa
     if (e.contaId) {
-      conta = db.atualizaContaIa(e.contaId, { estado: 'ativa', limiteAte: null, motivo: null }) as ContaIa
+      conta = db.atualizaContaIa(e.contaId, { estado: 'active', limiteAte: null, motivo: null }) as ContaIa
       registra(c, 'conta_ia.entrou', `Signed in again to the Codex account ${conta.apelido}`, conta.id)
     } else {
       const base = b.apelido || 'Codex'

@@ -71,8 +71,8 @@ export function criaConexao(app: string, d: Partial<Conexao> = {}): Conexao {
     transporte: m?.transporte ?? 'http',
     url: m?.url ?? '',
     args: m?.args ?? [],
-    autenticacao: m?.autenticacao ?? 'nenhuma',
-    estado: 'ligada',
+    autenticacao: m?.autenticacao ?? 'none',
+    estado: 'connected',
     erro: null,
     ferramentas: FERRAMENTAS_DEMO[app] ?? FERRAMENTAS_DEMO.mcp ?? [],
     criadoEm: agora(),
@@ -86,7 +86,7 @@ export function criaConexao(app: string, d: Partial<Conexao> = {}): Conexao {
 
 export const conexaoDoApp = (a: Agente, app: string) =>
   conexoes.find(
-    (c) => c.app === app && c.estado === 'ligada' && (a.acessos[`app:${c.id}`] ?? 'nenhum') !== 'nenhum',
+    (c) => c.app === app && c.estado === 'connected' && (a.acessos[`app:${c.id}`] ?? 'nenhum') !== 'nenhum',
   )
 
 export class FonteDemo {
@@ -402,13 +402,13 @@ export function criaMaquinaDemo(
     workspaceId: ws.id,
     nome,
     tipo,
-    estado: ligada ? 'ligada' : 'nova',
+    estado: ligada ? 'connected' : 'new',
     sistema: ligada
       ? {
           so: 'Linux',
-          host: tipo === 'servidor' ? 'broto-servidor' : 'notebook-enrick',
-          cpus: tipo === 'servidor' ? 4 : 8,
-          memoriaMb: tipo === 'servidor' ? 8192 : 16384,
+          host: tipo === 'server' ? 'broto-servidor' : 'notebook-enrick',
+          cpus: tipo === 'server' ? 4 : 8,
+          memoriaMb: tipo === 'server' ? 8192 : 16384,
           tela: true,
           navegador: true,
           versao: '0.1.0',

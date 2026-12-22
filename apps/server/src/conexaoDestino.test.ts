@@ -92,7 +92,7 @@ describe('trocar o endereço de uma conexão (#678)', () => {
 
     const r = await pede('PATCH', `/api/w/${ws}/connections/${id}`, { url: b.url })
     expect(r.status).toBe(200)
-    expect(r.dados.estado).toBe('precisa-entrar')
+    expect(r.dados.estado).toBe('needs-login')
     expect(b.vistos.some((h) => h.includes('segredo-do-dono'))).toBe(false)
     expect(banco.segredo(ws, `conexao:${id}:token`)).toBeNull()
 
@@ -169,7 +169,7 @@ describe('conexão de comando local (stdio)', () => {
     ]
     const r = await pede('PATCH', `/api/w/${ws}/connections/${id}`, { args })
     expect(r.status).toBe(200)
-    expect(r.dados.estado).toBe('precisa-entrar')
+    expect(r.dados.estado).toBe('needs-login')
     expect(banco.segredo(ws, `conexao:${id}:token`)).toBeNull()
     expect(banco.conexao(id)?.args).toEqual(args)
 

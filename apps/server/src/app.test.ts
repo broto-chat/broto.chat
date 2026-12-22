@@ -332,14 +332,14 @@ describe('api', () => {
       args: [servidor],
     })
     expect(r.status).toBe(201)
-    expect(r.dados.conexao.estado).toBe('ligada')
+    expect(r.dados.conexao.estado).toBe('connected')
     expect(r.dados.conexao.slug).toBe('eco_local')
     expect(r.dados.conexao.ferramentas.map((f: { nome: string }) => f.nome)).toEqual(['eco'])
     const id = r.dados.conexao.id
     const painel = await pede('GET', `/api/w/${ws}`)
     expect(painel.dados.agentes[0].acessos[`app:${id}`]).toBe('escrever')
     const off = await pede('PATCH', `/api/w/${ws}/connections/${id}`, { ligada: false })
-    expect(off.dados.estado).toBe('desligada')
+    expect(off.dados.estado).toBe('disconnected')
     expect((await pede('GET', '/api/oauth/callback?state=nada&code=x')).status).toBe(400)
     expect((await pede('DELETE', `/api/w/${ws}/connections/${id}`)).status).toBe(200)
     const depois = await pede('GET', `/api/w/${ws}`)

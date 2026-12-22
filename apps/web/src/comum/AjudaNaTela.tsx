@@ -55,7 +55,7 @@ export function FormAjudaTela({ aprovacao }: { aprovacao: Aprovacao }) {
   return (
     <div className="form-ajuda-tela">
       {detalhe && <p className="discreto ajuda-tela-detalhe">{detalhe}</p>}
-      {!m || m.estado !== 'ligada' ? (
+      {!m || m.estado !== 'connected' ? (
         <p className="discreto pequeno">{t('common.helpScreen.off', { name: agente.nome })}</p>
       ) : null}
       <div className="linha">
@@ -63,7 +63,7 @@ export function FormAjudaTela({ aprovacao }: { aprovacao: Aprovacao }) {
           pequeno
           tipo="principal"
           icone="computador"
-          disabled={!m || m.estado !== 'ligada' || !podeAssumir || ocupado}
+          disabled={!m || m.estado !== 'connected' || !podeAssumir || ocupado}
           title={podeAssumir ? undefined : t('common.helpScreen.onlyOwner', { name: agente.nome })}
           onClick={() => setAberta(true)}
         >

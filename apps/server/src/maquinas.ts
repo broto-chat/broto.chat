@@ -324,7 +324,7 @@ export class CentralMaquinas {
           clearTimeout(p.relogio)
           p.falha(new Falha('the machine shut down in the middle of the work'))
         }
-        const m = this.o.db.atualizaMaquina(d.maquinaId, { estado: 'desligada', ultimoSinal: Date.now() })
+        const m = this.o.db.atualizaMaquina(d.maquinaId, { estado: 'disconnected', ultimoSinal: Date.now() })
         if (m) {
           this.o.avisa(m.workspaceId, { tipo: 'maquina', maquina: m })
           this.o.db.registra({
@@ -388,7 +388,7 @@ export class CentralMaquinas {
     }
     if (m.t === 'ola') {
       const mq = this.o.db.atualizaMaquina(maquinaId, {
-        estado: 'ligada',
+        estado: 'connected',
         sistema: m.sistema,
         ultimoSinal: Date.now(),
         erro: null,

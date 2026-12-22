@@ -11,6 +11,7 @@ import {
 } from '@broto/tipos'
 import { z } from 'zod'
 import type { Contexto } from '../http/contexto'
+import { enumeraAceitandoAntigo } from '../http/esquemas'
 import { corpo, doWs, ErroPedido } from '../http/pedido'
 
 export function rotas({
@@ -128,7 +129,13 @@ export function rotas({
         transporte: z.enum(['http', 'stdio']).optional(),
         url: z.string().trim().min(1).max(2000).optional(),
         args: z.array(z.string().max(500)).max(40).optional(),
-        autenticacao: z.enum(['nenhuma', 'token', 'oauth', 'github-app', 'automatico']).optional(),
+        autenticacao: enumeraAceitandoAntigo('connections.authentication', [
+          'none',
+          'token',
+          'oauth',
+          'github-app',
+          'automatico',
+        ]).optional(),
         cabecalhos: esquemaCabecalhos.optional(),
         token: z.string().trim().min(1).max(4000).optional(),
         email: z.string().trim().email().max(254).optional(),
@@ -153,9 +160,9 @@ export function rotas({
       if (modo.email) b.token = `Basic ${Buffer.from(`${b.email}:${b.token}`).toString('base64')}`
       else if (/\s/.test(b.token)) throw new ErroPedido(400, 'Paste only the key, with no spaces.')
     } else if (b.email) throw new ErroPedido(400, 'Email only applies to API token sign-in.')
-    const pedida = modo ? 'token' : (b.autenticacao ?? modelo?.autenticacao ?? 'nenhuma')
+    const pedida = modo ? 'token' : (b.autenticacao ?? modelo?.autenticacao ?? 'none')
     const automatico = pedida === 'automatico'
-    const autenticacao = automatico ? 'nenhuma' : pedida
+    const autenticacao = automatico ? 'none' : pedida
     if (autenticacao === 'token' && !b.token) throw new ErroPedido(400, "Paste this app's token.")
     if (b.cabecalhos?.length) {
       if (transporte !== 'http')
@@ -219,11 +226,11 @@ export function rotas({
     })
     avisa(ws.id, { tipo: 'conexao', conexao })
     let ligacao = await liga(conexao)
-    if (automatico && ligacao.conexao.estado !== 'ligada' && pedeConta(ligacao.conexao.erro)) {
-      const oauth = db.atualizaConexao(conexao.id, { autenticacao: 'oauth', estado: 'nova', erro: null })
+    if (automatico && ligacao.conexao.estado !== 'connected' && pedeConta(ligacao.conexao.erro)) {
+      const oauth = db.atualizaConexao(conexao.id, { autenticacao: 'oauth', estado: 'new', erro: null })
       if (oauth) ligacao = await liga(oauth)
     }
-    if (semNome && ligacao.conexao.estado === 'ligada') {
+    if (semNome && ligacao.conexao.estado === 'connected') {
       const doServidor = await apps.nomeDoServidor(ligacao.conexao)
       const renomeada = doServidor ? db.atualizaConexao(conexao.id, { nome: doServidor }) : null
       if (renomeada) {
@@ -268,7 +275,7 @@ export function rotas({
     if (conexao.autenticacao === 'oauth') {
       db.apagaSegredo(conexao.workspaceId, segredosDaConexao.oauth(conexao.id))
       conexao =
-        db.atualizaConexao(conexao.id, { estado: 'precisa-entrar', erro: null, oauthEstado: null }) ?? conexao
+        db.atualizaConexao(conexao.id, { estado: 'needs-login', erro: null, oauthEstado: null }) ?? conexao
     }
     registraMudancaDaTela(c, {
       alvoTipo: 'conexao',
@@ -320,17 +327,17 @@ export function rotas({
     await guardaCredenciais(conexao, b)
     await apps.fecha(conexao.id)
     const semCredencial =
-      destinoNovo && conexao.autenticacao !== 'nenhuma' && !(b.token && conexao.autenticacao === 'token')
+      destinoNovo && conexao.autenticacao !== 'none' && !(b.token && conexao.autenticacao === 'token')
     let nova = db.atualizaConexao(conexao.id, {
       ...(destinoNovo ? { cabecalhos: [] } : {}),
       ...(b.nome ? { nome: b.nome } : {}),
       ...(b.url ? { url: b.url } : {}),
       ...(b.args ? { args: b.args } : {}),
       ...(b.ligada === false
-        ? { estado: 'desligada' as const }
+        ? { estado: 'disconnected' as const }
         : semCredencial
           ? {
-              estado: 'precisa-entrar' as const,
+              estado: 'needs-login' as const,
               erro: 'The address changed. Connect again for this destination.',
               ...(conexao.autenticacao === 'oauth' ? { oauthEstado: null } : {}),
             }
@@ -359,7 +366,7 @@ export function rotas({
         acao: 'alterar',
         antes: {
           ...('nome' in muda ? { nome: conexao.nome } : {}),
-          ...('ligada' in muda ? { ligada: conexao.estado !== 'desligada' } : {}),
+          ...('ligada' in muda ? { ligada: conexao.estado !== 'disconnected' } : {}),
           ...(mudouUrl ? { url: urlSemSegredo(conexao.url) } : {}),
           ...(mudouArgs ? { args: argsSemSegredo(conexao.args) } : {}),
         },

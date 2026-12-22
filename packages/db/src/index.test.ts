@@ -368,7 +368,7 @@ test('connection uses: log, week summary and 90 days', () => {
     transporte: 'http',
     url: 'http://localhost:1/mcp',
     args: [],
-    autenticacao: 'nenhuma',
+    autenticacao: 'none',
   })
   const base = {
     workspaceId: w.id,

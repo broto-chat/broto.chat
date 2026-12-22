@@ -174,7 +174,7 @@ describe('contas de IA', () => {
     const r = await dona('PATCH', `${base()}/${a.id}`, { apelido: 'Casa', estado: 'desativada' })
     expect(r.status).toBe(200)
     expect(r.dados.apelido).toBe('Casa')
-    expect(r.dados.estado).toBe('desativada')
+    expect(r.dados.estado).toBe('disabled')
     expect((await dona('PATCH', `${base()}/${a.id}`, { apelido: 'trabalho' })).status).toBe(409)
     // estado de limite e inválida só o servidor marca
     expect((await dona('PATCH', `${base()}/${a.id}`, { estado: 'limite' })).status).toBe(400)
@@ -222,7 +222,7 @@ describe('contas de IA', () => {
 
   test('conta inválida só volta a ativa trocando a credencial, que não aparece em lugar nenhum', async () => {
     const [a] = (await dona('GET', base())).dados
-    banco.atualizaContaIa(a.id, { estado: 'invalida' })
+    banco.atualizaContaIa(a.id, { estado: 'invalid' })
     const logs = [spyOn(console, 'log'), spyOn(console, 'error'), spyOn(console, 'warn')]
     const sem = await dona('PATCH', `${base()}/${a.id}`, { estado: 'ativa' })
     expect(sem.status).toBe(409)
@@ -230,7 +230,7 @@ describe('contas de IA', () => {
     const antes = banco.segredo(ws, `conta-ia:${a.id}`)
     const r = await dona('PUT', `${base()}/${a.id}/credential`, { credencial: NOVA })
     expect(r.status).toBe(200)
-    expect(r.dados.estado).toBe('ativa')
+    expect(r.dados.estado).toBe('active')
     expect(r.dados.ultimos4).toBe('wxyz')
     expect(r.texto).not.toContain('NOVA-CHAVE')
     expect(banco.segredo(ws, `conta-ia:${a.id}`)).not.toBe(antes)
@@ -521,10 +521,10 @@ describe('contas antigas com endereço interno (#1019)', () => {
     const metadados = salva('Metadados', 'https://169.254.169.254/v1')
     const publica = salva('Publica', 'https://openrouter.ai/api/v1')
     app.confereContasIaAntigas()
-    expect(banco.contaIa(interna.id)?.estado).toBe('invalida')
+    expect(banco.contaIa(interna.id)?.estado).toBe('invalid')
     expect(banco.contaIa(interna.id)?.motivo).toContain('internal network')
-    expect(banco.contaIa(metadados.id)?.estado).toBe('invalida')
-    expect(banco.contaIa(publica.id)?.estado).toBe('ativa')
+    expect(banco.contaIa(metadados.id)?.estado).toBe('invalid')
+    expect(banco.contaIa(publica.id)?.estado).toBe('active')
     const rastro = banco.eventos(wsId, 50, { tipo: 'conta_ia.endereco_recusado' })
     expect(rastro).toHaveLength(2)
     // rodar de novo não duplica o rastro
@@ -536,7 +536,7 @@ describe('contas antigas com endereço interno (#1019)', () => {
     const c = salva('Local', 'https://192.168.0.9/v1')
     const lista = await u('GET', `/api/w/${wsId}/ai-accounts`)
     const v = lista.dados.find((x: Json) => x.id === c.id)
-    expect(v.estado).toBe('invalida')
+    expect(v.estado).toBe('invalid')
     expect(v.motivo).toContain('internal network')
     const r = await u('PATCH', `/api/w/${wsId}/ai-accounts/${c.id}`, { estado: 'ativa' })
     expect(r.status).toBe(409)
@@ -545,7 +545,7 @@ describe('contas antigas com endereço interno (#1019)', () => {
 
   test('conta parada por outro motivo e conta local não são tocadas', async () => {
     const outra = salva('Sem acesso', 'https://10.1.1.1/v1')
-    banco.atualizaContaIa(outra.id, { estado: 'invalida', motivo: 'A chave foi recusada.' })
+    banco.atualizaContaIa(outra.id, { estado: 'invalid', motivo: 'A chave foi recusada.' })
     const local = banco.criaContaIa({
       workspaceId: wsId,
       provedor: 'ollama',
@@ -558,6 +558,6 @@ describe('contas antigas com endereço interno (#1019)', () => {
     })
     app.confereContasIaAntigas()
     expect(banco.contaIa(outra.id)?.motivo).toBe('A chave foi recusada.')
-    expect(banco.contaIa(local.id)?.estado).toBe('ativa')
+    expect(banco.contaIa(local.id)?.estado).toBe('active')
   })
 })

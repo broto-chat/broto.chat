@@ -89,6 +89,12 @@
             "medio": "medium",
             "alto": "high"
           }
+        },
+        "connection_uses.level": {
+          "values": {
+            "ler": "read",
+            "escrever": "write"
+          }
         }
       }
     },
@@ -296,7 +302,7 @@
       ]
     },
     "connections": {
-      "status": "planned",
+      "status": "migrated",
       "columns": {
         "connections.state": {
           "default": "nova",
@@ -311,12 +317,6 @@
         "connections.authentication": {
           "values": {
             "nenhuma": "none"
-          }
-        },
-        "connection_uses.level": {
-          "values": {
-            "ler": "read",
-            "escrever": "write"
           }
         },
         "machines.state": {

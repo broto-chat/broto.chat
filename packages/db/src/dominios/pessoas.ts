@@ -122,7 +122,7 @@ export class Pessoas extends BaseBanco {
     tokenHash: string,
     pessoaId: Id,
     duracaoMs: number,
-    tipo: 'navegador' | 'token' = 'navegador',
+    tipo: 'browser' | 'token' = 'browser',
     nome = '',
   ) {
     const agora = Date.now()
@@ -138,7 +138,7 @@ export class Pessoas extends BaseBanco {
     )
   }
 
-  pessoaDaSessao(tokenHash: string, tipo: 'navegador' | 'token' = 'navegador'): Pessoa | null {
+  pessoaDaSessao(tokenHash: string, tipo: 'browser' | 'token' = 'browser'): Pessoa | null {
     const agora = Date.now()
     const l = this.um(
       `SELECT p.*, s.used_at AS s_usado FROM sessions s JOIN people p ON p.id = s.person_id
@@ -164,7 +164,7 @@ export class Pessoas extends BaseBanco {
       Date.now(),
     ).map((l) => ({
       id: s(l.token_hash).slice(0, 16),
-      tipo: (s(l.type) || 'navegador') as Sessao['tipo'],
+      tipo: (s(l.type) || 'browser') as Sessao['tipo'],
       nome: s(l.name),
       criadoEm: n(l.created_at),
       usadoEm: l.used_at === null || l.used_at === undefined ? null : n(l.used_at),
@@ -196,7 +196,7 @@ export class Pessoas extends BaseBanco {
 
   fechaOutrasSessoes(pessoaId: Id, manterHash: string | null) {
     this.roda(
-      "DELETE FROM sessions WHERE person_id = ? AND type = 'navegador' AND token_hash != ?",
+      "DELETE FROM sessions WHERE person_id = ? AND type = 'browser' AND token_hash != ?",
       pessoaId,
       manterHash ?? '',
     )

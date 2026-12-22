@@ -10,7 +10,7 @@ export function rotas({ app, db, apps }: Contexto) {
     if (!antes) return c.text(tr(c, 'Sign-in expired. Go back to broto.chat and try to connect again.'), 400)
     if (!codigo) {
       const msg = c.req.query('error_description') ?? c.req.query('error') ?? 'sign-in canceled'
-      db.atualizaConexao(antes.id, { estado: 'precisa-entrar', erro: msg.slice(0, 300), oauthEstado: null })
+      db.atualizaConexao(antes.id, { estado: 'needs-login', erro: msg.slice(0, 300), oauthEstado: null })
       return destino(antes.workspaceId, `erro=${encodeURIComponent(msg)}`)
     }
     try {
@@ -26,7 +26,7 @@ export function rotas({ app, db, apps }: Contexto) {
       return destino(ligada.workspaceId, `conectado=${ligada.id}`)
     } catch (erro) {
       const msg = (erro as Error).message.slice(0, 300)
-      db.atualizaConexao(antes.id, { estado: 'erro', erro: msg })
+      db.atualizaConexao(antes.id, { estado: 'error', erro: msg })
       return destino(antes.workspaceId, `erro=${encodeURIComponent(msg)}`)
     }
   })

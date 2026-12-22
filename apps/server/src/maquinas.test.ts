@@ -81,7 +81,7 @@ describe('máquinas', () => {
     const id = r.dados.maquina.id
     maquina = conectaMaquina({ servidor: base, token: r.dados.token, raiz: join(dir, 'm') })
     expect(await ate(() => app.maquinas.ligada(id))).toBe(true)
-    expect(await ate(() => banco.maquina(id)?.estado === 'ligada')).toBe(true)
+    expect(await ate(() => banco.maquina(id)?.estado === 'connected')).toBe(true)
     expect(banco.maquina(id)?.sistema?.cpus).toBeGreaterThan(0)
     const e = await app.maquinas.exec(id, {
       agente: 'a1',
@@ -459,7 +459,7 @@ describe('máquinas', () => {
   test('máquina do time: só deste workspace; apagada, os agentes ficam só com a pasta (ADR 0059)', async () => {
     const id = (await pede('GET', `/api/w/${ws}/machines`)).dados[0].id
     const outro = banco.criaWorkspace('Outro', banco.criaPessoa('zeca@ex.com', 'Zeca', 'x').id)
-    const alheia = banco.criaMaquina({ workspaceId: outro.id, nome: 'Dele', tipo: 'servidor' }, 'hx')
+    const alheia = banco.criaMaquina({ workspaceId: outro.id, nome: 'Dele', tipo: 'server' }, 'hx')
     expect((await pede('PATCH', `/api/w/${ws}`, { ajustes: { maquinaPadraoId: alheia.id } })).status).toBe(
       404,
     )

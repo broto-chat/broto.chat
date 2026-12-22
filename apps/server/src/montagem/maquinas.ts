@@ -77,11 +77,11 @@ export interface DepsMaquinaDoTime {
 export function criaMaquinaDoTime({ db, cfg, cifra, log, maquinas, avisa }: DepsMaquinaDoTime) {
   const criandoMaquina = new Map<Id, Promise<Id | null>>()
   const criaMaquinaDoServidor = async (wsId: Id): Promise<Id | null> => {
-    let m = db.maquinas(wsId).find((x) => x.tipo === 'servidor')
+    let m = db.maquinas(wsId).find((x) => x.tipo === 'server')
     if (!m) {
       const token = novoToken()
       const nova = db.criaMaquina(
-        { workspaceId: wsId, nome: 'Este servidor', tipo: 'servidor' },
+        { workspaceId: wsId, nome: 'Este servidor', tipo: 'server' },
         hashToken(token),
       )
       try {
@@ -122,7 +122,7 @@ export function criaMaquinaDoTime({ db, cfg, cifra, log, maquinas, avisa }: Deps
   const religaMaquinas = async () => {
     for (const w of db.todosWorkspaces())
       for (const m of db.maquinas(w.id)) {
-        if (m.tipo !== 'servidor') continue
+        if (m.tipo !== 'server') continue
         const t = db.segredo(w.id, `maquina:${m.id}`)
         if (t) maquinas.ligaNoServidor(m, await cifra.decifra(t))
       }

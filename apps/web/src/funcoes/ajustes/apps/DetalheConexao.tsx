@@ -107,13 +107,8 @@ export function DetalheConexao({ id, voltar }: { id: string; voltar: () => void 
           )}
         </div>
         <span className="espaco" />
-        <Botao
-          pequeno
-          icone={c.estado === 'precisa-entrar' ? 'link' : 'ok'}
-          onClick={testa}
-          disabled={ocupado}
-        >
-          {c.estado === 'precisa-entrar'
+        <Botao pequeno icone={c.estado === 'needs-login' ? 'link' : 'ok'} onClick={testa} disabled={ocupado}>
+          {c.estado === 'needs-login'
             ? t('settings.apps.detail.signin')
             : ocupado
               ? t('settings.apps.detail.testing')
@@ -121,7 +116,7 @@ export function DetalheConexao({ id, voltar }: { id: string; voltar: () => void 
         </Botao>
         <Interruptor
           rotulo={t('settings.apps.detail.on', { nome: c.nome })}
-          ligado={c.estado !== 'desligada'}
+          ligado={c.estado !== 'disconnected'}
           muda={(v) => api.mudaConexao(ws, c.id, { ligada: v })}
         />
         <Menu
@@ -163,7 +158,7 @@ export function DetalheConexao({ id, voltar }: { id: string; voltar: () => void 
       </header>
       {janela === 'reconectar' && <ConectarApp app={c.app} reconectar={c} fecha={() => setJanela(null)} />}
       {janela === 'outra' && <ConectarApp app={c.app} base={c} fecha={() => setJanela(null)} />}
-      {c.erro && c.estado !== 'ligada' && <p className="papel-texto-erro">{c.erro}</p>}
+      {c.erro && c.estado !== 'connected' && <p className="papel-texto-erro">{c.erro}</p>}
       <RotinaSugerida conexao={c} />
       {entrar && (
         <p>

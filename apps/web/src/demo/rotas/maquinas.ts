@@ -76,7 +76,7 @@ export function rotas(p: Pedido): Resposta | undefined {
           if (!n) throw new ErroPedido(400, 'Choose the cloud provider.')
           if (!cofre.some((c) => c.nome === n.chave))
             throw new ErroPedido(400, `Store the API key as ${n.chave} in the vault first.`)
-          const mq = criaMaquinaDemo(String(b.nome ?? '').trim() || `VPS on ${n.nome}`, 'nuvem', false)
+          const mq = criaMaquinaDemo(String(b.nome ?? '').trim() || `VPS on ${n.nome}`, 'cloud', false)
           mq.nuvem = {
             provedor: n.id,
             idExterno: String(Math.floor(Math.random() * 9e8)),
@@ -111,12 +111,12 @@ export function rotas(p: Pedido): Resposta | undefined {
         }
         if (m === 'POST') {
           const tipo = String(b.tipo ?? 'conectada') as Maquina['tipo']
-          const mq = criaMaquinaDemo(String(b.nome ?? '').trim() || 'New machine', tipo, tipo === 'servidor')
+          const mq = criaMaquinaDemo(String(b.nome ?? '').trim() || 'New machine', tipo, tipo === 'server')
           avisa({ tipo: 'maquina', maquina: mq })
           const token = `bm_${Math.random().toString(36).slice(2, 14)}`
           return [
             201,
-            tipo === 'conectada' ? { maquina: mq, token, comando: comandoMaquina(token) } : { maquina: mq },
+            tipo === 'connected' ? { maquina: mq, token, comando: comandoMaquina(token) } : { maquina: mq },
           ]
         }
         return [200, maquinas]
@@ -145,7 +145,7 @@ export function rotas(p: Pedido): Resposta | undefined {
         return [200, estadoTelaDemo(mq.id, r5)]
       }
       if (r4 === 'saude') {
-        if (mq.estado !== 'ligada') throw new ErroPedido(409, 'The machine is off.')
+        if (mq.estado !== 'connected') throw new ErroPedido(409, 'The machine is off.')
         const total = mq.sistema?.memoriaMb ?? 8192
         const ativos = agentes.filter((a) => a.maquinaId === mq.id && a.estado !== 'parado').length
         return [

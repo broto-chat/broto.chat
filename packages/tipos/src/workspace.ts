@@ -34,7 +34,7 @@ export interface Convite {
 
 export interface Sessao {
   id: string
-  tipo: 'navegador' | 'token'
+  tipo: 'browser' | 'token'
   nome: string
   criadoEm: number
   usadoEm: number | null

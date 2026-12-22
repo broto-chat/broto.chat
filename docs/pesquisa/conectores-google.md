@@ -15,7 +15,7 @@ How does a broto.chat that runs on the person's computer or VPS connect Google's
 ## Today (read in the repository)
 
 - Apps come in through MCP (ADR 0007): HTTP or stdio, with open access, by token or by OAuth 2.1 with PKCE and automatic client registration. When the server has no automatic registration, the person pastes the client ID and secret.
-- Tokens, PKCE verifier and credentials stay encrypted in the `segredos` table. The OAuth return is `GET /api/oauth/retorno`, found by `state`, at the `PUBLIC_URL` address.
+- Tokens, PKCE verifier and credentials stay encrypted in the `secrets` table. The OAuth return is `GET /api/oauth/retorno`, found by `state`, at the `PUBLIC_URL` address.
 - The app's tools become the agent's tools (`slug__tool`), with access per agent (`nenhum`, `ler`, `escrever`). What changes something in an app asks for ok by default.
 - The model never sees the token: the server puts the header on the call to MCP and the agent only receives the tool's result.
 - The catalog has no Google. There is no open issue about Gmail, Drive, Calendar or Google OAuth beyond this one.
@@ -37,7 +37,7 @@ The flow is the authorization code with PKCE, the same one we already use.
 1. The broto server generates the `state` and the PKCE pair (random verifier and the S256 challenge) and stores the verifier encrypted.
 2. The person's browser opens Google's consent screen with the connection's minimum scopes.
 3. Google returns to the return address with the code. The server exchanges the code plus the verifier for an access token (about 1 hour) and a refresh token.
-4. The refresh token goes encrypted into the vault (`segredos`). The server renews the access token by itself before it expires and puts the header on each call to Google's MCP. The agent never receives the token, not even in an error.
+4. The refresh token goes encrypted into the vault (`secrets`). The server renews the access token by itself before it expires and puts the header on each call to Google's MCP. The agent never receives the token, not even in an error.
 5. Disconnecting revokes the token at Google and deletes it from the vault.
 
 Return address, depending on the client type at Google:

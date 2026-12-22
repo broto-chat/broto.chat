@@ -42,7 +42,7 @@ export class Auditoria extends BaseBanco {
   registra(this: Banco, d: Omit<Evento, 'id' | 'criadoEm' | 'iniciador' | 'iniciadorId'>): Evento {
     const e: Evento = { ...d, ...this.iniciadorDe(d), id: novoId(), criadoEm: Date.now() }
     this.roda(
-      `INSERT INTO eventos (id, workspace_id, tipo, ator_tipo, ator_id, resumo, dados, criado_em, iniciador, iniciador_id)
+      `INSERT INTO events (id, workspace_id, type, actor_type, actor_id, summary, data, created_at, initiator, initiator_id)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       e.id,
       e.workspaceId,
@@ -73,31 +73,31 @@ export class Auditoria extends BaseBanco {
     const onde = ['workspace_id = ?']
     const vals: unknown[] = [workspaceId]
     if (f.desde) {
-      onde.push('criado_em >= ?')
+      onde.push('created_at >= ?')
       vals.push(f.desde)
     }
     if (f.ate) {
-      onde.push('criado_em < ?')
+      onde.push('created_at < ?')
       vals.push(f.ate)
     }
     if (f.atorId) {
-      onde.push('ator_id = ?')
+      onde.push('actor_id = ?')
       vals.push(f.atorId)
     }
     if (f.iniciadores?.length) {
-      onde.push(`iniciador IN (${f.iniciadores.map(() => '?').join(',')})`)
+      onde.push(`initiator IN (${f.iniciadores.map(() => '?').join(',')})`)
       vals.push(...f.iniciadores)
     }
     if (f.tipo) {
-      onde.push('tipo LIKE ?')
+      onde.push('type LIKE ?')
       vals.push(`${f.tipo}%`)
     }
     if (f.dado) {
-      onde.push(`json_extract(dados, '$.' || ?) = ?`)
+      onde.push(`json_extract(data, '$.' || ?) = ?`)
       vals.push(f.dado[0], f.dado[1])
     }
     return this.todos(
-      `SELECT * FROM eventos WHERE ${onde.join(' AND ')} ORDER BY criado_em DESC LIMIT ?`,
+      `SELECT * FROM events WHERE ${onde.join(' AND ')} ORDER BY created_at DESC LIMIT ?`,
       ...vals,
       limite,
     ).map(paraEvento)

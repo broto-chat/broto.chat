@@ -16,11 +16,11 @@ export class Execucoes extends BaseBanco {
     const agora = Date.now()
     const pessoaId =
       d.pessoaId ??
-      (this.um('SELECT responsavel_id FROM agentes WHERE id = ?', d.agenteId)?.responsavel_id as Id | null) ??
+      (this.um('SELECT owner_id FROM agents WHERE id = ?', d.agenteId)?.owner_id as Id | null) ??
       null
-    const cerebro = this.um('SELECT provedor, modelo FROM agentes WHERE id = ?', d.agenteId)
+    const cerebro = this.um('SELECT provider, model FROM agents WHERE id = ?', d.agenteId)
     this.roda(
-      `INSERT INTO execucoes (id, workspace_id, agente_id, conversa_id, thread_id, tarefa_id, rotina_id, pedido, titulo, estado, criado_em, atualizado_em, pessoa_id, provedor, modelo, segundo_plano)
+      `INSERT INTO runs (id, workspace_id, agent_id, conversation_id, thread_id, task_id, routine_id, request, title, state, created_at, updated_at, person_id, provider, model, background)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'na_fila', ?, ?, ?, ?, ?, ?)`,
       id,
       d.workspaceId,
@@ -34,20 +34,20 @@ export class Execucoes extends BaseBanco {
       agora,
       agora,
       pessoaId,
-      ou(cerebro?.provedor),
-      ou(cerebro?.modelo),
+      ou(cerebro?.provider),
+      ou(cerebro?.model),
       d.segundoPlano ? 1 : 0,
     )
     return this.execucao(id) as Execucao
   }
 
   execucao(id: Id): Execucao | null {
-    const l = this.um('SELECT * FROM execucoes WHERE id = ?', id)
+    const l = this.um('SELECT * FROM runs WHERE id = ?', id)
     return l ? paraExecucao(l) : null
   }
 
   historico<T>(id: Id): T[] {
-    return json<T[]>(this.um('SELECT historico FROM execucoes WHERE id = ?', id)?.historico, [])
+    return json<T[]>(this.um('SELECT history FROM runs WHERE id = ?', id)?.history, [])
   }
 
   atualizaExecucao(
@@ -74,9 +74,9 @@ export class Execucoes extends BaseBanco {
     const e = this.execucao(id)
     if (!e) return null
     this.roda(
-      `UPDATE execucoes SET estado = ?, passos = ?, titulo = ?, erro = ?, delegacao_id = ?, tentativas = ?, tentar_em = ?,
-        conta_id = ?, provedor = ?, modelo = ?, historico = coalesce(?, historico),
-        tokens_entrada = tokens_entrada + ?, tokens_saida = tokens_saida + ?, atualizado_em = ? WHERE id = ?`,
+      `UPDATE runs SET state = ?, steps = ?, title = ?, error = ?, delegation_id = ?, attempts = ?, retry_at = ?,
+        account_id = ?, provider = ?, model = ?, history = coalesce(?, history),
+        input_tokens = input_tokens + ?, output_tokens = output_tokens + ?, updated_at = ? WHERE id = ?`,
       d.estado ?? e.estado,
       JSON.stringify(d.passos ?? e.passos),
       d.titulo ?? e.titulo,
@@ -103,19 +103,19 @@ export class Execucoes extends BaseBanco {
     const cond = ['workspace_id = ?']
     const p: unknown[] = [workspaceId]
     if (filtro.rotinaId) {
-      cond.push('rotina_id = ?')
+      cond.push('routine_id = ?')
       p.push(filtro.rotinaId)
     }
     if (filtro.estados?.length) {
-      cond.push(`estado IN (${filtro.estados.map(() => '?').join(', ')})`)
+      cond.push(`state IN (${filtro.estados.map(() => '?').join(', ')})`)
       p.push(...filtro.estados)
     }
     if (filtro.agenteId) {
-      cond.push('agente_id = ?')
+      cond.push('agent_id = ?')
       p.push(filtro.agenteId)
     }
     return this.todos(
-      `SELECT * FROM execucoes WHERE ${cond.join(' AND ')} ORDER BY criado_em DESC LIMIT ?`,
+      `SELECT * FROM runs WHERE ${cond.join(' AND ')} ORDER BY created_at DESC LIMIT ?`,
       ...p,
       filtro.limite ?? 50,
     ).map(paraExecucao)
@@ -123,9 +123,9 @@ export class Execucoes extends BaseBanco {
 
   proximaNaFila(): Execucao | null {
     const l = this.um(
-      `SELECT * FROM execucoes e WHERE e.estado = 'na_fila' AND (e.tentar_em IS NULL OR e.tentar_em <= ?)
-         AND NOT EXISTS (SELECT 1 FROM execucoes o WHERE o.agente_id = e.agente_id AND o.estado = 'rodando')
-       ORDER BY e.criado_em LIMIT 1`,
+      `SELECT * FROM runs e WHERE e.state = 'na_fila' AND (e.retry_at IS NULL OR e.retry_at <= ?)
+         AND NOT EXISTS (SELECT 1 FROM runs o WHERE o.agent_id = e.agent_id AND o.state = 'rodando')
+       ORDER BY e.created_at LIMIT 1`,
       Date.now(),
     )
     return l ? paraExecucao(l) : null
@@ -151,8 +151,8 @@ export class Execucoes extends BaseBanco {
     const id = novoId()
     const agora = Date.now()
     this.roda(
-      `INSERT INTO delegacoes (id, workspace_id, de_agente_id, para_agente_id, origem_execucao_id, chamada_id, conversa_id,
-        pedido, contexto, espera, estado, profundidade, cadeia, prazo_em, criado_em, atualizado_em)
+      `INSERT INTO delegations (id, workspace_id, from_agent_id, to_agent_id, source_run_id, call_id, conversation_id,
+        request, context, wait, state, depth, chain, deadline_at, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'enviada', ?, ?, ?, ?, ?)`,
       id,
       d.workspaceId,
@@ -174,22 +174,22 @@ export class Execucoes extends BaseBanco {
   }
 
   delegacao(id: Id): Delegacao | null {
-    const l = this.um('SELECT * FROM delegacoes WHERE id = ?', id)
+    const l = this.um('SELECT * FROM delegations WHERE id = ?', id)
     return l ? paraDelegacao(l) : null
   }
 
   delegacoesDaOrigem(execucaoId: Id): Delegacao[] {
     return this.todos(
-      'SELECT * FROM delegacoes WHERE origem_execucao_id = ? ORDER BY criado_em',
+      'SELECT * FROM delegations WHERE source_run_id = ? ORDER BY created_at',
       execucaoId,
     ).map(paraDelegacao)
   }
 
   delegacoes(workspaceId: Id, opcoes: { abertas?: boolean; limite?: number } = {}): Delegacao[] {
     return this.todos(
-      `SELECT * FROM delegacoes WHERE workspace_id = ? ${
-        opcoes.abertas ? "AND estado IN ('enviada', 'trabalhando', 'precisa_info')" : ''
-      } ORDER BY criado_em DESC LIMIT ?`,
+      `SELECT * FROM delegations WHERE workspace_id = ? ${
+        opcoes.abertas ? "AND state IN ('enviada', 'trabalhando', 'precisa_info')" : ''
+      } ORDER BY created_at DESC LIMIT ?`,
       workspaceId,
       opcoes.limite ?? 200,
     ).map(paraDelegacao)
@@ -197,7 +197,7 @@ export class Execucoes extends BaseBanco {
 
   delegacoesVencidas(t = Date.now()): Delegacao[] {
     return this.todos(
-      `SELECT * FROM delegacoes WHERE estado IN ('enviada', 'trabalhando', 'precisa_info') AND prazo_em <= ?`,
+      `SELECT * FROM delegations WHERE state IN ('enviada', 'trabalhando', 'precisa_info') AND deadline_at <= ?`,
       t,
     ).map(paraDelegacao)
   }
@@ -210,7 +210,7 @@ export class Execucoes extends BaseBanco {
     if (!atual) return null
     const v = { ...atual, ...d }
     this.roda(
-      'UPDATE delegacoes SET estado = ?, resultado = ?, erro = ?, execucao_id = ?, prazo_em = ?, atualizado_em = ? WHERE id = ?',
+      'UPDATE delegations SET state = ?, result = ?, error = ?, run_id = ?, deadline_at = ?, updated_at = ? WHERE id = ?',
       v.estado,
       v.resultado,
       v.erro,

@@ -23,9 +23,16 @@ What was written after going up is lost on the way back. That is why the backup 
 
 - creates a version 1 database with made-up sample data and goes up one migration at a time, checking the counts at each step, integrity and foreign keys;
 - opens an old file through `Banco` and checks that the data is still there, and that reopening reapplies nothing;
-- makes the backup before going up, restores it and checks that the database comes back identical and goes up again.
+- makes the backup before going up, restores it and checks that the database comes back identical and goes up again;
+- `nomesEmIngles.test.ts` fills every table, goes up to the English names, checks rows, indexes, triggers and search, comes back through the inverse migration and checks that the structure and the data are the same.
 
 Every new migration enters these tests by itself. When it changes the meaning of an old column, adjust the exception in `confere`.
+
+## English names (migration 74)
+
+The map from old to new names lives in `packages/db/nomes-em-ingles.json` (tables, columns, columns that differ per table, indexes). `MIGRACAO_NOMES_EM_INGLES` is generated from it and renames in place, so no row is lost. Its inverse, `MIGRACAO_NOMES_EM_PORTUGUES` (in `migracaoNomesInversa.ts`), is not applied by the server: it exists for the round trip test (`nomesEmIngles.test.ts`) and for a manual rollback in a lab.
+
+A database that starts at version 0 does not walk the whole chain: `base.ts` applies `ESQUEMA_EM_INGLES` (`esquemaEmIngles.ts`, the schema at migration 74) and continues from there. A test checks that this schema equals the one the chain produces. Migrations before 74 are frozen. A migration after 74 is written with the English names, goes at the end of `MIGRACOES_RECENTES` and needs no change in that file.
 
 ## Index by position
 
@@ -79,3 +86,4 @@ The position in the list is the migration number (the value of `PRAGMA user_vers
 | 70 | `MIGRACAO_ANEXOS` (in `anexosDaHabilidade.ts`) | |
 | 71 | `MIGRACAO_VEREDITOS`: authorship and verdicts of the independent verifier per PR | #748, ADR 0156 |
 | 72 | `MIGRACAO_PEDIDOS_VERIFICACAO`: verification requests broto made, one per patch-id | #748, ADR 0156 |
+| 74 | `MIGRACAO_NOMES_EM_INGLES` (in `migracaoNomes.ts`): every table, column, index and trigger gets its English name (map in `packages/db/nomes-em-ingles.json`); the stored values (`'a_fazer'`, `'dormindo'`, ...) do not change | |

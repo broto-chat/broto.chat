@@ -143,7 +143,7 @@ describe('aprovações presas ao pedido (#533)', () => {
     const vista = ap?.versao ?? ''
     expect(vista).toMatch(/^[0-9a-f]{16}$/)
     // o pedido mudou depois que a pessoa viu (outro comando no lugar)
-    db.sql.run('UPDATE aprovacoes SET argumentos = ? WHERE id = ?', [
+    db.sql.run('UPDATE approvals SET arguments = ? WHERE id = ?', [
       JSON.stringify({ comando: 'echo outro' }),
       ap?.id ?? '',
     ])

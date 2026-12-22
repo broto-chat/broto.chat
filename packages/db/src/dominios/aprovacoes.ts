@@ -17,8 +17,8 @@ export class Aprovacoes extends BaseBanco {
   ) {
     const id = novoId()
     this.roda(
-      `INSERT INTO aprovacoes (id, workspace_id, execucao_id, agente_id, conversa_id, ferramenta, argumentos, chamada_id,
-        titulo, resumo, risco, motivo, liberavel, irreversivel, criado_em) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO approvals (id, workspace_id, run_id, agent_id, conversation_id, tool, arguments, call_id,
+        title, summary, risk, reason, releasable, irreversible, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       id,
       d.workspaceId,
       d.execucaoId,
@@ -39,13 +39,13 @@ export class Aprovacoes extends BaseBanco {
   }
 
   aprovacao(id: Id) {
-    const l = this.um('SELECT * FROM aprovacoes WHERE id = ?', id)
+    const l = this.um('SELECT * FROM approvals WHERE id = ?', id)
     return l ? paraAprovacao(l) : null
   }
 
   aprovacaoDaChamada(execucaoId: Id, chamadaId: string) {
     const l = this.um(
-      'SELECT * FROM aprovacoes WHERE execucao_id = ? AND chamada_id = ? ORDER BY criado_em DESC LIMIT 1',
+      'SELECT * FROM approvals WHERE run_id = ? AND call_id = ? ORDER BY created_at DESC LIMIT 1',
       execucaoId,
       chamadaId,
     )
@@ -53,7 +53,7 @@ export class Aprovacoes extends BaseBanco {
   }
 
   respondeAprovacao(id: Id, resposta: string) {
-    this.roda("UPDATE aprovacoes SET resposta = ? WHERE id = ? AND estado = 'pendente'", resposta, id)
+    this.roda("UPDATE approvals SET response = ? WHERE id = ? AND state = 'pendente'", resposta, id)
     return this.aprovacao(id)
   }
 
@@ -61,25 +61,25 @@ export class Aprovacoes extends BaseBanco {
     return (
       estado
         ? this.todos(
-            'SELECT * FROM aprovacoes WHERE workspace_id = ? AND estado = ? ORDER BY criado_em DESC',
+            'SELECT * FROM approvals WHERE workspace_id = ? AND state = ? ORDER BY created_at DESC',
             workspaceId,
             estado,
           )
         : this.todos(
-            'SELECT * FROM aprovacoes WHERE workspace_id = ? ORDER BY criado_em DESC LIMIT 100',
+            'SELECT * FROM approvals WHERE workspace_id = ? ORDER BY created_at DESC LIMIT 100',
             workspaceId,
           )
     ).map(paraAprovacao)
   }
 
   aprovacoesPendentes() {
-    return this.todos("SELECT * FROM aprovacoes WHERE estado = 'pendente' ORDER BY criado_em LIMIT 500").map(
+    return this.todos("SELECT * FROM approvals WHERE state = 'pendente' ORDER BY created_at LIMIT 500").map(
       paraAprovacao,
     )
   }
 
   aprovacoesDaExecucao(execucaoId: Id) {
-    return this.todos('SELECT * FROM aprovacoes WHERE execucao_id = ? ORDER BY criado_em', execucaoId).map(
+    return this.todos('SELECT * FROM approvals WHERE run_id = ? ORDER BY created_at', execucaoId).map(
       paraAprovacao,
     )
   }
@@ -92,7 +92,7 @@ export class Aprovacoes extends BaseBanco {
     como?: { metodo?: MetodoDecisao; segurouMs?: number },
   ) {
     const r = this.roda(
-      `UPDATE aprovacoes SET estado = ?, decidida_por = ?, decidida_em = ?, decidida_onde = ?, decidida_metodo = ?, segurou_ms = ? WHERE id = ? AND estado = 'pendente'`,
+      `UPDATE approvals SET state = ?, decided_by = ?, decided_at = ?, decided_where = ?, decided_method = ?, held_ms = ? WHERE id = ? AND state = 'pendente'`,
       estado,
       pessoaId,
       Date.now(),
@@ -106,7 +106,7 @@ export class Aprovacoes extends BaseBanco {
 
   retomaExecucao(this: Banco, id: Id) {
     const r = this.roda(
-      `UPDATE execucoes SET estado = 'na_fila', atualizado_em = ? WHERE id = ? AND estado = 'esperando'`,
+      `UPDATE runs SET state = 'na_fila', updated_at = ? WHERE id = ? AND state = 'esperando'`,
       Date.now(),
       id,
     )
@@ -115,7 +115,7 @@ export class Aprovacoes extends BaseBanco {
 
   expiraAprovacao(id: Id, t = Date.now()) {
     const r = this.roda(
-      `UPDATE aprovacoes SET estado = 'expirada', decidida_por = NULL, decidida_em = ? WHERE id = ? AND estado = 'pendente'`,
+      `UPDATE approvals SET state = 'expirada', decided_by = NULL, decided_at = ? WHERE id = ? AND state = 'pendente'`,
       t,
       id,
     )
@@ -134,12 +134,11 @@ export class Aprovacoes extends BaseBanco {
     const id = novoId()
     const agora = Date.now()
     const numero = n(
-      this.um('SELECT coalesce(max(numero), 0) + 1 AS n FROM tarefas WHERE workspace_id = ?', d.workspaceId)
-        ?.n,
+      this.um('SELECT coalesce(max(number), 0) + 1 AS n FROM tasks WHERE workspace_id = ?', d.workspaceId)?.n,
     )
     this.roda(
-      `INSERT INTO tarefas (id, workspace_id, numero, titulo, descricao, estado, agente_id, criada_por, conversa_id,
-        criado_em, atualizado_em, prazo, prioridade) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO tasks (id, workspace_id, number, title, description, state, agent_id, created_by, conversation_id,
+        created_at, updated_at, due, priority) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       id,
       d.workspaceId,
       numero,
@@ -158,12 +157,12 @@ export class Aprovacoes extends BaseBanco {
   }
 
   tarefa(id: Id): Tarefa | null {
-    const l = this.um('SELECT * FROM tarefas WHERE id = ?', id)
+    const l = this.um('SELECT * FROM tasks WHERE id = ?', id)
     return l ? paraTarefa(l) : null
   }
 
   tarefas(workspaceId: Id): Tarefa[] {
-    return this.todos('SELECT * FROM tarefas WHERE workspace_id = ? ORDER BY numero DESC', workspaceId).map(
+    return this.todos('SELECT * FROM tasks WHERE workspace_id = ? ORDER BY number DESC', workspaceId).map(
       paraTarefa,
     )
   }
@@ -192,8 +191,8 @@ export class Aprovacoes extends BaseBanco {
     const t = this.tarefa(id)
     if (!t) return null
     this.roda(
-      `UPDATE tarefas SET titulo = ?, descricao = ?, estado = ?, agente_id = ?, prazo = ?, prioridade = ?,
-        arquivada = ?, comentarios = ?, plano = ?, progresso = ?, provas = ?, continuar = ?, voltas = ?, atualizado_em = ?
+      `UPDATE tasks SET title = ?, description = ?, state = ?, agent_id = ?, due = ?, priority = ?,
+        archived = ?, comments = ?, plan = ?, progress = ?, proofs = ?, keep_going = ?, rounds = ?, updated_at = ?
         WHERE id = ?`,
       d.titulo ?? t.titulo,
       d.descricao ?? t.descricao,
@@ -222,7 +221,7 @@ export class Aprovacoes extends BaseBanco {
   }
 
   apagaTarefa(id: Id) {
-    this.roda('DELETE FROM tarefas WHERE id = ?', id)
+    this.roda('DELETE FROM tasks WHERE id = ?', id)
   }
 
   criaRotina(
@@ -231,7 +230,7 @@ export class Aprovacoes extends BaseBanco {
   ): Rotina {
     const id = novoId()
     this.roda(
-      `INSERT INTO rotinas (id, workspace_id, agente_id, nome, quando, instrucao, conversa_id, ativa, proxima_em, criado_em, gatilho, token_hash)
+      `INSERT INTO routines (id, workspace_id, agent_id, name, schedule, instruction, conversation_id, active, next_at, created_at, trigger_type, token_hash)
        VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?)`,
       id,
       d.workspaceId,
@@ -249,38 +248,38 @@ export class Aprovacoes extends BaseBanco {
   }
 
   trocaTokenDaRotina(id: Id, token: string): Rotina | null {
-    const r = this.um("SELECT id FROM rotinas WHERE id = ? AND gatilho = 'webhook'", id)
+    const r = this.um("SELECT id FROM routines WHERE id = ? AND trigger_type = 'webhook'", id)
     if (!r) return null
-    this.roda('UPDATE rotinas SET token_hash = ?, token = NULL WHERE id = ?', hashDoGatilho(token), id)
+    this.roda('UPDATE routines SET token_hash = ?, token = NULL WHERE id = ?', hashDoGatilho(token), id)
     return { ...(this.rotina(id) as Rotina), token }
   }
 
   rotinaPorToken(token: string): Rotina | null {
     const l = this.um(
-      "SELECT * FROM rotinas WHERE token_hash = ? AND gatilho = 'webhook'",
+      "SELECT * FROM routines WHERE token_hash = ? AND trigger_type = 'webhook'",
       hashDoGatilho(token),
     )
     return l ? paraRotina(l) : null
   }
 
   rotina(id: Id): Rotina | null {
-    const l = this.um('SELECT * FROM rotinas WHERE id = ?', id)
+    const l = this.um('SELECT * FROM routines WHERE id = ?', id)
     return l ? paraRotina(l) : null
   }
 
   rotinas(workspaceId: Id): Rotina[] {
-    return this.todos('SELECT * FROM rotinas WHERE workspace_id = ? ORDER BY proxima_em', workspaceId).map(
+    return this.todos('SELECT * FROM routines WHERE workspace_id = ? ORDER BY next_at', workspaceId).map(
       paraRotina,
     )
   }
 
   rotinasGithubAtivas(): Rotina[] {
-    return this.todos("SELECT * FROM rotinas WHERE gatilho = 'github' AND ativa = 1").map(paraRotina)
+    return this.todos("SELECT * FROM routines WHERE trigger_type = 'github' AND active = 1").map(paraRotina)
   }
 
   rotinasVencidas(agora: number): Rotina[] {
     return this.todos(
-      'SELECT * FROM rotinas WHERE ativa = 1 AND proxima_em IS NOT NULL AND proxima_em <= ?',
+      'SELECT * FROM routines WHERE active = 1 AND next_at IS NOT NULL AND next_at <= ?',
       agora,
     ).map(paraRotina)
   }
@@ -298,7 +297,7 @@ export class Aprovacoes extends BaseBanco {
     if (!r) return null
     const x = { ...r, ...Object.fromEntries(Object.entries(d).filter(([, v]) => v !== undefined)) }
     this.roda(
-      `UPDATE rotinas SET nome = ?, quando = ?, instrucao = ?, ativa = ?, proxima_em = ?, ultima_em = ?, ultimo_estado = ?, conversa_id = ?
+      `UPDATE routines SET name = ?, schedule = ?, instruction = ?, active = ?, next_at = ?, last_at = ?, last_state = ?, conversation_id = ?
        WHERE id = ?`,
       x.nome,
       x.quando,
@@ -314,6 +313,6 @@ export class Aprovacoes extends BaseBanco {
   }
 
   apagaRotina(id: Id) {
-    this.roda('DELETE FROM rotinas WHERE id = ?', id)
+    this.roda('DELETE FROM routines WHERE id = ?', id)
   }
 }

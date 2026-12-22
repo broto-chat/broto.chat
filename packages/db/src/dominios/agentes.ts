@@ -23,8 +23,8 @@ export class Agentes extends BaseBanco {
     const id = novoId()
     const agora = Date.now()
     this.roda(
-      `INSERT INTO agentes (id, workspace_id, nome, funcao, cor, instrucoes, provedor, modelo, esforco, acessos,
-        estado, estado_desde, responsavel_id, criado_em, reserva, expressao, setor_id, criado_por, chapeu)
+      `INSERT INTO agents (id, workspace_id, name, job_title, color, instructions, provider, model, effort, access,
+        state, state_since, owner_id, created_at, fallback, expression, department_id, created_by, hat)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'parado', ?, ?, ?, ?, ?, ?, ?, ?)`,
       id,
       workspaceId,
@@ -49,20 +49,20 @@ export class Agentes extends BaseBanco {
   }
 
   agente(id: Id): Agente | null {
-    const l = this.um('SELECT * FROM agentes WHERE id = ?', id)
+    const l = this.um('SELECT * FROM agents WHERE id = ?', id)
     return l ? paraAgente(l) : null
   }
 
   agentes(workspaceId: Id, incluiArquivados = false): Agente[] {
     return this.todos(
-      `SELECT * FROM agentes WHERE workspace_id = ? ${incluiArquivados ? '' : 'AND arquivado = 0'} ORDER BY criado_em`,
+      `SELECT * FROM agents WHERE workspace_id = ? ${incluiArquivados ? '' : 'AND archived = 0'} ORDER BY created_at`,
       workspaceId,
     ).map(paraAgente)
   }
 
   agentePorNome(workspaceId: Id, nome: string): Agente | null {
     const l = this.um(
-      'SELECT * FROM agentes WHERE workspace_id = ? AND lower(nome) = lower(?) AND arquivado = 0',
+      'SELECT * FROM agents WHERE workspace_id = ? AND lower(name) = lower(?) AND archived = 0',
       workspaceId,
       nome,
     )
@@ -71,36 +71,36 @@ export class Agentes extends BaseBanco {
 
   atualizaAgente(id: Id, d: Partial<Omit<Agente, 'id' | 'workspaceId' | 'criadoEm'>>): Agente | null {
     const colunas: Record<string, string> = {
-      nome: 'nome',
-      funcao: 'funcao',
-      cor: 'cor',
-      expressao: 'expressao',
-      chapeu: 'chapeu',
-      instrucoes: 'instrucoes',
-      provedor: 'provedor',
-      modelo: 'modelo',
-      esforco: 'esforco',
-      reserva: 'reserva',
-      acessos: 'acessos',
-      sempreAprovado: 'sempre_aprovado',
-      autonomia: 'autonomia',
-      estado: 'estado',
-      estadoDesde: 'estado_desde',
-      atividade: 'atividade',
-      responsavelId: 'responsavel_id',
-      setorId: 'setor_id',
-      respondeA: 'responde_a',
-      quemFala: 'quem_fala',
-      maquinaId: 'maquina_id',
-      pausado: 'pausado',
-      somenteLocal: 'somente_local',
-      modeloReserva: 'modelo_reserva',
-      contaIaId: 'conta_ia_id',
-      politicaTroca: 'politica_troca',
-      limiteMensal: 'limite_mensal',
-      limiteExecucoes: 'limite_execucoes',
-      sitesLiberados: 'sites_liberados',
-      arquivado: 'arquivado',
+      nome: 'name',
+      funcao: 'job_title',
+      cor: 'color',
+      expressao: 'expression',
+      chapeu: 'hat',
+      instrucoes: 'instructions',
+      provedor: 'provider',
+      modelo: 'model',
+      esforco: 'effort',
+      reserva: 'fallback',
+      acessos: 'access',
+      sempreAprovado: 'always_approved',
+      autonomia: 'autonomy',
+      estado: 'state',
+      estadoDesde: 'state_since',
+      atividade: 'activity',
+      responsavelId: 'owner_id',
+      setorId: 'department_id',
+      respondeA: 'replies_to',
+      quemFala: 'who_speaks',
+      maquinaId: 'machine_id',
+      pausado: 'paused',
+      somenteLocal: 'local_only',
+      modeloReserva: 'fallback_model',
+      contaIaId: 'ai_account_id',
+      politicaTroca: 'switch_policy',
+      limiteMensal: 'monthly_limit',
+      limiteExecucoes: 'run_limit',
+      sitesLiberados: 'allowed_sites',
+      arquivado: 'archived',
     }
     const sets: string[] = []
     const vals: unknown[] = []
@@ -112,13 +112,13 @@ export class Agentes extends BaseBanco {
         typeof v === 'object' && v !== null ? JSON.stringify(v) : typeof v === 'boolean' ? Number(v) : v,
       )
     }
-    if (sets.length) this.roda(`UPDATE agentes SET ${sets.join(', ')} WHERE id = ?`, ...vals, id)
+    if (sets.length) this.roda(`UPDATE agents SET ${sets.join(', ')} WHERE id = ?`, ...vals, id)
     return this.agente(id)
   }
 
   defineEstado(id: Id, estado: EstadoAgente, atividade = '') {
     this.roda(
-      'UPDATE agentes SET estado = ?, estado_desde = ?, atividade = ? WHERE id = ?',
+      'UPDATE agents SET state = ?, state_since = ?, activity = ? WHERE id = ?',
       estado,
       Date.now(),
       atividade,

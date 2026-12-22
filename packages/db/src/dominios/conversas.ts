@@ -33,7 +33,7 @@ export class Conversas extends BaseBanco {
     }
     this.sql.transaction(() => {
       this.roda(
-        'INSERT INTO conversas (id, workspace_id, tipo, nome, descricao, agente_id, criado_em) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO conversations (id, workspace_id, type, name, description, agent_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
         c.id,
         workspaceId,
         tipo,
@@ -48,12 +48,12 @@ export class Conversas extends BaseBanco {
   }
 
   adicionaParticipante(conversaId: Id, p: Participante) {
-    this.roda('INSERT OR IGNORE INTO participantes VALUES (?, ?, ?)', conversaId, p.tipo, p.id)
+    this.roda('INSERT OR IGNORE INTO participants VALUES (?, ?, ?)', conversaId, p.tipo, p.id)
   }
 
   removeParticipante(conversaId: Id, p: Participante) {
     this.roda(
-      'DELETE FROM participantes WHERE conversa_id = ? AND tipo = ? AND ref_id = ?',
+      'DELETE FROM participants WHERE conversation_id = ? AND type = ? AND ref_id = ?',
       conversaId,
       p.tipo,
       p.id,
@@ -61,30 +61,31 @@ export class Conversas extends BaseBanco {
   }
 
   canais(workspaceId: Id): Conversa[] {
-    return this.todos("SELECT * FROM conversas WHERE workspace_id = ? AND tipo = 'canal'", workspaceId).map(
-      paraConversa,
-    )
+    return this.todos(
+      "SELECT * FROM conversations WHERE workspace_id = ? AND type = 'canal'",
+      workspaceId,
+    ).map(paraConversa)
   }
 
   conversa(id: Id): Conversa | null {
-    const l = this.um('SELECT * FROM conversas WHERE id = ?', id)
+    const l = this.um('SELECT * FROM conversations WHERE id = ?', id)
     return l ? paraConversa(l) : null
   }
 
   agentesDasConversasDe(workspaceId: Id, pessoaId: Id): Id[] {
     return this.todos(
-      `SELECT DISTINCT a.ref_id FROM participantes a JOIN participantes eu ON eu.conversa_id = a.conversa_id
-       JOIN conversas c ON c.id = a.conversa_id
-       WHERE c.workspace_id = ? AND eu.tipo = 'pessoa' AND eu.ref_id = ? AND a.tipo = 'agente'`,
+      `SELECT DISTINCT a.ref_id FROM participants a JOIN participants eu ON eu.conversation_id = a.conversation_id
+       JOIN conversations c ON c.id = a.conversation_id
+       WHERE c.workspace_id = ? AND eu.type = 'pessoa' AND eu.ref_id = ? AND a.type = 'agente'`,
       workspaceId,
       pessoaId,
     ).map((l) => s(l.ref_id))
   }
 
   participantes(conversaId: Id): Participante[] {
-    return this.todos('SELECT tipo, ref_id FROM participantes WHERE conversa_id = ?', conversaId).map(
+    return this.todos('SELECT type, ref_id FROM participants WHERE conversation_id = ?', conversaId).map(
       (l) => ({
-        tipo: s(l.tipo) as Participante['tipo'],
+        tipo: s(l.type) as Participante['tipo'],
         id: s(l.ref_id),
       }),
     )
@@ -93,20 +94,20 @@ export class Conversas extends BaseBanco {
   conversasDe(workspaceId: Id, pessoaId: Id): Conversa[] {
     return this.todos(
       `SELECT c.*,
-        (SELECT max(criado_em) FROM mensagens m WHERE m.conversa_id = c.id AND m.thread_id IS NULL) AS ultima_em,
-        (SELECT texto FROM mensagens m WHERE m.conversa_id = c.id AND m.thread_id IS NULL
-          ORDER BY m.criado_em DESC LIMIT 1) AS previa_texto,
-        (SELECT autor_tipo FROM mensagens m WHERE m.conversa_id = c.id AND m.thread_id IS NULL
-          ORDER BY m.criado_em DESC LIMIT 1) AS previa_autor_tipo,
-        (SELECT autor_id FROM mensagens m WHERE m.conversa_id = c.id AND m.thread_id IS NULL
-          ORDER BY m.criado_em DESC LIMIT 1) AS previa_autor_id,
-        (SELECT count(*) FROM mensagens m WHERE m.conversa_id = c.id AND m.thread_id IS NULL
-          AND m.criado_em > coalesce((SELECT lida_em FROM leituras l WHERE l.conversa_id = c.id AND l.pessoa_id = ?), 0)
-          AND NOT (m.autor_tipo = 'pessoa' AND m.autor_id = ?)) AS nao_lidas
-      FROM conversas c
+        (SELECT max(created_at) FROM messages m WHERE m.conversation_id = c.id AND m.thread_id IS NULL) AS last_at,
+        (SELECT text FROM messages m WHERE m.conversation_id = c.id AND m.thread_id IS NULL
+          ORDER BY m.created_at DESC LIMIT 1) AS previa_texto,
+        (SELECT author_type FROM messages m WHERE m.conversation_id = c.id AND m.thread_id IS NULL
+          ORDER BY m.created_at DESC LIMIT 1) AS previa_autor_tipo,
+        (SELECT author_id FROM messages m WHERE m.conversation_id = c.id AND m.thread_id IS NULL
+          ORDER BY m.created_at DESC LIMIT 1) AS previa_autor_id,
+        (SELECT count(*) FROM messages m WHERE m.conversation_id = c.id AND m.thread_id IS NULL
+          AND m.created_at > coalesce((SELECT read_at FROM reads l WHERE l.conversation_id = c.id AND l.person_id = ?), 0)
+          AND NOT (m.author_type = 'pessoa' AND m.author_id = ?)) AS nao_lidas
+      FROM conversations c
       WHERE c.workspace_id = ? AND EXISTS (
-        SELECT 1 FROM participantes p WHERE p.conversa_id = c.id AND p.tipo = 'pessoa' AND p.ref_id = ?)
-      ORDER BY c.tipo, c.nome`,
+        SELECT 1 FROM participants p WHERE p.conversation_id = c.id AND p.type = 'pessoa' AND p.ref_id = ?)
+      ORDER BY c.type, c.name`,
       pessoaId,
       pessoaId,
       workspaceId,
@@ -116,8 +117,8 @@ export class Conversas extends BaseBanco {
 
   diretaComAgente(workspaceId: Id, pessoaId: Id, agenteId: Id): Conversa | null {
     const l = this.um(
-      `SELECT c.* FROM conversas c JOIN participantes p ON p.conversa_id = c.id
-       WHERE c.workspace_id = ? AND c.tipo = 'direta' AND c.rapida = 0 AND c.agente_id = ? AND p.tipo = 'pessoa' AND p.ref_id = ?`,
+      `SELECT c.* FROM conversations c JOIN participants p ON p.conversation_id = c.id
+       WHERE c.workspace_id = ? AND c.type = 'direta' AND c.quick = 0 AND c.agent_id = ? AND p.type = 'pessoa' AND p.ref_id = ?`,
       workspaceId,
       agenteId,
       pessoaId,
@@ -127,9 +128,9 @@ export class Conversas extends BaseBanco {
 
   conversaRapida(workspaceId: Id, pessoaId: Id): Conversa | null {
     const l = this.um(
-      `SELECT c.* FROM conversas c JOIN participantes p ON p.conversa_id = c.id
-       WHERE c.workspace_id = ? AND c.rapida = 1 AND p.tipo = 'pessoa' AND p.ref_id = ?
-       ORDER BY c.criado_em LIMIT 1`,
+      `SELECT c.* FROM conversations c JOIN participants p ON p.conversation_id = c.id
+       WHERE c.workspace_id = ? AND c.quick = 1 AND p.type = 'pessoa' AND p.ref_id = ?
+       ORDER BY c.created_at LIMIT 1`,
       workspaceId,
       pessoaId,
     )
@@ -147,13 +148,13 @@ export class Conversas extends BaseBanco {
       ],
       { agenteId: agente.id },
     )
-    this.roda('UPDATE conversas SET rapida = 1 WHERE id = ?', c.id)
+    this.roda('UPDATE conversations SET quick = 1 WHERE id = ?', c.id)
     return { ...c, rapida: true }
   }
 
   marcaLida(conversaId: Id, pessoaId: Id) {
     this.roda(
-      'INSERT INTO leituras VALUES (?, ?, ?) ON CONFLICT (conversa_id, pessoa_id) DO UPDATE SET lida_em = excluded.lida_em',
+      'INSERT INTO reads VALUES (?, ?, ?) ON CONFLICT (conversation_id, person_id) DO UPDATE SET read_at = excluded.read_at',
       conversaId,
       pessoaId,
       Date.now(),
@@ -173,7 +174,7 @@ export class Conversas extends BaseBanco {
     const c = this.conversa(id)
     if (!c) return null
     this.roda(
-      'UPDATE conversas SET nome = ?, descricao = ?, permissoes = ?, arquivada = ?, respostas = ? WHERE id = ?',
+      'UPDATE conversations SET name = ?, description = ?, permissions = ?, archived = ?, replies = ? WHERE id = ?',
       d.nome?.trim() || c.nome,
       d.descricao ?? c.descricao,
       JSON.stringify(d.permissoes ?? c.permissoes ?? []),
@@ -185,17 +186,17 @@ export class Conversas extends BaseBanco {
   }
 
   apagaConversa(id: Id) {
-    this.roda('DELETE FROM conversas WHERE id = ?', id)
+    this.roda('DELETE FROM conversations WHERE id = ?', id)
   }
 
   reducoesConversa(conversaId: Id, agenteId: Id): ReducoesConversa | null {
     try {
       const linhas = this.todos(
-        'SELECT grupo, acesso FROM conversa_escopo WHERE conversa_id = ? AND agente_id = ?',
+        'SELECT group_name, access FROM conversation_scope WHERE conversation_id = ? AND agent_id = ?',
         conversaId,
         agenteId,
       )
-      return reducoesValidas(Object.fromEntries(linhas.map((l) => [s(l.grupo), s(l.acesso)])))
+      return reducoesValidas(Object.fromEntries(linhas.map((l) => [s(l.group_name), s(l.access)])))
     } catch {
       return null
     }
@@ -207,28 +208,28 @@ export class Conversas extends BaseBanco {
     grupo: string,
   ): { acesso: Acesso; anterior: Acesso | null; pessoaId: Id | null; criadoEm: number } | null {
     const l = this.um(
-      'SELECT * FROM conversa_escopo WHERE conversa_id = ? AND agente_id = ? AND grupo = ?',
+      'SELECT * FROM conversation_scope WHERE conversation_id = ? AND agent_id = ? AND group_name = ?',
       conversaId,
       agenteId,
       grupo,
     )
     if (!l) return null
     return {
-      acesso: s(l.acesso) as Acesso,
-      anterior: ou(l.anterior) as Acesso | null,
-      pessoaId: ou(l.pessoa_id),
-      criadoEm: n(l.criado_em),
+      acesso: s(l.access) as Acesso,
+      anterior: ou(l.previous) as Acesso | null,
+      pessoaId: ou(l.person_id),
+      criadoEm: n(l.created_at),
     }
   }
 
   reduzConversa(conversaId: Id, agenteId: Id, grupo: string, acesso: Acesso, pessoaId: Id) {
     const antes = this.reducaoConversa(conversaId, agenteId, grupo)
     this.roda(
-      `INSERT INTO conversa_escopo (conversa_id, agente_id, grupo, acesso, anterior, pessoa_id, criado_em)
+      `INSERT INTO conversation_scope (conversation_id, agent_id, group_name, access, previous, person_id, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT (conversa_id, agente_id, grupo)
-       DO UPDATE SET acesso = excluded.acesso, anterior = excluded.anterior,
-         pessoa_id = excluded.pessoa_id, criado_em = excluded.criado_em`,
+       ON CONFLICT (conversation_id, agent_id, group_name)
+       DO UPDATE SET access = excluded.access, previous = excluded.previous,
+         person_id = excluded.person_id, created_at = excluded.created_at`,
       conversaId,
       agenteId,
       grupo,
@@ -244,7 +245,7 @@ export class Conversas extends BaseBanco {
     if (!r) return
     if (r.anterior)
       this.roda(
-        'UPDATE conversa_escopo SET acesso = ?, anterior = NULL, pessoa_id = NULL, criado_em = 0 WHERE conversa_id = ? AND agente_id = ? AND grupo = ?',
+        'UPDATE conversation_scope SET access = ?, previous = NULL, person_id = NULL, created_at = 0 WHERE conversation_id = ? AND agent_id = ? AND group_name = ?',
         r.anterior,
         conversaId,
         agenteId,
@@ -252,7 +253,7 @@ export class Conversas extends BaseBanco {
       )
     else
       this.roda(
-        'DELETE FROM conversa_escopo WHERE conversa_id = ? AND agente_id = ? AND grupo = ?',
+        'DELETE FROM conversation_scope WHERE conversation_id = ? AND agent_id = ? AND group_name = ?',
         conversaId,
         agenteId,
         grupo,
@@ -275,7 +276,7 @@ export class Conversas extends BaseBanco {
       criadoEm: Date.now(),
     }
     this.roda(
-      'INSERT INTO mensagens VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO messages VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
       m.id,
       m.conversaId,
       m.threadId,
@@ -306,22 +307,22 @@ export class Conversas extends BaseBanco {
     const filtros: string[] = []
     const args: unknown[] = []
     if (o.autorId) {
-      filtros.push('AND m.autor_id = ?')
+      filtros.push('AND m.author_id = ?')
       args.push(o.autorId)
     }
     if (o.conversaId) {
-      filtros.push('AND m.conversa_id = ?')
+      filtros.push('AND m.conversation_id = ?')
       args.push(o.conversaId)
     }
     return this.todos(
-      `SELECT m.*, snippet(mensagens_busca, 0, char(2), char(3), '…', 16) AS trecho
-       FROM mensagens_busca b JOIN mensagens m ON m.rowid = b.rowid
-       JOIN conversas c ON c.id = m.conversa_id
-       WHERE mensagens_busca MATCH ? AND c.workspace_id = ? AND m.autor_tipo != 'sistema'
-         AND EXISTS (SELECT 1 FROM participantes p
-                     WHERE p.conversa_id = m.conversa_id AND p.tipo = 'pessoa' AND p.ref_id = ?)
+      `SELECT m.*, snippet(messages_search, 0, char(2), char(3), '…', 16) AS trecho
+       FROM messages_search b JOIN messages m ON m.rowid = b.rowid
+       JOIN conversations c ON c.id = m.conversation_id
+       WHERE messages_search MATCH ? AND c.workspace_id = ? AND m.author_type != 'sistema'
+         AND EXISTS (SELECT 1 FROM participants p
+                     WHERE p.conversation_id = m.conversation_id AND p.type = 'pessoa' AND p.ref_id = ?)
          ${filtros.join(' ')}
-       ORDER BY m.criado_em DESC, m.rowid DESC LIMIT ?`,
+       ORDER BY m.created_at DESC, m.rowid DESC LIMIT ?`,
       palavras.map((x) => `"${x}"*`).join(' '),
       workspaceId,
       pessoaId,
@@ -332,15 +333,15 @@ export class Conversas extends BaseBanco {
 
   mensagensComEnqueteAberta(): Mensagem[] {
     return this.todos(
-      `SELECT * FROM mensagens WHERE partes LIKE '%"tipo":"enquete"%' AND partes LIKE '%"fechada":false%'`,
+      `SELECT * FROM messages WHERE parts LIKE '%"tipo":"enquete"%' AND parts LIKE '%"fechada":false%'`,
     ).map(paraMensagem)
   }
 
   criaVigia(v: Omit<Vigia, 'id' | 'estado' | 'criadoEm' | 'disparouEm'> & { tokenHash?: string }): Vigia {
     const id = novoId()
     this.roda(
-      `INSERT INTO vigias (id, workspace_id, agente_id, conversa_id, thread_id, pessoa_id, tipo, alvo, motivo, estado,
-         proxima_em, expira_em, token_hash, criado_em) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'ativa', ?, ?, ?, ?)`,
+      `INSERT INTO watchers (id, workspace_id, agent_id, conversation_id, thread_id, person_id, type, target, reason, state,
+         next_at, expires_at, token_hash, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'ativa', ?, ?, ?, ?)`,
       id,
       v.workspaceId,
       v.agenteId,
@@ -359,18 +360,18 @@ export class Conversas extends BaseBanco {
   }
 
   vigia(id: Id): Vigia | null {
-    const l = this.um('SELECT * FROM vigias WHERE id = ?', id)
+    const l = this.um('SELECT * FROM watchers WHERE id = ?', id)
     return l ? paraVigia(l) : null
   }
 
   vigiaDoToken(tokenHash: string): Vigia | null {
-    const l = this.um("SELECT * FROM vigias WHERE token_hash = ? AND estado = 'ativa'", tokenHash)
+    const l = this.um("SELECT * FROM watchers WHERE token_hash = ? AND state = 'ativa'", tokenHash)
     return l ? paraVigia(l) : null
   }
 
   vigiasVencidas(agora: number, limite = 100): Vigia[] {
     return this.todos(
-      "SELECT * FROM vigias WHERE estado = 'ativa' AND proxima_em <= ? ORDER BY proxima_em LIMIT ?",
+      "SELECT * FROM watchers WHERE state = 'ativa' AND next_at <= ? ORDER BY next_at LIMIT ?",
       agora,
       limite,
     ).map(paraVigia)
@@ -378,7 +379,7 @@ export class Conversas extends BaseBanco {
 
   vigiasDoAgente(agenteId: Id, soAtivas = true): Vigia[] {
     return this.todos(
-      `SELECT * FROM vigias WHERE agente_id = ? ${soAtivas ? "AND estado = 'ativa'" : ''} ORDER BY criado_em DESC LIMIT 50`,
+      `SELECT * FROM watchers WHERE agent_id = ? ${soAtivas ? "AND state = 'ativa'" : ''} ORDER BY created_at DESC LIMIT 50`,
       agenteId,
     ).map(paraVigia)
   }
@@ -386,11 +387,11 @@ export class Conversas extends BaseBanco {
   atualizaVigia(id: Id, d: Partial<Pick<Vigia, 'estado' | 'proximaEm' | 'alvo' | 'disparouEm'>>) {
     const campos: string[] = []
     const args: unknown[] = []
-    if (d.estado) campos.push('estado = ?') && args.push(d.estado)
-    if (d.proximaEm !== undefined) campos.push('proxima_em = ?') && args.push(d.proximaEm)
-    if (d.alvo) campos.push('alvo = ?') && args.push(JSON.stringify(d.alvo))
-    if (d.disparouEm !== undefined) campos.push('disparou_em = ?') && args.push(d.disparouEm)
-    if (campos.length) this.roda(`UPDATE vigias SET ${campos.join(', ')} WHERE id = ?`, ...args, id)
+    if (d.estado) campos.push('state = ?') && args.push(d.estado)
+    if (d.proximaEm !== undefined) campos.push('next_at = ?') && args.push(d.proximaEm)
+    if (d.alvo) campos.push('target = ?') && args.push(JSON.stringify(d.alvo))
+    if (d.disparouEm !== undefined) campos.push('fired_at = ?') && args.push(d.disparouEm)
+    if (campos.length) this.roda(`UPDATE watchers SET ${campos.join(', ')} WHERE id = ?`, ...args, id)
     return this.vigia(id)
   }
 }

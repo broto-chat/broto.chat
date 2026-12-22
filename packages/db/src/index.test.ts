@@ -1,3 +1,4 @@
+import { Database } from 'bun:sqlite'
 import { describe, expect, test } from 'bun:test'
 import { pastaTemporaria } from '@broto/tipos/temporaria'
 import { Banco, hashDoGatilho, novoId } from './index'
@@ -173,16 +174,21 @@ test('wiki: creates, searches, updates and sorts pinned first', () => {
 })
 
 test('migration 25 renames the main Lia to Seiva and leaves the others', () => {
-  const { b, w } = prepara()
-  const mk = (nome: string) =>
-    b.criaAgente(w.id, { nome, funcao: '', cor: 'ouro', instrucoes: '', provedor: 'demo', modelo: 'demo' })
-  const principal = mk('Lia')
-  const outra = mk('Lia 2')
-  b.atualizaWorkspace(w.id, { ajustes: { principalId: principal.id } })
-  const sql = MIGRACOES.find((m) => m.includes("'Seiva'")) as string
-  b.sql.exec(sql)
-  expect(b.agente(principal.id)?.nome).toBe('Seiva')
-  expect(b.agente(outra.id)?.nome).toBe('Lia 2')
+  const sql = new Database(':memory:', { strict: true })
+  sql.exec('PRAGMA foreign_keys = ON')
+  const indice = MIGRACOES.findIndex((m) => m.includes("'Seiva'"))
+  for (let i = 0; i < indice; i++) sql.exec(MIGRACOES[i] as string)
+  sql.exec(`
+    INSERT INTO pessoas (id, email, nome, senha_hash, criado_em) VALUES ('p1', 'ana@ex.com', 'Ana', 'h', 1);
+    INSERT INTO workspaces (id, nome, ajustes, criado_em) VALUES ('w1', 'Estúdio', '{"principalId":"a1"}', 1);
+    INSERT INTO agentes (id, workspace_id, nome, provedor, modelo, estado_desde, criado_em) VALUES
+      ('a1', 'w1', 'Lia', 'demo', 'demo', 1, 1), ('a2', 'w1', 'Lia 2', 'demo', 'demo', 1, 1);
+  `)
+  sql.exec(MIGRACOES[indice] as string)
+  const nome = (id: string) =>
+    (sql.query('SELECT nome FROM agentes WHERE id = ?').get(id) as { nome: string }).nome
+  expect(nome('a1')).toBe('Seiva')
+  expect(nome('a2')).toBe('Lia 2')
 })
 
 describe('database file permission (#137)', () => {
@@ -311,7 +317,7 @@ describe('webhook address secret (#1089)', () => {
     expect(r.token).toBe('segredo-um')
     expect(db.rotina(r.id)?.token).toBeNull()
     expect(db.rotinaPorToken('segredo-um')?.id).toBe(r.id)
-    const linha = db.sql.query('SELECT token, token_hash FROM rotinas WHERE id = ?').get(r.id) as {
+    const linha = db.sql.query('SELECT token, token_hash FROM routines WHERE id = ?').get(r.id) as {
       token: string | null
       token_hash: string
     }
@@ -327,10 +333,10 @@ describe('webhook address secret (#1089)', () => {
       const caminho = join(dir, 'broto.db')
       const a = new Banco(caminho)
       const r = rotina(a, 'temporario')
-      a.sql.exec(`UPDATE rotinas SET token = 'url-antiga', token_hash = NULL WHERE id = '${r.id}'`)
+      a.sql.exec(`UPDATE routines SET token = 'url-antiga', token_hash = NULL WHERE id = '${r.id}'`)
       a.sql.close()
       const b = new Banco(caminho)
-      const linha = b.sql.query('SELECT token FROM rotinas WHERE id = ?').get(r.id) as {
+      const linha = b.sql.query('SELECT token FROM routines WHERE id = ?').get(r.id) as {
         token: string | null
       }
       expect(linha.token).toBeNull()

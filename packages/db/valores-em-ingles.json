@@ -423,7 +423,7 @@
       ]
     },
     "meetings": {
-      "status": "planned",
+      "status": "migrated",
       "columns": {
         "meetings.state": {
           "default": "gravando",
@@ -452,8 +452,24 @@
             "vazio": "empty",
             "falhou": "failed"
           }
+        },
+        "models_by_series.model": {
+          "values": {
+            "geral": "general",
+            "um-a-um": "one-on-one",
+            "cliente": "client",
+            "entrevista": "interview",
+            "planejamento": "planning"
+          }
         }
-      }
+      },
+      "indexes": [
+        {
+          "name": "meeting_audios_pending",
+          "before": "CREATE INDEX meeting_audios_pending ON \"meeting_audios\" (state) WHERE state = 'pendente'",
+          "after": "CREATE INDEX meeting_audios_pending ON \"meeting_audios\" (state) WHERE state = 'pending'"
+        }
+      ]
     },
     "housekeeping": {
       "status": "planned",

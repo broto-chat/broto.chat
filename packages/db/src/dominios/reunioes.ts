@@ -19,7 +19,7 @@ export class Reunioes extends BaseBanco {
       d.inicio,
       d.evento ? JSON.stringify(d.evento) : null,
       Date.now(),
-      d.modelo ?? 'geral',
+      d.modelo ?? 'general',
       notas,
       notas,
       d.serie ?? null,
@@ -259,7 +259,7 @@ export class Reunioes extends BaseBanco {
 
   audiosPendentes(limite = 50): AudioDeReuniao[] {
     return this.todos(
-      "SELECT * FROM meeting_audios WHERE state = 'pendente' ORDER BY created_at LIMIT ?",
+      "SELECT * FROM meeting_audios WHERE state = 'pending' ORDER BY created_at LIMIT ?",
       limite,
     ).map(paraAudioDeReuniao)
   }

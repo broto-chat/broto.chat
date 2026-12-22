@@ -222,7 +222,7 @@ export const paraReuniao = (l: Linha): Reuniao => ({
   notasInicio: s(l.initial_notes),
   serie: ou(l.series),
   resumo: ou(l.summary),
-  modelo: (ou(l.model) ?? 'geral') as Reuniao['modelo'],
+  modelo: (ou(l.model) ?? 'general') as Reuniao['modelo'],
   erro: ou(l.error),
   evento: json<Reuniao['evento']>(l.event, null),
   criadaEm: n(l.created_at),

@@ -173,7 +173,7 @@ const espera = async (id: string, estado: Reuniao['estado']) => {
 describe('uma reunião do começo ao resumo', () => {
   test('grava os trechos, descarta o eco e resume no fim', async () => {
     const r = (await (await pede('POST', '', { titulo: 'Reunião de 16/12, 14:30' })).json()) as Reuniao
-    expect(r.estado).toBe('gravando')
+    expect(r.estado).toBe('recording')
 
     expect((await fala(r.id, 'outros', 0, 4000, 'O relatório sai na sexta, combinado?')).status).toBe(201)
     // o microfone pegou o alto-falante: não entra
@@ -193,12 +193,12 @@ describe('uma reunião do começo ao resumo', () => {
       ['eu', 'Combinado, eu reviso antes.'],
     ])
 
-    expect(((await (await pede('POST', `/${r.id}/finish`)).json()) as Reuniao).estado).toBe('resumindo')
+    expect(((await (await pede('POST', `/${r.id}/finish`)).json()) as Reuniao).estado).toBe('summarizing')
     // terminada, não aceita mais fala
     expect((await fala(r.id, 'eu', 9000, 9500, 'mais uma')).status).toBe(409)
     ouvidos.length = 0
     // sem IA de verdade (a agente da demonstração), o resumo junta as notas e as falas
-    const pronta = await espera(r.id, 'pronta')
+    const pronta = await espera(r.id, 'ready')
     expect(pronta.resumo).toContain('- relatório: sexta')
     expect(pronta.resumo).toContain('Ana: Combinado, eu reviso antes.')
     expect(pronta.fim).toBeGreaterThanOrEqual(pronta.inicio)
@@ -214,14 +214,14 @@ describe('uma reunião do começo ao resumo', () => {
     )
     expect(caiu.status).toBe(202)
     expect(await caiu.json()).toEqual({ trecho: null, pendente: true })
-    expect(banco.audiosDaReuniao(r.id).map((a) => [a.estado, a.tentativas])).toEqual([['pendente', 1]])
+    expect(banco.audiosDaReuniao(r.id).map((a) => [a.estado, a.tentativas])).toEqual([['pending', 1]])
     expect(banco.trechosDa(r.id)).toHaveLength(0)
     // o motor voltou: ao terminar, o trecho guardado vira texto e entra nas notas
     ouvidos.push('Fechamos o orçamento em março.')
     await pede('POST', `/${r.id}/finish`)
-    const pronta = await espera(r.id, 'pronta')
+    const pronta = await espera(r.id, 'ready')
     expect(banco.trechosDa(r.id).map((t) => t.texto)).toEqual(['Fechamos o orçamento em março.'])
-    expect(banco.audiosDaReuniao(r.id).map((a) => a.estado)).toEqual(['feito'])
+    expect(banco.audiosDaReuniao(r.id).map((a) => a.estado)).toEqual(['done'])
     expect(pronta.resumo).toContain('Fechamos o orçamento em março.')
     // apagar a reunião leva o áudio junto
     await pede('DELETE', `/${r.id}`)
@@ -234,7 +234,7 @@ describe('uma reunião do começo ao resumo', () => {
     await fala(r.id, 'outros', 0, 3000, 'Fechamos em marco.')
     await fala(r.id, 'eu', 3500, 5000, 'Perfeito.')
     await pede('POST', `/${r.id}/finish`)
-    await espera(r.id, 'pronta')
+    await espera(r.id, 'ready')
     // o motor agora entende melhor; legenda-fantasma no meio sai
     ouvidos.push('Fechamos em março.', 'Perfeito, combinado.')
     expect((await pede('POST', `/${r.id}/retranscribe`)).status).toBe(202)
@@ -267,7 +267,7 @@ describe('uma reunião do começo ao resumo', () => {
       const r = (await (await pede('POST', '', { titulo: 'Reunião de 17/12, 09:00' })).json()) as Reuniao
       await fala(r.id, 'outros', 0, 2000, 'Quem revisa o relatório?')
       await pede('POST', `/${r.id}/finish`)
-      const pronta = await espera(r.id, 'pronta')
+      const pronta = await espera(r.id, 'ready')
       expect(pedido).toContain('[0:00] Others: Quem revisa o relatório?')
       expect(pronta.titulo).toBe('Relatório da semana')
       expect(pronta.resumo).toBe('Alinhamento do relatório.\n\n### Próximos passos\n- [ ] Ana: revisar')
@@ -294,7 +294,7 @@ describe('uma reunião do começo ao resumo', () => {
       // título escrito pela pessoa fica
       await pede('PATCH', `/${r.id}`, { titulo: 'Relatório com o Beto' })
       await pede('POST', `/${r.id}/summarize`)
-      expect((await espera(r.id, 'pronta')).titulo).toBe('Relatório com o Beto')
+      expect((await espera(r.id, 'ready')).titulo).toBe('Relatório com o Beto')
 
       // a IA falhou: fica marcada, e dá para tentar de novo
       app.motor.provedor = () => ({
@@ -303,7 +303,7 @@ describe('uma reunião do começo ao resumo', () => {
         },
       })
       await pede('POST', `/${r.id}/summarize`)
-      expect((await espera(r.id, 'falhou')).erro).toContain('Tente de novo')
+      expect((await espera(r.id, 'failed')).erro).toContain('Tente de novo')
     } finally {
       app.motor.provedor = original
     }
@@ -325,14 +325,14 @@ describe('uma reunião do começo ao resumo', () => {
       const r = (await (await pede('POST', '', { titulo: 'Reunião de 18/12, 10:00' })).json()) as Reuniao
       await fala(r.id, 'outros', 0, 2000, 'Quem revisa o contrato?')
       await pede('POST', `/${r.id}/finish`)
-      await espera(r.id, 'pronta')
+      await espera(r.id, 'ready')
       expect(pedidos.at(-1)?.sistema).toContain('"### Decisions"')
 
       await pede('POST', `/${r.id}/summarize`, { modelo: 'daily' })
-      expect((await espera(r.id, 'pronta')).modelo).toBe('daily')
+      expect((await espera(r.id, 'ready')).modelo).toBe('daily')
       expect(pedidos.at(-1)?.sistema).toContain('one "### " per person who spoke')
       expect((await pede('POST', `/${r.id}/summarize`, { modelo: 'inventado' })).status).toBe(200)
-      expect((await espera(r.id, 'pronta')).modelo).toBe('daily')
+      expect((await espera(r.id, 'ready')).modelo).toBe('daily')
 
       // sobre uma reunião: vai a transcrição; o histórico entra para entender a continuação
       const p1 = await pede('POST', `/${r.id}/ask`, {

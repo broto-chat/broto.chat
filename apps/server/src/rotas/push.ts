@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import type { Contexto } from '../http/contexto'
-import { tr } from '../http/idioma'
+import { idiomaDoPedido, tr } from '../http/idioma'
 import { corpo } from '../http/pedido'
 import { PREFIXO_APP, tokenDoAppValido } from '../pushApp'
 import { chavesVapid, cifraCorpo, endpointValido } from '../webpush'
@@ -65,12 +65,16 @@ export function rotas({ app, db, cifra, eu, empurraPush }: Contexto) {
       return c.json({ erro: tr(c, 'Wait a few seconds before testing again.') }, 429)
     }
     ultimoTestePush.set(p.id, agora)
-    const enviados = await empurraPush(aparelhos, {
-      titulo: tr(c, 'Test notice'),
-      texto: tr(c, 'If you read this, notifications on this device work.'),
-      url: '/',
-      etiqueta: 'teste',
-    })
+    const enviados = await empurraPush(
+      aparelhos,
+      {
+        titulo: tr(c, 'Test notice'),
+        texto: tr(c, 'If you read this, notifications on this device work.'),
+        url: '/',
+        etiqueta: 'teste',
+      },
+      idiomaDoPedido(c),
+    )
     return c.json({ ok: true, aparelhos: aparelhos.length, enviados })
   })
   app.delete('/api/push/inscricoes', async (c) => {

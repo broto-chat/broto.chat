@@ -1,5 +1,7 @@
-import { expect, test } from 'bun:test'
-import { enviaPushApp, tokenDoAppValido } from './pushApp'
+import { describe, expect, test } from 'bun:test'
+import type { Idioma } from '@broto/tipos'
+import { enviaPushApp, textoDoAvisoDoApp, tokenDoAppValido } from './pushApp'
+import type { AvisoPush } from './webpush'
 
 const T1 = 'ExponentPushToken[aaaaaaaaaaaaaaaaaaaaaa]'
 const T2 = 'ExponentPushToken[bbbbbbbbbbbbbbbbbbbbbb]'
@@ -30,8 +32,8 @@ test('entrega pelo Expo e devolve o aparelho que não existe mais', async () => 
   expect(pedidos[0]?.corpo).toEqual([
     expect.objectContaining({
       to: T1,
-      title: 'Sol pede seu ok',
-      body: 'Mandar e-mail',
+      title: 'broto.chat',
+      body: 'An agent is asking for your ok',
       data: { url: '/w/w1/caixa' },
     }),
     expect.objectContaining({ to: T2 }),
@@ -43,4 +45,97 @@ test('sem rede, ninguém é apagado', async () => {
     throw new Error('sem rede')
   })
   expect(mortos).toEqual([])
+})
+
+const SEGREDO = 'abc123segredo'
+
+const corpoEnviado = async (aviso: AvisoPush, idioma?: Idioma) => {
+  let corpo = ''
+  await enviaPushApp(
+    [`expo:${T1}`],
+    aviso,
+    async (_url, init) => {
+      corpo = String(init.body)
+      return Response.json({ data: [{ status: 'ok' }] })
+    },
+    idioma,
+  )
+  return corpo
+}
+
+describe('o aviso do app nativo não leva nada do workspace ao serviço de push', () => {
+  const casos: { tipo: string; aviso: AvisoPush; vazados: string[] }[] = [
+    {
+      tipo: 'pedido de ok',
+      aviso: {
+        titulo: 'Sol pede seu ok',
+        texto: `Rodar \`curl -H "Authorization: Bearer ${SEGREDO}"\``,
+        url: '/w/w1/caixa',
+        etiqueta: 'aprovacoes',
+      },
+      vazados: [SEGREDO, 'Sol', 'Rodar', 'curl'],
+    },
+    {
+      tipo: 'falha',
+      aviso: {
+        titulo: 'Sol não conseguiu: Backup do cliente Acme',
+        texto: `fetch falhou: token ${SEGREDO} recusado`,
+        url: '/w/w1/c/conv1',
+        etiqueta: 'falhas',
+      },
+      vazados: [SEGREDO, 'Sol', 'Acme', 'Backup', 'fetch'],
+    },
+    {
+      tipo: 'menção',
+      aviso: {
+        titulo: 'Sol mencionou você',
+        texto: `@Ana a senha do painel é ${SEGREDO}`,
+        url: '/w/w1/c/conv1',
+        etiqueta: 'mencoes',
+      },
+      vazados: [SEGREDO, 'Sol', 'Ana', 'painel'],
+    },
+    {
+      tipo: 'entrega',
+      aviso: {
+        titulo: 'Pronto: Contrato da Acme',
+        texto: 'PDF pronto',
+        url: '/w/w1/biblioteca',
+        etiqueta: 'entregas',
+      },
+      vazados: ['Acme', 'Contrato'],
+    },
+    {
+      tipo: 'sem etiqueta',
+      aviso: { titulo: `Título com ${SEGREDO}`, texto: `Texto com ${SEGREDO}`, url: '/w/w1' },
+      vazados: [SEGREDO, 'Título', 'Texto'],
+    },
+  ]
+  for (const { tipo, aviso, vazados } of casos)
+    test(`${tipo}: só o texto genérico, o caminho e a etiqueta`, async () => {
+      for (const idioma of ['en', 'pt-BR'] as const) {
+        const corpo = await corpoEnviado(aviso, idioma)
+        for (const v of vazados) expect(corpo).not.toContain(v)
+        const [enviado] = JSON.parse(corpo) as Record<string, unknown>[]
+        const generico = textoDoAvisoDoApp(aviso.etiqueta, idioma)
+        expect(enviado).toMatchObject({
+          title: generico.titulo,
+          body: generico.texto,
+          data: { url: aviso.url },
+        })
+        if (aviso.etiqueta)
+          expect(enviado).toMatchObject({ collapseId: aviso.etiqueta, threadId: aviso.etiqueta })
+      }
+    })
+
+  test('o texto genérico existe em cada idioma e diz o tipo do aviso', () => {
+    const etiquetas = ['aprovacoes', 'falhas', 'mencoes', 'entregas', 'teste', undefined]
+    const textos = etiquetas.map((e) => textoDoAvisoDoApp(e, 'en').texto)
+    expect(new Set(textos).size).toBe(etiquetas.length)
+    for (const e of etiquetas) {
+      expect(textoDoAvisoDoApp(e, 'pt-BR').texto).not.toBe(textoDoAvisoDoApp(e, 'en').texto)
+      expect(textoDoAvisoDoApp(e, 'en').titulo).toBe('broto.chat')
+    }
+    expect(textoDoAvisoDoApp('etiqueta-que-nao-existe', 'en')).toEqual(textoDoAvisoDoApp(undefined, 'en'))
+  })
 })

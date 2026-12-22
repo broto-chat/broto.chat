@@ -294,7 +294,7 @@ describe('rotas', () => {
     expect(pedidos.map((x) => x.url)).toEqual(['https://exp.host/--/api/v2/push/send'])
     const corpo = JSON.parse(String(pedidos[0]?.init.body)) as { to: string; title: string }[]
     expect(corpo[0]?.to).toBe(token)
-    expect(corpo[0]?.title).toContain('Planilha')
+    expect(JSON.stringify(corpo)).not.toContain('Planilha')
     expect((await pede('DELETE', '/api/push/app', { token })).status).toBe(200)
     expect(banco.pushDe(ana.id)).toHaveLength(0)
   })
@@ -333,12 +333,98 @@ describe('rotas', () => {
     const aviso = JSON.parse(String(pedidos[0]?.init.body))[0] as Record<string, unknown>
     // abre o cartão na Caixa e não carrega nenhuma ação de aprovar
     expect(aviso.data).toEqual({ url: `/w/${ws}/caixa` })
-    expect(aviso.title).toContain('pede seu ok')
+    expect(aviso.title).toBe('broto.chat')
+    expect(aviso.body).toBe('Um agente pede seu ok')
+    expect(JSON.stringify(aviso)).not.toContain('Enviar e-mail ao cliente')
     for (const chave of ['categoryId', 'actions', 'buttons', 'aprovar'])
       expect(Object.keys(aviso)).not.toContain(chave)
     expect(String(aviso.body)).not.toContain('/api/')
     // nada foi decidido só por ter chegado o aviso
     expect(banco.aprovacao(ap.id)?.estado).toBe('pendente')
+    await pede('DELETE', '/api/push/app', { token })
+  })
+  test('o aviso do app nativo não leva título, erro, texto nem nome do agente ao serviço de push', async () => {
+    const token = 'ExponentPushToken[eeeeeeeeeeeeeeeeeeeeee]'
+    await pede('POST', '/api/push/app', { token })
+    const ana = banco.pessoaPorEmail('ana@push.test')
+    const [ag] = banco.agentes(ws)
+    if (!ag || !ana) throw new Error('sem agente')
+    const pref = banco.preferencias(ws, ana.id)
+    banco.definePreferencias(ws, ana.id, {
+      ...pref,
+      notificacoes: {
+        ...pref.notificacoes,
+        tipos: { ...pref.notificacoes.tipos, aprovacoes: true, falhas: true, mencoes: true },
+      },
+    })
+    const segredo = 'abc123segredo'
+    const conversa = banco.criaConversa(ws, 'direta', ag.nome, [
+      { tipo: 'pessoa', id: ana.id },
+      { tipo: 'agente', id: ag.id },
+    ])
+    const ex = banco.criaExecucao({
+      workspaceId: ws,
+      agenteId: ag.id,
+      conversaId: conversa.id,
+      pedido: 'p',
+      titulo: 'Backup do cliente Acme',
+    })
+    const ap = banco.criaAprovacao({
+      workspaceId: ws,
+      execucaoId: ex.id,
+      agenteId: ag.id,
+      conversaId: conversa.id,
+      ferramenta: 'rodar_comando',
+      argumentos: {},
+      titulo: `Rodar \`curl -H "Authorization: Bearer ${segredo}"\``,
+      resumo: '',
+      risco: 'alto',
+      motivo: 'comando',
+      liberavel: true,
+      irreversivel: false,
+      chamadaId: 'segredo-1',
+    })
+    const mensagem = banco.criaMensagem({
+      conversaId: conversa.id,
+      autorTipo: 'agente',
+      autorId: ag.id,
+      texto: `@Ana a senha do painel é ${segredo}`,
+    })
+    const casos = [
+      {
+        aviso: { tipo: 'aprovacao', aprovacao: ap } as const,
+        corpo: 'Um agente pede seu ok',
+        url: `/w/${ws}/caixa`,
+      },
+      {
+        aviso: {
+          tipo: 'execucao',
+          execucao: { ...ex, estado: 'falhou', erro: `token ${segredo} recusado` },
+        } as const,
+        corpo: 'Um agente não conseguiu terminar',
+        url: `/w/${ws}/c/${conversa.id}`,
+      },
+      {
+        aviso: { tipo: 'mensagem', conversaId: conversa.id, mensagem } as const,
+        corpo: 'Você foi mencionado',
+        url: `/w/${ws}/c/${conversa.id}`,
+      },
+    ]
+    statusDoPush = 200
+    for (const caso of casos) {
+      pedidos.length = 0
+      criado.avisa(ws, caso.aviso)
+      await Bun.sleep(50)
+      const doApp = pedidos.filter((x) => x.url === 'https://exp.host/--/api/v2/push/send')
+      expect(doApp).toHaveLength(1)
+      const corpo = String(doApp[0]?.init.body)
+      for (const vazado of [segredo, ag.nome, 'Acme', 'Rodar', 'painel']) expect(corpo).not.toContain(vazado)
+      expect(JSON.parse(corpo)[0]).toMatchObject({
+        title: 'broto.chat',
+        body: caso.corpo,
+        data: { url: caso.url },
+      })
+    }
     await pede('DELETE', '/api/push/app', { token })
   })
   test('lista os aparelhos sem chaves, guarda o nome, remove pelo código e manda aviso de teste', async () => {

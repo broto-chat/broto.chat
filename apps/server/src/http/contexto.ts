@@ -7,6 +7,7 @@ import type {
   Conexao,
   EventoGithub,
   Id,
+  Idioma,
   LimitesPessoa,
   limiteDe,
   Pessoa,
@@ -54,7 +55,7 @@ export interface Contexto extends Permissoes {
   motor: Motor
   eu: (c: Context) => Pessoa
   buscaAuditoria: typeof fetch
-  empurraPush: (aparelhos: Inscricao[], aviso: AvisoPush) => Promise<number>
+  empurraPush: (aparelhos: Inscricao[], aviso: AvisoPush, idioma?: Idioma) => Promise<number>
   enviador: Enviador | null
   chaves: Map<string, string>
   carregaChaves: (ws: Id) => Promise<void>

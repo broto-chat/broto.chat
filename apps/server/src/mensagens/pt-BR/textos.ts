@@ -33,6 +33,12 @@ export const textos: Record<string, string> = {
   '{format} ready in the Library:': '{format} pronto na Biblioteca:',
   '{agent} mentioned you': '{agent} mencionou você',
   'Test notice': 'Aviso de teste',
+  'An agent is asking for your ok': 'Um agente pede seu ok',
+  'An agent could not finish': 'Um agente não conseguiu terminar',
+  'You were mentioned': 'Você foi mencionado',
+  'Something is ready in the Library': 'Algo ficou pronto na Biblioteca',
+  'Notifications on this device work': 'Os avisos deste aparelho funcionam',
+  'Something new on broto.chat': 'Novidade no broto.chat',
   'If you read this, notifications on this device work.':
     'Se você leu isto, os avisos deste aparelho funcionam.',
   'The server disk is almost full ({free} free). The agents stopped so nothing is written halfway, and nothing that changes data is accepted until space is freed. With {restore} free, everything resumes on its own from where it stopped.':

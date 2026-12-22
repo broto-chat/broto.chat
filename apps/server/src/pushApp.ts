@@ -1,3 +1,5 @@
+import { IDIOMA_PADRAO, type Idioma } from '@broto/tipos'
+import { traduzNoIdioma } from './http/idioma'
 import type { AvisoPush } from './webpush'
 
 export const PREFIXO_APP = 'expo:'
@@ -8,14 +10,29 @@ export const ehDoApp = (endpoint: string) => endpoint.startsWith(PREFIXO_APP)
 
 type Busca = (url: string, init: RequestInit) => Promise<Response>
 
+const TEXTO_POR_ETIQUETA: Record<string, string> = {
+  aprovacoes: 'An agent is asking for your ok',
+  falhas: 'An agent could not finish',
+  mencoes: 'You were mentioned',
+  entregas: 'Something is ready in the Library',
+  teste: 'Notifications on this device work',
+}
+
+export function textoDoAvisoDoApp(etiqueta: string | undefined, idioma: Idioma) {
+  const texto = (etiqueta && TEXTO_POR_ETIQUETA[etiqueta]) || 'Something new on broto.chat'
+  return { titulo: 'broto.chat', texto: traduzNoIdioma(idioma, texto) }
+}
+
 export async function enviaPushApp(
   endpoints: string[],
   aviso: AvisoPush,
   busca: Busca = fetch,
+  idioma: Idioma = IDIOMA_PADRAO,
 ): Promise<string[]> {
   const validos = endpoints.filter((e) => tokenDoAppValido(e.slice(PREFIXO_APP.length)))
   const mortos = endpoints.filter((e) => !validos.includes(e))
   if (!validos.length) return mortos
+  const { titulo, texto } = textoDoAvisoDoApp(aviso.etiqueta, idioma)
   try {
     const r = await busca(SERVICO, {
       method: 'POST',
@@ -23,8 +40,8 @@ export async function enviaPushApp(
       body: JSON.stringify(
         validos.map((e) => ({
           to: e.slice(PREFIXO_APP.length),
-          title: aviso.titulo,
-          body: aviso.texto,
+          title: titulo,
+          body: texto,
           sound: 'default',
           priority: 'high',
           ttl: 3600,

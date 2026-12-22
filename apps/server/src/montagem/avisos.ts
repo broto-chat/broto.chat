@@ -6,6 +6,8 @@ import {
   destinoDoPedido,
   horaNoFuso,
   type Id,
+  type Idioma,
+  IDIOMA_PADRAO,
   type Preferencias,
   permissoesDe,
   type Workspace,
@@ -61,6 +63,7 @@ export function criaAvisosForaDoApp({ db, cfg, cifra, enviador, log, permissoes,
     } else if (a.tipo === 'execucao' && a.execucao.estado === 'falhou') {
       const ag = db.agente(a.execucao.agenteId)
       tipo = 'falhas'
+      if (a.execucao.conversaId) caminho = `/w/${wsId}/c/${a.execucao.conversaId}`
       assunto = (t) =>
         t('{agent} could not finish: {title}', { agent: ag?.nome ?? t('An agent'), title: a.execucao.titulo })
       texto = (t) => `${a.execucao.erro ?? t('Something went wrong.')}\n\n${cfg.PUBLIC_URL}/w/${wsId}`
@@ -104,7 +107,8 @@ export function criaAvisosForaDoApp({ db, cfg, cifra, enviador, log, permissoes,
       } catch {}
       if (!pode) continue
       if (emSilencio(pref, ws.ajustes.fuso)) continue
-      const t: Traduz = (chave, campos) => traduzNoIdioma(idiomaDaPessoa(db.pessoa(m.id)), chave, campos)
+      const idioma = idiomaDaPessoa(db.pessoa(m.id))
+      const t: Traduz = (chave, campos) => traduzNoIdioma(idioma, chave, campos)
       const assuntoDe = assunto(t)
       const textoDe = texto(t)
       if (porMail && enviador)
@@ -112,19 +116,18 @@ export function criaAvisosForaDoApp({ db, cfg, cifra, enviador, log, permissoes,
           log.error('e-mail', { erro: descreveErro(e) }),
         )
       if (aparelhos.length > 0)
-        void empurra(aparelhos, {
-          titulo: assuntoDe,
-          texto: textoDe.split('\n')[0] ?? '',
-          url: caminho,
-          etiqueta: tipo,
-        }).catch((e) => log.error('push', { erro: descreveErro(e) }))
+        void empurra(
+          aparelhos,
+          { titulo: assuntoDe, texto: textoDe.split('\n')[0] ?? '', url: caminho, etiqueta: tipo },
+          idioma,
+        ).catch((e) => log.error('push', { erro: descreveErro(e) }))
     }
   }
-  const empurra = async (aparelhos: Inscricao[], aviso: AvisoPush) => {
+  const empurra = async (aparelhos: Inscricao[], aviso: AvisoPush, idioma: Idioma = IDIOMA_PADRAO) => {
     const doApp = aparelhos.filter((i) => ehDoApp(i.endpoint)).map((i) => i.endpoint)
     let enviados = 0
     if (doApp.length) {
-      const mortos = await enviaPushApp(doApp, aviso, buscaPush)
+      const mortos = await enviaPushApp(doApp, aviso, buscaPush, idioma)
       for (const morto of mortos) db.apagaPush(morto)
       enviados += doApp.length - mortos.length
     }

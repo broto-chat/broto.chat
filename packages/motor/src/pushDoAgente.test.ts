@@ -69,7 +69,7 @@ describe('git push nos comandos', () => {
       expect(autoresDoPr(db, 'time/app', ['feat/pr'], null).has(agente.id)).toBe(true)
       expect(autoresDoPr(db, 'time/app', ['feat/atual'], null).has(agente.id)).toBe(true)
       expect(autoresDoPr(db, 'time/app', ['outro'], null).size).toBe(0)
-      expect(db.autoriaDoPr('time/app', ['feat/pr'], null)[0]?.papel).toBe('empurrou')
+      expect(db.autoriaDoPr('time/app', ['feat/pr'], null)[0]?.papel).toBe('pushed')
     } finally {
       rmSync(pasta, { recursive: true, force: true })
     }

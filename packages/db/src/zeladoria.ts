@@ -113,9 +113,9 @@ export class TabelaZeladoria {
     this.banco.sql
       .query(
         `INSERT INTO housekeeping (id, workspace_id, type, key, task_id, agent_id, folder, reason, state, created_at, updated_at)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'aberto', ?, ?)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'open', ?, ?)
           ON CONFLICT (workspace_id, key) DO UPDATE SET type = excluded.type, reason = excluded.reason,
-            agent_id = excluded.agent_id, state = 'aberto', decision = NULL, until = NULL, question = NULL,
+            agent_id = excluded.agent_id, state = 'open', decision = NULL, until = NULL, question = NULL,
             updated_at = excluded.updated_at`,
       )
       .run(
@@ -154,7 +154,7 @@ export class TabelaZeladoria {
 
   abertos(workspaceId: Id): AchadoZeladoria[] {
     return this.todos(
-      "SELECT * FROM housekeeping WHERE workspace_id = ? AND state <> 'resolvido' ORDER BY created_at",
+      "SELECT * FROM housekeeping WHERE workspace_id = ? AND state <> 'resolved' ORDER BY created_at",
       workspaceId,
     ).map(paraAchado)
   }
@@ -220,7 +220,7 @@ export class TabelaZeladoria {
 
   esqueceResolvidos(workspaceId: Id, antesDe: number) {
     this.banco.sql
-      .query("DELETE FROM housekeeping WHERE workspace_id = ? AND state = 'resolvido' AND updated_at < ?")
+      .query("DELETE FROM housekeeping WHERE workspace_id = ? AND state = 'resolved' AND updated_at < ?")
       .run(workspaceId, antesDe)
   }
 

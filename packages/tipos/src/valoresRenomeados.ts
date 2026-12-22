@@ -31,6 +31,36 @@ export const VALORES_RENOMEADOS = {
     entrevista: 'interview',
     planejamento: 'planning',
   },
+  'housekeeping.state': {
+    aberto: 'open',
+    cutucado: 'nudged',
+    perguntado: 'asked',
+    adiado: 'snoozed',
+    resolvido: 'resolved',
+  },
+  'housekeeping.type': {
+    tarefa_parada: 'stalled_task',
+    tarefa_esquecida: 'forgotten_task',
+    copia_pendente: 'pending_copy',
+    disco_apertado: 'tight_disk',
+    cerebro: 'brain',
+    pasta_arquivada: 'archived_folder',
+  },
+  'housekeeping.decision': { continuar: 'continue', descontinuar: 'discontinue', depois: 'later' },
+  'pr_authorship.role': {
+    criou_ramo: 'created_branch',
+    abriu_pr: 'opened_pr',
+    conferiu: 'checked',
+    pediu_juntar: 'asked_to_merge',
+    empurrou: 'pushed',
+  },
+  'pr_verification_requests.state': {
+    pedido: 'requested',
+    sem_candidato: 'no_candidate',
+    esgotado: 'exhausted',
+    sem_veredito: 'no_verdict',
+    respondido: 'answered',
+  },
 } as const satisfies Record<string, Record<string, string>>
 
 export type CampoDeValor = keyof typeof VALORES_RENOMEADOS

@@ -104,7 +104,7 @@ export const comandoGuardarERemover = (pasta: string) =>
   `git -C '${pasta}' add -A && { git -C '${pasta}' diff --cached --quiet || git -C '${pasta}' -c user.name=broto -c user.email=zeladoria@broto.chat commit -q --no-verify -m 'wip: saved by housekeeping'; } && ${comandoRemover(pasta).replace('worktree remove', 'worktree remove --force')}`
 
 export interface TarefaComProblema {
-  tipo: Extract<TipoAchado, 'tarefa_parada' | 'tarefa_esquecida'>
+  tipo: Extract<TipoAchado, 'stalled_task' | 'forgotten_task'>
   motivo: string
 }
 
@@ -126,12 +126,12 @@ export function problemaDaTarefa(
   const parada = agora - mexida
   if (t.estado === 'review')
     return parada >= REVISAO_ESQUECIDA_MS
-      ? { tipo: 'tarefa_esquecida', motivo: `has been in review for ${tempo(parada)} and nobody looked` }
+      ? { tipo: 'forgotten_task', motivo: `has been in review for ${tempo(parada)} and nobody looked` }
       : null
   if (!t.agenteId) return null
   if (t.estado === 'todo')
     return parada >= A_FAZER_ESQUECIDA_MS
-      ? { tipo: 'tarefa_esquecida', motivo: `has been assigned for ${tempo(parada)} and has not started` }
+      ? { tipo: 'forgotten_task', motivo: `has been assigned for ${tempo(parada)} and has not started` }
       : null
   if (parada < PARADA_APOS_MS) return null
   const abertos = t.plano.filter((i) => !i.feito).length
@@ -143,7 +143,7 @@ export function problemaDaTarefa(
         ? 'the last run was stopped'
         : 'the last run ended without closing the task'
   return {
-    tipo: 'tarefa_parada',
+    tipo: 'stalled_task',
     motivo: `has been in progress for ${tempo(parada)} with no work running: ${porque}${
       abertos ? `, with ${abertos} open ${abertos === 1 ? 'item' : 'items'} in the plan` : ''
     }`,

@@ -86,7 +86,7 @@ describe('quem verifica', () => {
     expect(r).toContain('They were already notified')
     expect(enfileiradas).toHaveLength(0)
     const pedido = db.pedidoVerificacao(w.id, 'time/app', 'p1')
-    expect(pedido).toMatchObject({ estado: 'sem_candidato', verificadorId: null, autorId: caio.id })
+    expect(pedido).toMatchObject({ estado: 'no_candidate', verificadorId: null, autorId: caio.id })
     const itens = montaCaixa({
       pessoa: p,
       agentes: db.agentes(w.id),
@@ -121,7 +121,7 @@ describe('acionar o verificador', () => {
     expect(x.pedido).toContain('verificar_pr')
     expect(db.tarefa(x.tarefaId as string)).toMatchObject({ agenteId: bia.id, estado: 'doing' })
     expect(db.pedidoVerificacao(w.id, 'time/app', 'p1')).toMatchObject({
-      estado: 'pedido',
+      estado: 'requested',
       verificadorId: bia.id,
     })
   })
@@ -142,7 +142,7 @@ describe('acionar o verificador', () => {
     acionaVerificador(ctx, pr())
     db.atualizaExecucao((enfileiradas[0] as Execucao).id, { estado: 'pronta' })
     expect(acionaVerificador(ctx, pr())).toContain('finished without giving a verdict')
-    expect(db.pedidoVerificacao(w.id, 'time/app', 'p1')?.estado).toBe('sem_veredito')
+    expect(db.pedidoVerificacao(w.id, 'time/app', 'p1')?.estado).toBe('no_verdict')
     expect(enfileiradas).toHaveLength(1)
   })
 
@@ -152,7 +152,7 @@ describe('acionar o verificador', () => {
     for (let i = 0; i < MAX_PEDIDOS_POR_PR; i++) acionaVerificador(ctx, pr(`p${i}`))
     expect(acionaVerificador(ctx, pr('outro'))).toContain(`${MAX_PEDIDOS_POR_PR} verification requests`)
     expect(enfileiradas).toHaveLength(MAX_PEDIDOS_POR_PR)
-    expect(db.pedidoVerificacao(w.id, 'time/app', 'outro')?.estado).toBe('esgotado')
+    expect(db.pedidoVerificacao(w.id, 'time/app', 'outro')?.estado).toBe('exhausted')
   })
 
   test('respeita o nível: abaixo de 2 não aciona', () => {

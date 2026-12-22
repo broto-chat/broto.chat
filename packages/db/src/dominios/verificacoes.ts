@@ -221,7 +221,7 @@ export class Verificacoes extends BaseBanco {
   marcaPedidoSemVeredito(id: Id) {
     return (
       this.roda(
-        `UPDATE pr_verification_requests SET state = 'sem_veredito', updated_at = ? WHERE id = ? AND state = 'pedido'`,
+        `UPDATE pr_verification_requests SET state = 'no_verdict', updated_at = ? WHERE id = ? AND state = 'requested'`,
         Date.now(),
         id,
       ).changes > 0
@@ -230,8 +230,8 @@ export class Verificacoes extends BaseBanco {
 
   respondePedidoVerificacao(workspaceId: Id, repositorio: string, patchId: string): PedidoVerificacao | null {
     const r = this.roda(
-      `UPDATE pr_verification_requests SET state = 'respondido', updated_at = ?
-       WHERE workspace_id = ? AND repository = ? AND patch_id = ? AND state <> 'respondido'`,
+      `UPDATE pr_verification_requests SET state = 'answered', updated_at = ?
+       WHERE workspace_id = ? AND repository = ? AND patch_id = ? AND state <> 'answered'`,
       Date.now(),
       workspaceId,
       repositorio.toLowerCase(),

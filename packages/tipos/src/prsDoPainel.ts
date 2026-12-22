@@ -61,7 +61,7 @@ export function montaPrsDoPainel(d: DadosPrsDoPainel): PrNoPainel[] {
     const autores = [...papeis].map(([agenteId, p]) => ({ agenteId, nome: nome(agenteId), papeis: [...p] }))
     const pedido = g.pedidos.find((p) => p.patchId === patchId)
     if (pedido && !papeis.has(pedido.autorId))
-      autores.push({ agenteId: pedido.autorId, nome: nome(pedido.autorId), papeis: ['pediu_juntar'] })
+      autores.push({ agenteId: pedido.autorId, nome: nome(pedido.autorId), papeis: ['asked_to_merge'] })
     const v = g.vereditos
       .filter((x) => x.patchId === patchId && !papeis.has(x.verificadorId))
       .sort((a, b) => b.em - a.em)[0]
@@ -71,7 +71,7 @@ export function montaPrsDoPainel(d: DadosPrsDoPainel): PrNoPainel[] {
         : v.aprovado
           ? 'aprovado'
           : 'reprovado'
-      : pedido && pedido.estado !== 'pedido' && pedido.estado !== 'respondido'
+      : pedido && pedido.estado !== 'requested' && pedido.estado !== 'answered'
         ? 'sem_verificador'
         : 'esperando'
     const verificadorId = v?.verificadorId ?? pedido?.verificadorId ?? null

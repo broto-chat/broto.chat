@@ -472,7 +472,7 @@
       ]
     },
     "housekeeping": {
-      "status": "planned",
+      "status": "migrated",
       "columns": {
         "housekeeping.state": {
           "default": "aberto",
@@ -519,7 +519,14 @@
             "respondido": "answered"
           }
         }
-      }
+      },
+      "indexes": [
+        {
+          "name": "housekeeping_open",
+          "before": "CREATE INDEX housekeeping_open ON \"housekeeping\" (workspace_id, state) WHERE state <> 'resolvido'",
+          "after": "CREATE INDEX housekeeping_open ON \"housekeeping\" (workspace_id, state) WHERE state <> 'resolved'"
+        }
+      ]
     }
   },
   "notStoredInTheDatabase": {

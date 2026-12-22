@@ -85,9 +85,9 @@ export function erroLegivel(erro: string): string {
 }
 
 const SEM_VERIFICADOR: Record<string, string> = {
-  sem_candidato: 'inbox.noVerifier.noCandidate',
-  esgotado: 'inbox.noVerifier.exhausted',
-  sem_veredito: 'inbox.noVerifier.noVerdict',
+  no_candidate: 'inbox.noVerifier.noCandidate',
+  exhausted: 'inbox.noVerifier.exhausted',
+  no_verdict: 'inbox.noVerifier.noVerdict',
 }
 
 export function montaCaixa(d: DadosCaixa): ItemCaixa[] {

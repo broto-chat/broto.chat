@@ -154,7 +154,7 @@ describe('problemaDaTarefa', () => {
       [{ estado: 'falhou', atualizadoEm: agora - PARADA_APOS_MS - HORA, erro: 'limite de uso' }],
       agora,
     )
-    expect(p?.tipo).toBe('tarefa_parada')
+    expect(p?.tipo).toBe('stalled_task')
     expect(p?.motivo).toContain('the last run failed (limite de uso)')
     expect(p?.motivo).toContain('1 open item')
   })
@@ -166,10 +166,10 @@ describe('problemaDaTarefa', () => {
   test('revisão esquecida e atribuída sem começar viram pergunta para pessoa', () => {
     expect(
       problemaDaTarefa(tarefa({ estado: 'review', atualizadoEm: agora - 4 * DIA }), [], agora)?.tipo,
-    ).toBe('tarefa_esquecida')
+    ).toBe('forgotten_task')
     expect(
       problemaDaTarefa(tarefa({ estado: 'todo', atualizadoEm: agora - 15 * DIA }), [], agora)?.tipo,
-    ).toBe('tarefa_esquecida')
+    ).toBe('forgotten_task')
     expect(
       problemaDaTarefa(tarefa({ estado: 'todo', agenteId: null, atualizadoEm: 0 }), [], agora),
     ).toBeNull()
@@ -178,11 +178,11 @@ describe('problemaDaTarefa', () => {
 
 test('a resposta do cartão vira decisão só quando é uma das opções', () => {
   expect(OPCOES_ZELADORIA.map((o) => decisaoDaResposta(o.texto))).toEqual([
-    'continuar',
-    'descontinuar',
-    'depois',
+    'continue',
+    'discontinue',
+    'later',
   ])
-  expect(decisaoDaResposta('  continuar ')).toBe('continuar')
+  expect(decisaoDaResposta('  continuar ')).toBe('continue')
   expect(decisaoDaResposta('acho que sim')).toBeNull()
 })
 
@@ -302,7 +302,7 @@ describe('Zeladoria', () => {
     expect(pedido).toMatchObject({ agenteId: zeca, tipo: 'rotina', pessoaId: x.rita.id })
     expect(pedido?.conversaId).toBe(`dm:${x.rita.id}:${zeca}`)
     const achado = x.tab.porChave(x.w.id, `tarefa:${t.id}`)
-    expect(achado?.estado).toBe('perguntado')
+    expect(achado?.estado).toBe('asked')
     expect(pedido?.texto).toContain(achado?.pergunta as string)
 
     // perguntado: espera a pessoa, não pergunta de novo
@@ -376,7 +376,7 @@ describe('Zeladoria', () => {
     x.db.atualizaTarefa(t.id, { estado: 'done' })
     const r = await x.z.zela(x.w.id)
     expect(r?.resolvidos).toBe(1)
-    expect(x.tab.porChave(x.w.id, `tarefa:${t.id}`)?.estado).toBe('resolvido')
+    expect(x.tab.porChave(x.w.id, `tarefa:${t.id}`)?.estado).toBe('resolved')
   })
 
   test('cópia limpa e com push de trabalho acabado sai sozinha; com trabalho não salvo, vira recado', async () => {
@@ -399,7 +399,7 @@ describe('Zeladoria', () => {
     expect(x.comandos.some((c) => c.includes(suja) && c.includes('worktree remove'))).toBe(false)
     expect(x.eventos.at(-1)).toMatchObject({ agenteId: x.teo.id, tipo: 'rotina' })
     expect(x.eventos.at(-1)?.texto).toContain(suja)
-    expect(x.tab.porChave(x.w.id, `copia:${x.teo.id}:${suja}`)?.estado).toBe('cutucado')
+    expect(x.tab.porChave(x.w.id, `copia:${x.teo.id}:${suja}`)?.estado).toBe('nudged')
   })
 
   test('agente sem terminal não tem cópias para conferir', async () => {
@@ -419,9 +419,9 @@ describe('Zeladoria', () => {
     await x.z.zela(x.w.id)
     const a = x.tab.porChave(x.w.id, `copia:${x.teo.id}:${pasta}`)
     if (!a) throw new Error('sem achado')
-    x.tab.muda(a.id, { estado: 'perguntado', pergunta: 'p' })
+    x.tab.muda(a.id, { estado: 'asked', pergunta: 'p' })
     const zeca = x.db.workspace(x.w.id)?.ajustes.zeladoria?.agenteId as string
-    aplicaDecisao({ db: x.db, recebe: () => {} }, x.tab.achado(a.id) as never, 'descontinuar', {
+    aplicaDecisao({ db: x.db, recebe: () => {} }, x.tab.achado(a.id) as never, 'discontinue', {
       pessoaId: x.rita.id,
       agenteId: zeca,
     })
@@ -430,7 +430,7 @@ describe('Zeladoria', () => {
     expect(x.comandos.some((c) => c.includes("commit -q --no-verify -m 'wip: saved by housekeeping'"))).toBe(
       true,
     )
-    expect(x.tab.achado(a.id)?.estado).toBe('resolvido')
+    expect(x.tab.achado(a.id)?.estado).toBe('resolved')
   })
 })
 
@@ -445,7 +445,7 @@ describe('aplicaDecisao', () => {
     })
     const a = x.tab.abre({
       workspaceId: x.w.id,
-      tipo: 'tarefa_parada',
+      tipo: 'stalled_task',
       chave: `tarefa:${t.id}`,
       tarefaId: t.id,
       agenteId: x.teo.id,
@@ -453,7 +453,7 @@ describe('aplicaDecisao', () => {
       motivo: 'parou',
     })
     const eventos: unknown[] = []
-    const aplica = (d: 'continuar' | 'descontinuar' | 'depois') =>
+    const aplica = (d: 'continue' | 'discontinue' | 'later') =>
       aplicaDecisao({ db: x.db, recebe: (e) => eventos.push(e), agora: x.agora }, a, d, {
         pessoaId: x.rita.id,
         agenteId: x.seiva.id,
@@ -463,28 +463,28 @@ describe('aplicaDecisao', () => {
 
   test('descontinuar arquiva a tarefa com um comentário de quem decidiu', () => {
     const { x, t, a, aplica } = prepara()
-    expect(aplica('descontinuar')).toContain('discontinued')
+    expect(aplica('discontinue')).toContain('discontinued')
     const depois = x.db.tarefa(t.id)
     expect(depois?.arquivada).toBe(true)
     expect(depois?.comentarios.at(-1)?.texto).toContain('decision of Rita')
-    expect(x.tab.achado(a.id)).toMatchObject({ estado: 'resolvido', decisao: 'descontinuar' })
+    expect(x.tab.achado(a.id)).toMatchObject({ estado: 'resolved', decisao: 'discontinue' })
   })
 
   test('continuar devolve ao agente e dá folga antes de olhar de novo', () => {
     const { x, a, eventos, aplica } = prepara()
-    aplica('continuar')
+    aplica('continue')
     expect(eventos).toHaveLength(1)
     expect(eventos[0]).toMatchObject({ agenteId: x.teo.id, tipo: 'tarefa' })
     const depois = x.tab.achado(a.id)
-    expect(depois?.estado).toBe('cutucado')
+    expect(depois?.estado).toBe('nudged')
     expect((depois?.ate ?? 0) - x.agora).toBeGreaterThan(2 * DIA)
   })
 
   test('depois fica quieto por duas semanas', () => {
     const { x, a, eventos, aplica } = prepara()
-    aplica('depois')
+    aplica('later')
     expect(eventos).toHaveLength(0)
-    expect(x.tab.achado(a.id)?.estado).toBe('adiado')
+    expect(x.tab.achado(a.id)?.estado).toBe('snoozed')
     expect((x.tab.achado(a.id)?.ate ?? 0) - x.agora).toBe(14 * DIA)
   })
 })
@@ -498,14 +498,14 @@ describe('decidir_zeladoria', () => {
     const t = x.db.criaTarefa({ workspaceId: x.w.id, titulo: 'Relatório', agenteId: x.teo.id })
     const a = x.tab.abre({
       workspaceId: x.w.id,
-      tipo: 'tarefa_esquecida',
+      tipo: 'forgotten_task',
       chave: `tarefa:${t.id}`,
       tarefaId: t.id,
       agenteId: x.teo.id,
       pasta: null,
       motivo: 'esquecida',
     })
-    x.tab.muda(a.id, { estado: 'perguntado', pergunta: 'A tarefa #1 parou. O que faço com ela?' })
+    x.tab.muda(a.id, { estado: 'asked', pergunta: 'A tarefa #1 parou. O que faço com ela?' })
     const execucao = x.db.criaExecucao({ workspaceId: x.w.id, agenteId: zeca.id, pedido: 'zeladoria' })
     const pasta = pastaTemporaria('broto-zeladoria-')
     const ctx = (agente: Agente) =>
@@ -564,7 +564,7 @@ describe('decidir_zeladoria', () => {
     await expect(ferramenta?.executa(ctx(zeca), { achado: a.id }) as Promise<unknown>).rejects.toThrow(
       'no answer yet',
     )
-    expect(x.tab.achado(a.id)?.estado).toBe('perguntado')
+    expect(x.tab.achado(a.id)?.estado).toBe('asked')
     limpa()
   })
 
@@ -752,7 +752,7 @@ describe('armazenamento, cérebro e pastas de arquivados', () => {
     x.espaco(x.teo.id, { pasta: GB, livre: 60 * GB, total: 100 * GB })
     x.avanca(7 * HORA)
     await x.z.zela(x.w.id)
-    expect(x.tab.porChave(x.w.id, 'disco:servidor')?.estado).toBe('resolvido')
+    expect(x.tab.porChave(x.w.id, 'disco:servidor')?.estado).toBe('resolved')
   })
 
   test('cérebro com nota vazia recebe um aviso por semana', async () => {
@@ -791,12 +791,12 @@ describe('armazenamento, cérebro e pastas de arquivados', () => {
     x.avanca(31 * DIA)
     await x.z.zela(x.w.id)
     const a = x.tab.porChave(x.w.id, `pasta:${velho.id}`)
-    expect(a?.estado).toBe('perguntado')
+    expect(a?.estado).toBe('asked')
     expect(a?.pergunta).toContain('Rui was archived 31 days ago and the folder still takes 2,0 GB')
     expect(x.comandos.includes(COMANDO_APAGAR_PASTA)).toBe(false)
 
     const zeca = x.db.workspace(x.w.id)?.ajustes.zeladoria?.agenteId as string
-    aplicaDecisao({ db: x.db, recebe: () => {} }, a as never, 'descontinuar', {
+    aplicaDecisao({ db: x.db, recebe: () => {} }, a as never, 'discontinue', {
       pessoaId: x.rita.id,
       agenteId: zeca,
     })
@@ -810,18 +810,18 @@ describe('armazenamento, cérebro e pastas de arquivados', () => {
     const x = cena()
     const a = x.tab.abre({
       workspaceId: x.w.id,
-      tipo: 'pasta_arquivada',
+      tipo: 'archived_folder',
       chave: 'pasta:x',
       tarefaId: null,
       agenteId: x.teo.id,
       pasta: null,
       motivo: 'm',
     })
-    aplicaDecisao({ db: x.db, recebe: () => {}, agora: x.agora }, a, 'continuar', {
+    aplicaDecisao({ db: x.db, recebe: () => {}, agora: x.agora }, a, 'continue', {
       pessoaId: x.rita.id,
       agenteId: x.seiva.id,
     })
-    expect(x.tab.achado(a.id)).toMatchObject({ estado: 'adiado', decisao: 'continuar' })
+    expect(x.tab.achado(a.id)).toMatchObject({ estado: 'snoozed', decisao: 'continue' })
     expect((x.tab.achado(a.id)?.ate ?? 0) - x.agora).toBe(90 * DIA)
   })
 })
@@ -900,10 +900,10 @@ describe('julgamento e resumo da semana', () => {
     x.db.atualizaTarefa(t.id, { estado: 'doing' })
     x.avanca(PARADA_APOS_MS + HORA)
     await x.z.zela(x.w.id)
-    expect(x.tab.porChave(x.w.id, `tarefa:${t.id}`)?.estado).toBe('cutucado')
+    expect(x.tab.porChave(x.w.id, `tarefa:${t.id}`)?.estado).toBe('nudged')
     x.db.apagaTarefa(t.id)
     await x.z.zela(x.w.id)
-    expect(x.tab.porChave(x.w.id, `tarefa:${t.id}`)?.estado).toBe('resolvido')
+    expect(x.tab.porChave(x.w.id, `tarefa:${t.id}`)?.estado).toBe('resolved')
   })
 
   test('o resumo conta o que foi limpo e decidido, e some quando nada aconteceu', () => {
@@ -913,10 +913,10 @@ describe('julgamento e resumo da semana', () => {
           tipo: 'zeladoria.limpeza',
           dados: { removidas: ['a'], guardadas: ['b'], ramos: ['r'], clones: [{ kb: 2 * 1024 * 1024 }] },
         },
-        { tipo: 'zeladoria.decisao', dados: { decisao: 'descontinuar' } },
-        { tipo: 'zeladoria.decisao', dados: { decisao: 'depois' } },
+        { tipo: 'zeladoria.decisao', dados: { decisao: 'discontinue' } },
+        { tipo: 'zeladoria.decisao', dados: { decisao: 'later' } },
       ],
-      [{ estado: 'perguntado' }, { estado: 'cutucado' }],
+      [{ estado: 'asked' }, { estado: 'nudged' }],
     )
     expect(texto).toContain(
       'Cleaned on my own: 2 work copy(ies), 1 branch(es) already on the remote, 1 unused clone(s) (2,0 GB).',

@@ -15,6 +15,22 @@ export const VALORES_RENOMEADOS = {
     cancelada: 'canceled',
     falhou: 'failed',
   },
+  'meetings.state': { gravando: 'recording', resumindo: 'summarizing', pronta: 'ready', falhou: 'failed' },
+  'meetings.model': {
+    geral: 'general',
+    'um-a-um': 'one-on-one',
+    cliente: 'client',
+    entrevista: 'interview',
+    planejamento: 'planning',
+  },
+  'meeting_audios.state': { pendente: 'pending', feito: 'done', vazio: 'empty', falhou: 'failed' },
+  'models_by_series.model': {
+    geral: 'general',
+    'um-a-um': 'one-on-one',
+    cliente: 'client',
+    entrevista: 'interview',
+    planejamento: 'planning',
+  },
 } as const satisfies Record<string, Record<string, string>>
 
 export type CampoDeValor = keyof typeof VALORES_RENOMEADOS

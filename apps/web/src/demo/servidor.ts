@@ -68,11 +68,11 @@ let logado = typeof location === 'undefined' || !new URLSearchParams(location.se
     serie: null,
     inicio,
     fim: inicio + 32 * 60_000,
-    estado: 'pronta',
+    estado: 'ready',
     notas: '- launch date\n- who writes the announcement',
     resumo:
       "Alignment on the date and tasks for the launch of the new version.\n\n### Date\n- Launch date: Thursday, 10am, after Wednesday's review.\n  - If the review slips, it moves to the following Monday.\n\n### Announcement\n- Who writes the announcement: Seiva, from the release notes.\n  - Short text on the blog and in the #general channel.\n\n### Decisions\n- The launch does not wait for the mobile app.\n\n### Next steps\n- [ ] Seiva: announcement draft (Wednesday)\n- [ ] Beto: final review of the release (Wednesday)\n- [ ] You: approve the text (Thursday, 9am)",
-    modelo: 'geral',
+    modelo: 'general',
     erro: null,
     evento: {
       id: 'demo-lancamento',

@@ -21,6 +21,7 @@ import { AgendaDesligada, AgendaGoogle, ehReuniao, type LigacaoGoogle } from '..
 import { apagaAudios, guardaAudio, leAudio } from '../audiosDeReuniao'
 import { Falha } from '../falha'
 import type { Contexto } from '../http/contexto'
+import { enumeraAceitandoAntigo } from '../http/esquemas'
 import { idiomaDaPessoa, tr, traduzNoIdioma, trErro } from '../http/idioma'
 import { corpo, ErroPedido, type Vars } from '../http/pedido'
 import {
@@ -151,7 +152,7 @@ export function rotas({
         if (nova) avisa(wsId, { tipo: 'reuniao', reuniao: nova })
       }
       if (!trechos.length && !r.notas.trim())
-        return muda({ estado: 'falhou', erro: trDono('Nothing was said or noted in this meeting.') })
+        return muda({ estado: 'failed', erro: trDono('Nothing was said or noted in this meeting.') })
       try {
         const texto = await pedeAoPrincipal(
           ws,
@@ -159,16 +160,16 @@ export function rotas({
           pedidoDeResumo(r, trechos, nome, db.dicionarioDaVoz(wsId)),
         )
         if (texto === null)
-          return muda({ estado: 'pronta', erro: null, resumo: resumoSemIa(r, trechos, nome) })
+          return muda({ estado: 'ready', erro: null, resumo: resumoSemIa(r, trechos, nome) })
         const { resumo, titulo } = separaTitulo(texto)
         if (!resumo) throw new Error('empty summary')
         const automatico = /^(Reunião de|Meeting on) \d{2}\/\d{2}/.test(r.titulo)
         db.guardaResumo(id, r.modelo, resumo)
         db.trocaAcoesDaReuniao(r, extraiAcoes(resumo))
-        muda({ estado: 'pronta', erro: null, resumo, ...(titulo && automatico ? { titulo } : {}) })
+        muda({ estado: 'ready', erro: null, resumo, ...(titulo && automatico ? { titulo } : {}) })
       } catch (e) {
         log.warn('meeting summary failed', { erro: String(e) })
-        muda({ estado: 'falhou', erro: trDono('The AI could not write the summary. Try again.') })
+        muda({ estado: 'failed', erro: trDono('The AI could not write the summary. Try again.') })
       }
     } finally {
       resumindoReuniao.delete(id)
@@ -278,7 +279,7 @@ export function rotas({
     const desde = Date.now() - 90 * 86_400_000
     const anteriores = db
       .reunioesDa(ws.id, pessoa.id, 300)
-      .filter((r) => r.inicio >= desde && r.estado === 'pronta' && (r.resumo || r.notas.trim()))
+      .filter((r) => r.inicio >= desde && r.estado === 'ready' && (r.resumo || r.notas.trim()))
       .filter(
         (r) =>
           (ev.serie && r.serie === ev.serie) ||
@@ -466,7 +467,7 @@ export function rotas({
   const registraTexto = (r: Reuniao, a: AudioDeReuniao, bruto: string) => {
     let texto = limpaTranscricao(bruto)
     if (!texto) {
-      db.mudaAudioDeReuniao(a.id, { estado: 'vazio' })
+      db.mudaAudioDeReuniao(a.id, { estado: 'empty' })
       return null
     }
     const daHora = { inicioMs: a.inicioMs, fimMs: a.fimMs }
@@ -474,7 +475,7 @@ export function rotas({
     if (a.quem === 'eu' && outros.length) {
       const semEco = tiraEco(texto, outros.map((t) => t.texto).join(' '))
       if (!semEco) {
-        db.mudaAudioDeReuniao(a.id, { estado: 'feito' })
+        db.mudaAudioDeReuniao(a.id, { estado: 'done' })
         return null
       }
       texto = semEco
@@ -517,7 +518,7 @@ export function rotas({
         }
       }
     }
-    db.mudaAudioDeReuniao(a.id, { estado: 'feito' })
+    db.mudaAudioDeReuniao(a.id, { estado: 'done' })
     avisa(r.workspaceId, { tipo: 'reuniao-trecho', reuniaoId: r.id, pessoaId: r.pessoaId, trecho })
     return trecho
   }
@@ -537,7 +538,7 @@ export function rotas({
     if (!ws || emTranscricao.has(a.id)) return 'pendente' as const
     const bytes = leAudio(cfg.DATA_DIR, r.id, a.id)
     if (!bytes) {
-      db.mudaAudioDeReuniao(a.id, { estado: 'falhou', erro: 'o arquivo sumiu' })
+      db.mudaAudioDeReuniao(a.id, { estado: 'failed', erro: 'o arquivo sumiu' })
       return null
     }
     emTranscricao.add(a.id)
@@ -551,7 +552,7 @@ export function rotas({
       db.mudaAudioDeReuniao(a.id, {
         tentativas,
         erro: String(e).slice(0, 300),
-        ...(tentativas >= TENTATIVAS_DO_TRECHO ? { estado: 'falhou' as const } : {}),
+        ...(tentativas >= TENTATIVAS_DO_TRECHO ? { estado: 'failed' as const } : {}),
       })
       return 'pendente' as const
     } finally {
@@ -561,7 +562,7 @@ export function rotas({
 
   const tentaPendentes = async (soDa?: Id) => {
     const pendentes = soDa
-      ? db.audiosDaReuniao(soDa).filter((a) => a.estado === 'pendente')
+      ? db.audiosDaReuniao(soDa).filter((a) => a.estado === 'pending')
       : db.audiosPendentes()
     for (const a of pendentes) {
       const r = db.reuniao(a.reuniaoId)
@@ -575,7 +576,7 @@ export function rotas({
     60_000,
   )
 
-  for (const r of db.reunioesEm('resumindo')) void resumeReuniao(r.workspaceId, r.id)
+  for (const r of db.reunioesEm('summarizing')) void resumeReuniao(r.workspaceId, r.id)
 
   const esqueceAudiosAntigos = () => {
     for (const id of db.reunioesComAudioAntigo(Date.now() - DIAS_DO_AUDIO_DA_REUNIAO * 86_400_000)) {
@@ -594,7 +595,7 @@ export function rotas({
   w.post('/meetings/:id/excerpts', async (c) => {
     const r = minhaReuniao(c)
     const ws = c.get('workspace')
-    if (r.estado !== 'gravando') throw new ErroPedido(409, 'This meeting has already ended.')
+    if (r.estado !== 'recording') throw new ErroPedido(409, 'This meeting has already ended.')
     const q = z
       .object({
         quem: z.enum(['eu', 'outros']),
@@ -636,7 +637,7 @@ export function rotas({
         ...(motivo ? { motivo } : {}),
       })
     try {
-      const audios = db.audiosDaReuniao(r.id).filter((a) => a.estado !== 'pendente')
+      const audios = db.audiosDaReuniao(r.id).filter((a) => a.estado !== 'pending')
       const novos: Omit<TrechoReuniao, 'id'>[] = []
       for (const a of audios) {
         const bytes = leAudio(cfg.DATA_DIR, r.id, a.id)
@@ -670,7 +671,7 @@ export function rotas({
   }
   w.post('/meetings/:id/retranscribe', (c) => {
     const r = minhaReuniao(c)
-    if (r.estado === 'gravando') throw new ErroPedido(409, 'End the meeting before redoing the transcript.')
+    if (r.estado === 'recording') throw new ErroPedido(409, 'End the meeting before redoing the transcript.')
     const semMotor = motorPronto(c.get('workspace'))
     if (semMotor) throw new ErroPedido(409, semMotor)
     if (!db.audiosDaReuniao(r.id).length)
@@ -684,8 +685,8 @@ export function rotas({
 
   w.post('/meetings/:id/finish', (c) => {
     const r = minhaReuniao(c)
-    if (r.estado !== 'gravando') return c.json(r)
-    const nova = db.mudaReuniao(r.id, { estado: 'resumindo', fim: Date.now(), erro: null }) as Reuniao
+    if (r.estado !== 'recording') return c.json(r)
+    const nova = db.mudaReuniao(r.id, { estado: 'summarizing', fim: Date.now(), erro: null }) as Reuniao
     avisa(r.workspaceId, { tipo: 'reuniao', reuniao: nova })
     void resumeReuniao(r.workspaceId, r.id)
     return c.json(nova)
@@ -724,24 +725,27 @@ export function rotas({
     responde(
       c,
       materialDeVarias(
-        db.reunioesDa(c.get('workspace').id, c.get('pessoa').id, 30).filter((r) => r.estado !== 'gravando'),
+        db.reunioesDa(c.get('workspace').id, c.get('pessoa').id, 30).filter((r) => r.estado !== 'recording'),
       ),
     ),
   )
 
   w.post('/meetings/:id/summarize', async (c) => {
     const r = minhaReuniao(c)
-    if (r.estado === 'gravando') throw new ErroPedido(409, 'End the meeting before the summary.')
+    if (r.estado === 'recording') throw new ErroPedido(409, 'End the meeting before the summary.')
     if (resumindoReuniao.has(r.id)) return c.json(r)
     const b = await corpo(
       c,
       z.object({
-        modelo: z.enum(MODELOS_REUNIAO.map((m) => m.id) as [ModeloReuniao, ...ModeloReuniao[]]).optional(),
+        modelo: enumeraAceitandoAntigo(
+          'meetings.model',
+          MODELOS_REUNIAO.map((m) => m.id) as [ModeloReuniao, ...ModeloReuniao[]],
+        ).optional(),
       }),
     ).catch(() => ({ modelo: undefined }))
     if (b.modelo && r.serie) db.guardaModeloDaSerie(r.workspaceId, r.pessoaId, r.serie, b.modelo)
     const nova = db.mudaReuniao(r.id, {
-      estado: 'resumindo',
+      estado: 'summarizing',
       erro: null,
       ...(b.modelo ? { modelo: b.modelo } : {}),
     }) as Reuniao

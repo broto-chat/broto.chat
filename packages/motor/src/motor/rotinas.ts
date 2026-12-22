@@ -44,7 +44,7 @@ export abstract class MotorRotinas extends MotorVigias {
     const { evento, novo } = this.recebe({
       workspaceId: ws.id,
       agenteId: agente.id,
-      tipo: externo ? 'webhook' : 'rotina',
+      tipo: externo ? 'webhook' : 'routine',
       chave: chave ? `webhook:${r.id}:${chave}` : null,
       conversaId: this.conversaDaRotina(r, agente, ws),
       rotinaId: r.id,
@@ -55,7 +55,7 @@ export abstract class MotorRotinas extends MotorVigias {
       titulo,
     })
     if (novo) {
-      const atual = this.db.atualizaRotina(r.id, { ultimaEm: agora(), ultimoEstado: 'na_fila' })
+      const atual = this.db.atualizaRotina(r.id, { ultimaEm: agora(), ultimoEstado: 'queued' })
       if (atual) this.avisa(ws.id, { tipo: 'rotina', rotina: atual })
     }
     return { evento, novo }
@@ -87,7 +87,7 @@ export abstract class MotorRotinas extends MotorVigias {
       this.recebe({
         workspaceId: ws.id,
         agenteId: agente.id,
-        tipo: 'rotina',
+        tipo: 'routine',
         chave: `timer:${r.id}:${r.proximaEm}`,
         conversaId: this.conversaDaRotina(r, agente, ws),
         rotinaId: r.id,

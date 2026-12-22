@@ -244,7 +244,7 @@
       ]
     },
     "runs": {
-      "status": "planned",
+      "status": "migrated",
       "columns": {
         "runs.state": {
           "values": {
@@ -292,7 +292,19 @@
             "falhou": "failed"
           }
         }
-      }
+      },
+      "indexes": [
+        {
+          "name": "runs_state",
+          "before": "CREATE INDEX runs_state ON \"runs\"(state)",
+          "after": "CREATE INDEX runs_state ON \"runs\"(state)"
+        },
+        {
+          "name": "inbound_events_pending",
+          "before": "CREATE INDEX inbound_events_pending ON \"inbound_events\"(state, ready_at)",
+          "after": "CREATE INDEX inbound_events_pending ON \"inbound_events\"(state, ready_at)"
+        }
+      ]
     },
     "events": {
       "status": "migrated",

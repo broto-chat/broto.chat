@@ -151,7 +151,7 @@ export function ListaLateral({
     const pede = a ? dados.pend.get(a.id) : 0
     const trabalho = a
       ? Object.values(execucoes).find(
-          (e) => e.agenteId === a.id && (e.estado === 'rodando' || e.estado === 'na_fila'),
+          (e) => e.agenteId === a.id && (e.estado === 'running' || e.estado === 'queued'),
         )
       : undefined
     const pausa = trabalho && emPausa(trabalho)

@@ -93,10 +93,10 @@ test('queue: an agent runs one execution at a time', () => {
   const e1 = b.criaExecucao({ workspaceId: w.id, agenteId: a.id, pedido: 'um' })
   b.criaExecucao({ workspaceId: w.id, agenteId: a.id, pedido: 'dois' })
   expect(b.proximaNaFila()?.id).toBe(e1.id)
-  b.atualizaExecucao(e1.id, { estado: 'rodando' })
+  b.atualizaExecucao(e1.id, { estado: 'running' })
   expect(b.proximaNaFila()).toBeNull()
   b.recuperaExecucoes()
-  expect(b.execucao(e1.id)?.estado).toBe('na_fila')
+  expect(b.execucao(e1.id)?.estado).toBe('queued')
 })
 
 test('an approval is decided only once', () => {

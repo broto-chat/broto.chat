@@ -77,7 +77,7 @@ export interface Efeito {
   execucaoId: Id
   chamadaId: string
   ferramenta: string
-  estado: 'fazendo' | 'feito' | 'falhou'
+  estado: 'doing' | 'done' | 'failed'
   resultado: string
   criadoEm: number
   atualizadoEm: number

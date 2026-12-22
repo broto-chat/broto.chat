@@ -75,7 +75,7 @@ describe('parar tudo', () => {
     expect(r.confirmou).toBe(false)
     expect(r.situacao.estado).toBe('trabalhando')
     expect(r.situacao.abertas).toBe(1)
-    expect(db.execucao(e.id)?.estado).not.toBe('parada')
+    expect(db.execucao(e.id)?.estado).not.toBe('stopped')
     motor.paraTudo(w.id, dona.id, true)
   })
 
@@ -86,7 +86,7 @@ describe('parar tudo', () => {
     const r = motor.paraTudo(w.id, dona.id, true)
     expect(r.confirmou).toBe(true)
     if (r.confirmou) expect(r.paradas).toEqual([a.id])
-    expect(db.execucao(a.id)?.estado).toBe('parada')
+    expect(db.execucao(a.id)?.estado).toBe('stopped')
     await motor.ocioso()
     expect(motor.situacaoDoTime(w.id).estado).toBe('ocioso')
     const rastro = db.eventos(w.id, 100, { tipo: 'time.parou' })

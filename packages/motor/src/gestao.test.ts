@@ -107,7 +107,7 @@ describe('braço direito', () => {
     expect(db.agente(teo.id)?.modelo).toBe('demo')
     motor.decide(ap?.id as string, 'approved', dona.id)
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('pronta')
+    expect(db.execucao(e.id)?.estado).toBe('ready')
     expect(db.agente(teo.id)?.modelo).toBe('claude-sonnet-5-5')
     const [m] = db.mudancas(w.id)
     expect(m).toMatchObject({ alvoId: teo.id, autorTipo: 'agente', emNomeDe: dona.id, motivo: 'mais capaz' })

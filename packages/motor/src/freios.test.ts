@@ -69,12 +69,12 @@ describe('freios no motor', () => {
       claudeBin: 'claude',
       freios,
     })
-    const evento = (tipo: 'webhook' | 'rotina', titulo: string) =>
+    const evento = (tipo: 'webhook' | 'routine', titulo: string) =>
       db.criaEvento({ workspaceId: w.id, agenteId: agente.id, tipo, titulo, texto: titulo, prontoEm: 0 })
     return { db, w, agente, pes, motor, evento }
   }
   const fecha = (db: Banco, w: { id: string }) => {
-    for (const e of db.execucoes(w.id)) db.atualizaExecucao(e.id, { estado: 'pronta' })
+    for (const e of db.execucoes(w.id)) db.atualizaExecucao(e.id, { estado: 'ready' })
   }
 
   test('alerta repetido vira resumo e não cria execução', () => {
@@ -85,16 +85,16 @@ describe('freios no motor', () => {
     evento('webhook', 'disco cheio')
     expect(motor.consomeEventos()).toBe(0)
     expect(db.execucoes(w.id)).toHaveLength(1)
-    expect(db.eventosEntrada(w.id).map((e) => e.estado)).toContain('descartado')
+    expect(db.eventosEntrada(w.id).map((e) => e.estado)).toContain('discarded')
     expect(db.eventos(w.id).some((e) => e.tipo === 'freio.alerta')).toBe(true)
   })
 
   test('teto de trabalhos recusa com rastro', () => {
     const { db, w, motor, evento } = montar({ tetoTrabalhos: 1, janelaAlertaMs: 0 })
-    evento('rotina', 'a')
+    evento('routine', 'a')
     expect(motor.consomeEventos()).toBe(1)
     fecha(db, w)
-    evento('rotina', 'b')
+    evento('routine', 'b')
     expect(motor.consomeEventos()).toBe(0)
     expect(db.execucoes(w.id)).toHaveLength(1)
     expect(db.eventos(w.id).some((e) => e.tipo === 'freio.teto')).toBe(true)
@@ -116,7 +116,7 @@ describe('freios no motor', () => {
       db.criaEvento({
         workspaceId: w.id,
         agenteId: agente.id,
-        tipo: 'mensagem',
+        tipo: 'message',
         conversaId: conversa.id,
         texto,
         prontoEm: 0,
@@ -127,17 +127,17 @@ describe('freios no motor', () => {
     msg('dois')
     expect(motor.consomeEventos()).toBe(0)
     expect(motor.consomeEventos()).toBe(0)
-    expect(db.eventosEntrada(w.id).filter((e) => e.estado === 'pendente')).toHaveLength(1)
+    expect(db.eventosEntrada(w.id).filter((e) => e.estado === 'pending')).toHaveLength(1)
     const avisos = db.mensagens(conversa.id).filter((m) => m.texto.includes('vou esperar'))
     expect(avisos).toHaveLength(1)
   })
 
   test('rodar agora (tipo rotina) e alertas de rotinas diferentes não viram resumo', () => {
     const { db, w, motor, evento } = montar({ tetoTrabalhos: 0 })
-    evento('rotina', 'manual')
+    evento('routine', 'manual')
     expect(motor.consomeEventos()).toBe(1)
     fecha(db, w)
-    evento('rotina', 'manual')
+    evento('routine', 'manual')
     expect(motor.consomeEventos()).toBe(1)
     expect(db.eventos(w.id).some((e) => e.tipo === 'freio.alerta')).toBe(false)
   })

@@ -182,7 +182,7 @@ export abstract class MotorBase {
   }
 
   recebe(d: NovoEvento) {
-    const espera = d.tipo === 'mensagem' ? this.juntaMs : 0
+    const espera = d.tipo === 'message' ? this.juntaMs : 0
     const r = this.db.criaEvento({ ...d, prontoEm: d.prontoEm ?? agora() + espera })
     if (r.novo) {
       if (espera) this.depois(espera + 5, () => this.enfileira())

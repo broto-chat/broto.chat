@@ -5,7 +5,7 @@ import type { Contexto } from './ferramentas/comum'
 
 export const MAX_PEDIDOS_POR_PR = 3
 
-const ATIVOS: ('na_fila' | 'rodando' | 'esperando')[] = ['na_fila', 'rodando', 'esperando']
+const ATIVOS: ('queued' | 'running' | 'waiting')[] = ['queued', 'running', 'waiting']
 
 export function escreveNoGithub(db: Banco, agente: Pick<Agente, 'workspaceId' | 'acessos'>) {
   return db

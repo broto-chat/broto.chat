@@ -138,14 +138,14 @@ describe('conta de IA reconectando', () => {
     })
     motor.enfileira(e)
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('na_fila')
+    expect(db.execucao(e.id)?.estado).toBe('queued')
     expect(db.execucao(e.id)?.tentarEm ?? 0).toBeGreaterThan(Date.now() + 60_000)
     for (let i = 0; i < 2; i++) {
       db.atualizaExecucao(e.id, { tentarEm: Date.now() - 1 })
       motor.enfileira()
       await motor.ocioso()
     }
-    expect(db.execucao(e.id)?.estado).toBe('pronta')
+    expect(db.execucao(e.id)?.estado).toBe('ready')
     const ditos = textos(db, conversa.id)
     expect(ditos.filter((t) => t.includes('está desconectada'))).toHaveLength(1)
     expect(ditos.at(-1)).toBe('feito')
@@ -174,7 +174,7 @@ describe('conta de IA reconectando', () => {
     })
     motor.enfileira(e)
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('na_fila')
+    expect(db.execucao(e.id)?.estado).toBe('queued')
     expect(textos(db, conversa.id)).toEqual([])
   })
 })
@@ -212,7 +212,7 @@ describe('queda do motor', () => {
     })
     // as duas "caíram": rodando, sem dono e sem lease
     const cai = () => {
-      for (const e of [daPessoa, doRetorno]) db.atualizaExecucao(e.id, { estado: 'rodando' })
+      for (const e of [daPessoa, doRetorno]) db.atualizaExecucao(e.id, { estado: 'running' })
       motor.bate()
     }
     cai()

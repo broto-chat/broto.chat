@@ -128,7 +128,7 @@ function avisoDoNavegador(a: Aviso) {
   if (a.tipo === 'aprovacao' && a.aprovacao.estado === 'pending' && t.aprovacoes) {
     titulo = traduz('client.notify.asksOk', { name: nome(a.aprovacao.agenteId) })
     corpo = a.aprovacao.titulo
-  } else if (a.tipo === 'execucao' && a.execucao.estado === 'falhou' && t.falhas) {
+  } else if (a.tipo === 'execucao' && a.execucao.estado === 'failed' && t.falhas) {
     titulo = traduz('client.notify.failed', { name: nome(a.execucao.agenteId) })
     corpo = a.execucao.titulo
   } else if (a.tipo === 'reuniao-comecando') {
@@ -157,7 +157,7 @@ function avisoDoNavegador(a: Aviso) {
 function aplica(a: Aviso) {
   reacoes(a)
   avisoDoNavegador(a)
-  if (MEXE_NA_CAIXA.has(a.tipo) && (a.tipo !== 'execucao' || a.execucao.estado === 'falhou')) recarregaCaixa()
+  if (MEXE_NA_CAIXA.has(a.tipo) && (a.tipo !== 'execucao' || a.execucao.estado === 'failed')) recarregaCaixa()
   switch (a.tipo) {
     case 'agente':
       mudaPainel((p) => ({
@@ -273,7 +273,7 @@ function aplica(a: Aviso) {
     case 'execucao':
       muda((e) => {
         const x = { ...e.execucoes }
-        if (['pronta', 'falhou', 'parada'].includes(a.execucao.estado)) delete x[a.execucao.id]
+        if (['ready', 'failed', 'stopped'].includes(a.execucao.estado)) delete x[a.execucao.id]
         else x[a.execucao.id] = a.execucao
         return { execucoes: x }
       })

@@ -14,7 +14,7 @@ export const ADIAMENTO_MS = 14 * DIA
 export const FOLGA_CONTINUAR_MS = 3 * DIA
 export const CUTUCADAS_POR_VOLTA = 2
 
-const VIVAS: EstadoExecucao[] = ['na_fila', 'rodando', 'esperando']
+const VIVAS: EstadoExecucao[] = ['queued', 'running', 'waiting']
 
 export const ROTEIRO_COPIAS = [
   'for r in compartilhada/repos/*/ compartilhada/repos/*/*/; do [ -d "$r.git" ] && git -C "$r" worktree prune 2>/dev/null; done',
@@ -137,9 +137,9 @@ export function problemaDaTarefa(
   const abertos = t.plano.filter((i) => !i.feito).length
   const porque = !ultima
     ? 'no work ran on it'
-    : ultima.estado === 'falhou'
+    : ultima.estado === 'failed'
       ? `the last run failed${ultima.erro ? ` (${ultima.erro.slice(0, 120)})` : ''}`
-      : ultima.estado === 'parada'
+      : ultima.estado === 'stopped'
         ? 'the last run was stopped'
         : 'the last run ended without closing the task'
   return {

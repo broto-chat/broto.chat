@@ -230,7 +230,7 @@ export function rotas({
     if (c.get('cargo') !== 'dono') throw new ErroPedido(403, 'Only an owner can delete the workspace.')
     const b = await corpo(c, z.object({ confirma: z.string() }))
     if (b.confirma.trim() !== ws.nome) throw new ErroPedido(400, 'Type the workspace name to confirm.')
-    for (const e of db.execucoes(ws.id, { estados: ['na_fila', 'rodando', 'esperando'], limite: 500 }))
+    for (const e of db.execucoes(ws.id, { estados: ['queued', 'running', 'waiting'], limite: 500 }))
       motor.para(e.id)
     db.apagaWorkspace(ws.id)
     return c.json({ ok: true })

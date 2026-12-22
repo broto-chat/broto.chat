@@ -321,7 +321,7 @@ function ColunaCanal({
       </header>
       <div className="mapa-cartoes">
         {agentes.map((a) => {
-          const ex = Object.values(execucoes).find((e) => e.agenteId === a.id && e.estado === 'rodando')
+          const ex = Object.values(execucoes).find((e) => e.agenteId === a.id && e.estado === 'running')
           const esperando = painel.aprovacoes.some((x) => x.agenteId === a.id)
           const apagado = destaque && a.responsavelId !== destaque
           return (

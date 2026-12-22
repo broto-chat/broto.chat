@@ -691,8 +691,8 @@ function novidades(a: Agente) {
   const desde = agora() - DIA
   const nome = (id: string) => agente(id)?.nome ?? '?'
   const pend = aprovacoes.filter((x) => x.estado === 'pending')
-  const feitas = execucoes.filter((x) => x.criadoEm >= desde && x.estado === 'pronta' && x.agenteId !== a.id)
-  const rodando = execucoes.filter((x) => x.estado === 'rodando' && x.agenteId !== a.id)
+  const feitas = execucoes.filter((x) => x.criadoEm >= desde && x.estado === 'ready' && x.agenteId !== a.id)
+  const rodando = execucoes.filter((x) => x.estado === 'running' && x.agenteId !== a.id)
   const ents = entregas.filter((x) => x.criadoEm >= desde)
   const porAgente = new Map<string, number>()
   for (const x of feitas) porAgente.set(x.agenteId, (porAgente.get(x.agenteId) ?? 0) + 1)

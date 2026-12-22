@@ -93,10 +93,10 @@ describe('leCopias', () => {
 
 describe('destinoDaCopia', () => {
   const agora = 30 * DIA
-  const acabou = { estado: 'pronta' as const, atualizadoEm: agora - 2 * DIA }
+  const acabou = { estado: 'ready' as const, atualizadoEm: agora - 2 * DIA }
 
   test('trabalho rodando: fica', () => {
-    expect(destinoDaCopia(copia(), { estado: 'rodando', atualizadoEm: 0 }, null, agora)).toBe('manter')
+    expect(destinoDaCopia(copia(), { estado: 'running', atualizadoEm: 0 }, null, agora)).toBe('manter')
   })
 
   test('tarefa ainda aberta: fica, mesmo limpa', () => {
@@ -104,7 +104,7 @@ describe('destinoDaCopia', () => {
   })
 
   test('acabou há pouco: espera', () => {
-    expect(destinoDaCopia(copia(), { estado: 'pronta', atualizadoEm: agora - HORA }, null, agora)).toBe(
+    expect(destinoDaCopia(copia(), { estado: 'ready', atualizadoEm: agora - HORA }, null, agora)).toBe(
       'manter',
     )
   })
@@ -143,15 +143,13 @@ describe('problemaDaTarefa', () => {
   test('feita, arquivada ou com trabalho rodando: sem problema', () => {
     expect(problemaDaTarefa(tarefa({ estado: 'done' }), [], agora)).toBeNull()
     expect(problemaDaTarefa(tarefa({ arquivada: true }), [], agora)).toBeNull()
-    expect(
-      problemaDaTarefa(tarefa(), [{ estado: 'esperando', atualizadoEm: 0, erro: null }], agora),
-    ).toBeNull()
+    expect(problemaDaTarefa(tarefa(), [{ estado: 'waiting', atualizadoEm: 0, erro: null }], agora)).toBeNull()
   })
 
   test('em andamento sem trabalho rodando, depois do prazo: parada, com o porquê', () => {
     const p = problemaDaTarefa(
       tarefa({ plano: [{ id: '1', texto: 'x', feito: false, verificacao: '' }] }),
-      [{ estado: 'falhou', atualizadoEm: agora - PARADA_APOS_MS - HORA, erro: 'limite de uso' }],
+      [{ estado: 'failed', atualizadoEm: agora - PARADA_APOS_MS - HORA, erro: 'limite de uso' }],
       agora,
     )
     expect(p?.tipo).toBe('stalled_task')
@@ -287,7 +285,7 @@ describe('Zeladoria', () => {
     x.avanca(PARADA_APOS_MS + HORA)
     const r1 = await x.z.zela(x.w.id)
     expect(r1?.cutucados).toBe(1)
-    expect(x.eventos.at(-1)).toMatchObject({ agenteId: x.teo.id, tipo: 'tarefa', tarefaId: t.id })
+    expect(x.eventos.at(-1)).toMatchObject({ agenteId: x.teo.id, tipo: 'task', tarefaId: t.id })
     expect(x.eventos.at(-1)?.texto).toContain('task #1 (Arrumar o login)')
 
     // outra passada antes do prazo não insiste
@@ -299,7 +297,7 @@ describe('Zeladoria', () => {
     expect(r2?.perguntados).toBe(1)
     const zeca = x.db.workspace(x.w.id)?.ajustes.zeladoria?.agenteId
     const pedido = x.eventos.at(-1)
-    expect(pedido).toMatchObject({ agenteId: zeca, tipo: 'rotina', pessoaId: x.rita.id })
+    expect(pedido).toMatchObject({ agenteId: zeca, tipo: 'routine', pessoaId: x.rita.id })
     expect(pedido?.conversaId).toBe(`dm:${x.rita.id}:${zeca}`)
     const achado = x.tab.porChave(x.w.id, `tarefa:${t.id}`)
     expect(achado?.estado).toBe('asked')
@@ -356,7 +354,7 @@ describe('Zeladoria', () => {
     const e = x.db.criaExecucao({ workspaceId: x.w.id, agenteId: x.teo.id, pedido: 'recado', tarefaId: t.id })
     x.avanca(ZELAR_A_CADA_MS)
     expect((await x.z.zela(x.w.id))?.resolvidos).toBe(0)
-    x.db.atualizaExecucao(e.id, { estado: 'pronta' })
+    x.db.atualizaExecucao(e.id, { estado: 'ready' })
     x.db.atualizaTarefa(t.id, { estado: 'doing' })
 
     x.avanca(PARADA_APOS_MS + HORA)
@@ -383,8 +381,8 @@ describe('Zeladoria', () => {
     const x = cena()
     const e1 = x.db.criaExecucao({ workspaceId: x.w.id, agenteId: x.teo.id, pedido: 'a' })
     const e2 = x.db.criaExecucao({ workspaceId: x.w.id, agenteId: x.teo.id, pedido: 'b' })
-    x.db.atualizaExecucao(e1.id, { estado: 'pronta' })
-    x.db.atualizaExecucao(e2.id, { estado: 'pronta' })
+    x.db.atualizaExecucao(e1.id, { estado: 'ready' })
+    x.db.atualizaExecucao(e2.id, { estado: 'ready' })
     const limpa = `trabalhos/${e1.id.slice(0, 8)}-feat-a`
     const suja = `trabalhos/${e2.id.slice(0, 8)}-feat-b`
     x.roteiro([`COPIA\t${limpa}\t0\t0\t0\t100\tfeat/a`, `COPIA\t${suja}\t2\t0\t0\t100\tfeat/b`].join('\n'))
@@ -397,7 +395,7 @@ describe('Zeladoria', () => {
       ),
     ).toBe(true)
     expect(x.comandos.some((c) => c.includes(suja) && c.includes('worktree remove'))).toBe(false)
-    expect(x.eventos.at(-1)).toMatchObject({ agenteId: x.teo.id, tipo: 'rotina' })
+    expect(x.eventos.at(-1)).toMatchObject({ agenteId: x.teo.id, tipo: 'routine' })
     expect(x.eventos.at(-1)?.texto).toContain(suja)
     expect(x.tab.porChave(x.w.id, `copia:${x.teo.id}:${suja}`)?.estado).toBe('nudged')
   })
@@ -412,7 +410,7 @@ describe('Zeladoria', () => {
   test('descontinuar uma cópia guarda num commit e tira a pasta na passada seguinte', async () => {
     const x = cena()
     const e = x.db.criaExecucao({ workspaceId: x.w.id, agenteId: x.teo.id, pedido: 'a' })
-    x.db.atualizaExecucao(e.id, { estado: 'falhou' })
+    x.db.atualizaExecucao(e.id, { estado: 'failed' })
     const pasta = `trabalhos/${e.id.slice(0, 8)}-feat-c`
     x.roteiro(`COPIA\t${pasta}\t1\t0\t0\t100\tfeat/c`)
     x.avanca(2 * DIA)
@@ -474,7 +472,7 @@ describe('aplicaDecisao', () => {
     const { x, a, eventos, aplica } = prepara()
     aplica('continue')
     expect(eventos).toHaveLength(1)
-    expect(eventos[0]).toMatchObject({ agenteId: x.teo.id, tipo: 'tarefa' })
+    expect(eventos[0]).toMatchObject({ agenteId: x.teo.id, tipo: 'task' })
     const depois = x.tab.achado(a.id)
     expect(depois?.estado).toBe('nudged')
     expect((depois?.ate ?? 0) - x.agora).toBeGreaterThan(2 * DIA)

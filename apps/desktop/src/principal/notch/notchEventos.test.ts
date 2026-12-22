@@ -198,7 +198,7 @@ describe('SSE subscription in the main process (#630)', () => {
   test('turns on: initial snapshot, one connection per workspace, no credential in the request or the helper', async () => {
     const m = monta()
     m.dados.aprovacoes = [aprovacao('ap1')]
-    m.dados.execucoes = [exec('ex1', 'ag1', 'rodando')]
+    m.dados.execucoes = [exec('ex1', 'ag1', 'running')]
     m.a.liga()
     await esvazia()
     expect(m.conexoes).toHaveLength(1)
@@ -238,12 +238,12 @@ describe('SSE subscription in the main process (#630)', () => {
     await m.rel.avanca(JUNCAO_MS)
     const base = m.enviados.length
     expect(base).toBeGreaterThanOrEqual(antes)
-    m.aviso(c, { tipo: 'execucao', execucao: exec('ex1', 'ag1', 'rodando') })
+    m.aviso(c, { tipo: 'execucao', execucao: exec('ex1', 'ag1', 'running') })
     await esvazia()
     for (let i = 0; i < 5; i++) {
       m.aviso(c, {
         tipo: 'execucao',
-        execucao: exec('ex1', 'ag1', 'rodando', {
+        execucao: exec('ex1', 'ag1', 'running', {
           passos: [{ texto: `passo ${i}`, estado: 'rodando', em: i }],
         }),
       })
@@ -263,11 +263,11 @@ describe('SSE subscription in the main process (#630)', () => {
   test('executions: only the step of the 3 agents that moved most recently', async () => {
     const m = monta()
     m.dados.execucoes = [
-      exec('e1', 'ag1', 'rodando', { atualizadoEm: 10 }),
-      exec('e2', 'ag2', 'rodando', { atualizadoEm: 40 }),
-      exec('e3', 'ag3', 'rodando', { atualizadoEm: 30 }),
-      exec('e4', 'ag4', 'rodando', { atualizadoEm: 20 }),
-      exec('e5', 'ag2', 'rodando', { atualizadoEm: 5 }),
+      exec('e1', 'ag1', 'running', { atualizadoEm: 10 }),
+      exec('e2', 'ag2', 'running', { atualizadoEm: 40 }),
+      exec('e3', 'ag3', 'running', { atualizadoEm: 30 }),
+      exec('e4', 'ag4', 'running', { atualizadoEm: 20 }),
+      exec('e5', 'ag2', 'running', { atualizadoEm: 5 }),
     ]
     m.a.liga()
     await esvazia()
@@ -310,14 +310,14 @@ describe('SSE subscription in the main process (#630)', () => {
 
   test('delivery and failure react; an execution that already arrived finished does not react', async () => {
     const m = monta()
-    m.dados.execucoes = [exec('e1', 'ag1', 'rodando'), exec('e2', 'ag2', 'rodando')]
+    m.dados.execucoes = [exec('e1', 'ag1', 'running'), exec('e2', 'ag2', 'running')]
     m.a.liga()
     await esvazia()
     await m.rel.avanca(JUNCAO_MS)
     const c = m.conexoes[0] as Conexao
-    m.aviso(c, { tipo: 'execucao', execucao: exec('e1', 'ag1', 'pronta') })
-    m.aviso(c, { tipo: 'execucao', execucao: exec('e2', 'ag2', 'falhou', { erro: 'error secret' }) })
-    m.aviso(c, { tipo: 'execucao', execucao: exec('e7', 'ag3', 'pronta') })
+    m.aviso(c, { tipo: 'execucao', execucao: exec('e1', 'ag1', 'ready') })
+    m.aviso(c, { tipo: 'execucao', execucao: exec('e2', 'ag2', 'failed', { erro: 'error secret' }) })
+    m.aviso(c, { tipo: 'execucao', execucao: exec('e7', 'ag3', 'ready') })
     await m.rel.avanca(JUNCAO_MS)
     const r = () => m.enviados.filter((x) => x.tipo === 'reacao')
     // the first goes through right away; the other waits for the right hand's interval
@@ -361,9 +361,9 @@ describe('SSE subscription in the main process (#630)', () => {
     const m = monta()
     m.dados.principal = 'ag3'
     m.dados.execucoes = [
-      exec('e1', 'ag1', 'rodando'),
-      exec('e2', 'ag2', 'na_fila'),
-      exec('e3', 'ag4', 'esperando'),
+      exec('e1', 'ag1', 'running'),
+      exec('e2', 'ag2', 'queued'),
+      exec('e3', 'ag4', 'waiting'),
     ]
     m.a.liga()
     await esvazia()
@@ -475,7 +475,7 @@ describe('SSE subscription in the main process (#630)', () => {
     await esvazia()
     await m.a.falar(1, 'hi')
     const c = m.conexoes[0] as Conexao
-    m.aviso(c, { tipo: 'execucao', execucao: exec('e1', 'ag1', 'falhou', { conversaId: 'cr1' }) })
+    m.aviso(c, { tipo: 'execucao', execucao: exec('e1', 'ag1', 'failed', { conversaId: 'cr1' }) })
     m.aviso(c, {
       tipo: 'mensagem',
       conversaId: 'cr1',
@@ -504,12 +504,12 @@ describe('SSE subscription in the main process (#630)', () => {
     await esvazia()
     await m.a.falar(1, 'hi')
     const c = m.conexoes[0] as Conexao
-    m.aviso(c, { tipo: 'execucao', execucao: exec('e1', 'ag1', 'falhou', { conversaId: 'cr1' }) })
+    m.aviso(c, { tipo: 'execucao', execucao: exec('e1', 'ag1', 'failed', { conversaId: 'cr1' }) })
     await m.rel.avanca(MOTIVO_MS)
     expect(m.tipo('fala').at(-1)).toEqual({ v: 1, tipo: 'fala', n: 1, estado: 'erro' })
 
     await m.a.falar(2, 'again')
-    m.aviso(c, { tipo: 'execucao', execucao: exec('e2', 'ag1', 'parada', { conversaId: 'cr1' }) })
+    m.aviso(c, { tipo: 'execucao', execucao: exec('e2', 'ag1', 'stopped', { conversaId: 'cr1' }) })
     await m.rel.avanca(JUNCAO_MS)
     expect(m.tipo('fala').at(-1)).toEqual({ v: 1, tipo: 'fala', n: 2, estado: 'erro' })
     m.a.desliga()
@@ -524,7 +524,7 @@ describe('SSE subscription in the main process (#630)', () => {
       agentes: [{ id: 'bx', nome: 'Bia', pausado: false }],
       principal: 'bx',
       aprovacoes: [],
-      execucoes: [exec('e9', 'bx', 'rodando', { workspaceId: 'w2' })],
+      execucoes: [exec('e9', 'bx', 'running', { workspaceId: 'w2' })],
     }
     m.a.liga()
     await esvazia()
@@ -607,7 +607,7 @@ describe('SSE subscription in the main process (#630)', () => {
     const primeira = m.conexoes[0] as Conexao
     // it slept: the connection was left half open, nothing arrives or drops
     await m.rel.avanca(20_000)
-    m.dados.execucoes = [exec('ex1', 'ag1', 'rodando')]
+    m.dados.execucoes = [exec('ex1', 'ag1', 'running')]
     m.a.acordou()
     await esvazia()
     expect(primeira.signal.aborted).toBe(true)
@@ -640,7 +640,7 @@ describe('SSE subscription in the main process (#630)', () => {
     m.a.liga()
     await esvazia()
     const c = m.conexoes[0] as Conexao
-    m.dados.execucoes = [exec('ex2', 'ag3', 'rodando')]
+    m.dados.execucoes = [exec('ex2', 'ag3', 'running')]
     c.manda('event: recarregar\ndata: {}\n\n')
     await esvazia()
     await m.rel.avanca(ESPERAS_MS[0])

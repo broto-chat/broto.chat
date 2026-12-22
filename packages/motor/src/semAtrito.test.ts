@@ -246,7 +246,7 @@ describe('esperar em vez de falhar', () => {
     motor.enfileira()
     await motor.ocioso()
     expect(prov.pedidos).toHaveLength(0)
-    expect(db.execucao(e.id)?.estado).toBe('na_fila')
+    expect(db.execucao(e.id)?.estado).toBe('queued')
     expect(db.execucao(e.id)?.tentarEm).toBeGreaterThanOrEqual(volta)
     const avisos = db
       .mensagens(conversa.id)
@@ -269,7 +269,7 @@ describe('esperar em vez de falhar', () => {
     motor.verificaRotinas()
     await motor.ocioso()
     expect(prov.pedidos).toHaveLength(0)
-    expect(db.execucoes(w.id).find((x) => x.rotinaId === r.id)?.estado).toBe('na_fila')
+    expect(db.execucoes(w.id).find((x) => x.rotinaId === r.id)?.estado).toBe('queued')
     expect(db.mensagens(conversa.id)).toHaveLength(0)
   })
 
@@ -296,7 +296,7 @@ describe('esperar em vez de falhar', () => {
     motor.verificaRotinas()
     await motor.ocioso()
     const retorno = db.execucoes(w.id).find((x) => x.rotinaId === r.id)
-    expect(retorno?.estado).toBe('na_fila')
+    expect(retorno?.estado).toBe('queued')
     expect(prov.pedidos).toHaveLength(0)
     // uma pessoa perguntando é respondida mesmo com a máquina fora
     db.criaMensagem({ conversaId: conversa.id, autorTipo: 'pessoa', autorId: p.id, texto: 'status?' })
@@ -309,13 +309,13 @@ describe('esperar em vez de falhar', () => {
     })
     motor.enfileira(e)
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('pronta')
+    expect(db.execucao(e.id)?.estado).toBe('ready')
     // a máquina voltou: o retorno roda na próxima vez da fila
     ligada = true
     db.atualizaExecucao(retorno?.id ?? '', { tentarEm: Date.now() - 1 })
     motor.enfileira()
     await motor.ocioso()
-    expect(db.execucao(retorno?.id ?? '')?.estado).toBe('pronta')
+    expect(db.execucao(retorno?.id ?? '')?.estado).toBe('ready')
   })
 
   test('segundo plano demais no workspace: o próximo espera a vez', () => {
@@ -335,7 +335,7 @@ describe('esperar em vez de falhar', () => {
     const adia = (motor as unknown as Record<string, (...a: unknown[]) => boolean>).adiaSePreciso?.bind(motor)
     const ws = db.workspace(w.id)
     expect(adia?.(terceira, db.agente(agente.id), ws)).toBe(true)
-    expect(db.execucao(terceira.id)?.estado).toBe('na_fila')
+    expect(db.execucao(terceira.id)?.estado).toBe('queued')
     em.clear()
   })
 })

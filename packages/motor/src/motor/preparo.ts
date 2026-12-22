@@ -175,7 +175,7 @@ export abstract class MotorPreparo extends MotorDesfecho {
     const idioma = this.idiomaDaVez(e.pessoaId, agente)
     const { t: tr } = tradutorNucleo(idioma)
     const adia = (ate: number, porque: string) => {
-      const x = this.db.atualizaExecucao(e.id, { estado: 'na_fila', tentarEm: ate, erro: porque })
+      const x = this.db.atualizaExecucao(e.id, { estado: 'queued', tentarEm: ate, erro: porque })
       if (x) this.avisa(ws.id, { tipo: 'execucao', execucao: x })
       this.estado(ws.id, agente.id, 'esperando', porque)
       return true

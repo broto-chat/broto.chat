@@ -106,7 +106,7 @@ export class Aprovacoes extends BaseBanco {
 
   retomaExecucao(this: Banco, id: Id) {
     const r = this.roda(
-      `UPDATE runs SET state = 'na_fila', updated_at = ? WHERE id = ? AND state = 'esperando'`,
+      `UPDATE runs SET state = 'queued', updated_at = ? WHERE id = ? AND state = 'waiting'`,
       Date.now(),
       id,
     )

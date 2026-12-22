@@ -267,7 +267,7 @@ describe('ferramentas sob demanda no motor', () => {
     const { db, motor, e, pedidos } = prepara('demo')
     motor.enfileira(e)
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('pronta')
+    expect(db.execucao(e.id)?.estado).toBe('ready')
     const nomes = pedidos.map((p) => p.ferramentas.map((f) => f.nome))
     expect(nomes[0]).toContain(BUSCAR_FERRAMENTAS)
     expect(nomes[0]?.some((n) => n.startsWith('git__'))).toBe(false)
@@ -280,7 +280,7 @@ describe('ferramentas sob demanda no motor', () => {
     const { db, motor, e, pedidos } = prepara('anthropic')
     motor.enfileira(e)
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('pronta')
+    expect(db.execucao(e.id)?.estado).toBe('ready')
     const [primeiro] = pedidos
     expect(primeiro?.ferramentas.filter((f) => f.adiada)).toHaveLength(60)
     expect(primeiro?.ferramentas.filter((f) => f.adiada).every((f) => f.nome.startsWith('git__'))).toBe(true)
@@ -295,7 +295,7 @@ describe('ferramentas sob demanda no motor', () => {
       const { db, motor, e, w } = prepara(provedor, 60, 'fechar issue', 'git__fechar_issue')
       motor.enfileira(e)
       await motor.ocioso()
-      expect(db.execucao(e.id)?.estado).toBe('esperando')
+      expect(db.execucao(e.id)?.estado).toBe('waiting')
       const [ap] = db.aprovacoes(w.id, 'pending')
       expect(ap?.ferramenta).toBe('git__fechar_issue')
       expect(ap?.risco).toBe('alto')
@@ -321,7 +321,7 @@ describe('ferramentas sob demanda no motor', () => {
     )
     motor.enfileira(e)
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('esperando')
+    expect(db.execucao(e.id)?.estado).toBe('waiting')
     const antes = pedidos.length
     // a ferramenta achada sai da lista antes da retomada
     estado.conector = estado.conector.filter((f) => f.nome !== 'git__fechar_issue')

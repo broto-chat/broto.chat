@@ -140,7 +140,7 @@ describe('acionar o verificador', () => {
     const { db, w, dev, pode, ctx, enfileiradas } = time()
     dev('Bia', pode)
     acionaVerificador(ctx, pr())
-    db.atualizaExecucao((enfileiradas[0] as Execucao).id, { estado: 'pronta' })
+    db.atualizaExecucao((enfileiradas[0] as Execucao).id, { estado: 'ready' })
     expect(acionaVerificador(ctx, pr())).toContain('finished without giving a verdict')
     expect(db.pedidoVerificacao(w.id, 'time/app', 'p1')?.estado).toBe('no_verdict')
     expect(enfileiradas).toHaveLength(1)

@@ -442,7 +442,7 @@ describe('apps (MCP)', () => {
     apps.marcaLeitura(ligada, 'buscar', true)
     const e = pede('ache e apague a issue 42')
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('pronta')
+    expect(db.execucao(e.id)?.estado).toBe('ready')
     expect(achadas).toEqual(['issues__buscar'])
     // a descrição vem do servidor do app: chega ao modelo dentro do envelope
     expect(envelopada).toBe(true)

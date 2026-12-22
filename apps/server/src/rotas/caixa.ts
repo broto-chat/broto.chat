@@ -55,7 +55,7 @@ export function rotas({
       aprovacoes: pedidosDe(ws, c.get('pessoa').id),
       ativas: doEscopo(
         c,
-        db.execucoes(ws.id, { estados: ['rodando', 'na_fila', 'esperando'] }),
+        db.execucoes(ws.id, { estados: ['running', 'queued', 'waiting'] }),
         (e) => e.agenteId,
       ).map(l.execucao),
       entregas: db.entregas(ws.id, 100).filter(entregasPara(c)).slice(0, 6),
@@ -113,7 +113,7 @@ export function rotas({
       execucoes: doEscopo(
         c,
         db
-          .execucoes(ws.id, { estados: ['falhou'], limite: 30 })
+          .execucoes(ws.id, { estados: ['failed'], limite: 30 })
           .filter((e) => !e.conversaId || minhas.has(e.conversaId)),
         (e) => e.agenteId,
       ),
@@ -156,9 +156,9 @@ export function rotas({
     const painel = montaOperacao({
       capacidade: motor.capacidade,
       agentes: db.agentes(ws.id, true),
-      ativas: db.execucoes(ws.id, { estados: ['na_fila', 'rodando', 'esperando'], limite: 500 }).map(vista),
+      ativas: db.execucoes(ws.id, { estados: ['queued', 'running', 'waiting'], limite: 500 }).map(vista),
       terminadas: db
-        .execucoes(ws.id, { estados: ['pronta', 'falhou', 'parada'], limite: 2000 })
+        .execucoes(ws.id, { estados: ['ready', 'failed', 'stopped'], limite: 2000 })
         .filter((e) => e.atualizadoEm >= agora - 86_400_000)
         .map(vista),
       verificacoes: db.eventos(ws.id, 1000, { tipo: 'contrato.verificado', desde: agora - 30 * 86_400_000 }),

@@ -44,7 +44,7 @@ function cena(juntaMs = 0) {
     motor.recebe({
       workspaceId: w.id,
       agenteId: agente.id,
-      tipo: 'mensagem',
+      tipo: 'message',
       chave: chave ?? null,
       conversaId: conversa.id,
       pessoaId: p.id,
@@ -63,7 +63,7 @@ describe('caixa de entrada', () => {
     expect(b.evento.id).toBe(a.evento.id)
     await motor.ocioso()
     expect(db.execucoes(w.id)).toHaveLength(1)
-    expect(db.eventosEntrada(w.id).map((e) => e.estado)).toEqual(['feito'])
+    expect(db.eventosEntrada(w.id).map((e) => e.estado)).toEqual(['done'])
   })
 
   test('mensagens seguidas viram uma execução só', async () => {
@@ -77,9 +77,7 @@ describe('caixa de entrada', () => {
     expect(es).toHaveLength(1)
     expect(es[0]?.pedido).toContain('3 messages arrived')
     expect(es[0]?.pedido.indexOf('primeiro')).toBeLessThan(es[0]?.pedido.indexOf('terceiro') ?? 0)
-    expect(db.eventosEntrada(w.id).every((e) => e.estado === 'feito' && e.execucaoId === es[0]?.id)).toBe(
-      true,
-    )
+    expect(db.eventosEntrada(w.id).every((e) => e.estado === 'done' && e.execucaoId === es[0]?.id)).toBe(true)
   })
 
   test('encerrar cancela o que estava esperando para juntar mensagens', async () => {
@@ -111,12 +109,12 @@ describe('caixa de entrada', () => {
     db.criaEvento({
       workspaceId: w.id,
       agenteId: agente.id,
-      tipo: 'mensagem',
+      tipo: 'message',
       conversaId: conversa.id,
       texto: 'depois',
     })
     expect(motor.consomeEventos()).toBe(0)
-    expect(db.eventosEntrada(w.id)[0]?.estado).toBe('pendente')
+    expect(db.eventosEntrada(w.id)[0]?.estado).toBe('pending')
   })
 
   test('execução de um servidor que morreu volta para a fila quando o lease vence', () => {
@@ -135,7 +133,7 @@ describe('caixa de entrada', () => {
     expect(db.recuperaExecucoes(Date.now())).toBe(0)
     // passou do prazo sem renovar: o batimento de quem está vivo devolve à fila
     outro.bate(Date.now() + 5000)
-    expect(db.execucao(e.id)?.estado).toBe('na_fila')
+    expect(db.execucao(e.id)?.estado).toBe('queued')
   })
 
   test('com dois servidores, a rotina dispara uma vez só', async () => {
@@ -159,7 +157,7 @@ describe('caixa de entrada', () => {
     await motor.ocioso()
     await outro.ocioso()
     expect(db.execucoes(w.id)).toHaveLength(1)
-    expect(db.rotina(r.id)?.ultimoEstado).toBe('pronta')
+    expect(db.rotina(r.id)?.ultimoEstado).toBe('ready')
   })
 
   test('webhook repetido com o mesmo id de entrega roda uma vez', async () => {

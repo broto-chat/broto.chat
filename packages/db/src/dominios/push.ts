@@ -74,7 +74,7 @@ export class Push extends BaseBanco {
   }
 
   trabalhando(): number {
-    return n(this.um("SELECT count(*) AS n FROM runs WHERE state IN ('rodando', 'na_fila')")?.n)
+    return n(this.um("SELECT count(*) AS n FROM runs WHERE state IN ('running', 'queued')")?.n)
   }
 
   execucoesDesde(workspaceId: Id, desde: number) {

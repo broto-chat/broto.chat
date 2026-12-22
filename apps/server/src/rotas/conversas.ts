@@ -378,7 +378,7 @@ export function rotas({
     motor.recebe({
       workspaceId: conv.workspaceId,
       agenteId: agente.id,
-      tipo: 'mensagem',
+      tipo: 'message',
       chave: `enquete:${m.id}`,
       conversaId: m.conversaId,
       threadId: m.threadId,

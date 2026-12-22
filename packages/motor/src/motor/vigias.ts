@@ -23,7 +23,7 @@ export abstract class MotorVigias extends MotorPreparo {
     this.recebe({
       workspaceId: v.workspaceId,
       agenteId: v.agenteId,
-      tipo: 'mensagem',
+      tipo: 'message',
       chave: `vigia:${v.id}`,
       conversaId: v.conversaId,
       threadId: v.threadId,
@@ -67,7 +67,7 @@ export abstract class MotorVigias extends MotorPreparo {
     this.recebe({
       workspaceId: v.workspaceId,
       agenteId: v.agenteId,
-      tipo: 'mensagem',
+      tipo: 'message',
       chave: `vigia:${v.id}:${entrega ?? chamadas}`,
       conversaId: v.conversaId,
       threadId: v.threadId,

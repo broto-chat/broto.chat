@@ -218,7 +218,7 @@ export class Gestao extends BaseBanco {
     )
   }
 
-  fechaEfeito(id: Id, estado: 'feito' | 'falhou', resultado: string) {
+  fechaEfeito(id: Id, estado: 'done' | 'failed', resultado: string) {
     this.roda(
       'UPDATE effects SET state = ?, result = ?, updated_at = ? WHERE id = ?',
       estado,
@@ -252,33 +252,33 @@ export class Gestao extends BaseBanco {
   }
 
   descartaEvento(id: Id) {
-    this.roda("UPDATE inbound_events SET state = 'descartado' WHERE id = ? AND state = 'pendente'", id)
+    this.roda("UPDATE inbound_events SET state = 'discarded' WHERE id = ? AND state = 'pending'", id)
   }
 
   eventosProntos(t = Date.now(), limite = 500): EventoEntrada[] {
     return this.todos(
-      "SELECT * FROM inbound_events WHERE state = 'pendente' AND ready_at <= ? ORDER BY created_at LIMIT ?",
+      "SELECT * FROM inbound_events WHERE state = 'pending' AND ready_at <= ? ORDER BY created_at LIMIT ?",
       t,
       limite,
     ).map(paraEventoEntrada)
   }
 
   temEventosPendentes() {
-    return Boolean(this.um("SELECT 1 FROM inbound_events WHERE state = 'pendente' LIMIT 1"))
+    return Boolean(this.um("SELECT 1 FROM inbound_events WHERE state = 'pending' LIMIT 1"))
   }
 
   ligaEventos(ids: Id[], execucaoId: Id): number {
     if (!ids.length) return 0
     return this.roda(
-      `UPDATE inbound_events SET state = 'processando', run_id = ? WHERE state = 'pendente' AND id IN (${ids.map(() => '?').join(',')})`,
+      `UPDATE inbound_events SET state = 'processing', run_id = ? WHERE state = 'pending' AND id IN (${ids.map(() => '?').join(',')})`,
       execucaoId,
       ...ids,
     ).changes
   }
 
-  fechaEventos(execucaoId: Id, estado: 'feito' | 'falhou') {
+  fechaEventos(execucaoId: Id, estado: 'done' | 'failed') {
     this.roda(
-      "UPDATE inbound_events SET state = ? WHERE run_id = ? AND state = 'processando'",
+      "UPDATE inbound_events SET state = ? WHERE run_id = ? AND state = 'processing'",
       estado,
       execucaoId,
     )
@@ -301,7 +301,7 @@ export class Gestao extends BaseBanco {
   ) {
     return (
       this.roda(
-        `UPDATE routines SET next_at = ?, active = coalesce(?, active), last_at = ?, last_state = 'na_fila'
+        `UPDATE routines SET next_at = ?, active = coalesce(?, active), last_at = ?, last_state = 'queued'
          WHERE id = ? AND next_at IS ?`,
         d.proximaEm,
         d.ativa === undefined ? null : Number(d.ativa),

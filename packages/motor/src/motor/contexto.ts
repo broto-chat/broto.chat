@@ -203,7 +203,7 @@ export abstract class MotorContexto extends MotorBase {
       if (!a) continue
       const l = linhas.get(a.id) ?? { gasto: 0, execucoes: 0 }
       l.gasto += custo(a.provedor, a.modelo, e.tokensEntrada, e.tokensSaida, ws.ajustes.precos) ?? 0
-      if (e.estado !== 'na_fila' && e.estado !== 'rodando') l.execucoes++
+      if (e.estado !== 'queued' && e.estado !== 'running') l.execucoes++
       linhas.set(a.id, l)
     }
     return this.db.agentes(ws.id).map((a) => ({

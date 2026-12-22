@@ -39,9 +39,9 @@ export type ResultadoParada =
 export abstract class MotorControle extends MotorMemoria {
   para(execucaoId: Id) {
     const e = this.db.execucao(execucaoId)
-    if (!e || ['pronta', 'falhou', 'parada'].includes(e.estado)) return e
+    if (!e || ['ready', 'failed', 'stopped'].includes(e.estado)) return e
     this.emCurso.get(execucaoId)?.abort()
-    const parada = this.db.atualizaExecucao(execucaoId, { estado: 'parada' }) as Execucao
+    const parada = this.db.atualizaExecucao(execucaoId, { estado: 'stopped' }) as Execucao
     for (const ap of this.db.aprovacoesDaExecucao(execucaoId)) {
       if (ap.estado === 'pending') this.db.decide(ap.id, 'declined', ap.agenteId)
     }
@@ -52,7 +52,7 @@ export abstract class MotorControle extends MotorMemoria {
       if (d.execucaoId) this.para(d.execucaoId)
     }
     this.fechaDelegacao(e, 'canceled', 'a person stopped the work')
-    this.db.fechaEventos(e.id, 'falhou')
+    this.db.fechaEventos(e.id, 'failed')
     this.estado(e.workspaceId, e.agenteId, 'parado')
     this.avisa(e.workspaceId, { tipo: 'execucao', execucao: parada })
     return parada
@@ -60,7 +60,7 @@ export abstract class MotorControle extends MotorMemoria {
 
   situacaoDoTime(workspaceId: Id): SituacaoDoTime {
     const abertas = this.db.execucoes(workspaceId, {
-      estados: ['na_fila', 'rodando', 'esperando'],
+      estados: ['queued', 'running', 'waiting'],
       limite: 1000,
     })
     const agentes = [...new Set(abertas.map((e) => e.agenteId))]
@@ -79,11 +79,11 @@ export abstract class MotorControle extends MotorMemoria {
     const paradas: Id[] = []
     if (antes.abertas) this.parandoWs.add(workspaceId)
     for (const e of this.db.execucoes(workspaceId, {
-      estados: ['na_fila', 'rodando', 'esperando'],
+      estados: ['queued', 'running', 'waiting'],
       limite: 1000,
     })) {
       const r = this.para(e.id)
-      if (r?.estado === 'parada') paradas.push(e.id)
+      if (r?.estado === 'stopped') paradas.push(e.id)
     }
     if (paradas.length) {
       this.db.registra({
@@ -154,7 +154,7 @@ export abstract class MotorControle extends MotorMemoria {
 
   protected acordaSeJaParou(ap: Aprovacao) {
     const e = ap.execucaoId ? this.db.execucao(ap.execucaoId) : null
-    if (!e || !['pronta', 'falhou', 'parada'].includes(e.estado)) return
+    if (!e || !['ready', 'failed', 'stopped'].includes(e.estado)) return
     const agente = this.db.agente(ap.agenteId)
     if (!agente || agente.arquivado) return
     const quem = ap.decididaPor ? (this.db.pessoa(ap.decididaPor)?.nome ?? 'The person') : 'The person'
@@ -166,7 +166,7 @@ export abstract class MotorControle extends MotorMemoria {
     this.recebe({
       workspaceId: ap.workspaceId,
       agenteId: agente.id,
-      tipo: 'mensagem',
+      tipo: 'message',
       chave: `decisao:${ap.id}`,
       conversaId: e.conversaId,
       threadId: e.threadId,
@@ -346,7 +346,7 @@ export abstract class MotorControle extends MotorMemoria {
 
   protected retomaSePronta(execucaoId: Id) {
     const o = this.db.execucao(execucaoId)
-    if (!o || o.estado !== 'esperando') return
+    if (!o || o.estado !== 'waiting') return
     if (this.db.aprovacoesDaExecucao(execucaoId).some((a) => a.estado === 'pending')) return
     if (this.db.delegacoesDaOrigem(execucaoId).some((d) => d.espera && DELEGACAO_ABERTA.includes(d.estado)))
       return

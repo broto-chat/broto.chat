@@ -21,7 +21,7 @@ export class Execucoes extends BaseBanco {
     const cerebro = this.um('SELECT provider, model FROM agents WHERE id = ?', d.agenteId)
     this.roda(
       `INSERT INTO runs (id, workspace_id, agent_id, conversation_id, thread_id, task_id, routine_id, request, title, state, created_at, updated_at, person_id, provider, model, background)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'na_fila', ?, ?, ?, ?, ?, ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'queued', ?, ?, ?, ?, ?, ?)`,
       id,
       d.workspaceId,
       d.agenteId,
@@ -123,8 +123,8 @@ export class Execucoes extends BaseBanco {
 
   proximaNaFila(): Execucao | null {
     const l = this.um(
-      `SELECT * FROM runs e WHERE e.state = 'na_fila' AND (e.retry_at IS NULL OR e.retry_at <= ?)
-         AND NOT EXISTS (SELECT 1 FROM runs o WHERE o.agent_id = e.agent_id AND o.state = 'rodando')
+      `SELECT * FROM runs e WHERE e.state = 'queued' AND (e.retry_at IS NULL OR e.retry_at <= ?)
+         AND NOT EXISTS (SELECT 1 FROM runs o WHERE o.agent_id = e.agent_id AND o.state = 'running')
        ORDER BY e.created_at LIMIT 1`,
       Date.now(),
     )

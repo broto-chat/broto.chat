@@ -66,7 +66,7 @@ describe('motor', () => {
     const { db, motor, conversa, pede } = prepara()
     const e = pede('oi')
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('pronta')
+    expect(db.execucao(e.id)?.estado).toBe('ready')
     const ms = db.mensagens(conversa.id)
     expect(ms.at(-1)?.autorTipo).toBe('agente')
   })
@@ -85,13 +85,13 @@ describe('motor', () => {
     const { db, motor, conversa, pede, p, w, agente } = prepara()
     const e = pede('rode `echo ola-broto`')
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('esperando')
+    expect(db.execucao(e.id)?.estado).toBe('waiting')
     expect(db.agente(agente.id)?.estado).toBe('esperando')
     const [ap] = db.aprovacoes(w.id, 'pending')
     expect(ap?.ferramenta).toBe('rodar_comando')
     motor.decide(ap?.id ?? '', 'approved', p.id)
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('pronta')
+    expect(db.execucao(e.id)?.estado).toBe('ready')
     expect(db.mensagens(conversa.id).at(-1)?.texto).toContain('ola-broto')
   })
 
@@ -108,7 +108,7 @@ describe('motor', () => {
     db.atualizaAgente(agente.id, { setorId: st.id })
     const e2 = pede('rode `echo dois`')
     await motor.ocioso()
-    expect(db.execucao(e2.id)?.estado).toBe('pronta')
+    expect(db.execucao(e2.id)?.estado).toBe('ready')
     expect(db.aprovacoes(w.id, 'pending')).toHaveLength(1)
 
     db.atualizaAgente(agente.id, {
@@ -116,7 +116,7 @@ describe('motor', () => {
     })
     const e3 = pede('rode `echo tres`')
     await motor.ocioso()
-    expect(db.execucao(e3.id)?.estado).toBe('pronta')
+    expect(db.execucao(e3.id)?.estado).toBe('ready')
     expect(db.aprovacoes(w.id, 'pending')).toHaveLength(1)
     expect(db.execucao(e3.id)?.passos.some((x) => x.texto.endsWith('(bloqueado)'))).toBe(true)
   })
@@ -128,7 +128,7 @@ describe('motor', () => {
     const [ap] = db.aprovacoes(w.id, 'pending')
     motor.decide(ap?.id ?? '', 'declined', p.id)
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('pronta')
+    expect(db.execucao(e.id)?.estado).toBe('ready')
     expect(db.execucao(e.id)?.passos.some((x) => x.estado === 'falhou')).toBe(true)
   })
 
@@ -149,7 +149,7 @@ describe('motor', () => {
     expect(exp?.expiradaEm).toBe((ap?.criadoEm ?? 0) + 11 * 60_000)
     expect(motor.decide(ap?.id ?? '', 'approved', p.id)).toBeNull()
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('pronta')
+    expect(db.execucao(e.id)?.estado).toBe('ready')
 
     pede('rode `echo dois`')
     await motor.ocioso()
@@ -217,7 +217,7 @@ describe('motor', () => {
     })
     const e = pede('oi')
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('falhou')
+    expect(db.execucao(e.id)?.estado).toBe('failed')
     expect(db.mensagens(conversa.id).at(-1)?.partes[0]).toEqual({ tipo: 'erro', texto: 'sem rede' })
     expect(db.agente(agente.id)?.estado).toBe('falhou')
   })
@@ -235,7 +235,7 @@ describe('motor', () => {
     motor.verificaRotinas(Date.now())
     await motor.ocioso()
     const depois = db.rotina(r.id)
-    expect(depois?.ultimoEstado).toBe('pronta')
+    expect(depois?.ultimoEstado).toBe('ready')
     expect((depois?.proximaEm ?? 0) > Date.now()).toBe(true)
   })
 
@@ -736,13 +736,13 @@ describe('comunicação entre agentes', () => {
     const [d] = x.db.delegacoesDaOrigem(e.id)
     expect(d?.paraAgenteId).toBe(seiva.id)
     expect(d?.estado).toBe('needs_info')
-    expect(x.db.execucao(e.id)?.estado).toBe('esperando')
+    expect(x.db.execucao(e.id)?.estado).toBe('waiting')
     const [ap] = x.db.aprovacoes(x.w.id, 'pending')
     x.motor.decide(ap?.id ?? '', 'approved', x.p.id)
     await x.motor.ocioso()
     expect(x.db.delegacao(d?.id ?? '')?.estado).toBe('completed')
     expect(x.db.delegacao(d?.id ?? '')?.resultado).toContain('da-seiva')
-    expect(x.db.execucao(e.id)?.estado).toBe('pronta')
+    expect(x.db.execucao(e.id)?.estado).toBe('ready')
     const ultima = x.db.mensagens(x.conversa.id).at(-1)
     expect(ultima?.autorId).toBe(x.agente.id)
     expect(ultima?.texto).toContain('Reply from Seiva')
@@ -753,7 +753,7 @@ describe('comunicação entre agentes', () => {
     comSeiva(x)
     const e = x.pede('peça ao Zeca para olhar o deploy')
     await x.motor.ocioso()
-    expect(x.db.execucao(e.id)?.estado).toBe('pronta')
+    expect(x.db.execucao(e.id)?.estado).toBe('ready')
     expect(x.db.mensagens(x.conversa.id).at(-1)?.texto).toContain('there is no agent named Zeca')
     // Seiva, a pedido de Teo, tenta pedir de volta ao Teo
     const e2 = x.pede('peça à Seiva para pedir ao Teo que veja os testes')
@@ -761,7 +761,7 @@ describe('comunicação entre agentes', () => {
     const [d] = x.db.delegacoesDaOrigem(e2.id)
     expect(d?.estado).toBe('completed')
     expect(d?.resultado).toContain('is already waiting for you')
-    expect(x.db.execucao(e2.id)?.estado).toBe('pronta')
+    expect(x.db.execucao(e2.id)?.estado).toBe('ready')
   })
 
   test('prazo vencido: quem pediu segue sabendo que não veio resposta', async () => {
@@ -773,8 +773,8 @@ describe('comunicação entre agentes', () => {
     x.motor.verificaPrazos((d?.prazoEm ?? 0) + 1)
     await x.motor.ocioso()
     expect(x.db.delegacao(d?.id ?? '')?.estado).toBe('expired')
-    expect(x.db.execucao(d?.execucaoId ?? '')?.estado).toBe('parada')
-    expect(x.db.execucao(e.id)?.estado).toBe('pronta')
+    expect(x.db.execucao(d?.execucaoId ?? '')?.estado).toBe('stopped')
+    expect(x.db.execucao(e.id)?.estado).toBe('ready')
     expect(x.db.mensagens(x.conversa.id).at(-1)?.texto).toContain('did not reply in time')
   })
 
@@ -786,7 +786,7 @@ describe('comunicação entre agentes', () => {
     const [d] = x.db.delegacoesDaOrigem(e.id)
     x.motor.para(e.id)
     expect(x.db.delegacao(d?.id ?? '')?.estado).toBe('canceled')
-    expect(x.db.execucao(d?.execucaoId ?? '')?.estado).toBe('parada')
+    expect(x.db.execucao(d?.execucaoId ?? '')?.estado).toBe('stopped')
     expect(x.db.aprovacoes(x.w.id, 'pending')).toHaveLength(0)
   })
 })
@@ -806,13 +806,13 @@ describe('resiliência', () => {
     const e = x.pede('oi')
     await x.motor.ocioso()
     const espera = x.db.execucao(e.id)
-    expect(espera?.estado).toBe('na_fila')
+    expect(espera?.estado).toBe('queued')
     expect(espera?.tentativas).toBe(1)
     expect(x.db.mensagens(x.conversa.id).at(-1)?.autorTipo).toBe('pessoa')
     x.db.atualizaExecucao(e.id, { tentarEm: Date.now() - 1 })
     x.motor.enfileira()
     await x.motor.ocioso()
-    expect(x.db.execucao(e.id)?.estado).toBe('pronta')
+    expect(x.db.execucao(e.id)?.estado).toBe('ready')
     expect(x.db.mensagens(x.conversa.id).at(-1)?.texto).toBe('Voltei.')
   })
 
@@ -824,7 +824,7 @@ describe('resiliência', () => {
     })
     const e = x.pede('oi')
     await x.motor.ocioso()
-    expect(x.db.execucao(e.id)?.estado).toBe('falhou')
+    expect(x.db.execucao(e.id)?.estado).toBe('failed')
   })
 
   test('trabalho automático tem teto por workspace: o resto espera a vez', async () => {
@@ -865,7 +865,7 @@ describe('resiliência', () => {
     for (let i = 0; i < 50 && chamadas < 2; i++) await Bun.sleep(10)
     await Bun.sleep(50)
     expect(chamadas).toBe(2)
-    const esperando = ids.map((id) => x.db.execucao(id)).filter((e) => e?.estado === 'na_fila')
+    const esperando = ids.map((id) => x.db.execucao(id)).filter((e) => e?.estado === 'queued')
     expect(esperando).toHaveLength(1)
     expect(esperando[0]?.erro ?? '').toContain('outros trabalhos automáticos')
     soltar()
@@ -881,7 +881,7 @@ describe('resiliência', () => {
     const e = x.pede('oi')
     await x.motor.ocioso()
     const exec = x.db.execucao(e.id)
-    expect(exec?.estado).toBe('falhou')
+    expect(exec?.estado).toBe('failed')
     expect(exec?.tentativas ?? 0).toBe(0)
     expect(exec?.erro).not.toMatch(/duration_api_ms|session_id|usage/)
     const msg = x.db.mensagens(x.conversa.id).at(-1)
@@ -909,7 +909,7 @@ describe('resiliência', () => {
     await x.motor.ocioso()
     const exec = x.db.execucao(e.id)
     expect(n).toBe(1)
-    expect(exec?.estado).toBe('falhou')
+    expect(exec?.estado).toBe('failed')
     expect(exec?.tentativas ?? 0).toBe(0)
     const erro = x.db
       .mensagens(x.conversa.id)
@@ -936,12 +936,12 @@ describe('resiliência', () => {
     const e = x.pede('oi')
     await x.motor.ocioso()
     // uma falha sem motivo tenta de novo uma vez (ADR 0135); a segunda falha fica
-    expect(x.db.execucao(e.id)?.estado).toBe('na_fila')
+    expect(x.db.execucao(e.id)?.estado).toBe('queued')
     expect(x.db.execucao(e.id)?.tentativas).toBe(1)
     x.db.atualizaExecucao(e.id, { tentarEm: Date.now() - 1 })
     x.motor.enfileira()
     await x.motor.ocioso()
-    expect(x.db.execucao(e.id)?.estado).toBe('falhou')
+    expect(x.db.execucao(e.id)?.estado).toBe('failed')
     expect(registrados).toHaveLength(2)
     expect(registrados[0]).toMatchObject({
       ws: x.w.id,
@@ -967,7 +967,7 @@ describe('resiliência', () => {
     const e = x.pede('oi')
     await x.motor.ocioso()
     const espera = x.db.execucao(e.id)
-    expect(espera?.estado).toBe('na_fila')
+    expect(espera?.estado).toBe('queued')
     expect(espera?.tentarEm).toBeGreaterThanOrEqual(volta)
     const aviso = x.db.mensagens(x.conversa.id).at(-1)
     expect(aviso?.autorTipo).toBe('agente')
@@ -979,7 +979,7 @@ describe('resiliência', () => {
     x.db.atualizaExecucao(e.id, { tentarEm: Date.now() - 1 })
     x.motor.enfileira()
     await x.motor.ocioso()
-    expect(x.db.execucao(e.id)?.estado).toBe('pronta')
+    expect(x.db.execucao(e.id)?.estado).toBe('ready')
     expect(x.db.mensagens(x.conversa.id).at(-1)?.texto).toBe('Voltei.')
   })
 
@@ -993,13 +993,13 @@ describe('resiliência', () => {
     for (let i = 0; i < 3; i++) {
       await x.motor.ocioso()
       const ex = x.db.execucao(e.id)
-      expect(ex?.estado).toBe('na_fila')
+      expect(ex?.estado).toBe('queued')
       expect(ex?.tentarEm ?? 0).toBeGreaterThan(Date.now() + 29 * 60_000)
       x.db.atualizaExecucao(e.id, { tentarEm: Date.now() - 1 })
       x.motor.enfileira()
     }
     await x.motor.ocioso()
-    expect(x.db.execucao(e.id)?.estado).toBe('falhou')
+    expect(x.db.execucao(e.id)?.estado).toBe('failed')
     // o aviso de que retoma sai uma vez só, não a cada tentativa
     const avisos = x.db.mensagens(x.conversa.id).filter((m) => m.texto.includes('Retomo sozinho'))
     expect(avisos).toHaveLength(1)
@@ -1013,7 +1013,7 @@ describe('resiliência', () => {
     })
     const e = x.pede('oi')
     await x.motor.ocioso()
-    expect(x.db.execucao(e.id)?.estado).toBe('falhou')
+    expect(x.db.execucao(e.id)?.estado).toBe('failed')
     const msg = x.db.mensagens(x.conversa.id).at(-1)
     expect(msg?.partes?.find((p) => p.tipo === 'erro')).toMatchObject({ tipo: 'erro', codigo: 'sem_conta' })
   })
@@ -1045,7 +1045,7 @@ describe('resiliência', () => {
     })
     // como se tivesse caído depois de o modelo pedir a ferramenta e antes do resultado
     x.db.atualizaExecucao(e.id, {
-      estado: 'rodando',
+      estado: 'running',
       passos: [{ texto: 'Listar arquivos', estado: 'rodando', em: Date.now() }],
       historico: [
         { papel: 'usuario', texto: 'Pedido: x' },
@@ -1056,7 +1056,7 @@ describe('resiliência', () => {
     x.db.recuperaExecucoes()
     x.motor.enfileira()
     await x.motor.ocioso()
-    expect(x.db.execucao(e.id)?.estado).toBe('pronta')
+    expect(x.db.execucao(e.id)?.estado).toBe('ready')
     expect(x.db.mensagens(x.conversa.id).at(-1)?.texto).not.toContain('reinício')
   })
 
@@ -1089,7 +1089,7 @@ describe('resiliência', () => {
       ferramenta: 'criar_tarefa',
       argumentos: {},
     })
-    x.db.fechaEfeito(feito.id, 'feito', 'Tarefa #1 criada.')
+    x.db.fechaEfeito(feito.id, 'done', 'Tarefa #1 criada.')
     x.db.comecaEfeito({
       workspaceId: x.w.id,
       execucaoId: e.id,
@@ -1098,7 +1098,7 @@ describe('resiliência', () => {
       argumentos: {},
     })
     x.db.atualizaExecucao(e.id, {
-      estado: 'rodando',
+      estado: 'running',
       historico: [
         { papel: 'usuario', texto: 'Pedido: x' },
         { papel: 'assistente', texto: '', chamadas: [criar('a', 'A'), criar('b', 'B'), criar('c', 'C')] },
@@ -1107,7 +1107,7 @@ describe('resiliência', () => {
     x.db.recuperaExecucoes()
     x.motor.enfileira()
     await x.motor.ocioso()
-    expect(x.db.execucao(e.id)?.estado).toBe('pronta')
+    expect(x.db.execucao(e.id)?.estado).toBe('ready')
     const resposta = x.db.mensagens(x.conversa.id).at(-1)?.texto ?? ''
     expect(resposta).toContain('Tarefa #1 criada.')
     expect(resposta).toContain('may have taken effect')
@@ -1191,14 +1191,14 @@ describe('freio de execuções locais', () => {
     await t.espera(1)
     await Bun.sleep(50)
     expect(t.portas).toHaveLength(1)
-    expect(t.db.execucao(b.id)?.estado).not.toBe('pronta')
+    expect(t.db.execucao(b.id)?.estado).not.toBe('ready')
     t.portas[0]?.()
     await t.espera(2)
     t.portas[1]?.()
     await t.motor.ocioso()
     expect(t.pico()).toBe(1)
-    expect(t.db.execucao(a.id)?.estado).toBe('pronta')
-    expect(t.db.execucao(b.id)?.estado).toBe('pronta')
+    expect(t.db.execucao(a.id)?.estado).toBe('ready')
+    expect(t.db.execucao(b.id)?.estado).toBe('ready')
   })
 
   test('parar quem espera não trava as demais', async () => {
@@ -1213,8 +1213,8 @@ describe('freio de execuções locais', () => {
     await t.espera(2)
     t.portas[1]?.()
     await t.motor.ocioso()
-    expect(t.db.execucao(b.id)?.estado).toBe('parada')
-    expect(t.db.execucao(c.id)?.estado).toBe('pronta')
+    expect(t.db.execucao(b.id)?.estado).toBe('stopped')
+    expect(t.db.execucao(c.id)?.estado).toBe('ready')
     expect(t.pico()).toBe(1)
   })
 })

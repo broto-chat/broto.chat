@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { api } from '../../cliente/api'
+import { type Chave, idiomaAtual, useT } from '../../comum/i18n'
 import { useCarrega } from '../../ganchos/carga'
 import { useFoco } from '../../ganchos/dom'
 import { useDepois } from '../../ganchos/tempo'
@@ -17,19 +18,19 @@ import {
   temSuporte,
 } from './regrasDosAvisos'
 
-const SELO: Record<EstadoDoCartao, { papel: Papel; texto: string }> = {
-  carregando: { papel: 'neutro', texto: 'Carregando' },
-  'sem-suporte': { papel: 'neutro', texto: 'Sem suporte' },
-  desligado: { papel: 'neutro', texto: 'Desligado' },
-  bloqueado: { papel: 'erro', texto: 'Bloqueado' },
-  ligado: { papel: 'pronto', texto: 'Ligado' },
+const SELO: Record<EstadoDoCartao, { papel: Papel; texto: Chave }> = {
+  carregando: { papel: 'neutro', texto: 'settings.notifications.push.badge.loading' },
+  'sem-suporte': { papel: 'neutro', texto: 'settings.notifications.push.badge.unsupported' },
+  desligado: { papel: 'neutro', texto: 'settings.notifications.push.badge.off' },
+  bloqueado: { papel: 'erro', texto: 'settings.notifications.push.badge.blocked' },
+  ligado: { papel: 'pronto', texto: 'settings.notifications.push.badge.on' },
 }
 
-const DESCRICAO: Record<Exclude<EstadoDoCartao, 'carregando'>, string> = {
-  'sem-suporte': 'Este navegador não avisa daqui. Abra pelo app de computador ou por um endereço https.',
-  desligado: 'Ligue para receber avisos aqui.',
-  bloqueado: 'O navegador bloqueou os avisos. Libere nas configurações do site e volte aqui.',
-  ligado: 'Você recebe avisos neste navegador.',
+const DESCRICAO: Record<Exclude<EstadoDoCartao, 'carregando'>, Chave> = {
+  'sem-suporte': 'settings.notifications.push.desc.unsupported',
+  desligado: 'settings.notifications.push.desc.off',
+  bloqueado: 'settings.notifications.push.desc.blocked',
+  ligado: 'settings.notifications.push.desc.on',
 }
 
 const ambiente = () => ({
@@ -46,6 +47,7 @@ async function inscricaoAtual(): Promise<PushSubscription | null> {
 }
 
 export function AvisosNavegador() {
+  const { t } = useT()
   const suporte = temSuporte(ambiente())
   const [permissao, setPermissao] = useState<NotificationPermission | 'indisponivel'>(
     typeof Notification === 'undefined' ? 'indisponivel' : Notification.permission,
@@ -56,7 +58,7 @@ export function AvisosNavegador() {
   const [versao, setVersao] = useState(0)
   const [aguardando, setAguardando] = useState(false)
   const [erroLigar, setErroLigar] = useState(false)
-  const [teste, setTeste] = useState<string | null>(null)
+  const [teste, setTeste] = useState<Chave | null>(null)
   const [confirma, setConfirma] = useState<string | null>(null)
   const lista$ = useRef<HTMLUListElement>(null)
   const voltaPara = useRef<string | null>(null)
@@ -131,9 +133,11 @@ export function AvisosNavegador() {
   const manda = async () => {
     try {
       const r = await api.testaPush()
-      setTeste(r.enviados > 0 ? 'Enviado. Deve chegar em instantes.' : 'Não chegou. Tente de novo.')
+      setTeste(
+        r.enviados > 0 ? 'settings.notifications.push.testSent' : 'settings.notifications.push.testMissed',
+      )
     } catch {
-      setTeste('Não chegou. Tente de novo.')
+      setTeste('settings.notifications.push.testMissed')
     }
   }
 
@@ -170,90 +174,96 @@ export function AvisosNavegador() {
         <div className="lista-ajustes">
           <div className="cartao-avisos">
             <div className="cartao-avisos-topo">
-              <h3>Avisos neste navegador</h3>
-              <Etiqueta papel={selo.papel}>{selo.texto}</Etiqueta>
+              <h3>{t('settings.notifications.push.title')}</h3>
+              <Etiqueta papel={selo.papel}>{t(selo.texto)}</Etiqueta>
             </div>
             {estado === 'carregando' ? (
-              <Esqueleto rotulo="Carregando avisos" linhas={2} />
+              <Esqueleto rotulo={t('settings.notifications.push.loading')} linhas={2} />
             ) : (
-              <p className="discreto">{DESCRICAO[estado]}</p>
+              <p className="discreto">{t(DESCRICAO[estado])}</p>
             )}
             {estado === 'desligado' && (
               <div className="cartao-avisos-acoes">
                 <Botao tipo="principal" disabled={aguardando} onClick={liga}>
-                  {aguardando ? 'Aguardando…' : 'Permitir avisos'}
+                  {aguardando
+                    ? t('settings.notifications.push.waiting')
+                    : t('settings.notifications.push.allow')}
                 </Botao>
               </div>
             )}
             {estado === 'ligado' && (
               <div className="cartao-avisos-acoes">
-                <Botao onClick={manda}>Enviar aviso de teste</Botao>
-                <Botao onClick={desliga}>Desligar</Botao>
+                <Botao onClick={manda}>{t('settings.notifications.push.test')}</Botao>
+                <Botao onClick={desliga}>{t('settings.notifications.push.disable')}</Botao>
               </div>
             )}
             {erroLigar && (
               <p className="erro-texto" role="alert">
-                Não deu para ligar os avisos. Tente de novo.
+                {t('settings.notifications.push.enableFailed')}
               </p>
             )}
             <p className="discreto" role="status" aria-live="polite">
-              {teste}
+              {teste ? t(teste) : null}
             </p>
           </div>
         </div>
       </section>
       <section className="grupo-ajustes">
-        <h3>Aparelhos com avisos</h3>
+        <h3>{t('settings.notifications.push.devices')}</h3>
         {estado === 'bloqueado' && aparelhos.length > 0 && (
-          <p className="discreto">Este navegador está bloqueado. Os aparelhos abaixo são outros.</p>
+          <p className="discreto">{t('settings.notifications.push.blockedOthers')}</p>
         )}
         {estado === 'carregando' ? (
-          <Esqueleto rotulo="Carregando aparelhos" linhas={2} />
+          <Esqueleto rotulo={t('settings.notifications.push.loadingDevices')} linhas={2} />
         ) : falhouLista ? (
           <div className="cartao-avisos" role="alert">
-            <p className="discreto">Não deu para ver os aparelhos.</p>
+            <p className="discreto">{t('settings.notifications.push.devicesFailed')}</p>
             <div className="cartao-avisos-acoes">
-              <Botao onClick={() => setVersao((v) => v + 1)}>Tentar de novo</Botao>
+              <Botao onClick={() => setVersao((v) => v + 1)}>{t('settings.notifications.push.retry')}</Botao>
             </div>
           </div>
         ) : aparelhos.length === 0 ? (
-          <p className="discreto">Nenhum aparelho com avisos ainda.</p>
+          <p className="discreto">{t('settings.notifications.push.none')}</p>
         ) : (
           <ul className="aparelhos-avisos" ref={lista$} tabIndex={-1}>
             {aparelhos.map((a) => {
-              const nomeAcessivel = a.nome || 'Navegador'
+              const nomeAcessivel = a.nome || t('settings.notifications.push.browser')
               return (
                 <li key={a.id} className="cartao-avisos aparelho-aviso">
                   <div className="item-textos">
                     <span className="item-nome">
-                      {a.nome || 'Navegador'}
-                      {a.id === atual && <Etiqueta papel="neutro">Este aparelho</Etiqueta>}
+                      {a.nome || t('settings.notifications.push.browser')}
+                      {a.id === atual && (
+                        <Etiqueta papel="neutro">{t('settings.notifications.push.thisDevice')}</Etiqueta>
+                      )}
                     </span>
-                    <span className="item-sub">{ligadoEm(a.criadoEm)}</span>
+                    <span className="item-sub">
+                      {t('settings.notifications.push.since', { data: ligadoEm(a.criadoEm, idiomaAtual()) })}
+                    </span>
                   </div>
                   {confirma === a.id ? (
                     <span className="aparelho-aviso-confirma">
-                      <span>Tirar este aparelho?</span>
+                      <span>{t('settings.notifications.push.removeAsk')}</span>
                       <Botao
                         pequeno
                         tipo="perigo"
-                        aria-label={`Tirar ${nomeAcessivel}`}
+                        aria-label={t('settings.notifications.push.removeNamed', { nome: nomeAcessivel })}
                         onClick={() => tira(a)}
                       >
-                        Tirar
+                        {t('settings.notifications.push.remove')}
                       </Botao>
                       <Botao pequeno id={`cancelar-${a.id}`} onClick={() => cancela(a.id)}>
-                        Cancelar
+                        {t('settings.notifications.push.cancel')}
                       </Botao>
                     </span>
                   ) : (
                     <Botao
                       pequeno
                       id={`tirar-${a.id}`}
-                      aria-label={`Tirar ${nomeAcessivel}`}
+                      aria-label={t('settings.notifications.push.removeNamed', { nome: nomeAcessivel })}
                       onClick={() => setConfirma(a.id)}
                     >
-                      Tirar
+                      {t('settings.notifications.push.remove')}
                     </Botao>
                   )}
                 </li>
@@ -262,9 +272,7 @@ export function AvisosNavegador() {
           </ul>
         )}
       </section>
-      <p className="discreto">
-        Os avisos usam o serviço do seu navegador. O conteúdo da conversa não passa por ele.
-      </p>
+      <p className="discreto">{t('settings.notifications.push.privacy')}</p>
     </>
   )
 }

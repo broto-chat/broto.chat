@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { api, type OcupacaoServidor } from '../../../cliente/api'
 import { vai } from '../../../cliente/rota'
 import { useEstado } from '../../../cliente/store'
+import { idiomaAtual, useT } from '../../../comum/i18n'
 import { useCarrega } from '../../../ganchos/carga'
 import { avisa } from '../../../primitivas/Avisos'
 import { Botao } from '../../../primitivas/base'
@@ -11,13 +12,14 @@ import { CartaoSaude, LinhaSaude } from '../../../primitivas/Saude'
 
 const tamanho = (b: number) =>
   b >= 1024 ** 3
-    ? `${(b / 1024 ** 3).toFixed(1).replace('.', ',')} GB`
+    ? `${(b / 1024 ** 3).toLocaleString(idiomaAtual(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} GB`
     : `${Math.max(1, Math.round(b / 1024 ** 2))} MB`
 
 const rolaPara = (id: string) =>
   document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 
 export function SaudeDoServidor() {
+  const { t, plural } = useT()
   const ws = useEstado((e) => e.ws)
   const [saude, setSaude] = useState<SaudeServidor | null>(null)
   const [copiando, setCopiando] = useState(false)
@@ -39,7 +41,7 @@ export function SaudeDoServidor() {
     setCopiando(true)
     try {
       await api.copiaServidor()
-      avisa('Cópia feita. Ela fica na pasta de cópias do servidor.')
+      avisa(t('settings.server.health.backupDone'))
       setVez((v) => v + 1)
     } catch (e) {
       avisa((e as Error).message, { erro: true })
@@ -55,7 +57,10 @@ export function SaudeDoServidor() {
       case 'ver-maquina':
         return { rotulo, aoClicar: () => vai(`/w/${ws}/ajustes/maquinas`) }
       case 'copiar':
-        return { rotulo: copiando ? 'Copiando…' : rotulo, aoClicar: () => void copia() }
+        return {
+          rotulo: copiando ? t('settings.server.health.backingUp') : rotulo,
+          aoClicar: () => void copia(),
+        }
       case 'atualizar':
         return { rotulo, aoClicar: () => rolaPara('versao-do-servidor') }
       case 'https':
@@ -69,7 +74,7 @@ export function SaudeDoServidor() {
 
   return (
     <>
-      <CartaoSaude titulo="Saúde do servidor" estados={saude.linhas.map((l) => l.estado)}>
+      <CartaoSaude titulo={t('settings.server.health.title')} estados={saude.linhas.map((l) => l.estado)}>
         {saude.linhas.map((l) => (
           <LinhaSaude
             key={l.id}
@@ -82,11 +87,14 @@ export function SaudeDoServidor() {
       </CartaoSaude>
       {disco && (
         <Modal
-          titulo="O que ocupa o servidor"
+          titulo={t('settings.server.health.usageTitle')}
           texto={
             disco.disco
-              ? `${tamanho(disco.disco.livre)} livres de ${tamanho(disco.disco.total)}.`
-              : 'O sistema não disse quanto sobra.'
+              ? t('settings.server.health.free', {
+                  livre: tamanho(disco.disco.livre),
+                  total: tamanho(disco.disco.total),
+                })
+              : t('settings.server.health.freeUnknown')
           }
           fecha={() => setDisco(null)}
           rodape={
@@ -96,7 +104,7 @@ export function SaudeDoServidor() {
                 onClick={async () => {
                   try {
                     const r = await api.apagaCopiasAntigas()
-                    avisa(`${r.apagadas} cópias antigas apagadas: ${tamanho(r.bytes)} livres a mais.`)
+                    avisa(t('settings.server.health.deleted', { n: r.apagadas, tamanho: tamanho(r.bytes) }))
                     setDisco(null)
                     setVez((v) => v + 1)
                   } catch (e) {
@@ -104,7 +112,7 @@ export function SaudeDoServidor() {
                   }
                 }}
               >
-                Apagar cópias antigas ({tamanho(disco.copiasAntigas)})
+                {t('settings.server.health.deleteOld', { tamanho: tamanho(disco.copiasAntigas) })}
               </Botao>
             ) : undefined
           }
@@ -121,11 +129,9 @@ export function SaudeDoServidor() {
           </ul>
           <p className="discreto pequeno">
             {disco.copiasAntigas > 0
-              ? 'Apagar as cópias antigas deixa as duas mais novas. Arquivos das conversas e pastas dos agentes saem apagando conversas e agentes.'
-              : 'Não há cópias antigas para apagar. Arquivos das conversas e pastas dos agentes saem apagando conversas e agentes.'}
-            {disco.completo
-              ? ''
-              : ' A conta parou no meio de uma pasta muito grande: os números são o mínimo.'}
+              ? t('settings.server.health.hintOld')
+              : t('settings.server.health.hintNoOld')}
+            {disco.completo ? '' : ` ${t('settings.server.health.partial')}`}
           </p>
         </Modal>
       )}

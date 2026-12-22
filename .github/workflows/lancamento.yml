@@ -1,16 +1,16 @@
-name: lançamento
-# Uma tag v0.2.0 gera o lançamento: o app para Mac, Windows e Linux (o instalador de cada um:
-# .dmg, -setup.exe e .deb, e o .zip que a atualização automática baixa), o servidor para VPS
-# (x64 e arm64), o SBOM (CycloneDX) e o SHA256SUMS que o app e o instalar.sh conferem.
-# Como conferir: docs/verificar-lancamento.md
-# Segurança do pipeline (ADR 0146): cada job só tem a permissão que usa, toda action fica presa
-# por SHA, o build de release não usa cache, cada arquivo e a imagem saem com atestado de
-# procedência e a release nasce como rascunho e só é publicada no fim, já completa (releases
-# imutáveis não aceitam arquivo novo depois de publicadas).
+name: release
+# A v0.2.0 tag produces the release: the app for Mac, Windows and Linux (each one's installer:
+# .dmg, -setup.exe and .deb, and the .zip that the automatic update downloads), the server for VPS
+# (x64 and arm64), the SBOM (CycloneDX) and the SHA256SUMS that the app and instalar.sh verify.
+# How to verify: docs/verificar-lancamento.md
+# Pipeline security (ADR 0146): each job only has the permission it uses, every action is pinned
+# by SHA, the release build uses no cache, each file and the image ship with a provenance
+# attestation and the release starts as a draft and is only published at the end, already complete
+# (immutable releases do not accept new files after being published).
 on:
   push:
     tags: ['v*']
-  workflow_dispatch: # teste de fumaça: empacota tudo sem publicar
+  workflow_dispatch: # smoke test: packages everything without publishing
 
 permissions:
   contents: read
@@ -28,7 +28,7 @@ jobs:
           no-cache: true
       - run: bun install --frozen-lockfile
       - if: startsWith(github.ref, 'refs/tags/v')
-        name: a tag bate com a versão do app
+        name: the tag matches the app version
         run: |
           test "v$(jq -r .version apps/desktop/package.json)" = "${GITHUB_REF_NAME}"
           test "$(jq -r .version package.json)" = "$(jq -r .version apps/desktop/package.json)"
@@ -38,8 +38,8 @@ jobs:
           ARCH=arm64 bun run scripts/empacota.ts --servidor
           PLATAFORMA=linux ARCH=x64 bun run scripts/empacota.ts
           PLATAFORMA=windows ARCH=x64 bun run scripts/empacota.ts
-      # os instaladores: o .exe do Windows (NSIS) e o .deb do Linux, a partir do app empacotado
-      - name: instaladores do Windows e do Linux
+      # the installers: the Windows .exe (NSIS) and the Linux .deb, from the packaged app
+      - name: Windows and Linux installers
         working-directory: apps/desktop
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends nsis
@@ -47,16 +47,16 @@ jobs:
           bun run scripts/instaladores.ts linux
           dpkg-deb --info build/*.deb
           test -s build/*-windows-x64-setup.exe
-      # checklist de pós-subida (#765): sobe o servidor x64 do próprio tar.gz e confere /api/health
-      # (campo publico) e /api/mcp/ponte (diferente de 404). Se falhar, o lançamento não publica.
-      - name: sobe o servidor empacotado e confere
+      # post-upload checklist (#765): starts the x64 server from the tar.gz itself and checks /api/health
+      # (publico field) and /api/mcp/bridge (other than 404). If it fails, the release is not published.
+      - name: start the packaged server and check it
         run: |
           rm -rf "$RUNNER_TEMP/servidor-x64" && mkdir "$RUNNER_TEMP/servidor-x64"
           tar -xzf apps/desktop/build/broto-servidor-linux-x64.tar.gz -C "$RUNNER_TEMP/servidor-x64"
           BIN="$(find "$RUNNER_TEMP/servidor-x64" -type f -name broto-servidor | head -1)"
           test -x "$BIN"
           bun scripts/smoke-release.ts "$BIN" "$(dirname "$BIN")/web"
-      - name: SBOM das dependências (CycloneDX)
+      - name: dependency SBOM (CycloneDX)
         run: bun scripts/sbom.ts apps/desktop/build/broto-chat.cdx.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -68,8 +68,8 @@ jobs:
             apps/desktop/build/*.tar.gz
             apps/desktop/build/*.cdx.json
 
-  # Imagem Docker (#461): sobe no GitHub Container Registry a cada tag (amd64 e arm64), com a versão
-  # e latest. Fora de tag (teste de fumaça) só constrói, sem publicar. Actions presas por SHA.
+  # Docker image (#461): pushed to the GitHub Container Registry on every tag (amd64 and arm64), with the version
+  # and latest. Outside a tag (smoke test) it only builds, without publishing. Actions pinned by SHA.
   imagem:
     runs-on: ubuntu-latest
     permissions:
@@ -81,9 +81,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # O Docker Hub recusa às vezes o download anônimo ("incorrect username or password") e derruba
-      # o job antes do build. As imagens do builder (binfmt e BuildKit) e as bases do Dockerfile vêm
-      # pelo espelho público do Google do Docker Hub (mirror.gcr.io), sem login.
+      # Docker Hub sometimes refuses anonymous downloads ("incorrect username or password") and kills
+      # the job before the build. The builder images (binfmt and BuildKit) and the Dockerfile bases come
+      # through Google's public Docker Hub mirror (mirror.gcr.io), without login.
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
         with:
           image: mirror.gcr.io/tonistiigi/binfmt:latest
@@ -108,7 +108,7 @@ jobs:
             type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
       - id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        # sem o registro do build como artefato: ele não é zip e quebrava o download do publica-mac
+        # without the build record as an artifact: it is not a zip and broke the publica-mac download
         env:
           DOCKER_BUILD_RECORD_UPLOAD: false
         with:
@@ -117,7 +117,7 @@ jobs:
           push: ${{ startsWith(github.ref, 'refs/tags/v') }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-      # atestado de procedência da imagem, gravado no registro: gh attestation verify confere
+      # provenance attestation of the image, stored in the registry: gh attestation verify checks it
       - if: startsWith(github.ref, 'refs/tags/v')
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
@@ -125,10 +125,10 @@ jobs:
           subject-digest: ${{ steps.build.outputs.digest }}
           push-to-registry: true
 
-  # Mac: com os segredos da Apple, assina com Developer ID e notariza (ADR 0043); sem eles, ad-hoc
-  # (ADR 0020). Os segredos ficam no ambiente lancamento-mac, que só entra em tags v* e pede a
-  # aprovação do Enrick. O teste de fumaça (workflow_dispatch) não entra nele. Toda action deste
-  # job fica presa por SHA, e nenhuma action de terceiros vê um segredo.
+  # Mac: with the Apple secrets, signs with Developer ID and notarizes (ADR 0043); without them, ad-hoc
+  # (ADR 0020). The secrets live in the lancamento-mac environment, which only accepts v* tags and asks for
+  # Enrick's approval. The smoke test (workflow_dispatch) does not use it. Every action in this
+  # job is pinned by SHA, and no third-party action sees a secret.
   mac:
     runs-on: macos-latest
     continue-on-error: true
@@ -136,8 +136,8 @@ jobs:
     permissions:
       contents: read
     env:
-      # Team ID da conta Apple (variável do ambiente, não é segredo). Com ela, uma tag sem os
-      # segredos falha em vez de sair ad-hoc: depois da troca, nunca se volta ao ad-hoc sem querer.
+      # Apple account Team ID (environment variable, not a secret). With it, a tag without the
+      # secrets fails instead of shipping ad-hoc: after the switch, it never goes back to ad-hoc by accident.
       MAC_TEAM_ID: ${{ vars.MAC_TEAM_ID }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -148,23 +148,23 @@ jobs:
           bun-version: 1.4.5
           no-cache: true
       - run: bun install --frozen-lockfile
-      - name: assinatura da Apple ligada?
+      - name: Apple signing enabled?
         id: apple
         env:
           TEM_CERT: ${{ secrets.MAC_CERT_P12_BASE64 != '' && secrets.ASC_KEY_P8_BASE64 != '' }}
         run: |
           if [ "$TEM_CERT" = "true" ] && [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             echo "ativa=true" >> "$GITHUB_OUTPUT"
-            echo "Developer ID e notarização (ADR 0043)"
+            echo "Developer ID and notarization (ADR 0043)"
           elif [ -n "$MAC_TEAM_ID" ] && [[ "$GITHUB_REF" == refs/tags/v* ]]; then
-            echo "::error::há MAC_TEAM_ID mas faltam os segredos da Apple: numa tag o Mac não sai ad-hoc"
+            echo "::error::MAC_TEAM_ID is set but the Apple secrets are missing: on a tag the Mac does not ship ad-hoc"
             exit 1
           else
             echo "ativa=false" >> "$GITHUB_OUTPUT"
-            echo "assinatura ad-hoc (ADR 0020)"
+            echo "ad-hoc signing (ADR 0020)"
           fi
-      # keychain só deste job, com senha aleatória gerada aqui; o último passo o apaga sempre
-      - name: importa o certificado Developer ID
+      # keychain for this job only, with a random password generated here; the last step always deletes it
+      - name: import the Developer ID certificate
         if: steps.apple.outputs.ativa == 'true'
         env:
           MAC_CERT_P12_BASE64: ${{ secrets.MAC_CERT_P12_BASE64 }}
@@ -185,22 +185,22 @@ jobs:
           rm -f "$P12"
           IDENTIDADE="$(security find-identity -v -p codesigning "$KC" | sed -n 's/.*"\(Developer ID Application: [^"]*\)".*/\1/p' | head -1)"
           if [ -z "$IDENTIDADE" ]; then
-            echo "::error::o certificado não tem uma identidade Developer ID Application"
+            echo "::error::the certificate has no Developer ID Application identity"
             exit 1
           fi
           if [ -n "$MAC_TEAM_ID" ] && [[ "$IDENTIDADE" != *"($MAC_TEAM_ID)" ]]; then
-            echo "::error::o certificado não é do time $MAC_TEAM_ID"
+            echo "::error::the certificate does not belong to team $MAC_TEAM_ID"
             exit 1
           fi
           echo "MAC_IDENTIDADE=$IDENTIDADE" >> "$GITHUB_ENV"
-      # o empacota.ts compila o ajudante do notch e assina de dentro para fora (ADR 0039), com a
-      # MAC_IDENTIDADE quando há certificado e ad-hoc ("-") quando não há
+      # empacota.ts builds the notch helper and signs inside out (ADR 0039), with
+      # MAC_IDENTIDADE when there is a certificate and ad-hoc ("-") when there is not
       - working-directory: apps/desktop
         run: |
           PLATAFORMA=mac ARCH=arm64 bun run scripts/empacota.ts
           PLATAFORMA=mac ARCH=x64 bun run scripts/empacota.ts
-      # a Apple notariza cada zip, com o ajudante do notch dentro; recusado, o Mac não é publicado
-      - name: notariza e grampeia
+      # Apple notarizes each zip, with the notch helper inside; if refused, the Mac is not published
+      - name: notarize and staple
         if: steps.apple.outputs.ativa == 'true'
         working-directory: apps/desktop
         env:
@@ -214,8 +214,8 @@ jobs:
           trap 'rm -f "$ASC_KEY_P8"' EXIT
           printf '%s' "$ASC_KEY_P8_BASE64" | base64 -D -o "$ASC_KEY_P8"
           bun run scripts/notarizaMac.ts
-      # o .dmg de cada arquitetura, com o app (já grampeado, se notarizado) e o atalho para
-      # Aplicativos; com Developer ID, o dmg também é assinado, notarizado e grampeado
+      # the .dmg of each architecture, with the app (already stapled, if notarized) and the shortcut to
+      # Applications; with Developer ID, the dmg is also signed, notarized and stapled
       - name: dmg
         working-directory: apps/desktop
         env:
@@ -235,13 +235,13 @@ jobs:
           fi
           bun run scripts/instaladores.ts mac --identidade "${MAC_IDENTIDADE:--}"
           for d in build/*.dmg; do hdiutil verify "$d"; done
-      # aqui se confere o que vai no zip, nos dois apps
-      - name: confere o ajudante do notch e a assinatura
+      # here we check what goes in the zip, in both apps
+      - name: check the notch helper and the signature
         working-directory: apps/desktop/build/pacote
         env:
           ATIVA: ${{ steps.apple.outputs.ativa }}
         run: |
-          # arm64 e x64: o empacota.ts não pode ter apagado o primeiro ao gerar o segundo
+          # arm64 and x64: empacota.ts must not have deleted the first when generating the second
           test -d broto.chat-darwin-arm64/broto.chat.app
           test -d broto.chat-darwin-x64/broto.chat.app
           test "$(ls -d broto.chat-darwin-*/broto.chat.app | wc -l | tr -d ' ')" = 2
@@ -249,14 +249,14 @@ jobs:
             notch="$app/Contents/Resources/broto-notch"
             lipo -archs "$notch" | grep -q 'x86_64 arm64'
             codesign -dv "$notch" 2>&1 | grep -q 'runtime'
-            # o som do sistema das reuniões: universal, assinado e com a frase da permissão dentro
+            # the meetings system audio: universal, signed and with the permission phrase inside
             som="$app/Contents/Resources/broto-som"
             lipo -archs "$som" | grep -q 'x86_64 arm64'
             codesign -dv "$som" 2>&1 | grep -q 'runtime'
             otool -s __TEXT __info_plist "$som" | grep -q 'Contents of'
             codesign --verify --deep --strict "$app"
             if [ "$ATIVA" = "true" ]; then
-              # o app e o ajudante do mesmo time, notarizados e com o ticket grampeado
+              # the app and the helper from the same team, notarized and with the ticket stapled
               TIME="$(codesign -dv "$app" 2>&1 | sed -n 's/^TeamIdentifier=//p')"
               test -n "$TIME" && test "$TIME" != "not set"
               test "$(codesign -dv "$notch" 2>&1 | sed -n 's/^TeamIdentifier=//p')" = "$TIME"
@@ -266,7 +266,7 @@ jobs:
             fi
             echo "ok: $app"
           done
-      - name: apaga o keychain e os arquivos da assinatura
+      - name: delete the keychain and the signing files
         if: always()
         run: |
           security delete-keychain "$RUNNER_TEMP/broto-assinatura.keychain-db" 2>/dev/null || true
@@ -278,7 +278,7 @@ jobs:
             apps/desktop/build/*.zip
             apps/desktop/build/*.dmg
 
-  # Servidor, Linux e Windows saem mesmo que o job do Mac falhe.
+  # Server, Linux and Windows ship even if the Mac job fails.
   publica:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [servidor-e-pc]
@@ -300,15 +300,15 @@ jobs:
         with:
           bun-version: 1.4.5
           no-cache: true
-      # o começo das notas: o que baixar e como instalar em cada sistema
-      - name: notas de instalação
+      # the start of the notes: what to download and how to install on each system
+      - name: installation notes
         env:
           ASSINADO: ${{ vars.MAC_TEAM_ID != '' }}
         run: |
           if [ "$ASSINADO" = "true" ]; then ARG=--assinado; else ARG=; fi
           bun run apps/desktop/scripts/notasDeInstalacao.ts "${GITHUB_REF_NAME}" $ARG > notas.md
-      # assina o SHA256SUMS (ADR 0072); sem o segredo, segue sem assinatura
-      - name: assina o SHA256SUMS
+      # signs SHA256SUMS (ADR 0072); without the secret, continues unsigned
+      - name: sign SHA256SUMS
         env:
           MINISIGN_CHAVE_SECRETA: ${{ secrets.MINISIGN_CHAVE_SECRETA }}
         run: |
@@ -320,24 +320,24 @@ jobs:
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: arquivos/*
-      # a proveniência assinada vai junto na release, para conferir sem a API do GitHub
+      # the signed provenance goes along in the release, to verify without the GitHub API
       - env:
           BUNDLE: ${{ steps.proveniencia.outputs.bundle-path }}
         run: cp "$BUNDLE" arquivos/broto-chat.intoto.jsonl
-      # rascunho: só o job finaliza publica, depois que o Mac entrou ou ficou de fora.
-      # liberacao.json: quanto da versão o app traz sozinho (ADR 0194). Fica fora de arquivos/, e
-      # assim fora do SHA256SUMS e da proveniência, porque muda depois (docs/verificar-lancamento.md).
-      # Padrão 100, ou a variável LIBERACAO_INICIAL do repositório.
+      # draft: only the finaliza job publishes, after the Mac is in or left out.
+      # liberacao.json: how much of the version the app picks up on its own (ADR 0194). It stays outside arquivos/, and
+      # so outside SHA256SUMS and the provenance, because it changes later (docs/verificar-lancamento.md).
+      # Default 100, or the repository variable LIBERACAO_INICIAL.
       - env:
           GH_TOKEN: ${{ github.token }}
           LIBERACAO: ${{ vars.LIBERACAO_INICIAL || '100' }}
         run: |
-          case "$LIBERACAO" in ''|*[!0-9]*|0?*) echo "LIBERACAO_INICIAL inválida: $LIBERACAO"; exit 1 ;; esac
+          case "$LIBERACAO" in ''|*[!0-9]*|0?*) echo "LIBERACAO_INICIAL invalid: $LIBERACAO"; exit 1 ;; esac
           [ "$LIBERACAO" -le 100 ] || { echo "LIBERACAO_INICIAL acima de 100: $LIBERACAO"; exit 1; }
           printf '{"percentual": %d}\n' "$LIBERACAO" > liberacao.json
           gh release create "${GITHUB_REF_NAME}" arquivos/* liberacao.json --draft --repo "${GITHUB_REPOSITORY}" --title "broto.chat ${GITHUB_REF_NAME}" --notes-file notas.md --generate-notes
 
-  # Os zips do Mac entram depois, se o job do Mac deu certo, e o SHA256SUMS é refeito.
+  # The Mac zips come in later, if the Mac job succeeded, and SHA256SUMS is rebuilt.
   publica-mac:
     if: startsWith(github.ref, 'refs/tags/v') && needs.mac.result == 'success'
     needs: [publica, mac]
@@ -352,7 +352,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # só os dois artefatos que vão para a release, pelo nome: qualquer outro do run fica de fora
+      # only the two artifacts that go in the release, by name: any other from the run is left out
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: '{mac,servidor-e-pc}'
@@ -361,7 +361,7 @@ jobs:
       - run: |
           cd arquivos
           ls *.zip *.dmg *.exe *.deb *.tar.gz *.cdx.json 2>/dev/null | xargs sha256sum > SHA256SUMS
-      - name: assina o SHA256SUMS (ADR 0072)
+      - name: sign SHA256SUMS (ADR 0072)
         env:
           MINISIGN_CHAVE_SECRETA: ${{ secrets.MINISIGN_CHAVE_SECRETA }}
         run: |
@@ -384,8 +384,8 @@ jobs:
           [ -f SHA256SUMS.minisig ] && EXTRA="SHA256SUMS.minisig"
           gh release upload "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" --clobber *.zip *.dmg SHA256SUMS broto-chat-mac.intoto.jsonl $EXTRA
 
-  # Publica o rascunho quando ele está completo: com o Mac, ou sem ele se o job do Mac falhou.
-  # Se publica-mac falhar no meio, a release fica em rascunho para alguém olhar.
+  # Publishes the draft when it is complete: with the Mac, or without it if the Mac job failed.
+  # If publica-mac fails midway, the release stays a draft for someone to look at.
   finaliza:
     if: >-
       always() && startsWith(github.ref, 'refs/tags/v') && needs.publica.result == 'success' &&

@@ -1,34 +1,36 @@
-# 0084. Trabalho em segundo plano do próprio agente
+# 0084. The agent's own background work
 
-- Status: aceito
-- Data: 2026-12-15
+- Status: accepted
+- Date: 2026-12-15
 
-## Contexto
+## Context
 
-Uma execução segura o agente: enquanto ela roda, o que chega para ele espera a próxima. Num
-pedido longo (investigar logs, montar um projeto, revisar um repositório inteiro) a pessoa fica
-sem resposta para qualquer outra coisa até o fim, e o limite de 12 voltas corta o trabalho no
-meio. Delegar a outro agente não serve quando o trabalho é do próprio agente.
+A run holds the agent: while it runs, whatever arrives for the agent waits for the next one. On a
+long request (investigating logs, building a project, reviewing a whole repository) the person gets
+no answer for anything else until the end, and the 12-turn limit cuts the work in the middle.
+Delegating to another agent does not fit when the work is the agent's own.
 
-## Decisão
+## Decision
 
-1. **`trabalhar_em_segundo_plano({ titulo, pedido })`** (grupo `tarefas`, escrever, risco
-   baixo) cria uma execução do mesmo agente, na mesma conversa e thread, marcada
-   `segundo_plano` (coluna nova em `execucoes`). Ela vê a conversa como qualquer execução, vai
-   até o fim sem pedir confirmação a cada passo e responde com o relatório, que aparece na
-   conversa como a resposta dela.
-2. **Não ocupa o agente.** `agentesOcupados` ignora execuções em segundo plano: a mensagem que
-   chega no meio vira uma execução nova, e o agente responde enquanto o trabalho anda.
-3. **Vai mais longe**: até 40 voltas (ou 3 vezes o limite configurado), em vez de 12.
-4. **Limites**: até 3 trabalhos andando por agente; um trabalho em segundo plano não abre outro.
-5. **`ver_trabalhos`** lista os recentes com estado e **`parar_trabalho`** para um pelo id.
-6. O prompt diz, a quem tem `tarefas` para escrever: trabalho de mais que alguns passos vai
-   para o segundo plano, com uma linha do que vai ser feito, e a vez termina ali.
+1. **`trabalhar_em_segundo_plano({ titulo, pedido })`** (`tarefas` group, write, low risk) creates a
+   run of the same agent, in the same conversation and thread, marked `segundo_plano` (new column in
+   `execucoes`). It sees the conversation like any run, goes to the end without asking for
+   confirmation at each step, and answers with the report, which appears in the conversation as its
+   reply.
+2. **It does not occupy the agent.** `agentesOcupados` ignores background runs: a message that
+   arrives in the middle becomes a new run, and the agent answers while the work goes on.
+3. **It goes further**: up to 40 turns (or 3 times the configured limit), instead of 12.
+4. **Limits**: up to 3 jobs running per agent; a background job does not open another.
+5. **`ver_trabalhos`** lists the recent ones with their state and **`parar_trabalho`** stops one by
+   id.
+6. The prompt tells whoever has `tarefas` for writing: work of more than a few steps goes to the
+   background, with one line about what will be done, and the turn ends there.
 
-## Consequências
+## Consequences
 
-- A conversa segue respondendo; o relatório chega sozinho, sem rotina nem conferência em loop.
-- Duas execuções do mesmo agente podem usar a mesma máquina ao mesmo tempo (tela, navegador,
-  pasta); é o mesmo agente, e as ferramentas já tratam a tela como de um dono só por vez.
-- Mais voltas custam mais; o teto de 3 trabalhos e os freios de autonomia continuam valendo.
-- Sem orientar o trabalho no meio por enquanto: para mudar o rumo, para e começa outro.
+- The conversation keeps answering; the report arrives on its own, with no routine or checking in a
+  loop.
+- Two runs of the same agent can use the same machine at the same time (screen, browser, folder);
+  it is the same agent, and the tools already treat the screen as having one owner at a time.
+- More turns cost more; the cap of 3 jobs and the autonomy brakes still apply.
+- No steering the work midway for now: to change course, stop it and start another.

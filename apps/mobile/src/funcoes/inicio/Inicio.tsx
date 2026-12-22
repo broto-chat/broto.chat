@@ -16,6 +16,7 @@ import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanim
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { emOrdem, useEstado } from '@/cliente/estado'
 import { relePainel } from '@/cliente/sessao'
+import { t } from '@/comum/i18n'
 import { BotaoRedondo } from '@/primitivas/BotaoRedondo'
 import { EsqueletoDeLista } from '@/primitivas/Esqueleto'
 import { LinhaDeConversa } from '@/primitivas/LinhaDeConversa'
@@ -23,7 +24,7 @@ import { Pressionavel } from '@/primitivas/Pressionavel'
 import { quando } from '@/primitivas/quando'
 import { RostoComSelo } from '@/primitivas/RostoComSelo'
 import { ESPACO, LADO } from '@/primitivas/ritmo'
-import { ESTADO_DO_AGENTE } from '@/primitivas/rotulos'
+import { estadoDoAgente } from '@/primitivas/rotulos'
 import { Texto } from '@/primitivas/Texto'
 import { BarraDoTitulo, TituloGrande, useRolagemDoTitulo } from '@/primitivas/TituloGrande'
 import { useCores } from '@/primitivas/tema'
@@ -41,7 +42,7 @@ export default function Inicio() {
   const agentes = useEstado((e) => e.agentes)
   const time = useEstado((e) => e.nomeDoTime)
   const aoVivo = useEstado((e) => e.aoVivo)
-  const pedidos = useEstado((e) => e.aprovacoes.some((a) => a.estado === 'pendente' && !a.reservada))
+  const pedidos = useEstado((e) => e.aprovacoes.some((a) => a.estado === 'pending' && !a.reservada))
   const { y, aoRolar } = useRolagemDoTitulo()
   const [busca, setBusca] = useState('')
   const [relendo, setRelendo] = useState(false)
@@ -81,13 +82,13 @@ export default function Inicio() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <BarraDoTitulo
-        titulo="Conversas"
+        titulo={t('home.title')}
         y={y}
-        esquerda={<BotaoRedondo icone="menu" rotulo="Menu" aoTocar={() => router.push('/menu')} />}
+        esquerda={<BotaoRedondo icone="menu" rotulo={t('home.menu')} aoTocar={() => router.push('/menu')} />}
         direita={
           <BotaoRedondo
             icone="file-tray-outline"
-            rotulo="Caixa"
+            rotulo={t('home.inbox')}
             ponto={pedidos}
             aoTocar={() => router.push('/caixa')}
           />
@@ -114,12 +115,12 @@ export default function Inicio() {
         }
         ListHeaderComponent={
           <>
-            <TituloGrande titulo="Conversas" legenda={time} y={y} />
+            <TituloGrande titulo={t('home.title')} legenda={time} y={y} />
             {!aoVivo ? (
               <Animated.View entering={FadeIn} exiting={FadeOut} style={estilos.fora}>
                 <View style={[estilos.pontinho, { backgroundColor: cores.atencao }]} />
                 <Texto estilo="nota" tom="textoSuave">
-                  Reconectando ao seu broto
+                  {t('home.reconnecting')}
                 </Texto>
               </Animated.View>
             ) : null}
@@ -133,7 +134,7 @@ export default function Inicio() {
                   <Animated.View key={a.id} entering={FadeIn.delay(i * 30).duration(260)}>
                     <Pressionavel
                       accessibilityRole="button"
-                      accessibilityLabel={`${a.nome}, ${ESTADO_DO_AGENTE[a.estado].texto}`}
+                      accessibilityLabel={`${a.nome}, ${estadoDoAgente(a.estado).texto}`}
                       onPress={() => abreAgente(a)}
                       vibra
                       escala={0.94}
@@ -160,26 +161,23 @@ export default function Inicio() {
             ) : null}
             {lista.length ? (
               <Texto estilo="destaque" style={estilos.secao}>
-                {busca ? 'Resultados' : 'Recentes'}
+                {busca ? t('home.results') : t('home.recent')}
               </Texto>
             ) : null}
           </>
         }
         ListEmptyComponent={
           busca ? (
-            <Vazio
-              titulo="Nada com esse nome"
-              texto="Procure pelo nome do agente, do canal ou por uma palavra da conversa."
-            />
+            <Vazio titulo={t('home.noMatch')} texto={t('home.noMatchHint')} />
           ) : time ? (
-            <Vazio titulo="Nenhuma conversa ainda" texto="Toque num agente acima para começar." />
+            <Vazio titulo={t('home.empty')} texto={t('home.emptyHint')} />
           ) : (
             <EsqueletoDeLista />
           )
         }
         renderItem={({ item: c, index }) => {
           const agente = agenteDe(c)
-          const estado = agente ? ESTADO_DO_AGENTE[agente.estado] : null
+          const estado = agente ? estadoDoAgente(agente.estado) : null
           const trabalhando = agente && ATIVOS.has(agente.estado)
           return (
             <LinhaDeConversa
@@ -189,7 +187,7 @@ export default function Inicio() {
               detalhe={agente?.funcao}
               hora={quando(c.ultimaEm ?? c.criadoEm)}
               naoLidas={c.naoLidas ?? 0}
-              rotulo={`${nomeDe(c)}${c.naoLidas ? `, ${c.naoLidas} não lidas` : ''}`}
+              rotulo={`${nomeDe(c)}${c.naoLidas ? `, ${t('home.unread', { n: c.naoLidas })}` : ''}`}
               aoTocar={() => router.push({ pathname: '/conversa/[id]', params: { id: c.id } })}
               previa={
                 trabalhando && estado ? (
@@ -213,9 +211,9 @@ export default function Inicio() {
           <TextInput
             value={busca}
             onChangeText={setBusca}
-            placeholder="Buscar conversas"
+            placeholder={t('home.search')}
             placeholderTextColor={cores.textoFraco}
-            accessibilityLabel="Buscar conversas"
+            accessibilityLabel={t('home.search')}
             returnKeyType="search"
             style={[estilos.entrada, { color: cores.texto }]}
           />
@@ -223,7 +221,7 @@ export default function Inicio() {
             <Animated.View entering={FadeIn.duration(160)} exiting={FadeOut.duration(160)}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Limpar busca"
+                accessibilityLabel={t('home.clearSearch')}
                 onPress={() => setBusca('')}
                 hitSlop={10}
               >

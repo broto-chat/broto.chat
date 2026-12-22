@@ -44,19 +44,19 @@ describe('provedor openai compatível', () => {
 
   test('local: modelo não baixado vira mensagem clara', async () => {
     await expect(openai(`${url}/x`, undefined, { local: true }).responde(pedido)).rejects.toThrow(
-      'não está baixado',
+      'is not downloaded',
     )
   })
 
   test('local: redirecionamento para outro host é recusado', async () => {
     await expect(openai(`${url}/desvio`, undefined, { local: true }).responde(pedido)).rejects.toThrow(
-      'não respondeu',
+      'did not respond',
     )
   })
 
   test('local: runtime offline vira mensagem clara', async () => {
     servidor.stop(true)
-    await expect(openai(url, undefined, { local: true }).responde(pedido)).rejects.toThrow('não respondeu')
+    await expect(openai(url, undefined, { local: true }).responde(pedido)).rejects.toThrow('did not respond')
   })
 
   test('com rede conferida, host que resolve para IP interno é recusado antes de conectar (#1017)', async () => {
@@ -69,7 +69,7 @@ describe('provedor openai compatível', () => {
       },
     }
     await expect(openai('https://nuvem.exemplo/v1', 'k', { rede }).responde(pedido)).rejects.toThrow(
-      /rede interna/,
+      /internal network/,
     )
     expect(chamou).toBe(false)
   })
@@ -84,7 +84,7 @@ describe('provedor openai compatível', () => {
       },
     }
     await expect(openai('https://nuvem.exemplo/v1', 'k', { rede }).responde(pedido)).rejects.toThrow(
-      /rede interna/,
+      /internal network/,
     )
     expect(visto.length).toBe(1)
   })

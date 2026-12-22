@@ -1,27 +1,28 @@
-# 0109. Exportar a conversa em Markdown
+# 0109. Export the conversation as Markdown
 
-- Status: aceito
-- Data: 2026-12-15
-- Relacionados: 0068 (anexos), 0078 (enquetes)
+- Status: accepted
+- Date: 2026-12-15
+- Related: 0068 (attachments), 0078 (polls)
 
-## Contexto
+## Context
 
-O que se decide numa conversa com agentes (uma revisão, um plano, a discussão de um bug) muitas
-vezes precisa ir para outro lugar: a descrição de um PR, um documento, um e-mail. Hoje isso é
-copiar mensagem por mensagem.
+What gets decided in a conversation with agents (a review, a plan, the discussion of a bug) often
+needs to go somewhere else: a PR description, a document, an email. Today that means copying message
+by message.
 
-## Decisão
+## Decision
 
-1. **Um botão de baixar** no alto da conversa e no da thread. Sai um `.md` com o nome da conversa.
-2. **O formato:** título, o workspace e a hora da exportação no fuso do workspace; cada mensagem
-   com autor, data e hora, o texto, e o que veio junto numa citação (anexo com tamanho, entrega,
-   página do cérebro, lembrança, erro, mudança, opções com a escolhida, enquete com os votos). Os
-   passos de trabalho e os cartões ficam de fora. A conversa traz só o topo, com quantas respostas
-   cada thread tem; a thread se baixa pela própria thread.
-3. **Quem vê, baixa.** A rota segue a mesma visibilidade da conversa, vai até 10 mil mensagens,
-   não fica em cache e entra no histórico do workspace.
+1. **A download button** at the top of the conversation and of the thread. It produces a `.md` named
+   after the conversation.
+2. **The format:** title, the workspace and the export time in the workspace's timezone; each message
+   with author, date and time, the text, and whatever came with it in a quote (attachment with size,
+   delivery, brain page, memory, error, change, options with the chosen one, poll with the votes).
+   Work steps and cards are left out. The conversation carries only the top level, with how many
+   replies each thread has; a thread is downloaded from the thread itself.
+3. **Whoever sees it, downloads it.** The route follows the same visibility as the conversation,
+   goes up to 10 thousand messages, is not cached and goes into the workspace history.
 
-## Consequências
+## Consequences
 
-- O texto sai como foi escrito: segredo que alguém colou numa mensagem sai junto, como sairia
-  ao copiar.
+- The text goes out as it was written: a secret someone pasted into a message goes out too, as it
+  would when copying.

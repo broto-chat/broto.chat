@@ -1,251 +1,251 @@
-# 0040. Ponte hospedada: o celular alcança o broto do Mac sem instalar nada
+# 0040. Hosted bridge: the phone reaches the Mac's Broto without installing anything
 
-- Status: proposto (revisão de segurança aplicada; aguarda o OK do Enrick)
-- Data: 2026-12-11
-- Origem: issue #494. Complementa o ADR 0024 (alcance por Tailscale), o pareamento por QR da #481 e o
-  modelo de preço do ADR 0034 (#303).
+- Status: proposed (security review applied; awaiting Enrick's OK)
+- Date: 2026-12-11
+- Origin: issue #494. Complements ADR 0024 (reach through Tailscale), the QR pairing in #481 and the
+  pricing model of ADR 0034 (#303).
 
-## Contexto
+## Context
 
-O app de computador roda o servidor só em 127.0.0.1 (ADR 0024). Decisão do Enrick em 11/12: o celular
-alcança o broto do Mac pelos **dois** caminhos:
+The desktop app runs the server only on 127.0.0.1 (ADR 0024). Enrick's decision on 12/11: the phone
+reaches the Mac's Broto through **both** paths:
 
-1. **Tailscale** (ADR 0024): serve para quem já usa e aceita instalar o app no celular.
-2. **Ponte hospedada** (este ADR): serve para quem não quer instalar nada além de abrir uma página.
+1. **Tailscale** (ADR 0024): for those who already use it and accept installing the app on the phone.
+2. **Hosted bridge** (this ADR): for those who do not want to install anything beyond opening a page.
 
-O produto promete "nunca mais do que a pessoa" e "segredos nunca passam pelo modelo". A ponte é uma
-máquina no meio do caminho, fora do Mac da pessoa. Por isso o desenho parte de uma regra: **o relé nunca
-consegue ler conversa, segredo, token nem a resposta de uma aprovação.** Ele só repassa bytes cifrados.
+The product promises "never more than the person" and "secrets never go through the model". The bridge is a
+machine in the middle of the path, outside the person's Mac. So the design starts from one rule: **the relay can never
+read a conversation, a secret, a token or the answer to an approval.** It only forwards encrypted bytes.
 
-Há um limite que a cifra não resolve e que este ADR assume por escrito: numa página web, **quem serve o
-código da página controla o código, em todo carregamento** (seção 4). Por isso a defesa da ponte não
-depende só da cifra: depende também de uma prova de presença da pessoa em cada aprovação (seção 3.4) e de
-um escopo estreito (seção 3.3). Quem quer garantia forte usa o Tailscale ou um app nativo.
+There is a limit that encryption does not solve and that this ADR accepts in writing: on a web page, **whoever serves the
+page code controls the code, on every load** (section 4). So the bridge's defense does not
+depend only on encryption: it also depends on proof of the person's presence on each approval (section 3.4) and on a
+narrow scope (section 3.3). Whoever wants a strong guarantee uses Tailscale or a native app.
 
-## Decisão proposta
+## Proposed decision
 
-### 1. Como as duas pontas se ligam
+### 1. How the two ends connect
 
-- **Mac → relé, só saída.** O servidor do Mac abre um WebSocket seguro (`wss`) para o relé e o mantém.
-  Nenhuma porta é aberta em casa, nem no roteador. Se cair, reconecta com espera crescente (1 s até 60 s,
-  com variação aleatória).
-- **Identidade do Mac no relé.** Na ativação o Mac gera um par de chaves **Ed25519** só para falar com o
-  relé e registra a parte pública, junto da conta do plano. O relé devolve um **identificador de sala**
-  aleatório de 128 bits. A cada conexão o Mac assina um desafio com **separação de domínio**: prefixo fixo
-  `broto-ponte-sala-v1`, nonce do relé e id da sala.
-- **Chaves separadas.** A Ed25519 do relé e a X25519 estática do Noise (seção 3) são pares **distintos**.
-  As duas privadas ficam no cofre do Mac (Keychain), nunca no disco em claro, nunca no relé.
-- **Celular → relé.** O celular abre a PWA (página instalável, sem loja de apps) e conecta na sala. Antes
-  de ligar à sala, o celular prova ao relé a posse de um **token de aparelho**, emitido pelo Mac no
-  pareamento e revogável. O id da sala sozinho não basta: sem token, o relé não diz se o Mac está online e
-  não gasta o limite da sala.
-- **O relé não guarda conversa.** Não há fila de mensagens nem armazenamento de conteúdo. Se um dos lados
-  estiver fora, o quadro é descartado e o outro lado é avisado de que o par está offline.
+- **Mac to relay, outbound only.** The Mac's server opens a secure WebSocket (`wss`) to the relay and keeps it.
+  No port is opened at home, not even on the router. If it drops, it reconnects with growing backoff (1 s up to 60 s,
+  with random jitter).
+- **The Mac's identity at the relay.** On activation the Mac generates an **Ed25519** key pair just to talk to the
+  relay and registers the public half, together with the plan account. The relay returns a random 128-bit
+  **room identifier**. On each connection the Mac signs a challenge with **domain separation**: fixed prefix
+  `broto-ponte-sala-v1`, the relay's nonce and the room id.
+- **Separate keys.** The relay's Ed25519 and the Noise static X25519 (section 3) are **distinct** pairs.
+  Both private keys stay in the Mac's vault (Keychain), never on disk in the clear, never on the relay.
+- **Phone to relay.** The phone opens the PWA (installable page, no app store) and connects to the room. Before
+  joining the room, the phone proves to the relay that it holds a **device token**, issued by the Mac at
+  pairing and revocable. The room id alone is not enough: without the token, the relay does not say whether the Mac is online and
+  does not spend the room's limit.
+- **The relay stores no conversation.** There is no message queue or content storage. If one side is
+  offline, the frame is dropped and the other side is told the peer is offline.
 
-### 2. Pareamento por QR (#481)
+### 2. QR pairing (#481)
 
-1. Em Ajustes › Aparelhos, no Mac, a pessoa pede "Parear celular". O Mac mostra um QR com: endereço da
-   PWA, identificador de sala, **chave pública estática X25519 do Mac** e um **segredo de pareamento** de
-   128 bits, de uso único, válido por 5 minutos.
-2. O celular lê o QR com a câmera nativa, abre a PWA, gera o próprio par X25519 como **chave não
-   exportável** (WebCrypto, em IndexedDB) e inicia o aperto de mão.
-3. **O segredo do QR queima na primeira tentativa de aperto de mão**, com sucesso ou não. Há no máximo
-   **uma pareação pendente por QR**: se chegar um segundo aperto de mão para o mesmo QR, o Mac aborta os
-   dois e avisa "Alguém mais tentou usar este QR".
-4. O Mac e o celular mostram o mesmo **código de conferência de 6 dígitos, derivado do hash final do
-   aperto de mão** (o `h` do Noise), e nunca sorteado e enviado. Assim, quem viu o QR e pareou antes gera um
-   código diferente do celular verdadeiro. A tela diz: "Parear 'iPhone de Ana' (nome informado pelo
-   aparelho)? Código: 482 193". **A pessoa confirma no Mac.** Sem essa confirmação o aparelho não entra.
-5. Na confirmação, ainda dentro do canal cifrado:
-   - o celular registra uma **passkey** (WebAuthn, verificação do usuário obrigatória) e o Mac guarda a
-     chave pública dela (seção 3.4);
-   - o Mac gera um **psk próprio deste aparelho**, que substitui o segredo do QR nas conexões seguintes. No
-     Mac ele fica no cofre; no celular, em IndexedDB, **e não pode ser não exportável** (WebCrypto não guarda
-     segredo bruto assim). Registrado como limite;
-   - o Mac emite o **token de aparelho** para o relé (seção 1);
-   - o celular envia a inscrição de Web Push (seção 7).
-6. O Mac grava o aparelho pareado: chave pública X25519, chave da passkey, nome, data e escopo.
+1. In Settings › Devices, on the Mac, the person asks to "Pair phone". The Mac shows a QR with: the PWA
+   address, room identifier, **the Mac's static X25519 public key** and a 128-bit **pairing secret**,
+   single-use, valid for 5 minutes.
+2. The phone reads the QR with the native camera, opens the PWA, generates its own X25519 pair as a **non-exportable
+   key** (WebCrypto, in IndexedDB) and starts the handshake.
+3. **The QR secret burns on the first handshake attempt**, successful or not. There is at most
+   **one pending pairing per QR**: if a second handshake arrives for the same QR, the Mac aborts both
+   and warns "Someone else tried to use this QR".
+4. The Mac and the phone show the same **6-digit confirmation code, derived from the final handshake
+   hash** (the Noise `h`), never drawn and sent. So whoever saw the QR and paired earlier generates a
+   different code from the real phone. The screen says: "Pair 'Ana's iPhone' (name given by the
+   device)? Code: 482 193". **The person confirms on the Mac.** Without this confirmation the device does not get in.
+5. On confirmation, still inside the encrypted channel:
+   - the phone registers a **passkey** (WebAuthn, user verification required) and the Mac stores its
+     public key (section 3.4);
+   - the Mac generates a **psk of its own for this device**, which replaces the QR secret on later connections. On the
+     Mac it stays in the vault; on the phone, in IndexedDB, **and it cannot be non-exportable** (WebCrypto does not store
+     a raw secret that way). Recorded as a limit;
+   - the Mac issues the **device token** for the relay (section 1);
+   - the phone sends the Web Push subscription (section 7).
+6. The Mac records the paired device: X25519 public key, passkey key, name, date and scope.
 
-### 3. Cifragem ponta a ponta e o que o aparelho pode fazer
+### 3. End-to-end encryption and what the device can do
 
-#### 3.1 Protocolo
+#### 3.1 Protocol
 
-- **Um protocolo só, fixo no código dos dois lados, sem negociação:**
-  `Noise_IKpsk2_25519_ChaChaPoly_BLAKE2s`. Vale para o pareamento (psk = segredo do QR) e para as conexões
-  seguintes (psk = o do aparelho). Não há troca para `Noise_IK` nem lista de protocolos aceitos, o que evita
-  ataque de rebaixamento. Mensagem com outro nome de protocolo é recusada.
-- **Sem dado de aplicação na mensagem 1.** No IK, o payload da primeira mensagem não tem sigilo adiante
-  contra o comprometimento da estática do Mac nem a proteção do psk2. Só a partir do fim do aperto de mão
-  passam dados.
-- **Sigilo adiante:** chaves efêmeras por sessão; vazar uma chave hoje não abre a conversa de ontem.
-- **Anti-repetição:** cada quadro tem o contador (nonce) do Noise; quadro repetido ou fora de ordem é
-  descartado.
-- **Limite registrado:** o WebCrypto faz o X25519 com chave não exportável, mas ChaChaPoly e BLAKE2s rodam
-  em JS, então as chaves de sessão vivem na memória da página.
+- **A single protocol, fixed in the code on both sides, with no negotiation:**
+  `Noise_IKpsk2_25519_ChaChaPoly_BLAKE2s`. It applies to pairing (psk = QR secret) and to later
+  connections (psk = the device's). There is no fallback to `Noise_IK` or list of accepted protocols, which avoids a
+  downgrade attack. A message with another protocol name is refused.
+- **No application data in message 1.** In IK, the payload of the first message has no forward secrecy
+  against compromise of the Mac's static key nor the protection of psk2. Data only flows after the end of the
+  handshake.
+- **Forward secrecy:** ephemeral keys per session; leaking a key today does not open yesterday's conversation.
+- **Anti-replay:** each frame has the Noise counter (nonce); a repeated or out-of-order frame is
+  dropped.
+- **Recorded limit:** WebCrypto does X25519 with a non-exportable key, but ChaChaPoly and BLAKE2s run
+  in JS, so the session keys live in the page's memory.
 
-#### 3.2 O que o relé vê
+#### 3.2 What the relay sees
 
-Identificador de sala, IPs de cada lado, horários, tamanho e ritmo dos quadros. Os quadros são preenchidos
-até múltiplos de 256 bytes para esconder o tamanho exato. **Não vê:** texto de conversa, nomes de agente,
-segredos, tokens do servidor, a decisão de uma aprovação, nem o conteúdo das notificações.
+Room identifier, the IPs of each side, times, size and rhythm of the frames. Frames are padded
+to multiples of 256 bytes to hide the exact size. **It does not see:** conversation text, agent names,
+secrets, server tokens, the decision on an approval, or the content of notifications.
 
-#### 3.3 Escopo do aparelho, conferido no Mac
+#### 3.3 Device scope, checked on the Mac
 
-- O Mac desfaz a cifra e entrega o pedido à API local como uma **sessão de aparelho** (`escopo:
-  celular`). O escopo é conferido **no servidor**, por uma lista fechada de rotas permitidas, e nunca pela
-  PWA. Nenhuma rota nova de dados.
-- **Permitido no início:** ler conversas, enviar mensagem, ver e decidir aprovações (com a seção 3.4).
-- **Fora por inteiro no início:** o cofre (nem listar itens), executar comando, mexer em permissões,
-  convidar pessoas. Quem quiser mais libera por aparelho, no Mac, e fica no rastro.
-- Testes de negação obrigatórios para cofre, comandos, permissões e convites numa sessão de aparelho
-  (passo 3, junto da #311).
-- **Enviar mensagem move agentes com autonomia**: o que o agente fizer depois segue as regras de
-  autonomia de sempre, como se a pessoa tivesse escrito no Mac.
-- A sessão de aparelho **morre junto com a sessão Noise** e na revogação. Não há token do servidor
-  reaproveitável fora do canal cifrado.
+- The Mac decrypts and hands the request to the local API as a **device session** (`escopo:
+  celular`). The scope is checked **on the server**, against a closed list of allowed routes, and never by the
+  PWA. No new data routes.
+- **Allowed at first:** read conversations, send messages, view and decide approvals (with section 3.4).
+- **Fully out at first:** the vault (not even listing items), running commands, changing permissions,
+  inviting people. Whoever wants more grants it per device, on the Mac, and it goes in the trail.
+- Mandatory denial tests for the vault, commands, permissions and invitations in a device session
+  (step 3, together with #311).
+- **Sending a message moves agents with autonomy**: what the agent does afterwards follows the usual
+  autonomy rules, as if the person had written it on the Mac.
+- The device session **dies together with the Noise session** and on revocation. There is no server token
+  that can be reused outside the encrypted channel.
 
-#### 3.4 Presença da pessoa em cada aprovação
+#### 3.4 The person's presence on each approval
 
-- **Cada decisão de aprovação vinda do celular leva uma asserção WebAuthn** da passkey do pareamento,
-  com `challenge = hash(id da aprovação, decisão, nonce dado pelo Mac)` e verificação do usuário (Face ID,
-  digital ou PIN do sistema). O Mac recusa decisão sem asserção válida.
-- Isso impede que uma PWA adulterada aprove em silêncio ou em lote: cada aprovação pede a pessoa. Não
-  resolve uma tela enganosa (a PWA mostrar "Recusar" e pedir a asserção de "Permitir"); por isso o texto do
-  sistema na hora da biometria e o escopo estreito continuam valendo.
-- Ação irreversível vinda do celular segue também as regras da web (método e tempo segurado, #372).
-- A PWA também pede a passkey para abrir, no lugar da "biometria do sistema", que uma página não alcança.
+- **Each approval decision coming from the phone carries a WebAuthn assertion** from the pairing passkey,
+  with `challenge = hash(approval id, decision, nonce given by the Mac)` and user verification (Face ID,
+  fingerprint or system PIN). The Mac refuses a decision without a valid assertion.
+- This prevents a tampered PWA from approving silently or in bulk: each approval asks for the person. It does not
+  solve a deceptive screen (the PWA showing "Refuse" and asking for the assertion for "Allow"); that is why the
+  system text at the moment of the biometric and the narrow scope still apply.
+- An irreversible action coming from the phone also follows the web rules (method and hold time, #372).
+- The PWA also asks for the passkey to open, in place of "system biometrics", which a page cannot reach.
 
-### 4. Modelo de ameaça
+### 4. Threat model
 
-| Ameaça | Resposta |
+| Threat | Response |
 | --- | --- |
-| Relé curioso ou invadido lê o tráfego | Só vê bytes cifrados e metadados (seção 3.2). |
-| Relé invadido liga um celular falso | O Mac só aceita chaves pareadas e confirmadas por ele. Sem a chave privada do aparelho e o psk, o Noise falha. |
-| Relé invadido altera ou repete quadros | O AEAD rejeita alteração; o contador rejeita repetição. |
-| Quem serve a PWA troca o código | **Risco principal, em todo carregamento, que a cifra não elimina.** O navegador busca o service worker direto na origem e instala a versão nova se os bytes mudarem; o service worker antigo não consegue barrar, e no iOS o armazenamento pode ser despejado. Então quem serve a PWA é confiável para o código, sempre. Respostas: a PWA fica numa **origem própria, separada do relé** (outro domínio, outra credencial de deploy), e invadir o relé não basta; hashes publicados e build reproduzível dão **transparência**, não garantia; a **asserção WebAuthn por aprovação** (3.4) impede aprovar sem a pessoa; o **escopo estreito** (3.3) limita o resto. Quem quer garantia forte usa o Tailscale ou um app nativo. |
-| QR fotografado | Uso único, queima na primeira tentativa, uma pareação pendente por QR, código derivado do aperto de mão e confirmação no Mac. |
-| Id da sala vazado | Sem token de aparelho o relé não liga o celular à sala nem diz se o Mac está online. |
-| Celular perdido | Revogação (seção 6) corta na hora; abrir a PWA e aprovar pedem a passkey. |
-| Mac exposto por porta aberta | Não há porta aberta; só saída. |
-| Negação de serviço no relé | Limite de conexões e de taxa por sala e por IP. O broto segue funcionando local e por Tailscale. |
-| Vazamento de metadados | Reconhecido e limitado pela política da seção 6. Não há conteúdo. |
-| Sequestro da conta da ponte | A conta só gerencia plano e sala. Sem a chave pareada ninguém abre sessão com o Mac. |
+| A curious or breached relay reads the traffic | It only sees encrypted bytes and metadata (section 3.2). |
+| A breached relay connects a fake phone | The Mac only accepts keys paired and confirmed by it. Without the device's private key and the psk, Noise fails. |
+| A breached relay alters or replays frames | The AEAD rejects tampering; the counter rejects replay. |
+| Whoever serves the PWA swaps the code | **Main risk, on every load, which encryption does not eliminate.** The browser fetches the service worker straight from the origin and installs the new version if the bytes change; the old service worker cannot block it, and on iOS storage can be evicted. So whoever serves the PWA is trusted for the code, always. Responses: the PWA lives on **its own origin, separate from the relay** (another domain, another deploy credential), and breaching the relay is not enough; published hashes and a reproducible build give **transparency**, not a guarantee; the **WebAuthn assertion per approval** (3.4) prevents approving without the person; the **narrow scope** (3.3) limits the rest. Whoever wants a strong guarantee uses Tailscale or a native app. |
+| QR photographed | Single use, burns on the first attempt, one pending pairing per QR, code derived from the handshake and confirmation on the Mac. |
+| Room id leaked | Without a device token the relay does not connect the phone to the room nor say whether the Mac is online. |
+| Lost phone | Revocation (section 6) cuts it at once; opening the PWA and approving ask for the passkey. |
+| Mac exposed by an open port | There is no open port; outbound only. |
+| Denial of service on the relay | Limit on connections and rate per room and per IP. Broto keeps working locally and through Tailscale. |
+| Metadata leak | Acknowledged and limited by the policy in section 6. There is no content. |
+| Hijacking of the bridge account | The account only manages plan and room. Without the paired key nobody opens a session with the Mac. |
 
-### 5. Quem hospeda, custo e limites
+### 5. Who hosts, cost and limits
 
-- **Quem hospeda:** o broto.chat, em duas peças sem estado: o **relé** de WebSocket e, em outra origem, os
-  **arquivos da PWA**. Nenhuma das duas toca em dado de conversa. O código das duas é aberto, o que permite
-  **auditar** e, a quem quiser, **hospedar a própria ponte**.
-- **Custo (estimativa a medir, não medido):** o custo é dominado por conexões ociosas; quase não há banda
-  (texto e aprovações). Um servidor de 1 a 2 vCPU deve sustentar milhares de salas ativas. A conta final
-  depende de medir memória por conexão num teste de carga na fase 2. **Meta de aceite:** custo de
-  infraestrutura abaixo de US$ 0,50 por pessoa ativa por mês. A comparar no teste: servidor fixo contra
-  Workers com Durable Objects e WebSocket hibernante (cobra por uso).
-- **Limites por conta (propostos, a revisar após medir):** 1 Mac por sala, até 5 aparelhos pareados, até 10
-  conexões simultâneas de celular, banda justa por mês com aviso antes de cortar.
-- **Ligação com a #303 / ADR 0034:** a **Ponte hospedada é o que o plano Pessoal (US$ 9 por mês) entrega**.
-  Se o custo medido ficar na meta, a margem do 0034 se mantém. Continuam grátis: o núcleo local, a rede
-  local no modo servidor, o Tailscale e **toda a segurança**. **Não se cobra pela proteção:** a cifra ponta a
-  ponta, a passkey, o rastro e a revogação valem para qualquer pessoa que use a Ponte.
-- **Premissa não medida:** não há evidência de disposição a pagar pela Ponte (ver "Demanda e premissas" do 0034).
+- **Who hosts:** broto.chat, in two stateless pieces: the WebSocket **relay** and, on another origin, the
+  **PWA files**. Neither touches conversation data. The code of both is open, which allows
+  **auditing** and, for those who want, **hosting their own bridge**.
+- **Cost (estimate to be measured, not measured):** cost is dominated by idle connections; there is almost no bandwidth
+  (text and approvals). A server with 1 to 2 vCPU should sustain thousands of active rooms. The final figure
+  depends on measuring memory per connection in a load test in phase 2. **Acceptance target:** infrastructure
+  cost below US$ 0.50 per active person per month. To compare in the test: fixed server against
+  Workers with Durable Objects and hibernating WebSocket (billed by use).
+- **Limits per account (proposed, to review after measuring):** 1 Mac per room, up to 5 paired devices, up to 10
+  simultaneous phone connections, fair monthly bandwidth with a warning before cutting off.
+- **Link to #303 / ADR 0034:** the **hosted Bridge is what the Personal plan (US$ 9 per month) delivers**.
+  If the measured cost lands on target, the margin in 0034 holds. Still free: the local core, the local
+  network in server mode, Tailscale and **all of the security**. **Protection is not charged for:** end-to-end
+  encryption, the passkey, the trail and revocation apply to anyone who uses the Bridge.
+- **Unmeasured assumption:** there is no evidence of willingness to pay for the Bridge (see "Demand and assumptions" in 0034).
 
-### 6. Rastro, metadados e revogação
+### 6. Trail, metadata and revocation
 
-- **Rastro** (no Mac, sem conteúdo): `ponte.ativada`, `ponte.aparelho_pareado`, `ponte.aparelho_recusado`,
-  `ponte.pareamento_abortado`, `ponte.aparelho_revogado`, `ponte.sessao_aberta` e `ponte.sessao_encerrada`
-  (aparelho, hora, IP visto pelo relé). A aprovação decidida já leva `onde: 'celular'` e passa a levar o id
-  do aparelho.
-- **Política de metadados do relé:** IP só em memória, para limite de taxa, **nunca em log em disco**;
-  contadores agregados **sem IP**, por no máximo 30 dias; logs do relé com id de sala truncado. O IP que o
-  Mac grava no próprio rastro fica só no Mac.
-- **Revogar:** em Ajustes › Aparelhos, "Remover este aparelho". O Mac apaga a chave pública, a passkey, o
-  psk e o token do aparelho e derruba a sessão na hora; o próximo aperto de mão falha. Também dá para
-  revogar pelo celular ("Sair deste aparelho") e, se o Mac estiver inacessível, pela conta da ponte, que
-  **corta a sala** (só disponibilidade: para voltar, o Mac reativa e pareia de novo). Sair da Ponte apaga
-  sala, chaves registradas e contadores, no relé e no Mac.
-- **Rotação:** o celular renova a chave estática e o psk a cada 90 dias, com sessão aberta e confirmada
-  pelo Mac.
+- **Trail** (on the Mac, no content): `ponte.ativada`, `ponte.aparelho_pareado`, `ponte.aparelho_recusado`,
+  `ponte.pareamento_abortado`, `ponte.aparelho_revogado`, `ponte.sessao_aberta` and `ponte.sessao_encerrada`
+  (device, time, IP seen by the relay). A decided approval already carries `onde: 'celular'` and now also carries the
+  device id.
+- **Relay metadata policy:** IP only in memory, for rate limiting, **never in a log on disk**; aggregated
+  counters **without IP**, for at most 30 days; relay logs with a truncated room id. The IP the
+  Mac writes to its own trail stays only on the Mac.
+- **Revoke:** in Settings › Devices, "Remove this device". The Mac deletes the public key, the passkey, the
+  psk and the device token and drops the session at once; the next handshake fails. It can also be
+  revoked from the phone ("Sign out of this device") and, if the Mac is unreachable, through the bridge account, which
+  **cuts the room** (availability only: to come back, the Mac reactivates and pairs again). Leaving the Bridge deletes the
+  room, registered keys and counters, on the relay and on the Mac.
+- **Rotation:** the phone renews the static key and the psk every 90 days, with a session open and confirmed
+  by the Mac.
 
-### 7. Quando a ponte cai
+### 7. When the bridge goes down
 
-- **Estado e dados ficam no Mac**; o relé não guarda nada que se perca.
-- Mac: segue funcionando por inteiro, local e por Tailscale. Reconecta sozinho quando o relé volta e mostra
-  "Ponte fora do ar" em Ajustes › Aparelhos.
-- Celular: mostra "Não alcancei seu Mac" e tenta de novo. Quadros em voo se perdem; a mensagem digitada fica
-  como rascunho na PWA e **só é enviada depois de reconectar**, nunca em silêncio.
-- **Aprovações não somem nem aprovam sozinhas.** Um pedido pendente continua pendente no Mac até a pessoa
-  decidir ou ele vencer. Não existe aprovação automática por falta de conexão.
-- **Notificações:** a inscrição de Web Push vai ao Mac no pareamento (seção 2), e o **Mac envia o push
-  direto ao serviço do navegador**, sempre com texto genérico ("há um pedido esperando"), cifrado como manda
-  o padrão de Web Push. A inscrição e as chaves VAPID ficam no cofre do Mac. O relé não participa. No
-  iPhone, push de PWA exige a página adicionada à Tela de Início (conferir a versão mínima do iOS na
-  implementação).
-- Um servidor de contingência em outra região é opcional e só entra se o uso justificar.
+- **State and data stay on the Mac**; the relay stores nothing that can be lost.
+- Mac: keeps working fully, locally and through Tailscale. It reconnects by itself when the relay is back and shows
+  "Bridge down" in Settings › Devices.
+- Phone: shows "Could not reach your Mac" and tries again. Frames in flight are lost; the typed message stays
+  as a draft in the PWA and **is only sent after reconnecting**, never silently.
+- **Approvals do not disappear or approve themselves.** A pending request stays pending on the Mac until the person
+  decides or it expires. There is no automatic approval for lack of connection.
+- **Notifications:** the Web Push subscription goes to the Mac at pairing (section 2), and the **Mac sends the push
+  straight to the browser's service**, always with generic text ("a request is waiting"), encrypted as the
+  Web Push standard requires. The subscription and the VAPID keys stay in the Mac's vault. The relay does not take part. On
+  iPhone, PWA push requires the page added to the Home Screen (check the minimum iOS version during
+  implementation).
+- A contingency server in another region is optional and only comes in if usage justifies it.
 
-### 8. Alternativas descartadas
+### 8. Discarded alternatives
 
-- **Cloudflare Tunnel.** O tráfego é decifrado na borda da Cloudflare (ela termina o TLS), então um terceiro
-  vê conversa e cookies em claro. Quebra o "nunca mais do que a pessoa". Exige ainda conta e domínio lá, e
-  expõe a tela de login do servidor à internet. Fontes: [Cloudflare Docs](https://developers.cloudflare.com/tunnel/),
+- **Cloudflare Tunnel.** Traffic is decrypted at Cloudflare's edge (it terminates TLS), so a third party
+  sees conversation and cookies in the clear. It breaks "never more than the person". It also requires an account and domain there, and
+  exposes the server's login screen to the internet. Sources: [Cloudflare Docs](https://developers.cloudflare.com/tunnel/),
   [Cloudflare Tunnel and TLS: What Cloudflare Can See](https://pluggie.io/blog/cloudflare-tunnel-tls-privacy).
-- **ngrok.** Mesma classe: o serviço termina o TLS no domínio dele, a URL pública expõe o servidor inteiro e o
-  uso contínuo é plano de terceiro, com preço e regras fora do nosso controle. Não entrega cifra ponta a ponta
-  entre celular e Mac sem montar o que a seção 3 já monta. (Não conferi o preço atual do ngrok.)
-- **Tailscale Funnel.** O TLS termina no próprio Mac, o que é bom para sigilo, mas publica o servidor na
-  internet aberta (login e API ao alcance de qualquer um, com a sessão como única barreira), pede que a pessoa
-  instale e configure o Tailscale com conta, e tem limites de banda e de portas definidos por ele (a conferir
-  na doc atual antes de decidir). Quem quer Tailscale já tem o caminho 1, que mantém o servidor privado.
-  Funnel fica como opção avançada, não como a ponte.
-- **Porta aberta no roteador, DDNS ou VPS com túnel SSH reverso.** Exigem conhecimento de rede, abrem a casa
-  para a internet e não resolvem PWA nem pareamento.
-- **WebRTC direto (P2P), com o relé só na sinalização.** É a evolução natural. Fica como **otimização
-  futura**: soma complexidade (NAT, TURN, tráfego quando o P2P falha) e o relé cifrado já cobre o caso.
-- **"Service worker fixa a versão e o Mac aprova cada atualização".** Estava na primeira versão deste ADR e
-  saiu: o navegador atualiza o service worker direto da origem, então o service worker antigo não barra uma
-  versão nova. A defesa passou a ser a origem separada, a passkey por aprovação e o escopo estreito.
+- **ngrok.** Same class: the service terminates TLS on its domain, the public URL exposes the whole server and
+  continuous use is a third-party plan, with pricing and rules outside our control. It does not deliver end-to-end encryption
+  between phone and Mac without building what section 3 already builds. (I did not check ngrok's current price.)
+- **Tailscale Funnel.** TLS terminates on the Mac itself, which is good for secrecy, but it publishes the server on the
+  open internet (login and API within anyone's reach, with the session as the only barrier), asks the person to
+  install and configure Tailscale with an account, and has bandwidth and port limits set by it (to check
+  in the current docs before deciding). Whoever wants Tailscale already has path 1, which keeps the server private.
+  Funnel stays as an advanced option, not as the bridge.
+- **Open router port, DDNS or a VPS with a reverse SSH tunnel.** They require networking knowledge, open the home
+  to the internet and do not solve the PWA or pairing.
+- **Direct WebRTC (P2P), with the relay only for signaling.** It is the natural evolution. It stays as a **future
+  optimization**: it adds complexity (NAT, TURN, traffic when P2P fails) and the encrypted relay already covers the case.
+- **"The service worker pins the version and the Mac approves each update".** It was in the first version of this ADR and
+  was dropped: the browser updates the service worker straight from the origin, so the old service worker does not block a new
+  version. The defense became the separate origin, the passkey per approval and the narrow scope.
 
-## Passos de implementação
+## Implementation steps
 
-Cada passo vira uma issue depois do OK do Enrick. Os passos 1 a 4 e 8 pedem revisão de segurança do @dev6.
+Each step becomes an issue after Enrick's OK. Steps 1 to 4 and 8 require security review by @dev6.
 
-1. **Protocolo e biblioteca.** Aperto de mão Noise com nome fixo, quadros, contador, preenchimento e código
-   de conferência derivado do `h`. Testes com os **vetores oficiais do Noise**, de adulteração, de repetição e
-   de **rebaixamento de nome de protocolo** (pacote compartilhado, sem rede).
-2. **Relé.** Serviço sem estado: sala, autenticação do Mac por Ed25519 com separação de domínio, token de
-   aparelho, limites, métricas agregadas sem IP. Teste de carga e medição de custo (meta da seção 5).
-3. **Lado do Mac.** Cliente de saída com reconexão, aparelhos pareados, psk por aparelho, escopo por lista de
-   rotas com testes de negação, verificação da asserção WebAuthn por aprovação, rastro, revogação.
-4. **PWA do celular** (passa pela @designer antes), em origem própria: leitor de QR, código de conferência,
-   **registro da passkey e asserção por aprovação**, estados "Mac offline" e "Ponte fora do ar", rascunho.
-   Build reproduzível e hashes publicados.
-5. **Pareamento por QR** (#481) ligado a este protocolo, com queima na primeira tentativa e uma pareação
-   pendente por QR.
-6. **Push** do Mac direto ao serviço do navegador, com texto genérico e chaves no cofre.
-7. **Plano e cobrança** (#303): ativar a Ponte no plano Pessoal e os limites de conta.
-8. **Revisão de segurança e teste de invasão do relé e da PWA** antes de abrir ao público, incluindo o
-   cenário "quem serve a PWA troca o `sw.js`", para provar que a passkey barra a aprovação silenciosa.
+1. **Protocol and library.** Noise handshake with a fixed name, frames, counter, padding and confirmation
+   code derived from `h`. Tests with the **official Noise vectors**, tampering, replay and
+   **protocol name downgrade** (shared package, no network).
+2. **Relay.** Stateless service: room, Mac authentication by Ed25519 with domain separation, device
+   token, limits, aggregated metrics without IP. Load test and cost measurement (target in section 5).
+3. **Mac side.** Outbound client with reconnection, paired devices, psk per device, scope by route list
+   with denial tests, verification of the WebAuthn assertion per approval, trail, revocation.
+4. **Phone PWA** (goes through @designer first), on its own origin: QR reader, confirmation code,
+   **passkey registration and assertion per approval**, "Mac offline" and "Bridge down" states, draft.
+   Reproducible build and published hashes.
+5. **QR pairing** (#481) wired to this protocol, with burn on the first attempt and one pending pairing
+   per QR.
+6. **Push** from the Mac straight to the browser's service, with generic text and keys in the vault.
+7. **Plan and billing** (#303): enable the Bridge on the Personal plan and the account limits.
+8. **Security review and penetration test of the relay and the PWA** before opening to the public, including the
+   scenario "whoever serves the PWA swaps the `sw.js`", to prove that the passkey blocks silent approval.
 
-## Consequências
+## Consequences
 
-- O celular chega ao Mac sem rede própria, sem porta aberta e sem app, e o relé não lê nada.
-- **Quem serve a PWA é confiável para o código, em todo carregamento.** Isso não some com cifra nem com
-  service worker. Fica limitado pela origem separada do relé, pela passkey em cada aprovação e pelo escopo
-  estreito. Quem quer garantia forte usa o Tailscale ou um app nativo.
-- Passamos a operar dois serviços no ar (relé e PWA): disponibilidade, abuso, custo. Em troca, eles não têm
-  dado de cliente para vazar.
-- Se o Enrick mudar a decisão (por exemplo, só Tailscale), o Mac não perde nada: a ponte é um caminho a mais.
+- The phone reaches the Mac without its own network, without an open port and without an app, and the relay reads nothing.
+- **Whoever serves the PWA is trusted for the code, on every load.** This does not go away with encryption or with a
+  service worker. It is limited by the origin separate from the relay, by the passkey on each approval and by the narrow
+  scope. Whoever wants a strong guarantee uses Tailscale or a native app.
+- We start operating two services online (relay and PWA): availability, abuse, cost. In exchange, they have no
+  customer data to leak.
+- If Enrick changes the decision (for example, Tailscale only), the Mac loses nothing: the bridge is one more path.
 
-## Revisão de segurança (@dev6, 11/12)
+## Security review (@dev6, 12/11)
 
-Pontos levantados e onde ficaram:
+Points raised and where they ended up:
 
-1. Service worker não fixa versão: seções 4, 8 e Consequências reescritas; PWA em origem própria.
-2. Biometria na PWA: passkey no pareamento e asserção WebAuthn por aprovação (3.4).
-3. Noise: um protocolo fixo sem negociação, psk por aparelho, sem dado na mensagem 1, QR queima na primeira
-   tentativa, Ed25519 e X25519 distintas com separação de domínio, limite do JS registrado (seções 1, 2 e 3.1).
-4. Código de conferência de 6 dígitos derivado do `h`, uma pareação pendente por QR, nome marcado como
-   informado pelo aparelho (seção 2).
-5. Escopo por lista de rotas no servidor, cofre fora por inteiro, testes de negação, sessão morre com o
+1. The service worker does not pin the version: sections 4, 8 and Consequences rewritten; PWA on its own origin.
+2. Biometrics in the PWA: passkey at pairing and WebAuthn assertion per approval (3.4).
+3. Noise: a single fixed protocol with no negotiation, psk per device, no data in message 1, QR burns on the first
+   attempt, distinct Ed25519 and X25519 with domain separation, JS limit recorded (sections 1, 2 and 3.1).
+4. 6-digit confirmation code derived from `h`, one pending pairing per QR, name marked as given by the
+   device (section 2).
+5. Scope by route list on the server, vault fully out, denial tests, session dies with
    Noise (3.3).
-6. Política de metadados e token de aparelho no relé (seções 1 e 6); push com chaves no cofre (seção 7).
-7. Passos 1, 4 e 8 ampliados.
+6. Metadata policy and device token on the relay (sections 1 and 6); push with keys in the vault (section 7).
+7. Steps 1, 4 and 8 expanded.

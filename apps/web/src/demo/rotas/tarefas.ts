@@ -12,13 +12,13 @@ export function rotas(p: Pedido): Resposta | undefined {
       if (!r3) {
         if (m === 'POST') {
           const titulo = String(b.titulo ?? '').trim()
-          if (!titulo) throw new ErroPedido(400, 'Dê um título à tarefa.')
+          if (!titulo) throw new ErroPedido(400, 'Give the task a title.')
           const t = criaTarefa({
             titulo,
             descricao: String(b.descricao ?? ''),
             agenteId: (b.agenteId as string | null) ?? null,
             prazo: typeof b.prazo === 'number' ? b.prazo : null,
-            prioridade: b.prioridade === 'alta' || b.prioridade === 'baixa' ? b.prioridade : 'normal',
+            prioridade: b.prioridade === 'high' || b.prioridade === 'low' ? b.prioridade : 'normal',
           })
           avisa({ tipo: 'tarefa', tarefa: t })
           return [201, t]
@@ -26,7 +26,7 @@ export function rotas(p: Pedido): Resposta | undefined {
         return [200, [...tarefas].sort((a, b) => b.numero - a.numero)]
       }
       if (r3 === 'arquivar-feitas') {
-        for (const t of tarefas.filter((x) => x.estado === 'feita' && !x.arquivada)) {
+        for (const t of tarefas.filter((x) => x.estado === 'done' && !x.arquivada)) {
           t.arquivada = true
           avisa({ tipo: 'tarefa', tarefa: t })
         }
@@ -35,16 +35,16 @@ export function rotas(p: Pedido): Resposta | undefined {
       const t = exige(tarefas.find((x) => x.id === r3))
       if (r4 === 'comecar') {
         const a = agente(t.agenteId ?? '')
-        if (!a) throw new ErroPedido(400, 'Escolha um agente para a tarefa.')
+        if (!a) throw new ErroPedido(400, 'Choose an agent for the task.')
         const conv = t.conversaId ?? direta(a).id
         const e = criaExecucao({
           agenteId: a.id,
           conversaId: conv,
           tarefaId: t.id,
-          pedido: `Tarefa #${t.numero}: ${t.titulo}${t.descricao ? `\n\n${t.descricao}` : ''}`,
+          pedido: `Task #${t.numero}: ${t.titulo}${t.descricao ? `\n\n${t.descricao}` : ''}`,
           titulo: t.titulo,
         })
-        Object.assign(t, { estado: 'fazendo', atualizadoEm: agora() })
+        Object.assign(t, { estado: 'doing', atualizadoEm: agora() })
         avisa({ tipo: 'tarefa', tarefa: t })
         avisa({ tipo: 'execucao', execucao: e })
         enfileira(e)
@@ -52,7 +52,7 @@ export function rotas(p: Pedido): Resposta | undefined {
       }
       if (r4 === 'comentarios') {
         const texto = String(b.texto ?? '').trim()
-        if (!texto) throw new ErroPedido(400, 'Escreva o comentário.')
+        if (!texto) throw new ErroPedido(400, 'Write the comment.')
         t.comentarios = [
           ...t.comentarios,
           { id: novoId('cm'), autorTipo: 'pessoa', autorId: eu.id, texto, em: agora() },

@@ -23,6 +23,7 @@ const ALTURA = 800
 export { tem } from './areaDeTrabalho'
 
 import { tem } from './areaDeTrabalho'
+import { t } from './i18n'
 
 export function recursos() {
   const navegador = acharNavegador()
@@ -99,7 +100,7 @@ export class Telas {
     const ja = this.telas.get(agente)
     if (ja && ja.x.exitCode === null) return ja
     const r = recursos()
-    if (!r.tela) throw new Error('esta máquina não tem tela (instale Xtigervnc, xdotool e ImageMagick)')
+    if (!r.tela) throw new Error(t('screen.none'))
     let display = this.proximo++
     while (existsSync(`/tmp/.X11-unix/X${display}`) || existsSync(`/tmp/.X${display}-lock`))
       display = this.proximo++
@@ -110,7 +111,7 @@ export class Telas {
     for (let i = 0; i < 50 && !existsSync(socket); i++) await Bun.sleep(100)
     if (!existsSync(socket)) {
       x.kill()
-      throw new Error('a tela não ligou')
+      throw new Error(t('screen.notStarted'))
     }
     const home = this.pasta(agente)
     const env = { ...process.env, DISPLAY: `:${display}`, HOME: home }
@@ -155,9 +156,7 @@ export class Telas {
   private exigePagina(agente: string) {
     const n = this.navegadorSemTelaAberto(agente)
     if (n) return n
-    throw new Error(
-      'esta máquina não tem área de trabalho: abra uma página com navegador_abrir e a foto, o mouse e o teclado passam a agir dentro dela',
-    )
+    throw new Error(t('screen.noDesktop'))
   }
 
   async miniatura(agente: string, largura = 480) {
@@ -211,13 +210,14 @@ export class Telas {
     const p = spawnSync(['import', '-display', `:${d.display}`, '-window', 'root', 'png:-'], {
       env: this.env(d, agente),
     })
-    if (p.exitCode !== 0) throw new Error(`não deu para ver a tela: ${p.stderr.toString().slice(0, 200)}`)
+    if (p.exitCode !== 0) throw new Error(t('screen.failed', { detalhe: p.stderr.toString().slice(0, 200) }))
     return { png: Buffer.from(p.stdout).toString('base64'), largura: LARGURA, altura: ALTURA }
   }
 
   private xdo(d: Desktop, agente: string, args: string[]) {
     const p = spawnSync(['xdotool', ...args], { env: this.env(d, agente) })
-    if (p.exitCode !== 0) throw new Error(p.stderr.toString().slice(0, 200) || 'xdotool falhou')
+    if (p.exitCode !== 0)
+      throw new Error(p.stderr.toString().slice(0, 200) || t('command.failed', { cmd: 'xdotool' }))
   }
 
   async mouse(agente: string, o: MouseNaPagina) {
@@ -247,7 +247,7 @@ export class Telas {
         String(Math.min(30, Math.max(1, o.quantidade ?? 5))),
         botao,
       ])
-    } else throw new Error(`ação de mouse desconhecida: ${o.acao}`)
+    } else throw new Error(t('mouse.unknown', { acao: o.acao }))
     return { ok: true }
   }
 
@@ -267,8 +267,7 @@ export class Telas {
 
   async navegador(agente: string, url: string) {
     const r = recursos()
-    if (!r.navegador)
-      throw new Error('esta máquina não tem navegador (instale o Google Chrome ou o Chromium)')
+    if (!r.navegador) throw new Error(t('browser.none'))
     if (!r.tela) return this.navegadorSemTela(agente, url, r.navegador)
     const d = await this.garante(agente)
     const perfil = join(this.pasta(agente), '.navegador')
@@ -341,8 +340,7 @@ export class Telas {
 
   async pagina(agente: string, a: AcaoPagina) {
     const nav = this.navegadorSemTelaAberto(agente) ?? this.telas.get(agente)?.navegador
-    if (!nav?.aberto)
-      throw new Error('o navegador não está aberto: abra uma página antes com navegador_abrir')
+    if (!nav?.aberto) throw new Error(t('browser.notOpen'))
     return naPagina(nav, a)
   }
 

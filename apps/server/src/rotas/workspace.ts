@@ -25,9 +25,9 @@ export function rotas({
   registraMudancaDaTela,
   exige,
 }: Contexto) {
-  w.get('/previa', async (c) => {
+  w.get('/preview', async (c) => {
     const url = c.req.query('url') ?? ''
-    if (url.length > 2000) throw new ErroPedido(400, 'Endereço longo demais.')
+    if (url.length > 2000) throw new ErroPedido(400, 'Address too long.')
     const previa = await previas.previa(url)
     c.header('cache-control', 'private, max-age=3600')
     return c.json({ previa })
@@ -50,10 +50,10 @@ export function rotas({
       agentes: v.agentes,
       conversas: db.conversasDe(ws.id, p.id),
       aprovacoes: db
-        .aprovacoes(ws.id, 'pendente')
+        .aprovacoes(ws.id, 'pending')
         .filter((a) => v.ve(a.agenteId))
         .map(l.aprovacao),
-      propostas: db.propostas(ws.id, 'aberta').filter((x) => v.ve(x.agenteId)),
+      propostas: db.propostas(ws.id, 'open').filter((x) => v.ve(x.agenteId)),
       habilidades: doEscopo(c, db.habilidades(ws.id), (h) => h.agenteId),
       conexoes: db.conexoes(ws.id),
       integracoes: db.integracoes(ws.id).map((x) => ({ id: x.id, nome: x.nome })),
@@ -86,13 +86,13 @@ export function rotas({
               .max(60)
               .refine(
                 simboloDeWorkspaceValido,
-                'escolha uma forma e uma cor da lista (o Broto é só para pessoas)',
+                'pick a shape and a color from the list (the Broto is for people only)',
               )
               .nullable(),
             logo: z
               .string()
-              .max(200_000, 'a logo precisa ter menos de 150 KB')
-              .regex(/^data:image\/(png|jpeg|webp);base64,/, 'use uma imagem PNG, JPEG ou WebP')
+              .max(200_000, 'the logo must be smaller than 150 KB')
+              .regex(/^data:image\/(png|jpeg|webp);base64,/, 'use a PNG, JPEG or WebP image')
               .nullable(),
             principalId: z.string().nullable(),
             maquinaPadraoId: z.string().nullable(),
@@ -153,7 +153,7 @@ export function rotas({
               } catch {
                 return false
               }
-            }, 'fuso horário inválido'),
+            }, 'invalid time zone'),
           })
           .partial()
           .optional(),
@@ -191,7 +191,9 @@ export function rotas({
         tipo: b.ajustes.limites ? 'workspace.limites' : 'workspace.permissoes',
         atorTipo: 'pessoa',
         atorId: c.get('pessoa').id,
-        resumo: b.ajustes.limites ? 'Mudou os limites de uso por pessoa' : 'Mudou o que todo o time pode',
+        resumo: b.ajustes.limites
+          ? 'Changed the usage limits per person'
+          : 'Changed what the whole team can do',
         dados: {},
       })
     if (b.ajustes?.permissoesTodos) avisa(antes.id, { tipo: 'membros' })
@@ -200,7 +202,7 @@ export function rotas({
     return c.json(ws)
   })
 
-  w.get('/exportar', (c) => {
+  w.get('/export', (c) => {
     exige(c, 'workspace.ajustes')
     const ws = c.get('workspace')
     const conversas = db.conversasDe(ws.id, c.get('pessoa').id)
@@ -225,10 +227,10 @@ export function rotas({
 
   w.delete('/', async (c) => {
     const ws = c.get('workspace')
-    if (c.get('cargo') !== 'dono') throw new ErroPedido(403, 'Só quem é dono apaga o workspace.')
+    if (c.get('cargo') !== 'dono') throw new ErroPedido(403, 'Only an owner can delete the workspace.')
     const b = await corpo(c, z.object({ confirma: z.string() }))
-    if (b.confirma.trim() !== ws.nome) throw new ErroPedido(400, 'Digite o nome do workspace para confirmar.')
-    for (const e of db.execucoes(ws.id, { estados: ['na_fila', 'rodando', 'esperando'], limite: 500 }))
+    if (b.confirma.trim() !== ws.nome) throw new ErroPedido(400, 'Type the workspace name to confirm.')
+    for (const e of db.execucoes(ws.id, { estados: ['queued', 'running', 'waiting'], limite: 500 }))
       motor.para(e.id)
     db.apagaWorkspace(ws.id)
     return c.json({ ok: true })

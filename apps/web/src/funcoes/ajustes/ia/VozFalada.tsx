@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react'
 import { api } from '../../../cliente/api'
 import { fala } from '../../../cliente/fala'
 import { useEstado } from '../../../cliente/store'
+import { idiomaAtual, useT } from '../../../comum/i18n'
 import { useCarrega } from '../../../ganchos/carga'
 import { usePreferenciaDeFala, VELOCIDADES } from '../../../ganchos/preferenciaDeFala'
 import { useIntervalo } from '../../../ganchos/tempo'
@@ -14,6 +15,7 @@ import { Icone } from '../../../primitivas/Icone'
 const megas = (bytes: number) => `${Math.round(bytes / 1_000_000)} MB`
 
 export function VozFalada() {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const pode = useEstado((e) => e.painel?.permissoes.includes('chaves.ia')) ?? false
   const [situacao, setSituacao] = useState<SituacaoVoz | null>(null)
@@ -43,7 +45,7 @@ export function VozFalada() {
     setTocando(true)
     try {
       const audio = await fala.audio(ws, {
-        texto: 'Oi! É assim que eu leio as respostas em voz alta.',
+        texto: t('settings.ai.speech.sample'),
         voz: pref.voz,
         velocidade: Number(pref.velocidade),
         rapido: true,
@@ -59,21 +61,21 @@ export function VozFalada() {
 
   return (
     <section className="grupo-apps">
-      <h3>Voz falada</h3>
+      <h3>{t('settings.ai.speech.title')}</h3>
       <p className="discreto pequeno">
-        Os agentes leem as respostas em voz alta na conversa por voz. Roda neste servidor, de graça.{' '}
-        {MODELO_FALA_LOCAL.nome}, {megas(tamanhoDoModeloVoz(MODELO_FALA_LOCAL))}.
+        {t('settings.ai.speech.hint')} {MODELO_FALA_LOCAL.nome},{' '}
+        {megas(tamanhoDoModeloVoz(MODELO_FALA_LOCAL))}.
       </p>
       <div className="pilha">
         {estado.estado === 'pronto' ? (
           <p>
             <Etiqueta papel="pronto" icone="ok">
-              Pronta para falar
+              {t('settings.ai.speech.ready')}
             </Etiqueta>
           </p>
         ) : estado.estado === 'baixando' ? (
           <p className="discreto pequeno" role="status">
-            <span className="girando pequeno" aria-hidden="true" /> Baixando{' '}
+            <span className="girando pequeno" aria-hidden="true" /> {t('settings.ai.speech.downloading')}{' '}
             {estado.total ? Math.floor((estado.feitos / estado.total) * 100) : 0}%
           </p>
         ) : (
@@ -81,37 +83,41 @@ export function VozFalada() {
             {estado.estado === 'erro' && <p className="erro-texto pequeno">{estado.motivo}</p>}
             {pode ? (
               <Botao tipo="principal" pequeno icone="download" onClick={() => tenta(() => fala.baixa(ws))}>
-                {estado.estado === 'erro' ? 'Tentar de novo' : 'Baixar a voz falada'}
+                {estado.estado === 'erro' ? t('settings.ai.speech.retry') : t('settings.ai.speech.download')}
               </Botao>
             ) : (
-              <p className="discreto pequeno">Peça a quem cuida das chaves de IA para baixar a voz falada.</p>
+              <p className="discreto pequeno">{t('settings.ai.speech.askAdmin')}</p>
             )}
           </>
         )}
         {estado.estado === 'pronto' && (
           <>
             <Escolha
-              rotulo="Voz"
+              rotulo={t('settings.ai.speech.voice')}
               valor={String(pref.voz)}
               opcoes={Array.from({ length: VOZES_DA_FALA }, (_, i) => ({
                 valor: String(i),
-                rotulo: `Voz ${i + 1}`,
+                rotulo: t('settings.ai.speech.voiceN', { n: i + 1 }),
               }))}
               muda={(v) => pref.setVoz(Number(v))}
             />
             <Segmentado
-              rotulo="Velocidade"
+              rotulo={t('settings.ai.speech.speed')}
               valor={pref.velocidade}
-              opcoes={VELOCIDADES.map((v) => ({ valor: v, texto: `${v.replace('.', ',')}×` }))}
+              opcoes={VELOCIDADES.map((v) => ({
+                valor: v,
+                texto: `${Number(v).toLocaleString(idiomaAtual())}×`,
+              }))}
               muda={pref.setVelocidade}
             />
             <span className="linha">
               <Botao pequeno disabled={tocando} onClick={ouve}>
-                <Icone nome="som" tamanho={14} /> {tocando ? 'Falando…' : 'Ouvir'}
+                <Icone nome="som" tamanho={14} />{' '}
+                {tocando ? t('settings.ai.speech.speaking') : t('settings.ai.speech.listen')}
               </Botao>
               {pode && (
                 <Botao pequeno tipo="fantasma" onClick={() => tenta(() => fala.apaga(ws))}>
-                  Apagar
+                  {t('settings.ai.speech.delete')}
                 </Botao>
               )}
             </span>

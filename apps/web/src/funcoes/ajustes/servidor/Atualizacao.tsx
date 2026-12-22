@@ -3,6 +3,7 @@ import { useCallback, useState, useSyncExternalStore } from 'react'
 import { api, ErroApi } from '../../../cliente/api'
 import { vai } from '../../../cliente/rota'
 import { useEstado } from '../../../cliente/store'
+import { useT } from '../../../comum/i18n'
 import { useMudancasDoComputador } from '../../../ganchos/ponte'
 import { useIntervalo } from '../../../ganchos/tempo'
 import { Botao, Interruptor, quando } from '../../../primitivas/base'
@@ -80,6 +81,7 @@ export function useAtualizacaoServidor() {
 }
 
 export function ServidorSecao() {
+  const { t } = useT()
   const { estado: e, carregou, procura, aplica, mudaAutomatica } = useAtualizacaoServidor()
   const [ocupado, setOcupado] = useState<'' | 'procura' | 'aplica'>('')
   const [erro, setErro] = useState('')
@@ -95,13 +97,13 @@ export function ServidorSecao() {
       setOcupado('')
     }
   }
-  const topo = <TopoAjustes titulo="Servidor" texto="A versão deste servidor e as atualizações." />
+  const topo = <TopoAjustes titulo={t('settings.server.title')} texto={t('settings.server.intro')} />
   if (!carregou) return topo
   if (!e)
     return (
       <>
         {topo}
-        <p className="discreto">Só quem é dono deste servidor vê e atualiza.</p>
+        <p className="discreto">{t('settings.server.ownerOnly')}</p>
       </>
     )
   const notas = e.nova ? notasCurtas(e.nova.notas) : []
@@ -110,57 +112,57 @@ export function ServidorSecao() {
       {topo}
       <SaudeDoServidor />
       <section className="grupo-ajustes" id="versao-do-servidor">
-        <h3>Versão</h3>
+        <h3>{t('settings.server.version.title')}</h3>
         <div className="lista-ajustes">
           <Linha
             titulo={`broto.chat ${e.atual}`}
-            texto={e.procurouEm ? `${situacao(e)} Procurou ${quando(e.procurouEm)}.` : situacao(e)}
+            texto={
+              e.procurouEm
+                ? t('settings.server.version.checked', {
+                    situacao: situacao(e),
+                    quando: quando(e.procurouEm),
+                  })
+                : situacao(e)
+            }
           >
             <span className="linha">
               {e.nova && e.podeAplicar && !e.atualizandoDesde && (
                 <Botao pequeno tipo="principal" onClick={faz('aplica', aplica)} disabled={!!ocupado}>
                   {ocupado === 'aplica'
-                    ? 'Pedindo…'
+                    ? t('settings.server.version.asking')
                     : e.resultado && !e.resultado.ok
-                      ? 'Tentar de novo'
-                      : 'Atualizar agora'}
+                      ? t('settings.server.version.retry')
+                      : t('settings.server.version.updateNow')}
                 </Botao>
               )}
               {!e.atualizandoDesde && e.modo !== 'nenhum' && (
                 <Botao pequeno onClick={faz('procura', procura)} disabled={!!ocupado}>
-                  {ocupado === 'procura' ? 'Procurando…' : 'Procurar agora'}
+                  {ocupado === 'procura'
+                    ? t('settings.server.version.checking')
+                    : t('settings.server.version.checkNow')}
                 </Botao>
               )}
             </span>
           </Linha>
           {erro && <p className="erro-texto">{erro}</p>}
-          {e.modo === 'nenhum' && (
-            <p className="discreto">
-              Este servidor não foi instalado pelo instalador da VPS nem pelo Docker: atualize do mesmo jeito
-              que instalou.
-            </p>
-          )}
+          {e.modo === 'nenhum' && <p className="discreto">{t('settings.server.version.unknownInstall')}</p>}
           {e.nova && notas.length > 0 && (
             <details className="notas-versao">
-              <summary>O que muda na {e.nova.versao}</summary>
+              <summary>{t('settings.server.version.whatChanges', { versao: e.nova.versao })}</summary>
               <ul>
                 {notas.map((n) => (
                   <li key={n}>{n}</li>
                 ))}
               </ul>
               <a href={e.nova.endereco} target="_blank" rel="noreferrer noopener">
-                Ver tudo no GitHub
+                {t('settings.server.version.seeAll')}
               </a>
             </details>
           )}
           {e.comando && (
             <Linha
-              titulo="Como atualizar"
-              texto={
-                e.modo === 'docker'
-                  ? 'Na pasta do broto.chat, no servidor:'
-                  : 'Rode uma vez no servidor. Depois disso o botão Atualizar passa a funcionar aqui.'
-              }
+              titulo={t('settings.server.howTo.title')}
+              texto={e.modo === 'docker' ? t('settings.server.howTo.docker') : t('settings.server.howTo.vps')}
             >
               <div className="comando-maquina">
                 <code>{e.comando}</code>
@@ -174,18 +176,15 @@ export function ServidorSecao() {
                     })
                   }
                 >
-                  {copiado ? 'Copiado' : 'Copiar'}
+                  {copiado ? t('settings.server.copied') : t('settings.server.copy')}
                 </button>
               </div>
             </Linha>
           )}
           {e.podeAplicar && (
-            <Linha
-              titulo="Atualizar sozinho de madrugada"
-              texto="Entre 4h e 5h no relógio do servidor, só quando nenhum agente está trabalhando. Se a nova não ligar, a anterior volta."
-            >
+            <Linha titulo={t('settings.server.auto.title')} texto={t('settings.server.auto.hint')}>
               <Interruptor
-                rotulo="Atualizar sozinho"
+                rotulo={t('settings.server.auto.label')}
                 ligado={e.automatica}
                 muda={(v) => void mudaAutomatica(v)}
               />

@@ -1,5 +1,13 @@
 import { extname } from 'node:path'
-import { type Agente, dataHoraNoFuso, dataNoFuso, type Id, leEstados, type Tarefa } from '@broto/tipos'
+import {
+  type Agente,
+  dataHoraNoFuso,
+  dataNoFuso,
+  type Id,
+  leEstados,
+  type Tarefa,
+  textoEmIngles,
+} from '@broto/tipos'
 import {
   type Contexto,
   entregaDoArquivo,
@@ -37,25 +45,25 @@ function quadroDe(ctx: Contexto, arquivadas = false) {
 }
 
 const ESTADOS_TAREFA: Record<string, string> = {
-  a_fazer: 'a fazer',
-  fazendo: 'fazendo',
-  revisao: 'revisão',
-  feita: 'feita',
+  todo: 'to do',
+  doing: 'doing',
+  review: 'review',
+  done: 'done',
 }
 
-const ORDEM_ESTADO = ['fazendo', 'revisao', 'a_fazer', 'feita']
+const ORDEM_ESTADO = ['doing', 'review', 'todo', 'done']
 
-const ORDEM_PRIORIDADE = ['alta', 'normal', 'baixa']
+const ORDEM_PRIORIDADE = ['high', 'normal', 'low']
 
 export function linhaDoQuadro(t: Tarefa, dono: string, fuso: string) {
   const feitos = t.plano.filter((i) => i.feito).length
   return [
     `#${t.numero} [${ESTADOS_TAREFA[t.estado] ?? t.estado}] ${t.titulo.slice(0, 120)}`,
-    `dono: ${dono}`,
-    ...(t.prioridade !== 'normal' ? [`prioridade ${t.prioridade}`] : []),
-    ...(t.prazo ? [`prazo ${dataNoFuso(t.prazo, fuso)}`] : []),
-    ...(t.plano.length ? [`plano ${feitos}/${t.plano.length}`] : []),
-    ...(t.arquivada ? ['arquivada'] : []),
+    `owner: ${dono}`,
+    ...(t.prioridade !== 'normal' ? [`priority ${t.prioridade}`] : []),
+    ...(t.prazo ? [`due ${dataNoFuso(t.prazo, fuso)}`] : []),
+    ...(t.plano.length ? [`plan ${feitos}/${t.plano.length}`] : []),
+    ...(t.arquivada ? ['archived'] : []),
   ].join(' · ')
 }
 
@@ -68,13 +76,13 @@ export const ferramentas: Ferramenta[] = [
     nome: 'criar_tarefa',
     grupo: 'tarefas',
     nivel: 'escrever',
-    descricao: 'Cria uma tarefa no quadro do time, opcionalmente para um agente pelo nome.',
+    descricao: 'Creates a task on the team board, optionally for an agent by name.',
     parametros: obj(
-      { titulo: str('título curto'), descricao: str('detalhes'), agente: str('nome do agente, opcional') },
+      { titulo: str('short title'), descricao: str('details'), agente: str('agent name, optional') },
       ['titulo'],
     ),
     risco: () => 'baixo',
-    titulo: (a) => `Criar tarefa "${texto(a.titulo).slice(0, 60)}"`,
+    titulo: (a) => `Create task "${texto(a.titulo).slice(0, 60)}"`,
     async executa(ctx, a) {
       const alvo = a.agente ? ctx.db.agentePorNome(ctx.agente.workspaceId, texto(a.agente)) : null
       const t = ctx.db.criaTarefa({
@@ -85,30 +93,30 @@ export const ferramentas: Ferramenta[] = [
         conversaId: ctx.execucao.conversaId,
       })
       ctx.avisa({ tipo: 'tarefa', tarefa: t })
-      return `Tarefa #${t.numero} criada${alvo ? ` para ${alvo.nome}` : ''}.`
+      return `Task #${t.numero} created${alvo ? ` for ${alvo.nome}` : ''}.`
     },
   },
   {
     nome: 'comentar_tarefa',
     grupo: 'tarefas',
     nivel: 'escrever',
-    descricao: 'Deixa um comentário numa tarefa do quadro (pelo número), para quem acompanha.',
-    parametros: obj(
-      { numero: { type: 'number', description: 'número da tarefa' }, texto: str('o comentário') },
-      ['numero', 'texto'],
-    ),
+    descricao: 'Leaves a comment on a board task (by number), for whoever follows it.',
+    parametros: obj({ numero: { type: 'number', description: 'task number' }, texto: str('the comment') }, [
+      'numero',
+      'texto',
+    ]),
     risco: () => 'baixo',
-    titulo: (a) => `Comentar na tarefa #${Number(a.numero)}`,
+    titulo: (a) => `Comment on task #${Number(a.numero)}`,
     async executa(ctx, a) {
       const t = quadroDe(ctx, true).find((x) => x.numero === Number(a.numero))
-      if (!t) throw new Error(`não há tarefa #${Number(a.numero)} que você possa ver`)
+      if (!t) throw new Error(`there is no task #${Number(a.numero)} that you can see`)
       const x = ctx.db.comentaTarefa(t.id, {
         autorTipo: 'agente',
         autorId: ctx.agente.id,
         texto: texto(a.texto),
       })
       if (x) ctx.avisa({ tipo: 'tarefa', tarefa: x })
-      return `Comentei na tarefa #${t.numero}.`
+      return `Commented on task #${t.numero}.`
     },
   },
   {
@@ -116,24 +124,26 @@ export const ferramentas: Ferramenta[] = [
     grupo: 'tarefas',
     nivel: 'ler',
     descricao:
-      'Lista as tarefas do quadro do time: número, estado, título, dono, prioridade, prazo e plano. Filtre por estado, por dono ou por palavras. ' +
-      'Use antes de dizer quem cuida de quê, de distribuir trabalho ou de começar algo que talvez já tenha dono.',
+      'Lists the tasks on the team board: number, state, title, owner, priority, due date and plan. Filter by state, by owner or by words. ' +
+      'Use it before saying who handles what, before distributing work or before starting something that may already have an owner.',
     parametros: obj({
-      estado: str('a_fazer, fazendo, revisao ou feita; opcional'),
-      dono: str('nome do agente, "eu" ou "ninguém"; opcional'),
-      busca: str('palavras no título ou na descrição; opcional'),
-      arquivadas: { type: 'boolean', description: 'incluir as arquivadas' },
+      estado: str('todo, doing, review or done; optional'),
+      dono: str('agent name, "me" or "nobody"; optional'),
+      busca: str('words in the title or description; optional'),
+      arquivadas: { type: 'boolean', description: 'include archived ones' },
     }),
     risco: () => 'baixo',
-    titulo: () => 'Ver o quadro de tarefas',
+    titulo: () => 'View the task board',
     async executa(ctx, a) {
       const fuso = fusoDe(ctx)
       const nomes = new Map(ctx.db.agentes(ctx.agente.workspaceId).map((x) => [x.id, x.nome]))
-      const estado = texto(a.estado).trim()
-      if (estado && !ESTADOS_TAREFA[estado]) throw new Error('estado é a_fazer, fazendo, revisao ou feita')
+      const estado = textoEmIngles('tasks.state', texto(a.estado).trim())
+      if (estado && !ESTADOS_TAREFA[estado]) throw new Error('estado is todo, doing, review or done')
       const dono = texto(a.dono).trim().toLowerCase()
       const busca = texto(a.busca).trim().toLowerCase()
-      const semDono = ['ninguém', 'ninguem', 'sem dono', 'nenhum'].includes(dono)
+      const semDono = ['nobody', 'none', 'no owner', 'ninguém', 'ninguem', 'sem dono', 'nenhum'].includes(
+        dono,
+      )
       const todas = quadroDe(ctx, a.arquivadas === true)
       const lista = todas
         .filter((t) => !estado || t.estado === estado)
@@ -142,7 +152,7 @@ export const ferramentas: Ferramenta[] = [
             ? true
             : semDono
               ? !t.agenteId
-              : dono === 'eu'
+              : dono === 'me' || dono === 'eu'
                 ? t.agenteId === ctx.agente.id
                 : (nomes.get(t.agenteId ?? '') ?? '').toLowerCase() === dono,
         )
@@ -154,17 +164,15 @@ export const ferramentas: Ferramenta[] = [
             x.numero - y.numero,
         )
       if (!lista.length)
-        return todas.length
-          ? 'Nenhuma tarefa com esse filtro.'
-          : 'O quadro não tem tarefas que você possa ver.'
+        return todas.length ? 'No task with that filter.' : 'The board has no tasks that you can see.'
       const MAX = 60
       const linhas = lista
         .slice(0, MAX)
-        .map((t) => `- ${linhaDoQuadro(t, t.agenteId ? (nomes.get(t.agenteId) ?? '?') : 'ninguém', fuso)}`)
+        .map((t) => `- ${linhaDoQuadro(t, t.agenteId ? (nomes.get(t.agenteId) ?? '?') : 'nobody', fuso)}`)
       return [
-        `${lista.length} tarefa${lista.length === 1 ? '' : 's'}${lista.length > MAX ? ` (mostrando ${MAX}; filtre para ver o resto)` : ''}:`,
+        `${lista.length} task${lista.length === 1 ? '' : 's'}${lista.length > MAX ? ` (showing ${MAX}; filter to see the rest)` : ''}:`,
         ...linhas,
-        'Detalhes de uma tarefa (descrição, plano, diário e comentários): ler_tarefa com o número.',
+        'Details of a task (description, plan, diary and comments): ler_tarefa with the number.',
       ].join('\n')
     },
   },
@@ -173,48 +181,48 @@ export const ferramentas: Ferramenta[] = [
     grupo: 'tarefas',
     nivel: 'ler',
     descricao:
-      'Lê uma tarefa do quadro pelo número: descrição, dono, quem criou, plano, diário, provas e os últimos comentários.',
-    parametros: obj({ numero: { type: 'number', description: 'número da tarefa' } }, ['numero']),
+      'Reads a board task by number: description, owner, who created it, plan, diary, proofs and the latest comments.',
+    parametros: obj({ numero: { type: 'number', description: 'task number' } }, ['numero']),
     risco: () => 'baixo',
-    titulo: (a) => `Ler a tarefa #${Number(a.numero)}`,
+    titulo: (a) => `Read task #${Number(a.numero)}`,
     async executa(ctx, a) {
       const t = quadroDe(ctx, true).find((x) => x.numero === Number(a.numero))
-      if (!t) throw new Error(`não há tarefa #${Number(a.numero)} que você possa ver`)
+      if (!t) throw new Error(`there is no task #${Number(a.numero)} that you can see`)
       const fuso = fusoDe(ctx)
       const quem = (tipo: string, id: Id | null) =>
         (id && (tipo === 'agente' ? ctx.db.agente(id)?.nome : ctx.db.pessoa(id)?.nome)) || '?'
-      const dono = t.agenteId ? quem('agente', t.agenteId) : 'ninguém'
+      const dono = t.agenteId ? quem('agente', t.agenteId) : 'nobody'
       const criou = t.criadaPor
         ? (ctx.db.pessoa(t.criadaPor)?.nome ?? ctx.db.agente(t.criadaPor)?.nome ?? '?')
         : '?'
       return [
         linhaDoQuadro(t, dono, fuso),
-        `Criada por ${criou} em ${dataHoraNoFuso(t.criadoEm, fuso)}; mudou por último em ${dataHoraNoFuso(t.atualizadoEm, fuso)}.`,
-        t.descricao.trim() ? `Descrição:\n${t.descricao.trim().slice(0, 3000)}` : 'Sem descrição.',
+        `Created by ${criou} on ${dataHoraNoFuso(t.criadoEm, fuso)}; last changed on ${dataHoraNoFuso(t.atualizadoEm, fuso)}.`,
+        t.descricao.trim() ? `Description:\n${t.descricao.trim().slice(0, 3000)}` : 'No description.',
         t.plano.length
-          ? `Plano:\n${t.plano.map((i) => `- [${i.feito ? 'x' : ' '}] ${i.texto}${i.verificacao ? ` (conferido: ${i.verificacao.slice(0, 160)})` : ''}`).join('\n')}`
+          ? `Plan:\n${t.plano.map((i) => `- [${i.feito ? 'x' : ' '}] ${i.texto}${i.verificacao ? ` (checked: ${i.verificacao.slice(0, 160)})` : ''}`).join('\n')}`
           : '',
         t.progresso.length
-          ? `Diário (os últimos):\n${t.progresso
+          ? `Diary (the latest):\n${t.progresso
               .slice(-5)
               .map((p) => `- ${dataHoraNoFuso(p.em, fuso)}: ${p.texto.slice(0, 400)}`)
               .join('\n')}`
           : '',
         t.provas.length
-          ? `Provas: ${t.provas
+          ? `Proofs: ${t.provas
               .map((p) => p.titulo)
               .join('; ')
               .slice(0, 600)}`
           : '',
         t.comentarios.length
-          ? `Comentários (os últimos):\n${t.comentarios
+          ? `Comments (the latest):\n${t.comentarios
               .slice(-10)
               .map(
                 (c) =>
                   `- ${dataHoraNoFuso(c.em, fuso)}, ${quem(c.autorTipo, c.autorId)}: ${c.texto.slice(0, 500)}`,
               )
               .join('\n')}`
-          : 'Sem comentários.',
+          : 'No comments.',
       ]
         .filter(Boolean)
         .join('\n\n')
@@ -226,69 +234,71 @@ export const ferramentas: Ferramenta[] = [
     nivel: 'escrever',
     categoria: 'tarefas',
     descricao:
-      'Muda uma tarefa do quadro pelo número: o estado (a_fazer, fazendo, revisao, feita), o dono (nome do agente, ou "ninguém"), a prioridade (baixa, normal, alta) ' +
-      'ou arquiva (tira do quadro; nada se apaga). Diga o motivo: ele vira comentário na tarefa. Não começa o trabalho de ninguém: para isso, chame o dono.',
+      'Changes a board task by number: the state (todo, doing, review, done), the owner (agent name, or "nobody"), the priority (low, normal, high) ' +
+      "or archives it (takes it off the board; nothing is deleted). Give the reason: it becomes a comment on the task. It does not start anyone's work: for that, call the owner.",
     parametros: obj(
       {
-        numero: { type: 'number', description: 'número da tarefa' },
-        estado: str('a_fazer, fazendo, revisao ou feita; opcional'),
-        dono: str('nome do agente, ou "ninguém"; opcional'),
-        prioridade: str('baixa, normal ou alta; opcional'),
-        arquivar: { type: 'boolean', description: 'tirar do quadro (fica nas arquivadas)' },
-        motivo: str('por que muda, em uma frase'),
+        numero: { type: 'number', description: 'task number' },
+        estado: str('todo, doing, review or done; optional'),
+        dono: str('agent name, or "nobody"; optional'),
+        prioridade: str('low, normal or high; optional'),
+        arquivar: { type: 'boolean', description: 'take it off the board (it stays in the archived ones)' },
+        motivo: str('why it changes, in one sentence'),
       },
       ['numero', 'motivo'],
     ),
     risco: () => 'baixo',
-    titulo: (a) => `Mudar a tarefa #${Number(a.numero)}`,
+    titulo: (a) => `Change task #${Number(a.numero)}`,
     async executa(ctx, a) {
       const t = quadroDe(ctx, true).find((x) => x.numero === Number(a.numero))
-      if (!t) throw new Error(`não há tarefa #${Number(a.numero)} que você possa ver`)
+      if (!t) throw new Error(`there is no task #${Number(a.numero)} that you can see`)
       const motivo = texto(a.motivo).trim()
-      if (!motivo) throw new Error('diga o motivo da mudança')
+      if (!motivo) throw new Error('say the reason for the change')
       const muda: Partial<Pick<Tarefa, 'estado' | 'agenteId' | 'prioridade' | 'arquivada'>> = {}
       const feito: string[] = []
-      const estado = texto(a.estado).trim()
+      const estado = textoEmIngles('tasks.state', texto(a.estado).trim())
       if (estado) {
-        if (!ESTADOS_TAREFA[estado]) throw new Error('estado é a_fazer, fazendo, revisao ou feita')
+        if (!ESTADOS_TAREFA[estado]) throw new Error('estado is todo, doing, review or done')
         if (estado !== t.estado) {
           muda.estado = estado as Tarefa['estado']
-          feito.push(`estado: ${ESTADOS_TAREFA[t.estado]} → ${ESTADOS_TAREFA[estado]}`)
+          feito.push(`state: ${ESTADOS_TAREFA[t.estado]} → ${ESTADOS_TAREFA[estado]}`)
         }
       }
       const dono = texto(a.dono).trim()
       if (dono) {
-        const ninguem = ['ninguém', 'ninguem', 'sem dono', 'nenhum'].includes(dono.toLowerCase())
+        const ninguem = ['nobody', 'none', 'no owner', 'ninguém', 'ninguem', 'sem dono', 'nenhum'].includes(
+          dono.toLowerCase(),
+        )
         const alvo = ninguem ? null : ctx.db.agentePorNome(ctx.agente.workspaceId, dono)
-        if (!ninguem && (!alvo || alvo.arquivado)) throw new Error(`não há agente chamado ${dono}`)
+        if (!ninguem && (!alvo || alvo.arquivado)) throw new Error(`there is no agent called ${dono}`)
         const novo = alvo?.id ?? null
         if (novo !== t.agenteId) {
           muda.agenteId = novo
-          const antes = t.agenteId ? (ctx.db.agente(t.agenteId)?.nome ?? '?') : 'ninguém'
-          feito.push(`dono: ${antes} → ${alvo?.nome ?? 'ninguém'}`)
+          const antes = t.agenteId ? (ctx.db.agente(t.agenteId)?.nome ?? '?') : 'nobody'
+          feito.push(`owner: ${antes} → ${alvo?.nome ?? 'nobody'}`)
         }
       }
-      const prioridade = texto(a.prioridade).trim()
+      const prioridade = textoEmIngles('tasks.priority', texto(a.prioridade).trim())
       if (prioridade) {
-        if (!ORDEM_PRIORIDADE.includes(prioridade)) throw new Error('prioridade é baixa, normal ou alta')
+        if (!ORDEM_PRIORIDADE.includes(prioridade)) throw new Error('prioridade is low, normal or high')
         if (prioridade !== t.prioridade) {
           muda.prioridade = prioridade as Tarefa['prioridade']
-          feito.push(`prioridade: ${t.prioridade} → ${prioridade}`)
+          feito.push(`priority: ${t.prioridade} → ${prioridade}`)
         }
       }
       if (a.arquivar === true && !t.arquivada) {
         muda.arquivada = true
-        feito.push('arquivada')
+        feito.push('archived')
       }
-      if (!feito.length) return `A tarefa #${t.numero} já estava assim; nada mudou.`
+      if (!feito.length) return `Task #${t.numero} was already like that; nothing changed.`
       ctx.db.atualizaTarefa(t.id, muda)
       const x = ctx.db.comentaTarefa(t.id, {
         autorTipo: 'agente',
         autorId: ctx.agente.id,
-        texto: `${feito.join('; ')}. Motivo: ${motivo.slice(0, 300)}`,
+        texto: `${feito.join('; ')}. Reason: ${motivo.slice(0, 300)}`,
       })
       if (x) ctx.avisa({ tipo: 'tarefa', tarefa: x })
-      return `Tarefa #${t.numero}: ${feito.join('; ')}.`
+      return `Task #${t.numero}: ${feito.join('; ')}.`
     },
   },
   {
@@ -297,28 +307,28 @@ export const ferramentas: Ferramenta[] = [
     nivel: 'escrever',
     categoria: 'tarefas',
     descricao:
-      'Numa tarefa longa, escreve o plano: itens pequenos e verificáveis, na ordem. Fica salvo na tarefa, e a próxima sessão retoma dele. ' +
-      'Um plano já começado não é trocado: use substituir=true só se a pessoa mudou o pedido.',
+      'On a long task, writes the plan: small, verifiable items, in order. It is saved on the task, and the next session resumes from it. ' +
+      'A plan already under way is not replaced: use substituir=true only if the person changed the request.',
     parametros: obj(
       {
-        itens: { type: 'array', items: { type: 'string' }, description: 'os itens, do primeiro ao último' },
-        substituir: { type: 'boolean', description: 'trocar um plano que já existe' },
+        itens: { type: 'array', items: { type: 'string' }, description: 'the items, first to last' },
+        substituir: { type: 'boolean', description: 'replace a plan that already exists' },
         ...TAREFA_PELO_NUMERO,
       },
       ['itens'],
     ),
     risco: () => 'baixo',
-    titulo: (a) => `Planejar ${Array.isArray(a.itens) ? a.itens.length : 0} itens`,
+    titulo: (a) => `Plan ${Array.isArray(a.itens) ? a.itens.length : 0} items`,
     async executa(ctx, a) {
       const t = tarefaDa(ctx, a)
       const itens = (Array.isArray(a.itens) ? a.itens : [])
         .map((x) => texto(x).trim())
         .filter(Boolean)
         .slice(0, 40)
-      if (!itens.length) throw new Error('mande ao menos um item')
+      if (!itens.length) throw new Error('send at least one item')
       if (t.plano.length && a.substituir !== true)
         throw new Error(
-          'esta tarefa já tem plano; siga com marcar_item, ou use substituir=true se o pedido mudou',
+          'this task already has a plan; carry on with marcar_item, or use substituir=true if the request changed',
         )
       const x = ctx.db.atualizaTarefa(t.id, {
         plano: itens.map((texto, i) => ({
@@ -329,7 +339,7 @@ export const ferramentas: Ferramenta[] = [
         })),
       })
       if (x) ctx.avisa({ tipo: 'tarefa', tarefa: x })
-      return `Plano salvo com ${itens.length} itens. Trabalhe num item por vez.`
+      return `Plan saved with ${itens.length} items. Work on one item at a time.`
     },
   },
   {
@@ -338,24 +348,24 @@ export const ferramentas: Ferramenta[] = [
     nivel: 'escrever',
     categoria: 'tarefas',
     descricao:
-      'Marca um item do plano como feito. Só marque depois de conferir que funciona de verdade (rodou, abriu, o teste passou), e diga como conferiu.',
+      'Marks a plan item as done. Only mark it after checking that it really works (ran, opened, the test passed), and say how you checked.',
     parametros: obj(
       {
-        numero: { type: 'number', description: 'número do item no plano' },
-        verificacao: str('como você conferiu que ficou pronto'),
+        numero: { type: 'number', description: 'item number in the plan' },
+        verificacao: str('how you checked it is done'),
         ...TAREFA_PELO_NUMERO,
       },
       ['numero', 'verificacao'],
     ),
     risco: () => 'baixo',
-    titulo: (a) => `Concluir o item ${Number(a.numero)}`,
+    titulo: (a) => `Complete item ${Number(a.numero)}`,
     async executa(ctx, a) {
       const t = tarefaDa(ctx, a)
       const id = String(Number(a.numero))
       const item = t.plano.find((i) => i.id === id)
-      if (!item) throw new Error(`o plano não tem item ${id}`)
+      if (!item) throw new Error(`the plan has no item ${id}`)
       const verificacao = texto(a.verificacao).trim()
-      if (verificacao.length < 8) throw new Error('diga como conferiu que o item ficou pronto')
+      if (verificacao.length < 8) throw new Error('say how you checked that the item is done')
       const plano = t.plano.map((i) =>
         i.id === id ? { ...i, feito: true, verificacao: verificacao.slice(0, 500) } : i,
       )
@@ -363,8 +373,8 @@ export const ferramentas: Ferramenta[] = [
       if (x) ctx.avisa({ tipo: 'tarefa', tarefa: x })
       const falta = plano.filter((i) => !i.feito)
       return falta.length
-        ? `Feito. Próximo: ${falta[0]?.id}. ${falta[0]?.texto}`
-        : 'Feito. Todos os itens do plano estão prontos.'
+        ? `Done. Next: ${falta[0]?.id}. ${falta[0]?.texto}`
+        : 'Done. All the plan items are complete.'
     },
   },
   {
@@ -373,30 +383,30 @@ export const ferramentas: Ferramenta[] = [
     nivel: 'escrever',
     categoria: 'tarefas',
     descricao:
-      'Anexa à tarefa uma prova de que funciona, para a revisão olhar antes do código. Mande uma das três: ' +
-      'caminho de um print ou vídeo da tela rodando (png, jpg, webp, gif, webm, mp4) na sua pasta; ' +
-      'estados, o diagrama do ponto de vista de quem usa, uma transição por linha ("Lista vazia -> Com itens: adicionar"); ' +
-      'ou saida, o resultado de um teste ou comando. Diga em funcao qual função do mapa de funções a prova mostra, se o projeto tiver mapa. ' +
-      'Antes de pôr a tarefa em revisão, anexe ao menos uma prova.',
+      'Attaches to the task a proof that it works, for the review to look at before the code. Send one of three: ' +
+      'caminho of a screenshot or video of the screen running (png, jpg, webp, gif, webm, mp4) in your folder; ' +
+      'estados, the diagram from the user\'s point of view, one transition per line ("Empty list -> With items: add"); ' +
+      'or saida, the result of a test or command. Say in funcao which function of the function map the proof shows, if the project has a map. ' +
+      'Before putting the task in review, attach at least one proof.',
     parametros: obj(
       {
-        titulo: str('o que a prova mostra, curto'),
-        caminho: str('print ou vídeo na sua pasta'),
-        estados: str('transições, uma por linha: origem -> destino: ação'),
-        saida: str('saída de teste ou comando'),
-        funcao: str('id da função no mapa de funções'),
+        titulo: str('what the proof shows, short'),
+        caminho: str('screenshot or video in your folder'),
+        estados: str('transitions, one per line: source -> target: action'),
+        saida: str('test or command output'),
+        funcao: str('id of the function in the function map'),
         ...TAREFA_PELO_NUMERO,
       },
       ['titulo'],
     ),
     risco: () => 'baixo',
-    titulo: (a) => `Anexar a prova ${texto(a.titulo).slice(0, 60)}`,
+    titulo: (a) => `Attach the proof ${texto(a.titulo).slice(0, 60)}`,
     async executa(ctx, a) {
       const titulo = texto(a.titulo).trim().slice(0, 120)
-      if (!titulo) throw new Error('diga o que a prova mostra')
+      if (!titulo) throw new Error('say what the proof shows')
       const funcao = texto(a.funcao).trim().slice(0, 60) || undefined
       const dadas = ['caminho', 'estados', 'saida'].filter((k) => texto(a[k]).trim())
-      if (dadas.length !== 1) throw new Error('mande uma só: caminho, estados ou saida')
+      if (dadas.length !== 1) throw new Error('send only one: caminho, estados or saida')
       tarefaDa(ctx, a)
       let t: ReturnType<typeof guardaProva>
       if (texto(a.caminho).trim()) {
@@ -404,7 +414,9 @@ export const ferramentas: Ferramenta[] = [
         const formato = extname(caminho).slice(1).toLowerCase()
         const video = FORMATOS_DE_VIDEO.has(formato)
         if (!video && !TIPOS_DE_IMAGEM[`.${formato}`])
-          throw new Error('a prova em arquivo é um print (png, jpg, webp, gif) ou um vídeo (webm, mp4, mov)')
+          throw new Error(
+            'a proof in a file is a screenshot (png, jpg, webp, gif) or a video (webm, mp4, mov)',
+          )
         const e = await entregaDoArquivo(ctx, caminho, titulo)
         t = guardaProva(
           ctx,
@@ -419,8 +431,7 @@ export const ferramentas: Ferramenta[] = [
       } else if (texto(a.estados).trim()) {
         const { transicoes, erros } = leEstados(texto(a.estados))
         if (erros.length) throw new Error(erros.slice(0, 3).join('; '))
-        if (transicoes.length < 2)
-          throw new Error('um diagrama de estados precisa de ao menos duas transições')
+        if (transicoes.length < 2) throw new Error('a state diagram needs at least two transitions')
         t = guardaProva(
           ctx,
           {
@@ -446,7 +457,7 @@ export const ferramentas: Ferramenta[] = [
           a,
         )
       }
-      return `Prova anexada à tarefa #${t.numero}: ${titulo}. A tarefa tem ${t.provas.length} prova(s).`
+      return `Proof attached to task #${t.numero}: ${titulo}. The task has ${t.provas.length} proof(s).`
     },
   },
 ]

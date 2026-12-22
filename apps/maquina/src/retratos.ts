@@ -10,6 +10,7 @@ import {
 } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { spawnSync } from 'bun'
+import { t } from './i18n'
 
 export type LimitesRetrato = {
   retratosPorAgente: number
@@ -135,23 +136,23 @@ export class Retratos {
 
   tirar(agente: string, pasta: string): ResultadoRetrato {
     try {
-      if (!this.prepara(agente)) return { ok: false, motivo: 'git indisponível' }
+      if (!this.prepara(agente)) return { ok: false, motivo: t('snapshot.git') }
       const { total, grandes, repos } = this.varre(pasta)
       if (total > this.limites.maxBytesDaPasta) {
-        return { ok: false, motivo: `pasta maior que o teto (${Math.round(total / 1048576)} MB)` }
+        return { ok: false, motivo: t('snapshot.tooBig', { mb: Math.round(total / 1048576) }) }
       }
       const arv = this.gravaArvoreAtual(agente, pasta, [...grandes, ...repos])
-      if (!arv) return { ok: false, motivo: 'não deu para ler a pasta' }
+      if (!arv) return { ok: false, motivo: t('snapshot.readFailed') }
       const c = this.git(agente, pasta, ['commit-tree', arv, '-m', 'retrato'])
-      if (!c.ok) return { ok: false, motivo: 'não deu para gravar o retrato' }
+      if (!c.ok) return { ok: false, motivo: t('snapshot.saveFailed') }
       const id = `${Date.now()}-${Math.random().toString(16).slice(2, 8).padEnd(6, '0')}`
       if (!this.git(agente, pasta, ['update-ref', `refs/retratos/${id}`, c.out.trim()]).ok) {
-        return { ok: false, motivo: 'não deu para gravar o retrato' }
+        return { ok: false, motivo: t('snapshot.saveFailed') }
       }
       this.poda(agente, pasta)
       return { ok: true, id, foraGrandes: grandes }
     } catch (e) {
-      return { ok: false, motivo: e instanceof Error ? e.message : 'erro ao tirar o retrato' }
+      return { ok: false, motivo: e instanceof Error ? e.message : t('snapshot.error') }
     }
   }
 
@@ -210,9 +211,9 @@ export class Retratos {
   }
 
   volta(agente: string, pasta: string, id: string, emExecucao: boolean): ResultadoVolta {
-    if (emExecucao) return { ok: false, erro: 'Há uma execução rodando nesta pasta. Espere ela terminar.' }
+    if (emExecucao) return { ok: false, erro: t('snapshot.running') }
     const itens = this.diff(agente, pasta, id)
-    if (!itens) return { ok: false, erro: 'Esse ponto de volta não existe.' }
+    if (!itens) return { ok: false, erro: t('snapshot.missing') }
     const antes = this.tirar(agente, pasta)
     const base = realpathSync(pasta)
     const restaurados: string[] = []

@@ -16,7 +16,7 @@ let app: ReturnType<typeof criaApp>
 const sessao: Record<string, { cookie: string; ws: string }> = {}
 
 const entra = async (email: string) => {
-  const r = await app.app.request('http://localhost/api/conta/cadastro', {
+  const r = await app.app.request('http://localhost/api/account/signup', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ nome: email.split('@')[0], email, senha: 'senha-bem-longa-1' }),
@@ -72,7 +72,7 @@ test('a conversa e a thread em Markdown; de outro workspace, não', async () => 
     texto: 'Na thread.',
   })
 
-  const r = await app.app.request(`http://localhost/api/w/${ws}/conversas/${conv.id}/exportar`, {
+  const r = await app.app.request(`http://localhost/api/w/${ws}/conversations/${conv.id}/export`, {
     headers: { cookie },
   })
   expect(r.status).toBe(200)
@@ -85,7 +85,7 @@ test('a conversa e a thread em Markdown; de outro workspace, não', async () => 
   expect(md).not.toContain('Na thread.')
 
   const t = await app.app.request(
-    `http://localhost/api/w/${ws}/conversas/${conv.id}/exportar?thread=${raiz.id}`,
+    `http://localhost/api/w/${ws}/conversations/${conv.id}/export?thread=${raiz.id}`,
     {
       headers: { cookie },
     },
@@ -95,7 +95,7 @@ test('a conversa e a thread em Markdown; de outro workspace, não', async () => 
   expect(mdt).toContain('Na thread.')
 
   const outra = sessao['bia@exp.test'] as { cookie: string; ws: string }
-  const fora = await app.app.request(`http://localhost/api/w/${outra.ws}/conversas/${conv.id}/exportar`, {
+  const fora = await app.app.request(`http://localhost/api/w/${outra.ws}/conversations/${conv.id}/export`, {
     headers: { cookie: outra.cookie },
   })
   expect(fora.status).toBe(404)

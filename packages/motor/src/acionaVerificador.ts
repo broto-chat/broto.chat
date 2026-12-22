@@ -5,14 +5,14 @@ import type { Contexto } from './ferramentas/comum'
 
 export const MAX_PEDIDOS_POR_PR = 3
 
-const ATIVOS: ('na_fila' | 'rodando' | 'esperando')[] = ['na_fila', 'rodando', 'esperando']
+const ATIVOS: ('queued' | 'running' | 'waiting')[] = ['queued', 'running', 'waiting']
 
 export function escreveNoGithub(db: Banco, agente: Pick<Agente, 'workspaceId' | 'acessos'>) {
   return db
     .conexoes(agente.workspaceId)
     .some(
       (c) =>
-        c.estado === 'ligada' &&
+        c.estado === 'connected' &&
         appOficial(c) &&
         (c.app === 'github' || c.autenticacao === 'github-app') &&
         agente.acessos[chaveApp(c.id)] === 'escrever',
@@ -59,36 +59,36 @@ export interface PrParaVerificar {
 
 const instrucoes = (pr: PrParaVerificar) =>
   [
-    `Você foi escolhido pelo broto para verificar o PR ${pr.numero} de ${pr.repositorio} (ramo ${pr.ramo || 'do PR'}) como verificador independente. Você não escreveu este código.`,
-    `1. preparar_copia com repositorio https://github.com/${pr.repositorio}, um ramo seu (como verifica/pr-${pr.numero}) e base origin/${pr.ramo || '<ramo do PR>'}.`,
-    '2. Leia o diff inteiro (git diff origin/<principal>...HEAD) antes da descrição do PR e desconfie dela.',
-    '3. Prove o comportamento: rode o teste, abra a tela, e anote o que viu.',
-    `4. verificar_pr com a pasta da cópia, o número ${pr.numero}, o veredito (aprova ou reprova), o motivo, a auditoria do diff e a prova.`,
-    '5. remover_copia no fim. Não mexa no código nem empurre commits: quem verifica só dá o veredito.',
+    `You were chosen by broto to verify PR ${pr.numero} of ${pr.repositorio} (branch ${pr.ramo || 'of the PR'}) as an independent verifier. You did not write this code.`,
+    `1. preparar_copia with repositorio https://github.com/${pr.repositorio}, a branch of your own (such as verifica/pr-${pr.numero}) and base origin/${pr.ramo || '<PR branch>'}.`,
+    '2. Read the whole diff (git diff origin/<main>...HEAD) before the PR description and distrust it.',
+    '3. Prove the behavior: run the test, open the screen, and note what you saw.',
+    `4. verificar_pr with the copy folder, the number ${pr.numero}, the verdict (aprova or reprova), the reason, the diff audit and the proof.`,
+    '5. remover_copia at the end. Do not touch the code or push commits: whoever verifies only gives the verdict.',
   ].join('\n')
 
 const MOTIVO_PARADO: Record<string, string> = {
-  sem_candidato:
-    'ninguém do time pode verificar (falta um agente com terminal e GitHub que não tenha escrito o PR)',
-  esgotado: `já foram ${MAX_PEDIDOS_POR_PR} pedidos de verificação neste PR`,
-  sem_veredito: 'o verificador escolhido terminou sem dar o veredito',
+  no_candidate:
+    'nobody on the team can verify (an agent with terminal and GitHub that did not write the PR is missing)',
+  exhausted: `${MAX_PEDIDOS_POR_PR} verification requests were already made on this PR`,
+  no_verdict: 'the chosen verifier finished without giving a verdict',
 }
 
 function textoDoPedido(db: Banco, p: PedidoVerificacao): string {
-  if (p.estado === 'pedido') {
-    const quem = p.verificadorId ? (db.agente(p.verificadorId)?.nome ?? 'um colega') : 'um colega'
+  if (p.estado === 'requested') {
+    const quem = p.verificadorId ? (db.agente(p.verificadorId)?.nome ?? 'a colleague') : 'a colleague'
     const t = p.tarefaId ? db.tarefa(p.tarefaId) : null
     const andando =
       !!t &&
       db.execucoes(p.workspaceId, { estados: [...ATIVOS], limite: 500 }).some((e) => e.tarefaId === t.id)
     if (andando || !t)
-      return `Já pedi a ${quem} a verificação deste conteúdo${t ? ` (tarefa #${t.numero})` : ''}. Não peça de novo: você volta aqui quando o veredito chegar. Encerre a sua vez.`
+      return `I already asked ${quem} to verify this content${t ? ` (task #${t.numero})` : ''}. Do not ask again: you come back here when the verdict arrives. End your turn.`
     db.marcaPedidoSemVeredito(p.id)
-    return `O broto não pede de novo para o mesmo conteúdo: ${MOTIVO_PARADO.sem_veredito}. Avisei a pessoa na caixa de entrada. Deixe o PR pronto e encerre a sua vez.`
+    return `broto does not ask again for the same content: ${MOTIVO_PARADO.no_verdict}. I notified the person in the inbox. Leave the PR ready and end your turn.`
   }
-  if (p.estado === 'respondido')
-    return 'O veredito pedido para este conteúdo venceu ou deixou de contar, e o broto não pede de novo para o mesmo conteúdo. Deixe o PR pronto e chame a pessoa.'
-  return `Este conteúdo espera a pessoa: ${MOTIVO_PARADO[p.estado] ?? p.estado}. Ela já foi avisada na caixa de entrada. Deixe o PR pronto e encerre a sua vez.`
+  if (p.estado === 'answered')
+    return 'The verdict requested for this content expired or stopped counting, and broto does not ask again for the same content. Leave the PR ready and call the person.'
+  return `This content is waiting for the person: ${MOTIVO_PARADO[p.estado] ?? p.estado}. They were already notified in the inbox. Leave the PR ready and end your turn.`
 }
 
 export function acionaVerificador(ctx: Contexto, pr: PrParaVerificar): string {
@@ -122,16 +122,16 @@ export function acionaVerificador(ctx: Contexto, pr: PrParaVerificar): string {
         ...dados,
       },
     })
-  const parado = (estado: 'sem_candidato' | 'esgotado') => {
+  const parado = (estado: 'no_candidate' | 'exhausted') => {
     const p = db.criaPedidoVerificacao({ ...base, verificadorId: null, estado })
     if (!p)
       return textoDoPedido(db, db.pedidoVerificacao(ws, pr.repositorio, pr.patchId) as PedidoVerificacao)
-    registra(`O PR ${pr.numero} de ${pr.repositorio} ficou sem verificador: ${MOTIVO_PARADO[estado]}`, {
+    registra(`PR ${pr.numero} of ${pr.repositorio} is left without a verifier: ${MOTIVO_PARADO[estado]}`, {
       estado,
     })
     return textoDoPedido(db, p)
   }
-  if (db.pedidosDoPr(ws, pr.repositorio, pr.numero).length >= MAX_PEDIDOS_POR_PR) return parado('esgotado')
+  if (db.pedidosDoPr(ws, pr.repositorio, pr.numero).length >= MAX_PEDIDOS_POR_PR) return parado('exhausted')
   const ativos = db.execucoes(ws, { estados: [...ATIVOS], limite: 500 })
   const escolhido = escolheVerificador({
     agentes: db.agentes(ws),
@@ -140,15 +140,15 @@ export function acionaVerificador(ctx: Contexto, pr: PrParaVerificar): string {
     github: (a) => escreveNoGithub(db, a),
     fila: (id) => ativos.filter((e) => e.agenteId === id).length,
   })
-  if (!escolhido) return parado('sem_candidato')
-  const p = db.criaPedidoVerificacao({ ...base, verificadorId: escolhido.id, estado: 'pedido' })
+  if (!escolhido) return parado('no_candidate')
+  const p = db.criaPedidoVerificacao({ ...base, verificadorId: escolhido.id, estado: 'requested' })
   if (!p) return textoDoPedido(db, db.pedidoVerificacao(ws, pr.repositorio, pr.patchId) as PedidoVerificacao)
   const t = db.criaTarefa({
     workspaceId: ws,
-    titulo: `Verificar o PR ${pr.numero} de ${pr.repositorio}`,
+    titulo: `Verify PR ${pr.numero} of ${pr.repositorio}`,
     descricao: instrucoes(pr),
     agenteId: escolhido.id,
-    estado: 'fazendo',
+    estado: 'doing',
   })
   db.ligaPedidoATarefa(p.id, t.id)
   const x = db.criaExecucao({
@@ -157,16 +157,16 @@ export function acionaVerificador(ctx: Contexto, pr: PrParaVerificar): string {
     tarefaId: t.id,
     pessoaId: base.pessoaId,
     titulo: t.titulo,
-    pedido: `Tarefa #${t.numero}: ${t.titulo}\n\n${instrucoes(pr)}`,
+    pedido: `Task #${t.numero}: ${t.titulo}\n\n${instrucoes(pr)}`,
   })
-  registra(`${escolhido.nome} vai verificar o PR ${pr.numero} de ${pr.repositorio}`, {
-    estado: 'pedido',
+  registra(`${escolhido.nome} will verify PR ${pr.numero} of ${pr.repositorio}`, {
+    estado: 'requested',
     verificadorId: escolhido.id,
     tarefaId: t.id,
   })
   ctx.avisa({ tipo: 'tarefa', tarefa: t })
   ctx.enfileira(x)
-  return `Pedi a ${escolhido.nome}, que não escreveu este código, para verificar o PR (tarefa #${t.numero}). Não peça de novo nem junte por outro caminho: você volta aqui quando o veredito chegar. Encerre a sua vez.`
+  return `I asked ${escolhido.nome}, who did not write this code, to verify the PR (task #${t.numero}). Do not ask again or merge by another path: you come back here when the verdict arrives. End your turn.`
 }
 
 export function voltaAoAutor(
@@ -183,10 +183,10 @@ export function voltaAoAutor(
     conversaId: p.origemConversaId,
     tarefaId: p.origemTarefaId,
     pessoaId: p.pessoaId,
-    titulo: `Veredito do PR ${v.numero}`,
+    titulo: `Verdict on PR ${v.numero}`,
     pedido: v.aprovado
-      ? `${ctx.agente.nome} verificou o PR ${v.numero} de ${v.repositorio} e aprovou: ${v.motivo}. Tente juntar de novo.`
-      : `${ctx.agente.nome} verificou o PR ${v.numero} de ${v.repositorio} e reprovou: ${v.motivo}. Corrija a causa; o conteúdo novo pede outra verificação.`,
+      ? `${ctx.agente.nome} verified PR ${v.numero} of ${v.repositorio} and approved it: ${v.motivo}. Try to merge again.`
+      : `${ctx.agente.nome} verified PR ${v.numero} of ${v.repositorio} and rejected it: ${v.motivo}. Fix the cause; the new content needs another verification.`,
   })
   ctx.enfileira(x)
 }

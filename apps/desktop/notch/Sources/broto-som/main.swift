@@ -1,10 +1,10 @@
-// O som do sistema para as reuniões do app de Mac. Um programa pequeno que o app liga quando uma
-// reunião começa e desliga quando ela termina. Lê do stdin um JSON por linha ("comeca", "para",
-// "encerra") e escreve no stdout o estado da captura e o áudio, PCM de 16 bits a 16 kHz, mono.
-// Não abre rede, não grava arquivo, não guarda nada.
+// The system sound for the Mac app's meetings. A small program the app starts when a
+// meeting begins and stops when it ends. Reads one JSON per line from stdin ("comeca", "para",
+// "encerra") and writes to stdout the capture state and the audio, 16-bit PCM at 16 kHz, mono.
+// Opens no network, writes no file, keeps nothing.
 //
-// `broto-som --permissao` responde a permissão "Gravação de áudio do sistema" e sai.
-// `broto-som --suporta` responde 1 (macOS 14.2 ou mais novo) ou 0 e sai.
+// `broto-som --permissao` answers the "System audio recording" permission and exits.
+// `broto-som --suporta` answers 1 (macOS 14.2 or newer) or 0 and exits.
 
 import Foundation
 import SomPonte
@@ -33,7 +33,7 @@ func roda() -> Never {
   let som = SomDoSistema(manda: manda)
   while let linha = readLine() {
     switch MensagemSom.pedido(linha) {
-    case "comeca": som.comeca()
+    case "comeca": som.comeca(idioma: MensagemSom.idioma(linha))
     case "para": som.para()
     case "encerra":
       som.para()
@@ -42,7 +42,7 @@ func roda() -> Never {
     default: continue
     }
   }
-  // o app fechou o stdin: acabou
+  // the app closed stdin: it is over
   som.para()
   escreve.sync {}
   exit(0)
@@ -51,6 +51,7 @@ func roda() -> Never {
 if #available(macOS 14.2, *) {
   roda()
 }
-manda(MensagemSom.estado("indisponivel", fone: false, motivo: "Precisa do macOS 14.2 ou mais novo."))
+let idiomaDoApp = readLine().map(MensagemSom.idioma) ?? "en"
+manda(MensagemSom.estado("indisponivel", fone: false, motivo: MotivoSom.needsNewerMacOS.texto(idiomaDoApp)))
 escreve.sync {}
 exit(0)

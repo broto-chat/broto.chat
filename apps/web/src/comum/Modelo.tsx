@@ -4,15 +4,16 @@ import { api } from '../cliente/api'
 import { useEstado } from '../cliente/store'
 import { useEvento } from '../ganchos/evento'
 import { Icone } from '../primitivas/Icone'
+import { type Chave, t, useT } from './i18n'
 
-const ESFORCO: [Esforco, string][] = [
-  ['baixo', 'Baixo'],
-  ['medio', 'Médio'],
-  ['alto', 'Alto'],
+const ESFORCO: [Esforco, Chave][] = [
+  ['baixo', 'common.model.low'],
+  ['medio', 'common.model.medium'],
+  ['alto', 'common.model.high'],
 ]
 
 export function nomeDoModelo(provedor: Provedor | string, modelo: string) {
-  if (provedor === 'demo') return 'Demonstração'
+  if (provedor === 'demo') return t('common.model.demo')
   if (provedor === 'claude-code') return 'Claude Code'
   if (provedor === 'codex') return 'Codex'
   const m = modelo.match(/^claude-([a-z]+)-(\d+)-(\d+)/)
@@ -28,6 +29,7 @@ export function nomeDoModelo(provedor: Provedor | string, modelo: string) {
 }
 
 export function ModeloAgente({ agente, cheio }: { agente: Agente; cheio?: boolean }) {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const provedores = useEstado((e) => e.painel?.provedores) ?? []
   const [aberto, setAberto] = useState(false)
@@ -42,7 +44,7 @@ export function ModeloAgente({ agente, cheio }: { agente: Agente; cheio?: boolea
   )
   useEvento('documento', 'keydown', (e) => e.key === 'Escape' && setAberto(false), { ligado: aberto })
   const muda = (d: Partial<Agente>) => api.mudaAgente(ws, agente.id, d).catch(() => {})
-  const esforco = ESFORCO.find(([k]) => k === agente.esforco)?.[1] ?? 'Médio'
+  const esforco = t(ESFORCO.find(([k]) => k === agente.esforco)?.[1] ?? 'common.model.medium')
   return (
     <div className={`menu-ancora modelo-agente ${cheio ? 'cheio' : ''}`} ref={caixa}>
       <button
@@ -50,7 +52,7 @@ export function ModeloAgente({ agente, cheio }: { agente: Agente; cheio?: boolea
         className="pilula-modelo"
         aria-haspopup="menu"
         aria-expanded={aberto}
-        title="Cérebro deste agente"
+        title={t('common.model.brain')}
         onClick={() => setAberto((v) => !v)}
       >
         <Icone nome="ia" tamanho={14} />
@@ -87,9 +89,9 @@ export function ModeloAgente({ agente, cheio }: { agente: Agente; cheio?: boolea
           ))}
           {agente.provedor !== 'demo' && (
             <div className="menu-grupo">
-              <p className="menu-grupo-titulo">Esforço</p>
+              <p className="menu-grupo-titulo">{t('common.model.effort')}</p>
               <div className="segmentos">
-                {ESFORCO.map(([k, t]) => (
+                {ESFORCO.map(([k, chave]) => (
                   <button
                     key={k}
                     type="button"
@@ -97,7 +99,7 @@ export function ModeloAgente({ agente, cheio }: { agente: Agente; cheio?: boolea
                     className={agente.esforco === k ? 'sel' : ''}
                     onClick={() => muda({ esforco: k })}
                   >
-                    {t}
+                    {t(chave)}
                   </button>
                 ))}
               </div>

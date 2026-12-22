@@ -45,12 +45,12 @@ describe('resumo de volta (#292)', () => {
         total: 2,
       }),
     )
-    expect(h).toContain('Enquanto você esteve fora')
-    expect(h).toContain('3 h · 2 novidades')
-    expect(h).toContain('Esperando você')
-    expect(h).toContain('Feito')
-    expect(h).not.toContain('Falhou')
-    expect(h).toContain('aria-label="Dispensar o resumo"')
+    expect(h).toContain('While you were away')
+    expect(h).toContain('3 h · 2 updates')
+    expect(h).toContain('Waiting for you')
+    expect(h).toContain('Done')
+    expect(h).not.toContain('Failed')
+    expect(h).toContain('aria-label="Dismiss the summary"')
     expect(h).toContain('aria-expanded="true"')
   })
 
@@ -61,17 +61,17 @@ describe('resumo de volta (#292)', () => {
     expect(h).toContain('Item 2')
     expect(h).not.toContain('Item 3')
     // Feito recolhido: a contagem enganaria
-    expect(h).toContain('Ver tudo na Caixa')
-    expect(h).not.toContain('Mais 4')
+    expect(h).toContain('See all in the Inbox')
+    expect(h).not.toContain('4 more')
   })
 
   test('link da Caixa conta só o que sobra dos grupos à vista', () => {
     const cinco = (tipo?: Partial<ItemResumo>) => Array.from({ length: 5 }, (_, i) => item(i, tipo))
     const falhou = cinco({ tipo: 'falha' })
-    expect(rotuloCaixa({ esperando: [], falhou, feito: cinco() }, false)).toBe('Ver tudo na Caixa')
-    expect(rotuloCaixa({ esperando: [], falhou, feito: cinco() }, true)).toBe('Mais 4 na Caixa')
-    expect(rotuloCaixa({ esperando: [], falhou, feito: [] }, false)).toBe('Mais 2 na Caixa')
-    expect(rotuloCaixa({ esperando: [], falhou: [], feito: [] }, false)).toBe('Ver tudo na Caixa')
+    expect(rotuloCaixa({ esperando: [], falhou, feito: cinco() }, false)).toBe('See all in the Inbox')
+    expect(rotuloCaixa({ esperando: [], falhou, feito: cinco() }, true)).toBe('4 more in the Inbox')
+    expect(rotuloCaixa({ esperando: [], falhou, feito: [] }, false)).toBe('2 more in the Inbox')
+    expect(rotuloCaixa({ esperando: [], falhou: [], feito: [] }, false)).toBe('See all in the Inbox')
   })
 
   test('com pedido pendente, o resumo ganha com-pedido e cede espaço (#580)', () => {
@@ -90,7 +90,7 @@ describe('resumo de volta (#292)', () => {
   test('tempo fora sem segundos', () => {
     expect(tempoFora(40 * 60_000)).toBe('40 min')
     expect(tempoFora(5 * 3_600_000)).toBe('5 h')
-    expect(tempoFora(3 * 86_400_000)).toBe('3 dias')
+    expect(tempoFora(3 * 86_400_000)).toBe('3 days')
   })
 
   test('aprovação leva ao cartão no Início; conversa leva à conversa', () => {
@@ -147,13 +147,13 @@ describe('resumo de volta (#292)', () => {
     expect(separa(r)).toEqual({ lista: { esperando: [], falhou: [], feito: [] }, aprovacoes: 2 })
     const h = vista(r)
     expect(h).not.toContain('Pedido A')
-    expect(h).toContain('Esperando você')
-    expect(h).toContain('nos pedidos abaixo')
+    expect(h).toContain('Waiting for you')
+    expect(h).toContain('in the requests below')
   })
 
   test('anuncia só a contagem, sem mover o foco', () => {
     const r = resumo({ grupos: { esperando: [item(1), item(2)], falhou: [], feito: [item(3)] }, total: 3 })
-    expect(anuncio(r)).toBe('3 novidades enquanto você esteve fora, 2 esperando você')
+    expect(anuncio(r)).toBe('3 updates while you were away, 2 waiting for you')
     expect(vista(r)).toContain('role="status"')
     expect(vista(r)).not.toContain('autofocus')
   })

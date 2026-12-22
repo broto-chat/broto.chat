@@ -1,9 +1,11 @@
 import { useState } from 'react'
+import { useT } from '../../../comum/i18n'
 import { Botao, Campo } from '../../../primitivas/base'
 import { Linha } from '../../../primitivas/Linha'
 import { comandoDeInstalacao, dominioValido, limpaDominio, type ModoInstalacao } from './instalacao'
 
 export function InstalacaoGuiada() {
+  const { t } = useT()
   const [modo, setModo] = useState<ModoInstalacao>('dominio')
   const [dominio, setDominio] = useState('')
   const [copiado, setCopiado] = useState(false)
@@ -11,10 +13,10 @@ export function InstalacaoGuiada() {
   const errado = modo === 'dominio' && dominio.trim() !== '' && !dominioValido(limpaDominio(dominio))
   return (
     <section className="grupo-ajustes" id="instalar-servidor">
-      <h3>Instalar em um servidor</h3>
+      <h3>{t('settings.server.install.title')}</h3>
       <div className="lista-ajustes">
-        <Linha titulo="Como o time vai entrar" texto="Escolha um. Sem nenhum, só abre por túnel SSH.">
-          <span className="linha" role="radiogroup" aria-label="Como o time vai entrar">
+        <Linha titulo={t('settings.server.install.how')} texto={t('settings.server.install.howHint')}>
+          <span className="linha" role="radiogroup" aria-label={t('settings.server.install.how')}>
             <Botao
               pequeno
               tipo={modo === 'dominio' ? 'principal' : undefined}
@@ -22,7 +24,7 @@ export function InstalacaoGuiada() {
               aria-checked={modo === 'dominio'}
               onClick={() => setModo('dominio')}
             >
-              Domínio
+              {t('settings.server.install.domain')}
             </Botao>
             <Botao
               pequeno
@@ -31,16 +33,16 @@ export function InstalacaoGuiada() {
               aria-checked={modo === 'tailscale'}
               onClick={() => setModo('tailscale')}
             >
-              Tailscale
+              {'Tailscale'}
             </Botao>
           </span>
         </Linha>
         {modo === 'dominio' && (
-          <Campo rotulo="Domínio" dica="Um domínio seu que já aponta para o servidor.">
+          <Campo rotulo={t('settings.server.install.domain')} dica={t('settings.server.install.domainHint')}>
             <input
               value={dominio}
               onChange={(e) => setDominio(e.target.value)}
-              placeholder="broto.suaempresa.com"
+              placeholder={t('settings.server.install.domainPlaceholder')}
               autoComplete="off"
               spellCheck={false}
               aria-invalid={errado || undefined}
@@ -48,13 +50,13 @@ export function InstalacaoGuiada() {
             />
             {errado && (
               <span id="instalacao-erro" role="alert" className="erro-texto">
-                Escreva só o domínio, como broto.suaempresa.com.
+                {t('settings.server.install.domainError')}
               </span>
             )}
           </Campo>
         )}
         {comando && (
-          <Linha titulo="Rode no servidor" texto="No fim, o instalador mostra o endereço.">
+          <Linha titulo={t('settings.server.install.run')} texto={t('settings.server.install.runHint')}>
             <div className="comando-maquina">
               <code>{comando}</code>
               <button
@@ -67,7 +69,7 @@ export function InstalacaoGuiada() {
                   })
                 }
               >
-                {copiado ? 'Copiado' : 'Copiar'}
+                {copiado ? t('settings.server.copied') : t('settings.server.copy')}
               </button>
             </div>
           </Linha>

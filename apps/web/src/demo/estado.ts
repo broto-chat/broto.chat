@@ -63,9 +63,9 @@ export class ErroPedido extends Error {
 
 export function codigoDemo(codigo: unknown) {
   const c = String(codigo ?? '').replace(/\s/g, '')
-  if (!c) throw new ErroPedido(401, 'Digite o código do seu app autenticador.', { precisaCodigo: true })
+  if (!c) throw new ErroPedido(401, 'Enter the code from your authenticator app.', { precisaCodigo: true })
   if (!/^\d{6}$/.test(c))
-    throw new ErroPedido(401, 'Esse código não confere. Use o mais recente.', { precisaCodigo: true })
+    throw new ErroPedido(401, 'That code does not match. Use the most recent one.', { precisaCodigo: true })
 }
 
 export interface PessoaD {
@@ -135,8 +135,8 @@ export const convites: Convite[] = []
 export const sessoesDemo: Sessao[] = [
   {
     id: 's-este',
-    tipo: 'navegador',
-    nome: 'Este navegador',
+    tipo: 'browser',
+    nome: 'This browser',
     criadoEm: agora() - 3 * DIA,
     usadoEm: agora(),
     expiraEm: agora() + 27 * DIA,
@@ -144,8 +144,8 @@ export const sessoesDemo: Sessao[] = [
   },
   {
     id: 's-celular',
-    tipo: 'navegador',
-    nome: 'Safari no iOS',
+    tipo: 'browser',
+    nome: 'Safari on iOS',
     criadoEm: agora() - 9 * DIA,
     usadoEm: agora() - 20 * HORA,
     expiraEm: agora() + 21 * DIA,
@@ -155,7 +155,7 @@ export const sessoesDemo: Sessao[] = [
 
 export const ws: Workspace = {
   id: 'broto',
-  nome: 'Time Broto',
+  nome: 'Broto Team',
   criadoEm: agora() - 40 * DIA,
   ajustes: { ...AJUSTES_PADRAO },
 }
@@ -168,18 +168,18 @@ export const cargosTime: CargoTime[] = [
   {
     id: 'ct-lider',
     workspaceId: 'broto',
-    nome: 'Líder de área',
+    nome: 'Area lead',
     cor: 'violet',
-    descricao: 'Organiza a equipe e aprova o trabalho dos agentes da área',
+    descricao: "Organizes the team and approves the work of the area's agents",
     permissoes: ['equipe.organizar', 'agentes.aprovar', 'custos.ver'],
     criadoEm: agora() - 20 * DIA,
   },
   {
     id: 'ct-vendas',
     workspaceId: 'broto',
-    nome: 'Vendas',
+    nome: 'Sales',
     cor: 'orange',
-    descricao: 'Fala com os agentes de vendas e conecta o CRM',
+    descricao: 'Talks to the sales agents and connects the CRM',
     permissoes: ['apps.conectar'],
     criadoEm: agora() - 8 * DIA,
   },
@@ -226,7 +226,7 @@ export const contaDemo = (o: Partial<ContaIa> & Pick<ContaIa, 'id' | 'provedor' 
   email: '',
   plano: '',
   ordem: 0,
-  estado: 'ativa',
+  estado: 'active',
   limiteAte: null,
   ultimos4: '',
   criadoPor: null,
@@ -240,7 +240,7 @@ export const contasIa: ContaIa[] = [
   contaDemo({
     id: 'ci-1',
     provedor: 'claude-code',
-    apelido: 'Claude do trabalho',
+    apelido: 'Work Claude',
     email: 'enrick@broto.chat',
     plano: 'max',
     ordem: 0,
@@ -248,14 +248,14 @@ export const contasIa: ContaIa[] = [
   contaDemo({
     id: 'ci-2',
     provedor: 'claude-code',
-    apelido: 'Claude pessoal',
+    apelido: 'Personal Claude',
     email: 'enrick@gmail.com',
     plano: 'pro',
     ordem: 1,
-    estado: 'limite',
+    estado: 'limit',
     limiteAte: Date.now() + 2 * 3_600_000,
   }),
-  contaDemo({ id: 'ci-3', provedor: 'anthropic', apelido: 'API do time', ordem: 2 }),
+  contaDemo({ id: 'ci-3', provedor: 'anthropic', apelido: 'Team API', ordem: 2 }),
 ]
 
 export const conexoes: Conexao[] = []
@@ -270,11 +270,28 @@ export const verificacoesDeExemplo = [
       ok: i % 6 !== 2,
       portoesFalhos: i % 6 === 2 ? ['testes'] : [],
       regras: 0,
+      regrasNoContrato: 23 - Math.floor(i / 6),
+    },
+  })),
+  ...Array.from({ length: 6 }, (_, i) => ({
+    criadoEm: agora() - (i + 1) * 4 * DIA,
+    dados: {
+      repositorio: 'time-broto/site',
+      ok: true,
+      portoesFalhos: [],
+      regras: 0,
+      regrasNoContrato: 20 - i,
     },
   })),
   ...Array.from({ length: 7 }, (_, i) => ({
     criadoEm: agora() - (i + 1) * 9 * HORA,
-    dados: { repositorio: 'time-broto/app', ok: i % 3 !== 0, portoesFalhos: [], regras: i % 3 === 0 ? 1 : 0 },
+    dados: {
+      repositorio: 'time-broto/app',
+      ok: i % 3 !== 0,
+      portoesFalhos: [],
+      regras: i % 3 === 0 ? 1 : 0,
+      regrasNoContrato: 4,
+    },
   })),
 ]
 
@@ -295,12 +312,12 @@ export const vereditosDeExemplo: VereditoPr[] = [
     id: 'vd-1',
     repositorio: 'time-broto/site',
     numero: 214,
-    ramo: 'feat/precos-anuais',
+    ramo: 'feat/annual-pricing',
     patchId: 'pt-214',
     verificadorId: 'ag-bia',
     verificador: 'Bia',
     aprovado: true,
-    motivo: 'O diff faz o que a descrição diz e os testes da página de preços passaram na cópia.',
+    motivo: 'The diff does what the description says and the pricing page tests passed on the copy.',
     em: agora() - 2 * HORA,
     valeAte: agora() + 4 * HORA,
   },
@@ -309,12 +326,12 @@ export const vereditosDeExemplo: VereditoPr[] = [
     id: 'vd-2',
     repositorio: 'time-broto/site',
     numero: 209,
-    ramo: 'fix/rodape',
+    ramo: 'fix/footer',
     patchId: 'pt-209',
     verificadorId: 'ag-max',
     verificador: 'Max',
     aprovado: false,
-    motivo: 'Muda o cabeçalho também, e a descrição não diz. O teste do menu falha no celular.',
+    motivo: 'It changes the header too, and the description does not say so. The menu test fails on mobile.',
     em: agora() - 5 * HORA,
     valeAte: agora() + HORA,
   },
@@ -328,7 +345,7 @@ export const vereditosDeExemplo: VereditoPr[] = [
     verificadorId: 'ag-bia',
     verificador: 'Bia',
     aprovado: true,
-    motivo: 'Aprovado; o autor não juntou a tempo.',
+    motivo: 'Approved; the author did not merge in time.',
     em: agora() - 30 * HORA,
     valeAte: agora() - 24 * HORA,
   },
@@ -340,11 +357,11 @@ export const pedidosDeExemplo: PedidoVerificacao[] = [
     id: 'pv-1',
     repositorio: 'time-broto/site',
     numero: 216,
-    ramo: 'feat/busca',
+    ramo: 'feat/search',
     patchId: 'pt-216',
     autorId: 'ag-teo',
     verificadorId: 'ag-bia',
-    estado: 'pedido',
+    estado: 'requested',
     criadoEm: agora() - 20 * 60_000,
     atualizadoEm: agora() - 20 * 60_000,
   },
@@ -353,11 +370,11 @@ export const pedidosDeExemplo: PedidoVerificacao[] = [
     id: 'pv-2',
     repositorio: 'time-broto/app',
     numero: 88,
-    ramo: 'feat/notificacoes',
+    ramo: 'feat/notifications',
     patchId: 'pt-88',
     autorId: 'ag-rui',
     verificadorId: null,
-    estado: 'sem_candidato',
+    estado: 'no_candidate',
     criadoEm: agora() - 3 * HORA,
     atualizadoEm: agora() - 3 * HORA,
   },
@@ -375,14 +392,14 @@ const autor = (agenteId: string, repositorio: string, ramo: string, papel: Papel
 })
 
 export const autoriaDeExemplo: AutoriaPr[] = [
-  autor('ag-teo', 'time-broto/site', 'feat/precos-anuais', 'criou_ramo'),
-  autor('ag-teo', 'time-broto/site', 'feat/precos-anuais', 'abriu_pr'),
-  autor('ag-ana', 'time-broto/site', 'fix/rodape', 'criou_ramo'),
-  autor('ag-ana', 'time-broto/site', 'fix/rodape', 'conferiu'),
-  autor('ag-teo', 'time-broto/site', 'feat/blog', 'criou_ramo'),
-  autor('ag-teo', 'time-broto/site', 'feat/busca', 'criou_ramo'),
-  autor('ag-teo', 'time-broto/site', 'feat/busca', 'pediu_juntar'),
-  autor('ag-rui', 'time-broto/app', 'feat/notificacoes', 'criou_ramo'),
+  autor('ag-teo', 'time-broto/site', 'feat/annual-pricing', 'created_branch'),
+  autor('ag-teo', 'time-broto/site', 'feat/annual-pricing', 'opened_pr'),
+  autor('ag-ana', 'time-broto/site', 'fix/footer', 'created_branch'),
+  autor('ag-ana', 'time-broto/site', 'fix/footer', 'checked'),
+  autor('ag-teo', 'time-broto/site', 'feat/blog', 'created_branch'),
+  autor('ag-teo', 'time-broto/site', 'feat/search', 'created_branch'),
+  autor('ag-teo', 'time-broto/site', 'feat/search', 'asked_to_merge'),
+  autor('ag-rui', 'time-broto/app', 'feat/notifications', 'created_branch'),
 ]
 
 export const f = (nome: string, titulo: string, soLeitura: boolean, destrutiva = false): FerramentaApp => ({
@@ -397,49 +414,49 @@ export const f = (nome: string, titulo: string, soLeitura: boolean, destrutiva =
 
 export const FERRAMENTAS_DEMO: Record<string, FerramentaApp[]> = {
   github: [
-    f('search_issues', 'Buscar issues', true),
-    f('get_pull_request', 'Ler pull request', true),
-    f('list_commits', 'Listar commits', true),
-    f('create_issue', 'Criar issue', false),
-    f('add_issue_comment', 'Comentar na issue', false),
-    f('merge_pull_request', 'Fazer merge do pull request', false, true),
+    f('search_issues', 'Search issues', true),
+    f('get_pull_request', 'Read pull request', true),
+    f('list_commits', 'List commits', true),
+    f('create_issue', 'Create issue', false),
+    f('add_issue_comment', 'Comment on the issue', false),
+    f('merge_pull_request', 'Merge the pull request', false, true),
   ],
   slack: [
-    f('slack_search_public', 'Buscar mensagens', true),
-    f('slack_read_channel', 'Ler canal', true),
-    f('slack_read_thread', 'Ler thread', true),
-    f('slack_send_message', 'Mandar mensagem', false),
-    f('slack_add_reaction', 'Reagir', false),
+    f('slack_search_public', 'Search messages', true),
+    f('slack_read_channel', 'Read channel', true),
+    f('slack_read_thread', 'Read thread', true),
+    f('slack_send_message', 'Send message', false),
+    f('slack_add_reaction', 'React', false),
   ],
   notion: [
-    f('notion-search', 'Buscar no Notion', true),
-    f('notion-fetch', 'Ler página', true),
-    f('notion-create-pages', 'Criar página', false),
-    f('notion-update-page', 'Editar página', false),
+    f('notion-search', 'Search Notion', true),
+    f('notion-fetch', 'Read page', true),
+    f('notion-create-pages', 'Create page', false),
+    f('notion-update-page', 'Edit page', false),
   ],
-  linear: [f('list_issues', 'Listar issues', true), f('create_issue', 'Criar issue', false)],
+  linear: [f('list_issues', 'List issues', true), f('create_issue', 'Create issue', false)],
   atlassian: [
-    f('searchJiraIssuesUsingJql', 'Buscar no Jira', true),
-    f('createJiraIssue', 'Criar issue', false),
+    f('searchJiraIssuesUsingJql', 'Search Jira', true),
+    f('createJiraIssue', 'Create issue', false),
   ],
-  asana: [f('asana_search_tasks', 'Buscar tarefas', true), f('asana_create_task', 'Criar tarefa', false)],
-  sentry: [f('search_issues', 'Buscar erros', true), f('get_issue_details', 'Ler erro', true)],
+  asana: [f('asana_search_tasks', 'Search tasks', true), f('asana_create_task', 'Create task', false)],
+  sentry: [f('search_issues', 'Search errors', true), f('get_issue_details', 'Read error', true)],
   context7: [
-    f('resolve-library-id', 'Achar biblioteca', true),
-    f('get-library-docs', 'Ler documentação', true),
+    f('resolve-library-id', 'Find library', true),
+    f('get-library-docs', 'Read documentation', true),
   ],
   playwright: [
-    f('browser_navigate', 'Abrir página', false),
-    f('browser_snapshot', 'Ler a página', true),
-    f('browser_click', 'Clicar', false),
-    f('browser_type', 'Digitar', false),
+    f('browser_navigate', 'Open page', false),
+    f('browser_snapshot', 'Read the page', true),
+    f('browser_click', 'Click', false),
+    f('browser_type', 'Type', false),
   ],
   arquivos: [
-    f('list_directory', 'Listar pasta', true),
-    f('read_text_file', 'Ler arquivo', true),
-    f('write_file', 'Escrever arquivo', false),
+    f('list_directory', 'List folder', true),
+    f('read_text_file', 'Read file', true),
+    f('write_file', 'Write file', false),
   ],
-  mcp: [f('consultar', 'Consultar', true), f('registrar', 'Registrar', false)],
+  mcp: [f('consultar', 'Query', true), f('registrar', 'Log', false)],
 }
 
 export const ouvintes = new Set<(a: Aviso) => void>()

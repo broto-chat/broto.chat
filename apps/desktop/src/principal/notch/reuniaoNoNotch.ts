@@ -9,6 +9,7 @@ import {
   type ReuniaoNotch,
   type SaidaNotch,
 } from '@broto/tipos'
+import { localeAtual, tr } from '../i18n'
 
 export type AcaoNaPagina =
   | { tipo: 'gravar'; eventoId?: string; titulo?: string }
@@ -77,7 +78,8 @@ const curto = (t: string, max: number) => {
   return s.length > max ? `${s.slice(0, max - 1)}…` : s
 }
 
-const hora = (t: number) => new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+const hora = (t: number) =>
+  new Date(t).toLocaleTimeString(localeAtual(), { hour: '2-digit', minute: '2-digit' })
 
 export class ReuniaoNoNotch {
   private convite: { c: ConviteNotch; evento: EventoAgenda | null } | null = null
@@ -118,7 +120,7 @@ export class ReuniaoNoNotch {
     const r = e.reuniao
       ? {
           ...e.reuniao,
-          titulo: curto(e.reuniao.titulo, LIMITES_NOTCH.nome) || 'Reunião',
+          titulo: curto(e.reuniao.titulo, LIMITES_NOTCH.nome) || tr('meeting.title'),
           falas: e.reuniao.falas
             .slice(-LIMITES_NOTCH.falasReuniao)
             .map((f) => ({ eu: f.eu, texto: curto(f.texto, LIMITES_NOTCH.texto) }))
@@ -127,7 +129,7 @@ export class ReuniaoNoNotch {
       : null
     const m: EntradaNotch = { v: 1, tipo: 'reuniao', reuniao: r }
     if (!leEntradaNotch(escreveNotch(m).trim()).ok) {
-      this.d.registra('Notch: o estado da reunião veio fora do formato, ignorado')
+      this.d.registra(tr('notch.log.meetingFormat'))
       return
     }
     this.microfoneDaPagina = e.microfone
@@ -163,14 +165,15 @@ export class ReuniaoNoNotch {
     for (const [k, ev] of this.eventos) if (ev.fim < this.agora() - EVENTO_PERTO_MS) this.eventos.delete(k)
     if (this.gravando || this.dispensados.has(`${e.id}:${e.inicio}`)) return
     const id = ID.test(e.id) ? e.id : `evt-${Math.abs(hash(e.id))}`
-    const pessoas = e.participantes.length > 1 ? ` · ${e.participantes.length} pessoas` : ''
+    const pessoas =
+      e.participantes.length > 1 ? ` · ${tr('meeting.people', { n: e.participantes.length })}` : ''
     this.poeConvite(
       {
         id,
         motivo: 'agenda',
-        titulo: curto(e.titulo, LIMITES_NOTCH.nome) || 'Reunião',
+        titulo: curto(e.titulo, LIMITES_NOTCH.nome) || tr('meeting.title'),
         detalhe: curto(
-          `${e.inicio > this.agora() ? `começa às ${hora(e.inicio)}` : 'começou'}${pessoas}`,
+          `${e.inicio > this.agora() ? tr('meeting.startsAt', { hora: hora(e.inicio) }) : tr('meeting.started')}${pessoas}`,
           LIMITES_NOTCH.nome,
         ),
         link: Boolean(e.link),
@@ -185,8 +188,7 @@ export class ReuniaoNoNotch {
       case 'gravar': {
         if (this.gravando) return
         const c = this.convite
-        if (m.id !== null && c?.c.id !== m.id)
-          return this.d.registra('Notch: gravar um convite que não está no notch, ignorado')
+        if (m.id !== null && c?.c.id !== m.id) return this.d.registra(tr('notch.log.inviteNotInNotch'))
         const evento = m.id !== null ? (c?.evento ?? null) : null
         this.tiraConvite()
         if (m.entrar && evento?.link) this.d.abreLink(evento.link)
@@ -219,7 +221,7 @@ export class ReuniaoNoNotch {
         const app = this.appDoConvite
         if (this.convite?.c.id !== m.id || !app) return
         this.d.ignora?.(app)
-        this.d.registra(`Notch: não perguntar mais por ${app.nome}`)
+        this.d.registra(tr('notch.log.mute', { nome: app.nome }))
         this.tiraConvite()
         return
       }
@@ -254,10 +256,10 @@ export class ReuniaoNoNotch {
       if (app) this.silencioDoApp.set(app.id, this.agora() + SILENCIO_CHAMADA_MS)
       const evento = this.eventoPerto()
       const titulo = evento
-        ? `Você está em ${evento.titulo}?`
+        ? tr('meeting.areYouIn', { titulo: evento.titulo })
         : app
-          ? `Parece uma chamada no ${app.nome}`
-          : 'Parece uma chamada'
+          ? tr('meeting.callIn', { nome: app.nome })
+          : tr('meeting.call')
       this.poeConvite(
         {
           id: `chamada-${this.agora()}`,
@@ -305,7 +307,7 @@ export class ReuniaoNoNotch {
       if (!this.gravando || this.appsNoMic.some((a) => this.appsDaGravacao.has(a.id))) return
       const id = `fim-${this.agora()}`
       this.poeConvite(
-        { id, motivo: 'fim', titulo: 'A reunião acabou?', detalhe: 'paro de gravar em 30 s', link: false },
+        { id, motivo: 'fim', titulo: tr('meeting.ended'), detalhe: tr('meeting.stopIn'), link: false },
         null,
         null,
       )
@@ -313,7 +315,7 @@ export class ReuniaoNoNotch {
         this.cancelaParada = null
         if (!this.gravando || this.convite?.c.id !== id) return
         this.tiraConvite()
-        this.d.registra('Notch: a chamada acabou, a gravação parou sozinha')
+        this.d.registra(tr('notch.log.callEnded'))
         this.d.pagina({ tipo: 'terminar' })
       })
     })

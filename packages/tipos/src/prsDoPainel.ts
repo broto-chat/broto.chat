@@ -1,4 +1,6 @@
+import { traduz } from './i18n'
 import type { Id } from './id'
+import { registroTraduzido } from './registroTraduzido'
 import type { AutoriaPr, PapelAutoria, PedidoVerificacao, VereditoPr } from './verificadorPr'
 
 export type EstadoPrNoPainel = 'esperando' | 'aprovado' | 'reprovado' | 'vencido' | 'sem_verificador'
@@ -24,16 +26,16 @@ export interface DadosPrsDoPainel {
   agora: number
 }
 
-export const NOMES_DO_ESTADO_DO_PR: Record<EstadoPrNoPainel, string> = {
-  esperando: 'esperando verificação',
-  aprovado: 'aprovado',
-  reprovado: 'reprovado',
-  vencido: 'veredito vencido',
-  sem_verificador: 'sem verificador',
-}
+export const NOMES_DO_ESTADO_DO_PR: Record<EstadoPrNoPainel, string> = registroTraduzido({
+  esperando: 'prs.state.waiting',
+  aprovado: 'prs.state.approved',
+  reprovado: 'prs.state.rejected',
+  vencido: 'prs.state.expired',
+  sem_verificador: 'prs.state.noVerifier',
+})
 
 export function montaPrsDoPainel(d: DadosPrsDoPainel): PrNoPainel[] {
-  const nome = (id: Id) => d.agentes.find((a) => a.id === id)?.nome ?? 'Agente'
+  const nome = (id: Id) => d.agentes.find((a) => a.id === id)?.nome ?? traduz('inbox.agent')
   const grupos = new Map<string, { vereditos: VereditoPr[]; pedidos: PedidoVerificacao[] }>()
   const grupo = (repositorio: string, numero: number) => {
     const k = `${repositorio}#${numero}`
@@ -59,7 +61,7 @@ export function montaPrsDoPainel(d: DadosPrsDoPainel): PrNoPainel[] {
     const autores = [...papeis].map(([agenteId, p]) => ({ agenteId, nome: nome(agenteId), papeis: [...p] }))
     const pedido = g.pedidos.find((p) => p.patchId === patchId)
     if (pedido && !papeis.has(pedido.autorId))
-      autores.push({ agenteId: pedido.autorId, nome: nome(pedido.autorId), papeis: ['pediu_juntar'] })
+      autores.push({ agenteId: pedido.autorId, nome: nome(pedido.autorId), papeis: ['asked_to_merge'] })
     const v = g.vereditos
       .filter((x) => x.patchId === patchId && !papeis.has(x.verificadorId))
       .sort((a, b) => b.em - a.em)[0]
@@ -69,7 +71,7 @@ export function montaPrsDoPainel(d: DadosPrsDoPainel): PrNoPainel[] {
         : v.aprovado
           ? 'aprovado'
           : 'reprovado'
-      : pedido && pedido.estado !== 'pedido' && pedido.estado !== 'respondido'
+      : pedido && pedido.estado !== 'requested' && pedido.estado !== 'answered'
         ? 'sem_verificador'
         : 'esperando'
     const verificadorId = v?.verificadorId ?? pedido?.verificadorId ?? null

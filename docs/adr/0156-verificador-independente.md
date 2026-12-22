@@ -1,185 +1,184 @@
-# 0156. Verificador independente: quem escreveu o PR não dá o veredito, e o veredito é do conteúdo
+# 0156. Independent verifier: whoever wrote the PR does not give the verdict, and the verdict belongs to the content
 
-- Status: aceito
-- Data: 2026-12-17
-- Relacionados: 0089 (laço de alta confiança), 0092 (níveis de confiança)
+- Status: accepted
+- Date: 2026-12-17
+- Related: 0089 (high-confidence loop), 0092 (confidence levels)
 
-## Contexto
+## Context
 
-No laço do ADR 0089, quem confere o trabalho é o próprio agente que o escreveu, e a conferência é
-presa ao commit. Times que rodam milhares de PRs de agentes por mês pedem mais antes de deixar um
-PR juntar sozinho:
+In the ADR 0089 loop, whoever checks the work is the same agent that wrote it, and the check is
+tied to the commit. Teams that run thousands of agent PRs a month ask for more before letting a
+PR merge by itself:
 
-- **Um veredito de quem não escreveu o código.** O autor tende a confirmar a própria hipótese e a
-  descrição que ele mesmo escreveu. CI verde e bot aprovando não são veredito: alguém precisa rodar
-  os portões de novo, provar o comportamento e ler o diff desconfiando da descrição do PR.
-- **O veredito preso ao conteúdo, não ao commit.** Um rebase limpo sobre o principal muda o commit
-  sem mudar o que o PR faz e não deveria pedir outra verificação. Uma mudança de conteúdo deveria.
+- **A verdict from someone who did not write the code.** The author tends to confirm their own hypothesis and the
+  description they wrote themselves. Green CI and an approving bot are not a verdict: someone needs to run
+  the gates again, prove the behavior and read the diff distrusting the PR description.
+- **The verdict tied to the content, not to the commit.** A clean rebase onto main changes the commit
+  without changing what the PR does and should not require another verification. A content change should.
 
-## Decisão
+## Decision
 
-1. **Ferramenta `verificar_pr`** (grupo comandos, risco alto, como `verificar_projeto`). Quem
-   verifica é outro agente do time, acionado como qualquer trabalho: o autor pede a um colega na
-   conversa ou numa tarefa, ou a pessoa e o PM escolhem. O broto não sorteia o verificador. O
-   verificador prepara uma cópia do ramo do PR (`preparar_copia` com `base` em
-   `origin/<ramo do PR>`) e roda `verificar_pr` com a pasta, o número do PR, o veredito (aprova ou
-   reprova), o motivo, a auditoria do diff (o que ele faz de fato, arquivo por arquivo, e onde
-   difere da descrição) e a prova do comportamento (o que rodou e o que viu).
-2. **O que a ferramenta confere antes de registrar.** Lê o PR no GitHub com o token do time (como
-   no ADR 0092): a cópia precisa estar no commit que o GitHub tem na ponta do PR e sem mudança fora
-   de commit. Roda o contrato e os portões de novo na cópia. Um "aprova" com o contrato falhando é
-   registrado como "reprova", com os portões que falharam no motivo.
-3. **O que fica registrado.** O veredito, na memória do servidor, preso ao repositório e ao
-   patch-id do PR. O evento `contrato.verificado` com `papel: 'verificador'`, quem verificou
-   (`verificadorId`, `verificador`), o número do PR, o commit, o patch-id, o veredito, o motivo e os
-   portões que falharam. A verificação do autor ganha os mesmos campos com `papel: 'autor'`. Dentro
-   de uma tarefa, a verificação vira a prova "Verificação independente do PR", com a auditoria e a
-   prova do comportamento. Essa prova não conta como a prova do nível 2, que continua sendo do
-   trabalho.
-4. **Patch-id em vez de commit.** O patch-id é o do `git patch-id --stable`: ignora números de
-   linha, ids de objeto e espaços, e não depende da ordem dos arquivos. O broto calcula no servidor,
-   com a mesma conta do git, sobre o diff que o GitHub devolve para o PR. A verificação do autor
-   também guarda o patch-id do diff do ramo contra o principal. Ao juntar, vale a verificação do
-   autor no commit que o GitHub tem no PR **ou** num commit com o mesmo patch-id; e vale o veredito
-   do verificador com o mesmo patch-id. Rebase limpo mantém os dois; mudança de conteúdo pede outra
-   verificação. Ler o diff do GitHub falhou: nega (falha fechada).
-5. **Quem é autor, pelo que o servidor vê, não pelo que o agente declara.** O token do GitHub é um
-   só para o time, e o autor dos commits é o que o clone disser, então nenhum dos dois serve. São
-   autores de um PR:
-   - quem criou o ramo do PR com `preparar_copia`;
-   - quem tentou abrir o PR pelo broto (`gh pr create` ou `gh pr ready` pelo `rodar_comando`, ou
-     `create_pull_request` do app), mesmo que o portão tenha barrado;
-   - quem rodou `verificar_projeto` no ramo do PR ou num commit com o mesmo patch-id: conferir como
-     autor é dizer que o trabalho é seu;
-   - quem pede para juntar.
-   O autor que roda `verificar_pr` no próprio PR é recusado. Ao juntar, o broto recalcula os autores
-   e só aceita o veredito mais recente de quem não está entre eles.
-6. **Onde passa a ser exigido: níveis 2 e 3.** Juntar sozinho (`gh pr merge` ou `merge_pull_request`
-   do app) pede, além de tudo do ADR 0092, um veredito que aprova, de um verificador independente,
-   para o patch-id do PR. Faltou: o PR não junta, e o agente recebe o que fazer (pedir a um colega
-   que não escreveu o código para rodar `verificar_pr`). Veredito que reprova segura a junção com o
-   motivo. Nos níveis 0 e 1, nada muda: quem junta é a pessoa, e o veredito só aparece para ela.
-7. **Quem já está no nível 2.** Continua precisando da prova anexada à tarefa e do laço provado; o
-   que muda é que o PR deixa de juntar só com a conferência do autor. O nível 3 também passa a pedir
-   o verificador: sem provas anexadas, o veredito independente é o que sobra entre o autor e a
-   junção. O nível não muda sozinho; quem não quiser o verificador desce o nível no `broto.json` do
-   principal.
-8. **O prompt de quem roda comandos** diz, curto: nos níveis 2 e 3, o PR só junta com o veredito
-   de outro agente; quem verifica não mexe no código e dá o veredito com o motivo.
+1. **Tool `verificar_pr`** (commands group, high risk, like `verificar_projeto`). Whoever
+   verifies is another agent on the team, triggered like any other work: the author asks a colleague in the
+   conversation or in a task, or the person and the PM choose. broto does not draw the verifier. The
+   verifier prepares a copy of the PR branch (`preparar_copia` with `base` at
+   `origin/<PR branch>`) and runs `verificar_pr` with the folder, the PR number, the verdict (approves or
+   rejects), the reason, the diff audit (what it really does, file by file, and where it
+   differs from the description) and the behavior proof (what ran and what it saw).
+2. **What the tool checks before recording.** It reads the PR on GitHub with the team token (as
+   in ADR 0092): the copy must be at the commit GitHub has at the tip of the PR and with no change outside
+   a commit. It runs the contract and the gates again on the copy. An "approves" with the contract failing is
+   recorded as "rejects", with the gates that failed in the reason.
+3. **What is recorded.** The verdict, in server memory, tied to the repository and to the
+   PR patch-id. The event `contrato.verificado` with `papel: 'verificador'`, who verified
+   (`verificadorId`, `verificador`), the PR number, the commit, the patch-id, the verdict, the reason and the
+   gates that failed. The author's verification gets the same fields with `papel: 'autor'`. Inside
+   a task, the verification becomes the proof "Independent PR verification", with the audit and the
+   behavior proof. This proof does not count as the level 2 proof, which remains the work's.
+4. **Patch-id instead of commit.** The patch-id is the one from `git patch-id --stable`: it ignores line
+   numbers, object ids and whitespace, and does not depend on file order. broto computes it on the server,
+   with the same calculation as git, over the diff GitHub returns for the PR. The author's verification
+   also stores the patch-id of the branch diff against main. On merge, the author's verification counts at the commit
+   GitHub has on the PR **or** at a commit with the same patch-id; and the verifier's verdict counts
+   with the same patch-id. A clean rebase keeps both; a content change requires another
+   verification. If reading the GitHub diff failed: deny (fail closed).
+5. **Who is the author, by what the server sees, not by what the agent declares.** The GitHub token is
+   one for the whole team, and the author of the commits is whatever the clone says, so neither works. The authors
+   of a PR are:
+   - whoever created the PR branch with `preparar_copia`;
+   - whoever tried to open the PR through broto (`gh pr create` or `gh pr ready` through `rodar_comando`, or
+     `create_pull_request` of the app), even if the gate blocked it;
+   - whoever ran `verificar_projeto` on the PR branch or on a commit with the same patch-id: checking
+     as the author is saying the work is yours;
+   - whoever asks to merge.
+   The author who runs `verificar_pr` on their own PR is refused. On merge, broto recalculates the authors
+   and only accepts the most recent verdict from someone not among them.
+6. **Where it becomes required: levels 2 and 3.** Merging by itself (`gh pr merge` or `merge_pull_request`
+   of the app) requires, besides everything from ADR 0092, an approving verdict from an independent verifier
+   for the PR patch-id. If missing: the PR does not merge, and the agent is told what to do (ask a colleague
+   who did not write the code to run `verificar_pr`). A rejecting verdict holds the merge with the
+   reason. At levels 0 and 1, nothing changes: the person merges, and the verdict only shows up for them.
+7. **Whoever is already at level 2.** Still needs the proof attached to the task and the proven loop; what
+   changes is that the PR no longer merges with only the author's check. Level 3 also starts to require
+   the verifier: without attached proofs, the independent verdict is what stands between the author and the
+   merge. The level does not change by itself; whoever does not want the verifier lowers the level in the main
+   `broto.json`.
+8. **The prompt of whoever runs commands** says, briefly: at levels 2 and 3, the PR only merges with the verdict
+   of another agent; whoever verifies does not touch the code and gives the verdict with the reason.
 
-## Consequências
+## Consequences
 
-- Cada PR que junta sozinho custa uma segunda execução dos portões, por outro agente. A fila com
-  prioridade do ADR 0093 absorve isso; repositório com portões lentos sente mais.
-- A métrica de verificações do ADR 0092 passa a contar também as do verificador (o campo `ok` é o
-  contrato na cópia dele).
-- Um PR cujo ramo muda de conteúdo depois do veredito volta a pedir verificação, mesmo que a mudança
-  seja pequena: é o preço de não confiar no autor para dizer o que é pequeno.
+- Each PR that merges by itself costs a second run of the gates, by another agent. The priority queue from
+  ADR 0093 absorbs this; a repository with slow gates feels it more.
+- The verification metric from ADR 0092 now also counts the verifier's (the `ok` field is the
+  contract on their copy).
+- A PR whose branch changes content after the verdict goes back to requiring verification, even if the change
+  is small: that is the price of not trusting the author to say what is small.
 
-## Limites conhecidos (revisão de segurança, 17/12/2026)
+## Known limits (security review, 2026-12-17)
 
-Valem os limites do ADR 0092: as travas são um aviso firme para quem segue as regras, e a barreira
-real é a proteção de branch do remoto. Sobre o verificador:
+The limits of ADR 0092 apply: the locks are a firm warning for those who follow the rules, and the real barrier
+is the remote's branch protection. About the verifier:
 
-- **Autoria só pelo que o broto vê.** Ramo criado à mão, PR aberto por um comando que escapa do
-  padrão do `gh` (os mesmos do ADR 0092) e commit empurrado por fora do `rodar_comando` ou por um
-  comando que esconde o `git push` não deixam rastro de autoria.
-  Um agente que escreveu o código assim e depois roda `verificar_pr` passa por verificador.
-- **O verificador não é barrado de mexer no ramo.** Se ele empurra um commit para o PR, o patch-id
-  muda e o veredito dele deixa de valer. Desde a autoria por `git push` (abaixo), o push visto no
-  `rodar_comando` também o torna autor do ramo; um push por fora do broto ainda não.
-- **"Outro agente" é outra identidade no broto, não outro modelo nem outra conta de IA.** Dois agentes
-  com o mesmo provedor e as mesmas instruções podem errar do mesmo jeito.
-- **Os portões do verificador rodam sobre os arquivos do PR**, como os do autor: um PR que enfraquece
-  um script chamado por um portão passa nos dois. A auditoria do diff é o que pode pegar isso, e ela
-  é texto do agente, não checagem.
-- **Auditoria e prova são declaradas**, não conferidas: o broto exige que existam e as guarda na
-  tarefa, mas não sabe se o verificador de fato leu o diff ou rodou o que diz.
-- **O patch-id do autor vem do clone dele** (o diff contra `origin/HEAD` da pasta), que ele consegue
-  forjar. Por isso o veredito do verificador é conferido contra o patch-id do diff que o GitHub
-  devolve, calculado no servidor, e não contra o do clone.
-- **Mudança de contexto conta como mudança.** O patch-id inclui as linhas de contexto do diff: um
-  rebase que muda as linhas em volta de um trecho alterado pede outra verificação, mesmo sem
-  conflito.
-- Os vereditos e a autoria ficam no banco (ver a atualização abaixo) e valem 6 horas. A conferência
-  do próprio autor (o `verificar_projeto` passando no commit) continua na memória do servidor, como no
-  ADR 0089: depois de reiniciar, o autor roda `verificar_projeto` de novo antes de juntar.
+- **Authorship only by what broto sees.** A branch created by hand, a PR opened by a command that escapes the
+  `gh` pattern (the same ones from ADR 0092) and a commit pushed outside `rodar_comando` or by a
+  command that hides `git push` leave no authorship trace.
+  An agent that wrote the code this way and then runs `verificar_pr` passes as a verifier.
+- **The verifier is not barred from touching the branch.** If they push a commit to the PR, the patch-id
+  changes and their verdict stops counting. Since authorship by `git push` (below), a push seen in
+  `rodar_comando` also makes them the branch author; a push outside broto still does not.
+- **"Another agent" is another identity in broto, not another model nor another AI account.** Two agents
+  with the same provider and the same instructions can err in the same way.
+- **The verifier's gates run over the PR files**, like the author's: a PR that weakens
+  a script called by a gate passes both. The diff audit is what can catch this, and it
+  is agent text, not a check.
+- **Audit and proof are declared**, not verified: broto requires that they exist and stores them in the
+  task, but does not know whether the verifier actually read the diff or ran what they say.
+- **The author's patch-id comes from their clone** (the diff against `origin/HEAD` of the folder), which they can
+  forge. That is why the verifier's verdict is checked against the patch-id of the diff GitHub
+  returns, computed on the server, and not against the clone's.
+- **A context change counts as a change.** The patch-id includes the context lines of the diff: a
+  rebase that changes the lines around an altered hunk requires another verification, even without
+  conflict.
+- Verdicts and authorship stay in the database (see the update below) and are valid for 6 hours. The author's own
+  check (`verificar_projeto` passing on the commit) stays in server memory, as in
+  ADR 0089: after a restart, the author runs `verificar_projeto` again before merging.
 
-## Atualização: vereditos e autoria no banco (20/12/2026, #748)
+## Update: verdicts and authorship in the database (2026-12-20, #748)
 
-- **Duas tabelas** (migração 71): `pr_autoria` guarda quem é autor de um PR, por repositório e por
-  lugar (`ramo:<ramo>` ou `patch:<patch-id>`), com o papel (`criou_ramo`, `abriu_pr`, `conferiu`,
-  `pediu_juntar`), o número do PR quando se sabe, e a primeira e a última vez. `pr_vereditos` guarda
-  cada veredito: repositório, número, ramo, patch-id, commit, verificador, se aprova, motivo,
-  auditoria, prova, quando e até quando vale. As consultas ficam no domínio `verificacoes` do
+- **Two tables** (migration 71): `pr_autoria` stores who is the author of a PR, by repository and by
+  place (`ramo:<branch>` or `patch:<patch-id>`), with the role (`criou_ramo`, `abriu_pr`, `conferiu`,
+  `pediu_juntar`), the PR number when known, and the first and last time. `pr_vereditos` stores
+  each verdict: repository, number, branch, patch-id, commit, verifier, whether it approves, reason,
+  audit, proof, when and until when it is valid. The queries live in the `verificacoes` domain of
   `packages/db`.
-- **O motor lê e grava lá**, não mais na memória: `preparar_copia`, `gh pr create|ready|merge`,
-  `create_pull_request` e `merge_pull_request` do app, `verificar_projeto` e o pedido de juntar marcam
-  autoria; `verificar_pr` grava o veredito; juntar recalcula os autores e consulta os vereditos no
-  banco. Um reinício não derruba veredito válido nem esquece quem escreveu o PR.
-- **Nenhuma trava muda.** Vale por 6 horas (`vale_ate`, gravado junto). Falha fechada: sem diff do
-  GitHub, sem patch-id, nega. O patch-id do veredito é o do diff que o GitHub devolve, calculado no
-  servidor. O autor que roda `verificar_pr` é recusado, e ao juntar só conta o veredito mais recente
-  de quem não está entre os autores.
-- **Mais estrito em dois pontos.** O veredito só vale no time em que foi dado (antes, a memória era
-  uma só para o servidor). A autoria é lida de todos os times do servidor: ser autor em qualquer um
-  basta para o veredito não contar.
-- Guardamos todos os vereditos, não só o último de cada verificador: o histórico serve ao painel, e a
-  consulta continua pegando o mais recente.
+- **The engine reads and writes there**, no longer in memory: `preparar_copia`, `gh pr create|ready|merge`,
+  `create_pull_request` and `merge_pull_request` of the app, `verificar_projeto` and the merge request mark
+  authorship; `verificar_pr` stores the verdict; merging recalculates the authors and queries the verdicts in the
+  database. A restart neither drops a valid verdict nor forgets who wrote the PR.
+- **No lock changes.** It is valid for 6 hours (`vale_ate`, stored together). Fail closed: no GitHub diff,
+  no patch-id, deny. The verdict's patch-id is the one from the diff GitHub returns, computed on the
+  server. The author who runs `verificar_pr` is refused, and on merge only the most recent verdict
+  from someone not among the authors counts.
+- **Stricter in two points.** The verdict is only valid in the team where it was given (before, the memory was
+  one for the whole server). Authorship is read from all teams on the server: being an author in any one
+  is enough for the verdict not to count.
+- We store all verdicts, not only the last of each verifier: the history serves the panel, and the
+  query still picks the most recent.
 
-## Atualização: o broto aciona o verificador sozinho (20/12/2026, #748)
+## Update: broto triggers the verifier by itself (2026-12-20, #748)
 
-Substitui o "o broto não sorteia o verificador" do item 1.
+Replaces the "broto does not draw the verifier" of item 1.
 
-- **Quando.** Um agente tenta juntar (`gh pr merge` ou `merge_pull_request` do app) num repositório
-  com contrato em nível 2 ou 3, todas as outras travas passam e falta o veredito independente para
-  o patch-id do PR (nenhum veredito, ou só o de um autor). Esse é o momento em que o PR está pronto
-  para juntar. Veredito que reprova não aciona: o autor corrige primeiro.
-- **Quem.** Entre os agentes do time que não estão pausados nem arquivados, têm o terminal
-  (`comandos`) para escrever e escrevem no GitHub ligado ao time, e não estão entre os autores do PR
-  (nem são quem pediu para juntar), o broto escolhe o que tem menos trabalhos na fila, rodando ou
-  esperando; no empate, o mais antigo no time. Menos fila é o que devolve o veredito mais cedo, e a
-  regra é previsível para quem olha o painel.
-- **Como.** Uma tarefa do quadro para o escolhido ("Verificar o PR N de repositório"), com as
-  instruções (`preparar_copia` com base no ramo do PR, ler o diff antes da descrição, provar o
-  comportamento, `verificar_pr`, `remover_copia`, não mexer no código), e um trabalho com prioridade
-  de tarefa, não de conversa (ADR 0093). O autor recebe que o pedido foi feito e encerra a vez. Quando
-  o veredito chega, o broto enfileira um trabalho para o autor, na conversa ou tarefa de onde ele
-  pediu, dizendo se aprovou ou reprovou.
-- **Sem laço.** O pedido fica na tabela `pr_pedidos_verificacao` (migração 72), única por time,
-  repositório e patch-id: o mesmo conteúdo nunca gera dois pedidos, mesmo depois de reiniciar. Um PR
-  recebe no máximo 3 pedidos (um por conteúdo); depois, para. Se o verificador escolhido termina sem
-  veredito, o broto não pede a outro para o mesmo conteúdo. A volta ao autor acontece uma vez por
-  pedido (troca condicional de estado).
-- **Sem candidato, sem veredito ou esgotado:** a pessoa de quem veio o trabalho do autor (e quem
-  cuida dos ajustes do time) recebe um item na caixa de entrada, que leva ao painel de operação, em
-  vez de o PR travar em silêncio. O item some quando um veredito chega.
-- O agente segue podendo pedir a um colega por conta própria; a trava continua a mesma.
+- **When.** An agent tries to merge (`gh pr merge` or `merge_pull_request` of the app) in a repository
+  with a level 2 or 3 contract, all the other locks pass and the independent verdict is missing for
+  the PR patch-id (no verdict, or only an author's). That is the moment the PR is ready
+  to merge. A rejecting verdict does not trigger: the author fixes first.
+- **Who.** Among the team agents that are not paused or archived, have the terminal
+  (`comandos`) to write and write to the GitHub linked to the team, and are not among the PR authors
+  (nor the one who asked to merge), broto picks the one with the fewest jobs in the queue, running or
+  waiting; on a tie, the oldest on the team. Less queue is what returns the verdict sooner, and the
+  rule is predictable for whoever looks at the panel.
+- **How.** A board task for the chosen one ("Verify PR N of repository"), with the
+  instructions (`preparar_copia` based on the PR branch, read the diff before the description, prove the
+  behavior, `verificar_pr`, `remover_copia`, do not touch the code), and a job with task priority,
+  not conversation priority (ADR 0093). The author is told the request was made and ends their turn. When
+  the verdict arrives, broto enqueues a job for the author, in the conversation or task where they
+  asked, saying whether it approved or rejected.
+- **No loop.** The request stays in the table `pr_pedidos_verificacao` (migration 72), unique per team,
+  repository and patch-id: the same content never generates two requests, even after a restart. A PR
+  receives at most 3 requests (one per content); after that, it stops. If the chosen verifier finishes without a
+  verdict, broto does not ask another for the same content. The return to the author happens once per
+  request (conditional state swap).
+- **No candidate, no verdict or exhausted:** the person the author's work came from (and whoever
+  manages the team settings) gets an inbox item, which leads to the operations panel, instead of
+  the PR getting stuck silently. The item goes away when a verdict arrives.
+- The agent can still ask a colleague on its own; the lock stays the same.
 
-## Atualização: o papel e o veredito no painel (20/12/2026, #748)
+## Update: the role and the verdict in the panel (2026-12-20, #748)
 
-- O painel de operação ganha "PRs e verificação independente, 7 dias": por PR (repositório e número),
-  quem é autor e em que papel, quem verificou (ou quem foi escolhido), o veredito com o motivo e o
-  estado: esperando verificação, aprovado, reprovado, vencido (passou das 6 horas) ou sem verificador
-  (o broto não achou quem verificasse, o escolhido terminou sem veredito ou o PR passou de 3 pedidos).
-  O laço de cada projeto mostra a mesma lista, só do repositório.
-- A lista sai do banco (vereditos, pedidos e autoria dos últimos 7 dias), montada em
-  `montaPrsDoPainel` nos tipos, para o servidor e a demonstração mostrarem o mesmo. Vale o conteúdo
-  mais recente do PR: um pedido para um patch-id novo volta o PR para "esperando". O veredito de quem
-  está entre os autores não conta no estado, como não conta para juntar.
+- The operations panel gains "PRs and independent verification, 7 days": per PR (repository and number),
+  who is the author and in what role, who verified (or who was chosen), the verdict with the reason and the
+  state: waiting for verification, approved, rejected, expired (past the 6 hours) or no verifier
+  (broto found no one to verify, the chosen one finished without a verdict or the PR went past 3 requests).
+  Each project's loop shows the same list, only for its repository.
+- The list comes from the database (verdicts, requests and authorship from the last 7 days), built in
+  `montaPrsDoPainel` in the types, so the server and the demo show the same. The PR's most recent content
+  applies: a request for a new patch-id returns the PR to "waiting". The verdict of someone
+  among the authors does not count in the state, as it does not count for merging.
 
-## Atualização: autoria por `git push` (20/12/2026, #748)
+## Update: authorship by `git push` (2026-12-20, #748)
 
-- Antes de rodar, o `rodar_comando` procura `git push` no comando (também `git -C <pasta> push`). Para
-  cada um, lê na pasta o ramo atual, o upstream e a URL do remoto nomeado (ou `origin`). Os ramos de
-  destino são os dos refspecs (o lado depois de `:`, sem `+` e sem `refs/heads/`); sem refspec, ou com
-  `HEAD`, contam o ramo atual e o do upstream. Quem empurra vira autor desses ramos no repositório do
-  GitHub daquele remoto, com o papel `empurrou`, mesmo que o push falhe, como no `gh pr create`.
-- **Por que é seguro.** Marcar autoria só torna a trava mais estrita: um engano a mais faz um
-  veredito deixar de contar, nunca faz um contar. Por isso a leitura do comando é larga (casa
-  `git push` até dentro de um texto), e o que ela não entende fica de fora sem abrir nada.
-- **O que muda nos limites.** O verificador que empurra um commit para o ramo do PR vira autor dele:
-  o veredito que ele der ao conteúdo novo deixa de contar como independente.
-- **O que continua escapando.** Push por script, alias, variável, `sh -c` com o comando montado em
-  tempo de execução ou por fora do broto não deixa rastro; o remoto apontado por URL que não é do
-  GitHub também não. A barreira real continua sendo a proteção de branch do remoto (ADR 0092).
+- Before running, `rodar_comando` looks for `git push` in the command (also `git -C <folder> push`). For
+  each one, it reads in the folder the current branch, the upstream and the URL of the named remote (or `origin`). The destination
+  branches are those of the refspecs (the side after `:`, without `+` and without `refs/heads/`); with no refspec, or with
+  `HEAD`, the current branch and the upstream's count. Whoever pushes becomes author of those branches in the
+  GitHub repository of that remote, with the role `empurrou`, even if the push fails, as with `gh pr create`.
+- **Why it is safe.** Marking authorship only makes the lock stricter: one extra mistake makes a
+  verdict stop counting, never makes one count. That is why reading the command is broad (it matches
+  `git push` even inside a text), and what it does not understand is left out without opening anything.
+- **What changes in the limits.** The verifier who pushes a commit to the PR branch becomes its author:
+  the verdict they give on the new content stops counting as independent.
+- **What still escapes.** A push by script, alias, variable, `sh -c` with the command built at
+  runtime or outside broto leaves no trace; a remote pointed by a non-GitHub URL does not either. The real barrier
+  is still the remote's branch protection (ADR 0092).

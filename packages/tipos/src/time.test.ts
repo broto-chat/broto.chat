@@ -1,4 +1,6 @@
 import { describe, expect, test } from 'bun:test'
+import { criaTradutor, registraTradutor } from './i18n'
+import { catalogosDoTipos } from './textos'
 import {
   FORMATO_TIME,
   lePacote,
@@ -6,6 +8,7 @@ import {
   regraParaCron,
   semSegredo,
   TRECHO_DA_PREVIA,
+  textoDoMotivoDeFora,
   trocaMencoes,
 } from './time'
 
@@ -142,11 +145,11 @@ describe('lePacote', () => {
       ['r2', '*/30 * * * *', false, 'UTC'],
     ])
     expect(r.pacote.rotinas[0]?.instrucao).toBe('Resuma o dia e chame @Quirino')
-    expect(r.pacote.deFora.map((d) => [d.rotulo, d.motivo])).toEqual([
-      ['Quinzenal', 'agenda que este app ainda não repete'],
-      ['Ao abrir PR', 'agenda que este app ainda não repete'],
-      ['GitHub', 'conecte em Configurações, Apps'],
-      ['Rebuild a cada merge', 'dispara por um evento, que este app ainda não tem'],
+    expect(r.pacote.deFora.map((d) => [d.rotulo, textoDoMotivoDeFora(d.motivo)])).toEqual([
+      ['Quinzenal', 'a schedule this app does not repeat yet'],
+      ['Ao abrir PR', 'a schedule this app does not repeat yet'],
+      ['GitHub', 'connect in Settings, Apps'],
+      ['Rebuild a cada merge', 'triggers on an event, which this app does not have yet'],
     ])
   })
 
@@ -234,4 +237,18 @@ describe('pacoteEmTrecho', () => {
     const t = pacoteEmTrecho({ ...pacote, memorias: [{ chave: 'm', titulo: 't', texto: 'curto' }] } as never)
     expect(t.memorias[0]?.texto).toBe('curto')
   })
+})
+
+test('o motivo de ficar de fora sai no idioma da tela', () => {
+  registraTradutor({
+    ...criaTradutor<string>(catalogosDoTipos, 'pt-BR'),
+    idioma: () => 'pt-BR',
+  })
+  try {
+    expect(textoDoMotivoDeFora('teamExport.todo.connectApps')).toBe('conecte em Configurações, Apps')
+    const r = lePacote({})
+    expect(r.ok === false && r.erro).toBe('O arquivo não é um time exportado.')
+  } finally {
+    registraTradutor({ ...criaTradutor<string>(catalogosDoTipos, 'en'), idioma: () => 'en' })
+  }
 })

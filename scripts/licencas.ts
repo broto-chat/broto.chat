@@ -72,18 +72,18 @@ export const recusados = (lista: Pacote[]) =>
 
 if (import.meta.main) {
   if (!existsSync('node_modules/.bun')) {
-    console.error('Sem node_modules/.bun: rode bun install antes.')
+    console.error('No node_modules/.bun: run bun install first.')
     process.exit(1)
   }
   const lista = instalados()
   const fora = recusados(lista)
   for (const p of fora)
-    console.error(`${p.nome}@${p.versao}: licença "${p.licenca || 'nenhuma'}" fora da lista`)
+    console.error(`${p.nome}@${p.versao}: license "${p.licenca || 'none'}" not on the list`)
   if (fora.length) {
     console.error(
-      '\nLicença não compatível com AGPL-3.0 (ou não declarada). Troque a dependência ou justifique na issue.',
+      '\nLicense not compatible with AGPL-3.0 (or not declared). Swap the dependency or justify it in the issue.',
     )
     process.exit(1)
   }
-  console.log(`Licenças ok em ${lista.length} pacotes.`)
+  console.log(`Licenses ok in ${lista.length} packages.`)
 }

@@ -19,7 +19,7 @@ export function gruposDaPasta(arquivos: { nome: string; conteudo: string }[]) {
     )
     .map((a) => {
       const ordem = ordemDoArquivo(a.conteudo)
-      if (ordem === null) throw new Error(`ferramentas/${a.nome} não exporta ORDEM`)
+      if (ordem === null) throw new Error(`ferramentas/${a.nome} does not export ORDEM`)
       return { grupo: a.nome.slice(0, -'.ts'.length), ordem }
     })
     .sort((a, b) => a.ordem - b.ordem || a.grupo.localeCompare(b.grupo))
@@ -58,5 +58,5 @@ export const indiceGravado = () => readFileSync(INDICE_DAS_FERRAMENTAS, 'utf8')
 
 if (import.meta.main) {
   writeFileSync(INDICE_DAS_FERRAMENTAS, indiceEsperado())
-  console.log(`ferramentas/indice.ts: ${gruposDaPasta(arquivosDaPasta()).length} grupo(s)`)
+  console.log(`ferramentas/indice.ts: ${gruposDaPasta(arquivosDaPasta()).length} group(s)`)
 }

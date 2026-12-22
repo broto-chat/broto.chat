@@ -1,4 +1,5 @@
 import type { EstadoAtualizacao } from '@broto/tipos'
+import { t } from '../../../comum/i18n'
 
 export type Faixa =
   | { de: 'app'; versao: string }
@@ -20,13 +21,18 @@ export function faixaDe(
 
 export function situacao(e: EstadoAtualizacao): string {
   if (e.atualizandoDesde)
-    return `Atualizando para a ${e.nova?.versao ?? 'versão nova'}. A página volta sozinha.`
+    return t('settings.server.status.updating', {
+      versao: e.nova?.versao ?? t('settings.server.status.newVersionFallback'),
+    })
   if (e.resultado && !e.resultado.ok)
-    return `A atualização não deu certo${e.resultado.erro ? `: ${e.resultado.erro}` : ''}. A versão anterior continua no ar.`
-  if (e.nova) return `A versão ${e.nova.versao} está pronta.`
-  if (e.erro) return `Não deu para procurar agora (${e.erro}).`
-  if (e.resultado?.ok && e.resultado.versao === e.atual) return `Atualizado para a ${e.atual}.`
-  return 'Em dia.'
+    return e.resultado.erro
+      ? t('settings.server.status.failedWithError', { erro: e.resultado.erro })
+      : t('settings.server.status.failed')
+  if (e.nova) return t('settings.server.status.ready', { versao: e.nova.versao })
+  if (e.erro) return t('settings.server.status.checkFailed', { erro: e.erro })
+  if (e.resultado?.ok && e.resultado.versao === e.atual)
+    return t('settings.server.status.updated', { versao: e.atual })
+  return t('settings.server.status.upToDate')
 }
 
 export function notasCurtas(notas: string, max = 8): string[] {

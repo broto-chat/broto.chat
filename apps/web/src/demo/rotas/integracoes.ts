@@ -5,7 +5,7 @@ const integracoesDemo: import('@broto/tipos').Integracao[] = [
   {
     id: 'int-1',
     workspaceId: 'w-demo',
-    nome: 'Robô de suporte',
+    nome: 'Support bot',
     descricao: '',
     canais: [],
     prefixo: 'brti_k3Qx',

@@ -37,7 +37,7 @@ export interface PedidoRemoto {
 
 export async function lerRemoto(p: PedidoRemoto): Promise<ResultadoRemoto> {
   const repo = p.repositorio
-  if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) return { ok: false, motivo: `repositório inválido (${repo})` }
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) return { ok: false, motivo: `invalid repository (${repo})` }
   const cabecalhos = {
     authorization: `Bearer ${p.token}`,
     accept: 'application/vnd.github+json',
@@ -57,7 +57,7 @@ export async function lerRemoto(p: PedidoRemoto): Promise<ResultadoRemoto> {
   }
   try {
     const { default_branch: principal } = await json<{ default_branch: string }>(`/repos/${repo}`)
-    if (!principal) return { ok: false, motivo: 'o GitHub não disse qual é o ramo principal' }
+    if (!principal) return { ok: false, motivo: 'GitHub did not say which is the main branch' }
 
     let numero = p.numero ?? null
     if (numero === null) {
@@ -66,7 +66,7 @@ export async function lerRemoto(p: PedidoRemoto): Promise<ResultadoRemoto> {
         `/repos/${repo}/pulls?state=open&per_page=2&head=${encodeURIComponent(`${dono}:${p.ramo ?? ''}`)}`,
       )
       if (!p.ramo || abertos.length !== 1)
-        return { ok: false, motivo: 'não achei um PR aberto só para este ramo: diga o número do PR' }
+        return { ok: false, motivo: 'no open PR found for this branch alone: give the PR number' }
       numero = (abertos[0] as { number: number }).number
     }
     const pr = await json<{
@@ -86,7 +86,7 @@ export async function lerRemoto(p: PedidoRemoto): Promise<ResultadoRemoto> {
       for (const f of lote) arquivos.push(f.filename, ...(f.previous_filename ? [f.previous_filename] : []))
       if (lote.length < 100) break
       if (pagina === MAX_PAGINAS)
-        return { ok: false, motivo: 'o PR tem arquivos demais para conferir (mais de 3000)' }
+        return { ok: false, motivo: 'the PR has too many files to check (more than 3000)' }
     }
 
     let contrato: ContratoProjeto | null = null
@@ -99,10 +99,10 @@ export async function lerRemoto(p: PedidoRemoto): Promise<ResultadoRemoto> {
       try {
         bruto = JSON.parse(await lido.text())
       } catch {
-        return { ok: false, motivo: `o broto.json de ${principal} não é JSON` }
+        return { ok: false, motivo: `the broto.json of ${principal} is not JSON` }
       }
       const v = validaContrato(bruto)
-      if (!v.ok) return { ok: false, motivo: `o broto.json de ${principal} é inválido` }
+      if (!v.ok) return { ok: false, motivo: `the broto.json of ${principal} is invalid` }
       contrato = v.contrato
     } else if (lido.status !== 404) {
       return { ok: false, motivo: `o GitHub respondeu ${lido.status} ao ler o broto.json` }
@@ -135,7 +135,7 @@ export async function lerRemoto(p: PedidoRemoto): Promise<ResultadoRemoto> {
       },
     }
   } catch (e) {
-    return { ok: false, motivo: `não consegui ler o GitHub (${e instanceof Error ? e.message : 'erro'})` }
+    return { ok: false, motivo: `could not read GitHub (${e instanceof Error ? e.message : 'error'})` }
   }
 }
 
@@ -153,7 +153,7 @@ export async function lerLaco(p: {
   rede?: Omit<OpcoesRede, 'confere'>
 }): Promise<LeituraLaco> {
   const repo = p.repositorio
-  if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) return { ok: false, motivo: `repositório inválido (${repo})` }
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) return { ok: false, motivo: `invalid repository (${repo})` }
   const cabecalhos = {
     authorization: `Bearer ${p.token}`,
     accept: 'application/vnd.github+json',
@@ -168,10 +168,10 @@ export async function lerLaco(p: {
     )
   try {
     const r = await pega(`/repos/${repo}`)
-    if (r.status === 404) return { ok: false, motivo: 'o GitHub do time não enxerga este repositório' }
+    if (r.status === 404) return { ok: false, motivo: 'the team GitHub cannot see this repository' }
     if (!r.ok) return { ok: false, motivo: `o GitHub respondeu ${r.status}` }
     const { default_branch: principal } = (await r.json()) as { default_branch?: string }
-    if (!principal) return { ok: false, motivo: 'o GitHub não disse qual é o ramo principal' }
+    if (!principal) return { ok: false, motivo: 'GitHub did not say which is the main branch' }
 
     let contrato: ContratoProjeto | null = null
     const lido = await pega(
@@ -207,6 +207,6 @@ export async function lerLaco(p: {
     }
     return { ok: true, principal, contrato, commits }
   } catch (e) {
-    return { ok: false, motivo: `não consegui ler o GitHub (${e instanceof Error ? e.message : 'erro'})` }
+    return { ok: false, motivo: `could not read GitHub (${e instanceof Error ? e.message : 'error'})` }
   }
 }

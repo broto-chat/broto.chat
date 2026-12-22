@@ -15,6 +15,8 @@ import type { Cifra } from './cifra'
 import { criaEnviador, type Enviador } from './email'
 import { Central } from './eventos'
 import type { GithubApp } from './githubApp'
+import { registraAliasesDeRotas } from './http/aliases'
+import { idiomaDoPedido, textoDoErro, tr } from './http/idioma'
 import { ErroPedido, type Vars } from './http/pedido'
 import { criaPermissoes } from './http/permissoes'
 import { registraRotas } from './http/registro'
@@ -93,7 +95,7 @@ export function criaApp(d: Dependencias) {
       cifra,
       central,
       tokenGithubApp: (ws) => {
-        if (!tokenGithub) throw new Error('o app do GitHub não está ligado neste servidor')
+        if (!tokenGithub) throw new Error('the GitHub app is not connected on this server')
         return tokenGithub(ws)
       },
     })
@@ -155,7 +157,13 @@ export function criaApp(d: Dependencias) {
   avisaDoMotor = avisa
 
   const app = new Hono<{ Variables: Vars }>()
+  registraAliasesDeRotas(app)
   app.use('*', observa(log, metricas))
+  app.use('/api/*', async (c, next) => {
+    const quem = pessoaDoPedido(c, db)
+    if (quem) c.set('pessoa', quem)
+    await next()
+  })
 
   const janelaMs = cfg.LIMITE_JANELA_S * 1000
   const porIp = new Limitador(cfg.LIMITE_TENTATIVAS, janelaMs)
@@ -167,14 +175,14 @@ export function criaApp(d: Dependencias) {
   const ipDe = (c: Context) => ipDoPedido(c, cfg.TRUST_PROXY)
   for (const caminho of [
     '/scim/*',
-    '/api/gatilho/*',
-    '/api/gancho/*',
+    '/api/trigger/*',
+    '/api/hook/*',
     '/api/mcp/*',
-    '/api/convite/*',
+    '/api/invite/*',
     '/api/v1/*',
   ])
     app.use(caminho, limitaPorIp(porTokenIp, ipDe))
-  app.use('/api/conta/cadastro', async (c, next) =>
+  app.use('/api/account/signup', async (c, next) =>
     c.req.method === 'POST' ? limitaPorIp(porCadastro, ipDe, true)(c, next) : next(),
   )
   app.use(
@@ -195,7 +203,7 @@ export function criaApp(d: Dependencias) {
     '/api/*',
     bodyLimit({
       maxSize: LIMITE_CORPO_BYTES,
-      onError: (c) => c.json({ erro: 'O pedido é grande demais.' }, 413),
+      onError: (c) => c.json({ erro: tr(c, 'The request is too large.') }, 413),
     }),
   )
 
@@ -204,7 +212,7 @@ export function criaApp(d: Dependencias) {
     if (!travaDeDisco.travado || passaTravado(c.req.method, c.req.path)) return next()
     return c.json(
       {
-        erro: textoDaTrava(travaDeDisco.estado.livre ?? 0),
+        erro: textoDaTrava(travaDeDisco.estado.livre ?? 0, idiomaDoPedido(c)),
         codigo: 'disco_cheio',
         disco: travaDeDisco.estado,
       },
@@ -213,8 +221,8 @@ export function criaApp(d: Dependencias) {
   })
 
   app.onError((erro, c) => {
-    if (erro instanceof ErroPedido) return c.json({ erro: erro.message }, erro.status)
-    log.error('erro não tratado', {
+    if (erro instanceof ErroPedido) return c.json({ erro: textoDoErro(c, erro) }, erro.status)
+    log.error('unhandled error', {
       erro: descreveErro(erro),
       metodo: c.req.method,
       caminho: caminhoSeguro(c.req.path),
@@ -222,13 +230,13 @@ export function criaApp(d: Dependencias) {
     const rota = c.req.routePath && c.req.routePath !== '/*' ? c.req.routePath : 'outra'
     const wsDoErro = (c.get('workspace') as Workspace | undefined)?.id
     if (wsDoErro) erros.registra('servidor', erro, `${c.req.method} ${caminhoSeguro(rota)}`, wsDoErro)
-    return c.json({ erro: 'Algo deu errado do nosso lado.' }, 500)
+    return c.json({ erro: tr(c, 'Something went wrong on our side.') }, 500)
   })
 
   const doApp = (c: Context) => {
     const t = c.req.header('x-broto-app') ?? ''
     const certo = cfg.APP_TOKEN ?? ''
-    if (!certo || !timingSafeEqual(hashDe(t), hashDe(certo))) throw new ErroPedido(404, 'Não encontrado.')
+    if (!certo || !timingSafeEqual(hashDe(t), hashDe(certo))) throw new ErroPedido(404, 'Not found.')
   }
 
   const DIR_MAQUINA = join(import.meta.dir, '..', '..', 'maquina')
@@ -239,7 +247,7 @@ export function criaApp(d: Dependencias) {
 
   const eu = (c: Parameters<typeof pessoaDoPedido>[0]) => {
     const p = pessoaDoPedido(c, db)
-    if (!p) throw new ErroPedido(401, 'Entre na sua conta.')
+    if (!p) throw new ErroPedido(401, 'Sign in to your account.')
     return p
   }
 
@@ -257,7 +265,7 @@ export function criaApp(d: Dependencias) {
   if (cfg.BROTO_INSTALACAO) {
     atualizador.limpaPedidoVelho()
     const tique = () =>
-      void atualizador.tique().catch((e) => log.warn('atualização', { erro: (e as Error).message }))
+      void atualizador.tique().catch((e) => log.warn('update', { erro: (e as Error).message }))
     relogios.depois(tique, 2 * 60_000)
     relogios.aCada(tique, 15 * 60_000)
   }
@@ -266,11 +274,11 @@ export function criaApp(d: Dependencias) {
 
   w.use('*', async (c, next) => {
     const p = pessoaDoPedido(c, db)
-    if (!p) throw new ErroPedido(401, 'Entre na sua conta.')
+    if (!p) throw new ErroPedido(401, 'Sign in to your account.')
     const wsId = c.req.param('ws') ?? ''
     const cargo = db.cargo(wsId, p.id)
     const ws = db.workspace(wsId)
-    if (!cargo || !ws) throw new ErroPedido(404, 'Workspace não encontrado.')
+    if (!cargo || !ws) throw new ErroPedido(404, 'Workspace not found.')
     c.set('pessoa', p)
     c.set('workspace', ws)
     c.set('cargo', cargo)
@@ -380,9 +388,9 @@ export function criaApp(d: Dependencias) {
 
   app.route('/api/w/:ws', w)
 
-  app.all('/.well-known/*', (c) => c.json({ erro: 'Não encontrado.' }, 404))
+  app.all('/.well-known/*', (c) => c.json({ erro: tr(c, 'Not found.') }, 404))
 
-  app.all('/api/*', (c) => c.json({ erro: 'Não encontrado.' }, 404))
+  app.all('/api/*', (c) => c.json({ erro: tr(c, 'Not found.') }, 404))
 
   if (cfg.WEB_DIR) {
     app.use('/*', serveStatic({ root: cfg.WEB_DIR }))

@@ -3,17 +3,19 @@ import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
 import { emPausa, quandoVolta } from '../../comum/emPausa'
+import { useT } from '../../comum/i18n'
 import { Broto } from '../../primitivas/Broto'
 import { Icone } from '../../primitivas/Icone'
 
 export function AguardandoRespostas({ ativas }: { ativas: Execucao[] }) {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const agentes = useEstado((e) => e.painel?.agentes) ?? []
   const fuso = useEstado((e) => e.painel?.workspace.ajustes.fuso) ?? 'America/Sao_Paulo'
   const [aberto, setAberto] = useState(true)
   if (!ativas.length) return null
   const agora = Date.now()
-  const prontas = ativas.filter((e) => e.estado === 'esperando').length
+  const prontas = ativas.filter((e) => e.estado === 'waiting').length
   const pausadas = ativas.filter((e) => emPausa(e, agora)).length
   const tudoEmPausa = pausadas > 0 && pausadas + prontas === ativas.length
   return (
@@ -25,7 +27,7 @@ export function AguardandoRespostas({ ativas }: { ativas: Execucao[] }) {
         onClick={() => setAberto((v) => !v)}
       >
         {tudoEmPausa ? <Icone nome="relogio" tamanho={15} /> : <span className="girando" />}
-        <strong>{tudoEmPausa ? 'Em pausa' : 'Trabalhando'}</strong>
+        <strong>{tudoEmPausa ? t('chat.working.paused') : t('chat.working.working')}</strong>
         <span className="espaco" />
         <span className="discreto">
           {prontas}/{ativas.length}
@@ -45,24 +47,24 @@ export function AguardandoRespostas({ ativas }: { ativas: Execucao[] }) {
               <strong>{a?.nome}</strong>
               <span className="pilha-texto">
                 {pausa
-                  ? `${quandoVolta(e, fuso, agora)}, de onde parou`
-                  : e.estado === 'na_fila'
-                    ? 'vai começar'
+                  ? t('chat.working.resumeFrom', { quando: quandoVolta(e, fuso, agora) })
+                  : e.estado === 'queued'
+                    ? t('chat.working.starting')
                     : (passo ?? e.titulo)}
               </span>
               <span className="espaco" />
-              <span className={e.estado === 'esperando' ? 'papel-texto-atencao' : 'discreto'}>
-                {e.estado === 'esperando'
-                  ? 'Esperando você'
+              <span className={e.estado === 'waiting' ? 'papel-texto-atencao' : 'discreto'}>
+                {e.estado === 'waiting'
+                  ? t('chat.working.waitingForYou')
                   : pausa
-                    ? 'Em pausa'
-                    : e.estado === 'na_fila'
-                      ? 'Na fila'
-                      : 'Trabalhando'}
+                    ? t('chat.working.paused')
+                    : e.estado === 'queued'
+                      ? t('chat.working.queued')
+                      : t('chat.working.working')}
               </span>
-              {e.estado !== 'esperando' && (
+              {e.estado !== 'waiting' && (
                 <button type="button" className="link-botao pequeno" onClick={() => api.para(ws, e.id)}>
-                  Parar
+                  {t('chat.working.stop')}
                 </button>
               )}
             </div>

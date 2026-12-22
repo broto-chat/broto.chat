@@ -3,24 +3,25 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 
 /**
- * Revisão de logs (#224, ADR 0011): todo console.* do servidor, do motor, da máquina e do banco
- * que escreve texto montado (`${...}`, `.message`, erro cru) passa por redige/descreveErro/
- * argsSemSegredo/urlSemSegredo. Chamada nova que quebre isto falha aqui.
+ * Log review (#224, ADR 0011): every console.* in the server, the engine, the machine and the database
+ * that writes built text (`${...}`, `.message`, raw error) goes through redige/descreveErro/
+ * argsSemSegredo/urlSemSegredo. A new call that breaks this fails here.
  */
 const RAIZ = join(import.meta.dir, '..')
 const PASTAS = ['apps/server/src', 'apps/maquina/src', 'packages/motor/src', 'packages/db/src']
 const SEGURO = /\b(redige|descreveErro|argsSemSegredo|urlSemSegredo|logaBruto)\(/
-// o que se sabe que não é segredo: caminho de dados, porta, texto da própria linha de comando
+// what is known not to be a secret: data path, port, text from the command line itself
 const PERMITIDOS: RegExp[] = [
-  /cópia pronta em \$\{destino\}/,
-  /cópia falhou: \$\{e instanceof Error/,
-  /broto\.chat em http:\/\/localhost:\$\{servidor\.port\}/,
-  // broto-servidor segredo-trocar (ADR 0079): só porta, caminhos, contagens e mensagens fixas do ErroTroca
-  /O servidor está ligado na porta \$\{porta\}/,
-  /Cópia antes da troca: \$\{r\.copia\}/,
-  /Recifrados: \$\{r\.cofre\} itens/,
-  /Segredo novo guardado em \$\{r\.guardadoEm\}/,
-  /Guarde o segredo antigo até conferir/,
+  /backup ready at \$\{destino\}/,
+  /backup failed: \$\{e instanceof Error/,
+  /backup ready, but it could not be recorded: \$\{e instanceof Error/,
+  /broto\.chat at http:\/\/localhost:\$\{servidor\.port\}/,
+  // broto-servidor segredo-trocar (ADR 0079): only port, paths, counts and fixed ErroTroca messages
+  /The server is running on port \$\{porta\}/,
+  /Backup before the swap: \$\{r\.copia\}/,
+  /Re-encrypted: \$\{r\.cofre\} vault items/,
+  /New secret saved in \$\{r\.guardadoEm\}/,
+  /Keep the old secret until you check/,
   /e instanceof ErroTroca \? e\.message/,
   /@uso \$\{JSON\.stringify\(\{ agente, acao, em: Date\.now\(\) \}\)\}/,
 ]
@@ -35,8 +36,8 @@ function arquivos(dir: string): string[] {
   return fora
 }
 
-describe('logs sem segredo (#224)', () => {
-  test('console.* com texto montado passa por redação', () => {
+describe('logs without secrets (#224)', () => {
+  test('console.* with built text goes through redaction', () => {
     const furos: string[] = []
     for (const pasta of PASTAS) {
       for (const arq of arquivos(join(RAIZ, pasta))) {
@@ -53,8 +54,8 @@ describe('logs sem segredo (#224)', () => {
     expect(furos).toEqual([])
   })
 
-  test('o teste enxerga um furo (sanidade)', () => {
-    const linha = "console.error('falhou:', e.message)"
+  test('the test sees a hole (sanity)', () => {
+    const linha = "console.error('failed:', e.message)"
     expect(/\bconsole\.(log|error|warn|info|debug)\(/.test(linha)).toBe(true)
     expect(/\$\{|\.message|, (e|err|erro|error)\b/.test(linha)).toBe(true)
     expect(SEGURO.test(linha)).toBe(false)

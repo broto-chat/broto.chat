@@ -1,39 +1,40 @@
-# 0104. Banco Postgres só de leitura
+# 0104. Read-only Postgres database
 
-- Status: aceito
-- Data: 2026-12-15
-- Relacionados: 0096 (cofre na tela), 0098 (cofre preso ao site)
+- Status: accepted
+- Date: 2026-12-15
+- Related: 0096 (vault on screen), 0098 (vault tied to the site)
 
-## Contexto
+## Context
 
-Boa parte das perguntas que um time faz a um agente ("quantos clientes entraram esta semana?",
-"por que o pedido 123 travou?") está no banco do produto. Sem acesso, o agente pede a uma pessoa
-que rode a consulta e cole o resultado, ou ganha um terminal com a URL do banco numa variável e
-pode fazer qualquer coisa com ela.
+A good part of the questions a team asks an agent ("how many customers joined this week?", "why did
+order 123 get stuck?") is answered in the product's database. Without access, the agent asks a
+person to run the query and paste the result, or gets a terminal with the database URL in a variable
+and can do anything with it.
 
-## Decisão
+## Decision
 
-1. **O endereço fica no cofre**, como chave (`postgres://usuario:senha@host:5432/banco`), com a
-   mesma regra de quem pode usar. O agente nunca vê o endereço; a senha não volta nem em erro.
-2. **Ferramenta `banco_consultar`**, no grupo Cofre com acesso de escrita (o mesmo que libera usar
-   chaves em comandos): nome do item e uma consulta.
-3. **Três travas antes do banco ver a consulta**: uma instrução só (ponto e vírgula fora de texto e
-   comentário é recusado), começando por SELECT, WITH, TABLE, VALUES, EXPLAIN ou SHOW; nada de
-   `SELECT INTO`; e funções com efeito fora da transação (encerrar conexão, ler arquivo do servidor,
-   `set_config`, `dblink`, objetos grandes, travas consultivas) não rodam.
-4. **No banco**: transação `READ ONLY`, com `statement_timeout` de 15 s e `lock_timeout` ajustados
-   antes de qualquer parte da consulta (depois disso a transação não volta a escrever); o SELECT é
-   embrulhado num `LIMIT 201`, e a resposta traz até 200 linhas e 20 mil caracteres, marcada como
-   dado de fora.
-5. **O papel do banco ainda manda.** A lista de funções proibidas é uma lista de nomes e não cobre
-   tudo o que o Postgres tem (outras funções, extensões, funções criadas na própria base). A
-   barreira real é o papel do banco: só leitura e sem `pg_read_server_files`, `pg_write_server_files`
-   nem `pg_execute_server_program`. As travas daqui são uma segunda linha, e a lista recusa também
-   `pg_sleep*` e a família `*_to_xml`, que roda uma consulta recebida como texto; a tela do cofre pede um
-   usuário do banco que só lê quando o valor é um endereço Postgres.
+1. **The address lives in the vault**, as a key (`postgres://usuario:senha@host:5432/banco`), with
+   the same rule for who can use it. The agent never sees the address; the password does not come
+   back, not even in an error.
+2. **`banco_consultar` tool**, in the Vault group with write access (the same one that allows using
+   keys in commands): the item name and a query.
+3. **Three locks before the database sees the query**: a single statement (a semicolon outside text
+   and comments is refused), starting with SELECT, WITH, TABLE, VALUES, EXPLAIN or SHOW; no
+   `SELECT INTO`; and functions with effects outside the transaction (ending a connection, reading a
+   server file, `set_config`, `dblink`, large objects, advisory locks) do not run.
+4. **In the database**: a `READ ONLY` transaction, with a `statement_timeout` of 15 s and a
+   `lock_timeout` set before any part of the query (after that the transaction cannot write again);
+   the SELECT is wrapped in a `LIMIT 201`, and the response carries up to 200 rows and 20 thousand
+   characters, marked as outside data.
+5. **The database role still rules.** The list of forbidden functions is a list of names and does
+   not cover everything Postgres has (other functions, extensions, functions created in the database
+   itself). The real barrier is the database role: read-only and without `pg_read_server_files`,
+   `pg_write_server_files` or `pg_execute_server_program`. The locks here are a second line, and the
+   list also refuses `pg_sleep*` and the `*_to_xml` family, which runs a query received as text; the
+   vault screen asks for a read-only database user when the value is a Postgres address.
 
-## Consequências
+## Consequences
 
-- O agente responde sobre os dados sem pedir a ninguém, e sem terminal.
-- Só Postgres por enquanto; outro banco entraria com o mesmo formato de ferramenta.
-- O teste roda contra um Postgres de verdade quando os binários existem na máquina (fora de root).
+- The agent answers about the data without asking anyone, and without a terminal.
+- Postgres only for now; another database would come in with the same tool format.
+- The test runs against a real Postgres when the binaries exist on the machine (outside root).

@@ -1,7 +1,9 @@
 import type { AlcanceApp, EstadoComputador, PonteApp } from '@broto/tipos'
+import { localeDaTela } from '@broto/tipos'
 import { useCallback, useState } from 'react'
 import { api } from '../../cliente/api'
 import { useEstado, usePode } from '../../cliente/store'
+import { type Chave, useT } from '../../comum/i18n'
 import { useMudancasDoComputador } from '../../ganchos/ponte'
 import { useIntervalo } from '../../ganchos/tempo'
 import { avisa } from '../../primitivas/Avisos'
@@ -18,6 +20,7 @@ export const ponteDoApp = () => (window as unknown as { brotoApp?: PonteApp }).b
 type Aba = 'geral' | 'pastas' | 'servidor' | 'atividade' | 'app'
 
 export function ComputadorSecao() {
+  const { t, plural } = useT()
   const pc = ponteDoApp()
   const [e, setE] = useState<EstadoComputador | null>(null)
   const [aba, setAba] = useState<Aba>('geral')
@@ -32,30 +35,26 @@ export function ComputadorSecao() {
   if (!pc)
     return (
       <div className="vazio-ajustes">
-        <h2>Este computador</h2>
-        <p className="discreto">
-          No app do broto.chat para Mac, Windows e Linux, aqui ficam as permissões do computador, as pastas
-          que os agentes usam, as cópias, as atualizações e o notch. Neste navegador, o resto das
-          configurações vale igual.
-        </p>
+        <h2>{t('settings.computer.title')}</h2>
+        <p className="discreto">{t('settings.computer.noApp')}</p>
         <p>
           <a
             href="https://github.com/broto-chat/broto-chat/releases/latest"
             target="_blank"
             rel="noreferrer noopener"
           >
-            Baixar o app
+            {t('settings.computer.download')}
           </a>
         </p>
       </div>
     )
-  if (!e) return <p className="discreto">{erro || 'Carregando…'}</p>
+  if (!e) return <p className="discreto">{erro || t('settings.computer.loading')}</p>
   const abas: { valor: Aba; texto: string }[] = [
-    { valor: 'geral', texto: 'Visão geral' },
-    { valor: 'pastas', texto: 'Pastas e ferramentas' },
-    ...(e.modo === 'local' ? [{ valor: 'servidor' as const, texto: 'Servidor aqui' }] : []),
-    { valor: 'atividade', texto: 'Atividade' },
-    { valor: 'app', texto: 'O app' },
+    { valor: 'geral', texto: t('settings.computer.tab.general') },
+    { valor: 'pastas', texto: t('settings.computer.tab.folders') },
+    ...(e.modo === 'local' ? [{ valor: 'servidor' as const, texto: t('settings.computer.tab.server') }] : []),
+    { valor: 'atividade', texto: t('settings.computer.tab.activity') },
+    { valor: 'app', texto: t('settings.computer.tab.app') },
   ]
   return (
     <>
@@ -68,17 +67,15 @@ export function ComputadorSecao() {
           <h2>{e.nome}</h2>
           <p className="discreto pequeno">
             {e.pendencias > 0 && (
-              <span className="atencao-texto">
-                {e.pendencias === 1 ? '1 coisa precisa de você' : `${e.pendencias} coisas precisam de você`} ·{' '}
-              </span>
+              <span className="atencao-texto">{plural('settings.computer.needs', e.pendencias)} · </span>
             )}
             {e.modo === 'local'
-              ? 'O broto.chat roda aqui'
-              : `Conectado a ${e.endereco.replace(/^https?:\/\//, '')}`}
+              ? t('settings.computer.runsHere')
+              : t('settings.computer.connectedTo', { endereco: e.endereco.replace(/^https?:\/\//, '') })}
           </p>
         </div>
       </header>
-      <Segmentado rotulo="Partes" valor={aba} opcoes={abas} muda={setAba} />
+      <Segmentado rotulo={t('settings.computer.parts')} valor={aba} opcoes={abas} muda={setAba} />
       {aba === 'geral' && <Geral e={e} pc={pc} />}
       {aba === 'pastas' && <Pastas e={e} pc={pc} />}
       {aba === 'servidor' && <Servidor e={e} pc={pc} />}
@@ -89,6 +86,7 @@ export function ComputadorSecao() {
 }
 
 export function VersaoInstalada({ e }: { e: EstadoComputador }) {
+  const { t } = useT()
   const p = partesDoBuild(e)
   const [copiado, setCopiado] = useState(false)
   const [falhou, setFalhou] = useState(false)
@@ -108,14 +106,15 @@ export function VersaoInstalada({ e }: { e: EstadoComputador }) {
   }
   return (
     <Linha
-      titulo="Versão instalada"
+      titulo={t('settings.computer.version.title')}
       texto={
         <span className="computador-build">
           {[
             p.versao,
             p.commit && (
               <span key="c">
-                build <code className="computador-commit">{p.commit}</code>
+                {t('settings.computer.version.build')}
+                <code className="computador-commit">{p.commit}</code>
               </span>
             ),
             p.data && (
@@ -131,7 +130,11 @@ export function VersaoInstalada({ e }: { e: EstadoComputador }) {
     >
       <Botao pequeno onClick={copia}>
         <span className="computador-copiar" aria-live="polite">
-          {copiado ? 'Copiado' : falhou ? 'Não copiou' : 'Copiar'}
+          {copiado
+            ? t('settings.computer.copied')
+            : falhou
+              ? t('settings.computer.copyFailed')
+              : t('settings.computer.copy')}
         </span>
       </Botao>
     </Linha>
@@ -140,19 +143,31 @@ export function VersaoInstalada({ e }: { e: EstadoComputador }) {
 
 export type Ponte = NonNullable<ReturnType<typeof ponteDoApp>>
 
-const PAPEL: Record<string, { papel: 'pronto' | 'erro' | 'atencao'; texto: string }> = {
-  sim: { papel: 'pronto', texto: 'permitido' },
-  nao: { papel: 'erro', texto: 'falta' },
-  talvez: { papel: 'atencao', texto: 'confira' },
+const PAPEL: Record<string, { papel: 'pronto' | 'erro' | 'atencao'; texto: Chave }> = {
+  sim: { papel: 'pronto', texto: 'settings.computer.perm.yes' },
+  nao: { papel: 'erro', texto: 'settings.computer.perm.no' },
+  talvez: { papel: 'atencao', texto: 'settings.computer.perm.maybe' },
+}
+
+const ALCANCE_ROTULO: Record<AlcanceApp['tipo'], Chave> = {
+  local: 'settings.computer.reach.tag.local',
+  tailscale: 'settings.computer.reach.tag.tailscale',
+  funnel: 'settings.computer.reach.tag.funnel',
+  endereco: 'settings.computer.reach.tag.address',
 }
 
 function Geral({ e, pc }: { e: EstadoComputador; pc: Ponte }) {
+  const { t } = useT()
   const mac = e.plataforma === 'darwin'
+  const rotuloDaPermissao = (estado: string) => {
+    const chave = PAPEL[estado]?.texto
+    return chave ? t(chave) : undefined
+  }
   return (
     <>
       {e.permissoes.length > 0 && (
         <section className="grupo-ajustes">
-          <h3>{mac ? 'Permissões do macOS' : 'Para os agentes usarem a tela'}</h3>
+          <h3>{mac ? t('settings.computer.perm.mac') : t('settings.computer.perm.screen')}</h3>
           <div className="lista-ajustes">
             {e.permissoes.map((p) => (
               <Linha
@@ -162,7 +177,9 @@ function Geral({ e, pc }: { e: EstadoComputador; pc: Ponte }) {
               >
                 <span className="linha">
                   <Etiqueta papel={PAPEL[p.estado]?.papel ?? 'neutro'}>
-                    {p.estado === 'sim' && !mac ? 'pronto' : PAPEL[p.estado]?.texto}
+                    {p.estado === 'sim' && !mac
+                      ? t('settings.computer.perm.ready')
+                      : rotuloDaPermissao(p.estado)}
                   </Etiqueta>
                   {mac && p.estado !== 'sim' && (
                     <Botao
@@ -170,108 +187,102 @@ function Geral({ e, pc }: { e: EstadoComputador; pc: Ponte }) {
                       tipo={p.estado === 'nao' ? 'principal' : 'secundario'}
                       onClick={() => pc.pedePermissao(p.id)}
                     >
-                      {p.id === 'notificacoes' ? 'Testar' : 'Permitir'}
+                      {p.id === 'notificacoes'
+                        ? t('settings.computer.perm.test')
+                        : t('settings.computer.perm.allow')}
                     </Botao>
                   )}
                 </span>
               </Linha>
             ))}
           </div>
-          {mac && (
-            <p className="discreto pequeno">
-              O macOS pergunta uma vez. Se você negou antes, o botão abre os Ajustes do Sistema: ligue o
-              broto.chat na lista e volte aqui.
-            </p>
-          )}
+          {mac && <p className="discreto pequeno">{t('settings.computer.perm.macHint')}</p>}
         </section>
       )}
       <QuemUsa e={e} pc={pc} />
       <section className="grupo-ajustes">
-        <h3>Sempre pronto</h3>
+        <h3>{t('settings.computer.ready')}</h3>
         <div className="lista-ajustes">
           {e.modo === 'local' && (
             <Linha
-              titulo="Alcançar de qualquer lugar"
+              titulo={t('settings.computer.reach.title')}
               texto={
                 e.alcance.tipo === 'local'
-                  ? 'Só neste computador. O celular e o time não abrem.'
-                  : `Em ${e.servidor?.publico ?? ''}`
+                  ? t('settings.computer.reach.local')
+                  : t('settings.computer.reach.at', { endereco: e.servidor?.publico ?? '' })
               }
             >
               <Etiqueta papel={e.alcance.tipo === 'local' ? 'neutro' : 'pronto'}>
-                {
-                  { local: 'só aqui', tailscale: 'Tailscale', funnel: 'internet', endereco: 'endereço seu' }[
-                    e.alcance.tipo
-                  ]
-                }
+                {t(ALCANCE_ROTULO[e.alcance.tipo])}
               </Etiqueta>
             </Linha>
           )}
           <Linha
-            titulo={mac ? 'Abrir ao ligar o Mac' : 'Abrir ao ligar o computador'}
-            texto="Começa escondido, só no menu."
+            titulo={mac ? t('settings.computer.open.mac') : t('settings.computer.open.pc')}
+            texto={t('settings.computer.open.hint')}
           >
             <Interruptor
-              rotulo="Abrir ao ligar"
+              rotulo={t('settings.computer.open.label')}
               ligado={e.abreAoLigar}
               muda={(v) => pc.muda({ abreAoLigar: v })}
             />
           </Linha>
           {mac && (
             <Linha
-              titulo="Entrar sozinho depois de reiniciar"
-              texto="Sem login automático, nada roda até alguém entrar no Mac. Só os ajustes do macOS ligam isto."
+              titulo={t('settings.computer.autologin.title')}
+              texto={t('settings.computer.autologin.hint')}
             >
               <Botao pequeno onClick={() => pc.abreAjustesDoSistema('login')}>
-                Abrir os ajustes
+                {t('settings.computer.autologin.open')}
               </Botao>
             </Linha>
           )}
           {e.modo === 'local' && (
             <Linha
-              titulo="Cópia toda noite"
-              texto={e.copias.ultima ? `A última foi ${quando(e.copias.ultima)}.` : 'Nenhuma cópia ainda.'}
+              titulo={t('settings.computer.backup.title')}
+              texto={
+                e.copias.ultima
+                  ? t('settings.computer.backup.last', { quando: quando(e.copias.ultima) })
+                  : t('settings.computer.backup.none')
+              }
             >
               <Interruptor
-                rotulo="Cópia toda noite"
+                rotulo={t('settings.computer.backup.title')}
                 ligado={e.copias.ligadas}
                 muda={(v) => pc.muda({ copias: { ligadas: v } })}
               />
             </Linha>
           )}
-          <Linha
-            titulo="Atualizar sozinho de madrugada"
-            texto="Volta sozinho para a versão de antes se a nova não abrir."
-          >
+          <Linha titulo={t('settings.computer.auto.title')} texto={t('settings.computer.auto.hint')}>
             <Interruptor
-              rotulo="Atualizar sozinho"
+              rotulo={t('settings.computer.auto.label')}
               ligado={e.atualizacao.automatica}
               muda={(v) => pc.muda({ atualizacao: { automatica: v } })}
             />
           </Linha>
           <Linha
-            titulo="Não dormir enquanto os agentes trabalham"
-            texto={
-              e.acordado
-                ? 'Acordado agora: tem agente trabalhando.'
-                : 'O computador dorme normalmente quando ninguém trabalha.'
-            }
+            titulo={t('settings.computer.sleep.title')}
+            texto={e.acordado ? t('settings.computer.sleep.awake') : t('settings.computer.sleep.normal')}
           >
-            <Interruptor rotulo="Não dormir" ligado={e.naoDormir} muda={(v) => pc.muda({ naoDormir: v })} />
+            <Interruptor
+              rotulo={t('settings.computer.sleep.label')}
+              ligado={e.naoDormir}
+              muda={(v) => pc.muda({ naoDormir: v })}
+            />
           </Linha>
           {(mac || e.plataforma === 'win32') && e.notch?.disponivel && (
             <Linha
-              titulo="Broto no notch"
+              titulo={t('settings.computer.notch.title')}
               texto={
                 !mac
-                  ? 'O braço direito no topo da tela: o que pede você, os avisos dele e uma conversa rápida.'
+                  ? t('settings.computer.notch.pc')
                   : e.notch.temNotch
-                    ? 'O braço direito e o que pede você no topo da tela. Fica parado para poupar bateria.'
-                    : 'Este Mac não tem notch: o braço direito fica numa pílula no topo da tela.'
+                    ? t('settings.computer.notch.has')
+                    : t('settings.computer.notch.pill')
               }
             >
               <Interruptor
-                rotulo="Broto no notch"
+                rotulo={t('settings.computer.notch.title')}
                 ligado={e.notch.ligado}
                 muda={(v) => pc.muda({ notch: v })}
               />
@@ -291,12 +302,10 @@ function Geral({ e, pc }: { e: EstadoComputador; pc: Ponte }) {
 }
 
 function AppsSemChamada({ lista, pc }: { lista: string[]; pc: Ponte }) {
+  const { t } = useT()
   if (!lista.length) return null
   return (
-    <Linha
-      titulo="Não perguntar por estes apps"
-      texto="Quando eles usam o microfone, o notch não convida para gravar."
-    >
+    <Linha titulo={t('settings.computer.noAsk.title')} texto={t('settings.computer.noAsk.hint')}>
       <ul className="apps-sem-chamada">
         {lista.map((id) => (
           <li key={id}>
@@ -306,7 +315,7 @@ function AppsSemChamada({ lista, pc }: { lista: string[]; pc: Ponte }) {
               className="link-botao"
               onClick={() => pc.muda({ appsSemChamada: lista.filter((x) => x !== id) })}
             >
-              Voltar a perguntar
+              {t('settings.computer.noAsk.undo')}
             </button>
           </li>
         ))}
@@ -316,6 +325,7 @@ function AppsSemChamada({ lista, pc }: { lista: string[]; pc: Ponte }) {
 }
 
 function QuemUsa({ e, pc }: { e: EstadoComputador; pc: Ponte }) {
+  const { t } = useT()
   const painel = useEstado((s) => s.painel)
   const podeMaquinas = usePode('maquinas.gerenciar')
   const [ocupado, setOcupado] = useState(false)
@@ -324,13 +334,14 @@ function QuemUsa({ e, pc }: { e: EstadoComputador; pc: Ponte }) {
   const ws = painel.workspace
   const daqui = e.maquinas.find((m) => m.workspaceId === ws.id)
   const outros = e.maquinas.filter((m) => m.workspaceId !== ws.id)
-  const nomeAgente = (id: string) => painel.agentes.find((a) => a.id === id)?.nome ?? 'Um agente'
+  const nomeAgente = (id: string) =>
+    painel.agentes.find((a) => a.id === id)?.nome ?? t('settings.computer.anAgent')
   const libera = async () => {
     setErro('')
     setOcupado(true)
     try {
-      const r = await api.criaMaquina(ws.id, { nome: e.nome, tipo: 'conectada' })
-      if (!r.token) throw new Error('o servidor não deu o token da máquina')
+      const r = await api.criaMaquina(ws.id, { nome: e.nome, tipo: 'connected' })
+      if (!r.token) throw new Error(t('settings.computer.noToken'))
       const x = await pc.ligaMaquina({
         workspaceId: ws.id,
         workspaceNome: ws.nome,
@@ -347,61 +358,62 @@ function QuemUsa({ e, pc }: { e: EstadoComputador; pc: Ponte }) {
   }
   return (
     <section className="grupo-ajustes">
-      <h3>Quem usa este computador</h3>
+      <h3>{t('settings.computer.who.title')}</h3>
       <div className="lista-ajustes">
         <Linha
           titulo={ws.nome}
           texto={
             daqui
-              ? `Os agentes veem a tela e mexem no mouse e no teclado daqui${daqui.ligada && !daqui.conectada ? ' (conectando…)' : ''}. Ponha um agente nesta máquina em Ajustes › Máquinas.`
-              : 'Os agentes deste workspace ainda não usam este computador.'
+              ? t('settings.computer.who.yes', {
+                  conectando: daqui.ligada && !daqui.conectada ? t('settings.computer.who.connecting') : '',
+                })
+              : t('settings.computer.who.no')
           }
         >
           {daqui ? (
             <span className="linha">
               <Interruptor
-                rotulo={`Agentes de ${ws.nome} neste computador`}
+                rotulo={t('settings.computer.who.agentsOf', { nome: ws.nome })}
                 ligado={daqui.ligada}
                 muda={(v) => pc.ligaMaquina({ ...daqui, ligada: v })}
               />
             </span>
           ) : (
             <Botao pequeno tipo="principal" disabled={!podeMaquinas || ocupado} onClick={libera}>
-              {ocupado ? 'Liberando…' : 'Liberar para os agentes'}
+              {ocupado ? t('settings.computer.who.releasing') : t('settings.computer.who.release')}
             </Botao>
           )}
         </Linha>
         {outros.map((m) => (
-          <Linha key={m.workspaceId} titulo={m.workspaceNome} texto="Outro workspace deste servidor.">
+          <Linha key={m.workspaceId} titulo={m.workspaceNome} texto={t('settings.computer.who.other')}>
             <span className="linha">
               <Interruptor
-                rotulo={`Agentes de ${m.workspaceNome}`}
+                rotulo={t('settings.computer.who.agentsOfOther', { nome: m.workspaceNome })}
                 ligado={m.ligada}
                 muda={(v) => pc.ligaMaquina({ ...m, ligada: v })}
               />
               <Botao pequeno tipo="fantasma" onClick={() => pc.esqueceMaquina(m.workspaceId)}>
-                Esquecer
+                {t('settings.computer.who.forget')}
               </Botao>
             </span>
           </Linha>
         ))}
       </div>
-      {!daqui && !podeMaquinas && (
-        <p className="discreto pequeno">
-          Liberar pede a permissão de gerenciar máquinas. Peça a quem cuida do time.
-        </p>
-      )}
+      {!daqui && !podeMaquinas && <p className="discreto pequeno">{t('settings.computer.who.needPerm')}</p>}
       {erro && <p className="erro-texto pequeno">{erro}</p>}
       {e.emUso.length > 0 && (
         <div className="em-uso">
           <Broto cor="ouro" tamanho={22} estado="trabalhando" />
           <span>
             {e.emUso
-              .map((u) => `${u.workspaceId === ws.id ? nomeAgente(u.agente) : 'Um agente'}: ${u.acao}`)
+              .map(
+                (u) =>
+                  `${u.workspaceId === ws.id ? nomeAgente(u.agente) : t('settings.computer.anAgent')}: ${u.acao}`,
+              )
               .join(' · ')}
           </span>
           <Botao pequeno tipo="perigo" icone="parar" onClick={() => pc.paraTodas()}>
-            Parar todos
+            {t('settings.computer.who.stopAll')}
           </Botao>
         </div>
       )}
@@ -410,46 +422,48 @@ function QuemUsa({ e, pc }: { e: EstadoComputador; pc: Ponte }) {
 }
 
 function Pastas({ e, pc }: { e: EstadoComputador; pc: Ponte }) {
+  const { t } = useT()
   const pastas: [string, string | null][] = [
-    ['Dados do broto.chat', e.pastas.dados],
-    ['Pastas dos agentes neste computador', e.pastas.agentes],
-    ['Cópias', e.modo === 'local' ? e.pastas.copias : null],
-    ['Registros', e.pastas.registros],
+    [t('settings.computer.folders.data'), e.pastas.dados],
+    [t('settings.computer.folders.agents'), e.pastas.agentes],
+    [t('settings.computer.folders.backups'), e.modo === 'local' ? e.pastas.copias : null],
+    [t('settings.computer.folders.logs'), e.pastas.registros],
   ]
   return (
     <>
       <section className="grupo-ajustes">
-        <h3>Pastas</h3>
+        <h3>{t('settings.computer.folders.title')}</h3>
         <div className="lista-ajustes">
           {pastas
             .filter((p): p is [string, string] => Boolean(p[1]))
             .map(([nome, caminho]) => (
               <Linha key={nome} titulo={nome} texto={caminho}>
                 <Botao pequeno icone="pasta" onClick={() => pc.abre(caminho)}>
-                  Abrir
+                  {t('settings.computer.folders.open')}
                 </Botao>
               </Linha>
             ))}
         </div>
       </section>
       <section className="grupo-ajustes">
-        <h3>Ferramentas que os agentes acham aqui</h3>
+        <h3>{t('settings.computer.tools.title')}</h3>
         <div className="lista-ajustes ferramentas-pc">
           {e.ferramentas.map((f) => (
-            <Linha key={f.nome} titulo={f.nome} texto={f.caminho ?? 'não instalado'}>
-              <Etiqueta papel={f.caminho ? 'pronto' : 'neutro'}>{f.caminho ? 'tem' : '—'}</Etiqueta>
+            <Linha key={f.nome} titulo={f.nome} texto={f.caminho ?? t('settings.computer.tools.missing')}>
+              <Etiqueta papel={f.caminho ? 'pronto' : 'neutro'}>
+                {f.caminho ? t('settings.computer.tools.has') : '—'}
+              </Etiqueta>
             </Linha>
           ))}
         </div>
-        <p className="discreto pequeno">
-          Os agentes usam o mesmo PATH do seu terminal: o que você instala lá, eles acham aqui.
-        </p>
+        <p className="discreto pequeno">{t('settings.computer.tools.hint')}</p>
       </section>
     </>
   )
 }
 
 function Servidor({ e, pc }: { e: EstadoComputador; pc: Ponte }) {
+  const { t } = useT()
   const [tipo, setTipo] = useState<AlcanceApp['tipo']>(e.alcance.tipo)
   const [endereco, setEndereco] = useState(e.alcance.tipo === 'endereco' ? e.alcance.endereco : '')
   const [ocupado, setOcupado] = useState(false)
@@ -464,35 +478,40 @@ function Servidor({ e, pc }: { e: EstadoComputador; pc: Ponte }) {
     setOcupado(true)
     const r = await pc.alcance(tipo === 'endereco' ? { tipo, endereco } : { tipo })
     setOcupado(false)
-    if (!r.ok) setErro(r.erro ?? 'não deu')
+    if (!r.ok) setErro(r.erro ?? t('settings.computer.failed'))
   }
   const s = e.servidor
   return (
     <>
       <section className="grupo-ajustes">
-        <h3>O servidor</h3>
+        <h3>{t('settings.computer.server.title')}</h3>
         <div className="lista-ajustes">
           <Linha
-            titulo={s?.rodando ? 'Ligado' : 'Desligado'}
-            texto={`Em ${e.endereco}${s?.porta ? ` (porta ${s.porta})` : ''}`}
+            titulo={s?.rodando ? t('settings.computer.server.on') : t('settings.computer.server.off')}
+            texto={
+              t('settings.computer.server.at', { endereco: e.endereco }) +
+              (s?.porta ? t('settings.computer.server.port', { porta: s.porta }) : '')
+            }
           >
             <span className="linha">
-              <Etiqueta papel={s?.rodando ? 'pronto' : 'erro'}>{s?.rodando ? 'rodando' : 'parado'}</Etiqueta>
+              <Etiqueta papel={s?.rodando ? 'pronto' : 'erro'}>
+                {s?.rodando ? t('settings.computer.server.running') : t('settings.computer.server.stopped')}
+              </Etiqueta>
               <Botao pequeno icone="reiniciar" onClick={() => pc.reinicia()}>
-                Reiniciar
+                {t('settings.computer.server.restart')}
               </Botao>
             </span>
           </Linha>
         </div>
       </section>
       <section className="grupo-ajustes">
-        <h3>Alcançar de qualquer lugar</h3>
+        <h3>{t('settings.computer.reach.section')}</h3>
         <div className="lista-ajustes alcance">
           <label className="opcao-alcance">
             <input type="radio" name="alcance" checked={tipo === 'local'} onChange={() => setTipo('local')} />
             <span>
-              <strong>Só neste computador</strong>
-              <small>O celular e o time não abrem.</small>
+              <strong>{t('settings.computer.reach.localOpt')}</strong>
+              <small>{t('settings.computer.reach.localHint')}</small>
             </span>
           </label>
           <label className="opcao-alcance">
@@ -503,17 +522,19 @@ function Servidor({ e, pc }: { e: EstadoComputador; pc: Ponte }) {
               onChange={() => setTipo('tailscale')}
             />
             <span>
-              <strong>Pelo Tailscale</strong>
+              <strong>{t('settings.computer.reach.tailscale')}</strong>
               <small>
-                Grátis. Uma rede privada entre os seus aparelhos e os do time, sem abrir portas.
-                {e.tailscale.ligado && e.tailscale.nome ? ` Este computador é ${e.tailscale.nome}.` : ''}
+                {t('settings.computer.reach.tailscaleHint')}
+                {e.tailscale.ligado && e.tailscale.nome
+                  ? t('settings.computer.reach.tailscaleName', { nome: e.tailscale.nome })
+                  : ''}
               </small>
               {!e.tailscale.instalado && tipo === 'tailscale' && (
                 <>
                   <ol className="passos-tailscale">
-                    <li>Instale o Tailscale neste Mac e entre na sua conta.</li>
-                    <li>Instale o Tailscale no celular e entre na mesma conta.</li>
-                    <li>Volte aqui e escolha esta opção de novo.</li>
+                    <li>{t('settings.computer.reach.step1')}</li>
+                    <li>{t('settings.computer.reach.step2')}</li>
+                    <li>{t('settings.computer.reach.step3')}</li>
                   </ol>
                   <a
                     className="botao botao-secundario botao-p"
@@ -521,12 +542,13 @@ function Servidor({ e, pc }: { e: EstadoComputador; pc: Ponte }) {
                     target="_blank"
                     rel="noreferrer"
                   >
-                    <Icone nome="download" tamanho={14} /> Baixar o Tailscale
+                    <Icone nome="download" tamanho={14} />
+                    {t('settings.computer.reach.getTailscale')}
                   </a>
                 </>
               )}
               {e.tailscale.instalado && !e.tailscale.ligado && tipo === 'tailscale' && (
-                <small className="atencao-texto">Abra o Tailscale e entre na sua conta antes.</small>
+                <small className="atencao-texto">{t('settings.computer.reach.openTailscale')}</small>
               )}
             </span>
           </label>
@@ -538,11 +560,8 @@ function Servidor({ e, pc }: { e: EstadoComputador; pc: Ponte }) {
               onChange={() => setTipo('funnel')}
             />
             <span>
-              <strong>Pela internet (Tailscale Funnel)</strong>
-              <small>
-                O mesmo endereço do Tailscale, aberto para qualquer um chegar à tela de login. Serve para o
-                Claude na nuvem se conectar e para webhooks.
-              </small>
+              <strong>{t('settings.computer.reach.funnel')}</strong>
+              <small>{t('settings.computer.reach.funnelHint')}</small>
             </span>
           </label>
           <label className="opcao-alcance">
@@ -553,14 +572,12 @@ function Servidor({ e, pc }: { e: EstadoComputador; pc: Ponte }) {
               onChange={() => setTipo('endereco')}
             />
             <span>
-              <strong>Por um endereço meu</strong>
-              <small>
-                Um túnel neste computador (Cloudflare Tunnel, ngrok…) que leva até a porta {s?.porta}.
-              </small>
+              <strong>{t('settings.computer.reach.mine')}</strong>
+              <small>{t('settings.computer.reach.mineHint', { porta: s?.porta ?? '' })}</small>
               {tipo === 'endereco' && (
                 <input
                   className="entrada"
-                  placeholder="https://broto.minhaempresa.com"
+                  placeholder={t('settings.example.tunnel')}
                   value={endereco}
                   onChange={(x) => setEndereco(x.target.value)}
                 />
@@ -570,7 +587,7 @@ function Servidor({ e, pc }: { e: EstadoComputador; pc: Ponte }) {
           {muda && (
             <div className="linha-ajuste fim">
               <Botao pequeno tipo="fantasma" onClick={() => setTipo(e.alcance.tipo)}>
-                Cancelar
+                {t('settings.computer.reach.cancel')}
               </Botao>
               <Botao
                 pequeno
@@ -578,27 +595,29 @@ function Servidor({ e, pc }: { e: EstadoComputador; pc: Ponte }) {
                 disabled={ocupado || (tipo === 'endereco' && !endereco)}
                 onClick={aplica}
               >
-                {ocupado ? 'Ligando…' : 'Aplicar'}
+                {ocupado ? t('settings.computer.reach.linking') : t('settings.computer.reach.apply')}
               </Botao>
             </div>
           )}
         </div>
         {erro && <p className="erro-texto pequeno">{erro}</p>}
-        <p className="discreto pequeno">
-          Para entrar de outro aparelho, cada pessoa usa o e-mail e a senha dela.
-        </p>
+        <p className="discreto pequeno">{t('settings.computer.reach.otherDevice')}</p>
       </section>
       <section className="grupo-ajustes">
-        <h3>Cópias</h3>
+        <h3>{t('settings.computer.backups.title')}</h3>
         <div className="lista-ajustes">
           <Linha
-            titulo="Toda noite"
-            texto={e.copias.ultima ? `A última foi ${quando(e.copias.ultima)}.` : 'Nenhuma cópia ainda.'}
+            titulo={t('settings.computer.backups.night')}
+            texto={
+              e.copias.ultima
+                ? t('settings.computer.backup.last', { quando: quando(e.copias.ultima) })
+                : t('settings.computer.backup.none')
+            }
           >
             <span className="linha">
               <select
                 className="hora-copia"
-                aria-label="Hora da cópia"
+                aria-label={t('settings.computer.backups.hourLabel')}
                 value={hora}
                 onChange={(x) => {
                   const h = Number(x.target.value)
@@ -608,23 +627,26 @@ function Servidor({ e, pc }: { e: EstadoComputador; pc: Ponte }) {
               >
                 {Array.from({ length: 24 }, (_, h) => (
                   <option key={h} value={h}>
-                    às {String(h).padStart(2, '0')}:00
+                    {t('settings.computer.backups.atHour', { hora: String(h).padStart(2, '0') })}
                   </option>
                 ))}
               </select>
               <Interruptor
-                rotulo="Cópia toda noite"
+                rotulo={t('settings.computer.backup.title')}
                 ligado={e.copias.ligadas}
                 muda={(v) => pc.muda({ copias: { ligadas: v } })}
               />
             </span>
           </Linha>
-          <Linha titulo="Uma cópia também em" texto={e.copias.outraPasta ?? 'Só neste computador.'}>
+          <Linha
+            titulo={t('settings.computer.backups.also')}
+            texto={e.copias.outraPasta ?? t('settings.computer.backups.onlyHere')}
+          >
             <Botao pequeno onClick={() => pc.escolheOutraPasta()}>
-              Escolher
+              {t('settings.computer.backups.choose')}
             </Botao>
           </Linha>
-          <Linha titulo="Agora" texto="Uma cópia na hora, com os agentes trabalhando ou não.">
+          <Linha titulo={t('settings.computer.backups.now')} texto={t('settings.computer.backups.nowHint')}>
             <Botao
               pequeno
               icone="download"
@@ -633,18 +655,23 @@ function Servidor({ e, pc }: { e: EstadoComputador; pc: Ponte }) {
                 setCopiando(true)
                 const r = await pc.copiaAgora().catch((x) => ({ ok: false, erro: (x as Error).message }))
                 setCopiando(false)
-                avisa(r.ok ? 'Cópia feita.' : `A cópia não saiu: ${r.erro ?? 'tente de novo'}`, {
-                  erro: !r.ok,
-                })
+                avisa(
+                  r.ok
+                    ? t('settings.computer.backups.done')
+                    : t('settings.computer.backups.failed', {
+                        erro: r.erro ?? t('settings.computer.backups.tryAgain'),
+                      }),
+                  { erro: !r.ok },
+                )
               }}
             >
-              {copiando ? 'Copiando…' : 'Copiar agora'}
+              {copiando ? t('settings.computer.backups.copying') : t('settings.computer.backups.copyNow')}
             </Botao>
           </Linha>
           {e.copias.lista.slice(0, 7).map((c) => (
             <Linha
               key={c.caminho}
-              titulo={new Date(c.em).toLocaleString('pt-BR')}
+              titulo={new Date(c.em).toLocaleString(localeDaTela())}
               texto={`${(c.bytes / 1024 / 1024).toFixed(1)} MB`}
             >
               <Botao
@@ -655,12 +682,17 @@ function Servidor({ e, pc }: { e: EstadoComputador; pc: Ponte }) {
                   const r = await pc
                     .restaura(c.caminho)
                     .catch((x) => ({ ok: false, erro: (x as Error).message }))
-                  if (r.ok) avisa('Cópia restaurada. O broto.chat voltou ao que era nessa hora.')
+                  if (r.ok) avisa(t('settings.computer.backups.restored'))
                   else if (r.erro !== 'cancelado')
-                    avisa(`Não deu para restaurar: ${r.erro ?? 'tente de novo'}`, { erro: true })
+                    avisa(
+                      t('settings.computer.backups.restoreFailed', {
+                        erro: r.erro ?? t('settings.computer.backups.tryAgain'),
+                      }),
+                      { erro: true },
+                    )
                 }}
               >
-                Restaurar
+                {t('settings.computer.backups.restore')}
               </Botao>
             </Linha>
           ))}

@@ -39,67 +39,67 @@ const pede = (metodo: string, caminho: string, headers: Record<string, string> =
 
 describe('sem credencial, nada de dentro do workspace', () => {
   for (const [metodo, caminho] of [
-    ['GET', '/api/w/qualquer/agentes'],
-    ['GET', '/api/w/qualquer/eventos'],
-    ['POST', '/api/w/qualquer/conversas'],
-    ['GET', '/api/conta/sessoes'],
-    ['POST', '/api/conta/tokens'],
+    ['GET', '/api/w/qualquer/agents'],
+    ['GET', '/api/w/qualquer/events'],
+    ['POST', '/api/w/qualquer/conversations'],
+    ['GET', '/api/account/sessions'],
+    ['POST', '/api/account/tokens'],
   ] as const)
     test(`${metodo} ${caminho} → 401`, async () => {
       expect((await pede(metodo, caminho)).status).toBe(401)
     })
 
   test('token pessoal inventado não abre nada', async () => {
-    const r = await pede('GET', '/api/w/qualquer/agentes', { authorization: 'Bearer brt_naoexiste' })
+    const r = await pede('GET', '/api/w/qualquer/agents', { authorization: 'Bearer brt_naoexiste' })
     expect(r.status).toBe(401)
   })
 
   test('cookie inventado não abre nada', async () => {
-    const r = await pede('GET', '/api/w/qualquer/agentes', { cookie: 'broto_sessao=inventado' })
+    const r = await pede('GET', '/api/w/qualquer/agents', { cookie: 'broto_sessao=inventado' })
     expect(r.status).toBe(401)
   })
 })
 
 describe('rotas do app de computador (APP_TOKEN)', () => {
   test('sem o cabeçalho: 404, como se não existissem', async () => {
-    expect((await pede('GET', '/api/sistema/estado')).status).toBe(404)
-    expect((await pede('POST', '/api/sistema/copia', {}, { destino: '/tmp/x.db' })).status).toBe(404)
+    expect((await pede('GET', '/api/system/state')).status).toBe(404)
+    expect((await pede('POST', '/api/system/backup', {}, { destino: '/tmp/x.db' })).status).toBe(404)
   })
 
   test('com token errado (mesmo tamanho ou não): 404', async () => {
     for (const t of ['b'.repeat(40), 'curto', '']) {
-      const r = await pede('GET', '/api/sistema/estado', { 'x-broto-app': t })
+      const r = await pede('GET', '/api/system/state', { 'x-broto-app': t })
       expect(r.status).toBe(404)
     }
   })
 
   test('com o token certo: abre', async () => {
-    expect((await pede('GET', '/api/sistema/estado', { 'x-broto-app': APP_TOKEN })).status).toBe(200)
+    expect((await pede('GET', '/api/system/state', { 'x-broto-app': APP_TOKEN })).status).toBe(200)
   })
 
   test('a cópia recusa destino relativo ou que não seja .db', async () => {
     const h = { 'x-broto-app': APP_TOKEN }
-    expect((await pede('POST', '/api/sistema/copia', h, { destino: 'x.db' })).status).toBe(400)
-    expect((await pede('POST', '/api/sistema/copia', h, { destino: '/etc/passwd' })).status).toBe(400)
+    expect((await pede('POST', '/api/system/backup', h, { destino: 'x.db' })).status).toBe(400)
+    expect((await pede('POST', '/api/system/backup', h, { destino: '/etc/passwd' })).status).toBe(400)
   })
 })
 
 describe('segredos no endereço e nos cabeçalhos', () => {
   test('gatilho com token desconhecido: 404', async () => {
-    expect((await pede('POST', '/api/gatilho/inventado', {}, { a: 1 })).status).toBe(404)
+    expect((await pede('POST', '/api/trigger/inventado', {}, { a: 1 })).status).toBe(404)
   })
 
   test('conector da pessoa com token inventado não lista ferramentas', async () => {
     const corpo = { jsonrpc: '2.0', id: 1, method: 'tools/list' }
-    const a = await pede('POST', '/api/mcp/pessoa/brt_inventado', {}, corpo)
-    const b = await pede('POST', '/api/mcp/pessoa', { authorization: 'Bearer brt_inventado' }, corpo)
+    const a = await pede('POST', '/api/mcp/person/brt_inventado', {}, corpo)
+    const b = await pede('POST', '/api/mcp/person', { authorization: 'Bearer brt_inventado' }, corpo)
     for (const r of [a, b]) expect(await r.text()).not.toContain('"tools"')
   })
 
   test('a ponte recusa token que não é de uma execução', async () => {
     const r = await pede(
       'POST',
-      '/api/mcp/ponte',
+      '/api/mcp/bridge',
       { authorization: 'Bearer qualquer' },
       { jsonrpc: '2.0', id: 1, method: 'tools/list' },
     )
@@ -121,7 +121,7 @@ describe('segredos no endereço e nos cabeçalhos', () => {
   test('o cookie de sessão sai Secure, HttpOnly e SameSite quando o endereço é https', async () => {
     const r = await pede(
       'POST',
-      '/api/conta/cadastro',
+      '/api/account/signup',
       {},
       {
         nome: 'Ana Teste',
@@ -137,8 +137,13 @@ describe('segredos no endereço e nos cabeçalhos', () => {
   })
 
   test('login errado não diz se o e-mail existe', async () => {
-    const a = await pede('POST', '/api/conta/entrar', {}, { email: 'ana@exemplo.com', senha: 'errada' })
-    const b = await pede('POST', '/api/conta/entrar', {}, { email: 'ninguem@exemplo.com', senha: 'errada' })
+    const a = await pede('POST', '/api/account/sign-in', {}, { email: 'ana@exemplo.com', senha: 'errada' })
+    const b = await pede(
+      'POST',
+      '/api/account/sign-in',
+      {},
+      { email: 'ninguem@exemplo.com', senha: 'errada' },
+    )
     expect(a.status).toBe(401)
     expect(await a.json()).toEqual(await b.json())
   })
@@ -146,9 +151,9 @@ describe('segredos no endereço e nos cabeçalhos', () => {
 
 describe('limite de tentativas (#36)', () => {
   test('muitas senhas erradas seguidas → 429 com Retry-After', async () => {
-    let r = await pede('POST', '/api/conta/entrar', {}, { email: 'alvo@exemplo.com', senha: 'errada' })
+    let r = await pede('POST', '/api/account/sign-in', {}, { email: 'alvo@exemplo.com', senha: 'errada' })
     for (let i = 0; i < 12 && r.status === 401; i++)
-      r = await pede('POST', '/api/conta/entrar', {}, { email: 'alvo@exemplo.com', senha: 'errada' })
+      r = await pede('POST', '/api/account/sign-in', {}, { email: 'alvo@exemplo.com', senha: 'errada' })
     expect(r.status).toBe(429)
     expect(Number(r.headers.get('retry-after'))).toBeGreaterThan(0)
   })
@@ -156,7 +161,7 @@ describe('limite de tentativas (#36)', () => {
   test('X-Forwarded-For forjado não escapa do limite sem TRUST_PROXY', async () => {
     const r = await pede(
       'POST',
-      '/api/conta/entrar',
+      '/api/account/sign-in',
       { 'x-forwarded-for': '9.9.9.9' },
       { email: 'outro@exemplo.com', senha: 'errada' },
     )
@@ -164,7 +169,7 @@ describe('limite de tentativas (#36)', () => {
   })
 
   test('tokens inventados em SCIM, gatilho, link de retorno e convite esgotam o limite por IP', async () => {
-    const caminhos = ['/scim/v2/x/Users', '/api/gatilho/x', '/api/gancho/x', '/api/convite/x']
+    const caminhos = ['/scim/v2/x/Users', '/api/trigger/x', '/api/hook/x', '/api/invite/x']
     let ultimo = 0
     for (let i = 0; i < 40; i++)
       ultimo = (await pede(i % 2 ? 'GET' : 'POST', caminhos[i % caminhos.length] as string, {}, undefined))
@@ -204,7 +209,7 @@ describe('cabeçalhos, corpo e Origin (#38)', () => {
   })
 
   test('corpo maior que 10 MB é recusado com 413', async () => {
-    const r = await app.app.request('/api/conta/entrar', {
+    const r = await app.app.request('/api/account/sign-in', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'content-length': String(11 * 1024 * 1024) },
       body: 'x'.repeat(11 * 1024 * 1024),
@@ -221,14 +226,14 @@ describe('faixa "servidor sem HTTPS" (#460)', () => {
       db: new Banco(),
       cifra: await criaCifra('z'.repeat(32)),
     })
-    const r = await a.app.request('/api/conta/cadastro', {
+    const r = await a.app.request('/api/account/signup', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ nome: 'Ana Teste', email: 'ana@exemplo.com', senha: 'senha-bem-longa-1' }),
     })
     const cookie = (r.headers.get('set-cookie') ?? '').split(';')[0] ?? ''
     const conta = async () =>
-      (await (await a.app.request('/api/conta', { headers: { cookie } })).json()) as { semHttps?: boolean }
+      (await (await a.app.request('/api/account', { headers: { cookie } })).json()) as { semHttps?: boolean }
     return {
       conta,
       fecha: () => {
@@ -272,21 +277,21 @@ describe('faixa "servidor sem HTTPS" (#460)', () => {
       })
     const biscoito = (r: Response) => (r.headers.get('set-cookie') ?? '').split(';')[0] ?? ''
     const conta = async (cookie: string) =>
-      (await (await a.app.request('/api/conta', { headers: { cookie } })).json()) as {
+      (await (await a.app.request('/api/account', { headers: { cookie } })).json()) as {
         semHttps?: boolean
         workspaces: { id: string; cargo: string }[]
       }
     try {
-      const dona = await post('/api/conta/cadastro', {
+      const dona = await post('/api/account/signup', {
         nome: 'Ana Teste',
         email: 'ana@exemplo.com',
         senha: 'senha-bem-longa-1',
       })
       const cDona = biscoito(dona)
       const ws = (await conta(cDona)).workspaces[0]?.id
-      const cv = await post(`/api/w/${ws}/convites`, { email: 'beto@exemplo.com', cargo: 'membro' }, cDona)
+      const cv = await post(`/api/w/${ws}/invites`, { email: 'beto@exemplo.com', cargo: 'membro' }, cDona)
       const token = ((await cv.json()) as { link: string }).link.split('/convite/')[1]
-      const beto = await post('/api/conta/cadastro', {
+      const beto = await post('/api/account/signup', {
         nome: 'Beto Teste',
         email: 'beto@exemplo.com',
         senha: 'senha-bem-longa-2',

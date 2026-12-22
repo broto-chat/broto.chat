@@ -12,6 +12,7 @@ import {
 import { useRef, useState } from 'react'
 import { api } from '../../../cliente/api'
 import { useEstado } from '../../../cliente/store'
+import { useT } from '../../../comum/i18n'
 import { Botao, Campo, quando } from '../../../primitivas/base'
 import { Escolha } from '../../../primitivas/Escolha'
 import { Icone } from '../../../primitivas/Icone'
@@ -27,6 +28,7 @@ export function Proposta({
   autor: Autor
   age: (f: () => Promise<unknown>) => Promise<void>
 }) {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const [ver, setVer] = useState(false)
   const p = nota.proposta
@@ -35,17 +37,18 @@ export function Proposta({
     <div className="cerebro-proposta">
       <Aviso icone="lapis" papel="atencao">
         <span>
-          <b>{autor('agente', p.agenteId)?.nome ?? 'Um agente'}</b> propôs mudar esta nota {quando(p.em)}.
+          <b>{autor('agente', p.agenteId)?.nome ?? t('library.review.anAgent')}</b>{' '}
+          {t('library.proposal.proposed', { when: quando(p.em) })}
           {p.motivo && <span className="discreto"> “{p.motivo}”</span>}
         </span>
         <Botao pequeno tipo="fantasma" onClick={() => setVer((v) => !v)}>
-          {ver ? 'Esconder' : 'Ver mudança'}
+          {ver ? t('library.proposal.hide') : t('library.proposal.see')}
         </Botao>
         <Botao pequeno tipo="principal" onClick={() => age(() => api.revisaNota(ws, nota.id, 'aceitar'))}>
-          Aceitar
+          {t('library.review.accept')}
         </Botao>
         <Botao pequeno tipo="fantasma" onClick={() => age(() => api.revisaNota(ws, nota.id, 'descartar'))}>
-          Descartar
+          {t('library.review.discard')}
         </Botao>
       </Aviso>
       {ver && <Diferenca antes={`${nota.resumo}\n\n${nota.corpo}`} depois={`${p.resumo}\n\n${p.corpo}`} />}
@@ -105,6 +108,7 @@ export function Editor({
   regras: RegrasCerebro
   fecha: (p?: PaginaWiki) => void
 }) {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const painel = useEstado((e) => e.painel)
   const inicial = nota ? nota.tipo : (regras.tipos[0]?.id ?? 'nota')
@@ -137,7 +141,7 @@ export function Editor({
       resumo: resumo.trim(),
       tags: tags
         .split(',')
-        .map((t) => t.trim().replace(/^#/, ''))
+        .map((tag) => tag.trim().replace(/^#/, ''))
         .filter(Boolean),
       setorId: setorId || null,
     }
@@ -152,31 +156,31 @@ export function Editor({
   const insere = (s: string) => {
     setCorpo((c) => `${c.replace(/\s*$/, '')}\n\n## ${s}\n\n`)
     requestAnimationFrame(() => {
-      const t = area.current
-      if (t) {
-        t.focus()
-        t.selectionStart = t.selectionEnd = t.value.length
+      const el = area.current
+      if (el) {
+        el.focus()
+        el.selectionStart = el.selectionEnd = el.value.length
       }
     })
   }
 
   const grupos = Object.entries(MODELOS_CEREBRO)
   const opcoesTipo = [
-    ...regras.tipos.map((t) => ({
-      valor: t.id,
-      rotulo: t.nome,
-      sub: t.descricao,
-      grupo: grupos.find(([k]) => k === t.modelo)?.[1].nome ?? 'Do time',
-      marca: <Ponto cor={t.cor} />,
+    ...regras.tipos.map((tp) => ({
+      valor: tp.id,
+      rotulo: tp.nome,
+      sub: tp.descricao,
+      grupo: grupos.find(([k]) => k === tp.modelo)?.[1].nome ?? t('library.editor.fromTeam'),
+      marca: <Ponto cor={tp.cor} />,
     })),
-    ...(regras.tipos.some((t) => t.id === 'nota')
+    ...(regras.tipos.some((tp) => tp.id === 'nota')
       ? []
       : [
           {
             valor: 'nota',
-            rotulo: 'Nota solta',
-            sub: 'Sem tipo',
-            grupo: 'Outros',
+            rotulo: t('library.editor.looseNote'),
+            sub: t('library.editor.noType'),
+            grupo: t('library.editor.others'),
             marca: <Ponto cor="ouro" />,
           },
         ]),
@@ -194,58 +198,68 @@ export function Editor({
         className="wiki-editor-titulo"
         value={titulo}
         onChange={(e) => setTitulo(e.target.value)}
-        placeholder="Título da nota"
-        aria-label="Título"
+        placeholder={t('library.editor.noteTitle')}
+        aria-label={t('library.editor.titleLabel')}
         required
         maxLength={120}
       />
       <div className="cerebro-campos">
-        <Campo rotulo="Tipo" dica={ESCRITA[tipo.escrita]}>
-          <Escolha valor={tipoId} opcoes={opcoesTipo} muda={trocaTipo} rotulo="Tipo da nota" cheia />
+        <Campo rotulo={t('library.editor.type')} dica={t(ESCRITA[tipo.escrita])}>
+          <Escolha
+            valor={tipoId}
+            opcoes={opcoesTipo}
+            muda={trocaTipo}
+            rotulo={t('library.editor.noteType')}
+            cheia
+          />
         </Campo>
         <Campo
-          rotulo="Quem vê"
-          dica={setorId ? 'Agentes de outros setores não leem' : 'Todos os agentes leem'}
+          rotulo={t('library.editor.whoSees')}
+          dica={setorId ? t('library.editor.sectorOnly') : t('library.editor.allAgentsRead')}
         >
           <Escolha
             valor={setorId}
             opcoes={[
-              { valor: '', rotulo: 'Todo o time' },
+              { valor: '', rotulo: t('library.editor.wholeTeam') },
               ...(painel?.setores ?? []).map((s) => ({ valor: s.id, rotulo: s.nome })),
             ]}
             muda={setSetorId}
-            rotulo="Setor"
+            rotulo={t('library.editor.sector')}
             cheia
           />
         </Campo>
       </div>
       <Campo
-        rotulo="Resumo de uma linha"
-        dica={`O que o agente vê no índice antes de abrir a nota. ${resumo.length}/160`}
+        rotulo={t('library.editor.summary')}
+        dica={t('library.editor.summaryHint', { n: resumo.length })}
       >
         <input
           value={resumo}
           onChange={(e) => setResumo(e.target.value)}
           maxLength={160}
-          placeholder="Ex.: sai às sextas, depois do teste no celular"
+          placeholder={t('library.editor.summaryPlaceholder')}
         />
       </Campo>
-      <Campo rotulo="Etiquetas" dica="Separadas por vírgula. Ajudam a busca.">
-        <input value={tags} onChange={(e) => setTags(e.target.value)} placeholder="deploy, celular" />
+      <Campo rotulo={t('library.editor.tags')} dica={t('library.editor.tagsHint')}>
+        <input
+          value={tags}
+          onChange={(e) => setTags(e.target.value)}
+          placeholder={t('library.editor.tagsPlaceholder')}
+        />
       </Campo>
 
       <div className="abas abas-p">
         <button type="button" className={previa ? '' : 'sel'} onClick={() => setPrevia(false)}>
-          Escrever
+          {t('library.editor.write')}
         </button>
         <button type="button" className={previa ? 'sel' : ''} onClick={() => setPrevia(true)}>
-          Ver como fica
+          {t('library.editor.preview')}
         </button>
       </div>
       <div className="cerebro-escrita">
         {previa ? (
           <div className="wiki-corpo wiki-previa">
-            <Texto texto={corpo || '_Nada escrito ainda._'} />
+            <Texto texto={corpo || t('library.editor.nothingYet')} />
           </div>
         ) : (
           <textarea
@@ -253,8 +267,8 @@ export function Editor({
             value={corpo}
             onChange={(e) => setCorpo(e.target.value)}
             rows={18}
-            aria-label="Texto da nota"
-            placeholder={'Texto com **negrito**, listas com -, `código` e [[outra-nota]].'}
+            aria-label={t('library.editor.bodyLabel')}
+            placeholder={t('library.editor.bodyPlaceholder')}
             onKeyDown={(e) => {
               if (e.key === 's' && (e.metaKey || e.ctrlKey)) {
                 e.preventDefault()
@@ -265,7 +279,7 @@ export function Editor({
         )}
         {tipo.secoes.length > 0 && (
           <aside className="cerebro-modelo">
-            <p className="secao-titulo">SEÇÕES DE {tipo.nome.toUpperCase()}</p>
+            <p className="secao-titulo">{t('library.editor.sections', { type: tipo.nome.toUpperCase() })}</p>
             <ul>
               {tipo.secoes.map((s) => {
                 const tem = presentes.has(s.titulo.toLowerCase())
@@ -286,18 +300,16 @@ export function Editor({
                 className="link-botao pequeno"
                 onClick={() => setCorpo(completaSecoes(corpo, tipo))}
               >
-                Inserir as que faltam
+                {t('library.editor.insertMissing')}
               </button>
             )}
-            <p className="discreto pequeno">
-              Seções deixam o agente ler só a parte que precisa, em vez da nota inteira.
-            </p>
+            <p className="discreto pequeno">{t('library.editor.sectionsHint')}</p>
           </aside>
         )}
       </div>
       {sensivel.length > 0 && (
         <p className="erro-texto" role="alert">
-          Não dá para guardar: {sensivel.join('; ')}. Segredos vão no cofre, não no cérebro.
+          {t('library.editor.sensitive', { list: sensivel.join('; ') })}
         </p>
       )}
       {erro && (
@@ -307,11 +319,11 @@ export function Editor({
       )}
       <div className="linha">
         <span className="discreto pequeno">
-          {tokens(tokensDe(corpo))} por leitura inteira · Markdown · ⌘S salva
+          {t('library.editor.footer', { tokens: tokens(tokensDe(corpo)) })}
         </span>
         <span className="espaco" />
         <Botao tipo="fantasma" pequeno onClick={() => fecha()}>
-          Cancelar
+          {t('library.editor.cancel')}
         </Botao>
         <Botao
           tipo="principal"
@@ -319,7 +331,7 @@ export function Editor({
           type="submit"
           disabled={salvando || !titulo.trim() || sensivel.length > 0}
         >
-          {nota ? 'Salvar' : 'Guardar no cérebro'}
+          {nota ? t('library.editor.save') : t('library.editor.saveToBrain')}
         </Botao>
       </div>
     </form>

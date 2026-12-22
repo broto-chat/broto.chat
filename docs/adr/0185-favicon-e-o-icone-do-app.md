@@ -1,19 +1,19 @@
-# 0185. O favicon é o ícone do app, só a placa
+# 0185. The favicon is the app icon, plate only
 
-Data: 17/12/2026 · Estado: aceito (muda parte do ADR 0125)
+Date: 2026-12-17 · Status: accepted (changes part of ADR 0125)
 
-## Contexto
+## Context
 
-O ADR 0125 trocou o ícone dos apps pelo Broto espiando e deixou os ícones da versão web como estavam. O favicon (`apps/web/public/icones/broto.svg`) ainda era o Broto antigo: um ovo dourado sobre fundo transparente, ocupando menos da metade do quadro. Na aba do navegador, a 16 px, virava um ponto amarelo sem olhos, e não parecia o app.
+ADR 0125 replaced the app icons with the peeking Broto and left the web version icons as they were. The favicon (`apps/web/public/icones/broto.svg`) was still the old Broto: a golden egg on a transparent background, filling less than half of the frame. In the browser tab, at 16 px, it became a yellow dot with no eyes, and did not look like the app.
 
-## Decisão
+## Decision
 
-- O favicon é o ícone do app (`apps/desktop/recursos/icone.svg`) recortado na placa: `viewBox` só da placa de 824, sem a margem da grade do macOS e sem a sombra. A placa enche a aba e o Broto, os olhos e o fundo escuro continuam legíveis a 16 e 32 px.
-- Mudou o desenho do ícone do app, gere o favicon de novo pelo mesmo recorte.
-- Os PNGs da versão instalável (192, 512, maskable e apple-touch) seguem como estão por enquanto.
+- The favicon is the app icon (`apps/desktop/recursos/icone.svg`) cropped to the plate: a `viewBox` of only the 824 plate, without the macOS grid margin and without the shadow. The plate fills the tab and the Broto, the eyes and the dark background stay legible at 16 and 32 px.
+- If the app icon design changes, generate the favicon again with the same crop.
+- The PNGs of the installable version (192, 512, maskable and apple-touch) stay as they are for now.
 
-## Consequências
+## Consequences
 
-- A aba do navegador mostra o mesmo ícone do Dock e da barra de tarefas.
-- O favicon tem fundo próprio: em aba clara ou escura, aparece a placa escura.
-- O SVG pesa cerca de 36 KB, por causa do contorno do Broto; o navegador guarda em cache.
+- The browser tab shows the same icon as the Dock and the taskbar.
+- The favicon has its own background: on a light or dark tab, the dark plate shows.
+- The SVG weighs about 36 KB, because of the Broto outline; the browser caches it.

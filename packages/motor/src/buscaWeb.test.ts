@@ -100,7 +100,7 @@ describe('imagens da web', () => {
     }
     expect((await baixaImagem('https://site.com/a.png', rede)).formato).toBe('png')
     await expect(baixaImagem('http://site.com/a.png', rede)).rejects.toThrow('https')
-    await expect(baixaImagem('https://site.com/pagina', rede)).rejects.toThrow('não é uma imagem')
+    await expect(baixaImagem('https://site.com/pagina', rede)).rejects.toThrow('not an image')
   })
   test('imagem acima de 8 MB é recusada, pelo cabeçalho ou pelos bytes', async () => {
     const grande = new Uint8Array(8 * 1024 * 1024 + 1)
@@ -150,8 +150,8 @@ describe('ferramentas', () => {
         { url: 'https://museu.org/pagina' },
       ],
     })
-    expect(r).toContain('1 imagem(ns) na resposta')
-    expect(r).toContain('não mostrei https://museu.org/pagina')
+    expect(r).toContain('1 image(s) in the answer')
+    expect(r).toContain('did not show https://museu.org/pagina')
     expect(partes).toEqual([
       { tipo: 'entrega', entregaId: 'en1', titulo: 'A obra', formato: 'png', resumo: 'museu.org' },
     ])

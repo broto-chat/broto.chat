@@ -1,3 +1,4 @@
+import { mascaraValores } from '@broto/tipos'
 import { SQL } from 'bun'
 
 export const MAX_LINHAS = 200
@@ -30,11 +31,11 @@ export function soOCodigo(consulta: string, nomes = false) {
           i += 2
         } else i++
       }
-      if (nivel > 0) throw new Error('comentário sem fim')
+      if (nivel > 0) throw new Error('unterminated comment')
       saida += ' '
     } else if (c === "'" || c === '"') {
       if (c === '"' && /u&$/i.test(consulta.slice(Math.max(0, i - 2), i)))
-        throw new Error('nome com escape unicode (U&"...") não roda por aqui')
+        throw new Error('name with unicode escape (U&"...") does not run here')
       i++
       let dentro = ''
       while (i < n) {
@@ -70,7 +71,7 @@ export function confereConsulta(
   consulta: string,
 ): { ok: true; sql: string; select: boolean } | { ok: false; motivo: string } {
   const bruta = consulta.trim().replace(/;\s*$/, '')
-  if (!bruta) return { ok: false, motivo: 'a consulta está vazia' }
+  if (!bruta) return { ok: false, motivo: 'the query is empty' }
   if (bruta.length > 20_000) return { ok: false, motivo: 'a consulta passa de 20 mil caracteres' }
   let codigo: string
   try {
@@ -79,14 +80,14 @@ export function confereConsulta(
     return { ok: false, motivo: (erro as Error).message }
   }
   if (codigo.includes(';'))
-    return { ok: false, motivo: 'mande uma instrução por vez, sem ponto e vírgula no meio' }
+    return { ok: false, motivo: 'send one statement at a time, with no semicolon in the middle' }
   const primeira =
     codigo
       .trim()
       .match(/^\(*\s*([A-Za-z]+)/)?.[1]
       ?.toLowerCase() ?? ''
   if (!COMECOS.has(primeira))
-    return { ok: false, motivo: 'só consultas de leitura: SELECT, WITH, TABLE, VALUES, EXPLAIN ou SHOW' }
+    return { ok: false, motivo: 'read-only queries only: SELECT, WITH, TABLE, VALUES, EXPLAIN or SHOW' }
   let comNomes: string
   try {
     comNomes = soOCodigo(bruta, true)
@@ -94,9 +95,9 @@ export function confereConsulta(
     return { ok: false, motivo: (erro as Error).message }
   }
   const proibida = (codigo.match(FUNCOES_COM_EFEITO) ?? comNomes.match(FUNCOES_COM_EFEITO))?.[1]
-  if (proibida) return { ok: false, motivo: `a função ${proibida} não roda por aqui` }
+  if (proibida) return { ok: false, motivo: `the function ${proibida} does not run here` }
   if (/\binto\b/i.test(codigo) && primeira !== 'explain')
-    return { ok: false, motivo: 'SELECT INTO cria tabela; não roda por aqui' }
+    return { ok: false, motivo: 'SELECT INTO creates a table; it does not run here' }
   return { ok: true, sql: bruta, select: ['select', 'with', 'table', 'values'].includes(primeira) }
 }
 
@@ -105,11 +106,11 @@ export function enderecoDoBanco(valor: string) {
   try {
     u = new URL(valor.trim())
   } catch {
-    throw new Error('o valor no cofre não é um endereço de banco (postgres://usuario:senha@host:5432/banco)')
+    throw new Error('the vault value is not a database address (postgres://user:password@host:5432/database)')
   }
   if (u.protocol !== 'postgres:' && u.protocol !== 'postgresql:')
-    throw new Error('só bancos Postgres: o endereço no cofre deve começar com postgres://')
-  if (!u.hostname && !u.searchParams.get('host')) throw new Error('o endereço no cofre não tem host')
+    throw new Error('Postgres databases only: the vault address must start with postgres://')
+  if (!u.hostname && !u.searchParams.get('host')) throw new Error('the vault address has no host')
   return u
 }
 
@@ -124,7 +125,7 @@ const celula = (v: unknown): string => {
 }
 
 export function formataLinhas(linhas: Record<string, unknown>[], cortadas: boolean) {
-  if (linhas.length === 0) return 'Nenhuma linha.'
+  if (linhas.length === 0) return 'No rows.'
   const colunas = Object.keys(linhas[0] as Record<string, unknown>)
   const partes = [colunas.join('\t')]
   let tamanho = partes[0]?.length ?? 0
@@ -136,10 +137,10 @@ export function formataLinhas(linhas: Record<string, unknown>[], cortadas: boole
     tamanho += linha.length + 1
     mostradas++
   }
-  const total = `${mostradas} ${mostradas === 1 ? 'linha' : 'linhas'}`
+  const total = `${mostradas} ${mostradas === 1 ? 'row' : 'rows'}`
   const aviso =
     cortadas || mostradas < linhas.length
-      ? ` (cortado: há mais; filtre ou agregue no SQL para ver o resto)`
+      ? ` (truncated: there is more; filter or aggregate in SQL to see the rest)`
       : ''
   return `${partes.join('\n')}\n\n${total}${aviso}.`
 }
@@ -170,8 +171,8 @@ export async function consultaSoLeitura(endereco: string, consulta: string, o: O
   } catch (erro) {
     const senha = decodeURIComponent(u.password)
     let msg = (erro as Error).message ?? String(erro)
-    if (senha.length >= 3) msg = msg.split(senha).join('••••')
-    msg = msg.split(endereco).join('<endereço do cofre>')
+    msg = msg.split(endereco).join('<vault address>')
+    msg = mascaraValores([senha], 3)(msg)
     throw new Error(msg.slice(0, 600))
   } finally {
     o.sinal?.removeEventListener('abort', fecha)

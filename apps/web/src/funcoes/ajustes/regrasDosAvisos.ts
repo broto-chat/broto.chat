@@ -41,7 +41,7 @@ export function nomeDoAparelho(ua: string): string {
           ? 'Chrome'
           : /Safari\//.test(ua)
             ? 'Safari'
-            : 'Navegador'
+            : 'Browser'
   const sistema = /Android/.test(ua)
     ? 'Android'
     : /iPhone|iPad/.test(ua)
@@ -53,15 +53,14 @@ export function nomeDoAparelho(ua: string): string {
           : /Linux|X11/.test(ua)
             ? 'Linux'
             : ''
-  return sistema ? `${navegador} no ${sistema}` : navegador
+  return sistema ? `${navegador}, ${sistema}` : navegador
 }
 
-const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
-
-export function ligadoEm(ms: number): string {
+export function ligadoEm(ms: number, idioma: string): string {
   const d = new Date(ms)
-  const dois = (n: number) => String(n).padStart(2, '0')
-  return `Ligado em ${d.getDate()} ${MESES[d.getMonth()]}, ${dois(d.getHours())}:${dois(d.getMinutes())}`
+  const dia = d.toLocaleDateString(idioma, { day: 'numeric', month: 'short' })
+  const hora = d.toLocaleTimeString(idioma, { hour: '2-digit', minute: '2-digit', hour12: false })
+  return `${dia}, ${hora}`
 }
 
 export function chaveParaUint8(base64url: string): Uint8Array<ArrayBuffer> {

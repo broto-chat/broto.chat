@@ -36,8 +36,8 @@ describe('linha "Novas"', () => {
 describe('botão ir para o fim', () => {
   test('quem falou: até dois nomes, depois "e mais N"', () => {
     expect(quemFalou(['Davi'])).toBe('Davi')
-    expect(quemFalou(['Davi', 'Paula', 'Davi'])).toBe('Davi e Paula')
-    expect(quemFalou(['Davi', 'Paula', 'Tiago'])).toBe('Davi e mais 2')
+    expect(quemFalou(['Davi', 'Paula', 'Davi'])).toBe('Davi and Paula')
+    expect(quemFalou(['Davi', 'Paula', 'Tiago'])).toBe('Davi and 2 more')
   })
   test('menção pelo primeiro nome ou nome inteiro', () => {
     expect(marcou(msg('1', 'davi', 'olha isso @enrick'), 'Enrick Souza')).toBe(true)
@@ -47,21 +47,21 @@ describe('botão ir para o fim', () => {
   test('contador e rótulo para o leitor de tela', () => {
     const nome = (m: Mensagem) => (m.autorId === 'davi' ? 'Davi' : 'Paula')
     const c = resumoChegadas([msg('1', 'davi'), msg('2', 'paula')], nome, 'Enrick')
-    expect(c).toEqual({ n: 2, quem: 'Davi e Paula', marcaram: false })
+    expect(c).toEqual({ n: 2, quem: 'Davi and Paula', marcaram: false })
     expect(rotuloBotao(c, false)).toEqual({
-      texto: '2 novas',
-      aria: 'Ir para as mensagens mais recentes: 2 novas, Davi e Paula',
+      texto: '2 new',
+      aria: 'Jump to the latest messages: 2 new, Davi and Paula',
     })
     const m = resumoChegadas([msg('1', 'davi', '@enrick')], nome, 'Enrick')
-    expect(rotuloBotao(m, false).aria).toBe('Ir para as mensagens mais recentes: 1 nova, marcaram você')
+    expect(rotuloBotao(m, false).aria).toBe('Jump to the latest messages: 1 new, mentioned you')
     expect(rotuloBotao({ n: 0, quem: '', marcaram: false }, false).texto).toBe('')
-    expect(rotuloBotao(c, true).texto).toBe('Fim da resposta')
+    expect(rotuloBotao(c, true).texto).toBe('End of the reply')
   })
   test('anúncio junta as chegadas e prefere a menção', () => {
     expect(anuncio(0, null)).toBe('')
-    expect(anuncio(1, null)).toBe('1 mensagem nova')
-    expect(anuncio(3, null)).toBe('3 mensagens novas')
-    expect(anuncio(3, 'Davi')).toBe('Davi marcou você')
+    expect(anuncio(1, null)).toBe('1 new message')
+    expect(anuncio(3, null)).toBe('3 new messages')
+    expect(anuncio(3, 'Davi')).toBe('Davi mentioned you')
   })
 })
 

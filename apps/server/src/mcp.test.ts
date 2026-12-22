@@ -88,19 +88,19 @@ describe('MCP', () => {
   let token = ''
   let ws = ''
   test('o conector da pessoa: entra com o token, vê o time e conversa com um agente', async () => {
-    ws = (await pede('POST', '/api/conta/cadastro', { nome: 'Rita', email: 'rita@m.com', senha: '12345678' }))
+    ws = (await pede('POST', '/api/account/signup', { nome: 'Rita', email: 'rita@m.com', senha: '12345678' }))
       .dados.workspaces[0].id
-    token = (await pede('POST', '/api/conta/tokens', { nome: 'Claude' })).dados.token
-    expect((await mcp('/api/mcp/pessoa/brt_falso', 'initialize')).status).toBe(401)
-    const ini = await mcp(`/api/mcp/pessoa/${token}`, 'initialize', { protocolVersion: '2025-06-18' })
+    token = (await pede('POST', '/api/account/tokens', { nome: 'Claude' })).dados.token
+    expect((await mcp('/api/mcp/person/brt_falso', 'initialize')).status).toBe(401)
+    const ini = await mcp(`/api/mcp/person/${token}`, 'initialize', { protocolVersion: '2025-06-18' })
     expect(ini.dados.result.serverInfo.name).toBe('broto.chat')
-    const nomes = (await mcp(`/api/mcp/pessoa/${token}`, 'tools/list')).dados.result.tools.map(
+    const nomes = (await mcp(`/api/mcp/person/${token}`, 'tools/list')).dados.result.tools.map(
       (t: { name: string }) => t.name,
     )
     expect(nomes).toContain('conversar')
-    const time = await mcp(`/api/mcp/pessoa/${token}`, 'tools/call', { name: 'ver_time', arguments: {} })
+    const time = await mcp(`/api/mcp/person/${token}`, 'tools/call', { name: 'ver_time', arguments: {} })
     expect(time.dados.result.content[0].text).toContain('Seiva')
-    const conversa = await mcp(`/api/mcp/pessoa/${token}`, 'tools/call', {
+    const conversa = await mcp(`/api/mcp/person/${token}`, 'tools/call', {
       name: 'conversar',
       arguments: { agente: 'Seiva', mensagem: 'oi', esperar_segundos: 20 },
     })
@@ -110,8 +110,8 @@ describe('MCP', () => {
 
   test('a ponte: o Claude Code de um agente usa as ferramentas do broto; arquivos são dele, comandos do broto', async () => {
     const seiva = (await pede('GET', `/api/w/${ws}`)).dados.agentes[0]
-    await pede('PATCH', `/api/w/${ws}/agentes/${seiva.id}`, { provedor: 'claude-code', modelo: 'padrão' })
-    await mcp(`/api/mcp/pessoa/${token}`, 'tools/call', {
+    await pede('PATCH', `/api/w/${ws}/agents/${seiva.id}`, { provedor: 'claude-code', modelo: 'padrão' })
+    await mcp(`/api/mcp/person/${token}`, 'tools/call', {
       name: 'conversar',
       arguments: { agente: 'Seiva', mensagem: 'como está o time?', esperar_segundos: 20 },
     })
@@ -127,20 +127,20 @@ describe('MCP', () => {
       expect(recusas[nome]).toBe('"erro"')
     // token inventado ou de outro formato nunca abre a ponte
     for (const t of ['x', 'brt_falso', tokenDaPonte.slice(0, -1)]) {
-      const r = await app.app.request('/api/mcp/ponte', {
+      const r = await app.app.request('/api/mcp/bridge', {
         method: 'POST',
         headers: { 'content-type': 'application/json', authorization: `Bearer ${t}` },
         body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }),
       })
       expect(r.status).toBe(401)
     }
-    expect(vistoPelaPonte.some((t) => t.includes('Agentes'))).toBe(true)
+    expect(vistoPelaPonte.some((t) => t.includes('Agents'))).toBe(true)
     // acabou a execução: o token da ponte não vale mais
-    const depois = await mcp('/api/mcp/ponte', 'tools/list')
+    const depois = await mcp('/api/mcp/bridge', 'tools/list')
     expect(depois.status).toBe(401)
     // e o token que a execução usou também não vale mais
     expect(tokenDaPonte.length).toBeGreaterThan(20)
-    const velho = await app.app.request('/api/mcp/ponte', {
+    const velho = await app.app.request('/api/mcp/bridge', {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${tokenDaPonte}` },
       body: JSON.stringify({
@@ -186,6 +186,6 @@ describe('MCP em fluxo', () => {
     const r = emFluxo(() => Promise.reject(new Error('senha-do-banco-123')), undefined, 1000)
     const texto = await new Response(r.body).text()
     expect(texto).not.toContain('senha-do-banco-123')
-    expect(texto).toContain('erro interno ao responder')
+    expect(texto).toContain('internal error while replying')
   })
 })

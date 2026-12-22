@@ -40,7 +40,7 @@ const pedido = (d: Partial<PedidoVerificacao> = {}): PedidoVerificacao => ({
   pessoaId: null,
   origemConversaId: null,
   origemTarefaId: null,
-  estado: 'pedido',
+  estado: 'requested',
   criadoEm: agora - 5000,
   atualizadoEm: agora - 5000,
   ...d,
@@ -53,7 +53,7 @@ const autoria: AutoriaPr[] = [
     ramo: 'feat/x',
     patchId: null,
     agenteId: 'caio',
-    papel: 'criou_ramo',
+    papel: 'created_branch',
     numero: null,
     em: 0,
   },
@@ -66,7 +66,7 @@ describe('PRs no painel', () => {
   test('esperando: há pedido e nenhum veredito', () => {
     const [pr] = monta({ pedidos: [pedido()] })
     expect(pr).toMatchObject({ estado: 'esperando', verificador: { id: 'bia', nome: 'Bia' }, veredito: null })
-    expect(pr?.autores.map((a) => [a.nome, a.papeis])).toEqual([['Caio', ['criou_ramo']]])
+    expect(pr?.autores.map((a) => [a.nome, a.papeis])).toEqual([['Caio', ['created_branch']]])
   })
 
   test('aprovado e reprovado, com o motivo', () => {
@@ -86,7 +86,7 @@ describe('PRs no painel', () => {
   })
 
   test('sem verificador quando o broto não achou quem verificasse', () => {
-    expect(monta({ pedidos: [pedido({ estado: 'sem_candidato', verificadorId: null })] })[0]).toMatchObject({
+    expect(monta({ pedidos: [pedido({ estado: 'no_candidate', verificadorId: null })] })[0]).toMatchObject({
       estado: 'sem_verificador',
       verificador: null,
     })

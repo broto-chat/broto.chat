@@ -1,36 +1,36 @@
-# 0116. O Broto do desktop no app de celular
+# 0116. The desktop Broto in the mobile app
 
-Data: 16/12/2026 · Estado: aceito (substitui o Broto simplificado do ADR 0115)
+Date: 2026-12-16 · Status: accepted (supersedes the simplified Broto of ADR 0115)
 
-## Contexto
+## Context
 
-O app de celular desenhava um Broto à parte: o contorno parado, dois olhos, respiração e piscada. Na web e no desktop o Broto é o do repositório do mascote (`<broto-pet>`): ações, expressões, o chapéu, a semente de cada agente, as reações aos eventos, os gestos ociosos, o toque e o carinho. A pessoa via dois bichos diferentes para o mesmo agente.
+The mobile app drew a separate Broto: the still outline, two eyes, breathing and a blink. On the web and on desktop the Broto is the one from the mascot repository (`<broto-pet>`): actions, expressions, the hat, each agent's seed, reactions to events, idle gestures, touch and petting. The person saw two different creatures for the same agent.
 
-Pôr o `<broto-pet>` numa WebView por Broto pesa demais em lista (um navegador por rosto). O motor do mascote, por outro lado, é TypeScript puro: sem DOM, sem relógio, `Motor.amostra(t)` devolve o quadro pronto para desenhar.
+Putting the `<broto-pet>` in a WebView per Broto weighs too much in a list (a browser per face). The mascot engine, on the other hand, is pure TypeScript: no DOM, no clock, `Motor.amostra(t)` returns the frame ready to draw.
 
-## Decisão
+## Decision
 
-- Novo pacote `packages/mascote` com o motor do mascote copiado sem mudança de uma linha (`packages/mascote/src/motor`, fora do Biome) por `bun scripts/traz-mascote.ts <pasta do mascote>`. O `scripts/confere-mascote.ts` passa a acusar quando a cópia fica para trás.
-- Em volta do motor, `Pet` faz o que o Web Component faz, sem tela e com o relógio por fora: reações do catálogo, ações e expressões por um tempo com o pulinho, toques seguidos (feliz, animado, piscadinha, gargalhada, bravo), carinho, olhar parado, o olhar seguindo o dedo e a semente pelo id do agente (o mesmo hash).
-- O comportamento que era da web (temperamento, agendador de gestos ociosos, reator, mapa de eventos do servidor, reações à digitação e ao envio) mudou para `@broto/mascote/comportamento`, sem DOM, e a web e o celular usam o mesmo. O catálogo de reações do reator passa a vir do motor.
-- No celular, `ui/Broto.tsx` desenha cada quadro com react-native-svg, camada por camada como o `<broto-pet>`: sombra no chão, marcas, corpo com luz, sombra de dentro e aro, olhos com brilho, chapéu e marcas da frente. Pequenos (até 40) a 30 quadros sem filtros, os outros a 60; um relógio só para todos, parado com o app em segundo plano.
-- O chapéu vem das fotos que o `<broto-pet>` usa sem 3D (`/chapeus/<id>.json`, do broto da pessoa), baixadas uma vez; o desenho sobe até o teto do chapéu e transborda da caixa, como na web.
-- `BrotoDoAgente` leva cor, estado, expressão, chapéu e id do agente a todo lugar que mostra um agente. Os avisos ao vivo e o campo de mensagem tocam os mesmos gestos da web.
+- New package `packages/mascote` with the mascot engine copied without changing a line (`packages/mascote/src/motor`, outside Biome) by `bun scripts/traz-mascote.ts <pasta do mascote>`. `scripts/confere-mascote.ts` now flags when the copy falls behind.
+- Around the engine, `Pet` does what the Web Component does, without a screen and with the clock from outside: catalog reactions, actions and expressions for a time with the little hop, consecutive taps (happy, excited, wink, burst of laughter, angry), petting, still gaze, the gaze following the finger and the seed from the agent id (the same hash).
+- The behavior that belonged to the web (temperament, idle gesture scheduler, reactor, server event map, reactions to typing and sending) moved to `@broto/mascote/comportamento`, with no DOM, and the web and mobile use the same one. The reactor's reaction catalog now comes from the engine.
+- On mobile, `ui/Broto.tsx` draws each frame with react-native-svg, layer by layer like the `<broto-pet>`: ground shadow, marks, body with light, inner shadow and rim, eyes with shine, hat and front marks. Small ones (up to 40) at 30 frames without filters, the others at 60; a single clock for all of them, stopped when the app is in the background.
+- The hat comes from the photos the `<broto-pet>` uses without 3D (`/chapeus/<id>.json`, from the person's Broto), downloaded once; the drawing rises up to the hat's ceiling and overflows the box, as on the web.
+- `BrotoDoAgente` carries color, state, expression, hat and agent id to everywhere that shows an agent. Live notices and the message field play the same gestures as the web.
 
-## Consequências
+## Consequences
 
-- Mudou o mascote, roda `bun scripts/traz-mascote.ts` e o celular acompanha; a rotina semanal avisa se esquecerem.
-- O chapéu 3D ao vivo (three.js) fica de fora no celular: as fotos de 33 ângulos dão o giro da cabeça. Sem rede para o broto, o Broto aparece sem chapéu.
-- Filtros do SVG (sombra de dentro, aro, desfoque) custam no aparelho; por isso só nos Brotos maiores que 40.
+- When the mascot changes, run `bun scripts/traz-mascote.ts` and mobile follows; the weekly routine warns if they forget.
+- The live 3D hat (three.js) is left out on mobile: the 33-angle photos give the head turn. With no network to Broto, the Broto appears without a hat.
+- SVG filters (inner shadow, rim, blur) cost on the device; that is why they only apply to Brotos larger than 40.
 
-## Nota: detalhes da aplicação
+## Note: application details
 
-- O `Pet` recebe um relógio em segundos que só anda. O dedo em cima faz o olhar seguir o ponto, de
-  -1 a 1 em volta do Broto, com a mesma curva do `<broto-pet>`.
-- Carinho conta quando o dedo anda quatro vezes o lado do Broto em 1,6 s; toques seguidos contam
-  numa janela de 2,5 s. Uma ação ou expressão tocada como reação vale pelo tempo do Web Component,
-  com um pulinho que quem desenha consome.
-- O olhar parado aceita um nome (cima, baixo, esquerda, direita, frente) ou "x,y" de -1 a 1; o resto
-  é nenhum.
-- Fora do navegador (o celular), o comportamento não pergunta nada ao ambiente: sem movimento
-  reduzido e a tela sempre à vista, a menos que quem cria o agendador ou o reator diga outra coisa.
+- The `Pet` receives a clock in seconds that only moves forward. A finger on top makes the gaze follow
+  the point, from -1 to 1 around the Broto, with the same curve as the `<broto-pet>`.
+- Petting counts when the finger travels four times the Broto's side in 1.6 s; consecutive taps count
+  within a 2.5 s window. An action or expression played as a reaction lasts as long as in the Web
+  Component, with a little hop that whoever draws consumes.
+- The still gaze accepts a name (cima, baixo, esquerda, direita, frente) or "x,y" from -1 to 1; anything
+  else is none.
+- Outside the browser (mobile), the behavior asks nothing of the environment: no reduced motion and
+  the screen always in view, unless whoever creates the scheduler or the reactor says otherwise.

@@ -24,7 +24,7 @@ function prepara(chamadas: Chamada[], comMaquinaDoTime = true) {
   const db = new Banco()
   const p = db.criaPessoa('ana@b.c', 'Ana', 'x')
   const w = db.criaWorkspace('Time', p.id)
-  const maquina = db.criaMaquina({ workspaceId: w.id, nome: 'Este servidor', tipo: 'servidor' }, 'h')
+  const maquina = db.criaMaquina({ workspaceId: w.id, nome: 'Este servidor', tipo: 'server' }, 'h')
   const vistos: Pedido[] = []
   let i = 0
   const provedor: Provedor = {
@@ -105,7 +105,7 @@ describe('máquina do time', () => {
   test('máquina de outro workspace não vale', async () => {
     const { db, motor, pede, vistos } = prepara([], false)
     const outro = db.criaWorkspace('Outro', db.criaPessoa('rui@b.c', 'Rui', 'x').id)
-    const alheia = db.criaMaquina({ workspaceId: outro.id, nome: 'Dele', tipo: 'servidor' }, 'h2')
+    const alheia = db.criaMaquina({ workspaceId: outro.id, nome: 'Dele', tipo: 'server' }, 'h2')
     ;(motor as unknown as { o: { maquinaPadrao: () => string } }).o.maquinaPadrao = () => alheia.id
     pede('abra o site')
     await motor.ocioso()
@@ -120,16 +120,16 @@ describe('pedir_ajuda_na_tela', () => {
     ])
     const e = pede('veja as experiências do site')
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('esperando')
-    const [ap] = db.aprovacoes(w.id, 'pendente')
+    expect(db.execucao(e.id)?.estado).toBe('waiting')
+    const [ap] = db.aprovacoes(w.id, 'pending')
     expect(ap?.ferramenta).toBe('pedir_ajuda_na_tela')
-    expect(ap?.titulo).toBe('Preciso de você na tela: Entrar na conta Google da empresa')
+    expect(ap?.titulo).toBe('I need you on the screen: Entrar na conta Google da empresa')
     db.respondeAprovacao(ap?.id ?? '', 'Entrei com a conta suporte@')
-    motor.decide(ap?.id ?? '', 'aprovada', p.id)
+    motor.decide(ap?.id ?? '', 'approved', p.id)
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('pronta')
+    expect(db.execucao(e.id)?.estado).toBe('ready')
     const depois = JSON.stringify(vistos.at(-1)?.turnos)
-    expect(depois).toContain('Ana fez o que você pediu na tela')
+    expect(depois).toContain('Ana did what you asked on the screen')
     expect(depois).toContain('Entrei com a conta suporte@')
     // olhou a tela de novo
     expect(ordens.some((o) => o.tipo === 'tela')).toBe(true)
@@ -141,10 +141,10 @@ describe('pedir_ajuda_na_tela', () => {
     ])
     const e = pede('entre no painel')
     await motor.ocioso()
-    const [ap] = db.aprovacoes(w.id, 'pendente')
-    motor.decide(ap?.id ?? '', 'recusada', p.id)
+    const [ap] = db.aprovacoes(w.id, 'pending')
+    motor.decide(ap?.id ?? '', 'declined', p.id)
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('pronta')
+    expect(db.execucao(e.id)?.estado).toBe('ready')
     expect(ordens.filter((o) => o.tipo === 'tela')).toHaveLength(0)
   })
 })
@@ -152,7 +152,7 @@ describe('pedir_ajuda_na_tela', () => {
 describe('página que monta no navegador', () => {
   test('quase vazia: com máquina, manda abrir no navegador; sem, diz o que falta', () => {
     expect(dicaDePaginaVazia('MASP Exposições', true)).toContain('navegador_abrir')
-    expect(dicaDePaginaVazia('MASP Exposições', false)).toContain('computador com navegador')
+    expect(dicaDePaginaVazia('MASP Exposições', false)).toContain('computer with a browser')
     expect(dicaDePaginaVazia('x'.repeat(500), true)).toBe('')
   })
 })
@@ -164,18 +164,18 @@ describe('decisão depois que o agente parou', () => {
     ])
     const e = pede('teste o login do homolog')
     await motor.ocioso()
-    const [ap] = db.aprovacoes(w.id, 'pendente')
-    db.atualizaExecucao(e.id, { estado: 'parada' })
-    motor.decide(ap?.id ?? '', 'aprovada', p.id)
+    const [ap] = db.aprovacoes(w.id, 'pending')
+    db.atualizaExecucao(e.id, { estado: 'stopped' })
+    motor.decide(ap?.id ?? '', 'approved', p.id)
     await motor.ocioso()
     const nova = db.execucoes(w.id).find((x) => x.id !== e.id)
     expect(nova?.conversaId).toBe(e.conversaId)
     const primeiro = vistos.at(-1)?.turnos?.[0]
     const pedido = primeiro && 'texto' in primeiro ? String(primeiro.texto) : ''
     expect(pedido).toContain(
-      'Ana aprovou "Preciso de você na tela: Digitar a senha do homolog" depois que você parou',
+      'Ana approved "I need you on the screen: Digitar a senha do homolog" after you stopped',
     )
-    expect(pedido).not.toContain('Quem te acordou foi um colega')
+    expect(pedido).not.toContain('Whoever woke you was a colleague')
   })
 
   test('decidida a tempo, nada de trabalho a mais', async () => {
@@ -184,8 +184,8 @@ describe('decisão depois que o agente parou', () => {
     ])
     pede('entre na conta')
     await motor.ocioso()
-    const [ap] = db.aprovacoes(w.id, 'pendente')
-    motor.decide(ap?.id ?? '', 'aprovada', p.id)
+    const [ap] = db.aprovacoes(w.id, 'pending')
+    motor.decide(ap?.id ?? '', 'approved', p.id)
     await motor.ocioso()
     expect(db.execucoes(w.id)).toHaveLength(1)
   })

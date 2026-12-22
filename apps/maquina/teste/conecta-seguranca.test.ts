@@ -32,7 +32,7 @@ test('token recusado (4001): a máquina para e não tenta conectar de novo', asy
   m.para()
   server.stop(true)
   expect(conexoes).toBe(1)
-  expect(avisos).toContain('o servidor recusou o token desta máquina')
+  expect(avisos).toContain("the server refused this machine's token")
 })
 
 test('queda comum (sem 4001): a máquina tenta de novo', async () => {
@@ -91,5 +91,5 @@ test('no computador da pessoa o agente não lista nem lê os downloads dela', as
   m.para()
   server.stop(true)
   expect(respostas.map((r) => r.ok)).toEqual([false, false])
-  for (const r of respostas) expect(r.erro).toContain('pasta da pessoa')
+  for (const r of respostas) expect(r.erro).toContain("person's folder")
 })

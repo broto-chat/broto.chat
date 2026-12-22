@@ -4,6 +4,7 @@ import { type DragEvent, useState } from 'react'
 import { api, type RotinaD } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
 import { useEstado } from '../../cliente/store'
+import { useT } from '../../comum/i18n'
 import { gerencio, juntaNomes, mudaEmLote } from '../../comum/time'
 import { useCarrega } from '../../ganchos/carga'
 import { Efeito, EscolheModo, Regras, Temporario } from '../../primitivas/Autonomia'
@@ -22,6 +23,7 @@ import { NovoSetor } from './ListaPessoas'
 const TIPO = 'application/x-broto-setor'
 
 export function Setores() {
+  const { t } = useT()
   const painel = useEstado((e) => e.painel)
   const ws = useEstado((e) => e.ws) as string
   const mapa = useCanaisDosAgentes()
@@ -42,13 +44,11 @@ export function Setores() {
   return (
     <section className="setores-equipe">
       <div className="setores-barra">
-        <p className="discreto">
-          Cada setor tem um responsável, um substituto, seus agentes e os canais e rotinas deles.
-        </p>
+        <p className="discreto">{t('team.dept.intro')}</p>
         <span className="espaco" />
         {organiza && (
           <Botao icone="mais" pequeno onClick={() => setNovo(true)}>
-            Novo setor
+            {t('team.newDept.title')}
           </Botao>
         )}
       </div>
@@ -57,15 +57,11 @@ export function Setores() {
           <span className="setores-vazio-icone">
             <Icone nome="pilha" tamanho={22} />
           </span>
-          <h2>Organize o time por área</h2>
-          <p className="discreto">
-            {organiza
-              ? 'Cada setor tem um responsável, e todo mundo vê quem cuida do quê.'
-              : 'Quem organiza a equipe cria os setores, e eles aparecem aqui.'}
-          </p>
+          <h2>{t('team.dept.emptyTitle')}</h2>
+          <p className="discreto">{organiza ? t('team.dept.emptyOrg') : t('team.dept.emptyNo')}</p>
           {organiza && (
             <Botao tipo="principal" icone="mais" onClick={() => setNovo(true)}>
-              Criar o primeiro setor
+              {t('team.dept.createFirst')}
             </Botao>
           )}
         </div>
@@ -90,6 +86,7 @@ export function Setores() {
 }
 
 function useSoltaAgente(setorId: string | null) {
+  const { t } = useT()
   const painel = useEstado((e) => e.painel)
   const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
   const [sobre, setSobre] = useState(false)
@@ -109,15 +106,18 @@ function useSoltaAgente(setorId: string | null) {
         if (!a || !painel || a.setorId === setorId) return
         e.preventDefault()
         if (!gerencio(painel, eu, a))
-          return avisa(`Só quem cuida de ${a.nome} muda o setor dele.`, { erro: true })
+          return avisa(t('team.org.onlyOwnerDepartment', { name: a.nome }), { erro: true })
         const s = painel.setores.find((x) => x.id === setorId)
-        mudaEmLote([a], { setorId }, (n) => (s ? `${n} foi para o setor ${s.nome}.` : `${n} saiu do setor.`))
+        mudaEmLote([a], { setorId }, (names) =>
+          s ? t('team.dept.dropMoved', { names, department: s.nome }) : t('team.dept.dropLeft', { names }),
+        )
       },
     },
   }
 }
 
 function ChipAgente({ agente: a }: { agente: Agente }) {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const vivo = a.estado === 'trabalhando' || a.estado === 'pensando'
   return (
@@ -127,7 +127,7 @@ function ChipAgente({ agente: a }: { agente: Agente }) {
       draggable
       onDragStart={(e) => e.dataTransfer.setData(TIPO, a.id)}
       onClick={() => vai(`/w/${ws}/a/${a.id}`)}
-      data-dica={`${a.nome}${a.funcao ? ` · ${a.funcao}` : ''} · arraste para outro setor`}
+      data-dica={t('team.dept.chipTip', { who: `${a.nome}${a.funcao ? ` · ${a.funcao}` : ''}` })}
     >
       <Broto cor={a.cor} agenteId={a.id} expressao={a.expressao} tamanho={18} />
       {a.nome}
@@ -151,6 +151,7 @@ function CartaoSetor({
   canais: { id: string; nome: string; agentes: string[] }[]
   rotinas: RotinaD[]
 }) {
+  const { t, plural } = useT()
   const painel = useEstado((e) => e.painel)
   const ws = useEstado((e) => e.ws) as string
   const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
@@ -184,7 +185,8 @@ function CartaoSetor({
       avisaErro(e)
     }
   }
-  const nome = (id: string) => (id === eu ? 'Você' : (painel.membros.find((m) => m.id === id)?.nome ?? '?'))
+  const nome = (id: string) =>
+    id === eu ? t('team.map.you') : (painel.membros.find((m) => m.id === id)?.nome ?? '?')
 
   const ordena = async (passo: number) => {
     const ids2 = painel.setores.map((x) => x.id)
@@ -207,21 +209,30 @@ function CartaoSetor({
         <div className="cartao-setor-titulo">
           <h2>{s.nome}</h2>
           <p className="discreto pequeno">
-            {pessoas.length} {pessoas.length === 1 ? 'pessoa' : 'pessoas'} · {agentes.length}{' '}
-            {agentes.length === 1 ? 'agente' : 'agentes'}
+            {plural('team.count.people', pessoas.length)} · {plural('team.count.agents', agentes.length)}
           </p>
         </div>
         {posso && (
           <Menu
-            rotulo={`Opções de ${s.nome}`}
+            rotulo={t('team.list.options', { name: s.nome })}
             itens={[
-              { rotulo: 'Editar', icone: 'lapis', faz: () => setEdita(true) },
+              { rotulo: t('team.dept.edit'), icone: 'lapis', faz: () => setEdita(true) },
               ...(organiza
                 ? [
-                    { rotulo: 'Mover para cima', icone: 'cima', desativado: primeiro, faz: () => ordena(-1) },
-                    { rotulo: 'Mover para baixo', icone: 'baixo', desativado: ultimo, faz: () => ordena(1) },
                     {
-                      rotulo: 'Excluir setor',
+                      rotulo: t('team.dept.moveUp'),
+                      icone: 'cima',
+                      desativado: primeiro,
+                      faz: () => ordena(-1),
+                    },
+                    {
+                      rotulo: t('team.dept.moveDown'),
+                      icone: 'baixo',
+                      desativado: ultimo,
+                      faz: () => ordena(1),
+                    },
+                    {
+                      rotulo: t('team.dept.delete'),
                       icone: 'lixo',
                       perigo: true,
                       separa: true,
@@ -236,65 +247,66 @@ function CartaoSetor({
 
       <dl className="cartao-setor-campos">
         <div>
-          <dt>Responsável</dt>
+          <dt>{t('team.list.col.owner')}</dt>
           <dd>
             {posso ? (
               <Escolha
-                rotulo={`Responsável por ${s.nome}`}
+                rotulo={t('team.dept.ownerLabel', { name: s.nome })}
                 tamanho="p"
                 valor={s.responsavelId ?? ''}
                 muda={(v) =>
                   muda(
                     { responsavelId: v || null },
-                    v ? `${nome(v)} agora cuida de ${s.nome}.` : `${s.nome} ficou sem responsável.`,
+                    v
+                      ? t('team.dept.ownerSet', { who: nome(v), name: s.nome })
+                      : t('team.dept.ownerNone', { name: s.nome }),
                   )
                 }
-                opcoes={opcoesPessoas(painel.membros, eu, [{ valor: '', rotulo: 'Ninguém' }])}
+                opcoes={opcoesPessoas(painel.membros, eu, [{ valor: '', rotulo: t('team.dept.nobody') }])}
               />
             ) : (
-              <span>{s.responsavelId ? nome(s.responsavelId) : 'Ninguém'}</span>
+              <span>{s.responsavelId ? nome(s.responsavelId) : t('team.dept.nobody')}</span>
             )}
           </dd>
         </div>
         <div>
-          <dt>Substituto</dt>
+          <dt>{t('team.dept.substitute')}</dt>
           <dd>
             {posso ? (
               <Escolha
-                rotulo={`Substituto em ${s.nome}`}
+                rotulo={t('team.dept.substituteLabel', { name: s.nome })}
                 tamanho="p"
                 valor={s.substitutoId ?? ''}
                 muda={(v) =>
                   muda(
                     { substitutoId: v || null },
-                    v ? `${nome(v)} cobre ${s.nome} quando precisar.` : `${s.nome} ficou sem substituto.`,
+                    v
+                      ? t('team.dept.substituteSet', { who: nome(v), name: s.nome })
+                      : t('team.dept.substituteNone', { name: s.nome }),
                   )
                 }
                 opcoes={opcoesPessoas(
                   painel.membros.filter((m) => m.id !== s.responsavelId),
                   eu,
-                  [{ valor: '', rotulo: 'Ninguém' }],
+                  [{ valor: '', rotulo: t('team.dept.nobody') }],
                 )}
               />
             ) : (
-              <span>{s.substitutoId ? nome(s.substitutoId) : 'Ninguém'}</span>
+              <span>{s.substitutoId ? nome(s.substitutoId) : t('team.dept.nobody')}</span>
             )}
           </dd>
         </div>
         <div>
           <dt>
-            Supervisor
-            <span
-              className="dica-mini"
-              data-dica="Um agente do setor a quem os outros respondem. Só organiza: não dá permissão."
-            >
+            {t('team.dept.supervisor')}
+            <span className="dica-mini" data-dica={t('team.dept.supervisorTip')}>
               <Icone nome="ajuda" tamanho={12} />
             </span>
           </dt>
           <dd>
             {posso ? (
               <Escolha
-                rotulo={`Supervisor de ${s.nome}`}
+                rotulo={t('team.dept.supervisorLabel', { name: s.nome })}
                 tamanho="p"
                 valor={s.supervisorId ?? ''}
                 muda={(v) => {
@@ -302,24 +314,24 @@ function CartaoSetor({
                   muda(
                     { supervisorId: v || null },
                     a
-                      ? `${agentes.filter((x) => x.id !== a.id).length} ${agentes.length - 1 === 1 ? 'agente' : 'agentes'} de ${s.nome} agora respondem a ${a.nome}.`
-                      : `Os agentes de ${s.nome} não respondem mais a um supervisor.`,
+                      ? plural('team.dept.supervisorSet', agentes.filter((x) => x.id !== a.id).length, {
+                          department: s.nome,
+                          name: a.nome,
+                        })
+                      : t('team.dept.supervisorNone', { department: s.nome }),
                   )
                 }}
-                opcoes={opcoesAgentesMini(agentes, [{ valor: '', rotulo: 'Nenhum' }])}
+                opcoes={opcoesAgentesMini(agentes, [{ valor: '', rotulo: t('team.dept.none') }])}
               />
             ) : (
-              <span>{painel.agentes.find((a) => a.id === s.supervisorId)?.nome ?? 'Nenhum'}</span>
+              <span>{painel.agentes.find((a) => a.id === s.supervisorId)?.nome ?? t('team.dept.none')}</span>
             )}
           </dd>
         </div>
         <div className="campo-largo">
           <dt>
-            Autonomia
-            <span
-              className="dica-mini"
-              data-dica="Quanto os agentes do setor fazem sem pedir ok. Um agente com modo próprio vence o do setor."
-            >
+            {t('team.dept.autonomy')}
+            <span className="dica-mini" data-dica={t('team.dept.autonomyTip')}>
               <Icone nome="ajuda" tamanho={12} />
             </span>
           </dt>
@@ -327,37 +339,37 @@ function CartaoSetor({
             <span>{resumoPolitica(s.autonomia)}</span>
             {painel.permissoes.includes('autonomia.gerenciar') ? (
               <button type="button" className="link-botao pequeno" onClick={() => setAutonomia(true)}>
-                Ajustar
+                {t('team.dept.adjust')}
               </button>
             ) : null}
           </dd>
         </div>
         <div className="campo-largo">
-          <dt>Agentes</dt>
+          <dt>{t('team.list.agents')}</dt>
           <dd className="chips">
             {agentes.length ? (
               agentes.map((a) => <ChipAgente key={a.id} agente={a} />)
             ) : (
-              <span className="discreto">Arraste agentes para cá.</span>
+              <span className="discreto">{t('team.org.dragHere')}</span>
             )}
           </dd>
         </div>
         <div className="campo-largo">
-          <dt>Pessoas</dt>
+          <dt>{t('team.list.people')}</dt>
           <dd className="chips">
             {pessoas.length ? (
               pessoas.map((m) => (
                 <span key={m.id} className="chip-pessoa">
-                  <AvatarPessoa nome={m.nome} tamanho={16} /> {m.id === eu ? 'Você' : m.nome}
+                  <AvatarPessoa nome={m.nome} tamanho={16} /> {m.id === eu ? t('team.map.you') : m.nome}
                 </span>
               ))
             ) : (
-              <span className="discreto">Ninguém ainda.</span>
+              <span className="discreto">{t('team.dept.noPeople')}</span>
             )}
           </dd>
         </div>
         <div className="campo-largo">
-          <dt>Canais</dt>
+          <dt>{t('team.dept.channels')}</dt>
           <dd className="chips">
             {doSetor.length ? (
               doSetor.map((c) => (
@@ -371,12 +383,12 @@ function CartaoSetor({
                 </button>
               ))
             ) : (
-              <span className="discreto">Os agentes daqui não estão em canais.</span>
+              <span className="discreto">{t('team.dept.noChannels')}</span>
             )}
           </dd>
         </div>
         <div className="campo-largo">
-          <dt>Rotinas</dt>
+          <dt>{t('team.dept.routines')}</dt>
           <dd>
             {suas.length ? (
               <ul className="rotinas-setor">
@@ -394,14 +406,14 @@ function CartaoSetor({
                       onClick={() => setTodasRotinas((v) => !v)}
                     >
                       {todasRotinas
-                        ? 'Mostrar menos'
-                        : `e mais ${suas.length - 3} ${suas.length - 3 === 1 ? 'rotina' : 'rotinas'}`}
+                        ? t('team.dept.showLess')
+                        : plural('team.dept.moreRoutines', suas.length - 3)}
                     </button>
                   </li>
                 )}
               </ul>
             ) : (
-              <span className="discreto">Nenhuma rotina ativa.</span>
+              <span className="discreto">{t('team.dept.noRoutines')}</span>
             )}
           </dd>
         </div>
@@ -411,32 +423,31 @@ function CartaoSetor({
         <footer className="cartao-setor-lacunas">
           {!s.responsavelId && (
             <p>
-              <Icone nome="aviso" tamanho={13} /> Sem responsável. Escolha quem cuida deste setor.
+              <Icone nome="aviso" tamanho={13} /> {t('team.dept.gapOwner')}
             </p>
           )}
           {s.responsavelId && !s.substitutoId && (
             <p>
-              <Icone nome="aviso" tamanho={13} /> Sem substituto. Se o responsável sair, ninguém cobre.
+              <Icone nome="aviso" tamanho={13} /> {t('team.dept.gapSubstitute')}
             </p>
           )}
           {semSupervisor.length > 0 && (
             <p>
-              <Icone nome="aviso" tamanho={13} /> {juntaNomes(semSupervisor.map((a) => a.nome))}{' '}
-              {semSupervisor.length === 1 ? 'não responde' : 'não respondem'} ao supervisor.
+              <Icone nome="aviso" tamanho={13} />{' '}
+              {plural('team.dept.gapSupervisor', semSupervisor.length, {
+                names: juntaNomes(semSupervisor.map((a) => a.nome)),
+              })}
               {posso && (
                 <button
                   type="button"
                   className="link-botao"
                   onClick={() =>
-                    mudaEmLote(
-                      semSupervisor,
-                      { respondeA: s.supervisorId },
-                      (n) =>
-                        `${n} agora ${semSupervisor.length === 1 ? 'responde' : 'respondem'} ao supervisor.`,
+                    mudaEmLote(semSupervisor, { respondeA: s.supervisorId }, (names) =>
+                      plural('team.dept.applied', semSupervisor.length, { names }),
                     )
                   }
                 >
-                  Aplicar
+                  {t('team.dept.apply')}
                 </button>
               )}
             </p>
@@ -447,19 +458,20 @@ function CartaoSetor({
       {autonomia && <AutonomiaSetor setor={s} fecha={() => setAutonomia(false)} />}
       {apaga && (
         <Confirma
-          titulo={`Excluir o setor ${s.nome}?`}
+          titulo={t('team.dept.deleteTitle', { name: s.nome })}
           texto={
             <>
-              Os agentes dele ({agentes.length}) vão para <strong>Sem setor</strong>. Ninguém perde acesso a
-              nada.
+              {t('team.dept.deleteBefore', { n: agentes.length })}{' '}
+              <strong>{t('team.list.noDepartment')}</strong>
+              {t('team.dept.deleteAfter')}
             </>
           }
-          acao="Excluir setor"
+          acao={t('team.dept.delete')}
           fecha={() => setApaga(false)}
           confirma={async () => {
             try {
               await api.apagaSetor(ws, s.id)
-              avisa(`Setor ${s.nome} excluído.`)
+              avisa(t('team.dept.deleted', { name: s.nome }))
             } catch (e) {
               avisaErro(e)
             }
@@ -471,6 +483,7 @@ function CartaoSetor({
 }
 
 function SemSetor({ agentes }: { agentes: Agente[] }) {
+  const { t, plural } = useT()
   const solta = useSoltaAgente(null)
   return (
     <article className={`cartao-setor sem-setor ${solta.sobre ? 'alvo-drop' : ''}`} {...solta.props}>
@@ -479,10 +492,8 @@ function SemSetor({ agentes }: { agentes: Agente[] }) {
           <Icone nome="pessoas" tamanho={14} />
         </span>
         <div className="cartao-setor-titulo">
-          <h2>Sem setor</h2>
-          <p className="discreto pequeno">
-            {agentes.length} {agentes.length === 1 ? 'agente' : 'agentes'}
-          </p>
+          <h2>{t('team.list.noDepartment')}</h2>
+          <p className="discreto pequeno">{plural('team.count.agents', agentes.length)}</p>
         </div>
       </header>
       {agentes.length ? (
@@ -492,13 +503,14 @@ function SemSetor({ agentes }: { agentes: Agente[] }) {
           ))}
         </div>
       ) : (
-        <p className="discreto pequeno">Arraste um agente para um setor para colocá-lo lá.</p>
+        <p className="discreto pequeno">{t('team.dept.dragToPut')}</p>
       )}
     </article>
   )
 }
 
 function EditaSetor({ setor: s, fecha }: { setor: Setor; fecha: () => void }) {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const [nome, setNome] = useState(s.nome)
   const [cor, setCor] = useState(s.cor)
@@ -513,17 +525,17 @@ function EditaSetor({ setor: s, fecha }: { setor: Setor; fecha: () => void }) {
   }
   return (
     <Modal
-      titulo="Editar setor"
+      titulo={t('team.dept.editTitle')}
       fecha={fecha}
       rodape={
         <>
           {erro && <span className="erro-texto pequeno">{erro}</span>}
           <span className="espaco" />
           <button type="button" className="botao botao-fantasma" onClick={fecha}>
-            Cancelar
+            {t('team.common.cancel')}
           </button>
           <button type="button" className="botao botao-principal" onClick={salva} disabled={!nome.trim()}>
-            Salvar
+            {t('team.common.save')}
           </button>
         </>
       }
@@ -536,11 +548,11 @@ function EditaSetor({ setor: s, fecha }: { setor: Setor; fecha: () => void }) {
         }}
       >
         <label className="campo">
-          <span className="campo-rotulo">Nome</span>
+          <span className="campo-rotulo">{t('team.common.name')}</span>
           <input value={nome} maxLength={40} onChange={(e) => setNome(e.target.value)} required />
         </label>
         <div className="campo">
-          <span className="campo-rotulo">Cor</span>
+          <span className="campo-rotulo">{t('team.newDept.color')}</span>
           <EscolheCor cor={cor} muda={setCor} />
         </div>
       </form>
@@ -549,6 +561,7 @@ function EditaSetor({ setor: s, fecha }: { setor: Setor; fecha: () => void }) {
 }
 
 function AutonomiaSetor({ setor: s, fecha }: { setor: Setor; fecha: () => void }) {
+  const { t, plural } = useT()
   const painel = useEstado((e) => e.painel)
   const ws = useEstado((e) => e.ws) as string
   const [pol, setPol] = useState<PoliticaAutonomia>(s.autonomia)
@@ -560,7 +573,7 @@ function AutonomiaSetor({ setor: s, fecha }: { setor: Setor; fecha: () => void }
     setSalvando(true)
     try {
       await api.mudaSetor(ws, s.id, { autonomia: pol })
-      avisa(`Autonomia de ${s.nome}: ${resumoPolitica(pol)}.`, {
+      avisa(t('team.dept.autonomySaved', { name: s.nome, summary: resumoPolitica(pol) }), {
         desfazer: () => api.mudaSetor(ws, s.id, { autonomia: s.autonomia }).then(() => {}),
       })
       fecha()
@@ -572,37 +585,41 @@ function AutonomiaSetor({ setor: s, fecha }: { setor: Setor; fecha: () => void }
   }
   return (
     <Modal
-      titulo={`Autonomia de ${s.nome}`}
-      texto={`Vale para os ${n} ${n === 1 ? 'agente' : 'agentes'} do setor que não têm modo próprio. Teto do workspace: ${nomeModo(wsPol.teto).toLowerCase()}.`}
+      titulo={t('team.dept.autonomyTitle', { name: s.nome })}
+      texto={plural('team.dept.autonomyText', n, { ceiling: nomeModo(wsPol.teto).toLowerCase() })}
       largura="largo"
       fecha={fecha}
       rodape={
         <>
           <Botao tipo="fantasma" onClick={fecha}>
-            Cancelar
+            {t('team.common.cancel')}
           </Botao>
           <Botao tipo="principal" disabled={salvando} onClick={salva}>
-            Salvar
+            {t('team.common.save')}
           </Botao>
         </>
       }
     >
       <EscolheModo
         valor={pol.modo}
-        herdado={{ modo: wsPol.modo, de: 'do workspace' }}
+        herdado={{ modo: wsPol.modo, de: t('team.dept.fromWorkspace') }}
         teto={wsPol.teto}
         muda={(m) => setPol({ ...pol, modo: m })}
       />
       <Temporario politica={pol} teto={wsPol.teto} muda={setPol} />
-      <Regras politica={pol} herdadas={wsPol.regras.map((r) => ({ ...r, de: 'Workspace' }))} muda={setPol} />
-      <p className="secao-titulo">EFEITO PARA UM AGENTE DO SETOR</p>
+      <Regras
+        politica={pol}
+        herdadas={wsPol.regras.map((r) => ({ ...r, de: t('team.dept.workspace') }))}
+        muda={setPol}
+      />
+      <p className="secao-titulo">{t('team.dept.effect')}</p>
       <Efeito
         compacto
         camadas={{
           workspace: wsPol,
           setor: { nome: s.nome, politica: pol },
           agente: {
-            nome: 'agente',
+            nome: t('team.dept.agentName'),
             politica: { modo: null, regras: [], temporario: null },
             sempreAprovado: [],
           },

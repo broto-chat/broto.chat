@@ -20,12 +20,12 @@ export function rotas(p: Pedido): Resposta | undefined {
             try {
               q = quandoGithub(String(b.evento ?? ''), String(b.repo ?? ''))
             } catch (x) {
-              throw new ErroPedido(400, `Rotina do GitHub: ${(x as Error).message}.`)
+              throw new ErroPedido(400, `GitHub routine: ${(x as Error).message}.`)
             }
-            exige(agente(String(b.agenteId)), 'Agente não encontrado.')
+            exige(agente(String(b.agenteId)), 'Agent not found.')
             const r = criaRotina({
               agenteId: String(b.agenteId),
-              nome: String(b.nome ?? 'Rotina'),
+              nome: String(b.nome ?? 'Routine'),
               quando: q,
               gatilho: 'github',
               proximaEm: null,
@@ -37,11 +37,11 @@ export function rotas(p: Pedido): Resposta | undefined {
           }
           const quando = webhook ? 'webhook' : String(b.quando ?? '').trim()
           if (!webhook && valida(quando) !== null)
-            throw new ErroPedido(400, 'expressão cron inválida: use 5 campos, como 0 9 * * 1-5')
-          exige(agente(String(b.agenteId)), 'Agente não encontrado.')
+            throw new ErroPedido(400, 'invalid cron expression: use 5 fields, like 0 9 * * 1-5')
+          exige(agente(String(b.agenteId)), 'Agent not found.')
           const r = criaRotina({
             agenteId: String(b.agenteId),
-            nome: String(b.nome ?? 'Rotina'),
+            nome: String(b.nome ?? 'Routine'),
             quando,
             ...(webhook
               ? {
@@ -55,7 +55,7 @@ export function rotas(p: Pedido): Resposta | undefined {
             instrucao: String(b.instrucao ?? ''),
             conversaId: (b.conversaId as string | null) ?? null,
           })
-          const url = r.token ? `http://localhost:3000/api/gatilho/${r.token}` : null
+          const url = r.token ? `http://localhost:3000/api/trigger/${r.token}` : null
           avisa({ tipo: 'rotina', rotina: semSegredo(r) })
           return [201, { ...comDescricao(semSegredo(r)), url }]
         }
@@ -64,11 +64,11 @@ export function rotas(p: Pedido): Resposta | undefined {
       const r = exige(rotinas.find((x) => x.id === r3))
       if (r4 === 'execucoes') return [200, execucoes.filter((e) => e.rotinaId === r.id).slice(0, 30)]
       if (r4 === 'nova-url') {
-        if (r.gatilho !== 'webhook') throw new ErroPedido(400, 'Só rotina por webhook tem endereço.')
+        if (r.gatilho !== 'webhook') throw new ErroPedido(400, 'Only webhook routines have an address.')
         const token = Array.from(crypto.getRandomValues(new Uint8Array(18)), (x) =>
           (x % 36).toString(36),
         ).join('')
-        return [200, { ...comDescricao(semSegredo(r)), url: `http://localhost:3000/api/gatilho/${token}` }]
+        return [200, { ...comDescricao(semSegredo(r)), url: `http://localhost:3000/api/trigger/${token}` }]
       }
       if (r4 === 'rodar') {
         disparaRotina(r, true)
@@ -80,11 +80,11 @@ export function rotas(p: Pedido): Resposta | undefined {
       }
       if (m === 'PATCH') {
         if (b.quando !== undefined && valida(String(b.quando)) !== null)
-          throw new ErroPedido(400, 'expressão cron inválida')
+          throw new ErroPedido(400, 'invalid cron expression')
         Object.assign(r, b)
-        if ((b.quando || b.ativa) && r.quando !== 'uma vez' && r.gatilho === 'agenda')
+        if ((b.quando || b.ativa) && r.quando !== 'once' && r.gatilho === 'schedule')
           r.proximaEm = proxima(r.quando, agora(), ws.ajustes.fuso)
-        if (b.ativa === false) r.proximaEm = r.quando === 'uma vez' ? r.proximaEm : null
+        if (b.ativa === false) r.proximaEm = r.quando === 'once' ? r.proximaEm : null
         avisa({ tipo: 'rotina', rotina: semSegredo(r) })
         return [200, comDescricao(semSegredo(r))]
       }

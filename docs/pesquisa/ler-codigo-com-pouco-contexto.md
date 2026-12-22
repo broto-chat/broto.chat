@@ -1,34 +1,34 @@
-# Como outros projetos leem código gastando pouco contexto
+# How other projects read code spending little context
 
-Pesquisa de 17/12/2026, base do ADR 0160. Lido no código de cada projeto, na versão do dia.
+Research from 2026-12-17, basis of ADR 0160. Read in each project's code, at the version of the day.
 
-## OpenCode (agente de código)
+## OpenCode (coding agent)
 
-- Busca no conteúdo com ripgrep: até 100 resultados, linha cortada em 2.000 caracteres, 30 s de limite, aviso de corte que pede um caminho ou padrão mais exato.
-- Busca por nome (glob) e leitura com `offset` e `limit`: até 2.000 linhas ou 50 KiB por leitura; a descrição manda usar grep para achar o trecho em arquivo grande.
-- Saída grande vai para um arquivo; o modelo recebe o final e o caminho.
-- Um subagente só de leitura (`explore`) faz a pesquisa espalhada e devolve só a conclusão.
-- Code Mode: um script chama as ferramentas, e os resultados do meio não entram no contexto.
-- Compactação em segundo plano perto do limite, guardando caminhos, símbolos e erros exatos.
-- Sem grafo, índice, embeddings ou LSP.
+- Content search with ripgrep: up to 100 results, line cut at 2,000 characters, 30 s limit, a cut warning that asks for a more exact path or pattern.
+- Search by name (glob) and reading with `offset` and `limit`: up to 2,000 lines or 50 KiB per read; the description says to use grep to find the passage in a large file.
+- Large output goes to a file; the model gets the end and the path.
+- A read-only subagent (`explore`) does the scattered research and returns only the conclusion.
+- Code Mode: a script calls the tools, and the middle results do not enter the context.
+- Background compaction near the limit, keeping paths, symbols and exact errors.
+- No graph, index, embeddings or LSP.
 
-## OpenBot (gerenciador de agentes)
+## OpenBot (agent manager)
 
-- Não tem ferramenta própria de código: entrega o trabalho a CLIs de código (Codex, Claude Code, OpenCode, Pi, Gemini). Até endpoint próprio roda por baixo de uma delas.
-- Economiza no que ele mesmo põe no contexto: 11 ferramentas fixas e o resto atrás de `tool_search` (palavra-chave local) e `tool_call`; a busca forte já traz o esquema, para poupar um passo.
-- Instruções em camadas (fixas primeiro, por causa do cache), orientação detalhada só quando a ferramenta é buscada.
-- Uma checagem no CI mede em bytes as instruções, as ferramentas e o catálogo, e falha quando crescem.
-- Desliga das CLIs as skills e ferramentas que não servem dentro dele (cerca de 1.050 tokens por requisição no Codex) e mede com turnos reais.
-- Compacta antes de o cache do prompt expirar em conversas grandes.
+- It has no code tool of its own: it hands the work to coding CLIs (Codex, Claude Code, OpenCode, Pi, Gemini). Even its own endpoint runs underneath one of them.
+- It saves on what it puts in the context itself: 11 fixed tools and the rest behind `tool_search` (local keyword) and `tool_call`; strong search already brings the schema, to save a step.
+- Layered instructions (fixed first, because of the cache), detailed guidance only when the tool is searched.
+- A CI check measures the instructions, tools and catalog in bytes, and fails when they grow.
+- It turns off the skills and tools of the CLIs that are of no use inside it (about 1,050 tokens per request in Codex) and measures with real turns.
+- It compacts before the prompt cache expires in large conversations.
 
-## agentes.chat (chat de equipe com agentes)
+## Another team chat with agents
 
-- Com CLI de código, a leitura fica com a CLI, com teto de contexto por agente (200K no automático para Claude Code e Codex) e a configuração do projeto desligada.
-- Com cérebro por API: `search_files` (como grep, com glob, regex, contexto, 50 resultados, pula ocultos, `node_modules`, binários e arquivos com cara de segredo), `read_file` (cortado em 40 mil caracteres, sem trecho) e `list_files`.
-- Tem embeddings (pgvector) para mensagens, memória, issues e arquivos do workspace, mas não para código, por decisão escrita: o conteúdo é código e endereços, e indexar custaria mais do que economiza.
-- Ferramentas sob demanda: um núcleo fixo, um juiz escolhe os grupos de cada execução, o resto atrás de `find_tools` (BM25 local) e `use_tool`. Partiu de uma medição: 105 ferramentas, cerca de 48 mil tokens de base por passo.
-- Contexto sob demanda (wiki e memória com limite de caracteres), compactação com resumo e `save_how_to` para o agente não redescobrir o que já resolveu.
+- With a coding CLI, reading stays with the CLI, with a context ceiling per agent (200K in automatic for Claude Code and Codex) and the project configuration turned off.
+- With an API brain: `search_files` (like grep, with glob, regex, context, 50 results, skips hidden files, `node_modules`, binaries and files that look like secrets), `read_file` (cut at 40 thousand characters, no excerpt) and `list_files`.
+- It has embeddings (pgvector) for messages, memory, issues and workspace files, but not for code, by written decision: the content is code and addresses, and indexing would cost more than it saves.
+- On-demand tools: a fixed core, a judge picks the groups of each run, the rest behind `find_tools` (local BM25) and `use_tool`. It started from a measurement: 105 tools, about 48 thousand base tokens per step.
+- On-demand context (wiki and memory with a character limit), compaction with a summary and `save_how_to` so the agent does not rediscover what it already solved.
 
-## O que os três têm em comum
+## What the three have in common
 
-Nenhum monta grafo do código. A economia vem de buscar e ler com limite e paginação, de delegar a pesquisa (subagente ou CLI) e de manter pequeno e estável o que o próprio app põe no contexto.
+None builds a graph of the code. The saving comes from searching and reading with a limit and pagination, from delegating research (subagent or CLI) and from keeping small and stable what the app itself puts in the context.

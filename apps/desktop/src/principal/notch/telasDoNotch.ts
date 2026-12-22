@@ -1,4 +1,4 @@
-import type { EntradaNotch, TamanhoDoNotch } from '@broto/tipos'
+import type { EntradaNotch, Idioma, TamanhoDoNotch } from '@broto/tipos'
 import { screen } from 'electron'
 
 export const idsDasTelas = () => screen.getAllDisplays().map((d) => d.id)
@@ -8,6 +8,7 @@ export const ESCALA_DO_NOTCH: Record<TamanhoDoNotch, number> = { menor: 0.9, pad
 export function mensagensDasTelas(
   c: { notchTelas: number[] | null; notchTamanho?: TamanhoDoNotch | null | undefined },
   ligadas: number[],
+  idioma: Idioma = 'en',
 ): EntradaNotch[] {
   const presentes = new Set(ligadas)
   const ids = c.notchTelas?.some((id) => presentes.has(id)) ? c.notchTelas : null
@@ -19,6 +20,7 @@ export function mensagensDasTelas(
       olhosSeguem: true,
       reacoes: 'todas',
       escala: ESCALA_DO_NOTCH[c.notchTamanho ?? 'padrao'],
+      idioma,
     },
   ]
 }

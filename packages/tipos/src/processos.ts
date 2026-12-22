@@ -128,7 +128,7 @@ export class GerenteDeProcessos {
   }): Processo {
     const rodando = this.lista(d.agente, d.pasta).filter((p) => p.estado === 'rodando')
     if (rodando.length >= MAX_PROCESSOS)
-      throw new Error(`já há ${MAX_PROCESSOS} processos rodando: pare um antes (processo_parar)`)
+      throw new Error(`there are already ${MAX_PROCESSOS} processes running: stop one first (processo_parar)`)
     const id = `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
     const log = join(this.pastaDe(d.pasta), `${id}.log`)
     const fd = openSync(log, 'a')
@@ -178,7 +178,7 @@ export class GerenteDeProcessos {
       if (!this.filhosDestaExecucao.has(id)) return clearInterval(vigiaDoTamanhoDoLog)
       try {
         if (statSync(log).size > LIMITE_DO_LOG_GRAVADO) {
-          writeFileSync(log, '\n[broto] saída acima de 20 MB: o resto não foi gravado\n', { flag: 'a' })
+          writeFileSync(log, '\n[broto] output over 20 MB: the rest was not recorded\n', { flag: 'a' })
           clearInterval(vigiaDoTamanhoDoLog)
         }
       } catch {
@@ -191,7 +191,7 @@ export class GerenteDeProcessos {
 
   ve(agente: string, pasta: string, id: string, linhas = 80): VistaProcesso {
     const p = this.lista(agente, pasta).find((x) => x.id === id)
-    if (!p) throw new Error('esse processo não existe')
+    if (!p) throw new Error('that process does not exist')
     const arquivo = join(this.pastaDe(pasta), `${id}.log`)
     const { texto, tamanho } = ultimasLinhasInteiras(arquivo, 64 * 1024)
     const saida = texto
@@ -205,7 +205,7 @@ export class GerenteDeProcessos {
 
   async para(agente: string, pasta: string, id: string): Promise<Processo> {
     const p = this.lista(agente, pasta).find((x) => x.id === id)
-    if (!p) throw new Error('esse processo não existe')
+    if (!p) throw new Error('that process does not exist')
     if (p.estado !== 'rodando') return p
     this.atualiza(pasta, id, (x) => ({ ...x, estado: 'parado' }))
     const alvo = process.platform === 'win32' ? p.pid : -p.pid

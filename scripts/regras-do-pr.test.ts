@@ -11,19 +11,24 @@ const commit = (mensagem: string, extra: Partial<CommitDoPr> = {}): CommitDoPr =
 })
 const pr = (o: { titulo?: string; corpo?: string; autor?: string; commits?: CommitDoPr[] } = {}) =>
   confere({
-    titulo: o.titulo ?? 'fix(motor): time sem atrito',
-    corpo: o.corpo ?? 'Fecha #12',
+    titulo: o.titulo ?? 'fix(motor): frictionless team',
+    corpo: o.corpo ?? 'Closes #12',
     autor: o.autor ?? 'enrick-dev',
-    commits: o.commits ?? [commit(`fix(motor): time sem atrito\n\n${CLAUDE}`)],
+    commits: o.commits ?? [commit(`fix(motor): frictionless team\n\n${CLAUDE}`)],
   })
 
-describe('regras do PR', () => {
-  test('formato tipo(escopo): o que mudou', () => {
-    for (const t of ['fix(motor): algo', 'feat: algo', 'chore(deps)!: algo', 'ci(seguranca): x'])
+describe('PR rules', () => {
+  test('format type(scope): what changed', () => {
+    for (const t of [
+      'fix(motor): something',
+      'feat: something',
+      'chore(deps)!: something',
+      'ci(seguranca): x',
+    ])
       expect(noFormato(t)).toBe(true)
     for (const t of [
-      'Tarefa espera o próprio trabalho (#655)',
-      'fix:algo',
+      'Task waits for its own work (#655)',
+      'fix:something',
       'feature(x): y',
       'fix(): y',
       'fix(a b): y',
@@ -31,30 +36,30 @@ describe('regras do PR', () => {
       expect(noFormato(t)).toBe(false)
   })
 
-  test('PR em dia passa sem erro nem aviso', () => {
+  test('an up-to-date PR passes with no error or warning', () => {
     expect(pr()).toEqual({ erros: [], avisos: [] })
   })
 
-  test('commit sem o Claude de coautor, ou com um agente de coautor, quebra', () => {
-    expect(confereCommit(commit('fix(x): y'))[0]).toContain('falta Co-Authored-By: Claude')
+  test('a commit without Claude as co-author, or with an agent as co-author, fails', () => {
+    expect(confereCommit(commit('fix(x): y'))[0]).toContain('missing Co-Authored-By: Claude')
     const comAgente = confereCommit(commit(`fix(x): y\n\n${CLAUDE}\nCo-Authored-By: Lodi <lodi@broto.chat>`))
     expect(comAgente).toHaveLength(1)
-    expect(comAgente[0]).toContain('coautor "Lodi" não vale')
+    expect(comAgente[0]).toContain('co-author "Lodi" is not valid')
     expect(coautores(`a\n\nco-authored-by: Claude <x>\nCo-Authored-By: Dani <d>`)).toEqual([
       'Claude <x>',
       'Dani <d>',
     ])
   })
 
-  test('título fora do formato, no PR ou no commit, quebra; travessão no título também', () => {
-    expect(pr({ titulo: 'Ícone dos apps com o Broto espiando' }).erros[0]).toContain('título do PR')
-    expect(pr({ titulo: 'feat(apps): conectores robustos — outra conta' }).erros[0]).toContain('travessão')
-    const r = pr({ commits: [commit(`arruma umas coisas\n\n${CLAUDE}`)] })
+  test('a title outside the format, in the PR or in the commit, fails; a dash in the title too', () => {
+    expect(pr({ titulo: 'App icon with the Broto peeking' }).erros[0]).toContain('PR title')
+    expect(pr({ titulo: 'feat(apps): robust connectors — other account' }).erros[0]).toContain('dash')
+    const r = pr({ commits: [commit(`fixes some things\n\n${CLAUDE}`)] })
     expect(r.erros).toHaveLength(1)
-    expect(r.erros[0]).toContain('abcdef1 "arruma umas coisas"')
+    expect(r.erros[0]).toContain('abcdef1 "fixes some things"')
   })
 
-  test('merge e robô ficam de fora', () => {
+  test('merges and bots are left out', () => {
     expect(confereCommit(commit("Merge branch 'main' into x", { pais: 2 }))).toEqual([])
     expect(confereCommit(commit('chore(deps): Bump zod', { autor: 'dependabot[bot]' }))).toEqual([])
     expect(pr({ autor: 'app/dependabot', titulo: 'Bump zod', corpo: '', commits: [] })).toEqual({
@@ -63,9 +68,9 @@ describe('regras do PR', () => {
     })
   })
 
-  test('PR sem issue citada só avisa', () => {
-    const r = pr({ corpo: 'Sem issue.' })
+  test('a PR without a cited issue only warns', () => {
+    const r = pr({ corpo: 'No issue.' })
     expect(r.erros).toEqual([])
-    expect(r.avisos[0]).toContain('não cita nenhuma issue')
+    expect(r.avisos[0]).toContain('does not mention any issue')
   })
 })

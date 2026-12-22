@@ -43,9 +43,9 @@ export function problemasDoManifest(manifest: {
 }): string[] {
   const problemas: string[] = []
   for (const e of manifest.default_events) {
-    if (e.startsWith('installation')) problemas.push(`evento ${e} não vai no manifest`)
+    if (e.startsWith('installation')) problemas.push(`event ${e} is not in the manifest`)
     else if (!manifest.default_permissions[PERMISSAO_DO_EVENTO[e] ?? e]) {
-      problemas.push(`evento ${e} sem a permissão correspondente`)
+      problemas.push(`event ${e} without the matching permission`)
     }
   }
   return problemas

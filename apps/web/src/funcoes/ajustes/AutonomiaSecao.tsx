@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
 import { recarrega, useEstado } from '../../cliente/store'
+import { useT } from '../../comum/i18n'
 import {
   camadasDoAgente,
   decideCategoria,
@@ -17,6 +18,7 @@ import { Linha } from '../../primitivas/Linha'
 import { TopoAjustes } from './TopoAjustes'
 
 export function AutonomiaSecao() {
+  const { t } = useT()
   const painel = useEstado((e) => e.painel)
   const [erro, setErro] = useState('')
   const [filtro, setFiltro] = useState('')
@@ -45,20 +47,15 @@ export function AutonomiaSecao() {
 
   return (
     <>
-      <TopoAjustes
-        titulo="Autonomia"
-        texto="Até onde os agentes vão sozinhos e o que sempre passa por você."
-      />
-      {!pode && (
-        <p className="discreto">Só quem cuida dos ajustes do workspace muda isto. Você pode ver como está.</p>
-      )}
+      <TopoAjustes titulo={t('settings.autonomy.title')} texto={t('settings.autonomy.hint')} />
+      {!pode && <p className="discreto">{t('settings.autonomy.viewOnly')}</p>}
       {erro && (
         <p className="erro-texto" role="alert">
           {erro}
         </p>
       )}
       <section className="grupo-ajustes">
-        <h3>Ponto de partida</h3>
+        <h3>{t('settings.autonomy.start')}</h3>
         <div className="presets">
           {PRESETS.map((p) => (
             <button
@@ -76,71 +73,61 @@ export function AutonomiaSecao() {
       </section>
 
       <section className="grupo-ajustes">
-        <h3>Modo do workspace</h3>
-        <p className="discreto pequeno">
-          A linha de base de todos os agentes. Cada setor e cada agente pode ter o seu, até o teto abaixo.
-        </p>
+        <h3>{t('settings.autonomy.mode.title')}</h3>
+        <p className="discreto pequeno">{t('settings.autonomy.mode.hint')}</p>
         <EscolheModo valor={pol.modo} desativado={!pode} muda={(m) => m && salva({ modo: m })} />
         <Temporario politica={pol} desativado={!pode} muda={(p) => salva({ temporario: p.temporario })} />
       </section>
 
       <section className="grupo-ajustes">
-        <h3>Regras para todo o workspace</h3>
-        <p className="discreto pequeno">
-          Valem em qualquer modo. “Pede ok” e “Nunca” daqui nenhum setor ou agente desfaz; “Sozinho” pode ser
-          apertado por eles.
-        </p>
+        <h3>{t('settings.autonomy.rules.title')}</h3>
+        <p className="discreto pequeno">{t('settings.autonomy.rules.hint')}</p>
         <Regras politica={pol} desativado={!pode} muda={(p) => salva({ regras: p.regras })} />
       </section>
 
       <section className="grupo-ajustes">
-        <h3>Governança</h3>
+        <h3>{t('settings.autonomy.governance')}</h3>
         <div className="lista-ajustes">
-          <Linha
-            titulo="Teto de autonomia"
-            texto="O mais livre que um setor ou agente pode ficar. Quem pedir mais fica no teto."
-          >
+          <Linha titulo={t('settings.autonomy.ceiling.title')} texto={t('settings.autonomy.ceiling.hint')}>
             <Escolha
-              rotulo="Teto de autonomia"
+              rotulo={t('settings.autonomy.ceiling.title')}
               desativado={!pode}
               valor={pol.teto}
               opcoes={MODOS.map((m) => ({ valor: m.id, rotulo: m.nome, sub: m.curto }))}
               muda={(v) => salva({ teto: v })}
             />
           </Linha>
-          <Linha
-            titulo="Verificador do modo automático"
-            texto="Confere cada ação antes de rodar. Ele vê o pedido e a ação, nunca o que uma página ou e-mail disse."
-          >
+          <Linha titulo={t('settings.autonomy.checker.title')} texto={t('settings.autonomy.checker.hint')}>
             <Escolha
-              rotulo="Verificador do modo automático"
+              rotulo={t('settings.autonomy.checker.title')}
               desativado={!pode}
               valor={pol.verificador ?? 'regras'}
               opcoes={[
-                { valor: 'regras', rotulo: 'Regras fixas', sub: 'grátis, igual em todo provedor' },
+                {
+                  valor: 'regras',
+                  rotulo: t('settings.autonomy.checker.rules'),
+                  sub: t('settings.autonomy.checker.rulesHint'),
+                },
                 {
                   valor: 'modelo',
-                  rotulo: 'Regras e o modelo do agente',
-                  sub: 'pega mais casos, custa uma chamada',
+                  rotulo: t('settings.autonomy.checker.model'),
+                  sub: t('settings.autonomy.checker.modelHint'),
                 },
               ]}
               muda={(v) => salva({ verificador: v })}
             />
           </Linha>
-          <Linha
-            titulo="Pedido de ok sem resposta"
-            texto="Depois desse tempo, vira recusa e o agente segue sem a ação, avisando o que faltou."
-          >
+          <Linha titulo={t('settings.autonomy.expiry.title')} texto={t('settings.autonomy.expiry.hint')}>
             <Escolha
-              rotulo="Validade do pedido de ok"
+              rotulo={t('settings.autonomy.expiry.label')}
               desativado={!pode}
               valor={pol.expiraEm === null ? 'nunca' : String(pol.expiraEm)}
               opcoes={[
-                { valor: 'nunca', rotulo: 'Espera sempre' },
-                { valor: '30', rotulo: '30 minutos' },
-                { valor: '120', rotulo: '2 horas' },
-                { valor: '1440', rotulo: '1 dia' },
-                { valor: '4320', rotulo: '3 dias' },
+                { valor: 'nunca', rotulo: t('settings.autonomy.expiry.never') },
+                { valor: '30', rotulo: t('settings.autonomy.expiry.30') },
+                { valor: '120', rotulo: t('settings.autonomy.expiry.120') },
+                { valor: '1440', rotulo: t('settings.autonomy.expiry.1440') },
+                { valor: '4320', rotulo: t('settings.autonomy.expiry.4320') },
               ]}
               muda={(v) => salva({ expiraEm: v === 'nunca' ? null : Number(v) })}
             />
@@ -150,16 +137,16 @@ export function AutonomiaSecao() {
 
       <section className="grupo-ajustes">
         <div className="linha">
-          <h3>Como fica cada agente</h3>
+          <h3>{t('settings.autonomy.each')}</h3>
           <span className="espaco" />
           <Escolha
-            rotulo="Filtrar por setor"
+            rotulo={t('settings.autonomy.filter')}
             tamanho="p"
             valor={filtro}
             opcoes={[
-              { valor: '', rotulo: 'Todos os setores' },
+              { valor: '', rotulo: t('settings.autonomy.filter.all') },
               ...painel.setores.map((s) => ({ valor: s.id, rotulo: s.nome })),
-              { valor: 'sem', rotulo: 'Sem setor' },
+              { valor: 'sem', rotulo: t('settings.autonomy.filter.none') },
             ]}
             muda={setFiltro}
           />
@@ -167,9 +154,9 @@ export function AutonomiaSecao() {
         <table className="tabela-autonomia">
           <thead>
             <tr>
-              <th>Agente</th>
-              <th>Modo</th>
-              <th>Vem de</th>
+              <th>{t('settings.autonomy.col.agent')}</th>
+              <th>{t('settings.autonomy.col.mode')}</th>
+              <th>{t('settings.autonomy.col.from')}</th>
               {CATEGORIAS.filter((c) => c.sensivel).map((c) => (
                 <th key={c.id}>{c.nome}</th>
               ))}
@@ -193,14 +180,16 @@ export function AutonomiaSecao() {
                   </td>
                   <td>
                     {nomeModo(m.modo)}
-                    {m.limitado && <span className="discreto pequeno"> (teto)</span>}
+                    {m.limitado && (
+                      <span className="discreto pequeno">{t('settings.autonomy.ceilingTag')}</span>
+                    )}
                   </td>
                   <td className="discreto">
                     {m.origem === 'agente'
-                      ? 'próprio'
+                      ? t('settings.autonomy.from.own')
                       : m.origem === 'setor'
                         ? painel.setores.find((s) => s.id === a.setorId)?.nome
-                        : 'workspace'}
+                        : t('settings.autonomy.from.workspace')}
                   </td>
                   {CATEGORIAS.filter((c) => c.sensivel).map((c) => {
                     const v = decideCategoria(c.id, cam)
@@ -208,10 +197,10 @@ export function AutonomiaSecao() {
                       <td key={c.id} title={v.motivo}>
                         <span className={`ponto-dec ef-${v.decisao}`}>
                           {v.decisao === 'permitir'
-                            ? 'sozinho'
+                            ? t('settings.autonomy.decision.allow')
                             : v.decisao === 'perguntar'
-                              ? 'pede ok'
-                              : 'nunca'}
+                              ? t('settings.autonomy.decision.ask')
+                              : t('settings.autonomy.decision.never')}
                         </span>
                       </td>
                     )
@@ -221,18 +210,18 @@ export function AutonomiaSecao() {
             })}
           </tbody>
         </table>
-        {agentes.length === 0 && <p className="discreto">Nenhum agente aqui.</p>}
+        {agentes.length === 0 && <p className="discreto">{t('settings.autonomy.noAgents')}</p>}
       </section>
 
       <section className="grupo-ajustes">
-        <h3>Efeito no workspace</h3>
-        <p className="discreto pequeno">Um agente sem setor e sem regras próprias, hoje:</p>
+        <h3>{t('settings.autonomy.effect.title')}</h3>
+        <p className="discreto pequeno">{t('settings.autonomy.effect.hint')}</p>
         <Efeito
           camadas={{
             workspace: pol,
             setor: null,
             agente: {
-              nome: 'um agente',
+              nome: t('settings.autonomy.effect.agent'),
               politica: { modo: null, regras: [], temporario: null },
               sempreAprovado: [],
             },

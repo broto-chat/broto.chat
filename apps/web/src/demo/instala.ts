@@ -118,7 +118,7 @@ function abreLeitor(arq: { titulo: string; caminho: string; conteudo: string }) 
   const ehMd = /\.md$/i.test(arq.caminho)
   fundo.innerHTML = `<section class="leitor" role="dialog" aria-modal="true" aria-label="${esc(arq.titulo)}">
     <header><div><strong>${esc(arq.titulo)}</strong><span>${esc(arq.caminho)}</span></div>
-    <button type="button" data-copiar>Copiar</button><button type="button" data-fechar>Fechar</button></header>
+    <button type="button" data-copiar>Copy</button><button type="button" data-fechar>Close</button></header>
     <article>${ehMd ? markdownMinimo(arq.conteudo) : `<pre>${esc(arq.conteudo)}</pre>`}</article></section>`
   const fecha = () => {
     fundo.remove()
@@ -135,10 +135,10 @@ function abreLeitor(arq: { titulo: string; caminho: string; conteudo: string }) 
       navigator.clipboard
         ?.writeText(arq.conteudo)
         .then(() => {
-          copiar.textContent = 'Copiado'
+          copiar.textContent = 'Copied'
         })
         .catch(() => {
-          copiar.textContent = 'Não deu'
+          copiar.textContent = 'Could not copy'
         })
     }
   })
@@ -160,7 +160,7 @@ document.addEventListener(
         ? arquivoDeEntrega(decodeURIComponent(x ?? ''))
         : arquivoDeAgente(decodeURIComponent(x ?? ''), decodeURIComponent(y ?? ''))
     abreLeitor(
-      arq ?? { titulo: 'Arquivo', caminho: '', conteudo: 'O arquivo não está mais no computador do agente.' },
+      arq ?? { titulo: 'File', caminho: '', conteudo: "The file is no longer on the agent's computer." },
     )
   },
   true,
@@ -171,11 +171,11 @@ function mostraSeloDeDemonstracao() {
   selo.className = 'demo-selo'
   selo.setAttribute('role', 'status')
   const texto = document.createElement('span')
-  texto.textContent = 'Demonstração: dados de exemplo, tudo roda no seu navegador'
+  texto.textContent = 'Demo: sample data, everything runs in your browser'
   const fecha = document.createElement('button')
   fecha.type = 'button'
   fecha.textContent = '×'
-  fecha.setAttribute('aria-label', 'Fechar o aviso')
+  fecha.setAttribute('aria-label', 'Dismiss the notice')
   const some = () => {
     selo.style.opacity = '0'
     setTimeout(() => selo.remove(), 400)

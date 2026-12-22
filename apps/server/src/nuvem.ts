@@ -1,4 +1,5 @@
 import type { NuvemDaMaquina } from '@broto/tipos'
+import { Falha } from './falha'
 
 export interface PedidoVps {
   nome: string
@@ -34,7 +35,10 @@ async function chama(f: Busca, url: string, token: string, init: RequestInit = {
       const j = JSON.parse(corpo) as { message?: string; error?: { message?: string } }
       msg = j.error?.message ?? j.message ?? corpo
     } catch {}
-    throw new Error(`o provedor recusou (${r.status}): ${msg.slice(0, 200)}`)
+    throw new Falha('the provider refused ({status}): {message}', {
+      status: r.status,
+      message: msg.slice(0, 200),
+    })
   }
   return r.status === 204 ? null : await r.json()
 }
@@ -60,8 +64,8 @@ export function criaNuvens(f: Busca = fetch): ProvedorNuvem[] {
       chave: 'DIGITALOCEAN_TOKEN',
       regioes: [
         { id: 'nyc3', nome: 'Nova York' },
-        { id: 'sfo3', nome: 'São Francisco' },
-        { id: 'ams3', nome: 'Amsterdã' },
+        { id: 'sfo3', nome: 'San Francisco' },
+        { id: 'ams3', nome: 'Amsterdam' },
         { id: 'fra1', nome: 'Frankfurt' },
         { id: 'sgp1', nome: 'Singapura' },
       ],
@@ -151,5 +155,5 @@ export function criaNuvens(f: Busca = fetch): ProvedorNuvem[] {
 
 export const cloudInitDaVps = (servidor: string, token: string) => `#!/bin/sh
 set -e
-curl -fsSL ${servidor}/api/maquina/instalar.sh | BROTO_PASTA=/opt/broto-maquina sh -s -- --token ${token} --tela --dev --servico
+curl -fsSL ${servidor}/api/machine/install.sh | BROTO_PASTA=/opt/broto-maquina sh -s -- --token ${token} --tela --dev --servico
 `

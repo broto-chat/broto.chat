@@ -65,12 +65,12 @@ export function provedorComContas(
             new ErroDeConta(
               'limite_esgotado',
               `${nome}, conta ${e.apelido}`,
-              'conta fixa indisponível',
+              'pinned account unavailable',
               e.voltaEm,
             )
           )
         if (e.tipo === 'esgotadas')
-          throw ultimo ?? new ErroDeConta('limite_esgotado', nome, 'todas as contas indisponíveis', e.voltaEm)
+          throw ultimo ?? new ErroDeConta('limite_esgotado', nome, 'all accounts unavailable', e.voltaEm)
         try {
           const r = await fabrica(e).responde(p)
           o.contaOk?.(e.id)

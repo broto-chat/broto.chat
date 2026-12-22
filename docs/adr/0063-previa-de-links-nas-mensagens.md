@@ -1,44 +1,44 @@
-# 0063. Prévia de links nas mensagens, lida pelo servidor e sem imagem
+# 0063. Link previews in messages, fetched by the server and without an image
 
-- Status: aceito
-- Data: 2026-12-14
-- Relacionados: 0062 (git com o GitHub do time); a proteção de rede é a dos agentes (#527)
+- Status: accepted
+- Date: 2026-12-14
+- Related: 0062 (git with the team's GitHub); network protection is the agents' one (#527)
 
-## Contexto
+## Context
 
-Agentes respondem com links o tempo todo: um PR, uma página do cliente, um documento. Na
-conversa, o link aparecia como um endereço cortado. Para saber do que se tratava, era preciso
-abrir.
+Agents reply with links all the time: a PR, a customer page, a document. In the conversation, the
+link showed up as a truncated address. To know what it was about, you had to open it.
 
-## Decisão
+## Decision
 
-1. **Quem busca a página é o servidor do broto,** em `GET /api/w/:ws/previa?url=`. Só quem é do
-   workspace pede, e o navegador da pessoa não fala com o site do link até ela clicar.
-2. **A busca usa a proteção de rede dos agentes (`buscaSegura`).** Ela confere cada salto de
-   redirecionamento e recusa a rede interna, sem exceções. Também recusa:
-   - a porta do próprio broto;
-   - endereço com usuário e senha;
-   - esquema que não seja http ou https.
-3. **Lê pouco:**
-   - só `text/html`;
-   - até 512 KB, parando no fim do `<head>`;
-   - 5 s de prazo.
-   Do `<head>` saem o título (Open Graph, depois `<title>`), a descrição e o nome do site (ou o
-   host). Sem título, não há prévia.
-4. **Sem imagem.** A `og:image` seria baixada pelo navegador de cada pessoa a partir do site de
-   fora, o que revela quem leu e quando. Também dependeria de afrouxar a política de imagens da
-   página. O cartão mostra só texto: site, título e até duas linhas de descrição.
-5. **Uma prévia por mensagem:** o primeiro link fora de código. Ficam de fora:
-   - link para o próprio broto;
-   - mensagem do sistema.
+1. **The Broto server fetches the page,** at `GET /api/w/:ws/previa?url=`. Only workspace members
+   can ask, and the person's browser does not talk to the linked site until they click.
+2. **The fetch uses the agents' network protection (`buscaSegura`).** It checks every redirect hop
+   and refuses the internal network, with no exceptions. It also refuses:
+   - Broto's own port;
+   - an address with a user and password;
+   - a scheme other than http or https.
+3. **It reads little:**
+   - only `text/html`;
+   - up to 512 KB, stopping at the end of the `<head>`;
+   - a 5 s timeout.
+   From the `<head>` it takes the title (Open Graph, then `<title>`), the description and the site
+   name (or the host). Without a title, there is no preview.
+4. **No image.** The `og:image` would be downloaded by each person's browser from the outside
+   site, which reveals who read and when. It would also depend on loosening the page's image
+   policy. The card shows text only: site, title and up to two lines of description.
+5. **One preview per message:** the first link outside code. These are left out:
+   - a link to Broto itself;
+   - a system message.
 6. **Cache:**
-   - no servidor, 6 h para prévia achada, 15 min para falha, até 500 endereços, e pedidos iguais
-     ao mesmo tempo viram uma busca só;
-   - no navegador, uma por endereço enquanto a página está aberta.
+   - on the server, 6 h for a found preview, 15 min for a failure, up to 500 addresses, and
+     identical simultaneous requests become a single fetch;
+   - in the browser, one per address while the page is open.
 
-## Consequências
+## Consequences
 
-- Uma página que só monta o título com JavaScript não tem prévia: o servidor não roda script.
-- O site do link vê o servidor do broto, não a pessoa, e só quando alguém abre uma conversa com o
-  link. Nada é buscado quando a mensagem chega.
-- Num servidor sem saída para a internet, o link continua só link.
+- A page that only builds its title with JavaScript has no preview: the server does not run
+  scripts.
+- The linked site sees the Broto server, not the person, and only when someone opens a conversation
+  with the link. Nothing is fetched when the message arrives.
+- On a server with no internet access, the link stays just a link.

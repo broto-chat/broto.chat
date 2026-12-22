@@ -27,11 +27,11 @@ export function leCredencialAws(valor: string): CredencialAws | null {
   const segredo = achados.aws_secret_access_key ?? ''
   const regiao = achados.region || 'us-east-1'
   const papel = achados.role_arn || null
-  if (!CHAVE_AWS.test(chave)) throw new Error('aws_access_key_id inválido')
+  if (!CHAVE_AWS.test(chave)) throw new Error('invalid aws_access_key_id')
   if (segredo.length < 16 || /\s/.test(segredo)) throw new Error('falta o aws_secret_access_key')
-  if (!REGIAO.test(regiao)) throw new Error('region inválida, como us-east-1')
+  if (!REGIAO.test(regiao)) throw new Error('invalid region, such as us-east-1')
   if (papel && !PAPEL.test(papel))
-    throw new Error('role_arn inválido, como arn:aws:iam::123456789012:role/leitura')
+    throw new Error('invalid role_arn, such as arn:aws:iam::123456789012:role/readonly')
   return { chave, segredo, regiao, papel }
 }
 
@@ -127,14 +127,14 @@ export async function sessaoDaAws(
   const xml = await r.text()
   if (!r.ok) {
     const codigo = doXml(xml, 'Code') || String(r.status)
-    throw new Error(`a AWS recusou a credencial temporária (${codigo})`)
+    throw new Error(`AWS refused the temporary credential (${codigo})`)
   }
   const chave = doXml(xml, 'AccessKeyId')
   const segredo = doXml(xml, 'SecretAccessKey')
   const token = doXml(xml, 'SessionToken')
   const expira = Date.parse(doXml(xml, 'Expiration'))
   if (!chave || !segredo || !token || Number.isNaN(expira))
-    throw new Error('a AWS respondeu sem a credencial temporária')
+    throw new Error('AWS answered without the temporary credential')
   return {
     env: {
       AWS_ACCESS_KEY_ID: chave,

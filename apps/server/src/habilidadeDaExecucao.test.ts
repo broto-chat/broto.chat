@@ -35,7 +35,7 @@ test('salvar execução como habilidade: entra como proposta, sem argumentos nem
     return { status: r.status, dados: (await r.json().catch(() => null)) as Json }
   }
   const ws: string = (
-    await pede('POST', '/api/conta/cadastro', { nome: 'Ana', email: 'ana@acme.com', senha: '12345678' })
+    await pede('POST', '/api/account/signup', { nome: 'Ana', email: 'ana@acme.com', senha: '12345678' })
   ).dados.workspaces[0].id
   const agente = banco.criaAgente(ws, {
     nome: 'Max',
@@ -46,14 +46,14 @@ test('salvar execução como habilidade: entra como proposta, sem argumentos nem
     modelo: 'x',
   })
   const ex = banco.criaExecucao({ workspaceId: ws, agenteId: agente.id, pedido: 'resumir', titulo: 'Resumo' })
-  const rota = `/api/w/${ws}/execucoes/${ex.id}/habilidade`
+  const rota = `/api/w/${ws}/runs/${ex.id}/skill`
 
   // execução que não terminou bem não vira habilidade
-  banco.atualizaExecucao(ex.id, { estado: 'falhou', erro: 'x' })
+  banco.atualizaExecucao(ex.id, { estado: 'failed', erro: 'x' })
   expect((await pede('POST', rota, { nome: 'resumo' })).status).toBe(400)
 
   banco.atualizaExecucao(ex.id, {
-    estado: 'pronta',
+    estado: 'ready',
     historico: [
       { papel: 'usuario', texto: 'resumir' },
       {
@@ -68,11 +68,11 @@ test('salvar execução como habilidade: entra como proposta, sem argumentos nem
   })
   const r = await pede('POST', rota, { nome: 'resumo' })
   expect(r.status).toBe(201)
-  expect(r.dados.habilidade.estado).toBe('proposta')
+  expect(r.dados.habilidade.estado).toBe('proposed')
   expect(r.dados.habilidade.instrucao).toContain('ler_nota')
   expect(JSON.stringify(r.dados)).not.toContain('SEGREDO123456789')
   // proposta não vale para agente nenhum até ativar
   expect(banco.habilidadePorNome(ws, 'resumo')).toBeNull()
   expect((await pede('POST', rota, { nome: 'resumo' })).status).toBe(409)
-  expect((await pede('POST', `/api/w/${ws}/habilidades/${r.dados.habilidade.id}/ativar`)).status).toBe(200)
+  expect((await pede('POST', `/api/w/${ws}/skills/${r.dados.habilidade.id}/activate`)).status).toBe(200)
 })

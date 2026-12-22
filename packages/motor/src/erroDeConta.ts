@@ -1,4 +1,6 @@
-import { descreveErro, horaNoFuso, quandoNoFuso, redige } from '@broto/tipos'
+import { descreveErro, type Idioma, redige } from '@broto/tipos'
+import { tradutorRaiz } from './catalogos/raiz'
+import { quandoNoIdioma } from './motor/comum'
 
 export type CodigoErroConta =
   | 'sem_conta'
@@ -26,9 +28,9 @@ export class ErroDeConta extends Error {
   }
 }
 
-function horaDaVoltaNoFusoOuUtc(ms: number, fuso?: string): string {
+function quandoDaVolta(ms: number, fuso: string | undefined, idioma?: Idioma): string {
   try {
-    return fuso ? quandoNoFuso(ms, fuso) : horaNoFuso(ms, 'UTC')
+    return quandoNoIdioma(ms, fuso ?? 'UTC', idioma)
   } catch {
     return ''
   }
@@ -39,28 +41,28 @@ export function mensagemDoErro(
   provedor: string,
   voltaEm?: number,
   fuso?: string,
+  idioma?: Idioma,
 ): string {
+  const { t } = tradutorRaiz(idioma)
   switch (codigo) {
     case 'sem_conta':
-      return `Nenhuma conta de IA (${provedor}) conectada. Conecte uma em Configurações › Contas de IA.`
+      return t('conta.semConta', { provedor })
     case 'conta_desconectada':
-      return `A conta de IA (${provedor}) está desconectada. Reconecte em Configurações › Contas de IA.`
+      return t('conta.desconectada', { provedor })
     case 'login_expirado':
-      return `O login da conta de IA (${provedor}) venceu. Entre de novo em Configurações › Contas de IA.`
+      return t('conta.loginExpirado', { provedor })
     case 'credito_esgotado':
-      return `O crédito da conta de IA (${provedor}) acabou. Adicione crédito ou troque a conta em Configurações › Contas de IA.`
+      return t('conta.creditoEsgotado', { provedor })
     case 'limite_esgotado': {
-      const h = voltaEm ? horaDaVoltaNoFusoOuUtc(voltaEm, fuso) : ''
-      return h
-        ? `O limite de uso da conta de IA (${provedor}) acabou. Volta ${h.includes('às') ? h : `por volta das ${h}`}.`
-        : `O limite de uso da conta de IA (${provedor}) acabou. Espere um pouco ou troque a conta.`
+      const h = voltaEm ? quandoDaVolta(voltaEm, fuso, idioma) : ''
+      return h ? t('conta.limiteVolta', { provedor, quando: h }) : t('conta.limiteEspere', { provedor })
     }
     case 'pedido_grande_demais':
-      return `O pedido ficou grande demais para o ${provedor}: algum app conectado traz ferramentas demais. Em Apps, tire grupos de ferramentas do endereço do app ou o acesso dos agentes que não usam.`
+      return t('conta.pedidoGrande', { provedor })
     case 'contexto_estourado':
-      return `O contexto do ${provedor} encheu e não se esvazia: algo lido ou devolvido por uma ferramenta é grande demais. Repetir do mesmo jeito estoura de novo; peça em partes menores ou comece uma conversa nova.`
+      return t('conta.contextoEstourado', { provedor })
     default:
-      return `O ${provedor} não conseguiu terminar. Tente de novo; se repetir, o motivo está em Configurações › Workspace › Relatório de erros.`
+      return t('conta.falha', { provedor })
   }
 }
 
@@ -199,7 +201,7 @@ export function classificaSaidaDeCli(
     provedor,
     texto,
     status,
-    `${provedor} saiu com ${codigo}: ${texto.trim().slice(0, 1000)}\n${saida.slice(0, 2000)} ${erro.slice(0, 2000)}`,
+    `${provedor} exited with ${codigo}: ${texto.trim().slice(0, 1000)}\n${saida.slice(0, 2000)} ${erro.slice(0, 2000)}`,
   )
 }
 

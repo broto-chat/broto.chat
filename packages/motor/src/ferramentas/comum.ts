@@ -8,6 +8,7 @@ import {
   type CategoriaAcao,
   type Execucao,
   type Id,
+  mascaraValores,
   type Ordem,
   type Parte,
   type ProvaTarefa,
@@ -86,7 +87,7 @@ export const LIMITE = 20_000
 export function dentro(pasta: string, caminho: string) {
   const alvo = resolve(pasta, caminho || '.')
   const rel = relative(pasta, alvo)
-  if (rel.startsWith('..') || resolve(pasta, rel) !== alvo) throw new Error('caminho fora da pasta do agente')
+  if (rel.startsWith('..') || resolve(pasta, rel) !== alvo) throw new Error('path outside the agent folder')
   return alvo
 }
 
@@ -146,12 +147,12 @@ export async function ambienteDoComando(ctx: Contexto, a: Record<string, unknown
     const token = await ctx.credencialGit?.().catch(() => null)
     if (token) {
       Object.assign(env, ambienteGitHub(token, env))
-      segredosUsados.push('GitHub do time')
+      segredosUsados.push('Team GitHub')
       ocultos.push(token)
     }
   }
   if (/\bgit\b/.test(texto(a.comando)) && !env.EMAIL) env.EMAIL = EMAIL_DE_RESERVA
-  const esconde = (t: string) => ocultos.reduce((x, v) => (v.length >= 4 ? x.split(v).join('••••') : x), t)
+  const esconde = mascaraValores(ocultos)
   return { env, segredosUsados, esconde }
 }
 
@@ -171,7 +172,7 @@ export async function rodaNoAgente(
     const base = ctx.comandos ?? LIMITES_COMANDO
     return {
       codigo: 75,
-      saida: `[broto] a máquina está ocupada com comandos pesados (${freio.quemUsa(chave).join('; ') || 'outros agentes'}) e a vaga não abriu em 5 minutos. Nada rodou. Tente de novo mais tarde, ou siga com o que não precisa instalar, montar nem testar.`,
+      saida: `[broto] the machine is busy with heavy commands (${freio.quemUsa(chave).join('; ') || 'other agents'}) and no slot opened within 5 minutes. Nothing ran. Try again later, or carry on with whatever does not need installing, building or testing.`,
       estouro: null,
       lim: { ...base, segundos: op.segundos ?? base.segundos },
     }
@@ -218,8 +219,8 @@ async function rodaSemFreio(
       tipo: 'comando.executado',
       atorTipo: 'agente',
       atorId: ctx.agente.id,
-      resumo: `${ctx.agente.nome} rodou \`${esconde(comando).slice(0, 80)}\`: ${
-        r.estouro ? `encerrado (${r.estouro === 'tempo' ? 'tempo' : 'saída'})` : `saída ${r.codigo}`
+      resumo: `${ctx.agente.nome} ran \`${esconde(comando).slice(0, 80)}\`: ${
+        r.estouro ? `stopped (${r.estouro === 'tempo' ? 'time' : 'output'})` : `exit ${r.codigo}`
       }`,
       dados: {
         execucaoId: ctx.execucao.id,
@@ -235,7 +236,7 @@ async function rodaSemFreio(
     })
   if (ctx.maquina) {
     const m = ctx.maquina
-    if (!m.central.ligada(m.id)) throw new Error('a sua máquina está desligada agora')
+    if (!m.central.ligada(m.id)) throw new Error('your machine is off right now')
     const t0 = Date.now()
     const r = await m.central.pede<RespostaExec>(
       m.id,
@@ -319,7 +320,7 @@ export const fusoDe = (ctx: Contexto) =>
 export const TAREFA_PELO_NUMERO = {
   tarefa: {
     type: 'number',
-    description: 'número da tarefa no quadro; precisa só se você não está trabalhando dentro dela',
+    description: 'task number on the board; only needed if you are not working inside it',
   },
 }
 
@@ -356,7 +357,7 @@ export function arquivosDe(ctx: Contexto) {
   const m = ctx.maquina
   if (!m) return local
   const pede = <T>(ordem: { acao: string; caminho: string; base64?: string }) => {
-    if (!m.central.ligada(m.id)) throw new Error('a sua máquina está desligada agora')
+    if (!m.central.ligada(m.id)) throw new Error('your machine is off right now')
     dentro(ctx.pasta, ordem.caminho)
     return m.central.pede<T>(m.id, { tipo: 'arquivo', agente: ctx.agente.id, ...ordem } as Ordem, 60_000)
   }
@@ -374,7 +375,7 @@ export function arquivosDe(ctx: Contexto) {
       }
     },
     async escrever(caminho: string, dados: Buffer) {
-      if (dados.length > 10 * 1024 * 1024) throw new Error('arquivo maior que 10 MB')
+      if (dados.length > 10 * 1024 * 1024) throw new Error('file larger than 10 MB')
       await pede({ acao: 'escrever', caminho, base64: dados.toString('base64') })
     },
   }
@@ -384,12 +385,14 @@ export const conv = (ctx: Contexto) => (ctx.execucao.conversaId ? { conversa: ct
 
 export function maquinaLivre(ctx: Contexto) {
   const m = ctx.maquina
-  if (!m) throw new Error('você não tem uma máquina; peça para ligarem uma no seu perfil')
-  if (!m.central.ligada(m.id)) throw new Error('a sua máquina está desligada agora')
+  if (!m) throw new Error('you do not have a machine; ask someone to turn one on in your profile')
+  if (!m.central.ligada(m.id)) throw new Error('your machine is off right now')
   const quem = m.central.assumidaPor(m.id, ctx.agente.id)
   if (quem) {
-    const nome = ctx.db.pessoa(quem)?.nome ?? 'uma pessoa'
-    throw new Error(`${nome} assumiu a sua tela agora. Espere ${nome} devolver, ou siga só com comandos.`)
+    const nome = ctx.db.pessoa(quem)?.nome ?? 'a person'
+    throw new Error(
+      `${nome} took over your screen right now. Wait for ${nome} to hand it back, or carry on with commands only.`,
+    )
   }
   return m
 }
@@ -404,7 +407,7 @@ export async function foto(ctx: Contexto, texto: string): Promise<Saida> {
       e.vistoNaPagina = false
     }
     if (e.vistoNaPagina)
-      return `${texto} Não tirei a foto: a página mostra um valor do cofre. Esconda o valor (feche o "mostrar senha") e peça de novo.`.trim()
+      return `${texto} I did not take the picture: the page shows a value from the vault. Hide the value (close the "show password" toggle) and ask again.`.trim()
   }
   await Bun.sleep(400)
   const t = await m.central.pede<RespostaTela>(
@@ -412,7 +415,7 @@ export async function foto(ctx: Contexto, texto: string): Promise<Saida> {
     { tipo: 'tela', agente: ctx.agente.id, ...conv(ctx) },
     30_000,
   )
-  return { texto: `${texto} Tela de ${t.largura}×${t.altura}.`, imagem: t.png }
+  return { texto: `${texto} Screen of ${t.largura}×${t.altura}.`, imagem: t.png }
 }
 
 export function ambienteGitHub(token: string, ja: Record<string, string> = {}): Record<string, string> {
@@ -489,9 +492,7 @@ function lembraSegredo(agenteId: Id, valor: string) {
 export function escondeSegredos(agenteId: Id, t: string) {
   const e = SEGREDOS_USADOS.get(agenteId)
   if (!e) return t
-  let r = t
-  for (const v of [...e.valores].sort((a, b) => b.length - a.length)) r = r.split(v).join('••••')
-  return r
+  return mascaraValores([...e.valores], 3)(t)
 }
 
 function escondePagina(agenteId: Id, r: RespostaPagina): RespostaPagina {
@@ -528,13 +529,13 @@ export function descrevePagina(p: RespostaPagina['pagina'], limite: number) {
     .join('\n')
   const campos = p.campos
     .slice(0, 40)
-    .map((c) => `- ${c.tipo}${c.nome ? ` (${c.nome})` : ''}: ${c.rotulo || 'sem rótulo'}`)
+    .map((c) => `- ${c.tipo}${c.nome ? ` (${c.nome})` : ''}: ${c.rotulo || 'no label'}`)
     .join('\n')
   return [
-    `${p.titulo || 'Sem título'} · ${p.url}`,
-    p.texto.length > limite ? `${p.texto.slice(0, limite)}\n[… cortado]` : p.texto,
+    `${p.titulo || 'Untitled'} · ${p.url}`,
+    p.texto.length > limite ? `${p.texto.slice(0, limite)}\n[… cut off]` : p.texto,
     links && `Links:\n${links}`,
-    campos && `Campos e botões:\n${campos}`,
+    campos && `Fields and buttons:\n${campos}`,
   ]
     .filter(Boolean)
     .join('\n\n')
@@ -591,23 +592,23 @@ export function redeDoAgente(agente: Agente, base?: Omit<OpcoesRede, 'confere'>)
 export function confereSite(agente: Pick<Agente, 'sitesLiberados'>, url: string) {
   if (!siteLiberado(agente.sitesLiberados, url))
     throw new Error(
-      `este site não está na sua lista de sites liberados (${(agente.sitesLiberados ?? []).join(', ') || 'nenhum'}); peça a uma pessoa para liberar`,
+      `this site is not on your list of allowed sites (${(agente.sitesLiberados ?? []).join(', ') || 'none'}); ask a person to allow it`,
     )
 }
 
 export function itemDoCofre(ctx: Contexto, nome: string) {
   const it = ctx.db.itemCofrePorNome(ctx.agente.workspaceId, nome)
-  if (!it) throw new Error(`não há "${nome}" no cofre`)
+  if (!it) throw new Error(`there is no "${nome}" in the vault`)
   if (it.agentes && !it.agentes.includes(ctx.agente.id))
-    throw new Error(`você não tem permissão para usar "${nome}"`)
+    throw new Error(`you are not allowed to use "${nome}"`)
   if (it.expiraEm && it.expiraEm < Date.now())
-    throw new Error(`"${nome}" venceu; peça a uma pessoa para trocar o valor no cofre`)
+    throw new Error(`"${nome}" has expired; ask a person to replace the value in the vault`)
   return it
 }
 
 export async function valorDoCofre(ctx: Contexto, id: Id) {
   const v = await ctx.cofre?.(id)
-  if (!v) throw new Error('o cofre não está disponível neste servidor')
+  if (!v) throw new Error('the vault is not available on this server')
   const it = ctx.db.itemCofre(id)
   if (it && (!it.usadoEm || it.usadoEm < Date.now() - 3_600_000))
     ctx.db.registra({
@@ -615,7 +616,7 @@ export async function valorDoCofre(ctx: Contexto, id: Id) {
       tipo: 'cofre.usado',
       atorTipo: 'agente',
       atorId: ctx.agente.id,
-      resumo: `Usou ${it.nome}`,
+      resumo: `Used ${it.nome}`,
       dados: { itemId: id },
     })
   ctx.db.marcaUsoCofre(id)
@@ -637,10 +638,10 @@ export function tarefaDa(ctx: Contexto, a: Record<string, unknown> = {}) {
     const t = Number.isInteger(numero)
       ? ctx.db.tarefas(ctx.agente.workspaceId).find((x) => x.numero === numero)
       : undefined
-    if (!t) throw new Error(`não há tarefa #${a.tarefa} no quadro`)
+    if (!t) throw new Error(`there is no task #${a.tarefa} on the board`)
     return t
   }
   const t = ctx.execucao.tarefaId ? ctx.db.tarefa(ctx.execucao.tarefaId) : null
-  if (!t) throw new Error('diga de qual tarefa do quadro, pelo número, em tarefa (por exemplo tarefa: 3)')
+  if (!t) throw new Error('say which board task, by number, in tarefa (for example tarefa: 3)')
   return t
 }

@@ -1,40 +1,43 @@
-# 0064. Cartão de opções no fim da resposta
+# 0064. Options card at the end of the reply
 
-- Status: aceito
-- Data: 2026-12-14
-- Relacionados: a ferramenta `perguntar` (pergunta no meio do trabalho, que espera a resposta)
+- Status: accepted
+- Date: 2026-12-14
+- Related: the `perguntar` tool (a question in the middle of the work, which waits for the answer)
 
-## Contexto
+## Context
 
-Agentes muitas vezes terminam uma resposta com um menu em texto ("posso fazer de dois jeitos:
-1. … 2. … qual prefere?"). A pessoa então escreve "a 2", ou uma frase que repete a opção. A
-ferramenta `perguntar` já mostra botões, mas para o trabalho e espera, e a resposta fica no
-pedido, fora da conversa. Isso serve para uma decisão no meio do trabalho, não para uma oferta
-no fim de uma resposta.
+Agents often end a reply with a text menu ("I can do it two ways:
+1. … 2. … which do you prefer?"). The person then writes "the 2nd", or a sentence that repeats the
+option. The `perguntar` tool already shows buttons, but it stops the work and waits, and the answer
+stays in the request, outside the conversation. That suits a decision in the middle of the work,
+not an offer at the end of a reply.
 
-## Decisão
+## Decision
 
-1. **Nova ferramenta `oferecer_escolhas`** (`pergunta` e de 2 a 6 opções):
-   - não espera: põe uma parte `escolhas` na resposta do agente, e o agente termina com uma linha
-     curta, sem repetir as opções;
-   - é uma por resposta, e as opções são curtas e não se repetem;
-   - a descrição diz quando usar e manda usar `perguntar` para uma decisão no meio do trabalho.
-2. **Um toque responde:** `POST /api/w/:ws/mensagens/:id/escolha` com o número da opção.
-   - A escolha fica gravada no cartão: quem escolheu, qual opção e quando.
-   - Em seguida vira mensagem da pessoa, pela mesma rota de quem escreve. As permissões são as
-     mesmas (falar com o agente, escrever no canal), e o agente recebe como qualquer mensagem.
-   - O texto da mensagem cita a pergunta e traz a opção (`> pergunta` e a opção). O agente lê a
-     pergunta no próprio histórico, mesmo sem ver o cartão. No canal, a mensagem chama o agente
-     com @.
-   - Se a mensagem não sai, o cartão volta a ficar aberto.
-3. **Uma vez só:** uma segunda resposta recebe 409. Num canal, quem responder primeiro decide, e
-   o cartão mostra para todos o que foi escolhido e por quem.
-4. **Na tela:**
-   - as opções vêm numeradas, e as teclas 1 a 6 escolhem;
-   - respondido, o cartão marca a opção escolhida, esmaece as outras e diz quem respondeu e quando.
+1. **New tool `oferecer_escolhas`** (`pergunta` and 2 to 6 options):
+   - it does not wait: it puts an `escolhas` part in the agent's reply, and the agent ends with a
+     short line, without repeating the options;
+   - it is once per reply, and the options are short and do not repeat;
+   - the description says when to use it and tells the agent to use `perguntar` for a decision in
+     the middle of the work.
+2. **One tap answers:** `POST /api/w/:ws/mensagens/:id/escolha` with the option number.
+   - The choice is stored on the card: who chose, which option and when.
+   - It then becomes a message from the person, through the same route as someone typing. The
+     permissions are the same (talk to the agent, write in the channel), and the agent receives it
+     like any message.
+   - The message text quotes the question and carries the option (`> pergunta` and the option). The
+     agent reads the question in its own history, even without seeing the card. In a channel, the
+     message calls the agent with @.
+   - If the message fails to send, the card opens again.
+3. **Only once:** a second answer gets a 409. In a channel, whoever answers first decides, and the
+   card shows everyone what was chosen and by whom.
+4. **On screen:**
+   - the options are numbered, and keys 1 to 6 choose;
+   - once answered, the card marks the chosen option, fades the others and says who answered and
+     when.
 
-## Consequências
+## Consequences
 
-- Um agente que ignora a ferramenta continua escrevendo a lista em texto. Nada impede.
-- A escolha começa uma execução como uma mensagem digitada começaria.
-- Não há "outra resposta" no cartão: para isso a pessoa escreve no campo de sempre.
+- An agent that ignores the tool keeps writing the list as text. Nothing prevents it.
+- The choice starts a run the way a typed message would.
+- There is no "other answer" on the card: for that, the person writes in the usual field.

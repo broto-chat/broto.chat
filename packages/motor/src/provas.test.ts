@@ -38,7 +38,7 @@ describe('leEstados', () => {
         { de: 'Vazio', para: 'Com itens', acao: 'adicionar' },
         { de: 'Com itens', para: 'Vazio', acao: '' },
       ],
-      erros: ['linha 4: use "origem -> destino: ação"'],
+      erros: ['line 4: use "from -> to: action"'],
     })
   })
 })
@@ -53,7 +53,7 @@ describe('anexar_prova', () => {
       caminho: 'prova/quadro.png',
       funcao: 'trabalho-tarefas',
     })
-    expect(String(r)).toContain('1 prova(s)')
+    expect(String(r)).toContain('1 proof(s)')
     const x = db.tarefa(t.id)
     expect(x?.provas).toHaveLength(1)
     expect(x?.provas[0]).toMatchObject({
@@ -80,9 +80,9 @@ describe('anexar_prova', () => {
   test('recusa o que não é prova', async () => {
     const { anexa } = cena()
     writeFileSync(join(pasta, 'nota.md'), '# x')
-    await expect(anexa({ titulo: 'x', caminho: 'nota.md' })).rejects.toThrow('print')
-    await expect(anexa({ titulo: 'x', estados: 'A -> B' })).rejects.toThrow('duas transições')
-    await expect(anexa({ titulo: 'x', saida: 'a', estados: 'A -> B\nB -> C' })).rejects.toThrow('uma só')
+    await expect(anexa({ titulo: 'x', caminho: 'nota.md' })).rejects.toThrow('screenshot')
+    await expect(anexa({ titulo: 'x', estados: 'A -> B' })).rejects.toThrow('two transitions')
+    await expect(anexa({ titulo: 'x', saida: 'a', estados: 'A -> B\nB -> C' })).rejects.toThrow('only one')
   })
 
   test('a caixa diz quantas provas a revisão tem, ou que não tem', async () => {
@@ -101,10 +101,10 @@ describe('anexar_prova', () => {
         paginas: [],
         desde: 0,
       }).find((i) => i.tipo === 'revisao')?.texto
-    const revisao = db.atualizaTarefa(t.id, { estado: 'revisao' })
-    expect(em(revisao)).toBe('Pronta para a sua revisão · sem provas')
+    const revisao = db.atualizaTarefa(t.id, { estado: 'review' })
+    expect(em(revisao)).toBe('Ready for your review · no proofs')
     await anexa({ titulo: 'Testes', saida: 'ok' })
-    expect(em(db.tarefa(t.id))).toBe('Pronta para a sua revisão · 1 prova')
+    expect(em(db.tarefa(t.id))).toBe('Ready for your review · 1 proof')
     expect(w.id).toBeTruthy()
   })
 })

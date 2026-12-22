@@ -18,17 +18,25 @@ import {
 import { CartaoDelegacao } from './Delegacao'
 import { ErroConta } from './ErroConta'
 import { CartaoProposta } from './Gestao'
+import { t, useT } from './i18n'
 import { nomeDoModelo } from './Modelo'
 
 export const atualiza = () => recarrega().catch(() => {})
 
 export const RISCO: Record<Aprovacao['risco'], string> = {
-  baixo: 'pede aprovação',
-  medio: 'pede aprovação',
-  alto: 'ação de risco',
+  get baixo() {
+    return t('common.pieces.asksApproval')
+  },
+  get medio() {
+    return t('common.pieces.asksApproval')
+  },
+  get alto() {
+    return t('common.pieces.risky')
+  },
 }
 
 export function Passos({ itens, aberto: inicial }: { itens: Passo[]; aberto: boolean }) {
+  const { plural } = useT()
   const [aberto, setAberto] = useState(inicial)
   const icone = { feito: 'ok', rodando: 'relogio', falhou: 'x', esperando: 'cadeado' }
   return (
@@ -39,7 +47,7 @@ export function Passos({ itens, aberto: inicial }: { itens: Passo[]; aberto: boo
         aria-expanded={aberto}
         onClick={() => setAberto((v) => !v)}
       >
-        Como fiz · {itens.length} {itens.length === 1 ? 'passo' : 'passos'}{' '}
+        {plural('common.pieces.steps', itens.length)}{' '}
         <Icone nome={aberto ? 'baixo' : 'direita'} tamanho={13} />
       </button>
       {aberto && (
@@ -65,6 +73,7 @@ export function Autor({
   id: string | null
   tamanho?: number
 }) {
+  const { t } = useT()
   const agente = useEstado((e) =>
     tipo === 'agente' ? e.painel?.agentes.find((a) => a.id === id) : undefined,
   )
@@ -86,7 +95,7 @@ export function Autor({
       <span
         className="avatar-pessoa avatar-app"
         style={{ width: tamanho, height: tamanho }}
-        title="App de fora"
+        title={t('common.pieces.outsideApp')}
       >
         <Icone nome="tomada" tamanho={tamanho * 0.5} />
       </span>
@@ -104,9 +113,12 @@ export function nomeDoAutor(
   membros: { id: string; nome: string }[],
   integracoes: { id: string; nome: string }[] = [],
 ) {
-  if (m.autorTipo === 'agente') return agentes.find((a) => a.id === m.autorId)?.nome ?? 'Agente'
-  if (m.autorTipo === 'pessoa') return membros.find((p) => p.id === m.autorId)?.nome ?? 'Pessoa'
-  if (m.autorTipo === 'integracao') return integracoes.find((p) => p.id === m.autorId)?.nome ?? 'App'
+  if (m.autorTipo === 'agente')
+    return agentes.find((a) => a.id === m.autorId)?.nome ?? t('common.pieces.agent')
+  if (m.autorTipo === 'pessoa')
+    return membros.find((p) => p.id === m.autorId)?.nome ?? t('common.pieces.person')
+  if (m.autorTipo === 'integracao')
+    return integracoes.find((p) => p.id === m.autorId)?.nome ?? t('common.pieces.app')
   return 'broto.chat'
 }
 
@@ -123,6 +135,7 @@ export function Mensagem({
   comoFizAberto: boolean
   agrupada?: boolean
 }) {
+  const { plural } = useT()
   const painel = useEstado((e) => e.painel)
   const conta = useEstado((e) => e.conta)
   if (!painel) return null
@@ -157,7 +170,7 @@ export function Mensagem({
         })}
         {abreThread && m.respostas ? (
           <button type="button" className="botao-thread" onClick={() => abreThread(m.id)}>
-            {m.respostas} {m.respostas === 1 ? 'resposta' : 'respostas'}
+            {plural('common.pieces.replies', m.respostas)}
           </button>
         ) : null}
       </div>
@@ -165,8 +178,8 @@ export function Mensagem({
         <div className="mensagem-acoes">
           <button
             type="button"
-            aria-label="Responder em thread"
-            title="Responder em thread"
+            aria-label={t('common.pieces.replyThread')}
+            title={t('common.pieces.replyThread')}
             onClick={() => abreThread(m.id)}
           >
             <Icone nome="conversa" tamanho={15} />
@@ -190,6 +203,7 @@ export function Composer({
   placeholder?: string
   onDigitando?: (sim: boolean) => void
 }) {
+  const { t } = useT()
   const agentes = useEstado((e) => e.painel?.agentes)
   const habilidades = useEstado((e) => e.painel?.habilidades)
   const [texto, setTexto] = useState('')
@@ -214,12 +228,12 @@ export function Composer({
   useAlturaDoTexto(ref, texto, 220)
 
   const manda = async () => {
-    const t = texto.trim()
-    if (!t || enviando) return
+    const msg = texto.trim()
+    if (!msg || enviando) return
     setEnviando(true)
     setErro('')
     try {
-      await envia(t)
+      await envia(msg)
       setTexto('')
     } catch (e) {
       setErro((e as Error).message)
@@ -270,17 +284,17 @@ export function Composer({
         value={texto}
         onChange={(e) => setTexto(e.target.value)}
         onKeyDown={tecla}
-        placeholder={placeholder ?? `Mensagem para ${para}`}
-        aria-label={`Mensagem para ${para}`}
+        placeholder={placeholder ?? t('common.pieces.messageTo', { name: para })}
+        aria-label={t('common.pieces.messageTo', { name: para })}
       />
       <div className="composer-barra">
         <button
           type="button"
           className="botao-icone"
-          aria-label="Chamar um agente"
-          title="Chamar um agente (@)"
+          aria-label={t('common.pieces.callAgent')}
+          title={t('common.pieces.callAgentKey')}
           onClick={() => {
-            setTexto((t) => `${t}${t && !t.endsWith(' ') ? ' ' : ''}@`)
+            setTexto((atual) => `${atual}${atual && !atual.endsWith(' ') ? ' ' : ''}@`)
             ref.current?.focus()
           }}
         >
@@ -289,8 +303,8 @@ export function Composer({
         <button
           type="button"
           className="botao-icone"
-          aria-label="Usar uma habilidade"
-          title="Usar uma habilidade (/)"
+          aria-label={t('common.pieces.useSkill')}
+          title={t('common.pieces.useSkillKey')}
           onClick={() => {
             setTexto('/')
             ref.current?.focus()
@@ -299,7 +313,7 @@ export function Composer({
           <Icone nome="raio" tamanho={17} />
         </button>
         {agente && (
-          <span className="chip-modelo" title="Modelo deste agente">
+          <span className="chip-modelo" title={t('common.pieces.agentModel')}>
             <Icone nome="ia" tamanho={13} />
             {nomeDoModelo(agente.provedor, agente.modelo)}
           </span>
@@ -309,7 +323,7 @@ export function Composer({
         <button
           type="button"
           className="enviar"
-          aria-label="Enviar"
+          aria-label={t('common.pieces.send')}
           disabled={!texto.trim() || enviando}
           onClick={manda}
         >

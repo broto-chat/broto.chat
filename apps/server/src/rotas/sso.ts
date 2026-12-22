@@ -8,7 +8,9 @@ import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 import { z } from 'zod'
 import { abreSessao, hashSenha, pessoaDoPedido } from '../auth'
 import type { Cifra } from '../cifra'
+import { Falha } from '../falha'
 import type { Contexto } from '../http/contexto'
+import { tr, trErro } from '../http/idioma'
 import { corpo, ErroPedido } from '../http/pedido'
 import { SEGREDO_SSO, workspacesDoDominio } from '../rotasSso'
 import { aleatorio, descobre, dominioDe, Pendentes, pkce, verificaIdToken } from '../sso'
@@ -33,15 +35,16 @@ function rotasSso<E extends Env>({ app, db, cifra, publico, seguro, avisa }: Opc
     const ligada = db.pessoaDoSso(ws.id, quem.origem, quem.sujeito)
     let pessoa: Pessoa | null = ligada ? db.pessoa(ligada) : null
     if (pessoa && !donoDaConta(ws, pessoa.email))
-      throw new Error(`o domínio de ${pessoa.email} não é mais deste workspace`)
+      throw new Falha('the domain of {email} no longer belongs to this workspace', { email: pessoa.email })
     if (!pessoa) {
       const dominio = dominioDe(email)
-      if (!sso.dominios.includes(dominio)) throw new Error(`${email} não é de um domínio deste workspace`)
+      if (!sso.dominios.includes(dominio))
+        throw new Falha('{email} is not from a domain of this workspace', { email })
       if (db.donoDoDominioSso(dominio) !== ws.id)
-        throw new Error(`o domínio ${dominio} ainda não foi provado por este workspace`)
+        throw new Falha('the domain {domain} has not been proven by this workspace yet', { domain: dominio })
       const existente = db.pessoaPorEmail(email)
       if (existente) {
-        if (!db.contaSso(ws.id, existente.id)?.dona) throw new Error(LIGUE_O_SSO)
+        if (!db.contaSso(ws.id, existente.id)?.dona) throw new Falha(LIGUE_O_SSO)
         pessoa = {
           id: existente.id,
           email: existente.email,
@@ -50,7 +53,7 @@ function rotasSso<E extends Env>({ app, db, cifra, publico, seguro, avisa }: Opc
         }
         db.ligaSso(ws.id, pessoa.id, { origem: quem.origem, sujeito: quem.sujeito, dona: true })
       } else {
-        if (!sso.provisionar) throw new Error('Peça um convite a quem cuida do workspace.')
+        if (!sso.provisionar) throw new Falha('Ask whoever manages the workspace for an invitation.')
         pessoa = db.criaPessoa(
           email,
           quem.nome || email.split('@')[0] || email,
@@ -60,14 +63,14 @@ function rotasSso<E extends Env>({ app, db, cifra, publico, seguro, avisa }: Opc
       }
     }
     if (!db.cargo(ws.id, pessoa.id)) {
-      if (!sso.provisionar) throw new Error('Peça um convite a quem cuida do workspace.')
+      if (!sso.provisionar) throw new Falha('Ask whoever manages the workspace for an invitation.')
       db.adicionaMembro(ws.id, pessoa.id, sso.cargoPadrao)
       db.registra({
         workspaceId: ws.id,
         tipo: 'pessoa.entrou',
         atorTipo: 'pessoa',
         atorId: pessoa.id,
-        resumo: `${pessoa.nome} entrou pelo ${quem.via}`,
+        resumo: `${pessoa.nome} joined through ${quem.via}`,
         dados: { email: pessoa.email },
       })
     }
@@ -90,26 +93,30 @@ function rotasSso<E extends Env>({ app, db, cifra, publico, seguro, avisa }: Opc
 
   const liga = (ws: Workspace, pessoaId: Id, quem: { email: string; origem: string; sujeito: string }) => {
     const p = db.pessoa(pessoaId)
-    if (!p || !db.cargo(ws.id, p.id)) throw new Error('Você não está neste workspace.')
-    if (!donoDaConta(ws, p.email)) throw new Error(SO_DO_DOMINIO)
+    if (!p || !db.cargo(ws.id, p.id)) throw new Falha('You are not in this workspace.')
+    if (!donoDaConta(ws, p.email)) throw new Falha(SO_DO_DOMINIO)
     if (p.email.toLowerCase() !== quem.email.trim().toLowerCase())
-      throw new Error(`o provedor confirmou ${quem.email}, mas a sua conta é ${p.email}`)
-    if (!quem.origem || !quem.sujeito) throw new Error('o provedor não mandou quem é você')
+      throw new Falha('the provider confirmed {providerEmail}, but your account is {accountEmail}', {
+        providerEmail: quem.email,
+        accountEmail: p.email,
+      })
+    if (!quem.origem || !quem.sujeito) throw new Falha('the provider did not say who you are')
     db.ligaSso(ws.id, p.id, { origem: quem.origem, sujeito: quem.sujeito, dona: false })
     db.registra({
       workspaceId: ws.id,
       tipo: 'pessoa.sso_ligado',
       atorTipo: 'pessoa',
       atorId: p.id,
-      resumo: `${p.nome} ligou o SSO na conta`,
+      resumo: `${p.nome} turned on SSO on the account`,
       dados: { email: p.email },
     })
   }
   const quemLiga = (c: Context, ws: Workspace) => {
     const site = c.req.header('sec-fetch-site')
-    if (site && site !== 'same-origin') throw new ErroLigar(403, 'Peça pela tela do broto.')
+    if (site && site !== 'same-origin') throw new ErroLigar(403, 'Ask from the broto screen.')
     const p = pessoaDoPedido(c, db)
-    if (!p || !db.cargo(ws.id, p.id)) throw new ErroLigar(401, 'Entre com sua senha antes de ligar o SSO.')
+    if (!p || !db.cargo(ws.id, p.id))
+      throw new ErroLigar(401, 'Sign in with your password before turning on SSO.')
     if (!donoDaConta(ws, p.email)) throw new ErroLigar(403, SO_DO_DOMINIO)
     return p
   }
@@ -148,7 +155,7 @@ function rotasSso<E extends Env>({ app, db, cifra, publico, seguro, avisa }: Opc
 
   app.get('/api/sso/:ws/saml/metadata', (c) => {
     const ws = db.workspace(c.req.param('ws'))
-    if (!ws) return c.text('Workspace não encontrado.', 404)
+    if (!ws) return c.text(tr(c, 'Workspace not found.'), 404)
     const saml = new SAML({ issuer: spId(ws.id), callbackUrl: acs(ws.id), idpCert: 'x' })
     c.header('content-type', 'application/samlmetadata+xml')
     return c.body(saml.generateServiceProviderMetadata(null, null))
@@ -173,25 +180,25 @@ function rotasSso<E extends Env>({ app, db, cifra, publico, seguro, avisa }: Opc
     return samlDo(ws).getAuthorizeUrlAsync(relay, undefined, {})
   }
 
-  app.get('/api/sso/:ws/saml/inicio', async (c) => {
+  app.get('/api/sso/:ws/saml/start', async (c) => {
     const ws = db.workspace(c.req.param('ws'))
-    if (!ws || !samlPronto(ws)) return c.redirect(erroNaTela('SSO por SAML não está ligado.'))
+    if (!ws || !samlPronto(ws)) return c.redirect(erroNaTela(tr(c, 'SSO through SAML is not turned on.')))
     try {
       return c.redirect(await comecaSaml(c, ws))
     } catch (e) {
-      return c.redirect(erroNaTela(`Não deu para falar com o provedor: ${(e as Error).message}`))
+      return c.redirect(erroNaTela(tr(c, 'Could not reach the provider: {reason}', { reason: e as Error })))
     }
   })
 
   app.post('/api/sso/:ws/saml/acs', async (c) => {
     const ws = db.workspace(c.req.param('ws'))
-    if (!ws || !samlPronto(ws)) return c.redirect(erroNaTela('SSO por SAML não está ligado.'))
+    if (!ws || !samlPronto(ws)) return c.redirect(erroNaTela(tr(c, 'SSO through SAML is not turned on.')))
     try {
       const form = await c.req.parseBody()
       const resposta = typeof form.SAMLResponse === 'string' ? form.SAMLResponse : ''
-      if (!resposta) throw new Error('o provedor não mandou a resposta')
+      if (!resposta) throw new Falha('the provider did not send the response')
       const { profile } = await samlDo(ws).validatePostResponseAsync({ SAMLResponse: resposta })
-      if (!profile) throw new Error('resposta sem usuário')
+      if (!profile) throw new Falha('response without a user')
       const attr = (profile.attributes ?? {}) as Record<string, unknown>
       const lista = (v: unknown) => (Array.isArray(v) ? v.map(String) : v ? [String(v)] : [])
       const um = (...nomes: string[]) => nomes.map((n) => lista(attr[n] ?? profile[n])[0]).find(Boolean) ?? ''
@@ -212,12 +219,12 @@ function rotasSso<E extends Env>({ app, db, cifra, publico, seguro, avisa }: Opc
       const preso = t ? (getCookie(c, cookieSaml(t)) ?? '') : ''
       if (t) deleteCookie(c, cookieSaml(t), { path: `/api/sso/${ws.id}/saml` })
       if (!preso || !iguais(preso, t) || (tipo !== 'entrar' && tipo !== 'ligar'))
-        throw new Error('o login não começou neste navegador. Comece de novo pela tela de entrar')
+        throw new Falha('the sign-in did not start in this browser. Start again from the sign-in screen')
       if (tipo === 'ligar') {
         const l = ligandoSaml.get(t)
         ligandoSaml.delete(t)
         if (!l || l.ate < Date.now() || l.workspaceId !== ws.id)
-          throw new Error('o pedido para ligar expirou')
+          throw new Falha('the request to connect expired')
         liga(ws, l.pessoaId, { email, origem, sujeito })
         return c.redirect(ligadoNaTela(ws.id))
       }
@@ -225,11 +232,11 @@ function rotasSso<E extends Env>({ app, db, cifra, publico, seguro, avisa }: Opc
       abreSessao(c, db, pessoa, seguro)
       return c.redirect(`${publico}/w/${ws.id}`)
     } catch (e) {
-      return c.redirect(erroNaTela(`Não deu para entrar: ${(e as Error).message}`))
+      return c.redirect(erroNaTela(tr(c, 'Could not sign in: {reason}', { reason: e as Error })))
     }
   })
 
-  app.get('/api/sso/descobrir', (c) => {
+  app.get('/api/sso/discover', (c) => {
     const email = c.req.query('email') ?? ''
     return c.json(
       workspacesDoDominio(db, email).map((w) => ({ id: w.id, nome: w.nome, exigir: w.ajustes.sso.exigir })),
@@ -271,46 +278,45 @@ function rotasSso<E extends Env>({ app, db, cifra, publico, seguro, avisa }: Opc
   const oidcPronto = (ws: Workspace | null) =>
     !!ws?.ajustes.sso.ativo && !!ws.ajustes.sso.emissor && !!ws.ajustes.sso.clienteId
 
-  app.get('/api/sso/:ws/inicio', async (c) => {
+  app.get('/api/sso/:ws/start', async (c) => {
     const ws = db.workspace(c.req.param('ws'))
-    if (ws && ws.ajustes.sso.protocolo === 'saml')
-      return c.redirect(`${publico}/api/sso/${ws.id}/saml/inicio`)
-    if (!ws || !oidcPronto(ws)) return c.redirect(erroNaTela('SSO não está ligado.'))
+    if (ws && ws.ajustes.sso.protocolo === 'saml') return c.redirect(`${publico}/api/sso/${ws.id}/saml/start`)
+    if (!ws || !oidcPronto(ws)) return c.redirect(erroNaTela(tr(c, 'SSO is not turned on.')))
     try {
       return c.redirect(await comecaOidc(c, ws))
     } catch (e) {
-      return c.redirect(erroNaTela(`Não deu para falar com o provedor: ${(e as Error).message}`))
+      return c.redirect(erroNaTela(tr(c, 'Could not reach the provider: {reason}', { reason: e as Error })))
     }
   })
 
-  app.post('/api/sso/:ws/ligar', async (c) => {
+  app.post('/api/sso/:ws/link', async (c) => {
     const ws = db.workspace(c.req.param('ws'))
-    if (!ws) return c.json({ erro: 'Workspace não encontrado.' }, 404)
+    if (!ws) return c.json({ erro: tr(c, 'Workspace not found.') }, 404)
     const saml = ws.ajustes.sso.protocolo === 'saml'
-    if (saml ? !samlPronto(ws) : !oidcPronto(ws)) return c.json({ erro: 'SSO não está ligado.' }, 400)
+    if (saml ? !samlPronto(ws) : !oidcPronto(ws)) return c.json({ erro: tr(c, 'SSO is not turned on.') }, 400)
     try {
       const p = quemLiga(c, ws)
       return c.json({ url: saml ? await comecaSaml(c, ws, p.id) : await comecaOidc(c, ws, p.id) })
     } catch (e) {
-      if (e instanceof ErroLigar) return c.json({ erro: e.message }, e.status)
-      return c.json({ erro: `Não deu para falar com o provedor: ${(e as Error).message}` }, 502)
+      if (e instanceof ErroLigar) return c.json({ erro: trErro(c, e) }, e.status)
+      return c.json({ erro: tr(c, 'Could not reach the provider: {reason}', { reason: e as Error }) }, 502)
     }
   })
 
-  app.get('/api/sso/:ws/volta', async (c) => {
+  app.get('/api/sso/:ws/callback', async (c) => {
     const state = c.req.query('state') ?? ''
     const preso = getCookie(c, cookieSso(c.req.query('state') ?? '')) ?? ''
     if (!state || !preso || !iguais(preso, state))
-      return c.redirect(erroNaTela('O login expirou. Tente de novo.'))
+      return c.redirect(erroNaTela(tr(c, 'The sign-in expired. Try again.')))
     deleteCookie(c, cookieSso(c.req.query('state') ?? ''), { path: '/api/sso' })
     const p = pendentes.pega(state)
     if (!p || p.workspaceId !== c.req.param('ws'))
-      return c.redirect(erroNaTela('O login expirou. Tente de novo.'))
+      return c.redirect(erroNaTela(tr(c, 'The sign-in expired. Try again.')))
     if (c.req.query('error'))
       return c.redirect(erroNaTela(c.req.query('error_description') ?? 'O provedor recusou o login.'))
     const ws = db.workspace(p.workspaceId)
     const sso = ws?.ajustes.sso
-    if (!ws || !sso?.ativo) return c.redirect(erroNaTela('SSO não está ligado.'))
+    if (!ws || !sso?.ativo) return c.redirect(erroNaTela(tr(c, 'SSO is not turned on.')))
     try {
       const d = await descobre(sso.emissor)
       const cifrado = db.segredo(ws.id, SEGREDO_SSO)
@@ -328,9 +334,10 @@ function rotasSso<E extends Env>({ app, db, cifra, publico, seguro, avisa }: Opc
         }),
         signal: AbortSignal.timeout(10_000),
       })
-      if (!r.ok) throw new Error(`o provedor respondeu ${r.status} ao trocar o código`)
+      if (!r.ok)
+        throw new Falha('the provider answered {status} when exchanging the code', { status: r.status })
       const { id_token } = (await r.json()) as { id_token?: string }
-      if (!id_token) throw new Error('o provedor não mandou o id_token')
+      if (!id_token) throw new Falha('the provider did not send the id_token')
       const quem = await verificaIdToken(id_token, {
         descoberta: d,
         clienteId: sso.clienteId,
@@ -352,7 +359,7 @@ function rotasSso<E extends Env>({ app, db, cifra, publico, seguro, avisa }: Opc
       abreSessao(c, db, pessoa, seguro)
       return c.redirect(`${publico}/w/${ws.id}`)
     } catch (e) {
-      return c.redirect(erroNaTela(`Não deu para entrar: ${(e as Error).message}`))
+      return c.redirect(erroNaTela(tr(c, 'Could not sign in: {reason}', { reason: e as Error })))
     }
   })
 }
@@ -369,7 +376,8 @@ interface OpcoesSso<E extends Env> {
 const cookieSso = (state: string) => `broto_sso_${state.slice(0, 10)}`
 const cookieSaml = (t: string) => `broto_saml_${t.slice(0, 10)}`
 
-const LIGUE_O_SSO = 'Essa conta já existe no broto. Entre com sua senha e ligue o SSO em Ajustes da conta.'
+const LIGUE_O_SSO =
+  'That account already exists in broto. Sign in with your password and turn on SSO in the account settings.'
 
 const origemOidc = (emissor: string, clienteId: string, iss: string) =>
   `oidc|${emissor.replace(/\/+$/, '')}|${clienteId}|${iss}`
@@ -382,14 +390,14 @@ const iguais = (a: string, b: string) => {
   return x.length === y.length && timingSafeEqual(x, y)
 }
 
-const SO_DO_DOMINIO = 'Só o workspace que provou o domínio do seu e-mail pode ligar o SSO na sua conta.'
+const SO_DO_DOMINIO = 'Only the workspace that proved your email domain can turn on SSO for your account.'
 
-class ErroLigar extends Error {
+class ErroLigar extends Falha {
   constructor(
     readonly status: 401 | 403,
-    mensagem: string,
+    chave: string,
   ) {
-    super(mensagem)
+    super(chave)
   }
 }
 
@@ -402,7 +410,7 @@ export function rotas({ w, cfg, db, cifra, relogios, txt, exige, app, seguro, av
     return c.json({
       segredoGuardado: Boolean(db.segredo(ws.id, SEGREDO_SSO)),
       volta: `${cfg.PUBLIC_URL}/api/sso/${ws.id}/volta`,
-      entrar: `${cfg.PUBLIC_URL}/api/sso/${ws.id}/inicio`,
+      entrar: `${cfg.PUBLIC_URL}/api/sso/${ws.id}/start`,
     })
   })
 
@@ -448,24 +456,24 @@ export function rotas({ w, cfg, db, cifra, relogios, txt, exige, app, seguro, av
         tipo: 'sso.dominio',
         atorTipo: 'sistema',
         atorId: null,
-        resumo: `O registro TXT de ${x.dominio} sumiu: o domínio deixou de valer para o SSO`,
+        resumo: `The TXT record of ${x.dominio} is gone: the domain no longer counts for SSO`,
         dados: { dominio: x.dominio },
       })
     }
   }
   relogios.aCada(() => void reverificaDominiosSso(), 6 * 60 * 60_000)
 
-  w.get('/sso/dominios', (c) => {
+  w.get('/sso/domains', (c) => {
     exige(c, 'workspace.ajustes')
     return c.json(dominiosDoSso(c.get('workspace')))
   })
 
-  w.post('/sso/dominios/provar', async (c) => {
+  w.post('/sso/domains/verify', async (c) => {
     exige(c, 'workspace.ajustes')
     const ws = c.get('workspace')
     const b = await corpo(c, z.object({ dominio: z.string().trim().toLowerCase().max(253) }))
     const x = dominiosDoSso(ws).find((y) => y.dominio === b.dominio)
-    if (!x) throw new ErroPedido(404, 'Esse domínio não está no SSO deste workspace.')
+    if (!x) throw new ErroPedido(404, "That domain is not in this workspace's SSO.")
     if (x.provado) return c.json(x)
     let registros: string[][] = []
     try {
@@ -474,22 +482,23 @@ export function rotas({ w, cfg, db, cifra, relogios, txt, exige, app, seguro, av
     if (!registros.some((partes) => partes.join('') === x.valor))
       throw new ErroPedido(
         400,
-        `Não achei o registro TXT ${x.registro} com ${x.valor}. O DNS pode levar alguns minutos.`,
+        'Could not find the TXT record {record} with {value}. DNS can take a few minutes.',
+        { record: x.registro, value: x.valor },
       )
     if (!db.provaDominioSso(ws.id, x.dominio))
-      throw new ErroPedido(409, 'Outro workspace já provou esse domínio.')
+      throw new ErroPedido(409, 'Another workspace has already proven that domain.')
     db.registra({
       workspaceId: ws.id,
       tipo: 'sso.dominio',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: `Provou o domínio ${x.dominio} para o SSO`,
+      resumo: `Proved the domain ${x.dominio} for SSO`,
       dados: { dominio: x.dominio },
     })
     return c.json({ ...x, provado: true })
   })
 
-  w.put('/sso/segredo', async (c) => {
+  w.put('/sso/secret', async (c) => {
     exige(c, 'workspace.ajustes')
     const ws = c.get('workspace')
     const b = await corpo(c, z.object({ valor: z.string().max(2000) }))
@@ -500,20 +509,20 @@ export function rotas({ w, cfg, db, cifra, relogios, txt, exige, app, seguro, av
       tipo: 'sso.segredo',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: b.valor ? 'Guardou o segredo do SSO' : 'Apagou o segredo do SSO',
+      resumo: b.valor ? 'Saved the SSO secret' : 'Deleted the SSO secret',
       dados: {},
     })
     return c.json({ segredoGuardado: Boolean(b.valor) })
   })
 
-  w.post('/sso/testar', async (c) => {
+  w.post('/sso/test', async (c) => {
     exige(c, 'workspace.ajustes')
     const b = await corpo(c, z.object({ emissor: z.url() }))
     try {
       const d = await descobre(b.emissor)
       return c.json({ ok: true, emissor: d.issuer, autorizacao: d.authorization_endpoint })
     } catch (e) {
-      return c.json({ ok: false, erro: (e as Error).message })
+      return c.json({ ok: false, erro: trErro(c, e) })
     }
   })
 

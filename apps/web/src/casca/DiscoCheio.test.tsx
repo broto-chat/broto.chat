@@ -11,17 +11,17 @@ describe('tela de disco cheio', () => {
       />,
     )
     expect(h).toContain('role="alertdialog"')
-    expect(h).toContain('Restam 1,5 GB livres')
-    expect(h).toContain('Nada se perdeu')
-    expect(h).toContain('3,0 GB')
-    expect(h).toContain('Conferir de novo')
+    expect(h).toContain('1.5 GB left')
+    expect(h).toContain('Nothing was lost')
+    expect(h).toContain('3.0 GB')
+    expect(h).toContain('Check again')
   })
 
   test('sem a leitura do espaço, não inventa número', () => {
     const h = renderToStaticMarkup(
       <CartaoDiscoCheio disco={{ travado: true, livre: null }} conferir={() => {}} />,
     )
-    expect(h).not.toContain('Restam')
-    expect(h).toContain('O disco do servidor está cheio')
+    expect(h).not.toContain('left.')
+    expect(h).toContain('The server&#x27;s disk is full')
   })
 })

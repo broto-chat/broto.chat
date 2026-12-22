@@ -1,4 +1,6 @@
-import { NOME_CAMPO } from '@broto/tipos'
+import type { Idioma } from '@broto/tipos'
+import { horaNoFuso, NOME_CAMPO, quandoNoFuso } from '@broto/tipos'
+import { tradutorNucleo } from '../catalogos/nucleo'
 import type { Chamada } from '../historico'
 
 export function rotuloMotor(execucaoId: string, etapa?: string): string {
@@ -7,44 +9,54 @@ export function rotuloMotor(execucaoId: string, etapa?: string): string {
 
 export const agora = () => Date.now()
 
+export function quandoNoIdioma(ms: number, fuso: string, idioma?: Idioma) {
+  const { t } = tradutorNucleo(idioma)
+  const base = quandoNoFuso(ms, fuso)
+  const hora = horaNoFuso(ms, fuso)
+  if (!base.includes(' às ')) return t('quando.hoje', { hora })
+  if (base.startsWith('amanhã')) return t('quando.amanha', { hora })
+  return t('quando.data', { data: base.split(' às ')[0] ?? '', hora })
+}
+
 export const SILENCIO = '[[silencio]]'
 
-function valorDoResumo(v: unknown, nivel = 0): string {
+function valorDoResumo(v: unknown, idioma: Idioma | undefined, nivel = 0): string {
   if (v === null || v === undefined || v === '') return '—'
-  if (typeof v === 'boolean') return v ? 'sim' : 'não'
+  if (typeof v === 'boolean') return tradutorNucleo(idioma).t(v ? 'resumo.sim' : 'resumo.nao')
   if (typeof v === 'string') return v.length > 120 ? `${v.slice(0, 120)}…` : v
   if (typeof v === 'number') return String(v)
-  if (Array.isArray(v)) return v.length ? v.map((x) => valorDoResumo(x, nivel + 1)).join(', ') : '—'
+  if (Array.isArray(v)) return v.length ? v.map((x) => valorDoResumo(x, idioma, nivel + 1)).join(', ') : '—'
   if (typeof v === 'object') {
     const campos = Object.entries(v as Record<string, unknown>).filter(([, x]) => x !== undefined)
     if (!campos.length) return '—'
-    const texto = campos.map(([k, x]) => `${NOME_CAMPO[k] ?? k}: ${valorDoResumo(x, nivel + 1)}`).join('; ')
+    const texto = campos
+      .map(([k, x]) => `${NOME_CAMPO[k] ?? k}: ${valorDoResumo(x, idioma, nivel + 1)}`)
+      .join('; ')
     return nivel > 0 ? `(${texto})` : texto
   }
   return String(v)
 }
 
-export function resumoDe(c: Chamada) {
+export function resumoDe(c: Chamada, idioma?: Idioma) {
   const a = c.argumentos
-  if (c.nome === 'rodar_comando') return `Comando: ${String(a.comando ?? '')}`
+  const { t } = tradutorNucleo(idioma)
+  if (c.nome === 'rodar_comando') return t('resumo.comando', { comando: String(a.comando ?? '') })
   if (c.nome === 'chamar_api')
-    return `${String(a.metodo ?? 'POST')} ${String(a.url ?? '')}${a.corpo ? ` · corpo: ${valorDoResumo(a.corpo)}` : ''}`
+    return `${String(a.metodo ?? 'POST')} ${String(a.url ?? '')}${a.corpo ? ` · ${t('resumo.corpo')}: ${valorDoResumo(a.corpo, idioma)}` : ''}`
   return Object.entries(a)
     .map(([k, v]) =>
       k === 'dados' && v && typeof v === 'object' && !Array.isArray(v)
-        ? valorDoResumo(v)
-        : `${NOME_CAMPO[k] ?? k}: ${valorDoResumo(v)}`,
+        ? valorDoResumo(v, idioma)
+        : `${NOME_CAMPO[k] ?? k}: ${valorDoResumo(v, idioma)}`,
     )
     .join(' · ')
 }
 
-export function textoDoPedido(quantos: number, titulo: string) {
+export function textoDoPedido(quantos: number, titulo: string, idioma?: Idioma) {
+  const { t } = tradutorNucleo(idioma)
   let fim = Math.min(titulo.length, 400)
   while (fim > 0 && /[\s.]/.test(titulo[fim - 1] as string)) fim--
   const oQue = titulo.slice(0, Math.min(fim, 160))
-  if (!oQue)
-    return quantos > 1 ? `Preciso do seu ok em ${quantos} pedidos.` : 'Preciso do seu ok para continuar.'
-  return quantos > 1
-    ? `Preciso do seu ok em ${quantos} pedidos. O último: ${oQue}.`
-    : `Preciso do seu ok: ${oQue}.`
+  if (!oQue) return quantos > 1 ? t('pedido.varios', { n: quantos }) : t('pedido.um')
+  return quantos > 1 ? t('pedido.variosUltimo', { n: quantos, oQue }) : t('pedido.umComTitulo', { oQue })
 }

@@ -75,7 +75,7 @@ describe('OPENAI_BASE_URL do cofre', () => {
       return ok()
     }) as unknown as typeof fetch
     const { motor, agente } = prepara('http://10.0.0.5:8080/v1', () => ({ excecoes: [] }))
-    await expect(motor.provedor(agente).responde(pedido)).rejects.toThrow(/rede interna/)
+    await expect(motor.provedor(agente).responde(pedido)).rejects.toThrow(/internal network/)
     expect(chamou).toBe(false)
   })
 
@@ -84,7 +84,7 @@ describe('OPENAI_BASE_URL do cofre', () => {
       excecoes: [],
       resolver: async () => ['192.168.1.9'],
     }))
-    await expect(motor.provedor(agente).responde(pedido)).rejects.toThrow(/rede interna/)
+    await expect(motor.provedor(agente).responde(pedido)).rejects.toThrow(/internal network/)
   })
 
   test('redirecionamento para rede interna é recusado', async () => {
@@ -97,7 +97,7 @@ describe('OPENAI_BASE_URL do cofre', () => {
       excecoes: [],
       resolver: async (h) => (h === 'publico.exemplo' ? ['93.184.216.34'] : ['169.254.169.254']),
     }))
-    await expect(motor.provedor(agente).responde(pedido)).rejects.toThrow(/rede interna/)
+    await expect(motor.provedor(agente).responde(pedido)).rejects.toThrow(/internal network/)
   })
 
   test('exceção do admin libera o host', async () => {
@@ -128,7 +128,7 @@ describe('OPENAI_BASE_URL do cofre', () => {
       return ok()
     }) as unknown as typeof fetch
     const { motor, agente } = prepara('http://localhost:1234/v1', () => ({ excecoes: [] }))
-    await expect(motor.provedor(agente).responde(pedido)).rejects.toThrow(/rede interna/)
+    await expect(motor.provedor(agente).responde(pedido)).rejects.toThrow(/internal network/)
     expect(chamou).toBe(false)
   })
 })

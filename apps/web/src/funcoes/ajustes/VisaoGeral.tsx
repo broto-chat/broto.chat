@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
 import { useEstado } from '../../cliente/store'
+import { type Chave, useT } from '../../comum/i18n'
 import { useCarrega } from '../../ganchos/carga'
 import { Botao, hora } from '../../primitivas/base'
 import { dinheiro } from '../../primitivas/Gente'
@@ -17,14 +18,15 @@ interface Passo {
   onde: string
 }
 
-const PROBLEMA_CONTA: Record<ContaIa['estado'], string | null> = {
-  ativa: null,
-  limite: 'no limite',
-  invalida: 'a chave não vale mais',
-  desativada: 'desligada',
+const PROBLEMA_CONTA: Record<ContaIa['estado'], Chave | null> = {
+  active: null,
+  limit: 'settings.overview.problem.limit',
+  invalid: 'settings.overview.problem.invalid',
+  disabled: 'settings.overview.problem.disabled',
 }
 
 export function VisaoGeral() {
+  const { t, plural } = useT()
   const painel = useEstado((e) => e.painel)
   const servidor = useAtualizacaoServidor().estado
   const [contas, setContas] = useState<ContaIa[] | null | undefined>(undefined)
@@ -47,36 +49,36 @@ export function VisaoGeral() {
   const passos: Passo[] = [
     {
       id: 'ia',
-      titulo: 'Ligar uma conta de IA',
-      texto: 'Sem ela, os agentes só respondem como demonstração.',
+      titulo: t('settings.overview.step.ai.title'),
+      texto: t('settings.overview.step.ai.hint'),
       feito: painel.agentes.some((x) => x.provedor !== 'demo'),
       onde: 'ia',
     },
     {
       id: 'pessoas',
-      titulo: 'Convidar o time',
-      texto: 'Quem entra conversa com os agentes e aprova o que eles pedem.',
+      titulo: t('settings.overview.step.people.title'),
+      texto: t('settings.overview.step.people.hint'),
       feito: painel.membros.length > 1,
       onde: 'pessoas',
     },
     {
       id: 'apps',
-      titulo: 'Conectar um app',
-      texto: 'GitHub, Notion, Slack… viram ferramentas dos agentes.',
-      feito: painel.conexoes.some((c) => c.estado === 'ligada'),
+      titulo: t('settings.overview.step.apps.title'),
+      texto: t('settings.overview.step.apps.hint'),
+      feito: painel.conexoes.some((c) => c.estado === 'connected'),
       onde: 'apps/loja',
     },
     {
       id: 'maquina',
-      titulo: 'Dar um computador aos agentes',
-      texto: 'Tela, navegador e terminal para eles trabalharem.',
+      titulo: t('settings.overview.step.machine.title'),
+      texto: t('settings.overview.step.machine.hint'),
       feito: painel.maquinas.length > 0,
       onde: 'maquinas',
     },
     {
       id: 'marca',
-      titulo: 'Pôr a logo ou o símbolo',
-      texto: 'Ajuda a não confundir os workspaces.',
+      titulo: t('settings.overview.step.brand.title'),
+      texto: t('settings.overview.step.brand.hint'),
       feito: Boolean(a.logo || a.simbolo),
       onde: 'geral',
     },
@@ -90,15 +92,13 @@ export function VisaoGeral() {
   return (
     <>
       <header className="ajustes-topo">
-        <h2>Visão geral</h2>
-        <p className="discreto">O que falta para o time ficar pronto e o que pede atenção agora.</p>
+        <h2>{t('settings.overview.title')}</h2>
+        <p className="discreto">{t('settings.overview.hint')}</p>
       </header>
 
       {feitos < passos.length && (
         <section className="grupo-ajustes">
-          <h3>
-            Deixe o workspace pronto · {feitos} de {passos.length}
-          </h3>
+          <h3>{t('settings.overview.ready', { feitos, total: passos.length })}</h3>
           <div className="barra-progresso" aria-hidden="true">
             <span style={{ width: `${(feitos / passos.length) * 100}%` }} />
           </div>
@@ -114,7 +114,7 @@ export function VisaoGeral() {
                 </span>
                 {!p.feito && (
                   <Botao pequeno onClick={() => ir(p.onde)}>
-                    Fazer
+                    {t('settings.overview.do')}
                   </Botao>
                 )}
               </li>
@@ -124,15 +124,15 @@ export function VisaoGeral() {
       )}
 
       <section className="grupo-ajustes">
-        <h3>Agora</h3>
+        <h3>{t('settings.overview.now')}</h3>
         <div className="cartoes-visao">
           <button type="button" className="cartao-visao" onClick={() => ir('ia/uso')}>
-            <span className="discreto pequeno">Seu uso este mês</span>
+            <span className="discreto pequeno">{t('settings.overview.usage.title')}</span>
             <strong>{dinheiro(u.gasto)}</strong>
             <span className="discreto pequeno">
               {u.limite !== null
-                ? `de ${dinheiro(u.limite)} · ${u.pedidos} pedidos`
-                : `${u.pedidos} pedidos, sem limite`}
+                ? plural('settings.overview.usage.withLimit', u.pedidos, { limite: dinheiro(u.limite) })
+                : plural('settings.overview.usage.noLimit', u.pedidos)}
             </span>
           </button>
           {podeContas && (
@@ -141,24 +141,30 @@ export function VisaoGeral() {
               className={`cartao-visao ${contasComProblema.length ? 'atencao' : ''}`}
               onClick={() => ir('ia')}
             >
-              <span className="discreto pequeno">Contas de IA</span>
+              <span className="discreto pequeno">{t('settings.overview.accounts.title')}</span>
               <strong>
                 {contas === undefined
                   ? '…'
                   : contas === null
-                    ? 'Ver as contas'
+                    ? t('settings.overview.accounts.see')
                     : contasComProblema.length
-                      ? `${contasComProblema.length} com problema`
-                      : `${contas.length} em dia`}
+                      ? t('settings.overview.accounts.withProblem', { n: contasComProblema.length })
+                      : t('settings.overview.accounts.ok', { n: contas.length })}
               </strong>
               <span className="discreto pequeno">
                 {contasComProblema
                   .slice(0, 2)
-                  .map(
-                    (c) =>
-                      `${c.apelido}: ${PROBLEMA_CONTA[c.estado]}${c.estado === 'limite' && c.limiteAte ? ` até ${hora(c.limiteAte)}` : ''}`,
-                  )
-                  .join(' · ') || 'Os agentes pensam sem tropeço.'}
+                  .map((c) => {
+                    const problema = t(PROBLEMA_CONTA[c.estado] as Chave)
+                    return c.estado === 'limit' && c.limiteAte
+                      ? t('settings.overview.accounts.lineUntil', {
+                          apelido: c.apelido,
+                          problema,
+                          hora: hora(c.limiteAte),
+                        })
+                      : t('settings.overview.accounts.line', { apelido: c.apelido, problema })
+                  })
+                  .join(' · ') || t('settings.overview.accounts.fine')}
               </span>
             </button>
           )}
@@ -168,15 +174,15 @@ export function VisaoGeral() {
               className={`cartao-visao ${linhasDoServidor.length ? 'atencao' : ''}`}
               onClick={() => ir('servidor')}
             >
-              <span className="discreto pequeno">Servidor</span>
+              <span className="discreto pequeno">{t('settings.overview.server.title')}</span>
               <strong>
                 {saude === undefined
                   ? '…'
                   : saude === null
-                    ? 'Ver o servidor'
+                    ? t('settings.overview.server.see')
                     : linhasDoServidor.length
-                      ? `${linhasDoServidor.length} para ver`
-                      : 'Tudo certo'}
+                      ? t('settings.overview.server.toSee', { n: linhasDoServidor.length })
+                      : t('settings.overview.server.allGood')}
               </strong>
               <span className="discreto pequeno">
                 {linhasDoServidor

@@ -17,6 +17,7 @@ import type { Context } from 'hono'
 import { z } from 'zod'
 import type { Contexto } from '../http/contexto'
 import { comDescricao } from '../http/esquemas'
+import { idiomaDoPedido, tr } from '../http/idioma'
 import { corpo, ErroPedido, type Vars } from '../http/pedido'
 import { type EstadoVersao, montaSaude, type UltimaCopia } from '../saude'
 
@@ -38,7 +39,7 @@ export function rotas({
   const pedidosDe = (ws: Workspace, pessoaId: Id) => {
     const perms = permissoesDe(contextoDe(ws, pessoaId))
     const setores = db.setores(ws.id)
-    return db.aprovacoes(ws.id, 'pendente').filter((ap) => {
+    return db.aprovacoes(ws.id, 'pending').filter((ap) => {
       const a = db.agente(ap.agenteId)
       if (!a) return perms.has('agentes.aprovar')
       if (!destinoDoPedido(a, setores)) return perms.has('agentes.aprovar')
@@ -46,7 +47,7 @@ export function rotas({
     })
   }
 
-  w.get('/inicio', (c) => {
+  w.get('/home', (c) => {
     const ws = c.get('workspace')
     const inicioDoDia = new Date().setHours(0, 0, 0, 0)
     const l = leitor(c)
@@ -54,7 +55,7 @@ export function rotas({
       aprovacoes: pedidosDe(ws, c.get('pessoa').id),
       ativas: doEscopo(
         c,
-        db.execucoes(ws.id, { estados: ['rodando', 'na_fila', 'esperando'] }),
+        db.execucoes(ws.id, { estados: ['running', 'queued', 'waiting'] }),
         (e) => e.agenteId,
       ).map(l.execucao),
       entregas: db.entregas(ws.id, 100).filter(entregasPara(c)).slice(0, 6),
@@ -73,21 +74,24 @@ export function rotas({
     const perms = permissoesDe(contextoDe(ws, pessoaId))
     const gere = perms.has('agentes.editar') || perms.has('workspace.ajustes')
     return db
-      .propostas(ws.id, 'aberta')
+      .propostas(ws.id, 'open')
       .filter((x) => gere || (x.execucaoId && db.execucao(x.execucaoId)?.pessoaId === pessoaId))
   }
 
-  const saudeDe = (ws: Workspace) =>
-    montaSaude({
-      versao: VERSAO,
-      canal: cfg.CANAL,
-      publicUrl: cfg.PUBLIC_URL,
-      versaoRegistrada: db.estadoServidor<EstadoVersao>('versao')?.valor ?? null,
-      copia: db.estadoServidor<UltimaCopia>('copia')?.valor ?? null,
-      disco: disco?.(cfg.DATA_DIR) ?? null,
-      maquinas: db.maquinas(ws.id),
-      agora: Date.now(),
-    })
+  const saudeDe = (c: Context<{ Variables: Vars }>, ws: Workspace) =>
+    montaSaude(
+      {
+        versao: VERSAO,
+        canal: cfg.CANAL,
+        publicUrl: cfg.PUBLIC_URL,
+        versaoRegistrada: db.estadoServidor<EstadoVersao>('versao')?.valor ?? null,
+        copia: db.estadoServidor<UltimaCopia>('copia')?.valor ?? null,
+        disco: disco?.(cfg.DATA_DIR) ?? null,
+        maquinas: db.maquinas(ws.id),
+        agora: Date.now(),
+      },
+      idiomaDoPedido(c),
+    )
 
   const caixaDe = (c: Context<{ Variables: Vars }>) => {
     const ws = c.get('workspace')
@@ -109,7 +113,7 @@ export function rotas({
       execucoes: doEscopo(
         c,
         db
-          .execucoes(ws.id, { estados: ['falhou'], limite: 30 })
+          .execucoes(ws.id, { estados: ['failed'], limite: 30 })
           .filter((e) => !e.conversaId || minhas.has(e.conversaId)),
         (e) => e.agenteId,
       ),
@@ -121,7 +125,7 @@ export function rotas({
         .pedidosRecentes(ws.id, desde)
         .filter((x) => x.pessoaId === p.id || permissoesDe(contextoDe(ws, p.id)).has('workspace.ajustes')),
       avisosServidor: permissoesDe(contextoDe(ws, p.id)).has('workspace.ajustes')
-        ? saudeDe(ws)
+        ? saudeDe(c, ws)
             .linhas.filter((l) => l.estado === 'problema')
             .map((l) => ({
               chave: `sv:${l.id}`,
@@ -135,26 +139,26 @@ export function rotas({
     return { itens, vistaEm: estado.vistaEm }
   }
 
-  w.get('/servidor/saude', (c) => {
+  w.get('/server/health', (c) => {
     exige(c, 'workspace.ajustes')
-    return c.json(saudeDe(c.get('workspace')))
+    return c.json(saudeDe(c, c.get('workspace')))
   })
 
-  w.get('/caixa', (c) => c.json(caixaDe(c)))
+  w.get('/inbox', (c) => c.json(caixaDe(c)))
 
-  w.get('/operacao', (c) => {
+  w.get('/operation', (c) => {
     const ws = c.get('workspace')
     const p = c.get('pessoa')
     const minhas = new Set(db.conversasDe(ws.id, p.id).map((x) => x.id))
     const agora = Date.now()
     const vista = (e: Execucao) =>
-      e.conversaId && !minhas.has(e.conversaId) ? { ...e, titulo: 'Conversa de outras pessoas' } : e
+      e.conversaId && !minhas.has(e.conversaId) ? { ...e, titulo: "Other people's conversation" } : e
     const painel = montaOperacao({
       capacidade: motor.capacidade,
       agentes: db.agentes(ws.id, true),
-      ativas: db.execucoes(ws.id, { estados: ['na_fila', 'rodando', 'esperando'], limite: 500 }).map(vista),
+      ativas: db.execucoes(ws.id, { estados: ['queued', 'running', 'waiting'], limite: 500 }).map(vista),
       terminadas: db
-        .execucoes(ws.id, { estados: ['pronta', 'falhou', 'parada'], limite: 2000 })
+        .execucoes(ws.id, { estados: ['ready', 'failed', 'stopped'], limite: 2000 })
         .filter((e) => e.atualizadoEm >= agora - 86_400_000)
         .map(vista),
       verificacoes: db.eventos(ws.id, 1000, { tipo: 'contrato.verificado', desde: agora - 30 * 86_400_000 }),
@@ -170,19 +174,19 @@ export function rotas({
   })
 
   const cacheLaco = new Map<string, { em: number; r: RespostaLaco }>()
-  w.get('/operacao/laco', async (c) => {
+  w.get('/operation/loop', async (c) => {
     const ws = c.get('workspace')
     const repo = c.req.query('repo') ?? ''
     const agora = Date.now()
     const eventos = db.eventos(ws.id, 1000, { tipo: 'contrato.verificado', desde: agora - 30 * 86_400_000 })
     const doRepo = eventos.filter((e) => e.dados.repositorio === repo)
-    if (!doRepo.length) return c.json({ erro: 'projeto sem verificações neste time' }, 404)
+    if (!doRepo.length) return c.json({ erro: tr(c, 'project without checks on this team') }, 404)
     const chave = `${ws.id}:${repo}`
     const guardado = cacheLaco.get(chave)
     if (guardado && agora - guardado.em < 5 * 60_000) return c.json(guardado.r)
     const token = await apps.tokenGithubDoTime(ws.id).catch(() => null)
     let r: RespostaLaco
-    if (!token) r = { ok: false, motivo: 'ligue o GitHub do time para ver as entregas deste projeto' }
+    if (!token) r = { ok: false, motivo: tr(c, 'connect the team GitHub to see this project deliveries') }
     else {
       const lido = await lerLaco({
         repositorio: repo,
@@ -216,14 +220,14 @@ export function rotas({
     return c.json(r)
   })
 
-  w.post('/caixa/vista', (c) => {
+  w.post('/inbox/viewed', (c) => {
     const ws = c.get('workspace')
     const p = c.get('pessoa')
     db.mudaCaixa(ws.id, p.id, { vistaEm: Date.now() })
     return c.json(caixaDe(c))
   })
 
-  w.post('/caixa/arquiva', async (c) => {
+  w.post('/inbox/archive', async (c) => {
     const ws = c.get('workspace')
     const p = c.get('pessoa')
     const b = await corpo(c, z.object({ chaves: z.array(z.string().max(200)).max(200) }))
@@ -266,13 +270,13 @@ export function rotas({
     return { mostrar: total > 0, fora: agora - v.ultimaVisita, grupos, total }
   }
 
-  w.get('/resumo', (c) => {
+  w.get('/summary', (c) => {
     const d = dispositivoDe.safeParse(c.req.query('dispositivo'))
-    if (!d.success) throw new ErroPedido(400, 'Dispositivo inválido.')
+    if (!d.success) throw new ErroPedido(400, 'Invalid device.')
     return c.json(resumoDe(c, d.data))
   })
 
-  w.post('/resumo/visita', async (c) => {
+  w.post('/summary/visit', async (c) => {
     const ws = c.get('workspace')
     const p = c.get('pessoa')
     const b = await corpo(c, z.object({ dispositivo: dispositivoDe }))
@@ -280,7 +284,7 @@ export function rotas({
     return c.json({ ok: true })
   })
 
-  w.post('/resumo/dispensa', async (c) => {
+  w.post('/summary/dismiss', async (c) => {
     const ws = c.get('workspace')
     const p = c.get('pessoa')
     const b = await corpo(c, z.object({ dispositivo: dispositivoDe }))
@@ -293,7 +297,7 @@ export function rotas({
         tipo: 'resumo.dispensado',
         atorTipo: 'pessoa',
         atorId: p.id,
-        resumo: 'Dispensou o resumo de volta',
+        resumo: 'Dismissed the catch-up summary',
         dados: {},
       })
     }

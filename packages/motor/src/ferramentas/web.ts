@@ -10,8 +10,8 @@ const mostradas = new Map<string, number>()
 export function dicaDePaginaVazia(texto: string, temMaquina: boolean) {
   if (texto.replace(/\s+/g, ' ').trim().length >= 400) return ''
   return temMaquina
-    ? '\n\n[Esta página monta o conteúdo no navegador e chegou quase vazia. Abra com navegador_abrir e leia com navegador_ler.]'
-    : '\n\n[Esta página monta o conteúdo no navegador e chegou quase vazia. Para ler de verdade, você precisa de um computador com navegador: diga isso à pessoa.]'
+    ? '\n\n[This page builds its content in the browser and arrived almost empty. Open it with navegador_abrir and read it with navegador_ler.]'
+    : '\n\n[This page builds its content in the browser and arrived almost empty. To really read it, you need a computer with a browser: tell the person that.]'
 }
 
 export const ORDEM = 4
@@ -21,17 +21,17 @@ export const ferramentas: Ferramenta[] = [
     nome: 'abrir_pagina',
     grupo: 'web',
     nivel: 'ler',
-    descricao: 'Abre uma página ou API pública (GET) e devolve o texto.',
-    parametros: obj({ url: str('endereço https') }, ['url']),
+    descricao: 'Opens a public page or API (GET) and returns the text.',
+    parametros: obj({ url: str('https address') }, ['url']),
     risco: () => 'baixo',
     titulo: (a) =>
-      `Abrir ${texto(a.url)
+      `Open ${texto(a.url)
         .replace(/^https?:\/\//, '')
         .slice(0, 60)}`,
-    deFora: (a) => `página ${texto(a.url).slice(0, 200)}`,
+    deFora: (a) => `page ${texto(a.url).slice(0, 200)}`,
     async executa(ctx, a) {
       const url = texto(a.url)
-      if (!/^https?:\/\//.test(url)) throw new Error('use um endereço http ou https')
+      if (!/^https?:\/\//.test(url)) throw new Error('use an http or https address')
       const r = await buscaSegura(
         url,
         {
@@ -53,22 +53,22 @@ export const ferramentas: Ferramenta[] = [
     grupo: 'web',
     nivel: 'ler',
     descricao:
-      'Busca na web e devolve os resultados (título, endereço e trecho). Use para fatos atuais, notícias, preços, ' +
-      'documentação e qualquer coisa que pode ter mudado; depois abra as páginas que importam com abrir_pagina ' +
-      'e cite as fontes com os links.',
+      'Searches the web and returns the results (title, address and snippet). Use it for current facts, news, prices, ' +
+      'documentation and anything that may have changed; then open the pages that matter with abrir_pagina ' +
+      'and cite the sources with the links.',
     parametros: obj(
       {
-        consulta: str('o que buscar, em poucas palavras'),
-        quantos: { type: 'number', description: 'de 1 a 10; padrão 8' },
+        consulta: str('what to search for, in a few words'),
+        quantos: { type: 'number', description: 'from 1 to 10; default 8' },
       },
       ['consulta'],
     ),
     risco: () => 'baixo',
-    titulo: (a) => `Buscar “${texto(a.consulta).slice(0, 80)}”`,
-    deFora: (a) => `busca por ${texto(a.consulta).slice(0, 120)}`,
+    titulo: (a) => `Search “${texto(a.consulta).slice(0, 80)}”`,
+    deFora: (a) => `search for ${texto(a.consulta).slice(0, 120)}`,
     async executa(ctx, a) {
       const consulta = texto(a.consulta).trim().slice(0, 300)
-      if (!consulta) throw new Error('falta o que buscar')
+      if (!consulta) throw new Error('missing what to search for')
       const r = await buscaNaWeb(consulta, {
         braveKey: ctx.chave?.('BRAVE_API_KEY'),
         searxngUrl: ctx.chave?.('SEARXNG_URL'),
@@ -76,9 +76,9 @@ export const ferramentas: Ferramenta[] = [
         sinal: ctx.sinal,
         limite: Number(a.quantos) || 8,
       })
-      if (!r.achados.length) return `Nada encontrado para “${consulta}” (${r.motor}).`
+      if (!r.achados.length) return `Nothing found for “${consulta}” (${r.motor}).`
       return [
-        `Resultados para “${consulta}” (${r.motor}):`,
+        `Results for “${consulta}” (${r.motor}):`,
         ...r.achados.map((x, i) => `${i + 1}. ${x.titulo}\n   ${x.url}${x.trecho ? `\n   ${x.trecho}` : ''}`),
       ].join('\n')
     },
@@ -88,14 +88,14 @@ export const ferramentas: Ferramenta[] = [
     grupo: 'web',
     nivel: 'ler',
     descricao:
-      'Mostra na conversa imagens da web de que você está falando (um produto, um lugar, um gráfico), pelo ' +
-      'endereço https de cada imagem, até 6 por vez. Elas são copiadas para a sua pasta e aparecem na resposta; ' +
-      'imagem em Markdown (![](…)) não aparece. Cite o site de onde veio.',
+      'Shows in the conversation web images you are talking about (a product, a place, a chart), by the ' +
+      'https address of each image, up to 6 at a time. They are copied to your folder and appear in the answer; ' +
+      'a Markdown image (![](…)) does not appear. Cite the site it came from.',
     parametros: obj(
       {
         imagens: {
           type: 'array',
-          description: 'até 6',
+          description: 'up to 6',
           items: {
             type: 'object',
             properties: { url: { type: 'string' }, titulo: { type: 'string' } },
@@ -106,15 +106,15 @@ export const ferramentas: Ferramenta[] = [
       ['imagens'],
     ),
     risco: () => 'baixo',
-    titulo: (a) => `Mostrar ${Array.isArray(a.imagens) ? a.imagens.length : 0} imagem(ns)`,
+    titulo: (a) => `Show ${Array.isArray(a.imagens) ? a.imagens.length : 0} image(s)`,
     async executa(ctx, a) {
       const pedidas = (Array.isArray(a.imagens) ? a.imagens : []).slice(0, 6) as {
         url?: unknown
         titulo?: unknown
       }[]
-      if (!pedidas.length) throw new Error('mande ao menos uma imagem')
+      if (!pedidas.length) throw new Error('send at least one image')
       const ja = mostradas.get(ctx.execucao.id) ?? 0
-      if (ja >= 10) return 'Você já mostrou 10 imagens nesta tarefa; passe os próximos como links.'
+      if (ja >= 10) return 'You already showed 10 images in this task; pass the next ones as links.'
       const linhas: string[] = []
       let feitas = 0
       for (const p of pedidas.slice(0, 10 - ja)) {
@@ -130,7 +130,7 @@ export const ferramentas: Ferramenta[] = [
             workspaceId: ctx.agente.workspaceId,
             agenteId: ctx.agente.id,
             execucaoId: ctx.execucao.id,
-            titulo: texto(p.titulo).trim().slice(0, 120) || `Imagem de ${site}`,
+            titulo: texto(p.titulo).trim().slice(0, 120) || `Image from ${site}`,
             formato,
             caminho,
             tamanho: dados.length,
@@ -140,24 +140,24 @@ export const ferramentas: Ferramenta[] = [
           feitas++
           linhas.push(`ok: ${url}`)
         } catch (x) {
-          linhas.push(`não mostrei ${url}: ${(x as Error).message} (passe como link)`)
+          linhas.push(`did not show ${url}: ${(x as Error).message} (pass it as a link)`)
         }
       }
       mostradas.set(ctx.execucao.id, ja + feitas)
       if (mostradas.size > 2000) mostradas.delete(mostradas.keys().next().value as string)
-      return `${feitas} imagem(ns) na resposta.\n${linhas.join('\n')}`
+      return `${feitas} image(s) in the answer.\n${linhas.join('\n')}`
     },
   },
   {
     nome: 'chamar_api',
     grupo: 'web',
     nivel: 'escrever',
-    descricao: 'Envia dados para uma API (POST, PUT, PATCH ou DELETE).',
+    descricao: 'Sends data to an API (POST, PUT, PATCH or DELETE).',
     parametros: obj(
       {
-        url: str('endereço https'),
-        metodo: str('POST, PUT, PATCH ou DELETE'),
-        corpo: str('corpo JSON, opcional'),
+        url: str('https address'),
+        metodo: str('POST, PUT, PATCH or DELETE'),
+        corpo: str('JSON body, optional'),
       },
       ['url', 'metodo'],
     ),
@@ -169,7 +169,7 @@ export const ferramentas: Ferramenta[] = [
     deFora: (a) => `API ${texto(a.url).slice(0, 200)}`,
     async executa(ctx, a) {
       const metodo = texto(a.metodo, 'POST').toUpperCase()
-      if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(metodo)) throw new Error('método inválido')
+      if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(metodo)) throw new Error('invalid method')
       const r = await buscaSegura(
         texto(a.url),
         {

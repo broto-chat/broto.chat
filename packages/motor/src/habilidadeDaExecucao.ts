@@ -27,7 +27,7 @@ export const MAX_PASSOS_HABILIDADE = 50
 export const MAX_TITULO_PASSO = 80
 const ARGS_DE_TEXTO_LIVRE = ['texto', 'conteudo', 'corpo', 'mensagem', 'segredo', 'senha', 'valor']
 const CORTE_ANTES_DO_EMAIL = 300
-export const TITULO_SEM_TEXTO = 'Digitar um texto (o texto não é guardado)'
+export const TITULO_SEM_TEXTO = 'Type a text (the text is not stored)'
 const EMAIL = /[\p{L}\p{N}._%+-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+/gu
 
 export function mascaraEmail(s: string): string {
@@ -63,8 +63,7 @@ export function habilidadeDaExecucao(
   acha: (nome: string) => FerramentaDaHabilidade | undefined,
   idsDasChamadasAprovadas: ReadonlySet<string> = new Set(),
 ): HabilidadeDaExecucao {
-  if (e.estado !== 'pronta')
-    throw new ErroHabilidade('Só uma execução concluída com sucesso vira habilidade.')
+  if (e.estado !== 'ready') throw new ErroHabilidade('Only a successfully completed run becomes a skill.')
   const erros = new Set<string>()
   for (const t of historico)
     if (t.papel === 'ferramenta') for (const r of t.resultados) if (r.erro) erros.add(r.chamadaId)
@@ -104,9 +103,9 @@ export function habilidadeDaExecucao(
       brutos.push({ alvo: c.nome, valor: titulo, sensivel })
     }
   }
-  if (!brutos.length) throw new ErroHabilidade('Esta execução não tem passos para virar habilidade.')
+  if (!brutos.length) throw new ErroHabilidade('This run has no steps to become a skill.')
   if (brutos.length > MAX_PASSOS_HABILIDADE)
-    throw new ErroHabilidade(`Passos demais (${brutos.length}); o máximo é ${MAX_PASSOS_HABILIDADE}.`)
+    throw new ErroHabilidade(`Too many steps (${brutos.length}); the maximum is ${MAX_PASSOS_HABILIDADE}.`)
 
   const filtrados = filtraPassos(brutos.map((b) => ({ tipo: 'digitar', alvo: b.alvo, valor: b.valor })))
   const passos: PassoGravado[] = filtrados.map((p, i) => {
@@ -117,7 +116,7 @@ export function habilidadeDaExecucao(
     { tipo: 'digitar', alvo: 'titulo', valor: limpaTitulo(e.titulo || e.pedido, 120) },
   ])
   return {
-    titulo: limpaTitulo(titulo?.valor ?? OCULTO, 120) || 'Habilidade sem título',
+    titulo: limpaTitulo(titulo?.valor ?? OCULTO, 120) || 'Untitled skill',
     instrucao: instrucaoDaExecucao(passos),
     passos,
     origem: { execucaoId: e.id, tokensEntrada: e.tokensEntrada, tokensSaida: e.tokensSaida },
@@ -128,7 +127,7 @@ export function instrucaoDaExecucao(passos: PassoGravado[]): string {
   return passos
     .map((p) => {
       const v = p.valor && !p.sensivel ? `: ${p.valor}` : ''
-      const aviso = p.sensivel ? ' (passo sensível: pede cartão de aprovação)' : ''
+      const aviso = p.sensivel ? ' (sensitive step: asks for an approval card)' : ''
       return `${p.ordem}. ${p.alvo}${v}${aviso}`
     })
     .join('\n')

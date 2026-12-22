@@ -11,7 +11,7 @@ const entradaCss = lê('../entrada.css')
 
 describe('jardim das telas de entrada', () => {
   test('o sorteio sai igual ao do app de computador (inicio.js)', () => {
-    const fonte = inicioJs.slice(inicioJs.indexOf('const CORES'), inicioJs.indexOf('// ---- telas'))
+    const fonte = inicioJs.slice(inicioJs.indexOf('const CORES'), inicioJs.indexOf('// ---- screens'))
     const feitos: Record<string, string>[] = []
     const documento = {
       querySelector: () => ({ append: (b: Record<string, string>) => feitos.push(b) }),

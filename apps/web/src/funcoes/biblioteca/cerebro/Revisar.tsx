@@ -2,6 +2,7 @@ import { type PaginaWiki, type RegrasCerebro, type SaudeCerebro, tipoDe } from '
 import { useState } from 'react'
 import { api } from '../../../cliente/api'
 import { useEstado } from '../../../cliente/store'
+import { useT } from '../../../comum/i18n'
 import { Broto } from '../../../primitivas/Broto'
 import { Botao, Etiqueta, quando } from '../../../primitivas/base'
 import { type Autor, ChipTipo, type Vista, Voltar } from './comum'
@@ -22,6 +23,7 @@ export function Revisar({
   abre: (p: PaginaWiki | Vista | null) => void
   edita: (p: PaginaWiki) => void
 }) {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const [erro, setErro] = useState('')
   const itens = notas.filter((n) => saude.sugeridas.includes(n.id) || saude.propostas.includes(n.id))
@@ -36,11 +38,8 @@ export function Revisar({
   return (
     <div className="cerebro-vista">
       <Voltar abre={abre} />
-      <h2>Para revisar</h2>
-      <p className="discreto">
-        Tipos marcados como “os agentes propõem” chegam aqui antes de valer para o time. O que está aqui os
-        agentes ainda não leem.
-      </p>
+      <h2>{t('library.brain.toReview')}</h2>
+      <p className="discreto">{t('library.review.hint')}</p>
       {erro && (
         <p className="erro-texto" role="alert">
           {erro}
@@ -49,26 +48,26 @@ export function Revisar({
       {itens.length === 0 ? (
         <div className="cerebro-vazio">
           <Broto cor="vert" expressao="content" tamanho={64} />
-          <p className="discreto">Nada esperando revisão.</p>
+          <p className="discreto">{t('library.review.nothing')}</p>
         </div>
       ) : (
         <ul className="cerebro-cartoes">
           {itens.map((n) => {
-            const t = tipoDe(regras, n.tipo)
-            const sugerida = n.estado === 'sugerida'
+            const tp = tipoDe(regras, n.tipo)
+            const sugerida = n.estado === 'suggested'
             const quem = sugerida
               ? autor(n.autorTipo, n.autorId)
               : autor('agente', n.proposta?.agenteId ?? null)
             return (
               <li key={n.id} className="cerebro-cartao">
                 <div className="linha">
-                  <ChipTipo tipo={t} />
+                  <ChipTipo tipo={tp} />
                   <Etiqueta papel={sugerida ? 'ia' : 'atencao'}>
-                    {sugerida ? 'nota nova' : 'mudança'}
+                    {sugerida ? t('library.review.newNote') : t('library.brain.change')}
                   </Etiqueta>
                   <span className="espaco" />
                   <span className="discreto pequeno">
-                    {quem?.nome ?? 'Um agente'} ·{' '}
+                    {quem?.nome ?? t('library.review.anAgent')} ·{' '}
                     {quando(sugerida ? n.criadoEm : (n.proposta?.em ?? n.criadoEm))}
                   </span>
                 </div>
@@ -88,11 +87,11 @@ export function Revisar({
                     tipo="principal"
                     onClick={() => age(() => api.revisaNota(ws, n.id, 'aceitar'))}
                   >
-                    Aceitar
+                    {t('library.review.accept')}
                   </Botao>
                   {sugerida && (
                     <Botao pequeno tipo="secundario" icone="lapis" onClick={() => edita(n)}>
-                      Editar antes
+                      {t('library.review.editFirst')}
                     </Botao>
                   )}
                   <Botao
@@ -100,7 +99,7 @@ export function Revisar({
                     tipo="fantasma"
                     onClick={() => age(() => api.revisaNota(ws, n.id, 'descartar'))}
                   >
-                    Descartar
+                    {t('library.review.discard')}
                   </Botao>
                 </div>
               </li>

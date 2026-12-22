@@ -14,15 +14,16 @@ export function rotas({ w, db, cifra, avisa, exige, registraMudancaDaTela }: Con
     expiraEm: z.number().int().positive().nullable().default(null),
   })
 
-  w.get('/cofre', (c) => c.json(db.cofre(c.get('workspace').id)))
+  w.get('/vault', (c) => c.json(db.cofre(c.get('workspace').id)))
 
-  w.post('/cofre', async (c) => {
+  w.post('/vault', async (c) => {
     exige(c, 'cofre.gerenciar')
     const ws = c.get('workspace')
     const b = await corpo(c, esquemaCofre)
     if (b.tipo === 'chave' && !/^[A-Z][A-Z0-9_]{0,63}$/.test(b.nome))
-      throw new ErroPedido(400, 'O nome de uma chave vai em maiúsculas, como GITHUB_TOKEN.')
-    if (db.itemCofrePorNome(ws.id, b.nome)) throw new ErroPedido(409, `Já existe ${b.nome} no cofre.`)
+      throw new ErroPedido(400, 'A key name is uppercase, like GITHUB_TOKEN.')
+    if (db.itemCofrePorNome(ws.id, b.nome))
+      throw new ErroPedido(409, '{name} already exists in the vault.', { name: b.nome })
     const { valor, ...resto } = b
     const it = db.criaItemCofre(
       { workspaceId: ws.id, ...resto, criadoPor: c.get('pessoa').id },
@@ -33,14 +34,14 @@ export function rotas({ w, db, cifra, avisa, exige, registraMudancaDaTela }: Con
       tipo: 'cofre.criado',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: `Guardou ${it.nome} no cofre`,
+      resumo: `Saved ${it.nome} in the vault`,
       dados: { itemId: it.id },
     })
     avisa(ws.id, { tipo: 'cofre', item: it })
     return c.json(it, 201)
   })
 
-  w.patch('/cofre/:id', async (c) => {
+  w.patch('/vault/:id', async (c) => {
     exige(c, 'cofre.gerenciar')
     const ws = c.get('workspace')
     const it = doWs(db.itemCofre(c.req.param('id')), ws)
@@ -69,20 +70,22 @@ export function rotas({ w, db, cifra, avisa, exige, registraMudancaDaTela }: Con
       tipo: 'cofre.alterado',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: valor ? `Trocou o valor de ${it.nome}` : `Mudou ${Object.keys(resto).join(', ')} de ${it.nome}`,
+      resumo: valor
+        ? `Changed the value of ${it.nome}`
+        : `Changed ${Object.keys(resto).join(', ')} of ${it.nome}`,
       dados: { itemId: it.id },
     })
     if (novo) avisa(ws.id, { tipo: 'cofre', item: novo })
     return c.json(novo)
   })
 
-  w.get('/cofre/:id/historico', (c) => {
+  w.get('/vault/:id/history', (c) => {
     const ws = c.get('workspace')
     const it = doWs(db.itemCofre(c.req.param('id')), ws)
     return c.json(db.eventos(ws.id, 100, { tipo: 'cofre.', dado: ['itemId', it.id] }))
   })
 
-  w.delete('/cofre/:id', (c) => {
+  w.delete('/vault/:id', (c) => {
     exige(c, 'cofre.gerenciar')
     const ws = c.get('workspace')
     const it = doWs(db.itemCofre(c.req.param('id')), ws)
@@ -100,7 +103,7 @@ export function rotas({ w, db, cifra, avisa, exige, registraMudancaDaTela }: Con
       tipo: 'cofre.apagado',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: `Tirou ${it.nome} do cofre`,
+      resumo: `Removed ${it.nome} from the vault`,
       dados: { itemId: it.id },
     })
     avisa(ws.id, { tipo: 'cofre', item: it, removido: true })

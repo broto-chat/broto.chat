@@ -1,65 +1,65 @@
-# Empacotamento do app de Mac: assinatura, notarização e atualização (issue #271)
+# Mac app packaging: signing, notarization and update (issue #271)
 
-Data: 2026-12-11. Autor: Caio (plataforma).
+Date: 2026-12-11. Author: Caio (platform).
 
-## Hoje (lido no código)
+## Today (read in the code)
 
-- **Empacotar:** `apps/desktop/scripts/empacota.ts` monta o app com o `@electron/packager`, de
-  qualquer sistema, e fecha um `.zip` por arquitetura (arm64 e x64). No lançamento, o job `mac`
-  do `lancamento.yml` roda em `macos-latest`.
-- **Assinar:** ad-hoc (`codesign --sign -`), sem conta da Apple (ADR 0020). Com o PR do #505
-  (ADR 0039), passa a ser de dentro para fora, com hardened runtime e entitlements, e o ajudante
-  do notch entra no pacote. Sem `rcodesign`, o zip feito fora do Mac sai sem assinatura.
-- **Atualizar:** `apps/desktop/src/principal/atualizacao/atualiza.ts`, código nosso. De madrugada, com nenhum agente
-  trabalhando, baixa o zip do lançamento do GitHub, confere o SHA-256 no `SHA256SUMS`, troca o
-  app de lugar e guarda a versão de antes; se a nova não abrir duas vezes, volta sozinho.
+- **Packaging:** `apps/desktop/scripts/empacota.ts` builds the app with `@electron/packager`, from
+  any system, and closes one `.zip` per architecture (arm64 and x64). On release, the `mac` job
+  of `lancamento.yml` runs on `macos-latest`.
+- **Signing:** ad-hoc (`codesign --sign -`), with no Apple account (ADR 0020). With the PR of #505
+  (ADR 0039), it becomes inside out, with hardened runtime and entitlements, and the notch helper
+  goes into the package. Without `rcodesign`, a zip made outside the Mac comes out unsigned.
+- **Updating:** `apps/desktop/src/principal/atualizacao/atualiza.ts`, our code. Overnight, with no agent
+  working, it downloads the release zip from GitHub, checks the SHA-256 in `SHA256SUMS`, swaps the
+  app in place and keeps the previous version; if the new one fails to open twice, it goes back by itself.
 
-O que isso custa para a pessoa hoje:
-1. No primeiro uso, o Gatekeeper bloqueia o app baixado pelo navegador. O README manda tirar a
-   quarentena no Terminal (`xattr -dr com.apple.quarantine`), o que não serve para quem não é
-   técnico.
-2. Cada versão tem uma assinatura ad-hoc diferente, então o macOS pode pedir de novo Gravação de
-   tela e Acessibilidade depois de cada atualização (as permissões do TCC ficam presas à
-   assinatura).
-3. O SHA-256 confere a integridade do download, mas não diz *quem* fez o zip: quem controla o
-   lançamento do GitHub controla o arquivo e a soma juntos.
+What this costs the person today:
+1. On first use, Gatekeeper blocks the app downloaded through the browser. The README says to remove the
+   quarantine in Terminal (`xattr -dr com.apple.quarantine`), which does not work for someone who is not
+   technical.
+2. Each version has a different ad-hoc signature, so macOS may ask again for Screen Recording and
+   Accessibility after each update (TCC permissions are tied to the
+   signature).
+3. The SHA-256 checks the download's integrity, but does not say *who* made the zip: whoever controls the
+   GitHub release controls the file and the sum together.
 
-## Opções
+## Options
 
-| | Assinatura | Notarização | Atualização | Custo | Riscos |
+| | Signing | Notarization | Update | Cost | Risks |
 |---|---|---|---|---|---|
-| **A. Como hoje** (ad-hoc + `atualiza.ts`) | ad-hoc | não | nossa, com SHA-256 | zero | itens 1 a 3 acima; o app parece suspeito para quem baixa |
-| **B. Developer ID + notarização + `atualiza.ts`** | Developer ID Application | `xcrun notarytool submit --wait` e `stapler staple` no job `mac` | nossa, e passa a conferir a assinatura do app novo (`codesign --verify` e o Team ID igual ao do app atual) antes de trocar | Apple Developer Program, 99 USD por ano (conta de pessoa ou de empresa) | o certificado e a chave de API do App Store Connect viram segredos do CI; se vazarem, alguém assina em nosso nome (revoga-se pela conta da Apple) |
-| C. Developer ID + `autoUpdater` do Electron (Squirrel.Mac) | Developer ID | sim | do Electron; exige app assinado e um servidor com o feed (ou o `update.electronjs.org`) | o da B | troca código nosso, que já tem volta automática e espera os agentes pararem, por um mecanismo que não tem nenhum dos dois |
-| D. Developer ID + Sparkle | Developer ID | sim | Sparkle 2 (appcast assinado com EdDSA) | o da B | é framework nativo para apps AppKit; num app Electron vira um terceiro idioma e uma ponte só para atualizar |
-| E. Mac App Store | Apple Distribution | revisão da loja | pela loja | o da B | sandbox obrigatório: os agentes não usariam pastas e apps do Mac como hoje. Inviável para o produto |
+| **A. As today** (ad-hoc + `atualiza.ts`) | ad-hoc | no | ours, with SHA-256 | zero | items 1 to 3 above; the app looks suspicious to whoever downloads it |
+| **B. Developer ID + notarization + `atualiza.ts`** | Developer ID Application | `xcrun notarytool submit --wait` and `stapler staple` in the `mac` job | ours, and now it checks the new app's signature (`codesign --verify` and the Team ID equal to the current app's) before swapping | Apple Developer Program, 99 USD per year (personal or company account) | the certificate and the App Store Connect API key become CI secrets; if they leak, someone signs in our name (revoked through the Apple account) |
+| C. Developer ID + Electron's `autoUpdater` (Squirrel.Mac) | Developer ID | yes | Electron's; requires a signed app and a server with the feed (or `update.electronjs.org`) | B's | trades our code, which already has automatic rollback and waits for agents to stop, for a mechanism that has neither |
+| D. Developer ID + Sparkle | Developer ID | yes | Sparkle 2 (appcast signed with EdDSA) | B's | it is a native framework for AppKit apps; in an Electron app it becomes a third language and a bridge just to update |
+| E. Mac App Store | Apple Distribution | store review | through the store | B's | mandatory sandbox: agents would not use the Mac's folders and apps as today. Unviable for the product |
 
-O `rcodesign` (Rust, código aberto) assina e notariza fora do Mac, com a chave da API do App
-Store Connect. Não é preciso: o job `mac` já roda no macOS e tem `codesign` e `notarytool`.
+`rcodesign` (Rust, open source) signs and notarizes outside the Mac, with the App Store Connect API
+key. It is not needed: the `mac` job already runs on macOS and has `codesign` and `notarytool`.
 
-## Recomendação
+## Recommendation
 
-**B**, registrada no [ADR 0043](../adr/0043-assinatura-developer-id-e-notarizacao-do-mac.md). Manter o `atualiza.ts`, que é nosso e já tem o que importa (espera os agentes, confere a
-soma, volta sozinho), e somar assinatura com Developer ID e notarização no job `mac` quando a
-conta da Apple existir. O código do #505 já deixa isso a uma variável: `MAC_IDENTIDADE` troca o
-ad-hoc pela identidade e liga o `--timestamp` e o `spctl --assess`. Faltam, nessa ordem:
+**B**, recorded in [ADR 0043](../adr/0043-assinatura-developer-id-e-notarizacao-do-mac.md). Keep `atualiza.ts`, which is ours and already has what matters (waits for agents, checks the
+sum, rolls back by itself), and add Developer ID signing and notarization to the `mac` job when the
+Apple account exists. The #505 code already leaves this one variable away: `MAC_IDENTIDADE` swaps
+ad-hoc for the identity and turns on `--timestamp` and `spctl --assess`. What remains, in this order:
 
-1. Conta no Apple Developer Program (decisão e custo do Enrick: 99 USD por ano).
-2. Segredos no CI, nunca no repositório: o certificado Developer ID em `.p12` (base64) e a senha
-   dele, importados num keychain temporário do job, e a chave da API do App Store Connect para o
-   `notarytool`. O keychain é apagado no fim do job.
-3. Notarizar o zip de cada arquitetura, grampear (`stapler staple`) o app e refazer o zip.
-4. O `atualiza.ts` conferir, antes de trocar, que o app novo passa em `codesign --verify --deep
-   --strict` e tem o mesmo Team ID do app que está rodando. Isso fecha o item 3: um zip trocado no
-   GitHub não passa sem a chave da Apple.
-5. O README do app perde o passo do Terminal.
+1. An Apple Developer Program account (Enrick's decision and cost: 99 USD per year).
+2. CI secrets, never in the repository: the Developer ID certificate in `.p12` (base64) and its
+   password, imported into a temporary keychain of the job, and the App Store Connect API key for
+   `notarytool`. The keychain is deleted at the end of the job.
+3. Notarize each architecture's zip, staple (`stapler staple`) the app and redo the zip.
+4. `atualiza.ts` checks, before swapping, that the new app passes `codesign --verify --deep
+   --strict` and has the same Team ID as the app that is running. This closes item 3: a zip swapped on
+   GitHub does not pass without Apple's key.
+5. The app's README loses the Terminal step.
 
-Enquanto não há conta, A continua valendo, agora com o hardened runtime (#505), que é o que a
-notarização exige; nada do que foi feito se perde.
+While there is no account, A keeps applying, now with hardened runtime (#505), which is what
+notarization requires; nothing that was done is lost.
 
-## Pedido de ADR
+## ADR request
 
-Para o Téo (segurança): ADR "Assinatura com Developer ID, notarização e conferência da assinatura na
-atualização do app de Mac", com a opção B, os segredos do item 2 (onde ficam, quem tem acesso,
-como revogar) e a conferência do Team ID no `atualiza.ts`. Ele só entra em vigor depois do sim do
-Enrick à conta da Apple.
+For Téo (security): ADR "Developer ID signing, notarization and signature check on the
+Mac app update", with option B, the secrets from item 2 (where they live, who has access,
+how to revoke) and the Team ID check in `atualiza.ts`. It only takes effect after Enrick's yes to
+the Apple account.

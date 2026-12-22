@@ -6,6 +6,7 @@ import {
   PROVEDORES_VOZ,
   provedorVozDoEndereco,
 } from '@broto/tipos'
+import { Falha } from './falha'
 
 export interface MotorDeVoz {
   url: string
@@ -59,7 +60,7 @@ export async function transcreve(
     body: form,
     signal: AbortSignal.timeout(o.prazoMs ?? 90_000),
   })
-  if (!r.ok) throw new Error(`o motor de voz respondeu ${r.status}`)
+  if (!r.ok) throw new Falha('the voice engine answered {status}', { status: r.status })
   const j = (await r.json().catch(() => ({}))) as { text?: string }
   const t = (j.text ?? '').replace(/\s+/g, ' ').trim()
   return t || null
@@ -70,7 +71,7 @@ export type MotorEscolhido =
   | { tipo: 'local'; modelo: ModeloVozLocal; descricao: string }
 
 const nomeDoProvedor = (url: string) =>
-  PROVEDORES_VOZ.find((p) => p.id === provedorVozDoEndereco(url))?.nome ?? 'Serviço compatível'
+  PROVEDORES_VOZ.find((p) => p.id === provedorVozDoEndereco(url))?.nome ?? 'Compatible service'
 
 export function escolheMotorDeVoz(o: {
   motor: MotorVoz | null | undefined
@@ -85,12 +86,11 @@ export function escolheMotorDeVoz(o: {
   }
   if (m.tipo === 'local') {
     const nome = MODELOS_VOZ_LOCAIS.find((x) => x.id === m.modelo)?.nome
-    return nome ? { tipo: 'local', modelo: m.modelo, descricao: `${nome}, neste servidor` } : null
+    return nome ? { tipo: 'local', modelo: m.modelo, descricao: `${nome}, on this server` } : null
   }
   if (m.tipo === 'conta') {
     const conta = o.contas.find((c) => c.id === m.contaId)
-    if (!conta || conta.removidaEm || conta.estado === 'desativada' || conta.provedor !== 'openai')
-      return null
+    if (!conta || conta.removidaEm || conta.estado === 'disabled' || conta.provedor !== 'openai') return null
     const url = (conta.enderecoBase || 'https://api.openai.com/v1').replace(/\/+$/, '')
     const chave = o.chaveDaConta(conta.id)
     if (!chave || !provedorVozDoEndereco(url)) return null
@@ -100,5 +100,5 @@ export function escolheMotorDeVoz(o: {
   const url = (m.provedor === 'outro' ? m.url : prov?.url)?.trim().replace(/\/+$/, '')
   const chave = o.chave('VOZ_API_KEY')?.trim() ?? ''
   if (!url || (!chave && m.provedor !== 'outro')) return null
-  return { tipo: 'api', url, chave, modelo: m.modelo, descricao: `${prov?.nome ?? 'Serviço'}, ${m.modelo}` }
+  return { tipo: 'api', url, chave, modelo: m.modelo, descricao: `${prov?.nome ?? 'Service'}, ${m.modelo}` }
 }

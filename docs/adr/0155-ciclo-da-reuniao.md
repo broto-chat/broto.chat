@@ -1,39 +1,39 @@
-# 0155. O ciclo da reunião: a chamada pelo app que usa o microfone, perguntar uma vez, e parar quando ela acaba
+# 0155. The meeting cycle: the call by the app that uses the microphone, ask once, and stop when it ends
 
-Data: 17/12/2026 · Estado: aceito
+Date: 2026-12-17 · Status: accepted
 
-## Contexto
+## Context
 
-O notch convidava para gravar quando *o microfone* ficava em uso por 20 s, sem saber qual app o usava. O resultado:
+The notch invited the person to record when *the microphone* was in use for 20 s, without knowing which app used it. The result:
 
-- ditado, Siri e gravadores de tela viravam "parece uma chamada";
-- dispensar silenciava todos os convites por 30 min;
-- não havia como dizer "nunca por este app";
-- a gravação só parava pela pessoa: uma chamada que acabou continuava gravando o silêncio;
-- o lembrete da agenda chegava só 1 min antes, e um evento remarcado não avisava de novo.
+- dictation, Siri and screen recorders became "looks like a call";
+- dismissing silenced all invitations for 30 min;
+- there was no way to say "never for this app";
+- recording only stopped by the person: a call that ended kept recording silence;
+- the calendar reminder arrived only 1 min before, and a rescheduled event did not warn again.
 
-## Decisão
+## Decision
 
-1. **O ajudante do notch diz quais apps usam o microfone.**
-   - No macOS 14 ou mais novo, ele lê os processos do CoreAudio com a entrada ligada e sobe até o `.app` mais de fora (o ajudante do Chrome conta como Chrome).
-   - O próprio broto não entra na lista.
-   - Enquanto o microfone está ligado, confere a lista a cada 2 s.
-   - O protocolo do notch ganha `apps` em `microfone` (opcional; sem ela, vale o comportamento antigo).
-2. **Convite:**
-   - depois de 15 s com um app de chamada no microfone;
-   - o título traz o nome do app ("Parece uma chamada no zoom.us"), ou o do evento da agenda que começa até 15 min antes ou depois ("Você está em Daily?");
-   - por app, no máximo uma vez a cada 10 min;
-   - ditado, assistentes, gravadores de tela e editores de áudio nunca contam (`NAO_SAO_CHAMADA`).
-3. **"Não perguntar para este app"** no convite, pela saída nova `ignorar`. A lista fica na configuração do app, e Este computador mostra cada app com "Voltar a perguntar".
-4. **Parar quando a chamada acaba:**
-   - gravando, os apps de chamada no microfone são os da reunião;
-   - se todos soltam o microfone e não voltam em 5 s (uma troca de fone dura menos que isso), o notch pergunta "A reunião acabou?", com "Continuar gravando" e "Terminar";
-   - sem resposta, para sozinho em 30 s;
-   - "Continuar gravando" não pergunta de novo naquela gravação;
-   - sem o notch ou num macOS sem a lista de apps, nada para sozinho.
-5. **O lembrete da agenda chega 5 min antes**, e a chave do "dispensado" é o evento com a hora: um evento remarcado avisa de novo.
+1. **The notch helper says which apps use the microphone.**
+   - On macOS 14 or newer, it reads the CoreAudio processes with input on and climbs to the outermost `.app` (the Chrome helper counts as Chrome).
+   - broto itself is not in the list.
+   - While the microphone is on, it checks the list every 2 s.
+   - The notch protocol gains `apps` in `microfone` (optional; without it, the old behavior applies).
+2. **Invitation:**
+   - after 15 s with a call app on the microphone;
+   - the title carries the app name ("Looks like a call on zoom.us"), or that of the calendar event that starts up to 15 min before or after ("Are you in Daily?");
+   - per app, at most once every 10 min;
+   - dictation, assistants, screen recorders and audio editors never count (`NAO_SAO_CHAMADA`).
+3. **"Don't ask for this app"** on the invitation, through the new output `ignorar`. The list stays in the app configuration, and This computer shows each app with "Ask again".
+4. **Stop when the call ends:**
+   - while recording, the call apps on the microphone are the meeting's;
+   - if all release the microphone and do not come back within 5 s (a headset swap takes less than that), the notch asks "Did the meeting end?", with "Keep recording" and "Finish";
+   - with no answer, it stops by itself in 30 s;
+   - "Keep recording" does not ask again in that recording;
+   - without the notch or on a macOS without the app list, nothing stops by itself.
+5. **The calendar reminder arrives 5 min before**, and the "dismissed" key is the event with its time: a rescheduled event warns again.
 
-## Consequências
+## Consequences
 
-- A pergunta "A reunião acabou?" só existe com o notch ligado. Sem ele, a gravação para pela pessoa, como antes.
-- O protocolo do notch continua na versão 1: os campos novos são opcionais e o motivo `fim` é novo. Um app antigo com um ajudante novo ignora a lista.
+- The question "Did the meeting end?" only exists with the notch on. Without it, recording stops by the person, as before.
+- The notch protocol stays at version 1: the new fields are optional and the reason `fim` is new. An old app with a new helper ignores the list.

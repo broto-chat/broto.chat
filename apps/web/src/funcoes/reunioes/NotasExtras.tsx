@@ -9,6 +9,7 @@ import {
 import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
+import { useT } from '../../comum/i18n'
 import { useCarrega } from '../../ganchos/carga'
 import { avisa } from '../../primitivas/Avisos'
 import { Botao, Caixinha } from '../../primitivas/base'
@@ -27,11 +28,16 @@ export function AcaoNaLinha({
   aoMudar: (a: AcaoDeReuniao) => void
   parte: 'caixa' | 'depois'
 }) {
+  const { t } = useT()
   if (parte === 'depois') return <VirarTarefa ws={ws} a={a} aoMudar={aoMudar} />
   return (
     <Caixinha
       marcada={a.feita}
-      rotulo={a.feita ? `Desmarcar: ${a.texto}` : `Marcar feito: ${a.texto}`}
+      rotulo={
+        a.feita
+          ? t('meetings.actions.uncheck', { text: a.texto })
+          : t('meetings.actions.check', { text: a.texto })
+      }
       muda={(feita) =>
         api.marcaAcaoReuniao(ws, a.id, feita).then(
           () => aoMudar({ ...a, feita }),
@@ -51,10 +57,11 @@ function VirarTarefa({
   a: AcaoDeReuniao
   aoMudar: (a: AcaoDeReuniao) => void
 }) {
+  const { t } = useT()
   const [virando, setVirando] = useState(false)
   return a.tarefaId ? (
     <button type="button" className="link-botao virar-tarefa" onClick={() => vai(`/w/${ws}/trabalho`)}>
-      Ver a tarefa
+      {t('meetings.actions.seeTask')}
     </button>
   ) : (
     <button
@@ -64,9 +71,9 @@ function VirarTarefa({
       onClick={() => {
         setVirando(true)
         api.acaoViraTarefa(ws, a.id).then(
-          (t) => {
-            aoMudar({ ...a, tarefaId: t.id })
-            avisa(`Virou a tarefa #${t.numero}: os agentes já veem no quadro.`)
+          (tarefa) => {
+            aoMudar({ ...a, tarefaId: tarefa.id })
+            avisa(t('meetings.actions.madeTask', { n: tarefa.numero }))
           },
           (x) => {
             setVirando(false)
@@ -75,7 +82,7 @@ function VirarTarefa({
         )
       }}
     >
-      Virar tarefa
+      {t('meetings.actions.makeTask')}
     </button>
   )
 }
@@ -91,12 +98,17 @@ function LinhaDaAcao({
   aoMudar: (a: AcaoDeReuniao) => void
   daReuniao?: string
 }) {
+  const { t } = useT()
   return (
     <li className={a.feita ? 'feita' : ''}>
       <div className="acao-linha">
         <Caixinha
           marcada={a.feita}
-          rotulo={a.feita ? `Desmarcar: ${a.texto}` : `Marcar feito: ${a.texto}`}
+          rotulo={
+            a.feita
+              ? t('meetings.actions.uncheck', { text: a.texto })
+              : t('meetings.actions.check', { text: a.texto })
+          }
           muda={(feita) =>
             api.marcaAcaoReuniao(ws, a.id, feita).then(
               () => aoMudar({ ...a, feita }),
@@ -117,13 +129,14 @@ function LinhaDaAcao({
 }
 
 export function AcoesAbertas({ ws }: { ws: string }) {
+  const { t } = useT()
   const [acoes, setAcoes] = useState<(AcaoDeReuniao & { titulo: string })[] | null>(null)
   useCarrega(() => api.acoesReunioes(ws).then(setAcoes, () => setAcoes(null)), [ws])
   const abertas = (acoes ?? []).filter((a) => !a.feita)
   if (!abertas.length) return null
   return (
-    <section className="acoes-reuniao acoes-abertas" aria-label="Próximos passos em aberto">
-      <h2>Em aberto das reuniões</h2>
+    <section className="acoes-reuniao acoes-abertas" aria-label={t('meetings.actions.openLabel')}>
+      <h2>{t('meetings.actions.openTitle')}</h2>
       <ul>
         {abertas.slice(0, 8).map((a) => (
           <LinhaDaAcao
@@ -141,15 +154,15 @@ export function AcoesAbertas({ ws }: { ws: string }) {
 
 const PEDIDOS = [
   {
-    rotulo: 'Encurtar',
-    pedido:
-      'Deixe as notas mais curtas, sem perder nenhuma decisão, responsável, prazo nem pergunta em aberto.',
+    rotulo: 'meetings.change.shorter',
+    pedido: 'Make the notes shorter, without losing any decision, owner, deadline or open question.',
   },
   {
-    rotulo: 'Mais detalhes',
-    pedido: 'Deixe as notas mais completas, com o contexto que a transcrição dá, sem inventar.',
+    rotulo: 'meetings.change.longer',
+    pedido:
+      'Make the notes more complete, with the context the transcript gives, without making anything up.',
   },
-]
+] as const
 
 export function MudarNotas({
   ws,
@@ -160,6 +173,7 @@ export function MudarNotas({
   r: Reuniao
   aoAplicar: (texto: string) => void
 }) {
+  const { t } = useT()
   const [pedindo, setPedindo] = useState<string | null>(null)
   const [livre, setLivre] = useState('')
   const [proposta, setProposta] = useState<string | null>(null)
@@ -179,7 +193,7 @@ export function MudarNotas({
     <div className="mudar-notas">
       {PEDIDOS.map((p) => (
         <Botao key={p.rotulo} pequeno disabled={Boolean(pedindo)} onClick={() => pede(p.pedido)}>
-          {p.rotulo}
+          {t(p.rotulo)}
         </Botao>
       ))}
       <form
@@ -191,26 +205,26 @@ export function MudarNotas({
         <input
           value={livre}
           onChange={(e) => setLivre(e.target.value)}
-          placeholder="Ou peça outra mudança"
-          aria-label="Pedir outra mudança nas notas"
+          placeholder={t('meetings.change.placeholder')}
+          aria-label={t('meetings.change.label')}
           maxLength={500}
         />
       </form>
       {pedindo && (
         <span className="discreto pequeno" role="status">
-          <span className="girando pequeno" aria-hidden="true" /> Preparando a proposta…
+          <span className="girando pequeno" aria-hidden="true" /> {t('meetings.change.preparing')}
         </span>
       )}
       {proposta !== null && (
         <Modal
-          titulo="A mudança proposta"
-          texto="Em vermelho o que sai, em verde o que entra. Nada muda antes de aplicar."
+          titulo={t('meetings.change.proposed.title')}
+          texto={t('meetings.change.proposed.text')}
           largura="largo"
           fecha={() => setProposta(null)}
           rodape={
             <>
               <Botao tipo="fantasma" onClick={() => setProposta(null)}>
-                Descartar
+                {t('meetings.change.discard')}
               </Botao>
               <Botao
                 tipo="principal"
@@ -220,7 +234,7 @@ export function MudarNotas({
                   setLivre('')
                 }}
               >
-                Aplicar
+                {t('meetings.change.apply')}
               </Botao>
             </>
           }
@@ -251,6 +265,7 @@ export function CorrigirNome({
   fecha: () => void
   aoCorrigir: (d: { reuniao: Reuniao; trechos: TrechoReuniao[]; trocas: number }) => void
 }) {
+  const { t, plural } = useT()
   const [de, setDe] = useState('')
   const [para, setPara] = useState('')
   const [indo, setIndo] = useState(false)
@@ -262,8 +277,11 @@ export function CorrigirNome({
         aoCorrigir(d)
         avisa(
           d.trocas
-            ? `Trocado em ${d.trocas} ${d.trocas === 1 ? 'fala' : 'falas'}. Nas próximas, o motor já escreve "${para.trim()}".`
-            : `"${de.trim()}" não apareceu nas falas; nas próximas, o motor já escreve "${para.trim()}".`,
+            ? t('meetings.fixName.replaced', {
+                lines: plural('meetings.fixName.lines', d.trocas),
+                name: para.trim(),
+              })
+            : t('meetings.fixName.notFound', { from: de.trim(), name: para.trim() }),
         )
         fecha()
       },
@@ -275,12 +293,12 @@ export function CorrigirNome({
   }
   return (
     <Modal
-      titulo="Corrigir um nome"
-      texto="Troca na transcrição e nas notas, e o nome certo entra no dicionário: nas próximas reuniões, o motor de voz já escreve assim."
+      titulo={t('meetings.fixName.title')}
+      texto={t('meetings.fixName.text')}
       fecha={fecha}
       rodape={
         <Botao tipo="principal" disabled={!de.trim() || !para.trim() || indo} onClick={corrige}>
-          {indo ? 'Trocando…' : 'Trocar'}
+          {indo ? t('meetings.fixName.replacing') : t('meetings.fixName.replace')}
         </Botao>
       }
     >
@@ -292,12 +310,22 @@ export function CorrigirNome({
         }}
       >
         <label>
-          Como saiu
-          <input value={de} onChange={(e) => setDe(e.target.value)} maxLength={80} placeholder="Lodi" />
+          {t('meetings.fixName.from')}
+          <input
+            value={de}
+            onChange={(e) => setDe(e.target.value)}
+            maxLength={80}
+            placeholder={t('meetings.fixName.fromExample')}
+          />
         </label>
         <label>
-          O certo
-          <input value={para} onChange={(e) => setPara(e.target.value)} maxLength={80} placeholder="Rodi" />
+          {t('meetings.fixName.to')}
+          <input
+            value={para}
+            onChange={(e) => setPara(e.target.value)}
+            maxLength={80}
+            placeholder={t('meetings.fixName.toExample')}
+          />
         </label>
       </form>
     </Modal>
@@ -313,11 +341,12 @@ export function VersoesDasNotas({
   r: Reuniao
   aoUsar: (v: ResumoDeReuniao) => void
 }) {
+  const { t } = useT()
   const outras = resumos.filter((v) => v.texto !== r.resumo)
   if (!outras.length) return null
   return (
     <p className="versoes-notas discreto pequeno">
-      Outras versões:{' '}
+      {t('meetings.versions.other')}{' '}
       {outras.map((v, i) => (
         <span key={v.id}>
           {i > 0 && ' · '}
@@ -331,6 +360,7 @@ export function VersoesDasNotas({
 }
 
 export function AntesDaReuniao({ ws, eventoId }: { ws: string; eventoId: string }) {
+  const { t, plural } = useT()
   const [aberto, setAberto] = useState(false)
   const [r, setR] = useState<ResumoAntes | null | undefined>(undefined)
   const abre = () => {
@@ -340,15 +370,15 @@ export function AntesDaReuniao({ ws, eventoId }: { ws: string; eventoId: string 
   return (
     <div className="antes-reuniao">
       <button type="button" className="link-botao" onClick={abre} aria-expanded={aberto}>
-        <Icone nome="estrela" tamanho={13} /> Antes da reunião
+        <Icone nome="estrela" tamanho={13} /> {t('meetings.before.title')}
       </button>
       {aberto &&
         (r === undefined ? (
           <p className="discreto pequeno" role="status">
-            <span className="girando pequeno" aria-hidden="true" /> Lendo as reuniões anteriores…
+            <span className="girando pequeno" aria-hidden="true" /> {t('meetings.before.reading')}
           </p>
         ) : r === null ? (
-          <p className="discreto pequeno">Nenhuma reunião anterior com estas pessoas ou com este nome.</p>
+          <p className="discreto pequeno">{t('meetings.before.none')}</p>
         ) : (
           <div className="antes-reuniao-texto">
             <p>{r.abertura}</p>
@@ -360,8 +390,7 @@ export function AntesDaReuniao({ ws, eventoId }: { ws: string; eventoId: string 
               </ul>
             )}
             <p className="discreto pequeno">
-              De {r.de.length === 1 ? 'uma reunião anterior' : `${r.de.length} reuniões anteriores`}. Ao
-              gravar, isto entra no começo das suas notas.
+              {t('meetings.before.from', { meetings: plural('meetings.before.count', r.de.length) })}
             </p>
           </div>
         ))}

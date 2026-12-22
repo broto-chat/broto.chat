@@ -1,41 +1,43 @@
-# 0170. Temporários dos testes: uma pasta por rodada, apagada no fim
+# 0170. Test temporaries: one folder per run, deleted at the end
 
-- Status: aceito
-- Data: 2026-12-17
-- Relacionados: 0087 (contrato do projeto), 0159 (forma do código para agentes)
+- Status: accepted
+- Date: 2026-12-17
+- Related: 0087 (project contract), 0159 (code shape for agents)
 
-## Contexto
+## Context
 
-Cada `bun test` deixava perto de cem pastas no temporário do sistema (`os.tmpdir()`): uns 130
-arquivos de teste criavam a pasta com `mkdtempSync`, e parte deles não apagava, ou apagava só a
-primeira de várias. O explorador e a pilotagem apagavam o perfil do Chrome logo depois do `kill`,
-com o Chrome ainda escrevendo, e o perfil voltava. Com várias sessões rodando a suíte o dia todo, o
-temporário chegou a 4,9 GB e os portões caíram com o disco cheio.
+Each `bun test` left close to a hundred folders in the system temp directory (`os.tmpdir()`): about
+130 test files created the folder with `mkdtempSync`, and some of them did not delete it, or deleted
+only the first of several. The explorer and the piloting deleted the Chrome profile right after the
+`kill`, with Chrome still writing, and the profile came back. With several sessions running the suite
+all day, the temp directory reached 4.9 GB and the gates fell over with a full disk.
 
-## Decisão
+## Decision
 
-1. **Uma pasta por rodada.** O `bunfig.toml` da raiz carrega `scripts/preload-testes.ts` antes dos
-   testes. Ele cria `broto-testes-<pid>-*` no temporário, aponta `TMPDIR`, `TMP` e `TEMP` do
-   processo para ela e a apaga no `afterAll` global. Tudo que o teste ou o código de produto cria com
-   `tmpdir()` dentro do processo, e os filhos que herdam o ambiente, cai ali. Uma rodada morta no
-   meio (processo que não existe mais) é apagada pela rodada seguinte; a de outra sessão viva fica.
-2. **Um jeito de criar pasta em teste:** `pastaTemporaria('prefixo-')`, de `@broto/tipos/temporaria`
-   (nos scripts e no CLI, pelo caminho relativo do mesmo arquivo). Os 133 arquivos de teste que usavam
-   `mkdtempSync` passaram a usá-la.
-3. **Regra `temporaria-de-teste`** no `broto.json`: `mkdtemp(` em `*.test.ts` e `*.test.tsx` falha,
-   com exemplos. Entrou sem casos na catraca.
-4. **O Chrome do explorador e da pilotagem** é encerrado e esperado antes de o perfil ser apagado, e
-   o perfil some também quando o Chrome não chega a abrir. `fecha()` passou a ser assíncrono.
-5. **Teste não lê o disco da máquina.** A trava de disco do servidor (ADR 0148) só mede o espaço pela
-   dependência `disco` de `criaApp`, e só o `main.ts` passa a leitura de verdade. Sem ela, nada trava
-   por disco. Antes, com menos de 2 GB livres no Mac, uns 200 testes do servidor recebiam 507. O teste
-   da trava injeta disco cheio e disco livre, e confere que sem a leitura o servidor não trava.
+1. **One folder per run.** The root `bunfig.toml` loads `scripts/preload-testes.ts` before the tests.
+   It creates `broto-testes-<pid>-*` in the temp directory, points the process's `TMPDIR`, `TMP` and
+   `TEMP` at it and deletes it in the global `afterAll`. Everything that the test or the product code
+   creates with `tmpdir()` inside the process, and the children that inherit the environment, lands
+   there. A run that died midway (a process that no longer exists) is deleted by the next run; one
+   from another live session stays.
+2. **One way to create a folder in tests:** `pastaTemporaria('prefixo-')`, from
+   `@broto/tipos/temporaria` (in scripts and in the CLI, through the relative path of the same file).
+   The 133 test files that used `mkdtempSync` now use it.
+3. **Rule `temporaria-de-teste`** in `broto.json`: `mkdtemp(` in `*.test.ts` and `*.test.tsx` fails,
+   with examples. It entered with no cases in the ratchet.
+4. **The explorer's and the piloting's Chrome** is terminated and awaited before the profile is
+   deleted, and the profile also goes away when Chrome never gets to open. `fecha()` became
+   asynchronous.
+5. **Tests do not read the machine's disk.** The server's disk lock (ADR 0148) only measures space
+   through the `disco` dependency of `criaApp`, and only `main.ts` passes the real reading. Without
+   it, nothing locks on disk. Before, with less than 2 GB free on the Mac, about 200 server tests got
+   507. The lock's test injects a full disk and a free disk, and checks that without the reading the
+   server does not lock.
 
-## Consequências
+## Consequences
 
-- Rodar um arquivo de teste de dentro de um pacote (`cd apps/server && bun test`) não lê o
-  `bunfig.toml` da raiz e não tem a pasta da rodada. Os portões e o CI rodam da raiz.
-- `Bun.spawn` sem `env` não vê o `TMPDIR` trocado em tempo de execução; quem precisa que o filho use a
-  pasta da rodada passa o ambiente explicitamente.
-- O disco ocupado durante uma rodada continua o mesmo; o que deixou de existir é o acúmulo entre
-  rodadas.
+- Running a test file from inside a package (`cd apps/server && bun test`) does not read the root
+  `bunfig.toml` and has no run folder. The gates and CI run from the root.
+- `Bun.spawn` without `env` does not see a `TMPDIR` changed at runtime; whoever needs the child to use
+  the run folder passes the environment explicitly.
+- The disk used during a run stays the same; what no longer exists is the accumulation between runs.

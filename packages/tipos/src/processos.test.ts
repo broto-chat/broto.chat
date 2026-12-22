@@ -54,7 +54,7 @@ describe('GerenteDeProcessos', () => {
     const x = g.lista('a1', pasta).find((y) => y.id === p.id)
     expect(x?.codigo).toBe(3)
     expect(g.lista('a2', pasta).some((y) => y.id === p.id)).toBe(false)
-    expect(() => g.ve('a2', pasta, p.id)).toThrow('não existe')
+    expect(() => g.ve('a2', pasta, p.id)).toThrow('does not exist')
   })
 
   test('depois de reiniciar o programa, quem morreu sem avisar vira perdido', async () => {
@@ -69,7 +69,7 @@ describe('GerenteDeProcessos', () => {
   test('no máximo 6 rodando por agente', async () => {
     const ids = []
     for (let i = 0; i < 6; i++) ids.push(g.inicia({ agente: 'a4', pasta, comando: 'sleep 30' }).id)
-    expect(() => g.inicia({ agente: 'a4', pasta, comando: 'sleep 30' })).toThrow('já há 6')
+    expect(() => g.inicia({ agente: 'a4', pasta, comando: 'sleep 30' })).toThrow('already 6')
     for (const id of ids) await g.para('a4', pasta, id)
   })
 })

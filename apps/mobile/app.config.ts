@@ -13,7 +13,7 @@ const config: ExpoConfig = {
     bundleIdentifier: 'chat.broto.app',
     supportsTablet: true,
     infoPlist: {
-      NSCameraUsageDescription: 'A câmera lê o QR de Ajustes para entrar no seu broto.',
+      NSCameraUsageDescription: 'The camera reads the QR code in Settings to sign in to your broto.',
     },
   },
   android: {
@@ -29,7 +29,10 @@ const config: ExpoConfig = {
   plugins: [
     'expo-router',
     'expo-secure-store',
-    ['expo-camera', { cameraPermission: 'A câmera lê o QR de Ajustes para entrar no seu broto.' }],
+    [
+      'expo-camera',
+      { cameraPermission: 'The camera reads the QR code in Settings to sign in to your broto.' },
+    ],
     [
       'expo-splash-screen',
       { image: './assets/abertura.png', imageWidth: 160, backgroundColor: escuro.moldura },

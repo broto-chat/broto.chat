@@ -111,7 +111,7 @@ describe('esqueci a senha, para quem só entrava por SSO (#710)', () => {
   test('conta do SSO (senha aleatória) cria senha pelo link e entra', async () => {
     // como o SSO criava a conta antes do #688: senha que ninguém sabe
     banco.criaPessoa('sso@empresa.test', 'Sol', await hashSenha(crypto.randomUUID()))
-    const r = await pede('/api/conta/esqueci', { email: ' SSO@empresa.test ' })
+    const r = await pede('/api/account/forgot', { email: ' SSO@empresa.test ' })
     expect(r.status).toBe(202)
     expect(r.dados.email).toBe(true)
     expect(enviados).toHaveLength(1)
@@ -121,24 +121,24 @@ describe('esqueci a senha, para quem só entrava por SSO (#710)', () => {
     const token = tokenDo(enviados[0])
     expect(token.length).toBeGreaterThanOrEqual(43)
 
-    expect((await pede('/api/conta/redefinir', { token, senha: 'curta' })).status).toBe(400)
-    const ok = await pede('/api/conta/redefinir', { token, senha: 'senha-nova-boa' })
+    expect((await pede('/api/account/reset', { token, senha: 'curta' })).status).toBe(400)
+    const ok = await pede('/api/account/reset', { token, senha: 'senha-nova-boa' })
     expect(ok.status).toBe(200)
     // não abre sessão: a pessoa entra pelo caminho normal (com 2FA, se tiver)
     expect(ok.cookie).toBe('')
-    const entrou = await pede('/api/conta/entrar', { email: 'sso@empresa.test', senha: 'senha-nova-boa' })
+    const entrou = await pede('/api/account/sign-in', { email: 'sso@empresa.test', senha: 'senha-nova-boa' })
     expect(entrou.status).toBe(200)
 
     // uso único
-    const deNovo = await pede('/api/conta/redefinir', { token, senha: 'outra-senha-boa' })
+    const deNovo = await pede('/api/account/reset', { token, senha: 'outra-senha-boa' })
     expect(deNovo.status).toBe(400)
-    expect(deNovo.dados.erro).toContain('venceu ou já foi usado')
+    expect(deNovo.dados.erro).toContain('expired or was already used')
   }, 30_000)
 
   test('e-mail sem conta recebe a mesma resposta e nenhum e-mail', async () => {
     const antes = enviados.length
-    const com = await pede('/api/conta/esqueci', { email: 'sso@empresa.test' }, '', '10.0.0.2')
-    const sem = await pede('/api/conta/esqueci', { email: 'ninguem@empresa.test' }, '', '10.0.0.2')
+    const com = await pede('/api/account/forgot', { email: 'sso@empresa.test' }, '', '10.0.0.2')
+    const sem = await pede('/api/account/forgot', { email: 'ninguem@empresa.test' }, '', '10.0.0.2')
     expect(sem.status).toBe(com.status)
     expect(sem.dados).toEqual(com.dados)
     expect(enviados.length).toBe(antes + 1)
@@ -146,22 +146,26 @@ describe('esqueci a senha, para quem só entrava por SSO (#710)', () => {
 
   test('senha nova fecha as sessões abertas e o link velho morre na troca normal', async () => {
     banco.criaPessoa('caio@empresa.test', 'Caio', await hashSenha('senha-antiga-1'))
-    const dentro = await pede('/api/conta/entrar', { email: 'caio@empresa.test', senha: 'senha-antiga-1' })
+    const dentro = await pede('/api/account/sign-in', { email: 'caio@empresa.test', senha: 'senha-antiga-1' })
     const cookie = dentro.cookie.split(';')[0] ?? ''
-    await pede('/api/conta/esqueci', { email: 'caio@empresa.test' }, '', '10.0.0.3')
+    await pede('/api/account/forgot', { email: 'caio@empresa.test' }, '', '10.0.0.3')
     const token = tokenDo(enviados.at(-1))
-    expect((await pede('/api/conta/redefinir', { token, senha: 'senha-nova-2' })).status).toBe(200)
-    const sessao = await app.app.request('/api/conta/sessoes', { headers: { cookie } })
+    expect((await pede('/api/account/reset', { token, senha: 'senha-nova-2' })).status).toBe(200)
+    const sessao = await app.app.request('/api/account/sessions', { headers: { cookie } })
     expect(sessao.status).toBe(401)
 
     // pediu o link e depois trocou a senha estando dentro: o link deixa de valer
-    const deNovo = await pede('/api/conta/entrar', { email: 'caio@empresa.test', senha: 'senha-nova-2' })
+    const deNovo = await pede('/api/account/sign-in', { email: 'caio@empresa.test', senha: 'senha-nova-2' })
     const cookie2 = deNovo.cookie.split(';')[0] ?? ''
-    await pede('/api/conta/esqueci', { email: 'caio@empresa.test' }, '', '10.0.0.3')
+    await pede('/api/account/forgot', { email: 'caio@empresa.test' }, '', '10.0.0.3')
     const outro = tokenDo(enviados.at(-1))
-    const troca = await pede('/api/conta/senha', { atual: 'senha-nova-2', nova: 'senha-nova-3' }, cookie2)
+    const troca = await pede(
+      '/api/account/password',
+      { atual: 'senha-nova-2', nova: 'senha-nova-3' },
+      cookie2,
+    )
     expect(troca.status).toBe(200)
-    expect((await pede('/api/conta/redefinir', { token: outro, senha: 'senha-nova-4' })).status).toBe(400)
+    expect((await pede('/api/account/reset', { token: outro, senha: 'senha-nova-4' })).status).toBe(400)
   }, 30_000)
 
   test('limite: pedidos por e-mail e tokens errados por IP', async () => {
@@ -169,13 +173,13 @@ describe('esqueci a senha, para quem só entrava por SSO (#710)', () => {
     const ips = ['10.1.0.1', '10.1.0.2', '10.1.0.3', '10.1.0.4']
     const r = []
     for (const ip of ips)
-      r.push((await pede('/api/conta/esqueci', { email: 'dani@empresa.test' }, '', ip)).status)
+      r.push((await pede('/api/account/forgot', { email: 'dani@empresa.test' }, '', ip)).status)
     expect(r).toEqual([202, 202, 202, 429])
 
     let ultimo = 0
     for (let i = 0; i <= cfg.LIMITE_TENTATIVAS; i++)
       ultimo = (
-        await pede('/api/conta/redefinir', { token: `chute-${i}`, senha: 'senha-boa-9' }, '', '10.2.0.1')
+        await pede('/api/account/reset', { token: `chute-${i}`, senha: 'senha-boa-9' }, '', '10.2.0.1')
       ).status
     expect(ultimo).toBe(429)
   })

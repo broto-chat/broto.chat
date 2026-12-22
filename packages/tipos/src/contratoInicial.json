@@ -1,0 +1,97 @@
+[
+  {
+    "linguagens": ["ts"],
+    "semTestes": true,
+    "regra": {
+      "id": "sem-any",
+      "padrao": "as any([^A-Za-z0-9_]|$)|: any([^A-Za-z0-9_]|$)",
+      "mensagem": "No any: describe the type, or use unknown and check it before use.",
+      "exemplos": {
+        "casa": ["const x = y as any", "function f(a: any) {}"],
+        "naoCasa": ["const x = y as unknown", "let x: anything"]
+      }
+    }
+  },
+  {
+    "linguagens": ["ts", "js", "py", "rb", "go"],
+    "semTestes": true,
+    "regra": {
+      "id": "checagem-desligada",
+      "padrao": "@ts-ignore|@ts-expect-error|@ts-nocheck|eslint-disable|biome-ignore|type:[[:space:]]*ignore|#[[:space:]]*noqa|pylint:[[:space:]]*disable|rubocop:disable|nolint",
+      "mensagem": "Turning off the typecheck or the lint hides the error for the next agent to copy. Fix the type or the code.",
+      "exemplos": {
+        "casa": [
+          "// @ts-ignore",
+          "// @ts-expect-error",
+          "/* eslint-disable no-console */",
+          "// biome-ignore lint/style: motivo",
+          "x = f()  # type: ignore",
+          "import os  # noqa",
+          "def f():  # pylint: disable=unused",
+          "def f # rubocop:disable Metrics",
+          "x := f() //nolint"
+        ],
+        "naoCasa": ["const x: number = 1", "tipo = 'ignore'"]
+      }
+    }
+  },
+  {
+    "linguagens": ["ts", "js"],
+    "semTestes": false,
+    "regra": {
+      "id": "timer-zero",
+      "padrao": "setTimeout\\([^;]*,[[:space:]]*0[[:space:]]*\\)",
+      "mensagem": "setTimeout with 0 hides an ordering problem and spreads. Fix the cause: the right state, an event or the waiters' queue.",
+      "exemplos": {
+        "casa": ["setTimeout(() => foca(), 0)", "setTimeout(fn,0)"],
+        "naoCasa": ["setTimeout(() => fecha(), 300)", "setTimeout(fn, 10)"]
+      }
+    }
+  },
+  {
+    "linguagens": ["ts", "js"],
+    "semTestes": true,
+    "fora": [":!scripts/*", ":!bin/*"],
+    "regra": {
+      "id": "console-solto",
+      "padrao": "console\\.log\\(",
+      "mensagem": "console.log in product code. Use the project log, with a level, or remove it.",
+      "exemplos": {
+        "casa": ["console.log('chegou', x)"],
+        "naoCasa": ["console.error('falhou')", "log.info('chegou')"]
+      }
+    }
+  },
+  {
+    "linguagens": ["ts", "js", "py", "rb", "go", "chaves"],
+    "semTestes": false,
+    "regra": {
+      "id": "todo-sem-dono",
+      "padrao": "(TODO|FIXME|XXX)([^A-Za-z]|$)",
+      "mensagem": "A TODO in code has no owner and gets stale. Open an issue and remove the comment, or fix it now.",
+      "exemplos": {
+        "casa": ["// TODO: tirar isso", "# FIXME", "// XXX"],
+        "naoCasa": ["const TODOS = []", "todo = 1"]
+      }
+    }
+  },
+  {
+    "linguagens": ["ts", "js"],
+    "semTestes": true,
+    "regra": {
+      "id": "sem-comentario",
+      "padrao": "^[[:space:]]*(//|/\\*)|[[:space:]]//[[:space:]]|\\{/\\*",
+      "mensagem": "No comments in code: they age and become an excuse for patches. What the name does not say goes into a better name; the decision, into the docs; what must not break, into a test or a rule in broto.json.",
+      "exemplos": {
+        "casa": [
+          "// line comment",
+          "  /** JSDoc */",
+          "/* block */",
+          "const x = 1 // at the end",
+          "{/* in JSX */}"
+        ],
+        "naoCasa": ["const url = 'https://exemplo.com'", "const metade = total / 2", "const caminho = 'a//b'"]
+      }
+    }
+  }
+]

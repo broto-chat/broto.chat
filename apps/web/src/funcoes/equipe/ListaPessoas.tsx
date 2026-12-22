@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { api, type Membro, type UsoEquipe } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
 import { useEstado } from '../../cliente/store'
+import { useT } from '../../comum/i18n'
 import { juntaNomes } from '../../comum/time'
 import { useCarrega } from '../../ganchos/carga'
 import { avisa, avisaErro } from '../../primitivas/Avisos'
@@ -15,6 +16,7 @@ import { Menu } from '../../primitivas/Menu'
 import { Modal } from '../../primitivas/Modal'
 
 export function NovoSetor({ agentes: iniciais = [], fecha }: { agentes?: Agente[]; fecha: () => void }) {
+  const { t } = useT()
   const painel = useEstado((e) => e.painel)
   const ws = useEstado((e) => e.ws) as string
   const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
@@ -26,7 +28,7 @@ export function NovoSetor({ agentes: iniciais = [], fecha }: { agentes?: Agente[
   if (!painel) return null
   const cria = async () => {
     if (!nome.trim()) {
-      setErro('Dê um nome ao setor.')
+      setErro(t('team.newDept.nameRequired'))
       return
     }
     try {
@@ -38,8 +40,11 @@ export function NovoSetor({ agentes: iniciais = [], fecha }: { agentes?: Agente[
       })
       avisa(
         sel.size
-          ? `Setor ${s.nome} criado com ${juntaNomes(painel.agentes.filter((a) => sel.has(a.id)).map((a) => a.nome))}.`
-          : `Setor ${s.nome} criado.`,
+          ? t('team.newDept.createdWith', {
+              name: s.nome,
+              names: juntaNomes(painel.agentes.filter((a) => sel.has(a.id)).map((a) => a.nome)),
+            })
+          : t('team.newDept.created', { name: s.nome }),
         { desfazer: () => api.apagaSetor(ws, s.id).then(() => {}) },
       )
       fecha()
@@ -49,18 +54,18 @@ export function NovoSetor({ agentes: iniciais = [], fecha }: { agentes?: Agente[
   }
   return (
     <Modal
-      titulo="Novo setor"
-      texto="Uma área do time (Vendas, Suporte…) com quem cuida dela e os agentes que trabalham ali."
+      titulo={t('team.newDept.title')}
+      texto={t('team.newDept.text')}
       fecha={fecha}
       rodape={
         <>
           {erro && <span className="erro-texto pequeno">{erro}</span>}
           <span className="espaco" />
           <button type="button" className="botao botao-fantasma" onClick={fecha}>
-            Cancelar
+            {t('team.common.cancel')}
           </button>
           <button type="button" className="botao botao-principal" onClick={cria}>
-            Criar setor
+            {t('team.newDept.create')}
           </button>
         </>
       }
@@ -73,31 +78,31 @@ export function NovoSetor({ agentes: iniciais = [], fecha }: { agentes?: Agente[
         }}
       >
         <label className="campo">
-          <span className="campo-rotulo">Nome</span>
+          <span className="campo-rotulo">{t('team.common.name')}</span>
           <input
             value={nome}
             maxLength={40}
-            placeholder="Ex.: Vendas"
+            placeholder={t('team.newDept.placeholder')}
             onChange={(e) => setNome(e.target.value)}
             required
           />
         </label>
         <div className="campo">
-          <span className="campo-rotulo">Cor</span>
+          <span className="campo-rotulo">{t('team.newDept.color')}</span>
           <EscolheCor cor={cor} muda={setCor} />
         </div>
         <div className="campo">
-          <span className="campo-rotulo">Quem cuida</span>
+          <span className="campo-rotulo">{t('team.newDept.owner')}</span>
           <Escolha
-            rotulo="Responsável pelo setor"
+            rotulo={t('team.newDept.ownerLabel')}
             valor={resp}
             muda={setResp}
             cheia
             opcoes={[
-              { valor: '', rotulo: 'Ninguém por enquanto' },
+              { valor: '', rotulo: t('team.newDept.nobody') },
               ...painel.membros.map((m) => ({
                 valor: m.id,
-                rotulo: m.id === eu ? `${m.nome} (você)` : m.nome,
+                rotulo: m.id === eu ? t('team.org.youSuffix', { name: m.nome }) : m.nome,
                 sub: NOME_CARGO[m.cargo],
                 marca: <AvatarPessoa nome={m.nome} tamanho={18} />,
               })),
@@ -106,7 +111,7 @@ export function NovoSetor({ agentes: iniciais = [], fecha }: { agentes?: Agente[
         </div>
         {painel.agentes.length > 0 && (
           <fieldset className="campo">
-            <legend className="campo-rotulo">Agentes</legend>
+            <legend className="campo-rotulo">{t('team.list.agents')}</legend>
             <div className="escolhe-agentes">
               {painel.agentes.map((a) => {
                 const atual = painel.setores.find((s) => s.id === a.setorId)
@@ -129,7 +134,9 @@ export function NovoSetor({ agentes: iniciais = [], fecha }: { agentes?: Agente[
                     <span className="escolhe-agente-nomes">
                       <strong>{a.nome}</strong>
                       <span className="discreto pequeno">
-                        {atual ? `hoje em ${atual.nome}` : a.funcao || 'sem setor'}
+                        {atual
+                          ? t('team.newDept.today', { name: atual.nome })
+                          : a.funcao || t('team.newDept.noDepartment')}
                       </span>
                     </span>
                   </label>
@@ -144,6 +151,7 @@ export function NovoSetor({ agentes: iniciais = [], fecha }: { agentes?: Agente[
 }
 
 export function ListaPessoas() {
+  const { t, plural } = useT()
   const painel = useEstado((e) => e.painel)
   const ws = useEstado((e) => e.ws) as string
   const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
@@ -161,11 +169,11 @@ export function ListaPessoas() {
     <>
       <div className="tabela-equipe tabela-pessoas">
         <div className="te-cabeca">
-          <span>Pessoa</span>
-          <span>Cargos</span>
-          <span className="te-so-largo">Lidera</span>
-          <span>Cuida de</span>
-          <span>Uso do mês</span>
+          <span>{t('team.people.col.person')}</span>
+          <span>{t('team.people.col.roles')}</span>
+          <span className="te-so-largo">{t('team.people.col.leads')}</span>
+          <span>{t('team.people.col.looksAfter')}</span>
+          <span>{t('team.people.col.usage')}</span>
           <span className="te-acoes" />
         </div>
         {painel.membros.map((m) => {
@@ -177,7 +185,7 @@ export function ListaPessoas() {
               <span className="te-agente">
                 <AvatarPessoa nome={m.nome} tamanho={30} voce={m.id === eu} />
                 <span className="te-nomes">
-                  <strong>{m.id === eu ? `${m.nome} (você)` : m.nome}</strong>
+                  <strong>{m.id === eu ? t('team.org.youSuffix', { name: m.nome }) : m.nome}</strong>
                   <span className="discreto pequeno">{m.email}</span>
                 </span>
               </span>
@@ -198,7 +206,7 @@ export function ListaPessoas() {
                     <span key={s.id} className="chip-setor">
                       <MarcaSetor setor={s} tamanho={8} /> {s.nome}
                       {s.substitutoId === m.id && s.responsavelId !== m.id && (
-                        <span className="discreto"> · substituto</span>
+                        <span className="discreto"> · {t('team.people.substitute')}</span>
                       )}
                     </span>
                   ))
@@ -230,16 +238,20 @@ export function ListaPessoas() {
               </span>
               <span className="te-acoes">
                 <Menu
-                  rotulo={`Opções de ${m.nome}`}
+                  rotulo={t('team.list.options', { name: m.nome })}
                   itens={[
                     ...(gerencia
-                      ? [{ rotulo: 'Mudar cargos', icone: 'escudo', faz: () => setEditando(m) }]
+                      ? [{ rotulo: t('team.people.changeRoles'), icone: 'escudo', faz: () => setEditando(m) }]
                       : []),
-                    { rotulo: 'Ver uso', icone: 'grafico', faz: () => vai(`/w/${ws}/equipe/governanca`) },
+                    {
+                      rotulo: t('team.people.seeUsage'),
+                      icone: 'grafico',
+                      faz: () => vai(`/w/${ws}/equipe/governanca`),
+                    },
                     ...(cuida.length
                       ? [
                           {
-                            rotulo: `Organograma de ${m.nome.split(' ')[0]}`,
+                            rotulo: t('team.people.orgChartOf', { name: m.nome.split(' ')[0] ?? m.nome }),
                             icone: 'grade',
                             faz: () => vai(`/w/${ws}/equipe/organograma`),
                           },
@@ -258,23 +270,26 @@ export function ListaPessoas() {
 }
 
 export function BarraUso({ gasto, limite }: { gasto: number; limite: number | null }) {
+  const { t } = useT()
   const pct = limite ? Math.min(1, gasto / limite) : 0
   const nivel = !limite ? 'livre' : pct >= 1 ? 'no-limite' : pct >= 0.8 ? 'perto' : 'ok'
   return (
     <span className={`uso-pessoa nivel-${nivel}`}>
       <span className="uso-pessoa-textos">
         <strong>≈ {dinheiro(gasto)}</strong>
-        <span className="discreto">{limite ? ` de ${dinheiro(limite)}` : ' · sem teto'}</span>
+        <span className="discreto">
+          {limite ? ` ${t('team.usage.of', { limit: dinheiro(limite) })}` : ` · ${t('team.usage.noCap')}`}
+        </span>
       </span>
       {limite !== null && (
-        // biome-ignore lint/a11y/useSemanticElements: barra própria; o <meter> do navegador não se pinta igual em todos
+        // biome-ignore lint/a11y/useSemanticElements: own bar; the browser <meter> does not paint the same everywhere
         <span
           className="uso-pessoa-trilho"
           role="meter"
           aria-valuemin={0}
           aria-valuemax={limite}
           aria-valuenow={Math.round(gasto * 100) / 100}
-          aria-label="Uso do limite do mês"
+          aria-label={t('team.usage.meter')}
         >
           <span style={{ width: `${Math.max(2, pct * 100)}%` }} />
         </span>
@@ -284,6 +299,7 @@ export function BarraUso({ gasto, limite }: { gasto: number; limite: number | nu
 }
 
 export function CargosDaPessoa({ membro, fecha }: { membro: Membro; fecha: () => void }) {
+  const { t, plural } = useT()
   const painel = useEstado((e) => e.painel)
   const ws = useEstado((e) => e.ws) as string
   const [sel, setSel] = useState(new Set(membro.cargos))
@@ -293,7 +309,7 @@ export function CargosDaPessoa({ membro, fecha }: { membro: Membro; fecha: () =>
     try {
       const antes = membro.cargos
       await api.mudaCargosDe(ws, membro.id, [...sel])
-      avisa(`Cargos de ${membro.nome} atualizados.`, {
+      avisa(t('team.roles.updated', { name: membro.nome }), {
         desfazer: () => api.mudaCargosDe(ws, membro.id, antes).then(() => {}),
       })
       fecha()
@@ -303,26 +319,26 @@ export function CargosDaPessoa({ membro, fecha }: { membro: Membro; fecha: () =>
   }
   return (
     <Modal
-      titulo={`Cargos de ${membro.nome}`}
-      texto={`${NOME_CARGO[membro.cargo]} no workspace. Cada cargo soma permissões ao que todo o time já pode.`}
+      titulo={t('team.roles.title', { name: membro.nome })}
+      texto={t('team.roles.text', { role: NOME_CARGO[membro.cargo] })}
       fecha={fecha}
       rodape={
         <>
           <span className="espaco" />
           <button type="button" className="botao botao-fantasma" onClick={fecha}>
-            Cancelar
+            {t('team.common.cancel')}
           </button>
           <button type="button" className="botao botao-principal" onClick={salva}>
-            Salvar
+            {t('team.common.save')}
           </button>
         </>
       }
     >
       {painel.cargosTime.length === 0 ? (
         <p className="discreto">
-          Ainda não há cargos do time. Crie em{' '}
+          {t('team.roles.none')}{' '}
           <button type="button" className="link-botao" onClick={() => vai(`/w/${ws}/ajustes/cargos`)}>
-            Configurações › Cargos
+            {t('team.roles.settingsLink')}
           </button>
           .
         </p>
@@ -351,9 +367,8 @@ export function CargosDaPessoa({ membro, fecha }: { membro: Membro; fecha: () =>
                   <strong>{c.nome}</strong>
                   <span className="discreto pequeno">
                     {naoPosso
-                      ? 'Dá coisas que você não pode dar'
-                      : c.descricao ||
-                        `${c.permissoes.length} ${c.permissoes.length === 1 ? 'permissão' : 'permissões'}`}
+                      ? t('team.roles.cannotGrant')
+                      : c.descricao || plural('team.roles.permissions', c.permissoes.length)}
                   </span>
                 </span>
               </label>

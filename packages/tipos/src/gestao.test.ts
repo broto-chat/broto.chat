@@ -39,26 +39,26 @@ describe('o agente nunca pode mais do que a pessoa', () => {
   })
 
   test('ninguém vira dono pela gestão', () => {
-    expect(() => limpaDadosPessoa({ cargo: 'dono' })).toThrow('dono só muda pela tela')
+    expect(() => limpaDadosPessoa({ cargo: 'dono' })).toThrow('the owner role can only be changed on screen')
     expect(limpaDadosPessoa({ cargo: 'admin' })).toEqual({ cargo: 'admin' })
   })
 
   test('o valor, o login e o site do cofre nunca passam pelo agente', () => {
     for (const k of ['valor', 'senha', 'token', 'usuario', 'site'])
-      expect(() => limpaDadosCofre({ [k]: 'x' })).toThrow('só mudam pela tela')
+      expect(() => limpaDadosCofre({ [k]: 'x' })).toThrow('can only be changed on screen')
     expect(limpaDadosCofre({ agentes: null })).toEqual({ agentes: null })
   })
 
   test('cargo do time não pode ter nome de papel do sistema nem permissão inventada', () => {
-    expect(() => limpaDadosCargo({ nome: 'Todos' })).toThrow('papel do sistema')
-    expect(() => limpaDadosCargo({ permissoes: ['tudo.pode'] })).toThrow('desconhecidas')
+    expect(() => limpaDadosCargo({ nome: 'Todos' })).toThrow('system role')
+    expect(() => limpaDadosCargo({ permissoes: ['tudo.pode'] })).toThrow('unknown permissions')
   })
 })
 
 describe('limpeza do que vem do modelo', () => {
   test('campo de agente desconhecido é recusado', () => {
-    expect(() => limpaDadosAgente({ senha: 'x' })).toThrow('não pode ser mudado')
-    expect(() => limpaAjustes({ sso: {} })).toThrow('não pode ser mudado')
+    expect(() => limpaDadosAgente({ senha: 'x' })).toThrow('cannot be changed here')
+    expect(() => limpaAjustes({ sso: {} })).toThrow('cannot be changed here')
   })
 
   test('autonomia em parte: só o que veio, o resto continua como está', () => {

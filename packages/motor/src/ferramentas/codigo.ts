@@ -31,7 +31,7 @@ function semBuscaNaMaquinaAntiga(erro: unknown): never {
   const msg = (erro as Error).message
   if (/desconhecida|base64|first argument/i.test(msg))
     throw new Error(
-      'o programa do seu computador ainda não tem esta busca (ele se atualiza quando religa); por enquanto, use rodar_comando com grep ou find',
+      'the program on your computer does not have this search yet (it updates when it restarts); for now, use rodar_comando with grep or find',
     )
   throw erro
 }
@@ -41,8 +41,8 @@ function pedeNaMaquina<T>(
   ordem: { acao: 'buscar' | 'achar'; caminho: string } & Record<string, unknown>,
 ) {
   const m = ctx.maquina
-  if (!m) throw new Error('sem máquina')
-  if (!m.central.ligada(m.id)) throw new Error('a sua máquina está desligada agora')
+  if (!m) throw new Error('no machine')
+  if (!m.central.ligada(m.id)) throw new Error('your machine is off right now')
   dentro(ctx.pasta, ordem.caminho)
   return m.central
     .pede<T>(m.id, { tipo: 'arquivo', agente: ctx.agente.id, ...ordem } as Ordem, ESPERA_DA_MAQUINA_MS)
@@ -67,18 +67,18 @@ export const ferramentas: Ferramenta[] = [
     grupo: 'arquivos',
     nivel: 'ler',
     descricao:
-      'Lê um arquivo de texto do seu computador. Arquivo grande vem em trechos: diga de_linha e linhas, ou ache o ponto antes com buscar_no_codigo.',
+      'Reads a text file on your computer. A large file comes in chunks: give de_linha and linhas, or find the spot first with buscar_no_codigo.',
     parametros: objeto(
       {
-        caminho: str('caminho relativo à sua pasta'),
-        de_linha: { type: 'number', description: 'a primeira linha do trecho (começa em 1)' },
-        linhas: { type: 'number', description: 'quantas linhas ler, até 2000' },
+        caminho: str('path relative to your folder'),
+        de_linha: { type: 'number', description: 'the first line of the chunk (starts at 1)' },
+        linhas: { type: 'number', description: 'how many lines to read, up to 2000' },
       },
       ['caminho'],
     ),
     risco: () => 'baixo',
-    titulo: (a) => `Ler ${texto(a.caminho)}`,
-    deFora: (a) => `arquivo ${texto(a.caminho)}`,
+    titulo: (a) => `Read ${texto(a.caminho)}`,
+    deFora: (a) => `file ${texto(a.caminho)}`,
     async executa(ctx, a) {
       const conteudo = (await arquivosDe(ctx).ler(texto(a.caminho))).toString('utf8')
       return trecho(conteudo, LIMITE_DE_LEITURA, numero(a.de_linha), numero(a.linhas))
@@ -89,22 +89,22 @@ export const ferramentas: Ferramenta[] = [
     grupo: 'arquivos',
     nivel: 'ler',
     descricao:
-      'Procura um texto dentro dos arquivos da sua pasta, como o grep, e devolve arquivo, linha e o trecho. Use antes de ler arquivos inteiros. Pula ocultos, node_modules, build, binários e arquivos com cara de chave ou senha.',
+      'Searches for text inside the files in your folder, like grep, and returns file, line and snippet. Use it before reading whole files. Skips hidden files, node_modules, build, binaries and files that look like keys or passwords.',
     parametros: objeto(
       {
-        padrao: str('o texto a procurar, como está escrito'),
-        regex: { type: 'boolean', description: 'o padrão é uma expressão regular' },
-        pasta: str('a pasta ou o arquivo onde procurar; a sua pasta inteira quando falta'),
-        arquivos: str('só arquivos com este nome, como *.ts ou src/**/*.tsx'),
+        padrao: str('the text to search for, as written'),
+        regex: { type: 'boolean', description: 'the pattern is a regular expression' },
+        pasta: str('the folder or file to search in; your whole folder when omitted'),
+        arquivos: str('only files with this name, like *.ts or src/**/*.tsx'),
         ignorar_maiusculas: { type: 'boolean' },
-        contexto: { type: 'number', description: 'linhas antes e depois de cada achado, até 5' },
-        max: { type: 'number', description: 'quantos achados, até 200; padrão 100' },
+        contexto: { type: 'number', description: 'lines before and after each match, up to 5' },
+        max: { type: 'number', description: 'how many matches, up to 200; default 100' },
       },
       ['padrao'],
     ),
     risco: () => 'baixo',
-    titulo: (a) => `Buscar "${texto(a.padrao)}"${a.pasta ? ` em ${texto(a.pasta)}` : ''}`,
-    deFora: (a) => `busca por ${texto(a.padrao)}`,
+    titulo: (a) => `Search "${texto(a.padrao)}"${a.pasta ? ` in ${texto(a.pasta)}` : ''}`,
+    deFora: (a) => `search for ${texto(a.padrao)}`,
     async executa(ctx, a) {
       const padrao = texto(a.padrao)
       const r = await buscaNaPasta(ctx, texto(a.pasta, '.'), {
@@ -123,16 +123,16 @@ export const ferramentas: Ferramenta[] = [
     grupo: 'arquivos',
     nivel: 'ler',
     descricao:
-      'Acha arquivos pelo nome em todas as subpastas, como **/*.test.ts ou src/**/Botao*. Mais barato que listar pasta por pasta.',
+      'Finds files by name in all subfolders, like **/*.test.ts or src/**/Botao*. Cheaper than listing folder by folder.',
     parametros: objeto(
       {
-        padrao: str('o nome com * e **, como **/*.ts'),
-        pasta: str('onde procurar; a sua pasta inteira quando falta'),
+        padrao: str('the name with * and **, like **/*.ts'),
+        pasta: str('where to search; your whole folder when omitted'),
       },
       ['padrao'],
     ),
     risco: () => 'baixo',
-    titulo: (a) => `Achar ${texto(a.padrao)}`,
+    titulo: (a) => `Find ${texto(a.padrao)}`,
     async executa(ctx, a) {
       return mostraAchar(await achaNaPasta(ctx, texto(a.pasta, '.'), texto(a.padrao)))
     },
@@ -142,18 +142,18 @@ export const ferramentas: Ferramenta[] = [
     grupo: 'arquivos',
     nivel: 'escrever',
     descricao:
-      'Troca um trecho exato de um arquivo de texto por outro, sem reescrever o resto. Use para mudar parte de um arquivo; escrever_arquivo é para criar ou substituir inteiro. O trecho tem de aparecer uma vez só: inclua linhas em volta até ele ficar único.',
+      'Replaces an exact snippet of a text file with another, without rewriting the rest. Use it to change part of a file; escrever_arquivo is for creating or replacing the whole file. The snippet must appear only once: include surrounding lines until it is unique.',
     parametros: objeto(
       {
-        caminho: str('caminho relativo à sua pasta'),
-        trocar: str('o trecho como está no arquivo, com espaços e quebras de linha'),
-        por: str('o trecho novo'),
-        todas: { type: 'boolean', description: 'troca todas as vezes que o trecho aparece' },
+        caminho: str('path relative to your folder'),
+        trocar: str('the snippet as it is in the file, with spaces and line breaks'),
+        por: str('the new snippet'),
+        todas: { type: 'boolean', description: 'replaces every time the snippet appears' },
       },
       ['caminho', 'trocar', 'por'],
     ),
     risco: () => 'baixo',
-    titulo: (a) => `Editar ${texto(a.caminho)}`,
+    titulo: (a) => `Edit ${texto(a.caminho)}`,
     async executa(ctx, a) {
       const arquivos = arquivosDe(ctx)
       const caminho = texto(a.caminho)
@@ -161,8 +161,8 @@ export const ferramentas: Ferramenta[] = [
       const r = trocaNoTexto(atual, texto(a.trocar), texto(a.por), a.todas === true)
       await arquivos.escrever(caminho, Buffer.from(r.texto, 'utf8'))
       return r.trocas === 1
-        ? `Editei ${caminho} na linha ${r.linhas[0]}.`
-        : `Editei ${caminho}: ${r.trocas} trocas (linhas ${r.linhas.slice(0, 10).join(', ')}).`
+        ? `Edited ${caminho} at line ${r.linhas[0]}.`
+        : `Edited ${caminho}: ${r.trocas} replacements (lines ${r.linhas.slice(0, 10).join(', ')}).`
     },
   },
 ]

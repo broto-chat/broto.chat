@@ -166,7 +166,7 @@ describe('baixar o modelo', () => {
     await espera(v)
     expect(v.situacao('parakeet-tdt-v3')).toEqual({
       estado: 'erro',
-      motivo: 'O arquivo baixado não confere. Tente de novo.',
+      motivo: 'The downloaded file does not match. Try again.',
     })
     const pasta = join(dir, 'voz', 'modelos', 'parakeet-tdt-v3')
     // o que passou pelo hash fica; o resto não deixa .parcial para trás
@@ -185,7 +185,7 @@ describe('baixar o modelo', () => {
   test('sem pacote nativo para esta máquina, não baixa', () => {
     const v = new VozLocal({ dataDir: tmpdir(), plataforma: null })
     expect(v.disponivel).toBe(false)
-    expect(() => v.baixa('parakeet-tdt-v3')).toThrow('não roda modelos de voz locais')
+    expect(() => v.baixa('parakeet-tdt-v3')).toThrow('does not run local voice models')
   })
 })
 
@@ -215,7 +215,7 @@ describe('transcrever', () => {
 
   test('sem o modelo baixado, recusa', async () => {
     const { v } = cria()
-    await expect(v.transcreve('parakeet-tdt-v3', pcm)).rejects.toThrow('ainda não foi baixado')
+    await expect(v.transcreve('parakeet-tdt-v3', pcm)).rejects.toThrow('has not been downloaded yet')
   })
 
   test('carrega uma vez, uma transcrição por vez, e limpa os espaços', async () => {

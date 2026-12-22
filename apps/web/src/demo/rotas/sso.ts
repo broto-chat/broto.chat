@@ -28,7 +28,7 @@ export function rotas(p: Pedido): Resposta | undefined {
           200,
           /^https:\/\/(login\.microsoftonline\.com|accounts\.google\.com|[\w-]+\.okta\.com)/.test(e)
             ? { ok: true, emissor: e }
-            : { ok: false, erro: 'Na demonstração só os endereços do Google, Microsoft e Okta respondem.' },
+            : { ok: false, erro: 'In the demo only Google, Microsoft and Okta addresses respond.' },
         ]
       }
       break

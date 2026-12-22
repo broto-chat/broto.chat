@@ -27,6 +27,7 @@ import type {
   Setor,
   Workspace,
 } from '@broto/tipos'
+import { traduz } from '@broto/tipos'
 import { apiAdministracao } from './pedidos/administracao'
 import { apiConta } from './pedidos/conta'
 import { apiConversas } from './pedidos/conversas'
@@ -49,9 +50,11 @@ export interface SenhaTrocada {
   tokensMantidos?: number
 }
 
-export const FALHA_DECISAO = 'Não deu para registrar sua decisão. Tente de novo.'
-
-export function erroDaDecisao(e: unknown, recarregar: () => unknown, padrao = FALHA_DECISAO) {
+export function erroDaDecisao(
+  e: unknown,
+  recarregar: () => unknown,
+  padrao = traduz('client.decisionFailed'),
+) {
   if (e instanceof ErroApi && e.status === 409) {
     recarregar()
     return e.message
@@ -98,7 +101,7 @@ export async function pede<T>(metodo: string, caminho: string, corpo?: unknown):
     const espera = Number(r.headers.get('retry-after'))
     throw new ErroApi(
       r.status,
-      (dados as { erro?: string })?.erro ?? 'Não deu certo. Tente de novo.',
+      (dados as { erro?: string })?.erro ?? traduz('client.requestFailed'),
       typeof dados === 'object' && dados ? (dados as Record<string, unknown>) : undefined,
       Number.isFinite(espera) && espera > 0 ? espera : undefined,
     )

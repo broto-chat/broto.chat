@@ -1,46 +1,47 @@
-# 0168. Nota do OpenSSF Scorecard: proveniência na release, imagens por hash, fuzz e vulnerabilidade com prazo
+# 0168. OpenSSF Scorecard score: provenance in the release, images by hash, fuzzing and vulnerabilities with a deadline
 
-- Status: aceito
-- Data: 2026-12-17
-- Relacionados: 0072 (assinatura do SHA256SUMS), 0146 (atestado de procedência)
+- Status: accepted
+- Date: 2026-12-17
+- Related: 0072 (SHA256SUMS signature), 0146 (provenance attestation)
 
-## Contexto
+## Context
 
-O Scorecard da OpenSSF dá 5,9 ao repositório. É a nota que quem pensa em instalar o broto.chat
-consulta primeiro. Parte do que falta é configuração do GitHub ou tempo de vida do projeto. Outra
-parte é do repositório e se resolve aqui:
+The OpenSSF Scorecard gives the repository 5.9. It is the score that anyone thinking of installing
+broto.chat checks first. Part of what is missing is GitHub configuration or the age of the project.
+Another part belongs to the repository and is fixed here:
 
-- **Signed-Releases (0):** os arquivos têm atestado desde o ADR 0146, mas ele fica só na API do
-  GitHub. O Scorecard olha os arquivos da release.
-- **Pinned-Dependencies (7):** as imagens base dos dois Dockerfiles vão por tag, e o instalador
-  baixa o script do Tailscale e roda sem fixar versão.
-- **Vulnerabilities (5):** cinco avisos em `css-what` e `minimatch`, que só chegam por dependências
-  do app de celular.
-- **Fuzzing (0):** nenhum teste com entrada gerada.
+- **Signed-Releases (0):** the files have had an attestation since ADR 0146, but it lives only in the
+  GitHub API. The Scorecard looks at the release files.
+- **Pinned-Dependencies (7):** the base images of the two Dockerfiles go by tag, and the installer
+  downloads the Tailscale script and runs it without pinning a version.
+- **Vulnerabilities (5):** five advisories in `css-what` and `minimatch`, which only arrive through
+  dependencies of the mobile app.
+- **Fuzzing (0):** no tests with generated input.
 
-## Decisão
+## Decision
 
-- O atestado de cada lançamento entra na release como `broto-chat.intoto.jsonl` (Windows, Linux e
-  servidor) e `broto-chat-mac.intoto.jsonl` (Mac). É o mesmo pacote Sigstore que o
-  `gh attestation verify --bundle` aceita.
-- Imagens base por tag e hash (`oven/bun:1.4@sha256:...`). O Dependabot de Docker passa a olhar
-  também `apps/maquina`, e sobe tag e hash juntos.
-- O instalador do Tailscale vem de um commit fixo do repositório deles. O do Bun e o
-  `scripts/instalar-vps.sh` continuam como estão: o primeiro não tem endereço por commit, e o
-  segundo existe justamente para buscar o instalador mais novo.
-- Vulnerabilidade que não alcança o produto vai para o `osv-scanner.toml`, com o motivo e um prazo
-  de três meses. Vencido o prazo, volta a ser acusada e a decisão é revista.
-- Testes de propriedade com `fast-check` (arquivos `*.fuzz.test.ts`), começando pelo que tira
-  segredo do log e pelo cron, que recebem texto de fora. Rodam no `bun test`, sem rede.
+- Each release's attestation goes into the release as `broto-chat.intoto.jsonl` (Windows, Linux and
+  server) and `broto-chat-mac.intoto.jsonl` (Mac). It is the same Sigstore bundle that
+  `gh attestation verify --bundle` accepts.
+- Base images by tag and hash (`oven/bun:1.4@sha256:...`). The Docker Dependabot now also watches
+  `apps/maquina`, and bumps tag and hash together.
+- The Tailscale installer comes from a pinned commit of their repository. The Bun one and
+  `scripts/instalar-vps.sh` stay as they are: the first has no per-commit address, and the second
+  exists precisely to fetch the newest installer.
+- A vulnerability that does not reach the product goes into `osv-scanner.toml`, with the reason and a
+  deadline of three months. Once the deadline passes, it is reported again and the decision is
+  reviewed.
+- Property tests with `fast-check` (`*.fuzz.test.ts` files), starting with what strips secrets from
+  the log and with cron, which receive text from outside. They run in `bun test`, without network.
 
-## Fora do repositório
+## Outside the repository
 
-Ficam com quem administra o GitHub: releases imutáveis, proteção da `main` (aprovação obrigatória,
-CODEOWNERS, valer para administradores) e o selo da OpenSSF Best Practices. A revisão em todo PR
-sobe o Code-Review com o tempo. Maintained e Contributors sobem sozinhos com a idade e com quem
-contribui.
+These stay with whoever administers GitHub: immutable releases, `main` protection (required approval,
+CODEOWNERS, applying to administrators) and the OpenSSF Best Practices badge. Review on every PR
+raises Code-Review over time. Maintained and Contributors rise on their own with age and with
+contributors.
 
-## Consequências
+## Consequences
 
-- Uma dependência de desenvolvimento a mais (`fast-check`, MIT).
-- Atualizar imagem base é PR do Dependabot, não mais efeito colateral de um build.
+- One more development dependency (`fast-check`, MIT).
+- Updating a base image is a Dependabot PR, no longer a side effect of a build.

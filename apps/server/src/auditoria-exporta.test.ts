@@ -41,7 +41,7 @@ beforeAll(async () => {
     AUDITORIA_WEBHOOK_URL: 'http://webhook.test/audit',
   })
   app = criaApp({ config: cfg, db: banco, cifra: await criaCifra('z'.repeat(32)), fetch: falso })
-  const c = await chama('POST', '/api/conta/cadastro', {
+  const c = await chama('POST', '/api/account/signup', {
     nome: 'Rita',
     email: 'rita@acme.com',
     senha: '12345678',
@@ -63,7 +63,7 @@ afterAll(() => {
 
 describe('exportar auditoria', () => {
   test('devolve JSON Lines sem segredos', async () => {
-    const { r, texto } = await chama('GET', `/api/w/${ws}/auditoria/exportar`)
+    const { r, texto } = await chama('GET', `/api/w/${ws}/audit/export`)
     expect(r.status).toBe(200)
     expect(r.headers.get('content-type')).toContain('application/x-ndjson')
     expect(r.headers.get('x-content-type-options')).toBe('nosniff')
@@ -81,29 +81,29 @@ describe('exportar auditoria', () => {
   })
 
   test('período inválido dá 400; período vazio dá corpo vazio', async () => {
-    expect((await chama('GET', `/api/w/${ws}/auditoria/exportar?desde=lixo`)).r.status).toBe(400)
-    expect(
-      (await chama('GET', `/api/w/${ws}/auditoria/exportar?desde=2026-12-31&ate=2026-12-01`)).r.status,
-    ).toBe(400)
-    const vazio = await chama('GET', `/api/w/${ws}/auditoria/exportar?desde=2000-01-01&ate=2000-01-02`)
+    expect((await chama('GET', `/api/w/${ws}/audit/export?desde=lixo`)).r.status).toBe(400)
+    expect((await chama('GET', `/api/w/${ws}/audit/export?desde=2026-12-31&ate=2026-12-01`)).r.status).toBe(
+      400,
+    )
+    const vazio = await chama('GET', `/api/w/${ws}/audit/export?desde=2000-01-01&ate=2000-01-02`)
     expect(vazio.r.status).toBe(200)
     expect(vazio.texto).toBe('')
   })
 
   test('sem sessão não exporta', async () => {
-    const r = await app.app.request(`/api/w/${ws}/auditoria/exportar`)
+    const r = await app.app.request(`/api/w/${ws}/audit/export`)
     expect(r.status).toBeGreaterThanOrEqual(401)
   })
 
   test('webhook envia os eventos e trata falha', async () => {
-    const ok = await chama('POST', `/api/w/${ws}/auditoria/exportar/webhook`)
+    const ok = await chama('POST', `/api/w/${ws}/audit/export/webhook`)
     expect(ok.r.status).toBe(200)
     expect(chamadas.at(-1)?.url).toBe('http://webhook.test/audit')
     expect(chamadas.at(-1)?.corpo).not.toContain('hunter2')
-    const lista = await chama('GET', `/api/w/${ws}/auditoria?limite=50`)
+    const lista = await chama('GET', `/api/w/${ws}/audit?limite=50`)
     expect(JSON.parse(lista.texto).some((e: { tipo: string }) => e.tipo === 'auditoria.exportada')).toBe(true)
     falha = true
-    const ruim = await chama('POST', `/api/w/${ws}/auditoria/exportar/webhook`)
+    const ruim = await chama('POST', `/api/w/${ws}/audit/export/webhook`)
     expect(ruim.r.status).toBe(502)
   })
 })
@@ -127,18 +127,15 @@ describe('helpers', () => {
       pedido = init
       return new Response(null, { status: 302, headers: { location: 'http://127.0.0.1/' } })
     }) as unknown as typeof fetch
-    expect(await enviaAuditoria('http://webhook.test/a', [], redireciona)).toEqual({
-      ok: false,
-      erro: 'O webhook respondeu 302.',
-    })
+    const recusado = await enviaAuditoria('http://webhook.test/a', [], redireciona)
+    expect(recusado.ok).toBe(false)
+    expect(recusado.ok ? '' : recusado.erro.message).toBe('The webhook answered 302.')
     expect(pedido?.redirect).toBe('manual')
     expect(pedido?.signal).toBeInstanceOf(AbortSignal)
     const quebra = (async () => {
       throw new Error('rede')
     }) as unknown as typeof fetch
-    expect(await enviaAuditoria('http://webhook.test/a', [], quebra)).toEqual({
-      ok: false,
-      erro: 'Não consegui falar com o webhook.',
-    })
+    const semRede = await enviaAuditoria('http://webhook.test/a', [], quebra)
+    expect(semRede.ok ? '' : semRede.erro.message).toBe('Could not reach the webhook.')
   })
 })

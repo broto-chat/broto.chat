@@ -21,7 +21,7 @@ const cria = (permitida: boolean) => {
 }
 
 const pedido = (origem?: string) =>
-  new Request('http://localhost:3000/api/w/w1/maquinas/m1/tela/a1', {
+  new Request('http://localhost:3000/api/w/w1/machines/m1/screen/a1', {
     headers: { cookie: 'broto_sessao=x', ...(origem ? { origin: origem } : {}) },
   })
 // biome-ignore lint/suspicious/noExplicitAny: servidor de mentira, só importa o upgrade

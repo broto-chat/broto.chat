@@ -140,7 +140,7 @@ function aplicaNoBanco(
         d.provedor !== 'ollama' &&
         d.provedor !== 'demo'
       )
-        throw new Error(`${a.nome} é somente local: não dá para trocar para a nuvem (${d.provedor}).`)
+        throw new Error(`${a.nome} is local-only: it cannot switch to the cloud (${d.provedor}).`)
       if (item.dados.acessos) d.acessos = { ...a.acessos, ...item.dados.acessos }
       if (item.dados.autonomia) d.autonomia = { ...a.autonomia, ...item.dados.autonomia }
       const antes = so(a, Object.keys(d))
@@ -299,7 +299,7 @@ function aplicaNoBanco(
         depois.saem = saem.map((p) => quemEntra(db, p))
         antes.entram = depois.saem
       }
-      if (!Object.keys(depois).length) throw new Error('nada muda: o canal já está assim')
+      if (!Object.keys(depois).length) throw new Error('nothing changes: the channel is already like this')
       db.atualizaConversa(conv.id, {
         ...(depois.nome ? { nome: String(depois.nome) } : {}),
         ...(depois.descricao !== undefined ? { descricao: String(depois.descricao) } : {}),
@@ -322,7 +322,7 @@ function aplicaNoBanco(
     }
     case 'alterar_cofre': {
       const it = db.itemCofre(item.itemId)
-      if (!it) throw new Error('item do cofre não encontrado')
+      if (!it) throw new Error('vault item not found')
       const antes = so(it, Object.keys(item.dados))
       const novo = db.atualizaItemCofre(it.id, item.dados)
       if (novo) avisa({ tipo: 'cofre', item: novo })
@@ -330,7 +330,7 @@ function aplicaNoBanco(
     }
     case 'apagar_cofre': {
       const it = db.itemCofre(item.itemId)
-      if (!it) throw new Error('item do cofre não encontrado')
+      if (!it) throw new Error('vault item not found')
       db.apagaItemCofre(it.id)
       avisa({ tipo: 'cofre', item: it, removido: true })
       const antes = so(it, ['tipo', 'nome', 'site', 'usuario', 'descricao', 'agentes'])
@@ -340,7 +340,7 @@ function aplicaNoBanco(
       const c = db.conexao(item.conexaoId) as Conexao
       const antes = {
         ...('nome' in item.dados ? { nome: c.nome } : {}),
-        ...('ligada' in item.dados ? { ligada: c.estado !== 'desligada' } : {}),
+        ...('ligada' in item.dados ? { ligada: c.estado !== 'disconnected' } : {}),
       }
       const novo = mudaConexao(db, c, item.dados, ganchos)
       avisa({ tipo: 'conexao', conexao: novo })
@@ -400,8 +400,8 @@ export function mudaConexao(
 ): Conexao {
   const novo = db.atualizaConexao(c.id, {
     ...(d.nome ? { nome: d.nome } : {}),
-    ...(d.ligada === false ? { estado: 'desligada' as const } : {}),
-    ...(d.ligada === true && c.estado === 'desligada' ? { estado: 'nova' as const } : {}),
+    ...(d.ligada === false ? { estado: 'disconnected' as const } : {}),
+    ...(d.ligada === true && c.estado === 'disconnected' ? { estado: 'new' as const } : {}),
   }) as Conexao
   if (d.ligada !== undefined) ganchos.conexaoMudou?.(novo, d.ligada)
   return novo

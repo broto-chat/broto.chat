@@ -153,7 +153,7 @@ describe('freio de carga da máquina', () => {
     const cheio = await roda(comDiscoConferido('echo rodou', 1_000_000_000_000))
     expect(cheio.codigo).toBe(75)
     expect(cheio.saida).not.toContain('rodou')
-    expect(cheio.erro).toContain('disco quase cheio')
+    expect(cheio.erro).toContain('disk almost full')
     const folga = await roda(comDiscoConferido('echo rodou', 1))
     expect(folga.codigo).toBe(0)
     expect(folga.saida).toContain('rodou')
@@ -178,7 +178,7 @@ describe('git stash comum', () => {
       'cd a && git stash && git pull',
       'git stash save wip',
     ])
-      expect(stashBarrado(c)).toContain('commit provisório')
+      expect(stashBarrado(c)).toContain('temporary commit')
     for (const c of ['git stash list', 'git stash show -p stash@{0}', 'git stash apply 1a2b3c', 'git status'])
       expect(stashBarrado(c)).toBeNull()
   })
@@ -211,14 +211,14 @@ describe('número de ADR', () => {
       db.criaExecucao({ workspaceId: w.id, agenteId: agente.id, conversaId: conversa.id, pedido: 'adr' }),
     )
     await motor.ocioso()
-    const [ap] = db.aprovacoes(w.id, 'pendente')
+    const [ap] = db.aprovacoes(w.id, 'pending')
     if (ap) {
-      motor.decide(ap.id, 'aprovada', db.agente(agente.id)?.responsavelId ?? '')
+      motor.decide(ap.id, 'approved', db.agente(agente.id)?.responsavelId ?? '')
       await motor.ocioso()
     }
     const resultados = JSON.stringify(prov.pedidos.at(-1)?.turnos)
-    expect(resultados).toContain('Use o ADR 0123')
-    expect(resultados).toContain('Use o ADR 0124')
+    expect(resultados).toContain('Use ADR 0123')
+    expect(resultados).toContain('Use ADR 0124')
   })
 })
 
@@ -246,7 +246,7 @@ describe('esperar em vez de falhar', () => {
     motor.enfileira()
     await motor.ocioso()
     expect(prov.pedidos).toHaveLength(0)
-    expect(db.execucao(e.id)?.estado).toBe('na_fila')
+    expect(db.execucao(e.id)?.estado).toBe('queued')
     expect(db.execucao(e.id)?.tentarEm).toBeGreaterThanOrEqual(volta)
     const avisos = db
       .mensagens(conversa.id)
@@ -261,7 +261,7 @@ describe('esperar em vez de falhar', () => {
       workspaceId: w.id,
       agenteId: agente.id,
       nome: 'Retorno: conferir',
-      quando: 'uma vez',
+      quando: 'once',
       instrucao: 'conferir',
       conversaId: conversa.id,
       proximaEm: Date.now() - 1,
@@ -269,7 +269,7 @@ describe('esperar em vez de falhar', () => {
     motor.verificaRotinas()
     await motor.ocioso()
     expect(prov.pedidos).toHaveLength(0)
-    expect(db.execucoes(w.id).find((x) => x.rotinaId === r.id)?.estado).toBe('na_fila')
+    expect(db.execucoes(w.id).find((x) => x.rotinaId === r.id)?.estado).toBe('queued')
     expect(db.mensagens(conversa.id)).toHaveLength(0)
   })
 
@@ -282,13 +282,13 @@ describe('esperar em vez de falhar', () => {
       assumidaPor: () => null,
     }
     const { db, w, p, motor, agente, conversa } = cena(prov, { maquinas })
-    const mac = db.criaMaquina({ workspaceId: w.id, nome: 'Este servidor', tipo: 'servidor' }, 'h')
+    const mac = db.criaMaquina({ workspaceId: w.id, nome: 'Este servidor', tipo: 'server' }, 'h')
     db.atualizaAgente(agente.id, { maquinaId: mac.id })
     const r = db.criaRotina({
       workspaceId: w.id,
       agenteId: agente.id,
       nome: 'Retorno: ver a máquina',
-      quando: 'uma vez',
+      quando: 'once',
       instrucao: 'ver se a máquina voltou',
       conversaId: conversa.id,
       proximaEm: Date.now() - 1,
@@ -296,7 +296,7 @@ describe('esperar em vez de falhar', () => {
     motor.verificaRotinas()
     await motor.ocioso()
     const retorno = db.execucoes(w.id).find((x) => x.rotinaId === r.id)
-    expect(retorno?.estado).toBe('na_fila')
+    expect(retorno?.estado).toBe('queued')
     expect(prov.pedidos).toHaveLength(0)
     // uma pessoa perguntando é respondida mesmo com a máquina fora
     db.criaMensagem({ conversaId: conversa.id, autorTipo: 'pessoa', autorId: p.id, texto: 'status?' })
@@ -309,13 +309,13 @@ describe('esperar em vez de falhar', () => {
     })
     motor.enfileira(e)
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('pronta')
+    expect(db.execucao(e.id)?.estado).toBe('ready')
     // a máquina voltou: o retorno roda na próxima vez da fila
     ligada = true
     db.atualizaExecucao(retorno?.id ?? '', { tentarEm: Date.now() - 1 })
     motor.enfileira()
     await motor.ocioso()
-    expect(db.execucao(retorno?.id ?? '')?.estado).toBe('pronta')
+    expect(db.execucao(retorno?.id ?? '')?.estado).toBe('ready')
   })
 
   test('segundo plano demais no workspace: o próximo espera a vez', () => {
@@ -335,7 +335,7 @@ describe('esperar em vez de falhar', () => {
     const adia = (motor as unknown as Record<string, (...a: unknown[]) => boolean>).adiaSePreciso?.bind(motor)
     const ws = db.workspace(w.id)
     expect(adia?.(terceira, db.agente(agente.id), ws)).toBe(true)
-    expect(db.execucao(terceira.id)?.estado).toBe('na_fila')
+    expect(db.execucao(terceira.id)?.estado).toBe('queued')
     em.clear()
   })
 })
@@ -361,9 +361,12 @@ describe('incidente do time', () => {
     )
     await motor.ocioso()
     const sistema = prov.pedidos[0]?.sistema ?? ''
-    expect(sistema).toContain('é um incidente só')
-    expect(sistema).toContain('avise o @Lodi uma vez')
+    expect(sistema).toContain('is a single incident')
+    expect(sistema).toContain('tell @Lodi once')
     expect(sistema).toContain('reservar_adr')
+    expect(sistema).toContain(
+      'Before long work (a board task, background work or a request with several steps), start by restating the goal in your own words',
+    )
     expect(sistema).toContain('compartilhada/falhas-conhecidas.md')
   })
 })

@@ -12,9 +12,9 @@ export function rotas(p: Pedido): Resposta | undefined {
       if (!r3) {
         if (m === 'POST') {
           const nome = nomeDeHabilidade(String(b.nome ?? ''))
-          if (!nome) throw new ErroPedido(400, 'nome inválido')
+          if (!nome) throw new ErroPedido(400, 'invalid name')
           if (habilidades.some((x) => x.nome === nome))
-            throw new ErroPedido(409, `Já existe a habilidade /${nome}.`)
+            throw new ErroPedido(409, `The skill /${nome} already exists.`)
           const h = criaHabilidade({
             nome,
             titulo: String(b.titulo ?? nome),
@@ -30,16 +30,16 @@ export function rotas(p: Pedido): Resposta | undefined {
       if (r3 === 'github' && m === 'POST') {
         const exemplo = [
           {
-            caminho: 'skills/revisar-pr/SKILL.md',
-            nome: 'revisar-pr',
-            titulo: 'Revisar PR',
-            descricao: 'Lê o diff e aponta riscos antes do merge',
+            caminho: 'skills/review-pr/SKILL.md',
+            nome: 'review-pr',
+            titulo: 'Review PR',
+            descricao: 'Reads the diff and flags risks before the merge',
           },
           {
-            caminho: 'skills/escrever-adr/SKILL.md',
-            nome: 'escrever-adr',
-            titulo: 'Escrever ADR',
-            descricao: 'Registra uma decisão com contexto e consequências',
+            caminho: 'skills/write-adr/SKILL.md',
+            nome: 'write-adr',
+            titulo: 'Write ADR',
+            descricao: 'Records a decision with context and consequences',
           },
         ]
         if (r4 === 'previa')
@@ -60,7 +60,7 @@ export function rotas(p: Pedido): Resposta | undefined {
               nome: x.nome,
               titulo: x.titulo,
               descricao: x.descricao,
-              instrucao: '1. Leia o pedido.\n2. Siga os passos do time.',
+              instrucao: '1. Read the request.\n2. Follow the team steps.',
               agenteId: null,
             })
             avisa({ tipo: 'habilidade', habilidade: h })
@@ -73,11 +73,11 @@ export function rotas(p: Pedido): Resposta | undefined {
         try {
           lida = deSkillMd(String(b.texto ?? ''))
         } catch (x) {
-          throw new ErroPedido(400, `Não deu para ler a skill: ${(x as Error).message}.`)
+          throw new ErroPedido(400, `Could not read the skill: ${(x as Error).message}.`)
         }
         const nome = nomeDeHabilidade(lida.nome)
         if (habilidades.some((x) => x.nome === nome))
-          throw new ErroPedido(409, `Já existe a habilidade /${nome}.`)
+          throw new ErroPedido(409, `The skill /${nome} already exists.`)
         const h = criaHabilidade({ ...lida, nome, agenteId: null })
         avisa({ tipo: 'habilidade', habilidade: h })
         return [201, h]
@@ -90,7 +90,7 @@ export function rotas(p: Pedido): Resposta | undefined {
       }
       const nome = b.nome !== undefined ? nomeDeHabilidade(String(b.nome)) : h.nome
       if (nome !== h.nome && habilidades.some((x) => x.nome === nome))
-        throw new ErroPedido(409, `Já existe a habilidade /${nome}.`)
+        throw new ErroPedido(409, `The skill /${nome} already exists.`)
       Object.assign(h, b, { nome, atualizadoEm: agora() })
       avisa({ tipo: 'habilidade', habilidade: h })
       return [200, h]

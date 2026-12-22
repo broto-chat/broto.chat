@@ -1,47 +1,49 @@
-# 0069. Uma rotina sugerida ao conectar um app
+# 0069. A suggested routine when connecting an app
 
-- Status: aceito
-- Data: 2026-12-15
+- Status: accepted
+- Date: 2026-12-15
 
-## Contexto
+## Context
 
-Quem conecta um app (Stripe, GitHub, um CRM) para por aí. É uma rotina que mostra o agente
-trabalhando no que foi conectado sem ninguém pedir. Mas criar uma exige saber que Rotinas existe e
-escolher agente, horário e texto, e quase ninguém chega lá.
+Someone who connects an app (Stripe, GitHub, a CRM) stops there. A routine shows the agent working
+on what was connected without anyone asking. But creating one requires knowing that Routines
+exists and choosing agent, time and text, and almost nobody gets there.
 
-## Decisão
+## Decision
 
-1. **Uma rotina fixa por app**, numa tabela na web (`rotinaDoApp`). App sem rotina na tabela
-   (Notion, Slack, servidor próprio) não mostra nada.
+1. **One fixed routine per app**, in a table on the web side (`rotinaDoApp`). An app with no
+   routine in the table (Notion, Slack, own server) shows nothing.
 
-   | Apps | Rotina | Quando |
+   | Apps | Routine | When |
    |---|---|---|
-   | GitHub | PRs esperando revisão | dias úteis, 9h |
-   | Sentry | Erros novos | dias úteis, 9h e 15h |
-   | Intercom | Clientes esperando resposta | dias úteis, 9h e 14h |
-   | Linear, Asana, ClickUp, Monday, Atlassian | Tarefas atrasadas | dias úteis, 9h |
-   | Stripe, PayPal, Square | Pagamentos que falharam | todo dia, 9h |
-   | HubSpot, Pipedrive, Attio, Close | Leads novos | dias úteis, 9h |
-   | Vercel, Netlify | Deploys que falharam | dias úteis, 9h |
+   | GitHub | PRs waiting for review | weekdays, 9am |
+   | Sentry | New errors | weekdays, 9am and 3pm |
+   | Intercom | Customers waiting for a reply | weekdays, 9am and 2pm |
+   | Linear, Asana, ClickUp, Monday, Atlassian | Overdue tasks | weekdays, 9am |
+   | Stripe, PayPal, Square | Failed payments | every day, 9am |
+   | HubSpot, Pipedrive, Attio, Close | New leads | weekdays, 9am |
+   | Vercel, Netlify | Failed deploys | weekdays, 9am |
 
-   O texto de toda rotina termina com "Se não houver nada, não poste nada".
-2. **Onde aparece, sem passo novo:**
-   - abaixo de "Conta conectada", na volta do OAuth (`?conectado=<id>`);
-   - na página da conexão.
+   Every routine's text ends with "If there is nothing, post nothing".
+2. **Where it shows up, with no new step:**
+   - below "Connected account", on return from OAuth (`?conectado=<id>`);
+   - on the connection page.
 
-   O cartão mostra o nome, quando roda, o texto, "Quem faz" e os botões "Criar rotina" e
-   "Agora não".
-3. **Quem faz:** só agentes com acesso ao app (`app:<id>` diferente de `nenhum`), com o principal
-   por último. Sem nenhum, o cartão diz para dar acesso a um agente em vez de criar.
-4. **Na conversa de quem criou com o agente,** porque o que o app mostra pode ser só daquela
-   pessoa. Criada, a rotina roda a primeira vez na hora, e o cartão diz quando roda de novo.
-5. **Some:**
-   - quando a rotina é criada;
-   - com "Agora não", lembrado neste navegador;
-   - quando já existe uma rotina com o mesmo nome.
+   The card shows the name, when it runs, the text, "Who does it" and the buttons "Create routine"
+   and "Not now".
+3. **Who does it:** only agents with access to the app (`app:<id>` other than `nenhum`), with the
+   main one last. With none, the card says to give an agent access instead of creating.
+4. **In the conversation of whoever created it with the agent,** because what the app shows may
+   belong to that person alone. Once created, the routine runs the first time right away, and the
+   card says when it runs again.
+5. **It disappears:**
+   - when the routine is created;
+   - with "Not now", remembered in this browser;
+   - when a routine with the same name already exists.
 
-## Consequências
+## Consequences
 
-- Tudo roda por horário, nunca por evento do app: um evento por e-mail ou pagamento acordaria o
-  agente a cada um.
-- A tabela é fixa e em português. Um app novo no catálogo só ganha rotina quando entrar nela.
+- Everything runs on a schedule, never on an app event: an event per email or payment would wake
+  the agent for each one.
+- The table is fixed and in Portuguese. A new app in the catalog only gets a routine once it is
+  added to it.

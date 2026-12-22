@@ -81,96 +81,98 @@ describe('conta, convites e preferências', () => {
   })
 
   test('cadastro, perfil e idioma', async () => {
-    const r = await dona('POST', '/api/conta/cadastro', {
+    const r = await dona('POST', '/api/account/signup', {
       nome: 'Rita Lopes',
       email: 'rita@ex.com',
       senha: '12345678',
     })
     ws = r.dados.workspaces[0].id
-    const p = await dona('PATCH', '/api/conta', { nome: 'Rita L.', idioma: 'en' })
+    const p = await dona('PATCH', '/api/account', { nome: 'Rita L.', idioma: 'en' })
     expect(p.dados.nome).toBe('Rita L.')
     expect(p.dados.idioma).toBe('en')
-    expect((await dona('PATCH', '/api/conta', { foto: 'data:text/html;base64,x' })).status).toBe(400)
-    expect((await dona('PATCH', '/api/conta', { foto: 'icone:estrela:bleu' })).dados.foto).toBe(
+    expect((await dona('PATCH', '/api/account', { foto: 'data:text/html;base64,x' })).status).toBe(400)
+    expect((await dona('PATCH', '/api/account', { foto: 'icone:estrela:bleu' })).dados.foto).toBe(
       'icone:estrela:bleu',
     )
-    expect((await dona('PATCH', '/api/conta', { foto: 'icone:<svg>:bleu' })).status).toBe(400)
+    expect((await dona('PATCH', '/api/account', { foto: 'icone:<svg>:bleu' })).status).toBe(400)
   })
 
   test('sessões listam o navegador e um token pessoal entra pela API', async () => {
-    const s = await dona('GET', '/api/conta/sessoes')
+    const s = await dona('GET', '/api/account/sessions')
     expect(s.dados[0].nome).toBe('Chrome no macOS')
     expect(s.dados[0].atual).toBe(true)
-    const t = await dona('POST', '/api/conta/tokens', { nome: 'CLI do notebook' })
+    const t = await dona('POST', '/api/account/tokens', { nome: 'CLI do notebook' })
     expect(t.dados.token).toMatch(/^brt_/)
     expect(t.dados.urlInsegura).toBe(false)
     const anonimo = navegador()
     const r = await anonimo('GET', `/api/w/${ws}`, undefined, { authorization: `Bearer ${t.dados.token}` })
     expect(r.status).toBe(200)
-    const lista = await dona('GET', '/api/conta/sessoes')
+    const lista = await dona('GET', '/api/account/sessions')
     const tk = lista.dados.find((x: Json) => x.tipo === 'token')
     expect(tk.nome).toBe('CLI do notebook')
-    await dona('DELETE', `/api/conta/sessoes/${tk.id}`)
+    await dona('DELETE', `/api/account/sessions/${tk.id}`)
     expect(
       (await anonimo('GET', `/api/w/${ws}`, undefined, { authorization: `Bearer ${t.dados.token}` })).status,
     ).toBe(401)
   })
 
   test('dois fatores: liga, pede o código ao entrar, desliga com senha e código', async () => {
-    const i = await dona('POST', '/api/conta/dois-fatores/iniciar')
+    const i = await dona('POST', '/api/account/two-factor/start')
     expect(i.dados.link).toContain('otpauth://totp/')
     expect(
-      (await dona('POST', '/api/conta/dois-fatores/ligar', { segredo: i.dados.segredo, codigo: '000000' }))
+      (await dona('POST', '/api/account/two-factor/enable', { segredo: i.dados.segredo, codigo: '000000' }))
         .status,
     ).toBe(400)
     // cada passo vale uma vez: liga com o anterior, entra com o atual, desliga com o seguinte
-    const ok = await dona('POST', '/api/conta/dois-fatores/ligar', {
+    const ok = await dona('POST', '/api/account/two-factor/enable', {
       segredo: i.dados.segredo,
       codigo: codigoTotp(i.dados.segredo, Date.now() - 30_000),
     })
     expect(ok.dados.doisFatores).toBe(true)
     // com 2FA ligado, a sessão sozinha não troca o autenticador
-    const antes = await dona('GET', '/api/conta')
-    const troca = await dona('POST', '/api/conta/dois-fatores/ligar', {
+    const antes = await dona('GET', '/api/account')
+    const troca = await dona('POST', '/api/account/two-factor/enable', {
       segredo: 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP',
       codigo: codigoTotp('JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP'),
     })
     expect(troca.status).toBe(409)
-    expect((await dona('GET', '/api/conta')).dados.pessoa.doisFatores).toBe(antes.dados.pessoa.doisFatores)
+    expect((await dona('GET', '/api/account')).dados.pessoa.doisFatores).toBe(antes.dados.pessoa.doisFatores)
     // um código só, para o passo não virar entre o entrar e o repetir (máquina lenta)
     const agora = codigoTotp(i.dados.segredo)
     const outro = navegador()
-    const sem = await outro('POST', '/api/conta/entrar', { email: 'rita@ex.com', senha: '12345678' })
+    const sem = await outro('POST', '/api/account/sign-in', { email: 'rita@ex.com', senha: '12345678' })
     expect(sem.status).toBe(401)
     expect(sem.dados.precisaCodigo).toBe(true)
-    const com = await outro('POST', '/api/conta/entrar', {
+    const com = await outro('POST', '/api/account/sign-in', {
       email: 'rita@ex.com',
       senha: '12345678',
       codigo: agora,
     })
     expect(com.status).toBe(200)
     // o mesmo código não entra de novo (RFC 6238, 5.2)
-    const repetido = await navegador()('POST', '/api/conta/entrar', {
+    const repetido = await navegador()('POST', '/api/account/sign-in', {
       email: 'rita@ex.com',
       senha: '12345678',
       codigo: agora,
     })
     expect(repetido.status).toBe(401)
     expect(repetido.dados.precisaCodigo).toBe(true)
-    expect((await dona('POST', '/api/conta/dois-fatores/desligar', { senha: 'errada00' })).status).toBe(403)
+    expect((await dona('POST', '/api/account/two-factor/disable', { senha: 'errada00' })).status).toBe(403)
     // só a senha não desliga
-    const soSenha = await dona('POST', '/api/conta/dois-fatores/desligar', { senha: '12345678' })
+    const soSenha = await dona('POST', '/api/account/two-factor/disable', { senha: '12345678' })
     expect(soSenha.status).toBe(401)
     expect(soSenha.dados.precisaCodigo).toBe(true)
     expect(
-      (await dona('POST', '/api/conta/dois-fatores/desligar', { senha: '12345678', codigo: '000000' }))
-        .status,
+      (await dona('POST', '/api/account/two-factor/disable', { senha: '12345678', codigo: '000000' })).status,
     ).toBe(401)
     // trocar a senha com 2FA ligado também pede o código
-    const senhaSemCodigo = await dona('POST', '/api/conta/senha', { atual: '12345678', nova: 'novasenha1' })
+    const senhaSemCodigo = await dona('POST', '/api/account/password', {
+      atual: '12345678',
+      nova: 'novasenha1',
+    })
     expect(senhaSemCodigo.status).toBe(401)
     expect(senhaSemCodigo.dados.precisaCodigo).toBe(true)
-    const off = await dona('POST', '/api/conta/dois-fatores/desligar', {
+    const off = await dona('POST', '/api/account/two-factor/disable', {
       senha: '12345678',
       codigo: codigoTotp(i.dados.segredo, Date.now() + 30_000),
     })
@@ -180,23 +182,23 @@ describe('conta, convites e preferências', () => {
 
   test('trocar a senha fecha as outras sessões', async () => {
     const outro = navegador()
-    await outro('POST', '/api/conta/entrar', { email: 'rita@ex.com', senha: '12345678' })
-    expect((await outro('GET', '/api/conta')).dados.pessoa).not.toBeNull()
-    expect((await dona('POST', '/api/conta/senha', { atual: 'x', nova: 'novasenha1' })).status).toBe(403)
-    expect((await dona('POST', '/api/conta/senha', { atual: '12345678', nova: 'novasenha1' })).status).toBe(
-      200,
-    )
-    expect((await outro('GET', '/api/conta')).dados.pessoa).toBeNull()
-    expect((await dona('GET', '/api/conta')).dados.pessoa).not.toBeNull()
+    await outro('POST', '/api/account/sign-in', { email: 'rita@ex.com', senha: '12345678' })
+    expect((await outro('GET', '/api/account')).dados.pessoa).not.toBeNull()
+    expect((await dona('POST', '/api/account/password', { atual: 'x', nova: 'novasenha1' })).status).toBe(403)
+    expect(
+      (await dona('POST', '/api/account/password', { atual: '12345678', nova: 'novasenha1' })).status,
+    ).toBe(200)
+    expect((await outro('GET', '/api/account')).dados.pessoa).toBeNull()
+    expect((await dona('GET', '/api/account')).dados.pessoa).not.toBeNull()
   })
 
   test('trocar a senha mantém tokens e diz quantos; apaga quando a pessoa pede', async () => {
-    await dona('POST', '/api/conta/tokens', { nome: 'script' })
-    const fica = await dona('POST', '/api/conta/senha', { atual: 'novasenha1', nova: 'novasenha2' })
+    await dona('POST', '/api/account/tokens', { nome: 'script' })
+    const fica = await dona('POST', '/api/account/password', { atual: 'novasenha1', nova: 'novasenha2' })
     expect(fica.status).toBe(200)
     expect(fica.dados.tokensMantidos).toBeGreaterThan(0)
     expect(fica.dados.tokensApagados).toBe(0)
-    const sai = await dona('POST', '/api/conta/senha', {
+    const sai = await dona('POST', '/api/account/password', {
       atual: 'novasenha2',
       nova: 'novasenha1',
       apagarTokens: true,
@@ -206,38 +208,38 @@ describe('conta, convites e preferências', () => {
   })
 
   test('convite: link público, cadastro entra no time, papel e saída', async () => {
-    const cv = await dona('POST', `/api/w/${ws}/convites`, { email: 'caio@ex.com', cargo: 'membro' })
+    const cv = await dona('POST', `/api/w/${ws}/invites`, { email: 'caio@ex.com', cargo: 'membro' })
     expect(cv.status).toBe(201)
     expect(cv.dados.enviado).toBe(false)
     const token = cv.dados.link.split('/convite/')[1]
-    const info = await caio('GET', `/api/convite/${token}`)
+    const info = await caio('GET', `/api/invite/${token}`)
     expect(info.dados.email).toBe('caio@ex.com')
-    const r = await caio('POST', '/api/conta/cadastro', {
+    const r = await caio('POST', '/api/account/signup', {
       nome: 'Caio',
       email: 'caio@ex.com',
       senha: '12345678',
       convite: token,
     })
     expect(r.dados.workspaces.map((w: Json) => w.id)).toEqual([ws])
-    expect((await caio('GET', `/api/convite/${token}`)).status).toBe(404)
+    expect((await caio('GET', `/api/invite/${token}`)).status).toBe(404)
     const caioId = r.dados.pessoa.id
     // membro não convida nem muda papel
-    expect((await caio('POST', `/api/w/${ws}/convites`, { email: 'z@ex.com' })).status).toBe(403)
-    expect((await dona('PATCH', `/api/w/${ws}/membros/${caioId}`, { cargo: 'admin' })).status).toBe(200)
+    expect((await caio('POST', `/api/w/${ws}/invites`, { email: 'z@ex.com' })).status).toBe(403)
+    expect((await dona('PATCH', `/api/w/${ws}/members/${caioId}`, { cargo: 'admin' })).status).toBe(200)
     // a única dona não pode deixar de ser dona
-    const eu = (await dona('GET', '/api/conta')).dados.pessoa.id
-    expect((await dona('PATCH', `/api/w/${ws}/membros/${eu}`, { cargo: 'membro' })).status).toBe(409)
-    expect((await caio('DELETE', `/api/w/${ws}/membros/${caioId}`)).status).toBe(200)
+    const eu = (await dona('GET', '/api/account')).dados.pessoa.id
+    expect((await dona('PATCH', `/api/w/${ws}/members/${eu}`, { cargo: 'membro' })).status).toBe(409)
+    expect((await caio('DELETE', `/api/w/${ws}/members/${caioId}`)).status).toBe(200)
     expect((await caio('GET', `/api/w/${ws}`)).status).toBe(404)
   })
 
   test('preferências por pessoa', async () => {
-    const p = (await dona('GET', `/api/w/${ws}/preferencias`)).dados
+    const p = (await dona('GET', `/api/w/${ws}/preferences`)).dados
     expect(p.notificacoes.tipos.aprovacoes).toBe(true)
     p.conversas.fixadas = ['x1']
     p.notificacoes.silencio = { de: '22:00', ate: '08:00' }
-    await dona('PUT', `/api/w/${ws}/preferencias`, p)
-    const de_novo = (await dona('GET', `/api/w/${ws}/preferencias`)).dados
+    await dona('PUT', `/api/w/${ws}/preferences`, p)
+    const de_novo = (await dona('GET', `/api/w/${ws}/preferences`)).dados
     expect(de_novo.conversas.fixadas).toEqual(['x1'])
     expect(de_novo.notificacoes.silencio.de).toBe('22:00')
   })
@@ -245,14 +247,14 @@ describe('conta, convites e preferências', () => {
   test('agente pausado não responde; duplicar copia o jeito', async () => {
     const painel = (await dona('GET', `/api/w/${ws}`)).dados
     const seiva = painel.agentes[0]
-    await dona('PATCH', `/api/w/${ws}/agentes/${seiva.id}`, { pausado: true, sitesLiberados: ['github.com'] })
+    await dona('PATCH', `/api/w/${ws}/agents/${seiva.id}`, { pausado: true, sitesLiberados: ['github.com'] })
     const conv = painel.conversas.find((c: Json) => c.agenteId === seiva.id)
-    await dona('POST', `/api/w/${ws}/conversas/${conv.id}/mensagens`, { texto: 'oi' })
+    await dona('POST', `/api/w/${ws}/conversations/${conv.id}/messages`, { texto: 'oi' })
     await app.motor.ocioso()
-    const ex = (await dona('GET', `/api/w/${ws}/execucoes`)).dados[0]
-    expect(ex.estado).toBe('falhou')
-    expect(ex.erro).toContain('pausado')
-    const d = await dona('POST', `/api/w/${ws}/agentes/${seiva.id}/duplicar`)
+    const ex = (await dona('GET', `/api/w/${ws}/runs`)).dados[0]
+    expect(ex.estado).toBe('failed')
+    expect(ex.erro).toContain('paused')
+    const d = await dona('POST', `/api/w/${ws}/agents/${seiva.id}/duplicate`)
     expect(d.dados.agente.nome).toBe('Seiva 2')
     expect(d.dados.agente.sitesLiberados).toEqual(['github.com'])
     expect(d.dados.agente.pausado).toBe(false)
@@ -260,43 +262,76 @@ describe('conta, convites e preferências', () => {
 
   test('versões das instruções vêm da auditoria', async () => {
     const seiva = (await dona('GET', `/api/w/${ws}`)).dados.agentes[0]
-    await dona('PATCH', `/api/w/${ws}/agentes/${seiva.id}`, { instrucoes: 'Seja breve.' })
-    const v = (await dona('GET', `/api/w/${ws}/agentes/${seiva.id}/versoes`)).dados
-    expect(v[0].instrucoes).toContain('Ajude no que for preciso')
+    await dona('PATCH', `/api/w/${ws}/agents/${seiva.id}`, { instrucoes: 'Seja breve.' })
+    const v = (await dona('GET', `/api/w/${ws}/agents/${seiva.id}/versions`)).dados
+    expect(v[0].instrucoes).toContain('Help with whatever is needed')
   })
 
   test('tarefa com prazo, prioridade, comentário e arquivo', async () => {
     const t = (
-      await dona('POST', `/api/w/${ws}/tarefas`, {
+      await dona('POST', `/api/w/${ws}/tasks`, {
         titulo: 'Fechar o beta',
         prazo: Date.now() + 86_400_000,
-        prioridade: 'alta',
+        prioridade: 'high',
       })
     ).dados
-    expect(t.prioridade).toBe('alta')
-    const c = (await dona('POST', `/api/w/${ws}/tarefas/${t.id}/comentarios`, { texto: 'falta o celular' }))
-      .dados
+    expect(t.prioridade).toBe('high')
+    const c = (await dona('POST', `/api/w/${ws}/tasks/${t.id}/comments`, { texto: 'falta o celular' })).dados
     expect(c.comentarios[0].texto).toBe('falta o celular')
-    await dona('PATCH', `/api/w/${ws}/tarefas/${t.id}`, { estado: 'feita' })
-    await dona('POST', `/api/w/${ws}/tarefas/arquivar-feitas`)
-    expect((await dona('GET', `/api/w/${ws}/tarefas`)).dados[0].arquivada).toBe(true)
+    await dona('PATCH', `/api/w/${ws}/tasks/${t.id}`, { estado: 'done' })
+    await dona('POST', `/api/w/${ws}/tasks/archive-done`)
+    expect((await dona('GET', `/api/w/${ws}/tasks`)).dados[0].arquivada).toBe(true)
+  })
+
+  test('tarefa e rotina aceitam os valores antigos em português e respondem em inglês', async () => {
+    const seiva = (await dona('GET', `/api/w/${ws}`)).dados.agentes[0]
+    const t = (await dona('POST', `/api/w/${ws}/tasks`, { titulo: 'Valores antigos', prioridade: 'alta' }))
+      .dados
+    expect(t.prioridade).toBe('high')
+    expect(t.estado).toBe('todo')
+    const feita = (
+      await dona('PATCH', `/api/w/${ws}/tasks/${t.id}`, { estado: 'feita', prioridade: 'baixa' })
+    ).dados
+    expect(feita.estado).toBe('done')
+    expect(feita.prioridade).toBe('low')
+    const ruim = await dona('PATCH', `/api/w/${ws}/tasks/${t.id}`, { estado: 'pronta' })
+    expect(ruim.status).toBe(400)
+    const r = (
+      await dona('POST', `/api/w/${ws}/routines`, {
+        agenteId: seiva.id,
+        nome: 'Antiga',
+        gatilho: 'agenda',
+        quando: '0 9 * * 1-5',
+        instrucao: 'Dizer bom dia',
+      })
+    ).dados
+    expect(r.gatilho).toBe('schedule')
+    const nova = (
+      await dona('POST', `/api/w/${ws}/routines`, {
+        agenteId: seiva.id,
+        nome: 'Nova',
+        quando: '0 9 * * 1-5',
+        instrucao: 'Dizer bom dia',
+      })
+    ).dados
+    expect(nova.gatilho).toBe('schedule')
   })
 
   test('cofre: validade, escopo sem sobrescrever e histórico', async () => {
     const seiva = (await dona('GET', `/api/w/${ws}`)).dados.agentes[0]
     const it = (
-      await dona('POST', `/api/w/${ws}/cofre`, {
+      await dona('POST', `/api/w/${ws}/vault`, {
         tipo: 'chave',
         nome: 'API_X',
         valor: 'segredo',
         agentes: [seiva.id],
       })
     ).dados
-    await dona('PATCH', `/api/w/${ws}/cofre/${it.id}`, { expiraEm: Date.now() + 1000 })
-    const depois = (await dona('GET', `/api/w/${ws}/cofre`)).dados.find((x: Json) => x.id === it.id)
+    await dona('PATCH', `/api/w/${ws}/vault/${it.id}`, { expiraEm: Date.now() + 1000 })
+    const depois = (await dona('GET', `/api/w/${ws}/vault`)).dados.find((x: Json) => x.id === it.id)
     expect(depois.agentes).toEqual([seiva.id])
     expect(depois.expiraEm).toBeGreaterThan(0)
-    const h = (await dona('GET', `/api/w/${ws}/cofre/${it.id}/historico`)).dados
+    const h = (await dona('GET', `/api/w/${ws}/vault/${it.id}/history`)).dados
     expect(h.map((e: Json) => e.tipo)).toEqual(['cofre.alterado', 'cofre.criado'])
   })
 
@@ -309,15 +344,15 @@ describe('conta, convites e preferências', () => {
   })
 
   test('auditoria filtra por pessoa e período', async () => {
-    const eu = (await dona('GET', '/api/conta')).dados.pessoa.id
-    const tudo = (await dona('GET', `/api/w/${ws}/auditoria?ator=${eu}`)).dados
+    const eu = (await dona('GET', '/api/account')).dados.pessoa.id
+    const tudo = (await dona('GET', `/api/w/${ws}/audit?ator=${eu}`)).dados
     expect(tudo.length).toBeGreaterThan(3)
     expect(tudo.every((e: Json) => e.atorId === eu)).toBe(true)
-    expect((await dona('GET', `/api/w/${ws}/auditoria?desde=${Date.now() + 60_000}`)).dados).toEqual([])
+    expect((await dona('GET', `/api/w/${ws}/audit?desde=${Date.now() + 60_000}`)).dados).toEqual([])
   })
 
   test('exportar e apagar o workspace', async () => {
-    const x = await dona('GET', `/api/w/${ws}/exportar`)
+    const x = await dona('GET', `/api/w/${ws}/export`)
     expect(x.dados.formato).toBe('broto.chat/1')
     expect(x.dados.cofre[0].valor).toBeUndefined()
     const novo = (await dona('POST', '/api/workspaces', { nome: 'Outro time' })).dados

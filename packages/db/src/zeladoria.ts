@@ -49,14 +49,14 @@ export const MIGRACAO_PASTAS = `
 type Linha = Record<string, unknown>
 
 const paraMedicao = (l: Linha): MedicaoPasta => ({
-  agenteId: String(l.agente_id),
-  maquinaId: l.maquina_id == null ? null : String(l.maquina_id),
-  trabalhosKb: Number(l.trabalhos_kb),
-  pastaKb: Number(l.pasta_kb),
-  compartilhadaKb: Number(l.compartilhada_kb),
-  livreKb: Number(l.livre_kb),
+  agenteId: String(l.agent_id),
+  maquinaId: l.machine_id == null ? null : String(l.machine_id),
+  trabalhosKb: Number(l.work_kb),
+  pastaKb: Number(l.folder_kb),
+  compartilhadaKb: Number(l.shared_kb),
+  livreKb: Number(l.free_kb),
   totalKb: Number(l.total_kb),
-  medidoEm: Number(l.medido_em),
+  medidoEm: Number(l.measured_at),
 })
 
 const textoOuNulo = (v: unknown) => (v == null ? null : String(v))
@@ -64,18 +64,18 @@ const textoOuNulo = (v: unknown) => (v == null ? null : String(v))
 const paraAchado = (l: Linha): AchadoZeladoria => ({
   id: String(l.id),
   workspaceId: String(l.workspace_id),
-  tipo: String(l.tipo) as TipoAchado,
-  chave: String(l.chave),
-  tarefaId: textoOuNulo(l.tarefa_id),
-  agenteId: textoOuNulo(l.agente_id),
-  pasta: textoOuNulo(l.pasta),
-  motivo: String(l.motivo),
-  pergunta: textoOuNulo(l.pergunta),
-  estado: String(l.estado) as EstadoAchado,
-  decisao: textoOuNulo(l.decisao) as DecisaoZeladoria | null,
-  ate: l.ate == null ? null : Number(l.ate),
-  criadoEm: Number(l.criado_em),
-  atualizadoEm: Number(l.atualizado_em),
+  tipo: String(l.type) as TipoAchado,
+  chave: String(l.key),
+  tarefaId: textoOuNulo(l.task_id),
+  agenteId: textoOuNulo(l.agent_id),
+  pasta: textoOuNulo(l.folder),
+  motivo: String(l.reason),
+  pergunta: textoOuNulo(l.question),
+  estado: String(l.state) as EstadoAchado,
+  decisao: textoOuNulo(l.decision) as DecisaoZeladoria | null,
+  ate: l.until == null ? null : Number(l.until),
+  criadoEm: Number(l.created_at),
+  atualizadoEm: Number(l.updated_at),
 })
 
 export type NovoAchado = Pick<
@@ -99,12 +99,12 @@ export class TabelaZeladoria {
   }
 
   achado(id: Id): AchadoZeladoria | null {
-    const l = this.um('SELECT * FROM zeladoria WHERE id = ?', id)
+    const l = this.um('SELECT * FROM housekeeping WHERE id = ?', id)
     return l ? paraAchado(l) : null
   }
 
   porChave(workspaceId: Id, chave: string): AchadoZeladoria | null {
-    const l = this.um('SELECT * FROM zeladoria WHERE workspace_id = ? AND chave = ?', workspaceId, chave)
+    const l = this.um('SELECT * FROM housekeeping WHERE workspace_id = ? AND key = ?', workspaceId, chave)
     return l ? paraAchado(l) : null
   }
 
@@ -112,11 +112,11 @@ export class TabelaZeladoria {
     const agora = Date.now()
     this.banco.sql
       .query(
-        `INSERT INTO zeladoria (id, workspace_id, tipo, chave, tarefa_id, agente_id, pasta, motivo, estado, criado_em, atualizado_em)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'aberto', ?, ?)
-          ON CONFLICT (workspace_id, chave) DO UPDATE SET tipo = excluded.tipo, motivo = excluded.motivo,
-            agente_id = excluded.agente_id, estado = 'aberto', decisao = NULL, ate = NULL, pergunta = NULL,
-            atualizado_em = excluded.atualizado_em`,
+        `INSERT INTO housekeeping (id, workspace_id, type, key, task_id, agent_id, folder, reason, state, created_at, updated_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'open', ?, ?)
+          ON CONFLICT (workspace_id, key) DO UPDATE SET type = excluded.type, reason = excluded.reason,
+            agent_id = excluded.agent_id, state = 'open', decision = NULL, until = NULL, question = NULL,
+            updated_at = excluded.updated_at`,
       )
       .run(
         randomUUID(),
@@ -138,7 +138,7 @@ export class TabelaZeladoria {
     if (!a) return null
     this.banco.sql
       .query(
-        'UPDATE zeladoria SET estado = ?, decisao = ?, ate = ?, motivo = ?, pergunta = ?, atualizado_em = ? WHERE id = ?',
+        'UPDATE housekeeping SET state = ?, decision = ?, until = ?, reason = ?, question = ?, updated_at = ? WHERE id = ?',
       )
       .run(
         d.estado ?? a.estado,
@@ -154,14 +154,14 @@ export class TabelaZeladoria {
 
   abertos(workspaceId: Id): AchadoZeladoria[] {
     return this.todos(
-      "SELECT * FROM zeladoria WHERE workspace_id = ? AND estado <> 'resolvido' ORDER BY criado_em",
+      "SELECT * FROM housekeeping WHERE workspace_id = ? AND state <> 'resolved' ORDER BY created_at",
       workspaceId,
     ).map(paraAchado)
   }
 
   execucoesDaTarefa(tarefaId: Id, limite = 20): Execucao[] {
     return this.todos(
-      'SELECT id FROM execucoes WHERE tarefa_id = ? ORDER BY criado_em DESC LIMIT ?',
+      'SELECT id FROM runs WHERE task_id = ? ORDER BY created_at DESC LIMIT ?',
       tarefaId,
       limite,
     )
@@ -172,7 +172,7 @@ export class TabelaZeladoria {
   execucaoPorPrefixo(agenteId: Id, prefixo: string): Execucao | null {
     if (!/^[A-Za-z0-9_-]{6,}$/.test(prefixo)) return null
     const l = this.um(
-      'SELECT id FROM execucoes WHERE agente_id = ? AND substr(id, 1, ?) = ? ORDER BY criado_em DESC LIMIT 1',
+      'SELECT id FROM runs WHERE agent_id = ? AND substr(id, 1, ?) = ? ORDER BY created_at DESC LIMIT 1',
       agenteId,
       prefixo.length,
       prefixo,
@@ -183,11 +183,11 @@ export class TabelaZeladoria {
   guardaMedicao(workspaceId: Id, m: MedicaoPasta) {
     this.banco.sql
       .query(
-        `INSERT INTO zeladoria_pastas (agente_id, workspace_id, maquina_id, trabalhos_kb, pasta_kb, compartilhada_kb, livre_kb, total_kb, medido_em)
+        `INSERT INTO housekeeping_folders (agent_id, workspace_id, machine_id, work_kb, folder_kb, shared_kb, free_kb, total_kb, measured_at)
           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-          ON CONFLICT (agente_id) DO UPDATE SET maquina_id = excluded.maquina_id, trabalhos_kb = excluded.trabalhos_kb,
-            pasta_kb = excluded.pasta_kb, compartilhada_kb = excluded.compartilhada_kb, livre_kb = excluded.livre_kb,
-            total_kb = excluded.total_kb, medido_em = excluded.medido_em`,
+          ON CONFLICT (agent_id) DO UPDATE SET machine_id = excluded.machine_id, work_kb = excluded.work_kb,
+            folder_kb = excluded.folder_kb, shared_kb = excluded.shared_kb, free_kb = excluded.free_kb,
+            total_kb = excluded.total_kb, measured_at = excluded.measured_at`,
       )
       .run(
         m.agenteId,
@@ -203,31 +203,31 @@ export class TabelaZeladoria {
   }
 
   medicao(agenteId: Id): MedicaoPasta | null {
-    const l = this.um('SELECT * FROM zeladoria_pastas WHERE agente_id = ?', agenteId)
+    const l = this.um('SELECT * FROM housekeeping_folders WHERE agent_id = ?', agenteId)
     return l ? paraMedicao(l) : null
   }
 
   medicoes(workspaceId: Id): MedicaoPasta[] {
     return this.todos(
-      'SELECT * FROM zeladoria_pastas WHERE workspace_id = ? ORDER BY pasta_kb DESC',
+      'SELECT * FROM housekeeping_folders WHERE workspace_id = ? ORDER BY folder_kb DESC',
       workspaceId,
     ).map(paraMedicao)
   }
 
   esqueceMedicao(agenteId: Id) {
-    this.banco.sql.query('DELETE FROM zeladoria_pastas WHERE agente_id = ?').run(agenteId)
+    this.banco.sql.query('DELETE FROM housekeeping_folders WHERE agent_id = ?').run(agenteId)
   }
 
   esqueceResolvidos(workspaceId: Id, antesDe: number) {
     this.banco.sql
-      .query("DELETE FROM zeladoria WHERE workspace_id = ? AND estado = 'resolvido' AND atualizado_em < ?")
+      .query("DELETE FROM housekeeping WHERE workspace_id = ? AND state = 'resolved' AND updated_at < ?")
       .run(workspaceId, antesDe)
   }
 
   esqueceMedicoesSemAgente(workspaceId: Id) {
     this.banco.sql
       .query(
-        'DELETE FROM zeladoria_pastas WHERE workspace_id = ? AND agente_id NOT IN (SELECT id FROM agentes WHERE workspace_id = ?)',
+        'DELETE FROM housekeeping_folders WHERE workspace_id = ? AND agent_id NOT IN (SELECT id FROM agents WHERE workspace_id = ?)',
       )
       .run(workspaceId, workspaceId)
   }

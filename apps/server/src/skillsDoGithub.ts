@@ -6,6 +6,7 @@ import {
   LIMITES_ANEXOS,
   type SkillLida,
 } from '@broto/tipos'
+import { Falha } from './falha'
 
 const API = 'https://api.github.com'
 const CRU = 'https://raw.githubusercontent.com'
@@ -68,7 +69,7 @@ type Busca = typeof fetch
 
 export class CotaDoGithub extends Error {
   constructor() {
-    super('o GitHub limitou as consultas agora; tente daqui a pouco')
+    super('GitHub is limiting queries right now; try again shortly')
   }
 }
 
@@ -76,8 +77,8 @@ export class NaoAchouNoGithub extends Error {
   constructor(comToken: boolean) {
     super(
       comToken
-        ? 'não achei esse repositório ou caminho, nem com o app do GitHub do time: dê a ele acesso ao repositório'
-        : 'não achei esse repositório ou caminho; se for privado, ligue o app do GitHub ao time com acesso a ele',
+        ? "could not find that repository or path, not even with the team's GitHub app: give it access to the repository"
+        : 'could not find that repository or path; if it is private, connect the GitHub app to the team with access to it',
     )
   }
 }
@@ -103,7 +104,7 @@ const pede = async (
   if (!r.ok) throw new Error(`o GitHub respondeu ${r.status}`)
   if (tipo === 'json') return (await r.json()) as unknown
   const texto = await r.text()
-  if (texto.length > max) throw new Error(`o arquivo passa de ${max / 1000} KB`)
+  if (texto.length > max) throw new Falha('the file is larger than {max} KB', { max: max / 1000 })
   return texto
 }
 
@@ -225,7 +226,7 @@ export async function achaSkills(
         if (b.tamanho > LIMITES_ANEXOS.bytes || leituras >= MAX_ANEXOS_POR_LINK) {
           falhas.push({
             caminho: b.caminho,
-            motivo: 'ficou de fora: grande demais ou passou do limite do link',
+            motivo: 'left out: too large or past the link limit',
           })
           continue
         }

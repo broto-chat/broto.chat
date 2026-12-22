@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { api, type Membro } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
 import { fechaWorkspace, recarrega, useEstado } from '../../cliente/store'
+import { type Chave, useT } from '../../comum/i18n'
 import { useCarrega } from '../../ganchos/carga'
 import { avisa } from '../../primitivas/Avisos'
 import { Botao, Etiqueta, quando, Segmentado } from '../../primitivas/base'
@@ -11,9 +12,14 @@ import { Icone } from '../../primitivas/Icone'
 import { Confirma, Modal } from '../../primitivas/Modal'
 import { AvatarPessoa } from './Conta'
 
-export const CARGOS: Record<Cargo, string> = { dono: 'Dono', admin: 'Admin', membro: 'Membro' }
+export const CARGOS: Record<Cargo, Chave> = {
+  dono: 'settings.roles.owner.name',
+  admin: 'settings.roles.admin.name',
+  membro: 'settings.people.role.member',
+}
 
 export function PessoasSecao() {
+  const { t, plural } = useT()
   const ws = useEstado((e) => e.ws) as string
   const painel = useEstado((e) => e.painel)
   const eu = useEstado((e) => e.conta?.pessoa)
@@ -55,7 +61,7 @@ export function PessoasSecao() {
     for (const e of emails)
       await api.convida(ws, e, cargo).catch((x) => falhas.push(`${e}: ${(x as Error).message}`))
     const foram = emails.length - falhas.length
-    if (foram) avisa(`${foram} ${foram === 1 ? 'convite enviado' : 'convites enviados'}.`)
+    if (foram) avisa(plural('settings.people.invitesSent', foram))
     setErro(falhas.join(' · '))
     setEmail(falhas.map((f) => f.split(':')[0]).join(', '))
     carrega()
@@ -63,32 +69,40 @@ export function PessoasSecao() {
   return (
     <>
       <header className="ajustes-topo">
-        <h2>Pessoas</h2>
+        <h2>{t('settings.people.title')}</h2>
       </header>
       {pode && (
         <section className="grupo-ajustes">
-          <h3>Convidar</h3>
+          <h3>{t('settings.people.invite.title')}</h3>
           <form className="linha convite-form" onSubmit={convida}>
             <input
               type="email"
               multiple
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="email@da-pessoa.com, outra@da-pessoa.com"
-              aria-label="E-mails de quem convidar, separados por vírgula"
+              placeholder={t('settings.people.invite.placeholder')}
+              aria-label={t('settings.people.invite.emailsLabel')}
               required
             />
             <Escolha<'membro' | 'admin'>
-              rotulo="Papel"
+              rotulo={t('settings.people.invite.role')}
               valor={cargo}
               opcoes={[
-                { valor: 'membro', rotulo: 'Membro', sub: 'Conversa e usa os agentes' },
-                { valor: 'admin', rotulo: 'Admin', sub: 'Também muda ajustes, cofre e máquinas' },
+                {
+                  valor: 'membro',
+                  rotulo: t(CARGOS.membro),
+                  sub: t('settings.people.invite.memberHint'),
+                },
+                {
+                  valor: 'admin',
+                  rotulo: t(CARGOS.admin),
+                  sub: t('settings.people.invite.adminHint'),
+                },
               ]}
               muda={setCargo}
             />
             <Botao tipo="principal" pequeno icone="envelope" type="submit" disabled={!email.trim()}>
-              Convidar
+              {t('settings.people.invite.button')}
             </Botao>
           </form>
           {erro && <p className="erro-texto pequeno">{erro}</p>}
@@ -96,8 +110,8 @@ export function PessoasSecao() {
             <output className="token-novo">
               <p>
                 {link.enviado
-                  ? `Enviamos o convite para ${link.email}. O link também serve:`
-                  : `Mande este link para ${link.email} (este servidor não envia e-mail):`}
+                  ? t('settings.people.invite.sent', { email: link.email })
+                  : t('settings.people.invite.noEmail', { email: link.email })}
               </p>
               <code>{link.link}</code>
               <Botao
@@ -111,24 +125,18 @@ export function PessoasSecao() {
                   })
                 }
               >
-                {copiado ? 'Copiado' : 'Copiar'}
+                {copiado ? t('settings.people.copied') : t('settings.people.copy')}
               </Botao>
             </output>
           )}
-          <p className="discreto pequeno">
-            Membros conversam e usam os agentes. Admins também mudam ajustes, cofre e máquinas. Donos mudam
-            papéis e apagam o workspace.
-          </p>
+          <p className="discreto pequeno">{t('settings.people.invite.roles')}</p>
         </section>
       )}
       <section className="grupo-ajustes">
-        <h3>O que cada pessoa vê</h3>
-        <p className="discreto pequeno">
-          Em times grandes, cada um vê os setores de que faz parte. Donos, admins e quem tem “Ver todo o time”
-          sempre veem tudo. Ver não é poder: o que cada um faz continua nos cargos.
-        </p>
+        <h3>{t('settings.people.sees.title')}</h3>
+        <p className="discreto pequeno">{t('settings.people.sees.hint')}</p>
         <Segmentado
-          rotulo="O que um membro vê por padrão"
+          rotulo={t('settings.people.sees.label')}
           valor={painel.workspace.ajustes.visibilidade}
           desligado={!painel.permissoes.includes('workspace.ajustes')}
           muda={async (v) => {
@@ -145,7 +153,7 @@ export function PessoasSecao() {
       </section>
       <section className="grupo-ajustes">
         <div className="linha">
-          <h3>No time · {dados.membros.length}</h3>
+          <h3>{t('settings.people.team', { n: dados.membros.length })}</h3>
           <span className="espaco" />
           {dados.membros.length > 6 && (
             <input
@@ -153,8 +161,8 @@ export function PessoasSecao() {
               className="busca-pessoas"
               value={busca}
               onChange={(e) => setBusca(e.target.value)}
-              placeholder="Buscar por nome ou e-mail"
-              aria-label="Buscar pessoa"
+              placeholder={t('settings.people.search.placeholder')}
+              aria-label={t('settings.people.search.label')}
             />
           )}
         </div>
@@ -171,7 +179,7 @@ export function PessoasSecao() {
                   <AvatarPessoa nome={m.nome} foto={souEu ? eu.foto : null} />
                   <div className="item-textos">
                     <span className="item-nome">
-                      {m.nome} {souEu && <span className="discreto">(você)</span>}
+                      {m.nome} {souEu && <span className="discreto">{t('settings.people.you')}</span>}
                     </span>
                     <span className="item-sub">{m.email}</span>
                   </div>
@@ -179,20 +187,20 @@ export function PessoasSecao() {
                     type="button"
                     className="visao-pessoa"
                     disabled={!painel.permissoes.includes('pessoas.gerenciar')}
-                    title="O que esta pessoa vê"
+                    title={t('settings.people.seesTitle')}
                     onClick={() => setVisao(m)}
                   >
                     <Icone nome="olho" tamanho={13} />
-                    {textoVisao(m, painel.workspace.ajustes.visibilidade, painel.setores)}
+                    {textoVisao(t, m, painel.workspace.ajustes.visibilidade, painel.setores)}
                   </button>
                   {meuCargo === 'dono' && !souEu ? (
                     <Escolha<Cargo>
-                      rotulo={`Papel de ${m.nome}`}
+                      rotulo={t('settings.people.roleOf', { nome: m.nome })}
                       tamanho="p"
                       valor={m.cargo}
-                      opcoes={(Object.entries(CARGOS) as [Cargo, string][]).map(([k, v]) => ({
+                      opcoes={(Object.entries(CARGOS) as [Cargo, Chave][]).map(([k, v]) => ({
                         valor: k,
-                        rotulo: v,
+                        rotulo: t(v),
                       }))}
                       muda={async (v) => {
                         setErro('')
@@ -205,14 +213,16 @@ export function PessoasSecao() {
                       }}
                     />
                   ) : (
-                    <Etiqueta papel={m.cargo === 'dono' ? 'ia' : 'neutro'}>{CARGOS[m.cargo]}</Etiqueta>
+                    <Etiqueta papel={m.cargo === 'dono' ? 'ia' : 'neutro'}>{t(CARGOS[m.cargo])}</Etiqueta>
                   )}
                   {(souEu || (pode && m.cargo !== 'dono') || meuCargo === 'dono') && (
                     <button
                       type="button"
                       className="botao-icone"
-                      aria-label={souEu ? 'Sair do time' : `Tirar ${m.nome} do time`}
-                      title={souEu ? 'Sair do time' : 'Tirar do time'}
+                      aria-label={
+                        souEu ? t('settings.people.leave') : t('settings.people.remove', { nome: m.nome })
+                      }
+                      title={souEu ? t('settings.people.leave') : t('settings.people.removeShort')}
                       onClick={() => setTirar(m.id)}
                     >
                       <Icone nome={souEu ? 'sair' : 'x'} tamanho={15} />
@@ -234,7 +244,7 @@ export function PessoasSecao() {
       )}
       {pode && dados.convites.length > 0 && (
         <section className="grupo-ajustes">
-          <h3>Convites abertos</h3>
+          <h3>{t('settings.people.open.title')}</h3>
           <div className="lista-ajustes">
             {dados.convites.map((c) => (
               <div key={c.id} className="linha-ajuste">
@@ -242,7 +252,10 @@ export function PessoasSecao() {
                 <div className="item-textos">
                   <span className="item-nome">{c.email}</span>
                   <span className="item-sub">
-                    {CARGOS[c.cargo]} · convidado {quando(c.criadoEm)}
+                    {t('settings.people.open.invited', {
+                      cargo: t(CARGOS[c.cargo]),
+                      quando: quando(c.criadoEm),
+                    })}
                   </span>
                 </div>
                 <Botao
@@ -250,12 +263,12 @@ export function PessoasSecao() {
                   tipo="fantasma"
                   onClick={() =>
                     navigator.clipboard?.writeText(`${location.origin}/convite/${c.token}`).then(
-                      () => avisa('Link do convite copiado.'),
-                      () => avisa('Não deu para copiar.', { erro: true }),
+                      () => avisa(t('settings.people.open.copied')),
+                      () => avisa(t('settings.people.open.copyFailed'), { erro: true }),
                     )
                   }
                 >
-                  Copiar link
+                  {t('settings.people.open.copy')}
                 </Botao>
                 <Botao
                   pequeno
@@ -263,14 +276,14 @@ export function PessoasSecao() {
                   onClick={async () => {
                     try {
                       await api.cancelaConvite(ws, c.id)
-                      avisa(`Convite de ${c.email} cancelado.`)
+                      avisa(t('settings.people.open.canceled', { email: c.email }))
                       carrega()
                     } catch (x) {
                       avisa((x as Error).message, { erro: true })
                     }
                   }}
                 >
-                  Cancelar
+                  {t('settings.people.open.cancel')}
                 </Botao>
               </div>
             ))}
@@ -284,13 +297,15 @@ export function PessoasSecao() {
           const souEu = m.id === eu.id
           return (
             <Confirma
-              titulo={souEu ? `Sair de ${painel.workspace.nome}?` : `Tirar ${m.nome} do time?`}
-              texto={
+              titulo={
                 souEu
-                  ? 'Você perde o acesso às conversas, aos agentes e aos arquivos deste workspace. Para voltar, alguém precisa convidar de novo.'
-                  : `${m.nome} perde o acesso às conversas, aos agentes e aos arquivos deste workspace. O que fez fica na auditoria, e dá para convidar de novo depois.`
+                  ? t('settings.people.leaveTitle', { workspace: painel.workspace.nome })
+                  : t('settings.people.removeTitle', { nome: m.nome })
               }
-              acao={souEu ? 'Sair do time' : 'Tirar do time'}
+              texto={
+                souEu ? t('settings.people.leaveText') : t('settings.people.removeText', { nome: m.nome })
+              }
+              acao={souEu ? t('settings.people.leave') : t('settings.people.removeShort')}
               fecha={() => setTirar(null)}
               confirma={async () => {
                 setErro('')
@@ -301,7 +316,7 @@ export function PessoasSecao() {
                     fechaWorkspace()
                     vai('/', true)
                   } else {
-                    avisa(`${m.nome} saiu do time.`)
+                    avisa(t('settings.people.left', { nome: m.nome }))
                     carrega()
                   }
                 } catch (x) {
@@ -318,15 +333,21 @@ export function PessoasSecao() {
 
 const nomeEscopo = (e: Escopo) => ESCOPOS.find((x) => x.id === e)?.nome ?? e
 
-function textoVisao(m: Membro, padrao: Escopo, setores: { id: string; nome: string }[]) {
-  if (m.cargo !== 'membro') return 'Todo o time'
+function textoVisao(
+  t: ReturnType<typeof useT>['t'],
+  m: Membro,
+  padrao: Escopo,
+  setores: { id: string; nome: string }[],
+) {
+  if (m.cargo !== 'membro') return t('settings.people.view.all')
   const e = m.escopo ?? padrao
   const nomes = m.setores.map((id) => setores.find((s) => s.id === id)?.nome).filter(Boolean)
-  if (e === 'setores') return nomes.length ? nomes.join(', ') : 'Os seus setores (nenhum ainda)'
-  return `${nomeEscopo(e)}${m.escopo ? '' : ' (padrão)'}`
+  if (e === 'setores') return nomes.length ? nomes.join(', ') : t('settings.people.view.yourSectors')
+  return m.escopo ? nomeEscopo(e) : t('settings.people.view.default', { escopo: nomeEscopo(e) })
 }
 
 function VisaoPessoa({ membro: m, fecha }: { membro: Membro; fecha: () => void }) {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const painel = useEstado((e) => e.painel)
   const [escopo, setEscopo] = useState<Escopo | 'padrao'>(m.escopo ?? 'padrao')
@@ -345,34 +366,37 @@ function VisaoPessoa({ membro: m, fecha }: { membro: Membro; fecha: () => void }
   const padrao = painel.workspace.ajustes.visibilidade
   return (
     <Modal
-      titulo={`O que ${m.nome.split(' ')[0]} vê`}
-      texto={m.cargo !== 'membro' ? 'Como admin ou dono, vê todo o time de qualquer jeito.' : undefined}
+      titulo={t('settings.people.view.title', { nome: m.nome.split(' ')[0] ?? m.nome })}
+      texto={m.cargo !== 'membro' ? t('settings.people.view.adminHint') : undefined}
       fecha={fecha}
       largura="medio"
       rodape={
         <>
           <Botao tipo="fantasma" onClick={fecha}>
-            Cancelar
+            {t('settings.people.view.cancel')}
           </Botao>
           <Botao tipo="principal" onClick={salva}>
-            Salvar
+            {t('settings.people.view.save')}
           </Botao>
         </>
       }
     >
       <Escolha<Escopo | 'padrao'>
-        rotulo="Escopo"
+        rotulo={t('settings.people.view.scope')}
         cheia
         valor={escopo}
         muda={setEscopo}
         opcoes={[
-          { valor: 'padrao', rotulo: `Padrão do workspace (${nomeEscopo(padrao).toLowerCase()})` },
+          {
+            valor: 'padrao',
+            rotulo: t('settings.people.view.workspaceDefault', { escopo: nomeEscopo(padrao).toLowerCase() }),
+          },
           ...ESCOPOS.map((e) => ({ valor: e.id, rotulo: e.nome, sub: e.descricao })),
         ]}
       />
-      <p className="secao-titulo">SETORES DE QUE FAZ PARTE</p>
+      <p className="secao-titulo">{t('settings.people.view.sectors')}</p>
       {painel.setores.length === 0 ? (
-        <p className="discreto pequeno">Nenhum setor criado ainda.</p>
+        <p className="discreto pequeno">{t('settings.people.view.noSectors')}</p>
       ) : (
         <div className="filtros">
           {painel.setores.map((s) => {

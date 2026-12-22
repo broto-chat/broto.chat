@@ -1,50 +1,54 @@
-# 0107. Rotina por evento do GitHub
+# 0107. Routine by GitHub event
 
-- Status: aceito
-- Data: 2026-12-15
-- Relacionados: 0037 (app do GitHub do servidor), 0054 (ferramentas do GitHub), 0062 (credencial git)
+- Status: accepted
+- Date: 2026-12-15
+- Related: 0037 (server GitHub app), 0054 (GitHub tools), 0062 (git credential)
 
-## Contexto
+## Context
 
-Um time de agentes que trabalha num repositório quer reagir ao que acontece nele: revisar o PR
-que abriu, triar a issue nova, responder ao comentário, conferir a branch principal depois do
-push. Até aqui isso só se fazia com rotina por horário, que acorda o agente para olhar e quase
-sempre não acha nada, gastando o limite da conta à toa. O app do GitHub do servidor já recebia
-entregas assinadas, mas descartava tudo que não fosse instalação, e o manifest não pedia evento
-nenhum. E o broto local, no computador da pessoa, não recebe webhook: o GitHub não chega nele.
+A team of agents working in a repository wants to react to what happens in it: review the PR that
+was opened, triage the new issue, answer the comment, check the main branch after the push. Until
+now this was only possible with a scheduled routine, which wakes the agent to look and almost always
+finds nothing, spending the account limit for nothing. The server's GitHub app already received
+signed deliveries, but discarded everything that was not an installation, and the manifest asked for
+no events. And the local Broto, on the person's computer, does not receive webhooks: GitHub cannot
+reach it.
 
-## Decisão
+## Decision
 
-1. **Gatilho novo `github`.** A rotina escuta um evento (PR aberto, pronto para revisão, juntado,
-   revisão enviada, issue aberta, etiqueta posta, comentário, push na branch principal) e,
-   opcionalmente, um repositório `dono/repo`. O filtro mora no campo `quando`
-   (`github:pr.aberto@dono/repo`), sem coluna nova.
-2. **Duas vias, uma chave.** No servidor público com o app do GitHub, a entrega assinada dispara na
-   hora (o manifest passa a pedir `issues`, `issue_comment`, `pull_request`, `pull_request_review`
-   e `push`, todos cobertos pelas permissões que o app já tinha). Em qualquer servidor, com o
-   GitHub conectado, o broto lê `GET /repos/{repo}/events` a cada minuto, com ETag (304 não gasta
-   a cota) e respeitando o intervalo que o GitHub pede. Os dois caminhos viram o mesmo fato com a
-   mesma chave (`pr.aberto:dono/repo:7`), e a caixa do agente não aceita a mesma chave duas vezes.
-3. **A primeira leitura só marca o ponto de partida**: nada do passado dispara ao criar a rotina.
-4. **O evento é dado, nunca instrução.** O agente recebe um resumo curto (título, endereço, autor,
-   etiquetas e o texto cortado) dentro do envelope de dado de fora, como no webhook comum. Cada fato
-   tem título próprio no freio de alertas repetidos: cinco PRs abertos são cinco fatos, não um
-   alerta repetido.
-5. **O servidor só fala com api.github.com**, com o token do GitHub do time (conexão oficial ou app
-   do broto), e o repositório passa por uma regra estreita. Quando a leitura falha (repositório
-   privado sem GitHub conectado, limite do GitHub), a rotina mostra o motivo na lista.
-6. **O agente da rotina precisa de ao menos leitura numa conexão oficial do GitHub.** O token é do
-   time, mas o conteúdo vai ao agente; sem esse acesso, o leitor não lê o repositório da rotina e o
-   webhook não a dispara. Com duas conexões do GitHub, o leitor usa o token da primeira ligada, e o
-   que vale é o acesso do agente a qualquer uma delas.
-7. **Teto de 20 disparos por hora por rotina**, na memória do servidor (zera ao reiniciar). O que
-   passa do teto é descartado e a lista de rotinas diz que fatos ficaram de fora.
-8. **Repositório público leva aviso** na lista: qualquer pessoa pode escrever título e comentário
-   que o agente vai ler. Continua dado de fora, nunca ordem.
+1. **New `github` trigger.** The routine listens for an event (PR opened, ready for review, merged,
+   review submitted, issue opened, label added, comment, push to the main branch) and, optionally, a
+   `dono/repo` repository. The filter lives in the `quando` field
+   (`github:pr.aberto@dono/repo`), with no new column.
+2. **Two paths, one key.** On the public server with the GitHub app, the signed delivery triggers
+   right away (the manifest now asks for `issues`, `issue_comment`, `pull_request`,
+   `pull_request_review` and `push`, all covered by the permissions the app already had). On any
+   server, with GitHub connected, Broto reads `GET /repos/{repo}/events` every minute, with ETag (a
+   304 does not spend quota) and respecting the interval GitHub asks for. Both paths become the same
+   fact with the same key (`pr.aberto:dono/repo:7`), and the agent's inbox does not accept the same
+   key twice.
+3. **The first read only marks the starting point**: nothing from the past triggers when the routine
+   is created.
+4. **The event is data, never instruction.** The agent receives a short summary (title, address,
+   author, labels and the truncated text) inside the outside-data envelope, as with the ordinary
+   webhook. Each fact has its own title in the repeated-alert brake: five opened PRs are five facts,
+   not one repeated alert.
+5. **The server only talks to api.github.com**, with the team's GitHub token (official connection or
+   Broto app), and the repository passes through a narrow rule. When the read fails (private
+   repository without GitHub connected, GitHub rate limit), the routine shows the reason in the list.
+6. **The routine's agent needs at least read access on an official GitHub connection.** The token
+   belongs to the team, but the content goes to the agent; without that access, the reader does not
+   read the routine's repository and the webhook does not trigger it. With two GitHub connections,
+   the reader uses the token of the first one connected, and what counts is the agent's access to
+   either of them.
+7. **Cap of 20 triggers per hour per routine**, in the server's memory (resets on restart). What
+   goes over the cap is discarded and the routine list says which facts were left out.
+8. **A public repository carries a warning** in the list: anyone can write a title and comment that
+   the agent will read. It is still outside data, never an order.
 
-## Consequências
+## Consequences
 
-- Apps do GitHub criados antes desta versão não assinam eventos: o dono marca os eventos nas
-  configurações do app no GitHub, ou espera a leitura por minuto, que já funciona.
-- A lista de eventos do GitHub atrasa de segundos a alguns minutos e traz menos campos em alguns
-  eventos; o webhook, quando existe, é a via rápida.
+- GitHub apps created before this version do not subscribe to events: the owner ticks the events in
+  the app settings on GitHub, or waits for the per-minute read, which already works.
+- The GitHub events list lags from seconds to a few minutes and carries fewer fields on some events;
+  the webhook, when it exists, is the fast path.

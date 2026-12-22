@@ -1,34 +1,34 @@
-# 0008. Wiki do time, caixa de entrada e o Broto com personalidade
+# 0008. Team wiki, inbox and the Broto with personality
 
-- Status: aceito
-- Data: 2026-12-09
+- Status: accepted
+- Date: 2026-12-09
 
-## Contexto
+## Context
 
-A memória é por agente, então o que vale para o time todo (clientes, jeito de escrever, como
-fazer deploy) ficava repetido em cada um ou em lugar nenhum. O que pedia a pessoa estava
-espalhado: aprovações no Início, menções nos canais, falhas e entregas em telas diferentes. E o
-Broto mostrava o estado do agente, mas não reagia a quem usa o produto.
+Memory is per agent, so what holds for the whole team (clients, writing style, how to
+deploy) was repeated in each one or nowhere. What needed a person was
+scattered: approvals on Home, mentions in channels, failures and deliverables on different screens. And
+the Broto showed the agent's state, but did not react to whoever uses the product.
 
-## Decisão
+## Decision
 
-- **Wiki** (`paginas`, migração 5): páginas em markdown por workspace, com endereço único
-  (`slug`), autor e último editor (pessoa ou agente), fixadas no topo. `[[endereço]]` liga uma
-  página a outra. Os agentes recebem no sistema só o índice (até 40 títulos) e leem o texto com
-  `ler_wiki` (por endereço ou busca); `escrever_wiki` cria ou reescreve a página inteira. As duas
-  ficam no grupo de acesso novo `wiki`, que vem com escrita liberada.
-- **Caixa de entrada** (`caixas`, migração 6): montada na hora pela função pura `montaCaixa`
-  (em `@broto/tipos`, a mesma no servidor e na demonstração) a partir de aprovações pendentes,
-  tarefas em revisão, @menções nas conversas da pessoa, falhas, entregas e páginas que um agente
-  mexeu nos últimos 14 dias. Por pessoa guarda só quando ela viu a caixa por último e as chaves
-  arquivadas. O que pede ação não se arquiva: sai quando é resolvido.
-- **Broto com personalidade** (`agentes.expressao`, migração 4): expressão de repouso escolhida
-  entre dez do motor do mascote. As reações (aprovou, recusou, memória, entrega, tarefa feita)
-  são só do front: o store reage aos avisos e chama `reage()` em todos os Brotos daquele agente.
+- **Wiki** (`paginas`, migration 5): markdown pages per workspace, with a unique address
+  (`slug`), author and last editor (person or agent), pinned at the top. `[[address]]` links one
+  page to another. Agents get only the index in the system prompt (up to 40 titles) and read the text with
+  `ler_wiki` (by address or search); `escrever_wiki` creates or rewrites the whole page. Both
+  are in the new access group `wiki`, which comes with write enabled.
+- **Inbox** (`caixas`, migration 6): built on the fly by the pure function `montaCaixa`
+  (in `@broto/tipos`, the same on the server and in the demo) from pending approvals,
+  tasks in review, @mentions in the person's conversations, failures, deliverables and pages an agent
+  touched in the last 14 days. Per person it stores only when they last saw the inbox and the archived
+  keys. What requires action cannot be archived: it leaves when resolved.
+- **Broto with personality** (`agentes.expressao`, migration 4): resting expression chosen
+  from ten in the mascot engine. Reactions (approved, refused, memory, deliverable, task done)
+  are front end only: the store reacts to notices and calls `reage()` on every Broto of that agent.
 
-## Consequências
+## Consequences
 
-A caixa não tem tabela de itens: nada para sincronizar nem limpar, ao custo de recalcular a cada
-pedido (barato, com limites por consulta). Uma mensagem apagada some da caixa sozinha. A wiki
-entra no sistema só como índice para não gastar contexto; um agente que precisa do texto faz uma
-chamada a mais.
+The inbox has no items table: nothing to sync or clean up, at the cost of recomputing on every
+request (cheap, with per-query limits). A deleted message disappears from the inbox by itself. The wiki
+goes into the system prompt only as an index so as not to spend context; an agent that needs the text makes
+one extra call.

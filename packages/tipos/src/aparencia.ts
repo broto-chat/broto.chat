@@ -1,4 +1,5 @@
 import { sugereNomes } from './gestao'
+import { comTextos } from './textosLazy'
 
 export const EXPRESSOES_BROTO = [
   'neutre',
@@ -19,24 +20,13 @@ export const EXPRESSOES_BROTO = [
   'somnolent',
 ] as const
 
-export const NOME_EXPRESSAO: Record<(typeof EXPRESSOES_BROTO)[number], string> = {
-  neutre: 'Neutro',
-  attentif: 'Atento',
-  surpris: 'Surpreso',
-  excite: 'Animado',
-  heureux: 'Feliz',
-  hilare: 'Às gargalhadas',
-  colere: 'Bravo',
-  triste: 'Triste',
-  effraye: 'Assustado',
-  mefiant: 'Desconfiado',
-  confus: 'Confuso',
-  curieux: 'Curioso',
-  fier: 'Orgulhoso',
-  timide: 'Tímido',
-  blase: 'Entediado',
-  somnolent: 'Sonolento',
-}
+const nomesDe = <K extends string>(prefixo: string, chaves: readonly K[]) =>
+  comTextos({}, Object.fromEntries(chaves.map((c) => [c, `${prefixo}.${c}`]))) as Record<K, string>
+
+export const NOME_EXPRESSAO: Record<(typeof EXPRESSOES_BROTO)[number], string> = nomesDe(
+  'appearance.expression',
+  EXPRESSOES_BROTO,
+)
 
 export const CORES_BROTO = [
   'ouro',
@@ -58,11 +48,7 @@ export type CorBroto = (typeof CORES_BROTO)[number]
 export const CHAPEUS_BROTO = ['nenhum', 'natal', 'bruxa'] as const
 export type ChapeuBroto = (typeof CHAPEUS_BROTO)[number]
 
-export const NOME_CHAPEU: Record<ChapeuBroto, string> = {
-  nenhum: 'Nenhum',
-  natal: 'Gorro de Natal',
-  bruxa: 'Chapéu de bruxa',
-}
+export const NOME_CHAPEU: Record<ChapeuBroto, string> = nomesDe('appearance.hat', CHAPEUS_BROTO)
 
 export const EXPRESSOES_AUTOMATICAS = [
   'neutre',

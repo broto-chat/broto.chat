@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
 import { fechaWorkspace, muda, mudaPrefs, useEstado } from '../../cliente/store'
+import { type Chave, useT } from '../../comum/i18n'
 import { useCarrega } from '../../ganchos/carga'
 import { Botao, Etiqueta, Interruptor, iniciais, Segmentado } from '../../primitivas/base'
 import { Escolha, HoraEscolha } from '../../primitivas/Escolha'
@@ -69,35 +70,37 @@ export const atualizaPessoa = (p: Awaited<ReturnType<typeof api.mudaConta>>) =>
   muda((e) => ({ conta: e.conta ? { ...e.conta, pessoa: p } : e.conta }))
 
 export function IrParaOCelular() {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws)
   return (
     <p className="discreto pequeno">
-      Para entrar pelo celular, sem digitar senha:{' '}
+      {t('settings.account.toPhone')}
       <button type="button" className="link-botao" onClick={() => vai(`/w/${ws}/ajustes/onde`)}>
-        Onde o broto roda › Celular
+        {t('settings.account.toPhoneLink')}
       </button>
     </p>
   )
 }
 
 export function Aparencia() {
+  const { t } = useT()
   const [tema, setTema] = useState<Tema>(temaSalvo())
   return (
     <section className="grupo-ajustes">
-      <h3>Aparência</h3>
+      <h3>{t('settings.appearance.title')}</h3>
       <div className="lista-ajustes">
-        <Linha titulo="Tema" texto="Escuro é o padrão. Vale só para você, neste navegador.">
+        <Linha titulo={t('settings.theme.title')} texto={t('settings.theme.hint')}>
           <Segmentado<Tema>
-            rotulo="Tema"
+            rotulo={t('settings.theme.title')}
             valor={tema}
             opcoes={[
-              { valor: 'sistema', texto: 'Sistema' },
-              { valor: 'escuro', texto: 'Escuro' },
-              { valor: 'claro', texto: 'Claro' },
+              { valor: 'sistema', texto: t('settings.theme.system') },
+              { valor: 'escuro', texto: t('settings.theme.dark') },
+              { valor: 'claro', texto: t('settings.theme.light') },
             ]}
-            muda={(t) => {
-              setTema(t)
-              salvaTema(t)
+            muda={(v) => {
+              setTema(v)
+              salvaTema(v)
             }}
           />
         </Linha>
@@ -107,6 +110,7 @@ export function Aparencia() {
 }
 
 export function ContaSecao() {
+  const { t } = useT()
   const pessoa = useEstado((e) => e.conta?.pessoa)
   const [nome, setNome] = useState(pessoa?.nome ?? '')
   const [erro, setErro] = useState('')
@@ -124,13 +128,13 @@ export function ContaSecao() {
   return (
     <>
       <header className="ajustes-topo">
-        <h2>Sua conta</h2>
+        <h2>{t('settings.account.title')}</h2>
       </header>
       {erro && <p className="erro-texto">{erro}</p>}
       <section className="grupo-ajustes">
-        <h3>Perfil</h3>
+        <h3>{t('settings.account.profile')}</h3>
         <div className="lista-ajustes">
-          <Linha titulo="Foto" texto="Aparece nas conversas e na auditoria.">
+          <Linha titulo={t('settings.account.photo.title')} texto={t('settings.account.photo.hint')}>
             <span className="linha">
               <AvatarPessoa
                 nome={pessoa.nome}
@@ -138,10 +142,10 @@ export function ContaSecao() {
                 tamanho={40}
               />
               <Botao pequeno onClick={() => setEscolhendo(true)}>
-                Ícone
+                {t('settings.account.icon')}
               </Botao>
               <label className="botao botao-secundario botao-p arquivo-escolhe">
-                Foto
+                {t('settings.account.photo')}
                 <input
                   type="file"
                   accept="image/png,image/jpeg,image/webp"
@@ -154,14 +158,14 @@ export function ContaSecao() {
               </label>
               {pessoa.foto && (
                 <Botao pequeno tipo="fantasma" onClick={() => salva({ foto: null })}>
-                  Tirar
+                  {t('settings.account.remove')}
                 </Botao>
               )}
             </span>
           </Linha>
           {escolhendo && (
             <EscolheIcone
-              titulo="Ícone do perfil"
+              titulo={t('settings.account.iconTitle')}
               atual={lePerfil(pessoa.foto) ?? PERFIL_PADRAO}
               fecha={() => setEscolhendo(false)}
               salva={(p) => {
@@ -170,7 +174,7 @@ export function ContaSecao() {
               }}
             />
           )}
-          <Linha titulo="Nome">
+          <Linha titulo={t('settings.account.name')}>
             <form
               className="linha"
               onSubmit={(e) => {
@@ -181,22 +185,22 @@ export function ContaSecao() {
               <input
                 value={nome}
                 onChange={(e) => setNome(e.target.value)}
-                aria-label="Seu nome"
+                aria-label={t('settings.account.nameLabel')}
                 maxLength={80}
               />
               {nome.trim() !== pessoa.nome && (
                 <Botao pequeno type="submit">
-                  Salvar
+                  {t('settings.account.save')}
                 </Botao>
               )}
             </form>
           </Linha>
-          <Linha titulo="E-mail" texto="É como você entra.">
+          <Linha titulo={t('settings.account.email.title')} texto={t('settings.account.email.hint')}>
             <span className="discreto">{pessoa.email}</span>
           </Linha>
-          <Linha titulo="Língua dos agentes" texto="Em que língua os agentes de que você cuida respondem.">
+          <Linha titulo={t('settings.language.title')} texto={t('settings.language.hint')}>
             <Escolha<Idioma>
-              rotulo="Língua dos agentes"
+              rotulo={t('settings.language.title')}
               valor={pessoa.idioma ?? 'pt-BR'}
               opcoes={(Object.entries(IDIOMAS) as [Idioma, string][]).map(([k, v]) => ({
                 valor: k,
@@ -214,14 +218,15 @@ export function ContaSecao() {
   )
 }
 
-const TIPOS_AVISO: [keyof Preferencias['notificacoes']['tipos'], string, string][] = [
-  ['aprovacoes', 'Pedidos de aprovação', 'Um agente pede o seu ok.'],
-  ['mencoes', 'Menções', 'Um agente escreve @seu nome.'],
-  ['falhas', 'Problemas', 'Um trabalho não deu certo.'],
-  ['entregas', 'Entregas', 'Um agente terminou um documento ou arquivo.'],
+const TIPOS_AVISO: [keyof Preferencias['notificacoes']['tipos'], Chave, Chave][] = [
+  ['aprovacoes', 'settings.notifications.type.approvals', 'settings.notifications.type.approvalsHint'],
+  ['mencoes', 'settings.notifications.type.mentions', 'settings.notifications.type.mentionsHint'],
+  ['falhas', 'settings.notifications.type.failures', 'settings.notifications.type.failuresHint'],
+  ['entregas', 'settings.notifications.type.deliveries', 'settings.notifications.type.deliveriesHint'],
 ]
 
 export function NotificacoesSecao() {
+  const { t } = useT()
   const prefs = useEstado((e) => e.prefs)
   const [email, setEmail] = useState<boolean | null>(null)
   const ws = useEstado((e) => e.ws) as string
@@ -239,24 +244,21 @@ export function NotificacoesSecao() {
     mudaPrefs((p) => ({ ...p, notificacoes: f(p.notificacoes) }))
   return (
     <>
-      <TopoAjustes
-        titulo="Notificações"
-        texto="Receba um aviso quando um agente pedir seu ok ou terminar algo, mesmo com o app fechado."
-      />
+      <TopoAjustes titulo={t('settings.notifications.title')} texto={t('settings.notifications.intro')} />
       <AvisosNavegador />
       <section className="grupo-ajustes">
-        <h3>Onde avisar</h3>
+        <h3>{t('settings.notifications.where')}</h3>
         <div className="lista-ajustes">
           <Linha
-            titulo="Por e-mail"
+            titulo={t('settings.notifications.email.title')}
             texto={
               email === false
-                ? 'Este servidor ainda não tem e-mail configurado (SMTP_URL). Quem cuida dele liga.'
-                : 'No e-mail da sua conta.'
+                ? t('settings.notifications.email.missing')
+                : t('settings.notifications.email.hint')
             }
           >
             <Interruptor
-              rotulo="Avisos por e-mail"
+              rotulo={t('settings.notifications.email.label')}
               ligado={n.email}
               muda={(v) => mudaN((x) => ({ ...x, email: v }))}
             />
@@ -264,12 +266,12 @@ export function NotificacoesSecao() {
         </div>
       </section>
       <section className="grupo-ajustes">
-        <h3>O que avisar</h3>
+        <h3>{t('settings.notifications.what')}</h3>
         <div className="lista-ajustes">
-          {TIPOS_AVISO.map(([k, t, d]) => (
-            <Linha key={k} titulo={t} texto={d}>
+          {TIPOS_AVISO.map(([k, nome, dica]) => (
+            <Linha key={k} titulo={t(nome)} texto={t(dica)}>
               <Interruptor
-                rotulo={t}
+                rotulo={t(nome)}
                 ligado={n.tipos[k]}
                 muda={(v) => mudaN((x) => ({ ...x, tipos: { ...x.tipos, [k]: v } }))}
               />
@@ -278,26 +280,29 @@ export function NotificacoesSecao() {
         </div>
       </section>
       <section className="grupo-ajustes">
-        <h3>Silêncio</h3>
+        <h3>{t('settings.notifications.quiet.section')}</h3>
         <div className="lista-ajustes">
-          <Linha titulo="Horário de silêncio" texto="Nada de aviso nesse horário (no fuso do workspace).">
+          <Linha
+            titulo={t('settings.notifications.quiet.title')}
+            texto={t('settings.notifications.quiet.hint')}
+          >
             <Interruptor
-              rotulo="Horário de silêncio"
+              rotulo={t('settings.notifications.quiet.title')}
               ligado={Boolean(n.silencio)}
               muda={(v) => mudaN((x) => ({ ...x, silencio: v ? { de: '22:00', ate: '08:00' } : null }))}
             />
           </Linha>
           {n.silencio && (
-            <Linha titulo="De … até">
+            <Linha titulo={t('settings.notifications.quiet.range')}>
               <span className="linha">
                 <HoraEscolha
-                  rotulo="Começo do silêncio"
+                  rotulo={t('settings.notifications.quiet.start')}
                   valor={n.silencio.de}
                   muda={(de) => mudaN((x) => ({ ...x, silencio: x.silencio ? { ...x.silencio, de } : null }))}
                 />
-                <span className="discreto">até</span>
+                <span className="discreto">{t('settings.notifications.quiet.until')}</span>
                 <HoraEscolha
-                  rotulo="Fim do silêncio"
+                  rotulo={t('settings.notifications.quiet.end')}
                   valor={n.silencio.ate}
                   muda={(ate) =>
                     mudaN((x) => ({ ...x, silencio: x.silencio ? { ...x.silencio, ate } : null }))
@@ -307,15 +312,14 @@ export function NotificacoesSecao() {
             </Linha>
           )}
         </div>
-        <p className="discreto pequeno">
-          Conversas silenciadas (no ⋯ de cada conversa) nunca avisam e não contam como não lidas.
-        </p>
+        <p className="discreto pequeno">{t('settings.notifications.muted')}</p>
       </section>
     </>
   )
 }
 
 export function WorkspaceSecao() {
+  const { t } = useT()
   const painel = useEstado((e) => e.painel)
   const conta = useEstado((e) => e.conta)
   const [novo, setNovo] = useState(() => {
@@ -335,27 +339,27 @@ export function WorkspaceSecao() {
   return (
     <>
       <header className="ajustes-topo">
-        <h2>Dados e exclusão</h2>
-        <p className="discreto">Seus workspaces, o backup deste e o que não tem volta.</p>
+        <h2>{t('settings.data.title')}</h2>
+        <p className="discreto">{t('settings.data.hint')}</p>
       </header>
       {erro && <p className="erro-texto">{erro}</p>}
       <section className="grupo-ajustes">
-        <h3>Seus workspaces</h3>
+        <h3>{t('settings.data.mine')}</h3>
         <div className="lista-ajustes">
           {(conta.workspaces ?? []).map((w) => (
             <div key={w.id} className="linha-ajuste">
               <Icone nome="grade" tamanho={18} />
               <div className="item-textos">
                 <span className="item-nome">{w.nome}</span>
-                <span className="item-sub">{CARGOS[w.cargo]}</span>
+                <span className="item-sub">{t(CARGOS[w.cargo])}</span>
               </div>
               {w.id === ws.id ? (
                 <Etiqueta papel="pronto" icone="ok">
-                  aberto
+                  {t('settings.data.open')}
                 </Etiqueta>
               ) : (
                 <Botao pequeno tipo="secundario" onClick={() => vai(`/w/${w.id}`)}>
-                  Abrir
+                  {t('settings.data.openAction')}
                 </Botao>
               )}
             </div>
@@ -380,47 +384,44 @@ export function WorkspaceSecao() {
                 autoFocus
                 value={nome}
                 onChange={(e) => setNome(e.target.value)}
-                placeholder="Nome do novo time"
-                aria-label="Nome do novo workspace"
+                placeholder={t('settings.data.newName')}
+                aria-label={t('settings.data.newLabel')}
                 maxLength={80}
               />
               <Botao pequeno tipo="principal" type="submit" disabled={!nome.trim()}>
-                Criar
+                {t('settings.data.create')}
               </Botao>
               <Botao pequeno tipo="fantasma" onClick={() => setNovo(false)}>
-                Cancelar
+                {t('settings.data.cancel')}
               </Botao>
             </form>
           ) : (
             <button type="button" className="linha-ajuste linha-acao" onClick={() => setNovo(true)}>
-              <Icone nome="mais" tamanho={18} /> Novo workspace
+              <Icone nome="mais" tamanho={18} />
+              {t('settings.data.new')}
             </button>
           )}
         </div>
       </section>
       {painel.cargo !== 'membro' && (
         <section className="grupo-ajustes">
-          <h3>Backup</h3>
+          <h3>{t('settings.data.backup')}</h3>
           <div className="lista-ajustes">
-            <Linha
-              titulo="Exportar tudo"
-              texto="Um arquivo JSON com agentes, conversas, tarefas, rotinas, wiki e auditoria. O cofre sai sem os valores."
-            >
+            <Linha titulo={t('settings.data.export.title')} texto={t('settings.data.export.hint')}>
               <a className="botao botao-secundario botao-p" href={api.urlExportar(ws.id)} download>
-                <Icone nome="download" tamanho={14} /> Baixar
+                <Icone nome="download" tamanho={14} />
+                {t('settings.data.download')}
               </a>
             </Linha>
             {dono && (
-              <Linha
-                titulo="Relatório de erros"
-                texto="Os erros recentes deste servidor, sem chaves: o motivo de quando um agente não conseguiu terminar."
-              >
+              <Linha titulo={t('settings.data.errors.title')} texto={t('settings.data.errors.hint')}>
                 <a
                   className="botao botao-secundario botao-p"
                   href={api.urlRelatorioErros(ws.id)}
                   download="erros-broto.json"
                 >
-                  <Icone nome="download" tamanho={14} /> Baixar
+                  <Icone nome="download" tamanho={14} />
+                  {t('settings.data.download')}
                 </a>
               </Linha>
             )}
@@ -429,23 +430,23 @@ export function WorkspaceSecao() {
       )}
       {dono && (
         <section className="grupo-ajustes zona-perigo">
-          <h3>Zona de perigo</h3>
+          <h3>{t('settings.data.danger')}</h3>
           <div className="lista-ajustes">
             <Linha
-              titulo={`Apagar ${ws.nome}`}
-              texto="Apaga agentes, conversas, arquivos e o cofre deste workspace. Não dá para desfazer."
+              titulo={t('settings.data.delete.title', { nome: ws.nome })}
+              texto={t('settings.data.delete.hint')}
             >
               {!apagando && (
                 <Botao pequeno tipo="perigo" onClick={() => setApagando(true)}>
-                  Apagar
+                  {t('settings.data.delete')}
                 </Botao>
               )}
             </Linha>
             {apagando && (
               <p className="aviso-linha atencao">
-                Antes de apagar, baixe o backup: depois disso não há como recuperar.{' '}
+                {t('settings.data.delete.warn')}
                 <a href={api.urlExportar(ws.id)} download>
-                  Baixar o backup agora
+                  {t('settings.data.delete.backupNow')}
                 </a>
               </p>
             )}
@@ -469,14 +470,14 @@ export function WorkspaceSecao() {
                 <input
                   value={confirma}
                   onChange={(e) => setConfirma(e.target.value)}
-                  placeholder={`Digite ${ws.nome} para confirmar`}
-                  aria-label="Nome do workspace para confirmar"
+                  placeholder={t('settings.data.delete.placeholder', { nome: ws.nome })}
+                  aria-label={t('settings.data.delete.label')}
                 />
                 <Botao pequeno tipo="perigo" type="submit" disabled={confirma.trim() !== ws.nome}>
-                  Apagar para sempre
+                  {t('settings.data.delete.forever')}
                 </Botao>
                 <Botao pequeno tipo="fantasma" onClick={() => setApagando(false)}>
-                  Cancelar
+                  {t('settings.data.cancel')}
                 </Botao>
               </form>
             )}

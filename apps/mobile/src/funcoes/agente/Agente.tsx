@@ -4,13 +4,14 @@ import { router, Stack, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
 import { ScrollView, StyleSheet, View } from 'react-native'
 import { leEstado, useEstado } from '@/cliente/estado'
+import { t } from '@/comum/i18n'
 import { useCarrega } from '@/ganchos/carga'
 import { LinhaAgrupada, Secao } from '@/primitivas/Agrupado'
 import { Botao } from '@/primitivas/Botao'
 import { BrotoDoAgente } from '@/primitivas/Broto'
 import { quando } from '@/primitivas/quando'
 import { ESPACO, LADO } from '@/primitivas/ritmo'
-import { ESTADO_DA_EXECUCAO, ESTADO_DO_AGENTE } from '@/primitivas/rotulos'
+import { estadoDaExecucao, estadoDoAgente } from '@/primitivas/rotulos'
 import { Texto } from '@/primitivas/Texto'
 import { useAgrupado, useCores } from '@/primitivas/tema'
 
@@ -30,7 +31,7 @@ export default function AgenteTela() {
       .catch(() => setExecucoes([]))
   }, [id])
   if (!agente) return null
-  const e = ESTADO_DO_AGENTE[agente.estado]
+  const e = estadoDoAgente(agente.estado)
   return (
     <ScrollView
       style={{ backgroundColor: agrupado.pagina }}
@@ -55,7 +56,7 @@ export default function AgenteTela() {
         {conversa ? (
           <Botao
             flex
-            rotulo="Conversar"
+            rotulo={t('agent.chat')}
             icone={<Ionicons name="chatbubble" size={18} color={cores.sobrePrincipal} />}
             aoTocar={() => router.replace({ pathname: '/conversa/[id]', params: { id: conversa.id } })}
           />
@@ -64,23 +65,23 @@ export default function AgenteTela() {
           <Botao
             flex
             tipo="tonal"
-            rotulo="Ver a tela"
+            rotulo={t('agent.viewScreen')}
             icone={<Ionicons name="desktop-outline" size={18} color={cores.texto} />}
             aoTocar={() => router.replace({ pathname: '/tela/[agente]', params: { agente: agente.id } })}
           />
         ) : null}
       </View>
-      <Secao titulo="Trabalhos recentes">
+      <Secao titulo={t('agent.recent')}>
         {execucoes === null ? (
-          <LinhaAgrupada rotulo="Carregando…" />
+          <LinhaAgrupada rotulo={t('common.loading')} />
         ) : execucoes.length ? (
           execucoes.slice(0, 12).map((x) => {
-            const st = ESTADO_DA_EXECUCAO[x.estado]
+            const st = estadoDaExecucao(x.estado)
             return (
               <View key={x.id} style={estilos.exec}>
                 <View style={[estilos.ponto, { backgroundColor: cores[st.papel] }]} />
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <Texto numberOfLines={1}>{x.titulo || 'Trabalho'}</Texto>
+                  <Texto numberOfLines={1}>{x.titulo || t('agent.work')}</Texto>
                   <Texto estilo="nota" tom="textoFraco">
                     {st.texto} · {quando(x.atualizadoEm)}
                   </Texto>
@@ -89,7 +90,7 @@ export default function AgenteTela() {
             )
           })
         ) : (
-          <LinhaAgrupada rotulo="Nenhum trabalho ainda." />
+          <LinhaAgrupada rotulo={t('agent.noWork')} />
         )}
       </Secao>
     </ScrollView>

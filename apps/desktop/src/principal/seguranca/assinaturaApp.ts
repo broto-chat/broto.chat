@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process'
+import { tr } from '../i18n'
 
 export const TEAM_ID_BROTO = ''
 
@@ -36,19 +37,17 @@ export async function confereAssinatura(
   { exec = executa, teamFixo = TEAM_ID_BROTO }: { exec?: Executor; teamFixo?: string } = {},
 ): Promise<{ teamId: string | null }> {
   const verifica = await exec('codesign', ['--verify', '--deep', '--strict', novo])
-  if (verifica.codigo !== 0) throw new AssinaturaRecusada('a assinatura do app baixado não confere')
+  if (verifica.codigo !== 0) throw new AssinaturaRecusada(tr('sig.app.bad'))
 
   const teamAtual = await teamIdDe(atual, exec)
   const teamNovo = await teamIdDe(novo, exec)
   if (!teamNovo) {
-    if (teamAtual)
-      throw new AssinaturaRecusada('o app baixado não tem a assinatura da Apple que este app tem')
+    if (teamAtual) throw new AssinaturaRecusada(tr('sig.app.noTeam'))
     return { teamId: null }
   }
 
   const esperado = teamAtual ?? teamFixo
-  if (!esperado || teamNovo !== esperado)
-    throw new AssinaturaRecusada('o app baixado foi assinado por outro desenvolvedor')
+  if (!esperado || teamNovo !== esperado) throw new AssinaturaRecusada(tr('sig.app.otherDev'))
   const requisito = await exec('codesign', [
     '--verify',
     '--deep',
@@ -57,9 +56,8 @@ export async function confereAssinatura(
     requisitoDoTime(esperado),
     novo,
   ])
-  if (requisito.codigo !== 0)
-    throw new AssinaturaRecusada('o app baixado não tem a assinatura da Apple do broto.chat')
+  if (requisito.codigo !== 0) throw new AssinaturaRecusada(tr('sig.app.noApple'))
   const gatekeeper = await exec('spctl', ['--assess', '--type', 'execute', novo])
-  if (gatekeeper.codigo !== 0) throw new AssinaturaRecusada('o app baixado não foi notarizado pela Apple')
+  if (gatekeeper.codigo !== 0) throw new AssinaturaRecusada(tr('sig.app.notNotarized'))
   return { teamId: teamNovo }
 }

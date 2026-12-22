@@ -31,15 +31,15 @@ export function rotas(p: Pedido): Resposta | undefined {
                 {
                   caminho: '.claude/agents/code-reviewer.md',
                   conteudo:
-                    '---\nname: code-reviewer\ndescription: Revisa o diff antes do PR\n---\nRevise o diff com olhar adversarial.',
+                    '---\nname: code-reviewer\ndescription: Reviews the diff before the PR\n---\nReview the diff with an adversarial eye.',
                 },
                 {
                   caminho: '.claude/skills/deploy/SKILL.md',
-                  conteudo: '---\nname: deploy\ndescription: Publica a versão\n---\n1. Rode os testes.',
+                  conteudo: '---\nname: deploy\ndescription: Publishes the release\n---\n1. Run the tests.',
                 },
                 {
                   caminho: 'CLAUDE.md',
-                  conteudo: '# Projeto de exemplo\nUse bun e rode os testes antes do PR.',
+                  conteudo: '# Example project\nUse bun and run the tests before the PR.',
                 },
               ],
               { ref: 'github.com/exemplo/app', nome: 'exemplo/app' },
@@ -75,7 +75,8 @@ export function rotas(p: Pedido): Resposta | undefined {
             acao: 'criar',
           })),
         ]
-        if (r3 === 'importar') throw new ErroPedido(409, 'Na demonstração isto só vale na versão instalada.')
+        if (r3 === 'importar')
+          throw new ErroPedido(409, 'In the demo this only works in the installed version.')
         return [
           200,
           {

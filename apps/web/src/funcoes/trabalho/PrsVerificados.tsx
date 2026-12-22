@@ -1,4 +1,5 @@
 import { type EstadoPrNoPainel, NOMES_DA_AUTORIA, NOMES_DO_ESTADO_DO_PR, type PrNoPainel } from '@broto/tipos'
+import { useT } from '../../comum/i18n'
 import { Etiqueta, type Papel, quando } from '../../primitivas/base'
 
 const PAPEL_DO_ESTADO: Record<EstadoPrNoPainel, Papel> = {
@@ -16,13 +17,8 @@ export function PrsVerificados({
   prs: PrNoPainel[]
   comRepositorio?: boolean
 }) {
-  if (!prs.length)
-    return (
-      <p className="discreto pequeno">
-        Nenhum PR passou pelo verificador nos últimos 7 dias. Nos níveis 2 e 3, quando um agente tenta juntar,
-        o broto pede a um colega que não escreveu o código para verificar.
-      </p>
-    )
+  const { t } = useT()
+  if (!prs.length) return <p className="discreto pequeno">{t('work.prs.none')}</p>
   return (
     <ul className="operacao-prs">
       {prs.map((pr) => (
@@ -35,18 +31,19 @@ export function PrsVerificados({
           </div>
           <div className="operacao-pr-linha discreto pequeno">
             <span>
-              Autor:{' '}
-              {pr.autores.length
-                ? pr.autores
-                    .map((a) => `${a.nome} (${a.papeis.map((p) => NOMES_DA_AUTORIA[p]).join(', ')})`)
-                    .join('; ')
-                : 'o broto não viu quem escreveu'}
+              {t('work.prs.author', {
+                list: pr.autores.length
+                  ? pr.autores
+                      .map((a) => `${a.nome} (${a.papeis.map((p) => NOMES_DA_AUTORIA[p]).join(', ')})`)
+                      .join('; ')
+                  : t('work.prs.unknownAuthor'),
+              })}
             </span>
-            <span>Verificador: {pr.verificador?.nome ?? 'ninguém ainda'}</span>
+            <span>{t('work.prs.verifier', { name: pr.verificador?.nome ?? t('work.prs.nobody') })}</span>
           </div>
           {pr.motivo && (
             <p className="operacao-pr-motivo pequeno">
-              {pr.veredito === 'aprova' ? 'Aprovou' : 'Reprovou'}: {pr.motivo}
+              {pr.veredito === 'aprova' ? t('work.prs.approved') : t('work.prs.rejected')}: {pr.motivo}
             </p>
           )}
         </li>

@@ -25,7 +25,7 @@ export function anthropic(chave: string, base = 'https://api.anthropic.com'): Pr
         const texto = (await r.text()).slice(0, 2000)
         throw (
           classificaHttp('Anthropic', r.status, texto) ??
-          new Error(`Anthropic respondeu ${r.status}: ${texto.slice(0, 300)}`)
+          new Error(`Anthropic responded ${r.status}: ${texto.slice(0, 300)}`)
         )
       }
       const d = (await r.json()) as {

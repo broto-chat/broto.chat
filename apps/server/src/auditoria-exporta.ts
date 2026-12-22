@@ -1,4 +1,5 @@
 import type { Evento } from '@broto/tipos'
+import { Falha } from './falha'
 
 const PROFUNDIDADE_MAXIMA = 6
 
@@ -35,16 +36,16 @@ export function periodoDaAuditoria(desde?: string, ate?: string): { desde?: numb
   const f: { desde?: number; ate?: number } = {}
   if (desde) {
     const n = paraMs(desde)
-    if (n === null) return 'Início do período inválido. Use uma data como 2026-12-01.'
+    if (n === null) return 'Invalid start of the period. Use a date like 2026-12-01.'
     f.desde = n
   }
   if (ate) {
     const n = paraMs(ate)
-    if (n === null) return 'Fim do período inválido. Use uma data como 2026-12-31.'
+    if (n === null) return 'Invalid end of the period. Use a date like 2026-12-31.'
     f.ate = n
   }
   if (f.desde !== undefined && f.ate !== undefined && f.desde >= f.ate) {
-    return 'O início do período precisa ser antes do fim.'
+    return 'The start of the period must be before the end.'
   }
   return f
 }
@@ -53,7 +54,7 @@ export async function enviaAuditoria(
   url: string,
   lista: Evento[],
   f: typeof fetch,
-): Promise<{ ok: true } | { ok: false; erro: string }> {
+): Promise<{ ok: true } | { ok: false; erro: Falha }> {
   try {
     const r = await f(url, {
       method: 'POST',
@@ -62,8 +63,10 @@ export async function enviaAuditoria(
       redirect: 'manual',
       signal: AbortSignal.timeout(10_000),
     })
-    return r.ok ? { ok: true } : { ok: false, erro: `O webhook respondeu ${r.status}.` }
+    return r.ok
+      ? { ok: true }
+      : { ok: false, erro: new Falha('The webhook answered {status}.', { status: r.status }) }
   } catch {
-    return { ok: false, erro: 'Não consegui falar com o webhook.' }
+    return { ok: false, erro: new Falha('Could not reach the webhook.') }
   }
 }

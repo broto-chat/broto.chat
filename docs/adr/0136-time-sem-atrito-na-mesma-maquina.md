@@ -1,39 +1,43 @@
-# 0136. Time sem atrito na mesma máquina: vagas para o que pesa, espera em vez de falha e um incidente só
+# 0136. A team without friction on the same machine: slots for heavy work, waiting instead of failing and a single incident
 
-Data: 16/12/2026 · Estado: aceito
+Date: 2026-12-16 · Status: accepted
 
-## Contexto
+## Context
 
-O time que cuida do próprio broto.chat trabalhou um dia inteiro no broto.chat local (16/12/2026): 14 agentes no Claude Code, uma conta de IA e uma máquina só, o Mac de quem hospeda ("Este servidor"). Em duas horas e meia, 372 execuções e nenhuma das 50 tarefas terminou.
+The team that maintains broto.chat itself worked a whole day on the local broto.chat (2026-12-16): 14 agents on Claude Code, one AI account and a single machine, the Mac of whoever hosts ("This server"). In two and a half hours, 372 runs and none of the 50 tasks finished.
 
-- Até 51 comandos por minuto na mesma máquina: dez agentes clonando, instalando, montando o app e rodando a suíte de 1.800 testes ao mesmo tempo. O disco encheu e a máquina caiu 44 vezes. Todo trabalho longo morria no meio e recomeçava.
-- Às 09:21, as 14 tarefas importadas começaram no mesmo segundo, cada uma com um trabalho em segundo plano.
-- Às 11:22, o limite da conta acabou para os 14. Cada retorno marcado continuou disparando e falhando: 39 mensagens de erro iguais.
-- Com a máquina fora, cada agente marcava retorno, voltava, falhava e escrevia "continua parado". Sete agentes pediram a mesma coisa à pessoa, cada um do seu jeito.
-- O `git stash` é um só para todas as cópias do repositório: o trabalho de dois agentes se trocou.
-- Quatro agentes escolheram o ADR 0123 ao mesmo tempo, e quatro investigaram as mesmas falhas de teste que só aconteciam no Mac (o caminho com espaço virava `%20`).
-- `bun install | tail` terminava com o código do `tail`: o agente lia "código 0" de uma instalação que nem rodou.
+- Up to 51 commands per minute on the same machine: ten agents cloning, installing, building the app and running the 1,800-test suite at the same time. The disk filled up and the machine went down 44 times. All long work died midway and started over.
+- At 09:21, the 14 imported tasks started in the same second, each with a background job.
+- At 11:22, the account limit ran out for all 14. Each scheduled return kept firing and failing: 39 identical error messages.
+- With the machine down, each agent scheduled a return, came back, failed and wrote "still stuck". Seven agents asked the person for the same thing, each in their own way.
+- `git stash` is one for all copies of the repository: the work of two agents got swapped.
+- Four agents picked ADR 0123 at the same time, and four investigated the same test failures that only happened on the Mac (the path with a space became `%20`).
+- `bun install | tail` ended with `tail`'s exit code: the agent read "code 0" from an install that never ran.
 
-## Decisão
+## Decision
 
-- **Vagas para o que pesa.** Instalar, montar, testar e clonar (`ehPesado`) ocupam uma de duas vagas por máquina (`FreioDeCarga`). O comando espera a vaga até 5 minutos e, se ela não abrir, volta sem rodar dizendo quem está usando a máquina. O processo em segundo plano pesado ocupa a vaga até terminar: a vigia do processo, o `processo_parar` ou 45 minutos a soltam.
-- **Disco conferido antes.** O comando pesado começa por um `df` e para com o código 75, e com a dica de como liberar espaço, quando sobram menos de 3 GB.
-- **Pipefail.** Os comandos rodam com `set -o pipefail` no Linux e no Mac (no servidor, na máquina e nos processos). No Windows o comando vai como veio.
-- **Ferramenta do time instalada uma vez.** `compartilhada/.ferramentas/bin` entra no PATH no servidor e na máquina, e o prompt manda olhar ali antes de instalar o bun ou o gh de novo.
-- **Esperar em vez de falhar** (`adiaSePreciso`, antes de qualquer chamada de IA):
-  - conta de IA no limite com hora de volta: a execução volta à fila para essa hora; quem pediu lê um aviso só, e retorno ou colega esperam calados;
-  - trabalho automático (retorno, tarefa sem pessoa, segundo plano) com a máquina fora: espera calado e confere de novo a cada 2 minutos; a pessoa que pergunta continua sendo respondida;
-  - no máximo 2 trabalhos em segundo plano por workspace ao mesmo tempo; os outros entram aos poucos.
-- **Um incidente só.** O prompt diz que máquina fora, GitHub recusando ou conta no limite é um incidente só: sem retorno para conferir, sem "continua parado", e só o agente principal fala com a pessoa. Os outros o avisam uma vez, com o erro exato.
-- **Tarefa que chegou sozinha** confere a triagem mais recente do PM antes de começar.
-- **`git stash` barrado** no `rodar_comando` e no `processo_iniciar` para guardar e tirar da gaveta comum. Listar, mostrar e aplicar por SHA continuam. No lugar, um commit provisório no próprio ramo.
-- **Número de ADR reservado.** `reservar_adr` lê docs/adr na main e nos PRs abertos e as reservas dos colegas (evento `adr.reservado`, 7 dias), e devolve o próximo livre. Um teste barra número repetido em docs/adr e ADR fora da tabela do README.
-- **Falhas conhecidas num lugar só.** Antes de investigar uma falha de teste, o agente lê `compartilhada/falhas-conhecidas.md` e anota ali o que confirmar na main.
-- **Caminho com espaço.** `URL.pathname` dá lugar a `fileURLToPath`, e a regra `caminho-de-url-decodificado` do contrato barra a volta.
+- **Slots for heavy work.** Installing, building, testing and cloning (`ehPesado`) take one of two slots per machine (`FreioDeCarga`). The command waits for a slot up to 5 minutes and, if none opens, returns without running, saying who is using the machine. A heavy background process holds the slot until it ends: the process watchdog, `processo_parar` or 45 minutes release it.
+- **Disk checked first.** A heavy command starts with a `df` and stops with code 75, plus a hint on how to free space, when less than 3 GB is left.
+- **Pipefail.** Commands run with `set -o pipefail` on Linux and Mac (on the server, on the machine and in processes). On Windows the command goes as it came.
+- **Team tooling installed once.** `compartilhada/.ferramentas/bin` goes on the PATH on the server and on the machine, and the prompt says to look there before installing bun or gh again.
+- **Wait instead of failing** (`adiaSePreciso`, before any AI call):
+  - AI account at the limit with a return time: the run goes back to the queue for that time; whoever asked reads a single notice, and a return or a colleague waits quietly;
+  - automatic work (return, task with no person, background) with the machine down: waits quietly and checks again every 2 minutes; the person asking is still answered;
+  - at most 2 background jobs per workspace at the same time; the others come in gradually.
+- **A single incident.** The prompt says that a machine being down, GitHub refusing or an account at its limit is a single incident: no return to check, no "still stuck", and only the main agent talks to the person. The others warn it once, with the exact error.
+- **A task that arrived on its own** checks the PM's most recent triage before starting.
+- **`git stash` blocked** in `rodar_comando` and `processo_iniciar` for stashing and popping from the shared drawer. Listing, showing and applying by SHA still work. Instead, a provisional commit on the agent's own branch.
+- **ADR number reserved.** `reservar_adr` reads docs/adr on main and in open PRs, plus colleagues' reservations (event `adr.reservado`, 7 days), and returns the next free one. A test blocks a repeated number in docs/adr and an ADR missing from the README table.
+- **Known failures in one place.** Before investigating a test failure, the agent reads `compartilhada/falhas-conhecidas.md` and notes there what to confirm on main.
+- **Path with a space.** `URL.pathname` gives way to `fileURLToPath`, and the contract rule `caminho-de-url-decodificado` blocks going back.
 
-## Consequências
+## Consequences
 
-- Na máquina cheia, o agente espera a vez em vez de derrubar a máquina. Com mais de 2 trabalhos pesados por vez, o time fica mais lento numa máquina só; o certo para um time grande é uma máquina por grupo de agentes, ou uma VPS.
-- Uma vaga presa por processo que sumiu sem aviso só se solta em 45 minutos.
-- A espera pela conta ou pela máquina não gasta chamada de IA. Uma execução que aguarda a máquina confere de novo a cada 2 minutos, sem prazo.
-- Este ADR corrige o número do ADR anterior, que saiu como 0131 junto com o dos ícones e virou o 0135.
+- On a full machine, the agent waits its turn instead of taking the machine down. With more than 2 heavy jobs at a time, the team gets slower on a single machine; the right answer for a large team is one machine per group of agents, or a VPS.
+- A slot held by a process that vanished without notice is only released after 45 minutes.
+- Waiting for the account or the machine does not spend an AI call. A run waiting for the machine checks again every 2 minutes, with no deadline.
+- This ADR fixes the number of the previous ADR, which came out as 0131 together with the icons one and became 0135.
+
+## Update: the 5-minute wait in the code (2026-12-21)
+
+The wait for a slot is still 5 minutes. The two callers that ask for a slot, `rodaNoAgente` (`ferramentas/comum.ts`, used by `rodar_comando`) and `processo_iniciar` (`ferramentas/processos.ts`), pass `maxMs: 5 * 60_000`, and the message returned says "the slot did not open in 5 minutes". The 10 minutes that appear in `FreioDeCarga.espera` are only the value when nobody states the limit, and today every caller states it.

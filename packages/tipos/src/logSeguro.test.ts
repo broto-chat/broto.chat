@@ -18,6 +18,18 @@ describe('log seguro', () => {
     expect(t).toContain('smtp.exemplo.com')
   })
 
+  test('oculta token de bot, token fino do GitHub e chave do Google', () => {
+    const bot = `123456789:${falso(35)}`
+    const t = redige(`POST https://api.telegram.org/bot${bot}/sendMessage falhou`)
+    expect(t).not.toContain(bot)
+    expect(t).toContain('api.telegram.org')
+    const pat = `github_pat_${falso(40)}`
+    expect(redige(`git falhou com ${pat}`)).not.toContain(pat)
+    const google = `AIza${falso(35)}`
+    expect(redige(`?key=${google}&q=1`)).not.toContain(google)
+    expect(redige(`chave ${google} recusada`)).not.toContain(google)
+  })
+
   test('mantém o texto comum', () => {
     expect(redige('canal não encontrado')).toBe('canal não encontrado')
   })
@@ -103,6 +115,19 @@ describe('o que a redação cobre', () => {
     expect(redige(`máquina bm_${v} conectou`)).toBe('máquina [oculto] conectou')
     for (const chave of [`ghp_${v}`, `gho_${v}`, `xoxb-${v}`, `AKIA${'A'.repeat(16)}`, `pk_${v}`])
       expect(redige(`usou ${chave}`)).toBe('usou [oculto]')
+  })
+
+  test('Basic curto com usuário e senha some; a palavra Basic solta fica', () => {
+    expect(redige(`> Authorization: Basic ${btoa('a:b')}`)).toBe('> Authorization: Basic [oculto]')
+    expect(redige(`Basic ${btoa('u:abc')}`)).toBe('Basic [oculto]')
+    expect(redige('Basic auth ligado')).toBe('Basic auth ligado')
+    expect(redige('Authorization: Bearer abc')).toBe('Authorization: Bearer [oculto]')
+  })
+
+  test('senha com + no endereço e no formulário some inteira', () => {
+    expect(redige('https://user:pa+ss@host/x')).toBe('https://[oculto]@host/x')
+    expect(redige('password=a+b fim')).toBe('password=[oculto] fim')
+    expect(urlSemSegredo('https://user:pa+ss@host/x?password=a+b')).toBe('https://host/x?password=[oculto]')
   })
 
   test('urlSemSegredo passa o nome do parâmetro pela redação e nunca leva o valor', () => {

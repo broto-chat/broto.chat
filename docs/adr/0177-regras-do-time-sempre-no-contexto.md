@@ -1,31 +1,32 @@
-# 0177. Regras do time sempre no contexto
+# 0177. Team rules always in context
 
-- Status: aceito
-- Data: 2026-12-17
-- Relacionados: 0099 (trazer e levar o time), 0108 (trazer agentes do Claude Code)
+- Status: accepted
+- Date: 2026-12-17
+- Related: 0099 (bringing and taking the team), 0108 (bringing agents from Claude Code)
 
-## Contexto
+## Context
 
-Um time que vem do Claude Code tem um `CLAUDE.md` com regras que valem em toda sessão: formato de
-commit, fuso das datas, o que nunca vai para log, produção só de leitura. Aqui ele virava uma página
-comum do cérebro. O prompt mostra só o endereço das notas e o resumo das fixadas (até 5), e quem não
-tem acesso ao cérebro não vê nem isso. As regras não chegavam ao agente.
+A team coming from Claude Code has a `CLAUDE.md` with rules that apply in every session: commit
+format, timezone of dates, what never goes into logs, production read-only. Here it became an ordinary
+brain page. The prompt shows only the address of the notes and the summary of the pinned ones (up to
+5), and whoever has no access to the brain does not even see that. The rules did not reach the agent.
 
-## Decisão
+## Decision
 
-1. **Nota "sempre".** Uma nota do cérebro pode ser marcada como regra do time (`sempre`). O título e
-   o corpo inteiros entram no prompt de todo agente que a vê pelo setor, mesmo sem acesso ao cérebro,
-   antes das instruções do próprio agente.
-2. **Teto de 16 mil caracteres somados** (uns 4 mil tokens). Entram primeiro as de todo o time,
-   depois as do setor, a mais antiga primeiro. O que passa do teto vai só pelo endereço, e a nota
-   avisa na tela que não coube.
-3. **Só pessoas marcam e mudam.** O `escrever_nota` de um agente numa nota "sempre" vira proposta,
-   que uma pessoa aceita ou descarta, em qualquer tipo de nota.
-4. **O `CLAUDE.md` importado chega como regra.** O pacote `broto.time` ganha `sempre` nas memórias
-   do time, e a importação do Claude Code o liga. No markdown do cérebro, vai como `always: true`.
+1. **"Always" note.** A brain note can be marked as a team rule (`sempre`). The whole title and body go
+   into the prompt of every agent that sees it through the sector, even without access to the brain,
+   before the agent's own instructions.
+2. **Cap of 16 thousand characters in total** (about 4 thousand tokens). The ones for the whole team
+   go in first, then the sector's, oldest first. What goes over the cap goes only by address, and the
+   note warns on screen that it did not fit.
+3. **Only people mark and change.** An agent's `escrever_nota` on an "always" note becomes a proposal,
+   which a person accepts or discards, for any note type.
+4. **The imported `CLAUDE.md` arrives as a rule.** The `broto.time` package gains `sempre` in the
+   team's memories, and the Claude Code import turns it on. In the brain markdown, it goes as
+   `always: true`.
 
-## Consequências
+## Consequences
 
-- As regras transversais do time valem em toda execução, sem o agente precisar buscar.
-- Cada regra custa contexto em toda execução de todo agente: o teto limita o gasto, e a saúde do
-  cérebro passa a contar as regras no custo fixo.
+- The team's cross-cutting rules apply on every run, without the agent needing to look them up.
+- Each rule costs context on every run of every agent: the cap limits the spending, and brain health
+  now counts the rules in the fixed cost.

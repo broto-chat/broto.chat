@@ -33,12 +33,12 @@ const pede = async (metodo: string, caminho: string, corpo?: unknown) => {
 
 test('o painel mostra achados abertos, medições e o que a zeladoria fez; desligar e religar volta o zelador', async () => {
   const ws = (
-    await pede('POST', '/api/conta/cadastro', { nome: 'Rita', email: 'r@z.com', senha: 'senha-bem-longa-1' })
+    await pede('POST', '/api/account/signup', { nome: 'Rita', email: 'r@z.com', senha: 'senha-bem-longa-1' })
   ).dados.workspaces[0].id
   const tabela = new TabelaZeladoria(db)
   tabela.abre({
     workspaceId: ws,
-    tipo: 'tarefa_esquecida',
+    tipo: 'forgotten_task',
     chave: 'tarefa:x',
     tarefaId: null,
     agenteId: null,
@@ -47,16 +47,16 @@ test('o painel mostra achados abertos, medições e o que a zeladoria fez; desli
   })
   const resolvido = tabela.abre({
     workspaceId: ws,
-    tipo: 'cerebro',
+    tipo: 'brain',
     chave: 'cerebro',
     tarefaId: null,
     agenteId: null,
     pasta: null,
     motivo: 'm',
   })
-  tabela.muda(resolvido.id, { estado: 'resolvido' })
+  tabela.muda(resolvido.id, { estado: 'resolved' })
 
-  const p = await pede('GET', `/api/w/${ws}/zeladoria`)
+  const p = await pede('GET', `/api/w/${ws}/housekeeping`)
   expect(p.status).toBe(200)
   expect(p.dados.ligada).toBe(true)
   expect(p.dados.achados.map((a: Json) => a.motivo)).toEqual(['está em revisão há 4 dias'])
@@ -71,16 +71,16 @@ test('o painel mostra achados abertos, medições e o que a zeladoria fez; desli
   })
   db.atualizaAgente(zeca.id, { arquivado: true })
 
-  const desligada = await pede('PUT', `/api/w/${ws}/zeladoria`, { ligada: false })
+  const desligada = await pede('PUT', `/api/w/${ws}/housekeeping`, { ligada: false })
   expect(desligada.dados.ligada).toBe(false)
 
-  const ligada = await pede('PUT', `/api/w/${ws}/zeladoria`, { ligada: true })
+  const ligada = await pede('PUT', `/api/w/${ws}/housekeeping`, { ligada: true })
   expect(ligada.dados).toMatchObject({ ligada: true, zeladorId: zeca.id })
   expect(db.agente(zeca.id)?.arquivado).toBe(false)
   expect(ligada.dados.feitos.map((f: Json) => f.resumo)).toEqual([
-    'Ligou a zeladoria',
-    'Desligou a zeladoria',
+    'Turned on the housekeeping',
+    'Turned off the housekeeping',
   ])
 
-  expect((await pede('PUT', `/api/w/${ws}/zeladoria`, { ligada: 'sim' })).status).toBe(400)
+  expect((await pede('PUT', `/api/w/${ws}/housekeeping`, { ligada: 'sim' })).status).toBe(400)
 })

@@ -1,5 +1,8 @@
 import { expect, test } from 'bun:test'
 import { conversaEmMarkdown } from './conversaMarkdown'
+import { usaIdiomaNosTestes } from './idiomaNosTestes'
+
+usaIdiomaNosTestes('pt-BR')
 
 test('a conversa vira Markdown, com o que veio junto e no fuso do workspace', () => {
   const md = conversaEmMarkdown({

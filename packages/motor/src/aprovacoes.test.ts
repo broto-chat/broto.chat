@@ -80,17 +80,17 @@ describe('aprovações presas ao pedido (#533)', () => {
     pastas.push(arq.replace(/\/ordem\.txt$/, ''))
     const { db, p, w, motor, e } = cena([`echo um >> ${arq}`, `echo dois >> ${arq}`, `echo tres >> ${arq}`])
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('esperando')
+    expect(db.execucao(e.id)?.estado).toBe('waiting')
     const aps = db.aprovacoesDaExecucao(e.id)
     expect(aps.map((a) => a.chamadaId)).toEqual(['c1', 'c2', 'c3'])
     // decide do último para o primeiro: nada roda antes de todas estarem decididas
-    motor.decide(aps[2]?.id ?? '', 'aprovada', p.id, 'celular')
-    motor.decide(aps[1]?.id ?? '', 'aprovada', p.id, 'conversa')
+    motor.decide(aps[2]?.id ?? '', 'approved', p.id, 'phone')
+    motor.decide(aps[1]?.id ?? '', 'approved', p.id, 'conversation')
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('esperando')
-    motor.decide(aps[0]?.id ?? '', 'aprovada', p.id, 'caixa')
+    expect(db.execucao(e.id)?.estado).toBe('waiting')
+    motor.decide(aps[0]?.id ?? '', 'approved', p.id, 'inbox')
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('pronta')
+    expect(db.execucao(e.id)?.estado).toBe('ready')
     expect(readFileSync(arq, 'utf8').trim().split('\n')).toEqual(['um', 'dois', 'tres'])
     expect(db.eventos(w.id, 100, { tipo: 'comando.executado' })).toHaveLength(3)
   })
@@ -103,17 +103,17 @@ describe('aprovações presas ao pedido (#533)', () => {
     const [ap] = db.aprovacoesDaExecucao(e.id)
     const versao = ap?.versao
     // as duas chegam antes de o motor andar
-    const a = motor.decide(ap?.id ?? '', 'aprovada', p.id, 'conversa', { versao })
-    const b = motor.decide(ap?.id ?? '', 'aprovada', p.id, 'celular', { versao })
-    expect(a?.estado).toBe('aprovada')
+    const a = motor.decide(ap?.id ?? '', 'approved', p.id, 'conversation', { versao })
+    const b = motor.decide(ap?.id ?? '', 'approved', p.id, 'phone', { versao })
+    expect(a?.estado).toBe('approved')
     expect(b).toBeNull()
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('pronta')
+    expect(db.execucao(e.id)?.estado).toBe('ready')
     expect(readFileSync(arq, 'utf8').trim().split('\n')).toEqual(['vez'])
     expect(provedor.pedidos).toHaveLength(2)
     expect(db.eventos(w.id, 100, { tipo: 'aprovacao.aprovada' })).toHaveLength(1)
     const [ig] = ignoradas()
-    expect(ig?.dados).toMatchObject({ aprovacaoId: ap?.id, motivo: 'ja_resolvida', onde: 'celular' })
+    expect(ig?.dados).toMatchObject({ aprovacaoId: ap?.id, motivo: 'ja_resolvida', onde: 'phone' })
   })
 
   test('decisão duplicada depois de pronta não roda de novo e fica no rastro', async () => {
@@ -122,17 +122,17 @@ describe('aprovações presas ao pedido (#533)', () => {
     const { db, p, motor, e, ignoradas } = cena([`echo vez >> ${arq}`])
     await motor.ocioso()
     const [ap] = db.aprovacoesDaExecucao(e.id)
-    motor.decide(ap?.id ?? '', 'aprovada', p.id, 'conversa')
+    motor.decide(ap?.id ?? '', 'approved', p.id, 'conversation')
     await motor.ocioso()
     // chega atrasada (notch sem rede) e, de quebra, com a decisão contrária
-    expect(motor.decide(ap?.id ?? '', 'recusada', p.id, 'celular')).toBeNull()
+    expect(motor.decide(ap?.id ?? '', 'declined', p.id, 'phone')).toBeNull()
     await motor.ocioso()
-    expect(db.aprovacao(ap?.id ?? '')?.estado).toBe('aprovada')
+    expect(db.aprovacao(ap?.id ?? '')?.estado).toBe('approved')
     expect(readFileSync(arq, 'utf8').trim().split('\n')).toEqual(['vez'])
     expect(ignoradas()[0]?.dados).toMatchObject({
       motivo: 'ja_resolvida',
-      tentou: 'recusada',
-      estado: 'aprovada',
+      tentou: 'declined',
+      estado: 'approved',
     })
   })
 
@@ -143,39 +143,39 @@ describe('aprovações presas ao pedido (#533)', () => {
     const vista = ap?.versao ?? ''
     expect(vista).toMatch(/^[0-9a-f]{16}$/)
     // o pedido mudou depois que a pessoa viu (outro comando no lugar)
-    db.sql.run('UPDATE aprovacoes SET argumentos = ? WHERE id = ?', [
+    db.sql.run('UPDATE approvals SET arguments = ? WHERE id = ?', [
       JSON.stringify({ comando: 'echo outro' }),
       ap?.id ?? '',
     ])
     const nova = db.aprovacao(ap?.id ?? '')?.versao
     expect(nova).not.toBe(vista)
-    expect(motor.decide(ap?.id ?? '', 'aprovada', p.id, 'celular', { versao: vista })).toBeNull()
-    expect(db.aprovacao(ap?.id ?? '')?.estado).toBe('pendente')
-    expect(db.execucao(e.id)?.estado).toBe('esperando')
+    expect(motor.decide(ap?.id ?? '', 'approved', p.id, 'phone', { versao: vista })).toBeNull()
+    expect(db.aprovacao(ap?.id ?? '')?.estado).toBe('pending')
+    expect(db.execucao(e.id)?.estado).toBe('waiting')
     expect(ignoradas()[0]?.dados).toMatchObject({
       motivo: 'versao_velha',
       versaoPedido: nova,
       versaoDecisao: vista,
     })
-    expect(motor.decide(ap?.id ?? '', 'aprovada', p.id, 'celular', { versao: nova })?.estado).toBe('aprovada')
+    expect(motor.decide(ap?.id ?? '', 'approved', p.id, 'phone', { versao: nova })?.estado).toBe('approved')
   })
 
   test('decisão para pedido expirado é ignorada e a execução não volta duas vezes', async () => {
     const { db, p, motor, e, provedor, ignoradas } = cena(['echo um'])
     await motor.ocioso()
     const [ap] = db.aprovacoesDaExecucao(e.id)
-    expect(motor.expira(ap?.id ?? '')?.estado).toBe('expirada')
-    expect(motor.decide(ap?.id ?? '', 'aprovada', p.id, 'conversa', { versao: ap?.versao })).toBeNull()
+    expect(motor.expira(ap?.id ?? '')?.estado).toBe('expired')
+    expect(motor.decide(ap?.id ?? '', 'approved', p.id, 'conversation', { versao: ap?.versao })).toBeNull()
     await motor.ocioso()
-    expect(db.aprovacao(ap?.id ?? '')?.estado).toBe('expirada')
-    expect(db.execucao(e.id)?.estado).toBe('pronta')
+    expect(db.aprovacao(ap?.id ?? '')?.estado).toBe('expired')
+    expect(db.execucao(e.id)?.estado).toBe('ready')
     expect(provedor.pedidos).toHaveLength(2)
-    expect(ignoradas()[0]?.dados).toMatchObject({ motivo: 'ja_resolvida', estado: 'expirada' })
+    expect(ignoradas()[0]?.dados).toMatchObject({ motivo: 'ja_resolvida', estado: 'expired' })
   })
 
   test('pedido que não existe não decide nada', () => {
     const { motor, p } = cena(['echo um'])
-    expect(motor.decide('nao-existe', 'aprovada', p.id)).toBeNull()
+    expect(motor.decide('nao-existe', 'approved', p.id)).toBeNull()
   })
 })
 
@@ -228,13 +228,13 @@ describe('aprovar o resto deste trabalho', () => {
     })
     motor.enfileira(e)
     await motor.ocioso()
-    const [primeira] = db.aprovacoes(w.id, 'pendente')
+    const [primeira] = db.aprovacoes(w.id, 'pending')
     expect(primeira?.liberavel).toBe(true)
     motor.trabalhoLiberado.add(e.id)
-    motor.decide(primeira?.id as string, 'aprovada', p.id)
+    motor.decide(primeira?.id as string, 'approved', p.id)
     await motor.ocioso()
-    expect(db.aprovacoes(w.id, 'pendente')).toHaveLength(0)
-    expect(db.execucao(e.id)?.estado).toBe('pronta')
+    expect(db.aprovacoes(w.id, 'pending')).toHaveLength(0)
+    expect(db.execucao(e.id)?.estado).toBe('ready')
     expect(volta).toBe(3)
   })
 })

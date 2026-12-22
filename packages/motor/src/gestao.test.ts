@@ -86,7 +86,7 @@ describe('braço direito', () => {
     const nomes = prov.pedidos[0]?.ferramentas.map((f) => f.nome) ?? []
     expect(nomes).toContain('alterar_agente')
     expect(nomes).toContain('propor_mudancas')
-    expect(prov.pedidos[0]?.sistema).toContain('braço direito')
+    expect(prov.pedidos[0]?.sistema).toContain('right hand')
     expect(disponiveis(teo.acessos).some((f) => f.grupo === 'gestao')).toBe(false)
   })
 
@@ -102,12 +102,12 @@ describe('braço direito', () => {
     const { db, w, dona, teo, pede, motor } = cena(prov)
     const e = pede('troque o modelo do Teo para o Sonnet')
     await motor.ocioso()
-    const [ap] = db.aprovacoes(w.id, 'pendente')
-    expect(ap?.motivo).toContain('Gestão do time')
+    const [ap] = db.aprovacoes(w.id, 'pending')
+    expect(ap?.motivo).toContain('Team management')
     expect(db.agente(teo.id)?.modelo).toBe('demo')
-    motor.decide(ap?.id as string, 'aprovada', dona.id)
+    motor.decide(ap?.id as string, 'approved', dona.id)
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('pronta')
+    expect(db.execucao(e.id)?.estado).toBe('ready')
     expect(db.agente(teo.id)?.modelo).toBe('claude-sonnet-5-5')
     const [m] = db.mudancas(w.id)
     expect(m).toMatchObject({ alvoId: teo.id, autorTipo: 'agente', emNomeDe: dona.id, motivo: 'mais capaz' })
@@ -136,7 +136,7 @@ describe('braço direito', () => {
     pede('pause o Teo', caio.id)
     await motor.ocioso()
     expect(db.agente(teo.id)?.pausado).toBe(false)
-    expect(JSON.stringify(prov.pedidos[1]?.turnos.at(-1))).toContain('não tem permissão')
+    expect(JSON.stringify(prov.pedidos[1]?.turnos.at(-1))).toContain('does not have permission')
     expect(db.mudancas(w.id)).toHaveLength(0)
   })
 
@@ -170,7 +170,7 @@ describe('braço direito', () => {
     const { db, w, teo, pede, motor } = cena(prov)
     pede('organize o time')
     await motor.ocioso()
-    const [p] = db.propostas(w.id, 'aberta')
+    const [p] = db.propostas(w.id, 'open')
     expect(p?.itens).toHaveLength(3)
     expect(p?.itens[1]).toMatchObject({ tipo: 'alterar_agente', agenteId: teo.id })
     expect(db.agentePorNome(w.id, 'Max')).toBeNull()
@@ -200,7 +200,7 @@ describe('braço direito', () => {
         autor,
         () => {},
       ),
-    ).toThrow('somente local')
+    ).toThrow('local-only')
     expect(db.agente(a.id)?.provedor).toBe('ollama')
   })
 
@@ -209,7 +209,7 @@ describe('braço direito', () => {
     const { db, w, dona, pede, motor } = cena(prov)
     pede('monte um time de marketing')
     await motor.ocioso()
-    const [p] = db.propostas(w.id, 'aberta')
+    const [p] = db.propostas(w.id, 'open')
     expect(p?.itens.map((i) => i.tipo)).toEqual(['criar_setor', 'criar_agente', 'criar_agente'])
     // nada muda antes de aplicar
     expect(db.agentePorNome(w.id, 'Max')).toBeNull()
@@ -240,8 +240,8 @@ describe('braço direito', () => {
     })
     pede('monte um time')
     await motor.ocioso()
-    expect(JSON.stringify(prov.pedidos[1]?.turnos.at(-1))).toContain('modelo: um de')
-    const [p] = db.propostas(w.id, 'aberta')
+    expect(JSON.stringify(prov.pedidos[1]?.turnos.at(-1))).toContain('modelo: one of')
+    const [p] = db.propostas(w.id, 'open')
     const nomes = p?.itens.map((i) => (i.tipo === 'criar_agente' ? i.dados.nome : i.tipo))
     expect(nomes).toEqual(['criar_setor', 'Bia'])
   })
@@ -277,7 +277,7 @@ describe('braço direito: pessoas, cargos, setores, cofre, apps e máquinas', ()
     db.mudaCargosDoMembro(w.id, caio.id, [rh.id])
     const cria = (permissoes: string[]) =>
       confereItem(db, ws, { tipo: 'criar_cargo', dados: { nome: 'Novo', permissoes } as never }, caio.id)
-    expect(() => cria(['custos.ver'])).toThrow('não pode dar')
+    expect(() => cria(['custos.ver'])).toThrow('cannot grant')
     expect(() => cria(['pessoas.gerenciar'])).not.toThrow()
     // dar a alguém um cargo com mais do que eu tenho também não
     const fin = db.criaCargoTime(w.id, {
@@ -290,13 +290,13 @@ describe('braço direito: pessoas, cargos, setores, cofre, apps e máquinas', ()
     db.adicionaMembro(w.id, ana.id, 'membro')
     const muda = (dados: Record<string, unknown>) =>
       confereItem(db, ws, { tipo: 'alterar_pessoa', pessoaId: ana.id, alvo: 'Ana', dados }, caio.id)
-    expect(() => muda({ cargos: [fin.id] })).toThrow('não pode dar')
+    expect(() => muda({ cargos: [fin.id] })).toThrow('cannot grant')
     expect(() => muda({ cargos: [rh.id] })).not.toThrow()
-    expect(() => muda({ cargo: 'admin' })).toThrow('só quem é dono')
+    expect(() => muda({ cargo: 'admin' })).toThrow('only an owner')
     // nem a dona tira um dono (nem a si mesma) por aqui
     const remove = (id: string, quem: string) =>
       confereItem(db, ws, { tipo: 'remover_pessoa', pessoaId: id, alvo: '?' }, quem)
-    expect(() => remove(dona.id, dona.id)).toThrow('tela')
+    expect(() => remove(dona.id, dona.id)).toThrow('screen')
     expect(() => remove(ana.id, caio.id)).not.toThrow()
   })
 
@@ -385,7 +385,7 @@ describe('braço direito: pessoas, cargos, setores, cofre, apps e máquinas', ()
   test('cofre: o segredo nunca passa; quem usa muda e volta; apagar não volta', () => {
     const { db, w, dona, teo } = cena(roteiro([]))
     const ws = db.workspace(w.id) as NonNullable<ReturnType<typeof db.workspace>>
-    expect(() => limpaDadosCofre({ valor: 'abc' })).toThrow('só mudam pela tela')
+    expect(() => limpaDadosCofre({ valor: 'abc' })).toThrow('can only be changed on screen')
     const it = db.criaItemCofre(
       {
         workspaceId: w.id,
@@ -417,7 +417,7 @@ describe('braço direito: pessoas, cargos, setores, cofre, apps e máquinas', ()
       () => {},
     )
     expect(db.itemCofre(it.id)).toBeNull()
-    expect(() => desfaz(db, ap.id, dona.id, () => {})).toThrow('não volta')
+    expect(() => desfaz(db, ap.id, dona.id, () => {})).toThrow('does not come back')
   })
 
   test('pelo agente: cria cargo direto; apagar um app sem volta só vai por proposta', async () => {
@@ -445,7 +445,7 @@ describe('braço direito: pessoas, cargos, setores, cofre, apps e máquinas', ()
       transporte: 'http',
       url: 'https://x',
       args: [],
-      autenticacao: 'nenhuma',
+      autenticacao: 'none',
     })
     const atual = db.workspace(w.id)?.ajustes.autonomia
     if (atual)
@@ -454,9 +454,9 @@ describe('braço direito: pessoas, cargos, setores, cofre, apps e máquinas', ()
     await motor.ocioso()
     expect(db.cargosTime(w.id).map((c) => c.nome)).toEqual(['Financeiro'])
     expect(JSON.stringify(prov.pedidos[2]?.turnos.at(-1))).toContain('propor_mudancas')
-    const [p] = db.propostas(w.id, 'aberta')
+    const [p] = db.propostas(w.id, 'open')
     expect(p?.itens[0]).toMatchObject({ tipo: 'apagar_conexao', conexaoId: cx.id, alvo: 'GitHub' })
-    expect(db.conexao(cx.id)?.estado).toBe('desligada')
+    expect(db.conexao(cx.id)?.estado).toBe('disconnected')
     const tipos = db.mudancas(w.id).map((m) => m.alvoTipo)
     expect(tipos).toEqual(['conexao', 'cargo'])
   })
@@ -478,10 +478,10 @@ describe('braço direito: canais', () => {
     pede('crie um canal para vendas')
     await motor.ocioso()
     // gestão do time pede ok no padrão: nada criado antes de aprovar
-    const [ap] = db.aprovacoes(w.id, 'pendente')
-    expect(ap?.motivo).toContain('Gestão do time')
+    const [ap] = db.aprovacoes(w.id, 'pending')
+    expect(ap?.motivo).toContain('Team management')
     expect(db.canais(w.id).some((c) => c.nome === 'vendas-time')).toBe(false)
-    motor.decide(ap?.id as string, 'aprovada', dona.id)
+    motor.decide(ap?.id as string, 'approved', dona.id)
     await motor.ocioso()
     const canal = db.canais(w.id).find((c) => c.nome === 'vendas-time')
     expect(canal?.descricao).toBe('Propostas e clientes')
@@ -524,12 +524,12 @@ describe('braço direito: canais', () => {
     db.criaConversa(w.id, 'canal', 'geral', [{ tipo: 'pessoa', id: dona.id }])
     const outro = db.criaConversa(w.id, 'canal', 'dev', [{ tipo: 'pessoa', id: dona.id }])
     expect(() => confereItem(db, ws, { tipo: 'criar_canal', dados: { nome: 'Geral' } }, dona.id)).toThrow(
-      'já existe o canal',
+      'already exists',
     )
     const caio = db.criaPessoa('caio@a.com', 'Caio', 'x')
     db.adicionaMembro(w.id, caio.id, 'membro')
     const apaga = { tipo: 'apagar_canal' as const, conversaId: outro.id, alvo: 'dev' }
-    expect(() => confereItem(db, ws, apaga, caio.id)).toThrow('permissão')
+    expect(() => confereItem(db, ws, apaga, caio.id)).toThrow('permission')
     // uma exceção do canal dá a quem não tinha o direito de gerenciar
     db.atualizaConversa(outro.id, { permissoes: [{ alvo: `pessoa:${caio.id}`, gerenciar: 'permitir' }] })
     expect(() => confereItem(db, ws, apaga, caio.id)).not.toThrow()
@@ -554,7 +554,7 @@ describe('braço direito: canais', () => {
     await motor.ocioso()
     expect(JSON.stringify(prov.pedidos[1]?.turnos.at(-1))).toContain('propor_mudancas')
     expect(db.conversa(velho.id)).not.toBeNull()
-    const [p] = db.propostas(w.id, 'aberta')
+    const [p] = db.propostas(w.id, 'open')
     expect(p?.itens[0]).toMatchObject({ tipo: 'apagar_canal', alvo: 'velho' })
     const ws = db.workspace(w.id) as NonNullable<ReturnType<typeof db.workspace>>
     const m = aplicaItem(
@@ -565,7 +565,7 @@ describe('braço direito: canais', () => {
       () => {},
     )
     expect(db.conversa(velho.id)).toBeNull()
-    expect(() => desfaz(db, m.id, dona.id, () => {})).toThrow('não volta')
+    expect(() => desfaz(db, m.id, dona.id, () => {})).toThrow('does not come back')
   })
 })
 

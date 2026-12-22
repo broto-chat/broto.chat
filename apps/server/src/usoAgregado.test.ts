@@ -49,14 +49,14 @@ test('agrega por modelo, agente e conta, com custo e versão da tabela, sem e-ma
     return { status: r.status, dados, texto }
   }
   const ws = (
-    await u('POST', '/api/conta/cadastro', {
+    await u('POST', '/api/account/signup', {
       nome: 'Uso',
       email: 'uso@agregado.test',
       senha: 'senha-bem-longa-1',
     })
   ).dados.workspaces[0].id
   const a = (
-    await u('POST', `/api/w/${ws}/agentes`, {
+    await u('POST', `/api/w/${ws}/agents`, {
       nome: 'Rui',
       provedor: 'anthropic',
       modelo: 'claude-sonnet-5-5',
@@ -78,7 +78,7 @@ test('agrega por modelo, agente e conta, com custo e versão da tabela, sem e-ma
 
   expect(banco.execucao(e1.id)?.modelo).toBe('claude-sonnet-5-5')
 
-  const r = await u('GET', `/api/w/${ws}/uso/agregado?dias=7`)
+  const r = await u('GET', `/api/w/${ws}/usage/aggregate?dias=7`)
   expect(r.status).toBe(200)
   expect(r.dados.versaoPrecos).toBe(VERSAO_PRECOS)
   expect(r.dados.linhas).toHaveLength(1)
@@ -93,7 +93,7 @@ test('agrega por modelo, agente e conta, com custo e versão da tabela, sem e-ma
 
   // sem login: não vê
   cookie = ''
-  expect((await u('GET', `/api/w/${ws}/uso/agregado`)).status).toBe(401)
+  expect((await u('GET', `/api/w/${ws}/usage/aggregate`)).status).toBe(401)
 })
 
 test('conta de outro workspace não aparece no agregado', async () => {
@@ -115,12 +115,12 @@ test('conta de outro workspace não aparece no agregado', async () => {
     return { status: r.status, dados, texto }
   }
   const mk = async (email: string) =>
-    (await u('POST', '/api/conta/cadastro', { nome: 'X', email, senha: 'senha-bem-longa-1' })).dados
+    (await u('POST', '/api/account/signup', { nome: 'X', email, senha: 'senha-bem-longa-1' })).dados
       .workspaces[0].id as string
   const wsA = await mk('a@alheia.test')
   const wsB = await mk('b@alheia.test')
   const agente = (
-    await u('POST', `/api/w/${wsB}/agentes`, {
+    await u('POST', `/api/w/${wsB}/agents`, {
       nome: 'Bia',
       provedor: 'anthropic',
       modelo: 'claude-sonnet-5-5',
@@ -137,7 +137,7 @@ test('conta de outro workspace não aparece no agregado', async () => {
   })
   const e = banco.criaExecucao({ workspaceId: wsB, agenteId: agente.id, pedido: 'x' })
   banco.atualizaExecucao(e.id, { tokens: { entrada: 10, saida: 10 }, contaId: alheia.id })
-  const r = await u('GET', `/api/w/${wsB}/uso/agregado?dias=7`)
+  const r = await u('GET', `/api/w/${wsB}/usage/aggregate?dias=7`)
   expect(r.status).toBe(200)
   expect(r.texto).not.toContain('DeOutro')
   expect(r.texto).not.toContain('AB12')

@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { copyFileSync, existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { VERSAO_PROTOCOLO } from '@broto/tipos'
+import { t } from './i18n'
 
 export interface OpcoesAtualiza {
   servidor: string
@@ -34,7 +35,7 @@ export async function atualizaPrograma(
     if (!existsSync(op.arquivo)) return 'ignorou'
     confirmaInicio(op.arquivo)
     const meu = sha(readFileSync(op.arquivo))
-    const r = await busca(`${base}/api/maquina/programa.json`, {
+    const r = await busca(`${base}/api/machine/program.json`, {
       signal: AbortSignal.timeout(10_000),
       redirect: 'error',
     })
@@ -45,14 +46,14 @@ export async function atualizaPrograma(
     if (typeof m.protocolo !== 'number' || m.protocolo < VERSAO_PROTOCOLO) return 'ignorou'
     const tentado = `${op.arquivo}.tentado`
     if (existsSync(tentado) && readFileSync(tentado, 'utf8').trim() === m.sha256) return 'ignorou'
-    const p = await busca(`${base}/api/maquina/programa.js`, {
+    const p = await busca(`${base}/api/machine/program.js`, {
       signal: AbortSignal.timeout(60_000),
       redirect: 'error',
     })
     if (!p.ok) return 'falhou'
     const novo = new Uint8Array(await p.arrayBuffer())
     if (sha(novo) !== m.sha256) {
-      log('programa novo não bate com o hash anunciado; mantendo o atual')
+      log(t('update.hash'))
       return 'falhou'
     }
     writeFileSync(tentado, m.sha256)
@@ -60,11 +61,11 @@ export async function atualizaPrograma(
     writeFileSync(`${op.arquivo}.novo`, novo)
     writeFileSync(`${op.arquivo}.prova`, 'trocado')
     renameSync(`${op.arquivo}.novo`, op.arquivo)
-    log(`programa atualizado (${m.sha256.slice(0, 8)}); reiniciando`)
+    log(t('update.done', { hash: m.sha256.slice(0, 8) }))
     op.reinicia()
     return 'atualizou'
   } catch (e) {
-    log(`não deu para atualizar: ${(e as Error).message}`)
+    log(t('update.failed', { mensagem: (e as Error).message }))
     return 'falhou'
   }
 }
@@ -85,10 +86,10 @@ export function restauraSeTravou(arquivo: string, log: (msg: string) => void = (
     copyFileSync(anterior, `${arquivo}.novo`)
     renameSync(`${arquivo}.novo`, arquivo)
     rmSync(prova, { force: true })
-    log('o programa novo não ligou; voltei para o anterior')
+    log(t('update.noStart'))
     return true
   } catch (e) {
-    log(`não deu para restaurar: ${(e as Error).message}`)
+    log(t('update.restoreFailed', { mensagem: (e as Error).message }))
     return false
   }
 }

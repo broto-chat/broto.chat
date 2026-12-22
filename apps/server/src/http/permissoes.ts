@@ -159,31 +159,39 @@ export function criaPermissoes({ db, avisa }: { db: Banco; avisa: (ws: Id, a: Av
   const exige = (c: Context<{ Variables: Vars }>, p: Permissao) => {
     if (!permissoes(c).has(p)) {
       const nome = PERMISSOES.find((x) => x.id === p)?.titulo.toLowerCase() ?? p
-      throw new ErroPedido(403, `Seu cargo não deixa ${nome}. Peça a quem cuida do time.`)
+      throw new ErroPedido(403, 'Your role does not allow you to {action}. Ask whoever manages the team.', {
+        action: nome,
+      })
     }
   }
   const exigeGerencia = (c: Context<{ Variables: Vars }>, a: Agente | null) => {
     if (!a) return
     if (!gerenciaAgente(c.get('pessoa').id, a, permissoes(c)))
-      throw new ErroPedido(403, `Só quem cuida de ${a.nome} (ou pode editar qualquer agente) muda isso.`)
+      throw new ErroPedido(403, 'Only whoever manages {agent} (or can edit any agent) can change this.', {
+        agent: a.nome,
+      })
   }
   const exigeNoCanal = (c: ComQuem, conv: Conversa, acao: AcaoCanal) => {
     if (conv.tipo !== 'canal') return
     if (!podeNoCanal(acao, c.get('pessoa').id, contexto(c), conv.permissoes ?? []).pode) {
-      const t = { enviar: 'mandar mensagens', chamar: 'chamar agentes', gerenciar: 'mudar este canal' }[acao]
-      throw new ErroPedido(403, `Você não pode ${t} em #${conv.nome}.`)
+      const t = { enviar: 'send messages', chamar: 'call agents', gerenciar: 'change this channel' }[acao]
+      throw new ErroPedido(403, 'You cannot {action} in #{channel}.', { action: t, channel: conv.nome })
     }
   }
   const exigeFalar = (c: ComQuem, a: Agente) => {
     if (!podeFalar(c.get('pessoa').id, a, contexto(c)))
-      throw new ErroPedido(403, `Você não está entre quem pode falar com ${a.nome}. Peça a quem cuida dele.`)
+      throw new ErroPedido(
+        403,
+        'You are not among the people who can talk to {agent}. Ask whoever manages it.',
+        { agent: a.nome },
+      )
   }
   const conversaVisivel = (c: { get: (k: 'workspace' | 'pessoa') => Workspace | Pessoa }, id: Id) => {
     const ws = c.get('workspace') as Workspace
     const p = c.get('pessoa') as Pessoa
     const conv = doWs(db.conversa(id), ws)
     if (!db.participantes(conv.id).some((x) => x.tipo === 'pessoa' && x.id === p.id)) {
-      throw new ErroPedido(404, 'Conversa não encontrada.')
+      throw new ErroPedido(404, 'Conversation not found.')
     }
     return conv
   }

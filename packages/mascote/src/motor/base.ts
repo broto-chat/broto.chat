@@ -1,21 +1,21 @@
 /**
- * Utilitarios do motor do Broto: repere, matematica e curvas.
+ * Broto engine utilities: frame, math and curves.
  *
- * Nada aqui conhece o Vue nem o relogio. O motor inteiro e uma funcao do tempo,
- * e e isso que permite congelar uma imagem, exportar um ciclo quadro a quadro e
- * testar sem navegador.
+ * Nothing here knows Vue or the clock. The whole engine is a function of time,
+ * and that is what allows freezing an image, exporting a cycle frame by frame and
+ * testing without a browser.
  */
 
-/** Raio de referencia do corpo, em unidades do viewBox. */
+/** Reference radius of the body, in viewBox units. */
 export const R = 100
-/** Meia largura do viewBox: sobra espaco para aneis, orbitas e glifos. */
+/** Half width of the viewBox: leaves room for rings, orbits and glyphs. */
 export const VB = 158
 
 export const TAU = Math.PI * 2
 
 export const clamp = (v: number, lo = 0, hi = 1) => (v < lo ? lo : v > hi ? hi : v)
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t
-/** Parte fracionaria, sempre em [0, 1), inclusive para negativos. */
+/** Fractional part, always in [0, 1), including for negatives. */
 export const frac = (v: number) => v - Math.floor(v)
 
 export const curvas = {
@@ -25,15 +25,15 @@ export const curvas = {
   saida: (t: number) => 1 - (1 - t) ** 3,
   saidaForte: (t: number) => 1 - (1 - t) ** 5,
   vaivem: (t: number) => 0.5 - 0.5 * Math.cos(Math.PI * t),
-  /** sobe e desce uma vez em [0, 1], 0 nas pontas */
+  /** rises and falls once in [0, 1], 0 at the ends */
   arco: (t: number) => Math.sin(Math.PI * clamp(t))
 }
 
 /**
- * Gerador pseudoaleatorio determinista (mulberry32). As agendas de piscadas e de
- * sacadas sao sorteadas uma vez, no carregamento do modulo, com sementes fixas:
- * dois Brotos na mesma pagina, ou o mesmo Broto exportado duas vezes, fazem
- * exatamente os mesmos gestos.
+ * Deterministic pseudo-random generator (mulberry32). The blink and saccade
+ * schedules are drawn once, at module load, with fixed seeds:
+ * two Brotos on the same page, or the same Broto exported twice, make
+ * exactly the same gestures.
  */
 export function sorteio(semente: number) {
   let a = semente >>> 0
@@ -46,10 +46,10 @@ export function sorteio(semente: number) {
   }
 }
 
-/** Arredonda para escrever caminhos SVG curtos e estaveis. */
+/** Rounds to write short, stable SVG paths. */
 export const n = (v: number) => +v.toFixed(3)
 
-/** Mistura duas cores hexadecimais (#rrggbb). */
+/** Blends two hexadecimal colors (#rrggbb). */
 export function misturaHex(de: string, para: string, t: number): string {
   const a = parseInt(de.slice(1), 16)
   const b = parseInt(para.slice(1), 16)
@@ -66,9 +66,9 @@ export interface Ponto {
 }
 
 /**
- * Caminho fechado e liso por uma lista de pontos (Catmull-Rom convertido em
- * Bezier cubicas). E o unico jeito de desenhar curvas do motor: corpo, olhos e
- * orbitas passam todos por aqui.
+ * Closed smooth path through a list of points (Catmull-Rom converted to
+ * cubic Beziers). It is the only way the engine draws curves: body, eyes and
+ * orbits all go through here.
  */
 export function caminhoFechado(p: Ponto[], tensao = 1 / 6): string {
   const k = p.length
@@ -87,7 +87,7 @@ export function caminhoFechado(p: Ponto[], tensao = 1 / 6): string {
   return `${d}Z`
 }
 
-/** Caminho aberto e liso, para tracos (orbitas, glifos curvos). */
+/** Open smooth path, for strokes (orbits, curved glyphs). */
 export function caminhoAberto(p: Ponto[], tensao = 1 / 6): string {
   const k = p.length
   if (k < 2) return ''
@@ -105,12 +105,12 @@ export function caminhoAberto(p: Ponto[], tensao = 1 / 6): string {
   return d
 }
 
-/** Matriz afim 2D [a b c d e f], na ordem do `matrix()` do SVG. */
+/** 2D affine matrix [a b c d e f], in the order of SVG's `matrix()`. */
 export type Matriz = [number, number, number, number, number, number]
 
 export const identidade = (): Matriz => [1, 0, 0, 1, 0, 0]
 
-/** m1 · m2: aplica m2 primeiro, depois m1. */
+/** m1 · m2: applies m2 first, then m1. */
 export function multiplica(m1: Matriz, m2: Matriz): Matriz {
   const [a1, b1, c1, d1, e1, f1] = m1
   const [a2, b2, c2, d2, e2, f2] = m2
@@ -137,7 +137,7 @@ export function aplica(m: Matriz, p: Ponto): Ponto {
   return { x: m[0] * p.x + m[2] * p.y + m[4], y: m[1] * p.x + m[3] * p.y + m[5] }
 }
 
-/** Inversa de uma matriz 2D afim. */
+/** Inverse of a 2D affine matrix. */
 export function inversa(m: Matriz): Matriz {
   const [a, b, c, d, e, f] = m
   const det = a * d - b * c

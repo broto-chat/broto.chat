@@ -4,7 +4,7 @@
  */
 
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test'
-import { existsSync, rmSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, rmSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { config } from '@broto/config'
 import { Banco } from '@broto/db'
@@ -67,8 +67,10 @@ describe('regras soltas', () => {
   })
 
   test('status explica por que a conta não vale', () => {
-    expect(leStatus(0, JSON.stringify({ loggedIn: false })).motivo).toContain('saiu do login')
-    expect(leStatus(0, JSON.stringify({ loggedIn: true, authMethod: 'api_key' })).motivo).toContain('api_key')
+    expect(leStatus(0, JSON.stringify({ loggedIn: false })).motivo).toContain('signed out')
+    expect(leStatus(0, JSON.stringify({ loggedIn: true, authMethod: 'api_key' })).motivo).toContain(
+      'another method',
+    )
     expect(leStatus(0, JSON.stringify({ loggedIn: true, authMethod: 'claude.ai' })).motivo).toBeUndefined()
   })
 
@@ -178,7 +180,7 @@ describe('contas Claude por login', () => {
     }
   }
   const dona = pessoa()
-  const base = () => `/api/w/${ws}/contas-ia`
+  const base = () => `/api/w/${ws}/ai-accounts`
 
   beforeAll(async () => {
     app = criaApp({
@@ -188,7 +190,7 @@ describe('contas Claude por login', () => {
       loginsClaude: logins,
     })
     ws = (
-      await dona('POST', '/api/conta/cadastro', {
+      await dona('POST', '/api/account/signup', {
         nome: 'Dona',
         email: 'dona@login.test',
         senha: 'senha-bem-longa-1',
@@ -206,63 +208,64 @@ describe('contas Claude por login', () => {
   })
 
   test('entra pelo endereço da Anthropic, cola o código e vira conta com email e plano', async () => {
-    const e = await dona('POST', `${base()}/claude/entrar`, {})
+    const e = await dona('POST', `${base()}/claude/sign-in`, {})
     expect(e.status).toBe(201)
     expect(e.dados.url).toBe('https://claude.ai/oauth/authorize?code=true&state=abc')
-    const r = await dona('POST', `${base()}/claude/entradas/${e.dados.id}/codigo`, { codigo: 'bom#ana@x.co' })
+    const r = await dona('POST', `${base()}/claude/logins/${e.dados.id}/code`, { codigo: 'bom#ana@x.co' })
     expect(r.status).toBe(201)
     expect(r.dados).toMatchObject({
       provedor: 'claude-code',
       email: 'ana@x.co',
       plano: 'max',
-      estado: 'ativa',
+      estado: 'active',
     })
     expect(r.dados.apelido).toBe('Claude ana')
     const pasta = join(dir, 'contas-ia', r.dados.id)
     expect(existsSync(pasta)).toBe(true)
     expect(statSync(pasta).mode & 0o777).toBe(0o700)
+    expect((await logins.status(pasta)).logado).toBe(true)
     expect(JSON.stringify(r.dados)).not.toContain('bom#')
     // a entrada acabou: o mesmo código não serve de novo
-    expect((await dona('GET', `${base()}/claude/entradas/${e.dados.id}`)).status).toBe(404)
+    expect((await dona('GET', `${base()}/claude/logins/${e.dados.id}`)).status).toBe(404)
   })
 
   test('a mesma conta Claude duas vezes é recusada e a pasta nova some', async () => {
-    const e = await dona('POST', `${base()}/claude/entrar`, {})
-    const r = await dona('POST', `${base()}/claude/entradas/${e.dados.id}/codigo`, { codigo: 'bom#ANA@x.co' })
+    const pastas = readdirSync(join(dir, 'contas-ia')).length
+    const e = await dona('POST', `${base()}/claude/sign-in`, {})
+    const r = await dona('POST', `${base()}/claude/logins/${e.dados.id}/code`, { codigo: 'bom#ANA@x.co' })
     expect(r.status).toBe(409)
-    expect(existsSync(join(dir, 'contas-ia', `entrando-${e.dados.id}`))).toBe(false)
+    expect(readdirSync(join(dir, 'contas-ia')).length).toBe(pastas)
   })
 
   test('código recusado pela Anthropic: falha, sem conta e sem pasta', async () => {
     const antes = (await dona('GET', base())).dados.length
-    const e = await dona('POST', `${base()}/claude/entrar`, {})
-    const r = await dona('POST', `${base()}/claude/entradas/${e.dados.id}/codigo`, { codigo: 'ruim' })
+    const pastas = readdirSync(join(dir, 'contas-ia')).length
+    const e = await dona('POST', `${base()}/claude/sign-in`, {})
+    const r = await dona('POST', `${base()}/claude/logins/${e.dados.id}/code`, { codigo: 'ruim' })
     expect(r.status).toBe(400)
     expect((await dona('GET', base())).dados.length).toBe(antes)
-    expect(existsSync(join(dir, 'contas-ia', `entrando-${e.dados.id}`))).toBe(false)
+    expect(readdirSync(join(dir, 'contas-ia')).length).toBe(pastas)
   })
 
   test('código com espaço ou quebra de linha nem chega ao claude', async () => {
-    const e = await dona('POST', `${base()}/claude/entrar`, {})
-    const r = await dona('POST', `${base()}/claude/entradas/${e.dados.id}/codigo`, { codigo: 'bom#a\nb' })
+    const e = await dona('POST', `${base()}/claude/sign-in`, {})
+    const r = await dona('POST', `${base()}/claude/logins/${e.dados.id}/code`, { codigo: 'bom#a\nb' })
     expect(r.status).toBe(400)
     // a entrada continua esperando o código certo
-    expect((await dona('GET', `${base()}/claude/entradas/${e.dados.id}`)).dados.estado).toBe(
-      'esperando-codigo',
-    )
-    await dona('DELETE', `${base()}/claude/entradas/${e.dados.id}`)
+    expect((await dona('GET', `${base()}/claude/logins/${e.dados.id}`)).dados.estado).toBe('esperando-codigo')
+    await dona('DELETE', `${base()}/claude/logins/${e.dados.id}`)
   })
 
   test('outra pessoa não vê nem continua a entrada', async () => {
     const outra = pessoa()
-    await outra('POST', '/api/conta/cadastro', {
+    await outra('POST', '/api/account/signup', {
       nome: 'Outra',
       email: 'outra@login.test',
       senha: 'senha-bem-longa-1',
     })
-    const e = await dona('POST', `${base()}/claude/entrar`, {})
-    expect((await outra('GET', `${base()}/claude/entradas/${e.dados.id}`)).status).toBe(404)
-    await dona('DELETE', `${base()}/claude/entradas/${e.dados.id}`)
+    const e = await dona('POST', `${base()}/claude/sign-in`, {})
+    expect((await outra('GET', `${base()}/claude/logins/${e.dados.id}`)).status).toBe(404)
+    await dona('DELETE', `${base()}/claude/logins/${e.dados.id}`)
   })
 
   test('login que caiu vira inválida; entrar de novo volta a ativa na mesma pasta', async () => {
@@ -270,10 +273,10 @@ describe('contas Claude por login', () => {
     const pasta = join(dir, 'contas-ia', conta.id)
     falso.logados.delete(pasta)
     expect((await logins.status(pasta)).logado).toBe(false)
-    const e = await dona('POST', `${base()}/claude/entrar`, { contaId: conta.id })
-    const r = await dona('POST', `${base()}/claude/entradas/${e.dados.id}/codigo`, { codigo: 'bom#ana@x.co' })
+    const e = await dona('POST', `${base()}/claude/sign-in`, { contaId: conta.id })
+    const r = await dona('POST', `${base()}/claude/logins/${e.dados.id}/code`, { codigo: 'bom#ana@x.co' })
     expect(r.status).toBe(200)
-    expect(r.dados).toMatchObject({ id: conta.id, estado: 'ativa' })
+    expect(r.dados).toMatchObject({ id: conta.id, estado: 'active' })
     expect(falso.logados.get(pasta)).toBe('ana@x.co')
   })
 
@@ -281,9 +284,9 @@ describe('contas Claude por login', () => {
     const conta = (await dona('GET', base())).dados.find((x: Json) => x.email === 'ana@x.co')
     // a conferência marca recusada com o motivo do `claude`; entrar de novo limpa
     falso.logados.delete(join(dir, 'contas-ia', conta.id))
-    const e = await dona('POST', `${base()}/claude/entrar`, { contaId: conta.id })
-    const r = await dona('POST', `${base()}/claude/entradas/${e.dados.id}/codigo`, { codigo: 'bom#ana@x.co' })
-    expect(r.dados.estado).toBe('ativa')
+    const e = await dona('POST', `${base()}/claude/sign-in`, { contaId: conta.id })
+    const r = await dona('POST', `${base()}/claude/logins/${e.dados.id}/code`, { codigo: 'bom#ana@x.co' })
+    expect(r.dados.estado).toBe('active')
     expect(r.dados.motivo ?? null).toBeNull()
   })
 
@@ -291,12 +294,12 @@ describe('contas Claude por login', () => {
     const ids: string[] = []
     let ultima = 0
     for (let i = 0; i < 5; i++) {
-      const r = await dona('POST', `${base()}/claude/entrar`, {})
+      const r = await dona('POST', `${base()}/claude/sign-in`, {})
       ultima = r.status
       if (r.status === 201) ids.push(r.dados.id)
     }
     expect(ids.length).toBe(4)
     expect(ultima).toBe(409)
-    for (const id of ids) await dona('DELETE', `${base()}/claude/entradas/${id}`)
+    for (const id of ids) await dona('DELETE', `${base()}/claude/logins/${id}`)
   })
 })

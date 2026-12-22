@@ -23,7 +23,7 @@ beforeAll(async () => {
     db: banco,
     cifra: await criaCifra('a'.repeat(32)),
   })
-  const r = await app.app.request('http://localhost/api/conta/cadastro', {
+  const r = await app.app.request('http://localhost/api/account/signup', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ nome: 'Ana', email: 'ana@ag.test', senha: 'senha-bem-longa-1' }),
@@ -51,40 +51,44 @@ test('agenda, lista, cancela e envia no horário como a pessoa', async () => {
   const daqui = (ms: number) => Date.now() + ms
 
   expect(
-    (await pede('POST', `/conversas/${conv.id}/agendadas`, { texto: 'cedo', quando: daqui(5_000) })).status,
+    (await pede('POST', `/conversations/${conv.id}/scheduled`, { texto: 'cedo', quando: daqui(5_000) }))
+      .status,
   ).toBe(400)
   expect(
     (
-      await pede('POST', `/conversas/${conv.id}/agendadas`, {
+      await pede('POST', `/conversations/${conv.id}/scheduled`, {
         texto: 'longe',
         quando: daqui(400 * 86_400_000),
       })
     ).status,
   ).toBe(400)
 
-  const r = await pede('POST', `/conversas/${conv.id}/agendadas`, {
+  const r = await pede('POST', `/conversations/${conv.id}/scheduled`, {
     texto: 'Bom dia, Seiva: pode começar.',
     quando: daqui(120_000),
   })
   expect(r.status).toBe(201)
   const a = (await r.json()) as MensagemAgendada & { onde: string }
-  expect(a.estado).toBe('agendada')
+  expect(a.estado).toBe('scheduled')
   expect(a.onde).toBe(seiva.nome)
 
   const outra = (await (
-    await pede('POST', `/conversas/${conv.id}/agendadas`, { texto: 'vou cancelar', quando: daqui(180_000) })
+    await pede('POST', `/conversations/${conv.id}/scheduled`, {
+      texto: 'vou cancelar',
+      quando: daqui(180_000),
+    })
   ).json()) as MensagemAgendada
-  expect((await pede('DELETE', `/agendadas/${outra.id}`)).status).toBe(200)
-  expect((await pede('DELETE', `/agendadas/${outra.id}`)).status).toBe(409)
+  expect((await pede('DELETE', `/scheduled/${outra.id}`)).status).toBe(200)
+  expect((await pede('DELETE', `/scheduled/${outra.id}`)).status).toBe(409)
 
-  const lista = (await (await pede('GET', '/agendadas')).json()) as MensagemAgendada[]
-  expect(lista.map((x) => x.estado).sort()).toEqual(['agendada', 'cancelada'])
+  const lista = (await (await pede('GET', '/scheduled')).json()) as MensagemAgendada[]
+  expect(lista.map((x) => x.estado).sort()).toEqual(['canceled', 'scheduled'])
 
   // o horário chega: vence e sai como mensagem da Ana, uma vez só
-  banco.mudaAgendada(a.id, 'agendada', { quando: Date.now() - 1 })
+  banco.mudaAgendada(a.id, 'scheduled', { quando: Date.now() - 1 })
   await Promise.all([app.enviaAgendadas(), app.enviaAgendadas()])
   const enviada = banco.agendada(a.id)
-  expect(enviada?.estado).toBe('enviada')
+  expect(enviada?.estado).toBe('sent')
   const ms = banco.mensagens(conv.id).filter((m) => m.texto === 'Bom dia, Seiva: pode começar.')
   expect(ms.length).toBe(1)
   expect(ms[0]?.autorTipo).toBe('pessoa')
@@ -95,15 +99,18 @@ test('agenda, lista, cancela e envia no horário como a pessoa', async () => {
 test('canal arquivado na hora de enviar: falha com o motivo, não envia', async () => {
   const ana = banco.pessoaPorEmail('ana@ag.test')
   if (!ana) throw new Error('sem dados')
-  const canal = (await (await pede('POST', '/conversas', { nome: 'avisos' })).json()) as { id: string }
+  const canal = (await (await pede('POST', '/conversations', { nome: 'avisos' })).json()) as { id: string }
   const a = (await (
-    await pede('POST', `/conversas/${canal.id}/agendadas`, { texto: 'aviso', quando: Date.now() + 120_000 })
+    await pede('POST', `/conversations/${canal.id}/scheduled`, {
+      texto: 'aviso',
+      quando: Date.now() + 120_000,
+    })
   ).json()) as MensagemAgendada
   banco.atualizaConversa(canal.id, { arquivada: true })
-  banco.mudaAgendada(a.id, 'agendada', { quando: Date.now() - 1 })
+  banco.mudaAgendada(a.id, 'scheduled', { quando: Date.now() - 1 })
   await app.enviaAgendadas()
   const depois = banco.agendada(a.id)
-  expect(depois?.estado).toBe('falhou')
+  expect(depois?.estado).toBe('failed')
   expect(depois?.motivo).toContain('arquivado')
   expect(banco.mensagens(canal.id).some((m) => m.texto === 'aviso')).toBe(false)
 })
@@ -131,7 +138,7 @@ test('thread de outra conversa na hora de enviar: falha com o motivo, não envia
   })
   await app.enviaAgendadas()
   const depois = banco.agendada(a.id)
-  expect(depois?.estado).toBe('falhou')
+  expect(depois?.estado).toBe('failed')
   expect(depois?.mensagemId).toBeFalsy()
   expect(banco.mensagens(conv.id).some((m) => m.texto === 'na thread errada')).toBe(false)
 })
@@ -140,7 +147,7 @@ test('quem saiu do workspace antes do horário: falha, não envia', async () => 
   const [seiva] = banco.agentes(ws)
   const ana = banco.pessoaPorEmail('ana@ag.test')
   if (!seiva || !ana) throw new Error('sem dados')
-  const r = await app.app.request('http://localhost/api/conta/cadastro', {
+  const r = await app.app.request('http://localhost/api/account/signup', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ nome: 'Beto', email: 'beto@ag.test', senha: 'senha-bem-longa-2' }),
@@ -161,27 +168,30 @@ test('quem saiu do workspace antes do horário: falha, não envia', async () => 
   banco.removeMembro(ws, beto.id)
   await app.enviaAgendadas()
   const depois = banco.agendada(a.id)
-  expect(depois?.estado).toBe('falhou')
+  expect(depois?.estado).toBe('failed')
   expect(banco.mensagens(conv.id).some((m) => m.texto === 'de quem saiu')).toBe(false)
 })
 
 test('a que não saiu volta para a fila com tentar de novo, e também pode ser cancelada', async () => {
-  const canal = (await (await pede('POST', '/conversas', { nome: 'retorno' })).json()) as { id: string }
+  const canal = (await (await pede('POST', '/conversations', { nome: 'retorno' })).json()) as { id: string }
   const criar = async () =>
     (await (
-      await pede('POST', `/conversas/${canal.id}/agendadas`, { texto: 'volta', quando: Date.now() + 120_000 })
+      await pede('POST', `/conversations/${canal.id}/scheduled`, {
+        texto: 'volta',
+        quando: Date.now() + 120_000,
+      })
     ).json()) as MensagemAgendada
   const a = await criar()
-  expect((await pede('POST', `/agendadas/${a.id}/tentar-de-novo`)).status).toBe(409)
-  banco.mudaAgendada(a.id, 'agendada', { estado: 'falhou', motivo: 'O canal foi arquivado.' })
-  const r = await pede('POST', `/agendadas/${a.id}/tentar-de-novo`)
+  expect((await pede('POST', `/scheduled/${a.id}/retry`)).status).toBe(409)
+  banco.mudaAgendada(a.id, 'scheduled', { estado: 'failed', motivo: 'O canal foi arquivado.' })
+  const r = await pede('POST', `/scheduled/${a.id}/retry`)
   expect(r.status).toBe(200)
   const depois = banco.agendada(a.id)
-  expect(depois?.estado).toBe('agendada')
+  expect(depois?.estado).toBe('scheduled')
   expect(depois?.motivo).toBeNull()
   expect(depois?.quando).toBeGreaterThan(Date.now())
   const b = await criar()
-  banco.mudaAgendada(b.id, 'agendada', { estado: 'falhou', motivo: 'erro' })
-  expect((await pede('DELETE', `/agendadas/${b.id}`)).status).toBe(200)
-  expect(banco.agendada(b.id)?.estado).toBe('cancelada')
+  banco.mudaAgendada(b.id, 'scheduled', { estado: 'failed', motivo: 'erro' })
+  expect((await pede('DELETE', `/scheduled/${b.id}`)).status).toBe(200)
+  expect(banco.agendada(b.id)?.estado).toBe('canceled')
 })

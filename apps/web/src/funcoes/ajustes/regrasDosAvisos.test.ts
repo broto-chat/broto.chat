@@ -50,15 +50,17 @@ test('nome do aparelho', () => {
     nomeDoAparelho(
       'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/120 Safari/537.36',
     ),
-  ).toBe('Chrome no Mac')
+  ).toBe('Chrome, Mac')
   expect(nomeDoAparelho('Mozilla/5.0 (X11; Linux x86_64; rv:120.0) Gecko/20100101 Firefox/120.0')).toBe(
-    'Firefox no Linux',
+    'Firefox, Linux',
   )
-  expect(nomeDoAparelho('')).toBe('Navegador')
+  expect(nomeDoAparelho('')).toBe('Browser')
 })
 
 test('data de quando ligou', () => {
-  expect(ligadoEm(new Date(2026, 11, 14, 9, 12).getTime())).toBe('Ligado em 14 dez, 09:12')
+  const ms = new Date(2026, 11, 14, 9, 12).getTime()
+  expect(ligadoEm(ms, 'pt-BR')).toMatch(/^14 (de )?dez\.?, 09:12$/)
+  expect(ligadoEm(ms, 'en')).toMatch(/^Dec 14, 09:12$/)
 })
 
 test('o atual vem primeiro e os do app ficam fora', () => {

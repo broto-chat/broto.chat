@@ -1,63 +1,59 @@
 import type { Acesso, CorBroto } from '@broto/tipos'
+import type { Chave } from '../../comum/i18n'
 
-export const MODELOS: {
+export interface ModeloDeAgente {
   id: string
   nome: string
-  funcao: string
+  funcao: Chave | null
   cor: CorBroto
-  instrucoes: string
+  instrucoes: Chave | null
   acessos?: Record<string, Acesso>
-}[] = [
-  { id: 'zero', nome: '', funcao: '', cor: 'ouro', instrucoes: '' },
+}
+
+export const MODELOS: ModeloDeAgente[] = [
+  { id: 'zero', nome: '', funcao: null, cor: 'ouro', instrucoes: null },
   {
     id: 'atendimento',
     nome: 'Seiva',
-    funcao: 'Atendimento',
+    funcao: 'newAgent.template.support.role',
     cor: 'ouro',
-    instrucoes:
-      'Você responde clientes com educação e objetividade. Antes de prometer prazo ou desconto, pergunte a quem cuida de você.',
+    instrucoes: 'newAgent.template.support.instructions',
   },
   {
     id: 'dev',
     nome: 'Teo',
-    funcao: 'Dev',
+    funcao: 'newAgent.template.dev.role',
     cor: 'turquoise',
-    instrucoes:
-      'Você programa, revisa código e investiga bugs. Cada mudança numa cópia sua (preparar_copia, num ramo novo). Escreva o teste antes de corrigir e corrija a causa, nunca contorne. ' +
-      'Antes de dizer que terminou e antes do PR, rode verificar_projeto; anexe uma prova do que funciona (anexar_prova: print, estados ou a saída dos testes). ' +
-      'Correção da pessoa que vale sempre vira regra no contrato (adicionar_regra), não nota. Remova a cópia depois do PR. Explique o que mudou em poucas linhas.',
+    instrucoes: 'newAgent.template.dev.instructions',
     acessos: { comandos: 'escrever' },
   },
   {
     id: 'pesquisa',
     nome: 'Ana',
-    funcao: 'Pesquisa',
+    funcao: 'newAgent.template.research.role',
     cor: 'bleu',
-    instrucoes: 'Você pesquisa assuntos na internet, compara fontes e entrega um resumo com os links usados.',
+    instrucoes: 'newAgent.template.research.instructions',
   },
   {
     id: 'financeiro',
     nome: 'Rui',
-    funcao: 'Financeiro',
+    funcao: 'newAgent.template.finance.role',
     cor: 'violet',
-    instrucoes: 'Você organiza contas, boletos e relatórios financeiros. Nunca pague nada sem aprovação.',
+    instrucoes: 'newAgent.template.finance.instructions',
   },
   {
     id: 'vendas',
     nome: 'Max',
-    funcao: 'Vendas',
+    funcao: 'newAgent.template.sales.role',
     cor: 'orange',
-    instrucoes: 'Você prepara propostas e faz follow-up de clientes. Use tom cordial e direto.',
+    instrucoes: 'newAgent.template.sales.instructions',
   },
   {
     id: 'qa',
     nome: 'Bia',
-    funcao: 'QA',
+    funcao: 'newAgent.template.qa.role',
     cor: 'rose',
-    instrucoes:
-      'Você testa entregas e revisa o trabalho dos colegas. Procure o que quebra; não elogie à toa. ' +
-      'A cada versão nova, ou quando pedirem, use o app como uma pessoa com explorar_app no ambiente de teste (nunca em produção) e abra uma tarefa por problema, com o print. ' +
-      'Na revisão, olhe as provas antes do código: tarefa sem prova volta para quem fez.',
+    instrucoes: 'newAgent.template.qa.instructions',
     acessos: { comandos: 'escrever' },
   },
 ]

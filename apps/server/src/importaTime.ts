@@ -159,7 +159,7 @@ function monta(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: PedidoImp
     const instr = cabe(a.instrucoes, LIMITES_PACOTE.instrucoes)
     const limpo = semSegredo(instr.texto)
     const funcao = cabe(a.funcao.trim(), 120)
-    const cortado = [...(instr.cortou ? ['instruções'] : []), ...(funcao.cortou ? ['função'] : [])]
+    const cortado = [...(instr.cortou ? ['instructions'] : []), ...(funcao.cortou ? ['role'] : [])]
     const conteudo = {
       funcao: funcao.texto,
       instrucoes: limpo.texto,
@@ -261,7 +261,7 @@ function monta(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: PedidoImp
       saida.push({ item: { ...base, acao: 'pular', motivo: 'canal_fora' }, dados: {} })
       continue
     }
-    const umaVez = r.quando === 'uma vez'
+    const umaVez = r.quando === 'once'
     const quandoEm = umaVez && r.em ? Date.parse(r.em) : Number.NaN
     const agendaOk =
       r.quando === 'webhook' ||
@@ -283,7 +283,7 @@ function monta(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: PedidoImp
     }
     const imp = impressao(dados)
     const marcas = {
-      ...(instr.cortou ? { cortado: ['instrução'] } : {}),
+      ...(instr.cortou ? { cortado: ['instruction'] } : {}),
       ...(limpo.oculto ? { segredoOculto: true } : {}),
     }
     const antes = existe('rotina', r.chave, (id) => Boolean(db.rotina(id)))
@@ -487,7 +487,7 @@ export function aplica(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: P
             nome: t(d.nome),
             instrucao: t(d.instrucao),
             ...(webhook ? {} : { quando }),
-            ...(atual?.ativa && !webhook && quando !== 'uma vez'
+            ...(atual?.ativa && !webhook && quando !== 'once'
               ? { proximaEm: proxima(quando, Date.now(), ws.ajustes.fuso) }
               : {}),
           })
@@ -499,9 +499,9 @@ export function aplica(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: P
             quando,
             instrucao: t(d.instrucao),
             conversaId,
-            gatilho: webhook ? 'webhook' : 'agenda',
+            gatilho: webhook ? 'webhook' : 'schedule',
             token: webhook ? crypto.randomUUID().replace(/-/g, '') : null,
-            proximaEm: quando === 'uma vez' ? (d.em as number) : null,
+            proximaEm: quando === 'once' ? (d.em as number) : null,
           })
           db.atualizaRotina(r.id, { ativa: false })
           id = r.id
@@ -566,7 +566,7 @@ export function aplica(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: P
     tipo: 'time.importado',
     atorTipo: 'pessoa',
     atorId: pessoaId,
-    resumo: `Importou um time: ${feitos.filter((i) => i.acao === 'criar').length} criados, ${feitos.filter((i) => i.acao === 'atualizar').length} atualizados`,
+    resumo: `Imported a team: ${feitos.filter((i) => i.acao === 'criar').length} created, ${feitos.filter((i) => i.acao === 'atualizar').length} updated`,
     dados: { app: p.origem.app, contagem: contagem(feitos) },
   })
   return feitos

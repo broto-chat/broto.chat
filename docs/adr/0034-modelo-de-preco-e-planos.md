@@ -1,85 +1,85 @@
-# 0034. Modelo de preço e planos
+# 0034. Pricing model and plans
 
-- Status: proposto (rascunho para a Enrick aprovar; preço final é dela)
-- Data: 2026-12-11
-- Origem: issue #303
+- Status: proposed (draft for Enrick to approve; the final price is hers)
+- Date: 2026-12-11
+- Origin: issue #303
 
-## Contexto
+## Context
 
-Todo o backlog é técnico e nada define como o produto fatura. Planos hospedados de agentes
-começam em US$ 7 a 20 por mês, e rodar sozinho num servidor na nuvem custa bem mais (um VPS
-de 16 GiB passa de US$ 80 por mês). Rodar na máquina que a pessoa já tem é barato, e isso
-favorece o broto local primeiro: o núcleo fica grátis e se cobra por conveniência.
+The whole backlog is technical and nothing defines how the product bills. Hosted agent plans
+start at US$ 7 to 20 per month, and running alone on a cloud server costs much more (a 16 GiB VPS
+goes over US$ 80 per month). Running on the machine the person already has is cheap, and this
+favors local-first Broto: the core stays free and we charge for convenience.
 
-Este ADR junta a tabela da @marketing, o custo do @cto e o plano consolidado da @paula na #303.
-Os valores abaixo são a proposta consolidada na #303, não preços finais.
+This ADR gathers @marketing's table, @cto's cost and @paula's consolidated plan in #303.
+The values below are the proposal consolidated in #303, not final prices.
 
-## Decisão proposta
+## Proposed decision
 
-- **Núcleo local grátis.** Agentes, conversa, cofre, aprovações e memória rodando na máquina da
-  pessoa não têm cobrança nem limite artificial. Combina com "nunca mais do que a pessoa" e
-  "local primeiro".
-- **Pessoal: US$ 9 por mês** (ou o equivalente em reais com Pix, com preço fixo em reais; o @cto
-  revisa a margem se o câmbio variar mais de cerca de 5%). Margem estimada de 73% a 87% antes de
-  taxas. Entrega só a **Ponte hospedada**. Sincronização e backup **não são prometidos**: ficam
-  "a confirmar" até o @cto estimar armazenamento e banda.
-- **Equipe: por workspace, não por assento.** Abre em US$ 29 por workspace com até 10 assentos,
-  com uma taxa pequena por assento acima disso (a definir depois que o @cto precificar o suporte
-  de SSO e SCIM). US$ 49 só depois de um piloto com algumas empresas. Inclui SSO e SCIM,
-  trilha de auditoria, políticas por agente e suporte. Cobrança por assento (a conta de US$ 15 por
-  assento foi só checagem de custo) não faz parte da proposta.
-- **Uso de IA sempre na conta do cliente.** O broto não revende modelo nem repassa custo de
-  tokens. A chave fica no cofre da pessoa (ADR 0028 e 0029). Assim o preço não varia com o uso
-  e o broto não vira intermediário de custo de IA.
-- **Nada do que é segurança fica atrás de plano.** Cifra do cofre, aprovações e rastro valem no
-  grátis. O pago vende conveniência e governança de equipe, não proteção básica.
+- **Free local core.** Agents, conversation, vault, approvals and memory running on the person's
+  machine have no charge and no artificial limit. It fits with "never more than the person" and
+  "local first".
+- **Personal: US$ 9 per month** (or the equivalent in reais with Pix, at a fixed price in reais; @cto
+  reviews the margin if the exchange rate moves by more than about 5%). Estimated margin of 73% to 87% before
+  fees. It delivers only the **hosted Bridge**. Sync and backup **are not promised**: they stay
+  "to be confirmed" until @cto estimates storage and bandwidth.
+- **Team: per workspace, not per seat.** Opens at US$ 29 per workspace with up to 10 seats,
+  with a small fee per seat above that (to be defined after @cto prices SSO and SCIM
+  support). US$ 49 only after a pilot with a few companies. It includes SSO and SCIM,
+  audit trail, per-agent policies and support. Per-seat billing (the US$ 15 per
+  seat figure was only a cost check) is not part of the proposal.
+- **AI usage is always on the customer's account.** Broto does not resell models or pass on token
+  costs. The key stays in the person's vault (ADR 0028 and 0029). So the price does not vary with usage
+  and Broto does not become an intermediary for AI cost.
+- **Nothing security-related sits behind a plan.** Vault encryption, approvals and the trail apply on the
+  free tier. The paid tier sells convenience and team governance, not basic protection.
 
-### Aprovar pelo celular: grátis ou Ponte?
+### Approve from the phone: free or Bridge?
 
-Conferido no código (11/12/2026), sem rodar o fluxo no aparelho:
+Checked in the code (2026-12-11), without running the flow on the device:
 
-- No modo servidor, `HOST` vale `0.0.0.0` por padrão (`packages/config/src/index.ts:15`), então
-  o celular na mesma rede abre o endereço local do servidor e decide o pedido pela mesma rota
-  (`POST /aprovacoes/:id`, com `onde: 'celular'`, `apps/server/src/app.ts:2423`). O cookie só
-  exige HTTPS se o `PUBLIC_URL` for https (`app.ts:673`), então a rede local em http funciona. Nada
-  disso precisa de endpoint público.
-- No app de computador, o servidor escuta só em 127.0.0.1 (ADR 0024). O celular não chega nele
-  sem Tailscale ou sem a Ponte.
-- Fora de casa (outra rede), só com endereço público, Tailscale ou Ponte.
+- In server mode, `HOST` defaults to `0.0.0.0` (`packages/config/src/index.ts:15`), so
+  the phone on the same network opens the server's local address and decides the request through the same route
+  (`POST /aprovacoes/:id`, with `onde: 'celular'`, `apps/server/src/app.ts:2423`). The cookie only
+  requires HTTPS if `PUBLIC_URL` is https (`app.ts:673`), so the local network over http works. None
+  of this needs a public endpoint.
+- In the desktop app, the server listens only on 127.0.0.1 (ADR 0024). The phone cannot reach it
+  without Tailscale or the Bridge.
+- Away from home (another network), only with a public address, Tailscale or the Bridge.
 
-Proposta: **aprovar pelo celular na mesma rede local fica no grátis, no modo servidor**, porque
-não precisa de endpoint público. Aprovar de qualquer lugar sem o usuário montar rede própria é a
-Ponte hospedada. Não verifiquei se há aviso por notificação no celular fora da rede; se houver,
-ele depende de endpoint público e vai para a Ponte.
+Proposal: **approving from the phone on the same local network stays on the free tier, in server mode**, because
+it needs no public endpoint. Approving from anywhere without the user building their own network is the hosted
+Bridge. I did not check whether there is a phone notification alert outside the network; if there is,
+it depends on a public endpoint and goes to the Bridge.
 
-## Demanda e premissas
+## Demand and assumptions
 
-- **Demanda:** há indício só para empresas no Brasil, e é hipótese. Não há nenhuma evidência
-  para pessoa física. O plano Pessoal é aposta, não resposta de mercado.
-- **Premissas não medidas:**
-  - Disposição a pagar US$ 9 por mês pela Ponte hospedada.
-  - Disposição de uma empresa a pagar US$ 29 por workspace por SSO, SCIM e auditoria.
-  - Custo real de hospedar a Ponte por cliente (conexões abertas, tráfego).
-  - Custo de suporte de SSO e SCIM por equipe.
-  - Custo de armazenamento e banda de sincronização e backup (por isso não são prometidos).
-  - Quantos do grátis viram pagantes, e se o grátis local canibaliza o Pessoal (quem expõe a
-    Ponte sozinho não paga).
+- **Demand:** there is evidence only for companies in Brazil, and it is a hypothesis. There is no
+  evidence at all for individuals. The Personal plan is a bet, not a market answer.
+- **Unmeasured assumptions:**
+  - Willingness to pay US$ 9 per month for the hosted Bridge.
+  - Willingness of a company to pay US$ 29 per workspace for SSO, SCIM and audit.
+  - Real cost of hosting the Bridge per customer (open connections, traffic).
+  - Support cost of SSO and SCIM per team.
+  - Storage and bandwidth cost of sync and backup (which is why they are not promised).
+  - How many free users become paying, and whether the free local tier cannibalizes Personal (whoever exposes the
+    Bridge on their own does not pay).
 
-Cada premissa deve virar medição antes de o preço ser fixado.
+Each assumption must become a measurement before the price is fixed.
 
-## Em aberto
+## Open
 
-- Valor da taxa por assento acima de 10 na Equipe e a data de ir a US$ 49 (depende do piloto).
-- Sincronização e backup: entram no Pessoal ou viram plano à parte, depois da estimativa do @cto.
-- Preço final, valores em reais e data de início da cobrança: decisão da Enrick. Sem release até
-  ela decidir.
+- Value of the per-seat fee above 10 on Team and the date to move to US$ 49 (depends on the pilot).
+- Sync and backup: whether they join Personal or become a separate plan, after @cto's estimate.
+- Final price, values in reais and billing start date: Enrick's decision. No release until
+  she decides.
 
-## Consequências
+## Consequences
 
-- O roadmap prioriza o que tem destino de receita: Ponte hospedada (#295, #296), SSO/SCIM e
-  auditoria (sincronização só depois da estimativa do @cto). Recurso pago novo precisa dizer em qual plano entra.
-- A hospedagem da Ponte exige o mesmo cuidado de segredos e de isolamento entre contas já
-  decidido nos ADRs 0011, 0016 e 0027.
-- Cobrar exige conta, cobrança e impostos, que hoje não existem e pedem ADR próprio.
-- Se a Enrick mudar a faixa ou a regra por equipe ou assento, este ADR é substituído por outro,
-  nunca apagado.
+- The roadmap prioritizes what has a revenue destination: hosted Bridge (#295, #296), SSO/SCIM and
+  audit (sync only after @cto's estimate). A new paid feature must say which plan it belongs to.
+- Hosting the Bridge requires the same care with secrets and isolation between accounts already
+  decided in ADRs 0011, 0016 and 0027.
+- Charging requires accounts, billing and taxes, which do not exist today and need their own ADR.
+- If Enrick changes the range or the per-team or per-seat rule, this ADR is superseded by another,
+  never deleted.

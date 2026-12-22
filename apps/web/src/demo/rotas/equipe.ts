@@ -50,9 +50,9 @@ export function rotas(p: Pedido): Resposta | undefined {
       }
       if (!r3 && m === 'POST') {
         const nome = String(b.nome ?? '').trim()
-        if (!nome) throw new ErroPedido(400, 'Dê um nome ao setor.')
+        if (!nome) throw new ErroPedido(400, 'Give the sector a name.')
         if (setores.some((s) => s.nome.toLowerCase() === nome.toLowerCase()))
-          throw new ErroPedido(409, `Já existe o setor ${nome}.`)
+          throw new ErroPedido(409, `The sector ${nome} already exists.`)
         const s = criaSetorDemo(nome, String(b.cor ?? 'violet'), (b.responsavelId as string | null) ?? eu.id)
         for (const id of (b.agentes as string[] | undefined) ?? []) {
           const a = agente(id)
@@ -61,7 +61,7 @@ export function rotas(p: Pedido): Resposta | undefined {
             avisa({ tipo: 'agente', agente: a })
           }
         }
-        registra('setor.criado', `Criou o setor ${s.nome}`, { tipo: 'pessoa', id: eu.id })
+        registra('setor.criado', `Created the sector ${s.nome}`, { tipo: 'pessoa', id: eu.id })
         avisa({ tipo: 'setor', setor: s })
         return [201, s]
       }
@@ -74,10 +74,10 @@ export function rotas(p: Pedido): Resposta | undefined {
           nome.toLowerCase() !== s.nome.toLowerCase() &&
           setores.some((x) => x.nome.toLowerCase() === nome.toLowerCase())
         )
-          throw new ErroPedido(409, `Já existe o setor ${nome}.`)
+          throw new ErroPedido(409, `The sector ${nome} already exists.`)
         Object.assign(s, b, nome ? { nome } : {})
         if (b.supervisorId !== undefined && b.supervisorId !== antes) aplicaSupervisorDemo(s, antes)
-        registra('setor.alterado', `Mudou ${Object.keys(b).join(', ')} do setor ${s.nome}`, {
+        registra('setor.alterado', `Changed ${Object.keys(b).join(', ')} of the sector ${s.nome}`, {
           tipo: 'pessoa',
           id: eu.id,
         })
@@ -91,7 +91,7 @@ export function rotas(p: Pedido): Resposta | undefined {
             avisa({ tipo: 'agente', agente: a })
           }
         setores.splice(setores.indexOf(s), 1)
-        registra('setor.apagado', `Apagou o setor ${s.nome}`, { tipo: 'pessoa', id: eu.id })
+        registra('setor.apagado', `Deleted the sector ${s.nome}`, { tipo: 'pessoa', id: eu.id })
         avisa({ tipo: 'setor', setor: s, removido: true })
         return [200, { ok: true }]
       }
@@ -101,12 +101,12 @@ export function rotas(p: Pedido): Resposta | undefined {
     case 'cargos': {
       if (!r3 && m === 'POST') {
         const nome = String(b.nome ?? '').trim()
-        if (!nome) throw new ErroPedido(400, 'Dê um nome ao cargo.')
+        if (!nome) throw new ErroPedido(400, 'Give the role a name.')
         if (
           ['dono', 'admin', 'membro', 'todos'].includes(nome.toLowerCase()) ||
           cargosTime.some((c) => c.nome.toLowerCase() === nome.toLowerCase())
         )
-          throw new ErroPedido(409, `Já existe o cargo ${nome}.`)
+          throw new ErroPedido(409, `The role ${nome} already exists.`)
         const ct: CargoTime = {
           id: novoId('ct'),
           workspaceId: ws.id,
@@ -117,21 +117,21 @@ export function rotas(p: Pedido): Resposta | undefined {
           criadoEm: agora(),
         }
         cargosTime.push(ct)
-        registra('cargo.criado', `Criou o cargo ${ct.nome}`, { tipo: 'pessoa', id: eu.id })
+        registra('cargo.criado', `Created the role ${ct.nome}`, { tipo: 'pessoa', id: eu.id })
         avisa({ tipo: 'cargoTime', cargo: ct })
         return [201, ct]
       }
       const ct = exige(cargosTime.find((x) => x.id === r3))
       if (m === 'PATCH') {
         Object.assign(ct, b)
-        registra('cargo.alterado', `Mudou o cargo ${ct.nome}`, { tipo: 'pessoa', id: eu.id })
+        registra('cargo.alterado', `Changed the role ${ct.nome}`, { tipo: 'pessoa', id: eu.id })
         avisa({ tipo: 'cargoTime', cargo: ct })
         return [200, ct]
       }
       if (m === 'DELETE') {
         cargosTime.splice(cargosTime.indexOf(ct), 1)
         for (const p of pessoas) p.cargos = p.cargos.filter((x) => x !== ct.id)
-        registra('cargo.apagado', `Apagou o cargo ${ct.nome}`, { tipo: 'pessoa', id: eu.id })
+        registra('cargo.apagado', `Deleted the role ${ct.nome}`, { tipo: 'pessoa', id: eu.id })
         avisa({ tipo: 'cargoTime', cargo: ct, removido: true })
         avisa({ tipo: 'membros' })
         return [200, { ok: true }]
@@ -154,9 +154,9 @@ export function rotas(p: Pedido): Resposta | undefined {
           'agente.canal',
           para
             ? de
-              ? `Levou ${a.nome} de #${de.nome} para #${para.nome}`
-              : `Colocou ${a.nome} em #${para.nome}`
-            : `Tirou ${a.nome} de #${de?.nome ?? '?'}`,
+              ? `Moved ${a.nome} from #${de.nome} to #${para.nome}`
+              : `Put ${a.nome} in #${para.nome}`
+            : `Removed ${a.nome} from #${de?.nome ?? '?'}`,
           { tipo: 'pessoa', id: eu.id },
         )
         for (const x of [de, para]) if (x) avisa({ tipo: 'conversa', conversa: conversaParaLista(x) })
@@ -205,7 +205,7 @@ export function rotas(p: Pedido): Resposta | undefined {
           }
         })
         const ativas = execucoes
-          .filter((e) => ['rodando', 'esperando', 'na_fila'].includes(e.estado))
+          .filter((e) => ['running', 'waiting', 'queued'].includes(e.estado))
           .slice(0, 50)
           .map((e) => ({
             id: e.id,

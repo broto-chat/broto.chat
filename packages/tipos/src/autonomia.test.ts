@@ -59,7 +59,7 @@ test('camadas: o mais específico define o modo, limitado pelo teto', () => {
   expect(modoEfetivo(semAgente).modo).toBe('escrita')
   const v = decide(acao(), c)
   expect(v.decisao).toBe('perguntar')
-  expect(v.motivo).toContain('no teto do workspace')
+  expect(v.motivo).toContain('at the workspace ceiling')
 })
 
 test('regras: negar vence tudo, perguntar vence liberar, de qualquer camada', () => {
@@ -81,7 +81,7 @@ test('regras: negar vence tudo, perguntar vence liberar, de qualquer camada', ()
   const pagar = decide(acao({ categoria: 'dinheiro', ferramenta: 'stripe_refund' }), c)
   expect(pagar.decisao).toBe('perguntar')
   expect(pagar.liberavel).toBe(false)
-  expect(pagar.motivo).toBe('Regra do workspace: Dinheiro → sempre pedir ok')
+  expect(pagar.motivo).toBe('Workspace rule: Money → always ask for approval')
   expect(decide(acao({ categoria: 'apagar', ferramenta: 'stripe_delete_customer' }), c).decisao).toBe('negar')
   expect(decide(acao({ risco: 'alto' }), c).decisao).toBe('permitir')
 })

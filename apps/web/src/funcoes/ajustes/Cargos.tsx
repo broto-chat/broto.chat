@@ -2,6 +2,7 @@ import { type CargoTime, GRUPOS_PERMISSOES, type Permissao } from '@broto/tipos'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { recarrega, useEstado } from '../../cliente/store'
+import { useT } from '../../comum/i18n'
 import { avisa, avisaErro } from '../../primitivas/Avisos'
 import { Broto } from '../../primitivas/Broto'
 import { Botao, Interruptor } from '../../primitivas/base'
@@ -14,6 +15,7 @@ import { TopoAjustes } from './TopoAjustes'
 type Sel = 'todos' | 'dono' | 'admin' | string
 
 export function CargosSecao() {
+  const { t, plural } = useT()
   const painel = useEstado((e) => e.painel)
   const [sel, setSel] = useState<Sel>('todos')
   const [novo, setNovo] = useState(false)
@@ -24,40 +26,46 @@ export function CargosSecao() {
   const itens: { id: Sel; nome: string; sub: string; cor: string }[] = [
     {
       id: 'todos',
-      nome: 'Todos',
-      sub: `${painel.membros.length} pessoas · a base de todo mundo`,
+      nome: t('settings.roles.all.name'),
+      sub: plural('settings.roles.all.sub', painel.membros.length),
       cor: 'vert',
     },
-    { id: 'dono', nome: 'Dono', sub: `${n((m) => m.cargo === 'dono')} · pode tudo`, cor: 'ouro' },
+    {
+      id: 'dono',
+      nome: t('settings.roles.owner.name'),
+      sub: t('settings.roles.owner.sub', { n: n((m) => m.cargo === 'dono') }),
+      cor: 'ouro',
+    },
     {
       id: 'admin',
-      nome: 'Admin',
-      sub: `${n((m) => m.cargo === 'admin')} · pode tudo menos apagar o workspace`,
+      nome: t('settings.roles.admin.name'),
+      sub: t('settings.roles.admin.sub', { n: n((m) => m.cargo === 'admin') }),
       cor: 'bleu',
     },
     ...painel.cargosTime.map((c) => ({
       id: c.id,
       nome: c.nome,
-      sub: `${n((m) => m.cargos.includes(c.id))} · ${c.permissoes.length} ${c.permissoes.length === 1 ? 'permissão' : 'permissões'}`,
+      sub: plural('settings.roles.custom.sub', c.permissoes.length, {
+        membros: n((m) => m.cargos.includes(c.id)),
+      }),
       cor: c.cor,
     })),
   ]
   const atual = itens.find((i) => i.id === sel) ?? itens[0]
   return (
     <>
-      <TopoAjustes titulo="Cargos" texto="Cada cargo soma permissões, canais e agentes.">
+      <TopoAjustes titulo={t('settings.roles.title')} texto={t('settings.roles.hint')}>
         {gerencia && (
           <Botao icone="mais" pequeno onClick={() => setNovo(true)}>
-            Novo cargo
+            {t('settings.roles.new')}
           </Botao>
         )}
       </TopoAjustes>
       <p className="nota-cargos discreto pequeno">
-        <Icone nome="bot" tamanho={13} /> Cargos valem para pessoas. Cada agente tem as próprias permissões,
-        em Acesso.
+        <Icone nome="bot" tamanho={13} /> {t('settings.roles.peopleNote')}
       </p>
       <div className="cargos">
-        <nav className="cargos-lista" aria-label="Cargos">
+        <nav className="cargos-lista" aria-label={t('settings.roles.title')}>
           {itens.map((i) => (
             <button
               key={i.id}
@@ -90,6 +98,7 @@ export function CargosSecao() {
 }
 
 function DetalheCargo({ id, voltar }: { id: Sel; voltar: () => void }) {
+  const { t, plural } = useT()
   const painel = useEstado((e) => e.painel)
   const ws = useEstado((e) => e.ws) as string
   const [aba, setAba] = useState<'permissoes' | 'pessoas' | 'agentes'>('permissoes')
@@ -103,7 +112,13 @@ function DetalheCargo({ id, voltar }: { id: Sel; voltar: () => void }) {
   const fixo = id === 'dono' || id === 'admin'
   const tem = (p: Permissao) =>
     fixo ? true : id === 'todos' ? base.includes(p) : (proprio?.permissoes.includes(p) ?? false)
-  const nome = proprio?.nome ?? (id === 'todos' ? 'Todos' : id === 'dono' ? 'Dono' : 'Admin')
+  const nome =
+    proprio?.nome ??
+    (id === 'todos'
+      ? t('settings.roles.all.name')
+      : id === 'dono'
+        ? t('settings.roles.owner.name')
+        : t('settings.roles.admin.name'))
 
   const alterna = async (p: Permissao, liga: boolean) => {
     try {
@@ -112,7 +127,7 @@ function DetalheCargo({ id, voltar }: { id: Sel; voltar: () => void }) {
         const nova = liga ? [...base, p] : base.filter((x) => x !== p)
         await api.ajusta(ws, { ajustes: { permissoesTodos: nova } })
         await recarrega()
-        avisa(liga ? 'Todo o time ganhou essa permissão.' : 'Todo o time perdeu essa permissão.', {
+        avisa(liga ? t('settings.roles.gainedAll') : t('settings.roles.lostAll'), {
           desfazer: async () => {
             await api.ajusta(ws, { ajustes: { permissoesTodos: antes } })
             await recarrega()
@@ -123,7 +138,7 @@ function DetalheCargo({ id, voltar }: { id: Sel; voltar: () => void }) {
         await api.mudaCargoTime(ws, proprio.id, {
           permissoes: liga ? [...antes, p] : antes.filter((x) => x !== p),
         })
-        avisa(`${proprio.nome} ${liga ? 'ganhou' : 'perdeu'} uma permissão.`, {
+        avisa(t(liga ? 'settings.roles.gained' : 'settings.roles.lost', { nome: proprio.nome }), {
           desfazer: () => api.mudaCargoTime(ws, proprio.id, { permissoes: antes }).then(() => {}),
         })
       }
@@ -147,39 +162,39 @@ function DetalheCargo({ id, voltar }: { id: Sel; voltar: () => void }) {
           <h2>{nome}</h2>
           <p className="discreto pequeno">
             {id === 'todos'
-              ? 'O que qualquer pessoa do time pode. Os outros cargos somam a isto.'
+              ? t('settings.roles.desc.all')
               : id === 'dono'
-                ? 'Pode tudo, inclusive apagar o workspace e passar a posse.'
+                ? t('settings.roles.desc.owner')
                 : id === 'admin'
-                  ? 'Pode tudo, menos apagar o workspace e mudar quem é dono.'
-                  : proprio?.descricao || 'Soma estas permissões ao que todo o time já pode.'}
+                  ? t('settings.roles.desc.admin')
+                  : proprio?.descricao || t('settings.roles.desc.custom')}
           </p>
         </div>
         {proprio && gerencia && (
           <>
             <button type="button" className="botao botao-fantasma botao-p" onClick={() => setEdita(true)}>
-              <Icone nome="lapis" tamanho={14} /> Editar
+              <Icone nome="lapis" tamanho={14} /> {t('settings.roles.edit')}
             </button>
             <button
               type="button"
               className="botao botao-fantasma botao-p perigo"
               onClick={() => setApaga(true)}
             >
-              <Icone nome="lixo" tamanho={14} /> Excluir
+              <Icone nome="lixo" tamanho={14} /> {t('settings.roles.delete')}
             </button>
           </>
         )}
       </header>
-      <nav className="abas-lista" aria-label={`Seções de ${nome}`}>
+      <nav className="abas-lista" aria-label={t('settings.roles.sectionsOf', { nome })}>
         {(
           [
-            ['permissoes', 'Permissões'],
-            ['pessoas', `Pessoas · ${pessoas.length}`],
-            ['agentes', 'Agentes'],
+            ['permissoes', t('settings.roles.tab.permissions')],
+            ['pessoas', t('settings.roles.tab.people', { n: pessoas.length })],
+            ['agentes', t('settings.roles.tab.agents')],
           ] as const
-        ).map(([k, t]) => (
+        ).map(([k, rotulo]) => (
           <button key={k} type="button" className={aba === k ? 'sel' : ''} onClick={() => setAba(k)}>
-            {t}
+            {rotulo}
           </button>
         ))}
       </nav>
@@ -199,10 +214,10 @@ function DetalheCargo({ id, voltar }: { id: Sel; voltar: () => void }) {
                     <strong>{p.titulo}</strong>
                     <span className="discreto pequeno">{p.descricao}</span>
                   </span>
-                  {daBase && <span className="etiqueta papel-neutro">vem de Todos</span>}
+                  {daBase && <span className="etiqueta papel-neutro">{t('settings.roles.fromAll')}</span>}
                   {naoPosso && !fixo && !daBase && (
-                    <span className="etiqueta papel-atencao" data-dica="Ninguém dá o que não tem.">
-                      só quem tem
+                    <span className="etiqueta papel-atencao" data-dica={t('settings.roles.noGiving')}>
+                      {t('settings.roles.onlyWhoHas')}
                     </span>
                   )}
                   <Interruptor rotulo={p.titulo} ligado={ligado} muda={(v) => !travado && alterna(p.id, v)} />
@@ -218,14 +233,14 @@ function DetalheCargo({ id, voltar }: { id: Sel; voltar: () => void }) {
       {edita && proprio && <EditaCargo cargo={proprio} fecha={() => setEdita(false)} />}
       {apaga && proprio && (
         <Confirma
-          titulo={`Excluir o cargo ${proprio.nome}?`}
-          texto={`${pessoas.length} ${pessoas.length === 1 ? 'pessoa perde' : 'pessoas perdem'} o que este cargo dava. Elas continuam no time.`}
-          acao="Excluir cargo"
+          titulo={t('settings.roles.deleteTitle', { nome: proprio.nome })}
+          texto={plural('settings.roles.deleteText', pessoas.length)}
+          acao={t('settings.roles.deleteAction')}
           fecha={() => setApaga(false)}
           confirma={async () => {
             try {
               await api.apagaCargoTime(ws, proprio.id)
-              avisa(`Cargo ${proprio.nome} excluído.`)
+              avisa(t('settings.roles.deleted', { nome: proprio.nome }))
               voltar()
             } catch (e) {
               avisaErro(e)
@@ -238,6 +253,7 @@ function DetalheCargo({ id, voltar }: { id: Sel; voltar: () => void }) {
 }
 
 function PessoasDoCargo({ id }: { id: Sel }) {
+  const { t } = useT()
   const painel = useEstado((e) => e.painel)
   const ws = useEstado((e) => e.ws) as string
   const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
@@ -252,14 +268,12 @@ function PessoasDoCargo({ id }: { id: Sel }) {
           <div key={m.id} className="linha-marcavel">
             <AvatarPessoa nome={m.nome} tamanho={24} voce={m.id === eu} />
             <span className="linha-marcavel-textos">
-              <strong>{m.id === eu ? `${m.nome} (você)` : m.nome}</strong>
+              <strong>{m.id === eu ? t('settings.roles.you', { nome: m.nome }) : m.nome}</strong>
               <span className="discreto pequeno">{m.email}</span>
             </span>
           </div>
         ))}
-        {id !== 'todos' && (
-          <p className="discreto pequeno">Quem é dono muda o papel das pessoas em Pessoas.</p>
-        )}
+        {id !== 'todos' && <p className="discreto pequeno">{t('settings.roles.ownerChanges')}</p>}
       </div>
     )
   }
@@ -273,9 +287,12 @@ function PessoasDoCargo({ id }: { id: Sel }) {
         m.id,
         liga ? [...m.cargos, proprio.id] : m.cargos.filter((x) => x !== proprio.id),
       )
-      avisa(liga ? `${m.nome} agora é ${proprio.nome}.` : `${m.nome} não é mais ${proprio.nome}.`, {
-        desfazer: () => api.mudaCargosDe(ws, m.id, antes).then(() => {}),
-      })
+      avisa(
+        t(liga ? 'settings.roles.nowIs' : 'settings.roles.noLonger', { nome: m.nome, cargo: proprio.nome }),
+        {
+          desfazer: () => api.mudaCargosDe(ws, m.id, antes).then(() => {}),
+        },
+      )
     } catch (e) {
       avisaErro(e)
     }
@@ -293,9 +310,14 @@ function PessoasDoCargo({ id }: { id: Sel }) {
           />
           <AvatarPessoa nome={m.nome} tamanho={24} voce={m.id === eu} />
           <span className="linha-marcavel-textos">
-            <strong>{m.id === eu ? `${m.nome} (você)` : m.nome}</strong>
+            <strong>{m.id === eu ? t('settings.roles.you', { nome: m.nome }) : m.nome}</strong>
             <span className="discreto pequeno">
-              {m.cargo === 'membro' ? m.email : `${m.cargo === 'dono' ? 'Dono' : 'Admin'}: já pode tudo`}
+              {m.cargo === 'membro'
+                ? m.email
+                : t('settings.roles.canDoAll', {
+                    cargo:
+                      m.cargo === 'dono' ? t('settings.roles.owner.name') : t('settings.roles.admin.name'),
+                  })}
             </span>
           </span>
         </label>
@@ -305,6 +327,7 @@ function PessoasDoCargo({ id }: { id: Sel }) {
 }
 
 function AgentesDoCargo({ id }: { id: Sel }) {
+  const { t } = useT()
   const painel = useEstado((e) => e.painel)
   const ws = useEstado((e) => e.ws) as string
   if (!painel) return null
@@ -317,7 +340,7 @@ function AgentesDoCargo({ id }: { id: Sel }) {
     const cargos = liga ? [...a.quemFala.cargos, chave] : a.quemFala.cargos.filter((x) => x !== chave)
     try {
       await api.mudaAgente(ws, a.id, { quemFala: { ...a.quemFala, todos: false, cargos } })
-      avisa(`Quem pode falar com ${a.nome} mudou.`, {
+      avisa(t('settings.roles.speakChanged', { nome: a.nome }), {
         desfazer: () => api.mudaAgente(ws, a.id, { quemFala: antes }).then(() => {}),
       })
     } catch (e) {
@@ -327,9 +350,7 @@ function AgentesDoCargo({ id }: { id: Sel }) {
   return (
     <div className="lista-marcavel">
       <p className="discreto pequeno">
-        {fixo
-          ? 'Donos e admins falam com todos os agentes.'
-          : 'Agentes abertos falam com todo o time. Nos fechados, marque os que este cargo pode chamar.'}
+        {fixo ? t('settings.roles.agents.fixed') : t('settings.roles.agents.hint')}
       </p>
       {painel.agentes.map((a) => {
         const aberto = a.quemFala.todos
@@ -340,11 +361,11 @@ function AgentesDoCargo({ id }: { id: Sel }) {
             <span className="linha-marcavel-textos">
               <strong>{a.nome}</strong>
               <span className="discreto pequeno">
-                {aberto ? 'Todo o time fala com ele' : a.funcao || 'Fechado a poucos'}
+                {aberto ? t('settings.roles.agents.open') : a.funcao || t('settings.roles.agents.closed')}
               </span>
             </span>
             <Interruptor
-              rotulo={`${a.nome} para ${id}`}
+              rotulo={t('settings.roles.agents.toggle', { nome: a.nome, cargo: id })}
               ligado={pode}
               muda={(v) => !fixo && !aberto && alterna(a.id, v)}
             />
@@ -356,6 +377,7 @@ function AgentesDoCargo({ id }: { id: Sel }) {
 }
 
 function NovoCargo({ fecha, criado }: { fecha: () => void; criado: (c: CargoTime) => void }) {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const [nome, setNome] = useState('')
   const [descricao, setDescricao] = useState('')
@@ -364,7 +386,7 @@ function NovoCargo({ fecha, criado }: { fecha: () => void; criado: (c: CargoTime
   const cria = async () => {
     try {
       const c = await api.criaCargoTime(ws, { nome: nome.trim(), descricao, cor })
-      avisa(`Cargo ${c.nome} criado. Escolha o que ele dá.`)
+      avisa(t('settings.roles.created', { nome: c.nome }))
       criado(c)
     } catch (e) {
       setErro((e as Error).message)
@@ -372,18 +394,18 @@ function NovoCargo({ fecha, criado }: { fecha: () => void; criado: (c: CargoTime
   }
   return (
     <Modal
-      titulo="Novo cargo"
-      texto="Um grupo de pessoas com permissões a mais (Vendas, Financeiro, Líder de área…)."
+      titulo={t('settings.roles.new')}
+      texto={t('settings.roles.new.hint')}
       fecha={fecha}
       rodape={
         <>
           {erro && <span className="erro-texto pequeno">{erro}</span>}
           <span className="espaco" />
           <button type="button" className="botao botao-fantasma" onClick={fecha}>
-            Cancelar
+            {t('settings.roles.cancel')}
           </button>
           <button type="button" className="botao botao-principal" disabled={!nome.trim()} onClick={cria}>
-            Criar cargo
+            {t('settings.roles.create')}
           </button>
         </>
       }
@@ -396,26 +418,26 @@ function NovoCargo({ fecha, criado }: { fecha: () => void; criado: (c: CargoTime
         }}
       >
         <label className="campo">
-          <span className="campo-rotulo">Nome</span>
+          <span className="campo-rotulo">{t('settings.roles.field.name')}</span>
           <input
             value={nome}
             maxLength={40}
-            placeholder="Ex.: Financeiro"
+            placeholder={t('settings.roles.field.namePlaceholder')}
             onChange={(e) => setNome(e.target.value)}
             required
           />
         </label>
         <label className="campo">
-          <span className="campo-rotulo">Para que serve</span>
+          <span className="campo-rotulo">{t('settings.roles.field.purpose')}</span>
           <input
             value={descricao}
             maxLength={200}
-            placeholder="Opcional"
+            placeholder={t('settings.roles.field.optional')}
             onChange={(e) => setDescricao(e.target.value)}
           />
         </label>
         <div className="campo">
-          <span className="campo-rotulo">Cor</span>
+          <span className="campo-rotulo">{t('settings.roles.field.color')}</span>
           <EscolheCor cor={cor} muda={setCor} />
         </div>
       </form>
@@ -424,6 +446,7 @@ function NovoCargo({ fecha, criado }: { fecha: () => void; criado: (c: CargoTime
 }
 
 function EditaCargo({ cargo, fecha }: { cargo: CargoTime; fecha: () => void }) {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const [nome, setNome] = useState(cargo.nome)
   const [descricao, setDescricao] = useState(cargo.descricao)
@@ -439,17 +462,17 @@ function EditaCargo({ cargo, fecha }: { cargo: CargoTime; fecha: () => void }) {
   }
   return (
     <Modal
-      titulo={`Editar ${cargo.nome}`}
+      titulo={t('settings.roles.editTitle', { nome: cargo.nome })}
       fecha={fecha}
       rodape={
         <>
           {erro && <span className="erro-texto pequeno">{erro}</span>}
           <span className="espaco" />
           <button type="button" className="botao botao-fantasma" onClick={fecha}>
-            Cancelar
+            {t('settings.roles.cancel')}
           </button>
           <button type="button" className="botao botao-principal" disabled={!nome.trim()} onClick={salva}>
-            Salvar
+            {t('settings.roles.save')}
           </button>
         </>
       }
@@ -462,15 +485,15 @@ function EditaCargo({ cargo, fecha }: { cargo: CargoTime; fecha: () => void }) {
         }}
       >
         <label className="campo">
-          <span className="campo-rotulo">Nome</span>
+          <span className="campo-rotulo">{t('settings.roles.field.name')}</span>
           <input value={nome} maxLength={40} onChange={(e) => setNome(e.target.value)} required />
         </label>
         <label className="campo">
-          <span className="campo-rotulo">Para que serve</span>
+          <span className="campo-rotulo">{t('settings.roles.field.purpose')}</span>
           <input value={descricao} maxLength={200} onChange={(e) => setDescricao(e.target.value)} />
         </label>
         <div className="campo">
-          <span className="campo-rotulo">Cor</span>
+          <span className="campo-rotulo">{t('settings.roles.field.color')}</span>
           <EscolheCor cor={cor} muda={setCor} />
         </div>
       </form>

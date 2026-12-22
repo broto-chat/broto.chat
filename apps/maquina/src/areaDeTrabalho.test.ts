@@ -64,7 +64,7 @@ describe('área de trabalho do agente', () => {
 
   test('a página inicial é local e o nome do agente não vira HTML', () => {
     const p = paginaInicial('<b>Lia</b>')
-    expect(p).toContain('Computador de &lt;b&gt;Lia&lt;/b&gt;')
+    expect(p).toContain("&lt;b&gt;Lia&lt;/b&gt;'s computer")
     expect(p).not.toMatch(/<script|<link|https?:\/\/[^'"]*\.(js|css)/)
   })
 

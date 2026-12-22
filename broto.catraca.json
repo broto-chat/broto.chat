@@ -1,4 +1,5 @@
 {
+  "mascara-segredo-so-por-funcao": {},
   "env-so-no-config": {
     "apps/broto/src/main.ts": 12,
     "apps/desktop/scripts/empacota.ts": 6,
@@ -52,14 +53,12 @@
     "apps/web/src/funcoes/equipe/ListaPessoas.tsx": 3,
     "apps/web/src/funcoes/equipe/Pedidos.tsx": 2,
     "packages/motor/src/conteudoDeFora.ts": 1,
-    "packages/motor/src/curadoria.ts": 4,
+    "packages/motor/src/curadoria.ts": 2,
     "packages/motor/src/ferramentas/comumGestao.ts": 3,
-    "packages/motor/src/ferramentas/conversas.ts": 1,
     "packages/motor/src/ferramentas/gestao.ts": 1,
     "packages/motor/src/ferramentas/wiki.ts": 1,
     "packages/motor/src/motor/comum.ts": 3,
-    "packages/motor/src/motor/contexto.ts": 2,
-    "packages/motor/src/motor/desfecho.ts": 2
+    "packages/motor/src/motor/contexto.ts": 1
   },
   "timer-zero": {
     "apps/desktop/src/principal/notch/notchEventos.test.ts": 1
@@ -149,10 +148,14 @@
   },
   "alocacao-no-quadro": {},
   "arquivo-grande": {
-    "apps/desktop/src/principal/inicio/main.ts": 1153,
+    "apps/desktop/src/principal/inicio/main.ts": 1146,
     "packages/db/src/migracoes.ts": 1039,
     "packages/mascote/src/motor/reacoes.ts": 997
   },
   "temporaria-de-teste": {},
-  "fora-da-estrutura": {}
+  "fora-da-estrutura": {},
+  "texto-solto": {
+    "apps/web/src/funcoes/ajustes/SegurancaSecao.tsx": 2,
+    "apps/web/src/funcoes/ajustes/SsoSecao.tsx": 2
+  }
 }

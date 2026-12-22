@@ -5,6 +5,7 @@ import { ouveAvisos, useEstado } from '../cliente/store'
 import { Broto } from '../primitivas/Broto'
 import { type Papel, quando } from '../primitivas/base'
 import { Icone } from '../primitivas/Icone'
+import { type Chave, useT } from './i18n'
 
 const cache = new Map<string, Delegacao>()
 let carregado = ''
@@ -48,17 +49,18 @@ export function useDelegacao(id: string) {
   return useSyncExternalStore(assina, ler, ler)
 }
 
-export const ESTADO_DELEGACAO: Record<EstadoDelegacao, { texto: string; papel: Papel }> = {
-  enviada: { texto: 'enviado', papel: 'agendado' },
-  trabalhando: { texto: 'trabalhando', papel: 'ao-vivo' },
-  precisa_info: { texto: 'esperando um ok', papel: 'atencao' },
-  concluida: { texto: 'respondeu', papel: 'pronto' },
-  falhou: { texto: 'não conseguiu', papel: 'erro' },
-  expirou: { texto: 'sem resposta no prazo', papel: 'erro' },
-  cancelada: { texto: 'cancelado', papel: 'neutro' },
+export const ESTADO_DELEGACAO: Record<EstadoDelegacao, { texto: Chave; papel: Papel }> = {
+  sent: { texto: 'common.delegation.sent', papel: 'agendado' },
+  working: { texto: 'common.delegation.working', papel: 'ao-vivo' },
+  needs_info: { texto: 'common.delegation.needsInfo', papel: 'atencao' },
+  completed: { texto: 'common.delegation.answered', papel: 'pronto' },
+  failed: { texto: 'common.delegation.failed', papel: 'erro' },
+  expired: { texto: 'common.delegation.expired', papel: 'erro' },
+  canceled: { texto: 'common.delegation.canceled', papel: 'neutro' },
 }
 
 export function CartaoDelegacao({ delegacaoId }: { delegacaoId: string }) {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const agentes = useEstado((e) => e.painel?.agentes) ?? []
   const d = useDelegacao(delegacaoId)
@@ -77,10 +79,10 @@ export function CartaoDelegacao({ delegacaoId }: { delegacaoId: string }) {
       </div>
       <div className="item-textos">
         <span className="delegacao-titulo">
-          {de?.nome ?? '?'} pediu a {para?.nome ?? '?'}
+          {t('common.delegation.asked', { from: de?.nome ?? '?', to: para?.nome ?? '?' })}
           <span className={`delegacao-estado papel-texto-${e.papel}`}>
             {aberta && <span className="ponto-vivo" />}
-            {e.texto}
+            {t(e.texto)}
           </span>
         </span>
         <span className="delegacao-pedido">{d.pedido}</span>
@@ -88,15 +90,15 @@ export function CartaoDelegacao({ delegacaoId }: { delegacaoId: string }) {
         {erro && <span className="delegacao-erro">{erro}</span>}
       </div>
       <span className="delegacao-lado discreto pequeno">
-        {aberta ? `prazo ${quando(d.prazoEm)}` : quando(d.atualizadoEm)}
-        {d.espera && aberta && <span> · {de?.nome} espera</span>}
+        {aberta ? t('common.delegation.due', { when: quando(d.prazoEm) }) : quando(d.atualizadoEm)}
+        {d.espera && aberta && <span> · {t('common.delegation.waits', { name: de?.nome ?? '' })}</span>}
       </span>
       {aberta && (
         <button
           type="button"
           className="botao-icone"
-          aria-label="Cancelar o pedido"
-          title="Cancelar o pedido"
+          aria-label={t('common.delegation.cancel')}
+          title={t('common.delegation.cancel')}
           onClick={() => api.cancelaDelegacao(ws, d.id).catch((x) => setErro((x as Error).message))}
         >
           <Icone nome="x" tamanho={13} />

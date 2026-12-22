@@ -52,7 +52,7 @@ export function abreSessao(
     hash(token),
     pessoa.id,
     opcoes.duracaoMs ?? DURACAO,
-    'navegador',
+    'browser',
     opcoes.nome ?? nomeDoNavegador(c.req.header('user-agent') ?? ''),
   )
   setCookie(c, COOKIE, token, {
@@ -66,7 +66,7 @@ export function abreSessao(
 
 export function abreSessaoDoApp(db: Banco, pessoa: Pessoa, duracaoMs: number, nome: string) {
   const token = `brs_${Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64url')}`
-  db.criaSessao(hash(token), pessoa.id, duracaoMs, 'navegador', nome)
+  db.criaSessao(hash(token), pessoa.id, duracaoMs, 'browser', nome)
   return token
 }
 

@@ -1,32 +1,33 @@
-# 0182. Anexos das habilidades
+# 0182. Skill attachments
 
-- Status: aceito
-- Data: 2026-12-17
-- Relacionados: 0031 (habilidades), 0101 (habilidades por link do GitHub), 0108 (trazer agentes do Claude Code)
+- Status: accepted
+- Date: 2026-12-17
+- Related: 0031 (skills), 0101 (skills by GitHub link), 0108 (bring agents from Claude Code)
 
-## Contexto
+## Context
 
-Uma skill do Claude Code costuma ser uma pasta: o SKILL.md e, junto, scripts e referências que os
-passos citam (`scripts/checa.sh`, `referencia.md`). O broto guardava só o texto do SKILL.md, e o
-agente que seguia "rode scripts/checa.sh" não achava o arquivo.
+A Claude Code skill is usually a folder: the SKILL.md plus the scripts and references its steps
+cite (`scripts/checa.sh`, `referencia.md`). Broto stored only the text of SKILL.md, and an agent
+that followed "run scripts/checa.sh" could not find the file.
 
-## Decisão
+## Decision
 
-1. **Anexos de texto vêm junto.** Na importação por link do GitHub, na do Claude Code (link ou
-   pasta) e no pacote `broto.time` (`habilidades[].anexos`), os arquivos da pasta da skill entram
-   como anexos da habilidade. Só texto, com extensão conhecida (scripts, Markdown, JSON, YAML,
-   SQL e afins), num caminho relativo sem `..` nem arquivo oculto; até 30 arquivos, 100 KB cada e
-   400 KB somados. Binário, imagem e `.env` ficam de fora. A pasta de uma skill dentro de outra não
-   entra na de fora.
-2. **Tabela própria** (`habilidade_anexos`, apagada junto com a habilidade), em
+1. **Text attachments come along.** On import by GitHub link, on the Claude Code import (link or
+   folder) and in the `broto.time` package (`habilidades[].anexos`), the files in the skill folder
+   become attachments of the skill. Text only, with a known extension (scripts, Markdown, JSON,
+   YAML, SQL and the like), on a relative path with no `..` and no hidden file; up to 30 files,
+   100 KB each and 400 KB in total. Binaries, images and `.env` are left out. The folder of a skill
+   inside another skill does not go into the outer one.
+2. **Its own table** (`habilidade_anexos`, deleted along with the skill), in
    `@broto/db/anexosDaHabilidade`.
-3. **Na hora de usar.** O `usar_habilidade` grava os anexos em `.habilidades/<nome>/` na pasta do
-   agente (no servidor ou na máquina dele) e diz onde estão. Sem como gravar, o texto dos anexos vem
-   na resposta, até 20 mil caracteres.
-4. **Levar o time leva os anexos**, e importar de novo troca os anexos pelos da origem.
+3. **At use time.** `usar_habilidade` writes the attachments to `.habilidades/<nome>/` in the
+   agent's folder (on the server or on its machine) and says where they are. If it cannot write,
+   the text of the attachments comes in the reply, up to 20 thousand characters.
+4. **Exporting the team exports the attachments**, and importing again replaces the attachments
+   with those from the source.
 
-## Consequências
+## Consequences
 
-- Uma skill com scripts funciona aqui como no Claude Code, desde que os scripts sejam de texto.
-- Os anexos rodam com o mesmo acesso a comandos que o agente já tem. Nada roda sozinho ao importar.
-- O link do GitHub lê no máximo 150 anexos por vez, para não gastar a cota de consultas.
+- A skill with scripts works here as it does in Claude Code, as long as the scripts are text.
+- Attachments run with the same command access the agent already has. Nothing runs by itself on import.
+- The GitHub link reads at most 150 attachments at a time, to avoid spending the request quota.

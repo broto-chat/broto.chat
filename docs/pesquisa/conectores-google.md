@@ -1,230 +1,230 @@
-# Conectores do Google (e-mail, arquivos e agenda) com OAuth local, pesquisa da issue #372
+# Google connectors (email, files and calendar) with local OAuth, research for issue #372
 
-Data: 2026-12-16. Autora: Marina (mercado). Fontes lidas em 2026-12-16, com links no fim.
+Date: 2026-12-16. Author: Marina (market). Sources read on 2026-12-16, with links at the end.
 
-## Pergunta
+## Question
 
-Como um broto.chat que roda no computador ou na VPS da pessoa liga Gmail, Drive e Agenda do Google sem segredo fixo no código, com o menor acesso possível e sem o token passar pelo modelo? E quanto custa e arrisca passar pela verificação de app do Google?
+How does a broto.chat that runs on the person's computer or VPS connect Google's Gmail, Drive and Calendar without a fixed secret in the code, with the least possible access and without the token passing through the model? And how much does it cost and risk to go through Google's app verification?
 
-## Resumo e recomendação
+## Summary and recommendation
 
-1. Ligar o Google pelos servidores MCP oficiais do Google, com o cliente MCP que já temos (ADR 0007). Desde novembro de 2026 eles existem para Gmail, Drive, Agenda e outros, e a partir de 1 de fevereiro de 2027 o Google exige que agentes de IA usem esses servidores ou a CLI oficial, e não a API REST direta.
-2. Padrão: cada pessoa usa o próprio projeto no Google Cloud, no modo pessoal (só a conta dela) ou interno (a empresa dela). Nenhum dos dois pede verificação. O broto guia o passo a passo, guarda o ID do cliente e os tokens cifrados e renova sozinho.
-3. Um projeto oficial verificado do broto.chat fica para depois e é decisão do Enrick. Escopos sensíveis pedem só revisão do Google; ler e-mail e ver o Drive inteiro são restritos e pedem avaliação de segurança paga todo ano.
+1. Connect Google through Google's official MCP servers, with the MCP client we already have (ADR 0007). Since November 2026 they exist for Gmail, Drive, Calendar and others, and from 1 February 2027 Google requires AI agents to use these servers or the official CLI, not the direct REST API.
+2. Default: each person uses their own Google Cloud project, in personal mode (only their account) or internal (their company). Neither asks for verification. broto guides the walkthrough, stores the client ID and the tokens encrypted and renews by itself.
+3. An official verified broto.chat project is for later and is Enrick's decision. Sensitive scopes only ask for Google review; reading email and seeing the whole Drive are restricted and ask for a paid security assessment every year.
 
-## Hoje (lido no repositório)
+## Today (read in the repository)
 
-- Apps entram por MCP (ADR 0007): HTTP ou stdio, com entrada aberta, por token ou por OAuth 2.1 com PKCE e registro automático do cliente. Quando o servidor não tem registro automático, a pessoa cola o ID e o segredo do cliente.
-- Tokens, verificador PKCE e credenciais ficam cifrados na tabela `segredos`. A volta do OAuth é `GET /api/oauth/retorno`, achada pelo `state`, no endereço do `PUBLIC_URL`.
-- As ferramentas do app viram ferramentas do agente (`slug__ferramenta`), com acesso por agente (`nenhum`, `ler`, `escrever`). O que muda algo num app pede ok por padrão.
-- O modelo nunca vê o token: o servidor põe o cabeçalho na chamada ao MCP e o agente só recebe o resultado da ferramenta.
-- O catálogo não tem Google. Não há issue aberta sobre Gmail, Drive, Agenda ou OAuth do Google além desta.
+- Apps come in through MCP (ADR 0007): HTTP or stdio, with open access, by token or by OAuth 2.1 with PKCE and automatic client registration. When the server has no automatic registration, the person pastes the client ID and secret.
+- Tokens, PKCE verifier and credentials stay encrypted in the `secrets` table. The OAuth return is `GET /api/oauth/callback`, found by `state`, at the `PUBLIC_URL` address.
+- The app's tools become the agent's tools (`slug__tool`), with access per agent (`nenhum`, `ler`, `escrever`). What changes something in an app asks for ok by default.
+- The model never sees the token: the server puts the header on the call to MCP and the agent only receives the tool's result.
+- The catalog has no Google. There is no open issue about Gmail, Drive, Calendar or Google OAuth beyond this one.
 
-## O que mudou no Google em 2026
+## What changed at Google in 2026
 
-- Servidores MCP oficiais, hospedados pelo Google, um por produto: `gmailmcp.googleapis.com`, `drivemcp.googleapis.com`, `calendarmcp.googleapis.com` e outros, no caminho `/mcp/v1`.
-- Agentes precisam usar esses servidores ou a CLI oficial. A cobrança começa em 1 de fevereiro de 2027. Fazer ferramentas próprias em cima da API REST do Gmail seria nadar contra a regra.
-- O cliente OAuth usado por um agente precisa estar marcado como "cliente para um agente de IA" no console do Google.
-- O servidor do Google pede confirmação da pessoa antes de ações sensíveis (enviar e-mail para fora, mexer em evento compartilhado, ler arquivo de outra empresa) pelo pedido de formulário do MCP (elicitação). Quem não sabe responder a esse pedido só alcança o caminho `/mcp/v1self`, com menos ferramentas e resultados parciais.
-- Novo modo pessoal no console: um projeto que só aceita a conta de quem criou, sem verificação, sem limite de 100 pessoas, sem token que vence em 7 dias e sem a tela de "app não verificado".
-- Um adendo de termos para ferramentas de IA proíbe guardar por muito tempo dados tirados das APIs do Workspace e usar agentes para raspar essas APIs.
-- Uso gratuito com cota publicada. Projetos que passam da cota pagam o excedente a partir de 1 de abril de 2027.
+- Official MCP servers, hosted by Google, one per product: `gmailmcp.googleapis.com`, `drivemcp.googleapis.com`, `calendarmcp.googleapis.com` and others, at the path `/mcp/v1`.
+- Agents must use these servers or the official CLI. Enforcement starts on 1 February 2027. Building our own tools on top of Gmail's REST API would be swimming against the rule.
+- The OAuth client used by an agent must be marked as a "client for an AI agent" in the Google console.
+- Google's server asks the person for confirmation before sensitive actions (sending email outside, touching a shared event, reading another company's file) through MCP's form request (elicitation). Whoever cannot answer that request only reaches the `/mcp/v1self` path, with fewer tools and partial results.
+- A new personal mode in the console: a project that only accepts the account of whoever created it, with no verification, no 100-person limit, no token that expires in 7 days and no "unverified app" screen.
+- A terms addendum for AI tools forbids storing data taken from Workspace APIs for long and using agents to scrape those APIs.
+- Free use with a published quota. Projects that exceed the quota pay the excess from 1 April 2027.
 
-## Como o OAuth funciona num app local
+## How OAuth works in a local app
 
-O fluxo é o código de autorização com PKCE, o mesmo que já usamos.
+The flow is the authorization code with PKCE, the same one we already use.
 
-1. O servidor do broto gera o `state` e o par do PKCE (verificador aleatório e o desafio em S256) e guarda o verificador cifrado.
-2. O navegador da pessoa abre a tela de consentimento do Google com os escopos mínimos da conexão.
-3. O Google volta para o endereço de retorno com o código. O servidor troca o código mais o verificador por um token de acesso (cerca de 1 hora) e um token de renovação.
-4. O token de renovação vai cifrado para o cofre (`segredos`). O servidor renova o token de acesso sozinho antes de vencer e põe o cabeçalho em cada chamada ao MCP do Google. O agente nunca recebe o token, nem em erro.
-5. Desconectar revoga o token no Google e apaga do cofre.
+1. The broto server generates the `state` and the PKCE pair (random verifier and the S256 challenge) and stores the verifier encrypted.
+2. The person's browser opens Google's consent screen with the connection's minimum scopes.
+3. Google returns to the return address with the code. The server exchanges the code plus the verifier for an access token (about 1 hour) and a refresh token.
+4. The refresh token goes encrypted into the vault (`secrets`). The server renews the access token by itself before it expires and puts the header on each call to Google's MCP. The agent never receives the token, not even in an error.
+5. Disconnecting revokes the token at Google and deletes it from the vault.
 
-Endereço de retorno, conforme o tipo de cliente no Google:
+Return address, depending on the client type at Google:
 
-| Tipo de cliente | Retorno aceito | Serve para |
+| Client type | Accepted return | Serves for |
 |---|---|---|
-| App de computador | loopback `http://127.0.0.1:<porta qualquer>` | broto no computador da pessoa e app de computador |
-| Aplicativo da web | endereço cadastrado, `https` ou `http://localhost` | VPS com `PUBLIC_URL` em `https` e o broto local em `localhost` |
-| TV e dispositivos | sem retorno, a pessoa digita um código em outro aparelho | não serve: a lista de escopos aceitos é curta e deixa o Gmail de fora |
+| Desktop app | loopback `http://127.0.0.1:<any port>` | broto on the person's computer and desktop app |
+| Web application | registered address, `https` or `http://localhost` | VPS with `PUBLIC_URL` on `https` and local broto on `localhost` |
+| TV and devices | no return, the person types a code on another device | does not work: the list of accepted scopes is short and leaves Gmail out |
 
-Dois cuidados do tipo "app de computador". O Google diz que o segredo desse cliente não é tratado como segredo, então ele pode ficar no código aberto, e quem protege a troca é o PKCE. E o fluxo fora da banda (copiar e colar o código) foi desligado em 2022, então o loopback é o único caminho de volta.
+Two cautions of the "desktop app" type. Google says that client's secret is not treated as a secret, so it can stay in open code, and PKCE protects the exchange. And the out-of-band flow (copy and paste the code) was turned off in 2022, so loopback is the only way back.
 
-## Servidor e VPS
+## Server and VPS
 
-- Com o projeto da própria pessoa, não há problema: ela cria um cliente "aplicativo da web" com o retorno `https://<PUBLIC_URL>/api/oauth/retorno`, como já fazemos com outros apps.
-- Com um cliente oficial compartilhado, o problema aparece: não dá para cadastrar no Google o domínio de cada VPS. Duas saídas. (a) O app de computador faz o login por loopback no computador da pessoa e manda o token cifrado para a VPS. (b) Uma volta hospedada por nós, como a ponte do ADR 0040, só repassa o código para a VPS; com PKCE, o código sozinho não vale nada sem o verificador, que nunca sai da VPS.
-- Conta de serviço com delegação para o domínio inteiro serve para empresas no Workspace, mas pede o admin e passa pelas mesmas regras de confirmação do Google. Fica para depois.
+- With the person's own project, there is no problem: they create a "web application" client with the return `https://<PUBLIC_URL>/api/oauth/callback`, as we already do with other apps.
+- With a shared official client, the problem shows up: we cannot register each VPS's domain at Google. Two ways out. (a) The desktop app does the login by loopback on the person's computer and sends the encrypted token to the VPS. (b) A return hosted by us, like the ADR 0040 bridge, only relays the code to the VPS; with PKCE, the code alone is worth nothing without the verifier, which never leaves the VPS.
+- A service account with delegation for the whole domain serves companies on Workspace, but needs the admin and goes through the same confirmation rules from Google. It stays for later.
 
-## Escopos mínimos por ferramenta proposta
+## Minimum scopes per proposed tool
 
-Classificação do Google: não sensível (só revisão básica), sensível (revisão do Google) e restrito (revisão mais longa e avaliação de segurança anual quando os dados passam por um servidor).
+Google's classification: non-sensitive (basic review only), sensitive (Google review) and restricted (longer review and annual security assessment when data passes through a server).
 
-| Ferramenta do agente | Escopo mínimo | Classe | Observação |
+| Agent tool | Minimum scope | Class | Note |
 |---|---|---|---|
-| Ler e buscar e-mail | `gmail.readonly` | restrito | `gmail.metadata` só traz cabeçalhos e também é restrito: não compensa |
-| Criar rascunho | `gmail.compose` | restrito | o MCP oficial usa este para rascunho e envio |
-| Enviar e-mail | `gmail.send` | sensível | sozinho, só envia; não lê nada |
-| Etiquetas | `gmail.labels` | não sensível | |
-| Buscar e ler arquivo escolhido | `drive.file` | não sensível | só arquivos que a pessoa abriu ou escolheu no seletor do Google |
-| Buscar e ler em todo o Drive | `drive.readonly` | restrito | só se a pessoa pedir; `drive` (tudo) nunca por padrão |
-| Ver eventos | `calendar.events.readonly` | sensível | |
-| Criar e mudar evento | `calendar.events` | sensível | |
-| Ver disponibilidade | `calendar.events.freebusy` | sensível | o MCP oficial lista este; `calendar.freebusy` é o equivalente antigo |
-| Listar agendas | `calendar.calendarlist.readonly` | sensível | |
+| Read and search email | `gmail.readonly` | restricted | `gmail.metadata` only brings headers and is also restricted: not worth it |
+| Create a draft | `gmail.compose` | restricted | the official MCP uses this for drafts and sending |
+| Send email | `gmail.send` | sensitive | alone, it only sends; reads nothing |
+| Labels | `gmail.labels` | non-sensitive | |
+| Search and read a chosen file | `drive.file` | non-sensitive | only files the person opened or chose in Google's picker |
+| Search and read across the whole Drive | `drive.readonly` | restricted | only if the person asks; `drive` (everything) never by default |
+| See events | `calendar.events.readonly` | sensitive | |
+| Create and change an event | `calendar.events` | sensitive | |
+| See availability | `calendar.events.freebusy` | sensitive | the official MCP lists this one; `calendar.freebusy` is the old equivalent |
+| List calendars | `calendar.calendarlist.readonly` | sensitive | |
 
-Regras para o broto:
+Rules for broto:
 
-- Pedir escopo por acesso, não tudo de uma vez. Acesso `ler` pede só os de leitura; `escrever` acrescenta os de escrita, com consentimento novo.
-- Começar o Drive com `drive.file`. O Drive inteiro é uma escolha explícita na tela, com o aviso do que muda.
-- Nunca pedir `https://mail.google.com/` (apagar de vez) nem `drive`.
+- Ask for scope per access, not everything at once. `ler` access asks only for read ones; `escrever` adds the write ones, with new consent.
+- Start Drive with `drive.file`. The whole Drive is an explicit choice on screen, with a notice of what changes.
+- Never ask for `https://mail.google.com/` (delete for good) or `drive`.
 
-## Verificação do Google: custo, prazo e risco
+## Google verification: cost, deadline and risk
 
-| Caminho | Verificação | Custo | Atrito para a pessoa |
+| Path | Verification | Cost | Friction for the person |
 |---|---|---|---|
-| Projeto próprio, modo pessoal | nenhuma | zero | criar o projeto e o cliente (uma página no console), só a própria conta |
-| Projeto próprio, interno (empresa no Workspace) | nenhuma | zero | o admin pode precisar liberar escopos restritos para apps internos |
-| Projeto próprio, externo em teste | nenhuma | zero | até 100 pessoas, aviso de app não verificado e login que vence a cada 7 dias |
-| Projeto oficial do broto.chat, só escopos não sensíveis e sensíveis | marca (2 a 3 dias úteis) e escopos sensíveis (cerca de 10 dias úteis) | sem taxa do Google; precisa de site, política de privacidade e vídeo do fluxo | nenhum: um clique para entrar |
-| Projeto oficial com escopos restritos | tudo acima e verificação restrita (cerca de 6 semanas) com avaliação de segurança (CASA) | laboratório credenciado: de US$ 675 a US$ 3.000 no nível 1 e de US$ 3.000 a US$ 9.000 no nível 2, todo ano | nenhum |
+| Own project, personal mode | none | zero | create the project and the client (one page in the console), only their own account |
+| Own project, internal (company on Workspace) | none | zero | the admin may need to allow restricted scopes for internal apps |
+| Own project, external in testing | none | zero | up to 100 people, unverified app notice and login that expires every 7 days |
+| Official broto.chat project, only non-sensitive and sensitive scopes | brand (2 to 3 business days) and sensitive scopes (about 10 business days) | no Google fee; needs a site, privacy policy and a video of the flow | none: one click to sign in |
+| Official project with restricted scopes | everything above and restricted verification (about 6 weeks) with a security assessment (CASA) | accredited lab: US$ 675 to US$ 3,000 at tier 1 and US$ 3,000 to US$ 9,000 at tier 2, every year | none |
 
-Riscos do projeto oficial:
+Risks of the official project:
 
-- O broto é aberto e roda em servidores de cada pessoa. O ID do cliente fica público, e qualquer cópia pode usá-lo com a nossa marca na tela de consentimento. Um abuso suspende o acesso de todos.
-- Para o Google, um app cujo servidor toca dados restritos precisa da avaliação anual. Num app que cada um hospeda, provar a segurança de instalações que não controlamos é difícil de defender.
-- Antes de verificar, o limite de 100 pessoas vale para a vida toda do projeto e não zera.
-- O adendo de IA proíbe guardar dados do Workspace por muito tempo. Memória, wiki e cérebro do time precisam de regra para o que vem do Google.
+- broto is open and runs on each person's servers. The client ID is public, and any copy can use it with our brand on the consent screen. An abuse suspends access for everyone.
+- For Google, an app whose server touches restricted data needs the annual assessment. In an app that each person hosts, proving the security of installations we do not control is hard to defend.
+- Before verification, the 100-person limit holds for the whole life of the project and does not reset.
+- The AI addendum forbids storing Workspace data for long. Memory, wiki and team brain need a rule for what comes from Google.
 
-Riscos do projeto próprio:
+Risks of the own project:
 
-- Atrito: a pessoa precisa de conta no Google Cloud e de alguns cliques no console. Em empresa, o admin pode bloquear a criação de projetos.
-- Se a pessoa escolher "externo em teste", o login vence a cada 7 dias. A tela precisa explicar e sugerir o modo pessoal ou interno.
+- Friction: the person needs a Google Cloud account and a few clicks in the console. In a company, the admin may block project creation.
+- If the person chooses "external in testing", login expires every 7 days. The screen needs to explain and suggest personal or internal mode.
 
-Outros gerenciadores de agentes e ferramentas locais resolvem de três jeitos. Os hospedados têm um projeto verificado e pagam a avaliação anual. As ferramentas locais e abertas pedem que cada pessoa traga o próprio cliente. E alguns usam a CLI oficial do Google, que faz o login no computador da pessoa. O nosso caso, local e aberto, combina com trazer o próprio cliente.
+Other agent managers and local tools solve it in three ways. Hosted ones have a verified project and pay the annual assessment. Open local tools ask each person to bring their own client. And some use Google's official CLI, which does the login on the person's computer. Our case, local and open, fits bringing your own client.
 
-## Proposta de ADR
+## ADR proposal
 
-Título: Google por MCP oficial, com o projeto da própria pessoa.
+Title: Google through official MCP, with the person's own project.
 
-Decisão:
+Decision:
 
-1. Gmail, Drive e Agenda entram no catálogo apontando para os servidores MCP oficiais do Google (`/mcp/v1`), pelo cliente MCP do motor.
-2. A entrada padrão é o projeto da própria pessoa no Google Cloud (modo pessoal ou interno). Ela cola o ID e o segredo do cliente; o broto mostra o passo a passo e o endereço de retorno certo.
-3. OAuth com código de autorização, PKCE S256 e `state`; token de renovação cifrado no cofre; renovação e revogação pelo servidor; o modelo nunca vê o token.
-4. Escopos pedidos por nível de acesso, começando pelos de leitura e pelo `drive.file`.
-5. O cliente MCP responde ao pedido de confirmação do Google com o cartão de ok do broto. Onde não houver quem aprove (rotina sem pessoa), o broto usa o caminho `/mcp/v1self` ou recusa.
-6. Dados que vêm do Google não entram na memória longa nem na wiki sem a pessoa pedir.
+1. Gmail, Drive and Calendar enter the catalog pointing at Google's official MCP servers (`/mcp/v1`), through the engine's MCP client.
+2. The default entry is the person's own project in Google Cloud (personal or internal mode). They paste the client ID and secret; broto shows the walkthrough and the right return address.
+3. OAuth with authorization code, PKCE S256 and `state`; refresh token encrypted in the vault; renewal and revocation by the server; the model never sees the token.
+4. Scopes requested by access level, starting with the read ones and `drive.file`.
+5. The MCP client answers Google's confirmation request with broto's ok card. Where there is no one to approve (a routine with no person), broto uses the `/mcp/v1self` path or refuses.
+6. Data that comes from Google does not enter long memory or the wiki unless the person asks.
 
-Alternativas:
+Alternatives:
 
-- Ferramentas próprias sobre a API REST: contra a regra do Google a partir de fevereiro de 2027.
-- Projeto oficial verificado desde já: menos atrito, mas custo anual, prazo de semanas e risco de abuso do ID público.
-- Fluxo de dispositivo para VPS: a lista de escopos aceitos não cobre o Gmail.
-- CLI oficial do Google na máquina do agente: funciona, mas o login fica fora do cofre e o token na pasta do agente, ao alcance de comandos.
+- Own tools over the REST API: against Google's rule from February 2027.
+- Verified official project from now: less friction, but annual cost, a deadline of weeks and risk of abuse of the public ID.
+- Device flow for VPS: the list of accepted scopes does not cover Gmail.
+- Google's official CLI on the agent's machine: works, but the login stays outside the vault and the token in the agent's folder, within reach of commands.
 
-Consequências:
+Consequences:
 
-- A pessoa liga o Google no mesmo dia, sem depender de verificação nossa.
-- Há atrito de configuração; a tela precisa ser muito boa nisso.
-- O suporte a pedido de formulário do MCP beneficia qualquer servidor MCP que use confirmação.
-- Se o Enrick aprovar o projeto oficial depois, ele entra como mais uma opção, sem trocar a arquitetura.
+- The person connects Google the same day, without depending on our verification.
+- There is configuration friction; the screen needs to be very good at it.
+- Support for MCP's form request benefits any MCP server that uses confirmation.
+- If Enrick approves the official project later, it comes in as one more option, without changing the architecture.
 
-## Issues propostas por área
+## Proposed issues by area
 
-Ficam para a Paula decidir. Nenhuma foi criada no GitHub.
+They are for Paula to decide. None was created on GitHub.
 
-### 1. Gmail, Drive e Agenda no catálogo pelos servidores MCP oficiais do Google
+### 1. Gmail, Drive and Calendar in the catalog through Google's official MCP servers
 
-Etiquetas: área: servidor, área: web.
+Labels: area: server, area: web.
 
-Contexto: o catálogo de apps (ADR 0007) não tem Google. O Google publica servidores MCP oficiais para Gmail, Drive e Agenda, que pedem um cliente OAuth do projeto da própria pessoa.
+Context: the app catalog (ADR 0007) has no Google. Google publishes official MCP servers for Gmail, Drive and Calendar, which ask for an OAuth client from the person's own project.
 
-O que muda: três itens no catálogo com o endereço `/mcp/v1`, a entrada por ID e segredo do cliente e um guia na tela para criar o projeto no modo pessoal ou interno, com o endereço de retorno pronto para copiar.
+What changes: three catalog items with the `/mcp/v1` address, entry by client ID and secret and an on-screen guide to create the project in personal or internal mode, with the return address ready to copy.
 
-Critérios de aceite:
+Acceptance criteria:
 
-- Os três apps aparecem no catálogo e conectam com o ID e o segredo colados.
-- O guia mostra o retorno certo para o broto local e para a VPS.
-- Os escopos pedidos seguem a tabela de escopos mínimos, por nível de acesso.
-- A tela avisa quando o projeto está em "externo em teste" (login vence em 7 dias).
+- The three apps show up in the catalog and connect with the pasted ID and secret.
+- The guide shows the right return for local broto and for the VPS.
+- The scopes requested follow the minimum scopes table, by access level.
+- The screen warns when the project is in "external in testing" (login expires in 7 days).
 
-### 2. OAuth do Google: renovação, revogação e escopo por nível de acesso
+### 2. Google OAuth: renewal, revocation and scope per access level
 
-Etiquetas: área: servidor, segurança.
+Labels: area: server, security.
 
-Contexto: o OAuth de apps guarda tokens cifrados, mas o Google tem regras próprias: token de acesso de 1 hora, renovação que pode ser revogada e escopos que crescem com consentimento novo.
+Context: app OAuth stores encrypted tokens, but Google has its own rules: a 1-hour access token, renewal that can be revoked and scopes that grow with new consent.
 
-O que muda: renovação automática antes de vencer, revogação no Google ao desconectar, pedido de escopo a mais quando o acesso sobe de `ler` para `escrever`, e aviso na Caixa de entrada quando a renovação falha.
+What changes: automatic renewal before expiry, revocation at Google on disconnect, a request for extra scope when access goes up from `ler` to `escrever`, and a notice in the Inbox when renewal fails.
 
-Critérios de aceite:
+Acceptance criteria:
 
-- PKCE S256 e `state` conferidos em teste, sem rede.
-- Nenhum token aparece em log, erro ou resposta ao agente (teste da máscara).
-- Desconectar revoga e apaga do cofre.
-- Login vencido vira um aviso para a pessoa, não um erro mudo do agente.
+- PKCE S256 and `state` checked in a test, with no network.
+- No token appears in a log, error or response to the agent (mask test).
+- Disconnecting revokes and deletes from the vault.
+- An expired login becomes a notice to the person, not a silent agent error.
 
-### 3. Cliente MCP responde ao pedido de confirmação do servidor
+### 3. MCP client answers the server's confirmation request
 
-Etiquetas: área: motor, área: web.
+Labels: area: engine, area: web.
 
-Contexto: os servidores do Google pedem confirmação da pessoa antes de ações sensíveis pelo pedido de formulário do MCP. Sem esse suporte, o agente só alcança um caminho limitado e recebe erro em ações que pedem ok.
+Context: Google's servers ask the person for confirmation before sensitive actions through MCP's form request. Without that support, the agent only reaches a limited path and gets an error on actions that ask for ok.
 
-O que muda: o motor declara suporte a formulário, transforma o pedido do servidor num cartão de ok na conversa (com as escolhas que o servidor oferece) e repete a chamada com a resposta.
+What changes: the engine declares form support, turns the server's request into an ok card in the conversation (with the choices the server offers) and repeats the call with the answer.
 
-Critérios de aceite:
+Acceptance criteria:
 
-- Teste com servidor MCP em memória que pede confirmação: aprovar executa, recusar encerra.
-- O cartão mostra o app, a ação e as escolhas do servidor, sem botão inventado.
-- Rotina sem pessoa por perto recusa ou espera, conforme a autonomia do agente.
-- Nossa regra de ok continua valendo antes; a do servidor soma, nunca substitui.
+- Test with an in-memory MCP server that asks for confirmation: approving executes, rejecting ends.
+- The card shows the app, the action and the server's choices, with no invented button.
+- A routine with no person around refuses or waits, depending on the agent's autonomy.
+- Our ok rule still applies first; the server's adds, never replaces.
 
-### 4. Dados do Google fora da memória longa
+### 4. Google data out of long memory
 
-Etiquetas: área: motor, segurança.
+Labels: area: engine, security.
 
-Contexto: o adendo de IA do Google proíbe guardar por muito tempo dados tirados do Workspace. Hoje memória, wiki e cérebro do time podem guardar trechos de qualquer resultado de ferramenta.
+Context: Google's AI addendum forbids storing data taken from Workspace for long. Today memory, wiki and the team brain may store excerpts of any tool result.
 
-O que muda: resultados de apps marcados como do Google não viram memória, nota nem habilidade sem um pedido explícito da pessoa, e a tela de conexão diz isso.
+What changes: results from apps marked as Google's do not become memory, a note or a skill without an explicit request from the person, and the connection screen says so.
 
-Critérios de aceite:
+Acceptance criteria:
 
-- Teste: um resultado do Gmail não entra na memória automática.
-- Pedido explícito da pessoa guarda, e fica no rastro.
+- Test: a Gmail result does not enter automatic memory.
+- An explicit request from the person stores it, and it stays in the trace.
 
-### 5. Projeto oficial do broto.chat no Google Cloud
+### 5. Official broto.chat project in Google Cloud
 
-Etiquetas: área: ci e lançamento, pesquisa, bloqueada.
+Labels: area: ci and release, research, blocked.
 
-Contexto: com o projeto da própria pessoa há atrito. Um projeto oficial verificado tira o atrito, mas custa prazo, site, política de privacidade e, para escopos restritos, avaliação anual paga.
+Context: with the person's own project there is friction. An official verified project removes the friction, but costs a deadline, a site, a privacy policy and, for restricted scopes, a paid annual assessment.
 
-O que muda: decidir se teremos um projeto oficial, com quais escopos, e como a VPS recebe o token (login pelo app de computador ou volta hospedada).
+What changes: decide whether we will have an official project, with which scopes, and how the VPS receives the token (login through the desktop app or hosted return).
 
-Critérios de aceite:
+Acceptance criteria:
 
-- Decisão do Enrick registrada num ADR.
-- Se sim: projeto criado, marca verificada e escopos sensíveis aprovados antes de pedir os restritos.
+- Enrick's decision recorded in an ADR.
+- If yes: project created, brand verified and sensitive scopes approved before asking for the restricted ones.
 
-## Pontos que dependem do Enrick
+## Points that depend on Enrick
 
-- Ter ou não um projeto oficial no Google Cloud, em nome de quem, e com qual domínio, site e política de privacidade.
-- Pagar a avaliação de segurança anual se quisermos escopos restritos (ler e-mail, Drive inteiro) no projeto oficial.
+- Whether or not to have an official project in Google Cloud, in whose name, and with which domain, site and privacy policy.
+- Paying the annual security assessment if we want restricted scopes (reading email, the whole Drive) in the official project.
 
-## Fontes
+## Sources
 
-Todas lidas em 2026-12-16.
+All read on 2026-12-16.
 
-- Google, OAuth 2.0 para apps de computador: https://developers.google.com/identity/protocols/oauth2/native-app
-- Google, migração do fluxo de loopback e fim do fluxo fora da banda: https://developers.google.com/identity/protocols/oauth2/resources/loopback-migration
-- Google, OAuth para TV e dispositivos com pouca entrada: https://developers.google.com/identity/protocols/oauth2/limited-input-device
-- Google, configurar os servidores MCP do Workspace: https://developers.google.com/workspace/guides/configure-mcp-servers
-- Google, confirmação da pessoa por formulário no MCP: https://developers.google.com/workspace/guides/mcp-elicitation
-- Google Workspace Updates, servidores MCP, CLI e cotas (24/11/2026): https://workspaceupdates.googleblog.com/2026/11/mcp-servers-cli-standardized-usage-tiers-now-available.html
-- Google, escopos do Gmail: https://developers.google.com/workspace/gmail/api/auth/scopes
-- Google, escopos do Drive: https://developers.google.com/workspace/drive/api/guides/api-specific-auth
-- Google, escopos da Agenda: https://developers.google.com/workspace/calendar/api/auth
-- Google, verificação de escopo restrito: https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification
-- Google Cloud, público do app (modo pessoal, teste, 100 pessoas, 7 dias): https://support.google.com/cloud/answer/15549945?hl=en
-- Google Cloud, quando a verificação não é necessária: https://support.google.com/cloud/answer/13464323?hl=en
-- Google Cloud, avaliação de segurança: https://support.google.com/cloud/answer/13465431?hl=en
-- Preços de laboratórios da avaliação CASA (compilação de terceiro, 13/12/2026): https://www.stingrai.io/blog/google-casa-assessment-2026
+- Google, OAuth 2.0 for desktop apps: https://developers.google.com/identity/protocols/oauth2/native-app
+- Google, loopback flow migration and end of the out-of-band flow: https://developers.google.com/identity/protocols/oauth2/resources/loopback-migration
+- Google, OAuth for TV and limited-input devices: https://developers.google.com/identity/protocols/oauth2/limited-input-device
+- Google, configure the Workspace MCP servers: https://developers.google.com/workspace/guides/configure-mcp-servers
+- Google, person confirmation by form in MCP: https://developers.google.com/workspace/guides/mcp-elicitation
+- Google Workspace Updates, MCP servers, CLI and quotas (2026-11-24): https://workspaceupdates.googleblog.com/2026/11/mcp-servers-cli-standardized-usage-tiers-now-available.html
+- Google, Gmail scopes: https://developers.google.com/workspace/gmail/api/auth/scopes
+- Google, Drive scopes: https://developers.google.com/workspace/drive/api/guides/api-specific-auth
+- Google, Calendar scopes: https://developers.google.com/workspace/calendar/api/auth
+- Google, restricted scope verification: https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification
+- Google Cloud, app audience (personal mode, testing, 100 people, 7 days): https://support.google.com/cloud/answer/15549945?hl=en
+- Google Cloud, when verification is not needed: https://support.google.com/cloud/answer/13464323?hl=en
+- Google Cloud, security assessment: https://support.google.com/cloud/answer/13465431?hl=en
+- CASA assessment lab prices (third-party compilation, 2026-12-13): https://www.stingrai.io/blog/google-casa-assessment-2026

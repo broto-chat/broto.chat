@@ -23,7 +23,7 @@ const nota = (d: Partial<PaginaWiki>): PaginaWiki => ({
   resumo: 'r',
   tags: [],
   setorId: null,
-  estado: 'ativa',
+  estado: 'active',
   revisadaEm: Date.now(),
   proposta: null,
   autorTipo: 'pessoa',
@@ -44,7 +44,7 @@ describe('cérebro', () => {
       nota({ slug: 'commit', sempre: true, corpo: 'c'.repeat(40), criadoEm: 3 }),
       nota({ slug: 'fuso', sempre: true, corpo: 'f', criadoEm: 2 }),
       nota({ slug: 'outro-setor', sempre: true, setorId: 's2', corpo: 'o' }),
-      nota({ slug: 'arquivada', sempre: true, estado: 'arquivada' }),
+      nota({ slug: 'archived', sempre: true, estado: 'archived' }),
       nota({ slug: 'comum', corpo: 'x' }),
     ]
     const slugs = (ns: PaginaWiki[]) => ns.map((n) => n.slug)
@@ -65,9 +65,9 @@ describe('cérebro', () => {
   })
 
   test('o que nunca entra: segredos, documentos, cartão e palavras do time', () => {
-    expect(confereSensivel('token ghp_abcdefghijklmnopqrstuvwxyz1234')).toContain('parece um token do GitHub')
-    expect(confereSensivel('CPF 123.456.789-09')).toContain('tem um CPF')
-    expect(confereSensivel('cartão 4111 1111 1111 1111')).toContain('parece um número de cartão')
+    expect(confereSensivel('token ghp_abcdefghijklmnopqrstuvwxyz1234')).toContain('looks like a GitHub token')
+    expect(confereSensivel('CPF 123.456.789-09')).toContain('contains a CPF')
+    expect(confereSensivel('cartão 4111 1111 1111 1111')).toContain('looks like a card number')
     expect(confereSensivel('pedido 1234 5678 9012 3456')).toEqual([])
     expect(confereSensivel('O salário do João', ['salário'])[0]).toContain('salário')
     expect(confereSensivel('Deploy às sextas, depois dos testes.')).toEqual([])
@@ -76,7 +76,7 @@ describe('cérebro', () => {
   test('seções, ligações e orçamento', () => {
     const corpo =
       'Intro\n\n## Passo a passo\n\n1. a\n\n## Cuidados\n\nVer [[Aprovação de Pedidos|aqui]] e [[deploy]].'
-    expect(secoesDe(corpo).map((s) => s.titulo)).toEqual(['Abertura', 'Passo a passo', 'Cuidados'])
+    expect(secoesDe(corpo).map((s) => s.titulo)).toEqual(['Opening', 'Passo a passo', 'Cuidados'])
     expect(linksDe(corpo)).toEqual(['aprovacao-de-pedidos', 'deploy'])
     const longo = `${'a'.repeat(50)}\n\n${'b'.repeat(50)}`
     expect(cortaNoOrcamento(longo, 70)).toEqual({ texto: 'a'.repeat(50), cortou: true })

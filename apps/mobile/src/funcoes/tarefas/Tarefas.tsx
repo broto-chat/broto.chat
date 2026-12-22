@@ -4,18 +4,19 @@ import { useCallback, useState } from 'react'
 import { Pressable, RefreshControl, SectionList, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { leEstado, muda, useEstado } from '@/cliente/estado'
+import { t as tr } from '@/comum/i18n'
 import { BotaoRedondo } from '@/primitivas/BotaoRedondo'
 import { BrotoDoAgente } from '@/primitivas/Broto'
 import { EsqueletoDeLista } from '@/primitivas/Esqueleto'
 import { quando } from '@/primitivas/quando'
 import { CANTO, ESPACO, LADO } from '@/primitivas/ritmo'
-import { ESTADO_DA_TAREFA } from '@/primitivas/rotulos'
+import { estadoDaTarefa } from '@/primitivas/rotulos'
 import { Texto } from '@/primitivas/Texto'
 import { BarraDoTitulo, TituloGrande, useRolagemDoTitulo } from '@/primitivas/TituloGrande'
 import { useCores } from '@/primitivas/tema'
 import { Vazio } from '@/primitivas/Vazio'
 
-const ORDEM: EstadoTarefa[] = ['revisao', 'fazendo', 'a_fazer', 'feita']
+const ORDEM: EstadoTarefa[] = ['review', 'doing', 'todo', 'done']
 
 export async function releTarefas() {
   const { cliente, workspaceId } = leEstado()
@@ -41,11 +42,11 @@ export default function Tarefas() {
     }, []),
   )
   const secoes = ORDEM.map((estado) => ({
-    titulo: ESTADO_DA_TAREFA[estado],
+    titulo: estadoDaTarefa(estado),
     data: tarefas
       .filter((t) => t.estado === estado && !t.arquivada)
       .sort((a, b) => b.atualizadoEm - a.atualizadoEm)
-      .slice(0, estado === 'feita' ? 10 : 100),
+      .slice(0, estado === 'done' ? 10 : 100),
   })).filter((s) => s.data.length)
 
   const linha = (t: Tarefa) => {
@@ -60,7 +61,7 @@ export default function Tarefas() {
           estilos.cartao,
           {
             backgroundColor: cores.superficie,
-            borderColor: t.estado === 'revisao' ? cores.atencao : 'transparent',
+            borderColor: t.estado === 'review' ? cores.atencao : 'transparent',
             opacity: pressed ? 0.85 : 1,
           },
         ]}
@@ -69,7 +70,7 @@ export default function Tarefas() {
           <Texto estilo="destaque" numberOfLines={2} style={{ flex: 1 }}>
             {t.titulo}
           </Texto>
-          {t.prioridade === 'alta' ? (
+          {t.prioridade === 'high' ? (
             <Texto estilo="legenda" peso="600" tom="risco">
               ALTA
             </Texto>
@@ -91,7 +92,7 @@ export default function Tarefas() {
           {agente ? <BrotoDoAgente agente={agente} tamanho={20} /> : null}
           <Texto estilo="nota" tom="textoSuave" style={{ flex: 1 }} numberOfLines={1}>
             {[
-              agente?.nome ?? 'Sem agente',
+              agente?.nome ?? tr('task.noAgent'),
               t.plano.length ? `${feitos} de ${t.plano.length} passos` : '',
               t.provas.length ? `${t.provas.length} ${t.provas.length === 1 ? 'prova' : 'provas'}` : '',
             ]
@@ -109,9 +110,11 @@ export default function Tarefas() {
   return (
     <View style={{ flex: 1, backgroundColor: cores.fundo }}>
       <BarraDoTitulo
-        titulo="Tarefas"
+        titulo={tr('tasks.title')}
         y={y}
-        esquerda={<BotaoRedondo icone="chevron-back" rotulo="Voltar" aoTocar={() => router.back()} />}
+        esquerda={
+          <BotaoRedondo icone="chevron-back" rotulo={tr('common.back')} aoTocar={() => router.back()} />
+        }
       />
       <SectionList
         onScroll={aoRolarJs}
@@ -125,7 +128,7 @@ export default function Tarefas() {
         }}
         ListHeaderComponent={
           <View style={{ marginHorizontal: -LADO }}>
-            <TituloGrande titulo="Tarefas" legenda={time} y={y} />
+            <TituloGrande titulo={tr('tasks.title')} legenda={time} y={y} />
           </View>
         }
         stickySectionHeadersEnabled={false}
@@ -143,7 +146,7 @@ export default function Tarefas() {
         }
         ListEmptyComponent={
           lidas ? (
-            <Vazio titulo="Nenhuma tarefa no quadro" texto="Peça uma tarefa a um agente na conversa." />
+            <Vazio titulo={tr('tasks.empty')} texto={tr('tasks.emptyHint')} />
           ) : (
             <EsqueletoDeLista linhas={4} />
           )

@@ -1,24 +1,24 @@
-# 0004. Local primeiro: SQLite no lugar do Postgres
+# 0004. Local first: SQLite instead of Postgres
 
-- Status: aceito (substitui a linha "Banco" do 0002)
-- Data: 2026-12-09
+- Status: accepted (replaces the "Database" row of 0002)
+- Date: 2026-12-09
 
-## Contexto
+## Context
 
-O broto.chat roda primeiro na máquina de quem usa, como o Gerenciador Local: um processo, uma pasta de
-dados, sem Docker nem serviço externo. Uma das referências exige Postgres com pgvector, o que torna o
-primeiro uso pesado.
+broto.chat runs first on the user's own machine, like the Local Manager: one process, one data
+folder, no Docker or external service. One of the references requires Postgres with pgvector, which
+makes the first use heavy.
 
-## Decisão
+## Decision
 
-- Banco: **SQLite** pelo `bun:sqlite`, num arquivo em `DATA_DIR/broto.db`, com WAL ligado.
-- Migrações em SQL puro, numeradas, aplicadas na subida (`packages/db`).
-- Cada agente tem uma pasta própria em `DATA_DIR/agentes/<id>`: é o "computador" dele.
-- Fila de execuções na própria tabela `execucoes` (sem Redis), com retomada depois de aprovação.
-- Tempo real por SSE (`/api/eventos`), mais simples que WebSocket atrás de proxies.
-- Postgres fica como adaptador futuro para times grandes; o `docker-compose.yml` continua para isso.
+- Database: **SQLite** through `bun:sqlite`, in a file at `DATA_DIR/broto.db`, with WAL on.
+- Migrations in plain SQL, numbered, applied on startup (`packages/db`).
+- Each agent has its own folder at `DATA_DIR/agentes/<id>`: it is its "computer".
+- Run queue in the `execucoes` table itself (no Redis), resuming after an approval.
+- Real time over SSE (`/api/eventos`), simpler than WebSocket behind proxies.
+- Postgres stays as a future adapter for large teams; `docker-compose.yml` remains for that.
 
-## Consequências
+## Consequences
 
-Primeiro uso é `bun install && bun run dev`. Um processo só escreve no banco; para vários
-servidores, entra o adaptador Postgres.
+First use is `bun install && bun run dev`. Only one process writes to the database; for several
+servers, the Postgres adapter comes in.

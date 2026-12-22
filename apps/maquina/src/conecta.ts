@@ -8,6 +8,7 @@ import { arquivo } from './arquivos'
 import { atualizaPrograma } from './atualiza'
 import { leBaixado, listaBaixados } from './baixados'
 import { Computador, recursosDoComputador } from './computador'
+import { t } from './i18n'
 import { Retratos } from './retratos'
 import { Andamento, confereConexao, vigiaSono } from './sono'
 import { filtroSomenteVer, recursos, Telas } from './tela'
@@ -92,8 +93,7 @@ export function conectaMaquina(op: OpcoesMaquina) {
         return usos.usos(o.agente)
       case 'baixados':
       case 'baixado':
-        if (computador)
-          throw new Error('neste computador os downloads vão para a pasta da pessoa: peça o arquivo a ela')
+        if (computador) throw new Error(t('conn.downloadsOwner'))
         return o.tipo === 'baixados'
           ? { arquivos: listaBaixados(telas.pasta(o.agente)) }
           : leBaixado(telas.pasta(o.agente), o.nome)
@@ -108,19 +108,18 @@ export function conectaMaquina(op: OpcoesMaquina) {
             if (agora - (ultimoRetrato.get(o.agente) ?? 0) > INTERVALO_ENTRE_RETRATOS_MS) {
               ultimoRetrato.set(o.agente, agora)
               try {
-                const t = retratos.tirar(o.agente, pasta)
-                if (t.ok) {
-                  retrato = t.id
+                const foto = retratos.tirar(o.agente, pasta)
+                if (foto.ok) {
+                  retrato = foto.id
                   semRetrato.delete(o.agente)
                 } else {
-                  const motivo = t.motivo.replace(/ \(\d+ MB\)$/, '')
+                  const motivo = foto.motivo.replace(/ \(\d+ MB\)$/, '')
                   if (semRetrato.get(o.agente) !== motivo)
-                    log(`sem ponto de volta para ${o.agente}: ${t.motivo}`)
+                    log(t('snapshot.logNone', { agente: o.agente, motivo: foto.motivo }))
                   semRetrato.set(o.agente, motivo)
                 }
               } catch {
-                if (semRetrato.get(o.agente) !== 'falha')
-                  log(`sem ponto de volta para ${o.agente}: falha ao tirar o retrato`)
+                if (semRetrato.get(o.agente) !== 'falha') log(t('snapshot.logFailed', { agente: o.agente }))
                 semRetrato.set(o.agente, 'falha')
               }
             }
@@ -163,7 +162,7 @@ export function conectaMaquina(op: OpcoesMaquina) {
         }
         if (o.acao === 'mudancas') {
           const m = retratos.mudancas(o.agente, pasta, o.id)
-          return m ?? { erro: 'Esse ponto de volta não existe.' }
+          return m ?? { erro: t('snapshot.missing') }
         }
         ultimoRetrato.delete(o.agente)
         return retratos.volta(o.agente, pasta, o.id, (rodando.get(o.agente) ?? 0) > 0)
@@ -207,7 +206,7 @@ export function conectaMaquina(op: OpcoesMaquina) {
       }
       case 'reinicia':
         setTimeout(() => {
-          log('reiniciando a pedido do servidor')
+          log(t('conn.restarting'))
           for (const st of streams.values()) {
             st.vnc.destroy()
             st.canal.close()
@@ -224,7 +223,7 @@ export function conectaMaquina(op: OpcoesMaquina) {
     try {
       const vnc = await telas.abreVnc(agente)
       const canal = new WebSocket(
-        `${ws(op.servidor)}/api/maquina/tela?sessao=${encodeURIComponent(sessao)}&token=${encodeURIComponent(op.token)}`,
+        `${ws(op.servidor)}/api/machine/screen?sessao=${encodeURIComponent(sessao)}&token=${encodeURIComponent(op.token)}`,
       )
       canal.binaryType = 'arraybuffer'
       const filtro = somenteVer ? filtroSomenteVer() : null
@@ -251,7 +250,7 @@ export function conectaMaquina(op: OpcoesMaquina) {
       vnc.on('error', fecha)
       streams.set(sessao, { vnc, canal })
     } catch (e) {
-      log(`tela de ${agente}: ${(e as Error).message}`)
+      log(t('conn.screenLog', { agente, mensagem: (e as Error).message }))
       manda({ t: 'tela-fechou', sessao })
     }
   }
@@ -259,7 +258,7 @@ export function conectaMaquina(op: OpcoesMaquina) {
   const liga = () => {
     if (parado) return
     clearTimeout(tentativa)
-    const s = new WebSocket(`${ws(op.servidor)}/api/maquina/canal?token=${encodeURIComponent(op.token)}`)
+    const s = new WebSocket(`${ws(op.servidor)}/api/machine/channel?token=${encodeURIComponent(op.token)}`)
     socket = s
     const conexao = andamento.novaConexao()
     s.onopen = () => {
@@ -279,7 +278,7 @@ export function conectaMaquina(op: OpcoesMaquina) {
           programas: programasInstalados(),
         },
       })
-      log(`ligada em ${op.servidor}`)
+      log(t('conn.connected', { servidor: op.servidor }))
       const at = op.atualiza
       if (at) void atualizaPrograma({ servidor: op.servidor, ...at, log })
     }
@@ -309,19 +308,18 @@ export function conectaMaquina(op: OpcoesMaquina) {
       } else if (m.t === 'pong') {
         if (esperandoPong && m.n === esperandoPong.n) esperandoPong.ok()
       } else if (m.t === 'tchau') {
-        log(`o servidor desligou esta máquina: ${m.motivo}`)
+        log(t('conn.shutdown', { motivo: m.motivo }))
         para()
       }
     }
     s.onclose = (e) => {
       const eraAtual = socket === s
       if (eraAtual) socket = null
-      for (const o of andamento.interrompidas(conexao))
-        log(`ordem interrompida pela queda da conexão: ${o.tipo} (${o.id})`)
+      for (const o of andamento.interrompidas(conexao)) log(t('conn.interrupted', { tipo: o.tipo, id: o.id }))
       if (parado) return
       if (!eraAtual) return
       if (e.code === CODIGO_TOKEN_RECUSADO) {
-        log('o servidor recusou o token desta máquina')
+        log(t('conn.tokenRefused'))
         parado = true
         return
       }
@@ -370,10 +368,10 @@ export function conectaMaquina(op: OpcoesMaquina) {
       }).then((viva) => {
         if (parado || socket !== s) return
         if (viva) {
-          log(`o relógio pulou ${Math.round(ms / 1000)} s, mas a conexão está viva; segue`)
+          log(t('conn.clockJumped', { s: Math.round(ms / 1000) }))
           return
         }
-        log(`acordou depois de ${Math.round(ms / 1000)} s parada; reconectando`)
+        log(t('conn.wokeUp', { s: Math.round(ms / 1000) }))
         reconectaAgora()
       })
     },

@@ -1,77 +1,77 @@
-# Concorrentes: como são feitos
+# Competitors: how they are built
 
-Análise de três projetos que gerenciam agentes de IA, lida direto do histórico de cada repositório em dezembro de 2026. Serve de referência para as decisões do broto.chat; não copiamos código de nenhum deles.
+Analysis of three projects that manage AI agents, read directly from each repository's history in December 2026. It serves as a reference for broto.chat's decisions; we did not copy code from any of them.
 
-## Resumo
+## Summary
 
-| | Chat de equipe | Gerenciador Local | Construct Computer |
+| | Team chat | Local Manager | Construct Computer |
 |---|---|---|---|
-| Produto | chat de equipe (estilo Slack) onde agentes são membros | app de desktop com uma equipe de agentes locais | um "funcionário de IA" com computador próprio na nuvem |
-| Onde roda | servidor próprio (self-host) ou nuvem deles | no computador da pessoa (Electron) | nuvem deles; desktop no navegador |
-| Licença | AGPL-3.0 + CLA + termo de atribuição | PolyForm Noncommercial (código visível, sem uso comercial) | só o front é aberto; backend fechado |
-| Linguagem | TypeScript | TypeScript | TypeScript (+ Swift no app do notch) |
-| Runtime | Bun | Bun + Electron | Bun (landing), Vite (front) |
-| Front | React + TanStack Router/Query + Radix | SolidJS | React 19 + Zustand + Tailwind 4 |
-| API | Hono + zod-openapi, WebSocket nativo do Bun | IPC do Electron + Cloudflare Workers (contas) | fechada |
-| Banco | Postgres + pgvector, Drizzle; PGlite nos testes | SQLite local; D1 (Cloudflare) para contas | fechado |
-| Filas | outbox no Postgres, sem Redis | filas locais FIFO em SQLite | fechado |
-| Agentes | motor próprio; "cérebros" trocáveis (modelo, Claude Code, Codex) | usa CLIs prontas: Codex App Server, Claude Code, Grok, ACP | fechado; integrações via Composio e MCP |
-| Apps | web, desktop (Tauri), mobile (Expo) | desktop (Electron), mobile (Expo), extensão Chrome | web, Telegram mini app, notch no macOS |
-| Mascote | motor próprio em JS, estilo pixel | bloub (fork do avatar do Grok) | imagem PNG + GIFs ("Clippy") |
+| Product | team chat (Slack style) where agents are members | desktop app with a team of local agents | an "AI employee" with its own computer in the cloud |
+| Where it runs | own server (self-host) or their cloud | on the person's computer (Electron) | their cloud; desktop in the browser |
+| License | AGPL-3.0 + CLA + attribution term | PolyForm Noncommercial (visible code, no commercial use) | only the front end is open; closed backend |
+| Language | TypeScript | TypeScript | TypeScript (+ Swift in the notch app) |
+| Runtime | Bun | Bun + Electron | Bun (landing), Vite (front end) |
+| Front end | React + TanStack Router/Query + Radix | SolidJS | React 19 + Zustand + Tailwind 4 |
+| API | Hono + zod-openapi, Bun's native WebSocket | Electron IPC + Cloudflare Workers (accounts) | closed |
+| Database | Postgres + pgvector, Drizzle; PGlite in tests | local SQLite; D1 (Cloudflare) for accounts | closed |
+| Queues | outbox in Postgres, no Redis | local FIFO queues in SQLite | closed |
+| Agents | own engine; swappable "brains" (model, Claude Code, Codex) | uses ready-made CLIs: Codex App Server, Claude Code, Grok, ACP | closed; integrations via Composio and MCP |
+| Apps | web, desktop (Tauri), mobile (Expo) | desktop (Electron), mobile (Expo), Chrome extension | web, Telegram mini app, notch on macOS |
+| Mascot | own JS engine, pixel style | bloub (fork of the Grok avatar) | PNG image + GIFs ("Clippy") |
 
-## Chat de equipe
+## Team chat
 
-**Começo.** Primeiro commit em 14/10/2026: "backend slice, design system and planning". Já veio com 159 arquivos: backend em Bun + Hono + Drizzle, design system, protótipos de tela e 11 ADRs. Tudo escrito com o Claude. O projeto se chamava "Colmeia" e reaproveitou a stack de outro projeto do autor (Tierbird). No mesmo dia vieram as "fases" do backend: orçamento, roteador, gateway de ferramentas e aprovações, conectores MCP, busca e memória.
+**Beginning.** First commit on 2026-10-14: "backend slice, design system and planning". It already came with 159 files: backend on Bun + Hono + Drizzle, design system, screen prototypes and 11 ADRs. All written with Claude. The project was called "Colmeia" and reused the stack of another project by the author (Tierbird). The same day came the backend "phases": budget, router, tool gateway and approvals, MCP connectors, search and memory.
 
-**Hoje.** Cerca de 14 mil commits e 293 ADRs. Monorepo Bun:
+**Today.** About 14 thousand commits and 293 ADRs. Bun monorepo:
 
 ```text
 apps/      server · web · desktop (Tauri) · mobile (Expo)
 packages/  adapters · analytics · client · config · db · engine · i18n · live · modules · providers · setup · tokens · ui
 deploy/    coolify · backup · speech
-docs/      adr/ (uma decisão por arquivo) · design/
+docs/      adr/ (one decision per file) · design/
 ```
 
-**Ideias que valem para nós:**
+**Ideas worth taking:**
 
-- **Uma decisão por arquivo (ADR).** Cada escolha de arquitetura fica registrada, numerada e nunca apagada.
-- **Um só servidor, duas edições.** O mesmo código roda no self-host e na nuvem; o que muda são adaptadores (busca, pub/sub, chaves) ligados por variável de ambiente.
-- **Postgres faz tudo no começo:** dados, vetores (pgvector), fila (outbox) e tempo real (LISTEN/NOTIFY). Redis só quando precisar escalar.
-- **Multi-organização desde o dia 1:** toda tabela tem `org_id`, e um teste garante isso.
-- **Toda chamada de modelo passa por um gateway** que confere o orçamento antes e registra custo depois, por agente e por organização.
-- **Ações sensíveis viram pedido de aprovação** no próprio chat.
-- **Testes sem rede e sem banco externo** (PGlite em memória e provedor de modelo falso).
-- Um `docker compose` com Postgres e o app; instalação com um comando.
+- **One decision per file (ADR).** Each architecture choice is recorded, numbered and never deleted.
+- **A single server, two editions.** The same code runs on self-host and in the cloud; what changes are adapters (search, pub/sub, keys) switched by environment variable.
+- **Postgres does everything at first:** data, vectors (pgvector), queue (outbox) and real time (LISTEN/NOTIFY). Redis only when it needs to scale.
+- **Multi-organization from day 1:** every table has `org_id`, and a test guarantees it.
+- **Every model call goes through a gateway** that checks the budget before and records cost after, per agent and per organization.
+- **Sensitive actions become an approval request** in the chat itself.
+- **Tests with no network and no external database** (in-memory PGlite and a fake model provider).
+- A `docker compose` with Postgres and the app; one-command install.
 
-## Gerenciador Local
+## Local Manager
 
-**Começo.** Primeiro commit em 12/08/2026: "Implement Grok Bot UI shell". Era uma cópia da interface do Grok Bot da xAI, chamada "Infeld Bot", em Electron + SolidJS + Bun, rodando os agentes pelo `codex app-server`. Virou "Gerenciador Local" no mesmo dia. O avatar veio de fora: primeiro o Blobatar, depois o bloub.
+**Beginning.** First commit on 2026-08-12: "Implement Grok Bot UI shell". It was a copy of xAI's Grok Bot interface, called "Infeld Bot", in Electron + SolidJS + Bun, running the agents through `codex app-server`. It became "Local Manager" the same day. The avatar came from outside: first Blobatar, then bloub.
 
-**Hoje.** Cerca de 7.200 commits. O app de desktop fica na raiz (`src/main`, `src/backend`, `src/preload`, `src/renderer`), e há apps auxiliares (API de contas e workers na Cloudflare, mobile, extensão Chrome, integrações com Slack, Discord e Telegram).
+**Today.** About 7,200 commits. The desktop app sits at the root (`src/main`, `src/backend`, `src/preload`, `src/renderer`), and there are auxiliary apps (accounts API and workers on Cloudflare, mobile, Chrome extension, integrations with Slack, Discord and Telegram).
 
-**Ideias que valem para nós:**
+**Ideas worth taking:**
 
-- **Não reinventar o agente.** Em vez de um motor próprio, ele roda as CLIs que a pessoa já paga (Codex, Claude Code, Grok…) e padroniza tudo via ACP. Lança rápido e herda a qualidade dos melhores agentes.
-- **Fronteiras de dependência travadas no lint:** a interface não importa o backend, e os contratos (`packages/contracts`) não dependem de nada.
-- **Contratos tipados entre processos**, validados na entrada.
+- **Do not reinvent the agent.** Instead of its own engine, it runs the CLIs the person already pays for (Codex, Claude Code, Grok…) and standardizes everything through ACP. It ships fast and inherits the quality of the best agents.
+- **Dependency boundaries locked in lint:** the interface does not import the backend, and the contracts (`packages/contracts`) depend on nothing.
+- **Typed contracts between processes**, validated on entry.
 
 ## Construct Computer
 
-**Começo.** A landing é de 01/03/2026 (vídeo, animações, lista de espera). O front (`web-desktop`) apareceu em 07/04/2026 já com 57 mil linhas num commit só, vindo de um repositório anterior que hoje é privado.
+**Beginning.** The landing is from 2026-03-01 (video, animations, waitlist). The front end (`web-desktop`) appeared on 2026-04-07 already with 57 thousand lines in a single commit, coming from an earlier repository that is now private.
 
-**Hoje.** Só a interface é aberta: um "desktop" no navegador com janelas, dock, terminal, arquivos, e-mail e calendário. O backend, o runtime dos agentes e a infra são fechados; as integrações vêm do Composio, e apps de terceiros entram por um SDK de MCP e um registro aberto.
+**Today.** Only the interface is open: a "desktop" in the browser with windows, dock, terminal, files, email and calendar. The backend, the agent runtime and the infrastructure are closed; the integrations come from Composio, and third-party apps come in through an MCP SDK and an open registry.
 
-**Ideias que valem para nós:**
+**Ideas worth taking:**
 
-- **O agente com um computador** é a imagem mais fácil de entender para quem não é técnico.
-- **Integrações e apps por MCP**, com um registro aberto de apps.
-- **Um companheiro sempre visível** (o Clippy) que mostra o estado do agente — o que o Broto faz melhor, com estados animados.
+- **The agent with a computer** is the easiest image to understand for someone who is not technical.
+- **Integrations and apps through MCP**, with an open registry of apps.
+- **An always-visible companion** (Clippy) that shows the agent's state, which the Broto does better, with animated states.
 
-## O que o broto.chat leva de cada um
+## What broto.chat takes from each
 
-| De | Levamos |
+| From | We take |
 |---|---|
-| Chat de equipe | monorepo Bun; Hono + zod-openapi; Postgres + pgvector + Drizzle; outbox no Postgres; ADRs; multi-org; gateway de modelos e ferramentas com orçamento e aprovações; AGPL + CLA; Docker compose |
-| Gerenciador Local | agentes como CLIs que a pessoa já usa (Codex, Claude Code) ao lado de modelos por API; contratos tipados e fronteiras checadas no lint |
-| Construct | o agente com computador próprio; apps e integrações por MCP; um companheiro sempre visível (o Broto) |
-| Nosso | o Broto e seu motor; marca quente (ouro); interface em português primeiro |
+| Team chat | Bun monorepo; Hono + zod-openapi; Postgres + pgvector + Drizzle; outbox in Postgres; ADRs; multi-org; model and tool gateway with budget and approvals; AGPL + CLA; Docker compose |
+| Local Manager | agents as CLIs the person already uses (Codex, Claude Code) alongside API models; typed contracts and boundaries checked in lint |
+| Construct | the agent with its own computer; apps and integrations through MCP; an always-visible companion (the Broto) |
+| Ours | the Broto and its engine; warm brand (gold); interface English first |

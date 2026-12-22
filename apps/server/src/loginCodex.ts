@@ -1,6 +1,7 @@
 import { chmodSync, mkdirSync, renameSync, rmSync } from 'node:fs'
 import { ambienteDoProcesso } from '@broto/config'
 import type { Id } from '@broto/tipos'
+import { Falha } from './falha'
 import { type Executa, executaDeVerdade, pastaDaConta } from './loginClaude'
 
 const ENTRADA_VALE_MS = 15 * 60_000
@@ -87,7 +88,7 @@ export class LoginsCodex {
   async comeca(workspaceId: Id, pessoaId: Id, contaId: Id | null): Promise<EntradaCodex> {
     const ativas = [...this.entradas.values()].filter((e) => e.estado === 'esperando')
     if (ativas.length >= ENTRADAS_AO_MESMO_TEMPO)
-      throw new Error('Já há entradas demais em andamento. Termine uma ou espere alguns minutos.')
+      throw new Falha('Too many sign-ins in progress. Finish one or wait a few minutes.')
     for (const e of ativas) if (contaId && e.contaId === contaId) this.cancela(e.id)
     const id = this.o.novoId()
     const pasta = pastaDaConta(this.o.dataDir, contaId ?? `entrando-${id}`)
@@ -103,9 +104,7 @@ export class LoginsCodex {
     if (!achado) {
       proc.mata()
       if (!contaId) rmSync(pasta, { recursive: true, force: true })
-      throw new Error(
-        'O Codex não mostrou o código de entrada. Confira se o `codex` está instalado neste servidor.',
-      )
+      throw new Falha('Codex did not show the sign-in code. Check that `codex` is installed on this server.')
     }
     const entrada = {
       id,
@@ -125,9 +124,9 @@ export class LoginsCodex {
       const e = this.entradas.get(id)
       if (!e || e.estado !== 'esperando') return
       e.mata = null
-      if (codigo !== 0) return this.falha(id, 'A entrada no ChatGPT não terminou. Comece de novo.')
+      if (codigo !== 0) return this.falha(id, 'The ChatGPT sign-in did not finish. Start again.')
       const st = await this.status(pasta)
-      if (!st.logado) return this.falha(id, 'O Codex não confirmou a entrada. Comece de novo.')
+      if (!st.logado) return this.falha(id, 'Codex did not confirm the sign-in. Start again.')
       clearTimeout(e.vence)
       e.estado = 'pronta'
     })
@@ -157,7 +156,7 @@ export class LoginsCodex {
 
   fixaPasta(id: string, contaId: Id): string {
     const e = this.entradas.get(id)
-    if (!e) throw new Error('entrada sumiu')
+    if (!e) throw new Error('sign-in disappeared')
     if (e.contaId) return e.pasta
     const destino = pastaDaConta(this.o.dataDir, contaId)
     rmSync(destino, { recursive: true, force: true })
@@ -198,7 +197,7 @@ export class LoginsCodex {
   private expira(id: string) {
     const e = this.entradas.get(id)
     if (!e || e.estado !== 'esperando') return
-    this.falha(id, 'A entrada venceu. Comece de novo.')
+    this.falha(id, 'The sign-in expired. Start again.')
     e.estado = 'expirou'
   }
 }

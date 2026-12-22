@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react'
 import { api, type MapaEquipe } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
 import { useEstado } from '../../cliente/store'
+import { type Chave, useT } from '../../comum/i18n'
 import { nomeDoModelo } from '../../comum/Modelo'
 import { conversaCom, estaTrabalhando, gerencio, mudaEmLote, nomePessoa } from '../../comum/time'
 import { useCarrega } from '../../ganchos/carga'
@@ -34,17 +35,18 @@ export function useCanaisDosAgentes() {
 }
 
 export function Lista({ novoAgente }: { novoAgente: () => void }) {
+  const { t } = useT()
   const painel = useEstado((e) => e.painel)
   const [aba, setAba] = useState<'agentes' | 'pessoas'>('agentes')
   if (!painel) return null
   return (
     <section className="equipe-lista">
-      <nav className="abas-lista" aria-label="Agentes ou pessoas">
+      <nav className="abas-lista" aria-label={t('team.list.tabsLabel')}>
         <button type="button" className={aba === 'agentes' ? 'sel' : ''} onClick={() => setAba('agentes')}>
-          Agentes <span className="discreto">{painel.agentes.length}</span>
+          {t('team.list.agents')} <span className="discreto">{painel.agentes.length}</span>
         </button>
         <button type="button" className={aba === 'pessoas' ? 'sel' : ''} onClick={() => setAba('pessoas')}>
-          Pessoas <span className="discreto">{painel.membros.length}</span>
+          {t('team.list.people')} <span className="discreto">{painel.membros.length}</span>
         </button>
       </nav>
       {aba === 'agentes' ? <ListaAgentes novoAgente={novoAgente} /> : <ListaPessoas />}
@@ -53,6 +55,7 @@ export function Lista({ novoAgente }: { novoAgente: () => void }) {
 }
 
 function ListaAgentes({ novoAgente }: { novoAgente: () => void }) {
+  const { t } = useT()
   const painel = useEstado((e) => e.painel)
   const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
   const execucoes = useEstado((e) => e.execucoes)
@@ -96,7 +99,7 @@ function ListaAgentes({ novoAgente }: { novoAgente: () => void }) {
           })),
           {
             chave: 'sem',
-            titulo: 'Sem setor',
+            titulo: t('team.list.noDepartment'),
             agentes: lista.filter((a) => !painel.setores.some((s) => s.id === a.setorId)),
           },
         ]
@@ -104,13 +107,13 @@ function ListaAgentes({ novoAgente }: { novoAgente: () => void }) {
         ? [
             ...painel.membros.map((m) => ({
               chave: m.id,
-              titulo: m.id === eu ? `${m.nome} (você)` : m.nome,
+              titulo: m.id === eu ? t('team.org.youSuffix', { name: m.nome }) : m.nome,
               marca: <AvatarPessoa nome={m.nome} tamanho={16} />,
               agentes: lista.filter((a) => a.responsavelId === m.id),
             })),
             {
               chave: 'sem',
-              titulo: 'Com os administradores',
+              titulo: t('team.list.withAdmins'),
               agentes: lista.filter((a) => !a.responsavelId),
             },
           ]
@@ -127,11 +130,11 @@ function ListaAgentes({ novoAgente }: { novoAgente: () => void }) {
   const todosVisiveis = lista.length > 0 && lista.every((a) => sel.has(a.id))
 
   const contaFiltro = (f: Filtro) => painel.agentes.filter(testes[f]).length
-  const PILULAS: [Filtro, string][] = [
-    ['meus', 'Meus'],
-    ['trabalhando', 'Trabalhando agora'],
-    ['esperando', 'Esperando você'],
-    ['semDono', 'Com os administradores'],
+  const PILULAS: [Filtro, Chave][] = [
+    ['meus', 'team.list.pill.mine'],
+    ['trabalhando', 'team.list.pill.working'],
+    ['esperando', 'team.list.pill.waiting'],
+    ['semDono', 'team.list.withAdmins'],
   ]
 
   return (
@@ -141,15 +144,15 @@ function ListaAgentes({ novoAgente }: { novoAgente: () => void }) {
           <Icone nome="busca" tamanho={14} />
           <input
             type="search"
-            placeholder="Buscar no time"
+            placeholder={t('team.list.search')}
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
-            aria-label="Buscar agentes"
+            aria-label={t('team.list.searchLabel')}
           />
         </label>
         <span className="espaco" />
         <div className="filtros-pilulas">
-          {PILULAS.map(([f, t]) => (
+          {PILULAS.map(([f, rotulo]) => (
             <button
               key={f}
               type="button"
@@ -164,19 +167,19 @@ function ListaAgentes({ novoAgente }: { novoAgente: () => void }) {
                 })
               }
             >
-              {t} <span className="pilula-n">{contaFiltro(f)}</span>
+              {t(rotulo)} <span className="pilula-n">{contaFiltro(f)}</span>
             </button>
           ))}
         </div>
         <Escolha<Agrupa>
-          rotulo="Agrupar por"
+          rotulo={t('team.list.groupLabel')}
           tamanho="p"
           valor={agrupa}
           muda={setAgrupa}
           opcoes={[
-            { valor: 'setor', rotulo: 'Agrupar por: setor' },
-            { valor: 'responsavel', rotulo: 'Agrupar por: responsável' },
-            { valor: 'nada', rotulo: 'Sem agrupar' },
+            { valor: 'setor', rotulo: t('team.list.groupDepartment') },
+            { valor: 'responsavel', rotulo: t('team.list.groupOwner') },
+            { valor: 'nada', rotulo: t('team.list.groupNone') },
           ]}
         />
       </div>
@@ -187,7 +190,7 @@ function ListaAgentes({ novoAgente }: { novoAgente: () => void }) {
             <input
               type="checkbox"
               className="caixinha"
-              aria-label="Selecionar todos os agentes"
+              aria-label={t('team.list.selectAll')}
               checked={todosVisiveis}
               ref={(el) => {
                 if (el) el.indeterminate = !todosVisiveis && lista.some((a) => sel.has(a.id))
@@ -201,30 +204,30 @@ function ListaAgentes({ novoAgente }: { novoAgente: () => void }) {
             onClick={() => setOrdem('nome')}
             aria-pressed={ordem === 'nome'}
           >
-            Agente {ordem === 'nome' && <Icone nome="baixo" tamanho={11} />}
+            {t('team.list.col.agent')} {ordem === 'nome' && <Icone nome="baixo" tamanho={11} />}
           </button>
-          <span>Função</span>
-          <span>Responsável</span>
-          <span className="te-so-largo">Onde está</span>
+          <span>{t('team.list.col.role')}</span>
+          <span>{t('team.list.col.owner')}</span>
+          <span className="te-so-largo">{t('team.list.col.where')}</span>
           <button
             type="button"
             className="te-ordena"
             onClick={() => setOrdem('agora')}
             aria-pressed={ordem === 'agora'}
           >
-            Agora {ordem === 'agora' && <Icone nome="baixo" tamanho={11} />}
+            {t('team.list.col.now')} {ordem === 'agora' && <Icone nome="baixo" tamanho={11} />}
           </button>
           <span className="te-acoes" />
         </div>
         {lista.length === 0 && (
           <p className="te-vazio">
             {painel.agentes.length ? (
-              'Nenhum agente encontrado com esses filtros.'
+              t('team.list.emptyFiltered')
             ) : (
               <>
-                Ninguém no time ainda.{' '}
+                {t('team.list.emptyTeam')}{' '}
                 <button type="button" className="link-botao" onClick={novoAgente}>
-                  Criar o primeiro agente
+                  {t('team.list.createFirst')}
                 </button>
               </>
             )}
@@ -238,7 +241,9 @@ function ListaAgentes({ novoAgente }: { novoAgente: () => void }) {
                 {g.titulo && (
                   <div className="te-grupo">
                     <span>
-                      {agrupa === 'setor' && <span className="te-grupo-tipo">Setor</span>}
+                      {agrupa === 'setor' && (
+                        <span className="te-grupo-tipo">{t('team.org.department')}</span>
+                      )}
                       {g.marca}
                       <strong>{g.titulo}</strong>
                       <span className="discreto">{g.agentes.length}</span>
@@ -246,7 +251,7 @@ function ListaAgentes({ novoAgente }: { novoAgente: () => void }) {
                   </div>
                 )}
                 {g.agentes.length === 0 && (
-                  <p className="te-vazio-grupo discreto pequeno">Nenhum agente neste setor ainda.</p>
+                  <p className="te-vazio-grupo discreto pequeno">{t('team.list.emptyDepartment')}</p>
                 )}
                 {g.agentes.map((a) => (
                   <LinhaAgente
@@ -257,7 +262,7 @@ function ListaAgentes({ novoAgente }: { novoAgente: () => void }) {
                     canais={canaisDe(a.id)}
                     esperando={pendentes.has(a.id)}
                     titulo={
-                      Object.values(execucoes).find((e) => e.agenteId === a.id && e.estado === 'rodando')
+                      Object.values(execucoes).find((e) => e.agenteId === a.id && e.estado === 'running')
                         ?.titulo
                     }
                   />
@@ -287,6 +292,7 @@ function LinhaAgente({
   esperando: boolean
   titulo: string | undefined
 }) {
+  const { t, plural } = useT()
   const painel = useEstado((e) => e.painel)
   const ws = useEstado((e) => e.ws) as string
   const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
@@ -294,31 +300,39 @@ function LinhaAgente({
   const resp = painel.membros.find((m) => m.id === a.responsavelId)
   const posso = gerencio(painel, eu, a)
   const agora = a.pausado
-    ? { classe: 'neutro', texto: 'Pausado' }
+    ? { classe: 'neutro', texto: t('team.list.state.paused') }
     : esperando
-      ? { classe: 'atencao', texto: 'Esperando você' }
+      ? { classe: 'atencao', texto: t('team.list.pill.waiting') }
       : estaTrabalhando(a)
-        ? { classe: 'ao-vivo', texto: titulo ? `Trabalhando: ${titulo}` : 'Trabalhando agora' }
+        ? {
+            classe: 'ao-vivo',
+            texto: titulo
+              ? t('team.list.state.workingTitle', { title: titulo })
+              : t('team.list.state.working'),
+          }
         : a.estado === 'falhou'
-          ? { classe: 'erro', texto: 'Algo falhou' }
+          ? { classe: 'erro', texto: t('team.list.state.failed') }
           : a.estado === 'dormindo'
-            ? { classe: 'neutro', texto: 'Dormindo' }
-            : { classe: 'pronto', texto: 'Disponível' }
+            ? { classe: 'neutro', texto: t('team.list.state.sleeping') }
+            : { classe: 'pronto', texto: t('team.list.state.available') }
   const acoes: ItemMenu[] = [
-    { rotulo: 'Conversar', icone: 'conversa', faz: () => conversaCom(a) },
-    { rotulo: 'Ver perfil', icone: 'usuario', faz: () => vai(`/w/${ws}/a/${a.id}`) },
+    { rotulo: t('team.list.action.chat'), icone: 'conversa', faz: () => conversaCom(a) },
+    { rotulo: t('team.list.action.profile'), icone: 'usuario', faz: () => vai(`/w/${ws}/a/${a.id}`) },
     {
-      rotulo: a.pausado ? 'Voltar a ligar' : 'Pausar',
+      rotulo: a.pausado ? t('team.list.action.resume') : t('team.list.action.pause'),
       icone: a.pausado ? 'play' : 'pausa',
       desativado: !posso,
       faz: () =>
-        mudaEmLote(
-          [a],
-          { pausado: !a.pausado },
-          (n) => `${n} ${a.pausado ? 'voltou a trabalhar' : 'foi pausado'}.`,
+        mudaEmLote([a], { pausado: !a.pausado }, (names) =>
+          plural(a.pausado ? 'team.list.batch.resumed' : 'team.list.batch.paused', 1, { names }),
         ),
     },
-    { rotulo: marcado ? 'Tirar da seleção' : 'Selecionar', icone: 'feito', separa: true, faz: alterna },
+    {
+      rotulo: marcado ? t('team.list.action.unselect') : t('team.list.action.select'),
+      icone: 'feito',
+      separa: true,
+      faz: alterna,
+    },
   ]
   return (
     <CartaoComPonteiro
@@ -332,7 +346,7 @@ function LinhaAgente({
           className="caixinha"
           checked={marcado}
           onChange={alterna}
-          aria-label={`Selecionar ${a.nome}`}
+          aria-label={t('team.list.selectOne', { name: a.nome })}
         />
       </span>
       <span className="te-agente">
@@ -348,7 +362,7 @@ function LinhaAgente({
             <strong>
               {a.nome}
               {painel.workspace.ajustes.principalId === a.id && (
-                <span className="estrela-principal" data-dica="Agente principal">
+                <span className="estrela-principal" data-dica={t('team.list.mainAgent')}>
                   <Icone nome="estrela" tamanho={11} />
                 </span>
               )}
@@ -362,15 +376,15 @@ function LinhaAgente({
         {resp ? (
           <>
             <AvatarPessoa nome={resp.nome} tamanho={20} />
-            <span>{resp.id === eu ? 'Você' : resp.nome}</span>
+            <span>{resp.id === eu ? t('team.map.you') : resp.nome}</span>
           </>
         ) : (
-          <span className="discreto">Administradores</span>
+          <span className="discreto">{t('team.org.admins')}</span>
         )}
       </span>
       <span className="te-canais te-so-largo">
         {canais.length === 0 ? (
-          <span className="discreto">Em nenhum canal</span>
+          <span className="discreto">{t('team.list.noChannel')}</span>
         ) : (
           <>
             {canais.slice(0, 1).map((c) => (
@@ -402,13 +416,14 @@ function LinhaAgente({
         <span className="te-agora-texto">{agora.texto}</span>
       </span>
       <span className="te-acoes">
-        <Menu itens={acoes} rotulo={`Opções de ${a.nome}`} />
+        <Menu itens={acoes} rotulo={t('team.list.options', { name: a.nome })} />
       </span>
     </CartaoComPonteiro>
   )
 }
 
 function BarraLote({ agentes, limpa }: { agentes: Agente[]; limpa: () => void }) {
+  const { t, plural } = useT()
   const painel = useEstado((e) => e.painel)
   const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
   const [novoSetor, setNovoSetor] = useState(false)
@@ -420,36 +435,37 @@ function BarraLote({ agentes, limpa }: { agentes: Agente[]; limpa: () => void })
       rotulo: s.nome,
       icone: 'pilha',
       faz: () =>
-        mudaEmLote(agentes, { setorId: s.id }, (x) => `${x} ${n === 1 ? 'foi' : 'foram'} para ${s.nome}.`),
+        mudaEmLote(agentes, { setorId: s.id }, (names) =>
+          plural('team.list.batch.movedDepartment', n, { names, department: s.nome }),
+        ),
     })),
     {
-      rotulo: 'Sem setor',
+      rotulo: t('team.list.noDepartment'),
       icone: 'x',
       separa: painel.setores.length > 0,
       faz: () =>
-        mudaEmLote(agentes, { setorId: null }, (x) => `${x} ${n === 1 ? 'ficou' : 'ficaram'} sem setor.`),
+        mudaEmLote(agentes, { setorId: null }, (names) =>
+          plural('team.list.batch.noDepartment', n, { names }),
+        ),
     },
     ...(painel.permissoes.includes('equipe.organizar')
-      ? [{ rotulo: 'Novo setor com eles…', icone: 'mais', faz: () => setNovoSetor(true) }]
+      ? [{ rotulo: t('team.list.batch.newDepartment'), icone: 'mais', faz: () => setNovoSetor(true) }]
       : []),
   ]
   const pessoas: ItemMenu[] = [
     ...painel.membros.map((m) => ({
-      rotulo: m.id === eu ? `${m.nome} (você)` : m.nome,
+      rotulo: m.id === eu ? t('team.org.youSuffix', { name: m.nome }) : m.nome,
       icone: 'usuario',
       faz: () =>
-        mudaEmLote(
-          agentes,
-          { responsavelId: m.id },
-          (x) => `${m.id === eu ? 'Você' : m.nome} agora cuida de ${x}.`,
+        mudaEmLote(agentes, { responsavelId: m.id }, (x) =>
+          t('team.org.nowLooksAfter', { who: m.id === eu ? t('team.map.you') : m.nome, n: x }),
         ),
     })),
     {
-      rotulo: 'Os administradores',
+      rotulo: t('team.list.batch.administrators'),
       icone: 'escudo',
       separa: true,
-      faz: () =>
-        mudaEmLote(agentes, { responsavelId: null }, (x) => `Os administradores agora cuidam de ${x}.`),
+      faz: () => mudaEmLote(agentes, { responsavelId: null }, (x) => t('team.org.adminsNow', { n: x })),
     },
   ]
   const cerebros: ItemMenu[] = PROVEDORES.filter((p) => p.id !== 'demo').flatMap((p) =>
@@ -457,42 +473,38 @@ function BarraLote({ agentes, limpa }: { agentes: Agente[]; limpa: () => void })
       rotulo: `${nomeDoModelo(p.id, m)} · ${p.nome}`,
       icone: p.local ? 'computador' : 'ia',
       faz: () =>
-        mudaEmLote(
-          agentes,
-          { provedor: p.id, modelo: m },
-          (x) => `${x} ${n === 1 ? 'pensa' : 'pensam'} com ${nomeDoModelo(p.id, m)}.`,
+        mudaEmLote(agentes, { provedor: p.id, modelo: m }, (names) =>
+          plural('team.list.batch.thinks', n, { names, model: nomeDoModelo(p.id, m) }),
         ),
     })),
   )
   return (
-    <div className="barra-lote" role="toolbar" aria-label="Agentes selecionados">
-      <strong>
-        {n} {n === 1 ? 'agente' : 'agentes'}
-      </strong>
+    <div className="barra-lote" role="toolbar" aria-label={t('team.list.batch.toolbar')}>
+      <strong>{plural('team.count.agents', n)}</strong>
       <Menu
-        rotulo="Mudar IA"
+        rotulo={t('team.list.batch.changeAi')}
         itens={cerebros}
         gatilho={
           <>
-            <Icone nome="ia" tamanho={14} /> Mudar IA
+            <Icone nome="ia" tamanho={14} /> {t('team.list.batch.changeAi')}
           </>
         }
       />
       <Menu
-        rotulo="Mudar setor"
+        rotulo={t('team.list.batch.changeDepartment')}
         itens={setores}
         gatilho={
           <>
-            <Icone nome="pilha" tamanho={14} /> Mudar setor
+            <Icone nome="pilha" tamanho={14} /> {t('team.list.batch.changeDepartment')}
           </>
         }
       />
       <Menu
-        rotulo="Mudar responsável"
+        rotulo={t('team.list.batch.changeOwner')}
         itens={pessoas}
         gatilho={
           <>
-            <Icone nome="usuario" tamanho={14} /> Mudar responsável
+            <Icone nome="usuario" tamanho={14} /> {t('team.list.batch.changeOwner')}
           </>
         }
       />
@@ -500,18 +512,16 @@ function BarraLote({ agentes, limpa }: { agentes: Agente[]; limpa: () => void })
         type="button"
         className="botao botao-fantasma botao-p"
         onClick={() =>
-          mudaEmLote(agentes, { pausado: !todosPausados }, (x) =>
-            todosPausados
-              ? `${x} ${n === 1 ? 'voltou' : 'voltaram'} a trabalhar.`
-              : `${x} ${n === 1 ? 'foi pausado' : 'foram pausados'}.`,
+          mudaEmLote(agentes, { pausado: !todosPausados }, (names) =>
+            plural(todosPausados ? 'team.list.batch.resumed' : 'team.list.batch.paused', n, { names }),
           )
         }
       >
         <Icone nome={todosPausados ? 'play' : 'pausa'} tamanho={14} />{' '}
-        {todosPausados ? 'Voltar a ligar' : 'Pausar'}
+        {todosPausados ? t('team.list.action.resume') : t('team.list.action.pause')}
       </button>
       <button type="button" className="botao botao-fantasma botao-p" onClick={limpa}>
-        <Icone nome="x" tamanho={14} /> Limpar seleção
+        <Icone nome="x" tamanho={14} /> {t('team.list.batch.clear')}
       </button>
       {novoSetor && <NovoSetor agentes={agentes} fecha={() => setNovoSetor(false)} />}
     </div>

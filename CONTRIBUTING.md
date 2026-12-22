@@ -1,57 +1,57 @@
-# Contribuindo
+# Contributing
 
-Obrigado por querer ajudar. Este guia é curto de propósito.
+Thanks for wanting to help. This guide is short on purpose.
 
-Ao participar, você segue o [Código de Conduta](CODE_OF_CONDUCT.md). Falhas de segurança não vão
-em issue pública: veja [SECURITY.md](SECURITY.md).
+By taking part, you follow the [Code of Conduct](CODE_OF_CONDUCT.md). Security flaws do not go
+in a public issue: see [SECURITY.md](SECURITY.md).
 
-## Antes de começar
+## Before you start
 
-1. Abra uma issue antes de um pull request grande. Use o modelo de bug ou de melhoria e descreva
-   como saber que ficou pronto.
-2. Espere alguém do projeto aceitar a issue. Assim ninguém faz trabalho que não entra.
-3. Leia [AGENTS.md](AGENTS.md): estilo, regras do código e um ADR (`docs/adr/`) para cada
-   decisão de arquitetura.
+1. Open an issue before a large pull request. Use the bug or improvement template and describe
+   how to know it is done.
+2. Wait for someone on the project to accept the issue. That way nobody does work that does not land.
+3. Read [AGENTS.md](AGENTS.md): style, code rules and an ADR (`docs/adr/`) for each
+   architecture decision.
 
-## Rodar e testar
+## Run and test
 
-Precisa do [Bun](https://bun.sh). Passo a passo completo em
+You need [Bun](https://bun.sh). Full walkthrough in
 [docs/como-testar.md](docs/como-testar.md).
 
 ```bash
 bun install
-bun run dev          # servidor em :3000 e front em :5173
-bun test             # sem rede e sem banco externo
+bun run dev          # server on :3000 and front end on :5173
+bun test             # no network and no external database
 bun run typecheck
 bun run lint
 ```
 
-Os três últimos precisam passar antes de abrir o pull request.
+The last three must pass before you open the pull request.
 
 ## Pull request
 
-- Branch própria, com nome como `tipo/escopo` (por exemplo `fix/login-sso`).
-- Pequeno e focado em uma issue. Escreva `Fecha #número` na descrição.
-- Commits curtos no formato `tipo(escopo): o que mudou` (feat, fix, chore, docs, test, refactor,
+- Your own branch, named like `type/scope` (for example `fix/login-sso`).
+- Small and focused on one issue. Write `Closes #number` in the description.
+- Short commits in the format `type(scope): what changed` (feat, fix, chore, docs, test, refactor,
   ci).
-- Commit feito com agente de código leva só o co-author do Claude, nunca nome de agente (ver
+- A commit made with a coding agent carries only Claude's co-author, never an agent name (see
   [AGENTS.md](AGENTS.md)).
-- Regra nova leva teste novo, na mesma pasta (`*.test.ts`).
-- Nunca inclua dados de acesso, chaves ou arquivos de ambiente. O CI barra isso.
-- Mudança que toca login, cofre, sessões ou permissões recebe revisão de segurança.
-- Quem mantém o projeto revisa e faz o merge. Não faça merge do próprio pull request.
-- Ao abrir o primeiro pull request, você concorda com o [acordo de contribuição](CLA.md).
+- A new rule comes with a new test, in the same folder (`*.test.ts`).
+- Never include credentials, keys or environment files. CI blocks that.
+- A change that touches login, the vault, sessions or permissions gets a security review.
+- The maintainers review and merge. Do not merge your own pull request.
+- By opening your first pull request, you agree to the [contribution agreement](CLA.md).
 
-## Lançar uma versão
+## Release a version
 
-Quem mantém o projeto lança: PR da versão, merge e só então a tag `v*`. O passo a passo, o que
-o pipeline publica e o que fazer quando algo falha estão em [docs/lancar-versao.md](docs/lancar-versao.md).
+The maintainers release: version PR, merge and only then the `v*` tag. The walkthrough, what
+the pipeline publishes and what to do when something fails are in [docs/lancar-versao.md](docs/lancar-versao.md).
 
-## Texto e design
+## Text and design
 
-Inglês, curto, direto, sem travessão. Cores e fontes só de `packages/tokens`. Veja
+English, short, direct, no em dash. Colors and fonts only from `packages/tokens`. See
 [docs/marca-e-escrita.md](docs/marca-e-escrita.md).
 
-## Licença
+## License
 
-O código é AGPL-3.0 ([LICENSE](LICENSE)). Sua contribuição entra sob a mesma licença.
+The code is AGPL-3.0 ([LICENSE](LICENSE)). Your contribution comes in under the same license.

@@ -1,3 +1,3 @@
-# Instruções para o Claude
+# Instructions for Claude
 
-Siga [AGENTS.md](AGENTS.md).
+Follow [AGENTS.md](AGENTS.md).

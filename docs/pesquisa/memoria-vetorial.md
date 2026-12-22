@@ -1,41 +1,41 @@
-# Memória por busca vetorial (sqlite-vec) — pesquisa da issue #15
+# Memory by vector search (sqlite-vec): research for issue #15
 
-Data: 2026-12-10. Autor: Bruno (backend). Princípio de partida: **local primeiro**, nada de memória saindo da máquina sem a pessoa escolher.
+Date: 2026-12-10. Author: Bruno (backend). Starting principle: **local first**, no memory leaving the machine unless the person chooses.
 
-## Hoje
-- Cada agente tem linhas em `memorias` (texto curto, estado `ativa`). O motor injeta **todas as ativas** no prompt (`motor.ts`, `this.db.memorias(agente.id, 'ativa')`) e existe curadoria que junta e remove repetidas.
-- A busca que já existe é por texto: FTS5 com `bm25` nas notas do cérebro (`buscaCerebro`) e `buscaNaConversa`.
-- Funciona bem com dezenas de memórias. O custo cresce com o número delas (tokens por execução) e a curadoria só adia o problema.
+## Today
+- Each agent has rows in `memorias` (short text, state `ativa`). The engine injects **all the active ones** into the prompt (`motor.ts`, `this.db.memorias(agente.id, 'ativa')`) and there is a curation that merges and removes repeats.
+- The search that already exists is by text: FTS5 with `bm25` on the brain notes (`buscaCerebro`) and `buscaNaConversa`.
+- It works well with dozens of memories. The cost grows with their number (tokens per run) and curation only postpones the problem.
 
-## O que testei (Mac arm64, Bun 1.4.5)
-1. `sqlite-vec@0.1.9` (npm; o binário nativo do Mac pesa ~168 KB) carrega no `bun:sqlite`, cria `vec0` e responde KNN (`where emb match ? and k = 1`). Funcionou.
-2. **Só funciona se o Bun usar um SQLite com extensões**: no SQLite do sistema do macOS `load` falha com "This build of sqlite3 does not support dynamic extension loading". Foi preciso `Database.setCustomSQLite('/opt/homebrew/opt/sqlite/lib/libsqlite3.dylib')`, ou seja, depende do Homebrew na máquina da pessoa. No Linux funciona direto; no Windows não testei.
-3. Varredura bruta em JS (produto escalar em `Float32Array`): 10 mil memórias com 768 dimensões levam ~10 ms e 31 MB. Memória por agente fica muito abaixo disso.
+## What I tested (Mac arm64, Bun 1.4.5)
+1. `sqlite-vec@0.1.9` (npm; the native Mac binary weighs ~168 KB) loads in `bun:sqlite`, creates `vec0` and answers KNN (`where emb match ? and k = 1`). It worked.
+2. **It only works if Bun uses a SQLite with extensions**: in the macOS system SQLite `load` fails with "This build of sqlite3 does not support dynamic extension loading". It took `Database.setCustomSQLite('/opt/homebrew/opt/sqlite/lib/libsqlite3.dylib')`, that is, it depends on Homebrew on the person's machine. On Linux it works directly; on Windows I did not test.
+3. Brute-force scan in JS (dot product on `Float32Array`): 10 thousand memories with 768 dimensions take ~10 ms and 31 MB. Memory per agent stays far below that.
 
-## De onde vêm os vetores (o ponto mais importante)
-| Fonte | Local? | Observação |
+## Where the vectors come from (the most important point)
+| Source | Local? | Note |
 |---|---|---|
-| Ollama (`nomic-embed-text` etc.) | sim | não está instalado por padrão; detectar `localhost:11434` |
-| API da OpenAI (`text-embedding-3-small`) | não | o texto da memória sai da máquina; só se a pessoa ligar |
-| Modelo dentro do processo (transformers.js) | sim | centenas de MB e CPU; pesado para o app |
+| Ollama (`nomic-embed-text` etc.) | yes | not installed by default; detect `localhost:11434` |
+| OpenAI API (`text-embedding-3-small`) | no | the memory text leaves the machine; only if the person turns it on |
+| In-process model (transformers.js) | yes | hundreds of MB and CPU; heavy for the app |
 
-Segredos nunca passam pelo modelo: memórias com cara de segredo (chave, senha) não devem ser embutidas nem enviadas a nenhuma API.
+Secrets never go through the model: memories that look like secrets (key, password) must not be embedded or sent to any API.
 
-## Recomendação
-1. **Não adotar sqlite-vec agora.** A dependência nativa quebra no macOS padrão e complica o empacotamento (o servidor é um `bun build` com a extensão fora do bundle). Para o tamanho real de memória por agente, varredura bruta basta.
-2. **Interface `Indice` no motor** (`indexa(memoriaId, texto)`, `busca(agenteId, consulta, k)`), com duas implementações: a bruta (vetores em BLOB `float32` numa tabela `memorias_vetor`, cosseno em JS) e, se um dia passar de ~50 mil vetores, sqlite-vec atrás da mesma interface com fallback para a bruta quando a extensão não carregar.
-3. **Busca híbrida**: FTS5 (bm25) + vetorial, fusão por RRF. O FTS continua sendo o único caminho quando não há provedor de embeddings (demo, sem Ollama, sem chave), então nada piora.
-4. **Provedor de embeddings opt-in**, no config: padrão desligado; Ollama detectado fica como sugestão; API externa só por escolha explícita, com aviso do que sai da máquina.
-5. **Uso no prompt**: abaixo de ~30 memórias ativas segue injetando tudo; acima disso injeta as top-k mais relevantes para o pedido + as marcadas como fixas, e expõe a ferramenta `lembrar_buscar` para o agente buscar mais.
-6. Memória nova entra no índice em segundo plano (fora do caminho da resposta, como o resumo de conversa); trocar de modelo de embedding reindexa tudo (guardar `modelo` e `dims` por vetor).
+## Recommendation
+1. **Do not adopt sqlite-vec now.** The native dependency breaks on default macOS and complicates packaging (the server is a `bun build` with the extension outside the bundle). For the real memory size per agent, brute-force scan is enough.
+2. **`Indice` interface in the engine** (`indexa(memoriaId, texto)`, `busca(agenteId, consulta, k)`), with two implementations: the brute one (vectors as `float32` BLOB in a `memorias_vetor` table, cosine in JS) and, if it ever passes ~50 thousand vectors, sqlite-vec behind the same interface with a fallback to the brute one when the extension does not load.
+3. **Hybrid search**: FTS5 (bm25) + vector, fused by RRF. FTS remains the only path when there is no embeddings provider (demo, no Ollama, no key), so nothing gets worse.
+4. **Opt-in embeddings provider**, in the config: default off; detected Ollama stays as a suggestion; external API only by explicit choice, with a notice of what leaves the machine.
+5. **Use in the prompt**: below ~30 active memories it keeps injecting everything; above that it injects the top-k most relevant to the request + the ones marked as pinned, and exposes the `lembrar_buscar` tool for the agent to search for more.
+6. A new memory enters the index in the background (off the response path, like the conversation summary); switching the embedding model reindexes everything (store `modelo` and `dims` per vector).
 
-## Passos propostos (issues separadas, depois de a Paula aceitar)
-1. Tabela `memorias_vetor` + migração (`@dev1`) e a interface `Indice` com busca bruta + testes (`@dev4`).
-2. Provedor de embeddings (Ollama/OpenAI-compatível) em `packages/motor/provedores` e opção em `packages/config` (`@dev4`).
-3. Busca híbrida + corte por relevância no prompt + ferramenta de busca (`@dev4`).
-4. Ajuste na tela de memória para mostrar "indexada / sem índice" (`@dev2`, depois do design).
-5. ADR 0026 com a decisão (precisa do aval do Enrick: custo/rumo, porque muda para onde o texto das memórias vai).
+## Proposed steps (separate issues, after Paula accepts)
+1. `memorias_vetor` table + migration (`@dev1`) and the `Indice` interface with brute search + tests (`@dev4`).
+2. Embeddings provider (Ollama/OpenAI-compatible) in `packages/motor/provedores` and an option in `packages/config` (`@dev4`).
+3. Hybrid search + relevance cutoff in the prompt + search tool (`@dev4`).
+4. Adjustment to the memory screen to show "indexed / no index" (`@dev2`, after the design).
+5. ADR 0026 with the decision (needs Enrick's approval: cost/direction, because it changes where the memory text goes).
 
-## Fontes
-- Documentação do sqlite-vec para Bun (alexgarcia.xyz/sqlite-vec/js.html): `Database.setCustomSQLite` no macOS.
-- Testes locais descritos acima.
+## Sources
+- sqlite-vec documentation for Bun (alexgarcia.xyz/sqlite-vec/js.html): `Database.setCustomSQLite` on macOS.
+- Local tests described above.

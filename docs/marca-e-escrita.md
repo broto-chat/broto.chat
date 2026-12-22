@@ -1,82 +1,84 @@
-# Marca, mascote e escrita
+# Brand, mascot and writing
 
-Complementa [produto.md](produto.md) (cores por papel, estrutura das telas, o Broto vivo). Aqui
-ficam a história da marca, as regras do mascote no produto e como o broto.chat escreve.
+Complements [produto.md](produto.md) (colors by role, screen structure, the living Broto). Here
+live the brand's story, the mascot's rules in the product and how broto.chat writes.
 
-## A marca
+## The brand
 
-O broto.chat é a marca; o **Broto** é o mascote: uma flor de vidro de seis pétalas, animada, com
-pequenos giros 3D. A cor padrão é **ouro**. Ele é o avatar de cada agente e mostra o estado sem
-texto. A interface em volta é neutra (grafite), para o Broto e o que precisa de você se destacarem.
+broto.chat is the brand; the **Broto** is the mascot: a six-petal glass flower, animated, with
+small 3D turns. The default color is **gold**. It is each agent's avatar and shows the state without
+text. The interface around it is neutral (graphite), so the Broto and what needs you stand out.
 
-### Como chegamos aqui
+### How we got here
 
-1. O mascote passou por uma pelúcia de feltro, um gato de voxel e um ícone de vidro azul.
-2. Em dezembro de 2026 virou a flor de vidro de seis pétalas. É a forma definitiva. Roupas
-   ficaram de fora; chapéus entraram como modelos 3D que acompanham cada gesto e olhar sem cobrir
-   os olhos. No broto.chat, hoje, o gorro de Natal e o chapéu de bruxa (`CHAPEUS_BROTO`).
-3. O ouro venceu porque o Broto amarelo lembra uma estrelinha. Houve a ideia de renomear com tema
-   de astronomia; o nome Broto ficou.
-4. A marca nasceu de um estudo de identidade para um produto de "funcionário de IA com computador
-   próprio" (ver [pesquisa/concorrentes.md](pesquisa/concorrentes.md)). O nome e o mascote são
-   marcas e ficam fora da licença do código ([NOTICE](../NOTICE)).
+1. The mascot went through a felt plush, a voxel cat and a blue glass icon.
+2. In December 2026 it became the six-petal glass flower. It is the final shape. Clothes
+   were left out; hats came in as 3D models that follow each gesture and gaze without covering
+   the eyes. In broto.chat, today, the Christmas beanie and the witch hat (`CHAPEUS_BROTO`).
+3. Gold won because the yellow Broto looks like a little star. There was an idea to rename it with an astronomy
+   theme; the name Broto stayed.
+4. The brand was born from an identity study for an "AI employee with its own computer" product
+   (see [pesquisa/concorrentes.md](pesquisa/concorrentes.md)). The name and the mascot are
+   trademarks and stay outside the code license ([NOTICE](../NOTICE)).
 
-### Ícone e logo
+### Icon and logo
 
-- **Ícone dos apps** (Mac, Windows, Linux, iOS e Android): o Broto espiando, inclinado, saindo de
-  baixo da placa grafite (ADR 0125). Fontes em `apps/desktop/recursos/` e `apps/mobile/assets/`.
-- **Logo com o nome:** o Broto espiando ao lado de "broto.chat" em Inter peso 500, com "chat" em
-  cinza e o ponto em forma de Broto, em ouro (ADR 0127). Duas versões em
-  [marca/](marca/): `broto-chat-escuro.svg` (para fundo escuro) e `broto-chat-claro.svg` (para
-  fundo claro, com o ouro mais fundo).
-- **Logo sem nome:** o Broto inteiro, de frente, sobre a placa ou solto.
+- **App icon** (Mac, Windows, Linux, iOS and Android): the Broto peeking, tilted, coming out from
+  under the graphite plate (ADR 0125). Sources in `apps/desktop/recursos/` and `apps/mobile/assets/`.
+- **Logo with the name:** the Broto peeking next to "broto.chat" in Inter weight 500, with "chat" in
+  gray and the dot shaped like a Broto, in gold (ADR 0127). Two versions in
+  [marca/](marca/): `broto-chat-escuro.svg` (for a dark background) and `broto-chat-claro.svg` (for a
+  light background, with a deeper gold).
+- **Logo without the name:** the whole Broto, front-facing, on the plate or on its own.
 
-## O mascote no produto
+## The mascot in the product
 
-- **Onde mora o desenho:** [broto-chat-mascot](https://github.com/enrick-dev/broto-chat-mascot),
-  com motor próprio em `src/motor/` (leia o `docs/motor.md` de lá). Aqui ele entra como o Web
-  Component `<broto-pet>`, inclusive nas boas-vindas do app de computador.
-- **Regras do motor:** sem Vue, sem DOM, sem relógio; olho nunca cresce ao girar; sacadas são
-  saltos; piscadas e sacadas com semente fixa (dois Brotos fazem os mesmos gestos).
-- **No broto.chat:** cada agente escolhe cor (`coresDoBroto` em `packages/tokens`) e expressão de
-  repouso. Reações, estados e custo de desenho estão em [produto.md](produto.md#o-broto-vivo).
-- **Ouro é do Broto e do que precisa de você.** Nunca em botão comum, nunca como cor de texto
-  sobre fundo claro.
-- **Código nosso.** As referências de mascote (bloub, Blobatar) inspiraram ideias; o motor e o
-  desenho são nossos. A página animada do repositório do mascote veio do bloub (MIT) e mantém os
-  comentários em francês; os do motor são em português.
+- **Where the drawing lives:** [broto-chat-mascot](https://github.com/enrick-dev/broto-chat-mascot),
+  with its own engine in `src/motor/` (read the `docs/motor.md` there). Here it comes in as the Web
+  Component `<broto-pet>`, including in the desktop app's welcome.
+- **Engine rules:** no Vue, no DOM, no clock; the eye never grows when turning; saccades are
+  jumps; blinks and saccades with a fixed seed (two Brotos make the same gestures).
+- **In broto.chat:** each agent picks a color (`coresDoBroto` in `packages/tokens`) and a resting
+  expression. Reactions, states and drawing cost are in [produto.md](produto.md#the-living-broto).
+- **Gold belongs to the Broto and to what needs you.** Never on a regular button, never as a text color
+  on a light background.
+- **Our own code.** The mascot references (bloub, Blobatar) inspired ideas; the engine and the
+  drawing are ours. The animated page in the mascot repository came from bloub (MIT) and keeps the
+  French comments.
 
 ## Interface
 
-- Cores, fontes, raios e espaços só de `packages/tokens`. Inter na interface, JetBrains Mono em
-  código; espaços em múltiplos de 4.
-- **Componentes próprios em toda tela.** Nada de select, checkbox, rádio, data ou outro controle
-  do navegador com a cara padrão.
-- Um ponto de quebra só, 64rem: abaixo dele, uma coluna, e o trilho vira a barra de baixo.
-- Tema escuro é o padrão; o claro tem de funcionar igual.
+- Colors, fonts, radii and spacing only from `packages/tokens`. Inter in the interface, JetBrains Mono in
+  code; spacing in multiples of 4.
+- **Our own components on every screen.** No select, checkbox, radio, date or other browser
+  control with the default look.
+- One breakpoint only, 64rem: below it, one column, and the rail becomes the bottom bar.
+- Dark theme is the default; the light one has to work the same.
 
-## Como o broto.chat escreve
+## How broto.chat writes
 
-Vale para o texto da interface, os documentos e as respostas dos agentes. Para os agentes, a
-regra está no sistema de toda execução (`COMO_ESCREVER` em `packages/motor/src/motor.ts`).
+It applies to the interface text, the documents and the agents' replies. For the agents, the
+rule is in the system prompt of every run (`COMO_ESCREVER` in `packages/motor/src/motor.ts`).
 
-- Frases curtas e diretas, como uma colega de trabalho. Português do Brasil.
-- **Sem travessão (—).** Ponto ou vírgula no lugar.
-- Sem negrito em toda linha e sem lista para uma coisa só.
-- Quando a pessoa já decidiu, faça. Não repita o plano nem peça a mesma confirmação de novo.
-- No máximo uma pergunta por mensagem, e só do que bloqueia e não tem padrão razoável.
-- Se faltar ferramenta ou permissão, diga qual e o que a pessoa pode fazer. Nunca invente menu,
-  botão ou ajuste que não existe.
-- Não olhe pastas da pessoa fora da do agente sem ela pedir, nem cite projetos vistos de passagem.
+- The language is English. The interface is translated with i18n (English is the source, `pt-BR`
+  and others are catalogs), and agents answer in the language of the person (`pessoa.idioma`).
+- Short, direct sentences, like a coworker.
+- **No em dash (—).** A period or a comma in its place.
+- No bold on every line and no list for a single thing.
+- When the person has already decided, do it. Do not repeat the plan or ask for the same confirmation again.
+- At most one question per message, and only about what blocks and has no reasonable default.
+- If a tool or permission is missing, say which and what the person can do. Never invent a menu,
+  button or setting that does not exist.
+- Do not look at the person's folders outside the agent's own without being asked, nor mention projects seen in passing.
 
-### Nomes de agente
+### Agent names
 
-Agente tem **nome de gente**, curto e sutil: Lia, Tutu, Max. O que ele faz vai em "função", não no
-nome ("Dev SIM 1" é função disfarçada de nome).
+An agent has a **person's name**, short and subtle: Lia, Tutu, Max. What it does goes in "role", not in the
+name ("Dev SIM 1" is a role disguised as a name).
 
-- A lista de sugestões é `NOMES_DE_AGENTE` e `sugereNomes` devolve os que o time ainda não usa
-  (`packages/tipos/src/gestao.ts`). O app mostra as sugestões ao criar um agente.
-- `problemaDoNome` recusa nome com número, com mais de duas palavras, com mais de 14 letras ou que
-  seja uma função (dev, agente, bot e afins). O braço direito recebe a recusa com sugestões.
+- The suggestion list is `NOMES_DE_AGENTE` and `sugereNomes` returns the ones the team does not use yet
+  (`packages/tipos/src/gestao.ts`). The app shows the suggestions when creating an agent.
+- `problemaDoNome` rejects a name with a number, with more than two words, with more than 14 letters or that
+  is a role (dev, agent, bot and the like). The right-hand agent gets the rejection with suggestions.
 
-A regra nasceu de uma conversa real em que o agente principal quis criar "Dev SIM 1" e "Dev SIM 2".
+The rule came from a real conversation in which the main agent wanted to create "Dev SIM 1" and "Dev SIM 2".

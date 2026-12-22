@@ -2,10 +2,10 @@ import XCTest
 
 @testable import NotchPonte
 
-// O notch do braço direito: perguntas, conversa e abas.
+// The right arm's notch: questions, chat and tabs.
 
 private let comPergunta =
-  "{\"v\":1,\"tipo\":\"pedidos\",\"lista\":[{\"id\":\"ms_1\",\"versao\":\"sem-versao\",\"agente\":\"Rafael\",\"texto\":\"Qual modelo?\",\"risco\":\"baixo\",\"tipo\":\"pergunta\",\"opcoes\":[\"A\",\"B\"]},{\"id\":\"pr_1\",\"versao\":\"sem-versao\",\"agente\":\"Duda\",\"texto\":\"Telas novas\",\"risco\":\"baixo\",\"tipo\":\"abrir\"}]}"
+  "{\"v\":1,\"tipo\":\"pedidos\",\"lista\":[{\"id\":\"ms_1\",\"versao\":\"sem-versao\",\"agente\":\"Rafael\",\"texto\":\"Which model?\",\"risco\":\"baixo\",\"tipo\":\"pergunta\",\"opcoes\":[\"A\",\"B\"]},{\"id\":\"pr_1\",\"versao\":\"sem-versao\",\"agente\":\"Duda\",\"texto\":\"New screens\",\"risco\":\"baixo\",\"tipo\":\"abrir\"}]}"
 private let braco = "{\"v\":1,\"tipo\":\"braco\",\"nome\":\"Seiva\",\"cor\":\"ouro\",\"trabalhando\":12}"
 
 private func objeto(_ a: Ajudante) -> [String: Any] {
@@ -17,7 +17,7 @@ final class BracoTests: XCTestCase {
     let a = Ajudante()
     _ = a.recebe(comPergunta)
     XCTAssertEqual(a.acao(.responder("ms_1", opcao: 1)), "{\"v\":1,\"tipo\":\"responder\",\"id\":\"ms_1\",\"opcao\":1}\n")
-    // o segundo clique espera a resposta do app
+    // the second click waits for the app's answer
     XCTAssertNil(a.acao(.responder("ms_1", opcao: 0)))
     _ = a.recebe("{\"v\":1,\"tipo\":\"decisao\",\"id\":\"ms_1\",\"resultado\":\"mudou\"}")
     XCTAssertTrue(a.podeDecidir("ms_1"))
@@ -44,14 +44,14 @@ final class BracoTests: XCTestCase {
     let a = Ajudante()
     XCTAssertNil(a.falar("oi"))
     _ = a.recebe(braco)
-    XCTAssertEqual(a.falar("  Qual a mais urgente? "), "{\"v\":1,\"tipo\":\"falar\",\"n\":1,\"texto\":\"Qual a mais urgente?\"}\n")
+    XCTAssertEqual(a.falar("  Which is most urgent? "), "{\"v\":1,\"tipo\":\"falar\",\"n\":1,\"texto\":\"Which is most urgent?\"}\n")
     XCTAssertEqual(a.aba, .conversa)
     XCTAssertNil(a.falar("e agora?"))
     _ = a.recebe("{\"v\":1,\"tipo\":\"fala\",\"n\":1,\"estado\":\"enviando\"}")
     XCTAssertEqual(a.falando, 1)
-    _ = a.recebe("{\"v\":1,\"tipo\":\"fala\",\"n\":1,\"estado\":\"respondeu\",\"texto\":\"O preço da #422.\"}")
+    _ = a.recebe("{\"v\":1,\"tipo\":\"fala\",\"n\":1,\"estado\":\"respondeu\",\"texto\":\"The price of #422.\"}")
     XCTAssertNil(a.falando)
-    XCTAssertEqual(a.conversa, [Fala(daPessoa: true, texto: "Qual a mais urgente?"), Fala(daPessoa: false, texto: "O preço da #422.")])
+    XCTAssertEqual(a.conversa, [Fala(daPessoa: true, texto: "Which is most urgent?"), Fala(daPessoa: false, texto: "The price of #422.")])
     XCTAssertNotNil(a.falar("Obrigado"))
   }
 
@@ -59,7 +59,7 @@ final class BracoTests: XCTestCase {
     let a = Ajudante()
     _ = a.recebe(braco)
     _ = a.falar("oi")
-    _ = a.recebe("{\"v\":1,\"tipo\":\"fala\",\"n\":1,\"estado\":\"respondeu\",\"texto\":\"Oi!\"}")
+    _ = a.recebe("{\"v\":1,\"tipo\":\"fala\",\"n\":1,\"estado\":\"respondeu\",\"texto\":\"Hi!\"}")
     _ = a.recebe(braco)
     XCTAssertEqual(a.conversa.count, 2)
     _ = a.recebe("{\"v\":1,\"tipo\":\"esquecer\"}")
@@ -81,7 +81,7 @@ final class BracoTests: XCTestCase {
     let a = Ajudante()
     _ = a.recebe(braco)
     _ = a.falar("algo")
-    _ = a.recebe("{\"v\":1,\"tipo\":\"fala\",\"n\":9,\"estado\":\"respondeu\",\"texto\":\"intrusa\"}")
+    _ = a.recebe("{\"v\":1,\"tipo\":\"fala\",\"n\":9,\"estado\":\"respondeu\",\"texto\":\"intruder\"}")
     XCTAssertEqual(a.conversa.count, 1)
     XCTAssertEqual(a.falando, 1)
   }
@@ -93,7 +93,7 @@ final class BracoTests: XCTestCase {
     XCTAssertFalse(a.digitando)
     a.mudaAberto(true)
     a.mudaDigitando(true)
-    // campo com foco mas vazio não segura: o mouse que sai recolhe
+    // field with focus but empty does not hold: the mouse leaving collapses
     XCTAssertFalse(a.prendeAberto)
     a.mudaTemTexto(true)
     XCTAssertTrue(a.prendeAberto)

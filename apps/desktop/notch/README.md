@@ -1,131 +1,140 @@
-# Ajudantes do Mac: o notch e o som
+# Mac helpers: the notch and the sound
 
-O pacote tem dois programas: `broto-notch`, o notch (abaixo), e `broto-som`, o som do sistema
-das reuniões (ADR 0149). O `broto-som` é ligado pelo app só durante uma reunião: capta o áudio do
-Mac por uma tap do CoreAudio, refaz a captura quando a saída, o formato ou o áudio do Mac mudam,
-e manda PCM de 16 kHz pelo stdout. As regras (quando refazer, fone ou não, a ponte) ficam em
-`Sources/SomPonte`, testáveis sem som.
+The package has two programs: `broto-notch`, the notch (below), and `broto-som`, the system sound
+of meetings (ADR 0149). `broto-som` is started by the app only during a meeting: it captures the
+Mac audio through a CoreAudio tap, redoes the capture when the output, the format or the Mac audio
+change, and sends 16 kHz PCM on stdout. The rules (when to redo, headphones or not, the bridge)
+live in `Sources/SomPonte`, testable without sound.
 
-## O notch
+## The notch
 
-O broto no notch do Mac (ADR 0039). Um programa pequeno em Swift que o app liga e desliga; ele
-só desenha o notch. Não fala com o servidor, não guarda sessão nem segredo, não abre rede.
+The broto in the Mac notch (ADR 0039). A small Swift program that the app starts and stops; it
+only draws the notch. It does not talk to the server, keeps no session or secret, opens no network.
 
-O ajuste "Broto no notch" (Ajustes › Este computador) liga e desliga o ajudante: vem ligado só
-em Mac com notch (`broto-notch --tem-notch` responde 1 ou 0), e desligar encerra o processo.
+The "Broto in the notch" setting (Settings › This computer) turns the helper on and off: it is on
+by default only on a Mac with a notch (`broto-notch --tem-notch` answers 1 or 0), and turning it
+off ends the process.
 
-## Movimento
+## Motion
 
-`Sources/NotchPonte/Movimento.swift` decide quanto o Broto se mexe; o painel e o WKWebView só
-aplicam `Ajudante.movimentoAtual` e ouvem `aoMudarMovimento`:
+`Sources/NotchPonte/Movimento.swift` decides how much the Broto moves; the panel and the WKWebView
+only apply `Ajudante.movimentoAtual` and listen to `aoMudarMovimento`:
 
-- economia de energia, ou na bateria com 20% ou menos: parado;
-- movimento reduzido (acessibilidade do Mac): parado;
-- recolhido: 4 quadros por segundo; aviso e aberto: animação cheia.
+- low power mode, or on battery at 20% or less: still;
+- reduced motion (Mac accessibility): still;
+- collapsed: 4 frames per second; notice and open: full animation.
 
-O painel informa a vista com `mudaVista`.
+The panel reports the view with `mudaVista`.
 
-Na página (`web/notch.js` e `web/notch.css`, ADR 0105): a ilha cresce com mola e encolhe direto, o
-conteúdo troca em camadas e os Brotos são atores que deslizam entre as vistas, sem remontar a cada
-cena. Movimento reduzido e economia de energia desligam tudo isso. Energia e movimento reduzido vêm de `Sistema.swift`
-(notificações do sistema e uma conferência a cada 30 s).
+On the page (`web/notch.js` and `web/notch.css`, ADR 0105): the island grows with a spring and
+shrinks directly, the content changes in layers and the Brotos are actors that slide between views,
+without remounting on each scene. Reduced motion and low power mode turn all of this off. Power and
+reduced motion come from `Sistema.swift` (system notifications and a check every 30 s).
 
-Passo 2 de 6: a ponte e o painel no lugar certo, ainda sem o broto (passo 3).
+Step 2 of 6: the bridge and the panel in the right place, still without the broto (step 3).
 
-## Painel
+## Panel
 
-- `NSPanel` sem borda, que não rouba o foco (`.nonactivatingPanel`, nunca chave nem principal),
-  no nível da barra de menu + 3, em todos os espaços, fora do Exposé e do ⌘Tab.
-- Sem `fullScreenAuxiliary`: o painel não entra no espaço de um app em tela cheia. Além disso,
-  some quando uma janela de outro app cobre a tela inteira, barra de menu inclusive
-  (apresentação, jogo), e volta quando ela sai. Lê só camada, dono e quadro das janelas, que não
-  pedem a permissão de gravar a tela.
-- Com notch: mede o notch pelo vão entre `auxiliaryTopLeftArea` e `auxiliaryTopRightArea`, na
-  altura de `safeAreaInsets.top`. A ilha é o notch com uma orelha de 44 pt de cada lado: o braço
-  direito à esquerda e o número do "pede você" à direita, em ouro (ADR 0123). Painel do tamanho
-  máximo do aberto, 660 × 340. O aberto tem 660 de largura e a altura da faixa + 4 + o cartão (200
-  na aba "pede você", 270 na conversa) + 10. O aviso tem 440 de largura e 52 pt abaixo da faixa:
-  a frase fica abaixo do notch, nunca atrás dele. Sem as áreas auxiliares medidas, notch de 184 pt
-  centrado.
-- Sem notch (Mac sem notch, monitor externo): uma pílula centralizada dentro da barra de menu.
-- Tela: a escolhida pela pessoa pelo UUID do monitor (o ajuste vem no passo 5), senão a com
-  notch, senão a da barra de menu. Com o Mac fechado, vai para a da barra de menu.
-- Refeito a cada aviso do sistema (telas, espaço, app ativo, app que fecha, acordar), com uma
-  segunda conferência logo depois, porque a lista de janelas muda um instante após o aviso. Sem
-  relógio fixo: parado, não gasta nada.
-- Fora da ilha o clique atravessa (`ignoresMouseEvents`); só com o ponteiro dentro dela o painel
-  recebe o clique. Sem notch, a área do mouse é só a pílula.
+- Borderless `NSPanel` that does not steal focus (`.nonactivatingPanel`, never key or main), at the
+  menu bar level + 3, in all spaces, out of Exposé and ⌘Tab.
+- No `fullScreenAuxiliary`: the panel does not enter the space of a full-screen app. Also, it
+  disappears when a window of another app covers the whole screen, menu bar included (presentation,
+  game), and comes back when it leaves. It reads only layer, owner and frame of the windows, which
+  do not need the screen recording permission.
+- With a notch: measures the notch by the gap between `auxiliaryTopLeftArea` and
+  `auxiliaryTopRightArea`, at the height of `safeAreaInsets.top`. The island is the notch with a
+  44 pt ear on each side: the right-hand agent on the left and the "needs you" number on the right,
+  in gold (ADR 0123). Panel at the maximum open size, 660 × 340. The open one is 660 wide and the
+  height of the strip + 4 + the card (200 on the "needs you" tab, 270 in the chat) + 10. The notice
+  is 440 wide and 52 pt below the strip: the sentence sits below the notch, never behind it. Without
+  the auxiliary areas measured, a 184 pt notch, centered.
+- Without a notch (Mac without a notch, external monitor): a centered pill inside the menu bar.
+- Screen: the one the person chose by the monitor UUID (the setting comes in step 5), otherwise the
+  one with a notch, otherwise the menu bar one. With the Mac closed, it goes to the menu bar one.
+- Redone on each system notice (screens, space, active app, app that quits, wake), with a second
+  check right after, because the window list changes a moment after the notice. No fixed clock:
+  idle, it costs nothing.
+- Outside the island the click passes through (`ignoresMouseEvents`); only with the pointer inside
+  it does the panel receive the click. Without a notch, the mouse area is just the pill.
 
-As contas ficam em `Sources/NotchTela` (sem AppKit, com testes de cada caso); o painel em
-`Sources/broto-notch/Painel.swift` só lê o `NSScreen` e aplica.
+The calculations live in `Sources/NotchTela` (no AppKit, with tests for each case); the panel in
+`Sources/broto-notch/Painel.swift` only reads the `NSScreen` and applies.
 
-## Ponte
+## Bridge
 
-Processo filho com stdin/stdout, um JSON por linha, com a versão primeiro: `{"v":1,"tipo":...}`.
+Child process with stdin/stdout, one JSON per line, with the version first: `{"v":1,"tipo":...}`.
 
-- App → ajudante: `estado` (o time e o número de "pede você"), `braco` (nome, cor e quantos
-  trabalham), `pedidos` (texto, risco, `tipo`: aprovação, pergunta com `opcoes` ou abrir, e a cor
-  de quem pede), `execucoes` (passo atual), `reacao` (o aviso, sempre na voz do braço direito),
-  `decisao` (o que o servidor fez com um permitir, recusar ou responder: `feita`, `mudou` ou
-  `erro`), `fala` (a conversa rápida, ADR 0049), `esquecer` (o braço direito mudou: a conversa na tela
-  some) e `encerrar`.
-- Ajudante → app: `pronto` (as versões que fala, logo ao abrir), `permitir`, `recusar` e `abrir`
-  com o id do pedido, `responder` com o id e a opção, `falar` com o texto para o braço direito e
-  `erro` quando recusa uma linha.
-- Cada pedido traz a sua `versao` (#533). Permitir e recusar devolvem a versão que está na tela; se
-  ela não é mais a atual, o app não decide e manda a lista de novo. Se o servidor responde 409, o
-  app recarrega os pedidos (#557).
-- Versão desconhecida: o ajudante responde `erro` com `versao_desconhecida` e a versão recebida;
-  o app registra e segue.
-- Risco alto não se aprova no notch: permitir vira abrir o app (nos dois lados). Para o notch,
-  é alto o que o servidor marcou como alto, ação que não volta, tudo do cofre, comando no
-  terminal e pedido sem versão (`apps/desktop/src/principal/notch/notchServidor.ts`). O cartão leva só o título,
-  nunca os argumentos.
+- App → helper: `estado` (the team and the "needs you" number), `braco` (name, color and how many
+  are working), `pedidos` (text, risk, `tipo`: approval, question with `opcoes` or open, and the
+  color of who asks), `execucoes` (current step), `reacao` (the notice, always in the right-hand
+  agent's voice), `decisao` (what the server did with an allow, deny or answer: `feita`, `mudou` or
+  `erro`), `fala` (the quick chat, ADR 0049), `esquecer` (the right-hand agent changed: the chat on
+  screen goes away), `prefs` and `encerrar`.
+- `prefs` carries the Broto preferences and, optionally, `idioma` (`'en' | 'pt-BR' | 'es'`, English
+  when absent). The helper and the page use it to pick the en or pt-BR texts. The `broto-som`
+  helper receives the same optional `idioma` on its `comeca` request line.
+- Helper → app: `pronto` (the versions it speaks, right on opening), `permitir`, `recusar` and
+  `abrir` with the request id, `responder` with the id and the option, `falar` with the text for
+  the right-hand agent and `erro` when it refuses a line.
+- Each request carries its `versao` (#533). Allow and deny return the version on screen; if it is
+  no longer the current one, the app does not decide and sends the list again. If the server
+  answers 409, the app reloads the requests (#557).
+- Unknown version: the helper answers `erro` with `versao_desconhecida` and the version received;
+  the app logs it and carries on.
+- High risk is not approved in the notch: allow becomes open the app (on both sides). For the
+  notch, high is what the server marked as high, an action that does not come back, everything in
+  the vault, a terminal command and a request without a version
+  (`apps/desktop/src/principal/notch/notchServidor.ts`). The card carries only the title, never the
+  arguments.
 
-## Aprovar no notch (passo 4, #504)
+## Approve in the notch (step 4, #504)
 
-- O app chama o servidor como qualquer aprovação, com `onde: 'notch'` e a versão vista: a trilha
-  registra onde a pessoa decidiu.
-- Uma decisão por pedido até a resposta: depois do primeiro clique, permitir e recusar daquele
-  pedido ficam desligados (`podeDecidir`) até chegar `decisao`.
-- `mudou` (409): o cartão diz "O pedido mudou." e a lista nova chega em seguida. `erro` (sessão,
-  permissão, rede): o cartão diz o erro curto e o app abre no pedido. O notch nunca trava.
-- Decidir só por clique no notch ou por tecla com o painel em foco (`Origem`). Tecla digitada em
-  outro app (atalho global, Esc) nunca permite, recusa nem fecha um pedido.
-- Pedido pendente segura o notch aberto (`seguraAberto`). O aviso abre o painel sem tomar o foco
-  (`orderFrontRegardless`, sem `makeKey`): o teclado só vale depois de um clique no notch ou do
-  atalho. O painel (passos 2 e 3) segue essas regras lendo o estado do `Ajudante`.
-- Se o ajudante cair, o app religa até 3 vezes seguidas (1 s, 2 s, 4 s) e desiste em silêncio.
+- The app calls the server like any approval, with `onde: 'notch'` and the version seen: the trail
+  records where the person decided.
+- One decision per request until the answer: after the first click, allow and deny for that request
+  stay off (`podeDecidir`) until `decisao` arrives.
+- `mudou` (409): the card says "The request changed." and the new list arrives right after. `erro`
+  (session, permission, network): the card shows the short error and the app opens on the request.
+  The notch never hangs.
+- Decide only by click in the notch or by key with the panel in focus (`Origem`). A key typed in
+  another app (global shortcut, Esc) never allows, denies or closes a request.
+- A pending request holds the notch open (`seguraAberto`). The notice opens the panel without taking
+  focus (`orderFrontRegardless`, no `makeKey`): the keyboard only counts after a click on the notch
+  or the shortcut. The panel (steps 2 and 3) follows these rules reading the `Ajudante` state.
+- If the helper dies, the app restarts it up to 3 times in a row (1 s, 2 s, 4 s) and gives up
+  silently.
 
-O protocolo está em `packages/tipos/src/notch.ts` e em `Sources/NotchPonte/Protocolo.swift`. Os
-exemplos em `protocolo/v1.json` valem para os dois: mudou o protocolo, mude os exemplos e a
-versão.
+The protocol is in `packages/tipos/src/notch.ts` and in `Sources/NotchPonte/Protocolo.swift`. The
+examples in `protocolo/v1.json` hold for both: if you change the protocol, change the examples and
+the version.
 
-## Comandos (no Mac)
+## Commands (on the Mac)
 
 ```sh
 swift build          # .build/debug/broto-notch
-swift test           # protocolo, estado do ajudante e posição em cada tela
-bun test apps/desktop/src/principal/notch/notch.test.ts   # da raiz: a ponte, e com o binário se ele existir
+swift test           # protocol, helper state and position on each screen
+bun test apps/desktop/src/principal/notch/notch.test.ts   # from the root: the bridge, and with the binary if it exists
 ```
 
-## O Broto no painel (passo 3)
+## The Broto in the panel (step 3)
 
-O painel tem um `WKWebView` que abre só arquivos da pasta `notch-web`, ao lado do binário (no app,
-`Contents/Resources/notch-web`): a página (`web/`), os tokens e o `broto-pet.js` com o chapéu 3D. Sem
-rede: a CSP começa em `default-src 'none'` e a navegação para fora da pasta é cancelada.
+The panel has a `WKWebView` that opens only files from the `notch-web` folder, next to the binary
+(in the app, `Contents/Resources/notch-web`): the page (`web/`), the tokens and `broto-pet.js` with
+the 3D hat. No network: the CSP starts at `default-src 'none'` and navigation outside the folder is
+cancelled.
 
-- **Cena:** `cenaJSON` (em `NotchPonte`) junta o estado do ajudante numa linha de JSON; a página só
-  desenha. Pedido de risco alto vem sem Permitir, só "Abrir no app".
-- **Vistas:** recolhido (o braço direito e o "pede você"), aviso (3 s depois de uma reação) e
-  aberto (mouse sobre o notch), com duas abas: "pede você" (um pedido por vez, a fila à direita e,
-  vazio, o campo para pedir algo) e a conversa. Aberto vence aviso; reação nova adia o fim do
-  aviso. Escrevendo ou esperando resposta, o notch não recolhe sozinho.
-- **Movimento:** parado, poucos quadros ou cheio, como em `Movimento.swift`.
-- **Cliques e teclas:** permitir, recusar, responder e abrir voltam pela ponte, como no passo 4. Com
-  o painel em foco: 1 a 6 nas perguntas, Y e N nas aprovações, Enter para abrir e Esc para fechar.
-- **Teclado:** o painel só vira chave enquanto a pessoa está no campo de texto; ao sair, o foco
-  volta ao app de antes.
+- **Scene:** `cenaJSON` (in `NotchPonte`) gathers the helper state in one line of JSON; the page
+  only draws. A high-risk request comes without Allow, only "Open in the app".
+- **Views:** collapsed (the right-hand agent and the "needs you"), notice (3 s after a reaction) and
+  open (mouse over the notch), with two tabs: "needs you" (one request at a time, the queue on the
+  right and, when empty, the field to ask for something) and the chat. Open beats notice; a new
+  reaction postpones the end of the notice. While typing or waiting for an answer, the notch does
+  not collapse by itself.
+- **Motion:** still, few frames or full, as in `Movimento.swift`.
+- **Clicks and keys:** allow, deny, answer and open go back through the bridge, as in step 4. With
+  the panel in focus: 1 to 6 on questions, Y and N on approvals, Enter to open and Esc to close.
+- **Keyboard:** the panel only becomes key while the person is in the text field; on leaving, focus
+  goes back to the previous app.
 
-Para ver na mão: `bun apps/desktop/scripts/notchWeb.ts /tmp/notch-web` e
-`swift run broto-notch --web /tmp/notch-web`, colando linhas de `protocolo/v1.json` no stdin.
+To see it by hand: `bun apps/desktop/scripts/notchWeb.ts /tmp/notch-web` and
+`swift run broto-notch --web /tmp/notch-web`, pasting lines from `protocolo/v1.json` into stdin.

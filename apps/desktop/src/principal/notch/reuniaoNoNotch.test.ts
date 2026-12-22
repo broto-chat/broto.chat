@@ -45,7 +45,7 @@ function monta() {
 
 const evento = (o: Partial<EventoAgenda> = {}): EventoAgenda => ({
   id: 'daily1',
-  titulo: 'Daily do produto',
+  titulo: 'Product daily',
   inicio: 1_000_000 + 60_000,
   fim: 1_000_000 + 16 * 60_000,
   diaInteiro: false,
@@ -68,20 +68,20 @@ const gravando = {
   falas: [{ eu: true, texto: 'Bom dia' }],
 }
 
-describe('reunião no notch', () => {
-  test('a reunião da agenda vira convite; entrar e gravar abre a chamada e grava pela página', () => {
+describe('meeting in the notch', () => {
+  test('a calendar meeting becomes an invite; joining and recording opens the call and records through the page', () => {
     const m = monta()
     m.r.eventoComecando(evento())
     expect(m.convite()).toMatchObject({
-      convite: { id: 'daily1', motivo: 'agenda', titulo: 'Daily do produto', link: true },
+      convite: { id: 'daily1', motivo: 'agenda', titulo: 'Product daily', link: true },
     })
     m.r.saida({ v: 1, tipo: 'gravar', id: 'daily1', entrar: true })
     expect(m.links).toEqual(['https://meet.google.com/abc-defg-hij'])
-    expect(m.pagina).toEqual([{ tipo: 'gravar', eventoId: 'daily1', titulo: 'Daily do produto' }])
+    expect(m.pagina).toEqual([{ tipo: 'gravar', eventoId: 'daily1', titulo: 'Product daily' }])
     expect(m.convite()).toEqual({ v: 1, tipo: 'convite', convite: null })
   })
 
-  test('o convite some 10 minutos depois do começo, e dispensado não volta', () => {
+  test('the invite disappears 10 minutes after the start, and a dismissed one does not come back', () => {
     const m = monta()
     m.r.eventoComecando(evento())
     m.anda(60_000 + CONVITE_ATE_DEPOIS_MS)
@@ -93,7 +93,7 @@ describe('reunião no notch', () => {
     expect(m.enviadas.length).toBe(antes)
   })
 
-  test('microfone em uso por um tempo vira "parece uma chamada"; parar de usar tira o convite', () => {
+  test('microphone in use for a while becomes "looks like a call"; stopping use removes the invite', () => {
     const m = monta()
     m.r.saida({ v: 1, tipo: 'microfone', emUso: true })
     m.anda(CHAMADA_APOS_MS - 1)
@@ -106,7 +106,7 @@ describe('reunião no notch', () => {
     expect(m.convite()).toEqual({ v: 1, tipo: 'convite', convite: null })
   })
 
-  test('o microfone do próprio broto, gravando ou ditando, não conta como chamada', () => {
+  test('the microphone of Broto itself, recording or dictating, does not count as a call', () => {
     const m = monta()
     m.r.estadoDaPagina({ reuniao: null, microfone: true })
     m.r.saida({ v: 1, tipo: 'microfone', emUso: true })
@@ -118,7 +118,7 @@ describe('reunião no notch', () => {
     expect(m.convite()).toBeUndefined()
   })
 
-  test('dispensar uma chamada silencia por meia hora', () => {
+  test('dismissing a call silences it for half an hour', () => {
     const m = monta()
     m.r.saida({ v: 1, tipo: 'microfone', emUso: true })
     m.anda(CHAMADA_APOS_MS)
@@ -136,27 +136,27 @@ describe('reunião no notch', () => {
     expect(m.convite()).toMatchObject({ convite: { motivo: 'chamada' } })
   })
 
-  test('o estado da página vai ao notch cortado no formato; notas prontas viram aviso', () => {
+  test('the page state goes to the notch trimmed to the format; ready notes become a notice', () => {
     const m = monta()
     m.r.eventoComecando(evento())
     m.r.estadoDaPagina({
       reuniao: {
         ...gravando,
-        titulo: `Planejamento ${'x'.repeat(200)}`,
-        falas: [1, 2, 3, 4].map((n) => ({ eu: false, texto: `fala\n${n}` })),
+        titulo: `Planning ${'x'.repeat(200)}`,
+        falas: [1, 2, 3, 4].map((n) => ({ eu: false, texto: `speech\n${n}` })),
       },
       microfone: true,
     })
-    // começou a gravar: o convite sai
+    // recording started: the invite goes away
     expect(m.enviadas.some((x) => x.tipo === 'convite' && x.convite === null)).toBe(true)
     const r = [...m.enviadas].reverse().find((x) => x.tipo === 'reuniao')
     expect(r?.tipo === 'reuniao' && r.reuniao?.titulo.length).toBe(80)
     expect(r?.tipo === 'reuniao' && r.reuniao?.falas.map((f) => f.texto)).toEqual([
-      'fala 2',
-      'fala 3',
-      'fala 4',
+      'speech 2',
+      'speech 3',
+      'speech 4',
     ])
-    // gravando, convite novo não entra, e gravar de novo não grava
+    // while recording, a new invite does not come in, and recording again does not record
     m.r.eventoComecando(evento({ id: 'outra' }))
     expect(m.convite()).toEqual({ v: 1, tipo: 'convite', convite: null })
     m.r.saida({ v: 1, tipo: 'gravar', id: null, entrar: false })
@@ -177,11 +177,11 @@ describe('reunião no notch', () => {
   })
 })
 
-describe('a chamada pelo app que usa o microfone', () => {
+describe('the call through the app that uses the microphone', () => {
   const zoom = { id: 'us.zoom.xos', nome: 'zoom.us' }
   const ditado = { id: 'com.superwhisper.macos', nome: 'superwhisper' }
 
-  test('convida com o nome do app; ditado não é chamada; o mesmo app só de novo depois de 10 min', () => {
+  test('invites with the app name; dictation is not a call; the same app only again after 10 min', () => {
     const { r, anda, convite } = monta()
     r.saida({ v: 1, tipo: 'microfone', emUso: true, apps: [ditado] })
     anda(CHAMADA_APOS_MS + 1)
@@ -194,7 +194,7 @@ describe('a chamada pelo app que usa o microfone', () => {
       titulo: 'Looks like a call in zoom.us',
       app: 'zoom.us',
     })
-    // a pessoa dispensa; o Zoom solta e pega o microfone de novo logo depois: não pergunta
+    // the person dismisses; Zoom releases and grabs the microphone again right after: no question
     if (c?.tipo === 'convite' && c.convite) r.saida({ v: 1, tipo: 'dispensar', id: c.convite.id })
     r.saida({ v: 1, tipo: 'microfone', emUso: false, apps: [] })
     r.saida({ v: 1, tipo: 'microfone', emUso: true, apps: [zoom] })
@@ -203,7 +203,7 @@ describe('a chamada pelo app que usa o microfone', () => {
     expect(d?.tipo === 'convite' && d.convite).toBeNull()
   })
 
-  test('não perguntar mais por um app guarda a escolha', () => {
+  test('not asking again for an app saves the choice', () => {
     const ignorados: string[] = []
     const t = { agora: 5_000_000 }
     const fila: { em: number; fn: () => void; vivo: boolean }[] = []
@@ -235,10 +235,10 @@ describe('a chamada pelo app que usa o microfone', () => {
     r2.saida({ v: 1, tipo: 'microfone', emUso: true, apps: [zoom] })
     anda2(CHAMADA_APOS_MS + 1)
     const c = [...enviadas].reverse().find((m) => m.tipo === 'convite')
-    if (c?.tipo !== 'convite' || !c.convite) throw new Error('sem convite')
+    if (c?.tipo !== 'convite' || !c.convite) throw new Error('no invite')
     r2.saida({ v: 1, tipo: 'ignorar', id: c.convite.id })
     expect(ignorados).toEqual(['us.zoom.xos'])
-    // nem depois dos 10 min
+    // not even after 10 min
     anda2(SILENCIO_CHAMADA_MS + 1)
     r2.saida({ v: 1, tipo: 'microfone', emUso: false, apps: [] })
     r2.saida({ v: 1, tipo: 'microfone', emUso: true, apps: [zoom] })
@@ -247,17 +247,17 @@ describe('a chamada pelo app que usa o microfone', () => {
     expect(d?.tipo === 'convite' && d.convite).toBeNull()
   })
 
-  test('gravando, o app da chamada solta o microfone: pergunta se acabou e para sozinho em 30 s', () => {
+  test('while recording, the call app releases the microphone: asks if it ended and stops by itself in 30 s', () => {
     const { r, anda, convite, pagina } = monta()
     r.saida({ v: 1, tipo: 'microfone', emUso: true, apps: [zoom] })
     r.estadoDaPagina({ reuniao: gravando, microfone: true })
-    // o Zoom solta e volta em 3 s (troca de fone): nada acontece
+    // Zoom releases and returns in 3 s (headset swap): nothing happens
     r.saida({ v: 1, tipo: 'microfone', emUso: true, apps: [] })
     anda(3000)
     r.saida({ v: 1, tipo: 'microfone', emUso: true, apps: [zoom] })
     anda(FIM_APOS_MS)
     expect(convite()).toBeUndefined()
-    // agora sai de vez
+    // now it leaves for good
     r.saida({ v: 1, tipo: 'microfone', emUso: true, apps: [] })
     anda(FIM_APOS_MS + 1)
     const c = convite()
@@ -266,14 +266,14 @@ describe('a chamada pelo app que usa o microfone', () => {
     expect(pagina).toEqual([{ tipo: 'terminar' }])
   })
 
-  test('"continuar gravando" não pergunta de novo nesta gravação', () => {
+  test('"keep recording" does not ask again in this recording', () => {
     const { r, anda, convite, pagina } = monta()
     r.saida({ v: 1, tipo: 'microfone', emUso: true, apps: [zoom] })
     r.estadoDaPagina({ reuniao: gravando, microfone: true })
     r.saida({ v: 1, tipo: 'microfone', emUso: true, apps: [] })
     anda(FIM_APOS_MS + 1)
     const c = convite()
-    if (c?.tipo !== 'convite' || !c.convite) throw new Error('sem pergunta')
+    if (c?.tipo !== 'convite' || !c.convite) throw new Error('no question')
     r.saida({ v: 1, tipo: 'dispensar', id: c.convite.id })
     anda(PARA_SOZINHO_MS + 1)
     expect(pagina).toEqual([])

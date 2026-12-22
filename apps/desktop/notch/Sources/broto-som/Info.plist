@@ -7,6 +7,6 @@
   <key>CFBundleName</key>
   <string>broto-som</string>
   <key>NSAudioCaptureUsageDescription</key>
-  <string>Para transcrever o que os outros dizem nas suas reuniões.</string>
+  <string>To transcribe what the others say in your meetings.</string>
 </dict>
 </plist>

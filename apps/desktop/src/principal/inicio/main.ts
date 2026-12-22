@@ -887,7 +887,7 @@ function telasValidas(v: unknown): number[] | null {
 }
 
 function mandaTelas() {
-  for (const m of mensagensDasTelas(config(), idsDasTelas())) ponteNotch?.envia(m)
+  for (const m of mensagensDasTelas(config(), idsDasTelas(), localeAtual())) ponteNotch?.envia(m)
 }
 
 let workspaceDaJanela: string | null = null

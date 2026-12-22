@@ -82,7 +82,7 @@ has the installer for each system and, in the notes, the steps:
 
 The app is not yet signed by Apple or Microsoft, so the first launch asks for a
 confirmation; after that it opens straight away and updates itself. Details in
-[apps/desktop](apps/desktop/README.md#instalar).
+[apps/desktop](apps/desktop/README.md#install).
 
 ## Run from the code
 

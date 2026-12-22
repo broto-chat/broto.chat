@@ -14,18 +14,18 @@ import { claudeCode } from '../packages/motor/src/provedores/claudeCode'
 import { openai } from '../packages/motor/src/provedores/openai'
 import { pastaTemporaria } from '../packages/tipos/src/temporaria'
 
-const AJUDA = `Avaliação cega de duas versões de um prompt ou habilidade.
+const AJUDA = `Blind evaluation of two versions of a prompt or skill.
 
 bun scripts/avaliacao.ts --caso <caso.json> --a <versao-a.md> --b <versao-b.md>
-  --candidato anthropic:<modelo> --juiz openai:<modelo> [--rodadas 2] [--saida prova/avaliacao.json]
+  --candidato anthropic:<model> --juiz openai:<model> [--rodadas 2] [--saida prova/avaliacao.json]
 
-Fornecedores: anthropic, openai e claude-code (o login do plano Claude, sem chave).
-Chaves: ANTHROPIC_API_KEY e OPENAI_API_KEY (OPENAI_BASE_URL para outro endereço compatível).
+Providers: anthropic, openai and claude-code (the Claude plan login, no key).
+Keys: ANTHROPIC_API_KEY and OPENAI_API_KEY (OPENAI_BASE_URL for another compatible address).
 
-Só com o plano Claude (juiz do mesmo fornecedor precisa ser de outro modelo):
+With the Claude plan only (a judge from the same provider must be another model):
 bun scripts/avaliacao.ts --caso <caso.json> --a <versao-a.md> --b <versao-b.md>
-  --candidato claude-code:<modelo> --juiz claude-code:<outro-modelo>
-O uso conta no crédito do plano. CLAUDE_BIN aponta o binário se o claude não estiver no PATH.`
+  --candidato claude-code:<model> --juiz claude-code:<other-model>
+Usage counts against the plan credit. CLAUDE_BIN points to the binary if claude is not on PATH.`
 
 export function provedorDe(
   fornecedor: string,
@@ -34,35 +34,35 @@ export function provedorDe(
 ): Provedor {
   if (fornecedor === 'claude-code') {
     const bin = acha(c.CLAUDE_BIN)
-    if (!bin) throw new Error(`não achei o ${c.CLAUDE_BIN}: instale o Claude Code ou aponte CLAUDE_BIN`)
+    if (!bin) throw new Error(`could not find ${c.CLAUDE_BIN}: install Claude Code or set CLAUDE_BIN`)
     return claudeCode(bin)
   }
   if (fornecedor === 'anthropic') {
-    if (!c.ANTHROPIC_API_KEY) throw new Error('falta ANTHROPIC_API_KEY')
+    if (!c.ANTHROPIC_API_KEY) throw new Error('ANTHROPIC_API_KEY is missing')
     return anthropic(c.ANTHROPIC_API_KEY)
   }
   if (fornecedor === 'openai') {
-    if (!c.OPENAI_API_KEY && !c.OPENAI_BASE_URL) throw new Error('falta OPENAI_API_KEY')
+    if (!c.OPENAI_API_KEY && !c.OPENAI_BASE_URL) throw new Error('OPENAI_API_KEY is missing')
     return openai(c.OPENAI_BASE_URL ?? 'https://api.openai.com/v1', c.OPENAI_API_KEY)
   }
-  throw new Error(`fornecedor desconhecido: ${fornecedor} (use anthropic, openai ou claude-code)`)
+  throw new Error(`unknown provider: ${fornecedor} (use anthropic, openai or claude-code)`)
 }
 
 export function separaModelo(valor: string): { fornecedor: string; modelo: string } {
   const i = valor.indexOf(':')
   if (i <= 0 || i === valor.length - 1)
-    throw new Error(`use fornecedor:modelo, como anthropic:<modelo> (veio "${valor}")`)
+    throw new Error(`use provider:model, like anthropic:<model> (got "${valor}")`)
   return { fornecedor: valor.slice(0, i), modelo: valor.slice(i + 1) }
 }
 
 export function resumo(r: ResultadoDaAvaliacao): string {
   return [
-    `Caso ${r.caso}: ${r.rodadas.length} rodadas, candidato ${r.candidato}, juiz ${r.juiz}.`,
-    `${r.versoes.A} (A) venceu ${r.placar.A}, ${r.versoes.B} (B) venceu ${r.placar.B}, ${r.placar.empate} empate(s).`,
-    `Adesão no rastro: A ${r.adesao.A}%, B ${r.adesao.B}%.`,
+    `Case ${r.caso}: ${r.rodadas.length} rounds, candidate ${r.candidato}, judge ${r.juiz}.`,
+    `${r.versoes.A} (A) won ${r.placar.A}, ${r.versoes.B} (B) won ${r.placar.B}, ${r.placar.empate} tie(s).`,
+    `Trace adherence: A ${r.adesao.A}%, B ${r.adesao.B}%.`,
     ...(r.juizDoMesmoFornecedor
       ? [
-          'Aviso: juiz do mesmo fornecedor do candidato (outro modelo). Ele pode gostar mais do estilo da casa: a adesão pesa mais que o placar.',
+          'Warning: judge from the same provider as the candidate (another model). It may favor the house style: adherence weighs more than the score.',
         ]
       : []),
   ].join('\n')
@@ -100,7 +100,7 @@ async function roda(values: {
   }).finally(() => rmSync(pasta, { recursive: true, force: true }))
   mkdirSync(dirname(values.saida), { recursive: true })
   writeFileSync(values.saida, `${JSON.stringify(r, null, 2)}\n`)
-  process.stdout.write(`${resumo(r)}\nResultado em ${values.saida}\n`)
+  process.stdout.write(`${resumo(r)}\nResult in ${values.saida}\n`)
 }
 
 if (import.meta.main) {

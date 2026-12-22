@@ -4,15 +4,15 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { pastaTemporaria } from '../packages/tipos/src/temporaria'
 
-// o script da cópia mora dentro do instalar.sh (o instalador roda por curl | sh); aqui ele é
-// extraído e executado de verdade com um "servidor" de mentira que só cria o arquivo.
+// the copy script lives inside instalar.sh (the installer runs via curl | sh); here it is
+// extracted and actually run with a fake "server" that only creates the file.
 const instalador = readFileSync(new URL('../instalar.sh', import.meta.url), 'utf8')
 const script = instalador.split("<<'COPIA_SH'\n")[1]?.split('\nCOPIA_SH\n')[0] ?? ''
 
 function prepara() {
   const raiz = pastaTemporaria('broto-copia-')
   const bin = join(raiz, 'broto-servidor')
-  writeFileSync(bin, '#!/bin/sh\n[ "$1" = copia ] && echo "banco de $(date +%s%N)" > "$2"\n')
+  writeFileSync(bin, '#!/bin/sh\n[ "$1" = copia ] && echo "database of $(date +%s%N)" > "$2"\n')
   chmodSync(bin, 0o755)
   const sh = join(raiz, 'broto-copia')
   writeFileSync(sh, script)
@@ -25,7 +25,7 @@ const roda = (p: ReturnType<typeof prepara>, extra: Record<string, string> = {})
     env: { PATH: process.env.PATH ?? '', DATA_DIR: p.dados, BROTO_BIN: p.bin, ...extra },
   })
 
-test('o instalador instala o script, o serviço e o timer noturno', () => {
+test('the installer installs the script, the service and the nightly timer', () => {
   expect(script).toContain('"$BIN" copia')
   expect(instalador).toContain('broto-chat-copia.timer')
   expect(instalador).toContain('OnCalendar=*-*-* 03:30:00')
@@ -35,7 +35,7 @@ test('o instalador instala o script, o serviço e o timer noturno', () => {
   ).toBe(0)
 })
 
-test('mantém só as 14 cópias mais novas', () => {
+test('keeps only the 14 newest copies', () => {
   const p = prepara()
   const pasta = join(p.dados, 'copias')
   Bun.spawnSync(['mkdir', '-p', pasta])
@@ -50,7 +50,7 @@ test('mantém só as 14 cópias mais novas', () => {
   expect(readdirSync(pasta).some((n) => n.endsWith('.parcial'))).toBe(false)
 })
 
-test('envio para fora vai cifrado e volta com a senha', () => {
+test('the offsite upload goes encrypted and comes back with the password', () => {
   const p = prepara()
   const fora = join(p.raiz, 'fora')
   const senha = join(p.raiz, 'senha')
@@ -60,7 +60,7 @@ test('envio para fora vai cifrado e volta com a senha', () => {
   const enc = readdirSync(fora)
   expect(enc.length).toBe(1)
   const cifrada = readFileSync(join(fora, enc[0] as string))
-  expect(cifrada.toString('latin1')).not.toContain('banco de')
+  expect(cifrada.toString('latin1')).not.toContain('database of')
   const original = readdirSync(join(p.dados, 'copias')).find((n) => n.endsWith('.db')) as string
   const volta = join(p.raiz, 'volta.db')
   const d = Bun.spawnSync([
@@ -82,7 +82,7 @@ test('envio para fora vai cifrado e volta com a senha', () => {
   expect(readFileSync(volta, 'utf8')).toBe(readFileSync(join(p.dados, 'copias', original), 'utf8'))
 }, 60_000)
 
-test('sem a senha não envia nada para fora (nunca sem cifrar)', () => {
+test('without the password nothing is sent offsite (never unencrypted)', () => {
   const p = prepara()
   const fora = join(p.raiz, 'fora')
   const r = roda(p, { COPIA_FORA_PASTA: fora })
@@ -90,7 +90,7 @@ test('sem a senha não envia nada para fora (nunca sem cifrar)', () => {
   expect(existsSync(fora)).toBe(false)
 })
 
-test('broto-servidor copia sem o banco sai com erro e não cria nada', () => {
+test('broto-servidor copia without the database exits with an error and creates nothing', () => {
   const dados = pastaTemporaria('broto-copia-sem-banco-')
   const destino = join(dados, 'copia.db')
   const main = fileURLToPath(new URL('../apps/server/src/main.ts', import.meta.url))
@@ -102,7 +102,7 @@ test('broto-servidor copia sem o banco sai com erro e não cria nada', () => {
   expect(existsSync(destino)).toBe(false)
 }, 30_000)
 
-test('o serviço da cópia não recebe o ambiente do servidor (BROTO_SECRET)', () => {
+test('the copy service does not receive the server environment (BROTO_SECRET)', () => {
   const unit = instalador.split('broto-chat-copia.service')[1]?.split('\nEOF\n')[0] ?? ''
   expect(unit).toContain('Environment=DATA_DIR=$DADOS')
   expect(unit).not.toContain('EnvironmentFile=$AMBIENTE')
@@ -110,9 +110,9 @@ test('o serviço da cópia não recebe o ambiente do servidor (BROTO_SECRET)', (
   expect(unit).toContain('PrivateTmp=true')
 })
 
-test('se a cópia falha, não sobra arquivo .parcial', () => {
+test('if the copy fails, no .parcial file is left', () => {
   const p = prepara()
-  writeFileSync(p.bin, '#!/bin/sh\necho "pela metade" > "$2"\nexit 1\n')
+  writeFileSync(p.bin, '#!/bin/sh\necho "half done" > "$2"\nexit 1\n')
   const r = roda(p)
   expect(r.exitCode).not.toBe(0)
   expect(readdirSync(join(p.dados, 'copias'))).toEqual([])

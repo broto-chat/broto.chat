@@ -21,8 +21,8 @@ export async function esperaOServidor(o: {
     )
     if (respondeu) return
     if (estado.saiu !== null)
-      throw new Error(`o servidor das provas saiu com ${estado.saiu} antes de responder em ${url}`)
+      throw new Error(`the proofs server exited with ${estado.saiu} before answering at ${url}`)
     await Bun.sleep(o.intervaloMs ?? 200)
   }
-  throw new Error(`o servidor das provas não respondeu em ${url} em ${Math.round(limiteMs / 1000)} s`)
+  throw new Error(`the proofs server did not answer at ${url} within ${Math.round(limiteMs / 1000)} s`)
 }

@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 import { destinoDe, verificar } from './fronteiras'
 import { aceita, licencaDe, recusados } from './licencas'
 
-test('fronteiras: web não importa server nem db, motor não importa web', () => {
+test('boundaries: web does not import server or db, motor does not import web', () => {
   expect(verificar('apps/web/src/a.tsx', "import { x } from '@broto/db'")).toHaveLength(1)
   expect(verificar('apps/web/src/a.tsx', "import x from '../../server/src/rotas'")).toHaveLength(1)
   expect(verificar('packages/motor/src/a.ts', "const w = await import('@broto/web')")).toHaveLength(1)
@@ -10,7 +10,7 @@ test('fronteiras: web não importa server nem db, motor não importa web', () =>
   expect(verificar('packages/tipos/src/a.ts', "import { c } from '@broto/config'")).toHaveLength(1)
 })
 
-test('fronteiras: o permitido, o próprio pacote, package.json e exceções passam', () => {
+test('boundaries: what is allowed, the package itself, package.json and exceptions pass', () => {
   expect(verificar('apps/server/src/a.ts', "import { Banco } from '@broto/db'")).toEqual([])
   expect(verificar('packages/motor/src/a.ts', "import type { T } from '@broto/tipos/agente'")).toEqual([])
   expect(verificar('apps/web/src/a/b.tsx', "import { y } from '../c'")).toEqual([])
@@ -19,11 +19,11 @@ test('fronteiras: o permitido, o próprio pacote, package.json e exceções pass
   expect(
     verificar('apps/web/src/casca/T.tsx', "import { valida } from '../../../../packages/motor/src/cron'"),
   ).toHaveLength(1)
-  expect(verificar('apps/web/src/a.ts', 'const s = \'from "@broto/db" num texto\'')).toHaveLength(0)
+  expect(verificar('apps/web/src/a.ts', 'const s = \'from "@broto/db" in a text\'')).toHaveLength(0)
   expect(destinoDe('apps/web/src/a.ts', 'react')).toBeUndefined()
 })
 
-test('licenças: expressões SPDX', () => {
+test('licenses: SPDX expressions', () => {
   expect(aceita('MIT')).toBe(true)
   expect(aceita('(MIT OR Apache-2.0)')).toBe(true)
   expect(aceita('MIT AND CC-BY-4.0')).toBe(true)
@@ -37,7 +37,7 @@ test('licenças: expressões SPDX', () => {
   expect(aceita('Apache-2.0 WITH LLVM-exception')).toBe(true)
 })
 
-test('licenças: formatos antigos do package.json e pacote sem licença', () => {
+test('licenses: old package.json formats and a package without a license', () => {
   expect(licencaDe({ license: { type: 'MIT' } })).toBe('MIT')
   expect(licencaDe({ licenses: [{ type: 'MIT' }, { type: 'Apache-2.0' }] })).toBe('MIT OR Apache-2.0')
   expect(licencaDe({})).toBe('')

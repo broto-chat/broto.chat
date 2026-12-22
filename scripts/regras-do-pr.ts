@@ -29,12 +29,14 @@ export function confereCommit(c: CommitDoPr): string[] {
   const titulo = c.mensagem.split('\n')[0]?.trim() ?? ''
   const erros: string[] = []
   if (!noFormato(titulo))
-    erros.push(`${curto} "${titulo.slice(0, 80)}": o título do commit precisa ser tipo(escopo): o que mudou`)
+    erros.push(`${curto} "${titulo.slice(0, 80)}": the commit title must be type(scope): what changed`)
   const co = coautores(c.mensagem)
   if (!co.some((x) => /^claude\b/i.test(x)))
-    erros.push(`${curto}: falta Co-Authored-By: Claude ... no fim da mensagem`)
+    erros.push(`${curto}: missing Co-Authored-By: Claude ... at the end of the message`)
   for (const x of co.filter((x) => !/^claude\b/i.test(x)))
-    erros.push(`${curto}: coautor "${(x.split('<')[0] ?? '').trim()}" não vale; o único coautor é o Claude`)
+    erros.push(
+      `${curto}: co-author "${(x.split('<')[0] ?? '').trim()}" is not valid; the only co-author is Claude`,
+    )
   return erros
 }
 
@@ -50,18 +52,17 @@ export function confere(pr: PrParaConferir): { erros: string[]; avisos: string[]
   const avisos: string[] = []
   const robo = ROBOS.test(pr.autor)
   if (!robo && !noFormato(pr.titulo))
-    erros.push(`título do PR "${pr.titulo.slice(0, 80)}": precisa ser tipo(escopo): o que mudou`)
-  if (TRAVESSAO.test(pr.titulo))
-    erros.push('título do PR com travessão: troque por dois-pontos, vírgula ou ponto')
+    erros.push(`PR title "${pr.titulo.slice(0, 80)}": must be type(scope): what changed`)
+  if (TRAVESSAO.test(pr.titulo)) erros.push('PR title with a dash: replace it with a colon, comma or period')
   for (const c of pr.commits) erros.push(...confereCommit(c))
   if (!robo && !/#\d+|issues\/\d+/.test(pr.corpo))
-    avisos.push('o PR não cita nenhuma issue: se ele resolve uma, escreva "Fecha #N" na descrição')
+    avisos.push('the PR does not mention any issue: if it resolves one, write "Closes #N" in the description')
   return { erros, avisos }
 }
 
 function commitsEntre(base: string, cabeca: string): CommitDoPr[] {
   const p = Bun.spawnSync(['git', 'log', '--format=%H%x1f%an%x1f%P%x1f%B%x1e', `${base}..${cabeca}`])
-  if (p.exitCode !== 0) throw new Error(`git log falhou: ${p.stderr.toString().slice(0, 300)}`)
+  if (p.exitCode !== 0) throw new Error(`git log failed: ${p.stderr.toString().slice(0, 300)}`)
   return p.stdout
     .toString()
     .split('\x1e')
@@ -76,7 +77,7 @@ function commitsEntre(base: string, cabeca: string): CommitDoPr[] {
 if (import.meta.main) {
   const caminho = process.env.GITHUB_EVENT_PATH
   if (!caminho) {
-    console.error('rode no CI de um pull_request (falta GITHUB_EVENT_PATH)')
+    console.error('run in the CI of a pull_request (GITHUB_EVENT_PATH missing)')
     process.exit(2)
   }
   const ev = JSON.parse(readFileSync(caminho, 'utf8')) as {
@@ -90,7 +91,7 @@ if (import.meta.main) {
   }
   const pr = ev.pull_request
   if (!pr) {
-    console.log('não é um pull_request: nada a conferir')
+    console.log('not a pull_request: nothing to check')
     process.exit(0)
   }
   const r = confere({
@@ -102,10 +103,8 @@ if (import.meta.main) {
   for (const a of r.avisos) console.log(`::warning::${a}`)
   for (const e of r.erros) console.log(`::error::${e}`)
   if (r.erros.length) {
-    console.log(
-      `\n${r.erros.length} regra(s) do PR quebrada(s). Corrija o título ou reescreva os commits do ramo.`,
-    )
+    console.log(`\n${r.erros.length} PR rule(s) broken. Fix the title or rewrite the branch commits.`)
     process.exit(1)
   }
-  console.log('Regras do PR em dia.')
+  console.log('PR rules up to date.')
 }

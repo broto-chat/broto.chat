@@ -49,7 +49,7 @@ export function Modal({
     }
   })
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: clicar fora fecha; o teclado fecha com Esc
+    // biome-ignore lint/a11y/noStaticElementInteractions: clicking outside closes; the keyboard closes with Esc
     <div
       className={`fundo-modal${saindo ? ' saindo' : ''}`}
       onMouseDown={(e) => e.target === e.currentTarget && sai()}

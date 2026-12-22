@@ -625,7 +625,7 @@ function AnexoNaMensagem({ anexo }: { anexo: Extract<Parte, { tipo: 'anexo' }> }
   if (anexo.mime.startsWith('audio/'))
     return (
       <div className="anexo-audio">
-        {/* biome-ignore lint/a11y/useMediaCaption: mensagem de voz; o texto da mensagem é a transcrição */}
+        {/* biome-ignore lint/a11y/useMediaCaption: voice message; the message text is the transcript */}
         <audio controls preload="metadata" src={url} />
         <span className="discreto pequeno">
           {anexo.voz

@@ -124,7 +124,7 @@ describe('o motor escolhido em Ajustes', () => {
     expect(escolhe({ tipo: 'local', modelo: 'parakeet-tdt-v3' })).toEqual({
       tipo: 'local',
       modelo: 'parakeet-tdt-v3',
-      descricao: 'Parakeet TDT v3, neste servidor',
+      descricao: 'Parakeet TDT v3, on this server',
     })
     expect(escolhe(null, { segredos: { OPENAI_API_KEY: 'k' } })).toMatchObject({
       tipo: 'api',
@@ -328,7 +328,7 @@ describe('ditado e motor escolhido', () => {
     expect((await voz('POST', '/local/parakeet-tdt-v3')).status).toBe(202)
     for (let i = 0; i < 100 && !vozLocal.pronto('parakeet-tdt-v3'); i++) await Bun.sleep(5)
     const s = (await (await voz('GET')).json()) as SituacaoVoz
-    expect(s).toMatchObject({ transcreve: true, usando: 'Parakeet TDT v3, neste servidor', local: true })
+    expect(s).toMatchObject({ transcreve: true, usando: 'Parakeet TDT v3, on this server', local: true })
     expect(s.locais.find((x) => x.id === 'parakeet-tdt-v3')?.situacao).toEqual({ estado: 'pronto' })
     const antes = chamadasVoz
     expect(await (await dita(wav())).json()).toEqual({ texto: 'Teo, revisa o PR da tela de conta' })

@@ -86,7 +86,7 @@ export function escolheMotorDeVoz(o: {
   }
   if (m.tipo === 'local') {
     const nome = MODELOS_VOZ_LOCAIS.find((x) => x.id === m.modelo)?.nome
-    return nome ? { tipo: 'local', modelo: m.modelo, descricao: `${nome}, neste servidor` } : null
+    return nome ? { tipo: 'local', modelo: m.modelo, descricao: `${nome}, on this server` } : null
   }
   if (m.tipo === 'conta') {
     const conta = o.contas.find((c) => c.id === m.contaId)

@@ -225,7 +225,7 @@ export function Escolha<T extends string>({
                   {grupo}
                 </p>
               )}
-              {/* biome-ignore lint/a11y/useFocusableInteractive: o foco fica no botão; a ativa vem por aria-activedescendant */}
+              {/* biome-ignore lint/a11y/useFocusableInteractive: focus stays on the button; the active one comes through aria-activedescendant */}
               <div
                 id={`${id}-${i}`}
                 data-i={i}
@@ -403,7 +403,7 @@ export function DataEscolha({
             <Icone nome="direita" tamanho={15} />
           </button>
         </div>
-        {/* biome-ignore lint/a11y/useSemanticElements: grade de dias com navegação por setas */}
+        {/* biome-ignore lint/a11y/useSemanticElements: day grid with arrow navigation */}
         <div className="calendario-grade" role="grid" onKeyDown={teclas} tabIndex={-1}>
           {semana().map((s, i) => (
             <span key={`${s}${i}`} className="calendario-semana" aria-hidden="true">
@@ -544,7 +544,7 @@ export function Numero({
   useQuandoMuda([valor], () => setTexto(String(valor)))
   const poe = (n: number) => muda(Math.max(min, Math.min(max, n)))
   return (
-    // biome-ignore lint/a11y/useSemanticElements: controle composto (− campo +)
+    // biome-ignore lint/a11y/useSemanticElements: composite control (− field +)
     <span className="numero" role="group" aria-label={rotulo}>
       <button
         type="button"

@@ -245,7 +245,7 @@ export function catalogoDaPessoa(api: Api, nomeDaPessoa: string): CatalogoMcp {
       parametros: obj({}),
       faz: async () => {
         const c = await pega<{ workspaces: { id: string; nome: string }[] }>('GET', '/api/conta')
-        return c.workspaces.map((w) => `- ${w.nome} (${w.id})`).join('\n') || 'Nenhum workspace.'
+        return c.workspaces.map((w) => `- ${w.nome} (${w.id})`).join('\n') || 'No workspaces.'
       },
     },
     {

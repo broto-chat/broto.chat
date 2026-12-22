@@ -228,7 +228,7 @@ function EscolhaCor({
       {coresDoWorkspace.map((c, i) => {
         const marcada = atual === c.hex
         return (
-          // biome-ignore lint/a11y/useSemanticElements: amostra de cor nossa; o rádio nativo não mostra a cor
+          // biome-ignore lint/a11y/useSemanticElements: our own color swatch; the native radio does not show the color
           <button
             key={c.id}
             type="button"

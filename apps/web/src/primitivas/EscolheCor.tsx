@@ -6,7 +6,7 @@ export function EscolheCor({ cor, muda }: { cor: string; muda: (c: string) => vo
   return (
     <div className="escolhe-cor" role="radiogroup" aria-label={traduz('ui.color.label')}>
       {CORES.map((c) => (
-        // biome-ignore lint/a11y/useSemanticElements: bolinhas de cor com teclado de rádio
+        // biome-ignore lint/a11y/useSemanticElements: color dots with radio keyboard
         <button
           key={c}
           type="button"

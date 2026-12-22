@@ -13,7 +13,7 @@ export function Esqueleto({
   alturaMinima?: number
 }) {
   return (
-    // biome-ignore lint/a11y/useSemanticElements: o spec pede role=status com aria-busy numa caixa de linhas
+    // biome-ignore lint/a11y/useSemanticElements: the spec asks for role=status with aria-busy on a box of lines
     <div
       className="esqueleto"
       role="status"

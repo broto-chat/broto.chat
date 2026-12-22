@@ -75,7 +75,7 @@ export function SeletorFundo({ ws, conversaId, cor }: { ws: string; conversaId: 
           <p className="painel-fundo-titulo">{t('chat.background.heading')}</p>
           <div className="amostras-fundo" role="radiogroup" aria-label={t('chat.background.heading')}>
             {FUNDOS.map((f) => (
-              // biome-ignore lint/a11y/useSemanticElements: amostra nossa; o rádio nativo não mostra o fundo
+              // biome-ignore lint/a11y/useSemanticElements: our own swatch; the native radio does not show the background
               <button
                 key={f.id}
                 type="button"

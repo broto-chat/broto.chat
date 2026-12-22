@@ -101,7 +101,7 @@ export const comandoRemover = (pasta: string) =>
   `comum="$(git -C '${pasta}' rev-parse --path-format=absolute --git-common-dir)" && git -C "$comum/.." worktree remove "$PWD/${pasta}" && git -C "$comum/.." worktree prune`
 
 export const comandoGuardarERemover = (pasta: string) =>
-  `git -C '${pasta}' add -A && { git -C '${pasta}' diff --cached --quiet || git -C '${pasta}' -c user.name=broto -c user.email=zeladoria@broto.chat commit -q --no-verify -m 'wip: guardado pela zeladoria'; } && ${comandoRemover(pasta).replace('worktree remove', 'worktree remove --force')}`
+  `git -C '${pasta}' add -A && { git -C '${pasta}' diff --cached --quiet || git -C '${pasta}' -c user.name=broto -c user.email=zeladoria@broto.chat commit -q --no-verify -m 'wip: saved by housekeeping'; } && ${comandoRemover(pasta).replace('worktree remove', 'worktree remove --force')}`
 
 export interface TarefaComProblema {
   tipo: Extract<TipoAchado, 'tarefa_parada' | 'tarefa_esquecida'>

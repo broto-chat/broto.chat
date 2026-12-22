@@ -433,7 +433,7 @@ export function Conversa({
           <section
             className="linha-tempo"
             ref={rolagem}
-            // biome-ignore lint/a11y/noNoninteractiveTabindex: a lista rola pelo teclado e o Esc tira a linha "Novas"
+            // biome-ignore lint/a11y/noNoninteractiveTabindex: the list scrolls by keyboard and Esc removes the "New" line
             tabIndex={0}
             aria-label={t('chat.messagesOf', { nome: nomeConversa })}
             onKeyDown={(e) => {

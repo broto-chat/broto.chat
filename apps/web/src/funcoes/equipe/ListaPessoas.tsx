@@ -282,7 +282,7 @@ export function BarraUso({ gasto, limite }: { gasto: number; limite: number | nu
         </span>
       </span>
       {limite !== null && (
-        // biome-ignore lint/a11y/useSemanticElements: barra própria; o <meter> do navegador não se pinta igual em todos
+        // biome-ignore lint/a11y/useSemanticElements: own bar; the browser <meter> does not paint the same everywhere
         <span
           className="uso-pessoa-trilho"
           role="meter"

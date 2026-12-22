@@ -344,7 +344,7 @@ export function CampoMensagem({
           ))}
         </ul>
       )}
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: soltar arquivos é atalho; o + › Anexar faz o mesmo */}
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: dropping files is a shortcut; + › Attach does the same */}
       <div
         className="campo-pilula"
         onDragOver={(e) => {

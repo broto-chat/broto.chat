@@ -193,7 +193,7 @@ export function Leitura({
         </p>
       )}
 
-      {/* biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: só delega o clique dos links [[...]] */}
+      {/* biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: only delegates the click of [[...]] links */}
       <div className="wiki-corpo" onClick={clique}>
         {nota.corpo.trim() ? (
           <Texto

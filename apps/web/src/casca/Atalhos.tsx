@@ -23,7 +23,7 @@ export function Atalhos({ fecha }: { fecha: () => void }) {
   const { t } = useT()
   useEvento('janela', 'keydown', (e) => e.key === 'Escape' && fecha())
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: clicar fora fecha; o teclado fecha com Esc
+    // biome-ignore lint/a11y/noStaticElementInteractions: clicking outside closes; the keyboard closes with Esc
     <div className="fundo-modal" onMouseDown={(e) => e.target === e.currentTarget && fecha()}>
       <dialog open className="modal modal-estreito" aria-label={t('shell.shortcuts.title')}>
         <header className="modal-topo">

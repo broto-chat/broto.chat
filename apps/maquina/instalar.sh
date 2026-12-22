@@ -1,13 +1,13 @@
 #!/bin/sh
-# Instala e liga uma máquina do broto.chat neste computador ou VPS.
+# Installs and starts a broto.chat machine on this computer or VPS.
 #
 #   curl -fsSL https://seu.broto.chat/api/maquina/instalar.sh | sh -s -- --token <token> [--tela] [--servico]
 #
-#   --tela     instala a área de trabalho e o navegador (Linux com apt)
-#   --dev      instala Node (npm, pnpm, yarn), Python com venv e compiladores (Linux com apt)
-#   --servico  fica ligada sempre, como serviço do systemd (precisa de root)
+#   --tela     installs the desktop and the browser (Linux with apt)
+#   --dev      installs Node (npm, pnpm, yarn), Python with venv and compilers (Linux with apt)
+#   --servico  stays on all the time, as a systemd service (needs root)
 #
-# O servidor troca __SERVIDOR__ pelo próprio endereço ao entregar este arquivo.
+# The server replaces __SERVIDOR__ with its own address when serving this file.
 set -eu
 export HOME="${HOME:-/root}"
 
@@ -23,17 +23,17 @@ while [ $# -gt 0 ]; do
     --tela) TELA=1; shift ;;
     --dev) DEV=1; shift ;;
     --servico) SERVICO=1; shift ;;
-    *) echo "opção desconhecida: $1" >&2; exit 1 ;;
+    *) echo "unknown option: $1" >&2; exit 1 ;;
   esac
 done
-[ -n "$TOKEN" ] || { echo "falta o --token (ele aparece ao adicionar a máquina no broto.chat)" >&2; exit 1; }
+[ -n "$TOKEN" ] || { echo "missing --token (it appears when you add the machine in broto.chat)" >&2; exit 1; }
 
 SUDO=""
 [ "$(id -u)" = 0 ] || SUDO="sudo"
 PASTA="${BROTO_PASTA:-$HOME/.broto-maquina}"
 mkdir -p "$PASTA"
 
-echo "broto.chat: preparando a máquina em $PASTA"
+echo "broto.chat: preparing the machine in $PASTA"
 
 if ! command -v bun >/dev/null 2>&1 && [ ! -x "$HOME/.bun/bin/bun" ]; then
   command -v unzip >/dev/null 2>&1 || { command -v apt-get >/dev/null 2>&1 && $SUDO apt-get install -y -qq unzip; } || true
@@ -43,7 +43,7 @@ BUN="$(command -v bun 2>/dev/null || echo "$HOME/.bun/bin/bun")"
 
 if [ "$TELA" = 1 ]; then
   if command -v apt-get >/dev/null 2>&1; then
-    echo "broto.chat: instalando a tela (área de trabalho com barra, arquivos e terminal) e o navegador"
+    echo "broto.chat: installing the screen (desktop with panel, files and terminal) and the browser"
     $SUDO apt-get update -qq
     $SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
       tigervnc-standalone-server openbox xdotool imagemagick x11-xserver-utils \
@@ -59,13 +59,13 @@ if [ "$TELA" = 1 ]; then
       fi
     fi
   else
-    echo "broto.chat: --tela só instala sozinho em Linux com apt; aqui a máquina fica só com terminal" >&2
+    echo "broto.chat: --tela only installs by itself on Linux with apt; here the machine stays terminal-only" >&2
   fi
 fi
 
 if [ "$DEV" = 1 ]; then
   if command -v apt-get >/dev/null 2>&1; then
-    echo "broto.chat: instalando Node, Python e compiladores"
+    echo "broto.chat: installing Node, Python and compilers"
     $SUDO apt-get update -qq
     $SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
       git build-essential pkg-config python3 python3-pip python3-venv python3-dev \
@@ -87,7 +87,7 @@ if [ "$DEV" = 1 ]; then
     fi
     command -v corepack >/dev/null 2>&1 && $SUDO corepack enable pnpm yarn || true
   else
-    echo "broto.chat: --dev só instala sozinho em Linux com apt" >&2
+    echo "broto.chat: --dev only installs by itself on Linux with apt" >&2
   fi
 fi
 
@@ -98,7 +98,7 @@ if [ "$SERVICO" = 1 ] && command -v systemctl >/dev/null 2>&1 && [ "$(id -u)" = 
   printf 'BROTO_SERVIDOR=%s\nBROTO_TOKEN=%s\nBROTO_RAIZ=%s\n' "$SERVIDOR" "$TOKEN" "$PASTA/dados" > "$PASTA/ambiente"
   cat > /etc/systemd/system/broto-maquina.service <<SERVICO
 [Unit]
-Description=Máquina do broto.chat
+Description=broto.chat machine
 After=network-online.target
 Wants=network-online.target
 
@@ -113,8 +113,8 @@ WantedBy=multi-user.target
 SERVICO
   systemctl daemon-reload
   systemctl enable --now broto-maquina
-  echo "broto.chat: máquina ligada como serviço (systemctl status broto-maquina)"
+  echo "broto.chat: machine running as a service (systemctl status broto-maquina)"
 else
-  echo "broto.chat: ligando (Ctrl+C desliga)"
+  echo "broto.chat: starting (Ctrl+C stops it)"
   BROTO_TOKEN="$TOKEN" exec "$BUN" "$PASTA/maquina.js" --servidor "$SERVIDOR" --raiz "$PASTA/dados"
 fi

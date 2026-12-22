@@ -427,9 +427,9 @@ describe('Zeladoria', () => {
     })
     const r = await x.z.zela(x.w.id)
     expect(r?.guardadas).toEqual([pasta])
-    expect(
-      x.comandos.some((c) => c.includes("commit -q --no-verify -m 'wip: guardado pela zeladoria'")),
-    ).toBe(true)
+    expect(x.comandos.some((c) => c.includes("commit -q --no-verify -m 'wip: saved by housekeeping'"))).toBe(
+      true,
+    )
     expect(x.tab.achado(a.id)?.estado).toBe('resolvido')
   })
 })
@@ -667,7 +667,7 @@ describe('roteiro na pasta de verdade', () => {
       expect((await roda(teo, comandoGuardarERemover('trabalhos/bbbb2222-feat-suja')))?.codigo).toBe(0)
       expect(existsSync(join(pasta, 'trabalhos', 'bbbb2222-feat-suja'))).toBe(false)
       expect(git(espelho, 'show', 'feat/suja:b.txt')).toBe('b')
-      expect(git(espelho, 'log', '-1', '--format=%s', 'feat/suja')).toBe('wip: guardado pela zeladoria')
+      expect(git(espelho, 'log', '-1', '--format=%s', 'feat/suja')).toBe('wip: saved by housekeeping')
 
       const morto = join(pasta, 'compartilhada', 'repos', 'morto')
       mkdirSync(morto, { recursive: true })

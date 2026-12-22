@@ -5,7 +5,7 @@
     "regra": {
       "id": "sem-any",
       "padrao": "as any([^A-Za-z0-9_]|$)|: any([^A-Za-z0-9_]|$)",
-      "mensagem": "Sem any: descreva o tipo, ou use unknown e confira antes de usar.",
+      "mensagem": "No any: describe the type, or use unknown and check it before use.",
       "exemplos": {
         "casa": ["const x = y as any", "function f(a: any) {}"],
         "naoCasa": ["const x = y as unknown", "let x: anything"]
@@ -18,7 +18,7 @@
     "regra": {
       "id": "checagem-desligada",
       "padrao": "@ts-ignore|@ts-expect-error|@ts-nocheck|eslint-disable|biome-ignore|type:[[:space:]]*ignore|#[[:space:]]*noqa|pylint:[[:space:]]*disable|rubocop:disable|nolint",
-      "mensagem": "Desligar o typecheck ou o lint esconde o erro para o próximo agente copiar. Corrija o tipo ou o código.",
+      "mensagem": "Turning off the typecheck or the lint hides the error for the next agent to copy. Fix the type or the code.",
       "exemplos": {
         "casa": [
           "// @ts-ignore",
@@ -41,7 +41,7 @@
     "regra": {
       "id": "timer-zero",
       "padrao": "setTimeout\\([^;]*,[[:space:]]*0[[:space:]]*\\)",
-      "mensagem": "setTimeout com 0 esconde um problema de ordem e se espalha. Resolva a causa: o estado certo, um evento ou a fila de quem espera.",
+      "mensagem": "setTimeout with 0 hides an ordering problem and spreads. Fix the cause: the right state, an event or the waiters' queue.",
       "exemplos": {
         "casa": ["setTimeout(() => foca(), 0)", "setTimeout(fn,0)"],
         "naoCasa": ["setTimeout(() => fecha(), 300)", "setTimeout(fn, 10)"]
@@ -55,7 +55,7 @@
     "regra": {
       "id": "console-solto",
       "padrao": "console\\.log\\(",
-      "mensagem": "console.log no código do produto. Use o log do projeto, com nível, ou tire.",
+      "mensagem": "console.log in product code. Use the project log, with a level, or remove it.",
       "exemplos": {
         "casa": ["console.log('chegou', x)"],
         "naoCasa": ["console.error('falhou')", "log.info('chegou')"]
@@ -68,7 +68,7 @@
     "regra": {
       "id": "todo-sem-dono",
       "padrao": "(TODO|FIXME|XXX)([^A-Za-z]|$)",
-      "mensagem": "TODO no código não tem dono e fica velho. Abra uma issue e tire o comentário, ou resolva agora.",
+      "mensagem": "A TODO in code has no owner and gets stale. Open an issue and remove the comment, or fix it now.",
       "exemplos": {
         "casa": ["// TODO: tirar isso", "# FIXME", "// XXX"],
         "naoCasa": ["const TODOS = []", "todo = 1"]
@@ -81,14 +81,14 @@
     "regra": {
       "id": "sem-comentario",
       "padrao": "^[[:space:]]*(//|/\\*)|[[:space:]]//[[:space:]]|\\{/\\*",
-      "mensagem": "Sem comentário no código: ele envelhece e vira justificativa para remendo. O que o nome não diz vai para um nome melhor; a decisão, para a documentação; o que não pode quebrar, para um teste ou uma regra no broto.json.",
+      "mensagem": "No comments in code: they age and become an excuse for patches. What the name does not say goes into a better name; the decision, into the docs; what must not break, into a test or a rule in broto.json.",
       "exemplos": {
         "casa": [
-          "// comentário de linha",
+          "// line comment",
           "  /** JSDoc */",
-          "/* bloco */",
-          "const x = 1 // no fim",
-          "{/* em JSX */}"
+          "/* block */",
+          "const x = 1 // at the end",
+          "{/* in JSX */}"
         ],
         "naoCasa": ["const url = 'https://exemplo.com'", "const metade = total / 2", "const caminho = 'a//b'"]
       }

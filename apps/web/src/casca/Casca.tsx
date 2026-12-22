@@ -399,7 +399,7 @@ export function Casca({ caminho }: { caminho: string }) {
         </button>
       </nav>
       {maisAberto && (
-        // biome-ignore lint/a11y/noStaticElementInteractions: tocar fora fecha; Esc também
+        // biome-ignore lint/a11y/noStaticElementInteractions: tapping outside closes; Esc too
         <div
           className="fundo-transparente"
           onClick={() => setMaisAberto(false)}
@@ -502,7 +502,7 @@ function MenuConta({
   )
   return (
     <>
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: clicar fora fecha; Esc também */}
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: clicking outside closes; Esc too */}
       <div className="fundo-transparente" onClick={fecha} onKeyDown={(e) => e.key === 'Escape' && fecha()} />
       <div className="menu menu-conta">
         <p className="menu-cabeca">

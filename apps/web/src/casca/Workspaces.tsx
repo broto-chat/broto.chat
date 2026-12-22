@@ -56,7 +56,7 @@ export function SeletorWorkspace({ compacto = false }: { compacto?: boolean }) {
       </button>
       {aberto && (
         <>
-          {/* biome-ignore lint/a11y/noStaticElementInteractions: clicar fora fecha; Esc também */}
+          {/* biome-ignore lint/a11y/noStaticElementInteractions: clicking outside closes; Esc too */}
           <div
             className="fundo-transparente"
             onClick={() => setAberto(false)}

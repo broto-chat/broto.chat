@@ -117,11 +117,11 @@ describe('cartão nativo: servidor', () => {
     const s_ = await sobe()
     const s = s_
     const lin = s_.db.sql
-      .query("SELECT conversa_id FROM participantes WHERE tipo = 'agente' LIMIT 1")
+      .query("SELECT conversation_id FROM participants WHERE type = 'agente' LIMIT 1")
       .get() as {
-      conversa_id: string
+      conversation_id: string
     }
-    const conv = { id: lin.conversa_id }
+    const conv = { id: lin.conversation_id }
     const part = s_.db.participantes(conv.id)
     const agente = { id: part.find((x) => x.tipo === 'agente')?.id as string }
     const pessoaId = part.find((x) => x.tipo === 'pessoa')?.id as string
@@ -172,7 +172,7 @@ describe('cartão nativo: servidor', () => {
     const s = await prepara()
     const r = s.publica(tabela({ acoes }))
     if (!r.ok) throw new Error('esperava cartão')
-    s.db.sql.run('UPDATE cartoes SET expira_em = 1 WHERE id = ?', [r.cartao.id])
+    s.db.sql.run('UPDATE cards SET expires_at = 1 WHERE id = ?', [r.cartao.id])
     const t = await s.pede('POST', `/cartoes/${r.cartao.id}/acao`, {
       acaoId: r.cartao.cartao.acoes[0]?.acaoId,
     })

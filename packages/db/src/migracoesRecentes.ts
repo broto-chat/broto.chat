@@ -1,4 +1,5 @@
 import { MIGRACAO_ANEXOS } from './anexosDaHabilidade'
+import { MIGRACAO_NOMES_EM_INGLES } from './migracaoNomes'
 import { MIGRACAO_PASTAS, MIGRACAO_ZELADORIA } from './zeladoria'
 
 export const MIGRACAO_VEREDITOS = `
@@ -66,4 +67,5 @@ export const MIGRACOES_RECENTES = [
   MIGRACAO_VEREDITOS,
   MIGRACAO_PEDIDOS_VERIFICACAO,
   "ALTER TABLE push_inscricoes ADD COLUMN nome TEXT NOT NULL DEFAULT '';",
+  MIGRACAO_NOMES_EM_INGLES,
 ]

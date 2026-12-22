@@ -5,20 +5,20 @@ import { json, n, novoId, paraCargoTime, paraSetor } from '../linhas'
 
 export class Time extends BaseBanco {
   cargosTime(workspaceId: Id): CargoTime[] {
-    return this.todos('SELECT * FROM cargos_time WHERE workspace_id = ? ORDER BY criado_em', workspaceId).map(
+    return this.todos('SELECT * FROM team_roles WHERE workspace_id = ? ORDER BY created_at', workspaceId).map(
       paraCargoTime,
     )
   }
 
   cargoTime(id: Id): CargoTime | null {
-    const l = this.um('SELECT * FROM cargos_time WHERE id = ?', id)
+    const l = this.um('SELECT * FROM team_roles WHERE id = ?', id)
     return l ? paraCargoTime(l) : null
   }
 
   criaCargoTime(workspaceId: Id, d: Pick<CargoTime, 'nome' | 'cor' | 'descricao' | 'permissoes'>): CargoTime {
     const id = novoId()
     this.roda(
-      'INSERT INTO cargos_time (id, workspace_id, nome, cor, descricao, permissoes, criado_em) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO team_roles (id, workspace_id, name, color, description, permissions, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
       id,
       workspaceId,
       d.nome.trim(),
@@ -34,7 +34,7 @@ export class Time extends BaseBanco {
     const c = this.cargoTime(id)
     if (!c) return null
     this.roda(
-      'UPDATE cargos_time SET nome = ?, cor = ?, descricao = ?, permissoes = ? WHERE id = ?',
+      'UPDATE team_roles SET name = ?, color = ?, description = ?, permissions = ? WHERE id = ?',
       d.nome?.trim() || c.nome,
       d.cor ?? c.cor,
       d.descricao ?? c.descricao,
@@ -52,28 +52,31 @@ export class Time extends BaseBanco {
           m.id,
           m.cargos.filter((x) => x !== id),
         )
-    this.roda('DELETE FROM cargos_time WHERE id = ?', id)
+    this.roda('DELETE FROM team_roles WHERE id = ?', id)
   }
 
   setores(workspaceId: Id): Setor[] {
     return this.todos(
-      'SELECT * FROM setores WHERE workspace_id = ? ORDER BY ordem, criado_em',
+      'SELECT * FROM departments WHERE workspace_id = ? ORDER BY sort_order, created_at',
       workspaceId,
     ).map(paraSetor)
   }
 
   setor(id: Id): Setor | null {
-    const l = this.um('SELECT * FROM setores WHERE id = ?', id)
+    const l = this.um('SELECT * FROM departments WHERE id = ?', id)
     return l ? paraSetor(l) : null
   }
 
   criaSetor(workspaceId: Id, d: Pick<Setor, 'nome' | 'cor'> & Partial<Pick<Setor, 'responsavelId'>>): Setor {
     const id = novoId()
     const ordem = n(
-      this.um('SELECT coalesce(max(ordem), -1) + 1 AS o FROM setores WHERE workspace_id = ?', workspaceId)?.o,
+      this.um(
+        'SELECT coalesce(max(sort_order), -1) + 1 AS o FROM departments WHERE workspace_id = ?',
+        workspaceId,
+      )?.o,
     )
     this.roda(
-      'INSERT INTO setores (id, workspace_id, nome, cor, responsavel_id, ordem, criado_em) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO departments (id, workspace_id, name, color, owner_id, sort_order, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
       id,
       workspaceId,
       d.nome.trim(),
@@ -95,7 +98,7 @@ export class Time extends BaseBanco {
     if (!st) return null
     const v = { ...st, ...d }
     this.roda(
-      'UPDATE setores SET nome = ?, cor = ?, responsavel_id = ?, substituto_id = ?, supervisor_id = ?, ordem = ?, autonomia = ? WHERE id = ?',
+      'UPDATE departments SET name = ?, color = ?, owner_id = ?, substitute_id = ?, supervisor_id = ?, sort_order = ?, autonomy = ? WHERE id = ?',
       v.nome.trim() || st.nome,
       v.cor,
       v.responsavelId,
@@ -109,8 +112,8 @@ export class Time extends BaseBanco {
   }
 
   apagaSetor(id: Id) {
-    this.roda('UPDATE agentes SET setor_id = NULL WHERE setor_id = ?', id)
-    this.roda('DELETE FROM setores WHERE id = ?', id)
+    this.roda('UPDATE agents SET department_id = NULL WHERE department_id = ?', id)
+    this.roda('DELETE FROM departments WHERE id = ?', id)
   }
 
   copia(destino: string) {
@@ -118,14 +121,14 @@ export class Time extends BaseBanco {
   }
 
   estadoServidor<T>(chave: string): { valor: T; em: number } | null {
-    const l = this.um('SELECT valor, atualizado_em FROM servidor_estado WHERE chave = ?', chave)
-    return l ? { valor: json<T>(l.valor, null as T), em: n(l.atualizado_em) } : null
+    const l = this.um('SELECT value, updated_at FROM server_state WHERE key = ?', chave)
+    return l ? { valor: json<T>(l.value, null as T), em: n(l.updated_at) } : null
   }
 
   defineEstadoServidor(chave: string, valor: unknown, em = Date.now()) {
     this.roda(
-      `INSERT INTO servidor_estado (chave, valor, atualizado_em) VALUES (?, ?, ?)
-       ON CONFLICT (chave) DO UPDATE SET valor = excluded.valor, atualizado_em = excluded.atualizado_em`,
+      `INSERT INTO server_state (key, value, updated_at) VALUES (?, ?, ?)
+       ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
       chave,
       JSON.stringify(valor),
       em,

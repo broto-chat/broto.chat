@@ -19,41 +19,47 @@ export class Pessoas extends BaseBanco {
   criaPessoa(email: string, nome: string, senhaHash: string): Pessoa {
     const p = { id: novoId(), email: email.trim().toLowerCase(), nome: nome.trim(), criadoEm: Date.now() }
     this.roda(
-      'INSERT INTO pessoas (id, email, nome, senha_hash, criado_em) VALUES (?, ?, ?, ?, ?)',
+      'INSERT INTO people (id, email, name, password_hash, created_at) VALUES (?, ?, ?, ?, ?)',
       p.id,
       p.email,
       p.nome,
       senhaHash,
       p.criadoEm,
     )
-    return this.paraPessoa({ ...p, criado_em: p.criadoEm, idioma: 'pt-BR' })
+    return this.paraPessoa({
+      id: p.id,
+      email: p.email,
+      name: p.nome,
+      created_at: p.criadoEm,
+      language: 'pt-BR',
+    })
   }
 
   pessoaPorEmail(email: string) {
-    const l = this.um('SELECT * FROM pessoas WHERE email = ?', email.trim().toLowerCase())
+    const l = this.um('SELECT * FROM people WHERE email = ?', email.trim().toLowerCase())
     return l
       ? {
           ...this.paraPessoa(l),
-          senhaHash: s(l.senha_hash),
+          senhaHash: s(l.password_hash),
           totp: ou<string>(l.totp),
-          totpUltimoPasso: ou<number>(l.totp_ultimo_passo),
+          totpUltimoPasso: ou<number>(l.totp_last_step),
         }
       : null
   }
 
   pessoaMaisAntiga(): Pessoa | null {
-    const l = this.um('SELECT * FROM pessoas ORDER BY criado_em ASC, id ASC LIMIT 1')
+    const l = this.um('SELECT * FROM people ORDER BY created_at ASC, id ASC LIMIT 1')
     return l ? this.paraPessoa(l) : null
   }
 
   credenciais(id: Id) {
-    const l = this.um('SELECT * FROM pessoas WHERE id = ?', id)
+    const l = this.um('SELECT * FROM people WHERE id = ?', id)
     return l
       ? {
           ...this.paraPessoa(l),
-          senhaHash: s(l.senha_hash),
+          senhaHash: s(l.password_hash),
           totp: ou<string>(l.totp),
-          totpUltimoPasso: ou<number>(l.totp_ultimo_passo),
+          totpUltimoPasso: ou<number>(l.totp_last_step),
         }
       : null
   }
@@ -65,10 +71,10 @@ export class Pessoas extends BaseBanco {
     const sets: string[] = []
     const vals: unknown[] = []
     const col: Record<string, string> = {
-      nome: 'nome',
-      foto: 'foto',
-      idioma: 'idioma',
-      senhaHash: 'senha_hash',
+      nome: 'name',
+      foto: 'photo',
+      idioma: 'language',
+      senhaHash: 'password_hash',
       totp: 'totp',
     }
     for (const [k, v] of Object.entries(d)) {
@@ -76,14 +82,14 @@ export class Pessoas extends BaseBanco {
       sets.push(`${col[k]} = ?`)
       vals.push(v)
     }
-    if (d.totp !== undefined) sets.push('totp_ultimo_passo = NULL')
-    if (sets.length) this.roda(`UPDATE pessoas SET ${sets.join(', ')} WHERE id = ?`, ...vals, id)
+    if (d.totp !== undefined) sets.push('totp_last_step = NULL')
+    if (sets.length) this.roda(`UPDATE people SET ${sets.join(', ')} WHERE id = ?`, ...vals, id)
     return this.pessoa(id)
   }
 
   gastaPassoTotp(id: Id, passo: number): boolean {
     const r = this.roda(
-      'UPDATE pessoas SET totp_ultimo_passo = ? WHERE id = ? AND (totp_ultimo_passo IS NULL OR totp_ultimo_passo < ?)',
+      'UPDATE people SET totp_last_step = ? WHERE id = ? AND (totp_last_step IS NULL OR totp_last_step < ?)',
       passo,
       id,
       passo,
@@ -92,7 +98,7 @@ export class Pessoas extends BaseBanco {
   }
 
   pessoa(id: Id): Pessoa | null {
-    const l = this.um('SELECT * FROM pessoas WHERE id = ?', id)
+    const l = this.um('SELECT * FROM people WHERE id = ?', id)
     return l ? this.paraPessoa(l) : null
   }
 
@@ -100,16 +106,16 @@ export class Pessoas extends BaseBanco {
     return {
       id: s(l.id),
       email: s(l.email),
-      nome: s(l.nome),
-      foto: ou<string>(l.foto),
-      idioma: (ou<string>(l.idioma) ?? 'pt-BR') as Idioma,
+      nome: s(l.name),
+      foto: ou<string>(l.photo),
+      idioma: (ou<string>(l.language) ?? 'pt-BR') as Idioma,
       doisFatores: Boolean(l.totp),
-      criadoEm: n(l.criado_em),
+      criadoEm: n(l.created_at),
     }
   }
 
   contaPessoas() {
-    return n(this.um('SELECT count(*) AS c FROM pessoas')?.c)
+    return n(this.um('SELECT count(*) AS c FROM people')?.c)
   }
 
   criaSessao(
@@ -121,7 +127,7 @@ export class Pessoas extends BaseBanco {
   ) {
     const agora = Date.now()
     this.roda(
-      'INSERT INTO sessoes (token_hash, pessoa_id, expira_em, criado_em, tipo, nome, usado_em) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO sessions (token_hash, person_id, expires_at, created_at, type, name, used_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
       tokenHash,
       pessoaId,
       agora + duracaoMs,
@@ -135,53 +141,53 @@ export class Pessoas extends BaseBanco {
   pessoaDaSessao(tokenHash: string, tipo: 'navegador' | 'token' = 'navegador'): Pessoa | null {
     const agora = Date.now()
     const l = this.um(
-      `SELECT p.*, s.usado_em AS s_usado FROM sessoes s JOIN pessoas p ON p.id = s.pessoa_id
-        WHERE s.token_hash = ? AND s.tipo = ? AND s.expira_em > ?`,
+      `SELECT p.*, s.used_at AS s_usado FROM sessions s JOIN people p ON p.id = s.person_id
+        WHERE s.token_hash = ? AND s.type = ? AND s.expires_at > ?`,
       tokenHash,
       tipo,
       agora,
     )
     if (!l) return null
     if (n(l.s_usado) < agora - 60_000)
-      this.roda('UPDATE sessoes SET usado_em = ? WHERE token_hash = ?', agora, tokenHash)
+      this.roda('UPDATE sessions SET used_at = ? WHERE token_hash = ?', agora, tokenHash)
     return this.paraPessoa(l)
   }
 
   apagaSessao(tokenHash: string) {
-    this.roda('DELETE FROM sessoes WHERE token_hash = ?', tokenHash)
+    this.roda('DELETE FROM sessions WHERE token_hash = ?', tokenHash)
   }
 
   sessoesDe(pessoaId: Id, atualHash: string | null): Sessao[] {
     return this.todos(
-      'SELECT * FROM sessoes WHERE pessoa_id = ? AND expira_em > ? ORDER BY coalesce(usado_em, criado_em) DESC',
+      'SELECT * FROM sessions WHERE person_id = ? AND expires_at > ? ORDER BY coalesce(used_at, created_at) DESC',
       pessoaId,
       Date.now(),
     ).map((l) => ({
       id: s(l.token_hash).slice(0, 16),
-      tipo: (s(l.tipo) || 'navegador') as Sessao['tipo'],
-      nome: s(l.nome),
-      criadoEm: n(l.criado_em),
-      usadoEm: l.usado_em === null || l.usado_em === undefined ? null : n(l.usado_em),
-      expiraEm: s(l.tipo) === 'token' ? null : n(l.expira_em),
+      tipo: (s(l.type) || 'navegador') as Sessao['tipo'],
+      nome: s(l.name),
+      criadoEm: n(l.created_at),
+      usadoEm: l.used_at === null || l.used_at === undefined ? null : n(l.used_at),
+      expiraEm: s(l.type) === 'token' ? null : n(l.expires_at),
       atual: s(l.token_hash) === atualHash,
     }))
   }
 
   fechaSessaoPorId(pessoaId: Id, id: string) {
     const r = this.sql
-      .query('DELETE FROM sessoes WHERE pessoa_id = ? AND substr(token_hash, 1, 16) = ?')
+      .query('DELETE FROM sessions WHERE person_id = ? AND substr(token_hash, 1, 16) = ?')
       .run(pessoaId, id)
     return r.changes > 0
   }
 
   apagaTokens(pessoaId: Id): number {
-    return this.roda("DELETE FROM sessoes WHERE pessoa_id = ? AND tipo = 'token'", pessoaId).changes
+    return this.roda("DELETE FROM sessions WHERE person_id = ? AND type = 'token'", pessoaId).changes
   }
 
   contaTokens(pessoaId: Id): number {
     return n(
       this.um(
-        "SELECT count(*) AS c FROM sessoes WHERE pessoa_id = ? AND tipo = 'token' AND expira_em > ?",
+        "SELECT count(*) AS c FROM sessions WHERE person_id = ? AND type = 'token' AND expires_at > ?",
         pessoaId,
         Date.now(),
       )?.c,
@@ -190,7 +196,7 @@ export class Pessoas extends BaseBanco {
 
   fechaOutrasSessoes(pessoaId: Id, manterHash: string | null) {
     this.roda(
-      "DELETE FROM sessoes WHERE pessoa_id = ? AND tipo = 'navegador' AND token_hash != ?",
+      "DELETE FROM sessions WHERE person_id = ? AND type = 'navegador' AND token_hash != ?",
       pessoaId,
       manterHash ?? '',
     )
@@ -206,7 +212,7 @@ export class Pessoas extends BaseBanco {
       aceitoEm: null,
     }
     this.roda(
-      'INSERT INTO convites VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO invites VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
       c.id,
       c.workspaceId,
       c.email,
@@ -224,23 +230,23 @@ export class Pessoas extends BaseBanco {
       id: s(l.id),
       workspaceId: s(l.workspace_id),
       email: s(l.email),
-      cargo: s(l.cargo) as Cargo,
+      cargo: s(l.role) as Cargo,
       token: s(l.token),
-      criadoPor: ou(l.criado_por),
-      criadoEm: n(l.criado_em),
-      aceitoEm: l.aceito_em === null || l.aceito_em === undefined ? null : n(l.aceito_em),
+      criadoPor: ou(l.created_by),
+      criadoEm: n(l.created_at),
+      aceitoEm: l.accepted_at === null || l.accepted_at === undefined ? null : n(l.accepted_at),
     }
   }
 
   convites(workspaceId: Id): Convite[] {
     return this.todos(
-      'SELECT * FROM convites WHERE workspace_id = ? AND aceito_em IS NULL ORDER BY criado_em DESC',
+      'SELECT * FROM invites WHERE workspace_id = ? AND accepted_at IS NULL ORDER BY created_at DESC',
       workspaceId,
     ).map((l) => this.paraConvite(l))
   }
 
   convitePorToken(token: string): Convite | null {
-    const l = this.um('SELECT * FROM convites WHERE token = ? AND aceito_em IS NULL', token)
+    const l = this.um('SELECT * FROM invites WHERE token = ? AND accepted_at IS NULL', token)
     return l ? this.paraConvite(l) : null
   }
 
@@ -248,21 +254,21 @@ export class Pessoas extends BaseBanco {
     const c = this.convitePorToken(token)
     if (!c) return null
     this.adicionaMembro(c.workspaceId, pessoaId, c.cargo)
-    this.roda('UPDATE convites SET aceito_em = ? WHERE id = ?', Date.now(), c.id)
+    this.roda('UPDATE invites SET accepted_at = ? WHERE id = ?', Date.now(), c.id)
     return c
   }
 
   apagaConvite(workspaceId: Id, id: Id) {
-    this.roda('DELETE FROM convites WHERE workspace_id = ? AND id = ?', workspaceId, id)
+    this.roda('DELETE FROM invites WHERE workspace_id = ? AND id = ?', workspaceId, id)
   }
 
   preferencias(workspaceId: Id, pessoaId: Id): Preferencias {
     const l = this.um(
-      'SELECT dados FROM preferencias WHERE workspace_id = ? AND pessoa_id = ?',
+      'SELECT data FROM preferences WHERE workspace_id = ? AND person_id = ?',
       workspaceId,
       pessoaId,
     )
-    const d = json<Partial<Preferencias>>(l?.dados, {})
+    const d = json<Partial<Preferencias>>(l?.data, {})
     return {
       notificacoes: {
         ...PREFERENCIAS_PADRAO.notificacoes,
@@ -275,8 +281,8 @@ export class Pessoas extends BaseBanco {
 
   definePreferencias(workspaceId: Id, pessoaId: Id, p: Preferencias) {
     this.roda(
-      `INSERT INTO preferencias VALUES (?, ?, ?)
-        ON CONFLICT (workspace_id, pessoa_id) DO UPDATE SET dados = excluded.dados`,
+      `INSERT INTO preferences VALUES (?, ?, ?)
+        ON CONFLICT (workspace_id, person_id) DO UPDATE SET data = excluded.data`,
       workspaceId,
       pessoaId,
       JSON.stringify(p),
@@ -307,7 +313,7 @@ export class Pessoas extends BaseBanco {
         w.criadoEm,
       )
       this.roda(
-        'INSERT INTO membros (workspace_id, pessoa_id, cargo, criado_em) VALUES (?, ?, ?, ?)',
+        'INSERT INTO members (workspace_id, person_id, role, created_at) VALUES (?, ?, ?, ?)',
         w.id,
         donoId,
         'dono',

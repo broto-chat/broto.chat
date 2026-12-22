@@ -37,9 +37,9 @@ type Linha = { chave: string; valor: string }
 function leValoresCifrados(db: Banco) {
   const q = (sql: string) => db.sql.query(sql).all() as Array<Record<string, string>>
   return {
-    cofre: q('SELECT id AS a, valor AS v FROM cofre ORDER BY id'),
-    segredos: q('SELECT workspace_id AS a, nome AS b, valor AS v FROM segredos ORDER BY workspace_id, nome'),
-    pessoas: q("SELECT id AS a, totp AS v FROM pessoas WHERE totp IS NOT NULL AND totp != '' ORDER BY id"),
+    cofre: q('SELECT id AS a, value AS v FROM vault ORDER BY id'),
+    segredos: q('SELECT workspace_id AS a, name AS b, value AS v FROM secrets ORDER BY workspace_id, name'),
+    pessoas: q("SELECT id AS a, totp AS v FROM people WHERE totp IS NOT NULL AND totp != '' ORDER BY id"),
   }
 }
 
@@ -165,10 +165,10 @@ export async function trocaSegredo(o: {
       }
     }
     try {
-      for (const [id, v] of cCofre) db.sql.query('UPDATE cofre SET valor = ? WHERE id = ?').run(v, id)
+      for (const [id, v] of cCofre) db.sql.query('UPDATE vault SET value = ? WHERE id = ?').run(v, id)
       for (const [ws, nome, v] of cSeg)
-        db.sql.query('UPDATE segredos SET valor = ? WHERE workspace_id = ? AND nome = ?').run(v, ws, nome)
-      for (const [id, v] of cPes) db.sql.query('UPDATE pessoas SET totp = ? WHERE id = ?').run(v, id)
+        db.sql.query('UPDATE secrets SET value = ? WHERE workspace_id = ? AND name = ?').run(v, ws, nome)
+      for (const [id, v] of cPes) db.sql.query('UPDATE people SET totp = ? WHERE id = ?').run(v, id)
       const depois = leValoresCifrados(db)
       await confere(depois.cofre, cofre)
       await confere(depois.segredos, segredos)

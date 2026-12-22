@@ -3,8 +3,16 @@ import { expect, test } from 'bun:test'
 import { copyFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { pastaTemporaria } from '@broto/tipos/temporaria'
+import mapa from '../nomes-em-ingles.json'
 import { Banco } from './index'
+import { MIGRACAO_NOMES_EM_INGLES } from './migracaoNomes'
 import { MIGRACOES } from './migracoes'
+
+const INDICE_NOMES = MIGRACOES.indexOf(MIGRACAO_NOMES_EM_INGLES)
+const tabelaNova = (t: string) => (mapa.tables as Record<string, string>)[t] as string
+const colunaNova = (t: string, c: string) =>
+  ((mapa.columnsByTable as Record<string, Record<string, string>>)[t]?.[c] ??
+    (mapa.columns as Record<string, string>)[c]) as string
 
 // Made-up sample data (never real data). It goes into the database at schema version 1 and
 // must survive every later migration.
@@ -27,11 +35,10 @@ const semeia = (sql: Database) => {
   `)
 }
 
-const retrato = (sql: Database) =>
-  Object.fromEntries(TABELAS.map((t) => [t, sql.query(`SELECT * FROM ${t} ORDER BY 1, 2`).all()])) as Record<
-    string,
-    Record<string, unknown>[]
-  >
+const retrato = (sql: Database, emIngles = false) =>
+  Object.fromEntries(
+    TABELAS.map((t) => [t, sql.query(`SELECT * FROM ${emIngles ? tabelaNova(t) : t} ORDER BY 1, 2`).all()]),
+  ) as Record<string, Record<string, unknown>[]>
 
 // Every column that existed in version 1 keeps its value after upgrading.
 const confere = (antes: ReturnType<typeof retrato>, depois: ReturnType<typeof retrato>) => {
@@ -42,7 +49,7 @@ const confere = (antes: ReturnType<typeof retrato>, depois: ReturnType<typeof re
         // The rename migration changes only the main agent's name; nothing else changes.
         if (t === 'agentes' && col === 'nome') continue
         if (t === 'conversas' && col === 'nome' && linha.tipo === 'dm') continue
-        expect(depois[t]?.[i]?.[col]).toBe(valor)
+        expect(depois[t]?.[i]?.[colunaNova(t, col)]).toBe(valor)
       }
     })
   }
@@ -67,11 +74,12 @@ test('goes from version 1 to the latest without losing data, one migration at a 
     sql.exec(MIGRACOES[i] as string)
     // counts match at every step, to find which migration broke
     for (const t of TABELAS) {
-      const n = (sql.query(`SELECT COUNT(*) AS n FROM ${t}`).get() as { n: number }).n
+      const nome = i >= INDICE_NOMES ? tabelaNova(t) : t
+      const n = (sql.query(`SELECT COUNT(*) AS n FROM ${nome}`).get() as { n: number }).n
       expect(n, `table ${t} after migration ${i + 1}`).toBe(antes[t]?.length as number)
     }
   }
-  confere(antes, retrato(sql))
+  confere(antes, retrato(sql, true))
   expect(sql.query('PRAGMA foreign_key_check').all()).toEqual([])
   expect((sql.query('PRAGMA integrity_check').get() as { integrity_check: string }).integrity_check).toBe(
     'ok',
@@ -89,7 +97,7 @@ test('Banco opens an old file, migrates to the latest version and the data is st
     const b = new Banco(caminho)
     const versao = (b.sql.query('PRAGMA user_version').get() as { user_version: number }).user_version
     expect(versao).toBe(MIGRACOES.length)
-    confere(antes, retrato(b.sql))
+    confere(antes, retrato(b.sql, true))
     expect(b.pessoaPorEmail('ANA@exemplo.com')?.nome).toBe('Ana')
     expect(b.workspacesDe('p2')).toHaveLength(2)
     b.fecha()
@@ -99,7 +107,7 @@ test('Banco opens an old file, migrates to the latest version and the data is st
     expect((de_novo.sql.query('PRAGMA user_version').get() as { user_version: number }).user_version).toBe(
       MIGRACOES.length,
     )
-    confere(antes, retrato(de_novo.sql))
+    confere(antes, retrato(de_novo.sql, true))
     de_novo.fecha()
   } finally {
     rmSync(dir, { recursive: true, force: true })
@@ -119,7 +127,7 @@ test('rollback: the copy made before migrating restores the database as it was, 
     velho.close()
 
     const b = new Banco(caminho)
-    b.sql.exec("UPDATE mensagens SET texto = 'editada depois de subir' WHERE id = 'm1'")
+    b.sql.exec("UPDATE messages SET text = 'editada depois de subir' WHERE id = 'm1'")
     b.fecha()
 
     // restore the copy over the migrated database
@@ -131,7 +139,7 @@ test('rollback: the copy made before migrating restores the database as it was, 
 
     // and the restored copy upgrades again normally
     const outra = new Banco(caminho)
-    confere(antes, retrato(outra.sql))
+    confere(antes, retrato(outra.sql, true))
     outra.fecha()
   } finally {
     rmSync(dir, { recursive: true, force: true })
@@ -201,7 +209,7 @@ test('the Broto follows the mascot: broto_prefs, free color and hat color go awa
   const sql = new Database(':memory:')
   sql.exec('PRAGMA foreign_keys = ON')
   semeia0(sql)
-  for (let i = CHAPEUS; i < MIGRACOES.length; i++) sql.exec(MIGRACOES[i] as string)
+  for (let i = CHAPEUS; i < INDICE_NOMES; i++) sql.exec(MIGRACOES[i] as string)
   const tabela = sql
     .query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'broto_prefs'")
     .get()

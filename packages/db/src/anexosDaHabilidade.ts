@@ -16,9 +16,9 @@ export class TabelaAnexos {
   lista(habilidadeId: Id): AnexoDaHabilidade[] {
     return (
       this.banco.sql
-        .query('SELECT caminho, conteudo FROM habilidade_anexos WHERE habilidade_id = ? ORDER BY caminho')
-        .all(habilidadeId) as { caminho: string; conteudo: string }[]
-    ).map((l) => ({ caminho: String(l.caminho), conteudo: String(l.conteudo) }))
+        .query('SELECT path, content FROM skill_attachments WHERE skill_id = ? ORDER BY path')
+        .all(habilidadeId) as { path: string; content: string }[]
+    ).map((l) => ({ caminho: String(l.path), conteudo: String(l.content) }))
   }
 
   quantos(habilidadeIds: Id[]): Map<Id, number> {
@@ -26,18 +26,18 @@ export class TabelaAnexos {
     if (!habilidadeIds.length) return contagem
     const linhas = this.banco.sql
       .query(
-        `SELECT habilidade_id, COUNT(*) AS n FROM habilidade_anexos WHERE habilidade_id IN (${habilidadeIds.map(() => '?').join(', ')}) GROUP BY habilidade_id`,
+        `SELECT skill_id, COUNT(*) AS n FROM skill_attachments WHERE skill_id IN (${habilidadeIds.map(() => '?').join(', ')}) GROUP BY skill_id`,
       )
-      .all(...habilidadeIds) as { habilidade_id: string; n: number }[]
-    for (const l of linhas) contagem.set(String(l.habilidade_id), Number(l.n))
+      .all(...habilidadeIds) as { skill_id: string; n: number }[]
+    for (const l of linhas) contagem.set(String(l.skill_id), Number(l.n))
     return contagem
   }
 
   troca(habilidadeId: Id, anexos: AnexoDaHabilidade[]) {
     this.banco.sql.transaction(() => {
-      this.banco.sql.query('DELETE FROM habilidade_anexos WHERE habilidade_id = ?').run(habilidadeId)
+      this.banco.sql.query('DELETE FROM skill_attachments WHERE skill_id = ?').run(habilidadeId)
       const insere = this.banco.sql.query(
-        'INSERT INTO habilidade_anexos (habilidade_id, caminho, conteudo) VALUES (?, ?, ?)',
+        'INSERT INTO skill_attachments (skill_id, path, content) VALUES (?, ?, ?)',
       )
       for (const a of anexos) insere.run(habilidadeId, a.caminho, a.conteudo)
     })()

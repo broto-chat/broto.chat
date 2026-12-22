@@ -144,7 +144,7 @@ describe('iniciador no rastro (#317)', () => {
 
   test('eventos antigos ficam "não registrado", nunca "pessoa"', () => {
     banco.sql.exec(
-      `INSERT INTO eventos (id, workspace_id, tipo, ator_tipo, ator_id, resumo, dados, criado_em)
+      `INSERT INTO events (id, workspace_id, type, actor_type, actor_id, summary, data, created_at)
        VALUES ('velho', '${ws}', 'antigo', 'pessoa', 'p', 'antigo', '{}', 1)`,
     )
     const velho = banco.eventos(ws, 1000).find((e) => e.id === 'velho')

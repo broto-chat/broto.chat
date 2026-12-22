@@ -140,7 +140,7 @@ export class Conversas extends BaseBanco {
     const c = this.criaConversa(
       workspaceId,
       'direta',
-      'Conversa rápida',
+      'Quick chat',
       [
         { tipo: 'pessoa', id: pessoaId },
         { tipo: 'agente', id: agente.id },

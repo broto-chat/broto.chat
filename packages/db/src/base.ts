@@ -56,7 +56,7 @@ export class BaseBanco {
   }
 
   static copiaDe(origem: string, destino: string) {
-    if (!existsSync(origem)) throw new Error(`banco não encontrado: ${origem}`)
+    if (!existsSync(origem)) throw new Error(`database not found: ${origem}`)
     const sql = new Database(origem, { readonly: true })
     try {
       sql.run(`VACUUM INTO '${destino.replaceAll("'", "''")}'`)

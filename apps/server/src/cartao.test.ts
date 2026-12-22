@@ -180,7 +180,7 @@ describe('cartão nativo: servidor', () => {
     const ruim = s.publica({ tipo: 'iframe', titulo: 'Conteudo do cartao ruim' })
     expect(ruim.ok).toBe(false)
     expect(ruim.mensagem.partes).toEqual([])
-    expect(ruim.mensagem.texto).toContain('só em texto')
+    expect(ruim.mensagem.texto).toContain('text only')
     const recusados = s.db.eventos(s.ws, 200).filter((e) => e.tipo === 'cartao.recusado')
     expect(recusados).toHaveLength(1)
     expect(JSON.stringify(recusados)).not.toContain('Conteudo do cartao ruim')

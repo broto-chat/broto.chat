@@ -5,10 +5,10 @@ import { join } from 'node:path'
 import { pastaTemporaria } from '@broto/tipos/temporaria'
 import { Banco } from './index'
 
-// a cópia noturna da VPS roda um binário que pode ser mais novo que o servidor ligado (#456):
-// ela não pode migrar nem criar o banco de origem.
+// the VPS nightly copy runs a binary that may be newer than the running server (#456):
+// it must not migrate or create the source database.
 
-test('copiaDe não migra nem muda a origem com versão antiga', () => {
+test('copiaDe does not migrate or change an old-version source', () => {
   const pasta = pastaTemporaria('broto-copiade-')
   const origem = join(pasta, 'broto.db')
   const velho = new Database(origem, { create: true })
@@ -29,15 +29,15 @@ test('copiaDe não migra nem muda a origem com versão antiga', () => {
   c.close()
 })
 
-test('copiaDe falha sem a origem e não cria banco vazio', () => {
+test('copiaDe fails without the source and does not create an empty database', () => {
   const pasta = pastaTemporaria('broto-copiade-')
   const origem = join(pasta, 'broto.db')
-  expect(() => Banco.copiaDe(origem, join(pasta, 'copia.db'))).toThrow('banco não encontrado')
+  expect(() => Banco.copiaDe(origem, join(pasta, 'copia.db'))).toThrow('database not found')
   expect(existsSync(origem)).toBe(false)
   expect(existsSync(join(pasta, 'copia.db'))).toBe(false)
 })
 
-test('a cópia da noite fica registrada no estado do servidor, sem migrar o banco', () => {
+test('the night copy is recorded in the server state, without migrating the database', () => {
   const pasta = pastaTemporaria('broto-copiade-')
   const arquivo = join(pasta, 'broto.db')
   const b = new Banco(arquivo)
@@ -47,7 +47,7 @@ test('a cópia da noite fica registrada no estado do servidor, sem migrar o banc
   const depois = new Banco(arquivo)
   expect(depois.estadoServidor('copia')?.valor).toEqual({ em: 123, destino: '/copias/a.db' })
   expect((depois as unknown as { sql: Database }).sql.query('PRAGMA user_version').get()).toEqual(versao)
-  // banco antigo, sem a tabela: nada muda
+  // old database, without the table: nothing changes
   const velho = join(pasta, 'velho.db')
   const v = new Database(velho, { create: true })
   v.exec('PRAGMA user_version = 1;')

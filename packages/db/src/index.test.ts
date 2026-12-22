@@ -10,13 +10,13 @@ const prepara = () => {
   return { b, p, w }
 }
 
-test('ids ordenam pelo tempo', async () => {
+test('ids sort by time', async () => {
   const a = novoId()
   await Bun.sleep(2)
   expect(novoId() > a).toBe(true)
 })
 
-test('pessoa, workspace e cargo', () => {
+test('person, workspace and role', () => {
   const { b, p, w } = prepara()
   expect(b.pessoaPorEmail('ana@ex.com')?.id).toBe(p.id)
   expect(b.cargo(w.id, p.id)).toBe('dono')
@@ -24,7 +24,7 @@ test('pessoa, workspace e cargo', () => {
   expect(b.workspace(w.id)?.ajustes.autonomia.modo).toBe('arriscado')
 })
 
-test('sessão expira', () => {
+test('session expires', () => {
   const { b, p } = prepara()
   b.criaSessao('t1', p.id, 1000)
   b.criaSessao('t2', p.id, -1)
@@ -32,8 +32,8 @@ test('sessão expira', () => {
   expect(b.pessoaDaSessao('t2')).toBeNull()
 })
 
-describe('conversas', () => {
-  test('não lidas contam só mensagens dos outros', () => {
+describe('conversations', () => {
+  test('unread counts only messages from others', () => {
     const { b, p, w } = prepara()
     const a = b.criaAgente(w.id, {
       nome: 'Seiva',
@@ -61,7 +61,7 @@ describe('conversas', () => {
     expect(b.diretaComAgente(w.id, p.id, a.id)?.id).toBe(c.id)
   })
 
-  test('threads ficam fora do topo', () => {
+  test('threads stay out of the top level', () => {
     const { b, p, w } = prepara()
     const c = b.criaConversa(w.id, 'canal', 'geral', [{ tipo: 'pessoa', id: p.id }])
     const m = b.criaMensagem({ conversaId: c.id, autorTipo: 'pessoa', autorId: p.id, texto: 'pergunta' })
@@ -79,7 +79,7 @@ describe('conversas', () => {
   })
 })
 
-test('fila: um agente roda uma execução por vez', () => {
+test('queue: an agent runs one execution at a time', () => {
   const { b, w } = prepara()
   const a = b.criaAgente(w.id, {
     nome: 'Teo',
@@ -98,7 +98,7 @@ test('fila: um agente roda uma execução por vez', () => {
   expect(b.execucao(e1.id)?.estado).toBe('na_fila')
 })
 
-test('aprovação só se decide uma vez', () => {
+test('an approval is decided only once', () => {
   const { b, p, w } = prepara()
   const a = b.criaAgente(w.id, {
     nome: 'Rui',
@@ -127,13 +127,13 @@ test('aprovação só se decide uma vez', () => {
   expect(b.decide(ap.id, 'recusada', p.id)).toBeNull()
 })
 
-test('tarefas numeram por workspace', () => {
+test('tasks are numbered per workspace', () => {
   const { b, w } = prepara()
   expect(b.criaTarefa({ workspaceId: w.id, titulo: 'a' }).numero).toBe(1)
   expect(b.criaTarefa({ workspaceId: w.id, titulo: 'b' }).numero).toBe(2)
 })
 
-test('agente guarda a expressão do Broto', () => {
+test('agent keeps the Broto expression', () => {
   const db = new Banco()
   const p = db.criaPessoa('e@x.y', 'Eva', 'x')
   const w = db.criaWorkspace('Time', p.id)
@@ -144,7 +144,7 @@ test('agente guarda a expressão do Broto', () => {
   expect(db.atualizaAgente(lu.id, { expressao: 'timide' })?.expressao).toBe('timide')
 })
 
-test('wiki: cria, busca, atualiza e ordena fixadas primeiro', () => {
+test('wiki: creates, searches, updates and sorts pinned first', () => {
   const db = new Banco()
   const p = db.criaPessoa('w@x.y', 'Wil', 'x')
   const w = db.criaWorkspace('Time', p.id)
@@ -172,7 +172,7 @@ test('wiki: cria, busca, atualiza e ordena fixadas primeiro', () => {
   expect(lista[0]?.editorTipo).toBe('agente')
 })
 
-test('migração 25 renomeia a principal Lia para Seiva e deixa as outras', () => {
+test('migration 25 renames the main Lia to Seiva and leaves the others', () => {
   const { b, w } = prepara()
   const mk = (nome: string) =>
     b.criaAgente(w.id, { nome, funcao: '', cor: 'ouro', instrucoes: '', provedor: 'demo', modelo: 'demo' })
@@ -185,8 +185,8 @@ test('migração 25 renomeia a principal Lia para Seiva e deixa as outras', () =
   expect(b.agente(outra.id)?.nome).toBe('Lia 2')
 })
 
-describe('permissão do arquivo do banco (#137)', () => {
-  test('banco em disco fica só do dono (0600)', async () => {
+describe('database file permission (#137)', () => {
+  test('database on disk is owner-only (0600)', async () => {
     const { statSync, rmSync } = await import('node:fs')
     const { join } = await import('node:path')
     const dir = pastaTemporaria('broto-perm-')
@@ -200,8 +200,8 @@ describe('permissão do arquivo do banco (#137)', () => {
   })
 })
 
-describe('caixa de entrada (ADR 0086)', () => {
-  test('pergunta com opções sai quando alguém escolhe ou uma pessoa responde depois', async () => {
+describe('inbox (ADR 0086)', () => {
+  test('a question with options leaves when someone chooses or a person answers later', async () => {
     const { b, p, w } = prepara()
     const c = b.criaConversa(w.id, 'canal', 'tarefas', [{ tipo: 'pessoa', id: p.id }])
     const opcoes = { tipo: 'escolhas' as const, pergunta: 'Qual?', opcoes: ['A', 'B'] }
@@ -223,12 +223,12 @@ describe('caixa de entrada (ADR 0086)', () => {
       texto: 'q2',
       partes: [opcoes],
     })
-    // a pessoa escreveu no topo depois da q1: ela sai; a q2 está numa thread sem resposta
+    // the person wrote at the top level after q1: it leaves; q2 is in a thread with no reply
     expect(b.mensagensComEscolhaAberta(w.id, 0).map((m) => m.id)).toEqual([q2.id])
     expect(q1.id).toBeTruthy()
   })
 
-  test('respostas nas threads em que a pessoa escreveu, sem as dela', async () => {
+  test('replies in threads the person wrote in, without their own', async () => {
     const { b, p, w } = prepara()
     const c = b.criaConversa(w.id, 'canal', 'geral', [{ tipo: 'pessoa', id: p.id }])
     const raiz = b.criaMensagem({ conversaId: c.id, autorTipo: 'agente', autorId: 'a1', texto: 'raiz' })
@@ -246,8 +246,8 @@ describe('caixa de entrada (ADR 0086)', () => {
   })
 })
 
-describe('fila com prioridade', () => {
-  test('o que a pessoa pediu passa na frente da tarefa, que passa na frente da rotina', () => {
+describe('priority queue', () => {
+  test('what the person asked goes ahead of the task, which goes ahead of the routine', () => {
     const db = new Banco()
     const p = db.criaPessoa('fila@b.c', 'Ana', 'x')
     const w = db.criaWorkspace('Time', p.id)
@@ -281,7 +281,7 @@ describe('fila com prioridade', () => {
   })
 })
 
-describe('segredo do endereço do webhook (#1089)', () => {
+describe('webhook address secret (#1089)', () => {
   const rotina = (db: Banco, token: string) => {
     const p = db.criaPessoa('hook@b.c', 'Ana', 'x')
     const w = db.criaWorkspace('Time', p.id)
@@ -305,7 +305,7 @@ describe('segredo do endereço do webhook (#1089)', () => {
     })
   }
 
-  test('o banco guarda só o hash e o segredo volta uma vez', () => {
+  test('the database keeps only the hash and the secret comes back once', () => {
     const db = new Banco()
     const r = rotina(db, 'segredo-um')
     expect(r.token).toBe('segredo-um')
@@ -319,7 +319,7 @@ describe('segredo do endereço do webhook (#1089)', () => {
     expect(linha.token_hash).toBe(hashDoGatilho('segredo-um'))
   })
 
-  test('token antigo em texto vira hash na abertura e a URL segue valendo', async () => {
+  test('an old plain-text token becomes a hash on open and the URL keeps working', async () => {
     const { rmSync } = await import('node:fs')
     const { join } = await import('node:path')
     const dir = pastaTemporaria('broto-hook-')
@@ -342,7 +342,7 @@ describe('segredo do endereço do webhook (#1089)', () => {
     }
   })
 
-  test('gerar nova URL invalida a antiga', () => {
+  test('generating a new URL invalidates the old one', () => {
     const db = new Banco()
     const r = rotina(db, 'velho')
     const nova = db.trocaTokenDaRotina(r.id, 'novo')
@@ -352,7 +352,7 @@ describe('segredo do endereço do webhook (#1089)', () => {
   })
 })
 
-test('usos das conexões: registro, resumo da semana e 90 dias', () => {
+test('connection uses: log, week summary and 90 days', () => {
   const { b, w } = prepara()
   const c = b.criaConexao({
     workspaceId: w.id,
@@ -385,10 +385,10 @@ test('usos das conexões: registro, resumo da semana e 90 dias', () => {
     [true, null],
   ])
   expect(b.resumoDeUsos(w.id, agora - 7 * 86_400_000)[c.id]).toEqual({ ultimo: agora, usos: 2, falhas: 1 })
-  // passou de 90 dias: sai na próxima anotação
+  // past 90 days: it goes away on the next entry
   b.anotaUsoDeConexao({ ...base, ok: true, erro: null, em: agora + 91 * 86_400_000 })
   expect(b.usosDaConexao(c.id)).toHaveLength(1)
-  // a conexão apagada leva o registro junto
+  // the deleted connection takes its log with it
   b.apagaConexao(c.id)
   expect(b.usosDaConexao(c.id)).toHaveLength(0)
 })

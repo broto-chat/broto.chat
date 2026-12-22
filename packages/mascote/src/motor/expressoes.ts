@@ -1,11 +1,11 @@
 /**
- * As 16 expressoes de repos do Broto. Cada uma e so uma forma de olhos, um
- * desvio de olhar e, as vezes, um jeito de corpo: o motor faz o resto (piscar,
- * respirar, sacadas, seguir o ponteiro).
+ * The 16 resting expressions of the Broto. Each one is just an eye shape, a
+ * gaze offset and, sometimes, a body manner: the engine does the rest (blinking,
+ * breathing, saccades, following the pointer).
  *
- * O rosto so tem dois olhos, entao a emocao mora em quatro controles: altura da
- * palpebra, angulo da palpebra (bravo puxa o canto de dentro para baixo, triste o
- * de fora), a curva de baixo (o olho feliz vira um arco) e o tamanho.
+ * The face has only two eyes, so emotion lives in four controls: eyelid height,
+ * eyelid angle (angry pulls the inner corner down, sad the
+ * outer one), the bottom curve (the happy eye becomes an arc) and size.
  */
 import { lerp } from './base'
 import type { PoseCorpo } from './forma'
@@ -32,13 +32,13 @@ export type ExpressionId =
 export interface Expressao {
   id: ExpressionId
   olhos: ParDeOlhos
-  /** desvio fixo do olhar, em radianos */
+  /** fixed gaze offset, in radians */
   olhar: { guinada: number; arfagem: number }
-  /** ajustes de corpo somados a respiracao (rotacao em graus, o resto em fracao) */
+  /** body adjustments added to breathing (rotation in degrees, the rest as a fraction) */
   corpo: Partial<Pick<PoseCorpo, 'y' | 'sx' | 'sy' | 'rot'>>
-  /** tremor do corpo, em fracao de R (assustado) */
+  /** body tremor, as a fraction of R (scared) */
   treme: number
-  /** pulinho continuo, em fracao de R (animado) */
+  /** continuous hop, as a fraction of R (excited) */
   saltita: number
 }
 

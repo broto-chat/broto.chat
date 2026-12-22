@@ -37,7 +37,7 @@ const pede = async (
   return { status: r.status, dados: await r.json().catch(() => null) }
 }
 
-describe('Conversa rápida do notch (#783, ADR 0049)', () => {
+describe('Notch quick chat (#783, ADR 0049)', () => {
   test('o servidor acha ou cria uma só, marcada, e a mensagem do notch vai ao rastro sem o texto', async () => {
     const r = await pede('POST', '/api/conta/cadastro', {
       nome: 'Ana',
@@ -50,7 +50,7 @@ describe('Conversa rápida do notch (#783, ADR 0049)', () => {
     const a = await pede('POST', `/api/w/${ws}/conversa-rapida`)
     expect(a.status).toBe(201)
     expect(a.dados.rapida).toBe(true)
-    expect(a.dados.nome).toBe('Conversa rápida')
+    expect(a.dados.nome).toBe('Quick chat')
     const b = await pede('POST', `/api/w/${ws}/conversa-rapida`)
     expect(b.status).toBe(200)
     expect(b.dados.id).toBe(a.dados.id)

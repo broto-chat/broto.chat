@@ -100,3 +100,4 @@ The position in the list is the migration number (the value of `PRAGMA user_vers
 | 77 | `knowledge`: states of memories, pages, skills, watchers (and their type), cards and scheduled messages (`ativa`, `sugerida`, `arquivada`, `proposta`, `disparou`, `vencida`, `cancelada`, `aberto`, `resolvido`, `expirado`, `agendada`, `enviada` to the English words), with the new defaults | ADR 0203 |
 | 78 | `meetings`: meeting state, meeting model (also `models_by_series.model`) and audio state, with the new default and the partial index of pending audio | ADR 0203 |
 | 79 | `housekeeping`: housekeeping state, type and decision, the roles of `pr_authorship` and the state of `pr_verification_requests`, with the new default and the partial index of open findings | ADR 0203 |
+| 80 | `events`: the initiator of an event (`pessoa`, `rotina`, `passagem`, `meta`, `memoria`, `sistema`, `nao_registrado` to English), with the new default and the rebuilt index | ADR 0203 |

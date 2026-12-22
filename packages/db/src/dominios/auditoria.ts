@@ -11,8 +11,8 @@ export class Auditoria extends BaseBanco {
     iniciador: IniciadorEvento
     iniciadorId: Id | null
   } {
-    if (d.atorTipo === 'pessoa') return { iniciador: 'pessoa', iniciadorId: d.atorId }
-    if (d.tipo.startsWith('memoria.')) return { iniciador: 'memoria', iniciadorId: d.atorId }
+    if (d.atorTipo === 'pessoa') return { iniciador: 'person', iniciadorId: d.atorId }
+    if (d.tipo.startsWith('memoria.')) return { iniciador: 'memory', iniciadorId: d.atorId }
     const ws = d.workspaceId
     const xDado = typeof d.dados.execucaoId === 'string' ? this.execucao(d.dados.execucaoId) : null
     const x = xDado && xDado.workspaceId === ws ? xDado : null
@@ -26,17 +26,17 @@ export class Auditoria extends BaseBanco {
     }
     if (x) {
       const dl = delegacaoDoWs(x.delegacaoId)
-      if (dl) return { iniciador: 'passagem', iniciadorId: dl }
+      if (dl) return { iniciador: 'handoff', iniciadorId: dl }
       const rt = rotinaDoWs(x.rotinaId)
-      if (rt) return { iniciador: 'rotina', iniciadorId: rt }
-      if (x.pessoaId) return { iniciador: 'pessoa', iniciadorId: x.pessoaId }
+      if (rt) return { iniciador: 'routine', iniciadorId: rt }
+      if (x.pessoaId) return { iniciador: 'person', iniciadorId: x.pessoaId }
     }
     const dl = delegacaoDoWs(d.dados.delegacaoId)
-    if (dl) return { iniciador: 'passagem', iniciadorId: dl }
+    if (dl) return { iniciador: 'handoff', iniciadorId: dl }
     const rt = rotinaDoWs(d.dados.rotinaId)
-    if (rt) return { iniciador: 'rotina', iniciadorId: rt }
-    if (d.atorTipo === 'sistema') return { iniciador: 'sistema', iniciadorId: null }
-    return { iniciador: 'nao_registrado', iniciadorId: null }
+    if (rt) return { iniciador: 'routine', iniciadorId: rt }
+    if (d.atorTipo === 'sistema') return { iniciador: 'system', iniciadorId: null }
+    return { iniciador: 'unrecorded', iniciadorId: null }
   }
 
   registra(this: Banco, d: Omit<Evento, 'id' | 'criadoEm' | 'iniciador' | 'iniciadorId'>): Evento {

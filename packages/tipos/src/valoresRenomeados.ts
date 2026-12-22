@@ -61,6 +61,15 @@ export const VALORES_RENOMEADOS = {
     sem_veredito: 'no_verdict',
     respondido: 'answered',
   },
+  'events.initiator': {
+    pessoa: 'person',
+    rotina: 'routine',
+    passagem: 'handoff',
+    meta: 'goal',
+    memoria: 'memory',
+    sistema: 'system',
+    nao_registrado: 'unrecorded',
+  },
 } as const satisfies Record<string, Record<string, string>>
 
 export type CampoDeValor = keyof typeof VALORES_RENOMEADOS

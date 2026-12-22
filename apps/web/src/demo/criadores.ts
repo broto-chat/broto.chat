@@ -125,7 +125,7 @@ export function registra(
     tipo,
     atorTipo: ator.tipo,
     atorId: ator.id,
-    iniciador: ator.tipo === 'pessoa' ? 'pessoa' : 'nao_registrado',
+    iniciador: ator.tipo === 'pessoa' ? 'person' : 'unrecorded',
     iniciadorId: ator.tipo === 'pessoa' ? ator.id : null,
     resumo,
     dados,

@@ -272,7 +272,7 @@
       }
     },
     "events": {
-      "status": "planned",
+      "status": "migrated",
       "columns": {
         "events.initiator": {
           "default": "nao_registrado",
@@ -286,7 +286,14 @@
             "nao_registrado": "unrecorded"
           }
         }
-      }
+      },
+      "indexes": [
+        {
+          "name": "events_initiator",
+          "before": "CREATE INDEX events_initiator ON \"events\"(workspace_id, initiator, created_at)",
+          "after": "CREATE INDEX events_initiator ON \"events\"(workspace_id, initiator, created_at)"
+        }
+      ]
     },
     "connections": {
       "status": "planned",

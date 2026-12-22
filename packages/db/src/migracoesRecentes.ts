@@ -60,7 +60,14 @@ export const MIGRACAO_PEDIDOS_VERIFICACAO = `
   CREATE INDEX pr_pedidos_ws ON pr_pedidos_verificacao (workspace_id, atualizado_em DESC);
 `
 
-export const GRUPOS_MIGRADOS = ['tasks', 'routines', 'knowledge', 'meetings', 'housekeeping'] as const
+export const GRUPOS_MIGRADOS = [
+  'tasks',
+  'routines',
+  'knowledge',
+  'meetings',
+  'housekeeping',
+  'events',
+] as const
 
 export const MIGRACOES_RECENTES = [
   MIGRACAO_ZELADORIA,

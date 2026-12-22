@@ -32,7 +32,7 @@ export default function Menu() {
   const aberta = useSharedValue(0)
   const time = useEstado((e) => e.nomeDoTime)
   const pessoa = useEstado((e) => e.pessoa)
-  const pedidos = useEstado((e) => e.aprovacoes.filter((a) => a.estado === 'pendente' && !a.reservada).length)
+  const pedidos = useEstado((e) => e.aprovacoes.filter((a) => a.estado === 'pending' && !a.reservada).length)
   const revisar = useEstado((e) => e.tarefas.filter((t) => t.estado === 'review' && !t.arquivada).length)
   const naoLidas = useEstado((e) => e.conversas.reduce((s, c) => s + (c.naoLidas ? 1 : 0), 0))
   const trabalhando = useEstado(

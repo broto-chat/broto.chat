@@ -37,8 +37,8 @@ export function Pedidos() {
       const c = m.get(d.paraAgenteId) ?? { recebe: 0, abertos: 0, falhas: 0, tempo: [] }
       c.recebe++
       if (DELEGACAO_ABERTA.includes(d.estado)) c.abertos++
-      if (['falhou', 'expirou'].includes(d.estado)) c.falhas++
-      if (d.estado === 'concluida') c.tempo.push(d.atualizadoEm - d.criadoEm)
+      if (['failed', 'expired'].includes(d.estado)) c.falhas++
+      if (d.estado === 'completed') c.tempo.push(d.atualizadoEm - d.criadoEm)
       m.set(d.paraAgenteId, c)
     }
     return m
@@ -50,13 +50,13 @@ export function Pedidos() {
       filtro === 'abertos'
         ? DELEGACAO_ABERTA.includes(d.estado)
         : filtro === 'problemas'
-          ? ['falhou', 'expirou', 'cancelada'].includes(d.estado)
+          ? ['failed', 'expired', 'canceled'].includes(d.estado)
           : true,
     )
     .filter((d) => !agente || d.deAgenteId === agente || d.paraAgenteId === agente)
   const abertos = lista.filter((d) => DELEGACAO_ABERTA.includes(d.estado)).length
-  const problemas = lista.filter((d) => ['falhou', 'expirou'].includes(d.estado)).length
-  const concluidos = lista.filter((d) => d.estado === 'concluida')
+  const problemas = lista.filter((d) => ['failed', 'expired'].includes(d.estado)).length
+  const concluidos = lista.filter((d) => d.estado === 'completed')
   const fechados = lista.filter((d) => !DELEGACAO_ABERTA.includes(d.estado)).length
   const taxa = fechados ? Math.round((concluidos.length / fechados) * 100) : null
   const medio = concluidos.length
@@ -148,7 +148,7 @@ export function Pedidos() {
           {visiveis.map((d) => (
             <li key={d.id}>
               <CartaoDelegacao delegacaoId={d.id} />
-              {d.estado === 'concluida' && d.resultado && (
+              {d.estado === 'completed' && d.resultado && (
                 <details className="pedidos-resposta">
                   <summary>{t('team.requests.reply', { when: quando(d.atualizadoEm) })}</summary>
                   <p>{d.resultado.slice(0, 1200)}</p>

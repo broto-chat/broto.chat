@@ -38,8 +38,8 @@ export function VistaAprovacao({
   const { t } = useT()
   const titulo = useRef<HTMLElement>(null)
   useFoco(() => (vistosPendentes.delete(ap.id) ? titulo.current : null), [ap.id])
-  if (ap.estado === 'pendente') return null
-  const aprovada = ap.estado === 'aprovada'
+  if (ap.estado === 'pending') return null
+  const aprovada = ap.estado === 'approved'
   const quem = ap.decididaPor ? (nomeQuem ?? t('chat.approval.someone')) : null
   const quando = ap.decididaEm ? horaMensagem(ap.decididaEm) : ''
   const estado = aprovada ? t('chat.approval.approved') : t('chat.approval.declined')

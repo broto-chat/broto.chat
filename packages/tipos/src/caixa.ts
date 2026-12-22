@@ -112,7 +112,7 @@ export function montaCaixa(d: DadosCaixa): ItemCaixa[] {
   }
 
   for (const p of d.propostas ?? []) {
-    if (p.estado !== 'aberta' || !p.conversaId) continue
+    if (p.estado !== 'open' || !p.conversaId) continue
     itens.push({
       chave: `pr:${p.id}`,
       tipo: 'proposta',
@@ -127,7 +127,7 @@ export function montaCaixa(d: DadosCaixa): ItemCaixa[] {
   }
 
   for (const ap of d.aprovacoes) {
-    if (ap.estado !== 'pendente') continue
+    if (ap.estado !== 'pending') continue
     itens.push({
       chave: `ap:${ap.id}`,
       tipo: 'aprovacao',

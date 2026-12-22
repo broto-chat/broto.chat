@@ -50,7 +50,7 @@ export function criaAvisosForaDoApp({ db, cfg, cifra, enviador, log, permissoes,
     let so: Id | null = null
     let para: Id[] | null = null
     let caminho = `/w/${wsId}`
-    if (a.tipo === 'aprovacao' && a.aprovacao.estado === 'pendente') {
+    if (a.tipo === 'aprovacao' && a.aprovacao.estado === 'pending') {
       const ag = db.agente(a.aprovacao.agenteId)
       if (ag) para = destinoDoPedido(ag, db.setores(wsId))
       tipo = 'aprovacoes'

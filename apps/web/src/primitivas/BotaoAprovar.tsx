@@ -10,12 +10,12 @@ export type EstadoAprovar = 'enviando' | 'erro' | 'decidido'
 export interface QuemDecidiu {
   porVoce?: boolean | undefined
   nome?: string | undefined
-  resultado?: 'aprovada' | 'recusada' | undefined
+  resultado?: 'approved' | 'declined' | undefined
   em?: number | undefined
 }
 
 export interface ComoAprovou {
-  metodo: 'toque' | 'segurar' | 'segurar_teclado'
+  metodo: 'tap' | 'hold' | 'hold_keyboard'
   segurouMs?: number
 }
 
@@ -31,7 +31,7 @@ function gerundio(verbo: string) {
 export function textoDecidido(quem?: QuemDecidiu) {
   const quando = quem?.em ? traduz('ui.approve.at', { time: hora(quem.em) }) : ''
   if (quem?.porVoce) {
-    return `${quem.resultado === 'recusada' ? traduz('ui.approve.refusedByYou') : traduz('ui.approve.approvedByYou')}${quando}`
+    return `${quem.resultado === 'declined' ? traduz('ui.approve.refusedByYou') : traduz('ui.approve.approvedByYou')}${quando}`
   }
   if (quem?.nome) return `${traduz('ui.approve.decidedBy', { name: quem.nome })}${quando}`
   return `${traduz('ui.approve.decided')}${quando}`
@@ -65,7 +65,7 @@ export function BotaoAprovar({
   const [dica, setDica] = useState(false)
   const [errou, setErrou] = useState(estado === 'erro')
   const inicio = useRef(0)
-  const origem = useRef<'segurar' | 'segurar_teclado'>('segurar')
+  const origem = useRef<'hold' | 'hold_keyboard'>('hold')
   const aprova = useRef(onAprova)
   aprova.current = onAprova
   const enviando = estado === 'enviando'
@@ -83,7 +83,7 @@ export function BotaoAprovar({
   })
   useQuandoMuda([estado], () => setErrou(estado === 'erro'))
 
-  const comeca = (como: 'segurar' | 'segurar_teclado') => {
+  const comeca = (como: 'hold' | 'hold_keyboard') => {
     if (espera.andando() || disabled || ocupado) return
     origem.current = como
     inicio.current = performance.now()
@@ -113,7 +113,7 @@ export function BotaoAprovar({
   ) : null
 
   if (decidido) {
-    const icone = decidiu?.resultado === 'aprovada' ? 'ok' : decidiu?.resultado === 'recusada' ? 'x' : null
+    const icone = decidiu?.resultado === 'approved' ? 'ok' : decidiu?.resultado === 'declined' ? 'x' : null
     return (
       <button
         type="button"
@@ -150,7 +150,7 @@ export function BotaoAprovar({
         onClick={() => {
           if (enviando) return
           setErrou(false)
-          onAprova({ metodo: 'toque' })
+          onAprova({ metodo: 'tap' })
         }}
       >
         <Icone nome="ok" tamanho={tamanho} />
@@ -169,7 +169,7 @@ export function BotaoAprovar({
     if (e.key !== ' ' && e.key !== 'Enter') return
     e.preventDefault()
     if (descendo) {
-      if (!e.repeat) comeca('segurar_teclado')
+      if (!e.repeat) comeca('hold_keyboard')
     } else solta()
   }
   const rotuloNormal = traduz('ui.approve.holdTo', { verb: verbo })
@@ -183,7 +183,7 @@ export function BotaoAprovar({
         aria-busy={enviando || undefined}
         aria-describedby={linhaErro ? `${idAjuda} ${idErro}` : idAjuda}
         onPointerDown={(e) => {
-          if (e.button === 0) comeca('segurar')
+          if (e.button === 0) comeca('hold')
         }}
         onPointerUp={solta}
         onPointerLeave={solta}

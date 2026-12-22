@@ -63,7 +63,7 @@ export default function Caixa() {
   const pedidosEEstados = aprovacoes.map((a) => `${a.id}:${a.estado}`).join()
   useCarrega(() => le(), [pedidosEEstados])
 
-  const decide = async (ap: Aprovacao, decisao: 'aprovada' | 'recusada', segurouMs?: number) => {
+  const decide = async (ap: Aprovacao, decisao: 'approved' | 'declined', segurouMs?: number) => {
     const { cliente, workspaceId } = leEstado()
     if (!cliente || !workspaceId) return
     setDecidindo(ap.id)
@@ -72,7 +72,7 @@ export default function Caixa() {
         workspaceId,
         ap.id,
         decisao,
-        segurouMs !== undefined ? { metodo: 'segurar', segurouMs } : { metodo: 'toque' },
+        segurouMs !== undefined ? { metodo: 'hold', segurouMs } : { metodo: 'tap' },
         ap.versao,
       )
       muda((e) => ({ ...e, aprovacoes: e.aprovacoes.map((x) => (x.id === nova.id ? nova : x)) }))
@@ -166,7 +166,7 @@ export default function Caixa() {
           const agente = agentes.find((a) => a.id === i.agenteId)
           const alvo = i.alvo
           const ap = alvo.tela === 'aprovar' ? aprovacoes.find((a) => a.id === alvo.aprovacaoId) : undefined
-          const decideAqui = ap && ap.estado === 'pendente' && !ap.reservada && ap.ferramenta !== 'perguntar'
+          const decideAqui = ap && ap.estado === 'pending' && !ap.reservada && ap.ferramenta !== 'perguntar'
           const icone = ICONE[i.tipo]
           return (
             <Pressable
@@ -216,21 +216,21 @@ export default function Caixa() {
                     tipo="tonal"
                     rotulo={t('inbox.reject')}
                     desligado={decidindo === ap.id}
-                    aoTocar={() => void decide(ap, 'recusada')}
+                    aoTocar={() => void decide(ap, 'declined')}
                   />
                   {ap.irreversivel ? (
                     <BotaoSegurar
                       rotulo={t('inbox.holdApprove')}
                       ms={SEGURAR_MIN_MS}
                       desligado={decidindo === ap.id}
-                      aoCompletar={(ms) => void decide(ap, 'aprovada', ms)}
+                      aoCompletar={(ms) => void decide(ap, 'approved', ms)}
                     />
                   ) : (
                     <Botao
                       flex
                       rotulo={t('inbox.approve')}
                       ocupado={decidindo === ap.id}
-                      aoTocar={() => void decide(ap, 'aprovada')}
+                      aoTocar={() => void decide(ap, 'approved')}
                     />
                   )}
                 </View>

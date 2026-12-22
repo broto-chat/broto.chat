@@ -317,7 +317,7 @@ export abstract class MotorDesfecho extends MotorControle {
     if (m) this.acordaMarcados(e, agente, m)
     if (!calado) this.cumprePromessa(e, agente, limpo)
     this.estado(e.workspaceId, agente.id, 'respondeu')
-    this.fechaDelegacao(e, 'concluida', texto)
+    this.fechaDelegacao(e, 'completed', texto)
     this.talvezResuma(e, agente).catch((erro) =>
       console.error(rotuloMotor(e.id, 'resumo'), descreveErro(erro)),
     )
@@ -330,7 +330,7 @@ export abstract class MotorDesfecho extends MotorControle {
 
   protected esperaAlguem(e: Execucao) {
     if (this.comVolta.has(e.id)) return true
-    if (this.db.aprovacoesDaExecucao(e.id).some((a) => a.estado === 'pendente')) return true
+    if (this.db.aprovacoesDaExecucao(e.id).some((a) => a.estado === 'pending')) return true
     return this.db.delegacoesDaOrigem(e.id).some((d) => DELEGACAO_ABERTA.includes(d.estado))
   }
 

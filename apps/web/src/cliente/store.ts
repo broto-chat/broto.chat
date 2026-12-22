@@ -125,7 +125,7 @@ function avisoDoNavegador(a: Aviso) {
   const t = p.notificacoes.tipos
   let titulo = ''
   let corpo = ''
-  if (a.tipo === 'aprovacao' && a.aprovacao.estado === 'pendente' && t.aprovacoes) {
+  if (a.tipo === 'aprovacao' && a.aprovacao.estado === 'pending' && t.aprovacoes) {
     titulo = traduz('client.notify.asksOk', { name: nome(a.aprovacao.agenteId) })
     corpo = a.aprovacao.titulo
   } else if (a.tipo === 'execucao' && a.execucao.estado === 'falhou' && t.falhas) {
@@ -198,7 +198,7 @@ function aplica(a: Aviso) {
     case 'aprovacao':
       mudaPainel((p) => ({
         aprovacoes:
-          a.aprovacao.estado === 'pendente'
+          a.aprovacao.estado === 'pending'
             ? [a.aprovacao, ...p.aprovacoes.filter((x) => x.id !== a.aprovacao.id)]
             : p.aprovacoes.filter((x) => x.id !== a.aprovacao.id),
       }))
@@ -265,7 +265,7 @@ function aplica(a: Aviso) {
     case 'proposta':
       mudaPainel((p) => ({
         propostas:
-          a.proposta.estado === 'aberta'
+          a.proposta.estado === 'open'
             ? [a.proposta, ...(p.propostas ?? []).filter((x) => x.id !== a.proposta.id)]
             : (p.propostas ?? []).filter((x) => x.id !== a.proposta.id),
       }))

@@ -53,7 +53,7 @@ const geraPedido = async (texto: string) => {
   const geral = w.dados.conversas.find((c: { nome: string }) => c.nome === 'geral')
   await dona('POST', `/api/w/${ws}/conversations/${geral.id}/messages`, { texto })
   await app.motor.ocioso()
-  const pend = (await dona('GET', `/api/w/${ws}/approvals?estado=pendente`)).dados
+  const pend = (await dona('GET', `/api/w/${ws}/approvals?estado=pending`)).dados
   return pend.at(-1)
 }
 
@@ -84,52 +84,52 @@ describe('aprovações: casos de negação', () => {
 
   test('membro sem permissão não decide o pedido de um agente que não cuida', async () => {
     const ap = await geraPedido('@Seiva rode `echo negado-1`')
-    expect(ap?.estado).toBe('pendente')
-    const r = await membro('POST', `/api/w/${ws}/approvals/${ap.id}`, { decisao: 'aprovada' })
+    expect(ap?.estado).toBe('pending')
+    const r = await membro('POST', `/api/w/${ws}/approvals/${ap.id}`, { decisao: 'approved' })
     expect(r.status).toBe(403)
-    const r2 = await membro('POST', `/api/w/${ws}/approvals/${ap.id}`, { decisao: 'recusada' })
+    const r2 = await membro('POST', `/api/w/${ws}/approvals/${ap.id}`, { decisao: 'declined' })
     expect(r2.status).toBe(403)
-    const de = (await dona('GET', `/api/w/${ws}/approvals?estado=pendente`)).dados.find(
+    const de = (await dona('GET', `/api/w/${ws}/approvals?estado=pending`)).dados.find(
       (a: { id: string }) => a.id === ap.id,
     )
-    expect(de?.estado).toBe('pendente')
+    expect(de?.estado).toBe('pending')
   })
 
   test('de fora do workspace: nem decide nem lê', async () => {
     const ap = await geraPedido('@Seiva rode `echo negado-2`')
-    const d = await fora('POST', `/api/w/${ws}/approvals/${ap.id}`, { decisao: 'aprovada' })
+    const d = await fora('POST', `/api/w/${ws}/approvals/${ap.id}`, { decisao: 'approved' })
     expect([401, 403, 404]).toContain(d.status)
     const l = await fora('GET', `/api/w/${ws}/approvals`)
     expect([401, 403, 404]).toContain(l.status)
     // a aprovação de um workspace não vale por outro workspace
-    const cruzado = await fora('POST', `/api/w/${outroWs}/approvals/${ap.id}`, { decisao: 'aprovada' })
+    const cruzado = await fora('POST', `/api/w/${outroWs}/approvals/${ap.id}`, { decisao: 'approved' })
     expect(cruzado.status).toBeGreaterThanOrEqual(400)
-    const de = (await dona('GET', `/api/w/${ws}/approvals?estado=pendente`)).dados.find(
+    const de = (await dona('GET', `/api/w/${ws}/approvals?estado=pending`)).dados.find(
       (a: { id: string }) => a.id === ap.id,
     )
-    expect(de?.estado).toBe('pendente')
+    expect(de?.estado).toBe('pending')
   })
 
   test('sem sessão, 401', async () => {
     const anonimo = navegador()
-    const ap = (await dona('GET', `/api/w/${ws}/approvals?estado=pendente`)).dados[0]
-    const r = await anonimo('POST', `/api/w/${ws}/approvals/${ap.id}`, { decisao: 'aprovada' })
+    const ap = (await dona('GET', `/api/w/${ws}/approvals?estado=pending`)).dados[0]
+    const r = await anonimo('POST', `/api/w/${ws}/approvals/${ap.id}`, { decisao: 'approved' })
     expect(r.status).toBe(401)
   })
 
   test('corpo inválido e aprovação inexistente', async () => {
-    const ap = (await dona('GET', `/api/w/${ws}/approvals?estado=pendente`)).dados[0]
+    const ap = (await dona('GET', `/api/w/${ws}/approvals?estado=pending`)).dados[0]
     const ruim = await dona('POST', `/api/w/${ws}/approvals/${ap.id}`, { decisao: 'talvez' })
     expect(ruim.status).toBe(400)
-    const nao = await dona('POST', `/api/w/${ws}/approvals/nao-existe`, { decisao: 'aprovada' })
+    const nao = await dona('POST', `/api/w/${ws}/approvals/nao-existe`, { decisao: 'approved' })
     expect(nao.status).toBe(404)
   })
 
   test('decidir duas vezes: a segunda é 409 e não muda o resultado', async () => {
     const ap = await geraPedido('@Seiva rode `echo negado-3`')
-    const a = await dona('POST', `/api/w/${ws}/approvals/${ap.id}`, { decisao: 'recusada' })
+    const a = await dona('POST', `/api/w/${ws}/approvals/${ap.id}`, { decisao: 'declined' })
     expect(a.status).toBe(200)
-    const b = await dona('POST', `/api/w/${ws}/approvals/${ap.id}`, { decisao: 'aprovada' })
+    const b = await dona('POST', `/api/w/${ws}/approvals/${ap.id}`, { decisao: 'approved' })
     expect(b.status).toBe(409)
     const lista = (await dona('GET', `/api/w/${ws}/approvals?estado=recusada`)).dados
     expect(lista.some((x: { id: string }) => x.id === ap.id)).toBe(true)
@@ -139,32 +139,32 @@ describe('aprovações: casos de negação', () => {
     const ap = await geraPedido('@Seiva rode `echo negado-versao`')
     expect(ap.versao).toMatch(/^[0-9a-f]{16}$/)
     const velha = await dona('POST', `/api/w/${ws}/approvals/${ap.id}`, {
-      decisao: 'aprovada',
+      decisao: 'approved',
       versao: '0000000000000000',
     })
     expect(velha.status).toBe(409)
-    const ainda = (await dona('GET', `/api/w/${ws}/approvals?estado=pendente`)).dados.find(
+    const ainda = (await dona('GET', `/api/w/${ws}/approvals?estado=pending`)).dados.find(
       (a: { id: string }) => a.id === ap.id,
     )
-    expect(ainda?.estado).toBe('pendente')
+    expect(ainda?.estado).toBe('pending')
     const certa = await dona('POST', `/api/w/${ws}/approvals/${ap.id}`, {
-      decisao: 'recusada',
+      decisao: 'declined',
       versao: ap.versao,
     })
     expect(certa.status).toBe(200)
-    expect(certa.dados.estado).toBe('recusada')
+    expect(certa.dados.estado).toBe('declined')
   })
 
   test('decisão vinda do notch fica com onde notch na aprovação e no rastro (#655)', async () => {
     const ap = await geraPedido('@Seiva rode `echo do-notch`')
     const r = await dona('POST', `/api/w/${ws}/approvals/${ap.id}`, {
-      decisao: 'recusada',
+      decisao: 'declined',
       versao: ap.versao,
       onde: 'notch',
-      metodo: 'toque',
+      metodo: 'tap',
     })
     expect(r.status).toBe(200)
-    expect(r.dados.estado).toBe('recusada')
+    expect(r.dados.estado).toBe('declined')
     expect(r.dados.decididaOnde).toBe('notch')
     const ev = banco
       .eventos(ws, 200)
@@ -172,7 +172,7 @@ describe('aprovações: casos de negação', () => {
         (e) =>
           e.tipo === 'aprovacao.recusada' && (e.dados as { aprovacaoId?: string })?.aprovacaoId === ap.id,
       )
-    expect(ev?.dados).toMatchObject({ onde: 'notch', metodo: 'toque' })
+    expect(ev?.dados).toMatchObject({ onde: 'notch', metodo: 'tap' })
   })
 
   test('notch não aprova risco alto, ação que não volta, cofre nem comando: 403 (#655)', async () => {
@@ -201,24 +201,24 @@ describe('aprovações: casos de negação', () => {
         irreversivel: c.irreversivel ?? false,
       })
       const r = await dona('POST', `/api/w/${ws}/approvals/${ap.id}`, {
-        decisao: 'aprovada',
+        decisao: 'approved',
         onde: 'notch',
-        metodo: 'segurar',
+        metodo: 'hold',
         segurouMs: 2000,
       })
       expect(r.status).toBe(403)
-      expect(banco.aprovacao(ap.id)?.estado).toBe('pendente')
+      expect(banco.aprovacao(ap.id)?.estado).toBe('pending')
       expect(banco.aprovacao(ap.id)?.decididaOnde ?? null).toBeNull()
     }
     const real = await dona('POST', `/api/w/${ws}/approvals/${base.id}`, {
-      decisao: 'aprovada',
+      decisao: 'approved',
       onde: 'notch',
     })
     expect(real.status).toBe(403)
-    expect(banco.aprovacao(base.id)?.estado).toBe('pendente')
+    expect(banco.aprovacao(base.id)?.estado).toBe('pending')
     // recusar pelo notch passa
     const rec = await dona('POST', `/api/w/${ws}/approvals/${base.id}`, {
-      decisao: 'recusada',
+      decisao: 'declined',
       onde: 'notch',
     })
     expect(rec.status).toBe(200)
@@ -241,12 +241,12 @@ describe('aprovações: casos de negação', () => {
       liberavel: false,
     })
     const r = await dona('POST', `/api/w/${ws}/approvals/${ap.id}`, {
-      decisao: 'aprovada',
+      decisao: 'approved',
       onde: 'notch',
-      metodo: 'toque',
+      metodo: 'tap',
     })
     expect(r.status).toBe(200)
-    expect(r.dados.estado).toBe('aprovada')
+    expect(r.dados.estado).toBe('approved')
     expect(r.dados.decididaOnde).toBe('notch')
     const ev = banco
       .eventos(ws, 200)
@@ -254,18 +254,18 @@ describe('aprovações: casos de negação', () => {
         (e) =>
           e.tipo === 'aprovacao.aprovada' && (e.dados as { aprovacaoId?: string })?.aprovacaoId === ap.id,
       )
-    expect(ev?.dados).toMatchObject({ onde: 'notch', metodo: 'toque' })
-    await dona('POST', `/api/w/${ws}/approvals/${base.id}`, { decisao: 'recusada' })
+    expect(ev?.dados).toMatchObject({ onde: 'notch', metodo: 'tap' })
+    await dona('POST', `/api/w/${ws}/approvals/${base.id}`, { decisao: 'declined' })
   })
 
   test('lugar desconhecido é 400 e o pedido segue pendente', async () => {
     const ap = await geraPedido('@Seiva rode `echo lugar-errado`')
-    const r = await dona('POST', `/api/w/${ws}/approvals/${ap.id}`, { decisao: 'aprovada', onde: 'relogio' })
+    const r = await dona('POST', `/api/w/${ws}/approvals/${ap.id}`, { decisao: 'approved', onde: 'relogio' })
     expect(r.status).toBe(400)
-    const ainda = (await dona('GET', `/api/w/${ws}/approvals?estado=pendente`)).dados.find(
+    const ainda = (await dona('GET', `/api/w/${ws}/approvals?estado=pending`)).dados.find(
       (a: { id: string }) => a.id === ap.id,
     )
-    expect(ainda?.estado).toBe('pendente')
+    expect(ainda?.estado).toBe('pending')
   })
 
   test('pedido de cofre: aprovar sem valor é 400 e o pedido segue pendente', async () => {
@@ -273,14 +273,14 @@ describe('aprovações: casos de negação', () => {
     const dm = w.dados.conversas.find((c: { tipo: string }) => c.tipo === 'direta')
     await dona('POST', `/api/w/${ws}/conversations/${dm.id}/messages`, { texto: 'peça a chave CHAVE_NEG' })
     await app.motor.ocioso()
-    const ap = (await dona('GET', `/api/w/${ws}/approvals?estado=pendente`)).dados.find(
+    const ap = (await dona('GET', `/api/w/${ws}/approvals?estado=pending`)).dados.find(
       (a: { ferramenta: string }) => a.ferramenta === 'cofre_pedir',
     )
     expect(ap).toBeTruthy()
-    const sem = await dona('POST', `/api/w/${ws}/approvals/${ap.id}`, { decisao: 'aprovada' })
+    const sem = await dona('POST', `/api/w/${ws}/approvals/${ap.id}`, { decisao: 'approved' })
     expect(sem.status).toBe(400)
     const membroTenta = await membro('POST', `/api/w/${ws}/approvals/${ap.id}`, {
-      decisao: 'aprovada',
+      decisao: 'approved',
       valor: 'abc',
     })
     expect(membroTenta.status).toBe(403)
@@ -288,8 +288,8 @@ describe('aprovações: casos de negação', () => {
     expect(cofre.some((i: { nome: string }) => i.nome === 'CHAVE_NEG')).toBe(false)
     // duas decisões ao mesmo tempo (Conversa e notch): uma guarda, a outra é 409 (#533)
     const [x, y] = await Promise.all([
-      dona('POST', `/api/w/${ws}/approvals/${ap.id}`, { decisao: 'aprovada', valor: 'valor-um' }),
-      dona('POST', `/api/w/${ws}/approvals/${ap.id}`, { decisao: 'aprovada', valor: 'valor-dois' }),
+      dona('POST', `/api/w/${ws}/approvals/${ap.id}`, { decisao: 'approved', valor: 'valor-um' }),
+      dona('POST', `/api/w/${ws}/approvals/${ap.id}`, { decisao: 'approved', valor: 'valor-dois' }),
     ])
     expect([x.status, y.status].sort()).toEqual([200, 409])
     const guardados = (await dona('GET', `/api/w/${ws}/vault`)).dados.filter(

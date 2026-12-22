@@ -94,13 +94,13 @@ export function criaCliente(base: string, sessao: string, aoSair: () => void) {
     decide: (
       ws: string,
       id: string,
-      decisao: 'aprovada' | 'recusada',
-      como: { metodo: 'toque' | 'segurar'; segurouMs?: number },
+      decisao: 'approved' | 'declined',
+      como: { metodo: 'tap' | 'hold'; segurouMs?: number },
       versao?: string,
     ) =>
       pede<Aprovacao>('POST', w(ws, `/approvals/${id}`), {
         decisao,
-        onde: 'celular',
+        onde: 'phone',
         ...como,
         ...(versao ? { versao } : {}),
       }),

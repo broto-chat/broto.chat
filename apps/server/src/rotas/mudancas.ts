@@ -62,7 +62,7 @@ export function rotas({ w, db, avisa, ganchosGestao, permissoes, visao, doEscopo
     const ws = c.get('workspace')
     const p = db.proposta(c.req.param('id'))
     if (!p || p.workspaceId !== ws.id) throw new ErroPedido(404, 'Proposal not found.')
-    if (p.estado !== 'aberta') throw new ErroPedido(409, 'This proposal has already been decided.')
+    if (p.estado !== 'open') throw new ErroPedido(409, 'This proposal has already been decided.')
     const pessoa = c.get('pessoa')
     try {
       for (const item of p.itens) confereItem(db, ws, item, pessoa.id)
@@ -79,7 +79,7 @@ export function rotas({ w, db, avisa, ganchosGestao, permissoes, visao, doEscopo
     }
     try {
       db.transacao(() => {
-        if (!db.decideProposta(p.id, 'aplicada', pessoa.id))
+        if (!db.decideProposta(p.id, 'applied', pessoa.id))
           throw new Falha('this proposal has already been decided')
         for (const item of p.itens) {
           const atual = db.workspace(ws.id) as Workspace
@@ -108,7 +108,7 @@ export function rotas({ w, db, avisa, ganchosGestao, permissoes, visao, doEscopo
     const ws = c.get('workspace')
     const p = db.proposta(c.req.param('id'))
     if (!p || p.workspaceId !== ws.id) throw new ErroPedido(404, 'Proposal not found.')
-    if (!db.decideProposta(p.id, 'recusada', c.get('pessoa').id))
+    if (!db.decideProposta(p.id, 'declined', c.get('pessoa').id))
       throw new ErroPedido(409, 'This proposal has already been decided.')
     db.registra({
       workspaceId: ws.id,

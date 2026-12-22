@@ -94,7 +94,7 @@ export async function roda(e: Execucao) {
     return
   }
   salva(e, { estado: 'rodando' })
-  marcaDelegacaoDemo(e, 'trabalhando')
+  marcaDelegacaoDemo(e, 'working')
   defineEstado(a, 'pensando', e.titulo)
   await espera(900 + Math.random() * 600)
   if (paradas.has(e.id)) return
@@ -164,13 +164,13 @@ export async function roda(e: Execucao) {
       risco: plano.aprova.risco,
       motivo: veredito.motivo,
       liberavel: veredito.liberavel,
-      estado: 'pendente',
+      estado: 'pending',
       decididaPor: null,
       decididaEm: null,
       criadoEm: agora(),
     }
     aprovacoes.unshift(ap)
-    marcaDelegacaoDemo(e, 'precisa_info')
+    marcaDelegacaoDemo(e, 'needs_info')
     avisa({ tipo: 'aprovacao', aprovacao: ap })
     salva(e, {
       estado: 'esperando',
@@ -180,18 +180,18 @@ export async function roda(e: Execucao) {
       { tipo: 'aprovacao', aprovacaoId: ap.id },
     ])
     defineEstado(a, 'esperando', ap.titulo)
-    const decisao = await new Promise<'aprovada' | 'recusada'>((r) => {
-      continuacoes.set(e.id, () => r(ap.estado === 'aprovada' ? 'aprovada' : 'recusada'))
+    const decisao = await new Promise<'approved' | 'declined'>((r) => {
+      continuacoes.set(e.id, () => r(ap.estado === 'approved' ? 'approved' : 'declined'))
     })
     continuacoes.delete(e.id)
     if (paradas.has(e.id)) return
     salva(e, {
       estado: 'rodando',
       passos: e.passos.map((x) =>
-        x.estado === 'esperando' ? { ...x, estado: decisao === 'aprovada' ? 'feito' : 'falhou' } : x,
+        x.estado === 'esperando' ? { ...x, estado: decisao === 'approved' ? 'feito' : 'falhou' } : x,
       ),
     })
-    if (decisao === 'recusada') {
+    if (decisao === 'declined') {
       defineEstado(a, 'pensando', e.titulo)
       await espera(800)
       termina(e, a, 'All right, I did not do it. If you want another way, just ask.', [])
@@ -220,7 +220,7 @@ export function termina(e: Execucao, a: Agente, texto: string, partes: Parte[]) 
   posta(e, a, texto, comPassos)
   salva(e, { estado: 'pronta', tokensEntrada: entrada, tokensSaida: saida })
   defineEstado(a, 'respondeu')
-  fechaDelegacaoDemo(e, 'concluida', texto)
+  fechaDelegacaoDemo(e, 'completed', texto)
   if (e.tarefaId) {
     const t = tarefas.find((x) => x.id === e.tarefaId)
     if (t) {
@@ -279,7 +279,7 @@ async function delegaDemo(e: Execucao, de: Agente, para: Agente, pedido: string)
     pedido,
     contexto: `The person asked: ${e.pedido.slice(0, 200)}`,
     espera: true,
-    estado: 'enviada',
+    estado: 'sent',
     resultado: '',
     erro: null,
     profundidade: 0,
@@ -316,7 +316,7 @@ async function delegaDemo(e: Execucao, de: Agente, para: Agente, pedido: string)
   salva(e, {
     estado: 'rodando',
     passos: e.passos.map((p) =>
-      p.estado === 'esperando' ? { ...p, estado: fim.estado === 'concluida' ? 'feito' : 'falhou' } : p,
+      p.estado === 'esperando' ? { ...p, estado: fim.estado === 'completed' ? 'feito' : 'falhou' } : p,
     ),
   })
   defineEstado(de, 'pensando', e.titulo)
@@ -324,24 +324,24 @@ async function delegaDemo(e: Execucao, de: Agente, para: Agente, pedido: string)
   termina(
     e,
     de,
-    fim.estado === 'concluida'
+    fim.estado === 'completed'
       ? `${para.nome} replied. In short: ${fim.resultado.split('\n')[0]?.slice(0, 240) ?? ''}`
       : `${para.nome} could not do it (${fim.erro ?? fim.estado}). Want me to try another way?`,
     [],
   )
 }
 
-function marcaDelegacaoDemo(e: Execucao, estado: 'trabalhando' | 'precisa_info') {
+function marcaDelegacaoDemo(e: Execucao, estado: 'working' | 'needs_info') {
   const d = delegacoes.find((x) => x.id === e.delegacaoId)
   if (!d || !DELEGACAO_ABERTA.includes(d.estado)) return
   Object.assign(d, { estado, atualizadoEm: agora() })
   avisa({ tipo: 'delegacao', delegacao: d })
 }
 
-export function fechaDelegacaoDemo(e: Execucao, estado: 'concluida' | 'falhou' | 'cancelada', texto: string) {
+export function fechaDelegacaoDemo(e: Execucao, estado: 'completed' | 'failed' | 'canceled', texto: string) {
   const d = delegacoes.find((x) => x.id === e.delegacaoId)
   if (!d || !DELEGACAO_ABERTA.includes(d.estado)) return
-  Object.assign(d, estado === 'concluida' ? { estado, resultado: texto } : { estado, erro: texto }, {
+  Object.assign(d, estado === 'completed' ? { estado, resultado: texto } : { estado, erro: texto }, {
     atualizadoEm: agora(),
   })
   avisa({ tipo: 'delegacao', delegacao: d })

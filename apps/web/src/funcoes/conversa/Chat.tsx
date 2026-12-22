@@ -289,7 +289,7 @@ export function Bolha({
     else if (p.tipo === 'anexo') dentro.push(<AnexoNaMensagem key={i} anexo={p} />)
     else if (p.tipo === 'aprovacao') {
       const ap = aprovacoes.find((a) => a.id === p.aprovacaoId)
-      if (ap && ap.estado !== 'pendente') fora.push(<CartaoAprovacao key={i} ap={ap} />)
+      if (ap && ap.estado !== 'pending') fora.push(<CartaoAprovacao key={i} ap={ap} />)
     }
   })
   const linkDaPrevia = m.autorTipo !== 'sistema' ? primeiroLink(m.texto, origemPropria) : null
@@ -520,7 +520,7 @@ export function PrecisaDeVoce({ aprovacoes }: { aprovacoes: Aprovacao[] }) {
     return (id && painel?.membros.find((m) => m.id === id)?.nome) || t('chat.needs.whoCares')
   }
   const a = agentes.find((x) => x.id === primeira.agenteId)
-  const decide = async (ap: Aprovacao, d: 'aprovada' | 'recusada', sempre = false, como?: ComoAprovou) => {
+  const decide = async (ap: Aprovacao, d: 'approved' | 'declined', sempre = false, como?: ComoAprovou) => {
     setOcupado(ap.id)
     setErro('')
     try {
@@ -582,13 +582,13 @@ export function PrecisaDeVoce({ aprovacoes }: { aprovacoes: Aprovacao[] }) {
                     pequeno
                     irreversivel={ap.irreversivel}
                     disabled={ocupado === ap.id}
-                    onAprova={(como) => decide(ap, 'aprovada', false, como)}
+                    onAprova={(como) => decide(ap, 'approved', false, como)}
                   />
                   <button
                     type="button"
                     className="botao botao-fantasma botao-p"
                     disabled={ocupado === ap.id}
-                    onClick={() => decide(ap, 'recusada')}
+                    onClick={() => decide(ap, 'declined')}
                   >
                     {t('chat.needs.decline')}
                   </button>
@@ -599,7 +599,7 @@ export function PrecisaDeVoce({ aprovacoes }: { aprovacoes: Aprovacao[] }) {
                       className="link-botao pequeno discreto"
                       disabled={ocupado === ap.id}
                       title={t('chat.needs.alwaysAllowHint')}
-                      onClick={() => decide(ap, 'aprovada', true)}
+                      onClick={() => decide(ap, 'approved', true)}
                     >
                       {t('chat.needs.alwaysAllow')}
                     </button>

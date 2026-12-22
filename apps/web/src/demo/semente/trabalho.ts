@@ -238,7 +238,7 @@ export function semeiaTrabalho({
     risco: 'medio',
     motivo: "Ana's careful mode (changes something)",
     liberavel: true,
-    estado: 'pendente',
+    estado: 'pending',
     decididaPor: null,
     decididaEm: null,
     criadoEm: t0 - 10 * MIN,
@@ -311,7 +311,7 @@ export function semeiaTrabalho({
     new Promise<void>((fim) => {
       continuacoes.set(eAna.id, async () => {
         continuacoes.delete(eAna.id)
-        const aprovada = apAna.estado === 'aprovada'
+        const aprovada = apAna.estado === 'approved'
         salva(eAna, {
           estado: 'rodando',
           passos: eAna.passos.map((p) =>

@@ -338,7 +338,7 @@ describe('rotas', () => {
       expect(Object.keys(aviso)).not.toContain(chave)
     expect(String(aviso.body)).not.toContain('/api/')
     // nada foi decidido só por ter chegado o aviso
-    expect(banco.aprovacao(ap.id)?.estado).toBe('pendente')
+    expect(banco.aprovacao(ap.id)?.estado).toBe('pending')
     await pede('DELETE', '/api/push/app', { token })
   })
   test('lista os aparelhos sem chaves, guarda o nome, remove pelo código e manda aviso de teste', async () => {

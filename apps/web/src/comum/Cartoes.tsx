@@ -38,7 +38,7 @@ export function FormSegredo({ aprovacao, compacto }: { aprovacao: Aprovacao; com
   const recusa = async () => {
     setOcupado(true)
     await api
-      .decide(ws, aprovacao.id, 'recusada', false, undefined, aprovacao.versao)
+      .decide(ws, aprovacao.id, 'declined', false, undefined, aprovacao.versao)
       .catch((e) => setErro(erroDaDecisao(e, atualiza, (e as Error).message)))
     setOcupado(false)
   }
@@ -269,7 +269,7 @@ export function FormPergunta({ aprovacao }: { aprovacao: Aprovacao }) {
   const pula = async () => {
     setOcupado(true)
     await api
-      .decide(ws, aprovacao.id, 'recusada', false, undefined, aprovacao.versao)
+      .decide(ws, aprovacao.id, 'declined', false, undefined, aprovacao.versao)
       .catch((e) => setErro(erroDaDecisao(e, atualiza, (e as Error).message)))
     setOcupado(false)
   }
@@ -345,7 +345,7 @@ export function CartaoAprovacao({
   const agente = useEstado((e) => e.painel?.agentes.find((a) => a.id === aprovacao.agenteId))
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState('')
-  const decide = async (d: 'aprovada' | 'recusada', sempre = false, como?: ComoAprovou, trabalho = false) => {
+  const decide = async (d: 'approved' | 'declined', sempre = false, como?: ComoAprovou, trabalho = false) => {
     setOcupado(true)
     setErro('')
     try {
@@ -356,24 +356,24 @@ export function CartaoAprovacao({
       setOcupado(false)
     }
   }
-  const decidida = aprovacao.estado !== 'pendente'
+  const decidida = aprovacao.estado !== 'pending'
   return (
     <div className={`cartao-aprovacao ${decidida ? 'decidida' : ''} ${compacto ? 'compacto' : ''}`}>
       <div className="linha">
         {decidida ? (
           <Etiqueta
-            papel={aprovacao.estado === 'aprovada' ? 'pronto' : 'erro'}
-            icone={aprovacao.estado === 'aprovada' ? 'ok' : 'x'}
+            papel={aprovacao.estado === 'approved' ? 'pronto' : 'erro'}
+            icone={aprovacao.estado === 'approved' ? 'ok' : 'x'}
           >
             {aprovacao.ferramenta === 'perguntar'
-              ? aprovacao.estado === 'aprovada'
+              ? aprovacao.estado === 'approved'
                 ? t('common.cards.answered')
                 : t('common.cards.noAnswer')
               : aprovacao.ferramenta === 'pedir_ajuda_na_tela'
-                ? aprovacao.estado === 'aprovada'
+                ? aprovacao.estado === 'approved'
                   ? t('common.cards.done')
                   : t('common.cards.couldnt')
-                : aprovacao.estado === 'aprovada'
+                : aprovacao.estado === 'approved'
                   ? t('common.cards.approved')
                   : t('common.cards.refused')}
           </Etiqueta>
@@ -423,9 +423,9 @@ export function CartaoAprovacao({
             pequeno
             irreversivel={aprovacao.irreversivel}
             disabled={ocupado}
-            onAprova={(como) => decide('aprovada', false, como)}
+            onAprova={(como) => decide('approved', false, como)}
           />
-          <Botao pequeno disabled={ocupado} onClick={() => decide('recusada')}>
+          <Botao pequeno disabled={ocupado} onClick={() => decide('declined')}>
             {t('common.governance.refuse')}
           </Botao>
           <span className="espaco" />
@@ -434,7 +434,7 @@ export function CartaoAprovacao({
               tipo="fantasma"
               pequeno
               disabled={ocupado}
-              onClick={() => decide('aprovada', false, undefined, true)}
+              onClick={() => decide('approved', false, undefined, true)}
               title={t('common.cards.approveRestHint')}
             >
               {t('common.cards.approveRest')}
@@ -445,7 +445,7 @@ export function CartaoAprovacao({
               tipo="fantasma"
               pequeno
               disabled={ocupado}
-              onClick={() => decide('aprovada', true)}
+              onClick={() => decide('approved', true)}
               title={t('common.cards.alwaysHint')}
             >
               {t('common.cards.always')}

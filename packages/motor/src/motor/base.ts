@@ -127,8 +127,8 @@ export abstract class MotorBase {
     const fim = Date.now() + 30 * 60_000
     while (Date.now() < fim && !sinal?.aborted) {
       const ap = this.db.aprovacao(aprovacaoId)
-      if (ap && ap.estado === 'expirada') return 'expirou'
-      if (ap && ap.estado !== 'pendente') return ap.estado
+      if (ap && ap.estado === 'expired') return 'expired'
+      if (ap && ap.estado !== 'pending') return ap.estado
       await new Promise((r) => setTimeout(r, 1000))
     }
     return 'expirou'

@@ -124,13 +124,13 @@ export class Gestao extends BaseBanco {
 
   decideProposta(
     id: Id,
-    estado: 'aplicada' | 'recusada' | 'falhou',
+    estado: 'applied' | 'declined' | 'failed',
     pessoaId: Id,
     erro: string | null = null,
   ) {
     return (
       this.roda(
-        "UPDATE proposals SET state = ?, decided_by = ?, decided_at = ?, error = ? WHERE id = ? AND state = 'aberta'",
+        "UPDATE proposals SET state = ?, decided_by = ?, decided_at = ?, error = ? WHERE id = ? AND state = 'open'",
         estado,
         pessoaId,
         Date.now(),

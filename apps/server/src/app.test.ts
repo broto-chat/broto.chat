@@ -106,7 +106,7 @@ describe('api', () => {
     await app.motor.ocioso()
     const [ap] = (await pede('GET', `/api/w/${ws}/approvals?estado=pendente`)).dados
     expect(ap.ferramenta).toBe('rodar_comando')
-    const r = await pede('POST', `/api/w/${ws}/approvals/${ap.id}`, { decisao: 'aprovada', sempre: true })
+    const r = await pede('POST', `/api/w/${ws}/approvals/${ap.id}`, { decisao: 'approved', sempre: true })
     expect(r.status).toBe(200)
     await app.motor.ocioso()
     const ms = (await pede('GET', `/api/w/${ws}/conversations/${geral.id}/messages`)).dados
@@ -122,10 +122,10 @@ describe('api', () => {
     await app.motor.ocioso()
     const [ap] = (await pede('GET', `/api/w/${ws}/approvals?estado=pendente`)).dados
     expect(ap.ferramenta).toBe('cofre_pedir')
-    const sem = await pede('POST', `/api/w/${ws}/approvals/${ap.id}`, { decisao: 'aprovada' })
+    const sem = await pede('POST', `/api/w/${ws}/approvals/${ap.id}`, { decisao: 'approved' })
     expect(sem.status).toBe(400)
     const r = await pede('POST', `/api/w/${ws}/approvals/${ap.id}`, {
-      decisao: 'aprovada',
+      decisao: 'approved',
       valor: 'sk_123segredo',
     })
     expect(r.status).toBe(200)

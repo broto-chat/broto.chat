@@ -182,7 +182,7 @@ describe('montaCaixa: chave e janela', () => {
   } as unknown as Tarefa
   const aprovacao = {
     id: 'ap1',
-    estado: 'pendente',
+    estado: 'pending',
     titulo: 'Mandar e-mail',
     resumo: 'para o cliente',
     agenteId: 'a1',

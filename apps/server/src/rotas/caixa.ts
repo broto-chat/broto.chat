@@ -39,7 +39,7 @@ export function rotas({
   const pedidosDe = (ws: Workspace, pessoaId: Id) => {
     const perms = permissoesDe(contextoDe(ws, pessoaId))
     const setores = db.setores(ws.id)
-    return db.aprovacoes(ws.id, 'pendente').filter((ap) => {
+    return db.aprovacoes(ws.id, 'pending').filter((ap) => {
       const a = db.agente(ap.agenteId)
       if (!a) return perms.has('agentes.aprovar')
       if (!destinoDoPedido(a, setores)) return perms.has('agentes.aprovar')
@@ -74,7 +74,7 @@ export function rotas({
     const perms = permissoesDe(contextoDe(ws, pessoaId))
     const gere = perms.has('agentes.editar') || perms.has('workspace.ajustes')
     return db
-      .propostas(ws.id, 'aberta')
+      .propostas(ws.id, 'open')
       .filter((x) => gere || (x.execucaoId && db.execucao(x.execucaoId)?.pessoaId === pessoaId))
   }
 

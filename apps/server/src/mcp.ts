@@ -360,7 +360,7 @@ export function catalogoDaPessoa(api: Api, nomeDaPessoa: string): CatalogoMcp {
       faz: async (a) => {
         const w = await workspace(a.workspace)
         await pega('POST', `/api/w/${w.id}/approvals/${String(a.aprovacao)}`, {
-          decisao: a.decisao === 'aprovar' ? 'aprovada' : 'recusada',
+          decisao: a.decisao === 'aprovar' ? 'approved' : 'declined',
         })
         return a.decisao === 'aprovar' ? 'Aprovado. O agente segue.' : 'Recusado.'
       },

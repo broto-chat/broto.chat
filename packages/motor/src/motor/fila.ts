@@ -130,7 +130,7 @@ export abstract class MotorFila extends MotorRoda {
       const ctrl = new AbortController()
       this.emCurso.set(e.id, ctrl)
       this.avisa(e.workspaceId, { tipo: 'execucao', execucao: rodando })
-      this.marcaDelegacao(rodando, 'trabalhando')
+      this.marcaDelegacao(rodando, 'working')
       this.rodaComFreio(rodando, ctrl.signal)
         .catch((erro) => console.error(rotuloMotor(e.id), descreveErro(erro)))
         .finally(() => {

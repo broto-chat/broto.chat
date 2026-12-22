@@ -422,7 +422,7 @@ describe('máquinas', () => {
     })
     await Bun.sleep(100)
     v.close()
-    expect(await ate(() => banco.aprovacao(ap.id)?.estado === 'aprovada')).toBe(true)
+    expect(await ate(() => banco.aprovacao(ap.id)?.estado === 'approved')).toBe(true)
     expect(banco.aprovacao(ap.id)?.resposta).toBe('feito')
   })
 

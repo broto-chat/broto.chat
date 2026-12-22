@@ -358,7 +358,7 @@ export const paraAprovacao = (l: Linha): Aprovacao & { chamadaId: string } => ({
   decididaPor: ou(l.decided_by),
   decididaEm: ou(l.decided_at),
   decididaOnde: l.decided_where ? (s(l.decided_where) as LugarDecisao) : null,
-  expiradaEm: l.state === 'expirada' && l.decided_at != null ? n(l.decided_at) : null,
+  expiradaEm: l.state === 'expired' && l.decided_at != null ? n(l.decided_at) : null,
   resposta: ou(l.response),
   criadoEm: n(l.created_at),
 })

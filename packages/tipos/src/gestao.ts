@@ -148,7 +148,7 @@ export const ITENS_SEM_VOLTA: ItemGestao['tipo'][] = [
   'apagar_canal',
 ]
 
-export type EstadoProposta = 'aberta' | 'aplicada' | 'recusada' | 'falhou'
+export type EstadoProposta = 'open' | 'applied' | 'declined' | 'failed'
 
 export interface Proposta {
   id: Id

@@ -222,8 +222,8 @@ describe('pedido para uma pessoa não expira', () => {
     })
     const cmd = db.criaAprovacao({ ...base, ferramenta: 'rodar_comando', chamadaId: 'c2', titulo: 'cmd' })
     motor.verificaPrazos(Date.now() + 60 * 60_000)
-    expect(db.aprovacao(tela.id)?.estado).toBe('pendente')
-    expect(db.aprovacao(cmd.id)?.estado).toBe('expirada')
+    expect(db.aprovacao(tela.id)?.estado).toBe('pending')
+    expect(db.aprovacao(cmd.id)?.estado).toBe('expired')
   })
 })
 
@@ -490,9 +490,9 @@ describe('time criado pela conversa', () => {
       }),
     )
     await motor.ocioso()
-    const [ap] = db.aprovacoes(w.id, 'pendente')
+    const [ap] = db.aprovacoes(w.id, 'pending')
     if (ap) {
-      motor.decide(ap.id, 'aprovada', p.id)
+      motor.decide(ap.id, 'approved', p.id)
       await motor.ocioso()
     }
     expect(JSON.stringify(prov.pedidos.at(-1)?.turnos)).toContain('Access of Rui now: comandos escrever')

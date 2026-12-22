@@ -178,7 +178,7 @@
       }
     },
     "approvals": {
-      "status": "planned",
+      "status": "migrated",
       "columns": {
         "approvals.state": {
           "default": "pendente",
@@ -224,7 +224,24 @@
             "falhou": "failed"
           }
         }
-      }
+      },
+      "indexes": [
+        {
+          "name": "approvals_ws",
+          "before": "CREATE INDEX approvals_ws ON \"approvals\"(workspace_id, state)",
+          "after": "CREATE INDEX approvals_ws ON \"approvals\"(workspace_id, state)"
+        },
+        {
+          "name": "delegations_state",
+          "before": "CREATE INDEX delegations_state ON \"delegations\"(workspace_id, state)",
+          "after": "CREATE INDEX delegations_state ON \"delegations\"(workspace_id, state)"
+        },
+        {
+          "name": "proposals_ws",
+          "before": "CREATE INDEX proposals_ws ON \"proposals\"(workspace_id, state)",
+          "after": "CREATE INDEX proposals_ws ON \"proposals\"(workspace_id, state)"
+        }
+      ]
     },
     "runs": {
       "status": "planned",

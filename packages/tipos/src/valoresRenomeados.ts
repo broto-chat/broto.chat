@@ -82,6 +82,24 @@ export const VALORES_RENOMEADOS = {
   'machines.type': { servidor: 'server', conectada: 'connected', nuvem: 'cloud' },
   'sessions.type': { navegador: 'browser' },
   'ai_accounts.state': { ativa: 'active', limite: 'limit', invalida: 'invalid', desativada: 'disabled' },
+  'approvals.state': { pendente: 'pending', aprovada: 'approved', recusada: 'declined', expirada: 'expired' },
+  'approvals.decided_where': { conversa: 'conversation', caixa: 'inbox', celular: 'phone' },
+  'approvals.decided_method': {
+    toque: 'tap',
+    segurar: 'hold',
+    segurar_teclado: 'hold_keyboard',
+    dois_passos: 'two_step',
+  },
+  'delegations.state': {
+    enviada: 'sent',
+    trabalhando: 'working',
+    precisa_info: 'needs_info',
+    concluida: 'completed',
+    falhou: 'failed',
+    expirou: 'expired',
+    cancelada: 'canceled',
+  },
+  'proposals.state': { aberta: 'open', aplicada: 'applied', recusada: 'declined', falhou: 'failed' },
 } as const satisfies Record<string, Record<string, string>>
 
 export type CampoDeValor = keyof typeof VALORES_RENOMEADOS

@@ -21,6 +21,7 @@ import {
   validaContrato,
 } from '@broto/tipos/contrato'
 import { COMANDO_DAS_EXTENSOES, linguagensDoProjeto, regrasIniciais } from '@broto/tipos/contratoInicial'
+import { leArquivoInteiro } from './leArquivoInteiro'
 import { patchId } from './patchId'
 
 export type Rodar = (
@@ -153,7 +154,7 @@ export async function verificaProjeto(
     ok: true,
   }
   const naRaiz = `cd ${aspas(raiz)} && `
-  const lido = await rodar(`${naRaiz}cat ${ARQUIVO_CONTRATO} 2>/dev/null`)
+  const lido = await leArquivoInteiro(rodar, naRaiz, ARQUIVO_CONTRATO)
   if (lido.codigo !== 0 || !lido.saida.trim()) return base
   let bruto: unknown
   try {
@@ -175,7 +176,7 @@ export async function verificaProjeto(
     : { saida: '' }
   const porProva = separaPorMarca(provas.saida, MARCA_DA_PROVA)
   const falhasDosExemplos = comExemplos.flatMap((r) => falhasDaProva(r, porProva.get(r.id) ?? ''))
-  const lidaCatraca = await rodar(`${naRaiz}cat ${aspas(contrato.catraca ?? CATRACA_PADRAO)} 2>/dev/null`)
+  const lidaCatraca = await leArquivoInteiro(rodar, naRaiz, aspas(contrato.catraca ?? CATRACA_PADRAO))
   let guardada: Catraca = {}
   try {
     if (lidaCatraca.codigo === 0 && lidaCatraca.saida.trim())

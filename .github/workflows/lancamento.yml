@@ -105,7 +105,7 @@ jobs:
           images: ghcr.io/${{ github.repository }}
           tags: |
             type=semver,pattern={{version}}
-            type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
+            type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-') }}
       - id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         # sem o registro do build como artefato: ele não é zip e quebrava o download do publica-mac
@@ -335,7 +335,9 @@ jobs:
           case "$LIBERACAO" in ''|*[!0-9]*|0?*) echo "LIBERACAO_INICIAL inválida: $LIBERACAO"; exit 1 ;; esac
           [ "$LIBERACAO" -le 100 ] || { echo "LIBERACAO_INICIAL acima de 100: $LIBERACAO"; exit 1; }
           printf '{"percentual": %d}\n' "$LIBERACAO" > liberacao.json
-          gh release create "${GITHUB_REF_NAME}" arquivos/* liberacao.json --draft --repo "${GITHUB_REPOSITORY}" --title "broto.chat ${GITHUB_REF_NAME}" --notes-file notas.md --generate-notes
+          PRE=""
+          case "${GITHUB_REF_NAME}" in *-*) PRE="--prerelease" ;; esac
+          gh release create "${GITHUB_REF_NAME}" arquivos/* liberacao.json --draft $PRE --repo "${GITHUB_REPOSITORY}" --title "broto.chat ${GITHUB_REF_NAME}" --notes-file notas.md --generate-notes
 
   # Os zips do Mac entram depois, se o job do Mac deu certo, e o SHA256SUMS é refeito.
   publica-mac:

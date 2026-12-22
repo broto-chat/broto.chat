@@ -29,6 +29,7 @@ Outras opções:
 | `--sem-tela` | não instala a tela e o navegador dos agentes (só terminal e arquivos) |
 | `--inseguro` | abre `http://IP:porta` para a internet, sem HTTPS. Só para teste: senha e sessão passam abertas |
 | `--atualizar` | só troca o programa pela versão nova, mantendo os dados (ver Atualizar) |
+| `--canal C` | `estavel` (padrão) ou `beta`. O beta também recebe os pré-lançamentos (`v0.3.0-beta.1`). O canal fica guardado e o atualizador segue nele; para trocar depois, rode `--atualizar --canal C` |
 | `--sem-atualizar` | não instala o atualizador (sem botão nem madrugada); atualiza só com `--atualizar` à mão |
 
 ### O que o instalador faz

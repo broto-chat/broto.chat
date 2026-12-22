@@ -8,6 +8,8 @@
 #   --dominio D        um domínio seu que aponta para este servidor: o Caddy cuida do HTTPS
 #   --porta N          porta do servidor (padrão 47821)
 #   --versao V         uma versão específica (padrão: a mais nova)
+#   --canal C          estavel (padrão) ou beta. No beta entram também os pré-lançamentos (0.3.0-beta.1);
+#                      o canal fica guardado e o atualizador segue nele. Pode trocar com --atualizar --canal C
 #   --sem-tela         não instala a tela e o navegador dos agentes (só terminal e arquivos)
 #   --inseguro         abre http://IP:porta para a internet, sem HTTPS (só para teste; senha e sessão passam abertas)
 #   --atualizar        só troca o programa pela versão nova, mantendo os dados; se a nova
@@ -41,9 +43,18 @@ porta_valida() {
   [ "${#1}" -le 5 ] && [ "$1" -ge 1 ] && [ "$1" -le 65535 ] || falha "porta inválida: $1 (use um número de 1 a 65535)"
 }
 
+# canal de atualização: só estavel ou beta (vai para o ambiente do serviço)
+canal_valido() {
+  case "$1" in
+    estavel | beta) ;;
+    *) falha "canal inválido: $1 (use estavel ou beta)" ;;
+  esac
+}
+
 REPO="broto-chat/broto-chat"
 PORTA=47821
 VERSAO=""
+CANAL=""
 DOMINIO=""
 TAILSCALE=0
 SO_ATUALIZA=0
@@ -56,6 +67,7 @@ while [ $# -gt 0 ]; do
     --dominio) valor "$@"; DOMINIO="$2"; shift 2 ;;
     --porta) valor "$@"; porta_valida "$2"; PORTA="$2"; shift 2 ;;
     --versao) valor "$@"; VERSAO="$2"; shift 2 ;;
+    --canal) valor "$@"; canal_valido "$2"; CANAL="$2"; shift 2 ;;
     --atualizar) SO_ATUALIZA=1; shift ;;
     --sem-atualizar) SEM_ATUALIZADOR=1; shift ;;
     --sem-tela) TELA=0; shift ;;
@@ -126,6 +138,19 @@ volta_anterior() {
   espera_saude "$1" 60 || falha "nem a anterior ligou. Veja: journalctl -u broto-chat -n 50"
   falha "a versão nova não ligou; a anterior voltou e está no ar. A nova ficou em $PASTA.quebrada para análise."
 }
+
+# O canal vale o que a pessoa pediu agora; sem pedido, o que já estava guardado; sem nada, estável.
+CANAL_PEDIDO="$CANAL"
+[ -n "$CANAL" ] || CANAL="$($SUDO sed -n 's/^CANAL=//p' "$AMBIENTE" 2>/dev/null | tail -1 || true)"
+case "$CANAL" in estavel | beta) ;; *) CANAL=estavel ;; esac
+
+# No beta, a versão é a release mais nova publicada, estável ou pré-lançamento (rascunho não aparece).
+if [ -z "$VERSAO" ] && [ "$CANAL" = beta ]; then
+  VERSAO="$(curl -fsS --max-time 20 "https://api.github.com/repos/$REPO/releases?per_page=10" 2>/dev/null |
+    grep -o '"tag_name": *"v[0-9][0-9.]*\(-[0-9A-Za-z.]*\)\{0,1\}"' | head -1 | sed 's/.*"v\([^"]*\)"$/\1/' || true)"
+  [ -n "$VERSAO" ] || falha "não achei uma versão no canal beta. Tente de novo ou use --versao."
+  diz "canal beta: versão $VERSAO"
+fi
 
 if [ -n "$VERSAO" ]; then
   URL="https://github.com/$REPO/releases/download/v$VERSAO/broto-servidor-linux-$ARQ.tar.gz"
@@ -270,6 +295,11 @@ EOF
 }
 
 if [ "$SO_ATUALIZA" = 1 ]; then
+  # canal pedido com --atualizar: troca a linha CANAL= do ambiente (ou a cria)
+  if [ -n "$CANAL_PEDIDO" ] && [ -f "$AMBIENTE" ]; then
+    $SUDO sed -i '/^CANAL=/d' "$AMBIENTE"
+    echo "CANAL=$CANAL_PEDIDO" | $SUDO tee -a "$AMBIENTE" >/dev/null
+  fi
   # a porta de verdade é a do serviço instalado, não o padrão
   PORTA_SERVICO="$($SUDO sed -n 's/^PORT=//p' "$AMBIENTE" 2>/dev/null | tail -1 || true)"
   [ -n "$PORTA_SERVICO" ] || PORTA_SERVICO="$PORTA"
@@ -367,6 +397,7 @@ BROTO_SECRET=$SEGREDO
 LOG_FORMATO=json
 METRICAS_TOKEN=$METRICAS
 BROTO_INSTALACAO=vps
+CANAL=$CANAL
 EOF
 $SUDO chmod 600 "$AMBIENTE"
 

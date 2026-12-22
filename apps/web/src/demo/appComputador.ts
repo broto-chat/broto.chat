@@ -64,6 +64,7 @@ if (new URLSearchParams(location.search).has('app')) {
     },
     atualizacao: {
       automatica: true,
+      canal: 'estavel',
       ultimaVerificacao: agora - 5 * 3600_000,
       disponivel: null,
       recusadas: [],

@@ -27,6 +27,7 @@ export interface EstadoComputador {
   }
   atualizacao: {
     automatica: boolean
+    canal?: 'estavel' | 'beta'
     ultimaVerificacao: number | null
     disponivel: string | null
     recusadas?: string[]
@@ -72,7 +73,7 @@ export interface AjustesApp {
   notchTamanho?: TamanhoDoNotch
   appsSemChamada?: string[]
   copias?: { ligadas?: boolean; hora?: number }
-  atualizacao?: { automatica?: boolean; desfeitaAvisada?: boolean }
+  atualizacao?: { automatica?: boolean; canal?: 'estavel' | 'beta'; desfeitaAvisada?: boolean }
 }
 
 export interface ServidoresDoApp {

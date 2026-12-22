@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
 import { useRelataVoltaDaAtualizacao } from '../../ganchos/ponte'
-import { Botao, Interruptor, quando } from '../../primitivas/base'
+import { Botao, Interruptor, quando, Segmentado } from '../../primitivas/base'
 import { Icone } from '../../primitivas/Icone'
 import { Linha } from '../../primitivas/Linha'
 import { type Ponte, VersaoInstalada } from './Computador'
@@ -106,6 +106,24 @@ export function OApp({ e, pc }: { e: EstadoComputador; pc: Ponte }) {
               rotulo="Atualizar sozinho"
               ligado={e.atualizacao.automatica}
               muda={(v) => pc.muda({ atualizacao: { automatica: v } })}
+            />
+          </Linha>
+          <Linha
+            titulo="Canal de atualização"
+            texto={
+              (e.atualizacao.canal ?? 'estavel') === 'beta'
+                ? 'Você recebe as versões beta antes de todo mundo. Elas podem ter erros.'
+                : 'Só as versões estáveis. É o mais seguro.'
+            }
+          >
+            <Segmentado
+              rotulo="Canal de atualização"
+              valor={e.atualizacao.canal ?? 'estavel'}
+              opcoes={[
+                { valor: 'estavel', texto: 'Estável' },
+                { valor: 'beta', texto: 'Beta' },
+              ]}
+              muda={(v) => pc.muda({ atualizacao: { canal: v } })}
             />
           </Linha>
           {desfeita && (

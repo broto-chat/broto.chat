@@ -15,7 +15,14 @@ import { config, salva } from '../config/config'
 import { confereAssinatura } from '../seguranca/assinaturaApp'
 import { podeSeTrocar } from './trocaPasta'
 import { confereSoma } from './verifica'
-import { aceitaDeNovo, desfeitaDepoisDeTentar, recusa, recusasValendo, valeInstalar } from './versoes'
+import {
+  aceitaDeNovo,
+  desfeitaDepoisDeTentar,
+  escolheLancamento,
+  recusa,
+  recusasValendo,
+  valeInstalar,
+} from './versoes'
 
 export const REPO = 'broto-chat/broto-chat'
 const plataforma = process.platform === 'darwin' ? 'mac' : process.platform === 'win32' ? 'windows' : 'linux'
@@ -61,18 +68,28 @@ export function tentaDeNovo(versao: string) {
   registra({ tipo: 'atualizacao', texto: `A versão ${versao} pode ser instalada de novo` })
 }
 
+interface ReleaseGithub {
+  tag_name: string
+  body?: string
+  draft?: boolean
+  prerelease?: boolean
+  assets: { name: string; browser_download_url: string }[]
+}
+
 export async function procura({ manual = false } = {}): Promise<Lancamento | null> {
-  const r = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, {
+  const beta = config().atualizacao.canal === 'beta'
+  const r = await fetch(`https://api.github.com/repos/${REPO}/releases${beta ? '?per_page=10' : '/latest'}`, {
     headers: { accept: 'application/vnd.github+json', 'user-agent': 'broto.chat' },
     signal: AbortSignal.timeout(15_000),
   })
   salva({ atualizacao: { ...config().atualizacao, ultimaVerificacao: Date.now() } })
   if (r.status === 404) return null
   if (!r.ok) throw new Error(`o GitHub respondeu ${r.status}`)
-  const j = (await r.json()) as {
-    tag_name: string
-    body?: string
-    assets: { name: string; browser_download_url: string }[]
+  const corpo = (await r.json()) as ReleaseGithub | ReleaseGithub[]
+  const j = escolheLancamento(Array.isArray(corpo) ? corpo : [corpo], config().atualizacao.canal)
+  if (!j) {
+    salva({ atualizacao: { ...config().atualizacao, disponivel: null } })
+    return null
   }
   const versao = j.tag_name.replace(/^v/, '')
   const nome = `broto.chat-${versao}-${plataforma}-${process.arch}.zip`

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
-import { mkdtempSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { pastaTemporaria } from '@broto/tipos/temporaria'
 import type { Rodar } from './contratoProjeto'
 import { leArquivoInteiro } from './leArquivoInteiro'
 
@@ -19,7 +19,7 @@ const rodarComoAMaquina: Rodar = async (comando) => {
 
 describe('leArquivoInteiro', () => {
   test('um broto.json maior que o corte da máquina chega inteiro e com acentos', async () => {
-    const pasta = mkdtempSync(join(tmpdir(), 'le-inteiro-'))
+    const pasta = pastaTemporaria('le-inteiro-')
     const regras = Array.from({ length: 600 }, (_, i) => ({
       id: `regra-${i}`,
       mensagem: 'não comente código ✓',
@@ -33,7 +33,7 @@ describe('leArquivoInteiro', () => {
   })
 
   test('arquivo que não existe devolve código de erro e nada lido', async () => {
-    const pasta = mkdtempSync(join(tmpdir(), 'le-inteiro-'))
+    const pasta = pastaTemporaria('le-inteiro-')
     const lido = await leArquivoInteiro(rodarComoAMaquina, `cd '${pasta}' && `, 'broto.json')
     expect(lido.codigo).not.toBe(0)
     expect(lido.saida).toBe('')

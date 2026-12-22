@@ -277,7 +277,9 @@ export abstract class MotorRoda extends MotorRotinas {
             }
       } catch (erro) {
         marcaUltimo('falhou')
-        const mensagem = redige(escondeSegredos(agente.id, (erro as Error).message))
+        const mensagem = redige(
+          escondeSegredos(agente.id, erro instanceof Error ? erro.message : String(erro)),
+        )
         if (ef) db.fechaEfeito(ef.id, 'falhou', mensagem)
         return { chamadaId: c.id, nome: c.nome, conteudo: `Error: ${mensagem}`, erro: true }
       }

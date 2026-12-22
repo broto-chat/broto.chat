@@ -10,8 +10,12 @@ import { criaCifra } from './cifra'
 const dir = pastaTemporaria('broto-aliases-')
 const METODOS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const
 const SO_LEITURA_AUTENTICADA = [
+  '/api/w/:ws/codex',
+  '/api/w/:ws/claude-code',
+  '/api/w/:ws/github-app',
+  '/api/w/:ws/ai-accounts/claude',
+  '/api/w/:ws/ai-accounts/codex',
   '/api/w/:ws/quick-conversation',
-
   '/api/account',
   '/api/server',
   '/api/system',

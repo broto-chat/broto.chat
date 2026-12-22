@@ -148,7 +148,7 @@ export function acionaVerificador(ctx: Contexto, pr: PrParaVerificar): string {
     titulo: `Verify PR ${pr.numero} of ${pr.repositorio}`,
     descricao: instrucoes(pr),
     agenteId: escolhido.id,
-    estado: 'fazendo',
+    estado: 'doing',
   })
   db.ligaPedidoATarefa(p.id, t.id)
   const x = db.criaExecucao({

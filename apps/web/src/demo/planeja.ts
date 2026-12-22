@@ -644,7 +644,7 @@ export function planeja(e: Execucao, a: Agente): Plano {
         const r = criaRotina({
           agenteId: a.id,
           nome: `Follow-up: ${resumoDe(pedido)}`,
-          quando: 'uma vez',
+          quando: 'once',
           instrucao: pedido,
           conversaId: ex.conversaId,
           proximaEm: em,

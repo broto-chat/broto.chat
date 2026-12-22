@@ -5285,10 +5285,10 @@ img.avatar-pessoa.foto {
 .coluna-acao {
   margin-left: auto;
 }
-.cartao-tarefa.prioridade-alta {
+.cartao-tarefa.prioridade-high {
   box-shadow: inset 3px 0 0 color-mix(in srgb, var(--erro, #f85149) 70%, transparent);
 }
-.cartao-tarefa.prioridade-baixa .cartao-tarefa-titulo {
+.cartao-tarefa.prioridade-low .cartao-tarefa-titulo {
   color: color-mix(in srgb, var(--texto) 70%, transparent);
 }
 .marca-prioridade {

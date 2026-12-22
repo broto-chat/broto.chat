@@ -69,7 +69,7 @@ export abstract class MotorRotinas extends MotorVigias {
         this.db.atualizaRotina(r.id, { ativa: false })
         continue
       }
-      const unica = r.quando === 'uma vez'
+      const unica = r.quando === 'once'
       let proximaEm: number | null = null
       if (!unica) {
         try {

@@ -51,16 +51,10 @@ export function semeiaTrabalho({
     })
     return t
   }
-  tf(
-    'Write the beta invitation',
-    'a_fazer',
-    max,
-    2 * DIA,
-    'Direct tone, 3 paragraphs, with the sign-up link.',
-  )
+  tf('Write the beta invitation', 'todo', max, 2 * DIA, 'Direct tone, 3 paragraphs, with the sign-up link.')
   Object.assign(tarefas[tarefas.length - 1] as Tarefa, {
     prazo: new Date(t0 + 2 * DIA).setHours(0, 0, 0, 0),
-    prioridade: 'alta',
+    prioridade: 'high',
     comentarios: [
       {
         id: 'cm1',
@@ -71,17 +65,17 @@ export function semeiaTrabalho({
       },
     ],
   })
-  tf('Review the empty-screen texts', 'a_fazer', null, DIA)
+  tf('Review the empty-screen texts', 'todo', null, DIA)
   tf(
     'Send button disappears behind the keyboard on the iPhone',
-    'feita',
+    'done',
     teo,
     7 * HORA,
     'Steps: open a conversation on the iPhone 15, tap the composer, the button disappears.',
   )
   const quadro = tf(
     'Drag and drop on the task board',
-    'fazendo',
+    'doing',
     teo,
     30 * MIN,
     'With keyboard too. Run the tests before sending.',
@@ -109,11 +103,11 @@ export function semeiaTrabalho({
       { em: t0 - 12 * MIN, texto: 'Mouse drag done and checked. Keyboard and tests are missing.' },
     ],
   })
-  tf('Compare competitor prices', 'fazendo', ana, 15 * MIN)
-  tf('October cost report', 'revisao', rui, 3 * DIA)
-  tf('Test the routines screen on mobile', 'a_fazer', bia, 5 * HORA)
-  tf('Product meeting minutes', 'feita', seiva, 5 * HORA)
-  const planoBeta = tf('Beta week plan', 'revisao', seiva, 3 * HORA)
+  tf('Compare competitor prices', 'doing', ana, 15 * MIN)
+  tf('October cost report', 'review', rui, 3 * DIA)
+  tf('Test the routines screen on mobile', 'todo', bia, 5 * HORA)
+  tf('Product meeting minutes', 'done', seiva, 5 * HORA)
+  const planoBeta = tf('Beta week plan', 'review', seiva, 3 * HORA)
   Object.assign(planoBeta, {
     provas: [
       {
@@ -195,7 +189,7 @@ export function semeiaTrabalho({
   criaRotina({
     agenteId: seiva.id,
     nome: 'Follow-up: check whether Caio replied about the contract',
-    quando: 'uma vez',
+    quando: 'once',
     instrucao: 'Check whether Caio replied about the contract',
     conversaId: dLia.id,
     proximaEm: t0 + 3 * MIN,

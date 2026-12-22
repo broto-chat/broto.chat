@@ -82,9 +82,9 @@ export function rotas(p: Pedido): Resposta | undefined {
         if (b.quando !== undefined && valida(String(b.quando)) !== null)
           throw new ErroPedido(400, 'invalid cron expression')
         Object.assign(r, b)
-        if ((b.quando || b.ativa) && r.quando !== 'uma vez' && r.gatilho === 'agenda')
+        if ((b.quando || b.ativa) && r.quando !== 'once' && r.gatilho === 'schedule')
           r.proximaEm = proxima(r.quando, agora(), ws.ajustes.fuso)
-        if (b.ativa === false) r.proximaEm = r.quando === 'uma vez' ? r.proximaEm : null
+        if (b.ativa === false) r.proximaEm = r.quando === 'once' ? r.proximaEm : null
         avisa({ tipo: 'rotina', rotina: semSegredo(r) })
         return [200, comDescricao(semSegredo(r))]
       }

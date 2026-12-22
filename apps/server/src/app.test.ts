@@ -150,7 +150,7 @@ describe('api', () => {
     await pede('POST', `/api/w/${ws}/tasks/${t.id}/start`)
     await app.motor.ocioso()
     const lista = (await pede('GET', `/api/w/${ws}/tasks`)).dados
-    expect(lista.find((x: { id: string }) => x.id === t.id).estado).toBe('revisao')
+    expect(lista.find((x: { id: string }) => x.id === t.id).estado).toBe('review')
   })
 
   test('rotina valida o cron', async () => {

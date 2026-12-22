@@ -279,7 +279,7 @@ export abstract class MotorDesfecho extends MotorControle {
       workspaceId: e.workspaceId,
       agenteId: agente.id,
       nome: tradutorNucleo(this.idiomaDe(agente)).t('desfecho.retornoNome', { trecho: trecho.slice(0, 60) }),
-      quando: 'uma vez',
+      quando: 'once',
       instrucao: `You had said: "${trecho}". Check how it is now and report what changed. If nothing has changed since your last message, answer only ${SILENCIO}: a repeated status helps nobody.${daTarefa(this.db, e.tarefaId)}`,
       conversaId: e.conversaId,
       proximaEm: agora() + minutos * 60_000,
@@ -351,8 +351,8 @@ export abstract class MotorDesfecho extends MotorControle {
         (x) => x.id !== e.id && x.tarefaId === t.id && ['na_fila', 'rodando', 'esperando'].includes(x.estado),
       )
     if (emSegundoPlano && abertos.length) {
-      if (t.estado !== 'fazendo') {
-        const x = this.db.atualizaTarefa(t.id, { estado: 'fazendo' })
+      if (t.estado !== 'doing') {
+        const x = this.db.atualizaTarefa(t.id, { estado: 'doing' })
         if (x) this.avisa(e.workspaceId, { tipo: 'tarefa', tarefa: x })
       }
       return
@@ -362,7 +362,7 @@ export abstract class MotorDesfecho extends MotorControle {
     const parado = this.marcaDaVolta.get(t.id) === marca
     if ((abertos.length || !t.plano.length) && (espera || (parado && abertos.length))) {
       this.marcaDaVolta.delete(t.id)
-      const x = this.db.atualizaTarefa(t.id, { estado: 'fazendo' })
+      const x = this.db.atualizaTarefa(t.id, { estado: 'doing' })
       if (x) this.avisa(e.workspaceId, { tipo: 'tarefa', tarefa: x })
       if (parado && !espera) {
         const c = this.db.comentaTarefa(t.id, {
@@ -380,7 +380,7 @@ export abstract class MotorDesfecho extends MotorControle {
     }
     if (t.continuar && abertos.length && t.voltas < MAX_VOLTAS_TAREFA && !agente.pausado) {
       this.marcaDaVolta.set(t.id, marca)
-      const x = this.db.atualizaTarefa(t.id, { voltas: t.voltas + 1, estado: 'fazendo' })
+      const x = this.db.atualizaTarefa(t.id, { voltas: t.voltas + 1, estado: 'doing' })
       if (x) this.avisa(e.workspaceId, { tipo: 'tarefa', tarefa: x })
       const proximo = abertos[0] as ItemPlano
       this.recebe({
@@ -400,7 +400,7 @@ export abstract class MotorDesfecho extends MotorControle {
   }
 
   protected paraRevisao(ws: Id, tarefaId: Id) {
-    const x = this.db.atualizaTarefa(tarefaId, { estado: 'revisao' })
+    const x = this.db.atualizaTarefa(tarefaId, { estado: 'review' })
     if (x) this.avisa(ws, { tipo: 'tarefa', tarefa: x })
   }
 
@@ -408,7 +408,7 @@ export abstract class MotorDesfecho extends MotorControle {
     const t = this.db.tarefa(tarefaId)
     const proximo = t?.plano.find((i) => !i.feito)
     if (!t || !proximo) return
-    const x = this.db.atualizaTarefa(t.id, { voltas: t.voltas + 1, estado: 'fazendo' })
+    const x = this.db.atualizaTarefa(t.id, { voltas: t.voltas + 1, estado: 'doing' })
     if (x) this.avisa(e.workspaceId, { tipo: 'tarefa', tarefa: x })
     this.recebe({
       workspaceId: e.workspaceId,

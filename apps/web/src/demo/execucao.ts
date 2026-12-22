@@ -224,7 +224,7 @@ export function termina(e: Execucao, a: Agente, texto: string, partes: Parte[]) 
   if (e.tarefaId) {
     const t = tarefas.find((x) => x.id === e.tarefaId)
     if (t) {
-      Object.assign(t, { estado: 'revisao', atualizadoEm: agora() })
+      Object.assign(t, { estado: 'review', atualizadoEm: agora() })
       avisa({ tipo: 'tarefa', tarefa: t })
     }
   }

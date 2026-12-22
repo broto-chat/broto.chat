@@ -297,7 +297,7 @@ describe('tarefa longa', () => {
     const fim = db.tarefa(t.id)
     expect(fim?.plano.every((i) => i.feito)).toBe(true)
     expect(fim?.voltas).toBe(1)
-    expect(fim?.estado).toBe('revisao')
+    expect(fim?.estado).toBe('review')
     expect(db.execucoes(w.id)).toHaveLength(2)
     // a segunda sessão começa pelo plano e pelo diário
     const segunda = JSON.stringify(prov.pedidos[4]?.turnos[0])
@@ -379,7 +379,7 @@ describe('tarefa longa', () => {
     motor.enfileira(db.criaExecucao({ workspaceId: w.id, agenteId: agente.id, tarefaId: t.id, pedido: 'x' }))
     await motor.ocioso()
     expect(db.tarefa(t.id)?.plano[0]?.feito).toBe(false)
-    expect(db.tarefa(t.id)?.estado).toBe('revisao')
+    expect(db.tarefa(t.id)?.estado).toBe('review')
   })
 })
 
@@ -468,7 +468,7 @@ describe('avaliador e curadoria', () => {
     await Bun.sleep(50)
     await motor.ocioso()
     const fim = db.tarefa(t.id)
-    expect(fim?.estado).toBe('revisao')
+    expect(fim?.estado).toBe('review')
     expect(fim?.comentarios.map((c) => c.texto)).toEqual([
       'Avaliação: refazer 2: a conferência não diz o que foi checado',
       'Avaliação: aprovado: cada item tem conferência concreta',

@@ -261,7 +261,7 @@ function monta(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: PedidoImp
       saida.push({ item: { ...base, acao: 'pular', motivo: 'canal_fora' }, dados: {} })
       continue
     }
-    const umaVez = r.quando === 'uma vez'
+    const umaVez = r.quando === 'once'
     const quandoEm = umaVez && r.em ? Date.parse(r.em) : Number.NaN
     const agendaOk =
       r.quando === 'webhook' ||
@@ -487,7 +487,7 @@ export function aplica(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: P
             nome: t(d.nome),
             instrucao: t(d.instrucao),
             ...(webhook ? {} : { quando }),
-            ...(atual?.ativa && !webhook && quando !== 'uma vez'
+            ...(atual?.ativa && !webhook && quando !== 'once'
               ? { proximaEm: proxima(quando, Date.now(), ws.ajustes.fuso) }
               : {}),
           })
@@ -499,9 +499,9 @@ export function aplica(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: P
             quando,
             instrucao: t(d.instrucao),
             conversaId,
-            gatilho: webhook ? 'webhook' : 'agenda',
+            gatilho: webhook ? 'webhook' : 'schedule',
             token: webhook ? crypto.randomUUID().replace(/-/g, '') : null,
-            proximaEm: quando === 'uma vez' ? (d.em as number) : null,
+            proximaEm: quando === 'once' ? (d.em as number) : null,
           })
           db.atualizaRotina(r.id, { ativa: false })
           id = r.id

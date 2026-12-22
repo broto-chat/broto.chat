@@ -594,7 +594,7 @@ export class Zeladoria {
   }
 
   private segueEsperando(a: AchadoZeladoria, t: Pick<Tarefa, 'estado' | 'arquivada'>) {
-    return a.tipo === 'tarefa_parada' && a.estado === 'cutucado' && t.estado === 'fazendo' && !t.arquivada
+    return a.tipo === 'tarefa_parada' && a.estado === 'cutucado' && t.estado === 'doing' && !t.arquivada
   }
 
   private vaiCutucar(a: AchadoZeladoria, t0: number) {

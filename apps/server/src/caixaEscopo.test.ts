@@ -83,7 +83,7 @@ test('caixa de B não mostra entrega, revisão nem wiki de agente e setor que B 
     caminho: 'x.pdf',
     tamanho: 1,
   })
-  banco.criaTarefa({ workspaceId: ws, titulo: 'TAREFA-SECRETA', agenteId: agente.id, estado: 'revisao' })
+  banco.criaTarefa({ workspaceId: ws, titulo: 'TAREFA-SECRETA', agenteId: agente.id, estado: 'review' })
   banco.criaPagina({
     workspaceId: ws,
     slug: 'folha',

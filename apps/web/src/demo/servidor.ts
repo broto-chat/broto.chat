@@ -144,7 +144,7 @@ export function disparaRotina(r: Rotina, manual = false) {
     rotinaId: r.id,
   })
   r.ultimaEm = agora()
-  if (r.quando === 'uma vez') {
+  if (r.quando === 'once') {
     if (!manual) {
       r.ativa = false
       r.proximaEm = null

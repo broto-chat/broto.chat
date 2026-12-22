@@ -98,7 +98,7 @@ describe('tarefa que espera alguém não volta sozinha em laço', () => {
     await motor.ocioso()
     expect(db.execucoes(w.id)).toHaveLength(1)
     const fim = db.tarefa(t.id)
-    expect(fim?.estado).toBe('fazendo')
+    expect(fim?.estado).toBe('doing')
     expect(fim?.voltas).toBe(0)
     expect(db.rotinas(w.id).some((r) => r.nome.startsWith('Retorno:'))).toBe(true)
   })
@@ -109,7 +109,7 @@ describe('tarefa que espera alguém não volta sozinha em laço', () => {
     const t = tarefa()
     naTarefa(t.id)
     await motor.ocioso()
-    expect(db.tarefa(t.id)?.estado).toBe('fazendo')
+    expect(db.tarefa(t.id)?.estado).toBe('doing')
     // o retorno marcado pela promessa lembra o número da tarefa
     const retorno = db.rotinas(w.id).find((r) => r.nome.startsWith('Retorno:'))
     expect(retorno?.instrucao).toContain(`tarefa: ${t.numero}`)
@@ -121,7 +121,7 @@ describe('tarefa que espera alguém não volta sozinha em laço', () => {
     const t = tarefa()
     naTarefa(t.id)
     await motor.ocioso()
-    expect(db.tarefa(t.id)?.estado).toBe('revisao')
+    expect(db.tarefa(t.id)?.estado).toBe('review')
   })
 
   test('voltou sozinho e não avançou: para depois de uma volta, sem cair em revisão vazia', async () => {
@@ -133,7 +133,7 @@ describe('tarefa que espera alguém não volta sozinha em laço', () => {
     // a primeira volta é de graça; a segunda sem avanço para o laço (antes eram oito)
     expect(db.execucoes(w.id)).toHaveLength(2)
     const fim = db.tarefa(t.id)
-    expect(fim?.estado).toBe('fazendo')
+    expect(fim?.estado).toBe('doing')
     expect(fim?.comentarios.at(-1)?.texto).toContain('não avancei')
   })
 
@@ -150,7 +150,7 @@ describe('tarefa que espera alguém não volta sozinha em laço', () => {
     naTarefa(t.id)
     await motor.ocioso()
     expect(db.tarefa(t.id)?.plano.every((i) => i.feito)).toBe(true)
-    expect(db.tarefa(t.id)?.estado).toBe('revisao')
+    expect(db.tarefa(t.id)?.estado).toBe('review')
   })
 })
 

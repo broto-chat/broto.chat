@@ -44,7 +44,7 @@ const copia = (d: Partial<CopiaNaPasta> = {}): CopiaNaPasta => ({
 })
 
 const tarefa = (d: Partial<Tarefa> = {}) => ({
-  estado: 'fazendo' as Tarefa['estado'],
+  estado: 'doing' as Tarefa['estado'],
   arquivada: false,
   agenteId: 'a1',
   atualizadoEm: 0,
@@ -100,7 +100,7 @@ describe('destinoDaCopia', () => {
   })
 
   test('tarefa ainda aberta: fica, mesmo limpa', () => {
-    expect(destinoDaCopia(copia(), acabou, { estado: 'revisao', arquivada: false }, agora)).toBe('manter')
+    expect(destinoDaCopia(copia(), acabou, { estado: 'review', arquivada: false }, agora)).toBe('manter')
   })
 
   test('acabou há pouco: espera', () => {
@@ -110,14 +110,14 @@ describe('destinoDaCopia', () => {
   })
 
   test('acabou, limpa e com tudo no remoto: sai sozinha', () => {
-    expect(destinoDaCopia(copia(), acabou, { estado: 'feita', arquivada: false }, agora)).toBe('remover')
+    expect(destinoDaCopia(copia(), acabou, { estado: 'done', arquivada: false }, agora)).toBe('remover')
   })
 
   test('tarefa completa com trabalho solto: guarda num commit e sai, sem perguntar', () => {
-    expect(destinoDaCopia(copia({ sujos: 2 }), acabou, { estado: 'feita', arquivada: false }, agora)).toBe(
+    expect(destinoDaCopia(copia({ sujos: 2 }), acabou, { estado: 'done', arquivada: false }, agora)).toBe(
       'guardar',
     )
-    expect(destinoDaCopia(copia({ semPush: 1 }), acabou, { estado: 'a_fazer', arquivada: true }, agora)).toBe(
+    expect(destinoDaCopia(copia({ semPush: 1 }), acabou, { estado: 'todo', arquivada: true }, agora)).toBe(
       'guardar',
     )
   })
@@ -141,7 +141,7 @@ describe('problemaDaTarefa', () => {
   const agora = 30 * DIA
 
   test('feita, arquivada ou com trabalho rodando: sem problema', () => {
-    expect(problemaDaTarefa(tarefa({ estado: 'feita' }), [], agora)).toBeNull()
+    expect(problemaDaTarefa(tarefa({ estado: 'done' }), [], agora)).toBeNull()
     expect(problemaDaTarefa(tarefa({ arquivada: true }), [], agora)).toBeNull()
     expect(
       problemaDaTarefa(tarefa(), [{ estado: 'esperando', atualizadoEm: 0, erro: null }], agora),
@@ -165,13 +165,13 @@ describe('problemaDaTarefa', () => {
 
   test('revisão esquecida e atribuída sem começar viram pergunta para pessoa', () => {
     expect(
-      problemaDaTarefa(tarefa({ estado: 'revisao', atualizadoEm: agora - 4 * DIA }), [], agora)?.tipo,
+      problemaDaTarefa(tarefa({ estado: 'review', atualizadoEm: agora - 4 * DIA }), [], agora)?.tipo,
     ).toBe('tarefa_esquecida')
     expect(
-      problemaDaTarefa(tarefa({ estado: 'a_fazer', atualizadoEm: agora - 15 * DIA }), [], agora)?.tipo,
+      problemaDaTarefa(tarefa({ estado: 'todo', atualizadoEm: agora - 15 * DIA }), [], agora)?.tipo,
     ).toBe('tarefa_esquecida')
     expect(
-      problemaDaTarefa(tarefa({ estado: 'a_fazer', agenteId: null, atualizadoEm: 0 }), [], agora),
+      problemaDaTarefa(tarefa({ estado: 'todo', agenteId: null, atualizadoEm: 0 }), [], agora),
     ).toBeNull()
   })
 })
@@ -283,7 +283,7 @@ describe('Zeladoria', () => {
       agenteId: x.teo.id,
       criadaPor: x.rita.id,
     })
-    x.db.atualizaTarefa(t.id, { estado: 'fazendo' })
+    x.db.atualizaTarefa(t.id, { estado: 'doing' })
     x.avanca(PARADA_APOS_MS + HORA)
     const r1 = await x.z.zela(x.w.id)
     expect(r1?.cutucados).toBe(1)
@@ -329,7 +329,7 @@ describe('Zeladoria', () => {
       ['D', bia.id],
     ] as const) {
       const t = x.db.criaTarefa({ workspaceId: x.w.id, titulo, agenteId, criadaPor: x.rita.id })
-      x.db.atualizaTarefa(t.id, { estado: 'fazendo' })
+      x.db.atualizaTarefa(t.id, { estado: 'doing' })
     }
     x.avanca(PARADA_APOS_MS + HORA)
     const r1 = await x.z.zela(x.w.id)
@@ -349,7 +349,7 @@ describe('Zeladoria', () => {
   test('a execução da própria cutucada não zera o prazo: um recado, depois a pergunta', async () => {
     const x = cena()
     const t = x.db.criaTarefa({ workspaceId: x.w.id, titulo: 'X', agenteId: x.teo.id, criadaPor: x.rita.id })
-    x.db.atualizaTarefa(t.id, { estado: 'fazendo' })
+    x.db.atualizaTarefa(t.id, { estado: 'doing' })
     x.avanca(PARADA_APOS_MS + HORA)
     expect((await x.z.zela(x.w.id))?.cutucados).toBe(1)
 
@@ -357,7 +357,7 @@ describe('Zeladoria', () => {
     x.avanca(ZELAR_A_CADA_MS)
     expect((await x.z.zela(x.w.id))?.resolvidos).toBe(0)
     x.db.atualizaExecucao(e.id, { estado: 'pronta' })
-    x.db.atualizaTarefa(t.id, { estado: 'fazendo' })
+    x.db.atualizaTarefa(t.id, { estado: 'doing' })
 
     x.avanca(PARADA_APOS_MS + HORA)
     expect((await x.z.zela(x.w.id))?.cutucados).toBe(0)
@@ -370,10 +370,10 @@ describe('Zeladoria', () => {
   test('tarefa que voltou a andar resolve o achado', async () => {
     const x = cena()
     const t = x.db.criaTarefa({ workspaceId: x.w.id, titulo: 'X', agenteId: x.teo.id })
-    x.db.atualizaTarefa(t.id, { estado: 'fazendo' })
+    x.db.atualizaTarefa(t.id, { estado: 'doing' })
     x.avanca(PARADA_APOS_MS + HORA)
     await x.z.zela(x.w.id)
-    x.db.atualizaTarefa(t.id, { estado: 'feita' })
+    x.db.atualizaTarefa(t.id, { estado: 'done' })
     const r = await x.z.zela(x.w.id)
     expect(r?.resolvidos).toBe(1)
     expect(x.tab.porChave(x.w.id, `tarefa:${t.id}`)?.estado).toBe('resolvido')
@@ -702,7 +702,7 @@ test('quem criou a tarefa e saiu do time não recebe a pergunta: vai para quem c
   x.db.adicionaMembro(x.w.id, x.rita.id, 'dono')
   const ex = x.db.criaPessoa('ex@a.com', 'Ex', 'x')
   const t = x.db.criaTarefa({ workspaceId: x.w.id, titulo: 'Velha', agenteId: x.teo.id, criadaPor: ex.id })
-  x.db.atualizaTarefa(t.id, { estado: 'revisao' })
+  x.db.atualizaTarefa(t.id, { estado: 'review' })
   x.avanca(4 * DIA)
   await x.z.zela(x.w.id)
   expect(x.eventos.at(-1)?.pessoaId).toBe(x.rita.id)
@@ -839,7 +839,7 @@ describe('julgamento e resumo da semana', () => {
 
   test('candidatas: outras tarefas criadas depois e mexidas no último mês', () => {
     const agora = 100 * DIA
-    const base = { titulo: 't', descricao: '', estado: 'a_fazer' as const, arquivada: false }
+    const base = { titulo: 't', descricao: '', estado: 'todo' as const, arquivada: false }
     const c = candidatasASubstituta(
       { id: 'p', criadoEm: 50 * DIA },
       [
@@ -868,12 +868,12 @@ describe('julgamento e resumo da semana', () => {
       agenteId: x.teo.id,
       criadaPor: x.rita.id,
     })
-    x.db.atualizaTarefa(velha.id, { estado: 'revisao' })
+    x.db.atualizaTarefa(velha.id, { estado: 'review' })
     x.db.criaTarefa({ workspaceId: x.w.id, titulo: 'Login novo', agenteId: x.teo.id })
     x.avanca(4 * DIA)
     await x.z.zela(x.w.id)
     expect(pedidos[0]).toContain('Stalled task: #1')
-    expect(pedidos[0]).toContain('#2 [a_fazer] Login novo')
+    expect(pedidos[0]).toContain('#2 [todo] Login novo')
     const a = x.tab.porChave(x.w.id, `tarefa:${velha.id}`)
     expect(a?.pergunta).toContain(
       'It looks like #2 (Login novo) took its place: o login novo cobre o mesmo pedido.',
@@ -885,7 +885,7 @@ describe('julgamento e resumo da semana', () => {
     const x = cena({ julga: async () => 'talvez' })
     x.db.atualizaAgente(x.seiva.id, { provedor: 'anthropic', modelo: 'claude-sonnet-5-5' })
     const t = x.db.criaTarefa({ workspaceId: x.w.id, titulo: 'X', agenteId: x.teo.id, criadaPor: x.rita.id })
-    x.db.atualizaTarefa(t.id, { estado: 'revisao' })
+    x.db.atualizaTarefa(t.id, { estado: 'review' })
     x.db.criaTarefa({ workspaceId: x.w.id, titulo: 'Y', agenteId: x.teo.id })
     x.avanca(4 * DIA)
     await x.z.zela(x.w.id)
@@ -897,7 +897,7 @@ describe('julgamento e resumo da semana', () => {
   test('tarefa apagada resolve o achado dela', async () => {
     const x = cena()
     const t = x.db.criaTarefa({ workspaceId: x.w.id, titulo: 'X', agenteId: x.teo.id })
-    x.db.atualizaTarefa(t.id, { estado: 'fazendo' })
+    x.db.atualizaTarefa(t.id, { estado: 'doing' })
     x.avanca(PARADA_APOS_MS + HORA)
     await x.z.zela(x.w.id)
     expect(x.tab.porChave(x.w.id, `tarefa:${t.id}`)?.estado).toBe('cutucado')

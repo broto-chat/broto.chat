@@ -101,7 +101,7 @@ describe('anexar_prova', () => {
         paginas: [],
         desde: 0,
       }).find((i) => i.tipo === 'revisao')?.texto
-    const revisao = db.atualizaTarefa(t.id, { estado: 'revisao' })
+    const revisao = db.atualizaTarefa(t.id, { estado: 'review' })
     expect(em(revisao)).toBe('Ready for your review · no proofs')
     await anexa({ titulo: 'Testes', saida: 'ok' })
     expect(em(db.tarefa(t.id))).toBe('Ready for your review · 1 proof')

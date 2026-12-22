@@ -2,7 +2,7 @@ import { proxima, valida } from '@broto/motor'
 import { leQuandoGithub, quandoGithub } from '@broto/tipos'
 import { z } from 'zod'
 import type { Contexto } from '../http/contexto'
-import { comDescricao, semSegredo, tokenDeGatilho } from '../http/esquemas'
+import { comDescricao, enumeraAceitandoAntigo, semSegredo, tokenDeGatilho } from '../http/esquemas'
 import { corpo, doWs, ErroPedido } from '../http/pedido'
 
 export function rotas({
@@ -37,7 +37,9 @@ export function rotas({
       z.object({
         agenteId: z.string(),
         nome: z.string().trim().min(1).max(120),
-        gatilho: z.enum(['agenda', 'webhook', 'github']).default('agenda'),
+        gatilho: enumeraAceitandoAntigo('routines.trigger_type', ['schedule', 'webhook', 'github']).default(
+          'schedule',
+        ),
         quando: z.string().trim().default(''),
         instrucao: z.string().trim().min(1).max(10_000),
         conversaId: z.string().nullable().default(null),
@@ -45,7 +47,7 @@ export function rotas({
         repo: z.string().trim().max(200).default(''),
       }),
     )
-    if (b.gatilho === 'agenda' && valida(b.quando) !== null)
+    if (b.gatilho === 'schedule' && valida(b.quando) !== null)
       throw new ErroPedido(400, 'invalid cron expression: use 5 fields, like 0 9 * * 1-5')
     let filtroGithub = ''
     if (b.gatilho === 'github') {
@@ -92,7 +94,7 @@ export function rotas({
     if (b.quando && r.gatilho === 'webhook') throw new ErroPedido(400, 'A webhook routine has no schedule.')
     if (b.quando && r.gatilho === 'github') throw new ErroPedido(400, 'A GitHub routine has no schedule.')
     const quando = b.quando ?? r.quando
-    const recalcula = (b.quando || b.ativa) && quando !== 'uma vez' && r.gatilho === 'agenda'
+    const recalcula = (b.quando || b.ativa) && quando !== 'once' && r.gatilho === 'schedule'
     const nova = db.atualizaRotina(r.id, {
       ...b,
       ...(recalcula ? { proximaEm: proxima(quando, Date.now(), ws.ajustes.fuso) } : {}),
@@ -122,7 +124,7 @@ export function rotas({
   w.post('/routines/:id/run', (c) => {
     const ws = c.get('workspace')
     const r = doWs(db.rotina(c.req.param('id')), ws)
-    const d = motor.disparaRotina(r, r.gatilho === 'agenda' ? '' : '(teste manual, sem dados)')
+    const d = motor.disparaRotina(r, r.gatilho === 'schedule' ? '' : '(teste manual, sem dados)')
     if (!d) throw new ErroPedido(400, "This routine's agent is paused or no longer exists.")
     return c.json({ ok: true })
   })

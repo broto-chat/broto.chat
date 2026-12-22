@@ -47,7 +47,7 @@ export function exportaTime(db: Banco, ws: Workspace): PacoteDeTime {
         instrucao: r.instrucao,
         canal: r.conversaId && canalIds.has(r.conversaId) ? r.conversaId : null,
         quando: r.gatilho === 'webhook' ? 'webhook' : r.quando,
-        em: r.quando === 'uma vez' && r.proximaEm ? new Date(r.proximaEm).toISOString() : null,
+        em: r.quando === 'once' && r.proximaEm ? new Date(r.proximaEm).toISOString() : null,
         fuso: ws.ajustes.fuso,
         ativa: r.ativa,
       })),

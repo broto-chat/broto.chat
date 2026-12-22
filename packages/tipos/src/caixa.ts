@@ -143,7 +143,7 @@ export function montaCaixa(d: DadosCaixa): ItemCaixa[] {
   }
 
   for (const t of d.tarefas) {
-    if (t.estado !== 'revisao') continue
+    if (t.estado !== 'review') continue
     itens.push({
       chave: `rv:${t.id}:${t.atualizadoEm}`,
       tipo: 'revisao',

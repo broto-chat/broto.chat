@@ -18,7 +18,7 @@ export function rotas(p: Pedido): Resposta | undefined {
             descricao: String(b.descricao ?? ''),
             agenteId: (b.agenteId as string | null) ?? null,
             prazo: typeof b.prazo === 'number' ? b.prazo : null,
-            prioridade: b.prioridade === 'alta' || b.prioridade === 'baixa' ? b.prioridade : 'normal',
+            prioridade: b.prioridade === 'high' || b.prioridade === 'low' ? b.prioridade : 'normal',
           })
           avisa({ tipo: 'tarefa', tarefa: t })
           return [201, t]
@@ -26,7 +26,7 @@ export function rotas(p: Pedido): Resposta | undefined {
         return [200, [...tarefas].sort((a, b) => b.numero - a.numero)]
       }
       if (r3 === 'arquivar-feitas') {
-        for (const t of tarefas.filter((x) => x.estado === 'feita' && !x.arquivada)) {
+        for (const t of tarefas.filter((x) => x.estado === 'done' && !x.arquivada)) {
           t.arquivada = true
           avisa({ tipo: 'tarefa', tarefa: t })
         }
@@ -44,7 +44,7 @@ export function rotas(p: Pedido): Resposta | undefined {
           pedido: `Task #${t.numero}: ${t.titulo}${t.descricao ? `\n\n${t.descricao}` : ''}`,
           titulo: t.titulo,
         })
-        Object.assign(t, { estado: 'fazendo', atualizadoEm: agora() })
+        Object.assign(t, { estado: 'doing', atualizadoEm: agora() })
         avisa({ tipo: 'tarefa', tarefa: t })
         avisa({ tipo: 'execucao', execucao: e })
         enfileira(e)

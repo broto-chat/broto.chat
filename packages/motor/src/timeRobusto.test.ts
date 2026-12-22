@@ -78,8 +78,8 @@ const textos = (db: Banco, conversaId: string) =>
 describe('a PM move o quadro', () => {
   test('muda estado, dono e prioridade, arquiva a repetida, e o motivo vira comentário', async () => {
     const prov = roteiro([
-      chama('mover_tarefa', { numero: 1, estado: 'feita', motivo: 'entrou na main pelo PR #701' }),
-      chama('mover_tarefa', { numero: 2, dono: 'Bruno', prioridade: 'alta', motivo: 'triagem de hoje' }),
+      chama('mover_tarefa', { numero: 1, estado: 'done', motivo: 'entrou na main pelo PR #701' }),
+      chama('mover_tarefa', { numero: 2, dono: 'Bruno', prioridade: 'high', motivo: 'triagem de hoje' }),
       chama('mover_tarefa', { numero: 3, arquivar: true, motivo: 'repete a #2' }),
       chama('mover_tarefa', { numero: 2, dono: 'Ninguém Existe', motivo: 'x' }),
       fala('movi'),
@@ -98,14 +98,14 @@ describe('a PM move o quadro', () => {
       db.criaExecucao({ workspaceId: w.id, agenteId: agente.id, conversaId: conversa.id, pedido: 'triagem' }),
     )
     await motor.ocioso()
-    expect(db.tarefa(t1.id)?.estado).toBe('feita')
+    expect(db.tarefa(t1.id)?.estado).toBe('done')
     expect(db.tarefa(t1.id)?.comentarios.at(-1)?.texto).toBe(
       'state: to do → done. Reason: entrou na main pelo PR #701',
     )
     expect(db.tarefa(t2.id)?.agenteId).toBe(bruno.id)
-    expect(db.tarefa(t2.id)?.prioridade).toBe('alta')
+    expect(db.tarefa(t2.id)?.prioridade).toBe('high')
     expect(db.tarefa(t2.id)?.comentarios.at(-1)?.texto).toContain(
-      'owner: Paula → Bruno; priority: normal → alta',
+      'owner: Paula → Bruno; priority: normal → high',
     )
     expect(db.tarefa(t3.id)?.arquivada).toBe(true)
     expect(JSON.stringify(prov.pedidos.at(-1)?.turnos)).toContain('there is no agent called Ninguém Existe')
@@ -160,7 +160,7 @@ describe('conta de IA reconectando', () => {
       workspaceId: w.id,
       agenteId: agente.id,
       nome: 'Retorno',
-      quando: 'uma vez',
+      quando: 'once',
       instrucao: 'confira',
       conversaId: conversa.id,
       proximaEm: Date.now() + 3_600_000,
@@ -192,7 +192,7 @@ describe('queda do motor', () => {
       workspaceId: w.id,
       agenteId: agente.id,
       nome: 'Retorno',
-      quando: 'uma vez',
+      quando: 'once',
       instrucao: 'confira',
       conversaId: conversa.id,
       proximaEm: Date.now() + 3_600_000,

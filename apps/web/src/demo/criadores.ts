@@ -320,7 +320,7 @@ export function criaTarefa(d: Partial<Tarefa> & { titulo: string }): Tarefa {
     workspaceId: ws.id,
     numero: tarefas.reduce((x, y) => Math.max(x, y.numero), 0) + 1,
     descricao: '',
-    estado: 'a_fazer',
+    estado: 'todo',
     agenteId: null,
     criadaPor: eu.id,
     conversaId: null,
@@ -350,12 +350,12 @@ export function criaRotina(
     conversaId: null,
     ativa: true,
     proximaEm:
-      d.proximaEm !== undefined || d.quando === 'uma vez' || d.gatilho === 'webhook'
+      d.proximaEm !== undefined || d.quando === 'once' || d.gatilho === 'webhook'
         ? (d.proximaEm ?? null)
         : proxima(d.quando, agora(), ws.ajustes.fuso),
     ultimaEm: null,
     ultimoEstado: null,
-    gatilho: 'agenda',
+    gatilho: 'schedule',
     token: null,
     temEndereco: d.gatilho === 'webhook',
     criadoEm: agora(),
@@ -372,7 +372,7 @@ export const comDescricao = (r: Rotina) => ({
       ? 'when the address is called'
       : r.gatilho === 'github'
         ? descreveQuandoGithub(r.quando)
-        : r.quando === 'uma vez'
+        : r.quando === 'once'
           ? 'once'
           : descreve(r.quando),
 })

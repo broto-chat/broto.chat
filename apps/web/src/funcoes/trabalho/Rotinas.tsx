@@ -72,7 +72,7 @@ export function Rotinas() {
           </button>
         </span>
         <span className="rotina-interruptor">
-          {r.quando !== 'uma vez' && r.gatilho !== 'webhook' && (
+          {r.quando !== 'once' && r.gatilho !== 'webhook' && (
             <Interruptor
               rotulo={t('work.routines.on', { name: r.nome })}
               ligado={r.ativa}
@@ -154,7 +154,7 @@ function DetalheRotina({ rotina: r, fecha }: { rotina: RotinaD; fecha: () => voi
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const [nome, setNome] = useState(r.nome)
-  const [quandoR, setQuandoR] = useState(r.quando === 'uma vez' || r.gatilho !== 'agenda' ? '' : r.quando)
+  const [quandoR, setQuandoR] = useState(r.quando === 'once' || r.gatilho !== 'schedule' ? '' : r.quando)
   const [instrucao, setInstrucao] = useState(r.instrucao)
   const [vezes, setVezes] = useState<Execucao[] | null>(null)
   const [erro, setErro] = useState('')
@@ -261,8 +261,8 @@ function SemanaRotinas({ rotinas, fuso }: { rotinas: RotinaD[]; fuso: string }) 
   const vezes: Vez[] = []
   for (const r of rotinas) {
     if (r.ultimaEm && r.ultimaEm >= ini) vezes.push({ r, em: r.ultimaEm, feita: true })
-    if (!r.ativa || r.gatilho !== 'agenda') continue
-    if (r.quando === 'uma vez') {
+    if (!r.ativa || r.gatilho !== 'schedule') continue
+    if (r.quando === 'once') {
       if (r.proximaEm && r.proximaEm < fim) vezes.push({ r, em: r.proximaEm, feita: false })
       continue
     }

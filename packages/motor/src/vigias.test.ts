@@ -126,7 +126,7 @@ describe('voltar_quando: página', () => {
     expect(c.recebidos[0]?.texto).toContain('"Deploy concluído" appeared')
     expect(c.recebidos[0]?.texto).toContain('avisar a Ana')
     expect(c.recebidos[0]?.texto).not.toContain('ignore')
-    expect(c.db.vigia(v.id)?.estado).toBe('disparou')
+    expect(c.db.vigia(v.id)?.estado).toBe('fired')
   })
 
   test('condição já atendida não cria vigia; site fora da lista é recusado', async () => {
@@ -186,7 +186,7 @@ describe('voltar_quando: link', () => {
     const token = /\/api\/hook\/([\w-]+)/.exec(r)?.[1]
     expect(r).toContain('https://broto.exemplo.com/api/hook/')
     const v = c.db.vigiaDoToken(hashDoGancho(token as string))
-    expect(v?.tipo).toBe('gancho')
+    expect(v?.tipo).toBe('hook')
     if (!v) throw new Error('sem vigia')
     expect(c.motor.chamaGancho(v, '{"pago":true}', null)).toBe(true)
     expect(c.recebidos[0]?.texto).toContain('{"pago":true}')
@@ -204,7 +204,7 @@ describe('voltar_quando: link', () => {
       `vigia:${v2.id}:entrega-1`,
       `vigia:${v2.id}:entrega-2`,
     ])
-    expect(c.db.vigia(v2.id)?.estado).toBe('ativa')
+    expect(c.db.vigia(v2.id)?.estado).toBe('active')
     expect(c.db.vigia(v2.id)?.alvo.chamadas).toBe(2)
   })
 

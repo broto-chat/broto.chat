@@ -97,3 +97,4 @@ The position in the list is the migration number (the value of `PRAGMA user_vers
 | 74 | `MIGRACAO_NOMES_EM_INGLES` (in `migracaoNomes.ts`): every table, column, index and trigger gets its English name (map in `packages/db/nomes-em-ingles.json`); the stored values (`'a_fazer'`, `'dormindo'`, ...) do not change | |
 | 75 | `tasks`: `state` (`a_fazer`, `fazendo`, `revisao`, `feita` to `todo`, `doing`, `review`, `done`) and `priority` (`baixa`, `alta` to `low`, `high`), with the new defaults | ADR 0203 |
 | 76 | `routines`: `trigger_type` (`agenda` to `schedule`) with the new default, and `schedule` (`uma vez` to `once`) | ADR 0203 |
+| 77 | `knowledge`: states of memories, pages, skills, watchers (and their type), cards and scheduled messages (`ativa`, `sugerida`, `arquivada`, `proposta`, `disparou`, `vencida`, `cancelada`, `aberto`, `resolvido`, `expirado`, `agendada`, `enviada` to the English words), with the new defaults | ADR 0203 |

@@ -23,7 +23,7 @@ const nota = (d: Partial<PaginaWiki>): PaginaWiki => ({
   resumo: 'r',
   tags: [],
   setorId: null,
-  estado: 'ativa',
+  estado: 'active',
   revisadaEm: Date.now(),
   proposta: null,
   autorTipo: 'pessoa',
@@ -44,7 +44,7 @@ describe('cérebro', () => {
       nota({ slug: 'commit', sempre: true, corpo: 'c'.repeat(40), criadoEm: 3 }),
       nota({ slug: 'fuso', sempre: true, corpo: 'f', criadoEm: 2 }),
       nota({ slug: 'outro-setor', sempre: true, setorId: 's2', corpo: 'o' }),
-      nota({ slug: 'arquivada', sempre: true, estado: 'arquivada' }),
+      nota({ slug: 'archived', sempre: true, estado: 'archived' }),
       nota({ slug: 'comum', corpo: 'x' }),
     ]
     const slugs = (ns: PaginaWiki[]) => ns.map((n) => n.slug)

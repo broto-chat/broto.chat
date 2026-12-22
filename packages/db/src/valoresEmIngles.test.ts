@@ -145,6 +145,42 @@ test('the up migration rewrites stored values and the defaults, and the down mig
   expect(valores(sql)).toEqual(depois)
 })
 
+const estruturaDeTudo = (sql: Database) =>
+  Object.fromEntries(
+    (
+      sql
+        .query(
+          "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name",
+        )
+        .all() as { name: string }[]
+    )
+      .filter((t) => !/_search/.test(t.name))
+      .map((t) => [t.name, colunas(sql, t.name)]),
+  )
+
+test('all the migrated groups go up and come back on the full schema with the same structure and indexes', () => {
+  const sql = ATE(INDICE)
+  const antes = { tabelas: estruturaDeTudo(sql), indices: indices(sql) }
+  for (const m of ida()) sql.exec(m)
+  const subiu = { tabelas: estruturaDeTudo(sql), indices: indices(sql) }
+  expect(subiu).not.toEqual(antes)
+  for (const m of volta()) sql.exec(m)
+  expect({ tabelas: estruturaDeTudo(sql), indices: indices(sql) }).toEqual(antes)
+  for (const m of ida()) sql.exec(m)
+  expect({ tabelas: estruturaDeTudo(sql), indices: indices(sql) }).toEqual(subiu)
+  for (const [chave, coluna] of Object.entries(
+    Object.assign({}, ...GRUPOS_MIGRADOS.map((g) => GRUPOS_DE_VALORES[g]?.columns)) as Record<
+      string,
+      { default?: string; values: Record<string, string> }
+    >,
+  )) {
+    const [tabela, nome] = chave.split('.') as [string, string]
+    const info = (sql.query(`PRAGMA table_info(${tabela})`).all() as Info[]).find((c) => c.name === nome)
+    if (coluna.default !== undefined)
+      expect(info?.dflt_value, chave).toBe(`'${coluna.values[coluna.default] ?? coluna.default}'`)
+  }
+})
+
 test('rows keep their other columns and the foreign keys keep working after the up migration', () => {
   const sql = ATE(INDICE)
   semeia(sql)

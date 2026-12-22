@@ -2,6 +2,7 @@ import { nomeDeSlug, slugLivre } from '@broto/motor'
 import { confereSensivel, deMarkdown, paraMarkdown, saudeDo, type Workspace } from '@broto/tipos'
 import { z } from 'zod'
 import type { Contexto } from '../http/contexto'
+import { enumeraAceitandoAntigo } from '../http/esquemas'
 import { corpo, doWs, ErroPedido } from '../http/pedido'
 
 export function rotas({ w, db, avisa, exige, notasDoEscopo }: Contexto) {
@@ -20,7 +21,7 @@ export function rotas({ w, db, avisa, exige, notasDoEscopo }: Contexto) {
     resumo: z.string().trim().max(200).optional(),
     tags: z.array(z.string().trim().min(1).max(40)).max(20).optional(),
     setorId: z.string().nullable().optional(),
-    estado: z.enum(['ativa', 'arquivada']).optional(),
+    estado: enumeraAceitandoAntigo('pages.state', ['active', 'archived']).optional(),
   })
 
   const confereNota = (
@@ -43,7 +44,7 @@ export function rotas({ w, db, avisa, exige, notasDoEscopo }: Contexto) {
     const achadas = db.buscaCerebro(ws.id, q, {
       ...(tipo ? { tipo } : {}),
       limite: 30,
-      estados: ['ativa', 'sugerida'],
+      estados: ['active', 'suggested'],
     })
     const visiveis = new Set(
       notasDoEscopo(
@@ -68,9 +69,9 @@ export function rotas({ w, db, avisa, exige, notasDoEscopo }: Contexto) {
     const b = await corpo(c, z.object({ acao: z.enum(['aceitar', 'descartar']) }))
     const quem = { editorTipo: 'pessoa' as const, editorId: c.get('pessoa').id }
     let nova: typeof p | null = p
-    if (p.estado === 'sugerida') {
+    if (p.estado === 'suggested') {
       if (b.acao === 'aceitar')
-        nova = db.atualizaPagina(p.id, { estado: 'ativa', revisadaEm: Date.now(), ...quem })
+        nova = db.atualizaPagina(p.id, { estado: 'active', revisadaEm: Date.now(), ...quem })
       else {
         db.apagaPagina(p.id)
         nova = null
@@ -119,7 +120,7 @@ export function rotas({ w, db, avisa, exige, notasDoEscopo }: Contexto) {
       regras: r,
       arquivos: db
         .paginas(ws.id)
-        .filter((n) => n.estado !== 'sugerida')
+        .filter((n) => n.estado !== 'suggested')
         .map((n) => paraMarkdown(n, r)),
     })
   })

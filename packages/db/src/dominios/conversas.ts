@@ -341,7 +341,7 @@ export class Conversas extends BaseBanco {
     const id = novoId()
     this.roda(
       `INSERT INTO watchers (id, workspace_id, agent_id, conversation_id, thread_id, person_id, type, target, reason, state,
-         next_at, expires_at, token_hash, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'ativa', ?, ?, ?, ?)`,
+         next_at, expires_at, token_hash, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?)`,
       id,
       v.workspaceId,
       v.agenteId,
@@ -365,13 +365,13 @@ export class Conversas extends BaseBanco {
   }
 
   vigiaDoToken(tokenHash: string): Vigia | null {
-    const l = this.um("SELECT * FROM watchers WHERE token_hash = ? AND state = 'ativa'", tokenHash)
+    const l = this.um("SELECT * FROM watchers WHERE token_hash = ? AND state = 'active'", tokenHash)
     return l ? paraVigia(l) : null
   }
 
   vigiasVencidas(agora: number, limite = 100): Vigia[] {
     return this.todos(
-      "SELECT * FROM watchers WHERE state = 'ativa' AND next_at <= ? ORDER BY next_at LIMIT ?",
+      "SELECT * FROM watchers WHERE state = 'active' AND next_at <= ? ORDER BY next_at LIMIT ?",
       agora,
       limite,
     ).map(paraVigia)
@@ -379,7 +379,7 @@ export class Conversas extends BaseBanco {
 
   vigiasDoAgente(agenteId: Id, soAtivas = true): Vigia[] {
     return this.todos(
-      `SELECT * FROM watchers WHERE agent_id = ? ${soAtivas ? "AND state = 'ativa'" : ''} ORDER BY created_at DESC LIMIT 50`,
+      `SELECT * FROM watchers WHERE agent_id = ? ${soAtivas ? "AND state = 'active'" : ''} ORDER BY created_at DESC LIMIT 50`,
       agenteId,
     ).map(paraVigia)
   }

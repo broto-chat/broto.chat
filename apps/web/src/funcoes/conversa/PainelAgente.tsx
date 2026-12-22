@@ -65,7 +65,7 @@ export function PainelAgente({ agenteId }: { agenteId: string }) {
         .catch(() => {})
       api
         .memorias(ws, agenteId)
-        .then((ms) => setMemorias(ms.filter((m) => m.estado === 'ativa').length))
+        .then((ms) => setMemorias(ms.filter((m) => m.estado === 'active').length))
         .catch(() => {})
     },
     [ws, agenteId],

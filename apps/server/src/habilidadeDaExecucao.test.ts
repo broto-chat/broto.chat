@@ -68,7 +68,7 @@ test('salvar execução como habilidade: entra como proposta, sem argumentos nem
   })
   const r = await pede('POST', rota, { nome: 'resumo' })
   expect(r.status).toBe(201)
-  expect(r.dados.habilidade.estado).toBe('proposta')
+  expect(r.dados.habilidade.estado).toBe('proposed')
   expect(r.dados.habilidade.instrucao).toContain('ler_nota')
   expect(JSON.stringify(r.dados)).not.toContain('SEGREDO123456789')
   // proposta não vale para agente nenhum até ativar

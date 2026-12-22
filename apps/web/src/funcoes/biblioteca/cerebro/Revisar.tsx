@@ -54,7 +54,7 @@ export function Revisar({
         <ul className="cerebro-cartoes">
           {itens.map((n) => {
             const tp = tipoDe(regras, n.tipo)
-            const sugerida = n.estado === 'sugerida'
+            const sugerida = n.estado === 'suggested'
             const quem = sugerida
               ? autor(n.autorTipo, n.autorId)
               : autor('agente', n.proposta?.agenteId ?? null)

@@ -7,7 +7,7 @@ export interface Memoria {
   agenteId: Id
   texto: string
   origem: 'agente' | 'pessoa'
-  estado: 'ativa' | 'sugerida'
+  estado: 'active' | 'suggested'
   criadoEm: number
 }
 
@@ -19,7 +19,7 @@ export interface Habilidade {
   titulo: string
   descricao: string
   instrucao: string
-  estado?: 'proposta' | 'ativa'
+  estado?: 'proposed' | 'active'
   versao?: number
   usos: number
   criadoEm: number
@@ -36,7 +36,7 @@ export interface PaginaWiki {
   resumo: string
   tags: string[]
   setorId: Id | null
-  estado: 'ativa' | 'sugerida' | 'arquivada'
+  estado: 'active' | 'suggested' | 'archived'
   revisadaEm: number
   proposta: PropostaNota | null
   autorTipo: 'pessoa' | 'agente'

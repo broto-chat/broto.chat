@@ -328,7 +328,7 @@ export const ferramentas: Ferramenta[] = [
           conversaId: ctx.execucao.conversaId,
           threadId: ctx.execucao.threadId,
           pessoaId: ctx.execucao.pessoaId,
-          tipo: 'processo',
+          tipo: 'process',
           alvo: {
             processo: p.id,
             nome: p.nome,
@@ -407,8 +407,7 @@ export const ferramentas: Ferramenta[] = [
       })
       freio.libera(id)
       for (const v of ctx.db.vigiasDoAgente(ctx.agente.id))
-        if (v.tipo === 'processo' && v.alvo.processo === id)
-          ctx.db.atualizaVigia(v.id, { estado: 'cancelada' })
+        if (v.tipo === 'process' && v.alvo.processo === id) ctx.db.atualizaVigia(v.id, { estado: 'canceled' })
       return `${p.nome}: ${descreveProcesso(p)}.`
     },
   },

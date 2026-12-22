@@ -96,7 +96,7 @@ export function criarEventos(deps: DepsEventos) {
           break
         }
         case 'memoria':
-          if (!a.removida && a.memoria.estado === 'ativa')
+          if (!a.removida && a.memoria.estado === 'active')
             reageUmaVez(`me:${a.memoria.id}`, 'ok', a.memoria.agenteId, 'olha-diagonal')
           break
         case 'tarefa':

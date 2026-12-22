@@ -52,7 +52,7 @@ export function exportaTime(db: Banco, ws: Workspace): PacoteDeTime {
         ativa: r.ativa,
       })),
     memorias: agentes.flatMap((a) =>
-      db.memorias(a.id, 'ativa').map((m) => ({ chave: m.id, agente: a.id, titulo: null, texto: m.texto })),
+      db.memorias(a.id, 'active').map((m) => ({ chave: m.id, agente: a.id, titulo: null, texto: m.texto })),
     ),
     deFora: [],
   }

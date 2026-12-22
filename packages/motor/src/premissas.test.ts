@@ -493,7 +493,7 @@ describe('avaliador e curadoria', () => {
     m('Nunca falar de preço sem a Ana', 'pessoa')
     const r = await motor.curaMemoria(agente.id, true)
     expect(r).toMatchObject({ antes: 5, depois: 3 })
-    const textos = db.memorias(agente.id, 'ativa').map((x) => x.texto)
+    const textos = db.memorias(agente.id, 'active').map((x) => x.texto)
     expect(textos).toContain('Relatórios saem às sextas, em PDF')
     expect(textos).toContain('Nunca falar de preço sem a Ana')
     // a pessoa não foi para o modelo

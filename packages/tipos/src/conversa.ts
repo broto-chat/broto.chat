@@ -117,7 +117,7 @@ export interface MensagemAgendada {
   pessoaId: Id
   texto: string
   quando: number
-  estado: 'agendada' | 'enviada' | 'cancelada' | 'falhou'
+  estado: 'scheduled' | 'sent' | 'canceled' | 'failed'
   motivo: string | null
   mensagemId: Id | null
   criadoEm: number

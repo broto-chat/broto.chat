@@ -3,6 +3,18 @@ export const VALORES_RENOMEADOS = {
   'tasks.priority': { baixa: 'low', alta: 'high' },
   'routines.trigger_type': { agenda: 'schedule' },
   'routines.schedule': { 'uma vez': 'once' },
+  'memories.state': { ativa: 'active', sugerida: 'suggested' },
+  'pages.state': { ativa: 'active', sugerida: 'suggested', arquivada: 'archived' },
+  'skills.state': { proposta: 'proposed', ativa: 'active' },
+  'watchers.state': { ativa: 'active', disparou: 'fired', vencida: 'expired', cancelada: 'canceled' },
+  'watchers.type': { processo: 'process', gancho: 'hook', pagina: 'page' },
+  'cards.state': { aberto: 'open', resolvido: 'resolved', expirado: 'expired' },
+  'scheduled_messages.state': {
+    agendada: 'scheduled',
+    enviada: 'sent',
+    cancelada: 'canceled',
+    falhou: 'failed',
+  },
 } as const satisfies Record<string, Record<string, string>>
 
 export type CampoDeValor = keyof typeof VALORES_RENOMEADOS

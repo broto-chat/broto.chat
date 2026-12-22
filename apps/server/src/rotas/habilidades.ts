@@ -159,7 +159,7 @@ export function rotas({ w, db, avisa, buscaGithub, tokenGithub }: Contexto) {
   w.post('/skills/:id/activate', (c) => {
     const ws = c.get('workspace')
     const h = doWs(db.habilidade(c.req.param('id')), ws)
-    if (h.estado !== 'proposta') throw new ErroPedido(409, 'This skill is already active.')
+    if (h.estado !== 'proposed') throw new ErroPedido(409, 'This skill is already active.')
     const nova = db.ativaHabilidade(h.id)
     db.registra({
       workspaceId: ws.id,

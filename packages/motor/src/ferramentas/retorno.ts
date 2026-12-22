@@ -137,7 +137,7 @@ export const ferramentas: Ferramenta[] = [
       const motivo = texto(a.motivo).trim().slice(0, 500)
       if (!motivo) throw new Error('say what to do when it happens')
       if (!ctx.execucao.conversaId) throw new Error('this work is not in a conversation to return to')
-      const ativas = ctx.db.vigiasDoAgente(ctx.agente.id, true).filter((v) => v.tipo !== 'processo')
+      const ativas = ctx.db.vigiasDoAgente(ctx.agente.id, true).filter((v) => v.tipo !== 'process')
       if (ativas.length >= MAX_VIGIAS)
         throw new Error(`you already have ${MAX_VIGIAS} active watches; cancel one with cancelar_vigia`)
       const horas = Math.max(1, Math.min(720, Number(a.prazo_horas) || 72))
@@ -156,7 +156,7 @@ export const ferramentas: Ferramenta[] = [
         const g = novoGancho()
         ctx.db.criaVigia({
           ...base,
-          tipo: 'gancho',
+          tipo: 'hook',
           alvo: { repetir: a.repetir === true, chamadas: 0 },
           proximaEm: base.expiraEm,
           tokenHash: g.hash,
@@ -182,7 +182,7 @@ export const ferramentas: Ferramenta[] = [
         return `"${procura}" ${condicao === 'aparecer' ? 'already appears' : 'already does not appear'} on the page now; I did not create the watch.`
       const v = ctx.db.criaVigia({
         ...base,
-        tipo: 'pagina',
+        tipo: 'page',
         alvo: { ...alvo },
         proximaEm: Date.now() + aCada * 60_000,
       })
@@ -203,9 +203,9 @@ export const ferramentas: Ferramenta[] = [
       return lista
         .map((v) => {
           const o =
-            v.tipo === 'pagina'
+            v.tipo === 'page'
               ? `page ${String(v.alvo.url)} ${descreveCondicao(v.alvo as unknown as AlvoPagina)}`
-              : v.tipo === 'gancho'
+              : v.tipo === 'hook'
                 ? `return link (${Number(v.alvo.chamadas) || 0} calls)`
                 : `process ${String(v.alvo.nome ?? v.alvo.processo)}`
           const ate = dataHoraNoFuso(v.expiraEm, fusoDe(ctx))
@@ -225,8 +225,8 @@ export const ferramentas: Ferramenta[] = [
     async executa(ctx, a) {
       const v = ctx.db.vigia(texto(a.id).trim())
       if (!v || v.agenteId !== ctx.agente.id) throw new Error('that watch does not exist')
-      if (v.estado !== 'ativa') return `That watch is already ${v.estado}.`
-      ctx.db.atualizaVigia(v.id, { estado: 'cancelada' })
+      if (v.estado !== 'active') return `That watch is already ${v.estado}.`
+      ctx.db.atualizaVigia(v.id, { estado: 'canceled' })
       return 'Cancelled.'
     },
   },

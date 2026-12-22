@@ -79,12 +79,12 @@ describe('cérebro', () => {
       tipo: 'regra',
       resumo: 'Até 10%',
       corpo: '## Regra\n\n10%',
-      estado: 'sugerida',
+      estado: 'suggested',
       autorTipo: 'agente',
       autorId: null,
     })
     expect((await eu('POST', `/api/w/${ws}/wiki/${s.id}/review`, { acao: 'aceitar' })).dados.estado).toBe(
-      'ativa',
+      'active',
     )
     const n = banco.paginaPorSlug(ws, 'aprovacao-de-pedidos')
     banco.atualizaPagina(n?.id ?? '', {

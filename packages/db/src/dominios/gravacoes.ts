@@ -67,7 +67,7 @@ export class Gravacoes extends BaseBanco {
     let h: Habilidade | null = null
     this.sql.transaction(() => {
       h = this.criaHabilidade({ workspaceId: g.workspaceId, ...d })
-      this.roda("UPDATE skills SET state = 'proposta' WHERE id = ?", h.id)
+      this.roda("UPDATE skills SET state = 'proposed' WHERE id = ?", h.id)
       this.roda(
         'INSERT INTO skill_versions (skill_id, version, title, description, instruction, created_at) VALUES (?, 1, ?, ?, ?, ?)',
         h.id,
@@ -95,7 +95,7 @@ export class Gravacoes extends BaseBanco {
     this.sql.transaction(() => {
       const h = this.criaHabilidade(d)
       id = h.id
-      this.roda("UPDATE skills SET state = 'proposta' WHERE id = ?", h.id)
+      this.roda("UPDATE skills SET state = 'proposed' WHERE id = ?", h.id)
       this.roda(
         'INSERT INTO skill_versions (skill_id, version, title, description, instruction, created_at) VALUES (?, 1, ?, ?, ?, ?)',
         h.id,
@@ -131,7 +131,7 @@ export class Gravacoes extends BaseBanco {
   }
 
   ativaHabilidade(this: Banco, id: Id) {
-    this.roda("UPDATE skills SET state = 'ativa', updated_at = ? WHERE id = ?", Date.now(), id)
+    this.roda("UPDATE skills SET state = 'active', updated_at = ? WHERE id = ?", Date.now(), id)
     return this.habilidade(id)
   }
 
@@ -168,7 +168,7 @@ export class Gravacoes extends BaseBanco {
       (d.resumo ?? '').trim(),
       JSON.stringify(d.tags ?? []),
       d.setorId ?? null,
-      d.estado ?? 'ativa',
+      d.estado ?? 'active',
       agora,
       d.sempre ? 1 : 0,
     )
@@ -205,7 +205,7 @@ export class Gravacoes extends BaseBanco {
       .filter((x) => x.length > 1)
       .slice(0, 12)
     if (!palavras.length) return []
-    const estados = o.estados ?? ['ativa']
+    const estados = o.estados ?? ['active']
     const roda = (junta: string) =>
       this.todos(
         `SELECT p.*, snippet(pages_search, 5, '', '', '…', 18) AS trecho

@@ -90,7 +90,7 @@ async function verificaNoAgente(ctx: Contexto, pasta: string, comPortoes: boolea
       ? verificacoes.anota(ctx.agente.id, ctx.execucao.id, v)
       : 0
   if (v.repositorio)
-    anotaAutor(ctx.db, 'conferiu', {
+    anotaAutor(ctx.db, 'checked', {
       workspaceId: ctx.agente.workspaceId,
       repositorio: v.repositorio,
       agenteId: ctx.agente.id,
@@ -208,7 +208,7 @@ export async function portaoAntesDoPr(
     const [raiz = '', sha = '', ramoAtual = '', remoto = ''] = onde.saida.split('\n').map((l) => l.trim())
     const repositorio = repositorioDoRemoto(remoto)
     if (repositorio)
-      anotaAutor(ctx.db, juntaPeloGh(comando) ? 'pediu_juntar' : 'abriu_pr', {
+      anotaAutor(ctx.db, juntaPeloGh(comando) ? 'asked_to_merge' : 'opened_pr', {
         workspaceId: ctx.agente.workspaceId,
         repositorio,
         agenteId: ctx.agente.id,
@@ -226,7 +226,7 @@ export async function portaoAntesDoPr(
   if (abrePrPeloApp(nome)) {
     const repositorio = `${texto(a.owner)}/${texto(a.repo)}`.toLowerCase()
     const ramo = (texto(a.head) || texto(a.branch)).replace(/^[^:]+:/, '')
-    anotaAutor(ctx.db, juntaPeloApp(nome) ? 'pediu_juntar' : 'abriu_pr', {
+    anotaAutor(ctx.db, juntaPeloApp(nome) ? 'asked_to_merge' : 'opened_pr', {
       workspaceId: ctx.agente.workspaceId,
       repositorio,
       agenteId: ctx.agente.id,
@@ -543,7 +543,7 @@ export const ferramentas: Ferramenta[] = [
         : (await rodaNoAgente(ctx, `git -C ${aspas(espelho)} remote get-url origin`).catch(() => null))?.saida
       const doRemoto = repositorioDoRemoto(origem ?? '')
       if (doRemoto)
-        anotaAutor(ctx.db, 'criou_ramo', {
+        anotaAutor(ctx.db, 'created_branch', {
           workspaceId: ctx.agente.workspaceId,
           repositorio: doRemoto,
           agenteId: ctx.agente.id,

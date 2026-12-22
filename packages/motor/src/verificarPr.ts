@@ -71,7 +71,7 @@ export function faltaVeredito({
     return so(
       `The PR was not merged: broto could not read the PR diff on GitHub to check the verifier's verdict. ${chamar}`,
     )
-  anotaAutor(db, 'pediu_juntar', {
+  anotaAutor(db, 'asked_to_merge', {
     workspaceId,
     repositorio,
     agenteId: agente,

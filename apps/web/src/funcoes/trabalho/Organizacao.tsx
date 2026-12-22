@@ -8,12 +8,12 @@ import { Etiqueta, Interruptor, quando, Vazio } from '../../primitivas/base'
 import { Linha } from '../../primitivas/Linha'
 
 const TIPO: Record<TipoAchado, Chave> = {
-  tarefa_parada: 'work.org.type.stalledTask',
-  tarefa_esquecida: 'work.org.type.forgottenTask',
-  copia_pendente: 'work.org.type.unsavedCopy',
-  disco_apertado: 'work.org.type.disk',
-  cerebro: 'work.org.type.brain',
-  pasta_arquivada: 'work.org.type.archivedAgent',
+  stalled_task: 'work.org.type.stalledTask',
+  forgotten_task: 'work.org.type.forgottenTask',
+  pending_copy: 'work.org.type.unsavedCopy',
+  tight_disk: 'work.org.type.disk',
+  brain: 'work.org.type.brain',
+  archived_folder: 'work.org.type.archivedAgent',
 }
 
 function Lista({
@@ -63,9 +63,9 @@ export function Organizacao() {
   if (!p) return null
   const pode = painel?.permissoes.includes('workspace.ajustes') ?? false
   const nome = (id: string | null) => painel?.agentes.find((a) => a.id === id)?.nome ?? t('work.org.anAgent')
-  const esperando = p.achados.filter((a) => a.estado === 'perguntado' || a.estado === 'aberto')
-  const comAgentes = p.achados.filter((a) => a.estado === 'cutucado')
-  const adiados = p.achados.filter((a) => a.estado === 'adiado')
+  const esperando = p.achados.filter((a) => a.estado === 'asked' || a.estado === 'open')
+  const comAgentes = p.achados.filter((a) => a.estado === 'nudged')
+  const adiados = p.achados.filter((a) => a.estado === 'snoozed')
   const ocupado = p.pastas.reduce((soma, m) => soma + m.pastaKb, 0)
   const liga = (v: boolean) => {
     setSalvando(true)

@@ -38,7 +38,7 @@ test('o painel mostra achados abertos, medições e o que a zeladoria fez; desli
   const tabela = new TabelaZeladoria(db)
   tabela.abre({
     workspaceId: ws,
-    tipo: 'tarefa_esquecida',
+    tipo: 'forgotten_task',
     chave: 'tarefa:x',
     tarefaId: null,
     agenteId: null,
@@ -47,14 +47,14 @@ test('o painel mostra achados abertos, medições e o que a zeladoria fez; desli
   })
   const resolvido = tabela.abre({
     workspaceId: ws,
-    tipo: 'cerebro',
+    tipo: 'brain',
     chave: 'cerebro',
     tarefaId: null,
     agenteId: null,
     pasta: null,
     motivo: 'm',
   })
-  tabela.muda(resolvido.id, { estado: 'resolvido' })
+  tabela.muda(resolvido.id, { estado: 'resolved' })
 
   const p = await pede('GET', `/api/w/${ws}/housekeeping`)
   expect(p.status).toBe(200)

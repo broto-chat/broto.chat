@@ -44,7 +44,7 @@ export const ferramentas: Ferramenta[] = [
         throw new Error('only the team housekeeper applies housekeeping decisions')
       const achado = new TabelaZeladoria(ctx.db).achado(txt(a.achado).trim())
       if (!achado || achado.workspaceId !== ws.id) throw new Error('I did not find that finding')
-      if (achado.estado !== 'perguntado' || achado.decisao || !achado.pergunta)
+      if (achado.estado !== 'asked' || achado.decisao || !achado.pergunta)
         return 'That finding is not waiting for a decision now (it was already decided or changed). Nothing changed.'
       const cartao = cartaoDoAchado(ctx, achado.pergunta)
       if (!cartao?.resposta)

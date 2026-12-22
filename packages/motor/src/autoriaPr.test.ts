@@ -32,20 +32,20 @@ describe('autoria e vereditos no banco', () => {
   test('quem prepara, abre ou confere como autor é autor; o veredito do autor não vale', () => {
     const db = new Banco()
     const { w } = semente(db)
-    anotaAutor(db, 'criou_ramo', {
+    anotaAutor(db, 'created_branch', {
       workspaceId: w.id,
       repositorio: 'Time/App',
       agenteId: 'teo',
       ramo: 'feat/x',
     })
-    anotaAutor(db, 'conferiu', {
+    anotaAutor(db, 'checked', {
       workspaceId: w.id,
       repositorio: 'time/app',
       agenteId: 'caio',
       ramo: 'feat/y',
       patchId: 'p1',
     })
-    anotaAutor(db, 'abriu_pr', { workspaceId: w.id, repositorio: 'time/app', agenteId: 'sem-lugar' })
+    anotaAutor(db, 'opened_pr', { workspaceId: w.id, repositorio: 'time/app', agenteId: 'sem-lugar' })
     expect([...autoresDoPr(db, 'time/app', ['feat/x'], null)]).toEqual(['teo'])
     expect(autoresDoPr(db, 'TIME/APP', ['outro'], 'p1').has('caio')).toBe(true)
     expect(autoresDoPr(db, 'time/app', [], null).size).toBe(0)
@@ -101,7 +101,7 @@ describe('depois de reiniciar', () => {
     try {
       const antes = new Banco(arquivo)
       const { w } = semente(antes)
-      anotaAutor(antes, 'criou_ramo', {
+      anotaAutor(antes, 'created_branch', {
         workspaceId: w.id,
         repositorio: 'time/app',
         agenteId: 'teo',

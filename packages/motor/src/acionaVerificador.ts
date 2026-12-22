@@ -68,14 +68,14 @@ const instrucoes = (pr: PrParaVerificar) =>
   ].join('\n')
 
 const MOTIVO_PARADO: Record<string, string> = {
-  sem_candidato:
+  no_candidate:
     'nobody on the team can verify (an agent with terminal and GitHub that did not write the PR is missing)',
-  esgotado: `${MAX_PEDIDOS_POR_PR} verification requests were already made on this PR`,
-  sem_veredito: 'the chosen verifier finished without giving a verdict',
+  exhausted: `${MAX_PEDIDOS_POR_PR} verification requests were already made on this PR`,
+  no_verdict: 'the chosen verifier finished without giving a verdict',
 }
 
 function textoDoPedido(db: Banco, p: PedidoVerificacao): string {
-  if (p.estado === 'pedido') {
+  if (p.estado === 'requested') {
     const quem = p.verificadorId ? (db.agente(p.verificadorId)?.nome ?? 'a colleague') : 'a colleague'
     const t = p.tarefaId ? db.tarefa(p.tarefaId) : null
     const andando =
@@ -84,9 +84,9 @@ function textoDoPedido(db: Banco, p: PedidoVerificacao): string {
     if (andando || !t)
       return `I already asked ${quem} to verify this content${t ? ` (task #${t.numero})` : ''}. Do not ask again: you come back here when the verdict arrives. End your turn.`
     db.marcaPedidoSemVeredito(p.id)
-    return `broto does not ask again for the same content: ${MOTIVO_PARADO.sem_veredito}. I notified the person in the inbox. Leave the PR ready and end your turn.`
+    return `broto does not ask again for the same content: ${MOTIVO_PARADO.no_verdict}. I notified the person in the inbox. Leave the PR ready and end your turn.`
   }
-  if (p.estado === 'respondido')
+  if (p.estado === 'answered')
     return 'The verdict requested for this content expired or stopped counting, and broto does not ask again for the same content. Leave the PR ready and call the person.'
   return `This content is waiting for the person: ${MOTIVO_PARADO[p.estado] ?? p.estado}. They were already notified in the inbox. Leave the PR ready and end your turn.`
 }
@@ -122,7 +122,7 @@ export function acionaVerificador(ctx: Contexto, pr: PrParaVerificar): string {
         ...dados,
       },
     })
-  const parado = (estado: 'sem_candidato' | 'esgotado') => {
+  const parado = (estado: 'no_candidate' | 'exhausted') => {
     const p = db.criaPedidoVerificacao({ ...base, verificadorId: null, estado })
     if (!p)
       return textoDoPedido(db, db.pedidoVerificacao(ws, pr.repositorio, pr.patchId) as PedidoVerificacao)
@@ -131,7 +131,7 @@ export function acionaVerificador(ctx: Contexto, pr: PrParaVerificar): string {
     })
     return textoDoPedido(db, p)
   }
-  if (db.pedidosDoPr(ws, pr.repositorio, pr.numero).length >= MAX_PEDIDOS_POR_PR) return parado('esgotado')
+  if (db.pedidosDoPr(ws, pr.repositorio, pr.numero).length >= MAX_PEDIDOS_POR_PR) return parado('exhausted')
   const ativos = db.execucoes(ws, { estados: [...ATIVOS], limite: 500 })
   const escolhido = escolheVerificador({
     agentes: db.agentes(ws),
@@ -140,8 +140,8 @@ export function acionaVerificador(ctx: Contexto, pr: PrParaVerificar): string {
     github: (a) => escreveNoGithub(db, a),
     fila: (id) => ativos.filter((e) => e.agenteId === id).length,
   })
-  if (!escolhido) return parado('sem_candidato')
-  const p = db.criaPedidoVerificacao({ ...base, verificadorId: escolhido.id, estado: 'pedido' })
+  if (!escolhido) return parado('no_candidate')
+  const p = db.criaPedidoVerificacao({ ...base, verificadorId: escolhido.id, estado: 'requested' })
   if (!p) return textoDoPedido(db, db.pedidoVerificacao(ws, pr.repositorio, pr.patchId) as PedidoVerificacao)
   const t = db.criaTarefa({
     workspaceId: ws,
@@ -160,7 +160,7 @@ export function acionaVerificador(ctx: Contexto, pr: PrParaVerificar): string {
     pedido: `Task #${t.numero}: ${t.titulo}\n\n${instrucoes(pr)}`,
   })
   registra(`${escolhido.nome} will verify PR ${pr.numero} of ${pr.repositorio}`, {
-    estado: 'pedido',
+    estado: 'requested',
     verificadorId: escolhido.id,
     tarefaId: t.id,
   })

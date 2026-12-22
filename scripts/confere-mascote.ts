@@ -32,22 +32,22 @@ const dif = (nome: string, app: readonly string[], mascote: readonly string[]): 
   const falta = mascote.filter((x) => !app.includes(x))
   const sobra = app.filter((x) => !mascote.includes(x))
   return [
-    ...(falta.length ? [`${nome}: faltam no app: ${falta.join(', ')}`] : []),
-    ...(sobra.length ? [`${nome}: no app e não no mascote: ${sobra.join(', ')}`] : []),
+    ...(falta.length ? [`${nome}: missing in the app: ${falta.join(', ')}`] : []),
+    ...(sobra.length ? [`${nome}: in the app and not in the mascot: ${sobra.join(', ')}`] : []),
   ]
 }
 
 function difSubconjunto(nome: string, app: readonly string[], mascote: readonly string[]): string[] {
   const sobra = app.filter((x) => !mascote.includes(x))
-  return sobra.length ? [`${nome}: no app e não no mascote: ${sobra.join(', ')}`] : []
+  return sobra.length ? [`${nome}: in the app and not in the mascot: ${sobra.join(', ')}`] : []
 }
 
 export function comparaIds(m: IdsMascote): string[] {
   return [
-    ...dif('cores (CORES_BROTO)', CORES_BROTO, m.cores),
-    ...dif('cores do notch (CORES_AGENTE_NOTCH)', CORES_AGENTE_NOTCH, m.cores),
-    ...difSubconjunto('chapéus (CHAPEUS_BROTO)', CHAPEUS_BROTO, m.chapeus),
-    ...dif('expressões (EXPRESSOES_BROTO)', EXPRESSOES_BROTO, m.expressoes),
+    ...dif('colors (CORES_BROTO)', CORES_BROTO, m.cores),
+    ...dif('notch colors (CORES_AGENTE_NOTCH)', CORES_AGENTE_NOTCH, m.cores),
+    ...difSubconjunto('hats (CHAPEUS_BROTO)', CHAPEUS_BROTO, m.chapeus),
+    ...dif('expressions (EXPRESSOES_BROTO)', EXPRESSOES_BROTO, m.expressoes),
   ]
 }
 
@@ -65,7 +65,7 @@ function pastaDoMascote(arg?: string): string {
     'https://github.com/enrick-dev/broto-chat-mascot',
     tmp,
   ])
-  if (r.exitCode !== 0) throw new Error('não consegui clonar o mascote (sem rede?)')
+  if (r.exitCode !== 0) throw new Error('could not clone the mascot (no network?)')
   return tmp
 }
 
@@ -74,22 +74,21 @@ if (import.meta.main) {
   const semBuild = process.argv.includes('--sem-build')
   const pasta = pastaDoMascote(args[0])
   const erros = comparaIds(lerIdsMascote(pasta))
-  for (const d of difMotor(pasta))
-    erros.push(`motor do celular: ${d} (rode bun scripts/traz-mascote.ts ${pasta})`)
+  for (const d of difMotor(pasta)) erros.push(`phone engine: ${d} (run bun scripts/traz-mascote.ts ${pasta})`)
   if (!semBuild) {
     const sh = (cmd: string[]) =>
       Bun.spawnSync(cmd, { cwd: pasta, stdout: 'inherit', stderr: 'inherit' }).exitCode
     if (!existsSync(join(pasta, 'node_modules')) && sh(['pnpm', 'install', '--frozen-lockfile']) !== 0)
-      throw new Error('pnpm install falhou no mascote')
+      throw new Error('pnpm install failed in the mascot')
     if (sh(['pnpm', 'exec', 'vite', 'build', '-c', 'vite.embed.config.ts']) !== 0)
-      throw new Error('build do mascote falhou')
+      throw new Error('mascot build failed')
     const gerado = join(pasta, 'dist/broto/broto-pet.js')
     if (sha(gerado) !== sha('apps/web/public/broto-pet.js'))
-      erros.push('broto-pet.js desatualizado: copie dist/broto/broto-pet.js do mascote para apps/web/public/')
+      erros.push('broto-pet.js outdated: copy dist/broto/broto-pet.js from the mascot to apps/web/public/')
   }
   if (erros.length) {
-    console.error(`Mascote fora de sincronia:\n- ${erros.join('\n- ')}`)
+    console.error(`Mascot out of sync:\n- ${erros.join('\n- ')}`)
     process.exit(1)
   }
-  console.log('Mascote em sincronia: ids, broto-pet.js e motor iguais ao do repositório do mascote.')
+  console.log('Mascot in sync: ids, broto-pet.js and engine match the mascot repository.')
 }

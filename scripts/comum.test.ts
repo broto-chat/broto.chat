@@ -20,7 +20,7 @@ export function donoDe(caminho: string) {
   return topo === 'comum' ? caminho.replace(/\.tsx?$/, '') : (topo as string)
 }
 
-test('cada arquivo de comum/ serve a ao menos dois donos (funções ou a casca), direto ou por outro de comum/', () => {
+test('each file in comum/ serves at least two owners (functions or the shell), directly or through another in comum/', () => {
   const quem = new Map<string, Set<string>>()
   for (const f of arquivos(SRC)) {
     const de = relative(SRC, f)

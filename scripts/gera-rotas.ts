@@ -47,6 +47,6 @@ export const indiceGravadoDaDemo = () => readFileSync(INDICE_DA_DEMO, 'utf8')
 if (import.meta.main) {
   writeFileSync(INDICE_DAS_ROTAS, indiceEsperado())
   writeFileSync(INDICE_DA_DEMO, indiceEsperadoDaDemo())
-  console.log(`rotas/indice.ts: ${areasDaPasta(readdirSync(PASTA_DAS_ROTAS)).length} área(s)`)
-  console.log(`demo/rotas/indice.ts: ${areasDaPasta(readdirSync(PASTA_DA_DEMO)).length} área(s)`)
+  console.log(`rotas/indice.ts: ${areasDaPasta(readdirSync(PASTA_DAS_ROTAS)).length} area(s)`)
+  console.log(`demo/rotas/indice.ts: ${areasDaPasta(readdirSync(PASTA_DA_DEMO)).length} area(s)`)
 }

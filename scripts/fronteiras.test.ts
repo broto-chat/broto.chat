@@ -17,33 +17,33 @@ const excecao = (ate: string): Excecao => ({
   ate,
 })
 
-describe('exceções com validade', () => {
-  test('vale até o dia da data, inclusive', () => {
+describe('exceptions with an expiry date', () => {
+  test('valid through the date, inclusive', () => {
     expect(excecoesVencidas([excecao('2027-01-10')], '2027-01-10')).toEqual([])
     expect(excecoesVencidas([excecao('2027-01-10')], '2026-12-17')).toEqual([])
   })
 
-  test('vencida, diz qual é e o que fazer', () => {
+  test('expired, says which one it is and what to do', () => {
     const [msg] = excecoesVencidas([excecao('2027-01-10')], '2027-01-11')
-    expect(msg).toContain('vencida em 2027-01-10')
-    expect(msg).toContain('apps/server/src/a.test.ts importa apps/maquina/src/')
-    expect(msg).toContain('renove a data')
+    expect(msg).toContain('expired on 2027-01-10')
+    expect(msg).toContain('apps/server/src/a.test.ts imports apps/maquina/src/')
+    expect(msg).toContain('renew the date')
   })
 
-  test('data que não é ISO conta como sem validade', () => {
+  test('a date that is not ISO counts as having no expiry', () => {
     for (const ruim of ['', '30/06/2027', '2027-02-30', '2027-6-1'])
-      expect(excecoesVencidas([excecao(ruim)], '2026-12-17')[0]).toContain('sem validade')
+      expect(excecoesVencidas([excecao(ruim)], '2026-12-17')[0]).toContain('without a valid')
   })
 
-  test('toda exceção da lista tem data ISO', () => {
+  test('every exception in the list has an ISO date', () => {
     expect(excecoesVencidas(EXCECOES, '0000-01-01')).toEqual([])
   })
 })
 
-describe('preload do app de computador', () => {
+describe('desktop app preload', () => {
   const preload = 'apps/desktop/src/preload/notch.ts'
 
-  test('importa electron e @broto/tipos', () => {
+  test('imports electron and @broto/tipos', () => {
     const texto = [
       "import { contextBridge, ipcRenderer } from 'electron'",
       "import type { Notch } from '@broto/tipos'",
@@ -52,7 +52,7 @@ describe('preload do app de computador', () => {
     expect(verificar(preload, texto)).toEqual([])
   })
 
-  test('qualquer outra coisa é violação, mesmo o que o resto do app pode importar', () => {
+  test('anything else is a violation, even what the rest of the app may import', () => {
     const texto = [
       "import { config } from '@broto/config'",
       "import { canais } from './canais'",
@@ -66,11 +66,11 @@ describe('preload do app de computador', () => {
       [4, 'node:fs'],
     ])
     expect(verificar(preload, "import { x } from './canais'")[0]?.destino).toContain(
-      'preload do app de computador só importa electron e @broto/tipos',
+      'desktop app preload only imports electron and @broto/tipos',
     )
   })
 
-  test('o resto do app de computador segue a tabela de sempre', () => {
+  test('the rest of the desktop app follows the usual table', () => {
     expect(
       verificar('apps/desktop/src/principal/inicio/main.ts', "import { config } from '@broto/config'"),
     ).toEqual([])
@@ -78,10 +78,10 @@ describe('preload do app de computador', () => {
   })
 })
 
-describe('fronteiras entre pastas de um app', () => {
+describe('boundaries between folders of an app', () => {
   const pegos = (arquivo: string, linha: string) => verificarPastas(arquivo, linha).map((v) => v.regra)
 
-  test('uma função não importa outra, mas importa o que está na própria pasta', () => {
+  test('a function does not import another one, but imports what is in its own folder', () => {
     const conversa = 'apps/web/src/funcoes/conversa/Conversa.tsx'
     expect(pegos(conversa, "import { Caixa } from '../caixa/Caixa'")).toEqual(['funcao-nao-importa-funcao'])
     expect(pegos(conversa, "import { Caixa } from '../caixa'")).toEqual(['funcao-nao-importa-funcao'])
@@ -90,7 +90,7 @@ describe('fronteiras entre pastas de um app', () => {
     expect(pegos('apps/web/src/funcoes/conversa/partes/Topo.tsx', "import { x } from '../linha'")).toEqual([])
   })
 
-  test('arquivo solto em funcoes/ (o contrato e a lista gerada) não é outra função', () => {
+  test('a loose file in funcoes/ (the contract and the generated list) is not another function', () => {
     const rota = 'apps/web/src/funcoes/conversa/rota.tsx'
     const linha = "import type { Funcao } from '../funcao'"
     const modulos = new Set(['apps/web/src/funcoes/funcao'])
@@ -98,7 +98,7 @@ describe('fronteiras entre pastas de um app', () => {
     expect(verificarPastas(rota, "import { x } from '../caixa'", REGRAS_DE_PASTA, modulos).length).toBe(1)
   })
 
-  test('primitiva não importa cliente nem função; gancho e cliente não importam tela', () => {
+  test('a primitive does not import client or function; hook and client do not import screens', () => {
     const botao = 'apps/web/src/primitivas/Botao.tsx'
     expect(pegos(botao, "import { api } from '../cliente/api'")).toEqual([
       'primitiva-nao-importa-cliente-nem-funcao',
@@ -116,7 +116,7 @@ describe('fronteiras entre pastas de um app', () => {
     ).toEqual(['gancho-nao-importa-tela'])
   })
 
-  test('a casca só acha as funções pela lista gerada', () => {
+  test('the shell only finds the functions through the generated list', () => {
     const casca = 'apps/web/src/casca/Casca.tsx'
     const modulos = new Set(['apps/web/src/funcoes/indice', 'apps/web/src/funcoes/conversa/Conversa'])
     expect(
@@ -132,7 +132,7 @@ describe('fronteiras entre pastas de um app', () => {
     ).toEqual(['casca-nao-importa-funcao'])
   })
 
-  test('no celular as mesmas regras valem, também pelo atalho @/', () => {
+  test('on mobile the same rules apply, also through the @/ shortcut', () => {
     const conversa = 'apps/mobile/src/funcoes/conversa/Conversa.tsx'
     expect(pegos(conversa, "import { Caixa } from '@/funcoes/caixa/Caixa'")).toEqual([
       'funcao-nao-importa-funcao-no-celular',
@@ -156,7 +156,7 @@ describe('fronteiras entre pastas de um app', () => {
     )
   })
 
-  test('rota do celular só reexporta a função ou a casca', () => {
+  test('a mobile route only re-exports the function or the shell', () => {
     const rota = 'apps/mobile/src/app/caixa.tsx'
     expect(pegos(rota, "export { default } from '@/funcoes/caixa/Caixa'")).toEqual([])
     expect(pegos('apps/mobile/src/app/_layout.tsx', "export { default } from '@/casca/Raiz'")).toEqual([])
@@ -168,13 +168,13 @@ describe('fronteiras entre pastas de um app', () => {
     ])
   })
 
-  test('o processo principal do app de computador não importa o preload', () => {
+  test('the desktop app main process does not import the preload', () => {
     const janelas = 'apps/desktop/src/principal/janelas/janelas.ts'
     expect(pegos(janelas, "import { x } from '../../preload/app'")).toEqual(['principal-nao-importa-preload'])
     expect(pegos(janelas, "import { config } from '../config/config'")).toEqual([])
   })
 
-  test('arquivo de domínio dos tipos não importa o index, de nenhum jeito', () => {
+  test('a types domain file does not import the index, in any way', () => {
     const voz = 'packages/tipos/src/voz.ts'
     expect(pegos(voz, "import type { Id } from './index'")).toEqual(['dominio-nao-importa-index'])
     expect(pegos(voz, "import type { Id } from '.'")).toEqual(['dominio-nao-importa-index'])
@@ -182,14 +182,14 @@ describe('fronteiras entre pastas de um app', () => {
     expect(pegos('packages/tipos/src/index.ts', "export * from './voz'")).toEqual([])
   })
 
-  test('teste fica de fora, e import de pacote não é regra de pasta', () => {
+  test('tests are left out, and a package import is not a folder rule', () => {
     expect(pegos('packages/tipos/src/voz.test.ts', "import { x } from './index'")).toEqual([])
     expect(pegos('apps/web/src/primitivas/Botao.tsx', "import type { Agente } from '@broto/tipos'")).toEqual(
       [],
     )
   })
 
-  test('a catraca conta por arquivo e só desce', () => {
+  test('the ratchet counts per file and only goes down', () => {
     const violacoes = [
       ...verificarPastas(
         'apps/web/src/primitivas/A.tsx',
@@ -216,27 +216,27 @@ describe('fronteiras entre pastas de um app', () => {
   })
 })
 
-describe('tabela de pacotes', () => {
-  test('o que não está na tabela é proibido, e pacote não importa app', () => {
+describe('packages table', () => {
+  test('what is not in the table is forbidden, and a package does not import an app', () => {
     expect(verificar('packages/tipos/src/a.ts', "import { config } from '@broto/config'")[0]?.destino).toBe(
       'packages/config',
     )
     expect(verificar('packages/db/src/a.ts', "import { x } from '../../../apps/server/src/x'").length).toBe(1)
   })
 
-  test('ler o package.json vale em qualquer lugar', () => {
+  test('reading package.json is allowed anywhere', () => {
     expect(
       verificar('packages/tipos/src/a.ts', "import pacote from '../../../apps/web/package.json'"),
     ).toEqual([])
   })
 
-  test('exceção terminada em / vale para a pasta inteira, só para o arquivo de origem', () => {
+  test('an exception ending in / covers the whole folder, only for the source file', () => {
     const linha = "import { x } from '../../maquina/src/cliente/conecta'"
     expect(verificar('apps/server/src/maquinas.test.ts', linha)).toEqual([])
     expect(verificar('apps/server/src/outro.ts', linha).length).toBe(1)
   })
 
-  test('acha import em várias linhas, import dinâmico e require', () => {
+  test('finds multi-line imports, dynamic imports and require', () => {
     const ruim = 'packages/tipos/src/a.ts'
     expect(verificar(ruim, "} from '@broto/db'").length).toBe(1)
     expect(verificar(ruim, "const m = await import('@broto/db')").length).toBe(1)

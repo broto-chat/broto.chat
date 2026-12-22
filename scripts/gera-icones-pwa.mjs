@@ -1,6 +1,6 @@
-// Gera os PNGs do ícone do app a partir da mesma geometria do apps/web/public/icones/broto.svg,
-// sem dependências. "any" sai com fundo transparente (só o Broto); "maskable" e apple-touch saem
-// com o grafite cheio, porque o sistema recorta o ícone e pinta o transparente de preto ou branco. Uso: bun scripts/gera-icones-pwa.mjs
+// Generates the app icon PNGs from the same geometry as apps/web/public/icones/broto.svg,
+// with no dependencies. "any" comes out with a transparent background (just the Broto); "maskable" and apple-touch come out
+// with solid graphite, because the system crops the icon and paints transparent as black or white. Usage: bun scripts/gera-icones-pwa.mjs
 
 import { writeFileSync } from 'node:fs'
 import { deflateSync } from 'node:zlib'
@@ -10,7 +10,7 @@ const OURO = [0xf2, 0xc9, 0x4c]
 const OURO_CLARO = [0xf8, 0xdc, 0x82]
 const BRANCO = [255, 255, 255]
 
-// geometria em um quadro de 512 (a mesma do SVG); o corpo cabe na zona segura do ícone mascarável
+// geometry in a 512 frame (the same as the SVG); the body fits in the safe zone of the maskable icon
 const corpo = { cx: 256, cy: 251, rx: 118, ry: 123 }
 const olhos = [216, 296].map((cx) => ({ cx, cy: 250, rx: 15, ry: 24 }))
 const brilhos = [221, 301].map((cx) => ({ cx, cy: 240, rx: 5, ry: 5 }))
@@ -45,7 +45,7 @@ const bloco = (tipo, dados) => {
   return b
 }
 
-// RGBA; nas bordas do Broto a cor é a média só das amostras opacas, e o alfa é a fração delas
+// RGBA; on the Broto edges the color is the average of the opaque samples only, and alpha is their fraction
 function png(tam, cheio) {
   const SS = 3
   const linhas = Buffer.alloc(tam * (tam * 4 + 1))

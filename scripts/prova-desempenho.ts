@@ -21,7 +21,7 @@ import {
 export function leCatracaDesempenho(raiz: string, contrato: ContratoProjeto) {
   const caminho = join(raiz, contrato.desempenho ?? DESEMPENHO_PADRAO)
   const v = validaCatracaDesempenho(JSON.parse(readFileSync(caminho, 'utf8')))
-  if (!v.ok) throw new Error(`${caminho} inválido:\n${v.erros.map((e) => `- ${e}`).join('\n')}`)
+  if (!v.ok) throw new Error(`${caminho} invalid:\n${v.erros.map((e) => `- ${e}`).join('\n')}`)
   return { caminho, catraca: v.catraca }
 }
 
@@ -43,7 +43,7 @@ export function medeBundle(pasta: string) {
     }
   }
   anda(pasta)
-  if (!arquivos.length) throw new Error(`nenhum .js ou .css em ${pasta}`)
+  if (!arquivos.length) throw new Error(`no .js or .css in ${pasta}`)
   return { bytes, gzip, arquivos }
 }
 
@@ -89,7 +89,7 @@ export async function provaDeDesempenho(o: {
 }): Promise<number> {
   const { caminho, catraca: gravada } = leCatracaDesempenho(o.raiz, o.contrato)
   const { catraca, aviso } = catracaDoAmbiente(gravada, o.ambiente)
-  if (!o.contrato.provas) throw new Error('O broto.json precisa de "provas" para medir o desempenho.')
+  if (!o.contrato.provas) throw new Error('broto.json needs "provas" to measure performance.')
   const bundle = montaEMedeBundle(o.raiz, catraca)
   const rodadas = await medeDesempenho({
     endereco: o.contrato.provas.endereco,
@@ -143,7 +143,7 @@ function montaEMedeBundle(raiz: string, catraca: CatracaDesempenho) {
     stdout: 'ignore',
     stderr: 'inherit',
   })
-  if (montou.exitCode !== 0) throw new Error(`o bundle não montou: ${catraca.bundle.construir}`)
+  if (montou.exitCode !== 0) throw new Error(`the bundle did not build: ${catraca.bundle.construir}`)
   return medeBundle(join(raiz, catraca.bundle.pasta))
 }
 
@@ -158,19 +158,19 @@ function concluiComparacao(o: {
 }): number {
   for (const c of o.comparacao)
     console.log(
-      `${c.piorou ? 'PIOROU' : c.melhorou ? 'melhor' : 'ok    '} ${c.medida.padEnd(18)} ${c.medido} (referência ${c.referencia}, limite ${Math.round(c.limite * 100) / 100})`,
+      `${c.piorou ? 'WORSE' : c.melhorou ? 'better' : 'ok    '} ${c.medida.padEnd(18)} ${c.medido} (reference ${c.referencia}, limit ${Math.round(c.limite * 100) / 100})`,
     )
   const piores = o.comparacao.filter((c) => c.piorou)
-  const onde = o.ambiente ? `ambientes.${o.ambiente} do ${o.caminho}` : o.caminho
+  const onde = o.ambiente ? `ambientes.${o.ambiente} of ${o.caminho}` : o.caminho
   if (piores.length && o.aviso) {
     console.log(
-      `::warning title=desempenho no ${o.ambiente}::piorou além da folga em ${piores.map((c) => c.medida).join(', ')}. O ambiente ainda só avisa; confira se é ruído ou custo novo.`,
+      `::warning title=performance on ${o.ambiente}::got worse beyond the margin in ${piores.map((c) => c.medida).join(', ')}. The environment still only warns; check whether it is noise or a new cost.`,
     )
     return 0
   }
   if (piores.length) {
     console.error(
-      `\nO desempenho piorou além da folga em ${piores.map((c) => c.medida).join(', ')}. Ache a causa; subir a referência em ${onde} pede um motivo no PR.`,
+      `\nPerformance got worse beyond the margin in ${piores.map((c) => c.medida).join(', ')}. Find the cause; raising the reference in ${onde} needs a reason in the PR.`,
     )
     return 1
   }
@@ -179,7 +179,7 @@ function concluiComparacao(o: {
       o.caminho,
       `${JSON.stringify(desceNoAmbiente(o.gravada, o.ambiente, o.medidas), null, 2)}\n`,
     )
-    console.log(`\nReferências mais baixas gravadas em ${onde}.`)
+    console.log(`\nLower references saved in ${onde}.`)
   }
   return 0
 }

@@ -30,11 +30,11 @@ export function difMotor(pasta: string, destino = DESTINO): string[] {
 if (import.meta.main) {
   const pasta = process.argv[2] ?? process.env.MASCOT_DIR
   if (!pasta || !existsSync(join(pasta, 'src/motor'))) {
-    process.stderr.write('Diga a pasta do mascote: bun scripts/traz-mascote.ts ../broto-chat-mascot\n')
+    process.stderr.write('Give the mascot folder: bun scripts/traz-mascote.ts ../broto-chat-mascot\n')
     process.exit(1)
   }
   rmSync(DESTINO, { recursive: true, force: true })
   mkdirSync(DESTINO, { recursive: true })
   for (const f of arquivosDoMotor(pasta)) copyFileSync(join(pasta, 'src/motor', f), join(DESTINO, f))
-  process.stdout.write(`Motor trazido: ${arquivosDoMotor(pasta).length} arquivos.\n`)
+  process.stdout.write(`Engine brought in: ${arquivosDoMotor(pasta).length} files.\n`)
 }

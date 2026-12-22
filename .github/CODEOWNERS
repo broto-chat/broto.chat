@@ -1,4 +1,4 @@
-# Quem revisa o quê. A última regra que bate vale.
+# Who reviews what. The last matching rule wins.
 *                         @enrick-dev
 /SECURITY.md              @enrick-dev
 /.github/                 @enrick-dev

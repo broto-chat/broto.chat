@@ -1,7 +1,7 @@
 #!/bin/sh
-# Cópia noturna do banco para o compose (#461): todo dia às 03:30 UTC roda `copia` (VACUUM INTO,
-# o mesmo método do instalar.sh) em /dados/copias e deixa as COPIAS_MANTER mais novas (padrão 14).
-# `sh copia-noturna.sh uma-vez` faz uma cópia agora e sai.
+# Nightly database copy for the compose setup (#461): every day at 03:30 UTC runs `copia` (VACUUM INTO,
+# the same method as instalar.sh) into /dados/copias and keeps the newest COPIAS_MANTER (default 14).
+# `sh copia-noturna.sh uma-vez` makes one copy now and exits.
 set -eu
 DADOS="${DATA_DIR:-/dados}"
 PASTA="${COPIAS_DIR:-$DADOS/copias}"
@@ -19,7 +19,7 @@ faz_copia() {
   ls -1 "$PASTA" | grep '^broto-.*\.db$' | sort -r | tail -n +"$((MANTER + 1))" | while read -r velha; do
     rm -f "$PASTA/$velha"
   done
-  echo "cópia pronta: $PASTA/$NOME"
+  echo "copy ready: $PASTA/$NOME"
 }
 
 if [ "${1:-}" = "uma-vez" ]; then
@@ -30,9 +30,9 @@ fi
 while :; do
   agora=$(date -u +%s)
   hoje=$(date -u +%Y-%m-%d)
-  # GNU date (imagem Debian) ou BSD date (teste no Mac)
+  # GNU date (Debian image) or BSD date (test on the Mac)
   alvo=$(date -u -d "$hoje $HORA:00" +%s 2>/dev/null || date -u -j -f '%Y-%m-%d %H:%M:%S' "$hoje $HORA:00" +%s)
   [ "$alvo" -le "$agora" ] && alvo=$((alvo + 86400))
   sleep "$((alvo - agora))"
-  faz_copia || echo "cópia falhou, tento de novo amanhã" >&2
+  faz_copia || echo "copy failed, trying again tomorrow" >&2
 done

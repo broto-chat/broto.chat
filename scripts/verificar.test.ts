@@ -5,13 +5,13 @@ import { leCatraca, leContrato, provaRegras, rodaRegras } from './verificar'
 
 const RAIZ = join(import.meta.dir, '..')
 
-test('o broto.json do repositório é válido e tem portões e regras', () => {
+test('the repository broto.json is valid and has gates and rules', () => {
   const c = leContrato(RAIZ)
   expect(c.portoes.map((p) => p.nome)).toEqual(expect.arrayContaining(['lint', 'typecheck', 'testes']))
   expect(c.regras.length).toBeGreaterThan(0)
 })
 
-test('o código não passa da catraca, e a catraca não fica acima do código', () => {
+test('the code does not exceed the ratchet, and the ratchet does not sit above the code', () => {
   const c = leContrato(RAIZ)
   const achados = rodaRegras(RAIZ, c)
   const comp = comparaCatraca(leCatraca(RAIZ, c), contaAchados(c.regras, achados))
@@ -19,11 +19,11 @@ test('o código não passa da catraca, e a catraca não fica acima do código', 
   expect(comp.melhorou).toEqual([])
 })
 
-test('toda regra do broto.json prova o que diz com os próprios exemplos', async () => {
+test('every rule in broto.json proves what it says with its own examples', async () => {
   expect(await provaRegras(leContrato(RAIZ))).toEqual([])
 })
 
-test('a prova usa o git, com classe POSIX, e acusa exemplo que não se comporta', async () => {
+test('the proof uses git, with a POSIX class, and flags an example that does not behave', async () => {
   const regra = { id: 'junto', padrao: 'a[[:space:]]b', arquivos: ['*'], mensagem: 'm' }
   const contrato = (casa: string[], naoCasa: string[]) => ({
     versao: 1 as const,
@@ -37,7 +37,7 @@ test('a prova usa o git, com classe POSIX, e acusa exemplo que não se comporta'
   ])
 })
 
-test('a prova da regra de caminho passa pelos mesmos pathspecs do git', async () => {
+test('the path rule proof goes through the same git pathspecs', async () => {
   const regra = {
     id: 'md-fora',
     tipo: 'arquivo' as const,
@@ -51,7 +51,7 @@ test('a prova da regra de caminho passa pelos mesmos pathspecs do git', async ()
   ])
 })
 
-test('a prova da regra de tamanho conta as linhas com o git', async () => {
+test('the size rule proof counts lines with git', async () => {
   const regra = (casa: number[], naoCasa: number[]) => ({
     id: 'grande',
     tipo: 'linhas' as const,

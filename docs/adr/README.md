@@ -6,56 +6,56 @@ Uma decisão por arquivo, numerada, nunca apagada: quando muda, entra um ADR nov
 
 | # | Decisão |
 |---|---|
-| [0001](0001-registrar-decisoes.md) | Registrar decisões em ADRs |
+| [0001](0001-registrar-decisoes.md) | Record decisions as ADRs |
 | [0002](0002-stack.md) | Stack: Bun, Hono, React, Postgres |
-| [0003](0003-licenca-e-cla.md) | AGPL-3.0 com acordo de contribuição |
-| [0004](0004-local-primeiro-sqlite.md) | Local primeiro: SQLite no lugar do Postgres |
-| [0005](0005-motor-de-agentes.md) | Motor de agentes: execuções, ferramentas, aprovações e rotinas |
-| [0006](0006-memoria-habilidades-gatilhos.md) | Memória, habilidades, cérebro de reserva e gatilhos por webhook |
-| [0007](0007-apps-por-mcp.md) | Conexões com apps pelo MCP |
-| [0008](0008-wiki-caixa-e-broto-vivo.md) | Wiki do time, caixa de entrada e o Broto com personalidade |
-| [0009](0009-molde-do-gerenciador-local.md) | A interface no molde do Gerenciador Local (substituído pelo 0026) |
-| [0010](0010-maquinas-cofre-e-onde-roda.md) | Máquinas dos agentes, cofre e onde o broto.chat roda |
-| [0011](0011-segredo-na-conversa-navegador-nuvem-e-cli.md) | Segredo pedido na conversa, navegador por dentro, VPS na nuvem e o comando broto |
-| [0012](0012-equipe-cargos-e-governanca.md) | Equipe, cargos próprios e governança |
-| [0013](0013-cerebro-do-time.md) | Cérebro do time: notas com tipo, regras por empresa e leitura barata |
-| [0014](0014-autonomia-em-camadas.md) | Autonomia em camadas: modo, regras por categoria e teto |
-| [0015](0015-comunicacao-entre-agentes-e-memoria.md) | Pedidos entre agentes com ciclo de vida, resiliência e memória de conversa |
-| [0016](0016-escala-de-empresa-visibilidade-e-sso.md) | Escala de empresa: visibilidade por escopo e SSO por OIDC |
-| [0017](0017-caixa-de-entrada-lease-e-temporizadores.md) | Caixa de entrada por agente, lease entre servidores e temporizadores |
-| [0018](0018-contexto-modo-automatico-e-trabalho-longo.md) | Contexto barato, modo automático, trabalho longo e skills abertas |
-| [0019](0019-scim-saml-e-escopo-completo.md) | SCIM, SAML e escopo de visão em todo lugar |
-| [0020](0020-app-para-mac.md) | App para Mac: Electron em volta do servidor compilado |
-| [0021](0021-efeitos-avaliador-curadoria-e-traco.md) | Registro de efeitos, avaliador, curadoria da memória e traço das execuções |
-| [0022](0022-braco-direito.md) | O braço direito: o agente principal gere o time, com histórico e desfazer |
-| [0023](0023-gestao-de-pessoas-acessos-e-recursos.md) | Gestão de pessoas, acessos e recursos pelo braço direito |
-| [0024](0024-app-de-computador-modos-e-este-computador.md) | App de computador: onde o broto roda, e este computador para os agentes |
-| [0025](0025-conector-mcp-da-pessoa-e-ponte-do-claude-code.md) | Conector MCP da pessoa e ponte do Claude Code |
-| [0026](0026-identidade-visual-propria.md) | Identidade visual própria: papel quente, a pessoa em destaque, acento só para foco |
-| [0027](0027-ponte-mcp-e-conector-da-pessoa-detalhes.md) | Ponte MCP e conector da pessoa: limites, token e riscos (detalha o 0025) |
-| [0028](0028-varias-contas-de-ia-ordem-de-uso-e-failover.md) | Várias contas de IA: ordem de uso, failover e credenciais |
-| [0029](0029-contas-claude-distribuicao-fixar-e-limite.md) | Várias contas Claude: distribuição automática, conta fixa por agente e limite |
-| [0030](0030-limite-de-tentativas-e-cadastro-fechado.md) | Limite de tentativas e cadastro fechado |
-| [0031](0031-gravar-tarefa-e-habilidade-proposta.md) | Gravar uma tarefa e propor uma habilidade: só local, passos sem imagem, filtro de segredos |
-| [0032](0032-cartao-nativo-na-conversa.md) | Cartão nativo na Conversa: catálogo fechado, esquema no servidor e ação idempotente |
-| [0033](0033-memoria-com-busca-por-similaridade-local.md) | Memória com busca por similaridade local |
-| [0034](0034-modelo-de-preco-e-planos.md) | Modelo de preço e planos: núcleo local grátis, Pessoal e Equipe por workspace (rascunho) |
-| [0035](0035-entrar-neste-computador-sem-senha.md) | Entrar neste computador, sem senha: loopback, bilhete do app, 2FA pulado e uma pessoa só |
-| [0036](0036-broto-reage-por-temperamento-e-agendador.md) | O Broto reage por temperamento, com agendador único e prioridade |
-| [0037](0037-github-app-do-servidor-fluxo-manifest.md) | GitHub App do servidor: fluxo manifest, permissões mínimas, segredos no cofre e URL pública |
-| [0038](0038-cerebro-como-produto-separado.md) | Cérebro como produto separado e conectores de dados nele (proposto, adiado) |
-| [0039](0039-notch-do-mac-ajudante-swift.md) | Notch do Mac: ajudante nativo em Swift e job macos no lançamento |
-| [0040](0040-ponte-hospedada-para-o-celular.md) | Ponte hospedada: o celular alcança o broto do Mac sem instalar nada (proposto) |
-| [0041](0041-ferramentas-de-conectores-sob-demanda.md) | Ferramentas de conectores sob demanda: busca nossa, defer_loading no Anthropic e acesso igual |
-| [0042](0042-instalador-escuta-so-local-por-padrao.md) | Instalador escuta só em 127.0.0.1 por padrão, --inseguro e túnel SSH |
-| [0043](0043-assinatura-developer-id-e-notarizacao-do-mac.md) | App de Mac: Developer ID, notarização e conferência da assinatura na atualização (proposto, espera a conta da Apple) |
-| [0044](0044-conexoes-por-comando-so-neste-computador.md) | Conexões por comando local (stdio) só quando o servidor é deste computador, ou com `CONEXOES_STDIO` |
-| [0045](0045-notch-fonte-dos-dados-versao-do-pedido-e-travas.md) | Notch: de onde vêm os dados, decisão presa à versão do pedido, travas e bandeja (proposto) |
-| [0046](0046-sso-conta-ligada-e-dominio-provado.md) | SSO só entra em conta ligada a ele e em domínio provado por DNS (proposto) |
-| [0047](0047-confianca-em-ferramentas-de-apps-mcp.md) | Confiança em ferramentas de apps MCP: anotações não decidem e a definição fica presa por impressão (proposto) |
-| [0048](0048-preferencias-do-broto-no-servidor.md) | Preferências do Broto ficam no servidor, por pessoa (substituído pelo 0052) |
-| [0049](0049-conversa-rapida-no-notch.md) | Conversa rápida no notch: mensagens `falar` e `fala` na ponte e texto digitado só em memória, com regra de segredo nos dois lados (aceito) |
-| [0050](0050-retratos-da-pasta-do-agente.md) | Retratos da pasta do agente com um git sombra (proposto) |
+| [0003](0003-licenca-e-cla.md) | AGPL-3.0 with a contribution agreement |
+| [0004](0004-local-primeiro-sqlite.md) | Local first: SQLite instead of Postgres |
+| [0005](0005-motor-de-agentes.md) | Agent engine: runs, tools, approvals and routines |
+| [0006](0006-memoria-habilidades-gatilhos.md) | Memory, skills, fallback brain and webhook triggers |
+| [0007](0007-apps-por-mcp.md) | App connections through MCP |
+| [0008](0008-wiki-caixa-e-broto-vivo.md) | Team wiki, inbox and the Broto with personality |
+| [0009](0009-molde-do-gerenciador-local.md) | The interface in the Local Manager mold (superseded by 0026) |
+| [0010](0010-maquinas-cofre-e-onde-roda.md) | Agent machines, vault and where broto.chat runs |
+| [0011](0011-segredo-na-conversa-navegador-nuvem-e-cli.md) | Secrets asked in the conversation, browser from the inside, cloud VPS and the broto command |
+| [0012](0012-equipe-cargos-e-governanca.md) | Team, custom roles and governance |
+| [0013](0013-cerebro-do-time.md) | Team brain: typed notes, per-company rules and cheap reading |
+| [0014](0014-autonomia-em-camadas.md) | Layered autonomy: mode, rules per category and ceiling |
+| [0015](0015-comunicacao-entre-agentes-e-memoria.md) | Requests between agents with a lifecycle, resilience and conversation memory |
+| [0016](0016-escala-de-empresa-visibilidade-e-sso.md) | Company scale: visibility by scope and SSO through OIDC |
+| [0017](0017-caixa-de-entrada-lease-e-temporizadores.md) | Inbox per agent, lease between servers and timers |
+| [0018](0018-contexto-modo-automatico-e-trabalho-longo.md) | Cheap context, auto mode, long work and open skills |
+| [0019](0019-scim-saml-e-escopo-completo.md) | SCIM, SAML and view scope everywhere |
+| [0020](0020-app-para-mac.md) | Mac app: Electron around the compiled server |
+| [0021](0021-efeitos-avaliador-curadoria-e-traco.md) | Effects log, evaluator, memory curation and run trace |
+| [0022](0022-braco-direito.md) | The right hand: the main agent runs the team, with history and undo |
+| [0023](0023-gestao-de-pessoas-acessos-e-recursos.md) | Management of people, access and resources by the right hand |
+| [0024](0024-app-de-computador-modos-e-este-computador.md) | Desktop app: where broto runs, and this computer for the agents |
+| [0025](0025-conector-mcp-da-pessoa-e-ponte-do-claude-code.md) | Person's MCP connector and Claude Code bridge |
+| [0026](0026-identidade-visual-propria.md) | Own visual identity |
+| [0027](0027-ponte-mcp-e-conector-da-pessoa-detalhes.md) | MCP bridge and person's connector: limits, token and risks |
+| [0028](0028-varias-contas-de-ia-ordem-de-uso-e-failover.md) | Multiple AI accounts: order of use, failover and credentials |
+| [0029](0029-contas-claude-distribuicao-fixar-e-limite.md) | Multiple Claude accounts: automatic distribution, pinned account per agent and limit |
+| [0030](0030-limite-de-tentativas-e-cadastro-fechado.md) | Attempt limit and closed sign-up |
+| [0031](0031-gravar-tarefa-e-habilidade-proposta.md) | Record a task and propose a skill ("Teach Seiva by doing") |
+| [0032](0032-cartao-nativo-na-conversa.md) | Native card in the Conversation: closed catalog, schema on the server and idempotent action |
+| [0033](0033-memoria-com-busca-por-similaridade-local.md) | Memory with local similarity search |
+| [0034](0034-modelo-de-preco-e-planos.md) | Pricing model and plans |
+| [0035](0035-entrar-neste-computador-sem-senha.md) | Sign in on this computer, without a password |
+| [0036](0036-broto-reage-por-temperamento-e-agendador.md) | Broto reacts by temperament, with a single scheduler and priority |
+| [0037](0037-github-app-do-servidor-fluxo-manifest.md) | Server GitHub App: manifest flow, minimum permissions and secrets in the vault |
+| [0038](0038-cerebro-como-produto-separado.md) | Brain as a separate product and data connectors in it |
+| [0039](0039-notch-do-mac-ajudante-swift.md) | Mac notch: native Swift helper and macos job on release |
+| [0040](0040-ponte-hospedada-para-o-celular.md) | Hosted bridge: the phone reaches the Mac's Broto without installing anything |
+| [0041](0041-ferramentas-de-conectores-sob-demanda.md) | On-demand connector tools |
+| [0042](0042-instalador-escuta-so-local-por-padrao.md) | Installer listens only on 127.0.0.1 by default |
+| [0043](0043-assinatura-developer-id-e-notarizacao-do-mac.md) | Mac app: Developer ID, notarization and signature check on update |
+| [0044](0044-conexoes-por-comando-so-neste-computador.md) | Local command connections only when the server is this computer |
+| [0045](0045-notch-fonte-dos-dados-versao-do-pedido-e-travas.md) | Notch: where the data comes from, decision tied to the request version, locks and tray |
+| [0046](0046-sso-conta-ligada-e-dominio-provado.md) | SSO only signs in to a linked account and a proven domain |
+| [0047](0047-confianca-em-ferramentas-de-apps-mcp.md) | Trust in MCP app tools: annotations decide nothing and the definition is pinned by fingerprint |
+| [0048](0048-preferencias-do-broto-no-servidor.md) | Broto preferences live on the server, per person (superseded by 0052) |
+| [0049](0049-conversa-rapida-no-notch.md) | Quick chat in the notch: two new bridge messages and typed text that never becomes a secret |
+| [0050](0050-retratos-da-pasta-do-agente.md) | Agent folder snapshots with a shadow git |
 | [0051](0051-sse-retoma-de-onde-parou.md) | Tempo real que retoma de onde parou: SSE com id (proposto) |
 | [0052](0052-broto-segue-o-mascote-a-risca.md) | O Broto do app e do notch segue o broto-chat-mascot à risca: sem catálogo, preferências ou animação próprios (aceito) |
 | [0053](0053-varias-contas-claude-por-login.md) | Várias contas Claude por login do próprio `claude`, uma pasta por conta, e o motor alternando entre as contas no limite (aceito) |

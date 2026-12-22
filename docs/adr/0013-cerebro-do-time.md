@@ -1,67 +1,69 @@
-# 0013. Cérebro do time: notas com tipo, regras por empresa e leitura barata
+# 0013. Team brain: typed notes, per-company rules and cheap reading
 
-- Status: aceito
-- Data: 2026-12-10
+- Status: accepted
+- Date: 2026-12-10
 
-## Contexto
+## Context
 
-A wiki do time (ADR 0008) guardava páginas soltas em Markdown, e o agente recebia no prompt o
-título de todas e lia uma página inteira quando precisava. Isso tinha dois limites. Primeiro,
-cada empresa guarda coisas diferentes e com regras diferentes: uma imobiliária não tem ADR, um
-time de software tem, e quase toda empresa tem algo que nunca deve ser escrito ali. Segundo, o
-custo cresce com o tamanho da wiki: o índice no prompt crescia a cada página e uma leitura
-trazia a página inteira.
+The team wiki (ADR 0008) stored loose pages in Markdown, and the agent received the title of all
+of them in the prompt and read a whole page when it needed to. This had two limits. First, each
+company keeps different things with different rules: a real estate agency has no ADRs, a software
+team does, and almost every company has something that must never be written there. Second, the
+cost grows with the size of the wiki: the index in the prompt grew with every page and a read
+brought the whole page.
 
-Olhamos uma base de conhecimento real de um time de desenvolvimento, feita em Obsidian, com
-pastas por tipo (domínios, regras de negócio, decisões, incidentes, dívidas, runbooks), um
-protocolo de ler antes de implementar e escrever depois, e um grafo de código para não varrer o
-repositório. A forma serve para qualquer empresa; o conteúdo, não.
+We looked at a real knowledge base of a development team, built in Obsidian, with folders by type
+(domains, business rules, decisions, incidents, debts, runbooks), a protocol of reading before
+implementing and writing afterwards, and a code graph to avoid sweeping the repository. The shape
+works for any company; the content does not.
 
-## Decisão
+## Decision
 
-**Um motor só, com regras por workspace.** A wiki vira o Cérebro. Cada nota tem tipo, resumo de
-uma linha, etiquetas, setor e estado (ativa, sugerida, arquivada). Os tipos ficam em
-`ajustes.cerebro` e cada um diz suas seções, quem escreve (o agente direto, o agente propõe e uma
-pessoa aprova, ou só pessoas) e de quanto em quanto tempo pedir revisão.
+**One engine, with rules per workspace.** The wiki becomes the Brain. Each note has a type, a
+one-line summary, tags, a department and a state (active, suggested, archived). The types live in
+`ajustes.cerebro` and each one says its sections, who writes (the agent directly, the agent
+proposes and a person approves, or only people) and how often to ask for review.
 
-**Dois modelos para começar.** Geral (empresa, processo, regra, decisão, cliente ou parceiro,
-lição aprendida, termo) e Desenvolvimento (arquitetura, domínio, integração, ambiente, padrão,
-ADR, bug ou incidente, dívida técnica, runbook). O time aplica um, os dois ou nenhum, muda cada
-tipo e cria os próprios.
+**Two models to start.** General (company, process, rule, decision, customer or partner, lesson
+learned, term) and Development (architecture, domain, integration, environment, pattern, ADR, bug
+or incident, technical debt, runbook). The team applies one, both or none, changes each type and
+creates its own.
 
-**Controle do usuário.** Nota nova de tipo "o agente propõe" nasce sugerida e não é lida pelos
-agentes até alguém aceitar. Mudança de agente numa nota ativa desse tipo vira proposta, com
-motivo e diferença linha a linha, e só vale depois de aceita. Tipos "só pessoas" recusam escrita
-de agente. Nota de setor só é lida por agentes daquele setor. Segredos (chaves de API, tokens,
-chave privada, senha, CPF, cartão) são barrados para todos, pessoas e agentes, e o time acrescenta
-as próprias palavras proibidas.
+**User control.** A new note of an "agent proposes" type is born suggested and is not read by
+agents until someone accepts it. An agent change to an active note of that type becomes a
+proposal, with a reason and a line-by-line diff, and only takes effect once accepted. "Only
+people" types refuse agent writes. A department note is only read by agents of that department.
+Secrets (API keys, tokens, private key, password, tax ID, card) are blocked for everyone, people
+and agents, and the team adds its own forbidden words.
 
-**Leitura barata, como um grafo em vez de grep.** O prompt do agente leva só um índice
-compacto: por tipo, a contagem e até seis endereços, mais o resumo das notas fixadas. O resto o
-agente busca:
+**Cheap reading, like a graph instead of grep.** The agent's prompt carries only a compact index:
+per type, the count and up to six addresses, plus the summary of pinned notes. The agent fetches
+the rest:
 
-- `buscar_cerebro` usa um índice de texto (FTS5, sem acentos, título e resumo pesando mais que o
-  corpo) e devolve seis resultados com trecho, cortados no orçamento.
-- `ler_nota` lê uma seção de cada vez; uma nota longa vem com o sumário das seções.
-- `escrever_nota` completa as seções do tipo, confere o que nunca entra e respeita quem escreve.
+- `buscar_cerebro` uses a text index (FTS5, accent-insensitive, title and summary weighing more
+  than the body) and returns six results with a snippet, cut to the budget.
+- `ler_nota` reads one section at a time; a long note comes with the table of contents of its
+  sections.
+- `escrever_nota` completes the type's sections, checks what must never go in and respects who
+  writes.
 
-O orçamento por leitura é uma regra do time (cerca de 500, 1.500 ou 3.000 tokens). A tela mostra
-o custo de cada nota, de cada seção, do índice e do cérebro inteiro.
+The budget per read is a team rule (about 500, 1,500 or 3,000 tokens). The screen shows the cost of
+each note, each section, the index and the whole brain.
 
-**Saúde.** Ligações `[[assim]]` quebradas, notas vencidas, sem resumo, quase vazias e soltas
-aparecem numa visão própria, com "ainda vale" para renovar uma nota sem reescrevê-la.
+**Health.** Broken `[[like this]]` links, expired notes, notes without a summary, nearly empty and
+orphan ones show up in a dedicated view, with "still valid" to renew a note without rewriting it.
 
-**Levar e trazer.** Exportar gera um .zip com uma pasta por tipo e cabeçalho com tipo, estado,
-resumo e etiquetas: abre no Obsidian ou vai para um repositório git. Importar aceita arquivos ou
-uma pasta de Markdown, usa a pasta como tipo quando o cabeçalho não diz, e deixa de fora o que
-tem dado sensível.
+**Taking out and bringing in.** Export generates a .zip with one folder per type and a header with
+type, state, summary and tags: it opens in Obsidian or goes into a git repository. Import accepts
+files or a Markdown folder, uses the folder as the type when the header does not say, and leaves
+out whatever has sensitive data.
 
-## Consequências
+## Consequences
 
-- O que a empresa guarda e com que regras fica com ela, sem código novo por setor.
-- O custo no prompt para de crescer com o número de notas; quem paga a leitura é a pergunta, não
-  o tamanho do cérebro.
-- O cérebro mora no banco do broto.chat. Sincronizar direto com um repositório git fica para
-  depois; por ora o caminho é exportar e importar.
-- As ferramentas `ler_wiki` e `escrever_wiki` deixaram de existir; quem as usava passa a usar
-  `buscar_cerebro`, `ler_nota` e `escrever_nota`.
+- What the company keeps and with which rules stays with it, with no new code per department.
+- The prompt cost stops growing with the number of notes; whoever pays for the read is the
+  question, not the size of the brain.
+- The brain lives in the broto.chat database. Syncing directly with a git repository is left for
+  later; for now the path is export and import.
+- The tools `ler_wiki` and `escrever_wiki` no longer exist; whoever used them now uses
+  `buscar_cerebro`, `ler_nota` and `escrever_nota`.

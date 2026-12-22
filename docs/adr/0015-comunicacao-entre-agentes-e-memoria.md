@@ -1,69 +1,69 @@
-# 0015. Pedidos entre agentes com ciclo de vida, resiliência e memória de conversa
+# 0015. Requests between agents with a lifecycle, resilience and conversation memory
 
-- Status: aceito
-- Data: 2026-12-10
+- Status: accepted
+- Date: 2026-12-10
 
-## Contexto
+## Context
 
-`chamar_agente` criava uma execução para o outro agente e esquecia. Quem pediu não recebia a
-resposta e não sabia se o outro tinha falhado. Nada impedia um agente de pedir a quem já
-esperava por ele. Uma queda de rede ou um limite de uso derrubava o trabalho na hora. Depois de
-reiniciar o servidor, a ferramenta que estava no meio aparecia como "recusada pela pessoa". A
-memória de uma conversa eram as últimas 15 mensagens, cortadas.
+`chamar_agente` created a run for the other agent and forgot about it. Whoever asked did not
+receive the answer and did not know whether the other had failed. Nothing stopped an agent from
+asking someone who was already waiting for it. A network drop or a usage limit brought the work
+down at once. After restarting the server, the tool that was in the middle appeared as "declined
+by the person". A conversation's memory was the last 15 messages, cut off.
 
-Olhamos o protocolo A2A (uma tarefa com estados: enviada, trabalhando, precisa de informação,
-concluída, falhou, cancelada) e a execução durável do LangGraph (pausar e retomar do mesmo
-ponto). Também olhamos as falhas de sistemas multiagente catalogadas no MAST: informação que um
-agente não passa ao outro, conversa que reinicia, ninguém para de esperar.
+We looked at the A2A protocol (a task with states: submitted, working, input required, completed,
+failed, canceled) and LangGraph's durable execution (pause and resume from the same point). We
+also looked at the multi-agent system failures cataloged in MAST: information one agent does not
+pass to the other, a conversation that restarts, nobody stops waiting.
 
-## Decisão
+## Decision
 
-**A delegação é um registro próprio**, com quem pediu, quem atende, a chamada que espera a
-resposta, o pedido, o contexto, o prazo, a profundidade e a cadeia de quem já está esperando.
-Os estados são enviada, trabalhando, precisa_info (o outro espera um ok), concluída, falhou,
-expirou e cancelada.
+**A delegation is its own record**, with who asked, who serves, the call waiting for the answer,
+the request, the context, the deadline, the depth and the chain of who is already waiting. The
+states are sent, working, needs_info (the other is waiting for an approval), completed, failed,
+expired and canceled.
 
-**Quem pede espera e continua.** Por padrão a execução de quem pede fica esperando e volta para
-a fila quando todas as respostas chegam. A resposta entra como resultado da ferramenta: o texto
-completo do outro, ou o motivo da falha e o que fazer com ela. "esperar=false" é para avisos.
+**Whoever asks waits and continues.** By default the asker's run waits and goes back to the queue
+when all answers arrive. The answer enters as the tool result: the other's full text, or the
+reason for the failure and what to do about it. "esperar=false" is for notices.
 
-**Contexto obrigatório no pedido.** A ferramenta pede o que o outro precisa saber, e o pedido
-diz que alguém espera a resposta completa.
+**Mandatory context in the request.** The tool asks for what the other needs to know, and the
+request says that someone is waiting for the complete answer.
 
-**Travas.**
-- Ciclo: não dá para pedir a quem já espera por você.
-- Profundidade máxima de 4.
-- No máximo 6 pedidos abertos por execução.
-- Pedido igual ao mesmo agente é aproveitado.
-- Prazo de 30 minutos por padrão, até 24 h. Ao vencer, o outro para e quem pediu segue sabendo.
-- Parar quem pediu cancela, em cascata, quem trabalhava para ele.
+**Locks.**
+- Cycle: you cannot ask someone who is already waiting for you.
+- Maximum depth of 4.
+- At most 6 open requests per run.
+- An identical request to the same agent is reused.
+- Deadline of 30 minutes by default, up to 24 h. On expiry, the other stops and the asker goes on
+  knowing.
+- Stopping the asker cancels, in cascade, whoever was working for it.
 
-**Resiliência da execução.**
-- Erros temporários (429, 5xx, tempo esgotado, rede) esperam e tentam de novo, até 3 vezes, com
-  espera crescente. A pessoa não vê erro.
-- Depois de reiniciar, a chamada que estava no meio volta como "interrompida: confira se já
-  teve efeito antes de repetir", e não como recusa.
-- O cérebro de reserva (ADR anterior) continua valendo.
+**Run resilience.**
+- Temporary errors (429, 5xx, timeout, network) wait and retry, up to 3 times, with growing
+  waits. The person sees no error.
+- After a restart, the call that was in the middle returns as "interrupted: check whether it
+  already took effect before repeating", and not as a decline.
+- The backup brain (previous ADR) still applies.
 
-**Memória de conversa.**
-- O turno do agente leva um resumo do que veio antes e as mensagens recentes até um orçamento
-  (cerca de 3.000 tokens, no mínimo 6 mensagens).
-- Quando a conversa passa de 40 mensagens fora do resumo, as mais antigas são dobradas nele
-  depois da resposta, fora do caminho. O resumo guarda decisões, pedidos abertos, prazos e
-  valores.
-- Sem IA (demo) ou se o modelo falhar, o resumo é feito sem modelo, privilegiando as linhas com
-  decisão, prazo ou valor.
-- A ferramenta `buscar_na_conversa` acha o que foi dito antes, sem carregar o histórico
-  inteiro.
+**Conversation memory.**
+- The agent's turn carries a summary of what came before and the recent messages up to a budget
+  (about 3,000 tokens, at least 6 messages).
+- When the conversation goes beyond 40 messages outside the summary, the oldest are folded into it
+  after the reply, out of the way. The summary keeps decisions, open requests, deadlines and
+  amounts.
+- Without AI (demo) or if the model fails, the summary is made without a model, favoring lines
+  with a decision, deadline or amount.
+- The `buscar_na_conversa` tool finds what was said before, without loading the whole history.
 
-**Visível.** O pedido aparece como cartão ao vivo na conversa, com estado, prazo e botão de
-cancelar. A Equipe ganha a visão Pedidos, com os pedidos em andamento, a taxa de resposta, o
-tempo médio, os que falharam ou venceram e quem mais recebe pedidos.
+**Visible.** The request shows up as a live card in the conversation, with state, deadline and a
+cancel button. Team gains the Requests view, with the requests in progress, the response rate, the
+average time, the ones that failed or expired and who receives the most requests.
 
-## Consequências
+## Consequences
 
-- Um agente coordena outros e entrega um resultado só, sem depender de a pessoa juntar as
-  partes.
-- O custo de uma conversa longa fica estável; o resumo gasta uma chamada barata de vez em quando.
-- O motor ainda roda num processo só. Uma fila durável entre máquinas fica para quando houver
-  mais de um servidor.
+- An agent coordinates others and delivers a single result, without depending on the person to
+  join the parts.
+- The cost of a long conversation stays stable; the summary spends a cheap call now and then.
+- The engine still runs in a single process. A durable queue between machines is left for when
+  there is more than one server.

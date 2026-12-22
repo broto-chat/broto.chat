@@ -1,51 +1,55 @@
-# 0012. Equipe, cargos próprios e governança
+# 0012. Team, custom roles and governance
 
-- Status: aceito
-- Data: 2026-12-10
+- Status: accepted
+- Date: 2026-12-10
 
-## Contexto
+## Context
 
-Até aqui o time tinha três papéis fixos (dono, admin, membro) e um teto de gasto do workspace.
-Com mais pessoas e mais agentes, faltava dizer quem cuida de cada agente, em que área ele
-trabalha, a quem presta contas, quem pode o quê e quanto cada pessoa gasta. O `responsavelId`
-já existia no agente, mas não decidia nada.
+Until now the team had three fixed roles (owner, admin, member) and a workspace spending cap. With
+more people and more agents, we lacked a way to say who looks after each agent, which area it
+works in, who it answers to, who can do what and how much each person spends. The `responsavelId`
+already existed on the agent, but it decided nothing.
 
-## Decisão
+## Decision
 
-**A página Equipe substitui a de Agentes**, com cinco visões sobre os mesmos dados: Lista (com
-mudanças em lote e desfazer), Organograma (por pessoa ou por setor, com arrastar e soltar),
-Mapa (canais, quem cuida e quem pediu ajuda a quem no último dia), Setores e Governança e uso.
+**The Team page replaces the Agents one**, with five views over the same data: List (with bulk
+changes and undo), Org chart (by person or by department, with drag and drop), Map (channels, who
+looks after what and who asked whom for help in the last day), Departments, and Governance and
+usage.
 
-**Setor** é uma área com responsável, substituto e um agente supervisor. Escolher o supervisor
-faz os agentes do setor responderem a ele. **Responde a** é um campo do agente que só organiza:
-não dá permissão. O servidor recusa ciclos.
+**A department** is an area with an owner, a deputy and a supervisor agent. Choosing the
+supervisor makes the department's agents answer to it. **Answers to** is an agent field that only
+organizes: it grants no permission. The server rejects cycles.
 
-**O responsável manda de verdade.** Os pedidos de ok de um agente vão para quem cuida dele, para
-o responsável e o substituto do setor e para quem tem "aprovar ações de qualquer agente". A
-caixa de entrada e os e-mails seguem a mesma regra. Quem não decide vê o pedido, sem botões.
+**The owner really is in charge.** An agent's approval requests go to whoever looks after it, to
+the department's owner and deputy and to whoever has "approve actions of any agent". The inbox and
+the emails follow the same rule. Whoever does not decide sees the request, without buttons.
 
-**Permissões finas no lugar de "só admin".** São 21, em cinco grupos. O cargo base "Todos" é
-editável e vale para todo membro. Donos e admins têm todas. Cargos do time (Vendas, Líder de
-área…) somam permissões, e ninguém dá o que não tem. Cada rota que era "só admin" agora pede a
-permissão certa, e as que eram livres (criar agente, canal, rotina, editar wiki, revisar
-memória) passaram a pedir uma que "Todos" já traz, para o time poder tirar.
+**Fine-grained permissions instead of "admin only".** There are 21, in five groups. The base role
+"Everyone" is editable and applies to every member. Owners and admins have all of them. Team roles
+(Sales, Area lead…) add permissions, and nobody grants what they do not have. Each route that was
+"admin only" now asks for the right permission, and the ones that were open (create agent,
+channel, routine, edit wiki, review memory) now ask for one that "Everyone" already carries, so
+the team can take it away.
 
-**Exceções por canal** valem só ali, para mandar mensagens, chamar agentes e gerenciar o canal.
-A exceção da pessoa ganha da do cargo (entre cargos, permitir ganha), que ganha da de "todos";
-sem exceção, valem os cargos. Só o dono muda exceções de admins. **Quem pode falar** com um agente
-é do agente: todo o time, só quem cuida dele, ou cargos e pessoas escolhidos.
+**Channel exceptions** apply only there, to send messages, call agents and manage the channel. The
+person's exception beats the role's (between roles, allow wins), which beats the one for
+"everyone"; with no exception, the roles apply. Only the owner changes admins' exceptions. **Who
+can talk** to an agent belongs to the agent: the whole team, only whoever looks after it, or
+chosen roles and people.
 
-**Uso por pessoa.** Cada execução guarda `pessoaId`: quem pediu, ou, numa rotina, quem cuida do
-agente; um agente chamado por outro herda. O limite do mês vem da pessoa, senão do cargo (o mais
-generoso), senão do padrão. Ao chegar nele, o trabalho novo para ou só avisa; aos 80% a pessoa
-vê no Início e a auditoria registra.
+**Usage per person.** Each run stores `pessoaId`: whoever asked, or, in a routine, whoever looks
+after the agent; an agent called by another inherits it. The monthly limit comes from the person,
+otherwise from the role (the most generous), otherwise from the default. On reaching it, new work
+stops or only warns; at 80% the person sees it on Home and the audit records it.
 
-As regras são funções puras em `@broto/tipos` (`permissoesDe`, `podeNoCanal`, `podeAprovar`,
-`limiteDe`, `somaUsoPorPessoa`), usadas pelo servidor, pela demonstração e pela tela.
+The rules are pure functions in `@broto/tipos` (`permissoesDe`, `podeNoCanal`, `podeAprovar`,
+`limiteDe`, `somaUsoPorPessoa`), used by the server, the demo and the screen.
 
-## Consequências
+## Consequences
 
-- Um membro que criava agentes, canais e rotinas continua criando: "Todos" já vem com isso.
-- Uso por agente e auditoria passam a pedir "ver gastos" e "ver a auditoria".
-- Execuções antigas não têm `pessoaId`; contam para quem cuida do agente.
-- O limite olha o mês em curso pelo relógio do servidor, como o teto do workspace.
+- A member who created agents, channels and routines keeps creating them: "Everyone" already comes
+  with that.
+- Usage per agent and the audit now ask for "view spending" and "view the audit".
+- Old runs have no `pessoaId`; they count for whoever looks after the agent.
+- The limit looks at the current month by the server clock, like the workspace cap.

@@ -1,22 +1,22 @@
-# 0137. Ditado ao vivo: a fala cortada nas pausas, o texto chegando enquanto se fala
+# 0137. Live dictation: speech cut at the pauses, text arriving while you speak
 
-Data: 16/12/2026 · Estado: aceito (amplia o ADR 0134)
+Date: 2026-12-16 · Status: accepted (extends ADR 0134)
 
-## Contexto
+## Context
 
-O ADR 0134 trouxe o ditado por trecho: a pessoa falava, tocava em terminar e só então via o texto. Em fala longa, ficava sem saber se estava sendo entendida, e esperava a transcrição inteira no fim. Os modelos que usamos (Parakeet TDT v3, Whisper, as APIs compatíveis com OpenAI) transcrevem áudio pronto, não fluxo contínuo; modelos de fluxo em português são poucos e piores.
+ADR 0134 brought per-chunk dictation: the person spoke, tapped finish and only then saw the text. With long speech, they could not tell whether they were being understood, and waited for the whole transcription at the end. The models we use (Parakeet TDT v3, Whisper, the OpenAI-compatible APIs) transcribe finished audio, not a continuous stream; streaming models for Portuguese are few and worse.
 
-## Decisão
+## Decision
 
-1. **O navegador corta a fala nas pausas.** O microfone fica aberto (Web Audio, com AudioWorklet e, sem ele, o processador antigo), o som é levado a 16 kHz e um fatiador decide por energia, contra o ruído de fundo que ele mesmo acompanha, onde há fala. Cada pausa de 0,7 s fecha um trecho; fala corrida passa de 20 s e é cortada no ponto mais quieto dos últimos 5 s. Silêncio sem fala não vira trecho.
-2. **Cada trecho vai para a mesma rota do ditado** (`POST /voz/transcreve`, WAV mono de 16 kHz), um de cada vez e na ordem. O servidor não muda: o modo ao vivo é só a tela mandando pedaços menores.
-3. **Texto provisório só com o modelo no próprio servidor.** Com motor local, o trecho em andamento é transcrito de novo a cada segundo enquanto cresce, e aparece no campo até o texto final dele chegar. Numa API, cada pedido custa, então o texto entra a cada pausa. A situação da voz (`GET /voz`) diz `local` para a tela saber.
-4. **O texto aparece no campo enquanto a pessoa fala,** onde estava o cursor, e o campo fica só de leitura até acabar. Enter termina, Esc cancela e devolve o campo como estava. O tempo, o cancelar e o terminar ficam ao lado do campo.
-5. **A mensagem de voz do menu + não muda:** grava o áudio inteiro, sobe e transcreve junto.
+1. **The browser cuts speech at the pauses.** The microphone stays open (Web Audio, with AudioWorklet and, without it, the old processor), the sound is brought to 16 kHz and a slicer decides by energy, against the background noise it tracks itself, where there is speech. Each 0.7 s pause closes a chunk; continuous speech past 20 s is cut at the quietest point of the last 5 s. Silence without speech does not become a chunk.
+2. **Each chunk goes to the same dictation route** (`POST /voz/transcreve`, 16 kHz mono WAV), one at a time and in order. The server does not change: live mode is just the screen sending smaller pieces.
+3. **Provisional text only with the model on the server itself.** With a local engine, the chunk in progress is transcribed again every second as it grows, and appears in the field until its final text arrives. On an API, each request costs money, so the text comes in at each pause. The voice status (`GET /voz`) says `local` so the screen knows.
+4. **The text appears in the field while the person speaks,** where the cursor was, and the field stays read-only until it ends. Enter finishes, Esc cancels and gives the field back as it was. The time, cancel and finish sit beside the field.
+5. **The voice message from the + menu does not change:** it records the whole audio, uploads it and transcribes it together.
 
-## Consequências
+## Consequences
 
-- Com o Parakeet na CPU de um Mac, a fala vira texto no campo com menos de um segundo de atraso; terminar é quase instantâneo, porque só falta o último trecho.
-- O modelo vê um trecho por vez, sem o contexto dos anteriores. Na prática quase não muda, porque o corte cai nas pausas; nome próprio dito logo depois de um corte pode sair com outra grafia.
-- O provisório local refaz o trecho aberto, então um trecho de 20 s pode ser transcrito umas 20 vezes; com o modelo a 20 vezes o tempo real, é menos de um segundo de CPU por vez, uma transcrição por vez no servidor.
-- Ruído alto e constante que começa no meio do ditado demora a ser aprendido como fundo; até lá os trechos fecham pelo limite de 20 s, sem perder fala.
+- With Parakeet on a Mac CPU, speech becomes text in the field with under a second of delay; finishing is almost instant, because only the last chunk is missing.
+- The model sees one chunk at a time, without the context of the previous ones. In practice it barely matters, because the cut falls at the pauses; a proper name said right after a cut may come out spelled differently.
+- Local provisional text redoes the open chunk, so a 20 s chunk may be transcribed about 20 times; with the model at 20 times real time, that is under a second of CPU each time, one transcription at a time on the server.
+- Loud, constant noise that starts in the middle of dictation takes a while to be learned as background; until then the chunks close at the 20 s limit, without losing speech.

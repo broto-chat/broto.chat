@@ -1,25 +1,25 @@
-# 0150. Time mais robusto: a PM move o quadro, conta reconectando não derruba ninguém, chamado vale sobre "sempre" e queda sem barulho
+# 0150. A sturdier team: the PM moves the board, a reconnecting account takes no one down, a call beats "always" and a quiet crash
 
-Data: 17/12/2026 · Estado: aceito
+Date: 17/12/2026 · Status: accepted
 
-## Contexto
+## Context
 
-A segunda rodada do time do broto.chat no Mac (17/12/2026) mostrou quatro atritos:
+The second round of the broto.chat team on the Mac (17/12/2026) showed four frictions:
 
-- A PM fez a triagem em um minuto com `ver_quadro`, mas não conseguia mudar estado nem dono. Passou a lista para a pessoa mover à mão.
-- A pessoa reconectou a conta do Claude bem quando a PM chamou 4 devs. A conta saiu e voltou em segundos, mas as 7 execuções daquele instante falharam com "conta desconectada", postaram 7 bolhas de erro no canal e os devs pararam.
-- Uma mensagem que marcava só a PM e a Seiva acordou 13 agentes: no #tarefas, 12 estavam no modo "sempre", que respondia a qualquer mensagem.
-- Cada queda do servidor (disco cheio) pôs "O motor foi reiniciado no meio deste trabalho" uma vez por agente em cada conversa, também nos trabalhos em segundo plano e nos retornos.
+- The PM did the triage in a minute with `ver_quadro`, but could not change state or owner. She handed the list to the person to move by hand.
+- The person reconnected the Claude account right when the PM called 4 devs. The account left and came back within seconds, but the 7 runs of that moment failed with "account disconnected", posted 7 error bubbles in the channel and the devs stopped.
+- A message that tagged only the PM and Seiva woke 13 agents: in #tarefas, 12 were in "always" mode, which answered any message.
+- Each server crash (full disk) put "The engine was restarted in the middle of this work" once per agent in each conversation, also in background jobs and follow-ups.
 
-## Decisão
+## Decision
 
-- **`mover_tarefa`** (tarefas em escrever): muda estado, dono e prioridade, ou arquiva (nada se apaga), sempre com um motivo, que vira comentário na tarefa. Segue a regra de quem vê o quê do quadro e não começa o trabalho de ninguém. O prompt manda usar em vez de pedir a uma pessoa.
-- **Conta desconectada ou login vencido espera**: a execução volta à fila e confere a cada 2 minutos, por até meia hora, e retoma de onde parou. Quem pediu lê o aviso uma vez; retorno e colega esperam calados. Depois de meia hora sem conta, falha como antes.
-- **Chamado vale sobre "sempre"**: com alguém chamado na mensagem (@Nome ou pelo nome), só os chamados respondem. "Sempre" vale para a mensagem que não chama ninguém. "Nunca" continua valendo sempre.
-- **Queda do motor sem barulho**: a volta fica nos passos da execução. Na conversa, a linha aparece só quando uma pessoa pediu o trabalho (não retorno, não segundo plano, não colega) e só na primeira queda daquela execução.
+- **`mover_tarefa`** (tasks set to write): changes state, owner and priority, or archives (nothing is deleted), always with a reason, which becomes a comment on the task. It follows the board's who-sees-what rule and does not start anyone's work. The prompt says to use it instead of asking a person.
+- **A disconnected account or expired login waits**: the run goes back to the queue and checks every 2 minutes, for up to half an hour, and resumes from where it stopped. Whoever asked reads the notice once; follow-ups and colleagues wait quietly. After half an hour with no account, it fails as before.
+- **A call beats "always"**: with someone called in the message (@Name or by name), only those called answer. "Always" applies to the message that calls no one. "Never" still always applies.
+- **Engine crash without noise**: the return stays in the run's steps. In the conversation, the line appears only when a person asked for the work (not a follow-up, not background, not a colleague) and only on the first crash of that run.
 
-## Consequências
+## Consequences
 
-- Quem colocou um agente em "sempre" para ele ouvir tudo deixa de vê-lo responder quando a mensagem chama outro. Para ele participar, é preciso chamá-lo também.
-- Uma conta desconectada de verdade segura o trabalho por até meia hora antes de falhar; o aviso ao dono continua saindo uma vez.
-- O PM agora move o quadro sozinho: arquivar uma tarefa por engano se desfaz pela tela, e o motivo fica no comentário.
+- Whoever put an agent on "always" so it would hear everything no longer sees it answer when the message calls another. For it to take part, it needs to be called too.
+- A truly disconnected account holds the work for up to half an hour before failing; the notice to the owner still goes out once.
+- The PM now moves the board alone: archiving a task by mistake is undone from the UI, and the reason stays in the comment.

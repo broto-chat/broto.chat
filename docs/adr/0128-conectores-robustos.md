@@ -1,29 +1,29 @@
-# 0128. Conectores robustos: várias contas do mesmo app, reconectar, cabeçalhos e Datadog
+# 0128. Robust connectors: several accounts of the same app, reconnecting, headers and Datadog
 
-Data: 16/12/2026 · Estado: aceito
+Date: 16/12/2026 · Status: accepted
 
-## Contexto
+## Context
 
-A tela de apps conectava cada app de um jeito só, e mudar alguma coisa depois era difícil:
+The apps screen connected each app in only one way, and changing anything afterwards was hard:
 
-- Para trocar um token vencido, a pessoa apagava a conexão e criava outra, e com isso perdia quem usava e a marcação das ferramentas.
-- Uma segunda conta do mesmo app (o GitHub da empresa e o de um cliente, por exemplo) não tinha caminho na tela.
-- Servidores que pedem a chave em outro cabeçalho, ou que ficam atrás de um gateway, não tinham como receber esse cabeçalho.
-- O Datadog não estava no catálogo.
+- To replace an expired token, the person deleted the connection and created another, and in doing so lost who was using it and the tool marking.
+- A second account of the same app (the company's GitHub and a client's, for example) had no path on the screen.
+- Servers that expect the key in another header, or that sit behind a gateway, had no way to receive that header.
+- Datadog was not in the catalog.
 
-## Decisão
+## Decision
 
-- **Cabeçalhos extras por conexão** (só por endereço https). Os valores ficam cifrados no cofre (`conexao:<id>:cabecalhos`), e a conexão guarda só os nomes, que a tela mostra ("Envia também: X-API-Key"). Até 20 cabeçalhos, sem quebra de linha, e os do próprio protocolo são recusados (Host, Content-Type, Mcp-Session-Id e outros). A autenticação da conexão vale por cima de um Authorization extra, e o token do app do GitHub nunca divide o pedido com outro Authorization. Mudar o endereço apaga os cabeçalhos, como já acontece com o token (#678).
-- **Reconectar** (`POST /conexoes/:id/reconectar`): entra de novo sem apagar a conexão. No OAuth, esquece a entrada de antes e abre a página de entrada. No token, troca a chave; vazio, mantém a atual. Também troca o app OAuth próprio e os cabeçalhos. Quem usa e a marcação das ferramentas continuam iguais. Fica na trilha de mudanças, sem segredo.
-- **Outra conta do mesmo app:** pelo menu da conexão, a mesma janela de conectar vem com o app, o endereço e quem usa da conexão de origem, e pede um nome próprio. Cada conta tem o seu prefixo de ferramentas.
-- **Como entrar** num servidor próprio: Automático, Chave de API ou App OAuth próprio. No automático, a conexão entra aberta e, se o servidor recusar por falta de conta (401 ou 403), passa para OAuth e abre a página de entrada. Sem nome, a conexão fica com o nome que o próprio servidor informa.
-- **Configurações avançadas** também nos apps do catálogo: nome, região ou endereço, cabeçalhos e app OAuth próprio, sempre com o endereço de retorno à mostra.
-- **Menu da conexão:** Reconectar, Renomear, Adicionar outra conta e Desconectar.
-- **GitHub:** o campo da chave ganha o botão "Criar token", que abre a página de token fine-grained do GitHub, e a ajuda diz quais permissões marcar.
-- **Datadog no catálogo:** servidor MCP oficial, com entrada por OAuth ou por token de acesso (Bearer) e escolha da região (US1, US3, US5, EU1, AP1, AP2 e UK1). Os endereços regionais contam como do fornecedor para a marcação de leitura (ADR 0061).
+- **Extra headers per connection** (https addresses only). The values are stored encrypted in the vault (`conexao:<id>:cabecalhos`), and the connection keeps only the names, which the screen shows ("Also sends: X-API-Key"). Up to 20 headers, with no line breaks, and the protocol's own headers are refused (Host, Content-Type, Mcp-Session-Id and others). The connection's authentication wins over an extra Authorization, and the GitHub app token never shares the request with another Authorization. Changing the address erases the headers, as already happens with the token (#678).
+- **Reconnect** (`POST /conexoes/:id/reconectar`): signs in again without deleting the connection. With OAuth, it forgets the previous sign-in and opens the sign-in page. With a token, it replaces the key; empty keeps the current one. It also changes the custom OAuth app and the headers. Who uses it and the tool marking stay the same. It goes in the change trail, without secrets.
+- **Another account of the same app:** from the connection menu, the same connect window comes with the app, the address and the users of the source connection, and asks for its own name. Each account has its own tool prefix.
+- **How to sign in** to a custom server: Automatic, API key or Custom OAuth app. In automatic, the connection enters open and, if the server refuses for lack of an account (401 or 403), switches to OAuth and opens the sign-in page. With no name, the connection takes the name the server itself reports.
+- **Advanced settings** also on the catalog apps: name, region or address, headers and custom OAuth app, always with the return address in view.
+- **Connection menu:** Reconnect, Rename, Add another account and Disconnect.
+- **GitHub:** the key field gets a "Create token" button, which opens GitHub's fine-grained token page, and the help says which permissions to check.
+- **Datadog in the catalog:** official MCP server, with sign-in through OAuth or an access token (Bearer) and a choice of region (US1, US3, US5, EU1, AP1, AP2 and UK1). The regional addresses count as the vendor's for the read marking (ADR 0061).
 
-## Consequências
+## Consequences
 
-- Uma credencial vencida se resolve com Reconectar, sem refazer acessos.
-- A tela mostra o nome dos cabeçalhos guardados, nunca o valor. Trocar um cabeçalho pede o valor de novo.
-- O automático depende do servidor responder 401 ou 403 sem conta. Servidor que responde outro erro fica em erro, e a pessoa escolhe OAuth.
+- An expired credential is solved with Reconnect, without redoing accesses.
+- The screen shows the name of the stored headers, never the value. Changing a header asks for the value again.
+- Automatic depends on the server answering 401 or 403 without an account. A server that answers another error stays in error, and the person chooses OAuth.

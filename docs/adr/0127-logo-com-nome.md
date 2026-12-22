@@ -1,20 +1,20 @@
-# 0127. O logo com o nome é o Broto espiando ao lado de "broto.chat", com o ponto em forma de Broto
+# 0127. The logo with the name is the peeking Broto next to "broto.chat", with the dot shaped like a Broto
 
-Data: 16/12/2026 · Estado: aceito (complementa o ADR 0125)
+Date: 16/12/2026 · Status: accepted (complements ADR 0125)
 
-## Contexto
+## Context
 
-O repositório não tinha logo com o nome. O ícone dos apps já é o Broto espiando (ADR 0125). Faltava a marca para o README, o site e os materiais.
+The repository had no logo with the name. The app icon is already the peeking Broto (ADR 0125). What was missing was the mark for the README, the site and the materials.
 
-## Decisão
+## Decision
 
-- **Ícone:** o mesmo dos apps, com o Broto inclinado espiando de baixo da placa.
-- **Nome:** "broto.chat" em Inter peso 500, a fonte do produto, com as letras um pouco mais juntas. "broto" fica em destaque e "chat" num cinza mais apagado.
-- **O ponto é o Broto:** a flor de seis pétalas, pequena, no ouro do mascote.
-- **Duas versões:** `docs/marca/broto-chat-escuro.svg` (texto claro, para fundo escuro) e `docs/marca/broto-chat-claro.svg` (texto escuro e ouro mais fundo, para fundo claro). O texto está em curvas, então não depende de fonte instalada.
-- **No README,** a versão certa aparece conforme o tema do GitHub.
+- **Icon:** the same as the apps, with the tilted Broto peeking from under the plate.
+- **Name:** "broto.chat" in Inter weight 500, the product's font, with the letters a bit closer together. "broto" stands out and "chat" is in a more muted gray.
+- **The dot is the Broto:** the six-petal flower, small, in the mascot's gold.
+- **Two versions:** `docs/marca/broto-chat-escuro.svg` (light text, for a dark background) and `docs/marca/broto-chat-claro.svg` (dark text and deeper gold, for a light background). The text is in outlines, so it does not depend on an installed font.
+- **In the README,** the right version shows up according to the GitHub theme.
 
-## Consequências
+## Consequences
 
-- Ícone e nome contam a mesma coisa: o Broto aparece no ícone e de novo no ponto.
-- Mudar o ícone dos apps pede refazer os dois arquivos do logo.
+- Icon and name tell the same story: the Broto appears in the icon and again in the dot.
+- Changing the app icon means redoing both logo files.

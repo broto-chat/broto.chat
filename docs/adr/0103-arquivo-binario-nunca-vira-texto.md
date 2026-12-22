@@ -1,32 +1,33 @@
-# 0103. Arquivo binário nunca vira texto
+# 0103. A binary file never becomes text
 
-- Status: aceito
-- Data: 2026-12-15
-- Relacionados: 0074 (imagem entregue), 0068 (anexos)
+- Status: accepted
+- Date: 2026-12-15
+- Related: 0074 (delivered image), 0068 (attachments)
 
-## Contexto
+## Context
 
-Um agente entregou gravações de teste (`.webm`) e prints num `.zip`. Na conversa, o cartão de cada
-arquivo mostrava o começo dos bytes lidos como texto, e o arquivo baixado vinha como `text/plain`,
-sem nome nem extensão. Duas causas: o cartão lia qualquer arquivo que não fosse imagem como UTF-8
-(e o arquivo inteiro, para cortar 140 caracteres), e a rota do arquivo só conhecia alguns tipos e
-caía em texto para todo o resto.
+An agent delivered test recordings (`.webm`) and screenshots in a `.zip`. In the conversation, each
+file's card showed the first bytes read as text, and the downloaded file came as `text/plain`, with
+no name or extension. Two causes: the card read any non-image file as UTF-8 (and the whole file, to
+cut 140 characters), and the file route only knew a few types and fell back to text for everything
+else.
 
-## Decisão
+## Decision
 
-1. **O cartão só mostra texto de arquivo de texto.** Lê os primeiros 4 KB; formato binário conhecido,
-   byte nulo, controle demais ou UTF-8 inválido viram o tamanho do arquivo no lugar do começo.
-2. **O tipo vem da extensão, e na dúvida é binário.** Vídeo, áudio, zip e documentos do Office
-   ganham o tipo certo; sem extensão conhecida, texto só se o conteúdo for texto, senão
-   `application/octet-stream`. HTML e SVG continuam como texto, para não rodarem nada.
-3. **O arquivo baixado tem nome.** A resposta leva `content-disposition` com o título da entrega e
-   a extensão do arquivo: abre na aba o que o navegador mostra (texto, imagem, vídeo, áudio, PDF) e
-   o resto baixa.
-4. **Vídeo toca na conversa**, com o título embaixo para baixar.
-5. **Cartões antigos** com resumo tirado de bytes deixam de mostrar o resumo; o arquivo em si nunca
-   foi alterado.
+1. **The card only shows text for text files.** It reads the first 4 KB; a known binary format, a
+   null byte, too many control characters or invalid UTF-8 turn into the file size instead of the
+   beginning.
+2. **The type comes from the extension, and when in doubt it is binary.** Video, audio, zip and
+   Office documents get the right type; with no known extension, it is text only if the content is
+   text, otherwise `application/octet-stream`. HTML and SVG stay as text, so they run nothing.
+3. **The downloaded file has a name.** The response carries `content-disposition` with the delivery
+   title and the file extension: whatever the browser can show opens in the tab (text, image, video,
+   audio, PDF) and the rest downloads.
+4. **Video plays in the conversation**, with the title underneath to download.
+5. **Old cards** with a summary taken from bytes no longer show the summary; the file itself was
+   never changed.
 
-## Consequências
+## Consequences
 
-- Um vídeo grande é servido inteiro numa resposta, sem pedidos por faixa: toca, mas pular para o
-  meio depende do navegador ter baixado até ali.
+- A large video is served whole in one response, with no range requests: it plays, but skipping to
+  the middle depends on the browser having downloaded up to that point.

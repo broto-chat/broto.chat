@@ -1,39 +1,42 @@
-# 0081. Voltar quando uma página mudar ou quando chamarem um link
+# 0081. Come back when a page changes or a link is called
 
-- Status: aceito
-- Data: 2026-12-15
+- Status: accepted
+- Date: 2026-12-15
 
-## Contexto
+## Context
 
-O agente já volta num horário (`agendar_retorno`) e, desde a ADR 0080, quando um processo seu
-termina. Falta voltar quando algo de fora acontece: o deploy entrou no ar, o status de um pedido
-mudou, o CI terminou, o pagamento caiu. Hoje ele marca retornos de 10 em 10 minutos e confere na
-mão, gastando execuções, ou pede para a pessoa avisar.
+The agent already comes back at a set time (`agendar_retorno`) and, since ADR 0080, when one of its
+processes ends. What is missing is coming back when something outside happens: the deploy went
+live, an order's status changed, CI finished, the payment came in. Today it schedules returns every
+10 minutes and checks by hand, spending runs, or asks the person to let it know.
 
-## Decisão
+## Decision
 
-1. **`voltar_quando`** (grupo `tarefas`, escrever, risco baixo), sobre a tabela de vigias da ADR
-   0080, sempre de volta à conversa e thread de onde foi pedido:
-   - `pagina`: confere a página de tempos em tempos (mínimo 5 min, padrão 15) e volta quando um
-     texto **aparecer**, **sumir**, ou quando o texto visível **mudar**. A leitura é a mesma de
-     `abrir_pagina`: `buscaSegura`, lista de sites do agente, só o texto que uma pessoa veria.
-     A primeira leitura acontece na hora: endereço errado ou site fora da lista falha agora, e
-     uma condição que já vale não cria vigia.
-   - `link`: um endereço `/api/gancho/<segredo>` (24 bytes aleatórios; o banco guarda só o
-     hash), que aceita GET ou POST e entrega até 16 KB do corpo ao agente como conteúdo de fora.
-     Por padrão acorda na primeira chamada e some; com `repetir`, acorda a cada chamada até o
-     prazo, uma vez por id de entrega (`idempotency-key`, `x-github-delivery`, `webhook-id`).
-2. **Prazo** de 72 horas por padrão, até 30 dias; vencida, a vigia some sem acordar ninguém.
-   Até 20 vigias de página e link ativas por agente.
-3. **`ver_vigias`** lista as ativas (inclusive as de processo) e **`cancelar_vigia`** desliga uma.
-4. A página que falha 6 vezes seguidas acorda o agente uma vez dizendo que não abre, e a vigia
-   para. Agente arquivado ou sem acesso à web cancela as vigias de página dele.
-5. O link de retorno passa pelo mesmo limite por IP dos outros endereços com segredo.
+1. **`voltar_quando`** (`tarefas` group, write, low risk), on top of the watchers table from ADR
+   0080, always back to the conversation and thread it was requested from:
+   - `pagina`: checks the page from time to time (minimum 5 min, default 15) and comes back when a
+     text **appears**, **disappears**, or when the visible text **changes**. The reading is the
+     same as `abrir_pagina`: `buscaSegura`, the agent's site list, only the text a person would see.
+     The first reading happens right away: a wrong address or a site outside the list fails now, and
+     a condition that already holds does not create a watcher.
+   - `link`: an address `/api/gancho/<segredo>` (24 random bytes; the database stores only the
+     hash), which accepts GET or POST and hands up to 16 KB of the body to the agent as outside
+     content. By default it wakes on the first call and goes away; with `repetir`, it wakes on every
+     call until the deadline, once per delivery id (`idempotency-key`, `x-github-delivery`,
+     `webhook-id`).
+2. **Deadline** of 72 hours by default, up to 30 days; once expired, the watcher goes away without
+   waking anyone. Up to 20 active page and link watchers per agent.
+3. **`ver_vigias`** lists the active ones (including process ones) and **`cancelar_vigia`** turns
+   one off.
+4. A page that fails 6 times in a row wakes the agent once saying it does not open, and the watcher
+   stops. An archived agent or one without web access has its page watchers cancelled.
+5. The return link goes through the same per-IP limit as the other addresses with a secret.
 
-## Consequências
+## Consequences
 
-- O agente espera um evento sem gastar execução: uma conferência de página é uma leitura HTTP,
-  não uma volta do modelo.
-- Quem vê o link pode acordar o agente; o texto que chega é marcado como de fora, e o link vence.
-- Página que só mostra o conteúdo com JavaScript não muda para a vigia; nesse caso o caminho
-  continua sendo o navegador da máquina com `agendar_retorno`.
+- The agent waits for an event without spending a run: a page check is an HTTP read, not a model
+  turn.
+- Whoever sees the link can wake the agent; the incoming text is marked as outside content, and the
+  link wins.
+- A page that only shows its content with JavaScript does not change for the watcher; in that case
+  the path remains the machine's browser with `agendar_retorno`.

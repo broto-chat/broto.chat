@@ -1,61 +1,64 @@
-# 0080. Processos em segundo plano e vigias
+# 0080. Background processes and watchers
 
-- Status: aceito
-- Data: 2026-12-15
+- Status: accepted
+- Date: 2026-12-15
 
-## Contexto
+## Context
 
-`rodar_comando` espera o comando terminar, com limite de 10 minutos. Um servidor de
-desenvolvimento (`npm run dev`) nunca termina, e um build ou uma bateria de testes longa prende a
-execução inteira do agente. Sem jeito de deixar algo rodando, o agente não sobe o projeto que
-acabou de instalar, e não tem como dizer "me avise quando o build acabar" sem ficar conferindo em
-loop.
+`rodar_comando` waits for the command to finish, with a 10-minute limit. A development server
+(`npm run dev`) never finishes, and a long build or test suite holds up the agent's whole run.
+With no way to leave something running, the agent cannot bring up the project it just installed,
+and has no way to say "tell me when the build ends" without checking in a loop.
 
-## Decisão
+## Decision
 
-1. **Três ferramentas no grupo `comandos`:**
-   - `processo_iniciar` (escrever, risco alto): roda o comando num grupo de processos próprio e
-     volta na hora com o id. Recebe as mesmas chaves do cofre que `rodar_comando`; a saída lida
-     depois sai com os valores escondidos.
-   - `processo_ver` (ler): sem id, lista os processos; com id, mostra estado, código, portas
-     anunciadas na saída (`localhost:5173`, `port 3000`) e as últimas linhas.
-   - `processo_parar` (escrever, risco baixo): TERM no grupo, KILL depois de 5 s.
-2. **Um gerente só, nos dois lugares** (`@broto/tipos/processos`, `GerenteDeProcessos`): na
-   máquina do agente, pela ordem `processo` do protocolo; sem máquina, na pasta do agente no
-   servidor. Saída em `.broto/processos/<id>.log` (até 20 MB), estado em `estado.json`.
-   Até 6 processos rodando por agente. Processo de antes de um reinício vira `perdido`.
-3. **Vigias** (tabela `vigias`): um pedido de "me acorde quando…", com conversa, thread, pessoa,
-   alvo, próxima conferência e prazo. O relógio do motor confere as vencidas; quando a condição
-   acontece, o motor acorda o agente na conversa de origem uma vez só (`recebe` com a chave
-   `vigia:<id>`) e a vigia fica `disparou`. Depois do prazo, `vencida`, sem acordar ninguém.
-4. **A primeira vigia é o fim de processo.** `processo_iniciar` cria uma por padrão
-   (`avisar_ao_terminar`), conferida a cada 15 s, com prazo de 7 dias. O aviso traz o código de
-   saída, a duração e as últimas 30 linhas. Parar de propósito cancela a vigia. Máquina desligada
-   adia a conferência; processo sumido avisa que a máquina pode ter reiniciado.
-5. O servidor, ao sair, termina os grupos que abriu.
+1. **Three tools in the `comandos` group:**
+   - `processo_iniciar` (write, high risk): runs the command in its own process group and returns
+     right away with the id. It takes the same vault keys as `rodar_comando`; output read later
+     comes out with the values hidden.
+   - `processo_ver` (read): without an id, lists the processes; with an id, shows state, code,
+     ports announced in the output (`localhost:5173`, `port 3000`) and the last lines.
+   - `processo_parar` (write, low risk): TERM to the group, KILL after 5 s.
+2. **One manager, in both places** (`@broto/tipos/processos`, `GerenteDeProcessos`): on the agent's
+   machine, through the protocol's `processo` order; without a machine, in the agent's folder on
+   the server. Output goes to `.broto/processos/<id>.log` (up to 20 MB), state to `estado.json`.
+   Up to 6 running processes per agent. A process from before a restart becomes `perdido`.
+3. **Watchers** (`vigias` table): a "wake me when..." request, with conversation, thread, person,
+   target, next check and deadline. The engine's clock checks the due ones; when the condition
+   happens, the engine wakes the agent in the originating conversation only once (`recebe` with the
+   key `vigia:<id>`) and the watcher becomes `disparou`. After the deadline, `vencida`, without
+   waking anyone.
+4. **The first watcher is process end.** `processo_iniciar` creates one by default
+   (`avisar_ao_terminar`), checked every 15 s, with a 7-day deadline. The notice carries the exit
+   code, the duration and the last 30 lines. Stopping on purpose cancels the watcher. A machine that
+   is off postpones the check; a vanished process warns that the machine may have restarted.
+5. The server, on exit, terminates the groups it opened.
 
-## Consequências
+## Consequences
 
-- O agente sobe um projeto e segue conversando; o fim de um build vira uma mensagem que retoma o
-  trabalho, sem rotina nem loop.
-- A tabela de vigias é a base dos próximos "voltar quando": link de webhook e página observada.
-- Processos sobrevivem ao fim da execução, então ocupam a máquina até alguém parar; o limite de 6
-  e o rastro `comando.processo` deixam isso visível.
-- Ainda não há tela de processos na web; eles aparecem no rastro e pela ferramenta.
+- The agent brings up a project and keeps chatting; the end of a build becomes a message that
+  resumes the work, with no routine or loop.
+- The watchers table is the base for the next "come back when" features: webhook link and watched
+  page.
+- Processes outlive the end of the run, so they occupy the machine until someone stops them; the
+  limit of 6 and the `comando.processo` trace make this visible.
+- There is no processes screen on the web yet; they show up in the trace and through the tool.
 
-## Adendo (2026-12-15): a saída com chaves do cofre
+## Addendum (2026-12-15): output with vault keys
 
-Um processo iniciado com chaves do cofre podia imprimir uma delas, e o aviso da vigia levaria a
-última parte da saída sem máscara para a conversa. Agora o processo guarda os nomes das chaves
-que recebeu (e se levou o GitHub do time), a vigia também, e toda leitura da saída (o aviso e
-`processo_ver`) passa pela máscara. Depois de um reinício, os valores são buscados de novo pelo
-nome; sem conseguir, a saída fica retida e o aviso diz isso, em vez de mostrar uma chave.
+A process started with vault keys could print one of them, and the watcher notice would carry the
+last part of the output unmasked into the conversation. Now the process stores the names of the keys
+it received (and whether it carried the team's GitHub), the watcher does too, and every read of the
+output (the notice and `processo_ver`) goes through the mask. After a restart, the values are
+fetched again by name; if that fails, the output is withheld and the notice says so, instead of
+showing a key.
 
-## Adendo (2026-12-19): detalhes do gerente
+## Addendum (2026-12-19): manager details
 
-- A saída junta stdout e stderr no mesmo log. Passou de 20 MB, o log para de crescer com um aviso
-  no fim e o processo continua rodando: o disco não enche com um log infinito.
-- O grupo próprio é para parar derrubar o comando e tudo o que ele abriu (npm, node, esbuild).
-- O `estado.json` guarda os 40 processos mais novos; os logs dos mais antigos continuam na pasta.
-- As portas vêm da saída (`localhost:3000`, `0.0.0.0:8080`, `port 5173`, `porta 4000`), só entre
-  80 e 65535, e ficam gravadas no estado quando mudam.
+- The output merges stdout and stderr in the same log. Past 20 MB, the log stops growing with a
+  warning at the end and the process keeps running: the disk does not fill up with an endless log.
+- The own group exists so that stopping takes down the command and everything it opened (npm, node,
+  esbuild).
+- `estado.json` keeps the 40 newest processes; the logs of the older ones stay in the folder.
+- Ports come from the output (`localhost:3000`, `0.0.0.0:8080`, `port 5173`, `porta 4000`), only
+  between 80 and 65535, and are written to the state when they change.

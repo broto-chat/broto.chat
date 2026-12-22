@@ -1,39 +1,39 @@
-# 0093. Escala para 50 agentes: capacidade, fila com prioridade, uma cópia por trabalho e painel
+# 0093. Scaling to 50 agents: capacity, priority queue, one copy per job and a panel
 
-- Status: aceito
-- Data: 2026-12-15
-- Relacionados: 0017 (caixa de entrada do agente), 0084 (segundo plano), 0087 a 0092 (contrato)
+- Status: accepted
+- Date: 2026-12-15
+- Related: 0017 (agent inbox), 0084 (background), 0087 to 0092 (contract)
 
-## Contexto
+## Context
 
-O motor rodava no máximo 4 trabalhos ao mesmo tempo por servidor, na ordem em que chegavam. Com
-50 agentes, 46 esperavam, e uma rotina noturna podia passar na frente de alguém esperando resposta
-na conversa. Vários agentes no mesmo repositório também pisavam um no outro quando dividiam o clone,
-e não havia um lugar para ver o time inteiro trabalhando.
+The engine ran at most 4 jobs at the same time per server, in the order they arrived. With 50 agents,
+46 waited, and a nightly routine could jump ahead of someone waiting for an answer in a conversation.
+Several agents on the same repository also stepped on each other when they shared the clone, and
+there was no place to see the whole team working.
 
-## Decisão
+## Decision
 
-1. **Capacidade por servidor**: `EXECUCOES_SIMULTANEAS` no config. Sem valor, sai da memória da
-   máquina: 2 trabalhos por GB, de 4 a 50. Para 50 agentes ao mesmo tempo, uns 25 GB de memória ou o
-   valor explícito.
-2. **Fila com prioridade**: pedido numa conversa passa na frente; depois tarefa do quadro; depois
-   rotina, gatilho e trabalho em segundo plano. Dentro de cada grupo, o mais antigo. Continua valendo
-   um trabalho por agente de cada vez.
-3. **Uma cópia por trabalho** (`preparar_copia`): um clone compartilhado em `compartilhada/repos`
-   (feito uma vez, depois só atualizado) e, para cada trabalho, um `git worktree` num ramo novo em
-   `trabalhos/`. `remover_copia` recusa apagar cópia com mudança sem commit ou commit sem push, a
-   menos que o agente force. O prompt de quem roda comandos manda usar.
-4. **Painel de operação** (Trabalho → Operação, `/trabalho/operacao` no mapa):
-   - capacidade em uso, fila e quem espera;
-   - o que ficou pronto e falhou em 24 horas, com o tempo médio;
-   - cada agente com o trabalho atual e quantos esperam;
-   - a fila na ordem em que vai rodar;
-   - os contratos dos projetos em 30 dias: quantas verificações passaram e o que mais falha.
+1. **Capacity per server**: `EXECUCOES_SIMULTANEAS` in the config. Without a value, it comes from the
+   machine's memory: 2 jobs per GB, from 4 to 50. For 50 agents at the same time, about 25 GB of
+   memory or the explicit value.
+2. **Priority queue**: a request in a conversation goes first; then a board task; then routine,
+   trigger and background job. Within each group, the oldest first. One job per agent at a time still
+   holds.
+3. **One copy per job** (`preparar_copia`): a shared clone in `compartilhada/repos` (made once, then
+   only updated) and, for each job, a `git worktree` on a new branch in `trabalhos/`. `remover_copia`
+   refuses to delete a copy with uncommitted changes or a commit without a push, unless the agent
+   forces it. The prompt for agents that run commands tells them to use it.
+4. **Operations panel** (Work → Operations, `/trabalho/operacao` on the map):
+   - capacity in use, queue and who is waiting;
+   - what finished and failed in 24 hours, with the average time;
+   - each agent with its current job and how many are waiting;
+   - the queue in the order it will run;
+   - the projects' contracts over 30 days: how many verifications passed and what fails most.
 
-   Trabalho de conversa de que a pessoa não participa aparece sem o título.
+   A conversation job the person does not take part in shows up without the title.
 
-## Consequências
+## Consequences
 
-- Mais trabalhos juntos pedem mais das contas de IA: os limites e o rodízio de contas (ADR 0028)
-  passam a importar mais.
-- O clone compartilhado guarda os worktrees de todos: apagar a pasta dele quebra as cópias abertas.
+- More jobs together ask more of the AI accounts: the limits and the account rotation (ADR 0028)
+  matter more.
+- The shared clone holds everyone's worktrees: deleting its folder breaks the open copies.

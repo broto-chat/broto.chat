@@ -76,7 +76,7 @@ describe('resumo de volta (#293)', () => {
   test('menos de 30 min fora: sem resumo, mesmo com item novo', async () => {
     banco.marcaVisita(ws, pessoaId, D1, { ultimaVisita: Date.now() - 10 * MIN })
     const t = await ana('POST', `/api/w/${ws}/tasks`, { titulo: 'Revisar contrato de joao@empresa.com' })
-    await ana('PATCH', `/api/w/${ws}/tasks/${t.dados.id}`, { estado: 'revisao' })
+    await ana('PATCH', `/api/w/${ws}/tasks/${t.dados.id}`, { estado: 'review' })
     expect((await ana('GET', `/api/w/${ws}/summary?dispositivo=${D1}`)).dados.mostrar).toBe(false)
   })
 

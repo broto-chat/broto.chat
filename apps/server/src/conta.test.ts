@@ -272,15 +272,49 @@ describe('conta, convites e preferências', () => {
       await dona('POST', `/api/w/${ws}/tasks`, {
         titulo: 'Fechar o beta',
         prazo: Date.now() + 86_400_000,
-        prioridade: 'alta',
+        prioridade: 'high',
       })
     ).dados
-    expect(t.prioridade).toBe('alta')
+    expect(t.prioridade).toBe('high')
     const c = (await dona('POST', `/api/w/${ws}/tasks/${t.id}/comments`, { texto: 'falta o celular' })).dados
     expect(c.comentarios[0].texto).toBe('falta o celular')
-    await dona('PATCH', `/api/w/${ws}/tasks/${t.id}`, { estado: 'feita' })
+    await dona('PATCH', `/api/w/${ws}/tasks/${t.id}`, { estado: 'done' })
     await dona('POST', `/api/w/${ws}/tasks/archive-done`)
     expect((await dona('GET', `/api/w/${ws}/tasks`)).dados[0].arquivada).toBe(true)
+  })
+
+  test('tarefa e rotina aceitam os valores antigos em português e respondem em inglês', async () => {
+    const seiva = (await dona('GET', `/api/w/${ws}`)).dados.agentes[0]
+    const t = (await dona('POST', `/api/w/${ws}/tasks`, { titulo: 'Valores antigos', prioridade: 'alta' }))
+      .dados
+    expect(t.prioridade).toBe('high')
+    expect(t.estado).toBe('todo')
+    const feita = (
+      await dona('PATCH', `/api/w/${ws}/tasks/${t.id}`, { estado: 'feita', prioridade: 'baixa' })
+    ).dados
+    expect(feita.estado).toBe('done')
+    expect(feita.prioridade).toBe('low')
+    const ruim = await dona('PATCH', `/api/w/${ws}/tasks/${t.id}`, { estado: 'pronta' })
+    expect(ruim.status).toBe(400)
+    const r = (
+      await dona('POST', `/api/w/${ws}/routines`, {
+        agenteId: seiva.id,
+        nome: 'Antiga',
+        gatilho: 'agenda',
+        quando: '0 9 * * 1-5',
+        instrucao: 'Dizer bom dia',
+      })
+    ).dados
+    expect(r.gatilho).toBe('schedule')
+    const nova = (
+      await dona('POST', `/api/w/${ws}/routines`, {
+        agenteId: seiva.id,
+        nome: 'Nova',
+        quando: '0 9 * * 1-5',
+        instrucao: 'Dizer bom dia',
+      })
+    ).dados
+    expect(nova.gatilho).toBe('schedule')
   })
 
   test('cofre: validade, escopo sem sobrescrever e histórico', async () => {

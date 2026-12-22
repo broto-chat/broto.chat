@@ -194,7 +194,7 @@ export class Gestao extends BaseBanco {
     const agora = Date.now()
     this.roda(
       `INSERT OR IGNORE INTO effects (id, workspace_id, run_id, call_id, tool, arguments, state,
-        created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 'fazendo', ?, ?)`,
+        created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 'doing', ?, ?)`,
       novoId(),
       d.workspaceId,
       d.execucaoId,

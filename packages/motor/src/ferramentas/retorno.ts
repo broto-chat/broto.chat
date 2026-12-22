@@ -81,7 +81,7 @@ export const ferramentas: Ferramenta[] = [
         workspaceId: ctx.agente.workspaceId,
         agenteId: ctx.agente.id,
         nome: `Return: ${texto(a.motivo).slice(0, 60)}`,
-        quando: 'uma vez',
+        quando: 'once',
         instrucao: `${texto(a.motivo)}${daTarefa(ctx.db, ctx.execucao.tarefaId)}`,
         conversaId: ctx.execucao.conversaId,
         proximaEm: quando,

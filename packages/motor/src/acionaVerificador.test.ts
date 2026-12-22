@@ -119,7 +119,7 @@ describe('acionar o verificador', () => {
     expect(x.conversaId).toBeNull()
     expect(x.pedido).toContain('preparar_copia')
     expect(x.pedido).toContain('verificar_pr')
-    expect(db.tarefa(x.tarefaId as string)).toMatchObject({ agenteId: bia.id, estado: 'fazendo' })
+    expect(db.tarefa(x.tarefaId as string)).toMatchObject({ agenteId: bia.id, estado: 'doing' })
     expect(db.pedidoVerificacao(w.id, 'time/app', 'p1')).toMatchObject({
       estado: 'pedido',
       verificadorId: bia.id,

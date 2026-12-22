@@ -1,5 +1,6 @@
 import { MIGRACAO_ANEXOS } from './anexosDaHabilidade'
 import { MIGRACAO_NOMES_EM_INGLES } from './migracaoNomes'
+import { migracaoDeValores } from './migracaoValores'
 import { MIGRACAO_PASTAS, MIGRACAO_ZELADORIA } from './zeladoria'
 
 export const MIGRACAO_VEREDITOS = `
@@ -59,6 +60,8 @@ export const MIGRACAO_PEDIDOS_VERIFICACAO = `
   CREATE INDEX pr_pedidos_ws ON pr_pedidos_verificacao (workspace_id, atualizado_em DESC);
 `
 
+export const GRUPOS_MIGRADOS = ['tasks', 'routines'] as const
+
 export const MIGRACOES_RECENTES = [
   MIGRACAO_ZELADORIA,
   MIGRACAO_PASTAS,
@@ -68,4 +71,5 @@ export const MIGRACOES_RECENTES = [
   MIGRACAO_PEDIDOS_VERIFICACAO,
   "ALTER TABLE push_inscricoes ADD COLUMN nome TEXT NOT NULL DEFAULT '';",
   MIGRACAO_NOMES_EM_INGLES,
+  ...GRUPOS_MIGRADOS.map((g) => migracaoDeValores(g, 'ida')),
 ]

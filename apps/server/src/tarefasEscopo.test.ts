@@ -75,9 +75,9 @@ test('arquivar feitas só pega tarefas do escopo de quem pede (#700)', async () 
     workspaceId: ws,
     titulo: 'fechar o caixa',
     agenteId: otto.id,
-    estado: 'feita',
+    estado: 'done',
   })
-  const solta = banco.criaTarefa({ workspaceId: ws, titulo: 'sem agente', estado: 'feita' })
+  const solta = banco.criaTarefa({ workspaceId: ws, titulo: 'sem agente', estado: 'done' })
 
   // Bia não vê o Otto: a tarefa dele nem aparece para ela
   const lista = await bia('GET', `/api/w/${ws}/tasks`)

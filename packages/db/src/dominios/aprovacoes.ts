@@ -144,7 +144,7 @@ export class Aprovacoes extends BaseBanco {
       numero,
       d.titulo.trim(),
       d.descricao ?? '',
-      d.estado ?? 'a_fazer',
+      d.estado ?? 'todo',
       d.agenteId ?? null,
       d.criadaPor ?? null,
       d.conversaId ?? null,
@@ -241,7 +241,7 @@ export class Aprovacoes extends BaseBanco {
       d.conversaId ?? null,
       d.proximaEm ?? null,
       Date.now(),
-      d.gatilho ?? 'agenda',
+      d.gatilho ?? 'schedule',
       d.token ? hashDoGatilho(d.token) : null,
     )
     return { ...(this.rotina(id) as Rotina), token: d.token ?? null }

@@ -175,7 +175,7 @@ describe('montaCaixa: chave e janela', () => {
     id: 't1',
     numero: 7,
     titulo: 'Revisar contrato',
-    estado: 'revisao',
+    estado: 'review',
     agenteId: 'a1',
     provas: [],
     atualizadoEm: agora - 30 * 86_400_000,

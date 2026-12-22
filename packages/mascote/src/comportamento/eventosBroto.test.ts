@@ -119,7 +119,7 @@ describe('event map', () => {
       { tipo: 'aprovacao', aprovacao: { id: 'a1', agenteId: 'ag', estado: 'aprovada' } },
       { tipo: 'aprovacao', aprovacao: { id: 'a2', agenteId: 'ag', estado: 'recusada' } },
       { tipo: 'memoria', memoria: { id: 'm', agenteId: 'ag', estado: 'ativa' } },
-      { tipo: 'tarefa', tarefa: { id: 't', agenteId: 'ag', estado: 'feita' } },
+      { tipo: 'tarefa', tarefa: { id: 't', agenteId: 'ag', estado: 'done' } },
       { tipo: 'entrega', entrega: { id: 'e', agenteId: 'ag' } },
       { tipo: 'delegacao', delegacao: { id: 'd', paraAgenteId: 'outro' } },
     ] as unknown as Aviso[]
@@ -147,10 +147,10 @@ describe('event map', () => {
     const { ev, vistas, espiou } = monta()
     const tarefa = (estado: string) =>
       ({ tipo: 'tarefa', tarefa: { id: 't', agenteId: 'ag', estado } }) as unknown as Aviso
-    ev.processa(tarefa('feita'))
-    ev.processa(tarefa('feita'))
+    ev.processa(tarefa('done'))
+    ev.processa(tarefa('done'))
     ev.processa(tarefa('aberta'))
-    ev.processa(tarefa('feita'))
+    ev.processa(tarefa('done'))
     expect(vistas).toEqual(['ag:pulinho', 'ag:pulinho'])
     expect(espiou).toEqual(['ag', 'ag'])
   })

@@ -488,7 +488,7 @@ export const paraRotina = (l: Linha): Rotina => ({
   proximaEm: ou(l.next_at),
   ultimaEm: ou(l.last_at),
   ultimoEstado: ou(l.last_state),
-  gatilho: (s(l.trigger_type) || 'agenda') as Rotina['gatilho'],
+  gatilho: (s(l.trigger_type) || 'schedule') as Rotina['gatilho'],
   token: null,
   temEndereco: ou(l.token_hash) !== null,
   criadoEm: n(l.created_at),

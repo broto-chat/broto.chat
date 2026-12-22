@@ -536,7 +536,7 @@ export const ferramentas: Ferramenta[] = [
           agenteId: alvo.id,
           conversaId,
         })
-        const x = ctx.db.atualizaTarefa(t.id, { estado: 'fazendo' })
+        const x = ctx.db.atualizaTarefa(t.id, { estado: 'doing' })
         if (x) ctx.avisa({ tipo: 'tarefa', tarefa: x })
         ctx.recebe({
           workspaceId: ctx.agente.workspaceId,

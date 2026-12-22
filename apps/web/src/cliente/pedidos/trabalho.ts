@@ -74,7 +74,7 @@ export const apiTrabalho = {
       agenteId: string
       nome: string
       quando?: string
-      gatilho?: 'agenda' | 'webhook' | 'github'
+      gatilho?: 'schedule' | 'webhook' | 'github'
       evento?: string
       repo?: string
       instrucao: string

@@ -16,7 +16,7 @@ import { BarraDoTitulo, TituloGrande, useRolagemDoTitulo } from '@/primitivas/Ti
 import { useCores } from '@/primitivas/tema'
 import { Vazio } from '@/primitivas/Vazio'
 
-const ORDEM: EstadoTarefa[] = ['revisao', 'fazendo', 'a_fazer', 'feita']
+const ORDEM: EstadoTarefa[] = ['review', 'doing', 'todo', 'done']
 
 export async function releTarefas() {
   const { cliente, workspaceId } = leEstado()
@@ -46,7 +46,7 @@ export default function Tarefas() {
     data: tarefas
       .filter((t) => t.estado === estado && !t.arquivada)
       .sort((a, b) => b.atualizadoEm - a.atualizadoEm)
-      .slice(0, estado === 'feita' ? 10 : 100),
+      .slice(0, estado === 'done' ? 10 : 100),
   })).filter((s) => s.data.length)
 
   const linha = (t: Tarefa) => {
@@ -61,7 +61,7 @@ export default function Tarefas() {
           estilos.cartao,
           {
             backgroundColor: cores.superficie,
-            borderColor: t.estado === 'revisao' ? cores.atencao : 'transparent',
+            borderColor: t.estado === 'review' ? cores.atencao : 'transparent',
             opacity: pressed ? 0.85 : 1,
           },
         ]}
@@ -70,7 +70,7 @@ export default function Tarefas() {
           <Texto estilo="destaque" numberOfLines={2} style={{ flex: 1 }}>
             {t.titulo}
           </Texto>
-          {t.prioridade === 'alta' ? (
+          {t.prioridade === 'high' ? (
             <Texto estilo="legenda" peso="600" tom="risco">
               ALTA
             </Texto>

@@ -100,7 +100,7 @@ export function criarEventos(deps: DepsEventos) {
             reageUmaVez(`me:${a.memoria.id}`, 'ok', a.memoria.agenteId, 'olha-diagonal')
           break
         case 'tarefa':
-          if (a.tarefa.estado === 'feita') {
+          if (a.tarefa.estado === 'done') {
             if (!visto.has(`ta:${a.tarefa.id}|feita`)) deps.espia(a.tarefa.agenteId ?? '')
             reageUmaVez(`ta:${a.tarefa.id}`, 'feita', a.tarefa.agenteId, 'pulinho')
           } else visto.delete(`ta:${a.tarefa.id}|feita`)

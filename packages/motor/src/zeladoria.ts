@@ -89,7 +89,7 @@ export function destinoDaCopia(
   agora: number,
 ): DestinoCopia {
   if (exec && VIVAS.includes(exec.estado)) return 'manter'
-  if (tarefa && !tarefa.arquivada && tarefa.estado !== 'feita') return 'manter'
+  if (tarefa && !tarefa.arquivada && tarefa.estado !== 'done') return 'manter'
   const parada = exec ? agora - exec.atualizadoEm >= COPIA_ESPERA_MS : agora - c.commitEm >= COPIA_SOLTA_MS
   if (!parada) return 'manter'
   if (!c.git) return 'pendente'
@@ -119,17 +119,17 @@ export function problemaDaTarefa(
   execucoes: Pick<Execucao, 'estado' | 'atualizadoEm' | 'erro'>[],
   agora: number,
 ): TarefaComProblema | null {
-  if (t.arquivada || t.estado === 'feita') return null
+  if (t.arquivada || t.estado === 'done') return null
   if (execucoes.some((e) => VIVAS.includes(e.estado))) return null
   const ultima = execucoes[0]
   const mexida = Math.max(t.atualizadoEm, ultima?.atualizadoEm ?? 0)
   const parada = agora - mexida
-  if (t.estado === 'revisao')
+  if (t.estado === 'review')
     return parada >= REVISAO_ESQUECIDA_MS
       ? { tipo: 'tarefa_esquecida', motivo: `has been in review for ${tempo(parada)} and nobody looked` }
       : null
   if (!t.agenteId) return null
-  if (t.estado === 'a_fazer')
+  if (t.estado === 'todo')
     return parada >= A_FAZER_ESQUECIDA_MS
       ? { tipo: 'tarefa_esquecida', motivo: `has been assigned for ${tempo(parada)} and has not started` }
       : null

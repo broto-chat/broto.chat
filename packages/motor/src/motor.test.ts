@@ -245,7 +245,7 @@ describe('motor', () => {
       workspaceId: w.id,
       agenteId: agente.id,
       nome: 'Volta',
-      quando: 'uma vez',
+      quando: 'once',
       instrucao: 'oi',
       proximaEm: 1,
     })

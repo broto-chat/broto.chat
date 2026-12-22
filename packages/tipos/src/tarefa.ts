@@ -1,7 +1,7 @@
 import type { EstadoExecucao } from './execucao'
 import type { Id } from './id'
 
-export type EstadoTarefa = 'a_fazer' | 'fazendo' | 'revisao' | 'feita'
+export type EstadoTarefa = 'todo' | 'doing' | 'review' | 'done'
 
 export interface Tarefa {
   id: Id
@@ -99,7 +99,7 @@ export function mesmaLembranca(a: string, b: string) {
 
 export const MAX_VOLTAS_TAREFA = 8
 
-export type Prioridade = 'baixa' | 'normal' | 'alta'
+export type Prioridade = 'low' | 'normal' | 'high'
 
 export interface ComentarioTarefa {
   id: Id
@@ -121,7 +121,7 @@ export interface Rotina {
   proximaEm: number | null
   ultimaEm: number | null
   ultimoEstado: EstadoExecucao | null
-  gatilho: 'agenda' | 'webhook' | 'github'
+  gatilho: 'schedule' | 'webhook' | 'github'
   token: string | null
   temEndereco: boolean
   criadoEm: number

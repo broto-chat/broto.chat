@@ -44,8 +44,8 @@ const passos = (n: number, falhou = false): Passo[] =>
     em: i,
   }))
 
-describe('mapa de eventos', () => {
-  test('mensagem de pessoa com a conversa fechada', () => {
+describe('event map', () => {
+  test('message from a person with the conversation closed', () => {
     const { ev, vistas } = monta()
     const a = {
       tipo: 'mensagem',
@@ -56,7 +56,7 @@ describe('mapa de eventos', () => {
     ev.processa(a)
     expect(vistas).toEqual(['ag:chegou-mensagem'])
   })
-  test('conversa aberta ou agente falando não reage', () => {
+  test('open conversation or agent speaking does not react', () => {
     const { ev, vistas } = monta('c1')
     ev.processa({
       tipo: 'mensagem',
@@ -71,7 +71,7 @@ describe('mapa de eventos', () => {
     } as Aviso)
     expect(vistas.length + b.vistas.length).toBe(0)
   })
-  test('execução começa: pedido curto e longo', () => {
+  test('execution starts: short and long request', () => {
     const a = monta()
     a.ev.processa(exec({ estado: 'na_fila' }))
     a.ev.processa(exec({ estado: 'rodando' }))
@@ -80,7 +80,7 @@ describe('mapa de eventos', () => {
     b.ev.processa(exec({ pedido: 'x'.repeat(301) }))
     expect(b.vistas).toEqual(['ag:respira-fundo'])
   })
-  test('confere-lista a cada 3 passos e ops quando um passo falha', () => {
+  test('confere-lista every 3 steps and ops when a step fails', () => {
     const { ev, vistas } = monta()
     ev.processa(exec({}))
     ev.processa(exec({ passos: passos(2) }))
@@ -89,7 +89,7 @@ describe('mapa de eventos', () => {
     ev.processa(exec({ passos: passos(4, true) }))
     expect(vistas).toEqual(['ag:pensa-rapido', 'ag:confere-lista', 'ag:ops'])
   })
-  test('esperando, pronta, comemora, aliviado, murcha, suspira', () => {
+  test('waiting, ready, comemora, aliviado, murcha, suspira', () => {
     const a = monta()
     a.ev.processa(exec({}))
     a.ev.processa(exec({ estado: 'esperando' }))
@@ -112,7 +112,7 @@ describe('mapa de eventos', () => {
     d.ev.processa(exec({ estado: 'parada' }))
     expect(d.vistas.at(-1)).toBe('ag:suspira')
   })
-  test('aprovação, memória, tarefa, entrega e delegação (sem repetir)', () => {
+  test('approval, memory, task, delivery and delegation (without repeating)', () => {
     const { ev, vistas, espiou } = monta()
     const avisos = [
       { tipo: 'aprovacao', aprovacao: { id: 'a1', agenteId: 'ag', estado: 'pendente' } },
@@ -136,14 +136,14 @@ describe('mapa de eventos', () => {
     ])
     expect(espiou).toEqual(['ag', 'ag'])
   })
-  test('execução vista pela primeira vez já adiante (página recarregada) não reage', () => {
+  test('execution first seen already ahead (page reloaded) does not react', () => {
     for (const estado of ['esperando', 'pronta', 'falhou', 'parada'] as const) {
       const { ev, vistas } = monta()
       ev.processa(exec({ estado, passos: passos(8) }))
       expect(vistas).toEqual([])
     }
   })
-  test('tarefa reaberta: concluir de novo reage e espia de novo', () => {
+  test('reopened task: completing again reacts and peeks again', () => {
     const { ev, vistas, espiou } = monta()
     const tarefa = (estado: string) =>
       ({ tipo: 'tarefa', tarefa: { id: 't', agenteId: 'ag', estado } }) as unknown as Aviso

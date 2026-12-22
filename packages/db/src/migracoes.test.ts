@@ -6,8 +6,8 @@ import { pastaTemporaria } from '@broto/tipos/temporaria'
 import { Banco } from './index'
 import { MIGRACOES } from './migracoes'
 
-// Dados de exemplo inventados (nunca dados reais). Entram no banco na versão 1 do esquema e
-// precisam sobreviver a todas as migrações seguintes.
+// Made-up sample data (never real data). It goes into the database at schema version 1 and
+// must survive every later migration.
 const TABELAS = ['pessoas', 'workspaces', 'membros', 'agentes', 'conversas', 'mensagens']
 
 const semeia = (sql: Database) => {
@@ -33,13 +33,13 @@ const retrato = (sql: Database) =>
     Record<string, unknown>[]
   >
 
-// Cada coluna que existia na versão 1 mantém o valor depois de subir.
+// Every column that existed in version 1 keeps its value after upgrading.
 const confere = (antes: ReturnType<typeof retrato>, depois: ReturnType<typeof retrato>) => {
   for (const t of TABELAS) {
     expect(depois[t]?.length).toBe(antes[t]?.length)
     antes[t]?.forEach((linha, i) => {
       for (const [col, valor] of Object.entries(linha)) {
-        // A migração de renome muda só o nome da agente principal; fora isso, nada muda.
+        // The rename migration changes only the main agent's name; nothing else changes.
         if (t === 'agentes' && col === 'nome') continue
         if (t === 'conversas' && col === 'nome' && linha.tipo === 'dm') continue
         expect(depois[t]?.[i]?.[col]).toBe(valor)
@@ -57,7 +57,7 @@ const novoBancoNaVersao1 = (caminho: string) => {
   return sql
 }
 
-test('sobe da versão 1 até a última sem perder dados, uma migração por vez', () => {
+test('goes from version 1 to the latest without losing data, one migration at a time', () => {
   const sql = new Database(':memory:', { strict: true })
   sql.exec('PRAGMA foreign_keys = ON')
   sql.exec(MIGRACOES[0] as string)
@@ -65,10 +65,10 @@ test('sobe da versão 1 até a última sem perder dados, uma migração por vez'
   const antes = retrato(sql)
   for (let i = 1; i < MIGRACOES.length; i++) {
     sql.exec(MIGRACOES[i] as string)
-    // as contagens batem a cada degrau, para achar qual migração quebrou
+    // counts match at every step, to find which migration broke
     for (const t of TABELAS) {
       const n = (sql.query(`SELECT COUNT(*) AS n FROM ${t}`).get() as { n: number }).n
-      expect(n, `tabela ${t} depois da migração ${i + 1}`).toBe(antes[t]?.length as number)
+      expect(n, `table ${t} after migration ${i + 1}`).toBe(antes[t]?.length as number)
     }
   }
   confere(antes, retrato(sql))
@@ -78,7 +78,7 @@ test('sobe da versão 1 até a última sem perder dados, uma migração por vez'
   )
 })
 
-test('Banco abre um arquivo antigo, migra até a última versão e os dados continuam lá', () => {
+test('Banco opens an old file, migrates to the latest version and the data is still there', () => {
   const dir = pastaTemporaria('broto-mig-')
   try {
     const caminho = join(dir, 'antigo.db')
@@ -94,7 +94,7 @@ test('Banco abre um arquivo antigo, migra até a última versão e os dados cont
     expect(b.workspacesDe('p2')).toHaveLength(2)
     b.fecha()
 
-    // abrir de novo não reaplica nada
+    // opening again reapplies nothing
     const de_novo = new Banco(caminho)
     expect((de_novo.sql.query('PRAGMA user_version').get() as { user_version: number }).user_version).toBe(
       MIGRACOES.length,
@@ -106,9 +106,9 @@ test('Banco abre um arquivo antigo, migra até a última versão e os dados cont
   }
 })
 
-test('volta: a cópia feita antes de migrar restaura o banco como era, sem perda', () => {
-  // As migrações só andam para frente. A volta é restaurar a cópia que o procedimento manda
-  // fazer antes de subir (docs/migracoes.md).
+test('rollback: the copy made before migrating restores the database as it was, with no loss', () => {
+  // Migrations only move forward. Rolling back means restoring the copy the procedure says to
+  // make before upgrading (docs/migracoes.md).
   const dir = pastaTemporaria('broto-volta-')
   try {
     const caminho = join(dir, 'broto.db')
@@ -122,14 +122,14 @@ test('volta: a cópia feita antes de migrar restaura o banco como era, sem perda
     b.sql.exec("UPDATE mensagens SET texto = 'editada depois de subir' WHERE id = 'm1'")
     b.fecha()
 
-    // restaura a cópia por cima do banco migrado
+    // restore the copy over the migrated database
     copyFileSync(copia, caminho)
     const volta = new Database(caminho, { strict: true })
     expect((volta.query('PRAGMA user_version').get() as { user_version: number }).user_version).toBe(1)
     expect(retrato(volta)).toEqual(antes)
     volta.close()
 
-    // e a cópia restaurada sobe de novo normalmente
+    // and the restored copy upgrades again normally
     const outra = new Banco(caminho)
     confere(antes, retrato(outra.sql))
     outra.fecha()
@@ -138,11 +138,11 @@ test('volta: a cópia feita antes de migrar restaura o banco como era, sem perda
   }
 })
 
-// as migrações de aparência (#917), achadas pelo conteúdo: migração nova no fim não muda o índice delas
+// the appearance migrations (#917), found by content: a new migration at the end does not change their index
 const APARENCIA = MIGRACOES.findIndex((m) => m.includes("json_extract(b.dados, '$.chapeu')"))
 const CHAPEUS = MIGRACOES.findIndex((m) => m.includes("WHERE chapeu NOT IN ('nenhum', 'natal', 'bruxa')"))
 
-test('aparência por pessoa passa para os agentes da dona e sai das prefs (#917)', () => {
+test('per-person appearance moves to the owner agents and leaves the prefs (#917)', () => {
   const sql = new Database(':memory:')
   sql.exec('PRAGMA foreign_keys = ON')
   semeia0(sql)
@@ -154,14 +154,14 @@ test('aparência por pessoa passa para os agentes da dona e sai das prefs (#917)
   sql.exec(MIGRACOES[APARENCIA] as string)
   const a1 = sql.query('SELECT chapeu, chapeu_cor, expressao, cor_livre FROM agentes WHERE id = ?').get('a1')
   expect(a1).toEqual({ chapeu: 'cartola', chapeu_cor: 'azul', expressao: 'heureux', cor_livre: '#aabbcc' })
-  // p2 não é dono de w1 e só tinha padrão em w2: a2 não muda
+  // p2 does not own w1 and only had the default in w2: a2 does not change
   const a2 = sql.query('SELECT chapeu, chapeu_cor, expressao, cor_livre FROM agentes WHERE id = ?').get('a2')
   expect(a2).toEqual({ chapeu: 'nenhum', chapeu_cor: 'natural', expressao: 'neutre', cor_livre: null })
   const dados = sql.query('SELECT dados FROM broto_prefs WHERE pessoa_id = ?').get('p1') as { dados: string }
   expect(JSON.parse(dados.dados)).toEqual({ tamanho: 'grande' })
 })
 
-test('rosto fora dos ids do mascote não migra e o agente fica no neutro (#917)', () => {
+test('a face outside the mascot ids does not migrate and the agent stays neutral (#917)', () => {
   const sql = new Database(':memory:')
   sql.exec('PRAGMA foreign_keys = ON')
   semeia0(sql)
@@ -171,7 +171,7 @@ test('rosto fora dos ids do mascote não migra e o agente fica no neutro (#917)'
   expect(a1).toEqual({ expressao: 'neutre' })
 })
 
-test('chapéu que o app não oferece volta para nenhum e a cor do chapéu para natural (#917)', () => {
+test('a hat the app does not offer goes back to none and the hat color to natural (#917)', () => {
   const sql = new Database(':memory:')
   sql.exec('PRAGMA foreign_keys = ON')
   semeia0(sql)
@@ -197,7 +197,7 @@ test('chapéu que o app não oferece volta para nenhum e a cor do chapéu para n
   })
 })
 
-test('o Broto segue o mascote: sai broto_prefs, cor livre e cor do chapéu, e os agentes ficam', () => {
+test('the Broto follows the mascot: broto_prefs, free color and hat color go away, and the agents stay', () => {
   const sql = new Database(':memory:')
   sql.exec('PRAGMA foreign_keys = ON')
   semeia0(sql)
@@ -214,7 +214,7 @@ test('o Broto segue o mascote: sai broto_prefs, cor livre e cor do chapéu, e os
 })
 
 function semeia0(sql: Database) {
-  // esquema até a migração anterior à de aparência (a quarta de trás para frente), com os mesmos dados de exemplo
+  // schema up to the migration before the appearance one (fourth from the end), with the same sample data
   for (let i = 0; i < APARENCIA; i++) sql.exec(MIGRACOES[i] as string)
   semeia(sql)
 }

@@ -65,8 +65,7 @@ export interface PedidoDelegacao {
 }
 
 export type Saida =
-  | string
-  | { texto: string; imagem?: string; imagemTipo?: string; aguarda?: Id; referencias?: string[] }
+  string | { texto: string; imagem?: string; imagemTipo?: string; aguarda?: Id; referencias?: string[] }
 
 export interface Ferramenta extends DefinicaoFerramenta {
   grupo: string

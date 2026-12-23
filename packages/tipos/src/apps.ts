@@ -54,14 +54,7 @@ export interface FerramentaApp {
 }
 
 export type CategoriaApp =
-  | 'trabalho'
-  | 'código'
-  | 'dados'
-  | 'vendas'
-  | 'pagamentos'
-  | 'design'
-  | 'docs'
-  | 'local'
+  'trabalho' | 'código' | 'dados' | 'vendas' | 'pagamentos' | 'design' | 'docs' | 'local'
 
 export const CATEGORIAS_APP: { id: CategoriaApp; nome: string }[] = [
   comTextos({ id: 'trabalho' as const }, { nome: 'apps.category.trabalho' }),

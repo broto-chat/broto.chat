@@ -1,12 +1,7 @@
 import type { Id } from './id'
 
 export type TipoAchado =
-  | 'stalled_task'
-  | 'forgotten_task'
-  | 'pending_copy'
-  | 'tight_disk'
-  | 'brain'
-  | 'archived_folder'
+  'stalled_task' | 'forgotten_task' | 'pending_copy' | 'tight_disk' | 'brain' | 'archived_folder'
 
 export type EstadoAchado = 'open' | 'nudged' | 'asked' | 'snoozed' | 'resolved'
 

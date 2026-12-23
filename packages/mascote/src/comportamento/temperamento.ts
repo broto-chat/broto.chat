@@ -1,11 +1,7 @@
 import { EXPRESSOES_BROTO } from '@broto/tipos'
 
 export type JeitoPonteiro =
-  | 'segue-ponteiro'
-  | 'encara-ponteiro'
-  | 'vigia-ponteiro'
-  | 'brinca-ponteiro'
-  | 'ignora-ponteiro'
+  'segue-ponteiro' | 'encara-ponteiro' | 'vigia-ponteiro' | 'brinca-ponteiro' | 'ignora-ponteiro'
 
 export interface Temperamento {
   intervalo: [number, number]

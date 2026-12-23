@@ -1,5 +1,6 @@
 import { mesmaLembranca } from '@broto/tipos'
 import { anexosNaPasta } from '../anexosNaPasta'
+import { memoriasQueCombinam, termosDaBusca } from '../memoriaQueCombina'
 import { arquivosDe, type Ferramenta, obj, str, texto } from './comum'
 
 export const nomeDeHabilidade = (s: string) =>
@@ -11,14 +12,6 @@ export const nomeDeHabilidade = (s: string) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
     .slice(0, 40)
-
-const normaliza = (t: string) =>
-  t
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim()
 
 export const ORDEM = 8
 
@@ -66,23 +59,20 @@ export const ferramentas: Ferramenta[] = [
     risco: () => 'baixo',
     titulo: (a) => `Search memory: ${texto(a.busca)}`,
     async executa(ctx, a) {
-      const termos = normaliza(texto(a.busca))
-        .split(' ')
-        .filter((x) => x.length > 2)
-      if (!termos.length) throw new Error('say what to search for')
+      if (!termosDaBusca(texto(a.busca)).length) throw new Error('say what to search for')
       const todas = ctx.db.memorias(ctx.agente.id, 'active')
       const ids = (await ctx.buscaSimilar?.(todas, texto(a.busca))) ?? null
       if (ids?.length) {
         const porId = new Map(todas.map((m) => [m.id, m]))
         return ids.map((id) => `- ${porId.get(id)?.texto}`).join('\n')
       }
-      const achadas = todas
-        .map((m) => ({ m, n: termos.filter((t) => normaliza(m.texto).includes(t)).length }))
-        .filter((x) => x.n > 0)
-        .sort((x, y) => y.n - x.n)
-        .slice(0, 12)
+      const achadas = memoriasQueCombinam(
+        todas.map((m) => m.texto),
+        texto(a.busca),
+        { limite: 12 },
+      )
       if (!achadas.length) return 'Nothing in memory about that.'
-      return achadas.map((x) => `- ${x.m.texto}`).join('\n')
+      return achadas.map((t) => `- ${t}`).join('\n')
     },
   },
   {

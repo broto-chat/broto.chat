@@ -126,7 +126,7 @@ export abstract class MotorPreparo extends MotorDesfecho {
         : ''
     return {
       papel: 'usuario',
-      texto: `${contexto}${origem}: ${e.pedido}${silencio}${this.rotinaDaTarefa(e)}`,
+      texto: `${contexto}${origem}: ${e.pedido}${this.memoriaDaVez(agente, e.pedido)}${silencio}${this.rotinaDaTarefa(e)}`,
     }
   }
 

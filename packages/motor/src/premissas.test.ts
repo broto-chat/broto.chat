@@ -206,6 +206,24 @@ describe('memory', () => {
     expect(JSON.stringify(prov.pedidos[3]?.turnos.at(-1))).toContain('The report goes out on Fridays.')
   })
 
+  test('an older memory that matches the request comes with the turn, and the system text stays the same', async () => {
+    const prov = roteiro([fala('ok'), fala('ok')])
+    const { db, motor, agente, pede } = cena(prov)
+    const guarda = (texto: string) =>
+      db.criaMemoria({ workspaceId: agente.workspaceId, agenteId: agente.id, texto, origem: 'agente' })
+    guarda('Deploy to staging always goes through the release branch, never main.')
+    for (let i = 0; i < 40; i++) guarda(`Note number ${i} about the weekly meeting agenda and its timetable.`)
+    pede('how do I deploy this branch to staging?')
+    await motor.ocioso()
+    pede('what is the capital of France?')
+    await motor.ocioso()
+    const [comDeploy, semDeploy] = prov.pedidos
+    expect(comDeploy?.sistema).not.toContain('release branch')
+    expect(JSON.stringify(comDeploy?.turnos.at(-1))).toContain('release branch, never main')
+    expect(JSON.stringify(semDeploy?.turnos.at(-1))).not.toContain('older memories')
+    expect(semDeploy?.sistema).toBe(comDeploy?.sistema)
+  })
+
   describe('similarity search in memory', () => {
     const vetor = (t: string) => [t.includes('coffee') || t.includes('drink') ? 1 : 0, 0.01]
     const fabrica = (chamadas: string[]) => () => ({

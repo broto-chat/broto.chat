@@ -46,18 +46,24 @@ export class Resumos extends BaseBanco {
 
   buscaNaConversa(conversaId: Id, termo: string, limite = 8) {
     const palavras = termo
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
       .toLowerCase()
-      .split(/\s+/)
+      .split(/[^\p{L}\p{N}]+/u)
       .filter((p) => p.length > 2)
-      .slice(0, 5)
+      .slice(0, 8)
     if (!palavras.length) return []
-    return this.todos(
-      `SELECT * FROM messages WHERE conversation_id = ? AND ${palavras.map(() => 'lower(text) LIKE ?').join(' AND ')}
-       ORDER BY created_at DESC LIMIT ?`,
-      conversaId,
-      ...palavras.map((p) => `%${p.replace(/[%_]/g, '')}%`),
-      limite,
-    ).map(paraMensagem)
+    const busca = (juntas: string) =>
+      this.todos(
+        `SELECT m.* FROM messages_search b JOIN messages m ON m.rowid = b.rowid
+         WHERE messages_search MATCH ? AND m.conversation_id = ?
+         ORDER BY bm25(messages_search), m.created_at DESC LIMIT ?`,
+        palavras.map((p) => `"${p}"*`).join(juntas),
+        conversaId,
+        limite,
+      ).map(paraMensagem)
+    const todas = busca(' ')
+    return todas.length || palavras.length < 2 ? todas : busca(' OR ')
   }
 
   pegaDaFila(dono: string, leaseMs: number): Execucao | null {

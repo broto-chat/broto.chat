@@ -35,6 +35,7 @@ function Conteudo() {
   const painel = useEstado((e) => e.painel)
   const [erro, setErro] = useState(false)
   const [tentativa, setTentativa] = useState(0)
+  const [tentando, setTentando] = useState(false)
   const token = casa('/convite/:token', caminho)?.token ?? null
   const [convite, setConvite] = useState<ConviteAberto | null | 'invalido'>(null)
   useCarrega(() => {
@@ -53,7 +54,8 @@ function Conteudo() {
           setErro(false)
           muda(() => ({ conta: c }))
         })
-        .catch(() => setErro(true)),
+        .catch(() => setErro(true))
+        .finally(() => setTentando(false)),
     [tentativa],
   )
 
@@ -63,7 +65,11 @@ function Conteudo() {
 
   if (caminho === '/redefinir-senha') return <RedefinirSenha />
   if (caminho === '/parear') return <ParearCelular />
-  if (erro) return <ErroConexao aoTentar={() => setTentativa((n) => n + 1)} />
+  const tentarDeNovo = () => {
+    setTentando(true)
+    setTentativa((n) => n + 1)
+  }
+  if (erro) return <ErroConexao aoTentar={tentarDeNovo} tentando={tentando} />
   if (!conta)
     return (
       <main className="tela-cheia" aria-busy="true">

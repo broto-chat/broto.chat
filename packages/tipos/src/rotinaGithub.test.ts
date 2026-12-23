@@ -17,8 +17,8 @@ const pr = {
   labels: [{ name: 'bug' }],
 }
 
-describe('filtro da rotina', () => {
-  test('monta e lê, com e sem repositório', () => {
+describe('routine filter', () => {
+  test('builds and reads, with and without a repository', () => {
     expect(quandoGithub('pr.aberto')).toBe('github:pr.aberto')
     expect(quandoGithub('issue.aberta', 'https://github.com/Time/App/')).toBe('github:issue.aberta@time/app')
     expect(leQuandoGithub('github:pr.juntado@time/app')).toEqual({ evento: 'pr.juntado', repo: 'time/app' })
@@ -30,8 +30,8 @@ describe('filtro da rotina', () => {
   })
 })
 
-describe('evento do GitHub', () => {
-  test('webhook e lista de eventos dão a mesma chave', () => {
+describe('GitHub event', () => {
+  test('webhook and event list give the same key', () => {
     const doWebhook = leEventoGithub('pull_request', {
       action: 'opened',
       pull_request: pr,
@@ -50,7 +50,7 @@ describe('evento do GitHub', () => {
     expect(doWebhook?.resumo).toContain('Labels: bug')
   })
 
-  test('juntado, revisão, issue, etiqueta e comentário', () => {
+  test('merged, review, issue, label and comment', () => {
     expect(
       leEventoGithub('pull_request', {
         action: 'closed',
@@ -101,14 +101,14 @@ describe('evento do GitHub', () => {
     expect(leEventoGithub('issues', { action: 'closed', issue, repository: repo })).toBeNull()
   })
 
-  test('push só na branch principal', () => {
+  test('push only on the main branch', () => {
     const p = { ref: 'refs/heads/main', head: 'abc1234def', commits: [{ message: 'feat: x' }] }
     expect(leEventoGithub('PushEvent', p, 'time/app', 'main')?.chave).toBe('push:time/app:abc1234def')
     expect(leEventoGithub('PushEvent', { ...p, ref: 'refs/heads/outra' }, 'time/app', 'main')).toBeNull()
     expect(leEventoGithub('PushEvent', p, 'time/app')).toBeNull()
   })
 
-  test('o texto de fora chega cortado ao agente', () => {
+  test('outside text reaches the agent truncated', () => {
     const longo = 'a'.repeat(5000)
     const e = leEventoGithub('pull_request', {
       action: 'opened',
@@ -121,7 +121,7 @@ describe('evento do GitHub', () => {
     expect(e?.resumo).not.toContain('a'.repeat(1201))
   })
 
-  test('repositório estranho e evento desconhecido não passam', () => {
+  test('a strange repository and an unknown event do not pass', () => {
     expect(
       leEventoGithub('pull_request', {
         action: 'opened',
@@ -132,7 +132,7 @@ describe('evento do GitHub', () => {
     expect(leEventoGithub('watch', { action: 'started', repository: repo })).toBeNull()
   })
 
-  test('casa com a rotina pelo evento e, se houver, pelo repositório', () => {
+  test('matches the routine by event and, if any, by repository', () => {
     const e = leEventoGithub('issues', { action: 'opened', issue: { number: 1 }, repository: repo })
     if (!e) throw new Error('sem evento')
     expect(casaComRotina({ evento: 'issue.aberta', repo: '' }, e)).toBe(true)

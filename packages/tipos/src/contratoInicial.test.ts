@@ -7,14 +7,14 @@ const roda = (c: string) => {
   return `${p.stdout}${p.stderr}`
 }
 
-describe('contrato que nasce num projeto de cliente', () => {
-  test('acha as linguagens pelas extensões dos arquivos', () => {
+describe('contract born in a client project', () => {
+  test('finds languages by file extension', () => {
     expect(linguagensDoProjeto('tsx\nmd\njson\npy\n')).toEqual(['ts', 'py'])
     expect(linguagensDoProjeto('MJS\n')).toEqual(['js'])
     expect(linguagensDoProjeto('md\nyml\n')).toEqual([])
   })
 
-  test('em TypeScript nascem as seis regras, cada uma com exemplos', () => {
+  test('TypeScript gets the six rules, each with examples', () => {
     const regras = regrasIniciais(['ts'])
     expect(regras.map((r) => r.id)).toEqual([
       'sem-any',
@@ -29,7 +29,7 @@ describe('contrato que nasce num projeto de cliente', () => {
     expect(regras.find((r) => r.id === 'console-solto')?.arquivos).toContain(':!scripts/*')
   })
 
-  test('a regra só pega a linguagem que a entende', () => {
+  test('a rule only catches the language that understands it', () => {
     const regras = regrasIniciais(['py'])
     expect(regras.map((r) => r.id)).toEqual(['checagem-desligada', 'todo-sem-dono'])
     expect(regras[0]?.arquivos[0]).toBe('*.py')
@@ -37,7 +37,7 @@ describe('contrato que nasce num projeto de cliente', () => {
     expect(regrasIniciais([])).toEqual([])
   })
 
-  test('cada regra prova o que diz no git de verdade', () => {
+  test('each rule proves what it says on real git', () => {
     for (const r of regrasIniciais(['ts', 'js', 'py', 'rb', 'go', 'chaves']))
       expect(falhasDaProva(r, roda(comandoDaProva(r)))).toEqual([])
   })

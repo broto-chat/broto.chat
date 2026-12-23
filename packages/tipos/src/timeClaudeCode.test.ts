@@ -4,15 +4,15 @@ import { caminhoDoClaudeCode, frontmatter, nomeDoAgente, pacoteDoClaudeCode } fr
 
 const revisor = `---
 name: code-reviewer
-description: Revisa o diff antes do PR
+description: Reviews the diff before the PR
 tools: Read, Grep, Bash
 model: opus
 ---
 
-Você revisa o diff com olhar adversarial.`
+You review the diff with an adversarial eye.`
 
-describe('time do Claude Code', () => {
-  test('lê só o que é do Claude Code', () => {
+describe('Claude Code team', () => {
+  test('reads only what belongs to Claude Code', () => {
     expect(caminhoDoClaudeCode('.claude/agents/revisor.md')).toBe(true)
     expect(caminhoDoClaudeCode('app/.claude/skills/deploy/SKILL.md')).toBe(true)
     expect(caminhoDoClaudeCode('.claude/commands/git/commit.md')).toBe(true)
@@ -32,7 +32,7 @@ describe('time do Claude Code', () => {
     expect(caminhoDoClaudeCode('pacote/.mcp.json')).toBe(false)
   })
 
-  test('caminho comprido ou malicioso não trava nem passa', () => {
+  test('a long or malicious path neither hangs nor passes', () => {
     const t0 = performance.now()
     expect(caminhoDoClaudeCode('/.claude/commands/'.repeat(5000))).toBe(false)
     expect(caminhoDoClaudeCode(`${'/.claude/commands/'.repeat(5000)}x.md`)).toBe(false)
@@ -41,7 +41,7 @@ describe('time do Claude Code', () => {
     expect(performance.now() - t0).toBeLessThan(200)
   })
 
-  test('subagente vira agente, skill e comando viram habilidade, CLAUDE.md vira cérebro', () => {
+  test('a subagent becomes an agent, skill and command become a skill, CLAUDE.md becomes a brain', () => {
     const p = pacoteDoClaudeCode(
       [
         { caminho: '.claude/agents/code-reviewer.md', conteudo: revisor },
@@ -66,8 +66,8 @@ describe('time do Claude Code', () => {
       {
         chave: '.claude/agents/code-reviewer.md',
         nome: 'Code reviewer',
-        funcao: 'Revisa o diff antes do PR',
-        instrucoes: 'Você revisa o diff com olhar adversarial.',
+        funcao: 'Reviews the diff before the PR',
+        instrucoes: 'You review the diff with an adversarial eye.',
         habilidades: [],
         acessos: { comandos: 'escrever', arquivos: 'ler', web: 'nenhum' },
         modelo: 'opus',
@@ -90,7 +90,7 @@ describe('time do Claude Code', () => {
     expect(lido.ok && lido.pacote.memorias[0]?.sempre).toBe(true)
   })
 
-  test('frontmatter e nomes', () => {
+  test('frontmatter and names', () => {
     expect(frontmatter('sem cabeçalho').corpo).toBe('sem cabeçalho')
     expect(frontmatter('---\nname: "a b"\n---\ncorpo').campos.name).toBe('a b')
     expect(nomeDoAgente('qa_tester')).toBe('Qa tester')

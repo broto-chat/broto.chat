@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import { acessosDoPapel, programaOuTesta } from './papeis'
 
-describe('acessos pelo papel', () => {
-  test('dev e QA programam ou testam; PM e braço direito não', () => {
+describe('access by role', () => {
+  test('dev and QA code or test; PM and right-hand do not', () => {
     expect(programaOuTesta('Dev full stack: implementa as tarefas numa branch própria')).toBe(true)
     expect(programaOuTesta('QA: testa, aprova ou reprova')).toBe(true)
     expect(programaOuTesta('Desenvolvedora back-end')).toBe(true)
@@ -13,7 +13,7 @@ describe('acessos pelo papel', () => {
     expect(programaOuTesta('')).toBe(false)
   })
 
-  test('quem programa ganha comandos e arquivos, e o que veio escrito vence', () => {
+  test('whoever codes gets commands and files, and what came written wins', () => {
     expect(acessosDoPapel('Dev')).toEqual({ comandos: 'escrever', arquivos: 'escrever' })
     expect(acessosDoPapel('QA', { comandos: 'ler' })).toEqual({ comandos: 'ler', arquivos: 'escrever' })
     expect(acessosDoPapel('Atendimento', { web: 'ler' })).toEqual({ web: 'ler' })

@@ -18,8 +18,8 @@ const agente = fc.record({
 const principal = fc.constantFrom('seiva', 'lia', null)
 const reducoes = fc.dictionary(grupo, acesso, { maxKeys: grupos.length })
 
-describe('fuzz do escopo da conversa', () => {
-  test('a conversa nunca dá mais do que o agente tem, e cada grupo aparece uma vez', () => {
+describe('conversation scope fuzz', () => {
+  test('the conversation never gives more than the agent has, and each group appears once', () => {
     fc.assert(
       fc.property(agente, principal, fc.option(reducoes, { nil: null }), (a, p, r) => {
         const e = escopoConversa(a, p, r)
@@ -33,7 +33,7 @@ describe('fuzz do escopo da conversa', () => {
     )
   })
 
-  test('reduzir mais na conversa nunca aumenta o acesso de grupo nenhum', () => {
+  test('reducing more in the conversation never increases any group access', () => {
     fc.assert(
       fc.property(agente, principal, reducoes, grupo, acesso, (a, p, r, g, novo) => {
         const antes = escopoConversa(a, p, r)
@@ -47,7 +47,7 @@ describe('fuzz do escopo da conversa', () => {
     )
   })
 
-  test('reducoesValidas só guarda grupos conhecidos, com acesso válido, e é idempotente', () => {
+  test('validReductions only keeps known groups, with valid access, and is idempotent', () => {
     fc.assert(
       fc.property(fc.dictionary(chave, lixo), (bruto) => {
         const r = reducoesValidas(bruto)
@@ -61,7 +61,7 @@ describe('fuzz do escopo da conversa', () => {
     )
   })
 
-  test('ampliar e reduzir são opostos e ampliar nunca passa do agente', () => {
+  test('widening and reducing are opposites and widening never goes past the agent', () => {
     fc.assert(
       fc.property(acesso, acesso, acesso, (atual, novo, doAgente) => {
         expect(podeReduzir(atual, novo)).toBe(nivel(novo) < nivel(atual))

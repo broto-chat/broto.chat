@@ -10,8 +10,8 @@ import {
   sugereNomes,
 } from './gestao'
 
-describe('o agente nunca pode mais do que a pessoa', () => {
-  test('cada item pede a permissão que a tela pediria', () => {
+describe('the agent can never do more than the person', () => {
+  test('each item asks for the permission the screen would ask for', () => {
     expect(permissoesDoItem({ tipo: 'criar_agente', dados: { nome: 'Lia' } })).toEqual(['agentes.criar'])
     expect(
       permissoesDoItem({ tipo: 'alterar_agente', agenteId: 'a', dados: { autonomia: { modo: 'tudo' } } }),
@@ -29,7 +29,7 @@ describe('o agente nunca pode mais do que a pessoa', () => {
     ])
   })
 
-  test('o que apaga sem volta é cofre, app, máquina e canal', () => {
+  test('what deletes with no way back is vault, app, machine and channel', () => {
     expect([...ITENS_SEM_VOLTA].sort()).toEqual([
       'apagar_canal',
       'apagar_cofre',
@@ -38,34 +38,34 @@ describe('o agente nunca pode mais do que a pessoa', () => {
     ])
   })
 
-  test('ninguém vira dono pela gestão', () => {
+  test('nobody becomes owner through management', () => {
     expect(() => limpaDadosPessoa({ cargo: 'dono' })).toThrow('the owner role can only be changed on screen')
     expect(limpaDadosPessoa({ cargo: 'admin' })).toEqual({ cargo: 'admin' })
   })
 
-  test('o valor, o login e o site do cofre nunca passam pelo agente', () => {
+  test('the vault value, login and site never pass through the agent', () => {
     for (const k of ['valor', 'senha', 'token', 'usuario', 'site'])
       expect(() => limpaDadosCofre({ [k]: 'x' })).toThrow('can only be changed on screen')
     expect(limpaDadosCofre({ agentes: null })).toEqual({ agentes: null })
   })
 
-  test('cargo do time não pode ter nome de papel do sistema nem permissão inventada', () => {
+  test('a team role cannot have a system role name or an invented permission', () => {
     expect(() => limpaDadosCargo({ nome: 'Todos' })).toThrow('system role')
     expect(() => limpaDadosCargo({ permissoes: ['tudo.pode'] })).toThrow('unknown permissions')
   })
 })
 
-describe('limpeza do que vem do modelo', () => {
-  test('campo de agente desconhecido é recusado', () => {
+describe('cleaning what comes from the model', () => {
+  test('an unknown agent field is refused', () => {
     expect(() => limpaDadosAgente({ senha: 'x' })).toThrow('cannot be changed here')
     expect(() => limpaAjustes({ sso: {} })).toThrow('cannot be changed here')
   })
 
-  test('autonomia em parte: só o que veio, o resto continua como está', () => {
+  test('partial autonomy: only what came, the rest stays as it is', () => {
     expect(limpaDadosAgente({ autonomia: { modo: 'tudo' } })).toEqual({ autonomia: { modo: 'tudo' } })
   })
 })
 
-test('sugestões de nome: sem sorteio, na ordem da lista e sem os já usados', () => {
+test('name suggestions: without a draw, in list order and without the ones already used', () => {
   expect(sugereNomes(['seiva'], 2)).toEqual(['Tutu', 'Max'])
 })

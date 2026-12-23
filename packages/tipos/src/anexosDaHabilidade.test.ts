@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import { anexoAceito, filtraAnexos, LIMITES_ANEXOS } from './anexosDaHabilidade'
 
-describe('anexos de uma habilidade', () => {
-  test('só texto, num caminho dentro da pasta', () => {
+describe('attachments of a skill', () => {
+  test('text only, on a path inside the folder', () => {
     expect(anexoAceito('scripts/checa.sh')).toBe(true)
     expect(anexoAceito('referencia.md')).toBe(true)
     expect(anexoAceito('SKILL.md')).toBe(false)
@@ -15,7 +15,7 @@ describe('anexos de uma habilidade', () => {
     expect(anexoAceito('Makefile')).toBe(false)
   })
 
-  test('limites de tamanho e quantidade, e binário fora', () => {
+  test('size and count limits, and binaries left out', () => {
     const grande = 'x'.repeat(LIMITES_ANEXOS.bytes + 1)
     const r = filtraAnexos([
       { caminho: 'b.sh', conteudo: 'echo b' },

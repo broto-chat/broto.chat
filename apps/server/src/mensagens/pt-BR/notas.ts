@@ -221,4 +221,10 @@ export const notas: Record<string, string> = {
     'Os agentes não acumulam trabalho automático e a tarefa parada recebe um recado antes de virar pergunta.',
   'The independent verifier reviews deliveries by itself, and the verdict shows in the operation panel.':
     'O verificador independente revisa as entregas sozinho, e o veredito aparece no painel de operação.',
+  "In a repository without a contract, the agent opens a separate pull request with one, with gates from the project's own passing checks.":
+    'Num repositório sem contrato, o agente abre um pull request separado com um, e os portões vêm das checagens do próprio projeto que já passam.',
+  'Rule packs by stack: large files stop growing, and React projects can adopt effects only in named hooks.':
+    'Pacotes de regras por stack: arquivos grandes param de crescer, e projetos React podem adotar efeitos só em hooks nomeados.',
+  'Connection errors show inside the entry card, and the desktop app keeps a single local server even when an update takes long.':
+    'O erro de conexão aparece dentro do cartão de entrada, e o app de computador mantém um servidor local só mesmo quando a atualização demora.',
 }

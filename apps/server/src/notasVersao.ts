@@ -187,6 +187,11 @@ const NOTAS: Record<string, string[]> = {
     'Agents do not pile up automatic work, and a stalled task gets a note before turning into a question.',
     'The independent verifier reviews deliveries by itself, and the verdict shows in the operation panel.',
   ],
+  '0.2.38': [
+    "In a repository without a contract, the agent opens a separate pull request with one, with gates from the project's own passing checks.",
+    'Rule packs by stack: large files stop growing, and React projects can adopt effects only in named hooks.',
+    'Connection errors show inside the entry card, and the desktop app keeps a single local server even when an update takes long.',
+  ],
 }
 
 const PASSOS: Record<string, PassoDepois[]> = {}

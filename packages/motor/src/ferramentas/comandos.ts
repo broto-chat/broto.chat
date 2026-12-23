@@ -1,69 +1,24 @@
-import {
-  arquivoDeConfianca,
-  aspas,
-  CATRACA_PADRAO,
-  type Catraca,
-  comandoDaProva,
-  comRegra,
-  contaAchados,
-  type ExemplosDaRegra,
-  type ExemplosDeLinhas,
-  falhasDaProva,
-  NOMES_DOS_NIVEIS,
-  prontidao,
-  type RegraContrato,
-  validaContrato,
-} from '@broto/tipos/contrato'
+import { arquivoDeConfianca, aspas, NOMES_DOS_NIVEIS, prontidao } from '@broto/tipos/contrato'
 import { acionaVerificador } from '../acionaVerificador'
 import { anotaAutor } from '../autoriaPr'
 import { avisoDeEstouro } from '../comando'
 import {
   abrePrPeloApp,
   abrePrPeloGh,
-  achadosDasRegras,
   juntaPeloApp,
   juntaPeloGh,
   pastaDoComando,
-  regrasQueNascem,
   repositorioDoRemoto,
   textoDaVerificacao,
   verificacoes,
   verificaProjeto,
 } from '../contratoProjeto'
 import { stashBarrado } from '../freio'
-import { leArquivoInteiro } from '../leArquivoInteiro'
 import { anotaPushes } from '../pushDoAgente'
 import { lerRemoto } from '../remotoGithub'
 import * as verificador from '../verificarPr'
 import { type Contexto, type Ferramenta, guardaProva, LIMITE, obj, rodaNoAgente, str, texto } from './comum'
-
-const listaDeTextos = (v: unknown) => (Array.isArray(v) ? v.map(String) : [])
-
-const exemplosDeLinhas = (v: unknown): ExemplosDeLinhas => {
-  const e = exemplosDoPedido(v)
-  return { casa: e.casa.map(Number), naoCasa: e.naoCasa.map(Number) }
-}
-
-const exemplosDoPedido = (v: unknown): ExemplosDaRegra => {
-  const b = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>
-  return { casa: listaDeTextos(b.casa), naoCasa: listaDeTextos(b.naoCasa) }
-}
-
-function textoDasIniciais(iniciais: RegraContrato[], contagem: Catraca, semProva: string[]) {
-  if (!iniciais.length && !semProva.length) return ''
-  const casos = iniciais.reduce(
-    (s, r) => s + Object.values(contagem[r.id] ?? {}).reduce((x, n) => x + n, 0),
-    0,
-  )
-  return (
-    (iniciais.length
-      ? ` The contract was also born with the rules for any codebase: ${iniciais.map((r) => r.id).join(', ')}` +
-        (casos ? `, with ${casos} old case(s) adopted into the ratchet` : '') +
-        '. The person decides in the PR whether any of them goes.'
-      : '') +
-    (semProva.length ? ` Left out for not proving the examples in this git: ${semProva.join(', ')}.` : '')
-  )
-}
+import { contractTools } from './contractTools'
 
 export function dicaDeProgramaFaltando(codigo: number, saida: string) {
   if (codigo !== 127) return ''
@@ -368,125 +323,7 @@ export const ferramentas: Ferramenta[] = [
     },
   },
   verificador.ferramentaVerificarPr({ rodaNoAgente, guardaProva }),
-  {
-    nome: 'adicionar_regra',
-    grupo: 'comandos',
-    nivel: 'escrever',
-    descricao:
-      'Turns a correction into a rule of the project contract (broto.json): a forbidden pattern, checked with git grep -E, or a line limit per file, with the message on how to fix it. ' +
-      'The cases that already exist go into the ratchet and can only go down; a new file starts from zero. Without broto.json, it creates one with the rules for any codebase. ' +
-      'Use it when the person corrects something that can always be checked; a correction of a single case does not become a rule. ' +
-      'The examples prove the rule in the same git before saving.',
-    parametros: obj(
-      {
-        pasta: str('the repository folder inside yours; default: your folder'),
-        id: str('short lowercase name with hyphens, like "no-zero-timer"'),
-        padrao: str('extended regular expression for git grep -E (avoid \\b); omit it for the linhas type'),
-        arquivos: {
-          type: 'array',
-          items: { type: 'string' },
-          description: 'git pathspecs, like "src/*.ts" and ":!*.test.ts"',
-        },
-        mensagem: str('how to fix it, for whoever breaks the rule'),
-        tipo: {
-          type: 'string',
-          enum: ['conteudo', 'arquivo', 'linhas'],
-          description: 'arquivo: the pattern checks the path; linhas: file above the limit',
-        },
-        limite: { type: 'integer', description: 'for the linhas type, the maximum lines per file' },
-        exemplos: {
-          type: 'object',
-          description:
-            'casa: lines (paths for the arquivo type, line numbers for the linhas type) that it catches; naoCasa: what it lets through',
-          properties: {
-            casa: { type: 'array', items: { type: 'string' } },
-            naoCasa: { type: 'array', items: { type: 'string' } },
-          },
-          required: ['casa', 'naoCasa'],
-        },
-      },
-      ['id', 'arquivos', 'mensagem', 'exemplos'],
-    ),
-    risco: () => 'alto',
-    titulo: (a) => `Add the rule ${texto(a.id).slice(0, 40)} to the contract`,
-    async executa(ctx, a) {
-      const pasta = texto(a.pasta) || '.'
-      const comum = {
-        id: texto(a.id).trim(),
-        arquivos: Array.isArray(a.arquivos) ? a.arquivos.map(String) : [],
-        mensagem: texto(a.mensagem).trim(),
-      }
-      const regra: RegraContrato =
-        a.tipo === 'linhas'
-          ? { ...comum, tipo: 'linhas', limite: Number(a.limite), exemplos: exemplosDeLinhas(a.exemplos) }
-          : {
-              ...comum,
-              padrao: texto(a.padrao),
-              ...(a.tipo === 'arquivo' ? { tipo: 'arquivo' as const } : {}),
-              exemplos: exemplosDoPedido(a.exemplos),
-            }
-      const raizR = await rodaNoAgente(ctx, `cd ${aspas(pasta)} && git rev-parse --show-toplevel`)
-      if (raizR.codigo !== 0) throw new Error(`${pasta} is not a git repository`)
-      const naRaiz = `cd ${aspas(raizR.saida.trim())} && `
-      const lido = await leArquivoInteiro((c) => rodaNoAgente(ctx, c), naRaiz, 'broto.json')
-      let atual: unknown = null
-      if (lido.codigo === 0 && lido.saida.trim()) {
-        try {
-          atual = JSON.parse(lido.saida)
-        } catch {
-          throw new Error('the repository broto.json is not valid JSON; fix it first')
-        }
-      }
-      const antes = atual ? validaContrato(atual) : null
-      if (antes && !antes.ok) throw new Error(`broto.json is already invalid: ${antes.erros.join('; ')}`)
-      const raiz = raizR.saida.trim()
-      const rodar = (c: string, segundos?: number) => rodaNoAgente(ctx, c, segundos ? { segundos } : {})
-      const nascem = antes ? { regras: [], semProva: [] } : await regrasQueNascem(rodar, raiz)
-      const base = antes?.ok ? antes.contrato : { versao: 1 as const, portoes: [], regras: nascem.regras }
-      const v = validaContrato(comRegra(base, regra))
-      if (!v.ok) throw new Error(v.erros.join('; '))
-      const contrato = v.contrato
-      const prova = await rodaNoAgente(ctx, comandoDaProva(regra), { segundos: 60 })
-      const falhas = falhasDaProva(regra, prova.saida)
-      if (falhas.length) throw new Error(`the rule does not prove what it says: ${falhas.join('; ')}`)
-      const iniciais = nascem.regras.filter((r) => r.id !== regra.id)
-      const achados = await achadosDasRegras(rodar, raiz, [regra, ...iniciais])
-      const contagem = contaAchados([regra, ...iniciais], achados)
-      const porArquivo = contagem[regra.id] ?? {}
-      const caminhoCatraca = contrato.catraca ?? CATRACA_PADRAO
-      const lidaCatraca = await leArquivoInteiro((c) => rodaNoAgente(ctx, c), naRaiz, aspas(caminhoCatraca))
-      let catraca: Catraca = {}
-      try {
-        if (lidaCatraca.codigo === 0 && lidaCatraca.saida.trim())
-          catraca = JSON.parse(lidaCatraca.saida) as Catraca
-      } catch {
-        catraca = {}
-      }
-      for (const [id, n] of Object.entries(contagem))
-        catraca[id] = Object.fromEntries(Object.entries(n).sort(([x], [y]) => x.localeCompare(y)))
-      const grava = (caminho: string, conteudo: string) =>
-        rodaNoAgente(
-          ctx,
-          `${naRaiz}mkdir -p "$(dirname ${aspas(caminho)})" && printf %s ${aspas(Buffer.from(conteudo).toString('base64'))} | base64 -d > ${aspas(caminho)}`,
-        )
-      const g1 = await grava('broto.json', `${JSON.stringify(contrato, null, 2)}\n`)
-      const g2 = await grava(caminhoCatraca, `${JSON.stringify(catraca, null, 2)}\n`)
-      if (g1.codigo !== 0 || g2.codigo !== 0)
-        throw new Error(`could not save the contract: ${g1.saida || g2.saida}`)
-      const total = achados.filter((x) => x.regra === regra.id).length
-      const linhas = Object.values(porArquivo).reduce((x, n) => x + n, 0)
-      return (
-        `Rule ${regra.id} in the contract${antes ? '' : ' (the project got a broto.json)'}. ` +
-        (!total
-          ? 'No cases today: from now on, any new case blocks the PR.'
-          : regra.tipo === 'linhas'
-            ? `There were already ${total} file(s) above ${regra.limite} lines, with ${linhas} lines in the ratchet: they cannot grow, and whoever shrinks them lowers the ratchet.`
-            : `There were already ${total} case(s) in ${Object.keys(porArquivo).length} file(s); they went into the ratchet and can only go down. Fix the ones you can and lower the ratchet.`) +
-        textoDasIniciais(iniciais, contagem, nascem.semProva) +
-        ' Run verificar_projeto and send broto.json and the ratchet in the PR.'
-      )
-    },
-  },
+  ...contractTools,
   {
     nome: 'preparar_copia',
     grupo: 'comandos',

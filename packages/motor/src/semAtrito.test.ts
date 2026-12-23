@@ -81,6 +81,13 @@ describe('freio de carga da máquina', () => {
       'git clone https://github.com/o/r',
       'bun run app:mac',
       'bun run verificar --portoes',
+      'pnpm run check',
+      'uv run pytest',
+      'go test ./...',
+      'go vet ./...',
+      'cargo clippy',
+      'make lint',
+      'ruff check .',
     ])
       expect(ehPesado(c)).toBe(true)
     for (const c of [
@@ -91,6 +98,8 @@ describe('freio de carga da máquina', () => {
       'npm run dev',
       'tsc --version',
       'gh pr view 3',
+      'go version',
+      'make install-hooks',
     ])
       expect(ehPesado(c)).toBe(false)
   })

@@ -1,25 +1,6 @@
-export type UsoDoPeriodo = {
-  execucoes: number
-  entrada: number
-  saida: number
-  equivalente: number | null
-}
+import type { ConexaoDoPlano, UsoDoPeriodo, UsoDoPlano } from '../../../cliente/usoDoPlano'
 
-export type ConexaoDoPlano =
-  | { estado: 'sem_plano' }
-  | {
-      estado: 'conectado' | 'limite' | 'precisa_entrar' | 'desativado'
-      conta: { id: string; apelido: string; plano: string }
-      limiteAte: number | null
-    }
-
-export type UsoDoPlano = {
-  conexao: ConexaoDoPlano
-  hoje: UsoDoPeriodo
-  seteDias: UsoDoPeriodo
-  mes: UsoDoPeriodo
-  versaoPrecos: string
-}
+export type { ConexaoDoPlano, UsoDoPeriodo, UsoDoPlano }
 
 export type VisaoDoPlano = 'vazio' | 'conectado' | 'limite' | 'erro'
 

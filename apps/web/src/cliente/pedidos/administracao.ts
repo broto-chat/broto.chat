@@ -24,7 +24,6 @@ import type {
   Setor,
   UsoDeConexao,
 } from '@broto/tipos'
-import type { UsoDoPlano } from '../../funcoes/ajustes/ia/planoDeUso'
 import {
   type Caixa,
   type DadosHabilidade,
@@ -41,6 +40,7 @@ import {
   type UsoTela,
   w,
 } from '../api'
+import type { UsoDoPlano } from '../usoDoPlano'
 
 export const apiAdministracao = {
   provedores: (ws: string) => pede<Provedores>('GET', w(ws, '/providers')),

@@ -17,11 +17,12 @@ export function claudeCode(bin: string, o: { pasta?: string } = {}): Provedor {
   return {
     async responde(p: Pedido): Promise<Resposta> {
       const ultimo = [...p.turnos].reverse().find((t) => t.papel === 'usuario')
-      const prompt = `${p.sistema}\n\n${ultimo && ultimo.papel === 'usuario' ? ultimo.texto : ''}`
       const args = [
         bin,
         '-p',
-        prompt,
+        ultimo && ultimo.papel === 'usuario' ? ultimo.texto : '',
+        '--append-system-prompt',
+        p.sistema,
         '--output-format',
         'json',
         '--permission-mode',

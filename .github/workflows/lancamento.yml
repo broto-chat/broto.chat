@@ -32,6 +32,9 @@ jobs:
         run: |
           test "v$(jq -r .version apps/desktop/package.json)" = "${GITHUB_REF_NAME}"
           test "$(jq -r .version package.json)" = "$(jq -r .version apps/desktop/package.json)"
+      - if: startsWith(github.ref, 'refs/tags/v')
+        name: the version has notes
+        run: bun scripts/notas-lancamento.ts "${GITHUB_REF_NAME}" > /dev/null
       - working-directory: apps/desktop
         run: |
           ARCH=x64 bun run scripts/empacota.ts --servidor
@@ -307,6 +310,8 @@ jobs:
         run: |
           if [ "$ASSINADO" = "true" ]; then ARG=--assinado; else ARG=; fi
           bun run apps/desktop/scripts/notasDeInstalacao.ts "${GITHUB_REF_NAME}" $ARG > notas.md
+          printf '\n' >> notas.md
+          bun scripts/notas-lancamento.ts "${GITHUB_REF_NAME}" >> notas.md
       # signs SHA256SUMS (ADR 0072); without the secret, continues unsigned
       - name: sign SHA256SUMS
         env:
@@ -335,7 +340,7 @@ jobs:
           case "$LIBERACAO" in ''|*[!0-9]*|0?*) echo "LIBERACAO_INICIAL invalid: $LIBERACAO"; exit 1 ;; esac
           [ "$LIBERACAO" -le 100 ] || { echo "LIBERACAO_INICIAL acima de 100: $LIBERACAO"; exit 1; }
           printf '{"percentual": %d}\n' "$LIBERACAO" > liberacao.json
-          gh release create "${GITHUB_REF_NAME}" arquivos/* liberacao.json --draft --repo "${GITHUB_REPOSITORY}" --title "broto.chat ${GITHUB_REF_NAME}" --notes-file notas.md --generate-notes
+          gh release create "${GITHUB_REF_NAME}" arquivos/* liberacao.json --draft --repo "${GITHUB_REPOSITORY}" --title "broto.chat ${GITHUB_REF_NAME}" --notes-file notas.md
 
   # The Mac zips come in later, if the Mac job succeeded, and SHA256SUMS is rebuilt.
   publica-mac:

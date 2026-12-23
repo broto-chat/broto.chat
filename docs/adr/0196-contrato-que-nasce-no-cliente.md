@@ -1,6 +1,6 @@
 # 0196. A contract born in a client project already comes with the rules of any codebase
 
-- Status: accepted
+- Status: accepted (point 3 amended by 0208: gates come from the project's own passing scripts)
 - Date: 2026-12-21
 - Related: 0087 (project contract), 0091 (a fix becomes a rule), 0159 (shape of the code)
 

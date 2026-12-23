@@ -1,4 +1,5 @@
 import {
+  type Achado,
   aspas,
   CATRACA_PADRAO,
   type Catraca,
@@ -12,10 +13,12 @@ import {
   type RegraContrato,
   validaContrato,
 } from '@broto/tipos/contrato'
+import { regrasIniciais } from '@broto/tipos/contratoInicial'
+import { PACK_IDS, type PackId, packsFor, type RulePack, type Stack, usesReact } from '@broto/tipos/rulePacks'
 import { quemDe, recordProposed } from '../contractNudge'
-import { achadosDasRegras, regrasQueNascem, repositorioDoRemoto } from '../contratoProjeto'
+import { achadosDasRegras, linguagensDaRaiz, regrasProvadas, repositorioDoRemoto } from '../contratoProjeto'
 import { leArquivoInteiro } from '../leArquivoInteiro'
-import { type GateProposal, gatesText, proposeGates } from '../projectGates'
+import { type GateProposal, gatesText, proposeGates, readProjectFiles } from '../projectGates'
 import { type Contexto, type Ferramenta, obj, rodaNoAgente, str, texto } from './comum'
 
 const listaDeTextos = (v: unknown) => (Array.isArray(v) ? v.map(String) : [])
@@ -94,11 +97,45 @@ function adotaNaCatraca(catraca: Catraca, contagem: Catraca) {
   return catraca
 }
 
-async function nasce(ctx: Contexto, raiz: string) {
+async function pilha(ctx: Contexto, raiz: string): Promise<Stack> {
   const rodar = rodarNo(ctx)
-  const regras = await regrasQueNascem(rodar, raiz)
-  const portoes = await proposeGates(rodar, raiz)
-  return { ...regras, portoes }
+  const pkg = (await readProjectFiles(rodar, raiz)).get('package.json')
+  return { linguagens: await linguagensDaRaiz(rodar, raiz), react: pkg !== undefined && usesReact(pkg) }
+}
+
+function escolhePacotes(cabem: RulePack[], pedidos: PackId[] | null, jaTem: string[]) {
+  const livres = cabem.filter((p) => !jaTem.includes(p.rule.id))
+  const liga = (p: RulePack) => (pedidos ? pedidos.includes(p.id) : p.byDefault)
+  return { ligados: livres.filter(liga), oferecidos: livres.filter((p) => !liga(p)) }
+}
+
+const pacotesPedidos = (v: unknown): PackId[] | null =>
+  Array.isArray(v) ? PACK_IDS.filter((id) => v.map(String).includes(id)) : null
+
+async function nasce(ctx: Contexto, raiz: string, pedidos: PackId[] | null = null) {
+  const rodar = rodarNo(ctx)
+  const stack = await pilha(ctx, raiz)
+  const { ligados, oferecidos } = escolhePacotes(packsFor(stack), pedidos, [])
+  const provadas = await regrasProvadas(rodar, [
+    ...regrasIniciais(stack.linguagens),
+    ...ligados.map((p) => p.rule),
+  ])
+  return { ...provadas, oferecidos, portoes: await proposeGates(rodar, raiz) }
+}
+
+const contaSo = (regras: RegraContrato[], achados: Achado[]) =>
+  contaAchados(
+    regras,
+    achados.filter((x) => regras.some((r) => r.id === x.regra)),
+  )
+
+function textoDosOferecidos(oferecidos: RulePack[], contagem: Catraca) {
+  if (!oferecidos.length) return ''
+  const casos = (p: RulePack) => Object.values(contagem[p.rule.id] ?? {}).reduce((x, n) => x + n, 0)
+  return (
+    ` Optional rule pack(s) that fit this stack, not added: ${oferecidos.map((p) => `${p.id} (rule ${p.rule.id}, ${casos(p)} case(s) today that the ratchet would adopt)`).join('; ')}. ` +
+    `List them in the PR description so the person can choose; to add one, run propose_contract with packs ${JSON.stringify(oferecidos.map((p) => p.id))} on the same branch.`
+  )
 }
 
 const textoDosPortoes = (p: GateProposal) => ` ${gatesText(p)}`
@@ -176,11 +213,15 @@ const adicionarRegra: Ferramenta = {
     if (!v.ok) throw new Error(v.erros.join('; '))
     const contrato = v.contrato
     const iniciais = (nascem?.regras ?? []).filter((r) => r.id !== regra.id)
-    const achados = await achadosDasRegras(rodarNo(ctx), raiz, [regra, ...iniciais])
-    const contagem = contaAchados([regra, ...iniciais], achados)
+    const oferecidas = (nascem?.oferecidos ?? []).map((p) => p.rule)
+    const achados = await achadosDasRegras(rodarNo(ctx), raiz, [regra, ...iniciais, ...oferecidas])
+    const contagem = contaAchados([regra, ...iniciais, ...oferecidas], achados)
     const porArquivo = contagem[regra.id] ?? {}
     const caminhoCatraca = contrato.catraca ?? CATRACA_PADRAO
-    const catraca = adotaNaCatraca(await leCatraca(ctx, naRaiz, caminhoCatraca), contagem)
+    const catraca = adotaNaCatraca(
+      await leCatraca(ctx, naRaiz, caminhoCatraca),
+      contaSo([regra, ...iniciais], achados),
+    )
     await grava(ctx, naRaiz, [
       ['broto.json', contrato],
       [caminhoCatraca, catraca],
@@ -195,7 +236,7 @@ const adicionarRegra: Ferramenta = {
           ? `There were already ${total} file(s) above ${regra.limite} lines, with ${linhas} lines in the ratchet: they cannot grow, and whoever shrinks them lowers the ratchet.`
           : `There were already ${total} case(s) in ${Object.keys(porArquivo).length} file(s); they went into the ratchet and can only go down. Fix the ones you can and lower the ratchet.`) +
       textoDasIniciais(iniciais, contagem, nascem?.semProva ?? []) +
-      (nascem ? textoDosPortoes(nascem.portoes) : '') +
+      (nascem ? textoDosPortoes(nascem.portoes) + textoDosOferecidos(nascem.oferecidos, contagem) : '') +
       ' Run verificar_projeto and send broto.json and the ratchet in the PR.'
     )
   },
@@ -206,34 +247,96 @@ const proporContrato: Ferramenta = {
   grupo: 'comandos',
   nivel: 'escrever',
   descricao:
-    "Without broto.json, creates the project contract: the rules for any codebase (old cases adopted by the ratchet) and, as gates, the project's own check scripts that pass today. " +
-    'With broto.json, adds the check scripts that pass today and are not gates yet. Send the result in a PR of its own.',
-  parametros: obj({ pasta: str('the repository folder inside yours; default: your folder') }, []),
+    "Without broto.json, creates the project contract: the rules for any codebase and the default rule packs (old cases adopted by the ratchet) and, as gates, the project's own check scripts that pass today. " +
+    'With broto.json, adds the check scripts that pass today and are not gates yet, and the packs asked for. Send the result in a PR of its own.',
+  parametros: obj(
+    {
+      pasta: str('the repository folder inside yours; default: your folder'),
+      packs: {
+        type: 'array',
+        items: { type: 'string', enum: [...PACK_IDS] },
+        description: 'rule packs to add; default: the ones on by default, only on a new contract',
+      },
+    },
+    [],
+  ),
   risco: () => 'alto',
   titulo: (a) => `Propose the project contract${texto(a.pasta) ? ` of ${texto(a.pasta).slice(0, 60)}` : ''}`,
   deFora: () => 'command output',
   async executa(ctx, a) {
     const { raiz, naRaiz, atual } = await leContrato(ctx, texto(a.pasta) || '.')
+    const pedidos = pacotesPedidos(a.packs)
+    const rodar = rodarNo(ctx)
     if (atual) {
-      const p = await proposeGates(rodarNo(ctx), raiz, atual.portoes)
-      if (p.passing.length)
-        await grava(ctx, naRaiz, [['broto.json', { ...atual, portoes: [...atual.portoes, ...p.passing] }]])
-      return `${gatesText(p)}${p.passing.length ? ' broto.json got the new gates: run verificar_projeto and send it in a PR of its own.' : ''}`
+      const p = await proposeGates(rodar, raiz, atual.portoes)
+      const { ligados, oferecidos } = escolhePacotes(
+        packsFor(await pilha(ctx, raiz)),
+        pedidos ?? [],
+        atual.regras.map((r) => r.id),
+      )
+      const novas = await regrasProvadas(
+        rodar,
+        ligados.map((x) => x.rule),
+      )
+      const achados = await achadosDasRegras(rodar, raiz, [...novas.regras, ...oferecidos.map((x) => x.rule)])
+      const contagem = contaAchados([...novas.regras, ...oferecidos.map((x) => x.rule)], achados)
+      const caminhoCatraca = atual.catraca ?? CATRACA_PADRAO
+      if (p.passing.length || novas.regras.length)
+        await grava(ctx, naRaiz, [
+          [
+            'broto.json',
+            {
+              ...atual,
+              portoes: [...atual.portoes, ...p.passing],
+              regras: [...atual.regras, ...novas.regras],
+            },
+          ],
+          ...(novas.regras.length
+            ? [
+                [
+                  caminhoCatraca,
+                  adotaNaCatraca(
+                    await leCatraca(ctx, naRaiz, caminhoCatraca),
+                    contaSo(novas.regras, achados),
+                  ),
+                ] as [string, unknown],
+              ]
+            : []),
+        ])
+      return (
+        gatesText(p) +
+        (novas.regras.length
+          ? ` Rules added from the packs: ${novas.regras.map((r) => r.id).join(', ')}.`
+          : '') +
+        (novas.semProva.length
+          ? ` Left out for not proving the examples in this git: ${novas.semProva.join(', ')}.`
+          : '') +
+        textoDosOferecidos(oferecidos, contagem) +
+        (p.passing.length || novas.regras.length
+          ? ' broto.json changed: run verificar_projeto and send it in a PR of its own.'
+          : '')
+      )
     }
-    const n = await nasce(ctx, raiz)
+    const n = await nasce(ctx, raiz, pedidos)
     if (!n.regras.length && !n.portoes.passing.length)
       return `Nothing to propose: no rule fits the languages here and ${gatesText(n.portoes)}`
     const contrato: ContratoProjeto = { versao: 1, portoes: n.portoes.passing, regras: n.regras }
-    const contagem = contaAchados(n.regras, await achadosDasRegras(rodarNo(ctx), raiz, n.regras))
+    const todas = [...n.regras, ...n.oferecidos.map((x) => x.rule)]
+    const achados = await achadosDasRegras(rodar, raiz, todas)
+    const contagem = contaAchados(todas, achados)
     await grava(ctx, naRaiz, [
       ['broto.json', contrato],
-      [CATRACA_PADRAO, adotaNaCatraca(await leCatraca(ctx, naRaiz, CATRACA_PADRAO), contagem)],
+      [
+        CATRACA_PADRAO,
+        adotaNaCatraca(await leCatraca(ctx, naRaiz, CATRACA_PADRAO), contaSo(n.regras, achados)),
+      ],
     ])
     const remoto = await rodaNoAgente(ctx, `${naRaiz}git remote get-url origin`)
     const repositorio = remoto.codigo === 0 ? repositorioDoRemoto(remoto.saida) : null
     if (repositorio) recordProposed(ctx.db, quemDe(ctx), repositorio)
     return (
       `The project got a broto.json.${textoDasIniciais(n.regras, contagem, n.semProva)}${textoDosPortoes(n.portoes)}` +
+      textoDosOferecidos(n.oferecidos, contagem) +
       ' Run verificar_projeto, then open a PR with only broto.json and the ratchet, apart from any task, and say in it what came and why.'
     )
   },

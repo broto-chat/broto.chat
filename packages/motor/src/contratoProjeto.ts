@@ -20,7 +20,7 @@ import {
   scriptDoAmbiente,
   validaContrato,
 } from '@broto/tipos/contrato'
-import { COMANDO_DAS_EXTENSOES, linguagensDoProjeto, regrasIniciais } from '@broto/tipos/contratoInicial'
+import { COMANDO_DAS_EXTENSOES, linguagensDoProjeto } from '@broto/tipos/contratoInicial'
 import { leArquivoInteiro } from './leArquivoInteiro'
 import { patchId } from './patchId'
 
@@ -70,12 +70,15 @@ export function separaPorMarca(saida: string, marca: string): Map<string, string
   return new Map([...partes].map(([id, linhas]) => [id, linhas.join('\n')]))
 }
 
-export async function regrasQueNascem(
-  rodar: Rodar,
-  raiz: string,
-): Promise<{ regras: RegraContrato[]; semProva: string[] }> {
+export async function linguagensDaRaiz(rodar: Rodar, raiz: string) {
   const ext = await rodar(`cd ${aspas(raiz)} && ${COMANDO_DAS_EXTENSOES}`, 60)
-  const candidatas = regrasIniciais(linguagensDoProjeto(ext.saida))
+  return linguagensDoProjeto(ext.saida)
+}
+
+export async function regrasProvadas(
+  rodar: Rodar,
+  candidatas: RegraContrato[],
+): Promise<{ regras: RegraContrato[]; semProva: string[] }> {
   if (!candidatas.length) return { regras: [], semProva: [] }
   const provas = await rodar(
     candidatas.map((r) => `echo ${aspas(MARCA_DA_PROVA + r.id)}; ${comandoDaProva(r)}`).join('; '),

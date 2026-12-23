@@ -139,6 +139,21 @@ volta_anterior() {
   falha "the new version did not start; the previous one is back and running. The new one was left in $PASTA.quebrada for analysis."
 }
 
+# True (0) when version $1 is older than $2. Semver: 0.3.0-beta.1 is older than 0.3.0.
+versao_menor() {
+  [ "$1" != "$2" ] || return 1
+  A="${1%%-*}"
+  B="${2%%-*}"
+  if [ "$A" = "$B" ]; then
+    # same core: the pre-release is older than the release
+    [ "$1" != "$A" ] && [ "$2" = "$B" ] && return 0
+    [ "$1" = "$A" ] && return 1
+    [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | head -1)" = "$1" ]
+    return
+  fi
+  [ "$(printf '%s\n%s\n' "$A" "$B" | sort -V | head -1)" = "$A" ]
+}
+
 # The channel is what the person asked for now; else the stored one; else stable.
 CANAL_PEDIDO="$CANAL"
 [ -n "$CANAL" ] || CANAL="$($SUDO sed -n 's/^CANAL=//p' "$AMBIENTE" 2>/dev/null | tail -1 || true)"
@@ -150,6 +165,15 @@ if [ -z "$VERSAO" ] && [ "$CANAL" = beta ]; then
     grep -o '"tag_name": *"v[0-9][0-9.]*\(-[0-9A-Za-z.]*\)\{0,1\}"' | head -1 | sed 's/.*"v\([^"]*\)"$/\1/' || true)"
   [ -n "$VERSAO" ] || falha "could not find a version on the beta channel. Try again or use --versao."
   diz "beta channel: version $VERSAO"
+fi
+
+# --atualizar never installs an older version than the running one (e.g. leaving beta without --versao).
+if [ "$SO_ATUALIZA" = 1 ] && [ -n "$VERSAO" ]; then
+  PORTA_ATUAL="$($SUDO sed -n 's/^PORT=//p' "$AMBIENTE" 2>/dev/null | tail -1 || true)"
+  INSTALADA="$(curl -fsS --max-time 5 "http://127.0.0.1:${PORTA_ATUAL:-$PORTA}/api/health" 2>/dev/null | sed -n 's/.*"versao":"\([0-9A-Za-z.-]*\)".*/\1/p' || true)"
+  if [ -n "$INSTALADA" ] && versao_menor "$VERSAO" "$INSTALADA"; then
+    falha "version $VERSAO is older than the installed $INSTALADA. Nothing was changed. To go back on purpose, restore a database copy and reinstall."
+  fi
 fi
 
 if [ -n "$VERSAO" ]; then

@@ -40,5 +40,10 @@
   "overrides": {
     "plist": "5.2.2",
     "domutils": "4.1.2"
+  },
+  "patchedDependencies": {
+    "@electron/packager@20.3.1": "patches/@electron%2Fpackager@20.3.1.patch",
+    "@electron/universal@3.0.6": "patches/@electron%2Funiversal@3.0.6.patch",
+    "@electron/osx-sign@2.7.2": "patches/@electron%2Fosx-sign@2.7.2.patch"
   }
 }

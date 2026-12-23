@@ -1,0 +1,26 @@
+diff --git a/dist/icon-composer.js b/dist/icon-composer.js
+index b0f39f6f308230170671d73e7f3251d175c473b5..502b12d867e36c92ad2ea797bc5e9a94575e5712 100644
+--- a/dist/icon-composer.js
++++ b/dist/icon-composer.js
+@@ -2,7 +2,7 @@ import { spawn } from '@malept/cross-spawn-promise';
+ import fs from 'node:fs/promises';
+ import os from 'node:os';
+ import path from 'node:path';
+-import plist from 'plist';
++import * as plist from 'plist';
+ import semver from 'semver';
+ // `actool` is not guaranteed to produce a byte-identical `Assets.car` across
+ // invocations, so when building a universal app we must compile each `.icon`
+diff --git a/dist/mac.js b/dist/mac.js
+index b7d149e0978fbba22cec7d80b93a58540247c01d..e0520083d3962ea3d34fd72f896c2e9677f283cd 100644
+--- a/dist/mac.js
++++ b/dist/mac.js
+@@ -4,7 +4,7 @@ import fs from 'graceful-fs';
+ import { promisifiedGracefulFs } from './util.js';
+ import crypto from 'node:crypto';
+ import path from 'node:path';
+-import plist from 'plist';
++import * as plist from 'plist';
+ import { notarize } from '@electron/notarize';
+ import { sign } from '@electron/osx-sign';
+ import { spawn } from '@malept/cross-spawn-promise';

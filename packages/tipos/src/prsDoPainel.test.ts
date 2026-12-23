@@ -72,7 +72,7 @@ describe('PRs on the panel', () => {
   test('approved and rejected, with the reason', () => {
     expect(monta({ pedidos: [pedido()], vereditos: [veredito()] })[0]).toMatchObject({
       estado: 'aprovado',
-      veredito: 'aprova',
+      veredito: 'approve',
       motivo: 'faz o que diz',
     })
     expect(monta({ vereditos: [veredito({ aprovado: false, motivo: 'falta teste' })] })[0]).toMatchObject({

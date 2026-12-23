@@ -34,7 +34,7 @@ import {
 } from '../juizDeAcordar'
 import { DOBRA_A_PARTIR, depoisDo, JANELA, pedidoResumo, resumoExtrativo, SISTEMA_RESUMO } from '../memoria'
 import { ehStatusSemNovidade } from '../status'
-import { agora, resumoDe, rotuloMotor, SILENCIO, textoDoPedido } from './comum'
+import { agora, resumoDe, rotuloMotor, SILENCIO, semSilencio, temSilencio, textoDoPedido } from './comum'
 import { MotorControle } from './controle'
 
 export abstract class MotorDesfecho extends MotorControle {
@@ -354,14 +354,14 @@ export abstract class MotorDesfecho extends MotorControle {
   protected conclui(e: Execucao, agente: Agente, texto: string, passos: Passo[], partes: Parte[]) {
     const comPassos: Parte[] = passos.length ? [{ tipo: 'steps', itens: passos }, ...partes] : partes
     const semPessoa = this.semPessoa(e)
-    const limpo = texto.replaceAll(SILENCIO, '').trim()
+    const limpo = semSilencio(texto).trim()
     const reagiu =
-      e.conversaId && !limpo && !partes.length && texto.includes(SILENCIO)
+      e.conversaId && !limpo && !partes.length && temSilencio(texto)
         ? this.db.agenteReagiuDesde(agente.id, e.conversaId as Id, e.criadoEm)
         : false
     const calado =
       reagiu ||
-      ((Boolean(e.rotinaId) || semPessoa) && texto.includes(SILENCIO) && !partes.length) ||
+      ((Boolean(e.rotinaId) || semPessoa) && temSilencio(texto) && !partes.length) ||
       (semPessoa && !partes.length && this.repete(e, agente, limpo)) ||
       ((Boolean(e.rotinaId) || semPessoa) && !partes.length && this.statusDeNovo(e, agente, limpo))
     const vazia = !limpo && !partes.length

@@ -18,7 +18,10 @@ export function quandoNoIdioma(ms: number, fuso: string, idioma?: Idioma) {
   return t('quando.data', { data: base.split(' às ')[0] ?? '', hora })
 }
 
-export const SILENCIO = '[[silencio]]'
+export const SILENCIO = '[[silence]]'
+export const SILENCIO_ANTIGO = '[[silencio]]'
+export const temSilencio = (t: string) => t.includes(SILENCIO) || t.includes(SILENCIO_ANTIGO)
+export const semSilencio = (t: string) => t.replaceAll(SILENCIO, '').replaceAll(SILENCIO_ANTIGO, '')
 
 function valorDoResumo(v: unknown, idioma: Idioma | undefined, nivel = 0): string {
   if (v === null || v === undefined || v === '') return '—'

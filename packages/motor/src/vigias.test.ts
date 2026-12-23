@@ -85,11 +85,11 @@ const chama = (nome: string, ctx: unknown, a: Record<string, unknown>) =>
 describe('page condition', () => {
   const leitura = { texto: 'Status: Deploy  FINISHED', hash: 'b' }
   test('appear and disappear ignore case and spaces; change compares the fingerprint', () => {
-    const a: AlvoPagina = { url: 'x', condicao: 'aparecer', texto: 'deploy finished', aCada: 5 }
+    const a: AlvoPagina = { url: 'x', condicao: 'appear', texto: 'deploy finished', aCada: 5 }
     expect(condicaoAtendida(a, leitura)).toBe(true)
-    expect(condicaoAtendida({ ...a, condicao: 'sumir' }, leitura)).toBe(false)
-    expect(condicaoAtendida({ url: 'x', condicao: 'mudar', aCada: 5, hash: 'a' }, leitura)).toBe(true)
-    expect(condicaoAtendida({ url: 'x', condicao: 'mudar', aCada: 5, hash: 'b' }, leitura)).toBe(false)
+    expect(condicaoAtendida({ ...a, condicao: 'disappear' }, leitura)).toBe(false)
+    expect(condicaoAtendida({ url: 'x', condicao: 'change', aCada: 5, hash: 'a' }, leitura)).toBe(true)
+    expect(condicaoAtendida({ url: 'x', condicao: 'change', aCada: 5, hash: 'b' }, leitura)).toBe(false)
   })
   test('the excerpt surrounds the searched text', () => {
     const t = `${'a '.repeat(2000)}ALVO aqui ${'b '.repeat(2000)}`
@@ -105,7 +105,7 @@ describe('voltar_quando: página', () => {
     const r = await chama('voltar_quando', c.ctx, {
       tipo: 'pagina',
       url: url(),
-      condicao: 'aparecer',
+      condicao: 'appear',
       texto: 'Deploy finished',
       motivo: 'avisar a Ana que está no ar',
     })
@@ -135,7 +135,7 @@ describe('voltar_quando: página', () => {
       await chama('voltar_quando', c.ctx, {
         tipo: 'pagina',
         url: url(),
-        condicao: 'aparecer',
+        condicao: 'appear',
         texto: 'progress',
         motivo: 'x',
       }),
@@ -150,7 +150,7 @@ describe('voltar_quando: página', () => {
     await chama('voltar_quando', c.ctx, {
       tipo: 'pagina',
       url: url(),
-      condicao: 'mudar',
+      condicao: 'change',
       motivo: 'ver o novo status',
     })
     const [v] = c.db.vigiasDoAgente(c.agente.id, true)
@@ -168,7 +168,7 @@ describe('voltar_quando: página', () => {
     expect(c.recebidos[0]?.texto).toContain('changed')
 
     const c2 = cena()
-    await chama('voltar_quando', c2.ctx, { tipo: 'pagina', url: url(), condicao: 'mudar', motivo: 'x' })
+    await chama('voltar_quando', c2.ctx, { tipo: 'pagina', url: url(), condicao: 'change', motivo: 'x' })
     const [v2] = c2.db.vigiasDoAgente(c2.agente.id, true)
     status = 503
     for (let i = 0; i < 6; i++) {

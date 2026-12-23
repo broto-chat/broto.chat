@@ -170,6 +170,16 @@ export function valorEmIngles(campo: CampoDeValor, valor: unknown): unknown {
   return antigos.get(campo)?.get(valor) ?? valor
 }
 
+export const VOCABULARIO_DOS_AGENTES = {
+  verdict: { aprova: 'approve', reprova: 'reject' },
+  watchCondition: { aparecer: 'appear', sumir: 'disappear', mudar: 'change' },
+  watchType: { pagina: 'page' },
+  silence: { '[[silencio]]': '[[silence]]' },
+} as const satisfies Record<string, Record<string, string>>
+
+export const vocabularioEmIngles = (campo: keyof typeof VOCABULARIO_DOS_AGENTES, valor: string): string =>
+  (VOCABULARIO_DOS_AGENTES[campo] as Record<string, string>)[valor] ?? valor
+
 export const cargoEmIngles = (id: string) => textoEmIngles('members.role', id)
 
 export const textoEmIngles = (campo: CampoDeValor, valor: string) => valorEmIngles(campo, valor) as string

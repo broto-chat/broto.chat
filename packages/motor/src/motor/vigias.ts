@@ -109,9 +109,9 @@ export abstract class MotorVigias extends MotorPreparo {
       return
     }
     const oQue =
-      alvo.condicao === 'mudar'
+      alvo.condicao === 'change'
         ? `The page ${alvo.url} changed.`
-        : alvo.condicao === 'aparecer'
+        : alvo.condicao === 'appear'
           ? `"${alvo.texto}" appeared on the page ${alvo.url}.`
           : `"${alvo.texto}" disappeared from the page ${alvo.url}.`
     this.disparaVigia(

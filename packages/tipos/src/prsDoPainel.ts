@@ -12,7 +12,7 @@ export interface PrNoPainel {
   patchId: string
   autores: { agenteId: Id; nome: string; papeis: PapelAutoria[] }[]
   verificador: { id: Id; nome: string } | null
-  veredito: 'aprova' | 'reprova' | null
+  veredito: 'approve' | 'reject' | null
   motivo: string
   estado: EstadoPrNoPainel
   em: number
@@ -82,7 +82,7 @@ export function montaPrsDoPainel(d: DadosPrsDoPainel): PrNoPainel[] {
       patchId,
       autores,
       verificador: verificadorId ? { id: verificadorId, nome: v?.verificador ?? nome(verificadorId) } : null,
-      veredito: v ? (v.aprovado ? 'aprova' : 'reprova') : null,
+      veredito: v ? (v.aprovado ? 'approve' : 'reject') : null,
       motivo: v?.motivo ?? '',
       estado,
       em: Math.max(ultimoV?.em ?? 0, ultimoP?.atualizadoEm ?? 0),

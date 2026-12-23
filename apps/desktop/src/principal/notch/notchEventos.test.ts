@@ -483,7 +483,7 @@ describe('SSE subscription in the main process (#630)', () => {
         autorTipo: 'agent',
         autorId: 'ag1',
         texto: '',
-        partes: [{ tipo: 'erro', texto: 'Account usage limit reached' }],
+        partes: [{ tipo: 'error', texto: 'Account usage limit reached' }],
       },
     })
     await m.rel.avanca(JUNCAO_MS)

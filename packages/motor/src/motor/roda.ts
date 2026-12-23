@@ -102,7 +102,7 @@ export abstract class MotorRoda extends MotorRotinas {
     if (barrado) {
       const x = db.atualizaExecucao(e.id, { estado: 'failed', erro: barrado })
       if (x) this.avisa(ws.id, { tipo: 'execucao', execucao: x })
-      if (e.conversaId) this.posta(e, agente, '', [{ tipo: 'erro', texto: barrado }])
+      if (e.conversaId) this.posta(e, agente, '', [{ tipo: 'error', texto: barrado }])
       return
     }
     if (e.passos.length === 0 && this.adiaSePreciso(e, agente, ws)) return
@@ -664,7 +664,7 @@ export abstract class MotorRoda extends MotorRotinas {
               irreversivel: ehIrreversivel(acaoDe(f, c.argumentos)),
             })
             if (f.impressao) this.impressaoDoPedido.set(ap.id, f.impressao)
-            novas.push({ tipo: 'aprovacao', aprovacaoId: ap.id })
+            novas.push({ tipo: 'approval', aprovacaoId: ap.id })
             this.avisa(ws.id, { tipo: 'aprovacao', aprovacao: ap })
             passos = [...passos, { texto: f.titulo(c.argumentos), estado: 'esperando', em: agora() }]
           }
@@ -766,12 +766,12 @@ export abstract class MotorRoda extends MotorRotinas {
       const parteErro: Parte =
         erro instanceof ErroDeConta
           ? {
-              tipo: 'erro',
+              tipo: 'error',
               texto: mensagemDoErro(erro.codigo, erro.provedor, erro.voltaEm, ws.ajustes.fuso, idioma),
               codigo: erro.codigo,
               ...(erro.voltaEm ? { voltaEm: erro.voltaEm } : {}),
             }
-          : { tipo: 'erro', texto: msg }
+          : { tipo: 'error', texto: msg }
       this.posta(e, agente, '', [...partes, parteErro])
       this.estado(ws.id, agente.id, 'failed', msg.slice(0, 120))
       if (e.rotinaId) {

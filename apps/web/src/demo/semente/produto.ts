@@ -71,7 +71,7 @@ export function semeiaProduto({
     {
       partes: [
         {
-          tipo: 'mudanca',
+          tipo: 'change',
           titulo: 'Composer respects the safe area',
           antes: 'padding-bottom: 12px',
           depois: 'padding-bottom: max(12px, env(safe-area-inset-bottom))',
@@ -126,7 +126,7 @@ export function semeiaProduto({
     produto.id,
   )
   m(produto.id, teo, 'I asked Bia for the mobile test before releasing 0.9.3.', 6 * HORA, {
-    partes: [{ tipo: 'delegacao', delegacaoId: d1.id }],
+    partes: [{ tipo: 'delegation', delegacaoId: d1.id }],
   })
   m(
     produto.id,
@@ -149,7 +149,7 @@ export function semeiaProduto({
     "I asked Rui for the week's spend; I'll bring the summary as soon as he replies.",
     25 * MIN,
     {
-      partes: [{ tipo: 'delegacao', delegacaoId: d2.id }],
+      partes: [{ tipo: 'delegation', delegacaoId: d2.id }],
     },
   )
   pede(
@@ -218,7 +218,7 @@ export function semeiaProduto({
         partes: [
           passos(3 * HORA, 'Checked how Max is doing (ver_agente)', "Changed Max's autonomy"),
           {
-            tipo: 'mudanca',
+            tipo: 'change',
             titulo: "Max's autonomy",
             antes: 'inherits from the workspace (Balanced)',
             depois: 'Automatic',
@@ -271,7 +271,7 @@ export function semeiaProduto({
       {
         partes: [
           passos(50 * MIN, "Checked Rui's spend for the month", 'Read his routines and model'),
-          { tipo: 'proposta', propostaId: pr.id },
+          { tipo: 'proposal', propostaId: pr.id },
         ],
       },
     )
@@ -299,7 +299,7 @@ export function semeiaProduto({
         'I wrote weekly-plan.md',
       ),
       {
-        tipo: 'entrega',
+        tipo: 'delivery',
         entregaId: plano.id,
         titulo: plano.titulo,
         formato: 'md',
@@ -318,7 +318,7 @@ export function semeiaProduto({
     m(dLia.id, seiva, 'Noted. I will remember this in the next conversations.', 2 * DIA, {
       partes: [
         passos(2 * DIA, 'Save to memory'),
-        { tipo: 'memoria', memoriaId: memoBeta.id, texto: memoBeta.texto },
+        { tipo: 'memory', memoriaId: memoBeta.id, texto: memoBeta.texto },
       ],
     })
   dLia.lidaEm = t0 - 3 * HORA - MIN
@@ -347,7 +347,7 @@ export function semeiaProduto({
   m(dRui.id, rui, 'I adjusted my costs routine to Friday at 5 pm, as you asked.', 2 * DIA, {
     partes: [
       {
-        tipo: 'mudanca',
+        tipo: 'change',
         titulo: 'Routine "Weekly costs"',
         antes: 'every Monday at 09:00',
         depois: 'every Friday at 17:00',
@@ -356,7 +356,7 @@ export function semeiaProduto({
     ],
   })
   m(dRui.id, rui, '', 4 * DIA, {
-    partes: [{ tipo: 'erro', texto: 'Ollama did not respond in 60 s. Is it running on localhost:11434?' }],
+    partes: [{ tipo: 'error', texto: 'Ollama did not respond in 60 s. Is it running on localhost:11434?' }],
   })
   dRui.lidaEm = t0
 

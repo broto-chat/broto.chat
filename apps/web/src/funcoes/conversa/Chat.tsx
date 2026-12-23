@@ -119,7 +119,7 @@ export function CartaoPassos({ itens, aberto: inicial }: { itens: Passo[]; abert
   )
 }
 
-export function CartaoArquivo({ parte }: { parte: Extract<Parte, { tipo: 'entrega' }> }) {
+export function CartaoArquivo({ parte }: { parte: Extract<Parte, { tipo: 'delivery' }> }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const url = api.urlEntrega(ws, parte.entregaId)
@@ -270,22 +270,22 @@ export function Bolha({
   const mostraAutor = canal && !minha && !agrupada
   const corNome = agente && agente.cor in corBroto ? `var(--nome-${agente.cor})` : undefined
 
-  const passos = m.partes.filter((p) => p.tipo === 'passos')
+  const passos = m.partes.filter((p) => p.tipo === 'steps')
   const dentro: ReactNode[] = []
   const fora: ReactNode[] = []
   m.partes.forEach((p, i) => {
-    if (p.tipo === 'entrega') dentro.push(<CartaoArquivo key={i} parte={p} />)
-    else if (p.tipo === 'memoria') dentro.push(<CartaoMemoria key={i} parte={p} />)
-    else if (p.tipo === 'pagina') dentro.push(<CartaoPagina key={i} parte={p} />)
-    else if (p.tipo === 'delegacao') dentro.push(<CartaoDelegacao key={i} delegacaoId={p.delegacaoId} />)
-    else if (p.tipo === 'fala') dentro.push(<CartaoFala key={i} parte={p} />)
-    else if (p.tipo === 'mudanca') dentro.push(<CartaoMudanca key={i} parte={p} />)
-    else if (p.tipo === 'proposta') dentro.push(<CartaoProposta key={i} id={p.propostaId} />)
-    else if (p.tipo === 'erro') dentro.push(<ErroConta key={i} texto={p.texto} codigo={p.codigo} compacto />)
-    else if (p.tipo === 'escolhas') fora.push(<CartaoEscolhas key={i} mensagemId={m.id} parte={p} />)
-    else if (p.tipo === 'enquete') fora.push(<CartaoEnquete key={i} mensagemId={m.id} parte={p} />)
-    else if (p.tipo === 'anexo') dentro.push(<AnexoNaMensagem key={i} anexo={p} />)
-    else if (p.tipo === 'aprovacao') {
+    if (p.tipo === 'delivery') dentro.push(<CartaoArquivo key={i} parte={p} />)
+    else if (p.tipo === 'memory') dentro.push(<CartaoMemoria key={i} parte={p} />)
+    else if (p.tipo === 'page') dentro.push(<CartaoPagina key={i} parte={p} />)
+    else if (p.tipo === 'delegation') dentro.push(<CartaoDelegacao key={i} delegacaoId={p.delegacaoId} />)
+    else if (p.tipo === 'speech') dentro.push(<CartaoFala key={i} parte={p} />)
+    else if (p.tipo === 'change') dentro.push(<CartaoMudanca key={i} parte={p} />)
+    else if (p.tipo === 'proposal') dentro.push(<CartaoProposta key={i} id={p.propostaId} />)
+    else if (p.tipo === 'error') dentro.push(<ErroConta key={i} texto={p.texto} codigo={p.codigo} compacto />)
+    else if (p.tipo === 'choices') fora.push(<CartaoEscolhas key={i} mensagemId={m.id} parte={p} />)
+    else if (p.tipo === 'poll') fora.push(<CartaoEnquete key={i} mensagemId={m.id} parte={p} />)
+    else if (p.tipo === 'attachment') dentro.push(<AnexoNaMensagem key={i} anexo={p} />)
+    else if (p.tipo === 'approval') {
       const ap = aprovacoes.find((a) => a.id === p.aprovacaoId)
       if (ap && ap.estado !== 'pending') fora.push(<CartaoAprovacao key={i} ap={ap} />)
     }
@@ -365,7 +365,7 @@ export function Bolha({
         )}
         {fora}
         {passos.map((p, i) =>
-          p.tipo === 'passos' ? <CartaoPassos key={`p${i}`} itens={p.itens} aberto={comoFizAberto} /> : null,
+          p.tipo === 'steps' ? <CartaoPassos key={`p${i}`} itens={p.itens} aberto={comoFizAberto} /> : null,
         )}
         {m.reacoes?.length ? (
           <div className="msg-reacoes">
@@ -616,7 +616,7 @@ export function PrecisaDeVoce({ aprovacoes }: { aprovacoes: Aprovacao[] }) {
   )
 }
 
-function AnexoNaMensagem({ anexo }: { anexo: Extract<Parte, { tipo: 'anexo' }> }) {
+function AnexoNaMensagem({ anexo }: { anexo: Extract<Parte, { tipo: 'attachment' }> }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const url = api.urlAnexo(ws, anexo.id)

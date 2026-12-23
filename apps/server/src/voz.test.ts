@@ -238,7 +238,11 @@ test('the voice becomes the message text; without a transcript, only the audio g
   expect(r1.status).toBe(201)
   const m1 = (await r1.json()) as { texto: string; partes: unknown[] }
   expect(m1.texto).toBe('Schedule the meeting for tomorrow')
-  expect(m1.partes[0]).toMatchObject({ tipo: 'anexo', id: a1, voz: { duracaoMs: 4200, transcrita: true } })
+  expect(m1.partes[0]).toMatchObject({
+    tipo: 'attachment',
+    id: a1,
+    voz: { duracaoMs: 4200, transcrita: true },
+  })
 
   falha = true
   const a2 = await sobe(conv.id)

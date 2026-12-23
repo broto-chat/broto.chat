@@ -394,7 +394,7 @@ export class AssinanteNotch {
   private mensagem(ws: Id, conversaId: Id | undefined, m: Mensagem | undefined, nova: boolean) {
     this.agendaCaixa(ws)
     if (!nova || !m || !conversaId || (m.autorTipo !== 'agent' && m.autorTipo !== 'system')) return
-    const erro = (m.partes ?? []).find((p) => p.tipo === 'erro') as { texto?: string } | undefined
+    const erro = (m.partes ?? []).find((p) => p.tipo === 'error') as { texto?: string } | undefined
     const texto = linha(
       m.texto || (erro?.texto ? tr('notch.cannotReply', { texto: erro.texto }) : ''),
       LIMITES_NOTCH.fala,

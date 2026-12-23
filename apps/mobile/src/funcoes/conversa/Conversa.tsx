@@ -42,8 +42,8 @@ const hora = (t: number) => {
 }
 
 function resumoDasPartes(m: Mensagem) {
-  const passos = m.partes.flatMap((p) => (p.tipo === 'passos' ? p.itens : []))
-  const entregas = m.partes.flatMap((p) => (p.tipo === 'entrega' ? [p.titulo] : []))
+  const passos = m.partes.flatMap((p) => (p.tipo === 'steps' ? p.itens : []))
+  const entregas = m.partes.flatMap((p) => (p.tipo === 'delivery' ? [p.titulo] : []))
   return { passos: passos.length, entregas }
 }
 

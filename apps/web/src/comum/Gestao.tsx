@@ -187,7 +187,7 @@ export function DesfazerMudanca({
   parte,
   aoDesfazer,
 }: {
-  parte: Extract<Parte, { tipo: 'mudanca' }>
+  parte: Extract<Parte, { tipo: 'change' }>
   aoDesfazer: () => void
 }) {
   const { t } = useT()

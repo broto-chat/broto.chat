@@ -33,7 +33,7 @@ const mensagem = (partes: fc.Arbitrary<Mensagem['partes']>) =>
 
 const escolhas = fc.record({ respondida: fc.boolean() }).map(({ respondida }) => [
   {
-    tipo: 'escolhas' as const,
+    tipo: 'choices' as const,
     pergunta: 'Qual?',
     opcoes: ['a', 'b'],
     ...(respondida ? { resposta: { pessoaId: 'p1', opcao: 0, em: DESDE } } : {}),
@@ -69,7 +69,7 @@ const dados = fc
 
 const daPessoa = (m: Mensagem) => m.autorTipo === 'person' && m.autorId === pessoa.id
 const lugar = (m: Mensagem) => `${m.conversaId}|${m.threadId ?? ''}|${m.autorId}`
-const aberta = (m: Mensagem) => m.partes.some((p) => p.tipo === 'escolhas' && !p.resposta)
+const aberta = (m: Mensagem) => m.partes.some((p) => p.tipo === 'choices' && !p.resposta)
 const doTipo = (itens: ItemCaixa[], tipo: ItemCaixa['tipo']) => itens.filter((i) => i.tipo === tipo)
 const mencionaAPessoa = (t: string) => /@(enrick|enricksantos)(?![\p{L}\d_-])/iu.test(t)
 

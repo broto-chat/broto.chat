@@ -26,7 +26,7 @@ const vota = (id: string, opcoes: number[]) =>
     body: JSON.stringify({ opcoes }),
   })
 const enquete = (multipla = false, fechaEm = Date.now() + 3600_000): Parte => ({
-  tipo: 'enquete',
+  tipo: 'poll',
   pergunta: 'Que dia?',
   opcoes: ['Tuesday', 'Thursday', 'Friday'],
   multipla,
@@ -58,7 +58,7 @@ test('the tool puts the poll in the reply: 2 to 8 options, deadline up to 7 days
   const ctx = { partes, execucao: { conversaId: 'c1', rotinaId: null } } as any
   await f.executa(ctx, { pergunta: 'Que dia?', opcoes: ['Tuesday', 'Thursday'], horas: 9999 })
   const e = partes[0]
-  expect(e?.tipo === 'enquete' && Math.round((e.fechaEm - Date.now()) / 3600_000)).toBe(168)
+  expect(e?.tipo === 'poll' && Math.round((e.fechaEm - Date.now()) / 3600_000)).toBe(168)
   await expect(f.executa(ctx, { pergunta: 'De novo', opcoes: ['a', 'b'] })).rejects.toThrow('already')
   // biome-ignore lint/suspicious/noExplicitAny: idem
   const rotina = { partes: [], execucao: { conversaId: 'c1', rotinaId: 'r1' } } as any
@@ -83,8 +83,8 @@ test('voting, changing and removing the vote; with everyone voting, it closes an
   const r = await vota(m.id, [1])
   expect(r.status).toBe(200)
   const e = banco.mensagem(m.id)?.partes[0]
-  expect(e?.tipo === 'enquete' && e.fechada).toBe(true)
-  expect(e?.tipo === 'enquete' && e.votos).toEqual({ [ana.id]: [1] })
+  expect(e?.tipo === 'poll' && e.fechada).toBe(true)
+  expect(e?.tipo === 'poll' && e.votos).toEqual({ [ana.id]: [1] })
   expect((await vota(m.id, [0])).status).toBe(409)
   const ev = banco.eventosEntrada(ws, { agenteId: seiva.id }).find((x) => x.chave === `enquete:${m.id}`)
   expect(ev?.texto).toContain('The poll "Que dia?" closed with 1 vote')
@@ -105,7 +105,7 @@ test('expired poll closes when the server starts', async () => {
   })
   const outro = criaApp({ config: cfg, db: banco, cifra: await criaCifra('s'.repeat(32)) })
   const e = banco.mensagem(m.id)?.partes[0]
-  expect(e?.tipo === 'enquete' && e.fechada).toBe(true)
+  expect(e?.tipo === 'poll' && e.fechada).toBe(true)
   outro.encerra()
 })
 

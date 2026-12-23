@@ -90,7 +90,7 @@ export async function roda(e: Execucao) {
   if (a.pausado) {
     const erro = `${a.nome} is paused. Turn them back on in their profile to continue.`
     salva(e, { estado: 'failed', erro })
-    posta(e, a, '', [{ tipo: 'erro', texto: erro }])
+    posta(e, a, '', [{ tipo: 'error', texto: erro }])
     return
   }
   salva(e, { estado: 'running' })
@@ -176,9 +176,7 @@ export async function roda(e: Execucao) {
       estado: 'waiting',
       passos: [...e.passos, { texto: ap.titulo, estado: 'esperando', em: agora() }],
     })
-    posta(e, a, plano.textoAntes ?? 'I need your OK to continue.', [
-      { tipo: 'aprovacao', aprovacaoId: ap.id },
-    ])
+    posta(e, a, plano.textoAntes ?? 'I need your OK to continue.', [{ tipo: 'approval', aprovacaoId: ap.id }])
     defineEstado(a, 'waiting', ap.titulo)
     const decisao = await new Promise<'approved' | 'declined'>((r) => {
       continuacoes.set(e.id, () => r(ap.estado === 'approved' ? 'approved' : 'declined'))
@@ -211,7 +209,7 @@ export function termina(e: Execucao, a: Agente, texto: string, partes: Parte[]) 
   const comPassos: Parte[] = e.passos.length
     ? [
         {
-          tipo: 'passos',
+          tipo: 'steps',
           itens: e.passos.map((p) => ({ ...p, estado: p.estado === 'rodando' ? 'feito' : p.estado })),
         },
         ...partes,
@@ -295,7 +293,7 @@ async function delegaDemo(e: Execucao, de: Agente, para: Agente, pedido: string)
     passos: [...e.passos, { texto: `Ask ${para.nome}`, estado: 'esperando', em: agora() }],
   })
   posta(e, de, `I will ask ${para.nome}, who handles this, and continue with the answer.`, [
-    { tipo: 'delegacao', delegacaoId: d.id },
+    { tipo: 'delegation', delegacaoId: d.id },
   ])
   defineEstado(de, 'working', `Waiting on ${para.nome}`)
   const x = criaExecucao({

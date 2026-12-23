@@ -47,7 +47,7 @@ export function publicaCartao(
     autorTipo: 'agent',
     autorId: d.agenteId,
     texto: d.texto ?? v.cartao.titulo,
-    partes: [{ tipo: 'cartao', cartaoId: cartao.id, cartao: v.cartao }],
+    partes: [{ tipo: 'card', cartaoId: cartao.id, cartao: v.cartao }],
   })
   db.ligaCartaoMensagem(cartao.id, mensagem.id)
   db.registra({

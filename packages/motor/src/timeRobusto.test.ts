@@ -150,7 +150,7 @@ describe('conta de IA reconectando', () => {
     expect(ditos.filter((t) => t.includes('está desconectada'))).toHaveLength(1)
     expect(ditos.at(-1)).toBe('feito')
     // nenhuma bolha de erro na conversa
-    expect(db.mensagens(conversa.id).some((m) => m.partes.some((x) => x.tipo === 'erro'))).toBe(false)
+    expect(db.mensagens(conversa.id).some((m) => m.partes.some((x) => x.tipo === 'error'))).toBe(false)
   })
 
   test('retorno marcado espera calado', async () => {

@@ -50,7 +50,7 @@ const junta = (m: Msg, ant: Msg | undefined) =>
       ant.autorId === m.autorId &&
       ant.autorTipo === m.autorTipo &&
       m.criadoEm - ant.criadoEm < 120_000 &&
-      !m.partes.some((p) => p.tipo === 'passos'),
+      !m.partes.some((p) => p.tipo === 'steps'),
   )
 
 const nomeDe = (m: Msg) => {

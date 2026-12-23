@@ -16,7 +16,7 @@ test('the conversation becomes Markdown, with what came along and in the workspa
         mensagem: {
           texto: 'Seiva, revise o PR.',
           criadoEm: Date.parse('2026-12-15T12:00:00Z'),
-          partes: [{ tipo: 'anexo', id: 'a1', nome: 'print.png', mime: 'image/png', tamanho: 2048 }],
+          partes: [{ tipo: 'attachment', id: 'a1', nome: 'print.png', mime: 'image/png', tamanho: 2048 }],
           respostas: 2,
         },
       },
@@ -26,9 +26,9 @@ test('the conversation becomes Markdown, with what came along and in the workspa
           texto: 'Feito.',
           criadoEm: Date.parse('2026-12-15T12:05:00Z'),
           partes: [
-            { tipo: 'entrega', entregaId: 'e1', titulo: 'Revisão', formato: 'md', resumo: '' },
+            { tipo: 'delivery', entregaId: 'e1', titulo: 'Revisão', formato: 'md', resumo: '' },
             {
-              tipo: 'enquete',
+              tipo: 'poll',
               pergunta: 'Mergear?',
               opcoes: ['Sim', 'Não'],
               multipla: false,
@@ -36,7 +36,7 @@ test('the conversation becomes Markdown, with what came along and in the workspa
               fechaEm: 0,
               fechada: true,
             },
-            { tipo: 'passos', itens: [] },
+            { tipo: 'steps', itens: [] },
           ],
         },
       },

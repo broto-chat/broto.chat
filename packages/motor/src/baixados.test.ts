@@ -119,7 +119,7 @@ describe('browser downloads', () => {
       readFileSync(join(pastaDoAgente(dataDir, teo.id), 'baixados', 'Relatório 07-12.xlsx'), 'utf8'),
     ).toBe('planilha!')
     const final = db.mensagens(conversa.id).at(-1)
-    expect(final?.partes.some((x) => x.tipo === 'entrega')).toBe(true)
+    expect(final?.partes.some((x) => x.tipo === 'delivery')).toBe(true)
   })
 
   test("a dangerous name coming from the machine does not leave the agent's folder", async () => {

@@ -34,26 +34,26 @@ const umaLinha = (t: string) => t.replace(/\s+/g, ' ').trim()
 
 function parteEmMarkdown(p: Parte): string {
   switch (p.tipo) {
-    case 'anexo':
+    case 'attachment':
       return `> ${traduz('chatMd.attachment', { name: p.nome, size: tamanhoLegivel(p.tamanho) })}${p.voz ? `, ${traduz('chatMd.voice', { seconds: Math.round(p.voz.duracaoMs / 1000) })}` : ''}`
-    case 'entrega':
+    case 'delivery':
       return `> ${traduz('chatMd.delivery', { title: p.titulo, format: p.formato.toUpperCase() })}`
-    case 'pagina':
+    case 'page':
       return `> ${traduz(p.nova ? 'chatMd.pageNew' : 'chatMd.pageUpdated', { title: p.titulo })}`
-    case 'memoria':
+    case 'memory':
       return `> ${traduz('chatMd.remembered', { text: umaLinha(p.texto) })}`
-    case 'erro':
+    case 'error':
       return `> ${traduz('chatMd.error', { text: umaLinha(p.texto) })}`
-    case 'mudanca':
+    case 'change':
       return `> ${traduz('chatMd.changed', { title: umaLinha(p.titulo) })}${p.desfeita ? ` (${traduz('chatMd.undone')})` : ''}`
-    case 'escolhas': {
+    case 'choices': {
       const r = p.resposta ? p.opcoes[p.resposta.opcao] : undefined
       return [
         `> ${traduz('chatMd.options', { question: umaLinha(p.pergunta) })}`,
         ...p.opcoes.map((o) => `> - ${o}${o === r ? ` (${traduz('chatMd.chosen')})` : ''}`),
       ].join('\n')
     }
-    case 'enquete': {
+    case 'poll': {
       const votos = p.opcoes.map(() => 0)
       for (const es of Object.values(p.votos)) for (const i of es) if (votos[i] !== undefined) votos[i]++
       return [

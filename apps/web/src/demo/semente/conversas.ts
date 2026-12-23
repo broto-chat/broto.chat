@@ -74,7 +74,7 @@ export function semeiaConversas({ ana, bia, max, rui, seiva, t0, teo }: ReturnTy
       threadId: extra.threadId ?? null,
     })
   const passos = (atras: number, ...t: string[]): Parte => ({
-    tipo: 'passos',
+    tipo: 'steps',
     itens: t.map((x, i) => ({ texto: x, estado: 'feito', em: t0 - atras + i * 4000 })),
   })
   const [marina, caio] = [pessoas[1] as PessoaD, pessoas[2] as PessoaD]
@@ -98,7 +98,7 @@ export function semeiaConversas({ ana, bia, max, rui, seiva, t0, teo }: ReturnTy
     {
       partes: [
         {
-          tipo: 'escolhas',
+          tipo: 'choices',
           pergunta: 'Which version of the announcement goes to the blog?',
           opcoes: ['A, shorter', 'B, with the video', 'Neither yet'],
         },
@@ -253,7 +253,7 @@ export function semeiaConversas({ ana, bia, max, rui, seiva, t0, teo }: ReturnTy
           'I wrote weekly-costs.md',
         ),
         {
-          tipo: 'entrega',
+          tipo: 'delivery',
           entregaId: custos.id,
           titulo: custos.titulo,
           formato: 'md',

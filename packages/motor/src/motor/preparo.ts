@@ -26,11 +26,11 @@ export abstract class MotorPreparo extends MotorDesfecho {
     if (!ws) return
     for (const m of msgs)
       for (const p of m.partes) {
-        if (p.tipo === 'entrega') {
+        if (p.tipo === 'delivery') {
           await this.trazEntrega(p, pasta, maquinaId, e.agenteId)
           continue
         }
-        if (p.tipo !== 'anexo') continue
+        if (p.tipo !== 'attachment') continue
         const relativo = caminhoRecebido(p)
         const destino = join(pasta, relativo)
         const ja = await stat(destino).then(
@@ -49,7 +49,7 @@ export abstract class MotorPreparo extends MotorDesfecho {
   }
 
   protected async trazEntrega(
-    p: Extract<Parte, { tipo: 'entrega' }>,
+    p: Extract<Parte, { tipo: 'delivery' }>,
     pasta: string,
     maquinaId: Id | null,
     agenteId: Id,

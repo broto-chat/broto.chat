@@ -45,7 +45,7 @@ export const ferramentas: Ferramenta[] = [
         origem: 'agent',
       })
       ctx.avisa({ tipo: 'memoria', memoria: m })
-      ctx.partes.push({ tipo: 'memoria', memoriaId: m.id, texto: m.texto })
+      ctx.partes.push({ tipo: 'memory', memoriaId: m.id, texto: m.texto })
       return 'Saved.'
     },
   },

@@ -54,9 +54,7 @@ test('the tool puts the card in the reply: 2 to 6 options, no repeats, one per r
   const ctx = { partes } as any
   const ok = await f.executa(ctx, { pergunta: 'Qual ambiente?', opcoes: [' Production ', 'Staging'] })
   expect(ok).toContain('card')
-  expect(partes).toEqual([
-    { tipo: 'escolhas', pergunta: 'Qual ambiente?', opcoes: ['Production', 'Staging'] },
-  ])
+  expect(partes).toEqual([{ tipo: 'choices', pergunta: 'Qual ambiente?', opcoes: ['Production', 'Staging'] }])
   await expect(f.executa(ctx, { pergunta: 'De novo?', opcoes: ['a', 'b'] })).rejects.toThrow('already')
   const vazio = { partes: [] } as unknown as typeof ctx
   await expect(f.executa(vazio, { pergunta: 'x', opcoes: ['only one'] })).rejects.toThrow('2 to 6')
@@ -74,7 +72,7 @@ test('one tap replies: the choice becomes the person message and the card closes
     autorTipo: 'agent',
     autorId: seiva.id,
     texto: 'Posso seguir de dois jeitos.',
-    partes: [{ tipo: 'escolhas', pergunta: 'Qual ambiente?', opcoes: ['Production', 'Staging'] }],
+    partes: [{ tipo: 'choices', pergunta: 'Qual ambiente?', opcoes: ['Production', 'Staging'] }],
   })
 
   expect((await pede('POST', `/api/w/${ws}/messages/${m.id}/choice`, { opcao: 5 })).status).toBe(400)
@@ -83,8 +81,8 @@ test('one tap replies: the choice becomes the person message and the card closes
   expect(r.dados.resposta.texto).toBe('> Qual ambiente?\nStaging')
   expect(r.dados.resposta.autorTipo).toBe('person')
   const cartao = banco.mensagem(m.id)?.partes[0]
-  expect(cartao?.tipo === 'escolhas' && cartao.resposta?.opcao).toBe(1)
-  expect(cartao?.tipo === 'escolhas' && cartao.resposta?.pessoaId).toBe(ana.id)
+  expect(cartao?.tipo === 'choices' && cartao.resposta?.opcao).toBe(1)
+  expect(cartao?.tipo === 'choices' && cartao.resposta?.pessoaId).toBe(ana.id)
 
   const de_novo = await pede('POST', `/api/w/${ws}/messages/${m.id}/choice`, { opcao: 0 })
   expect(de_novo.status).toBe(409)

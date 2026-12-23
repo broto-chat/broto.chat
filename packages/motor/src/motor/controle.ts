@@ -308,7 +308,7 @@ export abstract class MotorControle extends MotorMemoria {
       dados: { para: alvo.id, execucaoId: x.id, delegacaoId: d.id },
     })
     this.avisa(de.workspaceId, { tipo: 'delegacao', delegacao: ligada })
-    partes.push({ tipo: 'delegacao', delegacaoId: d.id })
+    partes.push({ tipo: 'delegation', delegacaoId: d.id })
     this.enfileira(db.execucao(x.id) as Execucao)
     return p.esperar
       ? { texto: '', aguarda: d.id }

@@ -59,13 +59,13 @@ describe('buildInbox: what is waiting for you', () => {
           msg({
             id: 'q1',
             texto: 'Posso seguir?',
-            partes: [{ tipo: 'escolhas', pergunta: 'Qual caminho?', opcoes: ['A', 'B'] }],
+            partes: [{ tipo: 'choices', pergunta: 'Qual caminho?', opcoes: ['A', 'B'] }],
           }),
           msg({
             id: 'q2',
             partes: [
               {
-                tipo: 'escolhas',
+                tipo: 'choices',
                 pergunta: 'Já respondida',
                 opcoes: ['A'],
                 resposta: { pessoaId: 'p1', opcao: 0, em: agora },
@@ -85,7 +85,7 @@ describe('buildInbox: what is waiting for you', () => {
 
   test('the agent asked again in the same conversation: only the newest question waits', () => {
     const pergunta = (id: string, em: number, conversaId = 'c1') =>
-      msg({ id, conversaId, criadoEm: em, partes: [{ tipo: 'escolhas', pergunta: id, opcoes: ['A'] }] })
+      msg({ id, conversaId, criadoEm: em, partes: [{ tipo: 'choices', pergunta: id, opcoes: ['A'] }] })
     const itens = montaCaixa(
       base({
         perguntas: [
@@ -109,7 +109,7 @@ describe('buildInbox: what is waiting for you', () => {
         id: 'e1',
         partes: [
           {
-            tipo: 'enquete',
+            tipo: 'poll',
             pergunta: 'Qual nome?',
             opcoes: ['X', 'Y'],
             multipla: false,
@@ -134,7 +134,7 @@ describe('buildInbox: what is waiting for you', () => {
           msg({
             id: 'q1',
             criadoEm: agora - 9e6,
-            partes: [{ tipo: 'escolhas', pergunta: 'P?', opcoes: ['A'] }],
+            partes: [{ tipo: 'choices', pergunta: 'P?', opcoes: ['A'] }],
           }),
         ],
       }),

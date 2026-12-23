@@ -153,7 +153,7 @@ describe('ferramentas', () => {
     expect(r).toContain('1 image(s) in the answer')
     expect(r).toContain('did not show https://museu.org/pagina')
     expect(partes).toEqual([
-      { tipo: 'entrega', entregaId: 'en1', titulo: 'A obra', formato: 'png', resumo: 'museu.org' },
+      { tipo: 'delivery', entregaId: 'en1', titulo: 'A obra', formato: 'png', resumo: 'museu.org' },
     ])
     const { readdirSync } = await import('node:fs')
     const [arquivo] = readdirSync(join(pasta, 'imagens-da-web'))

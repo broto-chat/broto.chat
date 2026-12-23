@@ -31,11 +31,11 @@ export interface Participante {
 }
 
 export type Parte =
-  | { tipo: 'passos'; itens: Passo[] }
-  | { tipo: 'entrega'; entregaId: Id; titulo: string; formato: string; resumo: string }
-  | { tipo: 'aprovacao'; aprovacaoId: Id }
+  | { tipo: 'steps'; itens: Passo[] }
+  | { tipo: 'delivery'; entregaId: Id; titulo: string; formato: string; resumo: string }
+  | { tipo: 'approval'; aprovacaoId: Id }
   | {
-      tipo: 'mudanca'
+      tipo: 'change'
       titulo: string
       antes: string
       depois: string
@@ -44,20 +44,20 @@ export type Parte =
       mudancaId?: Id
       acao?: 'criar' | 'alterar' | 'apagar'
     }
-  | { tipo: 'proposta'; propostaId: Id }
-  | { tipo: 'cartao'; cartaoId: Id; cartao: Cartao }
+  | { tipo: 'proposal'; propostaId: Id }
+  | { tipo: 'card'; cartaoId: Id; cartao: Cartao }
   | {
-      tipo: 'erro'
+      tipo: 'error'
       texto: string
       codigo?: string
       voltaEm?: number
     }
-  | { tipo: 'memoria'; memoriaId: Id; texto: string }
-  | { tipo: 'pagina'; paginaId: Id; titulo: string; nova: boolean }
-  | { tipo: 'delegacao'; delegacaoId: Id }
-  | { tipo: 'fala'; conversaId: Id; mensagemId: Id; onde: string }
+  | { tipo: 'memory'; memoriaId: Id; texto: string }
+  | { tipo: 'page'; paginaId: Id; titulo: string; nova: boolean }
+  | { tipo: 'delegation'; delegacaoId: Id }
+  | { tipo: 'speech'; conversaId: Id; mensagemId: Id; onde: string }
   | {
-      tipo: 'enquete'
+      tipo: 'poll'
       pergunta: string
       opcoes: string[]
       multipla: boolean
@@ -66,19 +66,41 @@ export type Parte =
       fechada: boolean
     }
   | {
-      tipo: 'escolhas'
+      tipo: 'choices'
       pergunta: string
       opcoes: string[]
       resposta?: { pessoaId: Id; opcao: number; em: number }
     }
   | {
-      tipo: 'anexo'
+      tipo: 'attachment'
       id: Id
       nome: string
       mime: string
       tamanho: number
       voz?: { duracaoMs: number; transcrita: boolean }
     }
+
+export const TIPOS_DE_PARTE_ANTIGOS: Readonly<Record<string, Parte['tipo']>> = {
+  passos: 'steps',
+  entrega: 'delivery',
+  aprovacao: 'approval',
+  mudanca: 'change',
+  proposta: 'proposal',
+  cartao: 'card',
+  erro: 'error',
+  memoria: 'memory',
+  pagina: 'page',
+  delegacao: 'delegation',
+  fala: 'speech',
+  enquete: 'poll',
+  escolhas: 'choices',
+  anexo: 'attachment',
+}
+
+export const parteEmIngles = (p: Parte): Parte => {
+  const novo = TIPOS_DE_PARTE_ANTIGOS[p.tipo as string]
+  return novo ? ({ ...p, tipo: novo } as Parte) : p
+}
 
 export function kitDaExecucao(
   e: Pick<Execucao, 'passos'>,

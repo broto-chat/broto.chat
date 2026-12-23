@@ -241,7 +241,7 @@ describe('pedidos de ok', () => {
     posta?.(e, agente, 'ap2', 'Rodar `gh pr create`')
     const ms = db.mensagens(conversa.id)
     expect(ms).toHaveLength(1)
-    expect(ms[0]?.partes.filter((p) => p.tipo === 'aprovacao')).toHaveLength(2)
+    expect(ms[0]?.partes.filter((p) => p.tipo === 'approval')).toHaveLength(2)
     expect(ms[0]?.texto).toBe('Preciso do seu ok em 2 pedidos. O último: Rodar `gh pr create`.')
     // alguém escreveu depois: o próximo pedido vira mensagem nova
     db.criaMensagem({ conversaId: conversa.id, autorTipo: 'person', autorId: null, texto: 'ok' })
@@ -301,7 +301,7 @@ describe('deliveries reach whoever reads the conversation', () => {
       tamanho: 11,
     })
     const parte: Parte = {
-      tipo: 'entrega',
+      tipo: 'delivery',
       entregaId: ent.id,
       titulo: ent.titulo,
       formato: 'zip',
@@ -337,7 +337,7 @@ describe('deliveries reach whoever reads the conversation', () => {
       caminho: '../../segredo.txt',
       tamanho: 4,
     })
-    const parte: Parte = { tipo: 'entrega', entregaId: ent.id, titulo: 'fuga', formato: 'txt', resumo: '' }
+    const parte: Parte = { tipo: 'delivery', entregaId: ent.id, titulo: 'fuga', formato: 'txt', resumo: '' }
     db.criaMensagem({
       conversaId: conversa.id,
       autorTipo: 'agent',
@@ -354,7 +354,7 @@ describe('deliveries reach whoever reads the conversation', () => {
 
   test('the conversation line says where the delivery landed', () => {
     const linha = linhaDeAnexos([
-      { tipo: 'entrega', entregaId: 'abcdef123456', titulo: 'Gravação aba 1', formato: 'webm', resumo: '' },
+      { tipo: 'delivery', entregaId: 'abcdef123456', titulo: 'Gravação aba 1', formato: 'webm', resumo: '' },
     ])
     expect(linha).toBe('[Deliveries in your folder: recebidos/123456-Gravacao-aba-1.webm (Gravação aba 1)]')
   })

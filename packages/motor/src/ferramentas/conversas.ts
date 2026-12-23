@@ -129,7 +129,7 @@ export const ferramentas: Ferramenta[] = [
       const msg = texto(a.texto).trim().slice(0, 4000)
       if (!para || !msg) throw new Error('say to whom and what')
       const ws = ctx.agente.workspaceId
-      const ja = ctx.partes.filter((p) => p.tipo === 'fala').length
+      const ja = ctx.partes.filter((p) => p.tipo === 'speech').length
       if (ja >= MAX_FALAS)
         throw new Error(
           `you already sent ${ja} messages outside here in this task; finish with what you have`,
@@ -173,7 +173,7 @@ export const ferramentas: Ferramenta[] = [
       }
       const m = ctx.db.criaMensagem({ conversaId, autorTipo: 'agent', autorId: ctx.agente.id, texto: msg })
       ctx.avisa({ tipo: 'mensagem', conversaId, mensagem: m })
-      ctx.partes.push({ tipo: 'fala', conversaId, mensagemId: m.id, onde })
+      ctx.partes.push({ tipo: 'speech', conversaId, mensagemId: m.id, onde })
       const eventos = ctx.db.eventosDaExecucao(ctx.execucao.id)
       const daPessoa = eventos.some((ev) => ev.tipo === 'message' && ev.chave?.startsWith('mensagem:'))
       const passo = (daPessoa ? 0 : Math.max(0, ...eventos.map((ev) => profundidadeDaChave(ev.chave)))) + 1
@@ -336,11 +336,10 @@ export const ferramentas: Ferramenta[] = [
       if (opcoes.length < 2 || opcoes.length > 8) throw new Error('send 2 to 8 options')
       if (new Set(opcoes.map((o) => o.toLowerCase())).size !== opcoes.length)
         throw new Error('there are repeated options')
-      if (ctx.partes.some((p) => p.tipo === 'enquete'))
-        throw new Error('there is already a poll in this answer')
+      if (ctx.partes.some((p) => p.tipo === 'poll')) throw new Error('there is already a poll in this answer')
       const horas = Math.min(Math.max(Number(a.horas) || 24, 1), 168)
       ctx.partes.push({
-        tipo: 'enquete',
+        tipo: 'poll',
         pergunta,
         opcoes,
         multipla: a.multipla === true,
@@ -379,9 +378,9 @@ export const ferramentas: Ferramenta[] = [
       if (opcoes.length < 2 || opcoes.length > 6) throw new Error('send 2 to 6 options')
       if (new Set(opcoes.map((o) => o.toLowerCase())).size !== opcoes.length)
         throw new Error('there are repeated options')
-      if (ctx.partes.some((p) => p.tipo === 'escolhas'))
+      if (ctx.partes.some((p) => p.tipo === 'choices'))
         throw new Error('there is already an options card in this answer')
-      ctx.partes.push({ tipo: 'escolhas', pergunta, opcoes })
+      ctx.partes.push({ tipo: 'choices', pergunta, opcoes })
       return 'The card with the options goes along with your answer. Finish with a short line, without repeating the options.'
     },
   },

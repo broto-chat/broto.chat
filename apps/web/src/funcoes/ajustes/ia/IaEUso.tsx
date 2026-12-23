@@ -540,9 +540,9 @@ function QuemPensa({ contas, provedores: p }: { contas: ContaIa[]; provedores: P
     )
   }
   const ESFORCOS: Opcao<Esforco>[] = [
-    { valor: 'baixo', rotulo: t('settings.ai.who.effortLow') },
-    { valor: 'medio', rotulo: t('settings.ai.who.effortMedium') },
-    { valor: 'alto', rotulo: t('settings.ai.who.effortHigh') },
+    { valor: 'low', rotulo: t('settings.ai.who.effortLow') },
+    { valor: 'medium', rotulo: t('settings.ai.who.effortMedium') },
+    { valor: 'high', rotulo: t('settings.ai.who.effortHigh') },
   ]
   return (
     <section className="grupo-apps">

@@ -59,7 +59,7 @@ export abstract class MotorDesfecho extends MotorControle {
             turnos: [{ papel: 'usuario', texto: pedidoResumo(anterior?.texto ?? '', dobrar) }],
             ferramentas: [],
             modelo: agente.modelo,
-            esforco: 'baixo',
+            esforco: 'low',
             pasta: pastaDoAgente(this.o.dataDir, agente.id),
           })
           texto = r.texto.trim()
@@ -103,7 +103,7 @@ export abstract class MotorDesfecho extends MotorControle {
           ],
           ferramentas: [],
           modelo: agente.modelo,
-          esforco: 'baixo',
+          esforco: 'low',
           pasta: pastaDoAgente(this.o.dataDir, agente.id),
         })
         gasta(r.uso)
@@ -368,7 +368,7 @@ export abstract class MotorDesfecho extends MotorControle {
     const m = calado || vazia ? null : this.posta(e, agente, limpo, comPassos)
     if (m) this.acordaMarcados(e, agente, m)
     if (!calado) this.cumprePromessa(e, agente, limpo)
-    this.estado(e.workspaceId, agente.id, 'respondeu')
+    this.estado(e.workspaceId, agente.id, 'replied')
     this.fechaDelegacao(e, 'completed', texto)
     this.talvezResuma(e, agente).catch((erro) =>
       console.error(rotuloMotor(e.id, 'resumo'), descreveErro(erro)),
@@ -486,7 +486,7 @@ export abstract class MotorDesfecho extends MotorControle {
         turnos: [{ papel: 'usuario', texto: pedidoAvaliacao({ ...t, resposta }) }],
         ferramentas: [],
         modelo: agente.modelo,
-        esforco: 'medio',
+        esforco: 'medium',
         pasta: pastaDoAgente(this.o.dataDir, agente.id),
       })
       this.db.atualizaExecucao(e.id, { tokens: r.uso })

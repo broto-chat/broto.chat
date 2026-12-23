@@ -77,7 +77,7 @@ export function Cerebro({ id }: { id: string | undefined }) {
 
   if (notas.length === 0 && !editando && !vista)
     return (
-      <Vazio titulo={t('library.brain.empty.title')} texto={t('library.brain.empty.text')} estado="parado">
+      <Vazio titulo={t('library.brain.empty.title')} texto={t('library.brain.empty.text')} estado="idle">
         <div className="linha">
           <Botao tipo="principal" icone="mais" onClick={() => setEditando('nova')}>
             {t('library.brain.firstNote')}

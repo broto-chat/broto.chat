@@ -134,7 +134,7 @@ export const ferramentas: Ferramenta[] = [
       },
       [],
     ),
-    risco: () => 'alto',
+    risco: () => 'high',
     titulo: (a) => `Explore the app${texto(a.pasta) ? ` in ${texto(a.pasta).slice(0, 60)}` : ''}`,
     deFora: () => 'explorer output',
     async executa(ctx, a) {
@@ -248,7 +248,7 @@ export const ferramentas: Ferramenta[] = [
       },
       ['comando'],
     ),
-    risco: () => 'alto',
+    risco: () => 'high',
     titulo: (a) => `Start \`${texto(a.comando).slice(0, 80)}\` in the background`,
     async executa(ctx, a) {
       const comando = texto(a.comando).trim()
@@ -356,7 +356,7 @@ export const ferramentas: Ferramenta[] = [
       id: str('the process id; empty lists all'),
       linhas: { type: 'number', description: 'up to 400; default 80' },
     }),
-    risco: () => 'baixo',
+    risco: () => 'low',
     titulo: (a) => (texto(a.id) ? `View the process ${texto(a.id)}` : 'List processes'),
     deFora: () => 'process output',
     async executa(ctx, a) {
@@ -398,7 +398,7 @@ export const ferramentas: Ferramenta[] = [
     nivel: 'escrever',
     descricao: 'Stops one of your background processes, with everything it opened.',
     parametros: obj({ id: str('the process id') }, ['id']),
-    risco: () => 'baixo',
+    risco: () => 'low',
     titulo: (a) => `Stop the process ${texto(a.id)}`,
     async executa(ctx, a) {
       const id = texto(a.id).trim()

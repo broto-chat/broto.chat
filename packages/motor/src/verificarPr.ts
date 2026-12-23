@@ -121,7 +121,7 @@ export function ferramentaVerificarPr(d: DepsVerificarPr): Ferramenta {
       },
       ['pasta', 'numero', 'veredito', 'motivo', 'auditoria', 'prova'],
     ),
-    risco: () => 'alto',
+    risco: () => 'high',
     titulo: (a) => `Verify PR ${texto(String(a.numero ?? '')).slice(0, 10)}`,
     deFora: () => 'command output',
     async executa(ctx, a) {

@@ -118,6 +118,6 @@ export function arvore(agentes: Agente[]): No[] {
   return monta('', new Set())
 }
 
-export const estaTrabalhando = (a: Agente) => a.estado === 'trabalhando' || a.estado === 'pensando'
+export const estaTrabalhando = (a: Agente) => a.estado === 'working' || a.estado === 'thinking'
 
 export { permissoesDe }

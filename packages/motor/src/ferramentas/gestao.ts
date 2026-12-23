@@ -40,7 +40,7 @@ export const ferramentas: Ferramenta[] = [
     descricao:
       'Shows the whole team: agents (role, sector, brain, autonomy, state, who looks after them), sectors, main workspace settings and open proposals. Start here before changing anything.',
     parametros: obj({}),
-    risco: () => 'baixo',
+    risco: () => 'low',
     titulo: () => 'View the team',
     async executa(ctx) {
       const ws = wsDe(ctx)
@@ -78,7 +78,7 @@ export const ferramentas: Ferramenta[] = [
     descricao:
       'Shows the complete configuration of an agent: instructions, brain, access, autonomy, routines and recent work.',
     parametros: obj({ agente: str('agent name') }, ['agente']),
-    risco: () => 'baixo',
+    risco: () => 'low',
     titulo: (a) => `View ${txt(a.agente)}`,
     async executa(ctx, a) {
       const ag = achaAgente(ctx, txt(a.agente))
@@ -114,7 +114,7 @@ export const ferramentas: Ferramenta[] = [
     descricao:
       'Lists the latest configuration changes (by people and by agents), for one agent or the whole team.',
     parametros: obj({ agente: str('agent name; empty for the whole team') }),
-    risco: () => 'baixo',
+    risco: () => 'low',
     titulo: (a) => (a.agente ? `History of ${txt(a.agente)}` : 'Change history'),
     async executa(ctx, a) {
       const alvo = a.agente ? achaAgente(ctx, txt(a.agente)).id : undefined
@@ -143,7 +143,7 @@ export const ferramentas: Ferramenta[] = [
       },
       ['dados', 'motivo'],
     ),
-    risco: () => 'alto',
+    risco: () => 'high',
     titulo: (a) => `Create the agent ${txt((a.dados as Record<string, unknown> | undefined)?.nome)}`,
     async executa(ctx, a) {
       return aplica(ctx, itemDe(ctx, { tipo: 'criar_agente', dados: a.dados }), txt(a.motivo))
@@ -163,7 +163,7 @@ export const ferramentas: Ferramenta[] = [
       },
       ['agente', 'mudancas', 'motivo'],
     ),
-    risco: () => 'alto',
+    risco: () => 'high',
     titulo: (a) =>
       `Change ${Object.keys((a.mudancas as object) ?? {})
         .map((k) => NOME_CAMPO[k] ?? k)
@@ -190,7 +190,7 @@ export const ferramentas: Ferramenta[] = [
       },
       ['mudancas', 'motivo'],
     ),
-    risco: () => 'alto',
+    risco: () => 'high',
     titulo: (a) =>
       `Change ${Object.keys((a.mudancas as object) ?? {})
         .map((k) => NOME_CAMPO[k] ?? k)
@@ -216,7 +216,7 @@ export const ferramentas: Ferramenta[] = [
       },
       ['agente', 'nome', 'quando', 'instrucao', 'motivo'],
     ),
-    risco: () => 'medio',
+    risco: () => 'medium',
     titulo: (a) => `Routine "${txt(a.nome)}" for ${txt(a.agente)}`,
     async executa(ctx, a) {
       return aplica(
@@ -238,7 +238,7 @@ export const ferramentas: Ferramenta[] = [
     descricao:
       'Shows who can do what: people (role, team roles, sectors, what they see), team roles and their permissions, open invites, vault items (name, who uses it, expiry; never the value), connected apps and machines.',
     parametros: obj({}),
-    risco: () => 'baixo',
+    risco: () => 'low',
     titulo: () => 'View people, roles and access',
     async executa(ctx) {
       const ws = wsDe(ctx)
@@ -439,7 +439,7 @@ export const ferramentas: Ferramenta[] = [
       },
       ['modelo'],
     ),
-    risco: () => 'baixo',
+    risco: () => 'low',
     titulo: (a) => `Propose the team for ${txt(a.modelo)}`,
     async executa(ctx, a) {
       const m = MODELOS_TIME.find((x) => igual(x.id, txt(a.modelo)))
@@ -480,7 +480,7 @@ export const ferramentas: Ferramenta[] = [
       },
       ['titulo', 'porque', 'itens'],
     ),
-    risco: () => 'baixo',
+    risco: () => 'low',
     titulo: (a) => `Propose: ${txt(a.titulo)}`,
     async executa(ctx, a) {
       const brutos = Array.isArray(a.itens) ? (a.itens as Record<string, unknown>[]) : []
@@ -514,7 +514,7 @@ export const ferramentas: Ferramenta[] = [
       },
       ['agentes', 'titulo', 'pedido'],
     ),
-    risco: () => 'baixo',
+    risco: () => 'low',
     titulo: (a) => `Send "${txt(a.titulo)}" to ${(Array.isArray(a.agentes) ? a.agentes : []).join(', ')}`,
     async executa(ctx, a) {
       const nomes = (Array.isArray(a.agentes) ? a.agentes : []).map(txt).filter(Boolean).slice(0, 20)

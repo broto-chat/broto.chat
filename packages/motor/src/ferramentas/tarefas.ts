@@ -81,7 +81,7 @@ export const ferramentas: Ferramenta[] = [
       { titulo: str('short title'), descricao: str('details'), agente: str('agent name, optional') },
       ['titulo'],
     ),
-    risco: () => 'baixo',
+    risco: () => 'low',
     titulo: (a) => `Create task "${texto(a.titulo).slice(0, 60)}"`,
     async executa(ctx, a) {
       const alvo = a.agente ? ctx.db.agentePorNome(ctx.agente.workspaceId, texto(a.agente)) : null
@@ -105,7 +105,7 @@ export const ferramentas: Ferramenta[] = [
       'numero',
       'texto',
     ]),
-    risco: () => 'baixo',
+    risco: () => 'low',
     titulo: (a) => `Comment on task #${Number(a.numero)}`,
     async executa(ctx, a) {
       const t = quadroDe(ctx, true).find((x) => x.numero === Number(a.numero))
@@ -132,7 +132,7 @@ export const ferramentas: Ferramenta[] = [
       busca: str('words in the title or description; optional'),
       arquivadas: { type: 'boolean', description: 'include archived ones' },
     }),
-    risco: () => 'baixo',
+    risco: () => 'low',
     titulo: () => 'View the task board',
     async executa(ctx, a) {
       const fuso = fusoDe(ctx)
@@ -183,7 +183,7 @@ export const ferramentas: Ferramenta[] = [
     descricao:
       'Reads a board task by number: description, owner, who created it, plan, diary, proofs and the latest comments.',
     parametros: obj({ numero: { type: 'number', description: 'task number' } }, ['numero']),
-    risco: () => 'baixo',
+    risco: () => 'low',
     titulo: (a) => `Read task #${Number(a.numero)}`,
     async executa(ctx, a) {
       const t = quadroDe(ctx, true).find((x) => x.numero === Number(a.numero))
@@ -247,7 +247,7 @@ export const ferramentas: Ferramenta[] = [
       },
       ['numero', 'motivo'],
     ),
-    risco: () => 'baixo',
+    risco: () => 'low',
     titulo: (a) => `Change task #${Number(a.numero)}`,
     async executa(ctx, a) {
       const t = quadroDe(ctx, true).find((x) => x.numero === Number(a.numero))
@@ -317,7 +317,7 @@ export const ferramentas: Ferramenta[] = [
       },
       ['itens'],
     ),
-    risco: () => 'baixo',
+    risco: () => 'low',
     titulo: (a) => `Plan ${Array.isArray(a.itens) ? a.itens.length : 0} items`,
     async executa(ctx, a) {
       const t = tarefaDa(ctx, a)
@@ -357,7 +357,7 @@ export const ferramentas: Ferramenta[] = [
       },
       ['numero', 'verificacao'],
     ),
-    risco: () => 'baixo',
+    risco: () => 'low',
     titulo: (a) => `Complete item ${Number(a.numero)}`,
     async executa(ctx, a) {
       const t = tarefaDa(ctx, a)
@@ -399,7 +399,7 @@ export const ferramentas: Ferramenta[] = [
       },
       ['titulo'],
     ),
-    risco: () => 'baixo',
+    risco: () => 'low',
     titulo: (a) => `Attach the proof ${texto(a.titulo).slice(0, 60)}`,
     async executa(ctx, a) {
       const titulo = texto(a.titulo).trim().slice(0, 120)

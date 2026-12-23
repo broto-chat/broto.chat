@@ -39,7 +39,7 @@
       }
     },
     "agents": {
-      "status": "planned",
+      "status": "migrated",
       "columns": {
         "agents.state": {
           "default": "parado",
@@ -51,12 +51,6 @@
             "respondeu": "replied",
             "falhou": "failed",
             "dormindo": "sleeping"
-          }
-        },
-        "agents.color": {
-          "default": "ouro",
-          "values": {
-            "ouro": "gold"
           }
         },
         "agents.effort": {
@@ -75,25 +69,11 @@
             "nunca": "never"
           }
         },
-        "agents.hat": {
-          "default": "nenhum",
-          "values": {
-            "nenhum": "none",
-            "natal": "christmas",
-            "bruxa": "witch"
-          }
-        },
         "approvals.risk": {
           "values": {
             "baixo": "low",
             "medio": "medium",
             "alto": "high"
-          }
-        },
-        "connection_uses.level": {
-          "values": {
-            "ler": "read",
-            "escrever": "write"
           }
         }
       }
@@ -563,6 +543,37 @@
           "after": "CREATE INDEX housekeeping_open ON \"housekeeping\" (workspace_id, state) WHERE state <> 'resolved'"
         }
       ]
+    },
+    "mascot": {
+      "status": "planned",
+      "about": "Colors and hats are ids of the mascot engine (web component, Swift notch protocol, hat assets); they move with the identifier round, together with the French color names.",
+      "columns": {
+        "agents.color": {
+          "default": "ouro",
+          "values": {
+            "ouro": "gold"
+          }
+        },
+        "agents.hat": {
+          "default": "nenhum",
+          "values": {
+            "nenhum": "none",
+            "natal": "christmas",
+            "bruxa": "witch"
+          }
+        }
+      }
+    },
+    "access": {
+      "status": "planned",
+      "columns": {
+        "connection_uses.level": {
+          "values": {
+            "ler": "read",
+            "escrever": "write"
+          }
+        }
+      }
     }
   },
   "notStoredInTheDatabase": {

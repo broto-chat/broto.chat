@@ -528,7 +528,7 @@ describe('decidir_zeladoria', () => {
         chamadaId: `c${Math.random()}`,
         titulo: pergunta,
         resumo: '',
-        risco: 'baixo',
+        risco: 'low',
         motivo: '',
         liberavel: false,
       })
@@ -781,7 +781,7 @@ describe('storage, brain and archived folders', () => {
       modelo: 'demo',
       responsavelId: x.rita.id,
     })
-    x.db.atualizaAgente(velho.id, { arquivado: true, estado: 'dormindo' })
+    x.db.atualizaAgente(velho.id, { arquivado: true, estado: 'sleeping' })
     x.espaco(velho.id, { pasta: 2 * GB, livre: 100 * GB, total: 200 * GB })
     await x.z.zela(x.w.id)
     expect(x.tab.porChave(x.w.id, `pasta:${velho.id}`)).toBeNull()

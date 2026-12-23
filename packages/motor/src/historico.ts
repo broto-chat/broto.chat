@@ -55,7 +55,7 @@ export interface Pedido {
   turnos: Turno[]
   ferramentas: DefinicaoFerramenta[]
   modelo: string
-  esforco: 'baixo' | 'medio' | 'alto'
+  esforco: 'low' | 'medium' | 'high'
   pasta: string
   ponte?: {
     url: string

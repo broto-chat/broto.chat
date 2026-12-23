@@ -45,7 +45,7 @@ export const ferramentas: Ferramenta[] = [
       },
       ['consulta'],
     ),
-    risco: () => 'baixo',
+    risco: () => 'low',
     titulo: (a) => `Search "${texto(a.consulta)}" in the brain`,
     async executa(ctx, a) {
       const ws = ctx.db.workspace(ctx.agente.workspaceId)
@@ -81,7 +81,7 @@ export const ferramentas: Ferramenta[] = [
       },
       ['nota'],
     ),
-    risco: () => 'baixo',
+    risco: () => 'low',
     titulo: (a) => `Ler ${texto(a.nota)}${texto(a.secao) ? ` › ${texto(a.secao)}` : ''}`,
     async executa(ctx, a) {
       const ws = ctx.db.workspace(ctx.agente.workspaceId)
@@ -131,7 +131,7 @@ export const ferramentas: Ferramenta[] = [
       },
       ['tipo', 'titulo', 'resumo', 'corpo'],
     ),
-    risco: () => 'baixo',
+    risco: () => 'low',
     titulo: (a) => `Record "${texto(a.titulo)}" in the brain`,
     async executa(ctx, a) {
       const ws = ctx.db.workspace(ctx.agente.workspaceId)

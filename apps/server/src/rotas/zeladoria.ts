@@ -30,7 +30,7 @@ export function rotas({ w, db, exige }: Contexto) {
       const zelador = agenteId
         ? db.agente(agenteId)
         : db.agentes(ws.id, true).find((a) => a.arquivado && a.funcao === 'Zeladoria')
-      if (zelador?.arquivado) db.atualizaAgente(zelador.id, { arquivado: false, estado: 'parado' })
+      if (zelador?.arquivado) db.atualizaAgente(zelador.id, { arquivado: false, estado: 'idle' })
       agenteId = zelador?.id ?? null
     }
     const novo = db.atualizaWorkspace(ws.id, {

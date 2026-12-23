@@ -280,9 +280,9 @@ export function decide(a: Acao, c: CamadasAutonomia, agora = Date.now()): Veredi
       : m.modo === 'escrita'
         ? a.nivel === 'escrever'
         : m.modo === 'arriscado'
-          ? a.risco !== 'baixo'
+          ? a.risco !== 'low'
           : false
-  const verificar = m.modo === 'automatico' && (a.nivel === 'escrever' || a.risco !== 'baixo')
+  const verificar = m.modo === 'automatico' && (a.nivel === 'escrever' || a.risco !== 'low')
   const de =
     m.origem === 'agente'
       ? traduz('autonomy.reason.from.agente', { nome: c.agente.nome })

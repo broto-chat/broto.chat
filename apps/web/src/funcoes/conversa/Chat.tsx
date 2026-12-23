@@ -553,9 +553,9 @@ export function PrecisaDeVoce({ aprovacoes }: { aprovacoes: Aprovacao[] }) {
             <div className="linha">
               <strong className="pedido-aberto-titulo">{ap.titulo}</strong>
               <span className="espaco" />
-              <span className={`selo-espera ${ap.risco === 'alto' ? 'risco' : ''}`}>
+              <span className={`selo-espera ${ap.risco === 'high' ? 'risco' : ''}`}>
                 <span className="girando pequeno" />{' '}
-                {ap.risco === 'alto' ? t('chat.needs.risky') : t('chat.needs.waiting')}
+                {ap.risco === 'high' ? t('chat.needs.risky') : t('chat.needs.waiting')}
               </span>
             </div>
             {!decido(ap) ? (

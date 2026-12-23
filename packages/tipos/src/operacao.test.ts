@@ -4,7 +4,7 @@ import type { Execucao } from './execucao'
 import { montaOperacao, prioridadeDe } from './operacao'
 
 const ag = (id: string, nome: string) =>
-  ({ id, nome, cor: 'ouro', estado: 'parado', atividade: '', arquivado: false }) as Agente
+  ({ id, nome, cor: 'ouro', estado: 'idle', atividade: '', arquivado: false }) as Agente
 const ex = (id: string, agenteId: string, estado: Execucao['estado'], extra: Partial<Execucao> = {}) =>
   ({
     id,

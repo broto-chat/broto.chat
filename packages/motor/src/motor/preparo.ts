@@ -177,7 +177,7 @@ export abstract class MotorPreparo extends MotorDesfecho {
     const adia = (ate: number, porque: string) => {
       const x = this.db.atualizaExecucao(e.id, { estado: 'queued', tentarEm: ate, erro: porque })
       if (x) this.avisa(ws.id, { tipo: 'execucao', execucao: x })
-      this.estado(ws.id, agente.id, 'esperando', porque)
+      this.estado(ws.id, agente.id, 'waiting', porque)
       return true
     }
     const conta = this.o.contas?.contaPara(agente, new Set())

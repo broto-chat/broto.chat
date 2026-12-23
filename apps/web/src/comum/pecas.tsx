@@ -24,13 +24,13 @@ import { nomeDoModelo } from './Modelo'
 export const atualiza = () => recarrega().catch(() => {})
 
 export const RISCO: Record<Aprovacao['risco'], string> = {
-  get baixo() {
+  get low() {
     return t('common.pieces.asksApproval')
   },
-  get medio() {
+  get medium() {
     return t('common.pieces.asksApproval')
   },
-  get alto() {
+  get high() {
     return t('common.pieces.risky')
   },
 }

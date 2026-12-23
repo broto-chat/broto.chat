@@ -450,5 +450,5 @@ export function escreveNotch(m: EntradaNotch | SaidaNotch): string {
 const SO_NO_APP_NOTCH = /^(cofre_|rodar_comando$)/
 
 export function aprovaSoNoApp(ap: { risco: string; irreversivel?: boolean; ferramenta: string }): boolean {
-  return ap.risco === 'alto' || Boolean(ap.irreversivel) || SO_NO_APP_NOTCH.test(ap.ferramenta)
+  return ap.risco === 'high' || Boolean(ap.irreversivel) || SO_NO_APP_NOTCH.test(ap.ferramenta)
 }

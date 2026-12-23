@@ -49,7 +49,7 @@ const base = {
   turnos: [{ papel: 'usuario' as const, texto: 'olá' }],
   ferramentas: [],
   modelo: 'padrão',
-  esforco: 'medio' as const,
+  esforco: 'medium' as const,
   pasta: dir,
 }
 
@@ -92,7 +92,7 @@ describe('provedor Codex', () => {
   })
 
   test('chosen model and effort reach codex', () => {
-    const a = argumentosDoCodex('codex', { ...base, modelo: 'gpt-5-codex', esforco: 'alto' }, 'x')
+    const a = argumentosDoCodex('codex', { ...base, modelo: 'gpt-5-codex', esforco: 'high' }, 'x')
     expect(a).toContain('gpt-5-codex')
     expect(a).toContain('model_reasoning_effort="high"')
   })

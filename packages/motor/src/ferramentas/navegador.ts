@@ -40,7 +40,7 @@ export const ferramentas: Ferramenta[] = [
     descricao:
       'Closes your browser when it hangs, stops responding or fills up with tabs, so you can open it again with navegador_abrir. Logins are kept: the profile is the same.',
     parametros: obj({}),
-    risco: () => 'baixo',
+    risco: () => 'low',
     titulo: () => 'Restart the browser',
     async executa(ctx) {
       const m = await maquinaLivre(ctx)
@@ -55,7 +55,7 @@ export const ferramentas: Ferramenta[] = [
     descricao:
       'Lists what your browser downloaded (spreadsheets, PDFs, reports), newest first. After clicking download, wait a few seconds and check here.',
     parametros: obj({}),
-    risco: () => 'baixo',
+    risco: () => 'low',
     deFora: () => 'browser downloads list',
     titulo: () => 'View downloads',
     async executa(ctx) {
@@ -87,7 +87,7 @@ export const ferramentas: Ferramenta[] = [
       { nome: str('the file name, as shown in navegador_baixados'), titulo: str('short title') },
       ['nome'],
     ),
-    risco: () => 'baixo',
+    risco: () => 'low',
     titulo: (a) => `Deliver ${texto(a.titulo, texto(a.nome))}`,
     async executa(ctx, a) {
       const m = ctx.maquina
@@ -140,7 +140,7 @@ export const ferramentas: Ferramenta[] = [
       },
       ['o_que'],
     ),
-    risco: () => 'baixo',
+    risco: () => 'low',
     titulo: (a) => `I need you on the screen: ${texto(a.o_que).slice(0, 160)}`,
     async executa(ctx) {
       const ap = ctx.chamadaId ? ctx.db.aprovacaoDaChamada(ctx.execucao.id, ctx.chamadaId) : null

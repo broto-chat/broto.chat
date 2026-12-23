@@ -6,7 +6,7 @@ import { classificaSaidaDeCli } from '../erroDeConta'
 import type { Pedido, Provedor, Resposta } from '../historico'
 
 const LOGIN_DE_FORA = ['OPENAI_API_KEY', 'CODEX_API_KEY', 'CODEX_ACCESS_TOKEN', 'CODEX_HOME']
-const ESFORCO: Record<string, string> = { baixo: 'low', medio: 'medium', alto: 'high' }
+const ESFORCO: Record<string, string> = { low: 'low', medium: 'medium', high: 'high' }
 const VAR_DA_PONTE = 'BROTO_PONTE_TOKEN'
 const ESPERA_DA_FERRAMENTA_S = 30 * 60 + 30
 

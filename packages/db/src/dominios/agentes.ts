@@ -25,7 +25,7 @@ export class Agentes extends BaseBanco {
     this.roda(
       `INSERT INTO agents (id, workspace_id, name, job_title, color, instructions, provider, model, effort, access,
         state, state_since, owner_id, created_at, fallback, expression, department_id, created_by, hat)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'parado', ?, ?, ?, ?, ?, ?, ?, ?)`,
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'idle', ?, ?, ?, ?, ?, ?, ?, ?)`,
       id,
       workspaceId,
       d.nome.trim(),
@@ -34,7 +34,7 @@ export class Agentes extends BaseBanco {
       d.instrucoes,
       d.provedor,
       d.modelo,
-      d.esforco ?? 'medio',
+      d.esforco ?? 'medium',
       JSON.stringify({ ...ACESSOS_PADRAO, ...d.acessos }),
       agora,
       d.responsavelId ?? null,

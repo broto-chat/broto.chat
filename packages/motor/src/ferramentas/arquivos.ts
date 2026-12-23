@@ -19,7 +19,7 @@ export const ferramentas: Ferramenta[] = [
     nivel: 'ler',
     descricao: 'Lists the files in a folder on your computer (your working folder).',
     parametros: obj({ pasta: str('subfolder, optional') }),
-    risco: () => 'baixo',
+    risco: () => 'low',
     titulo: (a) => `List ${texto(a.pasta, 'the folder')}`,
     async executa(ctx, a) {
       const itens = await arquivosDe(ctx).listar(texto(a.pasta, '.'))
@@ -35,7 +35,7 @@ export const ferramentas: Ferramenta[] = [
       'Looks at an image in your folder (PNG, JPEG, WebP or GIF, up to 5 MB), for example a photo or a screenshot ' +
       'the person attached in recebidos/. You see the image in the result.',
     parametros: obj({ caminho: str('path relative to your folder') }, ['caminho']),
-    risco: () => 'baixo',
+    risco: () => 'low',
     titulo: (a) => `View ${texto(a.caminho)}`,
     async executa(ctx, a) {
       const caminho = texto(a.caminho)
@@ -59,7 +59,7 @@ export const ferramentas: Ferramenta[] = [
       'caminho',
       'conteudo',
     ]),
-    risco: () => 'baixo',
+    risco: () => 'low',
     titulo: (a) => `Write ${texto(a.caminho)}`,
     async executa(ctx, a) {
       await arquivosDe(ctx).escrever(texto(a.caminho), Buffer.from(texto(a.conteudo), 'utf8'))
@@ -76,7 +76,7 @@ export const ferramentas: Ferramenta[] = [
       'caminho',
       'titulo',
     ]),
-    risco: () => 'baixo',
+    risco: () => 'low',
     titulo: (a) => `Deliver ${texto(a.titulo, texto(a.caminho))}`,
     async executa(ctx, a) {
       const e = await entregaDoArquivo(ctx, texto(a.caminho), texto(a.titulo, texto(a.caminho)))

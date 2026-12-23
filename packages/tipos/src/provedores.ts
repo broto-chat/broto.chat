@@ -22,7 +22,7 @@ export const PROVEDORES: { id: Provedor; nome: string; local: boolean; modelos: 
   comTextos({ id: 'demo' as const, local: true, modelos: ['demo'] }, { nome: 'access.provider.demo' }),
 ]
 
-export type Esforco = 'baixo' | 'medio' | 'alto'
+export type Esforco = 'low' | 'medium' | 'high'
 
 export const PRECOS: Record<string, [number, number]> = {
   'claude-opus-5-5': [4, 20],

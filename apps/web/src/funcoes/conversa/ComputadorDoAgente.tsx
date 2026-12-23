@@ -223,7 +223,7 @@ export function MiniaturaTela({ agente, abre }: { agente: Agente; abre: () => vo
   const caixa = useRef<HTMLButtonElement>(null)
   const visivel = useVisivel(caixa)
   const trabalhando =
-    agente.estado === 'trabalhando' || agente.estado === 'pensando' || agente.estado === 'esperando'
+    agente.estado === 'working' || agente.estado === 'thinking' || agente.estado === 'waiting'
   const ligada = Boolean(m && m.estado === 'connected' && m.sistema?.tela)
   const maquinaId = m?.id
 

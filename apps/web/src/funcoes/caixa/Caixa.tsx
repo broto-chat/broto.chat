@@ -233,7 +233,7 @@ export function Inicio() {
         <Vazio
           titulo={t('inbox.allCaughtUp')}
           texto={filtro === 'tudo' ? t('inbox.home.empty') : t('inbox.empty.filtered')}
-          estado="parado"
+          estado="idle"
         />
       ) : (
         <div className="caixa-corpo">

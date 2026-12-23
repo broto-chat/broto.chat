@@ -15,7 +15,7 @@ import {
 const acao = (d: Partial<Acao> = {}): Acao => ({
   ferramenta: 'rodar_comando',
   categoria: 'comandos',
-  risco: 'medio',
+  risco: 'medium',
   nivel: 'escrever',
   ...d,
 })
@@ -36,8 +36,8 @@ test('category: name weighs more than the group', () => {
 })
 
 test('modes: from supervised to autonomous', () => {
-  const ler = acao({ nivel: 'ler', risco: 'baixo', categoria: 'arquivos', ferramenta: 'ler_arquivo' })
-  const escrever = acao({ risco: 'baixo', categoria: 'arquivos', ferramenta: 'escrever_arquivo' })
+  const ler = acao({ nivel: 'ler', risco: 'low', categoria: 'arquivos', ferramenta: 'ler_arquivo' })
+  const escrever = acao({ risco: 'low', categoria: 'arquivos', ferramenta: 'escrever_arquivo' })
   const ws = (modo: 'tudo' | 'escrita' | 'arriscado' | 'autonomo') =>
     camadas({ workspace: { ...POLITICA_WORKSPACE_PADRAO, modo, regras: [] } })
   expect(decide(ler, ws('tudo')).decisao).toBe('permitir')
@@ -45,7 +45,7 @@ test('modes: from supervised to autonomous', () => {
   expect(decide(escrever, ws('escrita')).decisao).toBe('perguntar')
   expect(decide(escrever, ws('arriscado')).decisao).toBe('permitir')
   expect(decide(acao(), ws('arriscado')).decisao).toBe('perguntar')
-  expect(decide(acao({ risco: 'alto' }), ws('autonomo')).decisao).toBe('permitir')
+  expect(decide(acao({ risco: 'high' }), ws('autonomo')).decisao).toBe('permitir')
 })
 
 test('layers: the most specific defines the mode, limited by the cap', () => {
@@ -83,12 +83,12 @@ test('rules: deny beats everything, ask beats allow, from any layer', () => {
   expect(pagar.liberavel).toBe(false)
   expect(pagar.motivo).toBe('Workspace rule: Money → always ask for approval')
   expect(decide(acao({ categoria: 'apagar', ferramenta: 'stripe_delete_customer' }), c).decisao).toBe('negar')
-  expect(decide(acao({ risco: 'alto' }), c).decisao).toBe('permitir')
+  expect(decide(acao({ risco: 'high' }), c).decisao).toBe('permitir')
 })
 
 test('always allowed and allow rules skip the mode; a typed secret always asks', () => {
   const c = camadas({ agente: { nome: 'Teo', politica: POLITICA_VAZIA, sempreAprovado: ['rodar_comando'] } })
-  expect(decide(acao({ risco: 'alto' }), c).decisao).toBe('permitir')
+  expect(decide(acao({ risco: 'high' }), c).decisao).toBe('permitir')
   expect(
     decide(
       acao({ pedePessoa: true, categoria: 'segredos' }),

@@ -195,7 +195,7 @@ export function CampoMensagem({
   const agenteId = agente?.id
   const expressao = agente?.expressao
   const dormindo = useRef(false)
-  dormindo.current = agente?.estado === 'dormindo'
+  dormindo.current = agente?.estado === 'sleeping'
   const digitacao = useDigitacao(
     () =>
       criarDigitacao({

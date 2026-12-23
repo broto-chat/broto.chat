@@ -6,7 +6,7 @@ export function anthropic(chave: string, base = 'https://api.anthropic.com'): Pr
     async responde(p: Pedido): Promise<Resposta> {
       const corpo = {
         model: p.modelo,
-        max_tokens: p.esforco === 'alto' ? 8000 : 4000,
+        max_tokens: p.esforco === 'high' ? 8000 : 4000,
         system: [{ type: 'text', text: p.sistema, cache_control: CACHE }],
         messages: comCacheNoUltimoTurno(traduz(p.turnos)),
         tools: ferramentas(p.ferramentas),

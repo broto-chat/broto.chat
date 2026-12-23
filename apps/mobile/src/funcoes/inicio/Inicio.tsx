@@ -31,7 +31,7 @@ import { useCores } from '@/primitivas/tema'
 import { Vazio } from '@/primitivas/Vazio'
 import { Vidro } from '@/primitivas/Vidro'
 
-const ATIVOS = new Set(['esperando', 'trabalhando', 'pensando'])
+const ATIVOS = new Set(['waiting', 'working', 'thinking'])
 const sem = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 
 export default function Inicio() {

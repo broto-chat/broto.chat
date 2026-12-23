@@ -78,7 +78,7 @@ export function habilidadeDaExecucao(
       if (FERRAMENTAS_DE_BASTIDOR.has(c.nome) || erros.has(c.id) || !feitos.has(c.id)) continue
       const f = acha(c.nome)
       let titulo = ''
-      let risco: Risco = 'alto'
+      let risco: Risco = 'high'
       let tituloOriginalTemSegredo = false
       if (f) {
         try {
@@ -90,13 +90,13 @@ export function habilidadeDaExecucao(
           risco = f.risco(c.argumentos)
         } catch {
           titulo = ''
-          risco = 'alto'
+          risco = 'high'
         }
       }
       const sensivel =
         !f ||
         tituloOriginalTemSegredo ||
-        risco === 'alto' ||
+        risco === 'high' ||
         idsDasChamadasAprovadas.has(c.id) ||
         GRUPOS_SENSIVEIS.has(f.grupo) ||
         NOMES_SENSIVEIS.test(c.nome)

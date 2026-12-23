@@ -36,7 +36,7 @@ export const ferramentas: Ferramenta[] = [
       properties: { achado: { type: 'string', description: 'the finding id, as it came in the request' } },
       required: ['achado'],
     },
-    risco: () => 'baixo',
+    risco: () => 'low',
     titulo: () => 'Apply the housekeeping decision',
     async executa(ctx, a) {
       const ws = ctx.db.workspace(ctx.agente.workspaceId)

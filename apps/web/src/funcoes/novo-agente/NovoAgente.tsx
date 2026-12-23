@@ -254,7 +254,7 @@ export function NovoAgente({ modeloInicial }: { modeloInicial?: string | undefin
             tamanho={96}
             seguir
             interativo
-            estado={ocupado ? 'pensando' : 'parado'}
+            estado={ocupado ? 'thinking' : 'idle'}
           />
           <button type="button" className="botao botao-fantasma botao-p novo-sortear" onClick={sorteia}>
             <Icone nome="reiniciar" tamanho={14} /> {t('newAgent.reroll')}

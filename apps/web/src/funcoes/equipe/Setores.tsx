@@ -119,7 +119,7 @@ function useSoltaAgente(setorId: string | null) {
 function ChipAgente({ agente: a }: { agente: Agente }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
-  const vivo = a.estado === 'trabalhando' || a.estado === 'pensando'
+  const vivo = a.estado === 'working' || a.estado === 'thinking'
   return (
     <button
       type="button"

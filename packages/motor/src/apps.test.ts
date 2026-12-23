@@ -186,7 +186,7 @@ describe('apps (MCP)', () => {
     await motor.ocioso()
     expect(apagados).toEqual([])
     const ap = db.aprovacoes(db.execucao(e.id)?.workspaceId ?? '', 'pending')[0]
-    expect(ap?.risco).toBe('alto')
+    expect(ap?.risco).toBe('high')
     motor.decide(ap?.id ?? '', 'approved', 'x', undefined, { metodo: 'hold', segurouMs: 1000 })
     await motor.ocioso()
     expect(apagados).toEqual(['42'])
@@ -221,11 +221,11 @@ describe('apps (MCP)', () => {
     await apps.testa(conexao)
     const f = apps.ferramentasPara(db.agente(agente.id) as never).find((x) => x.nome === 'issues__buscar')
     expect(f?.nivel).toBe('escrever')
-    expect(f?.risco({})).toBe('medio')
+    expect(f?.risco({})).toBe('medium')
     const e = pede('procure issues de login')
     await motor.ocioso()
     const ap = db.aprovacoes(db.execucao(e.id)?.workspaceId ?? '', 'pending')[0]
-    expect(ap?.risco).toBe('medio')
+    expect(ap?.risco).toBe('medium')
     await apps.encerra()
   })
 

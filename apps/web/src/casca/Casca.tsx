@@ -123,18 +123,17 @@ export function Casca({ caminho }: { caminho: string }) {
   const rodando = Object.values(execucoes).some((x) => x.estado === 'running' || x.estado === 'queued')
   const hora = new Date().getHours()
   const estadoTime = pendentes
-    ? 'esperando'
+    ? 'waiting'
     : rodando
-      ? 'trabalhando'
+      ? 'working'
       : hora >= 23 || hora < 6
-        ? 'dormindo'
-        : 'parado'
+        ? 'sleeping'
+        : 'idle'
 
   const pedeOk = new Set(painel.aprovacoes.map((x) => x.agenteId))
   const ocupados = painel.agentes
     .filter(
-      (a) =>
-        pedeOk.has(a.id) || a.estado === 'trabalhando' || a.estado === 'pensando' || a.estado === 'esperando',
+      (a) => pedeOk.has(a.id) || a.estado === 'working' || a.estado === 'thinking' || a.estado === 'waiting',
     )
     .slice(0, 5)
 
@@ -369,7 +368,7 @@ export function Casca({ caminho }: { caminho: string }) {
           >
             <MeuAvatar foto={conta?.pessoa?.foto ?? null} />
           </button>
-          {estadoTime === 'esperando' && <span className="trilho-vivo trilho-conta-pede" />}
+          {estadoTime === 'waiting' && <span className="trilho-vivo trilho-conta-pede" />}
           {menuConta && (
             <MenuConta
               fecha={() => setMenuConta(false)}
@@ -480,7 +479,7 @@ function MenuConta({
 }: {
   fecha: () => void
   ir: (c: string) => void
-  estado: 'esperando' | 'trabalhando' | 'dormindo' | 'parado'
+  estado: 'waiting' | 'working' | 'sleeping' | 'idle'
   resumo: string
   atalhos: () => void
 }) {

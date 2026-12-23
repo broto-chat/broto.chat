@@ -310,9 +310,9 @@ function LinhaAgente({
               ? t('team.list.state.workingTitle', { title: titulo })
               : t('team.list.state.working'),
           }
-        : a.estado === 'falhou'
+        : a.estado === 'failed'
           ? { classe: 'erro', texto: t('team.list.state.failed') }
-          : a.estado === 'dormindo'
+          : a.estado === 'sleeping'
             ? { classe: 'neutro', texto: t('team.list.state.sleeping') }
             : { classe: 'pronto', texto: t('team.list.state.available') }
   const acoes: ItemMenu[] = [
@@ -354,7 +354,7 @@ function LinhaAgente({
           <Broto
             cor={a.cor}
             agenteId={a.id}
-            estado={a.pausado ? 'dormindo' : a.estado}
+            estado={a.pausado ? 'sleeping' : a.estado}
             expressao={a.expressao}
             tamanho={30}
           />

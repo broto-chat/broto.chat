@@ -62,7 +62,7 @@ export abstract class MotorMemoria extends MotorContexto {
           turnos: [{ papel: 'usuario', texto: doAgente.map((m, i) => `${i + 1}. ${m.texto}`).join('\n') }],
           ferramentas: [],
           modelo: agente.modelo,
-          esforco: 'baixo',
+          esforco: 'low',
           pasta: pastaDoAgente(this.o.dataDir, agente.id),
         })
         const c = leCuradoria(r.texto, doAgente.length)

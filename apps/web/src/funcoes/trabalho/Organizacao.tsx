@@ -115,7 +115,7 @@ export function Organizacao() {
       </div>
 
       {!p.achados.length && !p.feitos.length && (
-        <Vazio titulo={t('work.org.allGood.title')} texto={t('work.org.allGood.text')} estado="parado" />
+        <Vazio titulo={t('work.org.allGood.title')} texto={t('work.org.allGood.text')} estado="idle" />
       )}
 
       <Lista

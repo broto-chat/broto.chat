@@ -131,6 +131,18 @@ export const VALORES_RENOMEADOS = {
     refazer: 'redo',
   },
   'effects.state': { fazendo: 'doing', feito: 'done', falhou: 'failed' },
+  'agents.state': {
+    parado: 'idle',
+    pensando: 'thinking',
+    trabalhando: 'working',
+    esperando: 'waiting',
+    respondeu: 'replied',
+    falhou: 'failed',
+    dormindo: 'sleeping',
+  },
+  'agents.effort': { baixo: 'low', medio: 'medium', alto: 'high' },
+  'agents.switch_policy': { perguntar: 'ask', automatico: 'automatic', nunca: 'never' },
+  'approvals.risk': { baixo: 'low', medio: 'medium', alto: 'high' },
 } as const satisfies Record<string, Record<string, string>>
 
 export type CampoDeValor = keyof typeof VALORES_RENOMEADOS

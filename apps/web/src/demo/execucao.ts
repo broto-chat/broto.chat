@@ -76,7 +76,7 @@ export async function anda(e: Execucao, a: Agente, textos: string[]) {
     if (paradas.has(e.id)) return false
     const p: Passo = { texto: t, estado: 'rodando', em: agora() }
     salva(e, { passos: [...e.passos, p] })
-    defineEstado(a, 'trabalhando', t)
+    defineEstado(a, 'working', t)
     await espera(700 + Math.random() * 700)
     if (paradas.has(e.id)) return false
     salva(e, { passos: e.passos.map((x) => (x === p ? { ...x, estado: 'feito' } : x)) })
@@ -95,7 +95,7 @@ export async function roda(e: Execucao) {
   }
   salva(e, { estado: 'running' })
   marcaDelegacaoDemo(e, 'working')
-  defineEstado(a, 'pensando', e.titulo)
+  defineEstado(a, 'thinking', e.titulo)
   await espera(900 + Math.random() * 600)
   if (paradas.has(e.id)) return
 
@@ -179,7 +179,7 @@ export async function roda(e: Execucao) {
     posta(e, a, plano.textoAntes ?? 'I need your OK to continue.', [
       { tipo: 'aprovacao', aprovacaoId: ap.id },
     ])
-    defineEstado(a, 'esperando', ap.titulo)
+    defineEstado(a, 'waiting', ap.titulo)
     const decisao = await new Promise<'approved' | 'declined'>((r) => {
       continuacoes.set(e.id, () => r(ap.estado === 'approved' ? 'approved' : 'declined'))
     })
@@ -192,12 +192,12 @@ export async function roda(e: Execucao) {
       ),
     })
     if (decisao === 'declined') {
-      defineEstado(a, 'pensando', e.titulo)
+      defineEstado(a, 'thinking', e.titulo)
       await espera(800)
       termina(e, a, 'All right, I did not do it. If you want another way, just ask.', [])
       return
     }
-    defineEstado(a, 'trabalhando', plano.aprova.titulo)
+    defineEstado(a, 'working', plano.aprova.titulo)
     await espera(1400)
   }
   if (paradas.has(e.id)) return
@@ -219,7 +219,7 @@ export function termina(e: Execucao, a: Agente, texto: string, partes: Parte[]) 
     : partes
   posta(e, a, texto, comPassos)
   salva(e, { estado: 'ready', tokensEntrada: entrada, tokensSaida: saida })
-  defineEstado(a, 'respondeu')
+  defineEstado(a, 'replied')
   fechaDelegacaoDemo(e, 'completed', texto)
   if (e.tarefaId) {
     const t = tarefas.find((x) => x.id === e.tarefaId)
@@ -297,7 +297,7 @@ async function delegaDemo(e: Execucao, de: Agente, para: Agente, pedido: string)
   posta(e, de, `I will ask ${para.nome}, who handles this, and continue with the answer.`, [
     { tipo: 'delegacao', delegacaoId: d.id },
   ])
-  defineEstado(de, 'trabalhando', `Waiting on ${para.nome}`)
+  defineEstado(de, 'working', `Waiting on ${para.nome}`)
   const x = criaExecucao({
     agenteId: para.id,
     conversaId: e.conversaId,
@@ -319,7 +319,7 @@ async function delegaDemo(e: Execucao, de: Agente, para: Agente, pedido: string)
       p.estado === 'esperando' ? { ...p, estado: fim.estado === 'completed' ? 'feito' : 'falhou' } : p,
     ),
   })
-  defineEstado(de, 'pensando', e.titulo)
+  defineEstado(de, 'thinking', e.titulo)
   await espera(900)
   termina(
     e,

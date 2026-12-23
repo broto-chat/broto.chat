@@ -153,12 +153,12 @@ export function criaAgente(d: Partial<Agente> & { nome: string }, criadoEm = ago
     instrucoes: d.instrucoes ?? '',
     provedor: d.provedor ?? 'anthropic',
     modelo: d.modelo ?? 'claude-sonnet-5-5',
-    esforco: d.esforco ?? 'medio',
+    esforco: d.esforco ?? 'medium',
     reserva: d.reserva ?? null,
     acessos: { ...ACESSOS_PADRAO, ...(d.acessos ?? {}) },
     sempreAprovado: d.sempreAprovado ?? [],
     autonomia: d.autonomia ?? { ...POLITICA_VAZIA },
-    estado: d.estado ?? 'parado',
+    estado: d.estado ?? 'idle',
     estadoDesde: criadoEm,
     atividade: d.atividade ?? '',
     responsavelId: d.responsavelId === undefined ? eu.id : d.responsavelId,
@@ -171,7 +171,7 @@ export function criaAgente(d: Partial<Agente> & { nome: string }, criadoEm = ago
     somenteLocal: false,
     modeloReserva: [],
     contaIaId: null,
-    politicaTroca: 'perguntar',
+    politicaTroca: 'ask',
     limiteMensal: d.limiteMensal ?? null,
     limiteExecucoes: d.limiteExecucoes ?? null,
     sitesLiberados: d.sitesLiberados ?? null,
@@ -193,9 +193,9 @@ export function defineEstado(a: Agente, estado: Agente['estado'], atividade = ''
   a.estadoDesde = agora()
   a.atividade = atividade
   avisa({ tipo: 'agente', agente: a })
-  if (estado === 'respondeu' || estado === 'falhou') {
+  if (estado === 'replied' || estado === 'failed') {
     setTimeout(() => {
-      if (a.estado === estado) defineEstado(a, 'parado')
+      if (a.estado === estado) defineEstado(a, 'idle')
     }, 8000)
   }
 }

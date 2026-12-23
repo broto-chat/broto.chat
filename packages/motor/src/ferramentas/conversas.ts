@@ -45,7 +45,7 @@ export const ferramentas: Ferramenta[] = [
     descricao:
       'Searches this conversation for old messages containing the given words: what someone said, decided or asked before.',
     parametros: obj({ palavras: str('words the message must contain') }, ['palavras']),
-    risco: () => 'baixo',
+    risco: () => 'low',
     titulo: (a) => `Search "${texto(a.palavras)}" in the conversation`,
     async executa(ctx, a) {
       if (!ctx.execucao.conversaId) return 'This work is not in a conversation.'
@@ -90,7 +90,7 @@ export const ferramentas: Ferramenta[] = [
       },
       ['agente', 'pedido'],
     ),
-    risco: () => 'baixo',
+    risco: () => 'low',
     titulo: (a) => `Ask ${texto(a.agente)}`,
     async executa(ctx, a) {
       if (!ctx.delega) throw new Error('cannot call another agent from here')
@@ -122,7 +122,7 @@ export const ferramentas: Ferramenta[] = [
       },
       ['para', 'texto'],
     ),
-    risco: () => 'baixo',
+    risco: () => 'low',
     titulo: (a) => `Talk to ${texto(a.para)}`,
     async executa(ctx, a) {
       const para = texto(a.para).trim()
@@ -212,7 +212,7 @@ export const ferramentas: Ferramenta[] = [
       'sees the line in the conversation while you work. Once per task. Never a result, a deadline, a question ' +
       'or a request for a key: the result goes in the answer. For something quick, just answer.',
     parametros: obj({ texto: str("one line, up to 200 characters, in the person's language") }, ['texto']),
-    risco: () => 'baixo',
+    risco: () => 'low',
     titulo: (a) => texto(a.texto).slice(0, 120),
     async executa(ctx, a) {
       const e = ctx.execucao
@@ -254,7 +254,7 @@ export const ferramentas: Ferramenta[] = [
       },
       ['pergunta', 'opcoes'],
     ),
-    risco: () => 'baixo',
+    risco: () => 'low',
     titulo: (a) => texto(a.pergunta).slice(0, 200),
     async executa(ctx) {
       const ap = ctx.chamadaId ? ctx.db.aprovacaoDaChamada(ctx.execucao.id, ctx.chamadaId) : null
@@ -278,7 +278,7 @@ export const ferramentas: Ferramenta[] = [
       },
       ['emoji'],
     ),
-    risco: () => 'baixo',
+    risco: () => 'low',
     titulo: (a) => `React ${texto(a.emoji)}`,
     async executa(ctx, a) {
       const conversaId = ctx.execucao.conversaId
@@ -323,7 +323,7 @@ export const ferramentas: Ferramenta[] = [
       },
       ['pergunta', 'opcoes'],
     ),
-    risco: () => 'baixo',
+    risco: () => 'low',
     titulo: (a) => `Poll: ${texto(a.pergunta).slice(0, 160)}`,
     async executa(ctx, a) {
       if (!ctx.execucao.conversaId || ctx.execucao.rotinaId)
@@ -368,7 +368,7 @@ export const ferramentas: Ferramenta[] = [
       },
       ['pergunta', 'opcoes'],
     ),
-    risco: () => 'baixo',
+    risco: () => 'low',
     titulo: (a) => texto(a.pergunta).slice(0, 200),
     async executa(ctx, a) {
       const pergunta = texto(a.pergunta).trim().slice(0, 300)

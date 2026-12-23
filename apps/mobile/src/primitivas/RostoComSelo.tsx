@@ -18,7 +18,7 @@ export function RostoComSelo({
 }) {
   const cores = useCores()
   const anel = fundo ?? cores.fundo
-  const esperando = agente?.estado === 'esperando'
+  const esperando = agente?.estado === 'waiting'
   const selo = Math.min(22, Math.round(tamanho * 0.36))
   return (
     <View style={{ width: tamanho, height: tamanho }}>

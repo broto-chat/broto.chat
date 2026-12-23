@@ -77,7 +77,7 @@ function Arquivos() {
   if (lista === null) return null
   if (lista.length === 0)
     return (
-      <Vazio titulo={t('library.files.empty.title')} texto={t('library.files.empty.text')} estado="parado" />
+      <Vazio titulo={t('library.files.empty.title')} texto={t('library.files.empty.text')} estado="idle" />
     )
   const fixa = async (e: Entrega) => {
     const nova = await api.fixaEntrega(ws, e.id, !e.fixada)
@@ -303,11 +303,7 @@ function Habilidades() {
         </section>
       )}
       {habilidades.length === 0 && !editando ? (
-        <Vazio
-          titulo={t('library.skills.empty.title')}
-          texto={t('library.skills.empty.text')}
-          estado="parado"
-        >
+        <Vazio titulo={t('library.skills.empty.title')} texto={t('library.skills.empty.text')} estado="idle">
           <Botao tipo="principal" icone="mais" onClick={() => setEditando('nova')}>
             {t('library.skills.new')}
           </Botao>

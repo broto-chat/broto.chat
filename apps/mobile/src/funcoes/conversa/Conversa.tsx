@@ -88,7 +88,7 @@ export default function ConversaTela() {
 
   const agenteId = agente?.id
   const dormindo = useRef(false)
-  dormindo.current = agente?.estado === 'dormindo'
+  dormindo.current = agente?.estado === 'sleeping'
   const digitacao = useDigitacao(
     () =>
       criarDigitacao({
@@ -178,7 +178,7 @@ export default function ConversaTela() {
               {estado ? (
                 <Animated.View key={`${agente?.estado}${agente?.atividade}`} entering={FadeIn.duration(200)}>
                   <Texto estilo="legenda" tom={estado.papel} numberOfLines={1}>
-                    {agente?.atividade && agente.estado !== 'parado' ? agente.atividade : estado.texto}
+                    {agente?.atividade && agente.estado !== 'idle' ? agente.atividade : estado.texto}
                   </Texto>
                 </Animated.View>
               ) : null}

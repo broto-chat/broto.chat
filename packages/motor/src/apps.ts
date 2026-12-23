@@ -490,7 +490,7 @@ export class Apps {
           nivel: leitura ? 'ler' : 'escrever',
           descricao: `[${c.nome}] ${t.descricao || t.titulo}`.slice(0, 1024),
           parametros: t.parametros,
-          risco: () => (t.destrutiva ? 'alto' : leitura ? 'baixo' : 'medio'),
+          risco: () => (t.destrutiva ? 'high' : leitura ? 'low' : 'medium'),
           titulo: () => `${c.nome}: ${t.titulo}`,
           deFora: () => `app ${c.nome}`,
           executa: async (ctx, args) => {

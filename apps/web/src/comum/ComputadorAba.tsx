@@ -45,7 +45,7 @@ export function ComputadorAba({ agente }: { agente: Ag }) {
         <Vazio
           titulo={t('common.computer.emptyTitle')}
           texto={t('common.computer.emptyText', { name: agente.nome })}
-          estado="parado"
+          estado="idle"
         />
       ) : (
         <ul className="lista-arquivos">

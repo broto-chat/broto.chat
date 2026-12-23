@@ -53,7 +53,7 @@ export abstract class MotorControle extends MotorMemoria {
     }
     this.fechaDelegacao(e, 'canceled', 'a person stopped the work')
     this.db.fechaEventos(e.id, 'failed')
-    this.estado(e.workspaceId, e.agenteId, 'parado')
+    this.estado(e.workspaceId, e.agenteId, 'idle')
     this.avisa(e.workspaceId, { tipo: 'execucao', execucao: parada })
     return parada
   }

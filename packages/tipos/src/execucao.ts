@@ -82,7 +82,7 @@ export interface Delegacao {
   atualizadoEm: number
 }
 
-export type Risco = 'baixo' | 'medio' | 'alto'
+export type Risco = 'low' | 'medium' | 'high'
 
 export interface Aprovacao {
   id: Id

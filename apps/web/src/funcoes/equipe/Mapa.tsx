@@ -341,7 +341,7 @@ function ColunaCanal({
                   cor={a.cor}
                   agenteId={a.id}
                   expressao={a.expressao}
-                  estado={a.pausado ? 'dormindo' : a.estado}
+                  estado={a.pausado ? 'sleeping' : a.estado}
                   tamanho={30}
                 />
                 <span className="mapa-cartao-textos">

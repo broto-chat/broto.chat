@@ -13,7 +13,7 @@ afterEach(() => {
   for (const p of pastas.splice(0)) rmSync(p, { recursive: true, force: true })
 })
 
-const doApp = (nome: string, nivel: 'ler' | 'escrever', risco: 'baixo' | 'alto'): Ferramenta => ({
+const doApp = (nome: string, nivel: 'ler' | 'escrever', risco: 'low' | 'high'): Ferramenta => ({
   nome,
   grupo: 'app:con1',
   nivel,
@@ -25,9 +25,9 @@ const doApp = (nome: string, nivel: 'ler' | 'escrever', risco: 'baixo' | 'alto')
 })
 
 const CONECTOR = [
-  doApp('git__listar_issue', 'ler', 'baixo'),
-  doApp('git__fechar_issue', 'escrever', 'alto'),
-  ...Array.from({ length: 8 }, (_, i) => doApp(`git__outra_${i}`, 'ler', 'baixo')),
+  doApp('git__listar_issue', 'ler', 'low'),
+  doApp('git__fechar_issue', 'escrever', 'high'),
+  ...Array.from({ length: 8 }, (_, i) => doApp(`git__outra_${i}`, 'ler', 'low')),
 ]
 
 type Chama = (nome: string, a: Record<string, unknown>) => Promise<{ texto: string; erro?: boolean }>
@@ -146,7 +146,7 @@ test("through the dispatcher, the approval is the real tool's", async () => {
     ap = db.aprovacoes(w.id, 'pending')[0]
   }
   expect(ap?.ferramenta).toBe('git__fechar_issue')
-  expect(ap?.risco).toBe('alto')
+  expect(ap?.risco).toBe('high')
   motor.decide(ap?.id ?? '', 'declined', p.id, 'conversation')
   await motor.ocioso()
   expect(resposta.erro).toBe(true)

@@ -7,7 +7,7 @@ const pedido = {
   ferramentas: [],
   modelo: 'llama3',
   pasta: '.',
-  esforco: 'medio' as const,
+  esforco: 'medium' as const,
 }
 
 let corpo = ''

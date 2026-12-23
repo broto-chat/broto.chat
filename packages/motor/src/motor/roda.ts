@@ -199,7 +199,7 @@ export abstract class MotorRoda extends MotorRotinas {
         grupo: 'ferramentas',
         nivel: 'ler',
         categoria: 'conhecimento',
-        risco: () => 'baixo',
+        risco: () => 'low',
         titulo: (a) => tr.t('roda.procurando', { consulta: String(a.consulta ?? '').slice(0, 60) }),
         deFora: () => 'app tools search',
         executa: async (c, a) => {
@@ -238,7 +238,7 @@ export abstract class MotorRoda extends MotorRotinas {
         if (bloqueio) return { chamadaId: c.id, nome: c.nome, conteudo: bloqueio, erro: true }
       }
       passo(f.titulo(c.argumentos), 'rodando', f.nome)
-      this.estado(ws.id, agente.id, 'trabalhando', f.titulo(c.argumentos))
+      this.estado(ws.id, agente.id, 'working', f.titulo(c.argumentos))
       const ef =
         f.nivel === 'escrever' && f.nome !== 'chamar_agente'
           ? db.comecaEfeito({
@@ -351,7 +351,7 @@ export abstract class MotorRoda extends MotorRotinas {
         if (esperando.length) {
           if (partes.length) this.posta(e, agente, '', partes.splice(0))
           salva({ estado: 'waiting' })
-          this.estado(ws.id, agente.id, 'trabalhando', this.esperandoQuem(esperando, idioma))
+          this.estado(ws.id, agente.id, 'working', this.esperandoQuem(esperando, idioma))
           this.retomaSePronta(e.id)
           return
         }
@@ -376,7 +376,7 @@ export abstract class MotorRoda extends MotorRotinas {
         if (antes && nova) passo(tr.t('roda.trocouConta', { nova, antes }), 'feito')
       }
       const trocaParaReserva = (erro: Error) => {
-        if (trocou || !reservas.length || agente.politicaTroca === 'nunca') throw erro
+        if (trocou || !reservas.length || agente.politicaTroca === 'never') throw erro
         const local = (p: string) => p === 'ollama' || p === 'demo'
         const soLocal = agente.provedor === 'ollama' || agente.somenteLocal
         const alvo = reservas.find((r) => !soLocal || local(r.provedor))
@@ -417,7 +417,7 @@ export abstract class MotorRoda extends MotorRotinas {
             ...(nativo && adiados.has(nome) ? { adiada: true } : {}),
           }))
       }
-      this.estado(ws.id, agente.id, 'pensando', e.titulo)
+      this.estado(ws.id, agente.id, 'thinking', e.titulo)
 
       const naMaquina = Boolean(agente.maquinaId && this.o.maquinas)
       const nativasDoCli = (f: Ferramenta) => !naMaquina && f.grupo === 'arquivos'
@@ -460,9 +460,9 @@ export abstract class MotorRoda extends MotorRotinas {
               if (f.impressao) this.impressaoDoPedido.set(ap.id, f.impressao)
               this.avisa(ws.id, { tipo: 'aprovacao', aprovacao: ap })
               this.postaPedido(e, agente, ap.id, f.titulo(argumentos))
-              this.estado(ws.id, agente.id, 'esperando', f.titulo(argumentos))
+              this.estado(ws.id, agente.id, 'waiting', f.titulo(argumentos))
               const decisao = await this.esperaDecisao(ap.id, sinal)
-              this.estado(ws.id, agente.id, 'trabalhando', f.titulo(argumentos))
+              this.estado(ws.id, agente.id, 'working', f.titulo(argumentos))
               if (decisao !== 'approved')
                 return {
                   texto:
@@ -638,7 +638,7 @@ export abstract class MotorRoda extends MotorRotinas {
         if (aguardando.length && !pendentes.length) {
           if (r.texto || partes.length) this.posta(e, agente, r.texto, partes.splice(0))
           salva({ estado: 'waiting' })
-          this.estado(ws.id, agente.id, 'trabalhando', this.esperandoQuem(aguardando, idioma))
+          this.estado(ws.id, agente.id, 'working', this.esperandoQuem(aguardando, idioma))
           this.retomaSePronta(e.id)
           return
         }
@@ -680,7 +680,7 @@ export abstract class MotorRoda extends MotorRotinas {
           this.estado(
             ws.id,
             agente.id,
-            'esperando',
+            'waiting',
             pendentes.length === 1
               ? (acha(pendentes[0]?.c.nome ?? '')?.titulo(pendentes[0]?.c.argumentos ?? {}) ?? '')
               : tr.t('roda.acoesParaAprovar', { n: pendentes.length }),
@@ -719,7 +719,7 @@ export abstract class MotorRoda extends MotorRotinas {
         })
         if (e.tentativas === 0 && !e.rotinaId && !this.semPessoa(e))
           this.posta(e, agente, aviso, partes.splice(0))
-        this.estado(ws.id, agente.id, 'trabalhando', tr.t('roda.esperandoConta'))
+        this.estado(ws.id, agente.id, 'working', tr.t('roda.esperandoConta'))
         return
       }
       if (
@@ -741,7 +741,7 @@ export abstract class MotorRoda extends MotorRotinas {
         const atividade = limite
           ? tr.t('roda.voltaQuando', { quando: quandoAs })
           : tr.t('roda.tentandoDeNovo')
-        this.estado(ws.id, agente.id, limite ? 'dormindo' : 'trabalhando', atividade)
+        this.estado(ws.id, agente.id, limite ? 'sleeping' : 'working', atividade)
         return
       }
       if (!(erro instanceof ErroDeConta) && TEMPORARIO.test(msgBruta) && e.tentativas < MAX_TENTATIVAS) {
@@ -758,7 +758,7 @@ export abstract class MotorRoda extends MotorRotinas {
           },
         ]
         salva({ estado: 'queued', erro: msg, tentativas: e.tentativas + 1, tentarEm: agora() + espera })
-        this.estado(ws.id, agente.id, 'trabalhando', tr.t('roda.tentandoDeNovo'))
+        this.estado(ws.id, agente.id, 'working', tr.t('roda.tentandoDeNovo'))
         return
       }
       const falha = salva({ estado: 'failed', erro: msg })
@@ -773,7 +773,7 @@ export abstract class MotorRoda extends MotorRotinas {
             }
           : { tipo: 'erro', texto: msg }
       this.posta(e, agente, '', [...partes, parteErro])
-      this.estado(ws.id, agente.id, 'falhou', msg.slice(0, 120))
+      this.estado(ws.id, agente.id, 'failed', msg.slice(0, 120))
       if (e.rotinaId) {
         const rot = db.atualizaRotina(e.rotinaId, { ultimoEstado: 'failed' })
         if (rot) this.avisa(ws.id, { tipo: 'rotina', rotina: rot })

@@ -29,7 +29,7 @@ const base = {
   turnos: [{ papel: 'usuario' as const, texto: 'olá' }],
   ferramentas: [],
   modelo: 'padrão',
-  esforco: 'medio' as const,
+  esforco: 'medium' as const,
   pasta: dir,
 }
 

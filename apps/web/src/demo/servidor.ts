@@ -163,7 +163,7 @@ export function disparaRotina(r: Rotina, manual = false) {
       a.id,
       (filas.get(a.id) ?? Promise.resolve()).then(async () => {
         salva(e, { estado: 'running' })
-        defineEstado(a, 'pensando', r.nome)
+        defineEstado(a, 'thinking', r.nome)
         await espera(1200)
         if (!(await anda(e, a, ["Read Caio's messages in #general"]))) return
         termina(
@@ -268,7 +268,7 @@ export function para(e: Execucao) {
     }
   }
   const a = agente(e.agenteId)
-  if (a) defineEstado(a, 'parado')
+  if (a) defineEstado(a, 'idle')
   continuacoes.delete(e.id)
   return e
 }

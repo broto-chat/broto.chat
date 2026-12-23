@@ -7,9 +7,9 @@ import { Icone } from '../primitivas/Icone'
 import { type Chave, t, useT } from './i18n'
 
 const ESFORCO: [Esforco, Chave][] = [
-  ['baixo', 'common.model.low'],
-  ['medio', 'common.model.medium'],
-  ['alto', 'common.model.high'],
+  ['low', 'common.model.low'],
+  ['medium', 'common.model.medium'],
+  ['high', 'common.model.high'],
 ]
 
 export function nomeDoModelo(provedor: Provedor | string, modelo: string) {

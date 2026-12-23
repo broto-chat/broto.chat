@@ -244,7 +244,7 @@ export function semeiaProduto({
         {
           tipo: 'alterar_agente',
           agenteId: rui.id,
-          dados: { modelo: 'claude-haiku-5-5', esforco: 'baixo', limiteMensal: 40 },
+          dados: { modelo: 'claude-haiku-5-5', esforco: 'low', limiteMensal: 40 },
         },
         {
           tipo: 'criar_rotina',

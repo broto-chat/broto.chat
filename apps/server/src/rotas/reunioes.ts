@@ -131,7 +131,7 @@ export function rotas({
       turnos: [{ papel: 'usuario', texto }],
       ferramentas: [],
       modelo: agente.modelo,
-      esforco: 'baixo',
+      esforco: 'low',
       pasta: pastaDoAgente(cfg.DATA_DIR, agente.id),
     })
     return r.texto.trim()

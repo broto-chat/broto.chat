@@ -231,7 +231,7 @@ export const ferramentas: Ferramenta[] = [
       },
       ['comando'],
     ),
-    risco: () => 'alto',
+    risco: () => 'high',
     titulo: (a) =>
       `Run \`${texto(a.comando).slice(0, 80)}\`${Array.isArray(a.segredos) && a.segredos.length ? ` with ${a.segredos.join(', ')}` : ''}`,
     deFora: () => 'command output',
@@ -263,7 +263,7 @@ export const ferramentas: Ferramenta[] = [
       },
       ['assunto'],
     ),
-    risco: () => 'baixo',
+    risco: () => 'low',
     titulo: (a) => `Reserve the ADR number: ${texto(a.assunto).slice(0, 60)}`,
     async executa(ctx, a) {
       const pasta = texto(a.pasta) || '.'
@@ -314,7 +314,7 @@ export const ferramentas: Ferramenta[] = [
       },
       [],
     ),
-    risco: () => 'alto',
+    risco: () => 'high',
     titulo: (a) => `Check the contract${texto(a.pasta) ? ` of ${texto(a.pasta).slice(0, 60)}` : ''}`,
     deFora: () => 'command output',
     async executa(ctx, a) {
@@ -340,7 +340,7 @@ export const ferramentas: Ferramenta[] = [
       },
       ['repositorio', 'ramo'],
     ),
-    risco: () => 'alto',
+    risco: () => 'high',
     titulo: (a) =>
       `Prepare the copy of ${texto(a.repositorio).slice(0, 60)} on branch ${texto(a.ramo).slice(0, 40)}`,
     deFora: () => 'command output',
@@ -404,7 +404,7 @@ export const ferramentas: Ferramenta[] = [
       },
       ['pasta'],
     ),
-    risco: () => 'alto',
+    risco: () => 'high',
     titulo: (a) => `Remove the copy ${texto(a.pasta).slice(0, 60)}`,
     async executa(ctx, a) {
       const pasta = texto(a.pasta).trim().replace(/\/+$/, '')

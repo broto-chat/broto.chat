@@ -136,7 +136,7 @@ test('model fallback: default, limit of 3, repeated, local only and duplicate', 
 
   const a = await u('POST', base, { nome: 'Rv', provedor: 'ollama', modelo: 'llama3' })
   expect(a.dados.agente.modeloReserva).toEqual([])
-  expect(a.dados.agente.politicaTroca).toBe('perguntar')
+  expect(a.dados.agente.politicaTroca).toBe('ask')
   const id = a.dados.agente.id
 
   const ok = await u('PATCH', `${base}/${id}`, {
@@ -145,7 +145,7 @@ test('model fallback: default, limit of 3, repeated, local only and duplicate', 
   })
   expect(ok.status).toBe(200)
   expect(ok.dados.modeloReserva).toHaveLength(2)
-  expect(banco.agente(id)?.politicaTroca).toBe('automatico')
+  expect(banco.agente(id)?.politicaTroca).toBe('automatic')
 
   expect(
     (await u('PATCH', `${base}/${id}`, { modeloReserva: [m('a'), m('b'), m('c'), m('d')] })).status,
@@ -158,7 +158,7 @@ test('model fallback: default, limit of 3, repeated, local only and duplicate', 
 
   const dup = await u('POST', `${base}/${id}/duplicate`, {})
   expect(dup.dados.agente.modeloReserva).toHaveLength(2)
-  expect(dup.dados.agente.politicaTroca).toBe('automatico')
+  expect(dup.dados.agente.politicaTroca).toBe('automatic')
 
   // conta da reserva: precisa ser do workspace e do mesmo provedor
   const meuCookie = cookie

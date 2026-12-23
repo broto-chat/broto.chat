@@ -161,7 +161,7 @@ export function VozNaConversa({
           cor={agente.cor}
           agenteId={agente.id}
           tamanho={26}
-          estado={estado === 'pensando' ? 'pensando' : 'parado'}
+          estado={estado === 'pensando' ? 'thinking' : 'idle'}
         />
       </span>
       <span className="barra-voz-nivel" ref={nivel} aria-hidden="true" />

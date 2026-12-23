@@ -405,7 +405,7 @@ describe('machines', () => {
       argumentos: { o_que: 'Entrar na conta' },
       titulo: 'Preciso de você na tela: Entrar na conta',
       resumo: '',
-      risco: 'baixo',
+      risco: 'low',
       motivo: '',
       liberavel: false,
       chamadaId: 'c-ajuda',

@@ -61,7 +61,7 @@ function conectorFalso(n = 60): Ferramenta[] {
         },
         required: ['dono', 'repo'],
       },
-      risco: () => (destrutiva ? 'alto' : acao === 'listar' || acao === 'buscar' ? 'baixo' : 'medio'),
+      risco: () => (destrutiva ? 'high' : acao === 'listar' || acao === 'buscar' ? 'low' : 'medium'),
       titulo: () => `Git: ${acao} ${coisa}`,
       executa: async () => `${acao} ${coisa} ok`,
     } satisfies Ferramenta
@@ -298,7 +298,7 @@ describe('on-demand tools in the engine', () => {
       expect(db.execucao(e.id)?.estado).toBe('waiting')
       const [ap] = db.aprovacoes(w.id, 'pending')
       expect(ap?.ferramenta).toBe('git__fechar_issue')
-      expect(ap?.risco).toBe('alto')
+      expect(ap?.risco).toBe('high')
     }
   })
 

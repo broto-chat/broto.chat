@@ -594,7 +594,7 @@ function Resultado({ ligacao, fecha }: { ligacao: Ligacao; fecha: () => void }) 
       <div className="modal-corpo resultado-conexao">
         {c.estado === 'connected' ? (
           <>
-            <Broto cor="vert" estado="respondeu" tamanho={104} interativo />
+            <Broto cor="vert" estado="replied" tamanho={104} interativo />
             <h3>{t('settings.apps.result.on', { nome: c.nome })}</h3>
             <p className="discreto">
               {plural('settings.apps.result.tools', c.ferramentas.length, { nome: c.nome })}
@@ -603,7 +603,7 @@ function Resultado({ ligacao, fecha }: { ligacao: Ligacao; fecha: () => void }) 
           </>
         ) : ligacao.entrar && c.estado !== 'error' ? (
           <>
-            <Broto cor="ouro" estado="esperando" tamanho={104} interativo />
+            <Broto cor="ouro" estado="waiting" tamanho={104} interativo />
             <h3>{t('settings.apps.result.signIn')}</h3>
             <p className="discreto">{t('settings.apps.result.signInHint', { nome: c.nome })}</p>
             <a className="botao botao-principal" href={ligacao.entrar} target="_blank" rel="noreferrer">
@@ -612,7 +612,7 @@ function Resultado({ ligacao, fecha }: { ligacao: Ligacao; fecha: () => void }) 
           </>
         ) : (
           <>
-            <Broto cor="rose" estado="falhou" tamanho={104} interativo />
+            <Broto cor="rose" estado="failed" tamanho={104} interativo />
             <h3>{t('settings.apps.result.failed')}</h3>
             <p className="erro-texto">{c.erro ?? t('settings.apps.result.unknown')}</p>
             <p className="discreto pequeno">{t('settings.apps.result.saved')}</p>

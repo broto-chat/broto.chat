@@ -20,7 +20,7 @@ const ap = (x: Partial<Aprovacao> = {}): Aprovacao => ({
   argumentos: { para: 'ana@example.com', senha: 'never-in-notch' },
   titulo: 'Send the email to Ana',
   resumo: 'detail that only the app shows',
-  risco: 'baixo',
+  risco: 'low',
   motivo: 'regra',
   liberavel: true,
   estado: 'pending',
@@ -48,11 +48,11 @@ describe('notch card from the request (#504)', () => {
   })
 
   test.each([
-    ['high risk', { risco: 'alto' as const }],
+    ['high risk', { risco: 'high' as const }],
     ['action that cannot be undone', { irreversivel: true }],
     ['vault', { ferramenta: 'cofre_digitar' }],
     ['ask for a secret', { ferramenta: 'cofre_pedir' }],
-    ['terminal command', { ferramenta: 'rodar_comando', risco: 'medio' as const }],
+    ['terminal command', { ferramenta: 'rodar_comando', risco: 'medium' as const }],
     ['no version', { versao: undefined }],
   ])('%s: only opens the app', (_, x) => {
     expect(soNoApp(ap(x))).toBe(true)
@@ -63,7 +63,7 @@ describe('notch card from the request (#504)', () => {
 
   test('ordinary low and medium risk keep Allow', () => {
     expect(soNoApp(ap())).toBe(false)
-    expect(pedidoDoNotch(ap({ risco: 'medio' }), 'Lia')?.risco).toBe('medio')
+    expect(pedidoDoNotch(ap({ risco: 'medium' }), 'Lia')?.risco).toBe('medio')
   })
 
   test('a multi-line title becomes one line, cut at the limit', () => {
@@ -88,7 +88,7 @@ describe('notch server (#504)', () => {
       const caminho = url.replace('http://local:4310/api', '')
       const corpo: Record<string, unknown> = {
         '/account': { pessoa: { id: 'p_1' }, workspaces: [{ id: 'ws_1' }, { id: 'ws_2' }] },
-        '/w/ws_1/approvals?estado=pending': [ap(), ap({ id: 'ap_2', risco: 'alto' })],
+        '/w/ws_1/approvals?estado=pending': [ap(), ap({ id: 'ap_2', risco: 'high' })],
         '/w/ws_1/agents': [{ id: 'ag_1', nome: 'Lia' }],
         '/w/ws_2/approvals?estado=pending': [ap({ id: 'ap_3', workspaceId: 'ws_2', agenteId: 'ag_9' })],
         '/w/ws_2/agents': [{ id: 'ag_9', nome: 'Max' }],

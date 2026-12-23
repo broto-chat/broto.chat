@@ -120,7 +120,7 @@ test('an approval is decided only once', () => {
     chamadaId: 'c1',
     titulo: 'Rodar ls',
     resumo: '',
-    risco: 'medio',
+    risco: 'medium',
     motivo: 'Modo equilibrado do workspace (risco medio)',
     liberavel: true,
   })

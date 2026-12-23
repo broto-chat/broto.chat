@@ -134,7 +134,7 @@ export async function executa(
       turnos,
       ferramentas: caso.ferramentas,
       modelo,
-      esforco: 'medio',
+      esforco: 'medium',
       pasta: extra.pasta ?? '.',
     })
     texto = r.texto
@@ -169,7 +169,7 @@ async function executaPelaPonte(
       turnos: [{ papel: 'usuario', texto: caso.pedido }],
       ferramentas: [],
       modelo,
-      esforco: 'medio',
+      esforco: 'medium',
       pasta,
       ponte: { url: ponte.url, token: ponte.token, semNativas: NATIVAS_DO_CLI },
     })
@@ -237,7 +237,7 @@ async function julga(
       turnos: [{ papel: 'usuario', texto: pedidoAoJuiz(o.caso.pedido, primeira, segunda) }],
       ferramentas: [],
       modelo: o.modeloDoJuiz,
-      esforco: 'medio',
+      esforco: 'medium',
       pasta: o.pasta ?? '.',
       ...(ponte ? { ponte: { url: ponte.url, token: ponte.token, semNativas: NATIVAS_DO_CLI } } : {}),
     })

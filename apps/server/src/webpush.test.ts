@@ -320,7 +320,7 @@ describe('routes', () => {
       argumentos: {},
       titulo: 'Enviar e-mail ao cliente',
       resumo: '',
-      risco: 'alto',
+      risco: 'high',
       motivo: 'Ação que não volta',
       liberavel: false,
       irreversivel: true,

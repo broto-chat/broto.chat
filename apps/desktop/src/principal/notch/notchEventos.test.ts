@@ -79,7 +79,7 @@ const aprovacao = (id: string, agenteId = 'ag1', extra: Record<string, unknown> 
   ferramenta: 'email_enviar',
   argumentos: { para: 'ana@example.com', senha: 'never-in-notch' },
   titulo: 'Send the email',
-  risco: 'baixo',
+  risco: 'low',
   estado: 'pending',
   ...extra,
 })

@@ -233,7 +233,7 @@ export function rotas({
     const ws = c.get('workspace')
     exigeGerencia(c, db.agente(c.req.param('id')))
     const a = doWs(db.agente(c.req.param('id')), ws)
-    const novo = db.atualizaAgente(a.id, { arquivado: true, estado: 'dormindo' }) as Agente
+    const novo = db.atualizaAgente(a.id, { arquivado: true, estado: 'sleeping' }) as Agente
     if (ws.ajustes.principalId === a.id) db.atualizaWorkspace(ws.id, { ajustes: { principalId: null } })
     db.registra({
       workspaceId: ws.id,

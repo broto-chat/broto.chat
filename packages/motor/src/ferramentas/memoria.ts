@@ -31,7 +31,7 @@ export const ferramentas: Ferramenta[] = [
       'Saves something to remember in future conversations: a preference, a fact about the work or a way of doing things. Use it when the person asks you to remember, or when they correct you in a way that holds forever. One short sentence. ' +
       'A code correction that can always be checked (in a repository with a project contract) goes to adicionar_regra, not to memory.',
     parametros: obj({ texto: str('what to remember, in one sentence') }, ['texto']),
-    risco: () => 'baixo',
+    risco: () => 'low',
     titulo: () => 'Save to memory',
     async executa(ctx, a) {
       const t = texto(a.texto).trim().slice(0, 500)
@@ -63,7 +63,7 @@ export const ferramentas: Ferramenta[] = [
     descricao:
       'Searches your memory for memories that are not at the top (the oldest ones). Use it before acting on a subject where you may have a rule saved.',
     parametros: obj({ busca: str('words about the subject') }, ['busca']),
-    risco: () => 'baixo',
+    risco: () => 'low',
     titulo: (a) => `Search memory: ${texto(a.busca)}`,
     async executa(ctx, a) {
       const termos = normaliza(texto(a.busca))
@@ -91,7 +91,7 @@ export const ferramentas: Ferramenta[] = [
     nivel: 'ler',
     descricao: 'Reads the steps of a saved team skill, to follow to the letter.',
     parametros: obj({ nome: str('skill name, without the slash') }, ['nome']),
-    risco: () => 'baixo',
+    risco: () => 'low',
     titulo: (a) => `Follow /${nomeDeHabilidade(texto(a.nome))}`,
     async executa(ctx, a) {
       const h = ctx.db.habilidadePorNome(ctx.agente.workspaceId, nomeDeHabilidade(texto(a.nome)))
@@ -115,7 +115,7 @@ export const ferramentas: Ferramenta[] = [
       },
       ['nome', 'titulo', 'instrucao'],
     ),
-    risco: () => 'baixo',
+    risco: () => 'low',
     titulo: (a) => `Save the skill /${nomeDeHabilidade(texto(a.nome))}`,
     async executa(ctx, a) {
       const nome = nomeDeHabilidade(texto(a.nome))

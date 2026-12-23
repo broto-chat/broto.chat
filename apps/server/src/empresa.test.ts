@@ -118,7 +118,7 @@ describe('view scope', () => {
         chamadaId: `c-${nome}`,
         titulo: `Pedido de ${nome}`,
         resumo: '',
-        risco: 'medio',
+        risco: 'medium',
         motivo: 'teste',
         liberavel: true,
       })

@@ -58,43 +58,43 @@ export function Etiqueta({ papel, icone, children }: { papel: Papel; icone?: str
 }
 
 export const ESTADO_INFO: Record<EstadoAgente, { papel: Papel; texto: string }> = {
-  parado: {
+  idle: {
     papel: 'neutro',
     get texto() {
       return traduz('ui.agentState.idle')
     },
   },
-  pensando: {
+  thinking: {
     papel: 'ao-vivo',
     get texto() {
       return traduz('ui.agentState.thinking')
     },
   },
-  trabalhando: {
+  working: {
     papel: 'ao-vivo',
     get texto() {
       return traduz('ui.agentState.working')
     },
   },
-  esperando: {
+  waiting: {
     papel: 'atencao',
     get texto() {
       return traduz('ui.agentState.waiting')
     },
   },
-  respondeu: {
+  replied: {
     papel: 'pronto',
     get texto() {
       return traduz('ui.agentState.answered')
     },
   },
-  falhou: {
+  failed: {
     papel: 'erro',
     get texto() {
       return traduz('ui.agentState.failed')
     },
   },
-  dormindo: {
+  sleeping: {
     papel: 'neutro',
     get texto() {
       return traduz('ui.agentState.sleeping')
@@ -106,7 +106,7 @@ export function Vazio({
   titulo,
   texto,
   children,
-  estado = 'dormindo',
+  estado = 'sleeping',
 }: {
   titulo: string
   texto: string
@@ -117,7 +117,7 @@ export function Vazio({
     <div className="vazio">
       <Broto
         cor="ouro"
-        estado={estado === 'dormindo' ? 'dormindo' : 'parado'}
+        estado={estado === 'sleeping' ? 'sleeping' : 'idle'}
         tamanho={132}
         seguir
         interativo

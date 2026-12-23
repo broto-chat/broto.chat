@@ -23,7 +23,7 @@ export const ferramentas: Ferramenta[] = [
     nivel: 'ler',
     descricao: 'Opens a public page or API (GET) and returns the text.',
     parametros: obj({ url: str('https address') }, ['url']),
-    risco: () => 'baixo',
+    risco: () => 'low',
     titulo: (a) =>
       `Open ${texto(a.url)
         .replace(/^https?:\/\//, '')
@@ -63,7 +63,7 @@ export const ferramentas: Ferramenta[] = [
       },
       ['consulta'],
     ),
-    risco: () => 'baixo',
+    risco: () => 'low',
     titulo: (a) => `Search “${texto(a.consulta).slice(0, 80)}”`,
     deFora: (a) => `search for ${texto(a.consulta).slice(0, 120)}`,
     async executa(ctx, a) {
@@ -105,7 +105,7 @@ export const ferramentas: Ferramenta[] = [
       },
       ['imagens'],
     ),
-    risco: () => 'baixo',
+    risco: () => 'low',
     titulo: (a) => `Show ${Array.isArray(a.imagens) ? a.imagens.length : 0} image(s)`,
     async executa(ctx, a) {
       const pedidas = (Array.isArray(a.imagens) ? a.imagens : []).slice(0, 6) as {
@@ -161,7 +161,7 @@ export const ferramentas: Ferramenta[] = [
       },
       ['url', 'metodo'],
     ),
-    risco: () => 'medio',
+    risco: () => 'medium',
     titulo: (a) =>
       `${texto(a.metodo, 'POST').toUpperCase()} ${texto(a.url)
         .replace(/^https?:\/\//, '')

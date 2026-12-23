@@ -25,22 +25,22 @@ const exec = (estado: 'ready' | 'failed' | 'stopped' | 'running' | 'waiting' = '
 const ferramentas = {
   ler_planilha: {
     grupo: 'arquivos',
-    risco: () => 'baixo' as const,
+    risco: () => 'low' as const,
     titulo: (a: Record<string, unknown>) => `Ler ${String(a.nome)}`,
   },
   enviar_email: {
     grupo: 'email',
-    risco: () => 'alto' as const,
+    risco: () => 'high' as const,
     titulo: (a: Record<string, unknown>) => `Enviar para ${String(a.para)}`,
   },
   escrever: {
     grupo: 'arquivos',
-    risco: () => 'medio' as const,
+    risco: () => 'medium' as const,
     titulo: (a: Record<string, unknown>) => `Escrever ${String(a.texto)}`,
   },
   cofre_digitar: {
     grupo: 'cofre',
-    risco: () => 'baixo' as const,
+    risco: () => 'low' as const,
     titulo: (a: Record<string, unknown>) => `Digitar ${String(a.segredo)}`,
   },
 }
@@ -162,7 +162,7 @@ describe('skill from a run (#590)', () => {
   test('a tool whose title or risk fails becomes a sensitive step, with no title', () => {
     const quebrada = {
       grupo: 'arquivos',
-      risco: () => 'baixo' as const,
+      risco: () => 'low' as const,
       titulo: (): string => {
         throw new Error('quebrou')
       },

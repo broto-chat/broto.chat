@@ -410,7 +410,7 @@ export function gerir(
     categoria: 'gestao',
     descricao,
     parametros: obj({ ...props, motivo: str('why (goes to the history)') }, ['acao', 'motivo']),
-    risco: () => 'alto',
+    risco: () => 'high',
     titulo,
     async executa(ctx, a) {
       return aplica(ctx, itemDe(ctx, monta(a)), txt(a.motivo))

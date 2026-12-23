@@ -61,7 +61,7 @@ export function ComputadorSecao() {
       <header className="ajustes-topo computador-topo">
         <span className="computador-icone">
           <Icone nome="computador" tamanho={30} />
-          <Broto cor="ouro" tamanho={18} estado={e.emUso.length ? 'trabalhando' : 'parado'} />
+          <Broto cor="ouro" tamanho={18} estado={e.emUso.length ? 'working' : 'idle'} />
         </span>
         <div>
           <h2>{e.nome}</h2>
@@ -403,7 +403,7 @@ function QuemUsa({ e, pc }: { e: EstadoComputador; pc: Ponte }) {
       {erro && <p className="erro-texto pequeno">{erro}</p>}
       {e.emUso.length > 0 && (
         <div className="em-uso">
-          <Broto cor="ouro" tamanho={22} estado="trabalhando" />
+          <Broto cor="ouro" tamanho={22} estado="working" />
           <span>
             {e.emUso
               .map(

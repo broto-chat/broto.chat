@@ -71,7 +71,7 @@ export function HistoricoSecao() {
         <Vazio
           titulo={t('settings.history.empty.title')}
           texto={t('settings.history.empty.hint')}
-          estado="parado"
+          estado="idle"
         />
       ) : (
         <ul className="historico-lista">

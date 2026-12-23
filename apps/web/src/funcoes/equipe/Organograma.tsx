@@ -274,7 +274,7 @@ function CartaoAgente({
   )
   if (!painel) return null
   const chefe = painel.agentes.find((x) => x.id === a.respondeA)
-  const vivo = a.estado === 'trabalhando' || a.estado === 'pensando'
+  const vivo = a.estado === 'working' || a.estado === 'thinking'
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: drag and drop; by keyboard, the Organize button does the same
     <div
@@ -291,7 +291,7 @@ function CartaoAgente({
           cor={a.cor}
           agenteId={a.id}
           expressao={a.expressao}
-          estado={a.pausado ? 'dormindo' : a.estado}
+          estado={a.pausado ? 'sleeping' : a.estado}
           tamanho={28}
         />
         <span className="org-textos">

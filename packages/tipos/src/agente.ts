@@ -4,17 +4,16 @@ import type { Acesso } from './ferramentas'
 import type { Id } from './id'
 import type { Esforco, Provedor } from './provedores'
 
-export type EstadoAgente =
-  'parado' | 'pensando' | 'trabalhando' | 'esperando' | 'respondeu' | 'falhou' | 'dormindo'
+export type EstadoAgente = 'idle' | 'thinking' | 'working' | 'waiting' | 'replied' | 'failed' | 'sleeping'
 
 export const ESTADO_BROTO: Record<EstadoAgente, string> = {
-  parado: 'idle',
-  pensando: 'pensando',
-  trabalhando: 'trabalhando',
-  esperando: 'esperando',
-  respondeu: 'respondeu',
-  falhou: 'falhou',
-  dormindo: 'dormindo',
+  idle: 'idle',
+  thinking: 'pensando',
+  working: 'trabalhando',
+  waiting: 'esperando',
+  replied: 'respondeu',
+  failed: 'falhou',
+  sleeping: 'dormindo',
 }
 
 export interface Agente {
@@ -46,7 +45,7 @@ export interface Agente {
   somenteLocal: boolean
   modeloReserva: { provedor: Provedor; modelo: string; contaId?: string | null }[]
   contaIaId: Id | null
-  politicaTroca: 'perguntar' | 'automatico' | 'nunca'
+  politicaTroca: 'ask' | 'automatic' | 'never'
   limiteMensal: number | null
   limiteExecucoes: number | null
   sitesLiberados: string[] | null

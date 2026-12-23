@@ -219,7 +219,7 @@ export function CaixaDeEntrada() {
         <Vazio
           titulo={t('inbox.allCaughtUp')}
           texto={filtro === 'tudo' ? t('inbox.empty.all') : t('inbox.empty.filtered')}
-          estado="parado"
+          estado="idle"
         />
       ) : (
         <div className="caixa-corpo">

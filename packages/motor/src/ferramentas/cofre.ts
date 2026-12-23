@@ -48,7 +48,7 @@ export const ferramentas: Ferramenta[] = [
     nivel: 'ler',
     descricao: 'Lists the vault logins and keys you can use (names only; you never see the values).',
     parametros: obj({}),
-    risco: () => 'baixo',
+    risco: () => 'low',
     titulo: () => 'See what is in the vault',
     async executa(ctx) {
       const itens = ctx.db
@@ -84,7 +84,7 @@ export const ferramentas: Ferramenta[] = [
       },
       ['nome', 'campo'],
     ),
-    risco: () => 'medio',
+    risco: () => 'medium',
     titulo: (a) =>
       `Put ${a.campo === 'usuario' ? 'the user' : 'the password'} of "${texto(a.nome)}"${texto(a.campo_da_pagina) ? ` in "${texto(a.campo_da_pagina).slice(0, 30)}"` : ''}${a.enviar ? ' and submit' : ''}`,
     async executa(ctx, a) {
@@ -138,7 +138,7 @@ export const ferramentas: Ferramenta[] = [
       },
       ['nome', 'sql'],
     ),
-    risco: () => 'baixo',
+    risco: () => 'low',
     titulo: (a) => `Query ${texto(a.nome)}: ${texto(a.sql).replace(/\s+/g, ' ').slice(0, 120)}`,
     deFora: (a) => `database ${texto(a.nome)}`,
     async executa(ctx, a) {
@@ -175,7 +175,7 @@ export const ferramentas: Ferramenta[] = [
       },
       ['tipo', 'nome', 'motivo'],
     ),
-    risco: () => 'medio',
+    risco: () => 'medium',
     titulo: (a) => `Ask for ${a.tipo === 'login' ? 'the login' : 'the key'} "${texto(a.nome)}"`,
     async executa(ctx, a) {
       const it = ctx.db.itemCofrePorNome(ctx.agente.workspaceId, texto(a.nome))

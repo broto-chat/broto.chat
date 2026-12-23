@@ -133,7 +133,7 @@ const zeladoria = new Zeladoria({
       turnos: [{ papel: 'usuario', texto }],
       ferramentas: [],
       modelo: agente.modelo,
-      esforco: 'baixo',
+      esforco: 'low',
       pasta: pastaDoAgente(c.DATA_DIR, agente.id),
     })
     return r.texto

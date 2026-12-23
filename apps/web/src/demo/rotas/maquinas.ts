@@ -147,7 +147,7 @@ export function rotas(p: Pedido): Resposta | undefined {
       if (r4 === 'saude') {
         if (mq.estado !== 'connected') throw new ErroPedido(409, 'The machine is off.')
         const total = mq.sistema?.memoriaMb ?? 8192
-        const ativos = agentes.filter((a) => a.maquinaId === mq.id && a.estado !== 'parado').length
+        const ativos = agentes.filter((a) => a.maquinaId === mq.id && a.estado !== 'idle').length
         return [
           200,
           {

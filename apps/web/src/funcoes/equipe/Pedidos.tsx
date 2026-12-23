@@ -141,7 +141,7 @@ export function Pedidos() {
         <Vazio
           titulo={filtro === 'abertos' ? t('team.requests.emptyOpen') : t('team.requests.emptyAll')}
           texto={t('team.requests.emptyText')}
-          estado="parado"
+          estado="idle"
         />
       ) : (
         <ul className="pedidos-lista">

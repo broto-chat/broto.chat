@@ -97,7 +97,7 @@ export function Agente({ id, aba }: { id: string; aba: string }) {
             ) : (
               <span className={`papel-texto-${info.papel}`}>{info.texto}</span>
             )}
-            {!agente.pausado && agente.estado !== 'parado' && agente.estado !== 'dormindo' && (
+            {!agente.pausado && agente.estado !== 'idle' && agente.estado !== 'sleeping' && (
               <span className="discreto">
                 {' '}
                 {t('agent.profile.since', { time: duracao(agente.estadoDesde) })}

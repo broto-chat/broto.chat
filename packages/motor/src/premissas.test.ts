@@ -87,7 +87,7 @@ describe('modo automático', () => {
     const cmd = {
       ferramenta: 'rodar_comando',
       categoria: 'comandos',
-      risco: 'alto',
+      risco: 'high',
       nivel: 'escrever',
     } as const
     expect(verificaPorRegras(cmd, 'rodar_comando Comando: rm -rf build', 'limpe o build').permitir).toBe(
@@ -97,7 +97,7 @@ describe('modo automático', () => {
     const email = {
       ferramenta: 'gmail_send',
       categoria: 'mensagens',
-      risco: 'medio',
+      risco: 'medium',
       nivel: 'escrever',
     } as const
     expect(verificaPorRegras(email, 'gmail_send para: x', 'resuma minha caixa').permitir).toBe(false)
@@ -403,7 +403,7 @@ describe('cache de prompt', () => {
         { nome: 'b', descricao: '', parametros: {} },
       ] as never,
       modelo: 'claude',
-      esforco: 'medio',
+      esforco: 'medium',
       pasta: '/tmp',
     })
     const s = JSON.stringify(corpo)

@@ -3,13 +3,13 @@ import { traduz } from '@broto/tipos'
 import type { Cores } from './tema'
 
 const PAPEL_DO_AGENTE: Record<EstadoAgente, keyof Cores> = {
-  parado: 'textoFraco',
-  pensando: 'aoVivo',
-  trabalhando: 'aoVivo',
-  esperando: 'atencao',
-  respondeu: 'pronto',
-  falhou: 'erro',
-  dormindo: 'textoFraco',
+  idle: 'textoFraco',
+  thinking: 'aoVivo',
+  working: 'aoVivo',
+  waiting: 'atencao',
+  replied: 'pronto',
+  failed: 'erro',
+  sleeping: 'textoFraco',
 }
 
 const PAPEL_DA_EXECUCAO: Record<EstadoExecucao, keyof Cores> = {

@@ -125,7 +125,7 @@ export function PainelAgente({ agenteId }: { agenteId: string }) {
                 <span className="ponto-selo" />
                 {agente.pausado ? t('chat.panel.paused') : info.texto}
               </span>
-              {agente.atividade && agente.estado !== 'parado' && (
+              {agente.atividade && agente.estado !== 'idle' && (
                 <span className="painel-atividade">{agente.atividade}</span>
               )}
             </CartaoComPonteiro>

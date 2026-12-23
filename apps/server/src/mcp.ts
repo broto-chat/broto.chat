@@ -320,7 +320,7 @@ export function catalogoDaPessoa(api: Api, nomeDaPessoa: string): CatalogoMcp {
             ultimaMudanca = Date.now()
           }
           const agora = (await pega<AgenteApi[]>('GET', `/api/w/${w.id}/agents`)).find((x) => x.id === ag.id)
-          const parado = !agora || ['parado', 'esperando', 'falhou', 'dormindo'].includes(agora.estado)
+          const parado = !agora || ['idle', 'waiting', 'failed', 'sleeping'].includes(agora.estado)
           if (ms.length && parado && Date.now() - ultimaMudanca > 2000)
             return ms.map((m) => descreve(m, nomes, w.ajustes?.fuso)).join('\n')
         }

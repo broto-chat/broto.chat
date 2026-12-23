@@ -209,7 +209,7 @@ export function semeiaTrabalho({
     { texto: 'I wrote the drag with the native API', estado: 'feito', em: t0 - 15 * MIN },
     { texto: 'Added the keyboard: arrows move the card', estado: 'rodando', em: t0 - 4 * MIN },
   ]
-  teo.estado = 'trabalhando'
+  teo.estado = 'working'
   teo.atividade = 'Added the keyboard: arrows move the card'
   teo.estadoDesde = t0 - 24 * MIN
 
@@ -235,7 +235,7 @@ export function semeiaTrabalho({
     argumentos: { url: 'https://api.nimbo.dev/v1/planos', metodo: 'GET' },
     titulo: 'Call api.nimbo.dev/v1/planos',
     resumo: 'GET https://api.nimbo.dev/v1/planos\nno body, no credentials',
-    risco: 'medio',
+    risco: 'medium',
     motivo: "Ana's careful mode (changes something)",
     liberavel: true,
     estado: 'pending',
@@ -253,7 +253,7 @@ export function semeiaTrabalho({
       partes: [{ tipo: 'aprovacao', aprovacaoId: apAna.id }],
     },
   ).execucaoId = eAna.id
-  ana.estado = 'esperando'
+  ana.estado = 'waiting'
   ana.atividade = apAna.titulo
   ana.estadoDesde = t0 - 10 * MIN
 
@@ -318,7 +318,7 @@ export function semeiaTrabalho({
             p.estado === 'esperando' ? { ...p, estado: aprovada ? 'feito' : 'falhou' } : p,
           ),
         })
-        defineEstado(ana, 'trabalhando', aprovada ? 'Reading the API response' : 'Looking for another way')
+        defineEstado(ana, 'working', aprovada ? 'Reading the API response' : 'Looking for another way')
         await espera(1600)
         termina(
           eAna,

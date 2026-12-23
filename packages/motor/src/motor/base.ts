@@ -157,7 +157,7 @@ export abstract class MotorBase {
     this.db.devolveParaFila(ids)
     const paradas = ids.map((id) => this.db.execucao(id)).filter((e): e is Execucao => Boolean(e))
     for (const e of paradas) {
-      this.estado(e.workspaceId, e.agenteId, 'parado')
+      this.estado(e.workspaceId, e.agenteId, 'idle')
       this.avisa(e.workspaceId, { tipo: 'execucao', execucao: e })
     }
     return paradas
@@ -223,10 +223,10 @@ export abstract class MotorBase {
   protected estado(ws: Id, agenteId: Id, estado: Agente['estado'], atividade = '') {
     const a = this.db.defineEstado(agenteId, estado, atividade)
     if (a) this.avisa(ws, { tipo: 'agente', agente: a })
-    if (estado === 'respondeu' || estado === 'falhou') {
+    if (estado === 'replied' || estado === 'failed') {
       this.depois(8000, () => {
         const atual = this.db.agente(agenteId)
-        if (atual?.estado === estado) this.estado(ws, agenteId, 'parado')
+        if (atual?.estado === estado) this.estado(ws, agenteId, 'idle')
       })
     }
   }

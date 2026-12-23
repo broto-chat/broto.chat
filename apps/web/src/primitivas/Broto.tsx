@@ -144,7 +144,7 @@ function useOcioso() {
 
 export function Broto({
   cor = 'ouro',
-  estado: estadoDoAgente = 'parado',
+  estado: estadoDoAgente = 'idle',
   tamanho = 28,
   seguir = false,
   expressao,
@@ -174,8 +174,8 @@ export function Broto({
   const acessorio = (CHAPEUS_BROTO as readonly string[]).includes(idChapeu) ? idChapeu : 'nenhum'
   const caixa = useRef<HTMLSpanElement>(null)
   const acordado = useAcordado(agenteId)
-  const estado = acordado && estadoDoAgente === 'dormindo' ? 'parado' : estadoDoAgente
-  const ocioso = useOcioso() && estado === 'parado' && !interativo
+  const estado = acordado && estadoDoAgente === 'sleeping' ? 'idle' : estadoDoAgente
+  const ocioso = useOcioso() && estado === 'idle' && !interativo
   const foraDaTela = useRef(false)
   const visivel = useVisivel(caixa, true, (v) => {
     foraDaTela.current = !v
@@ -184,7 +184,7 @@ export function Broto({
   const [reagindo, setReagindo] = useState(0)
   const pendente = useRef<string | null>(null)
   const congela = ocioso || !temVez
-  const ocupado = estado === 'pensando' || estado === 'trabalhando'
+  const ocupado = estado === 'thinking' || estado === 'working'
   const pedido = { visivel: visivel && !ocioso, interativo, reagindo: reagindo > 0, ocupado, tamanho }
   useVagaDoMascote(orcamento, pedido, setTemVez)
   useDepois(() => setReagindo(0), reagindo ? 3000 : null, [reagindo])
@@ -225,19 +225,13 @@ export function Broto({
               congelado: dados.current.congela,
               foraDaTela: foraDaTela.current,
               tamanho: dados.current.tamanho,
-              ocupado: dados.current.estado === 'pensando' || dados.current.estado === 'trabalhando',
-              dormindo: dados.current.estado === 'dormindo',
+              ocupado: dados.current.estado === 'thinking' || dados.current.estado === 'working',
+              dormindo: dados.current.estado === 'sleeping',
               reacaoEventoEm: reator.ultimoEvento(comGestos),
             }),
             gesto: (id: string) => {
               const e = dados.current.estado
-              if (
-                e === 'parado' ||
-                e === 'esperando' ||
-                e === 'pensando' ||
-                e === 'trabalhando' ||
-                e === 'dormindo'
-              )
+              if (e === 'idle' || e === 'waiting' || e === 'thinking' || e === 'working' || e === 'sleeping')
                 reage(comGestos, id, { prioridade: 'ocioso', so: caixa.current })
             },
           },

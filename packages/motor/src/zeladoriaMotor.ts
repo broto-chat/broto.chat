@@ -205,7 +205,7 @@ export class Zeladoria {
       instrucoes: INSTRUCOES_ZELADOR,
       provedor: principal.provedor,
       modelo: principal.modelo,
-      esforco: 'baixo',
+      esforco: 'low',
       responsavelId: responsavel,
       acessos: {
         conversas: 'escrever',

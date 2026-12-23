@@ -145,7 +145,7 @@ test('model fallback: default, limit of 3, repeated, local only and duplicate', 
   })
   expect(ok.status).toBe(200)
   expect(ok.dados.modeloReserva).toHaveLength(2)
-  expect(banco.agente(id)?.politicaTroca).toBe('automatico')
+  expect(banco.agente(id)?.politicaTroca).toBe('automatic')
 
   expect(
     (await u('PATCH', `${base}/${id}`, { modeloReserva: [m('a'), m('b'), m('c'), m('d')] })).status,

@@ -178,11 +178,11 @@ describe('approvals: denial cases', () => {
   test('notch does not approve high risk, an action that does not return, vault or command: 403 (#655)', async () => {
     const base = await geraPedido('@Seiva rode `echo base-notch`')
     // o pedido real é rodar_comando: aprovar pelo notch é 403
-    const casos: Array<{ ferramenta: string; risco: 'baixo' | 'medio' | 'alto'; irreversivel?: boolean }> = [
-      { ferramenta: 'web_buscar', risco: 'alto' },
-      { ferramenta: 'email_enviar', risco: 'baixo', irreversivel: true },
-      { ferramenta: 'cofre_usar', risco: 'baixo' },
-      { ferramenta: 'rodar_comando', risco: 'baixo' },
+    const casos: Array<{ ferramenta: string; risco: 'low' | 'medium' | 'high'; irreversivel?: boolean }> = [
+      { ferramenta: 'web_buscar', risco: 'high' },
+      { ferramenta: 'email_enviar', risco: 'low', irreversivel: true },
+      { ferramenta: 'cofre_usar', risco: 'low' },
+      { ferramenta: 'rodar_comando', risco: 'low' },
     ]
     for (const c of casos) {
       const ap = banco.criaAprovacao({
@@ -236,7 +236,7 @@ describe('approvals: denial cases', () => {
       chamadaId: 'notch-baixo',
       titulo: 'Buscar na web',
       resumo: '',
-      risco: 'baixo',
+      risco: 'low',
       motivo: 'teste',
       liberavel: false,
     })

@@ -11,7 +11,7 @@ const LOGIN_DE_FORA = [
 
 export const COMPACTA_AO_CHEGAR_EM_TOKENS = '200000'
 
-const ESFORCO: Record<string, string> = { baixo: 'low', medio: 'medium', alto: 'high' }
+const ESFORCO: Record<string, string> = { low: 'low', medium: 'medium', high: 'high' }
 
 export function modeloLeve(modelo: string) {
   return /haiku|sonnet/i.test(modelo) ? modelo : 'sonnet'

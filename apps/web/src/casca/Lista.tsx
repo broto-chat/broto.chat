@@ -36,7 +36,7 @@ interface Item {
   em: number
 }
 
-const ocupadoAgente = (e?: string) => e === 'pensando' || e === 'trabalhando'
+const ocupadoAgente = (e?: string) => e === 'thinking' || e === 'working'
 
 const RODAPE = FUNCOES.flatMap((f) => f.rodapeDaLista ?? []).map((Rodape, i) => ({
   chave: `rodape-${i}`,

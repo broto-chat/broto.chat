@@ -76,7 +76,7 @@ export const ferramentas: Ferramenta[] = [
       },
       ['caminho'],
     ),
-    risco: () => 'baixo',
+    risco: () => 'low',
     titulo: (a) => `Read ${texto(a.caminho)}`,
     deFora: (a) => `file ${texto(a.caminho)}`,
     async executa(ctx, a) {
@@ -102,7 +102,7 @@ export const ferramentas: Ferramenta[] = [
       },
       ['padrao'],
     ),
-    risco: () => 'baixo',
+    risco: () => 'low',
     titulo: (a) => `Search "${texto(a.padrao)}"${a.pasta ? ` in ${texto(a.pasta)}` : ''}`,
     deFora: (a) => `search for ${texto(a.padrao)}`,
     async executa(ctx, a) {
@@ -131,7 +131,7 @@ export const ferramentas: Ferramenta[] = [
       },
       ['padrao'],
     ),
-    risco: () => 'baixo',
+    risco: () => 'low',
     titulo: (a) => `Find ${texto(a.padrao)}`,
     async executa(ctx, a) {
       return mostraAchar(await achaNaPasta(ctx, texto(a.pasta, '.'), texto(a.padrao)))
@@ -152,7 +152,7 @@ export const ferramentas: Ferramenta[] = [
       },
       ['caminho', 'trocar', 'por'],
     ),
-    risco: () => 'baixo',
+    risco: () => 'low',
     titulo: (a) => `Edit ${texto(a.caminho)}`,
     async executa(ctx, a) {
       const arquivos = arquivosDe(ctx)

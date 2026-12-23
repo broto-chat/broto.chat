@@ -108,9 +108,9 @@ export function CerebroAba({ agente }: { agente: Ag }) {
             rotulo={t('agent.brain.effort')}
             valor={agente.esforco}
             opcoes={[
-              { valor: 'baixo', texto: t('agent.brain.effort.low') },
-              { valor: 'medio', texto: t('agent.brain.effort.medium') },
-              { valor: 'alto', texto: t('agent.brain.effort.high') },
+              { valor: 'low', texto: t('agent.brain.effort.low') },
+              { valor: 'medium', texto: t('agent.brain.effort.medium') },
+              { valor: 'high', texto: t('agent.brain.effort.high') },
             ]}
             muda={(v) => salva({ esforco: v })}
           />

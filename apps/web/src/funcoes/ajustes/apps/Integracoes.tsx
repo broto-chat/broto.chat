@@ -68,7 +68,7 @@ export function Integracoes() {
         <Esqueleto rotulo={t('settings.apps.integrations.loading')} linhas={2} alturaMinima={100} />
       ) : lista.length === 0 ? (
         <div className="vazio-integracoes">
-          <Broto cor="bleu" tamanho={72} estado="parado" />
+          <Broto cor="bleu" tamanho={72} estado="idle" />
           <h3>{t('settings.apps.integrations.emptyTitle')}</h3>
           <p className="discreto">{t('settings.apps.integrations.emptyHint')}</p>
           <Botao tipo="principal" icone="mais" onClick={() => setNova(true)}>

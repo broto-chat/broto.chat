@@ -209,7 +209,7 @@ describe('a request to a person does not expire', () => {
       conversaId: conversa.id,
       argumentos: {},
       resumo: '',
-      risco: 'baixo' as const,
+      risco: 'low' as const,
       motivo: '',
       liberavel: false,
       irreversivel: false,

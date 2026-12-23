@@ -115,7 +115,7 @@ export function rotas(p: Pedido): Resposta | undefined {
       }
       if (r4 === 'arquivar') {
         if (ws.ajustes.principalId === a.id) ws.ajustes.principalId = null
-        Object.assign(a, { arquivado: true, estado: 'dormindo' })
+        Object.assign(a, { arquivado: true, estado: 'sleeping' })
         registra('agente.arquivado', `Archived ${a.nome}`, { tipo: 'pessoa', id: eu.id })
         avisa({ tipo: 'agente', agente: a })
         return [200, a]

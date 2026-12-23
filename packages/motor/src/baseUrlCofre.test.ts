@@ -58,7 +58,7 @@ const pedido: Pedido = {
   turnos: [{ papel: 'usuario', texto: 'oi' }],
   ferramentas: [],
   modelo: 'x',
-  esforco: 'baixo',
+  esforco: 'low',
   pasta: '/tmp',
 }
 

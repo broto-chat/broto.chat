@@ -48,7 +48,7 @@ export default function AgenteTela() {
         <View style={[estilos.estado, { backgroundColor: agrupado.cartao }]}>
           <View style={[estilos.ponto, { backgroundColor: cores[e.papel] }]} />
           <Texto estilo="nota" tom="textoSuave" numberOfLines={1}>
-            {agente.atividade && agente.estado !== 'parado' ? `${e.texto} · ${agente.atividade}` : e.texto}
+            {agente.atividade && agente.estado !== 'idle' ? `${e.texto} · ${agente.atividade}` : e.texto}
           </Texto>
         </View>
       </View>

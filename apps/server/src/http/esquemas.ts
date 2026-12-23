@@ -119,7 +119,7 @@ export const esquemaAgente = z.object({
   instrucoes: z.string().max(40_000).default(''),
   provedor: z.enum(IDS_DE_PROVEDOR).default('demo'),
   modelo: z.string().trim().min(1).max(120).default('demo'),
-  esforco: z.enum(['baixo', 'medio', 'alto']).default('medio'),
+  esforco: enumeraAceitandoAntigo('agents.effort', ['low', 'medium', 'high']).default('medium'),
   acessos: z.record(z.string(), z.enum(['nenhum', 'ler', 'escrever'])).optional(),
   reserva: z
     .object({
@@ -150,7 +150,7 @@ export const esquemaAgente = z.object({
     )
     .max(3)
     .optional(),
-  politicaTroca: z.enum(['perguntar', 'automatico', 'nunca']).optional(),
+  politicaTroca: enumeraAceitandoAntigo('agents.switch_policy', ['ask', 'automatic', 'never']).optional(),
   contaIaId: z.string().max(80).nullable().optional(),
   somenteLocal: z.boolean().optional(),
   limiteMensal: z.number().positive().max(1_000_000).nullable().optional(),

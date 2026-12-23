@@ -330,7 +330,7 @@ export function Conversa({
   const corDoFundo = !canal && agente ? (corAgente[agente.cor] ?? 'var(--acento)') : 'var(--acento)'
   const comoFiz = painel.workspace.ajustes.comoFizAberto
   const semPedido = !mensagens.some((m) => m.autorTipo === 'pessoa')
-  const pensando = agente && (agente.estado === 'pensando' || ativas.some((e) => vaiComecar(e)))
+  const pensando = agente && (agente.estado === 'thinking' || ativas.some((e) => vaiComecar(e)))
   const ultimaDoAgente = ativas.length
     ? undefined
     : [...mensagens].reverse().find((m) => m.autorTipo === 'agente')
@@ -541,7 +541,7 @@ export function Conversa({
             })}
             {pensando && (
               <output className="pensando-linha" aria-label={t('chat.thinking.label', { nome: agente.nome })}>
-                <Broto cor={agente.cor} agenteId={agente.id} estado="pensando" tamanho={28} />
+                <Broto cor={agente.cor} agenteId={agente.id} estado="thinking" tamanho={28} />
                 <span className="pensando-texto">
                   {agente.atividade || t('chat.thinking.default')}
                   <span className="reticencias" aria-hidden="true">

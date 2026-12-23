@@ -86,7 +86,7 @@ describe('motor', () => {
     const e = pede('rode `echo ola-broto`')
     await motor.ocioso()
     expect(db.execucao(e.id)?.estado).toBe('waiting')
-    expect(db.agente(agente.id)?.estado).toBe('esperando')
+    expect(db.agente(agente.id)?.estado).toBe('waiting')
     const [ap] = db.aprovacoes(w.id, 'pending')
     expect(ap?.ferramenta).toBe('rodar_comando')
     motor.decide(ap?.id ?? '', 'approved', p.id)
@@ -219,7 +219,7 @@ describe('motor', () => {
     await motor.ocioso()
     expect(db.execucao(e.id)?.estado).toBe('failed')
     expect(db.mensagens(conversa.id).at(-1)?.partes[0]).toEqual({ tipo: 'erro', texto: 'sem rede' })
-    expect(db.agente(agente.id)?.estado).toBe('falhou')
+    expect(db.agente(agente.id)?.estado).toBe('failed')
   })
 
   test('an overdue routine fires and schedules the next', async () => {
@@ -572,7 +572,7 @@ describe('cron', () => {
         provedor: 'anthropic',
         modelo: 'claude-sonnet-5-5',
         modeloReserva: [{ provedor: 'demo', modelo: 'demo', contaId: 'conta-1' }],
-        politicaTroca: 'nunca',
+        politicaTroca: 'never',
       })
       const e = pede('oi')
       await motor.ocioso()
@@ -974,7 +974,7 @@ describe('resilience', () => {
     expect(aviso?.texto).toContain('Retomo sozinho')
     expect(aviso?.texto).toContain(horaNoFuso(volta + 60_000, x.w.ajustes.fuso))
     const dorme = x.db.agente(x.agente.id)
-    expect(dorme?.estado).toBe('dormindo')
+    expect(dorme?.estado).toBe('sleeping')
     expect(dorme?.atividade).toContain(horaNoFuso(volta + 60_000, x.w.ajustes.fuso))
     x.db.atualizaExecucao(e.id, { tentarEm: Date.now() - 1 })
     x.motor.enfileira()
@@ -1238,7 +1238,7 @@ describe('hold to approve (#199)', () => {
       chamadaId: 'c1',
       titulo: 'Apagar',
       resumo: '',
-      risco: 'alto',
+      risco: 'high',
       motivo: '',
       liberavel: false,
       irreversivel,

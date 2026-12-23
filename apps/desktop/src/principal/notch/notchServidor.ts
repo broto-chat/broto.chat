@@ -1,5 +1,13 @@
-import type { Agente, Aprovacao, Conversa, Execucao, Id, ItemCaixa } from '@broto/tipos'
-import { CORES_AGENTE_NOTCH, LIMITES_NOTCH, type PedidoNotch, type ResultadoDecisaoNotch } from '@broto/tipos'
+import type { Agente, Aprovacao, Conversa, Execucao, Id, ItemCaixa, Risco } from '@broto/tipos'
+import {
+  CORES_AGENTE_NOTCH,
+  LIMITES_NOTCH,
+  type PedidoNotch,
+  type ResultadoDecisaoNotch,
+  type RiscoNotch,
+} from '@broto/tipos'
+
+const RISCO_DO_NOTCH: Record<Risco, RiscoNotch> = { low: 'baixo', medium: 'medio', high: 'alto' }
 
 const SO_NO_APP = /^(cofre_|rodar_comando$)/
 
@@ -21,7 +29,7 @@ export function corDoNotch(cor: string | undefined | null): string | undefined {
 
 export function soNoApp(ap: Pick<Aprovacao, 'risco' | 'irreversivel' | 'ferramenta' | 'versao'>): boolean {
   return (
-    ap.risco === 'alto' ||
+    ap.risco === 'high' ||
     Boolean(ap.irreversivel) ||
     SO_NO_APP.test(ap.ferramenta) ||
     !VERSAO.test(ap.versao ?? '')
@@ -39,7 +47,7 @@ export function pedidoDoNotch(ap: Aprovacao, nomeDoAgente: string, cor?: string)
     versao: VERSAO.test(ap.versao ?? '') ? (ap.versao as string) : VERSAO_AUSENTE,
     agente,
     texto,
-    risco: alto ? 'alto' : ap.risco,
+    risco: alto ? 'alto' : RISCO_DO_NOTCH[ap.risco],
     tipo: 'aprovacao',
     ...(corDoNotch(cor) ? { cor: corDoNotch(cor) } : {}),
   }

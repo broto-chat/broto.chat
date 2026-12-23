@@ -58,7 +58,7 @@ const pedido = (agenteId: string, ferramenta: string, chamada: string, extra: ob
     argumentos: {},
     titulo: ferramenta,
     resumo: '',
-    risco: 'medio',
+    risco: 'medium',
     motivo: 'Modo equilibrado do workspace (risco medio)',
     liberavel: true,
     chamadaId: chamada,

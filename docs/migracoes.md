@@ -104,3 +104,4 @@ The position in the list is the migration number (the value of `PRAGMA user_vers
 | 81 | `connections`: state and authentication of app connections, state and type of machines, type of sessions and state of AI accounts, with the new defaults | ADR 0203 |
 | 82 | `approvals`: approval state, where and how it was decided, delegation state and proposal state, with the new defaults and the rebuilt indexes | ADR 0203 |
 | 83 | `runs`: run state (and `routines.last_state`), inbound event state and type, and effect state, with the new defaults and the rebuilt indexes; the effect insert that wrote `doing` since migration 75 is now consistent | ADR 0203 |
+| 84 | `agents`: agent state, effort and switch policy, and the risk of approvals, with the new defaults. Colors and hats stay with the mascot engine (group `mascot`, planned) | ADR 0203 |

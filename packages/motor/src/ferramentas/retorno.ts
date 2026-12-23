@@ -48,7 +48,7 @@ export const ferramentas: Ferramenta[] = [
       },
       ['texto'],
     ),
-    risco: () => 'baixo',
+    risco: () => 'low',
     titulo: () => 'Record progress',
     async executa(ctx, a) {
       const t = tarefaDa(ctx, a)
@@ -72,7 +72,7 @@ export const ferramentas: Ferramenta[] = [
       },
       ['em_minutos', 'motivo'],
     ),
-    risco: () => 'baixo',
+    risco: () => 'low',
     titulo: (a) => `Schedule a return in ${Number(a.em_minutos) || 60} min`,
     async executa(ctx, a) {
       const minutos = Math.max(1, Math.min(60 * 24 * 30, Number(a.em_minutos) || 60))
@@ -124,7 +124,7 @@ export const ferramentas: Ferramenta[] = [
       },
       ['tipo', 'motivo'],
     ),
-    risco: () => 'baixo',
+    risco: () => 'low',
     titulo: (a) =>
       texto(a.tipo) === 'link'
         ? 'Create a return link'
@@ -195,7 +195,7 @@ export const ferramentas: Ferramenta[] = [
     nivel: 'ler',
     descricao: 'Lists your active watches (pages, return links and processes), with the id and deadline.',
     parametros: obj({}),
-    risco: () => 'baixo',
+    risco: () => 'low',
     titulo: () => 'View watches',
     async executa(ctx) {
       const lista = ctx.db.vigiasDoAgente(ctx.agente.id, true)
@@ -220,7 +220,7 @@ export const ferramentas: Ferramenta[] = [
     nivel: 'escrever',
     descricao: 'Cancels one of your watches by id (from ver_vigias). A cancelled return link stops working.',
     parametros: obj({ id: str('the watch id') }, ['id']),
-    risco: () => 'baixo',
+    risco: () => 'low',
     titulo: (a) => `Cancel the watch ${texto(a.id)}`,
     async executa(ctx, a) {
       const v = ctx.db.vigia(texto(a.id).trim())
@@ -248,7 +248,7 @@ export const ferramentas: Ferramenta[] = [
       },
       ['titulo', 'pedido'],
     ),
-    risco: () => 'baixo',
+    risco: () => 'low',
     titulo: (a) => `Work in the background: ${texto(a.titulo).slice(0, 60)}`,
     async executa(ctx, a) {
       if (ctx.execucao.segundoPlano) throw new Error('you are already in a background job: do it right here')
@@ -296,7 +296,7 @@ export const ferramentas: Ferramenta[] = [
     nivel: 'ler',
     descricao: 'Lists your most recent background jobs, with the id and state.',
     parametros: obj({}),
-    risco: () => 'baixo',
+    risco: () => 'low',
     titulo: () => 'View background jobs',
     async executa(ctx) {
       const lista = ctx.db.trabalhosDoAgente(ctx.agente.id, 10)
@@ -315,7 +315,7 @@ export const ferramentas: Ferramenta[] = [
     nivel: 'escrever',
     descricao: 'Stops one of your background jobs by id (from ver_trabalhos).',
     parametros: obj({ id: str('the job id') }, ['id']),
-    risco: () => 'baixo',
+    risco: () => 'low',
     titulo: (a) => `Stop the job ${texto(a.id)}`,
     async executa(ctx, a) {
       const x = ctx.db.execucao(texto(a.id).trim())

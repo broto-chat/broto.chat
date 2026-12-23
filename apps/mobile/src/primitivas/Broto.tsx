@@ -288,7 +288,7 @@ let jaOlhouASala = false
 
 export function Broto({
   cor = 'ouro',
-  estado: estadoDoAgente = 'parado',
+  estado: estadoDoAgente = 'idle',
   tamanho = 40,
   expressao,
   olhar,
@@ -313,7 +313,7 @@ export function Broto({
 }) {
   const uid = `b${useId().replace(/[^a-zA-Z0-9]/g, '')}`
   const acordado = useAcordado(agenteId)
-  const estado = acordado && estadoDoAgente === 'dormindo' ? 'parado' : estadoDoAgente
+  const estado = acordado && estadoDoAgente === 'sleeping' ? 'idle' : estadoDoAgente
   const acessorio = (CHAPEUS_BROTO as readonly string[]).includes(chapeu ?? '')
     ? (chapeu as string)
     : 'nenhum'
@@ -409,19 +409,13 @@ export function Broto({
         congelado: false,
         foraDaTela: false,
         tamanho: config.current.tamanho,
-        ocupado: config.current.estado === 'pensando' || config.current.estado === 'trabalhando',
-        dormindo: config.current.estado === 'dormindo',
+        ocupado: config.current.estado === 'thinking' || config.current.estado === 'working',
+        dormindo: config.current.estado === 'sleeping',
         reacaoEventoEm: ultimoEvento(agenteId),
       }),
       gesto: (id) => {
         const e = config.current.estado
-        if (
-          e === 'parado' ||
-          e === 'esperando' ||
-          e === 'pensando' ||
-          e === 'trabalhando' ||
-          e === 'dormindo'
-        )
+        if (e === 'idle' || e === 'waiting' || e === 'thinking' || e === 'working' || e === 'sleeping')
           reageAgente(agenteId, id, { prioridade: 'ocioso', so: chave })
       },
     }),

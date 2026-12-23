@@ -101,7 +101,7 @@ export function desfaz(
       const a = db.agente(m.alvoId)
       if (!a) throw new Error('the agent no longer exists')
       if (m.acao === 'criar') {
-        const x = db.atualizaAgente(a.id, { arquivado: true, estado: 'dormindo' }) as Agente
+        const x = db.atualizaAgente(a.id, { arquivado: true, estado: 'sleeping' }) as Agente
         volta = registra({ arquivado: false }, { arquivado: true })
         avisa({ tipo: 'agente', agente: x })
       } else {

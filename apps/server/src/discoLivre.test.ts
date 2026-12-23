@@ -29,7 +29,7 @@ const cadastra = async (email: string) =>
     ).headers.get('set-cookie') ?? ''
   ).split(';')[0] as string
 
-test('o livre do disco é só de quem é dono do servidor', async () => {
+test('free disk is only for whoever owns the server', async () => {
   expect((await pede('/api/server/disk/free')).status).toBe(401)
   const dona = await cadastra('dona@x.com')
   await pede('/api/workspaces', dona, 'POST', { nome: 'Time' })

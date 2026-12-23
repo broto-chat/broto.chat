@@ -11,8 +11,8 @@ const ids = (c: Central, ws: string) => {
   return lista
 }
 
-describe('central: retomada de avisos (#694)', () => {
-  test('cada aviso sai com id crescente por workspace', () => {
+describe('hub: resuming notices (#694)', () => {
+  test('each notice goes out with an increasing id per workspace', () => {
     const c = new Central()
     const w1 = ids(c, 'w1')
     const w2 = ids(c, 'w2')
@@ -23,7 +23,7 @@ describe('central: retomada de avisos (#694)', () => {
     expect(w2.map((x) => Number(x.split('.')[1]))).toEqual([1])
   })
 
-  test('reenvia só o que faltou, em ordem e sem duplicar', () => {
+  test('resends only what was missed, in order and without duplicating', () => {
     const c = new Central()
     const l = ids(c, 'w')
     for (let i = 1; i <= 5; i++) c.avisa('w', av(i))
@@ -33,13 +33,13 @@ describe('central: retomada de avisos (#694)', () => {
     expect('avisos' in igual && igual.avisos).toEqual([])
   })
 
-  test('sem Last-Event-ID não reenvia nada', () => {
+  test('without Last-Event-ID it resends nothing', () => {
     const c = new Central()
     c.avisa('w', av(1))
     expect(c.desde('w', null)).toEqual({ avisos: [] })
   })
 
-  test('guarda no máximo 500 avisos por workspace', () => {
+  test('keeps at most 500 notices per workspace', () => {
     const c = new Central()
     const l = ids(c, 'w')
     for (let i = 1; i <= MAX_AVISOS + 50; i++) c.avisa('w', av(i))
@@ -49,7 +49,7 @@ describe('central: retomada de avisos (#694)', () => {
     expect(c.desde('w', l[39])).toEqual({ motivo: 'fora-da-janela' })
   })
 
-  test('descarta o que passou de 5 minutos', () => {
+  test('discards what is past 5 minutes', () => {
     let t = 1_000_000
     const c = new Central(() => t)
     const l = ids(c, 'w')
@@ -65,7 +65,7 @@ describe('central: retomada de avisos (#694)', () => {
     expect(c.desde('w', l[0])).toEqual({ motivo: 'fora-da-janela' })
   })
 
-  test('id malformado, de outro workspace, de outro servidor ou do futuro vira recarregue', () => {
+  test('malformed id, from another workspace, from another server or from the future becomes reload', () => {
     const c = new Central()
     const w = ids(c, 'w')
     const o = ids(c, 'outro')
@@ -82,7 +82,7 @@ describe('central: retomada de avisos (#694)', () => {
     expect('motivo' in new Central().desde('w', w[0])).toBe(true)
   })
 
-  test('um ouvinte que lança erro não impede os outros de receberem', () => {
+  test('a listener that throws does not stop the others from receiving', () => {
     const c = new Central()
     c.ouve('w', () => {
       throw new Error('quebrou')

@@ -40,8 +40,8 @@ const N = 20
 const donos = Array.from({ length: N }, () => navegador())
 const ids: string[] = []
 
-describe('escala: vários workspaces ao mesmo tempo', () => {
-  test(`${N} cadastros simultâneos criam ${N} workspaces separados`, async () => {
+describe('scale: several workspaces at the same time', () => {
+  test(`${N} simultaneous signups create ${N} separate workspaces`, async () => {
     const t0 = performance.now()
     const rs = await Promise.all(
       donos.map((d, i) =>
@@ -58,10 +58,10 @@ describe('escala: vários workspaces ao mesmo tempo', () => {
       ids.push(r.dados.workspaces[0].id)
     }
     expect(new Set(ids).size).toBe(N)
-    console.log(`[escala] ${N} cadastros simultâneos: ${ms} ms`)
+    console.log(`[scale] ${N} simultaneous signups: ${ms} ms`)
   })
 
-  test('ninguém lê ou escreve no workspace dos outros', async () => {
+  test('nobody reads or writes in the others workspace', async () => {
     const rotas = [
       '/',
       '/pessoas',
@@ -95,7 +95,7 @@ describe('escala: vários workspaces ao mesmo tempo', () => {
     expect(vazou).toEqual([])
   })
 
-  test('cada pessoa continua lendo o próprio workspace sob carga', async () => {
+  test('each person keeps reading their own workspace under load', async () => {
     const t0 = performance.now()
     const rodadas = 5
     const rs = await Promise.all(
@@ -106,7 +106,7 @@ describe('escala: vários workspaces ao mesmo tempo', () => {
     console.log(`[escala] ${rs.length} leituras simultâneas de /agentes: ${ms} ms`)
   })
 
-  test('sessão sem cookie não entra em nenhum workspace', async () => {
+  test('session without a cookie does not enter any workspace', async () => {
     const anonimo = navegador()
     const rs = await Promise.all(ids.map((id) => anonimo('GET', `/api/w/${id}/agents`)))
     expect(rs.every((r) => r.status === 401 || r.status === 403)).toBe(true)

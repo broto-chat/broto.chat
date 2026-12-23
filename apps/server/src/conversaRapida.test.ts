@@ -38,7 +38,7 @@ const pede = async (
 }
 
 describe('Notch quick chat (#783, ADR 0049)', () => {
-  test('o servidor acha ou cria uma só, marcada, e a mensagem do notch vai ao rastro sem o texto', async () => {
+  test('the server finds or creates just one, marked, and the notch message goes to the trail without the text', async () => {
     const r = await pede('POST', '/api/account/signup', {
       nome: 'Ana',
       email: 'ana@ex.com',
@@ -78,7 +78,7 @@ describe('Notch quick chat (#783, ADR 0049)', () => {
     expect(ruim.status).toBe(400)
   })
 
-  test('outra pessoa não enxerga a rápida de Ana e tem a sua', async () => {
+  test('another person does not see Ana quick one and has their own', async () => {
     const ana = cookie
     const r = await pede('POST', '/api/account/signup', {
       nome: 'Bia',

@@ -30,7 +30,7 @@ afterAll(() => {
   rmSync(dir, { recursive: true, force: true })
 })
 
-test('agrega por modelo, agente e conta, com custo e versão da tabela, sem e-mail nem chave', async () => {
+test('aggregates by model, agent and account, with cost and table version, without email or key', async () => {
   let cookie = ''
   // biome-ignore lint/suspicious/noExplicitAny: respostas de teste
   const u = async (metodo: string, caminho: string, corpo?: unknown): Promise<any> => {
@@ -96,7 +96,7 @@ test('agrega por modelo, agente e conta, com custo e versão da tabela, sem e-ma
   expect((await u('GET', `/api/w/${ws}/usage/aggregate`)).status).toBe(401)
 })
 
-test('conta de outro workspace não aparece no agregado', async () => {
+test('account from another workspace does not show in the aggregate', async () => {
   let cookie = ''
   // biome-ignore lint/suspicious/noExplicitAny: respostas de teste
   const u = async (metodo: string, caminho: string, corpo?: unknown): Promise<any> => {
@@ -144,7 +144,7 @@ test('conta de outro workspace não aparece no agregado', async () => {
   for (const l of r.dados.linhas) expect(l.conta).toBeNull()
 })
 
-test('PRECOS e VERSAO_PRECOS mudam juntos', () => {
+test('PRECOS and VERSAO_PRECOS change together', () => {
   // Mudou a tabela? Atualize VERSAO_PRECOS e este par.
   const impressao = JSON.stringify(Object.entries(PRECOS).sort(([x], [y]) => x.localeCompare(y)))
   expect([VERSAO_PRECOS, impressao]).toEqual([PAR_ESPERADO.versao, PAR_ESPERADO.impressao])

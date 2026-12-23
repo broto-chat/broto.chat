@@ -33,7 +33,7 @@ const navegador = () => {
   }
 }
 
-test('trocar a senha e desligar o 2FA passam pelo limite de tentativas', async () => {
+test('changing the password and turning off 2FA go through the attempt limit', async () => {
   const eu = navegador()
   const cad = await eu('POST', '/api/account/signup', {
     nome: 'Rita Lopes',

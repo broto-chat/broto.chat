@@ -36,7 +36,7 @@ const pede = async (metodo: string, caminho: string, corpo?: unknown) => {
   return { status: r.status, dados: (await r.json().catch(() => ({}))) as Json }
 }
 
-test('aparenciaAutomatica: não repete chapéu + cor e repete só quando acabam os pares', () => {
+test('aparenciaAutomatica: does not repeat hat + color and repeats only when pairs run out', () => {
   const usados: { chapeu: string; cor: string }[] = []
   const pool = CHAPEUS_BROTO.filter((c) => c !== 'nenhum')
   const vistos = new Set<string>()
@@ -50,7 +50,7 @@ test('aparenciaAutomatica: não repete chapéu + cor e repete só quando acabam 
   expect(aparenciaAutomatica(usados).chapeu).toBe(pool[0] as never)
 })
 
-test('agente novo ganha chapéu e cor que ninguém usa; o que a pessoa escolhe vale', async () => {
+test('new agent gets a hat and color nobody uses; what the person picks wins', async () => {
   const ws = (
     await pede('POST', '/api/account/signup', { nome: 'Rita', email: 'r@x.com', senha: 'senha-bem-longa-1' })
   ).dados.workspaces[0].id
@@ -83,7 +83,7 @@ test('agente novo ganha chapéu e cor que ninguém usa; o que a pessoa escolhe v
   }
 })
 
-test('rosto automático: o menos usado no workspace, nunca um rosto de fora da lista', () => {
+test('automatic face: the least used in the workspace, never a face outside the list', () => {
   expect(expressaoAutomatica([], () => 0)).toBe(EXPRESSOES_AUTOMATICAS[0])
   const usadas = EXPRESSOES_AUTOMATICAS.filter((e) => e !== 'curieux')
   expect(expressaoAutomatica(usadas, () => 0.99)).toBe('curieux')
@@ -91,7 +91,7 @@ test('rosto automático: o menos usado no workspace, nunca um rosto de fora da l
     expect(EXPRESSOES_AUTOMATICAS as readonly string[]).toContain(expressaoAutomatica(['triste', 'colere']))
 })
 
-test('agente criado sem rosto ganha um automático; dois seguidos não repetem', async () => {
+test('agent created without a face gets an automatic one; two in a row do not repeat', async () => {
   const ws = (
     await pede('POST', '/api/account/signup', { nome: 'Lu', email: 'lu@x.com', senha: 'senha-bem-longa-1' })
   ).dados.workspaces[0].id

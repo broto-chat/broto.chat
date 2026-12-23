@@ -21,7 +21,7 @@ const SAIDA_DE_VERDADE = [
   '   \x1b[94mABCD-12345\x1b[0m',
 ].join('\n')
 
-test('lê o endereço e o código da saída do codex login --device-auth', () => {
+test('reads the address and the code from the output of codex login --device-auth', () => {
   expect(leEnderecoECodigo(SAIDA_DE_VERDADE)).toEqual({
     url: 'https://auth.openai.com/codex/device',
     codigo: 'ABCD-12345',
@@ -29,7 +29,7 @@ test('lê o endereço e o código da saída do codex login --device-auth', () =>
   expect(leEnderecoECodigo('Welcome to Codex')).toBeNull()
 })
 
-test('status: logado só com saída 0 e "Logged in"', () => {
+test('status: logged in only with exit 0 and "Logged in"', () => {
   expect(leStatusCodex(0, 'Logged in using ChatGPT')).toEqual({
     logado: true,
     incerto: false,
@@ -43,7 +43,7 @@ test('status: logado só com saída 0 e "Logged in"', () => {
   expect(leStatusCodex(null, '')).toMatchObject({ logado: false, incerto: true })
 })
 
-test('o ambiente da conta usa a pasta dela e tira o login de fora', () => {
+test('the account environment uses its folder and drops the outside login', () => {
   process.env.OPENAI_API_KEY = 'chave-de-fora'
   try {
     const e = ambienteDoCodex('/dados/contas-ia/c1')
@@ -82,7 +82,7 @@ function falso(o: { fimDoLogin?: number; status?: string; statusCodigo?: number 
 
 const espera = () => new Promise((ok) => setTimeout(ok, 20))
 
-test('entrada nova: mostra o código, fica pronta quando o codex termina e a pasta vira a da conta', async () => {
+test('new sign-in: shows the code, is ready when codex finishes and the folder becomes the account one', async () => {
   const f = falso()
   let n = 0
   const l = new LoginsCodex({ bin: 'codex', dataDir: dir, novoId: () => `e${++n}`, executa: f.executa })
@@ -101,7 +101,7 @@ test('entrada nova: mostra o código, fica pronta quando o codex termina e a pas
   expect(existsSync(pasta)).toBe(true)
 })
 
-test('login que termina com erro vira falha e a pasta temporária some', async () => {
+test('login that ends with an error becomes a failure and the temporary folder disappears', async () => {
   const f = falso()
   const l = new LoginsCodex({ bin: 'codex', dataDir: dir, novoId: () => 'e9', executa: f.executa })
   const e = await l.comeca('ws1', 'p1', null)
@@ -111,7 +111,7 @@ test('login que termina com erro vira falha e a pasta temporária some', async (
   expect(existsSync(e.pasta)).toBe(false)
 })
 
-test('codex que diz que não entrou vira falha mesmo saindo com 0', async () => {
+test('codex that says it did not sign in becomes a failure even exiting with 0', async () => {
   const f = falso({ status: 'Not logged in', statusCodigo: 1 })
   const l = new LoginsCodex({ bin: 'codex', dataDir: dir, novoId: () => 'e10', executa: f.executa })
   const e = await l.comeca('ws1', 'p1', null)

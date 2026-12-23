@@ -78,8 +78,8 @@ afterAll(() => {
   rmSync(dir, { recursive: true, force: true })
 })
 
-describe('máquinas na nuvem', () => {
-  test('o instalador sai com o endereço do servidor e o programa é um arquivo só', async () => {
+describe('cloud machines', () => {
+  test('the installer goes out with the server address and the program is a single file', async () => {
     const sh = await pede('GET', '/api/machine/install.sh')
     expect(sh.dados).toContain('SERVIDOR="https://broto.exemplo.com"')
     expect(sh.dados).not.toContain('__SERVIDOR__')
@@ -93,7 +93,7 @@ describe('máquinas na nuvem', () => {
     expect(man.dados.protocolo).toBeGreaterThan(0)
   })
 
-  test('sem a chave no cofre, pede para guardar antes', async () => {
+  test('without the key in the vault, asks to store it first', async () => {
     const r = await pede('POST', `/api/w/${ws}/machines`, {
       nome: 'Nuvem',
       tipo: 'cloud',
@@ -106,7 +106,7 @@ describe('máquinas na nuvem', () => {
     expect(n.dados.provedores.find((p: Json) => p.id === 'digitalocean').temChave).toBe(false)
   })
 
-  test('cria a VPS com o cloud-init que liga de volta, e apagar a máquina apaga a VPS', async () => {
+  test('creates the VPS with the cloud-init that connects back, and deleting the machine deletes the VPS', async () => {
     await pede('POST', `/api/w/${ws}/vault`, {
       tipo: 'chave',
       nome: 'DIGITALOCEAN_TOKEN',
@@ -136,7 +136,7 @@ describe('máquinas na nuvem', () => {
     expect(chamadas.some((c) => c.metodo === 'DELETE' && c.url.endsWith('/droplets/4242'))).toBe(true)
   })
 
-  test('o preço de cada tamanho vem do provedor, só dos tamanhos que a tela oferece', async () => {
+  test('the price of each size comes from the provider, only for the sizes the screen offers', async () => {
     // sem a chave no cofre, sem preço (e sem erro)
     expect((await pede('GET', `/api/w/${ws}/clouds/hetzner/prices`)).dados).toEqual({})
     const [digital, hetzner] = criaNuvens(falso)
@@ -150,7 +150,7 @@ describe('máquinas na nuvem', () => {
     expect((await pede('GET', `/api/w/${ws}/clouds/outra/prices`)).status).toBe(404)
   })
 
-  test('o nome da VPS só tem letras, números e hífen', () => {
+  test('the VPS name only has letters, numbers and hyphen', () => {
     expect(nomeDeHost('Máquina  da Seiva!', 'abc123XYZ')).toBe('broto-maquina-da-seiva-123xyz')
   })
 })

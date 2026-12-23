@@ -38,7 +38,7 @@ afterAll(() => {
   rmSync(dir, { recursive: true, force: true })
 })
 
-test('acha por prefixo e sem acento, mais novas primeiro, só no que a pessoa vê', async () => {
+test('finds by prefix and without accents, newest first, only in what the person sees', async () => {
   const [seiva] = banco.agentes(ws)
   const ana = banco.pessoaPorEmail('ana@busca.test')
   if (!seiva || !ana) throw new Error('sem dados')

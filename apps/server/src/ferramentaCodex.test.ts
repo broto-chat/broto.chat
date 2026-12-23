@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { instalaCodex, VERSAO_DO_CODEX } from './ferramentaCodex'
 
-test('instala a versão fixa do Codex na pasta de dados, sem precisar de root', async () => {
+test('installs the pinned Codex version in the data folder, with no root needed', async () => {
   if (!Bun.which('npm')) return
   const chamadas: string[][] = []
   await instalaCodex('/dados', async (argv) => {
@@ -19,9 +19,9 @@ test('instala a versão fixa do Codex na pasta de dados, sem precisar de root', 
   ])
 })
 
-test('npm que falha vira erro com o fim da saída', async () => {
+test('failing npm becomes an error with the end of the output', async () => {
   if (!Bun.which('npm')) return
   await expect(
-    instalaCodex('/dados', async () => ({ codigo: 1, saida: 'npm ERR! sem espaço no disco' })),
-  ).rejects.toThrow('sem espaço no disco')
+    instalaCodex('/dados', async () => ({ codigo: 1, saida: 'npm ERR! no space left on disk' })),
+  ).rejects.toThrow('no space left on disk')
 })

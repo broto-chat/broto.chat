@@ -3,7 +3,7 @@ import { textoParaFalar } from './textoFalado'
 import { lePcm } from './vozLocal'
 import { escreveWav } from './wav'
 
-test('a fala pula código, links, tabelas e marcadores', () => {
+test('speech skips code, links, tables and bullets', () => {
   const md = [
     '## Pronto',
     'Subi o **PR** com o `fix`. Veja [o PR](https://github.com/x/y/pull/1).',
@@ -14,15 +14,15 @@ test('a fala pula código, links, tabelas e marcadores', () => {
     '1. segundo item',
     '| a | b |',
     '|---|---|',
-    '> citação',
+    '> quote',
     'Link solto: https://broto.chat/x',
   ].join('\n')
   expect(textoParaFalar(md)).toBe(
-    'Pronto\nSubi o PR com o fix. Veja o PR.\nprimeiro item\nsegundo item\ncitação\nLink solto:',
+    'Pronto\nSubi o PR com o fix. Veja o PR.\nprimeiro item\nsegundo item\nquote\nLink solto:',
   )
 })
 
-test('o WAV escrito volta igual pela leitura', () => {
+test('the written WAV comes back the same through reading', () => {
   const amostras = new Float32Array([0, 0.5, -0.5, 1, -1])
   const pcm = lePcm(escreveWav(amostras, 24000))
   expect(pcm?.taxa).toBe(24000)

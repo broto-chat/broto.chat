@@ -42,8 +42,8 @@ afterAll(() => {
   rmSync(dir, { recursive: true, force: true })
 })
 
-describe('iniciador no rastro (#317)', () => {
-  test('o servidor preenche: pessoa, sistema, rotina, passagem, memória', () => {
+describe('initiator in the trail (#317)', () => {
+  test('the server fills in: person, system, routine, handoff, memory', () => {
     const rotina = banco.criaRotina({
       workspaceId: ws,
       agenteId,
@@ -95,7 +95,7 @@ describe('iniciador no rastro (#317)', () => {
     expect(evento('a.solto2', 'agente', agenteId).iniciador).toBe('unrecorded')
   })
 
-  test('id inventado ou de outro workspace não vira iniciador', () => {
+  test('invented id or from another workspace does not become an initiator', () => {
     const outro = banco.criaWorkspace('Outro', pessoaId)
     const agenteOutro = banco.agentes(outro.id)[0]?.id as string
     const rotinaOutra = banco.criaRotina({
@@ -123,13 +123,13 @@ describe('iniciador no rastro (#317)', () => {
     }
   })
 
-  test('o modelo não define o iniciador: o que vem em dados é ignorado', () => {
+  test('the model does not set the initiator: what comes in data is ignored', () => {
     const e = evento('a.forjado', 'agente', agenteId, { iniciador: 'person', iniciadorId: 'outro' })
     expect(e.iniciador).toBe('unrecorded')
     expect(e.iniciadorId).toBeNull()
   })
 
-  test('filtro por iniciador e o atalho "sem ninguém olhando"', async () => {
+  test('filter by initiator and the shortcut "with nobody watching"', async () => {
     const todos = await chama(`/api/w/${ws}/audit`)
     expect(todos.json.length).toBeGreaterThan(5)
     const so = await chama(`/api/w/${ws}/audit?iniciador=rotina`)
@@ -144,7 +144,7 @@ describe('iniciador no rastro (#317)', () => {
     expect((await chama(`/api/w/${ws}/audit?iniciador=lixo`)).r.status).toBe(400)
   })
 
-  test('eventos antigos ficam "não registrado", nunca "pessoa"', () => {
+  test('old events stay "not recorded", never "person"', () => {
     banco.sql.exec(
       `INSERT INTO events (id, workspace_id, type, actor_type, actor_id, summary, data, created_at)
        VALUES ('velho', '${ws}', 'antigo', 'pessoa', 'p', 'antigo', '{}', 1)`,

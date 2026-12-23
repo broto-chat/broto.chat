@@ -40,8 +40,8 @@ const pr = (id: string, n: number) => ({
   },
 })
 
-describe('leitor de eventos', () => {
-  test('a primeira leitura só marca; depois entrega o que é novo, do mais velho ao mais novo', async () => {
+describe('event reader', () => {
+  test('the first read only marks; afterwards it delivers what is new, from oldest to newest', async () => {
     let agora = 0
     const entregues: EventoGithub[] = []
     const v = new VigiaGithub({
@@ -69,7 +69,7 @@ describe('leitor de eventos', () => {
     expect(pedidos.every((p) => p.startsWith('https://api.github.com/'))).toBe(true)
   })
 
-  test('repositório que não abre deixa o motivo para a tela', async () => {
+  test('repository that does not open leaves the reason for the screen', async () => {
     const v = new VigiaGithub({
       busca: falso,
       repos: () => new Map([['ws1', new Set(['time/sumiu'])]]),
@@ -81,7 +81,7 @@ describe('leitor de eventos', () => {
   })
 })
 
-describe('rotas e disparo', () => {
+describe('routes and trigger', () => {
   const dir = pastaTemporaria('broto-rotina-github-')
   const banco = new Banco()
   let app: ReturnType<typeof criaApp>
@@ -113,7 +113,7 @@ describe('rotas e disparo', () => {
       ...(corpo ? { body: JSON.stringify(corpo) } : {}),
     })
 
-  test('cria a rotina com o filtro, recusa o que não vale e dispara uma vez por fato', async () => {
+  test('creates the routine with the filter, refuses what is invalid and fires once per fact', async () => {
     const [agente] = banco.agentes(ws)
     if (!agente) throw new Error('sem agente')
     const base = { agenteId: agente.id, nome: 'Revisar PR', gatilho: 'github', instrucao: 'Revise o PR.' }
@@ -154,7 +154,7 @@ describe('rotas e disparo', () => {
     expect(antes).toBe(0)
   })
 
-  test('só o agente com acesso ao GitHub recebe o que o servidor lê; a lista diz o porquê', async () => {
+  test('only the agent with GitHub access gets what the server reads; the list says why', async () => {
     const [agente] = banco.agentes(ws)
     if (!agente) throw new Error('sem agente')
     const r = (await (

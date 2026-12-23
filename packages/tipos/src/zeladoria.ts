@@ -1,12 +1,7 @@
 import type { Id } from './id'
 
 export type TipoAchado =
-  | 'tarefa_parada'
-  | 'tarefa_esquecida'
-  | 'copia_pendente'
-  | 'disco_apertado'
-  | 'cerebro'
-  | 'pasta_arquivada'
+  'tarefa_parada' | 'tarefa_esquecida' | 'copia_pendente' | 'disco_apertado' | 'cerebro' | 'pasta_arquivada'
 
 export type EstadoAchado = 'aberto' | 'cutucado' | 'perguntado' | 'adiado' | 'resolvido'
 

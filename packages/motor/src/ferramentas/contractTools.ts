@@ -179,7 +179,7 @@ const adicionarRegra: Ferramenta = {
     },
     ['id', 'arquivos', 'mensagem', 'exemplos'],
   ),
-  risco: () => 'alto',
+  risco: () => 'high',
   titulo: (a) => `Add the rule ${texto(a.id).slice(0, 40)} to the contract`,
   async executa(ctx, a) {
     const pasta = texto(a.pasta) || '.'
@@ -260,7 +260,7 @@ const proporContrato: Ferramenta = {
     },
     [],
   ),
-  risco: () => 'alto',
+  risco: () => 'high',
   titulo: (a) => `Propose the project contract${texto(a.pasta) ? ` of ${texto(a.pasta).slice(0, 60)}` : ''}`,
   deFora: () => 'command output',
   async executa(ctx, a) {

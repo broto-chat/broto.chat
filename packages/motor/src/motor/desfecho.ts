@@ -28,7 +28,7 @@ import { daTarefa } from '../ferramentas/retorno'
 import type { Chamada, Resposta } from '../historico'
 import { DOBRA_A_PARTIR, depoisDo, JANELA, pedidoResumo, resumoExtrativo, SISTEMA_RESUMO } from '../memoria'
 import { ehStatusSemNovidade } from '../status'
-import { agora, resumoDe, rotuloMotor, SILENCIO, textoDoPedido } from './comum'
+import { agora, camposDaExecucao, resumoDe, SILENCIO, textoDoPedido } from './comum'
 import { MotorControle } from './controle'
 
 export abstract class MotorDesfecho extends MotorControle {
@@ -101,7 +101,7 @@ export abstract class MotorDesfecho extends MotorControle {
         gasta(r.uso)
         v = leVerificacao(r.texto)
       } catch (erro) {
-        console.error(rotuloMotor(e.id, 'verificador'), descreveErro(erro))
+        this.log.error('step failed', { ...camposDaExecucao(e, 'verificador'), erro: descreveErro(erro) })
       }
     }
     this.ultimaVerificacao = v
@@ -319,7 +319,7 @@ export abstract class MotorDesfecho extends MotorControle {
     this.estado(e.workspaceId, agente.id, 'respondeu')
     this.fechaDelegacao(e, 'completed', texto)
     this.talvezResuma(e, agente).catch((erro) =>
-      console.error(rotuloMotor(e.id, 'resumo'), descreveErro(erro)),
+      this.log.error('step failed', { ...camposDaExecucao(e, 'resumo'), erro: descreveErro(erro) }),
     )
     if (e.tarefaId) this.segueTarefa(e, agente, texto)
     if (e.rotinaId) {
@@ -340,7 +340,7 @@ export abstract class MotorDesfecho extends MotorControle {
     const abertos = t.plano.filter((i) => !i.feito)
     if (!abertos.length && t.plano.length >= 2) {
       this.avaliaTarefa(e, agente, resposta).catch((erro) => {
-        console.error(rotuloMotor(e.id, 'evaluation'), descreveErro(erro))
+        this.log.error('step failed', { ...camposDaExecucao(e, 'evaluation'), erro: descreveErro(erro) })
         this.paraRevisao(e.workspaceId, t.id)
       })
       return

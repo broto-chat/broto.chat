@@ -82,7 +82,7 @@ export abstract class MotorMemoria extends MotorContexto {
           }
         }
       } catch (erro) {
-        console.error('[motor] curadoria', descreveErro(erro))
+        this.log.error('curadoria falhou', { erro: descreveErro(erro) })
       }
     }
     if (juntadas || removidas)

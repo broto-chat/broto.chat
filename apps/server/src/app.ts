@@ -121,6 +121,7 @@ export function criaApp(d: Dependencias) {
         erros.registra('servidor', e, onde, wsId)
       },
       maquinaDoTime: (ws) => maquinaDoTime(ws),
+      log,
     })
   const enviador = d.enviador ?? criaEnviador(cfg.SMTP_URL, cfg.SMTP_DE)
   preencheGanchosGestao({

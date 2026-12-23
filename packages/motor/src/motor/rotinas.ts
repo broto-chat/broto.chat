@@ -137,9 +137,9 @@ export abstract class MotorRotinas extends MotorVigias {
       if (this.trava) return
       this.verificaRotinas()
       this.verificaPrazos()
-      this.verificaVigias().catch((erro) => console.error('[motor] vigias', descreveErro(erro)))
+      this.verificaVigias().catch((erro) => this.log.error('vigias falharam', { erro: descreveErro(erro) }))
       this.enfileira()
-      this.curaMemorias().catch((erro) => console.error('[motor] curadoria', descreveErro(erro)))
+      this.curaMemorias().catch((erro) => this.log.error('curadoria falhou', { erro: descreveErro(erro) }))
     }, intervaloMs)
     this.verificaRotinas()
     this.verificaPrazos()

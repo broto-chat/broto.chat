@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { argsSemSegredo, descreveErro, redige, urlSemSegredo } from './logSeguro'
+import { argsSemSegredo, configSemSegredo, descreveErro, redige, urlSemSegredo } from './logSeguro'
 
 const falso = (n: number) => 'x'.repeat(n)
 
@@ -144,5 +144,51 @@ describe('what redaction covers', () => {
     redige(`${'a+'.repeat(30000)}:`)
     expect(performance.now() - inicio).toBeLessThan(50)
     expect(redige('xpostgres://u:s@h')).toBe('xpostgres://[oculto]@h')
+  })
+})
+
+describe('configuração sem segredo', () => {
+  test('esconde chaves pelo nome e mostra só se estão definidas', () => {
+    const v = falso(40)
+    const c = configSemSegredo({
+      APP_TOKEN: v,
+      BROTO_SECRET: v,
+      ANTHROPIC_API_KEY: undefined,
+      GOOGLE_CLIENT_SECRET: v,
+      METRICAS_TOKEN: v,
+      PORT: 3000,
+      CANAL: 'beta',
+      CADASTRO_ABERTO: undefined,
+    })
+    expect(JSON.stringify(c)).not.toContain(v)
+    expect(c).toEqual({
+      APP_TOKEN: '[definido]',
+      BROTO_SECRET: '[definido]',
+      ANTHROPIC_API_KEY: null,
+      GOOGLE_CLIENT_SECRET: '[definido]',
+      METRICAS_TOKEN: '[definido]',
+      PORT: 3000,
+      CANAL: 'beta',
+      CADASTRO_ABERTO: null,
+    })
+  })
+
+  test('tira usuário, senha e token dos endereços', () => {
+    const v = `a1${falso(30)}`
+    const c = configSemSegredo({
+      SMTP_URL: 'smtps://eu:minhasenha@smtp.exemplo.com:465',
+      AUDITORIA_WEBHOOK_URL: `https://hooks.exemplo.com/servicos/${v}?chave=${v}`,
+      PUBLIC_URL: 'https://broto.exemplo.com',
+    })
+    const texto = JSON.stringify(c)
+    expect(texto).not.toContain('minhasenha')
+    expect(texto).not.toContain(v)
+    expect(c.SMTP_URL).toContain('smtp.exemplo.com')
+    expect(c.PUBLIC_URL).toBe('https://broto.exemplo.com/')
+  })
+
+  test('texto solto que parece segredo também sai', () => {
+    const v = falso(20)
+    expect(configSemSegredo({ OUTRA: `Bearer ${v}` }).OUTRA).not.toContain(v)
   })
 })

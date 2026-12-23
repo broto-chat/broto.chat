@@ -22,7 +22,7 @@ import type { MemoriaVetorial } from '../memoriaVetorial'
 import type { PonteDaExecucao } from '../ponteSobDemanda'
 import type { PoliticaRepete } from '../repete'
 import { lerContextoLocal, orcamentoDeContexto } from '../runtimesLocais'
-import { agora } from './comum'
+import { agora, type LogMotor, logNoConsole } from './comum'
 
 export interface OpcoesMotor {
   db: Banco
@@ -51,6 +51,7 @@ export interface OpcoesMotor {
   maquinas?: MaquinasDoMotor
   maquinaPadrao?: (ws: Workspace) => Promise<Id | null> | Id | null
   registraErro?: (wsId: Id, erro: { tipo: string; mensagem: string }, onde: string) => void
+  log?: LogMotor
   cofre?: (itemId: Id) => Promise<string | null>
   ganchos?: GanchosGestao
   enderecoPonte?: () => string
@@ -106,6 +107,10 @@ export abstract class MotorBase {
   protected readonly freios: Freios
 
   protected readonly pontes = new Map<string, PonteDaExecucao>()
+
+  protected get log(): LogMotor {
+    return this.o.log ?? logNoConsole
+  }
 
   constructor(o: OpcoesMotor) {
     this.o = o
@@ -176,7 +181,7 @@ export abstract class MotorBase {
       try {
         this.processa()
       } catch (e) {
-        console.error('[motor] falha ao processar a fila:', descreveErro(e))
+        this.log.error('queue processing failed', { erro: descreveErro(e) })
       }
     })
   }
@@ -254,7 +259,7 @@ export abstract class MotorBase {
       try {
         fn()
       } catch (e) {
-        console.error('[motor] tarefa atrasada falhou:', descreveErro(e))
+        this.log.error('late task failed', { erro: descreveErro(e) })
       }
     }, ms)
     t.unref?.()

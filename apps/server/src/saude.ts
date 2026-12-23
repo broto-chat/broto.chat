@@ -1,7 +1,7 @@
 import { statfsSync } from 'node:fs'
-import { enderecoLocal } from '@broto/config'
+import { type Config, enderecoLocal, VERSAO } from '@broto/config'
 import type { Banco } from '@broto/db'
-import type { EstadoSaude, Idioma, LinhaSaude, Maquina, SaudeServidor } from '@broto/tipos'
+import type { EstadoSaude, Idioma, LinhaSaude, Maquina, SaudeServidor, Workspace } from '@broto/tipos'
 import { comparaSemver } from '@broto/tipos/versoes'
 import { traduzNoIdioma } from './http/idioma'
 
@@ -206,3 +206,24 @@ export function montaSaude(e: EntradaSaude, idioma: Idioma = 'en'): SaudeServido
 
   return { geradoEm: e.agora, estado: pior(linhas), linhas }
 }
+
+export const saudeDoWorkspace = (
+  db: Banco,
+  cfg: Config,
+  disco: typeof lerDisco | undefined,
+  ws: Workspace,
+  idioma: Idioma = 'en',
+): SaudeServidor =>
+  montaSaude(
+    {
+      versao: VERSAO,
+      canal: cfg.CANAL,
+      publicUrl: cfg.PUBLIC_URL,
+      versaoRegistrada: db.estadoServidor<EstadoVersao>('versao')?.valor ?? null,
+      copia: db.estadoServidor<UltimaCopia>('copia')?.valor ?? null,
+      disco: disco?.(cfg.DATA_DIR) ?? null,
+      maquinas: db.maquinas(ws.id),
+      agora: Date.now(),
+    },
+    idioma,
+  )

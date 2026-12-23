@@ -7,6 +7,7 @@ import { criaLog, RegistroErros, semDadosPessoais } from './observabilidade'
 import type { PreviasDeLink } from './previaLink'
 
 const TOKEN = `brt_${'Zz9Yy8Xx'.repeat(5)}`
+const SEGREDO_DA_CONFIG = 'Qq7Ww6Ee'.repeat(5)
 
 test('limpeza: e-mail, token, pasta pessoal e conteúdo entre aspas saem', () => {
   const t = semDadosPessoais(
@@ -37,7 +38,11 @@ test('registro soma repetidos e guarda só os mais recentes', () => {
 })
 
 async function sobe() {
-  const cfg = config({ OLLAMA_URL: 'http://127.0.0.1:1' })
+  const cfg = config({
+    OLLAMA_URL: 'http://127.0.0.1:1',
+    METRICAS_TOKEN: SEGREDO_DA_CONFIG,
+    SMTP_URL: 'smtp://eu:senhaDoSmtp9@smtp.exemplo.com:587',
+  })
   const erros = new RegistroErros()
   const r = criaApp({
     config: cfg,
@@ -183,4 +188,19 @@ test('erro 500 numa rota de workspace entra no registro daquele workspace, não 
   expect(erros.lista(ws)).toHaveLength(1)
   expect(erros.lista(ws)[0]).toMatchObject({ origem: 'servidor', mensagem: 'quebrou na prévia' })
   expect(erros.lista()).toHaveLength(0)
+})
+
+test('relatório traz a saúde e a configuração sem segredos', async () => {
+  const { app, encerra } = await sobe()
+  const { cookie, ws } = await entra(app)
+  const rel = await app.request(`/api/w/${ws}/erros/relatorio`, { headers: { cookie } })
+  encerra()
+  const corpo = await rel.text()
+  expect(corpo).not.toContain(SEGREDO_DA_CONFIG)
+  expect(corpo).not.toContain('senhaDoSmtp9')
+  const j = JSON.parse(corpo)
+  expect(j.configuracao.METRICAS_TOKEN).toBe('[definido]')
+  expect(j.configuracao.SMTP_URL).toContain('smtp.exemplo.com')
+  expect(j.configuracao.LOG_NIVEL).toBe('info')
+  expect(j.saude.linhas.map((l: { id: string }) => l.id)).toContain('versao')
 })

@@ -1,11 +1,36 @@
-import type { Idioma } from '@broto/tipos'
-import { horaNoFuso, NOME_CAMPO, quandoNoFuso } from '@broto/tipos'
+import type { Execucao, Idioma } from '@broto/tipos'
+import { horaNoFuso, NOME_CAMPO, quandoNoFuso, redige } from '@broto/tipos'
 import { tradutorNucleo } from '../catalogos/nucleo'
 import type { Chamada } from '../historico'
 
-export function rotuloMotor(execucaoId: string, etapa?: string): string {
-  return etapa ? `[motor exec=${execucaoId}] ${etapa}` : `[motor exec=${execucaoId}]`
+export interface LogMotor {
+  info(msg: string, campos?: Record<string, unknown>): void
+  warn(msg: string, campos?: Record<string, unknown>): void
+  error(msg: string, campos?: Record<string, unknown>): void
 }
+
+const umaLinha = (msg: string, campos: Record<string, unknown> = {}) =>
+  redige(
+    [
+      `[motor] ${msg}`,
+      ...Object.entries(campos).map(
+        ([k, v]) => `${k}=${(typeof v === 'string' ? v : JSON.stringify(v)).replace(/\s+/g, ' ')}`,
+      ),
+    ].join(' '),
+  )
+
+export const logNoConsole: LogMotor = {
+  info: (m, c) => console.info(umaLinha(m, c)),
+  warn: (m, c) => console.warn(umaLinha(m, c)),
+  error: (m, c) => console.error(umaLinha(m, c)),
+}
+
+export const camposDaExecucao = (e: Pick<Execucao, 'id' | 'agenteId' | 'workspaceId'>, etapa?: string) => ({
+  execucao: e.id,
+  agente: e.agenteId,
+  workspace: e.workspaceId,
+  ...(etapa ? { etapa } : {}),
+})
 
 export const agora = () => Date.now()
 

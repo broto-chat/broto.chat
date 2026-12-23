@@ -57,6 +57,7 @@ export interface DepsMotor {
   ganchos: GanchosGestao
   avisa: (ws: Id, a: Aviso) => void
   registraErro: (wsId: Id, erro: { tipo: string; mensagem: string }, onde: string) => void
+  log: Log
   maquinaDoTime: (ws: Workspace) => Promise<Id | null>
 }
 
@@ -92,6 +93,7 @@ export function criaMotor(d: DepsMotor) {
     maquinas: d.maquinas,
     maquinaPadrao: d.maquinaDoTime,
     registraErro: d.registraErro,
+    log: d.log,
     cofre: async (id) => {
       const v = db.valorCofre(id)
       return v ? await cifra.decifra(v) : null

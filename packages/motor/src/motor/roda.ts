@@ -49,7 +49,7 @@ import { aliviaImagens, type Chamada, type Provedor, type Resultado, type Turno 
 import { comLimite } from '../limite'
 import { comIndice, ponteSobDemanda } from '../ponteSobDemanda'
 import { comRepeticao, POLITICA_PADRAO } from '../repete'
-import { agora, quandoNoIdioma, resumoDe, textoDoPedido } from './comum'
+import { agora, camposDaExecucao, quandoNoIdioma, resumoDe, textoDoPedido } from './comum'
 import { MotorRotinas } from './rotinas'
 
 export function ligaCompartilhada(comum: string, pasta: string) {
@@ -694,7 +694,7 @@ export abstract class MotorRoda extends MotorRotinas {
       const msgBruta = (erro as Error).message
       const msg = erroLegivel(msgBruta)
       if (erro instanceof ErroDeConta) {
-        logaBruto(erro)
+        logaBruto(this.log, erro, camposDaExecucao(e))
         this.o.registraErro?.(
           ws.id,
           {

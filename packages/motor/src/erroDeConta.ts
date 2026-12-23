@@ -1,6 +1,6 @@
 import { descreveErro, type Idioma, redige } from '@broto/tipos'
 import { tradutorRaiz } from './catalogos/raiz'
-import { quandoNoIdioma } from './motor/comum'
+import { type LogMotor, quandoNoIdioma } from './motor/comum'
 
 export type CodigoErroConta =
   | 'sem_conta'
@@ -215,7 +215,12 @@ export function classificaHttp(provedor: string, status: number, corpo: string):
   return e.codigo === 'falha_do_provedor' || e.codigo === 'limite_esgotado' ? null : e
 }
 
-export function logaBruto(erro: unknown): void {
-  if (erro instanceof ErroDeConta) console.error('[motor] provedor', erro.codigo, redige(erro.bruto))
-  else console.error('[motor] erro', descreveErro(erro))
+export function logaBruto(
+  log: Pick<LogMotor, 'error'>,
+  erro: unknown,
+  campos: Record<string, unknown> = {},
+): void {
+  if (erro instanceof ErroDeConta)
+    log.error('provider refused', { ...campos, codigo: erro.codigo, erro: redige(erro.bruto) })
+  else log.error('error', { ...campos, erro: descreveErro(erro) })
 }

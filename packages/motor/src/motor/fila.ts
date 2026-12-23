@@ -4,7 +4,7 @@ import { disponiveis } from '../ferramentas'
 import { DA_MAQUINA } from '../ferramentas/comum'
 import { ErroHabilidade, type HabilidadeDaExecucao, habilidadeDaExecucao } from '../habilidadeDaExecucao'
 import type { Turno } from '../historico'
-import { agora, rotuloMotor } from './comum'
+import { agora, camposDaExecucao } from './comum'
 import { MotorRoda } from './roda'
 
 export abstract class MotorFila extends MotorRoda {
@@ -131,9 +131,16 @@ export abstract class MotorFila extends MotorRoda {
       this.emCurso.set(e.id, ctrl)
       this.avisa(e.workspaceId, { tipo: 'execucao', execucao: rodando })
       this.marcaDelegacao(rodando, 'working')
+      const inicio = agora()
+      this.log.info('run started', camposDaExecucao(e))
       this.rodaComFreio(rodando, ctrl.signal)
-        .catch((erro) => console.error(rotuloMotor(e.id), descreveErro(erro)))
+        .catch((erro) => this.log.error('run failed', { ...camposDaExecucao(e), erro: descreveErro(erro) }))
         .finally(() => {
+          this.log.info('run finished', {
+            ...camposDaExecucao(e),
+            estado: this.db.execucao(e.id)?.estado ?? null,
+            ms: agora() - inicio,
+          })
           this.emCurso.delete(e.id)
           this.fechaEventos(e.id)
           this.processa()

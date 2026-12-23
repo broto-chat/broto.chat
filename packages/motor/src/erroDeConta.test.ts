@@ -1,4 +1,4 @@
-import { describe, expect, spyOn, test } from 'bun:test'
+import { describe, expect, test } from 'bun:test'
 import { classificaHttp, classificaSaidaDeCli, ErroDeConta, logaBruto, voltaPorExtenso } from './erroDeConta'
 
 const exemploBia = JSON.stringify({
@@ -115,15 +115,12 @@ describe('erro de conta de IA', () => {
     const e = cli(JSON.stringify({ result: `invalid x-api-key ${chave}` }))
     expect(e.bruto).toContain(chave)
     expect(e.message).not.toContain(chave)
-    const log = spyOn(console, 'error').mockImplementation(() => {})
-    try {
-      logaBruto(e)
-      const escrito = log.mock.calls.flat().join(' ')
-      expect(escrito).toContain('conta_desconectada')
-      expect(escrito).not.toContain(chave)
-    } finally {
-      log.mockRestore()
-    }
+    const linhas: unknown[] = []
+    logaBruto({ error: (msg, campos) => linhas.push(msg, campos) }, e, { execucao: 'x1' })
+    const escrito = JSON.stringify(linhas)
+    expect(escrito).toContain('conta_desconectada')
+    expect(escrito).toContain('x1')
+    expect(escrito).not.toContain(chave)
   })
 
   test('sem_conta: short message, no raw text', () => {

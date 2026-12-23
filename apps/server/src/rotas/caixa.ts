@@ -1,4 +1,3 @@
-import { VERSAO } from '@broto/config'
 import { lerLaco } from '@broto/motor'
 import {
   destinoDoPedido,
@@ -19,7 +18,7 @@ import type { Contexto } from '../http/contexto'
 import { comDescricao } from '../http/esquemas'
 import { idiomaDoPedido, tr } from '../http/idioma'
 import { corpo, ErroPedido, type Vars } from '../http/pedido'
-import { type EstadoVersao, montaSaude, type UltimaCopia } from '../saude'
+import { saudeDoWorkspace } from '../saude'
 
 export function rotas({
   w,
@@ -79,19 +78,7 @@ export function rotas({
   }
 
   const saudeDe = (c: Context<{ Variables: Vars }>, ws: Workspace) =>
-    montaSaude(
-      {
-        versao: VERSAO,
-        canal: cfg.CANAL,
-        publicUrl: cfg.PUBLIC_URL,
-        versaoRegistrada: db.estadoServidor<EstadoVersao>('versao')?.valor ?? null,
-        copia: db.estadoServidor<UltimaCopia>('copia')?.valor ?? null,
-        disco: disco?.(cfg.DATA_DIR) ?? null,
-        maquinas: db.maquinas(ws.id),
-        agora: Date.now(),
-      },
-      idiomaDoPedido(c),
-    )
+    saudeDoWorkspace(db, cfg, disco, ws, idiomaDoPedido(c))
 
   const caixaDe = (c: Context<{ Variables: Vars }>) => {
     const ws = c.get('workspace')

@@ -87,3 +87,22 @@ export function descreveErro(erro: unknown): string {
     return redige(String(erro))
   }
 }
+
+const NOME_DE_SEGREDO = /token|key|secret|segredo|senha|password|passwd|credential/i
+const PARECE_URL_WEB = /^https?:\/\//i
+
+export function configSemSegredo(
+  valores: Record<string, unknown>,
+): Record<string, string | number | boolean | null> {
+  const saida: Record<string, string | number | boolean | null> = {}
+  for (const [nome, valor] of Object.entries(valores)) {
+    if (valor === undefined || valor === null || valor === '') saida[nome] = null
+    else if (NOME_DE_SEGREDO.test(nome)) saida[nome] = '[definido]'
+    else if (typeof valor === 'number' || typeof valor === 'boolean') saida[nome] = valor
+    else {
+      const texto = String(valor)
+      saida[nome] = PARECE_URL_WEB.test(texto) ? urlSemSegredo(texto) : redige(texto)
+    }
+  }
+  return saida
+}

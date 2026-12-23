@@ -1,10 +1,13 @@
 import { VERSAO } from '@broto/config'
+import { configSemSegredo } from '@broto/tipos'
 import { z } from 'zod'
 import type { Contexto } from '../http/contexto'
+import { idiomaDoPedido } from '../http/idioma'
 import { corpo, ErroPedido } from '../http/pedido'
 import { Limitador, recusaComEspera } from '../limite'
+import { saudeDoWorkspace } from '../saude'
 
-export function rotas({ w, log, erros }: Contexto) {
+export function rotas({ w, log, erros, db, cfg, disco }: Contexto) {
   const porContaErros = new Limitador(30, 60_000)
   w.post('/errors', async (c) => {
     const p = c.get('pessoa')
@@ -28,6 +31,11 @@ export function rotas({ w, log, erros }: Contexto) {
   w.get('/errors/report', (c) => {
     if (c.get('cargo') !== 'dono') throw new ErroPedido(403, 'Only an owner can download the error report.')
     c.header('content-disposition', 'attachment; filename="broto-relatorio-de-erros.json"')
-    return c.json(erros.relatorio(VERSAO, c.get('workspace').id))
+    const ws = c.get('workspace')
+    return c.json({
+      ...erros.relatorio(VERSAO, ws.id),
+      saude: saudeDoWorkspace(db, cfg, disco, ws, idiomaDoPedido(c)),
+      configuracao: configSemSegredo(cfg),
+    })
   })
 }

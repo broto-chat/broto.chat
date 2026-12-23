@@ -25,13 +25,13 @@ const erros = (pilotagem: unknown) => {
   return v.ok ? [] : v.erros
 }
 
-describe('pilotagem no mapa de funções', () => {
-  test('sem pilotagem continua valendo; com pilotagem boa também', () => {
+describe('piloting in the function map', () => {
+  test('without piloting still works; with good piloting too', () => {
     expect(validaMapa({ versao: 1, funcoes: [{ id: 'a', nome: 'A', rota: '/', oQue: 'x' }] }).ok).toBe(true)
     expect(erros(boa)).toEqual([])
   })
 
-  test('alvo tem um jeito só de achar, e papel conhecido', () => {
+  test('a target has only one way to be found, and a known role', () => {
     expect(problemasNoAlvo({ papel: 'button', nome: 'Ok' }, 'a')).toEqual([])
     expect(problemasNoAlvo({ papel: 'botao' }, 'a')[0]).toContain('a.papel is one of')
     expect(problemasNoAlvo({ texto: 'x', acao: 'y' }, 'a')).toEqual([
@@ -41,7 +41,7 @@ describe('pilotagem no mapa de funções', () => {
     expect(problemasNoAlvo('#id', 'a')).toEqual(['a: target is an object with papel, rotulo, acao or texto'])
   })
 
-  test('diz o que está errado em cada parte', () => {
+  test('says what is wrong in each part', () => {
     expect(
       erros({
         comoChegar: [],
@@ -70,8 +70,8 @@ describe('pilotagem no mapa de funções', () => {
   })
 })
 
-describe('catraca de desempenho no contrato', () => {
-  test('o broto.json aponta para ela, e ela é arquivo de confiança', () => {
+describe('performance ratchet in the contract', () => {
+  test('broto.json points to it, and it is a trusted file', () => {
     const v = validaContrato({ versao: 1, portoes: [], regras: [], desempenho: 'broto.desempenho.json' })
     expect(v.ok).toBe(true)
     expect(validaContrato({ versao: 1, desempenho: '' }).ok).toBe(false)

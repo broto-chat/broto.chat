@@ -51,8 +51,8 @@ const base = (extra: Partial<DadosCaixa>): DadosCaixa => ({
   ...extra,
 })
 
-describe('montaCaixa: o que espera você', () => {
-  test('pergunta com opções sem resposta espera, com a ação e o lugar', () => {
+describe('buildInbox: what is waiting for you', () => {
+  test('a question with options and no answer waits, with the action and the place', () => {
     const itens = montaCaixa(
       base({
         perguntas: [
@@ -83,7 +83,7 @@ describe('montaCaixa: o que espera você', () => {
     expect(q?.acao).toEqual({ tipo: 'escolhas', mensagemId: 'q1', opcoes: ['A', 'B'] })
   })
 
-  test('o agente perguntou de novo na mesma conversa: só a pergunta mais nova espera', () => {
+  test('the agent asked again in the same conversation: only the newest question waits', () => {
     const pergunta = (id: string, em: number, conversaId = 'c1') =>
       msg({ id, conversaId, criadoEm: em, partes: [{ tipo: 'escolhas', pergunta: id, opcoes: ['A'] }] })
     const itens = montaCaixa(
@@ -103,7 +103,7 @@ describe('montaCaixa: o que espera você', () => {
     ).toEqual(['nova', 'outra'])
   })
 
-  test('enquete aberta espera só quem não votou', () => {
+  test('an open poll waits only for whoever has not voted', () => {
     const enquete = (votos: Record<string, number[]>) =>
       msg({
         id: 'e1',
@@ -127,7 +127,7 @@ describe('montaCaixa: o que espera você', () => {
     )
   })
 
-  test('o que espera vem antes do resto', () => {
+  test('what is waiting comes before the rest', () => {
     const itens = montaCaixa(
       base({
         perguntas: [
@@ -143,15 +143,15 @@ describe('montaCaixa: o que espera você', () => {
   })
 })
 
-describe('montaCaixa: conversas', () => {
-  test('mensagem direta não lida vira uma linha por conversa', () => {
+describe('buildInbox: conversations', () => {
+  test('an unread direct message becomes one line per conversation', () => {
     const d = montaCaixa(base({})).find((i) => i.tipo === 'direta')
     expect(d?.titulo).toBe('Sol mandou 2 mensagens')
     expect(d?.texto).toBe('Status das tarefas')
     expect(d?.pendente).toBe(false)
   })
 
-  test('respostas numa thread viram uma linha; quem marcou a pessoa fica só como menção', () => {
+  test('replies in a thread become one line; whoever tagged the person stays only as a mention', () => {
     const itens = montaCaixa(
       base({
         threads: [
@@ -170,7 +170,7 @@ describe('montaCaixa: conversas', () => {
   })
 })
 
-describe('montaCaixa: chave e janela', () => {
+describe('buildInbox: key and window', () => {
   const tarefa = {
     id: 't1',
     numero: 7,
@@ -190,13 +190,13 @@ describe('montaCaixa: chave e janela', () => {
     criadoEm: agora - 30 * 86_400_000,
   } as unknown as Aprovacao
 
-  test('o mesmo fato gera a mesma chave, para lida e arquivada não voltarem', () => {
+  test('the same fact gives the same key, so read and archived do not come back', () => {
     const dados = base({ tarefas: [tarefa], aprovacoes: [aprovacao] })
     expect(montaCaixa(dados).map((i) => i.chave)).toEqual(montaCaixa(dados).map((i) => i.chave))
     expect(montaCaixa(dados).map((i) => i.chave)).toContain('ap:ap1')
   })
 
-  test('pedido de ok e revisão pendentes entram mesmo antes da janela; o resto, não', () => {
+  test('pending ok and review requests get in even before the window; the rest do not', () => {
     const itens = montaCaixa(
       base({
         tarefas: [tarefa],
@@ -207,7 +207,7 @@ describe('montaCaixa: chave e janela', () => {
     expect(itens.map((i) => i.tipo).sort()).toEqual(['aprovacao', 'direta', 'revisao'])
   })
 
-  test('a wiki só entra quando um agente mexe', () => {
+  test('the wiki only gets in when an agent touches it', () => {
     const pagina = (editorTipo: string) =>
       ({
         id: `p-${editorTipo}`,

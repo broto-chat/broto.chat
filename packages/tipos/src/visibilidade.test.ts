@@ -27,13 +27,13 @@ const quem = (
 const extras = { principalId: 'seiva', nasConversas: [] as string[] }
 const ids = (xs: { id: string }[]) => xs.map((x) => x.id).sort()
 
-test('ver todo o time vence o escopo', () => {
+test('seeing the whole team beats the scope', () => {
   expect(escopoDe(quem('a', { escopo: 'proprio', p: ['equipe.ver_tudo'] }), 'setores')).toBe('tudo')
   expect(escopoDe(quem('a'), 'setores')).toBe('setores')
   expect(escopoDe(quem('a', { escopo: 'proprio' }), 'tudo')).toBe('proprio')
 })
 
-test('setores: os que integra ou lidera, mais os seus e o principal', () => {
+test('departments: the ones it joins or leads, plus its own and the main one', () => {
   const caio = quem('caio', { setores: ['produto'] })
   expect(ids(setoresVisiveis(caio, 'setores', setores))).toEqual(['produto'])
   expect(ids(agentesVisiveis(caio, 'setores', agentes, setores, extras))).toEqual(['bia', 'seiva', 'teo'])
@@ -41,7 +41,7 @@ test('setores: os que integra ou lidera, mais os seus e o principal', () => {
   expect(ids(agentesVisiveis(marina, 'setores', agentes, setores, extras))).toEqual(['max', 'seiva'])
 })
 
-test('próprio: só os seus, o principal e quem está nas suas conversas', () => {
+test('own: only theirs, the main one and whoever is in their conversations', () => {
   const caio = quem('caio', { escopo: 'proprio', setores: ['produto'] })
   expect(setoresVisiveis(caio, 'tudo', setores)).toEqual([])
   expect(

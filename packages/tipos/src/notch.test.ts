@@ -5,12 +5,12 @@ import { CORES_AGENTE_NOTCH, leEntradaNotch, leSaidaNotch } from './notch'
 const reacao = (texto: string) =>
   JSON.stringify({ v: 1, tipo: 'reacao', agente: 'Lia', reacao: 'entrega', texto })
 
-describe('leitura do notch', () => {
-  test('as cores do notch são as mesmas do Broto', () => {
+describe('notch reading', () => {
+  test('the notch colors are the same as Broto', () => {
     expect([...CORES_AGENTE_NOTCH].sort()).toEqual([...CORES_BROTO].sort())
   })
 
-  test('texto com escape de terminal, tab ou DEL não passa', () => {
+  test('text with a terminal escape, tab or DEL does not pass', () => {
     expect(leEntradaNotch(reacao('ok')).ok).toBe(true)
     for (const c of ['\u001b[2J', 'a\tb', 'a\u007fb', 'a\rb'])
       expect(leEntradaNotch(reacao(c))).toEqual({ ok: false, motivo: 'invalida' })
@@ -19,7 +19,7 @@ describe('leitura do notch', () => {
     )
   })
 
-  test('o tamanho do texto conta unidades UTF-16, como o Swift', () => {
+  test('text length counts UTF-16 units, like Swift', () => {
     expect(leEntradaNotch(reacao('😀'.repeat(140))).ok).toBe(true)
     expect(leEntradaNotch(reacao(`${'😀'.repeat(140)}a`)).ok).toBe(false)
   })

@@ -19,8 +19,8 @@ const ex = (id: string, agenteId: string, estado: Execucao['estado'], extra: Par
     ...extra,
   }) as Execucao
 
-describe('painel de operação', () => {
-  test('prioridade segue a fila do banco', () => {
+describe('operations panel', () => {
+  test('priority follows the database queue', () => {
     expect(prioridadeDe({ conversaId: 'c', tarefaId: null, rotinaId: null })).toBe('conversa')
     expect(prioridadeDe({ conversaId: 'c', tarefaId: null, rotinaId: null, segundoPlano: true })).toBe(
       'outro',
@@ -29,7 +29,7 @@ describe('painel de operação', () => {
     expect(prioridadeDe({ conversaId: null, tarefaId: null, rotinaId: 'r' })).toBe('outro')
   })
 
-  test('conta, ordena a fila e põe quem trabalha em cima', () => {
+  test('counts, sorts the queue and puts whoever is working on top', () => {
     const p = montaOperacao({
       capacidade: 16,
       agentes: [ag('a', 'Ana'), ag('b', 'Bia'), ag('c', 'Caio')],
@@ -72,7 +72,7 @@ describe('painel de operação', () => {
     ])
   })
 
-  test('as regras do contrato por projeto: a de agora, a do começo e a última de cada dia', () => {
+  test('the contract rules per project: the current one, the first and the last of each day', () => {
     const DIA = 86_400_000
     const p = montaOperacao({
       capacidade: 1,

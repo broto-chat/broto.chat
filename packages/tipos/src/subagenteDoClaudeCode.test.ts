@@ -6,8 +6,8 @@ import {
   resumoDosAcessos,
 } from './subagenteDoClaudeCode'
 
-describe('subagente do Claude Code', () => {
-  test('ferramentas viram acessos daqui', () => {
+describe('Claude Code subagent', () => {
+  test('tools become accesses here', () => {
     expect(acessosDoSubagente('Read, Grep, Glob').acessos).toEqual({
       comandos: 'nenhum',
       arquivos: 'ler',
@@ -30,7 +30,7 @@ describe('subagente do Claude Code', () => {
     expect(comApps.semEquivalente).toEqual(['Esquisita'])
   })
 
-  test('o modelo vem só para Claude Code ou Anthropic', () => {
+  test('the model only comes for Claude Code or Anthropic', () => {
     expect(modeloDoSubagente('sonnet', 'claude-code')).toBe('sonnet')
     expect(modeloDoSubagente('opus', 'anthropic')).toBe('claude-opus-5-5')
     expect(modeloDoSubagente('claude-haiku-5-5', 'anthropic')).toBe('claude-haiku-5-5')
@@ -39,7 +39,7 @@ describe('subagente do Claude Code', () => {
     expect(modeloDoSubagente('gpt-qualquer', 'claude-code')).toBeNull()
   })
 
-  test('um pacote só traz terminal, arquivos e internet', () => {
+  test('a single bundle brings terminal, files and internet', () => {
     expect(
       acessosDoPacote({ comandos: 'escrever', gestao: 'escrever', cofre: 'escrever', web: 'tudo' }),
     ).toEqual({

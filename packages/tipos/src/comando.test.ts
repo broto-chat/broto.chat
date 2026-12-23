@@ -6,7 +6,7 @@ const opcoes = { cwd: tmpdir(), env: { PATH: process.env.PATH } }
 const limites = { segundos: 1, maxSaidaKb: 16 }
 
 describe.skipIf(process.platform === 'win32')('rodaComLimites', () => {
-  test('cancelar mata o grupo inteiro, mesmo com um filho segurando o pipe', async () => {
+  test('cancel kills the whole group, even with a child holding the pipe', async () => {
     const controle = new AbortController()
     setTimeout(() => controle.abort(), 200)
     const r = await rodaComLimites(
@@ -18,7 +18,7 @@ describe.skipIf(process.platform === 'win32')('rodaComLimites', () => {
     expect(r.saida).not.toContain('x')
   })
 
-  test('neto que escapa do grupo e segura o pipe não prende o resultado', async () => {
+  test('a grandchild that escapes the group and holds the pipe does not trap the result', async () => {
     const script =
       "const p = Bun.spawn(['sleep', '30'], { detached: true, stdout: 'inherit', stderr: 'inherit' }); p.unref(); console.log(p.pid)"
     const r = await rodaComLimites([process.execPath, '-e', script], opcoes, limites)

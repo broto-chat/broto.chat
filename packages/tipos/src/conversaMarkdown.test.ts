@@ -4,7 +4,7 @@ import { usaIdiomaNosTestes } from './idiomaNosTestes'
 
 usaIdiomaNosTestes('pt-BR')
 
-test('a conversa vira Markdown, com o que veio junto e no fuso do workspace', () => {
+test('the conversation becomes Markdown, with what came along and in the workspace time zone', () => {
   const md = conversaEmMarkdown({
     titulo: '#tarefas',
     onde: 'Broto.chat',
@@ -52,7 +52,7 @@ test('a conversa vira Markdown, com o que veio junto e no fuso do workspace', ()
   expect(md.endsWith('\n')).toBe(true)
 })
 
-test('conversa vazia', () => {
+test('empty conversation', () => {
   expect(
     conversaEmMarkdown({ titulo: 'x', onde: 'y', fuso: 'UTC', exportadaEm: 0, mensagens: [] }),
   ).toContain('_Nenhuma mensagem._')

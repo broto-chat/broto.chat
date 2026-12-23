@@ -19,8 +19,8 @@ afterEach(() =>
   }),
 )
 
-describe('textos de conteúdo', () => {
-  test('modelos do cérebro saem em inglês por padrão e em português quando a tela pede', () => {
+describe('content texts', () => {
+  test('brain templates come out in English by default and in Portuguese when the screen asks', () => {
     const tipo = MODELOS_CEREBRO.geral?.tipos.find((t) => t.id === 'processo')
     expect(tipo?.nome).toBe('Process')
     expect(tipo?.secoes[1]?.titulo).toBe('Step by step')
@@ -30,7 +30,7 @@ describe('textos de conteúdo', () => {
     expect(TIPO_SOLTO.descricao).toBe('Sem tipo')
   })
 
-  test('habilidades prontas, modelos de reunião e pedido de regra seguem o idioma', () => {
+  test('ready skills, meeting templates and rule request follow the language', () => {
     expect(HABILIDADES_PRONTAS[1]?.titulo).toBe('Meeting minutes')
     expect(MODELOS_REUNIAO[0]?.secoes).toContain('### Decisions')
     expect(pedidoDeRegra('x')).toContain('> x')
@@ -40,7 +40,7 @@ describe('textos de conteúdo', () => {
     expect(pedidoDeRegra('x')).toContain('Transforme esta minha correção')
   })
 
-  test('nenhum campo traduzido sobra como chave', () => {
+  test('no translated field is left over as a key', () => {
     const textos = [
       ...Object.values(MODELOS_CEREBRO).flatMap((m) => [m.nome, m.descricao]),
       ...Object.values(MODELOS_CEREBRO).flatMap((m) =>

@@ -44,13 +44,13 @@ afterAll(() => {
 })
 
 describe('glob', () => {
-  test('sem barra casa o nome em qualquer pasta', () => {
+  test('without a slash, it matches the name in any folder', () => {
     const casa = casadorDeGlob('*.ts')
     expect(casa('src/conta.ts')).toBe(true)
     expect(casa('conta.ts')).toBe(true)
     expect(casa('conta.tsx')).toBe(false)
   })
-  test('** atravessa pastas, {a,b} escolhe, [] é classe', () => {
+  test('** crosses folders, {a,b} chooses, [] is a class', () => {
     expect(casadorDeGlob('src/**/*.ts')('src/conta.ts')).toBe(true)
     expect(casadorDeGlob('src/**/*.ts')('src/a/b/c.ts')).toBe(true)
     expect(casadorDeGlob('src/**/*.ts')('lib/c.ts')).toBe(false)
@@ -62,7 +62,7 @@ describe('glob', () => {
     expect(casadorDeGlob('a.b')('axb')).toBe(false)
     expect(casadorDeGlob('(a+)+')('(a+)+')).toBe(true)
   })
-  test('padrão feito para travar responde na hora', () => {
+  test('a pattern built to hang answers right away', () => {
     const t0 = Date.now()
     const casa = casadorDeGlob('**/**/**/**/**/**/*a*a*a*a*a*a*a*a*a*a*a*b')
     expect(casa(`${'x/'.repeat(40)}${'a'.repeat(200)}`)).toBe(false)
@@ -71,8 +71,8 @@ describe('glob', () => {
   })
 })
 
-describe('segredo pelo nome', () => {
-  test('chaves, env e credenciais ficam de fora', () => {
+describe('secret by name', () => {
+  test('keys, env and credentials are left out', () => {
     for (const n of [
       '.env',
       '.env.local',
@@ -88,8 +88,8 @@ describe('segredo pelo nome', () => {
   })
 })
 
-describe('buscar no código', () => {
-  test('acha nas fontes e pula dependências, build, ocultos, segredos, binários e links', async () => {
+describe('search the code', () => {
+  test('finds in sources and skips dependencies, build, hidden, secrets, binaries and links', async () => {
     const r = await buscarNoCodigo(pasta, pasta, { padrao: 'soma' })
     expect(r.achados.map((a) => a.caminho)).toEqual([
       'projeto/README.md',
@@ -105,7 +105,7 @@ describe('buscar no código', () => {
     expect(r.cortado).toBe(false)
   })
 
-  test('maiúsculas, regex e filtro por nome', async () => {
+  test('uppercase, regex and filter by name', async () => {
     const inicio = join(pasta, 'projeto')
     const semCaixa = await buscarNoCodigo(pasta, inicio, {
       padrao: 'SOMA',
@@ -128,7 +128,7 @@ describe('buscar no código', () => {
     )
   })
 
-  test('expressão regular que trava é parada e não trava quem chamou', async () => {
+  test('a regular expression that hangs is stopped and does not hang the caller', async () => {
     escreve('trava/a.txt', `${'a'.repeat(200)}\n`)
     const t0 = Date.now()
     await expect(
@@ -137,14 +137,14 @@ describe('buscar no código', () => {
     expect(Date.now() - t0).toBeLessThan(4_000)
   })
 
-  test('a pasta pedida entra mesmo sendo link ou oculta', async () => {
+  test('the requested folder gets in even if it is a link or hidden', async () => {
     const link = await buscarNoCodigo(pasta, join(pasta, 'compartilhada'), { padrao: 'soma' })
     expect(link.achados.map((a) => a.caminho)).toEqual(['compartilhada/outro.ts'])
     const oculta = await buscarNoCodigo(pasta, join(pasta, 'projeto/.github'), { padrao: 'soma' })
     expect(oculta.achados.map((a) => a.caminho)).toEqual(['projeto/.github/workflows/ci.yml'])
   })
 
-  test('contexto em volta e corte com aviso', async () => {
+  test('surrounding context and a cut with a warning', async () => {
     const r = await buscarNoCodigo(pasta, join(pasta, 'projeto/src/conta.ts'), {
       padrao: 'return',
       contexto: 1,
@@ -161,7 +161,7 @@ describe('buscar no código', () => {
     expect(mostraBusca({ achados: [], cortado: false, parou: null }, 'x')).toBe('Nothing found.')
   })
 
-  test('linha enorme aparece só em volta do achado', async () => {
+  test('a huge line shows only around the finding', async () => {
     escreve('min/app.js', `${'a'.repeat(5000)}soma${'b'.repeat(5000)}`)
     const r = await buscarNoCodigo(pasta, join(pasta, 'min'), { padrao: 'soma' })
     expect(r.achados[0]?.texto.length).toBeLessThanOrEqual(LIMITES_CODIGO.linha + 2)
@@ -169,8 +169,8 @@ describe('buscar no código', () => {
   })
 })
 
-describe('achar arquivos', () => {
-  test('pelo nome, a partir da pasta pedida, sem dependências', async () => {
+describe('find files', () => {
+  test('by name, from the requested folder, without dependencies', async () => {
     const r = await acharArquivos(pasta, join(pasta, 'projeto'), '**/*.test.ts')
     expect(r.caminhos).toEqual(['projeto/src/conta.test.ts'])
     const ts = await acharArquivos(pasta, pasta, '*.{ts,tsx}')
@@ -181,7 +181,7 @@ describe('achar arquivos', () => {
     ])
     expect(mostraAchar(ts)).toBe(ts.caminhos.join('\n'))
   })
-  test('ocultos só quando o padrão pede', async () => {
+  test('hidden only when the pattern asks', async () => {
     expect((await acharArquivos(pasta, pasta, '*.yml')).caminhos).toEqual([])
     expect((await acharArquivos(pasta, pasta, '.github/**/*.yml')).caminhos).toEqual([])
     expect((await acharArquivos(pasta, join(pasta, 'projeto'), '.github/**/*.yml')).caminhos).toEqual([
@@ -190,54 +190,54 @@ describe('achar arquivos', () => {
   })
 })
 
-describe('trecho', () => {
+describe('snippet', () => {
   const texto = Array.from({ length: 10 }, (_, i) => `linha ${i + 1}`).join('\n')
 
-  test('arquivo que cabe volta como está', () => {
+  test('a file that fits comes back as is', () => {
     expect(trecho(texto, 1000)).toBe(texto)
   })
-  test('trecho pedido diz as linhas e como seguir', () => {
+  test('a requested snippet says the lines and how to continue', () => {
     expect(trecho(texto, 1000, 3, 2)).toBe(
       '[lines 3 to 4 of 10]\nlinha 3\nlinha 4\n[continues: ler_arquivo with de_linha 5]',
     )
     expect(trecho(texto, 1000, 9)).toBe('[lines 9 to 10 of 10]\nlinha 9\nlinha 10')
     expect(trecho(texto, 1000, 20)).toBe('The file has 10 lines; there is no line 20.')
   })
-  test('arquivo grande corta numa linha inteira', () => {
+  test('a large file cuts at a whole line', () => {
     expect(trecho(texto, 30)).toBe(
       '[lines 1 to 3 of 10]\nlinha 1\nlinha 2\nlinha 3\n[continues: ler_arquivo with de_linha 4]',
     )
   })
-  test('uma linha só maior que o limite sai cortada, e o trecho segue', () => {
+  test('a single line over the limit comes out cut, and the snippet continues', () => {
     expect(trecho(`${'x'.repeat(50)}\nfim`, 10)).toBe(
       `[lines 1 to 1 of 2]\n${'x'.repeat(10)}…\n[continues: ler_arquivo with de_linha 2]`,
     )
   })
 })
 
-describe('troca no texto', () => {
+describe('replace in text', () => {
   const codigo = 'const a = 1\nconst b = 2\nconst a2 = 1\n'
 
-  test('troca o trecho único e diz em que linha', () => {
+  test('replaces the unique snippet and says which line', () => {
     expect(trocaNoTexto(codigo, 'const b = 2', 'const b = 3')).toEqual({
       texto: 'const a = 1\nconst b = 3\nconst a2 = 1\n',
       trocas: 1,
       linhas: [2],
     })
   })
-  test('trecho repetido pede mais contexto ou todas', () => {
+  test('a repeated snippet asks for more context or all of them', () => {
     expect(() => trocaNoTexto(codigo, '= 1', '= 9')).toThrow('appears 2 times (lines 1, 3)')
     expect(trocaNoTexto(codigo, '= 1', '= 9', true).texto).toBe('const a = 9\nconst b = 2\nconst a2 = 9\n')
   })
-  test('trecho ausente, vazio ou igual explica', () => {
+  test('a missing, empty or equal snippet explains itself', () => {
     expect(() => trocaNoTexto(codigo, 'const c', 'x')).toThrow('is not in the file')
     expect(() => trocaNoTexto(codigo, '', 'x')).toThrow('say the snippet')
     expect(() => trocaNoTexto(codigo, 'a', 'a')).toThrow('same as the old one')
   })
-  test('$ no texto novo entra como está', () => {
+  test('$ in the new text goes in as is', () => {
     expect(trocaNoTexto(codigo, 'const b = 2', "const b = '$&$1'").texto).toContain("const b = '$&$1'")
   })
-  test('arquivo com fim de linha do Windows aceita o trecho com \\n', () => {
+  test('a file with Windows line endings accepts the snippet with \\n', () => {
     const win = 'linha 1\r\nlinha 2\r\nlinha 3\r\n'
     expect(trocaNoTexto(win, 'linha 1\nlinha 2', 'linha 1\nnova').texto).toBe(
       'linha 1\r\nnova\r\nlinha 3\r\n',

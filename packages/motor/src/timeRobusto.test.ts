@@ -111,7 +111,7 @@ describe('a PM move o quadro', () => {
     expect(JSON.stringify(prov.pedidos.at(-1)?.turnos)).toContain('there is no agent called Ninguém Existe')
   })
 
-  test('com tarefas só em ler, não há mover_tarefa', async () => {
+  test('with read-only tasks, there is no mover_tarefa', async () => {
     const prov = roteiro([fala('ok')])
     const { db, w, p, motor, novo } = cena(prov)
     const leitor = novo('Lodi', 'ler')
@@ -127,7 +127,7 @@ describe('a PM move o quadro', () => {
 })
 
 describe('conta de IA reconectando', () => {
-  test('a execução espera na fila e retoma quando a conta volta, com um aviso só para quem pediu', async () => {
+  test('the run waits in the queue and resumes when the account returns, with a single notice for whoever asked', async () => {
     const prov = roteiro([desconectada, desconectada, fala('feito')])
     const { db, w, motor, agente, conversa } = cena(prov)
     const e = db.criaExecucao({
@@ -179,8 +179,8 @@ describe('conta de IA reconectando', () => {
   })
 })
 
-describe('queda do motor', () => {
-  test('a volta fica no rastro; na conversa, só para quem pediu e uma vez só', async () => {
+describe('engine crash', () => {
+  test('the return stays in the trace; in the conversation, only for whoever asked and only once', async () => {
     const prov = roteiro([
       () =>
         new Promise<Resposta>(() => {

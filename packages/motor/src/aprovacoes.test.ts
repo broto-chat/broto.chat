@@ -74,8 +74,8 @@ function cena(comandos: string[]) {
   return { db, p, w, motor, e, provedor, dataDir, ignoradas }
 }
 
-describe('aprovações presas ao pedido (#533)', () => {
-  test('decididas fora de ordem, executam na ordem em que foram pedidas', async () => {
+describe('approvals tied to the request (#533)', () => {
+  test('decided out of order, they run in the order they were requested', async () => {
     const arq = join(pastaTemporaria('broto-ordem-'), 'ordem.txt')
     pastas.push(arq.replace(/\/ordem\.txt$/, ''))
     const { db, p, w, motor, e } = cena([`echo um >> ${arq}`, `echo dois >> ${arq}`, `echo tres >> ${arq}`])
@@ -95,7 +95,7 @@ describe('aprovações presas ao pedido (#533)', () => {
     expect(db.eventos(w.id, 100, { tipo: 'comando.executado' })).toHaveLength(3)
   })
 
-  test('duas decisões ao mesmo tempo (Conversa e notch) dão uma só execução', async () => {
+  test('two decisions at the same time (Conversation and notch) give a single execution', async () => {
     const arq = join(pastaTemporaria('broto-dupla-'), 'vezes.txt')
     pastas.push(arq.replace(/\/vezes\.txt$/, ''))
     const { db, p, w, motor, e, provedor, ignoradas } = cena([`echo vez >> ${arq}`])
@@ -116,7 +116,7 @@ describe('aprovações presas ao pedido (#533)', () => {
     expect(ig?.dados).toMatchObject({ aprovacaoId: ap?.id, motivo: 'ja_resolvida', onde: 'phone' })
   })
 
-  test('decisão duplicada depois de pronta não roda de novo e fica no rastro', async () => {
+  test('a duplicate decision after done does not run again and stays in the trace', async () => {
     const arq = join(pastaTemporaria('broto-dup-'), 'vezes.txt')
     pastas.push(arq.replace(/\/vezes\.txt$/, ''))
     const { db, p, motor, e, ignoradas } = cena([`echo vez >> ${arq}`])
@@ -136,7 +136,7 @@ describe('aprovações presas ao pedido (#533)', () => {
     })
   })
 
-  test('versão velha não decide e fica no rastro; a versão certa decide', async () => {
+  test('an old version does not decide and stays in the trace; the right version decides', async () => {
     const { db, p, motor, e, ignoradas } = cena(['echo um'])
     await motor.ocioso()
     const [ap] = db.aprovacoesDaExecucao(e.id)
@@ -160,7 +160,7 @@ describe('aprovações presas ao pedido (#533)', () => {
     expect(motor.decide(ap?.id ?? '', 'approved', p.id, 'phone', { versao: nova })?.estado).toBe('approved')
   })
 
-  test('decisão para pedido expirado é ignorada e a execução não volta duas vezes', async () => {
+  test('a decision for an expired request is ignored and the execution does not return twice', async () => {
     const { db, p, motor, e, provedor, ignoradas } = cena(['echo um'])
     await motor.ocioso()
     const [ap] = db.aprovacoesDaExecucao(e.id)
@@ -173,14 +173,14 @@ describe('aprovações presas ao pedido (#533)', () => {
     expect(ignoradas()[0]?.dados).toMatchObject({ motivo: 'ja_resolvida', estado: 'expired' })
   })
 
-  test('pedido que não existe não decide nada', () => {
+  test('a request that does not exist decides nothing', () => {
     const { motor, p } = cena(['echo um'])
     expect(motor.decide('nao-existe', 'approved', p.id)).toBeNull()
   })
 })
 
 describe('aprovar o resto deste trabalho', () => {
-  test('com o trabalho liberado, o pedido seguinte que volta atrás roda sem perguntar', async () => {
+  test('with the work released, the next request that backtracks runs without asking', async () => {
     const dataDir = pastaTemporaria('broto-aprov-trab-')
     pastas.push(dataDir)
     const db = new Banco()

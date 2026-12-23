@@ -62,14 +62,14 @@ const autoria: AutoriaPr[] = [
 const monta = (d: { vereditos?: VereditoPr[]; pedidos?: PedidoVerificacao[] }) =>
   montaPrsDoPainel({ vereditos: [], pedidos: [], autoria, agentes, agora, ...d })
 
-describe('PRs no painel', () => {
-  test('esperando: há pedido e nenhum veredito', () => {
+describe('PRs on the panel', () => {
+  test('waiting: there is a request and no verdict', () => {
     const [pr] = monta({ pedidos: [pedido()] })
     expect(pr).toMatchObject({ estado: 'esperando', verificador: { id: 'bia', nome: 'Bia' }, veredito: null })
     expect(pr?.autores.map((a) => [a.nome, a.papeis])).toEqual([['Caio', ['created_branch']]])
   })
 
-  test('aprovado e reprovado, com o motivo', () => {
+  test('approved and rejected, with the reason', () => {
     expect(monta({ pedidos: [pedido()], vereditos: [veredito()] })[0]).toMatchObject({
       estado: 'aprovado',
       veredito: 'aprova',
@@ -81,18 +81,18 @@ describe('PRs no painel', () => {
     })
   })
 
-  test('vencido depois de 6 horas', () => {
+  test('overdue after 6 hours', () => {
     expect(monta({ vereditos: [veredito({ valeAte: agora })] })[0]?.estado).toBe('vencido')
   })
 
-  test('sem verificador quando o broto não achou quem verificasse', () => {
+  test('no verifier when broto found nobody to verify', () => {
     expect(monta({ pedidos: [pedido({ estado: 'no_candidate', verificadorId: null })] })[0]).toMatchObject({
       estado: 'sem_verificador',
       verificador: null,
     })
   })
 
-  test('o veredito de um autor não conta e o conteúdo novo volta a esperar', () => {
+  test('an author verdict does not count and new content goes back to waiting', () => {
     expect(monta({ vereditos: [veredito({ verificadorId: 'caio', verificador: 'Caio' })] })[0]?.estado).toBe(
       'esperando',
     )

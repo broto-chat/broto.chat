@@ -56,7 +56,7 @@ const roda = (nome: string, ctx: unknown, a: Record<string, unknown>) =>
   (FERRAMENTAS.find((f) => f.nome === nome) as any).executa(ctx, a) as Promise<string>
 
 describe('trabalhar_em_segundo_plano', () => {
-  test('cria uma execução do mesmo agente na mesma conversa, que não ocupa o agente', async () => {
+  test('creates a run of the same agent in the same conversation, which does not occupy the agent', async () => {
     const c = cena()
     c.db.atualizaExecucao(c.origem.id, { estado: 'ready' })
     const r = await roda('trabalhar_em_segundo_plano', c.ctx, {
@@ -75,7 +75,7 @@ describe('trabalhar_em_segundo_plano', () => {
     expect(c.db.trabalhosDoAgente(c.agente.id).map((t) => t.id)).toEqual([x?.id as string])
   })
 
-  test('não aninha, precisa de conversa e tem limite de 3 andando', async () => {
+  test('does not nest, needs a conversation and has a limit of 3 running', async () => {
     const c = cena()
     for (let i = 0; i < 3; i++)
       await roda('trabalhar_em_segundo_plano', c.ctx, { titulo: `t${i}`, pedido: 'x' })
@@ -92,7 +92,7 @@ describe('trabalhar_em_segundo_plano', () => {
     )
   })
 
-  test('ver_trabalhos lista e parar_trabalho para só os seus', async () => {
+  test('ver_trabalhos lists and parar_trabalho stops only your own', async () => {
     const c = cena()
     expect(await roda('ver_trabalhos', c.ctx, {})).toContain('no background jobs')
     await roda('trabalhar_em_segundo_plano', c.ctx, { titulo: 'montar o site', pedido: 'x' })
@@ -105,8 +105,8 @@ describe('trabalhar_em_segundo_plano', () => {
   })
 })
 
-describe('tempo da resposta', () => {
-  test('em segundo plano a sessão vai até 3 h; na conversa, o limite de sempre', async () => {
+describe('response time', () => {
+  test('in the background the session goes up to 3 h; in the conversation, the usual limit', async () => {
     const { tempoDaResposta } = await import('./motor/roda')
     expect(tempoDaResposta({ segundoPlano: true }, 30 * 60_000)).toBe(3 * 60 * 60_000)
     expect(tempoDaResposta({}, 30 * 60_000)).toBe(30 * 60_000)

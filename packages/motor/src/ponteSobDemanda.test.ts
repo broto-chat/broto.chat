@@ -88,7 +88,7 @@ function prepara(roteiro: (chama: Chama, lista: string[]) => Promise<string>) {
   return { db, motor, e, w, p, pedidos }
 }
 
-test('a ponte leva as do broto, a busca e o despachante, nunca as ferramentas do app', async () => {
+test("the bridge carries broto's, the search and the dispatcher, never the app's tools", async () => {
   let lista: string[] = []
   const { db, motor, e, pedidos } = prepara(async (_chama, l) => {
     lista = l
@@ -104,7 +104,7 @@ test('a ponte leva as do broto, a busca e o despachante, nunca as ferramentas do
   expect(pedidos[0]?.sistema).toContain('- Git da empresa: Issues e código (10 ferramentas)')
 })
 
-test('busca pela ponte devolve o esquema e o uso do app; o despachante chama a de verdade', async () => {
+test("search through the bridge returns the app's schema and usage; the dispatcher calls the real one", async () => {
   let achado = ''
   let feito = ''
   let fora: { texto: string; erro?: boolean } = { texto: '' }
@@ -133,7 +133,7 @@ test('busca pela ponte devolve o esquema e o uso do app; o despachante chama a d
   expect(passos).not.toContain(USAR_FERRAMENTA)
 })
 
-test('pelo despachante, a aprovação é a da ferramenta de verdade', async () => {
+test("through the dispatcher, the approval is the real tool's", async () => {
   let resposta: { texto: string; erro?: boolean } = { texto: '' }
   const { db, motor, e, w, p } = prepara(async (chama) => {
     resposta = await chama(USAR_FERRAMENTA, { nome: 'git__fechar_issue', argumentos: { repo: 'broto' } })

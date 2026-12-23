@@ -39,6 +39,7 @@ export const ptBR: Record<keyof typeof en, string> = {
   'adia.vezAutomaticos': 'Esperando a vez: outros trabalhos automáticos estão rodando',
   'desfecho.barrou': 'Verificador barrou {acao}: {motivo}',
   'desfecho.calouRepetir': '{nome} ia repetir o que acabou de dizer e ficou quieto',
+  'desfecho.naoAcordou': '{alvo} não foi chamado: a mensagem de {nome} não pedia nada agora',
   'desfecho.calouStatus': '{nome} ia dizer de novo que nada mudou e ficou quieto',
   'desfecho.cadeiaLonga':
     '{nome} chamou um colega, mas a cadeia já tinha {max} agentes sem uma pessoa no meio',

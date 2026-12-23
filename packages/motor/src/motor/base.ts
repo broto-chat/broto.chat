@@ -236,6 +236,7 @@ export abstract class MotorBase {
   protected ultimaVerificacao: Verificacao = { permitir: true, motivo: '' }
 
   protected readonly pares = new Map<string, number[]>()
+  protected readonly julgando = new Set<Promise<unknown>>()
 
   readonly trabalhoLiberado = new Set<Id>()
 

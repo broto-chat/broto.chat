@@ -40,6 +40,7 @@ import {
   type UsoTela,
   w,
 } from '../api'
+import type { UsoDoPlano } from '../usoDoPlano'
 
 export const apiAdministracao = {
   provedores: (ws: string) => pede<Provedores>('GET', w(ws, '/providers')),
@@ -62,6 +63,7 @@ export const apiAdministracao = {
           .join('&')}`,
       ),
     ),
+  usoPlano: (ws: string) => pede<UsoDoPlano>('GET', w(ws, '/usage/plan')),
   usoDiario: (ws: string, dias = 30) => pede<UsoDia[]>('GET', w(ws, `/usage/daily?dias=${dias}`)),
 
   mudancas: (ws: string, alvo?: string) =>

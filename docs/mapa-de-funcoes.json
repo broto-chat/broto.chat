@@ -430,6 +430,12 @@
       "oQue": "Providers, AI accounts, order of use and the models of this computer."
     },
     {
+      "id": "ajustes-ia-uso",
+      "nome": "AI: usage and plan",
+      "rota": "/ajustes/ia/uso",
+      "oQue": "Your AI plan, how much it covers, and the usage of accounts and agents."
+    },
+    {
       "id": "ajustes-ia-claude",
       "nome": "AI: Connect to Claude",
       "rota": "/ajustes/ia/claude",

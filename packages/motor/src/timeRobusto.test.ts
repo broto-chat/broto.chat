@@ -60,7 +60,7 @@ function cena(provedor: Provedor) {
       cor: 'turquoise',
       instrucoes: '',
       provedor: 'claude-code',
-      modelo: 'padrão',
+      modelo: 'default',
       acessos: { tarefas },
       responsavelId: p.id,
     })

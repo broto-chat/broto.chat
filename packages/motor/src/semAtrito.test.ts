@@ -59,7 +59,7 @@ function cena(provedor: Provedor, extra: Partial<ConstructorParameters<typeof Mo
     cor: 'turquoise',
     instrucoes: '',
     provedor: 'claude-code',
-    modelo: 'padrão',
+    modelo: 'default',
     acessos: { comandos: 'escrever', tarefas: 'escrever', memoria: 'escrever' },
     responsavelId: p.id,
   })
@@ -359,7 +359,7 @@ describe('team incident', () => {
       cor: 'ouro',
       instrucoes: '',
       provedor: 'claude-code',
-      modelo: 'padrão',
+      modelo: 'default',
       acessos: {},
       responsavelId: null,
     })

@@ -110,7 +110,7 @@ describe('MCP', () => {
 
   test('the bridge: an agent Claude Code uses the broto tools; files are its own, commands are broto', async () => {
     const seiva = (await pede('GET', `/api/w/${ws}`)).dados.agentes[0]
-    await pede('PATCH', `/api/w/${ws}/agents/${seiva.id}`, { provedor: 'claude-code', modelo: 'padrão' })
+    await pede('PATCH', `/api/w/${ws}/agents/${seiva.id}`, { provedor: 'claude-code', modelo: 'default' })
     await mcp(`/api/mcp/person/${token}`, 'tools/call', {
       name: 'conversar',
       arguments: { agente: 'Seiva', mensagem: 'como está o time?', esperar_segundos: 20 },

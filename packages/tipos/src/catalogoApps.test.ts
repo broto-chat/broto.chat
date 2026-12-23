@@ -38,7 +38,7 @@ test('the catalog changes language with the screen', () => {
   registraTradutor({ ...criaTradutor<string>(catalogosDoTipos, 'pt-BR'), idioma: () => 'pt-BR' })
   try {
     expect(github?.descricao).toBe('Issues, pull requests, código e Actions dos seus repositórios.')
-    expect(CATEGORIAS_APP.find((c) => c.id === 'código')?.nome).toBe('Código')
+    expect(CATEGORIAS_APP.find((c) => c.id === 'code')?.nome).toBe('Código')
     expect(CATALOGO_APPS.find((a) => a.id === 'datadog')?.modosToken?.[0]?.rotulo).toBe('Token de acesso')
   } finally {
     registraTradutor({ ...criaTradutor<string>(catalogosDoTipos, 'en'), idioma: () => 'en' })

@@ -7,8 +7,8 @@ export type Provedor = (typeof IDS_DE_PROVEDOR)[number]
 
 export const PROVEDORES: { id: Provedor; nome: string; local: boolean; modelos: string[] }[] = [
   { id: 'ollama', nome: 'Ollama (local)', local: true, modelos: ['llama3.2', 'qwen2.5', 'mistral'] },
-  { id: 'claude-code', nome: 'Claude Code (local)', local: true, modelos: ['padrão'] },
-  { id: 'codex', nome: 'Codex (local)', local: true, modelos: ['padrão'] },
+  { id: 'claude-code', nome: 'Claude Code (local)', local: true, modelos: ['default'] },
+  { id: 'codex', nome: 'Codex (local)', local: true, modelos: ['default'] },
   {
     id: 'anthropic',
     nome: 'Anthropic',

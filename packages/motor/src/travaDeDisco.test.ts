@@ -53,7 +53,7 @@ function cena(provedor: Provedor) {
       cor: 'turquoise',
       instrucoes: '',
       provedor: 'claude-code',
-      modelo: 'padrão',
+      modelo: 'default',
       acessos: {},
       responsavelId: pessoa.id,
     })

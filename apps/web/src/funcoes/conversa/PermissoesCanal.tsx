@@ -9,6 +9,7 @@ import {
 import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
+import { t, useT } from '../../comum/i18n'
 import { meuContexto } from '../../comum/time'
 import { avisa, avisaErro } from '../../primitivas/Avisos'
 import { Escolha } from '../../primitivas/Escolha'
@@ -25,10 +26,13 @@ export function usePodeNoCanal(conversa: Conversa | null | undefined, acao: Acao
 
 export function resumoPermissoes(c: Conversa) {
   const n = (c.permissoes ?? []).filter((e) => e.enviar || e.chamar || e.gerenciar).length
-  return n ? `${n} ${n === 1 ? 'exceção' : 'exceções'}` : 'Segue os cargos'
+  return n
+    ? t(n === 1 ? 'chat.perms.exceptions.one' : 'chat.perms.exceptions.other', { n })
+    : t('chat.perms.followsRoles')
 }
 
 export function PermissoesCanal({ conversa, fecha }: { conversa: Conversa; fecha: () => void }) {
+  const { t } = useT()
   const painel = useEstado((e) => e.painel)
   const ws = useEstado((e) => e.ws) as string
   const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
@@ -41,29 +45,29 @@ export function PermissoesCanal({ conversa, fecha }: { conversa: Conversa; fecha
   const alvos: { alvo: string; nome: string; sub: string; marca: React.ReactNode; acima: boolean }[] = [
     {
       alvo: 'todos',
-      nome: 'Todo o time',
-      sub: 'Vale para quem não tem exceção própria',
+      nome: t('chat.perms.everyone'),
+      sub: t('chat.perms.everyoneHint'),
       marca: <Icone nome="pessoas" tamanho={16} />,
       acima: false,
     },
     {
       alvo: 'cargo:admin',
-      nome: 'Admins',
-      sub: 'Cargo',
+      nome: t('chat.perms.admins'),
+      sub: t('chat.perms.role'),
       marca: <MarcaSetor setor={{ cor: 'bleu' }} />,
       acima: !souDono,
     },
     {
       alvo: 'cargo:membro',
-      nome: 'Membros',
-      sub: 'Cargo',
+      nome: t('chat.perms.members'),
+      sub: t('chat.perms.role'),
       marca: <MarcaSetor setor={{ cor: 'vert' }} />,
       acima: false,
     },
     ...painel.cargosTime.map((c) => ({
       alvo: `cargo:${c.id}`,
       nome: c.nome,
-      sub: 'Cargo do time',
+      sub: t('chat.perms.teamRole'),
       marca: <MarcaSetor setor={c} />,
       acima: false,
     })),
@@ -71,7 +75,7 @@ export function PermissoesCanal({ conversa, fecha }: { conversa: Conversa; fecha
       .filter((m) => m.cargo !== 'dono')
       .map((m) => ({
         alvo: `pessoa:${m.id}`,
-        nome: m.id === eu ? `${m.nome} (você)` : m.nome,
+        nome: m.id === eu ? t('chat.perms.you', { nome: m.nome }) : m.nome,
         sub: NOME_CARGO[m.cargo],
         marca: <AvatarPessoa nome={m.nome} tamanho={18} />,
         acima: m.cargo === 'admin' && !souDono && painel.cargo !== 'admin',
@@ -97,9 +101,15 @@ export function PermissoesCanal({ conversa, fecha }: { conversa: Conversa; fecha
         },
         lista.filter((e) => e.alvo !== alvo),
       )
-      return `Padrão: ${r.pode ? 'pode' : 'não pode'} (${r.por === 'padrao' ? 'pelos cargos' : r.por === 'cargo' ? 'pela exceção do cargo' : 'pela exceção de todos'})`
+      const why =
+        r.por === 'padrao'
+          ? t('chat.perms.byRoles')
+          : r.por === 'cargo'
+            ? t('chat.perms.byRoleException')
+            : t('chat.perms.byEveryoneException')
+      return t(r.pode ? 'chat.perms.defaultCan' : 'chat.perms.defaultCannot', { why })
     }
-    if (alvo === 'todos') return 'Padrão: segue os cargos de cada um'
+    if (alvo === 'todos') return t('chat.perms.defaultFollows')
     const id = alvo.slice(6)
     const perms =
       id === 'admin'
@@ -111,7 +121,7 @@ export function PermissoesCanal({ conversa, fecha }: { conversa: Conversa; fecha
               ...(painel.cargosTime.find((c) => c.id === id)?.permissoes ?? []),
             ]
     const tem = !perms || perms.includes(info.padrao)
-    return `Padrão: ${tem ? 'permitido' : 'não permitido'} pelo cargo`
+    return t(tem ? 'chat.perms.defaultAllowed' : 'chat.perms.defaultDenied')
   }
 
   const muda = (alvo: string, acao: AcaoCanal, v: ValorExcecao | 'padrao') =>
@@ -133,7 +143,7 @@ export function PermissoesCanal({ conversa, fecha }: { conversa: Conversa; fecha
     const limpa = lista.filter((e) => e.enviar || e.chamar || e.gerenciar)
     try {
       await api.mudaConversa(ws, conversa.id, { permissoes: limpa })
-      avisa(`Permissões de #${conversa.nome} salvas.`, {
+      avisa(t('chat.perms.saved', { nome: conversa.nome }), {
         desfazer: () => api.mudaConversa(ws, conversa.id, { permissoes: antes }).then(() => {}),
       })
       fecha()
@@ -146,8 +156,8 @@ export function PermissoesCanal({ conversa, fecha }: { conversa: Conversa; fecha
 
   return (
     <Modal
-      titulo={`Permissões de #${conversa.nome}`}
-      texto="Exceções valem só neste canal. Sem exceção, vale o que os cargos do workspace dizem. A exceção da pessoa ganha da do cargo, que ganha da de todos."
+      titulo={t('chat.perms.title', { nome: conversa.nome })}
+      texto={t('chat.perms.intro')}
       largura="largo"
       fecha={fecha}
       rodape={
@@ -155,10 +165,10 @@ export function PermissoesCanal({ conversa, fecha }: { conversa: Conversa; fecha
           <>
             <span className="espaco" />
             <button type="button" className="botao botao-fantasma" onClick={fecha}>
-              Cancelar
+              {t('chat.perms.cancel')}
             </button>
             <button type="button" className="botao botao-principal" disabled={salvando} onClick={salva}>
-              {salvando ? 'Salvando…' : 'Salvar'}
+              {salvando ? t('chat.perms.saving') : t('chat.perms.save')}
             </button>
           </>
         ) : undefined
@@ -166,12 +176,12 @@ export function PermissoesCanal({ conversa, fecha }: { conversa: Conversa; fecha
     >
       {!pode && (
         <p className="aviso-faixa">
-          <Icone nome="cadeado" tamanho={14} /> Você vê, mas só quem gerencia o canal muda as permissões.
+          <Icone nome="cadeado" tamanho={14} /> {t('chat.perms.readOnly')}
         </p>
       )}
       <div className="permissoes-canal">
         <div className="pc-cabeca">
-          <span>Cargos e pessoas com exceção</span>
+          <span>{t('chat.perms.header')}</span>
           {ACOES_CANAL.map((a) => (
             <span key={a.id} className="pc-acao" data-dica={a.descricao}>
               {a.titulo}
@@ -179,7 +189,7 @@ export function PermissoesCanal({ conversa, fecha }: { conversa: Conversa; fecha
           ))}
         </div>
         {comExcecao.length === 0 && (
-          <p className="discreto pequeno pc-vazio">Nenhuma exceção: o canal segue os cargos do workspace.</p>
+          <p className="discreto pequeno pc-vazio">{t('chat.perms.noExceptions')}</p>
         )}
         {comExcecao.map((a) => {
           const e = lista.find((x) => x.alvo === a.alvo)
@@ -195,8 +205,8 @@ export function PermissoesCanal({ conversa, fecha }: { conversa: Conversa; fecha
                   <button
                     type="button"
                     className="botao-icone"
-                    aria-label={`Tirar exceção de ${a.nome}`}
-                    data-dica="Tirar exceção"
+                    aria-label={t('chat.perms.removeException', { nome: a.nome })}
+                    data-dica={t('chat.perms.removeExceptionHint')}
                     onClick={() => setLista((l) => l.filter((x) => x.alvo !== a.alvo))}
                   >
                     <Icone nome="x" tamanho={13} />
@@ -209,16 +219,16 @@ export function PermissoesCanal({ conversa, fecha }: { conversa: Conversa; fecha
                   <span key={ac.id} className="pc-celula" data-acao={ac.titulo}>
                     <fieldset
                       className={`tri tri-${v}`}
-                      aria-label={`${ac.titulo} para ${a.nome}`}
+                      aria-label={t('chat.perms.actionFor', { acao: ac.titulo, nome: a.nome })}
                       disabled={!pode || a.acima}
                     >
                       {(
                         [
-                          ['negar', 'Negar'],
-                          ['padrao', 'Padrão'],
-                          ['permitir', 'Permitir'],
+                          ['negar', t('chat.perms.deny')],
+                          ['padrao', t('chat.perms.default')],
+                          ['permitir', t('chat.perms.allow')],
                         ] as const
-                      ).map(([k, t]) => (
+                      ).map(([k, rotulo]) => (
                         <button
                           key={k}
                           type="button"
@@ -226,7 +236,7 @@ export function PermissoesCanal({ conversa, fecha }: { conversa: Conversa; fecha
                           className={v === k ? 'sel' : ''}
                           onClick={() => muda(a.alvo, ac.id, k)}
                         >
-                          {t}
+                          {rotulo}
                         </button>
                       ))}
                     </fieldset>
@@ -240,9 +250,9 @@ export function PermissoesCanal({ conversa, fecha }: { conversa: Conversa; fecha
         {pode && semExcecao.length > 0 && (
           <div className="pc-adiciona">
             <Escolha
-              rotulo="Adicionar cargo ou pessoa"
+              rotulo={t('chat.perms.addRolePerson')}
               valor=""
-              vazio="Adicionar cargo ou pessoa"
+              vazio={t('chat.perms.addRolePerson')}
               tamanho="p"
               muda={(alvo) => setLista((l) => [...l, { alvo }])}
               opcoes={semExcecao.map((a) => ({
@@ -250,12 +260,12 @@ export function PermissoesCanal({ conversa, fecha }: { conversa: Conversa; fecha
                 rotulo: a.nome,
                 sub: a.sub,
                 marca: a.marca,
-                grupo: a.alvo.startsWith('pessoa:') ? 'Pessoas' : 'Cargos',
+                grupo: a.alvo.startsWith('pessoa:')
+                  ? t('chat.perms.groupPeople')
+                  : t('chat.perms.groupRoles'),
               }))}
             />
-            <span className="discreto pequeno">
-              Donos sempre podem tudo. Você só muda cargos e pessoas abaixo de você.
-            </span>
+            <span className="discreto pequeno">{t('chat.perms.ownersNote')}</span>
           </div>
         )}
       </div>

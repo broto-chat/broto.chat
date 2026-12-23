@@ -1,29 +1,29 @@
-# 0187. Codex como provedor
+# 0187. Codex as a provider
 
-Data: 17/12/2026 · Estado: aceito (segue as ADRs 0025, 0028, 0029, 0053, 0085, 0100, 0162 e 0174)
+Date: 2026-12-17 · Status: accepted (follows ADRs 0025, 0028, 0029, 0053, 0085, 0100, 0162 and 0174)
 
-## Contexto
+## Context
 
-O broto roda agentes com o Claude Code e com modelos por API. Quem assina o ChatGPT tem o Codex, o CLI de código da OpenAI, e não tinha como pôr esse plano para trabalhar no time. O Codex não foi testado com login nesta decisão: o comportamento abaixo vem da ajuda e do próprio binário (`codex-cli 0.179.0`).
+Broto runs agents with Claude Code and with models through an API. Whoever subscribes to ChatGPT has Codex, OpenAI's code CLI, and had no way to put that plan to work for the team. Codex was not tested with a login in this decision: the behavior below comes from the help and the binary itself (`codex-cli 0.179.0`).
 
-## Decisão
+## Decision
 
-- **Provedor `codex`**, ao lado do `claude-code`, com `CODEX_BIN` (padrão `codex`) e modelo `padrão`.
-- **Como roda:** `codex exec --json --skip-git-repo-check --ephemeral --ignore-user-config -`, na pasta do agente.
-  - O pedido vai pela entrada padrão, que fecha logo depois: o Codex espera a entrada terminar antes de começar.
-  - A resposta vem do arquivo de `-o`.
-  - O uso vem do `turn.completed`, e o cache de entrada conta a 10%, como no Claude (ADR 0162).
-  - Apps, plugins, navegador e uso do computador do próprio Codex ficam desligados. A configuração de quem instalou é ignorada.
-- **Ponte do broto (ADR 0025):** o servidor MCP `broto` entra por `-c mcp_servers.broto.*`, com o token numa variável de ambiente (`bearer_token_env_var`), nunca na linha de comando, e 30 minutos de espera por ferramenta.
-- **Terminal próprio (ADR 0085):** o Codex não tem como desligar só o terminal. Então ele roda na proteção dele:
-  - agente com máquina: `-s read-only`, e arquivos e comandos vão pelas ferramentas do broto;
-  - sem máquina: `-s workspace-write` com rede, só na pasta do agente.
-- **Contas:** uma pasta por conta como `CODEX_HOME`, com o login do próprio Codex (código de dispositivo do ChatGPT), ou uma chave da OpenAI passada em `CODEX_API_KEY`. O login de fora (`OPENAI_API_KEY`, `CODEX_*`) sai do ambiente quando a conta é do broto.
-- **Instalação sob demanda:** o Codex não vem na imagem (o pacote do Linux tem perto de 430 MB). Em IA e uso, quem cuida das chaves de IA instala com um botão: `npm install -g --prefix <dados>/ferramentas/codex @openai/codex@<versão fixa>`, sem root, no Docker e na VPS. Sem `codex` no PATH e com `CODEX_BIN` no padrão, o motor, o login e a versão usam essa cópia.
-- **Erros:** "Not logged in" vira conta desconectada e "You've hit your usage limit" vira limite (ADR 0100). A conta seguinte entra no rodízio.
+- **Provider `codex`**, next to `claude-code`, with `CODEX_BIN` (default `codex`) and model `padrão`.
+- **How it runs:** `codex exec --json --skip-git-repo-check --ephemeral --ignore-user-config -`, in the agent's folder.
+  - The request goes through standard input, which closes right after: Codex waits for the input to end before starting.
+  - The reply comes from the `-o` file.
+  - Usage comes from `turn.completed`, and the input cache counts at 10%, as in Claude (ADR 0162).
+  - Codex's own apps, plugins, browser and computer use are off. The installer's configuration is ignored.
+- **Broto bridge (ADR 0025):** the `broto` MCP server enters through `-c mcp_servers.broto.*`, with the token in an environment variable (`bearer_token_env_var`), never on the command line, and a 30 minute wait per tool.
+- **Own terminal (ADR 0085):** Codex cannot turn off only the terminal. So it runs under its own protection:
+  - agent with a machine: `-s read-only`, and files and commands go through Broto's tools;
+  - without a machine: `-s workspace-write` with network, only in the agent's folder.
+- **Accounts:** one folder per account as `CODEX_HOME`, with Codex's own login (ChatGPT device code), or an OpenAI key passed in `CODEX_API_KEY`. The outside login (`OPENAI_API_KEY`, `CODEX_*`) is removed from the environment when the account belongs to Broto.
+- **On-demand install:** Codex is not in the image (the Linux package is close to 430 MB). In AI and usage, whoever manages the AI keys installs it with a button: `npm install -g --prefix <dados>/ferramentas/codex @openai/codex@<pinned version>`, without root, on Docker and on the VPS. Without `codex` in the PATH and with `CODEX_BIN` at the default, the engine, the login and the version use this copy.
+- **Errors:** "Not logged in" becomes a disconnected account and "You've hit your usage limit" becomes a limit (ADR 0100). The next account enters the rotation.
 
-## Consequências
+## Consequences
 
-- Agentes com Codex usam o plano ChatGPT de quem cadastrou a conta, com as mesmas regras de autonomia e aprovação do broto.
-- Sem teste com login, o primeiro uso de verdade pode revelar diferenças no formato da saída. O adaptador lê o mínimo (arquivo da última mensagem, uso e erro) para errar pouco.
-- O terminal próprio do Codex, quando liberado sem máquina, fica preso à pasta do agente pela proteção dele, não pelo broto.
+- Agents with Codex use the ChatGPT plan of whoever registered the account, with the same autonomy and approval rules as Broto.
+- Without a login test, the first real use may reveal differences in the output format. The adapter reads the minimum (last message file, usage and error) to get little wrong.
+- Codex's own terminal, when allowed without a machine, is confined to the agent's folder by its own protection, not by Broto.

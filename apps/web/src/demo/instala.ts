@@ -4,10 +4,6 @@ import { ehChapeuDoBroto, semChapeu } from './chapeus'
 import { arquivoDeAgente, arquivoDeEntrega, FonteDemo } from './criadores'
 import { responde } from './servidor'
 
-/**
- * Liga a demonstração: /api vai para o servidor em memória, o tempo real para a fonte de
- * mentira, e os links de arquivo abrem num leitor dentro da página.
- */
 const fetchOriginal = window.fetch.bind(window)
 window.fetch = ((entrada: RequestInfo | URL, init?: RequestInit) => {
   const url = typeof entrada === 'string' ? entrada : entrada instanceof URL ? entrada.href : entrada.url
@@ -21,12 +17,10 @@ window.fetch = ((entrada: RequestInfo | URL, init?: RequestInit) => {
 ;(window as unknown as { EventSource: unknown }).EventSource = FonteDemo
 
 api.urlEntrega = (_ws, id) => `#arquivo:entrega:${encodeURIComponent(id)}`
-// na demonstração não há servidor: mostra o endereço como ficaria rodando local
 api.urlArquivo = (_ws, agenteId, caminho) =>
   `#arquivo:agente:${encodeURIComponent(agenteId)}:${encodeURIComponent(caminho)}`
 
-// foto da tela: uma área de trabalho desenhada, com uma janela de navegador
-const FOTO_TELA = `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800">
+const FOTO_TELA_DESENHADA = `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800">
 <rect width="1280" height="800" fill="#2b2f36"/>
 <rect x="80" y="60" width="1120" height="680" rx="10" fill="#f5f5f2"/>
 <rect x="80" y="60" width="1120" height="48" rx="10" fill="#dcdcd6"/>
@@ -39,10 +33,8 @@ const FOTO_TELA = `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="htt
 <rect x="140" y="330" width="460" height="300" rx="10" fill="#e8e6dc"/>
 <rect x="640" y="330" width="480" height="300" rx="10" fill="#e8e6dc"/>
 </svg>`)}`
-api.urlFotoTela = () => FOTO_TELA
-api.urlMiniaturaTela = () => FOTO_TELA
-
-// ---- leitor de arquivos
+api.urlFotoTela = () => FOTO_TELA_DESENHADA
+api.urlMiniaturaTela = () => FOTO_TELA_DESENHADA
 
 const esc = (s: string) =>
   s.replace(
@@ -56,8 +48,7 @@ function inline(s: string) {
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
 }
 
-/** Markdown mínimo: títulos, listas, tabelas e parágrafos. */
-function markdown(md: string) {
+function markdownMinimo(md: string) {
   const linhas = md.split('\n')
   const out: string[] = []
   let i = 0
@@ -127,8 +118,8 @@ function abreLeitor(arq: { titulo: string; caminho: string; conteudo: string }) 
   const ehMd = /\.md$/i.test(arq.caminho)
   fundo.innerHTML = `<section class="leitor" role="dialog" aria-modal="true" aria-label="${esc(arq.titulo)}">
     <header><div><strong>${esc(arq.titulo)}</strong><span>${esc(arq.caminho)}</span></div>
-    <button type="button" data-copiar>Copiar</button><button type="button" data-fechar>Fechar</button></header>
-    <article>${ehMd ? markdown(arq.conteudo) : `<pre>${esc(arq.conteudo)}</pre>`}</article></section>`
+    <button type="button" data-copiar>Copy</button><button type="button" data-fechar>Close</button></header>
+    <article>${ehMd ? markdownMinimo(arq.conteudo) : `<pre>${esc(arq.conteudo)}</pre>`}</article></section>`
   const fecha = () => {
     fundo.remove()
     document.removeEventListener('keydown', tecla)
@@ -144,10 +135,10 @@ function abreLeitor(arq: { titulo: string; caminho: string; conteudo: string }) 
       navigator.clipboard
         ?.writeText(arq.conteudo)
         .then(() => {
-          copiar.textContent = 'Copiado'
+          copiar.textContent = 'Copied'
         })
         .catch(() => {
-          copiar.textContent = 'Não deu'
+          copiar.textContent = 'Could not copy'
         })
     }
   })
@@ -169,25 +160,22 @@ document.addEventListener(
         ? arquivoDeEntrega(decodeURIComponent(x ?? ''))
         : arquivoDeAgente(decodeURIComponent(x ?? ''), decodeURIComponent(y ?? ''))
     abreLeitor(
-      arq ?? { titulo: 'Arquivo', caminho: '', conteudo: 'O arquivo não está mais no computador do agente.' },
+      arq ?? { titulo: 'File', caminho: '', conteudo: "The file is no longer on the agent's computer." },
     )
   },
   true,
 )
 
-// ---- selo de demonstração
-
-// no topo e com um x: nunca cobre um botão, e quem já leu fecha
-window.addEventListener('load', () => {
+function mostraSeloDeDemonstracao() {
   const selo = document.createElement('div')
   selo.className = 'demo-selo'
   selo.setAttribute('role', 'status')
   const texto = document.createElement('span')
-  texto.textContent = 'Demonstração: dados de exemplo, tudo roda no seu navegador'
+  texto.textContent = 'Demo: sample data, everything runs in your browser'
   const fecha = document.createElement('button')
   fecha.type = 'button'
   fecha.textContent = '×'
-  fecha.setAttribute('aria-label', 'Fechar o aviso')
+  fecha.setAttribute('aria-label', 'Dismiss the notice')
   const some = () => {
     selo.style.opacity = '0'
     setTimeout(() => selo.remove(), 400)
@@ -196,7 +184,7 @@ window.addEventListener('load', () => {
   selo.append(texto, fecha)
   document.body.append(selo)
   setTimeout(some, 6000)
-})
+}
+window.addEventListener('load', mostraSeloDeDemonstracao)
 
-// para conferir telas por automação: window.__vai('/w/broto/agentes')
 ;(window as unknown as { __vai: typeof vai }).__vai = vai

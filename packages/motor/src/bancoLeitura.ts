@@ -1,10 +1,4 @@
-/**
- * Consulta só de leitura a um banco Postgres cujo endereço está no cofre. Três travas, nesta ordem:
- * uma instrução só, que começa por uma palavra de leitura e não chama função que mexe no servidor;
- * a transação aberta como READ ONLY, com tempo limite, antes de qualquer coisa da consulta; e o
- * número de linhas cortado no próprio banco quando a consulta é um SELECT. O papel do banco ainda
- * deve ser de leitura: as travas daqui não substituem a permissão de quem conecta.
- */
+import { mascaraValores } from '@broto/tipos'
 import { SQL } from 'bun'
 
 export const MAX_LINHAS = 200
@@ -12,14 +6,9 @@ const MAX_CELULA = 300
 const MAX_SAIDA = 20_000
 
 const COMECOS = new Set(['select', 'with', 'table', 'values', 'explain', 'show'])
-/** funções com efeito fora da transação, que seguram a conexão ou que rodam outra consulta recebida como texto (a família *_to_xml) */
-const PROIBIDAS =
+const FUNCOES_COM_EFEITO =
   /\b(pg_terminate_backend|pg_sleep\w*|\w*_to_xml\w*|xpath_table|pg_cancel_backend|pg_reload_conf|pg_rotate_logfile|pg_promote|pg_switch_wal|pg_read_file|pg_read_binary_file|pg_ls_\w+|pg_stat_file|lo_import|lo_export|lo_\w+|dblink\w*|set_config|pg_advisory\w*|pg_notify|pg_logical_emit_message|pg_create_\w+|pg_drop_\w+|pg_replication_\w+)\s*\(/i
 
-/**
- * Tira comentários e o conteúdo de textos (aspas simples, identificadores entre aspas e blocos com
- * $tag$), para as conferências olharem só o código.
- */
 export function soOCodigo(consulta: string, nomes = false) {
   let saida = ''
   let i = 0
@@ -42,11 +31,11 @@ export function soOCodigo(consulta: string, nomes = false) {
           i += 2
         } else i++
       }
-      if (nivel > 0) throw new Error('comentário sem fim')
+      if (nivel > 0) throw new Error('unterminated comment')
       saida += ' '
     } else if (c === "'" || c === '"') {
       if (c === '"' && /u&$/i.test(consulta.slice(Math.max(0, i - 2), i)))
-        throw new Error('nome com escape unicode (U&"...") não roda por aqui')
+        throw new Error('name with unicode escape (U&"...") does not run here')
       i++
       let dentro = ''
       while (i < n) {
@@ -78,12 +67,11 @@ export function soOCodigo(consulta: string, nomes = false) {
   return saida
 }
 
-/** Confere a consulta e devolve o texto sem o ponto e vírgula do fim, ou o motivo da recusa. */
 export function confereConsulta(
   consulta: string,
 ): { ok: true; sql: string; select: boolean } | { ok: false; motivo: string } {
   const bruta = consulta.trim().replace(/;\s*$/, '')
-  if (!bruta) return { ok: false, motivo: 'a consulta está vazia' }
+  if (!bruta) return { ok: false, motivo: 'the query is empty' }
   if (bruta.length > 20_000) return { ok: false, motivo: 'a consulta passa de 20 mil caracteres' }
   let codigo: string
   try {
@@ -92,38 +80,37 @@ export function confereConsulta(
     return { ok: false, motivo: (erro as Error).message }
   }
   if (codigo.includes(';'))
-    return { ok: false, motivo: 'mande uma instrução por vez, sem ponto e vírgula no meio' }
+    return { ok: false, motivo: 'send one statement at a time, with no semicolon in the middle' }
   const primeira =
     codigo
       .trim()
       .match(/^\(*\s*([A-Za-z]+)/)?.[1]
       ?.toLowerCase() ?? ''
   if (!COMECOS.has(primeira))
-    return { ok: false, motivo: 'só consultas de leitura: SELECT, WITH, TABLE, VALUES, EXPLAIN ou SHOW' }
+    return { ok: false, motivo: 'read-only queries only: SELECT, WITH, TABLE, VALUES, EXPLAIN or SHOW' }
   let comNomes: string
   try {
     comNomes = soOCodigo(bruta, true)
   } catch (erro) {
     return { ok: false, motivo: (erro as Error).message }
   }
-  const proibida = (codigo.match(PROIBIDAS) ?? comNomes.match(PROIBIDAS))?.[1]
-  if (proibida) return { ok: false, motivo: `a função ${proibida} não roda por aqui` }
+  const proibida = (codigo.match(FUNCOES_COM_EFEITO) ?? comNomes.match(FUNCOES_COM_EFEITO))?.[1]
+  if (proibida) return { ok: false, motivo: `the function ${proibida} does not run here` }
   if (/\binto\b/i.test(codigo) && primeira !== 'explain')
-    return { ok: false, motivo: 'SELECT INTO cria tabela; não roda por aqui' }
+    return { ok: false, motivo: 'SELECT INTO creates a table; it does not run here' }
   return { ok: true, sql: bruta, select: ['select', 'with', 'table', 'values'].includes(primeira) }
 }
 
-/** O endereço do cofre, conferido: só postgres:// ou postgresql://. */
 export function enderecoDoBanco(valor: string) {
   let u: URL
   try {
     u = new URL(valor.trim())
   } catch {
-    throw new Error('o valor no cofre não é um endereço de banco (postgres://usuario:senha@host:5432/banco)')
+    throw new Error('the vault value is not a database address (postgres://user:password@host:5432/database)')
   }
   if (u.protocol !== 'postgres:' && u.protocol !== 'postgresql:')
-    throw new Error('só bancos Postgres: o endereço no cofre deve começar com postgres://')
-  if (!u.hostname && !u.searchParams.get('host')) throw new Error('o endereço no cofre não tem host')
+    throw new Error('Postgres databases only: the vault address must start with postgres://')
+  if (!u.hostname && !u.searchParams.get('host')) throw new Error('the vault address has no host')
   return u
 }
 
@@ -137,9 +124,8 @@ const celula = (v: unknown): string => {
   return limpo.length > MAX_CELULA ? `${limpo.slice(0, MAX_CELULA)}…` : limpo
 }
 
-/** As linhas em texto: cabeçalho e uma linha por registro, colunas separadas por tab. */
 export function formataLinhas(linhas: Record<string, unknown>[], cortadas: boolean) {
-  if (linhas.length === 0) return 'Nenhuma linha.'
+  if (linhas.length === 0) return 'No rows.'
   const colunas = Object.keys(linhas[0] as Record<string, unknown>)
   const partes = [colunas.join('\t')]
   let tamanho = partes[0]?.length ?? 0
@@ -151,10 +137,10 @@ export function formataLinhas(linhas: Record<string, unknown>[], cortadas: boole
     tamanho += linha.length + 1
     mostradas++
   }
-  const total = `${mostradas} ${mostradas === 1 ? 'linha' : 'linhas'}`
+  const total = `${mostradas} ${mostradas === 1 ? 'row' : 'rows'}`
   const aviso =
     cortadas || mostradas < linhas.length
-      ? ` (cortado: há mais; filtre ou agregue no SQL para ver o resto)`
+      ? ` (truncated: there is more; filter or aggregate in SQL to see the rest)`
       : ''
   return `${partes.join('\n')}\n\n${total}${aviso}.`
 }
@@ -164,7 +150,6 @@ export interface OpcoesConsulta {
   sinal?: AbortSignal
 }
 
-/** Roda a consulta numa transação READ ONLY e devolve as linhas (até MAX_LINHAS + 1 para saber se cortou). */
 export async function consultaSoLeitura(endereco: string, consulta: string, o: OpcoesConsulta = {}) {
   const c = confereConsulta(consulta)
   if (!c.ok) throw new Error(c.motivo)
@@ -176,7 +161,6 @@ export async function consultaSoLeitura(endereco: string, consulta: string, o: O
   try {
     const texto = c.select ? `SELECT * FROM (${c.sql}\n) AS consulta LIMIT ${MAX_LINHAS + 1}` : c.sql
     const linhas = (await sql.begin('read only', async (tx) => {
-      // antes de qualquer coisa da consulta: depois disso a transação não volta a escrever
       await tx.unsafe(`SET LOCAL statement_timeout = ${segundos * 1000}`)
       await tx.unsafe(`SET LOCAL lock_timeout = ${Math.min(segundos, 5) * 1000}`)
       await tx.unsafe(`SET LOCAL idle_in_transaction_session_timeout = ${(segundos + 5) * 1000}`)
@@ -185,11 +169,10 @@ export async function consultaSoLeitura(endereco: string, consulta: string, o: O
     const cortadas = linhas.length > MAX_LINHAS
     return { linhas: linhas.slice(0, MAX_LINHAS), cortadas }
   } catch (erro) {
-    // a mensagem do banco ajuda o agente a corrigir o SQL; a senha do endereço nunca volta
     const senha = decodeURIComponent(u.password)
     let msg = (erro as Error).message ?? String(erro)
-    if (senha.length >= 3) msg = msg.split(senha).join('••••')
-    msg = msg.split(endereco).join('<endereço do cofre>')
+    msg = msg.split(endereco).join('<vault address>')
+    msg = mascaraValores([senha], 3)(msg)
     throw new Error(msg.slice(0, 600))
   } finally {
     o.sinal?.removeEventListener('abort', fecha)

@@ -1,69 +1,69 @@
-# O time num arquivo: `broto.time` versão 1
+# The team in a file: `broto.time` version 1
 
-O broto.chat exporta o time de um workspace num JSON aberto, e importa o mesmo arquivo de volta
-(neste ou em outro workspace). Qualquer app pode ler e escrever este formato. Os tipos estão em
+broto.chat exports a workspace's team as an open JSON, and imports the same file back
+(into this or another workspace). Any app can read and write this format. The types are in
 `packages/tipos/src/time.ts`.
 
 ```json
 {
   "formato": "broto.time",
   "versao": 1,
-  "origem": { "app": "broto", "ref": "id do workspace", "nome": "Nome do workspace" },
+  "origem": { "app": "broto", "ref": "workspace id", "nome": "Workspace name" },
   "agentes": [
     {
-      "chave": "id na origem",
+      "chave": "id at the origin",
       "nome": "Lia",
       "funcao": "QA",
-      "instrucoes": "Texto livre. Menções a colegas pelo nome: @Rui.",
+      "instrucoes": "Free text. Mentions of colleagues by name: @Rui.",
       "cor": "turquoise",
       "expressao": "heureux",
       "chapeu": "nenhum",
       "principal": false,
-      "habilidades": ["chave de uma habilidade"]
+      "habilidades": ["key of a skill"]
     }
   ],
-  "habilidades": [{ "chave": "id", "markdown": "---\nname: fluxo-de-pr\ndescription: ...\n---\n# Título\nPassos." }],
-  "canais": [{ "chave": "id", "nome": "pr-review", "descricao": "", "agentes": [{ "chave": "id do agente", "sempre": true }] }],
+  "habilidades": [{ "chave": "id", "markdown": "---\nname: fluxo-de-pr\ndescription: ...\n---\n# Title\nSteps." }],
+  "canais": [{ "chave": "id", "nome": "pr-review", "descricao": "", "agentes": [{ "chave": "agent id", "sempre": true }] }],
   "rotinas": [
     {
       "chave": "id",
-      "nome": "PRs esperando revisão",
-      "agente": "chave do agente",
-      "instrucao": "O que fazer",
-      "canal": "chave do canal, ou null para a conversa direta com quem importar",
+      "nome": "PRs waiting for review",
+      "agente": "agent key",
+      "instrucao": "What to do",
+      "canal": "channel key, or null for the direct chat with whoever imports",
       "quando": "*/30 * * * *",
       "em": null,
       "fuso": "America/Maceio",
       "ativa": true
     }
   ],
-  "memorias": [{ "chave": "id", "agente": "chave do agente, ou null para o time todo", "titulo": null, "texto": "...", "sempre": false }],
-  "deFora": [{ "tipo": "rotina", "rotulo": "nome", "motivo": "por que não veio" }]
+  "memorias": [{ "chave": "id", "agente": "agent key, or null for the whole team", "titulo": null, "texto": "...", "sempre": false }],
+  "deFora": [{ "tipo": "rotina", "rotulo": "name", "motivo": "why it did not come" }]
 }
 ```
 
-## Campos
+## Fields
 
-- **chave**: o id do item na origem. Liga os itens entre si (a rotina aponta o agente e o canal
-  pela chave) e diz a uma nova importação do mesmo arquivo o que ela já trouxe.
-- **agentes**: `cor`, `expressao` e `chapeu` usam os valores do Broto (`CORES_BROTO`,
-  `EXPRESSOES_BROTO`, `CHAPEUS_BROTO`); valor desconhecido cai no sorteio. `principal` marca o
-  agente que coordena o time. O modelo de IA não vai no arquivo.
-- **canais**: `sempre: true` quer dizer que o agente responde toda mensagem do canal; senão, só
-  quando é chamado.
-- **rotinas**: `quando` é cron de 5 campos, `"webhook"` ou `"uma vez"` (com `em`, data e hora ISO).
-  `ativa` diz como estava na origem; ao importar, toda rotina chega desligada.
-- **memorias**: com `agente`, vai para a memória daquele agente; sem, vira página do cérebro. Com `sempre: true` (só sem agente), a página vira regra do time e entra inteira no prompt de todo agente.
-- **deFora**: o que a origem tinha e o arquivo não traz (para a pessoa configurar à mão).
+- **chave**: the item's id at the origin. It links items together (the routine points to the agent and the channel
+  by key) and tells a new import of the same file what it already brought.
+- **agentes**: `cor`, `expressao` and `chapeu` use the Broto values (`CORES_BROTO`,
+  `EXPRESSOES_BROTO`, `CHAPEUS_BROTO`); an unknown value falls back to a random pick. `principal` marks the
+  agent that coordinates the team. The AI model is not in the file.
+- **canais**: `sempre: true` means the agent answers every message in the channel; otherwise, only
+  when called.
+- **rotinas**: `quando` is a 5-field cron, `"webhook"` or `"uma vez"` (with `em`, an ISO date and time).
+  `ativa` says how it was at the origin; on import, every routine arrives turned off.
+- **memorias**: with `agente`, it goes to that agent's memory; without, it becomes a brain page. With `sempre: true` (only without an agent), the page becomes a team rule and goes whole into every agent's prompt.
+- **deFora**: what the origin had and the file does not bring (for the person to configure by hand).
 
-## O que nunca vai no arquivo
+## What never goes in the file
 
-Cofre, chaves, contas de IA, conexões de apps, máquinas, mensagens, execuções, uso e auditoria.
-Texto que parece senha ou chave chega como `[oculto]` na importação.
+Vault, keys, AI accounts, app connections, machines, messages, runs, usage and audit.
+Text that looks like a password or key arrives as `[oculto]` on import.
 
-## Pacotes de outros apps
+## Bundles from other apps
 
-Outros gerenciadores de agentes exportam um pacote parecido (`"format": "<app>.bundle"`,
-`"version": 1`, com `agents`, `skills`, `channels`, `routines`, `notes`, `todo` e `leftOut`). A
-importação traduz esse pacote para `broto.time` antes da prévia: `@apelido` vira `@Nome`, regra
-de agenda vira cron quando cabe, e o que não cabe aparece em `deFora`.
+Other agent managers export a similar bundle (`"format": "<app>.bundle"`,
+`"version": 1`, with `agents`, `skills`, `channels`, `routines`, `notes`, `todo` and `leftOut`). The
+import translates this bundle to `broto.time` before the preview: `@nickname` becomes `@Name`, a schedule
+rule becomes cron when it fits (hours with different minutes, like 9:00 and 14:30, do not fit), and what does not fit appears in `deFora`.

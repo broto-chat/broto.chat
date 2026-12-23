@@ -38,7 +38,7 @@ describe('provedor Claude Code', () => {
     const f = falso()
     const r = await claudeCode(f.bin).responde({
       ...base,
-      ponte: { url: 'http://x/api/mcp/ponte', token: 'brt_abc', semNativas: ['Bash', 'BashOutput'] },
+      ponte: { url: 'http://x/api/mcp/bridge', token: 'brt_abc', semNativas: ['Bash', 'BashOutput'] },
     })
     expect(r.texto).toBe('oi')
     expect(r.uso).toEqual({ entrada: 3, saida: 4 })
@@ -60,7 +60,7 @@ describe('provedor Claude Code', () => {
     await claudeCode(f.bin).responde(base)
     expect(f.args()).toContain('--strict-mcp-config')
     expect(f.args()).toContain('--disable-slash-commands')
-    await claudeCode(f.bin).responde({ ...base, ponte: { url: 'http://x/api/mcp/ponte', token: 'brt_abc' } })
+    await claudeCode(f.bin).responde({ ...base, ponte: { url: 'http://x/api/mcp/bridge', token: 'brt_abc' } })
     expect(f.args()).toContain('--strict-mcp-config')
     expect(f.args()).toContain('--disable-slash-commands')
   })
@@ -101,7 +101,37 @@ describe('provedor Claude Code', () => {
     const quebra = join(dir, 'quebra')
     writeFileSync(quebra, '#!/bin/sh\necho "falhou" >&2\nexit 3\n')
     chmodSync(quebra, 0o755)
-    await expect(claudeCode(quebra).responde(base)).rejects.toThrow('não conseguiu terminar')
+    await expect(claudeCode(quebra).responde(base)).rejects.toThrow('could not finish')
+  })
+
+  test('com a pasta da conta, o login de fora não passa e vale só a pasta', async () => {
+    const bin = join(dir, 'ambiente')
+    const saida = join(dir, 'ambiente.txt')
+    writeFileSync(
+      bin,
+      `#!/bin/sh\nprintf '%s|%s|%s|%s|%s' "$ANTHROPIC_API_KEY" "$ANTHROPIC_AUTH_TOKEN" "$CLAUDE_CODE_OAUTH_TOKEN" "$CLAUDE_CONFIG_DIR" "$ENABLE_TOOL_SEARCH" > "${saida}"\necho '{"result":"ok"}'\n`,
+    )
+    chmodSync(bin, 0o755)
+    const antes = { ...process.env }
+    process.env.ANTHROPIC_API_KEY = 'chave-de-fora'
+    process.env.ANTHROPIC_AUTH_TOKEN = 'token-de-fora'
+    process.env.CLAUDE_CODE_OAUTH_TOKEN = 'oauth-de-fora'
+    process.env.CLAUDE_CONFIG_DIR = '/outra/pasta'
+    try {
+      await claudeCode(bin, { pasta: '/dados/contas-ia/x' }).responde(base)
+      expect(readFileSync(saida, 'utf8')).toBe('|||/dados/contas-ia/x|false')
+      await claudeCode(bin).responde(base)
+      expect(readFileSync(saida, 'utf8')).toBe('chave-de-fora|token-de-fora|oauth-de-fora|/outra/pasta|false')
+    } finally {
+      for (const k of [
+        'ANTHROPIC_API_KEY',
+        'ANTHROPIC_AUTH_TOKEN',
+        'CLAUDE_CODE_OAUTH_TOKEN',
+        'CLAUDE_CONFIG_DIR',
+      ])
+        if (antes[k] === undefined) delete process.env[k]
+        else process.env[k] = antes[k]
+    }
   })
 })
 

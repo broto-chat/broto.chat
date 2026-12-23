@@ -1,65 +1,115 @@
-# 0010. Máquinas dos agentes, cofre e onde o broto.chat roda
+# 0010. Agent machines, vault and where broto.chat runs
 
-- Status: aceito
-- Data: 2026-12-10
+- Status: accepted
+- Date: 2026-12-10
 
-## Contexto
+## Context
 
-Até aqui o "computador" de um agente era uma pasta no servidor: ler e escrever arquivos e rodar
-comandos. Os gerenciadores de agentes de referência vão além: cada agente tem uma máquina com
-tela, mouse, teclado e navegador, a pessoa assiste ao vivo e pode assumir o controle, e as
-senhas ficam guardadas num cofre que o modelo nunca lê. O broto.chat também precisa rodar em
-lugares diferentes: no computador da pessoa, numa VPS, num servidor da empresa e, depois, na
-nossa nuvem.
+Until now an agent's "computer" was a folder on the server: reading and writing files and running
+commands. The reference agent managers go further: each agent has a machine with a
+screen, mouse, keyboard and browser, the person watches live and can take control, and
+passwords are kept in a vault that the model never reads. broto.chat also needs to run in
+different places: on the person's computer, on a VPS, on a company server and, later, in
+our cloud.
 
-## Decisão
+## Decision
 
-**A máquina é um programa à parte que liga para o servidor.** `apps/maquina` (`@broto/maquina`)
-abre um WebSocket de saída para `/api/maquina/canal` com um token. Por ser de saída, funciona
-atrás de NAT e de firewall, sem abrir porta na máquina. O servidor manda ordens (`exec`, `tela`,
-`mouse`, `teclado`, `navegador`, `desliga-tela`) e recebe respostas; o protocolo está em
-`packages/tipos/src/maquina.ts`, com versão.
+**The machine is a separate program that calls the server.** `apps/maquina` (`@broto/maquina`)
+opens an outbound WebSocket to `/api/maquina/canal` with a token. Being outbound, it works
+behind NAT and firewalls, with no port opened on the machine. The server sends orders (`exec`, `tela`,
+`mouse`, `teclado`, `navegador`, `desliga-tela`) and receives replies; the protocol is in
+`packages/tipos/src/maquina.ts`, versioned.
 
-**Quatro tipos de máquina, um protocolo só:**
+**Four machine types, one protocol:**
 
-| Tipo | Como liga | Para quem |
+| Type | How it connects | For whom |
 |---|---|---|
-| `servidor` | o próprio servidor do broto.chat abre o programa como processo filho e o religa ao subir | quem roda tudo num computador ou numa VPS |
-| `docker` | `docker run` da imagem `broto-maquina` (Dockerfile em `apps/maquina`) | isolar os agentes do servidor |
-| `conectada` | a pessoa roda o instalador (`curl …/api/maquina/instalar.sh \| sh -s -- --token T`) em outra máquina | notebook, servidor da empresa, outra VPS |
-| `nuvem` | o broto.chat cria uma VPS na conta da pessoa (ADR 0011) | quem não quer configurar nada |
+| `servidor` | the broto.chat server itself starts the program as a child process and reconnects it on startup | those who run everything on one computer or a VPS |
+| `docker` | `docker run` of the `broto-maquina` image (Dockerfile in `apps/maquina`) | isolating agents from the server |
+| `conectada` | the person runs the installer (`curl …/api/maquina/instalar.sh \| sh -s -- --token T`) on another machine | laptop, company server, another VPS |
+| `nuvem` | broto.chat creates a VPS in the person's account (ADR 0011) | those who do not want to configure anything |
 
-O token só é guardado como hash; o do tipo `servidor` fica também cifrado no banco para o
-servidor conseguir religar.
+The token is stored only as a hash; the one for type `servidor` is also kept encrypted in the database so
+the server can reconnect.
 
-**A tela de cada agente é uma área de trabalho virtual.** Na máquina, cada agente com tela ganha
-um Xtigervnc só dele (num socket Unix, sem porta TCP), openbox e um Chrome com perfil próprio.
-As ferramentas `tela_ver`, `tela_clicar`, `tela_digitar`, `tela_tecla`, `tela_rolar` e
-`navegador_abrir` (grupo de acesso `computador`) usam xdotool e devolvem uma foto nova da tela,
-que vai para o modelo como imagem; no histórico fica só a última foto.
+**Each agent's screen is a virtual desktop.** On the machine, each agent with a screen gets its
+own Xtigervnc (on a Unix socket, no TCP port), openbox and a Chrome with its own profile.
+The tools `tela_ver`, `tela_clicar`, `tela_digitar`, `tela_tecla`, `tela_rolar` and
+`navegador_abrir` (access group `computador`) use xdotool and return a fresh screenshot,
+which goes to the model as an image; only the last screenshot stays in the history.
 
-**Assistir e assumir passam pelo servidor.** O navegador da pessoa abre um WebSocket no servidor
-(autenticado pelo cookie da sessão), o servidor pede à máquina uma sessão de tela e a máquina
-abre um segundo WebSocket só com os bytes do VNC; o servidor junta os dois. No modo assistir, a
-própria máquina filtra as mensagens RFB e só deixa passar as de leitura, então mouse e teclado
-não chegam mesmo que alguém altere o front. Quando alguém assume, as ferramentas de tela do
-agente param com um aviso até a pessoa devolver. O visor no front é o noVNC (MPL-2.0),
-carregado sob demanda.
+**Watching and taking over go through the server.** The person's browser opens a WebSocket to the server
+(authenticated by the session cookie), the server asks the machine for a screen session and the machine
+opens a second WebSocket carrying only the VNC bytes; the server joins the two. In watch mode, the
+machine itself filters the RFB messages and lets only the read ones through, so mouse and keyboard
+do not get through even if someone tampers with the front end. When someone takes over, the agent's screen tools
+stop with a notice until the person hands control back. The viewer on the front end is noVNC (MPL-2.0),
+loaded on demand.
 
-**Cofre.** Logins e chaves ficam cifrados (AES-GCM, como as chaves de provedor) na tabela
-`cofre`, cada item com os agentes que podem usá-lo. O valor nunca volta pela API nem chega ao
-modelo: `cofre_digitar` digita um login na tela do agente (pede aprovação) e `rodar_comando`
-recebe chaves como variáveis de ambiente, com a saída mascarada. Cada uso fica marcado.
+**Vault.** Logins and keys are stored encrypted (AES-GCM, like provider keys) in the table
+`cofre`, each item with the agents that may use it. The value never comes back through the API or reaches the
+model: `cofre_digitar` types a login on the agent's screen (asks for approval) and `rodar_comando`
+receives keys as environment variables, with the output masked. Each use is recorded.
 
-**Conectores** continuam sendo os apps por MCP (ADR 0007).
+**Connectors** remain the MCP apps (ADR 0007).
 
-## Consequências
+## Consequences
 
-- Uma instalação pode ter agentes em várias máquinas ao mesmo tempo, e trocar a máquina de um
-  agente é mudar um campo.
-- A máquina precisa de Linux com Xtigervnc, openbox, xdotool, ImageMagick e Chrome ou Chromium
-  para ter tela; sem eles, só terminal e arquivos. A imagem Docker traz tudo.
-- A imagem Docker não foi testada aqui (o ambiente de desenvolvimento não alcança o Docker Hub).
-- Próximos passos: o adaptador da nuvem; um app de computador, aberto, que instala e liga a
-  máquina local e conecta à nuvem; pedir um segredo à pessoa no meio da conversa; e o navegador
-  por CDP, para o agente ler a página além de ver.
+- One installation can have agents on several machines at the same time, and changing an
+  agent's machine is changing one field.
+- The machine needs Linux with Xtigervnc, openbox, xdotool, ImageMagick and Chrome or Chromium
+  to have a screen; without them, only terminal and files. The Docker image brings everything.
+- The Docker image was not tested here (the development environment cannot reach Docker Hub).
+- Next steps: the cloud adapter; an open desktop app that installs and connects the local
+  machine and connects to the cloud; asking the person for a secret in the middle of the conversation; and the browser
+  over CDP, so the agent can read the page besides seeing it.
+
+## Notes
+
+- The machine token starts with `bm_`: it never starts with a hyphen, which the command line would read as
+  an option, and it is easy to recognize. A token refused on the channel is accepted and closed with code 4001,
+  so the machine knows there is no point insisting.
+- On `servidor` and `docker` machines the token goes through the environment (`BROTO_TOKEN`), never in the
+  arguments, which any user on the server sees in `ps`. On Docker, `-e BROTO_TOKEN` goes without a
+  value: `docker` copies it from its own environment. That environment is only the server's safe one (PATH,
+  HOME, locale), plus the `DOCKER_*` variables in the Docker case: `BROTO_SECRET`, AI keys,
+  SMTP and server tokens never reach the machine, which runs agent commands.
+- The machine log keeps the last 200 orders in memory, with a summary that does not carry
+  what was typed (it may be a password) nor the whole command (only the first line, up to 80
+  characters). Screenshot, thumbnail and health are left out: they are frequent reads, not actions.
+- The screen usage notice (`tela_uso`) goes out when the conversation changes or 120 s after the last one,
+  so the screenshot, which is frequent, does not become a notice on every read. The thumbnail does not wake
+  the screen and does not count as usage.
+- Every order that touches the folder, the screen or the browser goes on behalf of an agent: each agent has
+  its own folder and its own screen. The `reinicia` order closes all screens and browsers and reconnects, and
+  agents come back clean. The machine sends `ping` when its clock jumps (the computer
+  slept) to check that the connection is still alive, and the server replies `pong`.
+- The `saude` order returns `carga` (the last-minute load average divided by cores: 1 is
+  everything busy), memory in MB, disk in GB, `ligadaHa` in seconds and how many screens are
+  open.
+- The machine program runs with `--servidor` and `--token` (or `BROTO_SERVIDOR` and `BROTO_TOKEN`);
+  the data folder comes from `--raiz` or `BROTO_RAIZ`, and defaults to `~/.broto-maquina`. With
+  `--computador` it uses this computer's real screen and mouse (ADR 0024).
+- Only the program downloaded from the server (`maquina.js`) updates itself and goes back to the previous one if the new one
+  hangs; running from source code, it does not. To restart, under systemd it is enough to exit
+  (`Restart=always`); outside it, the program starts a fresh copy of itself and exits.
+- Each agent's Xtigervnc listens only on a file socket with mode 0600, no TCP port: only the
+  machine program opens the screen, and whoever watches goes through the server. The view-only filter lets
+  through only what the screen asks for (format, encodings, frame requests, continuous updates
+  and fence); keyboard, mouse, clipboard and screen size are left out, and a message
+  the filter does not know cuts off the rest of the conversation instead of risking letting something through.
+- Opening an address with the agent's browser already open uses a new tab in the same window; if it
+  hung, it closes and opens another with the same profile, and the logins stay. Before opening, the machine
+  closes any Chrome with the same profile (the person may have opened it from the dock): with the profile
+  in use, the new one would only pass the address to the old one and exit, and the machine would be left without control.
+- The screen thumbnail is a downscaled JPEG and never wakes a screen just to show itself.
+- Per screen, the machine keeps the last use (even an old one) and the uses from the last 120 s, one per
+  conversation and agent, up to 20. It is only a notice: recording never blocks or delays a screen action.
+- The update only fetches the program over https or over http on the computer itself (loopback): over
+  open http the program could be swapped on the way. Both downloads refuse
+  redirects, the new file must match the announced sha256, a protocol older
+  than the machine's never gets in and the same program is not tried twice (it stays in `.tentado`,
+  also when it hung). The swap keeps the previous one by copy and puts the new one in place with a single rename,
+  so a crash in the middle never leaves the machine without a program. The new one stays on trial (`.prova`) until it
+  connects to the server; if the service starts it again still on trial, it hung and the previous one comes back.
+  Any failure leaves the previous program in place.

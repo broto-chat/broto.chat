@@ -1,7 +1,3 @@
-/**
- * Para onde o Broto olha: a mesma curva do <broto-pet> (guinada e arfagem a partir de um ponto de -1
- * a 1 em volta do Broto) e os olhares parados por nome.
- */
 import { clamp, curvas } from './motor/base'
 import type { Olhar } from './motor/motor'
 
@@ -13,7 +9,7 @@ export function alvoDoPonteiro(nx: number, ny: number): Olhar {
   return { guinada: f(nx) * GUINADA_PONTEIRO, arfagem: f(ny) * ARFAGEM_PONTEIRO }
 }
 
-export const OLHARES: Record<string, [number, number]> = {
+export const OLHARES_POR_NOME: Record<string, [number, number]> = {
   cima: [0, -0.9],
   baixo: [0, 0.9],
   esquerda: [-0.9, 0.05],
@@ -21,11 +17,10 @@ export const OLHARES: Record<string, [number, number]> = {
   frente: [0, 0],
 }
 
-/** `cima`, `baixo`… ou "x,y" (-1 a 1) para um olhar parado; qualquer outra coisa: nenhum. */
 export function olharParado(v: string | undefined | null): Olhar | null {
   if (!v) return null
   const par =
-    OLHARES[v] ??
+    OLHARES_POR_NOME[v] ??
     v
       .split(',')
       .map(Number)

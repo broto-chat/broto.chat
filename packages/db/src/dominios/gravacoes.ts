@@ -15,7 +15,7 @@ export class Gravacoes extends BaseBanco {
     const id = novoId()
     const agora = Date.now()
     this.roda(
-      'INSERT INTO gravacoes (id, workspace_id, pessoa_id, titulo, passos, criado_em, expira_em) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO recordings (id, workspace_id, person_id, title, steps, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
       id,
       d.workspaceId,
       d.pessoaId,
@@ -28,33 +28,33 @@ export class Gravacoes extends BaseBanco {
   }
 
   expiraGravacoes(agora = Date.now()): { id: Id; workspaceId: Id }[] {
-    const venceu = this.todos('SELECT id, workspace_id FROM gravacoes WHERE expira_em <= ?', agora).map(
+    const venceu = this.todos('SELECT id, workspace_id FROM recordings WHERE expires_at <= ?', agora).map(
       (l) => ({
         id: s(l.id),
         workspaceId: s(l.workspace_id),
       }),
     )
-    if (venceu.length) this.roda('DELETE FROM gravacoes WHERE expira_em <= ?', agora)
+    if (venceu.length) this.roda('DELETE FROM recordings WHERE expires_at <= ?', agora)
     return venceu
   }
 
   gravacao(id: Id): Gravacao | null {
     this.expiraGravacoes()
-    const l = this.um('SELECT * FROM gravacoes WHERE id = ?', id)
+    const l = this.um('SELECT * FROM recordings WHERE id = ?', id)
     if (!l) return null
     return {
       id: s(l.id),
       workspaceId: s(l.workspace_id),
-      pessoaId: s(l.pessoa_id),
-      titulo: s(l.titulo),
-      passos: JSON.parse(s(l.passos)) as PassoGravado[],
-      criadoEm: n(l.criado_em),
-      expiraEm: n(l.expira_em),
+      pessoaId: s(l.person_id),
+      titulo: s(l.title),
+      passos: JSON.parse(s(l.steps)) as PassoGravado[],
+      criadoEm: n(l.created_at),
+      expiraEm: n(l.expires_at),
     }
   }
 
   apagaGravacao(id: Id) {
-    this.roda('DELETE FROM gravacoes WHERE id = ?', id)
+    this.roda('DELETE FROM recordings WHERE id = ?', id)
   }
 
   aprovaGravacao(
@@ -67,9 +67,9 @@ export class Gravacoes extends BaseBanco {
     let h: Habilidade | null = null
     this.sql.transaction(() => {
       h = this.criaHabilidade({ workspaceId: g.workspaceId, ...d })
-      this.roda("UPDATE habilidades SET estado = 'proposta' WHERE id = ?", h.id)
+      this.roda("UPDATE skills SET state = 'proposed' WHERE id = ?", h.id)
       this.roda(
-        'INSERT INTO habilidade_versoes (habilidade_id, versao, titulo, descricao, instrucao, criado_em) VALUES (?, 1, ?, ?, ?, ?)',
+        'INSERT INTO skill_versions (skill_id, version, title, description, instruction, created_at) VALUES (?, 1, ?, ?, ?, ?)',
         h.id,
         d.titulo,
         d.descricao,
@@ -95,9 +95,9 @@ export class Gravacoes extends BaseBanco {
     this.sql.transaction(() => {
       const h = this.criaHabilidade(d)
       id = h.id
-      this.roda("UPDATE habilidades SET estado = 'proposta' WHERE id = ?", h.id)
+      this.roda("UPDATE skills SET state = 'proposed' WHERE id = ?", h.id)
       this.roda(
-        'INSERT INTO habilidade_versoes (habilidade_id, versao, titulo, descricao, instrucao, criado_em) VALUES (?, 1, ?, ?, ?, ?)',
+        'INSERT INTO skill_versions (skill_id, version, title, description, instruction, created_at) VALUES (?, 1, ?, ?, ?, ?)',
         h.id,
         d.titulo,
         d.descricao,
@@ -117,7 +117,7 @@ export class Gravacoes extends BaseBanco {
     if (!h) return null
     const x = { ...h, ...Object.fromEntries(Object.entries(d).filter(([, v]) => v !== undefined)) }
     this.roda(
-      `UPDATE habilidades SET nome = ?, titulo = ?, descricao = ?, instrucao = ?, agente_id = ?, atualizado_em = ?
+      `UPDATE skills SET name = ?, title = ?, description = ?, instruction = ?, agent_id = ?, updated_at = ?
        WHERE id = ?`,
       x.nome,
       x.titulo,
@@ -131,16 +131,16 @@ export class Gravacoes extends BaseBanco {
   }
 
   ativaHabilidade(this: Banco, id: Id) {
-    this.roda("UPDATE habilidades SET estado = 'ativa', atualizado_em = ? WHERE id = ?", Date.now(), id)
+    this.roda("UPDATE skills SET state = 'active', updated_at = ? WHERE id = ?", Date.now(), id)
     return this.habilidade(id)
   }
 
   usaHabilidade(id: Id) {
-    this.roda('UPDATE habilidades SET usos = usos + 1 WHERE id = ?', id)
+    this.roda('UPDATE skills SET uses = uses + 1 WHERE id = ?', id)
   }
 
   apagaHabilidade(id: Id) {
-    this.roda('DELETE FROM habilidades WHERE id = ?', id)
+    this.roda('DELETE FROM skills WHERE id = ?', id)
   }
 
   criaPagina(
@@ -150,8 +150,8 @@ export class Gravacoes extends BaseBanco {
     const id = novoId()
     const agora = Date.now()
     this.roda(
-      `INSERT INTO paginas (id, workspace_id, slug, titulo, corpo, autor_tipo, autor_id, editor_tipo, editor_id,
-        criado_em, atualizado_em, tipo, resumo, tags, setor_id, estado, revisada_em, sempre)
+      `INSERT INTO pages (id, workspace_id, slug, title, body, author_type, author_id, editor_type, editor_id,
+        created_at, updated_at, type, summary, tags, department_id, state, reviewed_at, always)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       id,
       d.workspaceId,
@@ -168,7 +168,7 @@ export class Gravacoes extends BaseBanco {
       (d.resumo ?? '').trim(),
       JSON.stringify(d.tags ?? []),
       d.setorId ?? null,
-      d.estado ?? 'ativa',
+      d.estado ?? 'active',
       agora,
       d.sempre ? 1 : 0,
     )
@@ -179,10 +179,10 @@ export class Gravacoes extends BaseBanco {
 
   protected indexa(p: PaginaWiki | null, apaga = false) {
     if (!p) return
-    this.roda('DELETE FROM paginas_busca WHERE id = ?', p.id)
+    this.roda('DELETE FROM pages_search WHERE id = ?', p.id)
     if (!apaga)
       this.roda(
-        'INSERT INTO paginas_busca (id, workspace_id, titulo, resumo, tags, corpo) VALUES (?, ?, ?, ?, ?, ?)',
+        'INSERT INTO pages_search (id, workspace_id, title, summary, tags, body) VALUES (?, ?, ?, ?, ?, ?)',
         p.id,
         p.workspaceId,
         p.titulo,
@@ -205,14 +205,14 @@ export class Gravacoes extends BaseBanco {
       .filter((x) => x.length > 1)
       .slice(0, 12)
     if (!palavras.length) return []
-    const estados = o.estados ?? ['ativa']
+    const estados = o.estados ?? ['active']
     const roda = (junta: string) =>
       this.todos(
-        `SELECT p.*, snippet(paginas_busca, 5, '', '', '…', 18) AS trecho
-         FROM paginas_busca b JOIN paginas p ON p.id = b.id
-         WHERE paginas_busca MATCH ? AND b.workspace_id = ?
-           AND p.estado IN (${estados.map(() => '?').join(', ')}) ${o.tipo ? 'AND p.tipo = ?' : ''}
-         ORDER BY bm25(paginas_busca, 0, 0, 6, 3, 3, 1) LIMIT ?`,
+        `SELECT p.*, snippet(pages_search, 5, '', '', '…', 18) AS trecho
+         FROM pages_search b JOIN pages p ON p.id = b.id
+         WHERE pages_search MATCH ? AND b.workspace_id = ?
+           AND p.state IN (${estados.map(() => '?').join(', ')}) ${o.tipo ? 'AND p.type = ?' : ''}
+         ORDER BY bm25(pages_search, 0, 0, 6, 3, 3, 1) LIMIT ?`,
         palavras.map((x) => `"${x}"*`).join(junta),
         workspaceId,
         ...estados,
@@ -225,18 +225,18 @@ export class Gravacoes extends BaseBanco {
   }
 
   pagina(id: Id): PaginaWiki | null {
-    const l = this.um('SELECT * FROM paginas WHERE id = ?', id)
+    const l = this.um('SELECT * FROM pages WHERE id = ?', id)
     return l ? paraPagina(l) : null
   }
 
   paginaPorSlug(workspaceId: Id, slug: string): PaginaWiki | null {
-    const l = this.um('SELECT * FROM paginas WHERE workspace_id = ? AND slug = ?', workspaceId, slug)
+    const l = this.um('SELECT * FROM pages WHERE workspace_id = ? AND slug = ?', workspaceId, slug)
     return l ? paraPagina(l) : null
   }
 
   paginas(workspaceId: Id): PaginaWiki[] {
     return this.todos(
-      'SELECT * FROM paginas WHERE workspace_id = ? ORDER BY fixada DESC, atualizado_em DESC',
+      'SELECT * FROM pages WHERE workspace_id = ? ORDER BY pinned DESC, updated_at DESC',
       workspaceId,
     ).map(paraPagina)
   }
@@ -274,9 +274,9 @@ export class Gravacoes extends BaseBanco {
     } as PaginaWiki
     const conteudo = d.corpo !== undefined || d.titulo !== undefined || d.resumo !== undefined
     this.roda(
-      `UPDATE paginas SET slug = ?, titulo = ?, corpo = ?, fixada = ?, editor_tipo = ?, editor_id = ?,
-        atualizado_em = ?, tipo = ?, resumo = ?, tags = ?, setor_id = ?, estado = ?, revisada_em = ?, proposta = ?,
-        sempre = ?
+      `UPDATE pages SET slug = ?, title = ?, body = ?, pinned = ?, editor_type = ?, editor_id = ?,
+        updated_at = ?, type = ?, summary = ?, tags = ?, department_id = ?, state = ?, reviewed_at = ?, proposal = ?,
+        always = ?
         WHERE id = ?`,
       x.slug,
       x.titulo,
@@ -302,6 +302,6 @@ export class Gravacoes extends BaseBanco {
 
   apagaPagina(id: Id) {
     this.indexa(this.pagina(id), true)
-    this.roda('DELETE FROM paginas WHERE id = ?', id)
+    this.roda('DELETE FROM pages WHERE id = ?', id)
   }
 }

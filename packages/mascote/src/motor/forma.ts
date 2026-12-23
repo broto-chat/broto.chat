@@ -1,38 +1,38 @@
 /**
- * A forma do Broto: uma flor de seis petalas, descrita como um raio por angulo.
+ * The Broto shape: a six-petal flower, described as a radius per angle.
  *
- * Nao e uniao de circulos nem poligono: e uma funcao fechada,
- * `raio(θ) = BASE + AMPLITUDE · c^AGUDEZA`, com `c` indo de 0 (vale) a 1 (ponta
- * da petala). O expoente abaixo de 1 alarga a ponta e afina o vale, que e o que
- * faz a flor ler como petalas redondas em vez de uma estrela ondulada.
+ * It is not a union of circles or a polygon: it is a closed function,
+ * `raio(θ) = BASE + AMPLITUDE · c^AGUDEZA`, with `c` going from 0 (valley) to 1 (petal
+ * tip). An exponent below 1 widens the tip and thins the valley, which is what
+ * makes the flower read as round petals instead of a wavy star.
  */
 import { caminhoFechado, clamp, R, TAU, type Ponto } from './base'
 
 export const PETALAS = 6
-/** raio do vale entre duas petalas, em fracao de R */
+/** radius of the valley between two petals, as a fraction of R */
 export const BASE = 0.9
-/** quanto a ponta da petala passa do vale */
+/** how far the petal tip goes beyond the valley */
 export const AMPLITUDE = 0.16
-/** < 1: ponta larga, vale estreito */
+/** < 1: wide tip, narrow valley */
 export const AGUDEZA = 0.7
-/** pontos amostrados no contorno; o caminho liso passa por todos */
+/** points sampled on the outline; the smooth path goes through all of them */
 const AMOSTRAS = 96
 
-/** Pose do corpo num instante: tudo o que o motor pode mexer nele. */
+/** Body pose at an instant: everything the engine can move on it. */
 export interface PoseCorpo {
-  /** deslocamento, em fracao de R */
+  /** offset, as a fraction of R */
   x: number
   y: number
-  /** esticar e achatar: sx < 1 e sy > 1 estica para cima */
+  /** stretch and squash: sx < 1 and sy > 1 stretches upward */
   sx: number
   sy: number
-  /** rotacao do corpo inteiro, em graus */
+  /** rotation of the whole body, in degrees */
   rot: number
-  /** multiplicador da amplitude das petalas: 1 = flor normal, 0 = disco */
+  /** multiplier of the petal amplitude: 1 = normal flower, 0 = disc */
   petala: number
-  /** rotacao so do desenho das petalas, em graus (o corpo nao gira) */
+  /** rotation of the petal drawing only, in degrees (the body does not turn) */
   giroPetala: number
-  /** opacidade do corpo */
+  /** opacity of the body */
   alpha: number
 }
 
@@ -48,20 +48,20 @@ export const CORPO_REPOUSO: PoseCorpo = {
 }
 
 /**
- * Raio da flor no angulo `θ` (radianos, 0 = direita, sentido do SVG). Uma petala
- * fica sempre no topo: `θ = -π/2`.
+ * Radius of the flower at angle `θ` (radians, 0 = right, SVG direction). One petal
+ * is always at the top: `θ = -π/2`.
  */
 export function raioDaFlor(theta: number, petala = 1, giroPetala = 0): number {
   const fase = theta + Math.PI / 2 - (giroPetala * Math.PI) / 180
   const c = clamp((1 + Math.cos(PETALAS * fase)) / 2)
-  // sem petalas, o disco fica no raio medio da flor, nao no do vale
+  // with no petals, the disc stays at the flower's mean radius, not the valley's
   return BASE + AMPLITUDE * (petala * c ** AGUDEZA + (1 - petala) * 0.55)
 }
 
 /**
- * Contorno do corpo em unidades do viewBox, ja com a pose aplicada. O giro 3D
- * entra como `achata` (estreitamento horizontal) e `desloca` (centro), calculados
- * pelo motor a partir do olhar.
+ * Outline of the body in viewBox units, with the pose already applied. The 3D turn
+ * comes in as `achata` (horizontal narrowing) and `desloca` (center), computed
+ * by the engine from the gaze.
  */
 export function contorno(p: PoseCorpo, achata = 0, desloca: Ponto = { x: 0, y: 0 }): Ponto[] {
   const pts: Ponto[] = []

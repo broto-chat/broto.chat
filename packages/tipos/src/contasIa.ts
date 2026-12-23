@@ -3,7 +3,7 @@ import type { Provedor } from './provedores'
 
 export type RuntimeLocal = 'ollama' | 'lmstudio' | 'outro'
 
-export type EstadoContaIa = 'ativa' | 'limite' | 'invalida' | 'desativada'
+export type EstadoContaIa = 'active' | 'limit' | 'invalid' | 'disabled'
 
 export interface Integracao {
   id: Id

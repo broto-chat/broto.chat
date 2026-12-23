@@ -1,5 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import { dataHoraNoFuso, horaNoFuso, quandoNoFuso } from './horario'
+import { usaIdiomaNosTestes } from './idiomaNosTestes'
+
+usaIdiomaNosTestes('pt-BR')
 
 // 16/12/2026 20:02 UTC = 17:02 em São Paulo
 const T = Date.UTC(2026, 11, 16, 20, 2)

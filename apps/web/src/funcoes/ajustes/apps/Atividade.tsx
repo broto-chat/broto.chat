@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { api } from '../../../cliente/api'
 import { vai } from '../../../cliente/rota'
 import { useEstado } from '../../../cliente/store'
+import { useT } from '../../../comum/i18n'
 import { useCarrega } from '../../../ganchos/carga'
 import { Broto } from '../../../primitivas/Broto'
 import { quando, Segmentado } from '../../../primitivas/base'
@@ -12,6 +13,7 @@ import { duracao } from './usos'
 type Filtro = 'todas' | 'escrever' | 'falharam'
 
 export function AtividadeDaConexao({ conexao }: { conexao: Conexao }) {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const agentes = useEstado((e) => e.painel?.agentes) ?? []
   const [usos, setUsos] = useState<UsoDeConexao[] | null | undefined>(undefined)
@@ -34,30 +36,28 @@ export function AtividadeDaConexao({ conexao }: { conexao: Conexao }) {
   return (
     <section className="grupo-apps">
       <div className="titulo-com-acao">
-        <h3>O que os agentes fizeram</h3>
+        <h3>{t('settings.apps.activity.title')}</h3>
         {!!usos?.length && (
           <Segmentado<Filtro>
-            rotulo="Filtrar as chamadas"
+            rotulo={t('settings.apps.activity.filter')}
             valor={filtro}
             opcoes={[
-              { valor: 'todas', texto: 'Todas' },
-              { valor: 'escrever', texto: 'Que mudam algo' },
-              { valor: 'falharam', texto: 'Falharam' },
+              { valor: 'todas', texto: t('settings.apps.activity.all') },
+              { valor: 'escrever', texto: t('settings.apps.activity.writes') },
+              { valor: 'falharam', texto: t('settings.apps.activity.failed') },
             ]}
             muda={setFiltro}
           />
         )}
       </div>
       {usos === undefined ? (
-        <p className="discreto pequeno">Carregando…</p>
+        <p className="discreto pequeno">{t('settings.apps.activity.loading')}</p>
       ) : usos === null ? (
-        <p className="discreto pequeno">Não deu para ler o registro agora.</p>
+        <p className="discreto pequeno">{t('settings.apps.activity.unreadable')}</p>
       ) : usos.length === 0 ? (
-        <p className="discreto pequeno">
-          Nenhum agente usou {conexao.nome} ainda. Cada chamada aparece aqui, com quem fez e se deu certo.
-        </p>
+        <p className="discreto pequeno">{t('settings.apps.activity.empty', { nome: conexao.nome })}</p>
       ) : lista.length === 0 ? (
-        <p className="discreto pequeno">Nada neste filtro.</p>
+        <p className="discreto pequeno">{t('settings.apps.activity.noMatch')}</p>
       ) : (
         <ul className="lista-usos">
           {lista.map((u) => {
@@ -70,10 +70,13 @@ export function AtividadeDaConexao({ conexao }: { conexao: Conexao }) {
                 <span className="item-textos">
                   <span className="item-nome">
                     {u.titulo.replace(`${conexao.nome}: `, '')}
-                    {u.nivel === 'escrever' && <span className="uso-muda">muda algo</span>}
+                    {u.nivel === 'escrever' && (
+                      <span className="uso-muda">{t('settings.apps.activity.changesSomething')}</span>
+                    )}
                   </span>
                   <span className="item-sub">
-                    {a ? a.nome : 'Agente removido'} · {quando(u.em)} · {duracao(u.duracaoMs)}
+                    {a ? a.nome : t('settings.apps.activity.removedAgent')} · {quando(u.em)} ·{' '}
+                    {duracao(u.duracaoMs)}
                   </span>
                   {u.erro && <span className="item-sub papel-texto-erro">{u.erro}</span>}
                 </span>
@@ -82,8 +85,8 @@ export function AtividadeDaConexao({ conexao }: { conexao: Conexao }) {
                   <button
                     type="button"
                     className="botao-icone"
-                    aria-label="Abrir a conversa"
-                    title="Abrir a conversa"
+                    aria-label={t('settings.apps.activity.openChat')}
+                    title={t('settings.apps.activity.openChat')}
                     onClick={() => vai(`/w/${ws}/c/${u.conversaId}`)}
                   >
                     <Icone nome="direita" tamanho={16} />

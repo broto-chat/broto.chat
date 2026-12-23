@@ -13,7 +13,7 @@ export async function provaDePilotagem(o: {
 }): Promise<number> {
   const sem = o.funcoes.filter((f) => !f.pilotagem)
   if (sem.length) {
-    console.error(`Sem pilotagem no mapa: ${sem.map((f) => f.id).join(', ')}`)
+    console.error(`No piloting in the map: ${sem.map((f) => f.id).join(', ')}`)
     return 2
   }
   const resultados: ResultadoPilotagem[] = []
@@ -28,13 +28,13 @@ export async function provaDePilotagem(o: {
       semSandbox: o.semSandbox,
     })
     resultados.push(r)
-    console.log(`${r.ok ? 'ok    ' : 'FALHOU'} ${funcao.id}: ${r.comoChegar.join(' › ')}`)
+    console.log(`${r.ok ? 'ok    ' : 'FAILED'} ${funcao.id}: ${r.comoChegar.join(' › ')}`)
     for (const p of r.passos)
       console.log(`  ${p.ok ? '·' : '✗'} ${p.passo} (${p.ms} ms)${p.erro ? `: ${p.erro}` : ''}`)
     console.log(
-      `  ${r.efeito.ok ? '·' : '✗'} efeito: ${r.efeito.oQue}${r.efeito.faltou.length ? ` (faltou ${r.efeito.faltou.join(', ')})` : ''}`,
+      `  ${r.efeito.ok ? '·' : '✗'} effect: ${r.efeito.oQue}${r.efeito.faltou.length ? ` (missing ${r.efeito.faltou.join(', ')})` : ''}`,
     )
-    for (const e of r.erros) console.error(`  erro: ${e}`)
+    for (const e of r.erros) console.error(`  error: ${e}`)
   }
   writeFileSync(join(o.saida, 'pilotagem.json'), `${JSON.stringify(resultados, null, 2)}\n`)
   return resultados.every((r) => r.ok) ? 0 : 1

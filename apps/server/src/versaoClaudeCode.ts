@@ -61,7 +61,7 @@ export class VersoesClaudeCode {
     this.instalada = null
     const estado = await this.estado()
     if (r.codigo !== 0)
-      throw new Error(r.saida.trim().split('\n').slice(-3).join(' ') || 'O programa não atualizou.')
+      throw new Error(r.saida.trim().split('\n').slice(-3).join(' ') || 'The program did not update.')
     return { ...estado, saida: r.saida.trim().slice(-500) }
   }
 }

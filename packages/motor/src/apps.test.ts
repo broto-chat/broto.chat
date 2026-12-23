@@ -7,7 +7,7 @@ import { pastaTemporaria } from '@broto/tipos/temporaria'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
-import { Apps, appOficial, impressaoDaDefinicao, STDIO_DESLIGADO, valeLeitura } from './apps'
+import { Apps, appOficial, HOST_MCP_GITHUB, impressaoDaDefinicao, STDIO_DESLIGADO, valeLeitura } from './apps'
 import { sempreValido } from './ferramentas'
 import type { Provedor } from './historico'
 import { Motor } from './motor'
@@ -29,7 +29,10 @@ function servidorDeTeste() {
       inputSchema: { texto: z.string() },
       annotations: { readOnlyHint: true },
     },
-    async ({ texto }) => ({ content: [{ type: 'text', text: `achei 2 issues sobre ${texto}` }] }),
+    async ({ texto }) =>
+      texto.startsWith('quebra:')
+        ? { content: [{ type: 'text', text: `401: token ${texto.slice(7)} recusado` }], isError: true }
+        : { content: [{ type: 'text', text: `achei 2 issues sobre ${texto}` }] },
   )
   s.registerTool(
     'apagar',
@@ -91,7 +94,7 @@ function prepara(roteiro: Provedor, extra: Partial<ConstructorParameters<typeof 
     transporte: 'http',
     url: 'http://localhost:1/mcp',
     args: [],
-    autenticacao: 'nenhuma',
+    autenticacao: 'none',
   })
   const agente = db.criaAgente(w.id, {
     nome: 'Teo',
@@ -138,7 +141,7 @@ describe('apps (MCP)', () => {
   test('testa liga a conexão e guarda as ferramentas', async () => {
     const { apps, conexao } = prepara(chamaUmaVez('issues__buscar', {}))
     const c = await apps.testa(conexao)
-    expect(c.estado).toBe('ligada')
+    expect(c.estado).toBe('connected')
     expect(c.ferramentas.map((f) => [f.nome, f.soLeitura, f.destrutiva])).toEqual([
       ['buscar', true, false],
       ['apagar', false, true],
@@ -182,9 +185,9 @@ describe('apps (MCP)', () => {
     const e = pede('apague a issue 42')
     await motor.ocioso()
     expect(apagados).toEqual([])
-    const ap = db.aprovacoes(db.execucao(e.id)?.workspaceId ?? '', 'pendente')[0]
+    const ap = db.aprovacoes(db.execucao(e.id)?.workspaceId ?? '', 'pending')[0]
     expect(ap?.risco).toBe('alto')
-    motor.decide(ap?.id ?? '', 'aprovada', 'x', undefined, { metodo: 'segurar', segurouMs: 1000 })
+    motor.decide(ap?.id ?? '', 'approved', 'x', undefined, { metodo: 'hold', segurouMs: 1000 })
     await motor.ocioso()
     expect(apagados).toEqual(['42'])
     expect(db.mensagens(conversa.id).at(-1)?.texto).toContain('\napaguei 42\n')
@@ -221,7 +224,7 @@ describe('apps (MCP)', () => {
     expect(f?.risco({})).toBe('medio')
     const e = pede('procure issues de login')
     await motor.ocioso()
-    const ap = db.aprovacoes(db.execucao(e.id)?.workspaceId ?? '', 'pendente')[0]
+    const ap = db.aprovacoes(db.execucao(e.id)?.workspaceId ?? '', 'pending')[0]
     expect(ap?.risco).toBe('medio')
     await apps.encerra()
   })
@@ -242,6 +245,152 @@ describe('apps (MCP)', () => {
     expect(t?.leituraDaPessoa).toBeUndefined()
     const f = apps.ferramentasPara(db.agente(agente.id) as never).find((x) => x.nome === 'issues__buscar')
     expect(f?.nivel).toBe('escrever')
+    await apps.encerra()
+  })
+
+  test('registro do uso que falha não derruba a chamada do app', async () => {
+    const { db, apps, motor, conexao, conversa, pede } = prepara(
+      chamaUmaVez('issues__buscar', { texto: 'login' }),
+    )
+    const ligada = await apps.testa(conexao)
+    apps.marcaLeitura(ligada, 'buscar', true)
+    db.anotaUsoDeConexao = () => {
+      throw new Error('banco travado')
+    }
+    pede('procure issues de login')
+    await motor.ocioso()
+    expect(db.mensagens(conversa.id).at(-1)?.texto).toContain('achei 2 issues sobre login')
+    await apps.encerra()
+  })
+
+  test('erro do app com token não chega ao modelo nem ao registro de uso', async () => {
+    const token = `ghp_${'x'.repeat(36)}`
+    const { db, apps, motor, conexao, conversa, pede } = prepara(
+      chamaUmaVez('issues__buscar', { texto: `quebra:${token}` }),
+    )
+    const ligada = await apps.testa(conexao)
+    apps.marcaLeitura(ligada, 'buscar', true)
+    pede('procure issues')
+    await motor.ocioso()
+    const ultima = db.mensagens(conversa.id).at(-1)
+    expect(ultima?.texto).toContain('recusado')
+    expect(ultima?.texto).not.toContain(token)
+    const [uso] = db.usosDaConexao(conexao.id)
+    expect(uso?.ok).toBe(false)
+    expect(uso?.erro).toContain('recusado')
+    expect(uso?.erro).not.toContain(token)
+    await apps.encerra()
+  })
+
+  for (const [formato, token] of [
+    ['Linear', `lin_api_${'a1B2'.repeat(10)}`],
+    ['JWT', `eyJhbGciOiJIUzI1NiJ9.${'eyJzdWIiOiIxIn0'}.${'c2lnbmF0dXJh'.repeat(3)}`],
+    ['Notion', `ntn_${'9zQ'.repeat(15)}`],
+    ['sem formato', 'Q7w2E9r4T6y1U8i3O5p0A2s4D6f8G1h3J5k7L9zX'],
+  ] as const)
+    test(`erro do app esconde o token guardado da conexão (${formato})`, async () => {
+      const { db, apps, motor, conexao, conversa, pede, cofre } = prepara(
+        chamaUmaVez('issues__buscar', { texto: `quebra:${token}` }),
+      )
+      cofre.set(`conexao:${conexao.id}:token`, token)
+      const ligada = await apps.testa(conexao)
+      apps.marcaLeitura(ligada, 'buscar', true)
+      pede('procure issues')
+      await motor.ocioso()
+      const ultima = db.mensagens(conversa.id).at(-1)
+      expect(ultima?.texto).toContain('recusado')
+      expect(ultima?.texto).not.toContain(token)
+      const [uso] = db.usosDaConexao(conexao.id)
+      expect(uso?.erro).toContain('recusado')
+      expect(uso?.erro).not.toContain(token)
+      await apps.encerra()
+    })
+
+  test('erro de ferramenta fora do padrão não derruba a resposta do agente', async () => {
+    const { db, apps, motor, conexao, conversa, pede } = prepara(
+      chamaUmaVez('issues__buscar', { texto: 'qualquer' }),
+    )
+    const ligada = await apps.testa(conexao)
+    apps.marcaLeitura(ligada, 'buscar', true)
+    apps.chama = async () => {
+      throw undefined
+    }
+    pede('procure issues')
+    await motor.ocioso()
+    const [uso] = db.usosDaConexao(conexao.id)
+    expect(uso?.ok).toBe(false)
+    expect(uso?.erro).toBe('undefined')
+    expect(db.mensagens(conversa.id).at(-1)?.texto).toBeTruthy()
+    await apps.encerra()
+  })
+
+  test('erro ao ligar a conexão esconde o token guardado e o do endereço', async () => {
+    const db = new Banco()
+    const p = db.criaPessoa('a@b.c', 'Ana', 'x')
+    const w = db.criaWorkspace('Time', p.id)
+    const guardado = 'Zr8Kp2Lm5Nq7Wx3Vb9Cd'
+    const naUrl = 'k3yN0Formato4Conhecido'
+    const c = db.criaConexao({
+      workspaceId: w.id,
+      app: 'mcp',
+      nome: 'Remoto',
+      slug: 'remoto',
+      transporte: 'http',
+      url: `https://mcp.exemplo.com/mcp?key=${naUrl}`,
+      args: [],
+      autenticacao: 'token',
+    })
+    const apps = new Apps({
+      db,
+      avisa: () => {},
+      publicUrl: 'http://localhost:3000',
+      cofre: {
+        le: async (_w, n) => (n === `conexao:${c.id}:token` ? guardado : undefined),
+        grava: async () => {},
+      },
+      transporteDe: () => {
+        throw new Error(`falhou ${c.url} com o token ${guardado}`)
+      },
+    })
+    const r = await apps.testa(c)
+    expect(r.estado).toBe('error')
+    expect(r.erro).toContain('falhou')
+    expect(r.erro).not.toContain(guardado)
+    expect(r.erro).not.toContain(naUrl)
+    await apps.encerra()
+  })
+
+  test('erro ao ligar a conexão não guarda token do endereço nem do cabeçalho', async () => {
+    const db = new Banco()
+    const p = db.criaPessoa('a@b.c', 'Ana', 'x')
+    const w = db.criaWorkspace('Time', p.id)
+    const chave = `sk-${'y'.repeat(32)}`
+    const apps = new Apps({
+      db,
+      avisa: () => {},
+      publicUrl: 'http://localhost:3000',
+      cofre: { le: async () => undefined, grava: async () => {} },
+      transporteDe: () => {
+        throw new Error(
+          `falhou https://mcp.exemplo.com/sse?api_key=${chave} com Authorization: Bearer ${chave}`,
+        )
+      },
+    })
+    const c = db.criaConexao({
+      workspaceId: w.id,
+      app: 'mcp',
+      nome: 'Remoto',
+      slug: 'remoto',
+      transporte: 'http',
+      url: 'https://mcp.exemplo.com/sse',
+      args: [],
+      autenticacao: 'none',
+    })
+    const r = await apps.testa(c)
+    expect(r.estado).toBe('error')
+    expect(r.erro).toContain('falhou')
+    expect(r.erro).not.toContain(chave)
+    expect(db.conexao(c.id)?.erro).not.toContain(chave)
     await apps.encerra()
   })
 
@@ -293,7 +442,7 @@ describe('apps (MCP)', () => {
     apps.marcaLeitura(ligada, 'buscar', true)
     const e = pede('ache e apague a issue 42')
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('pronta')
+    expect(db.execucao(e.id)?.estado).toBe('ready')
     expect(achadas).toEqual(['issues__buscar'])
     // a descrição vem do servidor do app: chega ao modelo dentro do envelope
     expect(envelopada).toBe(true)
@@ -368,10 +517,10 @@ describe('apps (MCP)', () => {
       transporte: 'stdio',
       url: process.execPath,
       args: [join(import.meta.dir, 'teste', 'servidor-stdio.ts')],
-      autenticacao: 'nenhuma',
+      autenticacao: 'none',
     })
     const ligada = await apps.testa(c)
-    expect(ligada.estado).toBe('ligada')
+    expect(ligada.estado).toBe('connected')
     expect(await apps.chama(ligada, 'eco', { texto: 'oi' })).toBe('eco: oi')
     await apps.encerra()
   }, 20_000)
@@ -400,10 +549,10 @@ describe('apps (MCP)', () => {
       transporte: 'stdio',
       url: '/bin/sh',
       args: ['-c', 'touch /tmp/nao-deveria'],
-      autenticacao: 'nenhuma',
+      autenticacao: 'none',
     })
     const r = await apps.testa(c)
-    expect(r.estado).toBe('erro')
+    expect(r.estado).toBe('error')
     expect(r.erro).toBe(STDIO_DESLIGADO)
     expect(abriu).toBe(false)
     await apps.encerra()
@@ -429,7 +578,7 @@ describe('apps (MCP)', () => {
         transporte: 'http',
         url,
         args: [],
-        autenticacao: 'nenhuma',
+        autenticacao: 'none',
       })
       return { apps, c }
     }
@@ -454,8 +603,8 @@ describe('apps (MCP)', () => {
           url,
         )
         const r = await apps.testa(c)
-        expect(r.estado).toBe('erro')
-        expect(r.erro ?? '').toContain('rede interna')
+        expect(r.estado).toBe('error')
+        expect(r.erro ?? '').toContain('internal network')
         expect(buscados).toEqual([])
         await apps.encerra()
       }
@@ -474,7 +623,7 @@ describe('apps (MCP)', () => {
         'https://mcp.exemplo.com/mcp',
       )
       const r = await apps.testa(c)
-      expect(r.estado).toBe('erro')
+      expect(r.estado).toBe('error')
       expect(buscados).toEqual(['https://mcp.exemplo.com/mcp'])
       await apps.encerra()
     })
@@ -570,9 +719,52 @@ describe('conexão pelo app do GitHub', () => {
       autenticacao: 'github-app',
     })
     const depois = await apps.testa(c)
-    expect(depois.estado).toBe('erro')
-    expect(depois.erro).toContain('servidor MCP do GitHub')
+    expect(depois.estado).toBe('error')
+    expect(depois.erro).toContain('GitHub MCP server')
     expect(pedidos).toBe(0)
+    await apps.encerra()
+  })
+})
+
+describe('conexão pelo app do GitHub: cabeçalhos', () => {
+  test('o Authorization da pessoa não divide o pedido com o token do app', async () => {
+    const db = new Banco()
+    const p = db.criaPessoa('g2@b.c', 'Gil', 'x')
+    const w = db.criaWorkspace('Time', p.id)
+    const enviados: Record<string, string>[] = []
+    const segredos: Record<string, string> = {}
+    const apps = new Apps({
+      db,
+      avisa: () => {},
+      publicUrl: 'http://localhost:3000',
+      cofre: { le: async (_w, nome) => segredos[nome], grava: async () => {} },
+      tokenGithubApp: async () => 'ghs_do_app',
+      rede: {
+        resolver: async () => ['93.184.216.34'],
+        fetch: async (_u, init) => {
+          enviados.push(Object.fromEntries(new Headers(init?.headers).entries()))
+          return new Response('fora do ar', { status: 503 })
+        },
+      },
+    })
+    const c0 = db.criaConexao({
+      workspaceId: w.id,
+      app: 'github',
+      nome: 'GitHub',
+      slug: 'github',
+      transporte: 'http',
+      url: `https://${HOST_MCP_GITHUB}/mcp/`,
+      args: [],
+      autenticacao: 'github-app',
+    })
+    const c = db.atualizaConexao(c0.id, { cabecalhos: ['authorization', 'X-MCP-Toolsets'] }) ?? c0
+    segredos[`conexao:${c.id}:cabecalhos`] = JSON.stringify([
+      { nome: 'authorization', valor: 'Bearer da-pessoa' },
+      { nome: 'X-MCP-Toolsets', valor: 'repos' },
+    ])
+    await apps.testa(c)
+    expect(enviados[0]?.authorization).toBe('Bearer ghs_do_app')
+    expect(enviados[0]?.['x-mcp-toolsets']).toBe('repos')
     await apps.encerra()
   })
 })
@@ -616,13 +808,13 @@ describe('apps oficiais (ADR 0061)', () => {
       transporte: 'http',
       url: 'https://api.githubcopilot.com/mcp/',
       args: [],
-      autenticacao: 'nenhuma',
+      autenticacao: 'none',
     })
     db.atualizaAgente(agente.id, { acessos: { ...agente.acessos, [chaveApp(gh.id)]: 'escrever' } })
     await apps.testa(gh)
     const e = pede('procure')
     await motor.ocioso()
-    expect(db.aprovacoes(db.execucao(e.id)?.workspaceId ?? '', 'pendente')).toHaveLength(0)
+    expect(db.aprovacoes(db.execucao(e.id)?.workspaceId ?? '', 'pending')).toHaveLength(0)
     expect(db.mensagens(conversa.id).at(-1)?.texto).toContain('achei 2 issues')
     await apps.encerra()
   })
@@ -641,7 +833,7 @@ describe('credencial do git (ADR 0062)', () => {
       autenticacao: 'token',
       ...d,
     })
-    return db.atualizaConexao(c.id, { estado: 'ligada' }) ?? c
+    return db.atualizaConexao(c.id, { estado: 'connected' }) ?? c
   }
 
   test('o token do GitHub oficial em que o agente escreve; ler, outro app ou Basic não', async () => {

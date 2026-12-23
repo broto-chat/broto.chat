@@ -1,72 +1,77 @@
-# 0027. Ponte MCP e conector da pessoa: limites, token e riscos
+# 0027. MCP bridge and person's connector: limits, token and risks
 
-- Status: aceito
-- Detalha: [ADR 0025](0025-conector-mcp-da-pessoa-e-ponte-do-claude-code.md) (não o substitui)
-- Data: 2026-12-10
+- Status: accepted
+- Details: [ADR 0025](0025-conector-mcp-da-pessoa-e-ponte-do-claude-code.md) (does not supersede it)
+- Date: 2026-12-10
 
-## Contexto
+## Context
 
-Duas portas MCP (HTTP, JSON-RPC, sem fluxo SSE) expõem as ferramentas do broto.chat a programas
-de fora. Ambas dão poder real (criar agentes, mexer no cofre, mandar trabalho a colegas) e nasceram
-sem registro de decisão:
+Two MCP doors (HTTP, JSON-RPC, no SSE flow) expose broto.chat's tools to outside programs. Both
+give real power (creating agents, touching the vault, sending work to colleagues) and were born
+without a decision record:
 
-- O Claude Code, quando é o cérebro de um agente ([ADR 0005](0005-motor-de-agentes.md)),
-  roda como programa próprio e precisa chamar as ferramentas do broto.
-- A pessoa quer usar o broto.chat de dentro do claude.ai, que só aceita um endereço de conector e
-  não deixa pôr cabeçalho.
+- Claude Code, when it is an agent's brain ([ADR 0005](0005-motor-de-agentes.md)),
+  runs as its own program and needs to call broto's tools.
+- The person wants to use broto.chat from inside claude.ai, which only accepts a connector
+  address and does not allow setting a header.
 
-## Decisão
+## Decision
 
-### A ponte da execução: `/api/mcp/ponte`
+### The run bridge: `/api/mcp/ponte`
 
-- **Um token por execução.** Quando uma execução de agente com `claude-code` começa, o motor
-  sorteia 24 bytes aleatórios (base64url), guarda numa tabela em memória (token → ferramentas
-  daquela execução) e entrega ao programa em `Authorization: Bearer`. O token vale só enquanto a
-  execução vive: é apagado no `finally` do motor, com sucesso, falha ou cancelamento. Depois
-  disso a ponte responde 401. Não vai ao banco nem a logs e não sobrevive a reinício do servidor.
-- **Grupos fora da ponte.** As ferramentas dos grupos `arquivos` e `comandos` não são listadas
-  nem chamáveis pela ponte (a chamada devolve "Você não tem a ferramenta X"). O Claude Code já faz
-  isso na pasta do agente com as ferramentas dele, e expor outra via de comando ou de arquivo
-  abriria um caminho paralelo que escapa das regras dele.
-- **Mesma autonomia e mesma aprovação.** Cada chamada pela ponte passa pelo mesmo `decide` do
-  [ADR 0014](0014-autonomia-em-camadas.md): negar devolve erro sem contorno; perguntar cria a
-  aprovação, avisa a pessoa e a chamada só volta quando alguém decide (até 30 minutos; sem decisão
-  é erro); o modo automático passa pelo verificador. O resultado entra no registro de efeitos do
-  [ADR 0021](0021-efeitos-avaliador-curadoria-e-traco.md). A ponte não é atalho de permissão.
-- **Endereço interno.** O programa chega por `ENDERECO_INTERNO` ou `http://localhost:PORT`. O
-  tráfego fica na máquina do servidor.
+- **One token per run.** When an agent run with `claude-code` starts, the engine draws 24 random
+  bytes (base64url), stores them in an in-memory table (token → tools of that run) and hands them
+  to the program in `Authorization: Bearer`. The token is valid only while the run lives: it is
+  erased in the engine's `finally`, on success, failure or cancellation. After that the bridge
+  answers 401. It does not go to the database or to logs and does not survive a server restart.
+- **Groups outside the bridge.** The tools of the `arquivos` and `comandos` groups are neither
+  listed nor callable through the bridge (the call returns "You do not have the tool X"). Claude
+  Code already does this in the agent's folder with its own tools, and exposing another command or
+  file route would open a parallel path that escapes its rules.
+- **Same autonomy and same approval.** Each call through the bridge goes through the same `decide`
+  of [ADR 0014](0014-autonomia-em-camadas.md): deny returns an error with no workaround; ask
+  creates the approval, notifies the person and the call only returns when someone decides (up to
+  30 minutes; no decision is an error); automatic mode goes through the verifier. The result enters
+  the effects log of [ADR 0021](0021-efeitos-avaliador-curadoria-e-traco.md). The bridge is not a
+  permission shortcut.
+- **Internal address.** The program arrives through `ENDERECO_INTERNO` or `http://localhost:PORT`.
+  The traffic stays on the server machine.
 
-### O conector da pessoa: `/api/mcp/pessoa[/<token>]`
+### The person's connector: `/api/mcp/pessoa[/<token>]`
 
-- **Token `brt_`.** É o token pessoal que a pessoa cria em Sua conta (o mesmo do CLI e de
-  scripts): `brt_` + 24 bytes aleatórios. O servidor guarda só o hash (`hashDoToken`), como nas
-  sessões. O token não vence sozinho e vale até a pessoa apagá-lo, que é como se corta o acesso.
-- **Onde vai.** No cabeçalho `Authorization: Bearer` ou, para o claude.ai, no fim do endereço
-  (`/api/mcp/pessoa/<token>`). O formato `brt_[\w-]+` é conferido antes de qualquer consulta.
-- **Permissões da pessoa.** Cada ferramenta chama a própria API do servidor com o mesmo token,
-  então vale exatamente o que a pessoa pode (papéis, escopo de visão do
-  [ADR 0016](0016-escala-de-empresa-visibilidade-e-sso.md) e [ADR 0019](0019-scim-saml-e-escopo-completo.md),
-  aprovações). O conector nunca ganha um caminho de serviço com mais poder.
-- **Sem OAuth: `/.well-known/*` devolve 404 em JSON.** Quem procura a descoberta de OAuth recebe
-  404, e não a página do app (que seria 200 com HTML e confundiria o cliente).
-- **Token inválido:** 401 com erro JSON-RPC `-32001`. GET devolve 405 e DELETE 200.
+- **`brt_` token.** It is the personal token the person creates in Your account (the same one as
+  the CLI and scripts): `brt_` + 24 random bytes. The server stores only the hash
+  (`hashDoToken`), as with sessions. The token does not expire on its own and is valid until the
+  person deletes it, which is how access is cut.
+- **Where it goes.** In the `Authorization: Bearer` header or, for claude.ai, at the end of the
+  address (`/api/mcp/pessoa/<token>`). The format `brt_[\w-]+` is checked before any query.
+  Over HTTP the token travels in clear, so the screen only treats as safe HTTPS, the machine
+  itself (`localhost`, `127.*`, `::1`) and the tailnet (`*.ts.net` and the CGNAT range
+  100.64.0.0/10, where Tailscale hands out addresses, already encrypted by WireGuard).
+- **The person's permissions.** Each tool calls the server's own API with the same token, so
+  exactly what the person can do applies (roles, visibility scope from
+  [ADR 0016](0016-escala-de-empresa-visibilidade-e-sso.md) and [ADR 0019](0019-scim-saml-e-escopo-completo.md),
+  approvals). The connector never gets a service path with more power.
+- **No OAuth: `/.well-known/*` returns 404 in JSON.** Whoever looks for OAuth discovery gets 404,
+  and not the app page (which would be 200 with HTML and confuse the client).
+- **Invalid token:** 401 with JSON-RPC error `-32001`. GET returns 405 and DELETE 200.
 
-## Riscos aceitos
+## Accepted risks
 
-- **Chave no endereço.** O token no caminho pode aparecer em histórico, logs de proxy e
-  referências. Mitigação: é revogável, vale só o que a pessoa pode, e o endereço de ponta a ponta
-  é do claude.ai. Logs de acesso do servidor não devem registrar o caminho de `/api/mcp/pessoa/`.
-- **HTTP sem TLS.** O servidor local escuta em `http://127.0.0.1`. A ponte da execução fica na
-  mesma máquina, onde o risco é igual ao de qualquer processo local. Já o conector da pessoa, se
-  exposto por `http://` fora do localhost, manda o token em claro. Para alcance de fora, usar
-  HTTPS ([ADR 0024](0024-app-de-computador-modos-e-este-computador.md): `tailscale serve` ou
-  túnel com TLS) e `PUBLIC_URL` com `https://`. A tela do conector deve mostrar o aviso quando o
-  endereço público não for HTTPS.
-- **Token vazado da ponte.** Só serve enquanto a execução roda e dá só o que o agente poderia
-  fazer, sob as mesmas aprovações.
+- **Key in the address.** The token in the path may show up in history, proxy logs and
+  referrers. Mitigation: it is revocable, it is worth only what the person can do, and the
+  end-to-end address belongs to claude.ai. Server access logs must not record the path of `/api/mcp/pessoa/`.
+- **HTTP without TLS.** The local server listens on `http://127.0.0.1`. The run bridge stays on
+  the same machine, where the risk is the same as any local process. The person's connector, if
+  exposed by `http://` outside localhost, sends the token in clear. For outside reach, use HTTPS
+  ([ADR 0024](0024-app-de-computador-modos-e-este-computador.md): `tailscale serve` or a tunnel
+  with TLS) and `PUBLIC_URL` with `https://`. The connector screen must show the warning when the
+  public address is not HTTPS.
+- **Leaked bridge token.** It only works while the run is going and gives only what the agent
+  could do, under the same approvals.
 
-## Consequências
+## Consequences
 
-- Mudar o que a ponte expõe (grupos) ou a vida do token exige ADR novo que substitua este.
-- Testes de `apps/server/src/mcp.test.ts` cobrem o protocolo; faltam testes de que a ponte nega
-  `arquivos` e `comandos` e de que o token some após a execução (a abrir como issue).
+- Changing what the bridge exposes (groups) or the token's lifetime requires a new ADR that supersedes this one.
+- Tests in `apps/server/src/mcp.test.ts` cover the protocol; tests are missing that the bridge
+  denies `arquivos` and `comandos` and that the token disappears after the run (to be opened as an issue).

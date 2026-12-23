@@ -10,6 +10,12 @@ test('guarda, lê e apaga o áudio de uma reunião; id que sairia da pasta é re
     expect([...(leAudio(dir, 'r1', 'a1') ?? [])]).toEqual([1, 2, 3])
     expect(leAudio(dir, 'r1', 'a2')).toBeNull()
     expect(() => guardaAudio(dir, '../fora', 'a1', new Uint8Array([1]))).toThrow()
+    expect(() => guardaAudio(dir, 'r1', '../../fora', new Uint8Array([1]))).toThrow()
+    expect(() => leAudio(dir, 'r1', '../a1')).toThrow()
+    expect(() => leAudio(dir, '..', 'a1')).toThrow()
+    expect(() => apagaAudios(dir, '..')).toThrow()
+    expect(() => apagaAudios(dir, 'r1/../..')).toThrow()
+    expect([...(leAudio(dir, 'r1', 'a1') ?? [])]).toEqual([1, 2, 3])
     apagaAudios(dir, 'r1')
     expect(leAudio(dir, 'r1', 'a1')).toBeNull()
   } finally {

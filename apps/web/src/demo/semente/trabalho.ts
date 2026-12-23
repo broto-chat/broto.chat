@@ -51,84 +51,78 @@ export function semeiaTrabalho({
     })
     return t
   }
-  tf(
-    'Escrever o convite do beta',
-    'a_fazer',
-    max,
-    2 * DIA,
-    'Tom direto, 3 parágrafos, com o link de cadastro.',
-  )
+  tf('Write the beta invitation', 'todo', max, 2 * DIA, 'Direct tone, 3 paragraphs, with the sign-up link.')
   Object.assign(tarefas[tarefas.length - 1] as Tarefa, {
     prazo: new Date(t0 + 2 * DIA).setHours(0, 0, 0, 0),
-    prioridade: 'alta',
+    prioridade: 'high',
     comentarios: [
       {
         id: 'cm1',
         autorTipo: 'pessoa',
         autorId: 'p-marina',
-        texto: 'Use o tom da página de cadastro.',
+        texto: 'Use the tone from the sign-up page.',
         em: t0 - DIA,
       },
     ],
   })
-  tf('Revisar textos das telas vazias', 'a_fazer', null, DIA)
+  tf('Review the empty-screen texts', 'todo', null, DIA)
   tf(
-    'Botão de enviar some atrás do teclado no iPhone',
-    'feita',
+    'Send button disappears behind the keyboard on the iPhone',
+    'done',
     teo,
     7 * HORA,
-    'Passos: abrir conversa no iPhone 15, tocar no composer, o botão some.',
+    'Steps: open a conversation on the iPhone 15, tap the composer, the button disappears.',
   )
   const quadro = tf(
-    'Arrastar e soltar no quadro de tarefas',
-    'fazendo',
+    'Drag and drop on the task board',
+    'doing',
     teo,
     30 * MIN,
-    'Com teclado também. Rodar os testes antes de mandar.',
+    'With keyboard too. Run the tests before sending.',
   )
   Object.assign(quadro, {
     voltas: 2,
     plano: [
       {
         id: '1',
-        texto: 'Ler como o quadro guarda a ordem',
+        texto: 'Read how the board stores the order',
         feito: true,
-        verificacao: 'li o código e os 4 testes do quadro',
+        verificacao: 'I read the code and the 4 board tests',
       },
       {
         id: '2',
-        texto: 'Arrastar com o mouse entre colunas',
+        texto: 'Drag with the mouse between columns',
         feito: true,
-        verificacao: 'arrastei 5 cartões; a ordem volta igual depois de recarregar',
+        verificacao: 'I dragged 5 cards; the order stays the same after reloading',
       },
-      { id: '3', texto: 'Mover com o teclado (espaço e setas)', feito: false, verificacao: '' },
-      { id: '4', texto: 'Rodar os testes e abrir o PR', feito: false, verificacao: '' },
+      { id: '3', texto: 'Move with the keyboard (space and arrows)', feito: false, verificacao: '' },
+      { id: '4', texto: 'Run the tests and open the PR', feito: false, verificacao: '' },
     ],
     progresso: [
-      { em: t0 - 40 * MIN, texto: 'Ordem salva por posição; li os testes do quadro.' },
-      { em: t0 - 12 * MIN, texto: 'Arrastar com mouse pronto e conferido. Falta teclado e testes.' },
+      { em: t0 - 40 * MIN, texto: 'Order saved by position; I read the board tests.' },
+      { em: t0 - 12 * MIN, texto: 'Mouse drag done and checked. Keyboard and tests are missing.' },
     ],
   })
-  tf('Comparar preços dos concorrentes', 'fazendo', ana, 15 * MIN)
-  tf('Relatório de custos de outubro', 'revisao', rui, 3 * DIA)
-  tf('Testar a tela de rotinas no celular', 'a_fazer', bia, 5 * HORA)
-  tf('Ata da reunião de produto', 'feita', seiva, 5 * HORA)
-  const planoBeta = tf('Plano da semana do beta', 'revisao', seiva, 3 * HORA)
+  tf('Compare competitor prices', 'doing', ana, 15 * MIN)
+  tf('October cost report', 'review', rui, 3 * DIA)
+  tf('Test the routines screen on mobile', 'todo', bia, 5 * HORA)
+  tf('Product meeting minutes', 'done', seiva, 5 * HORA)
+  const planoBeta = tf('Beta week plan', 'review', seiva, 3 * HORA)
   Object.assign(planoBeta, {
     provas: [
       {
         id: 'pv-1',
         tipo: 'estados',
-        titulo: 'Como o plano anda, do ponto de vista de quem usa',
+        titulo: "How the plan progresses, from the user's point of view",
         texto:
-          'Rascunho -> Em revisão: Seiva entrega\nEm revisão -> Aprovado: você aprova\nEm revisão -> Rascunho: você pede ajuste',
+          'Draft -> In review: Seiva delivers\nIn review -> Approved: you approve\nIn review -> Draft: you ask for changes',
         em: t0 - 2 * HORA,
       },
       {
         id: 'pv-2',
         tipo: 'saida',
-        titulo: 'O contrato do projeto passou',
-        texto: 'plano-beta · 4c1e9a2\n12 regras em dia\npassou  lint\npassou  testes',
+        titulo: 'The project contract passed',
+        texto: 'beta-plan · 4c1e9a2\n12 rules up to date\npassed  lint\npassed  tests',
         em: t0 - 2 * HORA,
       },
     ],
@@ -143,93 +137,93 @@ export function semeiaTrabalho({
     ultima?: number,
   ) => {
     const r = criaRotina({ agenteId: a.id, nome, quando, instrucao, conversaId, criadoEm: t0 - 20 * DIA })
-    if (ultima) Object.assign(r, { ultimaEm: t0 - ultima, ultimoEstado: 'pronta' })
+    if (ultima) Object.assign(r, { ultimaEm: t0 - ultima, ultimoEstado: 'ready' })
     return r
   }
   rt(
     seiva,
-    'Resumo da manhã',
+    'Morning summary',
     '30 8 * * 1-5',
-    'Resuma o que andou desde ontem e o que precisa de mim hoje.',
+    'Summarize what moved since yesterday and what needs me today.',
     dLia.id,
     11 * HORA,
   )
   rt(
     rui,
-    'Custos da semana',
+    'Weekly costs',
     '0 17 * * 5',
-    'Some o custo de IA por agente e poste em #geral.',
+    'Add up the AI cost per agent and post it in #general.',
     geral.id,
     DIA + 5 * HORA,
   )
   rt(
     bia,
-    'Teste noturno do celular',
+    'Nightly mobile test',
     '0 22 * * *',
-    'Abra as telas principais no celular e registre o que quebrou.',
+    'Open the main screens on mobile and record what broke.',
     dBia.id,
     20 * HORA,
   )
-  rt(ana, 'Radar de concorrentes', '0 10 * * 1', 'Veja novidades de Nimbo, Orbita e Construct.', produto.id)
+  rt(ana, 'Competitor radar', '0 10 * * 1', 'Check news from Nimbo, Orbita and Construct.', produto.id)
   const desligada = rt(
     max,
-    'Follow-up de contatos',
+    'Contact follow-up',
     '0 14 * * 2,4',
-    'Lembre dos contatos sem resposta há 3 dias.',
+    'Remind me of contacts with no reply for 3 days.',
     dMax.id,
   )
   desligada.ativa = false
   desligada.proximaEm = null
   criaRotina({
     agenteId: max.id,
-    nome: 'Novo contato no site',
+    nome: 'New contact on the website',
     quando: 'webhook',
     gatilho: 'webhook',
     token: 'k3J9qPz2vX8mR4tL6wYc1nB5',
     proximaEm: null,
-    instrucao: 'Leia o contato que chegou do formulário do site e prepare uma resposta.',
+    instrucao: 'Read the contact that came in from the website form and prepare a reply.',
     conversaId: lancamento.id,
     ultimaEm: t0 - 5 * HORA,
-    ultimoEstado: 'pronta',
+    ultimoEstado: 'ready',
   })
   criaRotina({
     agenteId: seiva.id,
-    nome: 'Retorno: conferir se o Caio respondeu sobre o contrato',
-    quando: 'uma vez',
-    instrucao: 'Confira se o Caio respondeu sobre o contrato',
+    nome: 'Follow-up: check whether Caio replied about the contract',
+    quando: 'once',
+    instrucao: 'Check whether Caio replied about the contract',
     conversaId: dLia.id,
     proximaEm: t0 + 3 * MIN,
   })
 
   const eTeo = criaExecucao({
     agenteId: teo.id,
-    pedido: 'Implementa o arrastar e soltar no quadro de tarefas e roda os testes',
-    titulo: 'Arrastar e soltar no quadro',
+    pedido: 'Implement drag and drop on the task board and run the tests',
+    titulo: 'Drag and drop on the board',
     conversaId: dTeo.id,
     tarefaId: quadro.id,
     criadoEm: t0 - 24 * MIN,
   })
-  eTeo.estado = 'rodando'
+  eTeo.estado = 'running'
   eTeo.passos = [
-    { texto: 'Li Trabalho.tsx e o estilo do quadro', estado: 'feito', em: t0 - 23 * MIN },
-    { texto: 'Escrevi o arrastar com a API nativa', estado: 'feito', em: t0 - 15 * MIN },
-    { texto: 'Adicionei o teclado: setas movem o cartão', estado: 'rodando', em: t0 - 4 * MIN },
+    { texto: 'I read Trabalho.tsx and the board style', estado: 'feito', em: t0 - 23 * MIN },
+    { texto: 'I wrote the drag with the native API', estado: 'feito', em: t0 - 15 * MIN },
+    { texto: 'Added the keyboard: arrows move the card', estado: 'rodando', em: t0 - 4 * MIN },
   ]
   teo.estado = 'trabalhando'
-  teo.atividade = 'Adicionei o teclado: setas movem o cartão'
+  teo.atividade = 'Added the keyboard: arrows move the card'
   teo.estadoDesde = t0 - 24 * MIN
 
   const eAna = criaExecucao({
     agenteId: ana.id,
-    pedido: 'Puxa os preços atuais do Nimbo pela API pública deles',
-    titulo: 'Preços do Nimbo',
+    pedido: "Pull Nimbo's current prices from their public API",
+    titulo: 'Nimbo prices',
     conversaId: dAna.id,
     criadoEm: t0 - 11 * MIN,
   })
-  eAna.estado = 'esperando'
+  eAna.estado = 'waiting'
   eAna.passos = [
-    { texto: 'Achei a documentação da API', estado: 'feito', em: t0 - 11 * MIN },
-    { texto: 'Chamar api.nimbo.dev/v1/planos', estado: 'esperando', em: t0 - 10 * MIN },
+    { texto: 'I found the API documentation', estado: 'feito', em: t0 - 11 * MIN },
+    { texto: 'Call api.nimbo.dev/v1/planos', estado: 'esperando', em: t0 - 10 * MIN },
   ]
   const apAna: Aprovacao = {
     id: novoId('ap'),
@@ -239,20 +233,26 @@ export function semeiaTrabalho({
     conversaId: dAna.id,
     ferramenta: 'chamar_api',
     argumentos: { url: 'https://api.nimbo.dev/v1/planos', metodo: 'GET' },
-    titulo: 'Chamar api.nimbo.dev/v1/planos',
-    resumo: 'GET https://api.nimbo.dev/v1/planos\nsem corpo, sem credenciais',
+    titulo: 'Call api.nimbo.dev/v1/planos',
+    resumo: 'GET https://api.nimbo.dev/v1/planos\nno body, no credentials',
     risco: 'medio',
-    motivo: 'Modo cuidadoso de Ana (muda algo)',
+    motivo: "Ana's careful mode (changes something)",
     liberavel: true,
-    estado: 'pendente',
+    estado: 'pending',
     decididaPor: null,
     decididaEm: null,
     criadoEm: t0 - 10 * MIN,
   }
   aprovacoes.push(apAna)
-  m(dAna.id, ana, 'Achei a API pública. Vou chamar um endereço de fora, então preciso do seu ok.', 10 * MIN, {
-    partes: [{ tipo: 'aprovacao', aprovacaoId: apAna.id }],
-  }).execucaoId = eAna.id
+  m(
+    dAna.id,
+    ana,
+    'I found the public API. I am going to call an outside address, so I need your ok.',
+    10 * MIN,
+    {
+      partes: [{ tipo: 'aprovacao', aprovacaoId: apAna.id }],
+    },
+  ).execucaoId = eAna.id
   ana.estado = 'esperando'
   ana.atividade = apAna.titulo
   ana.estadoDesde = t0 - 10 * MIN
@@ -264,43 +264,43 @@ export function semeiaTrabalho({
       tipo,
       atorTipo: 'workspaceId' in ator ? 'agente' : 'pessoa',
       atorId: ator.id,
-      iniciador: 'workspaceId' in ator ? 'nao_registrado' : 'pessoa',
+      iniciador: 'workspaceId' in ator ? 'unrecorded' : 'person',
       iniciadorId: 'workspaceId' in ator ? null : ator.id,
       resumo,
       dados: {},
       criadoEm: t0 - atras,
     })
-  ev('aprovacao.pedida', 'Pediu: Chamar api.nimbo.dev/v1/planos', 10 * MIN, ana)
-  ev('tarefa.movida', 'Moveu #4 para Fazendo', 24 * MIN, teo)
-  ev('agente.alterado', 'Mudou acessos de Teo', 2 * HORA, eu)
-  ev('aprovacao.aprovada', 'Aprovou: Rodar bun test', 7 * HORA, marina)
-  ev('entrega.criada', 'Entregou Custos de IA da semana', DIA + 5 * HORA, rui)
-  ev('rotina.alterada', 'Mudou o horário de Custos da semana', 2 * DIA, rui)
-  ev('aprovacao.recusada', 'Recusou: Apagar pasta dist/', 3 * DIA, eu)
-  ev('agente.criado', 'Criou o agente Max', 6 * DIA, eu)
-  ev('agente.criado', 'Criou a agente Bia', 10 * DIA, marina)
-  ev('pessoa.entrou', 'Caio Lima entrou no workspace', 12 * DIA, caio)
-  ev('segredo.salvo', 'Salvou ANTHROPIC_API_KEY', 39 * DIA, eu)
-  ev('workspace.criado', 'Criou o workspace Time Broto', 40 * DIA, eu)
+  ev('aprovacao.pedida', 'Asked: Call api.nimbo.dev/v1/planos', 10 * MIN, ana)
+  ev('tarefa.movida', 'Moved #4 to Doing', 24 * MIN, teo)
+  ev('agente.alterado', "Changed Teo's access", 2 * HORA, eu)
+  ev('aprovacao.aprovada', 'Approved: Run bun test', 7 * HORA, marina)
+  ev('entrega.criada', 'Delivered Weekly AI costs', DIA + 5 * HORA, rui)
+  ev('rotina.alterada', 'Changed the schedule of Weekly costs', 2 * DIA, rui)
+  ev('aprovacao.recusada', 'Declined: Delete dist/ folder', 3 * DIA, eu)
+  ev('agente.criado', 'Created the agent Max', 6 * DIA, eu)
+  ev('agente.criado', 'Created the agent Bia', 10 * DIA, marina)
+  ev('pessoa.entrou', 'Caio Lima joined the workspace', 12 * DIA, caio)
+  ev('segredo.salvo', 'Saved ANTHROPIC_API_KEY', 39 * DIA, eu)
+  ev('workspace.criado', 'Created the workspace Broto Team', 40 * DIA, eu)
   eventos.sort((a, b) => b.criadoEm - a.criadoEm)
 
   setTimeout(async () => {
-    const ok = await anda(eTeo, teo, ['Rodei os testes do quadro', 'Conferi no celular'])
+    const ok = await anda(eTeo, teo, ['I ran the board tests', 'I checked on mobile'])
     if (!ok) return
     const conteudo =
-      '# Arrastar e soltar\n\nTeo · hoje\n\n- Cartões arrastam entre colunas com a API nativa\n- Setas movem o cartão com o teclado\n- A coluna destaca ao passar por cima\n\nTestes: 36 passaram, 0 falharam.\n'
-    const en = criaEntrega(teo, 'notas/entrega-arrastar.md', 'Arrastar e soltar no quadro', conteudo, eTeo.id)
+      '# Drag and drop\n\nTeo · today\n\n- Cards drag between columns with the native API\n- Arrows move the card with the keyboard\n- The column highlights on hover\n\nTests: 36 passed, 0 failed.\n'
+    const en = criaEntrega(teo, 'notes/delivery-drag.md', 'Drag and drop on the board', conteudo, eTeo.id)
     termina(
       eTeo,
       teo,
-      'Pronto: o quadro aceita arrastar e soltar, com teclado também. Os 36 testes passaram. Deixei a tarefa em revisão.',
+      'Done: the board accepts drag and drop, with keyboard too. All 36 tests passed. I left the task in review.',
       [
         {
           tipo: 'entrega',
           entregaId: en.id,
           titulo: en.titulo,
           formato: 'md',
-          resumo: 'O que mudou no quadro e o resultado dos testes.',
+          resumo: 'What changed on the board and the test results.',
         },
       ],
     )
@@ -311,21 +311,21 @@ export function semeiaTrabalho({
     new Promise<void>((fim) => {
       continuacoes.set(eAna.id, async () => {
         continuacoes.delete(eAna.id)
-        const aprovada = apAna.estado === 'aprovada'
+        const aprovada = apAna.estado === 'approved'
         salva(eAna, {
-          estado: 'rodando',
+          estado: 'running',
           passos: eAna.passos.map((p) =>
             p.estado === 'esperando' ? { ...p, estado: aprovada ? 'feito' : 'falhou' } : p,
           ),
         })
-        defineEstado(ana, 'trabalhando', aprovada ? 'Lendo a resposta da API' : 'Procurando outro caminho')
+        defineEstado(ana, 'trabalhando', aprovada ? 'Reading the API response' : 'Looking for another way')
         await espera(1600)
         termina(
           eAna,
           ana,
           aprovada
-            ? 'A API respondeu. Planos atuais do Nimbo:\n\n- **Grátis**: 1 agente, 100 execuções/mês\n- **Time**: R$ 49 por pessoa, agentes ilimitados\n- **Empresa**: sob consulta, com SSO\n\nQuer que eu compare com o nosso plano no documento de preços?'
-            : 'Tudo bem, não chamei a API. Posso ler a página de preços pública no lugar, se preferir.',
+            ? "The API responded. Nimbo's current plans:\n\n- **Free**: 1 agent, 100 runs/month\n- **Team**: R$ 49 per person, unlimited agents\n- **Business**: on request, with SSO\n\nWant me to compare with our plan in the pricing document?"
+            : 'All good, I did not call the API. I can read the public pricing page instead, if you prefer.',
           [],
         )
         fim()

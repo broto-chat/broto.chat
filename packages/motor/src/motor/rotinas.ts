@@ -9,6 +9,7 @@ import {
   type Workspace,
 } from '@broto/tipos'
 import { proxima } from '@broto/tipos/cron'
+import { tradutorNucleo } from '../catalogos/nucleo'
 import { envelope } from '../conteudoDeFora'
 import { agora } from './comum'
 import { MotorVigias } from './vigias'
@@ -43,7 +44,7 @@ export abstract class MotorRotinas extends MotorVigias {
     const { evento, novo } = this.recebe({
       workspaceId: ws.id,
       agenteId: agente.id,
-      tipo: externo ? 'webhook' : 'rotina',
+      tipo: externo ? 'webhook' : 'routine',
       chave: chave ? `webhook:${r.id}:${chave}` : null,
       conversaId: this.conversaDaRotina(r, agente, ws),
       rotinaId: r.id,
@@ -54,7 +55,7 @@ export abstract class MotorRotinas extends MotorVigias {
       titulo,
     })
     if (novo) {
-      const atual = this.db.atualizaRotina(r.id, { ultimaEm: agora(), ultimoEstado: 'na_fila' })
+      const atual = this.db.atualizaRotina(r.id, { ultimaEm: agora(), ultimoEstado: 'queued' })
       if (atual) this.avisa(ws.id, { tipo: 'rotina', rotina: atual })
     }
     return { evento, novo }
@@ -68,7 +69,7 @@ export abstract class MotorRotinas extends MotorVigias {
         this.db.atualizaRotina(r.id, { ativa: false })
         continue
       }
-      const unica = r.quando === 'uma vez'
+      const unica = r.quando === 'once'
       let proximaEm: number | null = null
       if (!unica) {
         try {
@@ -86,7 +87,7 @@ export abstract class MotorRotinas extends MotorVigias {
       this.recebe({
         workspaceId: ws.id,
         agenteId: agente.id,
-        tipo: 'rotina',
+        tipo: 'routine',
         chave: `timer:${r.id}:${r.proximaEm}`,
         conversaId: this.conversaDaRotina(r, agente, ws),
         rotinaId: r.id,
@@ -110,17 +111,18 @@ export abstract class MotorRotinas extends MotorVigias {
 
   protected marcaInterrompida(e: Execucao) {
     const agente = this.db.agente(e.agenteId)
+    const { t } = tradutorNucleo(this.idiomaDaVez(e.pessoaId, agente))
     this.db.registra({
       workspaceId: e.workspaceId,
       tipo: 'execucao.interrompida',
       atorTipo: 'sistema',
       atorId: null,
-      resumo: `Execução interrompida por queda do motor${agente ? ` (${agente.nome})` : ''}; volta para a fila`,
+      resumo: t('rotina.interrompida', { quem: agente ? ` (${agente.nome})` : '' }),
       dados: { execucaoId: e.id, agenteId: e.agenteId },
     })
-    const texto =
-      'O motor foi reiniciado no meio deste trabalho. Retomo de onde parei; o que já foi feito não se repete.'
-    const jaAvisou = e.passos.some((p) => p.texto === texto)
+    const textos = (['en', 'pt-BR'] as const).map((i) => tradutorNucleo(i).t('rotina.reiniciado'))
+    const texto = t('rotina.reiniciado')
+    const jaAvisou = e.passos.some((p) => textos.includes(p.texto))
     const passo: Passo = { texto, estado: 'esperando', em: agora() }
     this.db.atualizaExecucao(e.id, { passos: [...e.passos, passo] })
     if (agente && !jaAvisou && !e.rotinaId && !e.segundoPlano && !this.semPessoa(e))

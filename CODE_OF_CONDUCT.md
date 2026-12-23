@@ -1,32 +1,32 @@
-# Código de Conduta
+# Code of Conduct
 
-Queremos um espaço onde qualquer pessoa possa ajudar sem medo. Este código vale em issues,
-pull requests, discussões e em qualquer lugar onde alguém represente o projeto.
+We want a space where anyone can help without fear. This code applies to issues, pull requests,
+discussions and anywhere someone represents the project.
 
-## O que esperamos
+## What we expect
 
-- Tratar as pessoas com respeito, também quando discordar.
-- Criticar o código e a ideia, nunca a pessoa.
-- Dar contexto e ser claro. Quem chega agora pode não saber o que você sabe.
-- Aceitar revisão com boa fé e revisar com gentileza.
+- Treat people with respect, also when you disagree.
+- Criticize the code and the idea, never the person.
+- Give context and be clear. Someone who just arrived may not know what you know.
+- Accept review in good faith and review kindly.
 
-## O que não aceitamos
+## What we do not accept
 
-- Ofensa, assédio, ameaça ou discriminação de qualquer tipo.
-- Expor dados pessoais de alguém sem permissão.
-- Spam e autopromoção fora de assunto.
-- Qualquer conduta que seria inadequada num ambiente de trabalho.
+- Offense, harassment, threats or discrimination of any kind.
+- Exposing someone's personal data without permission.
+- Spam and off-topic self-promotion.
+- Any conduct that would be inappropriate in a workplace.
 
-## Quem faz cumprir
+## Who enforces it
 
-Quem mantém o projeto pode editar ou apagar comentários, fechar issues e pull requests e
-bloquear quem desrespeitar este código, com ou sem aviso.
+The project maintainers can edit or delete comments, close issues and pull requests and block
+anyone who breaks this code, with or without warning.
 
-## Como relatar
+## How to report
 
-Fale em privado com quem mantém o projeto, pelo perfil de `enrick-dev` no GitHub. O relato é
-tratado com sigilo.
+Talk to a maintainer in private, through the `enrick-dev` profile on GitHub. Reports are treated
+as confidential.
 
-## Origem
+## Origin
 
-Adaptado do [Contributor Covenant](https://www.contributor-covenant.org), versão 2.1.
+Adapted from the [Contributor Covenant](https://www.contributor-covenant.org), version 2.1.

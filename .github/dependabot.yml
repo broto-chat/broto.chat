@@ -1,5 +1,5 @@
-# Atualização cautelosa de dependências (#171).
-# Semanal, agrupada e com poucos PRs abertos. Major fica de fora: sobe à mão.
+# Careful dependency updates (#171).
+# Weekly, grouped, with few open PRs. Majors are left out: they are bumped by hand.
 version: 2
 updates:
   - package-ecosystem: bun
@@ -18,8 +18,8 @@ updates:
         update-types: ["version-update:semver-major"]
     commit-message:
       prefix: "chore(deps)"
-  # Ações do GitHub num grupo só delas, também com espera. Aqui a major fica: é assim que as
-  # ações sobem (checkout@v5 → v6), e o PR passa pela CI inteira como qualquer outro.
+  # GitHub Actions in a group of their own, also with a cooldown. Majors stay here: that is how
+  # actions get bumped (checkout@v5 → v6), and the PR goes through the whole CI like any other.
   - package-ecosystem: github-actions
     directory: /
     schedule:

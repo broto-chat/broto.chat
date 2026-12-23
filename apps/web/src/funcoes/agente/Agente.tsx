@@ -4,6 +4,7 @@ import { api, type RotinaD } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
 import { useEstado } from '../../cliente/store'
 import { ComputadorAba } from '../../comum/ComputadorAba'
+import { type Chave, useT } from '../../comum/i18n'
 import { gerencio } from '../../comum/time'
 import { useCarrega } from '../../ganchos/carga'
 import { useDepois } from '../../ganchos/tempo'
@@ -19,18 +20,19 @@ import { MemoriaAba } from './Memoria'
 import { RotinasDoAgente } from './Rotinas'
 import { Visao } from './Visao'
 
-const ABAS: [string, string][] = [
-  ['visao', 'Visão geral'],
-  ['instrucoes', 'Instruções'],
-  ['aparencia', 'Aparência'],
-  ['memoria', 'Memória'],
-  ['acesso', 'Acesso'],
-  ['cerebro', 'Cérebro'],
-  ['computador', 'Computador'],
-  ['rotinas', 'Rotinas'],
+const ABAS: [string, Chave][] = [
+  ['visao', 'agent.tabs.overview'],
+  ['instrucoes', 'agent.tabs.instructions'],
+  ['aparencia', 'agent.tabs.appearance'],
+  ['memoria', 'agent.tabs.memory'],
+  ['acesso', 'agent.tabs.access'],
+  ['cerebro', 'agent.tabs.brain'],
+  ['computador', 'agent.tabs.computer'],
+  ['rotinas', 'agent.tabs.routines'],
 ]
 
 export function Agente({ id, aba }: { id: string; aba: string }) {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const painel = useEstado((e) => e.painel)
   const agente = painel?.agentes.find((a) => a.id === id)
@@ -64,7 +66,7 @@ export function Agente({ id, aba }: { id: string; aba: string }) {
   if (!agente)
     return (
       <div className="pagina">
-        <Vazio titulo="Agente não encontrado" texto="Ele pode ter sido arquivado." />
+        <Vazio titulo={t('agent.notFound.title')} texto={t('agent.notFound.text')} />
       </div>
     )
 
@@ -90,26 +92,29 @@ export function Agente({ id, aba }: { id: string; aba: string }) {
         <div className="perfil-textos">
           <h1>{agente.nome}</h1>
           <p>
-            {agente.funcao || 'Agente'} ·{' '}
+            {agente.funcao || t('agent.profile.defaultRole')} ·{' '}
             {agente.pausado ? (
-              <span className="discreto">pausado</span>
+              <span className="discreto">{t('agent.profile.paused')}</span>
             ) : (
               <span className={`papel-texto-${info.papel}`}>{info.texto}</span>
             )}
             {!agente.pausado && agente.estado !== 'parado' && agente.estado !== 'dormindo' && (
-              <span className="discreto"> há {duracao(agente.estadoDesde)}</span>
+              <span className="discreto">
+                {' '}
+                {t('agent.profile.since', { time: duracao(agente.estadoDesde) })}
+              </span>
             )}
           </p>
         </div>
         <span className="espaco" />
         <Botao icone="conversa" pequeno onClick={conversar}>
-          Conversar
+          {t('agent.profile.chat')}
         </Botao>
         <div className="menu-ancora">
           <button
             type="button"
             className="botao-icone botao-icone-borda"
-            aria-label="Mais ações"
+            aria-label={t('agent.profile.moreActions')}
             onClick={() => {
               setMenu((v) => !v)
               setConfirmaArquivo(false)
@@ -127,7 +132,9 @@ export function Agente({ id, aba }: { id: string; aba: string }) {
                 }}
               >
                 <Icone nome={agente.pausado ? 'play' : 'pausa'} tamanho={15} />{' '}
-                {agente.pausado ? `Voltar a ligar ${agente.nome}` : `Pausar ${agente.nome}`}
+                {agente.pausado
+                  ? t('agent.profile.resume', { name: agente.nome })
+                  : t('agent.profile.pause', { name: agente.nome })}
               </button>
               <button
                 type="button"
@@ -137,7 +144,7 @@ export function Agente({ id, aba }: { id: string; aba: string }) {
                   vai(`/w/${ws}/a/${d.agente.id}`)
                 }}
               >
-                <Icone nome="duplicar" tamanho={15} /> Duplicar
+                <Icone nome="duplicar" tamanho={15} /> {t('agent.profile.duplicate')}
               </button>
               <button
                 type="button"
@@ -146,7 +153,7 @@ export function Agente({ id, aba }: { id: string; aba: string }) {
                   exportaAgente(agente)
                 }}
               >
-                <Icone nome="download" tamanho={15} /> Exportar (.json)
+                <Icone nome="download" tamanho={15} /> {t('agent.profile.export')}
               </button>
               {gerencio(painel, eu, agente) && (
                 <button
@@ -163,15 +170,17 @@ export function Agente({ id, aba }: { id: string; aba: string }) {
                   }}
                 >
                   <Icone nome="lixo" tamanho={15} />{' '}
-                  {confirmaArquivo ? `Sim, arquivar (ele para de trabalhar)` : `Arquivar ${agente.nome}`}
+                  {confirmaArquivo
+                    ? t('agent.profile.archiveConfirm')
+                    : t('agent.profile.archive', { name: agente.nome })}
                 </button>
               )}
             </div>
           )}
         </div>
       </header>
-      <nav className="abas-pagina" aria-label="Seções do agente">
-        {ABAS.map(([k, t]) => (
+      <nav className="abas-pagina" aria-label={t('agent.tabs.label')}>
+        {ABAS.map(([k, chave]) => (
           <button
             key={k}
             type="button"
@@ -179,19 +188,19 @@ export function Agente({ id, aba }: { id: string; aba: string }) {
             aria-current={aba === k ? 'page' : undefined}
             onClick={() => vai(`/w/${ws}/a/${id}/${k}`)}
           >
-            {t}
+            {t(chave)}
           </button>
         ))}
       </nav>
       {agente.pausado && (
         <p className="aviso-faixa">
-          <Icone nome="pausa" tamanho={15} /> {agente.nome} está pausado: não responde nem roda rotinas.
+          <Icone nome="pausa" tamanho={15} /> {t('agent.profile.pausedBanner', { name: agente.nome })}
           <button
             type="button"
             className="link-botao"
             onClick={() => api.mudaAgente(ws, agente.id, { pausado: false })}
           >
-            Voltar a ligar
+            {t('agent.profile.resumeShort')}
           </button>
         </p>
       )}

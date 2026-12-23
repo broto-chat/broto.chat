@@ -1,5 +1,6 @@
-// Comandos da barra ⌘K (#266). Registro, leitura do texto e execução idempotente.
-// O motor não aprova nem executa o que pede ok: devolve o cartão pendente.
+import type { Idioma } from '@broto/tipos'
+import { en } from './catalogos/en/raiz'
+import { type ChaveRaiz, tradutorRaiz } from './catalogos/raiz'
 
 export type TelaBarra = 'conversa' | 'maquinas' | 'agentes' | 'geral'
 
@@ -12,31 +13,37 @@ export type ComandoBarra = {
 }
 
 export const COMANDOS_BARRA: ComandoBarra[] = [
-  { nome: 'ir', descricao: 'Abre uma tela ou conversa', telas: 'todas', permissao: 'ver', pedeOk: false },
+  {
+    nome: 'ir',
+    descricao: 'Opens a screen or conversation',
+    telas: 'todas',
+    permissao: 'ver',
+    pedeOk: false,
+  },
   {
     nome: 'nova conversa',
-    descricao: 'Começa uma conversa nova',
+    descricao: 'Starts a new conversation',
     telas: 'todas',
     permissao: 'conversar',
     pedeOk: false,
   },
   {
     nome: 'pausar',
-    descricao: 'Pausa a execução em curso',
+    descricao: 'Pauses the run in progress',
     telas: 'todas',
     permissao: 'conversar',
     pedeOk: false,
   },
   {
     nome: 'continuar',
-    descricao: 'Retoma a execução pausada',
+    descricao: 'Resumes the paused run',
     telas: 'todas',
     permissao: 'conversar',
     pedeOk: false,
   },
   {
     nome: 'assumir',
-    descricao: 'Assume o controle da máquina',
+    descricao: 'Takes control of the machine',
     telas: ['maquinas'],
     permissao: 'maquinas',
     pedeOk: true,
@@ -75,6 +82,7 @@ export type PedidoBarra = {
   tela: TelaBarra
   permissoes: string[]
   origem: 'barra'
+  idioma?: Idioma
 }
 
 export type ResultadoBarra =
@@ -88,9 +96,7 @@ export type GanchosBarra = {
   criaCartao: (c: ComandoBarra, argumento: string, p: PedidoBarra) => Promise<string>
   enviaASeiva: (texto: string, p: PedidoBarra) => Promise<ResultadoBarra>
   registra: (p: PedidoBarra, r: ResultadoBarra, em: Date) => void
-  // Detalhe do erro vai só para o rastro, nunca para a pessoa.
   erro?: (e: unknown, p: PedidoBarra) => void
-  // Filtro de segredos aplicado ao texto antes de registrar e de enviar à Seiva.
   filtra?: (texto: string) => string
 }
 
@@ -121,13 +127,15 @@ export class Barra {
     const ja = this.feitos.get(chave)
     if (ja) {
       if (ja.assinatura !== assinatura) {
-        return Promise.resolve({ estado: 'recusado', motivo: 'Chave já usada com outro pedido' })
+        return Promise.resolve({
+          estado: 'recusado',
+          motivo: tradutorRaiz(p.idioma).t('barra.chaveUsada'),
+        })
       }
       return ja.trabalho
     }
     const trabalho = this.roda(p).then((r) => {
-      // Falha transitória não fica guardada: a pessoa pode tentar de novo.
-      if (r.estado === 'recusado' && r.motivo === MOTIVO_FALHA) this.feitos.delete(chave)
+      if (falhas.has(r)) this.feitos.delete(chave)
       return r
     })
     this.feitos.set(chave, { assinatura, trabalho, em: agora })
@@ -151,7 +159,8 @@ export class Barra {
     const leitura = leTexto(p.texto, comandosDisponiveis(p.tela, p.permissoes))
     let r: ResultadoBarra
     try {
-      if (leitura.tipo === 'desconhecido') r = { estado: 'recusado', motivo: 'Comando não disponível aqui' }
+      if (leitura.tipo === 'desconhecido')
+        r = { estado: 'recusado', motivo: tradutorRaiz(p.idioma).t('barra.indisponivel') }
       else if (leitura.tipo === 'pedido') r = await this.ganchos.enviaASeiva(filtra(leitura.texto), limpo)
       else if (leitura.comando.pedeOk) {
         r = {
@@ -161,7 +170,8 @@ export class Barra {
       } else r = await this.ganchos.executa(leitura.comando, filtra(leitura.argumento), limpo)
     } catch (e) {
       this.avisaErro(e, limpo)
-      r = { estado: 'recusado', motivo: MOTIVO_FALHA }
+      r = { estado: 'recusado', motivo: tradutorRaiz(p.idioma).t('barra.falhou') }
+      falhas.add(r)
     }
     try {
       this.ganchos.registra(limpo, r, this.agora())
@@ -174,21 +184,24 @@ export class Barra {
   private avisaErro(e: unknown, p: PedidoBarra) {
     try {
       this.ganchos.erro?.(e, p)
-    } catch {
-      // o rastro de erro nunca derruba o pedido
-    }
+    } catch {}
   }
 }
 
-const MOTIVO_FALHA = 'Não deu certo. Tente de novo'
+const falhas = new WeakSet<ResultadoBarra>()
 
-// Executa só comando que não pede ok. A execução pós-aprovação terá caminho próprio na integração (revalida permissão e confere o cartão).
+export function descricaoDoComando(c: ComandoBarra, idioma?: Idioma): string {
+  const chave = `barra.desc.${c.nome}`
+  if (!(chave in en)) return c.descricao
+  return tradutorRaiz(idioma).t(chave as ChaveRaiz)
+}
+
 export async function executaSemOk(
   g: GanchosBarra,
   c: ComandoBarra,
   argumento: string,
   p: PedidoBarra,
 ): Promise<ResultadoBarra> {
-  if (c.pedeOk) return { estado: 'recusado', motivo: 'Precisa do cartão de ok' }
+  if (c.pedeOk) return { estado: 'recusado', motivo: tradutorRaiz(p.idioma).t('barra.precisaOk') }
   return g.executa(c, argumento, p)
 }

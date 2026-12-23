@@ -1,86 +1,98 @@
-# 0028. Várias contas de IA: ordem de uso, failover e credenciais
+# 0028. Multiple AI accounts: order of use, failover and credentials
 
-- Status: proposto
-- Data: 2026-12-10
+- Status: proposed
+- Date: 2026-12-10
 
-## Contexto
+## Context
 
-Hoje o servidor tem uma chave por provedor (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `OLLAMA_URL`),
-guardada cifrada (ADR 0011) e lida por `SEGREDOS` em `apps/server/src/app.ts`. Cada agente aponta
-para um provedor e um modelo. A pessoa quer ter quantas contas quiser (por exemplo, várias contas
-Claude), escolher qual vai primeiro e deixar o broto trocar de conta quando uma bater o limite.
-Referência de experiência apenas; o desenho e o código são nossos (issue #136).
+Today the server has one key per provider (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `OLLAMA_URL`),
+stored encrypted (ADR 0011) and read by `SEGREDOS` in `apps/server/src/app.ts`. Each agent points
+to a provider and a model. The person wants as many accounts as they like (for example, several
+Claude accounts), to choose which goes first and to let broto switch accounts when one hits the
+limit. Reference for experience only; the design and the code are ours (issue #136).
 
-## Decisão
+## Decision
 
-**Conta de IA é um registro próprio.** Campos: id, workspace, provedor, apelido (renomeável),
-e-mail ou rótulo, plano (informado pela pessoa, nunca presumido), estado (ativa, limite
-atingido até tal hora, inválida, desativada) e posição na ordem. Adicionar, renomear, desativar e
-remover são ações do admin do workspace e entram no traço (ADR 0021). Remover desfaz-se por um
-período curto, como no resto do produto: a credencial só é apagada de vez depois dele.
+**An AI account is its own record.** Fields: id, workspace, provider, nickname (renamable), email
+or label, plan (given by the person, never assumed), state (active, limit reached until a given
+time, invalid, disabled) and position in the order. Adding, renaming, disabling and removing are
+actions of the workspace admin and enter the trace (ADR 0021). Removing can be undone for a short
+period, as in the rest of the product: the credential is only erased for good after it.
 
-**A credencial fica no cofre, a conta guarda só a referência.** O valor é cifrado com AES-256-GCM
-(`cifra.ts`), como as demais chaves. A linha da conta guarda o id do segredo, nunca o valor. O
-valor entra só pelo cartão de segredo do ADR 0011 (campo digitado, nunca em mensagem). Contas do
-Claude Code (login do computador) guardam um diretório de configuração isolado por conta, com
-permissão 0700, em vez de uma chave.
+**The credential lives in the vault, the account keeps only the reference.** The value is
+encrypted with AES-256-GCM (`cifra.ts`), like the other keys. The account row stores the secret's
+id, never the value. The value only enters through the secret card of ADR 0011 (typed field,
+never in a message). Claude Code accounts (computer login) keep an isolated configuration
+directory per account, with permission 0700, instead of a key.
 
-**O segredo nunca passa pelo modelo.** O motor resolve a credencial no momento da chamada ao
-provedor, dentro do servidor. Ela não entra em prompt, resultado de ferramenta, traço, log,
-evento SSE, resposta de API nem mensagem de erro. Erros do provedor passam por um filtro que
-troca a chave por `***` antes de gravar ou mostrar. A API devolve da conta só os 4 últimos
-caracteres, e nenhuma rota devolve o valor inteiro, nem para o dono. Os agentes (inclusive a
-Seiva) não têm ferramenta que leia ou liste valores; no máximo veem apelido e estado.
+**The secret never passes through the model.** The engine resolves the credential at the moment of
+the call to the provider, inside the server. It does not enter a prompt, tool result, trace, log,
+SSE event, API response or error message. Provider errors go through a filter that replaces the
+key with `***` before saving or showing. The API returns only the last 4 characters of the
+account, and no route returns the full value, not even for the owner. Agents (including Seiva)
+have no tool that reads or lists values; at most they see nickname and state.
 
-**Ordem de uso é uma lista por workspace, com ajuste por agente.** Cada agente usa a ordem do
-workspace, a menos que tenha uma própria (agentes de setores diferentes podem usar contas
-diferentes). A conta do topo vai primeiro. Um agente fixado em uma conta só usa essa.
+**Order of use is a list per workspace, with a per-agent adjustment.** Each agent uses the
+workspace order, unless it has its own (agents of different sectors may use different accounts).
+The account on top goes first. An agent pinned to an account only uses that one.
 
-**Failover ao bater o limite.** Quando o provedor responde limite de uso ou de taxa (429, ou a
-mensagem equivalente do Claude Code), a conta passa a "limite atingido" até o horário informado
-pelo provedor (ou por uma espera padrão com recuo exponencial, teto de 5 h) e a chamada é refeita
-na próxima conta elegível da ordem, no máximo uma vez por conta. Regras:
+**Failover on hitting the limit.** When the provider answers usage or rate limit (429, or the
+equivalent Claude Code message), the account becomes "limit reached" until the time given by the
+provider (or by a default wait with exponential backoff, capped at 5 h) and the call is redone on
+the next eligible account in the order, at most once per account. Rules:
 
-- só se troca de conta em erro de limite; credencial inválida (401, 403) marca a conta como
-  inválida, avisa a pessoa e também segue para a próxima; erro do modelo ou do conteúdo não
-  troca de conta;
-- failover só entre contas do mesmo provedor e da mesma família de modelo, ou entre provedores
-  que a pessoa marcou como equivalentes. Trocar de provedor sozinho mudaria custo e o destino
-  dos dados, então por padrão não acontece;
-- cada troca vira efeito registrado (ADR 0021), com conta de origem, conta de destino e motivo,
-  e aparece no traço. Nunca acontece em silêncio;
-- se todas estão no limite, a execução falha com mensagem clara e a caixa do agente tenta de
-  novo quando a primeira conta voltar (ADR 0017);
-- o teto de gasto e a autonomia (ADR 0014) valem somados em todas as contas.
+- accounts only switch on a limit error; an invalid credential (401, 403) marks the account as
+  invalid, warns the person and also moves to the next; a model or content error does not switch accounts;
+- failover only between accounts of the same provider and the same model family, or between
+  providers the person marked as equivalent. Switching provider on its own would change cost and
+  where the data goes, so by default it does not happen;
+- each switch becomes a recorded effect (ADR 0021), with source account, target account and
+  reason, and shows in the trace. It never happens silently;
+- if all are at the limit, the run fails with a clear message and the agent's inbox tries again
+  when the first account comes back (ADR 0017);
+- the spending cap and autonomy (ADR 0014) apply summed across all accounts.
 
-**Coleta de uso.** Por conta, guardamos tokens e custo estimado por chamada, o uso da semana e
-da janela de 5 h, e quais agentes usaram a conta. Os percentuais vêm dos cabeçalhos de limite do
-provedor quando existem; quando não, mostramos só o que medimos, rotulado como estimativa. Não
-guardamos conteúdo de conversa na tabela de uso.
+**Usage collection.** Per account, we keep tokens and estimated cost per call, the week's usage
+and the 5 h window, and which agents used the account. Percentages come from the provider's limit
+headers when they exist; when not, we show only what we measured, labeled as an estimate. We do
+not store conversation content in the usage table.
 
-**Permissões.** Ver contas e uso: admin e quem o admin liberar. Ver não revela credencial.
-Gestão de contas é escopo de workspace (ADR 0016); um setor não enxerga as contas de outro.
+**Permissions.** Viewing accounts and usage: admin and whoever the admin allows. Viewing does not
+reveal a credential. Account management is workspace scope (ADR 0016); a sector does not see
+another's accounts.
 
-## Riscos e o que fica com a pessoa
+## Risks and what stays with the person
 
-- **Termos de cada provedor.** Usar várias contas, e alternar entre elas ao bater o limite, pode
-  ser restrito pelos termos de cada provedor, principalmente em planos de pessoa física. Não
-  decidimos isso por ninguém: o Enrick lê os termos de cada provedor antes de ligar o failover
-  entre contas do mesmo provedor. Até lá, o failover vem desligado por padrão e a tela avisa.
-- Vazamento de credencial: mitigado pela cifra, pela ausência de rota de leitura e pelo filtro
-  de erros. Testes obrigatórios: chave ausente de logs, traço, SSE e erros; nenhuma rota devolve
-  o valor; contas de outro workspace ou setor são invisíveis.
-- Concorrência: duas execuções podem marcar a mesma conta ao mesmo tempo. A mudança de estado é
-  uma atualização atômica no SQLite.
-- Perder o `BROTO_SECRET` deixa as credenciais ilegíveis. Já vale para o cofre; fica documentado.
+- **Each provider's terms.** Using several accounts, and alternating between them on hitting the
+  limit, may be restricted by each provider's terms, mainly on individual plans. We do not decide
+  that for anyone: Enrick reads each provider's terms before turning on failover between accounts
+  of the same provider. Until then, failover ships off by default and the screen warns.
+- Credential leak: mitigated by encryption, by the absence of a read route and by the error
+  filter. Mandatory tests: key absent from logs, trace, SSE and errors; no route returns the
+  value; accounts from another workspace or sector are invisible.
+- Concurrency: two runs may mark the same account at the same time. The state change is an atomic
+  update in SQLite.
+- Losing `BROTO_SECRET` leaves the credentials unreadable. Already true for the vault; documented.
 
-## Consequências
+## Consequences
 
-Troca o modelo "uma chave por provedor" por contas. Migração: a chave de ambiente existente
-vira a conta "padrão" no primeiro start, sem a pessoa fazer nada. Os PRs das tasks de
-credenciais (#140 e #141) passam por revisão de segurança do @dev6; a tela só começa depois do
-"design aprovado" da Duda.
+Replaces the "one key per provider" model with accounts. Migration: the existing environment key
+becomes the "default" account on first start, with nothing for the person to do. The PRs of the
+credentials tasks (#140 and #141) go through @dev6's security review; the screen only starts after
+Duda's "approved design".
 
-## Adendo (#1018): endereço base vindo do cofre
+## Addendum (#1018): base address coming from the vault
 
-O `OPENAI_BASE_URL` guardado no cofre ou no workspace também passa por `buscaSegura`: o IP resolvido é conferido e fixado, e cada redirecionamento é conferido de novo. IP interno, loopback e link-local são recusados. Só quem administra o servidor libera rede interna: `CONTAS_IA_REDE_PRIVADA=true` (faixas privadas, nunca link-local) ou o `OPENAI_BASE_URL` do ambiente do servidor, que não passa pela conferência porque quem o escreve é o próprio admin. Conta de usuário comum nunca libera.
+The `OPENAI_BASE_URL` stored in the vault or in the workspace also goes through `buscaSegura`: the resolved IP is checked and pinned, and each redirect is checked again. Internal IP, loopback and link-local are refused. Only whoever administers the server allows an internal network: `CONTAS_IA_REDE_PRIVADA=true` (private ranges, never link-local) or the `OPENAI_BASE_URL` of the server environment, which skips the check because whoever writes it is the admin. A regular user account never allows it.
+
+## Addendum: the address written in an account (SSRF)
+
+Local account (Ollama, LM Studio): only http or https, no user and password. By default only this machine counts (loopback and `localhost`); private network only with `CONTAS_IA_REDE_PRIVADA`. Link-local (169.254/16, 0/8, fe80::/10, `::`, where cloud metadata lives) never counts. IPv4 mapped in IPv6 (`::ffff:a.b.c.d`, or the hexadecimal form the URL normalizes to) counts by the IPv4 inside. A host name other than `localhost` is refused: without resolving DNS there is no way to know where it goes.
+
+OpenAI-compatible account: https only. A written internal IP never counts (loopback, link-local, `localhost` and `*.localhost`, and the reserved ranges that are not ordinary private network, like 100.64/10); private network only with the admin option, and then the written IP counts as an exception on the call. A host name passes at save time and is checked after resolving, on the call (`buscaSegura`). An account saved before this rule becomes invalid, with a fixed reason that the AI screen shows, and cannot be reactivated: delete it and enter as a local account, or the admin allows the private network. Tests in `apps/server/src/enderecoLocal.test.ts` and `contasIa.test.ts`.
+
+## Addendum: account switching in the engine and local models
+
+In the engine (`contas.ts`), each call asks the server for the account, which knows the order, states and keys; the engine receives the key on the spot and never stores it. Switching accounts happens on: exhausted limit, exhausted credit, disconnected account and expired login. Any other error goes to the caller, without marking the account. With no account of the provider, the old vault key applies. A pinned account that is unavailable does not fall back to another: pinning is asking for exactly that.
+
+Local models (`runtimesLocais.ts`): broto probes only Ollama (`127.0.0.1:11434`) and LM Studio (`127.0.0.1:1234`), with a GET on the model list, short timeout, not following redirects and not sending the person's data; whoever does not answer is left out. A model's RAM is estimated from the size in the name (about 0.6 GB per billion parameters, plus 1 GB of slack), and the screen warns when it exceeds 70% of the machine's RAM. The "good with tools" label comes from asking for a no-effect tool (`dizer_ola`): if it called it with the right arguments, it is good with tools; otherwise, chat only; a network or model failure stays "not tested", never a false label. The real context comes from the `num_ctx` of Ollama's Modelfile (`/api/show`); without it, Ollama uses 4096, even if the model can take more. The conversation takes about 35% of the window (the rest is for system, tools and reply), at about 3.5 characters per token, with a floor of 1,500 characters and the default budget as the ceiling.

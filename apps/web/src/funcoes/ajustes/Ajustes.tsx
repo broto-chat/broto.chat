@@ -1,46 +1,27 @@
-import {
-  type AjustesWorkspace,
-  custo,
-  type Evento,
-  FORMAS_DE_WORKSPACE,
-  nomeModo,
-  type Permissao,
-  type Provedor,
-  simboloDoId,
-  temPreco,
-} from '@broto/tipos'
+import { custo, FORMAS_DE_WORKSPACE, localeDaTela, type Permissao, simboloDoId } from '@broto/tipos'
 import { acentoDoTema, coresDoWorkspace } from '@broto/tokens'
-import { type CSSProperties, useCallback, useMemo, useState } from 'react'
-import { api, type Provedores, type UsoDia } from '../../cliente/api'
+import { type CSSProperties, useMemo, useState } from 'react'
+import { api, type UsoDia } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
-import { recarrega, useEstado } from '../../cliente/store'
+import { useEstado } from '../../cliente/store'
+import { type Chave, useT } from '../../comum/i18n'
 import { nomeDoModelo } from '../../comum/Modelo'
 import { PERMISSAO_DA_SECAO } from '../../comum/permissoesDasSecoes'
 import { useCarrega } from '../../ganchos/carga'
 import { Broto } from '../../primitivas/Broto'
-import { Botao, Etiqueta, Interruptor, quando, Segmentado } from '../../primitivas/base'
+import { Botao, Segmentado } from '../../primitivas/base'
 import { Escolha } from '../../primitivas/Escolha'
-import { dinheiro } from '../../primitivas/Gente'
 import { Icone } from '../../primitivas/Icone'
 import { codigoDoPerfil, EscolheIcone, lePerfil } from '../../primitivas/IconePerfil'
 import { Linha } from '../../primitivas/Linha'
 import { MarcaWorkspace } from '../../primitivas/MarcaWorkspace'
-import { opcaoAgente } from '../../primitivas/opcoes'
 import { PaginaComNav } from '../../primitivas/Pagina'
 import { AutonomiaSecao } from './AutonomiaSecao'
 import { useAjustaWorkspace } from './ajustaWorkspace'
 import { AppsSecao } from './apps/Hub'
 import { CargosSecao } from './Cargos'
-import { ClaudeSecao } from './ClaudeSecao'
 import { ComputadorSecao, ponteDoApp } from './Computador'
-import {
-  AvatarPessoa,
-  ContaSecao,
-  fotoPequena,
-  NotificacoesSecao,
-  PessoasSecao,
-  WorkspaceSecao,
-} from './Conta'
+import { AparenciaSecao, ContaSecao, fotoPequena, NotificacoesSecao, WorkspaceSecao } from './Conta'
 import { HistoricoSecao } from './HistoricoSecao'
 import { IaSecao } from './ia/IaEUso'
 import { buscaAjustes } from './indiceDeAjustes'
@@ -48,63 +29,72 @@ import { MaquinasSecao } from './Maquinas'
 import { CofreSecao } from './maquinas/Cofre'
 import { OndeRoda } from './OndeRoda'
 import { PadroesDosAgentes } from './PadroesDosAgentes'
+import { PessoasSecao } from './PessoasSecao'
 import { SsoSecao } from './SsoSecao'
 import { ServidorSecao, useAtualizacaoServidor } from './servidor/Atualizacao'
 import { TimeSecao } from './TimeSecao'
-import { TopoAjustes } from './TopoAjustes'
+import { Auditoria, baixaCsv, curto, PrecosProprios, rotuloDia, TetoDoMes } from './UsoSecao'
 import { VisaoGeral } from './VisaoGeral'
 
-const GRUPOS: { titulo?: string; itens: [string, string, string][] }[] = [
+const GRUPOS: { titulo?: Chave; itens: [string, Chave, string][] }[] = [
   {
-    titulo: 'Você',
+    titulo: 'settings.nav.you',
     itens: [
-      ['conta', 'Sua conta', 'usuario'],
-      ['notificacoes', 'Notificações', 'sino'],
-      ['claude', 'Conectar ao Claude', 'ia'],
+      ['conta', 'settings.nav.account', 'usuario'],
+      ['aparencia', 'settings.nav.appearance', 'olho'],
+      ['notificacoes', 'settings.nav.notifications', 'sino'],
     ],
   },
   {
-    titulo: 'Workspace',
+    titulo: 'settings.nav.team',
     itens: [
-      ['inicio', 'Visão geral', 'inicio'],
-      ['geral', 'Identidade', 'grade'],
-      ['pessoas', 'Pessoas', 'pessoas'],
-      ['cargos', 'Cargos', 'escudo'],
-      ['sso', 'Login e SSO', 'cadeado'],
-      ['historico', 'Histórico de mudanças', 'desfazer'],
-      ['auditoria', 'Auditoria', 'historico'],
-      ['workspace', 'Dados e exclusão', 'download'],
+      ['inicio', 'settings.nav.overview', 'inicio'],
+      ['workspace', 'settings.nav.workspace', 'grade'],
+      ['pessoas', 'settings.nav.people', 'pessoas'],
+      ['cargos', 'settings.nav.roles', 'escudo'],
+      ['sso', 'settings.nav.sso', 'cadeado'],
+      ['historico', 'settings.nav.history', 'desfazer'],
+      ['auditoria', 'settings.nav.audit', 'historico'],
     ],
   },
   {
-    titulo: 'Agentes',
+    titulo: 'settings.nav.agents',
     itens: [
-      ['agentes', 'Padrões dos agentes', 'bot'],
-      ['autonomia', 'Autonomia', 'escudo'],
-      ['ia', 'IA e uso', 'ia'],
-      ['apps', 'Apps', 'tomada'],
-      ['maquinas', 'Máquinas', 'computador'],
-      ['cofre', 'Cofre', 'cadeado'],
-      ['time', 'Importar e exportar', 'pilha'],
+      ['comportamento', 'settings.nav.behavior', 'bot'],
+      ['ia', 'settings.nav.ai', 'ia'],
+      ['apps', 'settings.nav.apps', 'tomada'],
+      ['maquinas', 'settings.nav.machines', 'computador'],
+      ['cofre', 'settings.nav.vault', 'cadeado'],
+      ['time', 'settings.nav.importExport', 'pilha'],
     ],
   },
 ]
 
 const PRECISA = PERMISSAO_DA_SECAO
 
+const ANTIGAS: Record<string, [string, string?]> = {
+  geral: ['workspace'],
+  claude: ['ia', 'claude'],
+  agentes: ['comportamento'],
+  autonomia: ['comportamento', 'autonomia'],
+  provedores: ['ia'],
+  contas: ['ia'],
+}
+
 function SemAcesso() {
+  const { t } = useT()
   return (
     <div className="vazio-ajustes">
-      <h2>Sem acesso a esta seção</h2>
-      <p className="discreto">O seu cargo não abre esta parte. Peça a quem cuida do time, em Pessoas.</p>
+      <h2>{t('settings.noAccess.title')}</h2>
+      <p className="discreto">{t('settings.noAccess.hint')}</p>
     </div>
   )
 }
 
 export function Ajustes({
-  secao,
+  secao: pedida,
   raiz = false,
-  sub,
+  sub: subPedida,
   id,
 }: {
   secao: string
@@ -112,6 +102,8 @@ export function Ajustes({
   sub?: string | undefined
   id?: string | undefined
 }) {
+  const { t } = useT()
+  const [secao, sub = subPedida]: [string, string?] = ANTIGAS[pedida] ?? [pedida]
   const ws = useEstado((e) => e.ws) as string
   const perms = useEstado((e) => e.painel?.permissoes) ?? []
   const pode = (k: string) => !PRECISA[k] || perms.includes(PRECISA[k] as Permissao)
@@ -126,7 +118,7 @@ export function Ajustes({
   const achados = buscaAjustes(termo, podeAbrir)
   return (
     <PaginaComNav
-      titulo="Configurações"
+      titulo={t('settings.page.title')}
       topo={
         <input
           className="busca-ajustes"
@@ -140,8 +132,8 @@ export function Ajustes({
               setTermo('')
             }
           }}
-          placeholder="Procurar um ajuste"
-          aria-label="Procurar um ajuste"
+          placeholder={t('settings.page.searchPlaceholder')}
+          aria-label={t('settings.page.searchPlaceholder')}
         />
       }
       atual={secao}
@@ -154,25 +146,27 @@ export function Ajustes({
       grupos={[
         ...GRUPOS,
         {
-          titulo: 'Onde roda',
+          titulo: 'settings.nav.whereRuns' as Chave,
           itens: [
-            ['onde', 'Onde o broto roda', 'globo'],
-            ...(comServidor ? [['servidor', 'Servidor', 'chip']] : []),
-            ...(ponteDoApp() ? [['computador', 'Este computador', 'computador']] : []),
-          ] as [string, string, string][],
+            ['onde', 'settings.nav.whereBrotoRuns', 'globo'],
+            ...(comServidor ? [['servidor', 'settings.nav.server', 'chip']] : []),
+            ...(ponteDoApp() ? [['computador', 'settings.nav.thisComputer', 'computador']] : []),
+          ] as [string, Chave, string][],
         },
       ]
         .map((g) => ({
-          ...(g.titulo ? { titulo: g.titulo } : {}),
-          itens: g.itens.filter(([k]) => pode(k)).map(([k, t, i]) => ({ chave: k, rotulo: t, icone: i })),
+          ...(g.titulo ? { titulo: t(g.titulo) } : {}),
+          itens: g.itens
+            .filter(([k]) => pode(k))
+            .map(([k, nome, i]) => ({ chave: k, rotulo: t(nome), icone: i })),
         }))
         .flatMap((g) => (termo.trim() ? [] : [g]))
         .concat(
           termo.trim()
             ? [
                 {
-                  titulo: achados.length ? 'Achados' : 'Nada com esse nome',
-                  itens: achados.map((a) => ({ chave: a.caminho, rotulo: a.titulo, icone: 'filtro' })),
+                  titulo: achados.length ? t('settings.page.found') : t('settings.page.nothingFound'),
+                  itens: achados.map((a) => ({ chave: a.caminho, rotulo: t(a.titulo), icone: 'filtro' })),
                 },
               ]
             : [],
@@ -183,14 +177,18 @@ export function Ajustes({
         {!pode(secao) || (secao === 'ia' && sub === 'uso' && !pode('ia/uso')) ? null : (
           <>
             {secao === 'conta' && <ContaSecao />}
+            {secao === 'aparencia' && <AparenciaSecao />}
             {secao === 'notificacoes' && <NotificacoesSecao />}
-            {secao === 'claude' && <ClaudeSecao />}
             {secao === 'inicio' && <VisaoGeral />}
             {secao === 'onde' && <OndeRoda />}
-            {secao === 'geral' && <Geral />}
-            {secao === 'agentes' && <PadroesDosAgentes />}
-            {secao === 'autonomia' && <AutonomiaSecao />}
-            {(secao === 'ia' || secao === 'provedores' || secao === 'contas') && <IaSecao sub={sub} />}
+            {secao === 'workspace' && (
+              <>
+                <Geral />
+                <WorkspaceSecao />
+              </>
+            )}
+            {secao === 'comportamento' && (sub === 'autonomia' ? <AutonomiaSecao /> : <PadroesDosAgentes />)}
+            {secao === 'ia' && <IaSecao sub={sub} />}
             {secao === 'apps' && <AppsSecao sub={sub} id={id} />}
             {secao === 'github' && <AppsSecao sub="github" />}
             {secao === 'maquinas' && <MaquinasSecao />}
@@ -202,7 +200,6 @@ export function Ajustes({
             {secao === 'sso' && <SsoSecao />}
             {secao === 'historico' && <HistoricoSecao />}
             {secao === 'auditoria' && <Auditoria />}
-            {secao === 'workspace' && <WorkspaceSecao />}
             {secao === 'computador' && <ComputadorSecao />}
             {secao === 'servidor' && <ServidorSecao />}
           </>
@@ -212,17 +209,17 @@ export function Ajustes({
   )
 }
 
-const NOME_FUSO: Record<string, string> = {
-  'America/Sao_Paulo': 'São Paulo, Brasília',
-  'America/Maceio': 'Maceió',
-  'America/Manaus': 'Manaus',
-  'America/Fortaleza': 'Fortaleza',
-  'America/Belem': 'Belém',
-  'America/Cuiaba': 'Cuiabá',
-  'America/Rio_Branco': 'Rio Branco',
-  'America/Noronha': 'Fernando de Noronha',
-  'Europe/Lisbon': 'Lisboa',
-  UTC: 'UTC',
+const NOME_FUSO: Record<string, Chave> = {
+  'America/Sao_Paulo': 'settings.tz.saoPaulo',
+  'America/Maceio': 'settings.tz.maceio',
+  'America/Manaus': 'settings.tz.manaus',
+  'America/Fortaleza': 'settings.tz.fortaleza',
+  'America/Belem': 'settings.tz.belem',
+  'America/Cuiaba': 'settings.tz.cuiaba',
+  'America/Rio_Branco': 'settings.tz.rioBranco',
+  'America/Noronha': 'settings.tz.noronha',
+  'Europe/Lisbon': 'settings.tz.lisbon',
+  UTC: 'settings.tz.utc',
 }
 
 function EscolhaCor({
@@ -234,20 +231,21 @@ function EscolhaCor({
   desativado: boolean
   muda: (cor: string | null) => void
 }) {
+  const { t } = useT()
   const atual = valor ?? coresDoWorkspace[0].hex
   return (
-    <div className="escolha-cor" role="radiogroup" aria-label="Cor do workspace">
+    <div className="escolha-cor" role="radiogroup" aria-label={t('settings.identity.colorLabel')}>
       {coresDoWorkspace.map((c, i) => {
         const marcada = atual === c.hex
         return (
-          // biome-ignore lint/a11y/useSemanticElements: amostra de cor nossa; o rádio nativo não mostra a cor
+          // biome-ignore lint/a11y/useSemanticElements: our own color swatch; the native radio does not show the color
           <button
             key={c.id}
             type="button"
             role="radio"
             aria-checked={marcada}
-            aria-label={i === 0 ? `${c.nome} (padrão)` : c.nome}
-            title={i === 0 ? `${c.nome} (padrão)` : c.nome}
+            aria-label={i === 0 ? t('settings.identity.default', { nome: c.nome }) : c.nome}
+            title={i === 0 ? t('settings.identity.default', { nome: c.nome }) : c.nome}
             disabled={desativado}
             className={`amostra-cor ${marcada ? 'marcada' : ''}`}
             style={tinta(c.hex)}
@@ -275,6 +273,7 @@ function temaAtual(): 'claro' | 'escuro' {
 }
 
 function Geral() {
+  const { t } = useT()
   const painel = useEstado((e) => e.painel)
   const [nome, setNome] = useState(painel?.workspace.nome ?? '')
   const [erro, setErro] = useState('')
@@ -283,44 +282,48 @@ function Geral() {
   const ws = painel.workspace
   const pode = painel.permissoes.includes('workspace.ajustes')
   const ajusta = useAjustaWorkspace(setErro)
+  const nomeDoFuso = (f: string) => {
+    const chave = NOME_FUSO[f]
+    return chave ? t(chave) : f
+  }
   return (
     <>
       <header className="ajustes-topo">
-        <h2>Identidade</h2>
-        <p className="discreto">Como o workspace aparece para o time: nome, marca, cor e fuso.</p>
+        <h2>{t('settings.identity.title')}</h2>
+        <p className="discreto">{t('settings.identity.hint')}</p>
       </header>
-      {!pode && <p className="aviso-linha atencao">Só quem cuida dos ajustes do time muda estas opções.</p>}
+      {!pode && <p className="aviso-linha atencao">{t('settings.identity.noPermission')}</p>}
       {erro && <p className="erro-texto">{erro}</p>}
       <section className="grupo-ajustes">
-        <h3>Identidade</h3>
+        <h3>{t('settings.identity.section')}</h3>
         <div className="lista-ajustes">
-          <Linha titulo="Nome do workspace" texto="Aparece no topo da lista.">
+          <Linha titulo={t('settings.identity.name.title')} texto={t('settings.identity.name.hint')}>
             <form
               className="linha"
               onSubmit={(e) => {
                 e.preventDefault()
-                ajusta({ nome }, `Nome mudou para ${nome}`, { nome: ws.nome })
+                ajusta({ nome }, t('settings.identity.name.changed', { nome }), { nome: ws.nome })
               }}
             >
               <input
                 value={nome}
                 onChange={(e) => setNome(e.target.value)}
                 disabled={!pode}
-                aria-label="Nome do workspace"
+                aria-label={t('settings.identity.name.title')}
               />
               {nome !== ws.nome && (
                 <Botao pequeno type="submit">
-                  Salvar
+                  {t('settings.identity.save')}
                 </Botao>
               )}
             </form>
           </Linha>
-          <Linha titulo="Logo" texto="Aparece no topo da lista e na troca de workspace. Uma imagem quadrada.">
+          <Linha titulo={t('settings.identity.logo.title')} texto={t('settings.identity.logo.hint')}>
             <span className="linha">
               <MarcaWorkspace id={ws.id} simbolo={ws.ajustes.simbolo} logo={ws.ajustes.logo} tamanho={40} />
               {pode && (
                 <label className="botao botao-secundario botao-p arquivo-escolhe">
-                  {ws.ajustes.logo ? 'Trocar' : 'Enviar logo'}
+                  {ws.ajustes.logo ? t('settings.identity.logo.replace') : t('settings.identity.logo.upload')}
                   <input
                     type="file"
                     accept="image/png,image/jpeg,image/webp"
@@ -330,7 +333,7 @@ function Geral() {
                       if (f)
                         ajusta(
                           { ajustes: { logo: await fotoPequena(f, 128, 'image/png') } },
-                          'Logo trocada',
+                          t('settings.identity.logo.changed'),
                           {
                             ajustes: { logo: ws.ajustes.logo ?? null },
                           },
@@ -344,62 +347,57 @@ function Geral() {
                   pequeno
                   tipo="fantasma"
                   onClick={() =>
-                    ajusta({ ajustes: { logo: null } }, 'Logo tirada', { ajustes: { logo: ws.ajustes.logo } })
+                    ajusta({ ajustes: { logo: null } }, t('settings.identity.logo.removed'), {
+                      ajustes: { logo: ws.ajustes.logo },
+                    })
                   }
                 >
-                  Tirar
+                  {t('settings.identity.logo.remove')}
                 </Botao>
               )}
             </span>
           </Linha>
           <Linha
-            titulo="Símbolo"
-            texto={
-              ws.ajustes.logo
-                ? 'Fica guardado para quando a logo sair.'
-                : 'Aparece enquanto o time não tem logo.'
-            }
+            titulo={t('settings.identity.symbol.title')}
+            texto={ws.ajustes.logo ? t('settings.identity.symbol.kept') : t('settings.identity.symbol.shown')}
           >
             <span className="linha">
               <MarcaWorkspace id={ws.id} simbolo={ws.ajustes.simbolo} tamanho={40} />
               {pode && (
                 <Botao pequeno onClick={() => setEscolhendoSimbolo(true)}>
-                  Trocar
+                  {t('settings.identity.symbol.replace')}
                 </Botao>
               )}
             </span>
           </Linha>
           {escolhendoSimbolo && (
             <EscolheIcone
-              titulo="Símbolo do workspace"
+              titulo={t('settings.identity.symbol.pick')}
               atual={lePerfil(ws.ajustes.simbolo) ?? simboloDoId(ws.id)}
               formas={FORMAS_DE_WORKSPACE}
               fecha={() => setEscolhendoSimbolo(false)}
               salva={(i) => {
                 setEscolhendoSimbolo(false)
-                ajusta({ ajustes: { simbolo: codigoDoPerfil(i) } }, 'Símbolo trocado', {
+                ajusta({ ajustes: { simbolo: codigoDoPerfil(i) } }, t('settings.identity.symbol.changed'), {
                   ajustes: { simbolo: ws.ajustes.simbolo ?? null },
                 })
               }}
             />
           )}
-          <Linha titulo="Cor do workspace" texto="Vale para todo o time: botões, links e seleção.">
+          <Linha titulo={t('settings.identity.color.title')} texto={t('settings.identity.color.hint')}>
             <EscolhaCor
               valor={ws.ajustes.cor ?? null}
               desativado={!pode}
               muda={(cor) =>
-                ajusta({ ajustes: { cor } }, 'Cor do workspace trocada', {
+                ajusta({ ajustes: { cor } }, t('settings.identity.color.changed'), {
                   ajustes: { cor: ws.ajustes.cor ?? null },
                 })
               }
             />
           </Linha>
-          <Linha
-            titulo="Fuso horário"
-            texto="Usado pelas rotinas, pelas horas na tela e pelo silêncio das notificações."
-          >
+          <Linha titulo={t('settings.identity.tz.title')} texto={t('settings.identity.tz.hint')}>
             <Escolha
-              rotulo="Fuso horário"
+              rotulo={t('settings.identity.tz.title')}
               desativado={!pode}
               valor={ws.ajustes.fuso}
               opcoes={[
@@ -413,9 +411,9 @@ function Geral() {
                 'America/Noronha',
                 'Europe/Lisbon',
                 'UTC',
-              ].map((f) => ({ valor: f, rotulo: NOME_FUSO[f] ?? f }))}
+              ].map((f) => ({ valor: f, rotulo: nomeDoFuso(f) }))}
               muda={(f) =>
-                ajusta({ ajustes: { fuso: f } }, `Fuso mudou para ${NOME_FUSO[f] ?? f}`, {
+                ajusta({ ajustes: { fuso: f } }, t('settings.identity.tz.changed', { fuso: nomeDoFuso(f) }), {
                   ajustes: { fuso: ws.ajustes.fuso },
                 })
               }
@@ -427,22 +425,8 @@ function Geral() {
   )
 }
 
-const NOMES: Record<string, [string, string]> = {
-  ANTHROPIC_API_KEY: ['Anthropic', 'Chave da API (sk-ant-…) para os modelos Claude.'],
-  OPENAI_API_KEY: ['OpenAI', 'Chave da API para modelos GPT ou serviços compatíveis.'],
-  OPENAI_BASE_URL: ['Endereço compatível com OpenAI', 'Opcional: OpenRouter, Groq, LM Studio…'],
-  OLLAMA_URL: ['Endereço do Ollama', 'Padrão: http://localhost:11434'],
-  VOZ_URL: [
-    'Voz: endereço da transcrição',
-    'Opcional: um Whisper do time, no formato da OpenAI. Sem ele, usa a conta OpenAI ou Groq.',
-  ],
-  VOZ_API_KEY: ['Voz: chave da transcrição', 'Opcional: a chave do endereço acima.'],
-  VOZ_MODELO: ['Voz: modelo', 'Opcional. Padrão: whisper-1.'],
-  BRAVE_API_KEY: ['Busca na web: Brave', 'Opcional. Sem chave, os agentes buscam pelo DuckDuckGo.'],
-  SEARXNG_URL: ['Busca na web: SearXNG', 'Opcional: o endereço do SearXNG do time, com formato JSON ligado.'],
-}
-
 export function Uso({ semTopo = false }: { semTopo?: boolean } = {}) {
+  const { t, plural } = useT()
   const ws = useEstado((e) => e.ws) as string
   const painel = useEstado((e) => e.painel)
   const agentes = useEstado((e) => e.painel?.agentes) ?? []
@@ -493,7 +477,7 @@ export function Uso({ semTopo = false }: { semTopo?: boolean } = {}) {
   }, [diario, dias])
   const maior = Math.max(1, ...pontos.map((p) => p.valor))
   const dinheiro = (v: number) =>
-    v.toLocaleString('pt-BR', {
+    v.toLocaleString(localeDaTela(), {
       style: 'currency',
       currency: 'USD',
       minimumFractionDigits: 2,
@@ -503,15 +487,15 @@ export function Uso({ semTopo = false }: { semTopo?: boolean } = {}) {
   return (
     <>
       <header className="ajustes-topo">
-        {semTopo ? <span className="espaco" /> : <h2>Uso e custo</h2>}
+        {semTopo ? <span className="espaco" /> : <h2>{t('settings.usage.title')}</h2>}
         <span className="linha">
           <Segmentado
-            rotulo="Período"
+            rotulo={t('settings.usage.period')}
             valor={String(dias)}
             opcoes={[
-              { valor: '1', texto: 'Hoje' },
-              { valor: '7', texto: '7 dias' },
-              { valor: '30', texto: '30 dias' },
+              { valor: '1', texto: t('settings.usage.today') },
+              { valor: '7', texto: t('settings.usage.days7') },
+              { valor: '30', texto: t('settings.usage.days30') },
             ]}
             muda={(v) => setDias(Number(v))}
           />
@@ -544,31 +528,39 @@ export function Uso({ semTopo = false }: { semTopo?: boolean } = {}) {
       <TetoDoMes />
       <div className="grade-numeros tres">
         <div className="cartao">
-          <p className="numero-grande">{nenhumPreco ? 'sem preço conhecido' : dinheiro(custoTotal)}</p>
+          <p className="numero-grande">{nenhumPreco ? t('settings.usage.noPrice') : dinheiro(custoTotal)}</p>
           <p className="discreto">
             {nenhumPreco
-              ? 'custo estimado: preencha o preço dos modelos abaixo'
-              : `custo estimado${semPreco ? ' (fora os modelos sem preço conhecido)' : ''}`}
+              ? t('settings.usage.fillPrices')
+              : semPreco
+                ? t('settings.usage.estimatedPartial')
+                : t('settings.usage.estimated')}
           </p>
         </div>
         <div className="cartao">
           <p className="numero-grande">{execucoes}</p>
-          <p className="discreto">execuções{locais ? ` · ${locais} de graça, no seu computador` : ''}</p>
+          <p className="discreto">
+            {plural('settings.usage.runs', execucoes)}
+            {locais ? t('settings.usage.runsFree', { n: locais }) : ''}
+          </p>
         </div>
         <div className="cartao">
-          <p className="numero-grande">{total.toLocaleString('pt-BR')}</p>
-          <p className="discreto">tokens</p>
+          <p className="numero-grande">{total.toLocaleString(localeDaTela())}</p>
+          <p className="discreto">{t('settings.usage.tokens')}</p>
         </div>
       </div>
       {dias > 1 && (
-        <section className="cartao grafico-uso" aria-label="Tokens por dia">
-          <h3 className="pequeno discreto">Tokens por dia</h3>
+        <section className="cartao grafico-uso" aria-label={t('settings.usage.perDay')}>
+          <h3 className="pequeno discreto">{t('settings.usage.perDay')}</h3>
           <div className="barras" style={{ gridTemplateColumns: `repeat(${pontos.length}, minmax(0, 1fr))` }}>
             {pontos.map((p) => (
               <div
                 key={p.dia}
                 className="barra-dia"
-                title={`${p.dia}: ${p.valor.toLocaleString('pt-BR')} tokens`}
+                title={t('settings.usage.dayTitle', {
+                  dia: p.dia,
+                  n: p.valor.toLocaleString(localeDaTela()),
+                })}
               >
                 {pontos.length <= 14 && p.valor > 0 && <em className="barra-valor">{curto(p.valor)}</em>}
                 <span style={{ height: `${Math.max(p.valor ? 4 : 0, (p.valor / maior) * 100)}%` }} />
@@ -582,7 +574,7 @@ export function Uso({ semTopo = false }: { semTopo?: boolean } = {}) {
             {pontos.map((p, i) => (
               <span key={p.dia}>
                 {i === pontos.length - 1
-                  ? 'hoje'
+                  ? t('settings.usage.today.label')
                   : pontos.length <= 14 || i % 5 === 0
                     ? rotuloDia(p.dia)
                     : ''}
@@ -592,7 +584,7 @@ export function Uso({ semTopo = false }: { semTopo?: boolean } = {}) {
         </section>
       )}
       <div className="lista-ajustes">
-        {uso.length === 0 && <p className="discreto">Nenhum uso no período.</p>}
+        {uso.length === 0 && <p className="discreto">{t('settings.usage.none')}</p>}
         {[...uso]
           .sort((a, b) => b.entrada + b.saida - (a.entrada + a.saida))
           .map((u) => {
@@ -612,7 +604,7 @@ export function Uso({ semTopo = false }: { semTopo?: boolean } = {}) {
                     />
                   )}
                   <span className="item-textos">
-                    <span className="item-nome">{a?.nome ?? 'Arquivado'}</span>
+                    <span className="item-nome">{a?.nome ?? t('settings.usage.archived')}</span>
                     <span className="item-sub">{a ? nomeDoModelo(a.provedor, a.modelo) : ''}</span>
                   </span>
                 </div>
@@ -620,9 +612,15 @@ export function Uso({ semTopo = false }: { semTopo?: boolean } = {}) {
                   <span style={{ width: `${parte}%` }} />
                 </div>
                 <span className="discreto uso-numeros">
-                  {u.execucoes} execuções · {(u.entrada + u.saida).toLocaleString('pt-BR')} tokens ·{' '}
+                  {plural('settings.usage.line', u.execucoes, {
+                    tokens: (u.entrada + u.saida).toLocaleString(localeDaTela()),
+                  })}
                   <strong>
-                    {c === null ? 'sem preço conhecido' : c === 0 ? 'grátis, local' : dinheiro(c)}
+                    {c === null
+                      ? t('settings.usage.noPrice')
+                      : c === 0
+                        ? t('settings.usage.freeLocal')
+                        : dinheiro(c)}
                   </strong>
                 </span>
               </div>
@@ -630,329 +628,7 @@ export function Uso({ semTopo = false }: { semTopo?: boolean } = {}) {
           })}
       </div>
       <PrecosProprios />
-      <p className="discreto pequeno">
-        Estimativa pelo preço de tabela por milhão de tokens e pelo cérebro atual de cada agente. Ollama e a
-        demonstração rodam no seu computador e custam zero. A conta real é a do seu provedor.
-      </p>
-    </>
-  )
-}
-
-export function baixaCsv(nome: string, linhas: (string | number)[][]) {
-  const txt = linhas
-    .map((l) =>
-      l.map((v) => (/[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v))).join(','),
-    )
-    .join('\n')
-  const url = URL.createObjectURL(new Blob([`\ufeff${txt}`], { type: 'text/csv;charset=utf-8' }))
-  const a = document.createElement('a')
-  a.href = url
-  a.download = nome
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
-}
-
-function TetoDoMes() {
-  const painel = useEstado((e) => e.painel)
-  const [valor, setValor] = useState(
-    painel?.workspace.ajustes.tetoMensal ? String(painel.workspace.ajustes.tetoMensal) : '',
-  )
-  const [gasto, setGasto] = useState<number | null>(null)
-  const ws = painel?.workspace
-  useCarrega(() => {
-    if (!ws) return
-    const inicio = new Date()
-    inicio.setDate(1)
-    const dias = Math.max(1, Math.ceil((Date.now() - inicio.setHours(0, 0, 0, 0)) / 86_400_000))
-    api
-      .uso(ws.id, dias)
-      .then((u) =>
-        setGasto(
-          u.reduce((s, x) => {
-            const a = painel?.agentes.find((y) => y.id === x.agenteId)
-            return s + (a ? (custo(a.provedor, a.modelo, x.entrada, x.saida, ws.ajustes.precos) ?? 0) : 0)
-          }, 0),
-        ),
-      )
-      .catch(() => {})
-  }, [ws, painel?.agentes])
-  if (!painel || !ws) return null
-  const teto = ws.ajustes.tetoMensal
-  const pode = painel.cargo !== 'membro'
-  const n = Number(valor.replace(',', '.'))
-  const valido = valor === '' || (Number.isFinite(n) && n > 0)
-  const mudou = valor === '' ? teto !== null : n !== teto
-  const parte = teto && gasto !== null ? Math.min(100, (gasto / teto) * 100) : 0
-  return (
-    <section className="cartao teto-mes">
-      <div className="linha">
-        <span className="item-textos">
-          <span className="item-nome">Teto do mês</span>
-          <span className="item-sub">
-            {gasto === null ? '…' : `${dinheiro(gasto)} gastos neste mês`}
-            {teto ? ` de ${dinheiro(teto)}` : ' · sem teto'}
-          </span>
-        </span>
-        <span className="espaco" />
-        <form
-          className="linha"
-          onSubmit={async (e) => {
-            e.preventDefault()
-            if (!valido) return
-            await api.ajusta(ws.id, { ajustes: { tetoMensal: valor === '' ? null : n } })
-            await recarrega()
-          }}
-        >
-          <span className="prefixo-campo">US$</span>
-          <input
-            inputMode="decimal"
-            value={valor}
-            disabled={!pode}
-            onChange={(e) => setValor(e.target.value)}
-            placeholder="sem teto"
-            aria-label="Teto do mês em dólares"
-            aria-invalid={!valido}
-            className="campo-curto"
-          />
-          {mudou && pode && (
-            <Botao pequeno type="submit" disabled={!valido}>
-              Salvar
-            </Botao>
-          )}
-        </form>
-      </div>
-      {teto ? (
-        <div className={`barra-uso ${parte >= 90 ? 'quase' : ''}`} aria-hidden="true">
-          <span style={{ width: `${parte}%` }} />
-        </div>
-      ) : null}
-      <p className="discreto pequeno">
-        Ao chegar no teto, os agentes param e avisam. Cada agente pode ter o próprio limite no perfil.
-      </p>
-    </section>
-  )
-}
-
-function PrecosProprios() {
-  const painel = useEstado((e) => e.painel)
-  const [edita, setEdita] = useState<Record<string, { entrada: string; saida: string }>>({})
-  if (!painel) return null
-  const ws = painel.workspace
-  const precos = ws.ajustes.precos
-  const modelos = [
-    ...new Set(painel.agentes.filter((a) => !temPreco(a.provedor, a.modelo)).map((a) => a.modelo)),
-  ]
-  if (!modelos.length) return null
-  const pode = painel.cargo !== 'membro'
-  return (
-    <section className="grupo-ajustes">
-      <h3>Preço dos modelos sem tabela</h3>
-      <div className="lista-ajustes">
-        {modelos.map((m) => {
-          const atual = precos[m]
-          const e = edita[m] ?? {
-            entrada: atual ? String(atual.entrada) : '',
-            saida: atual ? String(atual.saida) : '',
-          }
-          const num = (v: string) => Number(v.replace(',', '.'))
-          const ok = e.entrada !== '' && e.saida !== '' && num(e.entrada) >= 0 && num(e.saida) >= 0
-          return (
-            <form
-              key={m}
-              className="linha-ajuste"
-              onSubmit={async (ev) => {
-                ev.preventDefault()
-                if (!ok) return
-                await api.ajusta(ws.id, {
-                  ajustes: { precos: { ...precos, [m]: { entrada: num(e.entrada), saida: num(e.saida) } } },
-                })
-                await recarrega()
-                setEdita(({ [m]: _, ...resto }) => resto)
-              }}
-            >
-              <div className="item-textos">
-                <span className="item-nome">{m}</span>
-                <span className="item-sub">US$ por milhão de tokens (entrada / saída)</span>
-              </div>
-              <input
-                inputMode="decimal"
-                className="campo-curto"
-                value={e.entrada}
-                disabled={!pode}
-                placeholder="entrada"
-                aria-label={`Preço de entrada de ${m}`}
-                onChange={(x) => setEdita((d) => ({ ...d, [m]: { ...e, entrada: x.target.value } }))}
-              />
-              <input
-                inputMode="decimal"
-                className="campo-curto"
-                value={e.saida}
-                disabled={!pode}
-                placeholder="saída"
-                aria-label={`Preço de saída de ${m}`}
-                onChange={(x) => setEdita((d) => ({ ...d, [m]: { ...e, saida: x.target.value } }))}
-              />
-              {edita[m] && pode && (
-                <Botao pequeno type="submit" disabled={!ok}>
-                  Salvar
-                </Botao>
-              )}
-            </form>
-          )
-        })}
-      </div>
-    </section>
-  )
-}
-
-const curto = (n: number) =>
-  n >= 1_000_000
-    ? `${(n / 1_000_000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mi`
-    : n >= 1000
-      ? `${Math.round(n / 1000)} mil`
-      : String(n)
-
-const rotuloDia = (d?: string) => {
-  if (!d) return ''
-  const [a, m, dia] = d.split('-').map(Number)
-  return new Date(a ?? 0, (m ?? 1) - 1, dia ?? 1)
-    .toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' })
-    .replace(' de ', ' ')
-    .replace('.', '')
-}
-
-const GRUPOS_AUDITORIA: { chave: string; rotulo: string; icone: string; prefixos: string[] }[] = [
-  { chave: 'tudo', rotulo: 'Tudo', icone: 'historico', prefixos: [] },
-  { chave: 'aprovacoes', rotulo: 'Aprovações', icone: 'cadeado', prefixos: ['aprovacao.'] },
-  { chave: 'agentes', rotulo: 'Agentes', icone: 'bot', prefixos: ['agente.', 'memoria.', 'habilidade.'] },
-  { chave: 'trabalho', rotulo: 'Trabalho', icone: 'tarefas', prefixos: ['tarefa.', 'rotina.', 'entrega.'] },
-  {
-    chave: 'seguranca',
-    rotulo: 'Acesso e segredos',
-    icone: 'escudo',
-    prefixos: ['segredo.', 'cofre.', 'pessoa.', 'conexao.', 'maquina.'],
-  },
-]
-
-const iconeDoEvento = (tipo: string) =>
-  GRUPOS_AUDITORIA.find((g) => g.prefixos.some((p) => tipo.startsWith(p)))?.icone ?? 'historico'
-
-function Auditoria() {
-  const ws = useEstado((e) => e.ws) as string
-  const painel = useEstado((e) => e.painel)
-  const [eventos, setEventos] = useState<Evento[]>([])
-  const [grupo, setGrupo] = useState('tudo')
-  const [periodo, setPeriodo] = useState('30')
-  const [ator, setAtor] = useState('')
-  useCarrega(() => {
-    const desde = periodo === 'tudo' ? undefined : Date.now() - Number(periodo) * 86_400_000
-    api
-      .auditoria(ws, { ...(desde ? { desde } : {}), ...(ator ? { ator } : {}) })
-      .then(setEventos)
-      .catch(() => {})
-  }, [ws, periodo, ator])
-  const g = GRUPOS_AUDITORIA.find((x) => x.chave === grupo)
-  const lista = eventos.filter((e) => !g?.prefixos.length || g.prefixos.some((p) => e.tipo.startsWith(p)))
-  const autor = (e: Evento) => {
-    if (e.atorTipo === 'agente') {
-      const a = painel?.agentes.find((x) => x.id === e.atorId)
-      return a ? (
-        <Broto cor={a.cor} agenteId={a.id} estado={a.estado} expressao={a.expressao} tamanho={28} />
-      ) : (
-        <span className="avatar-pessoa pequeno">?</span>
-      )
-    }
-    const m = painel?.membros.find((x) => x.id === e.atorId)
-    return m ? <AvatarPessoa nome={m.nome} tamanho={28} /> : <span className="avatar-pessoa pequeno">·</span>
-  }
-  const nome = (e: Evento) =>
-    e.atorTipo === 'agente'
-      ? painel?.agentes.find((a) => a.id === e.atorId)?.nome
-      : painel?.membros.find((m) => m.id === e.atorId)?.nome
-  return (
-    <>
-      <header className="ajustes-topo">
-        <h2>Auditoria</h2>
-        <Botao
-          pequeno
-          tipo="fantasma"
-          icone="download"
-          disabled={!lista.length}
-          onClick={() =>
-            baixaCsv('auditoria.csv', [
-              ['quando', 'quem', 'tipo', 'o_que'],
-              ...lista.map((e) => [
-                new Date(e.criadoEm).toISOString(),
-                nome(e) ?? 'Sistema',
-                e.tipo,
-                e.resumo,
-              ]),
-            ])
-          }
-        >
-          CSV
-        </Botao>
-      </header>
-      <div className="linha filtros-linha margem-baixo">
-        <Escolha
-          rotulo="Período"
-          tamanho="p"
-          valor={periodo}
-          opcoes={[
-            { valor: '1', rotulo: 'Últimas 24 horas' },
-            { valor: '7', rotulo: 'Últimos 7 dias' },
-            { valor: '30', rotulo: 'Últimos 30 dias' },
-            { valor: '90', rotulo: 'Últimos 90 dias' },
-            { valor: 'tudo', rotulo: 'Desde o começo' },
-          ]}
-          muda={setPeriodo}
-        />
-        <Escolha
-          rotulo="Quem"
-          tamanho="p"
-          valor={ator}
-          opcoes={[
-            { valor: '', rotulo: 'Todo mundo' },
-            ...(painel?.membros ?? []).map((m) => ({
-              valor: m.id,
-              rotulo: m.nome,
-              grupo: 'Pessoas',
-              marca: <AvatarPessoa nome={m.nome} tamanho={20} />,
-            })),
-            ...(painel?.agentes ?? []).map((a) => ({ ...opcaoAgente(a), grupo: 'Agentes' })),
-          ]}
-          muda={setAtor}
-        />
-      </div>
-      <div className="filtros">
-        {GRUPOS_AUDITORIA.map((x) => (
-          <button
-            key={x.chave}
-            type="button"
-            className={`pilula ${grupo === x.chave ? 'sel' : ''}`}
-            onClick={() => setGrupo(x.chave)}
-          >
-            {x.rotulo}
-          </button>
-        ))}
-      </div>
-      <div className="lista-ajustes">
-        {lista.length === 0 && <p className="discreto">Nada registrado aqui.</p>}
-        {lista.map((e) => (
-          <div key={e.id} className="linha-ajuste linha-auditoria">
-            {autor(e)}
-            <div className="item-textos">
-              <span className="item-nome">{e.resumo}</span>
-              <span className="item-sub">
-                {nome(e) ?? 'Sistema'} · {quando(e.criadoEm)}
-              </span>
-            </div>
-            <span className="auditoria-tipo" title={e.tipo}>
-              <Icone nome={iconeDoEvento(e.tipo)} tamanho={15} />
-            </span>
-          </div>
-        ))}
-      </div>
+      <p className="discreto pequeno">{t('settings.usage.footnote')}</p>
     </>
   )
 }

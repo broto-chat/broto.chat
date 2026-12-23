@@ -81,4 +81,14 @@ describe('central: retomada de avisos (#694)', () => {
     // servidor reiniciado: central nova, id velho
     expect('motivo' in new Central().desde('w', w[0])).toBe(true)
   })
+
+  test('um ouvinte que lança erro não impede os outros de receberem', () => {
+    const c = new Central()
+    c.ouve('w', () => {
+      throw new Error('quebrou')
+    })
+    const recebidos = ids(c, 'w')
+    expect(() => c.avisa('w', av(1))).not.toThrow()
+    expect(recebidos).toHaveLength(1)
+  })
 })

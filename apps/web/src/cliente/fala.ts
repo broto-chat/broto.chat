@@ -1,4 +1,5 @@
 import type { SituacaoVoz } from '@broto/tipos'
+import { traduz } from '@broto/tipos'
 import { ErroApi, pede } from './api'
 
 export interface PedidoDeFala {
@@ -9,10 +10,10 @@ export interface PedidoDeFala {
 }
 
 export const fala = {
-  baixa: (ws: string) => pede<SituacaoVoz>('POST', `/w/${ws}/voz/local/supertonic-3`),
-  apaga: (ws: string) => pede<SituacaoVoz>('DELETE', `/w/${ws}/voz/local/supertonic-3`),
+  baixa: (ws: string) => pede<SituacaoVoz>('POST', `/w/${ws}/voice/local/supertonic-3`),
+  apaga: (ws: string) => pede<SituacaoVoz>('DELETE', `/w/${ws}/voice/local/supertonic-3`),
   audio: async (ws: string, p: PedidoDeFala, sinal?: AbortSignal): Promise<Blob> => {
-    const r = await fetch(`/api/w/${ws}/voz/fala`, {
+    const r = await fetch(`/api/w/${ws}/voice/speech`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(p),
@@ -21,7 +22,7 @@ export const fala = {
     })
     if (!r.ok) {
       const dados = (await r.json().catch(() => ({}))) as { erro?: string }
-      throw new ErroApi(r.status, dados.erro ?? 'A voz não saiu. Tente de novo.')
+      throw new ErroApi(r.status, dados.erro ?? traduz('client.voiceFailed'))
     }
     return r.blob()
   },

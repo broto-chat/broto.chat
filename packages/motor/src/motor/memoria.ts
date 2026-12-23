@@ -1,4 +1,5 @@
 import { type Agente, descreveErro, type Id, type Memoria, mesmaLembranca } from '@broto/tipos'
+import { tradutorNucleo } from '../catalogos/nucleo'
 import { CURAR_A_CADA_MS, CURAR_A_PARTIR, leCuradoria, SISTEMA_CURADORIA } from '../curadoria'
 import { type Contexto, pastaDoAgente } from '../ferramentas/comum'
 import { EmbeddingsOllama, enderecoLocal, MemoriaVetorial, MODELO_EMBEDDING_PADRAO } from '../memoriaVetorial'
@@ -25,7 +26,7 @@ export abstract class MotorMemoria extends MotorContexto {
   async curaMemoria(agenteId: Id, forcar = false) {
     const agente = this.db.agente(agenteId)
     if (!agente || (agente.acessos.memoria ?? 'nenhum') === 'nenhum') return null
-    const todas = this.db.memorias(agente.id, 'ativa')
+    const todas = this.db.memorias(agente.id, 'active')
     const ultima = this.db.memoriaCuradaEm(agente.id)
     if (!forcar && (todas.length < CURAR_A_PARTIR || (ultima && agora() - ultima < CURAR_A_CADA_MS)))
       return null
@@ -90,11 +91,15 @@ export abstract class MotorMemoria extends MotorContexto {
         tipo: 'memoria.organizada',
         atorTipo: 'agente',
         atorId: agente.id,
-        resumo: `${agente.nome} organizou a memória: ${juntadas} juntadas, ${removidas} removidas`,
+        resumo: tradutorNucleo(this.idiomaDe(agente)).t('memoria.organizou', {
+          nome: agente.nome,
+          juntadas,
+          removidas,
+        }),
         dados: { agenteId: agente.id, antes: todas.length },
       })
     this.avisa(agente.workspaceId, { tipo: 'agente', agente })
-    return { antes: todas.length, depois: this.db.memorias(agente.id, 'ativa').length, juntadas, removidas }
+    return { antes: todas.length, depois: this.db.memorias(agente.id, 'active').length, juntadas, removidas }
   }
 
   protected async curaMemorias() {

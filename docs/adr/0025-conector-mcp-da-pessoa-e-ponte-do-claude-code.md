@@ -1,47 +1,47 @@
-# 0025. Conector MCP da pessoa e ponte do Claude Code
+# 0025. Person's MCP connector and Claude Code bridge
 
-- Status: aceito
-- Data: 2026-12-10
+- Status: accepted
+- Date: 2026-12-10
 
-## Contexto
+## Context
 
-Dois problemas apareceram testando o broto com o Claude.
+Two problems showed up testing broto with Claude.
 
-- Um agente com cérebro Claude Code (o CLI local) só via as ferramentas do próprio CLI e os MCPs
-  pessoais de quem roda o app. As ferramentas do broto (gestão do time, tarefas, conversas, cofre,
-  computador) não chegavam até ele. Por isso o agente principal dizia que criar agentes "não está
-  ligado".
-- A pessoa queria ligar o próprio Claude ao broto para operar e testar o app pela conversa, sem
-  abrir a tela.
+- An agent with a Claude Code brain (the local CLI) only saw the CLI's own tools and the personal
+  MCPs of whoever runs the app. Broto's tools (team management, tasks, conversations, vault,
+  computer) did not reach it. That is why the main agent said creating agents "is not turned on".
+- The person wanted to connect their own Claude to broto to operate and test the app through
+  conversation, without opening the screen.
 
-## Decisão
+## Decision
 
-**Ponte por execução** (`/api/mcp/ponte`).
-- Quando o cérebro do agente é `claude-code`, o motor gera um token aleatório de 24 bytes só para
-  aquela execução. O token passa ao CLI por `--mcp-config` (um servidor http `broto` com
-  `Authorization: Bearer`) e `--allowedTools mcp__broto`.
-- A ponte expõe as ferramentas que o agente já tem, menos os grupos arquivos e comandos, que o
-  Claude Code faz sozinho na pasta do agente.
-- Cada chamada passa pela mesma autonomia, aprovação e auditoria de qualquer agente. O
-  `MCP_TOOL_TIMEOUT` alto deixa a chamada esperar uma aprovação.
-- O token só existe na memória do processo e é apagado quando a execução termina.
+**Bridge per run** (`/api/mcp/ponte`).
+- When the agent's brain is `claude-code`, the engine generates a random 24-byte token for that
+  run only. The token goes to the CLI through `--mcp-config` (an http server `broto` with
+  `Authorization: Bearer`) and `--allowedTools mcp__broto`.
+- The bridge exposes the tools the agent already has, except the files and commands groups, which
+  Claude Code does on its own in the agent's folder.
+- Each call goes through the same autonomy, approval and audit as any agent. The high
+  `MCP_TOOL_TIMEOUT` lets the call wait for an approval.
+- The token only exists in the process memory and is erased when the run ends.
 
-**Conector da pessoa** (`/api/mcp/pessoa` e `/api/mcp/pessoa/<token>`).
-- Em Ajustes › Conectar ao Claude, a pessoa gera um token pessoal `brt_`, guardado só como hash.
-  A tela mostra o endereço e o comando `claude mcp add --transport http broto <endereço>`.
-- O servidor responde JSON-RPC do MCP (initialize, ping, tools/list, tools/call) e chama a
-  própria API com a sessão dessa pessoa. Ferramentas: `ver_workspaces`, `ver_time`, `conversar`
-  (manda a mensagem e espera a resposta), `ler_conversa`, `decidir_aprovacao`, `decidir_proposta`
-  e `historico_de_mudancas`.
-- O conector nunca faz mais do que a pessoa faria na tela: as permissões e o escopo são os dela.
-- `/.well-known/*` responde 404 em JSON, para clientes que procuram OAuth seguirem com o token.
+**Person's connector** (`/api/mcp/pessoa` and `/api/mcp/pessoa/<token>`).
+- In Settings › Connect to Claude, the person generates a personal `brt_` token, stored only as a
+  hash. The screen shows the address and the command `claude mcp add --transport http broto <address>`.
+- The server answers MCP JSON-RPC (initialize, ping, tools/list, tools/call) and calls its own
+  API with that person's session. Tools: `ver_workspaces`, `ver_time`, `conversar`
+  (sends the message and waits for the reply), `ler_conversa`, `decidir_aprovacao`, `decidir_proposta`
+  and `historico_de_mudancas`.
+- The connector never does more than the person would on the screen: the permissions and scope are theirs.
+- `/.well-known/*` answers 404 in JSON, so clients that look for OAuth carry on with the token.
 
-## Consequências
+## Consequences
 
-- Um agente com Claude Code faz gestão do time, tarefas e computador como os outros, com o mesmo
-  controle.
-- Um Claude de fora (inclusive um agente de testes) opera o broto pela conversa, com as
-  permissões de quem gerou o token. O token não vence sozinho; apagá-lo na conta corta o acesso.
-- O token `brt_` no fim do endereço vai em texto claro se o endereço for HTTP. Fora da máquina
-  local, use só HTTPS (Tailscale serve ou funnel, ou um domínio). A tela avisa quando o endereço é
-  `localhost`, que o Claude na nuvem não alcança.
+- An agent with Claude Code does team management, tasks and computer like the others, with the
+  same control.
+- An outside Claude (including a testing agent) operates broto through conversation, with the
+  permissions of whoever generated the token. The token does not expire on its own; deleting it
+  in the account cuts the access.
+- The `brt_` token at the end of the address travels in clear text if the address is HTTP. Outside
+  the local machine, use HTTPS only (Tailscale serve or funnel, or a domain). The screen warns when
+  the address is `localhost`, which Claude in the cloud cannot reach.

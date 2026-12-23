@@ -60,12 +60,12 @@ export function criaGithub({ db, apps, motor, relogios, travaDeDisco, avisa, lig
     if (!travaDeDisco.travado) void vigiaGithub.passo()
   }, 15_000)
   const avisoRotinaGithub = (r: Rotina, repo: string): string => {
-    if (!agenteLeGithub(r)) return 'o agente não tem acesso ao GitHub'
+    if (!agenteLeGithub(r)) return 'the agent has no access to GitHub'
     const est = repo ? vigiaGithub.estado(r.workspaceId, repo) : null
     if (est?.erro) return est.erro
     if (limiteGithub.cortou(r.id, Date.now()))
-      return `passou de ${MAX_DISPAROS_HORA} disparos por hora e deixou fatos de fora`
-    if (est?.publico) return 'repositório público: qualquer pessoa pode escrever o que o agente lê'
+      return `went over ${MAX_DISPAROS_HORA} triggers per hour and left facts out`
+    if (est?.publico) return 'public repository: anyone can write what the agent reads'
     return ''
   }
   const ligaFerramentasGithub = (ws: Id, quem: Id) => {
@@ -75,7 +75,7 @@ export function criaGithub({ db, apps, motor, relogios, travaDeDisco, avisa, lig
     const conexao = db.criaConexao({
       workspaceId: ws,
       app: 'github',
-      nome: 'GitHub (app do broto)',
+      nome: 'GitHub (broto app)',
       slug: db.slugLivre(ws, 'github'),
       transporte: 'http',
       url: modelo.url ?? '',
@@ -91,7 +91,7 @@ export function criaGithub({ db, apps, motor, relogios, travaDeDisco, avisa, lig
       tipo: 'conexao.criada',
       atorTipo: 'pessoa',
       atorId: quem,
-      resumo: 'Ligou as ferramentas do GitHub pelo app do broto',
+      resumo: 'Turned on the GitHub tools through the broto app',
       dados: { conexaoId: conexao.id, app: 'github', autenticacao: 'github-app' },
     })
     avisa(ws, { tipo: 'conexao', conexao })

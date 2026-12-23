@@ -1,33 +1,39 @@
-# 0151. Transcrição das reuniões: trechos nas pausas naturais, contexto, frases inventadas fora, eco palavra por palavra e refazer depois
+# 0151. Meeting transcription: chunks at natural pauses, context, invented phrases removed, word-by-word echo and redo later
 
-Data: 17/12/2026 · Estado: aceito
+Date: 2026-12-17 · Status: accepted
 
-## Contexto
+## Context
 
-Antes, a transcrição das reuniões tinha cinco problemas:
+Before, meeting transcription had five problems:
 
-- Cada lado era cortado a cada pausa de 600 ms, com no máximo 15 s. Saíam trechos curtos, sem contexto, com palavras cortadas e mais erros do motor de voz.
-- Cada trecho era transcrito sozinho, sem saber o que veio antes.
-- No silêncio e na música, o Whisper inventa frases ("Legendas pela comunidade Amara.org", "Obrigado por assistir"), e elas entravam na transcrição.
-- O eco era decidido pelo trecho inteiro: com 60% das palavras iguais ao som da chamada, o trecho todo saía, inclusive o "beleza" que a pessoa disse no meio.
-- Não dava para refazer a transcrição depois.
+- Each side was cut at every 600 ms pause, with a maximum of 15 s. The result was short chunks with no context, cut words and more errors from the speech engine.
+- Each chunk was transcribed alone, without knowing what came before.
+- On silence and music, Whisper invents phrases ("Subtitles by the Amara.org community", "Thanks for watching"), and they ended up in the transcript.
+- Echo was decided for the whole chunk: with 60% of the words equal to the call sound, the whole chunk was dropped, including the "sure" the person said in the middle.
+- The transcription could not be redone later.
 
-## Decisão
+## Decision
 
-1. **Corte adaptativo** (`Fatiador`):
-   - mínimo de 3 s, mirando 20 s, máximo de 25 s, com 600 ms de som antes da fala;
-   - abaixo do mínimo, só uma pausa longa (1,5 s) fecha o trecho;
-   - depois, a pausa exigida cai de 1,2 s para 0,3 s conforme o trecho chega ao alvo, e os cortes caem nas pausas naturais.
-2. **Contexto para o motor de voz:** o fim do que o mesmo lado disse antes (até 220 caracteres) vai no `prompt`, junto com os nomes do time. Isso ajuda a continuar a frase e a manter a língua.
-3. **Limpeza:** uma frase-fantasma sozinha (em português, inglês e espanhol) sai, a mesma frase no fim de uma fala de verdade sai, e laços de repetição ficam uma vez só.
-4. **Eco palavra por palavra:** o texto do microfone é alinhado ao som da chamada da mesma hora (1,5 s de folga), pela maior sequência em comum. Saem só as sequências de 2 ou mais palavras seguidas; uma palavra comum solta fica. Se quase nada sobra, o trecho era só eco. Isso vale para os dois lados: se o som da chamada chega depois, o trecho do microfone é limpo de novo.
-5. **Refazer a transcrição** no menu da reunião:
-   - usa o áudio guardado (ADR 0154), cada lado em ordem, com contexto, limpeza e eco;
-   - só troca a antiga se a nova não perder demais (menos da metade do texto e 200 caracteres a menos é recusado);
-   - roda em segundo plano, e o resultado chega pelo aviso `reuniao-transcricao`.
+1. **Adaptive cutting** (`Fatiador`):
+   - minimum of 3 s, aiming for 20 s, maximum of 25 s, with 600 ms of sound before speech;
+   - below the minimum, only a long pause (1.5 s) closes the chunk;
+   - after that, the required pause drops from 1.2 s to 0.3 s as the chunk nears the target, and cuts land on natural pauses.
+2. **Context for the speech engine:** the end of what the same side said before (up to 220 characters) goes in the `prompt`, together with the team names. This helps continue the sentence and keep the language.
+3. **Cleanup:** a lone ghost phrase (in Portuguese, English and Spanish) is dropped, the same phrase at the end of real speech is dropped, and repetition loops are kept only once.
+4. **Word-by-word echo:** the microphone text is aligned with the call sound from the same time (1.5 s of slack), by the longest common sequence. Only sequences of 2 or more consecutive words are removed; a lone common word stays. If almost nothing is left, the chunk was only echo. This holds for both sides: if the call sound arrives later, the microphone chunk is cleaned again.
+5. **Redo the transcription** from the meeting menu:
+   - uses the stored audio (ADR 0154), each side in order, with context, cleanup and echo;
+   - only replaces the old one if the new one does not lose too much (less than half the text and 200 fewer characters is refused);
+   - runs in the background, and the result arrives through the `reuniao-transcricao` notice.
 
-## Consequências
+## Consequences
 
-- O texto de cada lado chega em blocos maiores e um pouco depois: um trecho de 20 s espera a pausa. A transcrição ao vivo fica mais lenta e mais certa.
-- O idioma não é forçado: uma reunião em inglês de uma pessoa que usa o broto em português continua certa. O contexto já puxa a língua.
-- A transcrição em tempo real por WebSocket (Deepgram, Soniox) fica para depois: muda o caminho inteiro do áudio e pede uma conta desses serviços.
+- The text of each side arrives in larger blocks and a bit later: a 20 s chunk waits for the pause. Live transcription gets slower and more accurate.
+- The language is not forced: an English meeting of a person who uses broto in Portuguese stays correct. The context already pulls the language.
+- Real-time transcription over WebSocket (Deepgram, Soniox) is left for later: it changes the whole audio path and requires an account with those services.
+
+## Notes
+
+- Short words the engine invents by itself ("you", "thank you", "obrigado", "tchau") are only dropped when they are the whole chunk: at the end of real speech, they stay. Long ghost phrases are also dropped from the end.
+- In the echo step, hyphens and dashes separate words: "quinta-feira" and "quinta feira" match.
+- A chunk of 4 or more words in which only one word is left after removing the echo was only echo.

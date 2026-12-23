@@ -1,4 +1,5 @@
 import type { ChildProcessWithoutNullStreams } from 'node:child_process'
+import { localeAtual, tr } from '../i18n'
 
 export type EstadoSom = 'ouvindo' | 'religando' | 'sem-permissao' | 'indisponivel'
 
@@ -76,12 +77,12 @@ export class SomDoSistema {
         tipo: 'estado',
         estado: 'indisponivel',
         fone: false,
-        motivo: 'O ajudante de som fechou.',
+        motivo: tr('notch.soundClosed'),
       })
     })
     p.on('error', () => {})
     p.stdin.on('error', () => {})
-    p.stdin.write('{"tipo":"comeca"}\n')
+    p.stdin.write(`${JSON.stringify({ tipo: 'comeca', idioma: localeAtual() })}\n`)
     return true
   }
 

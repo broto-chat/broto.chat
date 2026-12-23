@@ -12,6 +12,7 @@ import {
   execucoes,
   mensagens,
   paginas,
+  pedidosDeExemplo,
   pessoas,
   rotinas,
   tarefas,
@@ -32,16 +33,16 @@ function resumoDeExemplo() {
   })
   const grupos = {
     esperando: [
-      it(1, 'aprovacao', 'Chamar api.nimbo.dev/v1/planos', 'Ana', 1),
-      it(2, 'mencao', 'Davi mencionou você em #produto', 'Davi', 2),
+      it(1, 'aprovacao', 'Call api.nimbo.dev/v1/plans', 'Ana', 1),
+      it(2, 'mencao', 'Davi mentioned you in #product', 'Davi', 2),
     ],
-    falhou: [it(3, 'falha', 'A rotina de backup não terminou', 'Téo', 3)],
+    falhou: [it(3, 'falha', 'The backup routine did not finish', 'Teo', 3)],
     feito: [
-      it(4, 'entrega', 'Resumo da semana pronto', 'Ana', 1),
-      it(5, 'entrega', 'Planilha de custos atualizada', 'Davi', 2),
-      it(6, 'wiki', 'Página "Como lançar" revisada', 'Davi', 3),
-      it(7, 'entrega', 'Capturas da tela de login', 'Téo', 4),
-      it(8, 'entrega', 'Notas da reunião com a Bia', 'Ana', 5),
+      it(4, 'entrega', 'Weekly summary ready', 'Ana', 1),
+      it(5, 'entrega', 'Cost spreadsheet updated', 'Davi', 2),
+      it(6, 'wiki', 'Page "How to launch" reviewed', 'Davi', 3),
+      it(7, 'entrega', 'Login screen captures', 'Teo', 4),
+      it(8, 'entrega', 'Notes from the meeting with Bia', 'Ana', 5),
     ],
   }
   return { mostrar: true, fora: 6 * h, grupos, total: 8 }
@@ -94,6 +95,7 @@ export function rotas(p: Pedido): Resposta | undefined {
         entregas,
         tarefas,
         paginas,
+        verificacoesParadas: pedidosDeExemplo,
         desde,
       }).filter((i) => i.pendente || !caixaEstado.arquivadas.includes(i.chave))
       return [200, { itens, vistaEm: caixaEstado.vistaEm }]
@@ -104,8 +106,8 @@ export function rotas(p: Pedido): Resposta | undefined {
       return [
         200,
         {
-          aprovacoes: aprovacoes.filter((a) => a.estado === 'pendente'),
-          ativas: execucoes.filter((e) => ['rodando', 'na_fila', 'esperando'].includes(e.estado)),
+          aprovacoes: aprovacoes.filter((a) => a.estado === 'pending'),
+          ativas: execucoes.filter((e) => ['running', 'queued', 'waiting'].includes(e.estado)),
           entregas: entregas.slice(0, 6),
           rotinas: rotinas
             .filter(

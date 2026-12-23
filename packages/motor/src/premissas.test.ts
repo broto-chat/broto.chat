@@ -114,11 +114,38 @@ describe('modo automático', () => {
     db.atualizaAgente(agente.id, { autonomia: { modo: 'automatico', regras: [], temporario: null } })
     const e = pede('limpe a pasta temporária')
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('pronta')
-    expect(db.aprovacoes(w.id, 'pendente')).toHaveLength(0)
+    expect(db.execucao(e.id)?.estado).toBe('ready')
+    expect(db.aprovacoes(w.id, 'pending')).toHaveLength(0)
     const resultado = JSON.stringify(prov.pedidos[1]?.turnos.at(-1))
-    expect(resultado).toContain('verificador do modo automático barrou')
+    expect(resultado).toContain('auto-mode verifier blocked')
     expect(db.execucao(e.id)?.passos.some((x) => x.texto.includes('barrado pelo verificador'))).toBe(true)
+  })
+
+  test('o verificador por modelo vê só o pedido e a ação, nunca o que as ferramentas devolveram', async () => {
+    const permite = fala('PERMITIR: pedido')
+    const prov = roteiro([
+      chama('rodar_comando', { comando: 'echo DEVOLVIDO_$((40+2))' }),
+      permite,
+      chama('rodar_comando', { comando: 'echo fim' }),
+      permite,
+      fala('pronto'),
+    ])
+    const { db, w, motor, agente, pede } = cena(prov)
+    const ajustes = db.workspace(w.id)?.ajustes
+    if (!ajustes) throw new Error('sem workspace')
+    db.atualizaWorkspace(w.id, { ajustes: { autonomia: { ...ajustes.autonomia, verificador: 'modelo' } } })
+    db.atualizaAgente(agente.id, { autonomia: { modo: 'automatico', regras: [], temporario: null } })
+    const e = pede('rode os dois comandos')
+    await motor.ocioso()
+    expect(db.execucao(e.id)?.estado).toBe('ready')
+    const doAgente = prov.pedidos.filter((p) => p.ferramentas.length > 0)
+    const doVerificador = prov.pedidos.filter((p) => p.ferramentas.length === 0)
+    expect(doVerificador).toHaveLength(2)
+    expect(JSON.stringify(doAgente.at(-1)?.turnos)).toContain('DEVOLVIDO_42')
+    for (const p of doVerificador) {
+      expect(p.turnos).toHaveLength(1)
+      expect(JSON.stringify(p.turnos)).not.toContain('DEVOLVIDO_42')
+    }
   })
 
   test('três bloqueios seguidos viram pedido de ok, sem travar o agente', async () => {
@@ -127,8 +154,8 @@ describe('modo automático', () => {
     db.atualizaAgente(agente.id, { autonomia: { modo: 'automatico', regras: [], temporario: null } })
     const e = pede('arrume o servidor')
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('esperando')
-    const [ap] = db.aprovacoes(w.id, 'pendente')
+    expect(db.execucao(e.id)?.estado).toBe('waiting')
+    const [ap] = db.aprovacoes(w.id, 'pending')
     expect(ap?.motivo).toContain('verificador barrou 3 vezes')
     expect(ap?.liberavel).toBe(false)
   })
@@ -148,7 +175,7 @@ describe('rotina silenciosa', () => {
     })
     motor.verificaRotinas()
     await motor.ocioso()
-    expect(db.execucoes(w.id)[0]?.estado).toBe('pronta')
+    expect(db.execucoes(w.id)[0]?.estado).toBe('ready')
     expect(db.mensagens(conversa.id)).toHaveLength(antes)
   })
 })
@@ -212,7 +239,7 @@ describe('memória', () => {
     })
 
     test('sem embeddings ligados, a busca é textual e não acha', async () => {
-      expect(await roda({})).toContain('Nada na memória')
+      expect(await roda({})).toContain('Nothing in memory')
     })
 
     test('modelo local fora do ar: cai na busca textual sem erro', async () => {
@@ -225,7 +252,7 @@ describe('memória', () => {
           }),
         },
       })
-      expect(saida).toContain('Nada na memória')
+      expect(saida).toContain('Nothing in memory')
     })
 
     test('agente somente local não vetoriza em endereço fora da rede local', async () => {
@@ -270,7 +297,7 @@ describe('tarefa longa', () => {
     const fim = db.tarefa(t.id)
     expect(fim?.plano.every((i) => i.feito)).toBe(true)
     expect(fim?.voltas).toBe(1)
-    expect(fim?.estado).toBe('revisao')
+    expect(fim?.estado).toBe('review')
     expect(db.execucoes(w.id)).toHaveLength(2)
     // a segunda sessão começa pelo plano e pelo diário
     const segunda = JSON.stringify(prov.pedidos[4]?.turnos[0])
@@ -285,7 +312,7 @@ describe('tarefa longa', () => {
     const prov: Provedor = {
       async responde(p) {
         const tudo = JSON.stringify(p.turnos)
-        if (tudo.includes('Trabalho em segundo plano')) {
+        if (tudo.includes('Background job')) {
           // o trabalho em segundo plano anda o primeiro item do plano da tarefa
           if (!marcou1) {
             marcou1 = true
@@ -293,7 +320,7 @@ describe('tarefa longa', () => {
           }
           return fala('item 1 feito; falta mudar e testar')()
         }
-        if (tudo.includes('Continue do ponto')) {
+        if (tudo.includes('Continue from where you stopped')) {
           if (!marcou2) {
             marcou2 = true
             return chama('marcar_item', { numero: 2, verificacao: 'os testes passaram, 12 de 12' })()
@@ -352,7 +379,7 @@ describe('tarefa longa', () => {
     motor.enfileira(db.criaExecucao({ workspaceId: w.id, agenteId: agente.id, tarefaId: t.id, pedido: 'x' }))
     await motor.ocioso()
     expect(db.tarefa(t.id)?.plano[0]?.feito).toBe(false)
-    expect(db.tarefa(t.id)?.estado).toBe('revisao')
+    expect(db.tarefa(t.id)?.estado).toBe('review')
   })
 })
 
@@ -441,13 +468,13 @@ describe('avaliador e curadoria', () => {
     await Bun.sleep(50)
     await motor.ocioso()
     const fim = db.tarefa(t.id)
-    expect(fim?.estado).toBe('revisao')
+    expect(fim?.estado).toBe('review')
     expect(fim?.comentarios.map((c) => c.texto)).toEqual([
-      'Avaliação: refazer 2 — a conferência não diz o que foi checado',
-      'Avaliação: aprovado — cada item tem conferência concreta',
+      'Avaliação: refazer 2: a conferência não diz o que foi checado',
+      'Avaliação: aprovado: cada item tem conferência concreta',
     ])
     // o avaliador não viu a conversa da sessão, só o resumo da tarefa
-    expect(prov.pedidos[4]?.sistema).toContain('ceticismo')
+    expect(prov.pedidos[4]?.sistema).toContain('skepticism')
     expect(prov.pedidos[4]?.ferramentas).toHaveLength(0)
   })
 
@@ -466,7 +493,7 @@ describe('avaliador e curadoria', () => {
     m('Nunca falar de preço sem a Ana', 'pessoa')
     const r = await motor.curaMemoria(agente.id, true)
     expect(r).toMatchObject({ antes: 5, depois: 3 })
-    const textos = db.memorias(agente.id, 'ativa').map((x) => x.texto)
+    const textos = db.memorias(agente.id, 'active').map((x) => x.texto)
     expect(textos).toContain('Relatórios saem às sextas, em PDF')
     expect(textos).toContain('Nunca falar de preço sem a Ana')
     // a pessoa não foi para o modelo
@@ -490,7 +517,7 @@ describe('limite de execuções do agente', () => {
         conversaId: conversa.id,
         pedido: 'x',
       })
-      db.atualizaExecucao(e.id, { estado: 'pronta', tokens: { entrada: 1000, saida: 0 } })
+      db.atualizaExecucao(e.id, { estado: 'ready', tokens: { entrada: 1000, saida: 0 } })
     }
     const niveis = () => db.eventos(w.id, 50, { tipo: 'limite.agente' }).map((x) => x.dados.nivel)
     for (let i = 0; i < 3; i++) faz()

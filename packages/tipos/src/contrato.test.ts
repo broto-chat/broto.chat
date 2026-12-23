@@ -10,6 +10,7 @@ import {
   comRegra,
   contaAchados,
   desceCatraca,
+  exemplosObrigatorios,
   falhasDaProva,
   MARCA_DE_ERRO_DA_PROVA,
   MARCA_DO_FIM_DA_PROVA,
@@ -54,12 +55,12 @@ describe('validaContrato', () => {
     })
     expect(r.ok).toBe(false)
     if (r.ok) return
-    expect(r.erros).toContain('versao precisa ser 1')
-    expect(r.erros.some((e) => e.includes('nome repetido'))).toBe(true)
-    expect(r.erros.some((e) => e.includes('padrao inválido'))).toBe(true)
+    expect(r.erros).toContain('versao must be 1')
+    expect(r.erros.some((e) => e.includes('duplicate name'))).toBe(true)
+    expect(r.erros.some((e) => e.includes('invalid padrao'))).toBe(true)
     expect(r.erros.some((e) => e.includes('arquivos'))).toBe(true)
-    expect(r.erros.some((e) => e.includes('como corrigir'))).toBe(true)
-    expect(r.erros).toContain('confianca.nivel vai de 0 a 3')
+    expect(r.erros.some((e) => e.includes('how to fix it'))).toBe(true)
+    expect(r.erros).toContain('confianca.nivel goes from 0 to 3')
   })
 
   test('o endereço das provas é a própria máquina ou um arquivo do repositório', () => {
@@ -82,6 +83,10 @@ describe('validaContrato', () => {
       '../fora/index.html#{rota}',
       'web/../../fora.html',
       'web/index html',
+      'web/index\u0000.html',
+      'http://localhost\u0007:3000{rota}',
+      'C:/fora/index.html',
+      '\\\\servidor\\fora.html',
     ])
       expect(com(ruim).ok).toBe(false)
   })
@@ -95,6 +100,7 @@ describe('validaContrato', () => {
 describe('comando e saída', () => {
   test('o comando não deixa o padrão escapar das aspas', () => {
     expect(aspas("a'b")).toBe(`'a'\\''b'`)
+    expect(aspas('$(rm -rf ~) `x` \\')).toBe("'$(rm -rf ~) `x` \\'")
     expect(comandoDaRegra(cor)).toBe(
       `'git' 'grep' '--untracked' '-nIE' '-e' '#[0-9a-fA-F]{6}' '--' 'src/*.tsx' ':!src/tokens/*'`,
     )
@@ -123,11 +129,16 @@ describe('comando e saída', () => {
 describe('exemplos que provam a regra', () => {
   const comExemplos = { ...cor, exemplos: { casa: ['color: #ffffff'], naoCasa: ['color: var(--x)'] } }
 
+  test('nos clientes, viram obrigatórios depois do fim do prazo, no horário de Brasília', () => {
+    expect(exemplosObrigatorios(Date.parse('2027-03-31T23:59:00-03:00'))).toBe(false)
+    expect(exemplosObrigatorios(Date.parse('2027-04-01T00:00:00-03:00'))).toBe(true)
+  })
+
   test('são opcionais por padrão e obrigatórios quando o projeto exige', () => {
     expect(validaContrato({ versao: 1, portoes: [], regras: [cor] }).ok).toBe(true)
     const exigido = validaContrato({ versao: 1, portoes: [], regras: [cor] }, { exigeExemplos: true })
     expect(exigido.ok).toBe(false)
-    if (!exigido.ok) expect(exigido.erros[0]).toContain('faltam os exemplos')
+    if (!exigido.ok) expect(exigido.erros[0]).toContain('missing the exemplos')
     expect(
       validaContrato({ versao: 1, portoes: [], regras: [comExemplos] }, { exigeExemplos: true }).ok,
     ).toBe(true)
@@ -139,27 +150,27 @@ describe('exemplos que provam a regra', () => {
       return v.ok ? [] : v.erros
     }
     expect(erros({ ...cor, exemplos: { casa: [], naoCasa: ['x'] } })).toEqual([
-      'regras[0]: exemplos.casa precisa de ao menos um exemplo',
+      'regras[0]: exemplos.casa needs at least one example',
     ])
-    expect(erros({ ...cor, exemplos: { casa: ['a\nb'], naoCasa: ['x'] } })[0]).toContain('uma linha')
-    expect(erros({ ...cor, exemplos: ['x'] })[0]).toContain('casa e naoCasa')
+    expect(erros({ ...cor, exemplos: { casa: ['a\nb'], naoCasa: ['x'] } })[0]).toContain('one-line')
+    expect(erros({ ...cor, exemplos: ['x'] })[0]).toContain('casa and naoCasa')
     expect(erros({ ...md, exemplos: { casa: ['../fora.md'], naoCasa: ['/raiz.md'] } })).toHaveLength(2)
-    expect(erros({ ...md, exemplos: { casa: ['a.md'], naoCasa: ['a.md'] } })[0]).toContain('repete')
+    expect(erros({ ...md, exemplos: { casa: ['a.md'], naoCasa: ['a.md'] } })[0]).toContain('repeats')
   })
 
   test('a prova lê o que o git pegou e diz qual exemplo não se comporta', () => {
     const fim = `\n${MARCA_DO_FIM_DA_PROVA}\n`
     expect(falhasDaProva(comExemplos, `casa/0:1:color: #ffffff${fim}`)).toEqual([])
     expect(falhasDaProva(comExemplos, fim)).toEqual([
-      'regra cor-so-por-token: o exemplo "color: #ffffff" deveria ser pego e não é',
+      'rule cor-so-por-token: the example "color: #ffffff" should be caught and is not',
     ])
     expect(falhasDaProva(comExemplos, `casa/0:1:x\nnao-casa/0:1:y${fim}`)).toEqual([
-      'regra cor-so-por-token: o exemplo "color: var(--x)" não deveria ser pego e é',
+      'rule cor-so-por-token: the example "color: var(--x)" should not be caught and is',
     ])
     expect(falhasDaProva(comExemplos, `${MARCA_DE_ERRO_DA_PROVA} 128 fatal: x${fim}`)[0]).toContain(
-      'o git recusou o padrão',
+      'git rejected the pattern',
     )
-    expect(falhasDaProva(comExemplos, '')[0]).toContain('não rodou')
+    expect(falhasDaProva(comExemplos, '')[0]).toContain('did not run')
   })
 })
 
@@ -179,9 +190,7 @@ describe('regra de tamanho de arquivo', () => {
       return v.ok ? [] : v.erros
     }
     expect(erros(grande)).toEqual([])
-    expect(erros({ ...grande, limite: 0 })).toEqual([
-      'regras[0]: limite precisa ser um número inteiro de linhas',
-    ])
+    expect(erros({ ...grande, limite: 0 })).toEqual(['regras[0]: limite must be a whole number of lines'])
     expect(erros({ ...grande, exemplos: { casa: ['801'], naoCasa: [0] } })).toHaveLength(2)
     expect(erros({ ...grande, tipo: 'tamanho' })[0]).toContain('"linhas"')
   })
@@ -190,8 +199,8 @@ describe('regra de tamanho de arquivo', () => {
     expect(comandoDaRegra(grande)).toBe(`'git' 'grep' '--untracked' '-cI' '-e' '' '--' 'src/*.ts'`)
     const achados = achadosDaSaida(grande, 'src/a.ts:801\nsrc/b.ts:800\nsrc/c:d.ts:1200\n')
     expect(achados.map((a) => [a.arquivo, a.ocorrencias, a.trecho])).toEqual([
-      ['src/a.ts', 801, '801 linhas (limite 800)'],
-      ['src/c:d.ts', 1200, '1200 linhas (limite 800)'],
+      ['src/a.ts', 801, '801 lines (limit 800)'],
+      ['src/c:d.ts', 1200, '1200 lines (limit 800)'],
     ])
     expect(contaAchados([grande], achados)).toEqual({
       'arquivo-grande': { 'src/a.ts': 801, 'src/c:d.ts': 1200 },
@@ -285,12 +294,12 @@ describe('prontidão para juntar sozinho', () => {
 
   test('nível 0 e 1: quem junta é a pessoa', () => {
     expect(prontidao(0, contrato, saudavel, true).pode).toBe(false)
-    expect(prontidao(1, contrato, saudavel, true).motivos[0]).toContain('nível 1')
+    expect(prontidao(1, contrato, saudavel, true).motivos[0]).toContain('level 1')
   })
 
   test('nível 2 pede prova; nível 3 não', () => {
     expect(prontidao(2, contrato, saudavel, false).motivos).toEqual([
-      'o nível 2 pede uma prova anexada à tarefa (anexar_prova)',
+      'level 2 requires a proof attached to the task (anexar_prova)',
     ])
     expect(prontidao(2, contrato, saudavel, true).pode).toBe(true)
     expect(prontidao(3, contrato, saudavel, false).pode).toBe(true)
@@ -305,12 +314,12 @@ describe('prontidão para juntar sozinho', () => {
     )
     expect(r.pode).toBe(false)
     expect(r.motivos).toEqual([
-      'o contrato não tem portões',
-      'só 4 entregas nos últimos 30 dias; o laço precisa de 10 para se provar',
-      'só 1 verificações do contrato registradas; precisa de 5',
+      'the contract has no gates',
+      'only 4 deliveries in the last 30 days; the loop needs 10 to prove itself',
+      'only 1 contract checks recorded; it needs 5',
     ])
     expect(prontidao(3, contrato, { ...saudavel, reversoes: 2 }, true).motivos[0]).toContain(
-      '2 de 40 entregas',
+      '2 of 40 deliveries',
     )
     expect(
       prontidao(3, contrato, { ...saudavel, verificacoes: [true, false, false, false, true] }, true)
@@ -327,10 +336,15 @@ describe('arquivoDeConfianca', () => {
       'docs/mapa-de-funcoes.json',
       '.github/workflows/ci.yml',
       'provas/x.json',
+      'broto.desempenho.json',
+      'docs/provas/a.png',
+      'scripts/prova.ts',
+      'scripts/verificar.ts',
     ])
       expect(arquivoDeConfianca(a)).toBe(true)
     expect(arquivoDeConfianca('mapas/outro.json', { mapa: 'mapas/outro.json' })).toBe(true)
     expect(arquivoDeConfianca('ci/catraca.json', { catraca: 'ci/catraca.json' })).toBe(true)
+    expect(arquivoDeConfianca('perf/d.json', { desempenho: 'perf/d.json' })).toBe(true)
     expect(arquivoDeConfianca('src/a.ts')).toBe(false)
   })
 })

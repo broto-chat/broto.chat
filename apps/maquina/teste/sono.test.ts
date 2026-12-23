@@ -3,8 +3,8 @@ import { Andamento, confereConexao, vigiaSono } from '../src/sono'
 
 const semRelogio = () => ({ para: () => {} })
 
-describe('vigia de sono', () => {
-  test('batidas no ritmo não contam como sono', () => {
+describe('sleep watchdog', () => {
+  test('on-time beats do not count as sleep', () => {
     let t = 0
     const acordou: number[] = []
     const v = vigiaSono({ acordou: (ms) => acordou.push(ms), agora: () => t, agenda: semRelogio })
@@ -18,7 +18,7 @@ describe('vigia de sono', () => {
     expect(acordou).toEqual([])
   })
 
-  test('um salto grande no relógio avisa que acordou e quanto dormiu', () => {
+  test('a large clock jump reports that it woke up and how long it slept', () => {
     let t = 0
     const acordou: number[] = []
     const v = vigiaSono({ acordou: (ms) => acordou.push(ms), agora: () => t, agenda: semRelogio })
@@ -33,7 +33,7 @@ describe('vigia de sono', () => {
     expect(acordou).toHaveLength(1)
   })
 
-  test('para desliga o relógio', () => {
+  test('stop turns off the clock', () => {
     let parou = false
     const v = vigiaSono({ acordou: () => {}, agenda: () => ({ para: () => (parou = true) }) })
     v.para()
@@ -41,8 +41,8 @@ describe('vigia de sono', () => {
   })
 })
 
-describe('ordens em andamento', () => {
-  test('resposta volta pela mesma conexão em que a ordem chegou', () => {
+describe('orders in progress', () => {
+  test('the response goes back over the same connection the order arrived on', () => {
     const a = new Andamento(() => 0)
     const c1 = a.novaConexao()
     a.comeca(c1, 'o1', 'exec')
@@ -50,7 +50,7 @@ describe('ordens em andamento', () => {
     expect(a.total).toBe(0)
   })
 
-  test('conexão que caiu deixa as ordens dela interrompidas e tira da lista', () => {
+  test('a dropped connection leaves its orders interrupted and removes them from the list', () => {
     const a = new Andamento(() => 7)
     const c1 = a.novaConexao()
     a.comeca(c1, 'o1', 'exec')
@@ -63,7 +63,7 @@ describe('ordens em andamento', () => {
     expect(a.total).toBe(0)
   })
 
-  test('resposta atrasada não vai para a conexão nova', () => {
+  test('a late response does not go to the new connection', () => {
     const a = new Andamento()
     const c1 = a.novaConexao()
     a.comeca(c1, 'o1', 'exec')
@@ -73,7 +73,7 @@ describe('ordens em andamento', () => {
     expect(a.total).toBe(0)
   })
 
-  test('mesmo id em duas conexões (servidor reiniciou): uma não apaga nem engole a outra', () => {
+  test('same id on two connections (server restarted): one does not erase or swallow the other', () => {
     const a = new Andamento()
     const c1 = a.novaConexao()
     a.comeca(c1, 'o1', 'exec')
@@ -88,15 +88,15 @@ describe('ordens em andamento', () => {
     expect(a.total).toBe(0)
   })
 
-  test('id desconhecido não é respondido', () => {
+  test('unknown id is not answered', () => {
     const a = new Andamento()
     const c1 = a.novaConexao()
     expect(a.termina(c1, 'nada')).toBe(false)
   })
 })
 
-describe('relógio que pulou sem dormir', () => {
-  test('confere a conexão: responde, fica; não responde ou fechada, reconecta', async () => {
+describe('clock that jumped without sleeping', () => {
+  test('checks the connection: if it answers it stays; if it does not answer or is closed, it reconnects', async () => {
     expect(await confereConexao({ n: 1, manda: () => true, esperaPong: async () => true })).toBe(true)
     expect(await confereConexao({ n: 2, manda: () => true, esperaPong: async () => false })).toBe(false)
     let esperou = false

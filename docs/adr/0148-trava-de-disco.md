@@ -1,29 +1,29 @@
-# 0148. Trava de disco: o broto para os agentes antes que o disco cheio corte uma gravação
+# 0148. Disk lock: Broto stops the agents before a full disk cuts a write
 
-Data: 17/12/2026 · Estado: aceito
+Date: 2026-12-17 · Status: accepted
 
-## Contexto
+## Context
 
-Na segunda rodada do time do broto.chat no Mac de quem hospeda (17/12/2026), 4 agentes testando e montando o app levaram o disco de 5 GB para 2 GB livres em 15 minutos. O servidor caiu e voltou três vezes no meio do trabalho (4 execuções interrompidas), e os testes do próprio repositório, rodando no mesmo disco, deram "disk I/O error" no SQLite.
+In the second round of the broto.chat team on the host's Mac (2026-12-17), 4 agents testing and building the app took the disk from 5 GB to 2 GB free in 15 minutes. The server went down and came back three times in the middle of the work (4 interrupted runs), and the repository's own tests, running on the same disk, got "disk I/O error" in SQLite.
 
-Com o disco cheio, o pior não é parar: é parar no meio. Uma mensagem sai cortada, uma execução fica gravada pela metade, um evento se perde. Até aqui, o broto só mostrava "Espaço em disco" em Problemas e deixava tudo seguir até falhar.
+With a full disk, the worst part is not stopping: it is stopping in the middle. A message goes out cut, a run is saved halfway, an event is lost. Until now, Broto only showed "Disk space" in Problems and let everything go on until it failed.
 
-## Decisão
+## Decision
 
-- **Três níveis**, pelo espaço livre na pasta de dados: abaixo de 5 GB, aviso; abaixo de 2 GB, **trava**; a trava só sai com 3 GB livres, para não ligar e desligar na beira. Sem leitura do disco, nada muda.
-- **Travar é parar de propósito, com espaço de sobra**: o servidor confere o disco a cada 30 segundos. Ao travar, o motor:
-  - devolve à fila o que roda (`devolveParaFila`), como na queda de um worker, e a volta retoma do histórico salvo. Nada vira falha nem "parada";
-  - não começa mais nada: nem execução, nem evento virando execução, nem rotina, prazo, vigia ou curadoria;
-  - para os processos dos agentes que gravam no mesmo disco (os locais e os da máquina "Este servidor").
-  Mensagens agendadas e o vigia do GitHub também esperam.
-- **O que grava é recusado antes do banco**: com a trava, todo pedido que muda dados recebe 507 com o motivo (`codigo: disco_cheio`). Ler, apagar (que libera espaço), entrar e sair passam.
-- **O app avisa por inteiro**, como um celular sem espaço: uma tela por cima de tudo diz quanto sobra, que nada se perdeu e com quanto volta. Ela abre com o aviso ao vivo (`disco`) ou com o primeiro 507, e some sozinha quando o servidor destrava (o `/api/health` diz `disco.travado`).
-- **Rastro**: `servidor.disco_travado` e `servidor.disco_destravado` em cada workspace, com o espaço livre.
-- **Destravar** volta tudo sozinho: o motor pega a fila e a caixa de entrada de onde pararam.
+- **Three levels**, by free space in the data folder: below 5 GB, warning; below 2 GB, **lock**; the lock only lifts at 3 GB free, so it does not flip on and off at the edge. With no disk reading, nothing changes.
+- **Locking is stopping on purpose, with room to spare**: the server checks the disk every 30 seconds. On locking, the engine:
+  - puts what is running back in the queue (`devolveParaFila`), as in a worker crash, and the return resumes from the saved history. Nothing becomes a failure or "stopped";
+  - does not start anything else: no run, no event becoming a run, no routine, deadline, watcher or curation;
+  - stops the agent processes that write to the same disk (the local ones and those of the "This server" machine).
+  Scheduled messages and the GitHub watcher also wait.
+- **What writes is refused before the database**: with the lock, every request that changes data gets 507 with the reason (`codigo: disco_cheio`). Reading, deleting (which frees space), signing in and out go through.
+- **The app warns in full**, like a phone out of space: a screen over everything says how much is left, that nothing was lost and how much is needed to come back. It opens with the live notice (`disco`) or with the first 507, and goes away by itself when the server unlocks (`/api/health` says `disco.travado`).
+- **Trail**: `servidor.disco_travado` and `servidor.disco_destravado` in each workspace, with the free space.
+- **Unlocking** brings everything back by itself: the engine picks up the queue and the inbox from where they stopped.
 
-## Consequências
+## Consequences
 
-- Com 2 GB livres o banco ainda grava o pouco que a trava precisa (devolver à fila, o rastro), e nada mais.
-- Um processo de agente que não é do disco do servidor (máquina conectada, Docker, VPS) segue rodando; só o que grava no mesmo disco para.
-- Os níveis são fixos. Servidor com disco pequeno trava mais cedo em proporção; se aparecer o caso, os níveis viram ajuste.
-- A tela trava a pessoa também: ninguém escreve uma mensagem que falharia. Apagar continua possível, para liberar espaço pelo próprio app.
+- With 2 GB free the database still writes the little the lock needs (put back in the queue, the trail), and nothing more.
+- An agent process that is not on the server's disk (connected machine, Docker, VPS) keeps running; only what writes to the same disk stops.
+- The levels are fixed. A server with a small disk locks earlier in proportion; if the case shows up, the levels become a setting.
+- The screen locks the person too: nobody writes a message that would fail. Deleting remains possible, to free space from the app itself.

@@ -10,9 +10,11 @@ import { Icone } from '../primitivas/Icone'
 import { Texto } from '../primitivas/Texto'
 import { FormAjudaTela } from './AjudaNaTela'
 import { DesfazerMudanca } from './Gestao'
+import { useT } from './i18n'
 import { atualiza, RISCO } from './pecas'
 
 export function FormSegredo({ aprovacao, compacto }: { aprovacao: Aprovacao; compacto?: boolean }) {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const args = aprovacao.argumentos as { tipo?: string; nome?: string; site?: string; motivo?: string }
   const login = args.tipo === 'login'
@@ -36,7 +38,7 @@ export function FormSegredo({ aprovacao, compacto }: { aprovacao: Aprovacao; com
   const recusa = async () => {
     setOcupado(true)
     await api
-      .decide(ws, aprovacao.id, 'recusada', false, undefined, aprovacao.versao)
+      .decide(ws, aprovacao.id, 'declined', false, undefined, aprovacao.versao)
       .catch((e) => setErro(erroDaDecisao(e, atualiza, (e as Error).message)))
     setOcupado(false)
   }
@@ -50,7 +52,8 @@ export function FormSegredo({ aprovacao, compacto }: { aprovacao: Aprovacao; com
     >
       {!compacto && (
         <p className="discreto pequeno">
-          <Icone nome="cadeado" tamanho={12} /> {login ? 'Login' : 'Chave'} <code>{args.nome}</code>
+          <Icone nome="cadeado" tamanho={12} /> {login ? t('common.cards.login') : t('common.cards.key')}{' '}
+          <code>{args.nome}</code>
           {args.site ? ` · ${args.site}` : ''}
           {args.motivo ? ` · ${args.motivo}` : ''}
         </p>
@@ -59,31 +62,31 @@ export function FormSegredo({ aprovacao, compacto }: { aprovacao: Aprovacao; com
         {login && (
           <input
             className="campo"
-            placeholder="usuário"
+            placeholder={t('common.cards.userPlaceholder')}
             autoComplete="off"
             value={usuario}
             onChange={(e) => setUsuario(e.target.value)}
-            aria-label="Usuário"
+            aria-label={t('common.cards.user')}
           />
         )}
         <input
           className="campo"
           type="password"
-          placeholder={login ? 'senha' : 'valor da chave'}
+          placeholder={login ? t('common.cards.passwordPlaceholder') : t('common.cards.keyPlaceholder')}
           autoComplete="new-password"
           value={valor}
           onChange={(e) => setValor(e.target.value)}
-          aria-label={login ? 'Senha' : 'Valor da chave'}
+          aria-label={login ? t('common.cards.password') : t('common.cards.keyValue')}
         />
       </div>
       <div className="linha">
-        <span className="discreto pequeno">Vai direto para o cofre; o agente nunca vê.</span>
+        <span className="discreto pequeno">{t('common.cards.vaultNote')}</span>
         <span className="espaco" />
         <Botao pequeno tipo="fantasma" disabled={ocupado} onClick={recusa}>
-          Recusar
+          {t('common.governance.refuse')}
         </Botao>
         <Botao pequeno tipo="principal" icone="cadeado" disabled={ocupado || !valor} type="submit">
-          Guardar no cofre
+          {t('common.cards.saveToVault')}
         </Botao>
       </div>
       {erro && <p className="erro-texto">{erro}</p>}
@@ -98,6 +101,7 @@ export function CartaoEnquete({
   mensagemId: string
   parte: Extract<Parte, { tipo: 'enquete' }>
 }) {
+  const { t, plural } = useT()
   const ws = useEstado((e) => e.ws) as string
   const membros = useEstado((e) => e.painel?.membros) ?? []
   const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
@@ -107,7 +111,8 @@ export function CartaoEnquete({
   const { porOpcao, votantes } = contaEnquete(parte)
   const meus = parte.votos[eu] ?? []
   const maior = Math.max(1, ...porOpcao.map((x) => x.length))
-  const nome = (id: string) => (id === eu ? 'você' : (membros.find((p) => p.id === id)?.nome ?? 'alguém'))
+  const nome = (id: string) =>
+    id === eu ? t('common.team.you') : (membros.find((p) => p.id === id)?.nome ?? t('common.cards.someone'))
   const vota = async (i: number) => {
     if (!aberta || ocupado) return
     const marcado = meus.includes(i)
@@ -137,7 +142,7 @@ export function CartaoEnquete({
               className={`enquete-opcao ${marcada ? 'marcada' : ''} ${venceu ? 'venceu' : ''}`}
               disabled={!aberta || ocupado}
               aria-pressed={marcada}
-              title={quem.length ? quem.map(nome).join(', ') : 'Ninguém ainda'}
+              title={quem.length ? quem.map(nome).join(', ') : t('common.cards.noVotes')}
               onClick={() => vota(i)}
               style={{ '--parte': `${(quem.length / maior) * 100}%` } as CSSProperties}
             >
@@ -152,9 +157,11 @@ export function CartaoEnquete({
         })}
       </div>
       <p className="escolhas-rodape">
-        {votantes} {votantes === 1 ? 'voto' : 'votos'}
-        {parte.multipla ? ' · mais de uma opção' : ''} ·{' '}
-        {aberta ? `fecha em ${faltaPara(parte.fechaEm)}` : 'encerrada; o resultado foi para o agente'}
+        {plural('common.cards.votes', votantes)}
+        {parte.multipla ? ` · ${t('common.cards.multiple')}` : ''} ·{' '}
+        {aberta
+          ? t('common.inboxAction.closesIn', { time: faltaPara(parte.fechaEm) })
+          : t('common.cards.closed')}
       </p>
       {erro && <p className="erro-texto">{erro}</p>}
     </fieldset>
@@ -168,6 +175,7 @@ export function CartaoEscolhas({
   mensagemId: string
   parte: Extract<Parte, { tipo: 'escolhas' }>
 }) {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const membros = useEstado((e) => e.painel?.membros) ?? []
   const eu = useEstado((e) => e.conta?.pessoa?.id)
@@ -188,8 +196,8 @@ export function CartaoEscolhas({
   }
   const quem = r
     ? r.pessoaId === eu
-      ? 'você'
-      : (membros.find((p) => p.id === r.pessoaId)?.nome ?? 'alguém')
+      ? t('common.team.you')
+      : (membros.find((p) => p.id === r.pessoaId)?.nome ?? t('common.cards.someone'))
     : ''
   return (
     <fieldset
@@ -225,11 +233,11 @@ export function CartaoEscolhas({
       </div>
       {r ? (
         <p className="escolhas-rodape">
-          Respondido por {quem} · {hora(r.em)}
+          {t('common.cards.answeredBy', { who: quem })} · {hora(r.em)}
         </p>
       ) : (
         <p className="escolhas-rodape">
-          {ocupado ? 'Enviando…' : `Toque numa opção ou tecle 1–${parte.opcoes.length}`}
+          {ocupado ? t('common.cards.sending') : t('common.cards.tapOrPress', { n: parte.opcoes.length })}
         </p>
       )}
       {erro && <p className="erro-texto">{erro}</p>}
@@ -238,6 +246,7 @@ export function CartaoEscolhas({
 }
 
 export function FormPergunta({ aprovacao }: { aprovacao: Aprovacao }) {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const args = aprovacao.argumentos as { opcoes?: unknown; outra?: unknown }
   const opcoes = Array.isArray(args.opcoes) ? args.opcoes.map(String).slice(0, 5) : []
@@ -260,7 +269,7 @@ export function FormPergunta({ aprovacao }: { aprovacao: Aprovacao }) {
   const pula = async () => {
     setOcupado(true)
     await api
-      .decide(ws, aprovacao.id, 'recusada', false, undefined, aprovacao.versao)
+      .decide(ws, aprovacao.id, 'declined', false, undefined, aprovacao.versao)
       .catch((e) => setErro(erroDaDecisao(e, atualiza, (e as Error).message)))
     setOcupado(false)
   }
@@ -283,8 +292,8 @@ export function FormPergunta({ aprovacao }: { aprovacao: Aprovacao }) {
         {livre && (
           <input
             className="campo"
-            placeholder="Ou escreva outra resposta"
-            aria-label="Outra resposta"
+            placeholder={t('common.cards.otherPlaceholder')}
+            aria-label={t('common.cards.otherAnswer')}
             value={texto}
             maxLength={2000}
             onChange={(e) => setTexto(e.target.value)}
@@ -292,12 +301,12 @@ export function FormPergunta({ aprovacao }: { aprovacao: Aprovacao }) {
         )}
         {livre && texto.trim() && (
           <Botao pequeno tipo="principal" type="submit" disabled={ocupado}>
-            Responder
+            {t('common.cards.answer')}
           </Botao>
         )}
         <span className="espaco" />
         <Botao pequeno tipo="fantasma" disabled={ocupado} onClick={pula}>
-          Não responder
+          {t('common.cards.skip')}
         </Botao>
       </div>
       {erro && <p className="erro-texto">{erro}</p>}
@@ -306,12 +315,14 @@ export function FormPergunta({ aprovacao }: { aprovacao: Aprovacao }) {
 }
 
 export function CartaoFala({ parte }: { parte: Extract<Parte, { tipo: 'fala' }> }) {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   return (
     <button type="button" className="cartao-fala" onClick={() => vai(`/w/${ws}/c/${parte.conversaId}`)}>
       <Icone nome="conversa" tamanho={14} />
       <span>
-        Falou {parte.onde.startsWith('#') ? 'em' : 'com'} <strong>{parte.onde}</strong>
+        {parte.onde.startsWith('#') ? t('common.cards.spokeIn') : t('common.cards.spokeWith')}{' '}
+        <strong>{parte.onde}</strong>
       </span>
       <Icone nome="direita" tamanho={14} />
     </button>
@@ -329,11 +340,12 @@ export function CartaoAprovacao({
   compacto?: boolean
   abrir?: (() => void) | undefined
 }) {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const agente = useEstado((e) => e.painel?.agentes.find((a) => a.id === aprovacao.agenteId))
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState('')
-  const decide = async (d: 'aprovada' | 'recusada', sempre = false, como?: ComoAprovou, trabalho = false) => {
+  const decide = async (d: 'approved' | 'declined', sempre = false, como?: ComoAprovou, trabalho = false) => {
     setOcupado(true)
     setErro('')
     try {
@@ -344,32 +356,32 @@ export function CartaoAprovacao({
       setOcupado(false)
     }
   }
-  const decidida = aprovacao.estado !== 'pendente'
+  const decidida = aprovacao.estado !== 'pending'
   return (
     <div className={`cartao-aprovacao ${decidida ? 'decidida' : ''} ${compacto ? 'compacto' : ''}`}>
       <div className="linha">
         {decidida ? (
           <Etiqueta
-            papel={aprovacao.estado === 'aprovada' ? 'pronto' : 'erro'}
-            icone={aprovacao.estado === 'aprovada' ? 'ok' : 'x'}
+            papel={aprovacao.estado === 'approved' ? 'pronto' : 'erro'}
+            icone={aprovacao.estado === 'approved' ? 'ok' : 'x'}
           >
             {aprovacao.ferramenta === 'perguntar'
-              ? aprovacao.estado === 'aprovada'
-                ? 'respondida'
-                : 'sem resposta'
+              ? aprovacao.estado === 'approved'
+                ? t('common.cards.answered')
+                : t('common.cards.noAnswer')
               : aprovacao.ferramenta === 'pedir_ajuda_na_tela'
-                ? aprovacao.estado === 'aprovada'
-                  ? 'feito'
-                  : 'não deu'
-                : aprovacao.estado === 'aprovada'
-                  ? 'aprovado'
-                  : 'recusado'}
+                ? aprovacao.estado === 'approved'
+                  ? t('common.cards.done')
+                  : t('common.cards.couldnt')
+                : aprovacao.estado === 'approved'
+                  ? t('common.cards.approved')
+                  : t('common.cards.refused')}
           </Etiqueta>
         ) : aprovacao.ferramenta === 'perguntar' ? (
-          <Etiqueta papel="ia">pergunta</Etiqueta>
+          <Etiqueta papel="ia">{t('common.cards.question')}</Etiqueta>
         ) : aprovacao.ferramenta === 'pedir_ajuda_na_tela' ? (
           <Etiqueta papel="ia" icone="computador">
-            precisa de você na tela
+            {t('common.cards.needsScreen')}
           </Etiqueta>
         ) : (
           <Etiqueta papel="risco" icone="cadeado">
@@ -377,13 +389,13 @@ export function CartaoAprovacao({
           </Etiqueta>
         )}
         <span className="discreto">
-          {agente?.nome ?? 'Agente'} · {hora(aprovacao.criadoEm)}
+          {agente?.nome ?? t('common.cards.agent')} · {hora(aprovacao.criadoEm)}
         </span>
         {abrir && (
           <>
             <span className="espaco" />
             <button type="button" className="link-botao pequeno" onClick={abrir}>
-              Ver na conversa
+              {t('common.cards.seeInChat')}
             </button>
           </>
         )}
@@ -394,7 +406,7 @@ export function CartaoAprovacao({
       {aprovacao.resumo && <p className="aprovacao-resumo">{aprovacao.resumo}</p>}
       {aprovacao.motivo && (
         <p className="pedido-motivo">
-          <Icone nome="escudo" tamanho={12} /> Pediu porque: {aprovacao.motivo}
+          <Icone nome="escudo" tamanho={12} /> {t('common.cards.because', { reason: aprovacao.motivo })}
         </p>
       )}
       {!decidida && aprovacao.ferramenta === 'cofre_pedir' && <FormSegredo aprovacao={aprovacao} />}
@@ -402,7 +414,7 @@ export function CartaoAprovacao({
       {!decidida && aprovacao.ferramenta === 'pedir_ajuda_na_tela' && <FormAjudaTela aprovacao={aprovacao} />}
       {decidida && aprovacao.resposta && aprovacao.resposta !== 'feito' && (
         <p className="aprovacao-resumo">
-          Resposta: <strong>{aprovacao.resposta}</strong>
+          {t('common.cards.answerLabel')} <strong>{aprovacao.resposta}</strong>
         </p>
       )}
       {!decidida && !FORMULARIO_PROPRIO.has(aprovacao.ferramenta) && (
@@ -411,10 +423,10 @@ export function CartaoAprovacao({
             pequeno
             irreversivel={aprovacao.irreversivel}
             disabled={ocupado}
-            onAprova={(como) => decide('aprovada', false, como)}
+            onAprova={(como) => decide('approved', false, como)}
           />
-          <Botao pequeno disabled={ocupado} onClick={() => decide('recusada')}>
-            Recusar
+          <Botao pequeno disabled={ocupado} onClick={() => decide('declined')}>
+            {t('common.governance.refuse')}
           </Botao>
           <span className="espaco" />
           {aprovacao.liberavel && !aprovacao.irreversivel && (
@@ -422,10 +434,10 @@ export function CartaoAprovacao({
               tipo="fantasma"
               pequeno
               disabled={ocupado}
-              onClick={() => decide('aprovada', false, undefined, true)}
-              title="Aprova este pedido e o que vier deste mesmo trabalho e possa ser desfeito"
+              onClick={() => decide('approved', false, undefined, true)}
+              title={t('common.cards.approveRestHint')}
             >
-              Aprovar o resto deste trabalho
+              {t('common.cards.approveRest')}
             </Botao>
           )}
           {aprovacao.liberavel && !aprovacao.irreversivel && (
@@ -433,10 +445,10 @@ export function CartaoAprovacao({
               tipo="fantasma"
               pequeno
               disabled={ocupado}
-              onClick={() => decide('aprovada', true)}
-              title="Esta ferramenta não pede mais aprovação para este agente"
+              onClick={() => decide('approved', true)}
+              title={t('common.cards.alwaysHint')}
             >
-              Aprovar sempre
+              {t('common.cards.always')}
             </Botao>
           )}
         </div>
@@ -447,6 +459,7 @@ export function CartaoAprovacao({
 }
 
 export function CartaoEntrega({ parte }: { parte: Extract<Parte, { tipo: 'entrega' }> }) {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   return (
     <div className="cartao-entrega">
@@ -464,20 +477,23 @@ export function CartaoEntrega({ parte }: { parte: Extract<Parte, { tipo: 'entreg
         target="_blank"
         rel="noreferrer"
       >
-        Abrir
+        {t('common.cards.open')}
       </a>
     </div>
   )
 }
 
 export function CartaoMemoria({ parte }: { parte: Extract<Parte, { tipo: 'memoria' }> }) {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const [esquecida, setEsquecida] = useState(false)
   return (
     <div className={`cartao-memoria ${esquecida ? 'esquecida' : ''}`}>
       <Icone nome="memoria" tamanho={15} />
       <span className="item-textos">
-        <span className="memoria-rotulo">{esquecida ? 'Esqueci' : 'Guardei na memória'}</span>
+        <span className="memoria-rotulo">
+          {esquecida ? t('common.cards.forgot') : t('common.cards.remembered')}
+        </span>
         <span>{parte.texto}</span>
       </span>
       {!esquecida && (
@@ -489,7 +505,7 @@ export function CartaoMemoria({ parte }: { parte: Extract<Parte, { tipo: 'memori
             setEsquecida(true)
           }}
         >
-          Esquecer
+          {t('common.cards.forget')}
         </button>
       )}
     </div>
@@ -497,6 +513,7 @@ export function CartaoMemoria({ parte }: { parte: Extract<Parte, { tipo: 'memori
 }
 
 export function CartaoPagina({ parte }: { parte: Extract<Parte, { tipo: 'pagina' }> }) {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   return (
     <button
@@ -506,7 +523,9 @@ export function CartaoPagina({ parte }: { parte: Extract<Parte, { tipo: 'pagina'
     >
       <Icone nome="biblioteca" tamanho={15} />
       <span className="item-textos">
-        <span className="memoria-rotulo">{parte.nova ? 'Nova nota no cérebro' : 'Atualizei o cérebro'}</span>
+        <span className="memoria-rotulo">
+          {parte.nova ? t('common.cards.newNote') : t('common.cards.updatedBrain')}
+        </span>
         <span>{parte.titulo}</span>
       </span>
       <Icone nome="direita" tamanho={14} />
@@ -515,26 +534,27 @@ export function CartaoPagina({ parte }: { parte: Extract<Parte, { tipo: 'pagina'
 }
 
 export function CartaoMudanca({ parte }: { parte: Extract<Parte, { tipo: 'mudanca' }> }) {
+  const { t } = useT()
   const [desfeita, setDesfeita] = useState(Boolean(parte.desfeita))
   return (
     <div className={`cartao-mudanca ${desfeita ? 'desfeita' : ''}`}>
       <span className="mudanca-titulo">
         {desfeita
-          ? 'Desfeito'
+          ? t('common.cards.undone')
           : parte.acao === 'apagar'
-            ? 'Removeu'
+            ? t('common.cards.removed')
             : parte.acao === 'criar' ||
                 (!parte.acao && (parte.titulo.startsWith('agente ') || parte.titulo.startsWith('rotina ')))
-              ? 'Criou'
-              : 'Mudou'}
+              ? t('common.cards.created')
+              : t('common.cards.changed')}
         : {parte.titulo}
       </span>
       <span className="mudanca-linha antes">
-        <span>antes</span>
+        <span>{t('common.cards.before')}</span>
         <code>{parte.antes}</code>
       </span>
       <span className="mudanca-linha depois">
-        <span>depois</span>
+        <span>{t('common.cards.after')}</span>
         <code>{parte.depois}</code>
       </span>
       {parte.motivo && <span className="mudanca-motivo">{parte.motivo}</span>}

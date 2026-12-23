@@ -1,10 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-/**
- * Cifra dos segredos (chaves de provedores) com AES-256-GCM. A chave deriva do BROTO_SECRET;
- * sem ele, um segredo aleatório é gerado uma vez em DATA_DIR/segredo.
- */
 export function segredoMestre(dataDir: string, definido?: string) {
   if (definido) return definido
   mkdirSync(dataDir, { recursive: true })
@@ -26,7 +22,7 @@ export async function criaCifra(segredo: string) {
     },
     async decifra(valor: string) {
       const [iv, c] = valor.split('.')
-      if (!iv || !c) throw new Error('segredo malformado')
+      if (!iv || !c) throw new Error('malformed secret')
       const p = await crypto.subtle.decrypt(
         { name: 'AES-GCM', iv: Buffer.from(iv, 'base64url') },
         chave,

@@ -5,6 +5,7 @@ import { vai } from '../../cliente/rota'
 import { useEstado } from '../../cliente/store'
 import { ComputadorAba as Computador } from '../../comum/ComputadorAba'
 import { DetalheExecucao } from '../../comum/DetalheExecucao'
+import { useT } from '../../comum/i18n'
 import { nomeDoModelo } from '../../comum/Modelo'
 import { maquinaDoAgente } from '../../comum/maquinas'
 import { useCarrega } from '../../ganchos/carga'
@@ -42,6 +43,7 @@ function Linha({
 }
 
 export function PainelAgente({ agenteId }: { agenteId: string }) {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const painel = useEstado((e) => e.painel)
   const agente = painel?.agentes.find((a) => a.id === agenteId)
@@ -63,7 +65,7 @@ export function PainelAgente({ agenteId }: { agenteId: string }) {
         .catch(() => {})
       api
         .memorias(ws, agenteId)
-        .then((ms) => setMemorias(ms.filter((m) => m.estado === 'ativa').length))
+        .then((ms) => setMemorias(ms.filter((m) => m.estado === 'active').length))
         .catch(() => {})
     },
     [ws, agenteId],
@@ -71,7 +73,7 @@ export function PainelAgente({ agenteId }: { agenteId: string }) {
       aviso: (a) =>
         (a.tipo === 'rotina' && a.rotina.agenteId === agenteId) ||
         (a.tipo === 'memoria' && a.memoria.agenteId === agenteId) ||
-        (a.tipo === 'execucao' && a.execucao.agenteId === agenteId && a.execucao.estado === 'pronta'),
+        (a.tipo === 'execucao' && a.execucao.agenteId === agenteId && a.execucao.estado === 'ready'),
     },
   )
 
@@ -87,13 +89,20 @@ export function PainelAgente({ agenteId }: { agenteId: string }) {
     <aside className="painel-direito" aria-label={agente.nome}>
       <header className="painel-topo">
         {sub !== 'raiz' ? (
-          <button type="button" className="topo-botao" aria-label="Voltar" onClick={() => setSub('raiz')}>
+          <button
+            type="button"
+            className="topo-botao"
+            aria-label={t('chat.panel.back')}
+            onClick={() => setSub('raiz')}
+          >
             <Icone nome="esquerda" tamanho={16} />
           </button>
         ) : (
           <span className="topo-botao-vazio" />
         )}
-        <span className="painel-titulo centro">{sub === 'raiz' ? 'Agente' : 'Computador'}</span>
+        <span className="painel-titulo centro">
+          {sub === 'raiz' ? t('chat.panel.agent') : t('chat.panel.computer')}
+        </span>
         <span className="topo-botao-vazio" />
       </header>
 
@@ -111,10 +120,10 @@ export function PainelAgente({ agenteId }: { agenteId: string }) {
                 interativo
               />
               <strong className="painel-nome">{agente.nome}</strong>
-              <span className="discreto">{agente.funcao || 'Agente'}</span>
+              <span className="discreto">{agente.funcao || t('chat.panel.agent')}</span>
               <span className={`selo-estado papel-texto-${agente.pausado ? 'neutro' : info.papel}`}>
                 <span className="ponto-selo" />
-                {agente.pausado ? 'pausado' : info.texto}
+                {agente.pausado ? t('chat.panel.paused') : info.texto}
               </span>
               {agente.atividade && agente.estado !== 'parado' && (
                 <span className="painel-atividade">{agente.atividade}</span>
@@ -126,22 +135,20 @@ export function PainelAgente({ agenteId }: { agenteId: string }) {
             {detalhe && <DetalheExecucao id={detalhe} fecha={() => setDetalhe(null)} />}
             {recentes.length > 0 && (
               <>
-                <p className="painel-grupo-titulo">Trabalho recente</p>
+                <p className="painel-grupo-titulo">{t('chat.panel.recentWork')}</p>
                 <ul className="painel-recentes">
                   {recentes.map((e) => (
                     <li key={e.id}>
                       <button
                         type="button"
                         className="painel-recente"
-                        title="Por que rodou e o que fez"
+                        title={t('chat.panel.recentWhy')}
                         onClick={() => setDetalhe(e.id)}
                       >
                         <Icone
-                          nome={
-                            e.estado === 'pronta' ? 'feito' : e.estado === 'falhou' ? 'falhou' : 'relogio'
-                          }
+                          nome={e.estado === 'ready' ? 'done' : e.estado === 'failed' ? 'failed' : 'relogio'}
                           tamanho={15}
-                          className={`papel-texto-${e.estado === 'falhou' ? 'erro' : e.estado === 'esperando' ? 'atencao' : 'neutro'}`}
+                          className={`papel-texto-${e.estado === 'failed' ? 'erro' : e.estado === 'waiting' ? 'atencao' : 'neutro'}`}
                         />
                         <span className="painel-recente-titulo">{e.titulo}</span>
                         <span className="discreto pequeno">{quando(e.atualizadoEm)}</span>
@@ -155,44 +162,44 @@ export function PainelAgente({ agenteId }: { agenteId: string }) {
             <div className="painel-grupo">
               <Linha
                 icone="chip"
-                rotulo="Cérebro"
+                rotulo={t('chat.panel.brain')}
                 valor={nomeDoModelo(agente.provedor, agente.modelo)}
                 onClick={() => perfil('cerebro')}
               />
               <Linha
                 icone="escudo"
-                rotulo="Acesso"
-                valor={`${liberados} de ${painel.grupos.length}`}
+                rotulo={t('chat.panel.access')}
+                valor={t('chat.panel.accessValue', { n: liberados, total: painel.grupos.length })}
                 onClick={() => perfil('acesso')}
               />
               <Linha
                 icone="memoria"
-                rotulo="Memória"
-                valor={memorias || 'vazia'}
+                rotulo={t('chat.panel.memory')}
+                valor={memorias || t('chat.panel.memoryEmpty')}
                 onClick={() => perfil('memoria')}
               />
               <Linha
                 icone="relogio"
-                rotulo="Rotinas"
-                valor={rotinas.length || 'nenhuma'}
+                rotulo={t('chat.panel.routines')}
+                valor={rotinas.length || t('chat.panel.routinesNone')}
                 onClick={() => perfil('rotinas')}
               />
               <Linha
                 icone="computador"
-                rotulo="Computador"
-                valor={maquina ? maquina.nome : 'só a pasta'}
+                rotulo={t('chat.panel.computer')}
+                valor={maquina ? maquina.nome : t('chat.panel.folderOnly')}
                 onClick={() => perfil('computador')}
               />
             </div>
             <button type="button" className="botao botao-secundario painel-perfil" onClick={() => perfil()}>
-              <Icone nome="externo" tamanho={14} /> Abrir o perfil
+              <Icone nome="externo" tamanho={14} /> {t('chat.panel.openProfile')}
             </button>
           </>
         )}
         {sub === 'computador' && (
           <>
             <ComputadorDoAgente agente={agente} />
-            <p className="painel-grupo-titulo">Arquivos</p>
+            <p className="painel-grupo-titulo">{t('chat.panel.files')}</p>
             <Computador agente={agente} />
           </>
         )}
@@ -202,6 +209,7 @@ export function PainelAgente({ agenteId }: { agenteId: string }) {
 }
 
 export function PainelCanal({ conversa, participantes }: { conversa: Conv; participantes: Participante[] }) {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const painel = useEstado((e) => e.painel)
   const [adiciona, setAdiciona] = useState(false)
@@ -218,10 +226,10 @@ export function PainelCanal({ conversa, participantes }: { conversa: Conv; parti
     .filter((m) => m !== undefined)
   const fora = painel.agentes.filter((a) => !agentes.some((x) => x.id === a.id))
   return (
-    <aside className="painel-direito" aria-label="Detalhes do canal">
+    <aside className="painel-direito" aria-label={t('chat.panel.channelDetails')}>
       <header className="painel-topo">
         <span className="topo-botao-vazio" />
-        <span className="painel-titulo centro">Canal</span>
+        <span className="painel-titulo centro">{t('chat.panel.channel')}</span>
         <span className="topo-botao-vazio" />
       </header>
       <div className="painel-rolagem">
@@ -230,9 +238,9 @@ export function PainelCanal({ conversa, participantes }: { conversa: Conv; parti
             <Icone nome="hash" tamanho={30} />
           </span>
           <h2 className="painel-nome">#{conversa.nome}</h2>
-          <p className="discreto centro">{conversa.descricao || 'Sem descrição'}</p>
+          <p className="discreto centro">{conversa.descricao || t('chat.panel.noDescription')}</p>
         </div>
-        <p className="painel-grupo-titulo">Agentes · {agentes.length}</p>
+        <p className="painel-grupo-titulo">{t('chat.panel.agents', { n: agentes.length })}</p>
         <div className="painel-grupo">
           {agentes.map((a) => (
             <div key={a.id} className="painel-linha">
@@ -245,9 +253,11 @@ export function PainelCanal({ conversa, participantes }: { conversa: Conv; parti
                 type="button"
                 className={`botao-icone so-no-hover ${tirar === a.id ? 'perigo visivel' : ''}`}
                 aria-label={
-                  tirar === a.id ? `Confirmar: tirar ${a.nome} do canal` : `Tirar ${a.nome} do canal`
+                  tirar === a.id
+                    ? t('chat.panel.removeConfirmLabel', { nome: a.nome })
+                    : t('chat.panel.removeLabel', { nome: a.nome })
                 }
-                title={tirar === a.id ? 'Clique de novo para tirar do canal' : 'Tirar do canal'}
+                title={tirar === a.id ? t('chat.panel.removeConfirmTitle') : t('chat.panel.removeTitle')}
                 onClick={() => {
                   if (tirar !== a.id) {
                     setTirar(a.id)
@@ -280,25 +290,25 @@ export function PainelCanal({ conversa, participantes }: { conversa: Conv; parti
                 </button>
               ))
             ) : (
-              <p className="painel-linha discreto">Todos os agentes já estão aqui.</p>
+              <p className="painel-linha discreto">{t('chat.panel.allIn')}</p>
             )
           ) : (
             <button type="button" className="painel-linha" onClick={() => setAdiciona(true)}>
               <Icone nome="mais" tamanho={16} />
-              <span className="linha-rotulo">Adicionar agente</span>
+              <span className="linha-rotulo">{t('chat.panel.addAgent')}</span>
             </button>
           )}
         </div>
-        <p className="painel-grupo-titulo">Permissões</p>
+        <p className="painel-grupo-titulo">{t('chat.panel.permissions')}</p>
         <div className="painel-grupo">
           <button type="button" className="painel-linha" onClick={() => setPermissoes(true)}>
             <Icone nome="escudo" tamanho={16} />
-            <span className="linha-rotulo">Permissões avançadas</span>
+            <span className="linha-rotulo">{t('chat.panel.advancedPermissions')}</span>
             <span className="linha-valor">{resumoPermissoes(conversa)}</span>
             <Icone nome="direita" tamanho={14} />
           </button>
         </div>
-        <p className="painel-grupo-titulo">Pessoas · {pessoas.length}</p>
+        <p className="painel-grupo-titulo">{t('chat.panel.people', { n: pessoas.length })}</p>
         <div className="painel-grupo">
           {pessoas.map((p) => (
             <div key={p.id} className="painel-linha">

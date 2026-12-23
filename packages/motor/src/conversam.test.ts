@@ -8,6 +8,8 @@ import { rmSync } from 'node:fs'
 import { Banco } from '@broto/db'
 import type { Agente } from '@broto/tipos'
 import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { FERRAMENTAS } from './ferramentas'
+import type { Ferramenta } from './ferramentas/comum'
 import type { Chamada, Pedido, Provedor, Resposta } from './historico'
 import { Motor } from './motor'
 
@@ -127,6 +129,22 @@ describe('agentes conversam', () => {
     expect(passos.filter((x) => x.estado === 'falhou')).toHaveLength(2)
   })
 
+  test('falar com o nome de um agente ensina chamar_agente, com # ou sem', async () => {
+    const { db, teo, conversa, w } = prepara({})
+    const execucao = db.criaExecucao({
+      workspaceId: w.id,
+      agenteId: teo.id,
+      conversaId: conversa.id,
+      pedido: 'x',
+    })
+    const falar = FERRAMENTAS.find((f) => f.nome === 'falar')
+    const ctx = { db, agente: teo, execucao, partes: [] } as unknown as Parameters<Ferramenta['executa']>[0]
+    for (const para of ['Bia', '#Bia', '@bia'])
+      await expect(falar?.executa(ctx, { para, texto: 'oi' })).rejects.toThrow(
+        'Bia is an agent, not a person or channel. To ask for something and wait for the answer, use chamar_agente',
+      )
+  })
+
   test('falar com uma pessoa vai para a conversa direta dela com o agente', async () => {
     const { db, motor, p, teo, w, pede } = prepara({
       Teo: [chama('falar', { para: 'Ana', texto: 'Terminei.' })],
@@ -136,7 +154,7 @@ describe('agentes conversam', () => {
     // a Ana pede numa conversa com o Rui presente? Não: o Teo fala com a Ana, numa conversa direta nova
     const e = pede('me avise')
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('pronta')
+    expect(db.execucao(e.id)?.estado).toBe('ready')
     const direta = motor.direta(w.id, p.id, teo)
     expect(db.mensagens(direta.id).length).toBeGreaterThan(0)
   })
@@ -147,13 +165,13 @@ describe('agentes conversam', () => {
     })
     const e = pede('suba a versão')
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('esperando')
-    const [ap] = db.aprovacoes(w.id, 'pendente')
+    expect(db.execucao(e.id)?.estado).toBe('waiting')
+    const [ap] = db.aprovacoes(w.id, 'pending')
     expect(ap?.ferramenta).toBe('perguntar')
     db.respondeAprovacao(ap?.id ?? '', 'teste')
-    motor.decide(ap?.id ?? '', 'aprovada', p.id)
+    motor.decide(ap?.id ?? '', 'approved', p.id)
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('pronta')
+    expect(db.execucao(e.id)?.estado).toBe('ready')
     expect(db.aprovacao(ap?.id ?? '')?.resposta).toBe('teste')
   })
 })

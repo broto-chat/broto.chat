@@ -5,7 +5,7 @@ import { exige, type Pedido, type Resposta } from '../servidor'
 
 function usosDemo(c: Conexao): UsoDeConexao[] {
   const quem = agentes.filter((a) => (a.acessos[`app:${c.id}`] ?? 'nenhum') !== 'nenhum')
-  if (!quem.length || !c.ferramentas.length || c.estado !== 'ligada') return []
+  if (!quem.length || !c.ferramentas.length || c.estado !== 'connected') return []
   const n = conexoes.indexOf(c)
   return Array.from({ length: 6 + ((n * 5) % 9) }, (_, i) => {
     const t = c.ferramentas[i % c.ferramentas.length] as Conexao['ferramentas'][number]
@@ -21,7 +21,7 @@ function usosDemo(c: Conexao): UsoDeConexao[] {
       conversaId: null,
       nivel: t.soLeitura ? 'ler' : 'escrever',
       ok: !falhou,
-      erro: falhou ? 'O app demorou demais para responder (120 s).' : null,
+      erro: falhou ? 'The app took too long to respond (120 s).' : null,
       duracaoMs: falhou ? 120_000 : 300 + ((i * 731) % 2400),
       em: agora() - (i * i * 47 + 12 + n * 95) * 60_000,
     }
@@ -55,7 +55,7 @@ export function rotas(p: Pedido): Resposta | undefined {
             ag.acessos = { ...ag.acessos, [`app:${c.id}`]: 'escrever' }
             avisa({ tipo: 'agente', agente: ag })
           }
-          registra('conexao.criada', `Adicionou a conexão ${c.nome}`, { tipo: 'pessoa', id: eu.id })
+          registra('conexao.criada', `Added the connection ${c.nome}`, { tipo: 'pessoa', id: eu.id })
           avisa({ tipo: 'conexao', conexao: c })
           return [201, { conexao: c, entrar: null }]
         }
@@ -106,9 +106,9 @@ export function rotas(p: Pedido): Resposta | undefined {
         return [200, { ok: true }]
       }
       if (typeof b.nome === 'string') c.nome = b.nome
-      if (b.ligada === false) c.estado = 'desligada'
+      if (b.ligada === false) c.estado = 'disconnected'
       if (b.ligada === true) {
-        c.estado = 'ligada'
+        c.estado = 'connected'
         c.erro = null
       }
       c.atualizadoEm = agora()

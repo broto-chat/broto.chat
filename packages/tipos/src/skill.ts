@@ -1,14 +1,7 @@
-/**
- * Habilidades no formato SKILL.md (padrão aberto de Agent Skills, usado pelo Claude Code e por
- * outros agentes): cabeçalho YAML com name e description, e as instruções em Markdown. Assim uma
- * habilidade do broto vai para outro agente, e uma skill de fora entra no broto, sem conversão
- * na mão. Scripts e anexos de texto vêm junto (anexosDaHabilidade); binários ficam de fora.
- */
 import type { Habilidade } from './memoria'
 
 export * from './anexosDaHabilidade'
 
-/** O nome no formato das skills: minúsculas, números e hífens, até 64. */
 export const nomeDeSkill = (n: string) =>
   n
     .normalize('NFD')
@@ -44,7 +37,6 @@ export interface SkillLida {
   instrucao: string
 }
 
-/** Lê um SKILL.md. Sem cabeçalho, o primeiro título vira nome e título. */
 export function deSkillMd(texto: string): SkillLida {
   const t = texto.replace(/^﻿/, '').replace(/\r\n/g, '\n')
   const m = t.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/)
@@ -63,11 +55,11 @@ export function deSkillMd(texto: string): SkillLida {
   }
   corpo = corpo.trim()
   const h1 = corpo.match(/^#\s+(.+)\n?/)
-  const titulo = umaLinha(h1?.[1] ?? campos.name ?? 'Habilidade importada').slice(0, 120)
+  const titulo = umaLinha(h1?.[1] ?? campos.name ?? 'Imported skill').slice(0, 120)
   const instrucao = (h1 ? corpo.slice(h1[0].length) : corpo).trim()
   const nome = nomeDeSkill(campos.name ?? titulo)
-  if (!nome) throw new Error('a skill não tem nome')
-  if (!instrucao) throw new Error('a skill não tem instruções')
+  if (!nome) throw new Error('the skill has no name')
+  if (!instrucao) throw new Error('the skill has no instructions')
   return {
     nome: nome.slice(0, 60),
     titulo,

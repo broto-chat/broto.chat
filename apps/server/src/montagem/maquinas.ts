@@ -40,13 +40,13 @@ export function criaMaquinas({ db, cfg, central, log, motor, quemDecideAgente }:
     podeAssumir: (wsId, pessoaId, agenteId) => quemDecideAgente(wsId, pessoaId, agenteId, true),
     aoDevolver: ({ workspaceId, agenteId, pessoaId }) => {
       if (!quemDecideAgente(workspaceId, pessoaId, agenteId, false)) return
-      for (const ap of db.aprovacoes(workspaceId, 'pendente')) {
+      for (const ap of db.aprovacoes(workspaceId, 'pending')) {
         if (ap.agenteId !== agenteId || ap.ferramenta !== 'pedir_ajuda_na_tela') continue
         db.respondeAprovacao(ap.id, 'feito')
         try {
-          motor().decide(ap.id, 'aprovada', pessoaId, 'conversa')
+          motor().decide(ap.id, 'approved', pessoaId, 'conversation')
         } catch (e) {
-          log.warn('ajuda na tela', { erro: descreveErro(e) })
+          log.warn('screen help', { erro: descreveErro(e) })
         }
       }
     },
@@ -77,11 +77,11 @@ export interface DepsMaquinaDoTime {
 export function criaMaquinaDoTime({ db, cfg, cifra, log, maquinas, avisa }: DepsMaquinaDoTime) {
   const criandoMaquina = new Map<Id, Promise<Id | null>>()
   const criaMaquinaDoServidor = async (wsId: Id): Promise<Id | null> => {
-    let m = db.maquinas(wsId).find((x) => x.tipo === 'servidor')
+    let m = db.maquinas(wsId).find((x) => x.tipo === 'server')
     if (!m) {
       const token = novoToken()
       const nova = db.criaMaquina(
-        { workspaceId: wsId, nome: 'Este servidor', tipo: 'servidor' },
+        { workspaceId: wsId, nome: 'Este servidor', tipo: 'server' },
         hashToken(token),
       )
       try {
@@ -89,7 +89,7 @@ export function criaMaquinaDoTime({ db, cfg, cifra, log, maquinas, avisa }: Deps
         maquinas.ligaNoServidor(nova, token)
       } catch (e) {
         db.apagaMaquina(nova.id)
-        log.warn('máquina do time', { erro: descreveErro(e) })
+        log.warn('team machine', { erro: descreveErro(e) })
         return null
       }
       db.registra({
@@ -97,7 +97,7 @@ export function criaMaquinaDoTime({ db, cfg, cifra, log, maquinas, avisa }: Deps
         tipo: 'maquina.criada',
         atorTipo: 'sistema',
         atorId: null,
-        resumo: 'Ligou a máquina Este servidor para os agentes',
+        resumo: 'Turned on the machine Este servidor for the agents',
         dados: { maquinaId: nova.id, tipo: 'servidor' },
       })
       avisa(wsId, { tipo: 'maquina', maquina: nova })
@@ -122,7 +122,7 @@ export function criaMaquinaDoTime({ db, cfg, cifra, log, maquinas, avisa }: Deps
   const religaMaquinas = async () => {
     for (const w of db.todosWorkspaces())
       for (const m of db.maquinas(w.id)) {
-        if (m.tipo !== 'servidor') continue
+        if (m.tipo !== 'server') continue
         const t = db.segredo(w.id, `maquina:${m.id}`)
         if (t) maquinas.ligaNoServidor(m, await cifra.decifra(t))
       }

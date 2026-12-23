@@ -2,16 +2,17 @@ import { type Agente as Ag, CHAPEUS_BROTO, CORES_BROTO, NOME_CHAPEU } from '@bro
 import { corBroto } from '@broto/tokens'
 import { useCallback, useRef } from 'react'
 import type { BrotoPetElement } from '../../broto.d'
+import { type Chave, useT } from '../../comum/i18n'
 import { Broto } from '../../primitivas/Broto'
 import { Botao } from '../../primitivas/base'
 import { Linha } from '../../primitivas/Linha'
 import { Salvar, useSalva } from './comum'
 
-const GESTOS = [
-  { id: 'pulinho', texto: 'Pulinho' },
-  { id: 'ri', texto: 'Rir' },
-  { id: 'comemora', texto: 'Comemorar' },
-] as const
+const GESTOS: { id: string; texto: Chave }[] = [
+  { id: 'pulinho', texto: 'agent.appearance.gesture.hop' },
+  { id: 'ri', texto: 'agent.appearance.gesture.laugh' },
+  { id: 'comemora', texto: 'agent.appearance.gesture.celebrate' },
+]
 
 function gestoAleatorio(): string | undefined {
   const lista = (customElements.get('broto-pet') as { reacoes?: { id: string }[] } | undefined)?.reacoes
@@ -19,6 +20,7 @@ function gestoAleatorio(): string | undefined {
 }
 
 export function Aparencia({ agente }: { agente: Ag }) {
+  const { t } = useT()
   const { salva, estado } = useSalva(agente)
   const el = useRef<BrotoPetElement | null>(null)
   const aoMontar = useCallback((e: BrotoPetElement | null) => {
@@ -27,8 +29,8 @@ export function Aparencia({ agente }: { agente: Ag }) {
   return (
     <div>
       <section className="cartao">
-        <h2>Aparência de {agente.nome}</h2>
-        <p className="discreto pequeno">Vale em todo lugar: conversa, lista, equipe e o notch.</p>
+        <h2>{t('agent.appearance.title', { name: agente.nome })}</h2>
+        <p className="discreto pequeno">{t('agent.appearance.hint')}</p>
         <div className="previa-broto">
           <div className="previa-broto-palco">
             <Broto
@@ -44,7 +46,7 @@ export function Aparencia({ agente }: { agente: Ag }) {
           <div className="previa-broto-acoes">
             {GESTOS.map((g) => (
               <Botao key={g.id} pequeno type="button" onClick={() => el.current?.reage?.(g.id)}>
-                {g.texto}
+                {t(g.texto)}
               </Botao>
             ))}
             <Botao
@@ -55,13 +57,13 @@ export function Aparencia({ agente }: { agente: Ag }) {
                 if (g) el.current?.reage?.(g)
               }}
             >
-              Outro gesto
+              {t('agent.appearance.gesture.another')}
             </Botao>
           </div>
         </div>
         <div className="lista-ajustes">
-          <Linha titulo="Chapéu" texto="Nenhum tira a peça.">
-            <fieldset className="escolha-broto" aria-label="Chapéu">
+          <Linha titulo={t('agent.appearance.hat')} texto={t('agent.appearance.hatHint')}>
+            <fieldset className="escolha-broto" aria-label={t('agent.appearance.hat')}>
               {CHAPEUS_BROTO.map((c) => (
                 <button
                   key={c}
@@ -75,8 +77,8 @@ export function Aparencia({ agente }: { agente: Ag }) {
               ))}
             </fieldset>
           </Linha>
-          <Linha titulo="Cor do Broto">
-            <fieldset className="escolha-broto" aria-label="Cor do Broto">
+          <Linha titulo={t('agent.appearance.color')}>
+            <fieldset className="escolha-broto" aria-label={t('agent.appearance.color')}>
               {CORES_BROTO.map((c) => (
                 <button
                   key={c}

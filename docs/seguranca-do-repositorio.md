@@ -1,153 +1,165 @@
-# Segurança do repositório
+# Repository security
 
-O que protege o código, os lançamentos e as dependências do broto.chat no GitHub, onde cada coisa
-fica configurada e como mexer nela. O porquê está no [ADR 0146](adr/0146-seguranca-do-repositorio.md).
-Para relatar uma falha, veja o [SECURITY.md](../SECURITY.md).
+What protects broto.chat's code, releases and dependencies on GitHub, where each thing
+is configured and how to change it. The why is in [ADR 0146](adr/0146-seguranca-do-repositorio.md).
+To report a flaw, see [SECURITY.md](../SECURITY.md).
 
-Quase tudo aqui é configuração do GitHub, fora do código: mudar exige ser admin do repositório e
-fica registrado no log de auditoria da organização. Quem mexer atualiza esta página no mesmo dia.
+Almost everything here is GitHub configuration, outside the code: changing it requires being a repository admin and
+is recorded in the organization's audit log. Whoever changes something updates this page the same day.
 
-## Em uma linha
+## In one line
 
-Nada chega à `main` sem PR e CI verde, nenhuma versão publicada pode ser trocada, o pipeline de
-lançamento só roda código que conhecemos e preso por SHA, e cada arquivo publicado tem um atestado
-de onde e como foi feito.
+Nothing reaches `main` without a PR and green CI, no published version can be replaced, the release
+pipeline only runs code we know and pinned by SHA, and each published file has an attestation
+of where and how it was made.
 
-## A branch `main`
+## The `main` branch
 
-Ruleset **main protegida** (Settings › Rules › Rulesets):
+Ruleset **protected main** (Settings › Rules › Rulesets):
 
-| Regra | O que faz |
+| Rule | What it does |
 |---|---|
-| Sem apagar | Ninguém apaga a `main`. |
-| Sem force push | O histórico da `main` só cresce. |
-| PR obrigatório | Toda mudança entra por PR, com as conversas resolvidas. Merge commit ou squash. |
-| Checagens obrigatórias | O PR só entra com as checagens abaixo verdes, vindas do GitHub Actions. |
-| CodeQL | Alerta de segurança alto ou crítico do CodeQL barra o PR. |
+| No deletion | Nobody deletes `main`. |
+| No force push | `main`'s history only grows. |
+| PR required | Every change comes in through a PR, with conversations resolved. Merge commit or squash. |
+| Required checks | The PR only goes in with the checks below green, coming from GitHub Actions. |
+| CodeQL | A high or critical CodeQL security alert blocks the PR. |
 
-Checagens obrigatórias: `lint`, `typecheck`, `test`, `auditoria de dependências`,
+Required checks: `lint`, `typecheck`, `test`, `auditoria de dependências`,
 `migrações ida e volta`, `fronteiras entre pacotes`, `contrato do projeto`,
-`licenças das dependências`, `varredura de segredos`, `revisão de dependências` e
-`workflows seguros`. Elas ficam presas ao GitHub Actions: um status com o mesmo nome vindo de
-outro lugar não conta.
+`licenças das dependências`, `varredura de segredos`, `revisão de dependências` and
+`workflows seguros`. They are pinned to GitHub Actions: a status with the same name coming from
+elsewhere does not count.
 
-"Prints das telas" e "notch" não são obrigatórias porque só rodam quando certos arquivos mudam.
-Como obrigatórias, travariam os PRs em que não rodam.
+"Prints das telas" and "notch" are not required because they only run when certain files change.
+If required, they would lock PRs where they do not run.
 
-O PR pede 0 aprovações: hoje só há uma pessoa mantendo, e o GitHub não deixa o autor aprovar o
-próprio PR. Quando entrar a segunda pessoa com escrita, sobe para 1 aprovação, com revisão de quem
-está no `.github/CODEOWNERS`.
+The PR asks for 0 approvals: today there is only one person maintaining, and GitHub does not let the author approve their
+own PR. When a second person with write access joins, it goes up to 1 approval, with review by whoever
+is in `.github/CODEOWNERS`.
 
-**Exceção:** o papel de admin pode fazer o merge de um PR com checagem vermelha (por exemplo, um
-aviso de vulnerabilidade sem correção publicada). Mesmo o admin não faz push direto na `main`.
-Toda exceção leva o motivo na descrição do PR.
+**Exception:** the admin role can merge a PR with a red check (for example, a
+vulnerability advisory with no published fix). Even the admin does not push directly to `main`.
+Every exception carries the reason in the PR description.
 
-## Tags de versão
+## Version tags
 
-Uma tag `v*` dispara o lançamento, então ela é protegida em dois rulesets:
+A `v*` tag triggers the release, so it is protected in two rulesets:
 
-- **tags de versão imutáveis**: tag `v*` não pode ser apagada, movida nem reescrita, por ninguém.
-  Uma versão publicada nunca passa a apontar para outro código.
-- **só admin cria tag de versão**: quem tem só escrita no repositório não dispara um lançamento.
+- **immutable version tags**: a `v*` tag cannot be deleted, moved or rewritten, by anyone.
+  A published version never starts pointing to other code.
+- **only admin creates a version tag**: whoever has only write access to the repository does not trigger a release.
 
-Errou a tag antes de o lançamento publicar? Crie a próxima versão; a tag errada fica.
+Got the tag wrong before the release published? Create the next version; the wrong tag stays.
 
-## Lançamento
+## Release
 
-O `.github/workflows/lancamento.yml` é o pipeline mais sensível: publica o que as pessoas instalam.
+`.github/workflows/lancamento.yml` is the most sensitive pipeline: it publishes what people install.
 
-- **Permissão mínima por job.** O padrão do workflow é só leitura. Só `publica`, `publica-mac` e
-  `finaliza` escrevem na release, e só `imagem` escreve no registro de pacotes.
-- **Sem cache no build de lançamento.** Um cache envenenado por outro workflow não entra no que é
-  publicado: as dependências vêm do `bun.lock`, baixadas na hora.
-- **Atestado de procedência** (SLSA, assinado pelo GitHub com Sigstore) para cada arquivo da
-  release e para a imagem Docker. Ele prova que o arquivo saiu deste repositório, deste workflow e
-  de qual commit. Como conferir: [verificar-lancamento.md](verificar-lancamento.md).
-- **Release imutável.** A release nasce como rascunho, recebe os arquivos do Mac e só é publicada
-  no fim, pelo job `finaliza`. Depois de publicada, o GitHub não deixa trocar nem acrescentar
-  arquivo (Settings › General › Releases › immutable releases).
-- **Ambiente `lancamento-mac`** (Settings › Environments): guarda os segredos da Apple, só aceita
-  tags `v*` e pede a aprovação de enrick-dev em cada lançamento, sem exceção para admin. O teste de
-  fumaça (Run workflow) não entra nele.
+- **Minimum permission per job.** The workflow default is read-only. Only `publica`, `publica-mac` and
+  `finaliza` write to the release, and only `imagem` writes to the package registry.
+- **No cache in the release build.** A cache poisoned by another workflow does not enter what is
+  published: dependencies come from `bun.lock`, downloaded on the spot.
+- **Provenance attestation** (SLSA, signed by GitHub with Sigstore) for each file in the
+  release and for the Docker image. It proves the file came from this repository, this workflow and
+  which commit. How to check: [verificar-lancamento.md](verificar-lancamento.md).
+- **Immutable release.** The release is born as a draft, receives the Mac files and is only published
+  at the end, by the `finaliza` job. After it is published, GitHub does not allow replacing or adding
+  files (Settings › General › Releases › immutable releases).
+- **`lancamento-mac` environment** (Settings › Environments): holds the Apple secrets, only accepts
+  `v*` tags and requires enrick-dev's approval on every release, with no exception for admin. The smoke
+  test (Run workflow) does not go through it.
 
 ## GitHub Actions
 
 Settings › Actions › General:
 
-- **Só actions conhecidas.** As do GitHub (`actions/*`, `github/*`) e uma lista fechada:
-  `oven-sh/setup-bun`, `pnpm/action-setup`, as `docker/*` do build da imagem e
-  `ossf/scorecard-action`. Qualquer outra é recusada antes de rodar.
-- **Action presa por SHA**, com a versão no comentário (`@<sha> # v7.0.1`). O GitHub recusa uma
-  action presa por tag. O Dependabot sobe o SHA e o comentário juntos.
-- **Token só de leitura** por padrão, e o Actions não aprova PR.
-- **PR de quem é de fora** (fork) só roda o CI depois que alguém de dentro aprova, em todo PR, não
-  só no primeiro. Antes de aprovar, leia o diff de `.github/`, `scripts/` e `package.json`.
-- **Checkout sem credencial guardada** (`persist-credentials: false`): o token não fica no
-  `.git/config` para um passo seguinte ou um artefato levar.
-- O job **workflows seguros** roda o [zizmor](https://docs.zizmor.sh) em todo PR e acusa action sem
-  SHA, permissão larga, credencial persistida, injeção de expressão num `run` e cache em
-  lançamento.
+- **Only known actions.** GitHub's (`actions/*`, `github/*`) and a closed list:
+  `oven-sh/setup-bun`, `pnpm/action-setup`, the `docker/*` ones for the image build and
+  `ossf/scorecard-action`. Any other is refused before running.
+- **Action pinned by SHA**, with the version in the comment (`@<sha> # v7.0.1`). GitHub refuses an
+  action pinned by tag. Dependabot bumps the SHA and the comment together.
+- **Read-only token** by default, and Actions does not approve PRs.
+- **PRs from outsiders** (forks) only run CI after someone inside approves, on every PR, not
+  just the first. Before approving, read the diff of `.github/`, `scripts/` and `package.json`.
+- **Checkout without stored credentials** (`persist-credentials: false`): the token does not stay in
+  `.git/config` for a later step or an artifact to carry away.
+- The **workflows seguros** job runs [zizmor](https://docs.zizmor.sh) on every PR and flags an action without a
+  SHA, broad permission, persisted credential, expression injection in a `run` and cache in a
+  release.
 
-### Pôr uma action nova
+### Adding a new action
 
-1. Prefira uma do GitHub ou um passo com `run`.
-2. Se for de terceiros: leia o código, inclua o padrão `dono/nome@*` em Settings › Actions ›
-   General › Allow specified actions, e atualize a lista acima.
-3. Prenda pelo SHA do commit da versão, com a versão no comentário.
-4. Dê ao job só a permissão que ela usa.
+1. Prefer one from GitHub or a `run` step.
+2. If it is third-party: read the code, add the `owner/name@*` pattern in Settings › Actions ›
+   General › Allow specified actions, and update the list above.
+3. Pin it by the commit SHA of the version, with the version in the comment.
+4. Give the job only the permission it uses.
 
-## Segredos
+## Secrets
 
-- **Varredura de segredos com bloqueio no push** (Settings › Code security): um push com token ou
-  chave conhecida é recusado antes de chegar ao GitHub. O que já está no histórico vira alerta em
+- **Secret scanning with push blocking** (Settings › Code security): a push with a known token or
+  key is refused before reaching GitHub. What is already in the history becomes an alert in
   Security › Secret scanning.
-- O job **varredura de segredos** do CI cobre os padrões nossos (chave de IA, chave privada).
-- Segredo de lançamento fica no ambiente `lancamento-mac` ou no repositório, nunca no código, e
-  nenhuma action de terceiros recebe um segredo.
+- CI's **varredura de segredos** job covers our own patterns (AI key, private key).
+  It runs `bun scripts/varrer-segredos.ts` (no network) over the versioned files, except
+  images, fonts, zips and lockfiles, and exits with 1 if it finds something. It prints only the file, the line and the
+  rule, never the snippet found. A fake AI key is only accepted in `*.test.ts`; the other patterns
+  apply in tests too. The patterns are assembled in pieces so the script does not flag
+  itself.
+- A release secret lives in the `lancamento-mac` environment or in the repository, never in the code, and
+  no third-party action receives a secret.
 
-Vazou um segredo? Revogue primeiro (na Apple, no provedor), depois troque no GitHub, depois limpe.
-Apagar o commit não basta: o repositório é público e já foi clonado.
+Leaked a secret? Revoke first (at Apple, at the provider), then swap it on GitHub, then clean up.
+Deleting the commit is not enough: the repository is public and has already been cloned.
 
-## Dependências
+## Dependencies
 
-| Camada | Quando | O que barra |
+| Layer | When | What it blocks |
 |---|---|---|
-| `revisão de dependências` | Em todo PR | Dependência nova ou atualizada com vulnerabilidade moderada ou pior. |
-| `auditoria de dependências` | Em todo PR, na `main` e toda segunda | Vulnerabilidade alta ou crítica em qualquer dependência do `bun.lock`. |
-| `licenças das dependências` | Em todo PR | Licença incompatível com a AGPL-3.0. |
-| Dependabot | Alerta na hora, PR de versão toda segunda | Abre PR de correção para vulnerabilidade conhecida. |
+| `revisão de dependências` | On every PR | A new or updated dependency with a moderate or worse vulnerability. |
+| `auditoria de dependências` | On every PR, on `main` and every Monday | A high or critical vulnerability in any `bun.lock` dependency. |
+| `licenças das dependências` | On every PR | A license incompatible with AGPL-3.0. |
+| Dependabot | Alert on the spot, version PR every Monday | Opens a fix PR for a known vulnerability. |
 
-As regras dos PRs do Dependabot estão no [AGENTS.md](../AGENTS.md).
+The `licenças das dependências` job runs `bun install && bun scripts/licencas.ts`, with no network: it reads each package's
+`package.json` in `node_modules/.bun` and exits with 1 if any license is not in the
+script's list (permissive ones and copyleft ones that AGPL-3.0 accepts in the same program). An undeclared
+license is refused. In an SPDX expression, `A OR B` passes if one passes and `A AND B` only if all
+pass. A package only enters `LIBERADOS` (released by hand) with the reason and the justification in the issue
+that brought the dependency.
 
-## Análise de código
+The rules for Dependabot PRs are in [AGENTS.md](../AGENTS.md).
 
-- **CodeQL** em todo PR, na `main` e toda segunda. Alerta alto ou crítico barra o PR.
-- **OpenSSF Scorecard** na `main` e toda segunda: nota do repositório em proteção de branch,
-  actions presas, permissões e dependências. O resultado fica em Security › Code scanning e em
+## Code analysis
+
+- **CodeQL** on every PR, on `main` and every Monday. A high or critical alert blocks the PR.
+- **OpenSSF Scorecard** on `main` and every Monday: repository score on branch protection,
+  pinned actions, permissions and dependencies. The result lives in Security › Code scanning and at
   [scorecard.dev](https://scorecard.dev/viewer/?uri=github.com/broto-chat/broto-chat).
 
-## Relato de falhas
+## Reporting flaws
 
-O relato privado está ligado (Security › Report a vulnerability). Os prazos de resposta estão no
-[SECURITY.md](../SECURITY.md). Corrija num fork privado do advisory e publique o advisory junto
-com a versão.
+Private reporting is on (Security › Report a vulnerability). Response deadlines are in
+[SECURITY.md](../SECURITY.md). Fix it in the advisory's private fork and publish the advisory together
+with the version.
 
-## Contas
+## Accounts
 
-- **2FA obrigatório na organização** (Organization › Settings › Authentication security). Quem
-  entra sem 2FA é removido até ligar.
-- Permissão padrão de membro: só leitura. Escrita é dada por repositório.
+- **2FA required in the organization** (Organization › Settings › Authentication security). Whoever
+  joins without 2FA is removed until they turn it on.
+- Default member permission: read-only. Write access is given per repository.
 
-## Conferir que está tudo ligado
+## Check that everything is on
 
 ```sh
 R=repos/broto-chat/broto-chat
 gh api $R/rules/branches/main --jq '.[].type'           # deletion, non_fast_forward, pull_request, required_status_checks, code_scanning
-gh api $R/rulesets --jq '.[].name'                      # os três rulesets
+gh api $R/rulesets --jq '.[].name'                      # the three rulesets
 gh api $R/actions/permissions                           # allowed_actions: selected, sha_pinning_required: true
 gh api $R/actions/permissions/fork-pr-contributor-approval   # all_external_contributors
 gh api $R/environments/lancamento-mac --jq '[.protection_rules[].type]'
-gh api $R --jq .security_and_analysis                   # secret_scanning e push_protection: enabled
+gh api $R --jq .security_and_analysis                   # secret_scanning and push_protection: enabled
 gh api $R/immutable-releases                            # enabled: true
 gh api orgs/broto-chat --jq .two_factor_requirement_enabled
 ```

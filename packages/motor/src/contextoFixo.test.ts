@@ -71,7 +71,12 @@ test('o contexto fixo de um agente não cresce sem querer', async () => {
     ferramentas[g] = (ferramentas[g] ?? 0) + bytes(f)
   }
   const medido = {
-    sistema: bytes(p.sistema),
+    sistema: bytes(
+      p.sistema.replace(
+        /, and it already has [^.]*\.( It does not have [^.]*\.)?/,
+        ', and it already has PROGRAMS.',
+      ),
+    ),
     ferramentas: Object.fromEntries(Object.entries(ferramentas).sort(([a], [b]) => a.localeCompare(b))),
     totalFerramentas: Object.values(ferramentas).reduce((s, n) => s + n, 0),
     quantasFerramentas: p.ferramentas.length,

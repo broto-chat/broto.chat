@@ -1,50 +1,50 @@
-# 0165. Rotas do servidor por pasta: cada área num arquivo, descoberto por uma lista gerada
+# 0165. Server routes by folder: each area in one file, discovered through a generated list
 
-- Status: aceito
-- Data: 2026-12-17
-- Relacionados: 0087 (contrato do projeto e catraca), 0093 (escala para 50 agentes)
+- Status: accepted
+- Date: 2026-12-17
+- Related: 0087 (project contract and ratchet), 0093 (scaling to 50 agents)
 
-## Contexto
+## Context
 
-`apps/server/src/app.ts` tem cerca de 9.200 linhas e quase 290 registros de rota e middleware numa
-função só, `criaApp`. Dos últimos 200 commits, 58 mexeram nele. Com dezenas de agentes em paralelo
-(ADR 0093), toda função nova abre um ramo na mesma raiz: os PRs entram em conflito entre si, cada
-rebase gasta contexto, e o agente lê milhares de linhas para achar onde encaixar uma rota.
+`apps/server/src/app.ts` has about 9,200 lines and almost 290 route and middleware registrations in
+a single function, `criaApp`. Of the last 200 commits, 58 touched it. With dozens of agents working
+in parallel (ADR 0093), every new feature opens a branch on the same root: PRs conflict with each
+other, each rebase spends context, and the agent reads thousands of lines to find where to fit a
+route.
 
-A regra que queremos é a de qualquer código que escala com muitos autores: trabalho novo cria
-arquivos isolados, achados por convenção, em vez de editar um arquivo comum. Função nova não edita
-`app.ts`.
+The rule we want is the one any code that scales to many authors follows: new work creates isolated
+files, found by convention, instead of editing a shared file. A new feature does not edit `app.ts`.
 
-Uma restrição pesa na escolha da descoberta: o servidor roda de quatro jeitos, e três são um
-binário compilado.
+One constraint weighs on the choice of discovery: the server runs in four ways, and three of them are
+a compiled binary.
 
-- `bun apps/server/src/main.ts` (desenvolvimento e a imagem Docker);
-- `bun build src/main.ts` (o `build` do pacote);
-- `bun build --compile` no `scripts/build-release.ts` (o servidor da VPS);
-- `bun build --compile` no `apps/desktop/scripts/empacota.ts` (o servidor dentro do app de
-  computador, para Mac, Windows e Linux).
+- `bun apps/server/src/main.ts` (development and the Docker image);
+- `bun build src/main.ts` (the package's `build`);
+- `bun build --compile` in `scripts/build-release.ts` (the VPS server);
+- `bun build --compile` in `apps/desktop/scripts/empacota.ts` (the server inside the desktop app,
+  for Mac, Windows and Linux).
 
-No binário compilado não há pasta `src/rotas` para listar: um glob em tempo de execução
-(`readdir`, `Bun.Glob`, `import()` com caminho montado) acha nada, ou acha só na máquina de quem
-compilou. Só `import` estático entra no pacote com certeza.
+In the compiled binary there is no `src/rotas` folder to list: a runtime glob (`readdir`,
+`Bun.Glob`, `import()` with a built path) finds nothing, or finds something only on the machine of
+whoever compiled. Only a static `import` is guaranteed to enter the bundle.
 
-## Decisão
+## Decision
 
-### Onde fica cada coisa
+### Where each thing lives
 
-| Caminho | O que é |
+| Path | What it is |
 | --- | --- |
-| `apps/server/src/rotas/<area>.ts` | Uma área de rotas (cofre, wiki, preferências...). Um arquivo por área. |
-| `apps/server/src/rotas/indice.ts` | Lista gerada das áreas. Ninguém edita à mão. |
-| `apps/server/src/http/pedido.ts` | O comum de todo pedido: `Vars`, `ComQuem`, `ErroPedido`, `corpo`, `exigeJson`, `doWs`. |
-| `apps/server/src/http/permissoes.ts` | `criaPermissoes({ db, avisa })`: quem pode o quê e quem vê o quê. |
-| `apps/server/src/http/contexto.ts` | O tipo `Contexto`, o que cada área recebe. |
-| `apps/server/src/http/registro.ts` | `registraRotas(ctx)`: chama cada área da lista, na ordem dela. |
-| `scripts/gera-rotas.ts` | Gera o `indice.ts` (`bun run rotas`). |
+| `apps/server/src/rotas/<area>.ts` | One route area (vault, wiki, preferences...). One file per area. |
+| `apps/server/src/rotas/indice.ts` | Generated list of the areas. Nobody edits it by hand. |
+| `apps/server/src/http/pedido.ts` | What every request shares: `Vars`, `ComQuem`, `ErroPedido`, `corpo`, `exigeJson`, `doWs`. |
+| `apps/server/src/http/permissoes.ts` | `criaPermissoes({ db, avisa })`: who can do what and who sees what. |
+| `apps/server/src/http/contexto.ts` | The `Contexto` type, what each area receives. |
+| `apps/server/src/http/registro.ts` | `registraRotas(ctx)`: calls each area of the list, in its order. |
+| `scripts/gera-rotas.ts` | Generates `indice.ts` (`bun run rotas`). |
 
-### O que uma área exporta
+### What an area exports
 
-Uma função só, sempre com o mesmo nome:
+A single function, always with the same name:
 
 ```ts
 import { corpo, doWs, ErroPedido } from '../http/pedido'
@@ -55,565 +55,604 @@ export function rotas({ w, db, avisa, exige }: Contexto) {
 }
 ```
 
-- `w` é o roteador do workspace: o caminho é relativo a `/api/w/:ws`, e quem chega ali já passou
-  pela entrada (pessoa da sessão, membro do workspace, chaves carregadas). `c.get('pessoa')`,
-  `c.get('workspace')` e `c.get('cargo')` estão sempre preenchidos.
-- `app` é a raiz, para rotas públicas ou fora de um workspace (`/api/...`). Passa pelos middlewares
-  globais (log, limite por IP, cabeçalhos de segurança, limite de corpo e trava de disco).
-- Esquemas zod, constantes e estado da área (um limitador, um cache) ficam no próprio arquivo,
-  dentro de `rotas` ou no topo do módulo.
+- `w` is the workspace router: the path is relative to `/api/w/:ws`, and whoever gets there has
+  already passed the entry (session person, workspace member, loaded keys). `c.get('pessoa')`,
+  `c.get('workspace')` and `c.get('cargo')` are always filled in.
+- `app` is the root, for public routes or routes outside a workspace (`/api/...`). It goes through
+  the global middlewares (log, per-IP limit, security headers, body limit and disk lock).
+- Zod schemas, constants and the area's state (a limiter, a cache) stay in the file itself, inside
+  `rotas` or at the top of the module.
 
-### Como recebe as dependências
+### How it receives dependencies
 
-Pelo `Contexto`, montado uma vez em `criaApp` e passado a todas as áreas. Ele tem a raiz e o
-roteador do workspace, `cfg`, `db`, `cifra`, `log`, `erros`, `avisa` e tudo de
+Through the `Contexto`, built once in `criaApp` and passed to all areas. It has the root and the
+workspace router, `cfg`, `db`, `cifra`, `log`, `erros`, `avisa` and everything from
 `criaPermissoes` (`exige`, `permissoes`, `visao`, `visaoDe`, `leitor`, `doEscopo`,
 `notasDoEscopo`, `eventoNoEscopo`, `registraMudancaDaTela`, `exigeGerencia`, `exigeNoCanal`,
 `exigeFalar`, `entregasPara`...).
 
-Os ajudantes puros (`corpo`, `ErroPedido`, `doWs`, `exigeJson`) a área importa direto de
-`http/pedido.ts`: não dependem do servidor montado.
+The pure helpers (`corpo`, `ErroPedido`, `doWs`, `exigeJson`) the area imports directly from
+`http/pedido.ts`: they do not depend on the built server.
 
-Quando uma área precisa de algo que ainda vive dentro de `criaApp` (o motor, as máquinas, a agenda),
-o passo é tirar esse algo para um módulo próprio ou acrescentá-lo ao `Contexto`, num commit só para
-isso, antes de mover a área. Nunca um parâmetro avulso para uma área só.
+When an area needs something that still lives inside `criaApp` (the engine, the machines, the
+schedule), the step is to pull that something out into its own module or add it to the `Contexto`,
+in a commit just for that, before moving the area. Never a loose parameter for a single area.
 
-### Ajudantes comuns que saíram de `criaApp`
+### Common helpers that left `criaApp`
 
-Saíram sem mudar comportamento. Os comentários ficaram aqui, porque arquivo novo nasce sem
-comentário:
+They left without changing behavior. The comments stayed here, because a new file is born without
+comments:
 
-- `corpo` lê o JSON e valida com zod; inválido vira 400 com a mensagem do zod.
-- `exigeJson` existe contra login CSRF: um formulário de outro site só manda `text/plain`,
-  form-urlencoded ou multipart sem pré-voo, então login aceita só `application/json`.
-- `doWs` devolve 404 quando o registro não existe ou é de outro workspace.
-- `leitorDe` é a regra que corta execuções e pedidos de conversas alheias, a mesma no `/eventos` e
-  nas rotas: participa da conversa? decide os pedidos do agente? Ver o trabalho inteiro de uma
-  conversa alheia é só de quem decide os pedidos.
-- `conversaDaExecucao` devolve `undefined` quando a execução foi apagada: a entrega fica só para quem
-  decide.
-- `visaoDe` é o que a pessoa vê (escopo, setores, agentes); os agentes das conversas dela sempre
-  entram. `doEscopo` mantém o que não é de agente nenhum (tarefa só de pessoas, habilidade do time
-  todo). `notasDoEscopo` dá as notas de setor só a quem vê o setor. `eventoNoEscopo` mostra na
-  auditoria o que a pessoa fez e o que envolve um agente que ela vê.
-- `registraMudancaDaTela` põe a mudança feita na tela no mesmo histórico das do braço direito.
-- `http/arquivo.ts` (`nomeDeAnexo`, `tipoDeAnexo`, `cabecalhosDeArquivo`): o nome guardado perde a
-  pasta, os caracteres de controle e os que o Windows não aceita, e fica em até 120 caracteres. O
-  tipo gravado é o do navegador quando parece um tipo, senão o da extensão. Na volta, HTML e SVG
-  vão como texto para não rodarem nada; sem extensão conhecida, vai como texto só se o conteúdo for
-  texto, senão como binário para baixar; o nome vai com a extensão, para o arquivo baixado não
-  virar "arquivo" sem tipo.
-- `chaves.ts` (`SEGREDOS`) e `chaves`, `carregaChaves`, `ambiente` no `Contexto`: os segredos do
-  workspace que o cofre de chaves aceita. Sem `VOZ_*`, a transcrição das mensagens de voz usa a
-  conta OpenAI ou Groq (ADR 0077); sem `BRAVE_API_KEY` nem `SEARXNG_URL`, a busca na web dos
-  agentes vai pelo DuckDuckGo (ADR 0074). As chaves decifradas ficam só em memória.
-- `http/esquemas.ts`: os esquemas e validações que mais de uma área usa (agente, política, SSO,
-  rotina). A rotina como a tela vê vai sem o segredo do endereço, que só sai em `url`, uma vez; o
-  segredo de um webhook são 24 bytes aleatórios em base64url. Do SSO, quem não cuida dos ajustes vê
-  só se está ligado. `contaIaId` null no agente volta para a conta automática (ADR 0029). Agente
-  "somente local" nunca usa a nuvem, nem como cérebro nem como reserva. As reservas vão em ordem
-  de tentativa, sem repetir o mesmo modelo na mesma conta.
-- `conversaVisivel` (em `criaPermissoes`): a conversa do workspace em que a pessoa participa, ou
-  404, o mesmo de uma conversa que não existe.
+- `corpo` reads the JSON and validates it with zod; invalid becomes 400 with the zod message.
+- `exigeJson` exists against login CSRF: a form from another site can only send `text/plain`,
+  form-urlencoded or multipart without a preflight, so login accepts only `application/json`.
+- `doWs` returns 404 when the record does not exist or belongs to another workspace.
+- `leitorDe` is the rule that cuts runs and requests from other people's conversations, the same in
+  `/eventos` and in the routes: does the person take part in the conversation? do they decide the
+  agent's requests? Seeing the whole work of someone else's conversation is only for whoever decides
+  the requests.
+- `conversaDaExecucao` returns `undefined` when the run was deleted: the delivery stays only for
+  whoever decides.
+- `visaoDe` is what the person sees (scope, sectors, agents); the agents of their conversations
+  always come in. `doEscopo` keeps what belongs to no agent (a task only for people, a skill for the
+  whole team). `notasDoEscopo` gives the sector notes only to whoever sees the sector.
+  `eventoNoEscopo` shows in the audit what the person did and what involves an agent they see.
+- `registraMudancaDaTela` puts the change made on screen in the same history as the right hand's.
+- `http/arquivo.ts` (`nomeDeAnexo`, `tipoDeAnexo`, `cabecalhosDeArquivo`): the stored name loses the
+  folder, the control characters and the ones Windows does not accept, and is kept to at most 120
+  characters. The stored type is the browser's when it looks like a type, otherwise the extension's.
+  On the way back, HTML and SVG go as text so they run nothing; with no known extension, it goes as
+  text only if the content is text, otherwise as binary to download; the name goes with the
+  extension, so the downloaded file does not become an untyped "file".
+- `chaves.ts` (`SEGREDOS`) and `chaves`, `carregaChaves`, `ambiente` in the `Contexto`: the workspace
+  secrets the key vault accepts. Without `VOZ_*`, the transcription of voice messages uses the
+  OpenAI or Groq account (ADR 0077); without `BRAVE_API_KEY` or `SEARXNG_URL`, the agents' web search
+  goes through DuckDuckGo (ADR 0074). The decrypted keys stay only in memory.
+- `http/esquemas.ts`: the schemas and validations that more than one area uses (agent, policy, SSO,
+  routine). The routine as the screen sees it goes without the address secret, which only comes out
+  in `url`, once; a webhook's secret is 24 random bytes in base64url. Of the SSO, whoever does not
+  manage the settings sees only whether it is on. `contaIaId` null on the agent goes back to the
+  automatic account (ADR 0029). A "local only" agent never uses the cloud, neither as brain nor as
+  fallback. Fallbacks go in order of attempt, without repeating the same model on the same account.
+- `conversaVisivel` (in `criaPermissoes`): the workspace conversation the person takes part in, or
+  404, the same as for a conversation that does not exist.
 
-### Como o registro acha os arquivos
+### How the registry finds the files
 
-Por uma lista gerada, conferida no teste:
+Through a generated list, checked in the test:
 
-1. `bun run rotas` lê `apps/server/src/rotas/*.ts` (menos `indice.ts` e os `.test.ts`) e escreve
-   `rotas/indice.ts`: um `import { rotas as <area> }` por arquivo e a lista `AREAS`, em ordem
-   alfabética.
-2. `scripts/rotas.test.ts` gera de novo e compara com o arquivo. Área nova sem lista atualizada, ou
-   lista editada à mão, quebra o `bun test` (e o CI) com a mensagem de rodar `bun run rotas`.
-3. Como são `import` estáticos, a lista entra no binário dos quatro jeitos de rodar.
+1. `bun run rotas` reads `apps/server/src/rotas/*.ts` (except `indice.ts` and the `.test.ts`) and
+   writes `rotas/indice.ts`: one `import { rotas as <area> }` per file and the `AREAS` list, in
+   alphabetical order.
+2. `scripts/rotas.test.ts` generates it again and compares with the file. A new area without an
+   updated list, or a hand-edited list, breaks `bun test` (and CI) with the message to run
+   `bun run rotas`.
+3. Since they are static `import`s, the list enters the binary in all four ways of running.
 
-O glob em tempo de execução foi descartado pela restrição do binário. Um plugin do bundler que
-gerasse a lista na hora resolveria o binário, mas não o `bun src/main.ts` sem build, e seria uma peça
-a mais em cada empacotamento.
+The runtime glob was discarded because of the binary constraint. A bundler plugin that generated the
+list on the fly would solve the binary, but not `bun src/main.ts` without a build, and it would be
+one more piece in every packaging.
 
-### Trabalho de fundo de uma área
+### Background work of an area
 
-Uma área com relógio ou com algo que o `main.ts` chama (conferir contas na subida, enviar as
-agendadas) devolve esse trabalho num objeto: `return { confereEnderecosContasIa }`. O relógio em
-si passa pelo `relogios` do `Contexto`, o mesmo que o `encerra()` de `criaApp` para. O
-`registraRotas` junta o que as áreas devolvem e devolve para `criaApp`, que repassa como antes. A
-lista gerada é uma tupla, `[...] as const satisfies readonly Area[]`, para o tipo do que cada área
-devolve chegar a `criaApp` (`Fundo`): num array comum o TypeScript reduz a união e fica só com a
-área que não devolve nada. Um nome que nenhuma área devolve quebra o typecheck.
+An area with a clock or with something that `main.ts` calls (checking accounts at startup, sending
+the scheduled ones) returns that work in an object: `return { confereEnderecosContasIa }`. The clock
+itself goes through the `relogios` of the `Contexto`, the same one the `encerra()` of `criaApp`
+stops. `registraRotas` gathers what the areas return and hands it back to `criaApp`, which passes it
+on as before. The generated list is a tuple, `[...] as const satisfies readonly Area[]`, so the type
+of what each area returns reaches `criaApp` (`Fundo`): in a plain array TypeScript collapses the
+union and keeps only the area that returns nothing. A name that no area returns breaks the
+typecheck.
 
-### Ordem de registro
+### Registration order
 
-O roteador do Hono roda os handlers na ordem em que foram registrados, e um caminho com parâmetro
-(`/x/:id`) pode pegar o pedido de outro (`/x/novo`) registrado depois. Por isso:
+The Hono router runs the handlers in the order they were registered, and a path with a parameter
+(`/x/:id`) can catch another's request (`/x/novo`) registered later. So:
 
-- As áreas entram depois de todas as rotas que ainda estão em `app.ts` e antes de
-  `app.route('/api/w/:ws', w)`, do 404 em JSON de `/api/*` e dos arquivos da web. O `app.route`
-  copia as rotas de `w` no momento em que é chamado: o que entrasse depois não existiria.
-- Entre si, as áreas entram em ordem alfabética.
-- Uma área é dona de um prefixo: nenhum caminho dela pode casar com o de outra área ou com uma rota
-  que ficou em `app.ts`. Antes de mover, confira com `grep` que o prefixo é só dela.
-- Middleware global continua em `app.ts`, que define a ordem dele. Middleware de uma área só vale
-  para o prefixo dela (`w.use('/coisas/*', ...)`) e fica no arquivo da área.
+- The areas come in after all the routes still in `app.ts` and before
+  `app.route('/api/w/:ws', w)`, the JSON 404 of `/api/*` and the web files. `app.route` copies the
+  routes of `w` at the moment it is called: whatever came in after would not exist.
+- Among themselves, the areas come in alphabetical order.
+- An area owns a prefix: no path of it may match another area's or a route that stayed in `app.ts`.
+  Before moving, check with `grep` that the prefix is only theirs.
+- Global middleware stays in `app.ts`, which defines its order. An area's middleware only applies to
+  its prefix (`w.use('/coisas/*', ...)`) and stays in the area's file.
 
-### A trava
+### The lock
 
-A regra `rota-fora-da-pasta` no `broto.json` conta registros de rota por verbo (`app.get(`,
-`w.post(`, `app.on(`...) em `apps/server/src`, fora de `rotas/` e dos testes. A catraca (ADR 0087)
-guarda quantos cada arquivo já tinha: o número só cai, e arquivo novo começa do zero. Rota nova em
-`app.ts` quebra a verificação; mover uma área pede `bun run verificar --descer` no mesmo PR.
+The `rota-fora-da-pasta` rule in `broto.json` counts route registrations by verb (`app.get(`,
+`w.post(`, `app.on(`...) in `apps/server/src`, outside `rotas/` and the tests. The ratchet (ADR 0087)
+stores how many each file already had: the number only goes down, and a new file starts at zero. A
+new route in `app.ts` breaks the verification; moving an area calls for `bun run verificar --descer`
+in the same PR.
 
-Decisão de dezembro de 2026, ao fechar a #742: a regra conta só rotas. Middleware (`app.use(`,
-`w.use(`), montagem (`app.route(`) e as sobras de caminho com `*` (os 404 em JSON e os arquivos
-da web, `app.all('/api/*', ...)`, `app.get('*', ...)`) não contam: são os registros que esta
-decisão manda ficar em `app.ts`, e contá-los deixava a catraca parada em 12 para sempre. Com a
-regra assim, a catraca dela fica vazia e qualquer rota de verdade fora de `rotas/` quebra a
-verificação.
+Decision of December 2026, on closing #742: the rule counts only routes. Middleware (`app.use(`,
+`w.use(`), mounting (`app.route(`) and the leftover paths with `*` (the JSON 404s and the web files,
+`app.all('/api/*', ...)`, `app.get('*', ...)`) do not count: they are the registrations this
+decision says stay in `app.ts`, and counting them left the ratchet stuck at 12 forever. With the rule
+this way, its ratchet is empty and any real route outside `rotas/` breaks the verification.
 
-### O porquê do que saiu de `app.ts` nas primeiras áreas
+### Why what left `app.ts` in the first areas
 
-- `rotas/erros.ts`: cada pessoa conta no máximo 30 erros por minuto, para ninguém empurrar os
-  erros de verdade para fora do registro. Só quem é dono baixa o relatório.
-- `rotas/cofre.ts`: no PATCH, os padrões do esquema não sobrescrevem o que não veio no corpo. O
-  valor de um item fica só na auditoria; o histórico de mudanças guarda o que dá para ver e voltar.
-  O histórico do item diz quem guardou, trocou e usou.
-- `rotas/wiki.ts` (também `/cerebro/*`): nota escrita por pessoa também não leva segredo, e o
-  motivo volta na mensagem. A busca é a mesma dos agentes, com as sugeridas para quem revisa. A
-  revisão aceita ou descarta o que um agente sugeriu; "ainda vale" confirma sem mudar o texto e zera
-  o aviso de revisão. Exportar dá Markdown com frontmatter (abre no Obsidian); importar cria ou
-  atualiza pelo endereço da nota.
-- `rotas/tarefas.ts`: arquivar as feitas mexe só nas tarefas do escopo da pessoa, como a lista
-  (#700). Começar de novo zera as voltas sozinho: a pessoa olhou e mandou seguir.
-- `rotas/entregas.ts`: a entrega de quem não a vê dá 404, no arquivo e no fixar (#675).
-- `rotas/push.ts` (`/api/push/*`, #478): a chave pública é do servidor; a inscrição é de cada
-  aparelho da pessoa. O app de celular nativo guarda o token do Expo do aparelho com o prefixo
-  `expo:`.
-- `rotas/uso.ts`: o agregado soma por modelo, agente e conta de IA, com o custo estimado pela
-  tabela de preço e a versão dela. A conta aparece só pelo apelido, nunca e-mail, chave ou final da
-  chave. Sem cérebro guardado ou sem preço conhecido, só os tokens.
-- `rotas/auditoria.ts`: a lista lê mais do que mostra, porque no escopo restrito parte dos eventos
-  fica de fora. A exportação leva os eventos do período pedido, no escopo de quem pede, sem
-  segredos.
-- `rotas/convites.ts` (`/api/convite/*` e `/convites`): o link do convite é público e mostra de
-  quem é; aceitar pede conta. O limite por IP de `/api/convite/*` continua global, em `app.ts`.
-- `rotas/pessoas.ts` (`/pessoas` e `/membros`): sair do time é sempre possível; tirar outra pessoa
-  é para donos e admins.
-- `rotas/telegram.ts` (ADR 0071): quando ligar o bot falha, a mensagem bruta não volta, porque pode
-  trazer a URL com o token.
-- `rotas/memorias.ts` (`/memorias/*` e `/agentes/:id/memoria*`): organizar agora roda a mesma
-  curadoria que roda sozinha uma vez por dia. Nenhum caminho dela casa com as outras rotas de
-  `/agentes/:id/...`.
-- `rotas/mudancas.ts` (`/mudancas` e `/propostas`, o histórico e as propostas do braço direito):
-  quem vê a auditoria vê todas as mudanças; os outros, as dos agentes que veem, as das rotinas e as
-  feitas nela mesma. Desfazer pede a mesma permissão que fazer. Uma proposta é conferida inteira,
-  com as permissões de quem aplica, e só então aplicada numa transação: se um item falha no meio,
-  nada fica pela metade. Cada item é conferido de novo na hora, porque pode depender de um
-  anterior (criar o setor e pôr alguém nele). O que sai do banco (e-mail, app, máquina) só
-  acontece depois que tudo foi gravado.
-- `rotas/equipe.ts` (`/setores`, `/cargos`, `/equipe/*` e `/agentes/lote`): o supervisor do setor
-  faz todos os agentes do setor responderem a ele. A mudança em lote (setor, responsável, cérebro,
-  pausa) deixa como está cada agente que a pessoa não gerencia e o devolve na lista de recusados,
-  com o motivo. O mapa mostra cada canal com os agentes dele e quem pediu ajuda a quem nas últimas
-  24 horas; arrastar no mapa põe o agente num canal e o tira do outro, se veio de lá. O uso por
-  pessoa traz pedidos, gasto, agentes mais usados, de quantos cuida e quantos criou, com o limite
-  de cada um; sem "ver gastos de todos", só a própria linha. `/agentes/lote` não casa com nenhuma
-  rota de `/agentes/:id` (não há POST de dois segmentos).
-- `rotas/habilidades.ts`: o formato SKILL.md deixa a mesma habilidade servir para outros agentes
-  (Claude Code e afins). Ativar uma proposta é a pessoa dizer que revisou; daí em diante vale para
-  os agentes.
-- `rotas/gravacoes.ts` (#277, ADR 0031): gravar uma tarefa só vale no servidor desta máquina, e o
-  filtro de segredos roda no servidor. Aprovar guarda só a habilidade (proposta, versão 1) e apaga
-  o bruto; descartar apaga o bruto, e a trilha guarda quem e quando, sem conteúdo.
-- `rotas/time.ts` (`/time/*`): trazer e levar o time lê o arquivo de novo no servidor, nunca só no
-  navegador. O time do Claude Code de um repositório do GitHub (`.claude/agents`, skills, commands e
-  o `CLAUDE.md`) vira um pacote do broto, que a tela manda à prévia como qualquer arquivo de time.
-- `rotas/integracoes.ts` (`/integracoes`, ADR 0057): o token da integração aparece só na resposta
-  de quando ela é criada.
-- `rotas/maquinas.ts` (`/maquinas/*` e `/nuvens/*`): o preço de cada tamanho vem do provedor, com
-  a chave do cofre, guardado por uma hora; sem preço, a tela segue sem ele. Criar na nuvem espera a
-  VPS ganhar um IP público e anota na máquina; com IP, a VPS ainda instala e se conecta, e sem
-  sinal em 10 minutos a tela diz o que houve. A VPS que não chega ao fim sai de "criando" e mostra
-  o porquê. A máquina conectada recebe o token uma vez só, no comando para instalar. Apagar apaga
-  a VPS primeiro: se o provedor recusar, a máquina continua aqui para tentar de novo. Quando a
-  máquina do time sai, os agentes sem máquina própria ficam só com a pasta (ADR 0059). A foto da
-  tela serve à miniatura (quem quer ao vivo abre o VNC); a miniatura nunca liga a tela e, com a
-  tela desligada ou a máquina fora, responde 204. O título da conversa de quem usa a tela só vai
-  para quem participa dela.
-- `rotas/conexoes.ts` (`/conexoes/*` e `/catalogo-apps`): os usos de uma conexão trazem o último
-  uso e as chamadas e falhas dos últimos 7 dias, e as chamadas dos agentes da mais nova para a mais
-  antiga. O catálogo deixa de fora os apps stdio quando o servidor não tem comando local (#691);
-  comando local roda no processo do servidor, só quando ele deixa (ADR 0044). Os cabeçalhos extras
-  são conferidos um a um, sem nome repetido; os valores vão para o cofre e os nomes ficam na
-  conexão, e lista vazia apaga os que havia. App por HTTP só com https://, ou localhost para testes
-  e servidores locais. Os segredos de uma conexão valem para o destino em que foram colados (por
-  HTTP, a origem do endereço; num comando local, o comando e os argumentos): se o destino muda,
-  nada do que foi colado segue para o novo (#678), e o destino fica na trilha sem segredo. App do
-  catálogo aceita só a autenticação dele ou um dos modos de token que ele aceita; um modo que pede
-  e-mail (Atlassian) vira `Basic base64(email:token)`. `automatico` entra aberto e, se o servidor
-  recusar sem conta (401/403 ou pedido de entrar), passa para OAuth. Servidor próprio sem nome fica
-  com o endereço até dizer o próprio nome. Quem usa começa seguro: o principal lê e escreve
-  (escrever pede ok), os outros só leem, e quem cuida dos apps abre mais em "Quem usa".
-  Reconectar entra de novo na mesma conta, ou troca token, cabeçalhos ou app OAuth, sem perder quem
-  usa nem a marcação das ferramentas; em OAuth esquece a entrada de antes, e um token colado não
-  substitui a entrada. O token do app do GitHub só vai para o servidor MCP do próprio GitHub. A
-  pessoa decide que uma ferramenta de app só lê; a anotação do servidor não decide (ADR 0047).
-  `liga` ficou em `app.ts` e entra no `Contexto`, porque a volta do OAuth e o app do GitHub também
-  ligam conexões.
-- `rotas/contasIa.ts` (`/contas-ia/*`, ADR 0028, 0029 e 0053): várias contas por pessoa; a
-  credencial vai para o cofre de segredos e nunca volta, e só os 4 últimos caracteres aparecem
-  quando a chave é longa o bastante para não vazar demais. Uma conta removida pode voltar por 10
-  minutos; depois a credencial é apagada de vez (e a conta de login sai do `claude` e perde a
-  pasta). Conta compatível com OpenAI salva antes da regra de endereço (#1017) para com um motivo
-  em português se o endereço hoje seria recusado, e volta sozinha se a regra afrouxar; só mexe nas
-  que nós mesmos paramos. O login de cada conta Claude é conferido no máximo a cada 10 minutos,
-  porque a conferência roda o `claude`. O login é o do próprio `claude`, na página da Anthropic.
-  A área devolve `confereEnderecosContasIa`, que `criaApp` roda na subida.
-- `rotas/scim.ts` (`/scim` e `/scim/token` do workspace): o token do SCIM aparece uma vez só;
-  guardamos o hash. As rotas `/scim/v2` de `scim.ts` entram nesta área quando o módulo antigo
-  mudar.
-- `rotas/sso.ts` (`/sso/*`, #688, ADR 0046): o segredo do cliente fica cifrado; o teste confere a
-  descoberta do emissor. A prova de domínio é um registro TXT. A área devolve
-  `reverificaDominiosSso`, que confere de novo o TXT dos domínios provados (#712) a cada 6 horas:
-  registro que sumiu duas vezes seguidas solta o domínio; erro de rede não solta, para o DNS fora
-  do ar não derrubar o SSO de ninguém. Sem registro (ENOTFOUND, ENODATA) conta como registro
-  errado.
-- `rotas/eventos.ts` (`/eventos`, o tempo real): a visão de quem ouve segue a mesma regra das rotas
-  (#593) e é refeita quando passa algo que a muda, ou a cada 30 s. Quem saiu do time para de
-  receber na hora e a conexão fecha; na dúvida, não entrega. Ouvir e pegar o que faltou acontecem
-  no mesmo instante e de forma síncrona, sem aviso novo no meio do reenvio: nada some e nada repete
-  (#694). O contrato do painel que a web relê está no ADR 0051.
-- `rotas/rotinas.ts`: rotina do GitHub leva o evento e, opcional, o repositório dono/repo. Rodar
-  agora não mexe na agenda: entra na caixa do agente como um disparo avulso.
-- `rotas/aprovacoes.ts` (`/delegacoes` e `/aprovacoes`, os pedidos entre agentes e os pedidos de
-  ok): o corpo da decisão traz o que vale para o resto do trabalho (o que pode ser liberado e volta
-  atrás), o que a pessoa digitou no cartão de `cofre_pedir` (vai direto para o cofre), a opção de
-  `perguntar`, onde a pessoa decidiu (o cartão mostra "Você aprovou no celular"), como aprovou
-  (segurar, tecla, dois passos ou toque; ação que não volta pede segurar) e a versão do pedido que
-  ela viu: versão velha não decide nada (#533). O notch só aprova o que é baixo e volta; o resto se
-  aprova no app (#655). Em `pedir_ajuda_na_tela` a pessoa fez e devolveu, e o recado opcional vai
-  para o agente. Outra decisão pode chegar enquanto cifra (Conversa e notch): só uma fica (#533).
-  Os pedidos do mesmo trabalho que já esperam saem junto. Para ferramenta de app, o "sempre" fica
-  preso à impressão que a pessoa viu no pedido (ADR 0047); se a definição mudou até o clique, ou
-  não há impressão, aprova só desta vez. "Aprovar sempre" vale também para os pedidos iguais que já
-  esperam: mesma ferramenta, mesmo agente, mesma impressão (ADR 0061).
-- `rotas/execucoes.ts`: o detalhe diz por que uma execução rodou e o que fez (eventos da caixa,
-  passos, efeitos e pedidos). É o trabalho inteiro: de conversa alheia, só quem decide os pedidos
-  do agente vê (#662). Salvar a execução como habilidade (#996) cria uma proposta, que a pessoa
-  revisa e ativa, com a mesma regra do detalhe (#675): fora do escopo ou de conversa alheia, como
-  se não existisse.
-- `rotas/caixa.ts` (`/inicio`, `/caixa/*`, `/operacao/*`, `/servidor/saude` e `/resumo/*`): o
-  início junta o que precisa da pessoa, quem trabalha e o que saiu. Os pedidos de ok que a pessoa
-  decide vêm do responsável, do setor ou da permissão; sem ninguém cuidando do agente, quem pode
-  aprovar qualquer agente vê. As propostas vão para quem gere agentes ou ajustes e para quem pediu
-  a mudança. A saúde do servidor traz versão, cópia, HTTPS, disco e as máquinas do workspace. A
-  caixa da pessoa mostra entregas, revisões e wiki só do que ela vê (#677). O painel de operação
-  traz capacidade, quem faz o quê, a fila em ordem e os contratos dos projetos; o laço de um
-  projeto traz entregas por semana, reversões, contrato e o que falta para juntar sozinho. O resumo
-  de volta (#293) só lê a caixa e guarda visita e dispensa por dispositivo: na primeira vez num
-  dispositivo não há "fora" para resumir; conversa (diretas e threads) a pessoa lê na conversa, e o
-  resumo fica no que aconteceu com o trabalho. Repetir a dispensa no mesmo dispositivo em menos de
-  1 minuto não gera outro rastro (#377).
-- `rotas/agentes.ts` (`/agentes`, `/agentes/:id/*`): cada reserva com conta precisa de uma conta
-  deste workspace, do mesmo provedor. Sem chapéu nem cor na criação, o padrão é um par que ninguém
-  usa no workspace (#888, #910), e o rosto é automático, um dos menos usados. No PATCH, os padrões
-  do esquema completo não sobrescrevem o que não veio. Autonomia é governança: cuidar do agente não
-  basta, precisa da permissão própria. Trocar de provedor solta a conta fixa, que era do outro.
-  Duplicar copia jeito, instruções, cérebro e acessos, sem memória nem conversas. As versões
-  anteriores das instruções vêm da mais nova para a mais antiga. Nenhum caminho daqui casa com
-  `/agentes/lote` (equipe) nem com `/agentes/:id/memoria*` (memórias).
-- `rotas/conversas.ts` (`/conversas/*`, `/conversa-rapida`, `/cartoes/*`, `/mensagens/*` e
-  `/anexos/:id`): nome de canal se guarda sem #, minúsculo e com hífen no lugar de espaço, e um
-  nome que já é de outro canal é recusado (#703). A conversa rápida do notch (ADR 0049) é uma por
-  pessoa e workspace, direta com a Seiva. Nos cartões (ADR 0032) a tela manda só `{acaoId}` e o
-  servidor executa o que ele gravou; repetir não repete o efeito, e aprovar não executa: leva ao
-  cartão de aprovação, com a autonomia da pessoa valendo. O escopo visível (#294) só reduz aqui;
-  ampliar passa pelo cartão (#166). O agente precisa ser deste workspace e estar na conversa; só
-  se guarda o que foge do padrão, e ninguém mexe em quem está acima (só o dono muda exceções de
-  admins e donos). Editar uma mensagem sua faz o agente que ainda não respondeu ler a versão nova.
-  A busca (ADR 0067) olha só as mensagens que a pessoa vê, com filtro de autor e de conversa.
-  Responder um cartão de opções (ADR 0064) grava a escolha uma vez e a manda ao agente como
-  mensagem da pessoa, pela mesma rota de quem escreve. Nas enquetes (ADR 0078) cada pessoa vota,
-  lista vazia tira o voto, e a enquete fecha no prazo (conferido a cada minuto e uma vez na
-  subida) ou quando todos votaram; o resultado volta ao agente como mensagem, e se a mensagem não
-  sai o cartão volta a ficar aberto. Refazer faz o agente responder de novo ao último pedido da
-  conversa ou thread. Exportar dá a conversa em Markdown, da mais antiga para a mais nova, em
-  páginas até 10 mil. Os anexos (ADR 0068) sobem antes, crus, e vão na mensagem pelo id; o corpo
-  cru impede um formulário de outro site de mandar sem pré-voo; imagem abre na tela e o resto só
-  baixa.
-- `rotas/voz.ts` recebeu `/voz`, `/voz/transcreve` e `/voz/dicionario/*`: a situação diz se a fala
-  vira texto neste workspace, com que motor e como andam os modelos locais. Escolher o motor é de
-  quem cuida das chaves de IA, como em `VOZ_URL`; só no modo chave o texto troca a chave guardada,
-  null apaga e sem o campo fica a que há. O ditado manda WAV, que vira texto e volta para o campo,
-  sem nada gravado; o corpo cru de áudio impede um formulário de outro site de mandar sem pré-voo.
-  O dicionário dá ao motor os nomes que ele ouve e que as notas escrevem certo. O motor de voz e a
-  transcrição continuam em `app.ts` (reuniões e mensagens também usam) e chegam pelo `voz` do
-  `Contexto`; o modelo local só lê WAV PCM.
-- `rotas/mensagens.ts` (`POST /conversas/:id/mensagens`, `/conversas/:id/agendadas` e
-  `/agendadas/*`): a mensagem de pessoa confere permissões, grava, avisa e acorda quem responde;
-  a rota usa o pedido e as agendadas usam a pessoa e o cargo lidos do banco. O id volta logo depois
-  de gravar, antes do resto, para quem chama guardar o id mesmo que o resto falhe. Se a tela já
-  transcreveu pelo ditado, vale o texto dela; senão o servidor tenta. Quem vai responder é
-  conferido antes de gravar. O rastro guarda só o fato e os ids, nunca o texto. `/habilidade` no
-  começo faz o pedido levar os passos salvos, e os anexos vão numa linha no fim. Na conversa direta
-  responde o agente; no canal, quem foi chamado com @ ou pelo nome ("Max, refina isso"), ajustado
-  pelo modo de cada agente: a mensagem que chama alguém acorda só os chamados, e "sempre" vale para
-  a mensagem sem chamado (antes, uma mensagem para dois acordava os 13 do canal). Sem ninguém
-  chamado, responde quem já está na conversa (a thread, ou o canal nas últimas horas). Mensagens
-  seguidas viram uma execução só na caixa de cada agente. A origem (ADR 0049, hoje só o notch) vai
-  ao rastro; os arquivos são os já enviados por esta pessoa nesta conversa (ADR 0068); na mensagem
-  de voz (ADR 0077) o áudio é um dos anexos e o texto vem da transcrição. As agendadas passam
-  pelas mesmas conferências ao agendar e de novo ao enviar, como a pessoa e com as permissões dela
-  de agora; tentar de novo põe de volta na fila para daqui a 1 minuto; com o disco quase cheio a
-  agendada espera em vez de sair pela metade; ela é marcada antes de enviar, para só um servidor
-  enviar, e a que já saiu continua enviada mesmo que o resto do envio falhe. A área devolve
-  `enviaAgendadas`.
-- `rotas/reunioes.ts` (`/reunioes/*`, `/agenda/*` e `/api/agenda/google/volta`): a agenda do
-  Google de cada pessoa é só leitura, com a chave cifrada por pessoa; a volta do Google é pública
-  (quem volta é o navegador) e o state vale uma vez e só no mesmo navegador. Agenda desligada ou
-  fora do ar não trava a reunião. As reuniões são gravadas pelo app de computador, transcritas aos
-  trechos e resumidas no fim. A reunião dos outros nem aparece. O resumo de antes de um evento
-  (das reuniões anteriores da mesma série, com o mesmo título ou com alguém em comum, últimos 90
-  dias, até 5) fica guardado por 1 hora e vira o começo das notas se a pessoa abriu. A pergunta
-  avulsa vai ao agente principal sem ferramentas e dá null sem IA de verdade; sem IA, o resumo
-  junta as notas e as falas. O que o motor de voz ainda não transcreveu tem uma última chance
-  antes das notas. O título sugerido pela IA só substitui o automático, nunca o da pessoa. Cada
-  formato guarda a sua versão, os próximos passos viram ações (e tarefas, se a pessoa quiser), e o
-  formato usado da última vez na série vale de novo. Na hora da reunião, quem tem a agenda ligada é
-  avisado e o app oferece gravar com um toque (a área devolve `avisaReunioesComecando`); gravando
-  um evento, a reunião leva o nome, o link e os participantes dele. Marcar uma ação feita também
-  marca no texto das notas; a ação vira tarefa do quadro, que os agentes veem. Pedir uma mudança
-  nas notas devolve a proposta sem salvar, para a pessoa ver a diferença e aplicar; trocar um nome
-  que a transcrição errou troca na transcrição e nas notas e põe no dicionário; notas editadas
-  levam os próximos passos junto. Cada trecho é WAV do microfone (eu) ou do som da chamada
-  (outros), guardado antes de transcrever; se o motor falhar, fica pendente e é tentado de novo a
-  cada minuto, até `TENTATIVAS_DO_TRECHO`. O que o motor inventa no silêncio sai antes de tudo; sem
-  fone, o microfone repete o alto-falante, e sai só o eco, palavra por palavra, contra o som da
-  chamada da mesma hora. O fim do que cada lado disse dá contexto e língua ao motor. Refazer a
-  transcrição roda em segundo plano, em ordem e com a mesma limpeza, e só troca a antiga se a nova
-  não perder demais. O servidor que caiu no meio de um resumo termina na subida. O áudio fica
-  `DIAS_DO_AUDIO_DA_REUNIAO` dias depois do fim. Acabar para de aceitar trechos e começa o resumo.
-  As `/reunioes/acoes` vêm antes de `/reunioes/:id` dentro da área.
-- `rotas/workspace.ts` (`/`, `/previa`, `/exportar` e o `DELETE /` do workspace): dos apps de
-  fora vai só o nome, para as mensagens deles mostrarem quem escreveu. Domínio que saiu do SSO fica
-  livre para outro workspace provar (#688). O histórico guarda o que a tela mudou, menos o SSO, que
-  tem segredo e tela própria. A cor nova repinta o app de todo mundo com o workspace aberto. O
-  backup leva o cofre sem os valores, que só existem cifrados neste servidor. Apagar para antes o
-  que estiver rodando. As prévias de link (ADR 0063) ficam em `app.ts`, que monta o leitor sem
-  rede interna, e chegam pelo `Contexto`.
-- `rotas/oauth.ts` (`/api/oauth/retorno`): a volta da entrada por OAuth de uma conexão é pública,
-  porque quem volta é o navegador.
-- `rotas/gancho.ts` (`/api/gancho/:token`, ADR 0081): o link de retorno de uma vigia é público,
-  protegido pelo segredo do endereço.
-- `rotas/gatilho.ts` (`/api/gatilho/:token`): o gatilho de rotina por webhook é público, protegido
-  pelo segredo do endereço. Quem reenvia a mesma entrega (GitHub, Stripe, filas) manda o mesmo id,
-  e a rotina roda uma vez só.
-- `rotas/v1.ts` (`/api/v1/*`, ADR 0057): apps de fora escrevem nos canais com o próprio token, até
-  60 mensagens por minuto por integração, para um robô não inundar o canal. Falha conta para o
-  limite por IP (o mesmo de `/api/gatilho`), para tentar tokens não compensar. Quem foi marcado com
-  @ (e quem responde a tudo no canal) lê e responde lá, como numa mensagem de pessoa.
-- `rotas/servidor.ts` (`/api/servidor/*`, ADR 0058): só quem é dono do primeiro workspace (o dono
-  do servidor) vê e atualiza a versão; num servidor com cadastro aberto, quem chega depois não
-  mexe nele. A cópia e o disco do servidor (a saúde aponta para cá) também são só dele. O
-  atualizador e o relógio dele continuam em `app.ts`.
-- `rotas/maquinaPrograma.ts` (`/api/maquina/*`): instalar uma máquina usa o script e o programa
-  servidos daqui mesmo, num arquivo só. O `programa.json` diz qual é o programa de agora, para a
-  máquina comparar com o dela e se atualizar sozinha (#466). A pasta do programa
-  (`DIR_MAQUINA`) fica em `app.ts`, porque o caminho sai de `import.meta.dir`, e chega pelo
+- `rotas/erros.ts`: each person counts at most 30 errors per minute, so nobody pushes the real
+  errors out of the log. Only owners download the report.
+- `rotas/cofre.ts`: on PATCH, the schema defaults do not overwrite what did not come in the body. An
+  item's value stays only in the audit; the change history keeps what can be seen and reverted. The
+  item's history says who stored, changed and used it.
+- `rotas/wiki.ts` (also `/cerebro/*`): a note written by a person also carries no secret, and the
+  reason comes back in the message. The search is the same as the agents', with the suggested ones
+  for whoever reviews. The review accepts or discards what an agent suggested; "still valid"
+  confirms without changing the text and resets the review warning. Export gives Markdown with
+  frontmatter (opens in Obsidian); import creates or updates by the note's address.
+- `rotas/tarefas.ts`: archiving the done ones touches only the tasks in the person's scope, like the
+  list (#700). Starting over resets the loops by itself: the person looked and said to go on.
+- `rotas/entregas.ts`: the delivery of someone who does not see it gives 404, in the archive and in
+  the pin (#675).
+- `rotas/push.ts` (`/api/push/*`, #478): the public key is the server's; the subscription is each of
+  the person's devices'. The native mobile app stores the device's Expo token with the `expo:`
+  prefix.
+- `rotas/uso.ts`: the aggregate sums by model, agent and AI account, with the cost estimated by the
+  price table and its version. The account shows only by nickname, never email, key or the end of
+  the key. Without a stored brain or without a known price, only the tokens.
+- `rotas/auditoria.ts`: the list reads more than it shows, because in the restricted scope part of
+  the events is left out. The export carries the events of the requested period, in the requester's
+  scope, without secrets.
+- `rotas/convites.ts` (`/api/convite/*` and `/convites`): the invite link is public and shows whose
+  it is; accepting asks for an account. The per-IP limit of `/api/convite/*` stays global, in
+  `app.ts`.
+- `rotas/pessoas.ts` (`/pessoas` and `/membros`): leaving the team is always possible; removing
+  someone else is for owners and admins.
+- `rotas/telegram.ts` (ADR 0071): when turning the bot on fails, the raw message does not come back,
+  because it may carry the URL with the token.
+- `rotas/memorias.ts` (`/memorias/*` and `/agentes/:id/memoria*`): organizing now runs the same
+  curation that runs by itself once a day. No path of it matches the other `/agentes/:id/...` routes.
+- `rotas/mudancas.ts` (`/mudancas` and `/propostas`, the right hand's history and proposals): whoever
+  sees the audit sees all changes; the others, those of the agents they see, those of the routines
+  and those made by themselves. Undoing asks for the same permission as doing. A proposal is checked
+  whole, with the permissions of whoever applies it, and only then applied in a transaction: if an
+  item fails halfway, nothing is left half done. Each item is checked again on the spot, because it
+  may depend on a previous one (create the sector and put someone in it). What leaves the database
+  (email, app, machine) only happens after everything was saved.
+- `rotas/equipe.ts` (`/setores`, `/cargos`, `/equipe/*` and `/agentes/lote`): the sector supervisor
+  makes all the sector's agents answer to them. The bulk change (sector, owner, brain, pause) leaves
+  as is each agent the person does not manage and returns it in the refused list, with the reason.
+  The map shows each channel with its agents and who asked whom for help in the last 24 hours;
+  dragging on the map puts the agent in a channel and takes it out of the other, if it came from
+  there. Usage per person brings requests, spend, most used agents, how many they look after and how
+  many they created, with the limit of each; without "see everyone's spend", only their own row.
+  `/agentes/lote` matches no `/agentes/:id` route (there is no two-segment POST).
+- `rotas/habilidades.ts`: the SKILL.md format lets the same skill serve other agents (Claude Code and
+  the like). Activating a proposal is the person saying they reviewed it; from then on it applies to
+  the agents.
+- `rotas/gravacoes.ts` (#277, ADR 0031): recording a task only works on this machine's server, and
+  the secret filter runs on the server. Approving stores only the skill (proposal, version 1) and
+  deletes the raw; discarding deletes the raw, and the trail stores who and when, without content.
+- `rotas/time.ts` (`/time/*`): bringing in and taking out the team reads the file again on the
+  server, never only in the browser. The Claude Code team of a GitHub repository (`.claude/agents`,
+  skills, commands and the `CLAUDE.md`) becomes a broto package, which the screen sends to the
+  preview like any team file.
+- `rotas/integracoes.ts` (`/integracoes`, ADR 0057): the integration token shows only in the response
+  when it is created.
+- `rotas/maquinas.ts` (`/maquinas/*` and `/nuvens/*`): the price of each size comes from the
+  provider, with the vault key, cached for one hour; without a price, the screen goes on without it.
+  Creating in the cloud waits for the VPS to get a public IP and notes it on the machine; with an IP,
+  the VPS still installs and connects, and with no signal in 10 minutes the screen says what
+  happened. A VPS that does not reach the end leaves "creating" and shows why. The connected machine
+  receives the token only once, in the install command. Deleting deletes the VPS first: if the
+  provider refuses, the machine stays here to try again. When the team machine leaves, agents without
+  their own machine keep only the folder (ADR 0059). The screen snapshot serves the thumbnail (whoever
+  wants live opens the VNC); the thumbnail never turns the screen on and, with the screen off or the
+  machine out, answers 204. The title of the conversation of whoever uses the screen only goes to
+  those who take part in it.
+- `rotas/conexoes.ts` (`/conexoes/*` and `/catalogo-apps`): the uses of a connection bring the last
+  use and the calls and failures of the last 7 days, and the agents' calls from newest to oldest.
+  The catalog leaves out stdio apps when the server has no local command (#691); a local command
+  runs in the server process, only when it allows (ADR 0044). The extra headers are checked one by
+  one, with no repeated name; the values go to the vault and the names stay on the connection, and an
+  empty list deletes the ones there were. An HTTP app only with https://, or localhost for tests and
+  local servers. A connection's secrets apply to the destination where they were pasted (for HTTP,
+  the address's origin; in a local command, the command and the arguments): if the destination
+  changes, nothing that was pasted follows to the new one (#678), and the destination stays in the
+  trail without secrets. A catalog app accepts only its own authentication or one of the token modes
+  it accepts; a mode that asks for an email (Atlassian) becomes `Basic base64(email:token)`.
+  `automatico` goes in open and, if the server refuses without an account (401/403 or a request to
+  sign in), switches to OAuth. A custom server without a name keeps the address until it says its own
+  name. Whoever uses starts safe: the main one reads and writes (writing asks for ok), the others only
+  read, and whoever manages the apps opens more in "Who uses it". Reconnecting signs in again to the same
+  account, or swaps token, headers or OAuth app, without losing who uses it or the tool marking; in
+  OAuth it forgets the earlier sign-in, and a pasted token does not replace the sign-in. The GitHub
+  app's token only goes to GitHub's own MCP server. The person decides that an app tool only reads;
+  the server's annotation does not decide (ADR 0047). `liga` stayed in `app.ts` and enters the
+  `Contexto`, because the OAuth return and the GitHub app also connect connections.
+- `rotas/contasIa.ts` (`/contas-ia/*`, ADR 0028, 0029 and 0053): several accounts per person; the
+  credential goes to the secret vault and never comes back, and only the last 4 characters show when
+  the key is long enough not to leak too much. A removed account can come back for 10 minutes; after
+  that the credential is deleted for good (and the login account leaves `claude` and loses its
+  folder). An OpenAI-compatible account saved before the address rule (#1017) stops with a reason in
+  Portuguese if the address would be refused today, and comes back by itself if the rule loosens; it
+  only touches the ones we stopped ourselves. Each Claude account's login is checked at most every 10
+  minutes, because the check runs `claude`. The login is `claude`'s own, on Anthropic's page. The area
+  returns `confereEnderecosContasIa`, which `criaApp` runs at startup.
+- `rotas/scim.ts` (`/scim` and `/scim/token` of the workspace): the SCIM token shows only once; we
+  store the hash. The `/scim/v2` routes of `scim.ts` enter this area when the old module changes.
+- `rotas/sso.ts` (`/sso/*`, #688, ADR 0046): the client secret stays encrypted; the test checks the
+  issuer discovery. Proof of domain is a TXT record. The area returns `reverificaDominiosSso`, which
+  checks the TXT of the proven domains again (#712) every 6 hours: a record that vanished twice in a
+  row releases the domain; a network error does not release, so a DNS outage does not take anyone's
+  SSO down. No record (ENOTFOUND, ENODATA) counts as a wrong record.
+- `rotas/eventos.ts` (`/eventos`, the real time): the view of whoever listens follows the same rule
+  as the routes (#593) and is rebuilt when something happens that changes it, or every 30 s. Whoever
+  left the team stops receiving at once and the connection closes; when in doubt, it does not
+  deliver. Listening and catching up on what was missed happen at the same instant and synchronously,
+  with no new notice in the middle of the resend: nothing vanishes and nothing repeats (#694). The
+  contract of the panel that the web rereads is in ADR 0051.
+  Each notice's filter lives in `avisoVisivel.ts`, one case per type: message and conversation only
+  for whoever takes part; a change of a conversation's scope for whoever takes part and sees the
+  agent; a scheduled message only for whoever wrote it; meeting and its segments only for whoever
+  recorded; a deleted channel or sector goes to everyone (each one removes it from the list), with
+  only the id, no name or description. A run and an ok request of someone else's conversation go out
+  reserved (id, state, agent); whoever decides the request receives it whole even without seeing the
+  agent, because the request is for them (#662). Delivery follows the route's rule (#675): if the run
+  was deleted, the conversation cannot be known and only whoever decides sees it. Vault, connections,
+  machines, AI accounts, integrations, roles, members and workspace have no owner: the list is the
+  same for the whole workspace. The disk lock is for the whole server and goes to everyone. A type
+  outside the list (a cast, old data) is not delivered, and a new type without a case breaks the
+  typecheck.
+- `rotas/rotinas.ts`: a GitHub routine carries the event and, optionally, the owner/repo repository.
+  Running now does not touch the schedule: it enters the agent's inbox as a standalone trigger.
+- `rotas/aprovacoes.ts` (`/delegacoes` and `/aprovacoes`, the requests between agents and the ok
+  requests): the decision body carries what applies to the rest of the work (what can be released and
+  is taken back), what the person typed in the `cofre_pedir` card (goes straight to the vault), the
+  `perguntar` option, where the person decided (conversation, inbox, phone or notch; recorded in the decision), how
+  they approved (hold, key, two steps or tap; an action that cannot be undone asks to hold) and the
+  version of the request they saw: an old version decides nothing (#533). The notch only approves
+  what is low and reversible; the rest is approved in the app (#655). In `pedir_ajuda_na_tela` the
+  person did it and handed it back, and the optional note goes to the agent. Another decision may
+  arrive while it encrypts (Conversation and notch): only one stays (#533). The requests of the same
+  work that are already waiting go out together. For an app tool, "always" is tied to the fingerprint
+  the person saw in the request (ADR 0047); if the definition changed by the click, or there is no
+  fingerprint, it approves only this time. "Always approve" also applies to the equal requests
+  already waiting: same tool, same agent, same fingerprint (ADR 0061).
+- `rotas/execucoes.ts`: the detail says why a run happened and what it did (inbox events, steps,
+  effects and requests). It is the whole work: of someone else's conversation, only whoever decides
+  the agent's requests sees it (#662). Saving the run as a skill (#996) creates a proposal, which the
+  person reviews and activates, with the same rule as the detail (#675): outside the scope or of
+  someone else's conversation, as if it did not exist.
+- `rotas/caixa.ts` (`/inicio`, `/caixa/*`, `/operacao/*`, `/servidor/saude` and `/resumo/*`): the
+  home gathers what needs the person, who is working and what went out. The ok requests the person
+  decides come from the owner, the sector or the permission; with nobody looking after the agent,
+  whoever can approve any agent sees them. Proposals go to whoever manages agents or settings and to
+  whoever asked for the change. The server health brings version, backup, HTTPS, disk and the
+  workspace's machines. The person's inbox shows deliveries, reviews and wiki only of what they see
+  (#677). The operations panel brings capacity, who does what, the queue in order and the projects'
+  contracts; a project's loop brings deliveries per week, reverts, contract and what is missing to
+  merge on its own. The welcome-back summary (#293) only reads the inbox and stores visit and dismissal
+  per device: on the first time on a device there is no "away" to summarize; conversation (direct and
+  threads) the person reads in the conversation, and the summary stays with what happened to the
+  work. Repeating the dismissal on the same device in under 1 minute does not generate another trace
+  (#377).
+- `rotas/agentes.ts` (`/agentes`, `/agentes/:id/*`): each fallback with an account needs an account
+  of this workspace, of the same provider. Without hat or color at creation, the default is a pair
+  nobody uses in the workspace (#888, #910), and the face is automatic, one of the least used. On
+  PATCH, the full schema's defaults do not overwrite what did not come. Autonomy is governance:
+  looking after the agent is not enough, it needs the dedicated permission. Switching provider drops
+  the pinned account, which belonged to the other. Duplicating copies style, instructions, brain and
+  access, without memory or conversations. The earlier versions of the instructions come from newest
+  to oldest. No path here matches `/agentes/lote` (team) or `/agentes/:id/memoria*` (memories).
+- `rotas/conversas.ts` (`/conversas/*`, `/conversa-rapida`, `/cartoes/*`, `/mensagens/*` and
+  `/anexos/:id`): a channel name is stored without #, lowercase and with a hyphen in place of
+  spaces, and a name that already belongs to another channel is refused (#703). The notch's quick
+  conversation (ADR 0049) is one per person and workspace, direct with Seiva. In the cards (ADR 0032)
+  the screen sends only `{acaoId}` and the server executes what it stored; repeating does not repeat
+  the effect, and approving does not execute: it leads to the approval card, with the person's
+  autonomy applying. The visible scope (#294) only narrows here; widening goes through the card
+  (#166). The agent must be from this workspace and in the conversation; only what departs from the
+  default is stored, and nobody touches those above them (only the owner changes the exceptions of
+  admins and owners). Editing your own message makes the agent that has not answered yet read the new
+  version. The search (ADR 0067) looks only at the messages the person sees, with author and
+  conversation filters. Answering an options card (ADR 0064) stores the choice once and sends it to
+  the agent as the person's message, through the same route as whoever writes. In polls (ADR 0078)
+  each person votes, an empty list removes the vote, and the poll closes at the deadline (checked
+  every minute and once at startup) or when everyone voted; the result goes back to the agent as a
+  message, and if the message does not go out the card goes back to open. Redoing makes the agent
+  answer again the last request of the conversation or thread. Export gives the conversation in
+  Markdown, oldest to newest, in pages up to 10 thousand. Attachments (ADR 0068) go up first, raw,
+  and go in the message by id; the raw body stops a form from another site from sending without a
+  preflight; an image opens on screen and the rest only downloads.
+- `rotas/voz.ts` received `/voz`, `/voz/transcreve` and `/voz/dicionario/*`: the status says whether
+  speech becomes text in this workspace, with which engine and how the local models are doing.
+  Choosing the engine is for whoever looks after the AI keys, as with `VOZ_URL`; only in key mode
+  does the text replace the stored key, null deletes and without the field the existing one stays.
+  Dictation sends WAV, which becomes text and goes back to the field, with nothing stored; the raw
+  audio body stops a form from another site from sending without a preflight. The dictionary gives
+  the engine the names it hears and that the notes write correctly. The voice engine and the
+  transcription stay in `app.ts` (meetings and messages also use them) and arrive through the `voz`
+  of the `Contexto`; the local model only reads PCM WAV.
+- `rotas/mensagens.ts` (`POST /conversas/:id/mensagens`, `/conversas/:id/agendadas` and
+  `/agendadas/*`): a person's message checks permissions, stores, notifies and wakes whoever answers;
+  the route uses the request and the scheduled ones use the person and role read from the database.
+  The id comes back right after storing, before the rest, so the caller keeps the id even if the rest
+  fails. If the screen already transcribed through dictation, its text counts; otherwise the server
+  tries. Whoever will answer is checked before storing. The trail stores only the fact and the ids,
+  never the text. `/habilidade` at the start makes the request carry the saved steps, and the
+  attachments go on one line at the end. In a direct conversation the agent answers; in a channel,
+  whoever was called with @ or by name ("Max, refine this"), adjusted by each agent's mode: the
+  message that calls someone wakes only those called, and "always" applies to the message with no
+  one called (before, a message to two woke all 13 in the channel). With nobody called, whoever is
+  already in the conversation answers (the thread, or the channel in the last hours). Consecutive
+  messages become a single run in each agent's inbox. The origin (ADR 0049, today only the notch) goes
+  to the trail; the files are those already sent by this person in this conversation (ADR 0068); in
+  the voice message (ADR 0077) the audio is one of the attachments and the text comes from the
+  transcription. The scheduled ones go through the same checks when scheduling and again when
+  sending, as the person and with their current permissions; trying again puts it back in the queue
+  for 1 minute later; with the disk almost full the scheduled one waits instead of going out half
+  done; it is marked before sending, so only one server sends, and the one that already went out stays
+  sent even if the rest of the send fails. The area returns `enviaAgendadas`.
+- `rotas/reunioes.ts` (`/reunioes/*`, `/agenda/*` and `/api/agenda/google/volta`): each person's
+  Google calendar is read-only, with the key encrypted per person; the Google return is public (the
+  one returning is the browser) and the state is valid once and only in the same browser. A calendar
+  that is off or down does not block the meeting. Meetings are recorded by the desktop app,
+  transcribed in segments and summarized at the end. Other people's meetings do not even show up. The
+  summary before an event (of the previous meetings of the same series, with the same title or with
+  someone in common, last 90 days, up to 5) is stored for 1 hour and becomes the start of the notes if
+  the person opened it. The standalone question goes to the main agent without tools and gives null
+  without a real AI; without AI, the summary joins the notes and the lines. What the voice engine has
+  not yet transcribed gets a last chance before the notes. The AI-suggested title only replaces the
+  automatic one, never the person's. Each format stores its version, the next steps become actions
+  (and tasks, if the person wants), and the format used last time in the series applies again. At
+  meeting time, whoever has the calendar on is notified and the app offers to record with one tap (the
+  area returns `avisaReunioesComecando`); recording an event, the meeting carries its name, link and
+  participants. Marking an action done also marks it in the notes text; the action becomes a board
+  task, which the agents see. Asking for a change in the notes returns the proposal without saving,
+  for the person to see the difference and apply; swapping a name the transcription got wrong swaps
+  it in the transcription and in the notes and puts it in the dictionary; edited notes carry the next
+  steps along. Each segment is WAV from the microphone (me) or from the call sound (others), stored
+  before transcribing; if the engine fails, it stays pending and is tried again every minute, up to
+  `TENTATIVAS_DO_TRECHO`. What the engine invents in silence goes out first; without headphones, the
+  microphone repeats the speaker, and only the echo goes out, word by word, against the call sound of
+  the same hour. The end of what each side said gives context and language to the engine. Redoing the
+  transcription runs in the background, in order and with the same cleanup, and only replaces the old
+  one if the new one does not lose too much. A server that went down in the middle of a summary
+  finishes at startup. The audio stays `DIAS_DO_AUDIO_DA_REUNIAO` days after the end. Ending stops
+  accepting segments and starts the summary. `/reunioes/acoes` come before `/reunioes/:id` inside the
+  area.
+- `rotas/workspace.ts` (`/`, `/previa`, `/exportar` and the workspace's `DELETE /`): to outside apps
+  goes only the name, so their messages show who wrote. A domain that left the SSO is free for
+  another workspace to prove (#688). The history stores what the screen changed, except the SSO, which
+  has a secret and its own screen. The new color repaints everyone's app with the workspace open.
+  The backup carries the vault without the values, which only exist encrypted on this server.
+  Deleting stops first whatever is running. The link previews (ADR 0063) stay in `app.ts`, which
+  builds the reader without internal network, and arrive through the `Contexto`.
+- `rotas/oauth.ts` (`/api/oauth/retorno`): the return of a connection's OAuth sign-in is public,
+  because the one returning is the browser.
+- `rotas/gancho.ts` (`/api/gancho/:token`, ADR 0081): a watch's return link is public, protected by
+  the address secret.
+- `rotas/gatilho.ts` (`/api/gatilho/:token`): the routine's webhook trigger is public, protected by
+  the address secret. Whoever resends the same delivery (GitHub, Stripe, queues) sends the same id,
+  and the routine runs only once.
+- `rotas/v1.ts` (`/api/v1/*`, ADR 0057): outside apps write in the channels with their own token, up
+  to 60 messages per minute per integration, so a bot does not flood the channel. A failure counts
+  toward the per-IP limit (the same as `/api/gatilho`), so trying tokens does not pay off. Whoever was
+  marked with @ (and whoever answers everything in the channel) reads and answers there, as in a
+  person's message.
+- `rotas/servidor.ts` (`/api/servidor/*`, ADR 0058): only the owner of the first workspace (the
+  server owner) sees and updates the version; on a server with open signup, whoever arrives later does
+  not touch it. The server's backup and disk (the health points here) are also only theirs. The
+  updater and its clock stay in `app.ts`.
+- `rotas/maquinaPrograma.ts` (`/api/maquina/*`): installing a machine uses the script and the program
+  served from right here, in a single file. The `programa.json` says which program is current, so the
+  machine compares it with its own and updates itself (#466). The program folder (`DIR_MAQUINA`)
+  stays in `app.ts`, because the path comes from `import.meta.dir`, and arrives through the
   `Contexto`.
-- `rotas/sistema.ts` (`/api/sistema/estado` e `/api/sistema/copia`): rotas que só o app de
-  computador que ligou este servidor abre, pelo `APP_TOKEN` (`doApp`, que fica em `app.ts` e chega
-  pelo `Contexto`). A cópia do banco vai para uma pasta que o app escolheu (o backup da noite ou o
-  "copiar agora").
-- `rotas/mcp.ts` (`/api/mcp/*`): a ponte das ferramentas para o Claude Code dos agentes e o
-  conector de cada pessoa. O conector aceita um token pessoal (`brt_…`) no cabeçalho ou no fim do
-  endereço, porque o claude.ai não deixa pôr cabeçalho num conector; cada ferramenta chama a
-  própria API com o token, então vale exatamente o que a pessoa pode. O limite por IP de
-  `/api/mcp/*` continua global, em `app.ts`.
-- `rotas/conta.ts` (`/api/conta/*`, `/api/workspaces` e `/api/sistema/entrada-local`): o primeiro
-  workspace nasce com o canal #geral e uma agente pronta para conversar. Sem convite, o cadastro
-  só vale no primeiro acesso ou com o cadastro aberto (endereço local ou `CADASTRO_ABERTO`).
-  Código de 2FA já usado (ou gasto por outro pedido) conta como errado. Quem já está dentro
-  confere a senha (e o código, quando pedido) com o mesmo limite de tentativas do login, para uma
-  sessão roubada não testar senhas sem espera (#577). Trocar a senha com 2FA ligado também pede o
-  código; o link de "esqueci a senha" pedido antes deixa de valer (#710), o QR de celular aberto
-  também, e quem tinha a senha antiga em outro navegador sai; os tokens pessoais ficam (scripts
-  seguem rodando), a não ser que a pessoa peça, e a tela avisa quantos ficaram. Apagar a própria
-  conta (#635, LGPD) pede senha (e código, com 2FA) e só vale se nenhum workspace ficar sem dono
-  com gente dentro; onde a pessoa é o único dono e o único membro, o workspace some junto, e a
-  checagem, as saídas e a conta apagada vão numa só transação. Tokens não vencem sozinhos; em HTTP
-  fora da máquina e da tailnet o token trafega em claro e a tela pede HTTPS. Com 2FA ligado, trocar
-  o autenticador só depois de desligar, que pede senha e código atual; o código que ligou não
-  serve para entrar logo depois. Entrar neste computador sem senha (#356) é desligado por padrão,
-  só em loopback e com bilhete de uso único (60 s) que o app pede com o `APP_TOKEN`. Parear o
-  celular (#481): só uma sessão de navegador emite o bilhete de 2 minutos e uso único, guardado só
-  na memória; ver o link do QR (#1049) só mostra quem vai entrar, sem gastar o bilhete, e pedido de
-  outro site não chega a ler o bilhete; o app de celular recebe a sessão na resposta, para guardar
-  no cofre do aparelho. Só quem é dono recebe o aviso de servidor sem HTTPS (#460). `seguro`, `eu`
-  e as rotas antigas de SSO, SCIM e senha continuam em `app.ts`.
-- `rotas/saude.ts` (`/api/health` e `/api/metricas`): as métricas locais saem no texto do
-  Prometheus e só com o token do servidor, nunca sem ele. A tela de "disco cheio" pergunta à saúde
-  se já pode voltar.
-- `rotas/senha.ts` (`/api/conta/esqueci` e `/api/conta/redefinir`, #710), que era `rotasSenha` em
-  `recuperaSenha.ts`: o caminho de volta para quem não sabe a senha, como as contas criadas pelo
-  SSO antes do #688. O link vai por e-mail como `…/redefinir-senha#t=<token>`; o token depois do
-  `#` nunca chega a log de servidor ou proxy nem ao Referer. A resposta é a mesma exista a conta ou
-  não, sai sem esperar o envio (o mesmo tempo com ou sem conta), e todo pedido conta para o limite,
-  para ninguém encher a caixa de alguém nem varrer e-mails. Redefinir troca a senha uma vez e tira
-  quem estava dentro com a senha antiga de todos os navegadores; não abre sessão, a pessoa entra
-  pelo caminho normal, com o 2FA se tiver. `PedidosDeSenha` continua em `recuperaSenha.ts`.
-- `rotas/scim.ts` recebeu `/scim/v2/*` (o `rotasScim` de `scim.ts`, que agora guarda só
-  `hashTokenScim` e `novoTokenScim`): só filtros `atributo eq "valor"` são aceitos, o único que os
-  provedores mandam na prática. Quem fala é o provedor do workspace, pelo token. Desativar ou
-  apagar tira do time, mas dono fica: a posse passa na tela. A pessoa que existe no servidor só
-  aparece para o workspace em que é ou já foi membro; quem saiu também aparece na busca por e-mail,
-  para o provedor reativar em vez de duplicar. Conta que já existe no servidor só entra se o
-  workspace provou o domínio do e-mail (#709), senão qualquer dono puxaria a conta de quem é de
-  outro lugar. Quem vem do provedor não tem senha que funcione aqui e entra pelo SSO; a conta
-  criada por este provedor entra pelo SSO dele sem a pessoa ligar (#688). O Entra manda
-  `{path:"active", value:"False"}` e o Okta `{value:{active:false}}`. Grupos são setores; remover
-  com filtro no caminho é `members[value eq "id"]`, e o setor fica (agentes e regras moram nele),
-  só sem as pessoas do provedor.
-- `rotas/sso.ts` recebeu `/api/sso/*` (o `rotasSso` de `rotasSso.ts`, que agora guarda só
-  `SEGREDO_SSO` e `workspacesDoDominio`; ADR 0046, #688, #708, #712): quem o provedor confirma
-  (OIDC ou SAML) entra no workspace pela identidade já ligada (origem e sujeito), ou só pelo
-  e-mail de um domínio que o workspace provou: conta criada por este SSO (ou pelo SCIM dele) entra,
-  conta que já existia sem ligação é recusada (a pessoa liga com a senha) e conta nova é criada se
-  o provisionamento estiver ligado; depois vira membro, e os grupos do provedor viram cargos e
-  setores. A ligação só vale enquanto o domínio da conta for deste workspace. Ligar o SSO na
-  própria conta é da pessoa logada (senha e 2FA já passaram), membro, com e-mail de domínio
-  provado, e só por POST da tela (cookie de sessão Lax e `Sec-Fetch-Site`), porque quem controla o
-  provedor afirma qualquer e-mail; o e-mail do provedor tem de ser o da conta. O login fica preso
-  ao navegador que começou: no OIDC o state vai num cookie (um por login, para duas abas não se
-  cancelarem); no SAML o RelayState leva um segredo que também vai num cookie, e o ACS só aceita a
-  resposta quando os dois batem, então resposta empurrada para o navegador de outra pessoa cai
-  (login CSRF). O POST do provedor SAML é entre sites, então esse cookie é SameSite=None e Secure;
-  em HTTP puro, sem SameSite, só para uso local. Há um cliente SAML por workspace, refeito quando os
-  ajustes mudam, e o metadado do broto não depende do provedor. A descoberta diz qual workspace
-  atende o e-mail antes de mandar para o SSO, e um só começo serve aos dois protocolos.
-- `rotas/github.ts` (`/github-app/*` do workspace e `/api/github-app/:ws/webhook`), que era o
-  `rotasGithubApp` de `githubApp.ts` (o resto do módulo fica lá: manifest, JWT, assinatura e as
-  constantes): o token de instalação (cerca de 1 hora) é gerado sob demanda e guardado só em
-  memória, e pedidos ao mesmo tempo dividem uma emissão só. A tela manda o manifest num formulário;
-  o GitHub volta com o código, que vira credenciais no cofre. Depois de instalar, a volta só vale
-  se o GitHub confirmar que a instalação é deste app. Testar emite o token e lista os
-  repositórios, sem o token sair do servidor; desconectar pede ao GitHub a remoção da instalação e
-  apaga as credenciais. O webhook não tem sessão: limite por IP, teto de corpo, um rastro de recusa
-  por minuto por workspace, só vale com assinatura HMAC certa (sem ela, 401 e rastro) e uma entrega
-  assinada reenviada não vale de novo. Instalar liga as ferramentas do GitHub para os agentes, e
-  cada evento vai para as rotinas do GitHub decidirem. A área devolve `{ token, estado }`;
-  `criaApp` repassa ao `Contexto` e ao `main.ts` por um objeto que chama o que a área devolveu,
-  porque as conexões e o motor precisam dele antes do registro terminar.
+- `rotas/sistema.ts` (`/api/sistema/estado` and `/api/sistema/copia`): routes that only the desktop
+  app that started this server opens, through the `APP_TOKEN` (`doApp`, which stays in `app.ts` and
+  arrives through the `Contexto`). The database backup goes to a folder the app chose (the nightly
+  backup or "copy now").
+- `rotas/mcp.ts` (`/api/mcp/*`): the tools bridge to the agents' Claude Code and each person's
+  connector. The connector accepts a personal token (`brt_…`) in the header or at the end of the
+  address, because claude.ai does not let you put a header on a connector; each tool calls the API
+  itself with the token, so it applies exactly what the person can do. The per-IP limit of
+  `/api/mcp/*` stays global, in `app.ts`.
+- `rotas/conta.ts` (`/api/conta/*`, `/api/workspaces` and `/api/sistema/entrada-local`): the first
+  workspace is born with the #geral channel and an agent ready to chat. Without an invite, signup only
+  works on first access or with open signup (local address or `CADASTRO_ABERTO`). A 2FA code already
+  used (or spent by another request) counts as wrong. Whoever is already inside confirms the password
+  (and the code, when asked) with the same attempt limit as login, so a stolen session cannot test
+  passwords without waiting (#577). Changing the password with 2FA on also asks for the code; the
+  "forgot password" link requested earlier stops working (#710), the open phone QR too, and whoever
+  had the old password in another browser is signed out; personal tokens stay (scripts keep running),
+  unless the person asks, and the screen says how many stayed. Deleting your own account (#635, LGPD)
+  asks for the password (and the code, with 2FA) and only works if no workspace is left without an
+  owner with people inside; where the person is the only owner and the only member, the workspace goes
+  away too, and the check, the exits and the deleted account go in a single transaction. Tokens do not
+  expire on their own; over HTTP outside the machine and the tailnet the token travels in the clear
+  and the screen asks for HTTPS. With 2FA on, changing the authenticator only after turning it off,
+  which asks for the password and the current code; the code that turned it on does not work to sign
+  in right after. Signing in to this computer without a password (#356) is off by default, only on
+  loopback and with a single-use ticket (60 s) that the app requests with the `APP_TOKEN`. Pairing the
+  phone (#481): only a browser session issues the 2-minute single-use ticket, stored only in memory
+  and only by hash; each person has at most 5 QR codes valid, and the sixth drops the oldest; the
+  ticket goes in the address fragment (`/parear#bilhete=`), which does not reach a server or proxy
+  log; viewing the QR link (#1049) only shows who will sign in, without spending the ticket, and a
+  request from another site cannot read the ticket; the phone app receives the session in the
+  response, to store it in the device vault. Only the owner receives the warning of a server without
+  HTTPS (#460). `seguro`, `eu` and the old SSO, SCIM and password routes stay in `app.ts`.
+- `rotas/saude.ts` (`/api/health` and `/api/metricas`): the local metrics go out in Prometheus text
+  and only with the server token, never without it. The "disk full" screen asks the health whether it
+  can go back yet.
+- `rotas/senha.ts` (`/api/conta/esqueci` and `/api/conta/redefinir`, #710), which was `rotasSenha` in
+  `recuperaSenha.ts`: the way back for whoever does not know the password, such as the accounts
+  created by SSO before #688. The link goes by email as `…/redefinir-senha#t=<token>`; the token after
+  the `#` never reaches a server or proxy log nor the Referer. The response is the same whether the
+  account exists or not, goes out without waiting for the send (the same time with or without an
+  account), and every request counts toward the limit, so nobody fills someone's inbox or sweeps
+  emails. Resetting changes the password once and signs out, from all browsers, whoever was inside
+  with the old password; it does not open a session, the person signs in the normal way, with 2FA if
+  they have it. `PedidosDeSenha` stays in `recuperaSenha.ts`: the link is valid for 30 minutes and
+  once, each person has only one (the new one deletes the previous), and only the token's hash is
+  stored, in the process memory. Restarting the server deletes them all, and the person requests
+  another. With more than 10 thousand requests valid, the oldest go out first.
+- `rotas/scim.ts` received `/scim/v2/*` (the `rotasScim` of `scim.ts`, which now keeps only
+  `hashTokenScim` and `novoTokenScim`): only `atributo eq "valor"` filters are accepted, the only one
+  providers send in practice. The one speaking is the workspace's provider, through the token.
+  Deactivating or deleting removes from the team, but the owner stays: ownership is transferred on the
+  screen. A person who exists on the server only appears to the workspace where they are or were a
+  member; whoever left also shows in the email search, so the provider reactivates instead of
+  duplicating. An account that already exists on the server only enters if the workspace proved the
+  email's domain (#709), otherwise any owner would pull in the account of someone who belongs
+  elsewhere. Whoever comes from the provider has no password that works here and signs in through SSO;
+  the account created by this provider signs in through its SSO without the person turning it on
+  (#688). Entra sends `{path:"active", value:"False"}` and Okta `{value:{active:false}}`. Groups are
+  sectors; removing with a filter in the path is `members[value eq "id"]`, and the sector stays
+  (agents and rules live in it), only without the provider's people.
+- `rotas/sso.ts` received `/api/sso/*` (the `rotasSso` of `rotasSso.ts`, which now keeps only
+  `SEGREDO_SSO` and `workspacesDoDominio`; ADR 0046, #688, #708, #712): whoever the provider confirms
+  (OIDC or SAML) enters the workspace through the identity already linked (origin and subject), or
+  only through the email of a domain the workspace proved: an account created by this SSO (or by its
+  SCIM) enters, an account that already existed without a link is refused (the person links with the
+  password) and a new account is created if provisioning is on; afterwards they become a member, and
+  the provider's groups become roles and sectors. The link only holds while the account's domain
+  belongs to this workspace. Linking the SSO to your own account is up to the signed-in person
+  (password and 2FA already passed), a member, with an email of a proven domain, and only by POST from
+  the screen (Lax session cookie and `Sec-Fetch-Site`), because whoever controls the provider claims
+  any email; the provider's email must be the account's. The login is tied to the browser that
+  started: in OIDC the state goes in a cookie (one per login, so two tabs do not cancel each other);
+  in SAML the RelayState carries a secret that also goes in a cookie, and the ACS only accepts the
+  response when both match, so a response pushed to another person's browser fails (login CSRF). The
+  SAML provider's POST is cross-site, so that cookie is SameSite=None and Secure; over plain HTTP,
+  without SameSite, only for local use. There is one SAML client per workspace, rebuilt when the
+  settings change, and broto's metadata does not depend on the provider. Discovery says which
+  workspace serves the email before sending to the SSO, and a single start serves both protocols.
+- `rotas/github.ts` (`/github-app/*` of the workspace and `/api/github-app/:ws/webhook`), which was
+  the `rotasGithubApp` of `githubApp.ts` (the rest of the module stays there: manifest, JWT,
+  signature and the constants): the installation token (about 1 hour) is generated on demand and
+  stored only in memory, and simultaneous requests share a single issuance. The screen sends the
+  manifest in a form; GitHub comes back with the code, which becomes credentials in the vault. After
+  installing, the return only holds if GitHub confirms the installation is of this app. Testing issues
+  the token and lists the repositories, without the token leaving the server; disconnecting asks
+  GitHub to remove the installation and deletes the credentials. The webhook has no session: per-IP
+  limit, body ceiling, one refusal trail per minute per workspace, valid only with the right HMAC
+  signature (without it, 401 and a trail) and a signed delivery resent is not valid again. Installing
+  turns on the GitHub tools for the agents, and each event goes to the GitHub routines to decide. The
+  area returns `{ token, estado }`; `criaApp` passes it on to the `Contexto` and to `main.ts` through
+  an object that calls what the area returned, because the connections and the engine need it before
+  the registration finishes.
 
-### Onde o plano parou (#742)
+### Where the plan stopped (#742)
 
-Todas as áreas do plano e os quatro módulos antigos (`githubApp.ts`, `rotasSso.ts`, `scim.ts`,
-`recuperaSenha.ts`) estão em `rotas/`. Em `app.ts` ficam os registros que esta decisão deixa lá:
-os middlewares globais (log, limite por IP, cabeçalhos, limite de corpo, trava de disco), a
-entrada do workspace (`w.use('*')`), o `app.route('/api/w/:ws', w)`, os 404 em JSON e os arquivos
-da web. A regra `rota-fora-da-pasta` deixou de contar esses (ver "A trava") e a catraca dela ficou
-vazia. O `app.ts` passava de 800 linhas por causa da montagem das dependências dentro de
-`criaApp` (motor, contas de IA, avisos por e-mail e push, Telegram, máquinas, voz, vigia do
-GitHub, máquina do time); essa montagem saiu para `montagem/` na #744 (seção abaixo), e ele saiu
-da `arquivo-grande`.
+All the plan's areas and the four old modules (`githubApp.ts`, `rotasSso.ts`, `scim.ts`,
+`recuperaSenha.ts`) are in `rotas/`. In `app.ts` stay the registrations this decision leaves there:
+the global middlewares (log, per-IP limit, headers, body limit, disk lock), the workspace entry
+(`w.use('*')`), the `app.route('/api/w/:ws', w)`, the JSON 404s and the web files. The
+`rota-fora-da-pasta` rule stopped counting these (see "The lock") and its ratchet became empty.
+`app.ts` was over 800 lines because of the dependency assembly inside `criaApp` (engine, AI accounts,
+email and push notices, Telegram, machines, voice, GitHub watch, team machine); that assembly moved to
+`montagem/` in #744 (section below), and it left `arquivo-grande`.
 
-### A montagem das dependências em `montagem/` (#744)
+Two details of these registrations: HSTS only goes in the response when `PUBLIC_URL` is https (on an
+http address it would lock the browser into an https that does not exist); and the SPA fallback
+(everything that is not a file gets `index.html`) uses the same root with the path rewritten, because
+an absolute path passed in `path` becomes relative and gives 404.
 
-`criaApp` só compõe. O que ele montava por dentro foi para `apps/server/src/montagem/`, um
-arquivo por parte, cada um com uma função `cria...` que recebe o que usa:
+### The dependency assembly in `montagem/` (#744)
 
-- `contasIa.ts`: as chaves em memória (`criaChaves`) e a escolha da conta de IA de cada chamada
-  do motor. A chave de cada conta só fica em memória, para o motor escolher na hora. Conta
-  removida ou pausada não conta; com todas pausadas, vale o caminho antigo (chave do cofre ou
-  login da máquina). Conta por login (Claude Code, Codex sem chave) não tem chave: vale a pasta
-  dela. O texto cru do provedor vai só para o log do servidor, cortado, porque é o que explica um
-  "acesso recusado". Antes de marcar uma conta Claude por login como recusada, o próprio `claude`
-  confere se o login caiu mesmo; se ele diz que está logado, foi falha de momento. O endereço da
-  primeira conta local ativa vence o segredo antigo `OLLAMA_URL`.
-- `motor.ts`: as conexões com apps, o motor, os ganchos da gestão e a ligação de uma conexão.
-  MCP por HTTP não alcança a rede interna (#527): só o que o dono do servidor liberou e, com o
-  servidor só nesta máquina, o próprio localhost; a porta do próprio broto fica de fora (#702).
-  Conta compatível com OpenAI confere o IP resolvido a cada chamada e a cada redirecionamento. O
-  motor nasce antes do e-mail, e o aviso dele passa pelo mesmo caminho (`avisaDoMotor` em
-  `criaApp`).
-- `maquinas.ts`: a central de máquinas e a máquina do time. Assumir a tela é poder fazer tudo o
-  que o agente faz nela: só quem decide os pedidos dele ou gerencia as máquinas. Devolver a tela
-  com um pedido de ajuda aberto faz o agente seguir. Numa VPS, "Este servidor" liga sozinho na
-  primeira vez que um agente trabalha ("nenhuma" nos ajustes desliga isso), e a primeira ação
-  espera a ligação para não dar "desligada".
-- `avisos.ts`: e-mail e push para quem pediu, fora do silêncio (que atravessa a meia-noite). Arquivo
-  que saiu de uma conversa vai só para quem está nela (#675); a visibilidade é a mesma das rotas e
-  do `/eventos` (#698), e na dúvida não manda. O app de celular recebe pelo push do Expo, o
-  navegador por Web Push; inscrição que o serviço diz estar morta é apagada.
-- `telegram.ts`: o que chega no bot entra pelas rotas do app, como a pessoa, com o token dela.
-- `voz.ts`: o motor de voz do workspace; o modelo local só lê WAV PCM.
-- `github.ts`: o vigia e a entrega dos fatos do GitHub às rotinas (a chave segura a repetição
-  entre o webhook e o leitor) e as ferramentas do app do GitHub: uma conexão só por workspace,
-  para todos os agentes, como uma conexão nova (escrita pede ok).
-- `travaDeDisco.ts`: com o disco quase cheio, para os agentes e os processos que gravam no disco
-  do servidor antes que uma gravação falhe pela metade, e volta sozinha quando há espaço.
-- `uso.ts`: preço, gasto do mês e a validação da organização dos agentes.
+`criaApp` only composes. What it assembled inside moved to `apps/server/src/montagem/`, one file per
+part, each with a `cria...` function that receives what it uses:
 
-As partes se chamam por funções passadas na montagem, não por import entre si; o que nasce depois
-(o `avisa`, o motor para as máquinas) entra como função que só é chamada depois de `criaApp`
-terminar.
+- `contasIa.ts`: the in-memory keys (`criaChaves`) and the choice of AI account for each engine call.
+  Each account's key stays only in memory, so the engine chooses on the spot. A removed or paused
+  account does not count; with all paused, the old path applies (vault key or the machine's login).
+  A login account (Claude Code, Codex without a key) has no key: its folder applies. The provider's
+  raw text goes only to the server log, trimmed, because it is what explains an "access refused".
+  Before marking a login Claude account as refused, `claude` itself checks whether the login really
+  dropped; if it says it is signed in, it was a momentary failure. The address of the first active
+  local account beats the old `OLLAMA_URL` secret.
+- `motor.ts`: the connections with apps, the engine, the management hooks and a connection's linking.
+  MCP over HTTP does not reach the internal network (#527): only what the server owner allowed and,
+  with the server only on this machine, localhost itself; broto's own port stays out (#702). An
+  OpenAI-compatible account checks the resolved IP on every call and every redirect. The engine is
+  born before the email, and its notice goes through the same path (`avisaDoMotor` in `criaApp`).
+- `maquinas.ts`: the machine hub and the team machine. Taking over the screen is being able to do
+  everything the agent does on it: only whoever decides its requests or manages the machines. Giving
+  the screen back with an open help request makes the agent continue. On a VPS, "This server" turns on
+  by itself the first time an agent works ("None" in the settings turns that off), and the first
+  action waits for the connection so it does not say "off".
+- `avisos.ts`: email and push for whoever asked, outside quiet hours (which cross midnight). A file
+  that came out of a conversation goes only to whoever is in it (#675); the visibility is the same as
+  the routes' and `/eventos`' (#698), and when in doubt it does not send. The phone app receives
+  through Expo push, the browser through Web Push; a subscription the service says is dead is deleted.
+- `telegram.ts`: what arrives at the bot enters through the app's routes, as the person, with their
+  token.
+- `voz.ts`: the workspace's voice engine; the local model only reads PCM WAV.
+- `github.ts`: the watch and the delivery of GitHub facts to the routines (the key holds the repeat
+  between the webhook and the reader) and the GitHub app tools: a single connection per workspace, for
+  all agents, like a new connection (writing asks for ok).
+- `travaDeDisco.ts`: with the disk almost full, it stops the agents and the processes that write to the
+  server's disk before a write fails halfway, and comes back by itself when there is space.
+- `uso.ts`: price, the month's spend and the validation of the agents' organization.
 
-## Consequências
+The parts call each other through functions passed in the assembly, not through imports between
+them; what is born later (the `avisa`, the engine for the machines) enters as a function that is only
+called after `criaApp` finishes.
 
-- Função nova no servidor: um arquivo em `rotas/`, `bun run rotas`, e o diff de `app.ts` fica
-  vazio. Dois agentes com áreas diferentes só se encontram no `indice.ts`, uma linha cada, gerado e
-  fácil de refazer num rebase (`bun run rotas`).
-- Comentário não vai junto quando um trecho muda para arquivo novo: o nome melhora ou o porquê vem
-  para este ADR (ou para o ADR da área).
-- Quem move uma área move o código como está, sem reescrever a lógica: outros agentes mexem em
-  `app.ts` ao mesmo tempo, e o rebase deles fica fácil quando o trecho só mudou de lugar.
+## Consequences
 
-## Plano para o resto de `app.ts`
+- A new server feature: a file in `rotas/`, `bun run rotas`, and the `app.ts` diff stays empty. Two
+  agents with different areas only meet in `indice.ts`, one line each, generated and easy to redo in
+  a rebase (`bun run rotas`).
+- Comments do not go along when a piece moves to a new file: the name gets better or the why comes to
+  this ADR (or to the area's ADR).
+- Whoever moves an area moves the code as is, without rewriting the logic: other agents touch
+  `app.ts` at the same time, and their rebase is easy when the piece only changed place.
 
-Uma área por PR, primeiro as de prefixo próprio e poucos ajudantes, depois as que pedem tirar
-algo de `criaApp` antes:
+## Plan for the rest of `app.ts`
 
-1. Prefixo próprio e só o `Contexto` de hoje: tarefas, rotinas, entregas, resumo de volta, convites,
-   Web Push, provedores e segredos, uso e auditoria, pessoas do time.
-2. Pedem um ajudante a mais no `Contexto` (um commit para o ajudante, outro para a área):
-   habilidades e gravações (o esquema de habilidade é usado também nas aprovações), máquinas (a
-   central de máquinas e a nuvem), contas de IA e logins do Claude (as chaves em memória), conexões
-   com apps (`apps`), voz e reuniões (o motor de voz e a agenda), equipe (setores e cargos).
-3. As que têm relógio ou devolvem algo para o `main.ts` (mensagens agendadas, enquetes, reuniões
-   começando, domínios do SSO, GitHub): a área passa a exportar também a tarefa de fundo, e o
-   registro devolve as tarefas para o `criaApp` repassar.
-4. Por último, o miolo que depende de tudo: conversas e mensagens, execuções e aprovações, agentes,
-   caixa e início, tempo real (`/eventos`).
-5. Os módulos antigos de rotas (`githubApp.ts`, `rotasSso.ts`, `scim.ts`, `recuperaSenha.ts`)
-   viram áreas com a mesma assinatura.
+One area per PR, first the ones with their own prefix and few helpers, then the ones that ask to pull
+something out of `criaApp` first:
 
-No fim, `criaApp` monta as dependências, os middlewares globais e o `Contexto`, e chama
-`registraRotas`.
+1. Own prefix and only today's `Contexto`: tasks, routines, deliveries, welcome-back summary,
+   invites, Web Push, providers and secrets, usage and audit, team people.
+2. Ask for one more helper in the `Contexto` (one commit for the helper, another for the area):
+   skills and recordings (the skill schema is also used in approvals), machines (the machine hub and
+   the cloud), AI accounts and Claude logins (the in-memory keys), connections with apps (`apps`),
+   voice and meetings (the voice engine and the calendar), team (sectors and roles).
+3. Those with a clock or that return something to `main.ts` (scheduled messages, polls, meetings
+   starting, SSO domains, GitHub): the area now also exports the background task, and the registry
+   returns the tasks for `criaApp` to pass on.
+4. Last, the core that depends on everything: conversations and messages, runs and approvals,
+   agents, inbox and home, real time (`/eventos`).
+5. The old route modules (`githubApp.ts`, `rotasSso.ts`, `scim.ts`, `recuperaSenha.ts`) become
+   areas with the same signature.
 
-## O servidor da demonstração por área (#744)
+In the end, `criaApp` assembles the dependencies, the global middlewares and the `Contexto`, and
+calls `registraRotas`.
 
-O servidor da demonstração (`apps/web/src/demo/servidor.ts`) responde no navegador como o servidor
-de verdade. O `switch` das rotas de workspace dele saiu para um arquivo por área em
-`apps/web/src/demo/rotas/<area>.ts`, com os nomes das áreas de `apps/server/src/rotas` onde há
-uma correspondente (alguns casos ficam juntos numa área, como setores e cargos em `equipe` e a
-agenda em `reunioes`). Cada arquivo exporta `rotas(p)`, com um `switch` só dos casos dele, e devolve
-`undefined` para o que não é dele; `bun run rotas` gera também `demo/rotas/indice.ts`, conferido no
-mesmo teste. O estado que só uma área usa (o token de SCIM, o segredo do SSO, as preferências) foi
-junto para o arquivo dela.
+## The demo server by area (#744)
 
-O porquê dos comentários que saíram: a demonstração não sai para a rede (projeto e repositório de
-exemplo fixos, a VPS "sobe" em segundos, as agendadas ficam na memória e não são enviadas); não tem
-IA nem caixa de entrada (o pedido faz as vezes do evento, e as respostas das reuniões vêm das notas
-de exemplo); repete as regras do servidor sem SQL (as respostas sem escolha da ADR 0086, a curadoria
-da memória sem modelo); a agenda já vem ligada com o dia de hoje e o aviso da daily aparece uma vez.
+The demo server (`apps/web/src/demo/servidor.ts`) answers in the browser like the real server. Its
+workspace routes `switch` moved to one file per area in `apps/web/src/demo/rotas/<area>.ts`, with the
+names of the areas of `apps/server/src/rotas` where there is a matching one (some cases stay together
+in one area, such as sectors and roles in `equipe` and the calendar in `reunioes`). Each file exports
+`rotas(p)`, with a `switch` of only its cases, and returns `undefined` for what is not its own;
+`bun run rotas` also generates `demo/rotas/indice.ts`, checked in the same test. The state that only
+one area uses (the SCIM token, the SSO secret, the preferences) went along to its file.
 
-O resto do `servidor.ts` da demonstração saiu em seguida, por responsabilidade: `estado.ts` (os
-dados em memória e as constantes), `gestao.ts` (a gestão do braço direito em memória, a mesma do
-motor, com antes e depois no histórico), `criadores.ts` (as funções que criam agentes, conversas,
-mensagens, tarefas e o resto, e o `EventSource` de mentira que entrega os avisos), `execucao.ts` (os
-agentes trabalhando, com a mesma política de autonomia e a mesma vida dos pedidos entre agentes do
-motor), `planeja.ts` (o que cada agente responde) e `semente/` (os dados de exemplo em cinco
-partes: time, conhecimento, conversas, produto e trabalho). O `semeia` do `servidor.ts` só chama as
-partes em ordem, e cada parte recebe o que as anteriores criaram e devolve o que as seguintes
-usam. No `servidor.ts` ficaram o `logado` (que só o `trata` muda), a reunião de exemplo, o agendador
-e o `trata`. Na demonstração qualquer código de 6 números serve, mas sem código ela pede como o
-servidor (#597); as ferramentas dos apps são de exemplo, porque não há servidor MCP, e só a definição
-com impressão vale como leitura, como num servidor de verdade.
+The why of the comments that left: the demo does not go out to the network (fixed example project and
+repository, the VPS "comes up" in seconds, the scheduled ones stay in memory and are not sent); it
+has no AI or inbox (the request stands in for the event, and the meeting answers come from the
+example notes); it repeats the server rules without SQL (the no-choice answers of ADR 0086, the
+memory curation without a model); the calendar already comes on with today's date and the daily's
+notice shows once.
+
+The rest of the demo's `servidor.ts` left right after, by responsibility: `estado.ts` (the in-memory
+data and the constants), `gestao.ts` (the right hand's in-memory management, the same as the
+engine's, with before and after in the history), `criadores.ts` (the functions that create agents,
+conversations, messages, tasks and the rest, and the fake `EventSource` that delivers the notices),
+`execucao.ts` (the agents working, with the same autonomy policy and the same life of requests
+between agents as the engine), `planeja.ts` (what each agent answers) and `semente/` (the example
+data in five parts: team, knowledge, conversations, product and work). The `semeia` of `servidor.ts`
+only calls the parts in order, and each part receives what the previous ones created and returns what
+the next ones use. In `servidor.ts` stayed the `logado` (which only the `trata` changes), the example
+meeting, the scheduler and the `trata`. In the demo any 6-digit code works, but without a code it asks
+like the server (#597); the apps' tools are examples, because there is no MCP server, and only the
+definition with a fingerprint counts as a read, as on a real server.

@@ -1,10 +1,12 @@
 import { type FormEvent, useState } from 'react'
 import { api, ErroApi } from '../cliente/api'
+import { useT } from '../comum/i18n'
 import { Botao, Campo } from '../primitivas/base'
 import { CartaoEntrada, TrioEntrada } from '../primitivas/CartaoEntrada'
-import { SEM_EMAIL, textoDaEspera } from './senhaEsquecida'
+import { textoDaEspera } from './senhaEsquecida'
 
 export function EsqueciSenha({ emailInicial, voltar }: { emailInicial: string; voltar: () => void }) {
+  const { t } = useT()
   const [email, setEmail] = useState(emailInicial)
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState('')
@@ -28,25 +30,21 @@ export function EsqueciSenha({ emailInicial, voltar }: { emailInicial: string; v
     <CartaoEntrada
       passo="esqueci"
       cabecalho={<TrioEntrada expressao="heureux" ocupado={ocupado} />}
-      fora="Cada agente com o próprio computador. Senhas no cofre. O que precisa de você, num lugar só."
+      fora={t('shell.signIn.tagline')}
     >
       <form className="entrada-form" onSubmit={envia}>
-        <h1>Esqueci a senha</h1>
+        <h1>{t('shell.signIn.forgot')}</h1>
         {resposta ? (
           <>
             <p className="entrada-suave" role="status">
-              {resposta.email ? resposta.texto : SEM_EMAIL}
+              {resposta.email ? resposta.texto : t('shell.password.noEmail')}
             </p>
-            {resposta.email && (
-              <p className="entrada-suave">O link vale por 30 minutos e só funciona uma vez.</p>
-            )}
+            {resposta.email && <p className="entrada-suave">{t('shell.password.linkValid')}</p>}
           </>
         ) : (
           <>
-            <p className="entrada-suave">
-              Digite o e-mail da conta. Mandamos um link para criar uma senha nova.
-            </p>
-            <Campo rotulo="E-mail">
+            <p className="entrada-suave">{t('shell.password.enterEmail')}</p>
+            <Campo rotulo={t('shell.signIn.email')}>
               <input
                 type="email"
                 value={email}
@@ -62,13 +60,13 @@ export function EsqueciSenha({ emailInicial, voltar }: { emailInicial: string; v
               </p>
             )}
             <Botao tipo="principal" type="submit" disabled={ocupado} className="entrada-botao">
-              Enviar link
+              {t('shell.password.sendLink')}
             </Botao>
           </>
         )}
         <p className="entrada-rodape">
           <button type="button" className="link-botao" onClick={voltar}>
-            Voltar para entrar
+            {t('shell.password.backToSignIn')}
           </button>
         </p>
       </form>

@@ -3,43 +3,22 @@ import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir, platform } from 'node:os'
 import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
+import { idiomaDaTela } from '@broto/tipos'
 import { spawn, spawnSync } from 'bun'
 import raiz from '../../../package.json'
 import { PACOTES_AREA, PACOTES_TELA } from '../../maquina/src/areaDeTrabalho'
 import { conectaMaquina } from '../../maquina/src/conecta'
+import { defineIdioma as defineIdiomaMaquina } from '../../maquina/src/i18n'
 import { recursos, tem } from '../../maquina/src/tela'
 import { diagnostico } from './doctor'
-
-/**
- * `broto`: o broto.chat no seu computador, numa VPS ou ligado à nuvem, num comando só.
- * É o núcleo do app de computador: o app vai chamar estes mesmos comandos.
- */
+import { defineIdioma, t } from './i18n'
 
 const RAIZ = resolve(import.meta.dir, '..', '..', '..')
-const AJUDA = `broto: o broto.chat no seu computador
-
-  broto iniciar              liga o broto.chat aqui e abre no navegador
-      --porta 3000             porta (padrão 3000)
-      --dados ~/.broto         onde ficam o banco e as pastas dos agentes
-      --publico URL            endereço público, para VPS e máquinas na nuvem
-      --sem-abrir              não abre o navegador
-  broto verificar            confere o que este computador tem (tela, navegador, Docker)
-  broto doctor               diagnostica a instalação: dados, servidor, /api/health e ponte MCP
-      --porta 3000             porta do servidor a conferir
-  broto preparar             instala a tela e o navegador dos agentes (Linux com apt)
-  broto conectar             liga este computador como máquina de um broto.chat
-      --servidor URL           o endereço do broto.chat (o seu, de uma VPS ou da nuvem)
-      --token T                o token que aparece ao adicionar a máquina
-  broto segredo trocar       troca o BROTO_SECRET: cópia antes, recifra cofre e tokens, confere (servidor parado)
-      --dados ~/.broto         onde está o banco
-      --ambiente ARQUIVO       arquivo com BROTO_SECRET= a reescrever (VPS: /etc/broto-chat.env)
-  broto servico instalar     liga o broto.chat sozinho quando o computador ligar (Linux, systemd)
-  broto servico remover
-`
 
 const { values: o, positionals } = parseArgs({
   allowPositionals: true,
   options: {
+    idioma: { type: 'string' },
     porta: { type: 'string' },
     dados: { type: 'string' },
     publico: { type: 'string' },
@@ -51,6 +30,9 @@ const { values: o, positionals } = parseArgs({
   },
 })
 
+const idioma = idiomaDaTela(o.idioma ?? Intl.DateTimeFormat().resolvedOptions().locale)
+defineIdioma(idioma)
+defineIdiomaMaquina(idioma)
 const [comando = 'ajuda', sub] = positionals
 const ok = (s: string) => console.log(`  \x1b[32m✓\x1b[0m ${s}`)
 const falta = (s: string) => console.log(`  \x1b[33m✗\x1b[0m ${s}`)
@@ -63,7 +45,7 @@ function abreNoNavegador(url: string) {
 
 function segredo() {
   if (sub !== 'trocar') {
-    console.error('uso: broto segredo trocar [--dados PASTA] [--ambiente ARQUIVO]')
+    console.error(t('secret.usage'))
     process.exit(2)
   }
   const dados = resolve(o.dados ?? process.env.DATA_DIR ?? join(homedir(), '.broto'))
@@ -85,7 +67,7 @@ async function iniciar() {
   const web = join(RAIZ, 'apps', 'web', 'dist')
   mkdirSync(dados, { recursive: true })
   if (!existsSync(join(web, 'index.html'))) {
-    console.log('Montando a interface (só na primeira vez)…')
+    console.log(t('start.building'))
     const b = spawnSync(['bun', 'run', '--filter', '@broto/web', 'build'], {
       cwd: RAIZ,
       stdout: 'inherit',
@@ -116,7 +98,12 @@ async function iniciar() {
       .then((r) => r.ok)
       .catch(() => false)
     if (vivo) {
-      console.log(`\nPronto: ${local}${o.publico ? ` (público: ${o.publico})` : ''}. Ctrl+C desliga.`)
+      console.log(
+        t('start.ready', {
+          local,
+          publico: o.publico ? t('start.publicSuffix', { publico: o.publico }) : '',
+        }),
+      )
       if (!o['sem-abrir']) abreNoNavegador(local)
       break
     }
@@ -126,49 +113,51 @@ async function iniciar() {
 }
 
 function verificar() {
-  console.log('broto.chat neste computador:\n')
+  console.log(t('check.title'))
   const v = Bun.version.split('.').map(Number)
   if ((v[0] ?? 0) > 1 || ((v[0] ?? 0) === 1 && (v[1] ?? 0) >= 2)) ok(`Bun ${Bun.version}`)
-  else falta(`Bun ${Bun.version}: atualize com "bun upgrade"`)
+  else falta(t('check.bunOld', { versao: Bun.version }))
   const r = recursos()
   if (!linux) {
-    falta('tela dos agentes: por enquanto só em Linux (aqui eles usam terminal e arquivos)')
+    falta(t('check.noScreenOs'))
   } else {
-    if (r.tela) ok('tela dos agentes (Xtigervnc, xdotool, ImageMagick)')
-    else falta('tela dos agentes: rode "broto preparar"')
-    if (r.areaCompleta) ok('área de trabalho completa (barra, doca, arquivos e terminal)')
-    else if (r.janelas)
-      falta(`área de trabalho só com o gerenciador de janelas (${r.janelas}): rode "broto preparar"`)
-    else falta('gerenciador de janelas: rode "broto preparar"')
+    if (r.tela) ok(t('check.screenOk'))
+    else falta(t('check.screenMissing'))
+    if (r.areaCompleta) ok(t('check.desktopOk'))
+    else if (r.janelas) falta(t('check.desktopWm', { janelas: r.janelas }))
+    else falta(t('check.noWm'))
   }
-  if (r.navegador) ok(`navegador (${r.navegador})`)
-  else falta('navegador: instale o Google Chrome ou o Chromium')
-  if (tem('docker')) ok('Docker (para máquinas em contêiner)')
-  else console.log('  · Docker não encontrado (opcional: máquinas em contêiner)')
-  console.log(`\nDados em ${resolve(o.dados ?? join(homedir(), '.broto'))}`)
+  if (r.navegador) ok(t('check.browserOk', { navegador: r.navegador }))
+  else falta(t('check.browserMissing'))
+  if (tem('docker')) ok(t('check.dockerOk'))
+  else console.log(t('check.dockerMissing'))
+  console.log(t('check.data', { dados: resolve(o.dados ?? join(homedir(), '.broto')) }))
 }
 
 async function doctor() {
   const porta = Number(o.porta ?? process.env.PORT ?? 3000)
   const dados = resolve(o.dados ?? process.env.DATA_DIR ?? join(homedir(), '.broto'))
-  console.log('broto doctor:\n')
+  console.log(t('doctor.title'))
   const r = await diagnostico({ versao: raiz.version, dados, servidor: `http://localhost:${porta}` })
   for (const c of r) (c.ok ? ok : falta)(c.texto)
   const falhas = r.filter((c) => !c.ok).length
-  console.log(falhas ? `\n${falhas} problema(s).` : '\nTudo certo.')
+  console.log(falhas ? t('doctor.problems', { n: falhas }) : t('doctor.allGood'))
   process.exit(falhas ? 1 : 0)
 }
 
 function preparar() {
   if (!linux || !tem('apt-get')) {
-    console.log(
-      'Por enquanto, "broto preparar" instala sozinho só em Linux com apt. Em outro sistema, os agentes trabalham com terminal e arquivos.',
-    )
+    console.log(t('prepare.unsupported'))
     return
   }
   const sudo = process.getuid?.() === 0 ? [] : ['sudo']
   const pacotes = [...PACOTES_TELA, ...PACOTES_AREA]
-  console.log(`Vou instalar: ${pacotes.join(' ')}${recursos().navegador ? '' : ' e o navegador'}`)
+  console.log(
+    t('prepare.willInstall', {
+      pacotes: pacotes.join(' '),
+      navegador: recursos().navegador ? '' : t('prepare.andBrowser'),
+    }),
+  )
   const roda = (cmd: string[]) => {
     const p = spawnSync([...sudo, ...cmd], {
       stdout: 'inherit',
@@ -201,14 +190,14 @@ function conectar() {
   const servidor = o.servidor ?? process.env.BROTO_SERVIDOR
   const token = o.token ?? process.env.BROTO_TOKEN
   if (!servidor || !token) {
-    console.error('uso: broto conectar --servidor <endereço> --token <token>')
+    console.error(t('connect.usage'))
     process.exit(1)
   }
   const m = conectaMaquina({
     servidor,
     token,
     raiz: process.env.BROTO_RAIZ ?? join(homedir(), '.broto-maquina'),
-    log: (s) => console.log(`[máquina] ${s}`),
+    log: (s) => console.log(t('connect.log', { s })),
   })
   const sai = () => {
     m.para()
@@ -220,7 +209,7 @@ function conectar() {
 
 function servico() {
   if (!linux || !tem('systemctl')) {
-    console.log('O serviço automático usa o systemd (Linux). Em outro sistema, rode "broto iniciar".')
+    console.log(t('service.unsupported'))
     return
   }
   const pasta = join(homedir(), '.config', 'systemd', 'user')
@@ -229,11 +218,11 @@ function servico() {
     spawnSync(['systemctl', '--user', 'disable', '--now', 'broto'])
     rmSync(arq, { force: true })
     spawnSync(['systemctl', '--user', 'daemon-reload'])
-    console.log('Serviço removido.')
+    console.log(t('service.removed'))
     return
   }
   if (sub !== 'instalar') {
-    console.log('uso: broto servico instalar | remover')
+    console.log(t('service.usage'))
     return
   }
   mkdirSync(pasta, { recursive: true })
@@ -262,15 +251,13 @@ WantedBy=default.target
     stderr: 'inherit',
   })
   if (r.exitCode !== 0) {
-    console.log(`Escrevi ${arq}, mas o systemd não ligou. Veja com "systemctl --user status broto".`)
+    console.log(t('service.failed', { arq }))
     return
   }
-  console.log(
-    'Pronto: o broto.chat liga sozinho com o computador. Numa VPS, rode também "loginctl enable-linger" para ele seguir ligado sem você entrar.',
-  )
+  console.log(t('service.done'))
 }
 
-if (o.ajuda || comando === 'ajuda' || comando === 'help') console.log(AJUDA)
+if (o.ajuda || comando === 'ajuda' || comando === 'help') console.log(t('help.text'))
 else if (comando === 'iniciar') await iniciar()
 else if (comando === 'verificar') verificar()
 else if (comando === 'doctor') await doctor()
@@ -279,7 +266,7 @@ else if (comando === 'conectar') conectar()
 else if (comando === 'servico') servico()
 else if (comando === 'segredo') segredo()
 else {
-  console.error(`comando desconhecido: ${comando}\n`)
-  console.log(AJUDA)
+  console.error(t('unknownCommand', { comando }))
+  console.log(t('help.text'))
   process.exit(1)
 }

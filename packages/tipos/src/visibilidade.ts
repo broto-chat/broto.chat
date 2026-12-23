@@ -1,42 +1,26 @@
-/**
- * Visibilidade: o que cada pessoa vê num workspace grande. Três escopos:
- *
- * - tudo: todos os agentes e setores (dono, admin e quem tem "Ver todo o time");
- * - setores: os agentes dos setores de que a pessoa faz parte ou que lidera;
- * - proprio: só os agentes de que cuida ou que criou.
- *
- * Em qualquer escopo a pessoa vê o agente principal e os agentes das conversas em que está.
- * Ver não é poder: as permissões continuam decidindo o que ela faz com o que vê.
- */
-
 import type { Agente } from './agente'
 import type { Permissao, Setor } from './equipe'
 import type { Id } from './id'
+import { comTextos } from './textosLazy'
 
 export type Escopo = 'tudo' | 'setores' | 'proprio'
 
-export const ESCOPOS: { id: Escopo; nome: string; descricao: string }[] = [
-  { id: 'tudo', nome: 'Todo o time', descricao: 'Vê todos os setores e agentes' },
-  { id: 'setores', nome: 'Os seus setores', descricao: 'Vê os setores de que faz parte ou que lidera' },
-  { id: 'proprio', nome: 'Só os seus agentes', descricao: 'Vê os agentes de que cuida ou que criou' },
-]
+export const ESCOPOS: { id: Escopo; nome: string; descricao: string }[] = (
+  ['tudo', 'setores', 'proprio'] as const
+).map((id) => comTextos({ id }, { nome: `access.scope.${id}.name`, descricao: `access.scope.${id}.desc` }))
 
 export interface QuemVe {
   pessoaId: Id
-  /** o escopo escolhido para a pessoa; null: o padrão do workspace */
   escopo: Escopo | null
-  /** setores de que a pessoa faz parte */
   setores: Id[]
   permissoes: Set<Permissao>
 }
 
-/** O escopo que vale: "Ver todo o time" vence; senão o da pessoa; senão o do workspace. */
 export function escopoDe(q: QuemVe, padrao: Escopo): Escopo {
   if (q.permissoes.has('equipe.ver_tudo')) return 'tudo'
   return q.escopo ?? padrao
 }
 
-/** Setores que a pessoa vê: os que integra, lidera ou cobre. */
 export function setoresVisiveis(q: QuemVe, padrao: Escopo, setores: Setor[]): Setor[] {
   const e = escopoDe(q, padrao)
   if (e === 'tudo') return setores
@@ -46,7 +30,6 @@ export function setoresVisiveis(q: QuemVe, padrao: Escopo, setores: Setor[]): Se
   )
 }
 
-/** Os agentes que a pessoa vê. `nasConversas`: agentes das conversas em que ela está. */
 export function agentesVisiveis(
   q: QuemVe,
   padrao: Escopo,

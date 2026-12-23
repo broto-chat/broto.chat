@@ -11,6 +11,7 @@ import {
 } from '@broto/tipos'
 import { z } from 'zod'
 import type { Contexto } from '../http/contexto'
+import { enumeraAceitandoAntigo } from '../http/esquemas'
 import { corpo, doWs, ErroPedido } from '../http/pedido'
 
 export function rotas({
@@ -25,17 +26,19 @@ export function rotas({
   registraMudancaDaTela,
   exige,
 }: Contexto) {
-  w.get('/conexoes', (c) => c.json(db.conexoes(c.get('workspace').id)))
+  w.get('/connections', (c) => c.json(db.conexoes(c.get('workspace').id)))
 
-  w.get('/conexoes/usos', (c) => c.json(db.resumoDeUsos(c.get('workspace').id, Date.now() - 7 * 86_400_000)))
+  w.get('/connections/usages', (c) =>
+    c.json(db.resumoDeUsos(c.get('workspace').id, Date.now() - 7 * 86_400_000)),
+  )
 
-  w.get('/conexoes/:id/usos', (c) => {
+  w.get('/connections/:id/usages', (c) => {
     const conexao = doWs(db.conexao(c.req.param('id')), c.get('workspace'))
     const limite = Number(c.req.query('limite') ?? 50)
     return c.json(db.usosDaConexao(conexao.id, Number.isFinite(limite) ? limite : 50))
   })
 
-  w.get('/catalogo-apps', (c) => {
+  w.get('/app-catalog', (c) => {
     const stdio = conexoesStdio(cfg)
     return c.json({ stdio, apps: CATALOGO_APPS.filter((x) => stdio || x.transporte !== 'stdio') })
   })
@@ -49,7 +52,7 @@ export function rotas({
       const motivo = cabecalhoInvalido(h)
       if (motivo) throw new ErroPedido(400, motivo)
       const k = h.nome.toLowerCase()
-      if (vistos.has(k)) throw new ErroPedido(400, `O cabeçalho ${h.nome} aparece duas vezes.`)
+      if (vistos.has(k)) throw new ErroPedido(400, 'The header {name} appears twice.', { name: h.nome })
       vistos.add(k)
     }
   }
@@ -89,7 +92,7 @@ export function rotas({
       if (u.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(u.hostname))
         throw new Error('https')
     } catch {
-      throw new ErroPedido(400, 'O endereço precisa ser https:// (ou localhost).')
+      throw new ErroPedido(400, 'The address must be https:// (or localhost).')
     }
   }
 
@@ -115,7 +118,7 @@ export function rotas({
   const pedeConta = (erro: string | null) =>
     Boolean(erro && /\b40[13]\b|unauthori[sz]ed|forbidden|entre na sua conta|invalid_token/i.test(erro))
 
-  w.post('/conexoes', async (c) => {
+  w.post('/connections', async (c) => {
     exige(c, 'apps.conectar')
     const ws = c.get('workspace')
     const b = await corpo(
@@ -126,7 +129,13 @@ export function rotas({
         transporte: z.enum(['http', 'stdio']).optional(),
         url: z.string().trim().min(1).max(2000).optional(),
         args: z.array(z.string().max(500)).max(40).optional(),
-        autenticacao: z.enum(['nenhuma', 'token', 'oauth', 'github-app', 'automatico']).optional(),
+        autenticacao: enumeraAceitandoAntigo('connections.authentication', [
+          'none',
+          'token',
+          'oauth',
+          'github-app',
+          'automatico',
+        ]).optional(),
         cabecalhos: esquemaCabecalhos.optional(),
         token: z.string().trim().min(1).max(4000).optional(),
         email: z.string().trim().email().max(254).optional(),
@@ -137,34 +146,34 @@ export function rotas({
       }),
     )
     const modelo = CATALOGO_APPS.find((x) => x.id === b.app)
-    if (!modelo && b.app !== 'mcp') throw new ErroPedido(400, 'App desconhecido.')
+    if (!modelo && b.app !== 'mcp') throw new ErroPedido(400, 'Unknown app.')
     const transporte = b.transporte ?? modelo?.transporte ?? 'http'
     const url = b.url ?? modelo?.url
-    if (!url) throw new ErroPedido(400, 'Informe o endereço do servidor ou o comando.')
+    if (!url) throw new ErroPedido(400, 'Enter the server address or the command.')
     if (transporte === 'stdio') exigeStdio()
     if (transporte === 'http') exigeHttps(url)
     const modo = b.modoToken ? modelo?.modosToken?.find((x) => x.id === b.modoToken) : undefined
-    if (b.modoToken && !modo) throw new ErroPedido(400, 'Esse app não entra desse jeito.')
+    if (b.modoToken && !modo) throw new ErroPedido(400, 'This app cannot connect that way.')
     if (modo) {
-      if (!b.token) throw new ErroPedido(400, 'Cole o token deste app.')
-      if (modo.email && !b.email) throw new ErroPedido(400, 'Falta o e-mail da conta.')
+      if (!b.token) throw new ErroPedido(400, "Paste this app's token.")
+      if (modo.email && !b.email) throw new ErroPedido(400, 'The account email is missing.')
       if (modo.email) b.token = `Basic ${Buffer.from(`${b.email}:${b.token}`).toString('base64')}`
-      else if (/\s/.test(b.token)) throw new ErroPedido(400, 'Cole só a chave, sem espaço.')
-    } else if (b.email) throw new ErroPedido(400, 'E-mail só vale para entrada por token de API.')
-    const pedida = modo ? 'token' : (b.autenticacao ?? modelo?.autenticacao ?? 'nenhuma')
+      else if (/\s/.test(b.token)) throw new ErroPedido(400, 'Paste only the key, with no spaces.')
+    } else if (b.email) throw new ErroPedido(400, 'Email only applies to API token sign-in.')
+    const pedida = modo ? 'token' : (b.autenticacao ?? modelo?.autenticacao ?? 'none')
     const automatico = pedida === 'automatico'
-    const autenticacao = automatico ? 'nenhuma' : pedida
-    if (autenticacao === 'token' && !b.token) throw new ErroPedido(400, 'Cole o token deste app.')
+    const autenticacao = automatico ? 'none' : pedida
+    if (autenticacao === 'token' && !b.token) throw new ErroPedido(400, "Paste this app's token.")
     if (b.cabecalhos?.length) {
       if (transporte !== 'http')
-        throw new ErroPedido(400, 'Cabeçalhos só valem para app por endereço (https).')
+        throw new ErroPedido(400, 'Headers only apply to apps connected by address (https).')
       confereCabecalhos(b.cabecalhos)
     }
     if (autenticacao === 'github-app') {
       if (b.app !== 'github' || b.url || b.transporte)
-        throw new ErroPedido(400, 'O app do GitHub do broto vale só para o GitHub do catálogo.')
+        throw new ErroPedido(400, "Broto's GitHub app only works for the catalog GitHub.")
       if ((await githubApp.estado(ws.id)).estado !== 'instalado')
-        throw new ErroPedido(409, 'Crie e instale o app do GitHub em Configurações › GitHub antes.')
+        throw new ErroPedido(409, 'Create and install the GitHub app in Settings › GitHub first.')
     }
     const semNome = !b.nome && !modelo
     const nome =
@@ -205,7 +214,7 @@ export function rotas({
       tipo: 'conexao.criada',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: `Adicionou a conexão ${nome}`,
+      resumo: `Added the connection ${nome}`,
       dados: {
         conexaoId: conexao.id,
         app: b.app,
@@ -217,11 +226,11 @@ export function rotas({
     })
     avisa(ws.id, { tipo: 'conexao', conexao })
     let ligacao = await liga(conexao)
-    if (automatico && ligacao.conexao.estado !== 'ligada' && pedeConta(ligacao.conexao.erro)) {
-      const oauth = db.atualizaConexao(conexao.id, { autenticacao: 'oauth', estado: 'nova', erro: null })
+    if (automatico && ligacao.conexao.estado !== 'connected' && pedeConta(ligacao.conexao.erro)) {
+      const oauth = db.atualizaConexao(conexao.id, { autenticacao: 'oauth', estado: 'new', erro: null })
       if (oauth) ligacao = await liga(oauth)
     }
-    if (semNome && ligacao.conexao.estado === 'ligada') {
+    if (semNome && ligacao.conexao.estado === 'connected') {
       const doServidor = await apps.nomeDoServidor(ligacao.conexao)
       const renomeada = doServidor ? db.atualizaConexao(conexao.id, { nome: doServidor }) : null
       if (renomeada) {
@@ -232,7 +241,7 @@ export function rotas({
     return c.json(ligacao, 201)
   })
 
-  w.post('/conexoes/:id/reconectar', async (c) => {
+  w.post('/connections/:id/reconnect', async (c) => {
     exige(c, 'apps.conectar')
     const ws = c.get('workspace')
     let conexao = doWs(db.conexao(c.req.param('id')), ws)
@@ -247,17 +256,17 @@ export function rotas({
       }),
     )
     if (conexao.autenticacao === 'github-app' && (b.token || b.clienteId))
-      throw new ErroPedido(400, 'A conexão do app do GitHub entra pelo app, sem token.')
+      throw new ErroPedido(400, 'The GitHub app connection signs in through the app, without a token.')
     if (b.token && conexao.autenticacao !== 'token')
-      throw new ErroPedido(400, 'Esta conexão não entra por token.')
+      throw new ErroPedido(400, 'This connection does not sign in with a token.')
     if (b.clienteId && conexao.autenticacao !== 'oauth')
-      throw new ErroPedido(400, 'Client ID só vale para entrada por OAuth.')
-    if (b.token && /\s/.test(b.token)) throw new ErroPedido(400, 'Cole só a chave, sem espaço.')
+      throw new ErroPedido(400, 'Client ID only applies to OAuth sign-in.')
+    if (b.token && /\s/.test(b.token)) throw new ErroPedido(400, 'Paste only the key, with no spaces.')
     const token =
       b.token && b.email ? `Basic ${Buffer.from(`${b.email}:${b.token}`).toString('base64')}` : b.token
     if (b.cabecalhos) {
       if (conexao.transporte !== 'http')
-        throw new ErroPedido(400, 'Cabeçalhos só valem para app por endereço (https).')
+        throw new ErroPedido(400, 'Headers only apply to apps connected by address (https).')
       confereCabecalhos(b.cabecalhos)
     }
     await apps.fecha(conexao.id)
@@ -266,7 +275,7 @@ export function rotas({
     if (conexao.autenticacao === 'oauth') {
       db.apagaSegredo(conexao.workspaceId, segredosDaConexao.oauth(conexao.id))
       conexao =
-        db.atualizaConexao(conexao.id, { estado: 'precisa-entrar', erro: null, oauthEstado: null }) ?? conexao
+        db.atualizaConexao(conexao.id, { estado: 'needs-login', erro: null, oauthEstado: null }) ?? conexao
     }
     registraMudancaDaTela(c, {
       alvoTipo: 'conexao',
@@ -285,7 +294,7 @@ export function rotas({
     return c.json(await liga(conexao))
   })
 
-  w.patch('/conexoes/:id', async (c) => {
+  w.patch('/connections/:id', async (c) => {
     exige(c, 'apps.conectar')
     const ws = c.get('workspace')
     const conexao = doWs(db.conexao(c.req.param('id')), ws)
@@ -304,7 +313,7 @@ export function rotas({
     if (b.url && conexao.transporte === 'http') exigeHttps(b.url)
     if (conexao.transporte === 'stdio' && (b.url !== undefined || b.args !== undefined)) exigeStdio()
     if (conexao.autenticacao === 'github-app' && (b.url !== undefined || b.args !== undefined || b.token))
-      throw new ErroPedido(400, 'A conexão do app do GitHub não muda de endereço nem recebe token.')
+      throw new ErroPedido(400, 'The GitHub app connection cannot change its address or take a token.')
     const destinoNovo = mudaDestino(conexao, b.url, b.args)
     if (destinoNovo) {
       for (const nome of [
@@ -318,18 +327,18 @@ export function rotas({
     await guardaCredenciais(conexao, b)
     await apps.fecha(conexao.id)
     const semCredencial =
-      destinoNovo && conexao.autenticacao !== 'nenhuma' && !(b.token && conexao.autenticacao === 'token')
+      destinoNovo && conexao.autenticacao !== 'none' && !(b.token && conexao.autenticacao === 'token')
     let nova = db.atualizaConexao(conexao.id, {
       ...(destinoNovo ? { cabecalhos: [] } : {}),
       ...(b.nome ? { nome: b.nome } : {}),
       ...(b.url ? { url: b.url } : {}),
       ...(b.args ? { args: b.args } : {}),
       ...(b.ligada === false
-        ? { estado: 'desligada' as const }
+        ? { estado: 'disconnected' as const }
         : semCredencial
           ? {
-              estado: 'precisa-entrar' as const,
-              erro: 'O endereço mudou. Conecte de novo para este destino.',
+              estado: 'needs-login' as const,
+              erro: 'The address changed. Connect again for this destination.',
               ...(conexao.autenticacao === 'oauth' ? { oauthEstado: null } : {}),
             }
           : {}),
@@ -357,7 +366,7 @@ export function rotas({
         acao: 'alterar',
         antes: {
           ...('nome' in muda ? { nome: conexao.nome } : {}),
-          ...('ligada' in muda ? { ligada: conexao.estado !== 'desligada' } : {}),
+          ...('ligada' in muda ? { ligada: conexao.estado !== 'disconnected' } : {}),
           ...(mudouUrl ? { url: urlSemSegredo(conexao.url) } : {}),
           ...(mudouArgs ? { args: argsSemSegredo(conexao.args) } : {}),
         },
@@ -367,7 +376,7 @@ export function rotas({
     return c.json(nova)
   })
 
-  w.put('/conexoes/:id/ferramentas/:nome/leitura', async (c) => {
+  w.put('/connections/:id/tools/:nome/read', async (c) => {
     exige(c, 'apps.conectar')
     const conexao = doWs(db.conexao(c.req.param('id')), c.get('workspace'))
     const b = await corpo(
@@ -376,11 +385,11 @@ export function rotas({
     )
     const nome = c.req.param('nome')
     const atual = conexao.ferramentas.find((x) => x.nome === nome)
-    if (!atual?.impressao) throw new ErroPedido(404, 'Ferramenta não encontrada neste app.')
+    if (!atual?.impressao) throw new ErroPedido(404, 'Tool not found in this app.')
     if (atual.impressao !== b.impressao)
-      throw new ErroPedido(409, 'O app mudou essa ferramenta. Confira de novo antes de marcar.')
+      throw new ErroPedido(409, 'The app changed that tool. Check again before marking it.')
     const feita = apps.marcaLeitura(conexao, nome, b.soLeitura)
-    if (!feita) throw new ErroPedido(404, 'Ferramenta não encontrada neste app.')
+    if (!feita) throw new ErroPedido(404, 'Tool not found in this app.')
     registraMudancaDaTela(c, {
       alvoTipo: 'conexao',
       alvoId: conexao.id,
@@ -395,12 +404,12 @@ export function rotas({
     return c.json(feita.conexao)
   })
 
-  w.post('/conexoes/:id/testar', async (c) => {
+  w.post('/connections/:id/test', async (c) => {
     const conexao = doWs(db.conexao(c.req.param('id')), c.get('workspace'))
     return c.json(await liga(conexao))
   })
 
-  w.delete('/conexoes/:id', async (c) => {
+  w.delete('/connections/:id', async (c) => {
     exige(c, 'apps.conectar')
     const ws = c.get('workspace')
     const conexao = doWs(db.conexao(c.req.param('id')), ws)
@@ -425,7 +434,7 @@ export function rotas({
       tipo: 'conexao.apagada',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: `Removeu a conexão ${conexao.nome}`,
+      resumo: `Removed the connection ${conexao.nome}`,
       dados: { conexaoId: conexao.id },
     })
     avisa(ws.id, { tipo: 'conexao', conexao, removida: true })

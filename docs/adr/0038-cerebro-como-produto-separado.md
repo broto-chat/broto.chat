@@ -1,95 +1,95 @@
-# 0038. Cérebro como produto separado e conectores de dados nele
+# 0038. Brain as a separate product and data connectors in it
 
-- Status: proposto, adiado (não entra agora; registrado para quando for a vez)
-- Data: 2026-12-11
+- Status: proposed, postponed (not entering now; recorded for when its turn comes)
+- Date: 2026-12-11
 
-## Contexto
+## Context
 
-O Cérebro do time (ADR 0013) mora dentro do broto.chat: notas com tipo, regras por empresa,
-proposta e revisão por pessoas, leitura barata por seção e exportação para Obsidian. Os
-conectores de apps (ADR 0007) também moram nele, e cada agente usa as ferramentas de cada
-conexão com as regras de acesso e aprovação do broto.
+The team Brain (ADR 0013) lives inside broto.chat: typed notes, per-company rules,
+proposal and review by people, cheap section-level reading and export to Obsidian. The app
+connectors (ADR 0007) also live in it, and each agent uses the tools of each
+connection under Broto's access and approval rules.
 
-Em times que já usam agentes de verdade, aparece a mesma necessidade: separar a **operação**
-(os agentes trabalhando) da **inteligência** (o que a empresa sabe). Na prática isso hoje se faz
-juntando ferramentas diferentes: um gerenciador de agentes de um lado e uma busca corporativa de
-outro, com um agente só para consolidar conhecimento. O motivo é o mesmo que levou ao ADR 0013:
-com muitos agentes, contexto cru estoura a janela e aumenta a alucinação.
+On teams that already use agents for real, the same need appears: separating **operation**
+(the agents working) from **intelligence** (what the company knows). In practice this is done today
+by combining different tools: an agent manager on one side and an enterprise search on the
+other, with an agent just to consolidate knowledge. The reason is the same one that led to ADR 0013:
+with many agents, raw context blows the window and increases hallucination.
 
-Uma busca corporativa open source resolve "o que foi dito em algum lugar" (indexa dezenas de
-fontes cruas). Falta a camada de cima, curada: "o que a empresa decidiu que é verdade", com tipo,
-regra, revisão e leitura barata para agentes. É o que o Cérebro já faz, mas preso ao broto.chat.
+An open source enterprise search solves "what was said somewhere" (it indexes dozens of
+raw sources). What is missing is the curated layer on top: "what the company decided is true", with type,
+rule, review and cheap reading for agents. That is what the Brain already does, but tied to broto.chat.
 
-## Decisão (proposta)
+## Decision (proposal)
 
-**Dois produtos open source que se completam, nenhum depende do outro.**
+**Two open source products that complete each other, neither depends on the other.**
 
-- **broto.chat**: operação. Agentes, autonomia, aprovações, máquinas, conectores de ação.
-- **Cérebro**: conhecimento. Notas curadas, regras, revisão, fontes de dados e a leitura barata.
-  Serve qualquer cliente MCP (broto.chat, Claude, Cursor, outro gerenciador). Se uma empresa
-  deixar o broto.chat, o Cérebro continua com o que ela quiser integrar.
+- **broto.chat**: operation. Agents, autonomy, approvals, machines, action connectors.
+- **Brain**: knowledge. Curated notes, rules, review, data sources and cheap reading.
+  It serves any MCP client (broto.chat, Claude, Cursor, another manager). If a company
+  leaves broto.chat, the Brain stays with whatever it wants to integrate.
 
-**Divisão dos conectores: o Cérebro é dono dos dados, o broto é dono das ações.**
+**Connector split: the Brain owns the data, Broto owns the actions.**
 
-- Conectores que **leem** (Drive, Jira, Slack, CRM, transcrições de reunião) podem morar no
-  Cérebro, que busca, cura e aplica o que nunca entra.
-- Conectores que **agem** (mandar e-mail, criar issue, mover lead, deploy) ficam no broto,
-  porque é lá que vivem as aprovações por ferramenta, `soLeitura`/`destrutiva` e as regras por
-  setor e agente (ADR 0014). Passar ação pelo Cérebro obrigaria a reimplementar isso ou deixaria
-  a ação escapar da aprovação.
-- Um app que lê e age (Jira, CRM) pode estar nos dois: no Cérebro com as ferramentas de escrita
-  desligadas, no broto com elas.
+- Connectors that **read** (Drive, Jira, Slack, CRM, meeting transcripts) can live in the
+  Brain, which fetches, curates and applies what never gets in.
+- Connectors that **act** (send e-mail, create issue, move lead, deploy) stay in Broto,
+  because that is where per-tool approvals, `soLeitura`/`destrutiva` and the per-sector and agent
+  rules live (ADR 0014). Routing an action through the Brain would force reimplementing this or let
+  the action escape approval.
+- An app that reads and acts (Jira, CRM) can be in both: in the Brain with the write tools
+  off, in Broto with them on.
 
-**O broto funciona nos dois modos, lado a lado.**
+**Broto works in both modes, side by side.**
 
-- **Conectores do broto**: como hoje. Um usuário sozinho não precisa de Cérebro nenhum.
-- **Conectores do Cérebro**: uma conexão do tipo `cerebro` (endereço e token). O Cérebro é uma
-  porta MCP única que expõe as ferramentas dele (buscar, ler nota, propor nota) e as das fontes
-  ligadas nele, com prefixo (`cerebro__jira__buscar`). Para o broto é mais uma conexão: a lista de
-  ferramentas, o acesso por agente e as aprovações continuam do lado do broto, que executa a
-  chamada.
-- **Sem duplicata:** se um app existe nos dois, o workspace escolhe a origem por app. Ferramenta
-  repetida confunde o agente e gasta token no prompt.
-- **Queda do Cérebro:** o broto avisa e usa o conector próprio, se houver; senão a ferramenta sai
-  da lista com motivo claro, sem travar o agente.
+- **Broto connectors**: as today. A solo user does not need any Brain.
+- **Brain connectors**: a connection of type `cerebro` (address and token). The Brain is a single
+  MCP door that exposes its own tools (search, read note, propose note) and those of the sources
+  linked to it, with a prefix (`cerebro__jira__buscar`). For Broto it is one more connection: the tool
+  list, per-agent access and approvals stay on Broto's side, which executes the
+  call.
+- **No duplicates:** if an app exists in both, the workspace chooses the source per app. A repeated
+  tool confuses the agent and spends tokens in the prompt.
+- **Brain outage:** Broto warns and uses its own connector, if there is one; otherwise the tool leaves
+  the list with a clear reason, without blocking the agent.
 
-**O Cérebro, sozinho, precisa de:**
+**The Brain, on its own, needs:**
 
-- **Identidade e permissão por pessoa.** OAuth de cada pessoa por fonte, saber quem pergunta (o
-  broto repassa pessoa e agente) e devolver só o que essa pessoa vê na fonte. Sem isso,
-  centralizar vira vazamento. Usuários, grupos e SSO próprios (OIDC), casando com os do broto.
-- **Dois jeitos de ler uma fonte.** Indexado (rápido, busca em tudo, funciona com a fonte fora,
-  mas exige sincronizar permissão) e ao vivo (MCP na hora, sempre atual, já respeita o login).
-  Ao vivo para fonte com dado sensível; indexado só onde a permissão é simples.
-- **Markdown em git como fonte da verdade**, com o índice derivado. Fecha o que o ADR 0013
-  deixou para depois (sincronizar com git).
-- **Entrada de fontes cruas:** transcrições, mensagens e documentos caem numa caixa; um agente de
-  curadoria propõe notas e uma pessoa aprova (o fluxo de "o agente propõe" que já existe).
-- **Mesma porta para todos:** o broto usa o Cérebro pela API pública, sem atalho interno. Senão o
-  Cérebro sozinho vira produto de segunda.
+- **Identity and per-person permission.** Each person's OAuth per source, knowing who is asking (Broto
+  passes person and agent) and returning only what that person sees in the source. Without this,
+  centralizing becomes a leak. Its own users, groups and SSO (OIDC), matching Broto's.
+- **Two ways to read a source.** Indexed (fast, searches everything, works with the source down,
+  but requires syncing permission) and live (MCP on the spot, always current, already respects the login).
+  Live for a source with sensitive data; indexed only where the permission is simple.
+- **Markdown in git as the source of truth**, with the index derived. It closes what ADR 0013
+  left for later (sync with git).
+- **Intake of raw sources:** transcripts, messages and documents land in an inbox; a curation agent
+  proposes notes and a person approves (the "agent proposes" flow that already exists).
+- **Same door for everyone:** Broto uses the Brain through the public API, with no internal shortcut. Otherwise the
+  standalone Brain becomes a second-class product.
 
-**Caminho, quando for a vez:**
+**Path, when its turn comes:**
 
-1. Separar dentro do monorepo: `packages/cerebro` com o núcleo (hoje em `tipos/cerebro.ts`, na
-   memória do motor e no servidor), e o broto falando com ele só por uma interface.
-2. `apps/cerebro`: servidor MCP, REST e eventos, banco próprio, as telas do cérebro de hoje.
-3. No broto, o cérebro **embutido** (padrão, zero configuração) e o **externo** (endereço e
+1. Separate inside the monorepo: `packages/cerebro` with the core (today in `tipos/cerebro.ts`, in the
+   engine's memory and on the server), and Broto talking to it only through an interface.
+2. `apps/cerebro`: MCP server, REST and events, its own database, today's brain screens.
+3. In Broto, the **embedded** brain (default, zero configuration) and the **external** one (address and
    token).
-4. Conectores de dados no Cérebro e a caixa de fontes cruas com curadoria.
-5. Repositório e marca próprios só quando a interface parar de mudar.
+4. Data connectors in the Brain and the raw-sources inbox with curation.
+5. Own repository and brand only when the interface stops changing.
 
-## Consequências
+## Consequences
 
-- Quem já tem um gerenciador de agentes pode adotar só o Cérebro; quem usa os dois tem o
-  conhecimento e a operação conversando pela mesma porta MCP que qualquer outro cliente.
-- Custo de manter dois produtos (versão, login, instalação, documentação). Por isso o primeiro
-  passo é separar por dentro do monorepo, não criar outro repositório.
-- O Cérebro não compete com busca corporativa em número de conectores: pode até ler dela como
-  fonte. A diferença é a curadoria, a estrutura e a leitura barata para agentes.
+- Whoever already has an agent manager can adopt only the Brain; whoever uses both has
+  knowledge and operation talking through the same MCP door as any other client.
+- The cost of maintaining two products (version, login, installation, documentation). That is why the first
+  step is to separate inside the monorepo, not to create another repository.
+- The Brain does not compete with enterprise search on number of connectors: it can even read from one as a
+  source. The difference is curation, structure and cheap reading for agents.
 
-## Em aberto
+## Open
 
-- Nome e marca do Cérebro.
-- Licença: AGPL-3.0 com CLA, como o broto (ADR 0003), ou mais permissiva para ser adotado como peça
-  de outros produtos.
-- Se o cérebro embutido continua para sempre ou vira o Cérebro externo rodando junto.
+- Name and brand of the Brain.
+- License: AGPL-3.0 with CLA, like Broto (ADR 0003), or more permissive to be adopted as a part
+  of other products.
+- Whether the embedded brain stays forever or becomes the external Brain running alongside.

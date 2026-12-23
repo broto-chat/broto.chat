@@ -1,126 +1,136 @@
-# 0191. O `Motor` em partes: uma cadeia de classes em `packages/motor/src/motor/`
+# 0191. The `Motor` in parts: a chain of classes in `packages/motor/src/motor/`
 
-Data: 18/12/2026 · Estado: aceito (segue as ADRs 0087, 0159, 0189 e 0190)
+Date: 2026-12-18 · Status: accepted (follows ADRs 0087, 0159, 0189 and 0190)
 
-## Contexto
+## Context
 
-`packages/motor/src/motor.ts` tinha cerca de 3.600 linhas: a classe `Motor` inteira (fila, decisões,
-contexto do agente, a rodada, o desfecho, rotinas, vigias, delegações) e os ajudantes dela. Como o
-`Banco` (ADR 0189), os chamadores usam `motor.metodo(...)` e `new Motor(...)`, e isso não muda. A
-diferença para o `Banco` é que o `Motor` tem estado (campos) e muitos métodos privados que se chamam
-entre as partes.
+`packages/motor/src/motor.ts` had about 3,600 lines: the whole `Motor` class (queue, decisions,
+agent context, the round, the outcome, routines, watches, delegations) and its helpers. Like the
+`Banco` (ADR 0189), callers use `motor.metodo(...)` and `new Motor(...)`, and that does not change.
+The difference from the `Banco` is that the `Motor` has state (fields) and many private methods that
+call each other across the parts.
 
-## Decisão
+## Decision
 
-- **Uma cadeia de classes abstratas**, uma parte por arquivo em `packages/motor/src/motor/`, cada
-  uma estendendo a anterior: `base.ts` (campos, construtor, fila e caixa de entrada, trava de disco,
-  `depois`), `contexto.ts` (provedor, uso e tetos, o sistema do agente), `memoria.ts` (curadoria),
-  `controle.ts` (parar, decidir pedidos de ok, delegações), `desfecho.ts` (verificador, postar,
-  tarefa longa), `preparo.ts` (anexos, primeiro turno, espera antes de começar), `vigias.ts`,
-  `rotinas.ts`, `roda.ts` (a rodada de uma execução) e `fila.ts` (consumir eventos e processar). O
-  `Motor` em `motor.ts` estende a última e só acrescenta `encerra`.
-- **Quem chama está depois de quem é chamado.** A ordem da cadeia segue o grafo de chamadas; o único
-  caminho de volta (`enfileira`, na base, chama `processa`, que está em `fila.ts`) é um método
-  abstrato na base.
-  Assim os membros seguem `protected` (eram `private`), sem `this:` nem métodos públicos a mais.
-- **Os ajudantes de fora da classe** vão para o arquivo da parte que os usa; os de mais de uma parte,
-  para `motor/comum.ts`. Os chamadores importam do arquivo novo.
-- `roda` é um método só de cerca de 730 linhas e ficou inteiro em `roda.ts`: quebrá-lo seria
-  mudar o código, não mudá-lo de lugar.
+- **A chain of abstract classes**, one part per file in `packages/motor/src/motor/`, each extending
+  the previous one: `base.ts` (fields, constructor, queue and inbox, disk lock, `depois`),
+  `contexto.ts` (provider, usage and ceilings, the agent's system), `memoria.ts` (curation),
+  `controle.ts` (stop, decide approval requests, delegations), `desfecho.ts` (verifier, post, long
+  task), `preparo.ts` (attachments, first turn, wait before starting), `vigias.ts`, `rotinas.ts`,
+  `roda.ts` (a run's round) and `fila.ts` (consume events and process). The `Motor` in `motor.ts`
+  extends the last and only adds `encerra`.
+- **The caller comes after the callee.** The chain order follows the call graph; the only way back
+  (`enfileira`, in the base, calls `processa`, which is in `fila.ts`) is an abstract method in the
+  base. This way members stay `protected` (they were `private`), with no `this:` and no extra
+  public methods.
+- **Helpers outside the class** go to the file of the part that uses them; those used by more than
+  one part go to `motor/comum.ts`. Callers import from the new file.
+- `roda` is a single method of about 730 lines and stayed whole in `roda.ts`: breaking it would
+  mean changing the code, not moving it.
 
-## O porquê que estava nos comentários do código
+## The why that was in the code comments
 
-- **Fila e caixa de entrada.** Evento com chave não entra duas vezes (webhook repetido, rotina vista
-  por dois servidores); mensagens esperam um pouco (padrão 800 ms) para as seguidas virarem uma
-  execução. Os eventos prontos viram um lote por agente e lugar, numa transação, para dois
-  servidores não pegarem o mesmo lote; agente com trabalho rodando espera. Alerta repetido da mesma
-  origem vira resumo, e há teto de trabalhos por agente na janela (#534); o que a pessoa pediu fica
-  na caixa e ela é avisada uma vez. Modelo local roda poucas execuções juntas (ADR 0005), e sair por
-  aborto não consome a vez de outro. O lease identifica o processo (máquina, pid e sorteio) e vence
-  em 60 s sem renovar.
-- **Trava de disco.** Trava antes que uma gravação falhe pela metade: para o que roda, devolve à fila
-  (a volta retoma do histórico) e não começa nada; travado, nem os eventos viram execução, e rotina,
-  prazo, vigia e curadoria esperam. Chamar de novo não faz nada. `depois` não segura o processo, não
-  roda depois de `encerra()`, e um erro fica registrado em vez de derrubar o processo.
-- **Decisões.** A decisão fica presa ao pedido e à versão que a pessoa viu (#533); pedido resolvido,
-  inexistente ou versão velha não muda nada e fica no rastro como `aprovacao.ignorada`. Duas decisões
-  ao mesmo tempo dão uma só. Ação que não volta só se aprova segurando. Decisão que chega depois de o
-  agente desistir de esperar acorda o agente na mesma conversa. Parar tudo sem confirmar só diz o que
-  pararia; parar de novo não muda nada. Pedido de ok que ninguém decide a tempo expira e a execução
-  segue como recusada; "assuma a minha tela" espera a pessoa.
-- **Contexto do agente.** A língua é a de quem cuida do agente. O gasto do mês conta modelo sem preço
-  como zero para o workspace e pelo mais caro da tabela para a pessoa, para o limite não valer zero;
-  o aviso dos 80% e do limite sai uma vez por mês e por pessoa. Endereço de conta compatível com
-  OpenAI vindo do cofre passa pela busca segura (#1018); só o do ambiente do servidor ou
-  `CONTAS_IA_REDE_PRIVADA` liberam rede interna. Com o GitHub do time ligado, todo agente sabe que ele
-  serve ao git e ao gh (ADR 0062). Sem acesso a comandos, o agente diz isso e quem libera. Quando
-  máquina, GitHub ou conta de IA param para todos, é um incidente só, não sete agentes pedindo a
-  mesma coisa. Memória pequena vai inteira; grande, as mais recentes, e o resto pela busca. Sem
-  área de trabalho, o navegador roda sem janela e o agente não ouve "computador com tela". O que o
-  servidor tem é conferido de novo a cada 10 minutos; sem máquina, o agente instala na própria pasta
-  sem pedir licença. A pasta compartilhada (ADR 0083) aparece como `compartilhada/`.
-- **Primeiro turno e anexos.** O primeiro turno leva o que muda a cada execução, e o sistema fica
-  estável para o cache do provedor. Numa tarefa, a sessão começa pelo plano e pelo diário. Anexos e
-  entregas de colegas (até 100 MB, só da pasta do autor) vão para `recebidos/`; arquivo sumido deixa a
-  linha e o agente vê que não chegou; máquina desligada ou arquivo grande deixa o anexo no servidor.
-  O resumo de conversa longa roda fora do caminho da resposta.
-- **Antes de começar.** Conta de IA no limite com hora de volta: a execução espera na fila e quem
-  pediu lê um aviso só; trabalho automático com a máquina fora espera calado; segundo plano demais
-  entra aos poucos. Agente pausado ou sem verba não começa, mas uma aprovação já dada continua.
-- **A rodada.** As reduções da conversa valem (#561), e sem conseguir lê-las nada passa. Com
-  ferramentas demais, as dos conectores ficam adiadas e o modelo as acha pela busca (ADR 0041), que
-  só olha o kit já filtrado; nome e descrição de app entram como dado (#526). O que escreve é anotado
-  antes de rodar e não se repete numa retomada; o que vem de fora vai limpo e embrulhado como dado.
-  Quem roda no local nunca cai para a nuvem (ADR 0028), e o Claude Code conta como nuvem; a conta da
-  reserva vem só do item da reserva, validado pelo servidor. O Anthropic recebe todas as ferramentas
-  com as adiadas marcadas, para o cache valer. Provedores com programa próprio usam as ferramentas do
-  broto pela ponte MCP, e comandos sempre vão pelo broto (ADR 0085). Erro transitório repete no mesmo
-  provedor; limite com hora de volta espera na fila; conta desconectada confere de novo a cada 2
-  minutos por até meia hora. A saída do programa nunca vai à conversa, mas o dono acha o motivo no
-  relatório de erros. Uma execução pode levar até 3 h em segundo plano; na conversa, o limite de
-  sempre.
-- **Desfecho.** O verificador vê o pedido e a ação, nunca o que as ferramentas devolveram. Pedidos de
-  ok seguidos da ponte entram na mesma mensagem. Agente acordado por colega, retorno ou vigia pode
-  ficar quieto quando nada mudou, e "continua parado" sai uma vez em 3 horas; pedido de colega que
-  espera resposta sempre responde. A cadeia de agentes tem limite sem uma pessoa, e dois agentes não
-  trocam mais de 8 chamadas em 30 minutos. Agente que promete voltar e não marca nada ganha o retorno
-  marcado. Resposta vazia não vira bolha em branco. Numa tarefa, item aberto faz o agente voltar
-  sozinho até o limite; plano feito passa por um avaliador separado; tarefa esperando alguém ou um
-  trabalho em segundo plano fica em andamento, em vez de cair em revisão sem nada feito.
-- **Memória.** A curadoria junta repetidas e tira o que foi substituído, só no que o agente aprendeu;
-  uma lembrança de pessoa nunca sai por uma do agente. Um agente por vez.
-- **Rotinas e vigias.** O disparo tem chave e não roda duas vezes; o avanço da próxima vez é troca
-  condicional entre servidores. O corpo do webhook é dado, nunca instrução. Queda de processo fica no
-  rastro e só aparece na conversa quando uma pessoa espera, uma vez. A vigia acorda uma vez só;
-  máquina desligada confere depois; a saída de processo vai mascarada ou não vai.
-- **Delegações.** Travas contra ciclo, repetição e cadeia longa; trabalho combinado para um canal
-  acontece lá.
+- **Queue and inbox.** An event with a key does not enter twice (repeated webhook, routine seen by
+  two servers); messages wait a little (default 800 ms) so back-to-back ones become one run. Ready
+  events become one batch per agent and place, in one transaction, so two servers do not take the
+  same batch; an agent with work running waits. A repeated alert from the same source becomes a
+  summary, and there is a ceiling of jobs per agent in the window (#534); what the person asked for
+  stays in the inbox and they are told once. A local model runs few runs together (ADR 0005), and
+  leaving by abort does not use up another's turn. The lease identifies the process (machine, pid
+  and draw) and expires in 60 s without renewal.
+- **Disk lock.** It locks before a write fails halfway: it stops what is running, returns it to the
+  queue (the return resumes from history) and starts nothing; when locked, not even events become
+  runs, and routine, deadline, watch and curation wait. Calling again does nothing. `depois` does
+  not hold the process, does not run after `encerra()`, and an error is recorded instead of
+  bringing the process down.
+- **Decisions.** The decision is tied to the request and to the version the person saw (#533); a
+  resolved request, a missing one or an old version changes nothing and stays in the trail as
+  `aprovacao.ignorada`. Two simultaneous decisions give only one. An action that cannot be undone
+  is only approved while holding. A decision that arrives after the agent gave up waiting wakes the
+  agent in the same conversation. Stopping everything without confirming only says what it would
+  stop; stopping again changes nothing. An approval request nobody decides in time expires and the
+  run continues as refused; "take over my screen" waits for the person.
+- **Agent context.** The language is that of whoever looks after the agent. The month's spend counts
+  a model with no price as zero for the workspace and at the most expensive on the table for the
+  person, so the limit does not count as zero; the 80% and limit warning goes out once per month
+  and per person. An OpenAI-compatible account address coming from the vault goes through the safe
+  lookup (#1018); only the one from the server environment or `CONTAS_IA_REDE_PRIVADA` opens the
+  internal network. With the team's GitHub connected, every agent knows it serves git and gh (ADR
+  0062). Without command access, the agent says so and who grants it. When machine, GitHub or AI
+  account stop for everyone, it is a single incident, not seven agents asking for the same thing.
+  A small memory goes whole; a large one, the most recent, and the rest through search. Without a
+  desktop, the browser runs windowless and the agent does not hear "computer with a screen". What
+  the server has is checked again every 10 minutes; without a machine, the agent installs in its
+  own folder without asking permission. The shared folder (ADR 0083) appears as `compartilhada/`.
+- **First turn and attachments.** The first turn carries what changes in each run, and the system
+  stays stable for the provider's cache. In a task, the session starts from the plan and the diary.
+  Attachments and colleagues' deliveries (up to 100 MB, only from the author's folder) go to
+  `recebidos/`; a vanished file leaves the line and the agent sees it did not arrive; a machine that
+  is off or a large file leaves the attachment on the server. The summary of a long conversation
+  runs off the reply path.
+- **Before starting.** An AI account at its limit with a return time: the run waits in the queue
+  and whoever asked reads a single notice; automatic work with the machine out waits quietly; too
+  much background enters gradually. A paused agent or one without budget does not start, but an
+  approval already given continues.
+- **The round.** The conversation's reductions apply (#561), and if they cannot be read nothing
+  passes. The conversation screen uses the same access calculation as the run (`escopoDoMotor`), so
+  it never shows an access the round will not have. With too many tools, the connectors' are
+  deferred and the model finds them through search (ADR 0041), which only looks at the already
+  filtered kit; app name and description enter as data (#526). What writes is noted before running
+  and is not repeated on a resume; what comes from outside goes clean and wrapped as data. Whoever
+  runs locally never falls back to the cloud (ADR 0028), and Claude Code counts as cloud; the
+  fallback account comes only from the fallback item, validated by the server. Anthropic receives
+  all the tools with the deferred ones marked, so the cache holds. Providers with their own program
+  use Broto's tools through the MCP bridge, and commands always go through Broto (ADR 0085). A
+  transient error retries on the same provider; a timeout overrun does not retry there and goes to
+  the fallback or the queue; a limit with a return time waits in the queue; a disconnected account
+  checks again every 2 minutes for up to half an hour. The program's output never goes to the
+  conversation, but the owner finds the reason in the error report. A run can take up to 3 h in the
+  background; in the conversation, the usual limit.
+- **Outcome.** The verifier sees the request and the action, never what the tools returned.
+  Consecutive approval requests from the bridge enter the same message. An agent woken by a
+  colleague, a return or a watch may stay quiet when nothing changed, and "still stopped" goes out
+  once in 3 hours; a colleague's request that waits for an answer always answers. The chain of
+  agents has a limit with no person, and two agents do not exchange more than 8 calls in 30
+  minutes. An agent that promises to come back and schedules nothing gets the return scheduled. An
+  empty reply does not become a blank bubble. In a task, an open item makes the agent come back on
+  its own up to the limit; a finished plan goes through a separate evaluator; a task waiting on
+  someone or on a background job stays in progress, instead of falling into review with nothing done.
+- **Memory.** Curation merges repeats and removes what was replaced, only in what the agent
+  learned; a memory about a person never goes out for one of the agent's. One agent at a time.
+- **Routines and watches.** The trigger has a key and does not run twice; advancing the next time
+  is a conditional swap between servers. The webhook body is data, never instruction. A process
+  crash stays in the trail and only shows in the conversation when a person is waiting, once. The
+  watch wakes only once; a machine that is off checks later; process output goes masked or does not go.
+- **Delegations.** Locks against cycles, repetition and long chains; work agreed for a channel
+  happens there.
 
-## Consequências
+## Consequences
 
-- `motor.ts` tem 13 linhas; o maior arquivo é `roda.ts` (cerca de 760), seguido de `contexto.ts`
-  (cerca de 520).
-- Método novo vai na parte que o usa; se ele chama uma parte que vem depois na cadeia, a parte dele
-  muda de lugar ou ganha um método abstrato na base.
+- `motor.ts` has 13 lines; the largest file is `roda.ts` (about 760), followed by `contexto.ts`
+  (about 520).
+- A new method goes in the part that uses it; if it calls a part that comes later in the chain,
+  its part moves or it gets an abstract method in the base.
 
-## A gestão do time em `gestao/` (#744)
+## Team management in `gestao/` (#744)
 
-`packages/motor/src/gestao.ts` (cerca de 970 linhas) foi para `packages/motor/src/gestao/`:
-`confere.ts` (os ganchos, quem responde e se dá para aplicar), `aplica.ts` (aplicar um item no
-banco) e `desfaz.ts`. O porquê dos comentários que saíram:
+`packages/motor/src/gestao.ts` (about 970 lines) moved to `packages/motor/src/gestao/`:
+`confere.ts` (the hooks, who answers and whether it can be applied), `aplica.ts` (apply an item to
+the database) and `desfaz.ts`. The why of the comments that left:
 
-- É o mesmo caminho para o agente principal, para uma proposta aprovada e para desfazer pela tela:
-  confere a permissão de quem responde pela mudança, aplica, grava antes e depois no histórico e
-  registra na auditoria. Segredo nunca passa por aqui: valor do cofre, token de app e endereço de
-  servidor só mudam pela tela, por uma pessoa; apagar uma máquina na nuvem também.
-- Ninguém dá o que não tem, e o papel de dono não passa pela gestão. Dar a gestão do time a outro
-  agente pede o mesmo que mudar os ajustes. Quem cuida de um agente mexe nele sem "editar agentes";
-  quem lidera um setor (ou cobre quem lidera) mexe nele sem "organizar o time"; num canal, as
-  exceções dele valem acima do padrão.
-- Agente novo nasce com o seu Broto (cor menos usada, chapéu e rosto sorteados, como na tela), e
-  quem programa ou testa já nasce com o terminal. Agente somente local só uma pessoa muda (ADR
-  0028). Acessos e autonomia juntam com o que já existe.
-- Desfazer pede a mesma permissão de fazer e também não dá o que quem desfaz não tem. Agente criado
-  vai para o arquivo; rotina, cargo ou setor criados são apagados; convite não aceito é cancelado;
-  quem saiu volta com os mesmos cargos e setores; cofre, app e máquina apagados não voltam. Se o
-  mesmo campo mudou de novo depois, pede para desfazer a mais nova primeiro.
+- It is the same path for the principal agent, for an approved proposal and for undo from the
+  screen: it checks the permission of whoever answers for the change, applies, records before and
+  after in the history and logs in the audit. A secret never passes through here: vault value, app
+  token and server address only change on screen, by a person; deleting a machine in the cloud too.
+- Nobody gives what they do not have, and the owner role does not pass through management. Giving
+  team management to another agent asks for the same as changing the settings. Whoever looks after
+  an agent changes it without "edit agents"; whoever leads a sector (or covers for whoever leads)
+  changes it without "organize the team"; in a channel, its exceptions apply above the default.
+- A new agent is born with its Broto (least used color, hat and face drawn, as on screen), and
+  whoever programs or tests is born with the terminal. A local-only agent can only be changed by a
+  person (ADR 0028). Access and autonomy merge with what already exists.
+- Undo asks for the same permission as doing and also does not give what whoever undoes does not
+  have. A created agent goes to the archive; a created routine, role or sector is deleted; an
+  invitation not accepted is canceled; whoever left returns with the same roles and sectors; a
+  deleted vault, app and machine do not come back. If the same field changed again afterwards, it
+  asks to undo the newer one first.

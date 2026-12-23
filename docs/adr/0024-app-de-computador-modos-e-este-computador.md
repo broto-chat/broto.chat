@@ -1,119 +1,121 @@
-# 0024. App de computador: onde o broto roda, e este computador para os agentes
+# 0024. Desktop app: where broto runs, and this computer for the agents
 
-- Status: aceito
-- Data: 2026-12-10
+- Status: accepted
+- Date: 2026-12-10
 
-## Contexto
+## Context
 
-O app de Mac do [ADR 0020](0020-app-para-mac.md) só sabia ligar o servidor no próprio Mac. Com o
-app instalado, a pessoa precisa de mais coisas:
-- usar de graça no próprio computador;
-- entrar num servidor que ela ou o time já roda (uma VPS);
-- instalar esse servidor;
-- um dia, entrar na nuvem.
+The Mac app from [ADR 0020](0020-app-para-mac.md) only knew how to start the server on the Mac
+itself. With the app installed, the person needs more:
+- use it for free on their own computer;
+- join a server they or the team already run (a VPS);
+- install that server;
+- one day, join the cloud.
 
-E, em qualquer desses casos, deixar os agentes usarem o próprio computador: ver a tela e mexer no
-mouse e no teclado, com as permissões do sistema. Também precisa rodar no Windows e no Linux.
+And in any of these cases, let the agents use the computer itself: see the screen and move the
+mouse and keyboard, with the system permissions. It also has to run on Windows and Linux.
 
-## Decisão
+## Decision
 
-**Boas-vindas antes de tudo.** Na primeira vez, uma página local do app pergunta onde o broto
-roda. É uma página nossa: um jardim à noite, com Brotos boiando, feita com o `<broto-pet>`.
-- **Neste computador**: o app liga o servidor compilado, só em 127.0.0.1.
-- **Num servidor**: o endereço de um servidor que já existe. O app confere o `/api/health`
-  (que agora diz `app: broto.chat`) e acha sozinho os que estão por perto: neste computador e na
-  rede do Tailscale.
-- **Na nuvem**: o mesmo caminho, num endereço fixo. Enquanto a nuvem não abre, a opção avisa e
-  oferece as outras.
-- **Instalar num servidor**: mostra o `instalar.sh` para colar.
+**Welcome first.** The first time, a local page of the app asks where broto runs. It is our own
+page: a garden at night, with Brotos floating, made with `<broto-pet>`.
+- **This computer**: the app starts the compiled server, on 127.0.0.1 only.
+- **On a server**: the address of a server that already exists. The app checks `/api/health`
+  (which now says `app: broto.chat`) and finds on its own the ones nearby: on this computer and on
+  the Tailscale network.
+- **In the cloud**: the same path, on a fixed address. While the cloud is not open, the option
+  warns and offers the others.
+- **Install on a server**: shows the `instalar.sh` to paste.
 
-A escolha fica num `app.json` na pasta do app e muda pelo menu ("Trocar onde o broto roda").
-Trocar não apaga os dados de nenhum lado. Se o servidor de fora não responde ao abrir, as
-boas-vindas explicam e deixam tentar de novo ou trocar.
+The choice is kept in an `app.json` in the app folder and changes through the menu ("Change where
+broto runs"). Changing does not delete the data on either side. If the remote server does not
+answer on opening, the welcome explains and lets the person try again or switch.
 
-**Este computador para os agentes.** O programa da máquina (`apps/maquina`) ganhou o modo
-`--computador`: em vez de uma tela virtual por agente, a tela de verdade.
-- **Mac**: `screencapture` para a foto (reduzida aos pontos da tela) e eventos do CoreGraphics
-  (por JXA) para o mouse e o teclado. O texto vai pela área de transferência, que volta ao que
-  era depois.
-- **Windows**: PowerShell com System.Drawing e user32.
-- **Linux**: X11 com xdotool e ImageMagick.
+**This computer for the agents.** The machine program (`apps/maquina`) gained the `--computador`
+mode: instead of a virtual screen per agent, the real screen.
+- **Mac**: `screencapture` for the picture (scaled down to the screen points) and CoreGraphics
+  events (through JXA) for the mouse and keyboard. Text goes through the clipboard, which is
+  restored afterwards. Scrolling becomes keyboard arrows, because the scroll event does not go through JXA.
+- **Windows**: PowerShell with System.Drawing and user32.
+- **Linux**: X11 with xdotool and ImageMagick.
 
-Um agente de cada vez mexe no mouse e no teclado. Cada ação sai como uma linha `@uso`, que o app
-mostra (barra de menu, seção, atividade) junto com "Parar os agentes neste computador". Os comandos
-rodam na pasta do agente, mas com o HOME da pessoa: os logins do git e do Claude Code dela
-continuam valendo.
+One agent at a time uses the mouse and keyboard. Each action comes out as an `@uso` line, which
+the app shows (menu bar, section, activity) together with "Stop the agents on this computer".
+Commands run in the agent's folder, but with the person's HOME: their git and Claude Code logins
+stay valid. The browser, by contrast, opens with the agent's profile, in its folder: the logins
+are the agent's, never the person's, and the profile stays when the browser closes. A browser
+that does not respond is closed and reopened with the same profile. The person's computer has no
+live screen or thumbnail, and their downloads are out of the agents' reach.
 
-Para liberar o computador, a página do broto cria uma máquina "conectada" no workspace (o que pede
-`maquinas.gerenciar`) e entrega o token ao app pela ponte. O app guarda o token cifrado pelo
-sistema (Keychain, DPAPI, libsecret) e liga um processo da máquina para cada workspace liberado.
-Isso vale para o servidor daqui e para servidores de fora.
+To release the computer, the broto page creates a "connected" machine in the workspace (which
+requires `maquinas.gerenciar`) and hands the token to the app through the bridge. The app stores
+the token encrypted by the system (Keychain, DPAPI, libsecret) and starts one machine process for
+each released workspace. This applies to the local server and to remote servers.
 
-**A seção "Este computador"** (Ajustes, só dentro do app) tem estas partes:
-- **Visão geral**: as permissões, quem usa o computador e o "sempre pronto".
-  - No Mac, as permissões são Gravação de tela, Acessibilidade, Acesso total ao disco,
-    Notificações e Microfone: o botão pede ao sistema e, se a pessoa já negou, abre os Ajustes
-    do Sistema no lugar certo.
-  - No Linux, a sessão X11 e as ferramentas, com o comando para instalar.
-  - No Windows não há permissão a pedir.
-- **Pastas e ferramentas**: as pastas do app e os programas que o PATH do terminal tem.
-- **Servidor aqui**: o servidor deste computador, quem o alcança e as cópias.
-- **Atividade**: o que o app e os agentes fizeram neste computador.
-- **O app**: a versão, a atualização e onde o broto roda.
+**The "This computer" section** (Settings, only inside the app) has these parts:
+- **Overview**: the permissions, who uses the computer and "always ready".
+  - On Mac, the permissions are Screen Recording, Accessibility, Full Disk Access,
+    Notifications and Microphone: the button asks the system and, if the person already denied,
+    opens System Settings at the right place.
+  - On Linux, the X11 session and the tools, with the command to install them.
+  - On Windows there is no permission to ask for.
+- **Folders and tools**: the app folders and the programs the terminal PATH has.
+- **Server here**: this computer's server, who can reach it and the copies.
+- **Activity**: what the app and the agents did on this computer.
+- **The app**: the version, the update and where broto runs.
 
-**Alcance.** O servidor daqui escuta só em 127.0.0.1. Para entrar de fora há dois caminhos:
-- **Tailscale**: `tailscale serve` com HTTPS, sem abrir portas;
-- **um endereço da pessoa**: um túnel que já leva até a porta.
+**Reach.** The server here listens only on 127.0.0.1. To get in from outside there are two paths:
+- **Tailscale**: `tailscale serve` with HTTPS, without opening ports;
+- **an address of the person's**: a tunnel that already leads to the port.
 
-O `PUBLIC_URL` acompanha, para os links e o login funcionarem.
+`PUBLIC_URL` follows along, so links and login work.
 
-**Sempre pronto.**
-- Abrir ao ligar (no Linux, pelo autostart).
-- Cópia do banco toda noite: `VACUUM INTO`, consistente com os agentes trabalhando, por uma rota
-  que só o app abre com um `APP_TOKEN` de cada execução. Ficam as 14 mais novas, e uma cópia vai
-  também para uma pasta escolhida. Restaurar guarda o banco de antes.
-- Não dormir enquanto há execução ou agente usando o computador.
-- Atualização de madrugada pelos lançamentos do GitHub:
-  - o SHA-256 é conferido;
-  - o app novo troca de lugar com o de antes, que fica ao lado;
-  - duas aberturas sem confirmar e o app volta sozinho para a versão de antes.
-  - No Windows, um script troca a pasta com o app fechado.
+**Always ready.**
+- Open at login (on Linux, through autostart).
+- Database copy every night: `VACUUM INTO`, consistent with the agents working, through a route
+  that only the app opens with an `APP_TOKEN` per run. The 14 newest are kept, and one copy also
+  goes to a chosen folder. Restoring keeps the previous database.
+- Do not sleep while a run or an agent is using the computer.
+- Overnight update from GitHub releases:
+  - the SHA-256 is checked;
+  - the new app swaps places with the previous one, which stays alongside;
+  - two openings without confirming and the app rolls back to the previous version on its own.
+  - On Windows, a script swaps the folder while the app is closed.
 
-**Windows e Linux.** O mesmo empacotador gera os três sistemas a partir de qualquer um:
-- o servidor e a máquina vão compilados para o alvo;
-- o Electron de cada sistema;
-- um zip com a pasta do app.
+**Windows and Linux.** The same packager builds all three systems from any of them:
+- the server and the machine are compiled for the target;
+- the Electron of each system;
+- a zip with the app folder.
 
-O workflow `lançamento`, a cada tag, publica:
-- os apps (Mac arm64 e x64, Windows, Linux);
-- o servidor para VPS (x64 e arm64);
-- o `SHA256SUMS`.
+The `lançamento` workflow, on each tag, publishes:
+- the apps (Mac arm64 and x64, Windows, Linux);
+- the server for VPS (x64 and arm64);
+- the `SHA256SUMS`.
 
-**Servidor para VPS sem Bun.** O `instalar.sh` da raiz:
-- baixa o servidor e a máquina compilados;
-- confere o SHA-256;
-- cria um usuário de serviço e um serviço do systemd;
-- instala a tela dos agentes (Xtigervnc, navegador) para as máquinas "neste servidor", que agora
-  ligam pelo programa compilado (`MAQUINA_BIN`);
-- deixa a entrada por `--tailscale` ou `--dominio` (o Caddy cuida do HTTPS);
-- mostra o endereço no fim.
+**Server for VPS without Bun.** The root `instalar.sh`:
+- downloads the compiled server and machine;
+- checks the SHA-256;
+- creates a service user and a systemd service;
+- installs the agents' screen (Xtigervnc, browser) for the "on this server" machines, which now
+  start through the compiled program (`MAQUINA_BIN`);
+- leaves entry through `--tailscale` or `--dominio` (Caddy handles HTTPS);
+- shows the address at the end.
 
-O antigo `scripts/instalar-vps.sh` virou um atalho para ele.
+The old `scripts/instalar-vps.sh` became a shortcut to it.
 
-## Consequências
+## Consequences
 
-- Um app só para os três sistemas, que serve tanto a quem roda tudo no próprio computador quanto a
-  quem usa o servidor do time. Nos dois casos, o computador pode virar a máquina dos agentes.
-- Mexer na tela de verdade é poderoso. Por isso:
-  - continua valendo a autonomia de cada agente (pedir ok antes de agir);
-  - a pessoa vê quem está usando o computador;
-  - parar tudo é um clique;
-  - nada acontece sem as permissões do sistema.
-- Sem assinatura da Apple, o macOS pode pedir de novo as permissões depois de cada atualização
-  (a assinatura ad-hoc muda a cada versão). A assinatura com Developer ID resolve, quando houver a
-  conta.
-- No Windows, o ícone do .exe só entra quando o pacote é feito no próprio Windows (o rcedit pede
-  wine fora dele).
-- Ver a tela ao vivo continua só nas telas virtuais (VNC). No computador da pessoa, os agentes
-  trabalham por fotos.
-- A nuvem do broto.chat aparece como opção, mas ainda não existe.
+- One app for the three systems, serving both those who run everything on their own computer and
+  those who use the team server. In both cases, the computer can become the agents' machine.
+- Moving the real screen is powerful. So:
+  - each agent's autonomy still applies (ask for approval before acting);
+  - the person sees who is using the computer;
+  - stopping everything is one click;
+  - nothing happens without the system permissions.
+- Without Apple signing, macOS may ask for the permissions again after each update (the ad-hoc
+  signature changes with each version). Signing with a Developer ID solves it, once there is the account.
+- On Windows, the .exe icon only goes in when the package is built on Windows itself (rcedit
+  needs wine outside it).
+- Watching the live screen stays only on the virtual screens (VNC). On the person's computer, the
+  agents work from pictures.
+- The broto.chat cloud shows up as an option, but does not exist yet.

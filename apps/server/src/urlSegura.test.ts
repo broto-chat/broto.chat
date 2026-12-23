@@ -15,6 +15,10 @@ describe('urlInsegura', () => {
     for (const u of ['http://100.101.2.3:3000', 'http://mac.tail1234.ts.net:3000'])
       expect(urlInsegura(u)).toBe(false)
   })
+  test('só a faixa CGNAT 100.64.0.0/10 conta como tailnet', () => {
+    for (const u of ['http://100.64.0.1', 'http://100.127.255.255']) expect(urlInsegura(u)).toBe(false)
+    for (const u of ['http://100.63.255.255', 'http://100.128.0.1']) expect(urlInsegura(u)).toBe(true)
+  })
   test('http público é inseguro', () => {
     for (const u of [
       'http://broto.exemplo.com',

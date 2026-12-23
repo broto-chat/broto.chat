@@ -1,7 +1,9 @@
+import { t } from '../../comum/i18n'
+
 export function tempoDeEspera(segundos: number) {
   const s = Math.max(1, Math.ceil(segundos))
-  if (s < 60) return `${s} s`
-  return `${Math.ceil(s / 60)} min`
+  if (s < 60) return t('settings.security.wait.seconds', { n: s })
+  return t('settings.security.wait.minutes', { n: Math.ceil(s / 60) })
 }
 
 export function relogio(segundos: number) {
@@ -25,35 +27,42 @@ export function mensagemDeErro(x: unknown) {
   const e = (x ?? {}) as ErroLike
   if (e.status === 429)
     return e.espera
-      ? `Muitas tentativas. Tente de novo em ${tempoDeEspera(e.espera)}.`
-      : 'Muitas tentativas. Espere um pouco e tente de novo.'
-  return e.message || 'Não deu certo. Tente de novo.'
+      ? t('settings.security.tooMany.wait', { tempo: tempoDeEspera(e.espera) })
+      : t('settings.security.tooMany')
+  return e.message || t('settings.security.failed')
 }
 
 export const pedeCodigo = (x: unknown) =>
   Boolean((x as ErroLike | null)?.status === 401 && (x as ErroLike).dados?.precisaCodigo)
 
-const tokens = (n: number) => (n === 1 ? '1 token pessoal' : `${n} tokens pessoais`)
-
 export function avisoTokens(n: number) {
   if (n <= 0) return ''
-  return n === 1
-    ? '1 token pessoal continua valendo depois da troca.'
-    : `${n} tokens pessoais continuam valendo depois da troca.`
+  return t(n === 1 ? 'settings.security.tokensKeepAfter.one' : 'settings.security.tokensKeepAfter.other', {
+    n,
+  })
 }
 
 export const rotuloApagar = (n: number) =>
-  n === 1 ? 'Apagar o token também' : `Apagar os ${n} tokens também`
+  t(n === 1 ? 'settings.security.deleteToken.one' : 'settings.security.deleteToken.other', { n })
 
 export function senhaTrocada(r: { tokensApagados?: number; tokensMantidos?: number }) {
-  const partes = ['Senha trocada.']
+  const partes: string[] = [t('settings.security.passwordChanged')]
   if (r.tokensApagados)
-    partes.push(r.tokensApagados === 1 ? '1 token pessoal apagado.' : `${tokens(r.tokensApagados)} apagados.`)
+    partes.push(
+      t(
+        r.tokensApagados === 1
+          ? 'settings.security.tokensDeleted.one'
+          : 'settings.security.tokensDeleted.other',
+        {
+          n: r.tokensApagados,
+        },
+      ),
+    )
   if (r.tokensMantidos)
     partes.push(
-      r.tokensMantidos === 1
-        ? '1 token pessoal continua valendo.'
-        : `${tokens(r.tokensMantidos)} continuam valendo.`,
+      t(r.tokensMantidos === 1 ? 'settings.security.tokensKept.one' : 'settings.security.tokensKept.other', {
+        n: r.tokensMantidos,
+      }),
     )
   return partes.join(' ')
 }

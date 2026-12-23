@@ -1,8 +1,3 @@
-/**
- * O Broto fora do navegador: o motor do mascote (copiado sem mudança de enrick-dev/broto-chat-mascot
- * por `scripts/traz-mascote.ts`) e o controle do Broto vivo.
- */
-
 export { TETO_CHAPEU } from './motor/acessorios'
 export { STATE_BY_ID, type StateId } from './motor/acoes'
 export { R, VB } from './motor/base'

@@ -2,6 +2,7 @@ import type { Integracao } from '@broto/tipos'
 import { useCallback, useState } from 'react'
 import { api } from '../../../cliente/api'
 import { useEstado } from '../../../cliente/store'
+import { useT } from '../../../comum/i18n'
 import { useCarrega } from '../../../ganchos/carga'
 import { avisa } from '../../../primitivas/Avisos'
 import { Broto } from '../../../primitivas/Broto'
@@ -12,12 +13,13 @@ import { Menu } from '../../../primitivas/Menu'
 import { Modal } from '../../../primitivas/Modal'
 import { TelegramSecao } from './Telegram'
 
-const copia = (t: string, o_que: string) => {
-  navigator.clipboard?.writeText(t)
-  avisa(`${o_que} copiado`)
+const copia = (texto: string, aviso: string) => {
+  navigator.clipboard?.writeText(texto)
+  avisa(aviso)
 }
 
 export function Integracoes() {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const conversas = useEstado((e) => e.painel?.conversas)
   const canais = (conversas ?? []).filter((c) => c.tipo === 'canal' && !c.arquivada)
@@ -49,35 +51,37 @@ export function Integracoes() {
     <>
       <TelegramSecao />
       <section className="onde-chamam">
-        <p className="campo-rotulo">Onde os apps chamam</p>
+        <p className="campo-rotulo">{t('settings.apps.integrations.whereTheyCall')}</p>
         <div className="comando-copia">
           <code>{endereco}</code>
-          <BotaoIcone icone="copiar" rotulo="Copiar o endereço" onClick={() => copia(endereco, 'Endereço')} />
+          <BotaoIcone
+            icone="copiar"
+            rotulo={t('settings.apps.integrations.copyAddress')}
+            onClick={() => copia(endereco, t('settings.apps.integrations.addressCopied'))}
+          />
         </div>
       </section>
 
       {falhou ? (
-        <Falha nivel="h3" titulo="Não deu para carregar as integrações" aoTentar={carrega} />
+        <Falha nivel="h3" titulo={t('settings.apps.integrations.loadFailed')} aoTentar={carrega} />
       ) : !lista ? (
-        <Esqueleto rotulo="Carregando as integrações" linhas={2} alturaMinima={100} />
+        <Esqueleto rotulo={t('settings.apps.integrations.loading')} linhas={2} alturaMinima={100} />
       ) : lista.length === 0 ? (
         <div className="vazio-integracoes">
           <Broto cor="bleu" tamanho={72} estado="parado" />
-          <h3>Nenhum app ainda</h3>
-          <p className="discreto">
-            Um robô de suporte, um formulário ou um monitor escreve aqui como ele mesmo, com o próprio token.
-          </p>
+          <h3>{t('settings.apps.integrations.emptyTitle')}</h3>
+          <p className="discreto">{t('settings.apps.integrations.emptyHint')}</p>
           <Botao tipo="principal" icone="mais" onClick={() => setNova(true)}>
-            Conectar um app
+            {t('settings.apps.integrations.connectOne')}
           </Botao>
         </div>
       ) : (
         <section className="grupo-apps">
           <div className="linha">
-            <h3>Apps de fora</h3>
+            <h3>{t('settings.apps.integrations.external')}</h3>
             <span className="espaco" />
             <Botao pequeno icone="mais" onClick={() => setNova(true)}>
-              Conectar um app
+              {t('settings.apps.integrations.connectOne')}
             </Botao>
           </div>
           <ul className="lista-apps">
@@ -90,23 +94,32 @@ export function Integracoes() {
                   <span className="item-nome">{i.nome}</span>
                   <span className="item-sub">
                     {i.canais.length
-                      ? `Escreve em ${i.canais
-                          .map((c) => nomeDoCanal(c))
-                          .filter(Boolean)
-                          .map((n) => `#${n}`)
-                          .join(', ')}`
-                      : 'Sem canal: não escreve em lugar nenhum'}
+                      ? t('settings.apps.integrations.writesTo', {
+                          canais: i.canais
+                            .map((c) => nomeDoCanal(c))
+                            .filter(Boolean)
+                            .map((n) => `#${n}`)
+                            .join(', '),
+                        })
+                      : t('settings.apps.integrations.noChannel')}
                   </span>
                   <span className="item-sub">
-                    {i.prefixo}… · {i.usadaEm ? `usado ${quando(i.usadaEm)}` : 'nunca usado'}
+                    {i.prefixo}… ·{' '}
+                    {i.usadaEm
+                      ? t('settings.apps.integrations.usedAt', { quando: quando(i.usadaEm) })
+                      : t('settings.apps.integrations.neverUsed')}
                   </span>
                 </span>
                 <Menu
-                  rotulo={`Ações de ${i.nome}`}
+                  rotulo={t('settings.apps.integrations.actionsOf', { nome: i.nome })}
                   itens={[
-                    { rotulo: 'Canais', icone: 'hash', faz: () => setEditando(i) },
                     {
-                      rotulo: 'Desconectar',
+                      rotulo: t('settings.apps.integrations.channels'),
+                      icone: 'hash',
+                      faz: () => setEditando(i),
+                    },
+                    {
+                      rotulo: t('settings.apps.integrations.disconnect'),
                       icone: 'lixo',
                       perigo: true,
                       separa: true,
@@ -126,17 +139,14 @@ export function Integracoes() {
       )}
 
       <details className="como-conectar">
-        <summary>Como conectar um robô de suporte</summary>
-        <p className="discreto pequeno">
-          Mande um POST com o token no cabeçalho. Marque um agente com @ para ele ler e responder no canal.
-        </p>
-        <pre className="mono">{`curl -X POST ${endereco}/mensagens \\
+        <summary>{t('settings.apps.integrations.howTo')}</summary>
+        <p className="discreto pequeno">{t('settings.apps.integrations.howToHint')}</p>
+        <pre className="mono">{`curl -X POST ${endereco}/messages \\
   -H "Authorization: Bearer brti_…" \\
   -H "Content-Type: application/json" \\
-  -d '{"canal": "#suporte", "texto": "Chamado 42 aberto. @Seiva pode olhar?"}'`}</pre>
+  -d '{"canal": "${t('settings.apps.integrations.sampleChannel')}", "texto": "${t('settings.apps.integrations.sampleMessage')}"}'`}</pre>
         <p className="discreto pequeno">
-          <code>GET {endereco}/canais</code> lista os canais em que o app pode escrever. Até 60 mensagens por
-          minuto.
+          <code>GET {endereco}/channels</code> {t('settings.apps.integrations.channelsEndpoint')}
         </p>
       </details>
 
@@ -170,6 +180,7 @@ function JanelaIntegracao({
   editando?: Integracao
   fecha: () => void
 }) {
+  const { t } = useT()
   const [nome, setNome] = useState(editando?.nome ?? '')
   const [escolhidos, setEscolhidos] = useState<string[]>(editando?.canais ?? [])
   const [token, setToken] = useState('')
@@ -194,22 +205,30 @@ function JanelaIntegracao({
   }
   return (
     <Modal
-      titulo={token ? `${nome} está conectado` : editando ? `Canais de ${editando.nome}` : 'Conectar um app'}
-      {...(token ? {} : { texto: 'O app escreve só nos canais que você escolher, com o nome dele.' })}
+      titulo={
+        token
+          ? t('settings.apps.integrations.modal.connected', { nome })
+          : editando
+            ? t('settings.apps.integrations.modal.channelsOf', { nome: editando.nome })
+            : t('settings.apps.integrations.connectOne')
+      }
+      {...(token ? {} : { texto: t('settings.apps.integrations.modal.hint') })}
       fecha={fecha}
       largura="medio"
       rodape={
         token ? (
           <Botao tipo="principal" onClick={fecha}>
-            Pronto
+            {t('settings.apps.integrations.modal.done')}
           </Botao>
         ) : (
           <>
             <Botao tipo="fantasma" onClick={fecha}>
-              Cancelar
+              {t('settings.apps.integrations.modal.cancel')}
             </Botao>
             <Botao tipo="principal" disabled={!nome.trim() || ocupado} onClick={salva}>
-              {editando ? 'Salvar' : 'Criar o token'}
+              {editando
+                ? t('settings.apps.integrations.modal.save')
+                : t('settings.apps.integrations.modal.createToken')}
             </Botao>
           </>
         )
@@ -217,29 +236,36 @@ function JanelaIntegracao({
     >
       {token ? (
         <div className="pilha">
-          <p className="discreto">Copie o token agora: ele não aparece de novo.</p>
+          <p className="discreto">{t('settings.apps.integrations.modal.copyNow')}</p>
           <div className="comando-copia">
             <code>{token}</code>
-            <BotaoIcone icone="copiar" rotulo="Copiar o token" onClick={() => copia(token, 'Token')} />
+            <BotaoIcone
+              icone="copiar"
+              rotulo={t('settings.apps.integrations.modal.copyToken')}
+              onClick={() => copia(token, t('settings.apps.integrations.modal.tokenCopied'))}
+            />
           </div>
-          <p className="discreto pequeno">Endereço: {endereco}</p>
+          <p className="discreto pequeno">{t('settings.apps.integrations.modal.address', { endereco })}</p>
         </div>
       ) : (
         <div className="pilha">
           {!editando && (
-            <Campo rotulo="Nome" dica="Aparece nas mensagens do app, com a marca “app”.">
+            <Campo
+              rotulo={t('settings.apps.integrations.modal.name')}
+              dica={t('settings.apps.integrations.modal.nameHint')}
+            >
               <input
                 value={nome}
                 maxLength={60}
                 onChange={(e) => setNome(e.target.value)}
-                placeholder="Robô de suporte"
+                placeholder={t('settings.apps.integrations.modal.namePlaceholder')}
               />
             </Campo>
           )}
           <div>
-            <p className="campo-rotulo">Canais em que pode escrever</p>
+            <p className="campo-rotulo">{t('settings.apps.integrations.modal.channelsLabel')}</p>
             {canais.length === 0 ? (
-              <p className="discreto pequeno">Crie um canal antes.</p>
+              <p className="discreto pequeno">{t('settings.apps.integrations.modal.createChannel')}</p>
             ) : (
               <div className="filtros">
                 {canais.map((c) => {

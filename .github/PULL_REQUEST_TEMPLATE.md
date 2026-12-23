@@ -1,19 +1,19 @@
-## O que mudou
+## What changed
 
-<!-- Resumo curto. PR pequeno e focado. -->
+<!-- Short summary. Small, focused PR. -->
 
-Fecha #
+Closes #
 
-## Como testar
+## How to test
 
-<!-- Passos para conferir o fluxo. -->
+<!-- Steps to check the flow. -->
 
 ## Checklist
 
-- [ ] `bun run verificar --portoes` passa (lint, tipos, testes, fronteiras, segredos e regras)
-- [ ] Testes novos ou ajustados para o que mudou (sem rede)
-- [ ] Sem segredos, chaves ou .env no código, nos logs ou na descrição
-- [ ] Dependência nova justificada na issue, com checagem de vulnerabilidade
-- [ ] Decisão de arquitetura nova tem ADR
-- [ ] Tela nova ou alterada: provas de `bun run prova` (ou o artefato do fluxo provas) e a função no mapa
-- [ ] Correção que se repete virou regra no `broto.json`, não uma linha no AGENTS.md
+- [ ] `bun run verificar --portoes` passes (lint, types, tests, boundaries, secrets and rules)
+- [ ] New or adjusted tests for what changed (no network)
+- [ ] No secrets, keys or .env in the code, the logs or the description
+- [ ] New dependency justified in the issue, with a vulnerability check
+- [ ] New architecture decision has an ADR
+- [ ] New or changed screen: proofs from `bun run prova` (or the provas workflow artifact) and the function in the map
+- [ ] A correction that repeats became a rule in `broto.json`, not a line in AGENTS.md

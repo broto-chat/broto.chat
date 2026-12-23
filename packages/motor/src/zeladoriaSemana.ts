@@ -1,4 +1,4 @@
-import { type AchadoZeladoria, type Evento, espacoLegivel, type Tarefa } from '@broto/tipos'
+import { type AchadoZeladoria, type Evento, espacoLegivel, type Tarefa, textoEmIngles } from '@broto/tipos'
 
 const DIA = 24 * 60 * 60_000
 
@@ -7,10 +7,10 @@ export const CANDIDATAS_DESDE_MS = 30 * DIA
 export const MAX_CANDIDATAS = 30
 
 export const SISTEMA_SUBSTITUIDA = [
-  'Você confere se uma tarefa parada de um time foi substituída por outra tarefa do mesmo quadro.',
-  'Substituída quer dizer que outra tarefa faz o mesmo trabalho, ou o trabalho mudou de rumo e continuou nela.',
-  'Parecida no assunto não basta. Na dúvida, responda que não foi substituída.',
-  'Responda só com JSON, sem texto em volta: {"substituidaPor": 14, "porque": "frase curta"} ou {"substituidaPor": null, "porque": ""}.',
+  'You check whether a stalled task of a team was replaced by another task on the same board.',
+  'Replaced means another task does the same work, or the work changed course and continued in it.',
+  'Similar subject is not enough. When in doubt, answer that it was not replaced.',
+  'Answer with JSON only, no text around it: {"substituidaPor": 14, "porque": "short sentence"} or {"substituidaPor": null, "porque": ""}.',
 ].join(' ')
 
 type TarefaResumida = Pick<
@@ -35,7 +35,7 @@ export function candidatasASubstituta(
 }
 
 const linhaDaTarefa = (t: TarefaResumida) =>
-  `#${t.numero} [${t.arquivada ? 'arquivada' : t.estado}] ${t.titulo.slice(0, 120)}${
+  `#${t.numero} [${t.arquivada ? 'archived' : t.estado}] ${t.titulo.slice(0, 120)}${
     t.descricao.trim() ? `: ${t.descricao.trim().replace(/\s+/g, ' ').slice(0, 200)}` : ''
   }`
 
@@ -44,12 +44,12 @@ export function pedidoDeJulgamento(
   candidatas: TarefaResumida[],
 ) {
   const ultimo = parada.progresso.at(-1)?.texto
-  const sobreAParada = [`Tarefa parada: ${linhaDaTarefa(parada)}`]
-  if (ultimo) sobreAParada.push(`Último registro do diário: ${ultimo.slice(0, 300)}`)
+  const sobreAParada = [`Stalled task: ${linhaDaTarefa(parada)}`]
+  if (ultimo) sobreAParada.push(`Last journal entry: ${ultimo.slice(0, 300)}`)
   return [
     ...sobreAParada,
     '',
-    'Outras tarefas do quadro, criadas depois dela:',
+    'Other tasks on the board, created after it:',
     ...candidatas.map(linhaDaTarefa),
   ].join('\n')
 }
@@ -85,7 +85,7 @@ export function resumoDaSemana(
   let clones = 0
   let clonesKb = 0
   let pastas = 0
-  const decisoes = { continuar: 0, descontinuar: 0, depois: 0 }
+  const decisoes = { continue: 0, discontinue: 0, later: 0 }
   for (const e of eventos) {
     const d = (e.dados ?? {}) as Record<string, unknown>
     if (e.tipo === 'zeladoria.limpeza') {
@@ -96,31 +96,31 @@ export function resumoDaSemana(
       clonesKb += cs.reduce((t, c) => t + (typeof c.kb === 'number' ? c.kb : 0), 0)
     }
     if (e.tipo === 'zeladoria.pasta_apagada') pastas += lista(d.agentes)
-    if (e.tipo === 'zeladoria.decisao' && typeof d.decisao === 'string' && d.decisao in decisoes)
-      decisoes[d.decisao as keyof typeof decisoes]++
+    const decisao = typeof d.decisao === 'string' ? textoEmIngles('housekeeping.decision', d.decisao) : ''
+    if (e.tipo === 'zeladoria.decisao' && decisao in decisoes) decisoes[decisao as keyof typeof decisoes]++
   }
   const limpou = [
-    copias ? `${copias} cópia(s) de trabalho` : '',
-    ramos ? `${ramos} ramo(s) já no remoto` : '',
-    clones ? `${clones} clone(s) sem uso (${espacoLegivel(clonesKb)})` : '',
-    pastas ? `a pasta de ${pastas} agente(s) arquivado(s)` : '',
+    copias ? `${copias} work copy(ies)` : '',
+    ramos ? `${ramos} branch(es) already on the remote` : '',
+    clones ? `${clones} unused clone(s) (${espacoLegivel(clonesKb)})` : '',
+    pastas ? `the folder of ${pastas} archived agent(s)` : '',
   ].filter(Boolean)
   const decidiu = [
-    decisoes.continuar ? `${decisoes.continuar} para continuar` : '',
-    decisoes.descontinuar ? `${decisoes.descontinuar} descontinuada(s)` : '',
-    decisoes.depois ? `${decisoes.depois} para depois` : '',
+    decisoes.continue ? `${decisoes.continue} to continue` : '',
+    decisoes.discontinue ? `${decisoes.discontinue} discontinued` : '',
+    decisoes.later ? `${decisoes.later} for later` : '',
   ].filter(Boolean)
-  const esperando = abertos.filter((a) => a.estado === 'perguntado' || a.estado === 'aberto').length
-  const comAgentes = abertos.filter((a) => a.estado === 'cutucado').length
+  const esperando = abertos.filter((a) => a.estado === 'asked' || a.estado === 'open').length
+  const comAgentes = abertos.filter((a) => a.estado === 'nudged').length
   if (!limpou.length && !decidiu.length && !esperando && !comAgentes) return null
   return [
-    'A semana da organização:',
-    limpou.length ? `- Limpei sozinho: ${limpou.join(', ')}.` : '- Nada precisou ser limpo.',
-    decidiu.length ? `- Decisões do time: ${decidiu.join(', ')}.` : '',
+    'The organization week:',
+    limpou.length ? `- Cleaned on my own: ${limpou.join(', ')}.` : '- Nothing needed cleaning.',
+    decidiu.length ? `- Team decisions: ${decidiu.join(', ')}.` : '',
     esperando || comAgentes
-      ? `- Em aberto: ${esperando} esperando decisão, ${comAgentes} com os agentes.`
-      : '- Nada em aberto.',
-    'Os detalhes ficam em Trabalho › Organização.',
+      ? `- Open: ${esperando} waiting for a decision, ${comAgentes} with the agents.`
+      : '- Nothing open.',
+    'The details are in Work › Organization.',
   ]
     .filter(Boolean)
     .join('\n')

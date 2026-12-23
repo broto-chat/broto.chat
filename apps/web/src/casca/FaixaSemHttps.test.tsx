@@ -18,8 +18,8 @@ describe('faixa sem HTTPS (#460)', () => {
   })
   test('o texto e o comando', () => {
     const h = renderToStaticMarkup(<CorpoFaixaSemHttps copiado={false} copia={() => {}} />)
-    expect(h).toContain('Este servidor está sem HTTPS.')
-    expect(h).toContain('Senhas e conversas passam abertas na rede.')
+    expect(h).toContain('This server has no HTTPS.')
+    expect(h).toContain('Passwords and conversations travel in the open on the network.')
     expect(h).toContain('--dominio')
     expect(h).toContain('role="status"')
     expect(COMANDO_HTTPS).toContain('instalar.sh')

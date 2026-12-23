@@ -1,4 +1,3 @@
-/* Tokens do broto.chat como variáveis CSS. Fonte da verdade: src/index.ts (um teste confere). */
 :root,
 [data-tema="escuro"] {
   --moldura: #0e0e0e;

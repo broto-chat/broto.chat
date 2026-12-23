@@ -18,7 +18,7 @@ async function monta(extra: Record<string, string> = {}) {
   const db = new Banco()
   const { app, encerra } = criaApp({ config: cfg, db, cifra: await criaCifra('e'.repeat(32)) })
   montados.push(encerra)
-  const r = await app.request('/api/conta/cadastro', {
+  const r = await app.request('/api/account/signup', {
     method: 'POST',
     headers: J,
     body: JSON.stringify({ email: 'a@x.com', nome: 'Ana', senha: 'senha-bem-longa-1' }),
@@ -26,14 +26,14 @@ async function monta(extra: Record<string, string> = {}) {
   const cookie = (r.headers.get('set-cookie') ?? '').split(';')[0] ?? ''
   const emite = async () =>
     (await (
-      await app.request('/api/conta/parear-celular', { method: 'POST', headers: { cookie } })
+      await app.request('/api/account/pair-phone', { method: 'POST', headers: { cookie } })
     ).json()) as {
       bilhete: string
       url: string
       validadeS: number
     }
   const entra = (bilhete: string, ua = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17 like Mac OS X) Safari/605.1') =>
-    app.request('/api/conta/parear-celular/entrar', {
+    app.request('/api/account/pair-phone/sign-in', {
       method: 'POST',
       headers: { ...J, 'user-agent': ua },
       body: JSON.stringify({ bilhete }),
@@ -43,7 +43,7 @@ async function monta(extra: Record<string, string> = {}) {
 
 test('exige sessão para emitir o bilhete', async () => {
   const { app } = await monta()
-  expect((await app.request('/api/conta/parear-celular', { method: 'POST' })).status).toBe(401)
+  expect((await app.request('/api/account/pair-phone', { method: 'POST' })).status).toBe(401)
 })
 
 test('bilhete vale 2 min e uma vez, e a sessão do celular aparece e fecha em Conta', async () => {
@@ -56,7 +56,7 @@ test('bilhete vale 2 min e uma vez, e a sessão do celular aparece e fecha em Co
   expect(celular).toContain('broto_sessao=')
   // reuso: o mesmo bilhete não entra de novo
   expect((await entra(b.bilhete)).status).toBe(401)
-  const lista = (await (await app.request('/api/conta/sessoes', { headers: { cookie } })).json()) as {
+  const lista = (await (await app.request('/api/account/sessions', { headers: { cookie } })).json()) as {
     id: string
     nome: string
     atual: boolean
@@ -64,10 +64,13 @@ test('bilhete vale 2 min e uma vez, e a sessão do celular aparece e fecha em Co
   const nova = lista.find((s) => s.nome === 'Celular: Safari no iOS')
   expect(nova).toBeDefined()
   expect(nova?.atual).toBe(false)
-  const fecha = await app.request(`/api/conta/sessoes/${nova?.id}`, { method: 'DELETE', headers: { cookie } })
+  const fecha = await app.request(`/api/account/sessions/${nova?.id}`, {
+    method: 'DELETE',
+    headers: { cookie },
+  })
   expect(fecha.status).toBe(200)
-  expect((await app.request('/api/conta', { headers: { cookie: celular } })).status).toBe(200)
-  const depois = (await (await app.request('/api/conta', { headers: { cookie: celular } })).json()) as {
+  expect((await app.request('/api/account', { headers: { cookie: celular } })).status).toBe(200)
+  const depois = (await (await app.request('/api/account', { headers: { cookie: celular } })).json()) as {
     pessoa: unknown
   }
   expect(depois.pessoa).toBeNull()
@@ -86,7 +89,7 @@ test('bilhete falso não entra', async () => {
   expect((await entra('pc_falso')).status).toBe(401)
 })
 
-test('bilhete não vale em outra pessoa e novo QR não derruba o outro até o limite', () => {
+test('bilhete é de uso único e cancelar derruba os da pessoa', () => {
   const b = new BilhetesDePareamento()
   const t = b.emite('p1')
   expect(b.gasta(t)).toBe('p1')
@@ -111,7 +114,7 @@ test('login só com JSON: corpo text/plain de outro site não gasta o bilhete (C
   const { app, emite, entra } = await monta()
   const b = await emite()
   for (const tipo of ['text/plain', 'application/x-www-form-urlencoded', 'multipart/form-data']) {
-    const r = await app.request('/api/conta/parear-celular/entrar', {
+    const r = await app.request('/api/account/pair-phone/sign-in', {
       method: 'POST',
       headers: { 'content-type': tipo },
       body: JSON.stringify({ bilhete: b.bilhete }),
@@ -120,7 +123,7 @@ test('login só com JSON: corpo text/plain de outro site não gasta o bilhete (C
     expect(r.headers.get('set-cookie')).toBeNull()
   }
   // sem tipo nenhum também
-  const sem = await app.request('/api/conta/parear-celular/entrar', {
+  const sem = await app.request('/api/account/pair-phone/sign-in', {
     method: 'POST',
     body: JSON.stringify({ bilhete: b.bilhete }),
   })
@@ -131,7 +134,7 @@ test('login só com JSON: corpo text/plain de outro site não gasta o bilhete (C
 
 test('o login normal também exige JSON', async () => {
   const { app } = await monta()
-  const r = await app.request('/api/conta/entrar', {
+  const r = await app.request('/api/account/sign-in', {
     method: 'POST',
     headers: { 'content-type': 'text/plain' },
     body: JSON.stringify({ email: 'a@x.com', senha: 'senha-bem-longa-1' }),
@@ -143,7 +146,7 @@ test('o login normal também exige JSON', async () => {
 test('trocar a senha, sair e mexer no 2FA cancelam o QR aberto', async () => {
   const { app, cookie, emite, entra } = await monta()
   const a = await emite()
-  const r = await app.request('/api/conta/senha', {
+  const r = await app.request('/api/account/password', {
     method: 'POST',
     headers: { ...J, cookie },
     body: JSON.stringify({ atual: 'senha-bem-longa-1', nova: 'outra-senha-longa-2' }),
@@ -151,7 +154,7 @@ test('trocar a senha, sair e mexer no 2FA cancelam o QR aberto', async () => {
   expect(r.status).toBe(200)
   expect((await entra(a.bilhete)).status).toBe(401)
   const c = await emite()
-  await app.request('/api/conta/sair', { method: 'POST', headers: { cookie } })
+  await app.request('/api/account/sign-out', { method: 'POST', headers: { cookie } })
   expect((await entra(c.bilhete)).status).toBe(401)
 })
 
@@ -159,7 +162,7 @@ test('ver o link mostra quem entra e o aparelho, sem gastar o bilhete nem abrir 
   const { app, emite, entra } = await monta()
   const b = await emite()
   const ver = (bilhete: string, tipo = 'application/json') =>
-    app.request('/api/conta/parear-celular/ver', {
+    app.request('/api/account/pair-phone/view', {
       method: 'POST',
       headers: {
         'content-type': tipo,
@@ -191,7 +194,7 @@ test('ver o link conta também os pedidos que dão certo e passa a recusar com 4
   const { app, emite } = await monta()
   const b = await emite()
   const ver = () =>
-    app.request('/api/conta/parear-celular/ver', {
+    app.request('/api/account/pair-phone/view', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ bilhete: b.bilhete }),
@@ -205,7 +208,7 @@ test('ver o link conta também os pedidos que dão certo e passa a recusar com 4
 test('o app de celular recebe a sessão no corpo, sem cookie, e a usa no cabeçalho', async () => {
   const { app, cookie, emite } = await monta()
   const b = await emite()
-  const r = await app.request('/api/conta/parear-celular/entrar', {
+  const r = await app.request('/api/account/pair-phone/sign-in', {
     method: 'POST',
     headers: { ...J, 'user-agent': 'okhttp/4.12' },
     body: JSON.stringify({ bilhete: b.bilhete, app: true, aparelho: 'Pixel 9\u0007' }),
@@ -216,16 +219,46 @@ test('o app de celular recebe a sessão no corpo, sem cookie, e a usa no cabeça
   expect(sessao).toMatch(/^brs_[\w-]{40,}$/)
   const doApp = { authorization: `Bearer ${sessao}` }
   const eu = async (h: Record<string, string>) =>
-    ((await (await app.request('/api/conta', { headers: h })).json()) as { pessoa: { nome: string } | null })
-      .pessoa?.nome ?? null
+    (
+      (await (await app.request('/api/account', { headers: h })).json()) as {
+        pessoa: { nome: string } | null
+      }
+    ).pessoa?.nome ?? null
   expect(await eu(doApp)).toBe('Ana')
-  const lista = (await (await app.request('/api/conta/sessoes', { headers: { cookie } })).json()) as {
+  const lista = (await (await app.request('/api/account/sessions', { headers: { cookie } })).json()) as {
     nome: string
   }[]
-  expect(lista.map((s) => s.nome)).toContain('App do broto: Pixel 9')
+  expect(lista.map((s) => s.nome)).toContain('broto app: Pixel 9')
   // sessão inventada não entra; sair pelo app fecha só a do app
   expect(await eu({ authorization: 'Bearer brs_inventada' })).toBeNull()
-  await app.request('/api/conta/sair', { method: 'POST', headers: doApp })
+  await app.request('/api/account/sign-out', { method: 'POST', headers: doApp })
   expect(await eu(doApp)).toBeNull()
   expect(await eu({ cookie })).toBe('Ana')
+})
+
+test('o bilhete fica guardado só pelo hash, nunca pelo valor', () => {
+  const b = new BilhetesDePareamento()
+  const t = b.emite('p1')
+  const guardado = JSON.stringify([...(b as unknown as { porHash: Map<string, unknown> }).porHash])
+  expect(guardado).not.toContain(t)
+  expect(guardado).not.toContain(t.slice(3))
+  expect(b.espia(t)?.pessoaId).toBe('p1')
+})
+
+test('o bilhete vai no fragmento do endereço, que não chega a log de servidor nem de proxy', () => {
+  const u = new URL(enderecoDoPareamento('https://broto.test', 'pc_segredo'))
+  expect(u.pathname).toBe('/parear')
+  expect(u.search).toBe('')
+  expect(u.hash).toBe('#bilhete=pc_segredo')
+})
+
+test('só o último QR da pessoa vale: gerar outro derruba o anterior', () => {
+  const b = new BilhetesDePareamento()
+  const antigo = b.emite('p1')
+  const deOutra = b.emite('p2')
+  const novo = b.emite('p1')
+  expect(b.espia(antigo)).toBeNull()
+  expect(b.gasta(antigo)).toBeNull()
+  expect(b.gasta(deOutra)).toBe('p2')
+  expect(b.gasta(novo)).toBe('p1')
 })

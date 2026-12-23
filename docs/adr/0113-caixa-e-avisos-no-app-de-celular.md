@@ -1,21 +1,21 @@
-# 0113. Caixa e avisos no app de celular
+# 0113. Inbox and notifications in the mobile app
 
-Data: 16/12/2026 · Estado: aceito
+Date: 2026-12-16 · Status: accepted
 
-## Contexto
+## Context
 
-O app de celular (ADR 0112) já entra e conversa. O motivo principal de levar o broto no bolso é decidir rápido o que um agente pede e saber quando algo precisa de você, mesmo com o app fechado. No navegador isso é Web Push (ADR 0073); no app nativo, o iPhone e o Android só entregam aviso pelos serviços deles (APNs e FCM).
+The mobile app (ADR 0112) already signs in and chats. The main reason to carry Broto in your pocket is to quickly decide what an agent asks for and to know when something needs you, even with the app closed. In the browser that is Web Push (ADR 0073); in the native app, iPhone and Android only deliver notifications through their own services (APNs and FCM).
 
-## Decisão
+## Decision
 
-- Aba Caixa no app: o que pede você em cima, com Recusar e Aprovar ali mesmo, e as novidades embaixo. Pedido que não volta atrás (o servidor marca `irreversivel`) se aprova segurando até a barra encher, com vibração; o tempo segurado vai ao servidor, que confere o mínimo. Pergunta e pedido de conversa alheia abrem a conversa em vez de decidir na lista. A decisão vai com `onde: 'celular'`.
-- Avisos: o app pede licença, pega o token do aparelho no Expo e manda para `POST /api/push/app` (e `DELETE` ao sair). O token fica na mesma tabela das inscrições de Web Push, com o prefixo `expo:` no lugar do endereço, sem migração nova.
-- O envio usa o serviço de push do Expo, que repassa ao APNs e ao FCM. Vai a mesma coisa que vai no Web Push: o título e a primeira linha do aviso, e o caminho a abrir. Token que o serviço diz não existir mais é apagado.
-- A regra de quem recebe é a mesma do e-mail e do Web Push (preferências, silêncio, quem vê o quê). O aviso de pedido de ok passa a levar à Caixa.
-- Tocar no aviso abre a conversa ou a Caixa no app.
+- Inbox tab in the app: what needs you on top, with Deny and Approve right there, and the news below. A request that cannot be undone (the server marks `irreversivel`) is approved by holding until the bar fills, with vibration; the time held goes to the server, which checks the minimum. A question and a request from someone else's conversation open the conversation instead of deciding in the list. The decision goes with `onde: 'celular'`.
+- Notifications: the app asks for permission, gets the device token from Expo and sends it to `POST /api/push/app` (and `DELETE` on sign-out). The token is kept in the same table as the Web Push subscriptions, with the `expo:` prefix in place of the endpoint, with no new migration.
+- Delivery uses the Expo push service, which relays to APNs and FCM. The same thing goes as in Web Push: the title and first line of the notice, and the path to open. A token that the service says no longer exists is deleted; with no network, no token is deleted and the next notice tries again.
+- The rule for who receives is the same as for email and Web Push (preferences, silence, who sees what). The approval request notice now leads to the Inbox.
+- Tapping the notice opens the conversation or the Inbox in the app.
 
-## Consequências
+## Consequences
 
-- O título e a primeira linha do aviso passam pelo serviço do Expo, como já passam pelo do Google ou da Apple no Web Push.
-- Sem o projeto do EAS ligado ao app (`eas init`), o build de desenvolvimento não tem token e segue sem aviso.
-- Resposta de agente numa conversa direta ainda não avisa (só menção, pedido, falha e entrega, como na web); fica para depois, com a preferência própria.
+- The title and first line of the notice pass through the Expo service, as they already pass through Google's or Apple's in Web Push.
+- Without the EAS project linked to the app (`eas init`), the development build has no token and stays without notifications.
+- An agent reply in a direct conversation still does not notify (only mention, request, failure and delivery, as on the web); this is left for later, with its own preference.

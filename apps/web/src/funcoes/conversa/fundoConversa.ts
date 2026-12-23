@@ -1,10 +1,10 @@
 export type Fundo = 'nenhum' | 'pontos' | 'brotos' | 'ceu' | 'cor'
-export const FUNDOS: { id: Fundo; nome: string }[] = [
-  { id: 'nenhum', nome: 'Nenhum' },
-  { id: 'pontos', nome: 'Pontos' },
-  { id: 'brotos', nome: 'Brotos' },
-  { id: 'ceu', nome: 'Céu' },
-  { id: 'cor', nome: 'Cor' },
+export const FUNDOS: { id: Fundo }[] = [
+  { id: 'nenhum' },
+  { id: 'pontos' },
+  { id: 'brotos' },
+  { id: 'ceu' },
+  { id: 'cor' },
 ]
 const VALIDOS = new Set<string>(FUNDOS.map((f) => f.id))
 

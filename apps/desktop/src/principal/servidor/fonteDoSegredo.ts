@@ -1,10 +1,5 @@
 export type FonteDoSegredo =
-  | 'arquivo'
-  | 'migrar'
-  | 'servidor'
-  | 'keychain-ler'
-  | 'keychain-novo'
-  | 'indisponivel'
+  'arquivo' | 'migrar' | 'servidor' | 'keychain-ler' | 'keychain-novo' | 'indisponivel'
 
 export interface EstadoDoSegredo {
   temArquivo: boolean

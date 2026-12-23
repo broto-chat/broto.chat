@@ -7,7 +7,7 @@ import { gestosDoNotch, montaNotchWeb } from './notchWeb'
 
 const raiz = join(import.meta.dir, '..', '..', '..')
 
-test('a pasta do notch leva a página, os tokens e o broto-pet.js, tudo local', () => {
+test('the notch folder carries the page, the tokens and broto-pet.js, all local', () => {
   const pasta = pastaTemporaria('notch-web-')
   try {
     montaNotchWeb(raiz, join(pasta, 'notch-web'))
@@ -24,7 +24,7 @@ test('a pasta do notch leva a página, os tokens e o broto-pet.js, tudo local', 
     ])
       expect(f).toContain(nome)
     expect(existsSync(join(pasta, 'notch-web', 'notch.html'))).toBe(true)
-    // só o mascote desenha: nada de animação ou catálogo próprios
+    // only the mascot draws: no animation or catalog of its own
     expect(f).not.toContain('vivo.js')
     expect(f).not.toContain('reacoes.js')
   } finally {
@@ -32,25 +32,27 @@ test('a pasta do notch leva a página, os tokens e o broto-pet.js, tudo local', 
   }
 })
 
-test('a página do notch não abre rede nem guarda nada, e não põe texto de fora como HTML', () => {
+test('the notch page opens no network, stores nothing, and never puts outside text in as HTML', () => {
   const web = join(raiz, 'apps', 'desktop', 'notch', 'web')
   const html = readFileSync(join(web, 'notch.html'), 'utf8')
   const js = readFileSync(join(web, 'notch.js'), 'utf8')
   const css = readFileSync(join(web, 'notch.css'), 'utf8')
-  // a CSP começa fechada: nada de rede (só arquivo local)
+  // the CSP starts closed: no network (local files only)
   expect(html).toContain("default-src 'none'")
   expect(html).toContain("base-uri 'none'")
   expect(html).toContain("form-action 'none'")
-  // só o braço direito: o pedido da vez, a pergunta respondida aqui, a conversa e o fechar
-  expect(js).toContain('Tudo em dia')
+  // only the right hand: the current request, the question answered here, the chat and closing
+  expect(js).toContain('All caught up.')
+  expect(js).toContain('Tudo em dia.')
   expect(js).toContain("tipo: 'responder'")
   expect(js).toContain("tipo: 'falar'")
   expect(js).toContain("tipo: 'fechar'")
-  // o aviso do cofre fica sempre embaixo do campo, e texto com cara de segredo não sai
+  // the vault notice always sits under the field, and secret-looking text does not go out
+  expect(js).toContain('Secrets belong in the vault.')
   expect(js).toContain('Segredos ficam no cofre.')
   expect(js).toContain('pareceSegredo(t)')
   expect(html).not.toMatch(/connect-src[^"]*https?:/)
-  // o único endereço permitido é o nome do espaço SVG (um identificador, não uma conexão)
+  // the only address allowed is the SVG namespace name (an identifier, not a connection)
   for (const t of [html, js, css])
     expect(t.replaceAll('http://www.w3.org/2000/svg', '')).not.toMatch(/https?:\/\//)
   expect(js).not.toMatch(
@@ -58,14 +60,14 @@ test('a página do notch não abre rede nem guarda nada, e não põe texto de fo
   )
 })
 
-test('o Broto do notch só escolhe olhar e gesto do catálogo do mascote', () => {
+test('the notch Broto only picks looks and gestures from the mascot catalog', () => {
   const js = readFileSync(join(raiz, 'apps', 'desktop', 'notch', 'web', 'notch.js'), 'utf8')
-  // sem animação própria: nada de animate(), transform no Broto ou piscada nossa
+  // no animation of its own: no animate(), no transform on the Broto, no blink of ours
   expect(js).not.toMatch(/\.animate\(|scaleY|PISCA_/)
   for (const g of ['varre-sala', 'bravo']) expect(js).toContain(`'${g}'`)
 })
 
-test('o notch toca os gestos do mapa do app, sem tabela própria', () => {
+test('the notch plays the gestures of the app map, with no table of its own', () => {
   const web = join(raiz, 'apps', 'desktop', 'notch', 'web')
   const js = readFileSync(join(web, 'notch.js'), 'utf8')
   const html = readFileSync(join(web, 'notch.html'), 'utf8')

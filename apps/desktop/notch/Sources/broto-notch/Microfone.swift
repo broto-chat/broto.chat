@@ -1,9 +1,9 @@
-// O microfone deste Mac está em uso, e por quais apps? Ouve a propriedade "rodando em algum lugar"
-// do dispositivo de entrada padrão: qualquer app que grave (Zoom, Meet no navegador, Teams) a liga.
-// No macOS 14 ou mais novo, diz também quais apps estão com a entrada ligada: cada processo vira o
-// .app mais de fora que o contém (o ajudante do Chrome conta como Chrome), e o próprio broto não
-// entra. Enquanto o microfone está ligado, confere a lista a cada 2 s (outro app pode entrar).
-// Não abre o microfone e não pede permissão: só lê. Quem decide se é uma chamada é o app.
+// Is this Mac's microphone in use, and by which apps? Listens to the "running somewhere" property
+// of the default input device: any app that records (Zoom, Meet in the browser, Teams) turns it on.
+// On macOS 14 or newer, it also says which apps have the input on: each process becomes the
+// outermost .app that contains it (Chrome's helper counts as Chrome), and broto itself does not
+// count. While the microphone is on, it rechecks the list every 2 s (another app may join).
+// It does not open the microphone and does not ask for permission: it only reads. Whether it is a call is up to the app.
 
 import AppKit
 import CoreAudio
@@ -34,7 +34,7 @@ final class Microfone {
   }
 
   func comeca() {
-    // trocou o microfone padrão (fone que liga): passa a ouvir o novo
+    // the default microphone changed (headphones plugged in): start listening to the new one
     AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &padrao, fila) { [weak self] _, _ in
       self?.trocaDispositivo()
     }
@@ -63,7 +63,7 @@ final class Microfone {
       dispositivo != kAudioObjectUnknown
       && AudioObjectGetPropertyData(dispositivo, &rodando, 0, nil, &tamanho, &valor) == noErr && valor != 0
     let agora = ligado ? appsNoMicrofone() : []
-    // ligado, confere de novo a cada 2 s; desligado, para de conferir
+    // on, recheck every 2 s; off, stop rechecking
     if ligado && relogio == nil {
       let t = DispatchSource.makeTimerSource(queue: fila)
       t.schedule(deadline: .now() + 2, repeating: 2)
@@ -81,7 +81,7 @@ final class Microfone {
   }
 }
 
-/// Os apps com a entrada de áudio ligada agora, sem o broto; vazio antes do macOS 14.
+/// The apps with audio input on now, without broto; empty before macOS 14.
 func appsNoMicrofone() -> [AppMicrofone] {
   guard #available(macOS 14.0, *) else { return [] }
   var endereco = AudioObjectPropertyAddress(
@@ -112,13 +112,13 @@ func appsNoMicrofone() -> [AppMicrofone] {
   return lista
 }
 
-/// O .app mais de fora que contém o processo: o ajudante do Chrome vira o Chrome.
+/// The outermost .app that contains the process: Chrome's helper becomes Chrome.
 private func appDoProcesso(_ pid: pid_t) -> AppMicrofone? {
   var caminho = [CChar](repeating: 0, count: 4096)
   guard proc_pidpath(pid, &caminho, UInt32(caminho.count)) > 0 else { return nil }
   let partes = String(cString: caminho).split(separator: "/", omittingEmptySubsequences: false)
   guard let i = partes.firstIndex(where: { $0.hasSuffix(".app") }) else {
-    // um serviço do sistema (FaceTime e ligações passam por avconferenced): fica com o nome dele
+    // a system service (FaceTime and calls go through avconferenced): keeps its own name
     let nome = String(partes.last ?? "")
     guard !nome.isEmpty else { return nil }
     return AppMicrofone(id: nome.replacingOccurrences(of: " ", with: "-"), nome: nome)

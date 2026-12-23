@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test'
+import { describe, expect, test } from 'bun:test'
 import { avisoDeVersao, comparaVersoes } from './versoes'
 
 test('compara versões', () => {
@@ -10,20 +10,34 @@ test('compara versões', () => {
 test('app antigo para o servidor avisa', () => {
   const a = avisoDeVersao('0.5.0', { versao: '0.9.0', versaoMinimaApp: '0.8.0' })
   expect(a?.quem).toBe('app')
-  expect(a?.texto).toBe(
-    'Este app (0.5.0) é antigo para este servidor. Atualize para a versão 0.8.0 ou mais nova.',
-  )
+  expect(a?.texto).toBe('This app (0.5.0) is too old for this server. Update to version 0.8.0 or newer.')
 })
 
 test('servidor antigo para o app avisa e diz quem age', () => {
   const a = avisoDeVersao('0.9.0', { versao: '0.3.0' }, '0.5.0')
   expect(a?.quem).toBe('servidor')
   expect(a?.texto).toBe(
-    'O servidor (0.3.0) é antigo para este app. Quem cuida dele precisa atualizar para a versão 0.5.0 ou mais nova.',
+    'The server (0.3.0) is too old for this app. Whoever looks after it needs to update to version 0.5.0 or newer.',
   )
 })
 
 test('servidor antigo sem o campo não quebra nem avisa à toa', () => {
   expect(avisoDeVersao('0.9.0', { versao: '0.3.0' })).toBeNull()
   expect(avisoDeVersao('0.9.0', {})).toBeNull()
+})
+
+describe('comparaSemver e canais', () => {
+  test('pré-lançamento vem antes da estável e beta.2 depois de beta.1', async () => {
+    const { comparaSemver, ehPreLancamento, canalValido } = await import('./versoes')
+    expect(comparaSemver('0.3.0-beta.1', '0.3.0')).toBeLessThan(0)
+    expect(comparaSemver('0.3.0', '0.3.0-beta.9')).toBeGreaterThan(0)
+    expect(comparaSemver('0.3.0-beta.2', '0.3.0-beta.1')).toBeGreaterThan(0)
+    expect(comparaSemver('0.3.0-beta.10', '0.3.0-beta.9')).toBeGreaterThan(0)
+    expect(comparaSemver('v0.3.0-beta.1', '0.2.9')).toBeGreaterThan(0)
+    expect(comparaSemver('0.3.0', 'v0.3.0')).toBe(0)
+    expect(ehPreLancamento('v0.3.0-beta.1')).toBe(true)
+    expect(ehPreLancamento('v0.3.0')).toBe(false)
+    expect(canalValido('beta')).toBe(true)
+    expect(canalValido('nightly')).toBe(false)
+  })
 })

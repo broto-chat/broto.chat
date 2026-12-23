@@ -98,7 +98,7 @@ describe('tarefa que espera alguém não volta sozinha em laço', () => {
     await motor.ocioso()
     expect(db.execucoes(w.id)).toHaveLength(1)
     const fim = db.tarefa(t.id)
-    expect(fim?.estado).toBe('fazendo')
+    expect(fim?.estado).toBe('doing')
     expect(fim?.voltas).toBe(0)
     expect(db.rotinas(w.id).some((r) => r.nome.startsWith('Retorno:'))).toBe(true)
   })
@@ -109,7 +109,7 @@ describe('tarefa que espera alguém não volta sozinha em laço', () => {
     const t = tarefa()
     naTarefa(t.id)
     await motor.ocioso()
-    expect(db.tarefa(t.id)?.estado).toBe('fazendo')
+    expect(db.tarefa(t.id)?.estado).toBe('doing')
     // o retorno marcado pela promessa lembra o número da tarefa
     const retorno = db.rotinas(w.id).find((r) => r.nome.startsWith('Retorno:'))
     expect(retorno?.instrucao).toContain(`tarefa: ${t.numero}`)
@@ -121,7 +121,7 @@ describe('tarefa que espera alguém não volta sozinha em laço', () => {
     const t = tarefa()
     naTarefa(t.id)
     await motor.ocioso()
-    expect(db.tarefa(t.id)?.estado).toBe('revisao')
+    expect(db.tarefa(t.id)?.estado).toBe('review')
   })
 
   test('voltou sozinho e não avançou: para depois de uma volta, sem cair em revisão vazia', async () => {
@@ -133,7 +133,7 @@ describe('tarefa que espera alguém não volta sozinha em laço', () => {
     // a primeira volta é de graça; a segunda sem avanço para o laço (antes eram oito)
     expect(db.execucoes(w.id)).toHaveLength(2)
     const fim = db.tarefa(t.id)
-    expect(fim?.estado).toBe('fazendo')
+    expect(fim?.estado).toBe('doing')
     expect(fim?.comentarios.at(-1)?.texto).toContain('não avancei')
   })
 
@@ -150,7 +150,7 @@ describe('tarefa que espera alguém não volta sozinha em laço', () => {
     naTarefa(t.id)
     await motor.ocioso()
     expect(db.tarefa(t.id)?.plano.every((i) => i.feito)).toBe(true)
-    expect(db.tarefa(t.id)?.estado).toBe('revisao')
+    expect(db.tarefa(t.id)?.estado).toBe('review')
   })
 })
 
@@ -222,8 +222,8 @@ describe('pedido para uma pessoa não expira', () => {
     })
     const cmd = db.criaAprovacao({ ...base, ferramenta: 'rodar_comando', chamadaId: 'c2', titulo: 'cmd' })
     motor.verificaPrazos(Date.now() + 60 * 60_000)
-    expect(db.aprovacao(tela.id)?.estado).toBe('pendente')
-    expect(db.aprovacao(cmd.id)?.estado).toBe('expirada')
+    expect(db.aprovacao(tela.id)?.estado).toBe('pending')
+    expect(db.aprovacao(cmd.id)?.estado).toBe('expired')
   })
 })
 
@@ -252,7 +252,7 @@ describe('pedidos de ok', () => {
   test('título hostil (milhares de espaços ou hífens) não trava o texto nem o nome do arquivo', () => {
     const t0 = performance.now()
     expect(textoDoPedido(1, `a${' \t'.repeat(50_000)}b${' '.repeat(50_000)}.`)).toStartWith(
-      'Preciso do seu ok: a',
+      'I need your OK: a',
     )
     expect(
       caminhoEntregaRecebida({
@@ -265,9 +265,12 @@ describe('pedidos de ok', () => {
   })
 
   test('texto do pedido', () => {
-    expect(textoDoPedido(1, 'Rodar `ls`.')).toBe('Preciso do seu ok: Rodar `ls`.')
-    expect(textoDoPedido(1, '')).toBe('Preciso do seu ok para continuar.')
-    expect(textoDoPedido(3, '')).toBe('Preciso do seu ok em 3 pedidos.')
+    expect(textoDoPedido(1, 'Rodar `ls`.')).toBe('I need your OK: Rodar `ls`.')
+    expect(textoDoPedido(1, '')).toBe('I need your OK to continue.')
+    expect(textoDoPedido(3, '')).toBe('I need your OK on 3 requests.')
+    expect(textoDoPedido(1, 'Rodar `ls`.', 'pt-BR')).toBe('Preciso do seu ok: Rodar `ls`.')
+    expect(textoDoPedido(1, '', 'pt-BR')).toBe('Preciso do seu ok para continuar.')
+    expect(textoDoPedido(3, '', 'pt-BR')).toBe('Preciso do seu ok em 3 pedidos.')
   })
 })
 
@@ -353,7 +356,7 @@ describe('entregas chegam a quem lê a conversa', () => {
     const linha = linhaDeAnexos([
       { tipo: 'entrega', entregaId: 'abcdef123456', titulo: 'Gravação aba 1', formato: 'webm', resumo: '' },
     ])
-    expect(linha).toBe('[Entregas na sua pasta: recebidos/123456-Gravacao-aba-1.webm (Gravação aba 1)]')
+    expect(linha).toBe('[Deliveries in your folder: recebidos/123456-Gravacao-aba-1.webm (Gravação aba 1)]')
   })
 })
 
@@ -366,9 +369,9 @@ describe('o agente sabe o que tem e o que falta', () => {
     )
     await motor.ocioso()
     const sistema = prov.pedidos[0]?.sistema ?? ''
-    expect(sistema).toContain('Você não roda comandos de terminal')
-    expect(sistema).toContain('Ana, em Time › Rui › Acessos')
-    expect(sistema).not.toContain('Seus comandos rodam no servidor')
+    expect(sistema).toContain('You do not run terminal commands')
+    expect(sistema).toContain('Ana, in Team › Rui › Access')
+    expect(sistema).not.toContain('Your commands run on the broto server')
   })
 
   test('com comandos e sem máquina, ouve o que o servidor tem e que pode instalar sem pedir', async () => {
@@ -379,15 +382,15 @@ describe('o agente sabe o que tem e o que falta', () => {
     )
     await motor.ocioso()
     const sistema = prov.pedidos[0]?.sistema ?? ''
-    expect(sistema).toContain('Seus comandos rodam no servidor do broto')
-    expect(sistema).toContain('Instale sem pedir licença')
-    expect(sistema).not.toContain('Você não roda comandos')
-    expect(JSON.stringify(prov.pedidos[0]?.turnos)).toContain('no fuso America/Sao_Paulo')
+    expect(sistema).toContain('Your commands run on the broto server')
+    expect(sistema).toContain('Install it without asking permission')
+    expect(sistema).not.toContain('You do not run terminal commands')
+    expect(JSON.stringify(prov.pedidos[0]?.turnos)).toContain('in the timezone America/Sao_Paulo')
   })
 
   test('o texto do servidor lista o que tem e o que falta', () => {
     const t = oQueOServidorTem((p) => p === 'git' || p === 'bun')
-    expect(t).toMatch(/já tem (git, bun|[\w, ]+)/)
+    expect(t).toMatch(/already has (git, bun|[\w, ]+)/)
   })
 })
 
@@ -436,7 +439,7 @@ describe('resultado de app MCP', () => {
         { type: 'resource_link', uri: 'repo://x/a.md', name: 'a.md' },
       ],
     })
-    expect(t).toContain('[arquivo repo://x/logo.png (image/png), sem texto]')
+    expect(t).toContain('[file repo://x/logo.png (image/png), no text]')
     expect(t).toContain('[link: a.md repo://x/a.md]')
   })
 })
@@ -487,12 +490,12 @@ describe('time criado pela conversa', () => {
       }),
     )
     await motor.ocioso()
-    const [ap] = db.aprovacoes(w.id, 'pendente')
+    const [ap] = db.aprovacoes(w.id, 'pending')
     if (ap) {
-      motor.decide(ap.id, 'aprovada', p.id)
+      motor.decide(ap.id, 'approved', p.id)
       await motor.ocioso()
     }
-    expect(JSON.stringify(prov.pedidos.at(-1)?.turnos)).toContain('Acessos de Rui agora: comandos escrever')
+    expect(JSON.stringify(prov.pedidos.at(-1)?.turnos)).toContain('Access of Rui now: comandos escrever')
     expect(db.agente(agente.id)?.acessos.comandos).toBe('escrever')
   })
 })

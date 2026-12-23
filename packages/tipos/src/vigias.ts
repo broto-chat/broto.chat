@@ -7,10 +7,10 @@ export interface Vigia {
   conversaId: Id | null
   threadId: Id | null
   pessoaId: Id | null
-  tipo: 'processo' | 'gancho' | 'pagina'
+  tipo: 'process' | 'hook' | 'page'
   alvo: Record<string, unknown>
   motivo: string
-  estado: 'ativa' | 'disparou' | 'vencida' | 'cancelada'
+  estado: 'active' | 'fired' | 'expired' | 'canceled'
   proximaEm: number
   expiraEm: number
   criadoEm: number

@@ -1,10 +1,4 @@
 #!/usr/bin/env bun
-/**
- * Smoke test de release: sobe o servidor compilado com dados temporários e confere
- * /api/health (campo publico), /api/mcp/ponte (diferente de 404) e o nome da agente principal.
- * Uso: bun scripts/smoke-release.ts <caminho do binário broto-servidor> [pasta da interface]
- * Nunca dê zip ou binário como bom sem passar por aqui.
- */
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -12,7 +6,7 @@ import { join } from 'node:path'
 const binario = process.argv[2]
 const web = process.argv[3]
 if (!binario) {
-  console.error('uso: bun scripts/smoke-release.ts <binário do servidor> [pasta da interface]')
+  console.error('usage: bun scripts/smoke-release.ts <server binary> [UI folder]')
   process.exit(2)
 }
 
@@ -33,7 +27,7 @@ const proc = Bun.spawn([binario], {
 
 const falhas: string[] = []
 const confere = (ok: boolean, msg: string) => {
-  console.log(`${ok ? 'ok   ' : 'FALHA'} ${msg}`)
+  console.log(`${ok ? 'ok   ' : 'FAIL'} ${msg}`)
   if (!ok) falhas.push(msg)
 }
 
@@ -47,34 +41,34 @@ try {
       await Bun.sleep(500)
     }
   }
-  confere(health !== null, 'servidor subiu e /api/health respondeu 200')
+  confere(health !== null, 'server started and /api/health answered 200')
   if (health) {
-    confere(typeof health.publico === 'string' && health.publico !== '', 'health tem o campo publico')
-    confere(health.app === 'broto.chat', 'health.app é broto.chat')
-    confere(health.versao !== 'dev', `health.versao não é "dev" (${String(health.versao)})`)
+    confere(typeof health.publico === 'string' && health.publico !== '', 'health has the publico field')
+    confere(health.app === 'broto.chat', 'health.app is broto.chat')
+    confere(health.versao !== 'dev', `health.versao is not "dev" (${String(health.versao)})`)
   }
 
-  const ponte = await fetch(`${base}/api/mcp/ponte`, { method: 'POST' })
-  confere(ponte.status !== 404, `/api/mcp/ponte não é 404 (${ponte.status})`)
+  const ponte = await fetch(`${base}/api/mcp/bridge`, { method: 'POST' })
+  confere(ponte.status !== 404, `/api/mcp/bridge is not 404 (${ponte.status})`)
 
-  // o front servido tem que ser o da main: o Broto da interface traz as reações (#416)
-  const MARCAS_FRONT = ['acompanha-digitacao', 'espiadinha', 'le-mensagem']
+  const REACOES_DO_BROTO_DA_MAIN = ['acompanha-digitacao', 'espiadinha', 'le-mensagem']
   const pet = await fetch(`${base}/broto-pet.js`)
   const petTexto = pet.ok ? await pet.text() : ''
-  for (const m of MARCAS_FRONT) confere(petTexto.includes(m), `broto-pet.js servido contém "${m}"`)
+  for (const m of REACOES_DO_BROTO_DA_MAIN)
+    confere(petTexto.includes(m), `served broto-pet.js contains "${m}"`)
 
-  const cad = await fetch(`${base}/api/conta/cadastro`, {
+  const cad = await fetch(`${base}/api/account/signup`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ nome: 'Smoke', email: 'smoke@example.com', senha: 'smoke-12345678' }),
   })
-  confere(cad.status === 201, `cadastro respondeu 201 (${cad.status})`)
+  confere(cad.status === 201, `signup answered 201 (${cad.status})`)
   if (cad.status === 201) {
     const cookie = (cad.headers.get('set-cookie') ?? '').split(';')[0] ?? ''
     const ws = ((await cad.json()) as { workspaces: { id: string }[] }).workspaces[0]?.id
     const w = await fetch(`${base}/api/w/${ws}`, { headers: { cookie } })
     const nome = ((await w.json()) as { agentes: { nome: string }[] }).agentes?.[0]?.nome
-    confere(nome === NOME_ESPERADO, `agente principal se chama ${NOME_ESPERADO} (veio: ${nome})`)
+    confere(nome === NOME_ESPERADO, `main agent is named ${NOME_ESPERADO} (got: ${nome})`)
   }
 } finally {
   proc.kill()
@@ -82,7 +76,7 @@ try {
 }
 
 if (falhas.length) {
-  console.error(`\nsmoke test falhou: ${falhas.length} item(ns)`)
+  console.error(`\nsmoke test failed: ${falhas.length} item(s)`)
   process.exit(1)
 }
 console.log('\nsmoke test ok')

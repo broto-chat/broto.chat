@@ -1,49 +1,49 @@
-# 0068. Anexos nas mensagens: o arquivo vai para a pasta do agente
+# 0068. Attachments in messages: the file goes to the agent's folder
 
-- Status: aceito
-- Data: 2026-12-15
+- Status: accepted
+- Date: 2026-12-15
 
-## Contexto
+## Context
 
-A pessoa não tinha como mandar um arquivo para um agente: um print de erro, uma planilha de
-clientes, um PDF de contrato. Restava colar o conteúdo no texto ou pôr o arquivo na máquina por
-fora.
+The person had no way to send a file to an agent: an error screenshot, a customer spreadsheet, a
+contract PDF. All that was left was pasting the content into the text or putting the file on the
+machine by other means.
 
-## Decisão
+## Decision
 
-1. **O arquivo sobe antes e vai na mensagem pelo id:**
-   - `POST /conversas/:id/anexos` recebe o corpo cru, só `application/octet-stream`. Outro site
-     não manda esse tipo sem pré-voo.
-   - O nome vai em `x-nome`, limpo (sem pasta nem caractere de controle, até 120 caracteres).
-   - Até 10 MB por arquivo, o limite de corpo do servidor.
-   - O arquivo fica em `DATA_DIR/anexos/<workspace>/<id>`, com permissão 600, e a tabela `anexos`
-     guarda nome, tipo, tamanho, quem mandou e em qual conversa.
-   - A mensagem leva até 10 ids. Cada anexo vai numa mensagem só, de quem o mandou e da mesma
-     conversa.
-2. **Mensagem só com anexo vale.** Ela ganha uma parte `anexo` por arquivo.
-3. **Baixar:** `GET /anexos/:id`, só para quem participa da conversa.
-   - PNG, JPEG, WebP e GIF abrem na tela.
-   - O resto vai como `application/octet-stream` com `attachment`, para o navegador nunca
-     interpretar um HTML enviado.
-   - A resposta leva sempre `nosniff` e CSP `sandbox`.
-4. **O agente recebe na pasta dele:**
-   - antes de cada execução, os anexos da conversa (ou da thread) são copiados para
-     `recebidos/<6 do id>-<nome>`;
-   - o pedido e o histórico ganham a linha `[Anexos na sua pasta: …]`, com tipo e tamanho;
-   - ele lê com as ferramentas de arquivo que já tem.
-5. **Imagem, o agente vê:** a nova ferramenta `ver_imagem` (PNG, JPEG, WebP ou GIF, até 5 MB)
-   devolve a imagem no resultado. O resultado de ferramenta passou a levar o tipo da imagem
-   (`imagemTipo`), que antes era sempre PNG, e os provedores usam esse tipo.
-6. **Na tela:**
-   - o + do campo ganha "Anexar arquivos", e colar ou soltar arquivos no campo também anexa;
-   - os arquivos sobem na hora e aparecem acima do campo, com o nome e o tamanho, e dá para
-     tirar cada um antes de enviar;
-   - na mensagem, a imagem aparece e o resto vira um cartão que baixa.
+1. **The file uploads first and goes in the message by id:**
+   - `POST /conversas/:id/anexos` takes the raw body, only `application/octet-stream`. Another site
+     does not send that type without a preflight.
+   - The name goes in `x-nome`, cleaned (no folder or control characters, up to 120 characters).
+   - Up to 10 MB per file, the server's body limit.
+   - The file lives in `DATA_DIR/anexos/<workspace>/<id>`, with permission 600, and the `anexos`
+     table stores name, type, size, who sent it and in which conversation.
+   - A message carries up to 10 ids. Each attachment goes in a single message, from the person who
+     sent it and in the same conversation.
+2. **A message with only an attachment is valid.** It gets one `anexo` part per file.
+3. **Download:** `GET /anexos/:id`, only for those who take part in the conversation.
+   - PNG, JPEG, WebP and GIF open on screen.
+   - The rest goes as `application/octet-stream` with `attachment`, so the browser never
+     interprets an uploaded HTML.
+   - The response always carries `nosniff` and CSP `sandbox`.
+4. **The agent receives it in its folder:**
+   - before each run, the conversation's (or thread's) attachments are copied to
+     `recebidos/<6 of the id>-<name>`;
+   - the request and the history get the line `[Anexos na sua pasta: …]`, with type and size;
+   - it reads them with the file tools it already has.
+5. **Image, the agent sees it:** the new tool `ver_imagem` (PNG, JPEG, WebP or GIF, up to 5 MB)
+   returns the image in the result. The tool result now carries the image type (`imagemTipo`),
+   which used to always be PNG, and the providers use that type.
+6. **On screen:**
+   - the field's + gets "Attach files", and pasting or dropping files in the field also attaches;
+   - files upload right away and appear above the field, with name and size, and each can be
+     removed before sending;
+   - in the message, the image shows and the rest becomes a card that downloads.
 
-## Consequências
+## Consequences
 
-- Anexo que não foi enviado, e anexo de conversa apagada, ficam no disco. A limpeza fica para
-  depois.
-- A cópia na pasta do agente é por agente: num canal, cada agente chamado tem a sua.
-- O provedor local (Ollama) e o Claude Code recebem a linha do anexo, mas não a imagem pelo
-  `ver_imagem`.
+- An attachment that was never sent, and an attachment from a deleted conversation, stay on disk.
+  Cleanup is left for later.
+- The copy in the agent's folder is per agent: in a channel, each called agent has its own.
+- The local provider (Ollama) and Claude Code receive the attachment line, but not the image
+  through `ver_imagem`.

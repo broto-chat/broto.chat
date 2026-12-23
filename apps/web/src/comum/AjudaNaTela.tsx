@@ -4,6 +4,7 @@ import { api, erroDaDecisao } from '../cliente/api'
 import { recarrega, useEstado } from '../cliente/store'
 import { Broto } from '../primitivas/Broto'
 import { Botao } from '../primitivas/base'
+import { useT } from './i18n'
 import { maquinaDoAgente } from './maquinas'
 import { TelaAoVivo } from './TelaAoVivo'
 import { aprovo } from './time'
@@ -11,6 +12,7 @@ import { aprovo } from './time'
 const atualiza = () => recarrega().catch(() => {})
 
 export function FormAjudaTela({ aprovacao }: { aprovacao: Aprovacao }) {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const painel = useEstado((e) => e.painel)
   const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
@@ -29,7 +31,7 @@ export function FormAjudaTela({ aprovacao }: { aprovacao: Aprovacao }) {
     setOcupado(true)
     setErro('')
     try {
-      await api.responde(ws, aprovacao.id, recado.trim() || 'feito', aprovacao.versao)
+      await api.responde(ws, aprovacao.id, recado.trim() || t('common.helpScreen.done'), aprovacao.versao)
       setAberta(false)
     } catch (e) {
       setErro(erroDaDecisao(e, atualiza, (e as Error).message))
@@ -41,7 +43,7 @@ export function FormAjudaTela({ aprovacao }: { aprovacao: Aprovacao }) {
     setOcupado(true)
     setErro('')
     try {
-      await api.decide(ws, aprovacao.id, 'recusada', false, undefined, aprovacao.versao)
+      await api.decide(ws, aprovacao.id, 'declined', false, undefined, aprovacao.versao)
       setAberta(false)
     } catch (e) {
       setErro(erroDaDecisao(e, atualiza, (e as Error).message))
@@ -53,32 +55,36 @@ export function FormAjudaTela({ aprovacao }: { aprovacao: Aprovacao }) {
   return (
     <div className="form-ajuda-tela">
       {detalhe && <p className="discreto ajuda-tela-detalhe">{detalhe}</p>}
-      {!m || m.estado !== 'ligada' ? (
-        <p className="discreto pequeno">A máquina de {agente.nome} está desligada agora.</p>
+      {!m || m.estado !== 'connected' ? (
+        <p className="discreto pequeno">{t('common.helpScreen.off', { name: agente.nome })}</p>
       ) : null}
       <div className="linha">
         <Botao
           pequeno
           tipo="principal"
           icone="computador"
-          disabled={!m || m.estado !== 'ligada' || !podeAssumir || ocupado}
-          title={podeAssumir ? undefined : `Só quem cuida de ${agente.nome} assume a tela`}
+          disabled={!m || m.estado !== 'connected' || !podeAssumir || ocupado}
+          title={podeAssumir ? undefined : t('common.helpScreen.onlyOwner', { name: agente.nome })}
           onClick={() => setAberta(true)}
         >
-          Abrir a tela de {agente.nome}
+          {t('common.helpScreen.open', { name: agente.nome })}
         </Botao>
         <Botao pequeno disabled={ocupado} onClick={pronto}>
-          Já fiz
+          {t('common.helpScreen.did')}
         </Botao>
         <span className="espaco" />
         <Botao pequeno tipo="fantasma" disabled={ocupado} onClick={naoDa}>
-          Não consigo agora
+          {t('common.helpScreen.cantNow')}
         </Botao>
       </div>
       {erro && <p className="erro-texto">{erro}</p>}
       {aberta && m && (
         <div className="fundo-modal">
-          <div className="tela-grande ajuda" role="dialog" aria-label={`Tela de ${agente.nome}`}>
+          <div
+            className="tela-grande ajuda"
+            role="dialog"
+            aria-label={t('common.helpScreen.screenOf', { name: agente.nome })}
+          >
             <div className="linha tela-grande-topo">
               <Broto
                 cor={agente.cor}
@@ -87,25 +93,25 @@ export function FormAjudaTela({ aprovacao }: { aprovacao: Aprovacao }) {
                 expressao={agente.expressao}
                 tamanho={24}
               />
-              <strong>Tela de {agente.nome}</strong>
-              <span className="discreto pequeno">· você está no controle</span>
+              <strong>{t('common.helpScreen.screenOf', { name: agente.nome })}</strong>
+              <span className="discreto pequeno">· {t('common.helpScreen.inControl')}</span>
             </div>
             <p className="ajuda-tela-pedido">{aprovacao.titulo}</p>
-            <TelaAoVivo maquinaId={m.id} agenteId={agente.id} assumir aoCair={(t) => setErro(t)} />
+            <TelaAoVivo maquinaId={m.id} agenteId={agente.id} assumir aoCair={(msg) => setErro(msg)} />
             <div className="linha ajuda-tela-acoes">
               <input
                 className="campo"
-                placeholder={`Recado para ${agente.nome} (opcional)`}
-                aria-label={`Recado para ${agente.nome}`}
+                placeholder={t('common.helpScreen.notePlaceholder', { name: agente.nome })}
+                aria-label={t('common.helpScreen.note', { name: agente.nome })}
                 value={recado}
                 maxLength={500}
                 onChange={(e) => setRecado(e.target.value)}
               />
               <Botao pequeno tipo="principal" icone="desfazer" disabled={ocupado} onClick={pronto}>
-                Pronto, devolver
+                {t('common.helpScreen.handBack')}
               </Botao>
               <Botao pequeno tipo="fantasma" disabled={ocupado} onClick={naoDa}>
-                Não consigo
+                {t('common.helpScreen.cant')}
               </Botao>
             </div>
           </div>

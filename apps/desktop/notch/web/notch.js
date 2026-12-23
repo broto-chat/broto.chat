@@ -1,9 +1,9 @@
-// A página do notch: só o braço direito. Desenha a cena que o ajudante manda e devolve o
-// que a pessoa fez pela ponte do WKWebView. Sem rede, sem armazenamento, sem segredo. Texto de gente
-// entra por textContent, nunca como HTML.
+// The notch page: just the right arm. It draws the scene the helper sends and returns
+// what the person did through the WKWebView bridge. No network, no storage, no secrets. User text
+// goes in through textContent, never as HTML.
 //
-// Os elementos nascem uma vez e só mudam de classe, posição e texto: o campo de texto não perde o
-// foco nem o que foi digitado quando uma cena nova chega.
+// The elements are created once and only change class, position and text: the text field keeps its
+// focus and what was typed when a new scene arrives.
 ;(() => {
   const raiz = document.getElementById('ilha')
   let cena = null
@@ -16,7 +16,7 @@
     if (texto !== undefined) e.textContent = texto
     return e
   }
-  // no Mac, o WKWebView do ajudante; no Windows, a janela do app
+  // on Mac, the helper's WKWebView; on Windows, the app window
   const manda = (msg) => {
     const p = window.webkit?.messageHandlers?.acao
     if (p) p.postMessage(msg)
@@ -31,10 +31,128 @@
       if (e.hasAttribute(k)) e.removeAttribute(k)
     } else if (e.getAttribute(k) !== v) e.setAttribute(k, v)
   }
-  const comArtigo = (nome) => (nome === 'Seiva' ? 'a Seiva' : nome)
 
-  // A mesma regra "parece segredo" do app (packages/tipos, segredo.ts), só para avisar antes de
-  // enviar. Quem decide é o app, que confere de novo.
+  const TEXTOS = {
+    en: {
+      needsYou: 'Needs you',
+      needsYouOne: '1 needs you',
+      needsYouMany: '{n} need you',
+      meeting: 'Meeting',
+      meetings: 'Meetings',
+      close: 'Close',
+      askLabel: 'Ask your right hand something',
+      askPlaceholder: 'Ask {nome} something',
+      send: 'Send to {nome}',
+      secretNo: 'This looks like a password or key and will not be sent.',
+      secretWarn: 'Do not type passwords or keys here. Secrets belong in the vault.',
+      allCaughtUp: 'All caught up.',
+      nothingWaiting: 'Nothing waiting for you. Want to ask {nome} something?',
+      kindApproval: 'asks for approval',
+      kindQuestion: 'question',
+      kindReview: 'asks for review',
+      resultChanged: 'The request changed. Check it again.',
+      resultError: 'Could not do it from here; opening the app.',
+      openApp: 'Open in the app',
+      refuse: 'Refuse',
+      approve: 'Approve',
+      position: '{i} of {n}',
+      hello: 'Hi. This is {nome}. What do you need?',
+      answering: '{nome} is answering',
+      refusedNote: 'That looked like a password or key and was not sent.',
+      sendFailed: 'Could not send from here. ',
+      chatWith: 'Chat with {nome}',
+      openNotch: "Open {nome}'s notch",
+      working: '{n} working',
+      notes: 'notes…',
+      recording: 'Recording',
+      finishing: 'Finishing',
+      writingNotes: 'Writing the notes',
+      callEnded: 'The call seems to be over. I stop recording in 30 s.',
+      noCallSound: 'No call sound: only your voice is captured.',
+      onCalendar: 'On your calendar',
+      callDetected: 'Call detected',
+      micInUse: 'The microphone is in use. Want to transcribe?',
+      recordMeeting: 'Record a meeting',
+      meetingNote: 'Broto listens to you and to the call sound, no bot, and writes the notes at the end.',
+      you: 'You',
+      others: 'Others',
+      keepRecording: 'Keep recording',
+      openNotes: 'Open notes',
+      finish: 'Finish',
+      dontAskFor: "Don't ask for {app}",
+      notNow: 'Not now',
+      justRecord: 'Just record',
+      joinAndRecord: 'Join and record',
+      record: 'Record',
+      recordMeetingButton: 'Record meeting',
+      inviteCalendar: 'On your calendar · hover to record',
+      inviteEnded: 'Is the meeting over? · stopping in 30 s',
+      inviteCall: 'Call detected · record?',
+    },
+    'pt-BR': {
+      needsYou: 'Pede você',
+      needsYouOne: '1 pede você',
+      needsYouMany: '{n} pedem você',
+      meeting: 'Reunião',
+      meetings: 'Reuniões',
+      close: 'Fechar',
+      askLabel: 'Pedir algo para o braço direito',
+      askPlaceholder: 'Pedir algo para {nome}',
+      send: 'Enviar para {nome}',
+      secretNo: 'Isso parece uma senha ou chave e não vai ser enviado.',
+      secretWarn: 'Não digite senhas nem chaves aqui. Segredos ficam no cofre.',
+      allCaughtUp: 'Tudo em dia.',
+      nothingWaiting: 'Nada esperando por você. Quer pedir algo para {nome}?',
+      kindApproval: 'pede aprovação',
+      kindQuestion: 'pergunta',
+      kindReview: 'pede revisão',
+      resultChanged: 'O pedido mudou. Confira de novo.',
+      resultError: 'Não deu daqui; abrindo no app.',
+      openApp: 'Abrir no app',
+      refuse: 'Recusar',
+      approve: 'Aprovar',
+      position: '{i} de {n}',
+      hello: 'Oi. Aqui é {nome}. Do que você precisa?',
+      answering: '{nome} está respondendo',
+      refusedNote: 'Isso parecia uma senha ou chave e não foi enviado.',
+      sendFailed: 'Não deu para enviar daqui. ',
+      chatWith: 'Conversa com {nome}',
+      openNotch: 'Abrir o notch de {nome}',
+      working: '{n} trabalhando',
+      notes: 'notas…',
+      recording: 'Gravando',
+      finishing: 'Terminando',
+      writingNotes: 'Escrevendo as notas',
+      callEnded: 'A chamada parece ter acabado. Paro de gravar em 30 s.',
+      noCallSound: 'Sem o som da chamada: só a sua voz entra.',
+      onCalendar: 'Na sua agenda',
+      callDetected: 'Chamada identificada',
+      micInUse: 'O microfone está em uso. Quer transcrever?',
+      recordMeeting: 'Gravar uma reunião',
+      meetingNote: 'O broto ouve você e o som da chamada, sem robô, e escreve as notas no fim.',
+      you: 'Você',
+      others: 'Outros',
+      keepRecording: 'Continuar gravando',
+      openNotes: 'Abrir notas',
+      finish: 'Terminar',
+      dontAskFor: 'Não perguntar para {app}',
+      notNow: 'Agora não',
+      justRecord: 'Só gravar',
+      joinAndRecord: 'Entrar e gravar',
+      record: 'Gravar',
+      recordMeetingButton: 'Gravar reunião',
+      inviteCalendar: 'Na sua agenda · passe o mouse para gravar',
+      inviteEnded: 'A reunião acabou? · paro em 30 s',
+      inviteCall: 'Chamada identificada · gravar?',
+    },
+  }
+  const lingua = () => (cena?.idioma === 'pt-BR' ? 'pt-BR' : 'en')
+  const tx = (chave, dados) =>
+    TEXTOS[lingua()][chave].replace(/\{(\w+)\}/g, (todo, k) => (k in (dados || {}) ? String(dados[k]) : todo))
+  const comArtigo = (nome) => (lingua() === 'pt-BR' && nome === 'Seiva' ? 'a Seiva' : nome)
+
+  // The same "looks like a secret" rule as the app (packages/tipos, segredo.ts), only to warn before
+  // sending. The app decides, and checks again.
   const SEGREDOS = [
     /\bsk-ant-[A-Za-z0-9_-]{8,}/,
     /\bsk-[A-Za-z0-9_-]{16,}/,
@@ -77,7 +195,7 @@
     return false
   }
 
-  // ---- ícones de traço, desenhados aqui (nada de arquivo de fora) ----
+  // ---- stroke icons, drawn here (no outside files) ----
   const SVG = 'http://www.w3.org/2000/svg'
   function icone(formas, tam = 15, cheio = false) {
     const s = document.createElementNS(SVG, 'svg')
@@ -117,11 +235,11 @@
     return b
   }
 
-  // ---- a ilha: nasce uma vez ----
+  // ---- the island: created once ----
   const recorte = el('div', 'recorte')
   raiz.appendChild(recorte)
 
-  // o braço direito: um ator só, que viaja da orelha do notch para o cartão
+  // the right arm: a single actor, traveling from the notch ear to the card
   const seiva = el('div', 'seiva')
   const brilho = el('div', 'brilho')
   const botaoSeiva = el('button', 'botaoSeiva')
@@ -135,7 +253,7 @@
   const conta = el('span', 'conta')
   recorte.appendChild(conta)
 
-  // gravando uma reunião: o ponto e as barrinhas na orelha esquerda, o tempo na direita
+  // recording a meeting: the dot and little bars on the left ear, the time on the right
   const rec = el('div', 'rec')
   rec.setAttribute('aria-hidden', 'true')
   const recPonto = el('span', 'recPonto')
@@ -152,32 +270,29 @@
   aviso.append(avisoNome, avisoTexto)
   recorte.appendChild(aviso)
 
-  // a faixa do aberto: as duas abas à esquerda do notch, "trabalhando" e fechar à direita
+  // the open strip: the two tabs left of the notch, "working" and close on the right
   const topo = el('div', 'topo')
   const abas = el('div', 'abas')
   const abaPede = el('button', 'aba')
   abaPede.type = 'button'
-  abaPede.setAttribute('aria-label', 'Pede você')
   abaPede.appendChild(icone(CAIXA))
   const abaConversa = el('button', 'aba')
   abaConversa.type = 'button'
   abaConversa.appendChild(icone(BALAO, 15, true))
   const abaReuniao = el('button', 'aba')
   abaReuniao.type = 'button'
-  abaReuniao.setAttribute('aria-label', 'Reunião')
   abaReuniao.appendChild(icone(MIC))
   abas.append(abaPede, abaConversa, abaReuniao)
   const direita = el('div', 'topoDireita')
   const trabalhando = el('span', 'trabalhando')
   const fecha = el('button', 'fecha')
   fecha.type = 'button'
-  fecha.setAttribute('aria-label', 'Fechar')
   fecha.appendChild(icone(SOBE, 14))
   direita.append(trabalhando, fecha)
   topo.append(abas, direita)
   recorte.appendChild(topo)
 
-  // sem notch (Windows), não há faixa em cima: as abas e o fechar ficam embaixo do braço direito
+  // without a notch (Windows), there is no strip on top: the tabs and close sit below the right arm
   const comandos = el('div', 'comandos')
   const abaPede2 = abaPede.cloneNode(true)
   const abaConversa2 = abaConversa.cloneNode(true)
@@ -186,7 +301,7 @@
   comandos.append(abaPede2, abaConversa2, abaReuniao2, fecha2)
   recorte.appendChild(comandos)
 
-  // a aba "pede você": o pedido da vez, a fila de quem pede e o "tudo em dia"
+  // the "pede" tab (asks you): the current request, the queue of who is asking, and the "all caught up" state
   const vistaPede = el('div', 'vista')
   const cartaoPede = el('div', 'cartao')
   const atual = el('div', 'atual')
@@ -201,7 +316,8 @@
   const botoes = el('div', 'botoes')
   atual.append(linhaQuem, titulo, resultado, botoes)
   const vazio = el('div', 'vazio')
-  vazio.append(el('div', 'tudoEmDia', 'Tudo em dia.'))
+  const tudoEmDia = el('div', 'tudoEmDia')
+  vazio.append(tudoEmDia)
   const subVazio = el('div', 'subVazio')
   vazio.appendChild(subVazio)
   cartaoPede.append(atual, vazio)
@@ -209,7 +325,7 @@
   vistaPede.append(cartaoPede, fila)
   recorte.appendChild(vistaPede)
 
-  // a aba da conversa: as falas desta sessão
+  // the conversation tab: this session's lines
   const vistaConversa = el('div', 'vista')
   const cartaoConversa = el('div', 'cartao conversa')
   const falas = el('div', 'falas')
@@ -217,7 +333,7 @@
   vistaConversa.appendChild(cartaoConversa)
   recorte.appendChild(vistaConversa)
 
-  // a aba da reunião: gravando (tempo, som, as últimas falas), o convite para gravar, ou gravar uma nova
+  // the meeting tab: recording (time, sound, the latest lines), the invite to record, or record a new one
   const vistaReuniao = el('div', 'vista')
   const cartaoReuniao = el('div', 'cartao reuniao')
   const reuniaoCorpo = el('div', 'reuniaoCorpo')
@@ -239,9 +355,9 @@
   vistaReuniao.appendChild(cartaoReuniao)
   recorte.appendChild(vistaReuniao)
 
-  // o campo de pedir: um só, embaixo das duas abas, sempre à mão com o notch aberto
+  // the ask field: just one, below the two tabs, always at hand with the notch open
   const campo = el('form', 'campo')
-  const rotuloCampo = el('label', 'soLeitor', 'Pedir algo para o braço direito')
+  const rotuloCampo = el('label', 'soLeitor')
   rotuloCampo.htmlFor = 'pedir'
   const entrada = el('input')
   entrada.id = 'pedir'
@@ -271,7 +387,7 @@
     avisaTexto()
     atualizaCampo()
   })
-  // com texto escrito, o notch não recolhe quando o mouse sai (o texto se perderia); vazio, recolhe
+  // with text typed, the notch does not collapse when the mouse leaves (the text would be lost); empty, it collapses
   let temTexto = false
   function avisaTexto() {
     const tem = entrada.value.trim() !== ''
@@ -284,25 +400,20 @@
     const digitado = entrada.value
     const segredo = pareceSegredo(digitado)
     const ocupado = !!cena?.falando
-    attr(entrada, 'placeholder', `Pedir algo para ${comArtigo(nome)}`)
+    attr(entrada, 'placeholder', tx('askPlaceholder', { nome: comArtigo(nome) }))
     entrada.disabled = ocupado || !cena?.braco
     envia.disabled = ocupado || !digitado.trim() || segredo || !cena?.braco
-    attr(envia, 'aria-label', `Enviar para ${comArtigo(nome)}`)
+    attr(envia, 'aria-label', tx('send', { nome: comArtigo(nome) }))
     campo.classList.toggle('segredo', segredo)
-    texto(
-      nota,
-      segredo
-        ? 'Isso parece uma senha ou chave e não vai ser enviado.'
-        : 'Não digite senhas nem chaves aqui. Segredos ficam no cofre.',
-    )
+    texto(nota, tx(segredo ? 'secretNo' : 'secretWarn'))
   }
 
-  // ---- o pedido da vez ----
+  // ---- the current request ----
   let atualId = null
   let comemorandoAte = 0
-  const ROTULO_TIPO = { aprovacao: 'pede aprovação', pergunta: 'pergunta', abrir: 'pede revisão' }
+  const ROTULO_TIPO = { aprovacao: 'kindApproval', pergunta: 'kindQuestion', abrir: 'kindReview' }
   const SELO = { aprovacao: '!', pergunta: '?', abrir: '✓' }
-  const RESULTADO = { mudou: 'O pedido mudou. Confira de novo.', erro: 'Não deu daqui; abrindo no app.' }
+  const RESULTADO = { mudou: 'resultChanged', erro: 'resultError' }
 
   function pilula(a) {
     const b = el('button', `pilula${a.principal ? ' principal' : ''}`)
@@ -314,17 +425,17 @@
     return b
   }
 
-  // as ações de cada pedido, com as teclas que valem com o painel em foco
+  // the actions of each request, with the keys that work while the panel has focus
   function acoesDe(p) {
     const tipo = p.tipo || 'aprovacao'
     const abre = {
-      rotulo: 'Abrir no app',
+      rotulo: tx('openApp'),
       tecla: '↵',
       principal: true,
       faz: () => manda({ tipo: 'abrir', id: p.id }),
     }
     const recusa = {
-      rotulo: 'Recusar',
+      rotulo: tx('refuse'),
       tecla: 'N',
       faz: () => manda({ tipo: 'recusar', id: p.id }),
       desligado: !p.podeDecidir,
@@ -341,7 +452,7 @@
     return [
       recusa,
       {
-        rotulo: 'Aprovar',
+        rotulo: tx('approve'),
         tecla: 'Y',
         principal: true,
         faz: () => manda({ tipo: 'permitir', id: p.id }),
@@ -364,29 +475,29 @@
     atual.hidden = !p
     cartaoPede.classList.toggle('comFila', lista.length > 0)
     fila.hidden = lista.length === 0
-    texto(
-      subVazio,
-      `Nada esperando por você. Quer pedir algo para ${comArtigo(cena.braco?.nome || 'Seiva')}?`,
-    )
+    texto(tudoEmDia, tx('allCaughtUp'))
+    texto(subVazio, tx('nothingWaiting', { nome: comArtigo(cena.braco?.nome || 'Seiva') }))
     cartaoPede.dataset.tipo = p ? p.tipo || 'aprovacao' : 'vazio'
     if (p) {
       attr(petQuem, 'color', p.cor || 'gris')
       texto(nomeQuem, p.agente)
-      texto(tipoQuem, ROTULO_TIPO[p.tipo || 'aprovacao'])
-      texto(posicao, lista.length > 1 ? `${lista.indexOf(p) + 1} de ${lista.length}` : '')
+      texto(tipoQuem, tx(ROTULO_TIPO[p.tipo || 'aprovacao']))
+      texto(posicao, lista.length > 1 ? tx('position', { i: lista.indexOf(p) + 1, n: lista.length }) : '')
       texto(titulo, p.texto)
       titulo.title = p.texto
-      const r = cena.resultado && cena.resultado.id === p.id ? RESULTADO[cena.resultado.resultado] || '' : ''
+      const chaveResultado =
+        cena.resultado && cena.resultado.id === p.id ? RESULTADO[cena.resultado.resultado] : null
+      const r = chaveResultado ? tx(chaveResultado) : ''
       texto(resultado, r)
       resultado.hidden = !r
-      // os botões só são refeitos quando o pedido ou o que dá para fazer muda
-      const assinatura = JSON.stringify([p.id, p.tipo, p.opcoes, p.podePermitir, p.podeDecidir])
+      // the buttons are only rebuilt when the request or what can be done changes
+      const assinatura = JSON.stringify([p.id, p.tipo, p.opcoes, p.podePermitir, p.podeDecidir, lingua()])
       if (assinatura !== assinaturaPedido) {
         assinaturaPedido = assinatura
         botoes.replaceChildren(...acoesDe(p).map(pilula))
       }
     } else assinaturaPedido = ''
-    // a fila: um Broto pequeno por pedido, na cor de quem pede; o da vez aceso
+    // the queue: a small Broto per request, in the color of who is asking; the current one lit
     const visiveis = lista.slice(0, 7)
     const chaves = visiveis.map((x) => x.id).join('|')
     if (fila.dataset.chaves !== chaves) {
@@ -409,29 +520,28 @@
     for (const b of fila.children) b.classList.toggle('on', b.dataset.id === atualId)
   }
 
-  // ---- a conversa ----
+  // ---- the conversation ----
   function desenhaConversa() {
     const lista = cena.conversa || []
     const nome = cena.braco?.nome || 'Seiva'
-    const chave = JSON.stringify([lista, cena.falando, cena.falha, nome])
+    const chave = JSON.stringify([lista, cena.falando, cena.falha, nome, lingua()])
     if (falas.dataset.chave === chave) return
     falas.dataset.chave = chave
     const linhas = []
     if (!lista.length && !cena.falando)
-      linhas.push(el('div', 'fala dela', `Oi. Aqui é ${comArtigo(nome)}. Do que você precisa?`))
+      linhas.push(el('div', 'fala dela', tx('hello', { nome: comArtigo(nome) })))
     for (const f of lista) linhas.push(el('div', `fala ${f.eu ? 'minha' : 'dela'}`, f.texto))
     if (cena.falando) {
       const d = el('div', 'fala dela pensando')
-      d.setAttribute('aria-label', `${nome} está respondendo`)
+      d.setAttribute('aria-label', tx('answering', { nome }))
       d.append(el('span'), el('span'), el('span'))
       linhas.push(d)
     }
-    if (cena.falha === 'recusada')
-      linhas.push(el('div', 'avisoFala', 'Isso parecia uma senha ou chave e não foi enviado.'))
+    if (cena.falha === 'recusada') linhas.push(el('div', 'avisoFala', tx('refusedNote')))
     if (cena.falha === 'erro') {
       const d = el('div', 'avisoFala')
-      d.append(el('span', '', 'Não deu para enviar daqui. '))
-      const b = el('button', 'link', 'Abrir no app')
+      d.append(el('span', '', tx('sendFailed')))
+      const b = el('button', 'link', tx('openApp'))
       b.type = 'button'
       b.onclick = () => manda({ tipo: 'abrir', id: null })
       d.appendChild(b)
@@ -441,7 +551,7 @@
     falas.scrollTop = falas.scrollHeight
   }
 
-  // ---- movimento: poucos quadros por segundo congelam o Broto num instante que avança ----
+  // ---- motion: a few frames per second freeze the Broto in a moment that advances ----
   let movimentoAntes = ''
   function ritmo(mov) {
     const chave = JSON.stringify(mov)
@@ -467,7 +577,7 @@
     )
   }
 
-  // ---- o olhar segue o mouse (a pessoa pode desligar) ----
+  // ---- the gaze follows the mouse (the person can turn it off) ----
   const ALCANCE_PT = 320
   let mouse = null
   let repouso = false
@@ -490,7 +600,7 @@
     olha()
   })
 
-  // ---- teclado: só chega aqui com o painel em foco ----
+  // ---- keyboard: only arrives here with the panel in focus ----
   document.addEventListener('keydown', (e) => {
     if (cena?.vista !== 'aberto') return
     if (e.key === 'Escape') {
@@ -509,10 +619,9 @@
     }
   })
 
-  // ---- gestos: só do catálogo do mascote; o gesto de cada aviso vem do mapa do app (gestos.js) ----
+  // ---- gestures: only from the mascot catalog; the gesture of each notice comes from the app map (gestos.js) ----
   const GESTO_DO_AVISO = globalThis.BROTO_GESTOS?.aviso || {}
   const GESTO_ESPERA = globalThis.BROTO_GESTOS?.espera
-  // com movimento reduzido só ficam a respiração e a piscada, que o motor faz sozinho
   function gesto(b, nome, deAviso) {
     const nivel = cena?.prefs?.reacoes || 'todas'
     if (!nome || repouso || nivel === 'nenhuma' || (nivel === 'poucas' && !deAviso)) return
@@ -526,18 +635,18 @@
     if (cena.vista === 'aviso' && a && chave !== avisoVisto) gesto(petSeiva, GESTO_DO_AVISO[a.reacao], true)
     avisoVisto = chave
     if (!abriu) return
-    // abriu: sem nada pedindo, ele olha a sala; com pedido, quem pede espera a resposta
+    // opened: with nothing asking, it looks around the room; with a request, whoever asks waits for the answer
     if (!(cena.pedidos || []).length) gesto(petSeiva, 'varre-sala')
     else gesto(petQuem, GESTO_ESPERA, true)
   }
-  // um clique no corpo: piscada dupla; três seguidos: bravo
+  // a click on the body: double blink; three in a row: angry
   let cliques = []
-  // a ilha fechada abre com um clique, sem esperar o mouse parar em cima
+  // the closed island opens with a click, without waiting for the mouse to stop over it
   raiz.addEventListener('click', (e) => {
     if (cena && cena.vista !== 'aberto' && !(e.target instanceof HTMLInputElement))
       manda({ tipo: 'abreNotch' })
   })
-  // botão direito na ilha fechada tira o notch; ele volta em Ajustes › Este computador
+  // right click on the closed island removes the notch; it comes back in Settings › This computer
   raiz.addEventListener('contextmenu', (e) => {
     e.preventDefault()
     if (cena && cena.vista !== 'aberto') manda({ tipo: 'esconder' })
@@ -556,7 +665,7 @@
   for (const b of [abaReuniao, abaReuniao2]) b.onclick = () => manda({ tipo: 'aba', aba: 'reuniao' })
   for (const b of [fecha, fecha2]) b.onclick = () => manda({ tipo: 'fechar' })
 
-  // sem notch, quem diz que o mouse entrou na ilha é a página (no Mac, o ajudante mede sozinho)
+  // without a notch, the page tells that the mouse entered the island (on Mac, the helper measures it itself)
   raiz.addEventListener('mouseenter', () => {
     if (geo?.solta) manda({ tipo: 'mouse', dentro: true })
   })
@@ -564,19 +673,19 @@
     if (geo?.solta) manda({ tipo: 'mouse', dentro: false })
   })
 
-  // ---- a cena ----
+  // ---- the scene ----
   let vistaAntes = null
   let pedidosAntes = new Set()
   let areaAntes = 0
 
-  /** m:ss (ou h:mm:ss) de segundos */
+  /** m:ss (or h:mm:ss) from seconds */
   const tempoDe = (s) => {
     const h = Math.floor(s / 3600)
     const m = Math.floor((s % 3600) / 60)
     const ss = String(s % 60).padStart(2, '0')
     return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`
   }
-  // cada barra tem a sua altura em relação ao volume; a de agora vem do app (0 a 10)
+  // each bar has its height relative to the volume; the current one comes from the app (0 to 10)
   const PESOS = [0.5, 0.8, 1, 0.7, 0.45, 0.9, 0.6, 1, 0.75, 0.5, 0.85, 0.65, 0.95, 0.55]
   function barras(caixa, nivel) {
     const n = Math.max(0, Math.min(10, nivel || 0)) / 10
@@ -585,7 +694,8 @@
       b.style.setProperty('--altura', String(Math.max(0.15, Math.min(1, n * peso * 1.6))))
     })
   }
-  const ESTADO_REUNIAO = { gravando: 'Gravando', terminando: 'Terminando', escrevendo: 'Escrevendo as notas' }
+  const ESTADO_REUNIAO = { gravando: 'recording', terminando: 'finishing', escrevendo: 'writingNotes' }
+  const estadoReuniao = (e) => (ESTADO_REUNIAO[e] ? tx(ESTADO_REUNIAO[e]) : '')
   let assinaturaReuniao = ''
   function desenhaReuniao() {
     const r = cena.reuniao
@@ -597,72 +707,74 @@
     ondas.hidden = !r || r.estado !== 'gravando'
     reuniaoFalas.hidden = !r || !r.falas.length
     if (r) {
-      texto(reuniaoEstado, ESTADO_REUNIAO[r.estado] || '')
+      texto(reuniaoEstado, estadoReuniao(r.estado))
       texto(reuniaoTempo, tempoDe(r.decorrido))
       texto(reuniaoTitulo, r.titulo)
       barras(ondas, r.nivel)
       texto(
         reuniaoNota,
         c?.motivo === 'fim'
-          ? 'A chamada parece ter acabado. Paro de gravar em 30 s.'
+          ? tx('callEnded')
           : r.estado === 'gravando' && !r.chamada
-            ? 'Sem o som da chamada: só a sua voz entra.'
+            ? tx('noCallSound')
             : '',
       )
     } else if (c) {
-      texto(reuniaoEstado, c.motivo === 'agenda' ? 'Na sua agenda' : 'Chamada identificada')
+      texto(reuniaoEstado, tx(c.motivo === 'agenda' ? 'onCalendar' : 'callDetected'))
       texto(reuniaoTempo, '')
       texto(reuniaoTitulo, c.titulo)
-      texto(
-        reuniaoNota,
-        c.detalhe || (c.motivo === 'chamada' ? 'O microfone está em uso. Quer transcrever?' : ''),
-      )
+      texto(reuniaoNota, c.detalhe || (c.motivo === 'chamada' ? tx('micInUse') : ''))
     } else {
-      texto(reuniaoEstado, 'Reuniões')
+      texto(reuniaoEstado, tx('meetings'))
       texto(reuniaoTempo, '')
-      texto(reuniaoTitulo, 'Gravar uma reunião')
-      texto(reuniaoNota, 'O broto ouve você e o som da chamada, sem robô, e escreve as notas no fim.')
+      texto(reuniaoTitulo, tx('recordMeeting'))
+      texto(reuniaoNota, tx('meetingNote'))
     }
     reuniaoNota.hidden = !reuniaoNota.textContent
-    // as falas e os botões só mudam quando o que mostram muda
+    // the lines and buttons only change when what they show changes
     const falasAgora = r ? r.falas.map((f) => `${f.eu ? 1 : 0}${f.texto}`).join('|') : ''
-    const assinatura = `${modo}|${r?.estado || ''}|${c?.id || ''}|${c?.link || ''}|${c?.app || ''}|${falasAgora}`
+    const assinatura = `${lingua()}|${modo}|${r?.estado || ''}|${c?.id || ''}|${c?.link || ''}|${c?.app || ''}|${falasAgora}`
     if (assinatura === assinaturaReuniao) return
     assinaturaReuniao = assinatura
     reuniaoFalas.replaceChildren(
       ...(r?.falas || []).map((f) => {
         const p = el('p', f.eu ? 'eu' : 'outros')
-        p.append(el('span', 'quemFala', f.eu ? 'Você' : 'Outros'), document.createTextNode(f.texto))
+        p.append(el('span', 'quemFala', tx(f.eu ? 'you' : 'others')), document.createTextNode(f.texto))
         return p
       }),
     )
     const acoes = r
       ? [
           ...(c?.motivo === 'fim'
-            ? [{ rotulo: 'Continuar gravando', faz: () => manda({ tipo: 'dispensar', id: c.id }) }]
-            : [{ rotulo: 'Abrir notas', faz: () => manda({ tipo: 'abrirReuniao' }) }]),
+            ? [{ rotulo: tx('keepRecording'), faz: () => manda({ tipo: 'dispensar', id: c.id }) }]
+            : [{ rotulo: tx('openNotes'), faz: () => manda({ tipo: 'abrirReuniao' }) }]),
           ...(r.estado === 'gravando'
-            ? [{ rotulo: 'Terminar', principal: true, faz: () => manda({ tipo: 'terminar' }) }]
+            ? [{ rotulo: tx('finish'), principal: true, faz: () => manda({ tipo: 'terminar' }) }]
             : []),
         ]
       : c
         ? [
             ...(c.app
-              ? [{ rotulo: `Não perguntar para ${c.app}`, faz: () => manda({ tipo: 'ignorar', id: c.id }) }]
+              ? [
+                  {
+                    rotulo: tx('dontAskFor', { app: c.app }),
+                    faz: () => manda({ tipo: 'ignorar', id: c.id }),
+                  },
+                ]
               : []),
-            { rotulo: 'Agora não', faz: () => manda({ tipo: 'dispensar', id: c.id }) },
+            { rotulo: tx('notNow'), faz: () => manda({ tipo: 'dispensar', id: c.id }) },
             ...(c.link
               ? [
-                  { rotulo: 'Só gravar', faz: () => manda({ tipo: 'gravar', id: c.id, entrar: false }) },
+                  { rotulo: tx('justRecord'), faz: () => manda({ tipo: 'gravar', id: c.id, entrar: false }) },
                   {
-                    rotulo: 'Entrar e gravar',
+                    rotulo: tx('joinAndRecord'),
                     principal: true,
                     faz: () => manda({ tipo: 'gravar', id: c.id, entrar: true }),
                   },
                 ]
               : [
                   {
-                    rotulo: 'Gravar',
+                    rotulo: tx('record'),
                     principal: true,
                     faz: () => manda({ tipo: 'gravar', id: c.id, entrar: false }),
                   },
@@ -670,7 +782,7 @@
           ]
         : [
             {
-              rotulo: 'Gravar reunião',
+              rotulo: tx('recordMeetingButton'),
               principal: true,
               faz: () => manda({ tipo: 'gravar', id: null, entrar: false }),
             },
@@ -685,14 +797,14 @@
     const vista = cena.vista
     const aberta = vista === 'aberto'
     const solta = !!geo.solta
-    // flutuando, não há faixa de notch: o conteúdo começa logo no topo da ilha
+    // floating, there is no notch strip: the content starts right at the top of the island
     const faixa = solta ? 6 : geo.ilha ? geo.ilha.h : 32
     const naConversa = cena.aba === 'conversa'
     const naReuniao = cena.aba === 'reuniao'
     const lista = cena.pedidos || []
     const nome = cena.braco?.nome || 'Seiva'
 
-    // comemora quando um pedido decidido daqui sai da lista
+    // celebrates when a request decided from here leaves the list
     const agora = new Set(lista.map((p) => p.id))
     const r = cena.resultado
     if (r?.resultado === 'feita' && pedidosAntes.has(r.id) && !agora.has(r.id))
@@ -700,7 +812,7 @@
     pedidosAntes = agora
     const feliz = Date.now() < comemorandoAte
 
-    // crescer é com mola; encolher, direto e mais rápido
+    // growing uses a spring; shrinking is direct and faster
     const tamanho = area.w * area.h
     const rumo = tamanho >= areaAntes ? 'cresce' : 'encolhe'
     areaAntes = tamanho
@@ -714,7 +826,7 @@
     raiz.style.height = `${area.h}px`
     raiz.style.setProperty('--faixa', `${faixa}px`)
 
-    // o braço direito: na orelha esquerda, abaixo do notch no aviso, no cartão quando abre
+    // the right arm: on the left ear, below the notch in the notice, on the card when open
     let x
     let y
     let lado
@@ -740,40 +852,39 @@
     attr(petSeiva, 'color', cena.braco?.cor || 'ouro')
     attr(petSeiva, 'state', feliz ? 'respondeu' : 'idle')
     attr(petSeiva, 'expression', feliz ? 'heureux' : atento ? 'attentif' : 'neutre')
-    botaoSeiva.setAttribute('aria-label', aberta ? nome : `Abrir o notch de ${nome}`)
+    botaoSeiva.setAttribute('aria-label', aberta ? nome : tx('openNotch', { nome }))
     seiva.dataset.tom = feliz ? 'feliz' : atento ? tipo : 'calmo'
     selo.hidden = !atento || feliz
     texto(selo, p ? SELO[tipo] : '')
     selo.dataset.tipo = tipo
 
-    // recolhido gravando: o ponto e as barrinhas no lugar do braço direito, o tempo no do "pede você"
+    // collapsed recording: the dot and little bars in place of the right arm, the time in the "pede" slot
     rec.hidden = !(vista === 'recolhido' && gravando)
     tempoRec.hidden = rec.hidden
     if (reu) {
       rec.dataset.estado = reu.estado
       barras(recBarras, reu.estado === 'gravando' ? reu.nivel : 0)
-      texto(tempoRec, reu.estado === 'gravando' ? tempoDe(reu.decorrido) : 'notas…')
+      texto(tempoRec, reu.estado === 'gravando' ? tempoDe(reu.decorrido) : tx('notes'))
       tempoRec.setAttribute(
         'aria-label',
-        `${ESTADO_REUNIAO[reu.estado] || ''} ${reu.titulo}, ${tempoDe(reu.decorrido)}`,
+        `${estadoReuniao(reu.estado)} ${reu.titulo}, ${tempoDe(reu.decorrido)}`,
       )
     }
-    // recolhido: o número do "pede você" na orelha direita
+    // collapsed: the "pede" count on the right ear
     conta.hidden = !(vista === 'recolhido' && cena.pedeVoce > 0 && !gravando)
     texto(conta, String(cena.pedeVoce || 0))
-    conta.setAttribute('aria-label', cena.pedeVoce === 1 ? '1 pede você' : `${cena.pedeVoce} pedem você`)
+    conta.setAttribute(
+      'aria-label',
+      cena.pedeVoce === 1 ? tx('needsYouOne') : tx('needsYouMany', { n: cena.pedeVoce }),
+    )
 
-    // aviso: só o braço direito fala, logo abaixo do notch; o convite para gravar fala por ele
+    // notice: only the right arm speaks, just below the notch; the invite to record speaks for it
     const c = cena.convite
     aviso.hidden = !(vista === 'aviso' && (cena.aviso || c))
     if (c) {
       texto(
         avisoNome,
-        c.motivo === 'agenda'
-          ? 'Na sua agenda · passe o mouse para gravar'
-          : c.motivo === 'fim'
-            ? 'A reunião acabou? · paro em 30 s'
-            : 'Chamada identificada · gravar?',
+        tx(c.motivo === 'agenda' ? 'inviteCalendar' : c.motivo === 'fim' ? 'inviteEnded' : 'inviteCall'),
       )
       const t = c.detalhe ? `${c.titulo} · ${c.detalhe}` : c.titulo
       texto(avisoTexto, t)
@@ -786,7 +897,7 @@
       aviso.dataset.reacao = cena.aviso.reacao
     }
 
-    // aberto: abas, "trabalhando" e as duas vistas
+    // open: tabs, "working" and the two views
     for (const b of [abaPede, abaPede2]) b.classList.toggle('on', !naConversa && !naReuniao)
     for (const b of [abaConversa, abaConversa2]) b.classList.toggle('on', naConversa)
     for (const b of [abaReuniao, abaReuniao2]) {
@@ -794,13 +905,18 @@
       b.classList.toggle('aoVivo', gravando)
     }
     abaReuniao.setAttribute('aria-pressed', String(naReuniao))
-    abaConversa2.setAttribute('aria-label', `Conversa com ${comArtigo(nome)}`)
+    for (const b of [abaPede, abaPede2]) b.setAttribute('aria-label', tx('needsYou'))
+    for (const b of [abaReuniao, abaReuniao2]) b.setAttribute('aria-label', tx('meeting'))
+    for (const b of [fecha, fecha2]) b.setAttribute('aria-label', tx('close'))
+    rotuloCampo.textContent = tx('askLabel')
+    document.documentElement.lang = lingua()
+    for (const b of [abaConversa, abaConversa2])
+      b.setAttribute('aria-label', tx('chatWith', { nome: comArtigo(nome) }))
     comandos.inert = !(aberta && solta)
     abaPede.setAttribute('aria-pressed', String(!naConversa && !naReuniao))
     abaConversa.setAttribute('aria-pressed', String(naConversa))
-    abaConversa.setAttribute('aria-label', `Conversa com ${comArtigo(nome)}`)
     const n = cena.braco?.trabalhando || 0
-    texto(trabalhando, n ? `${n} trabalhando` : '')
+    texto(trabalhando, n ? tx('working', { n }) : '')
     vistaPede.classList.toggle('on', aberta && !naConversa && !naReuniao)
     vistaConversa.classList.toggle('on', aberta && naConversa)
     vistaReuniao.classList.toggle('on', aberta && naReuniao)
@@ -813,14 +929,14 @@
     desenhaPedidos()
     desenhaConversa()
     desenhaReuniao()
-    // recolhido: o texto digitado não fica para depois
+    // collapsed: the typed text does not wait for later
     if (vista === 'recolhido' && vistaAntes !== 'recolhido') {
       entrada.value = ''
       temTexto = false
       entrada.blur()
     }
     atualizaCampo()
-    // o elemento pode ter acabado de mudar: o gesto vem no quadro seguinte
+    // the element may have just changed: the gesture comes in the next frame
     const abriu = aberta && vistaAntes !== 'aberto'
     requestAnimationFrame(() => gestosDaCena(abriu))
     vistaAntes = vista
@@ -828,19 +944,19 @@
     olha()
   }
 
-  // o que o ajudante chama
+  // what the helper calls
   window.brotoNotch = {
     aplica(c, g) {
       cena = c
       geo = g
       desenha()
     },
-    // o Swift manda o mouse (pontos do painel, y para baixo) a 30 quadros por segundo no máximo
+    // Swift sends the mouse (panel points, y down) at 30 frames per second at most
     mouse(x, y) {
       mouse = { x, y }
       olha()
     },
-    // tela em repouso ou bloqueada: o Broto para
+    // screen idle or locked: the Broto stops
     repouso(r) {
       repouso = !!r
       if (repouso) for (const b of raiz.querySelectorAll('broto-pet')) b.setAttribute('frozen', '0')
@@ -849,7 +965,7 @@
         ritmo(cena.movimento)
       }
     },
-    // um gesto do catálogo do mascote no braço direito (o app pode pedir)
+    // a mascot catalog gesture on the right arm (the app may request it)
     reage(gesto) {
       if (typeof petSeiva.reage === 'function' && cena?.prefs?.reacoes !== 'nenhuma') petSeiva.reage(gesto)
     },

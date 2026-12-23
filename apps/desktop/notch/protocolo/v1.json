@@ -1,5 +1,5 @@
 {
-  "sobre": "Exemplos da ponte do notch, versão 1. O teste em TypeScript e o teste em Swift leem este arquivo: os dois lados aceitam as válidas e recusam as inválidas com o mesmo motivo. `segredos` é lida pelo teste da regra \"parece segredo\": cada exemplo é montado juntando as partes, para o arquivo não ter nada com cara de chave de verdade.",
+  "sobre": "Examples of the notch bridge, version 1. The TypeScript test and the Swift test read this file: both sides accept the valid ones and refuse the invalid ones with the same reason. `segredos` is read by the test of the \"looks like a secret\" rule: each example is built by joining the parts, so the file holds nothing that looks like a real key.",
   "versao": 1,
   "entrada": {
     "validas": [
@@ -12,15 +12,17 @@
       "{\"v\":1,\"tipo\":\"decisao\",\"id\":\"ok_1\",\"resultado\":\"mudou\"}",
       "{\"v\":1,\"tipo\":\"decisao\",\"id\":\"ok_1\",\"resultado\":\"erro\"}",
       "{\"v\":1,\"tipo\":\"execucoes\",\"lista\":[{\"id\":\"ex_1\",\"agente\":\"Lia\",\"passo\":\"Lendo a planilha\"}]}",
-      "{\"v\":1,\"tipo\":\"reacao\",\"agente\":\"Lia\",\"reacao\":\"entrega\",\"texto\":\"Relatório pronto\"}",
+      "{\"v\":1,\"tipo\":\"reacao\",\"agente\":\"Lia\",\"reacao\":\"entrega\",\"texto\":\"Report ready\"}",
       "{\"v\":1,\"tipo\":\"prefs\",\"olhosSeguem\":true,\"reacoes\":\"poucas\"}",
       "{\"v\":1,\"tipo\":\"prefs\",\"olhosSeguem\":true,\"reacoes\":\"poucas\",\"escala\":1.15}",
+      "{\"v\":1,\"tipo\":\"prefs\",\"olhosSeguem\":true,\"reacoes\":\"todas\",\"idioma\":\"pt-BR\"}",
+      "{\"v\":1,\"tipo\":\"prefs\",\"olhosSeguem\":true,\"reacoes\":\"todas\",\"escala\":1,\"idioma\":\"en\"}",
       "{\"v\":1,\"tipo\":\"encerrar\"}",
       "{\"v\":1,\"tipo\":\"esquecer\"}",
       "{\"tipo\":\"encerrar\",\"v\":1}",
       "{\"v\":1,\"tipo\":\"braco\",\"nome\":\"Seiva\",\"cor\":\"ouro\",\"trabalhando\":12}",
       "{\"v\":1,\"tipo\":\"braco\",\"nome\":\"Seiva\",\"trabalhando\":0}",
-      "{\"v\":1,\"tipo\":\"pedidos\",\"lista\":[{\"id\":\"ms_1\",\"versao\":\"sem-versao\",\"agente\":\"Rafael\",\"texto\":\"Qual modelo de preço para a #422?\",\"risco\":\"baixo\",\"tipo\":\"pergunta\",\"opcoes\":[\"Aprovo como está\",\"Mude os valores\",\"Só lista de espera\"],\"cor\":\"encre\"},{\"id\":\"pr_1\",\"versao\":\"sem-versao\",\"agente\":\"Duda\",\"texto\":\"Telas novas: escopo visível\",\"risco\":\"baixo\",\"tipo\":\"abrir\"},{\"id\":\"ok_3\",\"versao\":\"abc\",\"agente\":\"Lia\",\"texto\":\"git push\",\"risco\":\"medio\",\"tipo\":\"aprovacao\",\"cor\":\"bleu\"}]}",
+      "{\"v\":1,\"tipo\":\"pedidos\",\"lista\":[{\"id\":\"ms_1\",\"versao\":\"sem-versao\",\"agente\":\"Rafael\",\"texto\":\"Which pricing model for #422?\",\"risco\":\"baixo\",\"tipo\":\"pergunta\",\"opcoes\":[\"I approve as is\",\"Change the values\",\"Waitlist only\"],\"cor\":\"encre\"},{\"id\":\"pr_1\",\"versao\":\"sem-versao\",\"agente\":\"Duda\",\"texto\":\"New screens: visible scope\",\"risco\":\"baixo\",\"tipo\":\"abrir\"},{\"id\":\"ok_3\",\"versao\":\"abc\",\"agente\":\"Lia\",\"texto\":\"git push\",\"risco\":\"medio\",\"tipo\":\"aprovacao\",\"cor\":\"bleu\"}]}",
       "{\"v\":1,\"tipo\":\"fala\",\"n\":1,\"estado\":\"enviando\"}",
       "{\"v\":1,\"tipo\":\"fala\",\"n\":1,\"estado\":\"respondeu\",\"texto\":\"Anotado. Passo para quem cuida disso.\"}",
       "{\"v\":1,\"tipo\":\"fala\",\"n\":2,\"estado\":\"recusada\"}",
@@ -28,18 +30,26 @@
       "{\"v\":1,\"tipo\":\"telas\",\"ids\":null}",
       "{\"v\":1,\"tipo\":\"telas\",\"ids\":[1,69733378]}",
       "{\"v\":1,\"tipo\":\"telas\",\"ids\":[]}",
-      "{\"v\":1,\"tipo\":\"reuniao\",\"reuniao\":{\"estado\":\"gravando\",\"titulo\":\"Daily do produto\",\"decorrido\":754,\"nivel\":6,\"chamada\":true,\"falas\":[{\"eu\":false,\"texto\":\"Quinta às dez funciona.\"},{\"eu\":true,\"texto\":\"Fechado, eu escrevo o anúncio.\"}]}}",
-      "{\"v\":1,\"tipo\":\"reuniao\",\"reuniao\":{\"estado\":\"escrevendo\",\"titulo\":\"Daily do produto\",\"decorrido\":1810,\"nivel\":0,\"chamada\":false,\"falas\":[]}}",
+      "{\"v\":1,\"tipo\":\"reuniao\",\"reuniao\":{\"estado\":\"gravando\",\"titulo\":\"Product daily\",\"decorrido\":754,\"nivel\":6,\"chamada\":true,\"falas\":[{\"eu\":false,\"texto\":\"Thursday at ten works.\"},{\"eu\":true,\"texto\":\"Done, I will write the announcement.\"}]}}",
+      "{\"v\":1,\"tipo\":\"reuniao\",\"reuniao\":{\"estado\":\"escrevendo\",\"titulo\":\"Product daily\",\"decorrido\":1810,\"nivel\":0,\"chamada\":false,\"falas\":[]}}",
       "{\"v\":1,\"tipo\":\"reuniao\",\"reuniao\":null}",
-      "{\"v\":1,\"tipo\":\"convite\",\"convite\":{\"id\":\"evt_daily-1\",\"motivo\":\"agenda\",\"titulo\":\"Daily do produto\",\"detalhe\":\"começa às 10:00 · 6 pessoas\",\"link\":true}}",
+      "{\"v\":1,\"tipo\":\"convite\",\"convite\":{\"id\":\"evt_daily-1\",\"motivo\":\"agenda\",\"titulo\":\"Product daily\",\"detalhe\":\"starts at 10:00 · 6 people\",\"link\":true}}",
       "{\"v\":1,\"tipo\":\"convite\",\"convite\":{\"id\":\"chamada-1\",\"motivo\":\"chamada\",\"titulo\":\"Parece uma chamada\",\"link\":false}}",
       "{\"v\":1,\"tipo\":\"convite\",\"convite\":{\"id\":\"chamada-2\",\"motivo\":\"chamada\",\"titulo\":\"Parece uma chamada no Zoom\",\"link\":false,\"app\":\"zoom.us\"}}",
-      "{\"v\":1,\"tipo\":\"convite\",\"convite\":{\"id\":\"fim-1\",\"motivo\":\"fim\",\"titulo\":\"A reunião acabou?\",\"detalhe\":\"paro de gravar em 30 s\",\"link\":false}}",
+      "{\"v\":1,\"tipo\":\"convite\",\"convite\":{\"id\":\"fim-1\",\"motivo\":\"fim\",\"titulo\":\"Is the meeting over?\",\"detalhe\":\"I stop recording in 30 s\",\"link\":false}}",
       "{\"v\":1,\"tipo\":\"convite\",\"convite\":null}"
     ],
     "invalidas": [
       {
         "linha": "{\"v\":1,\"tipo\":\"prefs\",\"olhosSeguem\":true,\"reacoes\":\"todas\",\"escala\":3}",
+        "motivo": "invalida"
+      },
+      {
+        "linha": "{\"v\":1,\"tipo\":\"prefs\",\"olhosSeguem\":true,\"reacoes\":\"todas\",\"idioma\":\"klingon\"}",
+        "motivo": "invalida"
+      },
+      {
+        "linha": "{\"v\":1,\"tipo\":\"prefs\",\"olhosSeguem\":true,\"reacoes\":\"todas\",\"idioma\":null}",
         "motivo": "invalida"
       },
       {
@@ -74,7 +84,7 @@
         "motivo": "invalida"
       },
       {
-        "linha": "não é json",
+        "linha": "not json",
         "motivo": "invalida"
       },
       {
@@ -118,7 +128,7 @@
         "motivo": "invalida"
       },
       {
-        "linha": "{\"v\":1,\"tipo\":\"decisao\",\"id\":\"ok_1\",\"resultado\":\"erro\",\"texto\":\"sessão expirou\"}",
+        "linha": "{\"v\":1,\"tipo\":\"decisao\",\"id\":\"ok_1\",\"resultado\":\"erro\",\"texto\":\"session expired\"}",
         "motivo": "invalida"
       },
       {
@@ -498,8 +508,8 @@
       ["Abcdefgh", "12345678", "+Ijklmnop", "90123456"]
     ],
     "naoParecem": [
-      "Marca a reunião de amanhã às 9h",
-      "Qual a senha do wifi do escritório?",
+      "Schedule tomorrow's meeting at 9am",
+      "What is the office wifi password?",
       "Abre https://exemplo.com/a/b",
       "O pedido 1234 5678 chegou",
       "Revisa o PR da #404 antes do QA",

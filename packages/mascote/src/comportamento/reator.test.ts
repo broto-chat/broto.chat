@@ -56,7 +56,7 @@ function monta(extra = {}) {
 }
 
 describe('reator', () => {
-  test('evento chega em todos os Brotos do agente; so toca só num', () => {
+  test('event reaches every Broto of the agent; so plays on only one', () => {
     const { r, avanca, alvo } = monta()
     const a = alvo()
     const b = alvo()
@@ -69,7 +69,7 @@ describe('reator', () => {
     expect([a.tocou.length, b.tocou.length]).toEqual([1, 2])
   })
 
-  test('prioridade: ocioso e ponteiro não interrompem evento que ainda toca', () => {
+  test('priority: idle and pointer do not interrupt an event that is still playing', () => {
     const { r, avanca, alvo } = monta()
     const a = alvo()
     r.registra('ag', a.a)
@@ -83,7 +83,7 @@ describe('reator', () => {
     expect(a.tocou).toEqual(['comemora', 'varre-sala'])
   })
 
-  test('mesma reação só de 8 em 8 s', () => {
+  test('same reaction only every 8 s', () => {
     const { r, avanca, alvo } = monta()
     const a = alvo()
     r.registra('ag', a.a)
@@ -96,7 +96,7 @@ describe('reator', () => {
     expect(a.tocou.length).toBe(2)
   })
 
-  test('eventos a menos de 1,5 s: a última vence', () => {
+  test('events within 1.5 s: the last one wins', () => {
     const { r, avanca, alvo } = monta()
     const a = alvo()
     r.registra('ag', a.a)
@@ -110,7 +110,7 @@ describe('reator', () => {
     expect(a.tocou).toEqual(['ops', 'olha-baixo'])
   })
 
-  test('reação da pessoa no envio vence os eventos do servidor que chegam logo depois (#554)', () => {
+  test('a person reaction on send beats server events that arrive right after (#554)', () => {
     const { r, avanca, alvo } = monta()
     const a = alvo()
     r.registra('ag', a.a)
@@ -122,12 +122,12 @@ describe('reator', () => {
     expect(a.tocou).toEqual(['timido'])
     avanca(1500)
     expect(a.tocou).toEqual(['timido'])
-    // o elogio toca inteiro (2,6 s) e só então entra o último evento
+    // the praise plays through (2.6 s) and only then does the last event come in
     avanca(600)
     expect(a.tocou).toEqual(['timido', 'confere-lista'])
   })
 
-  test('reação da pessoa não espera a janela de um evento que acabou de tocar', () => {
+  test('a person reaction does not wait for the window of an event that just played', () => {
     const { r, avanca, alvo } = monta()
     const a = alvo()
     r.registra('ag', a.a)
@@ -137,7 +137,7 @@ describe('reator', () => {
     expect(a.tocou).toEqual(['pensa-rapido', 'timido'])
   })
 
-  test('a troca do temperamento vale antes de tocar', () => {
+  test('the temperament swap applies before playing', () => {
     const { r, alvo } = monta()
     const a = alvo('excite')
     r.registra('ag', a.a)
@@ -145,7 +145,7 @@ describe('reator', () => {
     expect(a.tocou).toEqual(['saltita'])
   })
 
-  test('expressão antiga (fora do catálogo) toca direto, sem intervalo', () => {
+  test('old expression (outside the catalog) plays directly, without interval', () => {
     const { r, alvo } = monta()
     const a = alvo()
     r.registra('ag', a.a)
@@ -154,7 +154,7 @@ describe('reator', () => {
     expect(a.tocou).toEqual(['heureux', 'heureux'])
   })
 
-  test('movimento reduzido: nenhum gesto do catálogo, só respiração e piscada do motor', () => {
+  test('reduced motion: no catalog gesture, only the engine breathing and blinking', () => {
     const { r, alvo, avanca } = monta({ movimentoReduzido: () => true })
     const a = alvo()
     r.registra('ag', a.a)
@@ -166,7 +166,7 @@ describe('reator', () => {
     expect(a.tocou).toEqual([])
   })
 
-  test('aba escondida: nenhum gesto, e não guarda para depois', () => {
+  test('hidden tab: no gesture, and nothing is kept for later', () => {
     let visivel = false
     const { r, alvo, avanca } = monta({ abaVisivel: () => visivel })
     const a = alvo()
@@ -177,7 +177,7 @@ describe('reator', () => {
     expect(a.tocou).toEqual([])
   })
 
-  test('ultimoEvento guarda quando o agente reagiu a um evento; sair limpa', () => {
+  test('ultimoEvento keeps when the agent reacted to an event; leaving clears it', () => {
     const { r, alvo } = monta()
     const a = alvo()
     const tira = r.registra('ag', a.a)

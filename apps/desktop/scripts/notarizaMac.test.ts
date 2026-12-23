@@ -7,7 +7,7 @@ import { appsDoMac, resultadoDaNotarizacao } from './notarizaMac'
 const raiz = pastaTemporaria('notariza-mac-')
 afterAll(() => rmSync(raiz, { recursive: true, force: true }))
 
-/** Um build com os apps e zips pedidos, como o empacota.ts deixa. */
+/** A build with the requested apps and zips, as empacota.ts leaves it. */
 function build(apps: string[], zips: string[]) {
   const b = pastaTemporaria('build-')
   for (const arch of apps)
@@ -19,7 +19,7 @@ function build(apps: string[], zips: string[]) {
 
 const ZIPS = ['broto.chat-0.3.0-mac-arm64.zip', 'broto.chat-0.3.0-mac-x64.zip']
 
-test('acha os dois apps de Mac e o zip de cada um, com o nome do empacota.ts', () => {
+test('finds both Mac apps and the zip of each, named as empacota.ts names them', () => {
   const b = build(['x64', 'arm64'], [...ZIPS, 'broto.chat-0.3.0-windows-x64.zip'])
   expect(appsDoMac(b, '0.3.0')).toEqual([
     {
@@ -35,30 +35,30 @@ test('acha os dois apps de Mac e o zip de cada um, com o nome do empacota.ts', (
   ])
 })
 
-test('falha quando o app arm64 sumiu e só o zip ficou (nunca publica sem notarizar)', () => {
+test('fails when the arm64 app is gone and only the zip is left (never publishes without notarizing)', () => {
   expect(() => appsDoMac(build(['x64'], ZIPS), '0.3.0')).toThrow('arm64')
 })
 
-test('falha quando falta o zip de uma arquitetura', () => {
+test('fails when the zip of one architecture is missing', () => {
   expect(() => appsDoMac(build(['arm64', 'x64'], [ZIPS[0] as string]), '0.3.0')).toThrow('x64')
 })
 
-test('falha com um zip de Mac que não é de nenhum app do build', () => {
+test('fails with a Mac zip that belongs to no app in the build', () => {
   const b = build(['arm64', 'x64'], [...ZIPS, 'broto.chat-0.2.9-mac-arm64.zip'])
-  expect(() => appsDoMac(b, '0.3.0')).toThrow('sem app')
+  expect(() => appsDoMac(b, '0.3.0')).toThrow('no app')
 })
 
-test('sem build, falha', () => {
-  expect(() => appsDoMac(join(raiz, 'nada'), '0.3.0')).toThrow('falta')
+test('fails without a build', () => {
+  expect(() => appsDoMac(join(raiz, 'nada'), '0.3.0')).toThrow('missing')
 })
 
-test('lê a resposta do notarytool', () => {
+test('reads the notarytool response', () => {
   expect(resultadoDaNotarizacao('{"id":"abc-1","status":"Accepted","message":"ok"}')).toEqual({
     id: 'abc-1',
     aceito: true,
     status: 'Accepted',
   })
   expect(resultadoDaNotarizacao('{"id":"abc-2","status":"Invalid"}').aceito).toBe(false)
-  expect(resultadoDaNotarizacao('{}')).toEqual({ id: '', aceito: false, status: 'desconhecido' })
+  expect(resultadoDaNotarizacao('{}')).toEqual({ id: '', aceito: false, status: 'unknown' })
   expect(() => resultadoDaNotarizacao('Error: HTTP 401')).toThrow('JSON')
 })

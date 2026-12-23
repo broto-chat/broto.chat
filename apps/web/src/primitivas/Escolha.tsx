@@ -1,3 +1,4 @@
+import { localeDaTela, traduz } from '@broto/tipos'
 import { type KeyboardEvent, type ReactNode, useCallback, useId, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { usePosicaoDoBalao } from '../ganchos/balao'
@@ -224,7 +225,7 @@ export function Escolha<T extends string>({
                   {grupo}
                 </p>
               )}
-              {/* biome-ignore lint/a11y/useFocusableInteractive: o foco fica no botão; a ativa vem por aria-activedescendant */}
+              {/* biome-ignore lint/a11y/useFocusableInteractive: focus stays on the button; the active one comes through aria-activedescendant */}
               <div
                 id={`${id}-${i}`}
                 data-i={i}
@@ -257,7 +258,10 @@ const deIso = (s: string) => {
   const [a, m, d] = s.split('-').map(Number)
   return a && m && d ? new Date(a, m - 1, d) : null
 }
-const SEMANA = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
+const semana = () =>
+  Array.from({ length: 7 }, (_, i) =>
+    new Date(2024, 0, 7 + i).toLocaleDateString(localeDaTela(), { weekday: 'narrow' }),
+  )
 
 export function DataEscolha({
   valor,
@@ -343,7 +347,7 @@ export function DataEscolha({
   }
   const texto = escolhido
     ? escolhido
-        .toLocaleDateString('pt-BR', {
+        .toLocaleDateString(localeDaTela(), {
           day: 'numeric',
           month: 'short',
           ...(escolhido.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}),
@@ -379,29 +383,29 @@ export function DataEscolha({
           <button
             type="button"
             className="botao-icone"
-            aria-label="Mês anterior"
+            aria-label={traduz('ui.calendar.previous')}
             onClick={() => setMes(new Date(mes.getFullYear(), mes.getMonth() - 1, 1))}
           >
             <Icone nome="esquerda" tamanho={15} />
           </button>
           <strong>
             {(() => {
-              const t = mes.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })
-              return t.charAt(0).toUpperCase() + t.slice(1)
+              const titulo = mes.toLocaleDateString(localeDaTela(), { month: 'long', year: 'numeric' })
+              return titulo.charAt(0).toUpperCase() + titulo.slice(1)
             })()}
           </strong>
           <button
             type="button"
             className="botao-icone"
-            aria-label="Próximo mês"
+            aria-label={traduz('ui.calendar.next')}
             onClick={() => setMes(new Date(mes.getFullYear(), mes.getMonth() + 1, 1))}
           >
             <Icone nome="direita" tamanho={15} />
           </button>
         </div>
-        {/* biome-ignore lint/a11y/useSemanticElements: grade de dias com navegação por setas */}
+        {/* biome-ignore lint/a11y/useSemanticElements: day grid with arrow navigation */}
         <div className="calendario-grade" role="grid" onKeyDown={teclas} tabIndex={-1}>
-          {SEMANA.map((s, i) => (
+          {semana().map((s, i) => (
             <span key={`${s}${i}`} className="calendario-semana" aria-hidden="true">
               {s}
             </span>
@@ -416,7 +420,11 @@ export function DataEscolha({
                 data-dia={s}
                 tabIndex={s === foco ? 0 : -1}
                 aria-pressed={s === valor}
-                aria-label={d.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}
+                aria-label={d.toLocaleDateString(localeDaTela(), {
+                  weekday: 'long',
+                  day: 'numeric',
+                  month: 'long',
+                })}
                 className={`calendario-dia ${fora ? 'fora' : ''} ${s === hoje ? 'hoje' : ''} ${s === valor ? 'sel' : ''}`}
                 onClick={() => escolhe(s)}
               >
@@ -427,11 +435,11 @@ export function DataEscolha({
         </div>
         <div className="calendario-rodape">
           <button type="button" className="link-botao pequeno" onClick={() => escolhe(hoje)}>
-            Hoje
+            {traduz('ui.calendar.today')}
           </button>
           {limpar && valor && (
             <button type="button" className="link-botao pequeno" onClick={() => escolhe('')}>
-              Limpar
+              {traduz('ui.calendar.clear')}
             </button>
           )}
         </div>
@@ -536,9 +544,14 @@ export function Numero({
   useQuandoMuda([valor], () => setTexto(String(valor)))
   const poe = (n: number) => muda(Math.max(min, Math.min(max, n)))
   return (
-    // biome-ignore lint/a11y/useSemanticElements: controle composto (− campo +)
+    // biome-ignore lint/a11y/useSemanticElements: composite control (− field +)
     <span className="numero" role="group" aria-label={rotulo}>
-      <button type="button" aria-label="Menos" disabled={valor <= min} onClick={() => poe(valor - passo)}>
+      <button
+        type="button"
+        aria-label={traduz('ui.number.less')}
+        disabled={valor <= min}
+        onClick={() => poe(valor - passo)}
+      >
         <Icone nome="menos" tamanho={14} />
       </button>
       <input
@@ -554,7 +567,12 @@ export function Numero({
           } else if (e.key === 'Enter') poe(Number(texto) || min)
         }}
       />
-      <button type="button" aria-label="Mais" disabled={valor >= max} onClick={() => poe(valor + passo)}>
+      <button
+        type="button"
+        aria-label={traduz('ui.number.more')}
+        disabled={valor >= max}
+        onClick={() => poe(valor + passo)}
+      >
         <Icone nome="mais" tamanho={14} />
       </button>
     </span>

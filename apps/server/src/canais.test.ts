@@ -40,7 +40,7 @@ const pede = async (
 
 describe('canais: arquivar e modo de resposta (#196)', () => {
   test('arquivar bloqueia mensagens e desarquivar volta', async () => {
-    const r = await pede('POST', '/api/conta/cadastro', {
+    const r = await pede('POST', '/api/account/signup', {
       nome: 'Ana',
       email: 'ana@ex.com',
       senha: '12345678',
@@ -49,15 +49,15 @@ describe('canais: arquivar e modo de resposta (#196)', () => {
     const w = await pede('GET', `/api/w/${ws}`)
     const geral = w.dados.conversas.find((c: { nome: string }) => c.nome === 'geral')
     expect(geral.arquivada).toBe(false)
-    const a = await pede('PATCH', `/api/w/${ws}/conversas/${geral.id}`, { arquivada: true })
+    const a = await pede('PATCH', `/api/w/${ws}/conversations/${geral.id}`, { arquivada: true })
     expect(a.status).toBe(200)
     expect(a.dados.arquivada).toBe(true)
-    const m = await pede('POST', `/api/w/${ws}/conversas/${geral.id}/mensagens`, { texto: 'oi' })
+    const m = await pede('POST', `/api/w/${ws}/conversations/${geral.id}/messages`, { texto: 'oi' })
     expect(m.status).toBe(409)
-    await pede('PATCH', `/api/w/${ws}/conversas/${geral.id}`, { arquivada: false })
-    const ok = await pede('POST', `/api/w/${ws}/conversas/${geral.id}/mensagens`, { texto: 'oi' })
+    await pede('PATCH', `/api/w/${ws}/conversations/${geral.id}`, { arquivada: false })
+    const ok = await pede('POST', `/api/w/${ws}/conversations/${geral.id}/messages`, { texto: 'oi' })
     expect(ok.status).toBe(201)
-    const rastro = (await pede('GET', `/api/w/${ws}/auditoria`)).dados
+    const rastro = (await pede('GET', `/api/w/${ws}/audit`)).dados
     const tipos = JSON.stringify(rastro)
     expect(tipos).toContain('conversa.arquivada')
     expect(tipos).toContain('conversa.desarquivada')
@@ -66,9 +66,11 @@ describe('canais: arquivar e modo de resposta (#196)', () => {
   test('direta não arquiva; agente de fora é recusado', async () => {
     const w = await pede('GET', `/api/w/${ws}`)
     const dm = w.dados.conversas.find((c: { tipo: string }) => c.tipo === 'direta')
-    expect((await pede('PATCH', `/api/w/${ws}/conversas/${dm.id}`, { arquivada: true })).status).toBe(400)
+    expect((await pede('PATCH', `/api/w/${ws}/conversations/${dm.id}`, { arquivada: true })).status).toBe(400)
     const geral = w.dados.conversas.find((c: { nome: string }) => c.nome === 'geral')
-    const r = await pede('PATCH', `/api/w/${ws}/conversas/${geral.id}`, { respostas: { 'x-fora': 'sempre' } })
+    const r = await pede('PATCH', `/api/w/${ws}/conversations/${geral.id}`, {
+      respostas: { 'x-fora': 'sempre' },
+    })
     expect(r.status).toBe(400)
   })
 
@@ -77,20 +79,20 @@ describe('canais: arquivar e modo de resposta (#196)', () => {
     const seiva = w.dados.agentes[0]
     const geral = w.dados.conversas.find((c: { nome: string }) => c.nome === 'geral')
     const execucoes = async () =>
-      (await app.motor.ocioso(), await pede('GET', `/api/w/${ws}/execucoes`)).dados.length
+      (await app.motor.ocioso(), await pede('GET', `/api/w/${ws}/runs`)).dados.length
     const antes = await execucoes()
-    await pede('POST', `/api/w/${ws}/conversas/${geral.id}/mensagens`, { texto: 'sem chamar ninguém' })
+    await pede('POST', `/api/w/${ws}/conversations/${geral.id}/messages`, { texto: 'sem chamar ninguém' })
     expect(await execucoes()).toBe(antes)
-    const s = await pede('PATCH', `/api/w/${ws}/conversas/${geral.id}`, {
+    const s = await pede('PATCH', `/api/w/${ws}/conversations/${geral.id}`, {
       respostas: { [seiva.id]: 'sempre' },
     })
     expect(s.dados.respostas[seiva.id]).toBe('sempre')
-    await pede('POST', `/api/w/${ws}/conversas/${geral.id}/mensagens`, { texto: 'agora sem @' })
+    await pede('POST', `/api/w/${ws}/conversations/${geral.id}/messages`, { texto: 'agora sem @' })
     expect(await execucoes()).toBe(antes + 1)
     await app.motor.ocioso()
-    await pede('PATCH', `/api/w/${ws}/conversas/${geral.id}`, { respostas: { [seiva.id]: 'nunca' } })
+    await pede('PATCH', `/api/w/${ws}/conversations/${geral.id}`, { respostas: { [seiva.id]: 'nunca' } })
     const meio = await execucoes()
-    await pede('POST', `/api/w/${ws}/conversas/${geral.id}/mensagens`, { texto: '@Seiva oi' })
+    await pede('POST', `/api/w/${ws}/conversations/${geral.id}/messages`, { texto: '@Seiva oi' })
     expect(await execucoes()).toBe(meio)
   })
 
@@ -119,81 +121,83 @@ describe('canais: arquivar e modo de resposta (#196)', () => {
       responsavelId: null,
     })
     for (const a of [lia, tico]) banco.adicionaParticipante(geral.id, { tipo: 'agente', id: a.id })
-    await pede('PATCH', `/api/w/${ws}/conversas/${geral.id}`, {
+    await pede('PATCH', `/api/w/${ws}/conversations/${geral.id}`, {
       respostas: { [seiva.id]: 'sempre', [lia.id]: 'sempre', [tico.id]: 'sempre' },
     })
     await app.motor.ocioso()
     const quem = async () => {
       await app.motor.ocioso()
-      return (await pede('GET', `/api/w/${ws}/execucoes`)).dados.map((e: { agenteId: string }) => e.agenteId)
+      return (await pede('GET', `/api/w/${ws}/runs`)).dados.map((e: { agenteId: string }) => e.agenteId)
     }
     const antes = (await quem()).length
-    await pede('POST', `/api/w/${ws}/conversas/${geral.id}/mensagens`, { texto: '@Lia pode olhar isso?' })
+    await pede('POST', `/api/w/${ws}/conversations/${geral.id}/messages`, { texto: '@Lia pode olhar isso?' })
     const depois = await quem()
     expect(depois.length).toBe(antes + 1)
     expect(depois).toContain(lia.id)
     // sem chamar ninguém, os três em 'sempre' respondem
-    await pede('POST', `/api/w/${ws}/conversas/${geral.id}/mensagens`, { texto: 'bom dia, time' })
+    await pede('POST', `/api/w/${ws}/conversations/${geral.id}/messages`, { texto: 'bom dia, time' })
     expect((await quem()).length).toBe(antes + 4)
   })
 })
 
 describe('canais: nome repetido (#703)', () => {
   test('recusa com 409 o nome igual, com maiúscula ou com #', async () => {
-    const r = await pede('POST', '/api/conta/cadastro', {
+    const r = await pede('POST', '/api/account/signup', {
       nome: 'Bia',
       email: 'bia-canais@ex.com',
       senha: '12345678',
     })
     const w = r.dados.workspaces[0].id
     for (const nome of ['geral', 'Geral', '#geral', '# GERAL ']) {
-      const x = await pede('POST', `/api/w/${w}/conversas`, { nome })
+      const x = await pede('POST', `/api/w/${w}/conversations`, { nome })
       expect(x.status).toBe(409)
       expect(x.dados.erro).toBe('Já existe um #geral.')
     }
-    const vendas = await pede('POST', `/api/w/${w}/conversas`, { nome: 'Time de Vendas' })
+    const vendas = await pede('POST', `/api/w/${w}/conversations`, { nome: 'Time de Vendas' })
     expect(vendas.status).toBe(201)
     expect(vendas.dados.nome).toBe('time-de-vendas')
-    const deNovo = await pede('POST', `/api/w/${w}/conversas`, { nome: '#time de vendas' })
+    const deNovo = await pede('POST', `/api/w/${w}/conversations`, { nome: '#time de vendas' })
     expect(deNovo.status).toBe(409)
     expect(deNovo.dados.erro).toBe('Já existe um #time-de-vendas.')
-    expect((await pede('POST', `/api/w/${w}/conversas`, { nome: '#' })).status).toBe(400)
+    expect((await pede('POST', `/api/w/${w}/conversations`, { nome: '#' })).status).toBe(400)
   })
 
   test('renomear para o nome de outro canal também é recusado', async () => {
-    const r = await pede('POST', '/api/conta/cadastro', {
+    const r = await pede('POST', '/api/account/signup', {
       nome: 'Caio',
       email: 'caio-canais@ex.com',
       senha: '12345678',
     })
     const w = r.dados.workspaces[0].id
-    const suporte = (await pede('POST', `/api/w/${w}/conversas`, { nome: 'suporte' })).dados
-    const x = await pede('PATCH', `/api/w/${w}/conversas/${suporte.id}`, { nome: 'Geral' })
+    const suporte = (await pede('POST', `/api/w/${w}/conversations`, { nome: 'suporte' })).dados
+    const x = await pede('PATCH', `/api/w/${w}/conversations/${suporte.id}`, { nome: 'Geral' })
     expect(x.status).toBe(409)
-    expect((await pede('PATCH', `/api/w/${w}/conversas/${suporte.id}`, { nome: 'suporte' })).status).toBe(200)
+    expect((await pede('PATCH', `/api/w/${w}/conversations/${suporte.id}`, { nome: 'suporte' })).status).toBe(
+      200,
+    )
   })
 })
 
 describe('canais: quem responde sem @', () => {
   test('pelo nome no começo, na thread do agente e, com um agente só no canal, ele', async () => {
-    const r = await pede('POST', '/api/conta/cadastro', {
+    const r = await pede('POST', '/api/account/signup', {
       nome: 'Rafa',
       email: 'rafa-semarroba@ex.com',
       senha: '12345678',
     })
     const w = r.dados.workspaces[0].id
     const seiva = (await pede('GET', `/api/w/${w}`)).dados.agentes[0]
-    const c = (await pede('POST', `/api/w/${w}/conversas`, { nome: 'tarefas' })).dados
+    const c = (await pede('POST', `/api/w/${w}/conversations`, { nome: 'tarefas' })).dados
     const db = banco
     db.adicionaParticipante(c.id, { tipo: 'agente', id: seiva.id })
     const execucoes = async () => {
       await app.motor.ocioso()
-      return (await pede('GET', `/api/w/${w}/execucoes`)).dados.length
+      return (await pede('GET', `/api/w/${w}/runs`)).dados.length
     }
     const antes = await execucoes()
-    await pede('POST', `/api/w/${w}/conversas/${c.id}/mensagens`, { texto: 'alguém vê isso?' })
+    await pede('POST', `/api/w/${w}/conversations/${c.id}/messages`, { texto: 'alguém vê isso?' })
     expect(await execucoes()).toBe(antes + 1)
-    await pede('POST', `/api/w/${w}/conversas/${c.id}/mensagens`, { texto: `${seiva.nome}, e agora?` })
+    await pede('POST', `/api/w/${w}/conversations/${c.id}/messages`, { texto: `${seiva.nome}, e agora?` })
     expect(await execucoes()).toBe(antes + 2)
     const raiz = db.criaMensagem({
       conversaId: c.id,
@@ -201,7 +205,10 @@ describe('canais: quem responde sem @', () => {
       autorId: seiva.id,
       texto: 'Abri o PR.',
     })
-    await pede('POST', `/api/w/${w}/conversas/${c.id}/mensagens`, { texto: 'ficou bom', threadId: raiz.id })
+    await pede('POST', `/api/w/${w}/conversations/${c.id}/messages`, {
+      texto: 'ficou bom',
+      threadId: raiz.id,
+    })
     expect(await execucoes()).toBe(antes + 3)
   })
 })

@@ -1,9 +1,3 @@
-/**
- * Tokens do broto.chat (system design, seção Cores). Grafite neutro faz quase tudo: a moldura
- * mais escura em volta, o cartão do conteúdo e as bolhas por cima. O azul (acento) é o que você
- * escreve e escolhe; o ouro é do Broto e do que precisa de você. A linha é dos divisores; a
- * linhaCampo é a borda de campo, seleção e caixa de marcar, e passa 3:1 em todos os fundos.
- */
 export const escuro = {
   moldura: '#0e0e0e',
   fundo: '#1a1a1a',
@@ -52,13 +46,8 @@ export const claro = {
   agendado: '#0e7490',
 } as const
 
-/** cor do mascote e do logo, igual nos dois temas */
 export const broto = '#f2c94c'
 
-/**
- * Cor do nome de cada agente na conversa, por cor do Broto. No escuro é a própria cor do Broto;
- * no claro é um tom mais escuro da mesma cor, que passa 4,5:1 em todos os fundos.
- */
 export const coresDeNome = {
   escuro: {
     ouro: '#f2c94c',
@@ -92,7 +81,6 @@ export const coresDeNome = {
   },
 } as const
 
-/** Cor do corpo do Broto: a mesma do broto-chat-mascot (src/motor/cores.ts). Mesmas chaves de `coresDoBroto`. */
 export const corBroto = {
   ouro: '#f2c94c',
   bleu: '#7db9ea',
@@ -109,7 +97,6 @@ export const corBroto = {
   encre: '#3a4a66',
 } as const
 
-/** Cor suave do agente: avatar, cartão, ponto e chip de setor/cargo. Mesmas chaves de `coresDoBroto`. */
 export const corAgente: Readonly<Record<string, string>> = {
   ouro: '#f2c94c',
   orange: '#f0894b',
@@ -126,10 +113,6 @@ export const corAgente: Readonly<Record<string, string>> = {
   encre: '#5a6a88',
 }
 
-/**
- * A ilha do notch (ADR 0039): sempre preta como o hardware, nos dois temas. Só o notch usa estas
- * cores: o cartão de raio 20 e os três tons de texto da spec v5 da #503.
- */
 export const notch = {
   cartao: '#141518',
   texto: '#f5f6f8',
@@ -138,7 +121,6 @@ export const notch = {
   icone: '#5f646d',
 } as const
 
-/** cores do Broto que um agente pode ter: as 13 do mascote, na ordem dele (src/motor/cores.ts) */
 export const coresDoBroto = [
   'ouro',
   'bleu',
@@ -189,10 +171,8 @@ export const curvas = {
 export type Papel = keyof typeof escuro
 export type CorDoBroto = (typeof coresDoBroto)[number]
 
-/** nome da variável CSS de um token: textoSuave → --texto-suave */
 export const variavel = (nome: string) => `--${nome.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`
 
-/** Cores que o time pode dar ao workspace (ADR 0066); a primeira é o azul de sempre. */
 export const coresDoWorkspace = [
   { id: 'azul', nome: 'Azul', hex: '#1f6fe5' },
   { id: 'violeta', nome: 'Violeta', hex: '#7c5cff' },
@@ -216,7 +196,6 @@ const luminancia = (hex: string) => {
   const [r, g, b] = rgb(hex)
   return 0.2126 * canal(r) + 0.7152 * canal(g) + 0.0722 * canal(b)
 }
-/** Contraste WCAG entre duas cores #rrggbb. */
 export function contraste(a: string, b: string) {
   const [x, y] = [luminancia(a), luminancia(b)].sort((p, q) => q - p) as [number, number]
   return (x + 0.05) / (y + 0.05)
@@ -242,11 +221,6 @@ function deHsl(h: number, s: number, l: number): string {
   return `#${[f(0), f(8), f(4)].map((v) => v.toString(16).padStart(2, '0')).join('')}`
 }
 
-/**
- * O acento de um tema a partir da cor do workspace (ADR 0066). Mexe só na luminosidade, o mínimo
- * para passar 4,5:1 no fundo e na superfície do tema e para o texto por cima (branco ou grafite)
- * passar 4,5:1. A cor padrão devolve o acento do tema como está.
- */
 export function acentoDoTema(hex: string | null | undefined, tema: 'claro' | 'escuro') {
   const base = tema === 'claro' ? claro : escuro
   if (!hex || !/^#[0-9a-f]{6}$/i.test(hex) || hex.toLowerCase() === coresDoWorkspace[0].hex)
@@ -254,7 +228,6 @@ export function acentoDoTema(hex: string | null | undefined, tema: 'claro' | 'es
   const [h, s, l0] = paraHsl(hex.toLowerCase())
   const passa = (c: string) => contraste(c, base.fundo) >= 4.5 && contraste(c, base.superficie) >= 4.5
   const sobre = (c: string) => ['#ffffff', '#141414'].find((t) => contraste(c, t) >= 4.5) ?? null
-  // no claro escurece, no escuro clareia, em passos de 1%
   const passo = tema === 'claro' ? -0.01 : 0.01
   let melhor: string | null = null
   for (let l = l0; l >= 0 && l <= 1; l += passo) {
@@ -264,7 +237,6 @@ export function acentoDoTema(hex: string | null | undefined, tema: 'claro' | 'es
       break
     }
   }
-  // cor que não chega lá clareando/escurecendo (rara): tenta o outro sentido
   if (!melhor)
     for (let l = l0; l >= 0 && l <= 1; l -= passo) {
       const c = deHsl(h, s, l)

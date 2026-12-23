@@ -2,7 +2,7 @@ import type { Id } from './id'
 import type { Passo } from './passo'
 import type { Provedor } from './provedores'
 
-export type EstadoExecucao = 'na_fila' | 'rodando' | 'esperando' | 'pronta' | 'falhou' | 'parada'
+export type EstadoExecucao = 'queued' | 'running' | 'waiting' | 'ready' | 'failed' | 'stopped'
 
 export interface Execucao {
   id: Id
@@ -32,9 +32,9 @@ export interface Execucao {
   atualizadoEm: number
 }
 
-export type TipoEvento = 'mensagem' | 'webhook' | 'rotina' | 'tarefa' | 'continuar' | 'refazer'
+export type TipoEvento = 'message' | 'webhook' | 'routine' | 'task' | 'continue' | 'redo'
 
-export type EstadoEventoEntrada = 'pendente' | 'processando' | 'feito' | 'falhou' | 'descartado'
+export type EstadoEventoEntrada = 'pending' | 'processing' | 'done' | 'failed' | 'discarded'
 
 export interface EventoEntrada {
   id: Id
@@ -56,15 +56,9 @@ export interface EventoEntrada {
 }
 
 export type EstadoDelegacao =
-  | 'enviada'
-  | 'trabalhando'
-  | 'precisa_info'
-  | 'concluida'
-  | 'falhou'
-  | 'expirou'
-  | 'cancelada'
+  'sent' | 'working' | 'needs_info' | 'completed' | 'failed' | 'expired' | 'canceled'
 
-export const DELEGACAO_ABERTA: EstadoDelegacao[] = ['enviada', 'trabalhando', 'precisa_info']
+export const DELEGACAO_ABERTA: EstadoDelegacao[] = ['sent', 'working', 'needs_info']
 
 export interface Delegacao {
   id: Id
@@ -106,7 +100,7 @@ export interface Aprovacao {
   liberavel: boolean
   reservada?: boolean
   irreversivel?: boolean
-  estado: 'pendente' | 'aprovada' | 'recusada' | 'expirada'
+  estado: 'pending' | 'approved' | 'declined' | 'expired'
   decididaPor: Id | null
   decididaEm: number | null
   decididaOnde?: LugarDecisao | null
@@ -117,8 +111,8 @@ export interface Aprovacao {
   criadoEm: number
 }
 
-export type LugarDecisao = 'conversa' | 'caixa' | 'celular' | 'notch' | 'telegram'
+export type LugarDecisao = 'conversation' | 'inbox' | 'phone' | 'notch' | 'telegram'
 
-export type MetodoDecisao = 'toque' | 'segurar' | 'segurar_teclado' | 'dois_passos'
+export type MetodoDecisao = 'tap' | 'hold' | 'hold_keyboard' | 'two_step'
 
 export const SEGURAR_MIN_MS = 1000

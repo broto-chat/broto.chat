@@ -1,13 +1,19 @@
 import { expect, test } from 'bun:test'
 import { fraseDoAviso } from './rotinaAviso'
 
-test('repositório privado pede para conectar o GitHub', () => {
+test('private repository asks to connect GitHub', () => {
   expect(fraseDoAviso('repositório privado: conecte o GitHub')).toBe(
-    'Repositório privado: conecte o GitHub para esta rotina rodar.',
+    'Repositório privado: conecte o GitHub for this routine to run.',
   )
 })
 
-test('outros motivos só ganham inicial maiúscula e ponto', () => {
-  expect(fraseDoAviso('o GitHub limitou as leituras agora')).toBe('O GitHub limitou as leituras agora.')
+test('other reasons only get a capital initial and a period', () => {
+  expect(fraseDoAviso('GitHub limited reads right now')).toBe('GitHub limited reads right now.')
   expect(fraseDoAviso('')).toBe('')
+})
+
+test('the English reason also asks to connect GitHub', () => {
+  expect(fraseDoAviso('private repository: connect GitHub')).toBe(
+    'Private repository: connect GitHub for this routine to run.',
+  )
 })

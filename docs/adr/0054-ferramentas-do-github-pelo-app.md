@@ -1,36 +1,36 @@
-# 0054. Ferramentas do GitHub para os agentes pelo app do broto ou por token pessoal
+# 0054. GitHub tools for agents through the broto app or a personal token
 
-- Status: aceito
-- Data: 2026-12-14
-- Relacionados: 0037 (app do GitHub do servidor), 0047 (confiança em ferramentas de apps MCP)
+- Status: accepted
+- Date: 2026-12-14
+- Related: 0037 (the server's GitHub app), 0047 (trust in MCP app tools)
 
-## Contexto
+## Context
 
-O app do GitHub (0037) já era criado por manifest, instalado e emitia token de instalação, mas nada o
-usava: não havia tela nem ferramenta para os agentes. Quem instala o broto num servidor de cliente quer
-duas entradas: um app com acesso só aos repositórios e à organização escolhidos, e, para começar rápido
-(ou sem endereço público), o token pessoal clássico ou fine-grained.
+The GitHub app (0037) was already created by manifest, installed and issued an installation token, but nothing used it:
+there was no screen or tool for the agents. Whoever installs broto on a customer's server wants
+two entry points: an app with access only to the chosen repositories and organization, and, to start quickly
+(or without a public address), the classic or fine-grained personal token.
 
-## Decisão
+## Decision
 
-1. **As ferramentas são as do servidor MCP do GitHub** (`https://api.githubcopilot.com/mcp/`), as mesmas
-   do catálogo. Nada de ferramenta própria para issue, PR ou código.
-2. **Pelo app:** instalado o app, o servidor cria uma conexão `GitHub (app do broto)` com autenticação
-   `github-app`, uma por workspace, liberada para os agentes como qualquer conexão nova (escrita pede ok).
-   O motor pede o token de instalação na hora de abrir o cliente; o token dura cerca de 1 h, é renovado
-   quando faltam 15 min e fica só em memória. Clientes remotos são reabertos a cada 10 min, então nunca
-   seguram token vencido.
-3. **O token do app só vai para o GitHub.** O motor recusa abrir uma conexão `github-app` cujo endereço
-   não seja `https://api.githubcopilot.com`; a rota recusa mudar o endereço ou colar token nela, e só o
-   GitHub do catálogo aceita esse tipo de autenticação, depois de o app estar instalado.
-4. **Por token pessoal:** a conexão do catálogo com token, como antes. A dica explica o fine-grained
-   (repositórios escolhidos; Contents, Issues e Pull requests) e o clássico (`repo`, `read:org`).
-5. **Tela:** Configurações › GitHub cria o app (na conta ou numa organização), instala, testa (lista os
-   repositórios), desconecta e leva ao token pessoal. Só quem é dono do servidor conecta o app. A volta
-   do GitHub cai em `/w/<ws>/ajustes/github`.
+1. **The tools are those of the GitHub MCP server** (`https://api.githubcopilot.com/mcp/`), the same
+   as in the catalog. No custom tool for issue, PR or code.
+2. **Through the app:** once the app is installed, the server creates a `GitHub (app do broto)` connection with
+   `github-app` authentication, one per workspace, released to the agents like any new connection (writing asks for approval).
+   The engine requests the installation token when opening the client; the token lasts about 1 h, is renewed
+   when 15 min remain and is kept only in memory. Remote clients are reopened every 10 min, so they never
+   hold an expired token.
+3. **The app token only goes to GitHub.** The engine refuses to open a `github-app` connection whose address
+   is not `https://api.githubcopilot.com`; the route refuses to change the address or paste a token into it, and only the catalog's
+   GitHub accepts this authentication type, after the app is installed.
+4. **Through a personal token:** the catalog connection with a token, as before. The hint explains the fine-grained one
+   (chosen repositories; Contents, Issues and Pull requests) and the classic one (`repo`, `read:org`).
+5. **Screen:** Settings › GitHub creates the app (on the account or in an organization), installs, tests (lists the
+   repositories), disconnects and leads to the personal token. Only the server owner connects the app. The return
+   from GitHub lands on `/w/<ws>/ajustes/github`.
 
-## Consequências
+## Consequences
 
-- Os agentes agem no GitHub como o app (`broto-xxxx[bot]`), com as permissões da instalação.
-- Desinstalar no GitHub ou desconectar aqui faz a conexão falhar e ficar em erro até o app voltar.
-- O app precisa de `PUBLIC_URL` https público; sem isso, fica o token pessoal.
+- The agents act on GitHub as the app (`broto-xxxx[bot]`), with the installation's permissions.
+- Uninstalling on GitHub or disconnecting here makes the connection fail and stay in error until the app is back.
+- The app needs a public https `PUBLIC_URL`; without it, the personal token remains.

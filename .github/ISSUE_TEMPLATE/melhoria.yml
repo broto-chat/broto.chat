@@ -1,24 +1,24 @@
-name: Melhoria
-description: Ideia para o produto, a experiência ou o desenvolvimento
+name: Improvement
+description: An idea for the product, the experience or development
 labels: [melhoria]
 body:
   - type: textarea
     id: problema
     attributes:
-      label: Qual problema isso resolve
+      label: Which problem this solves
     validations:
       required: true
   - type: textarea
     id: proposta
     attributes:
-      label: Proposta
+      label: Proposal
     validations:
       required: true
   - type: textarea
     id: criterios
     attributes:
-      label: Critérios de aceite
-      description: Como saber que está pronto, um por linha.
+      label: Acceptance criteria
+      description: How to know it is done, one per line.
       placeholder: |
         - [ ] ...
     validations:
@@ -26,4 +26,4 @@ body:
   - type: textarea
     id: alternativas
     attributes:
-      label: Alternativas consideradas
+      label: Alternatives considered

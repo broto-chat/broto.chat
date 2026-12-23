@@ -2,6 +2,7 @@ import type { Agente, Maquina, Workspace } from '@broto/tipos'
 import { useState } from 'react'
 import { quando } from '../primitivas/base'
 import { Icone } from '../primitivas/Icone'
+import { t, useT } from './i18n'
 
 export const maquinaDoAgente = (
   agente: Pick<Agente, 'maquinaId'>,
@@ -16,57 +17,82 @@ export const TIPOS: {
   emBreve?: boolean
 }[] = [
   {
-    tipo: 'servidor',
-    titulo: 'Neste servidor',
-    texto: 'Os agentes trabalham no mesmo computador ou VPS onde o broto.chat roda. Nada para instalar.',
+    tipo: 'server',
+    get titulo() {
+      return t('common.machines.server.title')
+    },
+    get texto() {
+      return t('common.machines.server.text')
+    },
     icone: 'computador',
   },
   {
     tipo: 'docker',
-    titulo: 'Contêiner Docker',
-    texto: 'Uma máquina isolada por contêiner, com tela e navegador. Precisa do Docker neste servidor.',
+    get titulo() {
+      return t('common.machines.docker.title')
+    },
+    get texto() {
+      return t('common.machines.docker.text')
+    },
     icone: 'pilha',
   },
   {
-    tipo: 'conectada',
-    titulo: 'Conectar outra máquina',
-    texto: 'Seu notebook, um servidor da empresa ou uma VPS: rode um comando lá e ela aparece aqui.',
+    tipo: 'connected',
+    get titulo() {
+      return t('common.machines.connected.title')
+    },
+    get texto() {
+      return t('common.machines.connected.text')
+    },
     icone: 'tomada',
   },
   {
-    tipo: 'nuvem',
-    titulo: 'Na nuvem',
-    texto: 'Uma VPS nova na sua conta da DigitalOcean ou da Hetzner, criada e ligada daqui.',
+    tipo: 'cloud',
+    get titulo() {
+      return t('common.machines.cloud.title')
+    },
+    get texto() {
+      return t('common.machines.cloud.text')
+    },
     icone: 'ia',
   },
 ]
 
 export const NOME_TIPO: Record<Maquina['tipo'], string> = {
-  servidor: 'neste servidor',
-  docker: 'contêiner Docker',
-  conectada: 'conectada',
-  nuvem: 'nuvem',
+  get server() {
+    return t('common.machines.kind.server')
+  },
+  get docker() {
+    return t('common.machines.kind.docker')
+  },
+  get connected() {
+    return t('common.machines.kind.connected')
+  },
+  get cloud() {
+    return t('common.machines.kind.cloud')
+  },
 }
 
 export function EstadoMaquina({ m }: { m: Maquina }) {
+  const { t } = useT()
   const papel =
-    m.estado === 'ligada'
+    m.estado === 'connected'
       ? 'pronto'
-      : m.estado === 'erro'
+      : m.estado === 'error'
         ? 'erro'
-        : m.estado === 'nova'
+        : m.estado === 'new'
           ? 'atencao'
           : 'neutro'
   const texto =
-    m.estado === 'ligada'
-      ? 'ligada'
-      : m.estado === 'nova'
-        ? m.tipo === 'nuvem'
-          ? 'criando a VPS (uns minutos)'
-          : 'esperando ligar'
-        : m.estado === 'erro'
-          ? (m.erro ?? 'com erro')
-          : `desligada${m.ultimoSinal ? ` ${quando(m.ultimoSinal)}` : ''}`
+    m.estado === 'connected'
+      ? t('common.machines.on')
+      : m.estado === 'new'
+        ? m.tipo === 'cloud'
+          ? t('common.machines.creating')
+          : t('common.machines.waiting')
+        : m.estado === 'error'
+          ? (m.erro ?? t('common.machines.error'))
+          : `${t('common.machines.off')}${m.ultimoSinal ? ` ${quando(m.ultimoSinal)}` : ''}`
   return (
     <span className={`estado-maquina papel-texto-${papel}`}>
       <span className="ponto-selo" /> {texto}
@@ -75,6 +101,7 @@ export function EstadoMaquina({ m }: { m: Maquina }) {
 }
 
 export function Comando({ comando }: { comando: string }) {
+  const { t } = useT()
   const [copiado, setCopiado] = useState(false)
   return (
     <div className="comando-maquina">
@@ -82,7 +109,7 @@ export function Comando({ comando }: { comando: string }) {
       <button
         type="button"
         className="botao-icone"
-        aria-label="Copiar o comando"
+        aria-label={t('common.machines.copyCommand')}
         onClick={() =>
           navigator.clipboard?.writeText(comando).then(() => {
             setCopiado(true)

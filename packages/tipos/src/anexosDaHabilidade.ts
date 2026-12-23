@@ -54,17 +54,17 @@ export function filtraAnexos(lista: AnexoDaHabilidade[]): {
   for (const a of [...lista].sort((x, y) => x.caminho.localeCompare(y.caminho))) {
     const tamanho = bytes.encode(a.conteudo).length
     const motivo = !anexoAceito(a.caminho)
-      ? 'só arquivos de texto, num caminho dentro da pasta da habilidade'
+      ? 'only text files, on a path inside the skill folder'
       : vistos.has(a.caminho)
-        ? 'repetido'
+        ? 'duplicate'
         : a.conteudo.includes('\u0000')
-          ? 'não é texto'
+          ? 'not text'
           : tamanho > LIMITES_ANEXOS.bytes
-            ? `passa de ${LIMITES_ANEXOS.bytes / 1000} KB`
+            ? `over ${LIMITES_ANEXOS.bytes / 1000} KB`
             : aceitos.length >= LIMITES_ANEXOS.arquivos
-              ? `a habilidade já tem ${LIMITES_ANEXOS.arquivos} arquivos`
+              ? `the skill already has ${LIMITES_ANEXOS.arquivos} files`
               : total + tamanho > LIMITES_ANEXOS.total
-                ? `os arquivos somados passam de ${LIMITES_ANEXOS.total / 1000} KB`
+                ? `the files together are over ${LIMITES_ANEXOS.total / 1000} KB`
                 : ''
     if (motivo) {
       fora.push({ caminho: a.caminho, motivo })

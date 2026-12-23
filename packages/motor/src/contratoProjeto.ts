@@ -1,8 +1,3 @@
-/**
- * O contrato do projeto na pasta do agente: o broto confere regras, catraca e portões do
- * broto.json do repositório e guarda o resultado, para o agente corrigir sozinho antes de abrir
- * PR. A verificação roda com os mesmos comandos do agente, na máquina dele quando tiver.
- */
 import {
   ARQUIVO_CONTRATO,
   achadosDaSaida,
@@ -15,13 +10,18 @@ import {
   comPathDoAmbiente,
   comparaCatraca,
   contaAchados,
+  exemplosObrigatorios,
   falhasDaProva,
   type Mudanca,
+  PRAZO_DOS_EXEMPLOS,
   pathDoAmbiente,
+  type RegraContrato,
   relatorioDasRegras,
   scriptDoAmbiente,
   validaContrato,
 } from '@broto/tipos/contrato'
+import { COMANDO_DAS_EXTENSOES, linguagensDoProjeto, regrasIniciais } from '@broto/tipos/contratoInicial'
+import { leArquivoInteiro } from './leArquivoInteiro'
 import { patchId } from './patchId'
 
 export type Rodar = (
@@ -38,7 +38,6 @@ export interface PortaoRodado {
 export interface Verificacao {
   raiz: string
   sha: string
-  /** dono/repositório do remoto origin, quando é do GitHub */
   repositorio: string | null
   ramo: string
   contrato: ContratoProjeto | null
@@ -54,13 +53,12 @@ export interface Verificacao {
   ambiente?: string[]
 }
 
-/** Tentativas de verificação que falharam no mesmo repositório antes de chamar a pessoa. */
-export const MAX_TENTATIVAS = 3
-const VALIDADE_MS = 6 * 3_600_000
+export const MAX_TENTATIVAS_ANTES_DE_CHAMAR_A_PESSOA = 3
+const VERIFICACAO_VALE_POR_MS = 6 * 3_600_000
 const MARCA = '@@broto-regra '
 const MARCA_DA_PROVA = '@@broto-prova '
 
-function separaPorMarca(saida: string, marca: string): Map<string, string> {
+export function separaPorMarca(saida: string, marca: string): Map<string, string> {
   const partes = new Map<string, string[]>()
   let atual: string | null = null
   for (const linha of saida.split('\n')) {
@@ -72,42 +70,65 @@ function separaPorMarca(saida: string, marca: string): Map<string, string> {
   return new Map([...partes].map(([id, linhas]) => [id, linhas.join('\n')]))
 }
 
-/** dono/repositório de um endereço do GitHub (https ou ssh). */
+export async function regrasQueNascem(
+  rodar: Rodar,
+  raiz: string,
+): Promise<{ regras: RegraContrato[]; semProva: string[] }> {
+  const ext = await rodar(`cd ${aspas(raiz)} && ${COMANDO_DAS_EXTENSOES}`, 60)
+  const candidatas = regrasIniciais(linguagensDoProjeto(ext.saida))
+  if (!candidatas.length) return { regras: [], semProva: [] }
+  const provas = await rodar(
+    candidatas.map((r) => `echo ${aspas(MARCA_DA_PROVA + r.id)}; ${comandoDaProva(r)}`).join('; '),
+    120,
+  )
+  const porProva = separaPorMarca(provas.saida, MARCA_DA_PROVA)
+  const provada = (r: RegraContrato) => !falhasDaProva(r, porProva.get(r.id) ?? '').length
+  return {
+    regras: candidatas.filter(provada),
+    semProva: candidatas.filter((r) => !provada(r)).map((r) => r.id),
+  }
+}
+
+export async function achadosDasRegras(rodar: Rodar, raiz: string, regras: RegraContrato[]) {
+  if (!regras.length) return []
+  const r = await rodar(
+    `cd ${aspas(raiz)} && ${regras.map((x) => `echo ${aspas(MARCA + x.id)}; ${comandoDaRegra(x)} || true`).join('; ')}`,
+    120,
+  )
+  const porRegra = separaPorMarca(r.saida, MARCA)
+  return regras.flatMap((x) => achadosDaSaida(x, porRegra.get(x.id) ?? ''))
+}
+
 export function repositorioDoRemoto(url: string): string | null {
   const m = /github\.com[:/]([^/\s]+)\/([^/\s]+?)(?:\.git)?\/?$/.exec(url.trim())
   return m ? `${m[1]}/${m[2]}`.toLowerCase() : null
 }
 
-/** A pasta do comando: o primeiro `cd x &&` (ou `;`), senão a pasta do agente. */
 export function pastaDoComando(comando: string): string {
   const m = /^\s*cd\s+("[^"]+"|'[^']+'|[^\s&;|]+)\s*(?:&&|;)/.exec(comando)
   if (!m) return '.'
   return (m[1] as string).replace(/^["']|["']$/g, '')
 }
 
-/** Comando que junta um PR pelo gh. */
 export const juntaPeloGh = (comando: string) => /(^|[\s;&|(])gh\s+pr\s+merge\b/.test(comando)
 
-/** Ferramenta de app do GitHub que junta PR. */
 export const juntaPeloApp = (nome: string) => /(^|__|_)merge_pull_request$/.test(nome)
 
-/** Comando que abre, deixa pronto ou junta um PR pelo gh. */
 export const abrePrPeloGh = (comando: string) => /(^|[\s;&|(])gh\s+pr\s+(create|ready|merge)\b/.test(comando)
 
-/** Ferramenta de app do GitHub que abre ou junta PR. */
 export const abrePrPeloApp = (nome: string) => /(^|__|_)(create_pull_request|merge_pull_request)$/.test(nome)
 
-/** Confere o contrato do repositório em `pasta`. Sem broto.json, devolve contrato nulo e ok. */
 export async function verificaProjeto(
   rodar: Rodar,
   pasta: string,
   comPortoes: boolean,
+  agora = Date.now(),
 ): Promise<Verificacao> {
   const cd = `cd ${aspas(pasta)} && `
   const git = await rodar(
     `${cd}git rev-parse --show-toplevel && git rev-parse HEAD && git rev-parse --abbrev-ref HEAD && (git remote get-url origin 2>/dev/null || echo)`,
   )
-  if (git.codigo !== 0) throw new Error(`${pasta} não é um repositório git`)
+  if (git.codigo !== 0) throw new Error(`${pasta} is not a git repository`)
   const [raiz = '', sha = '', ramo = '', remoto = ''] = git.saida.split('\n').map((l) => l.trim())
   const repositorio = repositorioDoRemoto(remoto)
   const diff = repositorio
@@ -133,26 +154,19 @@ export async function verificaProjeto(
     ok: true,
   }
   const naRaiz = `cd ${aspas(raiz)} && `
-  const lido = await rodar(`${naRaiz}cat ${ARQUIVO_CONTRATO} 2>/dev/null`)
+  const lido = await leArquivoInteiro(rodar, naRaiz, ARQUIVO_CONTRATO)
   if (lido.codigo !== 0 || !lido.saida.trim()) return base
   let bruto: unknown
   try {
     bruto = JSON.parse(lido.saida)
   } catch {
-    return { ...base, errosDoContrato: ['broto.json não é JSON válido'], ok: false }
+    return { ...base, errosDoContrato: ['broto.json is not valid JSON'], ok: false }
   }
-  const v = validaContrato(bruto)
+  const v = validaContrato(bruto, { exigeExemplos: exemplosObrigatorios(agora) })
   if (!v.ok) return { ...base, errosDoContrato: v.erros, ok: false }
   const contrato = v.contrato
 
-  const regras = contrato.regras.length
-    ? await rodar(
-        `${naRaiz}${contrato.regras.map((r) => `echo ${aspas(MARCA + r.id)}; ${comandoDaRegra(r)} || true`).join('; ')}`,
-        120,
-      )
-    : { codigo: 0, saida: '', estouro: null }
-  const porRegra = separaPorMarca(regras.saida, MARCA)
-  const achados = contrato.regras.flatMap((r) => achadosDaSaida(r, porRegra.get(r.id) ?? ''))
+  const achados = await achadosDasRegras(rodar, raiz, contrato.regras)
   const comExemplos = contrato.regras.filter((r) => r.exemplos)
   const provas = comExemplos.length
     ? await rodar(
@@ -162,7 +176,7 @@ export async function verificaProjeto(
     : { saida: '' }
   const porProva = separaPorMarca(provas.saida, MARCA_DA_PROVA)
   const falhasDosExemplos = comExemplos.flatMap((r) => falhasDaProva(r, porProva.get(r.id) ?? ''))
-  const lidaCatraca = await rodar(`${naRaiz}cat ${aspas(contrato.catraca ?? CATRACA_PADRAO)} 2>/dev/null`)
+  const lidaCatraca = await leArquivoInteiro(rodar, naRaiz, aspas(contrato.catraca ?? CATRACA_PADRAO))
   let guardada: Catraca = {}
   try {
     if (lidaCatraca.codigo === 0 && lidaCatraca.saida.trim())
@@ -210,44 +224,43 @@ export async function verificaProjeto(
 }
 
 const textoDoAmbiente = (path: string[]) =>
-  `Este projeto pede o ambiente do broto.json, que o broto preparou. Nos seus comandos aqui, comece por: ${comPathDoAmbiente('', path).replace(/ && $/, '')}`
+  `This project asks for the broto.json environment, which broto prepared. In your commands here, start with: ${comPathDoAmbiente('', path).replace(/ && $/, '')}`
 
 const semExemplosTexto = (ids: string[]) =>
-  `Regra(s) sem exemplos: ${ids.join(', ')}. Acrescente a cada uma "exemplos" com "casa" (o que ela pega) e "naoCasa" (o que ela deixa passar): é como a regra prova que funciona.`
+  `Rule(s) without examples: ${ids.join(', ')}. Add to each one "exemplos" with "casa" (what it catches) and "naoCasa" (what it lets through): that is how the rule proves it works. Until ${PRAZO_DOS_EXEMPLOS.split('-').reverse().join('/')} it is a warning; after that, a rule without examples makes the contract fail.`
 
-/** Texto para o agente: o que passou, o que falhou e o que fazer. */
 export function textoDaVerificacao(v: Verificacao, tentativa: number): string {
   if (v.errosDoContrato.length)
-    return `O broto.json de ${v.raiz} está inválido:\n${v.errosDoContrato.map((e) => `- ${e}`).join('\n')}\nCorrija o contrato antes de seguir.`
+    return `The broto.json of ${v.raiz} is invalid:\n${v.errosDoContrato.map((e) => `- ${e}`).join('\n')}\nFix the contract before going on.`
   if (!v.contrato)
-    return `${v.raiz} não tem broto.json: não há portões para conferir. Rode os testes do projeto antes de abrir o PR.`
+    return `${v.raiz} has no broto.json: there are no gates to check. Run the project tests before opening the PR.`
   const partes: string[] = []
   if (v.ok) {
     partes.push(
-      `Contrato em dia em ${v.raiz} (${v.ramo}, ${v.sha.slice(0, 7)}): ${v.contrato.regras.length} regras` +
-        (v.portoes.length
-          ? ` e ${v.portoes.length} portões passaram.`
-          : '. Os portões não rodaram desta vez.'),
+      `Contract up to date in ${v.raiz} (${v.ramo}, ${v.sha.slice(0, 7)}): ${v.contrato.regras.length} rules` +
+        (v.portoes.length ? ` and ${v.portoes.length} gates passed.` : '. The gates did not run this time.'),
     )
     if (v.semExemplos.length) partes.push(semExemplosTexto(v.semExemplos))
     if (v.ambiente?.length) partes.push(textoDoAmbiente(v.ambiente))
     if (v.melhorou.length)
       partes.push(
-        `Você limpou casos antigos em ${v.melhorou.length} arquivo(s): desça a catraca no mesmo PR (bun run verificar --descer, ou atualize ${v.contrato.catraca ?? CATRACA_PADRAO}).`,
+        `You cleaned old cases in ${v.melhorou.length} file(s): lower the ratchet in the same PR (bun run verificar --descer, or update ${v.contrato.catraca ?? CATRACA_PADRAO}).`,
       )
     return partes.join('\n')
   }
-  partes.push(`O contrato de ${v.raiz} não passou (tentativa ${tentativa} de ${MAX_TENTATIVAS}).`)
-  if (v.relatorioRegras) partes.push(`\nRegras quebradas:\n${v.relatorioRegras}`)
+  partes.push(
+    `The contract of ${v.raiz} did not pass (attempt ${tentativa} of ${MAX_TENTATIVAS_ANTES_DE_CHAMAR_A_PESSOA}).`,
+  )
+  if (v.relatorioRegras) partes.push(`\nBroken rules:\n${v.relatorioRegras}`)
   if (v.falhasDosExemplos.length)
     partes.push(
-      `\nRegras que não provam o que dizem (acerte o padrão ou os exemplos no broto.json):\n${v.falhasDosExemplos.map((f) => `- ${f}`).join('\n')}`,
+      `\nRules that do not prove what they say (fix the pattern or the examples in broto.json):\n${v.falhasDosExemplos.map((f) => `- ${f}`).join('\n')}`,
     )
-  for (const p of v.portoes.filter((x) => !x.ok)) partes.push(`\nPortão ${p.nome} falhou:\n${p.saida}`)
+  for (const p of v.portoes.filter((x) => !x.ok)) partes.push(`\nGate ${p.nome} failed:\n${p.saida}`)
   partes.push(
-    tentativa >= MAX_TENTATIVAS
-      ? '\nJá foram as tentativas deste trabalho. Pare aqui: conte à pessoa o que falha, o que você tentou e pergunte como seguir. Não contorne a regra nem desligue o portão.'
-      : '\nCorrija a causa (não desligue a checagem nem contorne a regra) e rode verificar_projeto de novo antes de abrir o PR.',
+    tentativa >= MAX_TENTATIVAS_ANTES_DE_CHAMAR_A_PESSOA
+      ? '\nThe attempts for this job are used up. Stop here: tell the person what fails, what you tried and ask how to proceed. Do not work around the rule or turn off the gate.'
+      : '\nFix the cause (do not turn off the check or work around the rule) and run verificar_projeto again before opening the PR.',
   )
   return partes.join('\n')
 }
@@ -259,31 +272,12 @@ interface Registro {
   raiz: string
 }
 
-export interface Veredito {
-  repositorio: string
-  numero: number
-  patchId: string
-  sha: string
-  verificadorId: string
-  verificador: string
-  aprovado: boolean
-  motivo: string
-  em: number
-}
-
-export type ConsultaVeredito =
-  | { ok: true; veredito: Veredito }
-  | { ok: false; falta: 'nenhum' | 'autor' | 'reprovado'; veredito?: Veredito }
-
-/** O que cada agente já verificou: por commit e por repositório e ramo, nesta vida do servidor. */
 export class RegistroVerificacoes {
   private readonly porCommit = new Map<string, Registro>()
   private readonly porRamo = new Map<string, Registro>()
   private readonly porPatch = new Map<string, Registro>()
   private readonly falhas = new Map<string, number>()
   private readonly comContrato = new Set<string>()
-  private readonly autores = new Map<string, Set<string>>()
-  private readonly vereditos = new Map<string, Veredito[]>()
 
   constructor(private readonly agora: () => number = Date.now) {}
 
@@ -293,11 +287,7 @@ export class RegistroVerificacoes {
     if (v.repositorio) {
       this.porRamo.set(`${agenteId}|${v.repositorio}|${v.ramo}`, r)
       if (v.contrato) this.comContrato.add(v.repositorio)
-      this.marcaAutor(v.repositorio, `ramo:${v.ramo}`, agenteId)
-      if (v.patchId) {
-        this.porPatch.set(`${agenteId}|${v.repositorio}|${v.patchId}`, r)
-        this.marcaAutor(v.repositorio, `patch:${v.patchId}`, agenteId)
-      }
+      if (v.patchId) this.porPatch.set(`${agenteId}|${v.repositorio}|${v.patchId}`, r)
     }
     const chave = `${execucaoId}|${v.raiz}`
     if (v.ok) this.falhas.delete(chave)
@@ -311,65 +301,25 @@ export class RegistroVerificacoes {
 
   passouNoCommit(agenteId: string, raiz: string, sha: string) {
     const r = this.porCommit.get(`${agenteId}|${raiz}|${sha}`)
-    return !!r && r.ok && this.agora() - r.em < VALIDADE_MS
+    return !!r && r.ok && this.agora() - r.em < VERIFICACAO_VALE_POR_MS
   }
 
   passouNoPatch(agenteId: string, repositorio: string, patchId: string) {
     const r = this.porPatch.get(`${agenteId}|${repositorio.toLowerCase()}|${patchId}`)
-    return !!r && r.ok && this.agora() - r.em < VALIDADE_MS
+    return !!r && r.ok && this.agora() - r.em < VERIFICACAO_VALE_POR_MS
   }
 
-  /** Para o PR aberto pelo app, que não vê a pasta: vale a verificação do mesmo ramo. */
   passouNoRamo(agenteId: string, repositorio: string, ramo: string) {
     const r = this.porRamo.get(`${agenteId}|${repositorio.toLowerCase()}|${ramo}`)
-    return !!r && r.ok && this.agora() - r.em < VALIDADE_MS
+    return !!r && r.ok && this.agora() - r.em < VERIFICACAO_VALE_POR_MS
   }
 
-  /** A pasta do repositório da última verificação deste ramo. */
   raizDoRamo(agenteId: string, repositorio: string, ramo: string) {
     return this.porRamo.get(`${agenteId}|${repositorio.toLowerCase()}|${ramo}`)?.raiz ?? null
   }
 
   temContrato(repositorio: string) {
     return this.comContrato.has(repositorio.toLowerCase())
-  }
-
-  anotaAutor(repositorio: string, ramo: string, agenteId: string) {
-    this.marcaAutor(repositorio, `ramo:${ramo}`, agenteId)
-  }
-
-  private marcaAutor(repositorio: string, onde: string, agenteId: string) {
-    const chave = `${repositorio.toLowerCase()}|${onde}`
-    const quem = this.autores.get(chave) ?? new Set<string>()
-    quem.add(agenteId)
-    this.autores.set(chave, quem)
-  }
-
-  autoresDe(repositorio: string, ramos: string[], patchId: string | null) {
-    const repo = repositorio.toLowerCase()
-    return new Set([
-      ...ramos.filter(Boolean).flatMap((r) => [...(this.autores.get(`${repo}|ramo:${r}`) ?? [])]),
-      ...(patchId ? (this.autores.get(`${repo}|patch:${patchId}`) ?? []) : []),
-    ])
-  }
-
-  anotaVeredito(v: Omit<Veredito, 'em'>) {
-    const chave = `${v.repositorio.toLowerCase()}|${v.patchId}`
-    const lista = (this.vereditos.get(chave) ?? []).filter((x) => x.verificadorId !== v.verificadorId)
-    lista.push({ ...v, repositorio: v.repositorio.toLowerCase(), em: this.agora() })
-    this.vereditos.set(chave, lista)
-  }
-
-  veredito(repositorio: string, patchId: string, autores: Set<string>): ConsultaVeredito {
-    const validos = (this.vereditos.get(`${repositorio.toLowerCase()}|${patchId}`) ?? [])
-      .filter((v) => this.agora() - v.em < VALIDADE_MS)
-      .sort((a, b) => a.em - b.em)
-    const independentes = validos.filter((v) => !autores.has(v.verificadorId))
-    const ultimo = independentes.at(-1)
-    if (ultimo?.aprovado) return { ok: true, veredito: ultimo }
-    if (ultimo) return { ok: false, falta: 'reprovado', veredito: ultimo }
-    const doAutor = validos.at(-1)
-    return doAutor ? { ok: false, falta: 'autor', veredito: doAutor } : { ok: false, falta: 'nenhum' }
   }
 }
 

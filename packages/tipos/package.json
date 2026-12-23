@@ -7,9 +7,11 @@
     ".": "./src/index.ts",
     "./comando": "./src/comando.ts",
     "./contrato": "./src/contrato.ts",
+    "./contratoInicial": "./src/contratoInicial.ts",
     "./cron": "./src/cron.ts",
     "./codigo": "./src/codigo.ts",
     "./desempenho": "./src/desempenho.ts",
+    "./liberacao": "./src/liberacao.ts",
     "./processos": "./src/processos.ts",
     "./temporaria": "./src/temporaria.ts",
     "./versoes": "./src/versoes.ts"

@@ -1,16 +1,5 @@
-/**
- * A trava de disco do servidor. Com o disco quase cheio, o banco começa a falhar no meio de uma
- * gravação ("disk I/O error"): uma mensagem sai cortada, uma execução fica pela metade, o servidor
- * cai e volta. Antes disso, o broto para os agentes de propósito, com espaço de sobra para fechar
- * o que estava aberto, e diz por quê. Com espaço de volta, tudo segue de onde parou.
- *
- * Níveis, pelo espaço livre na pasta de dados:
- * - abaixo de 5 GB: aviso (Problemas e o cartão "Espaço em disco");
- * - abaixo de 2 GB: trava (agentes parados, pedidos que gravam recusados com 507);
- * - a trava só sai com 3 GB livres, para não ligar e desligar na beira.
- *
- * Funções puras e uma classe sem banco: o app liga as pontas.
- */
+import type { Idioma } from '@broto/tipos'
+import { traduzNoIdioma } from './http/idioma'
 
 const GB = 1024 ** 3
 
@@ -20,24 +9,33 @@ export const DISCO_DESTRAVA = 3 * GB
 
 export type Disco = { livre: number; total: number } | null
 
-/** Se o servidor deve ficar travado, dado o espaço livre e se ele já está travado. */
 export function deveTravar(livre: number | null, travadoAgora: boolean): boolean {
-  // sem leitura (o sistema não disse): fica como está, nunca trava nem destrava no escuro
-  if (livre === null || !Number.isFinite(livre)) return travadoAgora
+  const semLeitura = livre === null || !Number.isFinite(livre)
+  if (semLeitura) return travadoAgora
   return travadoAgora ? livre < DISCO_DESTRAVA : livre < DISCO_TRAVA
 }
 
-export const emGb = (b: number) => `${(b / GB).toFixed(1).replace('.', ',')} GB`
-
-/** O texto para quem esbarra na trava. */
-export function textoDaTrava(livre: number) {
-  return `O disco do servidor está quase cheio (${emGb(livre)} livres). Os agentes pararam para nada ser gravado pela metade, e nada que muda dados é aceito até liberar espaço. Com ${emGb(DISCO_DESTRAVA)} livres, tudo volta sozinho de onde parou.`
+export const emGb = (b: number, idioma: Idioma = 'en') => {
+  const n = (b / GB).toFixed(1)
+  return `${idioma === 'pt-BR' ? n.replace('.', ',') : n} GB`
 }
 
-/** Pedidos que podem passar mesmo travado: entrar, sair e o que só lê ou apaga. */
+export function textoDaTrava(livre: number, idioma: Idioma = 'en') {
+  return traduzNoIdioma(
+    idioma,
+    'The server disk is almost full ({free} free). The agents stopped so nothing is written halfway, and nothing that changes data is accepted until space is freed. With {restore} free, everything resumes on its own from where it stopped.',
+    { free: emGb(livre, idioma), restore: emGb(DISCO_DESTRAVA, idioma) },
+  )
+}
+
 export function passaTravado(metodo: string, caminho: string) {
   if (metodo === 'GET' || metodo === 'HEAD' || metodo === 'OPTIONS' || metodo === 'DELETE') return true
-  return ['/api/conta/entrar', '/api/conta/sair', '/api/conta/entrar-neste-computador'].includes(caminho)
+  return [
+    '/api/account/sign-in',
+    '/api/account/sign-out',
+    '/api/account/sign-in-this-computer',
+    '/api/server/disk/old-backups',
+  ].includes(caminho)
 }
 
 export interface OpcoesTrava {
@@ -55,7 +53,6 @@ export class TravaDeDisco {
     return this.travadoEm !== null
   }
 
-  /** O estado para a tela: travado, quanto há livre e a partir de quanto destrava. */
   get estado() {
     return {
       travado: this.travado,
@@ -66,7 +63,6 @@ export class TravaDeDisco {
     }
   }
 
-  /** Lê o disco e trava ou destrava. Devolve se mudou. */
   confere(agora = Date.now()) {
     const d = this.o.ler()
     if (d) this.ultimo = d

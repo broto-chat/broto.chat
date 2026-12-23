@@ -13,6 +13,7 @@ import {
   pareceSegredo,
   type ReacaoNotch,
 } from '@broto/tipos'
+import { localeAtual, tr } from '../i18n'
 import { corDoNotch, type FotoDoNotch, linha, pedidoDoNotch, type ServidorDoNotch } from './notchServidor'
 
 export const JUNCAO_MS = 250
@@ -26,7 +27,7 @@ export const FALA_MS = 180_000
 export const MOTIVO_MS = 3000
 const PESO_AVISO: Record<ReacaoNotch, number> = { pedido: 0, falha: 1, entrega: 2 }
 
-const ATIVAS = new Set(['na_fila', 'rodando', 'esperando'])
+const ATIVAS = new Set(['queued', 'running', 'waiting'])
 
 export type AbreFluxo = (
   url: string,
@@ -252,7 +253,7 @@ export class AssinanteNotch {
       let estavel = false
       try {
         const servidor = this.deps.servidor()
-        if (!servidor) throw new Error('sem endereço do servidor')
+        if (!servidor) throw new Error('no server address')
         const foto = await servidor.foto()
         if (!this.vale(g)) return
         this.servidor = servidor
@@ -260,10 +261,10 @@ export class AssinanteNotch {
         const desde = this.agora()
         const motivo = await this.escuta(g, servidor, foto.workspaces)
         estavel = this.agora() - desde >= ESTAVEL_MS
-        if (motivo === 'recarregar') this.deps.registra('Notch: o servidor pediu para recarregar')
+        if (motivo === 'recarregar') this.deps.registra(tr('notch.log.serverReload'))
       } catch (erro) {
         if (!this.vale(g)) return
-        this.deps.registra(`Notch: sem o servidor (${(erro as Error).message})`)
+        this.deps.registra(tr('notch.log.noServer', { erro: (erro as Error).message }))
       }
       if (!this.vale(g)) return
       falhas = estavel ? 0 : falhas + 1
@@ -299,7 +300,7 @@ export class AssinanteNotch {
       const vigia = () => {
         this.cancelaMorto?.()
         this.cancelaMorto = this.espera(SEM_DADO_MS, () => {
-          this.deps.registra('Notch: o servidor ficou calado; refazendo a conexão')
+          this.deps.registra(tr('notch.log.serverSilent'))
           acaba('caiu')
         })
       }
@@ -320,7 +321,7 @@ export class AssinanteNotch {
     acaba: (m: 'caiu' | 'recarregar') => void,
   ) {
     try {
-      const r = await this.deps.fluxo(servidor.urlApi(`/w/${encodeURIComponent(ws)}/eventos`), {
+      const r = await this.deps.fluxo(servidor.urlApi(`/w/${encodeURIComponent(ws)}/events`), {
         signal,
         headers: { accept: 'text/event-stream' },
       })
@@ -342,7 +343,7 @@ export class AssinanteNotch {
       if (this.vale(g)) acaba('caiu')
     } catch (erro) {
       if (signal.aborted || !this.vale(g)) return
-      this.deps.registra(`Notch: a conexão caiu (${(erro as Error).message})`)
+      this.deps.registra(tr('notch.log.connDropped', { erro: (erro as Error).message }))
       acaba('caiu')
     }
   }
@@ -395,7 +396,7 @@ export class AssinanteNotch {
     if (!nova || !m || !conversaId || (m.autorTipo !== 'agente' && m.autorTipo !== 'sistema')) return
     const erro = (m.partes ?? []).find((p) => p.tipo === 'erro') as { texto?: string } | undefined
     const texto = linha(
-      m.texto || (erro?.texto ? `Não consegui responder: ${erro.texto}` : ''),
+      m.texto || (erro?.texto ? tr('notch.cannotReply', { texto: erro.texto }) : ''),
       LIMITES_NOTCH.fala,
     )
     if (!texto) return
@@ -467,8 +468,8 @@ export class AssinanteNotch {
     this.sujo.add('estado')
     this.sujo.add('execucoes')
     const f = this.falaPendente
-    if (f && e.conversaId === f.conversaId && (e.estado === 'falhou' || e.estado === 'parada')) {
-      if (e.estado === 'parada') this.encerraFala('erro')
+    if (f && e.conversaId === f.conversaId && (e.estado === 'failed' || e.estado === 'stopped')) {
+      if (e.estado === 'stopped') this.encerraFala('erro')
       else
         this.cancelaMotivo ??= this.espera(MOTIVO_MS, () => {
           this.cancelaMotivo = null
@@ -476,14 +477,14 @@ export class AssinanteNotch {
         })
     }
     if (!antes || e.workspaceId !== this.ws) return
-    if (e.estado === 'pronta') this.reage(e.agenteId, 'entrega', e.titulo || 'Terminei')
-    else if (e.estado === 'falhou') this.reage(e.agenteId, 'falha', e.titulo || 'Não deu certo')
+    if (e.estado === 'ready') this.reage(e.agenteId, 'entrega', e.titulo || tr('notch.done'))
+    else if (e.estado === 'failed') this.reage(e.agenteId, 'falha', e.titulo || tr('notch.failed'))
   }
 
   private aprovacao(ws: Id, ap: Aprovacao) {
     const havia = this.pedidos.has(ap.id)
     const p =
-      ap.estado === 'pendente'
+      ap.estado === 'pending'
         ? pedidoDoNotch(ap, this.nome(ap.agenteId), this.agentes.get(ap.agenteId)?.cor)
         : null
     if (!p) {
@@ -502,10 +503,10 @@ export class AssinanteNotch {
     if (!t) return
     const frase =
       reacao === 'pedido'
-        ? `${nome} pede você: ${t}`
+        ? tr('notch.asks', { nome, texto: t })
         : reacao === 'falha'
-          ? `${nome} travou: ${t}`
-          : `${nome} terminou: ${t}`
+          ? tr('notch.stuck', { nome, texto: t })
+          : tr('notch.finished', { nome, texto: t })
     this.conta(reacao, frase)
   }
 
@@ -552,7 +553,7 @@ export class AssinanteNotch {
     const nome = a ? linha(a.nome, LIMITES_NOTCH.nome) : ''
     if (!b || !nome) return null
     const trabalhando = new Set<Id>()
-    for (const e of this.execucoesDaqui()) if (e.estado !== 'esperando') trabalhando.add(e.agenteId)
+    for (const e of this.execucoesDaqui()) if (e.estado !== 'waiting') trabalhando.add(e.agenteId)
     const cor = corDoNotch(a?.cor)
     return {
       v: 1,
@@ -619,9 +620,9 @@ export class AssinanteNotch {
   private montaEstado(): EntradaNotch {
     const daqui = this.execucoesDaqui()
     const comPedido = new Set<Id>()
-    for (const e of daqui) if (e.estado === 'esperando') comPedido.add(e.agenteId)
+    for (const e of daqui) if (e.estado === 'waiting') comPedido.add(e.agenteId)
     const trabalhando = new Set<Id>()
-    for (const e of daqui) if (e.estado !== 'esperando') trabalhando.add(e.agenteId)
+    for (const e of daqui) if (e.estado !== 'waiting') trabalhando.add(e.agenteId)
     const ws = this.ws
     const peso = { trabalhando: 0, esperando: 1, dormindo: 2 } as const
     const time: AgenteNotch[] = []
@@ -633,7 +634,7 @@ export class AssinanteNotch {
       const cor = a.cor && (CORES_AGENTE_NOTCH as readonly string[]).includes(a.cor) ? a.cor : undefined
       time.push(cor ? { id, nome, estado, cor } : { id, nome, estado })
     }
-    time.sort((x, y) => peso[x.estado] - peso[y.estado] || x.nome.localeCompare(y.nome, 'pt-BR'))
+    time.sort((x, y) => peso[x.estado] - peso[y.estado] || x.nome.localeCompare(y.nome, localeAtual()))
     return {
       v: 1,
       tipo: 'estado',
@@ -645,7 +646,7 @@ export class AssinanteNotch {
   private montaExecucoes(): EntradaNotch {
     const porAgente = new Map<Id, Execucao>()
     for (const e of this.execucoesDaqui()) {
-      if (e.estado !== 'rodando') continue
+      if (e.estado !== 'running') continue
       const atual = porAgente.get(e.agenteId)
       if (!atual || e.atualizadoEm > atual.atualizadoEm) porAgente.set(e.agenteId, e)
     }

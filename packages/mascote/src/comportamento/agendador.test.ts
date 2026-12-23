@@ -69,14 +69,14 @@ function monta(n: number, estado: () => EstadoBroto = () => LIVRE, extra = {}) {
 }
 
 describe('agendador', () => {
-  test('12 Brotos: nunca mais de 2 juntos e todos acabam reagindo', () => {
+  test('12 Brotos: never more than 2 together and all end up reacting', () => {
     const m = monta(12)
     m.c.avanca(120000)
     expect(m.maxJuntos()).toBeLessThanOrEqual(2)
     expect(new Set(m.gestos.map((g) => g.quem)).size).toBe(12)
   })
 
-  test('primeiros gestos espalhados, nenhum depois de 6 s + espera', () => {
+  test('first gestures spread out, none after 6 s + wait', () => {
     const m = monta(12)
     m.c.avanca(6000)
     const primeiros = m.gestos.map((g) => g.em)
@@ -88,13 +88,13 @@ describe('agendador', () => {
     ['congelado', { ...LIVRE, congelado: true }],
     ['fora da tela', { ...LIVRE, foraDaTela: true }],
     ['pequeno', { ...LIVRE, tamanho: 20 }],
-  ])('não reage %s', (_n, e) => {
+  ])('does not react %s', (_n, e) => {
     const m = monta(12, () => e)
     m.c.avanca(60000)
     expect(m.gestos.length).toBe(0)
   })
 
-  test('ocupado: só carregando, a cada 20 a 40 s', () => {
+  test('busy: only carregando, every 20 to 40 s', () => {
     const m = monta(1, () => ({ ...LIVRE, ocupado: true }))
     m.c.avanca(130000)
     expect(m.gestos.length).toBeGreaterThan(0)
@@ -102,7 +102,7 @@ describe('agendador', () => {
     for (const g of m.gestos) expect(g.id).toBe('carregando')
   })
 
-  test('esperando o ok: só espera-resposta, de tempos em tempos', () => {
+  test('waiting for the ok: only espera-resposta, from time to time', () => {
     const m = monta(1, () => ({ ...LIVRE, esperando: true }))
     m.c.avanca(130000)
     expect(m.gestos.length).toBeGreaterThan(0)
@@ -110,20 +110,20 @@ describe('agendador', () => {
     for (const g of m.gestos) expect(g.id).toBe('espera-resposta')
   })
 
-  test('dormindo: só cochila, raramente', () => {
+  test('sleeping: only cochila, rarely', () => {
     const m = monta(1, () => ({ ...LIVRE, dormindo: true }))
     m.c.avanca(300000)
     expect(m.gestos.length).toBeLessThanOrEqual(5)
     for (const g of m.gestos) expect(g.id).toBe('cochila')
   })
 
-  test('hora: de madrugada boceja e cochila ganham peso', () => {
+  test('time: late at night boceja and cochila gain weight', () => {
     const t = temperamento('h', 'curieux')
     expect(comHora(t, 3).ociosas.cochila).toBeGreaterThan(0)
     expect(comHora(t, 14).ociosas.cochila).toBeUndefined()
   })
 
-  test('não reage com movimento reduzido nem com a aba escondida', () => {
+  test('does not react with reduced motion or with the tab hidden', () => {
     const a = monta(6, () => LIVRE, { movimentoReduzido: () => true })
     a.c.avanca(60000)
     expect(a.gestos.length).toBe(0)
@@ -132,13 +132,13 @@ describe('agendador', () => {
     expect(b.gestos.length).toBe(0)
   })
 
-  test('não reage logo depois de uma reação de evento', () => {
+  test('does not react right after an event reaction', () => {
     const recente = monta(4, () => ({ ...LIVRE, reacaoEventoEm: 1e12 }))
     recente.c.avanca(5000)
     expect(recente.gestos.length).toBe(0)
   })
 
-  test('remover o registro para os gestos', () => {
+  test('removing the registration stops the gestures', () => {
     const c = relogioFalso()
     const ag = criarAgendador({
       relogio: c.r,

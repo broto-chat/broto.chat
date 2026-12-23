@@ -1,5 +1,6 @@
 import type { Funcao } from '../funcao'
-import { CaixaDeEntrada, Inicio } from './Caixa'
+import { Inicio } from './Caixa'
+import { CaixaDeEntrada } from './CaixaDeEntrada'
 
 export const funcao: Funcao = {
   ids: ['inicio', 'caixa'],

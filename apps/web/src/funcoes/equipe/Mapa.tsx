@@ -3,6 +3,7 @@ import { type DragEvent, useCallback, useRef, useState } from 'react'
 import { api, type MapaEquipe, type RotinaD } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
 import { useEstado } from '../../cliente/store'
+import { useT } from '../../comum/i18n'
 import { estaTrabalhando, gerencio } from '../../comum/time'
 import { useCarrega } from '../../ganchos/carga'
 import { useAoRedimensionar } from '../../ganchos/dom'
@@ -14,6 +15,7 @@ import { Icone } from '../../primitivas/Icone'
 const TIPO = 'application/x-broto-mapa'
 
 export function Mapa() {
+  const { t, plural } = useT()
   const painel = useEstado((e) => e.painel)
   const ws = useEstado((e) => e.ws) as string
   const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
@@ -75,16 +77,16 @@ export function Mapa() {
       novas.push({
         d,
         chave: `${a.de}>${a.para}`,
-        titulo: `${nome(a.de)} pediu ajuda a ${nome(a.para)} ${a.vezes === 1 ? 'uma vez' : `${a.vezes} vezes`} nas últimas 24 horas`,
+        titulo: plural('team.map.helpLine', a.vezes, { from: nome(a.de), to: nome(a.para) }),
       })
     }
     setLinhas(novas)
-  }, [mapa, painel?.agentes])
+  }, [mapa, painel?.agentes, plural])
 
   useAoRedimensionar(area, desenha, [desenha])
 
   if (!painel) return null
-  if (!mapa) return <p className="discreto carregando-equipe">Desenhando o mapa…</p>
+  if (!mapa) return <p className="discreto carregando-equipe">{t('team.map.drawing')}</p>
 
   const comAgentes = mapa.canais.filter((c) =>
     c.agentes.some((id) => painel.agentes.some((a) => a.id === id)),
@@ -98,20 +100,20 @@ export function Mapa() {
     if (!a || de === para) return
     const canal = (id: string | null) => mapa.canais.find((c) => c.id === id)?.nome
     if (para && mapa.canais.find((c) => c.id === para)?.agentes.includes(a.id)) {
-      avisa(`${a.nome} já está em #${canal(para)}.`)
+      avisa(t('team.map.alreadyIn', { name: a.nome, channel: canal(para) ?? '' }))
       return
     }
     if (!gerencio(painel, eu, a) && !painel.permissoes.includes('canais.gerenciar'))
-      return avisa(`Só quem cuida de ${a.nome} muda os canais dele.`, { erro: true })
+      return avisa(t('team.map.onlyOwner', { name: a.nome }), { erro: true })
     try {
       await api.moveNoMapa(ws, { agenteId: a.id, de, para })
       await carrega()
       avisa(
         para
           ? de
-            ? `${a.nome} foi de #${canal(de)} para #${canal(para)}.`
-            : `${a.nome} entrou em #${canal(para)}.`
-          : `${a.nome} saiu de #${canal(de)}.`,
+            ? t('team.map.moved', { name: a.nome, from: canal(de) ?? '', to: canal(para) ?? '' })
+            : t('team.map.joined', { name: a.nome, to: canal(para) ?? '' })
+          : t('team.map.left', { name: a.nome, from: canal(de) ?? '' }),
         {
           desfazer: async () => {
             await api.moveNoMapa(ws, { agenteId: a.id, de: para, para: de })
@@ -127,13 +129,11 @@ export function Mapa() {
   return (
     <section className="mapa-equipe">
       <p className="discreto mapa-lead">
-        Quem cuida dos agentes, os canais onde eles estão e o que cada um faz. As linhas tracejadas são
-        agentes que pediram ajuda um ao outro no último dia. Arraste um agente para outro canal para mudar
-        onde ele trabalha; segure <kbd>⌥</kbd> para colocar sem tirar de onde está.
+        {t('team.map.lead.before')} <kbd>⌥</kbd> {t('team.map.lead.after')}
       </p>
       {responsaveis.length > 0 && (
-        <fieldset className="mapa-faixa" aria-label="Quem cuida dos agentes">
-          <span className="mapa-faixa-titulo">Quem cuida</span>
+        <fieldset className="mapa-faixa" aria-label={t('team.map.ownersLabel')}>
+          <span className="mapa-faixa-titulo">{t('team.map.owners')}</span>
           {responsaveis.map((m) => {
             const n = painel.agentes.filter((a) => a.responsavelId === m.id).length
             return (
@@ -149,11 +149,8 @@ export function Mapa() {
               >
                 <AvatarPessoa nome={m.nome} tamanho={22} voce={m.id === eu} />
                 <span>
-                  <strong>{m.id === eu ? 'Você' : m.nome.split(' ')[0]}</strong>
-                  <span className="discreto pequeno">
-                    {' '}
-                    · {n} {n === 1 ? 'agente' : 'agentes'}
-                  </span>
+                  <strong>{m.id === eu ? t('team.map.you') : m.nome.split(' ')[0]}</strong>
+                  <span className="discreto pequeno"> · {plural('team.map.agents', n)}</span>
                 </span>
               </button>
             )
@@ -163,7 +160,7 @@ export function Mapa() {
               <svg width="26" height="8" aria-hidden="true">
                 <path d="M1 4 H25" className="mapa-linha" />
               </svg>
-              pediu ajuda hoje
+              {t('team.map.legend')}
             </span>
           )}
         </fieldset>
@@ -206,7 +203,7 @@ export function Mapa() {
         {semCanal.length > 0 && (
           <ColunaCanal
             id={null}
-            nome="Sem canal"
+            nome={t('team.map.noChannel')}
             agentes={semCanal}
             destaque={destaque}
             move={move}
@@ -214,13 +211,14 @@ export function Mapa() {
           />
         )}
         {comAgentes.length === 0 && semCanal.length === 0 && (
-          <p className="discreto">Coloque um agente num canal e ele aparece aqui, com quem cuida dele.</p>
+          <p className="discreto">{t('team.map.empty')}</p>
         )}
       </div>
       {semAgentes.length > 0 && (
         <div className="mapa-outros">
           <button type="button" className="link-botao pequeno" onClick={() => setOutros((v) => !v)}>
-            <Icone nome={outros ? 'baixo' : 'direita'} tamanho={12} /> Outros canais · {semAgentes.length}
+            <Icone nome={outros ? 'baixo' : 'direita'} tamanho={12} />{' '}
+            {t('team.map.otherChannels', { n: semAgentes.length })}
           </button>
           {outros && (
             <div className="mapa-outros-lista">
@@ -300,6 +298,7 @@ function ColunaCanal({
   move: (a: string, de: string | null, para: string | null) => void
   abre?: () => void
 }) {
+  const { t } = useT()
   const painel = useEstado((e) => e.painel)
   const ws = useEstado((e) => e.ws) as string
   const execucoes = useEstado((e) => e.execucoes)
@@ -322,11 +321,11 @@ function ColunaCanal({
       </header>
       <div className="mapa-cartoes">
         {agentes.map((a) => {
-          const ex = Object.values(execucoes).find((e) => e.agenteId === a.id && e.estado === 'rodando')
+          const ex = Object.values(execucoes).find((e) => e.agenteId === a.id && e.estado === 'running')
           const esperando = painel.aprovacoes.some((x) => x.agenteId === a.id)
           const apagado = destaque && a.responsavelId !== destaque
           return (
-            // biome-ignore lint/a11y/noStaticElementInteractions: arrastar entre canais; pelo teclado, o perfil muda os canais
+            // biome-ignore lint/a11y/noStaticElementInteractions: drag between channels; by keyboard, the profile changes the channels
             <div
               key={a.id}
               data-agente={a.id}
@@ -348,7 +347,7 @@ function ColunaCanal({
                 />
                 <span className="mapa-cartao-textos">
                   <strong>{a.nome}</strong>
-                  <span className="discreto pequeno">{a.funcao || 'Agente'}</span>
+                  <span className="discreto pequeno">{a.funcao || t('team.common.defaultRole')}</span>
                 </span>
                 <span
                   className={`ponto-estado ${a.pausado ? 'ponto-neutro' : esperando ? 'ponto-atencao' : estaTrabalhando(a) ? 'ponto-ao-vivo' : 'ponto-pronto'}`}
@@ -370,13 +369,17 @@ function ColunaCanal({
                 <p
                   className={`mapa-cartao-agora pequeno ${esperando ? 'papel-texto-atencao' : ex ? 'papel-texto-ao-vivo' : 'discreto'}`}
                 >
-                  {a.pausado ? 'Pausado' : esperando ? 'Esperando um ok' : `Trabalhando: ${ex?.titulo}`}
+                  {a.pausado
+                    ? t('team.map.paused')
+                    : esperando
+                      ? t('team.map.waiting')
+                      : t('team.map.working', { title: ex?.titulo ?? '' })}
                 </p>
               )}
             </div>
           )
         })}
-        {agentes.length === 0 && <p className="discreto pequeno">Arraste um agente para cá.</p>}
+        {agentes.length === 0 && <p className="discreto pequeno">{t('team.map.dropHere')}</p>}
       </div>
     </div>
   )

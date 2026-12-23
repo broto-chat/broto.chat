@@ -1,14 +1,14 @@
 /**
- * Acessorios do Broto: chapeus em 3D no alto da flor (gorro de Natal e chapeu de bruxa).
+ * Broto accessories: 3D hats on top of the flower (Christmas beanie and witch hat).
  *
- * Cada chapeu e um modelo 3D proprio (src/chapeu3d/), desenhado ao vivo pela
- * interface. O motor nao conhece o 3D: ele so sabe onde o chapeu assenta, o
- * tamanho, o encaixe e as medidas da geometria (src/motor/chapeus3d.ts, gerado
- * por `pnpm chapeus`). Com isso ele decide, a cada
- * quadro, a matriz do chapeu e quais fotos mostrar.
+ * Each hat is its own 3D model (src/chapeu3d/), drawn live by the
+ * interface. The engine does not know the 3D: it only knows where the hat sits, its
+ * size, its fit and the geometry measures (src/motor/chapeus3d.ts, generated
+ * by `pnpm chapeus`). With that it decides, on each
+ * frame, the hat matrix and which pictures to show.
  *
- * O repere do chapeu tem a origem no ponto onde ele assenta, x para a direita e
- * y para baixo, na mesma escala do corpo (R = 100).
+ * The hat frame has its origin at the point where it sits, x to the right and
+ * y down, at the same scale as the body (R = 100).
  */
 import { MEDIDAS_CHAPEU } from './chapeus3d'
 
@@ -17,23 +17,23 @@ export type AcessorioId = 'nenhum' | 'natal' | 'bruxa'
 export interface AcessorioDef {
   id: AcessorioId
   /**
-   * Onde o chapeu assenta, em fracao do raio do alto da flor: menos de 1 afunda o
-   * chapeu na petala de cima, que fica escondida por ele.
+   * Where the hat sits, as a fraction of the radius of the flower's top: less than 1 sinks the
+   * hat into the top petal, which stays hidden by it.
    */
   assento: number
-  /** quanto o chapeu acompanha o giro da cabeca (0 a 1) */
+  /** how much the hat follows the head turn (0 to 1) */
   giro: number
-  /** tamanho do chapeu no corpo */
+  /** size of the hat on the body */
   escala: number
-  /** inclinacao propria, em graus (positivo = horario), e deslocamento lateral, em unidades */
+  /** own tilt, in degrees (positive = clockwise), and lateral offset, in units */
   inclinacao: number
   dx: number
 }
 
 /**
- * O encaixe de cada chapeu. O gorro desce ate logo acima dos olhos e abraca a
- * cabeca: a barra cobre a largura da flor nessa altura. O chapeu de bruxa pousa
- * mais alto, com a aba larga passando da cabeca dos dois lados.
+ * The fit of each hat. The beanie comes down to just above the eyes and hugs the
+ * head: the band covers the width of the flower at that height. The witch hat sits
+ * higher, with the wide brim extending past the head on both sides.
  */
 export const ACESSORIOS: AcessorioDef[] = [
   { id: 'nenhum', assento: 0, giro: 0, escala: 1, inclinacao: 0, dx: 0 },
@@ -44,7 +44,7 @@ export const ACESSORIOS: AcessorioDef[] = [
 export const ACESSORIO_BY_ID = new Map<string, AcessorioDef>(ACESSORIOS.map((a) => [a.id, a]))
 export const DEFAULT_ACESSORIO: AcessorioId = 'nenhum'
 
-/** Medidas da geometria de um chapeu (base, topo, meia largura da base, largura, contorno), ja na escala do encaixe. */
+/** Measures of a hat's geometry (base, top, half base width, width, outline), already at the fit scale. */
 export function medidasDe(id: string) {
   const def = ACESSORIO_BY_ID.get(id)
   const m = MEDIDAS_CHAPEU[id]
@@ -62,9 +62,9 @@ export function medidasDe(id: string) {
 }
 
 /**
- * Teto dos chapeus: quanto o desenho pode subir acima do centro do corpo, em
- * unidades do viewBox. Passa do viewBox (158) de proposito: o chapeu sai por cima
- * do quadro, o `<svg>` deixa transbordar e a exportacao sobe o quadro ate aqui.
- * Um teste garante que nenhum chapeu passa disso em nenhuma acao.
+ * Hat ceiling: how far the drawing may rise above the center of the body, in
+ * viewBox units. It goes past the viewBox (158) on purpose: the hat sticks out above
+ * the frame, the `<svg>` lets it overflow and the export raises the frame up to here.
+ * A test guarantees that no hat goes past this in any action.
  */
 export const TETO_CHAPEU = 214

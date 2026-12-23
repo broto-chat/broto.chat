@@ -17,12 +17,12 @@ const casa = (padrao: string, caminho: string) => {
   return p.length === c.length && p.every((x, i) => x.startsWith(':') || x === c[i])
 }
 
-test('o mapa de funções é válido e as provas só pedem funções dele', () => {
+test('the function map is valid and the proofs only ask for functions in it', () => {
   expect(v.ok ? [] : v.erros).toEqual([])
   for (const id of contrato.provas?.funcoes ?? []) expect(mapa.funcoes.map((f) => f.id)).toContain(id)
 })
 
-test('toda rota do mapa abre a tela de uma função', () => {
+test('every route in the map opens a function screen', () => {
   const pastas = readdirSync(join(RAIZ, 'apps/web/src/funcoes'), { withFileTypes: true }).filter((d) =>
     d.isDirectory(),
   )
@@ -35,7 +35,7 @@ test('toda rota do mapa abre a tela de uma função', () => {
   for (const r of rotas) expect({ r, abre: padroes.some((p) => casa(p, r)) }).toEqual({ r, abre: true })
 })
 
-test('toda seção dos ajustes e toda aba do agente estão no mapa', () => {
+test('every settings section and every agent tab is in the map', () => {
   const ajustes = le('apps/web/src/funcoes/ajustes/Ajustes.tsx')
   const bloco = ajustes.slice(0, ajustes.indexOf('export type Tema'))
   for (const [, k] of bloco.matchAll(/\['([a-z]+)', '[^']+', '[a-z]+'\]/g))

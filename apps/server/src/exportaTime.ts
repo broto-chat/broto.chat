@@ -1,8 +1,3 @@
-/**
- * O time deste workspace num arquivo aberto: agentes, habilidades, canais com seus
- * agentes, rotinas e memórias. Nunca vai junto: chaves, cofre, contas de IA, conexões, máquinas,
- * mensagens, execuções, uso e auditoria. Outro workspace (ou outro app) importa de volta.
- */
 import type { Banco } from '@broto/db'
 import { TabelaAnexos } from '@broto/db/anexosDaHabilidade'
 import { FORMATO_TIME, type PacoteDeTime, paraSkillMd, type Workspace } from '@broto/tipos'
@@ -50,15 +45,14 @@ export function exportaTime(db: Banco, ws: Workspace): PacoteDeTime {
         nome: r.nome,
         agente: r.agenteId,
         instrucao: r.instrucao,
-        // rotina que posta numa conversa direta volta para a conversa de quem importar
         canal: r.conversaId && canalIds.has(r.conversaId) ? r.conversaId : null,
         quando: r.gatilho === 'webhook' ? 'webhook' : r.quando,
-        em: r.quando === 'uma vez' && r.proximaEm ? new Date(r.proximaEm).toISOString() : null,
+        em: r.quando === 'once' && r.proximaEm ? new Date(r.proximaEm).toISOString() : null,
         fuso: ws.ajustes.fuso,
         ativa: r.ativa,
       })),
     memorias: agentes.flatMap((a) =>
-      db.memorias(a.id, 'ativa').map((m) => ({ chave: m.id, agente: a.id, titulo: null, texto: m.texto })),
+      db.memorias(a.id, 'active').map((m) => ({ chave: m.id, agente: a.id, titulo: null, texto: m.texto })),
     ),
     deFora: [],
   }

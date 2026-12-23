@@ -40,7 +40,7 @@ async function roda(ordens: ((r: Resp[]) => unknown)[]): Promise<Resp[]> {
 
 const R = (agente: string, acao: string, id?: string) => ({ tipo: 'retratos', agente, acao, id })
 
-test('lista, mostra o que muda, volta e confere o disco; apagar esvazia a lista', async () => {
+test('lists, shows what changes, restores and checks the disk; deleting empties the list', async () => {
   const pasta = join(raiz, 'agentes', 'ana')
   const r = await roda([
     () => ({ tipo: 'exec', agente: 'ana', comando: 'echo um > a.txt' }),
@@ -62,7 +62,7 @@ test('lista, mostra o que muda, volta e confere o disco; apagar esvazia a lista'
   expect(r[6]?.dados.retratos).toEqual([])
 })
 
-test('id malformado ou inexistente devolve erro sem derrubar a máquina', async () => {
+test('malformed or nonexistent id returns an error without bringing the machine down', async () => {
   const ruins = ['../x', 'a:b', '..', 'refs/retratos/x', '9999999999999-abcdef', '']
   const ordens: (() => unknown)[] = [() => ({ tipo: 'exec', agente: 'bia', comando: 'echo oi > x.txt' })]
   for (const id of ruins) {
@@ -83,7 +83,7 @@ test('id malformado ou inexistente devolve erro sem derrubar a máquina', async 
   expect(existsSync(join(raiz, 'agentes', 'bia', 'x.txt'))).toBe(true)
 })
 
-test('voltar com execução rodando é recusado sem mexer; depois que ela termina, funciona', async () => {
+test('restoring while an execution is running is refused without touching anything; once it finishes, it works', async () => {
   const pasta = join(raiz, 'agentes', 'cai')
   const ordens: ((r: Resp[]) => unknown)[] = []
   const respostas: Resp[] = []
@@ -124,7 +124,7 @@ test('voltar com execução rodando é recusado sem mexer; depois que ela termin
   mq.para()
   server.stop(true)
   expect(g.__recusa?.dados.ok).toBe(false)
-  expect(String(g.__recusa?.dados.erro)).toContain('execução rodando')
+  expect(String(g.__recusa?.dados.erro)).toContain('execution is running')
   // terminada a execução o voltar funciona e tira o arquivo que ela criou
   expect(g.__depois?.dados.ok).toBe(true)
   expect(existsSync(join(pasta, 'tarde.txt'))).toBe(false)

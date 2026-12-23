@@ -1,0 +1,41 @@
+import type { ajustesGithub as en } from '../en/ajustesGithub'
+
+export const ajustesGithub: Record<keyof typeof en, string> = {
+  'settings.github.disconnected': 'GitHub desconectado',
+  'settings.github.badge.connected': 'Conectado',
+  'settings.github.badge.install': 'Falta instalar',
+  'settings.github.badge.problem': 'Com problema',
+  'settings.github.badge.notCreated': 'Ainda não criado',
+  'settings.github.back': 'Apps',
+  'settings.github.title': 'App do GitHub deste servidor',
+  'settings.github.hint':
+    'O GitHub cria o app já preenchido e volta para cá. Os agentes leem e mexem nos repositórios que você escolher (issues, pull requests, código); escrever pede o seu ok.',
+  'settings.github.section': 'App do broto no GitHub',
+  'settings.github.failed': 'Não deu para ver o GitHub',
+  'settings.github.loading': 'Carregando o GitHub',
+  'settings.github.create.title': 'Criar o app',
+  'settings.github.create.hint':
+    'Um app só seu, criado na sua conta ou na organização. Só você e os repositórios que escolher.',
+  'settings.github.org.label': 'Organização (opcional)',
+  'settings.github.org.placeholder': 'organização (opcional)',
+  'settings.github.create.button': 'Criar no GitHub',
+  'settings.github.installedOn': 'Instalado em {conta}',
+  'settings.github.anAccount': 'uma conta',
+  'settings.github.install.title': 'Instalar',
+  'settings.github.installed.hint': 'App {slug}. Para mudar os repositórios, instale de novo.',
+  'settings.github.install.hint': 'Escolha a conta e os repositórios que os agentes podem ver.',
+  'settings.github.test': 'Testar',
+  'settings.github.repositories': 'Repositórios',
+  'settings.github.install.button': 'Instalar no GitHub',
+  'settings.github.reach.one': '{n} repositórios ao alcance dos agentes',
+  'settings.github.reach.other': '{n} repositórios ao alcance dos agentes',
+  'settings.github.none': 'Nenhum',
+  'settings.github.disconnect.title': 'Desconectar',
+  'settings.github.disconnect.hint': 'Remove a instalação e apaga as credenciais do app neste servidor.',
+  'settings.github.ownerOnly': 'Só quem é dono do servidor conecta o GitHub.',
+  'settings.github.token.section': 'Ou com um token pessoal',
+  'settings.github.token.title': 'Token clássico ou fine-grained',
+  'settings.github.token.hint':
+    'Os agentes agem como você, com o que o token permite. Bom para começar ou sem endereço público.',
+  'settings.github.token.button': 'Conectar com token',
+}

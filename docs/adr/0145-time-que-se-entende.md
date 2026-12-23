@@ -1,28 +1,28 @@
-# 0145. Time que se entende: quadro legível, status só quando muda, regras do PR no CI e navegador sem tela
+# 0145. A team that understands itself: a readable board, status only when it changes, PR rules in CI and a headless browser
 
-Data: 17/12/2026 · Estado: aceito
+Date: 2026-12-17 · Status: accepted
 
-## Contexto
+## Context
 
-O mesmo dia de trabalho do ADR 0136 (16/12/2026, o time que cuida do próprio broto.chat no broto.chat local) deixou quatro problemas de comunicação e de controle, além dos de carga:
+The same workday as ADR 0136 (2026-12-16, the team that looks after broto.chat itself inside the local broto.chat) left four communication and control problems, besides the load ones:
 
-- A PM não tinha como ler o quadro de Tarefas. As ferramentas só criavam tarefa e comentavam. Ela fez a triagem sem conferir, escreveu "cada issue tem dono" e voltou atrás 4 minutos depois. Dois agentes trabalharam na mesma tarefa, e outra passou por três donos em mensagens diferentes.
-- Os retornos repetiam o mesmo status a cada 10 ou 20 minutos ("continua parado", "sigo esperando"), cada vez com outras palavras. Um agente mandou seis desses, outro sete. A trava de repetição só pegava o texto quase igual à última mensagem.
-- Coautor e formato dos PRs eram conferidos à mão por dois agentes, com falhas.
-- A Seiva disse que a máquina "não tem tela". "Este servidor" no Mac não tem área de trabalho virtual (Xtigervnc é do Linux) e não achava o Chrome, que no Mac fica fora do PATH. O prompt, por ser macOS, ainda descrevia "um computador de verdade" com tela, mouse e teclado.
+- The PM had no way to read the Tasks board. The tools could only create tasks and comment. She did the triage without checking, wrote "every issue has an owner" and took it back 4 minutes later. Two agents worked on the same task, and another went through three owners in different messages.
+- The follow-ups repeated the same status every 10 or 20 minutes ("still blocked", "still waiting"), each time in other words. One agent sent six of these, another seven. The repetition guard only caught text almost identical to the last message.
+- Co-author and format of PRs were checked by hand by two agents, with failures.
+- Seiva said the machine "has no screen". "This server" on the Mac has no virtual desktop (Xtigervnc is Linux) and did not find Chrome, which on the Mac sits outside the PATH. The prompt, being macOS, still described "a real computer" with screen, mouse and keyboard.
 
-## Decisão
+## Decision
 
-- **Quadro legível.** `ver_quadro` lista as tarefas com número, estado, título, dono, prioridade, prazo e plano, com filtro por estado, dono e palavras. `ler_tarefa` traz uma tarefa inteira pelo número: descrição, quem criou, plano, diário, provas e os últimos comentários. As duas são de leitura e valem com tarefas em `ler`.
-- **Quem vê o quê no quadro** é a regra das notas: o agente vê as tarefas sem dono, as dele e as de colegas sem setor ou do mesmo setor. O principal vê o quadro todo. `comentar_tarefa` segue a mesma regra. O prompt manda conferir o quadro antes de afirmar quem cuida de quê.
-- **Falar só quando muda.** Num retorno, ou quando nenhuma pessoa acordou o agente, um status sem novidade (`ehStatusSemNovidade`: "continua", "segue", "ainda" com "parado", "esperando", "fora do ar", ou "nada mudou") fica calado se a última mensagem do agente na conversa, nas últimas 3 horas, já era um. Texto com sinal de que algo andou (pronto, voltou, abri, PR #N) nunca conta como status. Quem foi chamado por uma pessoa sempre responde. O retorno marcado pelo broto pede a marca de silêncio quando nada mudou, em vez de "diga de quem depende, uma vez só".
-- **Regras do PR no CI.** O passo "regras do PR" (`scripts/regras-do-pr.ts`) quebra o PR quando o título ou um commit sai do formato `tipo(escopo): o que mudou`, quando falta `Co-Authored-By: Claude` ou aparece outro coautor, e quando o título tem travessão. Merge e robôs ficam de fora. PR sem issue citada só ganha um aviso, porque o time ainda não liga toda mudança a uma issue.
-- **Navegador sem tela.** Quando a máquina não tem área de trabalho, o navegador do agente roda sem janela, com o perfil dele (`argsSemTela`). A foto é a da página, e o mouse e o teclado viram eventos dentro dela (`eventosDoMouse`, `eventosDoTeclado`), sem tocar na tela de quem está no computador. O Chrome é procurado onde cada sistema o instala. O prompt descreve esse caso como ele é e manda tentar `navegador_abrir` antes de dizer que não há tela.
+- **Readable board.** `ver_quadro` lists the tasks with number, state, title, owner, priority, deadline and plan, with a filter by state, owner and words. `ler_tarefa` brings a whole task by number: description, who created it, plan, log, proofs and the latest comments. Both are read tools and apply with tasks set to `ler`.
+- **Who sees what on the board** is the notes rule: the agent sees the tasks with no owner, its own and those of colleagues with no department or in the same department. The main agent sees the whole board. `comentar_tarefa` follows the same rule. The prompt says to check the board before stating who is handling what.
+- **Speak only when it changes.** In a follow-up, or when no person woke the agent, a status with no news (`ehStatusSemNovidade`: "continua", "segue", "ainda" with "parado", "esperando", "fora do ar", or "nada mudou") stays quiet if the agent's last message in the conversation, within the last 3 hours, was already one. Text with a sign that something moved (done, back, opened, PR #N) never counts as a status. Whoever was called by a person always answers. The follow-up scheduled by Broto asks for the silence mark when nothing changed, instead of "say who it depends on, just once".
+- **PR rules in CI.** The "PR rules" step (`scripts/regras-do-pr.ts`) breaks the PR when the title or a commit leaves the `tipo(escopo): o que mudou` format, when `Co-Authored-By: Claude` is missing or another co-author shows up, and when the title has an em dash. Merge commits and bots are left out. A PR with no cited issue only gets a warning, because the team does not yet link every change to an issue. The check moved to CI because, in the first real use, two agents checked co-author and format of each PR by hand and let things through. The script reads the PR event from `GITHUB_EVENT_PATH` and only runs in the CI of a `pull_request`.
+- **Headless browser.** When the machine has no desktop, the agent's browser runs without a window, with its own profile (`argsSemTela`). The picture is the page's, and the mouse and keyboard become events inside it (`eventosDoMouse`, `eventosDoTeclado`), without touching the screen of whoever is at the computer. Chrome is looked up where each system installs it. The prompt describes this case as it is and says to try `navegador_abrir` before saying there is no screen.
 
-## Consequências
+## Consequences
 
-- A PM e o PM-agente leem o quadro sem pedir a uma pessoa. Um agente de setor não vê as tarefas de outro setor, nem os comentários delas.
-- O status calado não marca outro retorno pela promessa ("volto a olhar em 1 hora"). O agente volta quando alguém responde, quando ele mesmo marcou com `agendar_retorno` ou quando a máquina volta.
-- Um status repetido com outras palavras, mas sem as palavras da lista, ainda passa. A lista cresce quando aparecer um caso novo.
-- PR com commit fora do formato precisa reescrever o ramo antes de entrar. O passo ainda não é obrigatório na proteção da `main`: entra nela depois de rodar verde no primeiro PR.
-- No navegador sem tela, `pedir_ajuda_na_tela` não serve: não há tela para a pessoa assumir, e o login que só ela pode fazer vira pedido na conversa. Programa com janela continua sem abrir nessa máquina.
+- The PM and the PM agent read the board without asking a person. A department agent does not see the tasks of another department, nor their comments.
+- The quiet status does not schedule another follow-up because of the promise ("I will look again in 1 hour"). The agent comes back when someone answers, when it scheduled it itself with `agendar_retorno` or when the machine comes back.
+- A repeated status in other words, but without the words in the list, still goes through. The list grows when a new case shows up.
+- A PR with a commit outside the format needs to rewrite the branch before merging. The step is not yet required in the `main` protection: it enters it after running green on the first PR.
+- In the headless browser, `pedir_ajuda_na_tela` does not apply: there is no screen for the person to take over, and the login only they can do becomes a request in the conversation. A program with a window still does not open on that machine.

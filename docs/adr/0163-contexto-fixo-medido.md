@@ -1,20 +1,20 @@
-# 0163. O contexto fixo dos agentes é medido e não cresce sem querer
+# 0163. The fixed context of agents is measured and does not grow by accident
 
-Data: 17/12/2026 · Estado: aceito (continua o ADR 0160)
+Date: 2026-12-17 · Status: accepted (continues ADR 0160)
 
-## Contexto
+## Context
 
-Todo passo de um agente reenvia o texto do sistema e as definições das ferramentas. Medido hoje, um agente com acesso a tudo leva cerca de 7,3 KB de sistema e 46,5 KB de ferramentas (76) em cada passo; as de gestão (11,5 KB) e de tarefas (8,7 KB) são as maiores. Nada impedia isso de crescer: cada ferramenta nova ou frase a mais no sistema entrava em toda execução, sem ninguém ver.
+Every agent step resends the system text and the tool definitions. Measured today, an agent with access to everything carries about 7.3 KB of system and 46.5 KB of tools (76) on each step; the management ones (11.5 KB) and the task ones (8.7 KB) are the largest. Nothing prevented this from growing: each new tool or extra sentence in the system went into every execution, with nobody seeing it.
 
-A próxima economia seria deixar ferramentas nativas pouco usadas atrás da busca, como as dos apps (ADR 0041). Mas o broto não sabia quais ferramentas os agentes usam: os passos guardavam só o título, e os eventos, só comandos. Esconder a ferramenta errada tira uma capacidade do agente, e o próprio Claude Code do broto já não acha ferramenta escondida atrás da busca.
+The next saving would be to leave rarely used native tools behind search, like the app ones (ADR 0041). But broto did not know which tools agents use: steps stored only the title, and events only commands. Hiding the wrong tool takes a capability away from the agent, and broto's own Claude Code already does not find a tool hidden behind search.
 
-## Decisão
+## Decision
 
-- **Um teste mede o contexto fixo** de um agente com acesso de escrita a tudo, sem memórias, colegas nem apps: os bytes do sistema e das ferramentas, por grupo. Os números ficam em `packages/motor/contexto-fixo.json`. Crescer falha; encolher também, até o arquivo ser regravado (`BROTO_GRAVAR_CONTEXTO=1`), para a mudança aparecer no diff e o revisor ver.
-- **Cada passo grava o nome da ferramenta** que chamou (`Passo.ferramenta`). Com algumas semanas disso, decidir o que fica sempre carregado e o que fica sob demanda vira uma consulta, não um palpite.
+- **A test measures the fixed context** of an agent with write access to everything, without memories, colleagues or apps: the bytes of the system and of the tools, per group. The numbers live in `packages/motor/contexto-fixo.json`. Growing fails; shrinking also fails, until the file is rewritten (`BROTO_GRAVAR_CONTEXTO=1`), so the change shows up in the diff and the reviewer sees it.
+- **Each step stores the name of the tool** it called (`Passo.ferramenta`). With a few weeks of this, deciding what stays always loaded and what stays on demand becomes a query, not a guess.
 
-## Consequências
+## Consequences
 
-- Uma ferramenta nova ou um texto maior no sistema pede a atualização do arquivo no mesmo PR.
-- A medida deixa de fora o que depende do agente (memórias, colegas, instruções, apps) e o que o provedor acrescenta.
-- As ferramentas nativas sob demanda ficam para um ADR próprio, com os números de uso.
+- A new tool or a bigger text in the system requires updating the file in the same PR.
+- The measurement leaves out what depends on the agent (memories, colleagues, instructions, apps) and what the provider adds.
+- On-demand native tools are left for their own ADR, with the usage numbers.

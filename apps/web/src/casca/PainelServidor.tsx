@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { api } from '../cliente/api'
+import { t, useT } from '../comum/i18n'
 import { useCarrega } from '../ganchos/carga'
 import { pedeBilhete } from './EntrarNesteComputador'
 
@@ -7,7 +8,7 @@ type Info = Awaited<ReturnType<typeof api.infoServidor>>
 type Estado = { tipo: 'carregando' } | { tipo: 'ok'; info: Info } | { tipo: 'fora' }
 
 export function maquinaDe(noApp: boolean) {
-  return noApp ? 'Este computador (app)' : 'Navegador'
+  return noApp ? t('shell.server.thisComputerApp') : t('shell.server.browser')
 }
 
 export function infoValida(info: unknown): info is Info {
@@ -33,10 +34,15 @@ export function PainelServidorVista({
   endereco: string
   noApp: boolean
 }) {
+  const { t } = useT()
   const online = estado.tipo === 'ok' && infoValida(estado.info)
   const info = online && estado.tipo === 'ok' ? estado.info : null
   const fora = !online && estado.tipo !== 'carregando'
-  const texto = online ? 'Online' : fora ? 'Sem resposta' : 'Verificando…'
+  const texto = online
+    ? t('shell.server.online')
+    : fora
+      ? t('shell.server.noAnswer')
+      : t('shell.server.checking')
   const versao = info ? [info.app, info.versao].filter(Boolean).join(' ') : 'broto.chat'
   const publico = info?.publico && hostDe(info.publico) !== endereco ? info.publico : null
   return (
@@ -78,27 +84,28 @@ function PainelServidorLista({
   endereco: string
   publico: string | null
 }) {
+  const { t } = useT()
   return (
-    <dl className="painel-servidor" aria-label="Servidor e máquina">
-      <dt>Servidor</dt>
+    <dl className="painel-servidor" aria-label={t('shell.server.label')}>
+      <dt>{t('shell.server.server')}</dt>
       <dd>{versao}</dd>
-      <dt>Máquina</dt>
+      <dt>{t('shell.server.machine')}</dt>
       <dd>{maquinaDe(noApp)}</dd>
-      <dt>Estado</dt>
+      <dt>{t('shell.server.state')}</dt>
       <dd role="status" className={`estado${online ? ' ok' : fora ? ' fora' : ''}`}>
         {texto}
       </dd>
-      <dt>Endereço</dt>
+      <dt>{t('shell.server.address')}</dt>
       {endereco ? (
         <dd className="endereco" title={endereco}>
           {endereco}
         </dd>
       ) : (
-        <dd className="endereco suave">Este computador</dd>
+        <dd className="endereco suave">{t('shell.server.thisComputer')}</dd>
       )}
       {publico && (
         <>
-          <dt>Público</dt>
+          <dt>{t('shell.server.public')}</dt>
           <dd className="endereco" title={publico}>
             {publico}
           </dd>

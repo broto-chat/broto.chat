@@ -1,3 +1,4 @@
+import { traduz } from '@broto/tipos'
 import { type ReactNode, useRef, useState } from 'react'
 import { useEvento } from '../ganchos/evento'
 import { useFocoDaJanela } from '../ganchos/janela'
@@ -48,7 +49,7 @@ export function Modal({
     }
   })
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: clicar fora fecha; o teclado fecha com Esc
+    // biome-ignore lint/a11y/noStaticElementInteractions: clicking outside closes; the keyboard closes with Esc
     <div
       className={`fundo-modal${saindo ? ' saindo' : ''}`}
       onMouseDown={(e) => e.target === e.currentTarget && sai()}
@@ -60,7 +61,7 @@ export function Modal({
             <h2>{titulo}</h2>
             {texto && <p className="discreto pequeno">{texto}</p>}
           </div>
-          <BotaoIcone icone="x" rotulo="Fechar" onClick={sai} />
+          <BotaoIcone icone="x" rotulo={traduz('ui.modal.close')} onClick={sai} />
         </header>
         {children && <div className="modal-corpo">{children}</div>}
         {rodape && <footer className="modal-rodape">{rodape}</footer>}
@@ -92,7 +93,7 @@ export function Confirma({
         <>
           <span className="espaco" />
           <button type="button" className="botao botao-fantasma" onClick={fecha}>
-            Cancelar
+            {traduz('ui.modal.cancel')}
           </button>
           <button
             type="button"

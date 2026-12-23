@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import '../comum/i18n'
 import { renderToString } from 'react-dom/server'
 import { Esqueleto, Falha } from './Estados'
 
@@ -15,7 +16,7 @@ describe('Falha', () => {
   test('é alerta e tem o botão de tentar de novo', () => {
     const h = renderToString(<Falha aoTentar={() => {}} />)
     expect(h).toContain('role="alert"')
-    expect(h).toContain('Tentar de novo')
+    expect(h).toContain('Try again')
   })
 
   test('usa classes próprias e deixa o nível do título ser escolhido', () => {

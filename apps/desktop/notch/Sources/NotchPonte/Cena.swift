@@ -1,11 +1,11 @@
-// A cena que o painel desenha (ADR 0039, passo 3): tudo que a página do notch precisa para
-// mostrar a vista de agora, em JSON. Regra pura, sem AppKit: o WKWebView só recebe esta linha e
-// desenha. O texto vem do app; o ajudante não inventa nada.
+// The scene the panel draws (ADR 0039, step 3): everything the notch page needs to
+// show the current view, in JSON. Pure rule, no AppKit: the WKWebView only receives this line and
+// draws. The text comes from the app; the helper invents nothing.
 
 import Foundation
 
 extension Movimento {
-  /// Como a página recebe o movimento: `parado`, `quadros` (com `fps`) ou `cheio`.
+  /// How the page receives the motion: `parado`, `quadros` (with `fps`) or `cheio`.
   var comoCena: [String: Any] {
     switch self {
     case .parado: return ["tipo": "parado"]
@@ -15,15 +15,16 @@ extension Movimento {
   }
 }
 
-/// O JSON da cena. Chaves em ordem fixa para o teste comparar.
-/// `vista` troca a vista da cena: com várias telas, só a do mouse mostra o aberto.
+/// The scene JSON. Keys in a fixed order so the test can compare.
+/// `vista` swaps the scene's view: with several screens, only the mouse's one shows the open view.
 public func cenaJSON(_ a: Ajudante, vista: Vista? = nil) -> String {
   let v = vista ?? a.vistaAtual
   var o: [String: Any] = [
     "vista": v.rawValue,
     "movimento": NotchPonte.movimento(vista: v, energia: a.energia, reduzMovimento: a.reduzMovimento).comoCena,
-    // movimento reduzido do Mac: o Broto só troca de pose e de olhos, e pisca devagar (#788)
+    // the Mac's reduced motion: the Broto only changes pose and eyes, and blinks slowly (#788)
     "reduz": a.reduzMovimento,
+    "idioma": a.idioma,
     "pedeVoce": a.pedeVoce,
     "prefs": ["olhosSeguem": a.olhosSeguem, "reacoes": a.nivelReacoes.rawValue],
     "time": a.time.map { x -> [String: Any] in
@@ -34,7 +35,7 @@ public func cenaJSON(_ a: Ajudante, vista: Vista? = nil) -> String {
     "pedidos": a.pedidos.map { p -> [String: Any] in
       var o: [String: Any] = [
         "id": p.id, "agente": p.agente, "texto": p.texto, "risco": p.risco.rawValue, "tipo": p.tipo.rawValue,
-        // risco alto: sem Permitir, só "abrir no app" (ADR 0039)
+        // high risk: no Allow, only "open in app" (ADR 0039)
         "podePermitir": a.podePermitirNoNotch(p.id), "podeDecidir": a.podeDecidir(p.id),
       ]
       if !p.opcoes.isEmpty { o["opcoes"] = p.opcoes }

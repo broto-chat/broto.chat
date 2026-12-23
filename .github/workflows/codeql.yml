@@ -1,4 +1,4 @@
-name: análise de código (CodeQL)
+name: code analysis (CodeQL)
 
 on:
   pull_request:

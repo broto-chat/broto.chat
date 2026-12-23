@@ -10,32 +10,18 @@ import {
 } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { spawnSync } from 'bun'
-
-/**
- * Pontos de volta da pasta de um agente (ADR 0050).
- *
- * Antes da primeira ação que escreve, tira-se um retrato da pasta com um git sombra: o repositório
- * fica fora da pasta (`<raiz>/retratos/<agente>.git`, 0700), então as ferramentas do agente não
- * o alcançam e comandos de shell também entram no retrato. Cada retrato é um commit sem pai
- * guardado em `refs/retratos/*`; só os últimos N ficam.
- *
- * Restaurar nunca escreve fora da pasta: caminhos com `..`, pais que são link simbólico e links
- * simbólicos do retrato são recusados. O conteúdo dos retratos nunca vai a log.
- */
+import { t } from './i18n'
 
 export type LimitesRetrato = {
-  /** quantos retratos ficam por agente */
-  guardar: number
-  /** arquivo maior que isso fica fora do retrato (bytes) */
-  maxArquivo: number
-  /** pasta maior que isso fica sem retrato (bytes) */
-  maxTotal: number
+  retratosPorAgente: number
+  maxBytesPorArquivo: number
+  maxBytesDaPasta: number
 }
 
 export const LIMITES_PADRAO: LimitesRetrato = {
-  guardar: 20,
-  maxArquivo: 20 * 1024 * 1024,
-  maxTotal: 500 * 1024 * 1024,
+  retratosPorAgente: 20,
+  maxBytesPorArquivo: 20 * 1024 * 1024,
+  maxBytesDaPasta: 500 * 1024 * 1024,
 }
 
 const FORA = new Set(['.navegador', 'node_modules'])
@@ -110,25 +96,27 @@ export class Retratos {
     return true
   }
 
-  /** Anda na pasta somando o tamanho e achando os arquivos grandes demais (ficam de fora). */
   private varre(pasta: string) {
     let total = 0
     const grandes: string[] = []
+    const repos: string[] = []
     const anda = (dir: string) => {
       for (const e of readdirSync(dir, { withFileTypes: true })) {
         if (FORA.has(e.name) && dir === pasta) continue
-        if (e.name === 'node_modules') continue
+        if (e.name === 'node_modules' || e.name === '.git') continue
         const p = join(dir, e.name)
-        if (e.isDirectory()) anda(p)
-        else if (e.isFile()) {
+        if (e.isDirectory()) {
+          if (existsSync(join(p, '.git'))) repos.push(relative(pasta, p).split(sep).join('/'))
+          else anda(p)
+        } else if (e.isFile()) {
           const t = lstatSync(p).size
-          if (t > this.limites.maxArquivo) grandes.push(relative(pasta, p).split(sep).join('/'))
+          if (t > this.limites.maxBytesPorArquivo) grandes.push(relative(pasta, p).split(sep).join('/'))
           else total += t
         }
       }
     }
     anda(pasta)
-    return { total, grandes }
+    return { total, grandes, repos }
   }
 
   private regrasDeFora(agente: string, grandes: string[]) {
@@ -138,8 +126,7 @@ export class Retratos {
     writeFileSync(join(this.repo(agente), 'info', 'exclude'), `${linhas.join('\n')}\n`)
   }
 
-  /** Escreve a árvore do estado atual da pasta e devolve o id dela. */
-  private arvore(agente: string, pasta: string, grandes: string[]) {
+  private gravaArvoreAtual(agente: string, pasta: string, grandes: string[]) {
     this.regrasDeFora(agente, grandes)
     const a = this.git(agente, pasta, ['add', '-A', '.'])
     if (!a.ok) return null
@@ -149,23 +136,23 @@ export class Retratos {
 
   tirar(agente: string, pasta: string): ResultadoRetrato {
     try {
-      if (!this.prepara(agente)) return { ok: false, motivo: 'git indisponível' }
-      const { total, grandes } = this.varre(pasta)
-      if (total > this.limites.maxTotal) {
-        return { ok: false, motivo: `pasta maior que o teto (${Math.round(total / 1048576)} MB)` }
+      if (!this.prepara(agente)) return { ok: false, motivo: t('snapshot.git') }
+      const { total, grandes, repos } = this.varre(pasta)
+      if (total > this.limites.maxBytesDaPasta) {
+        return { ok: false, motivo: t('snapshot.tooBig', { mb: Math.round(total / 1048576) }) }
       }
-      const arv = this.arvore(agente, pasta, grandes)
-      if (!arv) return { ok: false, motivo: 'não deu para ler a pasta' }
+      const arv = this.gravaArvoreAtual(agente, pasta, [...grandes, ...repos])
+      if (!arv) return { ok: false, motivo: t('snapshot.readFailed') }
       const c = this.git(agente, pasta, ['commit-tree', arv, '-m', 'retrato'])
-      if (!c.ok) return { ok: false, motivo: 'não deu para gravar o retrato' }
+      if (!c.ok) return { ok: false, motivo: t('snapshot.saveFailed') }
       const id = `${Date.now()}-${Math.random().toString(16).slice(2, 8).padEnd(6, '0')}`
       if (!this.git(agente, pasta, ['update-ref', `refs/retratos/${id}`, c.out.trim()]).ok) {
-        return { ok: false, motivo: 'não deu para gravar o retrato' }
+        return { ok: false, motivo: t('snapshot.saveFailed') }
       }
       this.poda(agente, pasta)
       return { ok: true, id, foraGrandes: grandes }
     } catch (e) {
-      return { ok: false, motivo: e instanceof Error ? e.message : 'erro ao tirar o retrato' }
+      return { ok: false, motivo: e instanceof Error ? e.message : t('snapshot.error') }
     }
   }
 
@@ -182,7 +169,7 @@ export class Retratos {
   }
 
   private poda(agente: string, pasta: string) {
-    const velhos = this.lista(agente, pasta).slice(this.limites.guardar)
+    const velhos = this.lista(agente, pasta).slice(this.limites.retratosPorAgente)
     if (velhos.length === 0) return
     for (const v of velhos) this.git(agente, pasta, ['update-ref', '-d', `refs/retratos/${v.id}`])
     this.git(agente, pasta, ['gc', '--prune=now', '-q'])
@@ -190,8 +177,8 @@ export class Retratos {
 
   private diff(agente: string, pasta: string, id: string) {
     if (!ID.test(id) || !this.lista(agente, pasta).some((r) => r.id === id)) return null
-    const { grandes } = this.varre(pasta)
-    const atual = this.arvore(agente, pasta, grandes)
+    const { grandes, repos } = this.varre(pasta)
+    const atual = this.gravaArvoreAtual(agente, pasta, [...grandes, ...repos])
     if (!atual) return null
     const d = this.git(agente, pasta, [
       'diff-tree',
@@ -211,7 +198,6 @@ export class Retratos {
     return itens
   }
 
-  /** O que muda ao voltar: criados (serão removidos), alterados (voltam) e apagados (voltam). */
   mudancas(agente: string, pasta: string, id: string): Mudancas | null {
     const itens = this.diff(agente, pasta, id)
     if (!itens) return null
@@ -224,14 +210,10 @@ export class Retratos {
     return m
   }
 
-  /**
-   * Volta a pasta ao retrato. Tira antes um retrato do estado atual (dá para voltar o voltar).
-   * `emExecucao` diz se há execução rodando nessa pasta: nesse caso não restaura.
-   */
   volta(agente: string, pasta: string, id: string, emExecucao: boolean): ResultadoVolta {
-    if (emExecucao) return { ok: false, erro: 'Há uma execução rodando nesta pasta. Espere ela terminar.' }
+    if (emExecucao) return { ok: false, erro: t('snapshot.running') }
     const itens = this.diff(agente, pasta, id)
-    if (!itens) return { ok: false, erro: 'Esse ponto de volta não existe.' }
+    if (!itens) return { ok: false, erro: t('snapshot.missing') }
     const antes = this.tirar(agente, pasta)
     const base = realpathSync(pasta)
     const restaurados: string[] = []
@@ -264,8 +246,6 @@ export class Retratos {
       }
       try {
         mkdirSync(dirname(alvo), { recursive: true })
-        // o que está no lugar sai antes (link, hardlink, pasta): escrever por cima seguiria o link
-        // ou mexeria no mesmo inode de um arquivo de fora da pasta
         let atual: ReturnType<typeof lstatSync> | null = null
         try {
           atual = lstatSync(alvo)
@@ -282,7 +262,6 @@ export class Retratos {
     return { ok: true, antes: antes.ok ? antes.id : null, restaurados, removidos, recusados }
   }
 
-  /** Caminho dentro da pasta, sem `..` e sem passar por link simbólico; senão null. */
   private alvoSeguro(base: string, caminho: string): string | null {
     if (!caminho || caminho.startsWith('/') || caminho.split('/').includes('..')) return null
     const alvo = resolve(base, caminho)
@@ -296,7 +275,6 @@ export class Retratos {
     return alvo
   }
 
-  /** Apaga todos os retratos do agente (quando a pessoa pede, ex.: tinha segredo). */
   apaga(agente: string) {
     rmSync(this.repo(agente), { recursive: true, force: true })
   }

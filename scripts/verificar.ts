@@ -1,11 +1,3 @@
-// Confere o contrato do projeto (broto.json): regras com catraca e, com --portoes, os portões.
-// Uso:
-//   bun scripts/verificar.ts              regras e catraca (o que o CI roda)
-//   bun scripts/verificar.ts --portoes    também os portões, um por um
-//   bun scripts/verificar.ts --descer     grava a catraca mais baixa depois de uma limpeza
-//   bun scripts/verificar.ts --adotar ID  grava na catraca o que a regra nova acha hoje
-//   bun scripts/verificar.ts --json       resultado em JSON, para agentes
-// Sai com 1 se piorou, se a catraca ficou acima do código ou se um portão falhou; 2 se o contrato é inválido.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
@@ -38,7 +30,7 @@ export interface ResultadoPortao {
 export function leContrato(raiz: string): ContratoProjeto {
   const caminho = join(raiz, ARQUIVO_CONTRATO)
   const v = validaContrato(JSON.parse(readFileSync(caminho, 'utf8')), { exigeExemplos: true })
-  if (!v.ok) throw new Error(`broto.json inválido:\n${v.erros.map((e) => `- ${e}`).join('\n')}`)
+  if (!v.ok) throw new Error(`invalid broto.json:\n${v.erros.map((e) => `- ${e}`).join('\n')}`)
   return v.contrato
 }
 
@@ -46,8 +38,8 @@ export function rodaRegras(raiz: string, contrato: ContratoProjeto): Achado[] {
   const achados: Achado[] = []
   for (const r of contrato.regras) {
     const p = Bun.spawnSync(argvDaRegra(r), { cwd: raiz, stdout: 'pipe', stderr: 'pipe' })
-    // git grep sai com 1 quando não acha nada; qualquer outro código é erro de verdade
-    if (p.exitCode !== 0 && p.exitCode !== 1) throw new Error(`regra ${r.id}: ${p.stderr.toString().trim()}`)
+    const gitGrepNaoAchou = p.exitCode === 1
+    if (p.exitCode !== 0 && !gitGrepNaoAchou) throw new Error(`regra ${r.id}: ${p.stderr.toString().trim()}`)
     achados.push(...achadosDaSaida(r, p.stdout.toString()))
   }
   return achados
@@ -118,7 +110,7 @@ if (import.meta.main) {
   const falhasDasProvas = await provaRegras(contrato)
   if (falhasDasProvas.length) {
     console.error(
-      `Regra que não prova o que diz não entra no contrato:\n${falhasDasProvas.map((f) => `- ${f}`).join('\n')}\nAcerte o padrão ou os exemplos no broto.json.`,
+      `A rule that does not prove what it says does not enter the contract:\n${falhasDasProvas.map((f) => `- ${f}`).join('\n')}\nFix the pattern or the examples in broto.json.`,
     )
     process.exit(2)
   }
@@ -128,13 +120,13 @@ if (import.meta.main) {
 
   if (o.adotar) {
     if (!contrato.regras.some((r) => r.id === o.adotar)) {
-      console.error(`Não há regra "${o.adotar}" no broto.json.`)
+      console.error(`There is no rule "${o.adotar}" in broto.json.`)
       process.exit(2)
     }
     guardada = { ...guardada, [o.adotar]: catracaInicial(atual)[o.adotar] ?? {} }
     gravaCatraca(raiz, contrato, desceCatraca(guardada, atual, contrato.regras))
     console.log(
-      `Regra ${o.adotar} adotada com ${totalDaCatraca({ x: guardada[o.adotar] ?? {} })} ocorrência(s) na catraca.`,
+      `Rule ${o.adotar} adopted with ${totalDaCatraca({ x: guardada[o.adotar] ?? {} })} occurrence(s) in the ratchet.`,
     )
     process.exit(0)
   }
@@ -161,13 +153,13 @@ if (import.meta.main) {
     if (rel) console.error(`${rel}\n`)
     if (final.melhorou.length)
       console.error(
-        `A catraca está acima do código em ${final.melhorou.length} arquivo(s). Rode "bun run verificar --descer" e mande o broto.catraca.json junto.`,
+        `The ratchet is above the code in ${final.melhorou.length} file(s). Run "bun run verificar --descer" and include broto.catraca.json.`,
       )
-    for (const p of portoes) console.log(`${p.ok ? 'passou' : 'falhou'}  ${p.nome} (${p.segundos} s)`)
+    for (const p of portoes) console.log(`${p.ok ? 'passed' : 'failed'}  ${p.nome} (${p.segundos} s)`)
     for (const p of falhou) console.error(`\n${p.nome}:\n${p.saida}`)
     if (!rel && !final.melhorou.length && !falhou.length)
       console.log(
-        `Contrato em dia: ${contrato.regras.length} regras, ${totalDaCatraca(guardada)} ocorrência(s) antigas na catraca.`,
+        `Contract up to date: ${contrato.regras.length} rules, ${totalDaCatraca(guardada)} old occurrence(s) in the ratchet.`,
       )
   }
   process.exit(final.piorou.length || final.melhorou.length || falhou.length ? 1 : 0)

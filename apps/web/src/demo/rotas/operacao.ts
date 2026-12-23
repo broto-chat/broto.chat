@@ -1,5 +1,15 @@
-import { montaLaco, montaOperacao } from '@broto/tipos'
-import { agentes, agora, DIA, execucoes, HORA, verificacoesDeExemplo } from '../estado'
+import { montaLaco, montaOperacao, montaPrsDoPainel } from '@broto/tipos'
+import {
+  agentes,
+  agora,
+  autoriaDeExemplo,
+  DIA,
+  execucoes,
+  HORA,
+  pedidosDeExemplo,
+  vereditosDeExemplo,
+  verificacoesDeExemplo,
+} from '../estado'
 import type { Pedido, Resposta } from '../servidor'
 
 export function rotas(p: Pedido): Resposta | undefined {
@@ -9,11 +19,11 @@ export function rotas(p: Pedido): Resposta | undefined {
       if (r3 === 'laco') {
         const repo = p.busca.get('repo') ?? ''
         const doRepo = verificacoesDeExemplo.filter((v) => v.dados.repositorio === repo)
-        if (!doRepo.length) return [404, { erro: 'projeto sem verificações neste time' }]
+        if (!doRepo.length) return [404, { erro: 'project with no checks on this team' }]
         const site = repo === 'time-broto/site'
         const commits = Array.from({ length: site ? 96 : 14 }, (_, i) => ({
           em: agora() - i * (site ? 13 : 90) * HORA,
-          titulo: site && i % 31 === 7 ? `Revert "feat: ajuste ${i}"` : `feat: entrega ${i}`,
+          titulo: site && i % 31 === 7 ? `Revert "feat: tweak ${i}"` : `feat: delivery ${i}`,
         }))
         return [
           200,
@@ -32,7 +42,7 @@ export function rotas(p: Pedido): Resposta | undefined {
                   id: `regra-${i}`,
                   padrao: 'x',
                   arquivos: ['src'],
-                  mensagem: 'como corrigir',
+                  mensagem: 'how to fix',
                 })),
                 confianca: { nivel: site ? 2 : 1 },
               },
@@ -43,8 +53,8 @@ export function rotas(p: Pedido): Resposta | undefined {
           },
         ]
       }
-      const ativos = new Set(['na_fila', 'rodando', 'esperando'])
-      const fim = new Set(['pronta', 'falhou', 'parada'])
+      const ativos = new Set(['queued', 'running', 'waiting'])
+      const fim = new Set(['ready', 'failed', 'stopped'])
       return [
         200,
         montaOperacao({
@@ -53,6 +63,13 @@ export function rotas(p: Pedido): Resposta | undefined {
           ativas: execucoes.filter((e) => ativos.has(e.estado)),
           terminadas: execucoes.filter((e) => fim.has(e.estado) && e.atualizadoEm >= agora() - DIA),
           verificacoes: verificacoesDeExemplo,
+          prs: montaPrsDoPainel({
+            vereditos: vereditosDeExemplo,
+            pedidos: pedidosDeExemplo,
+            autoria: autoriaDeExemplo,
+            agentes,
+            agora: agora(),
+          }),
         }),
       ]
     }

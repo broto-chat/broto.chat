@@ -31,7 +31,7 @@ const pede = async (metodo: string, caminho: string, corpo?: unknown) => {
 beforeAll(async () => {
   const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1', LIMITE_TENTATIVAS: '1000' })
   app = criaApp({ config: cfg, db: new Banco(), cifra: await criaCifra('s'.repeat(32)) })
-  const r = await pede('POST', '/api/conta/cadastro', {
+  const r = await pede('POST', '/api/account/signup', {
     nome: 'Ana',
     email: 'ana@cor.test',
     senha: 'senha-bem-longa-1',

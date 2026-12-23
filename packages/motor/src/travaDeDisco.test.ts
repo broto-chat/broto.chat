@@ -77,11 +77,11 @@ describe('trava do motor (disco quase cheio)', () => {
     const conv = motor.direta(w.id, pessoa.id, lia)
     const e = db.criaExecucao({ workspaceId: w.id, agenteId: lia.id, conversaId: conv.id, pedido: 'testa' })
     motor.enfileira(e)
-    await ate(() => db.execucao(e.id)?.estado === 'rodando' && prov.pedidos.length === 1)
+    await ate(() => db.execucao(e.id)?.estado === 'running' && prov.pedidos.length === 1)
 
     const paradas = motor.travar('disco quase cheio')
     expect(paradas.map((x) => x.id)).toEqual([e.id])
-    expect(db.execucao(e.id)?.estado).toBe('na_fila')
+    expect(db.execucao(e.id)?.estado).toBe('queued')
     // travar de novo não faz nada
     expect(motor.travar('de novo')).toEqual([])
 
@@ -90,23 +90,23 @@ describe('trava do motor (disco quase cheio)', () => {
     motor.recebe({
       workspaceId: w.id,
       agenteId: bruno.id,
-      tipo: 'mensagem',
+      tipo: 'message',
       conversaId: conv2.id,
       texto: 'oi',
       chave: 'mensagem:x',
     })
     await Bun.sleep(60)
     expect(prov.pedidos).toHaveLength(1)
-    expect(db.execucao(e.id)?.estado).toBe('na_fila')
+    expect(db.execucao(e.id)?.estado).toBe('queued')
     expect(db.execucoes(w.id, {}).filter((x) => x.agenteId === bruno.id)).toHaveLength(0)
     // nada virou falha nem parada
-    expect(db.execucoes(w.id, {}).some((x) => x.estado === 'falhou' || x.estado === 'parada')).toBe(false)
+    expect(db.execucoes(w.id, {}).some((x) => x.estado === 'failed' || x.estado === 'stopped')).toBe(false)
 
     prov.solta()
     expect(motor.destravar()).toBe(true)
     expect(motor.destravar()).toBe(false)
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('pronta')
-    expect(db.execucoes(w.id, {}).find((x) => x.agenteId === bruno.id)?.estado).toBe('pronta')
+    expect(db.execucao(e.id)?.estado).toBe('ready')
+    expect(db.execucoes(w.id, {}).find((x) => x.agenteId === bruno.id)?.estado).toBe('ready')
   })
 })

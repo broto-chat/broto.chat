@@ -18,22 +18,22 @@ const NOME_DO_PASSO = /^[\w.+-]{1,40}$/
 const texto = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
 
 export function problemasNoAmbiente(bruto: unknown): string[] {
-  if (!bruto || typeof bruto !== 'object' || Array.isArray(bruto)) return ['ambiente precisa ser um objeto']
+  if (!bruto || typeof bruto !== 'object' || Array.isArray(bruto)) return ['ambiente must be an object']
   const a = bruto as Record<string, unknown>
   const erros: string[] = []
   if (a.node !== undefined && !(typeof a.node === 'string' && VERSAO_NODE.test(a.node)))
-    erros.push('ambiente.node é uma versão como "22", "22.11" ou "22.11.0"')
+    erros.push('ambiente.node is a version like "22", "22.11" or "22.11.0"')
   if (a.preparar === undefined) return erros
-  if (!Array.isArray(a.preparar)) return [...erros, 'ambiente.preparar precisa ser uma lista']
+  if (!Array.isArray(a.preparar)) return [...erros, 'ambiente.preparar must be a list']
   if (a.preparar.length > MAX_PASSOS_DO_AMBIENTE)
-    erros.push(`ambiente.preparar tem no máximo ${MAX_PASSOS_DO_AMBIENTE} passos`)
+    erros.push(`ambiente.preparar has at most ${MAX_PASSOS_DO_AMBIENTE} steps`)
   a.preparar.forEach((p, i) => {
     const x = (p ?? {}) as Record<string, unknown>
     if (!(typeof x.nome === 'string' && NOME_DO_PASSO.test(x.nome)))
-      erros.push(`ambiente.preparar[${i}]: nome curto, sem espaço, como "jq"`)
+      erros.push(`ambiente.preparar[${i}]: short name, without spaces, like "jq"`)
     if (!texto(x.confere))
-      erros.push(`ambiente.preparar[${i}]: falta o confere (comando que dá 0 quando já está pronto)`)
-    if (!texto(x.instala)) erros.push(`ambiente.preparar[${i}]: falta o instala`)
+      erros.push(`ambiente.preparar[${i}]: missing confere (a command that exits 0 when it is already ready)`)
+    if (!texto(x.instala)) erros.push(`ambiente.preparar[${i}]: missing instala`)
   })
   return erros
 }
@@ -41,8 +41,8 @@ export function problemasNoAmbiente(bruto: unknown): string[] {
 const scriptDoNode = (versao: string) => `
 broto_node() {
   v='${versao}'
-  case "$(uname -s)" in Linux) so=linux ;; Darwin) so=darwin ;; *) echo "ambiente: o Node oficial não tem versão para $(uname -s)"; return 3 ;; esac
-  case "$(uname -m)" in x86_64|amd64) arq=x64 ;; aarch64|arm64) arq=arm64 ;; *) echo "ambiente: o Node oficial não tem versão para $(uname -m)"; return 3 ;; esac
+  case "$(uname -s)" in Linux) so=linux ;; Darwin) so=darwin ;; *) echo "ambiente: the official Node has no build for $(uname -s)"; return 3 ;; esac
+  case "$(uname -m)" in x86_64|amd64) arq=x64 ;; aarch64|arm64) arq=arm64 ;; *) echo "ambiente: the official Node has no build for $(uname -m)"; return 3 ;; esac
   atual="$(node --version 2>/dev/null || true)"
   case "$atual." in "v$v."*) return 0 ;; esac
   base="\${BROTO_CACHE:-\${XDG_CACHE_HOME:-$HOME/.cache}/broto}/node"
@@ -55,15 +55,15 @@ broto_node() {
   if [ -z "\${achado:-}" ]; then
     command -v curl >/dev/null 2>&1 || { echo "ambiente: falta o curl para baixar o Node $v"; return 4; }
     ver="$(curl -fsSL https://nodejs.org/dist/index.tab | awk -v p="v$v." 'NR > 1 && index($1 ".", p) == 1 { print $1; exit }')"
-    [ -n "$ver" ] || { echo "ambiente: o nodejs.org não tem a versão $v"; return 4; }
+    [ -n "$ver" ] || { echo "ambiente: nodejs.org has no version $v"; return 4; }
     arquivo="node-$ver-$so-$arq.tar.gz"
     soma="$(curl -fsSL "https://nodejs.org/dist/$ver/SHASUMS256.txt" | awk -v a="$arquivo" '$2 == a { print $1 }')"
-    [ -n "$soma" ] || { echo "ambiente: o nodejs.org não publicou o hash de $arquivo"; return 4; }
+    [ -n "$soma" ] || { echo "ambiente: nodejs.org did not publish the hash of $arquivo"; return 4; }
     tmp="$base/.$arquivo.$$"
-    curl -fsSL -o "$tmp" "https://nodejs.org/dist/$ver/$arquivo" || { rm -f "$tmp"; echo "ambiente: não deu para baixar $arquivo"; return 4; }
+    curl -fsSL -o "$tmp" "https://nodejs.org/dist/$ver/$arquivo" || { rm -f "$tmp"; echo "ambiente: could not download $arquivo"; return 4; }
     if command -v sha256sum >/dev/null 2>&1; then lida="$(sha256sum "$tmp" | cut -d' ' -f1)"; else lida="$(shasum -a 256 "$tmp" | cut -d' ' -f1)"; fi
-    [ "$lida" = "$soma" ] || { rm -f "$tmp"; echo "ambiente: $arquivo não confere com o SHASUMS256.txt do nodejs.org"; return 4; }
-    tar -xzf "$tmp" -C "$base" || { rm -f "$tmp"; echo "ambiente: não deu para abrir $arquivo"; return 4; }
+    [ "$lida" = "$soma" ] || { rm -f "$tmp"; echo "ambiente: $arquivo does not match the SHASUMS256.txt from nodejs.org"; return 4; }
+    tar -xzf "$tmp" -C "$base" || { rm -f "$tmp"; echo "ambiente: could not open $arquivo"; return 4; }
     rm -f "$tmp"
     achado="$base/node-$ver-$so-$arq"
   fi
@@ -78,9 +78,9 @@ const aspasSimples = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`
 
 const scriptDoPasso = (p: PassoDoAmbiente) => `
 if ! ( ${p.confere} ) >/dev/null 2>&1; then
-  echo ${aspasSimples(`ambiente: preparando ${p.nome}`)}
-  ( ${p.instala} ) || { echo ${aspasSimples(`ambiente: o instala de ${p.nome} falhou`)}; exit 5; }
-  ( ${p.confere} ) >/dev/null 2>&1 || { echo ${aspasSimples(`ambiente: depois do instala, o confere de ${p.nome} continua falhando`)}; exit 5; }
+  echo ${aspasSimples(`ambiente: preparing ${p.nome}`)}
+  ( ${p.instala} ) || { echo ${aspasSimples(`ambiente: the instala of ${p.nome} failed`)}; exit 5; }
+  ( ${p.confere} ) >/dev/null 2>&1 || { echo ${aspasSimples(`ambiente: after instala, the confere of ${p.nome} still fails`)}; exit 5; }
 fi
 `
 

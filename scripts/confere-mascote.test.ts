@@ -14,16 +14,16 @@ const igual = {
 }
 
 describe('confere-mascote', () => {
-  test('ids iguais não dão diferença', () => {
+  test('equal ids give no difference', () => {
     expect(comparaIds(igual)).toEqual([])
   })
-  test('cor que só o mascote tem aparece como faltando', () => {
+  test('a color only the mascot has shows up as missing', () => {
     const r = comparaIds({ ...igual, cores: [...igual.cores, 'cor-nova'] })
-    expect(r.some((x) => x.includes('faltam no app: cor-nova'))).toBe(true)
+    expect(r.some((x) => x.includes('missing in the app: cor-nova'))).toBe(true)
   })
-  test('id que só o app tem aparece como sobra', () => {
+  test('an id only the app has shows up as extra', () => {
     const r = comparaIds({ ...igual, expressoes: igual.expressoes.slice(1) })
-    expect(r.some((x) => x.includes('no app e não no mascote'))).toBe(true)
+    expect(r.some((x) => x.includes('in the app and not in the mascot'))).toBe(true)
   })
   test('gesto do mapa que saiu do catálogo do mascote aparece como sobra', () => {
     const r = comparaIds({ ...igual, gestos: igual.gestos.filter((g) => g !== 'cochila') })

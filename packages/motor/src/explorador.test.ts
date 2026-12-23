@@ -86,7 +86,9 @@ describe('explorador', () => {
     }
     const f = ferramenta('explorar_app') as NonNullable<ReturnType<typeof ferramenta>>
     await expect(f.executa(ctx, { pasta: 'app2' })).rejects.toThrow('touch rodou')
-    await expect(f.executa(ctx, { pasta: 'app2', iniciar: 'outra coisa' })).rejects.toThrow('vão rodar')
+    await expect(f.executa(ctx, { pasta: 'app2', iniciar: 'outra coisa' })).rejects.toThrow(
+      'will run on your machine',
+    )
     expect(existsSync(join(dir, 'rodou'))).toBe(false)
   })
 
@@ -145,7 +147,7 @@ describe('explorador', () => {
           cliques: 4,
         }),
       )
-      expect(r).toContain('Explorei 2 função(ões): 8 prints')
+      expect(r).toContain('Explored 2 function(s): 8 screenshots')
       expect(r).toContain('Detalhe (quebra)')
       expect(r).toContain('depois de clicar em "Abrir detalhe"')
       expect(r).not.toContain('clicou no que apaga')

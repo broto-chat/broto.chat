@@ -67,7 +67,7 @@ describe('glob', () => {
     const casa = casadorDeGlob('**/**/**/**/**/**/*a*a*a*a*a*a*a*a*a*a*a*b')
     expect(casa(`${'x/'.repeat(40)}${'a'.repeat(200)}`)).toBe(false)
     expect(Date.now() - t0).toBeLessThan(500)
-    expect(() => casadorDeGlob('{a,b}{c,d}{e,f}{g,h}{i,j}{k,l}{m,n}')).toThrow('alternativas demais')
+    expect(() => casadorDeGlob('{a,b}{c,d}{e,f}{g,h}{i,j}{k,l}{m,n}')).toThrow('too many alternatives')
   })
 })
 
@@ -124,7 +124,7 @@ describe('buscar no código', () => {
       'projeto/src/conta.ts',
     ])
     await expect(buscarNoCodigo(pasta, inicio, { padrao: '(', regex: true })).rejects.toThrow(
-      'expressão regular inválida',
+      'invalid regular expression',
     )
   })
 
@@ -133,7 +133,7 @@ describe('buscar no código', () => {
     const t0 = Date.now()
     await expect(
       buscarNoCodigo(pasta, join(pasta, 'trava'), { padrao: 'a*a*a*a*a*a*c', regex: true }),
-    ).rejects.toThrow('levou mais de 2 s em trava/a.txt')
+    ).rejects.toThrow('took more than 2 s in trava/a.txt')
     expect(Date.now() - t0).toBeLessThan(4_000)
   })
 
@@ -157,8 +157,8 @@ describe('buscar no código', () => {
     const cortada = await buscarNoCodigo(pasta, pasta, { padrao: 'soma', max: 2 })
     expect(cortada).toMatchObject({ cortado: true })
     expect(cortada.achados).toHaveLength(2)
-    expect(mostraBusca(cortada, 'soma')).toContain('Mostrei os primeiros 2 achados de "soma". Afine')
-    expect(mostraBusca({ achados: [], cortado: false, parou: null }, 'x')).toBe('Nada achado.')
+    expect(mostraBusca(cortada, 'soma')).toContain('Showing the first 2 matches of "soma". Narrow')
+    expect(mostraBusca({ achados: [], cortado: false, parou: null }, 'x')).toBe('Nothing found.')
   })
 
   test('linha enorme aparece só em volta do achado', async () => {
@@ -198,19 +198,19 @@ describe('trecho', () => {
   })
   test('trecho pedido diz as linhas e como seguir', () => {
     expect(trecho(texto, 1000, 3, 2)).toBe(
-      '[linhas 3 a 4 de 10]\nlinha 3\nlinha 4\n[continua: ler_arquivo com de_linha 5]',
+      '[lines 3 to 4 of 10]\nlinha 3\nlinha 4\n[continues: ler_arquivo with de_linha 5]',
     )
-    expect(trecho(texto, 1000, 9)).toBe('[linhas 9 a 10 de 10]\nlinha 9\nlinha 10')
-    expect(trecho(texto, 1000, 20)).toBe('O arquivo tem 10 linhas; não há linha 20.')
+    expect(trecho(texto, 1000, 9)).toBe('[lines 9 to 10 of 10]\nlinha 9\nlinha 10')
+    expect(trecho(texto, 1000, 20)).toBe('The file has 10 lines; there is no line 20.')
   })
   test('arquivo grande corta numa linha inteira', () => {
     expect(trecho(texto, 30)).toBe(
-      '[linhas 1 a 3 de 10]\nlinha 1\nlinha 2\nlinha 3\n[continua: ler_arquivo com de_linha 4]',
+      '[lines 1 to 3 of 10]\nlinha 1\nlinha 2\nlinha 3\n[continues: ler_arquivo with de_linha 4]',
     )
   })
   test('uma linha só maior que o limite sai cortada, e o trecho segue', () => {
     expect(trecho(`${'x'.repeat(50)}\nfim`, 10)).toBe(
-      `[linhas 1 a 1 de 2]\n${'x'.repeat(10)}…\n[continua: ler_arquivo com de_linha 2]`,
+      `[lines 1 to 1 of 2]\n${'x'.repeat(10)}…\n[continues: ler_arquivo with de_linha 2]`,
     )
   })
 })
@@ -226,13 +226,13 @@ describe('troca no texto', () => {
     })
   })
   test('trecho repetido pede mais contexto ou todas', () => {
-    expect(() => trocaNoTexto(codigo, '= 1', '= 9')).toThrow('aparece 2 vezes (linhas 1, 3)')
+    expect(() => trocaNoTexto(codigo, '= 1', '= 9')).toThrow('appears 2 times (lines 1, 3)')
     expect(trocaNoTexto(codigo, '= 1', '= 9', true).texto).toBe('const a = 9\nconst b = 2\nconst a2 = 9\n')
   })
   test('trecho ausente, vazio ou igual explica', () => {
-    expect(() => trocaNoTexto(codigo, 'const c', 'x')).toThrow('não está no arquivo')
-    expect(() => trocaNoTexto(codigo, '', 'x')).toThrow('diga o trecho')
-    expect(() => trocaNoTexto(codigo, 'a', 'a')).toThrow('igual ao antigo')
+    expect(() => trocaNoTexto(codigo, 'const c', 'x')).toThrow('is not in the file')
+    expect(() => trocaNoTexto(codigo, '', 'x')).toThrow('say the snippet')
+    expect(() => trocaNoTexto(codigo, 'a', 'a')).toThrow('same as the old one')
   })
   test('$ no texto novo entra como está', () => {
     expect(trocaNoTexto(codigo, 'const b = 2', "const b = '$&$1'").texto).toContain("const b = '$&$1'")

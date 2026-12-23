@@ -1,10 +1,3 @@
-/*
- * Equipe e governança: lista, organograma, mapa, setores, uso e limites, cargos e permissões
- * de canal; e as peças que elas trouxeram (avisos com desfazer, menu de ações, marcadores).
- * Cores só por token; a cor de um setor ou cargo vem do Broto (--cor-setor, --cor-chip).
- */
-
-/* ---- avisos no canto, com desfazer */
 .avisos {
   position: fixed;
   z-index: 80;
@@ -94,7 +87,6 @@
   }
 }
 
-/* ---- modal e menu de ações */
 .modal-estreito {
   width: min(460px, 100%);
 }
@@ -153,7 +145,6 @@
   padding: 8px 10px;
 }
 
-/* ---- marcadores: pessoa, setor, estado */
 .avatar-pessoa.voce {
   background: color-mix(in srgb, var(--ao-vivo) 30%, var(--superficie));
 }
@@ -229,8 +220,6 @@
   border-left: 0;
   transform: none;
 }
-/* caixa e rádio desabilitados mantêm a borda de campo (pequenos demais para a linha leve);
- * a opacidade de 0,55 vale para o controle e o rótulo juntos, como nos campos */
 .caixinha:disabled {
   opacity: 0.55;
   cursor: default;
@@ -247,7 +236,6 @@ label:has(> .caixinha:disabled) > .caixinha:disabled {
   opacity: 1;
 }
 
-/* chips */
 .chips {
   display: flex;
   flex-wrap: wrap;
@@ -319,9 +307,6 @@ button.chip-agente:hover {
   height: 20px;
 }
 
-/* realce de soltar (arrastar e soltar em todas as visões) */
-
-/* ---- página */
 .pagina.pagina-equipe {
   padding-top: 26px;
 }
@@ -373,7 +358,6 @@ button.chip-agente:hover {
   padding: 40px 0;
 }
 
-/* abas pequenas (Agentes · Pessoas, Permissões · Pessoas · Agentes) */
 .abas-lista {
   display: flex;
   gap: 18px;
@@ -396,7 +380,6 @@ button.chip-agente:hover {
   border-bottom-color: var(--texto);
 }
 
-/* filtros */
 .equipe-filtros,
 .uso-filtros {
   display: flex;
@@ -452,7 +435,6 @@ button.chip-agente:hover {
   color: var(--erro);
 }
 
-/* ---- tabela da equipe (agentes, pessoas, uso) */
 .tabela-equipe {
   border: 1px solid var(--linha);
   border-radius: 14px;
@@ -632,7 +614,6 @@ button.chip-agente:hover {
   padding: 10px 16px 12px 52px;
 }
 
-/* barra de ações em lote */
 .barra-lote {
   position: sticky;
   bottom: 14px;
@@ -661,7 +642,6 @@ button.chip-agente:hover {
   gap: 6px;
 }
 
-/* uso da pessoa contra o limite */
 .uso-pessoa {
   display: flex;
   flex-direction: column;
@@ -704,7 +684,6 @@ button.chip-agente:hover {
   color: var(--erro);
 }
 
-/* formulários pequenos: setor, cargo */
 .form-setor {
   display: flex;
   flex-direction: column;
@@ -854,7 +833,6 @@ label.linha-marcavel:hover {
   margin-top: 4px;
 }
 
-/* ---- com quem (perfil do agente) */
 .com-quem {
   display: flex;
   flex-direction: column;
@@ -897,7 +875,6 @@ label.linha-marcavel:hover {
   text-align: right;
 }
 
-/* ---- organograma */
 .organograma-barra,
 .setores-barra,
 .governanca-barra {
@@ -998,7 +975,6 @@ label.linha-marcavel:hover {
   position: relative;
   padding-top: 22px;
 }
-/* a barra que liga as colunas à raiz */
 .org-colunas::before {
   content: "";
   position: absolute;
@@ -1123,7 +1099,6 @@ label.linha-marcavel:hover {
   padding: 4px 2px;
 }
 
-/* ---- mapa */
 .mapa-lead {
   max-width: 760px;
   margin-bottom: 14px;
@@ -1318,7 +1293,6 @@ span.mapa-canal {
   border-style: dashed;
 }
 
-/* ---- setores */
 .setores-barra p {
   max-width: 640px;
 }
@@ -1479,7 +1453,6 @@ span.mapa-canal {
   font-size: 17px;
 }
 
-/* ---- governança e uso */
 .uso-topo {
   display: flex;
   align-items: flex-end;
@@ -1623,7 +1596,6 @@ span.mapa-canal {
   max-width: 520px;
 }
 
-/* ---- cargos (Configurações) */
 .nota-cargos {
   display: flex;
   align-items: center;
@@ -1726,7 +1698,6 @@ span.mapa-canal {
   cursor: default;
 }
 
-/* ---- permissões do canal */
 .permissoes-canal {
   display: flex;
   flex-direction: column;
@@ -1824,7 +1795,6 @@ span.mapa-canal {
   padding-top: 12px;
 }
 
-/* ---- avisos na conversa e no início */
 .campo-bloqueado {
   display: flex;
   align-items: center;
@@ -1867,7 +1837,6 @@ span.mapa-canal {
   color: var(--erro);
 }
 
-/* ---- realces (depois dos seletores simples) */
 .te-abre:hover strong {
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -1889,7 +1858,6 @@ span.mapa-canal {
   background: color-mix(in srgb, var(--ao-vivo) 7%, var(--superficie));
 }
 
-/* ---- celular e telas estreitas: tabelas viram cartões, colunas rolam */
 @media (max-width: 63.99rem) {
   .pagina.pagina-equipe {
     padding: 18px 14px 90px;
@@ -2019,11 +1987,6 @@ span.mapa-canal {
   flex: none;
 }
 
-/* Alto contraste do Windows (forced-colors, #689): o navegador zera as
-   sombras e troca fundos e bordas pelas cores do sistema. Superfícies que
-   se destacam só pela sombra ganham contorno, e seleções e focos marcados
-   só por sombra ou fundo usam Highlight. Contorno não mexe no layout e os
-   temas claro e escuro não mudam. */
 @media (forced-colors: active) {
   .app-cartao,
   .bolha,
@@ -2074,7 +2037,6 @@ span.mapa-canal {
     outline: 2px solid Highlight;
     outline-offset: 1px;
   }
-  /* Nos campos em pílula o anel fica na pílula; o campo de dentro não repete. */
   .campo-busca input:focus,
   .campo-pilula textarea:focus,
   .pedido-rapido input:focus,

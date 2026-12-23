@@ -32,7 +32,7 @@ const comRespostas = (m: Mensagem): Mensagem => ({
 })
 
 function enviaMensagem(conv: (typeof conversas)[number], texto: string, threadId: string | null) {
-  if (!texto.trim()) throw new ErroPedido(400, 'Escreva alguma coisa.')
+  if (!texto.trim()) throw new ErroPedido(400, 'Write something.')
   const m = criaMensagem({
     conversaId: conv.id,
     threadId,
@@ -61,7 +61,7 @@ function enviaMensagem(conv: (typeof conversas)[number], texto: string, threadId
   if (h) {
     h.usos++
     avisa({ tipo: 'habilidade', habilidade: h })
-    pedido = `Habilidade /${h.nome}: ${h.titulo}${barra?.[2] ? ` · ${barra[2]}` : ''}`
+    pedido = `Skill /${h.nome}: ${h.titulo}${barra?.[2] ? ` · ${barra[2]}` : ''}`
     titulo = h.titulo
   }
   for (const a of alvos.values()) {
@@ -92,7 +92,7 @@ export function rotas(p: Pedido): Resposta | undefined {
             .replace(/^#/, '')
             .toLowerCase()
             .replace(/\s+/g, '-')
-          if (!nome) throw new ErroPedido(400, 'Dê um nome ao canal.')
+          if (!nome) throw new ErroPedido(400, 'Give the channel a name.')
           const parts: Participante[] = [
             ...pessoas.map((x) => ({ tipo: 'pessoa' as const, id: x.id })),
             ...((b.agentes as string[] | undefined) ?? [])
@@ -108,18 +108,18 @@ export function rotas(p: Pedido): Resposta | undefined {
       }
       const conv = exige(
         conversas.find((c) => c.id === r3),
-        'Conversa não encontrada.',
+        'Conversation not found.',
       )
       if (r4 === 'refazer') {
         const lista = mensagens
           .filter((x) => x.conversaId === conv.id)
           .sort((x, y) => x.criadoEm - y.criadoEm)
         const pedido = [...lista].reverse().find((x) => x.autorTipo === 'pessoa')
-        if (!pedido) throw new ErroPedido(400, 'Não há pedido para refazer.')
+        if (!pedido) throw new ErroPedido(400, 'There is no request to redo.')
         const quem =
           conv.agenteId ??
           [...lista].reverse().find((x) => x.autorTipo === 'agente' && x.criadoEm > pedido.criadoEm)?.autorId
-        const a = exige(quem ? agente(quem) : null, 'Nenhum agente para refazer.')
+        const a = exige(quem ? agente(quem) : null, 'No agent to redo it.')
         const e = criaExecucao({
           agenteId: a.id,
           conversaId: conv.id,
@@ -133,9 +133,9 @@ export function rotas(p: Pedido): Resposta | undefined {
       }
       if (!r4) {
         if (m === 'DELETE') {
-          if (conv.tipo !== 'canal') throw new ErroPedido(400, 'Só canais podem ser apagados.')
+          if (conv.tipo !== 'canal') throw new ErroPedido(400, 'Only channels can be deleted.')
           conversas.splice(conversas.indexOf(conv), 1)
-          registra('conversa.apagada', `Apagou o canal #${conv.nome}`, { tipo: 'pessoa', id: eu.id })
+          registra('conversa.apagada', `Deleted the channel #${conv.nome}`, { tipo: 'pessoa', id: eu.id })
           return [200, { ok: true }]
         }
         if (m === 'PATCH') {
@@ -143,7 +143,7 @@ export function rotas(p: Pedido): Resposta | undefined {
           if (typeof b.descricao === 'string') conv.descricao = b.descricao
           if (Array.isArray(b.permissoes)) {
             conv.permissoes = b.permissoes as Conversa['permissoes']
-            registra('conversa.permissoes', `Mudou as permissões de #${conv.nome}`, {
+            registra('conversa.permissoes', `Changed the permissions of #${conv.nome}`, {
               tipo: 'pessoa',
               id: eu.id,
             })
@@ -168,7 +168,7 @@ export function rotas(p: Pedido): Resposta | undefined {
         const conv = exige(conversas.find((x) => x.id === r3))
         const quando = Number(b.quando)
         if (!(quando > Date.now() + 60_000))
-          throw new ErroPedido(400, 'Escolha um horário daqui a pelo menos 1 minuto.')
+          throw new ErroPedido(400, 'Pick a time at least 1 minute from now.')
         const a: MensagemAgendada = {
           id: `ag${agendadas.length + 1}`,
           workspaceId: ws.id,
@@ -177,7 +177,7 @@ export function rotas(p: Pedido): Resposta | undefined {
           pessoaId: eu.id,
           texto: String(b.texto ?? ''),
           quando,
-          estado: 'agendada',
+          estado: 'scheduled',
           motivo: null,
           mensagemId: null,
           criadoEm: Date.now(),

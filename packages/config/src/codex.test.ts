@@ -4,7 +4,7 @@ import { dirname } from 'node:path'
 import { pastaTemporaria } from '@broto/tipos/temporaria'
 import { binDoCodex, binDoCodexInstalado, codexInstalado } from './codex'
 
-test('sem codex no PATH, vale a cópia instalada na pasta de dados', () => {
+test('without codex on PATH, the copy installed in the data folder is used', () => {
   const dados = pastaTemporaria('broto-codex-bin-')
   try {
     const o = { CODEX_BIN: 'codex', DATA_DIR: dados }
@@ -22,6 +22,6 @@ test('sem codex no PATH, vale a cópia instalada na pasta de dados', () => {
   }
 })
 
-test('CODEX_BIN escolhido à mão sempre vale', () => {
+test('CODEX_BIN chosen by hand always wins', () => {
   expect(binDoCodex({ CODEX_BIN: '/opt/codex', DATA_DIR: '/x' })).toBe('/opt/codex')
 })

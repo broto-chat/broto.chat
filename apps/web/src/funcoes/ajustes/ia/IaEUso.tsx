@@ -4,6 +4,7 @@ import { api, type Provedores } from '../../../cliente/api'
 import type { ProvedoresComCodex } from '../../../cliente/codex'
 import { vai } from '../../../cliente/rota'
 import { recarrega, useEstado } from '../../../cliente/store'
+import { type Chave, useT } from '../../../comum/i18n'
 import { nomeDoModelo } from '../../../comum/Modelo'
 import { useCarrega } from '../../../ganchos/carga'
 import { avisa } from '../../../primitivas/Avisos'
@@ -16,25 +17,32 @@ import { Logo, temLogo } from '../../../primitivas/Logo'
 import { Menu } from '../../../primitivas/Menu'
 import { AdicionaConta } from '../AdicionaConta'
 import { Uso } from '../Ajustes'
+import { ClaudeSecao } from '../ClaudeSecao'
 import { ModelosLocais } from '../ModelosLocais'
 import { TopoAjustes } from '../TopoAjustes'
 import type { ProvedorDaLista } from './contagemDosProvedores'
 import { detalheDaConta, SeloConta } from './contas'
 import { InstalaCodex } from './InstalaCodex'
+import { MedidorDoPlano } from './MedidorDoPlano'
 import { ResumoDosProvedores } from './ResumoDosProvedores'
 import { VersaoClaudeCode } from './VersaoClaudeCode'
 import { VozFalada } from './VozFalada'
 import { DicionarioDaVoz, VozSecao } from './VozSecao'
 
-const IA: Record<string, { nome: string; cor: string; letra: string }> = {
+const IA: Record<string, { nome: string | Chave; cor: string; letra: string }> = {
   'claude-code': { nome: 'Claude', cor: '#d97757', letra: 'C' },
   get codex() {
     return { ...(IA.openai as { cor: string }), nome: 'Codex', letra: 'X' }
   },
-  anthropic: { nome: 'API da Anthropic', cor: '#d97757', letra: 'A' },
+  anthropic: { nome: 'settings.ai.provider.anthropic', cor: '#d97757', letra: 'A' },
   openai: { nome: 'OpenAI', cor: '#10a37f', letra: 'O' },
-  ollama: { nome: 'Modelo local', cor: '#a3a3a3', letra: 'L' },
-  demo: { nome: 'Demonstração', cor: '#9d80f0', letra: 'D' },
+  ollama: { nome: 'settings.ai.provider.local', cor: '#a3a3a3', letra: 'L' },
+  demo: { nome: 'settings.ai.provider.demo', cor: '#9d80f0', letra: 'D' },
+}
+
+const nomeDaIa = (t: (c: Chave) => string, id: string): string | undefined => {
+  const n = IA[id]?.nome
+  return n?.startsWith('settings.') ? t(n as Chave) : n
 }
 
 function LogoIa({ provedor, tamanho = 34 }: { provedor: string; tamanho?: number }) {
@@ -54,7 +62,7 @@ const entraPorLogin = (c: ContaIa) => c.provedor === 'claude-code' || (c.provedo
 
 function quemPensa(conta: ContaIa, contas: ContaIa[], agentes: Agente[]): Agente[] {
   const primeira = contas.find(
-    (x) => x.provedor === conta.provedor && !x.removidaEm && (x.estado === 'ativa' || x.estado === 'limite'),
+    (x) => x.provedor === conta.provedor && !x.removidaEm && (x.estado === 'active' || x.estado === 'limit'),
   )
   return agentes.filter(
     (a) =>
@@ -66,31 +74,34 @@ function quemPensa(conta: ContaIa, contas: ContaIa[], agentes: Agente[]): Agente
   )
 }
 
-const nomes = (as: Agente[]) =>
+const nomes = (t: ReturnType<typeof useT>['t'], as: Agente[]) =>
   as.length === 0
-    ? 'Nenhum agente pensa com ela'
-    : `${as
-        .slice(0, 3)
-        .map((a) => a.nome)
-        .join(
-          ', ',
-        )}${as.length > 3 ? ` e mais ${as.length - 3}` : ''} ${as.length === 1 ? 'pensa' : 'pensam'} com ela`
+    ? t('settings.ai.accounts.nobody')
+    : t(as.length === 1 ? 'settings.ai.accounts.thinks.one' : 'settings.ai.accounts.thinks.other', {
+        nomes: as
+          .slice(0, 3)
+          .map((a) => a.nome)
+          .join(', '),
+        mais: as.length > 3 ? ` ${t('settings.ai.accounts.andMore', { n: as.length - 3 })}` : '',
+      })
 
 export function IaSecao({ sub }: { sub?: string | undefined }) {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const podeUso = useEstado((e) => e.painel?.permissoes.includes('custos.ver'))
-  const aba = sub === 'uso' ? 'uso' : sub === 'voz' ? 'voz' : 'contas'
+  const aba = sub === 'uso' || sub === 'voz' || sub === 'claude' ? sub : 'contas'
   return (
     <>
-      <TopoAjustes titulo="IA e uso" texto="Com que os agentes pensam, em que ordem, e quanto já usaram." />
-      <nav className="abas-pagina" aria-label="IA e uso">
+      <TopoAjustes titulo={t('settings.ai.title')} texto={t('settings.ai.intro')} />
+      <nav className="abas-pagina" aria-label={t('settings.ai.title')}>
         {(
           [
-            ['contas', 'Contas de IA', ''],
-            ['voz', 'Voz', '/voz'],
-            ...(podeUso ? [['uso', 'Uso', '/uso']] : []),
+            ['contas', t('settings.ai.tab.accounts'), ''],
+            ['claude', t('settings.claude.title'), '/claude'],
+            ['voz', t('settings.ai.tab.voice'), '/voz'],
+            ...(podeUso ? [['uso', t('settings.ai.tab.usage'), '/uso']] : []),
           ] as [string, string, string][]
-        ).map(([k, t, r]) => (
+        ).map(([k, nome, r]) => (
           <button
             key={k}
             type="button"
@@ -98,12 +109,17 @@ export function IaSecao({ sub }: { sub?: string | undefined }) {
             aria-current={aba === k ? 'page' : undefined}
             onClick={() => vai(`/w/${ws}/ajustes/ia${r}`)}
           >
-            {t}
+            {nome}
           </button>
         ))}
       </nav>
       {aba === 'uso' ? (
-        <Uso semTopo />
+        <>
+          <MedidorDoPlano />
+          <Uso semTopo />
+        </>
+      ) : aba === 'claude' ? (
+        <ClaudeSecao />
       ) : aba === 'voz' ? (
         <>
           <VozSecao />
@@ -118,6 +134,7 @@ export function IaSecao({ sub }: { sub?: string | undefined }) {
 }
 
 function ContasDeIa() {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const agentes = useEstado((e) => e.painel?.agentes) ?? []
   const podeContas = useEstado((e) => e.painel?.permissoes.includes('chaves.ia'))
@@ -154,7 +171,9 @@ function ContasDeIa() {
   const remove = (c: ContaIa) =>
     tenta(async () => {
       await api.removeContaIa(ws, c.id)
-      avisa(`Conta ${c.apelido} removida`, { desfazer: () => tenta(() => api.restauraContaIa(ws, c.id)) })
+      avisa(t('settings.ai.accounts.removed', { apelido: c.apelido }), {
+        desfazer: () => tenta(() => api.restauraContaIa(ws, c.id)),
+      })
     })
   const move = (c: ContaIa, passo: -1 | 1) =>
     tenta(() => {
@@ -189,14 +208,22 @@ function ContasDeIa() {
         />
       )}
       <section className="grupo-apps">
-        <h3>Contas</h3>
-        <p className="discreto pequeno">
-          Planos, chaves de API e modelos locais com que os agentes podem pensar.
-        </p>
+        <h3>{t('settings.ai.accounts.title')}</h3>
+        <p className="discreto pequeno">{t('settings.ai.accounts.hint')}</p>
         {falhou ? (
-          <Falha nivel="h3" titulo="Não deu para carregar as contas" aoTentar={carrega} />
+          <Falha nivel="h3" titulo={t('settings.ai.accounts.loadFailed')} aoTentar={carrega} />
         ) : !contas ? (
-          <Esqueleto rotulo="Carregando as contas" linhas={3} alturaMinima={140} />
+          <Esqueleto rotulo={t('settings.ai.accounts.loading')} linhas={3} alturaMinima={140} />
+        ) : !visiveis.length && !doCofre.length && !prov?.claudeCode.instalado ? (
+          <div className="vazio-contas">
+            <p className="item-nome">{t('settings.ai.accounts.empty')}</p>
+            <p className="discreto pequeno">{t('settings.ai.accounts.addHint')}</p>
+            {podeContas && (
+              <Botao tipo="principal" icone="mais" onClick={() => setAdicionando({})}>
+                {t('settings.ai.accounts.add')}
+              </Botao>
+            )}
+          </div>
         ) : (
           <ul className="lista-apps">
             {visiveis
@@ -221,7 +248,7 @@ function ContasDeIa() {
                           }}
                         >
                           <input
-                            aria-label={`Novo nome da conta ${c.apelido}`}
+                            aria-label={t('settings.ai.accounts.newName', { apelido: c.apelido })}
                             value={renomeando.nome}
                             maxLength={80}
                             autoFocus
@@ -229,7 +256,7 @@ function ContasDeIa() {
                             onKeyDown={(e) => e.key === 'Escape' && setRenomeando(null)}
                           />
                           <Botao tipo="principal" pequeno type="submit">
-                            Salvar
+                            {t('settings.ai.accounts.save')}
                           </Botao>
                         </form>
                       ) : (
@@ -238,14 +265,14 @@ function ContasDeIa() {
                         </span>
                       )}
                       <span className="item-sub">{detalheDaConta(c)}</span>
-                      {c.motivo && (c.estado === 'invalida' || c.estado === 'limite') ? (
+                      {c.motivo && (c.estado === 'invalid' || c.estado === 'limit') ? (
                         <span
-                          className={`item-sub ${c.estado === 'invalida' ? 'papel-texto-erro' : 'papel-texto-atencao'}`}
+                          className={`item-sub ${c.estado === 'invalid' ? 'papel-texto-erro' : 'papel-texto-atencao'}`}
                         >
                           {c.motivo}
                         </span>
                       ) : (
-                        <span className="item-sub">{nomes(quem)}</span>
+                        <span className="item-sub">{nomes(t, quem)}</span>
                       )}
                     </span>
                     <span className="pilha-brotos" aria-hidden="true">
@@ -253,40 +280,43 @@ function ContasDeIa() {
                         <Broto key={a.id} cor={a.cor} agenteId={a.id} expressao={a.expressao} tamanho={22} />
                       ))}
                     </span>
-                    {entraPorLogin(c) && c.estado === 'invalida' && podeContas && (
+                    {entraPorLogin(c) && c.estado === 'invalid' && podeContas && (
                       <Botao pequeno onClick={() => setAdicionando({ reentra: c })}>
-                        Entrar de novo
+                        {t('settings.ai.accounts.signinAgain')}
                       </Botao>
                     )}
                     <Menu
-                      rotulo={`Ações da conta ${c.apelido}`}
+                      rotulo={t('settings.ai.accounts.actionsOf', { apelido: c.apelido })}
                       itens={[
                         ...(entraPorLogin(c)
                           ? [
                               {
-                                rotulo: 'Entrar de novo',
+                                rotulo: t('settings.ai.accounts.signinAgain'),
                                 icone: 'chave',
                                 faz: () => setAdicionando({ reentra: c }),
                               },
                             ]
                           : []),
                         {
-                          rotulo: 'Renomear',
+                          rotulo: t('settings.ai.accounts.rename'),
                           icone: 'lapis',
                           faz: () => setRenomeando({ id: c.id, nome: c.apelido }),
                         },
                         {
-                          rotulo: c.estado === 'desativada' ? 'Voltar a usar' : 'Pausar',
-                          icone: c.estado === 'desativada' ? 'play' : 'pausa',
+                          rotulo:
+                            c.estado === 'disabled'
+                              ? t('settings.ai.accounts.resume')
+                              : t('settings.ai.accounts.pause'),
+                          icone: c.estado === 'disabled' ? 'play' : 'pausa',
                           faz: () =>
                             tenta(() =>
                               api.mudaContaIa(ws, c.id, {
-                                estado: c.estado === 'desativada' ? 'ativa' : 'desativada',
+                                estado: c.estado === 'disabled' ? 'active' : 'disabled',
                               }),
                             ),
                         },
                         {
-                          rotulo: 'Remover',
+                          rotulo: t('settings.ai.accounts.remove'),
                           icone: 'lixo',
                           perigo: true,
                           separa: true,
@@ -301,10 +331,8 @@ function ContasDeIa() {
               <li className="linha-conta">
                 <LogoIa provedor="claude-code" />
                 <span className="item-textos">
-                  <span className="item-nome">Claude Code deste servidor</span>
-                  <span className="item-sub">
-                    O login do claude desta máquina. Vale enquanto não houver conta Claude aqui.
-                  </span>
+                  <span className="item-nome">{t('settings.ai.accounts.serverClaude')}</span>
+                  <span className="item-sub">{t('settings.ai.accounts.serverClaudeHint')}</span>
                 </span>
               </li>
             )}
@@ -313,15 +341,20 @@ function ContasDeIa() {
                 <LogoIa provedor={s.nome === 'OPENAI_API_KEY' ? 'openai' : 'anthropic'} />
                 <span className="item-textos">
                   <span className="item-nome">
-                    {s.nome === 'OPENAI_API_KEY' ? 'Chave da OpenAI' : 'Chave da Anthropic'} do{' '}
-                    {s.guardado ? 'cofre' : 'ambiente'}
+                    {s.nome === 'OPENAI_API_KEY'
+                      ? s.guardado
+                        ? t('settings.ai.accounts.openaiKeyVault')
+                        : t('settings.ai.accounts.openaiKeyEnv')
+                      : s.guardado
+                        ? t('settings.ai.accounts.anthropicKeyVault')
+                        : t('settings.ai.accounts.anthropicKeyEnv')}
                   </span>
-                  <span className="item-sub">Vale enquanto não houver conta desse tipo aqui.</span>
+                  <span className="item-sub">{t('settings.ai.accounts.keyHint')}</span>
                 </span>
                 {s.guardado && podeContas && (
                   <BotaoIcone
                     icone="lixo"
-                    rotulo={`Apagar ${s.nome}`}
+                    rotulo={t('settings.ai.accounts.deleteSecret', { nome: s.nome })}
                     onClick={() => tenta(() => api.apagaSegredo(ws, s.nome))}
                   />
                 )}
@@ -334,10 +367,8 @@ function ContasDeIa() {
                     <Icone nome="mais" tamanho={16} />
                   </span>
                   <span className="item-textos">
-                    <span className="item-nome">Adicionar conta</span>
-                    <span className="item-sub">
-                      Conta Claude, chave da Anthropic ou da OpenAI, endereço compatível ou modelo local
-                    </span>
+                    <span className="item-nome">{t('settings.ai.accounts.add')}</span>
+                    <span className="item-sub">{t('settings.ai.accounts.addHint')}</span>
                   </span>
                   <Icone nome="direita" tamanho={16} />
                 </button>
@@ -369,32 +400,34 @@ function ContasDeIa() {
 
       {grupos.length > 0 && (
         <section className="grupo-apps">
-          <h3>Ordem de uso</h3>
-          <p className="discreto pequeno">No limite, os agentes passam para a próxima conta do mesmo tipo.</p>
+          <h3>{t('settings.ai.order.title')}</h3>
+          <p className="discreto pequeno">{t('settings.ai.order.hint')}</p>
           {grupos.map((g) => (
             <div key={g.p} className="ordem-grupo">
-              <p className="campo-rotulo">{IA[g.p]?.nome}</p>
+              <p className="campo-rotulo">{nomeDaIa(t, g.p)}</p>
               <ol className="ordem-contas">
                 {g.contas.map((c, i) => (
                   <li key={c.id}>
                     <span className="ordem-numero">{i + 1}</span>
                     <span className="item-textos">
                       <span className="item-nome">{c.apelido}</span>
-                      {c.estado !== 'ativa' && (
+                      {c.estado !== 'active' && (
                         <span className="item-sub">
-                          {c.estado === 'desativada' ? 'Pausada · pulada' : 'Pulada agora'}
+                          {c.estado === 'disabled'
+                            ? t('settings.ai.order.pausedSkipped')
+                            : t('settings.ai.order.skippedNow')}
                         </span>
                       )}
                     </span>
                     <BotaoIcone
                       icone="cima"
-                      rotulo={`Usar ${c.apelido} antes`}
+                      rotulo={t('settings.ai.order.before', { apelido: c.apelido })}
                       disabled={i === 0}
                       onClick={() => move(c, -1)}
                     />
                     <BotaoIcone
                       icone="baixo"
-                      rotulo={`Usar ${c.apelido} depois`}
+                      rotulo={t('settings.ai.order.after', { apelido: c.apelido })}
                       disabled={i === g.contas.length - 1}
                       onClick={() => move(c, 1)}
                     />
@@ -415,7 +448,11 @@ function ContasDeIa() {
           {...(adicionando.reentra ? { reentra: adicionando.reentra } : {})}
           fecha={() => setAdicionando(null)}
           pronta={(c) => {
-            avisa(adicionando.reentra ? `${c.apelido} conectada de novo` : `Conta ${c.apelido} adicionada`)
+            avisa(
+              adicionando.reentra
+                ? t('settings.ai.accounts.reconnected', { apelido: c.apelido })
+                : t('settings.ai.accounts.added', { apelido: c.apelido }),
+            )
             carrega()
           }}
         />
@@ -425,6 +462,7 @@ function ContasDeIa() {
 }
 
 function QuemPensa({ contas, provedores: p }: { contas: ContaIa[]; provedores: Provedores | null }) {
+  const { t } = useT()
   const painel = useEstado((e) => e.painel)
   const [erro, setErro] = useState('')
   if (!painel) return null
@@ -442,13 +480,13 @@ function QuemPensa({ contas, provedores: p }: { contas: ContaIa[]; provedores: P
       valor: `conta:${c.id}`,
       rotulo: c.apelido,
       sub: detalheDaConta(c),
-      grupo: 'Uma conta fixa',
+      grupo: t('settings.ai.who.fixedAccount'),
     })),
-    ...tipos.map((t) => ({
-      valor: `auto:${t.id}`,
-      rotulo: IA[t.id]?.nome ?? t.nome,
-      sub: contas.some((c) => c.provedor === t.id) ? 'A primeira com limite, na ordem' : t.nome,
-      grupo: 'Pela ordem',
+    ...tipos.map((ti) => ({
+      valor: `auto:${ti.id}`,
+      rotulo: nomeDaIa(t, ti.id) ?? ti.nome,
+      sub: contas.some((c) => c.provedor === ti.id) ? t('settings.ai.who.firstWithLimit') : ti.nome,
+      grupo: t('settings.ai.who.byOrder'),
     })),
   ]
   const valorDe = (a: Agente) => (a.contaIaId ? `conta:${a.contaIaId}` : `auto:${a.provedor}`)
@@ -502,16 +540,14 @@ function QuemPensa({ contas, provedores: p }: { contas: ContaIa[]; provedores: P
     )
   }
   const ESFORCOS: Opcao<Esforco>[] = [
-    { valor: 'baixo', rotulo: 'Esforço baixo' },
-    { valor: 'medio', rotulo: 'Esforço médio' },
-    { valor: 'alto', rotulo: 'Esforço alto' },
+    { valor: 'baixo', rotulo: t('settings.ai.who.effortLow') },
+    { valor: 'medio', rotulo: t('settings.ai.who.effortMedium') },
+    { valor: 'alto', rotulo: t('settings.ai.who.effortHigh') },
   ]
   return (
     <section className="grupo-apps">
-      <h3>Quem pensa</h3>
-      <p className="discreto pequeno">
-        A IA de cada agente. Pela ordem, ele passa para a próxima conta quando uma fica sem limite.
-      </p>
+      <h3>{t('settings.ai.who.title')}</h3>
+      <p className="discreto pequeno">{t('settings.ai.who.hint')}</p>
       {erro && (
         <p className="erro-texto pequeno" role="alert">
           {erro}
@@ -523,17 +559,17 @@ function QuemPensa({ contas, provedores: p }: { contas: ContaIa[]; provedores: P
             <Icone nome="mais" tamanho={16} />
           </span>
           <span className="item-textos">
-            <span className="item-nome">Agentes novos</span>
-            <span className="item-sub">Com que um agente novo já nasce. Cada um pode trocar depois.</span>
+            <span className="item-nome">{t('settings.ai.who.newAgents')}</span>
+            <span className="item-sub">{t('settings.ai.who.newAgentsHint')}</span>
           </span>
           <Escolha
-            rotulo="IA dos agentes novos"
+            rotulo={t('settings.ai.who.newAgentsAi')}
             tamanho="p"
             desativado={!pode}
             valor={padrao?.provedor ?? ''}
             opcoes={[
-              { valor: '', rotulo: 'A melhor disponível' },
-              ...tipos.map((t) => ({ valor: t.id, rotulo: IA[t.id]?.nome ?? t.nome })),
+              { valor: '', rotulo: t('settings.ai.who.bestAvailable') },
+              ...tipos.map((ti) => ({ valor: ti.id, rotulo: nomeDaIa(t, ti.id) ?? ti.nome })),
             ]}
             muda={(v) => mudaPadrao(v, modelosDe(v)[0] ?? '')}
           />
@@ -541,7 +577,7 @@ function QuemPensa({ contas, provedores: p }: { contas: ContaIa[]; provedores: P
             <Modelo
               provedor={padrao.provedor}
               valor={padrao.modelo}
-              rotulo="Modelo dos agentes novos"
+              rotulo={t('settings.ai.who.newAgentsModel')}
               muda={(m) => mudaPadrao(padrao.provedor, m)}
             />
           )}
@@ -554,7 +590,7 @@ function QuemPensa({ contas, provedores: p }: { contas: ContaIa[]; provedores: P
               {a.funcao && <span className="item-sub">{a.funcao}</span>}
             </span>
             <Escolha
-              rotulo={`IA de ${a.nome}`}
+              rotulo={t('settings.ai.who.aiOf', { nome: a.nome })}
               tamanho="p"
               desativado={!pode}
               valor={valorDe(a)}
@@ -564,13 +600,13 @@ function QuemPensa({ contas, provedores: p }: { contas: ContaIa[]; provedores: P
             <Modelo
               provedor={a.provedor}
               valor={a.modelo}
-              rotulo={`Modelo de ${a.nome}`}
+              rotulo={t('settings.ai.who.modelOf', { nome: a.nome })}
               muda={(m) =>
                 api.mudaAgente(painel.workspace.id, a.id, { modelo: m }).catch((e) => setErro(e.message))
               }
             />
             <Escolha<Esforco>
-              rotulo={`Esforço de ${a.nome}`}
+              rotulo={t('settings.ai.who.effortOf', { nome: a.nome })}
               tamanho="p"
               variante="fantasma"
               desativado={!pode}

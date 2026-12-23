@@ -1,25 +1,25 @@
-# 0142. Configurações organizadas por dono: você, o workspace e os agentes, com visão geral, busca e desfazer
+# 0142. Settings organized by owner: you, the workspace and the agents, with overview, search and undo
 
-Data: 17/12/2026 · Estado: aceito
+Date: 2026-12-17 · Status: accepted
 
-## Contexto
+## Context
 
-As configurações misturavam donos: o nome, a logo e a cor do workspace moravam em "Geral", dentro do grupo Agentes, junto com o tema (que é de cada pessoa) e com padrões dos agentes; "Workspace" ficava no grupo Time e só tinha a lista, o backup e a zona de perigo, e os atalhos da troca de workspace levavam para lá. O agente principal existia no servidor, mas nenhuma tela o mudava. Não havia busca, nem uma entrada que dissesse o que falta, e as mudanças salvavam sem dizer nada.
+Settings mixed owners: the workspace name, logo and color lived in "General", inside the Agents group, next to the theme (which belongs to each person) and the agent defaults; "Workspace" sat in the Team group and only had the list, the backup and the danger zone, and the workspace-switch shortcuts led there. The main agent existed on the server, but no screen changed it. There was no search, nor an entry saying what is missing, and changes saved without saying anything.
 
-## Decisão
+## Decision
 
-1. **Três grupos, pelo dono do ajuste:**
-   - **Você:** Sua conta (com Aparência, onde mora o tema), Notificações, Conectar ao Claude.
-   - **Workspace:** Visão geral, Identidade (nome, logo, símbolo, cor e fuso), Pessoas, Cargos, Login e SSO, Histórico, Auditoria, Dados e exclusão.
-   - **Agentes:** Padrões dos agentes (o braço direito, como falam, o "Como fiz", o atalho da autonomia), Autonomia, IA e uso, Apps, Máquinas, Cofre, Importar e exportar.
-   Servidor e Este computador seguem à parte. Os endereços antigos continuam valendo.
-2. **A entrada é a Visão geral:** os passos para o workspace ficar pronto (conta de IA, convidar o time, um app, um computador para os agentes, a marca), que somem quando todos estão feitos, e o que pede atenção agora (o seu uso do mês, contas de IA com problema, a saúde do servidor), cada um levando para onde se resolve.
-3. **Busca no topo da navegação:** acha seções e ajustes de dentro delas por nome e por palavras próximas ("2FA", "orçamento"), só do que a pessoa pode abrir; Enter abre o primeiro.
-4. **Toda mudança de workspace diz o que mudou, com Desfazer** (volta ao valor de antes, que também fica no Histórico).
-5. **Ações sem volta pedem confirmação que diz o que se perde:** tirar alguém do time ou sair dele; apagar o workspace oferece baixar o backup antes.
-6. **Convites em lote:** vários e-mails de uma vez, com quantos foram e quais falharam.
+1. **Three groups, by who owns the setting:**
+   - **You:** Your account (with Appearance, where the theme lives), Notifications, Connect to Claude.
+   - **Workspace:** Overview, Identity (name, logo, symbol, color and time zone), People, Roles, Login and SSO, History, Audit, Data and deletion.
+   - **Agents:** Agent defaults (the right hand, how they speak, the "How I did it", the autonomy shortcut), Autonomy, AI and usage, Apps, Machines, Vault, Import and export.
+   Server and This computer stay apart. The old addresses still work.
+2. **The entry point is the Overview:** the steps to get the workspace ready (AI account, invite the team, an app, a computer for the agents, the brand), which disappear when all are done, and what needs attention now (your usage this month, AI accounts with problems, server health), each one leading to where it is resolved.
+3. **Search at the top of the navigation:** finds sections and settings inside them by name and by related words ("2FA", "budget"), only for what the person can open; Enter opens the first.
+4. **Every workspace change says what changed, with Undo** (goes back to the previous value, which also stays in the History).
+5. **Irreversible actions ask for a confirmation that says what is lost:** removing someone from the team or leaving it; deleting the workspace offers to download the backup first.
+6. **Bulk invites:** several emails at once, with how many went through and which failed.
 
-## Consequências
+## Consequences
 
-- Quem procurava "Geral" acha "Identidade" no grupo Workspace; a busca leva lá por "nome", "logo" ou "cor".
-- O braço direito agora se troca pela tela: o Início, o notch e as notas das reuniões passam a usar o novo.
+- Whoever looked for "General" finds "Identity" in the Workspace group; the search leads there by "name", "logo" or "color".
+- The right hand can now be changed from the UI: Home, the notch and the meeting notes start using the new one.

@@ -65,30 +65,31 @@ export function validaCatracaDesempenho(
 ): { ok: true; catraca: CatracaDesempenho } | { ok: false; erros: string[] } {
   const erros: string[] = []
   const b = (bruto ?? {}) as Record<string, unknown>
-  if (b.versao !== 1) erros.push('versao precisa ser 1')
+  if (b.versao !== 1) erros.push('versao must be 1')
   if (!(Number.isInteger(b.rodadas) && (b.rodadas as number) >= 1))
-    erros.push('rodadas é um inteiro de 1 para cima')
+    erros.push('rodadas is an integer from 1 up')
   const abertura = (b.abertura ?? {}) as Record<string, unknown>
-  if (!ehTexto(abertura.rota) || !abertura.rota.startsWith('/')) erros.push('abertura.rota começa com /')
+  if (!ehTexto(abertura.rota) || !abertura.rota.startsWith('/')) erros.push('abertura.rota starts with /')
   erros.push(...problemasNoAlvo(abertura.pronta, 'abertura.pronta'))
   const conversa = (b.conversaLonga ?? {}) as Record<string, unknown>
-  if (!ehTexto(conversa.rota) || !conversa.rota.startsWith('/')) erros.push('conversaLonga.rota começa com /')
+  if (!ehTexto(conversa.rota) || !conversa.rota.startsWith('/'))
+    erros.push('conversaLonga.rota starts with /')
   erros.push(...problemasNoAlvo(conversa.campo, 'conversaLonga.campo'))
   if (!(Number.isInteger(conversa.teclas) && (conversa.teclas as number) >= 5))
-    erros.push('conversaLonga.teclas é um inteiro de 5 para cima')
+    erros.push('conversaLonga.teclas is an integer from 5 up')
   const bundle = (b.bundle ?? {}) as Record<string, unknown>
-  if (!ehTexto(bundle.construir)) erros.push('bundle.construir precisa do comando que monta o app')
-  if (!ehTexto(bundle.pasta)) erros.push('bundle.pasta precisa da pasta com os arquivos montados')
+  if (!ehTexto(bundle.construir)) erros.push('bundle.construir needs the command that builds the app')
+  if (!ehTexto(bundle.pasta)) erros.push('bundle.pasta needs the folder with the built files')
   erros.push(...problemasNasMedidas(b.medidas, 'medidas', true))
   if (b.ambientes !== undefined) {
     if (typeof b.ambientes !== 'object' || b.ambientes === null || Array.isArray(b.ambientes))
-      erros.push('ambientes é um objeto com um ambiente por nome')
+      erros.push('ambientes is an object with one environment per name')
     else
       for (const [nome, bruto] of Object.entries(b.ambientes as Record<string, unknown>)) {
         const a = (bruto ?? {}) as Record<string, unknown>
-        if (!/^[a-z][a-z0-9-]*$/.test(nome)) erros.push(`ambientes.${nome}: nome em minúsculas, como ci`)
+        if (!/^[a-z][a-z0-9-]*$/.test(nome)) erros.push(`ambientes.${nome}: lowercase name, like ci`)
         if (a.aviso !== undefined && typeof a.aviso !== 'boolean')
-          erros.push(`ambientes.${nome}.aviso é true ou false`)
+          erros.push(`ambientes.${nome}.aviso is true or false`)
         erros.push(...problemasNasMedidas(a.medidas, `ambientes.${nome}.medidas`, false))
       }
   }
@@ -102,13 +103,12 @@ function problemasNasMedidas(bruto: unknown, onde: string, todas: boolean): stri
   for (const id of MEDIDAS_DESEMPENHO) {
     if (!todas && medidas[id] === undefined) continue
     const m = (medidas[id] ?? {}) as Record<string, unknown>
-    if (!ehPositivo(m.referencia)) erros.push(`${onde}.${id}.referencia precisa ser um número positivo`)
+    if (!ehPositivo(m.referencia)) erros.push(`${onde}.${id}.referencia must be a positive number`)
     if (!(typeof m.folga === 'number' && m.folga >= 0 && m.folga <= 1))
-      erros.push(`${onde}.${id}.folga é uma fração de 0 a 1`)
+      erros.push(`${onde}.${id}.folga is a fraction from 0 to 1`)
   }
   for (const id of Object.keys(medidas))
-    if (!(MEDIDAS_DESEMPENHO as readonly string[]).includes(id))
-      erros.push(`${onde}.${id}: medida desconhecida`)
+    if (!(MEDIDAS_DESEMPENHO as readonly string[]).includes(id)) erros.push(`${onde}.${id}: unknown measure`)
   return erros
 }
 

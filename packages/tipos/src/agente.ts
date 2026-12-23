@@ -5,13 +5,7 @@ import type { Id } from './id'
 import type { Esforco, Provedor } from './provedores'
 
 export type EstadoAgente =
-  | 'parado'
-  | 'pensando'
-  | 'trabalhando'
-  | 'esperando'
-  | 'respondeu'
-  | 'falhou'
-  | 'dormindo'
+  'parado' | 'pensando' | 'trabalhando' | 'esperando' | 'respondeu' | 'falhou' | 'dormindo'
 
 export const ESTADO_BROTO: Record<EstadoAgente, string> = {
   parado: 'idle',

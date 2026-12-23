@@ -1,6 +1,4 @@
-import { criarDigitacao, enviaComGesto } from '@broto/mascote/comportamento'
 import {
-  type Agente,
   type Aprovacao,
   EMOJIS_DE_REACAO,
   type Mensagem as Msg,
@@ -10,11 +8,10 @@ import {
   tamanhoLegivel,
 } from '@broto/tipos'
 import { corBroto } from '@broto/tokens'
-import { Fragment, type KeyboardEvent, type ReactNode, useRef, useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import { api, erroDaDecisao } from '../../cliente/api'
 import { recarrega, useEstado } from '../../cliente/store'
 import { FormAjudaTela } from '../../comum/AjudaNaTela'
-import { ouve, useDitadoNoCampo } from '../../comum/BotaoDitar'
 import {
   CartaoEnquete,
   CartaoEscolhas,
@@ -26,20 +23,16 @@ import {
   FormSegredo,
 } from '../../comum/Cartoes'
 import { CartaoDelegacao } from '../../comum/Delegacao'
-import { SEM_SOM } from '../../comum/ditadoAoVivo'
 import { ErroConta } from '../../comum/ErroConta'
 import { CartaoProposta } from '../../comum/Gestao'
+import { idiomaAtual, t, useT } from '../../comum/i18n'
 import { nomeDoAutor } from '../../comum/pecas'
 import { aprovo, cuidaDe } from '../../comum/time'
 import { useLembraPendentes } from '../../ganchos/aprovacoes'
-import { useAvisoDeDigitacao, useDigitacao } from '../../ganchos/digitacao'
-import { useAlturaDoTexto } from '../../ganchos/dom'
-import { useQuandoMuda } from '../../ganchos/quandoMuda'
 import { BotaoAprovar, type ComoAprovou } from '../../primitivas/BotaoAprovar'
-import { acorda, Broto, reage } from '../../primitivas/Broto'
+import { Broto } from '../../primitivas/Broto'
 import { hora, iniciais } from '../../primitivas/base'
-import { DataEscolha, diaIso, Escolha } from '../../primitivas/Escolha'
-import { relogio, useGravador } from '../../primitivas/gravador'
+import { relogio } from '../../primitivas/gravador'
 import { Icone } from '../../primitivas/Icone'
 import { Texto } from '../../primitivas/Texto'
 import { CartaoAprovacao, lembraPendente } from './CartaoAprovacao'
@@ -48,14 +41,14 @@ import { primeiroLink } from './primeiroLink'
 
 const origemPropria = typeof location === 'undefined' ? '' : location.origin
 
-function dataSeparador(t: number) {
-  const d = new Date(t)
+function dataSeparador(ts: number) {
+  const d = new Date(ts)
   const hoje = new Date().setHours(0, 0, 0, 0)
-  if (t >= hoje) return `Hoje, ${hora(t)}`
-  if (t >= hoje - 864e5) return `Ontem, ${hora(t)}`
+  if (ts >= hoje) return t('chat.date.today', { hora: hora(ts) })
+  if (ts >= hoje - 864e5) return t('chat.date.yesterday', { hora: hora(ts) })
   return `${d
-    .toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' })
-    .replace(/\./g, '')}, ${hora(t)}`
+    .toLocaleDateString(idiomaAtual(), { weekday: 'short', day: 'numeric', month: 'short' })
+    .replace(/\./g, '')}, ${hora(ts)}`
 }
 
 export const precisaSeparador = (m: Msg, ant: Msg | undefined) =>
@@ -72,6 +65,7 @@ export function Separador({ em }: { em: number }) {
 }
 
 export function CartaoPassos({ itens, aberto: inicial }: { itens: Passo[]; aberto: boolean }) {
+  const { plural } = useT()
   const [aberto, setAberto] = useState(inicial)
   const feitos = itens.filter((p) => p.estado === 'feito').length
   const falhou = itens.some((p) => p.estado === 'falhou')
@@ -98,8 +92,8 @@ export function CartaoPassos({ itens, aberto: inicial }: { itens: Passo[]; abert
         )}
         <span>
           {rodando
-            ? `${feitos} de ${itens.length} ${itens.length === 1 ? 'passo' : 'passos'}`
-            : `${itens.length} ${itens.length === 1 ? 'passo' : 'passos'}`}
+            ? plural('chat.steps.progress', itens.length, { feitos })
+            : plural('chat.steps.total', itens.length)}
           {tempo ? ` · ${tempo}` : ''}
         </span>
         <Icone nome={aberto ? 'baixo' : 'direita'} tamanho={14} />
@@ -126,6 +120,7 @@ export function CartaoPassos({ itens, aberto: inicial }: { itens: Passo[]; abert
 }
 
 export function CartaoArquivo({ parte }: { parte: Extract<Parte, { tipo: 'entrega' }> }) {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const url = api.urlEntrega(ws, parte.entregaId)
   const resumo = resumoEstragado(parte.resumo) ? '' : parte.resumo
@@ -136,7 +131,7 @@ export function CartaoArquivo({ parte }: { parte: Extract<Parte, { tipo: 'entreg
           <track kind="captions" />
         </video>
         <figcaption>
-          <a href={url} download title="Baixar">
+          <a href={url} download title={t('chat.file.download')}>
             {resumo ? `${parte.titulo} · ${resumo}` : parte.titulo}
           </a>
         </figcaption>
@@ -163,7 +158,13 @@ export function CartaoArquivo({ parte }: { parte: Extract<Parte, { tipo: 'entreg
           {resumo ? ` · ${resumo}` : ''}
         </span>
       </span>
-      <a className="botao-icone" href={url} download aria-label={`Baixar ${parte.titulo}`} title="Baixar">
+      <a
+        className="botao-icone"
+        href={url}
+        download
+        aria-label={t('chat.file.downloadNamed', { titulo: parte.titulo })}
+        title={t('chat.file.download')}
+      >
         <Icone nome="download" tamanho={16} />
       </a>
       <a
@@ -171,8 +172,8 @@ export function CartaoArquivo({ parte }: { parte: Extract<Parte, { tipo: 'entreg
         href={url}
         target="_blank"
         rel="noreferrer"
-        aria-label={`Abrir ${parte.titulo}`}
-        title="Abrir"
+        aria-label={t('chat.file.openNamed', { titulo: parte.titulo })}
+        title={t('chat.file.open')}
       >
         <Icone nome="externo" tamanho={16} />
       </a>
@@ -243,6 +244,7 @@ export function Bolha({
   viraRegra?: ((texto: string) => void) | undefined
   link?: string | undefined
 }) {
+  const { t, plural } = useT()
   const painel = useEstado((e) => e.painel)
   const conta = useEstado((e) => e.conta)
   const [copiado, setCopiado] = useState(false)
@@ -258,10 +260,10 @@ export function Bolha({
   }
   const nomeDe = (q: { tipo: 'pessoa' | 'agente'; id: string }) =>
     q.tipo === 'pessoa' && q.id === eu
-      ? 'você'
+      ? t('chat.msg.you')
       : q.tipo === 'agente'
-        ? (painel.agentes.find((a) => a.id === q.id)?.nome ?? 'um agente')
-        : (painel.membros.find((p) => p.id === q.id)?.nome ?? 'alguém')
+        ? (painel.agentes.find((a) => a.id === q.id)?.nome ?? t('chat.msg.anAgent'))
+        : (painel.membros.find((p) => p.id === q.id)?.nome ?? t('chat.msg.someone'))
   const minha = m.autorTipo === 'pessoa' && m.autorId === eu
   const sistema = m.autorTipo === 'sistema'
   const agente = m.autorTipo === 'agente' ? painel.agentes.find((a) => a.id === m.autorId) : undefined
@@ -287,7 +289,7 @@ export function Bolha({
     else if (p.tipo === 'anexo') dentro.push(<AnexoNaMensagem key={i} anexo={p} />)
     else if (p.tipo === 'aprovacao') {
       const ap = aprovacoes.find((a) => a.id === p.aprovacaoId)
-      if (ap && ap.estado !== 'pendente') fora.push(<CartaoAprovacao key={i} ap={ap} />)
+      if (ap && ap.estado !== 'pending') fora.push(<CartaoAprovacao key={i} ap={ap} />)
     }
   })
   const linkDaPrevia = m.autorTipo !== 'sistema' ? primeiroLink(m.texto, origemPropria) : null
@@ -314,7 +316,7 @@ export function Bolha({
         {mostraAutor && (
           <span className="msg-nome" style={corNome ? { color: corNome } : undefined}>
             {nome}
-            {m.autorTipo === 'integracao' && <span className="chip-mcp">app</span>}
+            {m.autorTipo === 'integracao' && <span className="chip-mcp">{t('chat.msg.app')}</span>}
           </span>
         )}
         {canal && minha && !agrupada && null}
@@ -340,7 +342,7 @@ export function Bolha({
                   e.currentTarget.form?.requestSubmit()
                 }
               }}
-              aria-label="Editar mensagem"
+              aria-label={t('chat.msg.editLabel')}
             />
             <span className="linha">
               <button
@@ -348,10 +350,10 @@ export function Bolha({
                 className="botao botao-fantasma botao-p"
                 onClick={() => setEditando(null)}
               >
-                Cancelar
+                {t('chat.msg.cancel')}
               </button>
               <button type="submit" className="botao botao-principal botao-p" disabled={!editando.trim()}>
-                Salvar
+                {t('chat.msg.save')}
               </button>
             </span>
           </form>
@@ -377,7 +379,10 @@ export function Bolha({
                   type="button"
                   className="msg-reacao"
                   aria-pressed={minhaReacao}
-                  title={`${r.quem.map(nomeDe).join(', ')} ${r.quem.length === 1 ? 'reagiu' : 'reagiram'} ${r.emoji}`}
+                  title={plural('chat.msg.reacted', r.quem.length, {
+                    quem: r.quem.map(nomeDe).join(', '),
+                    emoji: r.emoji,
+                  })}
                   onClick={() => reage(r.emoji)}
                 >
                   <span aria-hidden="true">{r.emoji}</span> {r.quem.length}
@@ -388,9 +393,14 @@ export function Bolha({
         ) : null}
         {paleta && (
           <fieldset className="msg-paleta">
-            <legend className="so-leitor">Reagir</legend>
+            <legend className="so-leitor">{t('chat.msg.react')}</legend>
             {EMOJIS_DE_REACAO.map((e) => (
-              <button key={e} type="button" aria-label={`Reagir ${e}`} onClick={() => reage(e)}>
+              <button
+                key={e}
+                type="button"
+                aria-label={t('chat.msg.reactWith', { emoji: e })}
+                onClick={() => reage(e)}
+              >
                 {e}
               </button>
             ))}
@@ -398,8 +408,7 @@ export function Bolha({
         )}
         {abreThread && m.respostas ? (
           <button type="button" className="msg-respostas" onClick={() => abreThread(m.id)}>
-            <Icone nome="conversa" tamanho={13} /> {m.respostas}{' '}
-            {m.respostas === 1 ? 'resposta' : 'respostas'}
+            <Icone nome="conversa" tamanho={13} /> {plural('chat.msg.replies', m.respostas)}
           </button>
         ) : null}
       </div>
@@ -409,8 +418,8 @@ export function Bolha({
         </time>
         <button
           type="button"
-          aria-label="Reagir"
-          title="Reagir"
+          aria-label={t('chat.msg.react')}
+          title={t('chat.msg.react')}
           aria-expanded={paleta}
           onClick={() => setPaleta((v) => !v)}
         >
@@ -419,8 +428,8 @@ export function Bolha({
         {m.texto.trim() && (
           <button
             type="button"
-            aria-label="Copiar"
-            title={copiado ? 'Copiado' : 'Copiar'}
+            aria-label={t('chat.msg.copy')}
+            title={copiado ? t('chat.msg.copied') : t('chat.msg.copy')}
             onClick={() => {
               navigator.clipboard?.writeText(m.texto).then(() => {
                 setCopiado(true)
@@ -434,8 +443,8 @@ export function Bolha({
         {link && (
           <button
             type="button"
-            aria-label="Copiar link da mensagem"
-            title={linkCopiado ? 'Link copiado' : 'Copiar link da mensagem'}
+            aria-label={t('chat.msg.copyLink')}
+            title={linkCopiado ? t('chat.msg.linkCopied') : t('chat.msg.copyLink')}
             onClick={() => {
               navigator.clipboard?.writeText(link).then(() => {
                 setLinkCopiado(true)
@@ -449,8 +458,8 @@ export function Bolha({
         {abreThread && (
           <button
             type="button"
-            aria-label="Responder em thread"
-            title="Responder em thread"
+            aria-label={t('chat.msg.replyInThread')}
+            title={t('chat.msg.replyInThread')}
             onClick={() => abreThread(m.id)}
           >
             <Icone nome="conversa" tamanho={14} />
@@ -459,8 +468,8 @@ export function Bolha({
         {minha && edita && editando === null && (
           <button
             type="button"
-            aria-label="Editar"
-            title="Editar"
+            aria-label={t('chat.msg.edit')}
+            title={t('chat.msg.edit')}
             onClick={() => {
               setEditando(m.texto)
               aoEditar?.()
@@ -472,15 +481,15 @@ export function Bolha({
         {minha && viraRegra && m.texto.trim() && (
           <button
             type="button"
-            aria-label="Virar regra do projeto"
-            title="Virar regra do projeto: o agente transforma esta correção numa checagem que roda sempre"
+            aria-label={t('chat.msg.makeRule')}
+            title={t('chat.msg.makeRuleHint')}
             onClick={() => viraRegra(m.texto)}
           >
             <Icone nome="escudo" tamanho={14} />
           </button>
         )}
         {refaz && (
-          <button type="button" aria-label="Refazer a resposta" title="Refazer a resposta" onClick={refaz}>
+          <button type="button" aria-label={t('chat.msg.redo')} title={t('chat.msg.redo')} onClick={refaz}>
             <Icone nome="reiniciar" tamanho={14} />
           </button>
         )}
@@ -490,6 +499,7 @@ export function Bolha({
 }
 
 export function PrecisaDeVoce({ aprovacoes }: { aprovacoes: Aprovacao[] }) {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const agentes = useEstado((e) => e.painel?.agentes) ?? []
   const [aberto, setAberto] = useState(true)
@@ -507,10 +517,10 @@ export function PrecisaDeVoce({ aprovacoes }: { aprovacoes: Aprovacao[] }) {
   const quemDecide = (ap: Aprovacao) => {
     const ag = agentes.find((x) => x.id === ap.agenteId)
     const id = ag && painel ? cuidaDe(painel, ag) : null
-    return (id && painel?.membros.find((m) => m.id === id)?.nome) || 'quem cuida dele'
+    return (id && painel?.membros.find((m) => m.id === id)?.nome) || t('chat.needs.whoCares')
   }
   const a = agentes.find((x) => x.id === primeira.agenteId)
-  const decide = async (ap: Aprovacao, d: 'aprovada' | 'recusada', sempre = false, como?: ComoAprovou) => {
+  const decide = async (ap: Aprovacao, d: 'approved' | 'declined', sempre = false, como?: ComoAprovou) => {
     setOcupado(ap.id)
     setErro('')
     try {
@@ -522,7 +532,7 @@ export function PrecisaDeVoce({ aprovacoes }: { aprovacoes: Aprovacao[] }) {
     }
   }
   return (
-    <section className="pilha-cartao precisa" aria-label="Precisa de você">
+    <section className="pilha-cartao precisa" aria-label={t('chat.needs.label')}>
       <button
         type="button"
         className="pilha-topo"
@@ -531,8 +541,8 @@ export function PrecisaDeVoce({ aprovacoes }: { aprovacoes: Aprovacao[] }) {
       >
         <span className="ponto-atencao" />
         <strong>
-          {a?.nome ?? 'Um agente'} precisa de você
-          {aprovacoes.length > 1 ? ` · ${aprovacoes.length} pedidos` : ''}
+          {t('chat.needs.title', { nome: a?.nome ?? t('chat.needs.anAgent') })}
+          {aprovacoes.length > 1 ? ` · ${t('chat.needs.requests', { n: aprovacoes.length })}` : ''}
         </strong>
         <span className="espaco" />
         <Icone nome={aberto ? 'baixo' : 'cima'} tamanho={14} />
@@ -545,13 +555,12 @@ export function PrecisaDeVoce({ aprovacoes }: { aprovacoes: Aprovacao[] }) {
               <span className="espaco" />
               <span className={`selo-espera ${ap.risco === 'alto' ? 'risco' : ''}`}>
                 <span className="girando pequeno" />{' '}
-                {ap.risco === 'alto' ? 'Ação de risco' : 'Esperando você'}
+                {ap.risco === 'alto' ? t('chat.needs.risky') : t('chat.needs.waiting')}
               </span>
             </div>
             {!decido(ap) ? (
               <p className="discreto pequeno pedido-de-outro">
-                <Icone nome="cadeado" tamanho={12} /> Quem decide é {quemDecide(ap)}. Você vê o pedido, mas
-                não aprova.
+                <Icone nome="cadeado" tamanho={12} /> {t('chat.needs.decidedBy', { quem: quemDecide(ap) })}
               </p>
             ) : ap.ferramenta === 'cofre_pedir' ? (
               <FormSegredo aprovacao={ap} />
@@ -573,15 +582,15 @@ export function PrecisaDeVoce({ aprovacoes }: { aprovacoes: Aprovacao[] }) {
                     pequeno
                     irreversivel={ap.irreversivel}
                     disabled={ocupado === ap.id}
-                    onAprova={(como) => decide(ap, 'aprovada', false, como)}
+                    onAprova={(como) => decide(ap, 'approved', false, como)}
                   />
                   <button
                     type="button"
                     className="botao botao-fantasma botao-p"
                     disabled={ocupado === ap.id}
-                    onClick={() => decide(ap, 'recusada')}
+                    onClick={() => decide(ap, 'declined')}
                   >
-                    Recusar
+                    {t('chat.needs.decline')}
                   </button>
                   <span className="espaco" />
                   {ap.liberavel && !ap.irreversivel && (
@@ -589,10 +598,10 @@ export function PrecisaDeVoce({ aprovacoes }: { aprovacoes: Aprovacao[] }) {
                       type="button"
                       className="link-botao pequeno discreto"
                       disabled={ocupado === ap.id}
-                      title="Esta ferramenta não pede mais aprovação para este agente"
-                      onClick={() => decide(ap, 'aprovada', true)}
+                      title={t('chat.needs.alwaysAllowHint')}
+                      onClick={() => decide(ap, 'approved', true)}
                     >
-                      Sempre permitir
+                      {t('chat.needs.alwaysAllow')}
                     </button>
                   )}
                 </div>
@@ -610,16 +619,19 @@ export function PrecisaDeVoce({ aprovacoes }: { aprovacoes: Aprovacao[] }) {
 }
 
 function AnexoNaMensagem({ anexo }: { anexo: Extract<Parte, { tipo: 'anexo' }> }) {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const url = api.urlAnexo(ws, anexo.id)
   if (anexo.mime.startsWith('audio/'))
     return (
       <div className="anexo-audio">
-        {/* biome-ignore lint/a11y/useMediaCaption: mensagem de voz; o texto da mensagem é a transcrição */}
+        {/* biome-ignore lint/a11y/useMediaCaption: voice message; the message text is the transcript */}
         <audio controls preload="metadata" src={url} />
         <span className="discreto pequeno">
           {anexo.voz
-            ? `Mensagem de voz · ${relogio(anexo.voz.duracaoMs)}${anexo.voz.transcrita ? '' : ' · sem transcrição'}`
+            ? t(anexo.voz.transcrita ? 'chat.attach.voice' : 'chat.attach.voiceNoTranscript', {
+                tempo: relogio(anexo.voz.duracaoMs),
+              })
             : anexo.nome}
         </span>
       </div>
@@ -639,559 +651,4 @@ function AnexoNaMensagem({ anexo }: { anexo: Extract<Parte, { tipo: 'anexo' }> }
   )
 }
 
-const LIMITE_ANEXO = 10 * 1024 * 1024 - 64 * 1024
-
-interface Pendente {
-  chave: string
-  nome: string
-  tamanho: number
-  estado: 'subindo' | 'pronto' | 'erro'
-  id?: string
-  erro?: string
-}
-
-const HORAS = Array.from(
-  { length: 48 },
-  (_, i) => `${String(Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`,
-)
-
-export function horariosProntos(agora = new Date()) {
-  const amanha = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() + 1, 9, 0)
-  const segunda = new Date(
-    agora.getFullYear(),
-    agora.getMonth(),
-    agora.getDate() + ((8 - agora.getDay()) % 7 || 7),
-    9,
-    0,
-  )
-  const lista = [
-    { rotulo: 'Daqui a 1 hora', quando: agora.getTime() + 3_600_000 },
-    { rotulo: 'Amanhã às 9:00', quando: amanha.getTime() },
-  ]
-  if (segunda.getTime() !== amanha.getTime())
-    lista.push({ rotulo: 'Segunda às 9:00', quando: segunda.getTime() })
-  return lista
-}
-
-function EscolheHorario({ escolhe, fecha }: { escolhe: (quando: number) => void; fecha: () => void }) {
-  const [dia, setDia] = useState(diaIso(new Date(Date.now() + 86_400_000)))
-  const [hora, setHora] = useState('09:00')
-  const [h, m] = hora.split(':').map(Number)
-  const [a, mes, d] = dia.split('-').map(Number)
-  const escolhido = a && mes && d ? new Date(a, mes - 1, d, h ?? 9, m ?? 0).getTime() : 0
-  return (
-    <fieldset className="agenda-envio">
-      <legend className="discreto pequeno">Enviar depois, como você:</legend>
-      {horariosProntos().map((x) => (
-        <button
-          key={x.rotulo}
-          type="button"
-          className="botao botao-secundario botao-p"
-          onClick={() => escolhe(x.quando)}
-        >
-          {x.rotulo}
-        </button>
-      ))}
-      <span className="agenda-outro">
-        <DataEscolha rotulo="Dia" valor={dia} muda={setDia} limpar={false} tamanho="p" />
-        <Escolha
-          rotulo="Hora"
-          valor={hora}
-          opcoes={HORAS.map((x) => ({ valor: x, rotulo: x }))}
-          muda={setHora}
-        />
-        <button
-          type="button"
-          className="botao botao-principal botao-p"
-          disabled={escolhido < Date.now() + 60_000}
-          onClick={() => escolhe(escolhido)}
-        >
-          Agendar
-        </button>
-      </span>
-      <button type="button" className="botao-icone" aria-label="Fechar" onClick={fecha}>
-        <Icone nome="x" tamanho={14} />
-      </button>
-    </fieldset>
-  )
-}
-
-export function CampoMensagem({
-  para,
-  envia,
-  anexa,
-  agente,
-  placeholder,
-  onDigitando,
-  trabalhando,
-  parar,
-  agenda,
-}: {
-  para: string
-  envia: (
-    t: string,
-    anexos?: string[],
-    voz?: { anexo: string; duracaoMs: number; transcricao?: string },
-  ) => Promise<void>
-  agenda?: ((t: string, quando: number) => Promise<void>) | undefined
-  anexa?: ((f: File) => Promise<{ id: string }>) | undefined
-  agente?: Agente | null | undefined
-  placeholder?: string | undefined
-  onDigitando?: ((sim: boolean) => void) | undefined
-  trabalhando?: boolean | undefined
-  parar?: (() => void) | undefined
-}) {
-  const agentes = useEstado((e) => e.painel?.agentes)
-  const habilidades = useEstado((e) => e.painel?.habilidades)
-  const [texto, setTexto] = useState('')
-  const [enviando, setEnviando] = useState(false)
-  const [erro, setErro] = useState('')
-  const [mais, setMais] = useState(false)
-  const [agendando, setAgendando] = useState(false)
-  const ref = useRef<HTMLTextAreaElement>(null)
-  const seletor = useRef<HTMLInputElement>(null)
-  const [pendentes, setPendentes] = useState<Pendente[]>([])
-  const sobe = (fs: File[]) => {
-    if (!anexa) return
-    for (const f of fs.slice(0, 10)) {
-      const chave = `${f.name}-${f.size}-${Math.random()}`
-      if (f.size > LIMITE_ANEXO) {
-        setPendentes((p) => [
-          ...p,
-          { chave, nome: f.name, tamanho: f.size, estado: 'erro', erro: 'maior que 10 MB' },
-        ])
-        continue
-      }
-      setPendentes((p) => [...p, { chave, nome: f.name, tamanho: f.size, estado: 'subindo' }])
-      anexa(f).then(
-        (a) =>
-          setPendentes((p) => p.map((x) => (x.chave === chave ? { ...x, estado: 'pronto', id: a.id } : x))),
-        (e) =>
-          setPendentes((p) =>
-            p.map((x) => (x.chave === chave ? { ...x, estado: 'erro', erro: (e as Error).message } : x)),
-          ),
-      )
-    }
-  }
-  const prontos = pendentes.filter((p) => p.estado === 'pronto' && p.id).map((p) => p.id as string)
-  const ws = useEstado((e) => e.ws)
-  const gravador = useGravador()
-  const ditado = useDitadoNoCampo({ campo: ref, texto, muda: setTexto, aoErro: setErro })
-  const dita = () => {
-    setErro('')
-    if (ws) void ditado.comeca(ws)
-  }
-  const gravaVoz = async () => {
-    setErro('')
-    if (!ws) return
-    await gravador.comeca().catch((e) => setErro((e as Error).message))
-  }
-  const mandaVoz = async () => {
-    if (!anexa) return
-    setErro('')
-    const g = await gravador.para()
-    if (!g) {
-      setErro(SEM_SOM)
-      return
-    }
-    if (g.duracaoMs < 700) {
-      setErro('Áudio curto demais. Grave de novo.')
-      return
-    }
-    setEnviando(true)
-    try {
-      const ext = g.audio.type.includes('mp4') ? 'm4a' : g.audio.type.includes('ogg') ? 'ogg' : 'webm'
-      const [a, dito] = await Promise.all([
-        anexa(new File([g.audio], `voz.${ext}`, { type: g.audio.type.split(';')[0] })),
-        ws ? ouve(ws, g.audio, g.duracaoMs).catch(() => '') : '',
-      ])
-      await envia('', [a.id], {
-        anexo: a.id,
-        duracaoMs: g.duracaoMs,
-        ...(dito.trim() ? { transcricao: dito.trim() } : {}),
-      })
-    } catch (e) {
-      setErro((e as Error).message)
-    } finally {
-      setEnviando(false)
-    }
-  }
-  const subindo = pendentes.some((p) => p.estado === 'subindo')
-  const agenteId = agente?.id
-  const expressao = agente?.expressao
-  const dormindo = useRef(false)
-  dormindo.current = agente?.estado === 'dormindo'
-  const digitacao = useDigitacao(
-    () =>
-      criarDigitacao({
-        reage: (r) => {
-          if (!agenteId) return
-          if (dormindo.current) acorda(agenteId)
-          reage(agenteId, r)
-        },
-        acorda: () => (agenteId !== undefined && dormindo.current ? acorda(agenteId) : false),
-      }),
-    [agenteId],
-  )
-  const mencao = texto.match(/@([\p{L}\d_-]*)$/u)?.[1]
-  const sugestoes =
-    mencao !== undefined
-      ? (agentes ?? []).filter((a) => a.nome.toLowerCase().startsWith(mencao.toLowerCase())).slice(0, 6)
-      : []
-  const barra = texto.match(/^\/([a-z0-9-]*)$/)?.[1]
-  const skills =
-    barra !== undefined
-      ? (habilidades ?? [])
-          .filter((h) => (!h.agenteId || h.agenteId === agente?.id) && h.nome.startsWith(barra))
-          .slice(0, 6)
-      : []
-  const [sel, setSel] = useState(0)
-  const opcoes = sugestoes.length ? sugestoes.length : skills.length
-  useQuandoMuda([mencao, barra], () => setSel(0))
-
-  useAvisoDeDigitacao(texto, onDigitando)
-
-  useAlturaDoTexto(ref, texto, 240)
-
-  const manda = async () => {
-    const t = texto.trim()
-    if ((!t && !prontos.length) || enviando || subindo) return
-    setEnviando(true)
-    setErro('')
-    digitacao.para()
-    try {
-      await enviaComGesto(
-        t,
-        (x) => envia(x, prontos),
-        (r) => {
-          if (agenteId) reage(agenteId, r, { daPessoa: true })
-        },
-        expressao,
-      )
-      setTexto('')
-      setPendentes([])
-    } catch (e) {
-      setErro((e as Error).message)
-    } finally {
-      setEnviando(false)
-      ref.current?.focus()
-    }
-  }
-  const escolhe = (i: number) => {
-    const a = sugestoes[i]
-    const h = skills[i]
-    if (a) setTexto(texto.replace(/@[\p{L}\d_-]*$/u, `@${a.nome} `))
-    else if (h) setTexto(`/${h.nome} `)
-    ref.current?.focus()
-  }
-  const tecla = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (opcoes && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
-      e.preventDefault()
-      setSel((s) => (s + (e.key === 'ArrowDown' ? 1 : opcoes - 1)) % opcoes)
-      return
-    }
-    if ((e.key === 'Enter' || e.key === 'Tab') && opcoes && !e.shiftKey) {
-      e.preventDefault()
-      escolhe(sel)
-      return
-    }
-    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-      e.preventDefault()
-      manda()
-    }
-  }
-  return (
-    <div className="campo-mensagem">
-      {(sugestoes.length > 0 || skills.length > 0) && (
-        <div className="sugestoes-campo" id="sugestoes-campo" role="listbox" aria-label="Sugestões">
-          {sugestoes.map((a, i) => (
-            <Fragment key={a.id}>
-              <button
-                type="button"
-                id={`sugestao-${i}`}
-                role="option"
-                aria-selected={sel === i}
-                className={sel === i ? 'sel' : ''}
-                onClick={() => escolhe(i)}
-              >
-                <Broto cor={a.cor} agenteId={a.id} estado={a.estado} expressao={a.expressao} tamanho={22} />
-                <strong>{a.nome}</strong>
-                <span className="discreto">{a.funcao}</span>
-              </button>
-            </Fragment>
-          ))}
-          {skills.map((h, i) => (
-            <Fragment key={h.id}>
-              <button
-                type="button"
-                id={`sugestao-${sugestoes.length + i}`}
-                role="option"
-                aria-selected={sel === i}
-                className={sel === i ? 'sel' : ''}
-                onClick={() => escolhe(i)}
-              >
-                <span className="habilidade-icone pequeno">
-                  <Icone nome="raio" tamanho={13} />
-                </span>
-                <code>/{h.nome}</code>
-                <span className="discreto">{h.titulo}</span>
-              </button>
-            </Fragment>
-          ))}
-        </div>
-      )}
-      {pendentes.length > 0 && (
-        <ul className="anexos-pendentes" aria-label="Arquivos anexados">
-          {pendentes.map((p) => (
-            <li key={p.chave} className={`anexo-pendente ${p.estado}`} title={p.erro ?? p.nome}>
-              <Icone nome={p.estado === 'erro' ? 'aviso' : 'arquivo'} tamanho={14} />
-              <span className="anexo-nome">{p.nome}</span>
-              <span className="discreto">
-                {p.estado === 'subindo'
-                  ? 'enviando…'
-                  : p.estado === 'erro'
-                    ? p.erro
-                    : tamanhoLegivel(p.tamanho)}
-              </span>
-              <button
-                type="button"
-                aria-label={`Tirar ${p.nome}`}
-                onClick={() => setPendentes((x) => x.filter((y) => y.chave !== p.chave))}
-              >
-                <Icone nome="x" tamanho={12} />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: soltar arquivos é atalho; o + › Anexar faz o mesmo */}
-      <div
-        className="campo-pilula"
-        onDragOver={(e) => {
-          if (anexa && e.dataTransfer.types.includes('Files')) e.preventDefault()
-        }}
-        onDrop={(e) => {
-          if (!anexa || !e.dataTransfer.files.length) return
-          e.preventDefault()
-          sobe([...e.dataTransfer.files])
-        }}
-      >
-        {anexa && (
-          <input
-            ref={seletor}
-            type="file"
-            multiple
-            hidden
-            onChange={(e) => {
-              sobe([...(e.currentTarget.files ?? [])])
-              e.currentTarget.value = ''
-            }}
-          />
-        )}
-        <div className="menu-ancora">
-          <button
-            type="button"
-            className="campo-mais"
-            aria-label="Adicionar"
-            aria-expanded={mais}
-            onClick={() => setMais((v) => !v)}
-          >
-            <Icone nome="mais" tamanho={16} />
-          </button>
-          {mais && (
-            <div className="menu menu-cima">
-              <button
-                type="button"
-                onClick={() => {
-                  setMais(false)
-                  setTexto((t) => `${t}${t && !t.endsWith(' ') ? ' ' : ''}@`)
-                  ref.current?.focus()
-                }}
-              >
-                <Icone nome="bot" tamanho={15} /> Chamar um agente <kbd className="menu-kbd">@</kbd>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMais(false)
-                  setTexto('/')
-                  ref.current?.focus()
-                }}
-              >
-                <Icone nome="raio" tamanho={15} /> Usar uma habilidade <kbd className="menu-kbd">/</kbd>
-              </button>
-              {anexa && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMais(false)
-                    seletor.current?.click()
-                  }}
-                >
-                  <Icone nome="arquivo" tamanho={15} /> Anexar arquivos
-                </button>
-              )}
-              {anexa && !texto.trim() && !pendentes.length && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMais(false)
-                    void gravaVoz()
-                  }}
-                >
-                  <Icone nome="mic" tamanho={15} /> Mensagem de voz
-                </button>
-              )}
-            </div>
-          )}
-        </div>
-        {gravador.gravando && (
-          <div className="gravando" role="status" aria-live="polite">
-            <span className="ponto-gravando" aria-hidden="true" />
-            <span>Gravando {relogio(gravador.decorrido)}</span>
-            <span className="espaco" />
-            <button type="button" className="gravando-cancelar" onClick={gravador.cancela}>
-              Cancelar
-            </button>
-          </div>
-        )}
-        <textarea
-          hidden={gravador.gravando}
-          ref={ref}
-          rows={1}
-          value={texto}
-          onChange={(e) => {
-            setTexto(e.target.value)
-            if (e.target.value.trim()) digitacao.tecla()
-            else digitacao.para()
-          }}
-          onFocus={() => {
-            if (agenteId) reage(agenteId, 'olha-baixo')
-          }}
-          onKeyDown={tecla}
-          onPaste={(e) => {
-            const fs = [...e.clipboardData.files]
-            if (anexa && fs.length) {
-              e.preventDefault()
-              sobe(fs)
-            }
-          }}
-          placeholder={ditado.ativo ? 'Pode falar…' : (placeholder ?? `Mensagem para ${para}`)}
-          aria-label={`Mensagem para ${para}`}
-          role="combobox"
-          aria-autocomplete="list"
-          aria-expanded={sugestoes.length > 0 || skills.length > 0}
-          aria-controls={sugestoes.length > 0 || skills.length > 0 ? 'sugestoes-campo' : undefined}
-          aria-activedescendant={sugestoes.length > 0 || skills.length > 0 ? `sugestao-${sel}` : undefined}
-        />
-        {!gravador.gravando && !ditado.ativo && ws && (
-          <button
-            type="button"
-            className="campo-enviar microfone"
-            aria-label="Ditar"
-            title="Ditar: o texto aparece no campo enquanto você fala"
-            disabled={enviando}
-            onClick={dita}
-          >
-            <Icone nome="mic" tamanho={16} />
-          </button>
-        )}
-        {gravador.gravando ? (
-          <button type="button" className="campo-enviar" aria-label="Enviar áudio" onClick={mandaVoz}>
-            <Icone nome="enviar" tamanho={16} />
-          </button>
-        ) : ditado.ativo ? (
-          <>
-            <span className="ditando" role="status" aria-live="polite">
-              {ditado.estado === 'terminando' ? (
-                <>
-                  <span className="girando pequeno" aria-hidden="true" />
-                  <span className="so-leitor">Terminando o ditado</span>
-                </>
-              ) : (
-                <>
-                  <span className="ponto-gravando" aria-hidden="true" />
-                  <span className="so-leitor">Ouvindo</span>
-                  {relogio(ditado.decorrido)}
-                </>
-              )}
-            </span>
-            <button
-              type="button"
-              className="campo-enviar microfone"
-              aria-label="Cancelar o ditado"
-              title="Cancelar o ditado (Esc)"
-              onClick={ditado.cancela}
-            >
-              <Icone nome="x" tamanho={16} />
-            </button>
-            <button
-              type="button"
-              className="campo-enviar"
-              aria-label="Terminar o ditado"
-              title="Terminar o ditado (Enter)"
-              disabled={ditado.estado === 'terminando'}
-              onClick={ditado.termina}
-            >
-              <Icone nome="ok" tamanho={16} />
-            </button>
-          </>
-        ) : trabalhando && !texto.trim() && !pendentes.length && parar ? (
-          <button
-            type="button"
-            className="campo-enviar parar"
-            aria-label="Parar"
-            title="Parar o trabalho"
-            onClick={parar}
-          >
-            <span className="quadrado" />
-          </button>
-        ) : (
-          <>
-            {agenda && texto.trim() && !pendentes.length && (
-              <button
-                type="button"
-                className="campo-enviar campo-agendar"
-                aria-label="Enviar depois"
-                title="Enviar depois"
-                aria-expanded={agendando}
-                disabled={enviando}
-                onClick={() => setAgendando((v) => !v)}
-              >
-                <Icone nome="relogio" tamanho={16} />
-              </button>
-            )}
-            <button
-              type="button"
-              className="campo-enviar"
-              aria-label="Enviar"
-              disabled={(!texto.trim() && !prontos.length) || enviando || subindo}
-              onClick={manda}
-            >
-              <Icone nome="enviar" tamanho={16} />
-            </button>
-          </>
-        )}
-      </div>
-      {agenda && agendando && texto.trim() && (
-        <EscolheHorario
-          fecha={() => setAgendando(false)}
-          escolhe={async (quando) => {
-            setErro('')
-            setEnviando(true)
-            try {
-              await agenda(texto.trim(), quando)
-              setTexto('')
-              setAgendando(false)
-            } catch (e) {
-              setErro((e as Error).message)
-            } finally {
-              setEnviando(false)
-            }
-          }}
-        />
-      )}
-      {erro && <p className="erro-texto pequeno campo-erro">{erro}</p>}
-    </div>
-  )
-}
+export const LIMITE_ANEXO = 10 * 1024 * 1024 - 64 * 1024

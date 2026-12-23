@@ -1,8 +1,8 @@
 {
   "name": "broto.chat",
   "short_name": "broto",
-  "description": "Seu time de agentes, no seu computador.",
-  "lang": "pt-BR",
+  "description": "Your team of agents, on your computer.",
+  "lang": "en",
   "id": "/",
   "start_url": "/",
   "scope": "/",

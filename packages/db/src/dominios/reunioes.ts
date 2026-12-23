@@ -10,8 +10,8 @@ export class Reunioes extends BaseBanco {
     const id = novoId()
     const notas = d.notas ?? ''
     this.roda(
-      `INSERT INTO reunioes (id, workspace_id, pessoa_id, titulo, inicio, evento, criada_em, modelo, notas,
-        notas_inicio, serie) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO meetings (id, workspace_id, person_id, title, started_at, event, created_at, model, notes,
+        initial_notes, series) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       id,
       d.workspaceId,
       d.pessoaId,
@@ -19,7 +19,7 @@ export class Reunioes extends BaseBanco {
       d.inicio,
       d.evento ? JSON.stringify(d.evento) : null,
       Date.now(),
-      d.modelo ?? 'geral',
+      d.modelo ?? 'general',
       notas,
       notas,
       d.serie ?? null,
@@ -28,13 +28,13 @@ export class Reunioes extends BaseBanco {
   }
 
   reuniao(id: Id): Reuniao | null {
-    const l = this.um('SELECT * FROM reunioes WHERE id = ?', id)
+    const l = this.um('SELECT * FROM meetings WHERE id = ?', id)
     return l ? paraReuniao(l) : null
   }
 
   reunioesDa(workspaceId: Id, pessoaId: Id, limite = 200): Reuniao[] {
     return this.todos(
-      'SELECT * FROM reunioes WHERE workspace_id = ? AND pessoa_id = ? ORDER BY inicio DESC LIMIT ?',
+      'SELECT * FROM meetings WHERE workspace_id = ? AND person_id = ? ORDER BY started_at DESC LIMIT ?',
       workspaceId,
       pessoaId,
       limite,
@@ -42,7 +42,7 @@ export class Reunioes extends BaseBanco {
   }
 
   reunioesEm(estado: Reuniao['estado']): Reuniao[] {
-    return this.todos('SELECT * FROM reunioes WHERE estado = ?', estado).map(paraReuniao)
+    return this.todos('SELECT * FROM meetings WHERE state = ?', estado).map(paraReuniao)
   }
 
   mudaReuniao(
@@ -50,13 +50,13 @@ export class Reunioes extends BaseBanco {
     d: Partial<Pick<Reuniao, 'titulo' | 'fim' | 'estado' | 'notas' | 'resumo' | 'erro' | 'modelo'>>,
   ): Reuniao | null {
     const mapa = {
-      titulo: 'titulo',
-      fim: 'fim',
-      estado: 'estado',
-      notas: 'notas',
-      resumo: 'resumo',
-      erro: 'erro',
-      modelo: 'modelo',
+      titulo: 'title',
+      fim: 'ended_at',
+      estado: 'state',
+      notas: 'notes',
+      resumo: 'summary',
+      erro: 'error',
+      modelo: 'model',
     } as const
     const campos: string[] = []
     const args: unknown[] = []
@@ -66,18 +66,18 @@ export class Reunioes extends BaseBanco {
       campos.push(`${col} = ?`)
       args.push(v)
     }
-    if (campos.length) this.roda(`UPDATE reunioes SET ${campos.join(', ')} WHERE id = ?`, ...args, id)
+    if (campos.length) this.roda(`UPDATE meetings SET ${campos.join(', ')} WHERE id = ?`, ...args, id)
     return this.reuniao(id)
   }
 
   apagaReuniao(id: Id) {
-    this.roda('DELETE FROM reunioes WHERE id = ?', id)
+    this.roda('DELETE FROM meetings WHERE id = ?', id)
   }
 
   criaTrecho(d: Omit<TrechoReuniao, 'id'>): TrechoReuniao {
     const t = { id: novoId(), ...d }
     this.roda(
-      'INSERT INTO reuniao_trechos (id, reuniao_id, quem, inicio_ms, fim_ms, texto) VALUES (?, ?, ?, ?, ?, ?)',
+      'INSERT INTO meeting_segments (id, meeting_id, speaker, start_ms, end_ms, text) VALUES (?, ?, ?, ?, ?, ?)',
       t.id,
       t.reuniaoId,
       t.quem,
@@ -90,17 +90,17 @@ export class Reunioes extends BaseBanco {
 
   trechosDa(reuniaoId: Id): TrechoReuniao[] {
     return this.todos(
-      'SELECT * FROM reuniao_trechos WHERE reuniao_id = ? ORDER BY inicio_ms, quem',
+      'SELECT * FROM meeting_segments WHERE meeting_id = ? ORDER BY start_ms, speaker',
       reuniaoId,
     ).map(paraTrecho)
   }
 
   apagaTrecho(id: Id) {
-    this.roda('DELETE FROM reuniao_trechos WHERE id = ?', id)
+    this.roda('DELETE FROM meeting_segments WHERE id = ?', id)
   }
 
   mudaTextoDoTrecho(id: Id, texto: string) {
-    this.roda('UPDATE reuniao_trechos SET texto = ? WHERE id = ?', texto, id)
+    this.roda('UPDATE meeting_segments SET text = ? WHERE id = ?', texto, id)
   }
 
   trocaAcoesDaReuniao(
@@ -108,13 +108,13 @@ export class Reunioes extends BaseBanco {
     acoes: { texto: string; dono: string | null; prazo: string | null; feita: boolean }[],
   ): AcaoDeReuniao[] {
     const antes = new Map(this.acoesDaReuniao(r.id).map((a) => [a.texto.toLowerCase(), a]))
-    this.roda('DELETE FROM reuniao_acoes WHERE reuniao_id = ?', r.id)
+    this.roda('DELETE FROM meeting_actions WHERE meeting_id = ?', r.id)
     const agora = Date.now()
     for (const [ordem, a] of acoes.entries()) {
       const velha = antes.get(a.texto.toLowerCase())
       this.roda(
-        `INSERT INTO reuniao_acoes (id, reuniao_id, workspace_id, pessoa_id, texto, dono, prazo, feita, tarefa_id,
-          ordem, criada_em) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO meeting_actions (id, meeting_id, workspace_id, person_id, text, owner, due, done, task_id,
+          sort_order, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         velha?.id ?? novoId(),
         r.id,
         r.workspaceId,
@@ -132,37 +132,38 @@ export class Reunioes extends BaseBanco {
   }
 
   acoesDaReuniao(reuniaoId: Id): AcaoDeReuniao[] {
-    return this.todos('SELECT * FROM reuniao_acoes WHERE reuniao_id = ? ORDER BY ordem', reuniaoId).map(
-      paraAcao,
-    )
+    return this.todos(
+      'SELECT * FROM meeting_actions WHERE meeting_id = ? ORDER BY sort_order',
+      reuniaoId,
+    ).map(paraAcao)
   }
 
   acao(id: Id): (AcaoDeReuniao & { pessoaId: Id; workspaceId: Id }) | null {
-    const l = this.um('SELECT * FROM reuniao_acoes WHERE id = ?', id)
-    return l ? { ...paraAcao(l), pessoaId: s(l.pessoa_id), workspaceId: s(l.workspace_id) } : null
+    const l = this.um('SELECT * FROM meeting_actions WHERE id = ?', id)
+    return l ? { ...paraAcao(l), pessoaId: s(l.person_id), workspaceId: s(l.workspace_id) } : null
   }
 
   acoesAbertas(workspaceId: Id, pessoaId: Id, limite = 100): (AcaoDeReuniao & { titulo: string })[] {
     return this.todos(
-      `SELECT a.*, r.titulo AS titulo FROM reuniao_acoes a JOIN reunioes r ON r.id = a.reuniao_id
-       WHERE a.workspace_id = ? AND a.pessoa_id = ? AND a.feita = 0 ORDER BY r.inicio DESC, a.ordem LIMIT ?`,
+      `SELECT a.*, r.title AS title FROM meeting_actions a JOIN meetings r ON r.id = a.meeting_id
+       WHERE a.workspace_id = ? AND a.person_id = ? AND a.done = 0 ORDER BY r.started_at DESC, a.sort_order LIMIT ?`,
       workspaceId,
       pessoaId,
       limite,
-    ).map((l) => ({ ...paraAcao(l), titulo: s(l.titulo) }))
+    ).map((l) => ({ ...paraAcao(l), titulo: s(l.title) }))
   }
 
   mudaAcao(id: Id, d: { feita?: boolean; tarefaId?: Id }) {
     if (d.feita !== undefined)
-      this.roda('UPDATE reuniao_acoes SET feita = ? WHERE id = ?', d.feita ? 1 : 0, id)
+      this.roda('UPDATE meeting_actions SET done = ? WHERE id = ?', d.feita ? 1 : 0, id)
     if (d.tarefaId !== undefined)
-      this.roda('UPDATE reuniao_acoes SET tarefa_id = ? WHERE id = ?', d.tarefaId, id)
+      this.roda('UPDATE meeting_actions SET task_id = ? WHERE id = ?', d.tarefaId, id)
   }
 
   guardaResumo(reuniaoId: Id, modelo: string, texto: string) {
-    this.roda('DELETE FROM reuniao_resumos WHERE reuniao_id = ? AND modelo = ?', reuniaoId, modelo)
+    this.roda('DELETE FROM meeting_summaries WHERE meeting_id = ? AND model = ?', reuniaoId, modelo)
     this.roda(
-      'INSERT INTO reuniao_resumos (id, reuniao_id, modelo, texto, criado_em) VALUES (?, ?, ?, ?, ?)',
+      'INSERT INTO meeting_summaries (id, meeting_id, model, text, created_at) VALUES (?, ?, ?, ?, ?)',
       novoId(),
       reuniaoId,
       modelo,
@@ -173,30 +174,30 @@ export class Reunioes extends BaseBanco {
 
   resumosDa(reuniaoId: Id): ResumoDeReuniao[] {
     return this.todos(
-      'SELECT * FROM reuniao_resumos WHERE reuniao_id = ? ORDER BY criado_em DESC',
+      'SELECT * FROM meeting_summaries WHERE meeting_id = ? ORDER BY created_at DESC',
       reuniaoId,
     ).map((l) => ({
       id: s(l.id),
-      modelo: s(l.modelo) as ResumoDeReuniao['modelo'],
-      texto: s(l.texto),
-      criadoEm: n(l.criado_em),
+      modelo: s(l.model) as ResumoDeReuniao['modelo'],
+      texto: s(l.text),
+      criadoEm: n(l.created_at),
     }))
   }
 
   modeloDaSerie(workspaceId: Id, pessoaId: Id, serie: string): string | null {
     const l = this.um(
-      'SELECT modelo FROM modelos_por_serie WHERE workspace_id = ? AND pessoa_id = ? AND serie = ?',
+      'SELECT model FROM models_by_series WHERE workspace_id = ? AND person_id = ? AND series = ?',
       workspaceId,
       pessoaId,
       serie,
     )
-    return l ? s(l.modelo) : null
+    return l ? s(l.model) : null
   }
 
   guardaModeloDaSerie(workspaceId: Id, pessoaId: Id, serie: string, modelo: string) {
     this.roda(
-      `INSERT INTO modelos_por_serie (workspace_id, pessoa_id, serie, modelo) VALUES (?, ?, ?, ?)
-       ON CONFLICT (workspace_id, pessoa_id, serie) DO UPDATE SET modelo = excluded.modelo`,
+      `INSERT INTO models_by_series (workspace_id, person_id, series, model) VALUES (?, ?, ?, ?)
+       ON CONFLICT (workspace_id, person_id, series) DO UPDATE SET model = excluded.model`,
       workspaceId,
       pessoaId,
       serie,
@@ -206,16 +207,16 @@ export class Reunioes extends BaseBanco {
 
   dicionarioDaVoz(workspaceId: Id): string[] {
     return this.todos(
-      'SELECT termo FROM dicionario_voz WHERE workspace_id = ? ORDER BY termo',
+      'SELECT term FROM voice_dictionary WHERE workspace_id = ? ORDER BY term',
       workspaceId,
-    ).map((l) => s(l.termo))
+    ).map((l) => s(l.term))
   }
 
   poeNoDicionario(workspaceId: Id, termo: string) {
     const t = termo.trim().slice(0, 80)
     if (!t) return
     this.roda(
-      'INSERT OR IGNORE INTO dicionario_voz (workspace_id, termo, criado_em) VALUES (?, ?, ?)',
+      'INSERT OR IGNORE INTO voice_dictionary (workspace_id, term, created_at) VALUES (?, ?, ?)',
       workspaceId,
       t,
       Date.now(),
@@ -223,7 +224,7 @@ export class Reunioes extends BaseBanco {
   }
 
   tiraDoDicionario(workspaceId: Id, termo: string) {
-    this.roda('DELETE FROM dicionario_voz WHERE workspace_id = ? AND termo = ?', workspaceId, termo)
+    this.roda('DELETE FROM voice_dictionary WHERE workspace_id = ? AND term = ?', workspaceId, termo)
   }
 
   criaAudioDeReuniao(
@@ -231,7 +232,7 @@ export class Reunioes extends BaseBanco {
   ): AudioDeReuniao {
     const id = novoId()
     this.roda(
-      `INSERT INTO reuniao_audios (id, reuniao_id, quem, inicio_ms, fim_ms, tipo, criado_em)
+      `INSERT INTO meeting_audios (id, meeting_id, speaker, start_ms, end_ms, type, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
       id,
       d.reuniaoId,
@@ -245,20 +246,20 @@ export class Reunioes extends BaseBanco {
   }
 
   audioDeReuniao(id: Id): AudioDeReuniao | null {
-    const l = this.um('SELECT * FROM reuniao_audios WHERE id = ?', id)
+    const l = this.um('SELECT * FROM meeting_audios WHERE id = ?', id)
     return l ? paraAudioDeReuniao(l) : null
   }
 
   audiosDaReuniao(reuniaoId: Id): AudioDeReuniao[] {
     return this.todos(
-      'SELECT * FROM reuniao_audios WHERE reuniao_id = ? ORDER BY inicio_ms, quem',
+      'SELECT * FROM meeting_audios WHERE meeting_id = ? ORDER BY start_ms, speaker',
       reuniaoId,
     ).map(paraAudioDeReuniao)
   }
 
   audiosPendentes(limite = 50): AudioDeReuniao[] {
     return this.todos(
-      "SELECT * FROM reuniao_audios WHERE estado = 'pendente' ORDER BY criado_em LIMIT ?",
+      "SELECT * FROM meeting_audios WHERE state = 'pending' ORDER BY created_at LIMIT ?",
       limite,
     ).map(paraAudioDeReuniao)
   }
@@ -267,7 +268,7 @@ export class Reunioes extends BaseBanco {
     const atual = this.audioDeReuniao(id)
     if (!atual) return
     this.roda(
-      'UPDATE reuniao_audios SET estado = ?, tentativas = ?, erro = ? WHERE id = ?',
+      'UPDATE meeting_audios SET state = ?, attempts = ?, error = ? WHERE id = ?',
       d.estado ?? atual.estado,
       d.tentativas ?? atual.tentativas,
       d.erro === undefined ? atual.erro : d.erro,
@@ -277,13 +278,13 @@ export class Reunioes extends BaseBanco {
 
   reunioesComAudioAntigo(antes: number): Id[] {
     return this.todos(
-      `SELECT DISTINCT a.reuniao_id AS id FROM reuniao_audios a JOIN reunioes r ON r.id = a.reuniao_id
-       WHERE r.fim IS NOT NULL AND r.fim < ?`,
+      `SELECT DISTINCT a.meeting_id AS id FROM meeting_audios a JOIN meetings r ON r.id = a.meeting_id
+       WHERE r.ended_at IS NOT NULL AND r.ended_at < ?`,
       antes,
     ).map((l) => s(l.id))
   }
 
   esqueceAudiosDaReuniao(reuniaoId: Id) {
-    this.roda('DELETE FROM reuniao_audios WHERE reuniao_id = ?', reuniaoId)
+    this.roda('DELETE FROM meeting_audios WHERE meeting_id = ?', reuniaoId)
   }
 }

@@ -1,16 +1,9 @@
-/**
- * Busca por similaridade nas lembranças de um agente, com embeddings de um modelo local (Ollama).
- * Os vetores ficam só na memória do processo (id + hash do texto); nada sai da máquina e nada vai
- * ao banco. Qualquer falha devolve null e quem chama cai na busca textual (ADR 0033).
- */
 import { createHash } from 'node:crypto'
 import { cosseno, type Embeddings } from './indiceMemoria'
 
 export const MODELO_EMBEDDING_PADRAO = 'nomic-embed-text'
-/** lembranças vetorizadas por busca (as mais recentes), para não travar o modelo local */
-export const MAX_VETORIZADAS = 500
+export const MAX_VETORIZADAS_POR_BUSCA = 500
 
-/** O endereço é desta máquina ou de rede privada? (agente somente local só vetoriza aí) */
 export function enderecoLocal(url: string): boolean {
   let host: string
   try {
@@ -55,7 +48,6 @@ export class MemoriaVetorial {
   private cache = new Map<string, { h: string; v: number[] }>()
   constructor(private emb: Embeddings) {}
 
-  /** ids das lembranças mais parecidas com a consulta, da mais perto para a mais longe; null se falhar */
   async busca(
     lembrancas: { id: string; texto: string }[],
     consulta: string,
@@ -66,7 +58,7 @@ export class MemoriaVetorial {
       const ativas = new Set(lembrancas.map((l) => l.id))
       for (const id of this.cache.keys()) if (!ativas.has(id)) this.cache.delete(id)
       const pontos: { id: string; p: number }[] = []
-      for (const l of lembrancas.slice(-MAX_VETORIZADAS)) {
+      for (const l of lembrancas.slice(-MAX_VETORIZADAS_POR_BUSCA)) {
         const h = hash(l.texto)
         let c = this.cache.get(l.id)
         if (!c || c.h !== h) {

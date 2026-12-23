@@ -1,86 +1,88 @@
-# 0041. Ferramentas de conectores sob demanda
+# 0041. On-demand connector tools
 
-- Status: proposto
-- Data: 2026-12-11
-- Tarefa: #547 (a lista da ponte MCP do Claude Code fica para a #551)
+- Status: proposed
+- Date: 2026-12-11
+- Task: #547 (the Claude Code MCP bridge list is left for #551)
 
-## Contexto
+## Context
 
-O motor mandava ao modelo, em toda chamada, todas as ferramentas do agente. Na main de hoje são
-52 nativas com cerca de 23 mil caracteres de definição. Cada conector ligado soma todas as dele,
-sem limite: um conector de 60 ferramentas (tamanho comum num app de código) dobra a lista.
+The engine sent the model every tool of the agent on every call. On today's main that is
+52 native tools with about 23 thousand characters of definition. Each connected connector adds all of
+its own, with no limit: a connector with 60 tools (a common size for a code app) doubles the list.
 
-Medido no teste (`buscaFerramentas.test.ts`, mesma conta do `tamanhoDaLista`: nome, descrição e
-esquema), 52 nativas mais um conector falso de 60:
+Measured in the test (`buscaFerramentas.test.ts`, same count as `tamanhoDaLista`: name, description and
+schema), 52 native tools plus a fake connector of 60:
 
-| | caracteres | tokens (3,5 car./token) |
+| | characters | tokens (3.5 chars/token) |
 | --- | --- | --- |
-| antes (tudo na lista) | 46.551 | ~13.300 |
-| depois (nativas + `buscar_ferramentas`) | 23.756 | ~6.800 |
+| before (everything in the list) | 46,551 | ~13,300 |
+| after (native + `buscar_ferramentas`) | 23,756 | ~6,800 |
 
-Queda de 49% com um conector; cresce com cada conector a mais, porque o depois fica parado em
-~23,7 mil. A definição da busca custa 465 caracteres.
+A 49% drop with one connector; it grows with each extra connector, because the after stays flat at
+~23.7 thousand. The search definition costs 465 characters.
 
-A documentação oficial da Anthropic sobre tool search
-(platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool, lida em 11/12/2026) diz:
+Anthropic's official documentation on tool search
+(platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool, read on 2026-12-11) says:
 
-- cinco servidores MCP típicos chegam a ~55 mil tokens de definição e a busca costuma cortar mais
-  de 85%, carregando 3 a 5 ferramentas por pedido;
-- a escolha de ferramenta piora acima de 30 a 50 ferramentas;
-- `defer_loading: true` tira a ferramenta do contexto, mas a definição continua indo no corpo de
-  todo pedido; ao menos uma ferramenta não pode ser adiada;
-- o ponto de `cache_control` vai na última ferramenta da lista (página "Tool use with prompt
-  caching"). Nenhuma das duas páginas diz que uma adiada com `cache_control` dá erro; como a adiada
-  fica fora do prefixo, um ponto de cache nela não faz sentido, e por isso o nosso fica na última
-  carregada (não medido contra a API);
-- toda ferramenta citada num `tool_reference` precisa estar na lista `tools` do pedido. Quando um
-  conector sai entre a busca e a retomada, o motor tira a referência órfã do histórico (#563);
-- a busca BM25 da própria API aceita consulta de até 500 caracteres; a nossa usa o mesmo teto e
-  conta no máximo 20 termos (#563);
-- adiadas ficam fora do prefixo do sistema; quando achadas, entram como `tool_reference` no
-  histórico, então o prefixo cacheado não muda (página "Tool use with prompt caching");
-- dá para usar busca própria: um `tool_result` com blocos `tool_reference`, e a API expande.
+- five typical MCP servers reach ~55 thousand tokens of definition and search usually cuts more
+  than 85%, loading 3 to 5 tools per request;
+- tool selection gets worse above 30 to 50 tools;
+- `defer_loading: true` takes the tool out of the context, but the definition still goes in the body of
+  every request; at least one tool cannot be deferred;
+- the `cache_control` breakpoint goes on the last tool of the list ("Tool use with prompt
+  caching" page). Neither page says that a deferred tool with `cache_control` errors; since a deferred tool
+  is outside the prefix, a cache breakpoint on it makes no sense, so ours goes on the last
+  loaded one (not measured against the API);
+- every tool cited in a `tool_reference` must be in the request's `tools` list. When a
+  connector leaves between the search and the resume, the engine removes the orphan reference from the history (#563);
+- the API's own BM25 search accepts a query of up to 500 characters; ours uses the same cap and
+  counts at most 20 terms (#563);
+- deferred tools stay outside the system prefix; when found, they enter as a `tool_reference` in the
+  history, so the cached prefix does not change ("Tool use with prompt caching" page);
+- you can use your own search: a `tool_result` with `tool_reference` blocks, and the API expands it.
 
-Esses números da Anthropic são deles; os nossos são os da tabela.
+Those Anthropic numbers are theirs; ours are the ones in the table.
 
-## Decisão
+## Decision
 
-- **Quando:** só se o kit da execução passar de `FERRAMENTAS_LIMITE` (packages/config, padrão 60;
-  0 desliga). Abaixo disso nada muda.
-- **O que adia:** só ferramentas de conector (grupo `app:`). Nativas ficam sempre carregadas.
-- **Busca única, nossa:** ferramenta nativa `buscar_ferramentas` com BM25 em memória sobre nome
-  (peso 3), descrição e nomes e descrições dos parâmetros, sem acento, com palavra parecida
-  valendo metade. Sem banco e sem rede. Devolve até 5 (no máximo 20).
-- **Anthropic:** manda todas as ferramentas, as adiadas com `defer_loading`, e a busca responde com
-  `tool_reference`. O ponto de cache vai na última ferramenta carregada. Não usamos a busca do
-  servidor (`tool_search_tool_*`) porque ela devolve blocos `server_tool_use` e
-  `tool_search_tool_result` que precisam voltar intactos no histórico, e o nosso histórico neutro
-  (`historico.ts`) não guarda blocos de provedor. Com a busca nossa o histórico fica igual para
-  todos os provedores e a troca para o cérebro de reserva continua funcionando.
-- **OpenAI, Ollama, demo:** a lista leva as carregadas mais as já achadas. As achadas saem do
-  próprio histórico (`referencias` no resultado da busca), então sobrevivem a aprovação, retomada
-  e reinício sem estado novo.
-- **Acesso, risco e aprovação:** a busca só olha o kit da execução, que já vem filtrado pelo acesso
-  do agente (`ferramentasPara`: "nenhum" não entra; "ler" só traz as de leitura). A ferramenta
-  achada é a mesma do kit, com o mesmo `nivel`, `risco`, categoria e passagem pela autonomia e pelo
-  verificador. `buscar_ferramentas` é leitura, risco baixo, categoria conhecimento.
-- **Claude Code (ponte MCP):** fora desta decisão; a lista da ponte segue inteira, sem a busca (#551).
+- **When:** only if the run's kit goes above `FERRAMENTAS_LIMITE` (packages/config, default 60;
+  0 turns it off). Below that nothing changes.
+- **What is deferred:** only connector tools (group `app:`). Native tools are always loaded.
+- **A single search, ours:** native tool `buscar_ferramentas` with in-memory BM25 over name
+  (weight 3), description and parameter names and descriptions, accent-insensitive, with a similar word
+  counting half. No database and no network. Returns up to 5 (at most 20).
+- **Anthropic:** sends all tools, the deferred ones with `defer_loading`, and the search answers with
+  `tool_reference`. The cache breakpoint goes on the last loaded tool. We do not use the
+  server search (`tool_search_tool_*`) because it returns `server_tool_use` and
+  `tool_search_tool_result` blocks that must come back intact in the history, and our neutral history
+  (`historico.ts`) does not store provider blocks. With our own search the history stays the same for
+  all providers and the switch to the backup brain keeps working.
+- **OpenAI, Ollama, demo:** the list carries the loaded tools plus those already found. The found ones come from the
+  history itself (`referencias` in the search result), so they survive approval, resume
+  and restart with no new state.
+- **Access, risk and approval:** the search only looks at the run's kit, which already comes filtered by the agent's
+  access (`ferramentasPara`: "none" does not enter; "read" only brings read ones). The found tool
+  is the same one in the kit, with the same `nivel`, `risco`, category and passage through autonomy and the
+  verifier. `buscar_ferramentas` is read, low risk, knowledge category.
+- **What the search step stores (#648):** the query, cut at the same 500 character cap, and
+  the name and app of each tool released. The description comes from the app's server and is never stored.
+- **Claude Code (MCP bridge):** outside this decision; the bridge list stays whole, without the search (#551).
 
-## Efeito no cache de prompt
+## Effect on the prompt cache
 
-Medido no teste do motor com provedor Anthropic: a lista de ferramentas é idêntica, byte a byte,
-em todas as voltas da execução, antes e depois da busca. O prefixo cacheado (ferramentas e
-sistema) não é invalidado pela descoberta. A execução que não passa do limite manda a mesma lista
-de antes, então o cache dela não muda.
+Measured in the engine test with the Anthropic provider: the tool list is identical, byte for byte,
+on every turn of the run, before and after the search. The cached prefix (tools and
+system) is not invalidated by discovery. A run that does not pass the limit sends the same list as
+before, so its cache does not change.
 
-Nos provedores sem adiamento nativo, cada busca que libera ferramenta nova muda a lista uma vez e
-o prefixo daquele ponto em diante é regravado. Fica mais barato que mandar o conector inteiro em
-toda volta, mas não é de graça. Isso não foi medido contra uma API de verdade (testes sem rede);
-conferir `cache_read_input_tokens` numa conta real é o próximo passo.
+On providers without native deferral, each search that releases a new tool changes the list once and
+the prefix from that point on is rewritten. It is cheaper than sending the whole connector on
+every turn, but not free. This was not measured against a real API (tests without network);
+checking `cache_read_input_tokens` on a real account is the next step.
 
-## Consequências
+## Consequences
 
-- Menos contexto fixo e escolha melhor de ferramenta com muitos conectores.
-- O modelo precisa de uma volta a mais para achar uma ferramenta de conector.
-- Uma busca ruim pode esconder a ferramenta certa; as nativas nunca ficam escondidas.
-- Mudar `FERRAMENTAS_LIMITE` muda a lista e invalida o cache das execuções seguintes, uma vez.
+- Less fixed context and better tool choice with many connectors.
+- The model needs one more turn to find a connector tool.
+- A bad search can hide the right tool; native tools are never hidden.
+- Changing `FERRAMENTAS_LIMITE` changes the list and invalidates the cache of the following runs, once.

@@ -1,10 +1,10 @@
 /**
- * As acoes do Broto: o que ele faz para mostrar em que pe esta o agente.
+ * Broto actions: what it does to show where the agent stands.
  *
- * Cada acao e uma funcao do tempo local (segundos desde que comecou) e da
- * expressao escolhida. Ela devolve so o que muda: corpo, olhar, forma dos olhos,
- * piscadas e marcas. O que ela nao diz vem do repouso, e o motor cuida da
- * transicao entre uma acao e outra.
+ * Each action is a function of local time (seconds since it started) and of the
+ * chosen expression. It returns only what changes: body, gaze, eye shape,
+ * blinks and marks. What it does not say comes from rest, and the engine handles the
+ * transition between one action and another.
  */
 import { clamp, curvas, frac, R, TAU } from './base'
 import type { Expressao } from './expressoes'
@@ -25,20 +25,20 @@ export type StateId =
   | 'conectando'
   | 'dormindo'
   | 'piscadinha'
-  /** entrada da tela de ajustes: fica fora da sequencia */
+  /** entry of the settings screen: stays out of the sequence */
   | 'swirl'
 
 export interface PoseAcao {
   corpo?: Partial<PoseCorpo>
-  /** desvio do olhar, em radianos; ausente = o da expressao */
+  /** gaze offset, in radians; absent = the expression's */
   olhar?: { guinada: number; arfagem: number }
-  /** forma dos olhos; ausente = a da expressao */
+  /** eye shape; absent = the expression's */
   olhos?: ParDeOlhos
-  /** abertura de cada olho, 1 aberto; multiplica a piscada automatica */
+  /** opening of each eye, 1 open; multiplies the automatic blink */
   abertura?: [number, number]
-  /** a piscada automatica vale nesta acao? */
+  /** does the automatic blink apply in this action? */
   pisca?: boolean
-  /** peso das sacadas ociosas, 0 a 1 */
+  /** weight of the idle saccades, 0 to 1 */
   vagueia?: number
   atras?: Marca[]
   frente?: Marca[]
@@ -46,13 +46,13 @@ export interface PoseAcao {
 
 export interface StateDef {
   id: StateId
-  /** quanto a acao dura quando a sequencia completa toca */
+  /** how long the action lasts when the full sequence plays */
   duration: number
-  /** duracao minima de um bloco desta acao na linha do tempo */
+  /** minimum duration of a block of this action on the timeline */
   minDuration?: number
-  /** duracao da transicao de entrada, em segundos */
+  /** duration of the entry transition, in seconds */
   morph: number
-  /** o rosto e a expressao escolhida, e o olhar pode seguir o ponteiro */
+  /** the face and the chosen expression, and the gaze may follow the pointer */
   baseFace: boolean
   pose(t: number, expressao: Expressao): PoseAcao
 }
@@ -61,7 +61,7 @@ const arco = curvas.arco
 const saida = curvas.saida
 const suave = curvas.suave
 
-/** Respiracao somada a ajustes do corpo. */
+/** Breathing added to body adjustments. */
 function corpo(t: number, periodo: number, amplitude: number, extra: Partial<PoseCorpo> = {}): Partial<PoseCorpo> {
   const b = respira(t, periodo, amplitude)
   return {
@@ -72,7 +72,7 @@ function corpo(t: number, periodo: number, amplitude: number, extra: Partial<Pos
   }
 }
 
-/** Pulo com antecipacao e aterrissagem: altura e deformacao num instante. */
+/** Jump with anticipation and landing: height and deformation at an instant. */
 function pulo(t: number, inicio: number, duracao: number, altura: number) {
   const q = (t - inicio) / duracao
   const prepara = t < inicio && t > inicio - 0.08 ? arco((t - inicio + 0.08) / 0.16) : 0
@@ -108,7 +108,7 @@ export const STATES: StateDef[] = [
   },
 
   {
-    // lendo e escrevendo: olhos varrem de um lado a outro, aneis saem do corpo
+    // reading and writing: eyes sweep from side to side, rings leave the body
     id: 'trabalhando',
     duration: 3,
     morph: 0.45,
@@ -137,7 +137,7 @@ export const STATES: StateDef[] = [
   },
 
   {
-    // olhando para cima e de lado, com bolhas de pensamento
+    // looking up and sideways, with thought bubbles
     id: 'pensando',
     duration: 3,
     morph: 0.5,
@@ -163,7 +163,7 @@ export const STATES: StateDef[] = [
   },
 
   {
-    // esperando a vez: olha devagar de um lado ao outro, e o olhar mostra o giro
+    // waiting for its turn: looks slowly from side to side, and the gaze shows the turn
     id: 'esperando',
     duration: 3,
     morph: 0.45,
@@ -184,7 +184,7 @@ export const STATES: StateDef[] = [
   },
 
   {
-    // chegou algo: pula, a pastilha estoura no ombro e ele olha para ela
+    // something arrived: jumps, the pill bursts on the shoulder and it looks at it
     id: 'notificacao',
     duration: 2.6,
     minDuration: 1.2,
@@ -207,7 +207,7 @@ export const STATES: StateDef[] = [
   },
 
   {
-    // susto: da um tranco, arregala e treme, com um "!" pulando
+    // fright: gives a jolt, widens its eyes and trembles, with a "!" jumping
     id: 'alerta',
     duration: 2.2,
     minDuration: 1,
@@ -234,7 +234,7 @@ export const STATES: StateDef[] = [
   },
 
   {
-    // entregou: pula feliz com olhos em arco, e estrelas estouram em volta
+    // delivered: jumps happily with arched eyes, and stars burst around
     id: 'respondeu',
     duration: 2.2,
     minDuration: 1,
@@ -263,7 +263,7 @@ export const STATES: StateDef[] = [
   },
 
   {
-    // falhou: murcha, balanca e sua frio
+    // failed: wilts, sways and sweats cold
     id: 'falhou',
     duration: 2.6,
     minDuration: 1.2,
@@ -287,7 +287,7 @@ export const STATES: StateDef[] = [
   },
 
   {
-    // ligando a outro app: dois arcos orbitam e os olhos acompanham a ponta
+    // calling another app: two arcs orbit and the eyes follow the tip
     id: 'conectando',
     duration: 3,
     morph: 0.45,
@@ -310,7 +310,7 @@ export const STATES: StateDef[] = [
   },
 
   {
-    // dormindo: olhos fechados, respiracao funda e "Z" subindo
+    // sleeping: eyes closed, deep breathing and a "Z" rising
     id: 'dormindo',
     duration: 3.5,
     minDuration: 1.5,
@@ -338,7 +338,7 @@ export const STATES: StateDef[] = [
   },
 
   {
-    // piscadinha: fecha o olho direito, inclina o corpo e solta um brilho
+    // little wink: closes the right eye, tilts the body and gives off a sparkle
     id: 'piscadinha',
     duration: 2,
     minDuration: 1.1,
@@ -361,7 +361,7 @@ export const STATES: StateDef[] = [
   },
 
   {
-    // entrada da tela de ajustes: um giro inteiro que desacelera
+    // settings screen entry: one full turn that slows down
     id: 'swirl',
     duration: 1,
     morph: 0.2,
@@ -378,7 +378,7 @@ export const STATES: StateDef[] = [
 
 export const STATE_BY_ID = new Map<StateId, StateDef>(STATES.map((s) => [s.id, s]))
 
-/** Instante de cada acao que melhor a resume numa imagem parada. */
+/** The instant of each action that best sums it up in a still image. */
 export const POSES: Record<StateId, number> = {
   idle: 1,
   trabalhando: 1.2,
@@ -394,7 +394,7 @@ export const POSES: Record<StateId, number> = {
   swirl: 0.5
 }
 
-/** A sequencia completa, na ordem em que a pagina toca. */
+/** The full sequence, in the order the page plays it. */
 export const SEQUENCE: StateId[] = [
   'idle',
   'trabalhando',

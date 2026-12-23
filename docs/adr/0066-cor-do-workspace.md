@@ -1,40 +1,44 @@
-# 0066. A cor do workspace vira o acento da interface
+# 0066. The workspace color becomes the interface accent
 
-- Status: aceito
-- Data: 2026-12-14
+- Status: accepted
+- Date: 2026-12-14
 
-## Contexto
+## Context
 
-Todo workspace tinha o mesmo azul. Quem está em mais de um time não sabe, de relance, em qual está.
-Um time também quer o app na cor dele.
+Every workspace had the same blue. Someone in more than one team cannot tell at a glance which one
+they are in. A team also wants the app in its own color.
 
-## Decisão
+## Decision
 
-1. **A cor troca só o acento** (`--acento` e `--sobre-acento`): links, seleção, contadores, foco e
-   botões de acento. O resto continua igual em todo workspace, porque cada cor tem um significado:
-   - o grafite da interface;
-   - o ouro do Broto e do "pede você";
-   - erro, risco e pronto;
-   - a cor de cada agente.
-2. **Guardada uma vez,** em `ajustes.cor` (`#rrggbb` em minúsculas; `null` volta ao azul). Quem pode
-   mudar é quem tem `workspace.ajustes`, pela mesma rota dos outros ajustes. A mudança entra no
-   histórico e avisa o workspace (`workspace`), e todo app aberto repinta sem recarregar.
-3. **Derivada por tema, numa função pura** (`acentoDoTema` em `@broto/tokens`):
-   - a cor só muda de luminosidade, o mínimo necessário: escurece no claro e clareia no escuro;
-   - o resultado passa 4,5:1 no fundo e na superfície do tema;
-   - o texto por cima é branco ou grafite, o que passar 4,5:1;
-   - a cor padrão devolve o acento do tema exatamente como era.
-   Os testes conferem o contraste das cores sugeridas e de cores ruins de propósito (amarelo puro,
-   branco, preto, vermelho puro).
-4. **Na tela:** enquanto o workspace está aberto, uma folha de estilo troca as duas variáveis nos
-   mesmos seletores dos tokens (escuro, claro e "sistema"). Fora do workspace (login, entrada) fica
-   o azul.
-5. **Escolha:** em Configurações › Geral, oito cores sugeridas em bolinhas, cada uma já como fica no
-   tema da tela. A primeira é o azul de sempre. A API aceita qualquer `#rrggbb`.
+1. **The color changes only the accent** (`--acento` and `--sobre-acento`): links, selection,
+   counters, focus and accent buttons. The rest stays the same in every workspace, because each
+   color has a meaning:
+   - the interface graphite;
+   - the gold of Broto and of "asks you";
+   - error, risk and done;
+   - each agent's color.
+2. **Stored once,** in `ajustes.cor` (lowercase `#rrggbb`; `null` goes back to blue). Whoever has
+   `workspace.ajustes` can change it, through the same route as the other settings. The change
+   goes into the history and notifies the workspace (`workspace`), and every open app repaints
+   without reloading.
+3. **Derived per theme, in a pure function** (`acentoDoTema` in `@broto/tokens`):
+   - the color only changes in lightness, the minimum needed, in 1% steps: it darkens on light and
+     lightens on dark; a rare color that does not get there in that direction tries the other, and
+     if neither passes the theme accent is used;
+   - the result passes 4.5:1 against the theme background and surface;
+   - the text on top is white or graphite, whichever passes 4.5:1;
+   - the default color returns the theme accent exactly as it was.
+   The tests check the contrast of the suggested colors and of deliberately bad colors (pure
+   yellow, white, black, pure red).
+4. **On screen:** while the workspace is open, a stylesheet swaps the two variables in the same
+   selectors as the tokens (dark, light and "system"). Outside the workspace (login, sign-in) it
+   stays blue.
+5. **Choice:** in Settings › General, eight suggested colors as dots, each already as it looks in
+   the screen's theme. The first is the usual blue. The API accepts any `#rrggbb`.
 
-## Consequências
+## Consequences
 
-- Uma cor muito clara ou muito escura aparece mais escura no claro e mais clara no escuro. Não
-  aparece como foi escolhida, mas continua legível.
-- A marca do workspace no seletor (#521) ainda usa a cor sorteada pelo id. Usar esta cor ali fica
-  para depois que os dois PRs entrarem.
+- A very light or very dark color shows darker on light and lighter on dark. It does not appear as
+  chosen, but stays readable.
+- The workspace mark in the selector (#521) still uses the color drawn from the id. Using this
+  color there waits until both PRs land.

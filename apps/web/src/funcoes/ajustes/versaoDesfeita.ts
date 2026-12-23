@@ -10,7 +10,7 @@ export const deveAvisar = (d?: Desfeita | null): d is Desfeita => !!d && !d.avis
 export function relatoDaVolta(d: Desfeita, plataforma: string) {
   return {
     tipo: 'atualizacao-desfeita',
-    mensagem: `versão ${d.de} desfeita, voltou para ${d.para}`,
+    mensagem: `version ${d.de} undone, went back to ${d.para}`,
     onde: plataforma,
   }
 }

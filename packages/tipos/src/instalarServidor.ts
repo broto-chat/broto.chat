@@ -1,47 +1,32 @@
-/**
- * O passo a passo de instalar o broto numa VPS, mostrado nas boas-vindas do app de computador.
- * O jeito de chegar ao servidor decide o comando: sem domínio nem Tailscale, o servidor escuta só
- * na própria máquina e só abre por um túnel SSH (nem o app de outro computador nem o celular
- * chegam nele).
- */
+import { traduz } from './i18n'
+import { comTextos } from './textosLazy'
 
 export const INSTALAR_SERVIDOR =
   'curl -fsSL https://raw.githubusercontent.com/broto-chat/broto-chat/main/instalar.sh | sh'
 
 export type JeitoDeAcesso = 'dominio' | 'tailscale' | 'tunel'
 
-export const JEITOS_DE_ACESSO: { id: JeitoDeAcesso; nome: string; resumo: string }[] = [
-  {
-    id: 'dominio',
-    nome: 'Com um domínio',
-    resumo: 'O time e o celular entram de qualquer lugar, com HTTPS.',
-  },
-  {
-    id: 'tailscale',
-    nome: 'Pelo Tailscale',
-    resumo: 'Só quem está na sua rede do Tailscale. Nenhuma porta aberta.',
-  },
-  { id: 'tunel', nome: 'Só eu, por SSH', resumo: 'Para testar. Não serve para o celular nem para o time.' },
-]
+const JEITOS: JeitoDeAcesso[] = ['dominio', 'tailscale', 'tunel']
 
-/** O que fazer antes de rodar o comando, em cada jeito. */
-export const ANTES_DE_INSTALAR: Record<JeitoDeAcesso, string> = {
-  dominio:
-    'Antes, aponte o domínio para o IP da VPS (um registro A no seu provedor de domínio) e deixe as portas 80 e 443 abertas.',
-  tailscale:
-    'Antes, instale o Tailscale na VPS e entre na sua conta. O celular e o computador também precisam dele.',
-  tunel: 'Nenhuma porta fica aberta: no fim aparece o comando do túnel SSH para rodar neste computador.',
-}
+export const JEITOS_DE_ACESSO: { id: JeitoDeAcesso; nome: string; resumo: string }[] = JEITOS.map((id) =>
+  comTextos({ id }, { nome: `install.way.${id}.name`, resumo: `install.way.${id}.summary` }),
+)
 
-/** Onde aparece o endereço para entrar, depois do comando. */
-export const DEPOIS_DE_INSTALAR: Record<JeitoDeAcesso, string> = {
-  dominio: 'No fim, o broto abre em https:// e o seu domínio. Use esse endereço aqui em "Num servidor".',
-  tailscale: 'No fim aparece um endereço que termina em .ts.net. Use-o aqui em "Num servidor".',
-  tunel:
-    'Rode o túnel que aparece no fim e entre aqui em "Num servidor" com o endereço local que ele mostra.',
-}
+const textoDosJeitos = (prefixo: string) =>
+  comTextos({}, Object.fromEntries(JEITOS.map((j) => [j, `${prefixo}.${j}`]))) as Record<
+    JeitoDeAcesso,
+    string
+  >
 
-/** Um domínio de verdade, sem esquema nem caminho: broto.suaempresa.com. */
+export const ANTES_DE_INSTALAR: Record<JeitoDeAcesso, string> = textoDosJeitos('install.before')
+
+const depoisDe = (jeito: JeitoDeAcesso, onde: 'here' | 'app') =>
+  traduz(`install.after.${jeito}`, { where: traduz(`install.where.${onde}`) })
+
+export const DEPOIS_DE_INSTALAR = {} as Record<JeitoDeAcesso, string>
+for (const j of JEITOS)
+  Object.defineProperty(DEPOIS_DE_INSTALAR, j, { enumerable: true, get: () => depoisDe(j, 'here') })
+
 export function dominioValido(d: string): boolean {
   const v = d.trim().toLowerCase()
   if (v.length > 253) return false
@@ -53,7 +38,6 @@ export function dominioValido(d: string): boolean {
   )
 }
 
-/** Tira o que a pessoa colou a mais: https://, barra e caminho. */
 export function limpaDominio(d: string): string {
   const v = d.trim().slice(0, 300)
   const esquema = v.indexOf('://')
@@ -73,20 +57,19 @@ export function comandoDeInstalar(jeito: JeitoDeAcesso, dominio = ''): ComandoDe
   if (jeito === 'tunel') return { comando: INSTALAR_SERVIDOR, ...base }
   if (jeito === 'tailscale') return { comando: `${INSTALAR_SERVIDOR} -s -- --tailscale`, ...base }
   const d = limpaDominio(dominio)
-  if (!dominioValido(d)) return { erro: 'Escreva o domínio, como broto.suaempresa.com.', ...base }
+  if (!dominioValido(d)) return { erro: traduz('install.domainError'), ...base }
   return { comando: `${INSTALAR_SERVIDOR} -s -- --dominio ${d}`, ...base }
 }
 
-/** O texto para mandar a quem vai instalar. */
 export function instrucoesDeInstalar(jeito: JeitoDeAcesso, dominio = ''): string {
   const c = comandoDeInstalar(jeito, dominio)
   if ('erro' in c) return c.erro
   return [
-    'Para instalar o broto.chat num servidor Linux (uma VPS, por exemplo):',
+    traduz('install.instructions.intro'),
     '',
     `1. ${c.antes}`,
-    '2. Entre no servidor por SSH.',
-    `3. Rode: ${c.comando}`,
-    `4. ${c.depois.replace('aqui em "Num servidor"', 'no app do broto.chat, em "Num servidor", e no celular pelo QR de Ajustes > Celular')}`,
+    `2. ${traduz('install.instructions.ssh')}`,
+    `3. ${traduz('install.instructions.run', { comando: c.comando })}`,
+    `4. ${depoisDe(jeito, 'app')}`,
   ].join('\n')
 }

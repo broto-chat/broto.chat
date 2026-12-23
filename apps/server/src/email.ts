@@ -1,10 +1,6 @@
 import { connect } from 'node:net'
 import { connect as conectaTls } from 'node:tls'
 
-/**
- * Envio de e-mail por SMTP, sem dependências: smtps:// (TLS desde o começo, porta 465) ou smtp://
- * (texto puro, para um relé na rede local). Autentica com AUTH LOGIN quando a URL tem usuário.
- */
 export interface Email {
   para: string
   assunto: string
@@ -51,17 +47,16 @@ function enviaSmtp(s: Servidor, e: Email): Promise<void> {
     const sock = s.tls
       ? conectaTls({ host: s.host, port: s.porta, servername: s.host })
       : connect(s.porta, s.host)
-    sock.setTimeout(20_000, () => sock.destroy(new Error('o servidor de e-mail não respondeu')))
+    sock.setTimeout(20_000, () => sock.destroy(new Error('the email server did not respond')))
     let buffer = ''
     const fila: ((linha: string) => void)[] = []
     sock.setEncoding('utf8')
     sock.on('data', (d: string) => {
       buffer += d
-      // uma resposta termina na linha "250 ..." (sem hífen depois do código)
       for (;;) {
-        const m = buffer.match(/^(\d{3}) .*\r?\n/m)
-        if (!m || m.index === undefined) break
-        const fim = m.index + m[0].length
+        const linhaFinal = buffer.match(/^(\d{3}) .*\r?\n/m)
+        if (!linhaFinal || linhaFinal.index === undefined) break
+        const fim = linhaFinal.index + linhaFinal[0].length
         const resposta = buffer.slice(0, fim)
         buffer = buffer.slice(fim)
         fila.shift()?.(resposta)

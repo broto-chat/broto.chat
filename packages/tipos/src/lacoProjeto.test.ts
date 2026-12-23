@@ -42,7 +42,7 @@ describe('laço do projeto', () => {
     expect(l.reversoes).toBe(1)
     expect(l.verificacoes).toEqual({ feitas: 6, passaram: 5 })
     expect(l.podeJuntar).toBe(false)
-    expect(l.falta.join(' ')).toContain('entregas')
+    expect(l.falta.join(' ')).toContain('deliveries')
   })
 
   test('laço provado no nível 2 pode juntar; no nível 1 a pessoa sobe o nível', () => {
@@ -65,9 +65,9 @@ describe('laço do projeto', () => {
     const base = { repositorio: 'a/b', principal: 'main', commits: [], verificacoes: [], agora }
     expect(montaLaco({ ...base, contrato: null }).proximoPasso).toContain('broto.json')
     expect(montaLaco({ ...base, contrato: { versao: 1, portoes: [], regras: [] } }).proximoPasso).toContain(
-      'portões',
+      'gates',
     )
-    expect(montaLaco({ ...base, contrato: contrato(0, 0) }).proximoPasso).toContain('Virar regra')
+    expect(montaLaco({ ...base, contrato: contrato(0, 0) }).proximoPasso).toContain('Turn into project rule')
     expect(montaLaco({ ...base, contrato: contrato(0) }).proximoPasso).toContain('verificar_projeto')
   })
 })

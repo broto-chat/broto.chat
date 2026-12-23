@@ -63,6 +63,7 @@ export interface Pedido {
     semNativas?: string[]
   }
   sinal?: AbortSignal
+  leve?: boolean
 }
 
 export interface Provedor {

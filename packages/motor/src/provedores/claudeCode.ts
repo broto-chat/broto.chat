@@ -13,35 +13,66 @@ export const COMPACTA_AO_CHEGAR_EM_TOKENS = '200000'
 
 const ESFORCO: Record<string, string> = { baixo: 'low', medio: 'medium', alto: 'high' }
 
+export function modeloLeve(modelo: string) {
+  return /haiku|sonnet/i.test(modelo) ? modelo : 'sonnet'
+}
+
+function argumentosLeves(bin: string, p: Pedido, turno: string) {
+  return [
+    bin,
+    '-p',
+    turno,
+    '--system-prompt',
+    p.sistema,
+    '--tools',
+    '',
+    '--setting-sources',
+    '',
+    '--no-session-persistence',
+    '--output-format',
+    'json',
+    '--strict-mcp-config',
+    '--disable-slash-commands',
+    '--model',
+    modeloLeve(p.modelo),
+  ]
+}
+
+function argumentosCompletos(bin: string, p: Pedido, turno: string) {
+  const args = [
+    bin,
+    '-p',
+    turno,
+    '--append-system-prompt',
+    p.sistema,
+    '--output-format',
+    'json',
+    '--permission-mode',
+    'acceptEdits',
+    '--strict-mcp-config',
+    '--disable-slash-commands',
+  ]
+  if (p.modelo && p.modelo !== 'padrão') args.push('--model', p.modelo)
+  const esforco = p.esforco ? ESFORCO[p.esforco] : undefined
+  if (esforco) args.push('--effort', esforco)
+  if (p.ponte) {
+    const mcp = {
+      mcpServers: {
+        broto: { type: 'http', url: p.ponte.url, headers: { Authorization: `Bearer ${p.ponte.token}` } },
+      },
+    }
+    args.push('--mcp-config', JSON.stringify(mcp), '--allowedTools', 'mcp__broto')
+    if (p.ponte.semNativas?.length) args.push('--disallowedTools', p.ponte.semNativas.join(','))
+  }
+  return args
+}
+
 export function claudeCode(bin: string, o: { pasta?: string } = {}): Provedor {
   return {
     async responde(p: Pedido): Promise<Resposta> {
       const ultimo = [...p.turnos].reverse().find((t) => t.papel === 'usuario')
-      const args = [
-        bin,
-        '-p',
-        ultimo && ultimo.papel === 'usuario' ? ultimo.texto : '',
-        '--append-system-prompt',
-        p.sistema,
-        '--output-format',
-        'json',
-        '--permission-mode',
-        'acceptEdits',
-        '--strict-mcp-config',
-        '--disable-slash-commands',
-      ]
-      if (p.modelo && p.modelo !== 'padrão') args.push('--model', p.modelo)
-      const esforco = p.esforco ? ESFORCO[p.esforco] : undefined
-      if (esforco) args.push('--effort', esforco)
-      if (p.ponte) {
-        const mcp = {
-          mcpServers: {
-            broto: { type: 'http', url: p.ponte.url, headers: { Authorization: `Bearer ${p.ponte.token}` } },
-          },
-        }
-        args.push('--mcp-config', JSON.stringify(mcp), '--allowedTools', 'mcp__broto')
-        if (p.ponte.semNativas?.length) args.push('--disallowedTools', p.ponte.semNativas.join(','))
-      }
+      const turno = ultimo && ultimo.papel === 'usuario' ? ultimo.texto : ''
+      const args = p.leve ? argumentosLeves(bin, p, turno) : argumentosCompletos(bin, p, turno)
       const proc = Bun.spawn(args, {
         cwd: p.pasta,
         stdout: 'pipe',

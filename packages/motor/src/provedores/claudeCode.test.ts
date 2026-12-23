@@ -73,6 +73,21 @@ describe('provedor Claude Code', () => {
     expect(a[a.indexOf('-p') + 1]).toBe('olá')
   })
 
+  test('a light request runs with its own system prompt, no tools, no settings and a smaller model', async () => {
+    const f = falso()
+    await claudeCode(f.bin).responde({ ...base, leve: true, modelo: 'opus' })
+    const a = f.args()
+    expect(a[a.indexOf('--system-prompt') + 1]).toBe('sistema')
+    expect(a).not.toContain('--append-system-prompt')
+    expect(a[a.indexOf('--tools') + 1]).toBe('')
+    expect(a[a.indexOf('--setting-sources') + 1]).toBe('')
+    expect(a).toContain('--no-session-persistence')
+    expect(a).not.toContain('--mcp-config')
+    expect(a[a.indexOf('--model') + 1]).toBe('sonnet')
+    await claudeCode(f.bin).responde({ ...base, leve: true, modelo: 'claude-haiku-5-5' })
+    expect(f.args()[f.args().indexOf('--model') + 1]).toBe('claude-haiku-5-5')
+  })
+
   test('200K context cap and the cache counts toward the input', async () => {
     const f = falso(
       '{"input_tokens":10,"output_tokens":5,"cache_creation_input_tokens":1000,"cache_read_input_tokens":90000}',

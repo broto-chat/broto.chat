@@ -154,6 +154,9 @@ export const VALORES_RENOMEADOS = {
   'memories.source': { pessoa: 'person', agente: 'agent' },
   'members.role': { dono: 'owner', membro: 'member' },
   'invites.role': { dono: 'owner', membro: 'member' },
+  'agents.model': { padrão: 'default' },
+  'runs.model': { padrão: 'default' },
+  'ai_accounts.model': { padrão: 'default' },
 } as const satisfies Record<string, Record<string, string>>
 
 export type CampoDeValor = keyof typeof VALORES_RENOMEADOS

@@ -106,7 +106,7 @@ describe('channels: archive and reply mode (#196)', () => {
       cor: 'turquoise',
       instrucoes: '',
       provedor: 'demo',
-      modelo: 'padrão',
+      modelo: 'default',
       acessos: {},
       responsavelId: null,
     })
@@ -116,7 +116,7 @@ describe('channels: archive and reply mode (#196)', () => {
       cor: 'turquoise',
       instrucoes: '',
       provedor: 'demo',
-      modelo: 'padrão',
+      modelo: 'default',
       acessos: {},
       responsavelId: null,
     })

@@ -322,7 +322,7 @@ describe('bringing a team from another manager', () => {
     }
     const r = await pede('POST', `/api/w/${ws}/team/import`, {
       arquivo: pacote,
-      cerebro: { provedor: 'claude-code', modelo: 'padrão' },
+      cerebro: { provedor: 'claude-code', modelo: 'default' },
     })
     expect(r.status).toBe(200)
     const revisor = banco.agentePorNome(ws, 'Revisor')

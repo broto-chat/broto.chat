@@ -28,7 +28,7 @@ export function semeiaTime() {
       instrucoes:
         'Take care of the broto.chat code. Run the tests before saying you are done. Never push without asking.',
       provedor: 'claude-code',
-      modelo: 'padrão',
+      modelo: 'default',
       esforco: 'high',
       acessos: { comandos: 'escrever', web: 'ler' },
       sempreAprovado: [],

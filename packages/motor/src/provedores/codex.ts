@@ -64,7 +64,7 @@ export function argumentosDoCodex(bin: string, p: Pedido, ultima: string): strin
   const naMaquina = p.ponte?.semNativas?.includes('Write') ?? false
   if (naMaquina) args.push('-s', 'read-only')
   else args.push('-s', 'workspace-write', '-c', 'sandbox_workspace_write.network_access=true')
-  if (p.modelo && p.modelo !== 'padrão') args.push('-m', p.modelo)
+  if (p.modelo && p.modelo !== 'default' && p.modelo !== 'padrão') args.push('-m', p.modelo)
   const esforco = p.esforco ? ESFORCO[p.esforco] : undefined
   if (esforco) args.push('-c', `model_reasoning_effort="${esforco}"`)
   if (p.ponte) {

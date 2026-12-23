@@ -52,7 +52,7 @@ function argumentosCompletos(bin: string, p: Pedido, turno: string) {
     '--strict-mcp-config',
     '--disable-slash-commands',
   ]
-  if (p.modelo && p.modelo !== 'padrão') args.push('--model', p.modelo)
+  if (p.modelo && p.modelo !== 'default' && p.modelo !== 'padrão') args.push('--model', p.modelo)
   const esforco = p.esforco ? ESFORCO[p.esforco] : undefined
   if (esforco) args.push('--effort', esforco)
   if (p.ponte) {

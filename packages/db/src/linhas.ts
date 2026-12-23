@@ -156,9 +156,12 @@ export const paraAgente = (l: Linha): Agente => ({
   expressao: s(l.expression) || 'neutre',
   instrucoes: s(l.instructions),
   provedor: s(l.provider) as Agente['provedor'],
-  modelo: s(l.model),
+  modelo: textoEmIngles('agents.model', s(l.model)),
   esforco: s(l.effort) as Agente['esforco'],
-  reserva: json<Agente['reserva']>(l.fallback, null),
+  reserva: (() => {
+    const r = json<Agente['reserva']>(l.fallback, null)
+    return r ? { ...r, modelo: textoEmIngles('agents.model', r.modelo) } : r
+  })(),
   acessos: { ...ACESSOS_PADRAO, ...json(l.access, {}) },
   sempreAprovado: json(l.always_approved, []),
   autonomia: politicaDe(json(l.autonomy, null)),
@@ -176,7 +179,10 @@ export const paraAgente = (l: Linha): Agente => ({
   maquinaId: ou(l.machine_id),
   pausado: Boolean(l.paused),
   somenteLocal: Boolean(l.local_only),
-  modeloReserva: json<Agente['modeloReserva']>(l.fallback_model, []),
+  modeloReserva: json<Agente['modeloReserva']>(l.fallback_model, []).map((r) => ({
+    ...r,
+    modelo: textoEmIngles('agents.model', r.modelo),
+  })),
   contaIaId: ou(l.ai_account_id),
   politicaTroca: (l.switch_policy as Agente['politicaTroca']) ?? 'perguntar',
   limiteMensal: l.monthly_limit === null || l.monthly_limit === undefined ? null : Number(l.monthly_limit),

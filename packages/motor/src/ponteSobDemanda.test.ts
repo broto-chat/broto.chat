@@ -74,7 +74,7 @@ function prepara(roteiro: (chama: Chama, lista: string[]) => Promise<string>) {
     cor: 'turquoise',
     instrucoes: '',
     provedor: 'claude-code',
-    modelo: 'padrão',
+    modelo: 'default',
     acessos: { memoria: 'escrever' },
     responsavelId: p.id,
   })

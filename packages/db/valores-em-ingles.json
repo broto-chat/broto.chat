@@ -574,6 +574,26 @@
           }
         }
       }
+    },
+    "models": {
+      "status": "migrated",
+      "columns": {
+        "agents.model": {
+          "values": {
+            "padrão": "default"
+          }
+        },
+        "runs.model": {
+          "values": {
+            "padrão": "default"
+          }
+        },
+        "ai_accounts.model": {
+          "values": {
+            "padrão": "default"
+          }
+        }
+      }
     }
   },
   "notStoredInTheDatabase": {

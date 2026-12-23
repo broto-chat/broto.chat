@@ -13,7 +13,7 @@ export function ErroConexaoVista({ aoTentar, painel }: { aoTentar: () => void; p
       semJardim
       cabecalho={
         <div className="trio" aria-hidden="true">
-          <Broto cor="ouro" tamanho={44} estado="parado" expressao="triste" />
+          <Broto cor="ouro" tamanho={44} estado="idle" expressao="triste" />
         </div>
       }
     >

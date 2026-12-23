@@ -108,7 +108,7 @@ function rotasScim<E extends Env>(d: {
   const desativa = (ws: Id, p: Pessoa) => {
     const m = db.membro(ws, p.id)
     if (!m) return
-    if (m.cargo === 'dono')
+    if (m.cargo === 'owner')
       throw new ErroScim(
         409,
         'An owner cannot be deactivated through SCIM: transfer ownership in broto first.',
@@ -121,7 +121,7 @@ function rotasScim<E extends Env>(d: {
   const ativa = (ws: Id, p: Pessoa) => {
     if (db.membro(ws, p.id)) return
     const w = db.workspace(ws)
-    db.adicionaMembro(ws, p.id, w?.ajustes.sso.cargoPadrao ?? 'membro')
+    db.adicionaMembro(ws, p.id, w?.ajustes.sso.cargoPadrao ?? 'member')
     registra(ws, 'pessoa.entrou', `${p.nome} joined through the provider`, { pessoaId: p.id })
     avisa(ws, { tipo: 'membros' })
   }

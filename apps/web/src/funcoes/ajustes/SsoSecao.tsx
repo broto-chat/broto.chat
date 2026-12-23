@@ -283,12 +283,12 @@ export function SsoSecao() {
             />
           </Linha>
           <Linha titulo={t('settings.sso.role.title')} texto={t('settings.sso.role.hint')}>
-            <Escolha<'admin' | 'membro'>
+            <Escolha<'admin' | 'member'>
               rotulo={t('settings.sso.role.title')}
               valor={s.cargoPadrao}
               muda={(v) => poe({ cargoPadrao: v })}
               opcoes={[
-                { valor: 'membro', rotulo: t('settings.sso.role.member') },
+                { valor: 'member', rotulo: t('settings.sso.role.member') },
                 { valor: 'admin', rotulo: t('settings.sso.role.admin') },
               ]}
             />

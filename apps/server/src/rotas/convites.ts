@@ -1,6 +1,7 @@
 import { descreveErro } from '@broto/tipos'
 import { z } from 'zod'
 import type { Contexto } from '../http/contexto'
+import { enumeraAceitandoAntigo } from '../http/esquemas'
 import { tr } from '../http/idioma'
 import { corpo, ErroPedido } from '../http/pedido'
 
@@ -33,7 +34,10 @@ export function rotas({ app, w, cfg, db, log, eu, enviador, registraMudancaDaTel
     const p = c.get('pessoa')
     const b = await corpo(
       c,
-      z.object({ email: z.email(), cargo: z.enum(['admin', 'membro']).default('membro') }),
+      z.object({
+        email: z.email(),
+        cargo: enumeraAceitandoAntigo('invites.role', ['admin', 'member']).default('member'),
+      }),
     )
     const ja = db.pessoaPorEmail(b.email)
     if (ja && db.cargo(ws.id, ja.id))

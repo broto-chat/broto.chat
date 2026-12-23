@@ -53,7 +53,7 @@ export function TetoDoMes() {
   }, [ws, painel?.agentes])
   if (!painel || !ws) return null
   const teto = ws.ajustes.tetoMensal
-  const pode = painel.cargo !== 'membro'
+  const pode = painel.cargo !== 'member'
   const n = Number(valor.replace(',', '.'))
   const valido = valor === '' || (Number.isFinite(n) && n > 0)
   const mudou = valor === '' ? teto !== null : n !== teto
@@ -117,7 +117,7 @@ export function PrecosProprios() {
     ...new Set(painel.agentes.filter((a) => !temPreco(a.provedor, a.modelo)).map((a) => a.modelo)),
   ]
   if (!modelos.length) return null
-  const pode = painel.cargo !== 'membro'
+  const pode = painel.cargo !== 'member'
   return (
     <section className="grupo-ajustes">
       <h3>{t('settings.prices.title')}</h3>

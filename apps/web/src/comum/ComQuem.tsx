@@ -199,7 +199,7 @@ function QuemPodeFalar({
     set(n)
   }
   const cargosOpcoes = [
-    { id: 'membro', nome: t('common.whoTalks.members'), sub: t('common.whoTalks.allMembers') },
+    { id: 'member', nome: t('common.whoTalks.members'), sub: t('common.whoTalks.allMembers') },
     ...painel.cargosTime.map((c) => ({
       id: c.id,
       nome: c.nome,
@@ -281,7 +281,7 @@ function QuemPodeFalar({
           <p className="campo-rotulo">{t('common.whoTalks.people')}</p>
           <div className="lista-marcavel">
             {painel.membros
-              .filter((m) => m.cargo === 'membro' && m.id !== a.responsavelId)
+              .filter((m) => m.cargo === 'member' && m.id !== a.responsavelId)
               .map((m) => (
                 <label key={m.id} className="linha-marcavel">
                   <input
@@ -297,7 +297,7 @@ function QuemPodeFalar({
                   </span>
                 </label>
               ))}
-            {!painel.membros.some((m) => m.cargo === 'membro' && m.id !== a.responsavelId) && (
+            {!painel.membros.some((m) => m.cargo === 'member' && m.id !== a.responsavelId) && (
               <p className="discreto pequeno">{t('common.whoTalks.noOthers')}</p>
             )}
           </div>

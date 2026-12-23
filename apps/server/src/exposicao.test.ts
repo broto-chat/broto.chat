@@ -299,7 +299,7 @@ describe('"server without HTTPS" banner (#460)', () => {
       })
       expect(beto.status).toBe(201)
       const doBeto = await conta(biscoito(beto))
-      expect(doBeto.workspaces.some((w) => w.cargo === 'dono')).toBe(false)
+      expect(doBeto.workspaces.some((w) => w.cargo === 'owner')).toBe(false)
       expect(doBeto.semHttps).toBeUndefined()
       expect((await conta(cDona)).semHttps).toBe(true)
     } finally {

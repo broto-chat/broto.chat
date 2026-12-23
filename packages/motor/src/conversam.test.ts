@@ -150,7 +150,7 @@ describe('agentes conversam', () => {
       Teo: [chama('falar', { para: 'Ana', texto: 'Terminei.' })],
     })
     const outra = db.criaPessoa('rui@b.c', 'Rui', 'x')
-    db.adicionaMembro(w.id, outra.id, 'membro')
+    db.adicionaMembro(w.id, outra.id, 'member')
     // a Ana pede numa conversa com o Rui presente? Não: o Teo fala com a Ana, numa conversa direta nova
     const e = pede('me avise')
     await motor.ocioso()

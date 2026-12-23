@@ -273,7 +273,7 @@ export function rotas({
       })
     }
     if (b.permissoes) {
-      if (c.get('cargo') !== 'dono') {
+      if (c.get('cargo') !== 'owner') {
         const membros = db.membros(conv.workspaceId)
         const acima = (alvo: string) =>
           alvo === 'cargo:admin' ||
@@ -281,7 +281,7 @@ export function rotas({
           membros.some(
             (m) =>
               alvo === `pessoa:${m.id}` &&
-              (m.cargo === 'dono' || (m.cargo === 'admin' && c.get('cargo') !== 'admin')),
+              (m.cargo === 'owner' || (m.cargo === 'admin' && c.get('cargo') !== 'admin')),
           )
         const antes = conv.permissoes ?? []
         const mexeu = [...b.permissoes, ...antes].filter(

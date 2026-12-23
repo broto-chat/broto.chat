@@ -155,7 +155,7 @@ test('whoever left the workspace before the time: fails, does not send', async (
   expect(r.status).toBeLessThan(300)
   const beto = banco.pessoaPorEmail('beto@ag.test')
   if (!beto) throw new Error('sem Beto')
-  banco.adicionaMembro(ws, beto.id, 'membro')
+  banco.adicionaMembro(ws, beto.id, 'member')
   const conv = banco.criaConversaRapida(ws, beto.id, seiva)
   const a = banco.criaAgendada({
     workspaceId: ws,

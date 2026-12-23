@@ -316,7 +316,7 @@ export class Pessoas extends BaseBanco {
         'INSERT INTO members (workspace_id, person_id, role, created_at) VALUES (?, ?, ?, ?)',
         w.id,
         donoId,
-        'dono',
+        'owner',
         w.criadoEm,
       )
     })()

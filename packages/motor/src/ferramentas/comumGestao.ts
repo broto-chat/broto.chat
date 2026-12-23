@@ -1,6 +1,7 @@
 import {
   type Agente,
   type CargoBase,
+  cargoEmIngles,
   type DadosCanal,
   descreveItem,
   ITENS_SEM_VOLTA,
@@ -267,8 +268,8 @@ function itemNovo(
   switch (tipo) {
     case 'convidar_pessoa': {
       const email = ref('email').toLowerCase()
-      const cargo = (txt(d.cargo ?? bruto.cargo) || 'membro') as CargoBase
-      if (cargo !== 'admin' && cargo !== 'membro') throw new Error('invite role: admin or membro')
+      const cargo = cargoEmIngles(txt(d.cargo ?? bruto.cargo) || 'member') as CargoBase
+      if (cargo !== 'admin' && cargo !== 'member') throw new Error('invite role: admin or member')
       return { tipo, dados: { email, cargo } }
     }
     case 'alterar_pessoa': {

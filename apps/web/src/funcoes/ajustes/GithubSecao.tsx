@@ -28,7 +28,7 @@ function enviaManifest(acao: string, manifest: unknown) {
 export function GithubAppDetalhe({ voltar }: { voltar: () => void }) {
   const { t, plural } = useT()
   const ws = useEstado((e) => e.ws) as string
-  const dono = useEstado((e) => e.painel?.cargo) === 'dono'
+  const dono = useEstado((e) => e.painel?.cargo) === 'owner'
   const [estado, setEstado] = useState<EstadoGithubApp | null>(null)
   const [falhou, setFalhou] = useState(false)
   const [org, setOrg] = useState('')

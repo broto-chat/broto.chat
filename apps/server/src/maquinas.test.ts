@@ -430,7 +430,7 @@ describe('machines', () => {
     const id = (await pede('GET', `/api/w/${ws}/machines`)).dados[0].id
     const ag = banco.agentes(ws)[0]?.id ?? ''
     const bia = banco.criaPessoa('bia-maq@ex.com', 'Bia', await hashSenha('12345678'))
-    banco.adicionaMembro(ws, bia.id, 'membro')
+    banco.adicionaMembro(ws, bia.id, 'member')
     const entrou = await fetch(`${base}/api/account/sign-in`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },

@@ -55,7 +55,7 @@ function rotasGithubApp(o: OpcoesGithubApp) {
   type Ctx = Context<{ Variables: Vars }>
 
   const exigeDono = (c: Ctx) => {
-    if (c.get('cargo') !== 'dono') throw new Erro(403, "Only this server's owner can connect GitHub.")
+    if (c.get('cargo') !== 'owner') throw new Erro(403, "Only this server's owner can connect GitHub.")
   }
   const exigeUrlPublica = () => {
     if (!urlPublicaValida(publico))

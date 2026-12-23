@@ -339,7 +339,7 @@ export function WorkspaceSecao() {
   const [erro, setErro] = useState('')
   if (!painel || !conta) return null
   const ws = painel.workspace
-  const dono = painel.cargo === 'dono'
+  const dono = painel.cargo === 'owner'
   return (
     <>
       {erro && <p className="erro-texto">{erro}</p>}
@@ -403,7 +403,7 @@ export function WorkspaceSecao() {
           )}
         </div>
       </section>
-      {painel.cargo !== 'membro' && (
+      {painel.cargo !== 'member' && (
         <section className="grupo-ajustes">
           <h3>{t('settings.data.backup')}</h3>
           <div className="lista-ajustes">

@@ -295,7 +295,7 @@ export function ListaLateral({
               faz: () => alternaConversa('arquivadas', i.chave),
             },
             ...(a ? [{ rotulo: t('shell.list.profile'), icone: 'bot', faz: () => ir(`/a/${a.id}`) }] : []),
-            ...(c?.tipo === 'channel' && painel.cargo !== 'membro'
+            ...(c?.tipo === 'channel' && painel.cargo !== 'member'
               ? [
                   {
                     rotulo: t('shell.list.rename'),

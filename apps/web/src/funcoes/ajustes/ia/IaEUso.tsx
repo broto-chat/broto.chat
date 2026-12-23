@@ -466,7 +466,7 @@ function QuemPensa({ contas, provedores: p }: { contas: ContaIa[]; provedores: P
   const painel = useEstado((e) => e.painel)
   const [erro, setErro] = useState('')
   if (!painel) return null
-  const pode = painel.cargo !== 'membro'
+  const pode = painel.cargo !== 'member'
   const modelosDe = (id: string) =>
     id === 'ollama'
       ? p?.ollama.modelos.length

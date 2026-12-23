@@ -271,7 +271,7 @@ export function rotas({
     exige(c, 'cargos.gerenciar')
     const b = await corpo(c, esquemaCargo)
     if (
-      ['dono', 'admin', 'membro', 'todos'].includes(b.nome.toLowerCase()) ||
+      ['dono', 'owner', 'admin', 'membro', 'member', 'todos'].includes(b.nome.toLowerCase()) ||
       db.cargosTime(ws.id).some((x) => x.nome.toLowerCase() === b.nome.toLowerCase())
     )
       throw new ErroPedido(409, 'The role {name} already exists.', { name: b.nome })

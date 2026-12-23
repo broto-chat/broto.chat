@@ -141,7 +141,7 @@
       }
     },
     "roles": {
-      "status": "planned",
+      "status": "migrated",
       "columns": {
         "members.role": {
           "values": {

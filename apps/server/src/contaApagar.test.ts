@@ -59,13 +59,13 @@ describe('delete your own account (#635)', () => {
 
     // dono único com mais gente no time: trava e diz qual workspace
     const bia = banco.criaPessoa('bia@ex.com', 'Bia', 'x')
-    banco.adicionaMembro(ws, bia.id, 'membro')
+    banco.adicionaMembro(ws, bia.id, 'member')
     const trava = await ana('DELETE', '/api/account', { senha: '12345678', confirma: true })
     expect(trava.status).toBe(409)
     expect(trava.dados.workspaces[0].id).toBe(ws)
 
     // passando a posse, a conta some e o workspace fica com a Bia
-    banco.mudaCargo(ws, bia.id, 'dono')
+    banco.mudaCargo(ws, bia.id, 'owner')
     const ok = await ana('DELETE', '/api/account', { senha: '12345678', confirma: true })
     expect(ok.status).toBe(200)
     expect(banco.workspace(ws)).not.toBeNull()

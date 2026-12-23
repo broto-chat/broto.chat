@@ -132,7 +132,7 @@ function PorPessoa({ organiza }: { organiza: (a: Agente) => void }) {
     .filter(
       (c) =>
         c.agentes.length ||
-        c.membro.cargo === 'dono' ||
+        c.membro.cargo === 'owner' ||
         painel.setores.some((s) => s.responsavelId === c.membro.id),
     )
   const semNinguem = painel.agentes.filter((a) => !a.responsavelId && !doSetor(a)?.responsavelId)

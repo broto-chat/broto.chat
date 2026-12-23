@@ -185,9 +185,9 @@ function UsoPorPessoa({ irLimites }: { irLimites: () => void }) {
               muda={setCargo}
               opcoes={[
                 { valor: '', rotulo: t('team.usage.roleAll') },
-                { valor: 'dono', rotulo: t('team.usage.owners') },
+                { valor: 'owner', rotulo: t('team.usage.owners') },
                 { valor: 'admin', rotulo: t('team.usage.admins') },
-                { valor: 'membro', rotulo: t('team.usage.members') },
+                { valor: 'member', rotulo: t('team.usage.members') },
                 ...painel.cargosTime.map((c) => ({
                   valor: c.id,
                   rotulo: c.nome,
@@ -439,11 +439,11 @@ function Limites() {
 
   const cargos = [
     { id: 'admin', nome: t('team.limits.roleAdmin'), cor: 'bleu' },
-    { id: 'membro', nome: t('team.limits.roleMember'), cor: 'vert' },
+    { id: 'member', nome: t('team.limits.roleMember'), cor: 'vert' },
     ...painel.cargosTime,
   ]
   const comPessoa = Object.keys(l.porPessoa)
-  const semExcecao = painel.membros.filter((m) => m.cargo !== 'dono' && !comPessoa.includes(m.id))
+  const semExcecao = painel.membros.filter((m) => m.cargo !== 'owner' && !comPessoa.includes(m.id))
 
   return (
     <div className="limites">

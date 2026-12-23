@@ -94,7 +94,7 @@ export const apiConta = {
 
   pessoas: (ws: string) =>
     pede<{ membros: Membro[]; convites: Convite[]; email: boolean }>('GET', w(ws, '/people')),
-  convida: (ws: string, email: string, cargo: 'admin' | 'membro') =>
+  convida: (ws: string, email: string, cargo: 'admin' | 'member') =>
     pede<{ convite: Convite; link: string; enviado: boolean }>('POST', w(ws, '/invites'), { email, cargo }),
   cancelaConvite: (ws: string, id: string) => pede('DELETE', w(ws, `/invites/${id}`)),
   mudaCargo: (ws: string, pessoa: string, cargo: Cargo) =>

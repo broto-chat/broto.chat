@@ -697,7 +697,7 @@ describe('script on the real folder', () => {
 
 test('whoever created the task and left the team does not get the question: it goes to whoever looks after the janitor', async () => {
   const x = cena()
-  x.db.adicionaMembro(x.w.id, x.rita.id, 'dono')
+  x.db.adicionaMembro(x.w.id, x.rita.id, 'owner')
   const ex = x.db.criaPessoa('ex@a.com', 'Ex', 'x')
   const t = x.db.criaTarefa({ workspaceId: x.w.id, titulo: 'Velha', agenteId: x.teo.id, criadaPor: ex.id })
   x.db.atualizaTarefa(t.id, { estado: 'review' })

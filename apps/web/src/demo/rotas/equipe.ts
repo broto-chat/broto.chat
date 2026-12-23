@@ -103,7 +103,7 @@ export function rotas(p: Pedido): Resposta | undefined {
         const nome = String(b.nome ?? '').trim()
         if (!nome) throw new ErroPedido(400, 'Give the role a name.')
         if (
-          ['dono', 'admin', 'membro', 'todos'].includes(nome.toLowerCase()) ||
+          ['dono', 'owner', 'admin', 'membro', 'member', 'todos'].includes(nome.toLowerCase()) ||
           cargosTime.some((c) => c.nome.toLowerCase() === nome.toLowerCase())
         )
           throw new ErroPedido(409, `The role ${nome} already exists.`)

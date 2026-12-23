@@ -19,7 +19,7 @@ export function SeletorWorkspace({ compacto = false }: { compacto?: boolean }) {
   const todos = conta.workspaces ?? []
   const pedeLogo = !atual.ajustes.logo && painel.permissoes.includes('workspace.ajustes')
   const cargo = (c: string) =>
-    c === 'dono'
+    c === 'owner'
       ? t('shell.workspaces.owner')
       : c === 'admin'
         ? t('shell.workspaces.admin')

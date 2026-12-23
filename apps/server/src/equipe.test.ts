@@ -204,7 +204,7 @@ describe('team and governance', () => {
     expect(app.motor.bloqueio(caro, w2, caioId)).toContain('limite')
     // dono não tem limite; só avisar não para
     expect(
-      app.motor.bloqueio(caro, w2, banco.membros(ws).find((m) => m.cargo === 'dono')?.id ?? null),
+      app.motor.bloqueio(caro, w2, banco.membros(ws).find((m) => m.cargo === 'owner')?.id ?? null),
     ).toBeNull()
     banco.atualizaWorkspace(ws, {
       ajustes: { limites: { ...LIMITES_PADRAO, padrao: 3, noLimite: 'avisar' } },

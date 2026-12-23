@@ -13,13 +13,13 @@ interface Membro {
 }
 
 export const NOME_CARGO: Record<Cargo, string> = {
-  get dono() {
+  get owner() {
     return traduz('ui.people.owner')
   },
   get admin() {
     return traduz('ui.people.admin')
   },
-  get membro() {
+  get member() {
     return traduz('ui.people.member')
   },
 }

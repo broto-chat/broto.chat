@@ -282,9 +282,9 @@ export function rotas({
     const presos = db.transacao(() => {
       const meus = db.workspacesDe(p.id)
       const presos = meus.filter((w) => {
-        if (w.cargo !== 'dono') return false
+        if (w.cargo !== 'owner') return false
         const m = db.membros(w.id)
-        return m.length > 1 && m.filter((x) => x.cargo === 'dono').length < 2
+        return m.length > 1 && m.filter((x) => x.cargo === 'owner').length < 2
       })
       if (presos.length > 0) return presos
       for (const w of meus) {
@@ -509,7 +509,7 @@ export function rotas({
     const p = pessoaDoPedido(c, db)
     if (!p) return c.json({ pessoa: null, primeiroAcesso: db.contaPessoas() === 0 })
     const workspaces = db.workspacesDe(p.id)
-    const semHttps = urlInsegura(cfg.PUBLIC_URL) && workspaces.some((w) => w.cargo === 'dono')
+    const semHttps = urlInsegura(cfg.PUBLIC_URL) && workspaces.some((w) => w.cargo === 'owner')
     return c.json({ pessoa: p, workspaces, ...(semHttps ? { semHttps: true } : {}) })
   })
 }

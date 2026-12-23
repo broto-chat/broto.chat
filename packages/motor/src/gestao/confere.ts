@@ -106,15 +106,15 @@ function confereQuemPode(db: Banco, ws: Workspace, item: ItemGestao, pessoaId: I
   if (item.tipo === 'alterar_pessoa') {
     const alvo = db.membro(ws.id, item.pessoaId) as MembroEquipe
     if (item.dados.cargo !== undefined && item.dados.cargo !== alvo.cargo) {
-      if (db.cargo(ws.id, pessoaId) !== 'dono') throw new Error("only an owner changes people's roles")
-      if (alvo.cargo === 'dono') throw new Error("an owner's role can only be changed through the screen")
+      if (db.cargo(ws.id, pessoaId) !== 'owner') throw new Error("only an owner changes people's roles")
+      if (alvo.cargo === 'owner') throw new Error("an owner's role can only be changed through the screen")
     }
     const novos = (item.dados.cargos ?? []).filter((id) => !alvo.cargos.includes(id))
     for (const id of novos) darSo(db.cargoTime(id)?.permissoes ?? [])
   }
   if (item.tipo === 'remover_pessoa') {
     if (item.pessoaId === pessoaId) throw new Error('to leave the team, use the screen')
-    if (db.cargo(ws.id, item.pessoaId) === 'dono')
+    if (db.cargo(ws.id, item.pessoaId) === 'owner')
       throw new Error('an owner can only leave the team through the screen')
   }
 }

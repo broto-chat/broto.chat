@@ -22,9 +22,9 @@ export function linguagensDoProjeto(saida: string): Linguagem[] {
   return LINGUAGENS.filter((l) => EXTENSOES[l].some((e) => vistas.has(e)))
 }
 
-const TESTES = [':!*.test.*', ':!*.spec.*', ':!*_test.*', ':!test_*.py', ':!*.min.js']
+export const TESTES = [':!*.test.*', ':!*.spec.*', ':!*_test.*', ':!test_*.py', ':!*.min.js']
 
-const globs = (ls: Linguagem[]) => ls.flatMap((l) => EXTENSOES[l].map((e) => `*.${e}`))
+export const globs = (ls: Linguagem[]) => ls.flatMap((l) => EXTENSOES[l].map((e) => `*.${e}`))
 
 interface Molde {
   regra: Omit<RegraDePadrao, 'arquivos'>

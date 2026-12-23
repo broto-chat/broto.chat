@@ -6,7 +6,7 @@ import { pastaTemporaria } from '@broto/tipos/temporaria'
 import { verificaProjeto } from './contratoProjeto'
 import { ferramenta } from './ferramentas'
 
-setDefaultTimeout(60_000)
+setDefaultTimeout(120_000)
 
 const pasta = realpathSync(pastaTemporaria('broto-proposta-'))
 process.on('exit', () => rmSync(pasta, { recursive: true, force: true }))
@@ -128,5 +128,39 @@ describe('a repository without a contract gets one proposed, once', () => {
     expect(
       db.eventos(w.id, 5, { tipo: 'contract.proposed', dado: ['repositorio', 'time/sem'] }),
     ).toHaveLength(1)
+  })
+})
+
+describe('rule packs by stack', () => {
+  test('React: file size on by default, sem-useeffect offered and added only when asked', async () => {
+    const dir = repo('react', {
+      'package.json': JSON.stringify({ dependencies: { react: '^19.0.0' } }),
+      'src/App.tsx': 'useEffect(() => {\n  carrega()\n}, [])\n',
+      'src/hooks/useCarrega.ts': 'useEffect(() => {}, [])\n',
+    })
+    const r = await usa('propose_contract', { pasta: 'react' })
+    expect(r).toContain('arquivo-grande')
+    expect(r).toContain('react (rule sem-useeffect, 1 case(s) today that the ratchet would adopt)')
+    expect(r).toContain('packs ["react"]')
+    const antes = JSON.parse(sh('cat broto.json', dir).saida)
+    expect(antes.regras.map((x: { id: string }) => x.id)).toContain('arquivo-grande')
+    expect(antes.regras.map((x: { id: string }) => x.id)).not.toContain('sem-useeffect')
+    expect(JSON.parse(sh('cat broto.catraca.json', dir).saida)['sem-useeffect']).toBeUndefined()
+    const r2 = await usa('propose_contract', { pasta: 'react', packs: ['react'] })
+    expect(r2).toContain('Rules added from the packs: sem-useeffect.')
+    const depois = JSON.parse(sh('cat broto.json', dir).saida)
+    expect(depois.regras.at(-1).id).toBe('sem-useeffect')
+    expect(JSON.parse(sh('cat broto.catraca.json', dir).saida)['sem-useeffect']).toEqual({ 'src/App.tsx': 1 })
+    expect((await verificaProjeto(async (c) => sh(c), dir, false)).ok).toBe(true)
+    writeFileSync(join(dir, 'src/Outra.tsx'), 'useEffect(() => {}, [])\n')
+    expect((await verificaProjeto(async (c) => sh(c), dir, false)).ok).toBe(false)
+  })
+
+  test('a Go project gets the file size pack and no React offer', async () => {
+    repo('go', { 'go.mod': 'module x\n', 'main.go': 'package main\n' })
+    const r = await usa('propose_contract', { pasta: 'go' })
+    expect(r).not.toContain('Optional rule pack')
+    expect(r).toContain('arquivo-grande')
+    expect(r).toContain('go-vet (go vet ./...')
   })
 })

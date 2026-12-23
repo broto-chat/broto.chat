@@ -7192,9 +7192,9 @@ a.meta-chip:hover {
   font: inherit;
   font-size: 13px;
 }
-.busca-ajustes:focus {
-  outline: none;
+.busca-ajustes:focus-visible {
   border-color: var(--linha-campo);
+  border-radius: var(--raio-controle);
 }
 .barra-progresso {
   height: 4px;

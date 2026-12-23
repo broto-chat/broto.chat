@@ -12,7 +12,8 @@ import {
   type RegraContrato,
   validaContrato,
 } from '@broto/tipos/contrato'
-import { achadosDasRegras, regrasQueNascem } from '../contratoProjeto'
+import { quemDe, recordProposed } from '../contractNudge'
+import { achadosDasRegras, regrasQueNascem, repositorioDoRemoto } from '../contratoProjeto'
 import { leArquivoInteiro } from '../leArquivoInteiro'
 import { type GateProposal, gatesText, proposeGates } from '../projectGates'
 import { type Contexto, type Ferramenta, obj, rodaNoAgente, str, texto } from './comum'
@@ -228,6 +229,9 @@ const proporContrato: Ferramenta = {
       ['broto.json', contrato],
       [CATRACA_PADRAO, adotaNaCatraca(await leCatraca(ctx, naRaiz, CATRACA_PADRAO), contagem)],
     ])
+    const remoto = await rodaNoAgente(ctx, `${naRaiz}git remote get-url origin`)
+    const repositorio = remoto.codigo === 0 ? repositorioDoRemoto(remoto.saida) : null
+    if (repositorio) recordProposed(ctx.db, quemDe(ctx), repositorio)
     return (
       `The project got a broto.json.${textoDasIniciais(n.regras, contagem, n.semProva)}${textoDosPortoes(n.portoes)}` +
       ' Run verificar_projeto, then open a PR with only broto.json and the ratchet, apart from any task, and say in it what came and why.'

@@ -2,6 +2,7 @@ import { arquivoDeConfianca, aspas, NOMES_DOS_NIVEIS, prontidao } from '@broto/t
 import { acionaVerificador } from '../acionaVerificador'
 import { anotaAutor } from '../autoriaPr'
 import { avisoDeEstouro } from '../comando'
+import { contractNudge, quemDe } from '../contractNudge'
 import {
   abrePrPeloApp,
   abrePrPeloGh,
@@ -317,8 +318,9 @@ export const ferramentas: Ferramenta[] = [
     titulo: (a) => `Check the contract${texto(a.pasta) ? ` of ${texto(a.pasta).slice(0, 60)}` : ''}`,
     deFora: () => 'command output',
     async executa(ctx, a) {
-      const { texto: t } = await verificaNoAgente(ctx, texto(a.pasta) || '.', a.portoes !== false)
-      return t
+      const { v, texto: t } = await verificaNoAgente(ctx, texto(a.pasta) || '.', a.portoes !== false)
+      if (v.contrato || v.errosDoContrato.length || !v.repositorio) return t
+      return `${t}${contractNudge(ctx.db, quemDe(ctx), v.repositorio)}`
     },
   },
   verificador.ferramentaVerificarPr({ rodaNoAgente, guardaProva }),
@@ -384,7 +386,9 @@ export const ferramentas: Ferramenta[] = [
           agenteId: ctx.agente.id,
           ramo,
         })
-      return `${r.saida.trim().split('\n').at(-1)}\nWork in ${destino}. Run verificar_projeto with pasta "${destino}" before the PR.`
+      const semContrato =
+        doRemoto && (await rodaNoAgente(ctx, `test -f ${aspas(`${destino}/broto.json`)}`)).codigo !== 0
+      return `${r.saida.trim().split('\n').at(-1)}\nWork in ${destino}. Run verificar_projeto with pasta "${destino}" before the PR.${semContrato ? contractNudge(ctx.db, quemDe(ctx), doRemoto) : ''}`
     },
   },
   {

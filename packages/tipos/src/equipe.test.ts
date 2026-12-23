@@ -31,7 +31,7 @@ const vendas: CargoTime = {
 }
 
 const membro = (extra: Partial<ContextoPermissao> = {}): ContextoPermissao => ({
-  cargo: 'membro',
+  cargo: 'member',
   cargos: [],
   todos: PERMISSOES_TODOS_PADRAO,
   cargosTime: [vendas],
@@ -53,7 +53,7 @@ const setor: Setor = {
 
 describe('permissions', () => {
   test('owner and admin have all; a member has the base role added to the team roles', () => {
-    expect(permissoesDe(membro({ cargo: 'dono' })).size).toBe(TODAS_PERMISSOES.length)
+    expect(permissoesDe(membro({ cargo: 'owner' })).size).toBe(TODAS_PERMISSOES.length)
     expect(permissoesDe(membro({ cargo: 'admin' })).size).toBe(TODAS_PERMISSOES.length)
     expect(permissoesDe(membro()).has('custos.ver')).toBe(false)
     const comCargo = permissoesDe(membro({ cargos: ['vendas'] }))
@@ -90,7 +90,7 @@ describe('exceptions per channel', () => {
 
   test('the owner can always, even when denied by name', () => {
     const excecoes: ExcecaoCanal[] = [{ alvo: 'pessoa:d', gerenciar: 'negar' }]
-    expect(podeNoCanal('gerenciar', 'd', membro({ cargo: 'dono' }), excecoes)).toEqual({
+    expect(podeNoCanal('gerenciar', 'd', membro({ cargo: 'owner' }), excecoes)).toEqual({
       pode: true,
       por: 'dono',
     })
@@ -160,18 +160,18 @@ describe('limits per person', () => {
   const l = { ...LIMITES_PADRAO, padrao: 10, porCargo: { membro: 20, vendas: 50 }, porPessoa: { p: 5 } }
 
   test('comes from the person, otherwise the most generous role, otherwise the default; the owner has no limit', () => {
-    expect(limiteDe({ id: 'p', cargo: 'membro', cargos: [] }, l)).toEqual({ valor: 5, origem: 'pessoa' })
-    expect(limiteDe({ id: 'q', cargo: 'membro', cargos: ['vendas'] }, l)).toEqual({
+    expect(limiteDe({ id: 'p', cargo: 'member', cargos: [] }, l)).toEqual({ valor: 5, origem: 'pessoa' })
+    expect(limiteDe({ id: 'q', cargo: 'member', cargos: ['vendas'] }, l)).toEqual({
       valor: 50,
       origem: 'cargo',
     })
     expect(limiteDe({ id: 'q', cargo: 'admin', cargos: [] }, l)).toEqual({ valor: 10, origem: 'padrao' })
-    expect(limiteDe({ id: 'p', cargo: 'dono', cargos: [] }, l)).toEqual({ valor: null, origem: 'dono' })
+    expect(limiteDe({ id: 'p', cargo: 'owner', cargos: [] }, l)).toEqual({ valor: null, origem: 'dono' })
   })
 
   test('a role with no limit beats the ones that have one', () => {
     const semLimite = { ...l, porCargo: { membro: 20, vendas: null } }
-    expect(limiteDe({ id: 'q', cargo: 'membro', cargos: ['vendas'] }, semLimite).valor).toBeNull()
+    expect(limiteDe({ id: 'q', cargo: 'member', cargos: ['vendas'] }, semLimite).valor).toBeNull()
   })
 })
 

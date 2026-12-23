@@ -108,7 +108,7 @@ export interface ContextoPermissao {
 }
 
 export function permissoesDe(c: ContextoPermissao): Set<Permissao> {
-  if (c.cargo === 'dono' || c.cargo === 'admin') return new Set(TODAS_PERMISSOES)
+  if (c.cargo === 'owner' || c.cargo === 'admin') return new Set(TODAS_PERMISSOES)
   const s = new Set<Permissao>(c.todos)
   for (const id of c.cargos) for (const p of c.cargosTime.find((x) => x.id === id)?.permissoes ?? []) s.add(p)
   return s
@@ -145,7 +145,7 @@ export function podeNoCanal(
   c: ContextoPermissao,
   excecoes: ExcecaoCanal[],
 ): { pode: boolean; por: 'dono' | 'pessoa' | 'cargo' | 'todos' | 'padrao' } {
-  if (c.cargo === 'dono') return { pode: true, por: 'dono' }
+  if (c.cargo === 'owner') return { pode: true, por: 'dono' }
   const da = (alvo: string) => excecoes.find((e) => e.alvo === alvo)?.[acao]
   const pessoa = da(`pessoa:${pessoaId}`)
   if (pessoa) return { pode: pessoa === 'permitir', por: 'pessoa' }
@@ -221,7 +221,7 @@ export function podeFalar(
   a: Pick<Agente, 'responsavelId' | 'quemFala'>,
   c: ContextoPermissao,
 ): boolean {
-  if (c.cargo === 'dono' || c.cargo === 'admin') return true
+  if (c.cargo === 'owner' || c.cargo === 'admin') return true
   if (!permissoesDe(c).has('agentes.conversar')) return false
   if (a.responsavelId === pessoaId) return true
   const q = a.quemFala ?? QUEM_FALA_PADRAO
@@ -250,7 +250,7 @@ export function limiteDe(
   m: Pick<MembroEquipe, 'id' | 'cargo' | 'cargos'>,
   l: LimitesPessoa,
 ): { valor: number | null; origem: 'pessoa' | 'cargo' | 'padrao' | 'dono' } {
-  if (m.cargo === 'dono') return { valor: null, origem: 'dono' }
+  if (m.cargo === 'owner') return { valor: null, origem: 'dono' }
   if (m.id in l.porPessoa) return { valor: l.porPessoa[m.id] ?? null, origem: 'pessoa' }
   const chaves = [m.cargo, ...m.cargos].filter((k) => k in l.porCargo)
   if (chaves.length) {

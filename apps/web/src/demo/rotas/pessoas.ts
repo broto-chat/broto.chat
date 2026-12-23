@@ -32,7 +32,7 @@ export function rotas(p: Pedido): Resposta | undefined {
         pessoas.find((x) => x.id === r3),
         'This person is not on the team.',
       )
-      const donos = pessoas.filter((x) => x.cargo === 'dono').length
+      const donos = pessoas.filter((x) => x.cargo === 'owner').length
       if (m === 'PATCH') {
         if (Array.isArray(b.setores) || b.escopo !== undefined) {
           if (Array.isArray(b.setores))
@@ -48,7 +48,7 @@ export function rotas(p: Pedido): Resposta | undefined {
         }
         const cargo = b.cargo as PessoaD['cargo'] | undefined
         if (cargo && cargo !== alvo.cargo) {
-          if (alvo.cargo === 'dono' && cargo !== 'dono' && donos < 2)
+          if (alvo.cargo === 'owner' && cargo !== 'owner' && donos < 2)
             throw new ErroPedido(409, 'The team needs at least one owner.')
           alvo.cargo = cargo
           registra('pessoa.cargo', `Changed ${alvo.nome} to ${cargo}`, { tipo: 'person', id: eu.id })
@@ -57,7 +57,7 @@ export function rotas(p: Pedido): Resposta | undefined {
         return [200, membrosDemo()]
       }
       if (m === 'DELETE') {
-        if (alvo.cargo === 'dono' && donos < 2)
+        if (alvo.cargo === 'owner' && donos < 2)
           throw new ErroPedido(409, 'The team needs at least one owner. Hand over ownership before leaving.')
         pessoas.splice(pessoas.indexOf(alvo), 1)
         registra('pessoa.saiu', `Removed ${alvo.nome} from the team`, { tipo: 'person', id: eu.id })

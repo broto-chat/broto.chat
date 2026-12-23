@@ -152,6 +152,8 @@ export const VALORES_RENOMEADOS = {
   'changes.author_type': { pessoa: 'person', agente: 'agent' },
   'events.actor_type': { pessoa: 'person', agente: 'agent', sistema: 'system' },
   'memories.source': { pessoa: 'person', agente: 'agent' },
+  'members.role': { dono: 'owner', membro: 'member' },
+  'invites.role': { dono: 'owner', membro: 'member' },
 } as const satisfies Record<string, Record<string, string>>
 
 export type CampoDeValor = keyof typeof VALORES_RENOMEADOS
@@ -164,5 +166,7 @@ export function valorEmIngles(campo: CampoDeValor, valor: unknown): unknown {
   if (typeof valor !== 'string') return valor
   return antigos.get(campo)?.get(valor) ?? valor
 }
+
+export const cargoEmIngles = (id: string) => textoEmIngles('members.role', id)
 
 export const textoEmIngles = (campo: CampoDeValor, valor: string) => valorEmIngles(campo, valor) as string

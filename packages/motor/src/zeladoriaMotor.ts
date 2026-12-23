@@ -191,7 +191,7 @@ export class Zeladoria {
     }
     const principal = ws.ajustes.principalId ? this.d.db.agente(ws.ajustes.principalId) : null
     const responsavel =
-      principal?.responsavelId ?? this.d.db.membros(ws.id).find((m) => m.cargo === 'dono')?.id
+      principal?.responsavelId ?? this.d.db.membros(ws.id).find((m) => m.cargo === 'owner')?.id
     if (!principal || !responsavel) return null
     const usados = this.d.db.agentes(ws.id, true).map((a) => a.nome)
     const nome = usados.some((u) => u.toLowerCase() === NOME_DO_ZELADOR.toLowerCase())

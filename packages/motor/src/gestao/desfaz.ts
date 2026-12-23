@@ -51,7 +51,7 @@ export function confereDesfazer(db: Banco, ws: Workspace, m: Mudanca, pessoaId: 
     if (p) darSo(p)
   }
   if (m.alvoTipo === 'pessoa') {
-    if (typeof antes.cargo === 'string' && db.cargo(ws.id, pessoaId) !== 'dono')
+    if (typeof antes.cargo === 'string' && db.cargo(ws.id, pessoaId) !== 'owner')
       throw new Error("only an owner changes people's roles")
     for (const id of (antes.cargos as Id[] | undefined) ?? []) darSo(db.cargoTime(id)?.permissoes ?? [])
   }
@@ -137,7 +137,7 @@ export function desfaz(
       if (m.acao === 'apagar') {
         if (!db.pessoa(m.alvoId)) throw new Error('that person no longer exists')
         if (db.membro(ws.id, m.alvoId)) throw new Error('that person already came back to the team')
-        db.adicionaMembro(ws.id, m.alvoId, (antes.cargo as MembroEquipe['cargo']) ?? 'membro')
+        db.adicionaMembro(ws.id, m.alvoId, (antes.cargo as MembroEquipe['cargo']) ?? 'member')
         const cargos = new Set(db.cargosTime(ws.id).map((c) => c.id))
         const setores = new Set(db.setores(ws.id).map((s) => s.id))
         mudaPessoa(db, ws.id, m.alvoId, {

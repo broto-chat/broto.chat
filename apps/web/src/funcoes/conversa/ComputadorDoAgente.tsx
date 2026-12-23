@@ -39,7 +39,7 @@ export function ComputadorDoAgente({ agente }: { agente: Agente }) {
         <Escolha
           rotulo={t('chat.computer.machine')}
           cheia
-          desativado={painel.cargo === 'membro'}
+          desativado={painel.cargo === 'member'}
           valor={agente.maquinaId ?? ''}
           opcoes={[
             {

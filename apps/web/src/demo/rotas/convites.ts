@@ -24,7 +24,7 @@ export function rotas(p: Pedido): Resposta | undefined {
         id: novoId('cv'),
         workspaceId: ws.id,
         email,
-        cargo: b.cargo === 'admin' ? 'admin' : 'membro',
+        cargo: b.cargo === 'admin' ? 'admin' : 'member',
         token: Array.from(crypto.getRandomValues(new Uint8Array(18)), (x) => (x % 36).toString(36)).join(''),
         criadoPor: eu.id,
         criadoEm: agora(),

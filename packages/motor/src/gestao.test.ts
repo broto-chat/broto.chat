@@ -129,7 +129,7 @@ describe('right hand', () => {
     ])
     const { db, w, teo, pede, motor } = cena(prov)
     const caio = db.criaPessoa('caio@a.com', 'Caio', 'x')
-    db.adicionaMembro(w.id, caio.id, 'membro')
+    db.adicionaMembro(w.id, caio.id, 'member')
     const atual = db.workspace(w.id)?.ajustes.autonomia
     if (atual)
       db.atualizaWorkspace(w.id, { ajustes: { autonomia: { ...atual, modo: 'autonomo', regras: [] } } })
@@ -273,7 +273,7 @@ describe('right hand: people, roles, departments, vault, apps and machines', () 
       permissoes: ['pessoas.gerenciar', 'cargos.gerenciar'],
     })
     const caio = db.criaPessoa('caio@a.com', 'Caio', 'x')
-    db.adicionaMembro(w.id, caio.id, 'membro')
+    db.adicionaMembro(w.id, caio.id, 'member')
     db.mudaCargosDoMembro(w.id, caio.id, [rh.id])
     const cria = (permissoes: string[]) =>
       confereItem(db, ws, { tipo: 'criar_cargo', dados: { nome: 'Novo', permissoes } as never }, caio.id)
@@ -287,7 +287,7 @@ describe('right hand: people, roles, departments, vault, apps and machines', () 
       permissoes: ['custos.ver'],
     })
     const ana = db.criaPessoa('ana@a.com', 'Ana', 'x')
-    db.adicionaMembro(w.id, ana.id, 'membro')
+    db.adicionaMembro(w.id, ana.id, 'member')
     const muda = (dados: Record<string, unknown>) =>
       confereItem(db, ws, { tipo: 'alterar_pessoa', pessoaId: ana.id, alvo: 'Ana', dados }, caio.id)
     expect(() => muda({ cargos: [fin.id] })).toThrow('cannot grant')
@@ -311,7 +311,7 @@ describe('right hand: people, roles, departments, vault, apps and machines', () 
     })
     const st = db.criaSetor(w.id, { nome: 'Comercial', cor: 'ouro', responsavelId: dona.id })
     const ana = db.criaPessoa('ana@a.com', 'Ana', 'x')
-    db.adicionaMembro(w.id, ana.id, 'membro')
+    db.adicionaMembro(w.id, ana.id, 'member')
     db.mudaCargosDoMembro(w.id, ana.id, [ct.id])
     db.atualizaAgente(teo.id, { setorId: st.id })
     const m1 = aplicaItem(
@@ -373,7 +373,7 @@ describe('right hand: people, roles, departments, vault, apps and machines', () 
     const ws = db.workspace(w.id) as NonNullable<ReturnType<typeof db.workspace>>
     const mandados: string[] = []
     const ganchos: GanchosGestao = { convidou: (c) => mandados.push(c.email) }
-    const item = { tipo: 'convidar_pessoa' as const, dados: { email: 'bia@a.com', cargo: 'membro' as const } }
+    const item = { tipo: 'convidar_pessoa' as const, dados: { email: 'bia@a.com', cargo: 'member' as const } }
     confereItem(db, ws, item, dona.id)
     const m = aplicaItem(db, ws, item, pessoa(dona.id), () => {}, ganchos)
     expect(mandados).toEqual(['bia@a.com'])
@@ -527,7 +527,7 @@ describe('right hand: channels', () => {
       'already exists',
     )
     const caio = db.criaPessoa('caio@a.com', 'Caio', 'x')
-    db.adicionaMembro(w.id, caio.id, 'membro')
+    db.adicionaMembro(w.id, caio.id, 'member')
     const apaga = { tipo: 'apagar_canal' as const, conversaId: outro.id, alvo: 'dev' }
     expect(() => confereItem(db, ws, apaga, caio.id)).toThrow('permission')
     // uma exceção do canal dá a quem não tinha o direito de gerenciar

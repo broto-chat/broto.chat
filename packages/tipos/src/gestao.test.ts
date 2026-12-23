@@ -20,7 +20,7 @@ describe('the agent can never do more than the person', () => {
       'agentes.editar',
       'maquinas.gerenciar',
     ])
-    expect(permissoesDoItem({ tipo: 'convidar_pessoa', dados: { email: 'a@b.c', cargo: 'membro' } })).toEqual(
+    expect(permissoesDoItem({ tipo: 'convidar_pessoa', dados: { email: 'a@b.c', cargo: 'member' } })).toEqual(
       ['pessoas.convidar'],
     )
     expect(permissoesDoItem({ tipo: 'apagar_cofre', itemId: 'i', alvo: 'x' })).toEqual(['cofre.gerenciar'])
@@ -39,7 +39,7 @@ describe('the agent can never do more than the person', () => {
   })
 
   test('nobody becomes owner through management', () => {
-    expect(() => limpaDadosPessoa({ cargo: 'dono' })).toThrow('the owner role can only be changed on screen')
+    expect(() => limpaDadosPessoa({ cargo: 'owner' })).toThrow('the owner role can only be changed on screen')
     expect(limpaDadosPessoa({ cargo: 'admin' })).toEqual({ cargo: 'admin' })
   })
 

@@ -6,6 +6,7 @@ import { traduz } from './i18n'
 import type { Id } from './id'
 import type { Provedor } from './provedores'
 import { registroTraduzido } from './registroTraduzido'
+import { cargoEmIngles } from './valoresRenomeados'
 import type { Escopo } from './visibilidade'
 
 export type AlvoMudanca =
@@ -108,7 +109,7 @@ export type ItemGestao =
   | { tipo: 'alterar_canal'; conversaId: Id; alvo: string; dados: DadosCanal }
   | { tipo: 'apagar_canal'; conversaId: Id; alvo: string }
 
-export type CargoBase = 'admin' | 'membro'
+export type CargoBase = 'admin' | 'member'
 export interface DadosPessoa {
   cargo?: CargoBase
   cargos?: Id[]
@@ -522,9 +523,10 @@ export function limpaDadosPessoa(d: Record<string, unknown>): DadosPessoa {
   for (const [k, v] of Object.entries(d)) {
     if (v === undefined) continue
     if (k === 'cargo') {
-      if (v !== 'admin' && v !== 'membro')
-        throw new Error('cargo: admin or membro (the owner role can only be changed on screen, by an owner)')
-      r.cargo = v
+      const cargo = typeof v === 'string' ? cargoEmIngles(v) : v
+      if (cargo !== 'admin' && cargo !== 'member')
+        throw new Error('cargo: admin or member (the owner role can only be changed on screen, by an owner)')
+      r.cargo = cargo
     } else if (k === 'cargos') r.cargos = ids(v, 'cargos')
     else if (k === 'setores') r.setores = ids(v, 'setores')
     else if (k === 'escopo') {
@@ -543,7 +545,7 @@ export function limpaDadosCargo(d: Record<string, unknown>): DadosCargo {
     if (k === 'nome') {
       const n = texto(v, 40, 'nome')
       if (!n) throw new Error('empty name')
-      if (['dono', 'admin', 'membro', 'todos'].includes(n.toLowerCase()))
+      if (['dono', 'owner', 'admin', 'membro', 'member', 'todos'].includes(n.toLowerCase()))
         throw new Error(`${n} is a system role; choose another name`)
       r.nome = n
     } else if (k === 'cor') {

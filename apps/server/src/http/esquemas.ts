@@ -84,7 +84,7 @@ export const esquemaSso = z.object({
     .max(20),
   exigir: z.boolean(),
   provisionar: z.boolean(),
-  cargoPadrao: z.enum(['admin', 'membro']),
+  cargoPadrao: enumeraAceitandoAntigo('members.role', ['admin', 'member']),
   grupos: z
     .array(
       z.object({

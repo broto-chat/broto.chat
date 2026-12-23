@@ -40,7 +40,7 @@ export function PermissoesCanal({ conversa, fecha }: { conversa: Conversa; fecha
   const [salvando, setSalvando] = useState(false)
   if (!painel) return null
   const pode = podeNoCanal('gerenciar', eu, meuContexto(painel, eu), conversa.permissoes ?? []).pode
-  const souDono = painel.cargo === 'dono'
+  const souDono = painel.cargo === 'owner'
 
   const alvos: { alvo: string; nome: string; sub: string; marca: React.ReactNode; acima: boolean }[] = [
     {
@@ -72,7 +72,7 @@ export function PermissoesCanal({ conversa, fecha }: { conversa: Conversa; fecha
       acima: false,
     })),
     ...painel.membros
-      .filter((m) => m.cargo !== 'dono')
+      .filter((m) => m.cargo !== 'owner')
       .map((m) => ({
         alvo: `pessoa:${m.id}`,
         nome: m.id === eu ? t('chat.perms.you', { nome: m.nome }) : m.nome,
@@ -114,7 +114,7 @@ export function PermissoesCanal({ conversa, fecha }: { conversa: Conversa; fecha
     const perms =
       id === 'admin'
         ? null
-        : id === 'membro'
+        : id === 'member'
           ? painel.workspace.ajustes.permissoesTodos
           : [
               ...painel.workspace.ajustes.permissoesTodos,

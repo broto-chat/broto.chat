@@ -194,7 +194,7 @@ describe('SSO (OIDC)', () => {
     const painel = await app.app.request(`/api/w/${ws}`, { headers: { cookie } })
     expect(painel.status).toBe(200)
     const pd = (await painel.json()) as Json
-    expect(pd.cargo).toBe('membro')
+    expect(pd.cargo).toBe('member')
     expect(pd.escopo).toBe('setores')
     expect(pd.setores.map((s: Json) => s.id)).toEqual([setor])
     expect(pd.workspace.ajustes.sso.clienteId).toBe('')
@@ -375,7 +375,7 @@ describe('SSO only gets into an account linked to it (#688)', () => {
     expect(entrou.headers.get('location')).toContain(`/w/${ws}`)
     const cookie = (entrou.headers.get('set-cookie') ?? '').match(/broto_sessao=[^;]+/)?.[0] ?? ''
     const painel = await app.app.request(`/api/w/${ws}`, { headers: { cookie } })
-    expect(((await painel.json()) as Json).cargo).toBe('dono')
+    expect(((await painel.json()) as Json).cargo).toBe('owner')
     // a ligação é deste workspace: o SSO do Mal com o mesmo sujeito não serve
     const v = await loginNoMal('rita@acme.com', 'u-rita')
     expect(v.headers.get('set-cookie') ?? '').not.toContain('broto_sessao=')
@@ -384,7 +384,7 @@ describe('SSO only gets into an account linked to it (#688)', () => {
   test('workspace that did not prove the account domain does not link SSO to it, even with them as a member', async () => {
     // Rita (acme.com) entra no workspace do Mal, que controla o provedor e afirma o e-mail dela
     const rita = banco.pessoaPorEmail('rita@acme.com')
-    banco.adicionaMembro(wsMal, rita?.id ?? '', 'membro')
+    banco.adicionaMembro(wsMal, rita?.id ?? '', 'member')
     const r = await eu('POST', `/api/sso/${wsMal}/link`)
     expect(r.status).toBe(403)
     expect(r.dados.erro).toContain('Só o workspace que provou o domínio')

@@ -13,7 +13,7 @@ export function rotas({ app, cfg, db, log, disco, atualizador }: Contexto) {
     const p = pessoaDoPedido(c, db)
     if (!p) throw new ErroPedido(401, 'Sign in to your account.')
     const primeiro = db.todosWorkspaces().sort((a, b) => a.criadoEm - b.criadoEm)[0]
-    if (!primeiro || db.cargo(primeiro.id, p.id) !== 'dono')
+    if (!primeiro || db.cargo(primeiro.id, p.id) !== 'owner')
       throw new ErroPedido(403, "Only this server's owner can update it.")
     return p
   }

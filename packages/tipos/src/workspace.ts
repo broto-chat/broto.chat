@@ -62,7 +62,7 @@ export const PREFERENCIAS_PADRAO: Preferencias = {
   conversas: { fixadas: [], silenciadas: [], arquivadas: [] },
 }
 
-export type Cargo = 'dono' | 'admin' | 'membro'
+export type Cargo = 'owner' | 'admin' | 'member'
 
 export interface Workspace {
   id: Id
@@ -100,7 +100,7 @@ export interface AjustesSso {
   dominios: string[]
   exigir: boolean
   provisionar: boolean
-  cargoPadrao: 'admin' | 'membro'
+  cargoPadrao: 'admin' | 'member'
   grupos: { grupo: string; cargoTimeId: Id | null; setorId: Id | null }[]
   protocolo: 'oidc' | 'saml'
   saml: AjustesSaml
@@ -120,7 +120,7 @@ export const SSO_PADRAO: AjustesSso = {
   dominios: [],
   exigir: false,
   provisionar: true,
-  cargoPadrao: 'membro',
+  cargoPadrao: 'member',
   grupos: [],
   protocolo: 'oidc',
   saml: { entrada: '', emissor: '', certificado: '' },

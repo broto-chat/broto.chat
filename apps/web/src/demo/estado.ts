@@ -72,7 +72,7 @@ export interface PessoaD {
   id: string
   nome: string
   email: string
-  cargo: 'dono' | 'admin' | 'membro'
+  cargo: 'owner' | 'admin' | 'member'
   cargos: string[]
   setores?: string[]
   escopo?: Escopo | null
@@ -86,7 +86,7 @@ export const eu: PessoaD = {
   id: 'p-enrick',
   nome: 'Enrick Santos',
   email: 'enrick@broto.chat',
-  cargo: 'dono',
+  cargo: 'owner',
   cargos: [],
   criadoEm: agora() - 40 * DIA,
 }
@@ -105,7 +105,7 @@ export const pessoas: PessoaD[] = [
     id: 'p-caio',
     nome: 'Caio Lima',
     email: 'caio@broto.chat',
-    cargo: 'membro',
+    cargo: 'member',
     cargos: ['ct-lider'],
     criadoEm: agora() - 12 * DIA,
   },
@@ -113,7 +113,7 @@ export const pessoas: PessoaD[] = [
     id: 'p-julia',
     nome: 'Júseiva Reis',
     email: 'julia@broto.chat',
-    cargo: 'membro',
+    cargo: 'member',
     cargos: ['ct-vendas'],
     criadoEm: agora() - 8 * DIA,
   },

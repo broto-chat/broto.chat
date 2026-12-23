@@ -141,7 +141,7 @@ beforeAll(async () => {
   cookieBeto = beto.cookie
   // Beto é do mesmo time: mesmo assim não vê as reuniões da Ana
   const idBeto = banco.membros(beto.ws)[0]?.id as string
-  banco.adicionaMembro(ws, idBeto, 'membro')
+  banco.adicionaMembro(ws, idBeto, 'member')
 })
 afterAll(() => {
   app.encerra()

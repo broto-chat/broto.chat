@@ -136,7 +136,7 @@ export function semeiaTime() {
     dominios: ['estudionorte.com.br'],
     exigir: false,
     provisionar: true,
-    cargoPadrao: 'membro',
+    cargoPadrao: 'member',
     grupos: [{ grupo: 'time-produto', cargoTimeId: null, setorId: setorProduto.id }],
   }
   for (const pe of pessoas) {

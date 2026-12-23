@@ -32,7 +32,7 @@ export function criaPermissoes({ db, avisa }: { db: Banco; avisa: (ws: Id, a: Av
   const contextoDe = (ws: Workspace, pessoaId: Id): ContextoPermissao => {
     const m = db.membro(ws.id, pessoaId)
     return {
-      cargo: m?.cargo ?? 'membro',
+      cargo: m?.cargo ?? 'member',
       cargos: m?.cargos ?? [],
       todos: ws.ajustes.permissoesTodos,
       cargosTime: db.cargosTime(ws.id),

@@ -20,7 +20,7 @@ test('ids sort by time', async () => {
 test('person, workspace and role', () => {
   const { b, p, w } = prepara()
   expect(b.pessoaPorEmail('ana@ex.com')?.id).toBe(p.id)
-  expect(b.cargo(w.id, p.id)).toBe('dono')
+  expect(b.cargo(w.id, p.id)).toBe('owner')
   expect(b.workspacesDe(p.id)).toHaveLength(1)
   expect(b.workspace(w.id)?.ajustes.autonomia.modo).toBe('arriscado')
 })

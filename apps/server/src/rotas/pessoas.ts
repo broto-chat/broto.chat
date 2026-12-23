@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { Contexto } from '../http/contexto'
+import { enumeraAceitandoAntigo } from '../http/esquemas'
 import { corpo, ErroPedido } from '../http/pedido'
 
 export function rotas({ w, db, avisa, enviador, permissoes, registraMudancaDaTela, exige }: Contexto) {
@@ -18,7 +19,7 @@ export function rotas({ w, db, avisa, enviador, permissoes, registraMudancaDaTel
     const b = await corpo(
       c,
       z.object({
-        cargo: z.enum(['dono', 'admin', 'membro']).optional(),
+        cargo: enumeraAceitandoAntigo('members.role', ['owner', 'admin', 'member']).optional(),
         cargos: z.array(z.string().max(60)).max(50).optional(),
         setores: z.array(z.string().max(60)).max(200).optional(),
         escopo: z.enum(['tudo', 'setores', 'proprio']).nullable().optional(),
@@ -87,11 +88,11 @@ export function rotas({ w, db, avisa, enviador, permissoes, registraMudancaDaTel
       avisa(ws.id, { tipo: 'membros' })
     }
     if (!b.cargo || b.cargo === atual) return c.json(db.membros(ws.id))
-    if (c.get('cargo') !== 'dono') throw new ErroPedido(403, "Only an owner can change people's roles.")
+    if (c.get('cargo') !== 'owner') throw new ErroPedido(403, "Only an owner can change people's roles.")
     if (
-      atual === 'dono' &&
-      b.cargo !== 'dono' &&
-      db.membros(ws.id).filter((m) => m.cargo === 'dono').length < 2
+      atual === 'owner' &&
+      b.cargo !== 'owner' &&
+      db.membros(ws.id).filter((m) => m.cargo === 'owner').length < 2
     )
       throw new ErroPedido(409, 'The team needs at least one owner.')
     db.mudaCargo(ws.id, alvo, b.cargo)
@@ -122,9 +123,9 @@ export function rotas({ w, db, avisa, enviador, permissoes, registraMudancaDaTel
     if (alvo !== p.id) exige(c, 'pessoas.gerenciar')
     const atual = db.cargo(ws.id, alvo)
     if (!atual) throw new ErroPedido(404, 'That person is not on the team.')
-    if (atual === 'dono' && c.get('cargo') !== 'dono' && alvo !== p.id)
+    if (atual === 'owner' && c.get('cargo') !== 'owner' && alvo !== p.id)
       throw new ErroPedido(403, 'Only an owner can remove another owner.')
-    if (atual === 'dono' && db.membros(ws.id).filter((m) => m.cargo === 'dono').length < 2)
+    if (atual === 'owner' && db.membros(ws.id).filter((m) => m.cargo === 'owner').length < 2)
       throw new ErroPedido(409, 'The team needs at least one owner. Transfer ownership before leaving.')
     const saiu = db.membro(ws.id, alvo)
     db.removeMembro(ws.id, alvo)

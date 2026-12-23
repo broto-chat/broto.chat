@@ -159,7 +159,7 @@ export function planeja(e: Execucao, a: Agente): Plano {
                 permissoes: ['custos.ver', 'auditoria.ver'],
               },
             },
-            { tipo: 'convidar_pessoa', dados: { email, cargo: 'membro' } },
+            { tipo: 'convidar_pessoa', dados: { email, cargo: 'member' } },
             ...(julia
               ? [
                   {

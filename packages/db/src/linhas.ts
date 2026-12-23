@@ -12,6 +12,7 @@ import {
   type Conexao,
   type ContaIa,
   type Conversa,
+  cargoEmIngles,
   type Delegacao,
   type Efeito,
   type Entrega,
@@ -103,9 +104,22 @@ export const paraWorkspace = (l: Linha): Workspace => ({
     const a = { ...AJUSTES_PADRAO, ...resto }
     return {
       ...a,
-      limites: { ...LIMITES_PADRAO, ...a.limites },
+      limites: {
+        ...LIMITES_PADRAO,
+        ...a.limites,
+        porCargo: Object.fromEntries(
+          Object.entries({ ...LIMITES_PADRAO.porCargo, ...a.limites?.porCargo }).map(([k, v]) => [
+            cargoEmIngles(k),
+            v,
+          ]),
+        ),
+      },
       autonomia: politicaWorkspaceDe(cru.autonomia, antigo),
-      sso: { ...SSO_PADRAO, ...(cru.sso ?? {}) },
+      sso: {
+        ...SSO_PADRAO,
+        ...(cru.sso ?? {}),
+        cargoPadrao: cargoEmIngles(cru.sso?.cargoPadrao ?? SSO_PADRAO.cargoPadrao) as 'admin' | 'member',
+      },
     }
   })(),
 })
@@ -154,7 +168,10 @@ export const paraAgente = (l: Linha): Agente => ({
   responsavelId: ou(l.owner_id),
   setorId: ou(l.department_id),
   respondeA: ou(l.replies_to),
-  quemFala: { ...QUEM_FALA_PADRAO, ...json<Partial<QuemFala>>(l.who_speaks, {}) },
+  quemFala: (() => {
+    const q = { ...QUEM_FALA_PADRAO, ...json<Partial<QuemFala>>(l.who_speaks, {}) }
+    return { ...q, cargos: q.cargos.map(cargoEmIngles) }
+  })(),
   criadoPor: ou(l.created_by),
   maquinaId: ou(l.machine_id),
   pausado: Boolean(l.paused),
@@ -177,7 +194,7 @@ export const paraConversa = (l: Linha): Conversa => ({
   nome: s(l.name),
   descricao: s(l.description),
   agenteId: ou(l.agent_id),
-  permissoes: json<ExcecaoCanal[]>(l.permissions, []),
+  permissoes: json<ExcecaoCanal[]>(l.permissions, []).map((e) => ({ ...e, alvo: cargoEmIngles(e.alvo) })),
   arquivada: Boolean(l.archived),
   ...(l.quick ? { rapida: true } : {}),
   respostas: json<Record<Id, ModoResposta>>(l.replies, {}),

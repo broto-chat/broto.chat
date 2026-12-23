@@ -13,9 +13,9 @@ import { Confirma, Modal } from '../../primitivas/Modal'
 import { AvatarPessoa } from './Conta'
 
 export const CARGOS: Record<Cargo, Chave> = {
-  dono: 'settings.roles.owner.name',
+  owner: 'settings.roles.owner.name',
   admin: 'settings.roles.admin.name',
-  membro: 'settings.people.role.member',
+  member: 'settings.people.role.member',
 }
 
 export function PessoasSecao() {
@@ -25,7 +25,7 @@ export function PessoasSecao() {
   const eu = useEstado((e) => e.conta?.pessoa)
   const [dados, setDados] = useState<{ membros: Membro[]; convites: Convite[]; email: boolean } | null>(null)
   const [email, setEmail] = useState('')
-  const [cargo, setCargo] = useState<'membro' | 'admin'>('membro')
+  const [cargo, setCargo] = useState<'member' | 'admin'>('member')
   const [link, setLink] = useState<{ link: string; enviado: boolean; email: string } | null>(null)
   const [erro, setErro] = useState('')
   const [tirar, setTirar] = useState<string | null>(null)
@@ -40,7 +40,7 @@ export function PessoasSecao() {
   useCarrega(carrega, [ws])
   if (!painel || !dados || !eu) return null
   const meuCargo = painel.cargo
-  const pode = meuCargo !== 'membro'
+  const pode = meuCargo !== 'member'
   const convida = async (e: React.FormEvent) => {
     e.preventDefault()
     setErro('')
@@ -84,13 +84,13 @@ export function PessoasSecao() {
               aria-label={t('settings.people.invite.emailsLabel')}
               required
             />
-            <Escolha<'membro' | 'admin'>
+            <Escolha<'member' | 'admin'>
               rotulo={t('settings.people.invite.role')}
               valor={cargo}
               opcoes={[
                 {
-                  valor: 'membro',
-                  rotulo: t(CARGOS.membro),
+                  valor: 'member',
+                  rotulo: t(CARGOS.member),
                   sub: t('settings.people.invite.memberHint'),
                 },
                 {
@@ -193,7 +193,7 @@ export function PessoasSecao() {
                     <Icone nome="olho" tamanho={13} />
                     {textoVisao(t, m, painel.workspace.ajustes.visibilidade, painel.setores)}
                   </button>
-                  {meuCargo === 'dono' && !souEu ? (
+                  {meuCargo === 'owner' && !souEu ? (
                     <Escolha<Cargo>
                       rotulo={t('settings.people.roleOf', { nome: m.nome })}
                       tamanho="p"
@@ -213,9 +213,9 @@ export function PessoasSecao() {
                       }}
                     />
                   ) : (
-                    <Etiqueta papel={m.cargo === 'dono' ? 'ia' : 'neutro'}>{t(CARGOS[m.cargo])}</Etiqueta>
+                    <Etiqueta papel={m.cargo === 'owner' ? 'ia' : 'neutro'}>{t(CARGOS[m.cargo])}</Etiqueta>
                   )}
-                  {(souEu || (pode && m.cargo !== 'dono') || meuCargo === 'dono') && (
+                  {(souEu || (pode && m.cargo !== 'owner') || meuCargo === 'owner') && (
                     <button
                       type="button"
                       className="botao-icone"
@@ -339,7 +339,7 @@ function textoVisao(
   padrao: Escopo,
   setores: { id: string; nome: string }[],
 ) {
-  if (m.cargo !== 'membro') return t('settings.people.view.all')
+  if (m.cargo !== 'member') return t('settings.people.view.all')
   const e = m.escopo ?? padrao
   const nomes = m.setores.map((id) => setores.find((s) => s.id === id)?.nome).filter(Boolean)
   if (e === 'setores') return nomes.length ? nomes.join(', ') : t('settings.people.view.yourSectors')
@@ -367,7 +367,7 @@ function VisaoPessoa({ membro: m, fecha }: { membro: Membro; fecha: () => void }
   return (
     <Modal
       titulo={t('settings.people.view.title', { nome: m.nome.split(' ')[0] ?? m.nome })}
-      texto={m.cargo !== 'membro' ? t('settings.people.view.adminHint') : undefined}
+      texto={m.cargo !== 'member' ? t('settings.people.view.adminHint') : undefined}
       fecha={fecha}
       largura="medio"
       rodape={

@@ -219,6 +219,7 @@ export async function explora(o: OpcoesExplorador): Promise<Tiro[]> {
       })
       if (nav.errorText) erros.push(`did not open: ${nav.errorText}`)
       await carregou
+      await cdp.envia('Page.resetNavigationHistory')
       await espera(1500)
     }
     for (const f of o.funcoes)

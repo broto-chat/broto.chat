@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { TamanhoDoNotch } from '@broto/tipos'
+import { type CanalAtualizacao, canalValido } from '@broto/tipos/versoes'
 import { app, safeStorage } from 'electron'
 
 export type Modo = 'local' | 'servidor' | 'nuvem'
@@ -28,6 +29,7 @@ export interface ConfigApp {
   copias: { ligadas: boolean; hora: number; ultima: number | null; outraPasta: string | null }
   atualizacao: {
     automatica: boolean
+    canal: CanalAtualizacao
     ultimaVerificacao: number | null
     disponivel: string | null
     recusadas: string[]
@@ -49,6 +51,7 @@ const PADRAO: ConfigApp = {
   copias: { ligadas: true, hora: 3, ultima: null, outraPasta: null },
   atualizacao: {
     automatica: true,
+    canal: 'estavel',
     ultimaVerificacao: null,
     disponivel: null,
     recusadas: [],
@@ -79,6 +82,7 @@ export function config(): ConfigApp {
   } catch {
     atual = structuredClone(PADRAO)
   }
+  if (!canalValido(atual.atualizacao.canal)) atual.atualizacao.canal = 'estavel'
   const r = atual.atualizacao.recusadas
   atual.atualizacao.recusadas = Array.isArray(r) ? r.filter((v) => typeof v === 'string') : []
   const s = atual.servidores

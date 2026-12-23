@@ -30,6 +30,7 @@ import {
   Tray,
 } from 'electron'
 import * as atualiza from '../atualizacao/atualiza'
+import { ajustaAtualizacao } from '../atualizacao/versoes'
 import {
   abreAjustesDoSistema,
   acordado,
@@ -676,19 +677,7 @@ function mudaAjustes(a: AjustesApp) {
           },
         }
       : {}),
-    ...(a.atualizacao
-      ? {
-          atualizacao: {
-            ...c.atualizacao,
-            ...(typeof a.atualizacao.automatica === 'boolean'
-              ? { automatica: a.atualizacao.automatica }
-              : {}),
-            ...(a.atualizacao.desfeitaAvisada === true && c.atualizacao.desfeita
-              ? { desfeita: { ...c.atualizacao.desfeita, avisada: true } }
-              : {}),
-          },
-        }
-      : {}),
+    ...(a.atualizacao ? { atualizacao: ajustaAtualizacao(c.atualizacao, a.atualizacao) } : {}),
   })
   if (typeof a.notch === 'boolean') aplicaNotch()
   if (a.notchTelas !== undefined || a.notchTamanho) mandaTelas()

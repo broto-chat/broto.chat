@@ -2,6 +2,7 @@ import { statfsSync } from 'node:fs'
 import { enderecoLocal } from '@broto/config'
 import type { Banco } from '@broto/db'
 import type { EstadoSaude, Idioma, LinhaSaude, Maquina, SaudeServidor } from '@broto/tipos'
+import { comparaSemver } from '@broto/tipos/versoes'
 import { traduzNoIdioma } from './http/idioma'
 
 const DIA = 86_400_000
@@ -19,20 +20,7 @@ export interface UltimaCopia {
   destino: string
 }
 
-const partes = (v: string) =>
-  v
-    .split('-')[0]
-    ?.split('.')
-    .map((x) => Number.parseInt(x, 10) || 0) ?? []
-
-export const comparaVersao = (a: string, b: string): number => {
-  const [pa, pb] = [partes(a), partes(b)]
-  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
-    const d = (pa[i] ?? 0) - (pb[i] ?? 0)
-    if (d) return d < 0 ? -1 : 1
-  }
-  return 0
-}
+export const comparaVersao = (a: string, b: string): number => Math.sign(comparaSemver(a, b))
 
 export function registraVersao(db: Banco, versao: string, agora = Date.now()): EstadoVersao {
   const antes = db.estadoServidor<EstadoVersao>('versao')

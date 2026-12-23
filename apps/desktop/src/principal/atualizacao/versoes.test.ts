@@ -1,11 +1,14 @@
 import { describe, expect, test } from 'bun:test'
 import {
   aceitaDeNovo,
+  ajustaAtualizacao,
   desfeitaDepoisDeTentar,
+  escolheLancamento,
   maisNova,
   recusa,
   recusasValendo,
   valeInstalar,
+  versaoSegura,
 } from './versoes'
 
 describe('maisNova', () => {
@@ -59,5 +62,66 @@ describe('rollback notice when trying again (#686)', () => {
   test('stays when the version tried is another one (including the one rolled back to)', () => {
     expect(desfeitaDepoisDeTentar(desfeita, '0.2.5')).toBe(desfeita)
     expect(desfeitaDepoisDeTentar(null, '0.3.0')).toBeNull()
+  })
+})
+
+describe('canal beta', () => {
+  const lista = [
+    { tag_name: 'v0.3.0-beta.2', prerelease: true },
+    { tag_name: 'v0.3.0-beta.1', prerelease: true },
+    { tag_name: 'v0.2.9', prerelease: false },
+    { tag_name: 'v0.4.0', draft: true },
+  ]
+  test('estável ignora pré-lançamento e rascunho', () => {
+    expect(escolheLancamento(lista, 'estavel')?.tag_name).toBe('v0.2.9')
+  })
+  test('beta pega a maior versão, sem rascunho', () => {
+    expect(escolheLancamento(lista, 'beta')?.tag_name).toBe('v0.3.0-beta.2')
+  })
+  test('quando a estável alcança a beta, a estável vence', () => {
+    const l = [{ tag_name: 'v0.3.0-beta.2', prerelease: true }, { tag_name: 'v0.3.0' }]
+    expect(escolheLancamento(l, 'beta')?.tag_name).toBe('v0.3.0')
+  })
+  test('beta instalada não "atualiza" para a mesma e a estável é mais nova', () => {
+    expect(valeInstalar('0.3.0-beta.2', '0.3.0-beta.1', [])).toBe(true)
+    expect(valeInstalar('0.3.0-beta.1', '0.3.0-beta.1', [])).toBe(false)
+    expect(valeInstalar('0.3.0', '0.3.0-beta.1', [])).toBe(true)
+    expect(valeInstalar('0.3.0-beta.1', '0.3.0', [])).toBe(false)
+  })
+  test('tag torta não entra', () => {
+    expect(escolheLancamento([{ tag_name: 'nightly' }], 'beta')).toBeNull()
+  })
+})
+
+describe('ajustaAtualizacao', () => {
+  const base = {
+    automatica: true,
+    canal: 'estavel' as const,
+    ultimaVerificacao: null,
+    disponivel: '0.3.0',
+    recusadas: [],
+    desfeita: null,
+  }
+  test('trocar de canal limpa a versão pronta', () => {
+    const r = ajustaAtualizacao(base, { canal: 'beta' })
+    expect(r.canal).toBe('beta')
+    expect(r.disponivel).toBeNull()
+  })
+  test('mesmo canal ou canal inválido mantém tudo', () => {
+    expect(ajustaAtualizacao(base, { canal: 'estavel' }).disponivel).toBe('0.3.0')
+    expect(ajustaAtualizacao(base, { canal: 'nightly' as never }).canal).toBe('estavel')
+  })
+  test('liga e desliga o automático', () => {
+    expect(ajustaAtualizacao(base, { automatica: false }).automatica).toBe(false)
+  })
+})
+
+describe('versaoSegura', () => {
+  test('aceita semver e rejeita o que muda a linha de comando', () => {
+    expect(versaoSegura('0.3.0')).toBe('0.3.0')
+    expect(versaoSegura('0.3.0-beta.2')).toBe('0.3.0-beta.2')
+    for (const ruim of ['0.3.0 & calc', '../0.3.0', '0.3.0"', 'v0.3.0', '']) {
+      expect(() => versaoSegura(ruim)).toThrow()
+    }
   })
 })

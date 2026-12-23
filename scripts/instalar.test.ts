@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test'
+import { describe, expect, test } from 'bun:test'
 import { chmodSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -562,4 +562,36 @@ test('gh and Node go in along with git, each one without blocking the install (A
   expect(script).toMatch(/garante_git\(\) \{\n {2}garante_ferramentas\n/)
   expect(script).toContain('for par in gh:gh node:nodejs npm:npm; do')
   expect(script).toContain('command -v "$prog" >/dev/null 2>&1 && continue')
+})
+
+describe('instalar.sh --canal', () => {
+  test('aceita estavel e beta, recusa o resto, e guarda no ambiente', () => {
+    const fn = funcao('canal_valido')
+    const roda = (c: string) =>
+      Bun.spawnSync(['sh', '-c', `falha() { echo "$*" >&2; exit 1; }\n${fn}\ncanal_valido '${c}'`])
+    expect(roda('beta').exitCode).toBe(0)
+    expect(roda('estavel').exitCode).toBe(0)
+    const ruim = roda('nightly')
+    expect(ruim.exitCode).toBe(1)
+    expect(ruim.stderr.toString()).toContain('invalid channel')
+    expect(script).toContain('CANAL=$CANAL\nEOF')
+    expect(script).toContain('--canal) valor')
+  })
+
+  test('no beta procura a release mais nova, pré-lançamento incluso, e baixa por tag', () => {
+    expect(script).toContain('releases?per_page=10')
+    expect(script).toContain('releases/download/v$VERSAO/')
+    expect(script).toContain('[ "$CANAL" = beta ]')
+    expect(script).not.toContain('—')
+  })
+
+  test('a tag do GitHub vira a versão', () => {
+    const json = '[{"tag_name": "v0.3.0-beta.2"},{"tag_name":"v0.2.9"}]'
+    const r = Bun.spawnSync([
+      'sh',
+      '-c',
+      `printf '%s' '${json}' | grep -o '"tag_name": *"v[0-9][0-9.]*\\(-[0-9A-Za-z.]*\\)\\{0,1\\}"' | head -1 | sed 's/.*"v\\([^"]*\\)"$/\\1/'`,
+    ])
+    expect(r.stdout.toString().trim()).toBe('0.3.0-beta.2')
+  })
 })

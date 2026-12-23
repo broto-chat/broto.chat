@@ -108,7 +108,7 @@ jobs:
           images: ghcr.io/${{ github.repository }}
           tags: |
             type=semver,pattern={{version}}
-            type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
+            type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-') }}
       - id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         # without the build record as an artifact: it is not a zip and broke the publica-mac download
@@ -340,7 +340,9 @@ jobs:
           case "$LIBERACAO" in ''|*[!0-9]*|0?*) echo "LIBERACAO_INICIAL invalid: $LIBERACAO"; exit 1 ;; esac
           [ "$LIBERACAO" -le 100 ] || { echo "LIBERACAO_INICIAL acima de 100: $LIBERACAO"; exit 1; }
           printf '{"percentual": %d}\n' "$LIBERACAO" > liberacao.json
-          gh release create "${GITHUB_REF_NAME}" arquivos/* liberacao.json --draft --repo "${GITHUB_REPOSITORY}" --title "broto.chat ${GITHUB_REF_NAME}" --notes-file notas.md
+          PRE=""
+          case "${GITHUB_REF_NAME}" in *-*) PRE="--prerelease" ;; esac
+          gh release create "${GITHUB_REF_NAME}" arquivos/* liberacao.json --draft $PRE --repo "${GITHUB_REPOSITORY}" --title "broto.chat ${GITHUB_REF_NAME}" --notes-file notas.md
 
   # The Mac zips come in later, if the Mac job succeeded, and SHA256SUMS is rebuilt.
   publica-mac:

@@ -82,7 +82,7 @@ export function desfaz(
       alvoId,
       alvoNome: m.alvoNome,
       acao: 'desfazer',
-      autorTipo: 'pessoa',
+      autorTipo: 'person',
       autorId: pessoaId,
       emNomeDe: pessoaId,
       execucaoId: null,
@@ -254,9 +254,9 @@ export function desfaz(
           const ag = n.startsWith('@') ? db.agentePorNome(ws.id, n.slice(1)) : null
           const pe = n.startsWith('@') ? null : db.membros(ws.id).find((x) => x.nome === n)
           return ag
-            ? [{ tipo: 'agente' as const, id: ag.id }]
+            ? [{ tipo: 'agent' as const, id: ag.id }]
             : pe
-              ? [{ tipo: 'pessoa' as const, id: pe.id }]
+              ? [{ tipo: 'person' as const, id: pe.id }]
               : []
         })
       db.atualizaConversa(conv.id, {
@@ -316,7 +316,7 @@ export function desfaz(
   db.registra({
     workspaceId: ws.id,
     tipo: 'gestao.desfeita',
-    atorTipo: 'pessoa',
+    atorTipo: 'person',
     atorId: pessoaId,
     resumo: tradutorNucleo(idioma).t('gestao.desfezResumo', { resumo: resumoMudanca(m) }),
     dados: { mudancaId: m.id, desfazId: volta.id },

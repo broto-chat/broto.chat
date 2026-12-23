@@ -43,7 +43,7 @@ export function rotas({ w, cfg, db, avisa, exige }: Contexto) {
     db.registra({
       workspaceId: ws.id,
       tipo: 'integracao.criada',
-      atorTipo: 'pessoa',
+      atorTipo: 'person',
       atorId: c.get('pessoa').id,
       resumo: `Connected the app ${i.nome}`,
       dados: { integracaoId: i.id, canais: i.canais },
@@ -75,7 +75,7 @@ export function rotas({ w, cfg, db, avisa, exige }: Contexto) {
     db.registra({
       workspaceId: ws.id,
       tipo: 'integracao.revogada',
-      atorTipo: 'pessoa',
+      atorTipo: 'person',
       atorId: c.get('pessoa').id,
       resumo: `Disconnected the app ${i.nome}`,
       dados: { integracaoId: i.id },

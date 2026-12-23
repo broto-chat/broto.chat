@@ -55,7 +55,7 @@ export function rotas(p: Pedido): Resposta | undefined {
             ag.acessos = { ...ag.acessos, [`app:${c.id}`]: 'escrever' }
             avisa({ tipo: 'agente', agente: ag })
           }
-          registra('conexao.criada', `Added the connection ${c.nome}`, { tipo: 'pessoa', id: eu.id })
+          registra('conexao.criada', `Added the connection ${c.nome}`, { tipo: 'person', id: eu.id })
           avisa({ tipo: 'conexao', conexao: c })
           return [201, { conexao: c, entrar: null }]
         }

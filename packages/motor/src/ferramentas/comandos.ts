@@ -56,7 +56,7 @@ async function verificaNoAgente(ctx: Contexto, pasta: string, comPortoes: boolea
     ctx.db.registra({
       workspaceId: ctx.agente.workspaceId,
       tipo: 'contrato.verificado',
-      atorTipo: 'agente',
+      atorTipo: 'agent',
       atorId: ctx.agente.id,
       resumo: `${ctx.agente.nome} checked the contract of ${v.repositorio ?? v.raiz}: ${v.ok ? 'passed' : 'did not pass'}`,
       dados: {
@@ -291,7 +291,7 @@ export const ferramentas: Ferramenta[] = [
       ctx.db.registra({
         workspaceId: ctx.agente.workspaceId,
         tipo: 'adr.reservado',
-        atorTipo: 'agente',
+        atorTipo: 'agent',
         atorId: ctx.agente.id,
         resumo: `${ctx.agente.nome} reserved ADR ${id} (${texto(a.assunto).slice(0, 80)})`,
         dados: { repo, numero, assunto: texto(a.assunto).slice(0, 200), execucaoId: ctx.execucao.id },

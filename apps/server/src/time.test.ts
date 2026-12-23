@@ -174,7 +174,7 @@ describe('bringing a team from another manager', () => {
     expect(
       banco
         .participantes(tarefas?.id as string)
-        .filter((p) => p.tipo === 'agente')
+        .filter((p) => p.tipo === 'agent')
         .map((p) => p.id)
         .sort(),
     ).toEqual([paula?.id as string, quirino?.id as string].sort())

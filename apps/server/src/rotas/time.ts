@@ -115,7 +115,7 @@ export function rotas({ w, db, avisa, motor, exige, buscaGithub, tokenGithub }: 
     db.registra({
       workspaceId: ws.id,
       tipo: 'time.exportado',
-      atorTipo: 'pessoa',
+      atorTipo: 'person',
       atorId: c.get('pessoa').id,
       resumo: 'Exported the team',
       dados: {},

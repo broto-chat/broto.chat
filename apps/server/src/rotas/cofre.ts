@@ -32,7 +32,7 @@ export function rotas({ w, db, cifra, avisa, exige, registraMudancaDaTela }: Con
     db.registra({
       workspaceId: ws.id,
       tipo: 'cofre.criado',
-      atorTipo: 'pessoa',
+      atorTipo: 'person',
       atorId: c.get('pessoa').id,
       resumo: `Saved ${it.nome} in the vault`,
       dados: { itemId: it.id },
@@ -68,7 +68,7 @@ export function rotas({ w, db, cifra, avisa, exige, registraMudancaDaTela }: Con
     db.registra({
       workspaceId: ws.id,
       tipo: 'cofre.alterado',
-      atorTipo: 'pessoa',
+      atorTipo: 'person',
       atorId: c.get('pessoa').id,
       resumo: valor
         ? `Changed the value of ${it.nome}`
@@ -101,7 +101,7 @@ export function rotas({ w, db, cifra, avisa, exige, registraMudancaDaTela }: Con
     db.registra({
       workspaceId: ws.id,
       tipo: 'cofre.apagado',
-      atorTipo: 'pessoa',
+      atorTipo: 'person',
       atorId: c.get('pessoa').id,
       resumo: `Removed ${it.nome} from the vault`,
       dados: { itemId: it.id },

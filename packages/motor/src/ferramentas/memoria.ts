@@ -42,7 +42,7 @@ export const ferramentas: Ferramenta[] = [
         workspaceId: ctx.agente.workspaceId,
         agenteId: ctx.agente.id,
         texto: t,
-        origem: 'agente',
+        origem: 'agent',
       })
       ctx.avisa({ tipo: 'memoria', memoria: m })
       ctx.partes.push({ tipo: 'memoria', memoriaId: m.id, texto: m.texto })

@@ -3,7 +3,7 @@ import type { Agente, Conversa, Setor } from '@broto/tipos'
 import { agrupa, podeAgruparPorSetor, setorDoCanal } from './listaAgrupa'
 
 const agente = (id: string, setorId: string | null) => ({ id, setorId }) as Agente
-const canal = (id: string) => ({ id, tipo: 'canal' }) as Conversa
+const canal = (id: string) => ({ id, tipo: 'channel' }) as Conversa
 const setor = (id: string, nome: string, ordem: number) => ({ id, nome, ordem, cor: 'bleu' }) as Setor
 
 const rui = agente('rui', 'eng')

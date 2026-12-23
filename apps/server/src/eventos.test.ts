@@ -85,7 +85,7 @@ describe('/events only delivers what the person sees (#593)', () => {
       })
     ).dados.pessoa.id
     const estado = (await ana('GET', `/api/w/${ws}`)).dados
-    const dm = estado.conversas.find((c: Json) => c.tipo !== 'canal')
+    const dm = estado.conversas.find((c: Json) => c.tipo !== 'channel')
     expect(dm).toBeTruthy()
     // a Bia não participa da DM da Ana
     expect((await bia('GET', `/api/w/${ws}/conversations/${dm.id}`)).status).toBe(404)
@@ -116,7 +116,7 @@ describe('/events only delivers what the person sees (#593)', () => {
 
   test('run and approval request of the DM of A reach B only with id, state and agent (#662)', async () => {
     const estado = (await ana('GET', `/api/w/${ws}`)).dados
-    const dm = estado.conversas.find((c: Json) => c.tipo !== 'canal')
+    const dm = estado.conversas.find((c: Json) => c.tipo !== 'channel')
     const agenteId: string = dm.agenteId ?? estado.agentes[0].id
     // a Bia vê o agente: sem a regra, receberia o pedido inteiro
     expect((await bia('GET', `/api/w/${ws}`)).dados.agentes.some((a: Json) => a.id === agenteId)).toBe(true)
@@ -184,9 +184,9 @@ describe('/events only delivers what the person sees (#593)', () => {
   test('whoever decides the request sees it whole even outside the conversation (#662)', async () => {
     // uma DM da Bia com o agente: a Ana não participa, mas é dona e decide os pedidos
     const agenteId: string = (await ana('GET', `/api/w/${ws}`)).dados.agentes[0].id
-    const dmBia = banco.criaConversa(ws, 'direta', 'bia', [
-      { tipo: 'pessoa', id: biaId },
-      { tipo: 'agente', id: agenteId },
+    const dmBia = banco.criaConversa(ws, 'direct', 'bia', [
+      { tipo: 'person', id: biaId },
+      { tipo: 'agent', id: agenteId },
     ])
     expect((await ana('GET', `/api/w/${ws}/conversations/${dmBia.id}`)).status).toBe(404)
     const e = banco.criaExecucao({ workspaceId: ws, agenteId, conversaId: dmBia.id, pedido: 'DA-BIA' })
@@ -222,7 +222,7 @@ describe('/events only delivers what the person sees (#593)', () => {
     })
     expect(novo.status).toBeLessThan(300)
     const agenteId: string = (novo.dados.agente ?? novo.dados).id
-    banco.criaMemoria({ workspaceId: ws, agenteId, texto: 'MEMORIA-RESTRITA', origem: 'pessoa' })
+    banco.criaMemoria({ workspaceId: ws, agenteId, texto: 'MEMORIA-RESTRITA', origem: 'person' })
     expect(
       (await ana('PATCH', `/api/w/${ws}/members/${biaId}`, { escopo: 'setores', setores: [] })).status,
     ).toBeLessThan(300)
@@ -254,7 +254,7 @@ describe('/events only delivers what the person sees (#593)', () => {
 
   test('reconnecting with Last-Event-ID resends what was missed through the same filter; odd id asks to reload (#694)', async () => {
     const estado = (await ana('GET', `/api/w/${ws}`)).dados
-    const dm = estado.conversas.find((c: Json) => c.tipo !== 'canal')
+    const dm = estado.conversas.find((c: Json) => c.tipo !== 'channel')
     const sse = await bia.ouve(ws)
     await sse.le('pronto')
     app.central.avisa(ws, { tipo: 'escopo', conversaId: dm.id, agenteId: 'ag' })

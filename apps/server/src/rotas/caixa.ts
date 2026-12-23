@@ -295,7 +295,7 @@ export function rotas({
       db.registra({
         workspaceId: ws.id,
         tipo: 'resumo.dispensado',
-        atorTipo: 'pessoa',
+        atorTipo: 'person',
         atorId: p.id,
         resumo: 'Dismissed the catch-up summary',
         dados: {},

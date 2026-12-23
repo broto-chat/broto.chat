@@ -38,12 +38,12 @@ export function rotas(p: Pedido): Resposta | undefined {
           if (Array.isArray(b.setores))
             alvo.setores = (b.setores as string[]).filter((id) => setores.some((s) => s.id === id))
           if (b.escopo !== undefined) alvo.escopo = (b.escopo as Escopo | null) ?? null
-          registra('pessoa.visao', `Changed what ${alvo.nome} sees`, { tipo: 'pessoa', id: eu.id })
+          registra('pessoa.visao', `Changed what ${alvo.nome} sees`, { tipo: 'person', id: eu.id })
           avisa({ tipo: 'membros' })
         }
         if (Array.isArray(b.cargos)) {
           alvo.cargos = (b.cargos as string[]).filter((id) => cargosTime.some((c) => c.id === id))
-          registra('pessoa.cargo', `Changed the roles of ${alvo.nome}`, { tipo: 'pessoa', id: eu.id })
+          registra('pessoa.cargo', `Changed the roles of ${alvo.nome}`, { tipo: 'person', id: eu.id })
           avisa({ tipo: 'membros' })
         }
         const cargo = b.cargo as PessoaD['cargo'] | undefined
@@ -51,7 +51,7 @@ export function rotas(p: Pedido): Resposta | undefined {
           if (alvo.cargo === 'dono' && cargo !== 'dono' && donos < 2)
             throw new ErroPedido(409, 'The team needs at least one owner.')
           alvo.cargo = cargo
-          registra('pessoa.cargo', `Changed ${alvo.nome} to ${cargo}`, { tipo: 'pessoa', id: eu.id })
+          registra('pessoa.cargo', `Changed ${alvo.nome} to ${cargo}`, { tipo: 'person', id: eu.id })
           avisa({ tipo: 'membros' })
         }
         return [200, membrosDemo()]
@@ -60,7 +60,7 @@ export function rotas(p: Pedido): Resposta | undefined {
         if (alvo.cargo === 'dono' && donos < 2)
           throw new ErroPedido(409, 'The team needs at least one owner. Hand over ownership before leaving.')
         pessoas.splice(pessoas.indexOf(alvo), 1)
-        registra('pessoa.saiu', `Removed ${alvo.nome} from the team`, { tipo: 'pessoa', id: eu.id })
+        registra('pessoa.saiu', `Removed ${alvo.nome} from the team`, { tipo: 'person', id: eu.id })
         return [200, { ok: true }]
       }
       break

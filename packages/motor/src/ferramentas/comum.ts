@@ -216,7 +216,7 @@ async function rodaSemFreio(
     ctx.db.registra({
       workspaceId: ctx.agente.workspaceId,
       tipo: 'comando.executado',
-      atorTipo: 'agente',
+      atorTipo: 'agent',
       atorId: ctx.agente.id,
       resumo: `${ctx.agente.nome} ran \`${esconde(comando).slice(0, 80)}\`: ${
         r.estouro ? `stopped (${r.estouro === 'tempo' ? 'time' : 'output'})` : `exit ${r.codigo}`
@@ -621,7 +621,7 @@ export async function valorDoCofre(ctx: Contexto, id: Id) {
     ctx.db.registra({
       workspaceId: ctx.agente.workspaceId,
       tipo: 'cofre.usado',
-      atorTipo: 'agente',
+      atorTipo: 'agent',
       atorId: ctx.agente.id,
       resumo: `Used ${it.nome}`,
       dados: { itemId: id },

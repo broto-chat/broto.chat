@@ -230,7 +230,7 @@ export abstract class MotorContexto extends MotorBase {
       this.db.registra({
         workspaceId: ws.id,
         tipo: 'limite.agente',
-        atorTipo: 'sistema',
+        atorTipo: 'system',
         atorId: null,
         resumo,
         dados: { agenteId: agente.id, medida: 'execucoes', uso: feitas, limite: lim, nivel },
@@ -268,7 +268,7 @@ export abstract class MotorContexto extends MotorBase {
           this.db.registra({
             workspaceId: ws.id,
             tipo: 'limite.pessoa',
-            atorTipo: 'sistema',
+            atorTipo: 'system',
             atorId: null,
             resumo,
             dados: { pessoaId: m.id, gasto, limite: lim, nivel },
@@ -288,7 +288,7 @@ export abstract class MotorContexto extends MotorBase {
 
   protected nomeDo(tipo: string, id: Id | null) {
     if (!id) return 'System'
-    return (tipo === 'agente' ? this.db.agente(id)?.nome : this.db.pessoa(id)?.nome) ?? '?'
+    return (tipo === 'agent' ? this.db.agente(id)?.nome : this.db.pessoa(id)?.nome) ?? '?'
   }
 
   protected sistema(agente: Agente, ws: Workspace) {

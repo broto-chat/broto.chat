@@ -103,7 +103,7 @@ export type Prioridade = 'low' | 'normal' | 'high'
 
 export interface ComentarioTarefa {
   id: Id
-  autorTipo: 'pessoa' | 'agente'
+  autorTipo: 'person' | 'agent'
   autorId: Id | null
   texto: string
   em: number

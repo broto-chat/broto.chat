@@ -270,7 +270,7 @@ describe('approvals: denial cases', () => {
 
   test('vault request: approving without a value is 400 and the request stays pending', async () => {
     const w = await dona('GET', `/api/w/${ws}`)
-    const dm = w.dados.conversas.find((c: { tipo: string }) => c.tipo === 'direta')
+    const dm = w.dados.conversas.find((c: { tipo: string }) => c.tipo === 'direct')
     await dona('POST', `/api/w/${ws}/conversations/${dm.id}/messages`, { texto: 'peça a chave CHAVE_NEG' })
     await app.motor.ocioso()
     const ap = (await dona('GET', `/api/w/${ws}/approvals?estado=pending`)).dados.find(

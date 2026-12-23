@@ -93,7 +93,7 @@ const SEM_VERIFICADOR: Record<string, string> = {
 export function montaCaixa(d: DadosCaixa): ItemCaixa[] {
   const agente = (id: Id | null) => d.agentes.find((a) => a.id === id)
   const nomeDe = (tipo: string, id: Id | null) =>
-    tipo === 'agente'
+    tipo === 'agent'
       ? (agente(id)?.nome ?? traduz('inbox.agent'))
       : (d.pessoas.find((p) => p.id === id)?.nome ?? traduz('inbox.someone'))
   const itens: ItemCaixa[] = []
@@ -106,7 +106,7 @@ export function montaCaixa(d: DadosCaixa): ItemCaixa[] {
   const ondeDe = (id: Id) => {
     const c = d.conversas.find((x) => x.id === id)
     if (!c) return undefined
-    if (c.tipo === 'canal') return `#${c.nome}`
+    if (c.tipo === 'channel') return `#${c.nome}`
     const a = agente(c.agenteId)
     return a ? traduz('inbox.chatWith', { name: a.nome }) : c.nome || undefined
   }
@@ -179,7 +179,7 @@ export function montaCaixa(d: DadosCaixa): ItemCaixa[] {
       titulo: cortaNumaLinha(p.pergunta || traduz('inbox.askedQuestion', { name: nome }), 200),
       texto: cortaNumaLinha(m.texto),
       em: m.criadoEm,
-      agenteId: m.autorTipo === 'agente' ? m.autorId : null,
+      agenteId: m.autorTipo === 'agent' ? m.autorId : null,
       autor: nome,
       alvo: { tela: 'conversa', conversaId: m.conversaId, threadId: m.threadId },
       pendente: true,
@@ -201,7 +201,7 @@ export function montaCaixa(d: DadosCaixa): ItemCaixa[] {
         ? traduz('inbox.pollWhere', { name: nome, where: onde })
         : traduz('inbox.poll', { name: nome }),
       em: m.criadoEm,
-      agenteId: m.autorTipo === 'agente' ? m.autorId : null,
+      agenteId: m.autorTipo === 'agent' ? m.autorId : null,
       autor: nome,
       alvo: { tela: 'conversa', conversaId: m.conversaId, threadId: m.threadId },
       pendente: true,
@@ -211,8 +211,8 @@ export function montaCaixa(d: DadosCaixa): ItemCaixa[] {
   }
 
   for (const c of d.conversas) {
-    if (c.tipo !== 'direta' || !c.naoLidas || !c.ultimaEm || c.ultimaEm < d.desde || !c.previa) continue
-    if (c.previa.autorTipo === 'pessoa' && c.previa.autorId === d.pessoa.id) continue
+    if (c.tipo !== 'direct' || !c.naoLidas || !c.ultimaEm || c.ultimaEm < d.desde || !c.previa) continue
+    if (c.previa.autorTipo === 'person' && c.previa.autorId === d.pessoa.id) continue
     const nome = nomeDe(c.previa.autorTipo, c.previa.autorId)
     itens.push({
       chave: `dm:${c.id}:${c.ultimaEm}`,
@@ -220,7 +220,7 @@ export function montaCaixa(d: DadosCaixa): ItemCaixa[] {
       titulo: traduz('inbox.sentMessages', { name: nome, count: traduzPlural('inbox.messages', c.naoLidas) }),
       texto: cortaNumaLinha(c.previa.texto),
       em: c.ultimaEm,
-      agenteId: c.previa.autorTipo === 'agente' ? c.previa.autorId : null,
+      agenteId: c.previa.autorTipo === 'agent' ? c.previa.autorId : null,
       autor: nome,
       alvo: { tela: 'conversa', conversaId: c.id },
       pendente: false,
@@ -230,7 +230,7 @@ export function montaCaixa(d: DadosCaixa): ItemCaixa[] {
 
   const porThread = new Map<Id, Mensagem[]>()
   for (const m of d.threads ?? []) {
-    if (!m.threadId || m.criadoEm < d.desde || (m.autorTipo === 'pessoa' && m.autorId === d.pessoa.id))
+    if (!m.threadId || m.criadoEm < d.desde || (m.autorTipo === 'person' && m.autorId === d.pessoa.id))
       continue
     if (mencionaA(m.texto)) continue
     porThread.set(m.threadId, [...(porThread.get(m.threadId) ?? []), m])
@@ -247,7 +247,7 @@ export function montaCaixa(d: DadosCaixa): ItemCaixa[] {
       titulo: `${traduz(onde ? 'inbox.threadReplyWhere' : 'inbox.threadReply', { name: nome, where: onde ?? '' })}${ms.length > 1 ? ` (${traduzPlural('inbox.replies', ms.length)})` : ''}`,
       texto: cortaNumaLinha(ultima.texto),
       em: ultima.criadoEm,
-      agenteId: ultima.autorTipo === 'agente' ? ultima.autorId : null,
+      agenteId: ultima.autorTipo === 'agent' ? ultima.autorId : null,
       autor: nome,
       alvo: { tela: 'conversa', conversaId: ultima.conversaId, threadId },
       pendente: false,
@@ -260,20 +260,20 @@ export function montaCaixa(d: DadosCaixa): ItemCaixa[] {
     .map((n) => n.toLowerCase().replace(/\s+/g, ''))
   const conversa = (id: Id) => d.conversas.find((c) => c.id === id)
   for (const m of d.mensagens) {
-    if (m.criadoEm < d.desde || (m.autorTipo === 'pessoa' && m.autorId === d.pessoa.id)) continue
+    if (m.criadoEm < d.desde || (m.autorTipo === 'person' && m.autorId === d.pessoa.id)) continue
     const citados = [...m.texto.matchAll(/@([\p{L}\d_-]+)/gu)].map((x) => (x[1] ?? '').toLowerCase())
     if (!citados.some((c) => nomes.includes(c))) continue
     const c = conversa(m.conversaId)
     itens.push({
       chave: `mn:${m.id}`,
       tipo: 'mencao',
-      titulo: traduz(c?.tipo === 'canal' ? 'inbox.mentionedChannel' : 'inbox.mentioned', {
+      titulo: traduz(c?.tipo === 'channel' ? 'inbox.mentionedChannel' : 'inbox.mentioned', {
         name: nomeDe(m.autorTipo, m.autorId),
         channel: c?.nome ?? '',
       }),
       texto: cortaNumaLinha(m.texto),
       em: m.criadoEm,
-      agenteId: m.autorTipo === 'agente' ? m.autorId : null,
+      agenteId: m.autorTipo === 'agent' ? m.autorId : null,
       autor: nomeDe(m.autorTipo, m.autorId),
       alvo: { tela: 'conversa', conversaId: m.conversaId, threadId: m.threadId },
       pendente: false,
@@ -317,7 +317,7 @@ export function montaCaixa(d: DadosCaixa): ItemCaixa[] {
   }
 
   for (const p of d.paginas) {
-    if (p.editorTipo !== 'agente' || p.atualizadoEm < d.desde) continue
+    if (p.editorTipo !== 'agent' || p.atualizadoEm < d.desde) continue
     const nome = agente(p.editorId)?.nome ?? traduz('inbox.anAgent')
     itens.push({
       chave: `wk:${p.id}:${p.atualizadoEm}`,

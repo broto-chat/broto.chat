@@ -34,7 +34,7 @@ export function exportaTime(db: Banco, ws: Workspace): PacoteDeTime {
       descricao: c.descricao,
       agentes: db
         .participantes(c.id)
-        .filter((p) => p.tipo === 'agente' && ids.has(p.id))
+        .filter((p) => p.tipo === 'agent' && ids.has(p.id))
         .map((p) => ({ chave: p.id, sempre: c.respostas?.[p.id] === 'sempre' })),
     })),
     rotinas: db

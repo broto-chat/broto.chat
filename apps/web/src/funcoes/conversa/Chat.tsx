@@ -190,11 +190,9 @@ export function AvatarAutor({
   id: string | null
   tamanho?: number
 }) {
-  const agente = useEstado((e) =>
-    tipo === 'agente' ? e.painel?.agentes.find((a) => a.id === id) : undefined,
-  )
+  const agente = useEstado((e) => (tipo === 'agent' ? e.painel?.agentes.find((a) => a.id === id) : undefined))
   const pessoa = useEstado((e) =>
-    tipo === 'pessoa' ? e.painel?.membros.find((m) => m.id === id) : undefined,
+    tipo === 'person' ? e.painel?.membros.find((m) => m.id === id) : undefined,
   )
   if (agente)
     return (
@@ -208,9 +206,9 @@ export function AvatarAutor({
     )
   return (
     <span className="avatar-pessoa" style={{ width: tamanho, height: tamanho, fontSize: tamanho * 0.36 }}>
-      {tipo === 'sistema' ? (
+      {tipo === 'system' ? (
         <Icone nome="ia" tamanho={tamanho * 0.5} />
-      ) : tipo === 'integracao' ? (
+      ) : tipo === 'integration' ? (
         <Icone nome="tomada" tamanho={tamanho * 0.5} />
       ) : (
         iniciais(pessoa?.nome ?? '?')
@@ -258,15 +256,15 @@ export function Bolha({
     setPaleta(false)
     if (ws) api.reage(ws, m.id, emoji).catch(() => {})
   }
-  const nomeDe = (q: { tipo: 'pessoa' | 'agente'; id: string }) =>
-    q.tipo === 'pessoa' && q.id === eu
+  const nomeDe = (q: { tipo: 'person' | 'agent'; id: string }) =>
+    q.tipo === 'person' && q.id === eu
       ? t('chat.msg.you')
-      : q.tipo === 'agente'
+      : q.tipo === 'agent'
         ? (painel.agentes.find((a) => a.id === q.id)?.nome ?? t('chat.msg.anAgent'))
         : (painel.membros.find((p) => p.id === q.id)?.nome ?? t('chat.msg.someone'))
-  const minha = m.autorTipo === 'pessoa' && m.autorId === eu
-  const sistema = m.autorTipo === 'sistema'
-  const agente = m.autorTipo === 'agente' ? painel.agentes.find((a) => a.id === m.autorId) : undefined
+  const minha = m.autorTipo === 'person' && m.autorId === eu
+  const sistema = m.autorTipo === 'system'
+  const agente = m.autorTipo === 'agent' ? painel.agentes.find((a) => a.id === m.autorId) : undefined
   const nome = nomeDoAutor(m, painel.agentes, painel.membros, painel.integracoes)
   const primeiro = conta?.pessoa?.nome.split(' ')[0]?.toLowerCase()
   const mostraAutor = canal && !minha && !agrupada
@@ -292,7 +290,7 @@ export function Bolha({
       if (ap && ap.estado !== 'pending') fora.push(<CartaoAprovacao key={i} ap={ap} />)
     }
   })
-  const linkDaPrevia = m.autorTipo !== 'sistema' ? primeiroLink(m.texto, origemPropria) : null
+  const linkDaPrevia = m.autorTipo !== 'system' ? primeiroLink(m.texto, origemPropria) : null
   if (linkDaPrevia) dentro.push(<PreviaDeLink key="previa" url={linkDaPrevia} />)
   const temBolha = Boolean(m.texto.trim()) || dentro.length > 0
 
@@ -316,7 +314,7 @@ export function Bolha({
         {mostraAutor && (
           <span className="msg-nome" style={corNome ? { color: corNome } : undefined}>
             {nome}
-            {m.autorTipo === 'integracao' && <span className="chip-mcp">{t('chat.msg.app')}</span>}
+            {m.autorTipo === 'integration' && <span className="chip-mcp">{t('chat.msg.app')}</span>}
           </span>
         )}
         {canal && minha && !agrupada && null}
@@ -372,7 +370,7 @@ export function Bolha({
         {m.reacoes?.length ? (
           <div className="msg-reacoes">
             {m.reacoes.map((r) => {
-              const minhaReacao = r.quem.some((q) => q.tipo === 'pessoa' && q.id === eu)
+              const minhaReacao = r.quem.some((q) => q.tipo === 'person' && q.id === eu)
               return (
                 <button
                   key={r.emoji}

@@ -39,7 +39,7 @@ export function MemoriaAba({ agente }: { agente: Ag }) {
   }
   const linha = (m: Memoria) => (
     <li key={m.id} className={m.estado === 'suggested' ? 'suggested' : ''}>
-      <Icone nome={m.origem === 'agente' ? 'memoria' : 'lapis'} tamanho={15} />
+      <Icone nome={m.origem === 'agent' ? 'memoria' : 'lapis'} tamanho={15} />
       {editando?.id === m.id ? (
         <input
           autoFocus
@@ -59,7 +59,7 @@ export function MemoriaAba({ agente }: { agente: Ag }) {
         <span className="item-textos">
           <span>{m.texto}</span>
           <span className="item-sub">
-            {m.origem === 'agente'
+            {m.origem === 'agent'
               ? t('agent.memory.learned', { name: agente.nome })
               : t('agent.memory.taught')}{' '}
             · {quando(m.criadoEm)}

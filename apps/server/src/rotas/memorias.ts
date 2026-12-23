@@ -23,7 +23,7 @@ export function rotas({ w, db, avisa, motor, visao, exige }: Contexto) {
     exige(c, 'memoria.revisar')
     const a = doWs(db.agente(c.req.param('id')), ws)
     const b = await corpo(c, z.object({ texto: z.string().trim().min(1).max(500) }))
-    const m = db.criaMemoria({ workspaceId: ws.id, agenteId: a.id, texto: b.texto, origem: 'pessoa' })
+    const m = db.criaMemoria({ workspaceId: ws.id, agenteId: a.id, texto: b.texto, origem: 'person' })
     avisa(ws.id, { tipo: 'memoria', memoria: m })
     return c.json(m, 201)
   })
@@ -52,7 +52,7 @@ export function rotas({ w, db, avisa, motor, visao, exige }: Contexto) {
     db.registra({
       workspaceId: ws.id,
       tipo: 'memoria.apagada',
-      atorTipo: 'pessoa',
+      atorTipo: 'person',
       atorId: c.get('pessoa').id,
       resumo: `Deleted a memory of ${db.agente(m.agenteId)?.nome ?? 'agente'}`,
       dados: { texto: m.texto },

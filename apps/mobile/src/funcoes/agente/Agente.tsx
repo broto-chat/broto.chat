@@ -20,7 +20,7 @@ export default function AgenteTela() {
   const cores = useCores()
   const agrupado = useAgrupado()
   const agente = useEstado((e) => e.agentes.find((a) => a.id === id))
-  const conversa = useEstado((e) => e.conversas.find((c) => c.tipo === 'direta' && c.agenteId === id))
+  const conversa = useEstado((e) => e.conversas.find((c) => c.tipo === 'direct' && c.agenteId === id))
   const [execucoes, setExecucoes] = useState<Execucao[] | null>(null)
   useCarrega(() => {
     const { cliente, workspaceId } = leEstado()

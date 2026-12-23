@@ -20,11 +20,11 @@ export abstract class MotorRotinas extends MotorVigias {
     if (c) return c
     const nova = this.db.criaConversa(
       workspaceId,
-      'direta',
+      'direct',
       agente.nome,
       [
-        { tipo: 'pessoa', id: pessoaId },
-        { tipo: 'agente', id: agente.id },
+        { tipo: 'person', id: pessoaId },
+        { tipo: 'agent', id: agente.id },
       ],
       { agenteId: agente.id },
     )
@@ -115,7 +115,7 @@ export abstract class MotorRotinas extends MotorVigias {
     this.db.registra({
       workspaceId: e.workspaceId,
       tipo: 'execucao.interrompida',
-      atorTipo: 'sistema',
+      atorTipo: 'system',
       atorId: null,
       resumo: t('rotina.interrompida', { quem: agente ? ` (${agente.nome})` : '' }),
       dados: { execucaoId: e.id, agenteId: e.agenteId },

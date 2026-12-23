@@ -102,9 +102,9 @@ test('failure and delivery email only for whoever sees the agent and the convers
   const otto = agente('Otto', banco.criaSetor(ws, { nome: 'Financeiro', cor: 'verde' }).id)
 
   // 1. falha numa DM da Ana com o Max: a Bia não participa nem decide os pedidos do Max
-  const dm = banco.criaConversa(ws, 'direta', 'Max', [
-    { tipo: 'pessoa', id: anaId },
-    { tipo: 'agente', id: max.id },
+  const dm = banco.criaConversa(ws, 'direct', 'Max', [
+    { tipo: 'person', id: anaId },
+    { tipo: 'agent', id: max.id },
   ])
   const ex = banco.criaExecucao({
     workspaceId: ws,

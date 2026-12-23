@@ -281,7 +281,7 @@ export const ferramentas: Ferramenta[] = [
       ctx.db.registra({
         workspaceId: ctx.agente.workspaceId,
         tipo: 'trabalho.iniciou',
-        atorTipo: 'agente',
+        atorTipo: 'agent',
         atorId: ctx.agente.id,
         resumo: `${ctx.agente.nome} started in the background: ${titulo}`,
         dados: { execucaoId: x.id, origem: ctx.execucao.id },

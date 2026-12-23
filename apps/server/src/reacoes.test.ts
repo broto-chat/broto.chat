@@ -51,7 +51,7 @@ test('the person adds and removes the reaction; emoji outside the list is refuse
   const conv = banco.criaConversaRapida(ws, ana.id, seiva)
   const m = banco.criaMensagem({
     conversaId: conv.id,
-    autorTipo: 'agente',
+    autorTipo: 'agent',
     autorId: seiva.id,
     texto: 'Pronto.',
   })
@@ -59,7 +59,7 @@ test('the person adds and removes the reaction; emoji outside the list is refuse
   const r1 = await reage(m.id, '🎉')
   expect(r1.status).toBe(200)
   expect(((await r1.json()) as Mensagem).reacoes).toEqual([
-    { emoji: '🎉', quem: [{ tipo: 'pessoa', id: ana.id }] },
+    { emoji: '🎉', quem: [{ tipo: 'person', id: ana.id }] },
   ])
   expect(banco.mensagens(conv.id).find((x) => x.id === m.id)?.reacoes?.[0]?.emoji).toBe('🎉')
 
@@ -78,10 +78,10 @@ test('the agent reacts to the person last message and it is recorded that it rea
   if (!seiva || !ana) throw new Error('sem dados')
   const conv = banco.criaConversaRapida(ws, ana.id, seiva)
   const antes = Date.now() - 1
-  banco.criaMensagem({ conversaId: conv.id, autorTipo: 'pessoa', autorId: ana.id, texto: 'primeira' })
+  banco.criaMensagem({ conversaId: conv.id, autorTipo: 'person', autorId: ana.id, texto: 'primeira' })
   const ultima = banco.criaMensagem({
     conversaId: conv.id,
-    autorTipo: 'pessoa',
+    autorTipo: 'person',
     autorId: ana.id,
     texto: 'valeu!',
   })
@@ -95,7 +95,7 @@ test('the agent reacts to the person last message and it is recorded that it rea
 
   expect(await f.executa(ctx, { emoji: '🙏' })).toBe('Reacted 🙏.')
   expect(banco.mensagem(ultima.id)?.reacoes).toEqual([
-    { emoji: '🙏', quem: [{ tipo: 'agente', id: seiva.id }] },
+    { emoji: '🙏', quem: [{ tipo: 'agent', id: seiva.id }] },
   ])
   expect(avisos[0]?.tipo).toBe('mensagem-alterada')
   expect(banco.agenteReagiuDesde(seiva.id, conv.id, antes)).toBe(true)

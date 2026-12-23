@@ -106,7 +106,7 @@ describe('ler o quadro de tarefas', () => {
         { id: '2', texto: 'ferramenta de ler', feito: false, verificacao: '' },
       ],
     })
-    db.comentaTarefa(t1.id, { autorTipo: 'pessoa', autorId: p.id, texto: 'revisão passa pelo Téo' })
+    db.comentaTarefa(t1.id, { autorTipo: 'person', autorId: p.id, texto: 'revisão passa pelo Téo' })
     db.criaTarefa({ workspaceId: w.id, titulo: 'Lista de espera', descricao: '' })
     const velha = db.criaTarefa({ workspaceId: w.id, titulo: 'Coisa antiga', descricao: '' })
     db.atualizaTarefa(velha.id, { arquivada: true })
@@ -220,7 +220,7 @@ describe('speak only when something changes', () => {
     }
     const textos = db
       .mensagens(conversa.id)
-      .filter((m) => m.autorTipo === 'agente')
+      .filter((m) => m.autorTipo === 'agent')
       .map((m) => m.texto)
     expect(textos).toEqual([
       'Continua parado: o computador do Davi não responde.',
@@ -233,7 +233,7 @@ describe('speak only when something changes', () => {
     const prov = roteiro([fala('Continua parado.'), fala('Continua parado, sem resposta do GitHub.')])
     const { db, w, p, motor, agente, conversa } = cena(prov)
     for (const texto of ['como está?', 'e agora?']) {
-      const m = db.criaMensagem({ conversaId: conversa.id, autorTipo: 'pessoa', autorId: p.id, texto })
+      const m = db.criaMensagem({ conversaId: conversa.id, autorTipo: 'person', autorId: p.id, texto })
       motor.recebe({
         workspaceId: w.id,
         agenteId: agente.id,
@@ -245,7 +245,7 @@ describe('speak only when something changes', () => {
       })
       await motor.ocioso()
     }
-    const textos = db.mensagens(conversa.id).filter((m) => m.autorTipo === 'agente')
+    const textos = db.mensagens(conversa.id).filter((m) => m.autorTipo === 'agent')
     expect(textos).toHaveLength(2)
   })
 })

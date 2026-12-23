@@ -189,7 +189,7 @@ export function rotas({
       db.registra({
         workspaceId: antes.id,
         tipo: b.ajustes.limites ? 'workspace.limites' : 'workspace.permissoes',
-        atorTipo: 'pessoa',
+        atorTipo: 'person',
         atorId: c.get('pessoa').id,
         resumo: b.ajustes.limites
           ? 'Changed the usage limits per person'

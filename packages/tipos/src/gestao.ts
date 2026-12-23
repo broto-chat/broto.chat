@@ -44,7 +44,7 @@ export interface Mudanca {
   acao: 'criar' | 'alterar' | 'apagar' | 'desfazer'
   antes: Record<string, unknown> | null
   depois: Record<string, unknown>
-  autorTipo: 'pessoa' | 'agente'
+  autorTipo: 'person' | 'agent'
   autorId: Id | null
   emNomeDe: Id | null
   execucaoId: Id | null
@@ -131,8 +131,8 @@ export interface DadosSetor {
 export interface DadosCanal {
   nome?: string
   descricao?: string
-  entram?: { tipo: 'pessoa' | 'agente'; id: Id }[]
-  saem?: { tipo: 'pessoa' | 'agente'; id: Id }[]
+  entram?: { tipo: 'person' | 'agent'; id: Id }[]
+  saem?: { tipo: 'person' | 'agent'; id: Id }[]
 }
 export interface DadosCofre {
   nome?: string

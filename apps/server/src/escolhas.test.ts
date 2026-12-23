@@ -71,7 +71,7 @@ test('one tap replies: the choice becomes the person message and the card closes
   const conv = banco.criaConversaRapida(ws, ana.id, seiva)
   const m = banco.criaMensagem({
     conversaId: conv.id,
-    autorTipo: 'agente',
+    autorTipo: 'agent',
     autorId: seiva.id,
     texto: 'Posso seguir de dois jeitos.',
     partes: [{ tipo: 'escolhas', pergunta: 'Qual ambiente?', opcoes: ['Production', 'Staging'] }],
@@ -81,16 +81,16 @@ test('one tap replies: the choice becomes the person message and the card closes
   const r = await pede('POST', `/api/w/${ws}/messages/${m.id}/choice`, { opcao: 1 })
   expect(r.status).toBe(200)
   expect(r.dados.resposta.texto).toBe('> Qual ambiente?\nStaging')
-  expect(r.dados.resposta.autorTipo).toBe('pessoa')
+  expect(r.dados.resposta.autorTipo).toBe('person')
   const cartao = banco.mensagem(m.id)?.partes[0]
   expect(cartao?.tipo === 'escolhas' && cartao.resposta?.opcao).toBe(1)
   expect(cartao?.tipo === 'escolhas' && cartao.resposta?.pessoaId).toBe(ana.id)
 
   const de_novo = await pede('POST', `/api/w/${ws}/messages/${m.id}/choice`, { opcao: 0 })
   expect(de_novo.status).toBe(409)
-  const dela = banco.mensagens(conv.id).filter((x) => x.autorTipo === 'pessoa')
+  const dela = banco.mensagens(conv.id).filter((x) => x.autorTipo === 'person')
   expect(dela).toHaveLength(1)
 
-  const sem = banco.criaMensagem({ conversaId: conv.id, autorTipo: 'agente', autorId: seiva.id, texto: 'oi' })
+  const sem = banco.criaMensagem({ conversaId: conv.id, autorTipo: 'agent', autorId: seiva.id, texto: 'oi' })
   expect((await pede('POST', `/api/w/${ws}/messages/${sem.id}/choice`, { opcao: 0 })).status).toBe(404)
 })

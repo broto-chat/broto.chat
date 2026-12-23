@@ -86,7 +86,7 @@ describe('view scope', () => {
     banco.registra({
       workspaceId: ws,
       tipo: 'agente.chamou',
-      atorTipo: 'agente',
+      atorTipo: 'agent',
       atorId: rui.id,
       resumo: 'Rui closed the month',
       dados: {},

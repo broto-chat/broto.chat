@@ -137,7 +137,7 @@ function avisoDoNavegador(a: Aviso) {
   } else if (a.tipo === 'entrega' && t.entregas) {
     titulo = traduz('client.notify.delivered', { name: nome(a.entrega.agenteId) })
     corpo = a.entrega.titulo
-  } else if (a.tipo === 'mensagem' && a.mensagem.autorTipo === 'agente' && t.mencoes) {
+  } else if (a.tipo === 'mensagem' && a.mensagem.autorTipo === 'agent' && t.mencoes) {
     const primeiro = estado.conta?.pessoa?.nome.split(' ')[0]
     if (!primeiro || p.conversas.silenciadas.includes(a.conversaId)) return
     if (!new RegExp(`@${primeiro}\\b`, 'iu').test(a.mensagem.texto)) return
@@ -176,7 +176,7 @@ function aplica(a: Aviso) {
       break
     case 'mensagem': {
       if (a.mensagem.threadId) break
-      const minha = a.mensagem.autorTipo === 'pessoa' && a.mensagem.autorId === estado.conta?.pessoa?.id
+      const minha = a.mensagem.autorTipo === 'person' && a.mensagem.autorId === estado.conta?.pessoa?.id
       mudaPainel((p) => ({
         conversas: p.conversas.map((c) =>
           c.id === a.conversaId

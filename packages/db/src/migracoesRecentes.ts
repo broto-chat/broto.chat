@@ -71,6 +71,7 @@ export const GRUPOS_MIGRADOS = [
   'approvals',
   'runs',
   'agents',
+  'conversations',
 ] as const
 
 export const MIGRACOES_RECENTES = [

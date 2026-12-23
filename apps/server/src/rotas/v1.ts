@@ -50,7 +50,7 @@ export function rotas({ app, db, avisa, motor, ipDe, porTokenIp }: Contexto) {
     const m = db.criaMensagem({
       conversaId: canal.id,
       threadId: b.threadId ?? null,
-      autorTipo: 'integracao',
+      autorTipo: 'integration',
       autorId: i.id,
       texto: b.texto,
     })
@@ -61,7 +61,7 @@ export function rotas({ app, db, avisa, motor, ipDe, porTokenIp }: Contexto) {
       const a = n ? db.agentePorNome(i.workspaceId, n) : null
       if (a && !a.arquivado) {
         alvos.set(a.id, a)
-        db.adicionaParticipante(canal.id, { tipo: 'agente', id: a.id })
+        db.adicionaParticipante(canal.id, { tipo: 'agent', id: a.id })
       }
     }
     for (const [id, modo] of Object.entries(canal.respostas ?? {})) {
@@ -85,7 +85,7 @@ export function rotas({ app, db, avisa, motor, ipDe, porTokenIp }: Contexto) {
     db.registra({
       workspaceId: i.workspaceId,
       tipo: 'integracao.mensagem',
-      atorTipo: 'sistema',
+      atorTipo: 'system',
       atorId: null,
       resumo: `${i.nome} wrote in #${canal.nome}`,
       dados: { integracaoId: i.id, mensagemId: m.id, agentes: [...alvos.keys()] },

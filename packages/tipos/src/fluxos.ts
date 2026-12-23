@@ -19,7 +19,7 @@ export function marcadosNoTexto(texto: string, agentes: { id: Id; nome: string }
 }
 
 export interface MensagemDoCanal {
-  autorTipo: 'pessoa' | 'agente' | 'integracao' | 'sistema'
+  autorTipo: 'person' | 'agent' | 'integration' | 'system'
   autorId: Id | null
   criadoEm: number
 }
@@ -35,7 +35,7 @@ export function quemRespondeSemMarca(d: {
   const ultimoAgente = (ms: MensagemDoCanal[], desde: number) =>
     [...ms]
       .reverse()
-      .find((m) => m.autorTipo === 'agente' && m.autorId && noCanal.has(m.autorId) && m.criadoEm >= desde)
+      .find((m) => m.autorTipo === 'agent' && m.autorId && noCanal.has(m.autorId) && m.criadoEm >= desde)
       ?.autorId ?? null
   const daThread = ultimoAgente(d.thread, 0)
   if (daThread) return daThread

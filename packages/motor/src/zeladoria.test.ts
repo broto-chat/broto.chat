@@ -760,7 +760,7 @@ describe('storage, brain and archived folders', () => {
       slug: 'vazia',
       titulo: 'Vazia',
       corpo: '',
-      autorTipo: 'pessoa',
+      autorTipo: 'person',
       autorId: x.rita.id,
     })
     await x.z.zela(x.w.id)
@@ -930,7 +930,7 @@ describe('judgment and weekly summary', () => {
     x.db.registra({
       workspaceId: x.w.id,
       tipo: 'zeladoria.limpeza',
-      atorTipo: 'sistema',
+      atorTipo: 'system',
       atorId: null,
       resumo: 'limpou',
       dados: { removidas: ['a', 'b'] },

@@ -74,7 +74,7 @@ function rotasGithubApp(o: OpcoesGithubApp) {
     db.registra({
       workspaceId: ws,
       tipo,
-      atorTipo: quem ? 'pessoa' : 'sistema',
+      atorTipo: quem ? 'person' : 'system',
       atorId: quem,
       resumo,
       dados,

@@ -31,7 +31,7 @@ export function rotas(p: Pedido): Resposta | undefined {
         aceitoEm: null,
       }
       convites.unshift(cv)
-      registra('pessoa.convidada', `Invited ${email}`, { tipo: 'pessoa', id: eu.id })
+      registra('pessoa.convidada', `Invited ${email}`, { tipo: 'person', id: eu.id })
       return [201, { convite: cv, link: `${location.origin}/convite/${cv.token}`, enviado: false }]
     }
   }

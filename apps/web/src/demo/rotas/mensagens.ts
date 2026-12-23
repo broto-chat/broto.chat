@@ -22,14 +22,14 @@ export function rotas(p: Pedido): Resposta | undefined {
           r = { emoji, quem: [] }
           lista.push(r)
         }
-        const i = r.quem.findIndex((q) => q.tipo === 'pessoa' && q.id === eu.id)
+        const i = r.quem.findIndex((q) => q.tipo === 'person' && q.id === eu.id)
         if (i >= 0) r.quem.splice(i, 1)
-        else r.quem.push({ tipo: 'pessoa', id: eu.id })
+        else r.quem.push({ tipo: 'person', id: eu.id })
         msg.reacoes = lista.filter((x) => x.quem.length > 0)
         avisa({ tipo: 'mensagem-alterada', conversaId: msg.conversaId, mensagem: msg })
         return [200, msg]
       }
-      if (msg.autorTipo !== 'pessoa' || msg.autorId !== eu.id)
+      if (msg.autorTipo !== 'person' || msg.autorId !== eu.id)
         throw new ErroPedido(403, 'You can only edit your own messages.')
       const texto = String(b.texto ?? '').trim()
       if (!texto) throw new ErroPedido(400, 'Write something.')

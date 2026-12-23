@@ -37,7 +37,7 @@ export function rotas(p: Pedido): Resposta | undefined {
           valor
             ? `Changed the value of ${it.nome}`
             : `Changed ${Object.keys(resto).join(', ')} of ${it.nome}`,
-          { tipo: 'pessoa', id: eu.id },
+          { tipo: 'person', id: eu.id },
           { itemId: it.id },
         )
         avisa({ tipo: 'cofre', item: it })

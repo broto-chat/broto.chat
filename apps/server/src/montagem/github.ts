@@ -89,7 +89,7 @@ export function criaGithub({ db, apps, motor, relogios, travaDeDisco, avisa, lig
     db.registra({
       workspaceId: ws,
       tipo: 'conexao.criada',
-      atorTipo: 'pessoa',
+      atorTipo: 'person',
       atorId: quem,
       resumo: 'Turned on the GitHub tools through the broto app',
       dados: { conexaoId: conexao.id, app: 'github', autenticacao: 'github-app' },

@@ -56,7 +56,7 @@ export function rotas({ w, db, avisa, motor, leitor, visao, doEscopo }: Contexto
     db.registra({
       workspaceId: ws.id,
       tipo: 'habilidade.da_execucao',
-      atorTipo: 'pessoa',
+      atorTipo: 'person',
       atorId: c.get('pessoa').id,
       resumo: `Saved a run as the proposed skill /${b.nome}`,
       dados: { habilidadeId: h.id, ...r.origem },

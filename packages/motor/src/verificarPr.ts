@@ -190,7 +190,7 @@ export function ferramentaVerificarPr(d: DepsVerificarPr): Ferramenta {
       ctx.db.registra({
         workspaceId: ctx.agente.workspaceId,
         tipo: 'contrato.verificado',
-        atorTipo: 'agente',
+        atorTipo: 'agent',
         atorId: ctx.agente.id,
         resumo: `${ctx.agente.nome} verificou o PR ${numero} de ${repositorio}: ${aprovado ? 'aprovou' : 'reprovou'}`,
         dados: {

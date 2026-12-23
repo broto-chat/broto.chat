@@ -244,7 +244,7 @@ export function Auditoria() {
   const g = GRUPOS_AUDITORIA.find((x) => x.chave === grupo)
   const lista = eventos.filter((e) => !g?.prefixos.length || g.prefixos.some((p) => e.tipo.startsWith(p)))
   const autor = (e: Evento) => {
-    if (e.atorTipo === 'agente') {
+    if (e.atorTipo === 'agent') {
       const a = painel?.agentes.find((x) => x.id === e.atorId)
       return a ? (
         <Broto cor={a.cor} agenteId={a.id} estado={a.estado} expressao={a.expressao} tamanho={28} />
@@ -256,7 +256,7 @@ export function Auditoria() {
     return m ? <AvatarPessoa nome={m.nome} tamanho={28} /> : <span className="avatar-pessoa pequeno">·</span>
   }
   const nome = (e: Evento) =>
-    e.atorTipo === 'agente'
+    e.atorTipo === 'agent'
       ? painel?.agentes.find((a) => a.id === e.atorId)?.nome
       : painel?.membros.find((m) => m.id === e.atorId)?.nome
   return (

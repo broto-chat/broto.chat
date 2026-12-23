@@ -58,7 +58,7 @@ describe('avisar_agora', () => {
         id: 'm0',
         conversaId: 'c1',
         threadId: 't9',
-        autorTipo: 'agente',
+        autorTipo: 'agent',
         autorId: 'a1',
         texto: 'Vou abrir o navegador e já te mando.',
         execucaoId: 'e1',

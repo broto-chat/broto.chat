@@ -300,7 +300,7 @@ function DetalheCofre({ item: it, pode }: { item: ItemCofre; pode: boolean }) {
     }
   }
   const quem = (e: Evento) =>
-    e.atorTipo === 'agente'
+    e.atorTipo === 'agent'
       ? (agentes.find((a) => a.id === e.atorId)?.nome ?? t('settings.vault.agent'))
       : (membros.find((m) => m.id === e.atorId)?.nome ?? t('settings.vault.someone'))
   const dia = (ms: number | null) => {

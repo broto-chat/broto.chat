@@ -405,7 +405,7 @@ describe('SSE subscription in the main process (#630)', () => {
     // answered in the app: the re-read inbox drops the question
     m.dados.caixa = []
     const c = m.conexoes[0] as Conexao
-    m.aviso(c, { tipo: 'mensagem-alterada', conversaId: 'c1', mensagem: { id: 'm1', autorTipo: 'agente' } })
+    m.aviso(c, { tipo: 'mensagem-alterada', conversaId: 'c1', mensagem: { id: 'm1', autorTipo: 'agent' } })
     await m.rel.avanca(CAIXA_MS + JUNCAO_MS)
     expect(m.tipo('pedidos').at(-1)?.lista).toEqual([])
     m.a.desliga()
@@ -431,12 +431,12 @@ describe('SSE subscription in the main process (#630)', () => {
     m.aviso(c, {
       tipo: 'mensagem',
       conversaId: 'c9',
-      mensagem: { autorTipo: 'agente', autorId: 'ag1', texto: 'other' },
+      mensagem: { autorTipo: 'agent', autorId: 'ag1', texto: 'other' },
     })
     m.aviso(c, {
       tipo: 'mensagem',
       conversaId: 'cr1',
-      mensagem: { autorTipo: 'agente', autorId: 'ag1', texto: 'The price\nof #422.' },
+      mensagem: { autorTipo: 'agent', autorId: 'ag1', texto: 'The price\nof #422.' },
     })
     await m.rel.avanca(JUNCAO_MS)
     expect(m.tipo('fala').at(-1)).toEqual({
@@ -480,7 +480,7 @@ describe('SSE subscription in the main process (#630)', () => {
       tipo: 'mensagem',
       conversaId: 'cr1',
       mensagem: {
-        autorTipo: 'agente',
+        autorTipo: 'agent',
         autorId: 'ag1',
         texto: '',
         partes: [{ tipo: 'erro', texto: 'Account usage limit reached' }],

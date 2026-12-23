@@ -104,11 +104,11 @@ describe('engine brakes', () => {
     const { db, w, agente, pes, motor } = montar({ tetoTrabalhos: 1, janelaAlertaMs: 0 })
     const conversa = db.criaConversa(
       w.id,
-      'direta',
+      'direct',
       'Ana e Teo',
       [
-        { tipo: 'pessoa', id: pes.id },
-        { tipo: 'agente', id: agente.id },
+        { tipo: 'person', id: pes.id },
+        { tipo: 'agent', id: agente.id },
       ],
       { agenteId: agente.id },
     )

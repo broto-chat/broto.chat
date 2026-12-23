@@ -67,7 +67,7 @@ export function rotas({ w, db, avisa, exige, notasDoEscopo }: Contexto) {
     const ws = c.get('workspace')
     const p = doWs(db.pagina(c.req.param('id')), ws)
     const b = await corpo(c, z.object({ acao: z.enum(['aceitar', 'descartar']) }))
-    const quem = { editorTipo: 'pessoa' as const, editorId: c.get('pessoa').id }
+    const quem = { editorTipo: 'person' as const, editorId: c.get('pessoa').id }
     let nova: typeof p | null = p
     if (p.estado === 'suggested') {
       if (b.acao === 'aceitar')
@@ -91,7 +91,7 @@ export function rotas({ w, db, avisa, exige, notasDoEscopo }: Contexto) {
     db.registra({
       workspaceId: ws.id,
       tipo: b.acao === 'aceitar' ? 'cerebro.aceito' : 'cerebro.descartado',
-      atorTipo: 'pessoa',
+      atorTipo: 'person',
       atorId: c.get('pessoa').id,
       resumo: `${b.acao === 'aceitar' ? 'Accepted' : 'Dismissed'} the suggestion on "${p.titulo}"`,
       dados: { paginaId: p.id },
@@ -158,17 +158,17 @@ export function rotas({ w, db, avisa, exige, notasDoEscopo }: Contexto) {
         ...(n.sempre ? { sempre: true } : {}),
       }
       if (existe) {
-        db.atualizaPagina(existe.id, { ...dados, editorTipo: 'pessoa', editorId: p.id })
+        db.atualizaPagina(existe.id, { ...dados, editorTipo: 'person', editorId: p.id })
         atualizadas++
       } else {
-        db.criaPagina({ workspaceId: ws.id, slug: n.slug, ...dados, autorTipo: 'pessoa', autorId: p.id })
+        db.criaPagina({ workspaceId: ws.id, slug: n.slug, ...dados, autorTipo: 'person', autorId: p.id })
         criadas++
       }
     }
     db.registra({
       workspaceId: ws.id,
       tipo: 'cerebro.importado',
-      atorTipo: 'pessoa',
+      atorTipo: 'person',
       atorId: p.id,
       resumo: `Imported ${criadas + atualizadas} notes into the brain`,
       dados: { criadas, atualizadas, recusadas: recusadas.length },
@@ -198,13 +198,13 @@ export function rotas({ w, db, avisa, exige, notasDoEscopo }: Contexto) {
       tags: b.tags ?? [],
       setorId: b.setorId ?? null,
       sempre: b.sempre ?? false,
-      autorTipo: 'pessoa',
+      autorTipo: 'person',
       autorId: c.get('pessoa').id,
     })
     db.registra({
       workspaceId: ws.id,
       tipo: 'wiki.criada',
-      atorTipo: 'pessoa',
+      atorTipo: 'person',
       atorId: c.get('pessoa').id,
       resumo: `Created the page ${p.titulo} in the wiki`,
       dados: { paginaId: p.id },
@@ -225,7 +225,7 @@ export function rotas({ w, db, avisa, exige, notasDoEscopo }: Contexto) {
     if (b.setorId) doWs(db.setor(b.setorId), ws)
     const nova = db.atualizaPagina(p.id, {
       ...b,
-      editorTipo: 'pessoa',
+      editorTipo: 'person',
       editorId: c.get('pessoa').id,
     })
     if (nova) avisa(ws.id, { tipo: 'pagina', pagina: nova })
@@ -240,7 +240,7 @@ export function rotas({ w, db, avisa, exige, notasDoEscopo }: Contexto) {
     db.registra({
       workspaceId: ws.id,
       tipo: 'wiki.apagada',
-      atorTipo: 'pessoa',
+      atorTipo: 'person',
       atorId: c.get('pessoa').id,
       resumo: `Deleted the page ${p.titulo} from the wiki`,
       dados: { paginaId: p.id },

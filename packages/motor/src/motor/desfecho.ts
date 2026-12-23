@@ -117,7 +117,7 @@ export abstract class MotorDesfecho extends MotorControle {
       this.db.registra({
         workspaceId: ws.id,
         tipo: 'autonomia.barrada',
-        atorTipo: 'agente',
+        atorTipo: 'agent',
         atorId: agente.id,
         resumo: tradutorNucleo(this.idiomaDe(agente)).t('desfecho.barrou', {
           acao: f.titulo(c.argumentos),
@@ -136,7 +136,7 @@ export abstract class MotorDesfecho extends MotorControle {
     const juntaNela =
       ultima &&
       ultima.execucaoId === e.id &&
-      ultima.autorTipo === 'agente' &&
+      ultima.autorTipo === 'agent' &&
       ultima.autorId === agente.id &&
       ultima.partes.length > 0 &&
       ultima.partes.every((p) => p.tipo === 'aprovacao')
@@ -161,7 +161,7 @@ export abstract class MotorDesfecho extends MotorControle {
     const m = this.db.criaMensagem({
       conversaId: e.conversaId,
       threadId: e.threadId,
-      autorTipo: 'agente',
+      autorTipo: 'agent',
       autorId: agente.id,
       texto,
       partes,
@@ -190,7 +190,7 @@ export abstract class MotorDesfecho extends MotorControle {
       .at(-1)
     const repetiu =
       !!ultima &&
-      ultima.autorTipo === 'agente' &&
+      ultima.autorTipo === 'agent' &&
       ultima.autorId === agente.id &&
       agora() - ultima.criadoEm < 30 * 60_000 &&
       quaseIgual(ultima.texto, texto, 0.35)
@@ -198,7 +198,7 @@ export abstract class MotorDesfecho extends MotorControle {
       this.db.registra({
         workspaceId: e.workspaceId,
         tipo: 'agente.calou',
-        atorTipo: 'agente',
+        atorTipo: 'agent',
         atorId: agente.id,
         resumo: tradutorNucleo(this.idiomaDe(agente)).t('desfecho.calouRepetir', { nome: agente.nome }),
         dados: { execucaoId: e.id, conversaId: e.conversaId },
@@ -211,7 +211,7 @@ export abstract class MotorDesfecho extends MotorControle {
     const anterior = this.db
       .mensagens(e.conversaId, e.threadId ? { threadId: e.threadId } : { limite: 30 })
       .filter(
-        (m) => m.autorTipo === 'agente' && m.autorId === agente.id && agora() - m.criadoEm < 3 * 3_600_000,
+        (m) => m.autorTipo === 'agent' && m.autorId === agente.id && agora() - m.criadoEm < 3 * 3_600_000,
       )
       .at(-1)
     const repetiu = Boolean(anterior && ehStatusSemNovidade(anterior.texto))
@@ -219,7 +219,7 @@ export abstract class MotorDesfecho extends MotorControle {
       this.db.registra({
         workspaceId: e.workspaceId,
         tipo: 'agente.calou',
-        atorTipo: 'agente',
+        atorTipo: 'agent',
         atorId: agente.id,
         resumo: tradutorNucleo(this.idiomaDe(agente)).t('desfecho.calouStatus', { nome: agente.nome }),
         dados: { execucaoId: e.id, conversaId: e.conversaId },
@@ -229,7 +229,7 @@ export abstract class MotorDesfecho extends MotorControle {
 
   protected acordaMarcados(e: Execucao, agente: Agente, m: Mensagem) {
     const conv = e.conversaId ? this.db.conversa(e.conversaId) : null
-    if (conv?.tipo !== 'canal' || !m.texto) return
+    if (conv?.tipo !== 'channel' || !m.texto) return
     const modos = conv.respostas ?? {}
     const quemPediu = e.delegacaoId ? this.db.delegacao(e.delegacaoId)?.deAgenteId : null
     const candidatos = this.db
@@ -247,7 +247,7 @@ export abstract class MotorDesfecho extends MotorControle {
       this.db.registra({
         workspaceId: e.workspaceId,
         tipo: 'agente.cadeia_longa',
-        atorTipo: 'agente',
+        atorTipo: 'agent',
         atorId: agente.id,
         resumo: tradutorNucleo(this.idiomaDe(agente)).t('desfecho.cadeiaLonga', {
           nome: agente.nome,
@@ -264,7 +264,7 @@ export abstract class MotorDesfecho extends MotorControle {
       if (vezes.length >= 8) continue
       this.pares.set(par, [...vezes, t])
       const acorda = () => {
-        this.db.adicionaParticipante(conv.id, { tipo: 'agente', id })
+        this.db.adicionaParticipante(conv.id, { tipo: 'agent', id })
         this.recebe({
           workspaceId: e.workspaceId,
           agenteId: id,
@@ -289,7 +289,7 @@ export abstract class MotorDesfecho extends MotorControle {
             this.db.registra({
               workspaceId: e.workspaceId,
               tipo: 'agente.nao_acordou',
-              atorTipo: 'agente',
+              atorTipo: 'agent',
               atorId: agente.id,
               resumo: tradutorNucleo(this.idiomaDe(agente)).t('desfecho.naoAcordou', {
                 alvo: alvo.nome,
@@ -315,7 +315,7 @@ export abstract class MotorDesfecho extends MotorControle {
       turnos: [{ papel: 'usuario', texto: pedidoDoJuizDeAcordar(alvo, autor, texto) }],
       ferramentas: [],
       modelo: alvo.modelo,
-      esforco: 'baixo',
+      esforco: 'low',
       pasta: pastaDoAgente(this.o.dataDir, alvo.id),
     })
     this.db.atualizaExecucao(e.id, { tokens: r.uso })
@@ -341,7 +341,7 @@ export abstract class MotorDesfecho extends MotorControle {
     this.db.registra({
       workspaceId: e.workspaceId,
       tipo: 'agente.retorno_marcado',
-      atorTipo: 'sistema',
+      atorTipo: 'system',
       atorId: null,
       resumo: tradutorNucleo(this.idiomaDe(agente)).t('desfecho.retornoMarcado', {
         nome: agente.nome,
@@ -418,7 +418,7 @@ export abstract class MotorDesfecho extends MotorControle {
       if (x) this.avisa(e.workspaceId, { tipo: 'tarefa', tarefa: x })
       if (parado && !espera) {
         const c = this.db.comentaTarefa(t.id, {
-          autorTipo: 'agente',
+          autorTipo: 'agent',
           autorId: agente.id,
           texto: tradutorNucleo(this.idiomaDe(agente)).t('desfecho.voltouSemAvancar', {
             resposta:
@@ -498,7 +498,7 @@ export abstract class MotorDesfecho extends MotorControle {
     )
     const tr = tradutorNucleo(this.idiomaDe(agente))
     const comenta = (msg: string) => {
-      const x = this.db.comentaTarefa(t.id, { autorTipo: 'agente', autorId: agente.id, texto: msg })
+      const x = this.db.comentaTarefa(t.id, { autorTipo: 'agent', autorId: agente.id, texto: msg })
       if (x) this.avisa(e.workspaceId, { tipo: 'tarefa', tarefa: x })
     }
     if (!a.aprovado && t.continuar && t.voltas < MAX_VOLTAS_TAREFA && !agente.pausado) {

@@ -5,12 +5,12 @@ const prepara = (textos: string[]) => {
   const b = new Banco()
   const p = b.criaPessoa('ana@ex.com', 'Ana', 'hash')
   const w = b.criaWorkspace('Estúdio', p.id)
-  const c = b.criaConversa(w.id, 'canal', 'geral', [{ tipo: 'pessoa', id: p.id }])
-  const outra = b.criaConversa(w.id, 'canal', 'outra', [{ tipo: 'pessoa', id: p.id }])
-  for (const texto of textos) b.criaMensagem({ conversaId: c.id, autorTipo: 'pessoa', autorId: p.id, texto })
+  const c = b.criaConversa(w.id, 'channel', 'geral', [{ tipo: 'person', id: p.id }])
+  const outra = b.criaConversa(w.id, 'channel', 'outra', [{ tipo: 'person', id: p.id }])
+  for (const texto of textos) b.criaMensagem({ conversaId: c.id, autorTipo: 'person', autorId: p.id, texto })
   b.criaMensagem({
     conversaId: outra.id,
-    autorTipo: 'pessoa',
+    autorTipo: 'person',
     autorId: p.id,
     texto: 'prazo do estúdio é sexta',
   })

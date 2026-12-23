@@ -454,16 +454,16 @@ export function aplica(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: P
           .filter((x): x is { id: Id; sempre: boolean } => Boolean(x.id))
         let id = item.alvoId
         if (!id) {
-          id = db.criaConversa(ws.id, 'canal', t(d.nome), [{ tipo: 'pessoa', id: pessoaId }], {
+          id = db.criaConversa(ws.id, 'channel', t(d.nome), [{ tipo: 'person', id: pessoaId }], {
             descricao: d.descricao,
           }).id
         }
         const c = db.conversa(id) as Conversa
         const ja = new Set(db.participantes(id).map((x) => `${x.tipo}:${x.id}`))
         if (!ja.has(`pessoa:${pessoaId}`) && !item.adotado)
-          db.adicionaParticipante(id, { tipo: 'pessoa', id: pessoaId })
+          db.adicionaParticipante(id, { tipo: 'person', id: pessoaId })
         for (const x of lista)
-          if (!ja.has(`agente:${x.id}`)) db.adicionaParticipante(id, { tipo: 'agente', id: x.id })
+          if (!ja.has(`agente:${x.id}`)) db.adicionaParticipante(id, { tipo: 'agent', id: x.id })
         const respostas = { ...(c.respostas ?? {}) }
         for (const x of lista)
           if (x.sempre && !(item.adotado && ja.has(`agente:${x.id}`))) respostas[x.id] = 'sempre'
@@ -522,7 +522,7 @@ export function aplica(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: P
               workspaceId: ws.id,
               agenteId: agenteDe.get(agente) as Id,
               texto,
-              origem: 'pessoa',
+              origem: 'person',
             }).id
         } else {
           const n = deMarkdown(
@@ -538,14 +538,14 @@ export function aplica(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: P
             tags: n.tags.slice(0, 20),
             ...(d.sempre === true ? { sempre: true } : {}),
           }
-          if (id) db.atualizaPagina(id, { ...dadosPagina, editorTipo: 'pessoa', editorId: pessoaId })
+          if (id) db.atualizaPagina(id, { ...dadosPagina, editorTipo: 'person', editorId: pessoaId })
           else {
             const slug = db.paginaPorSlug(ws.id, n.slug) ? `${n.slug}-${item.chave.slice(0, 8)}` : n.slug
             id = db.criaPagina({
               workspaceId: ws.id,
               slug,
               ...dadosPagina,
-              autorTipo: 'pessoa',
+              autorTipo: 'person',
               autorId: pessoaId,
             }).id
           }
@@ -564,7 +564,7 @@ export function aplica(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: P
   db.registra({
     workspaceId: ws.id,
     tipo: 'time.importado',
-    atorTipo: 'pessoa',
+    atorTipo: 'person',
     atorId: pessoaId,
     resumo: `Imported a team: ${feitos.filter((i) => i.acao === 'criar').length} created, ${feitos.filter((i) => i.acao === 'atualizar').length} updated`,
     dados: { app: p.origem.app, contagem: contagem(feitos) },

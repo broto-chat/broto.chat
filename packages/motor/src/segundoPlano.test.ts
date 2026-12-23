@@ -29,7 +29,7 @@ function cena() {
     acessos: { tarefas: 'escrever' },
     responsavelId: p.id,
   })
-  const conversa = db.criaConversa(w.id, 'direta', '', [])
+  const conversa = db.criaConversa(w.id, 'direct', '', [])
   const origem = db.criaExecucao({
     workspaceId: w.id,
     agenteId: agente.id,

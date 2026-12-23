@@ -49,7 +49,7 @@ export function rotas({
         db.registra({
           workspaceId: ws,
           tipo: 'conta_ia.endereco_recusado',
-          atorTipo: 'sistema',
+          atorTipo: 'system',
           atorId: null,
           resumo: `The AI account ${conta.apelido} stopped: its address is no longer accepted`,
           dados: { contaId: conta.id },
@@ -99,7 +99,7 @@ export function rotas({
     db.registra({
       workspaceId: c.get('workspace').id,
       tipo,
-      atorTipo: 'pessoa',
+      atorTipo: 'person',
       atorId: c.get('pessoa').id,
       resumo,
       dados: { contaId },
@@ -293,7 +293,7 @@ export function rotas({
     db.registra({
       workspaceId: ws.id,
       tipo: 'conta_ia.reordenada',
-      atorTipo: 'pessoa',
+      atorTipo: 'person',
       atorId: c.get('pessoa').id,
       resumo: 'Changed the order in which AI accounts are used',
       dados: { ids: b.ids },

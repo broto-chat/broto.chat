@@ -33,7 +33,7 @@ export function agrupa(ms: Mensagem[], agora = Date.now()): ItemDaConversa[] {
       !!b &&
       a.autorTipo === b.autorTipo &&
       a.autorId === b.autorId &&
-      a.autorTipo !== 'sistema' &&
+      a.autorTipo !== 'system' &&
       Math.abs(b.criadoEm - a.criadoEm) < JUNTA_MS &&
       mesmoDia(a.criadoEm, b.criadoEm)
     itens.push({ tipo: 'mensagem', chave: m.id, m, primeira: !junto(antes, m), ultima: !junto(m, depois) })

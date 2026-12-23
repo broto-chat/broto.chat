@@ -228,7 +228,7 @@ function Habilidades() {
     const a = painel.agentes.find((x) => x.id === h.agenteId) ?? principal
     if (!a) return
     const c =
-      painel.conversas.find((x) => x.tipo === 'direta' && x.agenteId === a.id) ??
+      painel.conversas.find((x) => x.tipo === 'direct' && x.agenteId === a.id) ??
       (await api.conversaCom(ws, a.id))
     await api.envia(ws, c.id, `/${h.nome}`)
     vai(`/w/${ws}/c/${c.id}`)

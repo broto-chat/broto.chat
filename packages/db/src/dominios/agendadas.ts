@@ -102,7 +102,7 @@ export class Agendadas extends BaseBanco {
           r = { emoji, quem: [] }
           lista.push(r)
         }
-        r.quem.push({ tipo: s(l.author_type) as 'pessoa' | 'agente', id: s(l.author_id) })
+        r.quem.push({ tipo: s(l.author_type) as 'person' | 'agent', id: s(l.author_id) })
         por.set(s(l.message_id), lista)
       }
     }
@@ -116,7 +116,7 @@ export class Agendadas extends BaseBanco {
     return Boolean(
       this.um(
         `SELECT 1 AS x FROM reactions r JOIN messages m ON m.id = r.message_id
-         WHERE r.author_type = 'agente' AND r.author_id = ? AND m.conversation_id = ? AND r.created_at >= ? LIMIT 1`,
+         WHERE r.author_type = 'agent' AND r.author_id = ? AND m.conversation_id = ? AND r.created_at >= ? LIMIT 1`,
         agenteId,
         conversaId,
         desde,
@@ -124,7 +124,7 @@ export class Agendadas extends BaseBanco {
     )
   }
 
-  alternaReacao(mensagemId: Id, autor: { tipo: 'pessoa' | 'agente'; id: Id }, emoji: string, por?: boolean) {
+  alternaReacao(mensagemId: Id, autor: { tipo: 'person' | 'agent'; id: Id }, emoji: string, por?: boolean) {
     const tem = this.um(
       'SELECT 1 AS x FROM reactions WHERE message_id = ? AND author_type = ? AND author_id = ? AND emoji = ?',
       mensagemId,
@@ -203,10 +203,10 @@ export class Agendadas extends BaseBanco {
   mensagensComEscolhaAberta(workspaceId: Id, desde: number, limite = 100): Mensagem[] {
     return this.todos(
       `SELECT m.* FROM messages m JOIN conversations c ON c.id = m.conversation_id
-       WHERE c.workspace_id = ? AND m.created_at >= ? AND m.author_type = 'agente'
+       WHERE c.workspace_id = ? AND m.created_at >= ? AND m.author_type = 'agent'
          AND m.parts LIKE '%"tipo":"escolhas"%' AND m.parts NOT LIKE '%"resposta":%'
          AND NOT EXISTS (SELECT 1 FROM messages x WHERE x.conversation_id = m.conversation_id
-           AND coalesce(x.thread_id, '') = coalesce(m.thread_id, '') AND x.author_type = 'pessoa'
+           AND coalesce(x.thread_id, '') = coalesce(m.thread_id, '') AND x.author_type = 'person'
            AND x.created_at > m.created_at)
        ORDER BY m.created_at DESC LIMIT ?`,
       workspaceId,
@@ -219,8 +219,8 @@ export class Agendadas extends BaseBanco {
     return this.todos(
       `SELECT m.* FROM messages m JOIN conversations c ON c.id = m.conversation_id
        WHERE c.workspace_id = ? AND m.thread_id IS NOT NULL AND m.created_at >= ?
-         AND NOT (m.author_type = 'pessoa' AND m.author_id = ?)
-         AND EXISTS (SELECT 1 FROM messages x WHERE x.author_type = 'pessoa' AND x.author_id = ?
+         AND NOT (m.author_type = 'person' AND m.author_id = ?)
+         AND EXISTS (SELECT 1 FROM messages x WHERE x.author_type = 'person' AND x.author_id = ?
            AND (x.id = m.thread_id OR x.thread_id = m.thread_id))
        ORDER BY m.created_at DESC LIMIT ?`,
       workspaceId,

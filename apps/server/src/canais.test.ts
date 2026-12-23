@@ -65,7 +65,7 @@ describe('channels: archive and reply mode (#196)', () => {
 
   test('direct does not archive; outside agent is refused', async () => {
     const w = await pede('GET', `/api/w/${ws}`)
-    const dm = w.dados.conversas.find((c: { tipo: string }) => c.tipo === 'direta')
+    const dm = w.dados.conversas.find((c: { tipo: string }) => c.tipo === 'direct')
     expect((await pede('PATCH', `/api/w/${ws}/conversations/${dm.id}`, { arquivada: true })).status).toBe(400)
     const geral = w.dados.conversas.find((c: { nome: string }) => c.nome === 'geral')
     const r = await pede('PATCH', `/api/w/${ws}/conversations/${geral.id}`, {
@@ -120,7 +120,7 @@ describe('channels: archive and reply mode (#196)', () => {
       acessos: {},
       responsavelId: null,
     })
-    for (const a of [lia, tico]) banco.adicionaParticipante(geral.id, { tipo: 'agente', id: a.id })
+    for (const a of [lia, tico]) banco.adicionaParticipante(geral.id, { tipo: 'agent', id: a.id })
     await pede('PATCH', `/api/w/${ws}/conversations/${geral.id}`, {
       respostas: { [seiva.id]: 'sempre', [lia.id]: 'sempre', [tico.id]: 'sempre' },
     })
@@ -189,7 +189,7 @@ describe('channels: who replies without @', () => {
     const seiva = (await pede('GET', `/api/w/${w}`)).dados.agentes[0]
     const c = (await pede('POST', `/api/w/${w}/conversations`, { nome: 'tarefas' })).dados
     const db = banco
-    db.adicionaParticipante(c.id, { tipo: 'agente', id: seiva.id })
+    db.adicionaParticipante(c.id, { tipo: 'agent', id: seiva.id })
     const execucoes = async () => {
       await app.motor.ocioso()
       return (await pede('GET', `/api/w/${w}/runs`)).dados.length
@@ -201,7 +201,7 @@ describe('channels: who replies without @', () => {
     expect(await execucoes()).toBe(antes + 2)
     const raiz = db.criaMensagem({
       conversaId: c.id,
-      autorTipo: 'agente',
+      autorTipo: 'agent',
       autorId: seiva.id,
       texto: 'Abri o PR.',
     })

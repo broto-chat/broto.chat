@@ -62,7 +62,7 @@ function posta(e: Execucao, a: Agente, texto: string, partes: Parte[]) {
   const m = criaMensagem({
     conversaId: e.conversaId,
     threadId: e.threadId,
-    autorTipo: 'agente',
+    autorTipo: 'agent',
     autorId: a.id,
     texto,
     partes,

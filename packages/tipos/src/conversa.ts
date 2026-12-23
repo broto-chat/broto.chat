@@ -4,7 +4,7 @@ import type { Execucao } from './execucao'
 import type { Id } from './id'
 import type { Passo } from './passo'
 
-export type TipoConversa = 'canal' | 'direta'
+export type TipoConversa = 'channel' | 'direct'
 
 export type ModoResposta = 'chamado' | 'sempre' | 'nunca'
 
@@ -26,7 +26,7 @@ export interface Conversa {
 }
 
 export interface Participante {
-  tipo: 'pessoa' | 'agente'
+  tipo: 'person' | 'agent'
   id: Id
 }
 
@@ -90,7 +90,7 @@ export interface Mensagem {
   id: Id
   conversaId: Id
   threadId: Id | null
-  autorTipo: 'pessoa' | 'agente' | 'sistema' | 'integracao'
+  autorTipo: 'person' | 'agent' | 'system' | 'integration'
   autorId: Id | null
   texto: string
   partes: Parte[]
@@ -106,7 +106,7 @@ export type EmojiDeReacao = (typeof EMOJIS_DE_REACAO)[number]
 
 export interface Reacao {
   emoji: EmojiDeReacao
-  quem: { tipo: 'pessoa' | 'agente'; id: Id }[]
+  quem: { tipo: 'person' | 'agent'; id: Id }[]
 }
 
 export interface MensagemAgendada {

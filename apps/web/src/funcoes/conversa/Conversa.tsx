@@ -212,7 +212,7 @@ export function Conversa({
   )
   const pendentes = [
     ...aprovacoes.filter((a) => a.estado === 'pending' && a.conversaId === id),
-    ...(conversa?.tipo === 'direta' && conversa.agenteId
+    ...(conversa?.tipo === 'direct' && conversa.agenteId
       ? (painel?.aprovacoes ?? []).filter(
           (a) => a.estado === 'pending' && a.agenteId === conversa.agenteId && a.conversaId !== id,
         )
@@ -248,7 +248,7 @@ export function Conversa({
       noFim: colado.current,
       lendoResposta,
       minha: Boolean(ultima && minha(ultima, eu) && colado.current),
-      deAgente: ultima?.autorTipo === 'agente',
+      deAgente: ultima?.autorTipo === 'agent',
       alturaUltima: el?.offsetHeight ?? 0,
       visivel: r.clientHeight,
       jaAbriu: Boolean(ultima && abertaNoInicio.current === ultima.id),
@@ -317,9 +317,9 @@ export function Conversa({
   if (erro) return <p className="pagina erro-texto">{erro}</p>
   if (!conversa || !mensagens || !painel) return <div className="carregando" aria-busy="true" />
 
-  const canal = conversa.tipo === 'canal'
+  const canal = conversa.tipo === 'channel'
   const variasVozes =
-    canal || new Set(mensagens.filter((x) => x.autorTipo === 'agente').map((x) => x.autorId)).size > 1
+    canal || new Set(mensagens.filter((x) => x.autorTipo === 'agent').map((x) => x.autorId)).size > 1
   const ctx = meuContexto(painel, eu)
   const podeCanal = (acao: 'enviar' | 'chamar') =>
     !canal || podeNoCanal(acao, eu, ctx, conversa.permissoes ?? []).pode
@@ -329,11 +329,11 @@ export function Conversa({
   const nomeConversa = canal ? `#${conversa.nome}` : (agente?.nome ?? conversa.nome)
   const corDoFundo = !canal && agente ? (corAgente[agente.cor] ?? 'var(--acento)') : 'var(--acento)'
   const comoFiz = painel.workspace.ajustes.comoFizAberto
-  const semPedido = !mensagens.some((m) => m.autorTipo === 'pessoa')
+  const semPedido = !mensagens.some((m) => m.autorTipo === 'person')
   const pensando = agente && (agente.estado === 'thinking' || ativas.some((e) => vaiComecar(e)))
   const ultimaDoAgente = ativas.length
     ? undefined
-    : [...mensagens].reverse().find((m) => m.autorTipo === 'agente')
+    : [...mensagens].reverse().find((m) => m.autorTipo === 'agent')
   const chegadas = resumoChegadas(chegaram, nomeDe, nomePessoa())
   const rotulo = rotuloBotao(chegadas, lendoResposta)
   const mostraBotao = lendoResposta || chegadas.n > 0 || longe
@@ -530,7 +530,7 @@ export function Conversa({
                     aoEditar={agente ? () => reage(agente.id, 'inclina-curioso') : undefined}
                     refaz={m.id === ultimaDoAgente?.id ? () => api.refaz(ws, id).catch(() => {}) : undefined}
                     viraRegra={
-                      conversa.tipo === 'direta' && agente?.acessos.comandos === 'escrever'
+                      conversa.tipo === 'direct' && agente?.acessos.comandos === 'escrever'
                         ? (t) => api.envia(ws, id, pedidoDeRegra(t)).catch(() => {})
                         : undefined
                     }
@@ -576,7 +576,7 @@ export function Conversa({
         <div className="conversa-rodape">
           <ResumoDeVolta />
           <PrecisaDeVoce aprovacoes={pendentes} />
-          {conversa.tipo === 'direta' && conversa.agenteId && (
+          {conversa.tipo === 'direct' && conversa.agenteId && (
             <PerguntasDeOutroLugar agenteId={conversa.agenteId} conversaId={id} />
           )}
           <AguardandoRespostas

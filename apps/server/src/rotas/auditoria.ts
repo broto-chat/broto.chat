@@ -51,7 +51,7 @@ export function rotas({ w, cfg, db, visao, eventoNoEscopo, exige, buscaAuditoria
     db.registra({
       workspaceId: c.get('workspace').id,
       tipo: 'auditoria.exportada',
-      atorTipo: 'pessoa',
+      atorTipo: 'person',
       atorId: c.get('pessoa').id,
       resumo: `Exported ${total} audit events (${destino})`,
       dados: { destino, total, desde: c.req.query('desde') ?? null, ate: c.req.query('ate') ?? null },

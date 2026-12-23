@@ -48,7 +48,7 @@ function prepara(provedor?: Provedor, extra: Partial<ConstructorParameters<typeo
   })
   const conversa = motor.direta(w.id, p.id, agente)
   const pede = (texto: string) => {
-    db.criaMensagem({ conversaId: conversa.id, autorTipo: 'pessoa', autorId: p.id, texto })
+    db.criaMensagem({ conversaId: conversa.id, autorTipo: 'person', autorId: p.id, texto })
     const e = db.criaExecucao({
       workspaceId: w.id,
       agenteId: agente.id,
@@ -68,7 +68,7 @@ describe('motor', () => {
     await motor.ocioso()
     expect(db.execucao(e.id)?.estado).toBe('ready')
     const ms = db.mensagens(conversa.id)
-    expect(ms.at(-1)?.autorTipo).toBe('agente')
+    expect(ms.at(-1)?.autorTipo).toBe('agent')
   })
 
   test('escreve um arquivo e entrega', async () => {
@@ -159,7 +159,7 @@ describe('motor', () => {
 
   test('the demo looks only at the request, not the previous conversation', async () => {
     const { db, motor, pede, w, p, conversa } = prepara()
-    db.criaMensagem({ conversaId: conversa.id, autorTipo: 'pessoa', autorId: p.id, texto: 'rode `ls`' })
+    db.criaMensagem({ conversaId: conversa.id, autorTipo: 'person', autorId: p.id, texto: 'rode `ls`' })
     pede('oi de novo')
     await motor.ocioso()
     expect(db.aprovacoes(w.id)).toHaveLength(0)
@@ -306,7 +306,7 @@ describe('cron', () => {
       workspaceId: m2.w.id,
       agenteId: m2.agente.id,
       texto: 'Prefere tabelas',
-      origem: 'pessoa',
+      origem: 'person',
     })
     m2.pede('oi')
     await m2.motor.ocioso()
@@ -318,7 +318,7 @@ describe('cron', () => {
     pede('documente no cérebro que o deploy é às sextas')
     await motor.ocioso()
     const [pg] = db.paginas(w.id)
-    expect(pg?.autorTipo).toBe('agente')
+    expect(pg?.autorTipo).toBe('agent')
     expect(pg?.corpo).toContain('deploy')
     expect(
       db
@@ -345,7 +345,7 @@ describe('cron', () => {
       slug: 'clientes',
       titulo: 'Clientes da casa',
       corpo: '',
-      autorTipo: 'pessoa',
+      autorTipo: 'person',
       autorId: m2.p.id,
     })
     m2.pede('oi')
@@ -400,7 +400,7 @@ describe('cron', () => {
       tipo: 'processo',
       resumo: 'Como subir',
       corpo: '## Quando usar\n\nSempre.\n\n## Passo a passo\n\n1. Rodar testes\n2. Subir',
-      autorTipo: 'pessoa',
+      autorTipo: 'person',
       autorId: null,
     })
     const sec = String(await roda('ler_nota', { nota: 'deploy', secao: 'passo' }))
@@ -409,7 +409,7 @@ describe('cron', () => {
     // nota de outro setor não aparece para o agente
     const s = db.criaSetor(w.id, { nome: 'Vendas', cor: 'ouro' })
     const outra = db.paginaPorSlug(w.id, 'deploy')
-    db.atualizaPagina(outra?.id ?? '', { setorId: s.id, editorTipo: 'pessoa', editorId: null })
+    db.atualizaPagina(outra?.id ?? '', { setorId: s.id, editorTipo: 'person', editorId: null })
     expect(String(await roda('buscar_cerebro', { consulta: 'deploy' }))).toContain('Nothing in the brain')
   })
 
@@ -429,7 +429,7 @@ describe('cron', () => {
       titulo: 'Commits',
       corpo: 'Commit sem citar IA e no formato tipo(escopo).',
       sempre: true,
-      autorTipo: 'pessoa',
+      autorTipo: 'person',
       autorId: p.id,
     })
     pede('oi')
@@ -617,7 +617,7 @@ describe('cron', () => {
     pede('oi')
     await motor.ocioso()
     const ultima = db.mensagens(conversa.id).at(-1)
-    expect(ultima?.autorTipo).toBe('agente')
+    expect(ultima?.autorTipo).toBe('agent')
     expect(ultima?.partes.some((p) => p.tipo === 'erro')).toBe(false)
     const passos = ultima?.partes.find((p) => p.tipo === 'passos')
     expect(JSON.stringify(passos)).toContain('reserva')
@@ -808,7 +808,7 @@ describe('resilience', () => {
     const espera = x.db.execucao(e.id)
     expect(espera?.estado).toBe('queued')
     expect(espera?.tentativas).toBe(1)
-    expect(x.db.mensagens(x.conversa.id).at(-1)?.autorTipo).toBe('pessoa')
+    expect(x.db.mensagens(x.conversa.id).at(-1)?.autorTipo).toBe('person')
     x.db.atualizaExecucao(e.id, { tentarEm: Date.now() - 1 })
     x.motor.enfileira()
     await x.motor.ocioso()
@@ -970,7 +970,7 @@ describe('resilience', () => {
     expect(espera?.estado).toBe('queued')
     expect(espera?.tentarEm).toBeGreaterThanOrEqual(volta)
     const aviso = x.db.mensagens(x.conversa.id).at(-1)
-    expect(aviso?.autorTipo).toBe('agente')
+    expect(aviso?.autorTipo).toBe('agent')
     expect(aviso?.texto).toContain('Retomo sozinho')
     expect(aviso?.texto).toContain(horaNoFuso(volta + 60_000, x.w.ajustes.fuso))
     const dorme = x.db.agente(x.agente.id)
@@ -1123,7 +1123,7 @@ describe('conversation memory', () => {
     for (let i = 1; i <= 45; i++)
       x.db.criaMensagem({
         conversaId: x.conversa.id,
-        autorTipo: 'pessoa',
+        autorTipo: 'person',
         autorId: x.p.id,
         texto: i === 3 ? 'Ficou decidido: o prazo do Estúdio Norte é dia 20/12' : `mensagem ${i}`,
       })

@@ -19,7 +19,7 @@ export function rotas({ app, w, cfg, db, log, eu, enviador, registraMudancaDaTel
     db.registra({
       workspaceId: cv.workspaceId,
       tipo: 'pessoa.entrou',
-      atorTipo: 'pessoa',
+      atorTipo: 'person',
       atorId: p.id,
       resumo: `${p.nome} joined the workspace`,
       dados: { conviteId: cv.id },
@@ -70,7 +70,7 @@ export function rotas({ app, w, cfg, db, log, eu, enviador, registraMudancaDaTel
     db.registra({
       workspaceId: ws.id,
       tipo: 'pessoa.convidada',
-      atorTipo: 'pessoa',
+      atorTipo: 'person',
       atorId: p.id,
       resumo: `Invited ${cv.email}`,
       dados: { conviteId: cv.id },

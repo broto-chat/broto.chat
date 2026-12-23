@@ -36,7 +36,7 @@ export function rotas({ w, cfg, db, cifra, chaves, carregaChaves, ambiente, exig
     db.registra({
       workspaceId: ws.id,
       tipo: 'segredo.salvo',
-      atorTipo: 'pessoa',
+      atorTipo: 'person',
       atorId: c.get('pessoa').id,
       resumo: `Saved ${n}`,
       dados: {},
@@ -54,7 +54,7 @@ export function rotas({ w, cfg, db, cifra, chaves, carregaChaves, ambiente, exig
     db.registra({
       workspaceId: ws.id,
       tipo: 'segredo.apagado',
-      atorTipo: 'pessoa',
+      atorTipo: 'person',
       atorId: c.get('pessoa').id,
       resumo: `Deleted ${n}`,
       dados: {},

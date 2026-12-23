@@ -121,7 +121,7 @@ export const ferramentas: Ferramenta[] = [
       const ms = ctx.db.mudancas(ctx.agente.workspaceId, { ...(alvo ? { alvoId: alvo } : {}), limite: 25 })
       if (!ms.length) return 'No change recorded.'
       const quem = (tipo: string, id: Id | null) =>
-        (id && (tipo === 'agente' ? ctx.db.agente(id)?.nome : ctx.db.pessoa(id)?.nome)) || '?'
+        (id && (tipo === 'agent' ? ctx.db.agente(id)?.nome : ctx.db.pessoa(id)?.nome)) || '?'
       return ms
         .map(
           (m) =>

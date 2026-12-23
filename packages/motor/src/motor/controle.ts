@@ -89,7 +89,7 @@ export abstract class MotorControle extends MotorMemoria {
       this.db.registra({
         workspaceId,
         tipo: 'time.parou',
-        atorTipo: 'pessoa',
+        atorTipo: 'person',
         atorId: pessoaId,
         resumo: tradutorNucleo(this.db.pessoa(pessoaId)?.idioma).plural('controle.parouTudo', paradas.length),
         dados: { execucoes: paradas, agentes: antes.agentes },
@@ -131,7 +131,7 @@ export abstract class MotorControle extends MotorMemoria {
     this.db.registra({
       workspaceId: ap.workspaceId,
       tipo: estado === 'approved' ? 'aprovacao.aprovada' : 'aprovacao.recusada',
-      atorTipo: 'pessoa',
+      atorTipo: 'person',
       atorId: pessoaId,
       resumo: tradutorNucleo(this.db.pessoa(pessoaId)?.idioma).t(
         estado === 'approved' ? 'controle.aprovou' : 'controle.recusou',
@@ -188,7 +188,7 @@ export abstract class MotorControle extends MotorMemoria {
     this.db.registra({
       workspaceId: ap.workspaceId,
       tipo: 'aprovacao.ignorada',
-      atorTipo: 'pessoa',
+      atorTipo: 'person',
       atorId: pessoaId,
       resumo:
         motivo === 'versao_velha'
@@ -261,7 +261,7 @@ export abstract class MotorControle extends MotorMemoria {
       cadeia,
       prazoEm: agora() + prazoMin * 60_000,
     })
-    if (e.conversaId) db.adicionaParticipante(e.conversaId, { tipo: 'agente', id: alvo.id })
+    if (e.conversaId) db.adicionaParticipante(e.conversaId, { tipo: 'agent', id: alvo.id })
     const pedido = [
       `${de.nome} asked: ${d.pedido}`,
       d.contexto ? `\nWhat ${de.nome} already knows:\n${d.contexto}` : '',
@@ -279,8 +279,8 @@ export abstract class MotorControle extends MotorMemoria {
       const nome = p.onde.replace(/^#/, '').trim().toLowerCase()
       const canal = db.canais(de.workspaceId).find((c) => c.nome.toLowerCase() === nome && !c.arquivada)
       if (!canal) throw new Error(`there is no channel ${p.onde}`)
-      db.adicionaParticipante(canal.id, { tipo: 'agente', id: alvo.id })
-      db.adicionaParticipante(canal.id, { tipo: 'agente', id: de.id })
+      db.adicionaParticipante(canal.id, { tipo: 'agent', id: alvo.id })
+      db.adicionaParticipante(canal.id, { tipo: 'agent', id: de.id })
       conversaDoTrabalho = canal.id
       threadDoTrabalho = null
     }
@@ -298,7 +298,7 @@ export abstract class MotorControle extends MotorMemoria {
     db.registra({
       workspaceId: de.workspaceId,
       tipo: 'agente.chamou',
-      atorTipo: 'agente',
+      atorTipo: 'agent',
       atorId: de.id,
       resumo: tradutorNucleo(this.idiomaDe(de)).t('controle.chamou', {
         de: de.nome,
@@ -382,7 +382,7 @@ export abstract class MotorControle extends MotorMemoria {
       this.db.registra({
         workspaceId: e.workspaceId,
         tipo: `delegacao.${estado}`,
-        atorTipo: 'agente',
+        atorTipo: 'agent',
         atorId: d.paraAgenteId,
         resumo: tradutorNucleo(this.idiomaDaVez(e.pessoaId, this.db.agente(d.deAgenteId))).t(
           'controle.delegacaoResumo',
@@ -421,7 +421,7 @@ export abstract class MotorControle extends MotorMemoria {
     this.db.registra({
       workspaceId: ap.workspaceId,
       tipo: 'aprovacao.expirada',
-      atorTipo: 'agente',
+      atorTipo: 'agent',
       atorId: ap.agenteId,
       resumo: tradutorNucleo(this.idiomaDaVez(null, this.db.agente(ap.agenteId))).t('controle.expirou', {
         titulo: ap.titulo,

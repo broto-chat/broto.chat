@@ -79,7 +79,7 @@
       }
     },
     "conversations": {
-      "status": "planned",
+      "status": "migrated",
       "columns": {
         "conversations.type": {
           "values": {

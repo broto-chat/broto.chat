@@ -28,7 +28,7 @@ export function rotas({ w, db, central, leitor, conversaDaExecucao, permissoes, 
     const participa = (id: Id) => {
       const conv = db.conversa(id)
       if (!conv || conv.workspaceId !== ws.id) return null
-      return db.participantes(id).some((x) => x.tipo === 'pessoa' && x.id === eu)
+      return db.participantes(id).some((x) => x.tipo === 'person' && x.id === eu)
     }
     return streamSSE(c, async (s) => {
       const fila: { a: Aviso; id: string }[] = []

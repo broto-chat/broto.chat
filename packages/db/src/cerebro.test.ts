@@ -9,7 +9,7 @@ test('brain: search by relevance, accent-insensitive, with any word when not all
     slug: 'aprovacao-de-pedidos',
     titulo: 'Aprovação de pedidos',
     corpo: '## Regra\n\nTodo pedido acima de R$ 500 passa pelo financeiro.',
-    autorTipo: 'pessoa',
+    autorTipo: 'person',
     autorId: null,
     resumo: 'Quem aprova pedido caro',
     tipo: 'regra',
@@ -19,7 +19,7 @@ test('brain: search by relevance, accent-insensitive, with any word when not all
     slug: 'ferias',
     titulo: 'Férias',
     corpo: 'Peça com 30 dias.',
-    autorTipo: 'pessoa',
+    autorTipo: 'person',
     autorId: null,
   })
   const r = b.buscaCerebro(ws.id, 'aprovacao financeiro')

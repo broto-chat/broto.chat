@@ -76,7 +76,7 @@ export function rotas({ w, db, exige, voz: vozDoServidor, cifra, log, avisa, car
     db.registra({
       workspaceId: antes.id,
       tipo: 'voz.motor',
-      atorTipo: 'pessoa',
+      atorTipo: 'person',
       atorId: c.get('pessoa').id,
       resumo: motor
         ? `Chose the voice engine: ${voz.motorDoWs(ws)?.descricao ?? motor.tipo}`

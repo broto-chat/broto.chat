@@ -29,8 +29,8 @@ describe('who was called', () => {
 })
 
 describe('who answers without a tag', () => {
-  const ag = (id: string, em: number) => ({ autorTipo: 'agente' as const, autorId: id, criadoEm: em })
-  const pessoa = (em: number) => ({ autorTipo: 'pessoa' as const, autorId: 'p', criadoEm: em })
+  const ag = (id: string, em: number) => ({ autorTipo: 'agent' as const, autorId: id, criadoEm: em })
+  const pessoa = (em: number) => ({ autorTipo: 'person' as const, autorId: 'p', criadoEm: em })
 
   test('in a thread, the last agent of the thread', () => {
     expect(

@@ -75,11 +75,11 @@ export function Busca({ fecha }: { fecha: () => void }) {
   const emId = useMemo(() => {
     if (!filtros.em || !painel) return undefined
     const canal = porNome(
-      painel.conversas.filter((c) => c.tipo === 'canal'),
+      painel.conversas.filter((c) => c.tipo === 'channel'),
       filtros.em,
     )
     const agente = porNome(painel.agentes, filtros.em)
-    const direta = agente && painel.conversas.find((c) => c.agenteId === agente.id && c.tipo !== 'canal')
+    const direta = agente && painel.conversas.find((c) => c.agenteId === agente.id && c.tipo !== 'channel')
     return (canal ?? direta)?.id ?? '-'
   }, [filtros.em, painel])
   const [achados, setAchados] = useState<AchadoMensagem[]>([])
@@ -152,7 +152,7 @@ export function Busca({ fecha }: { fecha: () => void }) {
         },
       })
     }
-    for (const c of painel.conversas.filter((x) => x.tipo === 'canal')) {
+    for (const c of painel.conversas.filter((x) => x.tipo === 'channel')) {
       if (termo && !c.nome.includes(termo)) continue
       r.push({
         chave: `c${c.id}`,
@@ -203,7 +203,7 @@ export function Busca({ fecha }: { fecha: () => void }) {
       const conv = painel.conversas.find((c) => c.id === m.conversaId)
       const onde = !conv
         ? ''
-        : conv.tipo === 'canal'
+        : conv.tipo === 'channel'
           ? `#${conv.nome}`
           : (painel.agentes.find((a) => a.id === conv.agenteId)?.nome ?? conv.nome)
       const autor = nomeDoAutor(

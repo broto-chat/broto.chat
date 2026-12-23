@@ -21,7 +21,7 @@ export function publicaCartao(
     db.registra({
       workspaceId: d.workspaceId,
       tipo: 'cartao.recusado',
-      atorTipo: 'agente',
+      atorTipo: 'agent',
       atorId: d.agenteId,
       resumo: `Card refused: ${v.motivo}`,
       dados: { conversaId: d.conversaId },
@@ -29,7 +29,7 @@ export function publicaCartao(
     const mensagem = db.criaMensagem({
       conversaId: d.conversaId,
       threadId: d.threadId ?? null,
-      autorTipo: 'agente',
+      autorTipo: 'agent',
       autorId: d.agenteId,
       texto: [d.texto, AVISO_CARTAO_RECUSADO].filter(Boolean).join('\n'),
     })
@@ -44,7 +44,7 @@ export function publicaCartao(
   const mensagem = db.criaMensagem({
     conversaId: d.conversaId,
     threadId: d.threadId ?? null,
-    autorTipo: 'agente',
+    autorTipo: 'agent',
     autorId: d.agenteId,
     texto: d.texto ?? v.cartao.titulo,
     partes: [{ tipo: 'cartao', cartaoId: cartao.id, cartao: v.cartao }],
@@ -53,7 +53,7 @@ export function publicaCartao(
   db.registra({
     workspaceId: d.workspaceId,
     tipo: 'cartao.criado',
-    atorTipo: 'agente',
+    atorTipo: 'agent',
     atorId: d.agenteId,
     resumo: `Showed a card (${v.cartao.tipo})`,
     dados: { cartaoId: cartao.id, conversaId: d.conversaId },

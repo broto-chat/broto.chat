@@ -49,7 +49,7 @@ export function rotas({ w, db, avisa, enviador, permissoes, registraMudancaDaTel
       db.registra({
         workspaceId: ws.id,
         tipo: 'pessoa.visao',
-        atorTipo: 'pessoa',
+        atorTipo: 'person',
         atorId: p.id,
         resumo: `Changed what ${db.pessoa(alvo)?.nome ?? 'someone'} sees`,
         dados: { pessoaId: alvo, antes: { setores: antes?.setores, escopo: antes?.escopo } },
@@ -79,7 +79,7 @@ export function rotas({ w, db, avisa, enviador, permissoes, registraMudancaDaTel
       db.registra({
         workspaceId: ws.id,
         tipo: 'pessoa.cargo',
-        atorTipo: 'pessoa',
+        atorTipo: 'person',
         atorId: p.id,
         resumo: `Changed the roles of ${db.pessoa(alvo)?.nome ?? 'someone'}`,
         dados: { pessoaId: alvo, antes },
@@ -107,7 +107,7 @@ export function rotas({ w, db, avisa, enviador, permissoes, registraMudancaDaTel
     db.registra({
       workspaceId: ws.id,
       tipo: 'pessoa.cargo',
-      atorTipo: 'pessoa',
+      atorTipo: 'person',
       atorId: p.id,
       resumo: `Changed ${db.pessoa(alvo)?.nome ?? 'someone'} to ${b.cargo}`,
       dados: { pessoaId: alvo, antes: atual },
@@ -140,7 +140,7 @@ export function rotas({ w, db, avisa, enviador, permissoes, registraMudancaDaTel
     db.registra({
       workspaceId: ws.id,
       tipo: 'pessoa.saiu',
-      atorTipo: 'pessoa',
+      atorTipo: 'person',
       atorId: p.id,
       resumo:
         alvo === p.id

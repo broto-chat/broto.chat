@@ -59,7 +59,7 @@ export default function Agentes() {
               agente={a}
               nome={a.nome}
               detalhe={a.funcao}
-              naoLidas={conversas.find((c) => c.tipo === 'direta' && c.agenteId === a.id)?.naoLidas ?? 0}
+              naoLidas={conversas.find((c) => c.tipo === 'direct' && c.agenteId === a.id)?.naoLidas ?? 0}
               rotulo={`${a.nome}, ${e.texto}`}
               aoTocar={() => router.push({ pathname: '/agente/[id]', params: { id: a.id } })}
               previa={

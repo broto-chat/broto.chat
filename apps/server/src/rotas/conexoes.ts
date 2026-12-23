@@ -212,7 +212,7 @@ export function rotas({
     db.registra({
       workspaceId: ws.id,
       tipo: 'conexao.criada',
-      atorTipo: 'pessoa',
+      atorTipo: 'person',
       atorId: c.get('pessoa').id,
       resumo: `Added the connection ${nome}`,
       dados: {
@@ -432,7 +432,7 @@ export function rotas({
     db.registra({
       workspaceId: ws.id,
       tipo: 'conexao.apagada',
-      atorTipo: 'pessoa',
+      atorTipo: 'person',
       atorId: c.get('pessoa').id,
       resumo: `Removed the connection ${conexao.nome}`,
       dados: { conexaoId: conexao.id },

@@ -49,7 +49,7 @@ export function criaPermissoes({ db, avisa }: { db: Banco; avisa: (ws: Id, a: Av
           id,
           !conv || conv.workspaceId !== ws.id
             ? null
-            : db.participantes(id).some((x) => x.tipo === 'pessoa' && x.id === pessoaId),
+            : db.participantes(id).some((x) => x.tipo === 'person' && x.id === pessoaId),
         )
       }
       return conversas.get(id) ?? null
@@ -125,8 +125,8 @@ export function criaPermissoes({ db, avisa }: { db: Banco; avisa: (ws: Id, a: Av
     const eu = c.get('pessoa').id
     if (v.escopo === 'tudo') return (_e: Evento) => true
     return (e: Evento) => {
-      if (e.atorTipo === 'pessoa' && e.atorId === eu) return true
-      if (e.atorTipo === 'agente' && e.atorId) return v.ve(e.atorId)
+      if (e.atorTipo === 'person' && e.atorId === eu) return true
+      if (e.atorTipo === 'agent' && e.atorId) return v.ve(e.atorId)
       const d = e.dados as Record<string, unknown>
       const ids = [d.agenteId, d.para, d.de].filter((x): x is string => typeof x === 'string')
       if (typeof d.execucaoId === 'string') {
@@ -147,7 +147,7 @@ export function criaPermissoes({ db, avisa }: { db: Banco; avisa: (ws: Id, a: Av
     const m = db.registraMudanca({
       ...d,
       workspaceId: c.get('workspace').id,
-      autorTipo: 'pessoa',
+      autorTipo: 'person',
       autorId: c.get('pessoa').id,
       emNomeDe: c.get('pessoa').id,
       execucaoId: null,
@@ -172,7 +172,7 @@ export function criaPermissoes({ db, avisa }: { db: Banco; avisa: (ws: Id, a: Av
       })
   }
   const exigeNoCanal = (c: ComQuem, conv: Conversa, acao: AcaoCanal) => {
-    if (conv.tipo !== 'canal') return
+    if (conv.tipo !== 'channel') return
     if (!podeNoCanal(acao, c.get('pessoa').id, contexto(c), conv.permissoes ?? []).pode) {
       const t = { enviar: 'send messages', chamar: 'call agents', gerenciar: 'change this channel' }[acao]
       throw new ErroPedido(403, 'You cannot {action} in #{channel}.', { action: t, channel: conv.nome })
@@ -190,7 +190,7 @@ export function criaPermissoes({ db, avisa }: { db: Banco; avisa: (ws: Id, a: Av
     const ws = c.get('workspace') as Workspace
     const p = c.get('pessoa') as Pessoa
     const conv = doWs(db.conversa(id), ws)
-    if (!db.participantes(conv.id).some((x) => x.tipo === 'pessoa' && x.id === p.id)) {
+    if (!db.participantes(conv.id).some((x) => x.tipo === 'person' && x.id === p.id)) {
       throw new ErroPedido(404, 'Conversation not found.')
     }
     return conv

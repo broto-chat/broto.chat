@@ -62,7 +62,7 @@ function cena(comandos: string[]) {
     responsavelId: p.id,
   })
   const conversa = motor.direta(w.id, p.id, agente)
-  db.criaMensagem({ conversaId: conversa.id, autorTipo: 'pessoa', autorId: p.id, texto: 'rode' })
+  db.criaMensagem({ conversaId: conversa.id, autorTipo: 'person', autorId: p.id, texto: 'rode' })
   const e = db.criaExecucao({
     workspaceId: w.id,
     agenteId: agente.id,

@@ -20,7 +20,7 @@ import { Modal } from '../../primitivas/Modal'
 export function usePodeNoCanal(conversa: Conversa | null | undefined, acao: AcaoCanal) {
   const painel = useEstado((e) => e.painel)
   const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
-  if (!painel || !conversa || conversa.tipo !== 'canal') return true
+  if (!painel || !conversa || conversa.tipo !== 'channel') return true
   return podeNoCanal(acao, eu, meuContexto(painel, eu), conversa.permissoes ?? []).pode
 }
 

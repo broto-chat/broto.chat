@@ -8,7 +8,7 @@ const m = (id: string, autorId: string, em: number): Mensagem => ({
   id,
   conversaId: 'c',
   threadId: null,
-  autorTipo: autorId === 'eu' ? 'pessoa' : 'agente',
+  autorTipo: autorId === 'eu' ? 'person' : 'agent',
   autorId,
   texto: id,
   partes: [],

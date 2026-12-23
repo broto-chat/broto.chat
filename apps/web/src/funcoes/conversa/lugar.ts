@@ -1,7 +1,7 @@
 import type { Mensagem } from '@broto/tipos'
 import { t } from '../../comum/i18n'
 
-export const minha = (m: Mensagem, eu: string) => m.autorTipo === 'pessoa' && m.autorId === eu
+export const minha = (m: Mensagem, eu: string) => m.autorTipo === 'person' && m.autorId === eu
 
 export function primeiraNova(mensagens: Mensagem[], naoLidas: number, eu: string): string | null {
   if (naoLidas <= 0) return null

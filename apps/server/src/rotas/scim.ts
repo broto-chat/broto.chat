@@ -99,7 +99,7 @@ function rotasScim<E extends Env>(d: {
     db.registra({
       workspaceId: ws,
       tipo,
-      atorTipo: 'sistema',
+      atorTipo: 'system',
       atorId: null,
       resumo: `SCIM: ${resumo}`,
       dados,
@@ -449,7 +449,7 @@ export function rotas({ app, w, cfg, db, exige, avisa }: Contexto) {
     db.registra({
       workspaceId: ws.id,
       tipo: 'scim.token',
-      atorTipo: 'pessoa',
+      atorTipo: 'person',
       atorId: c.get('pessoa').id,
       resumo: 'Generated a new SCIM token (the previous one stopped working)',
       dados: {},
@@ -464,7 +464,7 @@ export function rotas({ app, w, cfg, db, exige, avisa }: Contexto) {
     db.registra({
       workspaceId: ws.id,
       tipo: 'scim.token',
-      atorTipo: 'pessoa',
+      atorTipo: 'person',
       atorId: c.get('pessoa').id,
       resumo: 'Revoked the SCIM token',
       dados: {},

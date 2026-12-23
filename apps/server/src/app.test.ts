@@ -83,7 +83,7 @@ describe('api', () => {
 
   test('message in the direct conversation makes the agent reply', async () => {
     const w = await pede('GET', `/api/w/${ws}`)
-    const dm = w.dados.conversas.find((c: { tipo: string }) => c.tipo === 'direta')
+    const dm = w.dados.conversas.find((c: { tipo: string }) => c.tipo === 'direct')
     await pede('POST', `/api/w/${ws}/conversations/${dm.id}/messages`, { texto: 'escreva um relatório' })
     await app.motor.ocioso()
     const ms = (await pede('GET', `/api/w/${ws}/conversations/${dm.id}/messages`)).dados
@@ -117,7 +117,7 @@ describe('api', () => {
 
   test('the agent asks for a key, the person stores it on the card and it goes on without seeing the value', async () => {
     const w = await pede('GET', `/api/w/${ws}`)
-    const dm = w.dados.conversas.find((c: { tipo: string }) => c.tipo === 'direta')
+    const dm = w.dados.conversas.find((c: { tipo: string }) => c.tipo === 'direct')
     await pede('POST', `/api/w/${ws}/conversations/${dm.id}/messages`, { texto: 'peça a chave STRIPE_KEY' })
     await app.motor.ocioso()
     const [ap] = (await pede('GET', `/api/w/${ws}/approvals?estado=pendente`)).dados
@@ -370,7 +370,7 @@ describe('api', () => {
     // uma menção vinda de um agente, como o motor faria
     banco.criaMensagem({
       conversaId: geral.id,
-      autorTipo: 'agente',
+      autorTipo: 'agent',
       autorId: seiva.id,
       texto: '@Ana pode olhar?',
     })

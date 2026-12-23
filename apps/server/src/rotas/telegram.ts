@@ -33,7 +33,7 @@ export function rotas({ w, db, telegram, permissoes, exige, exigeFalar }: Contex
       db.registra({
         workspaceId: ws.id,
         tipo: 'telegram.bot',
-        atorTipo: 'pessoa',
+        atorTipo: 'person',
         atorId: c.get('pessoa').id,
         resumo: `Connected the Telegram bot @${r.usuario}`,
         dados: { usuario: r.usuario },
@@ -54,7 +54,7 @@ export function rotas({ w, db, telegram, permissoes, exige, exigeFalar }: Contex
     db.registra({
       workspaceId: ws.id,
       tipo: 'telegram.bot',
-      atorTipo: 'pessoa',
+      atorTipo: 'person',
       atorId: c.get('pessoa').id,
       resumo: 'Removed the Telegram bot',
       dados: {},

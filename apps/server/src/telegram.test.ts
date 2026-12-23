@@ -115,14 +115,14 @@ test('connects the bot, links a chat by link, talks both ways and disconnects', 
     message: { chat: { id: 42, type: 'private' }, text: 'Resuma meu dia' },
   })
   const ana = banco.pessoaPorEmail('ana@tg.test')
-  const dela = banco.mensagens(chat.conversaId).filter((m) => m.autorTipo === 'pessoa')
+  const dela = banco.mensagens(chat.conversaId).filter((m) => m.autorTipo === 'person')
   expect(dela.at(-1)?.texto).toBe('Resuma meu dia')
   expect(dela.at(-1)?.autorId).toBe(ana?.id)
 
   // a resposta do agente nessa conversa volta ao chat
   const resposta = banco.criaMensagem({
     conversaId: chat.conversaId,
-    autorTipo: 'agente',
+    autorTipo: 'agent',
     autorId: seiva.id,
     texto: 'You have two meetings today.',
   })

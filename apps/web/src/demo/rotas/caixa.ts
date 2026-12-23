@@ -70,13 +70,13 @@ export function rotas(p: Pedido): Resposta | undefined {
         mensagens: mensagens.filter((x) => x.criadoEm >= desde && x.texto.includes('@')),
         perguntas: mensagens.filter(
           (x) =>
-            x.autorTipo === 'agente' &&
+            x.autorTipo === 'agent' &&
             x.partes.some((p) => p.tipo === 'escolhas' && !p.resposta) &&
             !mensagens.some(
               (y) =>
                 y.conversaId === x.conversaId &&
                 (y.threadId ?? null) === (x.threadId ?? null) &&
-                y.autorTipo === 'pessoa' &&
+                y.autorTipo === 'person' &&
                 y.criadoEm > x.criadoEm,
             ),
         ),
@@ -86,7 +86,7 @@ export function rotas(p: Pedido): Resposta | undefined {
             x.threadId &&
             mensagens.some(
               (y) =>
-                y.autorTipo === 'pessoa' &&
+                y.autorTipo === 'person' &&
                 y.autorId === eu.id &&
                 (y.id === x.threadId || y.threadId === x.threadId),
             ),

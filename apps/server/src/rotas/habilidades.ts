@@ -140,7 +140,7 @@ export function rotas({ w, db, avisa, buscaGithub, tokenGithub }: Contexto) {
       db.registra({
         workspaceId: ws.id,
         tipo: 'habilidade.importada',
-        atorTipo: 'pessoa',
+        atorTipo: 'person',
         atorId: c.get('pessoa').id,
         resumo: `${criadas.length === 1 ? 'Skill imported' : `${criadas.length} skills imported`} from ${a.fonte}`,
         dados: { fonte: a.fonte, nomes: criadas.map((h) => h.nome) },
@@ -164,7 +164,7 @@ export function rotas({ w, db, avisa, buscaGithub, tokenGithub }: Contexto) {
     db.registra({
       workspaceId: ws.id,
       tipo: 'habilidade.ativada',
-      atorTipo: 'pessoa',
+      atorTipo: 'person',
       atorId: c.get('pessoa').id,
       resumo: `Turned on the skill /${h.nome} (version ${h.versao ?? 1})`,
       dados: { habilidadeId: h.id },

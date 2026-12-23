@@ -217,11 +217,11 @@ export function PainelCanal({ conversa, participantes }: { conversa: Conv; parti
   const [permissoes, setPermissoes] = useState(false)
   if (!painel) return null
   const agentes = participantes
-    .filter((p) => p.tipo === 'agente')
+    .filter((p) => p.tipo === 'agent')
     .map((p) => painel.agentes.find((a) => a.id === p.id))
     .filter((a) => a !== undefined)
   const pessoas = participantes
-    .filter((p) => p.tipo === 'pessoa')
+    .filter((p) => p.tipo === 'person')
     .map((p) => painel.membros.find((m) => m.id === p.id))
     .filter((m) => m !== undefined)
   const fora = painel.agentes.filter((a) => !agentes.some((x) => x.id === a.id))
@@ -264,7 +264,7 @@ export function PainelCanal({ conversa, participantes }: { conversa: Conv; parti
                     setTimeout(() => setTirar((x) => (x === a.id ? null : x)), 3000)
                     return
                   }
-                  api.participante(ws, conversa.id, { tipo: 'agente', id: a.id, remover: true })
+                  api.participante(ws, conversa.id, { tipo: 'agent', id: a.id, remover: true })
                 }}
               >
                 <Icone nome="x" tamanho={14} />
@@ -279,7 +279,7 @@ export function PainelCanal({ conversa, participantes }: { conversa: Conv; parti
                   type="button"
                   className="painel-linha"
                   onClick={() => {
-                    api.participante(ws, conversa.id, { tipo: 'agente', id: a.id })
+                    api.participante(ws, conversa.id, { tipo: 'agent', id: a.id })
                     setAdiciona(false)
                   }}
                 >

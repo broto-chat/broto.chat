@@ -54,20 +54,20 @@ test('the conversation and the thread in Markdown; from another workspace, no', 
   const conv = banco.criaConversaRapida(ws, ana.id, seiva)
   const raiz = banco.criaMensagem({
     conversaId: conv.id,
-    autorTipo: 'pessoa',
+    autorTipo: 'person',
     autorId: ana.id,
     texto: 'Oi, Seiva.',
   })
   banco.criaMensagem({
     conversaId: conv.id,
-    autorTipo: 'agente',
+    autorTipo: 'agent',
     autorId: seiva.id,
     texto: 'Oi! Em que ajudo?',
   })
   banco.criaMensagem({
     conversaId: conv.id,
     threadId: raiz.id,
-    autorTipo: 'agente',
+    autorTipo: 'agent',
     autorId: seiva.id,
     texto: 'Na thread.',
   })

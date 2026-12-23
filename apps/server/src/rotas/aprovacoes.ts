@@ -134,7 +134,7 @@ export function rotas({ w, db, cifra, avisa, motor, apps, leitor, permissoes, vi
         db.registra({
           workspaceId: ws.id,
           tipo: 'cofre.criado',
-          atorTipo: 'pessoa',
+          atorTipo: 'person',
           atorId: c.get('pessoa').id,
           resumo: `Saved ${it.nome} in the vault at an agent's request`,
           dados: { itemId: it.id, aprovacaoId: ap.id },
@@ -165,7 +165,7 @@ export function rotas({ w, db, cifra, avisa, motor, apps, leitor, permissoes, vi
       db.registra({
         workspaceId: ws.id,
         tipo: 'aprovacao.trabalho_liberado',
-        atorTipo: 'pessoa',
+        atorTipo: 'person',
         atorId: c.get('pessoa').id,
         resumo: `Released the rest of the work of ${dono?.nome ?? 'an agent'}`,
         dados: { execucaoId: ap.execucaoId, aprovacaoId: ap.id },

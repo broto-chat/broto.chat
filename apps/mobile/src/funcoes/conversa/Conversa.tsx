@@ -65,7 +65,7 @@ export default function ConversaTela() {
     vistasAoAbrir.current = new Set(mensagens.map((m) => m.id))
   const agente = conversa?.agenteId ? agentes.find((a) => a.id === conversa.agenteId) : undefined
   const titulo =
-    agente?.nome ?? (conversa ? (conversa.tipo === 'canal' ? `#${conversa.nome}` : conversa.nome) : '')
+    agente?.nome ?? (conversa ? (conversa.tipo === 'channel' ? `#${conversa.nome}` : conversa.nome) : '')
   const itens = useMemo(() => agrupa(mensagens).reverse(), [mensagens])
   const estado = agente ? estadoDoAgente(agente.estado) : null
 
@@ -225,15 +225,15 @@ export default function ConversaTela() {
               </View>
             )
           const m = i.m
-          if (m.autorTipo === 'sistema')
+          if (m.autorTipo === 'system')
             return (
               <Texto estilo="nota" tom="textoFraco" style={estilos.sistema}>
                 {m.texto}
               </Texto>
             )
           const nova = vistasAoAbrir.current !== null && !vistasAoAbrir.current.has(m.id)
-          const minha = m.autorTipo === 'pessoa' && m.autorId === eu
-          const ag = m.autorTipo === 'agente' ? agentes.find((a) => a.id === m.autorId) : undefined
+          const minha = m.autorTipo === 'person' && m.autorId === eu
+          const ag = m.autorTipo === 'agent' ? agentes.find((a) => a.id === m.autorId) : undefined
           const { passos, entregas } = resumoDasPartes(m)
           const corDoNome = ag
             ? (coresDeNome[tema][ag.cor as keyof (typeof coresDeNome)['escuro']] ?? cores.textoSuave)
@@ -255,7 +255,7 @@ export default function ConversaTela() {
               ]}
             >
               <View style={[estilos.coluna, minha && { alignItems: 'flex-end' }]}>
-                {!minha && i.primeira && conversa?.tipo === 'canal' && ag ? (
+                {!minha && i.primeira && conversa?.tipo === 'channel' && ag ? (
                   <View style={estilos.quem}>
                     <BrotoDoAgente agente={ag} tamanho={20} />
                     <Texto estilo="nota" peso="600" style={{ color: corDoNome }}>

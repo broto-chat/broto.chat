@@ -57,7 +57,7 @@ export function Revisar({
             const sugerida = n.estado === 'suggested'
             const quem = sugerida
               ? autor(n.autorTipo, n.autorId)
-              : autor('agente', n.proposta?.agenteId ?? null)
+              : autor('agent', n.proposta?.agenteId ?? null)
             return (
               <li key={n.id} className="cerebro-cartao">
                 <div className="linha">

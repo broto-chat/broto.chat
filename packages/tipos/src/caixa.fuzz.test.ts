@@ -8,15 +8,15 @@ const DESDE = 1_000_000
 const pessoa = { id: 'p1', nome: 'Enrick Santos' }
 
 const conversas = [
-  { id: 'c1', tipo: 'canal', nome: 'geral', agenteId: null },
-  { id: 'c2', tipo: 'canal', nome: 'tarefas', agenteId: null },
+  { id: 'c1', tipo: 'channel', nome: 'geral', agenteId: null },
+  { id: 'c2', tipo: 'channel', nome: 'tarefas', agenteId: null },
 ] as unknown as Conversa[]
 
 const autor = fc.constantFrom(
-  { autorTipo: 'agente', autorId: 'a1' },
-  { autorTipo: 'agente', autorId: 'a2' },
-  { autorTipo: 'pessoa', autorId: 'p1' },
-  { autorTipo: 'pessoa', autorId: 'p2' },
+  { autorTipo: 'agent', autorId: 'a1' },
+  { autorTipo: 'agent', autorId: 'a2' },
+  { autorTipo: 'person', autorId: 'p1' },
+  { autorTipo: 'person', autorId: 'p2' },
 ) as fc.Arbitrary<Pick<Mensagem, 'autorTipo' | 'autorId'>>
 
 const texto = fc.constantFrom('ok', 'feito', '@enrick olha', '@Enrick', 'oi @santos', '@outro')
@@ -67,7 +67,7 @@ const dados = fc
     }),
   )
 
-const daPessoa = (m: Mensagem) => m.autorTipo === 'pessoa' && m.autorId === pessoa.id
+const daPessoa = (m: Mensagem) => m.autorTipo === 'person' && m.autorId === pessoa.id
 const lugar = (m: Mensagem) => `${m.conversaId}|${m.threadId ?? ''}|${m.autorId}`
 const aberta = (m: Mensagem) => m.partes.some((p) => p.tipo === 'escolhas' && !p.resposta)
 const doTipo = (itens: ItemCaixa[], tipo: ItemCaixa['tipo']) => itens.filter((i) => i.tipo === tipo)

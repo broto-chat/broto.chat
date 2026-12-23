@@ -45,19 +45,19 @@ test('finds by prefix and without accents, newest first, only in what the person
   const dela = banco.criaConversaRapida(ws, ana.id, seiva)
   const a = banco.criaMensagem({
     conversaId: dela.id,
-    autorTipo: 'pessoa',
+    autorTipo: 'person',
     autorId: ana.id,
     texto: 'Revise a migração do faturamento',
   })
   const b = banco.criaMensagem({
     conversaId: dela.id,
-    autorTipo: 'agente',
+    autorTipo: 'agent',
     autorId: seiva.id,
     texto: 'A migracao do faturamento está pronta.',
   })
   banco.criaMensagem({
     conversaId: dela.id,
-    autorTipo: 'sistema',
+    autorTipo: 'system',
     autorId: null,
     texto: 'faturamento arquivado',
   })
@@ -66,7 +66,7 @@ test('finds by prefix and without accents, newest first, only in what the person
   const outra = banco.criaConversaRapida(ws, bia.id, seiva)
   banco.criaMensagem({
     conversaId: outra.id,
-    autorTipo: 'pessoa',
+    autorTipo: 'person',
     autorId: bia.id,
     texto: 'faturamento secreto',
   })

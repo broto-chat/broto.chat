@@ -57,7 +57,7 @@ export function rotas({
 }: Contexto) {
   const semeia = async (w: Workspace, p: Pessoa, idioma: Idioma) => {
     const t = (texto: string, campos?: Campos) => traduzNoIdioma(idioma, texto, campos)
-    db.criaConversa(w.id, 'canal', 'geral', [{ tipo: 'pessoa', id: p.id }], {
+    db.criaConversa(w.id, 'channel', 'geral', [{ tipo: 'person', id: p.id }], {
       descricao: t('Everyone on the team'),
     })
     let provedor: Provedor = 'demo'
@@ -91,7 +91,7 @@ export function rotas({
     const dm = motor.direta(w.id, p.id, seiva)
     db.criaMensagem({
       conversaId: dm.id,
-      autorTipo: 'agente',
+      autorTipo: 'agent',
       autorId: seiva.id,
       texto: t(
         provedor === 'demo'
@@ -125,7 +125,7 @@ export function rotas({
       db.registra({
         workspaceId: convite.workspaceId,
         tipo: 'pessoa.entrou',
-        atorTipo: 'pessoa',
+        atorTipo: 'person',
         atorId: p.id,
         resumo: `${p.nome} joined the workspace`,
         dados: { conviteId: convite.id },
@@ -138,7 +138,7 @@ export function rotas({
     db.registra({
       workspaceId: w.id,
       tipo: 'workspace.criado',
-      atorTipo: 'pessoa',
+      atorTipo: 'person',
       atorId: p.id,
       resumo: `Created the workspace ${w.nome}`,
       dados: {},
@@ -295,7 +295,7 @@ export function rotas({
           db.registra({
             workspaceId: w.id,
             tipo: 'pessoa.saiu',
-            atorTipo: 'pessoa',
+            atorTipo: 'person',
             atorId: p.id,
             resumo: `${p.nome} deleted their own account`,
             dados: {},
@@ -380,7 +380,7 @@ export function rotas({
     db.registra({
       workspaceId: w.id,
       tipo: 'workspace.criado',
-      atorTipo: 'pessoa',
+      atorTipo: 'person',
       atorId: p.id,
       resumo: `Created the workspace ${w.nome}`,
       dados: {},
@@ -412,7 +412,7 @@ export function rotas({
       db.registra({
         workspaceId: w.id,
         tipo: 'conta.entrada_local',
-        atorTipo: 'pessoa',
+        atorTipo: 'person',
         atorId: dono.id,
         resumo: `${dono.nome} signed in on this computer, without a password`,
         dados: {
@@ -490,7 +490,7 @@ export function rotas({
       db.registra({
         workspaceId: w.id,
         tipo: 'conta.celular_pareado',
-        atorTipo: 'pessoa',
+        atorTipo: 'person',
         atorId: pessoa.id,
         resumo: `${pessoa.nome} paired a phone by QR`,
         dados: { validadeDias: DURACAO_SESSAO_CELULAR_MS / 86_400_000, app: !!sessao },

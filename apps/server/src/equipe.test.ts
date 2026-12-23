@@ -227,7 +227,7 @@ describe('team and governance', () => {
 
   test('map: move an agent between channels', async () => {
     const painel = (await dona('GET', `/api/w/${ws}`)).dados
-    const geral = painel.conversas.find((c: Json) => c.tipo === 'canal')
+    const geral = painel.conversas.find((c: Json) => c.tipo === 'channel')
     const novo = (await dona('POST', `/api/w/${ws}/conversations`, { nome: 'pr-review' })).dados
     await dona('POST', `/api/w/${ws}/team/map/move`, { agenteId: bia.id, de: null, para: geral.id })
     await dona('POST', `/api/w/${ws}/team/map/move`, { agenteId: bia.id, de: geral.id, para: novo.id })

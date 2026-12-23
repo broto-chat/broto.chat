@@ -310,7 +310,7 @@ export const ferramentas: Ferramenta[] = [
       ctx.db.registra({
         workspaceId: ctx.agente.workspaceId,
         tipo: 'comando.processo',
-        atorTipo: 'agente',
+        atorTipo: 'agent',
         atorId: ctx.agente.id,
         resumo: `${ctx.agente.nome} started \`${esconde(comando).slice(0, 80)}\` in the background`,
         dados: {

@@ -183,8 +183,8 @@ describe('machines', () => {
     const maq = (await pede('GET', `/api/w/${ws}/machines`)).dados[0]
     const ag = banco.agentes(ws)[0]?.id ?? ''
     const pid = banco.membros(ws)[0]?.id ?? ''
-    const minha = banco.criaConversa(ws, 'canal', 'meu-canal', [{ tipo: 'pessoa', id: pid }])
-    const alheia = banco.criaConversa(ws, 'canal', 'segredo', [])
+    const minha = banco.criaConversa(ws, 'channel', 'meu-canal', [{ tipo: 'person', id: pid }])
+    const alheia = banco.criaConversa(ws, 'channel', 'segredo', [])
     // a máquina anota o uso antes de agir: a ação pode falhar sem tela, o aviso fica
     await app.maquinas
       .pede(maq.id, { tipo: 'teclado', agente: ag, conversa: minha.id, texto: 'x' })
@@ -229,7 +229,7 @@ describe('machines', () => {
     expect(await ate(() => banco.eventos(ws, 50, { tipo: 'tela.' }).length === antes + 1)).toBe(true)
     assume.close()
     const e = banco.eventos(ws, 50, { tipo: 'tela.assumida' })[0]
-    expect(e?.atorTipo).toBe('pessoa')
+    expect(e?.atorTipo).toBe('person')
     expect(e?.dados).toMatchObject({ maquinaId: id, agenteId: ag })
   })
 

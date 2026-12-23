@@ -281,7 +281,7 @@ function CartaoAgente({
       className={`org-no org-agente ${alvo.sobre ? 'alvo-drop' : ''} ${a.pausado ? 'pausado' : ''}`}
       draggable
       onDragStart={(e) => {
-        e.dataTransfer.setData(TIPO, JSON.stringify({ tipo: 'agente', id: a.id }))
+        e.dataTransfer.setData(TIPO, JSON.stringify({ tipo: 'agent', id: a.id }))
         e.dataTransfer.effectAllowed = 'move'
       }}
       {...alvo.props}

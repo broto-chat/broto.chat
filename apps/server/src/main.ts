@@ -123,7 +123,7 @@ const zeladoria = new Zeladoria({
   direta: (workspaceId, pessoaId, agente) => motor.direta(workspaceId, pessoaId, agente),
   roda: rodaNaPastaDoAgente({ db, dataDir: c.DATA_DIR, maquinas }),
   posta: (conversaId, agente, texto) => {
-    const mensagem = db.criaMensagem({ conversaId, autorTipo: 'agente', autorId: agente.id, texto })
+    const mensagem = db.criaMensagem({ conversaId, autorTipo: 'agent', autorId: agente.id, texto })
     avisa(agente.workspaceId, { tipo: 'mensagem', conversaId, mensagem })
   },
   julga: async (agente, sistema, texto) => {

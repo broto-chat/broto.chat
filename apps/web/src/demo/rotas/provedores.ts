@@ -31,7 +31,7 @@ export function rotas(p: Pedido): Resposta | undefined {
       if (m === 'DELETE') segredos.delete(nome)
       else {
         segredos.add(nome)
-        registra('segredo.salvo', `Salvou ${nome}`, { tipo: 'pessoa', id: eu.id })
+        registra('segredo.salvo', `Salvou ${nome}`, { tipo: 'person', id: eu.id })
       }
       return [200, { ok: true }]
     }

@@ -62,7 +62,7 @@ export class Conversas extends BaseBanco {
 
   canais(workspaceId: Id): Conversa[] {
     return this.todos(
-      "SELECT * FROM conversations WHERE workspace_id = ? AND type = 'canal'",
+      "SELECT * FROM conversations WHERE workspace_id = ? AND type = 'channel'",
       workspaceId,
     ).map(paraConversa)
   }
@@ -76,7 +76,7 @@ export class Conversas extends BaseBanco {
     return this.todos(
       `SELECT DISTINCT a.ref_id FROM participants a JOIN participants eu ON eu.conversation_id = a.conversation_id
        JOIN conversations c ON c.id = a.conversation_id
-       WHERE c.workspace_id = ? AND eu.type = 'pessoa' AND eu.ref_id = ? AND a.type = 'agente'`,
+       WHERE c.workspace_id = ? AND eu.type = 'person' AND eu.ref_id = ? AND a.type = 'agent'`,
       workspaceId,
       pessoaId,
     ).map((l) => s(l.ref_id))
@@ -103,10 +103,10 @@ export class Conversas extends BaseBanco {
           ORDER BY m.created_at DESC LIMIT 1) AS previa_autor_id,
         (SELECT count(*) FROM messages m WHERE m.conversation_id = c.id AND m.thread_id IS NULL
           AND m.created_at > coalesce((SELECT read_at FROM reads l WHERE l.conversation_id = c.id AND l.person_id = ?), 0)
-          AND NOT (m.author_type = 'pessoa' AND m.author_id = ?)) AS nao_lidas
+          AND NOT (m.author_type = 'person' AND m.author_id = ?)) AS nao_lidas
       FROM conversations c
       WHERE c.workspace_id = ? AND EXISTS (
-        SELECT 1 FROM participants p WHERE p.conversation_id = c.id AND p.type = 'pessoa' AND p.ref_id = ?)
+        SELECT 1 FROM participants p WHERE p.conversation_id = c.id AND p.type = 'person' AND p.ref_id = ?)
       ORDER BY c.type, c.name`,
       pessoaId,
       pessoaId,
@@ -118,7 +118,7 @@ export class Conversas extends BaseBanco {
   diretaComAgente(workspaceId: Id, pessoaId: Id, agenteId: Id): Conversa | null {
     const l = this.um(
       `SELECT c.* FROM conversations c JOIN participants p ON p.conversation_id = c.id
-       WHERE c.workspace_id = ? AND c.type = 'direta' AND c.quick = 0 AND c.agent_id = ? AND p.type = 'pessoa' AND p.ref_id = ?`,
+       WHERE c.workspace_id = ? AND c.type = 'direct' AND c.quick = 0 AND c.agent_id = ? AND p.type = 'person' AND p.ref_id = ?`,
       workspaceId,
       agenteId,
       pessoaId,
@@ -129,7 +129,7 @@ export class Conversas extends BaseBanco {
   conversaRapida(workspaceId: Id, pessoaId: Id): Conversa | null {
     const l = this.um(
       `SELECT c.* FROM conversations c JOIN participants p ON p.conversation_id = c.id
-       WHERE c.workspace_id = ? AND c.quick = 1 AND p.type = 'pessoa' AND p.ref_id = ?
+       WHERE c.workspace_id = ? AND c.quick = 1 AND p.type = 'person' AND p.ref_id = ?
        ORDER BY c.created_at LIMIT 1`,
       workspaceId,
       pessoaId,
@@ -140,11 +140,11 @@ export class Conversas extends BaseBanco {
   criaConversaRapida(workspaceId: Id, pessoaId: Id, agente: Agente): Conversa {
     const c = this.criaConversa(
       workspaceId,
-      'direta',
+      'direct',
       'Quick chat',
       [
-        { tipo: 'pessoa', id: pessoaId },
-        { tipo: 'agente', id: agente.id },
+        { tipo: 'person', id: pessoaId },
+        { tipo: 'agent', id: agente.id },
       ],
       { agenteId: agente.id },
     )
@@ -318,9 +318,9 @@ export class Conversas extends BaseBanco {
       `SELECT m.*, snippet(messages_search, 0, char(2), char(3), '…', 16) AS trecho
        FROM messages_search b JOIN messages m ON m.rowid = b.rowid
        JOIN conversations c ON c.id = m.conversation_id
-       WHERE messages_search MATCH ? AND c.workspace_id = ? AND m.author_type != 'sistema'
+       WHERE messages_search MATCH ? AND c.workspace_id = ? AND m.author_type != 'system'
          AND EXISTS (SELECT 1 FROM participants p
-                     WHERE p.conversation_id = m.conversation_id AND p.type = 'pessoa' AND p.ref_id = ?)
+                     WHERE p.conversation_id = m.conversation_id AND p.type = 'person' AND p.ref_id = ?)
          ${filtros.join(' ')}
        ORDER BY m.created_at DESC, m.rowid DESC LIMIT ?`,
       palavras.map((x) => `"${x}"*`).join(' '),

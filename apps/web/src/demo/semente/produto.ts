@@ -204,7 +204,7 @@ export function semeiaProduto({
   {
     const mu = aplicaDemo(
       { tipo: 'alterar_agente', agenteId: max.id, dados: { autonomia: { modo: 'automatico' } } },
-      { tipo: 'agente', id: seiva.id },
+      { tipo: 'agent', id: seiva.id },
       null,
       'he asked for an ok on every email; the verifier blocks anything that strays from the request',
     )

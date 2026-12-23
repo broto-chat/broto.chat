@@ -21,7 +21,7 @@ export function rotas({ app, db, motor }: Contexto) {
     db.registra({
       workspaceId: v.workspaceId,
       tipo: 'vigia.gancho',
-      atorTipo: 'sistema',
+      atorTipo: 'system',
       atorId: null,
       resumo: 'A callback link was called',
       dados: { vigiaId: v.id, agenteId: v.agenteId },

@@ -240,7 +240,7 @@ describe('esperar em vez de falhar', () => {
     const prov = roteiro([fala('voltei')])
     const volta = Date.now() + 3 * 3_600_000
     const { db, w, p, motor, agente, conversa } = cena(prov, { contas: contaNoLimite(volta) })
-    db.criaMensagem({ conversaId: conversa.id, autorTipo: 'pessoa', autorId: p.id, texto: 'oi' })
+    db.criaMensagem({ conversaId: conversa.id, autorTipo: 'person', autorId: p.id, texto: 'oi' })
     const e = db.criaExecucao({
       workspaceId: w.id,
       agenteId: agente.id,
@@ -308,7 +308,7 @@ describe('esperar em vez de falhar', () => {
     expect(retorno?.estado).toBe('queued')
     expect(prov.pedidos).toHaveLength(0)
     // uma pessoa perguntando é respondida mesmo com a máquina fora
-    db.criaMensagem({ conversaId: conversa.id, autorTipo: 'pessoa', autorId: p.id, texto: 'status?' })
+    db.criaMensagem({ conversaId: conversa.id, autorTipo: 'person', autorId: p.id, texto: 'status?' })
     const e = db.criaExecucao({
       workspaceId: w.id,
       agenteId: agente.id,

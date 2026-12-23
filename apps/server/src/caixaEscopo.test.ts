@@ -89,7 +89,7 @@ test('B inbox does not show delivery, review or wiki of an agent and department 
     slug: 'folha',
     titulo: 'PAGINA-SECRETA',
     corpo: 'x',
-    autorTipo: 'agente',
+    autorTipo: 'agent',
     autorId: agente.id,
     setorId: setor.id,
   })

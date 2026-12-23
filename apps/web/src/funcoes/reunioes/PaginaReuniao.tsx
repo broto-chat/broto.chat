@@ -390,14 +390,14 @@ export function PaginaReuniao({ id }: { id: string }) {
                     ),
                 },
                 ...destinos.map((c, i) => ({
-                  rotulo: t('meetings.page.sendTo', { name: `${c.tipo === 'canal' ? '#' : ''}${c.nome}` }),
-                  icone: c.tipo === 'canal' ? 'hash' : 'conversa',
+                  rotulo: t('meetings.page.sendTo', { name: `${c.tipo === 'channel' ? '#' : ''}${c.nome}` }),
+                  icone: c.tipo === 'channel' ? 'hash' : 'conversa',
                   separa: i === 0,
                   faz: () =>
                     void api.envia(ws, c.id, textoParaFora).then(
                       () =>
                         avisa(
-                          t('meetings.page.sentTo', { name: `${c.tipo === 'canal' ? '#' : ''}${c.nome}` }),
+                          t('meetings.page.sentTo', { name: `${c.tipo === 'channel' ? '#' : ''}${c.nome}` }),
                         ),
                       (e) => avisa((e as Error).message, { erro: true }),
                     ),

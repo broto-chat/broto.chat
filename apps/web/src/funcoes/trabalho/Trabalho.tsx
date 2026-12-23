@@ -106,7 +106,7 @@ function Tarefas() {
     return api.mudaTarefa(ws, tf.id, d)
   }
   const autor = (c: Tarefa['comentarios'][number]) =>
-    c.autorTipo === 'agente'
+    c.autorTipo === 'agent'
       ? (agentes.find((a) => a.id === c.autorId)?.nome ?? t('work.task.agent'))
       : (membros.find((m) => m.id === c.autorId)?.nome ?? t('work.task.someone'))
   const visiveis = tarefas.filter(

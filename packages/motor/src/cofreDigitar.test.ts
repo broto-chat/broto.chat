@@ -115,7 +115,7 @@ function prepara(
     for (const ap of db.aprovacoes(w.id, 'pendente')) motor.decide(ap.id, 'aprovada', p.id)
     await motor.ocioso()
   }
-  return { motor, pede, vistos, ordens, aprovaTudo }
+  return { motor, pede, vistos, ordens, aprovaTudo, central }
 }
 
 const nomes = (p?: Pedido) => (p?.ferramentas ?? []).map((f) => f.nome)
@@ -171,6 +171,24 @@ describe('cofre_digitar', () => {
     pede('entre no homolog')
     await aprovaTudo()
     expect(ordens.find((o) => o.tipo === 'teclado')).toMatchObject({ texto: 'qa@x' })
+  })
+
+  test('sem campo da página e com a máquina fora, falha na hora em vez de esperar ela voltar', async () => {
+    const { pede, vistos, ordens, aprovaTudo, central } = prepara([
+      { id: 'c1', nome: 'cofre_digitar', argumentos: { nome: 'homolog', campo: 'usuario' } },
+    ])
+    const esperas: Id[] = []
+    Object.assign(central, {
+      ligada: () => false,
+      async espera(id: Id) {
+        esperas.push(id)
+      },
+    })
+    pede('entre no homolog')
+    await aprovaTudo()
+    expect(esperas).toEqual([])
+    expect(ordens.some((o) => o.tipo === 'teclado')).toBe(false)
+    expect(JSON.stringify(vistos.at(-1)?.turnos)).toContain('your machine is off right now')
   })
 
   test('senha e chave sem campo da página não geram digitação às cegas', async () => {

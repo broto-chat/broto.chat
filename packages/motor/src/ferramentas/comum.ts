@@ -380,17 +380,17 @@ export function arquivosDe(ctx: Contexto) {
   }
 }
 
-export async function noAr(m: { id: Id; central: MaquinasDoMotor }) {
-  if (m.central.espera) return m.central.espera(m.id)
+export async function noAr(m: { id: Id; central: MaquinasDoMotor }, semEsperar = false) {
+  if (m.central.espera && !semEsperar) return m.central.espera(m.id)
   if (!m.central.ligada(m.id)) throw new Error('your machine is off right now')
 }
 
 export const conv = (ctx: Contexto) => (ctx.execucao.conversaId ? { conversa: ctx.execucao.conversaId } : {})
 
-export async function maquinaLivre(ctx: Contexto) {
+export async function maquinaLivre(ctx: Contexto, { semEsperar = false } = {}) {
   const m = ctx.maquina
   if (!m) throw new Error('you do not have a machine; ask someone to turn one on in your profile')
-  await noAr(m)
+  await noAr(m, semEsperar)
   const quem = m.central.assumidaPor(m.id, ctx.agente.id)
   if (quem) {
     const nome = ctx.db.pessoa(quem)?.nome ?? 'a person'

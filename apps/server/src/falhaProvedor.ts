@@ -1,15 +1,9 @@
-/**
- * Classifica a falha de um provedor de IA (#288). Só lê status, cabeçalhos e um trecho curto
- * da mensagem; nunca devolve o texto cru (pode ter chave ou e-mail).
- */
 export type TipoFalha = 'limite' | 'sem_credito' | 'auth' | 'transitoria' | 'outra'
 
 export type FalhaClassificada = {
   tipo: TipoFalha
-  /** a conta fica pausada até aqui (epoch ms); só em 'limite' e 'sem_credito' */
-  resetEm: number | null
-  /** vale a pena trocar para o modelo de reserva */
-  trocavel: boolean
+  pausadaAteMs: number | null
+  valeTrocarParaReserva: boolean
 }
 
 type Entrada = {
@@ -47,15 +41,16 @@ export function classificarFalha(e: Entrada, agora = Date.now()): FalhaClassific
   const msg = (e.mensagem ?? '').slice(0, 300).toLowerCase()
   const semCredito = e.status === 402 || /credit|saldo|billing|quota exceeded|insufficient/.test(msg)
   if (semCredito) {
-    return { tipo: 'sem_credito', resetEm: agora + PAUSA_MAX_MS, trocavel: true }
+    return { tipo: 'sem_credito', pausadaAteMs: agora + PAUSA_MAX_MS, valeTrocarParaReserva: true }
   }
   if (e.status === 429 || /rate.?limit|usage limit|limite de uso/.test(msg)) {
     const reset = resetDosCabecalhos(e.cabecalhos, agora) ?? agora + PAUSA_PADRAO_MS
-    return { tipo: 'limite', resetEm: reset, trocavel: true }
+    return { tipo: 'limite', pausadaAteMs: reset, valeTrocarParaReserva: true }
   }
-  if (e.status === 401 || e.status === 403) return { tipo: 'auth', resetEm: null, trocavel: true }
+  if (e.status === 401 || e.status === 403)
+    return { tipo: 'auth', pausadaAteMs: null, valeTrocarParaReserva: true }
   if (e.status === 408 || e.status === 409 || (e.status !== undefined && e.status >= 500)) {
-    return { tipo: 'transitoria', resetEm: null, trocavel: false }
+    return { tipo: 'transitoria', pausadaAteMs: null, valeTrocarParaReserva: false }
   }
-  return { tipo: 'outra', resetEm: null, trocavel: false }
+  return { tipo: 'outra', pausadaAteMs: null, valeTrocarParaReserva: false }
 }

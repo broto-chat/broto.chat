@@ -2,6 +2,7 @@ import { nomeModo } from '@broto/tipos'
 import { useState } from 'react'
 import { vai } from '../../cliente/rota'
 import { useEstado } from '../../cliente/store'
+import { useT } from '../../comum/i18n'
 import { Interruptor, Segmentado } from '../../primitivas/base'
 import { Escolha } from '../../primitivas/Escolha'
 import { Icone } from '../../primitivas/Icone'
@@ -10,6 +11,7 @@ import { opcaoAgente } from '../../primitivas/opcoes'
 import { useAjustaWorkspace } from './ajustaWorkspace'
 
 export function PadroesDosAgentes() {
+  const { t, plural } = useT()
   const painel = useEstado((e) => e.painel)
   const [erro, setErro] = useState('')
   const ajusta = useAjustaWorkspace(setErro)
@@ -21,76 +23,85 @@ export function PadroesDosAgentes() {
   return (
     <>
       <header className="ajustes-topo">
-        <h2>Padrões dos agentes</h2>
-        <p className="discreto">
-          O que vale para todos os agentes deste workspace. Cada agente pode mudar o seu no perfil.
-        </p>
+        <h2>{t('settings.agentDefaults.title')}</h2>
+        <p className="discreto">{t('settings.agentDefaults.hint')}</p>
       </header>
-      {!pode && <p className="aviso-linha atencao">Só quem cuida dos ajustes do time muda estas opções.</p>}
+      {!pode && <p className="aviso-linha atencao">{t('settings.agentDefaults.noPermission')}</p>}
       {erro && <p className="erro-texto">{erro}</p>}
       <section className="grupo-ajustes">
         <div className="lista-ajustes">
           <Linha
-            titulo="Braço direito"
-            texto="O agente que responde no Início e no notch, organiza o time e escreve as notas das reuniões."
+            titulo={t('settings.agentDefaults.rightHand.title')}
+            texto={t('settings.agentDefaults.rightHand.hint')}
           >
             <Escolha
-              rotulo="Braço direito"
+              rotulo={t('settings.agentDefaults.rightHand.title')}
               desativado={!pode}
               valor={principal?.id ?? ''}
-              vazio="Nenhum"
+              vazio={t('settings.agentDefaults.rightHand.none')}
               opcoes={agentes.map((a) => opcaoAgente(a, a.funcao || undefined))}
               muda={(id) =>
                 ajusta(
                   { ajustes: { principalId: id || null } },
-                  `${agentes.find((a) => a.id === id)?.nome ?? 'Nenhum agente'} é o braço direito agora`,
+                  t('settings.agentDefaults.rightHand.changed', {
+                    nome:
+                      agentes.find((a) => a.id === id)?.nome ?? t('settings.agentDefaults.rightHand.noAgent'),
+                  }),
                   { ajustes: { principalId: ws.ajustes.principalId ?? null } },
                 )
               }
             />
           </Linha>
-          <Linha titulo="Autonomia" texto="Quanto os agentes fazem sozinhos e o que pede o seu ok.">
+          <Linha
+            titulo={t('settings.agentDefaults.autonomy.title')}
+            texto={t('settings.agentDefaults.autonomy.hint')}
+          >
             <button
               type="button"
               className="link-botao link-com-seta"
-              onClick={() => vai(`/w/${ws.id}/ajustes/autonomia`)}
+              onClick={() => vai(`/w/${ws.id}/ajustes/comportamento/autonomia`)}
             >
-              {nomeModo(ws.ajustes.autonomia.modo)} · {ws.ajustes.autonomia.regras.length} regras
+              {plural('settings.agentDefaults.autonomy.rules', ws.ajustes.autonomia.regras.length, {
+                modo: nomeModo(ws.ajustes.autonomia.modo),
+              })}
               <Icone nome="direita" tamanho={13} />
             </button>
           </Linha>
           <Linha
-            titulo="Como os agentes falam com você"
-            texto="Simples evita termos técnicos; técnico mostra comandos e caminhos."
+            titulo={t('settings.agentDefaults.language.title')}
+            texto={t('settings.agentDefaults.language.hint')}
           >
             <Segmentado
-              rotulo="Linguagem"
+              rotulo={t('settings.agentDefaults.language.label')}
               valor={ws.ajustes.linguagem}
               opcoes={[
-                { valor: 'simples', texto: 'Simples' },
-                { valor: 'tecnica', texto: 'Técnico' },
+                { valor: 'simples', texto: t('settings.agentDefaults.language.simple') },
+                { valor: 'tecnica', texto: t('settings.agentDefaults.language.technical') },
               ]}
               desligado={!pode}
               muda={(v) =>
                 ajusta(
                   { ajustes: { linguagem: v } },
                   v === 'simples'
-                    ? 'Os agentes falam sem termos técnicos'
-                    : 'Os agentes mostram comandos e caminhos',
+                    ? t('settings.agentDefaults.language.simpleDone')
+                    : t('settings.agentDefaults.language.technicalDone'),
                   { ajustes: { linguagem: ws.ajustes.linguagem } },
                 )
               }
             />
           </Linha>
-          <Linha titulo="Mostrar “Como fiz” aberto" texto="Por padrão, os passos do agente ficam recolhidos.">
+          <Linha
+            titulo={t('settings.agentDefaults.howIDid.title')}
+            texto={t('settings.agentDefaults.howIDid.hint')}
+          >
             <Interruptor
-              rotulo="Como fiz aberto"
+              rotulo={t('settings.agentDefaults.howIDid.label')}
               ligado={ws.ajustes.comoFizAberto}
               desligado={!pode}
               muda={(v) =>
                 ajusta(
                   { ajustes: { comoFizAberto: v } },
-                  v ? '“Como fiz” abre sozinho' : '“Como fiz” fica recolhido',
+                  v ? t('settings.agentDefaults.howIDid.on') : t('settings.agentDefaults.howIDid.off'),
                   {
                     ajustes: { comoFizAberto: ws.ajustes.comoFizAberto },
                   },

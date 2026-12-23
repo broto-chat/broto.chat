@@ -47,11 +47,11 @@ test('arquivar feitas só pega tarefas do escopo de quem pede (#700)', async () 
   const ana = navegador()
   const bia = navegador()
   const ws: string = (
-    await ana('POST', '/api/conta/cadastro', { nome: 'Ana', email: 'ana@acme.com', senha: '12345678' })
+    await ana('POST', '/api/account/signup', { nome: 'Ana', email: 'ana@acme.com', senha: '12345678' })
   ).dados.workspaces[0].id
-  const cv = await ana('POST', `/api/w/${ws}/convites`, { email: 'bia@acme.com' })
+  const cv = await ana('POST', `/api/w/${ws}/invites`, { email: 'bia@acme.com' })
   const biaId: string = (
-    await bia('POST', '/api/conta/cadastro', {
+    await bia('POST', '/api/account/signup', {
       nome: 'Bia',
       email: 'bia@acme.com',
       senha: '12345678',
@@ -75,19 +75,19 @@ test('arquivar feitas só pega tarefas do escopo de quem pede (#700)', async () 
     workspaceId: ws,
     titulo: 'fechar o caixa',
     agenteId: otto.id,
-    estado: 'feita',
+    estado: 'done',
   })
-  const solta = banco.criaTarefa({ workspaceId: ws, titulo: 'sem agente', estado: 'feita' })
+  const solta = banco.criaTarefa({ workspaceId: ws, titulo: 'sem agente', estado: 'done' })
 
   // Bia não vê o Otto: a tarefa dele nem aparece para ela
-  const lista = await bia('GET', `/api/w/${ws}/tarefas`)
+  const lista = await bia('GET', `/api/w/${ws}/tasks`)
   expect(lista.dados.map((t: Json) => t.id)).not.toContain(alheia.id)
 
-  expect((await bia('POST', `/api/w/${ws}/tarefas/arquivar-feitas`)).status).toBe(200)
+  expect((await bia('POST', `/api/w/${ws}/tasks/archive-done`)).status).toBe(200)
   expect(banco.tarefa(alheia.id)?.arquivada).toBe(false)
   expect(banco.tarefa(solta.id)?.arquivada).toBe(true)
 
   // quem vê tudo arquiva o resto
-  expect((await ana('POST', `/api/w/${ws}/tarefas/arquivar-feitas`)).status).toBe(200)
+  expect((await ana('POST', `/api/w/${ws}/tasks/archive-done`)).status).toBe(200)
   expect(banco.tarefa(alheia.id)?.arquivada).toBe(true)
 })

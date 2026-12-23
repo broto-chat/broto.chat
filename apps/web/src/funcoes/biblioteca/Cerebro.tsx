@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react'
 import { api } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
 import { useEstado } from '../../cliente/store'
+import { useT } from '../../comum/i18n'
 import { useAvisos } from '../../ganchos/avisos'
 import { useCarrega } from '../../ganchos/carga'
 import { Broto } from '../../primitivas/Broto'
@@ -17,6 +18,7 @@ import { Revisar } from './cerebro/Revisar'
 import { Saude } from './cerebro/Saude'
 
 export function Cerebro({ id }: { id: string | undefined }) {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const painel = useEstado((e) => e.painel)
   const [notas, setNotas] = useState<PaginaWiki[] | null>(null)
@@ -59,10 +61,10 @@ export function Cerebro({ id }: { id: string | undefined }) {
   const regras = painel?.workspace.ajustes.cerebro
   const saude = useMemo(() => (notas && regras ? saudeDo(notas, regras) : null), [notas, regras])
 
-  if (!notas || !painel || !regras || !saude) return <p className="discreto">Carregando…</p>
+  if (!notas || !painel || !regras || !saude) return <p className="discreto">{t('library.brain.loading')}</p>
 
   const vista = VISTAS.includes(id as Vista) ? (id as Vista) : null
-  const visiveis = notas.filter((n) => arquivadas || n.estado !== 'arquivada')
+  const visiveis = notas.filter((n) => arquivadas || n.estado !== 'archived')
   const aberta = vista ? null : ((id ? notas.find((p) => p.id === id || p.slug === id) : visiveis[0]) ?? null)
   const abre = (p: PaginaWiki | Vista | null) => {
     setEditando(null)
@@ -75,26 +77,22 @@ export function Cerebro({ id }: { id: string | undefined }) {
 
   if (notas.length === 0 && !editando && !vista)
     return (
-      <Vazio
-        titulo="O cérebro do time está vazio"
-        texto="Guarde o que todo mundo precisa saber: como a empresa funciona, regras, decisões, clientes, lições. Os agentes buscam aqui antes de perguntar e registram o que aprenderam."
-        estado="parado"
-      >
+      <Vazio titulo={t('library.brain.empty.title')} texto={t('library.brain.empty.text')} estado="parado">
         <div className="linha">
           <Botao tipo="principal" icone="mais" onClick={() => setEditando('nova')}>
-            Escrever a primeira nota
+            {t('library.brain.firstNote')}
           </Botao>
           <Botao tipo="secundario" icone="regras" onClick={() => abre('_regras')}>
-            Escolher modelos
+            {t('library.brain.pickTemplates')}
           </Botao>
         </div>
       </Vazio>
     )
 
   const grupos: { tipo: TipoNota; notas: PaginaWiki[] }[] = []
-  for (const t of [...regras.tipos, TIPO_SOLTO]) {
-    const ns = visiveis.filter((n) => tipoDe(regras, n.tipo).id === t.id)
-    if (ns.length) grupos.push({ tipo: t, notas: ns })
+  for (const tp of [...regras.tipos, TIPO_SOLTO]) {
+    const ns = visiveis.filter((n) => tipoDe(regras, n.tipo).id === tp.id)
+    if (ns.length) grupos.push({ tipo: tp, notas: ns })
   }
 
   return (
@@ -105,23 +103,23 @@ export function Cerebro({ id }: { id: string | undefined }) {
             type="search"
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
-            placeholder="Buscar no cérebro"
-            aria-label="Buscar no cérebro"
+            placeholder={t('library.brain.search')}
+            aria-label={t('library.brain.search')}
           />
           <button
             type="button"
             className="botao-icone"
-            aria-label="Nova nota"
-            title="Nova nota"
+            aria-label={t('library.brain.newNote')}
+            title={t('library.brain.newNote')}
             onClick={() => setEditando('nova')}
           >
             <Icone nome="mais" tamanho={16} />
           </button>
         </div>
-        <nav className="cerebro-atalhos" aria-label="Cuidar do cérebro">
+        <nav className="cerebro-atalhos" aria-label={t('library.brain.care')}>
           <Atalho
             icone="caixa"
-            texto="Para revisar"
+            texto={t('library.brain.toReview')}
             conta={paraRevisar}
             sel={vista === '_revisar'}
             destaque
@@ -129,14 +127,14 @@ export function Cerebro({ id }: { id: string | undefined }) {
           />
           <Atalho
             icone="escudo"
-            texto="Saúde"
+            texto={t('library.brain.health')}
             conta={problemas}
             sel={vista === '_saude'}
             onClick={() => abre('_saude')}
           />
           <Atalho
             icone="regras"
-            texto="Regras e modelos"
+            texto={t('library.brain.rules')}
             sel={vista === '_regras'}
             onClick={() => abre('_regras')}
           />
@@ -147,7 +145,7 @@ export function Cerebro({ id }: { id: string | undefined }) {
             {achados.map((r) => {
               const n = notas.find((x) => x.id === r.id)
               if (!n) return null
-              const t = tipoDe(regras, n.tipo)
+              const tp = tipoDe(regras, n.tipo)
               return (
                 <li key={r.id}>
                   <button
@@ -156,14 +154,14 @@ export function Cerebro({ id }: { id: string | undefined }) {
                     onClick={() => abre(n)}
                   >
                     <span className="wiki-item-titulo">
-                      <Ponto cor={t.cor} /> {n.titulo}
+                      <Ponto cor={tp.cor} /> {n.titulo}
                     </span>
                     <span className="item-sub cerebro-trecho">{limpa(r.trecho) || n.resumo}</span>
                   </button>
                 </li>
               )
             })}
-            {achados.length === 0 && <li className="discreto pequeno">Nada com essa busca.</li>}
+            {achados.length === 0 && <li className="discreto pequeno">{t('library.brain.noResults')}</li>}
           </ul>
         ) : (
           <div className="cerebro-grupos">
@@ -197,15 +195,17 @@ export function Cerebro({ id }: { id: string | undefined }) {
                         <li key={p.id}>
                           <button
                             type="button"
-                            className={`wiki-item ${aberta?.id === p.id ? 'sel' : ''} ${p.estado !== 'ativa' ? 'apagado' : ''}`}
+                            className={`wiki-item ${aberta?.id === p.id ? 'sel' : ''} ${p.estado !== 'active' ? 'apagado' : ''}`}
                             onClick={() => abre(p)}
                           >
                             <span className="wiki-item-titulo">
                               {p.fixada && <Icone nome="fixar" tamanho={12} />}
                               {p.sempre && <Icone nome="regras" tamanho={12} />}
                               {p.titulo}
-                              {p.estado === 'sugerida' && <Etiqueta papel="ia">sugerida</Etiqueta>}
-                              {p.proposta && <Etiqueta papel="atencao">mudança</Etiqueta>}
+                              {p.estado === 'suggested' && (
+                                <Etiqueta papel="ia">{t('library.brain.suggested')}</Etiqueta>
+                              )}
+                              {p.proposta && <Etiqueta papel="atencao">{t('library.brain.change')}</Etiqueta>}
                             </span>
                             {p.resumo && <span className="item-sub">{p.resumo}</span>}
                           </button>
@@ -216,13 +216,13 @@ export function Cerebro({ id }: { id: string | undefined }) {
                 </section>
               )
             })}
-            {notas.some((n) => n.estado === 'arquivada') && (
+            {notas.some((n) => n.estado === 'archived') && (
               <button
                 type="button"
                 className="link-botao pequeno discreto"
                 onClick={() => setArquivadas((v) => !v)}
               >
-                {arquivadas ? 'Esconder arquivadas' : 'Mostrar arquivadas'}
+                {arquivadas ? t('library.brain.hideArchived') : t('library.brain.showArchived')}
               </button>
             )}
           </div>
@@ -265,7 +265,7 @@ export function Cerebro({ id }: { id: string | undefined }) {
           <div className="wiki-dica">
             <Broto cor="ouro" expressao="curieux" tamanho={96} interativo seguir />
             <p className="discreto">
-              Escolha uma nota. Para ligar uma nota a outra, escreva <code>[[endereço]]</code>.
+              {t('library.brain.pick')} <code>{t('library.brain.linkExample')}</code>.
             </p>
           </div>
         )}

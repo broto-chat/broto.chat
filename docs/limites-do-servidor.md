@@ -1,28 +1,30 @@
-# Limites conhecidos do servidor
+# Known server limits
 
-Medidos por `apps/server/src/escala.test.ts` (banco SQLite em disco temporário, sem rede, uma máquina de desenvolvimento).
+Measured by `apps/server/src/escala.test.ts` (SQLite database on a temporary disk, no network, one development machine).
 
-## Carga
+## Load
 
-| Cenário | Resultado |
+| Scenario | Result |
 | --- | --- |
-| 20 cadastros simultâneos (20 workspaces) | cerca de 1,2 s no total, todos criados, ids distintos |
-| 100 leituras simultâneas de `/agentes` (20 pessoas, 5 rodadas) | cerca de 10 ms, todas 200 |
+| 20 simultaneous sign-ups (20 workspaces) | about 1.2 s in total, all created, distinct ids |
+| 100 simultaneous reads of `/agentes` (20 people, 5 rounds) | about 10 ms, all 200 |
 
-Os números variam com a máquina; o teste só falha se algo der errado, não se ficar lento.
+The numbers vary with the machine; the test only fails if something goes wrong, not if it gets slow.
 
-## Isolamento
+## Isolation
 
-20 pessoas, cada uma em seu workspace, tentam ler 13 rotas e criar convite no workspace de outra: nenhuma resposta abaixo de 400. Sem cookie, nenhuma rota abre.
+20 people, each in their own workspace, try to read 13 routes and create an invitation in another's workspace: no response below 400. Without a cookie, no route opens.
 
-## Cobertura de SSO e SCIM
+## SSO and SCIM coverage
 
-`sso.test.ts`, `ssoPendentes.test.ts` e `scim.conformidade.test.ts`.
+`sso.test.ts`, `ssoPendentes.test.ts` and `scim.conformidade.test.ts`.
 
-## Limites
+## Limits
 
-- Um processo, um arquivo SQLite: escrita é serializada. Serve bem para uma equipe; não há réplica nem vários servidores.
-- Limite de tentativas de entrada e de código de dois fatores fica em memória: reinício zera, e não é compartilhado entre processos.
-- O limitador guarda no máximo 50 mil chaves; acima disso descarta a mais antiga.
-- Eventos em tempo real (SSE) ficam em memória do processo; cada conexão aberta é uma conexão do servidor.
-- Não há teste de carga com milhares de pessoas nem de mensagens em volume; os números acima são só um piso.
+- One process, one SQLite file: writes are serialized. It serves a team well; there is no replica or multiple servers.
+- The limit on sign-in attempts and two-factor codes lives in memory: a restart resets it, and it is not shared between processes.
+- The limiter keeps at most 50 thousand keys; above that it discards the oldest.
+- The autonomy brakes live in the process memory: each agent starts at most 30 jobs in 10 minutes, and alerts from the same origin within 1 minute become a summary instead of a job. Since alert titles come from the public webhook, at most 1000 origins are kept: expired windows go first, then the oldest.
+- The body of a request to `/api` can be up to 10 MB; above that 413 comes back before it is read.
+- Real-time events (SSE) live in the process memory; each open connection is a server connection.
+- There is no load test with thousands of people or of messages in volume; the numbers above are only a floor.

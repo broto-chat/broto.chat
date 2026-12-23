@@ -1,4 +1,3 @@
-// Um "Chrome" de mentira: fala o protocolo pelos fds 3 (entrada) e 4 (saída), como o de verdade.
 import { createReadStream, writeSync } from 'node:fs'
 
 let resto = ''

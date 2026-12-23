@@ -1,26 +1,30 @@
-# 0033. Memória com busca por similaridade local
+# 0033. Memory with local similarity search
 
-- Status: proposto
-- Data: 2026-12-11
+- Status: proposed
+- Date: 2026-12-11
 
-## Contexto
+## Context
 
-`buscar_memoria` contava palavras em comum. Quem pergunta "que bebida ela prefere?" não achava
-"gosta de café". Busca vetorial resolve, mas nada pode sair da máquina (local primeiro) e um
-agente somente local nunca fala com a nuvem (ADR 0028).
+`buscar_memoria` counted words in common. Someone asking "what drink does she prefer?" would not find
+"likes coffee". Vector search solves it, but nothing may leave the machine (local first) and a
+local-only agent never talks to the cloud (ADR 0028).
 
-## Decisão
+## Decision
 
-- Embeddings só pelo Ollama (`POST /api/embed`), no `OLLAMA_URL` já usado pelo motor. Modelo em
-  `MEMORIA_EMBEDDING_MODELO` (padrão `nomic-embed-text`). Desligado por padrão
-  (`MEMORIA_EMBEDDINGS=ligado` liga).
-- Vetores só na memória do processo, por agente, com id e hash do texto. Sem tabela nova. Ao
-  reiniciar, recalculam na primeira busca. No máximo 500 lembranças (as mais recentes) por busca.
-- Qualquer falha (Ollama fora, modelo ausente, tempo) devolve a busca por palavras de antes, sem erro.
-- Agente somente local, ou com provedor Ollama, só vetoriza se o endereço for desta máquina ou de
-  rede privada. Nenhuma chamada a provedor de nuvem.
+- Embeddings only through Ollama (`POST /api/embed`), at the `OLLAMA_URL` the engine already uses. Model in
+  `MEMORIA_EMBEDDING_MODELO` (default `nomic-embed-text`). Off by default
+  (`MEMORIA_EMBEDDINGS=ligado` turns it on).
+- Vectors only in process memory, per agent, with id and text hash. No new table. After a
+  restart, they are recomputed on the first search. At most 500 memories (the most recent) per search.
+- Any failure (Ollama down, model missing, timeout) returns the earlier word search, with no error.
+- A local-only agent, or one with an Ollama provider, only vectorizes if the address is on this machine or on a
+  private network. No call to a cloud provider.
 
-## Consequências
+## Consequences
 
-- Custo: uma chamada local por lembrança nova ou alterada e uma por busca.
-- Persistir os vetores (tabela) fica como passo seguinte, com o dono do banco.
+- Cost: one local call per new or changed memory and one per search.
+- Persisting the vectors (table) is left as a next step, with the database owner.
+
+## Note: hybrid search
+
+The text index (SQLite FTS5, no new dependency) always answers. With vectors on, the two lists are merged by rank (reciprocal rank fusion, k = 60), and what appears in both moves up. A failure in the vectors, when saving, deleting or searching, does not take down the text search.

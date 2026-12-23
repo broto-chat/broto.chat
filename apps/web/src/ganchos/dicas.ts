@@ -1,3 +1,4 @@
+import { traduz } from '@broto/tipos'
 import { useAoMontar } from './interno'
 
 export function instalaDicas() {
@@ -56,13 +57,13 @@ export function instalaDicas() {
   }
   const mensagemDoCampo = (c: HTMLInputElement | HTMLTextAreaElement) => {
     const v = c.validity
-    if (v.valueMissing) return 'Preencha este campo.'
-    if (v.typeMismatch && c.type === 'email') return 'Digite um e-mail válido, como nome@empresa.com.'
-    if (v.typeMismatch && c.type === 'url') return 'Digite um endereço completo, com https://.'
-    if (v.tooShort) return `Use pelo menos ${c.minLength} caracteres.`
-    if (v.tooLong) return `Use no máximo ${c.maxLength} caracteres.`
-    if (v.patternMismatch) return 'Esse formato não vale aqui.'
-    return 'Confira este campo.'
+    if (v.valueMissing) return traduz('client.field.required')
+    if (v.typeMismatch && c.type === 'email') return traduz('client.field.email')
+    if (v.typeMismatch && c.type === 'url') return traduz('client.field.url')
+    if (v.tooShort) return traduz('client.field.tooShort', { n: c.minLength })
+    if (v.tooLong) return traduz('client.field.tooLong', { n: c.maxLength })
+    if (v.patternMismatch) return traduz('client.field.pattern')
+    return traduz('client.field.check')
   }
   let primeiro = true
   const invalido = (e: Event) => {

@@ -11,7 +11,7 @@ const espera = (ms: number, s: AbortSignal) =>
   })
 
 describe('comLimite', () => {
-  test('devolve o resultado quando termina a tempo', async () => {
+  test('returns the result when it finishes in time', async () => {
     expect(await comLimite('x', 200, undefined, (s) => espera(5, s))).toBe('ok')
   })
   test('estoura o tempo, aborta o sinal e diz "timed out"', async () => {
@@ -24,13 +24,13 @@ describe('comLimite', () => {
     await expect(r).rejects.toThrow(/timed out/)
     expect(sinal?.aborted).toBe(true)
   })
-  test('quando uma pessoa para, o sinal aborta e não vira tempo esgotado', async () => {
+  test('when a person stops, the signal aborts and does not become a timeout', async () => {
     const pai = new AbortController()
     const r = comLimite('x', 1000, pai.signal, (s) => espera(1000, s))
     pai.abort()
     await expect(r).rejects.toThrow('abortou')
   })
-  test('sinal já abortado entra abortado', async () => {
+  test('an already aborted signal enters aborted', async () => {
     const pai = new AbortController()
     pai.abort()
     let abortado = false

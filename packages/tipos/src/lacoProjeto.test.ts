@@ -19,14 +19,14 @@ const contrato = (nivel: 0 | 1 | 2 | 3, regras = 3): ContratoProjeto =>
 const commits = (n: number, diasAtras: number, titulo = 'feat: algo') =>
   Array.from({ length: n }, () => ({ em: agora - diasAtras * DIA, titulo }))
 
-describe('laço do projeto', () => {
-  test('reversão pelo título', () => {
+describe('project loop', () => {
+  test('revert by title', () => {
     expect(ehReversao('Revert "feat: x"')).toBe(true)
     expect(ehReversao('reverte a tela')).toBe(true)
     expect(ehReversao('feat: reverter cor')).toBe(false)
   })
 
-  test('semanas do mais antigo ao mais novo e a janela de 30 dias', () => {
+  test('weeks from oldest to newest and the 30-day window', () => {
     const l = montaLaco({
       repositorio: 'time/app',
       principal: 'main',
@@ -42,10 +42,10 @@ describe('laço do projeto', () => {
     expect(l.reversoes).toBe(1)
     expect(l.verificacoes).toEqual({ feitas: 6, passaram: 5 })
     expect(l.podeJuntar).toBe(false)
-    expect(l.falta.join(' ')).toContain('entregas')
+    expect(l.falta.join(' ')).toContain('deliveries')
   })
 
-  test('laço provado no nível 2 pode juntar; no nível 1 a pessoa sobe o nível', () => {
+  test('a loop proven at level 2 can merge; at level 1 the person raises the level', () => {
     const base = {
       repositorio: 'time/app',
       principal: 'main',
@@ -61,13 +61,13 @@ describe('laço do projeto', () => {
     expect(um.proximoPasso).toContain('confianca.nivel')
   })
 
-  test('o próximo passo segue a ordem: contrato, portões, regras, verificação', () => {
+  test('the next step follows the order: contract, gates, rules, verification', () => {
     const base = { repositorio: 'a/b', principal: 'main', commits: [], verificacoes: [], agora }
     expect(montaLaco({ ...base, contrato: null }).proximoPasso).toContain('broto.json')
     expect(montaLaco({ ...base, contrato: { versao: 1, portoes: [], regras: [] } }).proximoPasso).toContain(
-      'portões',
+      'gates',
     )
-    expect(montaLaco({ ...base, contrato: contrato(0, 0) }).proximoPasso).toContain('Virar regra')
+    expect(montaLaco({ ...base, contrato: contrato(0, 0) }).proximoPasso).toContain('Turn into project rule')
     expect(montaLaco({ ...base, contrato: contrato(0) }).proximoPasso).toContain('verificar_projeto')
   })
 })

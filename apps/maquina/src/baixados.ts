@@ -1,17 +1,11 @@
-/**
- * O que o navegador do agente baixou (ADR 0060). O HOME do agente na máquina é a pasta dele, então
- * o Chrome salva em `<pasta>/Downloads`. A máquina lista e devolve um arquivo por vez, só pelo nome:
- * nada fora dessa pasta, nada escondido, nada pela metade.
- */
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
+import { t } from './i18n'
 
-/** O maior arquivo que vai inteiro pelo canal da máquina (o WebSocket aceita até 16 MB). */
 export const MAX_BAIXADO = 10 * 1024 * 1024
 
 export const pastaBaixados = (pastaAgente: string) => join(pastaAgente, 'Downloads')
 
-/** Download ainda em andamento: o Chrome usa .crdownload; outros navegadores, .part e .download. */
 const pelaMetade = (nome: string) => /\.(crdownload|part|download|tmp)$/i.test(nome)
 
 export interface Baixado {
@@ -20,7 +14,6 @@ export interface Baixado {
   em: number
 }
 
-/** Os arquivos baixados, do mais novo ao mais velho (no máximo 50). */
 export function listaBaixados(pastaAgente: string): Baixado[] {
   const dir = pastaBaixados(pastaAgente)
   if (!existsSync(dir)) return []
@@ -38,21 +31,20 @@ export function listaBaixados(pastaAgente: string): Baixado[] {
     .slice(0, 50)
 }
 
-/** Um arquivo baixado, pelo nome exato, em base64. */
 export function leBaixado(pastaAgente: string, nome: string): Baixado & { base64: string } {
   if (!nome || basename(nome) !== nome || nome.startsWith('.') || nome.includes('\0'))
-    throw new Error('nome de arquivo inválido: use o nome que aparece em navegador_baixados')
-  if (pelaMetade(nome)) throw new Error('esse download ainda não terminou')
+    throw new Error(t('downloads.invalidName'))
+  if (pelaMetade(nome)) throw new Error(t('downloads.unfinished'))
   const caminho = join(pastaBaixados(pastaAgente), nome)
   let s: ReturnType<typeof statSync>
   try {
     s = statSync(caminho)
   } catch {
-    throw new Error(`não achei "${nome}" nos downloads`)
+    throw new Error(t('downloads.notFound', { nome }))
   }
-  if (!s.isFile()) throw new Error(`"${nome}" não é um arquivo`)
+  if (!s.isFile()) throw new Error(t('downloads.notAFile', { nome }))
   if (s.size > MAX_BAIXADO)
-    throw new Error(`"${nome}" tem ${Math.round(s.size / 1024 / 1024)} MB; o limite para entregar é 10 MB`)
+    throw new Error(t('downloads.tooBig', { nome, mb: Math.round(s.size / 1024 / 1024) }))
   return {
     nome,
     tamanho: s.size,
@@ -61,10 +53,6 @@ export function leBaixado(pastaAgente: string, nome: string): Baixado & { base64
   }
 }
 
-/**
- * Antes de abrir o Chrome: downloads direto na pasta, sem perguntar onde salvar (a pergunta abriria
- * uma janela que o agente teria de achar na tela). Mexe só nessas chaves das preferências.
- */
 export function preparaDownloads(perfil: string, pastaAgente: string) {
   const dir = pastaBaixados(pastaAgente)
   mkdirSync(dir, { recursive: true })

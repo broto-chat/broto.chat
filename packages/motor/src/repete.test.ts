@@ -18,7 +18,7 @@ describe('repete', () => {
     expect([0, 1, 2, 3].map((i) => recuo(p, i, z))).toEqual([100, 200, 250, 250])
   })
 
-  test('parar durante a espera encerra sem nova chamada', async () => {
+  test('stopping during the wait ends without a new call', async () => {
     const ctrl = new AbortController()
     let n = 0
     await expect(

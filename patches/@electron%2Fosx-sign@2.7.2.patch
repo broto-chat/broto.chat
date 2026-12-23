@@ -1,0 +1,50 @@
+diff --git a/dist/pkg-utils/pkg.js b/dist/pkg-utils/pkg.js
+index c6ae0c3ca0c1905cd8967a2ba6dbf5441ae62068..74020c65499f0bbea7d92e211a749af407e0ca73 100644
+--- a/dist/pkg-utils/pkg.js
++++ b/dist/pkg-utils/pkg.js
+@@ -1,6 +1,6 @@
+ import fs from 'node:fs';
+ import path from 'node:path';
+-import plist from 'plist';
++import * as plist from 'plist';
+ import { walkTree, cpioOrder } from './walk.js';
+ import { cpioStream, newCpioWriteResult } from './cpio-writer.js';
+ import { gzipStream } from './gzip.js';
+diff --git a/dist/sign.js b/dist/sign.js
+index 9030df09e96f0a848e2083a40c4290f13f2e6a54..f0cc07f7777e6044f1d94f1463b034bab6fd9d4a 100644
+--- a/dist/sign.js
++++ b/dist/sign.js
+@@ -1,7 +1,7 @@
+ import fs from 'node:fs';
+ import os from 'node:os';
+ import path from 'node:path';
+-import plist from 'plist';
++import * as plist from 'plist';
+ import semver from 'semver';
+ import { debugLog, debugWarn, getAppContentsPath, execFileAsync, validateOptsApp, validateOptsPlatform, walk, } from './util.js';
+ import { findIdentities, resolveUnvalidatedIdentity } from './util-identities.js';
+diff --git a/dist/util-entitlements.js b/dist/util-entitlements.js
+index 5504470ee0b9aa02d4dc01d5b046b9412bf8eee7..b6b75b7ed0cd60dbf9aa61b64512127ed13ae84e 100644
+--- a/dist/util-entitlements.js
++++ b/dist/util-entitlements.js
+@@ -1,7 +1,7 @@
+ import fs from 'node:fs';
+ import os from 'node:os';
+ import path from 'node:path';
+-import plist from 'plist';
++import * as plist from 'plist';
+ import { debugLog, getAppContentsPath } from './util.js';
+ const preAuthMemo = new Map();
+ /**
+diff --git a/dist/util-provisioning-profiles.js b/dist/util-provisioning-profiles.js
+index 9bddcef4909b4a8a8fdf57523e54abb1f551ed9f..811817ebaa1999a085e04e27b523285ac366d0ca 100644
+--- a/dist/util-provisioning-profiles.js
++++ b/dist/util-provisioning-profiles.js
+@@ -1,6 +1,6 @@
+ import fs from 'node:fs';
+ import path from 'node:path';
+-import plist from 'plist';
++import * as plist from 'plist';
+ import { debugLog, debugWarn, getAppContentsPath, compactFlattenedList, execFileAsync, } from './util.js';
+ export class ProvisioningProfile {
+     filePath;

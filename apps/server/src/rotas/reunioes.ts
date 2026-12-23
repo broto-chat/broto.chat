@@ -19,7 +19,10 @@ import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 import { z } from 'zod'
 import { AgendaDesligada, AgendaGoogle, ehReuniao, type LigacaoGoogle } from '../agendaGoogle'
 import { apagaAudios, guardaAudio, leAudio } from '../audiosDeReuniao'
+import { Falha } from '../falha'
 import type { Contexto } from '../http/contexto'
+import { enumeraAceitandoAntigo } from '../http/esquemas'
+import { idiomaDaPessoa, tr, traduzNoIdioma, trErro } from '../http/idioma'
 import { corpo, ErroPedido, type Vars } from '../http/pedido'
 import {
   corrigeNome,
@@ -34,11 +37,11 @@ import {
   pedidoDePergunta,
   pedidoDeResumo,
   resumoSemIa,
-  SISTEMA_ANTES_DA_REUNIAO,
-  SISTEMA_MUDA_NOTAS,
-  SISTEMA_PERGUNTA_REUNIAO,
   separaTitulo,
+  sistemaAntesDaReuniao,
+  sistemaDaPergunta,
   sistemaDoResumo,
+  sistemaMudaNotas,
   transcricaoEmTexto,
 } from '../reunioes'
 import { contextoDoLado, limpaTranscricao, tiraEco, valeTrocar } from '../transcricaoDaReuniao'
@@ -76,21 +79,21 @@ export function rotas({
     }
   }
 
-  app.get('/api/agenda/google/volta', async (c) => {
+  app.get('/api/calendar/google/callback', async (c) => {
     const state = c.req.query('state') ?? ''
     const preso = state ? (getCookie(c, cookieAgenda(state)) ?? '') : ''
-    if (state) deleteCookie(c, cookieAgenda(state), { path: '/api/agenda' })
+    if (state) deleteCookie(c, cookieAgenda(state), { path: '/api/calendar' })
     const erro = (ws: string | null, m: string) =>
       c.redirect(ws ? `/w/${ws}/reunioes?agenda=erro&motivo=${encodeURIComponent(m)}` : '/')
-    if (!state || preso !== state) return erro(null, 'A ligação expirou.')
+    if (!state || preso !== state) return erro(null, tr(c, 'The connection expired.'))
     const code = c.req.query('code')
     const ondeVolta = agenda.ondeVolta(state)
     try {
       if (!code)
-        throw new Error(
+        throw new Falha(
           c.req.query('error') === 'access_denied'
-            ? 'Você não autorizou a agenda.'
-            : 'O Google recusou a ligação.',
+            ? 'You did not authorize the calendar.'
+            : 'Google refused the connection.',
         )
       const { workspaceId, pessoaId, ligacao } = await agenda.termina(state, code)
       db.guardaSegredo(workspaceId, segredoAgenda(pessoaId), await cifra.cifra(JSON.stringify(ligacao)))
@@ -99,13 +102,13 @@ export function rotas({
         tipo: 'agenda.ligada',
         atorTipo: 'pessoa',
         atorId: pessoaId,
-        resumo: 'Ligou o Google Agenda às Reuniões',
+        resumo: 'Connected Google Calendar to Meetings',
         dados: {},
       })
       return c.redirect(`/w/${workspaceId}/reunioes?agenda=ligada`)
     } catch (e) {
-      log.warn('agenda do Google não ligou', { erro: String(e) })
-      return erro(ondeVolta, (e as Error).message)
+      log.warn('Google calendar did not connect', { erro: String(e) })
+      return erro(ondeVolta, trErro(c, e))
     }
   })
 
@@ -116,7 +119,7 @@ export function rotas({
   const minhaReuniao = (c: Context<{ Variables: Vars }>) => {
     const r = db.reuniao(c.req.param('id') ?? '')
     if (!r || r.workspaceId !== c.get('workspace').id || r.pessoaId !== c.get('pessoa').id)
-      throw new ErroPedido(404, 'Reunião não encontrada.')
+      throw new ErroPedido(404, 'Meeting not found.')
     return r
   }
   const pedeAoPrincipal = async (ws: Workspace, sistema: string, texto: string): Promise<string | null> => {
@@ -143,29 +146,30 @@ export function rotas({
       const nome = db.pessoa(r.pessoaId)?.nome ?? 'Eu'
       await tentaPendentes(id).catch(() => {})
       const trechos = db.trechosDa(id)
+      const trDono = (texto: string) => traduzNoIdioma(idiomaDaPessoa(db.pessoa(r.pessoaId)), texto)
       const muda = (d: Parameters<typeof db.mudaReuniao>[1]) => {
         const nova = db.mudaReuniao(id, d)
         if (nova) avisa(wsId, { tipo: 'reuniao', reuniao: nova })
       }
       if (!trechos.length && !r.notas.trim())
-        return muda({ estado: 'falhou', erro: 'Nada foi dito nem anotado nesta reunião.' })
+        return muda({ estado: 'failed', erro: trDono('Nothing was said or noted in this meeting.') })
       try {
         const texto = await pedeAoPrincipal(
           ws,
-          sistemaDoResumo(r.modelo),
+          sistemaDoResumo(r.modelo, idiomaDaPessoa(db.pessoa(r.pessoaId))),
           pedidoDeResumo(r, trechos, nome, db.dicionarioDaVoz(wsId)),
         )
         if (texto === null)
-          return muda({ estado: 'pronta', erro: null, resumo: resumoSemIa(r, trechos, nome) })
+          return muda({ estado: 'ready', erro: null, resumo: resumoSemIa(r, trechos, nome) })
         const { resumo, titulo } = separaTitulo(texto)
-        if (!resumo) throw new Error('resumo vazio')
-        const automatico = /^Reunião de \d{2}\/\d{2}/.test(r.titulo)
+        if (!resumo) throw new Error('empty summary')
+        const automatico = /^(Reunião de|Meeting on) \d{2}\/\d{2}/.test(r.titulo)
         db.guardaResumo(id, r.modelo, resumo)
         db.trocaAcoesDaReuniao(r, extraiAcoes(resumo))
-        muda({ estado: 'pronta', erro: null, resumo, ...(titulo && automatico ? { titulo } : {}) })
+        muda({ estado: 'ready', erro: null, resumo, ...(titulo && automatico ? { titulo } : {}) })
       } catch (e) {
-        log.warn('resumo da reunião falhou', { erro: String(e) })
-        muda({ estado: 'falhou', erro: 'A IA não conseguiu escrever o resumo. Tente de novo.' })
+        log.warn('meeting summary failed', { erro: String(e) })
+        muda({ estado: 'failed', erro: trDono('The AI could not write the summary. Try again.') })
       }
     } finally {
       resumindoReuniao.delete(id)
@@ -178,7 +182,7 @@ export function rotas({
     return agenda.eventos(l).catch(() => [])
   }
 
-  w.get('/agenda', async (c) => {
+  w.get('/calendar', async (c) => {
     const ws = c.get('workspace')
     const pessoa = c.get('pessoa')
     const l = await ligacaoDe(ws.id, pessoa.id)
@@ -202,26 +206,26 @@ export function rotas({
     } catch (e) {
       return c.json({
         ...base,
-        erro: e instanceof AgendaDesligada ? e.message : 'A agenda não respondeu agora.',
+        erro: e instanceof AgendaDesligada ? trErro(c, e) : tr(c, 'The calendar did not respond just now.'),
       })
     }
   })
 
-  w.post('/agenda/google/ligar', async (c) => {
+  w.post('/calendar/google/connect', async (c) => {
     if (!agenda.disponivel)
-      throw new ErroPedido(409, 'Este servidor ainda não tem o app do Google configurado.')
+      throw new ErroPedido(409, 'This server does not have the Google app configured yet.')
     const { url, state } = await agenda.comeca(c.get('workspace').id, c.get('pessoa').id)
     setCookie(c, cookieAgenda(state), state, {
       httpOnly: true,
       sameSite: 'Lax',
       secure: seguro,
-      path: '/api/agenda',
+      path: '/api/calendar',
       maxAge: 600,
     })
     return c.json({ url })
   })
 
-  w.delete('/agenda/google', async (c) => {
+  w.delete('/calendar/google', async (c) => {
     const ws = c.get('workspace')
     const pessoa = c.get('pessoa')
     const l = await ligacaoDe(ws.id, pessoa.id)
@@ -255,14 +259,13 @@ export function rotas({
     }
   }
   relogios.aCada(
-    () =>
-      void avisaReunioesComecando().catch((e) => log.warn('aviso de reunião falhou', { erro: String(e) })),
+    () => void avisaReunioesComecando().catch((e) => log.warn('meeting notice failed', { erro: String(e) })),
     30_000,
   )
 
-  w.get('/reunioes', (c) => c.json(db.reunioesDa(c.get('workspace').id, c.get('pessoa').id)))
+  w.get('/meetings', (c) => c.json(db.reunioesDa(c.get('workspace').id, c.get('pessoa').id)))
 
-  w.get('/agenda/:id/antes', async (c) => {
+  w.get('/calendar/:id/before', async (c) => {
     const ws = c.get('workspace')
     const pessoa = c.get('pessoa')
     const id = c.req.param('id')
@@ -270,13 +273,13 @@ export function rotas({
     const guardado = resumosAntes.get(chave)
     if (guardado && guardado.ate > Date.now()) return c.json(guardado.resumo)
     const ev = (await eventosDaPessoa(ws.id, pessoa.id)).find((e) => e.id === id)
-    if (!ev) throw new ErroPedido(404, 'Evento não encontrado na sua agenda.')
+    if (!ev) throw new ErroPedido(404, 'Event not found in your calendar.')
     const eu = pessoa.email.toLowerCase()
     const deles = new Set(ev.participantes.map((p) => p.email.toLowerCase()).filter((e) => e !== eu))
     const desde = Date.now() - 90 * 86_400_000
     const anteriores = db
       .reunioesDa(ws.id, pessoa.id, 300)
-      .filter((r) => r.inicio >= desde && r.estado === 'pronta' && (r.resumo || r.notas.trim()))
+      .filter((r) => r.inicio >= desde && r.estado === 'ready' && (r.resumo || r.notas.trim()))
       .filter(
         (r) =>
           (ev.serie && r.serie === ev.serie) ||
@@ -288,10 +291,10 @@ export function rotas({
     if (anteriores.length) {
       const texto = await pedeAoPrincipal(
         ws,
-        SISTEMA_ANTES_DA_REUNIAO,
+        sistemaAntesDaReuniao(idiomaDaPessoa(pessoa)),
         pedidoAntesDaReuniao(ev.titulo, anteriores),
       ).catch((e) => {
-        log.warn('resumo de antes da reunião falhou', { erro: String(e) })
+        log.warn('pre-meeting summary failed', { erro: String(e) })
         return null
       })
       const lido = texto ? leResumoAntes(texto) : null
@@ -302,7 +305,7 @@ export function rotas({
     return c.json(resumo)
   })
 
-  w.post('/reunioes', async (c) => {
+  w.post('/meetings', async (c) => {
     const b = await corpo(
       c,
       z.object({ titulo: z.string().trim().min(1).max(200), eventoId: z.string().max(1024).optional() }),
@@ -331,16 +334,16 @@ export function rotas({
     return c.json(r, 201)
   })
 
-  w.get('/reunioes/acoes', (c) => c.json(db.acoesAbertas(c.get('workspace').id, c.get('pessoa').id)))
+  w.get('/meetings/actions', (c) => c.json(db.acoesAbertas(c.get('workspace').id, c.get('pessoa').id)))
 
   const minhaAcao = (c: Context<{ Variables: Vars }>) => {
     const a = db.acao(c.req.param('id') ?? '')
     if (!a || a.workspaceId !== c.get('workspace').id || a.pessoaId !== c.get('pessoa').id)
-      throw new ErroPedido(404, 'Ação não encontrada.')
+      throw new ErroPedido(404, 'Action not found.')
     return a
   }
 
-  w.patch('/reunioes/acoes/:id', async (c) => {
+  w.patch('/meetings/actions/:id', async (c) => {
     const a = minhaAcao(c)
     const b = await corpo(c, z.object({ feita: z.boolean() }))
     db.mudaAcao(a.id, { feita: b.feita })
@@ -352,7 +355,7 @@ export function rotas({
     return c.json({ ...a, feita: b.feita })
   })
 
-  w.post('/reunioes/acoes/:id/tarefa', (c) => {
+  w.post('/meetings/actions/:id/task', (c) => {
     const a = minhaAcao(c)
     const ws = c.get('workspace')
     if (a.tarefaId && db.tarefa(a.tarefaId)) return c.json(db.tarefa(a.tarefaId))
@@ -361,8 +364,8 @@ export function rotas({
       workspaceId: ws.id,
       titulo: a.texto.slice(0, 200),
       descricao: [
-        `Da reunião "${r?.titulo ?? ''}".`,
-        a.dono ? `Responsável: ${a.dono}.` : '',
+        `From the meeting "${r?.titulo ?? ''}".`,
+        a.dono ? `Owner: ${a.dono}.` : '',
         a.prazo ? `Prazo: ${a.prazo}.` : '',
       ]
         .filter(Boolean)
@@ -374,7 +377,7 @@ export function rotas({
     return c.json(t, 201)
   })
 
-  w.get('/reunioes/:id', (c) => {
+  w.get('/meetings/:id', (c) => {
     const r = minhaReuniao(c)
     return c.json({
       reuniao: r,
@@ -384,33 +387,37 @@ export function rotas({
     })
   })
 
-  w.post('/reunioes/:id/proposta', async (c) => {
+  w.post('/meetings/:id/proposal', async (c) => {
     const r = minhaReuniao(c)
-    if (!r.resumo) throw new ErroPedido(409, 'Esta reunião ainda não tem notas da IA.')
+    if (!r.resumo) throw new ErroPedido(409, 'This meeting does not have AI notes yet.')
     const b = await corpo(c, z.object({ pedido: z.string().trim().min(1).max(500) }))
     const material = [
-      '## Notas atuais',
+      '## Current notes',
       r.resumo,
       '',
-      '## Transcrição',
+      '## Transcript',
       transcricaoDaReuniao(r).slice(0, 60_000),
       '',
-      '## O pedido',
+      '## The request',
       b.pedido,
     ].join('\n')
     try {
-      const texto = await pedeAoPrincipal(c.get('workspace'), SISTEMA_MUDA_NOTAS, material)
+      const texto = await pedeAoPrincipal(
+        c.get('workspace'),
+        sistemaMudaNotas(idiomaDaPessoa(c.get('pessoa'))),
+        material,
+      )
       if (!texto?.trim())
-        throw new ErroPedido(409, 'Para mudar as notas, ligue um provedor de IA em Ajustes › IA e uso.')
+        throw new ErroPedido(409, 'To change the notes, connect an AI provider in Settings › AI and usage.')
       return c.json({ texto: texto.trim() })
     } catch (e) {
       if (e instanceof ErroPedido) throw e
-      log.warn('proposta de notas falhou', { erro: String(e) })
-      throw new ErroPedido(502, 'A IA não respondeu agora. Tente de novo.')
+      log.warn('notes proposal failed', { erro: String(e) })
+      throw new ErroPedido(502, 'The AI did not respond just now. Try again.')
     }
   })
 
-  w.post('/reunioes/:id/corrige', async (c) => {
+  w.post('/meetings/:id/correct', async (c) => {
     const r = minhaReuniao(c)
     const b = await corpo(
       c,
@@ -433,7 +440,7 @@ export function rotas({
     return c.json({ reuniao: nova, trechos: db.trechosDa(r.id), trocas })
   })
 
-  w.patch('/reunioes/:id', async (c) => {
+  w.patch('/meetings/:id', async (c) => {
     const r = minhaReuniao(c)
     const b = await corpo(
       c,
@@ -449,7 +456,7 @@ export function rotas({
     return c.json(nova)
   })
 
-  w.delete('/reunioes/:id', (c) => {
+  w.delete('/meetings/:id', (c) => {
     const r = minhaReuniao(c)
     db.apagaReuniao(r.id)
     apagaAudios(cfg.DATA_DIR, r.id)
@@ -460,7 +467,7 @@ export function rotas({
   const registraTexto = (r: Reuniao, a: AudioDeReuniao, bruto: string) => {
     let texto = limpaTranscricao(bruto)
     if (!texto) {
-      db.mudaAudioDeReuniao(a.id, { estado: 'vazio' })
+      db.mudaAudioDeReuniao(a.id, { estado: 'empty' })
       return null
     }
     const daHora = { inicioMs: a.inicioMs, fimMs: a.fimMs }
@@ -468,7 +475,7 @@ export function rotas({
     if (a.quem === 'eu' && outros.length) {
       const semEco = tiraEco(texto, outros.map((t) => t.texto).join(' '))
       if (!semEco) {
-        db.mudaAudioDeReuniao(a.id, { estado: 'feito' })
+        db.mudaAudioDeReuniao(a.id, { estado: 'done' })
         return null
       }
       texto = semEco
@@ -511,16 +518,17 @@ export function rotas({
         }
       }
     }
-    db.mudaAudioDeReuniao(a.id, { estado: 'feito' })
+    db.mudaAudioDeReuniao(a.id, { estado: 'done' })
     avisa(r.workspaceId, { tipo: 'reuniao-trecho', reuniaoId: r.id, pessoaId: r.pessoaId, trecho })
     return trecho
   }
 
   const motorPronto = (ws: Workspace): string | null => {
     const m = voz.motorDoWs(ws)
-    if (!m) return 'Ninguém transcreve a voz neste espaço. Escolha um motor em Ajustes › IA e uso › Voz.'
+    if (!m)
+      return 'Nothing transcribes voice in this space. Pick an engine in Settings › AI and usage › Voice.'
     if (m.tipo === 'local' && !voz.local.pronto(m.modelo))
-      return 'O modelo de voz ainda está sendo baixado. Tente daqui a pouco.'
+      return 'The voice model is still downloading. Try again shortly.'
     return null
   }
 
@@ -530,7 +538,7 @@ export function rotas({
     if (!ws || emTranscricao.has(a.id)) return 'pendente' as const
     const bytes = leAudio(cfg.DATA_DIR, r.id, a.id)
     if (!bytes) {
-      db.mudaAudioDeReuniao(a.id, { estado: 'falhou', erro: 'o arquivo sumiu' })
+      db.mudaAudioDeReuniao(a.id, { estado: 'failed', erro: 'o arquivo sumiu' })
       return null
     }
     emTranscricao.add(a.id)
@@ -540,11 +548,11 @@ export function rotas({
       return registraTexto(r, a, texto)
     } catch (e) {
       const tentativas = a.tentativas + 1
-      log.warn('trecho de reunião falhou', { erro: String(e), tentativas })
+      log.warn('meeting segment failed', { erro: String(e), tentativas })
       db.mudaAudioDeReuniao(a.id, {
         tentativas,
         erro: String(e).slice(0, 300),
-        ...(tentativas >= TENTATIVAS_DO_TRECHO ? { estado: 'falhou' as const } : {}),
+        ...(tentativas >= TENTATIVAS_DO_TRECHO ? { estado: 'failed' as const } : {}),
       })
       return 'pendente' as const
     } finally {
@@ -554,7 +562,7 @@ export function rotas({
 
   const tentaPendentes = async (soDa?: Id) => {
     const pendentes = soDa
-      ? db.audiosDaReuniao(soDa).filter((a) => a.estado === 'pendente')
+      ? db.audiosDaReuniao(soDa).filter((a) => a.estado === 'pending')
       : db.audiosPendentes()
     for (const a of pendentes) {
       const r = db.reuniao(a.reuniaoId)
@@ -568,7 +576,7 @@ export function rotas({
     60_000,
   )
 
-  for (const r of db.reunioesEm('resumindo')) void resumeReuniao(r.workspaceId, r.id)
+  for (const r of db.reunioesEm('summarizing')) void resumeReuniao(r.workspaceId, r.id)
 
   const esqueceAudiosAntigos = () => {
     for (const id of db.reunioesComAudioAntigo(Date.now() - DIAS_DO_AUDIO_DA_REUNIAO * 86_400_000)) {
@@ -580,14 +588,14 @@ export function rotas({
     try {
       esqueceAudiosAntigos()
     } catch (e) {
-      log.warn('limpeza do áudio das reuniões falhou', { erro: String(e) })
+      log.warn('meeting audio cleanup failed', { erro: String(e) })
     }
   }, 6 * 3_600_000)
 
-  w.post('/reunioes/:id/trechos', async (c) => {
+  w.post('/meetings/:id/excerpts', async (c) => {
     const r = minhaReuniao(c)
     const ws = c.get('workspace')
-    if (r.estado !== 'gravando') throw new ErroPedido(409, 'Esta reunião já terminou.')
+    if (r.estado !== 'recording') throw new ErroPedido(409, 'This meeting has already ended.')
     const q = z
       .object({
         quem: z.enum(['eu', 'outros']),
@@ -595,13 +603,13 @@ export function rotas({
         fim: z.coerce.number().int().min(0),
       })
       .safeParse(c.req.query())
-    if (!q.success || q.data.fim < q.data.inicio) throw new ErroPedido(400, 'Diga quem falou e quando.')
+    if (!q.success || q.data.fim < q.data.inicio) throw new ErroPedido(400, 'Say who spoke and when.')
     const tipo = (c.req.header('content-type') ?? '').split(';')[0]?.trim().toLowerCase() ?? ''
-    if (!tipo.startsWith('audio/')) throw new ErroPedido(415, 'Envie o áudio como audio/wav.')
+    if (!tipo.startsWith('audio/')) throw new ErroPedido(415, 'Send the audio as audio/wav.')
     const semMotor = motorPronto(ws)
     if (semMotor) throw new ErroPedido(409, semMotor)
     const audio = new Uint8Array(await c.req.arrayBuffer())
-    if (!audio.length) throw new ErroPedido(400, 'O áudio veio vazio.')
+    if (!audio.length) throw new ErroPedido(400, 'The audio was empty.')
     const a = db.criaAudioDeReuniao({
       reuniaoId: r.id,
       quem: q.data.quem,
@@ -619,6 +627,7 @@ export function rotas({
   const retranscreve = async (r: Reuniao) => {
     const ws = db.workspace(r.workspaceId)
     if (!ws) return
+    const trDono = (texto: string) => traduzNoIdioma(idiomaDaPessoa(db.pessoa(r.pessoaId)), texto)
     const fim = (trechos: TrechoReuniao[] | null, motivo?: string) =>
       avisa(r.workspaceId, {
         tipo: 'reuniao-transcricao',
@@ -628,7 +637,7 @@ export function rotas({
         ...(motivo ? { motivo } : {}),
       })
     try {
-      const audios = db.audiosDaReuniao(r.id).filter((a) => a.estado !== 'pendente')
+      const audios = db.audiosDaReuniao(r.id).filter((a) => a.estado !== 'pending')
       const novos: Omit<TrechoReuniao, 'id'>[] = []
       for (const a of audios) {
         const bytes = leAudio(cfg.DATA_DIR, r.id, a.id)
@@ -646,25 +655,27 @@ export function rotas({
       })
       const antigos = db.trechosDa(r.id)
       if (!valeTrocar(antigos, limpos))
-        return fim(null, 'A transcrição nova saiu bem menor que a antiga: ficou a antiga.')
+        return fim(
+          null,
+          trDono('The new transcript came out much smaller than the old one: the old one was kept.'),
+        )
       for (const t of antigos) db.apagaTrecho(t.id)
       const criados = limpos.map((t) => db.criaTrecho(t))
       fim(criados)
     } catch (e) {
-      log.warn('refazer a transcrição falhou', { erro: String(e) })
-      fim(null, 'O motor de voz não respondeu. A transcrição antiga ficou.')
+      log.warn('redoing the transcript failed', { erro: String(e) })
+      fim(null, trDono('The voice engine did not respond. The old transcript was kept.'))
     } finally {
       retranscrevendo.delete(r.id)
     }
   }
-  w.post('/reunioes/:id/retranscreve', (c) => {
+  w.post('/meetings/:id/retranscribe', (c) => {
     const r = minhaReuniao(c)
-    if (r.estado === 'gravando')
-      throw new ErroPedido(409, 'Termine a reunião antes de refazer a transcrição.')
+    if (r.estado === 'recording') throw new ErroPedido(409, 'End the meeting before redoing the transcript.')
     const semMotor = motorPronto(c.get('workspace'))
     if (semMotor) throw new ErroPedido(409, semMotor)
     if (!db.audiosDaReuniao(r.id).length)
-      throw new ErroPedido(409, 'O áudio desta reunião não está mais guardado.')
+      throw new ErroPedido(409, "This meeting's audio is no longer stored.")
     if (!retranscrevendo.has(r.id)) {
       retranscrevendo.add(r.id)
       void retranscreve(r)
@@ -672,10 +683,10 @@ export function rotas({
     return c.json({ ok: true }, 202)
   })
 
-  w.post('/reunioes/:id/termina', (c) => {
+  w.post('/meetings/:id/finish', (c) => {
     const r = minhaReuniao(c)
-    if (r.estado !== 'gravando') return c.json(r)
-    const nova = db.mudaReuniao(r.id, { estado: 'resumindo', fim: Date.now(), erro: null }) as Reuniao
+    if (r.estado !== 'recording') return c.json(r)
+    const nova = db.mudaReuniao(r.id, { estado: 'summarizing', fim: Date.now(), erro: null }) as Reuniao
     avisa(r.workspaceId, { tipo: 'reuniao', reuniao: nova })
     void resumeReuniao(r.workspaceId, r.id)
     return c.json(nova)
@@ -693,45 +704,48 @@ export function rotas({
     try {
       const resposta = await pedeAoPrincipal(
         c.get('workspace'),
-        SISTEMA_PERGUNTA_REUNIAO,
+        sistemaDaPergunta(idiomaDaPessoa(c.get('pessoa'))),
         pedidoDePergunta(material, b.historico, b.pergunta),
       )
       return c.json({
         pergunta: b.pergunta,
         resposta:
-          resposta ?? 'Para perguntar sobre as reuniões, ligue um provedor de IA em Ajustes › IA e uso.',
+          resposta ?? tr(c, 'To ask about meetings, connect an AI provider in Settings › AI and usage.'),
       })
     } catch (e) {
-      log.warn('pergunta sobre reunião falhou', { erro: String(e) })
-      throw new ErroPedido(502, 'A IA não respondeu agora. Tente de novo.')
+      log.warn('meeting question failed', { erro: String(e) })
+      throw new ErroPedido(502, 'The AI did not respond just now. Try again.')
     }
   }
-  w.post('/reunioes/:id/pergunta', (c) => {
+  w.post('/meetings/:id/ask', (c) => {
     const r = minhaReuniao(c)
     return responde(c, materialDaReuniao(r, db.trechosDa(r.id), c.get('pessoa').nome))
   })
-  w.post('/reunioes/pergunta', (c) =>
+  w.post('/meetings/ask', (c) =>
     responde(
       c,
       materialDeVarias(
-        db.reunioesDa(c.get('workspace').id, c.get('pessoa').id, 30).filter((r) => r.estado !== 'gravando'),
+        db.reunioesDa(c.get('workspace').id, c.get('pessoa').id, 30).filter((r) => r.estado !== 'recording'),
       ),
     ),
   )
 
-  w.post('/reunioes/:id/resume', async (c) => {
+  w.post('/meetings/:id/summarize', async (c) => {
     const r = minhaReuniao(c)
-    if (r.estado === 'gravando') throw new ErroPedido(409, 'Termine a reunião antes do resumo.')
+    if (r.estado === 'recording') throw new ErroPedido(409, 'End the meeting before the summary.')
     if (resumindoReuniao.has(r.id)) return c.json(r)
     const b = await corpo(
       c,
       z.object({
-        modelo: z.enum(MODELOS_REUNIAO.map((m) => m.id) as [ModeloReuniao, ...ModeloReuniao[]]).optional(),
+        modelo: enumeraAceitandoAntigo(
+          'meetings.model',
+          MODELOS_REUNIAO.map((m) => m.id) as [ModeloReuniao, ...ModeloReuniao[]],
+        ).optional(),
       }),
     ).catch(() => ({ modelo: undefined }))
     if (b.modelo && r.serie) db.guardaModeloDaSerie(r.workspaceId, r.pessoaId, r.serie, b.modelo)
     const nova = db.mudaReuniao(r.id, {
-      estado: 'resumindo',
+      estado: 'summarizing',
       erro: null,
       ...(b.modelo ? { modelo: b.modelo } : {}),
     }) as Reuniao

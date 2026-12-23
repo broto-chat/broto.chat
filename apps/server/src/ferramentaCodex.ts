@@ -1,4 +1,5 @@
 import { pastaDoCodex } from '@broto/config'
+import { Falha } from './falha'
 
 export const VERSAO_DO_CODEX = '0.179.0'
 export const TAMANHO_DO_CODEX_MB = 430
@@ -13,7 +14,7 @@ const rodaDeVerdade: Roda = async (argv, prazoMs) => {
 
 export async function instalaCodex(dataDir: string, roda: Roda = rodaDeVerdade): Promise<void> {
   const npm = Bun.which('npm')
-  if (!npm) throw new Error('Falta o npm neste servidor para instalar o Codex.')
+  if (!npm) throw new Falha('npm is missing on this server, so Codex cannot be installed.')
   const r = await roda(
     [
       npm,
@@ -28,7 +29,7 @@ export async function instalaCodex(dataDir: string, roda: Roda = rodaDeVerdade):
     10 * 60_000,
   )
   if (r.codigo !== 0)
-    throw new Error(
-      `O Codex não instalou: ${r.saida.trim().split('\n').slice(-2).join(' ') || 'o npm falhou'}`,
-    )
+    throw new Falha('Codex did not install: {reason}', {
+      reason: r.saida.trim().split('\n').slice(-2).join(' ') || 'o npm falhou',
+    })
 }

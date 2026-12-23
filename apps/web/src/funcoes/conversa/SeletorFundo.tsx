@@ -1,4 +1,5 @@
 import { type CSSProperties, useRef, useState } from 'react'
+import { type Chave, useT } from '../../comum/i18n'
 import { useEvento } from '../../ganchos/evento'
 import { useQuandoMuda } from '../../ganchos/quandoMuda'
 import { Segmentado } from '../../primitivas/base'
@@ -7,6 +8,14 @@ import { FUNDOS, type Fundo, fundoDe, lePrefs, mudaFundo, type PrefsFundo, temPr
 
 const chave = (ws: string) => `broto:fundo:${ws}`
 const EVENTO = 'broto-fundo'
+
+const NOME_DO_FUNDO: Record<Fundo, Chave> = {
+  nenhum: 'chat.background.none',
+  pontos: 'chat.background.dots',
+  brotos: 'chat.background.sprouts',
+  ceu: 'chat.background.sky',
+  cor: 'chat.background.color',
+}
 
 function le(ws: string): PrefsFundo {
   try {
@@ -32,6 +41,7 @@ export function useFundos(ws: string): [PrefsFundo, (p: PrefsFundo) => void] {
 }
 
 export function SeletorFundo({ ws, conversaId, cor }: { ws: string; conversaId: string; cor: string }) {
+  const { t } = useT()
   const [prefs, guarda] = useFundos(ws)
   const [aberto, setAberto] = useState(false)
   const [escopo, setEscopo] = useState<'todas' | 'esta'>(() =>
@@ -53,19 +63,19 @@ export function SeletorFundo({ ws, conversaId, cor }: { ws: string; conversaId: 
       <button
         type="button"
         className="busca-conversa-abre fundo-abre"
-        aria-label="Fundo da conversa"
-        title="Fundo da conversa"
+        aria-label={t('chat.background.title')}
+        title={t('chat.background.title')}
         aria-expanded={aberto}
         onClick={() => setAberto((v) => !v)}
       >
         <Icone nome="paleta" tamanho={15} />
       </button>
       {aberto && (
-        <div className="painel-fundo" role="dialog" aria-label="Fundo da conversa">
-          <p className="painel-fundo-titulo">Fundo</p>
-          <div className="amostras-fundo" role="radiogroup" aria-label="Fundo">
+        <div className="painel-fundo" role="dialog" aria-label={t('chat.background.title')}>
+          <p className="painel-fundo-titulo">{t('chat.background.heading')}</p>
+          <div className="amostras-fundo" role="radiogroup" aria-label={t('chat.background.heading')}>
             {FUNDOS.map((f) => (
-              // biome-ignore lint/a11y/useSemanticElements: amostra nossa; o rádio nativo não mostra o fundo
+              // biome-ignore lint/a11y/useSemanticElements: our own swatch; the native radio does not show the background
               <button
                 key={f.id}
                 type="button"
@@ -79,16 +89,16 @@ export function SeletorFundo({ ws, conversaId, cor }: { ws: string; conversaId: 
                   data-fundo={f.id}
                   style={{ '--fundo-cor': cor } as CSSProperties}
                 />
-                <span>{f.nome}</span>
+                <span>{t(NOME_DO_FUNDO[f.id])}</span>
               </button>
             ))}
           </div>
           <Segmentado<'todas' | 'esta'>
-            rotulo="Vale para"
+            rotulo={t('chat.background.appliesTo')}
             valor={escopo}
             opcoes={[
-              { valor: 'todas', texto: 'Todas as conversas' },
-              { valor: 'esta', texto: 'Só esta' },
+              { valor: 'todas', texto: t('chat.background.all') },
+              { valor: 'esta', texto: t('chat.background.thisOne') },
             ]}
             muda={(e) => {
               setEscopo(e)
@@ -96,7 +106,7 @@ export function SeletorFundo({ ws, conversaId, cor }: { ws: string; conversaId: 
                 guarda(mudaFundo(prefs, 'todas', conversaId, prefs.todas))
             }}
           />
-          <p className="discreto pequeno">Só você vê, e fica guardado neste navegador.</p>
+          <p className="discreto pequeno">{t('chat.background.privacy')}</p>
         </div>
       )}
     </div>

@@ -15,6 +15,8 @@ import type { Cifra } from './cifra'
 import { criaEnviador, type Enviador } from './email'
 import { Central } from './eventos'
 import type { GithubApp } from './githubApp'
+import { registraAliasesDeRotas } from './http/aliases'
+import { idiomaDoPedido, textoDoErro, tr } from './http/idioma'
 import { ErroPedido, type Vars } from './http/pedido'
 import { criaPermissoes } from './http/permissoes'
 import { registraRotas } from './http/registro'
@@ -43,57 +45,33 @@ export interface Dependencias {
   config: Config
   db: Banco
   cifra: Cifra
-  /** troca o motor (testes) */
   motor?: Motor
-  /** troca as conexões com apps (testes) */
   apps?: Apps
-  /** troca os provedores de nuvem (testes) */
   nuvens?: ProvedorNuvem[]
-  /** troca o fetch do webhook de auditoria (testes) */
   fetch?: typeof fetch
-  /** a leitura do espaço em disco: o main.ts passa a da máquina; sem ela, nada trava por disco */
   disco?: typeof lerDisco
-  /** troca o log (testes) */
   log?: Log
-  /** erros recentes deste servidor (o main.ts passa o mesmo que pega os erros do processo) */
   erros?: RegistroErros
-  /** troca o fetch da descoberta e do teste de modelos locais (testes) */
   buscaLocal?: typeof fetch
-  /** troca o fetch do GitHub App (testes) */
   buscaGithub?: typeof fetch
-  /** entradas das contas Claude por login (testes trocam o `claude` por um falso) */
   loginsClaude?: LoginsClaude
-  /** troca a consulta de registros TXT da prova de domínio do SSO (testes) */
   txt?: (nome: string) => Promise<string[][]>
-  /** troca o envio de e-mail (testes) */
   enviador?: Enviador
-  /** troca o fetch da procura de versão nova e a conferência do atualizador (testes) */
   buscaAtualizacao?: typeof fetch
-  /** fetch do motor de transcrição das mensagens de voz (os testes trocam) */
   buscaVoz?: typeof fetch
-  /** os modelos de voz que rodam neste servidor (os testes trocam) */
   vozLocal?: VozLocal
-  /** a agenda do Google das Reuniões (nos testes, com o Google de mentira) */
   agendaGoogle?: AgendaGoogle
-  /** fetch para api.telegram.org (os testes trocam) */
   fetchTelegram?: typeof fetch
-  /** prévias de link nas mensagens (testes trocam a rede) */
   previas?: PreviasDeLink
   existeArquivo?: (caminho: string) => boolean
   horaAgora?: () => number
-  /** troca o fetch do Web Push (testes) */
   buscaPush?: (url: string, init: RequestInit) => Promise<Response>
 }
 
 const hashDe = (x: string) => createHash('sha256').update(x).digest()
 
-/** o maior corpo que a API aceita (10 MB); mais que isso volta 413 */
-const LIMITE_CORPO = 10 * 1024 * 1024
+const LIMITE_CORPO_BYTES = 10 * 1024 * 1024
 
-/**
- * O servidor do broto.chat: API em /api, tempo real em /api/w/:ws/eventos (SSE) e, em
- * produção, o front compilado. Um processo só.
- */
 export function criaApp(d: Dependencias) {
   const { config: cfg, db, cifra } = d
   const central = new Central()
@@ -117,7 +95,7 @@ export function criaApp(d: Dependencias) {
       cifra,
       central,
       tokenGithubApp: (ws) => {
-        if (!tokenGithub) throw new Error('o app do GitHub não está ligado neste servidor')
+        if (!tokenGithub) throw new Error('the GitHub app is not connected on this server')
         return tokenGithub(ws)
       },
     })
@@ -155,7 +133,7 @@ export function criaApp(d: Dependencias) {
     maquinas,
     avisa: (ws, a) => avisa(ws, a),
   })
-  const porEmail = criaAvisosForaDoApp({
+  const { porEmail, empurra: empurraPush } = criaAvisosForaDoApp({
     db,
     cfg,
     cifra,
@@ -179,31 +157,34 @@ export function criaApp(d: Dependencias) {
   avisaDoMotor = avisa
 
   const app = new Hono<{ Variables: Vars }>()
+  registraAliasesDeRotas(app)
   app.use('*', observa(log, metricas))
+  app.use('/api/*', async (c, next) => {
+    const quem = pessoaDoPedido(c, db)
+    if (quem) c.set('pessoa', quem)
+    await next()
+  })
 
-  // ---- limite de tentativas (issue #36)
   const janelaMs = cfg.LIMITE_JANELA_S * 1000
   const porIp = new Limitador(cfg.LIMITE_TENTATIVAS, janelaMs)
   const porConta = new Limitador(cfg.LIMITE_TENTATIVAS, janelaMs)
   const porTokenIp = new Limitador(cfg.LIMITE_TENTATIVAS * 3, janelaMs)
   const porCadastro = new Limitador(cfg.LIMITE_TENTATIVAS, janelaMs)
-  // /parear-celular/ver (#1050): conta também o pedido que dá certo, para não virar sonda de bilhetes
   const porVerPareamento = new Limitador(cfg.LIMITE_TENTATIVAS * 3, janelaMs)
   const totp = new BloqueioTotp(5)
   const ipDe = (c: Context) => ipDoPedido(c, cfg.TRUST_PROXY)
   for (const caminho of [
     '/scim/*',
-    '/api/gatilho/*',
-    '/api/gancho/*',
+    '/api/trigger/*',
+    '/api/hook/*',
     '/api/mcp/*',
-    '/api/convite/*',
+    '/api/invite/*',
     '/api/v1/*',
   ])
     app.use(caminho, limitaPorIp(porTokenIp, ipDe))
-  app.use('/api/conta/cadastro', async (c, next) =>
+  app.use('/api/account/signup', async (c, next) =>
     c.req.method === 'POST' ? limitaPorIp(porCadastro, ipDe, true)(c, next) : next(),
   )
-  // cabeçalhos de segurança em toda resposta; HSTS só quando o endereço é https
   app.use(
     '*',
     secureHeaders({
@@ -218,22 +199,20 @@ export function criaApp(d: Dependencias) {
       crossOriginOpenerPolicy: false,
     }),
   )
-  // corpo grande demais é recusado antes de ser lido (413)
   app.use(
     '/api/*',
     bodyLimit({
-      maxSize: LIMITE_CORPO,
-      onError: (c) => c.json({ erro: 'O pedido é grande demais.' }, 413),
+      maxSize: LIMITE_CORPO_BYTES,
+      onError: (c) => c.json({ erro: tr(c, 'The request is too large.') }, 413),
     }),
   )
 
   const travaDeDisco = criaTravaDeDisco({ db, cfg, central, log, motor, maquinas, relogios, disco: d.disco })
-  // travado, o que grava é recusado (507) antes de chegar ao banco; ler, entrar, sair e apagar passam
   app.use('/api/*', async (c, next) => {
     if (!travaDeDisco.travado || passaTravado(c.req.method, c.req.path)) return next()
     return c.json(
       {
-        erro: textoDaTrava(travaDeDisco.estado.livre ?? 0),
+        erro: textoDaTrava(travaDeDisco.estado.livre ?? 0, idiomaDoPedido(c)),
         codigo: 'disco_cheio',
         disco: travaDeDisco.estado,
       },
@@ -242,44 +221,35 @@ export function criaApp(d: Dependencias) {
   })
 
   app.onError((erro, c) => {
-    if (erro instanceof ErroPedido) return c.json({ erro: erro.message }, erro.status)
-    log.error('erro não tratado', {
+    if (erro instanceof ErroPedido) return c.json({ erro: textoDoErro(c, erro) }, erro.status)
+    log.error('unhandled error', {
       erro: descreveErro(erro),
       metodo: c.req.method,
       caminho: caminhoSeguro(c.req.path),
     })
     const rota = c.req.routePath && c.req.routePath !== '/*' ? c.req.routePath : 'outra'
-    // só entra no relatório o erro de uma rota de workspace, preso a ele (#537)
     const wsDoErro = (c.get('workspace') as Workspace | undefined)?.id
     if (wsDoErro) erros.registra('servidor', erro, `${c.req.method} ${caminhoSeguro(rota)}`, wsDoErro)
-    return c.json({ erro: 'Algo deu errado do nosso lado.' }, 500)
+    return c.json({ erro: tr(c, 'Something went wrong on our side.') }, 500)
   })
 
-  // ---- o app de computador que ligou este servidor (rotas que só ele abre, pelo APP_TOKEN)
   const doApp = (c: Context) => {
     const t = c.req.header('x-broto-app') ?? ''
     const certo = cfg.APP_TOKEN ?? ''
-    if (!certo || !timingSafeEqual(hashDe(t), hashDe(certo))) throw new ErroPedido(404, 'Não encontrado.')
+    if (!certo || !timingSafeEqual(hashDe(t), hashDe(certo))) throw new ErroPedido(404, 'Not found.')
   }
 
   const DIR_MAQUINA = join(import.meta.dir, '..', '..', 'maquina')
 
-  // ---- conta
-
   const seguro = cfg.PUBLIC_URL.startsWith('https')
 
-  // esqueci a senha (#710): link por e-mail, de uso único, que vence em 30 min
   const pedidosDeSenha = new PedidosDeSenha()
 
-  /** A pessoa do pedido, ou 401. */
   const eu = (c: Parameters<typeof pessoaDoPedido>[0]) => {
     const p = pessoaDoPedido(c, db)
-    if (!p) throw new ErroPedido(401, 'Entre na sua conta.')
+    if (!p) throw new ErroPedido(401, 'Sign in to your account.')
     return p
   }
-
-  // ---- versão nova do servidor (ADR 0058): só quem é dono do primeiro workspace (o dono do
-  // servidor) vê e atualiza; num servidor com cadastro aberto, quem chega depois não mexe nele
 
   const atualizador = new Atualizador({
     db,
@@ -295,22 +265,20 @@ export function criaApp(d: Dependencias) {
   if (cfg.BROTO_INSTALACAO) {
     atualizador.limpaPedidoVelho()
     const tique = () =>
-      void atualizador.tique().catch((e) => log.warn('atualização', { erro: (e as Error).message }))
+      void atualizador.tique().catch((e) => log.warn('update', { erro: (e as Error).message }))
     relogios.depois(tique, 2 * 60_000)
     relogios.aCada(tique, 15 * 60_000)
   }
-
-  // ---- tudo dentro de um workspace
 
   const w = new Hono<{ Variables: Vars }>()
 
   w.use('*', async (c, next) => {
     const p = pessoaDoPedido(c, db)
-    if (!p) throw new ErroPedido(401, 'Entre na sua conta.')
+    if (!p) throw new ErroPedido(401, 'Sign in to your account.')
     const wsId = c.req.param('ws') ?? ''
     const cargo = db.cargo(wsId, p.id)
     const ws = db.workspace(wsId)
-    if (!cargo || !ws) throw new ErroPedido(404, 'Workspace não encontrado.')
+    if (!cargo || !ws) throw new ErroPedido(404, 'Workspace not found.')
     c.set('pessoa', p)
     c.set('workspace', ws)
     c.set('cargo', cargo)
@@ -322,7 +290,6 @@ export function criaApp(d: Dependencias) {
   })
 
   const { precoDe, donoDe, usoDaPessoa, validaOrganizacao } = criaUso(db)
-  // prévia de um link nas mensagens: o servidor lê o <head> da página, sem rede interna (ADR 0063)
   const previas =
     d.previas ??
     new PreviasDeLink({
@@ -373,6 +340,7 @@ export function criaApp(d: Dependencias) {
     motor,
     eu,
     buscaAuditoria: d.fetch ?? fetch,
+    empurraPush,
     enviador,
     chaves,
     carregaChaves,
@@ -420,15 +388,12 @@ export function criaApp(d: Dependencias) {
 
   app.route('/api/w/:ws', w)
 
-  // o conector MCP é sem OAuth (a chave vai no endereço): quem procura OAuth recebe 404, não a página
-  app.all('/.well-known/*', (c) => c.json({ erro: 'Não encontrado.' }, 404))
+  app.all('/.well-known/*', (c) => c.json({ erro: tr(c, 'Not found.') }, 404))
 
-  app.all('/api/*', (c) => c.json({ erro: 'Não encontrado.' }, 404))
+  app.all('/api/*', (c) => c.json({ erro: tr(c, 'Not found.') }, 404))
 
   if (cfg.WEB_DIR) {
     app.use('/*', serveStatic({ root: cfg.WEB_DIR }))
-    // a SPA cuida das rotas: tudo o que não é arquivo vai para o index
-    // (com a raiz e o caminho reescrito: um caminho absoluto em `path` vira relativo e dá 404)
     app.get('*', serveStatic({ root: cfg.WEB_DIR, rewriteRequestPath: () => '/index.html' }))
   }
 

@@ -10,14 +10,14 @@ import {
   tempoDeEspera,
 } from './contaSeguranca'
 
-describe('senha e 2FA na Conta (#597)', () => {
-  test('429 diz quanto esperar', () => {
-    expect(mensagemDeErro({ status: 429, espera: 45 })).toBe('Muitas tentativas. Tente de novo em 45 s.')
-    expect(mensagemDeErro({ status: 429, espera: 125 })).toBe('Muitas tentativas. Tente de novo em 3 min.')
-    expect(mensagemDeErro({ status: 429 })).toBe('Muitas tentativas. Espere um pouco e tente de novo.')
+describe('password and 2FA in Account (#597)', () => {
+  test('429 says how long to wait', () => {
+    expect(mensagemDeErro({ status: 429, espera: 45 })).toBe('Too many attempts. Try again in 45 s.')
+    expect(mensagemDeErro({ status: 429, espera: 125 })).toBe('Too many attempts. Try again in 3 min.')
+    expect(mensagemDeErro({ status: 429 })).toBe('Too many attempts. Wait a bit and try again.')
     expect(tempoDeEspera(0.2)).toBe('1 s')
   })
-  test('contagem do botão no 429', () => {
+  test('button countdown on 429', () => {
     expect(relogio(179)).toBe('2:59')
     expect(relogio(60)).toBe('1:00')
     expect(relogio(5.2)).toBe('0:06')
@@ -27,30 +27,30 @@ describe('senha e 2FA na Conta (#597)', () => {
     expect(esperaDoErro({ status: 401, espera: 30 })).toBe(0)
     expect(esperaDoErro(null)).toBe(0)
   })
-  test('outros erros usam a mensagem do servidor', () => {
-    expect(mensagemDeErro({ status: 403, message: 'A senha não confere.' })).toBe('A senha não confere.')
-    expect(mensagemDeErro(null)).toBe('Não deu certo. Tente de novo.')
+  test('other errors use the server message', () => {
+    expect(mensagemDeErro({ status: 403, message: 'Wrong password.' })).toBe('Wrong password.')
+    expect(mensagemDeErro(null)).toBe('That did not work. Try again.')
   })
-  test('só o 401 com precisaCodigo limpa o código', () => {
+  test('only 401 with precisaCodigo clears the code', () => {
     expect(pedeCodigo({ status: 401, dados: { precisaCodigo: true } })).toBe(true)
     expect(pedeCodigo({ status: 403, dados: {} })).toBe(false)
     expect(pedeCodigo({ status: 429 })).toBe(false)
   })
-  test('aviso e rótulo dos tokens', () => {
+  test('warning and label for the tokens', () => {
     expect(avisoTokens(0)).toBe('')
-    expect(avisoTokens(1)).toBe('1 token pessoal continua valendo depois da troca.')
-    expect(avisoTokens(3)).toBe('3 tokens pessoais continuam valendo depois da troca.')
-    expect(rotuloApagar(1)).toBe('Apagar o token também')
-    expect(rotuloApagar(3)).toBe('Apagar os 3 tokens também')
+    expect(avisoTokens(1)).toBe('1 personal token stays valid after the change.')
+    expect(avisoTokens(3)).toBe('3 personal tokens stay valid after the change.')
+    expect(rotuloApagar(1)).toBe('Delete the token too')
+    expect(rotuloApagar(3)).toBe('Delete the 3 tokens too')
   })
-  test('mensagem depois de trocar', () => {
-    expect(senhaTrocada({ tokensApagados: 0, tokensMantidos: 0 })).toBe('Senha trocada.')
+  test('message after changing', () => {
+    expect(senhaTrocada({ tokensApagados: 0, tokensMantidos: 0 })).toBe('Password changed.')
     expect(senhaTrocada({ tokensApagados: 0, tokensMantidos: 2 })).toBe(
-      'Senha trocada. 2 tokens pessoais continuam valendo.',
+      'Password changed. 2 personal tokens stay valid.',
     )
     expect(senhaTrocada({ tokensApagados: 2, tokensMantidos: 0 })).toBe(
-      'Senha trocada. 2 tokens pessoais apagados.',
+      'Password changed. 2 personal tokens deleted.',
     )
-    expect(senhaTrocada({ tokensApagados: 1 })).toBe('Senha trocada. 1 token pessoal apagado.')
+    expect(senhaTrocada({ tokensApagados: 1 })).toBe('Password changed. 1 personal token deleted.')
   })
 })

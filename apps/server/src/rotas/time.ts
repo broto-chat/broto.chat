@@ -5,6 +5,7 @@ import {
   LIMITES_PACOTE,
   lePacote,
   pacoteDoClaudeCode,
+  pacoteEmTrecho,
 } from '@broto/tipos'
 import { z } from 'zod'
 import { exportaTime } from '../exportaTime'
@@ -35,7 +36,7 @@ export function rotas({ w, db, avisa, motor, exige, buscaGithub, tokenGithub }: 
       p.rotinas.length > LIMITES_PACOTE.rotinas ||
       p.memorias.length > LIMITES_PACOTE.memorias
     )
-      throw new ErroPedido(400, 'O arquivo passa dos limites de uma importação (200 agentes, 1.000 rotinas).')
+      throw new ErroPedido(400, 'The file exceeds the limits of an import (200 agents, 1,000 routines).')
     return r
   }
   const depsImporta = {
@@ -44,7 +45,7 @@ export function rotas({ w, db, avisa, motor, exige, buscaGithub, tokenGithub }: 
     avisa: avisa as never,
   }
 
-  w.post('/time/previa', async (c) => {
+  w.post('/team/preview', async (c) => {
     exige(c, 'agentes.criar')
     const ws = c.get('workspace')
     const b = await corpo(c, esquemaTime)
@@ -53,18 +54,18 @@ export function rotas({ w, db, avisa, motor, exige, buscaGithub, tokenGithub }: 
     return c.json({
       de: r.de,
       origem: r.pacote.origem,
-      pacote: r.pacote,
+      pacote: pacoteEmTrecho(r.pacote),
       itens,
       deFora: r.pacote.deFora,
       cerebro: cerebroDosImportados(db, ws),
     })
   })
 
-  w.post('/time/claude-code/github', async (c) => {
+  w.post('/team/claude-code/github', async (c) => {
     exige(c, 'agentes.criar')
     const b = await corpo(c, z.object({ url: z.string().trim().min(1).max(500) }))
     const link = leLinkDoGithub(b.url)
-    if (!link) throw new ErroPedido(400, 'Cole o link de um repositório do GitHub (github.com/dono/repo).')
+    if (!link) throw new ErroPedido(400, 'Paste the link to a GitHub repository (github.com/owner/repo).')
     let lido: Awaited<ReturnType<typeof arquivosDoGithub>> & { comAppDoGithub: boolean }
     try {
       lido = await comTokenSePreciso(
@@ -72,23 +73,24 @@ export function rotas({ w, db, avisa, motor, exige, buscaGithub, tokenGithub }: 
         () => tokenGithub(c.get('workspace').id),
       )
     } catch (erro) {
-      throw new ErroPedido(502, `Não deu para ler o GitHub: ${(erro as Error).message}.`)
+      throw new ErroPedido(502, 'Could not read GitHub: {reason}.', { reason: erro as Error })
     }
     const pacote = pacoteDoClaudeCode(lido.arquivos, { ref: lido.fonte, nome: `${link.dono}/${link.repo}` })
     if (!pacote.agentes.length && !pacote.habilidades.length)
-      throw new ErroPedido(
-        404,
-        `Nenhum agente ou habilidade do Claude Code em ${lido.fonte} (procurei em .claude/).`,
-      )
+      throw new ErroPedido(404, 'No Claude Code agent or skill in {source} (looked in .claude/).', {
+        source: lido.fonte,
+      })
     return c.json({
       pacote,
       falhas: lido.falhas,
       cortadas: lido.cortadas,
       comAppDoGithub: lido.comAppDoGithub,
+      cota: lido.cota,
+      lidos: lido.arquivos.length,
     })
   })
 
-  w.post('/time/importar', async (c) => {
+  w.post('/team/import', async (c) => {
     exige(c, 'agentes.criar')
     const ws = c.get('workspace')
     const b = await corpo(c, esquemaTime)
@@ -101,12 +103,12 @@ export function rotas({ w, db, avisa, motor, exige, buscaGithub, tokenGithub }: 
     return c.json({ itens, contagem: contagem(itens) })
   })
 
-  w.get('/time/importados', (c) => {
+  w.get('/team/imported', (c) => {
     exige(c, 'agentes.criar')
     return c.json({ pacotes: db.pacotesImportados(c.get('workspace').id) })
   })
 
-  w.get('/time/exportar', (c) => {
+  w.get('/team/export', (c) => {
     exige(c, 'workspace.ajustes')
     const ws = c.get('workspace')
     const dia = new Date().toISOString().slice(0, 10)
@@ -115,7 +117,7 @@ export function rotas({ w, db, avisa, motor, exige, buscaGithub, tokenGithub }: 
       tipo: 'time.exportado',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: 'Exportou o time',
+      resumo: 'Exported the team',
       dados: {},
     })
     return c.json(exportaTime(db, ws), 200, {

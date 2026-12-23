@@ -45,7 +45,7 @@ const navegador = () => {
   }
   /** Abre o /eventos e devolve uma função que lê até achar `ate` (ou o tempo acabar). */
   const ouve = async (ws: string, ultimoId?: string) => {
-    const r = await app.app.request(`/api/w/${ws}/eventos`, {
+    const r = await app.app.request(`/api/w/${ws}/events`, {
       headers: { cookie, ...(ultimoId ? { 'last-event-id': ultimoId } : {}) },
     })
     expect(r.status).toBe(200)
@@ -73,11 +73,11 @@ describe('/eventos só entrega o que a pessoa vê (#593)', () => {
   let biaId = ''
 
   test('a mensagem de uma DM entre A e um agente não chega ao SSE de B', async () => {
-    ws = (await ana('POST', '/api/conta/cadastro', { nome: 'Ana', email: 'ana@acme.com', senha: '12345678' }))
+    ws = (await ana('POST', '/api/account/signup', { nome: 'Ana', email: 'ana@acme.com', senha: '12345678' }))
       .dados.workspaces[0].id
-    const cv = await ana('POST', `/api/w/${ws}/convites`, { email: 'bia@acme.com' })
+    const cv = await ana('POST', `/api/w/${ws}/invites`, { email: 'bia@acme.com' })
     biaId = (
-      await bia('POST', '/api/conta/cadastro', {
+      await bia('POST', '/api/account/signup', {
         nome: 'Bia',
         email: 'bia@acme.com',
         senha: '12345678',
@@ -88,18 +88,18 @@ describe('/eventos só entrega o que a pessoa vê (#593)', () => {
     const dm = estado.conversas.find((c: Json) => c.tipo !== 'canal')
     expect(dm).toBeTruthy()
     // a Bia não participa da DM da Ana
-    expect((await bia('GET', `/api/w/${ws}/conversas/${dm.id}`)).status).toBe(404)
+    expect((await bia('GET', `/api/w/${ws}/conversations/${dm.id}`)).status).toBe(404)
 
     const sseBia = await bia.ouve(ws)
     const sseAna = await ana.ouve(ws)
     await sseBia.le('pronto')
     await sseAna.le('pronto')
 
-    const r = await ana('POST', `/api/w/${ws}/conversas/${dm.id}/mensagens`, { texto: 'SEGREDO-DA-DM' })
+    const r = await ana('POST', `/api/w/${ws}/conversations/${dm.id}/messages`, { texto: 'SEGREDO-DA-DM' })
     expect(r.status).toBeLessThan(300)
     app.central.avisa(ws, { tipo: 'escopo', conversaId: dm.id, agenteId: dm.agenteId ?? 'ag' })
     // um canal com todos: a Bia recebe esse aviso, então tudo o que veio antes já passou pela fila dela
-    expect((await ana('POST', `/api/w/${ws}/conversas`, { nome: 'geral-dois' })).status).toBe(201)
+    expect((await ana('POST', `/api/w/${ws}/conversations`, { nome: 'geral-dois' })).status).toBe(201)
 
     const daAna = await sseAna.le('"tipo":"escopo"')
     const daBia = await sseBia.le('geral-dois')
@@ -165,20 +165,20 @@ describe('/eventos só entrega o que a pessoa vê (#593)', () => {
 
     // REST, com a mesma regra
     const textoBia = JSON.stringify([
-      (await bia('GET', `/api/w/${ws}/execucoes`)).dados,
-      (await bia('GET', `/api/w/${ws}/aprovacoes`)).dados,
+      (await bia('GET', `/api/w/${ws}/runs`)).dados,
+      (await bia('GET', `/api/w/${ws}/approvals`)).dados,
       (await bia('GET', `/api/w/${ws}`)).dados.aprovacoes,
-      (await bia('GET', `/api/w/${ws}/inicio`)).dados.ativas,
-      (await bia('GET', `/api/w/${ws}/agentes/${agenteId}`)).dados.execucoes,
+      (await bia('GET', `/api/w/${ws}/home`)).dados.ativas,
+      (await bia('GET', `/api/w/${ws}/agents/${agenteId}`)).dados.execucoes,
     ])
     expect(textoBia).toContain(e.id)
     expect(textoBia).toContain(ap.id)
     for (const s of ['SECRETO', dm.id]) expect(textoBia).not.toContain(s)
-    expect((await bia('GET', `/api/w/${ws}/execucoes/${e.id}/detalhe`)).status).toBe(404)
+    expect((await bia('GET', `/api/w/${ws}/runs/${e.id}/detail`)).status).toBe(404)
 
-    const aprovacoesAna = (await ana('GET', `/api/w/${ws}/aprovacoes`)).dados
+    const aprovacoesAna = (await ana('GET', `/api/w/${ws}/approvals`)).dados
     expect(aprovacoesAna.find((x: Json) => x.id === ap.id).resumo).toBe('RESUMO-SECRETO')
-    expect((await ana('GET', `/api/w/${ws}/execucoes/${e.id}/detalhe`)).status).toBe(200)
+    expect((await ana('GET', `/api/w/${ws}/runs/${e.id}/detail`)).status).toBe(200)
   })
 
   test('quem decide o pedido vê inteiro mesmo fora da conversa (#662)', async () => {
@@ -188,7 +188,7 @@ describe('/eventos só entrega o que a pessoa vê (#593)', () => {
       { tipo: 'pessoa', id: biaId },
       { tipo: 'agente', id: agenteId },
     ])
-    expect((await ana('GET', `/api/w/${ws}/conversas/${dmBia.id}`)).status).toBe(404)
+    expect((await ana('GET', `/api/w/${ws}/conversations/${dmBia.id}`)).status).toBe(404)
     const e = banco.criaExecucao({ workspaceId: ws, agenteId, conversaId: dmBia.id, pedido: 'DA-BIA' })
     const ap = banco.criaAprovacao({
       workspaceId: ws,
@@ -204,18 +204,18 @@ describe('/eventos só entrega o que a pessoa vê (#593)', () => {
       liberavel: false,
       chamadaId: 'ch2',
     })
-    const lista = (await ana('GET', `/api/w/${ws}/aprovacoes`)).dados
+    const lista = (await ana('GET', `/api/w/${ws}/approvals`)).dados
     expect(lista.find((x: Json) => x.id === ap.id).resumo).toBe('RESUMO-DA-BIA')
     // a execução não é pedido de ok: fica reservada para quem não está na conversa
-    const execs = (await ana('GET', `/api/w/${ws}/execucoes`)).dados
+    const execs = (await ana('GET', `/api/w/${ws}/runs`)).dados
     expect(JSON.stringify(execs)).not.toContain('DA-BIA')
   })
 
   test('memórias e tela de agente fora do escopo dão 404; dono vê (#626)', async () => {
     // agente num setor da Ana; a Bia (restrita aos setores dela, sem nenhum) não vê
-    const setor = await ana('POST', `/api/w/${ws}/setores`, { nome: 'Financeiro' })
+    const setor = await ana('POST', `/api/w/${ws}/departments`, { nome: 'Financeiro' })
     expect(setor.status).toBeLessThan(300)
-    const novo = await ana('POST', `/api/w/${ws}/agentes`, {
+    const novo = await ana('POST', `/api/w/${ws}/agents`, {
       nome: 'Fausto',
       funcao: 'contas',
       setorId: setor.dados.id,
@@ -224,30 +224,32 @@ describe('/eventos só entrega o que a pessoa vê (#593)', () => {
     const agenteId: string = (novo.dados.agente ?? novo.dados).id
     banco.criaMemoria({ workspaceId: ws, agenteId, texto: 'MEMORIA-RESTRITA', origem: 'pessoa' })
     expect(
-      (await ana('PATCH', `/api/w/${ws}/membros/${biaId}`, { escopo: 'setores', setores: [] })).status,
+      (await ana('PATCH', `/api/w/${ws}/members/${biaId}`, { escopo: 'setores', setores: [] })).status,
     ).toBeLessThan(300)
     expect((await bia('GET', `/api/w/${ws}`)).dados.agentes.some((a: Json) => a.id === agenteId)).toBe(false)
 
     const maquinaId = banco.criaMaquina(
-      { workspaceId: ws, nome: 'mac', tipo: 'conectada' },
+      { workspaceId: ws, nome: 'mac', tipo: 'connected' },
       'hash-de-teste',
     ).id
-    const memBia = await bia('GET', `/api/w/${ws}/agentes/${agenteId}/memorias`)
+    const memBia = await bia('GET', `/api/w/${ws}/agents/${agenteId}/memories`)
     expect(memBia.status).toBe(404)
     expect(JSON.stringify(memBia.dados)).not.toContain('MEMORIA-RESTRITA')
-    const memAna = await ana('GET', `/api/w/${ws}/agentes/${agenteId}/memorias`)
+    const memAna = await ana('GET', `/api/w/${ws}/agents/${agenteId}/memories`)
     expect(memAna.status).toBe(200)
     expect(JSON.stringify(memAna.dados)).toContain('MEMORIA-RESTRITA')
     for (const fim of ['', '/uso', '/foto', '/miniatura'])
-      expect((await bia('GET', `/api/w/${ws}/maquinas/${maquinaId}/tela/${agenteId}${fim}`)).status).toBe(404)
-    expect((await ana('GET', `/api/w/${ws}/maquinas/${maquinaId}/tela/${agenteId}`)).status).toBe(200)
-    expect((await ana('GET', `/api/w/${ws}/maquinas/${maquinaId}/tela/${agenteId}/uso`)).status).toBe(200)
+      expect((await bia('GET', `/api/w/${ws}/machines/${maquinaId}/screen/${agenteId}${fim}`)).status).toBe(
+        404,
+      )
+    expect((await ana('GET', `/api/w/${ws}/machines/${maquinaId}/screen/${agenteId}`)).status).toBe(200)
+    expect((await ana('GET', `/api/w/${ws}/machines/${maquinaId}/screen/${agenteId}/usage`)).status).toBe(200)
     // máquina desligada: a miniatura não liga nada e devolve vazio (a página mostra o repouso)
-    expect((await ana('GET', `/api/w/${ws}/maquinas/${maquinaId}/tela/${agenteId}/miniatura`)).status).toBe(
+    expect((await ana('GET', `/api/w/${ws}/machines/${maquinaId}/screen/${agenteId}/thumbnail`)).status).toBe(
       204,
     )
     // volta a Bia ao escopo de antes
-    await ana('PATCH', `/api/w/${ws}/membros/${biaId}`, { escopo: null })
+    await ana('PATCH', `/api/w/${ws}/members/${biaId}`, { escopo: null })
   })
 
   test('reconectar com Last-Event-ID reenvia o que faltou pelo mesmo filtro; id estranho pede recarregue (#694)', async () => {
@@ -256,7 +258,7 @@ describe('/eventos só entrega o que a pessoa vê (#593)', () => {
     const sse = await bia.ouve(ws)
     await sse.le('pronto')
     app.central.avisa(ws, { tipo: 'escopo', conversaId: dm.id, agenteId: 'ag' })
-    const geral = await ana('POST', `/api/w/${ws}/conversas`, { nome: 'canal-retoma-1' })
+    const geral = await ana('POST', `/api/w/${ws}/conversations`, { nome: 'canal-retoma-1' })
     expect(geral.status).toBe(201)
     const vistos = await sse.le('canal-retoma-1')
     await sse.fecha()
@@ -265,7 +267,7 @@ describe('/eventos só entrega o que a pessoa vê (#593)', () => {
     expect(id1).not.toBe('')
     // a Bia "caiu" depois do canal 1; enquanto isso saem um aviso reservado e um canal 2
     app.central.avisa(ws, { tipo: 'escopo', conversaId: dm.id, agenteId: 'ag' })
-    expect((await ana('POST', `/api/w/${ws}/conversas`, { nome: 'canal-retoma-2' })).status).toBe(201)
+    expect((await ana('POST', `/api/w/${ws}/conversations`, { nome: 'canal-retoma-2' })).status).toBe(201)
     const volta = await bia.ouve(ws, id1)
     const texto = await volta.le('canal-retoma-2')
     await volta.fecha()
@@ -288,8 +290,8 @@ describe('/eventos só entrega o que a pessoa vê (#593)', () => {
     await sseBia.le('pronto')
     await sseAna.le('pronto')
 
-    expect((await ana('DELETE', `/api/w/${ws}/membros/${biaId}`)).status).toBeLessThan(300)
-    const novo = await ana('POST', `/api/w/${ws}/cofre`, { tipo: 'chave', nome: 'CHAVE_DEPOIS', valor: 'x' })
+    expect((await ana('DELETE', `/api/w/${ws}/members/${biaId}`)).status).toBeLessThan(300)
+    const novo = await ana('POST', `/api/w/${ws}/vault`, { tipo: 'chave', nome: 'CHAVE_DEPOIS', valor: 'x' })
     expect(novo.status).toBe(201)
 
     const daAna = await sseAna.le('CHAVE_DEPOIS')
@@ -395,10 +397,10 @@ describe('avisoVisivel', () => {
       titulo: 'X-SEGREDO',
       passos: [{ texto: 'X-SEGREDO' }],
       erro: 'X-SEGREDO',
-      estado: 'rodando',
+      estado: 'running',
     }
     const r = avisoVisivel(com('execucao', 'execucao', ex), restrita, participa, semExecucao) as Json
-    expect(r.execucao).toMatchObject({ id: 'e1', agenteId: 'ag-meu', estado: 'rodando', reservada: true })
+    expect(r.execucao).toMatchObject({ id: 'e1', agenteId: 'ag-meu', estado: 'running', reservada: true })
     expect(JSON.stringify(r)).not.toContain('SEGREDO')
     expect(JSON.stringify(r)).not.toContain('c-outra')
     const minha = avisoVisivel(
@@ -426,10 +428,10 @@ describe('avisoVisivel', () => {
       titulo: 'X-SEGREDO',
       resumo: 'X-SEGREDO',
       motivo: 'X-SEGREDO',
-      estado: 'pendente',
+      estado: 'pending',
     }
     const ra = avisoVisivel(com('aprovacao', 'aprovacao', ap), restrita, participa, semExecucao) as Json
-    expect(ra.aprovacao).toMatchObject({ id: 'a1', agenteId: 'ag-meu', estado: 'pendente', reservada: true })
+    expect(ra.aprovacao).toMatchObject({ id: 'a1', agenteId: 'ag-meu', estado: 'pending', reservada: true })
     expect(JSON.stringify(ra)).not.toContain('SEGREDO')
     const decide: VisaoDoAviso = { ...restrita, decide: (id) => id === 'ag-outro' || id === 'ag-meu' }
     expect(
@@ -445,6 +447,54 @@ describe('avisoVisivel', () => {
         semExecucao,
       ),
     ).not.toBeNull()
+  })
+
+  test('mensagem agendada só de quem escreveu; reunião e seus avisos só de quem gravou', () => {
+    const tudo: VisaoDoAviso = { ...restrita, tudo: true, ve: () => true, auditoria: true }
+    const de = (pessoaId: string): Aviso[] => [
+      com('agendada', 'agendada', { pessoaId, conversaId: 'c-minha' }),
+      com('reuniao', 'reuniao', { pessoaId }),
+      { tipo: 'reuniao-trecho', reuniaoId: 'r', pessoaId, trecho: {} } as unknown as Aviso,
+      { tipo: 'reuniao-transcricao', reuniaoId: 'r', pessoaId, trechos: null } as Aviso,
+      { tipo: 'reuniao-comecando', pessoaId, evento: {} } as unknown as Aviso,
+    ]
+    for (const a of de('p1'))
+      expect([a.tipo, avisoVisivel(a, restrita, participa, semExecucao) !== null]).toEqual([a.tipo, true])
+    for (const a of de('p2'))
+      expect([a.tipo, avisoVisivel(a, tudo, participa, semExecucao) !== null]).toEqual([a.tipo, false])
+  })
+
+  test('setor apagado vai a todos só com o id; setor vivo só para quem o vê', () => {
+    const setor = {
+      id: 's2',
+      workspaceId: 'w',
+      nome: 'S-SEGREDO',
+      cor: '#f00',
+      responsavelId: 'p9',
+      criadoEm: 1,
+    }
+    const r = avisoVisivel(
+      { tipo: 'setor', removido: true, setor } as unknown as Aviso,
+      restrita,
+      participa,
+      semExecucao,
+    ) as Json
+    expect(r.setor).toMatchObject({ id: 's2', nome: '', responsavelId: null })
+    expect(JSON.stringify(r)).not.toContain('SEGREDO')
+    expect(avisoVisivel(com('setor', 'setor', setor), restrita, participa, semExecucao)).toBeNull()
+    expect(
+      avisoVisivel(com('setor', 'setor', { ...setor, id: 's1' }), restrita, participa, semExecucao),
+    ).not.toBeNull()
+  })
+
+  test('a trava de disco chega a todos', () => {
+    const disco = { tipo: 'disco', travado: true, desde: 1, livre: 0, total: 1, destravaCom: 1 } as Aviso
+    expect(avisoVisivel(disco, restrita, participa, semExecucao)).toBe(disco)
+  })
+
+  test('tipo fora da lista não é entregue', () => {
+    const estranho = { tipo: 'broto-prefs', pessoaId: 'p1', prefs: {} } as unknown as Aviso
+    expect(avisoVisivel(estranho, restrita, participa, semExecucao)).toBeNull()
   })
 
   test('escopo tudo vê os agentes, mas não as conversas dos outros', () => {

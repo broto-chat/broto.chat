@@ -10,7 +10,7 @@ const espera = async (f: () => boolean, ms = 5000) => {
 }
 
 describe('portasDaSaida', () => {
-  test('acha as portas anunciadas, sem número solto', () => {
+  test('finds announced ports, without stray numbers', () => {
     expect(
       portasDaSaida('  ➜  Local:   http://localhost:5173/\nListening on port 3000\nhttp://0.0.0.0:8080'),
     ).toEqual([3000, 5173, 8080])
@@ -21,7 +21,7 @@ describe('portasDaSaida', () => {
 describe('GerenteDeProcessos', () => {
   const g = new GerenteDeProcessos({ ambiente: () => ({ PATH: process.env.PATH }) })
 
-  test('roda em segundo plano, lê a saída e as portas, e para o grupo inteiro', async () => {
+  test('runs in the background, reads output and ports, and stops the whole group', async () => {
     const p = g.inicia({
       agente: 'a1',
       pasta,
@@ -48,16 +48,16 @@ describe('GerenteDeProcessos', () => {
     expect(grupoVivo()).toBe(false)
   })
 
-  test('quem termina sozinho guarda o código; outro agente não vê', async () => {
+  test('a process that ends on its own keeps its code; another agent cannot see it', async () => {
     const p = g.inicia({ agente: 'a1', pasta, comando: 'echo fim; exit 3' })
     await espera(() => g.lista('a1', pasta).find((x) => x.id === p.id)?.estado === 'terminou')
     const x = g.lista('a1', pasta).find((y) => y.id === p.id)
     expect(x?.codigo).toBe(3)
     expect(g.lista('a2', pasta).some((y) => y.id === p.id)).toBe(false)
-    expect(() => g.ve('a2', pasta, p.id)).toThrow('não existe')
+    expect(() => g.ve('a2', pasta, p.id)).toThrow('does not exist')
   })
 
-  test('depois de reiniciar o programa, quem morreu sem avisar vira perdido', async () => {
+  test('after the program restarts, a process that died silently becomes lost', async () => {
     const p = g.inicia({ agente: 'a3', pasta, comando: 'sleep 30' })
     process.kill(-p.pid, 'SIGKILL')
     await Bun.sleep(200)
@@ -66,10 +66,10 @@ describe('GerenteDeProcessos', () => {
     expect(['perdido', 'terminou']).toContain(novo.lista('a3', pasta)[0]?.estado as string)
   })
 
-  test('no máximo 6 rodando por agente', async () => {
+  test('at most 6 running per agent', async () => {
     const ids = []
     for (let i = 0; i < 6; i++) ids.push(g.inicia({ agente: 'a4', pasta, comando: 'sleep 30' }).id)
-    expect(() => g.inicia({ agente: 'a4', pasta, comando: 'sleep 30' })).toThrow('já há 6')
+    expect(() => g.inicia({ agente: 'a4', pasta, comando: 'sleep 30' })).toThrow('already 6')
     for (const id of ids) await g.para('a4', pasta, id)
   })
 })

@@ -1,0 +1,45 @@
+import { describe, expect, test } from 'bun:test'
+import { rmSync } from 'node:fs'
+import { join } from 'node:path'
+import { Banco } from '@broto/db'
+import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { mascaraDoProcesso } from './ferramentas/processos'
+
+const TOKEN = 'ghs_TokenDeMentiraDoTime1234567890'
+
+describe('mascaraDoProcesso', () => {
+  test('hides the raw token, in base64 and inside the Basic header', async () => {
+    const dir = pastaTemporaria('broto-mascara-')
+    try {
+      const db = new Banco(join(dir, 'broto.db'))
+      const esconde = await mascaraDoProcesso(
+        { db, workspaceId: 'w', credencialGit: async () => TOKEN },
+        { id: 'p-mascara-1', github: true },
+      )
+      expect(esconde).not.toBeNull()
+      const basic = btoa(`x-access-token:${TOKEN}`)
+      const saida = esconde?.(`cru ${TOKEN}\nb64 ${btoa(TOKEN)}\nAuthorization: Basic ${basic}`) ?? ''
+      expect(saida).not.toContain(TOKEN)
+      expect(saida).not.toContain(btoa(TOKEN))
+      expect(saida).not.toContain(basic)
+      db.fecha()
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  test('unable to fetch the token, returns null and the output is withheld', async () => {
+    const dir = pastaTemporaria('broto-mascara-')
+    try {
+      const db = new Banco(join(dir, 'broto.db'))
+      const esconde = await mascaraDoProcesso(
+        { db, workspaceId: 'w', credencialGit: async () => null },
+        { id: 'p-mascara-2', github: true },
+      )
+      expect(esconde).toBeNull()
+      db.fecha()
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+})

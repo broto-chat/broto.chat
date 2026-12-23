@@ -1,4 +1,5 @@
 import type { Mensagem } from '@broto/tipos'
+import { t } from '../../comum/i18n'
 
 export const minha = (m: Mensagem, eu: string) => m.autorTipo === 'pessoa' && m.autorId === eu
 
@@ -21,8 +22,9 @@ export function chegadasNaRecarga(antes: Mensagem[], depois: Mensagem[], eu: str
 
 export function quemFalou(nomes: string[]): string {
   const unicos = [...new Set(nomes.filter(Boolean))]
-  if (unicos.length <= 2) return unicos.join(' e ')
-  return `${unicos[0]} e mais ${unicos.length - 1}`
+  if (unicos.length <= 1) return unicos.join('')
+  if (unicos.length === 2) return t('chat.who.two', { a: unicos[0] as string, b: unicos[1] as string })
+  return t('chat.who.more', { a: unicos[0] as string, n: unicos.length - 1 })
 }
 
 export function marcou(m: Mensagem, nomePessoa: string): boolean {
@@ -52,20 +54,20 @@ export function resumoChegadas(
 }
 
 export function rotuloBotao(c: Chegadas, fimDaResposta: boolean): { texto: string; aria: string } {
-  if (fimDaResposta) return { texto: 'Fim da resposta', aria: 'Ir para o fim da resposta' }
-  if (!c.n) return { texto: '', aria: 'Ir para as mensagens mais recentes' }
-  const conta = `${c.n} ${c.n === 1 ? 'nova' : 'novas'}`
-  const detalhe = c.marcaram ? 'marcaram você' : c.quem
+  if (fimDaResposta) return { texto: t('chat.jump.endOfReply'), aria: t('chat.jump.endOfReplyLabel') }
+  if (!c.n) return { texto: '', aria: t('chat.jump.latest') }
+  const conta = t(c.n === 1 ? 'chat.jump.new.one' : 'chat.jump.new.other', { n: c.n })
+  const detalhe = c.marcaram ? t('chat.jump.mentioned') : c.quem
   return {
     texto: conta,
-    aria: `Ir para as mensagens mais recentes: ${conta}${detalhe ? `, ${detalhe}` : ''}`,
+    aria: `${t('chat.jump.latest')}: ${conta}${detalhe ? `, ${detalhe}` : ''}`,
   }
 }
 
 export function anuncio(n: number, quemMarcou: string | null): string {
-  if (quemMarcou) return `${quemMarcou} marcou você`
+  if (quemMarcou) return t('chat.arrived.mentionedBy', { quem: quemMarcou })
   if (!n) return ''
-  return n === 1 ? '1 mensagem nova' : `${n} mensagens novas`
+  return t(n === 1 ? 'chat.arrived.one' : 'chat.arrived.other', { n })
 }
 
 export function decideRolagem(p: {

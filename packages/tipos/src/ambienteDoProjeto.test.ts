@@ -27,8 +27,8 @@ const roda = (script: string, path: string) => {
   return { codigo: p.exitCode, saida: `${p.stdout}${p.stderr}` }
 }
 
-describe('ambiente do projeto', () => {
-  test('o contrato confere a versão do Node e os passos', () => {
+describe('project environment', () => {
+  test('the contract checks the Node version and the steps', () => {
     expect(problemasNoAmbiente({ node: '22' })).toEqual([])
     expect(
       problemasNoAmbiente({ node: '22.11.0', preparar: [{ nome: 'jq', confere: 'jq -V', instala: 'x' }] }),
@@ -36,10 +36,10 @@ describe('ambiente do projeto', () => {
     expect(problemasNoAmbiente({ node: 'lts' })[0]).toContain('ambiente.node')
     expect(problemasNoAmbiente({ node: '22; rm -rf /' })[0]).toContain('ambiente.node')
     expect(problemasNoAmbiente({ preparar: [{ nome: 'meu jq', confere: '', instala: '' }] })).toHaveLength(3)
-    expect(problemasNoAmbiente([])[0]).toContain('objeto')
+    expect(problemasNoAmbiente([])[0]).toContain('object')
   })
 
-  test('com o Node certo no PATH, não troca nada', () => {
+  test('with the right Node on the PATH, it changes nothing', () => {
     const sistema = join(pasta, 'sistema')
     nodeFalso(sistema, 'v22.3.0')
     const r = roda(scriptDoAmbiente({ node: '22' }), join(sistema, 'bin'))
@@ -47,7 +47,7 @@ describe('ambiente do projeto', () => {
     expect(pathDoAmbiente(r.saida)).toEqual([])
   })
 
-  test('com outra versão, usa a do cache e devolve o PATH', () => {
+  test('with another version, it uses the cached one and returns the PATH', () => {
     const sistema = join(pasta, 'velho')
     nodeFalso(sistema, 'v20.19.2')
     const noCache = join(pasta, 'cache', 'node', `node-v22.11.0-${so}-${arq}`)
@@ -58,11 +58,11 @@ describe('ambiente do projeto', () => {
     expect(r.saida).toContain('Node v22.11.0')
   })
 
-  test('passo pronto não roda; o que falta instala e confere de novo; instala que falha para', () => {
+  test('a ready step does not run; what is missing installs and checks again; an install that fails stops', () => {
     const passo = { nome: 'marca', confere: 'test -f marca.txt', instala: 'touch marca.txt' }
     const r = roda(scriptDoAmbiente({ preparar: [passo] }), '')
     expect(r.codigo).toBe(0)
-    expect(r.saida).toContain('preparando marca')
+    expect(r.saida).toContain('preparing marca')
     expect(existsSync(join(pasta, 'marca.txt'))).toBe(true)
     expect(roda(scriptDoAmbiente({ preparar: [passo] }), '').saida).not.toContain('preparando')
     const quebrado = roda(
@@ -70,10 +70,10 @@ describe('ambiente do projeto', () => {
       '',
     )
     expect(quebrado.codigo).toBe(5)
-    expect(quebrado.saida).toContain('o confere de nada continua falhando')
+    expect(quebrado.saida).toContain('the confere of nada still fails')
   })
 
-  test('o PATH entra antes do comando, com aspas', () => {
+  test('the PATH goes before the command, quoted', () => {
     expect(comPathDoAmbiente('bun test', [])).toBe('bun test')
     expect(comPathDoAmbiente('bun test', ['/a b/bin'])).toBe(`export PATH='/a b/bin':"$PATH" && bun test`)
   })

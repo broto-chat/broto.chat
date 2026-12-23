@@ -21,16 +21,16 @@ function raiz() {
 }
 
 describe('dentroDaPasta', () => {
-  test('recusa sair da pasta', () => {
+  test('refuses to leave the folder', () => {
     expect(dentroDaPasta('/x/a', 'sub/arq.txt')).toBe('/x/a/sub/arq.txt')
-    expect(() => dentroDaPasta('/x/a', '../b/segredo')).toThrow('fora da pasta')
-    expect(() => dentroDaPasta('/x/a', 'compartilhada/../../b')).toThrow('fora da pasta')
-    expect(() => dentroDaPasta('/x/a', '/etc/passwd')).toThrow('fora da pasta')
+    expect(() => dentroDaPasta('/x/a', '../b/segredo')).toThrow("outside the agent's folder")
+    expect(() => dentroDaPasta('/x/a', 'compartilhada/../../b')).toThrow("outside the agent's folder")
+    expect(() => dentroDaPasta('/x/a', '/etc/passwd')).toThrow("outside the agent's folder")
   })
 })
 
-describe('pasta compartilhada', () => {
-  test('dois agentes veem a mesma pasta; um nome que já existe fica', async () => {
+describe('shared folder', () => {
+  test('two agents see the same folder; a name that already exists stays', async () => {
     const { r, a, b } = raiz()
     ligaCompartilhada(r, a)
     ligaCompartilhada(r, b)
@@ -56,8 +56,8 @@ describe('pasta compartilhada', () => {
   })
 })
 
-describe('arquivo', () => {
-  test('escreve, confere e lê; recusa pasta e caminho de fora', async () => {
+describe('file', () => {
+  test('writes, checks and reads; refuses a folder and an outside path', async () => {
     const { a } = raiz()
     expect(await arquivo(a, { acao: 'existe', caminho: 'x/y.txt' })).toEqual({ existe: false })
     expect(
@@ -74,13 +74,15 @@ describe('arquivo', () => {
       base64: Buffer.from('olá').toString('base64'),
       tamanho: 4,
     })
-    await expect(arquivo(a, { acao: 'ler', caminho: 'x' })).rejects.toThrow('não é um arquivo')
-    await expect(arquivo(a, { acao: 'ler', caminho: '../b2/z' })).rejects.toThrow('fora da pasta')
+    await expect(arquivo(a, { acao: 'ler', caminho: 'x' })).rejects.toThrow('not a file')
+    await expect(arquivo(a, { acao: 'ler', caminho: '../b2/z' })).rejects.toThrow(
+      "outside the agent's folder",
+    )
   })
 })
 
-describe('busca na máquina', () => {
-  test('buscar e achar na pasta do agente; ordem desconhecida é recusada', async () => {
+describe('machine search', () => {
+  test('search and find in the agent folder; unknown order is refused', async () => {
     const { a } = raiz()
     mkdirSync(join(a, 'app', 'src'), { recursive: true })
     writeFileSync(join(a, 'app', 'src', 'index.ts'), 'export const nome = "broto"\n')
@@ -96,10 +98,8 @@ describe('busca na máquina', () => {
       parou: null,
     })
     await expect(arquivo(a, { acao: 'buscar', caminho: '../b2', padrao: 'x' })).rejects.toThrow(
-      'fora da pasta',
+      "outside the agent's folder",
     )
-    await expect(arquivo(a, { acao: 'apagar', caminho: 'x' } as never)).rejects.toThrow(
-      'ordem de arquivo desconhecida',
-    )
+    await expect(arquivo(a, { acao: 'apagar', caminho: 'x' } as never)).rejects.toThrow('unknown file order')
   })
 })

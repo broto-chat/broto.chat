@@ -1,4 +1,13 @@
-import type { Aprovacao, Aviso, EstadoTela, Execucao, Permissao, Preferencias } from '@broto/tipos'
+import type {
+  Aprovacao,
+  Aviso,
+  EstadoExecucao,
+  EstadoTela,
+  Execucao,
+  Permissao,
+  Preferencias,
+} from '@broto/tipos'
+import { traduz } from '@broto/tipos'
 import { useSyncExternalStore } from 'react'
 import { api, type Caixa, type Conta, type Painel } from './api'
 import { rascunhos } from './rascunhoNoAparelho'
@@ -46,6 +55,13 @@ export function useEstado<T>(sel: (e: Estado) => T): T {
     () => sel(estado),
     () => sel(estado),
   )
+}
+
+export function ouveEstado(f: () => void) {
+  ouvintes.add(f)
+  return () => {
+    ouvintes.delete(f)
+  }
 }
 
 export function ouveAvisos(f: (a: Aviso) => void) {
@@ -122,27 +138,27 @@ function avisoDoNavegador(a: Aviso) {
   const fora = document.hidden || (a.tipo === 'reuniao-comecando' && !document.hasFocus())
   if (Notification.permission !== 'granted' || !fora || emSilencio(p)) return
   const nome = (id: string | null | undefined) =>
-    estado.painel?.agentes.find((x) => x.id === id)?.nome ?? 'Um agente'
+    estado.painel?.agentes.find((x) => x.id === id)?.nome ?? traduz('client.notify.anAgent')
   const t = p.notificacoes.tipos
   let titulo = ''
   let corpo = ''
-  if (a.tipo === 'aprovacao' && a.aprovacao.estado === 'pendente' && t.aprovacoes) {
-    titulo = `${nome(a.aprovacao.agenteId)} pede seu ok`
+  if (a.tipo === 'aprovacao' && a.aprovacao.estado === 'pending' && t.aprovacoes) {
+    titulo = traduz('client.notify.asksOk', { name: nome(a.aprovacao.agenteId) })
     corpo = a.aprovacao.titulo
-  } else if (a.tipo === 'execucao' && a.execucao.estado === 'falhou' && t.falhas) {
-    titulo = `${nome(a.execucao.agenteId)} não conseguiu`
+  } else if (a.tipo === 'execucao' && a.execucao.estado === 'failed' && t.falhas) {
+    titulo = traduz('client.notify.failed', { name: nome(a.execucao.agenteId) })
     corpo = a.execucao.titulo
   } else if (a.tipo === 'reuniao-comecando') {
-    titulo = `${a.evento.titulo} vai começar`
-    corpo = 'Abra o broto para gravar e transcrever com um toque.'
+    titulo = traduz('client.notify.meetingStarts', { title: a.evento.titulo })
+    corpo = traduz('client.notify.meetingBody')
   } else if (a.tipo === 'entrega' && t.entregas) {
-    titulo = `${nome(a.entrega.agenteId)} entregou`
+    titulo = traduz('client.notify.delivered', { name: nome(a.entrega.agenteId) })
     corpo = a.entrega.titulo
   } else if (a.tipo === 'mensagem' && a.mensagem.autorTipo === 'agente' && t.mencoes) {
     const primeiro = estado.conta?.pessoa?.nome.split(' ')[0]
     if (!primeiro || p.conversas.silenciadas.includes(a.conversaId)) return
     if (!new RegExp(`@${primeiro}\\b`, 'iu').test(a.mensagem.texto)) return
-    titulo = `${nome(a.mensagem.autorId)} mencionou você`
+    titulo = traduz('client.notify.mentioned', { name: nome(a.mensagem.autorId) })
     corpo = a.mensagem.texto.slice(0, 140)
   }
   if (!titulo) return
@@ -158,7 +174,7 @@ function avisoDoNavegador(a: Aviso) {
 function aplica(a: Aviso) {
   reacoes(a)
   avisoDoNavegador(a)
-  if (MEXE_NA_CAIXA.has(a.tipo) && (a.tipo !== 'execucao' || a.execucao.estado === 'falhou')) recarregaCaixa()
+  if (MEXE_NA_CAIXA.has(a.tipo) && (a.tipo !== 'execucao' || a.execucao.estado === 'failed')) recarregaCaixa()
   switch (a.tipo) {
     case 'agente':
       mudaPainel((p) => ({
@@ -199,7 +215,7 @@ function aplica(a: Aviso) {
     case 'aprovacao':
       mudaPainel((p) => ({
         aprovacoes:
-          a.aprovacao.estado === 'pendente'
+          a.aprovacao.estado === 'pending'
             ? [a.aprovacao, ...p.aprovacoes.filter((x) => x.id !== a.aprovacao.id)]
             : p.aprovacoes.filter((x) => x.id !== a.aprovacao.id),
       }))
@@ -266,7 +282,7 @@ function aplica(a: Aviso) {
     case 'proposta':
       mudaPainel((p) => ({
         propostas:
-          a.proposta.estado === 'aberta'
+          a.proposta.estado === 'open'
             ? [a.proposta, ...(p.propostas ?? []).filter((x) => x.id !== a.proposta.id)]
             : (p.propostas ?? []).filter((x) => x.id !== a.proposta.id),
       }))
@@ -274,7 +290,7 @@ function aplica(a: Aviso) {
     case 'execucao':
       muda((e) => {
         const x = { ...e.execucoes }
-        if (['pronta', 'falhou', 'parada'].includes(a.execucao.estado)) delete x[a.execucao.id]
+        if (['ready', 'failed', 'stopped'].includes(a.execucao.estado)) delete x[a.execucao.id]
         else x[a.execucao.id] = a.execucao
         return { execucoes: x }
       })
@@ -299,7 +315,7 @@ export async function abreWorkspace(ws: string) {
   muda(() => ({ painel, prefs, execucoes: Object.fromEntries(ativas.map((x) => [x.id, x])) }))
   podaRascunhos(ws, painel)
   recarregaCaixa(true)
-  tempoReal = new TempoReal(`/api/w/${ws}/eventos`, {
+  tempoReal = new TempoReal(`/api/w/${ws}/events`, {
     abre: (url) => new EventSource(url) as Fonte,
     aviso: aplica,
     conexao: (conexao) => muda(() => ({ conexao })),
@@ -308,7 +324,7 @@ export async function abreWorkspace(ws: string) {
   tempoReal.liga()
 }
 
-const EM_CURSO = 'na_fila,rodando,esperando'
+const EM_CURSO = (['queued', 'running', 'waiting'] satisfies EstadoExecucao[]).join(',')
 
 function recarregaTudo(ws: string, motivo: MotivoRecarga) {
   recarrega().catch(() => {})

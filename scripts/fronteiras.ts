@@ -1,11 +1,7 @@
-// Fronteiras entre pacotes: cada app e pacote só importa o que a tabela abaixo deixa.
-// A regra está escrita no AGENTS.md ("Fronteiras entre pacotes"). Sem rede, sem dependência.
-// Uso: bun scripts/fronteiras.ts   (sai com 1 se achar import fora da regra)
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, normalize } from 'node:path'
 import { type Catraca, comparaCatraca, type Mudanca } from '../packages/tipos/src/contrato'
 
-// Quem pode importar quem, pelo diretório do workspace. O que não está na lista é proibido.
 export const PERMITIDO: Record<string, string[]> = {
   'packages/tipos': [],
   'packages/tokens': [],
@@ -25,7 +21,7 @@ export const SO_IMPORTA: { arquivos: RegExp; pode: string[]; quem: string }[] = 
   {
     arquivos: /^apps\/desktop\/src\/preload\/[^/]+\.ts$/,
     pode: ['electron', '@broto/tipos'],
-    quem: 'preload do app de computador',
+    quem: 'desktop app preload',
   },
 ]
 
@@ -35,7 +31,6 @@ const restricaoDe = (arquivo: string) =>
 const podeImportar = (pode: string[], especificador: string) =>
   pode.some((p) => especificador === p || especificador.startsWith(`${p}/`))
 
-// Exceções conhecidas, arquivo importado por arquivo. Cada uma precisa de motivo e de issue para sair.
 export interface Excecao {
   de: string
   para: string
@@ -47,7 +42,7 @@ export const EXCECOES: Excecao[] = [
   {
     de: 'apps/server/src/maquinas.test.ts',
     para: 'apps/maquina/src/',
-    motivo: 'teste de ponta a ponta do servidor com o cliente da máquina de verdade',
+    motivo: 'end-to-end server test with the real machine client',
     ate: '2027-06-30',
   },
 ]
@@ -59,18 +54,18 @@ const dataIso = (s: string) => {
 
 export function excecoesVencidas(excecoes: Excecao[], hoje: string): string[] {
   return excecoes.flatMap((e) => {
-    const qual = `${e.de} importa ${e.para} (${e.motivo})`
-    if (!dataIso(e.ate)) return [`Exceção sem validade em data ISO (AAAA-MM-DD): ${qual}, ate "${e.ate}".`]
+    const qual = `${e.de} imports ${e.para} (${e.motivo})`
+    if (!dataIso(e.ate)) return [`Exception without a valid ISO date (YYYY-MM-DD): ${qual}, ate "${e.ate}".`]
     if (e.ate < hoje)
       return [
-        `Exceção vencida em ${e.ate}: ${qual}. Resolva o import ou, com motivo na issue, renove a data em EXCECOES.`,
+        `Exception expired on ${e.ate}: ${qual}. Resolve the import or, with a reason in the issue, renew the date in EXCECOES.`,
       ]
     return []
   })
 }
 
-// `para` termina em / quando vale para a pasta inteira; senão é o arquivo, sem extensão.
-const casa = (alvo: string, para: string) => (para.endsWith('/') ? alvo.startsWith(para) : alvo === para)
+const casaPastaOuArquivo = (alvo: string, para: string) =>
+  para.endsWith('/') ? alvo.startsWith(para) : alvo === para
 
 const NOMES: Record<string, string> = {
   '@broto/tipos': 'packages/tipos',
@@ -94,9 +89,7 @@ export const workspaceDe = (arquivo: string): string | undefined => {
   return m ? m[0] : undefined
 }
 
-// Só o que é import de verdade: import/export ... from '...' (também a linha "} from" de import
-// em várias linhas), import '...', import('...') e require('...').
-const IMPORT =
+const LINHA_DE_IMPORT =
   /^\s*(?:import|export|\})[^'"]*?\bfrom\s*['"]([^'"]+)['"]|^\s*import\s*['"]([^'"]+)['"]|\b(?:import|require)\s*\(\s*['"]([^'"]+)['"]/
 
 export function destinoDe(arquivo: string, especificador: string): string | undefined {
@@ -115,7 +108,7 @@ export function verificar(arquivo: string, texto: string): Violacao[] {
   const restricao = restricaoDe(arquivo)
   const violacoes: Violacao[] = []
   texto.split('\n').forEach((linha, i) => {
-    const m = IMPORT.exec(linha)
+    const m = LINHA_DE_IMPORT.exec(linha)
     const especificador = m?.[1] ?? m?.[2] ?? m?.[3]
     if (!especificador) return
     if (restricao) {
@@ -124,19 +117,19 @@ export function verificar(arquivo: string, texto: string): Violacao[] {
           arquivo,
           linha: i + 1,
           importa: especificador,
-          destino: `${restricao.quem} só importa ${restricao.pode.join(' e ')}`,
+          destino: `${restricao.quem} only imports ${restricao.pode.join(' and ')}`,
         })
       return
     }
     const caminho = destinoDe(arquivo, especificador)
     if (!caminho) return
-    // package.json (versão) pode ser lido de qualquer lugar.
-    if (caminho.endsWith('package.json')) return
+    const lePackageJson = caminho.endsWith('package.json')
+    if (lePackageJson) return
     const destino = workspaceDe(caminho) ?? (especificador.startsWith('@broto/') ? caminho : undefined)
     if (!destino || destino === origem) return
     if (permitidos?.includes(destino)) return
     const alvo = caminho.replace(/\.tsx?$/, '')
-    if (EXCECOES.some((e) => arquivo.startsWith(e.de) && casa(alvo, e.para))) return
+    if (EXCECOES.some((e) => arquivo.startsWith(e.de) && casaPastaOuArquivo(alvo, e.para))) return
     violacoes.push({ arquivo, linha: i + 1, importa: especificador, destino })
   })
   return violacoes
@@ -155,7 +148,7 @@ export const REGRAS_DE_PASTA: RegraDePasta[] = [
     de: 'apps/web/src/funcoes/*/',
     naoImporta: ['apps/web/src/funcoes/*/', 'apps/web/src/casca/'],
     mensagem:
-      'Uma função não importa outra nem a casca. O que as duas usam vai para cliente/ (dado), primitivas/ (peça de tela), ganchos/ ou comum/ (peça com dado que mais de uma função usa).',
+      'A function does not import another one or the shell. What both use goes to cliente/ (data), primitivas/ (screen piece), ganchos/ or comum/ (piece with data that more than one function uses).',
   },
   {
     id: 'primitiva-nao-importa-cliente-nem-funcao',
@@ -167,7 +160,7 @@ export const REGRAS_DE_PASTA: RegraDePasta[] = [
       'apps/web/src/casca/',
     ],
     mensagem:
-      'Primitiva é peça de tela sem dado do app: recebe tudo por props. Quem busca o dado é a função que a usa.',
+      'A primitive is a screen piece without app data: it receives everything by props. The function that uses it fetches the data.',
   },
   {
     id: 'cliente-nao-importa-tela',
@@ -179,7 +172,8 @@ export const REGRAS_DE_PASTA: RegraDePasta[] = [
       'apps/web/src/comum/',
       'apps/web/src/casca/',
     ],
-    mensagem: 'O cliente (api, store, rota, eventos) não conhece tela nem React. A tela é que lê o cliente.',
+    mensagem:
+      'The client (api, store, route, events) knows neither screens nor React. The screen reads the client.',
   },
   {
     id: 'gancho-nao-importa-tela',
@@ -190,38 +184,120 @@ export const REGRAS_DE_PASTA: RegraDePasta[] = [
       'apps/web/src/comum/',
       'apps/web/src/casca/',
     ],
-    mensagem: 'Gancho serve a qualquer tela e não conhece nenhuma. O que é de uma função fica na pasta dela.',
+    mensagem: 'A hook serves any screen and knows none. What belongs to one function stays in its folder.',
   },
   {
     id: 'comum-nao-importa-funcao',
     de: 'apps/web/src/comum/',
     naoImporta: ['apps/web/src/funcoes/', 'apps/web/src/casca/'],
     mensagem:
-      'comum/ é o que mais de uma função usa e não conhece nenhuma. O que é de uma função só fica na pasta dela; o que ela precisa da tela chega por props.',
+      'comum/ is what more than one function uses and it knows none. What belongs to a single function stays in its folder; what it needs from the screen arrives by props.',
   },
   {
     id: 'casca-nao-importa-funcao',
     de: 'apps/web/src/casca/',
     naoImporta: ['apps/web/src/funcoes/*/'],
     mensagem:
-      'A casca acha as funções pela lista gerada (funcoes/indice.ts, bun run funcoes). O que a função põe na casca vai no rota.tsx dela (faixas, fundo, useNaCasca); o que a casca e uma função usam vai para comum/.',
+      'The shell finds the functions through the generated list (funcoes/indice.ts, bun run funcoes). What a function puts in the shell goes in its rota.tsx (bands, background, useNaCasca); what the shell and a function use goes to comum/.',
+  },
+  {
+    id: 'funcao-nao-importa-funcao-no-celular',
+    de: 'apps/mobile/src/funcoes/*/',
+    naoImporta: ['apps/mobile/src/funcoes/*/', 'apps/mobile/src/casca/', 'apps/mobile/src/app/'],
+    mensagem:
+      'On mobile, a function does not import another one, nor the shell, nor the app/ routes. What both use goes to cliente/, primitivas/, ganchos/ or comum/.',
+  },
+  {
+    id: 'primitiva-nao-importa-cliente-nem-funcao-no-celular',
+    de: 'apps/mobile/src/primitivas/',
+    naoImporta: [
+      'apps/mobile/src/cliente/',
+      'apps/mobile/src/funcoes/',
+      'apps/mobile/src/comum/',
+      'apps/mobile/src/casca/',
+      'apps/mobile/src/app/',
+    ],
+    mensagem:
+      'On mobile, a primitive is a screen piece without app data: it receives everything by props or by a context that the shell fills.',
+  },
+  {
+    id: 'cliente-nao-importa-tela-no-celular',
+    de: 'apps/mobile/src/cliente/',
+    naoImporta: [
+      'apps/mobile/src/funcoes/',
+      'apps/mobile/src/primitivas/',
+      'apps/mobile/src/ganchos/',
+      'apps/mobile/src/comum/',
+      'apps/mobile/src/casca/',
+      'apps/mobile/src/app/',
+    ],
+    mensagem:
+      'On mobile, the client (api, state, session, notices) does not know screens. The screen reads the client; what the client tells the screen goes through a wiring function, like ligaReacoes.',
+  },
+  {
+    id: 'gancho-nao-importa-tela-no-celular',
+    de: 'apps/mobile/src/ganchos/',
+    naoImporta: [
+      'apps/mobile/src/funcoes/',
+      'apps/mobile/src/primitivas/',
+      'apps/mobile/src/comum/',
+      'apps/mobile/src/casca/',
+      'apps/mobile/src/app/',
+    ],
+    mensagem:
+      'On mobile, a hook serves any screen and knows none. What comes from a piece (the mascot reactor, the hat search) arrives by parameter.',
+  },
+  {
+    id: 'comum-nao-importa-funcao-no-celular',
+    de: 'apps/mobile/src/comum/',
+    naoImporta: ['apps/mobile/src/funcoes/', 'apps/mobile/src/casca/', 'apps/mobile/src/app/'],
+    mensagem:
+      'On mobile, comum/ is the piece with data that more than one function uses and it knows none. What belongs to a single function stays in its folder.',
+  },
+  {
+    id: 'casca-nao-importa-funcao-no-celular',
+    de: 'apps/mobile/src/casca/',
+    naoImporta: ['apps/mobile/src/funcoes/*/', 'apps/mobile/src/app/'],
+    mensagem:
+      'On mobile, expo-router finds the screens through the files in app/; the shell does not import functions. What the shell and a function use goes to comum/.',
+  },
+  {
+    id: 'rota-so-importa-funcao-e-casca',
+    de: 'apps/mobile/src/app/',
+    naoImporta: [
+      'apps/mobile/src/cliente/',
+      'apps/mobile/src/primitivas/',
+      'apps/mobile/src/comum/',
+      'apps/mobile/src/ganchos/',
+    ],
+    mensagem:
+      'A route in app/ is thin: it only re-exports the screen of its function (funcoes/<funcao>/) or the shell root. The screen, the data and the hooks live in the function.',
   },
   {
     id: 'principal-nao-importa-preload',
     de: 'apps/desktop/src/principal/',
     naoImporta: ['apps/desktop/src/preload/'],
-    mensagem: 'O processo principal e o preload só conversam por IPC e só dividem tipos, de @broto/tipos.',
+    mensagem: 'The main process and the preload only talk over IPC and only share types, from @broto/tipos.',
   },
   {
     id: 'dominio-nao-importa-index',
     de: 'packages/tipos/src/',
     naoImporta: ['packages/tipos/src/index'],
     mensagem:
-      'Arquivo de domínio dos tipos importa o arquivo do outro domínio, nunca o index.ts, que só reexporta. Falta o tipo num arquivo próprio? Tire-o do index.ts.',
+      'A types domain file imports the file of the other domain, never index.ts, which only re-exports. Is the type missing from its own file? Take it out of index.ts.',
   },
 ]
 
 const ARQUIVO_CATRACA_DE_PASTAS = 'broto.fronteiras.json'
+
+export const ATALHOS_DE_IMPORT: Record<string, string> = { 'apps/mobile/': 'apps/mobile/src/' }
+
+export function caminhoDoImport(arquivo: string, especificador: string): string | undefined {
+  if (especificador.startsWith('.')) return normalize(join(dirname(arquivo), especificador))
+  if (!especificador.startsWith('@/')) return undefined
+  const app = Object.keys(ATALHOS_DE_IMPORT).find((a) => arquivo.startsWith(a))
+  return app ? normalize(`${ATALHOS_DE_IMPORT[app]}${especificador.slice(2)}`) : undefined
+}
 
 const padraoDePasta = (p: string) =>
   new RegExp(`^${p.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^/]+')}`)
@@ -252,10 +328,11 @@ export function verificarPastas(
   if (!aplicaveis.length) return []
   const violacoes: ViolacaoDePasta[] = []
   texto.split('\n').forEach((linha, i) => {
-    const m = IMPORT.exec(linha)
+    const m = LINHA_DE_IMPORT.exec(linha)
     const especificador = m?.[1] ?? m?.[2] ?? m?.[3]
-    if (!especificador?.startsWith('.')) return
-    const alvo = normalize(join(dirname(arquivo), especificador)).replace(/\.(tsx?|m?js)$/, '')
+    const caminho = especificador ? caminhoDoImport(arquivo, especificador) : undefined
+    if (!caminho) return
+    const alvo = caminho.replace(/\.(tsx?|m?js)$/, '')
     const ehArquivo = modulos?.has(alvo) ?? false
     for (const { r, origem } of aplicaveis)
       if (quebraDePasta(r, origem, alvo, ehArquivo))
@@ -300,7 +377,7 @@ const ordenada = (c: Catraca): Catraca =>
       ]),
   )
 
-const descreve = (m: Mudanca) => `${m.arquivo}: ${m.antes} na catraca, ${m.agora} agora (${m.regra})`
+const descreve = (m: Mudanca) => `${m.arquivo}: ${m.antes} in the ratchet, ${m.agora} now (${m.regra})`
 
 if (import.meta.main) {
   const argumentos = process.argv.slice(2)
@@ -327,13 +404,13 @@ if (import.meta.main) {
   const adotar = argumentos.includes('--adotar') ? argumentos[argumentos.indexOf('--adotar') + 1] : undefined
   if (adotar !== undefined) {
     if (!REGRAS_DE_PASTA.some((r) => r.id === adotar)) {
-      console.error(`Não há regra de pasta "${adotar}" em scripts/fronteiras.ts.`)
+      console.error(`There is no folder rule "${adotar}" in scripts/fronteiras.ts.`)
       process.exit(2)
     }
     const nova = desceCatracaDePastas({ ...guardada, [adotar]: atual[adotar] ?? {} }, atual, REGRAS_DE_PASTA)
     writeFileSync(caminhoDaCatraca, `${JSON.stringify(ordenada(nova), null, 2)}\n`)
     console.log(
-      `Regra de pasta ${adotar} adotada com ${Object.keys(nova[adotar] ?? {}).length} arquivo(s) na catraca.`,
+      `Folder rule ${adotar} adopted with ${Object.keys(nova[adotar] ?? {}).length} file(s) in the ratchet.`,
     )
     process.exit(0)
   }
@@ -344,22 +421,22 @@ if (import.meta.main) {
     comp = comparaCatraca(nova, atual)
   }
   const vencidas = excecoesVencidas(EXCECOES, new Date().toISOString().slice(0, 10))
-  for (const ws of desconhecidos) console.error(`${ws}: pacote novo fora da tabela de fronteiras`)
+  for (const ws of desconhecidos) console.error(`${ws}: new package outside the boundaries table`)
   for (const v of vencidas) console.error(v)
-  for (const v of violacoes) console.error(`${v.arquivo}:${v.linha} importa ${v.importa} (${v.destino})`)
+  for (const v of violacoes) console.error(`${v.arquivo}:${v.linha} imports ${v.importa} (${v.destino})`)
   for (const r of REGRAS_DE_PASTA) {
     const piores = comp.piorou.filter((m) => m.regra === r.id)
     if (!piores.length) continue
     for (const m of piores) {
       for (const v of dePasta.filter((x) => x.regra === r.id && x.arquivo === m.arquivo))
-        console.error(`${v.arquivo}:${v.linha} importa ${v.importa} (${r.id})`)
+        console.error(`${v.arquivo}:${v.linha} imports ${v.importa} (${r.id})`)
       console.error(`  ${descreve(m)}`)
     }
     console.error(`  ${r.mensagem}`)
   }
   if (comp.melhorou.length)
     console.error(
-      `A catraca das pastas está acima do código:\n${comp.melhorou.map((m) => `  ${descreve(m)}`).join('\n')}\nRode "bun scripts/fronteiras.ts --descer" e mande o ${ARQUIVO_CATRACA_DE_PASTAS} junto.`,
+      `The folder ratchet is above the code:\n${comp.melhorou.map((m) => `  ${descreve(m)}`).join('\n')}\nRun "bun scripts/fronteiras.ts --descer" and include ${ARQUIVO_CATRACA_DE_PASTAS}.`,
     )
   if (
     violacoes.length ||
@@ -369,11 +446,11 @@ if (import.meta.main) {
     comp.melhorou.length
   ) {
     console.error(
-      '\nFora da regra de fronteiras (AGENTS.md). Ajuste o import ou a tabela em scripts/fronteiras.ts.',
+      '\nOutside the boundaries rule (AGENTS.md). Fix the import or the table in scripts/fronteiras.ts.',
     )
     process.exit(1)
   }
   console.log(
-    `Fronteiras ok em ${lista.length} arquivos, ${dePasta.length} import(s) de pasta antigos na catraca.`,
+    `Boundaries ok in ${lista.length} files, ${dePasta.length} old folder import(s) in the ratchet.`,
   )
 }

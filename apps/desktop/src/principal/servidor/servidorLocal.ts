@@ -7,8 +7,10 @@ import { delimiter, join } from 'node:path'
 import type { SaudeServidor } from '@broto/tipos/versoes'
 import { app, safeStorage } from 'electron'
 import { config } from '../config/config'
+import { tr } from '../i18n'
 import { teamIdDe } from '../seguranca/assinaturaApp'
 import { fonteDoSegredo } from './fonteDoSegredo'
+import { listaDoPs, listaDoTasklist, orfaos, type Processo } from './orfaos'
 import { confiaNoProxy, entradaLocalLigada } from './proxy'
 
 export const PORTA_PREFERIDA = 47821
@@ -27,10 +29,81 @@ export function programa(nome: 'broto-servidor' | 'broto-maquina', codigo: strin
     : ['bun', [join(raizRepo, 'apps', codigo, 'src', 'main.ts')]]
 }
 
+const arquivoDosProcessos = () => join(app.getPath('userData'), 'processos.json')
+
+function anotados(): Set<number> {
+  try {
+    return new Set(JSON.parse(readFileSync(arquivoDosProcessos(), 'utf8')) as number[])
+  } catch {
+    return new Set()
+  }
+}
+
+function guardaAnotados(pids: Set<number>) {
+  try {
+    writeFileSync(arquivoDosProcessos(), JSON.stringify([...pids]))
+  } catch {}
+}
+
+export function anota(pid: number | undefined) {
+  if (!pid) return
+  guardaAnotados(anotados().add(pid))
+}
+
+export function tira(pid: number | undefined) {
+  const pids = anotados()
+  if (pid && pids.delete(pid)) guardaAnotados(pids)
+}
+
+const listaProcessos = () =>
+  new Promise<Processo[]>((ok) => {
+    if (process.platform === 'win32')
+      execFile('tasklist', ['/FO', 'CSV', '/NH'], (e, saida) => ok(e ? [] : listaDoTasklist(saida)))
+    else
+      execFile('ps', ['-x', '-ww', '-o', 'pid=,ppid=,command='], (e, saida) => ok(e ? [] : listaDoPs(saida)))
+  })
+
+const vivo = (pid: number) => {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch {
+    return false
+  }
+}
+
+export async function encerraOrfaos(): Promise<number> {
+  if (!empacotado) return 0
+  const pids = orfaos(await listaProcessos(), {
+    pasta: join(recursos, 'servidor'),
+    eu: process.pid,
+    anotados: anotados(),
+  })
+  for (const pid of pids)
+    try {
+      process.kill(pid, 'SIGTERM')
+    } catch {}
+  const fim = Date.now() + 5000
+  while (pids.some(vivo) && Date.now() < fim) await new Promise((ok) => setTimeout(ok, 200))
+  for (const pid of pids.filter(vivo))
+    try {
+      process.kill(pid, 'SIGKILL')
+    } catch {}
+  guardaAnotados(new Set())
+  return pids.length
+}
+
+let limpeza: Promise<number> | null = null
+export const limpaOrfaos = () => {
+  limpeza ??= encerraOrfaos()
+  return limpeza
+}
+
 let servidor: ChildProcess | null = null
 let porta = 0
 let saindo = false
 let quedas = 0
+const ESPERA_DO_SERVIDOR_LOCAL_MS = 10 * 60_000
 export const tokenDoApp = randomBytes(32).toString('base64url')
 
 export const endereco = () => (porta ? `http://localhost:${porta}` : '')
@@ -113,13 +186,15 @@ async function segredoMestre(): Promise<string | undefined> {
       })
       renameSync(guardado, `${guardado}.migrado`)
     } catch (e) {
-      console.error('não consegui migrar o segredo do Keychain; o servidor cria um novo', e)
+      console.error('could not migrate the secret from the Keychain; the server creates a new one', e)
     }
   }
   return undefined
 }
 
 export async function ligaServidor(aoCair: (erro: string) => void): Promise<string> {
+  if (servidor) await paraServidor()
+  await limpaOrfaos()
   saindo = false
   mkdirSync(dados, { recursive: true })
   mkdirSync(registros, { recursive: true })
@@ -146,22 +221,22 @@ export async function ligaServidor(aoCair: (erro: string) => void): Promise<stri
   log.write(`\n--- ${new Date().toISOString()} ligando em ${endereco()}\n`)
   const s = spawn(cmd, args, { env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
   servidor = s
+  anota(s.pid)
   s.stdout?.pipe(log, { end: false })
   s.stderr?.pipe(log, { end: false })
   s.on('exit', (codigo, sinal) => {
-    log.write(`--- servidor saiu (código ${codigo}, sinal ${sinal})\n`)
+    tira(s.pid)
+    log.write(`--- server exited (code ${codigo}, signal ${sinal})\n`)
     if (servidor === s) servidor = null
     if (saindo) return
     quedas++
     if (quedas > 5) {
-      aoCair(
-        `O servidor caiu ${quedas} vezes seguidas. O registro está em ${join(registros, 'servidor.log')}.`,
-      )
+      aoCair(tr('server.crashed', { quedas, log: join(registros, 'servidor.log') }))
       return
     }
     setTimeout(() => ligaServidor(aoCair).catch((e) => aoCair((e as Error).message)), 1000 * quedas)
   })
-  await esperaPronto(endereco())
+  await esperaPronto(endereco(), ESPERA_DO_SERVIDOR_LOCAL_MS)
   quedas = 0
   return endereco()
 }
@@ -173,10 +248,10 @@ export async function esperaPronto(base: string, limiteMs = 30_000) {
       const r = await fetch(`${base}/api/health`)
       if (r.ok) return
     } catch {}
-    if (!servidor) throw new Error('o servidor não ligou')
+    if (!servidor) throw new Error(tr('server.noStart'))
     await new Promise((r) => setTimeout(r, 200))
   }
-  throw new Error('o servidor demorou demais para ligar')
+  throw new Error(tr('server.slow'))
 }
 
 export function paraServidor(): Promise<void> {
@@ -197,12 +272,12 @@ export function paraServidor(): Promise<void> {
 }
 
 export async function sistema<T>(caminho: string, corpo?: unknown): Promise<T> {
-  const r = await fetch(`${endereco()}/api/sistema/${caminho}`, {
+  const r = await fetch(`${endereco()}/api/system/${caminho}`, {
     method: corpo ? 'POST' : 'GET',
     headers: { 'x-broto-app': tokenDoApp, ...(corpo ? { 'content-type': 'application/json' } : {}) },
     ...(corpo ? { body: JSON.stringify(corpo) } : {}),
   })
-  if (!r.ok) throw new Error(`o servidor recusou (${r.status})`)
+  if (!r.ok) throw new Error(tr('server.refused', { status: r.status }))
   return (await r.json()) as T
 }
 

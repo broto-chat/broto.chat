@@ -1,38 +1,38 @@
-# Segurança
+# Security
 
-## Como relatar uma vulnerabilidade
+## How to report a vulnerability
 
-Não abra issue pública para falha de segurança. Use o relato privado do GitHub:
-**Security › Report a vulnerability** neste repositório
+Do not open a public issue for a security flaw. Use GitHub's private report:
+**Security › Report a vulnerability** in this repository
 (https://github.com/broto-chat/broto-chat/security/advisories/new).
 
-Conte o que viu, como reproduzir e o impacto. Não inclua dados de acesso nem informações de
-outras pessoas no relato.
+Tell us what you saw, how to reproduce it and the impact. Do not include credentials or other
+people's information in the report.
 
-## O que esperar
+## What to expect
 
-- Confirmamos o recebimento em até 3 dias úteis.
-- Damos uma avaliação inicial em até 7 dias.
-- Corrigimos primeiro o que expõe dados sensíveis, dados de outro setor ou execução de comandos.
-- Divulgamos depois da correção, com crédito a quem relatou, se a pessoa quiser.
+- We confirm receipt within 3 business days.
+- We give an initial assessment within 7 days.
+- We fix first what exposes sensitive data, another workspace's data or command execution.
+- We disclose after the fix, crediting the reporter if they want.
 
-## Versões com suporte
+## Supported versions
 
-Só a última versão publicada recebe correções.
+Only the latest published version receives fixes.
 
-## O que está no escopo
+## What is in scope
 
-O servidor, o app web, o app de computador, o motor de agentes, o cofre, as sessões, o login
-único (SSO/SCIM) e a ponte MCP. Ficam fora: serviços de terceiros que o broto.chat chama e
-ataques que exigem acesso físico ao computador da pessoa.
+The server, the web app, the desktop app, the agent engine, the vault, sessions, single sign-on
+(SSO/SCIM) and the MCP bridge. Out of scope: third-party services that broto.chat calls and
+attacks that need physical access to the person's computer.
 
-## Como cuidamos
+## How we take care
 
-- O que é sensível fica cifrado no cofre e nunca passa pelo modelo (ADRs 0011 e 0016).
-- O CI varre o repositório e audita dependências em todo pull request.
-- Dependências são atualizadas toda semana (Dependabot) e o código passa por análise
-  automática (CodeQL).
-- Mudança que toca autenticação, cofre, sessões ou permissões tem revisão de segurança.
-- A `main` só muda por pull request com o CI verde, versão publicada não pode ser trocada e cada
-  arquivo de um lançamento traz um atestado de procedência. O detalhe está em
+- Anything sensitive stays encrypted in the vault and never goes through the model (ADRs 0011 and 0016).
+- CI scans the repository and audits dependencies on every pull request.
+- Dependencies are updated every week (Dependabot) and the code goes through automatic analysis
+  (CodeQL).
+- A change that touches authentication, the vault, sessions or permissions gets a security review.
+- `main` only changes through a pull request with green CI, a published version cannot be replaced
+  and every file of a release carries a provenance attestation. The details are in
   [docs/seguranca-do-repositorio.md](docs/seguranca-do-repositorio.md).

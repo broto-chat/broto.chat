@@ -50,18 +50,16 @@ const funcao: FuncaoDoMapa = {
 }
 
 describe('piloto', () => {
-  test('descreve passos e alvos para quem lê o resultado', () => {
-    expect(descrevePasso({ clicar: { papel: 'button', nome: 'Ajustes' } })).toBe('clicar em button "Ajustes"')
-    expect(descrevePasso({ digitar: 'oi', em: { rotulo: 'Mensagem' } })).toBe(
-      'digitar "oi" em rótulo "Mensagem"',
-    )
-    expect(descrevePasso({ tecla: 'Enter' })).toBe('apertar Enter')
-    expect(descrevePasso({ retrato: 'fim' })).toBe('retrato fim')
+  test('describes steps and targets for whoever reads the result', () => {
+    expect(descrevePasso({ clicar: { papel: 'button', nome: 'Ajustes' } })).toBe('click button "Ajustes"')
+    expect(descrevePasso({ digitar: 'oi', em: { rotulo: 'Mensagem' } })).toBe('type "oi" in label "Mensagem"')
+    expect(descrevePasso({ tecla: 'Enter' })).toBe('press Enter')
+    expect(descrevePasso({ retrato: 'fim' })).toBe('screenshot fim')
     expect(descreveAlvo({ acao: 'enviar' })).toBe('data-acao "enviar"')
-    expect(descreveAlvo({ texto: 'Olá' })).toBe('texto "Olá"')
+    expect(descreveAlvo({ texto: 'Olá' })).toBe('text "Olá"')
   })
 
-  test('a rota tira o workspace e prefere a que a página diz', () => {
+  test('the route strips the workspace and prefers the one the page says', () => {
     expect(rotaAtual('http://localhost:3000/w/ws1/caixa?x=1')).toBe('/caixa')
     expect(rotaAtual('http://localhost:3000/w/ws1')).toBe('/')
     expect(rotaAtual('file:///a/demo.html#/', '/w/ws1/ajustes/geral')).toBe('/ajustes/geral')
@@ -100,7 +98,7 @@ describe('piloto', () => {
         saida,
       })
       expect(errada.ok).toBe(false)
-      expect(errada.passos[0]?.erro).toBe('não achei texto "Não existe"')
+      expect(errada.passos[0]?.erro).toBe('could not find text "Não existe"')
       expect(existsSync(join(saida, 'ajustes-01-nome.png'))).toBe(false)
     },
     40_000,

@@ -1,18 +1,27 @@
-# 0130. Em tela sem notch, o Mac desenha um notch
+# 0130. On a screen without a notch, the Mac draws a notch
 
-Data: 16/12/2026 · Estado: aceito (corrige o ADR 0039)
+Date: 2026-12-16 · Status: accepted (corrects ADR 0039)
 
-## Contexto
+## Context
 
-O ADR 0039 pôs uma pílula no topo das telas sem notch (Mac sem notch e monitor externo). Com o notch em todas as telas (ADR 0126), a pílula ficou ao lado do notch de verdade, com outro jeito. A página do notch também desenhava a pílula sempre encostada no topo do painel, sem a folga que a conta pedia, e ela parecia colada na borda.
+ADR 0039 put a pill at the top of screens without a notch (Macs without a notch and external monitors). With the notch on every screen (ADR 0126), the pill ended up next to the real notch, looking different. The notch page also always drew the pill flush against the top of the panel, without the gap the layout math called for, so it looked glued to the edge.
 
-## Decisão
+## Decision
 
-- **Em tela sem notch, o ajudante desenha um notch:** a largura padrão (184 pt), centrado, encostado no topo e da altura da barra de menu, com a mesma aba de cada lado do notch de verdade.
-- A ilha tem o mesmo jeito nas duas telas: cantos de cima retos, orelhas que escorrem para a borda e cantos de baixo redondos. A pílula sai do Mac.
-- No Windows nada muda: a ilha flutua abaixo do topo (ADR 0124).
+- **On a screen without a notch, the helper draws a notch:** default width (184 pt), centered, flush with the top and as tall as the menu bar, with the same tab on each side as the real notch.
+- The island looks the same on both kinds of screen: straight top corners, ears that flow into the edge and rounded bottom corners. The pill leaves the Mac.
+- Nothing changes on Windows: the island floats below the top (ADR 0124).
 
-## Consequências
+## Consequences
 
-- Uma conta só de posição para as telas do Mac; o notch medido e o desenhado entram no mesmo caminho.
-- Em tela sem notch, a ilha cobre o meio da barra de menu, da altura dela, como o notch de verdade cobre.
+- A single position calculation for Mac screens; the measured notch and the drawn one go through the same path.
+- On a screen without a notch, the island covers the middle of the menu bar at its height, just as the real notch does.
+
+## Update: the text caught up with the code (2026-12-21)
+
+The drawn notch stays as decided (184 pt, centered, as tall as the menu bar, with a 44 pt tab on each side). What changed around it:
+
+- **Hidden menu bar** (hides itself or full screen): with no height to measure, the drawn notch uses 24 pt (`alturaBarraPadrao`), the same rule the panel already had before this decision.
+- **The panel has one extra ear on each side** (14 pt, #732): with the exact width of the open state, the ears that flow into the edge were being clipped. The open state and the notice sit 14 pt from the panel edge.
+- **The open width follows the "Notch size" setting** (ADR 0192, #831): 660 times 0.9, 1 or 1.15. The calculation is the same for the measured and the drawn notch.
+- **On Windows**, the closed island is still a pill and the open one floats 10 from the top; what changed there is in the update to ADR 0124.

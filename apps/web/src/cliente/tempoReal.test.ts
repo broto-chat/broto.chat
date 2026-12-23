@@ -36,7 +36,7 @@ function monta() {
   const conexao: string[] = []
   const recargas: MotivoRecarga[] = []
   const relogios: { f: () => void; ms: number }[] = []
-  const tr = new TempoReal('/api/w/ws1/eventos', {
+  const tr = new TempoReal('/api/w/ws1/events', {
     abre: (url) => {
       const f = new FonteFalsa(url)
       fontes.push(f)

@@ -1,30 +1,31 @@
-# 0090. Provas na tarefa: a revisão olha o trabalho rodando antes do código
+# 0090. Proofs on the task: the review looks at the work running before the code
 
-- Status: aceito
-- Data: 2026-12-15
-- Relacionados: 0087 (contrato), 0088 (mapa e provas do broto.chat), 0089 (laço de alta confiança)
+- Status: accepted
+- Date: 2026-12-15
+- Related: 0087 (contract), 0088 (map and proofs of broto.chat), 0089 (high-confidence loop)
 
-## Contexto
+## Context
 
-Com muitos agentes, revisar diff linha a linha não escala. Quem revisa precisa ver o trabalho
-funcionando: um print, um vídeo, o diagrama de estados do ponto de vista de quem usa, a saída dos
-testes. Antes, a tarefa em revisão só dizia "pronta para a sua revisão", e a pessoa tinha de abrir o
-código para saber se funcionava.
+With many agents, reviewing a diff line by line does not scale. Whoever reviews needs to see the work
+running: a screenshot, a video, the state diagram from the user's point of view, the test output.
+Before, a task in review only said "ready for your review", and the person had to open the code to
+know whether it worked.
 
-## Decisão
+## Decision
 
-1. **A tarefa guarda provas** (`provas`, uma coluna JSON, até 40): imagem e vídeo viram entregas
-   (o arquivo fica na biblioteca), estados e saída guardam o texto. Cada prova diz o que mostra e,
-   se o projeto tiver mapa, a função do mapa.
-2. **Ferramenta `anexar_prova`**: o agente manda um print ou vídeo da pasta (png, jpg, webp, gif,
-   webm, mp4, mov), um diagrama de estados (uma transição por linha, "origem -> destino: ação") ou a
-   saída de um teste. A descrição pede ao menos uma prova antes de pôr a tarefa em revisão.
-3. **O contrato que passou vira prova sozinho**: `verificar_projeto` com os portões, dentro de uma
-   tarefa, anexa "O contrato do projeto passou" com o ramo, o commit e os portões.
-4. **Na tela**, o detalhe da tarefa mostra as provas antes do plano, e a revisão na caixa diz
-   quantas provas há, ou "sem provas".
+1. **The task keeps proofs** (`provas`, a JSON column, up to 40): image and video become deliverables
+   (the file stays in the library), states and output keep the text. Each proof says what it shows
+   and, if the project has a map, the map function.
+2. **Tool `anexar_prova`**: the agent sends a screenshot or video from the folder (png, jpg, webp,
+   gif, webm, mp4, mov), a state diagram (one transition per line, "origin -> destination: action")
+   or a test output. The description asks for at least one proof before putting the task in review.
+3. **A contract that passed becomes a proof by itself**: `verificar_projeto` with the gates, inside a
+   task, attaches "O contrato do projeto passou" with the branch, the commit and the gates.
+4. **On screen**, the task detail shows the proofs before the plan, and the review in the inbox says
+   how many proofs there are, or "no proofs".
 
-## Consequências
+## Consequences
 
-- Revisão sem prova fica visível na caixa: é o sinal para pedir uma ao agente.
-- O diagrama de estados é texto simples, para o agente escrever e a pessoa ler sem biblioteca nova.
+- A review without proof is visible in the inbox: it is the signal to ask the agent for one.
+- The state diagram is plain text, so the agent can write it and the person can read it without a new
+  library.

@@ -1,20 +1,20 @@
-# 0161. Editar arquivo por trecho
+# 0161. Edit a file by slice
 
-Data: 17/12/2026 · Estado: aceito (continua o ADR 0160)
+Date: 2026-12-17 · Status: accepted (continues ADR 0160)
 
-## Contexto
+## Context
 
-Para mudar uma linha, o agente reescrevia o arquivo inteiro com `escrever_arquivo`: lia tudo e mandava tudo de volta, e cada passo seguinte carregava as duas cópias no contexto. O Claude Code com máquina tem a própria ferramenta de edição desligada (ADR 0083), então não tinha outro jeito.
+To change one line, the agent rewrote the whole file with `escrever_arquivo`: it read everything and sent everything back, and each following step carried both copies in the context. Claude Code with a machine has its own edit tool turned off (ADR 0083), so there was no other way.
 
-## Decisão
+## Decision
 
-- **`editar_arquivo`** troca um trecho exato (`trocar`) por outro (`por`) e não mexe no resto. O trecho tem de aparecer uma vez só; com `todas`, troca todas as vezes.
-- **O erro ensina o próximo passo**: trecho ausente pede para copiá-lo como está, lendo ou buscando antes; trecho repetido diz quantas vezes e em que linhas, e pede mais linhas em volta.
-- Num arquivo com fim de linha do Windows, o trecho escrito com `\n` também vale.
-- Usa a leitura e a escrita que já existem, então funciona na máquina e no servidor sem ordem nova no protocolo. Na máquina, o arquivo vai e volta inteiro pela rede (até 10 MB), mas só o trecho passa pelo modelo.
-- `escrever_arquivo` fica para criar ou substituir um arquivo inteiro.
+- **`editar_arquivo`** replaces an exact slice (`trocar`) with another (`por`) and does not touch the rest. The slice must appear only once; with `todas`, it replaces every occurrence.
+- **The error teaches the next step**: a missing slice asks to copy it as it is, reading or searching first; a repeated slice says how many times and on which lines, and asks for more lines around it.
+- In a file with Windows line endings, a slice written with `\n` also matches.
+- It uses the read and write that already exist, so it works on the machine and on the server with no new order in the protocol. On the machine, the file goes back and forth whole over the network (up to 10 MB), but only the slice goes through the model.
+- `escrever_arquivo` stays for creating or replacing a whole file.
 
-## Consequências
+## Consequences
 
-- Uma mudança pequena custa ao modelo o tamanho da mudança, não o do arquivo.
-- Duas edições seguidas do mesmo arquivo, com a pessoa mexendo no meio, podem falhar porque o trecho mudou; o erro diz para ler de novo.
+- A small change costs the model the size of the change, not the size of the file.
+- Two consecutive edits of the same file, with the person touching it in between, may fail because the slice changed; the error says to read again.

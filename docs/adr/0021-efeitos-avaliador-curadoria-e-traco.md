@@ -1,57 +1,59 @@
-# 0021. Registro de efeitos, avaliador, curadoria da memória e traço das execuções
+# 0021. Effects log, evaluator, memory curation and run trace
 
-- Status: aceito
-- Data: 2026-12-10
+- Status: accepted
+- Date: 2026-12-10
 
-## Contexto
+## Context
 
-O ADR 0018 deixou quatro pontas da pesquisa sobre agentes sempre ligados (ver
-[pesquisa](../pesquisa/agentes-sempre-ligados.md)):
-- uma retomada depois de queda não sabia se uma ação já tinha tido efeito;
-- quem fazia uma tarefa longa também se avaliava;
-- a memória só era curada na escrita;
-- não dava para ver por que um agente rodou.
+ADR 0018 left four loose ends from the research on always-on agents (see
+[research](../pesquisa/agentes-sempre-ligados.md)):
+- a resume after a crash did not know whether an action had already taken effect;
+- whoever did a long task also graded it;
+- memory was only curated on write;
+- there was no way to see why an agent ran.
 
-## Decisão
+## Decision
 
-**Registro de efeitos** (`efeitos`). Toda ferramenta que escreve é anotada antes de rodar
-(execução + chamada) e fechada depois, com o resultado. Na retomada:
-- feito: o resultado guardado volta ao modelo e nada se repete;
-- falhou: o erro guardado volta;
-- começou e não fechou: a ação fica "incerta" e o agente é avisado de que pode ter tido efeito;
-- não começou, ou só lia: roda agora.
+**Effects log** (`efeitos`). Every tool that writes is recorded before it runs
+(run + call) and closed afterwards, with the result. On resume:
+- done: the stored result goes back to the model and nothing repeats;
+- failed: the stored error goes back;
+- started and not closed: the action is "uncertain" and the agent is warned that it may have taken effect;
+- not started, or read-only: runs now.
 
-Antes, toda chamada interrompida virava "confira antes de repetir", até uma leitura. Ficou de fora
-uma fila de saída com reenvio automático: repetir um e-mail sem saber se ele saiu é pior do que
-perguntar.
+Before, every interrupted call became "check before repeating", even a read. Left out: an outbox
+with automatic resend. Repeating an email without knowing whether it went out is worse than
+asking.
 
-**Avaliador separado.** Quando o plano de uma tarefa (2 itens ou mais) fica todo feito, uma
-chamada à parte avalia antes da revisão humana. É o modelo do agente, sem ferramentas e sem a
-conversa da sessão, com instrução cética. Ele vê o plano, como cada item foi conferido, o diário
-e a última resposta.
-- REFAZER com números: os itens voltam a abertos e o agente continua, dentro do limite de voltas.
-- APROVADO, ou resposta fora do formato: a tarefa vai para revisão.
-- A avaliação fica nos comentários da tarefa. Na demonstração, sem modelo, aprova.
+**Separate evaluator.** When the plan of a task (2 items or more) is all done, a separate call
+evaluates it before human review. It is the agent's model, without tools and without the session
+conversation, with a skeptical instruction. It sees the plan, how each item was checked, the
+journal and the last reply.
+- REDO with numbers: the items go back to open and the agent continues, within the turn limit.
+- APPROVED, or a reply in the wrong format: the task goes to review.
+- REDO without a valid item number: nothing to act on, so it counts as a doubt and the task goes
+  to review with the evaluator's reason.
+- The evaluation is kept in the task comments. In the demo, with no model, it approves.
 
-**Curadoria da memória ("sonhar").** Uma vez por dia, para quem tem 25 lembranças ou mais
-(e no botão "Organizar"):
-- sem modelo, junta as que se repetem e fica a mais completa;
-- com modelo, junta as que se completam e tira as que uma mais nova substitui.
+**Memory curation ("dreaming").** Once a day, for agents with 25 memories or more
+(and on the "Organize" button):
+- without a model, it merges the ones that repeat and keeps the most complete;
+- with a model, it merges the ones that complete each other and drops the ones a newer one replaces.
 
-O modelo só vê o que o agente aprendeu sozinho: o que uma pessoa escreveu nunca vai para ele
-nem sai por causa dele. A resposta é lida com cuidado: número fora da lista, item em duas
-operações ou junção de um item só são ignorados. Cada curadoria vai para a auditoria.
+The model only sees what the agent learned on its own: what a person wrote never goes to it
+and is never removed because of it. The reply is read carefully: a number outside the list, an
+item in two operations or a merge of a single item are ignored. Each curation goes to the audit.
 
-**Traço.** "Detalhes" em cada execução (na página do agente e no painel ao lado da conversa)
-mostra:
-- por que rodou: os eventos da caixa, ou o agente que pediu;
-- o que fez: os passos;
-- o que mudou fora: os efeitos, com os incertos destacados;
-- a quem pediu ajuda, os tokens e as novas tentativas.
+**Trace.** "Details" on each run (on the agent page and in the panel beside the conversation)
+shows:
+- why it ran: the inbox events, or the agent that asked;
+- what it did: the steps;
+- what changed outside: the effects, with the uncertain ones highlighted;
+- who it asked for help, the tokens and the retries.
 
-## Consequências
+## Consequences
 
-- Uma queda no meio de um trabalho não repete um e-mail já enviado nem uma tarefa já criada.
-- Tarefas longas chegam à pessoa já conferidas uma vez por um olhar de fora.
-- A memória não cresce sem limite, e o índice do ADR 0018 continua curto.
-- O custo extra é uma chamada por tarefa concluída e uma por dia por agente com memória grande.
+- A crash in the middle of a job does not repeat an email already sent or a task already created.
+- Long tasks reach the person already checked once by an outside eye.
+- Memory does not grow without limit, and the ADR 0018 index stays short.
+- The extra cost is one call per finished task and one per day per agent with large memory.

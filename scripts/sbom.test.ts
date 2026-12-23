@@ -10,15 +10,17 @@ const lock: Lock = {
   },
 }
 
-test('separa nome com escopo e versão', () => {
+test('splits a scoped name and version', () => {
   expect(separar('@babel/core@7.29.0')).toEqual(['@babel/core', '7.29.0'])
   expect(separar('zod@4.1.0')).toEqual(['zod', '4.1.0'])
   expect(purl('@babel/core', '7.29.0')).toBe('pkg:npm/%40babel/core@7.29.0')
-  // Todo @ do nome vira %40, não só o primeiro (CodeQL js/incomplete-sanitization).
+})
+
+test('every @ in the name becomes %40 in the purl, not just the first', () => {
   expect(purl('@a/b@c', '1.0.0')).toBe('pkg:npm/%40a/b%40c@1.0.0')
 })
 
-test('SBOM CycloneDX sem pacotes do próprio repositório, sem repetidos e com hash em hex', () => {
+test('CycloneDX SBOM without packages from the repository itself, without duplicates and with hex hashes', () => {
   const s = gerarSbom(lock, '0.2.0', new Date('2026-12-11T00:00:00Z'))
   expect(s.bomFormat).toBe('CycloneDX')
   expect(s.metadata.component.version).toBe('0.2.0')

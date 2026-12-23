@@ -25,8 +25,8 @@ const catraca = (): CatracaDesempenho => ({
   },
 })
 
-describe('desempenho', () => {
-  test('mediana e variação ignoram o que não é número', () => {
+describe('performance', () => {
+  test('median and variation ignore what is not a number', () => {
     expect(mediana([3, 1, 2])).toBe(2)
     expect(mediana([4, 1, 3, 2])).toBe(2.5)
     expect(mediana([Number.NaN, 5])).toBe(5)
@@ -34,7 +34,7 @@ describe('desempenho', () => {
     expect(variacao([90, 100, 110])).toEqual({ min: 90, max: 110, espalhamento: 0.2 })
   })
 
-  test('a catraca válida passa e a quebrada diz o que falta', () => {
+  test('a valid ratchet passes and a broken one says what is missing', () => {
     expect(validaCatracaDesempenho(catraca()).ok).toBe(true)
     const ruim = {
       ...catraca(),
@@ -44,11 +44,11 @@ describe('desempenho', () => {
     const v = validaCatracaDesempenho(ruim)
     expect(v.ok).toBe(false)
     const erros = v.ok ? [] : v.erros
-    expect(erros).toContain('rodadas é um inteiro de 1 para cima')
-    expect(erros).toContain('medidas.abertura-ms.referencia precisa ser um número positivo')
-    expect(erros).toContain('medidas.abertura-ms.folga é uma fração de 0 a 1')
-    expect(erros).toContain('medidas.digitacao-ms.referencia precisa ser um número positivo')
-    expect(erros).toContain('medidas.outra: medida desconhecida')
+    expect(erros).toContain('rodadas is an integer from 1 up')
+    expect(erros).toContain('medidas.abertura-ms.referencia must be a positive number')
+    expect(erros).toContain('medidas.abertura-ms.folga is a fraction from 0 to 1')
+    expect(erros).toContain('medidas.digitacao-ms.referencia must be a positive number')
+    expect(erros).toContain('medidas.outra: unknown measure')
     const semAlvo = validaCatracaDesempenho({
       ...catraca(),
       abertura: { rota: '/', pronta: { papel: 'botao' } },
@@ -56,7 +56,7 @@ describe('desempenho', () => {
     expect(semAlvo.ok ? [] : semAlvo.erros.join('\n')).toContain('abertura.pronta.papel')
   })
 
-  test('piora só além da folga; o que não foi medido fica de fora', () => {
+  test('worsens only beyond the margin; what was not measured is left out', () => {
     const c = comparaDesempenho(catraca(), {
       'abertura-ms': 1349,
       'digitacao-ms': 18.3,
@@ -69,7 +69,7 @@ describe('desempenho', () => {
     ])
   })
 
-  test('descer grava só o que melhorou, arredondado', () => {
+  test('lowering records only what improved, rounded', () => {
     const nova = desceDesempenho(catraca(), {
       'abertura-ms': 950.456,
       'digitacao-ms': 15,
@@ -81,7 +81,7 @@ describe('desempenho', () => {
     expect(nova.medidas['bundle-bytes'].referencia).toBe(1_500_000)
   })
 
-  test('o ambiente troca só as referências que tem e diz se é aviso', () => {
+  test('the environment swaps only the references it has and says whether it is a warning', () => {
     const c: CatracaDesempenho = {
       ...catraca(),
       ambientes: { ci: { aviso: true, medidas: { 'abertura-ms': { referencia: 2000, folga: 0.5 } } } },
@@ -95,7 +95,7 @@ describe('desempenho', () => {
     expect(() => catracaDoAmbiente(c, 'outro')).toThrow('os que existem: ci')
   })
 
-  test('o ambiente quebrado diz o que falta', () => {
+  test('a broken environment says what is missing', () => {
     const ruim = validaCatracaDesempenho({
       ...catraca(),
       ambientes: {
@@ -103,14 +103,14 @@ describe('desempenho', () => {
       },
     })
     expect(ruim.ok ? [] : ruim.erros).toEqual([
-      'ambientes.CI: nome em minúsculas, como ci',
-      'ambientes.CI.aviso é true ou false',
-      'ambientes.CI.medidas.abertura-ms.referencia precisa ser um número positivo',
-      'ambientes.CI.medidas.outra: medida desconhecida',
+      'ambientes.CI: lowercase name, like ci',
+      'ambientes.CI.aviso is true or false',
+      'ambientes.CI.medidas.abertura-ms.referencia must be a positive number',
+      'ambientes.CI.medidas.outra: unknown measure',
     ])
   })
 
-  test('descer no ambiente grava a referência dele e deixa a da máquina', () => {
+  test('lowering in the environment records its reference and leaves the machine one', () => {
     const c: CatracaDesempenho = {
       ...catraca(),
       ambientes: { ci: { medidas: { 'abertura-ms': { referencia: 2000, folga: 0.5 } } } },

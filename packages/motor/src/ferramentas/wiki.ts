@@ -37,26 +37,26 @@ export const ferramentas: Ferramenta[] = [
     grupo: 'wiki',
     nivel: 'ler',
     descricao:
-      'Busca no cérebro do time (regras, processos, decisões, como fazer). Devolve as notas mais relevantes com o resumo e um trecho. Busque antes de perguntar algo que o time pode ter registrado.',
+      'Searches the team brain (rules, processes, decisions, how-tos). Returns the most relevant notes with the summary and a snippet. Search before asking something the team may have recorded.',
     parametros: obj(
       {
-        consulta: str('palavras do assunto, como "aprovação de pedido" ou "deploy produção"'),
-        tipo: str('opcional: só um tipo de nota (o id que aparece no índice)'),
+        consulta: str('words about the subject, like "order approval" or "production deploy"'),
+        tipo: str('optional: only one note type (the id shown in the index)'),
       },
       ['consulta'],
     ),
     risco: () => 'baixo',
-    titulo: (a) => `Buscar "${texto(a.consulta)}" no cérebro`,
+    titulo: (a) => `Search "${texto(a.consulta)}" in the brain`,
     async executa(ctx, a) {
       const ws = ctx.db.workspace(ctx.agente.workspaceId)
-      if (!ws) throw new Error('workspace sumiu')
+      if (!ws) throw new Error('workspace is gone')
       const tipo = texto(a.tipo).trim()
       const achados = ctx.db
         .buscaCerebro(ws.id, texto(a.consulta), { ...(tipo ? { tipo } : {}), limite: 12 })
         .filter((x) => visivel(x.nota, ctx.agente))
         .slice(0, 6)
       if (!achados.length)
-        return 'Nada no cérebro sobre isso. Se você descobrir e for algo que vale para o time, registre com escrever_nota.'
+        return 'Nothing in the brain about that. If you find out and it is worth sharing with the team, record it with escrever_nota.'
       const linhas = achados.map(({ nota: n, trecho }) => {
         const t = tipoDe(ws.ajustes.cerebro, n.tipo)
         return `- ${n.slug} [${t.id}] ${n.titulo}${n.resumo ? ` — ${n.resumo}` : ''}${trecho ? `\n  ${trecho}` : ''}`
@@ -65,7 +65,7 @@ export const ferramentas: Ferramenta[] = [
         linhas.join('\n'),
         Math.min(2400, ws.ajustes.cerebro.orcamento),
       )
-      return `${saida}${cortou ? '\n(mais resultados cortados; refine a busca)' : ''}\nLeia uma com ler_nota (de preferência só a seção que interessa).`
+      return `${saida}${cortou ? '\n(more results cut off; refine the search)' : ''}\nRead one with ler_nota (preferably only the section you need).`
     },
   },
   {
@@ -73,11 +73,11 @@ export const ferramentas: Ferramenta[] = [
     grupo: 'wiki',
     nivel: 'ler',
     descricao:
-      'Lê uma nota do cérebro. Com secao, traz só aquela parte (mais barato). Nota longa vem com o sumário das seções para você pedir a que precisa.',
+      'Reads a brain note. With secao, returns only that part (cheaper). A long note comes with the section outline so you can ask for the one you need.',
     parametros: obj(
       {
-        nota: str('endereço da nota (slug), como aparece na busca ou no índice'),
-        secao: str('opcional: o título (ou parte) de uma seção, como "Passo a passo"'),
+        nota: str('note address (slug), as shown in the search or the index'),
+        secao: str('optional: the title (or part of it) of a section, like "Step by step"'),
       },
       ['nota'],
     ),
@@ -85,31 +85,31 @@ export const ferramentas: Ferramenta[] = [
     titulo: (a) => `Ler ${texto(a.nota)}${texto(a.secao) ? ` › ${texto(a.secao)}` : ''}`,
     async executa(ctx, a) {
       const ws = ctx.db.workspace(ctx.agente.workspaceId)
-      if (!ws) throw new Error('workspace sumiu')
+      if (!ws) throw new Error('workspace is gone')
       const n = ctx.db.paginaPorSlug(ws.id, nomeDeSlug(texto(a.nota)))
-      if (!n || n.estado === 'arquivada' || !visivel(n, ctx.agente))
-        throw new Error(`a nota ${texto(a.nota)} não existe`)
+      if (!n || n.estado === 'archived' || !visivel(n, ctx.agente))
+        throw new Error(`note ${texto(a.nota)} does not exist`)
       const t = tipoDe(ws.ajustes.cerebro, n.tipo)
-      const cab = `# ${n.titulo} [${t.nome}]${n.estado === 'sugerida' ? ' (sugestão, ainda não aprovada)' : ''}${n.resumo ? `\n${n.resumo}` : ''}`
+      const cab = `# ${n.titulo} [${t.nome}]${n.estado === 'suggested' ? ' (suggestion, not approved yet)' : ''}${n.resumo ? `\n${n.resumo}` : ''}`
       const orc = ws.ajustes.cerebro.orcamento
       const pedida = texto(a.secao).trim()
       if (pedida) {
         const s = achaSecao(n.corpo, pedida)
         if (!s)
-          return `${cab}\nNão há seção "${pedida}". Seções: ${secoesDe(n.corpo)
+          return `${cab}\nThere is no section "${pedida}". Sections: ${secoesDe(n.corpo)
             .map((x) => x.titulo)
             .join(' · ')}`
-        const { texto: c, cortou } = cortaNoOrcamento(s.texto || '(vazia)', orc)
-        return `${cab}\n\n## ${s.titulo}\n${c}${cortou ? '\n(cortado no limite)' : ''}`
+        const { texto: c, cortou } = cortaNoOrcamento(s.texto || '(empty)', orc)
+        return `${cab}\n\n## ${s.titulo}\n${c}${cortou ? '\n(cut off at the limit)' : ''}`
       }
       const ligacoes = linksDe(n.corpo)
       const { texto: c, cortou } = cortaNoOrcamento(n.corpo, orc)
       const sumario = cortou
-        ? `\n(cortado no limite; peça uma seção: ${secoesDe(n.corpo)
+        ? `\n(cut off at the limit; ask for a section: ${secoesDe(n.corpo)
             .map((x) => x.titulo)
             .join(' · ')})`
         : ''
-      return `${cab}\n\n${c}${sumario}${ligacoes.length ? `\n\nLigações: ${ligacoes.join(', ')}` : ''}`
+      return `${cab}\n\n${c}${sumario}${ligacoes.length ? `\n\nLinks: ${ligacoes.join(', ')}` : ''}`
     },
   },
   {
@@ -117,51 +117,53 @@ export const ferramentas: Ferramenta[] = [
     grupo: 'wiki',
     nivel: 'escrever',
     descricao:
-      'Registra no cérebro algo que vale para o time: uma regra, um processo, uma decisão, um problema resolvido. Use o tipo certo e as seções dele; o resumo é uma linha. Para mudar uma nota, leia antes e mande o corpo inteiro novo. Nunca escreva senhas, chaves, documentos ou dados pessoais.',
+      'Records in the brain something worth sharing with the team: a rule, a process, a decision, a solved problem. Use the right type and its sections; the summary is one line. To change a note, read it first and send the whole new body. Never write passwords, keys, documents or personal data.',
     parametros: obj(
       {
-        tipo: str('id do tipo de nota, como aparece no índice do cérebro'),
-        titulo: str('título curto'),
-        resumo: str('uma linha: o que a nota diz, para quem só ler a busca'),
+        tipo: str('note type id, as shown in the brain index'),
+        titulo: str('short title'),
+        resumo: str('one line: what the note says, for whoever only reads the search'),
         corpo: str(
-          'o texto em markdown, com as seções do tipo em títulos ##; ligue outras notas com [[endereço]]',
+          'the text in markdown, with the type sections as ## headings; link other notes with [[address]]',
         ),
-        nota: str('opcional: endereço de uma nota que existe, para atualizar'),
-        motivo: str('por que registrar (aparece para quem revisa)'),
+        nota: str('optional: address of an existing note, to update it'),
+        motivo: str('why to record it (shown to the reviewer)'),
       },
       ['tipo', 'titulo', 'resumo', 'corpo'],
     ),
     risco: () => 'baixo',
-    titulo: (a) => `Registrar "${texto(a.titulo)}" no cérebro`,
+    titulo: (a) => `Record "${texto(a.titulo)}" in the brain`,
     async executa(ctx, a) {
       const ws = ctx.db.workspace(ctx.agente.workspaceId)
-      if (!ws) throw new Error('workspace sumiu')
+      if (!ws) throw new Error('workspace is gone')
       const regras = ws.ajustes.cerebro
       const titulo = texto(a.titulo).trim().slice(0, 120)
       const resumo = texto(a.resumo).trim().replace(/\s+/g, ' ').slice(0, 200)
-      if (!titulo || !resumo) throw new Error('falta o título ou o resumo')
+      if (!titulo || !resumo) throw new Error('missing the title or the summary')
       const existe = texto(a.nota) ? ctx.db.paginaPorSlug(ws.id, nomeDeSlug(texto(a.nota))) : null
       if (texto(a.nota) && !existe)
-        throw new Error(`a nota ${texto(a.nota)} não existe; deixe nota vazio para criar`)
+        throw new Error(`note ${texto(a.nota)} does not exist; leave nota empty to create`)
       const t = regras.tipos.find((x) => x.id === (texto(a.tipo).trim() || existe?.tipo))
       if (!t)
         throw new Error(
-          `não existe o tipo ${texto(a.tipo)}; os tipos são: ${regras.tipos.map((x) => x.id).join(', ')}`,
+          `there is no type ${texto(a.tipo)}; the types are: ${regras.tipos.map((x) => x.id).join(', ')}`,
         )
       if (t.escrita === 'pessoas')
-        throw new Error(`notas do tipo ${t.nome} só pessoas escrevem; sugira na conversa o que mudar`)
+        throw new Error(
+          `only people write notes of type ${t.nome}; suggest in the conversation what to change`,
+        )
       const corpo = completaSecoes(texto(a.corpo).slice(0, 40_000), t)
       const sensivel = confereSensivel(`${titulo}\n${resumo}\n${corpo}`, regras.nuncaGuardar)
       if (sensivel.length)
         throw new Error(
-          `não guardei: ${sensivel.join('; ')}. Tire essa parte e tente de novo, ou não registre.`,
+          `not saved: ${sensivel.join('; ')}. Remove that part and try again, or do not record it.`,
         )
       const motivo = texto(a.motivo).trim().slice(0, 300)
       const revisa = t.escrita === 'revisao' || Boolean(existe?.sempre)
       let n: PaginaWiki | null
       if (existe) {
         n =
-          revisa && existe.estado === 'ativa'
+          revisa && existe.estado === 'active'
             ? ctx.db.atualizaPagina(existe.id, {
                 proposta: { titulo, resumo, corpo, motivo, agenteId: ctx.agente.id, em: Date.now() },
                 editorTipo: existe.editorTipo,
@@ -185,25 +187,25 @@ export const ferramentas: Ferramenta[] = [
           corpo,
           tipo: t.id,
           setorId: ctx.agente.setorId,
-          estado: revisa ? 'sugerida' : 'ativa',
+          estado: revisa ? 'suggested' : 'active',
           autorTipo: 'agente',
           autorId: ctx.agente.id,
         })
       }
-      if (!n) throw new Error('não deu para salvar')
+      if (!n) throw new Error('could not save')
       ctx.db.registra({
         workspaceId: ws.id,
         tipo: revisa ? 'cerebro.sugerido' : existe ? 'cerebro.alterado' : 'cerebro.criado',
         atorTipo: 'agente',
         atorId: ctx.agente.id,
-        resumo: `${revisa ? 'Sugeriu' : existe ? 'Atualizou' : 'Registrou'} "${titulo}" no cérebro`,
+        resumo: `${revisa ? 'Suggested' : existe ? 'Updated' : 'Recorded'} "${titulo}" in the brain`,
         dados: { paginaId: n.id, motivo },
       })
       ctx.avisa({ tipo: 'pagina', pagina: n })
       ctx.partes.push({ tipo: 'pagina', paginaId: n.id, titulo: n.titulo, nova: !existe })
       return revisa
-        ? `Sugestão registrada em ${n.slug}; uma pessoa do time revisa antes de valer.`
-        : `Nota ${n.slug} ${existe ? 'atualizada' : 'criada'}.`
+        ? `Suggestion recorded in ${n.slug}; a person on the team reviews it before it counts.`
+        : `Note ${n.slug} ${existe ? 'updated' : 'created'}.`
     },
   },
 ]

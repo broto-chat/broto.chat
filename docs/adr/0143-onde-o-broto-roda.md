@@ -1,26 +1,26 @@
-# 0143. Onde o broto roda: uma página para o servidor, este computador, as máquinas e o celular, e o app que não fecha quando o servidor local falha
+# 0143. Where Broto runs: one page for the server, this computer, the machines and the phone, and the app that does not close when the local server fails
 
-Data: 17/12/2026 · Estado: aceito
+Date: 2026-12-17 · Status: accepted
 
-## Contexto
+## Context
 
-Saber onde o broto roda pedia abrir quatro lugares: Servidor, Este computador, Máquinas e o pareamento do celular, que morava dentro de Sua conta. Na tela de uma VPS nova não havia preço, e o texto falava em `PUBLIC_URL`. Uma máquina na nuvem que nunca conectava ficava "criando" para sempre. No app, se o servidor local não subia, a janela fechava sem dar saída. A opção de nuvem no primeiro uso aparecia mesmo com a nuvem fechada. Copiar e restaurar no Este computador não diziam se tinham dado certo.
+Knowing where Broto runs meant opening four places: Server, This computer, Machines and the phone pairing, which lived inside Your account. On the screen for a new VPS there was no price, and the text talked about `PUBLIC_URL`. A cloud machine that never connected stayed "creating" forever. In the app, if the local server did not start, the window closed without any way out. The cloud option on first use appeared even with the cloud closed. Copy and restore on This computer did not say whether they worked.
 
-## Decisão
+## Decision
 
-1. **Uma página, "Onde o broto roda"**, no grupo "Onde roda" das configurações. Ela tem um bloco para cada lugar, e cada bloco diz em uma linha o que está acontecendo e leva para o detalhe:
-   - o servidor, com a saúde dele para quem é dono;
-   - este computador, só no app;
-   - as máquinas dos agentes, quantas estão ligadas e quais estão com erro;
-   - o celular, com o QR.
-   Para quem não é dono, ela mostra ainda como levar o broto para um servidor. O pareamento do celular sai de Sua conta, que agora tem só um atalho para lá.
-2. **Preço na escolha do tamanho da VPS**, lido da DigitalOcean ou da Hetzner com a chave do workspace. Ele fica guardado uma hora. Sem chave, ou se a consulta falhar, a tela mostra os tamanhos sem preço.
-3. **Uma máquina na nuvem que não conecta vira erro, com o motivo:** 5 minutos sem IP, ou 10 minutos com IP mas sem conectar.
-4. **Quando o servidor local falha, o app pergunta em vez de fechar.** As opções são tentar de novo, restaurar a última cópia, abrir o registro ou sair. Restaurar avisa quando há agentes trabalhando.
-5. **No primeiro uso, a nuvem aparece "em breve"** enquanto não estiver aberta.
-6. **Copiar e restaurar mostram o resultado.** Na web, Este computador vira um convite para baixar o app.
+1. **One page, "Where Broto runs"**, in the "Where it runs" group of the settings. It has a block for each place, and each block says in one line what is happening and leads to the detail:
+   - the server, with its health for the owner;
+   - this computer, only in the app;
+   - the agents' machines, how many are on and which have errors;
+   - the phone, with the QR.
+   For whoever is not the owner, it also shows how to take Broto to a server. The phone pairing leaves Your account, which now has only a shortcut to it.
+2. **Price in the VPS size choice**, read from DigitalOcean or Hetzner with the workspace key. It is cached for one hour. Without a key, or if the lookup fails, the screen shows the sizes without a price. The price is per month, in dollars. On Hetzner it changes by region: the lowest is shown, as "from".
+3. **A cloud machine that does not connect becomes an error, with the reason:** 5 minutes without an IP, or 10 minutes with an IP but not connected.
+4. **When the local server fails, the app asks instead of closing.** The options are try again, restore the last backup, open the log or quit. Restoring warns when there are agents working.
+5. **On first use, the cloud shows "coming soon"** while it is not open.
+6. **Copy and restore show the result.** On the web, This computer becomes an invitation to download the app.
 
-## Consequências
+## Consequences
 
-- "Parear celular" na busca leva para Onde o broto roda.
-- O preço mostrado é o de tabela do provedor, em dólar por mês, sem imposto nem tráfego.
+- "Pair phone" in the search leads to Where Broto runs.
+- The price shown is the provider's list price, in dollars per month, without tax or traffic.

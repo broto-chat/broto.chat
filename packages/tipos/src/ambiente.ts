@@ -1,8 +1,4 @@
-/**
- * Variáveis de ambiente que o comando de um agente pode herdar. Lista permitida: o que não
- * está aqui (BROTO_SECRET, APP_TOKEN, SMTP_URL, chaves de IA, tokens) nunca chega ao comando.
- */
-const PERMITIDAS = new Set([
+const DO_UNIX = [
   'PATH',
   'HOME',
   'USER',
@@ -18,7 +14,9 @@ const PERMITIDAS = new Set([
   'XAUTHORITY',
   'XDG_RUNTIME_DIR',
   'XDG_SESSION_TYPE',
-  // Windows
+]
+
+const DO_WINDOWS = [
   'SYSTEMROOT',
   'WINDIR',
   'COMSPEC',
@@ -33,9 +31,10 @@ const PERMITIDAS = new Set([
   'PROGRAMDATA',
   'HOMEDRIVE',
   'HOMEPATH',
-])
+]
 
-/** Só as variáveis seguras de `origem`; `LC_*` (idioma e formatos) também passam. */
+const PERMITIDAS = new Set([...DO_UNIX, ...DO_WINDOWS])
+
 export function ambienteSeguro(origem: Record<string, string | undefined>): Record<string, string> {
   const saida: Record<string, string> = {}
   for (const [k, v] of Object.entries(origem)) {

@@ -12,11 +12,11 @@ export function rotas(p: Pedido): Resposta | undefined {
       if (!r3) {
         if (m === 'POST') {
           const nome = String(b.nome ?? '').trim()
-          if (!nome) throw new ErroPedido(400, 'Dê um nome.')
+          if (!nome) throw new ErroPedido(400, 'Give it a name.')
           if (b.tipo === 'chave' && !/^[A-Z][A-Z0-9_]{0,63}$/.test(nome))
-            throw new ErroPedido(400, 'Nome de chave em MAIÚSCULAS_COM_SUBLINHADO.')
+            throw new ErroPedido(400, 'Key name in UPPERCASE_WITH_UNDERSCORES.')
           if (cofre.some((x) => x.nome.toLowerCase() === nome.toLowerCase()))
-            throw new ErroPedido(409, `Já existe ${nome} no cofre.`)
+            throw new ErroPedido(409, `${nome} already exists in the vault.`)
           const it = criaItemCofreDemo({
             ...(b as Partial<ItemCofre>),
             tipo: b.tipo === 'login' ? 'login' : 'chave',
@@ -34,7 +34,9 @@ export function rotas(p: Pedido): Resposta | undefined {
         Object.assign(it, resto, { atualizadoEm: agora() })
         registra(
           'cofre.alterado',
-          valor ? `Trocou o valor de ${it.nome}` : `Mudou ${Object.keys(resto).join(', ')} de ${it.nome}`,
+          valor
+            ? `Changed the value of ${it.nome}`
+            : `Changed ${Object.keys(resto).join(', ')} of ${it.nome}`,
           { tipo: 'pessoa', id: eu.id },
           { itemId: it.id },
         )

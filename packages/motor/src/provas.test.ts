@@ -32,19 +32,19 @@ function cena() {
 }
 
 describe('leEstados', () => {
-  test('lê as transições e aponta a linha fora do formato', () => {
+  test('reads the transitions and points to the line outside the format', () => {
     expect(leEstados('Vazio -> Com itens: adicionar\nCom itens -> Vazio\n\nsolto')).toEqual({
       transicoes: [
         { de: 'Vazio', para: 'Com itens', acao: 'adicionar' },
         { de: 'Com itens', para: 'Vazio', acao: '' },
       ],
-      erros: ['linha 4: use "origem -> destino: ação"'],
+      erros: ['line 4: use "from -> to: action"'],
     })
   })
 })
 
 describe('anexar_prova', () => {
-  test('print vira entrega e prova da tarefa, com a função do mapa', async () => {
+  test('a screenshot becomes a delivery and task proof, with the map function', async () => {
     const { db, t, anexa, partes } = cena()
     mkdirSync(join(pasta, 'prova'), { recursive: true })
     writeFileSync(join(pasta, 'prova', 'quadro.png'), Buffer.from([137, 80, 78, 71]))
@@ -53,7 +53,7 @@ describe('anexar_prova', () => {
       caminho: 'prova/quadro.png',
       funcao: 'trabalho-tarefas',
     })
-    expect(String(r)).toContain('1 prova(s)')
+    expect(String(r)).toContain('1 proof(s)')
     const x = db.tarefa(t.id)
     expect(x?.provas).toHaveLength(1)
     expect(x?.provas[0]).toMatchObject({
@@ -65,7 +65,7 @@ describe('anexar_prova', () => {
     expect(partes).toHaveLength(1)
   })
 
-  test('estados e saída ficam como texto', async () => {
+  test('states and output stay as text', async () => {
     const { db, t, anexa } = cena()
     await anexa({
       titulo: 'Fluxo do cartão',
@@ -77,15 +77,15 @@ describe('anexar_prova', () => {
     expect(provas[0]?.texto).toBe('A fazer -> Fazendo: arrastar\nFazendo -> Feito: arrastar')
   })
 
-  test('recusa o que não é prova', async () => {
+  test('refuses what is not proof', async () => {
     const { anexa } = cena()
     writeFileSync(join(pasta, 'nota.md'), '# x')
-    await expect(anexa({ titulo: 'x', caminho: 'nota.md' })).rejects.toThrow('print')
-    await expect(anexa({ titulo: 'x', estados: 'A -> B' })).rejects.toThrow('duas transições')
-    await expect(anexa({ titulo: 'x', saida: 'a', estados: 'A -> B\nB -> C' })).rejects.toThrow('uma só')
+    await expect(anexa({ titulo: 'x', caminho: 'nota.md' })).rejects.toThrow('screenshot')
+    await expect(anexa({ titulo: 'x', estados: 'A -> B' })).rejects.toThrow('two transitions')
+    await expect(anexa({ titulo: 'x', saida: 'a', estados: 'A -> B\nB -> C' })).rejects.toThrow('only one')
   })
 
-  test('a caixa diz quantas provas a revisão tem, ou que não tem', async () => {
+  test('the inbox says how many proofs the review has, or that it has none', async () => {
     const { db, t, anexa, w } = cena()
     const em = (x: ReturnType<typeof db.tarefa>) =>
       montaCaixa({
@@ -101,10 +101,10 @@ describe('anexar_prova', () => {
         paginas: [],
         desde: 0,
       }).find((i) => i.tipo === 'revisao')?.texto
-    const revisao = db.atualizaTarefa(t.id, { estado: 'revisao' })
-    expect(em(revisao)).toBe('Pronta para a sua revisão · sem provas')
+    const revisao = db.atualizaTarefa(t.id, { estado: 'review' })
+    expect(em(revisao)).toBe('Ready for your review · no proofs')
     await anexa({ titulo: 'Testes', saida: 'ok' })
-    expect(em(db.tarefa(t.id))).toBe('Pronta para a sua revisão · 1 prova')
+    expect(em(db.tarefa(t.id))).toBe('Ready for your review · 1 proof')
     expect(w.id).toBeTruthy()
   })
 })

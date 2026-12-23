@@ -9,7 +9,7 @@ test('consultaFts neutraliza operadores e acentos', () => {
   expect(consultaFts('!!!')).toBe('')
 })
 
-test('busca por texto, por agente, sem acento', async () => {
+test('search by text, by agent, accent-insensitive', async () => {
   const i = novo()
   await i.grava({ id: 'a', agenteId: 'x', texto: 'Prefere café sem açúcar' })
   await i.grava({ id: 'b', agenteId: 'x', texto: 'Reunião toda sexta às 10h' })
@@ -29,7 +29,7 @@ test('atualiza e remove', async () => {
   expect(await i.busca('x', 'suco')).toEqual([])
 })
 
-test('híbrido: sem vetores é só texto; com vetores funde; falha de vetor não derruba', async () => {
+test('hybrid: without vectors it is text only; with vectors it merges; a vector failure does not bring it down', async () => {
   const sql = new Database(':memory:')
   const txt = new IndiceFts(sql)
   const sem = new IndiceHibrido(txt)
@@ -52,7 +52,7 @@ test('híbrido: sem vetores é só texto; com vetores funde; falha de vetor não
   expect((await quebrado.busca('x', 'gato')).map((a) => a.id)).toEqual(['a'])
 })
 
-test('fundeRankings premia o que aparece nas duas listas', () => {
+test('fundeRankings rewards what appears in both lists', () => {
   const r = fundeRankings([
     [
       { id: 'a', pontos: 1 },

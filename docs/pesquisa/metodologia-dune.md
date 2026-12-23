@@ -1,265 +1,265 @@
-# A metodologia do Dune e o que serve ao broto.chat
+# The Dune methodology and what serves broto.chat
 
-Pesquisa de 17/12/2026. O Dune é o framework interno do app de computador do Grok Bot, criado por
-Lauren Tan (@poteto). Ele é fechado: não há código, e ela mesma diz que ele é "mais uma coleção de
-ideias e princípios". O que dá para usar são as regras e o raciocínio, que ela contou em palestras,
-entrevistas, posts e no pstack (plugin de skills dela, MIT).
+Research from 2026-12-17. Dune is the internal framework of the Grok Bot desktop app, created by
+Lauren Tan (@poteto). It is closed: there is no code, and she herself says it is "more of a collection of
+ideas and principles". What can be used are the rules and the reasoning, which she told in talks,
+interviews, posts and in pstack (her skills plugin, MIT).
 
-## Resumo
+## Summary
 
-O broto.chat já chegou sozinho à mesma base: o contrato (`broto.json`), a catraca, as fronteiras, as
-provas, a correção que vira regra, os níveis de confiança e o explorador de versão (ADRs 0087 a 0094)
-são, quase um a um, a metade "processo" do Dune. O que falta é a metade "forma do código":
+broto.chat had already reached the same base on its own: the contract (`broto.json`), the ratchet, the boundaries, the
+proofs, the fix that becomes a rule, the trust levels and the version explorer (ADRs 0087 to 0094)
+are, almost one to one, the "process" half of Dune. What is missing is the "shape of the code" half:
 
-1. **Arquivos-deus.** O Grok Bot tinha 8 arquivos com mais de 10 mil linhas antes do Dune. Nós temos
-   `apps/server/src/app.ts` com 8.205 linhas e 253 rotas, tocado por 58 dos últimos 200 commits.
-2. **`useEffect` liberado:** 142 usos em 77 arquivos de `apps/web/src`.
-3. **Comentários liberados:** cerca de 4.200 linhas de comentário em 374 arquivos.
-4. **Verificação feita pelo próprio autor:** no Dune, só vale o veredito de um agente que não
-   escreveu o código.
+1. **God files.** Grok Bot had 8 files with more than 10 thousand lines before Dune. We have
+   `apps/server/src/app.ts` with 8,205 lines and 253 routes, touched by 58 of the last 200 commits.
+2. **`useEffect` allowed:** 142 uses in 77 files of `apps/web/src`.
+3. **Comments allowed:** about 4,200 comment lines in 374 files.
+4. **Verification done by the author:** in Dune, only the verdict of an agent that did not
+   write the code counts.
 
-## A metodologia em uma página
+## The methodology on one page
 
-**Premissa.** Todo contribuidor é um agente que vê só os arquivos que abriu, copia o exemplo mais
-perto e pega o caminho mais curto que compila. Então o repositório é desenhado para que o caminho
-curto seja o certo, e para que uma mudança que parece certa vista de um arquivo seja certa para o
-repositório inteiro.
+**Premise.** Every contributor is an agent that sees only the files it opened, copies the closest example and
+takes the shortest path that compiles. So the repository is designed so that the short path is the right one,
+and so that a change that looks right from one file is right for the whole
+repository.
 
-**Ordem de imposição** (post dela de 07/12/2026, do mais forte ao mais fraco):
+**Order of enforcement** (her post of 2026-12-07, from strongest to weakest):
 
-1. forma do código: tipos, estados impossíveis de representar, codemods, apagar código morto;
-2. análise estática: lint próprio, fronteiras de import, export sem uso;
-3. testes: integração e ponta a ponta antes de unitário, testes de propriedade;
-4. métodos formais (TLA+ e Lean, em casos pontuais);
-5. tempo de execução: asserções, flags, canário;
-6. ciclo: portões no CI, evals;
-7. julgamento do agente: regras em texto, skills e revisão, só para o que nada acima resolve.
+1. shape of the code: types, states impossible to represent, codemods, deleting dead code;
+2. static analysis: custom lint, import boundaries, unused exports;
+3. tests: integration and end to end before unit, property tests;
+4. formal methods (TLA+ and Lean, in specific cases);
+5. runtime: assertions, flags, canary;
+6. cycle: CI gates, evals;
+7. agent judgment: rules in text, skills and review, only for what nothing above solves.
 
-**As cinco regras de desenho do Dune** (slide de workshop, contado por terceiros):
+**Dune's five design rules** (workshop slide, told by third parties):
 
-1. O caminho convencional pede menos decisões que o atalho.
-2. Dependência proibida falha na máquina, não num aviso de texto.
-3. Todo estado durável tem um único escritor óbvio.
-4. Trabalho novo cria arquivos isolados em vez de mexer em raízes compartilhadas: nada de arquivo-deus,
-   `switch` central ou registro que toda função edita.
-5. Exceção é estreita, explícita e revisada como mudança de arquitetura, nunca escondida em comentário.
+1. The conventional path asks for fewer decisions than the shortcut.
+2. A forbidden dependency fails on the machine, not in a text warning.
+3. Every durable state has a single obvious writer.
+4. New work creates isolated files instead of touching shared roots: no god file,
+   central `switch` or registry that every function edits.
+5. An exception is narrow, explicit and reviewed as an architecture change, never hidden in a comment.
 
-**Forma concreta do Dune:**
+**Dune's concrete shape:**
 
-- duas pastas no topo, `electron-main` e `electron-renderer`, sem import entre elas (o motivo: código
-  do processo principal na tela causava travadas);
-- uma pasta por função, descoberta por convenção de nome, e um só jeito certo de escrever cada coisa;
-- framework e produto separados, e o framework nunca importa o produto;
-- `useEffect` proibido no código de produto: só as APIs do framework usam;
-- cerca de 99% dos comentários proibidos, porque o agente usa comentário para justificar remendo.
+- two folders at the top, `electron-main` and `electron-renderer`, with no import between them (the reason: main
+  process code on screen caused freezes);
+- one folder per function, discovered by naming convention, and a single right way to write each thing;
+- framework and product separated, and the framework never imports the product;
+- `useEffect` forbidden in product code: only the framework's APIs use it;
+- about 99% of comments forbidden, because the agent uses comments to justify patches.
 
-**Processo:**
+**Process:**
 
-- regra nasce depois que o mesmo erro aparece duas vezes;
-- a mensagem do lint diz o que usar no lugar;
-- regra nova sobre padrão comum só falha quando a mudança acrescenta casos (a nossa catraca);
-- cada checagem nova é provada contra um erro real do passado;
-- a revisão humana virou amostragem: ela lê o que entrou, e cada cheiro repetido vira refatoração ou
+- a rule is born after the same mistake appears twice;
+- the lint message says what to use instead;
+- a new rule on a common pattern only fails when the change adds cases (our ratchet);
+- each new check is proven against a real mistake from the past;
+- human review became sampling: it reads what went in, and each repeated smell becomes a refactor or
   lint;
-- a verificação é o app rodando, pilotado pelo agente, com um mapa de funções do ponto de vista de
-  quem usa;
-- o merge exige um verificador que não é o autor, com veredito preso ao patch;
-- a cada versão, um agente faz fuzz do app e cada bug vira PR;
-- migração: mudar todos os chamadores e apagar a API velha na mesma leva, sem camada de
-  compatibilidade.
+- verification is the running app, piloted by the agent, with a map of functions from the point of view of
+  whoever uses it;
+- the merge requires a verifier who is not the author, with a verdict tied to the patch;
+- on each version, an agent fuzzes the app and each bug becomes a PR;
+- migration: change all callers and delete the old API in the same batch, with no compatibility
+  layer.
 
-**Números** (ditos por ela, sem auditoria):
+**Numbers** (said by her, unaudited):
 
-- o time faz 11 mil PRs por mês com revert estável em cerca de 0,5%;
-- foram mais de 600 PRs para migrar o Grok Bot para o Dune;
-- cerca de 70% dos tokens vão para verificação.
+- the team does 11 thousand PRs per month with a stable revert rate of about 0.5%;
+- it took more than 600 PRs to migrate Grok Bot to Dune;
+- about 70% of tokens go to verification.
 
-Para comparar, o broto.chat teve 1 revert em 559 commits nos últimos 30 dias.
+For comparison, broto.chat had 1 revert in 559 commits in the last 30 days.
 
-## O que já temos
+## What we already have
 
-| Do Dune | No broto.chat |
+| From Dune | In broto.chat |
 | --- | --- |
-| Lint com mensagem de como corrigir | `regras` do `broto.json`, cada uma com `mensagem` |
-| Regra sobre padrão comum só barra casos novos | `broto.catraca.json` (ADR 0087) |
-| Dependência proibida falha na máquina | `scripts/fronteiras.ts` entre pacotes |
-| Remendo com timer vira lint | `timer-zero`, `checagem-desligada`, `sem-any`, `todo-sem-dono` |
-| Nada de prosa solta | `markdown-fora-de-docs`, `adr-citado-no-codigo` |
-| Correção repetida vira regra | ADR 0091 e a ferramenta `adicionar_regra` |
-| Mapa de funções e app rodando como prova | `docs/mapa-de-funcoes.json` e `bun run prova` (ADR 0088) |
-| Agente confere antes do PR | `verificar_projeto` e o portão do `gh` (ADR 0089) |
-| Escada de confiança e revert como métrica | `confianca.nivel` e prontidão em 30 dias (ADR 0092) |
-| Uma cópia por trabalho, agentes em paralelo | `preparar_copia` com worktree (ADR 0093) |
-| Fuzz a cada versão | explorador de versão (ADR 0094) |
+| Lint with a message on how to fix | `regras` of `broto.json`, each with a `mensagem` |
+| A rule on a common pattern only blocks new cases | `broto.catraca.json` (ADR 0087) |
+| A forbidden dependency fails on the machine | `scripts/fronteiras.ts` between packages |
+| A timer patch becomes lint | `timer-zero`, `checagem-desligada`, `sem-any`, `todo-sem-dono` |
+| No loose prose | `markdown-fora-de-docs`, `adr-citado-no-codigo` |
+| A repeated fix becomes a rule | ADR 0091 and the `adicionar_regra` tool |
+| Function map and running app as proof | `docs/mapa-de-funcoes.json` and `bun run prova` (ADR 0088) |
+| Agent checks before the PR | `verificar_projeto` and the `gh` gate (ADR 0089) |
+| Trust ladder and revert as a metric | `confianca.nivel` and readiness in 30 days (ADR 0092) |
+| One copy per job, agents in parallel | `preparar_copia` with worktree (ADR 0093) |
+| Fuzz on each version | version explorer (ADR 0094) |
 
-## O que podemos usar, por ordem de retorno
+## What we can use, in order of return
 
-### 1. Regras novas no contrato (baixo custo, efeito imediato)
+### 1. New rules in the contract (low cost, immediate effect)
 
-Todas entram com `bun run verificar --adotar <id>`: o legado fica na catraca e só código novo é
-barrado.
+All come in with `bun run verificar --adotar <id>`: the legacy stays in the ratchet and only new code is
+blocked.
 
-- **`sem-useEffect`** em `apps/web/src` e `apps/mobile/src`, fora de uma pasta de ganchos sancionados
-  (por exemplo `apps/web/src/ganchos/`). Antes da regra, criar os ganchos que cobrem os usos de hoje:
-  assinar evento, carregar dado, foco e rolagem. Quem concentra mais usos: `ui/Broto.tsx` (11),
-  `telas/Conversa.tsx` (7), `Casca.tsx` (6). Mensagem: "useEffect só dentro de ganchos/. Use
-  useEstado, useCarrega ou useAssina; falta gancho? Ele entra em ganchos/."
-- **`sem-comentario`** (adotada em 17/12/2026, 5.104 casos em 429 arquivos na catraca): nenhum comentário novo em
-  `apps/`, `packages/` e `scripts/`, fora de testes. Comentário de linha, de bloco, JSDoc, de fim de
-  linha e de JSX. O que era relevante tem lugar próprio: regra de negócio em `docs/`, decisão em ADR,
-  o que não pode quebrar em teste ou regra do `broto.json`. Na limpeza do legado, os comentários que
-  guardam uma razão de segurança (por exemplo `apps/server/src/limite.ts` e `apps/server/src/scim.ts`)
-  viram teste antes de sair.
-- **Estender `timer-zero`** para `requestAnimationFrame` e `requestIdleCallback`, os outros remendos
-  de ordem citados por ela. Temos 9 `requestAnimationFrame` na web: alguns são animação legítima (o
-  mascote), então a regra exclui `packages/mascote` e `ui/Broto.tsx`.
-- **`arquivo-grande`**: uma regra de tamanho (por exemplo 800 linhas) com catraca. O motor do contrato
-  hoje conta ocorrências de padrão; contar linhas pede um `tipo` novo em `packages/tipos/src/contrato.ts`.
+- **`sem-useEffect`** in `apps/web/src` and `apps/mobile/src`, outside a folder of sanctioned hooks
+  (for example `apps/web/src/ganchos/`). Before the rule, create the hooks that cover today's uses:
+  subscribe to an event, load data, focus and scroll. Who concentrates the most uses: `ui/Broto.tsx` (11),
+  `telas/Conversa.tsx` (7), `Casca.tsx` (6). Message: "useEffect only inside ganchos/. Use
+  useEstado, useCarrega or useAssina; a hook missing? It goes in ganchos/."
+- **`sem-comentario`** (adopted on 2026-12-17, 5,104 cases in 429 files in the ratchet): no new comment in
+  `apps/`, `packages/` and `scripts/`, outside tests. Line comment, block, JSDoc, end of
+  line and JSX. What was relevant has its own place: business rule in `docs/`, decision in an ADR,
+  what must not break in a test or a `broto.json` rule. When cleaning the legacy, comments
+  that hold a security reason (for example `apps/server/src/limite.ts` and `apps/server/src/scim.ts`)
+  become a test before they go.
+- **Extend `timer-zero`** to `requestAnimationFrame` and `requestIdleCallback`, the other ordering
+  patches she cites. We have 9 `requestAnimationFrame` on the web: some are legitimate animation (the
+  mascot), so the rule excludes `packages/mascote` and `ui/Broto.tsx`.
+- **`arquivo-grande`**: a size rule (for example 800 lines) with a ratchet. The contract engine
+  today counts pattern occurrences; counting lines needs a new `tipo` in `packages/tipos/src/contrato.ts`.
 
-### 2. Prova da regra e exceções com prazo (custo baixo, no motor do contrato)
+### 2. Rule proof and exceptions with a deadline (low cost, in the contract engine)
 
-- **Toda regra prova que pega um erro real.** Campo `exemplo` em cada regra do `broto.json`, com um
-  trecho que deve casar e um que não deve. O `bun run verificar` confere os dois. Impede regra com
-  regex quebrada que nunca dispara (o risco que o ADR 0087 já cita com `\b`).
-- **Exceção com motivo e validade.** As `EXCECOES` de `scripts/fronteiras.ts` já têm `motivo`; falta
-  `ate` (data). Vencida, a verificação falha. O mesmo vale para exceções futuras de regra.
-- **Tabela regra → quem impõe** no AGENTS.md, como o `/correct` dela pede: cada regra em texto aponta
-  para a checagem que a impõe, ou fica marcada como "só julgamento".
+- **Every rule proves it catches a real mistake.** An `exemplo` field in each `broto.json` rule, with a
+  snippet that must match and one that must not. `bun run verificar` checks both. It prevents a rule with a
+  broken regex that never fires (the risk ADR 0087 already cites with `\b`).
+- **Exception with a reason and an expiry.** The `EXCECOES` in `scripts/fronteiras.ts` already have `motivo`; they lack
+  `ate` (date). Once expired, verification fails. The same goes for future rule exceptions.
+- **Rule → who enforces it table** in AGENTS.md, as her `/correct` asks: each rule in text points
+  to the check that enforces it, or is marked "judgment only".
 
-### 3. Fronteira main e tela no app de computador (custo baixo)
+### 3. Main and screen boundary in the desktop app (low cost)
 
-`apps/desktop/src` mistura processo principal, preloads e janelas na mesma pasta. Hoje os preloads só
-importam `electron`, o que está certo, mas nada garante. Em `scripts/fronteiras.ts`, uma fronteira por
-arquivo: `preload*.ts` só importa `electron` e `@broto/tipos`. Melhor ainda, separar em
-`apps/desktop/src/principal/` e `apps/desktop/src/preload/`, como o Dune faz. A web já não pode
-importar o desktop.
+`apps/desktop/src` mixes main process, preloads and windows in the same folder. Today the preloads only
+import `electron`, which is right, but nothing guarantees it. In `scripts/fronteiras.ts`, a boundary per
+file: `preload*.ts` only imports `electron` and `@broto/tipos`. Better still, separate into
+`apps/desktop/src/principal/` and `apps/desktop/src/preload/`, as Dune does. The web already cannot
+import the desktop.
 
-### 4. Quebrar os arquivos-deus (custo alto, maior retorno)
+### 4. Break up the god files (high cost, greatest return)
 
-A regra 4 do Dune ("trabalho novo cria arquivos isolados") ataca exatamente onde os nossos agentes
-mais colidem:
+Dune's rule 4 ("new work creates isolated files") attacks exactly where our agents
+collide the most:
 
-| Arquivo | Linhas | Commits entre os últimos 200 |
+| File | Lines | Commits among the last 200 |
 | --- | --- | --- |
-| `apps/server/src/app.ts` | 8.205 | 58 |
-| `packages/tipos/src/index.ts` | 2.371 | 44 |
-| `packages/motor/src/ferramentas.ts` | 3.509 | 37 |
+| `apps/server/src/app.ts` | 8,205 | 58 |
+| `packages/tipos/src/index.ts` | 2,371 | 44 |
+| `packages/motor/src/ferramentas.ts` | 3,509 | 37 |
 | `apps/web/src/api.ts` | 978 | 35 |
-| `packages/db/src/index.ts` | 4.631 | 28 |
-| `apps/web/src/demo/servidor.ts` | 5.772 | 25 |
+| `packages/db/src/index.ts` | 4,631 | 28 |
+| `apps/web/src/demo/servidor.ts` | 5,772 | 25 |
 
-Com 50 agentes em paralelo (ADR 0093), cada um desses é conflito de merge e contexto desperdiçado. O
-caminho:
+With 50 agents in parallel (ADR 0093), each of these is a merge conflict and wasted context. The
+path:
 
-- **Rotas por pasta.** `apps/server/src/rotas/<area>/*.ts`, cada arquivo exporta as rotas dele, e um
-  registro descobre os arquivos pela convenção do nome. `app.ts` só monta. Função nova não toca
+- **Routes per folder.** `apps/server/src/rotas/<area>/*.ts`, each file exports its routes, and a
+  registry discovers the files by name convention. `app.ts` only assembles. A new function does not touch
   `app.ts`.
-- **Ferramentas do motor por arquivo**, com o mesmo registro por convenção.
-- **Tipos por domínio** em `packages/tipos/src/<dominio>.ts`. Já começou: `voz.ts`, `icone.ts` e
-  `computador.ts` estão separados.
-- **Migração como ela fez:** um domínio por PR, chamadores migrados e o caminho velho apagado no mesmo
-  PR, sem reexportar para compatibilidade. Depois, `arquivo-grande` com catraca impede que volte a
-  crescer.
+- **Engine tools per file**, with the same registry by convention.
+- **Types per domain** in `packages/tipos/src/<dominio>.ts`. It has begun: `voz.ts`, `icone.ts` and
+  `computador.ts` are separate.
+- **Migration as she did it:** one domain per PR, callers migrated and the old path deleted in the same
+  PR, with no re-export for compatibility. Afterwards, `arquivo-grande` with a ratchet keeps it from growing
+  again.
 
-Isso merece um ADR próprio, com a convenção de pastas e do registro.
+This deserves its own ADR, with the folder and registry convention.
 
-### 5. Verificador independente no merge (custo médio, no motor)
+### 5. Independent verifier at merge (medium cost, in the engine)
 
-Hoje (ADR 0089) quem verifica é o próprio agente autor. No pstack, a regra é "CI verde e bot
-aprovando não são veredito": o merge pede um verificador que não escreveu o código. Ele roda os
-portões de novo, prova o comportamento no app e audita o diff desconfiando da descrição. E pede o
-veredito preso ao patch, não ao commit: com `git patch-id`, um rebase limpo não invalida a
-verificação, e uma mudança no conteúdo invalida. Proposta: o nível 2 do ADR 0092 passa a exigir uma
-verificação feita por outro agente, registrada no evento `contrato.verificado`.
+Today (ADR 0089) whoever verifies is the authoring agent itself. In pstack, the rule is "green CI and a bot
+approving are not a verdict": the merge asks for a verifier who did not write the code. It runs the
+gates again, proves the behavior in the app and audits the diff distrusting the description. And it asks for the
+verdict tied to the patch, not the commit: with `git patch-id`, a clean rebase does not invalidate the
+verification, and a change in content does. Proposal: level 2 of ADR 0092 now requires a
+verification done by another agent, recorded in the `contrato.verificado` event.
 
-### 6. Mapa de funções com o "como pilotar" (custo baixo)
+### 6. Function map with "how to pilot" (low cost)
 
-O mapa dela tem, para cada tela, quatro partes: sub-funções, como chegar lá (do ponto de vista de quem
-usa), como pilotar com a ferramenta e pegadinhas. Hoje o nosso `docs/mapa-de-funcoes.json` diz o que
-é cada tela. As convenções dela que valem para `bun run prova` e o explorador de versão:
+Her map has, for each screen, four parts: sub-functions, how to get there (from the point of view of whoever
+uses it), how to pilot with the tool and gotchas. Today our `docs/mapa-de-funcoes.json` says what
+each screen is. Her conventions that apply to `bun run prova` and the version explorer:
 
-- seletores por papel e `data-acao` em vez de coordenada;
-- esperar a tela assentar em vez de dormir;
-- conferir o efeito (o dado mudou no servidor), não só o print;
-- prova "abriu, olha" não conta.
+- selectors by role and `data-acao` instead of coordinates;
+- wait for the screen to settle instead of sleeping;
+- check the effect (the data changed on the server), not just the screenshot;
+- a proof "opened, looks fine" does not count.
 
-### 7. Para os agentes que rodam no broto (produto)
+### 7. For the agents that run on broto (product)
 
-O broto vende o mesmo contrato para os projetos dos clientes. O que dá para levar:
+broto sells the same contract for customers' projects. What can be taken:
 
-- **Contrato inicial com as regras de agente.** O `broto.json` que nasce num projeto de cliente já
-  vem com as regras que valem em qualquer base: sem `any`, sem checagem desligada, sem timer zero,
-  sem TODO solto, sem comentário novo.
-- **"Nas suas palavras".** Antes de um trabalho longo, o agente repete o objetivo com as próprias
-  palavras. É a skill favorita dela, e é barato pôr no prompt de quem roda comandos.
-- **Avaliação cega de habilidades.** Para comparar versões de prompt e habilidade dos agentes do
-  broto: o candidato não sabe que é avaliado, o juiz é de outro fornecedor, a ordem A/B se inverte,
-  há ao menos duas rodadas, e a adesão é conferida no rastro, não no que o agente diz de si.
+- **Initial contract with the agent rules.** The `broto.json` born in a customer project
+  already comes with the rules that apply to any codebase: no `any`, no disabled check, no zero timer,
+  no loose TODO, no new comment.
+- **"In your own words".** Before a long job, the agent repeats the goal in its own
+  words. It is her favorite skill, and it is cheap to put in the prompt of whoever runs commands.
+- **Blind evaluation of skills.** To compare prompt and skill versions of broto's agents:
+  the candidate does not know it is being evaluated, the judge is from another vendor, the A/B order is inverted,
+  there are at least two rounds, and adherence is checked in the trace, not in what the agent says about itself.
 
-### 8. Usar o pstack direto (opcional)
+### 8. Use pstack directly (optional)
 
-No Claude Code: `/plugin marketplace add cursor/plugins` e `/plugin install pstack@cursor-plugins`.
-As skills mais úteis para nós são `/correct`, `/no-comments` e `/interrogate` (modelos diferentes
-tentando quebrar o diff). É MIT e é ferramenta de desenvolvimento, não entra no produto. Pela regra
-"código nosso", nada dele é copiado para o repositório: as ideias entram como regras e ADRs nossos.
+In Claude Code: `/plugin marketplace add cursor/plugins` and `/plugin install pstack@cursor-plugins`.
+The most useful skills for us are `/correct`, `/no-comments` and `/interrogate` (different models
+trying to break the diff). It is MIT and is a development tool, it does not go into the product. By the
+"our own code" rule, nothing of it is copied into the repository: the ideas come in as our own rules and ADRs.
 
-## O que não vale trazer
+## What is not worth bringing
 
-- **Planejamento zero** ("a melhor especificação é código"): funciona num time com a cultura dela.
-  Aqui os ADRs são o registro do porquê e continuam.
-- **Métodos formais** (TLA+, Lean): só se surgir um caso como o dela (notificação entre aparelhos).
-  O notch, com estados e eventos, é o candidato mais perto, mas um diagrama de estados testado já
-  cobre.
-- **Ferramentas de terceiros citadas na reconstrução** (dependency-cruiser, eslint-plugin-boundaries,
-  anti-slop): o `fronteiras.ts` e o `broto.json` já fazem o papel sem dependência nova.
+- **Zero planning** ("the best specification is code"): it works on a team with her culture.
+  Here the ADRs are the record of the why and stay.
+- **Formal methods** (TLA+, Lean): only if a case like hers shows up (notification between devices).
+  The notch, with states and events, is the closest candidate, but a tested state diagram already
+  covers it.
+- **Third-party tools cited in the reconstruction** (dependency-cruiser, eslint-plugin-boundaries,
+  anti-slop): `fronteiras.ts` and `broto.json` already do the job without a new dependency.
 
-## Estado em 17/12/2026
+## Status on 2026-12-17
 
-### O que entrou
+### What went in
 
-| PR | O que entrou | ADR |
+| PR | What went in | ADR |
 | --- | --- | --- |
-| #727 | `sem-comentario`, `remendo-de-ordem`, exemplos obrigatórios em toda regra, `arquivo-grande`, validade nas exceções, fronteira dos preloads | 0159 |
-| #728 | regras de pasta dentro de cada app, desktop em `principal/` e `preload/`, tipos por domínio, `.quente.ts` | 0157 |
-| #729 | zero `useEffect` no web, ganchos nomeados pelo que fazem, sem escape genérico | 0164 |
-| #730 | rotas do servidor por pasta (registro gerado), timers do servidor encerrados nos testes | 0165 |
-| #731 | verificador independente, veredito preso ao `patch-id` | 0156 |
-| #733 | desempenho medido com catraca, pilotagem por função no mapa | 0158 |
-| #735, #737 | web por funções: `cliente/`, `primitivas/`, `comum/`, `ganchos/`, `funcoes/`, `casca/` | 0167 |
-| #741 | testes não sujam o temporário nem dependem do disco da máquina | 0170 |
+| #727 | `sem-comentario`, `remendo-de-ordem`, mandatory examples on every rule, `arquivo-grande`, expiry on exceptions, preload boundary | 0159 |
+| #728 | folder rules inside each app, desktop in `principal/` and `preload/`, types per domain, `.quente.ts` | 0157 |
+| #729 | zero `useEffect` on the web, hooks named for what they do, no generic escape hatch | 0164 |
+| #730 | server routes per folder (generated registry), server timers ended in tests | 0165 |
+| #731 | independent verifier, verdict tied to `patch-id` | 0156 |
+| #733 | performance measured with a ratchet, per-function piloting in the map | 0158 |
+| #735, #737 | web by functions: `cliente/`, `primitivas/`, `comum/`, `ganchos/`, `funcoes/`, `casca/` | 0167 |
+| #741 | tests do not dirty the temp folder or depend on the machine's disk | 0170 |
 
-### O que falta, e por quê
+### What is missing, and why
 
-Cada item tem uma issue com o detalhe, a ordem e o critério de pronto.
+Each item has an issue with the detail, the order and the done criterion.
 
-- **#742, `app.ts` em rotas por pasta.** Ainda tem cerca de 8.500 linhas e 268 rotas. É a raiz que
-  mais colide entre agentes em paralelo.
-- **#743, comentários antigos.** Cerca de 5.300 na catraca. Enquanto existirem, o vizinho de um
-  arquivo novo ainda ensina o padrão velho. Os que guardam razão de segurança viram teste antes de sair.
-- **#744, arquivos grandes.** `db/index.ts`, `ferramentas.ts`, `motor.ts`, `demo/servidor.ts` e o resto
-  de `tipos/index.ts`. Mesmo motivo do `app.ts`.
-- **#745, app de celular.** 17 `useEffect` e a estrutura antiga, porque ele não pode importar os
-  ganchos da web.
-- **#746, motor do mascote.** Cerca de 240 alocações por quadro; a correção é no repositório de origem.
-- **#747, desempenho no CI.** A medida só roda quando alguém lembra; o bundle está perto da folga.
-  Mais dois erros que a prova achou.
-- **#748, verificador.** Acionar sozinho, guardar vereditos no banco, mostrar no painel.
-- **#749, projetos de clientes.** Contrato inicial com as regras de agente, exemplos obrigatórios,
-  "nas suas palavras", avaliação cega, número de regras como métrica.
-- **#750, verificação.** Diagrama de estados testado do notch e testes de propriedade na lógica pura.
+- **#742, `app.ts` into routes per folder.** It still has about 8,500 lines and 268 routes. It is the root that
+  collides most between parallel agents.
+- **#743, old comments.** About 5,300 in the ratchet. While they exist, the neighbor of a new file still
+  teaches the old pattern. Those that hold a security reason become a test before they go.
+- **#744, large files.** `db/index.ts`, `ferramentas.ts`, `motor.ts`, `demo/servidor.ts` and the rest
+  of `tipos/index.ts`. Same reason as `app.ts`.
+- **#745, phone app.** 17 `useEffect` and the old structure, because it cannot import the
+  web's hooks.
+- **#746, mascot engine.** About 240 allocations per frame; the fix is in the origin repository.
+- **#747, performance in CI.** The measurement only runs when someone remembers; the bundle is near the margin.
+  Plus two bugs the proof found.
+- **#748, verifier.** Trigger by itself, store verdicts in the database, show in the panel.
+- **#749, customer projects.** Initial contract with the agent rules, mandatory examples,
+  "in your own words", blind evaluation, number of rules as a metric.
+- **#750, verification.** Tested state diagram of the notch and property tests on the pure logic.
 
-## Fontes
+## Sources
 
-- Post de lançamento do Grok Bot: https://x.com/poteto/status/2087227636590465030
-- Ordem de imposição em 7 níveis: https://x.com/poteto/status/2130046873268334977
-- Proibição de comentários: https://x.com/poteto/status/2093151162333880463
-- Revisão por amostragem e lint: https://x.com/poteto/status/2092512896408592713
+- Grok Bot launch post: https://x.com/poteto/status/2087227636590465030
+- Order of enforcement in 7 levels: https://x.com/poteto/status/2130046873268334977
+- Comment ban: https://x.com/poteto/status/2093151162333880463
+- Review by sampling and lint: https://x.com/poteto/status/2092512896408592713
 - pstack (MIT): https://github.com/cursor/plugins/tree/main/pstack
-- Exemplo de skill de verificação: https://github.com/poteto/verification-skill-example
-- Palestra AI Engineer: https://speakernotes.dev/video/all-code-is-slop-except-mine-lauren-tan-spacexsi-O_zcc6Xl12g
-- Transcrições (compilação não oficial): https://poteto.fyi/en/interviews/
-- Resumo do workshop: https://skills.tenten.co/en/docs/skills-atlas-lauren-tan-agent-trust
-- Fluxo do pstack: https://developer.tenten.co/pstack-verification-agent-merge
-- Números de PR e comentários: https://xiaohu.ai/en/article/lauren-tan-agent-code-quality/
-- Reconstrução de terceiro (as cinco regras): https://github.com/Dahhrk/dark-factory/blob/main/docs/dune-method.md
-- Perfil por Matt Van Horn: https://x.com/mvanhorn/article/2111481455906103390
+- Example verification skill: https://github.com/poteto/verification-skill-example
+- AI Engineer talk: https://speakernotes.dev/video/all-code-is-slop-except-mine-lauren-tan-spacexsi-O_zcc6Xl12g
+- Transcripts (unofficial compilation): https://poteto.fyi/en/interviews/
+- Workshop summary: https://skills.tenten.co/en/docs/skills-atlas-lauren-tan-agent-trust
+- pstack flow: https://developer.tenten.co/pstack-verification-agent-merge
+- PR and comment numbers: https://xiaohu.ai/en/article/lauren-tan-agent-code-quality/
+- Third-party reconstruction (the five rules): https://github.com/Dahhrk/dark-factory/blob/main/docs/dune-method.md
+- Profile by Matt Van Horn: https://x.com/mvanhorn/article/2111481455906103390

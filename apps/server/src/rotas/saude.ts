@@ -4,8 +4,8 @@ import { ErroPedido } from '../http/pedido'
 import { tokenMetricasCerto } from '../observabilidade'
 
 export function rotas({ app, cfg, travaDeDisco, metricas }: Contexto) {
-  app.get('/api/metricas', (c) => {
-    if (!tokenMetricasCerto(cfg.METRICAS_TOKEN, c)) throw new ErroPedido(401, 'Sem acesso às métricas.')
+  app.get('/api/metrics', (c) => {
+    if (!tokenMetricasCerto(cfg.METRICAS_TOKEN, c)) throw new ErroPedido(401, 'No access to the metrics.')
     return c.text(metricas.texto())
   })
 

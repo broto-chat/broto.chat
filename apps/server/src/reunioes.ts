@@ -1,7 +1,14 @@
-import { MODELOS_REUNIAO, type ModeloReuniao, type Reuniao, type TrechoReuniao } from '@broto/tipos'
+import {
+  type Idioma,
+  MODELOS_REUNIAO,
+  type ModeloReuniao,
+  type Reuniao,
+  type TrechoReuniao,
+} from '@broto/tipos'
 import { tiraEco } from './transcricaoDaReuniao'
 
-/** m:ss (ou h:mm:ss) de um ponto da gravação. */
+const LINGUA: Record<Idioma, string> = { en: 'English', 'pt-BR': 'Brazilian Portuguese', es: 'Spanish' }
+
 export const marcaDeTempo = (ms: number) => {
   const s = Math.floor(ms / 1000)
   const h = Math.floor(s / 3600)
@@ -10,9 +17,8 @@ export const marcaDeTempo = (ms: number) => {
   return h ? `${h}:${mm}:${ss}` : `${mm}:${ss}`
 }
 
-/** Título de uma reunião começada sem nome: "Reunião de 16/12, 14:30", no fuso de quem gravou. */
 export const tituloPadrao = (inicio: number, fuso?: string) =>
-  `Reunião de ${new Intl.DateTimeFormat('pt-BR', {
+  `Meeting on ${new Intl.DateTimeFormat('pt-BR', {
     day: '2-digit',
     month: '2-digit',
     hour: '2-digit',
@@ -20,15 +26,9 @@ export const tituloPadrao = (inicio: number, fuso?: string) =>
     ...(fuso ? { timeZone: fuso } : {}),
   }).format(inicio)}`
 
-/** Os dois trechos se cruzam no tempo (com 1,5 s de folga para o atraso entre os lados). */
-export const cruzam = (a: Pick<TrechoReuniao, 'inicioMs' | 'fimMs'>, b: typeof a, folga = 1500) =>
-  !(a.fimMs + folga < b.inicioMs || b.fimMs + folga < a.inicioMs)
+export const cruzam = (a: Pick<TrechoReuniao, 'inicioMs' | 'fimMs'>, b: typeof a, folgaMs = 1500) =>
+  !(a.fimMs + folgaMs < b.inicioMs || b.fimMs + folgaMs < a.inicioMs)
 
-/**
- * Sem fone, o microfone também capta a voz dos outros saindo do alto-falante, e o mesmo trecho
- * apareceria duas vezes. É eco quando os dois lados se cruzam no tempo e, tirando o que o som da
- * chamada disse, não sobra fala do microfone.
- */
 export function ehEco(
   microfone: Pick<TrechoReuniao, 'inicioMs' | 'fimMs' | 'texto'>,
   sistema: typeof microfone,
@@ -36,7 +36,6 @@ export function ehEco(
   return cruzam(microfone, sistema) && tiraEco(microfone.texto, sistema.texto) === null
 }
 
-/** A transcrição como o modelo lê: uma fala por linha, com a hora e quem falou. */
 export function transcricaoEmTexto(trechos: TrechoReuniao[], nome: string): string {
   const linhas: string[] = []
   let ultimo: { quem: string; texto: string[]; em: number } | null = null
@@ -44,8 +43,7 @@ export function transcricaoEmTexto(trechos: TrechoReuniao[], nome: string): stri
     if (ultimo) linhas.push(`[${marcaDeTempo(ultimo.em)}] ${ultimo.quem}: ${ultimo.texto.join(' ')}`)
   }
   for (const t of [...trechos].sort((a, b) => a.inicioMs - b.inicioMs)) {
-    const quem = t.quem === 'eu' ? nome : 'Outros'
-    // falas seguidas da mesma pessoa viram uma linha só
+    const quem = t.quem === 'eu' ? nome : 'Others'
     if (ultimo && ultimo.quem === quem) ultimo.texto.push(t.texto.trim())
     else {
       fecha()
@@ -56,55 +54,52 @@ export function transcricaoEmTexto(trechos: TrechoReuniao[], nome: string): stri
   return linhas.join('\n')
 }
 
-/** As instruções do resumo, no formato do modelo escolhido. */
-export function sistemaDoResumo(modelo: ModeloReuniao = 'geral'): string {
+export function sistemaDoResumo(modelo: ModeloReuniao = 'general', idioma: Idioma = 'en'): string {
   const m =
     MODELOS_REUNIAO.find((x) => x.id === modelo) ?? (MODELOS_REUNIAO[0] as (typeof MODELOS_REUNIAO)[number])
-  return `Você escreve as notas finais de uma reunião, em português do Brasil, a partir das notas que a pessoa tomou e da transcrição.
+  return `You write the final notes of a meeting, in ${LINGUA[idioma]}, from the notes the person took and the transcript.
 
-Regras:
-- As notas da pessoa são o esqueleto: mantenha o que ela anotou, com as palavras dela sempre que der, completando com o que a transcrição mostra. O que ela anotou importa mais do que o resto.
-- Quando vierem "Notas de antes da reunião" (pauta, resumo de antes), o foco é o que mudou: o que a pessoa escreveu durante a reunião e o que foi dito. A pauta não vira nota por si.
-- Cada "### " que a pessoa escreveu é um assunto que fica, com esse nome, mesmo que pouco tenha sido dito. O que ela pôs em **negrito** é importante: não some.
-- Os "Nomes certos" (o time, clientes, produtos) estão escritos do jeito certo: use assim, e corrija na nota o que a transcrição ouviu parecido.
-- Na transcrição, "Outros" é o som da chamada: pode ser mais de uma pessoa. Quando os participantes forem conhecidos e der para saber quem falou pelo contexto, use o nome; na dúvida, não invente.
-- Seja fiel: nada que não esteja nas notas ou na transcrição. Números, datas e nomes exatamente como foram ditos.
-- Escreva em markdown, curto e direto: tópicos com "- " e, para detalhes, "  - " embaixo.
-- Comece com uma linha de abertura com o assunto da reunião (sem título antes dela). Depois, nesta ordem: ${m.secoes}.
-- Seção sem conteúdo não aparece.
-- Próximos passos sempre como "- [ ] Responsável: ação (prazo, se dito)"; sem responsável claro, só a ação.
-- Termine cada tópico que veio da transcrição com o momento em que foi dito, entre colchetes, como [12:30] (o da linha da transcrição; um só por tópico). Tópico que veio só das notas da pessoa não leva.
-- Não repita a transcrição, não escreva conclusão nem despedida.
-- Na última linha, escreva "Título: " e um título curto (até 6 palavras) para a reunião.`
+Rules:
+- The person's notes are the skeleton: keep what they wrote, in their own words whenever possible, completing it with what the transcript shows. What they wrote matters more than the rest.
+- When "Notes from before the meeting" come (agenda, earlier summary), the focus is what changed: what the person wrote during the meeting and what was said. The agenda does not become a note by itself.
+- Each "### " the person wrote is a subject that stays, with that name, even if little was said. What they put in **bold** is important: do not drop it.
+- The "Correct names" (the team, customers, products) are spelled correctly: use them as written, and fix in the notes whatever the transcript heard as something similar.
+- In the transcript, "Others" is the sound of the call: it can be more than one person. When the participants are known and you can tell who spoke from the context, use the name; when in doubt, do not make it up.
+- Be faithful: nothing that is not in the notes or in the transcript. Numbers, dates and names exactly as they were said.
+- Write in markdown, short and direct: bullets with "- " and, for details, "  - " underneath.
+- Start with an opening line with the subject of the meeting (no title before it). Then, in this order: ${m.secoes}.
+- A section with no content does not appear.
+- Next steps always as "- [ ] Owner: action (deadline, if said)"; with no clear owner, just the action.
+- End each topic that came from the transcript with the moment it was said, in brackets, like [12:30] (the one on the transcript line; only one per topic). A topic that came only from the person's notes does not get one.
+- Do not repeat the transcript, do not write a conclusion or a goodbye.
+- On the last line, write "Title: " and a short title (up to 6 words) for the meeting.`
 }
 
-export const SISTEMA_PERGUNTA_REUNIAO = `Você responde perguntas sobre reuniões, em português do Brasil, só com o que está nas notas, nos resumos e nas transcrições que vêm junto.
+export const sistemaDaPergunta = (idioma: Idioma = 'en') =>
+  `You answer questions about meetings, in ${LINGUA[idioma]}, using only what is in the notes, summaries and transcripts that come along.
 
-Regras:
-- Curto e direto, em markdown. Tópicos quando a resposta for uma lista.
-- Quando ajudar a conferir, diga de que reunião veio e, se for da transcrição, o momento entre colchetes, como [12:30].
-- Se a resposta não estiver no material, diga que não aparece nas reuniões. Não invente.
-- Pedidos de texto (e-mail de retorno, mensagem para o time, plano) vêm prontos para copiar, sem comentário antes ou depois.`
+Rules:
+- Short and direct, in markdown. Bullets when the answer is a list.
+- When it helps to check, say which meeting it came from and, if it came from the transcript, the moment in brackets, like [12:30].
+- If the answer is not in the material, say it does not appear in the meetings. Do not make it up.
+- Requests for text (a follow-up email, a message to the team, a plan) come ready to copy, with no comment before or after.`
 
-/** O material de uma reunião para perguntas: contexto, notas, resumo e transcrição. */
 export function materialDaReuniao(r: Reuniao, trechos: TrechoReuniao[], nome: string): string {
-  return [pedidoDeResumo(r, trechos, nome), '', '## Resumo', r.resumo?.trim() || '(sem resumo)'].join('\n')
+  return [pedidoDeResumo(r, trechos, nome), '', '## Summary', r.resumo?.trim() || '(no summary)'].join('\n')
 }
 
-/** Várias reuniões, das mais novas: só os resumos (ou as notas), para caber. */
 export function materialDeVarias(rs: Reuniao[]): string {
   return rs
     .map((r) =>
       [
         `# ${r.titulo} (${new Date(r.inicio).toISOString().slice(0, 10)})`,
-        r.resumo?.trim() || r.notas.trim() || '(sem resumo nem notas)',
+        r.resumo?.trim() || r.notas.trim() || '(no summary or notes)',
       ].join('\n'),
     )
     .join('\n\n')
     .slice(0, 60_000)
 }
 
-/** A conversa até aqui e a pergunta nova, para a IA entender o "e quem ficou com isso?". */
 export function pedidoDePergunta(
   material: string,
   historico: { pergunta: string; resposta: string }[],
@@ -112,49 +107,45 @@ export function pedidoDePergunta(
 ) {
   const antes = historico
     .slice(-4)
-    .map((h) => `Pergunta: ${h.pergunta}\nResposta: ${h.resposta}`)
+    .map(
+      (h) => `Question: ${h.pergunta}
+Answer: ${h.resposta}`,
+    )
     .join('\n\n')
-  return [
-    material,
-    ...(antes ? ['', '## Perguntas anteriores', antes] : []),
-    '',
-    '## Pergunta',
-    pergunta,
-  ].join('\n')
+  return [material, ...(antes ? ['', '## Previous questions', antes] : []), '', '## Question', pergunta].join(
+    '\n',
+  )
 }
 
-/** O pedido ao modelo: o contexto da reunião, as notas e a transcrição. */
 export function pedidoDeResumo(
   r: Reuniao,
   trechos: TrechoReuniao[],
   nome: string,
   dicionario: string[] = [],
 ): string {
-  const partes = [`Reunião: ${r.titulo}`, `Quem gravou: ${nome}`]
-  if (dicionario.length) partes.push(`Nomes certos: ${dicionario.slice(0, 100).join(', ')}`)
+  const partes = [`Meeting: ${r.titulo}`, `Recorded by: ${nome}`]
+  if (dicionario.length) partes.push(`Correct names: ${dicionario.slice(0, 100).join(', ')}`)
   if (r.evento?.participantes.length)
     partes.push(
-      `Participantes convidados: ${r.evento.participantes.map((p) => (p.nome ? `${p.nome} <${p.email}>` : p.email)).join(', ')}`,
+      `Invited participants: ${r.evento.participantes.map((p) => (p.nome ? `${p.nome} <${p.email}>` : p.email)).join(', ')}`,
     )
-  if (r.fim) partes.push(`Duração: ${marcaDeTempo(r.fim - r.inicio)}`)
+  if (r.fim) partes.push(`Duration: ${marcaDeTempo(r.fim - r.inicio)}`)
   const antes = r.notasInicio?.trim() ?? ''
-  if (antes) partes.push('', '## Notas de antes da reunião', antes)
-  // as de antes já estão acima: aqui vai só o que a pessoa escreveu durante
+  if (antes) partes.push('', '## Notes from before the meeting', antes)
   const durante = antes && r.notas.startsWith(antes) ? r.notas.slice(antes.length).trim() : r.notas.trim()
   partes.push(
     '',
-    antes ? '## Notas da pessoa durante a reunião' : '## Notas da pessoa',
-    durante || '(nenhuma)',
+    antes ? '## Notes from the person during the meeting' : '## Notes from the person',
+    durante || '(none)',
   )
-  partes.push('', '## Transcrição', transcricaoEmTexto(trechos, nome) || '(vazia)')
+  partes.push('', '## Transcript', transcricaoEmTexto(trechos, nome) || '(empty)')
   return partes.join('\n')
 }
 
-/** Separa a última linha "Título: …" do resto do resumo. */
 export function separaTitulo(texto: string): { resumo: string; titulo: string | null } {
   const linhas = texto.trim().split('\n')
   const ultima = linhas[linhas.length - 1]?.trim() ?? ''
-  const m = ultima.match(/^\**t[íi]tulo\**:\**\s*\**(.+?)\**$/i)
+  const m = ultima.match(/^\**(?:t[íi]tulo|title)\**:\**\s*\**(.+?)\**$/i)
   if (!m?.[1]) return { resumo: texto.trim(), titulo: null }
   return {
     resumo: linhas.slice(0, -1).join('\n').trim(),
@@ -166,34 +157,25 @@ export function separaTitulo(texto: string): { resumo: string; titulo: string | 
   }
 }
 
-/**
- * Sem IA (modo demonstração): as notas da pessoa e as primeiras falas, para a tela ter o que
- * mostrar. Não inventa decisões.
- */
 export function resumoSemIa(r: Reuniao, trechos: TrechoReuniao[], nome: string): string {
   const partes: string[] = []
-  if (r.notas.trim()) partes.push('### Suas notas', r.notas.trim())
+  if (r.notas.trim()) partes.push('### Your notes', r.notas.trim())
   const falas = transcricaoEmTexto(trechos, nome).split('\n').filter(Boolean)
   if (falas.length)
     partes.push(
-      '### O que foi dito',
+      '### What was said',
       ...falas.slice(0, 8).map((l) => `- ${l.replace(/^\[[\d:]+\] /, '')}`),
-      ...(falas.length > 8 ? [`- e mais ${falas.length - 8} falas na transcrição`] : []),
+      ...(falas.length > 8 ? [`- and ${falas.length - 8} more lines in the transcript`] : []),
     )
   partes.push(
     '',
-    '_Resumo sem IA: ligue um provedor em Ajustes › IA e uso para as decisões e os próximos passos._',
+    '_Summary without AI: connect a provider in Settings › AI and usage for the decisions and next steps._',
   )
   return partes.join('\n')
 }
 
-/** "[12:30]" ou "[1:02:03]" no fim de um tópico: o momento da transcrição de onde veio. */
 const MARCA_NO_FIM = /\s*\[(\d{1,2}:\d{2}(?::\d{2})?)\]\s*$/
 
-/**
- * Os próximos passos do resumo, como dado: as linhas "- [ ] Responsável: ação (prazo)". Sem
- * responsável, só a ação; o prazo é o parêntese do fim, quando tem.
- */
 export function extraiAcoes(
   resumo: string,
 ): { texto: string; dono: string | null; prazo: string | null; feita: boolean }[] {
@@ -219,7 +201,6 @@ export function extraiAcoes(
   return acoes
 }
 
-/** Marca (ou desmarca) no resumo o próximo passo com este texto. */
 export function marcaAcaoNoResumo(resumo: string, texto: string, feita: boolean): string {
   let feito = false
   return resumo
@@ -234,24 +215,23 @@ export function marcaAcaoNoResumo(resumo: string, texto: string, feita: boolean)
     .join('\n')
 }
 
-/** Troca um nome errado pelo certo, só em palavra inteira, sem diferenciar maiúsculas. */
 export function corrigeNome(texto: string, de: string, para: string): string {
   const esc = de.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   if (!esc) return texto
   return texto.replace(new RegExp(`(?<![\\p{L}\\p{N}])${esc}(?![\\p{L}\\p{N}])`, 'giu'), para)
 }
 
-export const SISTEMA_ANTES_DA_REUNIAO = `Você prepara um resumo de 20 segundos para alguém que vai entrar numa reunião, em português do Brasil, a partir das notas das reuniões anteriores com as mesmas pessoas ou do mesmo assunto.
+export const sistemaAntesDaReuniao = (idioma: Idioma = 'en') =>
+  `You prepare a 20-second summary for someone about to join a meeting, in ${LINGUA[idioma]}, from the notes of earlier meetings with the same people or on the same subject.
 
-Responda só com JSON, assim: {"abertura": "...", "pontos": ["...", "...", "..."]}
-- "abertura": uma frase com a coisa mais importante para lembrar agora.
-- "pontos": até três, cada um um compromisso em aberto, uma decisão que vale, ou algo para perguntar ou ouvir.
-- Nada que não esteja nas notas. Não diga por que a reunião existe nem repita título, hora ou participantes.`
+Answer only with JSON, like this: {"abertura": "...", "pontos": ["...", "...", "..."]}
+- "abertura": one sentence with the most important thing to remember right now.
+- "pontos": up to three, each one an open commitment, a decision that still holds, or something to ask or listen for.
+- Nothing that is not in the notes. Do not say why the meeting exists or repeat the title, time or participants.`
 
-/** O material do resumo de antes: as notas das reuniões anteriores, das mais novas. */
 export function pedidoAntesDaReuniao(titulo: string, anteriores: Reuniao[]): string {
   return [
-    `Reunião que vai começar: ${titulo}`,
+    `Upcoming meeting: ${titulo}`,
     '',
     ...anteriores.map((r) =>
       [
@@ -262,7 +242,6 @@ export function pedidoAntesDaReuniao(titulo: string, anteriores: Reuniao[]): str
   ].join('\n')
 }
 
-/** Lê o JSON do resumo de antes, tolerando texto em volta. */
 export function leResumoAntes(texto: string): { abertura: string; pontos: string[] } | null {
   const m = texto.match(/\{[\s\S]*\}/)
   if (!m) return null
@@ -281,14 +260,13 @@ export function leResumoAntes(texto: string): { abertura: string; pontos: string
   }
 }
 
-/** As notas como começam numa reunião que veio com o resumo de antes. */
 export const notasDoResumoAntes = (r: { abertura: string; pontos: string[] }) =>
-  ['### Antes da reunião', `- ${r.abertura}`, ...r.pontos.map((p) => `- ${p}`), ''].join('\n')
+  ['### Before the meeting', `- ${r.abertura}`, ...r.pontos.map((p) => `- ${p}`), ''].join('\n')
 
-/** O pedido de uma mudança nas notas (encurtar, alongar, outro jeito): volta só o texto novo. */
-export const SISTEMA_MUDA_NOTAS = `Você reescreve as notas de uma reunião a pedido da pessoa, em português do Brasil, em markdown no mesmo formato.
+export const sistemaMudaNotas = (idioma: Idioma = 'en') =>
+  `You rewrite the notes of a meeting at the person's request, in ${LINGUA[idioma]}, in markdown in the same format.
 
-Regras:
-- Mantenha toda decisão, responsável, prazo, número, nome e pergunta em aberto. Não invente nada que não esteja nas notas ou na transcrição.
-- Mantenha os "### " da pessoa, os "- [ ]" e os momentos entre colchetes, como [12:30].
-- Responda só com as notas novas, sem comentário antes ou depois.`
+Rules:
+- Keep every decision, owner, deadline, number, name and open question. Do not make up anything that is not in the notes or the transcript.
+- Keep the person's "### ", the "- [ ]" and the moments in brackets, like [12:30].
+- Answer only with the new notes, with no comment before or after.`

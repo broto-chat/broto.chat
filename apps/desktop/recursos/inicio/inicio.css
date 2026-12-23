@@ -1,5 +1,3 @@
-/* Boas-vindas do app: um jardim à noite, com Brotos boiando, e um cartão no meio. */
-/* As cores vêm de packages/tokens (tokens.css, copiado no build). Aqui só o que é desta tela. */
 :root {
   --ouro-ceu: 14%;
   --verde-ceu: 12%;
@@ -60,7 +58,6 @@ input {
   color: inherit;
 }
 
-/* faixa de cima para arrastar a janela (no Mac os botões ficam nela) */
 .arrasto {
   position: fixed;
   inset: 0 0 auto 0;
@@ -69,7 +66,6 @@ input {
   z-index: 5;
 }
 
-/* o céu: um brilho dourado em cima e um verde de folha embaixo, bem fracos */
 body::before {
   content: "";
   position: fixed;
@@ -92,7 +88,6 @@ body::before {
     );
   pointer-events: none;
 }
-/* um chão de grama em pontinhos, só embaixo */
 body::after {
   content: "";
   position: fixed;
@@ -108,7 +103,6 @@ body::after {
   pointer-events: none;
 }
 
-/* Brotos boiando ao fundo, cada um no seu ritmo */
 .jardim {
   position: fixed;
   inset: 0;
@@ -129,7 +123,6 @@ body::after {
   }
 }
 
-/* abertura: o Broto grande e o nome */
 .abertura {
   position: fixed;
   inset: 0;
@@ -550,7 +543,6 @@ h2 {
   .jardim broto-pet {
     transform: rotate(0);
   }
-  /* o giro vira um ponto cheio, sem girar */
   .passos li.agora::before {
     background: var(--broto);
     border-right-color: var(--broto);
@@ -560,7 +552,6 @@ h2 {
   }
 }
 
-/* tema claro: ouro nunca como texto sobre fundo claro; o Broto fica mais discreto */
 @media (prefers-color-scheme: light) {
   .jardim broto-pet {
     opacity: calc(var(--o, 0.55) * 0.7);
@@ -623,7 +614,6 @@ h2 {
   padding: 0;
 }
 
-/* a nuvem que ainda não abriu: à vista, mas sem convidar */
 .opcao.em-breve {
   opacity: 0.55;
   cursor: default;

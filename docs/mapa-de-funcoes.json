@@ -3,17 +3,17 @@
   "funcoes": [
     {
       "id": "inicio",
-      "nome": "Início",
+      "nome": "Home",
       "rota": "/",
-      "oQue": "Resumo do time: quem trabalha, o que pede você e o que chegou.",
+      "oQue": "Team summary: who is working, what needs you and what arrived.",
       "pilotagem": {
-        "comoChegar": ["Início na barra da esquerda"],
+        "comoChegar": ["Home in the left bar"],
         "partida": "/caixa",
         "passos": [
           {
             "clicar": {
               "papel": "button",
-              "nome": "Início e caixa de entrada"
+              "nome": "Home and inbox"
             }
           },
           {
@@ -21,12 +21,12 @@
           }
         ],
         "efeito": {
-          "oQue": "O resumo do time abre, com o que pede você em cima.",
+          "oQue": "The team summary opens, with what needs you on top.",
           "rota": "/",
           "ver": [
             {
               "papel": "button",
-              "nome": "Pede você"
+              "nome": "Needs you"
             }
           ]
         }
@@ -34,17 +34,17 @@
     },
     {
       "id": "caixa",
-      "nome": "Caixa de entrada",
+      "nome": "Inbox",
       "rota": "/caixa",
-      "oQue": "O que espera você em cima, com a ação na linha; menções, diretas e threads por dia.",
+      "oQue": "What waits on you on top, with the action on the line; mentions, directs and threads by day.",
       "pilotagem": {
-        "comoChegar": ["Caixa na barra da esquerda"],
+        "comoChegar": ["Inbox in the left bar"],
         "partida": "/",
         "passos": [
           {
             "clicar": {
               "papel": "button",
-              "nome": "Caixa de entrada"
+              "nome": "Inbox"
             }
           },
           {
@@ -52,11 +52,11 @@
           }
         ],
         "efeito": {
-          "oQue": "A caixa de entrada abre com o que espera você.",
+          "oQue": "The inbox opens with what is waiting for you.",
           "rota": "/caixa",
           "ver": [
             {
-              "texto": "Esperando você"
+              "texto": "Waiting for you"
             }
           ]
         }
@@ -64,28 +64,28 @@
     },
     {
       "id": "conversa-direta",
-      "nome": "Conversa direta com um agente",
+      "nome": "Direct chat with an agent",
       "rota": "/c/cv-dm-ag-seiva",
-      "oQue": "Falar com um agente, ver o trabalho dele e responder o que ele pede.",
+      "oQue": "Talk to an agent, watch its work and answer what it asks.",
       "pilotagem": {
-        "comoChegar": ["Lista de conversas", "Seiva", "Campo de mensagem"],
+        "comoChegar": ["Chat list", "Seiva", "Message field"],
         "partida": "/",
         "passos": [
           {
             "clicar": {
               "papel": "button",
-              "nome": "Seiva Braço direito"
+              "nome": "Seiva Right hand"
             }
           },
           {
             "esperar": {
-              "rotulo": "Mensagem para Seiva"
+              "rotulo": "Message Seiva"
             }
           },
           {
-            "digitar": "Pode me mandar o resumo do dia?",
+            "digitar": "Can you send me the daily summary?",
             "em": {
-              "rotulo": "Mensagem para Seiva"
+              "rotulo": "Message Seiva"
             }
           },
           {
@@ -99,11 +99,11 @@
           }
         ],
         "efeito": {
-          "oQue": "A mensagem aparece na conversa com a Seiva.",
+          "oQue": "The message appears in the chat with Seiva.",
           "rota": "/c/cv-dm-ag-seiva",
           "ver": [
             {
-              "texto": "Pode me mandar o resumo do dia?"
+              "texto": "Can you send me the daily summary?"
             }
           ]
         }
@@ -111,17 +111,17 @@
     },
     {
       "id": "canal",
-      "nome": "Canal",
+      "nome": "Channel",
       "rota": "/c/cv-produto",
-      "oQue": "Pessoas e agentes no mesmo canal, com menções, threads e enquetes.",
+      "oQue": "People and agents in the same channel, with mentions, threads and polls.",
       "pilotagem": {
-        "comoChegar": ["Lista de conversas", "#produto"],
+        "comoChegar": ["Chat list", "#product"],
         "partida": "/",
         "passos": [
           {
             "clicar": {
               "papel": "button",
-              "nome": "#produto"
+              "nome": "#product"
             }
           },
           {
@@ -129,12 +129,12 @@
           }
         ],
         "efeito": {
-          "oQue": "O canal #produto abre, com pessoas e agentes na mesma conversa.",
+          "oQue": "The #product channel opens, with people and agents in the same conversation.",
           "rota": "/c/cv-produto",
           "ver": [
             {
               "papel": "heading",
-              "nome": "#produto"
+              "nome": "#product"
             }
           ]
         }
@@ -142,29 +142,29 @@
     },
     {
       "id": "novo-agente",
-      "nome": "Novo agente",
+      "nome": "New agent",
       "rota": "/novo",
-      "oQue": "Montar um agente a partir de um modelo ou do zero."
+      "oQue": "Build an agent from a template or from scratch."
     },
     {
       "id": "equipe-lista",
-      "nome": "Equipe em lista",
+      "nome": "Team as a list",
       "rota": "/equipe/lista",
-      "oQue": "Todos os agentes e pessoas, com estado e função.",
+      "oQue": "All agents and people, with status and role.",
       "pilotagem": {
-        "comoChegar": ["Equipe na barra da esquerda", "Lista"],
+        "comoChegar": ["Team in the left bar", "List"],
         "partida": "/",
         "passos": [
           {
             "clicar": {
               "papel": "button",
-              "nome": "Equipe"
+              "nome": "Team"
             }
           },
           {
             "clicar": {
               "papel": "button",
-              "nome": "Lista"
+              "nome": "List"
             }
           },
           {
@@ -172,7 +172,7 @@
           }
         ],
         "efeito": {
-          "oQue": "Agentes e pessoas do time em lista, com estado e função.",
+          "oQue": "The team agents and people as a list, with status and role.",
           "rota": "/equipe/lista",
           "ver": [
             {
@@ -184,23 +184,23 @@
     },
     {
       "id": "equipe-organograma",
-      "nome": "Organograma",
+      "nome": "Org chart",
       "rota": "/equipe/organograma",
-      "oQue": "Quem responde a quem."
+      "oQue": "Who answers to whom."
     },
     {
       "id": "equipe-mapa",
-      "nome": "Mapa da equipe",
+      "nome": "Team map",
       "rota": "/equipe/mapa",
-      "oQue": "Setores e quem trabalha com quem."
+      "oQue": "Sectors and who works with whom."
     },
     {
       "id": "agente-visao",
-      "nome": "Agente: visão geral",
+      "nome": "Agent: overview",
       "rota": "/a/ag-seiva/visao",
-      "oQue": "O que o agente fez, gasto e trabalhos recentes.",
+      "oQue": "What the agent did, spending and recent work.",
       "pilotagem": {
-        "comoChegar": ["Equipe na barra da esquerda", "Lista", "Seiva", "Visão geral"],
+        "comoChegar": ["Team in the left bar", "List", "Seiva", "Overview"],
         "partida": "/equipe/lista",
         "passos": [
           {
@@ -211,7 +211,7 @@
           {
             "clicar": {
               "papel": "button",
-              "nome": "Visão geral"
+              "nome": "Overview"
             }
           },
           {
@@ -219,11 +219,11 @@
           }
         ],
         "efeito": {
-          "oQue": "A visão geral da Seiva abre, com o que ela faz e o trabalho recente.",
+          "oQue": "The overview of Seiva opens, with what she does and recent work.",
           "rota": "/a/ag-seiva/visao",
           "ver": [
             {
-              "texto": "Trabalho recente"
+              "texto": "Recent work"
             }
           ]
         }
@@ -231,65 +231,65 @@
     },
     {
       "id": "agente-instrucoes",
-      "nome": "Agente: instruções",
+      "nome": "Agent: instructions",
       "rota": "/a/ag-seiva/instrucoes",
-      "oQue": "Como o agente trabalha, modelo e esforço."
+      "oQue": "How the agent works, model and effort."
     },
     {
       "id": "agente-aparencia",
-      "nome": "Agente: aparência",
+      "nome": "Agent: appearance",
       "rota": "/a/ag-seiva/aparencia",
-      "oQue": "Cor, expressão e chapéu do Broto do agente."
+      "oQue": "Color, expression and hat of the agent's Broto."
     },
     {
       "id": "agente-memoria",
-      "nome": "Agente: memória",
+      "nome": "Agent: memory",
       "rota": "/a/ag-seiva/memoria",
-      "oQue": "O que o agente lembra, para ler, corrigir ou apagar."
+      "oQue": "What the agent remembers, to read, fix or erase."
     },
     {
       "id": "agente-acesso",
-      "nome": "Agente: acesso",
+      "nome": "Agent: access",
       "rota": "/a/ag-seiva/acesso",
-      "oQue": "Apps, comandos, sites e o que pede ok."
+      "oQue": "Apps, commands, sites and what asks for ok."
     },
     {
       "id": "agente-cerebro",
-      "nome": "Agente: cérebro",
+      "nome": "Agent: brain",
       "rota": "/a/ag-seiva/cerebro",
-      "oQue": "As páginas da wiki que o agente consulta."
+      "oQue": "The wiki pages the agent consults."
     },
     {
       "id": "agente-computador",
-      "nome": "Agente: computador",
+      "nome": "Agent: computer",
       "rota": "/a/ag-seiva/computador",
-      "oQue": "A máquina do agente, processos e o que ele vê na tela."
+      "oQue": "The agent's machine, processes and what it sees on the screen."
     },
     {
       "id": "agente-rotinas",
-      "nome": "Agente: rotinas",
+      "nome": "Agent: routines",
       "rota": "/a/ag-seiva/rotinas",
-      "oQue": "O que o agente faz sozinho, por horário ou gatilho."
+      "oQue": "What the agent does on its own, by schedule or trigger."
     },
     {
       "id": "trabalho-tarefas",
-      "nome": "Tarefas",
+      "nome": "Tasks",
       "rota": "/trabalho/tarefas",
-      "oQue": "Quadro de tarefas do time, com dono e estado.",
+      "oQue": "The team task board, with owner and status.",
       "pilotagem": {
-        "comoChegar": ["Trabalho na barra da esquerda", "Tarefas"],
+        "comoChegar": ["Work in the left bar", "Tasks"],
         "partida": "/",
         "passos": [
           {
             "clicar": {
               "papel": "button",
-              "nome": "Tarefas e rotinas"
+              "nome": "Tasks and routines"
             }
           },
           {
             "clicar": {
               "papel": "button",
-              "nome": "Tarefas"
+              "nome": "Tasks"
             }
           },
           {
@@ -297,12 +297,12 @@
           }
         ],
         "efeito": {
-          "oQue": "O quadro de tarefas abre, com as colunas por estado.",
+          "oQue": "The task board opens, with columns by status.",
           "rota": "/trabalho/tarefas",
           "ver": [
             {
               "papel": "heading",
-              "nome": "A fazer"
+              "nome": "To do"
             }
           ]
         }
@@ -310,220 +310,257 @@
     },
     {
       "id": "trabalho-rotinas",
-      "nome": "Rotinas",
+      "nome": "Routines",
       "rota": "/trabalho/rotinas",
-      "oQue": "Todas as rotinas do time, com a última execução."
+      "oQue": "All the team routines, with the last run."
     },
     {
       "id": "trabalho-operacao",
-      "nome": "Operação",
+      "nome": "Operation",
       "rota": "/trabalho/operacao",
-      "oQue": "O time inteiro de uma vez: capacidade em uso, quem faz o quê, a fila em ordem e os contratos dos projetos, cada um com o seu laço: entregas por semana, reversões e o que falta para juntar sozinho."
-    },
-    {
-      "id": "trabalho-organizacao",
-      "nome": "Organização",
-      "rota": "/trabalho/organizacao",
-      "oQue": "A zeladoria do time: o que espera decisão, o que está com os agentes, o que ficou para depois, o espaço de cada pasta e o que foi limpo sozinho, com o botão de ligar e desligar."
-    },
-    {
-      "id": "reunioes",
-      "nome": "Reuniões",
-      "rota": "/reunioes",
-      "oQue": "As reuniões gravadas da pessoa, por dia, e o botão de gravar a próxima."
-    },
-    {
-      "id": "reuniao",
-      "nome": "Reunião",
-      "rota": "/reunioes/reuniao-1",
-      "oQue": "Uma reunião: as notas e a transcrição ao vivo enquanto grava; depois o resumo, a transcrição e as notas."
-    },
-    {
-      "id": "biblioteca-arquivos",
-      "nome": "Arquivos",
-      "rota": "/biblioteca/arquivos",
-      "oQue": "Tudo que os agentes entregaram."
-    },
-    {
-      "id": "biblioteca-habilidades",
-      "nome": "Habilidades",
-      "rota": "/biblioteca/habilidades",
-      "oQue": "Habilidades do time, versões e quem usa; importar SKILL.md de arquivo ou de um link do GitHub."
-    },
-    {
-      "id": "biblioteca-wiki",
-      "nome": "Cérebro do time",
-      "rota": "/biblioteca/wiki",
-      "oQue": "A wiki que os agentes leem e escrevem."
-    },
-    {
-      "id": "ajustes-conta",
-      "nome": "Sua conta",
-      "rota": "/ajustes/conta",
-      "oQue": "Nome, foto, senha, língua e o tema."
-    },
-    {
-      "id": "ajustes-notificacoes",
-      "nome": "Notificações",
-      "rota": "/ajustes/notificacoes",
-      "oQue": "Avisos no navegador, no celular e por e-mail."
-    },
-    {
-      "id": "ajustes-claude",
-      "nome": "Conectar ao Claude",
-      "rota": "/ajustes/claude",
-      "oQue": "Usar o broto de dentro do Claude."
-    },
-    {
-      "id": "ajustes-inicio",
-      "nome": "Visão geral",
-      "rota": "/ajustes/inicio",
-      "oQue": "O que falta para o workspace ficar pronto e o que pede atenção: o seu uso, as contas de IA e o servidor."
-    },
-    {
-      "id": "ajustes-agentes",
-      "nome": "Padrões dos agentes",
-      "rota": "/ajustes/agentes",
-      "oQue": "O braço direito, como os agentes falam, o Como fiz e o atalho da autonomia."
-    },
-    {
-      "id": "ajustes-geral",
-      "nome": "Identidade",
-      "rota": "/ajustes/geral",
-      "oQue": "Nome, logo, símbolo, cor e fuso do workspace, com desfazer em cada mudança.",
+      "oQue": "The whole team at once: capacity in use, who does what, the queue in order, the PRs with who wrote them, who verified and the verdict, and the project contracts, with how many rules each has and how that number changed in 30 days, each with its loop: deliveries per week, reversions and what is missing to merge on its own.",
       "pilotagem": {
-        "comoChegar": ["Ajustes na barra da esquerda", "Identidade"],
+        "comoChegar": ["Work in the left bar", "Operation"],
         "partida": "/",
         "passos": [
           {
             "clicar": {
               "papel": "button",
-              "nome": "Configurações"
+              "nome": "Tasks and routines"
             }
           },
           {
             "clicar": {
               "papel": "button",
-              "nome": "Identidade"
+              "nome": "Operation"
             }
           },
           {
-            "retrato": "identidade"
+            "retrato": "operacao"
           }
         ],
         "efeito": {
-          "oQue": "A identidade do workspace abre, com nome, logo e fuso.",
-          "rota": "/ajustes/geral"
+          "oQue": "The operation panel opens, with the PRs, who wrote them, who verified and the verdict.",
+          "rota": "/trabalho/operacao",
+          "ver": [
+            {
+              "papel": "heading",
+              "nome": "PRs and independent verification, 7 days"
+            }
+          ]
         }
       }
     },
     {
+      "id": "trabalho-organizacao",
+      "nome": "Organization",
+      "rota": "/trabalho/organizacao",
+      "oQue": "The team housekeeping: what waits for a decision, what is with the agents, what was left for later, the space of each folder and what was cleaned on its own, with the on and off switch."
+    },
+    {
+      "id": "reunioes",
+      "nome": "Meetings",
+      "rota": "/reunioes",
+      "oQue": "The person's recorded meetings, by day, and the button to record the next one."
+    },
+    {
+      "id": "reuniao",
+      "nome": "Meeting",
+      "rota": "/reunioes/reuniao-1",
+      "oQue": "One meeting: the notes and the live transcript while recording; then the summary, the transcript and the notes."
+    },
+    {
+      "id": "biblioteca-arquivos",
+      "nome": "Files",
+      "rota": "/biblioteca/arquivos",
+      "oQue": "Everything the agents delivered."
+    },
+    {
+      "id": "biblioteca-habilidades",
+      "nome": "Skills",
+      "rota": "/biblioteca/habilidades",
+      "oQue": "Team skills, versions and who uses them; import SKILL.md from a file or from a GitHub link."
+    },
+    {
+      "id": "biblioteca-wiki",
+      "nome": "Team brain",
+      "rota": "/biblioteca/wiki",
+      "oQue": "The wiki the agents read and write."
+    },
+    {
+      "id": "ajustes-conta",
+      "nome": "Your account",
+      "rota": "/ajustes/conta",
+      "oQue": "Name, photo, password, language and sessions."
+    },
+    {
+      "id": "ajustes-aparencia",
+      "nome": "Appearance",
+      "rota": "/ajustes/aparencia",
+      "oQue": "Light, dark or the system theme, only for you."
+    },
+    {
+      "id": "ajustes-notificacoes",
+      "nome": "Notifications",
+      "rota": "/ajustes/notificacoes",
+      "oQue": "Alerts in the browser, on the phone and by email."
+    },
+    {
+      "id": "ajustes-inicio",
+      "nome": "Overview",
+      "rota": "/ajustes/inicio",
+      "oQue": "What is left for the workspace to be ready and what needs attention: your usage, the AI accounts and the server."
+    },
+    {
+      "id": "ajustes-comportamento",
+      "nome": "Behavior",
+      "rota": "/ajustes/comportamento",
+      "oQue": "The right hand, how the agents talk, the How I did it note and the autonomy shortcut."
+    },
+    {
       "id": "ajustes-autonomia",
-      "nome": "Autonomia",
-      "rota": "/ajustes/autonomia",
-      "oQue": "O que os agentes fazem sozinhos e o que pede ok."
+      "nome": "Autonomy",
+      "rota": "/ajustes/comportamento/autonomia",
+      "oQue": "What the agents do on their own and what asks for ok."
     },
     {
       "id": "ajustes-ia",
-      "nome": "IA e uso",
+      "nome": "AI",
       "rota": "/ajustes/ia",
-      "oQue": "Contas de IA, ordem de uso e gasto."
+      "oQue": "Providers, AI accounts, order of use and the models of this computer."
+    },
+    {
+      "id": "ajustes-ia-uso",
+      "nome": "AI: usage and plan",
+      "rota": "/ajustes/ia/uso",
+      "oQue": "Your AI plan, how much it covers, and the usage of accounts and agents."
+    },
+    {
+      "id": "ajustes-ia-claude",
+      "nome": "AI: Connect to Claude",
+      "rota": "/ajustes/ia/claude",
+      "oQue": "Use broto from inside Claude."
     },
     {
       "id": "ajustes-ia-voz",
-      "nome": "IA e uso: voz",
+      "nome": "AI: voice",
       "rota": "/ajustes/ia/voz",
-      "oQue": "Quem transforma a fala em texto: modelo neste servidor, conta de IA ou chave nova."
+      "oQue": "Who turns speech into text: a model on this server, an AI account or a new key."
     },
     {
       "id": "ajustes-apps",
       "nome": "Apps",
       "rota": "/ajustes/apps",
-      "oQue": "Loja de apps e servidores MCP: conectar várias contas, reconectar, cabeçalhos e quem usa cada um."
+      "oQue": "App store and MCP servers: connect several accounts, reconnect, headers and who uses each one."
     },
     {
       "id": "ajustes-app-detalhe",
-      "nome": "Um app conectado",
+      "nome": "A connected app",
       "rota": "/ajustes/apps/c/cx-github",
-      "oQue": "Quem usa o app, as ferramentas e o que os agentes fizeram por ele: cada chamada, quem fez, quando e se deu certo."
+      "oQue": "Who uses the app, the tools and what the agents did with it: each call, who made it, when and whether it worked."
     },
     {
       "id": "ajustes-maquinas",
-      "nome": "Máquinas",
+      "nome": "Machines",
       "rota": "/ajustes/maquinas",
-      "oQue": "Computadores e servidores onde os agentes trabalham."
+      "oQue": "Computers and servers where the agents work."
     },
     {
       "id": "ajustes-cofre",
-      "nome": "Cofre",
+      "nome": "Vault",
       "rota": "/ajustes/cofre",
-      "oQue": "Chaves que os agentes usam sem ver o valor."
+      "oQue": "Keys the agents use without seeing the value."
     },
     {
       "id": "ajustes-time",
-      "nome": "Trazer e levar o time",
+      "nome": "Bring and take the team",
       "rota": "/ajustes/time",
-      "oQue": "Traz agentes, habilidades, canais, rotinas e memórias de outro app ou do Claude Code (.claude de um repositório ou de uma pasta), com prévia, e exporta o time num arquivo aberto."
+      "oQue": "Brings agents, skills, channels, routines and memories from another app or from Claude Code (the .claude of a repository or a folder), with a preview, and exports the team to an open file."
     },
     {
       "id": "ajustes-pessoas",
-      "nome": "Pessoas",
+      "nome": "People",
       "rota": "/ajustes/pessoas",
-      "oQue": "Quem está no time e o papel de cada um."
+      "oQue": "Who is on the team and each one's role."
     },
     {
       "id": "ajustes-cargos",
-      "nome": "Cargos",
+      "nome": "Roles",
       "rota": "/ajustes/cargos",
-      "oQue": "Permissões por cargo."
+      "oQue": "Permissions by role."
     },
     {
       "id": "ajustes-sso",
-      "nome": "Login e SSO",
+      "nome": "Sign-in and SSO",
       "rota": "/ajustes/sso",
-      "oQue": "Entrar com a conta da empresa."
+      "oQue": "Sign in with the company account."
     },
     {
       "id": "ajustes-historico",
-      "nome": "Histórico de mudanças",
+      "nome": "Change history",
       "rota": "/ajustes/historico",
-      "oQue": "O que mudou no time e desfazer."
+      "oQue": "What changed on the team, and undo."
     },
     {
       "id": "ajustes-auditoria",
-      "nome": "Auditoria",
+      "nome": "Audit",
       "rota": "/ajustes/auditoria",
-      "oQue": "Registro de tudo que pessoas e agentes fizeram."
+      "oQue": "A record of everything people and agents did."
     },
     {
       "id": "ajustes-workspace",
-      "nome": "Dados e exclusão",
+      "nome": "Workspace",
       "rota": "/ajustes/workspace",
-      "oQue": "Seus workspaces, o backup deste e apagar, com a oferta de baixar o backup antes."
+      "oQue": "Workspace name, logo, symbol, color and time zone with undo, your workspaces, this one's backup and deleting it.",
+      "pilotagem": {
+        "comoChegar": ["Settings in the left bar", "Workspace"],
+        "partida": "/",
+        "passos": [
+          {
+            "clicar": {
+              "papel": "button",
+              "nome": "Settings"
+            }
+          },
+          {
+            "clicar": {
+              "papel": "button",
+              "nome": "Workspace"
+            }
+          },
+          {
+            "retrato": "workspace"
+          }
+        ],
+        "efeito": {
+          "oQue": "The workspace opens, with name, logo, time zone and its data.",
+          "rota": "/ajustes/workspace"
+        }
+      }
     },
     {
       "id": "ajustes-onde",
-      "nome": "Onde o broto roda",
+      "nome": "Where broto runs",
       "rota": "/ajustes/onde",
-      "oQue": "O servidor, este computador, as máquinas dos agentes e o celular numa página, com a saúde, o pareamento e o guia de instalação."
+      "oQue": "The server, this computer, the agents' machines and the phone on one page, with health, pairing and the install guide."
     },
     {
       "id": "ajustes-computador",
-      "nome": "Este computador",
+      "nome": "This computer",
       "rota": "/ajustes/computador",
-      "oQue": "No app de computador: permissões, quem usa o computador, cópias, atualização e o notch."
+      "oQue": "In the desktop app: permissions, who uses the computer, copies, updates and the notch."
     },
     {
       "id": "ajustes-servidor",
-      "nome": "Servidor",
+      "nome": "Server",
       "rota": "/ajustes/servidor",
-      "oQue": "Saúde do servidor: versão, cópia, HTTPS e disco, com o que fazer em cada problema."
+      "oQue": "Server health: version, copy, HTTPS and disk, with what to do about each problem."
     },
     {
       "id": "uso",
-      "nome": "Uso",
+      "nome": "Usage",
       "rota": "/uso",
-      "oQue": "Quanto cada agente gastou."
+      "oQue": "How much each agent spent."
     }
   ]
 }

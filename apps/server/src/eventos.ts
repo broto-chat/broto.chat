@@ -2,7 +2,6 @@ import type { Aviso, Id } from '@broto/tipos'
 
 type Ouvinte = (a: Aviso, id: string) => void
 
-/** Quantos avisos e por quanto tempo a central guarda por workspace (#694, ADR 0051). */
 export const MAX_AVISOS = 500
 export const MAX_IDADE_MS = 5 * 60_000
 
@@ -10,7 +9,6 @@ type Guardado = { n: number; a: Aviso; em: number }
 type Buraco = { motivo: 'desconhecido' | 'fora-da-janela' | 'outro-servidor' }
 type Historico = { epoca: string; proximo: number; itens: Guardado[] }
 
-/** Quem está olhando cada workspace, para o SSE, e os últimos avisos para quem volta de uma queda. */
 export class Central {
   private readonly ouvintes = new Map<Id, Set<Ouvinte>>()
   private readonly historicos = new Map<Id, Historico>()
@@ -20,7 +18,6 @@ export class Central {
   private historico(workspaceId: Id): Historico {
     let h = this.historicos.get(workspaceId)
     if (!h) {
-      // a época muda a cada servidor e a cada workspace: id velho ou de outro lugar nunca casa
       h = { epoca: crypto.randomUUID().replaceAll('-', '').slice(0, 8), proximo: 1, itens: [] }
       this.historicos.set(workspaceId, h)
     }
@@ -56,16 +53,10 @@ export class Central {
     for (const f of this.ouvintes.get(workspaceId) ?? []) {
       try {
         f(a, id)
-      } catch {
-        // um ouvinte quebrado não derruba os outros
-      }
+      } catch {}
     }
   }
 
-  /**
-   * O que faltou depois de `ultimo` (o Last-Event-ID), em ordem. Sem id, não há o que reenviar.
-   * Id malformado, de outro servidor ou workspace, ou fora da janela guardada: `recarregue`.
-   */
   desde(workspaceId: Id, ultimo: string | null | undefined): { avisos: { id: string; a: Aviso }[] } | Buraco {
     if (!ultimo) return { avisos: [] }
     const m = /^([0-9a-f]{8})\.([1-9][0-9]{0,15})$/.exec(ultimo)

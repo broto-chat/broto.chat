@@ -3,6 +3,7 @@ import { useMemo, useRef, useState } from 'react'
 import { type AchadoMensagem, api } from '../cliente/api'
 import { vai } from '../cliente/rota'
 import { useEstado } from '../cliente/store'
+import { type Chave, useT } from '../comum/i18n'
 import { nomeDoAutor } from '../comum/pecas'
 import { PERMISSAO_DA_SECAO } from '../comum/permissoesDasSecoes'
 import { useCarrega } from '../ganchos/carga'
@@ -12,7 +13,44 @@ import { quando } from '../primitivas/base'
 import { Icone } from '../primitivas/Icone'
 import { filtrosDaBusca, pedacosDoTrecho, porNome } from './buscaFiltros'
 
+const GRUPOS: Record<string, Chave> = {
+  pedir: 'shell.search.group.ask',
+  conversas: 'shell.search.group.chats',
+  mensagens: 'shell.search.group.messages',
+  irPara: 'shell.search.group.goTo',
+  biblioteca: 'shell.search.group.library',
+}
+
+const PAGINAS: [Chave, string, string, Chave][] = [
+  ['shell.search.page.home', '', 'inicio', 'shell.search.kind.page'],
+  ['shell.search.page.agents', '/agentes', 'bot', 'shell.search.kind.page'],
+  ['shell.search.page.tasks', '/trabalho/tarefas', 'trabalho', 'shell.search.kind.page'],
+  ['shell.search.page.routines', '/trabalho/rotinas', 'relogio', 'shell.search.kind.page'],
+  ['shell.search.page.files', '/biblioteca', 'arquivo', 'shell.search.kind.page'],
+  ['shell.search.page.skills', '/biblioteca/habilidades', 'raio', 'shell.search.kind.page'],
+  ['shell.search.page.brain', '/biblioteca/wiki', 'wiki', 'shell.search.kind.page'],
+  ['shell.search.page.newAgent', '/novo', 'mais', 'shell.search.kind.action'],
+  ['shell.search.page.connectApp', '/ajustes/apps', 'tomada', 'shell.search.kind.action'],
+  ['shell.search.page.invite', '/ajustes/pessoas', 'pessoas', 'shell.search.kind.action'],
+  ['shell.search.page.settings', '/ajustes', 'ajustes', 'shell.search.kind.settings'],
+  ['shell.search.page.account', '/ajustes/conta', 'usuario', 'shell.search.kind.settings'],
+  ['shell.search.page.notifications', '/ajustes/notificacoes', 'sino', 'shell.search.kind.settings'],
+  ['shell.search.page.ai', '/ajustes/ia', 'ia', 'shell.search.kind.settings'],
+  ['shell.search.page.apps', '/ajustes/apps', 'tomada', 'shell.search.kind.settings'],
+  ['shell.search.page.machines', '/ajustes/maquinas', 'computador', 'shell.search.kind.settings'],
+  ['shell.search.page.vault', '/ajustes/cofre', 'cadeado', 'shell.search.kind.settings'],
+  ['shell.search.page.usage', '/ajustes/ia/uso', 'grafico', 'shell.search.kind.settings'],
+  ['shell.search.page.people', '/ajustes/pessoas', 'pessoas', 'shell.search.kind.settings'],
+  ['shell.search.page.audit', '/ajustes/auditoria', 'historico', 'shell.search.kind.settings'],
+  ['shell.search.page.overview', '/ajustes/inicio', 'inicio', 'shell.search.kind.settings'],
+  ['shell.search.page.identity', '/ajustes/workspace', 'grade', 'shell.search.kind.settings'],
+  ['shell.search.page.agentDefaults', '/ajustes/comportamento', 'bot', 'shell.search.kind.settings'],
+  ['shell.search.page.data', '/ajustes/workspace', 'download', 'shell.search.kind.settings'],
+  ['shell.search.page.where', '/ajustes/onde', 'globo', 'shell.search.kind.settings'],
+]
+
 export function Busca({ fecha }: { fecha: () => void }) {
+  const { t } = useT()
   const painel = useEstado((e) => e.painel)
   const ws = useEstado((e) => e.ws) as string
   const [q, setQ] = useState('')
@@ -61,7 +99,7 @@ export function Busca({ fecha }: { fecha: () => void }) {
 
   const opcoes = useMemo(() => {
     if (!painel) return []
-    const t = q.trim().toLowerCase()
+    const termo = q.trim().toLowerCase()
     const r: {
       chave: string
       rotulo: React.ReactNode
@@ -71,18 +109,18 @@ export function Busca({ fecha }: { fecha: () => void }) {
       faz: () => void | Promise<void>
     }[] = []
     const pedidoPara = painel.agentes.find(
-      (a) => t.startsWith(`${a.nome.toLowerCase()},`) || t.startsWith(`${a.nome.toLowerCase()} `),
+      (a) => termo.startsWith(`${a.nome.toLowerCase()},`) || termo.startsWith(`${a.nome.toLowerCase()} `),
     )
-    if (pedidoPara && t.length > pedidoPara.nome.length + 1) {
+    if (pedidoPara && termo.length > pedidoPara.nome.length + 1) {
       const texto = q
         .trim()
         .slice(pedidoPara.nome.length + 1)
         .trim()
       r.push({
         chave: 'pedir',
-        grupo: 'Pedir',
-        rotulo: `Pedir a ${pedidoPara.nome}: “${texto}”`,
-        sub: 'envia na conversa direta',
+        grupo: 'pedir',
+        rotulo: t('shell.search.askAgent', { name: pedidoPara.nome, text: texto }),
+        sub: t('shell.search.sendsInDirect'),
         icone: (
           <Broto
             cor={pedidoPara.cor}
@@ -101,12 +139,12 @@ export function Busca({ fecha }: { fecha: () => void }) {
       })
     }
     for (const a of painel.agentes) {
-      if (t && !a.nome.toLowerCase().includes(t) && !a.funcao.toLowerCase().includes(t)) continue
+      if (termo && !a.nome.toLowerCase().includes(termo) && !a.funcao.toLowerCase().includes(termo)) continue
       r.push({
         chave: `a${a.id}`,
-        grupo: 'Conversas',
+        grupo: 'conversas',
         rotulo: a.nome,
-        sub: `conversa · ${a.funcao}`,
+        sub: t('shell.search.chatSub', { role: a.funcao }),
         icone: <Broto cor={a.cor} agenteId={a.id} estado={a.estado} expressao={a.expressao} tamanho={22} />,
         faz: async () => {
           const c = painel.conversas.find((x) => x.agenteId === a.id) ?? (await api.conversaCom(ws, a.id))
@@ -115,74 +153,48 @@ export function Busca({ fecha }: { fecha: () => void }) {
       })
     }
     for (const c of painel.conversas.filter((x) => x.tipo === 'canal')) {
-      if (t && !c.nome.includes(t)) continue
+      if (termo && !c.nome.includes(termo)) continue
       r.push({
         chave: `c${c.id}`,
-        grupo: 'Conversas',
+        grupo: 'conversas',
         rotulo: `#${c.nome}`,
-        sub: 'canal',
+        sub: t('shell.search.channel'),
         icone: <Icone nome="hash" tamanho={18} />,
         faz: () => vai(`/w/${ws}/c/${c.id}`),
       })
     }
     for (const h of painel.habilidades) {
-      if (t && !`${h.nome} ${h.titulo}`.toLowerCase().includes(t.replace(/^\//, ''))) continue
+      if (termo && !`${h.nome} ${h.titulo}`.toLowerCase().includes(termo.replace(/^\//, ''))) continue
       r.push({
         chave: `h${h.id}`,
-        grupo: 'Biblioteca',
+        grupo: 'biblioteca',
         rotulo: `/${h.nome}`,
-        sub: `habilidade · ${h.titulo}`,
+        sub: t('shell.search.skillSub', { title: h.titulo }),
         icone: <Icone nome="raio" tamanho={18} />,
         faz: () => vai(`/w/${ws}/biblioteca/habilidades`),
       })
     }
     for (const p of wiki) {
-      if (!t || !`${p.titulo} ${p.corpo}`.toLowerCase().includes(t)) continue
+      if (!termo || !`${p.titulo} ${p.corpo}`.toLowerCase().includes(termo)) continue
       r.push({
         chave: `w${p.id}`,
-        grupo: 'Biblioteca',
+        grupo: 'biblioteca',
         rotulo: p.titulo,
-        sub: p.resumo || 'cérebro',
+        sub: p.resumo || t('shell.search.brain'),
         icone: <Icone nome="biblioteca" tamanho={18} />,
         faz: () => vai(`/w/${ws}/biblioteca/wiki/${p.id}`),
       })
     }
-    const paginas: [string, string, string, string][] = [
-      ['Início e caixa de entrada', '', 'inicio', 'página'],
-      ['Agentes', '/agentes', 'bot', 'página'],
-      ['Tarefas', '/trabalho/tarefas', 'trabalho', 'página'],
-      ['Rotinas', '/trabalho/rotinas', 'relogio', 'página'],
-      ['Arquivos', '/biblioteca', 'arquivo', 'página'],
-      ['Habilidades', '/biblioteca/habilidades', 'raio', 'página'],
-      ['Cérebro do time', '/biblioteca/wiki', 'wiki', 'página'],
-      ['Novo agente', '/novo', 'mais', 'ação'],
-      ['Conectar um app', '/ajustes/apps', 'tomada', 'ação'],
-      ['Convidar pessoas', '/ajustes/pessoas', 'pessoas', 'ação'],
-      ['Configurações', '/ajustes', 'ajustes', 'configurações'],
-      ['Sua conta', '/ajustes/conta', 'usuario', 'configurações'],
-      ['Notificações', '/ajustes/notificacoes', 'sino', 'configurações'],
-      ['IA e uso', '/ajustes/ia', 'ia', 'configurações'],
-      ['Apps conectados', '/ajustes/apps', 'tomada', 'configurações'],
-      ['Máquinas', '/ajustes/maquinas', 'computador', 'configurações'],
-      ['Cofre', '/ajustes/cofre', 'cadeado', 'configurações'],
-      ['Uso e custo', '/ajustes/ia/uso', 'grafico', 'configurações'],
-      ['Pessoas do time', '/ajustes/pessoas', 'pessoas', 'configurações'],
-      ['Auditoria', '/ajustes/auditoria', 'historico', 'configurações'],
-      ['Visão geral das configurações', '/ajustes/inicio', 'inicio', 'configurações'],
-      ['Identidade do workspace: nome, logo e cor', '/ajustes/geral', 'grade', 'configurações'],
-      ['Padrões dos agentes', '/ajustes/agentes', 'bot', 'configurações'],
-      ['Dados e exclusão: backup e apagar', '/ajustes/workspace', 'download', 'configurações'],
-      ['Onde o broto roda: servidor, computador e celular', '/ajustes/onde', 'globo', 'configurações'],
-    ]
-    for (const [n, c, i, sub] of paginas) {
-      if (t && !n.toLowerCase().includes(t)) continue
+    for (const [chaveNome, c, i, chaveSub] of PAGINAS) {
+      const n = t(chaveNome)
+      if (termo && !n.toLowerCase().includes(termo)) continue
       const perm = PERMISSAO_DA_SECAO[c.replace(/^\/ajustes\//, '')]
       if (perm && !painel?.permissoes.includes(perm)) continue
       r.push({
         chave: c || 'inicio',
-        grupo: 'Ir para',
+        grupo: 'irPara',
         rotulo: n,
-        sub,
+        sub: t(chaveSub),
         icone: <Icone nome={i} tamanho={18} />,
         faz: () => vai(`/w/${ws}${c}`),
       })
@@ -201,11 +213,11 @@ export function Busca({ fecha }: { fecha: () => void }) {
       )
       r.push({
         chave: `m${m.id}`,
-        grupo: 'Mensagens',
+        grupo: 'mensagens',
         rotulo: (
           <span className="trecho-busca">
             {pedacosDoTrecho(m.trecho).map((p, i) =>
-              // biome-ignore lint/suspicious/noArrayIndexKey: pedaços fixos de um trecho
+              // biome-ignore lint/suspicious/noArrayIndexKey: fixed pieces of a snippet
               p.achado ? <mark key={i}>{p.texto}</mark> : <span key={i}>{p.texto}</span>,
             )}
           </span>
@@ -217,12 +229,12 @@ export function Busca({ fecha }: { fecha: () => void }) {
     }
     const principal =
       painel.agentes.find((a) => a.id === painel.workspace.ajustes.principalId) ?? painel.agentes[0]
-    if (t && !pedidoPara && !comFiltro && principal && t.length > 3) {
+    if (termo && !pedidoPara && !comFiltro && principal && termo.length > 3) {
       r.push({
         chave: 'pedir-principal',
-        grupo: 'Pedir',
-        rotulo: `Pedir a ${principal.nome}: “${q.trim()}”`,
-        sub: 'envia na conversa direta',
+        grupo: 'pedir',
+        rotulo: t('shell.search.askAgent', { name: principal.nome, text: q.trim() }),
+        sub: t('shell.search.sendsInDirect'),
         icone: (
           <Broto cor={principal.cor} agenteId={principal.id} expressao={principal.expressao} tamanho={22} />
         ),
@@ -235,14 +247,14 @@ export function Busca({ fecha }: { fecha: () => void }) {
         },
       })
     }
-    const limite: Record<string, number> = t
+    const limite: Record<string, number> = termo
       ? comFiltro
-        ? { Mensagens: 20 }
-        : { Pedir: 2, Conversas: 6, Mensagens: 8, Biblioteca: 5, 'Ir para': 6 }
-      : { Conversas: 6, 'Ir para': 7, Biblioteca: 0 }
-    const ordem = ['Pedir', 'Conversas', 'Mensagens', 'Ir para', 'Biblioteca']
+        ? { mensagens: 20 }
+        : { pedir: 2, conversas: 6, mensagens: 8, biblioteca: 5, irPara: 6 }
+      : { conversas: 6, irPara: 7, biblioteca: 0 }
+    const ordem = ['pedir', 'conversas', 'mensagens', 'irPara', 'biblioteca']
     return ordem.flatMap((g) => r.filter((x) => x.grupo === g).slice(0, limite[g] ?? 0))
-  }, [painel, q, ws, wiki, achados, comFiltro])
+  }, [painel, q, ws, wiki, achados, comFiltro, t])
 
   const escolhe = async (i: number) => {
     const o = opcoes[i]
@@ -252,9 +264,9 @@ export function Busca({ fecha }: { fecha: () => void }) {
   }
 
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: clicar fora fecha; o teclado fecha com Esc
+    // biome-ignore lint/a11y/noStaticElementInteractions: clicking outside closes; the keyboard closes with Esc
     <div className="fundo-modal" onMouseDown={(e) => e.target === e.currentTarget && fecha()}>
-      <dialog open className="busca" aria-label="Buscar ou pedir">
+      <dialog open className="busca" aria-label={t('shell.search.label')}>
         <div className="busca-campo">
           <Icone nome="busca" tamanho={17} />
           <input
@@ -264,8 +276,8 @@ export function Busca({ fecha }: { fecha: () => void }) {
               setQ(e.target.value)
               setSel(0)
             }}
-            placeholder="Ir para, buscar mensagens (de:, em:) ou “seiva, resuma a semana”"
-            aria-label="Buscar ou pedir"
+            placeholder={t('shell.search.placeholder')}
+            aria-label={t('shell.search.label')}
             onKeyDown={(e) => {
               if (e.key === 'Escape') fecha()
               if (e.key === 'ArrowDown') {
@@ -282,12 +294,14 @@ export function Busca({ fecha }: { fecha: () => void }) {
               }
             }}
           />
-          <kbd>esc</kbd>
+          <kbd>{t('shell.search.esc')}</kbd>
         </div>
         <ul>
           {opcoes.map((o, i) => (
             <li key={o.chave}>
-              {o.grupo !== opcoes[i - 1]?.grupo && <p className="busca-grupo">{o.grupo}</p>}
+              {o.grupo !== opcoes[i - 1]?.grupo && (
+                <p className="busca-grupo">{t(GRUPOS[o.grupo] as Chave)}</p>
+              )}
               <button
                 type="button"
                 className={i === sel ? 'sel' : ''}
@@ -300,7 +314,7 @@ export function Busca({ fecha }: { fecha: () => void }) {
               </button>
             </li>
           ))}
-          {opcoes.length === 0 && <li className="discreto busca-nada">Nada encontrado.</li>}
+          {opcoes.length === 0 && <li className="discreto busca-nada">{t('shell.search.nothing')}</li>}
         </ul>
       </dialog>
     </div>

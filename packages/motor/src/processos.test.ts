@@ -73,13 +73,13 @@ async function espera(cond: () => boolean, ms = 5000) {
 describe('descreveProcesso', () => {
   test('rodando, terminado, parado e perdido', () => {
     expect(descreveProcesso({ estado: 'rodando', inicio: 0, fim: null, codigo: null }, 90_000)).toBe(
-      'rodando há 2 min',
+      'running for 2 min',
     )
     expect(descreveProcesso({ estado: 'terminou', inicio: 0, fim: 4000, codigo: 0 })).toBe(
-      'terminou com código 0 em 4 s',
+      'finished with code 0 in 4 s',
     )
-    expect(descreveProcesso({ estado: 'parado', inicio: 0, fim: 1, codigo: null })).toBe('parado')
-    expect(descreveProcesso({ estado: 'perdido', inicio: 0, fim: null, codigo: null })).toContain('perdido')
+    expect(descreveProcesso({ estado: 'parado', inicio: 0, fim: 1, codigo: null })).toBe('stopped')
+    expect(descreveProcesso({ estado: 'perdido', inicio: 0, fim: null, codigo: null })).toContain('lost')
   })
 })
 
@@ -94,7 +94,7 @@ describe('processos em segundo plano', () => {
     }
   }
 
-  test('inicia, deixa rastro, cria a vigia e acorda o agente quando termina', async () => {
+  test('starts, leaves a trace, creates the watch and wakes the agent when it ends', async () => {
     const c = cena()
     // biome-ignore lint/suspicious/noExplicitAny: contexto mínimo, só o que as ferramentas usam
     const ctx = ctxDe(c) as any
@@ -102,9 +102,9 @@ describe('processos em segundo plano', () => {
       comando: 'echo "Local: http://localhost:5173"; sleep 0.3; echo feito; exit 3',
       nome: 'dev',
     })
-    expect(String(r)).toContain('segundo plano')
+    expect(String(r)).toContain('in the background')
     const [vigia] = c.db.vigiasDoAgente(c.agente.id, true)
-    expect(vigia?.tipo).toBe('processo')
+    expect(vigia?.tipo).toBe('process')
     expect(vigia?.conversaId).toBe(c.conversa.id)
     const id = String(vigia?.alvo.processo)
 
@@ -123,29 +123,29 @@ describe('processos em segundo plano', () => {
     await c.motor.verificaVigias()
     expect(c.recebidos).toHaveLength(1)
     expect(c.recebidos[0]?.chave).toBe(`vigia:${vigia?.id}`)
-    expect(c.recebidos[0]?.texto).toContain('código 3')
+    expect(c.recebidos[0]?.texto).toContain('code 3')
     expect(c.recebidos[0]?.texto).toContain('feito')
-    expect(c.db.vigia(vigia?.id as string)?.estado).toBe('disparou')
+    expect(c.db.vigia(vigia?.id as string)?.estado).toBe('fired')
 
     // dispara uma vez só
     await c.motor.verificaVigias()
     expect(c.recebidos).toHaveLength(1)
   })
 
-  test('processo parado de propósito cancela a vigia e ninguém é acordado', async () => {
+  test('a process stopped on purpose cancels the watch and nobody is woken', async () => {
     const c = cena()
     // biome-ignore lint/suspicious/noExplicitAny: idem
     const ctx = ctxDe(c) as any
     await ferramenta('processo_iniciar').executa(ctx, { comando: 'sleep 30' })
     const [vigia] = c.db.vigiasDoAgente(c.agente.id, true)
     const id = String(vigia?.alvo.processo)
-    expect(String(await ferramenta('processo_parar').executa(ctx, { id }))).toContain('parado')
-    expect(c.db.vigia(vigia?.id as string)?.estado).toBe('cancelada')
+    expect(String(await ferramenta('processo_parar').executa(ctx, { id }))).toContain('stopped')
+    expect(c.db.vigia(vigia?.id as string)?.estado).toBe('canceled')
     await c.motor.verificaVigias()
     expect(c.recebidos).toHaveLength(0)
   })
 
-  test('vigia vencida não acorda ninguém', async () => {
+  test('an expired watch wakes nobody', async () => {
     const c = cena()
     const v = c.db.criaVigia({
       workspaceId: c.w.id,
@@ -153,27 +153,27 @@ describe('processos em segundo plano', () => {
       conversaId: c.conversa.id,
       threadId: null,
       pessoaId: c.p.id,
-      tipo: 'processo',
+      tipo: 'process',
       alvo: { processo: 'nao-existe' },
       motivo: 'x',
       proximaEm: 0,
       expiraEm: Date.now() - 1,
     })
     await c.motor.verificaVigias()
-    expect(c.db.vigia(v.id)?.estado).toBe('vencida')
+    expect(c.db.vigia(v.id)?.estado).toBe('expired')
     expect(c.recebidos).toHaveLength(0)
   })
 
-  test('sem o gerente de processos a ferramenta recusa', async () => {
+  test('without the process manager the tool refuses', async () => {
     const c = cena()
     // biome-ignore lint/suspicious/noExplicitAny: idem
     const ctx = { ...ctxDe(c), processos: undefined } as any
     await expect(ferramenta('processo_iniciar').executa(ctx, { comando: 'true' })).rejects.toThrow(
-      'não estão',
+      'not available',
     )
   })
 
-  test('a saída com uma chave do cofre chega mascarada ao agente', async () => {
+  test('output with a vault key reaches the agent masked', async () => {
     const segredo = 'tok-super-secreto-123'
     const c = cena(async () => segredo)
     c.db.criaItemCofre(
@@ -206,7 +206,7 @@ describe('processos em segundo plano', () => {
     expect(c.recebidos[0]?.texto).not.toContain(segredo)
   })
 
-  test('sem conseguir buscar a chave de novo (reinício), a saída fica retida', async () => {
+  test('unable to fetch the key again (restart), the output is withheld', async () => {
     const c = cena(async () => null)
     const p = c.motor.processos.inicia({
       agente: c.agente.id,
@@ -221,7 +221,7 @@ describe('processos em segundo plano', () => {
       conversaId: c.conversa.id,
       threadId: null,
       pessoaId: c.p.id,
-      tipo: 'processo',
+      tipo: 'process',
       alvo: { processo: p.id, nome: p.nome, segredos: ['API_TOKEN'] },
       motivo: 'x',
       proximaEm: 0,
@@ -229,8 +229,8 @@ describe('processos em segundo plano', () => {
     })
     await espera(() => c.motor.processos.ve(c.agente.id, c.pasta, p.id).estado !== 'rodando')
     await c.motor.verificaVigias()
-    expect(c.db.vigia(v.id)?.estado).toBe('disparou')
+    expect(c.db.vigia(v.id)?.estado).toBe('fired')
     expect(c.recebidos[0]?.texto).not.toContain('vazou-isto')
-    expect(c.recebidos[0]?.texto).toContain('retida')
+    expect(c.recebidos[0]?.texto).toContain('withheld')
   })
 })

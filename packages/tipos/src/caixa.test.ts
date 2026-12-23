@@ -3,6 +3,12 @@ import { describe, expect, test } from 'bun:test'
 import type { Agente } from './agente'
 import { type DadosCaixa, montaCaixa } from './caixa'
 import type { Conversa, Mensagem } from './conversa'
+import type { Aprovacao } from './execucao'
+import { usaIdiomaNosTestes } from './idiomaNosTestes'
+import type { PaginaWiki } from './memoria'
+import type { Tarefa } from './tarefa'
+
+usaIdiomaNosTestes('pt-BR')
 
 const agora = Date.now()
 const sol = { id: 'a1', nome: 'Sol' } as Agente
@@ -45,8 +51,8 @@ const base = (extra: Partial<DadosCaixa>): DadosCaixa => ({
   ...extra,
 })
 
-describe('montaCaixa: o que espera você', () => {
-  test('pergunta com opções sem resposta espera, com a ação e o lugar', () => {
+describe('buildInbox: what is waiting for you', () => {
+  test('a question with options and no answer waits, with the action and the place', () => {
     const itens = montaCaixa(
       base({
         perguntas: [
@@ -77,7 +83,7 @@ describe('montaCaixa: o que espera você', () => {
     expect(q?.acao).toEqual({ tipo: 'escolhas', mensagemId: 'q1', opcoes: ['A', 'B'] })
   })
 
-  test('o agente perguntou de novo na mesma conversa: só a pergunta mais nova espera', () => {
+  test('the agent asked again in the same conversation: only the newest question waits', () => {
     const pergunta = (id: string, em: number, conversaId = 'c1') =>
       msg({ id, conversaId, criadoEm: em, partes: [{ tipo: 'escolhas', pergunta: id, opcoes: ['A'] }] })
     const itens = montaCaixa(
@@ -97,7 +103,7 @@ describe('montaCaixa: o que espera você', () => {
     ).toEqual(['nova', 'outra'])
   })
 
-  test('enquete aberta espera só quem não votou', () => {
+  test('an open poll waits only for whoever has not voted', () => {
     const enquete = (votos: Record<string, number[]>) =>
       msg({
         id: 'e1',
@@ -121,7 +127,7 @@ describe('montaCaixa: o que espera você', () => {
     )
   })
 
-  test('o que espera vem antes do resto', () => {
+  test('what is waiting comes before the rest', () => {
     const itens = montaCaixa(
       base({
         perguntas: [
@@ -137,15 +143,15 @@ describe('montaCaixa: o que espera você', () => {
   })
 })
 
-describe('montaCaixa: conversas', () => {
-  test('mensagem direta não lida vira uma linha por conversa', () => {
+describe('buildInbox: conversations', () => {
+  test('an unread direct message becomes one line per conversation', () => {
     const d = montaCaixa(base({})).find((i) => i.tipo === 'direta')
     expect(d?.titulo).toBe('Sol mandou 2 mensagens')
     expect(d?.texto).toBe('Status das tarefas')
     expect(d?.pendente).toBe(false)
   })
 
-  test('respostas numa thread viram uma linha; quem marcou a pessoa fica só como menção', () => {
+  test('replies in a thread become one line; whoever tagged the person stays only as a mention', () => {
     const itens = montaCaixa(
       base({
         threads: [
@@ -161,5 +167,57 @@ describe('montaCaixa: conversas', () => {
     expect(th[0]?.texto).toBe('subiu o PR')
     expect(th[0]?.titulo).toContain('2 respostas')
     expect(th[0]?.alvo).toEqual({ tela: 'conversa', conversaId: 'c1', threadId: 't1' })
+  })
+})
+
+describe('buildInbox: key and window', () => {
+  const tarefa = {
+    id: 't1',
+    numero: 7,
+    titulo: 'Revisar contrato',
+    estado: 'review',
+    agenteId: 'a1',
+    provas: [],
+    atualizadoEm: agora - 30 * 86_400_000,
+  } as unknown as Tarefa
+  const aprovacao = {
+    id: 'ap1',
+    estado: 'pending',
+    titulo: 'Mandar e-mail',
+    resumo: 'para o cliente',
+    agenteId: 'a1',
+    conversaId: null,
+    criadoEm: agora - 30 * 86_400_000,
+  } as unknown as Aprovacao
+
+  test('the same fact gives the same key, so read and archived do not come back', () => {
+    const dados = base({ tarefas: [tarefa], aprovacoes: [aprovacao] })
+    expect(montaCaixa(dados).map((i) => i.chave)).toEqual(montaCaixa(dados).map((i) => i.chave))
+    expect(montaCaixa(dados).map((i) => i.chave)).toContain('ap:ap1')
+  })
+
+  test('pending ok and review requests get in even before the window; the rest do not', () => {
+    const itens = montaCaixa(
+      base({
+        tarefas: [tarefa],
+        aprovacoes: [aprovacao],
+        mensagens: [msg({ id: 'velha', texto: '@enrick olha', criadoEm: agora - 30 * 86_400_000 })],
+      }),
+    )
+    expect(itens.map((i) => i.tipo).sort()).toEqual(['aprovacao', 'direta', 'revisao'])
+  })
+
+  test('the wiki only gets in when an agent touches it', () => {
+    const pagina = (editorTipo: string) =>
+      ({
+        id: `p-${editorTipo}`,
+        titulo: editorTipo,
+        editorTipo,
+        editorId: editorTipo === 'agente' ? 'a1' : 'p2',
+        criadoEm: agora - 1000,
+        atualizadoEm: agora - 1000,
+      }) as unknown as PaginaWiki
+    const itens = montaCaixa(base({ paginas: [pagina('agente'), pagina('pessoa')] }))
+    expect(itens.filter((i) => i.tipo === 'wiki').map((i) => i.titulo)).toEqual(['agente'])
   })
 })

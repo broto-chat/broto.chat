@@ -34,6 +34,7 @@ import type { PonteTelegram } from '../telegram'
 import type { TravaDeDisco } from '../travaDeDisco'
 import type { MotorEscolhido } from '../voz'
 import type { VozLocal } from '../vozLocal'
+import type { AvisoPush, Inscricao } from '../webpush'
 import type { Vars } from './pedido'
 import type { criaPermissoes } from './permissoes'
 
@@ -53,6 +54,7 @@ export interface Contexto extends Permissoes {
   motor: Motor
   eu: (c: Context) => Pessoa
   buscaAuditoria: typeof fetch
+  empurraPush: (aparelhos: Inscricao[], aviso: AvisoPush) => Promise<number>
   enviador: Enviador | null
   chaves: Map<string, string>
   carregaChaves: (ws: Id) => Promise<void>

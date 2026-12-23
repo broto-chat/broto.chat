@@ -3,6 +3,7 @@ import { type FormEvent, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { api, type Ligacao, type NovaConexao } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
+import { t as traduz, useT } from '../../comum/i18n'
 import { useEvento } from '../../ganchos/evento'
 import { useQuandoMuda } from '../../ganchos/quandoMuda'
 import { avisa } from '../../primitivas/Avisos'
@@ -21,11 +22,36 @@ import { Icone } from '../../primitivas/Icone'
 import { IconeApp } from '../../primitivas/IconeApp'
 
 export const ESTADO: Record<Conexao['estado'], { papel: Papel; texto: string }> = {
-  nova: { papel: 'neutro', texto: 'nova' },
-  ligada: { papel: 'pronto', texto: 'ligada' },
-  'precisa-entrar': { papel: 'atencao', texto: 'precisa entrar' },
-  erro: { papel: 'erro', texto: 'com erro' },
-  desligada: { papel: 'neutro', texto: 'desligada' },
+  new: {
+    papel: 'neutro',
+    get texto() {
+      return traduz('settings.apps.state.new')
+    },
+  },
+  connected: {
+    papel: 'pronto',
+    get texto() {
+      return traduz('settings.apps.state.on')
+    },
+  },
+  'needs-login': {
+    papel: 'atencao',
+    get texto() {
+      return traduz('settings.apps.state.signIn')
+    },
+  },
+  error: {
+    papel: 'erro',
+    get texto() {
+      return traduz('settings.apps.state.error')
+    },
+  },
+  disconnected: {
+    papel: 'neutro',
+    get texto() {
+      return traduz('settings.apps.state.off')
+    },
+  },
 }
 
 interface LinhaCabecalho {
@@ -34,7 +60,7 @@ interface LinhaCabecalho {
   valor: string
 }
 
-type ComoEntra = 'automatico' | 'nenhuma' | 'token' | 'oauth' | 'oauth-proprio' | `modo:${string}`
+type ComoEntra = 'automatico' | 'none' | 'token' | 'oauth' | 'oauth-proprio' | `modo:${string}`
 
 export function ConectarApp({
   app,
@@ -47,6 +73,7 @@ export function ConectarApp({
   base?: Conexao
   reconectar?: Conexao
 }) {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const agentes = useEstado((e) => e.painel?.agentes) ?? []
   const origem = reconectar ?? base
@@ -107,20 +134,20 @@ export function ConectarApp({
     : proprio
       ? transporte === 'http'
         ? [
-            { valor: 'automatico', texto: 'Automático' },
-            { valor: 'token', texto: 'Chave de API' },
-            { valor: 'oauth-proprio', texto: 'App OAuth próprio' },
+            { valor: 'automatico', texto: t('settings.apps.how.auto') },
+            { valor: 'token', texto: t('settings.apps.how.key') },
+            { valor: 'oauth-proprio', texto: t('settings.apps.how.ownOauth') },
           ]
         : []
       : [
           ...(modelo.autenticacao === 'oauth'
-            ? [{ valor: 'oauth' as ComoEntra, texto: 'Entrar com a conta' }]
+            ? [{ valor: 'oauth' as ComoEntra, texto: t('settings.apps.how.account') }]
             : modelo.autenticacao === 'token'
-              ? [{ valor: 'token' as ComoEntra, texto: 'Chave de API' }]
+              ? [{ valor: 'token' as ComoEntra, texto: t('settings.apps.how.key') }]
               : []),
           ...(modelo.modosToken ?? []).map((m) => ({ valor: `modo:${m.id}` as ComoEntra, texto: m.rotulo })),
           ...(modelo.autenticacao === 'oauth' && !modelo.precisaCliente
-            ? [{ valor: 'oauth-proprio' as ComoEntra, texto: 'App OAuth próprio' }]
+            ? [{ valor: 'oauth-proprio' as ComoEntra, texto: t('settings.apps.how.ownOauth') }]
             : []),
         ]
 
@@ -152,7 +179,7 @@ export function ConectarApp({
       const autenticacao: NovaConexao['autenticacao'] | undefined =
         como === 'oauth-proprio'
           ? 'oauth'
-          : como === 'automatico' || como === 'nenhuma' || como === 'token' || como === 'oauth'
+          : como === 'automatico' || como === 'none' || como === 'token' || como === 'oauth'
             ? como
             : undefined
       const d: NovaConexao = {
@@ -188,26 +215,26 @@ export function ConectarApp({
     } catch {}
   }
 
-  const nomeApp = modelo?.nome ?? (nome || 'app')
+  const nomeApp = modelo?.nome ?? (nome || t('settings.apps.appFallback'))
   const titulo = reconectar
-    ? `Reconectar ${reconectar.nome}`
+    ? t('settings.apps.title.reconnect', { nome: reconectar.nome })
     : base
-      ? `Outra conta do ${base.nome}`
+      ? t('settings.apps.title.another', { nome: base.nome })
       : proprio
-        ? 'Conectar pelo endereço'
-        : `Conectar ${modelo.nome}`
+        ? t('settings.apps.title.address')
+        : t('settings.apps.title.connect', { nome: modelo.nome })
   const subtitulo = reconectar
     ? reconectar.autenticacao === 'oauth'
-      ? 'Abre a página de entrada de novo. Quem usa e as ferramentas continuam iguais.'
-      : 'Troque o que precisar. Quem usa e as ferramentas continuam iguais.'
+      ? t('settings.apps.sub.reopen')
+      : t('settings.apps.sub.change')
     : base
-      ? 'Entre numa conta que ainda não está conectada: o broto não consegue conferir qual é.'
+      ? t('settings.apps.sub.another')
       : proprio
-        ? 'Qualquer servidor que fale MCP.'
+        ? t('settings.apps.sub.any')
         : modelo.descricao
 
   return createPortal(
-    // biome-ignore lint/a11y/noStaticElementInteractions: clicar fora fecha; o teclado fecha com Esc
+    // biome-ignore lint/a11y/noStaticElementInteractions: clicking outside closes; the keyboard closes with Esc
     <div className="fundo-modal" onMouseDown={(e) => e.target === e.currentTarget && fecha()}>
       <dialog open className="modal modal-medio" aria-label={titulo}>
         <header className="modal-topo">
@@ -216,7 +243,7 @@ export function ConectarApp({
             <h2>{titulo}</h2>
             <p className="discreto">{subtitulo}</p>
           </div>
-          <BotaoIcone icone="x" rotulo="Fechar" onClick={fecha} />
+          <BotaoIcone icone="x" rotulo={t('settings.apps.close')} onClick={fecha} />
         </header>
         {feito ? (
           <Resultado ligacao={feito} fecha={fecha} />
@@ -225,17 +252,17 @@ export function ConectarApp({
             <div className="modal-corpo">
               {proprio && !reconectar && !base && (
                 <div>
-                  <p className="campo-rotulo">Onde ele roda</p>
+                  <p className="campo-rotulo">{t('settings.apps.where')}</p>
                   <Segmentado
-                    rotulo="Onde ele roda"
+                    rotulo={t('settings.apps.where')}
                     valor={transporte}
                     opcoes={[
-                      { valor: 'http', texto: 'Na internet (https)' },
-                      { valor: 'stdio', texto: 'No seu computador (comando)' },
+                      { valor: 'http', texto: t('settings.apps.where.http') },
+                      { valor: 'stdio', texto: t('settings.apps.where.stdio') },
                     ]}
                     muda={(v) => {
                       setTransporte(v)
-                      if (v === 'stdio') setComo('nenhuma')
+                      if (v === 'stdio') setComo('none')
                       else setComo('automatico')
                     }}
                   />
@@ -244,53 +271,53 @@ export function ConectarApp({
               {!reconectar &&
                 (proprio || stdio) &&
                 (transporte === 'http' && !stdio ? (
-                  <Campo rotulo="Endereço do servidor MCP">
+                  <Campo rotulo={t('settings.apps.mcpAddress')}>
                     <input
                       value={url}
                       onChange={(e) => setUrl(e.target.value)}
                       required
                       type="url"
                       className="mono"
-                      placeholder="https://mcp.exemplo.com/mcp"
+                      placeholder={t('settings.apps.mcpAddress.placeholder')}
                     />
                   </Campo>
                 ) : (
-                  <Campo
-                    rotulo="Comando"
-                    dica="Roda na máquina do broto, com as permissões dela. Só conecte o que você confia."
-                  >
+                  <Campo rotulo={t('settings.apps.command')} dica={t('settings.apps.command.hint')}>
                     <input
                       value={comando}
                       onChange={(e) => setComando(e.target.value)}
                       required
                       className="mono"
-                      placeholder="npx -y @modelcontextprotocol/server-filesystem ~/Documentos"
+                      placeholder={t('settings.apps.command.placeholder')}
                     />
                   </Campo>
                 ))}
               {(base || (!reconectar && !proprio && !stdio)) && !avancado && (
-                <Campo rotulo="Nome" dica="Para saber qual conta é qual, ex.: GitHub da empresa.">
+                <Campo rotulo={t('settings.apps.name')} dica={t('settings.apps.name.hint')}>
                   <input
                     value={nome}
                     onChange={(e) => setNome(e.target.value)}
                     required={Boolean(base)}
-                    placeholder={base ? `${base.nome} (outra conta)` : modelo?.nome}
+                    placeholder={base ? t('settings.apps.name.other', { nome: base.nome }) : modelo?.nome}
                   />
                 </Campo>
               )}
               {opcoesComo.length > 1 && (
                 <div>
-                  <p className="campo-rotulo">Como entrar</p>
-                  <Segmentado rotulo="Como entrar" valor={como} opcoes={opcoesComo} muda={setComo} />
+                  <p className="campo-rotulo">{t('settings.apps.howIn')}</p>
+                  <Segmentado
+                    rotulo={t('settings.apps.howIn')}
+                    valor={como}
+                    opcoes={opcoesComo}
+                    muda={setComo}
+                  />
                 </div>
               )}
               {como === 'automatico' && !reconectar && (
-                <p className="discreto pequeno">
-                  Liga direto se o servidor for aberto. Se ele pedir conta, abre a página de entrada.
-                </p>
+                <p className="discreto pequeno">{t('settings.apps.autoHint')}</p>
               )}
               {modo?.email && (
-                <Campo rotulo="E-mail da conta">
+                <Campo rotulo={t('settings.apps.accountEmail')}>
                   <input
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
@@ -302,12 +329,8 @@ export function ConectarApp({
               )}
               {precisaToken && (
                 <Campo
-                  rotulo={modo && !modo.email ? 'Chave' : 'Chave de API'}
-                  dica={
-                    modo?.ajuda ??
-                    modelo?.ajudaToken ??
-                    'Vai no cabeçalho Authorization, como Bearer. Para outro cabeçalho, use as configurações avançadas.'
-                  }
+                  rotulo={modo && !modo.email ? t('settings.apps.key') : t('settings.apps.how.key')}
+                  dica={modo?.ajuda ?? modelo?.ajudaToken ?? t('settings.apps.keyHint')}
                 >
                   <div className="campo-com-acao">
                     <input
@@ -317,9 +340,7 @@ export function ConectarApp({
                       type="password"
                       autoComplete="off"
                       className="mono"
-                      placeholder={
-                        reconectar ? 'Cole o token novo, ou deixe vazio para manter o atual' : undefined
-                      }
+                      placeholder={reconectar ? t('settings.apps.token.placeholder') : undefined}
                     />
                     {modelo?.linkToken && !modo && (
                       <a
@@ -328,7 +349,8 @@ export function ConectarApp({
                         target="_blank"
                         rel="noreferrer"
                       >
-                        <Icone nome="externo" tamanho={14} /> Criar token
+                        <Icone nome="externo" tamanho={14} />
+                        {t('settings.apps.token.create')}
                       </a>
                     )}
                   </div>
@@ -337,8 +359,9 @@ export function ConectarApp({
               {oauth && (
                 <>
                   <p className="discreto pequeno">
-                    <Icone nome="cadeado" tamanho={12} className="inline" /> Ao conectar, abre a página de
-                    entrada do {nomeApp}. Depois você volta para cá sozinho.
+                    <Icone nome="cadeado" tamanho={12} className="inline" /> {t('settings.apps.oauth.before')}
+                    {nomeApp}
+                    {t('settings.apps.oauth.after')}
                   </p>
                   {modelo?.ajudaOauth && !reconectar && (
                     <p className="discreto pequeno">{modelo.ajudaOauth}</p>
@@ -352,18 +375,18 @@ export function ConectarApp({
                     >
                       <summary>
                         {modelo?.precisaCliente
-                          ? 'Client ID e secret (obrigatórios)'
+                          ? t('settings.apps.client.required')
                           : reconectar
-                            ? 'Trocar o app OAuth (client ID e secret)'
-                            : 'Client ID e secret do seu app OAuth'}
+                            ? t('settings.apps.client.change')
+                            : t('settings.apps.client.own')}
                       </summary>
                       {modelo?.precisaCliente && <p className="discreto pequeno">{modelo.precisaCliente}</p>}
                       <p className="discreto pequeno">
-                        Endereço de retorno para cadastrar no app:{' '}
+                        {t('settings.apps.client.return')}
                         <code>{`${location.origin}/api/oauth/retorno`}</code>
                       </p>
                       <div className="grade-2">
-                        <Campo rotulo="Client ID">
+                        <Campo rotulo={t('settings.apps.client.id')}>
                           <input
                             value={clienteId}
                             onChange={(e) => setClienteId(e.target.value)}
@@ -373,7 +396,7 @@ export function ConectarApp({
                             className="mono"
                           />
                         </Campo>
-                        <Campo rotulo="Client secret">
+                        <Campo rotulo={t('settings.apps.client.secret')}>
                           <input
                             value={clienteSegredo}
                             onChange={(e) => setClienteSegredo(e.target.value)}
@@ -389,27 +412,27 @@ export function ConectarApp({
               )}
 
               {avancado && (
-                <section className="avancado-conexao" aria-label="Configurações avançadas">
+                <section className="avancado-conexao" aria-label={t('settings.apps.advanced.label')}>
                   {!reconectar && (
                     <Campo
-                      rotulo="Nome"
-                      dica={proprio ? 'Vem do servidor quando vazio.' : 'Para saber qual conta é qual.'}
+                      rotulo={t('settings.apps.name')}
+                      dica={proprio ? t('settings.apps.name.hintOwn') : t('settings.apps.name.hint2')}
                     >
                       <input
                         value={nome}
                         onChange={(e) => setNome(e.target.value)}
                         required={Boolean(base)}
-                        placeholder={proprio ? 'Ex.: Suporte' : (modelo?.nome ?? '')}
+                        placeholder={proprio ? t('settings.apps.name.placeholderOwn') : (modelo?.nome ?? '')}
                       />
                     </Campo>
                   )}
                   {!reconectar && !proprio && !stdio && modelo.enderecos && (
                     <div>
-                      <p className="campo-rotulo">Região</p>
+                      <p className="campo-rotulo">{t('settings.apps.region')}</p>
                       <Escolha
-                        rotulo="Região"
+                        rotulo={t('settings.apps.region')}
                         valor={modelo.enderecos.find((x) => x.url === url)?.url ?? ''}
-                        vazio="Endereço próprio"
+                        vazio={t('settings.apps.region.own')}
                         cheia
                         opcoes={modelo.enderecos.map((x) => ({ valor: x.url, rotulo: x.rotulo }))}
                         muda={setUrl}
@@ -417,7 +440,7 @@ export function ConectarApp({
                     </div>
                   )}
                   {!reconectar && !proprio && !stdio && (
-                    <Campo rotulo="Endereço do servidor MCP" dica="Só mude se o app usar outro endereço.">
+                    <Campo rotulo={t('settings.apps.mcpAddress')} dica={t('settings.apps.address.hint')}>
                       <input
                         value={url}
                         onChange={(e) => setUrl(e.target.value)}
@@ -428,20 +451,20 @@ export function ConectarApp({
                   )}
                   {http && (
                     <div className="cabecalhos-conexao">
-                      <p className="campo-rotulo">Cabeçalhos da requisição</p>
-                      <p className="discreto pequeno">
-                        Para uma chave que vai em outro cabeçalho, ou um gateway na frente do servidor. A
-                        maioria dos servidores não precisa.
-                      </p>
+                      <p className="campo-rotulo">{t('settings.apps.headers.title')}</p>
+                      <p className="discreto pequeno">{t('settings.apps.headers.hint')}</p>
                       {!trocaCabecalhos ? (
                         <p className="discreto pequeno">
-                          Envia hoje: {(reconectar?.cabecalhos ?? []).join(', ') || 'nenhum'}.{' '}
+                          {t('settings.apps.headers.sendsToday', {
+                            lista:
+                              (reconectar?.cabecalhos ?? []).join(', ') || t('settings.apps.headers.none'),
+                          })}
                           <button
                             type="button"
                             className="link-botao"
                             onClick={() => setTrocaCabecalhos(true)}
                           >
-                            Trocar os cabeçalhos
+                            {t('settings.apps.headers.change')}
                           </button>
                         </p>
                       ) : (
@@ -451,9 +474,9 @@ export function ConectarApp({
                               {cabecalhos.map((h, i) => (
                                 <li key={h.chave}>
                                   <input
-                                    aria-label={`Nome do cabeçalho ${i + 1}`}
+                                    aria-label={t('settings.apps.headers.nameLabel', { n: i + 1 })}
                                     value={h.nome}
-                                    placeholder="X-API-Key"
+                                    placeholder={t('settings.apps.headers.namePlaceholder')}
                                     className="mono"
                                     onChange={(e) =>
                                       setCabecalhos((l) =>
@@ -464,7 +487,7 @@ export function ConectarApp({
                                     }
                                   />
                                   <input
-                                    aria-label={`Valor do cabeçalho ${i + 1}`}
+                                    aria-label={t('settings.apps.headers.valueLabel', { n: i + 1 })}
                                     value={h.valor}
                                     type="password"
                                     autoComplete="off"
@@ -480,7 +503,7 @@ export function ConectarApp({
                                   />
                                   <BotaoIcone
                                     icone="x"
-                                    rotulo={`Remover cabeçalho ${i + 1}`}
+                                    rotulo={t('settings.apps.headers.removeLabel', { n: i + 1 })}
                                     onClick={() => setCabecalhos((l) => l.filter((x) => x.chave !== h.chave))}
                                   />
                                 </li>
@@ -499,7 +522,7 @@ export function ConectarApp({
                               ])
                             }
                           >
-                            Adicionar cabeçalho
+                            {t('settings.apps.headers.add')}
                           </Botao>
                         </>
                       )}
@@ -509,8 +532,8 @@ export function ConectarApp({
               )}
 
               {!reconectar && (
-                <fieldset className="quem-usa" aria-label="Quem pode usar">
-                  <p className="campo-rotulo">Quem pode usar</p>
+                <fieldset className="quem-usa" aria-label={t('settings.apps.who')}>
+                  <p className="campo-rotulo">{t('settings.apps.who')}</p>
                   <div className="filtros">
                     {agentes.map((a) => {
                       const sel = quem.includes(a.id)
@@ -527,10 +550,7 @@ export function ConectarApp({
                       )
                     })}
                   </div>
-                  <p className="discreto pequeno">
-                    Começam só lendo; o agente principal também pode mudar algo no {nomeApp}, sempre com o seu
-                    ok. Depois, em Quem usa, você abre ou fecha para cada agente.
-                  </p>
+                  <p className="discreto pequeno">{t('settings.apps.who.hint', { app: nomeApp })}</p>
                 </fieldset>
               )}
             </div>
@@ -538,24 +558,24 @@ export function ConectarApp({
               {(http || !proprio) && (
                 <button type="button" className="link-botao" onClick={() => setAvancado((v) => !v)}>
                   <Icone nome="filtro" tamanho={14} className="inline" />{' '}
-                  {avancado ? 'Ocultar configurações avançadas' : 'Configurações avançadas'}
+                  {avancado ? t('settings.apps.advanced.hide') : t('settings.apps.advanced.show')}
                 </button>
               )}
               {erro && <span className="erro-texto">{erro}</span>}
               <span className="espaco" />
               <Botao tipo="fantasma" onClick={fecha}>
-                Cancelar
+                {t('settings.apps.cancel')}
               </Botao>
               <Botao tipo="principal" type="submit" icone="tomada" disabled={ocupado}>
                 {ocupado
-                  ? 'Conectando…'
+                  ? t('settings.apps.connecting')
                   : reconectar
                     ? oauth
-                      ? 'Entrar de novo'
-                      : 'Reconectar'
+                      ? t('settings.apps.signInAgain')
+                      : t('settings.apps.reconnect')
                     : oauth
-                      ? 'Conectar e entrar'
-                      : 'Conectar'}
+                      ? t('settings.apps.connectSignIn')
+                      : t('settings.apps.connect')}
               </Botao>
             </footer>
           </form>
@@ -567,46 +587,42 @@ export function ConectarApp({
 }
 
 function Resultado({ ligacao, fecha }: { ligacao: Ligacao; fecha: () => void }) {
+  const { t, plural } = useT()
   const c = useEstado((e) => e.painel?.conexoes.find((x) => x.id === ligacao.conexao.id)) ?? ligacao.conexao
   return (
     <>
       <div className="modal-corpo resultado-conexao">
-        {c.estado === 'ligada' ? (
+        {c.estado === 'connected' ? (
           <>
             <Broto cor="vert" estado="respondeu" tamanho={104} interativo />
-            <h3>{c.nome} está ligado</h3>
+            <h3>{t('settings.apps.result.on', { nome: c.nome })}</h3>
             <p className="discreto">
-              {c.ferramentas.length} {c.ferramentas.length === 1 ? 'ferramenta' : 'ferramentas'} para os
-              agentes. Peça, por exemplo: "use o {c.nome} para…".
+              {plural('settings.apps.result.tools', c.ferramentas.length, { nome: c.nome })}
             </p>
             <ListaFerramentas conexao={c} />
           </>
-        ) : ligacao.entrar && c.estado !== 'erro' ? (
+        ) : ligacao.entrar && c.estado !== 'error' ? (
           <>
             <Broto cor="ouro" estado="esperando" tamanho={104} interativo />
-            <h3>Falta entrar na sua conta</h3>
-            <p className="discreto">
-              Abrimos a página de entrada do {c.nome}. Se ela não abriu, use o botão.
-            </p>
+            <h3>{t('settings.apps.result.signIn')}</h3>
+            <p className="discreto">{t('settings.apps.result.signInHint', { nome: c.nome })}</p>
             <a className="botao botao-principal" href={ligacao.entrar} target="_blank" rel="noreferrer">
-              <Icone nome="link" tamanho={16} /> Entrar no {c.nome}
+              <Icone nome="link" tamanho={16} /> {t('settings.apps.result.signInButton', { nome: c.nome })}
             </a>
           </>
         ) : (
           <>
             <Broto cor="rose" estado="falhou" tamanho={104} interativo />
-            <h3>Não consegui ligar</h3>
-            <p className="erro-texto">{c.erro ?? 'Erro desconhecido.'}</p>
-            <p className="discreto pequeno">
-              A conexão ficou salva: corrija em Configurações › Apps e teste de novo.
-            </p>
+            <h3>{t('settings.apps.result.failed')}</h3>
+            <p className="erro-texto">{c.erro ?? t('settings.apps.result.unknown')}</p>
+            <p className="discreto pequeno">{t('settings.apps.result.saved')}</p>
           </>
         )}
       </div>
       <footer className="modal-rodape">
         <span className="espaco" />
         <Botao tipo="principal" onClick={fecha}>
-          Pronto
+          {t('settings.apps.result.done')}
         </Botao>
       </footer>
     </>
@@ -614,6 +630,7 @@ function Resultado({ ligacao, fecha }: { ligacao: Ligacao; fecha: () => void }) 
 }
 
 export function ListaFerramentas({ conexao }: { conexao: Conexao }) {
+  const { t, plural } = useT()
   const ws = useEstado((e) => e.ws) as string
   const pode = useEstado((e) => e.painel?.permissoes.includes('apps.conectar') ?? false)
   const [c, setC] = useState(conexao)
@@ -639,17 +656,13 @@ export function ListaFerramentas({ conexao }: { conexao: Conexao }) {
     <>
       {!oficial && (
         <p className="discreto pequeno">
-          Este app não é um dos oficiais do catálogo: quem tem acesso <strong>Ler</strong> só usa as
-          ferramentas marcadas como leitura aqui.
-          {pode ? ' Marque as que só consultam.' : ' Quem cuida dos apps marca quais só consultam.'}
+          {t('settings.apps.tools.unofficial.before')}
+          <strong>{t('settings.apps.tools.unofficial.read')}</strong>
+          {t('settings.apps.tools.unofficial.after')}
+          {pode ? t('settings.apps.tools.markCan') : t('settings.apps.tools.markCannot')}
         </p>
       )}
-      {mudaram > 0 && (
-        <p className="aviso-linha atencao">
-          {mudaram === 1 ? '1 ferramenta mudou' : `${mudaram} ferramentas mudaram`} desde a última revisão e
-          não contam como leitura até alguém conferir.
-        </p>
-      )}
+      {mudaram > 0 && <p className="aviso-linha atencao">{plural('settings.apps.tools.changed', mudaram)}</p>}
       <ul className="lista-ferramentas-app">
         {vistas.map((f) => {
           const leitura = valeLeitura(c, f)
@@ -658,19 +671,19 @@ export function ListaFerramentas({ conexao }: { conexao: Conexao }) {
               <code>{f.nome}</code>
               <span className="discreto">{f.titulo !== f.nome ? f.titulo : f.descricao.split('.')[0]}</span>
               <span className="espaco" />
-              {f.alterada && <Etiqueta papel="atencao">mudou</Etiqueta>}
+              {f.alterada && <Etiqueta papel="atencao">{t('settings.apps.tools.tagChanged')}</Etiqueta>}
               {f.destrutiva ? (
-                <Etiqueta papel="risco">pede ok</Etiqueta>
+                <Etiqueta papel="risco">{t('settings.apps.tools.tagAsk')}</Etiqueta>
               ) : leitura ? (
-                <Etiqueta papel="neutro">só lê</Etiqueta>
+                <Etiqueta papel="neutro">{t('settings.apps.tools.tagRead')}</Etiqueta>
               ) : (
-                <Etiqueta papel="atencao">muda algo</Etiqueta>
+                <Etiqueta papel="atencao">{t('settings.apps.tools.tagWrite')}</Etiqueta>
               )}
               {pode && f.impressao && !f.destrutiva && (
-                <span className="marca-leitura" title="Conta como leitura para quem tem acesso Ler">
+                <span className="marca-leitura" title={t('settings.apps.tools.countsHint')}>
                   <Interruptor
                     ligado={leitura}
-                    rotulo={`${f.nome} conta como leitura`}
+                    rotulo={t('settings.apps.tools.countsLabel', { nome: f.nome })}
                     muda={(v) => marcando === null && void marca(f, v)}
                   />
                 </span>
@@ -681,7 +694,7 @@ export function ListaFerramentas({ conexao }: { conexao: Conexao }) {
       </ul>
       {c.ferramentas.length > 60 && !todas && (
         <button type="button" className="link-botao" onClick={() => setTodas(true)}>
-          Ver as {c.ferramentas.length} ferramentas
+          {t('settings.apps.tools.seeAll', { n: c.ferramentas.length })}
         </button>
       )}
     </>

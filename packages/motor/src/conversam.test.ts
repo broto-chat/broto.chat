@@ -8,6 +8,8 @@ import { rmSync } from 'node:fs'
 import { Banco } from '@broto/db'
 import type { Agente } from '@broto/tipos'
 import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { FERRAMENTAS } from './ferramentas'
+import type { Ferramenta } from './ferramentas/comum'
 import type { Chamada, Pedido, Provedor, Resposta } from './historico'
 import { Motor } from './motor'
 
@@ -86,7 +88,7 @@ const chama = (nome: string, argumentos: Record<string, unknown>): Chamada => ({
 })
 
 describe('agentes conversam', () => {
-  test('falar no canal: a mensagem sai lá, @Bia acorda a Bia, e a conversa mostra onde foi', async () => {
+  test('talking in the channel: the message goes out there, @Bia wakes Bia, and the conversation shows where it went', async () => {
     const { db, motor, canal, conversa, bia, pede } = prepara({
       Teo: [chama('falar', { para: '#produto', texto: '@Bia o deploy de hoje saiu, confere o painel?' })],
     })
@@ -100,10 +102,10 @@ describe('agentes conversam', () => {
     expect(final?.partes.some((x) => x.tipo === 'fala' && x.onde === '#produto')).toBe(true)
   })
 
-  test('quem foi acordado por outro agente não acorda mais ninguém (sem pingue-pongue)', async () => {
+  test('whoever was woken by another agent wakes nobody else (no ping-pong)', async () => {
     const { db, motor, canal, teo, pede } = prepara({
       Teo: [chama('falar', { para: '#produto', texto: '@Bia pode olhar?' })],
-      Bia: [chama('falar', { para: '#produto', texto: '@Teo olhei, e você?' })],
+      Bia: [chama('falar', { para: '#produto', texto: '@Teo I looked, and you?' })],
     })
     db.adicionaParticipante(canal.id, { tipo: 'agente', id: teo.id })
     pede('avise a Bia')
@@ -113,7 +115,7 @@ describe('agentes conversam', () => {
     expect(doTeo).toHaveLength(1)
   })
 
-  test('canal fora do alcance e pessoa desconhecida viram erro claro', async () => {
+  test('a channel out of reach and an unknown person become a clear error', async () => {
     const { db, motor, conversa, pede, w } = prepara({
       Teo: [chama('falar', { para: '#vendas', texto: 'oi' }), chama('falar', { para: 'Zeca', texto: 'oi' })],
     })
@@ -127,7 +129,23 @@ describe('agentes conversam', () => {
     expect(passos.filter((x) => x.estado === 'falhou')).toHaveLength(2)
   })
 
-  test('falar com uma pessoa vai para a conversa direta dela com o agente', async () => {
+  test("talking with an agent's name teaches chamar_agente, with or without #", async () => {
+    const { db, teo, conversa, w } = prepara({})
+    const execucao = db.criaExecucao({
+      workspaceId: w.id,
+      agenteId: teo.id,
+      conversaId: conversa.id,
+      pedido: 'x',
+    })
+    const falar = FERRAMENTAS.find((f) => f.nome === 'falar')
+    const ctx = { db, agente: teo, execucao, partes: [] } as unknown as Parameters<Ferramenta['executa']>[0]
+    for (const para of ['Bia', '#Bia', '@bia'])
+      await expect(falar?.executa(ctx, { para, texto: 'oi' })).rejects.toThrow(
+        'Bia is an agent, not a person or channel. To ask for something and wait for the answer, use chamar_agente',
+      )
+  })
+
+  test('talking to a person goes to their direct conversation with the agent', async () => {
     const { db, motor, p, teo, w, pede } = prepara({
       Teo: [chama('falar', { para: 'Ana', texto: 'Terminei.' })],
     })
@@ -136,24 +154,24 @@ describe('agentes conversam', () => {
     // a Ana pede numa conversa com o Rui presente? Não: o Teo fala com a Ana, numa conversa direta nova
     const e = pede('me avise')
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('pronta')
+    expect(db.execucao(e.id)?.estado).toBe('ready')
     const direta = motor.direta(w.id, p.id, teo)
     expect(db.mensagens(direta.id).length).toBeGreaterThan(0)
   })
 
-  test('perguntar: espera a resposta e o agente segue com ela', async () => {
+  test('asking: waits for the answer and the agent carries on with it', async () => {
     const { db, motor, p, w, pede } = prepara({
-      Teo: [chama('perguntar', { pergunta: 'Qual ambiente?', opcoes: ['produção', 'teste'] })],
+      Teo: [chama('perguntar', { pergunta: 'Which environment?', opcoes: ['production', 'staging'] })],
     })
     const e = pede('suba a versão')
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('esperando')
-    const [ap] = db.aprovacoes(w.id, 'pendente')
+    expect(db.execucao(e.id)?.estado).toBe('waiting')
+    const [ap] = db.aprovacoes(w.id, 'pending')
     expect(ap?.ferramenta).toBe('perguntar')
     db.respondeAprovacao(ap?.id ?? '', 'teste')
-    motor.decide(ap?.id ?? '', 'aprovada', p.id)
+    motor.decide(ap?.id ?? '', 'approved', p.id)
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('pronta')
+    expect(db.execucao(e.id)?.estado).toBe('ready')
     expect(db.aprovacao(ap?.id ?? '')?.resposta).toBe('teste')
   })
 })

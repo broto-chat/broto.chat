@@ -59,7 +59,7 @@ describe('agrupa', () => {
     expect(chaves(agrupa(itens, 'setor', { setores, canais }))).toEqual([
       ['Engenharia', ['rui', 'review']],
       ['Produto', ['max']],
-      ['Todo o time', ['geral', 'seiva']],
+      ['Whole team', ['geral', 'seiva']],
     ])
   })
   test('setor sem nada na lista não aparece', () => {
@@ -68,12 +68,12 @@ describe('agrupa', () => {
   })
   test('agente de um setor que sumiu cai em Todo o time', () => {
     const gs = agrupa([{ chave: 'x', agente: agente('x', 'apagado') }], 'setor', { setores, canais })
-    expect(gs.map((g) => g.nome)).toEqual(['Todo o time'])
+    expect(gs.map((g) => g.nome)).toEqual(['Whole team'])
   })
   test('por tipo: agentes e canais, cada um na ordem de atividade', () => {
     expect(chaves(agrupa(itens, 'tipo', { setores, canais }))).toEqual([
-      ['Agentes', ['rui', 'max', 'seiva']],
-      ['Canais', ['review', 'geral']],
+      ['Agents', ['rui', 'max', 'seiva']],
+      ['Channels', ['review', 'geral']],
     ])
   })
   test('por atividade: a lista corrida, sem cabeçalho', () => {

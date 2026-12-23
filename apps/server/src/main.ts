@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { config } from '@broto/config'
 import { Banco } from '@broto/db'
 import { pastaDoAgente, rodaNaPastaDoAgente, Zeladoria } from '@broto/motor'
-import { descreveErro } from '@broto/tipos'
+import { descreveErro, redige } from '@broto/tipos'
 import { criaApp } from './app'
 import { criaCifra, segredoMestre } from './cifra'
 import { RegistroErros } from './observabilidade'
@@ -12,38 +12,32 @@ import { ErroTroca, geraSegredo, trocaSegredo } from './trocaSegredo'
 
 const c = config()
 
-// `broto-servidor copia <arquivo>`: uma cópia consistente do banco (VACUUM INTO, o mesmo método do
-// app de computador) com o servidor ligado ou não. É o que o timer noturno da VPS chama (#456).
 if (process.argv[2] === 'copia') {
   const destino = process.argv[3]
   if (!destino) {
     console.error('uso: broto-servidor copia <arquivo.db>')
     process.exit(2)
   }
-  // só leitura e sem migração: um binário mais novo não mexe no banco do servidor que está rodando
   try {
     Banco.copiaDe(join(c.DATA_DIR, 'broto.db'), destino)
   } catch (e) {
-    console.error(`cópia falhou: ${e instanceof Error ? e.message : String(e)}`)
+    console.error(`backup failed: ${redige(e instanceof Error ? e.message : String(e))}`)
     process.exit(1)
   }
-  // a saúde do servidor mostra a última cópia: a da noite conta também
   try {
     Banco.defineEstadoNoArquivo(join(c.DATA_DIR, 'broto.db'), 'copia', { em: Date.now(), destino })
   } catch (e) {
-    console.error(`cópia pronta, mas não deu para registrar: ${e instanceof Error ? e.message : String(e)}`)
+    console.error(
+      `backup ready, but it could not be recorded: ${redige(e instanceof Error ? e.message : String(e))}`,
+    )
   }
-  console.log(`cópia pronta em ${destino}`)
+  console.log(`backup ready at ${destino}`)
   process.exit(0)
 }
 
-// `broto-servidor segredo-trocar [--ambiente /etc/broto-chat.env]`: troca o BROTO_SECRET (ADR 0079).
-// Com o servidor parado. Faz cópia antes, recifra cofre, segredos e 2FA, confere que tudo abre e
-// guarda o segredo novo. Nunca imprime segredo: só contagens e caminhos.
 if (process.argv[2] === 'segredo-trocar') {
   const i = process.argv.indexOf('--ambiente')
   const ambiente = i > -1 ? process.argv[i + 1] : undefined
-  // com --ambiente, a porta do serviço é a do arquivo (o shell de quem roda o comando costuma não ter PORT)
   const portaAmb =
     ambiente && existsSync(ambiente)
       ? /^\s*(?:export\s+)?PORT\s*=\s*["']?(\d+)/m.exec(readFileSync(ambiente, 'utf8'))?.[1]
@@ -53,19 +47,19 @@ if (process.argv[2] === 'segredo-trocar') {
     .then(() => true)
     .catch(() => false)
   if (aberto) {
-    console.error(`O servidor está ligado na porta ${porta}. Pare-o antes de trocar o segredo.`)
+    console.error(`The server is running on port ${porta}. Stop it before swapping the secret.`)
     process.exit(1)
   }
   if (c.BROTO_SECRET && !ambiente) {
     console.error(
-      'O segredo atual vem do ambiente (BROTO_SECRET). Diga qual arquivo reescrever: segredo-trocar --ambiente /etc/broto-chat.env',
+      'The current secret comes from the environment (BROTO_SECRET). Say which file to rewrite: segredo-trocar --ambiente /etc/broto-chat.env',
     )
     process.exit(2)
   }
   const arq = join(c.DATA_DIR, 'segredo')
   const antigo = c.BROTO_SECRET ?? (existsSync(arq) ? readFileSync(arq, 'utf8').trim() : undefined)
   if (!antigo) {
-    console.error('Não achei o segredo atual (BROTO_SECRET ou DATA_DIR/segredo). Nada a trocar.')
+    console.error('Could not find the current secret (BROTO_SECRET or DATA_DIR/segredo). Nothing to swap.')
     process.exit(1)
   }
   try {
@@ -75,26 +69,26 @@ if (process.argv[2] === 'segredo-trocar') {
       segredoNovo: c.BROTO_SECRET_NOVO ?? geraSegredo(),
       ...(ambiente ? { ambiente } : {}),
     })
-    console.log(`Cópia antes da troca: ${r.copia}`)
+    console.log(`Backup before the swap: ${r.copia}`)
     console.log(
-      `Recifrados: ${r.cofre} itens do cofre, ${r.segredos} segredos, ${r.doisFatores} contas com 2FA. Tudo abriu com o segredo novo.`,
+      `Re-encrypted: ${r.cofre} vault items, ${r.segredos} secrets, ${r.doisFatores} accounts with 2FA. Everything opened with the new secret.`,
     )
     console.log(
-      `Segredo novo guardado em ${r.guardadoEm}. Se ele estava no ambiente do serviço, atualize lá e religue o servidor.`,
+      `New secret saved in ${r.guardadoEm}. If it was in the service environment, update it there and restart the server.`,
     )
-    console.log('Guarde o segredo antigo até conferir o servidor: a cópia só abre com ele.')
+    console.log('Keep the old secret until you check the server: the backup only opens with it.')
     console.log(
-      'Depois de conferir, apague a cópia pre-troca e as cópias noturnas antigas (ainda abrem com o segredo antigo) e descarte o segredo antigo.',
+      'After checking, delete the pre-swap backup and the old nightly backups (they still open with the old secret) and discard the old secret.',
     )
   } catch (e) {
-    console.error(e instanceof ErroTroca ? e.message : 'A troca falhou e nada foi trocado.')
+    console.error(e instanceof ErroTroca ? e.message : 'The swap failed and nothing was changed.')
     process.exit(1)
   }
   process.exit(0)
 }
 
 mkdirSync(c.DATA_DIR, { recursive: true, mode: 0o700 })
-chmodSync(c.DATA_DIR, 0o700) // pasta que já existia com permissão ampla (#137)
+chmodSync(c.DATA_DIR, 0o700)
 const db = new Banco(join(c.DATA_DIR, 'broto.db'))
 const cifra = await criaCifra(segredoMestre(c.DATA_DIR, c.BROTO_SECRET))
 const erros = new RegistroErros()
@@ -114,16 +108,13 @@ const {
   erros,
   disco: lerDisco,
 })
-// erro que escapou de tudo vai para o log. Promessa rejeitada não derruba o servidor e fica
-// no registro sem workspace, fora do relatório de qualquer dono (#537). Exceção síncrona
-// derruba como antes, porque o estado pode estar quebrado.
 process.on('uncaughtException', (e) => {
-  console.error('erro não tratado, encerrando:', descreveErro(e))
+  console.error('unhandled error, shutting down:', descreveErro(e))
   process.exit(1)
 })
 process.on('unhandledRejection', (e) => {
   erros.registra('servidor', e, 'promessa')
-  console.error('promessa rejeitada sem tratamento:', descreveErro(e))
+  console.error('unhandled promise rejection:', descreveErro(e))
 })
 motor.inicia(c.AGENDADOR_MS)
 const zeladoria = new Zeladoria({
@@ -152,7 +143,6 @@ const relogioDaZeladoria = setInterval(
   c.AGENDADOR_MS,
 )
 
-// as máquinas e quem assiste uma tela chegam por WebSocket; o resto é a API
 const servidor = Bun.serve({
   port: c.PORT,
   hostname: c.HOST,
@@ -166,11 +156,11 @@ const servidor = Bun.serve({
 try {
   confereContasIaAntigas()
 } catch (e) {
-  console.error('contas de IA com endereço antigo:', descreveErro(e))
+  console.error('AI accounts with an old address:', descreveErro(e))
 }
-religaMaquinas().catch((e) => console.error('máquinas deste servidor:', descreveErro(e)))
-telegram.religa().catch((e) => console.error('bots do Telegram:', descreveErro(e)))
-console.log(`broto.chat em http://localhost:${servidor.port} · dados em ${c.DATA_DIR}`)
+religaMaquinas().catch((e) => console.error('machines on this server:', descreveErro(e)))
+telegram.religa().catch((e) => console.error('Telegram bots:', descreveErro(e)))
+console.log(`broto.chat at http://localhost:${servidor.port} · data in ${c.DATA_DIR}`)
 
 const encerra = async () => {
   clearInterval(relogioDaZeladoria)
@@ -182,5 +172,5 @@ process.on('SIGINT', encerra)
 process.on('SIGTERM', encerra)
 if (!c.TRUST_PROXY && c.PUBLIC_URL.startsWith('https://'))
   console.warn(
-    'Aviso: o endereço é https mas TRUST_PROXY está desligado. Atrás de funnel ou proxy, ligue TRUST_PROXY=true; senão o limite de tentativas conta todo mundo como um só IP.',
+    'Warning: the address is https but TRUST_PROXY is off. Behind a funnel or proxy, set TRUST_PROXY=true; otherwise the attempt limit counts everyone as a single IP.',
   )

@@ -1,4 +1,5 @@
 import type { Passo } from '@broto/tipos'
+import { idiomaAtual, plural, t } from './i18n'
 
 type Busca = NonNullable<Passo['busca']>
 type Liberada = Busca['liberadas'][number]
@@ -11,12 +12,15 @@ export function textoDaBusca(b: Busca): {
   vazio: boolean
   variosApps: boolean
 } {
-  const texto = `Procurou ferramentas: ${b.consulta}`
+  const texto = t('common.trace.searched', { query: b.consulta })
   const n = b.liberadas.length
-  if (!n) return { texto, resultado: 'nenhuma achada', vazio: true, variosApps: false }
+  if (!n) return { texto, resultado: t('common.trace.noneFound'), vazio: true, variosApps: false }
   const apps = new Set(b.liberadas.map((f) => f.app))
-  const de = apps.size === 1 ? `do ${[...apps][0]}` : `em ${apps.size} apps`
-  return { texto, resultado: `liberou ${n} ${de}`, vazio: false, variosApps: apps.size > 1 }
+  const resultado =
+    apps.size === 1
+      ? t('common.trace.unlockedOne', { n, app: [...apps][0] ?? '' })
+      : t('common.trace.unlockedMany', { n, apps: apps.size })
+  return { texto, resultado, vazio: false, variosApps: apps.size > 1 }
 }
 
 export function etiquetasEmOrdem(liberadas: Liberada[]): Liberada[] {
@@ -36,10 +40,11 @@ export function ferramentasDoRodape(passos: Passo[]): string | null {
   const carregadas = kit.carregadas + liberadas.size
   const sobDemanda = Math.max(0, kit.sobDemanda - liberadas.size)
   if (!carregadas && !sobDemanda) return null
-  const total = `${carregadas.toLocaleString('pt-BR')} ${carregadas === 1 ? 'ferramenta' : 'ferramentas'}`
+  const loc = idiomaAtual()
+  const total = plural('common.trace.tools', carregadas, { n: carregadas.toLocaleString(loc) })
   if (!sobDemanda) return total
-  return `${total} ${carregadas === 1 ? 'carregada' : 'carregadas'}, ${sobDemanda.toLocaleString('pt-BR')} sob demanda`
+  return t('common.trace.toolsLoaded', {
+    tools: plural('common.trace.loadedTools', carregadas, { n: carregadas.toLocaleString(loc) }),
+    onDemand: sobDemanda.toLocaleString(loc),
+  })
 }
-
-export const DICA_RODAPE =
-  'Carregadas desde o começo ou liberadas pela busca. As sob demanda ficam fora até o agente precisar.'

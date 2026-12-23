@@ -1,3 +1,4 @@
+import { localeDaTela, traduz } from '@broto/tipos'
 import { Esqueleto } from './Estados'
 
 export type NivelUso = 'livre' | 'ok' | 'perto' | 'no-teto'
@@ -8,18 +9,18 @@ export function nivelDoUso(usado: number, teto: number | null, avisarEm = 0.8): 
   return usado / teto >= avisarEm ? 'perto' : 'ok'
 }
 
-const AVISO: Record<NivelUso, string> = {
-  livre: 'Sem teto',
-  ok: '',
-  perto: 'Perto do teto',
-  'no-teto': 'Parado no teto',
+const AVISO: Record<NivelUso, () => string> = {
+  livre: () => traduz('ui.usage.noCap'),
+  ok: () => '',
+  perto: () => traduz('ui.usage.nearCap'),
+  'no-teto': () => traduz('ui.usage.atCap'),
 }
 
 export function BarraUso({
   rotulo,
   usado,
   teto,
-  formata = (v) => v.toLocaleString('pt-BR'),
+  formata = (v) => v.toLocaleString(localeDaTela()),
   avisarEm = 0.8,
   carregando = false,
   erro = false,
@@ -34,16 +35,17 @@ export function BarraUso({
   erro?: boolean
   aoTentar?: () => void
 }) {
-  if (carregando) return <Esqueleto rotulo={`Carregando ${rotulo.toLowerCase()}`} linhas={2} />
+  if (carregando)
+    return <Esqueleto rotulo={traduz('ui.usage.loading', { label: rotulo.toLowerCase() })} linhas={2} />
   if (erro)
     return (
       <div className="barra-uso-caixa nivel-erro" role="alert">
         <span className="barra-uso-rotulo">{rotulo}</span>
         <span className="barra-uso-texto">
-          Não deu para ler.{' '}
+          {traduz('ui.usage.unreadable')}{' '}
           {aoTentar && (
             <button type="button" className="barra-uso-tentar" onClick={aoTentar}>
-              Tentar de novo
+              {traduz('ui.states.retry')}
             </button>
           )}
         </span>
@@ -53,7 +55,7 @@ export function BarraUso({
     return (
       <div className="barra-uso-caixa nivel-vazio">
         <span className="barra-uso-rotulo">{rotulo}</span>
-        <span className="barra-uso-texto discreto">Nada usado ainda</span>
+        <span className="barra-uso-texto discreto">{traduz('ui.usage.none')}</span>
       </div>
     )
   }
@@ -61,8 +63,9 @@ export function BarraUso({
   const nivel = nivelDoUso(usado, limite, avisarEm)
   const fracao = limite === null ? 0 : limite <= 0 ? 1 : Math.min(1, usado / limite)
   const pct = Math.round(fracao * 100)
-  const valores = limite === null ? formata(usado) : `${formata(usado)} de ${formata(limite)}`
-  const aviso = AVISO[nivel]
+  const valores =
+    limite === null ? formata(usado) : traduz('ui.usage.of', { used: formata(usado), cap: formata(limite) })
+  const aviso = AVISO[nivel]()
   return (
     <div className={`barra-uso-caixa nivel-${nivel}`}>
       <span className="barra-uso-rotulo">{rotulo}</span>

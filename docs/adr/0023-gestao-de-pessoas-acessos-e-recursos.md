@@ -1,89 +1,99 @@
-# 0023. Gestão de pessoas, acessos e recursos pelo braço direito
+# 0023. Management of people, access and resources by the right hand
 
-- Status: aceito
-- Data: 2026-12-10
+- Status: accepted
+- Date: 2026-12-10
 
-## Contexto
+## Context
 
-O [ADR 0022](0022-braco-direito.md) deu ao agente principal a gestão de agentes, ajustes e
-rotinas. Ficaram de fora máquinas, cofre, conexões, pessoas e cargos, porque têm segredo ou
-mudam quem pode o quê. A pessoa pediu que entrassem também, com o mesmo esquema de proposta,
-histórico e desfazer.
+[ADR 0022](0022-braco-direito.md) gave the main agent the management of agents, settings and
+routines. Machines, vault, connections, people and roles were left out, because they hold secrets
+or change who can do what. The person asked for them to be included too, with the same scheme of
+proposal, history and undo.
 
-## Decisão
+## Decision
 
-**Mesmo caminho, mais itens.** O item de gestão ganhou estes tipos:
-- pessoas: `convidar_pessoa`, `alterar_pessoa` (papel, cargos, setores, o que vê) e `remover_pessoa`;
-- cargos do time: `criar_cargo`, `alterar_cargo` e `apagar_cargo`;
-- setores: `criar_setor`, `alterar_setor` e `apagar_setor`;
-- cofre: `alterar_cofre` e `apagar_cofre`;
-- apps: `alterar_conexao` (nome, ligar, desligar) e `apagar_conexao`;
-- máquinas: `alterar_maquina` (nome) e `apagar_maquina`;
-- e a máquina de um agente (`maquina` em `alterar_agente`).
+**Same path, more items.** The management item gained these types:
+- people: `convidar_pessoa`, `alterar_pessoa` (role, job roles, sectors, what they see) and `remover_pessoa`;
+- team roles: `criar_cargo`, `alterar_cargo` and `apagar_cargo`;
+- sectors: `criar_setor`, `alterar_setor` and `apagar_setor`;
+- vault: `alterar_cofre` and `apagar_cofre`;
+- apps: `alterar_conexao` (name, turn on, turn off) and `apagar_conexao`;
+- machines: `alterar_maquina` (name) and `apagar_maquina`;
+- and an agent's machine (`maquina` in `alterar_agente`).
 
-Todos passam por `confereItem` e `aplicaItem` e viram uma linha do histórico com antes e depois.
-Valem pela ferramenta, por proposta e pela tela. Itens que apontam para algo levam o nome do alvo
-(`alvo`), para a proposta se ler sozinha mesmo se o alvo mudar de nome.
+All go through `confereItem` and `aplicaItem` and become a history line with before and after.
+They apply through the tool, through a proposal and through the screen. Items that point to
+something carry the target's name (`alvo`), so the proposal reads on its own even if the target is renamed.
 
-**Ferramentas.**
-- Para ver: `ver_acessos` mostra pessoas, cargos e permissões, convites, cofre (só nomes), apps e
-  máquinas.
-- Para agir, uma ferramenta por área: `gerir_pessoas`, `gerir_cargos`, `gerir_setores`,
-  `gerir_cofre`, `gerir_apps` e `gerir_maquinas`. Todas são de risco alto, na categoria "gestão do
-  time", que pede ok no padrão.
+**Tools.**
+- To view: `ver_acessos` shows people, roles and permissions, invites, vault (names only), apps and
+  machines.
+- To act, one tool per area: `gerir_pessoas`, `gerir_cargos`, `gerir_setores`,
+  `gerir_cofre`, `gerir_apps` and `gerir_maquinas`. All are high risk, in the "team
+  management" category, which asks for approval by default.
 
-**Permissões.** Cada item exige o que a tela exigiria:
-- convidar pede `pessoas.convidar`;
-- mudar ou tirar uma pessoa pede `pessoas.gerenciar`;
-- cargos pedem `cargos.gerenciar`;
-- setores pedem `equipe.organizar` (ou liderar o setor);
-- o cofre pede `cofre.gerenciar`;
-- apps pedem `apps.conectar`;
-- máquinas pedem `maquinas.gerenciar`.
+**Permissions.** Each item requires what the screen would require:
+- inviting requires `pessoas.convidar`;
+- changing or removing a person requires `pessoas.gerenciar`;
+- roles require `cargos.gerenciar`;
+- sectors require `equipe.organizar` (or leading the sector);
+- the vault requires `cofre.gerenciar`;
+- apps require `apps.conectar`;
+- machines require `maquinas.gerenciar`.
 
-Duas regras a mais, que a tela também segue:
-- **Ninguém dá o que não tem.** Um cargo novo, um cargo com mais permissões ou dar a alguém um
-  cargo pedem que quem responde tenha cada permissão. Desfazer segue a mesma regra.
-- **O papel de dono não passa pela gestão.** Ninguém vira ou deixa de ser dono por aqui. Só um dono
-  muda o papel de alguém (admin ou membro). Um dono não é tirado do time pelo agente, e ninguém
-  se tira por ele.
+Two more rules, which the screen also follows:
+- **Nobody gives what they do not have.** A new role, a role with more permissions, or giving
+  someone a role requires that whoever answers holds each permission. Undo follows the same rule.
+- **The owner role does not go through management.** Nobody becomes or stops being an owner here.
+  Only an owner changes someone's role (admin or member). An owner is not removed from the team by
+  the agent, and nobody removes themselves through it.
 
-**Segredo nunca passa pelo agente.** O agente não lê nem muda:
-- o valor, o login e o site de um item do cofre;
-- o token e o endereço de um app;
-- a chave de uma máquina.
+**Secrets never pass through the agent.** The agent neither reads nor changes:
+- the value, login and site of a vault item;
+- an app's token and address;
+- a machine's key.
 
-Do cofre muda só nome, descrição, quem pode usar e validade. Mudar o endereço de um app poderia
-mandar o token para outro servidor, por isso fica só na tela.
+In the vault it changes only name, description, who can use it and expiry. Changing an app's
+address could send the token to another server, so it stays on the screen only.
 
-**Desfazer.**
-- Alterações voltam ao valor de antes.
-- Um convite ainda não aceito é cancelado.
-- Quem saiu do time volta com o mesmo papel, cargos, setores e visão.
-- Um cargo ou setor apagado volta (com outro id) para quem tinha e para os agentes que estavam nele.
-- Cofre, app e máquina apagados **não voltam**: o segredo e a ligação se foram com eles.
+**Undo.**
+- Changes go back to the previous value.
+- An invite not yet accepted is canceled.
+- Whoever left the team comes back with the same role, job roles, sectors and visibility.
+- A deleted role or sector comes back (with another id) for those who had it and for the agents that were in it.
+- A deleted vault item, app and machine **do not come back**: the secret and the link went with them.
 
-**O que não tem volta só vai por proposta.** O agente não apaga sozinho um item do cofre, um app
-ou uma máquina, nem com autonomia total. A ferramenta devolve o pedido para `propor_mudancas`,
-e só uma pessoa aplica, pelo botão. Uma máquina na nuvem (VPS) só se apaga pela tela, porque
-apagar a VPS no provedor é outra etapa, que pode falhar.
+**What cannot be undone goes only by proposal.** The agent does not delete a vault item, an app
+or a machine on its own, even with full autonomy. The tool hands the request back to
+`propor_mudancas`, and only a person applies it, with the button. A cloud machine (VPS) is only
+deleted through the screen, because deleting the VPS at the provider is another step, which may fail.
 
-**Efeitos fora do banco.** Mandar o e-mail do convite, fechar e testar um app e desligar uma
-máquina são ganchos (`GanchosGestao`) que o servidor preenche. Numa proposta, rodam só depois que a
-transação gravou tudo, para não haver e-mail de convite de uma proposta que voltou atrás.
+**Effects outside the database.** Sending the invite email, closing and testing an app and
+turning off a machine are hooks (`GanchosGestao`) that the server fills in. In a proposal, they
+run only after the transaction has saved everything, so there is no invite email from a proposal that rolled back.
 
-**A tela também entra no histórico.** Convites, papel, cargos e setores de pessoas, cargos,
-setores, cofre (sem o valor), apps e máquinas mudados pela tela viram linhas do histórico, com o
-mesmo desfazer. Quem não vê a auditoria só vê no histórico:
-- os agentes que já vê;
-- as rotinas;
-- o que mudou nela mesma.
+**The screen also enters the history.** Invites, role, job roles and sectors of people, roles,
+sectors, vault (without the value), apps and machines changed through the screen become history
+lines, with the same undo. Whoever cannot see the audit only sees in the history:
+- the agents they already see;
+- the routines;
+- what changed on themselves.
 
-## Consequências
+**Item details** (`packages/tipos/src/gestao.ts`).
+- Channels came later, with `criar_canal`, `alterar_canal` and `apagar_canal`. Who joins and who
+  leaves come as participants (`entram`, `saem`); when created with no people, everyone joins.
+  Deleting a channel takes its messages with it and cannot be undone, so it only goes by proposal.
+- `criar_agente` may carry `setorNome`: a sector created earlier in the same set, which has no id
+  yet when the proposal is made.
+- The autonomy of an agent and a sector may come only in part (only the mode, for example): what
+  did not come stays as it is.
+- In the vault, `agentes: null` means all agents may use the item.
 
-- "Crie um cargo Financeiro e dê para a Júlia", "convide a Marina", "desligue o app velho" e
-  "tire o GitHub do Rui" viram ação ou proposta, com trilha completa.
-- O braço direito cobre o workspace inteiro. O que continua só na tela: SSO, SCIM, chaves de IA,
-  valores do cofre e credenciais de apps.
-- Um agente com a gestão não ganha poder: continua preso às permissões de quem pediu, e o que
-  não volta precisa de uma pessoa.
+## Consequences
+
+- "Create a Finance role and give it to Julia", "invite Marina", "turn off the old app" and
+  "take GitHub away from Rui" become an action or a proposal, with a full trail.
+- The right hand covers the whole workspace. What stays on the screen only: SSO, SCIM, AI keys,
+  vault values and app credentials.
+- An agent with management gains no power: it stays bound to the permissions of whoever asked, and
+  what cannot be undone needs a person.

@@ -1,9 +1,11 @@
 import { type Agente as Ag, nomeModo } from '@broto/tipos'
 import { useEstado } from '../../cliente/store'
+import { useT } from '../../comum/i18n'
 import { camadasDoAgente, Efeito, EscolheModo, heranca, Regras, Temporario } from '../../primitivas/Autonomia'
 import { Salvar, useSalva } from './comum'
 
 export function AutonomiaAgente({ agente }: { agente: Ag }) {
+  const { t } = useT()
   const painel = useEstado((e) => e.painel)
   const { salva, estado } = useSalva(agente)
   if (!painel) return null
@@ -16,13 +18,16 @@ export function AutonomiaAgente({ agente }: { agente: Ag }) {
   return (
     <section className="cartao coluna-larga">
       <div className="cartao-topo">
-        <h2>Autonomia</h2>
+        <h2>{t('agent.autonomy.title')}</h2>
         <Salvar {...estado} />
       </div>
       <p className="discreto pequeno">
         {pode
-          ? `Quanto ${agente.nome} faz sozinho. O teto do workspace é ${nomeModo(ws.ajustes.autonomia.teto).toLowerCase()}.`
-          : 'Só quem pode mudar a autonomia ajusta isto. Você vê como está.'}
+          ? t('agent.autonomy.can', {
+              name: agente.nome,
+              ceiling: nomeModo(ws.ajustes.autonomia.teto).toLowerCase(),
+            })
+          : t('agent.autonomy.cannot')}
       </p>
       <EscolheModo
         valor={pol.modo}
@@ -34,12 +39,12 @@ export function AutonomiaAgente({ agente }: { agente: Ag }) {
       <Temporario politica={pol} teto={ws.ajustes.autonomia.teto} desativado={!pode} muda={muda} />
       <details className="detalhe-regras">
         <summary>
-          Regras só de {agente.nome}
+          {t('agent.autonomy.rules', { name: agente.nome })}
           {pol.regras.length > 0 && <span className="discreto"> · {pol.regras.length}</span>}
         </summary>
         <Regras politica={pol} herdadas={cima.regras} desativado={!pode} muda={muda} />
       </details>
-      <p className="secao-titulo">EFEITO HOJE</p>
+      <p className="secao-titulo">{t('agent.autonomy.effect')}</p>
       <Efeito camadas={camadasDoAgente(agente, ws, painel.setores)} />
     </section>
   )

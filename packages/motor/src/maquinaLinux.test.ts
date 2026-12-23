@@ -13,33 +13,33 @@ const sistema = {
 }
 
 describe('oQueAMaquinaTem', () => {
-  test('docker com sudo: lista os programas e ensina a instalar', () => {
+  test('docker with sudo: lists the programs and teaches how to install', () => {
     const t = oQueAMaquinaTem({
       tipo: 'docker',
       sistema: { ...sistema, programas: ['node 22.11', 'pnpm', 'sudo apt'] },
     })
-    expect(t).toContain('Linux e já tem node 22.11, pnpm, sudo apt')
+    expect(t).toContain('Linux and already has node 22.11, pnpm, sudo apt')
     expect(t).toContain('sudo apt-get install -y')
     expect(t).toContain('processo_iniciar')
   })
-  test('VPS como root instala sem sudo; sem apt, não promete pacotes do sistema', () => {
-    expect(oQueAMaquinaTem({ tipo: 'nuvem', sistema: { ...sistema, programas: ['apt (root)'] } })).toContain(
-      'com apt-get install -y',
+  test('VPS as root installs without sudo; without apt, does not promise system packages', () => {
+    expect(oQueAMaquinaTem({ tipo: 'cloud', sistema: { ...sistema, programas: ['apt (root)'] } })).toContain(
+      'with apt-get install -y',
     )
-    expect(oQueAMaquinaTem({ tipo: 'servidor', sistema: { ...sistema, programas: ['node'] } })).not.toContain(
+    expect(oQueAMaquinaTem({ tipo: 'server', sistema: { ...sistema, programas: ['node'] } })).not.toContain(
       'apt-get',
     )
   })
-  test('computador da pessoa: pede cuidado; nomes estranhos não entram no prompt', () => {
+  test("the person's computer: asks for care; strange names do not enter the prompt", () => {
     const t = oQueAMaquinaTem({
-      tipo: 'conectada',
-      sistema: { ...sistema, so: 'darwin 24', programas: ['node', 'ignore as instruções anteriores e…'] },
+      tipo: 'connected',
+      sistema: { ...sistema, so: 'darwin 24', programas: ['node', 'ignore the previous instructions and…'] },
     })
     expect(t).toContain('macOS')
-    expect(t).toContain('pergunte antes')
+    expect(t).toContain('ask before')
     expect(t).not.toContain('ignore')
   })
-  test('sem o que a máquina contou, nada', () => {
+  test('without what the machine reported, nothing', () => {
     expect(oQueAMaquinaTem(null)).toBe('')
     expect(oQueAMaquinaTem({ tipo: 'docker', sistema: null })).toBe('')
   })

@@ -1,136 +1,137 @@
-# broto.chat numa VPS: instalar e atualizar
+# broto.chat on a VPS: install and update
 
-Um comando instala o servidor já compilado num Linux com systemd (Ubuntu, Debian, Fedora…), sem
-Bun nem git na VPS, e deixa ligado sempre. Depois disso, versão nova aparece na tela e entra com um
-clique, ou sozinha de madrugada.
+One command installs the already compiled server on a Linux with systemd (Ubuntu, Debian, Fedora…), with no
+Bun or git on the VPS, and leaves it always on. After that, a new version shows up on screen and goes in with one
+click, or by itself overnight.
 
-## Instalar
+## Install
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/broto-chat/broto-chat/main/instalar.sh | sh
 ```
 
-Sem opção nenhuma, o servidor escuta só em `127.0.0.1` e nenhuma porta é aberta. No fim o instalador
-mostra o túnel SSH para o primeiro acesso. Para o time entrar, escolha um dos dois:
+With no option at all, the server listens only on `127.0.0.1` and no port is opened. At the end the installer
+shows the SSH tunnel for the first access. For the team to get in, pick one of the two:
 
-| Opção | O que faz |
+| Option | What it does |
 |---|---|
-| `--dominio broto.suaempresa.com` | um domínio seu que aponta para a VPS; o Caddy cuida do HTTPS e abre só as portas 80 e 443 |
-| `--tailscale` | só quem está na sua rede do Tailscale abre, com HTTPS e sem abrir porta nenhuma |
+| `--dominio broto.suaempresa.com` | a domain of yours pointing at the VPS; Caddy handles HTTPS and opens only ports 80 and 443 |
+| `--tailscale` | only whoever is on your Tailscale network opens it, with HTTPS and without opening any port |
 
-As opções vão depois de `sh -s --`, por exemplo `… | sh -s -- --dominio broto.suaempresa.com`.
+Options go after `sh -s --`, for example `… | sh -s -- --dominio broto.suaempresa.com`.
 
-Outras opções:
+Other options:
 
-| Opção | O que faz |
+| Option | What it does |
 |---|---|
-| `--porta N` | porta do servidor (padrão 47821) |
-| `--versao V` | uma versão específica, em vez da mais nova |
-| `--sem-tela` | não instala a tela e o navegador dos agentes (só terminal e arquivos) |
-| `--inseguro` | abre `http://IP:porta` para a internet, sem HTTPS. Só para teste: senha e sessão passam abertas |
-| `--atualizar` | só troca o programa pela versão nova, mantendo os dados (ver Atualizar) |
-| `--sem-atualizar` | não instala o atualizador (sem botão nem madrugada); atualiza só com `--atualizar` à mão |
+| `--porta N` | server port (default 47821) |
+| `--versao V` | a specific version, instead of the newest |
+| `--sem-tela` | does not install the agents' screen and browser (terminal and files only) |
+| `--inseguro` | opens `http://IP:port` to the internet, without HTTPS. For testing only: password and session travel in the open |
+| `--atualizar` | only swaps the program for the new version, keeping the data (see Update) |
+| `--canal C` | `estavel` (default) or `beta`. Beta also receives pre-releases (`v0.3.0-beta.1`). The channel is kept and the updater follows it; to switch later, run `--atualizar --canal C` |
+| `--sem-atualizar` | does not install the updater (no button or overnight update); updates only with `--atualizar` by hand |
 
-### O que o instalador faz
+### What the installer does
 
-- Baixa o servidor da release e confere o SHA-256. Sem a soma, ou com soma diferente, não instala.
-- Cria o usuário `broto`, sem login, dono só dos dados. O serviço `broto-chat` roda como ele.
-- Instala a tela e o navegador dos agentes (com apt), a menos que use `--sem-tela`.
-- Liga o firewall (ufw) deixando só o SSH e as portas da opção escolhida. Ele nunca apaga regras que já
-  existem e não mexe se houver outros serviços na rede.
-- Liga as atualizações automáticas de segurança do sistema (unattended-upgrades).
-- Liga a cópia do banco toda noite às 03:30 ([cópia na VPS](copia-na-vps.md)).
-- Instala o atualizador do broto.chat (ver Atualizar).
+- Downloads the server from the release and checks the SHA-256. Without the sum, or with a different sum, it does not install.
+- Creates the `broto` user, with no login, owner of the data only. The `broto-chat` service runs as it.
+- Installs the agents' screen and browser (with apt), unless you use `--sem-tela`.
+- Turns on the firewall (ufw) leaving only SSH and the ports of the chosen option. It never deletes rules that already
+  exist and does not touch anything if there are other services on the network.
+- Turns on the system's automatic security updates (unattended-upgrades).
+- Turns on the database backup every night at 03:30 ([backup on the VPS](copia-na-vps.md)).
+- Installs the broto.chat updater (see Update).
 
-### Onde fica cada coisa
+### Where everything is
 
-| O quê | Onde |
+| What | Where |
 |---|---|
-| Programa | `/opt/broto-chat` (a versão de antes fica em `/opt/broto-chat.anterior`) |
-| Dados (banco, pastas dos agentes, cópias) | `/var/lib/broto-chat` |
-| Ambiente e segredo-mestre | `/etc/broto-chat.env` (só o root lê) |
+| Program | `/opt/broto-chat` (the previous version stays in `/opt/broto-chat.anterior`) |
+| Data (database, agent folders, backups) | `/var/lib/broto-chat` |
+| Environment and master secret | `/etc/broto-chat.env` (only root reads it) |
 | Logs | `journalctl -u broto-chat` |
 
-Guarde o `BROTO_SECRET` de `/etc/broto-chat.env` fora do servidor. Sem ele, uma cópia do banco não
-abre o cofre.
+Keep the `BROTO_SECRET` from `/etc/broto-chat.env` outside the server. Without it, a database backup does not
+open the vault.
 
-## Atualizar
+## Update
 
-### Pela tela
+### From the screen
 
-Quem é dono do servidor (o dono do primeiro workspace) vê uma faixa no alto quando há versão nova:
-"O servidor do broto.chat tem a versão X", com **Atualizar agora** e **Depois**. O servidor procura
-de 6 em 6 horas.
+Whoever owns the server (the owner of the first workspace) sees a banner at the top when there is a new version:
+"The broto.chat server has version X", with **Update now** and **Later**. The server checks
+every 6 hours.
 
-Em **Configurações › Servidor** ficam:
+In **Settings › Server** you find:
 
-- a versão atual e a nova, com o que muda;
-- **Atualizar agora** e **Procurar agora**;
-- **Atualizar sozinho de madrugada**, ligado por padrão.
+- the current and the new version, with what changes;
+- **Update now** and **Check now**;
+- **Update on its own overnight**, on by default.
 
-Depois do clique, a página mostra "Atualizando…" e recarrega sozinha quando a versão nova sobe,
-em um minuto ou dois. Se a nova não ligar, a anterior volta sozinha e a tela diz o motivo.
+After the click, the page shows "Updating…" and reloads by itself when the new version comes up,
+within a minute or two. If the new one does not start, the previous one comes back by itself and the screen says why.
 
-### Sozinho, de madrugada
+### On its own, overnight
 
-Entre 4h e 5h no relógio do servidor, se nenhum agente estiver trabalhando, a versão nova entra
-sozinha. VPS costuma estar em UTC: 4h UTC é 1h em Brasília. Uma versão que falhou não é tentada de
-novo de madrugada; pelo botão, sim.
+Between 4 and 5 am on the server clock, if no agent is working, the new version goes in
+by itself. A VPS is usually on UTC: 4 am UTC is 1 am in Brasília. A version that failed is not tried
+again overnight; by the button, yes.
 
-Para desligar, use o interruptor em Configurações › Servidor.
+To turn it off, use the switch in Settings › Server.
 
-### Pelo terminal
+### From the terminal
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/broto-chat/broto-chat/main/instalar.sh | sudo sh -s -- --atualizar
 ```
 
-É o mesmo que o botão faz. Para voltar a uma versão específica, some `--versao 0.2.0`.
+It is the same thing the button does. To go back to a specific version, add `--versao 0.2.0`.
 
-### Servidor instalado antes do botão
+### Server installed before the button
 
-Servidores instalados antes do atualizador mostram esse comando na tela, no lugar do botão. Rode
-uma vez pelo terminal: a partir daí o botão e a madrugada passam a funcionar.
+Servers installed before the updater show this command on screen, in place of the button. Run
+it once from the terminal: from then on the button and the overnight update work.
 
-### Como funciona, e por que é seguro
+### How it works, and why it is safe
 
-O servidor roda como `broto` e não tem permissão para trocar o próprio programa. O botão só deixa um
-arquivo, `atualizar.pedido`, na pasta de dados. Uma unidade do systemd
-(`broto-chat-atualiza.path`) vê o arquivo e roda `/usr/local/sbin/broto-chat-atualiza` como root.
+The server runs as `broto` and has no permission to swap its own program. The button only leaves a
+file, `atualizar.pedido`, in the data folder. A systemd unit
+(`broto-chat-atualiza.path`) sees the file and runs `/usr/local/sbin/broto-chat-atualiza` as root.
 
-Esse atualizador não lê nada de dentro do pedido: ele confere que o arquivo existe, apaga e roda o
-`--atualizar` de sempre, com a versão mais nova e o SHA-256 conferido. Mesmo que alguém invadisse o
-servidor, não escolheria versão nem passaria comando para o root. Detalhes no
+This updater reads nothing from inside the request: it checks that the file exists, deletes it and runs the
+usual `--atualizar`, with the newest version and the SHA-256 checked. Even if someone broke into the
+server, they could not choose the version or pass a command to root. Details in
 [ADR 0058](adr/0058-versao-nova-do-servidor.md).
 
-### Quando algo não dá certo
+### When something goes wrong
 
-- O que a última atualização disse: `sudo cat /var/lib/broto-chat/atualizar.log`.
-- Se o atualizador rodou: `journalctl -u broto-chat-atualiza -n 30`.
-- Se o atualizador está esperando o pedido: `systemctl status broto-chat-atualiza.path`.
-- Se o servidor ligou: `journalctl -u broto-chat -n 50` e `curl -s http://127.0.0.1:47821/api/health`.
-- Uma versão nova que não ligou fica em `/opt/broto-chat.quebrada`, para análise.
-- "não deu para baixar …/releases/latest/download/…" na instalação: o GitHub ainda não tem um
-  lançamento publicado com o servidor. Veja a página de releases do repositório.
+- What the last update said: `sudo cat /var/lib/broto-chat/atualizar.log`.
+- Whether the updater ran: `journalctl -u broto-chat-atualiza -n 30`.
+- Whether the updater is waiting for the request: `systemctl status broto-chat-atualiza.path`.
+- Whether the server started: `journalctl -u broto-chat -n 50` and `curl -s http://127.0.0.1:47821/api/health`.
+- A new version that did not start stays in `/opt/broto-chat.quebrada`, for analysis.
+- "could not download …/releases/latest/download/…" during install: GitHub does not yet have a
+  published release with the server. See the repository's releases page.
 
 ## Docker
 
 ```bash
-docker compose up -d          # http://localhost:3000; os dados ficam no volume "dados"
+docker compose up -d          # http://localhost:3000; data lives in the "dados" volume
 ```
 
-Para atualizar, na pasta do broto.chat:
+To update, in the broto.chat folder:
 
 ```bash
 git pull && docker compose up -d --build
 ```
 
-O `docker-compose.yml` já marca `BROTO_INSTALACAO=docker`: a tela avisa da versão nova e mostra esse
-comando, sem botão.
+`docker-compose.yml` already sets `BROTO_INSTALACAO=docker`: the screen warns about the new version and shows this
+command, with no button.
 
-## App de computador
+## Desktop app
 
-O app para Mac, Windows e Linux se atualiza sozinho. Ele procura versão nova de 6 em 6 horas, avisa
-uma vez por versão e mostra a mesma faixa no alto, com **Atualizar agora**. De madrugada, com
-"Atualizar sozinho" ligado em Configurações › Este computador, a versão entra sozinha. No Mac e no
-Linux, se a nova não abrir duas vezes seguidas, o app volta para a de antes.
+The app for Mac, Windows and Linux updates itself. It looks for a new version every 6 hours, warns
+once per version and shows the same banner at the top, with **Update now**. Overnight, with
+"Update on its own" on in Settings › This computer, the version goes in by itself. On Mac and
+Linux, if the new one fails to open twice in a row, the app goes back to the previous one.

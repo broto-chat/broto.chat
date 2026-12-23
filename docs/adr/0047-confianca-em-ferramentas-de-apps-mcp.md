@@ -1,58 +1,58 @@
-# 0047. Confiança em ferramentas de apps MCP: anotações não decidem e a definição fica presa por impressão
+# 0047. Trust in MCP app tools: annotations decide nothing and the definition is pinned by fingerprint
 
-- Status: proposto; o item 1 foi mudado pela ADR 0061 para apps oficiais
-- Data: 2026-12-12
-- Tarefa: #718 (a tela é a #720)
+- Status: proposed; item 1 was changed by ADR 0061 for official apps
+- Date: 2026-12-12
+- Task: #718 (the screen is #720)
 
-## Contexto
+## Context
 
-Ferramentas de apps MCP chegam com a definição que o servidor do app manda: nome, descrição, esquema e
-anotações (`readOnlyHint`, `destructiveHint`). O motor usava essas anotações como verdade para três
-decisões de segurança: liberar a ferramenta para quem tem acesso "ler" no app, classificar a chamada como
-leitura (`nivel`) e baixar o risco. Leitura também não abre registro de efeito, então uma retomada pode
-repetir a chamada.
+MCP app tools arrive with the definition the app's server sends: name, description, schema and
+annotations (`readOnlyHint`, `destructiveHint`). The engine used those annotations as truth for three
+security decisions: releasing the tool to whoever has "read" access on the app, classifying the call as a
+read (`nivel`) and lowering the risk. A read also does not open an effect record, so a resume may
+repeat the call.
 
-A especificação do MCP diz que o cliente deve tratar as anotações como não confiáveis, salvo de servidor
-confiável. Um servidor de app é de fora: pode estar errado, ser comprometido ou mudar as definições depois
-de ligado. Hoje as definições são relistadas a cada teste ou entrada, sem aviso, e o "liberar sempre" do
-agente guarda só o nome da ferramenta.
+The MCP specification says the client must treat annotations as untrusted, unless from a trusted
+server. An app server is external: it may be wrong, be compromised or change definitions after
+being connected. Today definitions are relisted on each test or entry, without notice, and the agent's "always allow" stores
+only the tool name.
 
-## Decisão
+## Decision
 
-1. Anotação do servidor não decide nada de segurança. Toda ferramenta de app entra como escrita
-   (`nivel: 'escrever'`) e risco médio; com `destructiveHint`, risco alto. A anotação só pode subir o risco,
-   nunca baixar, e não libera a ferramenta para acesso "ler". Ela segue visível na tela como sugestão.
-2. Só leitura é decisão da pessoa. Quem cuida do app marca uma ferramenta como só leitura; aí ela vale como
-   leitura (acesso "ler", risco baixo). Marcar e desmarcar entram no registro de auditoria com quem, quando,
-   qual ferramenta e qual impressão.
-3. Cada ferramenta guarda uma impressão (SHA-256) da definição inteira que o servidor mandou: nome, título,
-   descrição completa (antes do corte de tamanho), esquema e anotações, em JSON com chaves ordenadas. A
-   impressão é calculada no motor ao listar.
-4. Ao relistar, ferramenta com impressão diferente conta como alterada: a marcação de só leitura e o
-   "liberar sempre" dela deixam de valer, e o motor avisa que o app mudou aquela ferramenta. A pessoa revê e
-   marca de novo.
-5. O "liberar sempre" de ferramenta de app guarda o nome junto da impressão. A conferência fica no motor:
-   ele só repassa ao `decide` os nomes cuja impressão bate com a definição atual. O `decide` de
-   `packages/tipos` não muda.
-6. Chamada de ferramenta de app que não foi marcada como só leitura abre registro de efeito, como qualquer
-   escrita, e não repete na retomada.
+1. A server annotation decides nothing about security. Every app tool enters as a write
+   (`nivel: 'escrever'`) and medium risk; with `destructiveHint`, high risk. The annotation can only raise the risk,
+   never lower it, and does not release the tool to "read" access. It stays visible on screen as a suggestion.
+2. Read-only is the person's decision. Whoever looks after the app marks a tool as read-only; then it counts as a
+   read ("read" access, low risk). Marking and unmarking go into the audit log with who, when,
+   which tool and which fingerprint.
+3. Each tool stores a fingerprint (SHA-256) of the whole definition the server sent: name, title,
+   full description (before the size cut), schema and annotations, in JSON with sorted keys. The
+   fingerprint is computed in the engine when listing.
+4. On relisting, a tool with a different fingerprint counts as changed: its read-only mark and its
+   "always allow" stop being valid, and the engine warns that the app changed that tool. The person reviews and
+   marks again.
+5. The "always allow" of an app tool stores the name together with the fingerprint. The check stays in the engine:
+   it only passes to `decide` the names whose fingerprint matches the current definition. The `decide` in
+   `packages/tipos` does not change.
+6. A call to an app tool that was not marked read-only opens an effect record, like any
+   write, and does not repeat on resume.
 
-## Consequências
+## Consequences
 
-- Na subida, as ferramentas de apps já ligados passam a valer como escrita de risco médio, e o "liberar
-  sempre" antigo de ferramenta de app, que não tem impressão, é tratado como alterado e cai uma vez.
-  Agentes com acesso "ler" num app ficam sem ferramentas dele até a pessoa marcar as de leitura. Vale avisar
-  na nota da versão.
-- Mais pedidos de ok no modo Equilibrado e no Cuidadoso para apps, até a pessoa marcar o que é leitura.
-- Mudança de definição deixa de passar em silêncio.
-- Ferramentas nativas do broto não mudam: o nível e o risco delas são do nosso código.
-- O texto do PR, dos commits e dos testes descreve só o endurecimento; detalhes de exploração ficam fora do
-  repositório.
+- On startup, the tools of already connected apps count as medium-risk writes, and the old "always
+  allow" of an app tool, which has no fingerprint, is treated as changed and drops once.
+  Agents with "read" access on an app are left without its tools until the person marks the read ones. Worth warning
+  in the release note.
+- More approval requests in Balanced and Careful mode for apps, until the person marks what is a read.
+- A definition change stops passing in silence.
+- Native broto tools do not change: their level and risk belong to our code.
+- The text of the PR, commits and tests describes only the hardening; exploitation details stay out of the
+  repository.
 
-## Limites conhecidos
+## Known limits
 
-- A impressão do "liberar sempre" é a do momento do pedido (a que a pessoa viu). Se a definição mudou até o clique, aprova só desta vez e não grava o "sempre".
-- Marcar ou desmarcar só leitura exige a impressão atual no corpo; impressão velha dá 409 e o aviso "O app mudou" só some quando ela foi conferida.
-- Se o servidor voltar da definição A para B e depois para A, o "sempre" de A volta a valer: é o que a pessoa aprovou.
-- A janela de troca de definição ("rug pull") é o intervalo entre duas chamadas de `listTools`, porque a execução chama a ferramenta pelo nome.
-- Na subida, as ferramentas já ligadas ganham impressão e aparecem como "alteradas" uma vez.
+- The "always allow" fingerprint is the one from the moment of the request (the one the person saw). If the definition changed before the click, it approves only this once and does not store the "always".
+- Marking or unmarking read-only requires the current fingerprint in the body; an old fingerprint gives 409 and the "The app changed" warning only goes away once it has been checked.
+- If the server goes back from definition A to B and then to A, the "always" of A is valid again: it is what the person approved.
+- The window for a definition swap ("rug pull") is the interval between two `listTools` calls, because the run calls the tool by name.
+- On startup, already connected tools get a fingerprint and show up as "changed" once.

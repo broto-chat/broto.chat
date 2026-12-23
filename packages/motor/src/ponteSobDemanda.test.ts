@@ -88,7 +88,7 @@ function prepara(roteiro: (chama: Chama, lista: string[]) => Promise<string>) {
   return { db, motor, e, w, p, pedidos }
 }
 
-test('a ponte leva as do broto, a busca e o despachante, nunca as ferramentas do app', async () => {
+test("the bridge carries broto's, the search and the dispatcher, never the app's tools", async () => {
   let lista: string[] = []
   const { db, motor, e, pedidos } = prepara(async (_chama, l) => {
     lista = l
@@ -96,7 +96,7 @@ test('a ponte leva as do broto, a busca e o despachante, nunca as ferramentas do
   })
   motor.enfileira(e)
   await motor.ocioso()
-  expect(db.execucao(e.id)?.estado).toBe('pronta')
+  expect(db.execucao(e.id)?.estado).toBe('ready')
   expect(lista).toContain(BUSCAR_FERRAMENTAS)
   expect(lista).toContain(USAR_FERRAMENTA)
   expect(lista.some((n) => n.startsWith('git__'))).toBe(false)
@@ -104,7 +104,7 @@ test('a ponte leva as do broto, a busca e o despachante, nunca as ferramentas do
   expect(pedidos[0]?.sistema).toContain('- Git da empresa: Issues e código (10 ferramentas)')
 })
 
-test('busca pela ponte devolve o esquema e o uso do app; o despachante chama a de verdade', async () => {
+test("search through the bridge returns the app's schema and usage; the dispatcher calls the real one", async () => {
   let achado = ''
   let feito = ''
   let fora: { texto: string; erro?: boolean } = { texto: '' }
@@ -116,7 +116,7 @@ test('busca pela ponte devolve o esquema e o uso do app; o despachante chama a d
   })
   motor.enfileira(e)
   await motor.ocioso()
-  expect(db.execucao(e.id)?.estado).toBe('pronta')
+  expect(db.execucao(e.id)?.estado).toBe('ready')
   expect(achado).toContain('git__listar_issue')
   expect(achado).toContain('esquema: {"type":"object"')
   expect(achado).toContain(`Chame com ${USAR_FERRAMENTA}`)
@@ -133,22 +133,22 @@ test('busca pela ponte devolve o esquema e o uso do app; o despachante chama a d
   expect(passos).not.toContain(USAR_FERRAMENTA)
 })
 
-test('pelo despachante, a aprovação é a da ferramenta de verdade', async () => {
+test("through the dispatcher, the approval is the real tool's", async () => {
   let resposta: { texto: string; erro?: boolean } = { texto: '' }
   const { db, motor, e, w, p } = prepara(async (chama) => {
     resposta = await chama(USAR_FERRAMENTA, { nome: 'git__fechar_issue', argumentos: { repo: 'broto' } })
     return 'ok'
   })
   motor.enfileira(e)
-  let ap = db.aprovacoes(w.id, 'pendente')[0]
+  let ap = db.aprovacoes(w.id, 'pending')[0]
   for (let i = 0; i < 200 && !ap; i++) {
     await Bun.sleep(10)
-    ap = db.aprovacoes(w.id, 'pendente')[0]
+    ap = db.aprovacoes(w.id, 'pending')[0]
   }
   expect(ap?.ferramenta).toBe('git__fechar_issue')
   expect(ap?.risco).toBe('alto')
-  motor.decide(ap?.id ?? '', 'recusada', p.id, 'conversa')
+  motor.decide(ap?.id ?? '', 'declined', p.id, 'conversation')
   await motor.ocioso()
   expect(resposta.erro).toBe(true)
-  expect(resposta.texto).toContain('recusou')
+  expect(resposta.texto).toContain('declined')
 })

@@ -1,10 +1,5 @@
 import type { AvisoPush } from './webpush'
 
-/**
- * Avisos no app de celular nativo: o aparelho manda o seu token do Expo, e o servidor entrega pelo
- * serviço de push do Expo, que repassa à Apple (APNs) e ao Google (FCM). O token fica na mesma
- * tabela das inscrições de Web Push, com o prefixo `expo:` no lugar do endereço.
- */
 export const PREFIXO_APP = 'expo:'
 const SERVICO = 'https://exp.host/--/api/v2/push/send'
 
@@ -13,7 +8,6 @@ export const ehDoApp = (endpoint: string) => endpoint.startsWith(PREFIXO_APP)
 
 type Busca = (url: string, init: RequestInit) => Promise<Response>
 
-/** Entrega o aviso aos aparelhos; devolve os endereços que o serviço disse não existirem mais. */
 export async function enviaPushApp(
   endpoints: string[],
   aviso: AvisoPush,
@@ -47,8 +41,6 @@ export async function enviaPushApp(
       const e = validos[i]
       if (e && t.status === 'error' && t.details?.error === 'DeviceNotRegistered') mortos.push(e)
     })
-  } catch {
-    // sem rede: tenta de novo no próximo aviso
-  }
+  } catch {}
   return mortos
 }

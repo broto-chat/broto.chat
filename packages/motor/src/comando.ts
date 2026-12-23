@@ -13,5 +13,5 @@ export const rodaComLimites = (
 export function avisoDeEstouro(estouro: 'tempo' | 'saida', limites: LimitesComando) {
   return estouro === 'tempo'
     ? `[comando encerrado: passou de ${limites.segundos} s]`
-    : `[comando encerrado: a saída passou de ${limites.maxSaidaKb} KB]`
+    : `[command ended: output exceeded ${limites.maxSaidaKb} KB]`
 }

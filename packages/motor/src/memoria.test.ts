@@ -1,9 +1,9 @@
 import { expect, test } from 'bun:test'
-import { janela, resumoExtrativo } from './memoria'
+import { depoisDo, janela, resumoExtrativo } from './memoria'
 
 const l = (i: number, texto = `m${i}`) => ({ id: String(i), em: i, autor: 'Ana', texto })
 
-test('janela: respeita o orçamento e guarda um mínimo', () => {
+test('window: respects the budget and keeps a minimum', () => {
   const linhas = Array.from({ length: 50 }, (_, i) => l(i, 'x'.repeat(1000)))
   const { recentes, deFora } = janela(linhas, 5000)
   expect(recentes.at(-1)?.id).toBe('49')
@@ -12,7 +12,7 @@ test('janela: respeita o orçamento e guarda um mínimo', () => {
   expect(janela(linhas.slice(0, 3), 10).recentes).toHaveLength(3)
 })
 
-test('resumo sem IA guarda mais do que tem decisão e corta pelo começo', () => {
+test('a summary without AI keeps more of what has a decision and cuts from the start', () => {
   const r = resumoExtrativo('Antes: nada', [
     l(1, `ok ${'a'.repeat(300)}`),
     l(2, `Combinado: prazo até sexta ${'b'.repeat(300)}`),
@@ -27,4 +27,11 @@ test('resumo sem IA guarda mais do que tem decisão e corta pelo começo', () =>
       1000,
     ).length,
   ).toBeLessThanOrEqual(1001)
+})
+
+test('depoisDo cuts by id, even with a repeated time', () => {
+  const linhas = [l(1), { ...l(2), em: 5 }, { ...l(3), em: 5 }, l(6)]
+  expect(depoisDo(linhas, { ateId: '2', ateEm: 5 }).map((x) => x.id)).toEqual(['3', '6'])
+  expect(depoisDo(linhas, { ateId: 'sumiu', ateEm: 5 }).map((x) => x.id)).toEqual(['6'])
+  expect(depoisDo(linhas, null)).toHaveLength(4)
 })

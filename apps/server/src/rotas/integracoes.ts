@@ -5,7 +5,7 @@ import type { Contexto } from '../http/contexto'
 import { corpo, doWs, ErroPedido } from '../http/pedido'
 
 export function rotas({ w, cfg, db, avisa, exige }: Contexto) {
-  w.get('/integracoes', (c) => {
+  w.get('/integrations', (c) => {
     exige(c, 'apps.conectar')
     return c.json(db.integracoes(c.get('workspace').id))
   })
@@ -17,15 +17,17 @@ export function rotas({ w, cfg, db, avisa, exige }: Contexto) {
   })
   const canaisValidos = (ws: Id, ids: string[]) => {
     const meus = new Set(db.canais(ws).map((x) => x.id))
-    if (ids.some((x) => !meus.has(x))) throw new ErroPedido(400, 'Um dos canais não é deste workspace.')
+    if (ids.some((x) => !meus.has(x)))
+      throw new ErroPedido(400, 'One of the channels does not belong to this workspace.')
     return [...new Set(ids)]
   }
 
-  w.post('/integracoes', async (c) => {
+  w.post('/integrations', async (c) => {
     exige(c, 'apps.conectar')
     const ws = c.get('workspace')
     const b = await corpo(c, esquemaIntegracao)
-    if (db.integracoes(ws.id).length >= 50) throw new ErroPedido(409, 'Chegou ao teto de 50 integrações.')
+    if (db.integracoes(ws.id).length >= 50)
+      throw new ErroPedido(409, 'You reached the limit of 50 integrations.')
     const token = `brti_${Buffer.from(crypto.getRandomValues(new Uint8Array(24))).toString('base64url')}`
     const i = db.criaIntegracao(
       {
@@ -43,18 +45,18 @@ export function rotas({ w, cfg, db, avisa, exige }: Contexto) {
       tipo: 'integracao.criada',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: `Conectou o app ${i.nome}`,
+      resumo: `Connected the app ${i.nome}`,
       dados: { integracaoId: i.id, canais: i.canais },
     })
     avisa(ws.id, { tipo: 'integracoes', workspaceId: ws.id })
     return c.json({ integracao: i, token, endereco: `${cfg.PUBLIC_URL.replace(/\/$/, '')}/api/v1` }, 201)
   })
 
-  w.patch('/integracoes/:id', async (c) => {
+  w.patch('/integrations/:id', async (c) => {
     exige(c, 'apps.conectar')
     const ws = c.get('workspace')
     const i = doWs(db.integracao(c.req.param('id')), ws)
-    if (i.revogadaEm) throw new ErroPedido(404, 'Não encontrado.')
+    if (i.revogadaEm) throw new ErroPedido(404, 'Not found.')
     const b = await corpo(c, esquemaIntegracao.partial())
     const nova = db.atualizaIntegracao(i.id, {
       ...(b.nome ? { nome: b.nome } : {}),
@@ -65,7 +67,7 @@ export function rotas({ w, cfg, db, avisa, exige }: Contexto) {
     return c.json(nova)
   })
 
-  w.delete('/integracoes/:id', (c) => {
+  w.delete('/integrations/:id', (c) => {
     exige(c, 'apps.conectar')
     const ws = c.get('workspace')
     const i = doWs(db.integracao(c.req.param('id')), ws)
@@ -75,7 +77,7 @@ export function rotas({ w, cfg, db, avisa, exige }: Contexto) {
       tipo: 'integracao.revogada',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: `Desconectou o app ${i.nome}`,
+      resumo: `Disconnected the app ${i.nome}`,
       dados: { integracaoId: i.id },
     })
     avisa(ws.id, { tipo: 'integracoes', workspaceId: ws.id })

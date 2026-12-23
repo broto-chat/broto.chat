@@ -43,5 +43,5 @@ export const indiceGravado = () => readFileSync(INDICE_DAS_FUNCOES, 'utf8')
 
 if (import.meta.main) {
   writeFileSync(INDICE_DAS_FUNCOES, indiceEsperado())
-  console.log(`funcoes/indice.ts: ${pastasDasFuncoes().length} função(ões)`)
+  console.log(`funcoes/indice.ts: ${pastasDasFuncoes().length} function(s)`)
 }

@@ -1,10 +1,3 @@
-/**
- * Habilidades vindas de um link do GitHub: um repositório, uma pasta ou um SKILL.md. O servidor
- * só fala com api.github.com e raw.githubusercontent.com, e o dono e o repositório do link passam
- * por uma regra estreita antes de virar endereço, então o link não leva o servidor a outro lugar.
- * Sem token, só repositórios públicos; com o token do GitHub ligado ao time, também os privados
- * que ele alcança.
- */
 import {
   type AnexoDaHabilidade,
   anexoAceito,
@@ -13,10 +6,10 @@ import {
   LIMITES_ANEXOS,
   type SkillLida,
 } from '@broto/tipos'
+import { Falha } from './falha'
 
 const API = 'https://api.github.com'
 const CRU = 'https://raw.githubusercontent.com'
-/** quantas skills um link traz de uma vez */
 export const MAX_SKILLS_POR_LINK = 50
 const MAX_ANEXOS_POR_LINK = 150
 const MAX_BYTES = 60_000
@@ -25,13 +18,10 @@ const NOME_GH = /^[A-Za-z0-9](?:[A-Za-z0-9._-]{0,99})$/
 export interface LinkDoGithub {
   dono: string
   repo: string
-  /** branch, tag ou commit; vazio é a branch principal */
   ref: string
-  /** pasta ou arquivo dentro do repositório, sem barra no começo */
   caminho: string
 }
 
-/** Lê github.com/dono/repo[/tree|blob/ref/caminho] e raw.githubusercontent.com/dono/repo/ref/caminho. */
 export function leLinkDoGithub(texto: string): LinkDoGithub | null {
   let u: URL
   try {
@@ -71,18 +61,15 @@ export interface SkillAchada extends SkillLida {
 export interface Achados {
   fonte: string
   skills: SkillAchada[]
-  /** SKILL.md que não deu para ler, com o motivo */
   falhas: { caminho: string; motivo: string }[]
-  /** havia mais skills do que o limite */
   cortadas: number
 }
 
 type Busca = typeof fetch
 
-/** O GitHub respondeu 403 ou 429: seguir lendo só gasta a cota de quem pediu. */
 export class CotaDoGithub extends Error {
   constructor() {
-    super('o GitHub limitou as consultas agora; tente daqui a pouco')
+    super('GitHub is limiting queries right now; try again shortly')
   }
 }
 
@@ -90,8 +77,8 @@ export class NaoAchouNoGithub extends Error {
   constructor(comToken: boolean) {
     super(
       comToken
-        ? 'não achei esse repositório ou caminho, nem com o app do GitHub do time: dê a ele acesso ao repositório'
-        : 'não achei esse repositório ou caminho; se for privado, ligue o app do GitHub ao time com acesso a ele',
+        ? "could not find that repository or path, not even with the team's GitHub app: give it access to the repository"
+        : 'could not find that repository or path; if it is private, connect the GitHub app to the team with access to it',
     )
   }
 }
@@ -117,20 +104,16 @@ const pede = async (
   if (!r.ok) throw new Error(`o GitHub respondeu ${r.status}`)
   if (tipo === 'json') return (await r.json()) as unknown
   const texto = await r.text()
-  if (texto.length > max) throw new Error(`o arquivo passa de ${max / 1000} KB`)
+  if (texto.length > max) throw new Falha('the file is larger than {max} KB', { max: max / 1000 })
   return texto
 }
 
 const enc = (s: string) => s.split('/').map(encodeURIComponent).join('/')
 
-/**
- * Lê os arquivos de um link do GitHub que passam no filtro (caminho relativo ao repositório), até
- * `max`. Um link para um arquivo traz só aquele arquivo. Os que não abrem voltam em `falhas`.
- */
 export async function arquivosDoGithub(
   link: LinkDoGithub,
-  filtro: (caminho: string) => boolean,
-  max: number,
+  aceitaCaminhoRelativo: (caminho: string) => boolean,
+  maxArquivos: number,
   busca: Busca = fetch,
   token: string | null = null,
 ): Promise<{
@@ -138,6 +121,7 @@ export async function arquivosDoGithub(
   arquivos: { caminho: string; conteudo: string }[]
   falhas: { caminho: string; motivo: string }[]
   cortadas: number
+  cota: boolean
 }> {
   const base = `${link.dono}/${link.repo}`
   let ref = link.ref
@@ -148,7 +132,7 @@ export async function arquivosDoGithub(
     ref = typeof info.default_branch === 'string' ? info.default_branch : 'main'
   }
   let caminhos: string[]
-  if (/\.(md|json)$/i.test(link.caminho)) caminhos = filtro(link.caminho) ? [link.caminho] : []
+  if (/\.(md|json)$/i.test(link.caminho)) caminhos = aceitaCaminhoRelativo(link.caminho) ? [link.caminho] : []
   else {
     const arvore = (await pede(
       busca,
@@ -164,7 +148,7 @@ export async function arquivosDoGithub(
       .map((n) => n.path as string)
       .filter((p) => !dentro || p.startsWith(dentro))
       .map((p) => p.slice(dentro.length))
-      .filter(filtro)
+      .filter(aceitaCaminhoRelativo)
       .map((p) => dentro + p)
       .sort()
   }
@@ -173,7 +157,8 @@ export async function arquivosDoGithub(
   const falhas: { caminho: string; motivo: string }[] = []
   const dentro =
     link.caminho && !/\.(md|json)$/i.test(link.caminho) ? `${link.caminho.replace(/\/$/, '')}/` : ''
-  for (const caminho of caminhos.slice(0, max)) {
+  let cota = false
+  for (const caminho of caminhos.slice(0, maxArquivos)) {
     try {
       const conteudo = (await pede(
         busca,
@@ -185,17 +170,16 @@ export async function arquivosDoGithub(
       arquivos.push({ caminho: caminho.slice(dentro.length), conteudo })
     } catch (erro) {
       falhas.push({ caminho, motivo: (erro as Error).message })
-      // a cota acabou: o resto falharia igual, e cada tentativa gasta mais um pouco dela
       if (erro instanceof CotaDoGithub) {
         if (!arquivos.length) throw erro
+        cota = true
         break
       }
     }
   }
-  return { fonte, arquivos, falhas, cortadas: Math.max(0, caminhos.length - max) }
+  return { fonte, arquivos, falhas, cortadas: Math.max(0, caminhos.length - maxArquivos), cota }
 }
 
-/** Acha e lê os SKILL.md do link. Um link para um arquivo traz só aquele arquivo. */
 export async function achaSkills(
   link: LinkDoGithub,
   busca: Busca = fetch,
@@ -242,7 +226,7 @@ export async function achaSkills(
         if (b.tamanho > LIMITES_ANEXOS.bytes || leituras >= MAX_ANEXOS_POR_LINK) {
           falhas.push({
             caminho: b.caminho,
-            motivo: 'ficou de fora: grande demais ou passou do limite do link',
+            motivo: 'left out: too large or past the link limit',
           })
           continue
         }

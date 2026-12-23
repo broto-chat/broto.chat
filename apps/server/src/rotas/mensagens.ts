@@ -9,7 +9,9 @@ import {
   quemRespondeSemMarca,
 } from '@broto/tipos'
 import { z } from 'zod'
+import type { Campos } from '../falha'
 import type { Contexto } from '../http/contexto'
+import { idiomaDaPessoa, traduzNoIdioma } from '../http/idioma'
 import { type ComQuem, corpo, ErroPedido, type Vars } from '../http/pedido'
 
 export function rotas({
@@ -43,25 +45,26 @@ export function rotas({
     const anexos = [...new Set(b.anexos)].map((id) => {
       const a = db.anexo(id)
       if (!a || a.conversaId !== conv.id || a.pessoaId !== p.id || a.mensagemId)
-        throw new ErroPedido(400, 'Anexo inválido ou já enviado.')
+        throw new ErroPedido(400, 'Attachment invalid or already sent.')
       return a
     })
-    if (!b.texto && !anexos.length) throw new ErroPedido(400, 'Escreva algo ou anexe um arquivo.')
+    if (!b.texto && !anexos.length) throw new ErroPedido(400, 'Write something or attach a file.')
     if (b.threadId && db.mensagem(b.threadId)?.conversaId !== conv.id)
-      throw new ErroPedido(400, 'Thread de outra conversa.')
-    if (conv.arquivada) throw new ErroPedido(409, 'Este canal está arquivado. Desarquive para escrever.')
+      throw new ErroPedido(400, 'Thread from another conversation.')
+    if (conv.arquivada) throw new ErroPedido(409, 'This channel is archived. Unarchive it to write.')
     exigeNoCanal(c, conv, 'enviar')
     let texto = b.texto
     let voz: { anexo: Id; duracaoMs: number; transcrita: boolean } | null = null
     if (b.voz) {
       const audio = anexos.find((a) => a.id === b.voz?.anexo)
-      if (!audio?.mime.startsWith('audio/')) throw new ErroPedido(400, 'O áudio da mensagem de voz não veio.')
+      if (!audio?.mime.startsWith('audio/'))
+        throw new ErroPedido(400, 'The voice message audio was not received.')
       let dito: string | null = b.voz.transcricao?.trim() || null
       if (!dito) {
         const dados = await readFile(caminhoDoAnexo(cfg.DATA_DIR, ws.id, audio.id)).catch(() => null)
         if (dados)
           dito = await vozDoWs.transcreve(ws, new Uint8Array(dados), audio.mime).catch((e) => {
-            log.warn('transcrição falhou', { erro: String(e) })
+            log.warn('transcription failed', { erro: String(e) })
             return null
           })
       }
@@ -112,7 +115,7 @@ export function rotas({
         tipo: 'conversa.mensagem_do_notch',
         atorTipo: 'pessoa',
         atorId: p.id,
-        resumo: 'Escreveu pelo notch',
+        resumo: 'Wrote from the notch',
         dados: { conversaId: conv.id, mensagemId: m.id, onde: 'notch' },
       })
 
@@ -174,19 +177,19 @@ export function rotas({
       motor.recebe({
         workspaceId: ws.id,
         agenteId: a.id,
-        tipo: 'mensagem',
+        tipo: 'message',
         chave: `mensagem:${m.id}:${a.id}`,
         conversaId: conv.id,
         threadId: b.threadId,
         pessoaId: p.id,
         texto: pedido,
-        titulo: (texto || 'Mensagem de voz').slice(0, 80),
+        titulo: (texto || 'Voice message').slice(0, 80),
       })
     }
     return m
   }
 
-  w.post('/conversas/:id/mensagens', async (c) => {
+  w.post('/conversations/:id/messages', async (c) => {
     const conv = conversaVisivel(c, c.req.param('id'))
     const b = await corpo(
       c,
@@ -223,7 +226,7 @@ export function rotas({
     }
   }
 
-  w.post('/conversas/:id/agendadas', async (c) => {
+  w.post('/conversations/:id/scheduled', async (c) => {
     const ws = c.get('workspace')
     const p = c.get('pessoa')
     const conv = conversaVisivel(c, c.req.param('id'))
@@ -236,15 +239,16 @@ export function rotas({
       }),
     )
     const agora = Date.now()
-    if (b.quando < agora + 60_000)
-      throw new ErroPedido(400, 'Escolha um horário daqui a pelo menos 1 minuto.')
-    if (b.quando > agora + 365 * 86_400_000) throw new ErroPedido(400, 'O horário passa de um ano.')
+    if (b.quando < agora + 60_000) throw new ErroPedido(400, 'Pick a time at least 1 minute from now.')
+    if (b.quando > agora + 365 * 86_400_000) throw new ErroPedido(400, 'The time is more than a year away.')
     if (b.threadId && db.mensagem(b.threadId)?.conversaId !== conv.id)
-      throw new ErroPedido(400, 'Thread de outra conversa.')
-    if (conv.arquivada) throw new ErroPedido(409, 'Este canal está arquivado. Desarquive para escrever.')
+      throw new ErroPedido(400, 'Thread from another conversation.')
+    if (conv.arquivada) throw new ErroPedido(409, 'This channel is archived. Unarchive it to write.')
     exigeNoCanal(c, conv, 'enviar')
-    if (db.agendadasDa(ws.id, p.id).filter((x) => x.estado === 'agendada').length >= MAX_AGENDADAS)
-      throw new ErroPedido(409, `Você já tem ${MAX_AGENDADAS} mensagens agendadas. Cancele alguma antes.`)
+    if (db.agendadasDa(ws.id, p.id).filter((x) => x.estado === 'scheduled').length >= MAX_AGENDADAS)
+      throw new ErroPedido(409, 'You already have {max} scheduled messages. Cancel one first.', {
+        max: MAX_AGENDADAS,
+      })
     const a = db.criaAgendada({
       workspaceId: ws.id,
       conversaId: conv.id,
@@ -257,32 +261,32 @@ export function rotas({
     return c.json(comConversa(a), 201)
   })
 
-  w.get('/agendadas', (c) =>
+  w.get('/scheduled', (c) =>
     c.json(db.agendadasDa(c.get('workspace').id, c.get('pessoa').id).map(comConversa)),
   )
 
-  w.delete('/agendadas/:id', (c) => {
+  w.delete('/scheduled/:id', (c) => {
     const ws = c.get('workspace')
     const a = db.agendada(c.req.param('id'))
     if (!a || a.workspaceId !== ws.id || a.pessoaId !== c.get('pessoa').id)
-      throw new ErroPedido(404, 'Mensagem agendada não encontrada.')
+      throw new ErroPedido(404, 'Scheduled message not found.')
     if (
-      !db.mudaAgendada(a.id, 'agendada', { estado: 'cancelada' }) &&
-      !db.mudaAgendada(a.id, 'falhou', { estado: 'cancelada' })
+      !db.mudaAgendada(a.id, 'scheduled', { estado: 'canceled' }) &&
+      !db.mudaAgendada(a.id, 'failed', { estado: 'canceled' })
     )
-      throw new ErroPedido(409, 'Essa mensagem já saiu ou já foi cancelada.')
+      throw new ErroPedido(409, 'That message has already been sent or canceled.')
     const nova = db.agendada(a.id) as MensagemAgendada
     avisa(ws.id, { tipo: 'agendada', agendada: nova })
     return c.json(comConversa(nova))
   })
 
-  w.post('/agendadas/:id/tentar-de-novo', (c) => {
+  w.post('/scheduled/:id/retry', (c) => {
     const ws = c.get('workspace')
     const a = db.agendada(c.req.param('id'))
     if (!a || a.workspaceId !== ws.id || a.pessoaId !== c.get('pessoa').id)
-      throw new ErroPedido(404, 'Mensagem agendada não encontrada.')
-    if (!db.mudaAgendada(a.id, 'falhou', { estado: 'agendada', motivo: null, quando: Date.now() + 60_000 }))
-      throw new ErroPedido(409, 'Só dá para tentar de novo a que não saiu.')
+      throw new ErroPedido(404, 'Scheduled message not found.')
+    if (!db.mudaAgendada(a.id, 'failed', { estado: 'scheduled', motivo: null, quando: Date.now() + 60_000 }))
+      throw new ErroPedido(409, 'Only a message that was not sent can be retried.')
     const nova = db.agendada(a.id) as MensagemAgendada
     avisa(ws.id, { tipo: 'agendada', agendada: nova })
     return c.json(comConversa(nova))
@@ -291,10 +295,11 @@ export function rotas({
   const enviaAgendadas = async () => {
     if (travaDeDisco.travado) return
     for (const a of db.agendadasVencidas(Date.now())) {
-      if (!db.mudaAgendada(a.id, 'agendada', { estado: 'enviada', enviadaEm: Date.now() })) continue
-      const falha = (motivo: string) => {
+      if (!db.mudaAgendada(a.id, 'scheduled', { estado: 'sent', enviadaEm: Date.now() })) continue
+      const falha = (chave: string, parametros?: Campos) => {
+        const motivo = traduzNoIdioma(idiomaDaPessoa(db.pessoa(a.pessoaId)), chave, parametros)
         if (!db.agendada(a.id)?.mensagemId)
-          db.mudaAgendada(a.id, 'enviada', { estado: 'falhou', motivo: motivo.slice(0, 300) })
+          db.mudaAgendada(a.id, 'sent', { estado: 'failed', motivo: motivo.slice(0, 300) })
         const atual = db.agendada(a.id)
         if (atual) avisa(a.workspaceId, { tipo: 'agendada', agendada: atual })
       }
@@ -302,7 +307,7 @@ export function rotas({
       const pessoa = db.pessoa(a.pessoaId)
       const cargo = ws && pessoa ? db.cargo(ws.id, pessoa.id) : null
       if (!ws || !pessoa || !cargo) {
-        falha('Você não está mais neste workspace.')
+        falha('You are no longer in this workspace.')
         continue
       }
       const quem: ComQuem = {
@@ -310,17 +315,18 @@ export function rotas({
       }
       try {
         const conv = conversaVisivel(quem, a.conversaId)
-        if (conv.arquivada) throw new ErroPedido(409, 'O canal foi arquivado.')
+        if (conv.arquivada) throw new ErroPedido(409, 'The channel was archived.')
         await enviaMensagem(quem, conv, {
           texto: a.texto,
           threadId: a.threadId,
           anexos: [],
-          aoGravar: (mensagemId) => db.mudaAgendada(a.id, 'enviada', { mensagemId }),
+          aoGravar: (mensagemId) => db.mudaAgendada(a.id, 'sent', { mensagemId }),
         })
         const atual = db.agendada(a.id)
         if (atual) avisa(ws.id, { tipo: 'agendada', agendada: atual })
       } catch (erro) {
-        falha(erro instanceof ErroPedido ? erro.message : 'Não deu para enviar.')
+        if (erro instanceof ErroPedido) falha(erro.chave, erro.parametros)
+        else falha('Could not send.')
       }
     }
   }

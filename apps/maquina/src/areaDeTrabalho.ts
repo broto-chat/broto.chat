@@ -1,18 +1,10 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { type Subprocess, spawn, spawnSync } from 'bun'
-
-/**
- * A área de trabalho completa de um agente: barra em cima com o menu e as janelas abertas, uma doca
- * embaixo com navegador, arquivos e terminal, ícones na mesa e um papel de parede do broto. Cada
- * peça roda como um processo à parte sob um barramento D-Bus só desta tela; peça que cai volta
- * sozinha (até 3 vezes em 10 minutos). Sem essas peças instaladas, a tela fica no gerenciador de
- * janelas simples.
- */
+import { t } from './i18n'
 
 export const tem = (prog: string) => spawnSync(['sh', '-c', `command -v ${prog}`]).exitCode === 0
 
-/** O que "broto preparar" e os instaladores põem para a tela dos agentes. */
 export const PACOTES_TELA = [
   'tigervnc-standalone-server',
   'openbox',
@@ -23,7 +15,6 @@ export const PACOTES_TELA = [
   'fonts-noto-color-emoji',
 ]
 
-/** A área de trabalho completa: sem recomendados, fica em torno de 60 MB. */
 export const PACOTES_AREA = [
   'xfwm4',
   'xfce4-panel',
@@ -39,13 +30,11 @@ export const PACOTES_AREA = [
 
 export const PECAS = ['xfwm4', 'xfce4-panel', 'xfdesktop', 'xfsettingsd', 'dbus-launch'] as const
 
-/** Tem tudo para a área de trabalho completa. */
 export const temAreaCompleta = () => PECAS.every(tem)
 
 const VERSAO_VISUAL = '1'
 
 interface Visual {
-  /** pasta do agente, que é o HOME dele na tela */
   home: string
   nome: string
   navegador: string | null
@@ -68,7 +57,6 @@ const xml = (canal: string, corpo: string) =>
 const rgba = (r: number, g: number, b: number, a = 1) =>
   `<value type="double" value="${r}"/><value type="double" value="${g}"/><value type="double" value="${b}"/><value type="double" value="${a}"/>`
 
-/** Um atalho de aplicativo (.desktop). */
 export function atalho(o: { nome: string; exec: string; icone: string; comentario?: string }) {
   return [
     '[Desktop Entry]',
@@ -84,13 +72,11 @@ export function atalho(o: { nome: string; exec: string; icone: string; comentari
   ].join('\n')
 }
 
-/** Entre aspas para a linha Exec de um .desktop. */
-const arg = (s: string) => `"${s.replace(/(["`$\\])/g, '\\$1')}"`
+const entreAspasNaLinhaExec = (s: string) => `"${s.replace(/(["`$\\])/g, '\\$1')}"`
 
-/** A página inicial do navegador: só local, sem rede. */
 export function paginaInicial(nome: string) {
   return `<!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><title>Início</title>
+<html lang="${t('home.lang')}"><head><meta charset="utf-8"><title>${t('home.title')}</title>
 <style>
   html,body{margin:0;height:100%;font-family:"Noto Sans",system-ui,sans-serif;background:#111317;color:#eceff3}
   main{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px}
@@ -105,19 +91,15 @@ export function paginaInicial(nome: string) {
   <div class="marca"><svg class="flor" viewBox="0 0 40 40" aria-hidden="true">
     <circle cx="20" cy="13" r="8" fill="#7fd6c2" opacity=".85"/><circle cx="12" cy="22" r="8" fill="#8fb8ff" opacity=".8"/>
     <circle cx="28" cy="22" r="8" fill="#c7a7ff" opacity=".8"/><circle cx="20" cy="21" r="4" fill="#fff4d6"/></svg>
-    Computador de ${esc(nome)}</div>
+    ${esc(t('home.computerOf', { nome }))}</div>
   <form onsubmit="var v=this.q.value.trim();if(!v)return false;location.href=/^[a-z]+:\\/\\//i.test(v)||/^[^\\s]+\\.[^\\s]+$/.test(v)?(/^[a-z]+:/i.test(v)?v:'https://'+v):'https://duckduckgo.com/?q='+encodeURIComponent(v);return false">
-    <input name="q" placeholder="Endereço ou busca" autofocus>
+    <input name="q" placeholder="${t('home.placeholder')}" autofocus>
   </form>
-  <p>Tudo o que acontece aqui fica visível para o time.</p>
+  <p>${t('home.visible')}</p>
 </main></body></html>
 `
 }
 
-/**
- * Escreve o visual da área de trabalho no HOME do agente. Só reescreve quando a versão do visual
- * muda: o que a pessoa ajustar à mão (um atalho, uma cor) fica.
- */
 export function preparaVisual(v: Visual) {
   const marca = join(v.home, '.config', 'broto-area', 'versao')
   if (existsSync(marca) && readFileSync(marca, 'utf8').trim() === VERSAO_VISUAL) return
@@ -128,7 +110,6 @@ export function preparaVisual(v: Visual) {
   const papel = join(v.home, '.config', 'broto-area', 'papel.png')
   const temPapel = desenhaPapel(papel, v.largura, v.altura)
 
-  // janelas: sem composição (sobre VNC só gasta CPU), botões à direita, uma mesa só
   escreve(
     join(xf, 'xfwm4.xml'),
     xml(
@@ -167,7 +148,6 @@ export function preparaVisual(v: Visual) {
   </property>`,
     ),
   )
-  // mesa: o papel do broto (ou um degradê, sem ImageMagick) e os ícones de pasta pessoal
   const fundo = (monitor: string) => `      <property name="${monitor}" type="empty">
         <property name="workspace0" type="empty">
           <property name="color-style" type="int" value="${temPapel ? 0 : 2}"/>
@@ -202,7 +182,6 @@ ${['monitorVNC-0', 'monitor0', 'monitorscreen'].map(fundo).join('\n')}
     ),
   )
 
-  // barra em cima (menu, janelas abertas, relógio) e doca embaixo (navegador, arquivos, terminal)
   const lancadores = [
     {
       id: 11,
@@ -210,7 +189,7 @@ ${['monitorVNC-0', 'monitor0', 'monitorscreen'].map(fundo).join('\n')}
       txt: v.navegador
         ? atalho({
             nome: 'Navegador',
-            exec: `${v.navegador} ${arg(`--user-data-dir=${v.perfil}`)} --no-first-run --no-default-browser-check --password-store=basic --test-type ${process.getuid?.() === 0 ? '--no-sandbox ' : ''}${arg(`file://${inicio}`)}`,
+            exec: `${v.navegador} ${entreAspasNaLinhaExec(`--user-data-dir=${v.perfil}`)} --no-first-run --no-default-browser-check --password-store=basic --test-type ${process.getuid?.() === 0 ? '--no-sandbox ' : ''}${entreAspasNaLinhaExec(`file://${inicio}`)}`,
             icone: iconeDoNavegador(v.navegador),
           })
         : null,
@@ -218,7 +197,11 @@ ${['monitorVNC-0', 'monitor0', 'monitorscreen'].map(fundo).join('\n')}
     {
       id: 12,
       arq: 'arquivos.desktop',
-      txt: atalho({ nome: 'Arquivos', exec: `thunar ${arg(v.home)}`, icone: 'org.xfce.thunar' }),
+      txt: atalho({
+        nome: 'Arquivos',
+        exec: `thunar ${entreAspasNaLinhaExec(v.home)}`,
+        icone: 'org.xfce.thunar',
+      }),
     },
     {
       id: 13,
@@ -226,7 +209,7 @@ ${['monitorVNC-0', 'monitor0', 'monitorscreen'].map(fundo).join('\n')}
       txt: tem('xfce4-terminal')
         ? atalho({
             nome: 'Terminal',
-            exec: `xfce4-terminal ${arg(`--working-directory=${v.home}`)}`,
+            exec: `xfce4-terminal ${entreAspasNaLinhaExec(`--working-directory=${v.home}`)}`,
             icone: 'org.xfce.terminal',
           })
         : null,
@@ -279,7 +262,6 @@ ${lancadores.map((l) => plugin(l.id, 'launcher', `<property name="items" type="a
   </property>`,
     ),
   )
-  // o tema escuro também para quem não lê as configurações da sessão
   escreve(
     join(cfg, 'gtk-3.0', 'settings.ini'),
     '[Settings]\ngtk-application-prefer-dark-theme=1\ngtk-font-name=Noto Sans 10\n',
@@ -287,7 +269,6 @@ ${lancadores.map((l) => plugin(l.id, 'launcher', `<property name="items" type="a
   escreve(marca, VERSAO_VISUAL)
 }
 
-/** O ícone do navegador instalado (o Chrome traz o dele fora do tema de ícones). */
 function iconeDoNavegador(bin: string) {
   for (const arq of [
     '/opt/google/chrome/product_logo_128.png',
@@ -298,7 +279,6 @@ function iconeDoNavegador(bin: string) {
   return bin.includes('chromium') ? 'chromium' : 'web-browser'
 }
 
-/** O papel de parede do broto, desenhado na hora com o ImageMagick; sem ele, a mesa usa um degradê. */
 function desenhaPapel(arq: string, largura: number, altura: number) {
   if (existsSync(arq)) return true
   const magick = tem('magick') ? ['magick'] : tem('convert') ? ['convert'] : null
@@ -339,7 +319,6 @@ interface Peca {
   quedas: number[]
 }
 
-/** As peças de uma área de trabalho viva. */
 export class Sessao {
   private pecas: Peca[] = []
   private dbusPid: number | null = null
@@ -350,10 +329,6 @@ export class Sessao {
     this.env = { ...env, XDG_CURRENT_DESKTOP: 'XFCE', XDG_SESSION_DESKTOP: 'xfce', NO_AT_BRIDGE: '1' }
   }
 
-  /**
-   * Liga o barramento e as peças, na ordem em que uma depende da outra: as configurações primeiro,
-   * para a barra e a mesa já nascerem com o tema e os ícones certos.
-   */
   async liga() {
     const db = spawnSync(['dbus-launch', '--sh-syntax'], { env: this.env })
     const saida = db.stdout.toString()
@@ -386,7 +361,6 @@ export class Sessao {
     })
   }
 
-  /** Quais peças estão de pé (para o diagnóstico e os testes). */
   vivas() {
     return this.pecas.filter((p) => p.proc && p.proc.exitCode === null).map((p) => p.nome)
   }
@@ -397,9 +371,7 @@ export class Sessao {
     if (this.dbusPid) {
       try {
         process.kill(this.dbusPid)
-      } catch {
-        // o barramento já tinha saído
-      }
+      } catch {}
     }
   }
 }

@@ -46,7 +46,7 @@ function cena() {
     enfileira: (x: Execucao) => enfileiradas.push(x),
     paraTrabalho: (id: string) => {
       paradas.push(id)
-      db.atualizaExecucao(id, { estado: 'parada' })
+      db.atualizaExecucao(id, { estado: 'stopped' })
     },
   }
   return { db, w, p, agente, conversa, origem, ctx, enfileiradas, paradas }
@@ -56,57 +56,57 @@ const roda = (nome: string, ctx: unknown, a: Record<string, unknown>) =>
   (FERRAMENTAS.find((f) => f.nome === nome) as any).executa(ctx, a) as Promise<string>
 
 describe('trabalhar_em_segundo_plano', () => {
-  test('cria uma execução do mesmo agente na mesma conversa, que não ocupa o agente', async () => {
+  test('creates a run of the same agent in the same conversation, which does not occupy the agent', async () => {
     const c = cena()
-    c.db.atualizaExecucao(c.origem.id, { estado: 'pronta' })
+    c.db.atualizaExecucao(c.origem.id, { estado: 'ready' })
     const r = await roda('trabalhar_em_segundo_plano', c.ctx, {
       titulo: 'revisar os erros de ontem',
       pedido: 'Leia os logs de ontem e diga o que mais falhou.',
     })
-    expect(r).toContain('segundo plano')
+    expect(r).toContain('in the background')
     const [x] = c.enfileiradas
     expect(x?.segundoPlano).toBe(true)
     expect(x?.agenteId).toBe(c.agente.id)
     expect(x?.conversaId).toBe(c.conversa.id)
-    expect(x?.titulo).toBe('Segundo plano: revisar os erros de ontem')
-    expect(x?.pedido).toContain('relatório')
+    expect(x?.titulo).toBe('Background: revisar os erros de ontem')
+    expect(x?.pedido).toContain('report')
     // a execução em segundo plano na fila não segura a próxima mensagem do agente
     expect(c.db.agentesOcupados().has(c.agente.id)).toBe(false)
     expect(c.db.trabalhosDoAgente(c.agente.id).map((t) => t.id)).toEqual([x?.id as string])
   })
 
-  test('não aninha, precisa de conversa e tem limite de 3 andando', async () => {
+  test('does not nest, needs a conversation and has a limit of 3 running', async () => {
     const c = cena()
     for (let i = 0; i < 3; i++)
       await roda('trabalhar_em_segundo_plano', c.ctx, { titulo: `t${i}`, pedido: 'x' })
     await expect(roda('trabalhar_em_segundo_plano', c.ctx, { titulo: 't4', pedido: 'x' })).rejects.toThrow(
-      'já tem 3',
+      'already have 3',
     )
     const dentro = { ...c.ctx, execucao: c.enfileiradas[0] }
     await expect(roda('trabalhar_em_segundo_plano', dentro, { titulo: 'y', pedido: 'y' })).rejects.toThrow(
-      'faça aqui mesmo',
+      'do it right here',
     )
     const sem = { ...c.ctx, execucao: { ...c.origem, conversaId: null } }
     await expect(roda('trabalhar_em_segundo_plano', sem, { titulo: 'y', pedido: 'y' })).rejects.toThrow(
-      'conversa',
+      'conversation',
     )
   })
 
-  test('ver_trabalhos lista e parar_trabalho para só os seus', async () => {
+  test('ver_trabalhos lists and parar_trabalho stops only your own', async () => {
     const c = cena()
-    expect(await roda('ver_trabalhos', c.ctx, {})).toContain('não tem')
+    expect(await roda('ver_trabalhos', c.ctx, {})).toContain('no background jobs')
     await roda('trabalhar_em_segundo_plano', c.ctx, { titulo: 'montar o site', pedido: 'x' })
     const id = c.enfileiradas[0]?.id as string
-    expect(await roda('ver_trabalhos', c.ctx, {})).toContain(`${id} · montar o site · na fila`)
-    await expect(roda('parar_trabalho', c.ctx, { id: c.origem.id })).rejects.toThrow('não existe')
-    expect(await roda('parar_trabalho', c.ctx, { id })).toBe('Parado.')
+    expect(await roda('ver_trabalhos', c.ctx, {})).toContain(`${id} · montar o site · queued`)
+    await expect(roda('parar_trabalho', c.ctx, { id: c.origem.id })).rejects.toThrow('does not exist')
+    expect(await roda('parar_trabalho', c.ctx, { id })).toBe('Stopped.')
     expect(c.paradas).toEqual([id])
-    expect(await roda('parar_trabalho', c.ctx, { id })).toContain('já terminou')
+    expect(await roda('parar_trabalho', c.ctx, { id })).toContain('already finished')
   })
 })
 
-describe('tempo da resposta', () => {
-  test('em segundo plano a sessão vai até 3 h; na conversa, o limite de sempre', async () => {
+describe('response time', () => {
+  test('in the background the session goes up to 3 h; in the conversation, the usual limit', async () => {
     const { tempoDaResposta } = await import('./motor/roda')
     expect(tempoDaResposta({ segundoPlano: true }, 30 * 60_000)).toBe(3 * 60 * 60_000)
     expect(tempoDaResposta({}, 30 * 60_000)).toBe(30 * 60_000)

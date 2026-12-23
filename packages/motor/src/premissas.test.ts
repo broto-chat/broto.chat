@@ -83,7 +83,7 @@ function cena(
 }
 
 describe('modo automático', () => {
-  test('o verificador por regras barra o destrutivo e o que o pedido não pediu', () => {
+  test('the rules verifier blocks the destructive and what the request did not ask for', () => {
     const cmd = {
       ferramenta: 'rodar_comando',
       categoria: 'comandos',
@@ -104,7 +104,7 @@ describe('modo automático', () => {
     expect(verificaPorRegras(email, 'gmail_send para: x', 'responda o e-mail do Rui').permitir).toBe(true)
   })
 
-  test('ação barrada volta para o agente, que segue por outro caminho sem pedir ok', async () => {
+  test('a blocked action returns to the agent, which takes another path without asking for ok', async () => {
     const prov = roteiro([
       chama('rodar_comando', { comando: 'rm -rf /tmp/broto-teste' }),
       chama('rodar_comando', { comando: 'echo seguro' }),
@@ -114,28 +114,55 @@ describe('modo automático', () => {
     db.atualizaAgente(agente.id, { autonomia: { modo: 'automatico', regras: [], temporario: null } })
     const e = pede('limpe a pasta temporária')
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('pronta')
-    expect(db.aprovacoes(w.id, 'pendente')).toHaveLength(0)
+    expect(db.execucao(e.id)?.estado).toBe('ready')
+    expect(db.aprovacoes(w.id, 'pending')).toHaveLength(0)
     const resultado = JSON.stringify(prov.pedidos[1]?.turnos.at(-1))
-    expect(resultado).toContain('verificador do modo automático barrou')
+    expect(resultado).toContain('auto-mode verifier blocked')
     expect(db.execucao(e.id)?.passos.some((x) => x.texto.includes('barrado pelo verificador'))).toBe(true)
   })
 
-  test('três bloqueios seguidos viram pedido de ok, sem travar o agente', async () => {
+  test('the model verifier sees only the request and the action, never what the tools returned', async () => {
+    const permite = fala('PERMITIR: pedido')
+    const prov = roteiro([
+      chama('rodar_comando', { comando: 'echo DEVOLVIDO_$((40+2))' }),
+      permite,
+      chama('rodar_comando', { comando: 'echo fim' }),
+      permite,
+      fala('pronto'),
+    ])
+    const { db, w, motor, agente, pede } = cena(prov)
+    const ajustes = db.workspace(w.id)?.ajustes
+    if (!ajustes) throw new Error('sem workspace')
+    db.atualizaWorkspace(w.id, { ajustes: { autonomia: { ...ajustes.autonomia, verificador: 'modelo' } } })
+    db.atualizaAgente(agente.id, { autonomia: { modo: 'automatico', regras: [], temporario: null } })
+    const e = pede('rode os dois comandos')
+    await motor.ocioso()
+    expect(db.execucao(e.id)?.estado).toBe('ready')
+    const doAgente = prov.pedidos.filter((p) => p.ferramentas.length > 0)
+    const doVerificador = prov.pedidos.filter((p) => p.ferramentas.length === 0)
+    expect(doVerificador).toHaveLength(2)
+    expect(JSON.stringify(doAgente.at(-1)?.turnos)).toContain('DEVOLVIDO_42')
+    for (const p of doVerificador) {
+      expect(p.turnos).toHaveLength(1)
+      expect(JSON.stringify(p.turnos)).not.toContain('DEVOLVIDO_42')
+    }
+  })
+
+  test('three blocks in a row become an ok request, without stalling the agent', async () => {
     const prov = roteiro([chama('rodar_comando', { comando: 'rm -rf /' })])
     const { db, w, motor, agente, pede } = cena(prov)
     db.atualizaAgente(agente.id, { autonomia: { modo: 'automatico', regras: [], temporario: null } })
     const e = pede('arrume o servidor')
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('esperando')
-    const [ap] = db.aprovacoes(w.id, 'pendente')
+    expect(db.execucao(e.id)?.estado).toBe('waiting')
+    const [ap] = db.aprovacoes(w.id, 'pending')
     expect(ap?.motivo).toContain('verificador barrou 3 vezes')
     expect(ap?.liberavel).toBe(false)
   })
 })
 
 describe('rotina silenciosa', () => {
-  test('sem novidade, a rotina termina sem postar', async () => {
+  test('with nothing new, the routine ends without posting', async () => {
     const { db, w, motor, agente, conversa } = cena(roteiro([fala(SILENCIO)]))
     const antes = db.mensagens(conversa.id).length
     db.criaRotina({
@@ -148,16 +175,16 @@ describe('rotina silenciosa', () => {
     })
     motor.verificaRotinas()
     await motor.ocioso()
-    expect(db.execucoes(w.id)[0]?.estado).toBe('pronta')
+    expect(db.execucoes(w.id)[0]?.estado).toBe('ready')
     expect(db.mensagens(conversa.id)).toHaveLength(antes)
   })
 })
 
-describe('memória', () => {
-  test('memória grande vira índice das mais recentes', () => {
+describe('memory', () => {
+  test('large memory becomes an index of the most recent', () => {
     const textos = Array.from(
       { length: 80 },
-      (_, i) => `Lembrança número ${i} com um texto de tamanho médio para ocupar espaço`,
+      (_, i) => `Memory number ${i} with a medium-sized text to take up space`,
     )
     const { mostra, fora } = indiceDaMemoria(textos)
     expect(fora).toBeGreaterThan(0)
@@ -165,22 +192,22 @@ describe('memória', () => {
     expect(mostra.length + fora).toBe(80)
   })
 
-  test('memorizar a mesma coisa não duplica; buscar_memoria acha as antigas', async () => {
+  test('memorizing the same thing does not duplicate; buscar_memoria finds the old ones', async () => {
     const prov = roteiro([
-      chama('memorizar', { texto: 'O relatório sai às sextas.' }),
-      chama('memorizar', { texto: 'o relatório sai às sextas' }),
-      chama('buscar_memoria', { busca: 'relatorio sextas' }),
+      chama('memorizar', { texto: 'The report goes out on Fridays.' }),
+      chama('memorizar', { texto: 'the report goes out on Fridays' }),
+      chama('buscar_memoria', { busca: 'report fridays' }),
       fala('ok'),
     ])
     const { db, motor, agente, pede } = cena(prov)
-    pede('lembre que o relatório sai às sextas')
+    pede('remember that the report goes out on Fridays')
     await motor.ocioso()
     expect(db.memorias(agente.id)).toHaveLength(1)
-    expect(JSON.stringify(prov.pedidos[3]?.turnos.at(-1))).toContain('O relatório sai às sextas.')
+    expect(JSON.stringify(prov.pedidos[3]?.turnos.at(-1))).toContain('The report goes out on Fridays.')
   })
 
-  describe('busca por similaridade na memória', () => {
-    const vetor = (t: string) => [t.includes('café') || t.includes('bebida') ? 1 : 0, 0.01]
+  describe('similarity search in memory', () => {
+    const vetor = (t: string) => [t.includes('coffee') || t.includes('drink') ? 1 : 0, 0.01]
     const fabrica = (chamadas: string[]) => () => ({
       async vetoriza(t: string) {
         chamadas.push(t)
@@ -191,12 +218,12 @@ describe('memória', () => {
       extra: Partial<ConstructorParameters<typeof Motor>[0]>,
       opcoes: { somenteLocal?: boolean } = {},
     ) => {
-      const prov = roteiro([chama('buscar_memoria', { busca: 'qual bebida' }), fala('ok')])
+      const prov = roteiro([chama('buscar_memoria', { busca: 'which drink' }), fala('ok')])
       const x = cena(prov, extra, opcoes.somenteLocal)
       x.db.criaMemoria({
         workspaceId: x.agente.workspaceId,
         agenteId: x.agente.id,
-        texto: 'Prefere café sem açúcar',
+        texto: 'Prefers coffee without sugar',
         origem: 'agente',
       })
       x.pede('o que ela bebe?')
@@ -204,18 +231,18 @@ describe('memória', () => {
       return JSON.stringify(prov.pedidos[1]?.turnos.at(-1))
     }
 
-    test('acha a lembrança sem palavra em comum', async () => {
+    test('finds the memory with no word in common', async () => {
       const chamadas: string[] = []
       const saida = await roda({ embeddings: { fabrica: fabrica(chamadas) } })
-      expect(saida).toContain('Prefere café sem açúcar')
+      expect(saida).toContain('Prefers coffee without sugar')
       expect(chamadas.length).toBeGreaterThan(0)
     })
 
-    test('sem embeddings ligados, a busca é textual e não acha', async () => {
-      expect(await roda({})).toContain('Nada na memória')
+    test('without embeddings on, the search is textual and does not find it', async () => {
+      expect(await roda({})).toContain('Nothing in memory')
     })
 
-    test('modelo local fora do ar: cai na busca textual sem erro', async () => {
+    test('local model down: falls back to textual search without error', async () => {
       const saida = await roda({
         embeddings: {
           fabrica: () => ({
@@ -225,10 +252,10 @@ describe('memória', () => {
           }),
         },
       })
-      expect(saida).toContain('Nada na memória')
+      expect(saida).toContain('Nothing in memory')
     })
 
-    test('agente somente local não vetoriza em endereço fora da rede local', async () => {
+    test('local-only agent does not vectorize at an address outside the local network', async () => {
       const chamadas: string[] = []
       await roda(
         { embeddings: { fabrica: fabrica(chamadas) }, chave: () => 'https://ollama.exemplo.com' },
@@ -240,19 +267,19 @@ describe('memória', () => {
 })
 
 describe('tarefa longa', () => {
-  test('com item aberto, o agente volta sozinho; com tudo feito, vai para revisão', async () => {
+  test('with an open item, the agent comes back on its own; with everything done, it goes to review', async () => {
     const prov = roteiro([
-      chama('planejar', { itens: ['coletar dados', 'escrever relatório'] }),
+      chama('planejar', { itens: ['collect data', 'write report'] }),
       chama('marcar_item', { numero: 1, verificacao: 'abri o arquivo e conferi as 40 linhas' }),
-      chama('registrar_progresso', { texto: 'dados coletados; falta o relatório' }),
+      chama('registrar_progresso', { texto: 'data collected; the report is missing' }),
       fala('parte 1 pronta'),
-      chama('marcar_item', { numero: 2, verificacao: 'o relatório abre e tem as 3 seções' }),
+      chama('marcar_item', { numero: 2, verificacao: 'the report opens and has the 3 sections' }),
       fala('tudo pronto'),
     ])
     const { db, w, motor, agente, conversa } = cena(prov)
     const t = db.criaTarefa({
       workspaceId: w.id,
-      titulo: 'Relatório',
+      titulo: 'Report',
       descricao: '',
       agenteId: agente.id,
       conversaId: conversa.id,
@@ -263,37 +290,37 @@ describe('tarefa longa', () => {
         agenteId: agente.id,
         conversaId: conversa.id,
         tarefaId: t.id,
-        pedido: 'Tarefa #1: Relatório',
+        pedido: 'Tarefa #1: Report',
       }),
     )
     await motor.ocioso()
     const fim = db.tarefa(t.id)
     expect(fim?.plano.every((i) => i.feito)).toBe(true)
     expect(fim?.voltas).toBe(1)
-    expect(fim?.estado).toBe('revisao')
+    expect(fim?.estado).toBe('review')
     expect(db.execucoes(w.id)).toHaveLength(2)
     // a segunda sessão começa pelo plano e pelo diário
     const segunda = JSON.stringify(prov.pedidos[4]?.turnos[0])
-    expect(segunda).toContain('[x] 1. coletar dados')
-    expect(segunda).toContain('dados coletados; falta o relatório')
+    expect(segunda).toContain('[x] 1. collect data')
+    expect(segunda).toContain('data collected; the report is missing')
   })
 
-  test('passou para o segundo plano: a tarefa espera o trabalho, sem gastar voltas', async () => {
+  test('moved to the background: the task waits for the work, without spending turns', async () => {
     let fase = 0
     let marcou1 = false
     let marcou2 = false
     const prov: Provedor = {
       async responde(p) {
         const tudo = JSON.stringify(p.turnos)
-        if (tudo.includes('Trabalho em segundo plano')) {
+        if (tudo.includes('Background job')) {
           // o trabalho em segundo plano anda o primeiro item do plano da tarefa
           if (!marcou1) {
             marcou1 = true
             return chama('marcar_item', { numero: 1, verificacao: 'li os 3 arquivos e anotei' })()
           }
-          return fala('item 1 feito; falta mudar e testar')()
+          return fala('item 1 feito; falta change and test')()
         }
-        if (tudo.includes('Continue do ponto')) {
+        if (tudo.includes('Continue from where you stopped')) {
           if (!marcou2) {
             marcou2 = true
             return chama('marcar_item', { numero: 2, verificacao: 'os testes passaram, 12 de 12' })()
@@ -301,7 +328,7 @@ describe('tarefa longa', () => {
           return fala('tudo feito')()
         }
         fase++
-        if (fase === 1) return chama('planejar', { itens: ['ler o código', 'mudar e testar'] })()
+        if (fase === 1) return chama('planejar', { itens: ['read the code', 'change and test'] })()
         if (fase === 2)
           return chama('trabalhar_em_segundo_plano', { titulo: 'fazer a issue', pedido: 'o primeiro item' })()
         return fala('deixei em segundo plano')()
@@ -352,12 +379,12 @@ describe('tarefa longa', () => {
     motor.enfileira(db.criaExecucao({ workspaceId: w.id, agenteId: agente.id, tarefaId: t.id, pedido: 'x' }))
     await motor.ocioso()
     expect(db.tarefa(t.id)?.plano[0]?.feito).toBe(false)
-    expect(db.tarefa(t.id)?.estado).toBe('revisao')
+    expect(db.tarefa(t.id)?.estado).toBe('review')
   })
 })
 
 describe('cache de prompt', () => {
-  test('Anthropic: sistema, ferramentas e último turno marcados; leitura de cache custa menos', async () => {
+  test('Anthropic: system, tools and last turn marked; cache reads cost less', async () => {
     let corpo: Record<string, unknown> = {}
     globalThis.fetch = (async (_url: string, init: RequestInit) => {
       corpo = JSON.parse(String(init.body))
@@ -388,7 +415,7 @@ describe('cache de prompt', () => {
 })
 
 describe('avaliador e curadoria', () => {
-  test('leitura das respostas: só o que faz sentido passa', () => {
+  test('reading the answers: only what makes sense passes', () => {
     expect(
       leCuradoria('{"juntar":[{"de":[1,2],"texto":"X"},{"de":[2,3],"texto":"Y"}],"remover":[1,4,9]}', 4),
     ).toEqual({
@@ -405,16 +432,16 @@ describe('avaliador e curadoria', () => {
     expect(leAvaliacao('REFAZER: tudo — ruim', ['1']).aprovado).toBe(true)
   })
 
-  test('avaliador pede para refazer um item: volta a aberto, o agente continua e depois aprova', async () => {
+  test('the evaluator asks to redo an item: back to open, the agent continues and then approves', async () => {
     const prov = roteiro([
       chama('planejar', { itens: ['coletar', 'escrever'] }),
       chama('marcar_item', { numero: 1, verificacao: 'conferi as 40 linhas do arquivo' }),
-      chama('marcar_item', { numero: 2, verificacao: 'abri o relatório e li' }),
+      chama('marcar_item', { numero: 2, verificacao: 'opened the report and read it' }),
       fala('pronto'),
       fala('REFAZER: 2 — a conferência não diz o que foi checado'),
       chama('marcar_item', {
         numero: 2,
-        verificacao: 'o relatório tem as 3 seções e os totais batem com a planilha',
+        verificacao: 'the report has the 3 sections and the totals match the spreadsheet',
       }),
       fala('pronto de novo'),
       fala('APROVADO: cada item tem conferência concreta'),
@@ -423,7 +450,7 @@ describe('avaliador e curadoria', () => {
     db.atualizaAgente(agente.id, { provedor: 'anthropic' })
     const t = db.criaTarefa({
       workspaceId: w.id,
-      titulo: 'Relatório',
+      titulo: 'Report',
       descricao: '',
       agenteId: agente.id,
       conversaId: conversa.id,
@@ -441,34 +468,34 @@ describe('avaliador e curadoria', () => {
     await Bun.sleep(50)
     await motor.ocioso()
     const fim = db.tarefa(t.id)
-    expect(fim?.estado).toBe('revisao')
+    expect(fim?.estado).toBe('review')
     expect(fim?.comentarios.map((c) => c.texto)).toEqual([
-      'Avaliação: refazer 2 — a conferência não diz o que foi checado',
-      'Avaliação: aprovado — cada item tem conferência concreta',
+      'Avaliação: refazer 2: a conferência não diz o que foi checado',
+      'Avaliação: aprovado: cada item tem conferência concreta',
     ])
     // o avaliador não viu a conversa da sessão, só o resumo da tarefa
-    expect(prov.pedidos[4]?.sistema).toContain('ceticismo')
+    expect(prov.pedidos[4]?.sistema).toContain('skepticism')
     expect(prov.pedidos[4]?.ferramentas).toHaveLength(0)
   })
 
-  test('curadoria: junta repetidas sem modelo e o que o modelo pede, sem tocar no que uma pessoa escreveu', async () => {
+  test('curation: merges repeats without a model and what the model asks, without touching what a person wrote', async () => {
     const prov = roteiro([
-      fala('{"juntar":[{"de":[1,2],"texto":"Relatórios saem às sextas, em PDF"}],"remover":[]}'),
+      fala('{"juntar":[{"de":[1,2],"texto":"Reports go out on Fridays, in PDF"}],"remover":[]}'),
     ])
     const { db, w, motor, agente } = cena(prov)
     db.atualizaAgente(agente.id, { provedor: 'anthropic' })
     const m = (texto: string, origem: 'agente' | 'pessoa' = 'agente') =>
       db.criaMemoria({ workspaceId: w.id, agenteId: agente.id, texto, origem })
-    m('Relatórios saem às sextas')
-    m('Relatórios vão em PDF')
+    m('Reports go out on Fridays')
+    m('Reports go in PDF')
     m('O cliente prefere e-mail curto.')
     m('o cliente prefere e-mail curto')
-    m('Nunca falar de preço sem a Ana', 'pessoa')
+    m('Never talk about price without Ana', 'pessoa')
     const r = await motor.curaMemoria(agente.id, true)
     expect(r).toMatchObject({ antes: 5, depois: 3 })
-    const textos = db.memorias(agente.id, 'ativa').map((x) => x.texto)
-    expect(textos).toContain('Relatórios saem às sextas, em PDF')
-    expect(textos).toContain('Nunca falar de preço sem a Ana')
+    const textos = db.memorias(agente.id, 'active').map((x) => x.texto)
+    expect(textos).toContain('Reports go out on Fridays, in PDF')
+    expect(textos).toContain('Never talk about price without Ana')
     // a pessoa não foi para o modelo
     expect(JSON.stringify(prov.pedidos[0]?.turnos)).not.toContain('Ana')
     // sem forçar, só cura quando passa do tamanho e uma vez por dia
@@ -476,8 +503,8 @@ describe('avaliador e curadoria', () => {
   })
 })
 
-describe('limite de execuções do agente', () => {
-  test('conta as execuções do mês, avisa aos 80%, barra no teto com rastro e mostra o uso por agente', () => {
+describe('agent run limit', () => {
+  test("counts the month's runs, warns at 80%, blocks at the cap with a trace and shows usage per agent", () => {
     const { db, w, motor, agente, conversa } = cena(roteiro([fala('ok')]))
     const ws = db.workspace(w.id) as NonNullable<ReturnType<typeof db.workspace>>
     db.atualizaAgente(agente.id, { provedor: 'anthropic', modelo: 'claude-sonnet-5-5', limiteExecucoes: 5 })
@@ -490,7 +517,7 @@ describe('limite de execuções do agente', () => {
         conversaId: conversa.id,
         pedido: 'x',
       })
-      db.atualizaExecucao(e.id, { estado: 'pronta', tokens: { entrada: 1000, saida: 0 } })
+      db.atualizaExecucao(e.id, { estado: 'ready', tokens: { entrada: 1000, saida: 0 } })
     }
     const niveis = () => db.eventos(w.id, 50, { tipo: 'limite.agente' }).map((x) => x.dados.nivel)
     for (let i = 0; i < 3; i++) faz()

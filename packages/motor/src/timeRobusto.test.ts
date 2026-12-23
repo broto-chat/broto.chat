@@ -78,8 +78,8 @@ const textos = (db: Banco, conversaId: string) =>
 describe('a PM move o quadro', () => {
   test('muda estado, dono e prioridade, arquiva a repetida, e o motivo vira comentário', async () => {
     const prov = roteiro([
-      chama('mover_tarefa', { numero: 1, estado: 'feita', motivo: 'entrou na main pelo PR #701' }),
-      chama('mover_tarefa', { numero: 2, dono: 'Bruno', prioridade: 'alta', motivo: 'triagem de hoje' }),
+      chama('mover_tarefa', { numero: 1, estado: 'done', motivo: 'entrou na main pelo PR #701' }),
+      chama('mover_tarefa', { numero: 2, dono: 'Bruno', prioridade: 'high', motivo: 'triagem de hoje' }),
       chama('mover_tarefa', { numero: 3, arquivar: true, motivo: 'repete a #2' }),
       chama('mover_tarefa', { numero: 2, dono: 'Ninguém Existe', motivo: 'x' }),
       fala('movi'),
@@ -98,20 +98,20 @@ describe('a PM move o quadro', () => {
       db.criaExecucao({ workspaceId: w.id, agenteId: agente.id, conversaId: conversa.id, pedido: 'triagem' }),
     )
     await motor.ocioso()
-    expect(db.tarefa(t1.id)?.estado).toBe('feita')
+    expect(db.tarefa(t1.id)?.estado).toBe('done')
     expect(db.tarefa(t1.id)?.comentarios.at(-1)?.texto).toBe(
-      'estado: a fazer → feita. Motivo: entrou na main pelo PR #701',
+      'state: to do → done. Reason: entrou na main pelo PR #701',
     )
     expect(db.tarefa(t2.id)?.agenteId).toBe(bruno.id)
-    expect(db.tarefa(t2.id)?.prioridade).toBe('alta')
+    expect(db.tarefa(t2.id)?.prioridade).toBe('high')
     expect(db.tarefa(t2.id)?.comentarios.at(-1)?.texto).toContain(
-      'dono: Paula → Bruno; prioridade: normal → alta',
+      'owner: Paula → Bruno; priority: normal → high',
     )
     expect(db.tarefa(t3.id)?.arquivada).toBe(true)
-    expect(JSON.stringify(prov.pedidos.at(-1)?.turnos)).toContain('não há agente chamado Ninguém Existe')
+    expect(JSON.stringify(prov.pedidos.at(-1)?.turnos)).toContain('there is no agent called Ninguém Existe')
   })
 
-  test('com tarefas só em ler, não há mover_tarefa', async () => {
+  test('with read-only tasks, there is no mover_tarefa', async () => {
     const prov = roteiro([fala('ok')])
     const { db, w, p, motor, novo } = cena(prov)
     const leitor = novo('Lodi', 'ler')
@@ -127,7 +127,7 @@ describe('a PM move o quadro', () => {
 })
 
 describe('conta de IA reconectando', () => {
-  test('a execução espera na fila e retoma quando a conta volta, com um aviso só para quem pediu', async () => {
+  test('the run waits in the queue and resumes when the account returns, with a single notice for whoever asked', async () => {
     const prov = roteiro([desconectada, desconectada, fala('feito')])
     const { db, w, motor, agente, conversa } = cena(prov)
     const e = db.criaExecucao({
@@ -138,14 +138,14 @@ describe('conta de IA reconectando', () => {
     })
     motor.enfileira(e)
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('na_fila')
+    expect(db.execucao(e.id)?.estado).toBe('queued')
     expect(db.execucao(e.id)?.tentarEm ?? 0).toBeGreaterThan(Date.now() + 60_000)
     for (let i = 0; i < 2; i++) {
       db.atualizaExecucao(e.id, { tentarEm: Date.now() - 1 })
       motor.enfileira()
       await motor.ocioso()
     }
-    expect(db.execucao(e.id)?.estado).toBe('pronta')
+    expect(db.execucao(e.id)?.estado).toBe('ready')
     const ditos = textos(db, conversa.id)
     expect(ditos.filter((t) => t.includes('está desconectada'))).toHaveLength(1)
     expect(ditos.at(-1)).toBe('feito')
@@ -160,7 +160,7 @@ describe('conta de IA reconectando', () => {
       workspaceId: w.id,
       agenteId: agente.id,
       nome: 'Retorno',
-      quando: 'uma vez',
+      quando: 'once',
       instrucao: 'confira',
       conversaId: conversa.id,
       proximaEm: Date.now() + 3_600_000,
@@ -174,13 +174,13 @@ describe('conta de IA reconectando', () => {
     })
     motor.enfileira(e)
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('na_fila')
+    expect(db.execucao(e.id)?.estado).toBe('queued')
     expect(textos(db, conversa.id)).toEqual([])
   })
 })
 
-describe('queda do motor', () => {
-  test('a volta fica no rastro; na conversa, só para quem pediu e uma vez só', async () => {
+describe('engine crash', () => {
+  test('the return stays in the trace; in the conversation, only for whoever asked and only once', async () => {
     const prov = roteiro([
       () =>
         new Promise<Resposta>(() => {
@@ -192,7 +192,7 @@ describe('queda do motor', () => {
       workspaceId: w.id,
       agenteId: agente.id,
       nome: 'Retorno',
-      quando: 'uma vez',
+      quando: 'once',
       instrucao: 'confira',
       conversaId: conversa.id,
       proximaEm: Date.now() + 3_600_000,
@@ -212,7 +212,7 @@ describe('queda do motor', () => {
     })
     // as duas "caíram": rodando, sem dono e sem lease
     const cai = () => {
-      for (const e of [daPessoa, doRetorno]) db.atualizaExecucao(e.id, { estado: 'rodando' })
+      for (const e of [daPessoa, doRetorno]) db.atualizaExecucao(e.id, { estado: 'running' })
       motor.bate()
     }
     cai()

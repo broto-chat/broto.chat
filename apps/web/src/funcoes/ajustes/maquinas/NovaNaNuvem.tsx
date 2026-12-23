@@ -1,12 +1,14 @@
 import { type FormEvent, useCallback, useState } from 'react'
 import { api, type Nuvens } from '../../../cliente/api'
 import { vai } from '../../../cliente/rota'
+import { idiomaAtual, useT } from '../../../comum/i18n'
 import { useCarrega } from '../../../ganchos/carga'
 import { Botao } from '../../../primitivas/base'
 import { Escolha } from '../../../primitivas/Escolha'
 import { Icone } from '../../../primitivas/Icone'
 
 export function NovaNaNuvem({ ws, pronto }: { ws: string; pronto: () => void }) {
+  const { t } = useT()
   const [nuvens, setNuvens] = useState<Nuvens | null>(null)
   const [prov, setProv] = useState('')
   const [regiao, setRegiao] = useState('')
@@ -53,7 +55,7 @@ export function NovaNaNuvem({ ws, pronto }: { ws: string; pronto: () => void }) 
         valor: chave.trim(),
         site: '',
         usuario: '',
-        descricao: `Chave da API da ${p.nome}, para criar máquinas`,
+        descricao: t('settings.machines.cloud.keyDescription', { nome: p.nome }),
         agentes: [],
       })
       setChave('')
@@ -70,8 +72,8 @@ export function NovaNaNuvem({ ws, pronto }: { ws: string; pronto: () => void }) 
     setOcupado(true)
     try {
       await api.criaMaquina(ws, {
-        nome: nome.trim() || `VPS na ${p.nome}`,
-        tipo: 'nuvem',
+        nome: nome.trim() || t('settings.machines.cloud.defaultName', { nome: p.nome }),
+        tipo: 'cloud',
         provedor: p.id,
         regiao: regiao || p.regioes[0]?.id || '',
         tamanho: tamanho || p.tamanhos[0]?.id || '',
@@ -104,29 +106,30 @@ export function NovaNaNuvem({ ws, pronto }: { ws: string; pronto: () => void }) 
       </div>
       {!nuvens.publico && (
         <p className="nova-nuvem-aviso pequeno">
-          Este servidor só é visto neste computador, e a VPS precisa chegar até ele pela internet.{' '}
+          {t('settings.machines.cloud.localOnly')}{' '}
           {'brotoApp' in window ? (
             <>
-              No app, abra{' '}
+              {t('settings.machines.cloud.inAppBefore')}{' '}
               <button type="button" className="link-botao" onClick={() => vai(`/w/${ws}/ajustes/computador`)}>
-                Este computador › Alcançar
+                {t('settings.machines.cloud.inAppLink')}
               </button>{' '}
-              e escolha um endereço público.
+              {t('settings.machines.cloud.inAppAfter')}
             </>
           ) : (
-            <>Quem cuida do servidor precisa dar a ele um endereço público (um domínio).</>
+            <>{t('settings.machines.cloud.needsPublic')}</>
           )}
         </p>
       )}
       {p.temChave ? (
         <p className="discreto pequeno">
-          <Icone nome="cadeado" tamanho={12} /> A chave da {p.nome} está no cofre ({p.chave}).
+          <Icone nome="cadeado" tamanho={12} />{' '}
+          {t('settings.machines.cloud.keyInVault', { nome: p.nome, chave: p.chave })}
         </p>
       ) : (
         <div className="nova-nuvem-chave">
           <label className="pequeno" htmlFor="chave-nuvem">
-            Chave da API da {p.nome}. Vai para o cofre como <code>{p.chave}</code>, sem agente nenhum com
-            acesso.
+            {t('settings.machines.cloud.keyLabel', { nome: p.nome })} <code>{p.chave}</code>
+            {t('settings.machines.cloud.keyLabelAfter')}
           </label>
           <div className="linha">
             <input
@@ -135,10 +138,10 @@ export function NovaNaNuvem({ ws, pronto }: { ws: string; pronto: () => void }) 
               autoComplete="off"
               value={chave}
               onChange={(e) => setChave(e.target.value)}
-              placeholder={p.id === 'digitalocean' ? 'dop_v1_…' : 'token do projeto'}
+              placeholder={p.id === 'digitalocean' ? 'dop_v1_…' : t('settings.machines.cloud.projectToken')}
             />
             <Botao pequeno disabled={!chave.trim() || ocupado} onClick={guardaChave} icone="cadeado">
-              Guardar
+              {t('settings.machines.cloud.save')}
             </Botao>
           </div>
         </div>
@@ -147,24 +150,31 @@ export function NovaNaNuvem({ ws, pronto }: { ws: string; pronto: () => void }) 
         <input
           value={nome}
           onChange={(e) => setNome(e.target.value)}
-          placeholder={`VPS na ${p.nome}`}
-          aria-label="Nome da máquina"
+          placeholder={t('settings.machines.cloud.defaultName', { nome: p.nome })}
+          aria-label={t('settings.machines.cloud.machineName')}
           maxLength={60}
         />
         <Escolha
-          rotulo="Região"
+          rotulo={t('settings.machines.cloud.region')}
           valor={regiao || p.regioes[0]?.id || ''}
           opcoes={p.regioes.map((r) => ({ valor: r.id, rotulo: r.nome }))}
           muda={setRegiao}
         />
         <Escolha
-          rotulo="Tamanho"
+          rotulo={t('settings.machines.cloud.size')}
           valor={tamanho || p.tamanhos[0]?.id || ''}
-          opcoes={p.tamanhos.map((t) => ({
-            valor: t.id,
-            rotulo: t.nome,
-            ...(precos[t.id] !== undefined
-              ? { sub: `US$ ${precos[t.id]?.toFixed(2).replace('.', ',')} por mês` }
+          opcoes={p.tamanhos.map((tam) => ({
+            valor: tam.id,
+            rotulo: tam.nome,
+            ...(precos[tam.id] !== undefined
+              ? {
+                  sub: t('settings.machines.cloud.perMonth', {
+                    preco: (precos[tam.id] ?? 0).toLocaleString(idiomaAtual(), {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    }),
+                  }),
+                }
               : {}),
           }))}
           muda={setTamanho}
@@ -172,13 +182,16 @@ export function NovaNaNuvem({ ws, pronto }: { ws: string; pronto: () => void }) 
       </div>
       <div className="linha">
         <span className="discreto pequeno">
-          Ubuntu com tela e navegador, cobrada pela {p.nome}
-          {Object.keys(precos).length ? ' pelo preço acima, de tabela' : ''}. Remover a máquina aqui apaga a
-          VPS.
+          {t(
+            Object.keys(precos).length
+              ? 'settings.machines.cloud.billedWithPrice'
+              : 'settings.machines.cloud.billed',
+            { nome: p.nome },
+          )}
         </span>
         <span className="espaco" />
         <Botao tipo="principal" type="submit" disabled={ocupado || !p.temChave || !nuvens.publico}>
-          {ocupado ? 'Criando…' : 'Criar VPS'}
+          {ocupado ? t('settings.machines.cloud.creating') : t('settings.machines.cloud.create')}
         </Botao>
       </div>
       {erro && <p className="erro-texto">{erro}</p>}

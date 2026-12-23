@@ -1,22 +1,14 @@
-/**
- * Rotina que roda quando algo acontece no GitHub: PR aberto, issue nova, comentário,
- * push. O evento chega por dois caminhos, o webhook do app do GitHub (servidor público) e a lista de
- * eventos do repositório lida a cada minuto (servidor local, onde o GitHub não chega). Os dois viram
- * o mesmo `EventoGithub`, com a mesma chave, para a rotina nunca rodar duas vezes pelo mesmo fato.
- *
- * O filtro da rotina mora no campo `quando`: `github:<evento>` ou `github:<evento>@dono/repo`.
- * Funções puras, sem rede.
- */
-
+import { localeDaTela, traduz } from './i18n'
+import { comTextos } from './textosLazy'
 export const EVENTOS_ROTINA_GITHUB = [
-  { id: 'pr.aberto', nome: 'PR aberto' },
-  { id: 'pr.pronto', nome: 'PR pronto para revisão' },
-  { id: 'pr.juntado', nome: 'PR juntado' },
-  { id: 'pr.revisado', nome: 'Revisão enviada num PR' },
-  { id: 'issue.aberta', nome: 'Issue aberta' },
-  { id: 'issue.etiqueta', nome: 'Etiqueta posta numa issue' },
-  { id: 'comentario', nome: 'Comentário em issue ou PR' },
-  { id: 'push', nome: 'Push na branch principal' },
+  comTextos({ id: 'pr.aberto' } as const, { nome: 'github.event.prOpened' }),
+  comTextos({ id: 'pr.pronto' } as const, { nome: 'github.event.prReady' }),
+  comTextos({ id: 'pr.juntado' } as const, { nome: 'github.event.prMerged' }),
+  comTextos({ id: 'pr.revisado' } as const, { nome: 'github.event.prReviewed' }),
+  comTextos({ id: 'issue.aberta' } as const, { nome: 'github.event.issueOpened' }),
+  comTextos({ id: 'issue.etiqueta' } as const, { nome: 'github.event.issueLabeled' }),
+  comTextos({ id: 'comentario' } as const, { nome: 'github.event.comment' }),
+  comTextos({ id: 'push' } as const, { nome: 'github.event.push' }),
 ] as const
 
 export type EventoRotinaGithub = (typeof EVENTOS_ROTINA_GITHUB)[number]['id']
@@ -28,18 +20,16 @@ export const repoValido = (r: string) => REPO.test(r) && !r.endsWith('.git')
 
 export interface FiltroGithub {
   evento: EventoRotinaGithub
-  /** dono/repo, em minúsculas; vazio vale para todos os repositórios que o time alcança */
   repo: string
 }
 
-/** Monta o `quando` da rotina. Recusa evento ou repositório que não existem. */
 export function quandoGithub(evento: string, repo = ''): string {
-  if (!IDS.has(evento)) throw new Error('evento do GitHub desconhecido')
+  if (!IDS.has(evento)) throw new Error('unknown GitHub event')
   const r = repo
     .trim()
     .replace(/^https?:\/\/github\.com\//i, '')
     .replace(/\/+$/, '')
-  if (r && !repoValido(r)) throw new Error('repositório inválido: use dono/repo')
+  if (r && !repoValido(r)) throw new Error('invalid repository: use owner/repo')
   return r ? `github:${evento}@${r.toLowerCase()}` : `github:${evento}`
 }
 
@@ -53,18 +43,18 @@ export function leQuandoGithub(quando: string): FiltroGithub | null {
 
 export function descreveQuandoGithub(quando: string): string {
   const f = leQuandoGithub(quando)
-  if (!f) return 'quando algo acontecer no GitHub'
-  const nome = EVENTOS_ROTINA_GITHUB.find((e) => e.id === f.evento)?.nome.toLowerCase() ?? f.evento
-  return f.repo ? `quando houver ${nome} em ${f.repo}` : `quando houver ${nome}`
+  if (!f) return traduz('github.whenAny')
+  const bruto = EVENTOS_ROTINA_GITHUB.find((e) => e.id === f.evento)?.nome ?? f.evento
+  const evento = localeDaTela() === 'pt-BR' ? bruto.toLowerCase() : bruto
+  return f.repo
+    ? traduz('github.whenRepo', { event: evento, repo: f.repo })
+    : traduz('github.when', { event: evento })
 }
 
-/** Um fato do GitHub, já sem o resto do payload. */
 export interface EventoGithub {
   evento: EventoRotinaGithub
   repo: string
-  /** a mesma para o webhook e para a lista de eventos: segura a rotina de rodar duas vezes */
   chave: string
-  /** o texto que o agente recebe, como dado */
   resumo: string
 }
 
@@ -75,7 +65,6 @@ const txt = (v: unknown, max = 300) =>
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
 const login = (v: unknown) => txt(obj(v).login, 60)
 
-/** As linhas de um PR ou de uma issue, com o corpo cortado: dado de fora, curto. */
 function linhasDe(tipo: 'PR' | 'Issue', x: Obj) {
   const etiquetas = Array.isArray(x.labels)
     ? x.labels
@@ -85,19 +74,13 @@ function linhasDe(tipo: 'PR' | 'Issue', x: Obj) {
     : ''
   return [
     `${tipo} #${num(x.number)}: ${txt(x.title, 200)}`,
-    `Endereço: ${txt(x.html_url, 300)}`,
-    `Autor: ${login(x.user) || 'desconhecido'}`,
-    ...(etiquetas ? [`Etiquetas: ${etiquetas}`] : []),
-    ...(txt(x.body) ? [`Texto: ${txt(x.body, 1200)}`] : []),
+    `URL: ${txt(x.html_url, 300)}`,
+    `Author: ${login(x.user) || 'unknown'}`,
+    ...(etiquetas ? [`Labels: ${etiquetas}`] : []),
+    ...(txt(x.body) ? [`Text: ${txt(x.body, 1200)}`] : []),
   ]
 }
 
-/**
- * Lê um evento do GitHub. `tipo` é o cabeçalho `x-github-event` do webhook (`pull_request`) ou o
- * `type` da lista de eventos (`PullRequestEvent`); `payload` é o corpo do webhook ou o `payload` do
- * item da lista. `repoDoItem` vem do item da lista (`repo.name`), quando o payload não traz.
- * Devolve null para o que nenhuma rotina escuta.
- */
 export function leEventoGithub(
   tipo: string,
   payload: unknown,
@@ -117,13 +100,7 @@ export function leEventoGithub(
     evento,
     repo,
     chave: `${evento}:${repo}:${chave}`,
-    resumo: [
-      `Evento: ${EVENTOS_ROTINA_GITHUB.find((e) => e.id === evento)?.nome}`,
-      `Repositório: ${repo}`,
-      ...linhas,
-    ]
-      .join('\n')
-      .slice(0, 4000),
+    resumo: [`Event: ${evento}`, `Repository: ${repo}`, ...linhas].join('\n').slice(0, 4000),
   })
 
   if (t === 'pull_request') {
@@ -133,7 +110,7 @@ export function leEventoGithub(
     if (acao === 'opened') return fim('pr.aberto', `${n}`, linhasDe('PR', pr))
     if (acao === 'ready_for_review') return fim('pr.pronto', `${n}`, linhasDe('PR', pr))
     if (acao === 'closed' && (pr.merged === true || typeof pr.merged_at === 'string'))
-      return fim('pr.juntado', `${n}`, [...linhasDe('PR', pr), ...(quem ? [`Juntado por: ${quem}`] : [])])
+      return fim('pr.juntado', `${n}`, [...linhasDe('PR', pr), ...(quem ? [`Merged by: ${quem}`] : [])])
     return null
   }
   if (t === 'pull_request_review' && acao === 'submitted') {
@@ -143,8 +120,8 @@ export function leEventoGithub(
     if (!id) return null
     return fim('pr.revisado', `${id}`, [
       ...linhasDe('PR', pr).slice(0, 2),
-      `Revisão de ${login(r.user) || 'alguém'}: ${txt(r.state, 40) || 'comentário'}`,
-      ...(txt(r.body) ? [`Texto: ${txt(r.body, 1200)}`] : []),
+      `Review by ${login(r.user) || 'someone'}: ${txt(r.state, 40) || 'comment'}`,
+      ...(txt(r.body) ? [`Text: ${txt(r.body, 1200)}`] : []),
     ])
   }
   if (t === 'issues') {
@@ -157,7 +134,7 @@ export function leEventoGithub(
       if (!nome) return null
       return fim('issue.etiqueta', `${n}:${nome.toLowerCase()}`, [
         ...linhasDe('Issue', i),
-        `Etiqueta posta: ${nome}`,
+        `Label added: ${nome}`,
       ])
     }
     return null
@@ -170,8 +147,8 @@ export function leEventoGithub(
     const tipoAlvo = obj(i.pull_request).url ? 'PR' : 'Issue'
     return fim('comentario', `${id}`, [
       ...linhasDe(tipoAlvo, i).slice(0, 2),
-      `Comentário de ${login(c.user) || 'alguém'}: ${txt(c.body, 1500)}`,
-      `Endereço do comentário: ${txt(c.html_url, 300)}`,
+      `Comment by ${login(c.user) || 'someone'}: ${txt(c.body, 1500)}`,
+      `Comment URL: ${txt(c.html_url, 300)}`,
     ])
   }
   if (t === 'push') {
@@ -184,13 +161,12 @@ export function leEventoGithub(
     return fim('push', depois, [
       `Branch: ${principal}`,
       `Commit: ${depois}`,
-      ...(quem || login(p.pusher) ? [`Por: ${quem || txt(obj(p.pusher).name, 60)}`] : []),
+      ...(quem || login(p.pusher) ? [`By: ${quem || txt(obj(p.pusher).name, 60)}`] : []),
       ...commits.slice(0, 10).map((c) => `- ${txt(obj(c).message, 160)}`),
     ])
   }
   return null
 }
 
-/** O evento casa com o filtro da rotina? */
 export const casaComRotina = (f: FiltroGithub, e: EventoGithub) =>
   f.evento === e.evento && (!f.repo || f.repo === e.repo)

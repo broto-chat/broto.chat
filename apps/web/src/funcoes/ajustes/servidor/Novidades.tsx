@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { api } from '../../../cliente/api'
+import { useT } from '../../../comum/i18n'
 import { useCarrega } from '../../../ganchos/carga'
 import { Botao } from '../../../primitivas/base'
 import { Icone } from '../../../primitivas/Icone'
@@ -8,6 +9,7 @@ import { Modal } from '../../../primitivas/Modal'
 type Notas = Awaited<ReturnType<typeof api.notasVersao>>
 
 export function Novidades() {
+  const { t } = useT()
   const [n, setN] = useState<Notas | null>(null)
   useCarrega(
     (vivo) =>
@@ -25,23 +27,25 @@ export function Novidades() {
   const varias = n.versoes.length > 1
   return (
     <Modal
-      titulo={varias ? 'O que há de novo' : `Novidades da ${n.versao}`}
-      {...(n.desde ? { texto: `Da ${n.desde} para a ${n.versao}` } : {})}
+      titulo={
+        varias ? t('settings.server.news.titleMany') : t('settings.server.news.title', { versao: n.versao })
+      }
+      {...(n.desde ? { texto: t('settings.server.news.fromTo', { desde: n.desde, versao: n.versao }) } : {})}
       fecha={entendi}
       rodape={
         <>
           <span className="espaco" />
           <Botao tipo="principal" onClick={entendi}>
-            Entendi
+            {t('settings.server.news.gotIt')}
           </Botao>
         </>
       }
     >
       {n.passos.length > 0 && (
-        <section className="novidades-passos" aria-label="Faça isto depois de atualizar">
+        <section className="novidades-passos" aria-label={t('settings.server.news.afterUpdate')}>
           <h3>
             <Icone nome="aviso" tamanho={14} />
-            Faça isto depois de atualizar
+            {t('settings.server.news.afterUpdate')}
           </h3>
           <ul>
             {n.passos.map((p) => (
@@ -56,7 +60,7 @@ export function Novidades() {
                       window.dispatchEvent(new CustomEvent('broto:ir', { detail: p.ir }))
                     }}
                   >
-                    Abrir
+                    {t('settings.server.news.open')}
                   </Botao>
                 )}
               </li>
@@ -68,8 +72,8 @@ export function Novidades() {
         <section key={v.versao} className="novidades-versao">
           {varias && <h3>{v.versao}</h3>}
           <ul className="notas-versao-lista">
-            {v.notas.map((t) => (
-              <li key={t}>{t}</li>
+            {v.notas.map((nota) => (
+              <li key={nota}>{nota}</li>
             ))}
           </ul>
         </section>

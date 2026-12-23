@@ -1,16 +1,15 @@
+import type { Idioma } from '@broto/tipos'
+import { tradutorNucleo } from '../catalogos/nucleo'
 import { buscaSegura, type OpcoesRede } from '../destinoSeguro'
 import { classificaHttp } from '../erroDeConta'
 import type { Chamada, Pedido, Provedor, Resposta, Turno } from '../historico'
 
-/**
- * Chat Completions com ferramentas: serve para a OpenAI e para qualquer servidor compatível,
- * incluindo o Ollama local (`http://localhost:11434/v1`).
- */
 export function openai(
   base: string,
   chave?: string,
-  opcoes: { local?: boolean; rede?: OpcoesRede } = {},
+  opcoes: { local?: boolean; rede?: OpcoesRede; idioma?: Idioma } = {},
 ): Provedor {
+  const { t } = tradutorNucleo(opcoes.idioma)
   return {
     async responde(p: Pedido): Promise<Resposta> {
       const corpo: Record<string, unknown> = {
@@ -39,10 +38,7 @@ export function openai(
       try {
         r = await envia()
       } catch (e) {
-        if (opcoes.local && !p.sinal?.aborted)
-          throw new Error(
-            `O modelo local não respondeu em ${base}. Confira se o Ollama ou o LM Studio está aberto.`,
-          )
+        if (opcoes.local && !p.sinal?.aborted) throw new Error(t('openai.semResposta', { base }))
         throw e
       }
       if (!r.ok) {
@@ -52,18 +48,13 @@ export function openai(
           /model|not.*loaded|pull/i.test(texto) &&
           /not found|not.*loaded|pull|404/i.test(`${r.status} ${texto}`)
         )
-          throw new Error(
-            `O modelo "${p.modelo}" não está baixado no runtime local. Baixe o modelo e tente de novo.`,
-          )
-        if (opcoes.local && r.status === 404)
-          throw new Error(
-            `O endereço ${base} respondeu 404. Confira a URL do runtime local (em geral termina em /v1).`,
-          )
+          throw new Error(t('openai.naoBaixado', { modelo: p.modelo }))
+        if (opcoes.local && r.status === 404) throw new Error(t('openai.http404', { base }))
         if (!opcoes.local) {
           const conta = classificaHttp('OpenAI', r.status, texto)
           if (conta) throw conta
         }
-        throw new Error(`${base} respondeu ${r.status}: ${texto.slice(0, 300)}`)
+        throw new Error(`${base} responded ${r.status}: ${texto.slice(0, 300)}`)
       }
       const d = (await r.json()) as {
         choices: {
@@ -118,7 +109,6 @@ function traduz(turnos: Turno[]) {
       })
     } else {
       for (const r of t.resultados) out.push({ role: 'tool', tool_call_id: r.chamadaId, content: r.conteudo })
-      // a Chat Completions não aceita imagem no resultado: vai numa mensagem logo depois
       const fotos = t.resultados.filter((r) => r.imagem)
       if (fotos.length)
         out.push({

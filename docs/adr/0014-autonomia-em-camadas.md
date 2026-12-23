@@ -1,61 +1,62 @@
-# 0014. Autonomia em camadas: modo, regras por categoria e teto
+# 0014. Layered autonomy: mode, rules per category and ceiling
 
-- Status: aceito
-- Data: 2026-12-10
+- Status: accepted
+- Date: 2026-12-10
 
-## Contexto
+## Context
 
-O broto.chat é feito para os agentes trabalharem sozinhos. Até aqui havia uma regra só por
-workspace (pedir ok para o arriscado, para tudo que escreve, ou para nada) e uma lista de
-ferramentas "aprovadas sempre" por agente. Isso não serve para uma empresa com vários setores:
-o financeiro quer que nenhum pagamento saia sem ok, o time de produto quer liberar tudo, um
-agente novo precisa de rédea curta, e o admin quer garantir que ninguém deixe o próprio setor
-100% solto.
+broto.chat is built for agents to work on their own. Until now there was a single rule per
+workspace (ask for approval on the risky, on everything that writes, or on nothing) and a list of
+"always approved" tools per agent. That does not work for a company with several departments:
+finance wants no payment to go out without approval, the product team wants to release everything,
+a new agent needs a short leash, and the admin wants to make sure nobody leaves their own
+department 100% loose.
 
-Olhamos como o Claude Code resolve o mesmo problema: modos como linha de base e regras de
-permitir, perguntar e negar por ferramenta, avaliadas na ordem negar → perguntar → permitir.
-A regra que nega bloqueia em qualquer modo.
+We looked at how Claude Code solves the same problem: modes as a baseline and allow, ask and deny
+rules per tool, evaluated in the order deny → ask → allow. A deny rule blocks in any mode.
 
-## Decisão
+## Decision
 
-**Três camadas: workspace, setor e agente.** Em cada uma há um modo e regras. O modo vem da
-camada mais específica que o definiu (o agente vence o setor, que vence o workspace). O
-workspace tem um teto: quem pedir mais do que ele permite fica no teto.
+**Three layers: workspace, department and agent.** Each one has a mode and rules. The mode comes
+from the most specific layer that set it (the agent beats the department, which beats the
+workspace). The workspace has a ceiling: whoever asks for more than it allows stays at the
+ceiling.
 
-**Quatro modos**, do mais vigiado ao mais livre: Supervisionado (pede tudo, menos ler o que é do
-time), Cuidadoso (pede o que muda algo), Equilibrado (pede o que tem risco médio ou alto) e
-Autônomo (não pede nada). "Liberar tudo" é Autônomo sem regras.
+**Four modes**, from most watched to most free: Supervised (asks for everything, except reading
+what belongs to the team), Careful (asks for what changes something), Balanced (asks for what has
+medium or high risk) and Autonomous (asks for nothing). "Release everything" is Autonomous with no
+rules.
 
-**Regras por categoria de ação ou por ferramenta.** As categorias são dinheiro, mensagens para
-fora, apagar, senhas e chaves, terminal, tela e navegador, internet, apps, outros agentes,
-arquivos, tarefas e conhecimento. A categoria de uma ferramenta vem do nome primeiro (refund,
-send, delete pesam mais) e depois do grupo. Por isso uma ferramenta nova de um app conectado já
-cai na categoria certa.
+**Rules per action category or per tool.** The categories are money, outgoing messages, deleting,
+passwords and keys, terminal, screen and browser, internet, apps, other agents, files, tasks and
+knowledge. A tool's category comes from its name first (refund, send, delete weigh more) and then
+from its group. That is why a new tool from a connected app already lands in the right category.
 
-**Ordem de decisão.** Uma regra de negar ou de perguntar de qualquer camada vence tudo, e o
-setor e o agente não desfazem o que o workspace trava. Depois vem "liberado sempre" do agente,
-depois uma regra de permitir (da mais específica para a mais geral) e por fim o modo. Ação que
-só uma pessoa pode fazer (digitar um segredo) pede sempre.
+**Decision order.** A deny or ask rule from any layer beats everything, and the department and the
+agent do not undo what the workspace locks. Then comes the agent's "always allowed", then an allow
+rule (from most specific to most general) and finally the mode. An action that only a person can
+do (typing a secret) always asks.
 
-**Modo temporário.** Qualquer camada pode ficar autônoma por 1 hora, 4 horas ou até o fim do
-dia e volta sozinha.
+**Temporary mode.** Any layer can become autonomous for 1 hour, 4 hours or until the end of the
+day and returns by itself.
 
-**Pedido de ok que vence.** O workspace escolhe quanto tempo um pedido espera antes de virar
-recusa. O agente segue sabendo o que faltou.
+**An approval request that expires.** The workspace chooses how long a request waits before
+becoming a decline. The agent still knows what was missing.
 
-**Explicar sempre.** Todo pedido de ok guarda o motivo ("Regra do workspace: Dinheiro → sempre
-pedir ok", "Modo cuidadoso de Ana (muda algo)"). "Aprovar e liberar sempre" só aparece quando
-nenhuma regra de perguntar está no caminho. A tela mostra o efeito de cada camada (o que o
-agente faz sozinho, o que pede, o que nunca faz) e uma tabela de todos os agentes com as
-categorias sensíveis.
+**Always explain.** Every approval request keeps the reason ("Workspace rule: Money → always ask
+for approval", "Ana's careful mode (changes something)"). "Approve and always allow" only appears
+when no ask rule is in the way. The screen shows the effect of each layer (what the agent does on
+its own, what it asks for, what it never does) and a table of all agents with the sensitive
+categories.
 
-**Permissão própria.** Mudar a autonomia de setor e agente pede "Mudar a autonomia". A do
-workspace pede "Ajustes do workspace". Cuidar de um agente não basta.
+**Its own permission.** Changing the autonomy of a department and an agent asks for "Change
+autonomy". The workspace's asks for "Workspace settings". Looking after an agent is not enough.
 
-## Consequências
+## Consequences
 
-- O mesmo motor serve ao usuário solo (um clique em "Liberar tudo") e à empresa com centenas de
-  agentes (teto e regras centrais, exceções por setor).
-- A decisão é uma função pura em `@broto/tipos` (`decide`): motor, servidor, demo e tela dão a
-  mesma resposta.
-- Os ajustes antigos (`aprovacoes`) são convertidos na leitura: "nada" vira Autônomo sem regras.
+- The same engine serves the solo user (one click on "Release everything") and the company with
+  hundreds of agents (central ceiling and rules, exceptions per department).
+- The decision is a pure function in `@broto/tipos` (`decide`): engine, server, demo and screen
+  give the same answer.
+- The old settings (`aprovacoes`) are converted on read: "nothing" becomes Autonomous with no
+  rules.

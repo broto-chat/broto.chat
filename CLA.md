@@ -1,13 +1,13 @@
-# Acordo de contribuição
+# Contribution agreement
 
-Ao enviar uma contribuição (pull request, patch ou commit) ao broto.chat, você declara que:
+By sending a contribution (pull request, patch or commit) to broto.chat, you declare that:
 
-1. a contribuição é sua, ou você tem o direito de enviá-la;
-2. ela é licenciada ao projeto sob a AGPL-3.0; e
-3. você concede ao mantenedor do broto.chat uma licença perpétua, mundial, gratuita e irrevogável
-   para usar, modificar e sublicenciar a contribuição, inclusive sob outras licenças
-   (por exemplo, uma licença comercial).
+1. the contribution is yours, or you have the right to send it;
+2. it is licensed to the project under the AGPL-3.0; and
+3. you grant the broto.chat maintainer a perpetual, worldwide, free and irrevocable license to
+   use, modify and sublicense the contribution, including under other licenses
+   (for example, a commercial license).
 
-Você mantém os direitos autorais sobre o que escreveu.
+You keep the copyright on what you wrote.
 
-> Rascunho. Revise com um advogado antes de aceitar contribuições de fora.
+> Draft. Review with a lawyer before accepting outside contributions.

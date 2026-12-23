@@ -1,4 +1,3 @@
-import type { ResumoDeUsos } from '@broto/tipos'
 import {
   type Acesso,
   type Agente,
@@ -7,31 +6,33 @@ import {
   CATEGORIAS_APP,
   type CategoriaApp,
   type Conexao,
+  type ResumoDeUsos,
 } from '@broto/tipos'
-import { type FormEvent, useMemo, useState } from 'react'
+import { useState } from 'react'
 import { api, type EstadoGithubApp } from '../../../cliente/api'
 import { vai } from '../../../cliente/rota'
 import { useEstado } from '../../../cliente/store'
+import { type Chave, t as tg, useT } from '../../../comum/i18n'
 import { useCarrega } from '../../../ganchos/carga'
 import { useVoltaNoEndereco } from '../../../ganchos/endereco'
 import { avisa } from '../../../primitivas/Avisos'
 import { Broto } from '../../../primitivas/Broto'
-import { Botao, Etiqueta, Interruptor, quando, Segmentado } from '../../../primitivas/base'
+import { Botao, Etiqueta, quando } from '../../../primitivas/base'
 import { Escolha } from '../../../primitivas/Escolha'
 import { Icone } from '../../../primitivas/Icone'
 import { IconeApp } from '../../../primitivas/IconeApp'
-import { Menu } from '../../../primitivas/Menu'
-import { ConectarApp, ESTADO, ListaFerramentas } from '../Apps'
+import { ConectarApp, ESTADO } from '../Apps'
 import { GithubAppDetalhe } from '../GithubSecao'
 import { TopoAjustes } from '../TopoAjustes'
-import { AtividadeDaConexao } from './Atividade'
+import { DetalheConexao } from './DetalheConexao'
 import { Integracoes } from './Integracoes'
 import { RotinaSugerida } from './RotinaSugerida'
 import { falhandoMuito, linhaDeUso } from './usos'
 
-const chaveDe = (c: Conexao) => `app:${c.id}`
+export const chaveDe = (c: Conexao) => `app:${c.id}`
 
 let catalogoDoServidor: AppCatalogo[] | null = null
+
 function useCatalogo(ws: string): AppCatalogo[] {
   const [c, setC] = useState<AppCatalogo[]>(catalogoDoServidor ?? CATALOGO_APPS)
   useCarrega(() => {
@@ -39,21 +40,25 @@ function useCatalogo(ws: string): AppCatalogo[] {
     api
       .catalogoApps(ws)
       .then((r) => {
-        catalogoDoServidor = r.apps
-        setC(r.apps)
+        const doServidor = r.apps.map((a) => CATALOGO_APPS.find((x) => x.id === a.id) ?? a)
+        catalogoDoServidor = doServidor
+        setC(doServidor)
       })
       .catch(() => {})
   }, [ws])
   return c
 }
+
 export const semTerminar = (c: Conexao) =>
-  c.estado === 'nova' || c.estado === 'precisa-entrar' || (c.estado === 'erro' && c.ferramentas.length === 0)
-export const quebrada = (c: Conexao) => c.estado === 'erro' && c.ferramentas.length > 0
+  c.estado === 'new' || c.estado === 'needs-login' || (c.estado === 'error' && c.ferramentas.length === 0)
+
+export const quebrada = (c: Conexao) => c.estado === 'error' && c.ferramentas.length > 0
+
 const comAcesso = (agentes: Agente[], c: Conexao) =>
   agentes.filter((a) => (a.acessos[chaveDe(c)] ?? 'nenhum') !== 'nenhum')
 
-const ondeRoda = (c: Conexao) => {
-  if (c.transporte === 'stdio') return 'no seu computador'
+export const ondeRoda = (c: Conexao) => {
+  if (c.transporte === 'stdio') return tg('settings.apps.onYourComputer')
   try {
     return new URL(c.url).host
   } catch {
@@ -72,6 +77,7 @@ function Brotos({ agentes, max = 3 }: { agentes: Agente[]; max?: number }) {
 }
 
 export function AppsSecao({ sub, id }: { sub?: string | undefined; id?: string | undefined }) {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const ir = (resto = '') => vai(`/w/${ws}/ajustes/apps${resto}`)
   if (sub === 'loja') return <Loja voltar={() => ir()} />
@@ -80,18 +86,15 @@ export function AppsSecao({ sub, id }: { sub?: string | undefined; id?: string |
   const aba = sub === 'acesso' ? 'acesso' : sub === 'integracoes' ? 'integracoes' : 'apps'
   return (
     <>
-      <TopoAjustes
-        titulo="Apps"
-        texto="As ferramentas de cada app viram ferramentas dos agentes. O que só lê roda direto; o que muda algo pede o seu ok."
-      />
-      <nav className="abas-pagina" aria-label="Apps">
+      <TopoAjustes titulo={t('settings.apps.title')} texto={t('settings.apps.intro')} />
+      <nav className="abas-pagina" aria-label={t('settings.apps.title')}>
         {(
           [
-            ['apps', 'Apps', ''],
-            ['integracoes', 'Integrações', '/integracoes'],
-            ['acesso', 'Agentes e acesso', '/acesso'],
+            ['apps', t('settings.apps.title'), ''],
+            ['integracoes', t('settings.apps.tab.integrations'), '/integracoes'],
+            ['acesso', t('settings.apps.tab.access'), '/acesso'],
           ] as const
-        ).map(([k, t, r]) => (
+        ).map(([k, nome, r]) => (
           <button
             key={k}
             type="button"
@@ -99,7 +102,7 @@ export function AppsSecao({ sub, id }: { sub?: string | undefined; id?: string |
             aria-current={aba === k ? 'page' : undefined}
             onClick={() => ir(r)}
           >
-            {t}
+            {nome}
           </button>
         ))}
       </nav>
@@ -115,6 +118,7 @@ export function AppsSecao({ sub, id }: { sub?: string | undefined; id?: string |
 }
 
 function Conectados({ ir }: { ir: (resto?: string) => void }) {
+  const { t, plural } = useT()
   const ws = useEstado((e) => e.ws) as string
   const conexoes = useEstado((e) => e.painel?.conexoes) ?? []
   const agentes = useEstado((e) => e.painel?.agentes) ?? []
@@ -148,9 +152,9 @@ function Conectados({ ir }: { ir: (resto?: string) => void }) {
   })
   useVoltaNoEndereco(() => Boolean(volta.conectado || volta.erro))
   const aviso = volta.conectado
-    ? { papel: 'pronto', texto: 'Conta conectada. As ferramentas já estão com os agentes.' }
+    ? { papel: 'pronto', texto: t('settings.apps.connectedOk') }
     : volta.erro
-      ? { papel: 'erro', texto: `A entrada não deu certo: ${volta.erro}` }
+      ? { papel: 'erro', texto: t('settings.apps.signinFailed', { erro: volta.erro }) }
       : null
   const recemConectada = volta.conectado ? (conexoes.find((c) => c.id === volta.conectado) ?? null) : null
   const catalogo = useCatalogo(ws)
@@ -164,8 +168,13 @@ function Conectados({ ir }: { ir: (resto?: string) => void }) {
     setTestando(c.id)
     try {
       const { conexao: d } = await api.testaConexao(ws, c.id)
-      const ok = d.estado === 'ligada'
-      avisa(ok ? `${c.nome} voltou a funcionar.` : (d.erro ?? `${c.nome} ainda não responde.`), { erro: !ok })
+      const ok = d.estado === 'connected'
+      avisa(
+        ok
+          ? t('settings.apps.backWorking', { nome: c.nome })
+          : (d.erro ?? t('settings.apps.stillDown', { nome: c.nome })),
+        { erro: !ok },
+      )
     } catch (e) {
       avisa((e as Error).message, { erro: true })
     } finally {
@@ -199,16 +208,16 @@ function Conectados({ ir }: { ir: (resto?: string) => void }) {
             <IconeApp key={a.id} app={a.id} nome={a.nome} tamanho={30} />
           ))}
         </span>
-        <strong>{catalogo.length} apps para conectar</strong>
+        <strong>{t('settings.apps.store.count', { n: catalogo.length })}</strong>
         <span className="espaco" />
         <Botao pequeno tipo="principal" onClick={() => ir('/loja')}>
-          Abrir a loja de apps
+          {t('settings.apps.store.open')}
         </Botao>
       </div>
 
       {(githubFalta || pendentes.length > 0) && (
         <section className="grupo-apps">
-          <h3>Para configurar</h3>
+          <h3>{t('settings.apps.setup.title')}</h3>
           <ul className="lista-apps">
             {pendentes.map((c) => (
               <li key={c.id} className="linha-conta">
@@ -216,31 +225,31 @@ function Conectados({ ir }: { ir: (resto?: string) => void }) {
                 <span className="item-textos">
                   <span className="item-nome">{c.nome}</span>
                   <span
-                    className={`item-sub ${c.estado === 'erro' ? 'papel-texto-erro' : 'papel-texto-atencao'}`}
+                    className={`item-sub ${c.estado === 'error' ? 'papel-texto-erro' : 'papel-texto-atencao'}`}
                   >
-                    {c.estado === 'erro'
-                      ? (c.erro ?? 'Não ligou. Tente de novo.')
+                    {c.estado === 'error'
+                      ? (c.erro ?? t('settings.apps.setup.failed'))
                       : c.autenticacao === 'oauth'
-                        ? 'Falta entrar na sua conta para terminar'
-                        : 'Ainda não terminou de conectar'}
+                        ? t('settings.apps.setup.needsSignin')
+                        : t('settings.apps.setup.notFinished')}
                   </span>
                   {entrarEm[c.id] && (
                     <a className="item-sub" href={entrarEm[c.id]} target="_blank" rel="noreferrer">
-                      Abrir a página de entrada
+                      {t('settings.apps.setup.openSignin')}
                     </a>
                   )}
                 </span>
                 <Botao pequeno tipo="principal" disabled={terminando === c.id} onClick={() => termina(c)}>
                   {terminando === c.id
-                    ? 'Abrindo…'
+                    ? t('settings.apps.setup.opening')
                     : c.autenticacao === 'oauth'
-                      ? 'Entrar'
-                      : 'Tentar de novo'}
+                      ? t('settings.apps.setup.signin')
+                      : t('settings.apps.setup.retry')}
                 </Botao>
                 <button
                   type="button"
                   className="botao-icone"
-                  aria-label={`Abrir ${c.nome}`}
+                  aria-label={t('settings.apps.open', { nome: c.nome })}
                   onClick={() => ir(`/c/${c.id}`)}
                 >
                   <Icone nome="direita" tamanho={16} />
@@ -252,13 +261,17 @@ function Conectados({ ir }: { ir: (resto?: string) => void }) {
             <button type="button" className="linha-app" onClick={() => ir('/github')}>
               <IconeApp app="github" nome="GitHub" />
               <span className="item-textos">
-                <span className="item-nome">App do GitHub deste servidor</span>
+                <span className="item-nome">{t('settings.apps.github.title')}</span>
                 <span className="item-sub papel-texto-atencao">
-                  {github.estado === 'criado' ? 'Falta instalar nos repositórios' : 'Ainda não criado'}
+                  {github.estado === 'criado'
+                    ? t('settings.apps.github.needsInstall')
+                    : t('settings.apps.github.notCreated')}
                 </span>
               </span>
               <span className="botao botao-secundario botao-p">
-                {github.estado === 'criado' ? 'Instalar' : 'Criar no GitHub'}
+                {github.estado === 'criado'
+                  ? t('settings.apps.github.install')
+                  : t('settings.apps.github.create')}
               </span>
               <Icone nome="direita" tamanho={16} />
             </button>
@@ -268,30 +281,32 @@ function Conectados({ ir }: { ir: (resto?: string) => void }) {
 
       {quebradas.length > 0 && (
         <section className="grupo-apps">
-          <h3>Pararam de funcionar</h3>
-          <p className="discreto pequeno">
-            Enquanto não voltam, os agentes ficam sem as ferramentas destes apps.
-          </p>
+          <h3>{t('settings.apps.broken.title')}</h3>
+          <p className="discreto pequeno">{t('settings.apps.broken.hint')}</p>
           <ul className="lista-apps">
             {quebradas.map((c) => (
               <li key={c.id} className="linha-conta">
                 <IconeApp app={c.app} nome={c.nome} />
                 <span className="item-textos">
                   <span className="item-nome">{c.nome}</span>
-                  <span className="item-sub papel-texto-erro">{c.erro ?? 'Parou de responder.'}</span>
+                  <span className="item-sub papel-texto-erro">
+                    {c.erro ?? t('settings.apps.broken.stopped')}
+                  </span>
                 </span>
                 <Botao pequeno disabled={testando === c.id} onClick={() => testa(c)}>
-                  {testando === c.id ? 'Testando…' : 'Testar de novo'}
+                  {testando === c.id
+                    ? t('settings.apps.broken.testing')
+                    : t('settings.apps.broken.testAgain')}
                 </Botao>
                 {c.autenticacao === 'oauth' && (
                   <Botao pequeno tipo="principal" disabled={terminando === c.id} onClick={() => termina(c)}>
-                    Entrar de novo
+                    {t('settings.apps.broken.signinAgain')}
                   </Botao>
                 )}
                 <button
                   type="button"
                   className="botao-icone"
-                  aria-label={`Abrir ${c.nome}`}
+                  aria-label={t('settings.apps.open', { nome: c.nome })}
                   onClick={() => ir(`/c/${c.id}`)}
                 >
                   <Icone nome="direita" tamanho={16} />
@@ -303,14 +318,12 @@ function Conectados({ ir }: { ir: (resto?: string) => void }) {
       )}
 
       <section className="grupo-apps">
-        <h3>Conectados</h3>
+        <h3>{t('settings.apps.connected.title')}</h3>
         {prontas.length === 0 ? (
           <div className="vazio-apps">
-            <p className="discreto">
-              Nenhum app ligado ainda. Na loja, conecte GitHub, Jira, Notion e outros.
-            </p>
+            <p className="discreto">{t('settings.apps.connected.empty')}</p>
             <Botao pequeno icone="mais" onClick={() => ir('/loja')}>
-              Conectar um app
+              {t('settings.apps.connected.connectOne')}
             </Botao>
           </div>
         ) : (
@@ -325,11 +338,10 @@ function Conectados({ ir }: { ir: (resto?: string) => void }) {
                     <span className="item-textos">
                       <span className="item-nome">
                         {c.nome}
-                        {c.estado !== 'ligada' && <Etiqueta papel={info.papel}>{info.texto}</Etiqueta>}
+                        {c.estado !== 'connected' && <Etiqueta papel={info.papel}>{info.texto}</Etiqueta>}
                       </span>
                       <span className="item-sub">
-                        {ondeRoda(c)} · {c.ferramentas.length}{' '}
-                        {c.ferramentas.length === 1 ? 'ferramenta' : 'ferramentas'}
+                        {ondeRoda(c)} · {plural('settings.apps.tools', c.ferramentas.length)}
                       </span>
                       <span className={`item-sub ${falhandoMuito(usos[c.id]) ? 'papel-texto-atencao' : ''}`}>
                         {linhaDeUso(usos[c.id], quando)}
@@ -338,10 +350,8 @@ function Conectados({ ir }: { ir: (resto?: string) => void }) {
                     <Brotos agentes={quem} />
                     <span className="item-sub quem-usa-contagem">
                       {quem.length === 0
-                        ? 'nenhum agente'
-                        : quem.length === 1
-                          ? '1 agente'
-                          : `${quem.length} agentes`}
+                        ? t('settings.apps.agents.none')
+                        : plural('settings.apps.agents', quem.length)}
                     </span>
                     <Icone nome="direita" tamanho={16} />
                   </button>
@@ -351,9 +361,9 @@ function Conectados({ ir }: { ir: (resto?: string) => void }) {
           </ul>
         )}
         <p className="discreto pequeno">
-          Falta um app na loja?{' '}
+          {t('settings.apps.missing')}{' '}
           <button type="button" className="link-botao" onClick={() => setProprio(true)}>
-            Conectar por endereço
+            {t('settings.apps.byAddress')}
           </button>
         </p>
       </section>
@@ -363,13 +373,14 @@ function Conectados({ ir }: { ir: (resto?: string) => void }) {
   )
 }
 
-const OPCOES_ACESSO: { valor: Acesso; rotulo: string }[] = [
-  { valor: 'nenhum', rotulo: 'Sem acesso' },
-  { valor: 'ler', rotulo: 'Ler' },
-  { valor: 'escrever', rotulo: 'Ler e escrever' },
+export const OPCOES_ACESSO: { valor: Acesso; chave: Chave }[] = [
+  { valor: 'nenhum', chave: 'settings.apps.access.none' },
+  { valor: 'ler', chave: 'settings.apps.access.read' },
+  { valor: 'escrever', chave: 'settings.apps.access.write' },
 ]
 
 function AcessoDosAgentes() {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const conexoes = useEstado((e) => e.painel?.conexoes) ?? []
   const agentes = useEstado((e) => e.painel?.agentes) ?? []
@@ -382,23 +393,20 @@ function AcessoDosAgentes() {
       setErro((e as Error).message)
     }
   }
-  if (!conexoes.length)
-    return <p className="discreto">Conecte um app para escolher o que cada agente acessa.</p>
+  if (!conexoes.length) return <p className="discreto">{t('settings.apps.access.empty')}</p>
   return (
     <section className="grupo-apps">
-      <p className="discreto pequeno">
-        Ler roda direto. Escrever pede o seu ok, pela regra de autonomia de cada agente.
-      </p>
+      <p className="discreto pequeno">{t('settings.apps.access.hint')}</p>
       {erro && (
         <p className="erro-texto pequeno" role="alert">
           {erro}
         </p>
       )}
-      <section className="matriz-acesso" aria-label="Acesso dos agentes aos apps">
+      <section className="matriz-acesso" aria-label={t('settings.apps.access.matrix')}>
         <table>
           <thead>
             <tr>
-              <th scope="col">Agente</th>
+              <th scope="col">{t('settings.apps.access.agent')}</th>
               {conexoes.map((c) => (
                 <th key={c.id} scope="col">
                   <span className="matriz-app">
@@ -426,11 +434,11 @@ function AcessoDosAgentes() {
                   return (
                     <td key={c.id} className={`acesso-${v}`}>
                       <Escolha<Acesso>
-                        rotulo={`${a.nome} no ${c.nome}`}
+                        rotulo={t('settings.apps.access.cell', { agente: a.nome, app: c.nome })}
                         tamanho="p"
                         variante="fantasma"
                         valor={v}
-                        opcoes={OPCOES_ACESSO}
+                        opcoes={OPCOES_ACESSO.map((o) => ({ valor: o.valor, rotulo: t(o.chave) }))}
                         muda={(x) => muda(a, c, x)}
                       />
                     </td>
@@ -445,211 +453,11 @@ function AcessoDosAgentes() {
   )
 }
 
-function DetalheConexao({ id, voltar }: { id: string; voltar: () => void }) {
-  const ws = useEstado((e) => e.ws) as string
-  const c = useEstado((e) => e.painel?.conexoes.find((x) => x.id === id))
-  const agentes = useEstado((e) => e.painel?.agentes) ?? []
-  const [entrar, setEntrar] = useState('')
-  const [apagar, setApagar] = useState(false)
-  const [ocupado, setOcupado] = useState(false)
-  const [janela, setJanela] = useState<'reconectar' | 'outra' | null>(null)
-  const [renomeando, setRenomeando] = useState<string | null>(null)
-  const [erroNome, setErroNome] = useState('')
-  if (!c)
-    return (
-      <>
-        <Voltar voltar={voltar} />
-        <p className="discreto">Essa conexão não existe mais.</p>
-      </>
-    )
-  const info = ESTADO[c.estado]
-  const testa = async () => {
-    setOcupado(true)
-    try {
-      const r = await api.testaConexao(ws, c.id)
-      if (r.entrar) {
-        setEntrar(r.entrar)
-        try {
-          window.open(r.entrar, '_blank', 'noopener')
-        } catch {}
-      }
-    } finally {
-      setOcupado(false)
-    }
-  }
-  const remove = async () => {
-    if (!apagar) return setApagar(true)
-    try {
-      await api.apagaConexao(ws, c.id)
-      voltar()
-    } catch (e) {
-      setApagar(false)
-      avisa((e as Error).message, { erro: true })
-    }
-  }
-  const renomeia = async (e: FormEvent) => {
-    e.preventDefault()
-    const novo = (renomeando ?? '').trim()
-    if (!novo || novo === c.nome) return setRenomeando(null)
-    try {
-      await api.mudaConexao(ws, c.id, { nome: novo })
-      setRenomeando(null)
-      setErroNome('')
-    } catch (x) {
-      setErroNome((x as Error).message)
-    }
-  }
-  return (
-    <>
-      <Voltar voltar={voltar} />
-      <header className="detalhe-app-topo">
-        <IconeApp app={c.app} nome={c.nome} tamanho={56} />
-        <div className="item-textos">
-          {renomeando === null ? (
-            <h2>{c.nome}</h2>
-          ) : (
-            <form className="renomear-conexao" onSubmit={renomeia}>
-              <input
-                aria-label="Nome da conexão"
-                value={renomeando}
-                maxLength={60}
-                onChange={(e) => setRenomeando(e.target.value)}
-                onKeyDown={(e) => e.key === 'Escape' && setRenomeando(null)}
-              />
-              <Botao pequeno tipo="principal" type="submit">
-                Salvar
-              </Botao>
-              <Botao pequeno tipo="fantasma" onClick={() => setRenomeando(null)}>
-                Cancelar
-              </Botao>
-            </form>
-          )}
-          {erroNome && <span className="erro-texto">{erroNome}</span>}
-          <span className="item-sub">
-            <Etiqueta papel={info.papel}>{info.texto}</Etiqueta> {ondeRoda(c)} · desde {quando(c.criadoEm)}
-          </span>
-          {c.cabecalhos.length > 0 && (
-            <span className="item-sub">
-              Envia também: <code>{c.cabecalhos.join(', ')}</code>. Para mudar, use Reconectar.
-            </span>
-          )}
-        </div>
-        <span className="espaco" />
-        <Botao
-          pequeno
-          icone={c.estado === 'precisa-entrar' ? 'link' : 'ok'}
-          onClick={testa}
-          disabled={ocupado}
-        >
-          {c.estado === 'precisa-entrar' ? 'Entrar' : ocupado ? 'Testando…' : 'Testar'}
-        </Botao>
-        <Interruptor
-          rotulo={`${c.nome} ligado`}
-          ligado={c.estado !== 'desligada'}
-          muda={(v) => api.mudaConexao(ws, c.id, { ligada: v })}
-        />
-        <Menu
-          rotulo={`Mais ações de ${c.nome}`}
-          itens={[
-            ...(c.autenticacao === 'github-app'
-              ? []
-              : [{ rotulo: 'Reconectar', icone: 'reiniciar', faz: () => setJanela('reconectar') }]),
-            { rotulo: 'Renomear', icone: 'lapis', faz: () => setRenomeando(c.nome) },
-            ...(c.autenticacao === 'github-app'
-              ? []
-              : [
-                  {
-                    rotulo: `Adicionar outra conta do ${c.nome}`,
-                    icone: 'mais',
-                    faz: () => setJanela('outra'),
-                  },
-                ]),
-            {
-              rotulo: 'Desconectar',
-              icone: 'lixo',
-              perigo: true,
-              separa: true,
-              faz: () => {
-                setApagar(true)
-                requestAnimationFrame(() =>
-                  document.getElementById('remover-conexao')?.scrollIntoView({ block: 'center' }),
-                )
-              },
-            },
-          ]}
-        />
-      </header>
-      {janela === 'reconectar' && <ConectarApp app={c.app} reconectar={c} fecha={() => setJanela(null)} />}
-      {janela === 'outra' && <ConectarApp app={c.app} base={c} fecha={() => setJanela(null)} />}
-      {c.erro && c.estado !== 'ligada' && <p className="papel-texto-erro">{c.erro}</p>}
-      <RotinaSugerida conexao={c} />
-      {entrar && (
-        <p>
-          <a href={entrar} target="_blank" rel="noreferrer">
-            Abrir a página de entrada
-          </a>
-        </p>
-      )}
-      {c.autenticacao === 'github-app' && (
-        <p className="discreto pequeno">
-          Usa o app do GitHub deste servidor.{' '}
-          <button type="button" className="link-botao" onClick={() => vai(`/w/${ws}/ajustes/apps/github`)}>
-            Gerenciar o app
-          </button>
-        </p>
-      )}
-
-      <section className="grupo-apps">
-        <h3>Quem usa</h3>
-        <ul className="lista-acessos">
-          {agentes.map((a) => (
-            <li key={a.id}>
-              <Broto cor={a.cor} agenteId={a.id} expressao={a.expressao} tamanho={26} />
-              <span className="item-textos">
-                <span className="item-nome">{a.nome}</span>
-                {a.funcao && <span className="item-sub">{a.funcao}</span>}
-              </span>
-              <Segmentado<Acesso>
-                rotulo={`Acesso de ${a.nome} ao ${c.nome}`}
-                valor={a.acessos[chaveDe(c)] ?? 'nenhum'}
-                opcoes={OPCOES_ACESSO.map((o) => ({ valor: o.valor, texto: o.rotulo }))}
-                muda={(v) =>
-                  void api
-                    .mudaAgente(ws, a.id, { acessos: { ...a.acessos, [chaveDe(c)]: v } })
-                    .catch((e) => avisa((e as Error).message, { erro: true }))
-                }
-              />
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <AtividadeDaConexao conexao={c} />
-
-      <section className="grupo-apps">
-        <h3>
-          {c.ferramentas.length} {c.ferramentas.length === 1 ? 'ferramenta' : 'ferramentas'}
-        </h3>
-        {c.ferramentas.length ? (
-          <ListaFerramentas conexao={c} />
-        ) : (
-          <p className="discreto">Teste a conexão para ver as ferramentas.</p>
-        )}
-      </section>
-
-      <section className="grupo-apps" id="remover-conexao">
-        <Botao pequeno tipo={apagar ? 'perigo' : 'fantasma'} icone="lixo" onClick={remove}>
-          {apagar ? `Confirmar: remover ${c.nome}` : 'Remover a conexão'}
-        </Botao>
-      </section>
-    </>
-  )
-}
-
-function Voltar({ voltar, texto = 'Apps' }: { voltar: () => void; texto?: string }) {
+export function Voltar({ voltar, texto }: { voltar: () => void; texto?: string }) {
+  const { t } = useT()
   return (
     <button type="button" className="link-voltar" onClick={voltar}>
-      <Icone nome="esquerda" tamanho={14} /> {texto}
+      <Icone nome="esquerda" tamanho={14} /> {texto ?? t('settings.apps.title')}
     </button>
   )
 }
@@ -657,6 +465,7 @@ function Voltar({ voltar, texto = 'Apps' }: { voltar: () => void; texto?: string
 type Prateleira = 'destaques' | CategoriaApp
 
 function Loja({ voltar }: { voltar: () => void }) {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const conexoes = useEstado((e) => e.painel?.conexoes) ?? []
   const [aba, setAba] = useState<Prateleira>('destaques')
@@ -679,31 +488,33 @@ function Loja({ voltar }: { voltar: () => void }) {
     <>
       <Voltar voltar={voltar} />
       <header className="loja-topo">
-        <h2>Loja de apps</h2>
+        <h2>{t('settings.apps.store.title')}</h2>
         <span className="espaco" />
         <label className="busca-loja">
           <Icone nome="busca" tamanho={14} />
           <input
-            aria-label="Buscar app"
-            placeholder="Buscar pelo nome ou pelo que faz"
+            aria-label={t('settings.apps.store.searchLabel')}
+            placeholder={t('settings.apps.store.searchPlaceholder')}
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
           />
         </label>
       </header>
       {!termo && (
-        <nav className="abas-pagina" aria-label="Prateleiras">
-          {[{ id: 'destaques' as Prateleira, nome: 'Destaques' }, ...categorias].map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              className={aba === c.id ? 'sel' : ''}
-              aria-current={aba === c.id ? 'page' : undefined}
-              onClick={() => setAba(c.id)}
-            >
-              {c.nome}
-            </button>
-          ))}
+        <nav className="abas-pagina" aria-label={t('settings.apps.store.shelves')}>
+          {[{ id: 'destaques' as Prateleira, nome: t('settings.apps.store.featured') }, ...categorias].map(
+            (c) => (
+              <button
+                key={c.id}
+                type="button"
+                className={aba === c.id ? 'sel' : ''}
+                aria-current={aba === c.id ? 'page' : undefined}
+                onClick={() => setAba(c.id)}
+              >
+                {c.nome}
+              </button>
+            ),
+          )}
         </nav>
       )}
 
@@ -711,7 +522,7 @@ function Loja({ voltar }: { voltar: () => void }) {
         achados.length ? (
           <ListaLoja apps={achados.map((a) => a.id)} abre={abre} />
         ) : (
-          <p className="discreto">Nada com “{busca.trim()}”. Conecte por endereço, se o app fala MCP.</p>
+          <p className="discreto">{t('settings.apps.store.nothing', { termo: busca.trim() })}</p>
         )
       ) : aba === 'destaques' ? (
         <>
@@ -730,7 +541,7 @@ function Loja({ voltar }: { voltar: () => void }) {
                   <span className="item-sub">{a.descricao}</span>
                 </span>
                 {conexoes.some((c) => c.app === a.id && !semTerminar(c)) && (
-                  <Etiqueta papel="pronto">conectado</Etiqueta>
+                  <Etiqueta papel="pronto">{t('settings.apps.store.badge')}</Etiqueta>
                 )}
               </button>
             ))}
@@ -744,7 +555,7 @@ function Loja({ voltar }: { voltar: () => void }) {
                   <span className="espaco" />
                   {apps.length > 4 && (
                     <button type="button" className="link-botao pequeno" onClick={() => setAba(c.id)}>
-                      Ver todos
+                      {t('settings.apps.store.seeAll')}
                     </button>
                   )}
                 </div>
@@ -761,10 +572,8 @@ function Loja({ voltar }: { voltar: () => void }) {
         <button type="button" className="linha-app" onClick={() => setConectar('mcp')}>
           <IconeApp app="mcp" nome="MCP" />
           <span className="item-textos">
-            <span className="item-nome">Servidor MCP próprio</span>
-            <span className="item-sub">
-              Qualquer app que fale MCP: um endereço https ou um comando local.
-            </span>
+            <span className="item-nome">{t('settings.apps.store.customMcp')}</span>
+            <span className="item-sub">{t('settings.apps.store.customMcpHint')}</span>
           </span>
           <Icone nome="direita" tamanho={16} />
         </button>
@@ -775,6 +584,7 @@ function Loja({ voltar }: { voltar: () => void }) {
 }
 
 function ListaLoja({ apps, abre }: { apps: string[]; abre: (app: string) => void }) {
+  const { t } = useT()
   const conexoes = useEstado((e) => e.painel?.conexoes) ?? []
   return (
     <ul className="lista-loja">
@@ -788,11 +598,16 @@ function ListaLoja({ apps, abre }: { apps: string[]; abre: (app: string) => void
               <IconeApp app={a.id} nome={a.nome} />
               <span className="item-textos">
                 <span className="item-nome">
-                  {a.nome} <span className="chip-mcp">{a.transporte === 'stdio' ? 'local' : 'MCP'}</span>
+                  {a.nome}{' '}
+                  <span className="chip-mcp">
+                    {a.transporte === 'stdio' ? t('settings.apps.store.local') : 'MCP'}
+                  </span>
                 </span>
                 <span className="item-sub">{a.descricao}</span>
               </span>
-              {conectado && <span className="papel-texto-pronto pequeno">Conectado</span>}
+              {conectado && (
+                <span className="papel-texto-pronto pequeno">{t('settings.apps.store.connectedLabel')}</span>
+              )}
               <Icone nome="direita" tamanho={16} />
             </button>
           </li>

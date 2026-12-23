@@ -29,7 +29,7 @@ describe('cifra', () => {
     const [iv, dados] = (await c.cifra('x')).split('.')
     const alterado = `${iv}.${dados?.startsWith('A') ? 'B' : 'A'}${dados?.slice(1)}`
     await expect(c.decifra(alterado)).rejects.toThrow()
-    await expect(c.decifra('semponto')).rejects.toThrow('segredo malformado')
+    await expect(c.decifra('semponto')).rejects.toThrow('malformed secret')
   })
 
   test('segredo mestre gerado é persistido com modo 0600', () => {

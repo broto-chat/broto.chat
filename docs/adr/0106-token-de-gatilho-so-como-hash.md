@@ -1,19 +1,19 @@
-# 0106. Token de gatilho das rotinas só como hash
+# 0106. Routine trigger token only as a hash
 
-## Contexto
+## Context
 
-O endereço do webhook de uma rotina (`/api/gatilho/:token`) é um segredo: quem o tem dispara o agente. O token ficava em texto em `rotinas.token`, a busca era por igualdade e a tela o mostrava sempre. Quem lesse o banco, uma cópia ou uma resposta da API ganhava o poder de disparar a rotina.
+A routine's webhook address (`/api/gatilho/:token`) is a secret: whoever has it triggers the agent. The token was kept as plain text in `rotinas.token`, lookup was by equality and the screen always showed it. Anyone who read the database, a copy or an API response gained the power to trigger the routine.
 
-## Decisão
+## Decision
 
-- O banco guarda só o SHA-256 do token (`rotinas.token_hash`, índice único). O token tem 192 bits aleatórios, então um hash rápido basta.
-- O token aparece uma vez: na resposta que cria a rotina e na que gera uma nova URL (`POST /rotinas/:id/nova-url`). Lista, edição e avisos em tempo real nunca o levam.
-- Gerar nova URL troca o hash e invalida a anterior na hora.
-- Transição: ao abrir o banco, todo token ainda em texto vira hash e a coluna antiga é zerada. As URLs já configuradas continuam valendo, sem rotação forçada. Nas rotinas antigas a URL não pode mais ser mostrada; quem precisar dela gera uma nova.
-- Rotina de webhook criada por importação de time não tem como mostrar a URL: a pessoa gera uma nova.
-- `/api/gatilho/:token` e o limite por IP não mudam.
+- The database keeps only the token's SHA-256 (`rotinas.token_hash`, unique index). The token has 192 random bits, so a fast hash is enough.
+- The token appears once: in the response that creates the routine and in the one that generates a new URL (`POST /rotinas/:id/nova-url`). List, edit and realtime notices never carry it.
+- Generating a new URL swaps the hash and invalidates the previous one immediately.
+- Transition: when the database opens, every token still in plain text becomes a hash and the old column is zeroed. URLs already configured keep working, with no forced rotation. For old routines the URL can no longer be shown; whoever needs it generates a new one.
+- A webhook routine created by a team import has no way to show the URL: the person generates a new one.
+- `/api/gatilho/:token` and the per-IP limit do not change.
 
-## Consequências
+## Consequences
 
-- Vazamento do banco ou da cópia não entrega URLs de webhook.
-- Quem perdeu a URL precisa gerar outra e atualizar o sistema que chama.
+- A leak of the database or of a copy does not hand over webhook URLs.
+- Whoever lost the URL has to generate another and update the system that calls it.

@@ -12,6 +12,8 @@ import {
   chaveApp,
   type FerramentaApp,
   type Id,
+  mascaraValores,
+  redige,
   semTodosOsGrupos,
   type UsoDeConexao,
   valeLeitura,
@@ -30,7 +32,6 @@ import type { FetchLike, Transport } from '@modelcontextprotocol/sdk/shared/tran
 import { buscaSegura, type OpcoesRede } from './destinoSeguro'
 import type { Contexto, Ferramenta } from './ferramentas/comum'
 
-/** Onde ficam os segredos das conexões (o servidor cifra; o motor só lê e grava texto). */
 export interface Cofre {
   le: (workspaceId: Id, nome: string) => Promise<string | undefined>
   grava: (workspaceId: Id, nome: string, valor: string) => Promise<void>
@@ -40,33 +41,18 @@ export interface OpcoesApps {
   db: Banco
   cofre: Cofre
   avisa: (workspaceId: Id, a: Aviso) => void
-  /** endereço público do broto, para o retorno do OAuth */
   publicUrl: string
-  /** troca o transporte (testes) */
   transporteDe?: (c: Conexao) => Transport
-  /**
-   * conexões por comando local (stdio) podem rodar neste servidor? Sem valor, não (#691): quem
-   * cria o Apps decide pela config, e uma conexão antiga não roda num servidor exposto.
-   */
   stdio?: boolean
-  /**
-   * Conferência de destino do MCP por HTTP e do OAuth (#527): toda requisição, e cada
-   * redirecionamento, passa por buscaSegura. Exceções da rede interna (ex.: um servidor MCP
-   * local) vêm do servidor, de forma explícita. Padrão: DNS do sistema, sem exceção.
-   */
   rede?: Omit<OpcoesRede, 'confere'>
-  /** o token de instalação do app do GitHub do workspace (conexões `github-app`), renovado por quem dá */
   tokenGithubApp?: (workspaceId: Id) => Promise<string>
 }
 
-/** Para onde o token do app do GitHub pode ir (o servidor MCP remoto do GitHub). */
 export const HOST_MCP_GITHUB = 'api.githubcopilot.com'
 
-/** Texto da recusa de comando local, igual na rota e no motor. */
 export const STDIO_DESLIGADO =
-  'Este servidor não roda apps por comando local. Use um app por endereço (https://).'
+  'This server does not run apps by local command. Use an app by address (https://).'
 
-/** O que fica guardado (cifrado) de uma conexão OAuth. */
 interface DadosOAuth {
   cliente?: OAuthClientInformationMixed
   tokens?: OAuthTokens
@@ -78,33 +64,53 @@ const segredoOAuth = (id: Id) => `conexao:${id}:oauth`
 const segredoCliente = (id: Id) => `conexao:${id}:cliente`
 const segredoCabecalhos = (id: Id) => `conexao:${id}:cabecalhos`
 
-/** Nome de ferramenta aceito pelos provedores: letras, números, _ e -, até 64. */
-const nomeFerramenta = (slug: string, nome: string) =>
+const semEsquema = (v: string) => v.trim().replace(/^\S+\s+/, '')
+
+function jsonOuNada<T>(bruto: string | undefined): T | undefined {
+  if (!bruto) return undefined
+  try {
+    return JSON.parse(bruto) as T
+  } catch {
+    return undefined
+  }
+}
+
+function segredosDoEndereco(url: string): string[] {
+  try {
+    const u = new URL(url)
+    return [
+      ...[...u.searchParams.values()],
+      ...u.pathname.split('/').filter((p) => p.length >= 16 && /\d/.test(p) && /[a-z]/i.test(p)),
+      u.password,
+    ].filter(Boolean)
+  } catch {
+    return []
+  }
+}
+
+const nomeFerramentaAceitaPelosProvedores = (slug: string, nome: string) =>
   `${slug}__${nome}`.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 64)
 
-/** JSON com chaves ordenadas: a mesma definição dá sempre o mesmo texto. */
-function jsonEstavel(v: unknown): string {
-  if (Array.isArray(v)) return `[${v.map(jsonEstavel).join(',')}]`
+function jsonComChavesOrdenadas(v: unknown): string {
+  if (Array.isArray(v)) return `[${v.map(jsonComChavesOrdenadas).join(',')}]`
   if (v && typeof v === 'object')
     return `{${Object.entries(v as Record<string, unknown>)
       .filter(([, x]) => x !== undefined)
       .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-      .map(([k, x]) => `${JSON.stringify(k)}:${jsonEstavel(x)}`)
+      .map(([k, x]) => `${JSON.stringify(k)}:${jsonComChavesOrdenadas(x)}`)
       .join(',')}}`
   return JSON.stringify(v) ?? 'null'
 }
 
-// a regra de leitura é a mesma na tela e aqui
 export { appOficial, valeLeitura } from '@broto/tipos'
 
-/** Impressão (SHA-256) da definição inteira que o servidor mandou (ADR 0047). */
 export const impressaoDaDefinicao = (d: {
   nome: string
   titulo?: string
   descricao?: string
   parametros: unknown
   anotacoes?: unknown
-}) => createHash('sha256').update(jsonEstavel(d)).digest('hex')
+}) => createHash('sha256').update(jsonComChavesOrdenadas(d)).digest('hex')
 
 type ParteMcp = {
   type: string
@@ -115,36 +121,26 @@ type ParteMcp = {
   resource?: { uri?: string; mimeType?: string; text?: string; blob?: string }
 }
 
-/** Uma parte do resultado como texto: o conteúdo de um recurso vem junto, não só "[resource]". */
 function textoDaParte(p: ParteMcp) {
   if (p.type === 'text') return p.text ?? ''
   if (p.type === 'resource' && p.resource) {
     const nome = p.resource.uri ? `${p.resource.uri}\n` : ''
     if (typeof p.resource.text === 'string') return `${nome}${p.resource.text}`
-    return `[arquivo ${p.resource.uri ?? ''} (${p.resource.mimeType ?? 'binário'}), sem texto]`
+    return `[file ${p.resource.uri ?? ''} (${p.resource.mimeType ?? 'binary'}), no text]`
   }
   if (p.type === 'resource_link') return `[link: ${p.name ?? ''} ${p.uri ?? ''}]`.replace(/\s+]/, ']')
   return `[${p.type}]`
 }
 
-/**
- * Um texto de resultado do MCP: junta as partes de texto e de recurso e descreve o resto. O
- * conector do GitHub manda o arquivo numa parte `resource`; sem ela, o agente só via "baixou o
- * arquivo" e achava que a leitura vinha vazia (MASP, 16/12/2026).
- */
 export function textoDoResultado(r: { content?: unknown; structuredContent?: unknown; isError?: boolean }) {
   const partes = Array.isArray(r.content) ? (r.content as ParteMcp[]) : []
   const texto = partes.map(textoDaParte).join('\n').trim()
-  const final = texto || (r.structuredContent ? JSON.stringify(r.structuredContent) : '(sem conteúdo)')
+  const final = texto || (r.structuredContent ? JSON.stringify(r.structuredContent) : '(no content)')
   return final.length > 20_000
-    ? `${final.slice(0, 20_000)}\n…(cortado em 20 mil caracteres: para o arquivo inteiro, clone o repositório e leia por lá)`
+    ? `${final.slice(0, 20_000)}\n…(cut at 20 thousand characters: for the whole file, clone the repository and read it there)`
     : final
 }
 
-/**
- * Provedor OAuth de uma conexão: registra o broto como cliente (quando o servidor aceita registro
- * automático), guarda o verificador PKCE e os tokens no cofre e devolve a URL de entrada.
- */
 class ProvedorOAuth implements OAuthClientProvider {
   urlDeEntrada: URL | null = null
   private dados: DadosOAuth = {}
@@ -159,17 +155,21 @@ class ProvedorOAuth implements OAuthClientProvider {
     if (this.carregado) return
     const bruto = await this.o.cofre.le(this.c.workspaceId, segredoOAuth(this.c.id))
     this.dados = bruto ? (JSON.parse(bruto) as DadosOAuth) : {}
-    // client ID e secret cadastrados à mão (servidores sem registro automático, como a Asana)
-    const fixo = await this.o.cofre.le(this.c.workspaceId, segredoCliente(this.c.id))
-    if (fixo) this.dados.cliente = JSON.parse(fixo) as OAuthClientInformationMixed
+    const clienteCadastradoAMao = await this.o.cofre.le(this.c.workspaceId, segredoCliente(this.c.id))
+    if (clienteCadastradoAMao)
+      this.dados.cliente = JSON.parse(clienteCadastradoAMao) as OAuthClientInformationMixed
     this.carregado = true
   }
   private async salva() {
     const { cliente: _, ...resto } = this.dados
-    const comCliente = (await this.o.cofre.le(this.c.workspaceId, segredoCliente(this.c.id)))
+    const semClienteCadastradoAMao = (await this.o.cofre.le(this.c.workspaceId, segredoCliente(this.c.id)))
       ? resto
       : this.dados
-    await this.o.cofre.grava(this.c.workspaceId, segredoOAuth(this.c.id), JSON.stringify(comCliente))
+    await this.o.cofre.grava(
+      this.c.workspaceId,
+      segredoOAuth(this.c.id),
+      JSON.stringify(semClienteCadastradoAMao),
+    )
   }
 
   get redirectUrl() {
@@ -215,7 +215,7 @@ class ProvedorOAuth implements OAuthClientProvider {
   }
   async codeVerifier() {
     await this.carrega()
-    if (!this.dados.verificador) throw new Error('sem verificador PKCE: comece a entrada de novo')
+    if (!this.dados.verificador) throw new Error('no PKCE verifier: start the sign-in again')
     return this.dados.verificador
   }
 }
@@ -225,23 +225,54 @@ interface Aberta {
   ate: number
 }
 
-/**
- * As conexões com apps por MCP: abre (e reaproveita) os clientes, lista as ferramentas, chama
- * e cuida da entrada por OAuth. Uma conexão que falha vira estado "erro" e não derruba o agente.
- */
 export class Apps {
   private readonly abertas = new Map<Id, Aberta>()
   private readonly abrindo = new Map<Id, Promise<Client>>()
+  private readonly tokenDoAppEmUso = new Map<Id, string>()
 
   constructor(private readonly o: OpcoesApps) {}
 
-  /** fetch do MCP e do OAuth: recusa a rede interna antes de cada salto (#527) */
   private readonly busca: FetchLike = (url, init) => buscaSegura(String(url), init ?? {}, this.o.rede)
 
   private muda(c: Conexao, d: Parameters<Banco['atualizaConexao']>[1]) {
     const nova = this.o.db.atualizaConexao(c.id, d)
     if (nova) this.o.avisa(nova.workspaceId, { tipo: 'conexao', conexao: nova })
     return nova
+  }
+
+  private async segredosDe(c: Conexao): Promise<string[]> {
+    const le = (nome: string) => this.o.cofre.le(c.workspaceId, nome).catch(() => undefined)
+    const [token, cabecalhos, oauth] = await Promise.all([
+      le(segredoToken(c.id)),
+      le(segredoCabecalhos(c.id)),
+      le(segredoOAuth(c.id)),
+    ])
+    const valores = [...segredosDoEndereco(c.url)]
+    if (token) valores.push(token.trim(), semEsquema(token))
+    for (const h of jsonOuNada<CabecalhoConexao[]>(cabecalhos) ?? [])
+      if (typeof h?.valor === 'string') valores.push(h.valor.trim(), semEsquema(h.valor))
+    const t = jsonOuNada<DadosOAuth>(oauth)?.tokens
+    if (t?.access_token) valores.push(t.access_token)
+    if (t?.refresh_token) valores.push(t.refresh_token)
+    const g = this.tokenDoAppEmUso.get(c.id)
+    if (g) valores.push(g)
+    return valores
+  }
+
+  private async escondeDaConexao(c: Conexao, texto: string): Promise<string> {
+    return redige(mascaraValores(await this.segredosDe(c), 4)(texto))
+  }
+
+  private async erroSemSegredo(c: Conexao, erro: unknown): Promise<unknown> {
+    const original = erro instanceof Error ? erro.message : String(erro)
+    const limpo = await this.escondeDaConexao(c, original)
+    if (limpo === original) return erro
+    if (erro instanceof Error) {
+      erro.message = limpo
+      if (erro.stack) erro.stack = await this.escondeDaConexao(c, erro.stack)
+      return erro
+    }
+    return new Error(limpo)
   }
 
   private async transporte(c: Conexao): Promise<Transport> {
@@ -258,27 +289,26 @@ export class Apps {
     }
     const url = new URL(c.url)
     const headers: Record<string, string> = {}
-    // os cabeçalhos extras da pessoa vêm primeiro: a autenticação da conexão vale por cima deles
     if (c.cabecalhos.length) {
       const guardados = await this.o.cofre.le(c.workspaceId, segredoCabecalhos(c.id))
       for (const h of guardados ? (JSON.parse(guardados) as CabecalhoConexao[]) : []) {
         if (cabecalhoInvalido(h)) continue
-        // o token do app do GitHub não divide o pedido com outro Authorization
         if (c.autenticacao === 'github-app' && h.nome.toLowerCase() === 'authorization') continue
         headers[h.nome] = h.valor
       }
     }
     if (c.autenticacao === 'token') {
       const t = await this.o.cofre.le(c.workspaceId, segredoToken(c.id))
-      if (!t) throw new Error('falta o token desta conexão')
+      if (!t) throw new Error('missing the token of this connection')
       headers.Authorization = /^\S+\s/.test(t) ? t : `Bearer ${t}`
     }
     if (c.autenticacao === 'github-app') {
-      if (!this.o.tokenGithubApp) throw new Error('o app do GitHub não está ligado neste servidor')
-      // o token de instalação só sai para o servidor MCP do GitHub, nunca para outro endereço
+      if (!this.o.tokenGithubApp) throw new Error('the GitHub app is not connected on this server')
       if (url.protocol !== 'https:' || url.hostname !== HOST_MCP_GITHUB)
-        throw new Error('o token do app do GitHub só vai para o servidor MCP do GitHub')
-      headers.Authorization = `Bearer ${await this.o.tokenGithubApp(c.workspaceId)}`
+        throw new Error('the GitHub app token only goes to the GitHub MCP server')
+      const g = await this.o.tokenGithubApp(c.workspaceId)
+      this.tokenDoAppEmUso.set(c.id, g)
+      headers.Authorization = `Bearer ${g}`
     }
     const opcoes = {
       requestInit: { headers },
@@ -290,7 +320,6 @@ export class Apps {
       : new StreamableHTTPClientTransport(url, opcoes)
   }
 
-  /** Abre o cliente da conexão (ou devolve o já aberto). */
   private async cliente(c: Conexao): Promise<Client> {
     const aberta = this.abertas.get(c.id)
     if (aberta && aberta.ate > Date.now()) return aberta.cliente
@@ -301,15 +330,23 @@ export class Apps {
       const cliente = new Client({ name: 'broto.chat', version: '0.1.0' })
       try {
         await cliente.connect(await this.transporte(c), { timeout: 20_000 })
-      } catch (erro) {
+      } catch (bruto) {
         await cliente.close().catch(() => {})
+        const erro = await this.erroSemSegredo(c, bruto)
         if (erro instanceof UnauthorizedError) {
-          this.muda(c, { estado: 'precisa-entrar', erro: 'Entre na sua conta para ligar esta conexão.' })
-        } else this.muda(c, { estado: 'erro', erro: (erro as Error).message.slice(0, 300) })
+          this.muda(c, {
+            estado: 'needs-login',
+            erro: 'Sign in to your account to turn this connection on.',
+          })
+        } else
+          this.muda(c, {
+            estado: 'error',
+            erro: (erro instanceof Error ? erro.message : String(erro)).slice(0, 300),
+          })
         throw erro
       }
-      // servidores locais ficam abertos; remotos são reabertos a cada 10 minutos
-      this.abertas.set(c.id, { cliente, ate: Date.now() + (c.transporte === 'stdio' ? 3_600_000 : 600_000) })
+      const reabreEmMs = c.transporte === 'stdio' ? 3_600_000 : 600_000
+      this.abertas.set(c.id, { cliente, ate: Date.now() + reabreEmMs })
       return cliente
     })()
     this.abrindo.set(c.id, p)
@@ -334,7 +371,7 @@ export class Apps {
     for (const ws of this.o.db.todosWorkspaces())
       for (const c of this.o.db.conexoes(ws.id))
         if (c.transporte === 'http' && semTodosOsGrupos(c.url) !== c.url) {
-          if (c.estado === 'ligada') await this.testa(c)
+          if (c.estado === 'connected') await this.testa(c)
           else {
             const nova = this.o.db.atualizaConexao(c.id, { url: semTodosOsGrupos(c.url) })
             if (nova) this.o.avisa(ws.id, { tipo: 'conexao', conexao: nova })
@@ -362,16 +399,14 @@ export class Apps {
             anotacoes: t.annotations ?? null,
           })
           const antes = c.ferramentas.find((x) => x.nome === t.name)
-          // só vale a marcação da pessoa se a definição é a mesma que ela viu
-          const igual = antes?.impressao === impressao
-          if (antes && !igual) mudou.push(t.name)
+          const mesmaDefinicaoQueAPessoaViu = antes?.impressao === impressao
+          if (antes && !mesmaDefinicaoQueAPessoaViu) mudou.push(t.name)
           lista.push({
             impressao,
-            // a decisão da pessoa (marcou ou desmarcou) fica enquanto a definição for a mesma
-            ...(igual && antes?.leituraDaPessoa !== undefined
+            ...(mesmaDefinicaoQueAPessoaViu && antes?.leituraDaPessoa !== undefined
               ? { leituraDaPessoa: antes.leituraDaPessoa }
               : {}),
-            ...(antes && !igual ? { alterada: true } : {}),
+            ...(antes && !mesmaDefinicaoQueAPessoaViu ? { alterada: true } : {}),
             nome: t.name,
             titulo: t.title ?? t.annotations?.title ?? t.name,
             descricao: (t.description ?? '').slice(0, 1000),
@@ -382,13 +417,13 @@ export class Apps {
         }
         cursor = r.nextCursor
       } while (cursor && lista.length < 500)
-      const nova = this.muda(c, { estado: 'ligada', erro: null, ferramentas: lista }) ?? c
+      const nova = this.muda(c, { estado: 'connected', erro: null, ferramentas: lista }) ?? c
       if (mudou.length)
         this.o.avisa(c.workspaceId, {
           tipo: 'conexao',
           conexao: {
             ...nova,
-            erro: `O app mudou ${mudou.length === 1 ? 'esta ferramenta' : 'estas ferramentas'}: ${mudou.join(', ')}. Revise.`,
+            erro: `The app changed ${mudou.length === 1 ? 'this tool' : 'these tools'}: ${mudou.join(', ')}. Review.`,
           },
         })
       return nova
@@ -397,7 +432,6 @@ export class Apps {
     }
   }
 
-  /** Chama uma ferramenta do app e devolve o texto do resultado. */
   async chama(c: Conexao, nome: string, args: Record<string, unknown>): Promise<string> {
     const cliente = await this.cliente(c)
     const r = await cliente.callTool({ name: nome, arguments: args }, undefined, { timeout: 120_000 })
@@ -406,8 +440,7 @@ export class Apps {
     return texto
   }
 
-  /** O registro do uso nunca derruba a chamada: se o banco falhar, a ação segue. */
-  private anotaUso(
+  private anotaUsoSemDerrubarAChamada(
     ctx: Contexto,
     d: Omit<UsoDeConexao, 'id' | 'em' | 'agenteId' | 'execucaoId' | 'conversaId'>,
   ) {
@@ -419,20 +452,13 @@ export class Apps {
         execucaoId: ctx.execucao.id,
         conversaId: ctx.execucao.conversaId,
       })
-    } catch {
-      // sem registro, a ação vale do mesmo jeito
-    }
+    } catch {}
   }
 
-  /**
-   * Ferramentas de apps que este agente pode usar: as conexões ligadas em que ele tem acesso.
-   * Anotação do servidor nunca libera nem baixa o risco (ADR 0047): "ler" só libera o que a pessoa
-   * marcou como só leitura, e a marcação cai se a definição mudou.
-   */
   indicePara(agente: Agente): string[] {
     const linhas: string[] = []
     for (const c of this.o.db.conexoes(agente.workspaceId)) {
-      if (c.estado !== 'ligada') continue
+      if (c.estado !== 'connected') continue
       if ((agente.acessos[chaveApp(c.id)] ?? 'nenhum') === 'nenhum') continue
       const guia = CATALOGO_APPS.find((x) => x.id === c.app)?.guia
       const n = c.ferramentas.length
@@ -451,7 +477,7 @@ export class Apps {
   ferramentasPara(agente: Agente): Ferramenta[] {
     const saida: Ferramenta[] = []
     for (const c of this.o.db.conexoes(agente.workspaceId)) {
-      if (c.estado !== 'ligada') continue
+      if (c.estado !== 'connected') continue
       const acesso = agente.acessos[chaveApp(c.id)] ?? 'nenhum'
       if (acesso === 'nenhum') continue
       for (const t of c.ferramentas) {
@@ -459,7 +485,7 @@ export class Apps {
         if (acesso === 'ler' && !leitura) continue
         saida.push({
           ...(t.impressao ? { impressao: t.impressao } : {}),
-          nome: nomeFerramenta(c.slug, t.nome),
+          nome: nomeFerramentaAceitaPelosProvedores(c.slug, t.nome),
           grupo: chaveApp(c.id),
           nivel: leitura ? 'ler' : 'escrever',
           descricao: `[${c.nome}] ${t.descricao || t.titulo}`.slice(0, 1024),
@@ -469,10 +495,11 @@ export class Apps {
           deFora: () => `app ${c.nome}`,
           executa: async (ctx, args) => {
             const atual = this.o.db.conexao(c.id)
-            if (!atual || atual.estado === 'desligada') throw new Error(`a conexão ${c.nome} foi desligada`)
+            if (!atual || atual.estado === 'disconnected')
+              throw new Error(`the connection ${c.nome} was turned off`)
             const inicio = Date.now()
             const anota = (erro: string | null) =>
-              this.anotaUso(ctx, {
+              this.anotaUsoSemDerrubarAChamada(ctx, {
                 conexaoId: c.id,
                 ferramenta: t.nome,
                 titulo: `${c.nome}: ${t.titulo}`,
@@ -485,7 +512,8 @@ export class Apps {
               const r = await this.chama(atual, t.nome, args)
               anota(null)
               return r
-            } catch (e) {
+            } catch (bruto) {
+              const e = await this.erroSemSegredo(atual, bruto)
               anota(e instanceof Error ? e.message : String(e))
               throw e
             }
@@ -496,11 +524,6 @@ export class Apps {
     return saida
   }
 
-  /**
-   * O token do GitHub que o agente pode usar no git e no gh da máquina (ADR 0062): o da conexão
-   * oficial do GitHub em que ele escreve. Pelo app do broto, o token de instalação; por token, o
-   * guardado; por OAuth, o de acesso. Sem conexão assim, null.
-   */
   async credencialGit(agente: Agente): Promise<string | null> {
     return this.tokenGithub(
       agente.workspaceId,
@@ -508,33 +531,25 @@ export class Apps {
     )
   }
 
-  /**
-   * O agente tem ao menos leitura numa conexão oficial do GitHub ligada. Sem isso, o que o
-   * servidor lê do GitHub com o token do time (título, corpo e comentários) não chega a ele.
-   */
   agenteLeGithub(agente: Pick<Agente, 'workspaceId' | 'acessos'>): boolean {
     return this.o.db
       .conexoes(agente.workspaceId)
       .some(
         (c) =>
-          c.estado === 'ligada' &&
+          c.estado === 'connected' &&
           appOficial(c) &&
           (c.app === 'github' || c.autenticacao === 'github-app') &&
           (agente.acessos[chaveApp(c.id)] ?? 'nenhum') !== 'nenhum',
       )
   }
 
-  /**
-   * O token do GitHub do time, sem agente: para o servidor ler os eventos dos repositórios das
-   * rotinas do GitHub. Só leitura de eventos; nunca vai a um agente.
-   */
   async tokenGithubDoTime(wsId: Id): Promise<string | null> {
     return this.tokenGithub(wsId, () => true)
   }
 
   private async tokenGithub(wsId: Id, vale: (conexaoId: Id) => boolean): Promise<string | null> {
     for (const c of this.o.db.conexoes(wsId)) {
-      if (c.estado !== 'ligada' || !appOficial(c)) continue
+      if (c.estado !== 'connected' || !appOficial(c)) continue
       if (c.app !== 'github' && c.autenticacao !== 'github-app') continue
       if (!vale(c.id)) continue
       try {
@@ -542,7 +557,6 @@ export class Apps {
           return await this.o.tokenGithubApp(c.workspaceId)
         if (c.autenticacao === 'token') {
           const t = (await this.o.cofre.le(c.workspaceId, segredoToken(c.id)))?.trim() ?? ''
-          // Basic (e-mail:token) não serve ao git; Bearer e "token x" viram só o token
           if (t && !/^basic\s/i.test(t)) return t.replace(/^(bearer|token)\s+/i, '')
         }
         if (c.autenticacao === 'oauth') {
@@ -554,7 +568,6 @@ export class Apps {
     return null
   }
 
-  /** A impressão atual de uma ferramenta de app deste agente (para prender o "liberar sempre"). */
   impressaoDe(agente: Agente, nomeFerramenta: string): string | undefined {
     return this.ferramentasPara({
       ...agente,
@@ -562,7 +575,6 @@ export class Apps {
     }).find((f) => f.nome === nomeFerramenta)?.impressao
   }
 
-  /** A pessoa marca (ou desmarca) uma ferramenta como só leitura. Devolve a conexão e a impressão. */
   marcaLeitura(c: Conexao, nome: string, soLeitura: boolean): { conexao: Conexao; impressao: string } | null {
     const t = c.ferramentas.find((x) => x.nome === nome)
     if (!t?.impressao) return null
@@ -575,7 +587,6 @@ export class Apps {
     return conexao ? { conexao, impressao: t.impressao } : null
   }
 
-  /** O nome que o próprio servidor dá a si (o `serverInfo` do MCP), para a conexão sem nome. */
   async nomeDoServidor(c: Conexao): Promise<string | null> {
     try {
       const info = (await this.cliente(c)).getServerVersion() as { name?: string; title?: string } | undefined
@@ -586,10 +597,6 @@ export class Apps {
     }
   }
 
-  /**
-   * Começa a entrada por OAuth: registra o cliente se preciso e devolve a URL para a pessoa
-   * abrir. Se os tokens guardados ainda valem, liga direto e devolve null.
-   */
   async comecaEntrada(c: Conexao): Promise<string | null> {
     const estado = crypto.randomUUID()
     this.muda(c, { oauthEstado: estado })
@@ -600,17 +607,16 @@ export class Apps {
       await this.testa(this.o.db.conexao(c.id) ?? c)
       return null
     }
-    if (!provedor.urlDeEntrada) throw new Error('o servidor não devolveu o endereço de entrada')
+    if (!provedor.urlDeEntrada) throw new Error('the server did not return the sign-in address')
     return provedor.urlDeEntrada.toString()
   }
 
-  /** Volta do OAuth: troca o código pelos tokens e liga a conexão. */
   async terminaEntrada(estado: string, codigo: string): Promise<Conexao> {
     const c = this.o.db.conexaoPorEstadoOAuth(estado)
-    if (!c) throw new Error('entrada expirada ou desconhecida: comece de novo')
+    if (!c) throw new Error('sign-in expired or unknown: start again')
     const provedor = new ProvedorOAuth(c, this.o, estado)
     const r = await auth(provedor, { serverUrl: c.url, authorizationCode: codigo, fetchFn: this.busca })
-    if (r !== 'AUTHORIZED') throw new Error('o servidor não aceitou a entrada')
+    if (r !== 'AUTHORIZED') throw new Error('the server did not accept the sign-in')
     this.muda(c, { oauthEstado: null })
     return this.testa(this.o.db.conexao(c.id) ?? c)
   }

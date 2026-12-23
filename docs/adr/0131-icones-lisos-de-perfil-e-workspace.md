@@ -1,35 +1,36 @@
-# 0131. Ícones lisos para a pessoa e símbolo para o workspace
+# 0131. Flat icons for the person and a symbol for the workspace
 
-- Status: aceito
-- Data: 2026-12-16
+- Status: accepted
+- Date: 2026-12-16
 
-## Contexto
+## Context
 
-O botão da conta, no pé do trilho, mostrava o Broto animado do time, igual para todo mundo. O
-quadradinho do workspace mostrava as iniciais do nome sobre uma cor apagada: dois times com a mesma
-inicial ficavam iguais no seletor, e não havia como pôr a logo do time.
+The account button, at the bottom of the rail, showed the team's animated Broto, the same for everyone. The little workspace square showed the name's initials on a muted color: two teams with the same
+initial looked identical in the switcher, and there was no way to set the team's logo.
 
-## Decisão
+## Decision
 
-1. **Um conjunto só de ícones lisos,** em `@broto/tipos` (`icone.ts`): 15 formas (a primeira é o
-   Broto parado, desenhado com a mesma fórmula do mascote) e 12 cores do agente (o creme fica de
-   fora, some no tema claro). Um ícone é guardado como `icone:<forma>:<cor>`.
-2. **A pessoa** guarda o ícone em `foto`, no lugar da imagem. Quem não escolheu vê o Broto dourado.
-   Esse avatar ocupa o botão da conta no trilho; o ponto azul avisa quando algo espera a pessoa,
-   o que antes o Broto animado mostrava.
-3. **O workspace** ganha `ajustes.simbolo` e `ajustes.logo`. A logo, quando há, vale; senão, o
-   símbolo. Um workspace novo nasce com forma e cor sorteadas; um antigo, sem símbolo, usa um tirado
-   do id, sempre o mesmo.
-4. **O Broto é só da pessoa.** O sorteio, o símbolo tirado do id e a escolha nos ajustes nunca dão
-   o Broto, e a API recusa. Vários times com o mascote na tela não se distinguem, e o avatar padrão
-   da pessoa já é ele.
-5. **Pedir a logo:** sem logo, quem tem `workspace.ajustes` vê um "+" no quadradinho e "Adicionar
-   logo" no menu do seletor, que leva a Configurações › Geral. A imagem é reduzida a 128×128 em PNG
-   no navegador, para manter a transparência e caber nos ajustes.
+1. **A single set of flat icons,** in `@broto/tipos` (`icone.ts`): 15 shapes (the first is the
+   resting Broto, drawn with the same formula as the mascot) and 12 agent colors (cream is left
+   out, it disappears on the light theme). An icon is stored as `icone:<forma>:<cor>`.
+2. **The person** stores the icon in `foto`, in place of the image. Anyone who has not chosen sees the golden Broto.
+   This avatar fills the account button on the rail; the blue dot signals when something is waiting for the person,
+   which the animated Broto used to show.
+3. **The workspace** gets `ajustes.simbolo` and `ajustes.logo`. The logo, when there is one, wins; otherwise,
+   the symbol. A new workspace is born with a random shape and color; an old one, with no symbol, uses one derived
+   from its id, always the same.
+4. **Broto belongs to the person only.** The random draw, the symbol derived from the id and the choice in settings never
+   yield Broto, and the API refuses it. Several teams with the mascot on screen cannot be told apart, and the person's
+   default avatar is already it.
+5. **Asking for the logo:** with no logo, anyone with `workspace.ajustes` sees a "+" on the little square and "Add
+   logo" in the switcher menu, which leads to Settings › General. The image is scaled down to 128×128 PNG
+   in the browser, to keep transparency and fit in the settings.
 
-## Consequências
+## Consequences
 
-- `ajustes.logo` vai junto com os ajustes em toda resposta do workspace. A redução no navegador e o
-  limite de 150 KB na API mantêm isso pequeno.
-- A marca do workspace não usa mais a cor de acento (ADR 0066) nem as iniciais.
-- O app de celular ainda não mostra o ícone da pessoa nem o símbolo do workspace.
+- `ajustes.logo` travels with the settings in every workspace response. The downscale in the browser and the
+  150 KB limit in the API keep that small.
+- The workspace mark no longer uses the accent color (ADR 0066) or the initials.
+- The mobile app does not yet show the person's icon or the workspace symbol.
+- The symbol derived from the id uses the FNV-1a hash: ids generated in sequence, with the same beginning, still
+  land on different symbols.

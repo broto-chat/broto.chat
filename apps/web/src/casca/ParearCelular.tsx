@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { api, ErroApi } from '../cliente/api'
 import { vai } from '../cliente/rota'
 import { muda } from '../cliente/store'
+import { t, useT } from '../comum/i18n'
 import { bilheteDoHash, perguntaDoPareamento } from '../comum/parear'
 import { useCarrega } from '../ganchos/carga'
 import { useVoltaNoEndereco } from '../ganchos/endereco'
@@ -15,12 +16,11 @@ type Fase =
   | { tipo: 'entrando'; nome: string; dispositivo: string }
   | { tipo: 'erro'; texto: string }
 
-const VENCIDO = 'Esse QR venceu ou já foi usado. Peça outro no computador, em Ajustes › Conta.'
-
 export function ParearCelular() {
+  const { t } = useT()
   const [bilhete] = useState(() => bilheteDoHash(location.hash))
   const [fase, setFase] = useState<Fase>(
-    bilhete ? { tipo: 'olhando' } : { tipo: 'erro', texto: 'Esse QR não vale mais.' },
+    bilhete ? { tipo: 'olhando' } : { tipo: 'erro', texto: t('shell.pair.invalid') },
   )
   const olhou = useRef(false)
 
@@ -56,14 +56,14 @@ export function ParearCelular() {
       cabecalho={
         <TrioEntrada expressao="heureux" ocupado={fase.tipo === 'olhando' || fase.tipo === 'entrando'} />
       }
-      fora="Cada agente com o próprio computador. Senhas no cofre. O que precisa de você, num lugar só."
+      fora={t('shell.signIn.tagline')}
     >
       <div className="entrada-form">
         {fase.tipo === 'olhando' && (
           <>
-            <h1>Conferindo o QR</h1>
+            <h1>{t('shell.pair.checking')}</h1>
             <p className="entrada-suave" role="status">
-              Um instante.
+              {t('shell.pair.moment')}
             </p>
           </>
         )}
@@ -78,7 +78,7 @@ export function ParearCelular() {
               disabled={fase.tipo === 'entrando'}
               onClick={entra}
             >
-              {fase.tipo === 'entrando' ? 'Entrando…' : 'Entrar'}
+              {fase.tipo === 'entrando' ? t('shell.signIn.signingIn') : t('shell.signIn.submit')}
             </Botao>
             <Botao
               type="button"
@@ -86,18 +86,18 @@ export function ParearCelular() {
               disabled={fase.tipo === 'entrando'}
               onClick={() => vai('/', true)}
             >
-              Cancelar
+              {t('shell.pair.cancel')}
             </Botao>
           </>
         )}
         {fase.tipo === 'erro' && (
           <>
-            <h1>Não deu para parear</h1>
+            <h1>{t('shell.pair.failed')}</h1>
             <p className="entrada-suave" role="alert">
               {fase.texto}
             </p>
             <Botao tipo="principal" type="button" className="entrada-botao" onClick={() => vai('/', true)}>
-              Entrar com e-mail e senha
+              {t('shell.pair.withPassword')}
             </Botao>
           </>
         )}
@@ -107,5 +107,5 @@ export function ParearCelular() {
 }
 
 function textoDeErro(x: unknown): string {
-  return x instanceof ErroApi && x.espera ? textoDaEspera(x.espera) : VENCIDO
+  return x instanceof ErroApi && x.espera ? textoDaEspera(x.espera) : t('shell.pair.expired')
 }

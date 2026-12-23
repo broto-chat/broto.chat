@@ -59,11 +59,12 @@ export function rotas(p: Pedido): Resposta | undefined {
       }
       const d = exige(delegacoes.find((x) => x.id === r3))
       if (r4 === 'cancelar' && m === 'POST') {
-        if (!DELEGACAO_ABERTA.includes(d.estado)) throw new ErroPedido(409, 'Esse pedido já terminou.')
+        if (!DELEGACAO_ABERTA.includes(d.estado))
+          throw new ErroPedido(409, 'This request has already finished.')
         const x = execucoes.find((y) => y.id === d.execucaoId)
         if (x) para(x)
         if (DELEGACAO_ABERTA.includes(d.estado)) {
-          Object.assign(d, { estado: 'cancelada', erro: 'cancelado por uma pessoa', atualizadoEm: agora() })
+          Object.assign(d, { estado: 'canceled', erro: 'cancelled by a person', atualizadoEm: agora() })
           avisa({ tipo: 'delegacao', delegacao: d })
           esperasDelegacao.get(d.id)?.(d)
         }

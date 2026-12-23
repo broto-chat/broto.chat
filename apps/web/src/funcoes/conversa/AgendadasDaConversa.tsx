@@ -1,25 +1,28 @@
 import { useState } from 'react'
 import { type Agendada, api } from '../../cliente/api'
+import { idiomaAtual, t, useT } from '../../comum/i18n'
 import { useCarrega } from '../../ganchos/carga'
 import { Icone } from '../../primitivas/Icone'
 
-const quandoSai = (t: number) => {
+const quandoSai = (ts: number) => {
   const dia = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
-  const hora = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' }).format(new Date(t))
-  const dias = Math.round((dia(new Date(t)) - dia(new Date())) / 86_400_000)
-  if (dias === 0) return `hoje, ${hora}`
-  if (dias === 1) return `amanhã, ${hora}`
-  return quandoSaiLongo(t)
+  const hora = new Intl.DateTimeFormat(idiomaAtual(), { hour: '2-digit', minute: '2-digit' }).format(
+    new Date(ts),
+  )
+  const dias = Math.round((dia(new Date(ts)) - dia(new Date())) / 86_400_000)
+  if (dias === 0) return t('chat.scheduled.today', { hora })
+  if (dias === 1) return t('chat.scheduled.tomorrow', { hora })
+  return quandoSaiLongo(ts)
 }
 
-const quandoSaiLongo = (t: number) =>
-  new Intl.DateTimeFormat('pt-BR', {
+const quandoSaiLongo = (ts: number) =>
+  new Intl.DateTimeFormat(idiomaAtual(), {
     weekday: 'short',
     day: '2-digit',
     month: '2-digit',
     hour: '2-digit',
     minute: '2-digit',
-  }).format(new Date(t))
+  }).format(new Date(ts))
 
 export function AgendadasDaConversa({
   ws,
@@ -30,6 +33,7 @@ export function AgendadasDaConversa({
   conversaId: string
   threadId: string | null
 }) {
+  const { t } = useT()
   const [lista, setLista] = useState<Agendada[]>([])
   useCarrega(
     (vivo) =>
@@ -46,21 +50,23 @@ export function AgendadasDaConversa({
     (a) =>
       a.conversaId === conversaId &&
       a.threadId === threadId &&
-      (a.estado === 'agendada' || (a.estado === 'falhou' && Date.now() - a.quando < 86_400_000)),
+      (a.estado === 'scheduled' || (a.estado === 'failed' && Date.now() - a.quando < 86_400_000)),
   )
   if (!daqui.length) return null
   return (
-    <ul className="agendadas" aria-label="Mensagens agendadas">
+    <ul className="agendadas" aria-label={t('chat.scheduled.label')}>
       {daqui.map((a) => (
         <li key={a.id} className={`agendada ${a.estado}`}>
-          <Icone nome={a.estado === 'falhou' ? 'aviso' : 'relogio'} tamanho={13} />
+          <Icone nome={a.estado === 'failed' ? 'aviso' : 'relogio'} tamanho={13} />
           <span className="agendada-quando">
-            {a.estado === 'falhou' ? `Não saiu (${a.motivo ?? 'erro'})` : `Sai ${quandoSai(a.quando)}`}
+            {a.estado === 'failed'
+              ? t('chat.scheduled.failed', { motivo: a.motivo ?? t('chat.scheduled.error') })
+              : t('chat.scheduled.goesOut', { quando: quandoSai(a.quando) })}
           </span>
           <span className="agendada-texto" title={a.texto}>
             {a.texto}
           </span>
-          {a.estado === 'falhou' && (
+          {a.estado === 'failed' && (
             <button
               type="button"
               className="botao botao-fantasma botao-p agendada-acao"
@@ -68,7 +74,7 @@ export function AgendadasDaConversa({
                 api.tentaAgendadaDeNovo(ws, a.id).catch(() => {})
               }}
             >
-              Tentar de novo
+              {t('chat.scheduled.retry')}
             </button>
           )}
           <button
@@ -78,7 +84,7 @@ export function AgendadasDaConversa({
               api.cancelaAgendada(ws, a.id).catch(() => {})
             }}
           >
-            Cancelar
+            {t('chat.scheduled.cancel')}
           </button>
         </li>
       ))}

@@ -16,7 +16,7 @@ function confereDemo(b: Record<string, unknown>) {
     [b.titulo, b.resumo, b.corpo].filter((x) => typeof x === 'string').join('\n'),
     ws.ajustes.cerebro.nuncaGuardar,
   )
-  if (motivos.length) throw new ErroPedido(400, `Não dá para guardar: ${motivos.join('; ')}.`)
+  if (motivos.length) throw new ErroPedido(400, `Cannot save: ${motivos.join('; ')}.`)
 }
 
 export function rotas(p: Pedido): Resposta | undefined {
@@ -28,7 +28,7 @@ export function rotas(p: Pedido): Resposta | undefined {
       if (!r3) {
         if (m === 'POST') {
           const titulo = String(b.titulo ?? '').trim()
-          if (!titulo) throw new ErroPedido(400, 'falta o título')
+          if (!titulo) throw new ErroPedido(400, 'missing title')
           confereDemo(b)
           const p = criaPagina(
             titulo,
@@ -41,7 +41,7 @@ export function rotas(p: Pedido): Resposta | undefined {
               setorId: (b.setorId as string | null | undefined) ?? null,
             },
           )
-          registra('wiki.criada', `Registrou ${p.titulo} no cérebro`, { tipo: 'pessoa', id: eu.id })
+          registra('wiki.criada', `Saved ${p.titulo} to the Brain`, { tipo: 'pessoa', id: eu.id })
           avisa({ tipo: 'pagina', pagina: p })
           return [201, p]
         }
@@ -50,9 +50,9 @@ export function rotas(p: Pedido): Resposta | undefined {
       const p = exige(paginas.find((x) => x.id === r3))
       if (r4 === 'revisao' && m === 'POST') {
         const aceita = b.acao === 'aceitar'
-        if (p.estado === 'sugerida') {
+        if (p.estado === 'suggested') {
           if (aceita)
-            Object.assign(p, { estado: 'ativa', revisadaEm: agora(), editorTipo: 'pessoa', editorId: eu.id })
+            Object.assign(p, { estado: 'active', revisadaEm: agora(), editorTipo: 'pessoa', editorId: eu.id })
           else paginas.splice(paginas.indexOf(p), 1)
         } else if (p.proposta) {
           if (aceita)
@@ -66,10 +66,10 @@ export function rotas(p: Pedido): Resposta | undefined {
               editorId: eu.id,
             })
           p.proposta = null
-        } else throw new ErroPedido(409, 'Não há nada para revisar nesta nota.')
+        } else throw new ErroPedido(409, 'There is nothing to review in this note.')
         registra(
           aceita ? 'cerebro.aceito' : 'cerebro.descartado',
-          `${aceita ? 'Aceitou' : 'Descartou'} a sugestão em "${p.titulo}"`,
+          `${aceita ? 'Accepted' : 'Discarded'} the suggestion on "${p.titulo}"`,
           {
             tipo: 'pessoa',
             id: eu.id,
@@ -93,9 +93,9 @@ export function rotas(p: Pedido): Resposta | undefined {
         const novo = b as Partial<PaginaWiki>
         if (novo.slug !== undefined) {
           const s = nomeDeSlug(novo.slug)
-          if (!s) throw new ErroPedido(400, 'Endereço inválido.')
+          if (!s) throw new ErroPedido(400, 'Invalid address.')
           if (s !== p.slug && paginas.some((x) => x.slug === s))
-            throw new ErroPedido(409, `Já existe a página ${s}.`)
+            throw new ErroPedido(409, `The page ${s} already exists.`)
           p.slug = s
         }
         if (novo.titulo !== undefined) p.titulo = String(novo.titulo).trim() || p.titulo
@@ -125,7 +125,7 @@ export function rotas(p: Pedido): Resposta | undefined {
         return [
           200,
           paginas
-            .filter((x) => x.estado !== 'arquivada' && (!tipo || x.tipo === tipo))
+            .filter((x) => x.estado !== 'archived' && (!tipo || x.tipo === tipo))
             .map((x) => ({ x, n: pontuaNota(x, q) }))
             .filter((y) => y.n > 0)
             .sort((a, b) => b.n - a.n)
@@ -139,7 +139,7 @@ export function rotas(p: Pedido): Resposta | undefined {
           200,
           {
             regras: r,
-            arquivos: paginas.filter((x) => x.estado !== 'sugerida').map((x) => paraMarkdown(x, r)),
+            arquivos: paginas.filter((x) => x.estado !== 'suggested').map((x) => paraMarkdown(x, r)),
           },
         ]
       if (r3 === 'importar' && m === 'POST') {
@@ -177,7 +177,7 @@ export function rotas(p: Pedido): Resposta | undefined {
         }
         ordenaPaginas()
         for (const x of paginas) avisa({ tipo: 'pagina', pagina: x })
-        registra('cerebro.importado', `Importou ${criadas + atualizadas} notas para o cérebro`, {
+        registra('cerebro.importado', `Imported ${criadas + atualizadas} notes into the Brain`, {
           tipo: 'pessoa',
           id: eu.id,
         })

@@ -25,18 +25,18 @@ const pede = (caminho: string, cookie = '', metodo = 'GET', corpo?: unknown) =>
 const cadastra = async (email: string) =>
   (
     (
-      await pede('/api/conta/cadastro', '', 'POST', { nome: 'Pessoa', email, senha: 'senha-bem-longa-1' })
+      await pede('/api/account/signup', '', 'POST', { nome: 'Pessoa', email, senha: 'senha-bem-longa-1' })
     ).headers.get('set-cookie') ?? ''
   ).split(';')[0] as string
 
 test('o livre do disco é só de quem é dono do servidor', async () => {
-  expect((await pede('/api/servidor/disco/livre')).status).toBe(401)
+  expect((await pede('/api/server/disk/free')).status).toBe(401)
   const dona = await cadastra('dona@x.com')
   await pede('/api/workspaces', dona, 'POST', { nome: 'Time' })
   const outra = await cadastra('outra@x.com')
   await pede('/api/workspaces', outra, 'POST', { nome: 'Outro time' })
-  expect((await pede('/api/servidor/disco/livre', outra)).status).toBe(403)
-  const r = await pede('/api/servidor/disco/livre', dona)
+  expect((await pede('/api/server/disk/free', outra)).status).toBe(403)
+  const r = await pede('/api/server/disk/free', dona)
   expect(r.status).toBe(200)
   const d = (await r.json()) as { livre: number; total: number; nivel: string }
   expect(d.total).toBeGreaterThan(0)

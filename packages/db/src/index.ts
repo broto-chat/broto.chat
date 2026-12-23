@@ -19,6 +19,7 @@ import { Resumos } from './dominios/resumos'
 import { Reunioes } from './dominios/reunioes'
 import { Sso } from './dominios/sso'
 import { Time } from './dominios/time'
+import { Verificacoes } from './dominios/verificacoes'
 
 export { AVISO_CARTAO_RECUSADO, publicaCartao } from './cartao'
 export { hashDoGatilho, novoId, ORDEM_DA_FILA } from './linhas'
@@ -44,6 +45,7 @@ const DOMINIOS = [
   Cofre,
   Integracoes,
   Auditoria,
+  Verificacoes,
 ]
 
 export type Banco = BaseBanco &
@@ -66,7 +68,8 @@ export type Banco = BaseBanco &
   Maquinas &
   Cofre &
   Integracoes &
-  Auditoria
+  Auditoria &
+  Verificacoes
 
 class BancoMontado extends BaseBanco {}
 

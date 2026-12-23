@@ -20,7 +20,7 @@ let ws = ''
 const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1', LIMITE_TENTATIVAS: '1000' })
 
 const vota = (id: string, opcoes: number[]) =>
-  app.app.request(`http://localhost/api/w/${ws}/mensagens/${id}/voto`, {
+  app.app.request(`http://localhost/api/w/${ws}/messages/${id}/vote`, {
     method: 'POST',
     headers: { cookie, 'content-type': 'application/json' },
     body: JSON.stringify({ opcoes }),
@@ -37,7 +37,7 @@ const enquete = (multipla = false, fechaEm = Date.now() + 3600_000): Parte => ({
 
 beforeAll(async () => {
   app = criaApp({ config: cfg, db: banco, cifra: await criaCifra('s'.repeat(32)) })
-  const r = await app.app.request('http://localhost/api/conta/cadastro', {
+  const r = await app.app.request('http://localhost/api/account/signup', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ nome: 'Ana', email: 'ana@enquete.test', senha: 'senha-bem-longa-1' }),
@@ -59,10 +59,10 @@ test('a ferramenta põe a enquete na resposta: 2 a 8 opções, prazo até 7 dias
   await f.executa(ctx, { pergunta: 'Que dia?', opcoes: ['Terça', 'Quinta'], horas: 9999 })
   const e = partes[0]
   expect(e?.tipo === 'enquete' && Math.round((e.fechaEm - Date.now()) / 3600_000)).toBe(168)
-  await expect(f.executa(ctx, { pergunta: 'De novo', opcoes: ['a', 'b'] })).rejects.toThrow('já há')
+  await expect(f.executa(ctx, { pergunta: 'De novo', opcoes: ['a', 'b'] })).rejects.toThrow('already')
   // biome-ignore lint/suspicious/noExplicitAny: idem
   const rotina = { partes: [], execucao: { conversaId: 'c1', rotinaId: 'r1' } } as any
-  expect(await f.executa(rotina, { pergunta: 'x', opcoes: ['a', 'b'] })).toContain('só numa conversa')
+  expect(await f.executa(rotina, { pergunta: 'x', opcoes: ['a', 'b'] })).toContain('only in a conversation')
 })
 
 test('votar, trocar e tirar o voto; com todos votando, fecha e o resultado vai ao agente', async () => {
@@ -87,7 +87,7 @@ test('votar, trocar e tirar o voto; com todos votando, fecha e o resultado vai a
   expect(e?.tipo === 'enquete' && e.votos).toEqual({ [ana.id]: [1] })
   expect((await vota(m.id, [0])).status).toBe(409)
   const ev = banco.eventosEntrada(ws, { agenteId: seiva.id }).find((x) => x.chave === `enquete:${m.id}`)
-  expect(ev?.texto).toContain('A enquete "Que dia?" fechou com 1 voto')
+  expect(ev?.texto).toContain('The poll "Que dia?" closed with 1 vote')
   expect(ev?.texto).toContain('- Quinta: 1 (Ana)')
 })
 

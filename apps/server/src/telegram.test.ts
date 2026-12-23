@@ -1,13 +1,13 @@
 /** ADR 0071: conversas pelo Telegram. Sem rede: a API do Telegram é trocada por uma falsa. */
 
-import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, setDefaultTimeout, setSystemTime, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Banco } from '@broto/db'
 import { pastaTemporaria } from '@broto/tipos/temporaria'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
-import { decideNoTelegram, pedacos } from './telegram'
+import { decideNoTelegram, PonteTelegram, pedacos } from './telegram'
 
 setDefaultTimeout(30_000)
 
@@ -60,7 +60,7 @@ const ultima = (metodo: string) => [...enviadas].reverse().find((x) => x.metodo 
 beforeAll(async () => {
   const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1', LIMITE_TENTATIVAS: '1000' })
   criado = criaApp({ config: cfg, db: banco, cifra: await criaCifra('s'.repeat(32)), fetchTelegram: falsa })
-  const r = await criado.app.request('http://localhost/api/conta/cadastro', {
+  const r = await criado.app.request('http://localhost/api/account/signup', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ nome: 'Ana', email: 'ana@tg.test', senha: 'senha-bem-longa-1' }),
@@ -89,7 +89,7 @@ test('liga o bot, liga um chat por link, conversa nos dois sentidos e desliga', 
 
   // chat que ninguém ligou recebe o caminho para ligar
   await tg.trata(ws, TOKEN_BOT, { update_id: 1, message: { chat: { id: 99, type: 'private' }, text: 'oi' } })
-  expect(String(ultima('sendMessage')?.params.text)).toContain('ainda não está ligado')
+  expect(String(ultima('sendMessage')?.params.text)).toContain('is not linked to an agent yet')
 
   await tg.trata(ws, TOKEN_BOT, {
     update_id: 2,
@@ -101,7 +101,7 @@ test('liga o bot, liga um chat por link, conversa nos dois sentidos e desliga', 
     update_id: 3,
     message: { chat: { id: 43, type: 'private' }, text: `/start ${codigo}` },
   })
-  expect(String(ultima('sendMessage')?.params.text)).toContain('venceu ou já foi usado')
+  expect(String(ultima('sendMessage')?.params.text)).toContain('expired or was already used')
 
   const estado = await pede('GET', `/api/w/${ws}/telegram`)
   expect(estado.dados.bot).toEqual({ usuario: 'broto_teste_bot' })
@@ -169,9 +169,51 @@ test('liga o bot, liga um chat por link, conversa nos dois sentidos e desliga', 
     update_id: 6,
     message: { chat: { id: 42, type: 'private' }, text: 'oi de novo' },
   })
-  expect(String(ultima('sendMessage')?.params.text)).toContain('ainda não está ligado')
+  expect(String(ultima('sendMessage')?.params.text)).toContain('is not linked to an agent yet')
 
   expect((await pede('DELETE', `/api/w/${ws}/telegram`)).status).toBe(200)
   expect(banco.segredo(ws, 'telegram:bot')).toBeNull()
   expect((await pede('GET', `/api/w/${ws}/telegram`)).dados.bot).toBeNull()
+})
+
+test('o link de ligar vale 15 minutos e só no workspace que o gerou', async () => {
+  const ponte = new PonteTelegram({
+    db: banco,
+    cifra: await criaCifra('s'.repeat(32)),
+    chamaApi: async () => new Response(null, { status: 403 }),
+    publicUrl: 'http://localhost',
+    fetch: falsa,
+  })
+  await ponte.configura(ws, TOKEN_BOT)
+  const pessoaId = banco.pessoaPorEmail('ana@tg.test')?.id ?? ''
+  const [seiva] = banco.agentes(ws)
+  if (!seiva) throw new Error('sem agente')
+  const novoCodigo = () => String(ponte.codigo(ws, pessoaId, seiva.id)?.link).split('start=')[1] ?? ''
+  const abre = (noWorkspace: string, codigo: string) =>
+    ponte.trata(noWorkspace, TOKEN_BOT, {
+      update_id: 1,
+      message: { chat: { id: 70, type: 'private' }, text: `/start ${codigo}` },
+    })
+  const resposta = () => String(ultima('sendMessage')?.params.text)
+  const inicio = Date.now()
+  try {
+    const aos14 = novoCodigo()
+    setSystemTime(new Date(inicio + 14 * 60_000))
+    await abre(ws, aos14)
+    expect(resposta()).toBe('Você não pode falar com Seiva.')
+
+    setSystemTime(new Date(inicio))
+    const aos16 = novoCodigo()
+    setSystemTime(new Date(inicio + 16 * 60_000))
+    await abre(ws, aos16)
+    expect(resposta()).toContain('venceu ou já foi usado')
+
+    setSystemTime()
+    await abre('outro-workspace', novoCodigo())
+    expect(resposta()).toContain('venceu ou já foi usado')
+    expect(banco.chatsTelegram(ws)).toHaveLength(0)
+  } finally {
+    setSystemTime()
+    ponte.remove(ws)
+  }
 })

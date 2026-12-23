@@ -1,62 +1,78 @@
-# 0099. Trazer e levar o time
+# 0099. Bring in and take out the team
 
-- Status: aceito
-- Data: 2026-12-15
-- Relacionados: 0031 (habilidades), 0048 (preferências do Broto), 0084 (segundo plano)
+- Status: accepted
+- Date: 2026-12-15
+- Related: 0031 (skills), 0048 (Broto preferences), 0084 (background)
 
-## Contexto
+## Context
 
-Quem já tem um time de agentes em outro app não começa do zero: tem instruções escritas ao longo
-de semanas, habilidades, canais com quem responde o quê, dezenas de rotinas e algumas memórias.
-Recriar isso à mão é o que impede de testar o broto.chat. O caminho inverso também importa: quem
-monta o time aqui quer poder levá-lo para outro workspace, ou para outro app, sem ficar preso.
+Whoever already has a team of agents in another app does not start from zero: they have instructions
+written over weeks, skills, channels with who answers what, dozens of routines and some memories.
+Recreating all that by hand is what keeps them from trying broto.chat. The reverse path matters too:
+whoever builds the team here wants to be able to take it to another workspace, or to another app,
+without being locked in.
 
-Outros gerenciadores de agentes exportam o workspace inteiro num pacote JSON (`*.bundle`, versão
-1): agentes com instruções e aparência, habilidades como SKILL.md, canais com seus agentes e quem
-responde sozinho, rotinas com cron ou regra de agenda, notas de memória, e o que ficou de fora.
+Other agent managers export the whole workspace into a JSON package (`*.bundle`, version 1): agents
+with instructions and appearance, skills as SKILL.md, channels with their agents and who answers on
+their own, routines with cron or a calendar rule, memory notes, and what was left out.
 
-## Decisão
+## Decision
 
-1. **Um formato aberto daqui, `broto.time` versão 1** (`packages/tipos/src/time.ts`, descrito em
-   `docs/formato-do-time.md`): agentes, habilidades, canais, rotinas e memórias, cada item com a
-   `chave` da origem. É o que exportamos e o que a importação aplica.
-2. **Ler o pacote de outro gerenciador** é traduzir para esse formato, numa função pura que roda no
-   navegador (prévia) e no servidor (que lê o arquivo de novo e é quem decide):
-   - `@apelido` de lá vira `@Nome` daqui nas instruções, rotinas, canais e memórias, para as
-     menções seguirem chamando o colega certo;
-   - regra de agenda vira cron de 5 campos quando cron a escreve (diária, semanal, por hora, mensal,
-     anual); a que não cabe (a cada 2 semanas, horários com minutos diferentes, por evento) fica
-     listada em "Fica para você configurar aqui", com o motivo;
-   - cores e olhos viram a cor e o rosto do Broto; o modelo de lá não vem;
-   - o canal de todos (`general`) é o `#geral` daqui.
-3. **Prévia, depois aplicar** (`POST /api/w/:ws/time/previa` e `/time/importar`, com
-   `agentes.criar`). Cada item vira `criar`, `atualizar`, `igual` ou `pular` com o motivo. A pessoa
-   desmarca o que não quer; o que depende de algo desmarcado (a rotina de um agente que não vem) sai
-   junto. Aplica na ordem habilidades, agentes, canais, rotinas, memórias, um item por vez: um erro
-   não para os outros.
-4. **Origem guardada** (tabela `importados`, por workspace e por quem importou): importar o mesmo
-   pacote de novo deixa igual o que não mudou e atualiza o que mudou na origem. Nada que a
-   importação não criou é mudado: um agente com o mesmo nome aqui faz o importado chegar como
-   "Lia 2"; um canal com o mesmo nome é adotado (os agentes só entram nele, sem mexer no modo de
-   quem já estava lá); uma habilidade com o mesmo nome fica de fora.
-5. **Regras de segurança**: o texto que parece senha ou chave chega como `[oculto]` (o mesmo filtro
-   dos logs), e a prévia avisa. Rotinas chegam sempre desligadas; numa nova importação, a rotina
-   fica ligada ou desligada como a pessoa deixou. O modelo de lá nunca é usado: os agentes novos
-   pegam o cérebro escolhido na prévia (padrão do time, senão o do agente principal). Memória de um
-   agente vai para a memória dele; do time todo, vira página do cérebro.
-6. **Levar o time** (`GET /api/w/:ws/time/exportar`, com `workspace.ajustes`): agentes, habilidades,
-   canais não arquivados com seus agentes, rotinas e memórias ativas. Nunca vão: cofre, chaves,
-   contas de IA, conexões, máquinas, mensagens, execuções, uso e auditoria. Importado noutro
-   workspace, volta igual (o teste faz a ida e a volta).
-7. **A tela**: Configurações › Trazer e levar o time. Só esta tela diz o nome do app de onde o
-   arquivo veio, para a pessoa reconhecer; o resto do produto, a documentação e o código não citam
-   outros produtos. Novo agente ganha o atalho "Trazer um time de outro app".
+1. **An open format of our own, `broto.time` version 1** (`packages/tipos/src/time.ts`, described in
+   `docs/formato-do-time.md`): agents, skills, channels, routines and memories, each item with the
+   source's `chave`. It is what we export and what the import applies.
+2. **Reading another manager's package** means translating it to that format, in a pure function that
+   runs in the browser (preview) and on the server (which reads the file again and is the one that
+   decides):
+   - an `@nickname` from there becomes an `@Name` here in instructions, routines, channels and
+     memories, so mentions keep calling the right colleague;
+   - a calendar rule becomes a 5-field cron when cron can write it (daily, weekly, hourly, monthly,
+     yearly); one that does not fit (every 2 weeks, times with different minutes, by event) is listed
+     under "Left for you to set up here", with the reason;
+   - colors and eyes become Broto's color and face; the model from there does not come along;
+   - the everyone channel (`general`) is `#geral` here.
+3. **Preview, then apply** (`POST /api/w/:ws/time/previa` and `/time/importar`, with
+   `agentes.criar`). Each item becomes `criar`, `atualizar`, `igual` or `pular` with the reason. The
+   person unchecks what they do not want; what depends on something unchecked (the routine of an agent
+   that does not come in) goes out with it. It applies in the order skills, agents, channels,
+   routines, memories, one item at a time: an error does not stop the others.
+4. **Origin kept** (table `importados`, per workspace and per importer): importing the same package
+   again leaves unchanged what did not change and updates what changed at the origin. Nothing the
+   import did not create is changed: an agent with the same name here makes the imported one arrive as
+   "Lia 2"; a channel with the same name is adopted (the agents just join it, without touching the
+   mode of those already there); a skill with the same name is left out.
+5. **Security rules**: text that looks like a password or key arrives as `[oculto]` (the same filter
+   as the logs), and the preview warns about it. Routines always arrive turned off; on a new import,
+   the routine stays on or off as the person left it. The model from there is never used: new agents
+   get the brain chosen in the preview (team default, otherwise the main agent's). An agent's memory
+   goes to its own memory; the whole team's becomes a brain page.
+6. **Taking the team out** (`GET /api/w/:ws/time/exportar`, with `workspace.ajustes`): agents, skills,
+   unarchived channels with their agents, routines and active memories. Never included: vault, keys,
+   AI accounts, connections, machines, messages, runs, usage and audit. Imported into another
+   workspace, it comes back the same (the test does the round trip).
+7. **The screen**: Settings › Bring in and take out the team. Only this screen says the name of the
+   app the file came from, so the person recognizes it; the rest of the product, the documentation and
+   the code do not mention other products. A new agent gets the shortcut "Bring a team from another
+   app".
 
-## Consequências
+## Consequences
 
-- Um time inteiro (no teste real, 14 agentes, 5 canais, 39 rotinas, 2 habilidades e 2 memórias)
-  chega em um passo, com as menções e as agendas funcionando aqui.
-- Importar de novo é seguro e serve para sincronizar enquanto as duas ferramentas convivem.
-- Um novo app de origem é só uma função que traduz o pacote dele para `broto.time`.
-- Fica para depois: histórico de conversas, pastas de agentes em arquivo (SOUL.md, AGENTS.md,
-  skills/) e desfazer uma importação inteira (a tabela já diz o que ela criou).
+- A whole team (in the real test, 14 agents, 5 channels, 39 routines, 2 skills and 2 memories) arrives
+  in one step, with the mentions and schedules working here.
+- Importing again is safe and serves to sync while the two tools coexist.
+- A new source app is just a function that translates its package to `broto.time`.
+- Left for later: conversation history, agent folders as files (SOUL.md, AGENTS.md, skills/) and
+  undoing a whole import (the table already says what it created).
+
+## Note: application details
+
+- The preview selection is a list of `tipo:chave`; without a list, everything comes in.
+- An archived channel with the same name is left out (`existe`): no equal one is created and the
+  archived one is not touched.
+- A routine without a channel goes to the direct conversation of the importer with the agent. On
+  export, a routine that posts in a direct conversation goes out without a channel.
+- What came in a previous import also links the new items (a new channel receives the agent that had
+  already come in).
+- A skill used by only one agent stays tied to it; used by several, or by none, it belongs to the
+  team.
+- Without a chosen brain, team default or main agent, the agents arrive on the demo model.

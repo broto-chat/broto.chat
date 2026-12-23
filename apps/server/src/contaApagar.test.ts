@@ -45,7 +45,7 @@ const navegador = () => {
 describe('apagar a própria conta (#635)', () => {
   test('pede senha, trava dono único com time e apaga o resto', async () => {
     const ana = navegador()
-    const r = await ana('POST', '/api/conta/cadastro', {
+    const r = await ana('POST', '/api/account/signup', {
       nome: 'Ana',
       email: 'ana@ex.com',
       senha: '12345678',
@@ -54,55 +54,55 @@ describe('apagar a própria conta (#635)', () => {
     const pessoaId = banco.pessoaPorEmail('ana@ex.com')?.id
 
     // sem confirmar ou com senha errada: nada acontece
-    expect((await ana('DELETE', '/api/conta', { senha: '12345678' })).status).toBe(400)
-    expect((await ana('DELETE', '/api/conta', { senha: 'errada123', confirma: true })).status).toBe(403)
+    expect((await ana('DELETE', '/api/account', { senha: '12345678' })).status).toBe(400)
+    expect((await ana('DELETE', '/api/account', { senha: 'errada123', confirma: true })).status).toBe(403)
 
     // dono único com mais gente no time: trava e diz qual workspace
     const bia = banco.criaPessoa('bia@ex.com', 'Bia', 'x')
     banco.adicionaMembro(ws, bia.id, 'membro')
-    const trava = await ana('DELETE', '/api/conta', { senha: '12345678', confirma: true })
+    const trava = await ana('DELETE', '/api/account', { senha: '12345678', confirma: true })
     expect(trava.status).toBe(409)
     expect(trava.dados.workspaces[0].id).toBe(ws)
 
     // passando a posse, a conta some e o workspace fica com a Bia
     banco.mudaCargo(ws, bia.id, 'dono')
-    const ok = await ana('DELETE', '/api/conta', { senha: '12345678', confirma: true })
+    const ok = await ana('DELETE', '/api/account', { senha: '12345678', confirma: true })
     expect(ok.status).toBe(200)
     expect(banco.workspace(ws)).not.toBeNull()
     expect(banco.membros(ws).map((m) => m.id)).toEqual([bia.id])
-    expect((await ana('GET', '/api/conta')).dados.pessoa).toBeNull()
-    expect((await ana('POST', '/api/conta/entrar', { email: 'ana@ex.com', senha: '12345678' })).status).toBe(
-      401,
-    )
+    expect((await ana('GET', '/api/account')).dados.pessoa).toBeNull()
+    expect(
+      (await ana('POST', '/api/account/sign-in', { email: 'ana@ex.com', senha: '12345678' })).status,
+    ).toBe(401)
     expect(banco.pessoa(pessoaId ?? '')).toBeNull()
   })
 
   test('dono único e só no time apaga o workspace junto', async () => {
     const leo = navegador()
-    const r = await leo('POST', '/api/conta/cadastro', {
+    const r = await leo('POST', '/api/account/signup', {
       nome: 'Leo',
       email: 'leo@ex.com',
       senha: '12345678',
     })
     const ws = r.dados.workspaces[0].id
-    const ok = await leo('DELETE', '/api/conta', { senha: '12345678', confirma: true })
+    const ok = await leo('DELETE', '/api/account', { senha: '12345678', confirma: true })
     expect(ok.status).toBe(200)
     expect(banco.workspace(ws)).toBeNull()
   })
 
   test('com 2FA ligado, só a senha não apaga; com o código apaga', async () => {
     const zeca = navegador()
-    await zeca('POST', '/api/conta/cadastro', { nome: 'Zeca', email: 'zeca@ex.com', senha: '12345678' })
-    const i = await zeca('POST', '/api/conta/dois-fatores/iniciar')
-    await zeca('POST', '/api/conta/dois-fatores/ligar', {
+    await zeca('POST', '/api/account/signup', { nome: 'Zeca', email: 'zeca@ex.com', senha: '12345678' })
+    const i = await zeca('POST', '/api/account/two-factor/start')
+    await zeca('POST', '/api/account/two-factor/enable', {
       segredo: i.dados.segredo,
       codigo: codigoTotp(i.dados.segredo, Date.now() - 30_000),
     })
-    const sem = await zeca('DELETE', '/api/conta', { senha: '12345678', confirma: true })
+    const sem = await zeca('DELETE', '/api/account', { senha: '12345678', confirma: true })
     expect(sem.status).toBe(401)
     expect(sem.dados.precisaCodigo).toBe(true)
     expect(banco.pessoaPorEmail('zeca@ex.com')).not.toBeNull()
-    const com = await zeca('DELETE', '/api/conta', {
+    const com = await zeca('DELETE', '/api/account', {
       senha: '12345678',
       confirma: true,
       codigo: codigoTotp(i.dados.segredo, Date.now() + 30_000),

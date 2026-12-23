@@ -2,11 +2,13 @@ import type { Agente as Ag } from '@broto/tipos'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
+import { useT } from '../../comum/i18n'
 
 export function Salvar({ salvando, salvo, erro }: { salvando: boolean; salvo: boolean; erro: string }) {
+  const { t } = useT()
   if (erro) return <span className="erro-texto">{erro}</span>
-  if (salvando) return <span className="discreto">Salvando…</span>
-  if (salvo) return <span className="papel-texto-pronto">Salvo</span>
+  if (salvando) return <span className="discreto">{t('agent.save.saving')}</span>
+  if (salvo) return <span className="papel-texto-pronto">{t('agent.save.saved')}</span>
   return null
 }
 

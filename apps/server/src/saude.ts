@@ -1,7 +1,9 @@
 import { statfsSync } from 'node:fs'
 import { enderecoLocal } from '@broto/config'
 import type { Banco } from '@broto/db'
-import type { EstadoSaude, LinhaSaude, Maquina, SaudeServidor } from '@broto/tipos'
+import type { EstadoSaude, Idioma, LinhaSaude, Maquina, SaudeServidor } from '@broto/tipos'
+import { comparaSemver } from '@broto/tipos/versoes'
+import { traduzNoIdioma } from './http/idioma'
 
 const DIA = 86_400_000
 const GB = 1024 ** 3
@@ -9,7 +11,6 @@ const GB = 1024 ** 3
 export interface EstadoVersao {
   atual: string
   anterior: string | null
-  /** a versão instalada agora é mais antiga que a anterior */
   voltou: boolean
   desde: number
 }
@@ -19,26 +20,8 @@ export interface UltimaCopia {
   destino: string
 }
 
-const partes = (v: string) =>
-  v
-    .split('-')[0]
-    ?.split('.')
-    .map((x) => Number.parseInt(x, 10) || 0) ?? []
+export const comparaVersao = (a: string, b: string): number => Math.sign(comparaSemver(a, b))
 
-/** -1, 0 ou 1: compara versões x.y.z. */
-export const comparaVersao = (a: string, b: string): number => {
-  const [pa, pb] = [partes(a), partes(b)]
-  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
-    const d = (pa[i] ?? 0) - (pb[i] ?? 0)
-    if (d) return d < 0 ? -1 : 1
-  }
-  return 0
-}
-
-/**
- * Anota a versão que subiu agora. Quando muda, guarda a anterior e se foi um retorno
- * (versão mais antiga que a de antes). Chamar no início do servidor.
- */
 export function registraVersao(db: Banco, versao: string, agora = Date.now()): EstadoVersao {
   const antes = db.estadoServidor<EstadoVersao>('versao')
   if (antes && antes.valor.atual === versao) return antes.valor
@@ -56,7 +39,6 @@ export function registraCopia(db: Banco, destino: string, agora = Date.now()) {
   db.defineEstadoServidor('copia', { em: agora, destino } satisfies UltimaCopia, agora)
 }
 
-/** Espaço livre e total da pasta de dados, em bytes; null quando o sistema não diz. */
 export function lerDisco(pasta: string): { livre: number; total: number } | null {
   try {
     const s = statfsSync(pasta)
@@ -66,7 +48,10 @@ export function lerDisco(pasta: string): { livre: number; total: number } | null
   }
 }
 
-const gb = (b: number) => `${(b / GB).toFixed(1).replace('.', ',')} GB`
+const gb = (b: number, idioma: Idioma) => {
+  const n = (b / GB).toFixed(1)
+  return `${idioma === 'pt-BR' ? n.replace('.', ',') : n} GB`
+}
 const pior = (l: LinhaSaude[]): EstadoSaude =>
   l.some((x) => x.estado === 'problema')
     ? 'problema'
@@ -85,14 +70,17 @@ export interface EntradaSaude {
   agora: number
 }
 
-/** Monta as linhas da tela Servidor: cada uma com estado e a ação sugerida. */
-export function montaSaude(e: EntradaSaude): SaudeServidor {
+export function montaSaude(e: EntradaSaude, idioma: Idioma = 'en'): SaudeServidor {
   const linhas: LinhaSaude[] = []
+  const t = (texto: string, campos?: Record<string, string | number>) => traduzNoIdioma(idioma, texto, campos)
 
   linhas.push({
     id: 'versao',
-    titulo: 'Versão',
-    detalhe: `${e.versao}, canal ${e.canal === 'beta' ? 'beta' : 'estável'}`,
+    titulo: t('Version'),
+    detalhe: t('{version}, {channel} channel', {
+      version: e.versao,
+      channel: t(e.canal === 'beta' ? 'beta' : 'stable'),
+    }),
     estado: 'ok',
     acao: null,
   })
@@ -101,24 +89,29 @@ export function montaSaude(e: EntradaSaude): SaudeServidor {
   if (!v) {
     linhas.push({
       id: 'atualizacao',
-      titulo: 'Última atualização',
-      detalhe: 'Sem registro ainda',
+      titulo: t('Last update'),
+      detalhe: t('No record yet'),
       estado: 'ok',
       acao: null,
     })
   } else if (v.voltou) {
     linhas.push({
       id: 'atualizacao',
-      titulo: 'Última atualização',
-      detalhe: `Voltou para a ${v.atual}: a ${v.anterior} não subiu`,
+      titulo: t('Last update'),
+      detalhe: t('Rolled back to {current}: {previous} did not come up', {
+        current: v.atual,
+        previous: v.anterior ?? '',
+      }),
       estado: 'problema',
-      acao: { id: 'atualizar', rotulo: 'Atualizar' },
+      acao: { id: 'atualizar', rotulo: t('Update') },
     })
   } else {
     linhas.push({
       id: 'atualizacao',
-      titulo: 'Última atualização',
-      detalhe: v.anterior ? `De ${v.anterior} para ${v.atual}` : `Instalado na ${v.atual}`,
+      titulo: t('Last update'),
+      detalhe: v.anterior
+        ? t('From {previous} to {current}', { previous: v.anterior, current: v.atual })
+        : t('Installed on {current}', { current: v.atual }),
       estado: 'ok',
       acao: null,
     })
@@ -129,17 +122,20 @@ export function montaSaude(e: EntradaSaude): SaudeServidor {
     !e.copia || idade === null
       ? {
           id: 'copia',
-          titulo: 'Última cópia',
-          detalhe: 'Nenhuma cópia feita ainda',
+          titulo: t('Last backup'),
+          detalhe: t('No backup made yet'),
           estado: 'atencao',
-          acao: { id: 'copiar', rotulo: 'Fazer cópia agora' },
+          acao: { id: 'copiar', rotulo: t('Back up now') },
         }
       : {
           id: 'copia',
-          titulo: 'Última cópia',
-          detalhe: `${e.copia.destino}, há ${Math.max(0, Math.floor(idade / DIA))} dia(s)`,
+          titulo: t('Last backup'),
+          detalhe: t('{destination}, {days} day(s) ago', {
+            destination: e.copia.destino,
+            days: Math.max(0, Math.floor(idade / DIA)),
+          }),
           estado: idade > 7 * DIA ? 'problema' : idade > 3 * DIA ? 'atencao' : 'ok',
-          acao: idade > 3 * DIA ? { id: 'copiar', rotulo: 'Fazer cópia agora' } : null,
+          acao: idade > 3 * DIA ? { id: 'copiar', rotulo: t('Back up now') } : null,
         },
   )
 
@@ -149,12 +145,12 @@ export function montaSaude(e: EntradaSaude): SaudeServidor {
     id: 'https',
     titulo: 'HTTPS',
     detalhe: seguro
-      ? 'Ligado'
+      ? t('On')
       : local
-        ? 'Só neste computador, sem HTTPS'
-        : 'Sem HTTPS. Senhas passam abertas',
+        ? t('Only on this computer, without HTTPS')
+        : t('No HTTPS. Passwords travel in the clear'),
     estado: seguro || local ? 'ok' : 'problema',
-    acao: seguro || local ? null : { id: 'https', rotulo: 'Ligar HTTPS' },
+    acao: seguro || local ? null : { id: 'https', rotulo: t('Turn on HTTPS') },
   })
 
   if (e.disco) {
@@ -163,16 +159,19 @@ export function montaSaude(e: EntradaSaude): SaudeServidor {
       fracao < 0.05 || e.disco.livre < 0.5 * GB ? 'problema' : fracao < 0.15 ? 'atencao' : 'ok'
     linhas.push({
       id: 'disco',
-      titulo: 'Espaço em disco',
-      detalhe: `${gb(e.disco.livre)} livres de ${gb(e.disco.total)}`,
+      titulo: t('Disk space'),
+      detalhe: t('{free} free of {total}', {
+        free: gb(e.disco.livre, idioma),
+        total: gb(e.disco.total, idioma),
+      }),
       estado,
-      acao: estado === 'ok' ? null : { id: 'liberar-disco', rotulo: 'Liberar espaço' },
+      acao: estado === 'ok' ? null : { id: 'liberar-disco', rotulo: t('Free up space') },
     })
   } else {
     linhas.push({
       id: 'disco',
-      titulo: 'Espaço em disco',
-      detalhe: 'Não deu para medir',
+      titulo: t('Disk space'),
+      detalhe: t('Could not measure'),
       estado: 'atencao',
       acao: null,
     })
@@ -182,21 +181,26 @@ export function montaSaude(e: EntradaSaude): SaudeServidor {
     const mv = m.sistema?.versao
     const defasada = !!mv && comparaVersao(mv, e.versao) !== 0
     const estado: EstadoSaude =
-      m.estado === 'erro' ? 'problema' : m.estado !== 'ligada' || defasada ? 'atencao' : 'ok'
+      m.estado === 'error' ? 'problema' : m.estado !== 'connected' || defasada ? 'atencao' : 'ok'
     linhas.push({
       id: `maquina:${m.id}`,
       titulo: m.nome,
       detalhe:
-        m.estado === 'erro'
-          ? `Com erro${m.erro ? `: ${m.erro}` : ''}`
-          : m.estado !== 'ligada'
-            ? 'Desligada'
-            : `Ligada${mv ? `, versão ${mv}` : ''}${defasada ? ' (diferente do servidor)' : ''}`,
+        m.estado === 'error'
+          ? m.erro
+            ? t('With error: {error}', { error: m.erro })
+            : t('With error')
+          : m.estado !== 'connected'
+            ? t('Disconnected')
+            : `${mv ? t('Connected, version {version}', { version: mv }) : t('Connected')}${defasada ? ` ${t('(different from the server)')}` : ''}`,
       estado,
       acao:
         estado === 'ok'
           ? null
-          : { id: defasada ? 'atualizar' : 'ver-maquina', rotulo: defasada ? 'Atualizar' : 'Ver máquina' },
+          : {
+              id: defasada ? 'atualizar' : 'ver-maquina',
+              rotulo: defasada ? t('Update') : t('View machine'),
+            },
     })
   }
 

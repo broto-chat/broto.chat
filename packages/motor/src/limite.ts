@@ -1,5 +1,3 @@
-/** Limites de tempo e cancelamento: uma chamada que trava não segura a execução para sempre. */
-
 export class TempoEsgotado extends Error {
   constructor(rotulo: string, ms: number) {
     super(`${rotulo} passou de ${Math.round(ms / 1000)} s e foi cortado (timed out)`)
@@ -7,10 +5,6 @@ export class TempoEsgotado extends Error {
   }
 }
 
-/**
- * Roda `fn` com um sinal próprio: aborta quando `pai` aborta (uma pessoa parou) ou quando passa
- * de `ms` (então rejeita com TempoEsgotado). A pessoa parar nunca vira TempoEsgotado.
- */
 export async function comLimite<T>(
   rotulo: string,
   ms: number,

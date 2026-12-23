@@ -1,3 +1,5 @@
+import { comTextos } from './textosLazy'
+
 export type PrecosDoWorkspace = Record<string, { entrada: number; saida: number }>
 
 export const IDS_DE_PROVEDOR = ['demo', 'anthropic', 'openai', 'ollama', 'claude-code', 'codex'] as const
@@ -13,8 +15,11 @@ export const PROVEDORES: { id: Provedor; nome: string; local: boolean; modelos: 
     local: false,
     modelos: ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5'],
   },
-  { id: 'openai', nome: 'OpenAI ou compatível', local: false, modelos: ['gpt-5', 'gpt-5-mini'] },
-  { id: 'demo', nome: 'Demonstração (sem IA)', local: true, modelos: ['demo'] },
+  comTextos(
+    { id: 'openai' as const, local: false, modelos: ['gpt-5', 'gpt-5-mini'] },
+    { nome: 'access.provider.openai' },
+  ),
+  comTextos({ id: 'demo' as const, local: true, modelos: ['demo'] }, { nome: 'access.provider.demo' }),
 ]
 
 export type Esforco = 'baixo' | 'medio' | 'alto'

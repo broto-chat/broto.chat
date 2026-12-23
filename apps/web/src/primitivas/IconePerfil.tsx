@@ -6,6 +6,7 @@ import {
   type FormaDeIcone,
   type IconeLiso,
   leIcone,
+  traduz,
 } from '@broto/tipos'
 import { type CSSProperties, type ReactNode, useState } from 'react'
 import { Botao } from './base'
@@ -13,7 +14,7 @@ import { Modal } from './Modal'
 
 export const FORMAS = {
   mascote: {
-    nome: 'Broto',
+    nome: 'ui.shape.broto',
     desenho: (
       <path
         stroke="none"
@@ -23,31 +24,37 @@ export const FORMAS = {
     ),
   },
   folha: {
-    nome: 'Folha',
+    nome: 'ui.shape.leaf',
     desenho: <path d="M18.5 5.5C10 5.5 5.5 9.5 5.5 15c0 1.5.5 2.8 1 3.5 6.5 0 12-4.5 12-13Z" />,
   },
-  circulo: { nome: 'Círculo', desenho: <circle cx="12" cy="12" r="6.5" /> },
-  quadrado: { nome: 'Quadrado', desenho: <rect x="6" y="6" width="12" height="12" rx="3" /> },
-  triangulo: { nome: 'Triângulo', desenho: <path d="M12 5.5 19 17.5H5Z" /> },
-  losango: { nome: 'Losango', desenho: <path d="M12 4.5 19 12l-7 7.5L5 12Z" /> },
-  hexagono: { nome: 'Hexágono', desenho: <path d="M12 4.5 18.5 8.25v7.5L12 19.5l-6.5-3.75v-7.5Z" /> },
+  circulo: { nome: 'ui.shape.circle', desenho: <circle cx="12" cy="12" r="6.5" /> },
+  quadrado: { nome: 'ui.shape.square', desenho: <rect x="6" y="6" width="12" height="12" rx="3" /> },
+  triangulo: { nome: 'ui.shape.triangle', desenho: <path d="M12 5.5 19 17.5H5Z" /> },
+  losango: { nome: 'ui.shape.diamond', desenho: <path d="M12 4.5 19 12l-7 7.5L5 12Z" /> },
+  hexagono: { nome: 'ui.shape.hexagon', desenho: <path d="M12 4.5 18.5 8.25v7.5L12 19.5l-6.5-3.75v-7.5Z" /> },
   estrela: {
-    nome: 'Estrela',
+    nome: 'ui.shape.star',
     desenho: (
       <path d="M12 5.5 13.76 10.07 18.66 10.34 14.85 13.43 16.11 18.16 12 15.5 7.89 18.16 9.15 13.43 5.34 10.34 10.24 10.07Z" />
     ),
   },
   coracao: {
-    nome: 'Coração',
+    nome: 'ui.shape.heart',
     desenho: (
       <path d="M12 18.5C6 14.5 5 11.5 5 9.5c0-2.2 1.7-3.75 3.75-3.75 1.35 0 2.55.75 3.25 1.85.7-1.1 1.9-1.85 3.25-1.85C17.3 5.75 19 7.3 19 9.5c0 2-1 5-7 9Z" />
     ),
   },
-  gota: { nome: 'Gota', desenho: <path d="M12 5s5.5 5.6 5.5 9a5.5 5.5 0 0 1-11 0C6.5 10.6 12 5 12 5Z" /> },
-  lua: { nome: 'Lua', desenho: <path d="M15.5 18.06A7 7 0 1 1 15.5 5.94a6.5 6.5 0 0 0 0 12.12Z" /> },
-  raio: { nome: 'Raio', desenho: <path d="M13 4.5 6.5 13h5l-1 6.5 7-9h-5Z" /> },
+  gota: {
+    nome: 'ui.shape.drop',
+    desenho: <path d="M12 5s5.5 5.6 5.5 9a5.5 5.5 0 0 1-11 0C6.5 10.6 12 5 12 5Z" />,
+  },
+  lua: {
+    nome: 'ui.shape.moon',
+    desenho: <path d="M15.5 18.06A7 7 0 1 1 15.5 5.94a6.5 6.5 0 0 0 0 12.12Z" />,
+  },
+  raio: { nome: 'ui.shape.bolt', desenho: <path d="M13 4.5 6.5 13h5l-1 6.5 7-9h-5Z" /> },
   flor: {
-    nome: 'Flor',
+    nome: 'ui.shape.flower',
     desenho: (
       <>
         <circle cx="12" cy="8.5" r="3" />
@@ -59,7 +66,7 @@ export const FORMAS = {
     ),
   },
   sol: {
-    nome: 'Sol',
+    nome: 'ui.shape.sun',
     desenho: (
       <>
         <circle cx="12" cy="12" r="3.4" />
@@ -73,7 +80,7 @@ export const FORMAS = {
     ),
   },
   nuvem: {
-    nome: 'Nuvem',
+    nome: 'ui.shape.cloud',
     desenho: <path d="M7.5 17.5a3.5 3.5 0 0 1-.3-7 5 5 0 0 1 9.4-.9 4 4 0 0 1-.1 7.9Z" />,
   },
 } satisfies Record<FormaDeIcone, { nome: string; desenho: ReactNode }>
@@ -81,18 +88,18 @@ export const FORMAS = {
 export type Forma = FormaDeIcone
 
 export const CORES = {
-  vert: 'Verde',
-  bleu: 'Azul',
-  turquoise: 'Turquesa',
-  violet: 'Violeta',
-  rose: 'Rosa',
-  rouge: 'Vermelho',
-  orange: 'Laranja',
-  ambre: 'Âmbar',
-  ouro: 'Ouro',
-  brun: 'Marrom',
-  gris: 'Cinza',
-  encre: 'Tinta',
+  vert: 'ui.color.vert',
+  bleu: 'ui.color.bleu',
+  turquoise: 'ui.color.turquoise',
+  violet: 'ui.color.violet',
+  rose: 'ui.color.rose',
+  rouge: 'ui.color.rouge',
+  orange: 'ui.color.orange',
+  ambre: 'ui.color.ambre',
+  ouro: 'ui.color.ouro',
+  brun: 'ui.color.brun',
+  gris: 'ui.color.gris',
+  encre: 'ui.color.encre',
 } satisfies Record<CorDeIcone, string>
 
 export type CorPerfil = CorDeIcone
@@ -153,10 +160,10 @@ export function EscolheIcone({
       rodape={
         <>
           <Botao tipo="fantasma" onClick={fecha}>
-            Cancelar
+            {traduz('ui.modal.cancel')}
           </Botao>
           <Botao tipo="principal" onClick={() => salva(perfil)}>
-            Usar este
+            {traduz('ui.profile.use')}
           </Botao>
         </>
       }
@@ -165,18 +172,18 @@ export function EscolheIcone({
         <div className="escolha-perfil-vista">
           <IconePerfil {...perfil} tamanho={56} />
           <span className="item-sub">
-            {FORMAS[perfil.forma].nome} {CORES[perfil.cor].toLowerCase()}
+            {traduz(FORMAS[perfil.forma].nome)} {traduz(CORES[perfil.cor]).toLowerCase()}
           </span>
         </div>
         <fieldset className="escolha-formas">
-          <legend className="so-leitor">Forma</legend>
+          <legend className="so-leitor">{traduz('ui.profile.shape')}</legend>
           {formas.map((forma) => (
             <button
               key={forma}
               type="button"
               aria-pressed={perfil.forma === forma}
-              aria-label={FORMAS[forma].nome}
-              title={FORMAS[forma].nome}
+              aria-label={traduz(FORMAS[forma].nome)}
+              title={traduz(FORMAS[forma].nome)}
               className={`escolha-forma ${perfil.forma === forma ? 'marcada' : ''}`}
               onClick={() => setPerfil({ ...perfil, forma })}
             >
@@ -185,14 +192,14 @@ export function EscolheIcone({
           ))}
         </fieldset>
         <fieldset className="escolha-cor">
-          <legend className="so-leitor">Cor</legend>
+          <legend className="so-leitor">{traduz('ui.color.label')}</legend>
           {CORES_DE_ICONE.map((cor) => (
             <button
               key={cor}
               type="button"
               aria-pressed={perfil.cor === cor}
-              aria-label={CORES[cor]}
-              title={CORES[cor]}
+              aria-label={traduz(CORES[cor])}
+              title={traduz(CORES[cor])}
               className={`amostra-cor ${perfil.cor === cor ? 'marcada' : ''}`}
               style={{ '--cor': `var(--agente-${cor})` } as CSSProperties}
               onClick={() => setPerfil({ ...perfil, cor })}

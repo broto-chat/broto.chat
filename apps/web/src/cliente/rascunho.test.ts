@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import '../comum/i18n'
 import {
   type Armazem,
   abre,
@@ -178,10 +179,10 @@ describe('quando foi', () => {
     expect(quandoFoi(em(12, 9, 30), em(12, 10))).toBeNull()
   })
   test('hoje, ontem, dia da semana e data', () => {
-    expect(quandoFoi(em(12, 8, 5), em(12, 10))).toBe('Rascunho de hoje, 08:05')
-    expect(quandoFoi(em(11, 18, 40), em(12, 10))).toBe('Rascunho de ontem, 18:40')
+    expect(quandoFoi(em(12, 8, 5), em(12, 10))).toBe('Draft from today, 08:05')
+    expect(quandoFoi(em(11, 18, 40), em(12, 10))).toBe('Draft from yesterday, 18:40')
     // 12/12/2026 é sábado; 9/12, quarta
-    expect(quandoFoi(em(9, 18, 40), em(12, 10))).toBe('Rascunho de quarta, 18:40')
-    expect(quandoFoi(em(3, 7, 0), em(12, 10))).toBe('Rascunho de 3 de dez, 07:00')
+    expect(quandoFoi(em(9, 18, 40), em(12, 10))).toBe('Draft from Wednesday, 18:40')
+    expect(quandoFoi(em(3, 7, 0), em(12, 10))).toBe('Draft from Dec 3, 07:00')
   })
 })

@@ -62,7 +62,7 @@ describe('o texto da reunião', () => {
       ],
       'Ana',
     )
-    expect(t).toBe('[0:00] Ana: Bom dia. Vamos começar.\n[1:05] Outros: E o orçamento?')
+    expect(t).toBe('[0:00] Ana: Bom dia. Vamos começar.\n[1:05] Others: E o orçamento?')
     expect(marcaDeTempo(3_725_000)).toBe('1:02:05')
   })
 
@@ -89,10 +89,10 @@ describe('o texto da reunião', () => {
       },
     } as Reuniao
     const p = pedidoDeResumo(r, [trecho('outros', 0, 1000, 'Entrego sexta.')], 'Ana')
-    expect(p).toContain('Participantes convidados: Beto <b@x.com>')
-    expect(p).toContain('Duração: 15:00')
-    expect(p).toContain('## Notas da pessoa\n- prazo do relatório')
-    expect(p).toContain('[0:00] Outros: Entrego sexta.')
+    expect(p).toContain('Invited participants: Beto <b@x.com>')
+    expect(p).toContain('Duration: 15:00')
+    expect(p).toContain('## Notes from the person\n- prazo do relatório')
+    expect(p).toContain('[0:00] Others: Entrego sexta.')
   })
 })
 
@@ -108,7 +108,7 @@ const ouvidos: string[] = []
 let vozFora = 0
 
 const cadastra = async (nome: string, email: string) => {
-  const r = await app.app.request('http://localhost/api/conta/cadastro', {
+  const r = await app.app.request('http://localhost/api/account/signup', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ nome, email, senha: 'senha-bem-longa-1' }),
@@ -149,7 +149,7 @@ afterAll(() => {
 })
 
 const pede = (metodo: string, caminho: string, corpo?: unknown, quem = cookie) =>
-  app.app.request(`http://localhost/api/w/${ws}/reunioes${caminho}`, {
+  app.app.request(`http://localhost/api/w/${ws}/meetings${caminho}`, {
     method: metodo,
     headers: { cookie: quem, 'content-type': 'application/json' },
     ...(corpo === undefined ? {} : { body: JSON.stringify(corpo) }),
@@ -157,7 +157,7 @@ const pede = (metodo: string, caminho: string, corpo?: unknown, quem = cookie) =
 const fala = (id: string, quem: 'eu' | 'outros', inicio: number, fim: number, texto: string) => {
   ouvidos.push(texto)
   return app.app.request(
-    `http://localhost/api/w/${ws}/reunioes/${id}/trechos?quem=${quem}&inicio=${inicio}&fim=${fim}`,
+    `http://localhost/api/w/${ws}/meetings/${id}/excerpts?quem=${quem}&inicio=${inicio}&fim=${fim}`,
     { method: 'POST', headers: { cookie, 'content-type': 'audio/wav' }, body: new Uint8Array(64) },
   )
 }
@@ -173,7 +173,7 @@ const espera = async (id: string, estado: Reuniao['estado']) => {
 describe('uma reunião do começo ao resumo', () => {
   test('grava os trechos, descarta o eco e resume no fim', async () => {
     const r = (await (await pede('POST', '', { titulo: 'Reunião de 16/12, 14:30' })).json()) as Reuniao
-    expect(r.estado).toBe('gravando')
+    expect(r.estado).toBe('recording')
 
     expect((await fala(r.id, 'outros', 0, 4000, 'O relatório sai na sexta, combinado?')).status).toBe(201)
     // o microfone pegou o alto-falante: não entra
@@ -193,12 +193,12 @@ describe('uma reunião do começo ao resumo', () => {
       ['eu', 'Combinado, eu reviso antes.'],
     ])
 
-    expect(((await (await pede('POST', `/${r.id}/termina`)).json()) as Reuniao).estado).toBe('resumindo')
+    expect(((await (await pede('POST', `/${r.id}/finish`)).json()) as Reuniao).estado).toBe('summarizing')
     // terminada, não aceita mais fala
     expect((await fala(r.id, 'eu', 9000, 9500, 'mais uma')).status).toBe(409)
     ouvidos.length = 0
     // sem IA de verdade (a agente da demonstração), o resumo junta as notas e as falas
-    const pronta = await espera(r.id, 'pronta')
+    const pronta = await espera(r.id, 'ready')
     expect(pronta.resumo).toContain('- relatório: sexta')
     expect(pronta.resumo).toContain('Ana: Combinado, eu reviso antes.')
     expect(pronta.fim).toBeGreaterThanOrEqual(pronta.inicio)
@@ -209,19 +209,19 @@ describe('uma reunião do começo ao resumo', () => {
     vozFora = 1
     ouvidos.length = 0
     const caiu = await app.app.request(
-      `http://localhost/api/w/${ws}/reunioes/${r.id}/trechos?quem=outros&inicio=0&fim=3000`,
+      `http://localhost/api/w/${ws}/meetings/${r.id}/excerpts?quem=outros&inicio=0&fim=3000`,
       { method: 'POST', headers: { cookie, 'content-type': 'audio/wav' }, body: new Uint8Array(64) },
     )
     expect(caiu.status).toBe(202)
     expect(await caiu.json()).toEqual({ trecho: null, pendente: true })
-    expect(banco.audiosDaReuniao(r.id).map((a) => [a.estado, a.tentativas])).toEqual([['pendente', 1]])
+    expect(banco.audiosDaReuniao(r.id).map((a) => [a.estado, a.tentativas])).toEqual([['pending', 1]])
     expect(banco.trechosDa(r.id)).toHaveLength(0)
     // o motor voltou: ao terminar, o trecho guardado vira texto e entra nas notas
     ouvidos.push('Fechamos o orçamento em março.')
-    await pede('POST', `/${r.id}/termina`)
-    const pronta = await espera(r.id, 'pronta')
+    await pede('POST', `/${r.id}/finish`)
+    const pronta = await espera(r.id, 'ready')
     expect(banco.trechosDa(r.id).map((t) => t.texto)).toEqual(['Fechamos o orçamento em março.'])
-    expect(banco.audiosDaReuniao(r.id).map((a) => a.estado)).toEqual(['feito'])
+    expect(banco.audiosDaReuniao(r.id).map((a) => a.estado)).toEqual(['done'])
     expect(pronta.resumo).toContain('Fechamos o orçamento em março.')
     // apagar a reunião leva o áudio junto
     await pede('DELETE', `/${r.id}`)
@@ -233,11 +233,11 @@ describe('uma reunião do começo ao resumo', () => {
     ouvidos.length = 0
     await fala(r.id, 'outros', 0, 3000, 'Fechamos em marco.')
     await fala(r.id, 'eu', 3500, 5000, 'Perfeito.')
-    await pede('POST', `/${r.id}/termina`)
-    await espera(r.id, 'pronta')
+    await pede('POST', `/${r.id}/finish`)
+    await espera(r.id, 'ready')
     // o motor agora entende melhor; legenda-fantasma no meio sai
     ouvidos.push('Fechamos em março.', 'Perfeito, combinado.')
-    expect((await pede('POST', `/${r.id}/retranscreve`)).status).toBe(202)
+    expect((await pede('POST', `/${r.id}/retranscribe`)).status).toBe(202)
     for (let i = 0; i < 200 && banco.trechosDa(r.id)[0]?.texto !== 'Fechamos em março.'; i++)
       await Bun.sleep(5)
     expect(banco.trechosDa(r.id).map((t) => [t.quem, t.texto])).toEqual([
@@ -266,9 +266,9 @@ describe('uma reunião do começo ao resumo', () => {
     try {
       const r = (await (await pede('POST', '', { titulo: 'Reunião de 17/12, 09:00' })).json()) as Reuniao
       await fala(r.id, 'outros', 0, 2000, 'Quem revisa o relatório?')
-      await pede('POST', `/${r.id}/termina`)
-      const pronta = await espera(r.id, 'pronta')
-      expect(pedido).toContain('[0:00] Outros: Quem revisa o relatório?')
+      await pede('POST', `/${r.id}/finish`)
+      const pronta = await espera(r.id, 'ready')
+      expect(pedido).toContain('[0:00] Others: Quem revisa o relatório?')
       expect(pronta.titulo).toBe('Relatório da semana')
       expect(pronta.resumo).toBe('Alinhamento do relatório.\n\n### Próximos passos\n- [ ] Ana: revisar')
 
@@ -278,23 +278,23 @@ describe('uma reunião do começo ao resumo', () => {
       }
       expect(lida.acoes.map((a) => [a.dono, a.texto])).toEqual([['Ana', 'revisar']])
       const acao = lida.acoes[0] as { id: string }
-      expect(((await (await pede('GET', '/acoes')).json()) as unknown[]).length).toBeGreaterThan(0)
-      await pede('PATCH', `/acoes/${acao.id}`, { feita: true })
+      expect(((await (await pede('GET', '/actions')).json()) as unknown[]).length).toBeGreaterThan(0)
+      await pede('PATCH', `/actions/${acao.id}`, { feita: true })
       expect(banco.reuniao(r.id)?.resumo).toContain('- [x] Ana: revisar')
-      const tarefa = (await (await pede('POST', `/acoes/${acao.id}/tarefa`)).json()) as { titulo: string }
+      const tarefa = (await (await pede('POST', `/actions/${acao.id}/task`)).json()) as { titulo: string }
       expect(tarefa.titulo).toBe('revisar')
       // Beto não mexe nas ações da Ana
-      expect((await pede('PATCH', `/acoes/${acao.id}`, { feita: false }, cookieBeto)).status).toBe(404)
+      expect((await pede('PATCH', `/actions/${acao.id}`, { feita: false }, cookieBeto)).status).toBe(404)
 
       // o nome errado na transcrição: troca e entra no dicionário
-      await pede('POST', `/${r.id}/corrige`, { de: 'relatório', para: 'Relatório Q4' })
+      await pede('POST', `/${r.id}/correct`, { de: 'relatório', para: 'Relatório Q4' })
       expect(banco.trechosDa(r.id)[0]?.texto).toBe('Quem revisa o Relatório Q4?')
       expect(banco.dicionarioDaVoz(ws)).toContain('Relatório Q4')
 
       // título escrito pela pessoa fica
       await pede('PATCH', `/${r.id}`, { titulo: 'Relatório com o Beto' })
-      await pede('POST', `/${r.id}/resume`)
-      expect((await espera(r.id, 'pronta')).titulo).toBe('Relatório com o Beto')
+      await pede('POST', `/${r.id}/summarize`)
+      expect((await espera(r.id, 'ready')).titulo).toBe('Relatório com o Beto')
 
       // a IA falhou: fica marcada, e dá para tentar de novo
       app.motor.provedor = () => ({
@@ -302,8 +302,8 @@ describe('uma reunião do começo ao resumo', () => {
           throw new Error('fora do ar')
         },
       })
-      await pede('POST', `/${r.id}/resume`)
-      expect((await espera(r.id, 'falhou')).erro).toContain('Tente de novo')
+      await pede('POST', `/${r.id}/summarize`)
+      expect((await espera(r.id, 'failed')).erro).toContain('Tente de novo')
     } finally {
       app.motor.provedor = original
     }
@@ -324,18 +324,18 @@ describe('uma reunião do começo ao resumo', () => {
     try {
       const r = (await (await pede('POST', '', { titulo: 'Reunião de 18/12, 10:00' })).json()) as Reuniao
       await fala(r.id, 'outros', 0, 2000, 'Quem revisa o contrato?')
-      await pede('POST', `/${r.id}/termina`)
-      await espera(r.id, 'pronta')
-      expect(pedidos.at(-1)?.sistema).toContain('"### Decisões"')
+      await pede('POST', `/${r.id}/finish`)
+      await espera(r.id, 'ready')
+      expect(pedidos.at(-1)?.sistema).toContain('"### Decisions"')
 
-      await pede('POST', `/${r.id}/resume`, { modelo: 'daily' })
-      expect((await espera(r.id, 'pronta')).modelo).toBe('daily')
-      expect(pedidos.at(-1)?.sistema).toContain('um "### " por pessoa que falou')
-      expect((await pede('POST', `/${r.id}/resume`, { modelo: 'inventado' })).status).toBe(200)
-      expect((await espera(r.id, 'pronta')).modelo).toBe('daily')
+      await pede('POST', `/${r.id}/summarize`, { modelo: 'daily' })
+      expect((await espera(r.id, 'ready')).modelo).toBe('daily')
+      expect(pedidos.at(-1)?.sistema).toContain('one "### " per person who spoke')
+      expect((await pede('POST', `/${r.id}/summarize`, { modelo: 'inventado' })).status).toBe(200)
+      expect((await espera(r.id, 'ready')).modelo).toBe('daily')
 
       // sobre uma reunião: vai a transcrição; o histórico entra para entender a continuação
-      const p1 = await pede('POST', `/${r.id}/pergunta`, {
+      const p1 = await pede('POST', `/${r.id}/ask`, {
         pergunta: 'E até quando?',
         historico: [{ pergunta: 'Quem revisa?', resposta: 'A Ana.' }],
       })
@@ -343,20 +343,20 @@ describe('uma reunião do começo ao resumo', () => {
         pergunta: 'E até quando?',
         resposta: 'A Ana revisa até sexta [0:00].',
       })
-      expect(pedidos.at(-1)?.texto).toContain('[0:00] Outros: Quem revisa o contrato?')
-      expect(pedidos.at(-1)?.texto).toContain('Pergunta: Quem revisa?\nResposta: A Ana.')
-      expect(pedidos.at(-1)?.texto.endsWith('## Pergunta\nE até quando?')).toBe(true)
+      expect(pedidos.at(-1)?.texto).toContain('[0:00] Others: Quem revisa o contrato?')
+      expect(pedidos.at(-1)?.texto).toContain('Question: Quem revisa?\nAnswer: A Ana.')
+      expect(pedidos.at(-1)?.texto.endsWith('## Question\nE até quando?')).toBe(true)
       // sobre todas: vão os resumos das reuniões da pessoa
-      expect((await pede('POST', '/pergunta', { pergunta: 'O que prometi esta semana?' })).status).toBe(200)
+      expect((await pede('POST', '/ask', { pergunta: 'O que prometi esta semana?' })).status).toBe(200)
       expect(pedidos.at(-1)?.texto).toContain('# Relatório com o Beto')
       // a reunião dos outros não responde
-      expect((await pede('POST', `/${r.id}/pergunta`, { pergunta: 'oi' }, cookieBeto)).status).toBe(404)
+      expect((await pede('POST', `/${r.id}/ask`, { pergunta: 'oi' }, cookieBeto)).status).toBe(404)
     } finally {
       app.motor.provedor = original
       banco.atualizaAgente(principal, { provedor: 'demo', modelo: 'demo' })
     }
     // sem IA: a resposta diz como ligar
-    const semIa = (await (await pede('POST', '/pergunta', { pergunta: 'oi' })).json()) as { resposta: string }
+    const semIa = (await (await pede('POST', '/ask', { pergunta: 'oi' })).json()) as { resposta: string }
     expect(semIa.resposta).toContain('ligue um provedor')
   })
 
@@ -416,8 +416,8 @@ describe('as notas como dado', () => {
       fim: null,
     }
     const p = pedidoDeResumo(r, [], 'Ana', ['Broto', 'Seiva'])
-    expect(p).toContain('Nomes certos: Broto, Seiva')
-    expect(p).toContain('## Notas de antes da reunião\n### Antes da reunião\n- pauta')
-    expect(p).toContain('## Notas da pessoa durante a reunião\n- falar do contrato')
+    expect(p).toContain('Correct names: Broto, Seiva')
+    expect(p).toContain('## Notes from before the meeting\n### Antes da reunião\n- pauta')
+    expect(p).toContain('## Notes from the person during the meeting\n- falar do contrato')
   })
 })

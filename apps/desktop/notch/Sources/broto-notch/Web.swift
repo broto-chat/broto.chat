@@ -1,14 +1,14 @@
-// O WKWebView do painel (ADR 0039, passo 3): carrega a página do notch e o broto-pet.js que vêm
-// dentro do app (pasta notch-web, ao lado do binário), sem rede. Qualquer endereço que não seja
-// um arquivo dessa pasta é recusado. A página só desenha a cena; os cliques voltam por aqui.
+// The panel's WKWebView (ADR 0039, step 3): loads the notch page and the broto-pet.js that come
+// inside the app (notch-web folder, next to the binary), without network. Any address that is not
+// a file in that folder is refused. The page only draws the scene; clicks come back through here.
 
 import AppKit
 import NotchPonte
 import NotchTela
 import WebKit
 
-/// Onde estão os arquivos da página: `notch-web` ao lado do binário (no app, Contents/Resources),
-/// ou a pasta de `--web <pasta>` (desenvolvimento).
+/// Where the page files are: `notch-web` next to the binary (in the app, Contents/Resources),
+/// or the `--web <folder>` folder (development).
 func pastaDaPagina() -> URL? {
   let args = CommandLine.arguments
   if let i = args.firstIndex(of: "--web"), args.indices.contains(i + 1) {
@@ -19,24 +19,24 @@ func pastaDaPagina() -> URL? {
   return FileManager.default.fileExists(atPath: p.appendingPathComponent("notch.html").path) ? p : nil
 }
 
-/// O que a página pode pedir.
+/// What the page may ask for.
 enum PedidoDaPagina {
   case permitir(String)
   case recusar(String)
   case abrir(String?)
   case responder(String, opcao: Int)
   case fechar
-  /// a aba do aberto
+  /// the open tab
   case aba(Aba)
-  /// a pessoa entrou ou saiu do campo de texto
+  /// the person entered or left the text field
   case foco(Bool)
-  /// o campo ficou com texto ou vazio
+  /// the field got text or became empty
   case texto(Bool)
-  /// um clique na ilha fechada: abre na hora, sem esperar o mouse parar
+  /// a click on the closed island: opens at once, without waiting for the mouse to stop
   case abreNotch
-  /// o que a pessoa escreveu para o braço direito; o ajudante confere e o app decide
+  /// what the person wrote to the right arm; the helper checks and the app decides
   case falar(String)
-  /// reunião: gravar (a do convite ou uma nova), terminar, abrir no app, dispensar o convite
+  /// meeting: record (the invite's or a new one), finish, open in the app, dismiss the invite
   case gravar(String?, entrar: Bool)
   case terminar
   case abrirReuniao
@@ -86,13 +86,13 @@ final class PaginaDoNotch: NSObject, WKNavigationDelegate, WKScriptMessageHandle
   private let pasta: URL
   private var carregada = false
   private var pendente: (cena: String, geo: String)?
-  /// o que a pessoa fez na página; vem na linha principal
+  /// what the person did on the page; arrives on the main thread
   var aoAgir: ((PedidoDaPagina) -> Void)?
 
   init(pasta: URL) {
     self.pasta = pasta
     let config = WKWebViewConfiguration()
-    // sem armazenamento: nada fica em disco
+    // no storage: nothing stays on disk
     config.websiteDataStore = .nonPersistent()
     let tela = WKUserContentController()
     config.userContentController = tela
@@ -106,7 +106,7 @@ final class PaginaDoNotch: NSObject, WKNavigationDelegate, WKScriptMessageHandle
       pasta.appendingPathComponent("notch.html"), allowingReadAccessTo: pasta)
   }
 
-  /// Só arquivos da própria pasta: nada de http, nada de outra pasta.
+  /// Only files from its own folder: no http, no other folder.
   func webView(
     _ webView: WKWebView, decidePolicyFor acao: WKNavigationAction,
     decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
@@ -130,19 +130,19 @@ final class PaginaDoNotch: NSObject, WKNavigationDelegate, WKScriptMessageHandle
     aoAgir?(p)
   }
 
-  /// O mouse em pontos do painel (y para baixo), para os olhos do Broto. A página segura o ritmo.
+  /// The mouse in panel points (y down), for the Broto's eyes. The page holds the pace.
   func mouse(x: Int, y: Int) {
     guard carregada else { return }
     vista.evaluateJavaScript("window.brotoNotch && window.brotoNotch.mouse(\(x), \(y))", completionHandler: nil)
   }
 
-  /// Tela em repouso ou bloqueada: o Broto para.
+  /// Screen asleep or locked: the Broto stops.
   func repouso(_ r: Bool) {
     guard carregada else { return }
     vista.evaluateJavaScript("window.brotoNotch && window.brotoNotch.repouso(\(r))", completionHandler: nil)
   }
 
-  /// A cena e a geometria, como JSON (a cena vem do ajudante; a geometria, do painel).
+  /// The scene and the geometry, as JSON (the scene comes from the helper; the geometry, from the panel).
   func envia(cena: String, geo: String) {
     guard carregada else {
       pendente = (cena, geo)
@@ -152,12 +152,12 @@ final class PaginaDoNotch: NSObject, WKNavigationDelegate, WKScriptMessageHandle
   }
 }
 
-/// A geometria da página: tudo em pontos, a partir do canto de cima à esquerda do painel.
+/// The page geometry: everything in points, from the top left corner of the panel.
 func geoJSON(_ p: Posicao, area: CGRect) -> String {
   func r(_ x: CGFloat) -> Int { Int(x.rounded()) }
   let painel = p.painel
   let a = ["x": r(area.minX - painel.minX), "y": r(painel.maxY - area.maxY), "w": r(area.width), "h": r(area.height)]
-  // a ilha recolhida: a altura dela é a da faixa, a do notch
+  // the collapsed island: its height is the band's, the notch's
   let i = ["w": r(p.ilha.width), "h": r(p.ilha.height)]
   let n = p.notch
   let o: [String: Any] = ["area": a, "ilha": i, "temNotch": true, "notch": ["w": r(n.width), "h": r(n.height)]]

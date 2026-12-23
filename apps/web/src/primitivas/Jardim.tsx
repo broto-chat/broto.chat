@@ -63,7 +63,7 @@ export function Jardim() {
     <div className="jardim" aria-hidden="true">
       {JARDIM.map((p, i) => (
         <span
-          // biome-ignore lint/suspicious/noArrayIndexKey: a lista é fixa e a ordem é o sorteio
+          // biome-ignore lint/suspicious/noArrayIndexKey: the list is fixed and the order is the draw
           key={i}
           className="jardim-broto"
           style={

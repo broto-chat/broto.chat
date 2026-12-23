@@ -17,25 +17,25 @@ afterAll(() => {
 })
 
 const pede = (caminho: string, token?: string, corpo?: unknown) =>
-  app.request(`/api/sistema/${caminho}`, {
+  app.request(`/api/system/${caminho}`, {
     method: corpo ? 'POST' : 'GET',
     headers: { 'content-type': 'application/json', ...(token ? { 'x-broto-app': token } : {}) },
     ...(corpo ? { body: JSON.stringify(corpo) } : {}),
   })
 
 test('as rotas do app de computador só abrem com o token dele', async () => {
-  expect((await pede('estado')).status).toBe(404)
-  expect((await pede('estado', 'b'.repeat(40))).status).toBe(404)
-  const r = await pede('estado', TOKEN)
+  expect((await pede('state')).status).toBe(404)
+  expect((await pede('state', 'b'.repeat(40))).status).toBe(404)
+  const r = await pede('state', TOKEN)
   expect(r.status).toBe(200)
   expect(await r.json()).toEqual({ trabalhando: 0 })
 })
 
 test('a cópia do banco vai para um arquivo .db num caminho absoluto', async () => {
   const destino = join(dir, 'copia.db')
-  expect((await pede('copia', TOKEN, { destino: 'relativo.db' })).status).toBe(400)
-  expect((await pede('copia', TOKEN, { destino: join(dir, 'x.txt') })).status).toBe(400)
-  expect((await pede('copia', TOKEN, { destino })).status).toBe(200)
+  expect((await pede('backup', TOKEN, { destino: 'relativo.db' })).status).toBe(400)
+  expect((await pede('backup', TOKEN, { destino: join(dir, 'x.txt') })).status).toBe(400)
+  expect((await pede('backup', TOKEN, { destino })).status).toBe(200)
   expect(existsSync(destino)).toBe(true)
   const copia = new Banco(destino)
   expect(copia.todosWorkspaces()).toEqual([])

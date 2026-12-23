@@ -3,7 +3,7 @@
  * webhook assinado, co-author e segredo fora de log e resposta. GitHub mockado, sem rede.
  */
 
-import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, setDefaultTimeout, setSystemTime, test } from 'bun:test'
 import { createHmac, createPublicKey, createVerify, generateKeyPairSync } from 'node:crypto'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
@@ -14,6 +14,7 @@ import { criaCifra } from './cifra'
 import {
   assinaturaValida,
   COAUTOR_GITHUB,
+  Estados,
   EVENTOS_GITHUB,
   jwtDoApp,
   mensagemDeCommit,
@@ -128,7 +129,7 @@ const pessoa = (host = PUBLICA) => {
 
 const novo = async (email: string) => {
   const u = pessoa()
-  const ws = (await u('POST', '/api/conta/cadastro', { nome: 'Dono', email, senha: 'senha-bem-longa-1' }))
+  const ws = (await u('POST', '/api/account/signup', { nome: 'Dono', email, senha: 'senha-bem-longa-1' }))
     .dados.workspaces[0].id as string
   return { u, ws }
 }
@@ -157,6 +158,26 @@ describe('funções puras', () => {
     expect(assinaturaValida('x', 'outro', ok)).toBe(false)
     expect(assinaturaValida('x', 'corpo', undefined)).toBe(false)
     expect(assinaturaValida('x', 'corpo', 'sha256=curto')).toBe(false)
+  })
+  test('state: uso único, vale 10 minutos e devolve a pessoa e o workspace', () => {
+    const estados = new Estados()
+    const dono = { pessoaId: 'p1', workspaceId: 'w1', tipo: 'manifest' as const }
+    const inicio = Date.now()
+    try {
+      const s1 = estados.guarda(dono)
+      expect(estados.pega(s1)).toMatchObject(dono)
+      expect(estados.pega(s1)).toBeNull()
+      expect(estados.pega('inventado')).toBeNull()
+
+      const aos9 = estados.guarda(dono)
+      const aos11 = estados.guarda(dono)
+      setSystemTime(new Date(inicio + 9 * 60_000))
+      expect(estados.pega(aos9)).toMatchObject(dono)
+      setSystemTime(new Date(inicio + 11 * 60_000))
+      expect(estados.pega(aos11)).toBeNull()
+    } finally {
+      setSystemTime()
+    }
   })
   test('só https público serve', () => {
     expect(urlPublicaValida('https://broto.exemplo.com.br')).toBe(true)
@@ -236,11 +257,11 @@ describe('fluxo completo', () => {
     const cx = doApp[0]?.id as string
     // o endereço não muda nem recebe token: o token do app só vai para o GitHub
     expect(
-      (await u('PATCH', `/api/w/${ws}/conexoes/${cx}`, { url: 'https://outro.exemplo.com/mcp' })).status,
+      (await u('PATCH', `/api/w/${ws}/connections/${cx}`, { url: 'https://outro.exemplo.com/mcp' })).status,
     ).toBe(400)
-    expect((await u('PATCH', `/api/w/${ws}/conexoes/${cx}`, { token: 'ghp_x' })).status).toBe(400)
+    expect((await u('PATCH', `/api/w/${ws}/connections/${cx}`, { token: 'ghp_x' })).status).toBe(400)
     // pedir de novo não cria outra; e só vale para o GitHub do catálogo
-    const r1 = await u('POST', `/api/w/${ws}/conexoes`, { app: 'slack', autenticacao: 'github-app' })
+    const r1 = await u('POST', `/api/w/${ws}/connections`, { app: 'slack', autenticacao: 'github-app' })
     expect(r1.status).toBe(400)
 
     // token sob demanda e em cache; testar não devolve o token
@@ -305,7 +326,7 @@ describe('fluxo completo', () => {
 
   test('ferramentas pelo app só depois de instalado', async () => {
     const { u, ws } = await novo('dono-ferramentas@github-app.test')
-    const r = await u('POST', `/api/w/${ws}/conexoes`, { app: 'github', autenticacao: 'github-app' })
+    const r = await u('POST', `/api/w/${ws}/connections`, { app: 'github', autenticacao: 'github-app' })
     expect(r.status).toBe(409)
     expect(banco.conexoes(ws)).toHaveLength(0)
   })
@@ -329,7 +350,7 @@ describe('fluxo completo', () => {
       cifra: await criaCifra('s'.repeat(32)),
       buscaGithub: falsoGithub,
     })
-    const r = await local.app.request('http://localhost:3000/api/conta/cadastro', {
+    const r = await local.app.request('http://localhost:3000/api/account/signup', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ nome: 'L', email: 'l@github-app.test', senha: 'senha-bem-longa-1' }),

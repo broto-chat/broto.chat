@@ -10,11 +10,11 @@ process.on('exit', () => rmSync(cwd, { recursive: true, force: true }))
 const env = { PATH: process.env.PATH }
 
 describe('limites de comando', () => {
-  test('padrão seguro: 60 s e 256 KB', () => {
+  test('safe default: 60 s and 256 KB', () => {
     expect(LIMITES_COMANDO).toEqual({ segundos: 60, maxSaidaKb: 256 })
   })
 
-  test('filho que segura o pipe também é morto no limite de tempo', async () => {
+  test('a child holding the pipe is also killed at the time limit', async () => {
     const r = await rodaComLimites(
       ['sh', '-c', 'sleep 30; echo x'],
       { cwd, env },
@@ -24,7 +24,7 @@ describe('limites de comando', () => {
     expect(r.ms).toBeLessThan(5000)
   })
 
-  test('comando normal termina sem estouro', async () => {
+  test('a normal command finishes without overflow', async () => {
     const r = await rodaComLimites(['sh', '-c', 'echo oi; echo erro >&2'], { cwd, env })
     expect(r.codigo).toBe(0)
     expect(r.estouro).toBeNull()
@@ -32,20 +32,20 @@ describe('limites de comando', () => {
     expect(r.saida).toContain('[stderr]')
   })
 
-  test('passou do tempo: é encerrado e marcado', async () => {
+  test('timed out: it is terminated and flagged', async () => {
     const r = await rodaComLimites(['sh', '-c', 'sleep 30'], { cwd, env }, { segundos: 1, maxSaidaKb: 10 })
     expect(r.estouro).toBe('tempo')
     expect(r.ms).toBeLessThan(5000)
   })
 
-  test('saída sem fim: é encerrada no limite, sem encher a memória', async () => {
+  test('endless output: it is cut off at the limit, without filling memory', async () => {
     const r = await rodaComLimites(['sh', '-c', 'yes'], { cwd, env }, { segundos: 20, maxSaidaKb: 8 })
     expect(r.estouro).toBe('saida')
     expect(r.bytes).toBeLessThanOrEqual(8 * 1024)
     expect(r.saida.length).toBeLessThanOrEqual(8 * 1024 + 20)
   })
 
-  test('rodar_comando deixa rastro (quem, o quê, resultado) e avisa do estouro, sem vazar segredo', async () => {
+  test('rodar_comando leaves a trace (who, what, result) and warns of overflow, without leaking a secret', async () => {
     const db = new Banco()
     const p = db.criaPessoa('a@b.c', 'Ana', 'x')
     const w = db.criaWorkspace('Time', p.id)
@@ -71,9 +71,9 @@ describe('limites de comando', () => {
     const roda = (c: string) =>
       (ferramenta('rodar_comando') as NonNullable<ReturnType<typeof ferramenta>>).executa(ctx, { comando: c })
     const ok = String(await roda('echo feito'))
-    expect(ok).toContain('código de saída 0')
+    expect(ok).toContain('exit code 0')
     const longo = String(await roda('yes'))
-    expect(longo).toContain('a saída passou de 4 KB')
+    expect(longo).toContain('output exceeded 4 KB')
     const lento = String(await roda('sleep 30'))
     expect(lento).toContain('passou de 1 s')
     const eventos = db.eventos(w.id, 50, { tipo: 'comando.executado' })
@@ -87,7 +87,7 @@ describe('limites de comando', () => {
       'tempo',
     ])
   })
-  test('na máquina do usuário, o id do retrato vai ao rastro (e id estranho não)', async () => {
+  test("on the user's machine, the snapshot id goes to the trace (and a strange id does not)", async () => {
     const db = new Banco()
     const p = db.criaPessoa('a@b.c', 'Ana', 'x')
     const w = db.criaWorkspace('Time', p.id)

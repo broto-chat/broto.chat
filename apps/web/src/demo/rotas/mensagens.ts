@@ -10,12 +10,12 @@ export function rotas(p: Pedido): Resposta | undefined {
     case 'mensagens': {
       const msg = exige(
         mensagens.find((x) => x.id === r3),
-        'Mensagem não encontrada.',
+        'Message not found.',
       )
       if (r4 === 'reacao' && m === 'POST') {
         const emoji = String(b.emoji ?? '') as Reacao['emoji']
         if (!(EMOJIS_DE_REACAO as readonly string[]).includes(emoji))
-          throw new ErroPedido(400, 'Emoji fora da lista.')
+          throw new ErroPedido(400, 'Emoji not in the list.')
         const lista = msg.reacoes ? msg.reacoes.map((r) => ({ ...r, quem: [...r.quem] })) : []
         let r = lista.find((x) => x.emoji === emoji)
         if (!r) {
@@ -30,9 +30,9 @@ export function rotas(p: Pedido): Resposta | undefined {
         return [200, msg]
       }
       if (msg.autorTipo !== 'pessoa' || msg.autorId !== eu.id)
-        throw new ErroPedido(403, 'Só dá para editar as suas mensagens.')
+        throw new ErroPedido(403, 'You can only edit your own messages.')
       const texto = String(b.texto ?? '').trim()
-      if (!texto) throw new ErroPedido(400, 'Escreva alguma coisa.')
+      if (!texto) throw new ErroPedido(400, 'Write something.')
       msg.texto = texto
       avisa({ tipo: 'mensagem-alterada', conversaId: msg.conversaId, mensagem: msg })
       return [200, msg]
@@ -45,12 +45,12 @@ export function rotas(p: Pedido): Resposta | undefined {
         ]
       const a = exige(agendadas.find((x) => x.id === r3))
       if (m === 'DELETE') {
-        a.estado = 'cancelada'
+        a.estado = 'canceled'
         avisa({ tipo: 'agendada', agendada: a })
         return [200, { ...a, onde: '' }]
       }
       if (r4 === 'tentar-de-novo' && m === 'POST') {
-        a.estado = 'agendada'
+        a.estado = 'scheduled'
         a.motivo = null
         a.quando = Date.now() + 60_000
         avisa({ tipo: 'agendada', agendada: a })

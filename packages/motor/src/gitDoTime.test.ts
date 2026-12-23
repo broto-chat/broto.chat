@@ -16,8 +16,8 @@ afterAll(() => rmSync(pasta, { recursive: true, force: true }))
 
 const pergunta = 'protocol=https\nhost=github.com\npath=maspdev/masp-sitef.git\n\n'
 
-describe('git com o GitHub do time', () => {
-  test('o git pega o token pelo helper, só para o github.com', () => {
+describe("git with the team's GitHub", () => {
+  test('git gets the token through the helper, only for github.com', () => {
     const env = { ...ambienteSeguro(process.env), HOME: pasta, ...ambienteGitHub('ghs_tokenDeTeste123') }
     const r = Bun.spawnSync(['git', 'credential', 'fill'], { env, stdin: Buffer.from(pergunta), cwd: pasta })
     const saida = r.stdout.toString()
@@ -32,7 +32,7 @@ describe('git com o GitHub do time', () => {
     expect(outro.stdout.toString()).not.toContain('ghs_tokenDeTeste123')
   })
 
-  test('git@github.com vira https e a chave do cofre vence a do time', () => {
+  test("git@github.com becomes https and the vault key beats the team's", () => {
     const env = { ...ambienteSeguro(process.env), HOME: pasta, ...ambienteGitHub('t1', { GH_TOKEN: 'meu' }) }
     const r = Bun.spawnSync(['git', 'ls-remote', '--get-url', 'git@github.com:maspdev/x.git'], {
       env,
@@ -43,7 +43,7 @@ describe('git com o GitHub do time', () => {
     expect(ambienteGitHub('t1').GH_TOKEN).toBe('t1')
   })
 
-  test('rodar_comando com git recebe o token, e a saída nunca mostra o valor', async () => {
+  test('rodar_comando with git receives the token, and the output never shows the value', async () => {
     const db = new Banco()
     const p = db.criaPessoa('ana@b.c', 'Ana', 'x')
     const w = db.criaWorkspace('Time', p.id)
@@ -82,8 +82,8 @@ describe('git com o GitHub do time', () => {
   })
 })
 
-describe('o time sabe do GitHub no terminal', () => {
-  test('com o GitHub oficial ligado, as instruções dizem que git e gh já entram; sem ele, nada', async () => {
+describe('the team knows about GitHub in the terminal', () => {
+  test('with the official GitHub on, the instructions say git and gh are already in; without it, nothing', async () => {
     const { Motor } = await import('./motor')
     const db = new Banco()
     const p = db.criaPessoa('ana@b.c', 'Ana', 'x')
@@ -127,8 +127,8 @@ describe('o time sabe do GitHub no terminal', () => {
       args: [],
       autenticacao: 'token',
     })
-    db.atualizaConexao(c.id, { estado: 'ligada' })
-    expect(await roda()).toContain('Nunca peça uma chave do GitHub para isso')
+    db.atualizaConexao(c.id, { estado: 'connected' })
+    expect(await roda()).toContain('Never ask for a GitHub key for that')
     motor.encerra()
   })
 })

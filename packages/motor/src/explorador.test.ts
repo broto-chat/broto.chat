@@ -28,7 +28,7 @@ addEventListener('hashchange', desenha); desenha()
 </script></body></html>`
 
 describe('explorador', () => {
-  test('nunca clica no que apaga, paga, envia ou sai', () => {
+  test('never clicks what deletes, pays, sends or signs out', () => {
     for (const t of ['Apagar tudo', 'Excluir conta', 'Sair', 'Pagar agora', 'Enviar e-mail'])
       expect(NAO_CLICAR.test(t)).toBe(true)
     for (const t of [
@@ -44,7 +44,7 @@ describe('explorador', () => {
     for (const t of ['Abrir detalhe', 'Ver mais', 'Filtros']) expect(NAO_CLICAR.test(t)).toBe(false)
   })
 
-  test('os comandos do broto.json só rodam depois de aparecerem, iguais, no pedido', async () => {
+  test('broto.json commands only run after showing up, identical, in the request', async () => {
     const dir = join(pasta, 'app2')
     mkdirSync(dir, { recursive: true })
     writeFileSync(
@@ -86,7 +86,9 @@ describe('explorador', () => {
     }
     const f = ferramenta('explorar_app') as NonNullable<ReturnType<typeof ferramenta>>
     await expect(f.executa(ctx, { pasta: 'app2' })).rejects.toThrow('touch rodou')
-    await expect(f.executa(ctx, { pasta: 'app2', iniciar: 'outra coisa' })).rejects.toThrow('vão rodar')
+    await expect(f.executa(ctx, { pasta: 'app2', iniciar: 'outra coisa' })).rejects.toThrow(
+      'will run on your machine',
+    )
     expect(existsSync(join(dir, 'rodou'))).toBe(false)
   })
 
@@ -145,7 +147,7 @@ describe('explorador', () => {
           cliques: 4,
         }),
       )
-      expect(r).toContain('Explorei 2 função(ões): 8 prints')
+      expect(r).toContain('Explored 2 function(s): 8 screenshots')
       expect(r).toContain('Detalhe (quebra)')
       expect(r).toContain('depois de clicar em "Abrir detalhe"')
       expect(r).not.toContain('clicou no que apaga')

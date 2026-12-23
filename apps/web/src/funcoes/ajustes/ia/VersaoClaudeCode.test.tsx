@@ -1,15 +1,15 @@
 import { expect, test } from 'bun:test'
 import { textoDaVersao } from './VersaoClaudeCode'
 
-test('o texto da versão diz o que fazer', () => {
+test('the version text says what to do', () => {
   expect(textoDaVersao({ instalada: '2.1.348', maisNova: '2.1.352', atrasada: true })).toBe(
-    'Versão 2.1.348. A 2.1.352 já saiu.',
+    'Version 2.1.348. 2.1.352 is out.',
   )
   expect(textoDaVersao({ instalada: '2.1.352', maisNova: '2.1.352', atrasada: false })).toBe(
-    'Versão 2.1.352, a mais nova.',
+    'Version 2.1.352, the latest.',
   )
-  expect(textoDaVersao({ instalada: '2.1.352', maisNova: null, atrasada: false })).toBe('Versão 2.1.352.')
+  expect(textoDaVersao({ instalada: '2.1.352', maisNova: null, atrasada: false })).toBe('Version 2.1.352.')
   expect(textoDaVersao({ instalada: null, maisNova: '2.1.352', atrasada: false })).toBe(
-    'Não deu para ler a versão do claude desta máquina.',
+    "Couldn't read the claude version on this machine.",
   )
 })

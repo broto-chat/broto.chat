@@ -1,42 +1,18 @@
 import type { Agente } from '@broto/tipos'
+import { t } from '../../comum/i18n'
 
 export function sugestoesPara(a: Agente): string[] {
   const f = `${a.funcao} ${a.nome}`.toLowerCase()
-  if (/dev|c[oó]dig|program/.test(f))
-    return [
-      'Rode os testes do projeto',
-      'Liste os arquivos da sua pasta',
-      'Escreva um plano técnico para a próxima tarefa',
-    ]
-  if (/pesquis/.test(f))
-    return [
-      'Pesquise os concorrentes e compare preços',
-      'Escreva um resumo das fontes que você usou',
-      'Lembre que eu prefiro links oficiais',
-    ]
-  if (/finan|custo/.test(f))
-    return [
-      'Escreva um relatório de custos da semana',
-      'Crie uma tarefa para revisar as assinaturas',
-      'Me lembre amanhã de pagar os fornecedores',
-    ]
-  if (/venda|comercial/.test(f))
-    return [
-      'Escreva uma proposta para um cliente novo',
-      'Crie uma tarefa para ligar aos contatos parados',
-      'Me lembre depois de cobrar o retorno',
-    ]
-  if (/qa|teste/.test(f))
-    return [
-      'Rode os testes e me diga o que falhou',
-      'Crie uma tarefa para testar o celular',
-      'Escreva um roteiro de testes da tela nova',
-    ]
-  if (/atendi|suporte/.test(f))
-    return [
-      'Escreva um modelo de resposta para reclamação',
-      'Lembre que respondemos em até 2 horas',
-      'Crie uma tarefa para revisar as perguntas frequentes',
-    ]
-  return ['O que há de novo?', 'Escreva um plano da semana', 'Me lembre amanhã de revisar as tarefas']
+  if (/dev|c[oó]dig|code|program/.test(f))
+    return [t('chat.suggest.dev.1'), t('chat.suggest.dev.2'), t('chat.suggest.dev.3')]
+  if (/pesquis|research/.test(f))
+    return [t('chat.suggest.research.1'), t('chat.suggest.research.2'), t('chat.suggest.research.3')]
+  if (/finan|custo|cost/.test(f))
+    return [t('chat.suggest.finance.1'), t('chat.suggest.finance.2'), t('chat.suggest.finance.3')]
+  if (/venda|comercial|sales/.test(f))
+    return [t('chat.suggest.sales.1'), t('chat.suggest.sales.2'), t('chat.suggest.sales.3')]
+  if (/qa|teste|test/.test(f)) return [t('chat.suggest.qa.1'), t('chat.suggest.qa.2'), t('chat.suggest.qa.3')]
+  if (/atendi|suporte|support/.test(f))
+    return [t('chat.suggest.support.1'), t('chat.suggest.support.2'), t('chat.suggest.support.3')]
+  return [t('chat.suggest.default.1'), t('chat.suggest.default.2'), t('chat.suggest.default.3')]
 }

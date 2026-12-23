@@ -1,23 +1,23 @@
-# 0120. A tarefa espera o próprio trabalho em segundo plano
+# 0120. The task waits for its own background work
 
-Data: 16/12/2026 · Estado: aceito (ajusta o ADR 0084 e o laço de voltas da tarefa)
+Date: 2026-12-16 · Status: accepted (adjusts ADR 0084 and the task's turn loop)
 
-## Contexto
+## Context
 
-No primeiro uso real, 12 das 14 tarefas começadas foram para revisão em meia hora, sem nenhum item do plano feito e sem PR. O agente planejava e passava o trabalho longo para o segundo plano, como pede a ferramenta. Aí aconteciam três coisas:
+On the first real use, 12 of the 14 tasks started went to review within half an hour, with no plan item done and no PR. The agent planned and handed the long work to the background, as the tool asks. Then three things happened:
 
-- A sessão da tarefa terminava, e o laço chamava o agente de novo ("Continue do ponto em que parou").
-- Ele respondia que o trabalho estava rodando, e o laço chamava de novo. Depois de 8 voltas, a tarefa ia para revisão.
-- O trabalho em segundo plano nascia sem `tarefaId`. Por isso não andava o plano da tarefa, e o fim dele não voltava para ela.
+- The task session ended, and the loop called the agent again ("Continue from where you left off").
+- It answered that the work was running, and the loop called again. After 8 turns, the task went to review.
+- The background work was born without a `tarefaId`. So it did not advance the task's plan, and its end did not return to the task.
 
-## Decisão
+## Decision
 
-- O trabalho em segundo plano criado numa sessão de tarefa leva o `tarefaId` dela.
-  - Ele pode marcar os itens do plano.
-  - Quando termina, a tarefa segue pelo caminho de sempre: continua, vai para a avaliação ou vai para revisão.
-- No fim de uma sessão, se o agente tem um trabalho em segundo plano dessa tarefa na fila ou rodando, a tarefa fica em "fazendo" e espera. Não gasta volta nem chama o agente.
+- Background work created in a task session carries its `tarefaId`.
+  - It can check off the plan items.
+  - When it finishes, the task follows the usual path: it continues, goes to evaluation or goes to review.
+- At the end of a session, if the agent has background work for that task queued or running, the task stays in "doing" and waits. It spends no turn and does not call the agent.
 
-## Consequências
+## Consequences
 
-- Uma tarefa só vai para revisão quando o trabalho dela terminou, ou quando as voltas acabam de verdade.
-- Quem olha o quadro vê "fazendo" enquanto o segundo plano roda, e não uma revisão sem nada para revisar.
+- A task only goes to review when its work has finished, or when the turns truly run out.
+- Whoever looks at the board sees "doing" while the background runs, not a review with nothing to review.

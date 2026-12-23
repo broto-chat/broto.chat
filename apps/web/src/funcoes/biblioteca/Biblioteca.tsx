@@ -3,6 +3,7 @@ import { type FormEvent, useMemo, useState } from 'react'
 import { api } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
 import { useEstado } from '../../cliente/store'
+import { type Chave, useT } from '../../comum/i18n'
 import { useCarrega } from '../../ganchos/carga'
 import { Broto } from '../../primitivas/Broto'
 import { baixa } from '../../primitivas/baixar'
@@ -13,33 +14,31 @@ import { opcaoAgente, opcoesAgentes } from '../../primitivas/opcoes'
 import { PaginaComAbas } from '../../primitivas/Pagina'
 import { Cerebro } from './Cerebro'
 
-const ABAS: [string, string][] = [
-  ['arquivos', 'Arquivos'],
-  ['habilidades', 'Habilidades'],
-  ['wiki', 'Cérebro'],
+const ABAS: [string, Chave][] = [
+  ['arquivos', 'library.tab.files'],
+  ['habilidades', 'library.tab.skills'],
+  ['wiki', 'library.tab.brain'],
 ]
 
+const DICAS: Record<string, Chave> = {
+  arquivos: 'library.files.hint',
+  habilidades: 'library.skills.hint',
+  wiki: 'library.brain.hint',
+}
+
 export function Biblioteca({ aba, id }: { aba: string; id?: string | undefined }) {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
-  const titulo: Record<string, [string, string]> = {
-    arquivos: ['Arquivos', 'O que os agentes entregaram. Fixe no topo o que o time usa sempre.'],
-    habilidades: ['Habilidades', 'Jeitos de fazer que o time salvou. Chame com /nome em qualquer conversa.'],
-    wiki: [
-      'Cérebro',
-      'O que o time sabe e decidiu. Os agentes buscam aqui antes de perguntar e registram o que aprendem.',
-    ],
-  }
-  const [, texto] = titulo[aba] ?? titulo.arquivos ?? ['', '']
   return (
     <PaginaComAbas
-      titulo="Biblioteca"
-      texto={texto}
+      titulo={t('library.title')}
+      texto={t(DICAS[aba] ?? 'library.files.hint')}
       atual={aba}
       ir={(k) => vai(`/w/${ws}/biblioteca/${k}`)}
       largura={aba === 'wiki' ? 'larga' : 'media'}
       abas={ABAS.map(([k, r]) => ({
         chave: k,
-        rotulo: r,
+        rotulo: t(r),
         icone: k === 'arquivos' ? 'arquivo' : k === 'habilidades' ? 'raio' : 'wiki',
       }))}
     >
@@ -49,6 +48,7 @@ export function Biblioteca({ aba, id }: { aba: string; id?: string | undefined }
 }
 
 function Arquivos() {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const agentes = useEstado((e) => e.painel?.agentes) ?? []
   const [lista, setLista] = useState<Entrega[] | null>(null)
@@ -77,11 +77,7 @@ function Arquivos() {
   if (lista === null) return null
   if (lista.length === 0)
     return (
-      <Vazio
-        titulo="Nenhum arquivo ainda"
-        texto="Peça um documento, relatório ou planilha a um agente: o que ele entregar aparece aqui."
-        estado="parado"
-      />
+      <Vazio titulo={t('library.files.empty.title')} texto={t('library.files.empty.text')} estado="parado" />
     )
   const fixa = async (e: Entrega) => {
     const nova = await api.fixaEntrega(ws, e.id, !e.fixada)
@@ -118,9 +114,13 @@ function Arquivos() {
         <button
           type="button"
           className={`botao-icone acao-ao-passar ${e.fixada ? 'fixa' : ''}`}
-          aria-label={e.fixada ? `Desafixar ${e.titulo}` : `Fixar ${e.titulo} no topo`}
+          aria-label={
+            e.fixada
+              ? t('library.files.unpin', { title: e.titulo })
+              : t('library.files.pinToTop', { title: e.titulo })
+          }
           aria-pressed={e.fixada}
-          title={e.fixada ? 'Tirar do topo' : 'Fixar no topo'}
+          title={e.fixada ? t('library.files.unpinTitle') : t('library.files.pinTitle')}
           onClick={() => fixa(e)}
         >
           <Icone nome="fixar" tamanho={15} />
@@ -129,8 +129,8 @@ function Arquivos() {
           className="botao-icone acao-ao-passar"
           href={api.urlEntrega(ws, e.id)}
           download
-          aria-label={`Baixar ${e.titulo}`}
-          title="Baixar"
+          aria-label={t('library.files.download', { title: e.titulo })}
+          title={t('library.files.downloadTitle')}
         >
           <Icone nome="download" tamanho={15} />
         </a>
@@ -144,13 +144,13 @@ function Arquivos() {
           type="search"
           value={busca}
           onChange={(e) => setBusca(e.target.value)}
-          placeholder="Buscar nos arquivos"
-          aria-label="Buscar nos arquivos"
+          placeholder={t('library.files.search')}
+          aria-label={t('library.files.search')}
         />
         <Escolha
-          rotulo="Filtrar por agente"
+          rotulo={t('library.files.filterAgent')}
           valor={agente}
-          opcoes={opcoesAgentes(agentes, [{ valor: '', rotulo: 'Todos os agentes' }])}
+          opcoes={opcoesAgentes(agentes, [{ valor: '', rotulo: t('library.files.allAgents') }])}
           muda={setAgente}
         />
       </div>
@@ -166,35 +166,35 @@ function Arquivos() {
               aria-pressed={tipo === k}
               onClick={() => setTipo(k)}
             >
-              {rotulo} <span className="discreto">{n}</span>
+              {t(rotulo)} <span className="discreto">{n}</span>
             </button>
           )
         })}
       </div>
       {fixadas.length > 0 && (
         <>
-          <p className="secao-titulo">FIXADOS</p>
+          <p className="secao-titulo">{t('library.files.pinned')}</p>
           <ul className="lista-entregas grande">{fixadas.map(linha)}</ul>
         </>
       )}
       {outras.length > 0 && (
         <>
-          {fixadas.length > 0 && <p className="secao-titulo">TODOS</p>}
+          {fixadas.length > 0 && <p className="secao-titulo">{t('library.files.all')}</p>}
           <ul className="lista-entregas grande">{outras.map(linha)}</ul>
         </>
       )}
-      {filtrada.length === 0 && <p className="discreto">Nada com esse filtro.</p>}
+      {filtrada.length === 0 && <p className="discreto">{t('library.files.noMatch')}</p>}
     </section>
   )
 }
 
-const TIPOS_ARQUIVO: [string, string][] = [
-  ['todos', 'Todos'],
-  ['documento', 'Documentos'],
-  ['planilha', 'Planilhas'],
-  ['codigo', 'Código'],
-  ['imagem', 'Imagens'],
-  ['outro', 'Outros'],
+const TIPOS_ARQUIVO: [string, Chave][] = [
+  ['todos', 'library.type.all'],
+  ['documento', 'library.type.document'],
+  ['planilha', 'library.type.spreadsheet'],
+  ['codigo', 'library.type.code'],
+  ['imagem', 'library.type.image'],
+  ['outro', 'library.type.other'],
 ]
 const tipoDoFormato = (f: string) =>
   ['md', 'txt', 'pdf', 'docx', 'doc', 'html'].includes(f)
@@ -211,6 +211,7 @@ const tamanhoLegivel = (b: number) =>
   b < 1024 ? `${b} B` : b < 1024 * 1024 ? `${(b / 1024).toFixed(1)} KB` : `${(b / 1024 / 1024).toFixed(1)} MB`
 
 function Habilidades() {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const painel = useEstado((e) => e.painel)
   const [editando, setEditando] = useState<Habilidade | 'nova' | null>(null)
@@ -244,7 +245,7 @@ function Habilidades() {
           aria-expanded={catalogo}
           onClick={() => setCatalogo((v) => !v)}
         >
-          {catalogo ? 'Fechar o catálogo' : 'Do catálogo'}
+          {catalogo ? t('library.skills.closeCatalog') : t('library.skills.fromCatalog')}
         </Botao>
         <Botao
           tipo="fantasma"
@@ -253,13 +254,13 @@ function Habilidades() {
           aria-expanded={doGithub}
           onClick={() => setDoGithub((v) => !v)}
         >
-          {doGithub ? 'Fechar' : 'Do GitHub'}
+          {doGithub ? t('library.skills.close') : t('library.skills.fromGithub')}
         </Botao>
         <label
           className="botao botao-fantasma botao-p importar-agente importar-skill"
-          title="Arquivo SKILL.md, do Claude Code ou de outro agente"
+          title={t('library.skills.importTitle')}
         >
-          <Icone nome="download" tamanho={14} /> Importar SKILL.md
+          <Icone nome="download" tamanho={14} /> {t('library.skills.import')}
           <input
             type="file"
             accept=".md,text/markdown"
@@ -269,7 +270,7 @@ function Habilidades() {
               if (!f) return
               try {
                 const h = await api.importaSkill(ws, await f.text())
-                setAviso(`Habilidade /${h.nome} importada.`)
+                setAviso(t('library.skills.imported', { name: h.nome }))
               } catch (x) {
                 setAviso((x as Error).message)
               }
@@ -277,7 +278,7 @@ function Habilidades() {
           />
         </label>
         <Botao tipo="principal" pequeno icone="mais" onClick={() => setEditando('nova')}>
-          Nova habilidade
+          {t('library.skills.new')}
         </Botao>
       </div>
       {catalogo && <CatalogoHabilidades />}
@@ -303,12 +304,12 @@ function Habilidades() {
       )}
       {habilidades.length === 0 && !editando ? (
         <Vazio
-          titulo="Nenhuma habilidade ainda"
-          texto="Ensine um jeito de fazer uma vez; depois é só chamar /nome."
+          titulo={t('library.skills.empty.title')}
+          texto={t('library.skills.empty.text')}
           estado="parado"
         >
           <Botao tipo="principal" icone="mais" onClick={() => setEditando('nova')}>
-            Nova habilidade
+            {t('library.skills.new')}
           </Botao>
         </Vazio>
       ) : (
@@ -324,8 +325,10 @@ function Habilidades() {
                   <span className="item-textos">
                     <strong>{h.titulo}</strong>
                     <span className="discreto pequeno">
-                      <code className="habilidade-nome">/{h.nome}</code> · {h.usos}{' '}
-                      {h.usos === 1 ? 'uso' : 'usos'}
+                      <code className="habilidade-nome">/{h.nome}</code> ·{' '}
+                      {h.usos === 1
+                        ? t('library.skills.uses.one', { n: h.usos })
+                        : t('library.skills.uses.other', { n: h.usos })}
                     </span>
                   </span>
                 </div>
@@ -333,34 +336,38 @@ function Habilidades() {
                 <span className="discreto pequeno">
                   {dono ? (
                     <>
-                      <Broto cor={dono.cor} agenteId={dono.id} expressao={dono.expressao} tamanho={14} /> só{' '}
-                      {dono.nome}
+                      <Broto cor={dono.cor} agenteId={dono.id} expressao={dono.expressao} tamanho={14} />{' '}
+                      {t('library.skills.onlyAgent', { name: dono.nome })}
                     </>
                   ) : (
-                    'qualquer agente'
+                    t('library.skills.anyAgent')
                   )}
                 </span>
                 <div className="linha habilidade-acoes acao-ao-passar">
                   <Botao pequeno tipo="secundario" icone="play" onClick={() => usa(h)}>
-                    Usar
+                    {t('library.skills.use')}
                   </Botao>
                   <Botao pequeno tipo="fantasma" onClick={() => setEditando(h)}>
-                    Editar
+                    {t('library.skills.edit')}
                   </Botao>
                   <Botao
                     pequeno
                     tipo="fantasma"
-                    title="Baixar como SKILL.md, para usar em outros agentes"
+                    title={t('library.skills.downloadTitle')}
                     onClick={() => baixa(`${h.nome}.SKILL.md`, paraSkillMd(h))}
                   >
-                    SKILL.md
+                    {'SKILL.md'}
                   </Botao>
                   <span className="espaco" />
                   <button
                     type="button"
                     className={`botao-icone ${apagar === h.id ? 'perigo' : ''}`}
-                    aria-label={apagar === h.id ? `Confirmar: apagar /${h.nome}` : `Apagar /${h.nome}`}
-                    title={apagar === h.id ? 'Clique de novo para apagar' : 'Apagar'}
+                    aria-label={
+                      apagar === h.id
+                        ? t('library.skills.confirmDelete', { name: h.nome })
+                        : t('library.skills.delete', { name: h.nome })
+                    }
+                    title={apagar === h.id ? t('library.skills.clickAgain') : t('library.skills.deleteTitle')}
                     onClick={() => {
                       if (apagar !== h.id) {
                         setApagar(h.id)
@@ -385,6 +392,7 @@ function Habilidades() {
 type PreviaGithub = Awaited<ReturnType<typeof api.previaSkillsGithub>>
 
 function HabilidadesDoGithub({ fecha }: { fecha: (mensagem: string) => void }) {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const [url, setUrl] = useState('')
   const [previa, setPrevia] = useState<PreviaGithub | null>(null)
@@ -414,10 +422,10 @@ function HabilidadesDoGithub({ fecha }: { fecha: (mensagem: string) => void }) {
       const n = r.criadas.length
       fecha(
         n === 0
-          ? 'Nenhuma habilidade nova: as escolhidas já existiam.'
+          ? t('library.github.noneNew')
           : n === 1
-            ? `Habilidade /${r.criadas[0]?.nome} importada.`
-            : `${n} habilidades importadas.`,
+            ? t('library.skills.imported', { name: r.criadas[0]?.nome ?? '' })
+            : t('library.github.importedMany', { n }),
       )
     } catch (x) {
       setErro((x as Error).message)
@@ -434,30 +442,27 @@ function HabilidadesDoGithub({ fecha }: { fecha: (mensagem: string) => void }) {
     })
   return (
     <section className="cartao margem-baixo catalogo-habilidades">
-      <h2>Do GitHub</h2>
+      <h2>{t('library.skills.fromGithub')}</h2>
       <form className="linha" onSubmit={procura}>
         <input
           className="espaco"
           value={url}
           onChange={(e) => setUrl(e.target.value)}
-          placeholder="github.com/dono/repo, uma pasta dele ou um SKILL.md"
-          aria-label="Link do GitHub"
+          placeholder={t('library.github.placeholder')}
+          aria-label={t('library.github.link')}
           required
         />
         <Botao tipo="secundario" pequeno icone="busca" type="submit" disabled={ocupado || !url.trim()}>
-          Procurar
+          {t('library.github.search')}
         </Botao>
       </form>
-      <p className="discreto">
-        Repositório privado entra pelo app do GitHub ligado ao time. Cada SKILL.md achado vira uma habilidade;
-        scripts e arquivos de texto da pasta dela vêm junto.
-      </p>
+      <p className="discreto">{t('library.github.hint')}</p>
       {erro && <p className="erro-texto">{erro}</p>}
       {previa && (
         <>
-          {previa.comAppDoGithub && <p className="discreto">Lido com o app do GitHub do time.</p>}
+          {previa.comAppDoGithub && <p className="discreto">{t('library.github.readWithApp')}</p>}
           {previa.skills.length === 0 ? (
-            <p className="discreto">Nenhum SKILL.md em {previa.fonte}.</p>
+            <p className="discreto">{t('library.github.none', { source: previa.fonte })}</p>
           ) : (
             <ul className="loja-lista">
               {previa.skills.map((s) => {
@@ -470,10 +475,15 @@ function HabilidadesDoGithub({ fecha }: { fecha: (mensagem: string) => void }) {
                     <span className="loja-linha-textos">
                       <span>
                         <strong>{s.titulo}</strong> <code className="discreto">/{s.nome}</code>
-                        {s.anexos > 0 && <span className="discreto"> +{s.anexos} arquivos</span>}
+                        {s.anexos > 0 && (
+                          <span className="discreto">
+                            {' '}
+                            {t('library.github.attachments', { n: s.anexos })}
+                          </span>
+                        )}
                       </span>
                       <span className="discreto">
-                        {s.existe ? 'Já existe no time.' : s.descricao || s.caminho}
+                        {s.existe ? t('library.github.exists') : s.descricao || s.caminho}
                       </span>
                     </span>
                     <button
@@ -484,7 +494,7 @@ function HabilidadesDoGithub({ fecha }: { fecha: (mensagem: string) => void }) {
                       onClick={() => alterna(s.caminho)}
                     >
                       <Icone nome={marcado ? 'ok' : 'mais'} tamanho={14} />{' '}
-                      {marcado ? 'Escolhida' : 'Escolher'}
+                      {marcado ? t('library.github.chosen') : t('library.github.choose')}
                     </button>
                   </li>
                 )
@@ -493,13 +503,13 @@ function HabilidadesDoGithub({ fecha }: { fecha: (mensagem: string) => void }) {
           )}
           {previa.falhas.length > 0 && (
             <p className="discreto">
-              Não deu para ler: {previa.falhas.map((f) => `${f.caminho} (${f.motivo})`).join('; ')}.
+              {t('library.github.failures', {
+                list: previa.falhas.map((f) => `${f.caminho} (${f.motivo})`).join('; '),
+              })}
             </p>
           )}
           {previa.cortadas > 0 && (
-            <p className="discreto">
-              Mais {previa.cortadas} ficaram de fora: cole o link de uma pasta para trazer as outras.
-            </p>
+            <p className="discreto">{t('library.github.cut', { n: previa.cortadas })}</p>
           )}
           {previa.skills.length > 0 && (
             <div className="linha">
@@ -511,7 +521,9 @@ function HabilidadesDoGithub({ fecha }: { fecha: (mensagem: string) => void }) {
                 disabled={ocupado || marcadas.size === 0}
                 onClick={importa}
               >
-                {marcadas.size === 1 ? 'Importar 1 habilidade' : `Importar ${marcadas.size} habilidades`}
+                {marcadas.size === 1
+                  ? t('library.github.import.one')
+                  : t('library.github.import.other', { n: marcadas.size })}
               </Botao>
             </div>
           )}
@@ -522,6 +534,7 @@ function HabilidadesDoGithub({ fecha }: { fecha: (mensagem: string) => void }) {
 }
 
 function CatalogoHabilidades() {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const habilidades = useEstado((e) => e.painel?.habilidades)
   const nomes = new Set((habilidades ?? []).map((h) => h.nome))
@@ -529,10 +542,10 @@ function CatalogoHabilidades() {
   const faltam = HABILIDADES_PRONTAS.filter((h) => !nomes.has(h.nome))
   return (
     <section className="cartao margem-baixo catalogo-habilidades">
-      <h2>Prontas para adicionar</h2>
+      <h2>{t('library.catalog.title')}</h2>
       {erro && <p className="erro-texto">{erro}</p>}
       {faltam.length === 0 ? (
-        <p className="discreto">O time já tem todas as habilidades prontas.</p>
+        <p className="discreto">{t('library.catalog.all')}</p>
       ) : (
         <ul className="loja-lista">
           {faltam.map((h) => (
@@ -558,7 +571,7 @@ function CatalogoHabilidades() {
                   }
                 }}
               >
-                <Icone nome="mais" tamanho={14} /> Adicionar
+                <Icone nome="mais" tamanho={14} /> {t('library.catalog.add')}
               </button>
             </li>
           ))}
@@ -575,6 +588,7 @@ export function EditorHabilidade({
   habilidade: Habilidade | null
   fecha: (mensagem?: string) => void
 }) {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const agentes = useEstado((e) => e.painel?.agentes) ?? []
   const [nome, setNome] = useState(habilidade?.nome ?? '')
@@ -589,7 +603,7 @@ export function EditorHabilidade({
     const d = { nome, titulo, descricao, instrucao, agenteId: agenteId || null }
     try {
       const h = habilidade ? await api.mudaHabilidade(ws, habilidade.id, d) : await api.criaHabilidade(ws, d)
-      fecha(`Habilidade /${h.nome} salva.`)
+      fecha(t('library.skillEditor.saved', { name: h.nome }))
     } catch (x) {
       setErro((x as Error).message)
     }
@@ -597,7 +611,7 @@ export function EditorHabilidade({
   return (
     <form className="nova-rotina" onSubmit={salva}>
       <div className="grade-2">
-        <Campo rotulo="Título">
+        <Campo rotulo={t('library.skillEditor.title')}>
           <input
             value={titulo}
             onChange={(e) => {
@@ -605,38 +619,43 @@ export function EditorHabilidade({
               if (!habilidade && (!nome || nome === nomeDe(titulo))) setNome(nomeDe(e.target.value))
             }}
             required
-            placeholder="Resumo de vendas"
+            placeholder={t('library.skillEditor.titlePlaceholder')}
           />
         </Campo>
-        <Campo rotulo="Atalho" dica="Vira /atalho nas conversas.">
+        <Campo rotulo={t('library.skillEditor.shortcut')} dica={t('library.skillEditor.shortcutHint')}>
           <span className="campo-barra">
             <span aria-hidden="true">/</span>
             <input value={nome} onChange={(e) => setNome(e.target.value)} required className="mono" />
           </span>
         </Campo>
       </div>
-      <Campo rotulo="Para que serve">
-        <input value={descricao} onChange={(e) => setDescricao(e.target.value)} placeholder="Uma linha" />
+      <Campo rotulo={t('library.skillEditor.purpose')}>
+        <input
+          value={descricao}
+          onChange={(e) => setDescricao(e.target.value)}
+          placeholder={t('library.skillEditor.purposePlaceholder')}
+        />
       </Campo>
-      <Campo rotulo="Passo a passo" dica="Escreva como explicaria a um colega novo.">
+      <Campo rotulo={t('library.skillEditor.steps')} dica={t('library.skillEditor.stepsHint')}>
         <textarea
           value={instrucao}
           onChange={(e) => setInstrucao(e.target.value)}
           required
           rows={6}
-          placeholder={
-            '1. Leia as vendas da semana.\n2. Compare com a semana passada.\n3. Escreva 5 linhas e entregue.'
-          }
+          placeholder={t('library.skillEditor.stepsPlaceholder')}
         />
       </Campo>
-      <Campo rotulo="Quem pode usar">
+      <Campo rotulo={t('library.skillEditor.whoCanUse')}>
         <Escolha
-          rotulo="Quem pode usar"
+          rotulo={t('library.skillEditor.whoCanUse')}
           cheia
           valor={agenteId}
           opcoes={[
-            { valor: '', rotulo: 'Qualquer agente' },
-            ...agentes.map((a) => ({ ...opcaoAgente(a), rotulo: `Só ${a.nome}` })),
+            { valor: '', rotulo: t('library.skillEditor.anyAgent') },
+            ...agentes.map((a) => ({
+              ...opcaoAgente(a),
+              rotulo: t('library.skillEditor.onlyAgent', { name: a.nome }),
+            })),
           ]}
           muda={setAgenteId}
         />
@@ -645,10 +664,10 @@ export function EditorHabilidade({
       <div className="linha">
         <span className="espaco" />
         <Botao tipo="fantasma" onClick={() => fecha()}>
-          Cancelar
+          {t('library.skillEditor.cancel')}
         </Botao>
         <Botao tipo="principal" type="submit" icone="ok">
-          Salvar
+          {t('library.skillEditor.save')}
         </Botao>
       </div>
     </form>

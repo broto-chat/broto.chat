@@ -3,7 +3,7 @@ import type { Contexto } from '../http/contexto'
 import { corpo, ErroPedido } from '../http/pedido'
 
 export function rotas({ w, db, avisa, enviador, permissoes, registraMudancaDaTela, exige }: Contexto) {
-  w.get('/pessoas', (c) => {
+  w.get('/people', (c) => {
     const ws = c.get('workspace')
     return c.json({
       membros: db.membros(ws.id),
@@ -12,7 +12,7 @@ export function rotas({ w, db, avisa, enviador, permissoes, registraMudancaDaTel
     })
   })
 
-  w.patch('/membros/:id', async (c) => {
+  w.patch('/members/:id', async (c) => {
     const ws = c.get('workspace')
     const p = c.get('pessoa')
     const b = await corpo(
@@ -26,11 +26,11 @@ export function rotas({ w, db, avisa, enviador, permissoes, registraMudancaDaTel
     )
     const alvo = c.req.param('id')
     const atual = db.cargo(ws.id, alvo)
-    if (!atual) throw new ErroPedido(404, 'Essa pessoa não está no time.')
+    if (!atual) throw new ErroPedido(404, 'That person is not on the team.')
     if (b.setores !== undefined || b.escopo !== undefined) {
       exige(c, 'pessoas.gerenciar')
       const daqui = new Set(db.setores(ws.id).map((s) => s.id))
-      if (b.setores?.some((id) => !daqui.has(id))) throw new ErroPedido(404, 'Setor não encontrado.')
+      if (b.setores?.some((id) => !daqui.has(id))) throw new ErroPedido(404, 'Department not found.')
       const antes = db.membro(ws.id, alvo)
       const visao = {
         ...(b.setores !== undefined ? { setores: b.setores } : {}),
@@ -51,7 +51,7 @@ export function rotas({ w, db, avisa, enviador, permissoes, registraMudancaDaTel
         tipo: 'pessoa.visao',
         atorTipo: 'pessoa',
         atorId: p.id,
-        resumo: `Mudou o que ${db.pessoa(alvo)?.nome ?? 'alguém'} vê`,
+        resumo: `Changed what ${db.pessoa(alvo)?.nome ?? 'someone'} sees`,
         dados: { pessoaId: alvo, antes: { setores: antes?.setores, escopo: antes?.escopo } },
       })
       avisa(ws.id, { tipo: 'membros' })
@@ -63,9 +63,9 @@ export function rotas({ w, db, avisa, enviador, permissoes, registraMudancaDaTel
       const antes = db.membro(ws.id, alvo)?.cargos ?? []
       for (const id of b.cargos) {
         const ct = daqui.find((x) => x.id === id)
-        if (!ct) throw new ErroPedido(404, 'Cargo não encontrado.')
+        if (!ct) throw new ErroPedido(404, 'Role not found.')
         if (!antes.includes(id) && ct.permissoes.some((x) => !meus.has(x)))
-          throw new ErroPedido(403, `O cargo ${ct.nome} dá coisas que você não pode dar.`)
+          throw new ErroPedido(403, 'The role {role} grants things you cannot grant.', { role: ct.nome })
       }
       db.mudaCargosDoMembro(ws.id, alvo, b.cargos)
       registraMudancaDaTela(c, {
@@ -81,19 +81,19 @@ export function rotas({ w, db, avisa, enviador, permissoes, registraMudancaDaTel
         tipo: 'pessoa.cargo',
         atorTipo: 'pessoa',
         atorId: p.id,
-        resumo: `Mudou os cargos de ${db.pessoa(alvo)?.nome ?? 'alguém'}`,
+        resumo: `Changed the roles of ${db.pessoa(alvo)?.nome ?? 'someone'}`,
         dados: { pessoaId: alvo, antes },
       })
       avisa(ws.id, { tipo: 'membros' })
     }
     if (!b.cargo || b.cargo === atual) return c.json(db.membros(ws.id))
-    if (c.get('cargo') !== 'dono') throw new ErroPedido(403, 'Só quem é dono muda o papel das pessoas.')
+    if (c.get('cargo') !== 'dono') throw new ErroPedido(403, "Only an owner can change people's roles.")
     if (
       atual === 'dono' &&
       b.cargo !== 'dono' &&
       db.membros(ws.id).filter((m) => m.cargo === 'dono').length < 2
     )
-      throw new ErroPedido(409, 'O time precisa de pelo menos um dono.')
+      throw new ErroPedido(409, 'The team needs at least one owner.')
     db.mudaCargo(ws.id, alvo, b.cargo)
     registraMudancaDaTela(c, {
       alvoTipo: 'pessoa',
@@ -109,23 +109,23 @@ export function rotas({ w, db, avisa, enviador, permissoes, registraMudancaDaTel
       tipo: 'pessoa.cargo',
       atorTipo: 'pessoa',
       atorId: p.id,
-      resumo: `Mudou ${db.pessoa(alvo)?.nome ?? 'alguém'} para ${b.cargo}`,
+      resumo: `Changed ${db.pessoa(alvo)?.nome ?? 'someone'} to ${b.cargo}`,
       dados: { pessoaId: alvo, antes: atual },
     })
     return c.json(db.membros(ws.id))
   })
 
-  w.delete('/membros/:id', (c) => {
+  w.delete('/members/:id', (c) => {
     const ws = c.get('workspace')
     const p = c.get('pessoa')
     const alvo = c.req.param('id')
     if (alvo !== p.id) exige(c, 'pessoas.gerenciar')
     const atual = db.cargo(ws.id, alvo)
-    if (!atual) throw new ErroPedido(404, 'Essa pessoa não está no time.')
+    if (!atual) throw new ErroPedido(404, 'That person is not on the team.')
     if (atual === 'dono' && c.get('cargo') !== 'dono' && alvo !== p.id)
-      throw new ErroPedido(403, 'Só um dono tira outro dono.')
+      throw new ErroPedido(403, 'Only an owner can remove another owner.')
     if (atual === 'dono' && db.membros(ws.id).filter((m) => m.cargo === 'dono').length < 2)
-      throw new ErroPedido(409, 'O time precisa de pelo menos um dono. Passe a posse antes de sair.')
+      throw new ErroPedido(409, 'The team needs at least one owner. Transfer ownership before leaving.')
     const saiu = db.membro(ws.id, alvo)
     db.removeMembro(ws.id, alvo)
     if (saiu)
@@ -142,7 +142,10 @@ export function rotas({ w, db, avisa, enviador, permissoes, registraMudancaDaTel
       tipo: 'pessoa.saiu',
       atorTipo: 'pessoa',
       atorId: p.id,
-      resumo: alvo === p.id ? `${p.nome} saiu do time` : `Tirou ${db.pessoa(alvo)?.nome ?? 'alguém'} do time`,
+      resumo:
+        alvo === p.id
+          ? `${p.nome} left the team`
+          : `Removed ${db.pessoa(alvo)?.nome ?? 'someone'} from the team`,
       dados: { pessoaId: alvo },
     })
     return c.json({ ok: true })

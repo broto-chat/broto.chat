@@ -71,7 +71,7 @@ test('a voz falada baixa do mesmo jeito que os modelos de transcrição', async 
 test('falar antes de baixar recusa', async () => {
   const { v } = cria({})
   await expect(v.fala('oi', { voz: 0, velocidade: 1, lingua: 'pt', passos: 5 })).rejects.toThrow(
-    'ainda não foi baixada',
+    'has not been downloaded yet',
   )
 })
 
@@ -107,5 +107,7 @@ test('binário sem fala avisa em vez de quebrar', async () => {
   const { v } = cria({})
   v.baixa('supertonic-3')
   await espera(v)
-  await expect(v.fala('oi', { voz: 0, velocidade: 1, lingua: 'pt', passos: 5 })).rejects.toThrow('não fala')
+  await expect(v.fala('oi', { voz: 0, velocidade: 1, lingua: 'pt', passos: 5 })).rejects.toThrow(
+    'cannot speak',
+  )
 })

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { api } from '../../cliente/api'
+import { useT } from '../../comum/i18n'
 import { Icone } from '../../primitivas/Icone'
 
 export function BaixarConversa({
@@ -19,9 +20,10 @@ export function BaixarConversa({
   rotulo: string
   tamanho: number
 }) {
+  const { t } = useT()
   const [falhou, setFalhou] = useState(false)
   const [baixando, setBaixando] = useState(false)
-  const dica = vazia ? 'Nada para baixar ainda' : rotulo
+  const dica = vazia ? t('chat.download.empty') : rotulo
   return (
     <>
       <button
@@ -43,7 +45,7 @@ export function BaixarConversa({
       </button>
       {falhou && (
         <span className="exporta-erro" role="alert">
-          Não deu para baixar. Tente de novo.
+          {t('chat.download.failed')}
         </span>
       )}
     </>

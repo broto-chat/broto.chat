@@ -8,7 +8,7 @@ final class VigiaTests: XCTestCase {
   }
 
   func testSilencioDeVerdadeNaoEQueda() {
-    // nada tocando: a captura não entrega nada, e está certo
+    // nothing playing: the capture delivers nothing, and that is right
     XCTAssertFalse(Vigia.parou(entregou: true, ultimoMs: 0, agoraMs: 60_000, algoTocando: false))
   }
 
@@ -21,11 +21,21 @@ final class VigiaTests: XCTestCase {
   }
 
   func testFone() {
-    XCTAssertTrue(Saida.ehFone(nome: "AirPods Pro de Ana", bluetooth: true, usb: false, embutidaComFone: false))
-    XCTAssertTrue(Saida.ehFone(nome: "Alto-falantes do MacBook", bluetooth: false, usb: false, embutidaComFone: true))
-    XCTAssertFalse(Saida.ehFone(nome: "Alto-falantes do MacBook", bluetooth: false, usb: false, embutidaComFone: false))
+    XCTAssertTrue(Saida.ehFone(nome: "Ana AirPods Pro", bluetooth: true, usb: false, embutidaComFone: false))
+    XCTAssertTrue(Saida.ehFone(nome: "MacBook Pro Speakers", bluetooth: false, usb: false, embutidaComFone: true))
+    XCTAssertFalse(Saida.ehFone(nome: "MacBook Pro Speakers", bluetooth: false, usb: false, embutidaComFone: false))
     XCTAssertFalse(Saida.ehFone(nome: "JBL Charge 5 speaker", bluetooth: true, usb: false, embutidaComFone: false))
     XCTAssertFalse(Saida.ehFone(nome: "Monitor LG", bluetooth: false, usb: true, embutidaComFone: false))
+  }
+
+  func testReasonsFollowTheLanguageTheAppAsked() {
+    XCTAssertEqual(MensagemSom.idioma(#"{"tipo":"comeca","idioma":"pt-BR"}"#), "pt-BR")
+    XCTAssertEqual(MensagemSom.idioma(#"{"tipo":"comeca"}"#), "en")
+    XCTAssertEqual(MensagemSom.idioma(#"{"tipo":"comeca","idioma":"es"}"#), "en")
+    XCTAssertEqual(MensagemSom.idioma("junk"), "en")
+    XCTAssertEqual(MotivoSom.macDenied.texto("en"), "The Mac did not allow recording the system audio.")
+    XCTAssertEqual(MotivoSom.macDenied.texto("pt-BR"), "O Mac não deixou gravar o áudio do sistema.")
+    XCTAssertEqual(MotivoSom.needsNewerMacOS.texto("xx"), "Needs macOS 14.2 or newer.")
   }
 
   func testPonte() {

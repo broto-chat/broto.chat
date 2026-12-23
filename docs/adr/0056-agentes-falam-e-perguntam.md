@@ -1,37 +1,37 @@
-# 0056. Agentes falam em canais e com pessoas, e perguntam com opções
+# 0056. Agents speak in channels and to people, and ask with options
 
-- Status: aceito
-- Data: 2026-12-14
-- Relacionados: 0047 (autonomia), #364 e #365 (pergunta com opções)
+- Status: accepted
+- Date: 2026-12-14
+- Related: 0047 (autonomy), #364 and #365 (question with options)
 
-## Contexto
+## Context
 
-Um agente só falava onde foi chamado: respondia na conversa da execução e pedia trabalho a colegas
-com `chamar_agente` (que espera a resposta) ou `mandar_fazer`. Não tinha como avisar um canal, marcar
-um colega numa conversa do time, mandar recado a uma pessoa, nem fazer uma pergunta fechada à pessoa
-e seguir com a resposta. O cofre já pedia segredos por um cartão (`cofre_pedir`).
+An agent only spoke where it was called: it answered in the run's conversation and asked colleagues for work
+with `chamar_agente` (which waits for the answer) or `mandar_fazer`. It had no way to notify a channel, tag
+a colleague in a team conversation, send a note to a person, or ask a person a closed question
+and carry on with the answer. The vault already asked for secrets through a card (`cofre_pedir`).
 
-## Decisão
+## Decision
 
-1. **`falar`** (grupo conversas, nível escrever): `para` é `#canal` ou o nome de uma pessoa do time.
-   - Canal: só um canal em que o agente está; a mensagem sai no canal como do agente.
-   - Pessoa: vai para a conversa direta dela com o agente (criada se não existir).
-   - Na conversa da própria execução, a ferramenta recusa: ali é só responder.
-   - No canal, `@Nome` acorda o colega com um evento `mensagem` (chave `fala:<mensagem>:<agente>`),
-     que responde no canal.
-   - **Sem pingue-pongue:** uma execução acordada por outro agente (`fala:`) não acorda mais ninguém.
-     Ela pode falar, mas o @ não chama.
-   - No máximo 5 falas por execução.
-   - A conversa da execução ganha a parte `fala` ("Falou em #produto"), que leva até lá.
-2. **`perguntar`** (pede pessoa, como `cofre_pedir`): pergunta com 2 a 5 opções e, por padrão,
-   resposta livre. A execução espera. A pessoa toca uma opção ou escreve; o servidor guarda a resposta
-   em `aprovacoes.resposta` (só enquanto pendente) e aprova; a ferramenta devolve "A pessoa respondeu:
-   …". "Não responder" recusa, e o agente segue sem a resposta.
-3. Com `outra: false`, o servidor só aceita uma das opções.
+1. **`falar`** (conversations group, write level): `para` is `#channel` or the name of a team member.
+   - Channel: only a channel the agent is in; the message goes out in the channel as the agent's.
+   - Person: goes to their direct conversation with the agent (created if it does not exist).
+   - In the run's own conversation, the tool refuses: there it is just a matter of answering.
+   - In a channel, `@Name` wakes the colleague with a `mensagem` event (key `fala:<message>:<agent>`),
+     who answers in the channel.
+   - **No ping-pong:** a run woken by another agent (`fala:`) wakes no one else.
+     It can speak, but the @ does not call.
+   - At most 5 speeches per run.
+   - The run's conversation gains the `fala` part ("Spoke in #produto"), which links there.
+2. **`perguntar`** (asks a person, like `cofre_pedir`): a question with 2 to 5 options and, by default,
+   a free answer. The run waits. The person taps an option or writes; the server stores the answer
+   in `aprovacoes.resposta` (only while pending) and approves; the tool returns "The person answered:
+   …". "Don't answer" refuses, and the agent carries on without the answer.
+3. With `outra: false`, the server only accepts one of the options.
 
-## Consequências
+## Consequences
 
-- Agentes combinam entre si em canais, à vista do time, sem laço infinito.
-- Perguntas aparecem onde os pedidos de ok já aparecem (Conversa e Caixa). O notch ainda não
-  responde: aprovar ali sem resposta é recusado pelo servidor, e a pessoa responde no app.
-- Migração: `aprovacoes.resposta`.
+- Agents coordinate among themselves in channels, in view of the team, without an infinite loop.
+- Questions appear where approval requests already appear (Conversation and Inbox). The notch does not
+  answer yet: approving there without an answer is refused by the server, and the person answers in the app.
+- Migration: `aprovacoes.resposta`.

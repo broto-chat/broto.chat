@@ -1,21 +1,11 @@
-import {
-  type Cargo,
-  type Convite,
-  ESCOPOS,
-  type Escopo,
-  IDIOMAS,
-  type Idioma,
-  type Preferencias,
-  type Sessao,
-} from '@broto/tipos'
-import { useRef, useState } from 'react'
-import { api, type Membro } from '../../cliente/api'
+import { IDIOMAS, type Idioma, type Preferencias } from '@broto/tipos'
+import { useState } from 'react'
+import { api } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
-import { fechaWorkspace, muda, mudaPrefs, recarrega, useEstado } from '../../cliente/store'
+import { fechaWorkspace, muda, mudaPrefs, useEstado } from '../../cliente/store'
+import { type Chave, useT } from '../../comum/i18n'
 import { useCarrega } from '../../ganchos/carga'
-import { useIntervalo } from '../../ganchos/tempo'
-import { avisa } from '../../primitivas/Avisos'
-import { Botao, Etiqueta, Interruptor, iniciais, quando, Segmentado } from '../../primitivas/base'
+import { Botao, Etiqueta, Interruptor, iniciais, Segmentado } from '../../primitivas/base'
 import { Escolha, HoraEscolha } from '../../primitivas/Escolha'
 import { Icone } from '../../primitivas/Icone'
 import {
@@ -26,17 +16,11 @@ import {
   PERFIL_PADRAO,
 } from '../../primitivas/IconePerfil'
 import { Linha } from '../../primitivas/Linha'
-import { Confirma, Modal } from '../../primitivas/Modal'
 import { salvaTema, type Tema, temaSalvo } from '../../primitivas/tema'
-import {
-  avisoTokens,
-  esperaDoErro,
-  mensagemDeErro,
-  pedeCodigo,
-  relogio,
-  rotuloApagar,
-  senhaTrocada,
-} from './contaSeguranca'
+import { AvisosNavegador } from './AvisosNavegador'
+import { CARGOS } from './PessoasSecao'
+import { DoisFatores, Senha, Sessoes } from './SegurancaSecao'
+import { TopoAjustes } from './TopoAjustes'
 
 export function AvatarPessoa({
   nome,
@@ -82,48 +66,55 @@ export async function fotoPequena(f: File, lado = 160, tipo: 'image/jpeg' | 'ima
   }
 }
 
-const atualizaPessoa = (p: Awaited<ReturnType<typeof api.mudaConta>>) =>
+export const atualizaPessoa = (p: Awaited<ReturnType<typeof api.mudaConta>>) =>
   muda((e) => ({ conta: e.conta ? { ...e.conta, pessoa: p } : e.conta }))
 
-function IrParaOCelular() {
+export function IrParaOCelular() {
+  const { t } = useT()
   const ws = useEstado((e) => e.ws)
   return (
     <p className="discreto pequeno">
-      Para entrar pelo celular, sem digitar senha:{' '}
+      {t('settings.account.toPhone')}
       <button type="button" className="link-botao" onClick={() => vai(`/w/${ws}/ajustes/onde`)}>
-        Onde o broto roda › Celular
+        {t('settings.account.toPhoneLink')}
       </button>
     </p>
   )
 }
 
-function Aparencia() {
+export function AparenciaSecao() {
+  const { t } = useT()
   const [tema, setTema] = useState<Tema>(temaSalvo())
   return (
-    <section className="grupo-ajustes">
-      <h3>Aparência</h3>
-      <div className="lista-ajustes">
-        <Linha titulo="Tema" texto="Escuro é o padrão. Vale só para você, neste navegador.">
-          <Segmentado<Tema>
-            rotulo="Tema"
-            valor={tema}
-            opcoes={[
-              { valor: 'sistema', texto: 'Sistema' },
-              { valor: 'escuro', texto: 'Escuro' },
-              { valor: 'claro', texto: 'Claro' },
-            ]}
-            muda={(t) => {
-              setTema(t)
-              salvaTema(t)
-            }}
-          />
-        </Linha>
-      </div>
-    </section>
+    <>
+      <header className="ajustes-topo">
+        <h2>{t('settings.appearance.title')}</h2>
+      </header>
+      <section className="grupo-ajustes">
+        <div className="lista-ajustes">
+          <Linha titulo={t('settings.theme.title')} texto={t('settings.theme.hint')}>
+            <Segmentado<Tema>
+              rotulo={t('settings.theme.title')}
+              valor={tema}
+              opcoes={[
+                { valor: 'sistema', texto: t('settings.theme.system') },
+                { valor: 'escuro', texto: t('settings.theme.dark') },
+                { valor: 'claro', texto: t('settings.theme.light') },
+              ]}
+              muda={(v) => {
+                setTema(v)
+                salvaTema(v)
+              }}
+            />
+          </Linha>
+        </div>
+      </section>
+    </>
   )
 }
 
 export function ContaSecao() {
+  const { t } = useT()
   const pessoa = useEstado((e) => e.conta?.pessoa)
   const [nome, setNome] = useState(pessoa?.nome ?? '')
   const [erro, setErro] = useState('')
@@ -141,13 +132,13 @@ export function ContaSecao() {
   return (
     <>
       <header className="ajustes-topo">
-        <h2>Sua conta</h2>
+        <h2>{t('settings.account.title')}</h2>
       </header>
       {erro && <p className="erro-texto">{erro}</p>}
       <section className="grupo-ajustes">
-        <h3>Perfil</h3>
+        <h3>{t('settings.account.profile')}</h3>
         <div className="lista-ajustes">
-          <Linha titulo="Foto" texto="Aparece nas conversas e na auditoria.">
+          <Linha titulo={t('settings.account.photo.title')} texto={t('settings.account.photo.hint')}>
             <span className="linha">
               <AvatarPessoa
                 nome={pessoa.nome}
@@ -155,10 +146,10 @@ export function ContaSecao() {
                 tamanho={40}
               />
               <Botao pequeno onClick={() => setEscolhendo(true)}>
-                Ícone
+                {t('settings.account.icon')}
               </Botao>
               <label className="botao botao-secundario botao-p arquivo-escolhe">
-                Foto
+                {t('settings.account.photo')}
                 <input
                   type="file"
                   accept="image/png,image/jpeg,image/webp"
@@ -171,14 +162,14 @@ export function ContaSecao() {
               </label>
               {pessoa.foto && (
                 <Botao pequeno tipo="fantasma" onClick={() => salva({ foto: null })}>
-                  Tirar
+                  {t('settings.account.remove')}
                 </Botao>
               )}
             </span>
           </Linha>
           {escolhendo && (
             <EscolheIcone
-              titulo="Ícone do perfil"
+              titulo={t('settings.account.iconTitle')}
               atual={lePerfil(pessoa.foto) ?? PERFIL_PADRAO}
               fecha={() => setEscolhendo(false)}
               salva={(p) => {
@@ -187,7 +178,7 @@ export function ContaSecao() {
               }}
             />
           )}
-          <Linha titulo="Nome">
+          <Linha titulo={t('settings.account.name')}>
             <form
               className="linha"
               onSubmit={(e) => {
@@ -198,22 +189,22 @@ export function ContaSecao() {
               <input
                 value={nome}
                 onChange={(e) => setNome(e.target.value)}
-                aria-label="Seu nome"
+                aria-label={t('settings.account.nameLabel')}
                 maxLength={80}
               />
               {nome.trim() !== pessoa.nome && (
                 <Botao pequeno type="submit">
-                  Salvar
+                  {t('settings.account.save')}
                 </Botao>
               )}
             </form>
           </Linha>
-          <Linha titulo="E-mail" texto="É como você entra.">
+          <Linha titulo={t('settings.account.email.title')} texto={t('settings.account.email.hint')}>
             <span className="discreto">{pessoa.email}</span>
           </Linha>
-          <Linha titulo="Língua dos agentes" texto="Em que língua os agentes de que você cuida respondem.">
+          <Linha titulo={t('settings.language.title')} texto={t('settings.language.hint')}>
             <Escolha<Idioma>
-              rotulo="Língua dos agentes"
+              rotulo={t('settings.language.title')}
               valor={pessoa.idioma ?? 'pt-BR'}
               opcoes={(Object.entries(IDIOMAS) as [Idioma, string][]).map(([k, v]) => ({
                 valor: k,
@@ -231,453 +222,18 @@ export function ContaSecao() {
   )
 }
 
-function CampoCodigo({
-  valor,
-  muda,
-  ref,
-}: {
-  valor: string
-  muda: (v: string) => void
-  ref?: React.Ref<HTMLInputElement>
-}) {
-  return (
-    <input
-      ref={ref}
-      inputMode="numeric"
-      autoComplete="one-time-code"
-      value={valor}
-      onChange={(e) => muda(e.target.value.replace(/\D/g, '').slice(0, 6))}
-      placeholder="Código do app"
-      aria-label="Código do app autenticador"
-      className="campo-codigo"
-    />
-  )
-}
-
-function useEspera() {
-  const [ate, setAte] = useState(0)
-  const [resta, setResta] = useState(0)
-  const [livre, setLivre] = useState(false)
-  useIntervalo(
-    () => {
-      const s = Math.max(0, Math.ceil((ate - Date.now()) / 1000))
-      setResta(s)
-      if (s === 0) {
-        setAte(0)
-        setLivre(true)
-      }
-    },
-    ate ? 1000 : null,
-    true,
-  )
-  const comeca = (x: unknown) => {
-    const s = esperaDoErro(x)
-    if (!s) return
-    setLivre(false)
-    setAte(Date.now() + s * 1000)
-  }
-  return { resta, livre, comeca }
-}
-
-const FimDaEspera = ({ livre }: { livre: boolean }) => (
-  <span className="so-leitor" aria-live="polite">
-    {livre ? 'Pode tentar de novo.' : ''}
-  </span>
-)
-
-function Senha({ aoTrocar }: { aoTrocar: () => void }) {
-  const doisFatores = useEstado((e) => Boolean(e.conta?.pessoa?.doisFatores))
-  const [aberta, setAberta] = useState(false)
-  const [atual, setAtual] = useState('')
-  const [nova, setNova] = useState('')
-  const [codigo, setCodigo] = useState('')
-  const [tokens, setTokens] = useState(0)
-  const [apagarTokens, setApagarTokens] = useState(false)
-  const [enviando, setEnviando] = useState(false)
-  const [msg, setMsg] = useState<{ papel: string; texto: string } | null>(null)
-  const refCodigo = useRef<HTMLInputElement>(null)
-  const espera = useEspera()
-  useCarrega(() => {
-    if (!aberta) return
-    api
-      .sessoes()
-      .then((l) => setTokens(l.filter((s) => s.tipo === 'token').length))
-      .catch(() => setTokens(0))
-  }, [aberta])
-  const fecha = () => {
-    setAberta(false)
-    setAtual('')
-    setNova('')
-    setCodigo('')
-    setApagarTokens(false)
-  }
-  const pronto = atual && nova.length >= 8 && (!doisFatores || codigo.length === 6)
-  return (
-    <section className="grupo-ajustes">
-      <h3>Segurança</h3>
-      <div className="lista-ajustes">
-        <Linha titulo="Senha" texto="Trocar a senha fecha as suas outras sessões no navegador.">
-          {!aberta && (
-            <Botao
-              pequeno
-              tipo="secundario"
-              onClick={() => {
-                setMsg(null)
-                setAberta(true)
-              }}
-            >
-              Trocar
-            </Botao>
-          )}
-        </Linha>
-        {aberta && (
-          <form
-            className="linha-ajuste form-senha"
-            onSubmit={async (e) => {
-              e.preventDefault()
-              setMsg(null)
-              setEnviando(true)
-              try {
-                const r = await api.mudaSenha(atual, nova, {
-                  ...(doisFatores ? { codigo } : {}),
-                  ...(apagarTokens ? { apagarTokens: true } : {}),
-                })
-                setMsg({ papel: 'pronto', texto: senhaTrocada(r) })
-                fecha()
-                aoTrocar()
-              } catch (x) {
-                setMsg({ papel: 'erro', texto: mensagemDeErro(x) })
-                espera.comeca(x)
-                if (pedeCodigo(x)) {
-                  setCodigo('')
-                  refCodigo.current?.focus()
-                }
-              } finally {
-                setEnviando(false)
-              }
-            }}
-          >
-            <input
-              type="password"
-              autoComplete="current-password"
-              value={atual}
-              onChange={(e) => setAtual(e.target.value)}
-              placeholder="Senha atual"
-              aria-label="Senha atual"
-            />
-            <input
-              type="password"
-              autoComplete="new-password"
-              value={nova}
-              onChange={(e) => setNova(e.target.value)}
-              placeholder="Nova senha (8 ou mais)"
-              aria-label="Nova senha"
-              minLength={8}
-            />
-            {doisFatores && <CampoCodigo ref={refCodigo} valor={codigo} muda={setCodigo} />}
-            {tokens > 0 && (
-              <div className="aviso-tokens">
-                <p className="aviso-tokens-texto">
-                  <Icone nome="aviso" tamanho={14} />
-                  {avisoTokens(tokens)}
-                </p>
-                <label className="aviso-tokens-opcao">
-                  <Interruptor rotulo={rotuloApagar(tokens)} ligado={apagarTokens} muda={setApagarTokens} />
-                  <span aria-hidden="true">{rotuloApagar(tokens)}</span>
-                </label>
-              </div>
-            )}
-            <Botao pequeno tipo="principal" type="submit" disabled={!pronto || enviando || espera.resta > 0}>
-              {espera.resta > 0 ? `Tente em ${relogio(espera.resta)}` : 'Salvar'}
-            </Botao>
-            <Botao pequeno tipo="fantasma" onClick={fecha}>
-              Cancelar
-            </Botao>
-            <FimDaEspera livre={espera.livre} />
-          </form>
-        )}
-      </div>
-      {msg && (
-        <p className={`papel-texto-${msg.papel} pequeno`} role={msg.papel === 'erro' ? 'alert' : 'status'}>
-          {msg.texto}
-        </p>
-      )}
-    </section>
-  )
-}
-
-function DoisFatores() {
-  const pessoa = useEstado((e) => e.conta?.pessoa)
-  const [novo, setNovo] = useState<{ segredo: string; link: string } | null>(null)
-  const [codigo, setCodigo] = useState('')
-  const [senha, setSenha] = useState('')
-  const [desligando, setDesligando] = useState(false)
-  const [codigoOff, setCodigoOff] = useState('')
-  const [enviando, setEnviando] = useState(false)
-  const [erro, setErro] = useState('')
-  const refCodigo = useRef<HTMLInputElement>(null)
-  const espera = useEspera()
-  if (!pessoa) return null
-  const ligado = Boolean(pessoa.doisFatores)
-  const fechaDesligar = () => {
-    setDesligando(false)
-    setSenha('')
-    setCodigoOff('')
-    setErro('')
-  }
-  return (
-    <section className="grupo-ajustes">
-      <div className="lista-ajustes">
-        <Linha
-          titulo="Verificação em duas etapas"
-          texto={
-            ligado
-              ? 'Ligada: ao entrar, além da senha, você digita o código do app autenticador.'
-              : 'Além da senha, um código do app autenticador (Google Authenticator, 1Password, Authy…).'
-          }
-        >
-          {ligado
-            ? !desligando && (
-                <Botao pequeno tipo="fantasma" onClick={() => setDesligando(true)}>
-                  Desligar
-                </Botao>
-              )
-            : !novo && (
-                <Botao
-                  pequeno
-                  tipo="secundario"
-                  icone="escudo"
-                  onClick={async () => {
-                    setErro('')
-                    setNovo(await api.iniciaDoisFatores())
-                  }}
-                >
-                  Ligar
-                </Botao>
-              )}
-        </Linha>
-        {novo && !ligado && (
-          <form
-            className="linha-ajuste dois-fatores"
-            onSubmit={async (e) => {
-              e.preventDefault()
-              setErro('')
-              try {
-                atualizaPessoa(await api.ligaDoisFatores(novo.segredo, codigo))
-                setNovo(null)
-                setCodigo('')
-              } catch (x) {
-                setErro(mensagemDeErro(x))
-              }
-            }}
-          >
-            <ol>
-              <li>
-                No app autenticador, adicione uma conta com esta chave:{' '}
-                <code className="segredo-totp">{novo.segredo.replace(/(.{4})/g, '$1 ').trim()}</code>{' '}
-                <a href={novo.link} className="link-botao pequeno">
-                  abrir no app
-                </a>
-              </li>
-              <li>Digite o código de 6 números que aparecer:</li>
-            </ol>
-            <span className="linha">
-              <CampoCodigo valor={codigo} muda={setCodigo} />
-              <Botao pequeno tipo="principal" type="submit" disabled={codigo.length !== 6}>
-                Confirmar
-              </Botao>
-              <Botao pequeno tipo="fantasma" onClick={() => setNovo(null)}>
-                Cancelar
-              </Botao>
-            </span>
-          </form>
-        )}
-        {desligando && ligado && (
-          <form
-            className="linha-ajuste form-senha"
-            onSubmit={async (e) => {
-              e.preventDefault()
-              setErro('')
-              setEnviando(true)
-              try {
-                atualizaPessoa(await api.desligaDoisFatores(senha, codigoOff))
-                fechaDesligar()
-              } catch (x) {
-                setErro(mensagemDeErro(x))
-                espera.comeca(x)
-                if (pedeCodigo(x)) {
-                  setCodigoOff('')
-                  refCodigo.current?.focus()
-                }
-              } finally {
-                setEnviando(false)
-              }
-            }}
-          >
-            <input
-              type="password"
-              autoComplete="current-password"
-              value={senha}
-              onChange={(e) => setSenha(e.target.value)}
-              placeholder="Sua senha, para confirmar"
-              aria-label="Sua senha"
-            />
-            <CampoCodigo ref={refCodigo} valor={codigoOff} muda={setCodigoOff} />
-            <Botao
-              pequeno
-              tipo="perigo"
-              type="submit"
-              disabled={!senha || codigoOff.length !== 6 || enviando || espera.resta > 0}
-            >
-              {espera.resta > 0 ? `Tente em ${relogio(espera.resta)}` : 'Desligar'}
-            </Botao>
-            <Botao pequeno tipo="fantasma" onClick={fechaDesligar}>
-              Cancelar
-            </Botao>
-            <FimDaEspera livre={espera.livre} />
-          </form>
-        )}
-      </div>
-      {erro && (
-        <p className="erro-texto pequeno" role="alert">
-          {erro}
-        </p>
-      )}
-    </section>
-  )
-}
-
-function Sessoes() {
-  const [lista, setLista] = useState<Sessao[] | null>(null)
-  const [nomeToken, setNomeToken] = useState('')
-  const [token, setToken] = useState<string | null>(null)
-  const [urlInsegura, setUrlInsegura] = useState(false)
-  const [copiado, setCopiado] = useState(false)
-  const carrega = () =>
-    api
-      .sessoes()
-      .then(setLista)
-      .catch(() => setLista([]))
-  useCarrega(carrega, [])
-  const navegadores = lista?.filter((s) => s.tipo === 'navegador') ?? []
-  const tokens = lista?.filter((s) => s.tipo === 'token') ?? []
-  const linha = (s: Sessao) => (
-    <div key={s.id} className="linha-ajuste">
-      <Icone nome={s.tipo === 'token' ? 'terminal' : 'computador'} tamanho={18} />
-      <div className="item-textos">
-        <span className="item-nome">
-          {s.nome || (s.tipo === 'token' ? 'Token' : 'Navegador')}
-          {s.atual && (
-            <Etiqueta papel="pronto" icone="ok">
-              esta
-            </Etiqueta>
-          )}
-        </span>
-        <span className="item-sub">
-          {s.usadoEm ? `usado ${quando(s.usadoEm)}` : 'nunca usado'} · criado {quando(s.criadoEm)}
-        </span>
-      </div>
-      {!s.atual && (
-        <Botao
-          pequeno
-          tipo="fantasma"
-          onClick={async () => {
-            await api.fechaSessao(s.id)
-            carrega()
-          }}
-        >
-          {s.tipo === 'token' ? 'Apagar' : 'Sair dela'}
-        </Botao>
-      )}
-    </div>
-  )
-  return (
-    <>
-      <IrParaOCelular />
-      <Aparencia />
-      <section className="grupo-ajustes">
-        <h3>Sessões abertas</h3>
-        <div className="lista-ajustes">{navegadores.map(linha)}</div>
-      </section>
-      <section className="grupo-ajustes">
-        <h3>Tokens para o CLI e scripts</h3>
-        <p className="discreto pequeno">
-          Use com <code>broto</code> ou em qualquer pedido: <code>Authorization: Bearer brt_…</code>. Cada
-          token vale até você apagar.
-        </p>
-        <div className="lista-ajustes">
-          {tokens.map(linha)}
-          <form
-            className="linha-ajuste"
-            onSubmit={async (e) => {
-              e.preventDefault()
-              if (!nomeToken.trim()) return
-              const r = await api.criaToken(nomeToken.trim())
-              setToken(r.token)
-              setUrlInsegura(Boolean(r.urlInsegura))
-              setNomeToken('')
-              carrega()
-            }}
-          >
-            <input
-              value={nomeToken}
-              onChange={(e) => setNomeToken(e.target.value)}
-              placeholder="Nome do token (ex.: notebook)"
-              aria-label="Nome do token"
-              maxLength={80}
-            />
-            <Botao pequeno tipo="secundario" icone="mais" type="submit" disabled={!nomeToken.trim()}>
-              Criar token
-            </Botao>
-          </form>
-        </div>
-        {token && (
-          <output className="token-novo">
-            <p>Copie agora: este token não aparece de novo.</p>
-            {urlInsegura && (
-              <div className="aviso-url">
-                <strong>Este endereço não é seguro</strong>
-                <span>
-                  O token viaja sem criptografia por HTTP. Use HTTPS (funnel ou um domínio) antes de usar o
-                  token fora desta rede.
-                </span>
-              </div>
-            )}
-            <code>{token}</code>
-            <Botao
-              pequeno
-              tipo="secundario"
-              icone={copiado ? 'ok' : 'copiar'}
-              onClick={() => {
-                navigator.clipboard?.writeText(token).then(() => {
-                  setCopiado(true)
-                  setTimeout(() => setCopiado(false), 1400)
-                })
-              }}
-            >
-              {copiado ? 'Copiado' : 'Copiar'}
-            </Botao>
-          </output>
-        )}
-      </section>
-    </>
-  )
-}
-
-const TIPOS_AVISO: [keyof Preferencias['notificacoes']['tipos'], string, string][] = [
-  ['aprovacoes', 'Pedidos de aprovação', 'Um agente pede o seu ok.'],
-  ['mencoes', 'Menções', 'Um agente escreve @seu nome.'],
-  ['falhas', 'Problemas', 'Um trabalho não deu certo.'],
-  ['entregas', 'Entregas', 'Um agente terminou um documento ou arquivo.'],
+const TIPOS_AVISO: [keyof Preferencias['notificacoes']['tipos'], Chave, Chave][] = [
+  ['aprovacoes', 'settings.notifications.type.approvals', 'settings.notifications.type.approvalsHint'],
+  ['mencoes', 'settings.notifications.type.mentions', 'settings.notifications.type.mentionsHint'],
+  ['falhas', 'settings.notifications.type.failures', 'settings.notifications.type.failuresHint'],
+  ['entregas', 'settings.notifications.type.deliveries', 'settings.notifications.type.deliveriesHint'],
 ]
 
 export function NotificacoesSecao() {
+  const { t } = useT()
   const prefs = useEstado((e) => e.prefs)
   const [email, setEmail] = useState<boolean | null>(null)
   const ws = useEstado((e) => e.ws) as string
-  const [permissao, setPermissao] = useState(
-    typeof Notification === 'undefined' ? 'indisponivel' : Notification.permission,
-  )
   useCarrega(
     () =>
       api
@@ -692,45 +248,21 @@ export function NotificacoesSecao() {
     mudaPrefs((p) => ({ ...p, notificacoes: f(p.notificacoes) }))
   return (
     <>
-      <header className="ajustes-topo">
-        <h2>Notificações</h2>
-      </header>
+      <TopoAjustes titulo={t('settings.notifications.title')} texto={t('settings.notifications.intro')} />
+      <AvisosNavegador />
       <section className="grupo-ajustes">
-        <h3>Onde avisar</h3>
+        <h3>{t('settings.notifications.where')}</h3>
         <div className="lista-ajustes">
           <Linha
-            titulo="No navegador"
-            texto={
-              permissao === 'denied'
-                ? 'O navegador bloqueou os avisos deste site. Libere nas permissões do site.'
-                : permissao === 'indisponivel'
-                  ? 'Este navegador não mostra avisos.'
-                  : 'Com o broto.chat aberto numa aba, mesmo em segundo plano.'
-            }
-          >
-            <Interruptor
-              rotulo="Avisos no navegador"
-              ligado={n.navegador && permissao === 'granted'}
-              muda={async (v) => {
-                if (v && permissao !== 'granted' && typeof Notification !== 'undefined') {
-                  const r = await Notification.requestPermission()
-                  setPermissao(r)
-                  if (r !== 'granted') return
-                }
-                mudaN((x) => ({ ...x, navegador: v }))
-              }}
-            />
-          </Linha>
-          <Linha
-            titulo="Por e-mail"
+            titulo={t('settings.notifications.email.title')}
             texto={
               email === false
-                ? 'Este servidor ainda não tem e-mail configurado (SMTP_URL). Quem cuida dele liga.'
-                : 'No e-mail da sua conta.'
+                ? t('settings.notifications.email.missing')
+                : t('settings.notifications.email.hint')
             }
           >
             <Interruptor
-              rotulo="Avisos por e-mail"
+              rotulo={t('settings.notifications.email.label')}
               ligado={n.email}
               muda={(v) => mudaN((x) => ({ ...x, email: v }))}
             />
@@ -738,12 +270,12 @@ export function NotificacoesSecao() {
         </div>
       </section>
       <section className="grupo-ajustes">
-        <h3>O que avisar</h3>
+        <h3>{t('settings.notifications.what')}</h3>
         <div className="lista-ajustes">
-          {TIPOS_AVISO.map(([k, t, d]) => (
-            <Linha key={k} titulo={t} texto={d}>
+          {TIPOS_AVISO.map(([k, nome, dica]) => (
+            <Linha key={k} titulo={t(nome)} texto={t(dica)}>
               <Interruptor
-                rotulo={t}
+                rotulo={t(nome)}
                 ligado={n.tipos[k]}
                 muda={(v) => mudaN((x) => ({ ...x, tipos: { ...x.tipos, [k]: v } }))}
               />
@@ -752,26 +284,29 @@ export function NotificacoesSecao() {
         </div>
       </section>
       <section className="grupo-ajustes">
-        <h3>Silêncio</h3>
+        <h3>{t('settings.notifications.quiet.section')}</h3>
         <div className="lista-ajustes">
-          <Linha titulo="Horário de silêncio" texto="Nada de aviso nesse horário (no fuso do workspace).">
+          <Linha
+            titulo={t('settings.notifications.quiet.title')}
+            texto={t('settings.notifications.quiet.hint')}
+          >
             <Interruptor
-              rotulo="Horário de silêncio"
+              rotulo={t('settings.notifications.quiet.title')}
               ligado={Boolean(n.silencio)}
               muda={(v) => mudaN((x) => ({ ...x, silencio: v ? { de: '22:00', ate: '08:00' } : null }))}
             />
           </Linha>
           {n.silencio && (
-            <Linha titulo="De … até">
+            <Linha titulo={t('settings.notifications.quiet.range')}>
               <span className="linha">
                 <HoraEscolha
-                  rotulo="Começo do silêncio"
+                  rotulo={t('settings.notifications.quiet.start')}
                   valor={n.silencio.de}
                   muda={(de) => mudaN((x) => ({ ...x, silencio: x.silencio ? { ...x.silencio, de } : null }))}
                 />
-                <span className="discreto">até</span>
+                <span className="discreto">{t('settings.notifications.quiet.until')}</span>
                 <HoraEscolha
-                  rotulo="Fim do silêncio"
+                  rotulo={t('settings.notifications.quiet.end')}
                   valor={n.silencio.ate}
                   muda={(ate) =>
                     mudaN((x) => ({ ...x, silencio: x.silencio ? { ...x.silencio, ate } : null }))
@@ -781,320 +316,14 @@ export function NotificacoesSecao() {
             </Linha>
           )}
         </div>
-        <p className="discreto pequeno">
-          Conversas silenciadas (no ⋯ de cada conversa) nunca avisam e não contam como não lidas.
-        </p>
+        <p className="discreto pequeno">{t('settings.notifications.muted')}</p>
       </section>
-    </>
-  )
-}
-
-const CARGOS: Record<Cargo, string> = { dono: 'Dono', admin: 'Admin', membro: 'Membro' }
-
-export function PessoasSecao() {
-  const ws = useEstado((e) => e.ws) as string
-  const painel = useEstado((e) => e.painel)
-  const eu = useEstado((e) => e.conta?.pessoa)
-  const [dados, setDados] = useState<{ membros: Membro[]; convites: Convite[]; email: boolean } | null>(null)
-  const [email, setEmail] = useState('')
-  const [cargo, setCargo] = useState<'membro' | 'admin'>('membro')
-  const [link, setLink] = useState<{ link: string; enviado: boolean; email: string } | null>(null)
-  const [erro, setErro] = useState('')
-  const [tirar, setTirar] = useState<string | null>(null)
-  const [copiado, setCopiado] = useState(false)
-  const [busca, setBusca] = useState('')
-  const [visao, setVisao] = useState<Membro | null>(null)
-  const carrega = () =>
-    api
-      .pessoas(ws)
-      .then(setDados)
-      .catch(() => {})
-  useCarrega(carrega, [ws])
-  if (!painel || !dados || !eu) return null
-  const meuCargo = painel.cargo
-  const pode = meuCargo !== 'membro'
-  const convida = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setErro('')
-    const emails = [...new Set(email.split(/[\s,;]+/).filter(Boolean))]
-    if (emails.length === 1) {
-      try {
-        const r = await api.convida(ws, emails[0] as string, cargo)
-        setLink({ link: r.link, enviado: r.enviado, email: r.convite.email })
-        setEmail('')
-        carrega()
-      } catch (x) {
-        setErro((x as Error).message)
-      }
-      return
-    }
-    setLink(null)
-    const falhas: string[] = []
-    for (const e of emails)
-      await api.convida(ws, e, cargo).catch((x) => falhas.push(`${e}: ${(x as Error).message}`))
-    const foram = emails.length - falhas.length
-    if (foram) avisa(`${foram} ${foram === 1 ? 'convite enviado' : 'convites enviados'}.`)
-    setErro(falhas.join(' · '))
-    setEmail(falhas.map((f) => f.split(':')[0]).join(', '))
-    carrega()
-  }
-  return (
-    <>
-      <header className="ajustes-topo">
-        <h2>Pessoas</h2>
-      </header>
-      {pode && (
-        <section className="grupo-ajustes">
-          <h3>Convidar</h3>
-          <form className="linha convite-form" onSubmit={convida}>
-            <input
-              type="email"
-              multiple
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="email@da-pessoa.com, outra@da-pessoa.com"
-              aria-label="E-mails de quem convidar, separados por vírgula"
-              required
-            />
-            <Escolha<'membro' | 'admin'>
-              rotulo="Papel"
-              valor={cargo}
-              opcoes={[
-                { valor: 'membro', rotulo: 'Membro', sub: 'Conversa e usa os agentes' },
-                { valor: 'admin', rotulo: 'Admin', sub: 'Também muda ajustes, cofre e máquinas' },
-              ]}
-              muda={setCargo}
-            />
-            <Botao tipo="principal" pequeno icone="envelope" type="submit" disabled={!email.trim()}>
-              Convidar
-            </Botao>
-          </form>
-          {erro && <p className="erro-texto pequeno">{erro}</p>}
-          {link && (
-            <output className="token-novo">
-              <p>
-                {link.enviado
-                  ? `Enviamos o convite para ${link.email}. O link também serve:`
-                  : `Mande este link para ${link.email} (este servidor não envia e-mail):`}
-              </p>
-              <code>{link.link}</code>
-              <Botao
-                pequeno
-                tipo="secundario"
-                icone={copiado ? 'ok' : 'copiar'}
-                onClick={() =>
-                  navigator.clipboard?.writeText(link.link).then(() => {
-                    setCopiado(true)
-                    setTimeout(() => setCopiado(false), 1400)
-                  })
-                }
-              >
-                {copiado ? 'Copiado' : 'Copiar'}
-              </Botao>
-            </output>
-          )}
-          <p className="discreto pequeno">
-            Membros conversam e usam os agentes. Admins também mudam ajustes, cofre e máquinas. Donos mudam
-            papéis e apagam o workspace.
-          </p>
-        </section>
-      )}
-      <section className="grupo-ajustes">
-        <h3>O que cada pessoa vê</h3>
-        <p className="discreto pequeno">
-          Em times grandes, cada um vê os setores de que faz parte. Donos, admins e quem tem “Ver todo o time”
-          sempre veem tudo. Ver não é poder: o que cada um faz continua nos cargos.
-        </p>
-        <Segmentado
-          rotulo="O que um membro vê por padrão"
-          valor={painel.workspace.ajustes.visibilidade}
-          desligado={!painel.permissoes.includes('workspace.ajustes')}
-          muda={async (v) => {
-            setErro('')
-            try {
-              await api.ajusta(ws, { ajustes: { visibilidade: v } })
-              await recarrega()
-            } catch (x) {
-              setErro((x as Error).message)
-            }
-          }}
-          opcoes={ESCOPOS.map((e) => ({ valor: e.id, texto: e.nome }))}
-        />
-      </section>
-      <section className="grupo-ajustes">
-        <div className="linha">
-          <h3>No time · {dados.membros.length}</h3>
-          <span className="espaco" />
-          {dados.membros.length > 6 && (
-            <input
-              type="search"
-              className="busca-pessoas"
-              value={busca}
-              onChange={(e) => setBusca(e.target.value)}
-              placeholder="Buscar por nome ou e-mail"
-              aria-label="Buscar pessoa"
-            />
-          )}
-        </div>
-        <div className="lista-ajustes">
-          {dados.membros
-            .filter(
-              (m) =>
-                !busca.trim() || `${m.nome} ${m.email}`.toLowerCase().includes(busca.trim().toLowerCase()),
-            )
-            .map((m) => {
-              const souEu = m.id === eu.id
-              return (
-                <div key={m.id} className="linha-ajuste linha-pessoa">
-                  <AvatarPessoa nome={m.nome} foto={souEu ? eu.foto : null} />
-                  <div className="item-textos">
-                    <span className="item-nome">
-                      {m.nome} {souEu && <span className="discreto">(você)</span>}
-                    </span>
-                    <span className="item-sub">{m.email}</span>
-                  </div>
-                  <button
-                    type="button"
-                    className="visao-pessoa"
-                    disabled={!painel.permissoes.includes('pessoas.gerenciar')}
-                    title="O que esta pessoa vê"
-                    onClick={() => setVisao(m)}
-                  >
-                    <Icone nome="olho" tamanho={13} />
-                    {textoVisao(m, painel.workspace.ajustes.visibilidade, painel.setores)}
-                  </button>
-                  {meuCargo === 'dono' && !souEu ? (
-                    <Escolha<Cargo>
-                      rotulo={`Papel de ${m.nome}`}
-                      tamanho="p"
-                      valor={m.cargo}
-                      opcoes={(Object.entries(CARGOS) as [Cargo, string][]).map(([k, v]) => ({
-                        valor: k,
-                        rotulo: v,
-                      }))}
-                      muda={async (v) => {
-                        setErro('')
-                        try {
-                          await api.mudaCargo(ws, m.id, v)
-                          carrega()
-                        } catch (x) {
-                          setErro((x as Error).message)
-                        }
-                      }}
-                    />
-                  ) : (
-                    <Etiqueta papel={m.cargo === 'dono' ? 'ia' : 'neutro'}>{CARGOS[m.cargo]}</Etiqueta>
-                  )}
-                  {(souEu || (pode && m.cargo !== 'dono') || meuCargo === 'dono') && (
-                    <button
-                      type="button"
-                      className="botao-icone"
-                      aria-label={souEu ? 'Sair do time' : `Tirar ${m.nome} do time`}
-                      title={souEu ? 'Sair do time' : 'Tirar do time'}
-                      onClick={() => setTirar(m.id)}
-                    >
-                      <Icone nome={souEu ? 'sair' : 'x'} tamanho={15} />
-                    </button>
-                  )}
-                </div>
-              )
-            })}
-        </div>
-      </section>
-      {visao && (
-        <VisaoPessoa
-          membro={visao}
-          fecha={() => {
-            setVisao(null)
-            carrega()
-          }}
-        />
-      )}
-      {pode && dados.convites.length > 0 && (
-        <section className="grupo-ajustes">
-          <h3>Convites abertos</h3>
-          <div className="lista-ajustes">
-            {dados.convites.map((c) => (
-              <div key={c.id} className="linha-ajuste">
-                <Icone nome="envelope" tamanho={18} />
-                <div className="item-textos">
-                  <span className="item-nome">{c.email}</span>
-                  <span className="item-sub">
-                    {CARGOS[c.cargo]} · convidado {quando(c.criadoEm)}
-                  </span>
-                </div>
-                <Botao
-                  pequeno
-                  tipo="fantasma"
-                  onClick={() =>
-                    navigator.clipboard?.writeText(`${location.origin}/convite/${c.token}`).then(
-                      () => avisa('Link do convite copiado.'),
-                      () => avisa('Não deu para copiar.', { erro: true }),
-                    )
-                  }
-                >
-                  Copiar link
-                </Botao>
-                <Botao
-                  pequeno
-                  tipo="fantasma"
-                  onClick={async () => {
-                    try {
-                      await api.cancelaConvite(ws, c.id)
-                      avisa(`Convite de ${c.email} cancelado.`)
-                      carrega()
-                    } catch (x) {
-                      avisa((x as Error).message, { erro: true })
-                    }
-                  }}
-                >
-                  Cancelar
-                </Botao>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-      {tirar &&
-        (() => {
-          const m = dados.membros.find((x) => x.id === tirar)
-          if (!m) return null
-          const souEu = m.id === eu.id
-          return (
-            <Confirma
-              titulo={souEu ? `Sair de ${painel.workspace.nome}?` : `Tirar ${m.nome} do time?`}
-              texto={
-                souEu
-                  ? 'Você perde o acesso às conversas, aos agentes e aos arquivos deste workspace. Para voltar, alguém precisa convidar de novo.'
-                  : `${m.nome} perde o acesso às conversas, aos agentes e aos arquivos deste workspace. O que fez fica na auditoria, e dá para convidar de novo depois.`
-              }
-              acao={souEu ? 'Sair do time' : 'Tirar do time'}
-              fecha={() => setTirar(null)}
-              confirma={async () => {
-                setErro('')
-                try {
-                  await api.tiraDoTime(ws, m.id)
-                  setTirar(null)
-                  if (souEu) {
-                    fechaWorkspace()
-                    vai('/', true)
-                  } else {
-                    avisa(`${m.nome} saiu do time.`)
-                    carrega()
-                  }
-                } catch (x) {
-                  setTirar(null)
-                  setErro((x as Error).message)
-                }
-              }}
-            />
-          )
-        })()}
     </>
   )
 }
 
 export function WorkspaceSecao() {
+  const { t } = useT()
   const painel = useEstado((e) => e.painel)
   const conta = useEstado((e) => e.conta)
   const [novo, setNovo] = useState(() => {
@@ -1113,28 +342,24 @@ export function WorkspaceSecao() {
   const dono = painel.cargo === 'dono'
   return (
     <>
-      <header className="ajustes-topo">
-        <h2>Dados e exclusão</h2>
-        <p className="discreto">Seus workspaces, o backup deste e o que não tem volta.</p>
-      </header>
       {erro && <p className="erro-texto">{erro}</p>}
       <section className="grupo-ajustes">
-        <h3>Seus workspaces</h3>
+        <h3>{t('settings.data.mine')}</h3>
         <div className="lista-ajustes">
           {(conta.workspaces ?? []).map((w) => (
             <div key={w.id} className="linha-ajuste">
               <Icone nome="grade" tamanho={18} />
               <div className="item-textos">
                 <span className="item-nome">{w.nome}</span>
-                <span className="item-sub">{CARGOS[w.cargo]}</span>
+                <span className="item-sub">{t(CARGOS[w.cargo])}</span>
               </div>
               {w.id === ws.id ? (
                 <Etiqueta papel="pronto" icone="ok">
-                  aberto
+                  {t('settings.data.open')}
                 </Etiqueta>
               ) : (
                 <Botao pequeno tipo="secundario" onClick={() => vai(`/w/${w.id}`)}>
-                  Abrir
+                  {t('settings.data.openAction')}
                 </Botao>
               )}
             </div>
@@ -1159,47 +384,44 @@ export function WorkspaceSecao() {
                 autoFocus
                 value={nome}
                 onChange={(e) => setNome(e.target.value)}
-                placeholder="Nome do novo time"
-                aria-label="Nome do novo workspace"
+                placeholder={t('settings.data.newName')}
+                aria-label={t('settings.data.newLabel')}
                 maxLength={80}
               />
               <Botao pequeno tipo="principal" type="submit" disabled={!nome.trim()}>
-                Criar
+                {t('settings.data.create')}
               </Botao>
               <Botao pequeno tipo="fantasma" onClick={() => setNovo(false)}>
-                Cancelar
+                {t('settings.data.cancel')}
               </Botao>
             </form>
           ) : (
             <button type="button" className="linha-ajuste linha-acao" onClick={() => setNovo(true)}>
-              <Icone nome="mais" tamanho={18} /> Novo workspace
+              <Icone nome="mais" tamanho={18} />
+              {t('settings.data.new')}
             </button>
           )}
         </div>
       </section>
       {painel.cargo !== 'membro' && (
         <section className="grupo-ajustes">
-          <h3>Backup</h3>
+          <h3>{t('settings.data.backup')}</h3>
           <div className="lista-ajustes">
-            <Linha
-              titulo="Exportar tudo"
-              texto="Um arquivo JSON com agentes, conversas, tarefas, rotinas, wiki e auditoria. O cofre sai sem os valores."
-            >
+            <Linha titulo={t('settings.data.export.title')} texto={t('settings.data.export.hint')}>
               <a className="botao botao-secundario botao-p" href={api.urlExportar(ws.id)} download>
-                <Icone nome="download" tamanho={14} /> Baixar
+                <Icone nome="download" tamanho={14} />
+                {t('settings.data.download')}
               </a>
             </Linha>
             {dono && (
-              <Linha
-                titulo="Relatório de erros"
-                texto="Os erros recentes deste servidor, sem chaves: o motivo de quando um agente não conseguiu terminar."
-              >
+              <Linha titulo={t('settings.data.errors.title')} texto={t('settings.data.errors.hint')}>
                 <a
                   className="botao botao-secundario botao-p"
                   href={api.urlRelatorioErros(ws.id)}
                   download="erros-broto.json"
                 >
-                  <Icone nome="download" tamanho={14} /> Baixar
+                  <Icone nome="download" tamanho={14} />
+                  {t('settings.data.download')}
                 </a>
               </Linha>
             )}
@@ -1208,23 +430,23 @@ export function WorkspaceSecao() {
       )}
       {dono && (
         <section className="grupo-ajustes zona-perigo">
-          <h3>Zona de perigo</h3>
+          <h3>{t('settings.data.danger')}</h3>
           <div className="lista-ajustes">
             <Linha
-              titulo={`Apagar ${ws.nome}`}
-              texto="Apaga agentes, conversas, arquivos e o cofre deste workspace. Não dá para desfazer."
+              titulo={t('settings.data.delete.title', { nome: ws.nome })}
+              texto={t('settings.data.delete.hint')}
             >
               {!apagando && (
                 <Botao pequeno tipo="perigo" onClick={() => setApagando(true)}>
-                  Apagar
+                  {t('settings.data.delete')}
                 </Botao>
               )}
             </Linha>
             {apagando && (
               <p className="aviso-linha atencao">
-                Antes de apagar, baixe o backup: depois disso não há como recuperar.{' '}
+                {t('settings.data.delete.warn')}
                 <a href={api.urlExportar(ws.id)} download>
-                  Baixar o backup agora
+                  {t('settings.data.delete.backupNow')}
                 </a>
               </p>
             )}
@@ -1248,14 +470,14 @@ export function WorkspaceSecao() {
                 <input
                   value={confirma}
                   onChange={(e) => setConfirma(e.target.value)}
-                  placeholder={`Digite ${ws.nome} para confirmar`}
-                  aria-label="Nome do workspace para confirmar"
+                  placeholder={t('settings.data.delete.placeholder', { nome: ws.nome })}
+                  aria-label={t('settings.data.delete.label')}
                 />
                 <Botao pequeno tipo="perigo" type="submit" disabled={confirma.trim() !== ws.nome}>
-                  Apagar para sempre
+                  {t('settings.data.delete.forever')}
                 </Botao>
                 <Botao pequeno tipo="fantasma" onClick={() => setApagando(false)}>
-                  Cancelar
+                  {t('settings.data.cancel')}
                 </Botao>
               </form>
             )}
@@ -1263,85 +485,5 @@ export function WorkspaceSecao() {
         </section>
       )}
     </>
-  )
-}
-
-const nomeEscopo = (e: Escopo) => ESCOPOS.find((x) => x.id === e)?.nome ?? e
-
-function textoVisao(m: Membro, padrao: Escopo, setores: { id: string; nome: string }[]) {
-  if (m.cargo !== 'membro') return 'Todo o time'
-  const e = m.escopo ?? padrao
-  const nomes = m.setores.map((id) => setores.find((s) => s.id === id)?.nome).filter(Boolean)
-  if (e === 'setores') return nomes.length ? nomes.join(', ') : 'Os seus setores (nenhum ainda)'
-  return `${nomeEscopo(e)}${m.escopo ? '' : ' (padrão)'}`
-}
-
-function VisaoPessoa({ membro: m, fecha }: { membro: Membro; fecha: () => void }) {
-  const ws = useEstado((e) => e.ws) as string
-  const painel = useEstado((e) => e.painel)
-  const [escopo, setEscopo] = useState<Escopo | 'padrao'>(m.escopo ?? 'padrao')
-  const [setores, setSetores] = useState<string[]>(m.setores)
-  const [erro, setErro] = useState('')
-  if (!painel) return null
-  const salva = async () => {
-    setErro('')
-    try {
-      await api.mudaVisao(ws, m.id, { escopo: escopo === 'padrao' ? null : escopo, setores })
-      fecha()
-    } catch (x) {
-      setErro((x as Error).message)
-    }
-  }
-  const padrao = painel.workspace.ajustes.visibilidade
-  return (
-    <Modal
-      titulo={`O que ${m.nome.split(' ')[0]} vê`}
-      texto={m.cargo !== 'membro' ? 'Como admin ou dono, vê todo o time de qualquer jeito.' : undefined}
-      fecha={fecha}
-      largura="medio"
-      rodape={
-        <>
-          <Botao tipo="fantasma" onClick={fecha}>
-            Cancelar
-          </Botao>
-          <Botao tipo="principal" onClick={salva}>
-            Salvar
-          </Botao>
-        </>
-      }
-    >
-      <Escolha<Escopo | 'padrao'>
-        rotulo="Escopo"
-        cheia
-        valor={escopo}
-        muda={setEscopo}
-        opcoes={[
-          { valor: 'padrao', rotulo: `Padrão do workspace (${nomeEscopo(padrao).toLowerCase()})` },
-          ...ESCOPOS.map((e) => ({ valor: e.id, rotulo: e.nome, sub: e.descricao })),
-        ]}
-      />
-      <p className="secao-titulo">SETORES DE QUE FAZ PARTE</p>
-      {painel.setores.length === 0 ? (
-        <p className="discreto pequeno">Nenhum setor criado ainda.</p>
-      ) : (
-        <div className="filtros">
-          {painel.setores.map((s) => {
-            const tem = setores.includes(s.id)
-            return (
-              <button
-                key={s.id}
-                type="button"
-                className={`pilula ${tem ? 'sel' : ''}`}
-                aria-pressed={tem}
-                onClick={() => setSetores(tem ? setores.filter((x) => x !== s.id) : [...setores, s.id])}
-              >
-                {tem && <Icone nome="ok" tamanho={12} />} {s.nome}
-              </button>
-            )
-          })}
-        </div>
-      )}
-      {erro && <p className="erro-texto">{erro}</p>}
-    </Modal>
   )
 }

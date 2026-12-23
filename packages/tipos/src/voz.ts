@@ -1,16 +1,12 @@
-/** Motor de voz: o que transforma a fala da pessoa em texto (ditado no campo e mensagens de voz). */
+import { comTextos } from './textosLazy'
 
-/** Até 5 minutos por ditado: em WAV de 16 kHz, cabe no limite de 10 MB de um pedido. */
 export const LIMITE_DITADO_MS = 5 * 60_000
 
 export type ModeloVozLocal = 'parakeet-tdt-v3' | 'whisper-small'
 
 export interface ArquivoModeloVoz {
-  /** nome do arquivo no repositório e no disco */
   nome: string
-  /** tamanho em bytes, para o progresso */
   bytes: number
-  /** sha256 em hexadecimal: arquivo que não bate é apagado */
   sha256: string
 }
 
@@ -18,19 +14,16 @@ export interface CatalogoVozLocal {
   id: ModeloVozLocal
   nome: string
   descricao: string
-  /** repositório no Hugging Face com os arquivos ONNX do sherpa-onnx */
   repositorio: string
-  /** revisão fixa: o que baixa hoje é o mesmo que baixa amanhã */
   revisao: string
   tipo: 'transducer' | 'whisper'
   arquivos: ArquivoModeloVoz[]
 }
 
-export const MODELOS_VOZ_LOCAIS: CatalogoVozLocal[] = [
+const MODELOS_VOZ_BASE: Omit<CatalogoVozLocal, 'descricao'>[] = [
   {
     id: 'parakeet-tdt-v3',
     nome: 'Parakeet TDT v3',
-    descricao: '25 línguas europeias, português incluído. O mais rápido e o mais preciso daqui.',
     repositorio: 'csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8',
     revisao: '47ae16ffe8296c615b38407145d645adf5f9e8c0',
     tipo: 'transducer',
@@ -60,7 +53,6 @@ export const MODELOS_VOZ_LOCAIS: CatalogoVozLocal[] = [
   {
     id: 'whisper-small',
     nome: 'Whisper Small',
-    descricao: 'Quase 100 línguas. Mais lento e erra mais em português.',
     repositorio: 'csukuangfj/sherpa-onnx-whisper-small',
     revisao: '8f3c18b358db4d1f2fc1eae49d75cd20989e4309',
     tipo: 'whisper',
@@ -84,7 +76,10 @@ export const MODELOS_VOZ_LOCAIS: CatalogoVozLocal[] = [
   },
 ]
 
-/** Tamanho total de um modelo local, em bytes. */
+export const MODELOS_VOZ_LOCAIS: CatalogoVozLocal[] = MODELOS_VOZ_BASE.map((m) =>
+  comTextos(m, { descricao: `voice.local.${m.id}.desc` }),
+)
+
 export const tamanhoDoModeloVoz = (m: { arquivos: ArquivoModeloVoz[] }) =>
   m.arquivos.reduce((s, a) => s + a.bytes, 0)
 
@@ -100,10 +95,9 @@ export interface CatalogoFalaLocal {
   arquivos: ArquivoModeloVoz[]
 }
 
-export const MODELO_FALA_LOCAL: CatalogoFalaLocal = {
+const MODELO_FALA_BASE: Omit<CatalogoFalaLocal, 'descricao'> = {
   id: 'supertonic-3',
   nome: 'Supertonic 3',
-  descricao: 'Lê as respostas em voz alta neste servidor, em 31 línguas, português incluído.',
   repositorio: 'csukuangfj2/sherpa-onnx-supertonic-3-tts-int8-2026-05-11',
   revisao: 'cca5a0e6c96e1d2c720986bf7e75fcc81dee3ae4',
   tipo: 'supertonic',
@@ -146,12 +140,15 @@ export const MODELO_FALA_LOCAL: CatalogoFalaLocal = {
   ],
 }
 
+export const MODELO_FALA_LOCAL: CatalogoFalaLocal = comTextos(MODELO_FALA_BASE, {
+  descricao: 'voice.speech.supertonic-3.desc',
+})
+
 export const VOZES_DA_FALA = 10
 export const LIMITE_FALA_CARACTERES = 1200
 
 export type ProvedorVoz = 'openai' | 'groq' | 'outro'
 
-/** Serviços de transcrição no formato `/audio/transcriptions` da OpenAI. */
 export const PROVEDORES_VOZ: { id: ProvedorVoz; nome: string; url: string; modelos: string[] }[] = [
   {
     id: 'openai',
@@ -165,10 +162,9 @@ export const PROVEDORES_VOZ: { id: ProvedorVoz; nome: string; url: string; model
     url: 'https://api.groq.com/openai/v1',
     modelos: ['whisper-large-v3-turbo', 'whisper-large-v3'],
   },
-  { id: 'outro', nome: 'Outro compatível com OpenAI', url: '', modelos: [] },
+  comTextos({ id: 'outro' as const, url: '', modelos: [] }, { nome: 'voice.provider.outro' }),
 ]
 
-/** O provedor de um endereço compatível com OpenAI; o OpenRouter não transcreve. */
 export function provedorVozDoEndereco(url: string | undefined): ProvedorVoz | null {
   if (!url) return 'openai'
   if (/openrouter\.ai/.test(url)) return null
@@ -177,15 +173,9 @@ export function provedorVozDoEndereco(url: string | undefined): ProvedorVoz | nu
   return 'outro'
 }
 
-/**
- * O motor escolhido para o workspace. Sem escolha (null), vale o automático: os segredos VOZ_* ou
- * a conta OpenAI ou Groq que o time já pôs.
- */
 export type MotorVoz =
   | { tipo: 'local'; modelo: ModeloVozLocal }
-  /** uma conta de IA que o time já cadastrou (OpenAI ou compatível) */
   | { tipo: 'conta'; contaId: string; modelo: string }
-  /** uma chave só da voz, guardada cifrada no segredo VOZ_API_KEY */
   | { tipo: 'chave'; provedor: ProvedorVoz; url?: string; modelo: string }
 
 export type EstadoModeloVoz =
@@ -194,20 +184,13 @@ export type EstadoModeloVoz =
   | { estado: 'pronto' }
   | { estado: 'erro'; motivo: string }
 
-/** O que a tela lê em GET /voz. */
 export interface SituacaoVoz {
-  /** se o ditado e as mensagens de voz viram texto agora */
   transcreve: boolean
-  /** o motor escolhido; null é o automático */
   motor: MotorVoz | null
-  /** em texto, o que transcreve de fato (ex. "Parakeet TDT v3, neste servidor") */
   usando: string | null
-  /** se quem transcreve roda neste servidor: aí o ditado ao vivo mostra também o texto provisório */
   local: boolean
-  /** se este servidor consegue rodar modelos locais (o pacote nativo carregou) */
   localDisponivel: boolean
   locais: { id: ModeloVozLocal; situacao: EstadoModeloVoz }[]
   fala?: EstadoModeloVoz
-  /** se há uma chave só da voz guardada (o valor nunca volta) */
   chaveGuardada: boolean
 }

@@ -1,74 +1,75 @@
-# 0022. O braço direito: o agente principal gere o time, com histórico e desfazer
+# 0022. The right hand: the main agent runs the team, with history and undo
 
-- Status: aceito
-- Data: 2026-12-10
+- Status: accepted
+- Date: 2026-12-10
 
-## Contexto
+## Context
 
-O agente principal respondia no Início e resumia o que os outros fizeram, mas não mexia em
-nada. A pessoa quer que ele seja uma IA global do workspace, que:
-- muda ajustes;
-- cria e altera agentes;
-- agenda rotinas para os outros;
-- faz propostas e manda os outros trabalharem.
+The main agent answered on Home and summarized what the others did, but changed nothing. The
+person wants it to be a global AI for the workspace, one that:
+- changes settings;
+- creates and edits agents;
+- schedules routines for the others;
+- makes proposals and tells the others to work.
 
-Tudo com auditoria e histórico de alterações.
+All with audit and change history.
 
-## Decisão
+## Decision
 
-**Ferramentas de gestão** num grupo de acesso novo, "Gestão do time".
-- Para ver: `ver_time`, `ver_agente` e `historico_de_mudancas`.
-- Para agir: `criar_agente`, `alterar_agente`, `alterar_ajustes`, `agendar_rotina_para`, `mandar_fazer` e `propor_mudancas`.
+**Management tools** in a new access group, "Team management".
+- To view: `ver_time`, `ver_agente` and `historico_de_mudancas`.
+- To act: `criar_agente`, `alterar_agente`, `alterar_ajustes`, `agendar_rotina_para`, `mandar_fazer` and `propor_mudancas`.
 
-O agente principal tem esse acesso sem precisar marcar nada (`acessoEfetivo`); os outros só se
-alguém der. Dar a gestão a outro agente pede a permissão de mudar os ajustes.
+The main agent has this access without anyone ticking anything (`acessoEfetivo`); the others only
+if someone grants it. Granting management to another agent requires the permission to change settings.
 
-**Nunca mais do que a pessoa.** O agente age em nome de quem pediu (numa rotina, de quem cuida
-dele) e cada mudança exige a permissão que a tela exigiria dessa pessoa:
-- `agentes.criar` para criar um agente;
-- `agentes.editar` (ou ser quem cuida do agente) para mudar um agente;
-- `autonomia.gerenciar` para mexer em autonomia;
-- `workspace.ajustes` para mudar ajustes;
-- `rotinas.criar` para criar rotinas.
+**Never more than the person.** The agent acts on behalf of whoever asked (in a routine, whoever
+looks after it) and each change requires the permission the screen would require of that person:
+- `agentes.criar` to create an agent;
+- `agentes.editar` (or being the agent's caretaker) to change an agent;
+- `autonomia.gerenciar` to touch autonomy;
+- `workspace.ajustes` to change settings;
+- `rotinas.criar` to create routines.
 
-Os dados que vêm do modelo são limpos campo a campo: só campos conhecidos, com tipo e tamanho
-certos, e nomes de agentes e setores conferidos.
+Data coming from the model is cleaned field by field: only known fields, with the right type and
+size, and agent and sector names checked.
 
-**Autonomia.** As ferramentas que mudam caem numa categoria nova, "Gestão do time" (sensível).
-- No padrão de um workspace novo, ela pede ok.
-- No modo automático, o verificador barra quando o pedido não fala de agente, ajuste ou rotina.
-- Ver o time e propor nunca pedem ok, porque propor não muda nada.
+**Autonomy.** The tools that change things fall into a new category, "Team management" (sensitive).
+- In the default of a new workspace, it asks for approval.
+- In automatic mode, the verifier blocks when the request does not mention an agent, setting or routine.
+- Viewing the team and proposing never ask for approval, because proposing changes nothing.
 
-**Um histórico só** (`mudancas`). Cada mudança guarda:
-- o que mudou (alvo e ação) e só os campos que mudaram, com antes e depois;
-- quem fez e em nome de quem;
-- de qual execução ou proposta veio, e o motivo.
+**One history only** (`mudancas`). Each change stores:
+- what changed (target and action) and only the fields that changed, with before and after;
+- who did it and on whose behalf;
+- which run or proposal it came from, and the reason.
 
-Entram aí as mudanças do braço direito, das propostas aplicadas e das feitas por pessoas na tela
-(agentes e ajustes). O SSO fica de fora, porque tem segredo e tela própria.
+It covers changes by the right hand, applied proposals and those made by people on the screen
+(agents and settings). SSO is left out, because it has secrets and its own screen.
 
-**Desfazer** volta o valor de antes, e a volta também entra no histórico:
-- um agente criado vai para o arquivo;
-- uma rotina criada é apagada.
+**Undo** brings back the previous value, and the undo also enters the history:
+- a created agent goes to the archive;
+- a created routine is deleted.
 
-Se o mesmo campo mudou de novo depois, é preciso desfazer a mais nova primeiro. Desfazer pede a
-mesma permissão que fazer. Dá para desfazer pelo cartão da mudança na conversa ou em Ajustes ›
-Histórico de mudanças.
+If the same field changed again afterwards, the newer change must be undone first. Undo requires
+the same permission as doing. It can be done from the change card in the conversation or in
+Settings › Change history.
 
-**Propostas.** Várias mudanças com um porquê, para uma pessoa aplicar ou recusar de uma vez.
-- Aparecem na conversa e em "Pede você".
-- Aplicar confere tudo com as permissões de quem clica e aplica numa transação: ou entra tudo,
-  ou nada.
-- Dois cliques não aplicam duas vezes.
+**Proposals.** Several changes with a reason, for a person to apply or refuse at once.
+- They appear in the conversation and in "Needs you".
+- Applying checks everything against the permissions of whoever clicks and applies in one
+  transaction: either everything goes in, or nothing.
+- Two clicks do not apply twice.
 
-**Mandar fazer** cria uma tarefa já começada na caixa de entrada do outro agente. O resultado
-aparece na conversa direta dele com quem pediu.
+**Tell to do** creates a task already started in the other agent's inbox. The result shows up in
+its direct conversation with whoever asked.
 
-## Consequências
+## Consequences
 
-- "Crie um agente de atendimento", "deixe o Max no automático" e "baixe o custo do Rui" viram
-  ação ou proposta, com trilha completa.
-- Toda configuração tem um passado consultável e reversível, venha de pessoa ou de agente.
-- A auditoria continua registrando cada passo (`gestao.*`).
-- Máquinas, cofre, conexões, pessoas e cargos ficaram fora nesta primeira versão. Entraram
-  depois, com regras próprias, no [ADR 0023](0023-gestao-de-pessoas-acessos-e-recursos.md).
+- "Create a support agent", "put Max on automatic" and "lower Rui's cost" become an action or a
+  proposal, with a full trail.
+- Every configuration has a past that can be queried and reverted, whether it comes from a person
+  or an agent.
+- The audit keeps recording each step (`gestao.*`).
+- Machines, vault, connections, people and roles were left out of this first version. They came
+  later, with their own rules, in [ADR 0023](0023-gestao-de-pessoas-acessos-e-recursos.md).

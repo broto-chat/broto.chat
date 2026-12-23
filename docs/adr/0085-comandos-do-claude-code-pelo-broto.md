@@ -1,33 +1,33 @@
-# 0085. Os comandos do Claude Code passam pelo broto
+# 0085. Claude Code commands go through broto
 
-- Status: aceito
-- Data: 2026-12-15
+- Status: accepted
+- Date: 2026-12-15
 
-## Contexto
+## Context
 
-O agente com cérebro Claude Code roda o `claude -p` com `--permission-mode acceptEdits`. Nesse
-modo, sem ninguém no terminal, o Bash do próprio Claude Code recusa todo comando que não está
-liberado com "This command requires approval". O pedido de ok nunca chega à conversa, então
-`git clone`, `gh auth status` ou `npm install` simplesmente não rodam. A ponte MCP ainda
-escondia do Claude Code o `rodar_comando` do broto, que é o caminho que leva o GitHub do time
-(ADR 0062), roda na máquina do agente e passa pela autonomia e pelos pedidos de ok.
+An agent with a Claude Code brain runs `claude -p` with `--permission-mode acceptEdits`. In that
+mode, with nobody at the terminal, Claude Code's own Bash refuses every command that is not allowed
+with "This command requires approval". The approval request never reaches the conversation, so
+`git clone`, `gh auth status` or `npm install` simply do not run. The MCP bridge also hid broto's
+`rodar_comando` from Claude Code, which is the path that carries the team's GitHub (ADR 0062), runs
+on the agent's machine and goes through autonomy and approval requests.
 
-Mesmo se o Bash rodasse, rodaria na pasta do agente no servidor, e não no computador dele.
+Even if Bash ran, it would run in the agent's folder on the server, and not on its computer.
 
-## Decisão
+## Decision
 
-1. **Terminal pelo broto.** A ponte oferece sempre as ferramentas de `comandos` do broto
-   (`rodar_comando`, `processo_iniciar`, `processo_ver`, `processo_parar`), e o Claude Code
-   recebe `--disallowedTools` com o próprio terminal (`Bash`, `BashOutput`, `KillShell`).
-2. **Arquivos onde estão.** Sem máquina, o Claude Code segue com as próprias ferramentas de
-   arquivo na pasta do agente. Com máquina, elas também ficam desligadas e os arquivos vão pelas
-   ferramentas do broto (ADR 0083), porque estão no computador do agente.
-3. O prompt do agente com Claude Code diz isso numa linha.
+1. **Terminal through broto.** The bridge always offers broto's `comandos` tools (`rodar_comando`,
+   `processo_iniciar`, `processo_ver`, `processo_parar`), and Claude Code receives
+   `--disallowedTools` with its own terminal (`Bash`, `BashOutput`, `KillShell`).
+2. **Files where they are.** Without a machine, Claude Code keeps its own file tools in the agent's
+   folder. With a machine, those are also turned off and files go through broto's tools (ADR 0083),
+   because they are on the agent's computer.
+3. The prompt of an agent with Claude Code says this in one line.
 
-## Consequências
+## Consequences
 
-- Comandos do Claude Code pedem ok na conversa como os de qualquer agente, "aprovar sempre"
-  vale, e o GitHub ligado ao time funciona sem chave.
-- Perde-se o terminal interativo do Claude Code (saída ao vivo, shell persistente entre
-  comandos); `processo_iniciar` cobre os comandos longos.
-- Uma ferramenta nova de terminal do Claude Code precisa entrar na lista para ficar desligada.
+- Claude Code commands ask for approval in the conversation like any agent's, "always approve"
+  applies, and the GitHub linked to the team works without a key.
+- The interactive Claude Code terminal is lost (live output, a shell that persists between
+  commands); `processo_iniciar` covers the long commands.
+- A new Claude Code terminal tool has to be added to the list to stay turned off.

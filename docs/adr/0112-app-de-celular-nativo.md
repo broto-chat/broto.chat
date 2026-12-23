@@ -1,23 +1,30 @@
-# 0112. App de celular nativo
+# 0112. Native mobile app
 
-Data: 16/12/2026 · Estado: aceito
+Date: 2026-12-16 · Status: accepted
 
-## Contexto
+## Context
 
-No celular, o broto era o app web instalável (PWA): aviso por Web Push (ADR 0073) e entrada por QR com sessão de 30 dias em cookie (#481). Funciona, mas fica atrás de um app de verdade em coisas que pesam no dia a dia de quem acompanha agentes pelo celular: aviso confiável no iPhone, câmera para o QR dentro do app, compartilhar de outro app para um agente, gravar voz, gestos e listas nativas e estar na loja.
+On the phone, Broto was the installable web app (PWA): notifications by Web Push (ADR 0073) and sign-in by QR with a 30-day cookie session (#481). It works, but falls behind a real app on things that weigh in the daily life of someone following agents from their phone: reliable notifications on iPhone, a camera for the QR inside the app, sharing from another app to an agent, recording voice, native gestures and lists, and being in the store.
 
-## Decisão
+## Decision
 
-- Um app nativo em `apps/mobile`, com Expo (SDK 58) e expo-router, no mesmo monorepo. Ele só importa `packages/tipos` e `packages/tokens`, como a web, e fala com o servidor só pela API.
-- Entrada pelo mesmo QR de Ajustes > Celular. O app lê o QR com a câmera (ou o link colado), separa o endereço do broto e o bilhete, e chama `/api/conta/parear-celular/entrar` com `app: true`. O servidor responde com uma sessão `brs_...` no corpo, sem cookie; o app a guarda no cofre do aparelho (Keychain, Keystore) e manda `Authorization: Bearer brs_...` em cada pedido.
-- A sessão do app é uma sessão comum (tipo navegador, 30 dias), com nome "App do broto: <aparelho>", então aparece e fecha em Conta como as outras, e sair no app apaga só ela.
-- O ao vivo é o mesmo fluxo de avisos da web (`/eventos`), lido com um cliente de SSE que aceita cabeçalho; ao voltar da queda, o app relê o painel.
-- http só para endereços de casa (o próprio aparelho e a rede local); fora disso, só https.
-- Cores só dos tokens; as regras de cor, travessão e console do contrato passam a valer para `apps/mobile/src`.
-- A primeira versão vem em partes: entrar, conversas e o chat ao vivo; depois Caixa e aprovações com aviso nativo, agentes e tarefas, compartilhar e voz, e o build de teste.
+- A native app in `apps/mobile`, with Expo (SDK 58) and expo-router, in the same monorepo. It only imports `packages/tipos` and `packages/tokens`, like the web, and talks to the server only through the API.
+- Sign-in through the same QR in Settings > Mobile. The app reads the QR with the camera (or the pasted link), separates the Broto address from the ticket, and calls `/api/conta/parear-celular/entrar` with `app: true`. The server responds with a `brs_...` session in the body, no cookie; the app stores it in the device vault (Keychain, Keystore) and sends `Authorization: Bearer brs_...` on every request.
+- The app session is an ordinary session (browser type, 30 days), named "Broto app: <device>", so it shows up and is closed in Account like the others, and signing out in the app deletes only it.
+- Live updates use the same notice stream as the web (`/eventos`), read with an SSE client that accepts a header; after a dropped connection comes back, the app rereads the panel.
+- http only for home addresses (the device itself and the local network); otherwise, https only.
+- Colors only from the tokens; the contract's color, dash and console rules now apply to `apps/mobile/src`.
+- The first version comes in parts: sign-in, conversations and the live chat; then Inbox and approvals with native notifications, agents and tasks, share and voice, and the test build.
 
-## Consequências
+## Consequences
 
-- Sem cookie no app, o pedido do app não depende de CORS nem de cookie de terceiro; a proteção contra CSRF segue sendo o corpo JSON.
-- Publicar nas lojas pede contas de desenvolvedor da Apple e do Google; até lá, o Android instala um APK de teste.
-- Mais dependências (Expo, React Native e o cliente de SSE), todas com licença compatível.
+- With no cookie in the app, the app's request does not depend on CORS or a third-party cookie; CSRF protection remains the JSON body.
+- Publishing to the stores requires Apple and Google developer accounts; until then, Android installs a test APK.
+- More dependencies (Expo, React Native and the SSE client), all with a compatible license.
+
+## Only the latest QR is valid (2026-12-19)
+
+Each pairing QR is valid for 2 minutes, once only, and delivers a 30-day session. Generating a new QR
+cancels the previous ones for the same person: an old QR left in a screenshot or in view on the
+screen no longer signs into the account. Before, up to 5 were valid together. The only cost is that,
+with pairing open in two tabs, the most recent tab's QR is the valid one.

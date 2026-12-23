@@ -1,40 +1,40 @@
-# 0135. Agentes que não travam: terminal pelo papel, tarefa que espera, hora no fuso e arquivos que chegam
+# 0135. Agents that do not get stuck: terminal by role, a task that waits, time in the right timezone and files that arrive
 
-Data: 16/12/2026 · Estado: aceito
+Date: 2026-12-16 · Status: accepted
 
-## Contexto
+## Context
 
-Primeiro uso de um time de desenvolvimento de verdade (MASP, 14 a 16/12/2026: PM, três devs e uma QA no Claude Code). Das tarefas, só um dev conseguia ir de ponta a ponta. O resto parava em pontos que não eram do trabalho:
+First use by a real development team (MASP, 2026-12-14 to 2026-12-16: a PM, three devs and a QA on Claude Code). Of the tasks, only one dev could go end to end. The rest stopped at points that were not part of the work:
 
-- A Seiva criou o time sem dizer os acessos, e os agentes nasceram com comandos desligados. Só o Rui ganhou o terminal depois. A Nina pediu "religar o rodar_comando" seis vezes, e a QA não abriu um zip nem leu o log do Actions.
-- Sem terminal, os agentes tentavam o GitHub pelo navegador e pediam que alguém entrasse na conta. O conector devolvia "baixou o arquivo" sem o texto, porque o conteúdo vem numa parte `resource` do MCP, que o broto descartava.
-- Sem máquina própria, o agente não ouvia que podia instalar o que faltasse, e perguntava antes de instalar o `gh`. O git sem nome de autor falhava no commit.
-- Cada pedido de ok no Claude Code virava uma mensagem "Preciso do seu ok para continuar.", sem dizer o quê: sete seguidas numa resposta.
-- O pedido "assuma a minha tela" expirava em 5 minutos, com o mesmo prazo das aprovações de risco, e a QA ficou quatro vezes parada no login.
-- Uma tarefa com item aberto voltava ao agente na hora, mesmo quando ele dizia que esperava uma pessoa: oito voltas em um minuto, oito mensagens quase iguais, e a tarefa ia para "pronta para revisão" sem nada feito.
-- "Volto às 20:02" quando eram 17:02: as horas que voltavam das ferramentas saíam em UTC, e o agente remarcava achando que tinha errado.
-- O que um agente entregava na conversa (zip, vídeo) não chegava à pasta de quem lia.
-- Prova e plano só aceitavam a tarefa da própria execução.
-- O limite da conta de IA virava erro final, e alguém precisava mandar "tente novamente".
+- Seiva created the team without stating the accesses, and the agents were born with commands turned off. Only Rui got the terminal afterwards. Nina asked to "turn rodar_comando back on" six times, and the QA could not open a zip or read the Actions log.
+- With no terminal, the agents tried GitHub through the browser and asked someone to log into the account. The connector returned "downloaded the file" without the text, because the content comes in an MCP `resource` part, which broto discarded.
+- With no machine of their own, the agent was not told it could install whatever was missing, and asked before installing `gh`. Git without an author name failed on commit.
+- Each request for an OK in Claude Code became a message "I need your OK to continue.", without saying what for: seven in a row in one reply.
+- The "take over my screen" request expired in 5 minutes, the same deadline as risk approvals, and the QA sat blocked at login four times.
+- A task with an open item went back to the agent right away, even when it said it was waiting for a person: eight turns in one minute, eight nearly identical messages, and the task went to "ready for review" with nothing done.
+- "I'll be back at 20:02" when it was 17:02: the times returned by the tools came out in UTC, and the agent rescheduled thinking it had made a mistake.
+- What an agent delivered in the conversation (zip, video) did not reach the folder of whoever was reading.
+- Proof and plan only accepted the task of their own run.
+- The AI account limit became a final error, and someone had to send "try again".
 
-## Decisão
+## Decision
 
-- **Acessos pelo papel.** Criar um agente cuja função começa por dev, QA, engenheiro, front-end, back-end, mobile ou devops liga `comandos` e `arquivos` para escrever, por baixo do que veio pedido. A função é lida só até o primeiro ":" ou ",", para "PM: distribui entre os devs" continuar PM. Alterar acessos devolve o que ficou valendo, e o braço direito confere com `ver_time` antes de contar.
-- **Sem terminal, o agente diz por quê.** O prompt de quem não roda comandos diz o acesso que falta e quem libera, em vez de "a ferramenta sumiu".
-- **GitHub pelo git e pelo gh.** O prompt manda ler código, PR, diff e log do Actions com `git` e `gh` (`gh pr diff`, `gh run view --log-failed`) e nunca pedir login no navegador. O resultado de um app MCP junta o texto das partes `resource` e cita as `resource_link`.
-- **Instalar sem pedir.** Sem máquina, o prompt diz o que o servidor tem e que dá para instalar na pasta do agente: `npm i -g` cai em `.ferramentas/` (`NPM_CONFIG_PREFIX`), que entra no PATH, junto com `.ferramentas/bin`. Comando que não existe devolve como instalar. O git ganha `EMAIL` de reserva, sem sobrescrever o que o repositório já tem. O instalador e a imagem Docker trazem `gh` e Node.
-- **Um pedido de ok por mensagem, dizendo o quê.** Os pedidos de uma mesma execução entram na mensagem anterior enquanto ninguém escreveu depois dela (aviso `mensagem-alterada`), e o texto diz a ação.
-- **Pedido para uma pessoa não expira sozinho.** Ferramentas que pedem uma ação da pessoa (`pedePessoa`, como a ajuda na tela) ficam fora do prazo de expiração das aprovações. Se o agente cansa de esperar, o pedido continua aberto, e quem atende acorda o agente (`acordaSeJaParou`).
-- **Tarefa que espera não volta sozinha.** A tarefa não reabre na hora quando a execução marcou o próprio retorno (inclusive o retorno que o broto marca pela promessa), tem pedido de ok aberto ou espera um colega. E uma volta sem avanço (nenhum item, diário ou prova novos) para o laço: a tarefa fica em "fazendo" com um comentário do motivo, em vez de cair em revisão vazia.
-- **Hora sempre no fuso do workspace.** `horaNoFuso`, `dataHoraNoFuso` e `quandoNoFuso` em `@broto/tipos`. A regra `hora-no-fuso` do contrato barra `toLocale*String(` no motor e no servidor.
-- **Entregas chegam a quem lê.** As entregas de uma conversa vão para `recebidos/` de cada agente, como os anexos (ADR 0068), até 100 MB.
-- **Plano e prova pelo número.** `planejar`, `marcar_item`, `anexar_prova` e `registrar_progresso` aceitam `tarefa` (o número) fora da execução da tarefa.
-- **Limite de uso retoma sozinho.** No limite da conta, a execução volta à fila para a hora em que o limite volta (ou 30 minutos, sem hora), até três vezes, e a mensagem diz a hora no fuso. Uma falha sem motivo do provedor tenta de novo uma vez.
+- **Access by role.** Creating an agent whose role starts with dev, QA, engineer, front-end, back-end, mobile or devops turns on `comandos` and `arquivos` for writing, on top of what was requested. The role is read only up to the first ":" or ",", so "PM: distributes among the devs" stays PM. Changing access returns what ended up in effect, and the right hand checks with `ver_time` before reporting.
+- **With no terminal, the agent says why.** The prompt of one that does not run commands states the missing access and who grants it, instead of "the tool disappeared".
+- **GitHub through git and gh.** The prompt tells it to read code, PRs, diffs and Actions logs with `git` and `gh` (`gh pr diff`, `gh run view --log-failed`) and never ask for a browser login. An MCP app's result joins the text of the `resource` parts and cites the `resource_link` ones.
+- **Install without asking.** With no machine, the prompt says what the server has and that things can be installed in the agent's folder: `npm i -g` lands in `.ferramentas/` (`NPM_CONFIG_PREFIX`), which goes on the PATH, along with `.ferramentas/bin`. A command that does not exist returns how to install it. Git gets a fallback `EMAIL`, without overwriting what the repository already has. The installer and the Docker image ship `gh` and Node.
+- **One OK request per message, saying what for.** Requests from the same run go into the previous message as long as nobody has written after it (notice `mensagem-alterada`), and the text states the action.
+- **A request to a person does not expire on its own.** Tools that ask for an action from the person (`pedePessoa`, such as screen help) stay out of the approvals' expiration deadline. If the agent tires of waiting, the request stays open, and whoever answers it wakes the agent (`acordaSeJaParou`).
+- **A waiting task does not come back on its own.** The task does not reopen right away when the run scheduled its own return (including the return broto schedules through the promise), has an open OK request or is waiting for a colleague. And a turn with no progress (no new item, diary entry or proof) stops the loop: the task stays in "doing" with a comment explaining why, instead of falling into an empty review.
+- **Time always in the workspace timezone.** `horaNoFuso`, `dataHoraNoFuso` and `quandoNoFuso` in `@broto/tipos`. The contract rule `hora-no-fuso` blocks `toLocale*String(` in the engine and the server.
+- **Deliveries reach whoever reads.** A conversation's deliveries go to each agent's `recebidos/`, like attachments (ADR 0068), up to 100 MB.
+- **Plan and proof by number.** `planejar`, `marcar_item`, `anexar_prova` and `registrar_progresso` accept `tarefa` (the number) outside the task's run.
+- **Usage limit resumes on its own.** At the account limit, the run goes back to the queue for the time the limit returns (or 30 minutes, with no time), up to three times, and the message states the time in the right timezone. A failure with no reason from the provider is retried once.
 
-## Consequências
+## Consequences
 
-- Um time criado pela conversa já sai programando. Quem quiser um dev sem terminal precisa dizer `comandos: nenhum`.
-- Os agentes que já existem não mudam: o dono liga o acesso na tela do agente.
-- A conversa fica mais curta: um cartão de ok por vez, sem rodadas de status repetido.
-- Uma tarefa travada aparece como "fazendo" com o motivo no comentário, e não como pronta para revisão.
-- Copiar entregas grandes ocupa disco na pasta de cada agente da conversa.
+- A team created through the conversation comes out already coding. Anyone who wants a dev without a terminal must say `comandos: nenhum`.
+- Existing agents do not change: the owner turns access on in the agent's screen.
+- The conversation gets shorter: one OK card at a time, with no rounds of repeated status.
+- A stuck task shows up as "doing" with the reason in the comment, not as ready for review.
+- Copying large deliveries takes up disk in the folder of each agent in the conversation.

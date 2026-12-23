@@ -1,17 +1,17 @@
-# 0122. Trabalho em segundo plano pode levar até 3 horas por sessão
+# 0122. Background work can take up to 3 hours per session
 
-Data: 16/12/2026 · Estado: aceito (ajusta o ADR 0084)
+Date: 2026-12-16 · Status: accepted (adjusts ADR 0084)
 
-## Contexto
+## Context
 
-Cada resposta do provedor tem limite de 30 minutos. No Claude Code, uma resposta é a sessão inteira, porque ele roda as ferramentas por dentro. Trabalho de verdade em segundo plano passa disso: montar o projeto, mudar o código e rodar testes. No primeiro uso real, dois trabalhos (#597 e #599) foram cortados aos 30 minutos, no meio, e sem relatório.
+Each provider response has a 30-minute limit. In Claude Code, one response is the whole session, because it runs the tools inside. Real background work goes beyond that: setting up the project, changing the code and running tests. On the first real use, two jobs (#597 and #599) were cut at 30 minutes, in the middle, with no report.
 
-## Decisão
+## Decision
 
-- Em segundo plano, a resposta do provedor pode levar até 3 horas, ou o limite configurado, se ele for maior.
-- Na conversa, o limite continua o de sempre.
+- In the background, the provider response can take up to 3 hours, or the configured limit, if it is larger.
+- In conversation, the limit stays as usual.
 
-## Consequências
+## Consequences
 
-- O trabalho longo termina e manda o relatório, em vez de morrer calado.
-- Parar continua a cargo de quem pediu: `parar_trabalho` ou o botão Parar do Início.
+- Long work finishes and sends the report, instead of dying silently.
+- Stopping stays up to whoever asked: `parar_trabalho` or the Stop button on Home.

@@ -1,23 +1,23 @@
-# 0125. O ícone dos apps é o Broto espiando; o Broto inteiro vira o logo
+# 0125. The app icon is the peeking Broto; the whole Broto becomes the logo
 
-Data: 16/12/2026 · Estado: aceito (muda o ícone do #633)
+Date: 2026-12-16 · Status: accepted (changes the icon from #633)
 
-## Contexto
+## Context
 
-O ícone dos apps era o Broto inteiro, centrado na placa. Lado a lado com os ícones de outros apps, ele parecia pequeno e genérico. O Broto espiando, maior, inclinado e saindo do pé da placa, é reconhecível já a 32 px.
+The app icon was the whole Broto, centered on the plate. Side by side with other apps' icons, it looked small and generic. The peeking Broto, larger, tilted and coming out of the plate's bottom edge, is recognizable already at 32 px.
 
-## Decisão
+## Decision
 
-- **Ícone dos apps** (celular, Mac, Windows e Linux): o mesmo Broto de vidro dourado de antes, a placa escura e o brilho, mas com o Broto inclinado 12° e cortado pela borda de baixo, os olhos à vista.
-  - Mac: `apps/desktop/recursos/icone.svg` é a fonte do `icone.png` e do `broto.icns`, na grade do macOS (placa de 824 em 1024, com sombra).
-  - Windows: `broto.ico` com a placa quase cheia, de 16 a 256 px.
-  - iOS: `icone.png` quadrado e sem transparência; o sistema recorta os cantos.
-  - Android: o ícone adaptável em duas camadas, `icone-fundo.png` (a placa) e `icone-frente.png` (o Broto, cortado na borda de baixo da área visível).
-- **Abertura do celular:** o Broto inteiro, centrado (`abertura.png`), porque a tela de abertura mostra o desenho sem placa.
-- **Logo do produto** (site e materiais): o Broto inteiro numa versão mais limpa, com fundo grafite neutro, uma luz só no alto e reflexos macios nos olhos. Os arquivos ficam com a marca, fora do app.
-- Os ícones da versão web instalável (`apps/web/public/icones`) seguem como estão.
+- **App icon** (phone, Mac, Windows and Linux): the same golden glass Broto as before, the dark plate and the shine, but with the Broto tilted 12° and cut by the bottom edge, eyes in view.
+  - Mac: `apps/desktop/recursos/icone.svg` is the source of `icone.png` and `broto.icns`, on the macOS grid (824 plate in 1024, with shadow).
+  - Windows: `broto.ico` with a nearly full plate, from 16 to 256 px.
+  - iOS: square `icone.png` with no transparency; the system rounds the corners.
+  - Android: the adaptive icon in two layers, `icone-fundo.png` (the plate) and `icone-frente.png` (the Broto, cut at the bottom edge of the visible area).
+- **Phone splash screen:** the whole Broto, centered (`abertura.png`), because the splash screen shows the drawing without a plate.
+- **Product logo** (site and materials): the whole Broto in a cleaner version, with a neutral graphite background, a single light at the top and soft reflections in the eyes. The files stay with the brand, outside the app.
+- The installable web version's icons (`apps/web/public/icones`) stay as they are.
 
-## Consequências
+## Consequences
 
-- O app se distingue melhor no Dock, na barra de tarefas e na tela inicial.
-- Os arquivos gerados (PNG, ICNS, ICO) saem do SVG; mudou o desenho, gere de novo os quatro.
+- The app stands out better in the Dock, on the taskbar and on the home screen.
+- The generated files (PNG, ICNS, ICO) come from the SVG; if the drawing changes, regenerate all four.

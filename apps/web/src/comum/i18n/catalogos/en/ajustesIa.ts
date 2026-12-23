@@ -63,8 +63,9 @@ export const ajustesIa = {
   'settings.ai.accounts.thinks.one': '{nomes}{mais} thinks with it',
   'settings.ai.accounts.thinks.other': '{nomes}{mais} think with it',
   'settings.ai.accounts.andMore': 'and {n} more',
-  'settings.ai.title': 'AI and usage',
-  'settings.ai.intro': 'What the agents think with, in what order, and how much they have used.',
+  'settings.ai.title': 'AI',
+  'settings.ai.intro':
+    'Providers, accounts and models of this computer. Voice, usage and the link to Claude too.',
   'settings.ai.tab.accounts': 'AI accounts',
   'settings.ai.tab.voice': 'Voice',
   'settings.ai.tab.usage': 'Usage',
@@ -91,6 +92,7 @@ export const ajustesIa = {
   'settings.ai.accounts.keyHint': 'It applies while there is no account of this kind here.',
   'settings.ai.accounts.deleteSecret': 'Delete {nome}',
   'settings.ai.accounts.add': 'Add account',
+  'settings.ai.accounts.empty': 'No account yet',
   'settings.ai.accounts.addHint':
     'Claude account, Anthropic or OpenAI key, compatible address or local model',
   'settings.ai.order.title': 'Order of use',

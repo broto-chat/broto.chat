@@ -391,7 +391,13 @@
       "id": "ajustes-conta",
       "nome": "Your account",
       "rota": "/ajustes/conta",
-      "oQue": "Name, photo, password, language and theme."
+      "oQue": "Name, photo, password, language and sessions."
+    },
+    {
+      "id": "ajustes-aparencia",
+      "nome": "Appearance",
+      "rota": "/ajustes/aparencia",
+      "oQue": "Light, dark or the system theme, only for you."
     },
     {
       "id": "ajustes-notificacoes",
@@ -400,69 +406,38 @@
       "oQue": "Alerts in the browser, on the phone and by email."
     },
     {
-      "id": "ajustes-claude",
-      "nome": "Connect to Claude",
-      "rota": "/ajustes/claude",
-      "oQue": "Use broto from inside Claude."
-    },
-    {
       "id": "ajustes-inicio",
       "nome": "Overview",
       "rota": "/ajustes/inicio",
       "oQue": "What is left for the workspace to be ready and what needs attention: your usage, the AI accounts and the server."
     },
     {
-      "id": "ajustes-agentes",
-      "nome": "Agent defaults",
-      "rota": "/ajustes/agentes",
+      "id": "ajustes-comportamento",
+      "nome": "Behavior",
+      "rota": "/ajustes/comportamento",
       "oQue": "The right hand, how the agents talk, the How I did it note and the autonomy shortcut."
-    },
-    {
-      "id": "ajustes-geral",
-      "nome": "Identity",
-      "rota": "/ajustes/geral",
-      "oQue": "Workspace name, logo, symbol, color and time zone, with undo on every change.",
-      "pilotagem": {
-        "comoChegar": ["Settings in the left bar", "Identity"],
-        "partida": "/",
-        "passos": [
-          {
-            "clicar": {
-              "papel": "button",
-              "nome": "Settings"
-            }
-          },
-          {
-            "clicar": {
-              "papel": "button",
-              "nome": "Identity"
-            }
-          },
-          {
-            "retrato": "identidade"
-          }
-        ],
-        "efeito": {
-          "oQue": "The workspace identity opens, with name, logo and time zone.",
-          "rota": "/ajustes/geral"
-        }
-      }
     },
     {
       "id": "ajustes-autonomia",
       "nome": "Autonomy",
-      "rota": "/ajustes/autonomia",
+      "rota": "/ajustes/comportamento/autonomia",
       "oQue": "What the agents do on their own and what asks for ok."
     },
     {
       "id": "ajustes-ia",
-      "nome": "AI and usage",
+      "nome": "AI",
       "rota": "/ajustes/ia",
-      "oQue": "AI accounts, order of use and spending."
+      "oQue": "Providers, AI accounts, order of use and the models of this computer."
+    },
+    {
+      "id": "ajustes-ia-claude",
+      "nome": "AI: Connect to Claude",
+      "rota": "/ajustes/ia/claude",
+      "oQue": "Use broto from inside Claude."
     },
     {
       "id": "ajustes-ia-voz",
-      "nome": "AI and usage: voice",
+      "nome": "AI: voice",
       "rota": "/ajustes/ia/voz",
       "oQue": "Who turns speech into text: a model on this server, an AI account or a new key."
     },
@@ -528,9 +503,34 @@
     },
     {
       "id": "ajustes-workspace",
-      "nome": "Data and deletion",
+      "nome": "Workspace",
       "rota": "/ajustes/workspace",
-      "oQue": "Your workspaces, this one's backup and deleting it, with the offer to download the backup first."
+      "oQue": "Workspace name, logo, symbol, color and time zone with undo, your workspaces, this one's backup and deleting it.",
+      "pilotagem": {
+        "comoChegar": ["Settings in the left bar", "Workspace"],
+        "partida": "/",
+        "passos": [
+          {
+            "clicar": {
+              "papel": "button",
+              "nome": "Settings"
+            }
+          },
+          {
+            "clicar": {
+              "papel": "button",
+              "nome": "Workspace"
+            }
+          },
+          {
+            "retrato": "workspace"
+          }
+        ],
+        "efeito": {
+          "oQue": "The workspace opens, with name, logo, time zone and its data.",
+          "rota": "/ajustes/workspace"
+        }
+      }
     },
     {
       "id": "ajustes-onde",

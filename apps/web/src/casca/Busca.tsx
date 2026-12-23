@@ -43,8 +43,8 @@ const PAGINAS: [Chave, string, string, Chave][] = [
   ['shell.search.page.people', '/ajustes/pessoas', 'pessoas', 'shell.search.kind.settings'],
   ['shell.search.page.audit', '/ajustes/auditoria', 'historico', 'shell.search.kind.settings'],
   ['shell.search.page.overview', '/ajustes/inicio', 'inicio', 'shell.search.kind.settings'],
-  ['shell.search.page.identity', '/ajustes/geral', 'grade', 'shell.search.kind.settings'],
-  ['shell.search.page.agentDefaults', '/ajustes/agentes', 'bot', 'shell.search.kind.settings'],
+  ['shell.search.page.identity', '/ajustes/workspace', 'grade', 'shell.search.kind.settings'],
+  ['shell.search.page.agentDefaults', '/ajustes/comportamento', 'bot', 'shell.search.kind.settings'],
   ['shell.search.page.data', '/ajustes/workspace', 'download', 'shell.search.kind.settings'],
   ['shell.search.page.where', '/ajustes/onde', 'globo', 'shell.search.kind.settings'],
 ]

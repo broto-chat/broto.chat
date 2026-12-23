@@ -45,8 +45,6 @@ export const ajustesConta = {
   'settings.notifications.quiet.end': 'End of quiet hours',
   'settings.notifications.muted':
     'Muted conversations (in the ⋯ of each conversation) never alert and do not count as unread.',
-  'settings.data.title': 'Data and deletion',
-  'settings.data.hint': 'Your workspaces, this one’s backup and what cannot be undone.',
   'settings.data.mine': 'Your workspaces',
   'settings.data.open': 'open',
   'settings.data.openAction': 'Open',

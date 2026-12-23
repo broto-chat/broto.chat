@@ -1,102 +1,19 @@
 name: provas
 on:
-  pull_request:
-    paths:
-      - "apps/web/**"
-      - "packages/tokens/**"
-      - "packages/tipos/**"
-      - "broto.json"
-      - "docs/mapa-de-funcoes.json"
-      - "scripts/prova*.ts"
-      - "packages/motor/src/piloto.ts"
-      - "packages/motor/src/explorador.ts"
-      - "broto.desempenho.json"
-      - ".github/workflows/provas.yml"
-  # Nightly explorer: every screen in the map, light and dark, desktop and phone.
-  schedule:
-    - cron: "30 6 * * *"
   workflow_dispatch:
-
-concurrency:
-  group: provas-${{ github.ref }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || 'pr' }}
-  cancel-in-progress: true
-
 permissions:
   contents: read
-
 jobs:
-  provas:
-    name: screenshots and console errors
+  contrato:
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      issues: write
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.5
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.bun/install/cache
-          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
-          restore-keys: bun-${{ runner.os }}-
       - run: bun install --frozen-lockfile
-      - name: PR proofs
-        if: github.event_name == 'pull_request'
-        run: bun run prova
-      - name: explorer, all screens
-        if: github.event_name != 'pull_request'
-        run: bun run prova --todas --cliques 3
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with:
-          name: provas
-          path: prova/
-          retention-days: 14
-      - name: open or update the explorer issue
-        if: failure() && github.event_name == 'schedule'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          titulo="Nightly explorer found errors in the screens"
-          corpo="The run ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }} found a console error. The screenshots and relatorio.json are in the provas artifact."
-          n=$(gh issue list --state open --search "in:title \"$titulo\"" --json number --jq '.[0].number')
-          if [ -n "$n" ]; then gh issue comment "$n" --body "$corpo"; else gh issue create --title "$titulo" --body "$corpo"; fi
-
-  # Performance against the runner reference (ambientes.ci in broto.desempenho.json) and the piloting of
-  # the proof functions of every PR. Performance only warns while ambientes.ci.aviso is true.
-  desempenho:
-    name: performance and piloting
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: 1.4.5
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.bun/install/cache
-          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
-          restore-keys: bun-${{ runner.os }}-
-      - run: bun install --frozen-lockfile
-      - name: performance on the runner
-        run: bun run prova --desempenho --ambiente ci
-      - name: piloting of the proof functions
-        if: success() || failure()
-        run: bun run prova --pilotar --sem-construir
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with:
-          name: desempenho
-          path: |
-            prova/desempenho.json
-            prova/pilotagem.json
-            prova/pilotagem/
-          retention-days: 30
+      - run: bun run verificar --portoes

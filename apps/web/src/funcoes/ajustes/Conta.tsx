@@ -17,8 +17,10 @@ import {
 } from '../../primitivas/IconePerfil'
 import { Linha } from '../../primitivas/Linha'
 import { salvaTema, type Tema, temaSalvo } from '../../primitivas/tema'
+import { AvisosNavegador } from './AvisosNavegador'
 import { CARGOS } from './PessoasSecao'
 import { DoisFatores, Senha, Sessoes } from './SegurancaSecao'
+import { TopoAjustes } from './TopoAjustes'
 
 export function AvatarPessoa({
   nome,
@@ -232,9 +234,6 @@ export function NotificacoesSecao() {
   const prefs = useEstado((e) => e.prefs)
   const [email, setEmail] = useState<boolean | null>(null)
   const ws = useEstado((e) => e.ws) as string
-  const [permissao, setPermissao] = useState(
-    typeof Notification === 'undefined' ? 'indisponivel' : Notification.permission,
-  )
   useCarrega(
     () =>
       api
@@ -249,35 +248,11 @@ export function NotificacoesSecao() {
     mudaPrefs((p) => ({ ...p, notificacoes: f(p.notificacoes) }))
   return (
     <>
-      <header className="ajustes-topo">
-        <h2>{t('settings.notifications.title')}</h2>
-      </header>
+      <TopoAjustes titulo={t('settings.notifications.title')} texto={t('settings.notifications.intro')} />
+      <AvisosNavegador />
       <section className="grupo-ajustes">
         <h3>{t('settings.notifications.where')}</h3>
         <div className="lista-ajustes">
-          <Linha
-            titulo={t('settings.notifications.browser.title')}
-            texto={
-              permissao === 'denied'
-                ? t('settings.notifications.browser.denied')
-                : permissao === 'indisponivel'
-                  ? t('settings.notifications.browser.unavailable')
-                  : t('settings.notifications.browser.hint')
-            }
-          >
-            <Interruptor
-              rotulo={t('settings.notifications.browser.label')}
-              ligado={n.navegador && permissao === 'granted'}
-              muda={async (v) => {
-                if (v && permissao !== 'granted' && typeof Notification !== 'undefined') {
-                  const r = await Notification.requestPermission()
-                  setPermissao(r)
-                  if (r !== 'granted') return
-                }
-                mudaN((x) => ({ ...x, navegador: v }))
-              }}
-            />
-          </Linha>
           <Linha
             titulo={t('settings.notifications.email.title')}
             texto={

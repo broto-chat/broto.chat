@@ -10,7 +10,7 @@ import {
   trecho,
   trocaNoTexto,
 } from '@broto/tipos/codigo'
-import { arquivosDe, type Contexto, dentro, type Ferramenta } from './comum'
+import { arquivosDe, type Contexto, dentro, type Ferramenta, noAr } from './comum'
 
 const LIMITE_DE_LEITURA = 20_000
 const ESPERA_DA_MAQUINA_MS = 60_000
@@ -36,13 +36,13 @@ function semBuscaNaMaquinaAntiga(erro: unknown): never {
   throw erro
 }
 
-function pedeNaMaquina<T>(
+async function pedeNaMaquina<T>(
   ctx: Contexto,
   ordem: { acao: 'buscar' | 'achar'; caminho: string } & Record<string, unknown>,
 ) {
   const m = ctx.maquina
   if (!m) throw new Error('no machine')
-  if (!m.central.ligada(m.id)) throw new Error('your machine is off right now')
+  await noAr(m)
   dentro(ctx.pasta, ordem.caminho)
   return m.central
     .pede<T>(m.id, { tipo: 'arquivo', agente: ctx.agente.id, ...ordem } as Ordem, ESPERA_DA_MAQUINA_MS)

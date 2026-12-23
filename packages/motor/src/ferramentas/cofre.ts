@@ -115,7 +115,7 @@ export const ferramentas: Ferramenta[] = [
         const resposta = `Put ${qual} of "${it.nome}" in the field "${alvo}"${a.enviar ? ' and submitted' : ''}.\n\n${esconde(descrevePagina(r.pagina, 2000))}`
         return tipo === 'senha' ? resposta : comFoto(ctx, resposta)
       }
-      const m = maquinaLivre(ctx)
+      const m = await maquinaLivre(ctx)
       await m.central.pede(m.id, { tipo: 'teclado', agente: ctx.agente.id, ...conv(ctx), texto: valor })
       return foto(ctx, `Typed ${qual} of "${it.nome}".`)
     },

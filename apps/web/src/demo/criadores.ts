@@ -415,6 +415,7 @@ export function criaMaquinaDemo(
         }
       : null,
     ultimoSinal: ligada ? agora() : null,
+    saiuSemAviso: false,
     erro: null,
     nuvem: null,
     criadoEm,

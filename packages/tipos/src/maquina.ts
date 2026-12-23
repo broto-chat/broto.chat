@@ -157,6 +157,7 @@ export interface Maquina {
     programas?: string[]
   } | null
   ultimoSinal: number | null
+  saiuSemAviso: boolean
   erro: string | null
   nuvem: NuvemDaMaquina | null
   criadoEm: number

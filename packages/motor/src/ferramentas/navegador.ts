@@ -43,7 +43,7 @@ export const ferramentas: Ferramenta[] = [
     risco: () => 'baixo',
     titulo: () => 'Restart the browser',
     async executa(ctx) {
-      const m = maquinaLivre(ctx)
+      const m = await maquinaLivre(ctx)
       await m.central.pede(m.id, { tipo: 'navegador-fecha', agente: ctx.agente.id }, 20_000)
       return 'Browser closed. Open it again with navegador_abrir; the logins are still there.'
     },

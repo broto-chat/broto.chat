@@ -37,6 +37,7 @@ export function criaMaquinas({ db, cfg, central, log, motor, quemDecideAgente }:
     enderecoInterno: () => cfg.ENDERECO_INTERNO ?? `http://localhost:${cfg.PORT}`,
     dataDir: cfg.DATA_DIR,
     programaMaquina: cfg.MAQUINA_BIN,
+    esperaMs: cfg.MAQUINA_ESPERA_S * 1000,
     podeAssumir: (wsId, pessoaId, agenteId) => quemDecideAgente(wsId, pessoaId, agenteId, true),
     aoDevolver: ({ workspaceId, agenteId, pessoaId }) => {
       if (!quemDecideAgente(workspaceId, pessoaId, agenteId, false)) return

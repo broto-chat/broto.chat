@@ -582,6 +582,7 @@ export const paraMaquina = (l: Linha): Maquina => ({
   estado: s(l.estado) as Maquina['estado'],
   sistema: json<Maquina['sistema']>(l.sistema, null),
   ultimoSinal: l.ultimo_sinal === null ? null : n(l.ultimo_sinal),
+  saiuSemAviso: n(l.saiu_sem_aviso) === 1,
   erro: ou(l.erro),
   nuvem: json<Maquina['nuvem']>(l.nuvem, null),
   criadoEm: n(l.criado_em),

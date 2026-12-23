@@ -235,7 +235,7 @@ async function rodaSemFreio(
     })
   if (ctx.maquina) {
     const m = ctx.maquina
-    if (!m.central.ligada(m.id)) throw new Error('your machine is off right now')
+    await noAr(m)
     const t0 = Date.now()
     const r = await m.central.pede<RespostaExec>(
       m.id,
@@ -355,8 +355,8 @@ export function arquivosDe(ctx: Contexto) {
   }
   const m = ctx.maquina
   if (!m) return local
-  const pede = <T>(ordem: { acao: string; caminho: string; base64?: string }) => {
-    if (!m.central.ligada(m.id)) throw new Error('your machine is off right now')
+  const pede = async <T>(ordem: { acao: string; caminho: string; base64?: string }) => {
+    await noAr(m)
     dentro(ctx.pasta, ordem.caminho)
     return m.central.pede<T>(m.id, { tipo: 'arquivo', agente: ctx.agente.id, ...ordem } as Ordem, 60_000)
   }
@@ -380,12 +380,17 @@ export function arquivosDe(ctx: Contexto) {
   }
 }
 
+export async function noAr(m: { id: Id; central: MaquinasDoMotor }) {
+  if (m.central.espera) return m.central.espera(m.id)
+  if (!m.central.ligada(m.id)) throw new Error('your machine is off right now')
+}
+
 export const conv = (ctx: Contexto) => (ctx.execucao.conversaId ? { conversa: ctx.execucao.conversaId } : {})
 
-export function maquinaLivre(ctx: Contexto) {
+export async function maquinaLivre(ctx: Contexto) {
   const m = ctx.maquina
   if (!m) throw new Error('you do not have a machine; ask someone to turn one on in your profile')
-  if (!m.central.ligada(m.id)) throw new Error('your machine is off right now')
+  await noAr(m)
   const quem = m.central.assumidaPor(m.id, ctx.agente.id)
   if (quem) {
     const nome = ctx.db.pessoa(quem)?.nome ?? 'a person'
@@ -397,7 +402,7 @@ export function maquinaLivre(ctx: Contexto) {
 }
 
 export async function foto(ctx: Contexto, texto: string): Promise<Saida> {
-  const m = maquinaLivre(ctx)
+  const m = await maquinaLivre(ctx)
   const e = SEGREDOS_USADOS.get(ctx.agente.id)
   if (e) {
     try {
@@ -457,7 +462,7 @@ type AcaoPagina =
   | { acao: 'preencher'; alvo: string; texto: string; enviar?: boolean; campo?: 'senha' | 'usuario' }
 
 export async function naPagina(ctx: Contexto, a: AcaoPagina) {
-  const m = maquinaLivre(ctx)
+  const m = await maquinaLivre(ctx)
   try {
     const r = await m.central.pede<RespostaPagina>(
       m.id,

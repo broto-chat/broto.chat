@@ -61,14 +61,14 @@ afterAll(async () => {
   for (const p of pastas) rmSync(p, { recursive: true, force: true })
 })
 
-describe('servidor exposto (HOST 0.0.0.0, sem opção)', () => {
+describe('exposed server (HOST 0.0.0.0, no option)', () => {
   let s: Servidor
   beforeAll(async () => {
     s = await sobe({ HOST: '0.0.0.0', PUBLIC_URL: 'https://broto.exemplo.com' })
     ligados.push(s)
   })
 
-  test('dona de um workspace recém-criado não cria conexão por comando', async () => {
+  test('owner of a newly created workspace does not create a command connection', async () => {
     const novo = await s.pede('POST', '/api/workspaces', { nome: 'Meu' })
     expect(novo.status).toBe(201)
     const r = await s.pede('POST', `/api/w/${novo.dados.id}/connections`, {
@@ -83,12 +83,12 @@ describe('servidor exposto (HOST 0.0.0.0, sem opção)', () => {
     expect(s.banco.conexoes(novo.dados.id)).toHaveLength(0)
   })
 
-  test('app do catálogo que roda por comando também é recusado', async () => {
+  test('catalog app that runs by command is also refused', async () => {
     const r = await s.pede('POST', `/api/w/${s.ws}/connections`, { app: 'playwright' })
     expect(r.status).toBe(400)
   })
 
-  test('conexão antiga por comando: trocar comando ou args é recusado, nome não', async () => {
+  test('old command connection: changing command or args is refused, name is not', async () => {
     const c = s.banco.criaConexao({
       workspaceId: s.ws,
       app: 'mcp',
@@ -115,7 +115,7 @@ describe('servidor exposto (HOST 0.0.0.0, sem opção)', () => {
     expect(t.dados.conexao.erro).toContain('local command')
   })
 
-  test('o catálogo deste servidor esconde os apps por comando', async () => {
+  test('this server catalog hides the command apps', async () => {
     const r = await s.pede('GET', `/api/w/${s.ws}/app-catalog`)
     expect(r.status).toBe(200)
     expect(r.dados.stdio).toBe(false)
@@ -126,8 +126,8 @@ describe('servidor exposto (HOST 0.0.0.0, sem opção)', () => {
   })
 })
 
-describe('túnel: HOST em loopback, endereço público de fora', () => {
-  test('também recusa', async () => {
+describe('tunnel: HOST on loopback, public address from outside', () => {
+  test('also refuses', async () => {
     const s = await sobe({ HOST: '127.0.0.1', PUBLIC_URL: 'https://mac.exemplo.ts.net' })
     ligados.push(s)
     const r = await s.pede('POST', `/api/w/${s.ws}/connections`, {
@@ -140,8 +140,8 @@ describe('túnel: HOST em loopback, endereço público de fora', () => {
   })
 })
 
-describe('app de computador (loopback)', () => {
-  test('conexão por comando segue funcionando, com o comando na trilha', async () => {
+describe('computer app (loopback)', () => {
+  test('command connection keeps working, with the command in the trail', async () => {
     const s = await sobe({ HOST: '127.0.0.1', PUBLIC_URL: 'http://127.0.0.1:4310' })
     ligados.push(s)
     const cat = await s.pede('GET', `/api/w/${s.ws}/app-catalog`)

@@ -35,8 +35,8 @@ async function cenario() {
   return { dir, wsId, pessoaId: p.id }
 }
 
-describe('troca do segredo mestre', () => {
-  test('recifra cofre, segredos e 2FA; abre com o novo e não com o antigo', async () => {
+describe('master secret rotation', () => {
+  test('re-encrypts vault, secrets and 2FA; opens with the new one and not with the old', async () => {
     const { dir, wsId, pessoaId } = await cenario()
     const r = await trocaSegredo({ dataDir: dir, segredoAntigo: ANTIGO, segredoNovo: NOVO })
     expect(r).toMatchObject({ cofre: 1, segredos: 2, doisFatores: 1 })
@@ -57,7 +57,7 @@ describe('troca do segredo mestre', () => {
     db.fecha()
   })
 
-  test('faz cópia antes, e a cópia ainda abre com o segredo antigo', async () => {
+  test('makes a backup first, and the backup still opens with the old secret', async () => {
     const { dir } = await cenario()
     const r = await trocaSegredo({ dataDir: dir, segredoAntigo: ANTIGO, segredoNovo: NOVO })
     expect(existsSync(r.copia)).toBe(true)
@@ -69,7 +69,7 @@ describe('troca do segredo mestre', () => {
     copia.fecha()
   })
 
-  test('guarda o segredo novo em DATA_DIR/segredo (600) e não deixa a reserva', async () => {
+  test('stores the new secret in DATA_DIR/segredo (600) and leaves no spare', async () => {
     const { dir } = await cenario()
     const r = await trocaSegredo({ dataDir: dir, segredoAntigo: ANTIGO, segredoNovo: NOVO })
     expect(r.guardadoEm).toBe(join(dir, 'segredo'))
@@ -79,7 +79,7 @@ describe('troca do segredo mestre', () => {
     expect(readdirSync(dir).filter((f) => f.endsWith('.tmp'))).toEqual([])
   })
 
-  test('troca feita mas sem conseguir gravar o segredo novo: ele fica na reserva, sem aparecer no erro', async () => {
+  test('rotation done but the new secret could not be written: it stays in the spare, without showing in the error', async () => {
     const { dir } = await cenario()
     mkdirSync(join(dir, 'segredo'))
     writeFileSync(join(dir, 'segredo', 'ocupa'), '')
@@ -98,7 +98,7 @@ describe('troca do segredo mestre', () => {
     db.fecha()
   })
 
-  test('reescreve só a linha BROTO_SECRET do arquivo de ambiente', async () => {
+  test('rewrites only the BROTO_SECRET line of the environment file', async () => {
     const { dir } = await cenario()
     const amb = join(dir, 'broto.env')
     writeFileSync(amb, `PORT=3000\nBROTO_SECRET=${ANTIGO}\nHOST=0.0.0.0\n`)
@@ -109,7 +109,7 @@ describe('troca do segredo mestre', () => {
     expect(existsSync(`${amb}.tmp`)).toBe(false)
   })
 
-  test('segredo atual errado: para sem mudar nada', async () => {
+  test('wrong current secret: stops without changing anything', async () => {
     const { dir } = await cenario()
     const antes = readFileSync(join(dir, 'broto.db'))
     await expect(
@@ -123,7 +123,7 @@ describe('troca do segredo mestre', () => {
     expect(existsSync(join(dir, 'segredo'))).toBe(false)
   })
 
-  test('recusa segredo novo curto ou igual ao atual', async () => {
+  test('refuses a short new secret or one equal to the current', async () => {
     const { dir } = await cenario()
     await expect(
       trocaSegredo({ dataDir: dir, segredoAntigo: ANTIGO, segredoNovo: 'curto' }),
@@ -133,7 +133,7 @@ describe('troca do segredo mestre', () => {
     ).rejects.toBeInstanceOf(ErroTroca)
   })
 
-  test('o relatório e os erros nunca carregam nenhum dos segredos nem os valores', async () => {
+  test('the report and the errors never carry any of the secrets or the values', async () => {
     const { dir } = await cenario()
     const r = await trocaSegredo({ dataDir: dir, segredoAntigo: ANTIGO, segredoNovo: NOVO })
     const texto = JSON.stringify(r)
@@ -146,20 +146,20 @@ describe('troca do segredo mestre', () => {
     for (const s of [ANTIGO, NOVO, 'x'.repeat(40)]) expect(String(erro)).not.toContain(s)
   })
 
-  test('segredos gerados são únicos e longos', () => {
+  test('generated secrets are unique and long', () => {
     const a = geraSegredo()
     expect(a.length).toBeGreaterThanOrEqual(32)
     expect(a).not.toBe(geraSegredo())
   })
 
-  test('a pasta de cópias só é legível pelo dono', async () => {
+  test('the backups folder is only readable by the owner', async () => {
     const { dir } = await cenario()
     await trocaSegredo({ dataDir: dir, segredoAntigo: ANTIGO, segredoNovo: NOVO })
     expect(statSync(join(dir, 'copias')).mode & 0o777).toBe(0o700)
     expect(readdirSync(join(dir, 'copias')).length).toBe(1)
   })
 
-  test('troca todas as linhas BROTO_SECRET, com export e aspas', async () => {
+  test('replaces all BROTO_SECRET lines, with export and quotes', async () => {
     const { dir } = await cenario()
     const amb = join(dir, 'broto.env')
     writeFileSync(
@@ -173,7 +173,7 @@ describe('troca do segredo mestre', () => {
     expect(txt).toContain('export BROTO_SECRET=')
   })
 
-  test('ambiente que não dá para gravar: para antes de mexer no banco', async () => {
+  test('environment that cannot be written: stops before touching the database', async () => {
     const { dir } = await cenario()
     const amb = join(dir, 'sem-pasta', 'broto.env')
     const falso = join(dir, 'amb-com-segredo-solto.env')
@@ -191,7 +191,7 @@ describe('troca do segredo mestre', () => {
     expect(existsSync(join(dir, 'segredo.novo'))).toBe(false)
   })
 
-  test('outro escritor segurando o banco: para limpo, sem reserva nem troca', async () => {
+  test('another writer holding the database: stops clean, with no spare or rotation', async () => {
     const { dir } = await cenario()
     const outro = new Banco(join(dir, 'broto.db'))
     outro.sql.exec('BEGIN IMMEDIATE')

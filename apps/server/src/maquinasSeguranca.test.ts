@@ -1,4 +1,4 @@
-import { describe, expect, spyOn, test } from 'bun:test'
+import { afterEach, describe, expect, spyOn, test } from 'bun:test'
 import { Banco } from '@broto/db'
 import type { Maquina, Ordem } from '@broto/tipos'
 import { CentralMaquinas, novoToken } from './maquinas'
@@ -11,19 +11,28 @@ const central = () =>
     dataDir: '/tmp/broto-teste',
   })
 
-const liga = (c: CentralMaquinas, maquinaId: string) =>
-  c.websocket.open({
+type Ws = Parameters<CentralMaquinas['websocket']['open']>[0]
+const abertas: (() => void)[] = []
+afterEach(() => {
+  for (const fecha of abertas.splice(0)) fecha()
+})
+
+const liga = (c: CentralMaquinas, maquinaId: string) => {
+  const ws = {
     data: { tipo: 'canal', maquinaId },
     send: () => 0,
     close: () => {},
     ping: () => 0,
-  } as unknown as Parameters<typeof c.websocket.open>[0])
+  } as unknown as Ws
+  c.websocket.open(ws)
+  abertas.push(() => c.websocket.close(ws))
+}
 
 const manda = (c: CentralMaquinas, maquinaId: string, ordem: Ordem) =>
   c.pede(maquinaId, ordem, 5).catch(() => null)
 
-describe('token da máquina', () => {
-  test('começa com bm_: nunca com hífen, que a linha de comando leria como opção', () => {
+describe('machine token', () => {
+  test('starts with bm_: never with a hyphen, which the command line would read as an option', () => {
     for (let i = 0; i < 200; i++) {
       const t = novoToken()
       expect(t).toStartWith('bm_')
@@ -32,8 +41,8 @@ describe('token da máquina', () => {
   })
 })
 
-describe('registro das ordens', () => {
-  test('não guarda o que foi digitado nem o comando inteiro', async () => {
+describe('order log', () => {
+  test('does not store what was typed nor the whole command', async () => {
     const c = central()
     liga(c, 'm1')
     await manda(c, 'm1', { tipo: 'teclado', agente: 'a1', texto: 'minha-senha-secreta' })
@@ -49,7 +58,7 @@ describe('registro das ordens', () => {
     expect(exec?.resumo).not.toContain('SEGREDO')
   })
 
-  test('foto da tela, miniatura e saúde não entram: são leituras frequentes', async () => {
+  test('screenshot, thumbnail and health do not get in: they are frequent reads', async () => {
     const c = central()
     liga(c, 'm2')
     await manda(c, 'm2', { tipo: 'tela', agente: 'a1' })
@@ -59,8 +68,8 @@ describe('registro das ordens', () => {
   })
 })
 
-describe('máquina no Docker', () => {
-  test('o token vai pelo ambiente do docker, com -e sem valor, e nunca nos argumentos', async () => {
+describe('machine in Docker', () => {
+  test('the token goes through the docker environment, with -e without value, and never in the arguments', async () => {
     const token = 'bm_token-secreto-do-docker'
     const chamadas: { cmd: string[]; env: Record<string, string> | undefined }[] = []
     const espiao = spyOn(Bun, 'spawnSync').mockImplementation(((

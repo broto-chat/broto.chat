@@ -20,8 +20,8 @@ const UA = {
   auth: 'BTBZMqHH6r4Tts7J_aSIgg',
 }
 
-describe('cifra e assinatura', () => {
-  test('o corpo cifrado bate com o vetor do RFC 8291', () => {
+describe('cipher and signature', () => {
+  test('the encrypted body matches the RFC 8291 vector', () => {
     const r = cifraCorpo(UA, Buffer.from('When I grow up, I want to be a watermelon'), {
       privada: b('yfWPiYE-n46HLnH0KqZOF1fJJU3MYrct3AELtAQ-oRw'),
       sal: b('DGv6ra1nlYgDCS1FRnbzlw'),
@@ -30,11 +30,11 @@ describe('cifra e assinatura', () => {
       'DGv6ra1nlYgDCS1FRnbzlwAAEABBBP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A_yl95bQpu6cVPTpK4Mqgkf1CXztLVBSt2Ks3oZwbuwXPXLWyouBWLVWGNWQexSgSxsj_Qulcy4a-fN',
     )
   })
-  test('inscrição com chave torta é recusada', () => {
+  test('subscription with a bad key is refused', () => {
     expect(() => cifraCorpo({ ...UA, auth: 'curto' }, Buffer.from('x'))).toThrow()
     expect(() => cifraCorpo({ ...UA, p256dh: 'curto' }, Buffer.from('x'))).toThrow()
   })
-  test('o VAPID é um JWT ES256 que a chave pública confere', () => {
+  test('the VAPID is an ES256 JWT that the public key verifies', () => {
     const e = createECDH('prime256v1')
     e.generateKeys()
     const k = {
@@ -65,7 +65,7 @@ describe('cifra e assinatura', () => {
     ).toBe(true)
     expect(h).toContain(`k=${k.publica}`)
   })
-  test('só serviços de push de navegador, por https e sem porta', () => {
+  test('only browser push services, over https and without a port', () => {
     expect(endpointValido('https://fcm.googleapis.com/fcm/send/x')).toBe(true)
     expect(endpointValido('https://updates.push.services.mozilla.com/wpush/v2/x')).toBe(true)
     expect(endpointValido('https://web.push.apple.com/x')).toBe(true)
@@ -85,7 +85,7 @@ describe('cifra e assinatura', () => {
 })
 
 describe('chaves VAPID', () => {
-  test('ficam cifradas no banco; com outro segredo mestre nasce um par novo, sem erro', async () => {
+  test('stay encrypted in the database; with another master secret a new pair is born, without error', async () => {
     const db = new Banco()
     const antiga = await criaCifra('a'.repeat(32))
     const primeira = await chavesVapid(db, antiga)
@@ -96,7 +96,7 @@ describe('chaves VAPID', () => {
   })
 })
 
-describe('envio', () => {
+describe('sending', () => {
   const k = (() => {
     const e = createECDH('prime256v1')
     e.generateKeys()
@@ -106,7 +106,7 @@ describe('envio', () => {
     }
   })()
   const aviso = { titulo: 't', texto: 'x', url: '/w/1' }
-  test('manda cifrado, com VAPID e sem seguir redirecionamento; 410 e 404 expiram', async () => {
+  test('sends encrypted, with VAPID and without following redirects; 410 and 404 expire', async () => {
     let visto: RequestInit | undefined
     const ok = async (_: string, i: RequestInit) => {
       visto = i
@@ -131,7 +131,7 @@ describe('envio', () => {
       }),
     ).toBe('falhou')
   })
-  test('endereço fora da lista nunca vira pedido', async () => {
+  test('address outside the list never becomes a request', async () => {
     let chamou = false
     const r = await enviaPush(
       { ...UA, endpoint: 'https://127.0.0.1/x' },
@@ -166,7 +166,7 @@ const pede = async (metodo: string, caminho: string, corpo?: unknown, comCookie 
   return { status: r.status, dados: (await r.json().catch(() => null)) as any }
 }
 
-describe('rotas', () => {
+describe('routes', () => {
   beforeAll(async () => {
     cifra = await criaCifra('s'.repeat(32))
     const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1', LIMITE_TENTATIVAS: '1000' })
@@ -192,7 +192,7 @@ describe('rotas', () => {
     rmSync(dir, { recursive: true, force: true })
   })
 
-  test('chave pública só para quem entrou; a privada nunca sai nem fica em claro', async () => {
+  test('public key only for whoever got in; the private one never leaves nor stays in the clear', async () => {
     expect((await pede('GET', '/api/push/key', undefined, false)).status).toBe(401)
     const r = await pede('GET', '/api/push/key')
     expect(r.status).toBe(200)
@@ -204,7 +204,7 @@ describe('rotas', () => {
     expect(guardado).not.toContain(k.privada)
   })
 
-  test('inscreve, troca de dono pelo endereço e remove; recusa endereço e chave ruins', async () => {
+  test('subscribes, changes owner by address and removes; refuses bad address and key', async () => {
     const corpo = { endpoint: UA.endpoint, keys: { p256dh: UA.p256dh, auth: UA.auth } }
     expect((await pede('POST', '/api/push/subscriptions', corpo, false)).status).toBe(401)
     expect(
@@ -227,7 +227,7 @@ describe('rotas', () => {
     expect(banco.pushDe(ana?.id ?? '')).toHaveLength(0)
   })
 
-  test('um aviso de entrega vai ao aparelho, e inscrição morta é apagada', async () => {
+  test('a delivery notice goes to the device, and a dead subscription is deleted', async () => {
     const corpo = { endpoint: UA.endpoint, keys: { p256dh: UA.p256dh, auth: UA.auth } }
     await pede('POST', '/api/push/subscriptions', corpo)
     const ana = banco.pessoaPorEmail('ana@push.test')
@@ -238,7 +238,7 @@ describe('rotas', () => {
       workspaceId: ws,
       agenteId: ag.id,
       execucaoId: ex.id,
-      titulo: 'Relatório',
+      titulo: 'Report',
       formato: 'pdf',
       caminho: 'x.pdf',
       tamanho: 1,
@@ -268,7 +268,7 @@ describe('rotas', () => {
     expect(pedidos).toHaveLength(2)
     expect(banco.pushDe(ana.id)).toHaveLength(0)
   })
-  test('o app de celular registra o token do Expo e recebe o aviso por ele', async () => {
+  test('the phone app registers the Expo token and receives the notice through it', async () => {
     const token = 'ExponentPushToken[cccccccccccccccccccccc]'
     expect((await pede('POST', '/api/push/app', { token: 'https://fcm.googleapis.com/x' })).status).toBe(400)
     expect((await pede('POST', '/api/push/app', { token }, false)).status).toBe(401)
@@ -299,7 +299,7 @@ describe('rotas', () => {
     expect(banco.pushDe(ana.id)).toHaveLength(0)
   })
 
-  test('o aviso de ação que não volta só leva ao cartão, sem nada para aprovar no aviso', async () => {
+  test('the notice of an action that does not return only leads to the card, with nothing to approve in the notice', async () => {
     const token = 'ExponentPushToken[dddddddddddddddddddddd]'
     await pede('POST', '/api/push/app', { token })
     const ana = banco.pessoaPorEmail('ana@push.test')
@@ -341,7 +341,7 @@ describe('rotas', () => {
     expect(banco.aprovacao(ap.id)?.estado).toBe('pending')
     await pede('DELETE', '/api/push/app', { token })
   })
-  test('lista os aparelhos sem chaves, guarda o nome, remove pelo código e manda aviso de teste', async () => {
+  test('lists the devices without keys, stores the name, removes by code and sends a test notice', async () => {
     const corpo = { endpoint: UA.endpoint, keys: { p256dh: UA.p256dh, auth: UA.auth } }
     expect((await pede('GET', '/api/push/subscriptions', undefined, false)).status).toBe(401)
     expect((await pede('POST', '/api/push/test')).status).toBe(409)

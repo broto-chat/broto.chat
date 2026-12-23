@@ -22,8 +22,8 @@ import {
 
 setDefaultTimeout(30_000)
 
-describe('regras soltas', () => {
-  test('o ambiente do claude não leva nenhum outro login', () => {
+describe('loose rules', () => {
+  test('the claude environment carries no other login', () => {
     const env = ambienteDaConta('/dados/contas-ia/x', {
       PATH: '/bin',
       HOME: '/root',
@@ -48,7 +48,7 @@ describe('regras soltas', () => {
     })
   })
 
-  test('status: só login pela assinatura, com saída 0, conta', () => {
+  test('status: only subscription login, with exit 0, account', () => {
     const ok = JSON.stringify({
       loggedIn: true,
       authMethod: 'claude.ai',
@@ -59,14 +59,14 @@ describe('regras soltas', () => {
     expect(leStatus(1, ok).logado).toBe(false)
     expect(leStatus(0, JSON.stringify({ loggedIn: true, authMethod: 'api_key' })).logado).toBe(false)
     expect(leStatus(0, JSON.stringify({ loggedIn: false })).logado).toBe(false)
-    expect(leStatus(0, 'não é json').incerto).toBe(true)
+    expect(leStatus(0, 'not json').incerto).toBe(true)
     expect(leStatus(0, '{}').incerto).toBe(true)
     expect(
       leStatus(0, JSON.stringify({ loggedIn: true, authMethod: 'claude.ai', email: 'sem arroba' })).email,
     ).toBe(undefined)
   })
 
-  test('status explica por que a conta não vale', () => {
+  test('status explains why the account is not valid', () => {
     expect(leStatus(0, JSON.stringify({ loggedIn: false })).motivo).toContain('signed out')
     expect(leStatus(0, JSON.stringify({ loggedIn: true, authMethod: 'api_key' })).motivo).toContain(
       'another method',
@@ -74,7 +74,7 @@ describe('regras soltas', () => {
     expect(leStatus(0, JSON.stringify({ loggedIn: true, authMethod: 'claude.ai' })).motivo).toBeUndefined()
   })
 
-  test('o endereço de entrada só vale se for da Anthropic', () => {
+  test('the sign-in address only counts if it is Anthropic', () => {
     expect(enderecoDeEntrada('Abra:\n\x1b[1mhttps://claude.ai/oauth/authorize?x=1\x1b[0m\n')).toBe(
       'https://claude.ai/oauth/authorize?x=1',
     )
@@ -86,7 +86,7 @@ describe('regras soltas', () => {
     expect(enderecoDeEntrada('Abra: http://claude.ai/oauth')).toBe('')
   })
 
-  test('código: uma linha, sem espaço nem controle, até 2000', () => {
+  test('code: one line, no spaces or control characters, up to 2000', () => {
     expect(codigoValido('  abc#def  ')).toBe('abc#def')
     expect(codigoValido('')).toBe(null)
     expect(codigoValido('a b')).toBe(null)
@@ -141,7 +141,7 @@ function claudeFalso() {
 // biome-ignore lint/suspicious/noExplicitAny: respostas de teste, conferidas com expect
 type Json = any
 
-describe('contas Claude por login', () => {
+describe('Claude accounts by login', () => {
   const dir = pastaTemporaria('broto-login-claude-')
   const cfg = config({
     DATA_DIR: dir,
@@ -202,12 +202,12 @@ describe('contas Claude por login', () => {
     rmSync(dir, { recursive: true, force: true })
   })
 
-  test('conta Claude não se cria sem login', async () => {
+  test('a Claude account is not created without login', async () => {
     const r = await dona('POST', base(), { provedor: 'claude-code', apelido: 'Sem login' })
     expect(r.status).toBe(400)
   })
 
-  test('entra pelo endereço da Anthropic, cola o código e vira conta com email e plano', async () => {
+  test('signs in through the Anthropic address, pastes the code and becomes an account with email and plan', async () => {
     const e = await dona('POST', `${base()}/claude/sign-in`, {})
     expect(e.status).toBe(201)
     expect(e.dados.url).toBe('https://claude.ai/oauth/authorize?code=true&state=abc')
@@ -229,7 +229,7 @@ describe('contas Claude por login', () => {
     expect((await dona('GET', `${base()}/claude/logins/${e.dados.id}`)).status).toBe(404)
   })
 
-  test('a mesma conta Claude duas vezes é recusada e a pasta nova some', async () => {
+  test('the same Claude account twice is refused and the new folder disappears', async () => {
     const pastas = readdirSync(join(dir, 'contas-ia')).length
     const e = await dona('POST', `${base()}/claude/sign-in`, {})
     const r = await dona('POST', `${base()}/claude/logins/${e.dados.id}/code`, { codigo: 'bom#ANA@x.co' })
@@ -237,7 +237,7 @@ describe('contas Claude por login', () => {
     expect(readdirSync(join(dir, 'contas-ia')).length).toBe(pastas)
   })
 
-  test('código recusado pela Anthropic: falha, sem conta e sem pasta', async () => {
+  test('code refused by Anthropic: failure, no account and no folder', async () => {
     const antes = (await dona('GET', base())).dados.length
     const pastas = readdirSync(join(dir, 'contas-ia')).length
     const e = await dona('POST', `${base()}/claude/sign-in`, {})
@@ -247,7 +247,7 @@ describe('contas Claude por login', () => {
     expect(readdirSync(join(dir, 'contas-ia')).length).toBe(pastas)
   })
 
-  test('código com espaço ou quebra de linha nem chega ao claude', async () => {
+  test('code with a space or line break does not even reach claude', async () => {
     const e = await dona('POST', `${base()}/claude/sign-in`, {})
     const r = await dona('POST', `${base()}/claude/logins/${e.dados.id}/code`, { codigo: 'bom#a\nb' })
     expect(r.status).toBe(400)
@@ -256,7 +256,7 @@ describe('contas Claude por login', () => {
     await dona('DELETE', `${base()}/claude/logins/${e.dados.id}`)
   })
 
-  test('outra pessoa não vê nem continua a entrada', async () => {
+  test('another person neither sees nor continues the sign-in', async () => {
     const outra = pessoa()
     await outra('POST', '/api/account/signup', {
       nome: 'Outra',
@@ -268,7 +268,7 @@ describe('contas Claude por login', () => {
     await dona('DELETE', `${base()}/claude/logins/${e.dados.id}`)
   })
 
-  test('login que caiu vira inválida; entrar de novo volta a ativa na mesma pasta', async () => {
+  test('login that dropped becomes invalid; signing in again makes it active in the same folder', async () => {
     const conta = (await dona('GET', base())).dados.find((x: Json) => x.email === 'ana@x.co')
     const pasta = join(dir, 'contas-ia', conta.id)
     falso.logados.delete(pasta)
@@ -280,7 +280,7 @@ describe('contas Claude por login', () => {
     expect(falso.logados.get(pasta)).toBe('ana@x.co')
   })
 
-  test('o motivo fica na conta enquanto ela está recusada e some quando volta', async () => {
+  test('the reason stays on the account while it is refused and disappears when it comes back', async () => {
     const conta = (await dona('GET', base())).dados.find((x: Json) => x.email === 'ana@x.co')
     // a conferência marca recusada com o motivo do `claude`; entrar de novo limpa
     falso.logados.delete(join(dir, 'contas-ia', conta.id))
@@ -290,7 +290,7 @@ describe('contas Claude por login', () => {
     expect(r.dados.motivo ?? null).toBeNull()
   })
 
-  test('no máximo quatro entradas ao mesmo tempo', async () => {
+  test('at most four sign-ins at the same time', async () => {
     const ids: string[] = []
     let ultima = 0
     for (let i = 0; i < 5; i++) {

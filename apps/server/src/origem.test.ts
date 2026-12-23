@@ -27,14 +27,14 @@ const pedido = (origem?: string) =>
 // biome-ignore lint/suspicious/noExplicitAny: servidor de mentira, só importa o upgrade
 const servidor = { upgrade: () => true } as any
 
-describe('WebSocket da tela confere o Origin', () => {
-  test('Origin de outro site é recusado antes de olhar a sessão', () => {
+describe('screen WebSocket checks the Origin', () => {
+  test('Origin from another site is refused before looking at the session', () => {
     const { central, consultou } = cria(false)
     expect(central.upgrade(pedido('https://sitemalicioso.com'), servidor)).toBe(false)
     expect(consultou()).toBe(0)
   })
 
-  test('Origin aceito segue para a conferência da sessão', () => {
+  test('accepted Origin goes on to the session check', () => {
     const { central, consultou } = cria(true)
     central.upgrade(pedido('http://localhost:3000'), servidor)
     expect(consultou()).toBe(1)

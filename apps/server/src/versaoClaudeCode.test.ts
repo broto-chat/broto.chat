@@ -3,12 +3,12 @@ import { VersoesClaudeCode, versaoDoTexto } from './versaoClaudeCode'
 
 const resposta = (corpo: unknown, ok = true) => Promise.resolve({ ok, json: () => Promise.resolve(corpo) })
 
-test('lê a versão do texto do claude --version', () => {
+test('reads the version from the claude --version text', () => {
   expect(versaoDoTexto('2.1.348 (Claude Code)')).toBe('2.1.348')
-  expect(versaoDoTexto('sem versão')).toBeNull()
+  expect(versaoDoTexto('no version')).toBeNull()
 })
 
-test('instalada atrás da mais nova fica atrasada', async () => {
+test('installed behind the newest is outdated', async () => {
   const v = new VersoesClaudeCode(
     'claude',
     async () => ({ codigo: 0, saida: '2.1.348 (Claude Code)' }),
@@ -17,18 +17,18 @@ test('instalada atrás da mais nova fica atrasada', async () => {
   expect(await v.estado()).toEqual({ instalada: '2.1.348', maisNova: '2.1.352', atrasada: true })
 })
 
-test('sem claude instalado, nada a atualizar', async () => {
+test('without claude installed, nothing to update', async () => {
   const v = new VersoesClaudeCode(
     'claude',
     async () => {
-      throw new Error('não existe')
+      throw new Error('does not exist')
     },
     () => resposta({ latest: '2.1.352' }),
   )
   expect(await v.estado()).toEqual({ instalada: null, maisNova: '2.1.352', atrasada: false })
 })
 
-test('registro fora do ar guarda a última versão conhecida e consulta de novo só depois de 6 h', async () => {
+test('registry down keeps the last known version and queries again only after 6 h', async () => {
   let agora = 0
   let buscas = 0
   let fora = false
@@ -50,7 +50,7 @@ test('registro fora do ar guarda a última versão conhecida e consulta de novo 
   expect(buscas).toBe(2)
 })
 
-test('atualizar roda claude update e relê a versão', async () => {
+test('updating runs claude update and rereads the version', async () => {
   const comandos: string[][] = []
   let versao = '2.1.348'
   const v = new VersoesClaudeCode(
@@ -67,12 +67,14 @@ test('atualizar roda claude update e relê a versão', async () => {
   expect(comandos.map((c) => c[1])).toEqual(['--version', 'update', '--version'])
 })
 
-test('update que falha devolve o fim da saída como erro', async () => {
+test('failing update returns the end of the output as an error', async () => {
   const v = new VersoesClaudeCode(
     'claude',
     async (argv) =>
-      argv[1] === 'update' ? { codigo: 1, saida: 'sem permissão na pasta' } : { codigo: 0, saida: '2.1.348' },
+      argv[1] === 'update'
+        ? { codigo: 1, saida: 'no permission on the folder' }
+        : { codigo: 0, saida: '2.1.348' },
     () => resposta({ latest: '2.1.352' }),
   )
-  await expect(v.atualiza()).rejects.toThrow('sem permissão na pasta')
+  await expect(v.atualiza()).rejects.toThrow('no permission on the folder')
 })

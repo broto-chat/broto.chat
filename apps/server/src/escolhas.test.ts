@@ -46,24 +46,24 @@ afterAll(() => {
   rmSync(dir, { recursive: true, force: true })
 })
 
-test('a ferramenta põe o cartão na resposta: 2 a 6 opções, sem repetir, um por resposta', async () => {
+test('the tool puts the card in the reply: 2 to 6 options, no repeats, one per reply', async () => {
   const f = FERRAMENTAS.find((x) => x.nome === 'oferecer_escolhas')
   if (!f) throw new Error('sem a ferramenta')
   const partes: Parte[] = []
   // biome-ignore lint/suspicious/noExplicitAny: contexto mínimo, só o que a ferramenta usa
   const ctx = { partes } as any
-  const ok = await f.executa(ctx, { pergunta: 'Qual ambiente?', opcoes: [' Produção ', 'Homologação'] })
+  const ok = await f.executa(ctx, { pergunta: 'Qual ambiente?', opcoes: [' Production ', 'Staging'] })
   expect(ok).toContain('card')
   expect(partes).toEqual([
-    { tipo: 'escolhas', pergunta: 'Qual ambiente?', opcoes: ['Produção', 'Homologação'] },
+    { tipo: 'escolhas', pergunta: 'Qual ambiente?', opcoes: ['Production', 'Staging'] },
   ])
   await expect(f.executa(ctx, { pergunta: 'De novo?', opcoes: ['a', 'b'] })).rejects.toThrow('already')
   const vazio = { partes: [] } as unknown as typeof ctx
-  await expect(f.executa(vazio, { pergunta: 'x', opcoes: ['só uma'] })).rejects.toThrow('2 to 6')
+  await expect(f.executa(vazio, { pergunta: 'x', opcoes: ['only one'] })).rejects.toThrow('2 to 6')
   await expect(f.executa(vazio, { pergunta: 'x', opcoes: ['A', 'a'] })).rejects.toThrow('repeated')
 })
 
-test('um toque responde: a escolha vira mensagem da pessoa e o cartão fecha para todos', async () => {
+test('one tap replies: the choice becomes the person message and the card closes for everyone', async () => {
   const [seiva] = banco.agentes(ws)
   if (!seiva) throw new Error('sem agente')
   const ana = banco.pessoaPorEmail('ana@escolhas.test')
@@ -74,13 +74,13 @@ test('um toque responde: a escolha vira mensagem da pessoa e o cartão fecha par
     autorTipo: 'agente',
     autorId: seiva.id,
     texto: 'Posso seguir de dois jeitos.',
-    partes: [{ tipo: 'escolhas', pergunta: 'Qual ambiente?', opcoes: ['Produção', 'Homologação'] }],
+    partes: [{ tipo: 'escolhas', pergunta: 'Qual ambiente?', opcoes: ['Production', 'Staging'] }],
   })
 
   expect((await pede('POST', `/api/w/${ws}/messages/${m.id}/choice`, { opcao: 5 })).status).toBe(400)
   const r = await pede('POST', `/api/w/${ws}/messages/${m.id}/choice`, { opcao: 1 })
   expect(r.status).toBe(200)
-  expect(r.dados.resposta.texto).toBe('> Qual ambiente?\nHomologação')
+  expect(r.dados.resposta.texto).toBe('> Qual ambiente?\nStaging')
   expect(r.dados.resposta.autorTipo).toBe('pessoa')
   const cartao = banco.mensagem(m.id)?.partes[0]
   expect(cartao?.tipo === 'escolhas' && cartao.resposta?.opcao).toBe(1)

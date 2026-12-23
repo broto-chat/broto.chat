@@ -8,7 +8,7 @@ import type { PreviasDeLink } from './previaLink'
 
 const TOKEN = `brt_${'Zz9Yy8Xx'.repeat(5)}`
 
-test('limpeza: e-mail, token, pasta pessoal e conteúdo entre aspas saem', () => {
+test('cleanup: email, token, personal folder and quoted content go out', () => {
   const t = semDadosPessoais(
     `Falhou para ana.souza@exemplo.com com ${TOKEN} em /Users/anasouza/broto/app.ts e C:\\Users\\Ana\\x.js e /home/ana/y: mensagem "oi Ana, tudo bem?" ao ler 'nome'`,
   )
@@ -23,7 +23,7 @@ test('limpeza: e-mail, token, pasta pessoal e conteúdo entre aspas saem', () =>
   expect(t).toContain('[e-mail]')
 })
 
-test('registro soma repetidos e guarda só os mais recentes', () => {
+test('log sums repeats and keeps only the most recent', () => {
   const r = new RegistroErros(2)
   r.registra('servidor', new TypeError('a'), 'GET /api/x')
   r.registra('servidor', new TypeError('a'), 'GET /api/x')
@@ -71,7 +71,7 @@ const contaErro = (app: Awaited<ReturnType<typeof sobe>>['app'], ws: string, coo
     body: JSON.stringify(corpo),
   })
 
-test('registro separa por workspace: um não empurra os erros do outro', () => {
+test('log separates by workspace: one does not push out the errors of the other', () => {
   const r = new RegistroErros(2)
   r.registra('web', { mensagem: 'de A' }, undefined, 'A')
   for (const m of ['b1', 'b2', 'b3']) r.registra('web', { mensagem: m }, undefined, 'B')
@@ -81,7 +81,7 @@ test('registro separa por workspace: um não empurra os erros do outro', () => {
   expect(r.relatorio('0', 'A').erros.map((e) => e.mensagem)).toEqual(['de A'])
 })
 
-test('app conta erro só com sessão; relatório só para o dono, sem dados pessoais e como anexo', async () => {
+test('app counts error only with a session; report only for the owner, without personal data and as an attachment', async () => {
   const { app, encerra, erros } = await sobe()
   const { cookie, ws } = await entra(app)
   expect(cookie).toBeTruthy()
@@ -107,14 +107,14 @@ test('app conta erro só com sessão; relatório só para o dono, sem dados pess
   expect(j.erros[0]).toMatchObject({ origem: 'web', tipo: 'TypeError', onde: 'conversa', vezes: 1 })
 })
 
-test('dono de outro workspace não vê nem manda erros no workspace de A', async () => {
+test('owner of another workspace neither sees nor sends errors in the workspace of A', async () => {
   const { app, encerra, erros } = await sobe()
   const a = await entra(app, 'Ana')
   const b = await entra(app, 'Beto')
   expect(a.ws).not.toBe(b.ws)
-  expect((await contaErro(app, a.ws, a.cookie, { mensagem: 'erro só de A', onde: 'conversa' })).status).toBe(
-    200,
-  )
+  expect(
+    (await contaErro(app, a.ws, a.cookie, { mensagem: 'error only from A', onde: 'conversa' })).status,
+  ).toBe(200)
   erros.registra('servidor', new Error('promessa sem dono'), 'promessa')
 
   // B, dono do próprio workspace, não lê o relatório de A nem escreve nele
@@ -126,17 +126,17 @@ test('dono de outro workspace não vê nem manda erros no workspace de A', async
   const relB = await app.request(`/api/w/${b.ws}/errors/report`, { headers: { cookie: b.cookie } })
   const textoB = await relB.text()
   expect(relB.status).toBe(200)
-  expect(textoB).not.toContain('erro só de A')
+  expect(textoB).not.toContain('error only from A')
   expect(textoB).not.toContain('promessa sem dono')
   expect(JSON.parse(textoB).erros).toHaveLength(0)
 
   const relA = await app.request(`/api/w/${a.ws}/errors/report`, { headers: { cookie: a.cookie } })
   const ja = JSON.parse(await relA.text())
   encerra()
-  expect(ja.erros.map((e: { mensagem: string }) => e.mensagem)).toEqual(['erro só de A'])
+  expect(ja.erros.map((e: { mensagem: string }) => e.mensagem)).toEqual(['error only from A'])
 })
 
-test('cada conta manda no máximo 30 erros por minuto', async () => {
+test('each account sends at most 30 errors per minute', async () => {
   const { app, encerra, erros } = await sobe()
   const { cookie, ws } = await entra(app)
   for (let i = 0; i < 30; i++)
@@ -148,7 +148,7 @@ test('cada conta manda no máximo 30 erros por minuto', async () => {
   expect(erros.lista(ws).map((e) => e.mensagem)).not.toContain('demais')
 })
 
-test('sem lugar para mais workspaces, sai o que ficou parado há mais tempo', () => {
+test('without room for more workspaces, the one idle for longest goes out', () => {
   const r = new RegistroErros(100, 2)
   r.registra('web', { mensagem: 'a1' }, undefined, 'A')
   r.registra('web', { mensagem: 'b1' }, undefined, 'B')
@@ -159,11 +159,11 @@ test('sem lugar para mais workspaces, sai o que ficou parado há mais tempo', ()
   expect(r.lista('C').map((e) => e.mensagem)).toEqual(['c1'])
 })
 
-test('erro 500 numa rota de workspace entra no registro daquele workspace, não no do servidor', async () => {
+test('500 error on a workspace route goes into that workspace log, not the server one', async () => {
   const erros = new RegistroErros()
   const previas = {
     previa: async () => {
-      throw new Error('quebrou na prévia')
+      throw new Error('broke in the preview')
     },
   } as unknown as PreviasDeLink
   const r = criaApp({
@@ -181,6 +181,6 @@ test('erro 500 numa rota de workspace entra no registro daquele workspace, não 
   r.encerra()
   expect(resposta.status).toBe(500)
   expect(erros.lista(ws)).toHaveLength(1)
-  expect(erros.lista(ws)[0]).toMatchObject({ origem: 'servidor', mensagem: 'quebrou na prévia' })
+  expect(erros.lista(ws)[0]).toMatchObject({ origem: 'servidor', mensagem: 'broke in the preview' })
   expect(erros.lista()).toHaveLength(0)
 })

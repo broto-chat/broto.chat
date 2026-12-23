@@ -3,7 +3,7 @@ import { rmSync } from 'node:fs'
 import { pastaTemporaria } from '@broto/tipos/temporaria'
 import { apagaAudios, guardaAudio, leAudio } from './audiosDeReuniao'
 
-test('guarda, lê e apaga o áudio de uma reunião; id que sairia da pasta é recusado', () => {
+test('stores, reads and deletes the audio of a meeting; id that would leave the folder is refused', () => {
   const dir = pastaTemporaria('broto-audios-')
   try {
     guardaAudio(dir, 'r1', 'a1', new Uint8Array([1, 2, 3]))

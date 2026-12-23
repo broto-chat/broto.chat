@@ -43,7 +43,7 @@ afterAll(() => {
   rmSync(dir, { recursive: true, force: true })
 })
 
-test('a cor é guardada em minúsculas, volta ao padrão com null e recusa o que não é #rrggbb', async () => {
+test('the color is stored in lowercase, goes back to default with null and refuses what is not #rrggbb', async () => {
   const r = await pede('PATCH', `/api/w/${ws}`, { ajustes: { cor: '#7C5CFF' } })
   expect(r.status).toBe(200)
   expect(r.dados.ajustes.cor).toBe('#7c5cff')
@@ -54,7 +54,7 @@ test('a cor é guardada em minúsculas, volta ao padrão com null e recusa o que
   expect(volta.dados.ajustes.cor).toBeNull()
 })
 
-test('o workspace nasce com um símbolo que não é o Broto, e o Broto é recusado depois', async () => {
+test('the workspace is born with a symbol that is not Broto, and Broto is refused afterwards', async () => {
   const simbolo = (await pede('GET', `/api/w/${ws}`)).dados.workspace.ajustes.simbolo
   expect(simbolo).toMatch(/^icone:[a-z]+:[a-z]+$/)
   expect(simbolo.startsWith('icone:mascote:')).toBe(false)
@@ -68,7 +68,7 @@ test('o workspace nasce com um símbolo que não é o Broto, e o Broto é recusa
   )
 })
 
-test('a logo aceita só imagem e sai com null', async () => {
+test('the logo accepts only an image and goes out with null', async () => {
   const logo = 'data:image/png;base64,iVBORw0KGgo='
   expect((await pede('PATCH', `/api/w/${ws}`, { ajustes: { logo } })).dados.ajustes.logo).toBe(logo)
   expect(

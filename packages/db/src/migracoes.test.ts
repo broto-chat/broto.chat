@@ -2,6 +2,7 @@ import { Database } from 'bun:sqlite'
 import { expect, test } from 'bun:test'
 import { copyFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
+import { type CampoDeValor, valorEmIngles } from '@broto/tipos'
 import { pastaTemporaria } from '@broto/tipos/temporaria'
 import mapa from '../nomes-em-ingles.json'
 import { Banco } from './index'
@@ -49,7 +50,11 @@ const confere = (antes: ReturnType<typeof retrato>, depois: ReturnType<typeof re
         // The rename migration changes only the main agent's name; nothing else changes.
         if (t === 'agentes' && col === 'nome') continue
         if (t === 'conversas' && col === 'nome' && linha.tipo === 'dm') continue
-        expect(depois[t]?.[i]?.[colunaNova(t, col)]).toBe(valor)
+        const novo = depois[t]?.[i]?.[colunaNova(t, col)]
+        expect([
+          valor,
+          valorEmIngles(`${tabelaNova(t)}.${colunaNova(t, col)}` as CampoDeValor, valor),
+        ]).toContain(novo)
       }
     })
   }

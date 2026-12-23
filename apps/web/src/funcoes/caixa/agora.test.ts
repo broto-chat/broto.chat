@@ -5,8 +5,8 @@ import { agoraAVista } from './agora'
 const ex = (id: string, estado: Execucao['estado'], criadoEm: number) =>
   ({ id, estado, criadoEm }) as Execucao
 
-describe('trabalhando agora no Início', () => {
-  test('rodando primeiro, a fila depois, e só 3 à vista até pedir tudo', () => {
+describe('working now on Home', () => {
+  test('running first, the queue after, and only 3 visible until asked for all', () => {
     const ativas = [
       ex('f1', 'queued', 1),
       ex('r2', 'running', 5),

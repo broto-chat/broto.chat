@@ -11,54 +11,50 @@ const fala = (id: string, texto: string): TrechoReuniao => ({
   texto,
 })
 
-test('o resumo vira blocos: títulos, tópicos com recuo e próximos passos', () => {
+test('the summary becomes blocks: titles, indented bullets and next steps', () => {
   const b = blocosDasNotas(
-    'Alinhamento do lançamento.\n\n### Data\n- Quinta, 10h\n  - se atrasar, segunda\n\n### Próximos passos\n- [ ] Beto: revisão\n- [x] Ana: anúncio',
+    'Launch alignment.\n\n### Date\n- Thursday, 10am\n  - if late, Monday\n\n### Next steps\n- [ ] Beto: review\n- [x] Ana: announcement',
     '',
     [],
   )
   expect(
     b.map((x) => (x.tipo === 'titulo' ? `# ${x.texto}` : `${x.tipo}:${x.nivel}:${x.tarefa}:${x.texto}`)),
   ).toEqual([
-    'paragrafo:0:null:Alinhamento do lançamento.',
-    '# Data',
-    'item:0:null:Quinta, 10h',
-    'item:1:null:se atrasar, segunda',
-    '# Próximos passos',
-    'item:0:false:Beto: revisão',
-    'item:0:true:Ana: anúncio',
+    'paragrafo:0:null:Launch alignment.',
+    '# Date',
+    'item:0:null:Thursday, 10am',
+    'item:1:null:if late, Monday',
+    '# Next steps',
+    'item:0:false:Beto: review',
+    'item:0:true:Ana: announcement',
   ])
 })
 
-test('o que a pessoa anotou fica como dela; o que a IA completou, como da IA', () => {
-  const notas = '- data do lançamento\n- quem escreve o anúncio'
+test("what the person noted stays as theirs; what the AI completed, as the AI's", () => {
+  const notas = '- launch date\n- who writes the announcement'
   const b = blocosDasNotas(
-    '- Data do lançamento: quinta às 10h\n- A Seiva escreve o anúncio\n- O app de celular fica para depois',
+    '- Launch date: Thursday at 10am\n- Seiva writes the announcement\n- The mobile app comes later',
     notas,
     [],
   )
   expect(b.map((x) => x.tipo !== 'titulo' && x.origem)).toEqual(['pessoa', 'pessoa', 'ia'])
   // a nota curta da pessoa, completada pela IA com o detalhe, continua sendo dela
-  const curta = blocosDasNotas(
-    '- Data do lançamento: quinta-feira, 10h, depois da revisão de quarta',
-    notas,
-    [],
-  )
+  const curta = blocosDasNotas('- Launch date: Thursday, 10am, after the Wednesday review', notas, [])
   expect(curta[0]?.tipo !== 'titulo' && curta[0]?.origem).toBe('pessoa')
 })
 
-test('cada linha aponta a fala que a sustenta, quando existe', () => {
-  const t1 = fala('t1', 'Pela revisão, quinta-feira às dez funciona, se a gente revisar na quarta.')
-  const t2 = fala('t2', 'O app de celular não entra agora, vem depois.')
+test('each line points to the utterance that supports it, when there is one', () => {
+  const t1 = fala('t1', 'With the review, Thursday at ten works, if we review on Wednesday.')
+  const t2 = fala('t2', 'The mobile app is not part of this, it comes later.')
   const b = blocosDasNotas(
-    '- Lançamento na quinta, revisão na quarta\n- Celular depois\n- Bom trabalho a todos',
+    '- Launch on Thursday, review on Wednesday\n- Mobile later\n- Good work everyone',
     '',
     [t1, t2],
   )
   expect(b.map((x) => (x.tipo !== 'titulo' ? x.fonte?.id : null))).toEqual(['t1', 't2', undefined])
 })
 
-test('o momento citado pela IA vira o link para a fala, e sai do texto', () => {
+test('the moment cited by the AI becomes the link to the utterance, and leaves the text', () => {
   const trechos = [
     {
       id: 't1',
@@ -66,7 +62,7 @@ test('o momento citado pela IA vira o link para a fala, e sai do texto', () => {
       quem: 'outros' as const,
       inicioMs: 60_000,
       fimMs: 70_000,
-      texto: 'Fechamos em março.',
+      texto: 'We closed in March.',
     },
     {
       id: 't2',

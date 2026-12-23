@@ -6,7 +6,7 @@ import { conectaMaquina } from '../src/conecta'
 const raiz = pastaTemporaria('maquina-retrato-')
 afterAll(() => rmSync(raiz, { recursive: true, force: true }))
 
-test('comando na pasta do agente volta com o id do retrato, no máximo um a cada 30 s', async () => {
+test('a command in the agent folder returns with the snapshot id, at most one every 30 s', async () => {
   const respostas: Record<string, { ok: boolean; dados?: { retrato?: string; saida: string } }> = {}
   let aviso: (() => void) | null = null
   const server = Bun.serve({

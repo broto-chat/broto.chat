@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { LimiteHora } from './limiteGithub'
 
-test('passou do teto na hora, o disparo é recusado; a hora seguinte libera', () => {
+test('past the cap at that hour, the trigger is refused; the next hour frees it', () => {
   const l = new LimiteHora(2)
   expect(l.tenta('r1', 0)).toBe(true)
   expect(l.tenta('r1', 1000)).toBe(true)

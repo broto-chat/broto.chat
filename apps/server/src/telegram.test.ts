@@ -11,13 +11,13 @@ import { decideNoTelegram, PonteTelegram, pedacos } from './telegram'
 
 setDefaultTimeout(30_000)
 
-describe('pedaços e decisões', () => {
-  test('texto longo vira pedaços que cabem, cortados em linha', () => {
+describe('chunks and decisions', () => {
+  test('long text becomes chunks that fit, cut at a line', () => {
     const t = `${'a'.repeat(30)}\n${'b'.repeat(30)}\n${'c'.repeat(30)}`
     expect(pedacos(t, 70)).toEqual([`${'a'.repeat(30)}\n${'b'.repeat(30)}`, 'c'.repeat(30)])
     expect(pedacos('   ')).toEqual([])
   })
-  test('só decide no Telegram o que volta e não pede nada digitado', () => {
+  test('only what comes back and asks for nothing typed is decided on Telegram', () => {
     expect(decideNoTelegram({ ferramenta: 'navegador_abrir', irreversivel: false })).toBe(true)
     expect(decideNoTelegram({ ferramenta: 'enviar_email', irreversivel: true })).toBe(false)
     expect(decideNoTelegram({ ferramenta: 'cofre_pedir' })).toBe(false)
@@ -74,7 +74,7 @@ afterAll(() => {
   rmSync(dir, { recursive: true, force: true })
 })
 
-test('liga o bot, liga um chat por link, conversa nos dois sentidos e desliga', async () => {
+test('connects the bot, links a chat by link, talks both ways and disconnects', async () => {
   const tg = criado.telegram
   expect((await pede('PUT', `/api/w/${ws}/telegram`, { token: 'lixo' })).status).toBe(400)
   const liga = await pede('PUT', `/api/w/${ws}/telegram`, { token: TOKEN_BOT })
@@ -124,11 +124,11 @@ test('liga o bot, liga um chat por link, conversa nos dois sentidos e desliga', 
     conversaId: chat.conversaId,
     autorTipo: 'agente',
     autorId: seiva.id,
-    texto: 'Hoje você tem duas reuniões.',
+    texto: 'You have two meetings today.',
   })
   criado.avisa(ws, { tipo: 'mensagem', conversaId: chat.conversaId, mensagem: resposta })
   await Bun.sleep(20)
-  expect(ultima('sendMessage')?.params).toMatchObject({ chat_id: '42', text: 'Hoje você tem duas reuniões.' })
+  expect(ultima('sendMessage')?.params).toMatchObject({ chat_id: '42', text: 'You have two meetings today.' })
 
   // botão de um pedido que não existe mais não decide nada
   await tg.trata(ws, TOKEN_BOT, {
@@ -176,7 +176,7 @@ test('liga o bot, liga um chat por link, conversa nos dois sentidos e desliga', 
   expect((await pede('GET', `/api/w/${ws}/telegram`)).dados.bot).toBeNull()
 })
 
-test('o link de ligar vale 15 minutos e só no workspace que o gerou', async () => {
+test('the connect link is valid for 15 minutes and only in the workspace that generated it', async () => {
   const ponte = new PonteTelegram({
     db: banco,
     cifra: await criaCifra('s'.repeat(32)),

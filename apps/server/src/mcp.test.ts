@@ -87,7 +87,7 @@ const mcp = async (caminho: string, method: string, params: Record<string, unkno
 describe('MCP', () => {
   let token = ''
   let ws = ''
-  test('o conector da pessoa: entra com o token, vê o time e conversa com um agente', async () => {
+  test('the person connector: gets in with the token, sees the team and talks to an agent', async () => {
     ws = (await pede('POST', '/api/account/signup', { nome: 'Rita', email: 'rita@m.com', senha: '12345678' }))
       .dados.workspaces[0].id
     token = (await pede('POST', '/api/account/tokens', { nome: 'Claude' })).dados.token
@@ -108,7 +108,7 @@ describe('MCP', () => {
     expect(conversa.dados.result.content[0].text).toContain('Seiva:')
   }, 30_000)
 
-  test('a ponte: o Claude Code de um agente usa as ferramentas do broto; arquivos são dele, comandos do broto', async () => {
+  test('the bridge: an agent Claude Code uses the broto tools; files are its own, commands are broto', async () => {
     const seiva = (await pede('GET', `/api/w/${ws}`)).dados.agentes[0]
     await pede('PATCH', `/api/w/${ws}/agents/${seiva.id}`, { provedor: 'claude-code', modelo: 'padrão' })
     await mcp(`/api/mcp/person/${token}`, 'tools/call', {
@@ -154,13 +154,13 @@ describe('MCP', () => {
   }, 30_000)
 })
 
-test('quem procura OAuth recebe 404 em JSON (o conector é sem OAuth)', async () => {
+test('whoever looks for OAuth gets a JSON 404 (the connector has no OAuth)', async () => {
   const r = await app.app.request('/.well-known/oauth-protected-resource')
   expect(r.status).toBe(404)
 })
 
-describe('MCP em fluxo', () => {
-  test('o cabeçalho sai na hora, pings mantêm a conexão viva e a resposta chega como mensagem', async () => {
+describe('streaming MCP', () => {
+  test('the header goes out right away, pings keep the connection alive and the reply arrives as a message', async () => {
     let solta: (v: unknown) => void = () => {}
     const resposta = new Promise((r) => {
       solta = r
@@ -182,7 +182,7 @@ describe('MCP em fluxo', () => {
     expect(JSON.parse(dados?.slice(6) ?? '{}')).toEqual({ jsonrpc: '2.0', id: 7, result: { ok: true } })
   })
 
-  test('se a resposta falha, o erro vai com mensagem fixa, sem o texto da exceção', async () => {
+  test('if the reply fails, the error goes with a fixed message, without the exception text', async () => {
     const r = emFluxo(() => Promise.reject(new Error('senha-do-banco-123')), undefined, 1000)
     const texto = await new Response(r.body).text()
     expect(texto).not.toContain('senha-do-banco-123')

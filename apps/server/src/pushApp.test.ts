@@ -4,14 +4,14 @@ import { enviaPushApp, tokenDoAppValido } from './pushApp'
 const T1 = 'ExponentPushToken[aaaaaaaaaaaaaaaaaaaaaa]'
 const T2 = 'ExponentPushToken[bbbbbbbbbbbbbbbbbbbbbb]'
 
-test('token do app: só o formato do Expo', () => {
+test('app token: only the Expo format', () => {
   expect(tokenDoAppValido(T1)).toBe(true)
   expect(tokenDoAppValido('ExpoPushToken[cccccccccccc]')).toBe(true)
   expect(tokenDoAppValido('https://fcm.googleapis.com/x')).toBe(false)
   expect(tokenDoAppValido('ExponentPushToken[a b]')).toBe(false)
 })
 
-test('entrega pelo Expo e devolve o aparelho que não existe mais', async () => {
+test('delivers through Expo and returns the device that no longer exists', async () => {
   const pedidos: { url: string; corpo: unknown }[] = []
   const busca = async (url: string, init: RequestInit) => {
     pedidos.push({ url, corpo: JSON.parse(String(init.body)) })
@@ -38,7 +38,7 @@ test('entrega pelo Expo e devolve o aparelho que não existe mais', async () => 
   ])
 })
 
-test('sem rede, ninguém é apagado', async () => {
+test('without network, nobody is deleted', async () => {
   const mortos = await enviaPushApp([`expo:${T1}`], { titulo: 'a', texto: 'b', url: '/' }, async () => {
     throw new Error('sem rede')
   })

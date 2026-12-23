@@ -5,14 +5,14 @@ const p = (e: number, s: number) => ({ execucoes: 1, entrada: e, saida: s, equiv
 const conta = { id: 'c1', apelido: 'Pessoal', plano: 'max' }
 
 describe('planoDeUso', () => {
-  test('mapeia o estado da conexão para a visão da tela', () => {
+  test('maps the connection state to the screen view', () => {
     expect(visaoDoPlano({ estado: 'sem_plano' })).toBe('vazio')
     expect(visaoDoPlano({ estado: 'conectado', conta, limiteAte: null })).toBe('conectado')
     expect(visaoDoPlano({ estado: 'limite', conta, limiteAte: 1 })).toBe('limite')
     expect(visaoDoPlano({ estado: 'precisa_entrar', conta, limiteAte: null })).toBe('erro')
     expect(visaoDoPlano({ estado: 'desativado', conta, limiteAte: null })).toBe('erro')
   })
-  test('soma tokens e acha o maior período', () => {
+  test('sums tokens and finds the largest period', () => {
     expect(totalDeTokens(p(3, 4))).toBe(7)
     const u: UsoDoPlano = {
       conexao: { estado: 'sem_plano' },
@@ -24,7 +24,7 @@ describe('planoDeUso', () => {
     expect(maiorPeriodo(u)).toBe(30)
     expect(maiorPeriodo({ ...u, hoje: p(0, 0), seteDias: p(0, 0), mes: p(0, 0) })).toBe(1)
   })
-  test('hora de volta só existe no futuro', () => {
+  test('return time only exists in the future', () => {
     expect(horaDeVolta(null)).toBeNull()
     expect(horaDeVolta(1000, 2000)).toBeNull()
     expect(horaDeVolta(Date.now() + 60_000)).toMatch(/^\d{2}:\d{2}$/)

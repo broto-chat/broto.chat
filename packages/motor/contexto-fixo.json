@@ -3,7 +3,7 @@
   "ferramentas": {
     "arquivos": 3760,
     "cofre": 1789,
-    "comandos": 9133,
+    "comandos": 9624,
     "conversas": 5909,
     "gestao": 11633,
     "memoria": 1607,
@@ -12,6 +12,6 @@
     "wiki": 1948,
     "zeladoria": 413
   },
-  "totalFerramentas": 46323,
-  "quantasFerramentas": 76
+  "totalFerramentas": 46814,
+  "quantasFerramentas": 77
 }

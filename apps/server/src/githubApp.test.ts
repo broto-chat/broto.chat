@@ -134,15 +134,15 @@ const novo = async (email: string) => {
   return { u, ws }
 }
 
-describe('funções puras', () => {
-  test('co-author: só o do Claude, nunca o de agente', () => {
+describe('pure functions', () => {
+  test('co-author: only Claude, never an agent', () => {
     const m = mensagemDeCommit(
       'feat: x\n\nCo-authored-by: Davi <davi@exemplo.dev>\nco-authored-by: Outro <o@agents.127.0.0.1>',
     )
     expect(m).toBe(`feat: x\n\n${COAUTOR_GITHUB}\n`)
     expect(m.match(/co-authored-by/gi)).toHaveLength(1)
   })
-  test('JWT RS256 com iss do app e no máximo 10 min', () => {
+  test('RS256 JWT with the app iss and at most 10 min', () => {
     const jwt = jwtDoApp(42, privateKey, 1_800_000_000_000)
     const [h, p, s] = jwt.split('.') as [string, string, string]
     const corpo = JSON.parse(Buffer.from(p, 'base64url').toString())
@@ -152,14 +152,14 @@ describe('funções puras', () => {
     v.update(`${h}.${p}`)
     expect(v.verify(createPublicKey(publicKey), Buffer.from(s, 'base64url'))).toBe(true)
   })
-  test('assinatura do webhook', () => {
+  test('webhook signature', () => {
     const ok = `sha256=${createHmac('sha256', 'x').update('corpo').digest('hex')}`
     expect(assinaturaValida('x', 'corpo', ok)).toBe(true)
     expect(assinaturaValida('x', 'outro', ok)).toBe(false)
     expect(assinaturaValida('x', 'corpo', undefined)).toBe(false)
     expect(assinaturaValida('x', 'corpo', 'sha256=curto')).toBe(false)
   })
-  test('state: uso único, vale 10 minutos e devolve a pessoa e o workspace', () => {
+  test('state: single use, valid for 10 minutes and returns the person and the workspace', () => {
     const estados = new Estados()
     const dono = { pessoaId: 'p1', workspaceId: 'w1', tipo: 'manifest' as const }
     const inicio = Date.now()
@@ -179,7 +179,7 @@ describe('funções puras', () => {
       setSystemTime()
     }
   })
-  test('só https público serve', () => {
+  test('only public https works', () => {
     expect(urlPublicaValida('https://broto.exemplo.com.br')).toBe(true)
     for (const u of [
       'http://broto.exemplo.com.br',
@@ -192,7 +192,7 @@ describe('funções puras', () => {
 })
 
 describe('fluxo completo', () => {
-  test('estado, manifest, callback, instalação, token, testar, desconectar', async () => {
+  test('state, manifest, callback, installation, token, test, disconnect', async () => {
     const { u, ws } = await novo('dono@github-app.test')
     const base = `/api/w/${ws}/github-app`
     expect((await u('GET', base)).dados).toMatchObject({ estado: 'nao_criado', podeConectar: true })
@@ -324,19 +324,19 @@ describe('fluxo completo', () => {
     expect(banco.eventos(ws, 50, { tipo: 'github.desconectado' })).toHaveLength(1)
   })
 
-  test('ferramentas pelo app só depois de instalado', async () => {
+  test('tools through the app only after installed', async () => {
     const { u, ws } = await novo('dono-ferramentas@github-app.test')
     const r = await u('POST', `/api/w/${ws}/connections`, { app: 'github', autenticacao: 'github-app' })
     expect(r.status).toBe(409)
     expect(banco.conexoes(ws)).toHaveLength(0)
   })
 
-  test('sem sessão não conecta', async () => {
+  test('without a session it does not connect', async () => {
     const { ws } = await novo('dono2@github-app.test')
     expect((await pessoa()('POST', `/api/w/${ws}/github-app/manifest`, {})).status).toBe(401)
   })
 
-  test('sem URL pública o erro é claro e nada é criado', async () => {
+  test('without a public URL the error is clear and nothing is created', async () => {
     const cfg = config({
       DATA_DIR: dir,
       OLLAMA_URL: 'http://127.0.0.1:1',
@@ -372,14 +372,14 @@ describe('fluxo completo', () => {
   })
 })
 
-describe('manifest do GitHub App', () => {
+describe('GitHub App manifest', () => {
   const permissoes = { metadata: 'read', contents: 'write', pull_requests: 'write', issues: 'write' }
-  test('o manifest do app não tem problemas', () => {
+  test('the app manifest has no problems', () => {
     expect(
       problemasDoManifest({ default_permissions: PERMISSOES_GITHUB, default_events: EVENTOS_GITHUB }),
     ).toEqual([])
   })
-  test('recusa installation e evento sem permissão', () => {
+  test('refuses installation and event without permission', () => {
     const p = problemasDoManifest({
       default_permissions: permissoes,
       default_events: ['installation', 'installation_repositories'],

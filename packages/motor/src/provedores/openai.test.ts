@@ -34,7 +34,7 @@ const servidor = Bun.serve({
 afterAll(() => servidor.stop(true))
 const url = `http://localhost:${servidor.port}`
 
-describe('provedor openai compatível', () => {
+describe('OpenAI-compatible provider', () => {
   test('mede o uso em tokens', async () => {
     const r = await openai(`${url}/ok`, undefined, { local: true }).responde(pedido)
     expect(r.texto).toBe('oi')
@@ -42,13 +42,13 @@ describe('provedor openai compatível', () => {
     expect(JSON.parse(corpo).model).toBe('llama3')
   })
 
-  test('local: modelo não baixado vira mensagem clara', async () => {
+  test('local: a model not downloaded becomes a clear message', async () => {
     await expect(openai(`${url}/x`, undefined, { local: true }).responde(pedido)).rejects.toThrow(
       'is not downloaded',
     )
   })
 
-  test('local: redirecionamento para outro host é recusado', async () => {
+  test('local: a redirect to another host is refused', async () => {
     await expect(openai(`${url}/desvio`, undefined, { local: true }).responde(pedido)).rejects.toThrow(
       'did not respond',
     )
@@ -59,7 +59,7 @@ describe('provedor openai compatível', () => {
     await expect(openai(url, undefined, { local: true }).responde(pedido)).rejects.toThrow('did not respond')
   })
 
-  test('com rede conferida, host que resolve para IP interno é recusado antes de conectar (#1017)', async () => {
+  test('with a checked network, a host resolving to an internal IP is refused before connecting (#1017)', async () => {
     let chamou = false
     const rede = {
       resolver: async () => ['10.0.0.5'],
@@ -74,7 +74,7 @@ describe('provedor openai compatível', () => {
     expect(chamou).toBe(false)
   })
 
-  test('com rede conferida, redirecionamento para metadados é recusado', async () => {
+  test('with a checked network, a redirect to metadata is refused', async () => {
     const visto: string[] = []
     const rede = {
       resolver: async (h: string) => (h === 'meta.exemplo' ? ['169.254.169.254'] : ['93.184.216.34']),

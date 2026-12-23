@@ -12,15 +12,15 @@ const agente = (acessos: Record<string, Acesso> = {}, maquinaId: string | null =
   maquinaId,
 })
 
-describe('escopo da conversa no motor', () => {
-  test('grupo sem valor marcado não pode, mesmo com padrão no tipo', () => {
+describe('conversation scope in the engine', () => {
+  test('a group with no ticked value cannot, even with a default in the type', () => {
     // web tem padrão "ler" em GRUPOS_FERRAMENTAS, mas o motor só dá o que está marcado
     const e = escopoDoMotor(agente({ arquivos: 'escrever' }), null, {})
     expect(e.pode.map((i) => i.grupo)).toEqual(['arquivos'])
     expect(e.naoPode.find((i) => i.grupo === 'web')?.motivo).toBe('desligado-no-agente')
   })
 
-  test('sem máquina não há tela nem navegador', () => {
+  test('without a machine there is no screen or browser', () => {
     const e = escopoDoMotor(agente({ computador: 'escrever' }, null), null, {})
     expect(e.pode.map((i) => i.grupo)).not.toContain('computador')
     expect(aplicaReducoes(agente({ computador: 'escrever' }, null), null, {}).acessos.computador).toBe(
@@ -28,12 +28,12 @@ describe('escopo da conversa no motor', () => {
     )
   })
 
-  test('gestão: só o principal tem sem marcar', () => {
+  test('management: only the main one has it without ticking', () => {
     expect(acessoNoMotor(agente(), 'gestao', 'ag1')).toBe('escrever')
     expect(acessoNoMotor(agente(), 'gestao', 'outro')).toBe('nenhum')
   })
 
-  test('redução baixa o acesso e diz o motivo', () => {
+  test('reduction lowers access and gives the reason', () => {
     const a = agente({ arquivos: 'escrever', web: 'ler' })
     const e = escopoDoMotor(a, null, { arquivos: 'ler', web: 'nenhum' })
     expect(e.pode).toEqual([
@@ -45,7 +45,7 @@ describe('escopo da conversa no motor', () => {
     expect(usado.acessos.web).toBe('nenhum')
   })
 
-  test('tentar ampliar pela redução não muda nada', () => {
+  test('trying to widen through the reduction changes nothing', () => {
     const a = agente({ web: 'ler' })
     expect(aplicaReducoes(a, null, { web: 'escrever', comandos: 'escrever' }).acessos).toMatchObject({
       web: 'ler',
@@ -53,7 +53,7 @@ describe('escopo da conversa no motor', () => {
     })
   })
 
-  test('redução inválida vale nenhum; grupo desconhecido é ignorado', () => {
+  test('an invalid reduction means none; an unknown group is ignored', () => {
     const a = agente({ web: 'escrever' })
     const usado = aplicaReducoes(a, null, { web: 'tudo', inventado: 'escrever', __proto__: 'escrever' })
     expect(usado.acessos.web).toBe('nenhum')
@@ -61,7 +61,7 @@ describe('escopo da conversa no motor', () => {
     expect(aplicaReducoes(a, null, 'lixo').acessos.web).toBe('escrever')
   })
 
-  test('falha de leitura: nada passa, nem conta conectada nem máquina', () => {
+  test('read failure: nothing passes, neither connected account nor machine', () => {
     const a = agente({ arquivos: 'escrever', 'app:c1': 'escrever' })
     const usado = aplicaReducoes(a, 'ag1', null)
     expect(Object.values(usado.acessos).every((x) => x === 'nenhum')).toBe(true)
@@ -72,7 +72,7 @@ describe('escopo da conversa no motor', () => {
     expect(e.pode).toEqual([])
   })
 
-  test('propriedade: com qualquer redução, a execução nunca ganha acesso', () => {
+  test('property: with any reduction, the run never gains access', () => {
     let semente = 7
     const sorteia = <T>(xs: T[]): T => {
       semente = (semente * 1103515245 + 12345) % 2 ** 31

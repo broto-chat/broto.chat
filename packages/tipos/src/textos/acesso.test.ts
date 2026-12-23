@@ -14,7 +14,7 @@ const usa = (idioma: 'en' | 'pt-BR') => {
 beforeEach(() => usa('pt-BR'))
 afterEach(() => usa('en'))
 
-test('rótulos preguiçosos seguem o idioma da tela', () => {
+test('lazy labels follow the screen language', () => {
   expect(nomeModo('tudo')).toBe('Supervisionado')
   expect(MODOS[0]?.descricao).toContain('Pede o ok')
   expect(ESCOPOS[0]?.nome).toBe('Todo o time')
@@ -25,7 +25,7 @@ test('rótulos preguiçosos seguem o idioma da tela', () => {
   expect(ESCOPOS[0]?.nome).toBe('Whole team')
 })
 
-test('textos com parâmetros e plural em português', () => {
+test('texts with parameters and plural in Portuguese', () => {
   expect(
     resumoPolitica({
       modo: 'escrita',

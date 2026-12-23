@@ -32,13 +32,13 @@ const vista = (r: ResumoDeVolta) =>
     <ResumoDeVoltaVista resumo={r} aoAbrir={() => {}} aoVerCaixa={() => {}} aoDispensar={() => {}} />,
   )
 
-describe('resumo de volta (#292)', () => {
-  test('sem nada para mostrar, não aparece', () => {
+describe('welcome-back summary (#292)', () => {
+  test('nothing to show, does not appear', () => {
     expect(vista(resumo({ mostrar: false }))).toBe('')
     expect(vista(resumo({ total: 0 }))).toBe('')
   })
 
-  test('grupos com texto e ícone, só os que têm itens', () => {
+  test('groups with text and icon, only those with items', () => {
     const h = vista(
       resumo({
         grupos: { esperando: [item(1, { tipo: 'mencao' })], falhou: [], feito: [item(2)] },
@@ -54,7 +54,7 @@ describe('resumo de volta (#292)', () => {
     expect(h).toContain('aria-expanded="true"')
   })
 
-  test('muitos itens: três por grupo e o resto vai para a Caixa', () => {
+  test('many items: three per group and the rest goes to the Inbox', () => {
     const feito = Array.from({ length: 5 }, (_, i) => item(i))
     const falhou = Array.from({ length: 5 }, (_, i) => item(i, { tipo: 'falha' }))
     const h = vista(resumo({ grupos: { esperando: [], falhou, feito }, total: 10 }))
@@ -65,7 +65,7 @@ describe('resumo de volta (#292)', () => {
     expect(h).not.toContain('4 more')
   })
 
-  test('link da Caixa conta só o que sobra dos grupos à vista', () => {
+  test('Inbox link counts only what is left of the visible groups', () => {
     const cinco = (tipo?: Partial<ItemResumo>) => Array.from({ length: 5 }, (_, i) => item(i, tipo))
     const falhou = cinco({ tipo: 'falha' })
     expect(rotuloCaixa({ esperando: [], falhou, feito: cinco() }, false)).toBe('See all in the Inbox')
@@ -74,7 +74,7 @@ describe('resumo de volta (#292)', () => {
     expect(rotuloCaixa({ esperando: [], falhou: [], feito: [] }, false)).toBe('See all in the Inbox')
   })
 
-  test('com pedido pendente, o resumo ganha com-pedido e cede espaço (#580)', () => {
+  test('with a pending request, the summary gets com-pedido and yields space (#580)', () => {
     const sem = vista(resumo({ grupos: { esperando: [], falhou: [], feito: [item(1)] }, total: 1 }))
     expect(sem).toContain('resumo-volta"')
     expect(sem).not.toContain('com-pedido')
@@ -87,19 +87,19 @@ describe('resumo de volta (#292)', () => {
     expect(com).toContain('resumo-volta com-pedido')
   })
 
-  test('tempo fora sem segundos', () => {
+  test('time away without seconds', () => {
     expect(tempoFora(40 * 60_000)).toBe('40 min')
     expect(tempoFora(5 * 3_600_000)).toBe('5 h')
     expect(tempoFora(3 * 86_400_000)).toBe('3 days')
   })
 
-  test('aprovação leva ao cartão no Início; conversa leva à conversa', () => {
+  test('approval leads to the card on Home; conversation leads to the conversation', () => {
     expect(destinoDe('w1', { tela: 'aprovar', aprovacaoId: 'a1' })).toBe('/w/w1')
     expect(destinoDe('w1', undefined)).toBe('/w/w1')
     expect(destinoDe('w1', { tela: 'conversa', conversaId: 'c1', threadId: 't1' })).toBe('/w/w1/c/c1/t/t1')
   })
 
-  test('dispositivo: cria um id válido uma vez e reaproveita', () => {
+  test('device: creates a valid id once and reuses it', () => {
     const m = new Map<string, string>()
     const g = {
       getItem: (k: string) => m.get(k) ?? null,
@@ -112,7 +112,7 @@ describe('resumo de volta (#292)', () => {
     expect(dispositivo(g)).not.toBe('../x')
   })
 
-  test('Feito começa recolhido, com contagem; Esperando e Falhou abertos', () => {
+  test('Done starts collapsed, with a count; Waiting and Failed open', () => {
     const h = vista(
       resumo({
         grupos: {
@@ -132,7 +132,7 @@ describe('resumo de volta (#292)', () => {
     expect(h).toContain('resumo-volta-icone feito')
   })
 
-  test('aprovações não se repetem: ficam nos pedidos abaixo', () => {
+  test('approvals are not repeated: they stay in the requests below', () => {
     const r = resumo({
       grupos: {
         esperando: [
@@ -151,7 +151,7 @@ describe('resumo de volta (#292)', () => {
     expect(h).toContain('in the requests below')
   })
 
-  test('anuncia só a contagem, sem mover o foco', () => {
+  test('announces only the count, without moving focus', () => {
     const r = resumo({ grupos: { esperando: [item(1), item(2)], falhou: [], feito: [item(3)] }, total: 3 })
     expect(anuncio(r)).toBe('3 updates while you were away, 2 waiting for you')
     expect(vista(r)).toContain('role="status"')
@@ -159,10 +159,10 @@ describe('resumo de volta (#292)', () => {
   })
 })
 
-describe('pedido do resumo por workspace', () => {
+describe('summary request per workspace', () => {
   const r = resumo({ total: 1, grupos: { esperando: [], falhou: [], feito: [item(1)] } })
 
-  test('montar, desmontar antes da resposta e montar de novo: o resumo chega e a visita marca uma vez', async () => {
+  test('mount, unmount before the response and mount again: the summary arrives and the visit is marked once', async () => {
     const c = cacheDeResumo()
     let buscas = 0
     let marcas = 0
@@ -183,7 +183,7 @@ describe('pedido do resumo por workspace', () => {
     expect(marcas).toBe(1)
   })
 
-  test('falhou: não marca a visita e tenta de novo na próxima montagem', async () => {
+  test('failed: does not mark the visit and retries on the next mount', async () => {
     const c = cacheDeResumo()
     let marcas = 0
     expect(
@@ -204,7 +204,7 @@ describe('pedido do resumo por workspace', () => {
     expect(marcas).toBe(1)
   })
 
-  test('dispensado não volta nesta página', async () => {
+  test('dismissed does not come back on this page', async () => {
     const c = cacheDeResumo()
     await c.pega(
       'w1',

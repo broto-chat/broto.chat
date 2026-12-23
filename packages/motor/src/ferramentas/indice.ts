@@ -3,6 +3,7 @@ import { ferramentas as codigo } from './codigo'
 import { ferramentas as cofre } from './cofre'
 import { ferramentas as comandos } from './comandos'
 import type { Ferramenta } from './comum'
+import { ferramentas as contractTools } from './contractTools'
 import { ferramentas as conversas } from './conversas'
 import { ferramentas as gestao } from './gestao'
 import { ferramentas as memoria } from './memoria'
@@ -18,6 +19,7 @@ import { ferramentas as zeladoria } from './zeladoria'
 export const GRUPOS: readonly (readonly Ferramenta[])[] = [
   arquivos,
   comandos,
+  contractTools,
   processos,
   web,
   tarefas,

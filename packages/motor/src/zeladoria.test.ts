@@ -54,7 +54,7 @@ const tarefa = (d: Partial<Tarefa> = {}) => ({
 })
 
 describe('leCopias', () => {
-  test('lê cópias e pastas soltas, e deixa de fora o que não é de trabalhos/', () => {
+  test('reads copies and loose folders, and leaves out what is not in trabalhos/', () => {
     const saida = [
       'COPIA\ttrabalhos/ab12cd34-feat-x\t2\t1\t1700000000\t512\tfeat/x',
       'SOLTA\ttrabalhos/velha\t40',
@@ -76,17 +76,17 @@ describe('leCopias', () => {
     ])
   })
 
-  test('sem conseguir ler o estado, conta como trabalho não salvo', () => {
+  test('unable to read the state, counts as unsaved work', () => {
     const [c] = leCopias('COPIA\ttrabalhos/x\t\t\t\t\t')
     expect(c?.sujos).toBe(1)
     expect(c?.semPush).toBe(1)
   })
 
-  test('o prefixo é o começo do id da execução', () => {
+  test('the prefix is the start of the run id', () => {
     expect(prefixoDaCopia('trabalhos/ab12cd34-feat-x')).toBe('ab12cd34')
   })
 
-  test('o roteiro só lê e limpa registros de worktree', () => {
+  test('the script only reads and cleans worktree records', () => {
     expect(ROTEIRO_COPIAS).not.toMatch(/\brm\b|worktree remove|reset|checkout|clean/)
   })
 })
@@ -109,11 +109,11 @@ describe('destinoDaCopia', () => {
     )
   })
 
-  test('acabou, limpa e com tudo no remoto: sai sozinha', () => {
+  test('finished, clean and all on the remote: leaves on its own', () => {
     expect(destinoDaCopia(copia(), acabou, { estado: 'done', arquivada: false }, agora)).toBe('remover')
   })
 
-  test('tarefa completa com trabalho solto: guarda num commit e sai, sem perguntar', () => {
+  test('a complete task with loose work: saves in a commit and leaves, without asking', () => {
     expect(destinoDaCopia(copia({ sujos: 2 }), acabou, { estado: 'done', arquivada: false }, agora)).toBe(
       'guardar',
     )
@@ -122,17 +122,17 @@ describe('destinoDaCopia', () => {
     )
   })
 
-  test('acabou com mudança sem commit ou commit sem push: pendente, nunca sai sozinha', () => {
+  test('finished with an uncommitted change or a commit without push: pending, never leaves on its own', () => {
     expect(destinoDaCopia(copia({ sujos: 3 }), acabou, null, agora)).toBe('pendente')
     expect(destinoDaCopia(copia({ semPush: 1 }), acabou, null, agora)).toBe('pendente')
   })
 
-  test('sem execução conhecida, conta o tempo do último commit', () => {
+  test('with no known run, counts the time of the last commit', () => {
     expect(destinoDaCopia(copia({ commitEm: agora - DIA }), null, null, agora)).toBe('manter')
     expect(destinoDaCopia(copia({ commitEm: agora - 8 * DIA }), null, null, agora)).toBe('remover')
   })
 
-  test('pasta solta (sem .git) é pendente', () => {
+  test('a loose folder (no .git) is pending', () => {
     expect(destinoDaCopia(copia({ git: false }), acabou, null, agora)).toBe('pendente')
   })
 })
@@ -140,13 +140,13 @@ describe('destinoDaCopia', () => {
 describe('problemaDaTarefa', () => {
   const agora = 30 * DIA
 
-  test('feita, arquivada ou com trabalho rodando: sem problema', () => {
+  test('done, archived or with work running: no problem', () => {
     expect(problemaDaTarefa(tarefa({ estado: 'done' }), [], agora)).toBeNull()
     expect(problemaDaTarefa(tarefa({ arquivada: true }), [], agora)).toBeNull()
     expect(problemaDaTarefa(tarefa(), [{ estado: 'waiting', atualizadoEm: 0, erro: null }], agora)).toBeNull()
   })
 
-  test('em andamento sem trabalho rodando, depois do prazo: parada, com o porquê', () => {
+  test('in progress with no work running, past the deadline: stalled, with the why', () => {
     const p = problemaDaTarefa(
       tarefa({ plano: [{ id: '1', texto: 'x', feito: false, verificacao: '' }] }),
       [{ estado: 'failed', atualizadoEm: agora - PARADA_APOS_MS - HORA, erro: 'limite de uso' }],
@@ -157,11 +157,11 @@ describe('problemaDaTarefa', () => {
     expect(p?.motivo).toContain('1 open item')
   })
 
-  test('antes do prazo não é parada', () => {
+  test('before the deadline it is not stalled', () => {
     expect(problemaDaTarefa(tarefa({ atualizadoEm: agora - HORA }), [], agora)).toBeNull()
   })
 
-  test('revisão esquecida e atribuída sem começar viram pergunta para pessoa', () => {
+  test('a forgotten review and an assigned task not started become a question for a person', () => {
     expect(
       problemaDaTarefa(tarefa({ estado: 'review', atualizadoEm: agora - 4 * DIA }), [], agora)?.tipo,
     ).toBe('forgotten_task')
@@ -174,7 +174,7 @@ describe('problemaDaTarefa', () => {
   })
 })
 
-test('a resposta do cartão vira decisão só quando é uma das opções', () => {
+test('the card answer becomes a decision only when it is one of the options', () => {
   expect(OPCOES_ZELADORIA.map((o) => decisaoDaResposta(o.texto))).toEqual([
     'continue',
     'discontinue',
@@ -253,7 +253,7 @@ function cena(op: { julga?: (sistema: string, texto: string) => Promise<string> 
 }
 
 describe('Zeladoria', () => {
-  test('cria o zelador uma vez, com o cérebro do braço direito', async () => {
+  test("creates the janitor once, with the right hand's brain", async () => {
     const x = cena()
     await x.z.zela(x.w.id)
     await x.z.zela(x.w.id)
@@ -263,7 +263,7 @@ describe('Zeladoria', () => {
     expect(zeladores[0]?.provedor).toBe(x.seiva.provedor)
   })
 
-  test('zelador arquivado por uma pessoa desliga a zeladoria', async () => {
+  test('a janitor archived by a person turns off the housekeeping', async () => {
     const x = cena()
     await x.z.zela(x.w.id)
     const id = x.db.workspace(x.w.id)?.ajustes.zeladoria?.agenteId as string
@@ -273,7 +273,7 @@ describe('Zeladoria', () => {
     expect(x.db.agentes(x.w.id).some((a) => a.funcao === 'Housekeeping')).toBe(false)
   })
 
-  test('tarefa parada: recado ao dono, depois do prazo a pergunta vai para a pessoa', async () => {
+  test('stalled task: a note to the owner, after the deadline the question goes to the person', async () => {
     const x = cena()
     const t = x.db.criaTarefa({
       workspaceId: x.w.id,
@@ -309,7 +309,7 @@ describe('Zeladoria', () => {
     expect(x.eventos).toHaveLength(2)
   })
 
-  test('tarefas paradas acordam aos poucos: duas por volta, uma por agente', async () => {
+  test('stalled tasks wake gradually: two per round, one per agent', async () => {
     const x = cena()
     const bia = x.db.criaAgente(x.w.id, {
       nome: 'Bia',
@@ -344,7 +344,7 @@ describe('Zeladoria', () => {
     expect((await x.z.zela(x.w.id))?.cutucados).toBe(0)
   })
 
-  test('a execução da própria cutucada não zera o prazo: um recado, depois a pergunta', async () => {
+  test('the run from the nudge itself does not reset the deadline: a note, then the question', async () => {
     const x = cena()
     const t = x.db.criaTarefa({ workspaceId: x.w.id, titulo: 'X', agenteId: x.teo.id, criadaPor: x.rita.id })
     x.db.atualizaTarefa(t.id, { estado: 'doing' })
@@ -365,7 +365,7 @@ describe('Zeladoria', () => {
     expect((await x.z.zela(x.w.id))?.perguntados).toBe(1)
   })
 
-  test('tarefa que voltou a andar resolve o achado', async () => {
+  test('a task that moved again resolves the finding', async () => {
     const x = cena()
     const t = x.db.criaTarefa({ workspaceId: x.w.id, titulo: 'X', agenteId: x.teo.id })
     x.db.atualizaTarefa(t.id, { estado: 'doing' })
@@ -377,7 +377,7 @@ describe('Zeladoria', () => {
     expect(x.tab.porChave(x.w.id, `tarefa:${t.id}`)?.estado).toBe('resolved')
   })
 
-  test('cópia limpa e com push de trabalho acabado sai sozinha; com trabalho não salvo, vira recado', async () => {
+  test('a clean copy pushed with finished work leaves on its own; with unsaved work, it becomes a note', async () => {
     const x = cena()
     const e1 = x.db.criaExecucao({ workspaceId: x.w.id, agenteId: x.teo.id, pedido: 'a' })
     const e2 = x.db.criaExecucao({ workspaceId: x.w.id, agenteId: x.teo.id, pedido: 'b' })
@@ -400,14 +400,14 @@ describe('Zeladoria', () => {
     expect(x.tab.porChave(x.w.id, `copia:${x.teo.id}:${suja}`)?.estado).toBe('nudged')
   })
 
-  test('agente sem terminal não tem cópias para conferir', async () => {
+  test('an agent without a terminal has no copies to check', async () => {
     const x = cena()
     x.db.atualizaAgente(x.teo.id, { acessos: { comandos: 'nenhum' } })
     await x.z.zela(x.w.id)
     expect(x.comandos.filter((c) => c === ROTEIRO_COPIAS)).toEqual([])
   })
 
-  test('descontinuar uma cópia guarda num commit e tira a pasta na passada seguinte', async () => {
+  test('discontinuing a copy saves it in a commit and removes the folder on the next pass', async () => {
     const x = cena()
     const e = x.db.criaExecucao({ workspaceId: x.w.id, agenteId: x.teo.id, pedido: 'a' })
     x.db.atualizaExecucao(e.id, { estado: 'failed' })
@@ -459,7 +459,7 @@ describe('aplicaDecisao', () => {
     return { x, t, a, eventos, aplica }
   }
 
-  test('descontinuar arquiva a tarefa com um comentário de quem decidiu', () => {
+  test('discontinuing archives the task with a comment from whoever decided', () => {
     const { x, t, a, aplica } = prepara()
     expect(aplica('discontinue')).toContain('discontinued')
     const depois = x.db.tarefa(t.id)
@@ -468,7 +468,7 @@ describe('aplicaDecisao', () => {
     expect(x.tab.achado(a.id)).toMatchObject({ estado: 'resolved', decisao: 'discontinue' })
   })
 
-  test('continuar devolve ao agente e dá folga antes de olhar de novo', () => {
+  test('continuing returns it to the agent and gives slack before looking again', () => {
     const { x, a, eventos, aplica } = prepara()
     aplica('continue')
     expect(eventos).toHaveLength(1)
@@ -539,7 +539,7 @@ describe('decidir_zeladoria', () => {
     return { x, zeca, t, a, ctx, cartao, limpa }
   }
 
-  test('só o zelador recebe e usa a ferramenta', async () => {
+  test('only the janitor receives and uses the tool', async () => {
     const { x, a, ctx, limpa } = await prepara()
     expect(disponiveis(x.teo.acessos).some((f) => f.nome === 'decidir_zeladoria')).toBe(false)
     expect(disponiveis(x.seiva.acessos).some((f) => f.nome === 'decidir_zeladoria')).toBe(false)
@@ -551,7 +551,7 @@ describe('decidir_zeladoria', () => {
     limpa()
   })
 
-  test('sem resposta no cartão certo, nada muda', async () => {
+  test('without an answer on the right card, nothing changes', async () => {
     const { x, zeca, a, ctx, cartao, limpa } = await prepara()
     // pergunta com outro texto: não vale para este achado
     cartao(
@@ -566,7 +566,7 @@ describe('decidir_zeladoria', () => {
     limpa()
   })
 
-  test('opções trocadas pelo modelo não valem', async () => {
+  test('options swapped by the model do not count', async () => {
     const { zeca, a, ctx, cartao, limpa } = await prepara()
     cartao('A tarefa #1 parou. O que faço com ela?', ['Sim', 'Não'], 'Sim')
     await expect(ferramenta?.executa(ctx(zeca), { achado: a.id }) as Promise<unknown>).rejects.toThrow(
@@ -575,7 +575,7 @@ describe('decidir_zeladoria', () => {
     limpa()
   })
 
-  test('aplica a resposta que a pessoa tocou', async () => {
+  test('applies the answer the person tapped', async () => {
     const { x, zeca, t, a, ctx, cartao, limpa } = await prepara()
     cartao(
       'A tarefa #1 parou. O que faço com ela?',
@@ -593,14 +593,14 @@ describe('decidir_zeladoria', () => {
   })
 })
 
-describe('roteiro na pasta de verdade', () => {
+describe('script on the real folder', () => {
   const git = (cwd: string, ...args: string[]) => {
     const r = Bun.spawnSync(['git', '-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd })
     if (r.exitCode !== 0) throw new Error(r.stderr.toString())
     return r.stdout.toString().trim()
   }
 
-  test('lista, remove a cópia limpa e guarda a suja num commit do ramo', async () => {
+  test('lists, removes the clean copy and saves the dirty one in a commit on the branch', async () => {
     const dataDir = pastaTemporaria('broto-zeladoria-git-')
     try {
       const db = new Banco()
@@ -695,7 +695,7 @@ describe('roteiro na pasta de verdade', () => {
   }, 30_000)
 })
 
-test('quem criou a tarefa e saiu do time não recebe a pergunta: vai para quem cuida do zelador', async () => {
+test('whoever created the task and left the team does not get the question: it goes to whoever looks after the janitor', async () => {
   const x = cena()
   x.db.adicionaMembro(x.w.id, x.rita.id, 'dono')
   const ex = x.db.criaPessoa('ex@a.com', 'Ex', 'x')
@@ -706,10 +706,10 @@ test('quem criou a tarefa e saiu do time não recebe a pergunta: vai para quem c
   expect(x.eventos.at(-1)?.pessoaId).toBe(x.rita.id)
 })
 
-describe('armazenamento, cérebro e pastas de arquivados', () => {
+describe('storage, brain and archived folders', () => {
   const GB = 1024 * 1024
 
-  test('lê a medição do roteiro de espaço', () => {
+  test('reads the space script measurement', () => {
     expect(leEspaco('ESPACO\t10\t200\t30\t4000\t9000')).toEqual({
       trabalhosKb: 10,
       pastaKb: 200,
@@ -720,11 +720,11 @@ describe('armazenamento, cérebro e pastas de arquivados', () => {
     expect(leEspaco('nada')).toBeNull()
   })
 
-  test('o roteiro de espaço só mede', () => {
+  test('the space script only measures', () => {
     expect(ROTEIRO_ESPACO).not.toMatch(/\brm\b|worktree|-delete/)
   })
 
-  test('mede cada pasta no máximo a cada 6 horas', async () => {
+  test('measures each folder at most every 6 hours', async () => {
     const x = cena()
     x.espaco(x.teo.id, { pasta: 100, livre: 100 * GB, total: 200 * GB })
     await x.z.zela(x.w.id)
@@ -736,7 +736,7 @@ describe('armazenamento, cérebro e pastas de arquivados', () => {
     expect(depois - antes).toBe(2)
   })
 
-  test('disco apertado vira um aviso por dia para quem cuida, com o que mais ocupa', async () => {
+  test('tight disk becomes one notice a day for whoever looks after it, with what takes the most', async () => {
     const x = cena()
     x.espaco(x.teo.id, { trabalhos: 3 * GB, pasta: 8 * GB, livre: 2 * GB, total: 100 * GB })
     const r = await x.z.zela(x.w.id)
@@ -753,7 +753,7 @@ describe('armazenamento, cérebro e pastas de arquivados', () => {
     expect(x.tab.porChave(x.w.id, 'disco:servidor')?.estado).toBe('resolved')
   })
 
-  test('cérebro com nota vazia recebe um aviso por semana', async () => {
+  test('a brain with an empty note gets one notice a week', async () => {
     const x = cena()
     x.db.criaPagina({
       workspaceId: x.w.id,
@@ -770,7 +770,7 @@ describe('armazenamento, cérebro e pastas de arquivados', () => {
     expect(x.postadas.filter((p) => p.texto.includes('team brain'))).toHaveLength(1)
   })
 
-  test('pasta de agente arquivado há um mês: o zelador pergunta, e descontinuar apaga', async () => {
+  test('an agent folder archived a month ago: the janitor asks, and discontinuing deletes', async () => {
     const x = cena()
     const velho = x.db.criaAgente(x.w.id, {
       nome: 'Rui',
@@ -804,7 +804,7 @@ describe('armazenamento, cérebro e pastas de arquivados', () => {
     expect(x.tab.medicao(velho.id)).toBeNull()
   })
 
-  test('continuar numa pasta de arquivado mantém por 90 dias', () => {
+  test('continuing on an archived folder keeps it for 90 days', () => {
     const x = cena()
     const a = x.tab.abre({
       workspaceId: x.w.id,
@@ -824,8 +824,8 @@ describe('armazenamento, cérebro e pastas de arquivados', () => {
   })
 })
 
-describe('julgamento e resumo da semana', () => {
-  test('lê o julgamento só com um número que estava entre as candidatas', () => {
+describe('judgment and weekly summary', () => {
+  test('reads the judgment only with a number that was among the candidates', () => {
     expect(leJulgamento('{"substituidaPor": 14, "porque": "faz o mesmo login."}', [14, 15])).toEqual({
       substituidaPor: 14,
       porque: 'faz o mesmo login.',
@@ -835,7 +835,7 @@ describe('julgamento e resumo da semana', () => {
     expect(leJulgamento('não sei', [14])).toBeNull()
   })
 
-  test('candidatas: outras tarefas criadas depois e mexidas no último mês', () => {
+  test('candidates: other tasks created later and touched in the last month', () => {
     const agora = 100 * DIA
     const base = { titulo: 't', descricao: '', estado: 'todo' as const, arquivada: false }
     const c = candidatasASubstituta(
@@ -851,7 +851,7 @@ describe('julgamento e resumo da semana', () => {
     expect(c.map((t) => t.numero)).toEqual([2])
   })
 
-  test('tarefa parada substituída: a pergunta conta qual tomou o lugar dela', async () => {
+  test('stalled task replaced: the question says which one took its place', async () => {
     const pedidos: string[] = []
     const x = cena({
       julga: async (_s, texto) => {
@@ -879,7 +879,7 @@ describe('julgamento e resumo da semana', () => {
     expect(x.eventos.at(-1)?.texto).toContain(a?.pergunta as string)
   })
 
-  test('sem julgamento confiável, pergunta do jeito simples', async () => {
+  test('without a reliable judgment, asks the simple way', async () => {
     const x = cena({ julga: async () => 'talvez' })
     x.db.atualizaAgente(x.seiva.id, { provedor: 'anthropic', modelo: 'claude-sonnet-5-5' })
     const t = x.db.criaTarefa({ workspaceId: x.w.id, titulo: 'X', agenteId: x.teo.id, criadaPor: x.rita.id })
@@ -904,7 +904,7 @@ describe('julgamento e resumo da semana', () => {
     expect(x.tab.porChave(x.w.id, `tarefa:${t.id}`)?.estado).toBe('resolved')
   })
 
-  test('o resumo conta o que foi limpo e decidido, e some quando nada aconteceu', () => {
+  test('the summary says what was cleaned and decided, and disappears when nothing happened', () => {
     const texto = resumoDaSemana(
       [
         {
@@ -924,7 +924,7 @@ describe('julgamento e resumo da semana', () => {
     expect(resumoDaSemana([], [])).toBeNull()
   })
 
-  test('uma semana depois de o zelador entrar, manda o resumo uma vez', async () => {
+  test('a week after the janitor joins, it sends the summary once', async () => {
     const x = cena()
     await x.z.zela(x.w.id)
     x.db.registra({

@@ -50,13 +50,13 @@ const sobe = async (publica = 'http://localhost:3000') => {
 const passos = [
   { tipo: 'abrir', alvo: 'https://exemplo.com/login' },
   { tipo: 'digitar', alvo: 'Senha', valor: 'hunter2hunter2', campo: 'password' },
-  { tipo: 'digitar', alvo: 'Busca', valor: 'relatório' },
+  { tipo: 'digitar', alvo: 'Busca', valor: 'report' },
 ]
 
 describe('gravar tarefa (ADR 0031)', () => {
-  test('filtra segredo, aprova como proposta, apaga o bruto e só ativa depois da revisão', async () => {
+  test('filters secrets, approves as a proposal, deletes the raw and only activates after review', async () => {
     const s = await sobe()
-    const c = await s.pede('POST', '/recordings', { titulo: 'Relatório', passos })
+    const c = await s.pede('POST', '/recordings', { titulo: 'Report', passos })
     expect(c.status).toBe(201)
     expect(JSON.stringify(c.dados)).not.toContain('hunter2')
     expect(c.dados.passos[1]).toMatchObject({ valor: '[oculto]', sensivel: true })
@@ -77,19 +77,19 @@ describe('gravar tarefa (ADR 0031)', () => {
     )
   })
 
-  test('descartar apaga e deixa rastro sem conteúdo; expira em 24 horas', async () => {
+  test('discarding deletes and leaves a trail without content; expires in 24 hours', async () => {
     const s = await sobe()
     const c = await s.pede('POST', '/recordings', { titulo: 'X', passos })
     expect((await s.pede('DELETE', `/recordings/${c.dados.id}`)).status).toBe(200)
     expect(s.db.gravacao(c.dados.id)).toBeNull()
     const ev = s.db.eventos(s.ws, 50).find((e) => e.tipo === 'gravacao.descartada')
-    expect(JSON.stringify(ev)).not.toContain('relatório')
+    expect(JSON.stringify(ev)).not.toContain('report')
     const d = await s.pede('POST', '/recordings', { titulo: 'Y', passos })
     expect(s.db.expiraGravacoes(Date.now() + 24 * 3600 * 1000 + 1).length).toBe(1)
     expect(s.db.gravacao(d.dados.id)).toBeNull()
   })
 
-  test('servidor remoto não grava', async () => {
+  test('remote server does not record', async () => {
     const s = await sobe('https://mac.tailnet.ts.net')
     expect((await s.pede('POST', '/recordings', { titulo: 'X', passos })).status).toBe(403)
   })

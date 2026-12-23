@@ -16,24 +16,24 @@ const amb = {
   host: 'x.com',
 }
 
-describe('suporte', () => {
-  test('exige as três APIs', () => {
+describe('support', () => {
+  test('requires all three APIs', () => {
     expect(temSuporte(amb)).toBe(true)
     expect(temSuporte({ ...amb, temPushManager: false })).toBe(false)
     expect(temSuporte({ ...amb, temServiceWorker: false })).toBe(false)
     expect(temSuporte({ ...amb, temNotification: false })).toBe(false)
   })
-  test('http só em localhost', () => {
+  test('http only on localhost', () => {
     expect(temSuporte({ ...amb, seguro: false })).toBe(false)
     expect(temSuporte({ ...amb, seguro: false, host: 'localhost' })).toBe(true)
   })
 })
 
-describe('estado do cartão', () => {
-  test('sem suporte vence', () => {
+describe('card state', () => {
+  test('no support wins', () => {
     expect(estadoDoCartao({ suporte: false, permissao: 'denied', inscrito: true })).toBe('sem-suporte')
   })
-  test('bloqueado, desligado e ligado', () => {
+  test('blocked, off and on', () => {
     expect(estadoDoCartao({ suporte: true, permissao: 'denied', inscrito: false })).toBe('bloqueado')
     expect(estadoDoCartao({ suporte: true, permissao: 'default', inscrito: false })).toBe('desligado')
     expect(estadoDoCartao({ suporte: true, permissao: 'granted', inscrito: false })).toBe('desligado')
@@ -41,11 +41,11 @@ describe('estado do cartão', () => {
   })
 })
 
-test('id do aparelho bate com o do servidor (sha256, 16 primeiros)', async () => {
+test("device id matches the server's (sha256, first 16)", async () => {
   expect(await idDoAparelho('abc')).toBe('ba7816bf8f01cfea')
 })
 
-test('nome do aparelho', () => {
+test('device name', () => {
   expect(
     nomeDoAparelho(
       'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/120 Safari/537.36',
@@ -57,13 +57,13 @@ test('nome do aparelho', () => {
   expect(nomeDoAparelho('')).toBe('Browser')
 })
 
-test('data de quando ligou', () => {
+test('date it was turned on', () => {
   const ms = new Date(2026, 11, 14, 9, 12).getTime()
   expect(ligadoEm(ms, 'pt-BR')).toMatch(/^14 (de )?dez\.?, 09:12$/)
   expect(ligadoEm(ms, 'en')).toMatch(/^Dec 14, 09:12$/)
 })
 
-test('o atual vem primeiro e os do app ficam fora', () => {
+test('the current one comes first and the app ones are left out', () => {
   const l = [
     { id: 'a', nome: 'A', app: false, criadoEm: 3 },
     { id: 'b', nome: 'B', app: false, criadoEm: 1 },

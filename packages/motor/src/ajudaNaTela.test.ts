@@ -83,8 +83,8 @@ function prepara(chamadas: Chamada[], comMaquinaDoTime = true) {
 
 const nomes = (p?: Pedido) => (p?.ferramentas ?? []).map((f) => f.nome)
 
-describe('máquina do time', () => {
-  test('sem máquina própria, o agente usa a do time: tem navegador, tela e o pedido de ajuda', async () => {
+describe('team machine', () => {
+  test("without its own machine, the agent uses the team's: it has a browser, screen and the help request", async () => {
     const { motor, pede, vistos } = prepara([])
     pede('abra o site')
     await motor.ocioso()
@@ -94,7 +94,7 @@ describe('máquina do time', () => {
     expect(vistos[0]?.sistema).toContain('pedir_ajuda_na_tela')
   })
 
-  test('sem máquina do time, nada de tela', async () => {
+  test('without a team machine, no screen', async () => {
     const { motor, pede, vistos } = prepara([], false)
     pede('abra o site')
     await motor.ocioso()
@@ -102,7 +102,7 @@ describe('máquina do time', () => {
     expect(nomes(vistos[0])).not.toContain('pedir_ajuda_na_tela')
   })
 
-  test('máquina de outro workspace não vale', async () => {
+  test('a machine from another workspace does not count', async () => {
     const { db, motor, pede, vistos } = prepara([], false)
     const outro = db.criaWorkspace('Outro', db.criaPessoa('rui@b.c', 'Rui', 'x').id)
     const alheia = db.criaMaquina({ workspaceId: outro.id, nome: 'Dele', tipo: 'server' }, 'h2')
@@ -114,7 +114,7 @@ describe('máquina do time', () => {
 })
 
 describe('pedir_ajuda_na_tela', () => {
-  test('espera a pessoa, e segue com o recado dela e a tela de novo', async () => {
+  test('waits for the person, and carries on with their note and the screen again', async () => {
     const { db, motor, p, w, pede, vistos, ordens } = prepara([
       { id: 'c1', nome: 'pedir_ajuda_na_tela', argumentos: { o_que: 'Entrar na conta Google da empresa' } },
     ])
@@ -135,7 +135,7 @@ describe('pedir_ajuda_na_tela', () => {
     expect(ordens.some((o) => o.tipo === 'tela')).toBe(true)
   })
 
-  test('"Não consigo agora": o agente fica sabendo e não olha a tela', async () => {
+  test('"I can\'t right now": the agent finds out and does not look at the screen', async () => {
     const { db, motor, p, w, pede, ordens } = prepara([
       { id: 'c1', nome: 'pedir_ajuda_na_tela', argumentos: { o_que: 'Resolver o captcha' } },
     ])
@@ -149,16 +149,16 @@ describe('pedir_ajuda_na_tela', () => {
   })
 })
 
-describe('página que monta no navegador', () => {
-  test('quase vazia: com máquina, manda abrir no navegador; sem, diz o que falta', () => {
+describe('page that renders in the browser', () => {
+  test('almost empty: with a machine, tells to open in the browser; without, says what is missing', () => {
     expect(dicaDePaginaVazia('MASP Exposições', true)).toContain('navegador_abrir')
     expect(dicaDePaginaVazia('MASP Exposições', false)).toContain('computer with a browser')
     expect(dicaDePaginaVazia('x'.repeat(500), true)).toBe('')
   })
 })
 
-describe('decisão depois que o agente parou', () => {
-  test('aprovada quando o trabalho já tinha terminado: o agente acorda na mesma conversa para seguir', async () => {
+describe('decision after the agent stopped', () => {
+  test('approved when the work had already finished: the agent wakes in the same conversation to carry on', async () => {
     const { db, motor, p, w, pede, vistos } = prepara([
       { id: 'c1', nome: 'pedir_ajuda_na_tela', argumentos: { o_que: 'Digitar a senha do homolog' } },
     ])

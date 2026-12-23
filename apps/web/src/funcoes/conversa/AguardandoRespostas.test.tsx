@@ -7,7 +7,7 @@ const ex = (o: Partial<Execucao>) =>
   ({ id: 'e1', agenteId: 'g', estado: 'queued', tentarEm: null, passos: [], titulo: 'x', ...o }) as Execucao
 
 describe('AguardandoRespostas', () => {
-  test('esperando o limite voltar aparece em pausa, com a hora, e não trabalhando', () => {
+  test('waiting for the limit to return shows as paused, with the time, and not working', () => {
     const h = renderToStaticMarkup(
       <AguardandoRespostas ativas={[ex({ tentarEm: Date.now() + 3 * 3_600_000 })]} />,
     )
@@ -18,7 +18,7 @@ describe('AguardandoRespostas', () => {
     expect(h).not.toContain('about to start')
   })
 
-  test('na fila para começar já segue trabalhando', () => {
+  test('queued to start now keeps working', () => {
     const h = renderToStaticMarkup(<AguardandoRespostas ativas={[ex({})]} />)
     expect(h).toContain('Working')
     expect(h).toContain('about to start')

@@ -47,8 +47,8 @@ let ws = ''
 let seiva: Json
 let teo: Json
 
-describe('histórico de mudanças e propostas', () => {
-  test('mudanças pela tela entram no histórico e dá para desfazer', async () => {
+describe('history of changes and proposals', () => {
+  test('changes through the screen enter the history and can be undone', async () => {
     ws = (await dona('POST', '/api/account/signup', { nome: 'Rita', email: 'rita@g.com', senha: '12345678' }))
       .dados.workspaces[0].id
     const cv = await dona('POST', `/api/w/${ws}/invites`, { email: 'caio@g.com' })
@@ -80,7 +80,7 @@ describe('histórico de mudanças e propostas', () => {
     expect((await caio('POST', `/api/w/${ws}/changes/${h[0].id}/undo`)).status).toBe(403)
   })
 
-  test('proposta: quem não pode não aplica; quem pode aplica tudo de uma vez, uma vez só', async () => {
+  test('proposal: whoever cannot does not apply; whoever can applies everything at once, only once', async () => {
     const p = banco.criaProposta({
       workspaceId: ws,
       agenteId: seiva.id,
@@ -106,7 +106,7 @@ describe('histórico de mudanças e propostas', () => {
     expect((await dona('POST', `/api/w/${ws}/proposals/${p.id}/apply`)).status).toBe(409)
   })
 
-  test('proposta com um item que não dá não aplica nenhum', async () => {
+  test('proposal with one item that cannot be done applies none', async () => {
     const p = banco.criaProposta({
       workspaceId: ws,
       agenteId: seiva.id,
@@ -115,7 +115,7 @@ describe('histórico de mudanças e propostas', () => {
       titulo: 'Dois Max',
       porque: '',
       itens: [
-        { tipo: 'alterar_agente', agenteId: teo.id, dados: { funcao: 'Só QA' } },
+        { tipo: 'alterar_agente', agenteId: teo.id, dados: { funcao: 'QA only' } },
         { tipo: 'criar_agente', dados: { nome: 'Max' } },
       ],
     })
@@ -126,7 +126,7 @@ describe('histórico de mudanças e propostas', () => {
     expect((await dona('POST', `/api/w/${ws}/proposals/${p.id}/reject`)).dados.estado).toBe('declined')
   })
 
-  test('proposta de equipe: cargo, setor e app; desfazer pede o que fazer pedia', async () => {
+  test('team proposal: role, department and app; undo asks for what doing asked for', async () => {
     const caioId = (await dona('GET', `/api/w/${ws}`)).dados.membros.find((m: Json) => m.nome === 'Caio').id
     const cx = banco.criaConexao({
       workspaceId: ws,

@@ -94,7 +94,7 @@ describe('processos em segundo plano', () => {
     }
   }
 
-  test('inicia, deixa rastro, cria a vigia e acorda o agente quando termina', async () => {
+  test('starts, leaves a trace, creates the watch and wakes the agent when it ends', async () => {
     const c = cena()
     // biome-ignore lint/suspicious/noExplicitAny: contexto mínimo, só o que as ferramentas usam
     const ctx = ctxDe(c) as any
@@ -132,7 +132,7 @@ describe('processos em segundo plano', () => {
     expect(c.recebidos).toHaveLength(1)
   })
 
-  test('processo parado de propósito cancela a vigia e ninguém é acordado', async () => {
+  test('a process stopped on purpose cancels the watch and nobody is woken', async () => {
     const c = cena()
     // biome-ignore lint/suspicious/noExplicitAny: idem
     const ctx = ctxDe(c) as any
@@ -145,7 +145,7 @@ describe('processos em segundo plano', () => {
     expect(c.recebidos).toHaveLength(0)
   })
 
-  test('vigia vencida não acorda ninguém', async () => {
+  test('an expired watch wakes nobody', async () => {
     const c = cena()
     const v = c.db.criaVigia({
       workspaceId: c.w.id,
@@ -164,7 +164,7 @@ describe('processos em segundo plano', () => {
     expect(c.recebidos).toHaveLength(0)
   })
 
-  test('sem o gerente de processos a ferramenta recusa', async () => {
+  test('without the process manager the tool refuses', async () => {
     const c = cena()
     // biome-ignore lint/suspicious/noExplicitAny: idem
     const ctx = { ...ctxDe(c), processos: undefined } as any
@@ -173,7 +173,7 @@ describe('processos em segundo plano', () => {
     )
   })
 
-  test('a saída com uma chave do cofre chega mascarada ao agente', async () => {
+  test('output with a vault key reaches the agent masked', async () => {
     const segredo = 'tok-super-secreto-123'
     const c = cena(async () => segredo)
     c.db.criaItemCofre(
@@ -206,7 +206,7 @@ describe('processos em segundo plano', () => {
     expect(c.recebidos[0]?.texto).not.toContain(segredo)
   })
 
-  test('sem conseguir buscar a chave de novo (reinício), a saída fica retida', async () => {
+  test('unable to fetch the key again (restart), the output is withheld', async () => {
     const c = cena(async () => null)
     const p = c.motor.processos.inicia({
       agente: c.agente.id,

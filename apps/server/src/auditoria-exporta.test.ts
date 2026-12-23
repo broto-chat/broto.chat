@@ -61,8 +61,8 @@ afterAll(() => {
   rmSync(dir, { recursive: true, force: true })
 })
 
-describe('exportar auditoria', () => {
-  test('devolve JSON Lines sem segredos', async () => {
+describe('export audit', () => {
+  test('returns JSON Lines without secrets', async () => {
     const { r, texto } = await chama('GET', `/api/w/${ws}/audit/export`)
     expect(r.status).toBe(200)
     expect(r.headers.get('content-type')).toContain('application/x-ndjson')
@@ -80,7 +80,7 @@ describe('exportar auditoria', () => {
     expect(texto).not.toContain('brt_abc')
   })
 
-  test('período inválido dá 400; período vazio dá corpo vazio', async () => {
+  test('invalid period gives 400; empty period gives an empty body', async () => {
     expect((await chama('GET', `/api/w/${ws}/audit/export?desde=lixo`)).r.status).toBe(400)
     expect((await chama('GET', `/api/w/${ws}/audit/export?desde=2026-12-31&ate=2026-12-01`)).r.status).toBe(
       400,
@@ -90,12 +90,12 @@ describe('exportar auditoria', () => {
     expect(vazio.texto).toBe('')
   })
 
-  test('sem sessão não exporta', async () => {
+  test('without a session it does not export', async () => {
     const r = await app.app.request(`/api/w/${ws}/audit/export`)
     expect(r.status).toBeGreaterThanOrEqual(401)
   })
 
-  test('webhook envia os eventos e trata falha', async () => {
+  test('webhook sends the events and handles failure', async () => {
     const ok = await chama('POST', `/api/w/${ws}/audit/export/webhook`)
     expect(ok.r.status).toBe(200)
     expect(chamadas.at(-1)?.url).toBe('http://webhook.test/audit')
@@ -109,19 +109,19 @@ describe('exportar auditoria', () => {
 })
 
 describe('helpers', () => {
-  test('ocultaSegredos e periodo', () => {
+  test('ocultaSegredos and periodo', () => {
     expect(ocultaSegredos({ a: [{ apiKey: 'x', b: 1 }] })).toEqual({ a: [{ apiKey: '[oculto]', b: 1 }] })
     expect(periodoDaAuditoria('1000', '2000')).toEqual({ desde: 1000, ate: 2000 })
     expect(typeof periodoDaAuditoria('x')).toBe('string')
   })
 
-  test('dado fundo demais sai inteiro como oculto', () => {
+  test('data too deep goes out whole as hidden', () => {
     let fundo: unknown = { segredo: 'x' }
     for (let i = 0; i < 10; i++) fundo = { n: fundo }
     expect(JSON.stringify(ocultaSegredos(fundo))).not.toContain('"x"')
   })
 
-  test('o webhook não segue redirecionamento e falha vira resultado, nunca exceção', async () => {
+  test('the webhook does not follow redirects and a failure becomes a result, never an exception', async () => {
     let pedido: RequestInit | undefined
     const redireciona = (async (_url: string, init?: RequestInit) => {
       pedido = init

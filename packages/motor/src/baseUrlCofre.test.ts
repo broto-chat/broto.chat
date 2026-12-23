@@ -67,8 +67,8 @@ const ok = () =>
     headers: { 'content-type': 'application/json' },
   })
 
-describe('OPENAI_BASE_URL do cofre', () => {
-  test('IP interno literal é recusado e nada é enviado', async () => {
+describe('vault OPENAI_BASE_URL', () => {
+  test('a literal internal IP is refused and nothing is sent', async () => {
     let chamou = false
     globalThis.fetch = (async () => {
       chamou = true
@@ -79,7 +79,7 @@ describe('OPENAI_BASE_URL do cofre', () => {
     expect(chamou).toBe(false)
   })
 
-  test('nome que resolve para IP interno é recusado', async () => {
+  test('a name that resolves to an internal IP is refused', async () => {
     const { motor, agente } = prepara('http://interno.exemplo/v1', () => ({
       excecoes: [],
       resolver: async () => ['192.168.1.9'],
@@ -87,7 +87,7 @@ describe('OPENAI_BASE_URL do cofre', () => {
     await expect(motor.provedor(agente).responde(pedido)).rejects.toThrow(/internal network/)
   })
 
-  test('redirecionamento para rede interna é recusado', async () => {
+  test('a redirect to an internal network is refused', async () => {
     globalThis.fetch = (async () =>
       new Response(null, {
         status: 302,
@@ -100,28 +100,28 @@ describe('OPENAI_BASE_URL do cofre', () => {
     await expect(motor.provedor(agente).responde(pedido)).rejects.toThrow(/internal network/)
   })
 
-  test('exceção do admin libera o host', async () => {
+  test('admin exception allows the host', async () => {
     globalThis.fetch = (async () => ok()) as unknown as typeof fetch
     const { motor, agente } = prepara('http://10.0.0.5:8080/v1', () => ({ excecoes: ['10.0.0.5:8080'] }))
     const r = await motor.provedor(agente).responde(pedido)
     expect(r.texto).toBe('ok')
   })
 
-  test('endereço do ambiente do servidor (admin) não passa pela conferência', async () => {
+  test('server environment address (admin) skips the check', async () => {
     globalThis.fetch = (async () => ok()) as unknown as typeof fetch
     const { motor, agente } = prepara(undefined, () => ({ excecoes: [] }), 'http://localhost:1234/v1')
     const r = await motor.provedor(agente).responde(pedido)
     expect(r.texto).toBe('ok')
   })
 
-  test('como no app: cofre vazio e ambiente preenchido, localhost do admin funciona', async () => {
+  test('as in the app: empty vault and filled environment, admin localhost works', async () => {
     globalThis.fetch = (async () => ok()) as unknown as typeof fetch
     const { motor, agente } = prepara(undefined, () => ({ excecoes: [] }), 'http://localhost:1234/v1', true)
     const r = await motor.provedor(agente).responde(pedido)
     expect(r.texto).toBe('ok')
   })
 
-  test('mesmo valor vindo do cofre do workspace é recusado', async () => {
+  test('the same value coming from the workspace vault is refused', async () => {
     let chamou = false
     globalThis.fetch = (async () => {
       chamou = true

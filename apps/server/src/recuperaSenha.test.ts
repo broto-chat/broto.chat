@@ -10,8 +10,8 @@ import type { Email } from './email'
 import { criaLog } from './observabilidade'
 import { PedidosDeSenha, VALIDADE_LINK_SENHA_MS } from './recuperaSenha'
 
-describe('links de senha nova (#710)', () => {
-  test('vale uma vez, só o último, e vence', () => {
+describe('new password links (#710)', () => {
+  test('valid once, only the last one, and expires', () => {
     let agora = 1_000
     const p = new PedidosDeSenha(60_000, () => agora)
     const velho = p.cria('ana')
@@ -24,7 +24,7 @@ describe('links de senha nova (#710)', () => {
     expect(p.gasta(t)).toBeNull()
   })
 
-  test('esquecer apaga o link da pessoa e o token não vira chave guardada', () => {
+  test('forgetting deletes the person link and the token does not become a stored key', () => {
     const p = new PedidosDeSenha()
     const t = p.cria('ana')
     expect(t.length).toBeGreaterThanOrEqual(43)
@@ -33,7 +33,7 @@ describe('links de senha nova (#710)', () => {
     expect(p.gasta(t)).toBeNull()
   })
 
-  test('por padrão o link vence em 30 minutos', () => {
+  test('by default the link expires in 30 minutes', () => {
     expect(VALIDADE_LINK_SENHA_MS).toBe(30 * 60_000)
     let agora = 0
     const p = new PedidosDeSenha(undefined, () => agora)
@@ -45,7 +45,7 @@ describe('links de senha nova (#710)', () => {
     expect(p.gasta(u)).toBeNull()
   })
 
-  test('excesso de pedidos: o mais antigo sai primeiro', () => {
+  test('too many requests: the oldest goes first', () => {
     const p = new PedidosDeSenha(60_000, () => 0, 2)
     const a = p.cria('a')
     const b = p.cria('b')
@@ -55,7 +55,7 @@ describe('links de senha nova (#710)', () => {
     expect(p.gasta(c)).toBe('c')
   })
 
-  test('vencidos e excesso saem sozinhos', () => {
+  test('expired and excess ones go on their own', () => {
     let agora = 0
     const p = new PedidosDeSenha(10, () => agora, 3)
     for (const id of ['a', 'b', 'c', 'd']) p.cria(id)
@@ -107,8 +107,8 @@ const pede = async (caminho: string, corpo: unknown, cookie = '', ip = '10.0.0.1
 
 const tokenDo = (e: Email | undefined) => e?.texto.match(/redefinir-senha#t=([\w-]+)/)?.[1] ?? ''
 
-describe('esqueci a senha, para quem só entrava por SSO (#710)', () => {
-  test('conta do SSO (senha aleatória) cria senha pelo link e entra', async () => {
+describe('forgot password, for who only signed in through SSO (#710)', () => {
+  test('SSO account (random password) creates a password through the link and gets in', async () => {
     // como o SSO criava a conta antes do #688: senha que ninguém sabe
     banco.criaPessoa('sso@empresa.test', 'Sol', await hashSenha(crypto.randomUUID()))
     const r = await pede('/api/account/forgot', { email: ' SSO@empresa.test ' })
@@ -135,7 +135,7 @@ describe('esqueci a senha, para quem só entrava por SSO (#710)', () => {
     expect(deNovo.dados.erro).toContain('expired or was already used')
   }, 30_000)
 
-  test('e-mail sem conta recebe a mesma resposta e nenhum e-mail', async () => {
+  test('email without an account gets the same answer and no email', async () => {
     const antes = enviados.length
     const com = await pede('/api/account/forgot', { email: 'sso@empresa.test' }, '', '10.0.0.2')
     const sem = await pede('/api/account/forgot', { email: 'ninguem@empresa.test' }, '', '10.0.0.2')
@@ -144,7 +144,7 @@ describe('esqueci a senha, para quem só entrava por SSO (#710)', () => {
     expect(enviados.length).toBe(antes + 1)
   })
 
-  test('senha nova fecha as sessões abertas e o link velho morre na troca normal', async () => {
+  test('new password closes the open sessions and the old link dies on a normal change', async () => {
     banco.criaPessoa('caio@empresa.test', 'Caio', await hashSenha('senha-antiga-1'))
     const dentro = await pede('/api/account/sign-in', { email: 'caio@empresa.test', senha: 'senha-antiga-1' })
     const cookie = dentro.cookie.split(';')[0] ?? ''
@@ -168,7 +168,7 @@ describe('esqueci a senha, para quem só entrava por SSO (#710)', () => {
     expect((await pede('/api/account/reset', { token: outro, senha: 'senha-nova-4' })).status).toBe(400)
   }, 30_000)
 
-  test('limite: pedidos por e-mail e tokens errados por IP', async () => {
+  test('limit: requests per email and wrong tokens per IP', async () => {
     banco.criaPessoa('dani@empresa.test', 'Dani', await hashSenha('qualquer-senha'))
     const ips = ['10.1.0.1', '10.1.0.2', '10.1.0.3', '10.1.0.4']
     const r = []
@@ -184,7 +184,7 @@ describe('esqueci a senha, para quem só entrava por SSO (#710)', () => {
     expect(ultimo).toBe(429)
   })
 
-  test('o token nunca aparece no log', () => {
+  test('the token never shows in the log', () => {
     const tokens = enviados.map(tokenDo).filter(Boolean)
     expect(tokens.length).toBeGreaterThan(3)
     const tudo = linhas.join('\n')

@@ -66,7 +66,7 @@ const pedido = (agenteId: string, ferramenta: string, chamada: string, extra: ob
   })
 }
 
-test('aprovar sempre resolve os pedidos iguais que esperam; os de outra ferramenta ou agente, não', async () => {
+test('approve always resolves the equal pending requests; those of another tool or agent, not', async () => {
   const [seiva] = banco.agentes(ws)
   const ag = seiva?.id ?? ''
   const outro = banco.criaAgente(ws, {

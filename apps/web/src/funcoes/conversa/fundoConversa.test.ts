@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { fundoDe, lePrefs, mudaFundo, SEM_FUNDO, temProprio } from './fundoConversa'
 
-test('lê só fundos conhecidos', () => {
+test('reads only known backgrounds', () => {
   expect(lePrefs(null)).toEqual(SEM_FUNDO)
   expect(lePrefs('lixo')).toEqual(SEM_FUNDO)
   expect(lePrefs('{"todas":"ceu","conversas":{"a":"pontos","b":"foto"}}')).toEqual({
@@ -11,7 +11,7 @@ test('lê só fundos conhecidos', () => {
   expect(lePrefs('{"todas":"xadrez"}').todas).toBe('nenhum')
 })
 
-test('o fundo da conversa vence o de todas; mudar todas tira o próprio desta', () => {
+test("the conversation background beats the all-conversations one; changing all clears this one's own", () => {
   let p = mudaFundo(SEM_FUNDO, 'todas', 'a', 'pontos')
   expect(fundoDe(p, 'a')).toBe('pontos')
   p = mudaFundo(p, 'esta', 'a', 'ceu')

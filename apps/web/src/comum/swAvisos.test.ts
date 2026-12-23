@@ -43,16 +43,21 @@ const clica = async (ouvintes: Record<string, (e: unknown) => void>, url: unknow
   await Promise.all(esperas)
 }
 
-test('push mostra título, corpo e ícone', async () => {
+test('push shows title, body and icon', async () => {
   const { ouvintes, mostradas } = carrega()
-  await empurra(ouvintes, { titulo: 'Aprovação', texto: 'Davi pede seu ok', url: '/caixa', etiqueta: 'a1' })
-  expect(mostradas[0]?.titulo).toBe('Aprovação')
-  expect(mostradas[0]?.o.body).toBe('Davi pede seu ok')
+  await empurra(ouvintes, {
+    titulo: 'Approval',
+    texto: 'Davi asks for your ok',
+    url: '/caixa',
+    etiqueta: 'a1',
+  })
+  expect(mostradas[0]?.titulo).toBe('Approval')
+  expect(mostradas[0]?.o.body).toBe('Davi asks for your ok')
   expect(mostradas[0]?.o.icon).toBe('/icones/icone-192.png')
   expect((mostradas[0]?.o.data as { url: string } | undefined)?.url).toBe('/caixa')
 })
 
-test('clique abre caminho relativo e mesma origem', async () => {
+test('click opens a relative path and same origin', async () => {
   const a = carrega()
   await clica(a.ouvintes, '/caixa?x=1')
   expect(a.aberturas).toEqual(['/caixa?x=1'])
@@ -61,7 +66,7 @@ test('clique abre caminho relativo e mesma origem', async () => {
   expect(b.aberturas).toEqual(['/trabalho'])
 })
 
-test('clique com outro domínio ou lixo abre a raiz', async () => {
+test('click with another domain or junk opens the root', async () => {
   for (const url of ['https://mal.exemplo/x', '//mal.exemplo/x', 'javascript:alert(1)', undefined, 7]) {
     const { ouvintes, aberturas } = carrega()
     await clica(ouvintes, url)
@@ -69,7 +74,7 @@ test('clique com outro domínio ou lixo abre a raiz', async () => {
   }
 })
 
-test('caminho que vira //outro-dominio abre a raiz', async () => {
+test('path that becomes //other-domain opens the root', async () => {
   for (const url of ['/.//mal.exemplo/x', '/a/..//mal.exemplo']) {
     const { ouvintes, aberturas } = carrega()
     await clica(ouvintes, url)

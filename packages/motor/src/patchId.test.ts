@@ -28,8 +28,8 @@ function repo(nome: string) {
 
 const doGit = (diff: string, dir: string) => sh('git patch-id --stable', dir, diff).split(' ')[0] || null
 
-describe('patch-id do conteúdo', () => {
-  test('igual ao git patch-id --stable, em vários arquivos, renomeação e arquivo novo', () => {
+describe('content patch-id', () => {
+  test('same as git patch-id --stable, across several files, a rename and a new file', () => {
     const dir = repo('igual')
     writeFileSync(join(dir, 'a.ts'), 'um\ndois\ntres\n')
     writeFileSync(join(dir, 'b.ts'), Array.from({ length: 30 }, (_, i) => `linha ${i}`).join('\n'))
@@ -45,7 +45,7 @@ describe('patch-id do conteúdo', () => {
     expect(patchId(diff)).toBe(doGit(diff, dir))
   })
 
-  test('não muda com a posição das linhas, os ids do index nem a ordem dos arquivos', () => {
+  test('does not change with line position, index ids or file order', () => {
     const um = [
       'diff --git a/x.ts b/x.ts',
       'index 1111111..2222222 100644',
@@ -76,7 +76,7 @@ describe('patch-id do conteúdo', () => {
     expect(patchId(um.join('\n').replace('+c', '+outro'))).not.toBe(id)
   })
 
-  test('diff vazio não tem patch-id', () => {
+  test('an empty diff has no patch-id', () => {
     expect(patchId('')).toBeNull()
   })
 })

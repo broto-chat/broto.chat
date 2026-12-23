@@ -73,8 +73,8 @@ const aberta = (m: Mensagem) => m.partes.some((p) => p.tipo === 'escolhas' && !p
 const doTipo = (itens: ItemCaixa[], tipo: ItemCaixa['tipo']) => itens.filter((i) => i.tipo === tipo)
 const mencionaAPessoa = (t: string) => /@(enrick|enricksantos)(?![\p{L}\d_-])/iu.test(t)
 
-describe('fuzz da caixa', () => {
-  test('cada item tem chave única e os pendentes vêm antes, do mais novo ao mais velho', () => {
+describe('inbox fuzz', () => {
+  test('each item has a unique key and pending ones come first, newest to oldest', () => {
     fc.assert(
       fc.property(dados, (d) => {
         const itens = montaCaixa(d)
@@ -90,7 +90,7 @@ describe('fuzz da caixa', () => {
     )
   })
 
-  test('das perguntas abertas, fica só a mais nova de cada autor em cada lugar', () => {
+  test('of the open questions, only the newest of each author in each place stays', () => {
     fc.assert(
       fc.property(dados, (d) => {
         const abertas = (d.perguntas ?? []).filter(aberta)
@@ -109,7 +109,7 @@ describe('fuzz da caixa', () => {
     )
   })
 
-  test('as respostas de uma thread viram um item só, com a última resposta', () => {
+  test('the replies of a thread become a single item, with the last reply', () => {
     fc.assert(
       fc.property(dados, (d) => {
         const contam = (d.threads ?? []).filter(
@@ -127,7 +127,7 @@ describe('fuzz da caixa', () => {
     )
   })
 
-  test('menção entra só se cita a pessoa, desde a data e não escrita por ela', () => {
+  test('a mention only gets in if it cites the person, since the date and not written by them', () => {
     fc.assert(
       fc.property(dados, (d) => {
         const esperadas = d.mensagens
@@ -143,7 +143,7 @@ describe('fuzz da caixa', () => {
     )
   })
 
-  test('a ordem das listas não muda o que entra na caixa', () => {
+  test('the order of the lists does not change what gets into the inbox', () => {
     fc.assert(
       fc.property(dados, (d) => {
         const invertido: DadosCaixa = {

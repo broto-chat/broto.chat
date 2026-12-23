@@ -565,7 +565,7 @@ test('gh and Node go in along with git, each one without blocking the install (A
 })
 
 describe('instalar.sh --canal', () => {
-  test('aceita estavel e beta, recusa o resto, e guarda no ambiente', () => {
+  test('accepts stable and beta, refuses the rest, and stores it in the environment', () => {
     const fn = funcao('canal_valido')
     const roda = (c: string) =>
       Bun.spawnSync(['sh', '-c', `falha() { echo "$*" >&2; exit 1; }\n${fn}\ncanal_valido '${c}'`])
@@ -578,7 +578,7 @@ describe('instalar.sh --canal', () => {
     expect(script).toContain('--canal) valor')
   })
 
-  test('no beta procura a release mais nova, pré-lançamento incluso, e baixa por tag', () => {
+  test('on beta it looks for the newest release, prerelease included, and downloads by tag', () => {
     expect(script).toContain('releases?per_page=10')
     expect(script).toContain('releases/download/v$VERSAO/')
     expect(script).toContain('[ "$CANAL" = beta ]')
@@ -586,14 +586,14 @@ describe('instalar.sh --canal', () => {
   })
 
   // a renamed repository answers the API with a 301: without -L the body has no tag (#973)
-  test('no beta acha a versão mesmo quando a API redireciona', () => {
+  test('beta finds the version even when the API redirects', () => {
     const bloco = script.match(/^if \[ -z "\$VERSAO" \] && \[ "\$CANAL" = beta \]; then\n[\s\S]*?\nfi$/m)?.[0]
     const curl = `case " $* " in *" -fsSL "*) printf '%s' '[{"tag_name":"v0.3.0-beta.2"}]' ;; *) printf '%s' '{"message":"Moved Permanently"}' ;; esac`
     const r = rodar(`${bloco}\necho "versao=$VERSAO"`, { curl }, 'VERSAO=""\nCANAL=beta\nREPO=a/b')
     expect(r.saida).toContain('versao=0.3.0-beta.2')
   })
 
-  test('a tag do GitHub vira a versão', () => {
+  test('a GitHub tag becomes the version', () => {
     const json = '[{"tag_name": "v0.3.0-beta.2"},{"tag_name":"v0.2.9"}]'
     const r = Bun.spawnSync([
       'sh',

@@ -15,8 +15,8 @@ const raiz = () => {
   return p
 }
 
-describe('computador de uma pessoa', () => {
-  test('um agente de cada vez, e cada ação é contada ao app antes de começar', async () => {
+describe("a person's computer", () => {
+  test('one agent at a time, and each action is reported to the app before it starts', async () => {
     const usos: { agente: string; acao: string; em: number }[] = []
     const c = new Computador(raiz(), (agente, acao) => usos.push({ agente, acao, em: Date.now() }))
     const inicio = Date.now()
@@ -28,20 +28,20 @@ describe('computador de uma pessoa', () => {
     expect((usos[1]?.em ?? 0) - inicio).toBeGreaterThanOrEqual(450)
   })
 
-  test('a pasta do agente fica dentro da raiz, mesmo com nome que tenta sair dela', () => {
+  test('the agent folder stays inside the root, even with a name that tries to escape it', () => {
     const r = raiz()
     const c = new Computador(r)
     expect(c.pasta('../../etc')).toBe(join(r, 'agentes', 'etc'))
     expect(c.pasta('a/b\\c')).toBe(join(r, 'agentes', 'abc'))
   })
 
-  test('sem tela ao vivo nem miniatura: a tela só aparece por foto pedida', async () => {
+  test('no live screen or thumbnail: the screen only appears through a requested photo', async () => {
     const c = new Computador(raiz())
     await expect(c.abreVnc('ana')).rejects.toThrow('no live screen')
     expect(await c.miniatura('ana', 480)).toBeNull()
   })
 
-  test('os comandos herdam a tela da pessoa: nenhum display por agente', () => {
+  test("commands inherit the person's screen: no display per agent", () => {
     expect(new Computador(raiz()).display('ana')).toBeNull()
   })
 })

@@ -14,7 +14,7 @@ function monta(o: { dito?: string[]; semFala?: boolean } = {}) {
   const enviados: string[] = []
   const falados: { texto: string; rapido: boolean }[] = []
   const toques: (Toque & { acaba: () => void; pausado: boolean; parado: boolean })[] = []
-  const ditos = [...(o.dito ?? ['oi'])]
+  const ditos = [...(o.dito ?? ['hi'])]
   const pecas: PecasDaVoz = {
     abreMicrofone: async (r) => {
       recebe = r
@@ -66,23 +66,23 @@ function monta(o: { dito?: string[]; semFala?: boolean } = {}) {
 
 const espera = () => new Promise((ok) => setTimeout(ok, 5))
 
-test('fala, pausa de um segundo e meio e a mensagem vai para a conversa', async () => {
-  const m = monta({ dito: ['revisa o login para mim'] })
+test('speech, a one and a half second pause and the message goes to the conversation', async () => {
+  const m = monta({ dito: ['review the login for me'] })
   await m.sessao.comeca()
   m.fala(300, 0.001)
   m.fala(800)
   m.fala(1700, 0.001)
   await espera()
-  expect(m.enviados).toEqual(['revisa o login para mim'])
+  expect(m.enviados).toEqual(['review the login for me'])
   expect(m.sessao.agora).toBe('pensando')
 })
 
-test('a resposta é falada frase a frase, a primeira rápida, e a próxima já é pedida enquanto toca', async () => {
+test('the reply is spoken sentence by sentence, the first quick, and the next is requested while playing', async () => {
   const m = monta()
   await m.sessao.comeca()
   m.sessao.recebeResposta(
     'm1',
-    'Pronto, olhei o código todo do login de vocês. Achei dois problemas. O primeiro é a sessão que não expira.',
+    'Done, I went through all of your login code. I found two problems. The first is the session that never expires.',
     Date.now(),
   )
   await espera()
@@ -96,19 +96,19 @@ test('a resposta é falada frase a frase, a primeira rápida, e a próxima já �
   expect(m.sessao.agora).toBe('ouvindo')
 })
 
-test('a mesma resposta não é falada duas vezes', async () => {
+test('the same reply is not spoken twice', async () => {
   const m = monta()
   await m.sessao.comeca()
-  m.sessao.recebeResposta('m1', 'Uma resposta qualquer que é bem curta, mas passa do mínimo.', Date.now())
-  m.sessao.recebeResposta('m1', 'Uma resposta qualquer que é bem curta, mas passa do mínimo.', Date.now())
+  m.sessao.recebeResposta('m1', 'Any reply that is quite short, but passes the minimum.', Date.now())
+  m.sessao.recebeResposta('m1', 'Any reply that is quite short, but passes the minimum.', Date.now())
   await espera()
   expect(m.falados).toHaveLength(1)
 })
 
-test('falar por cima pausa a resposta; se era só barulho, ela continua', async () => {
+test('talking over pauses the reply; if it was only noise, it continues', async () => {
   const m = monta({ dito: [''] })
   await m.sessao.comeca()
-  m.sessao.recebeResposta('m1', 'Uma resposta qualquer que é bem curta, mas passa do mínimo.', Date.now())
+  m.sessao.recebeResposta('m1', 'Any reply that is quite short, but passes the minimum.', Date.now())
   await espera()
   m.fala(500, 0.3)
   expect(m.toques[0]?.pausado).toBe(true)
@@ -120,10 +120,10 @@ test('falar por cima pausa a resposta; se era só barulho, ela continua', async 
   expect(m.sessao.agora).toBe('falando')
 })
 
-test('falar por cima com palavras cala a resposta e manda o novo pedido', async () => {
+test('talking over with words silences the reply and sends the new request', async () => {
   const m = monta({ dito: ['espera, faz outra coisa'] })
   await m.sessao.comeca()
-  m.sessao.recebeResposta('m1', 'Uma resposta qualquer que é bem curta, mas passa do mínimo.', Date.now())
+  m.sessao.recebeResposta('m1', 'Any reply that is quite short, but passes the minimum.', Date.now())
   await espera()
   m.fala(500, 0.3)
   m.fala(300)
@@ -133,7 +133,7 @@ test('falar por cima com palavras cala a resposta e manda o novo pedido', async 
   expect(m.enviados).toEqual(['espera, faz outra coisa'])
 })
 
-test('segurando para falar, só manda quando solta', async () => {
+test('holding to talk, it only sends on release', async () => {
   const m = monta({ dito: ['abre o PR'] })
   m.sessao.modo = 'segurar'
   await m.sessao.comeca()
@@ -148,21 +148,21 @@ test('segurando para falar, só manda quando solta', async () => {
   expect(m.enviados).toEqual(['abre o PR'])
 })
 
-test('sem voz falada, a resposta chega e a sessão volta a ouvir', async () => {
-  const m = monta({ semFala: true, dito: ['oi'] })
+test('without spoken voice, the reply arrives and the session goes back to listening', async () => {
+  const m = monta({ semFala: true, dito: ['hi'] })
   await m.sessao.comeca()
   m.fala(300, 0.001)
   m.fala(800)
   m.fala(1700, 0.001)
   await espera()
-  m.sessao.recebeResposta('m1', 'Olá!', Date.now())
+  m.sessao.recebeResposta('m1', 'Hello!', Date.now())
   expect(m.sessao.agora).toBe('ouvindo')
 })
 
-test('encerrar para tudo', async () => {
+test('ending stops everything', async () => {
   const m = monta()
   await m.sessao.comeca()
-  m.sessao.recebeResposta('m1', 'Uma resposta qualquer que é bem curta, mas passa do mínimo.', Date.now())
+  m.sessao.recebeResposta('m1', 'Any reply that is quite short, but passes the minimum.', Date.now())
   await espera()
   m.sessao.encerra()
   expect(m.toques[0]?.parado).toBe(true)

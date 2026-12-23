@@ -12,7 +12,7 @@ const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { sta
 const GB = 1024 ** 3
 
 describe('runtimes locais', () => {
-  test('descobre só quem responde e só lê a lista', async () => {
+  test('discovers only who answers and only reads the list', async () => {
     const urls: string[] = []
     const rs = await descobreRuntimes({
       ramBytes: 16 * GB,
@@ -30,7 +30,7 @@ describe('runtimes locais', () => {
     expect(urls.every((u) => u.endsWith(' error sem corpo'))).toBe(true)
   })
 
-  test('sondagem lenta é cortada pelo tempo', async () => {
+  test('a slow probe is cut off by the timeout', async () => {
     const t = Date.now()
     const rs = await descobreRuntimes({
       ms: 50,
@@ -41,14 +41,14 @@ describe('runtimes locais', () => {
     expect(Date.now() - t).toBeLessThan(1000)
   })
 
-  test('aviso de hardware pela RAM lida', () => {
+  test('hardware warning from the RAM read', () => {
     expect(estimaRamGb('qwen2.5:7b')).toBe(5.2)
     expect(estimaRamGb('modelo-sem-tamanho')).toBeUndefined()
     expect(avisoDeHardware('llama3:70b', 16 * GB)).toContain('16 GB')
     expect(avisoDeHardware('llama3:8b', 16 * GB)).toBeUndefined()
   })
 
-  test('rótulo de capacidade vem do teste de ferramenta', async () => {
+  test('capability label comes from the tool test', async () => {
     const chama = (message: unknown) => async () => json({ choices: [{ message }] })
     const boa = chama({
       tool_calls: [{ function: { name: 'say_hello', arguments: '{"nome":"teste"}' } }],
@@ -71,18 +71,18 @@ describe('contexto de modelo local', () => {
     async () =>
       ({ ok, json: async () => corpo }) as unknown as Response
 
-  test('lê o num_ctx do Modelfile', async () => {
+  test('reads num_ctx from the Modelfile', async () => {
     const n = await lerContextoLocal('http://127.0.0.1:11434/v1', 'x', {
       busca: resp({ parameters: 'stop "a"\nnum_ctx                        8192' }),
     })
     expect(n).toBe(8192)
   })
 
-  test('sem num_ctx vale o padrão baixo do Ollama', async () => {
+  test('without num_ctx the low Ollama default applies', async () => {
     expect(await lerContextoLocal('http://h', 'x', { busca: resp({ parameters: 'stop "a"' }) })).toBe(4096)
   })
 
-  test('runtime sem /api/show ou com falha: undefined', async () => {
+  test('runtime without /api/show or with a failure: undefined', async () => {
     expect(await lerContextoLocal('http://h', 'x', { busca: resp({}, false) })).toBeUndefined()
     const cai = async () => {
       throw new Error('off')
@@ -90,7 +90,7 @@ describe('contexto de modelo local', () => {
     expect(await lerContextoLocal('http://h', 'x', { busca: cai })).toBeUndefined()
   })
 
-  test('orçamento cresce com o contexto e tem piso e teto', () => {
+  test('budget grows with context and has a floor and a ceiling', () => {
     expect(orcamentoDeContexto(4096)).toBe(5018)
     expect(orcamentoDeContexto(512)).toBe(1500)
     expect(orcamentoDeContexto(131072)).toBe(12000)

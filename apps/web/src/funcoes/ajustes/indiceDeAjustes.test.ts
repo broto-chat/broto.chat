@@ -6,7 +6,7 @@ const tudo = () => true
 
 const titulos = (termo: string, pode = tudo) => buscaAjustes(termo, pode).map((a) => t(a.titulo))
 
-test('acha pelo título ou por outras palavras, sem acento e em qualquer ordem', () => {
+test('finds by title or by other words, without accents and in any order', () => {
   expect(buscaAjustes('timezone', tudo).map((a) => a.caminho)).toEqual(['workspace'])
   expect(titulos('2FA')).toEqual(['Two-step verification'])
   expect(titulos('budget')).toEqual(['Monthly cap'])
@@ -14,18 +14,18 @@ test('acha pelo título ou por outras palavras, sem acento e em qualquer ordem',
   expect(buscaAjustes('   ', tudo)).toEqual([])
 })
 
-test('o que bate no título vem antes do que bate só nas outras palavras', () => {
+test('title matches come before matches only in the other words', () => {
   const r = titulos('backup')
   expect(r[0]).toBe('Download the backup')
   expect(r).toContain('Server backup')
 })
 
-test('só as seções que a pessoa pode abrir', () => {
+test('only the sections the person can open', () => {
   expect(buscaAjustes('auditoria', (s) => s !== 'auditoria')).toEqual([])
   expect(buscaAjustes('cap', (s) => s !== 'ia/uso')).toEqual([])
 })
 
-test('todo ajuste aponta para uma seção que existe', () => {
+test('every setting points to a section that exists', () => {
   const secoes = new Set([
     'conta',
     'aparencia',

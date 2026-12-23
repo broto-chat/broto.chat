@@ -6,7 +6,7 @@ import { conectaMaquina } from '../src/conecta'
 const raiz = pastaTemporaria('maquina-seguranca-')
 afterAll(() => rmSync(raiz, { recursive: true, force: true }))
 
-test('token recusado (4001): a máquina para e não tenta conectar de novo', async () => {
+test('token refused (4001): the machine stops and does not try to connect again', async () => {
   let conexoes = 0
   const server = Bun.serve({
     port: 0,
@@ -35,7 +35,7 @@ test('token recusado (4001): a máquina para e não tenta conectar de novo', asy
   expect(avisos).toContain("the server refused this machine's token")
 })
 
-test('queda comum (sem 4001): a máquina tenta de novo', async () => {
+test('ordinary drop (no 4001): the machine tries again', async () => {
   let conexoes = 0
   const server = Bun.serve({
     port: 0,
@@ -57,7 +57,7 @@ test('queda comum (sem 4001): a máquina tenta de novo', async () => {
   expect(conexoes).toBe(2)
 })
 
-test('no computador da pessoa o agente não lista nem lê os downloads dela', async () => {
+test("on the person's computer the agent neither lists nor reads their downloads", async () => {
   const respostas: { id: string; ok: boolean; erro?: string }[] = []
   const server = Bun.serve({
     port: 0,

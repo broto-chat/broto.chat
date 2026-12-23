@@ -6,7 +6,7 @@ const conta = (provedor: ContaIa['provedor'], estado: ContaIa['estado'] = 'activ
   ({ id: `${provedor}-${estado}`, provedor, estado, removidaEm: null }) as unknown as ContaIa
 const agente = (provedor: Agente['provedor']) => ({ id: provedor, provedor }) as unknown as Agente
 
-test('cada provedor diz quantas contas tem, quantos agentes usam e o que pede atenção', () => {
+test('each provider says how many accounts it has, how many agents use it and what needs attention', () => {
   const r = resumoDosProvedores(
     [conta('claude-code'), conta('claude-code', 'limit'), conta('openai', 'invalid')],
     [agente('claude-code'), agente('claude-code'), agente('openai')],
@@ -21,7 +21,7 @@ test('cada provedor diz quantas contas tem, quantos agentes usam e o que pede at
   ])
 })
 
-test('claude detectado no servidor e chave do cofre contam como conectado', () => {
+test('claude detected on the server and a vault key count as connected', () => {
   const r = resumoDosProvedores([], [], { claudeDetectado: true, chaves: ['anthropic'] })
   expect(r.find((x) => x.id === 'claude-code')).toMatchObject({
     texto: 'Detected on this server',
@@ -30,7 +30,7 @@ test('claude detectado no servidor e chave do cofre contam como conectado', () =
   expect(r.find((x) => x.id === 'anthropic')).toMatchObject({ texto: 'Key from the vault', conectado: true })
 })
 
-test('todas as contas no limite pedem atenção', () => {
+test('all accounts at the limit need attention', () => {
   const r = resumoDosProvedores([conta('anthropic', 'limit')], [], { claudeDetectado: false, chaves: [] })
   expect(r.find((x) => x.id === 'anthropic')?.atencao).toBe('limite')
 })

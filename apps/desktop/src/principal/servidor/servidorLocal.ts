@@ -103,6 +103,7 @@ let servidor: ChildProcess | null = null
 let porta = 0
 let saindo = false
 let quedas = 0
+const ESPERA_DO_SERVIDOR_LOCAL_MS = 10 * 60_000
 export const tokenDoApp = randomBytes(32).toString('base64url')
 
 export const endereco = () => (porta ? `http://localhost:${porta}` : '')
@@ -192,6 +193,7 @@ async function segredoMestre(): Promise<string | undefined> {
 }
 
 export async function ligaServidor(aoCair: (erro: string) => void): Promise<string> {
+  if (servidor) await paraServidor()
   await limpaOrfaos()
   saindo = false
   mkdirSync(dados, { recursive: true })
@@ -234,7 +236,7 @@ export async function ligaServidor(aoCair: (erro: string) => void): Promise<stri
     }
     setTimeout(() => ligaServidor(aoCair).catch((e) => aoCair((e as Error).message)), 1000 * quedas)
   })
-  await esperaPronto(endereco())
+  await esperaPronto(endereco(), ESPERA_DO_SERVIDOR_LOCAL_MS)
   quedas = 0
   return endereco()
 }

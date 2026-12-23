@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { deSkillMd, paraSkillMd } from './skill'
 
 describe('SKILL.md', () => {
-  test('ida e volta', () => {
+  test('round trip', () => {
     const md = paraSkillMd({
       nome: 'resumo-semanal',
       titulo: 'Resumo da semana',
@@ -19,7 +19,7 @@ describe('SKILL.md', () => {
     })
   })
 
-  test('skill de fora, com campos a mais e sem título', () => {
+  test('an outside skill, with extra fields and no title', () => {
     const s = deSkillMd(
       "---\nname: PDF Tools\ndescription: 'Extract text from PDFs'\nlicense: MIT\n---\n\nRun the script on each file.\n",
     )
@@ -29,7 +29,7 @@ describe('SKILL.md', () => {
     expect(s.instrucao).toBe('Run the script on each file.')
   })
 
-  test('sem instruções não entra', () => {
+  test('without instructions it does not get in', () => {
     expect(() => deSkillMd('---\nname: x\n---\n')).toThrow()
   })
 })

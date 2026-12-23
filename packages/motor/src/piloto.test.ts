@@ -50,7 +50,7 @@ const funcao: FuncaoDoMapa = {
 }
 
 describe('piloto', () => {
-  test('descreve passos e alvos para quem lê o resultado', () => {
+  test('describes steps and targets for whoever reads the result', () => {
     expect(descrevePasso({ clicar: { papel: 'button', nome: 'Ajustes' } })).toBe('click button "Ajustes"')
     expect(descrevePasso({ digitar: 'oi', em: { rotulo: 'Mensagem' } })).toBe('type "oi" in label "Mensagem"')
     expect(descrevePasso({ tecla: 'Enter' })).toBe('press Enter')
@@ -59,7 +59,7 @@ describe('piloto', () => {
     expect(descreveAlvo({ texto: 'Olá' })).toBe('text "Olá"')
   })
 
-  test('a rota tira o workspace e prefere a que a página diz', () => {
+  test('the route strips the workspace and prefers the one the page says', () => {
     expect(rotaAtual('http://localhost:3000/w/ws1/caixa?x=1')).toBe('/caixa')
     expect(rotaAtual('http://localhost:3000/w/ws1')).toBe('/')
     expect(rotaAtual('file:///a/demo.html#/', '/w/ws1/ajustes/geral')).toBe('/ajustes/geral')

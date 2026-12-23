@@ -34,8 +34,8 @@ function prepara() {
   return { db, agente, h }
 }
 
-describe('anexos na pasta do agente', () => {
-  test('usar a habilidade põe os arquivos em .habilidades/<nome>/ e diz onde', async () => {
+describe("attachments in the agent's folder", () => {
+  test('using the skill puts the files in .habilidades/<name>/ and says where', async () => {
     const { db, agente, h } = prepara()
     new TabelaAnexos(db).troca(h.id, [{ caminho: 'scripts/sobe.sh', conteudo: 'echo sobe' }])
     const ctx = {
@@ -57,7 +57,7 @@ describe('anexos na pasta do agente', () => {
     expect(readFileSync(join(pasta, '.habilidades/deploy/scripts/sobe.sh'), 'utf8')).toBe('echo sobe')
   })
 
-  test('sem como gravar, o texto dos arquivos vem na resposta', async () => {
+  test('with no way to write, the file text comes in the reply', async () => {
     const { db, h } = prepara()
     new TabelaAnexos(db).troca(h.id, [{ caminho: 'a.md', conteudo: 'conteúdo do anexo' }])
     const r = await anexosNaPasta(db, h, async () => {
@@ -66,7 +66,7 @@ describe('anexos na pasta do agente', () => {
     expect(r).toContain('--- a.md\nconteúdo do anexo')
   })
 
-  test('apagar a habilidade apaga os anexos', () => {
+  test('deleting the skill deletes the attachments', () => {
     const { db, h } = prepara()
     const t = new TabelaAnexos(db)
     t.troca(h.id, [{ caminho: 'a.md', conteudo: 'x' }])

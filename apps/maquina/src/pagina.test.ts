@@ -50,8 +50,8 @@ function roda(
   return { r, campo }
 }
 
-describe('jsPreencher com tipo (cofre_digitar)', () => {
-  test('a senha só entra em campo de senha', () => {
+describe('jsPreencher with type (cofre_digitar)', () => {
+  test('the password only goes into a password field', () => {
     expect(() => roda(jsPreencher('q', 'segredo', false, 'senha'), 'text')).toThrow(
       'the password only goes in a password field',
     )
@@ -59,18 +59,18 @@ describe('jsPreencher com tipo (cofre_digitar)', () => {
     expect(ok.campo.value).toBe('segredo')
   })
 
-  test('o usuário não entra em campo de senha', () => {
+  test('the username does not go into a password field', () => {
     expect(() => roda(jsPreencher('q', 'ana', false, 'usuario'), 'password')).toThrow(
       'the username does not go in a password field',
     )
     expect(roda(jsPreencher('q', 'ana', false, 'usuario'), 'text').campo.value).toBe('ana')
   })
 
-  test('sem tipo (navegador_preencher) nada muda', () => {
+  test('without a type (navegador_preencher) nothing changes', () => {
     expect(roda(jsPreencher('q', 'x', false), 'text').campo.value).toBe('x')
   })
 
-  test('o item do cofre só vale no site dele', () => {
+  test('the vault item only applies on its own site', () => {
     const js = jsPreencher('q', 'segredo', false, 'senha', 'banco.com')
     expect(() => roda(js, 'password', 'evil.com')).toThrow('not valid for the site')
     expect(() => roda(js, 'password', 'banco.com.evil.com')).toThrow('not valid for the site')
@@ -78,7 +78,7 @@ describe('jsPreencher com tipo (cofre_digitar)', () => {
     expect(roda(js, 'password', 'www.banco.com').campo.value).toBe('segredo')
   })
 
-  test('select, textarea e contenteditable não recebem valor do cofre', () => {
+  test('select, textarea and contenteditable do not receive a vault value', () => {
     const js = jsPreencher('q', 'segredo', false, 'senha')
     expect(() => roda(js, 'password', 'x.com', { select: true })).toThrow(
       'only fills text or password fields',
@@ -92,8 +92,8 @@ describe('jsPreencher com tipo (cofre_digitar)', () => {
   })
 })
 
-describe('navegador sem tela', () => {
-  test('abre sem janela, com o perfil do agente e nunca por porta de rede', () => {
+describe('headless browser', () => {
+  test('opens without a window, with the agent profile and never over a network port', () => {
     const a = argsSemTela('/p/.navegador', 'https://x.com', 1280, 800)
     expect(a).toContain('--headless=new')
     expect(a).toContain('--user-data-dir=/p/.navegador')
@@ -104,14 +104,14 @@ describe('navegador sem tela', () => {
     expect(argsSemTela('/p', 'https://x.com', 1, 1, true)).toContain('--no-sandbox')
   })
 
-  test('o clique vira mover, apertar e soltar no mesmo ponto', () => {
+  test('a click becomes move, press and release at the same point', () => {
     const ev = eventosDoMouse({ acao: 'clicar', x: 10.4, y: 20.6 })
     expect(ev.map((e) => e.params.type)).toEqual(['mouseMoved', 'mousePressed', 'mouseReleased'])
     expect(ev.every((e) => e.params.x === 10 && e.params.y === 21)).toBe(true)
     expect(ev[1]?.params.button).toBe('left')
   })
 
-  test('arrastar solta no destino, e rolar respeita a direção', () => {
+  test('dragging releases at the destination, and scrolling respects the direction', () => {
     const arrasta = eventosDoMouse({ acao: 'arrastar', x: 1, y: 1, ate: { x: 50, y: 60 } })
     expect(arrasta.at(-1)?.params).toMatchObject({ type: 'mouseReleased', x: 50, y: 60 })
     expect(eventosDoMouse({ acao: 'rolar', direcao: 'cima', quantidade: 2 })[0]?.params).toMatchObject({
@@ -122,7 +122,7 @@ describe('navegador sem tela', () => {
     expect(() => eventosDoMouse({ acao: 'chutar' })).toThrow('unknown mouse action')
   })
 
-  test('teclas com nome e combinações viram eventos; desconhecida dá erro', () => {
+  test('named keys and combinations become events; an unknown one errors', () => {
     const enter = eventosDoTeclado('Return')
     expect(enter.map((e) => e.params.type)).toEqual(['keyDown', 'keyUp'])
     expect(enter[0]?.params).toMatchObject({ key: 'Enter', windowsVirtualKeyCode: 13, text: '\r' })
@@ -138,10 +138,12 @@ describe('navegador sem tela', () => {
 })
 
 describe('tamanhoDoPng', () => {
-  test('lê a largura e a altura do cabeçalho; o que não é PNG volta null', () => {
+  test('reads width and height from the header; anything that is not a PNG returns null', () => {
     const png =
       'iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAYAAACddGYaAAAAEklEQVR4nGNgYGD4z8DAwMDAAAAJAAH/6+R0AAAAAElFTkSuQmCC'
     expect(tamanhoDoPng(png)).toEqual({ largura: 3, altura: 2 })
-    expect(tamanhoDoPng(Buffer.from('não é imagem nenhuma, só texto comprido').toString('base64'))).toBeNull()
+    expect(
+      tamanhoDoPng(Buffer.from('this is not an image at all, just long text').toString('base64')),
+    ).toBeNull()
   })
 })

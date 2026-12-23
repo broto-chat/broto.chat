@@ -62,7 +62,7 @@ async function pedidoDoAgente(): Promise<Pedido> {
   return pedido
 }
 
-test('o contexto fixo de um agente não cresce sem querer', async () => {
+test("an agent's fixed context does not grow by accident", async () => {
   const p = await pedidoDoAgente()
   const grupoDe = new Map(FERRAMENTAS.map((f) => [f.nome, f.grupo]))
   const ferramentas: Record<string, number> = {}

@@ -88,7 +88,7 @@ const chama = (nome: string, argumentos: Record<string, unknown>): Chamada => ({
 })
 
 describe('agentes conversam', () => {
-  test('falar no canal: a mensagem sai lá, @Bia acorda a Bia, e a conversa mostra onde foi', async () => {
+  test('talking in the channel: the message goes out there, @Bia wakes Bia, and the conversation shows where it went', async () => {
     const { db, motor, canal, conversa, bia, pede } = prepara({
       Teo: [chama('falar', { para: '#produto', texto: '@Bia o deploy de hoje saiu, confere o painel?' })],
     })
@@ -102,10 +102,10 @@ describe('agentes conversam', () => {
     expect(final?.partes.some((x) => x.tipo === 'fala' && x.onde === '#produto')).toBe(true)
   })
 
-  test('quem foi acordado por outro agente não acorda mais ninguém (sem pingue-pongue)', async () => {
+  test('whoever was woken by another agent wakes nobody else (no ping-pong)', async () => {
     const { db, motor, canal, teo, pede } = prepara({
       Teo: [chama('falar', { para: '#produto', texto: '@Bia pode olhar?' })],
-      Bia: [chama('falar', { para: '#produto', texto: '@Teo olhei, e você?' })],
+      Bia: [chama('falar', { para: '#produto', texto: '@Teo I looked, and you?' })],
     })
     db.adicionaParticipante(canal.id, { tipo: 'agente', id: teo.id })
     pede('avise a Bia')
@@ -115,7 +115,7 @@ describe('agentes conversam', () => {
     expect(doTeo).toHaveLength(1)
   })
 
-  test('canal fora do alcance e pessoa desconhecida viram erro claro', async () => {
+  test('a channel out of reach and an unknown person become a clear error', async () => {
     const { db, motor, conversa, pede, w } = prepara({
       Teo: [chama('falar', { para: '#vendas', texto: 'oi' }), chama('falar', { para: 'Zeca', texto: 'oi' })],
     })
@@ -129,7 +129,7 @@ describe('agentes conversam', () => {
     expect(passos.filter((x) => x.estado === 'falhou')).toHaveLength(2)
   })
 
-  test('falar com o nome de um agente ensina chamar_agente, com # ou sem', async () => {
+  test("talking with an agent's name teaches chamar_agente, with or without #", async () => {
     const { db, teo, conversa, w } = prepara({})
     const execucao = db.criaExecucao({
       workspaceId: w.id,
@@ -145,7 +145,7 @@ describe('agentes conversam', () => {
       )
   })
 
-  test('falar com uma pessoa vai para a conversa direta dela com o agente', async () => {
+  test('talking to a person goes to their direct conversation with the agent', async () => {
     const { db, motor, p, teo, w, pede } = prepara({
       Teo: [chama('falar', { para: 'Ana', texto: 'Terminei.' })],
     })
@@ -159,9 +159,9 @@ describe('agentes conversam', () => {
     expect(db.mensagens(direta.id).length).toBeGreaterThan(0)
   })
 
-  test('perguntar: espera a resposta e o agente segue com ela', async () => {
+  test('asking: waits for the answer and the agent carries on with it', async () => {
     const { db, motor, p, w, pede } = prepara({
-      Teo: [chama('perguntar', { pergunta: 'Qual ambiente?', opcoes: ['produção', 'teste'] })],
+      Teo: [chama('perguntar', { pergunta: 'Which environment?', opcoes: ['production', 'staging'] })],
     })
     const e = pede('suba a versão')
     await motor.ocioso()

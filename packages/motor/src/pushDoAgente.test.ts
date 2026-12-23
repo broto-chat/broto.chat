@@ -27,7 +27,7 @@ describe('git push nos comandos', () => {
     expect(pushesDoComando('echo gitpush')).toEqual([])
   })
 
-  test('quem empurra para o ramo do PR vira autor dele', async () => {
+  test('whoever pushes to the PR branch becomes its author', async () => {
     const pasta = realpathSync(pastaTemporaria('broto-push-'))
     try {
       const dir = join(pasta, 'copia')

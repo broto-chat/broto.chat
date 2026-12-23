@@ -4,7 +4,7 @@ import { FERRAMENTAS } from './ferramentas'
 import { linhaDeAgora } from './ferramentas/conversas'
 
 describe('linhaDeAgora', () => {
-  test('uma linha, sem @ que acorde alguém, até 200 caracteres', () => {
+  test('one line, with no @ that wakes anyone, up to 200 characters', () => {
     expect(linhaDeAgora('  Vou abrir o painel\n  e conferir com @Rui  ')).toBe(
       'Vou abrir o painel e conferir com Rui',
     )
@@ -13,7 +13,7 @@ describe('linhaDeAgora', () => {
     expect(longa?.endsWith('…')).toBe(true)
     expect(linhaDeAgora('   ')).toBeNull()
   })
-  test('linha com cara de chave é recusada', () => {
+  test('a line that looks like a key is refused', () => {
     expect(linhaDeAgora('vou usar a senha: hunter2-abc')).toBeNull()
     expect(linhaDeAgora('com o token ghp_abcdefghijklmnopqrstuvwxyz')).toBeNull()
   })
@@ -47,7 +47,7 @@ function contexto(execucao: Record<string, unknown>) {
 }
 
 describe('avisar_agora', () => {
-  test('posta a linha na conversa, uma vez por execução', async () => {
+  test('posts the line in the conversation, once per run', async () => {
     if (!ferramenta) throw new Error('sem a ferramenta')
     const { ctx, criadas, avisos } = contexto({ id: 'e1', threadId: 't9' })
     // biome-ignore lint/suspicious/noExplicitAny: contexto mínimo, só o que a ferramenta usa
@@ -71,7 +71,7 @@ describe('avisar_agora', () => {
     expect(criadas).toHaveLength(1)
   })
 
-  test('rotina, pedido de outro agente ou execução sem conversa não posta', async () => {
+  test("routine, another agent's request or a run without a conversation does not post", async () => {
     if (!ferramenta) throw new Error('sem a ferramenta')
     for (const extra of [{ rotinaId: 'r' }, { delegacaoId: 'd' }, { conversaId: null }, { pessoaId: null }]) {
       const { ctx, criadas } = contexto({ id: `e-${Object.keys(extra)[0]}`, ...extra })
@@ -81,7 +81,7 @@ describe('avisar_agora', () => {
     }
   })
 
-  test('linha com chave é recusada sem postar', async () => {
+  test('a line with a key is refused without posting', async () => {
     if (!ferramenta) throw new Error('sem a ferramenta')
     const { ctx, criadas } = contexto({ id: 'e-chave' })
     // biome-ignore lint/suspicious/noExplicitAny: idem

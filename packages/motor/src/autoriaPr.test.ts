@@ -28,8 +28,8 @@ const veredito = (workspaceId: string, verificadorId: string, aprovado: boolean,
   prova: 'rodei os testes',
 })
 
-describe('autoria e vereditos no banco', () => {
-  test('quem prepara, abre ou confere como autor é autor; o veredito do autor não vale', () => {
+describe('authorship and verdicts in the database', () => {
+  test("whoever prepares, opens or checks as author is the author; the author's verdict does not count", () => {
     const db = new Banco()
     const { w } = semente(db)
     anotaAutor(db, 'created_branch', {
@@ -71,7 +71,7 @@ describe('autoria e vereditos no banco', () => {
     ).toMatchObject({ falta: 'nenhum' })
   })
 
-  test('o veredito dado em outro time não vale aqui', () => {
+  test('a verdict given on another team does not count here', () => {
     const db = new Banco()
     const { p, w } = semente(db)
     const outro = db.criaWorkspace('Outro', p.id)
@@ -95,7 +95,7 @@ describe('autoria e vereditos no banco', () => {
 })
 
 describe('depois de reiniciar', () => {
-  test('um motor novo lendo o mesmo banco vê a autoria e o veredito', () => {
+  test('a new engine reading the same database sees the authorship and the verdict', () => {
     const pasta = pastaTemporaria('broto-veredito-')
     const arquivo = join(pasta, 'broto.db')
     try {

@@ -63,7 +63,7 @@ export const apiAdministracao = {
           .join('&')}`,
       ),
     ),
-  usoPlano: (ws: string) => pede<UsoDoPlano>('GET', w(ws, '/uso/plano')),
+  usoPlano: (ws: string) => pede<UsoDoPlano>('GET', w(ws, '/usage/plan')),
   usoDiario: (ws: string, dias = 30) => pede<UsoDia[]>('GET', w(ws, `/usage/daily?dias=${dias}`)),
 
   mudancas: (ws: string, alvo?: string) =>

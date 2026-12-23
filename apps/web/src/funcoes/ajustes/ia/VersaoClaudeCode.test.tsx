@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { textoDaVersao } from './VersaoClaudeCode'
 
-test('o texto da versão diz o que fazer', () => {
+test('the version text says what to do', () => {
   expect(textoDaVersao({ instalada: '2.1.348', maisNova: '2.1.352', atrasada: true })).toBe(
     'Version 2.1.348. 2.1.352 is out.',
   )

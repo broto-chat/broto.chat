@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { diffLinhas } from './diffLinhas'
 
-test('a diferença diz o que ficou, saiu e entrou, na ordem', () => {
+test('the diff says what stayed, left and came in, in order', () => {
   expect(diffLinhas('a\nb\nc', 'a\nc\nd')).toEqual([
     { tipo: 'igual', texto: 'a' },
     { tipo: 'saiu', texto: 'b' },

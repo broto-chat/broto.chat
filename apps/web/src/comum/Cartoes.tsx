@@ -99,7 +99,7 @@ export function CartaoEnquete({
   parte,
 }: {
   mensagemId: string
-  parte: Extract<Parte, { tipo: 'enquete' }>
+  parte: Extract<Parte, { tipo: 'poll' }>
 }) {
   const { t, plural } = useT()
   const ws = useEstado((e) => e.ws) as string
@@ -173,7 +173,7 @@ export function CartaoEscolhas({
   parte,
 }: {
   mensagemId: string
-  parte: Extract<Parte, { tipo: 'escolhas' }>
+  parte: Extract<Parte, { tipo: 'choices' }>
 }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
@@ -314,7 +314,7 @@ export function FormPergunta({ aprovacao }: { aprovacao: Aprovacao }) {
   )
 }
 
-export function CartaoFala({ parte }: { parte: Extract<Parte, { tipo: 'fala' }> }) {
+export function CartaoFala({ parte }: { parte: Extract<Parte, { tipo: 'speech' }> }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   return (
@@ -458,7 +458,7 @@ export function CartaoAprovacao({
   )
 }
 
-export function CartaoEntrega({ parte }: { parte: Extract<Parte, { tipo: 'entrega' }> }) {
+export function CartaoEntrega({ parte }: { parte: Extract<Parte, { tipo: 'delivery' }> }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   return (
@@ -483,7 +483,7 @@ export function CartaoEntrega({ parte }: { parte: Extract<Parte, { tipo: 'entreg
   )
 }
 
-export function CartaoMemoria({ parte }: { parte: Extract<Parte, { tipo: 'memoria' }> }) {
+export function CartaoMemoria({ parte }: { parte: Extract<Parte, { tipo: 'memory' }> }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const [esquecida, setEsquecida] = useState(false)
@@ -512,7 +512,7 @@ export function CartaoMemoria({ parte }: { parte: Extract<Parte, { tipo: 'memori
   )
 }
 
-export function CartaoPagina({ parte }: { parte: Extract<Parte, { tipo: 'pagina' }> }) {
+export function CartaoPagina({ parte }: { parte: Extract<Parte, { tipo: 'page' }> }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   return (
@@ -533,7 +533,7 @@ export function CartaoPagina({ parte }: { parte: Extract<Parte, { tipo: 'pagina'
   )
 }
 
-export function CartaoMudanca({ parte }: { parte: Extract<Parte, { tipo: 'mudanca' }> }) {
+export function CartaoMudanca({ parte }: { parte: Extract<Parte, { tipo: 'change' }> }) {
   const { t } = useT()
   const [desfeita, setDesfeita] = useState(Boolean(parte.desfeita))
   return (

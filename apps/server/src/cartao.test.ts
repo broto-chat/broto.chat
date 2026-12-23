@@ -145,7 +145,7 @@ describe('native card: server', () => {
     const s = await prepara()
     const r = s.publica(tabela({ acoes }))
     if (!r.ok) throw new Error('expected card')
-    expect(r.mensagem.partes[0]).toMatchObject({ tipo: 'cartao', cartaoId: r.cartao.id })
+    expect(r.mensagem.partes[0]).toMatchObject({ tipo: 'card', cartaoId: r.cartao.id })
     const abrir = r.cartao.cartao.acoes[0]?.acaoId
     const a1 = await s.pede('POST', `/cards/${r.cartao.id}/action`, { acaoId: abrir })
     const a2 = await s.pede('POST', `/cards/${r.cartao.id}/action`, { acaoId: abrir })

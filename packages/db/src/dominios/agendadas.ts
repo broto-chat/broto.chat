@@ -204,7 +204,7 @@ export class Agendadas extends BaseBanco {
     return this.todos(
       `SELECT m.* FROM messages m JOIN conversations c ON c.id = m.conversation_id
        WHERE c.workspace_id = ? AND m.created_at >= ? AND m.author_type = 'agent'
-         AND m.parts LIKE '%"tipo":"escolhas"%' AND m.parts NOT LIKE '%"resposta":%'
+         AND (m.parts LIKE '%"tipo":"choices"%' OR m.parts LIKE '%"tipo":"escolhas"%') AND m.parts NOT LIKE '%"resposta":%'
          AND NOT EXISTS (SELECT 1 FROM messages x WHERE x.conversation_id = m.conversation_id
            AND coalesce(x.thread_id, '') = coalesce(m.thread_id, '') AND x.author_type = 'person'
            AND x.created_at > m.created_at)

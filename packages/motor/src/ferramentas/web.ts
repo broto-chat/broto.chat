@@ -135,7 +135,7 @@ export const ferramentas: Ferramenta[] = [
             caminho,
             tamanho: dados.length,
           })
-          ctx.partes.push({ tipo: 'entrega', entregaId: e.id, titulo: e.titulo, formato, resumo: site })
+          ctx.partes.push({ tipo: 'delivery', entregaId: e.id, titulo: e.titulo, formato, resumo: site })
           ctx.avisa({ tipo: 'entrega', entrega: e })
           feitas++
           linhas.push(`ok: ${url}`)

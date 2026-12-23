@@ -509,7 +509,7 @@ export abstract class MotorContexto extends MotorBase {
   protected linhasDa(conversaId: Id, threadId: Id | null): LinhaConversa[] {
     const msgs = this.db.mensagens(conversaId, threadId ? { threadId } : { limite: 300 })
     return msgs
-      .filter((m) => m.texto || m.partes.some((p) => p.tipo === 'anexo' || p.tipo === 'entrega'))
+      .filter((m) => m.texto || m.partes.some((p) => p.tipo === 'attachment' || p.tipo === 'delivery'))
       .map((m) => ({
         id: m.id,
         em: m.criadoEm,
@@ -534,9 +534,9 @@ export function indiceDaMemoria(textos: string[]) {
 }
 
 export function linhaDeAnexos(partes: Parte[]) {
-  const as = partes.filter((p): p is Extract<Parte, { tipo: 'anexo' }> => p.tipo === 'anexo')
+  const as = partes.filter((p): p is Extract<Parte, { tipo: 'attachment' }> => p.tipo === 'attachment')
   const entregas = partes
-    .filter((p): p is Extract<Parte, { tipo: 'entrega' }> => p.tipo === 'entrega')
+    .filter((p): p is Extract<Parte, { tipo: 'delivery' }> => p.tipo === 'delivery')
     .map((p) => `${caminhoEntregaRecebida(p)} (${p.titulo})`)
   const linhaEntregas = entregas.length ? `[Deliveries in your folder: ${entregas.join('; ')}]` : ''
   if (!as.length) return linhaEntregas

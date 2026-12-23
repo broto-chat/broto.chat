@@ -111,7 +111,7 @@ test('uploads, goes in a message only once, downloads safely and reaches the age
   expect(envia.status).toBe(201)
   const m = (await envia.json()) as { partes: unknown[] }
   expect(m.partes).toEqual([
-    { tipo: 'anexo', id: a.id, nome: a.nome, mime: 'text/csv', tamanho: conteudo.length },
+    { tipo: 'attachment', id: a.id, nome: a.nome, mime: 'text/csv', tamanho: conteudo.length },
   ])
   const de_novo = await pede('ana', 'POST', `/api/w/${ws}/conversations/${conv.id}/messages`, {
     texto: 'x',

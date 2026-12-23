@@ -204,3 +204,22 @@ test('a new database starts with the English defaults', () => {
   expect(info?.dflt_value).toBe("'schedule'")
   novo.fecha()
 })
+
+test('message parts stored with the old Portuguese type are read in English, and the queries still find them', () => {
+  const b = new Banco(':memory:')
+  const p = b.criaPessoa('ana@exemplo.com', 'Ana', 'h')
+  const w = b.criaWorkspace('Estudio', p.id)
+  const c = b.criaConversa(w.id, 'channel', 'geral', [{ tipo: 'person', id: p.id }])
+  const m = b.criaMensagem({ conversaId: c.id, autorTipo: 'agent', autorId: 'a1', texto: 'q', partes: [] })
+  b.sql.query('UPDATE messages SET parts = ? WHERE id = ?').run(
+    JSON.stringify([
+      { tipo: 'escolhas', pergunta: 'Qual?', opcoes: ['A'] },
+      { tipo: 'passos', itens: [] },
+      { tipo: 'steps', itens: [] },
+    ]),
+    m.id,
+  )
+  const lida = b.mensagens(c.id).find((x) => x.id === m.id)
+  expect(lida?.partes.map((x) => x.tipo)).toEqual(['choices', 'steps', 'steps'])
+  b.fecha()
+})

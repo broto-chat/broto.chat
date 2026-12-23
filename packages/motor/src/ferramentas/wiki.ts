@@ -202,7 +202,7 @@ export const ferramentas: Ferramenta[] = [
         dados: { paginaId: n.id, motivo },
       })
       ctx.avisa({ tipo: 'pagina', pagina: n })
-      ctx.partes.push({ tipo: 'pagina', paginaId: n.id, titulo: n.titulo, nova: !existe })
+      ctx.partes.push({ tipo: 'page', paginaId: n.id, titulo: n.titulo, nova: !existe })
       return revisa
         ? `Suggestion recorded in ${n.slug}; a person on the team reviews it before it counts.`
         : `Note ${n.slug} ${existe ? 'updated' : 'created'}.`

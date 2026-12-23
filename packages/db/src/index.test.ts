@@ -210,7 +210,7 @@ describe('inbox (ADR 0086)', () => {
   test('a question with options leaves when someone chooses or a person answers later', async () => {
     const { b, p, w } = prepara()
     const c = b.criaConversa(w.id, 'channel', 'tarefas', [{ tipo: 'person', id: p.id }])
-    const opcoes = { tipo: 'escolhas' as const, pergunta: 'Qual?', opcoes: ['A', 'B'] }
+    const opcoes = { tipo: 'choices' as const, pergunta: 'Qual?', opcoes: ['A', 'B'] }
     const q1 = b.criaMensagem({
       conversaId: c.id,
       autorTipo: 'agent',

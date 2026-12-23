@@ -89,7 +89,7 @@ export function rotas({
       ...(anexos.length
         ? {
             partes: anexos.map((a) => ({
-              tipo: 'anexo' as const,
+              tipo: 'attachment' as const,
               id: a.id,
               nome: a.nome,
               mime: a.mime,

@@ -162,14 +162,14 @@ export function montaCaixa(d: DadosCaixa): ItemCaixa[] {
   const autorNoMesmoLugar = (m: Mensagem) => `${m.conversaId}|${m.threadId ?? ''}|${m.autorId}`
   const perguntaMaisNovaDoAutorNoLugar = new Map<string, number>()
   for (const m of d.perguntas ?? []) {
-    const p = m.partes.find((x) => x.tipo === 'escolhas')
-    if (p?.tipo !== 'escolhas' || p.resposta) continue
+    const p = m.partes.find((x) => x.tipo === 'choices')
+    if (p?.tipo !== 'choices' || p.resposta) continue
     const k = autorNoMesmoLugar(m)
     perguntaMaisNovaDoAutorNoLugar.set(k, Math.max(perguntaMaisNovaDoAutorNoLugar.get(k) ?? 0, m.criadoEm))
   }
   for (const m of d.perguntas ?? []) {
-    const p = m.partes.find((x) => x.tipo === 'escolhas')
-    if (p?.tipo !== 'escolhas' || p.resposta) continue
+    const p = m.partes.find((x) => x.tipo === 'choices')
+    if (p?.tipo !== 'choices' || p.resposta) continue
     if (m.criadoEm < (perguntaMaisNovaDoAutorNoLugar.get(autorNoMesmoLugar(m)) ?? 0)) continue
     const nome = nomeDe(m.autorTipo, m.autorId)
     const onde = ondeDe(m.conversaId)
@@ -189,8 +189,8 @@ export function montaCaixa(d: DadosCaixa): ItemCaixa[] {
   }
 
   for (const m of d.enquetes ?? []) {
-    const p = m.partes.find((x) => x.tipo === 'enquete')
-    if (p?.tipo !== 'enquete' || p.fechada || p.votos[d.pessoa.id]?.length) continue
+    const p = m.partes.find((x) => x.tipo === 'poll')
+    if (p?.tipo !== 'poll' || p.fechada || p.votos[d.pessoa.id]?.length) continue
     const nome = nomeDe(m.autorTipo, m.autorId)
     const onde = ondeDe(m.conversaId)
     itens.push({

@@ -87,7 +87,7 @@ describe('api', () => {
     await pede('POST', `/api/w/${ws}/conversations/${dm.id}/messages`, { texto: 'escreva um relatório' })
     await app.motor.ocioso()
     const ms = (await pede('GET', `/api/w/${ws}/conversations/${dm.id}/messages`)).dados
-    expect(ms.at(-1).partes.some((p: { tipo: string }) => p.tipo === 'entrega')).toBe(true)
+    expect(ms.at(-1).partes.some((p: { tipo: string }) => p.tipo === 'delivery')).toBe(true)
     const entregas = (await pede('GET', `/api/w/${ws}/deliveries`)).dados
     const arq = await pede('GET', `/api/w/${ws}/deliveries/${entregas[0].id}/file`)
     expect(arq.dados).toContain('Relatorio')

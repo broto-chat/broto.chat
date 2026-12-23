@@ -114,7 +114,7 @@ describe('right hand', () => {
     expect(m?.antes).toEqual({ modelo: 'demo', provedor: 'demo' })
     // o cartão da mudança vai na resposta, com o id para desfazer
     const partes = db.mensagens(db.execucao(e.id)?.conversaId as string).flatMap((x) => x.partes)
-    expect(partes.some((p) => p.tipo === 'mudanca' && p.mudancaId === m?.id)).toBe(true)
+    expect(partes.some((p) => p.tipo === 'change' && p.mudancaId === m?.id)).toBe(true)
     // desfazer volta o valor de antes e também entra no histórico
     desfaz(db, m?.id as string, dona.id, () => {})
     expect(db.agente(teo.id)?.modelo).toBe('demo')

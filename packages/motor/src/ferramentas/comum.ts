@@ -308,7 +308,7 @@ export async function entregaDoArquivo(ctx: Contexto, caminho: string, titulo: s
     tamanho: info.size,
   })
   const inicio = TIPOS_DE_IMAGEM[`.${formato}`] ? '' : await comecoDoArquivo(alvo, formato, info.size)
-  ctx.partes.push({ tipo: 'entrega', entregaId: e.id, titulo: e.titulo, formato, resumo: inicio })
+  ctx.partes.push({ tipo: 'delivery', entregaId: e.id, titulo: e.titulo, formato, resumo: inicio })
   ctx.avisa({ tipo: 'entrega', entrega: e })
   return e
 }

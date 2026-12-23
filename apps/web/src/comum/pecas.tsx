@@ -151,19 +151,19 @@ export function Mensagem({
         )}
         {m.texto && <Texto texto={m.texto} nomes={eu ? [eu] : []} />}
         {m.partes.map((p, i) => {
-          if (p.tipo === 'passos') return <Passos key={i} itens={p.itens} aberto={comoFizAberto} />
-          if (p.tipo === 'entrega') return <CartaoEntrega key={i} parte={p} />
-          if (p.tipo === 'aprovacao') {
+          if (p.tipo === 'steps') return <Passos key={i} itens={p.itens} aberto={comoFizAberto} />
+          if (p.tipo === 'delivery') return <CartaoEntrega key={i} parte={p} />
+          if (p.tipo === 'approval') {
             const ap = aprovacoes.find((a) => a.id === p.aprovacaoId)
             return ap ? <CartaoAprovacao key={i} aprovacao={ap} /> : null
           }
-          if (p.tipo === 'mudanca') return <CartaoMudanca key={i} parte={p} />
-          if (p.tipo === 'proposta') return <CartaoProposta key={i} id={p.propostaId} />
-          if (p.tipo === 'memoria') return <CartaoMemoria key={i} parte={p} />
-          if (p.tipo === 'pagina') return <CartaoPagina key={i} parte={p} />
-          if (p.tipo === 'delegacao') return <CartaoDelegacao key={i} delegacaoId={p.delegacaoId} />
-          if (p.tipo === 'fala') return <CartaoFala key={i} parte={p} />
-          if (p.tipo === 'erro') return <ErroConta key={i} texto={p.texto} codigo={p.codigo} />
+          if (p.tipo === 'change') return <CartaoMudanca key={i} parte={p} />
+          if (p.tipo === 'proposal') return <CartaoProposta key={i} id={p.propostaId} />
+          if (p.tipo === 'memory') return <CartaoMemoria key={i} parte={p} />
+          if (p.tipo === 'page') return <CartaoPagina key={i} parte={p} />
+          if (p.tipo === 'delegation') return <CartaoDelegacao key={i} delegacaoId={p.delegacaoId} />
+          if (p.tipo === 'speech') return <CartaoFala key={i} parte={p} />
+          if (p.tipo === 'error') return <ErroConta key={i} texto={p.texto} codigo={p.codigo} />
           return null
         })}
         {abreThread && m.respostas ? (

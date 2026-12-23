@@ -333,7 +333,7 @@ export class Conversas extends BaseBanco {
 
   mensagensComEnqueteAberta(): Mensagem[] {
     return this.todos(
-      `SELECT * FROM messages WHERE parts LIKE '%"tipo":"enquete"%' AND parts LIKE '%"fechada":false%'`,
+      `SELECT * FROM messages WHERE (parts LIKE '%"tipo":"poll"%' OR parts LIKE '%"tipo":"enquete"%') AND parts LIKE '%"fechada":false%'`,
     ).map(paraMensagem)
   }
 

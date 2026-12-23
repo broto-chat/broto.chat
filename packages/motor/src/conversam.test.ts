@@ -99,7 +99,7 @@ describe('agentes conversam', () => {
     // a Bia foi acordada no canal e respondeu lá
     expect(noCanal.some((m) => m.autorTipo === 'agent' && m.autorId === bia.id)).toBe(true)
     const final = db.mensagens(conversa.id).at(-1)
-    expect(final?.partes.some((x) => x.tipo === 'fala' && x.onde === '#produto')).toBe(true)
+    expect(final?.partes.some((x) => x.tipo === 'speech' && x.onde === '#produto')).toBe(true)
   })
 
   test('whoever was woken by another agent wakes nobody else (no ping-pong)', async () => {
@@ -125,7 +125,7 @@ describe('agentes conversam', () => {
     const passos = db
       .mensagens(conversa.id)
       .flatMap((m) => m.partes)
-      .flatMap((x) => (x.tipo === 'passos' ? x.itens : []))
+      .flatMap((x) => (x.tipo === 'steps' ? x.itens : []))
     expect(passos.filter((x) => x.estado === 'falhou')).toHaveLength(2)
   })
 

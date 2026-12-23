@@ -113,7 +113,7 @@ export const ferramentas: Ferramenta[] = [
         tamanho: bytes.length,
       })
       ctx.partes.push({
-        tipo: 'entrega',
+        tipo: 'delivery',
         entregaId: e.id,
         titulo: e.titulo,
         formato,

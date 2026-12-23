@@ -250,7 +250,7 @@ export function semeiaTrabalho({
     'I found the public API. I am going to call an outside address, so I need your ok.',
     10 * MIN,
     {
-      partes: [{ tipo: 'aprovacao', aprovacaoId: apAna.id }],
+      partes: [{ tipo: 'approval', aprovacaoId: apAna.id }],
     },
   ).execucaoId = eAna.id
   ana.estado = 'waiting'
@@ -296,7 +296,7 @@ export function semeiaTrabalho({
       'Done: the board accepts drag and drop, with keyboard too. All 36 tests passed. I left the task in review.',
       [
         {
-          tipo: 'entrega',
+          tipo: 'delivery',
           entregaId: en.id,
           titulo: en.titulo,
           formato: 'md',

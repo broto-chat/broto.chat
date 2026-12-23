@@ -164,7 +164,7 @@ export function aplica(ctx: Contexto, item: ItemGestao, motivo: string): string 
         : chaves.map((k) => `${NOME_CAMPO[k] ?? k}: ${valorLegivel(o[k])}`).join('\n')
   const alvo = `${NOME_ALVO[m.alvoTipo].replace(/^(o|a) /, '').replace(/ para$/, '')} ${m.alvoNome}`.trim()
   const parte: Parte = {
-    tipo: 'mudanca',
+    tipo: 'change',
     titulo:
       m.acao === 'criar'
         ? alvo
@@ -439,7 +439,7 @@ export function propoe(ctx: Contexto, titulo: string, porque: string, itens: Ite
     itens,
   })
   ctx.avisa({ tipo: 'proposta', proposta: p })
-  ctx.partes.push({ tipo: 'proposta', propostaId: p.id })
+  ctx.partes.push({ tipo: 'proposal', propostaId: p.id })
   ctx.db.registra({
     workspaceId: p.workspaceId,
     tipo: 'gestao.proposta',

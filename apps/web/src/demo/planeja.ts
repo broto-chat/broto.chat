@@ -182,7 +182,7 @@ export function planeja(e: Execucao, a: Agente): Plano {
         return {
           texto:
             'I put together a proposal: a Finance role, the invitation and more access for Júseiva. Nothing changes until you apply it, and everything stays in the history so you can undo it.',
-          partes: [{ tipo: 'proposta', propostaId: pr.id }],
+          partes: [{ tipo: 'proposal', propostaId: pr.id }],
         }
       },
     }
@@ -238,7 +238,7 @@ export function planeja(e: Execucao, a: Agente): Plano {
         avisa({ tipo: 'proposta', proposta: pr })
         return {
           texto: `I put together a proposal: create ${nome} for ${funcao.toLowerCase()} and tell me to send those requests to ${nome}. Nothing changes until you apply it.`,
-          partes: [{ tipo: 'proposta', propostaId: pr.id }],
+          partes: [{ tipo: 'proposal', propostaId: pr.id }],
         }
       },
     }
@@ -295,7 +295,7 @@ export function planeja(e: Execucao, a: Agente): Plano {
           texto: existe
             ? `I updated **${p.titulo}** in the brain. The whole team (and the other agents) can already see it.`
             : `I recorded **${p.titulo}** in the brain, as a lesson learned. The whole team (and the other agents) can already see it.`,
-          partes: [{ tipo: 'pagina', paginaId: p.id, titulo: p.titulo, nova: !existe }],
+          partes: [{ tipo: 'page', paginaId: p.id, titulo: p.titulo, nova: !existe }],
         }
       },
     }
@@ -358,7 +358,7 @@ export function planeja(e: Execucao, a: Agente): Plano {
         avisa({ tipo: 'memoria', memoria: m })
         return {
           texto: 'Noted. I will remember this in future conversations.',
-          partes: [{ tipo: 'memoria', memoriaId: m.id, texto: m.texto }],
+          partes: [{ tipo: 'memory', memoriaId: m.id, texto: m.texto }],
         }
       },
     }
@@ -480,7 +480,7 @@ export function planeja(e: Execucao, a: Agente): Plano {
           texto: `Done, following /${skill}.`,
           partes: [
             {
-              tipo: 'entrega',
+              tipo: 'delivery',
               entregaId: en.id,
               titulo: en.titulo,
               formato: 'md',
@@ -582,7 +582,7 @@ export function planeja(e: Execucao, a: Agente): Plano {
           texto: 'Done. I left the document as a deliverable below; it is also kept on my computer.',
           partes: [
             {
-              tipo: 'entrega',
+              tipo: 'delivery',
               entregaId: en.id,
               titulo: en.titulo,
               formato: en.formato,

@@ -360,9 +360,9 @@ export function rotas({
   })
 
   const fechaEnquete = (m: Mensagem) => {
-    const i = m.partes.findIndex((x) => x.tipo === 'enquete')
+    const i = m.partes.findIndex((x) => x.tipo === 'poll')
     const e = m.partes[i]
-    if (e?.tipo !== 'enquete' || e.fechada) return
+    if (e?.tipo !== 'poll' || e.fechada) return
     const partes = m.partes.map((x, j) => (j === i ? { ...e, fechada: true } : x))
     const nova = db.atualizaMensagem(m.id, { partes }) as Mensagem
     const conv = db.conversa(m.conversaId)
@@ -392,8 +392,8 @@ Go ahead with what the group decided.`,
   const conferePrazosDeEnquete = () => {
     const agora = Date.now()
     for (const m of db.mensagensComEnqueteAberta()) {
-      const e = m.partes.find((x) => x.tipo === 'enquete')
-      if (e?.tipo === 'enquete' && !e.fechada && e.fechaEm <= agora) fechaEnquete(m)
+      const e = m.partes.find((x) => x.tipo === 'poll')
+      if (e?.tipo === 'poll' && !e.fechada && e.fechaEm <= agora) fechaEnquete(m)
     }
   }
   conferePrazosDeEnquete()
@@ -418,9 +418,9 @@ Go ahead with what the group decided.`,
     const m = db.mensagem(c.req.param('id'))
     if (!m) throw new ErroPedido(404, 'Message not found.')
     const conv = conversaVisivel(c, m.conversaId)
-    const i = m.partes.findIndex((x) => x.tipo === 'enquete')
+    const i = m.partes.findIndex((x) => x.tipo === 'poll')
     const e = m.partes[i]
-    if (e?.tipo !== 'enquete') throw new ErroPedido(404, 'This message has no poll.')
+    if (e?.tipo !== 'poll') throw new ErroPedido(404, 'This message has no poll.')
     if (e.fechada || e.fechaEm <= Date.now()) throw new ErroPedido(409, 'The poll has already closed.')
     if (!db.participantes(conv.id).some((x) => x.tipo === 'person' && x.id === p.id))
       throw new ErroPedido(403, 'Only people in the conversation can vote.')
@@ -444,9 +444,9 @@ Go ahead with what the group decided.`,
     const m = db.mensagem(c.req.param('id'))
     if (!m) throw new ErroPedido(404, 'Message not found.')
     const conv = conversaVisivel(c, m.conversaId)
-    const i = m.partes.findIndex((x) => x.tipo === 'escolhas')
+    const i = m.partes.findIndex((x) => x.tipo === 'choices')
     const cartao = m.partes[i]
-    if (m.autorTipo !== 'agent' || !cartao || cartao.tipo !== 'escolhas')
+    if (m.autorTipo !== 'agent' || !cartao || cartao.tipo !== 'choices')
       throw new ErroPedido(404, 'This message has no options.')
     const b = await corpo(c, z.object({ opcao: z.number().int().min(0) }))
     const opcao = cartao.opcoes[b.opcao]

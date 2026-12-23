@@ -71,7 +71,7 @@ export function rotas(p: Pedido): Resposta | undefined {
         perguntas: mensagens.filter(
           (x) =>
             x.autorTipo === 'agent' &&
-            x.partes.some((p) => p.tipo === 'escolhas' && !p.resposta) &&
+            x.partes.some((p) => p.tipo === 'choices' && !p.resposta) &&
             !mensagens.some(
               (y) =>
                 y.conversaId === x.conversaId &&
@@ -80,7 +80,7 @@ export function rotas(p: Pedido): Resposta | undefined {
                 y.criadoEm > x.criadoEm,
             ),
         ),
-        enquetes: mensagens.filter((x) => x.partes.some((p) => p.tipo === 'enquete' && !p.fechada)),
+        enquetes: mensagens.filter((x) => x.partes.some((p) => p.tipo === 'poll' && !p.fechada)),
         threads: mensagens.filter(
           (x) =>
             x.threadId &&

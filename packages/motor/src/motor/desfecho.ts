@@ -139,9 +139,9 @@ export abstract class MotorDesfecho extends MotorControle {
       ultima.autorTipo === 'agent' &&
       ultima.autorId === agente.id &&
       ultima.partes.length > 0 &&
-      ultima.partes.every((p) => p.tipo === 'aprovacao')
+      ultima.partes.every((p) => p.tipo === 'approval')
     if (ultima && juntaNela) {
-      const partes: Parte[] = [...ultima.partes, { tipo: 'aprovacao', aprovacaoId }]
+      const partes: Parte[] = [...ultima.partes, { tipo: 'approval', aprovacaoId }]
       const m = this.db.atualizaMensagem(ultima.id, {
         texto: textoDoPedido(partes.length, titulo, this.idiomaDaVez(e.pessoaId, agente)),
         partes,
@@ -152,7 +152,7 @@ export abstract class MotorDesfecho extends MotorControle {
       }
     }
     this.posta(e, agente, textoDoPedido(1, titulo, this.idiomaDaVez(e.pessoaId, agente)), [
-      { tipo: 'aprovacao', aprovacaoId },
+      { tipo: 'approval', aprovacaoId },
     ])
   }
 
@@ -352,7 +352,7 @@ export abstract class MotorDesfecho extends MotorControle {
   }
 
   protected conclui(e: Execucao, agente: Agente, texto: string, passos: Passo[], partes: Parte[]) {
-    const comPassos: Parte[] = passos.length ? [{ tipo: 'passos', itens: passos }, ...partes] : partes
+    const comPassos: Parte[] = passos.length ? [{ tipo: 'steps', itens: passos }, ...partes] : partes
     const semPessoa = this.semPessoa(e)
     const limpo = texto.replaceAll(SILENCIO, '').trim()
     const reagiu =

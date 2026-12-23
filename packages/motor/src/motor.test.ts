@@ -76,8 +76,8 @@ describe('motor', () => {
     pede('escreva um relatório da semana')
     await motor.ocioso()
     const ultima = db.mensagens(conversa.id).at(-1)
-    expect(ultima?.partes.some((x) => x.tipo === 'entrega')).toBe(true)
-    expect(ultima?.partes.some((x) => x.tipo === 'passos')).toBe(true)
+    expect(ultima?.partes.some((x) => x.tipo === 'delivery')).toBe(true)
+    expect(ultima?.partes.some((x) => x.tipo === 'steps')).toBe(true)
     expect(db.entregas(w.id)).toHaveLength(1)
   })
 
@@ -218,7 +218,7 @@ describe('motor', () => {
     const e = pede('oi')
     await motor.ocioso()
     expect(db.execucao(e.id)?.estado).toBe('failed')
-    expect(db.mensagens(conversa.id).at(-1)?.partes[0]).toEqual({ tipo: 'erro', texto: 'sem rede' })
+    expect(db.mensagens(conversa.id).at(-1)?.partes[0]).toEqual({ tipo: 'error', texto: 'sem rede' })
     expect(db.agente(agente.id)?.estado).toBe('failed')
   })
 
@@ -293,7 +293,7 @@ describe('cron', () => {
     const ms = db.memorias(agente.id)
     expect(ms.map((m) => m.texto)).toEqual(['O relatório sai toda sexta'])
     const ultima = db.mensagens(conversa.id).at(-1)
-    expect(ultima?.partes.some((p) => p.tipo === 'memoria')).toBe(true)
+    expect(ultima?.partes.some((p) => p.tipo === 'memory')).toBe(true)
     let sistema = ''
     const espia: Provedor = {
       async responde(p) {
@@ -324,7 +324,7 @@ describe('cron', () => {
       db
         .mensagens(conversa.id)
         .at(-1)
-        ?.partes.some((x) => x.tipo === 'pagina'),
+        ?.partes.some((x) => x.tipo === 'page'),
     ).toBe(true)
     expect(pg?.tipo).toBe('licao')
     expect(pg?.estado).toBe('active')
@@ -482,8 +482,8 @@ describe('cron', () => {
     await motor.ocioso()
     expect(sinalVisto?.aborted).toBe(true)
     const ultima = db.mensagens(conversa.id).at(-1)
-    expect(ultima?.partes.some((p) => p.tipo === 'erro')).toBe(false)
-    expect(JSON.stringify(ultima?.partes.find((p) => p.tipo === 'passos'))).toContain('reserva')
+    expect(ultima?.partes.some((p) => p.tipo === 'error')).toBe(false)
+    expect(JSON.stringify(ultima?.partes.find((p) => p.tipo === 'steps'))).toContain('reserva')
   })
 
   describe('retry on provider error', () => {
@@ -509,7 +509,7 @@ describe('cron', () => {
       pede('oi')
       await motor.ocioso()
       const ultima = db.mensagens(conversa.id).at(-1)
-      const passos = JSON.stringify(ultima?.partes.find((p) => p.tipo === 'passos') ?? '')
+      const passos = JSON.stringify(ultima?.partes.find((p) => p.tipo === 'steps') ?? '')
       return { chamadas, esperas, ultima, passos }
     }
 
@@ -518,7 +518,7 @@ describe('cron', () => {
       expect(r.chamadas).toBe(3)
       expect(r.esperas.length).toBe(2)
       expect(r.esperas[1] ?? 0).toBeGreaterThan(r.esperas[0] ?? 0)
-      expect(r.ultima?.partes.some((p) => p.tipo === 'erro')).toBe(false)
+      expect(r.ultima?.partes.some((p) => p.tipo === 'error')).toBe(false)
       expect(r.passos).toContain('tentativa 1 de 2')
       expect(r.passos).toContain('tentativa 2 de 2')
       expect(r.passos).toContain('429')
@@ -581,7 +581,7 @@ describe('cron', () => {
         db
           .mensagens(conversa.id)
           .at(-1)
-          ?.partes.some((p) => p.tipo === 'erro'),
+          ?.partes.some((p) => p.tipo === 'error'),
       ).toBe(true)
     })
 
@@ -618,8 +618,8 @@ describe('cron', () => {
     await motor.ocioso()
     const ultima = db.mensagens(conversa.id).at(-1)
     expect(ultima?.autorTipo).toBe('agent')
-    expect(ultima?.partes.some((p) => p.tipo === 'erro')).toBe(false)
-    const passos = ultima?.partes.find((p) => p.tipo === 'passos')
+    expect(ultima?.partes.some((p) => p.tipo === 'error')).toBe(false)
+    const passos = ultima?.partes.find((p) => p.tipo === 'steps')
     expect(JSON.stringify(passos)).toContain('reserva')
     // sem reserva, a falha vira erro na conversa
     const m2 = prepara(quebrado)
@@ -629,7 +629,7 @@ describe('cron', () => {
       m2.db
         .mensagens(m2.conversa.id)
         .at(-1)
-        ?.partes.some((p) => p.tipo === 'erro'),
+        ?.partes.some((p) => p.tipo === 'error'),
     ).toBe(true)
   })
 
@@ -673,7 +673,7 @@ describe('cron', () => {
       expect(chamadasNuvem).toBe(0)
       expect(provedoresNuvem).toBe(0)
       const ultima = db.mensagens(conversa.id).at(-1)
-      expect(ultima?.partes.some((p) => p.tipo === 'erro')).toBe(true)
+      expect(ultima?.partes.some((p) => p.tipo === 'error')).toBe(true)
       expect(JSON.stringify(db.execucao(exec.id)?.passos)).toContain('Bloqueei a troca para a nuvem')
     }
   })
@@ -885,8 +885,8 @@ describe('resilience', () => {
     expect(exec?.tentativas ?? 0).toBe(0)
     expect(exec?.erro).not.toMatch(/duration_api_ms|session_id|usage/)
     const msg = x.db.mensagens(x.conversa.id).at(-1)
-    const erro = msg?.partes?.find((p) => p.tipo === 'erro')
-    expect(erro).toMatchObject({ tipo: 'erro', codigo: 'credito_esgotado' })
+    const erro = msg?.partes?.find((p) => p.tipo === 'error')
+    expect(erro).toMatchObject({ tipo: 'error', codigo: 'credito_esgotado' })
     expect(JSON.stringify(msg)).not.toMatch(/duration_api_ms|session_id/)
   })
 
@@ -914,8 +914,8 @@ describe('resilience', () => {
     const erro = x.db
       .mensagens(x.conversa.id)
       .at(-1)
-      ?.partes?.find((p) => p.tipo === 'erro')
-    expect(erro).toMatchObject({ tipo: 'erro', codigo: 'contexto_estourado' })
+      ?.partes?.find((p) => p.tipo === 'error')
+    expect(erro).toMatchObject({ tipo: 'error', codigo: 'contexto_estourado' })
   })
 
   test("a CLI failure goes to the owner's error report, without a secret, and never to the chat", async () => {
@@ -1015,7 +1015,7 @@ describe('resilience', () => {
     await x.motor.ocioso()
     expect(x.db.execucao(e.id)?.estado).toBe('failed')
     const msg = x.db.mensagens(x.conversa.id).at(-1)
-    expect(msg?.partes?.find((p) => p.tipo === 'erro')).toMatchObject({ tipo: 'erro', codigo: 'sem_conta' })
+    expect(msg?.partes?.find((p) => p.tipo === 'error')).toMatchObject({ tipo: 'error', codigo: 'sem_conta' })
   })
 
   test('restart before a read-only tool: runs again, without pretending the person refused', async () => {

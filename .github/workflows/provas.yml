@@ -50,7 +50,7 @@ jobs:
         run: bun run prova
       - name: explorer, all screens
         if: github.event_name != 'pull_request'
-        run: bun run prova --todas --cliques 3
+        run: bun run prova --todas
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

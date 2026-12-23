@@ -13,7 +13,6 @@ export interface UsoDoPeriodo {
   execucoes: number
   entrada: number
   saida: number
-  /** o que custaria pela API, em dólar; null quando nenhum modelo tem preço conhecido */
   equivalente: number | null
 }
 
@@ -34,7 +33,6 @@ export interface UsoDoPlano {
 
 type Custo = (provedor: Provedor, modelo: string, entrada: number, saida: number) => number | null
 
-/** Soma só o que passou pelas contas de plano (login), sem olhar chave, e-mail nem credencial. */
 export function somaPeriodo(linhas: LinhaDeUso[], contas: Set<Id>, custo: Custo): UsoDoPeriodo {
   const r: UsoDoPeriodo = { execucoes: 0, entrada: 0, saida: 0, equivalente: null }
   for (const l of linhas) {
@@ -50,7 +48,6 @@ export function somaPeriodo(linhas: LinhaDeUso[], contas: Set<Id>, custo: Custo)
   return r
 }
 
-/** A conta de plano que vale: a primeira (menor ordem) que não está desativada, senão a primeira. */
 export function contaDoPlano(contas: ContaIa[]): ContaIa | null {
   const planos = contas.filter((c) => c.provedor === 'claude-code' && !c.removidaEm)
   planos.sort((a, b) => a.ordem - b.ordem)

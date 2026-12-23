@@ -42,10 +42,6 @@ export function rotas({ w, db, exige }: Contexto) {
     return c.json(db.usoDiario(c.get('workspace').id, Date.now() - dias * 86_400_000))
   })
 
-  /**
-   * O plano de IA por login (Claude Code): estado da conexão e o uso de hoje, dos últimos 7 dias e do
-   * mês, com o que custaria pela API. Nunca devolve e-mail, chave nem pasta da conta.
-   */
   w.get('/usage/plan', (c) => {
     exige(c, 'custos.ver')
     const ws = c.get('workspace')

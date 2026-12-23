@@ -595,3 +595,26 @@ describe('instalar.sh --canal', () => {
     expect(r.stdout.toString().trim()).toBe('0.3.0-beta.2')
   })
 })
+
+const comparaVersao = funcao('versao_menor')
+
+test('versao_menor follows semver, with the pre-release older than the release', () => {
+  const casos: [string, string, number][] = [
+    ['0.2.6', '0.3.0', 0],
+    ['0.3.0', '0.2.6', 1],
+    ['0.3.0-beta.1', '0.3.0', 0],
+    ['0.3.0', '0.3.0-beta.1', 1],
+    ['0.3.0-beta.1', '0.3.0-beta.2', 0],
+    ['0.3.0', '0.3.0', 1],
+    ['0.10.0', '0.9.0', 1],
+  ]
+  for (const [a, b, esperado] of casos) {
+    const r = rodar(`versao_menor ${a} ${b}`, {}, comparaVersao)
+    expect([a, b, r.codigo]).toEqual([a, b, esperado])
+  }
+})
+
+test('--atualizar refuses a version older than the installed one before downloading', () => {
+  expect(script).toMatch(/versao_menor "\$VERSAO" "\$INSTALADA"/)
+  expect(script.indexOf('versao_menor "$VERSAO"')).toBeLessThan(script.indexOf('diz "downloading broto.chat'))
+})

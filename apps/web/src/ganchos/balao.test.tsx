@@ -13,7 +13,7 @@ function Tela() {
 const janela = { altura: 800, largura: 1200 }
 
 describe('calculaPosicao', () => {
-  test('com espaço, abre embaixo do botão', () => {
+  test('with space, opens below the button', () => {
     const p = calculaPosicao(
       { top: 100, bottom: 130, left: 50, width: 120 },
       { alto: 200, largo: 120 },
@@ -22,7 +22,7 @@ describe('calculaPosicao', () => {
     expect(p).toEqual({ top: 136, left: 50, minWidth: 120, acima: false })
   })
 
-  test('sem espaço embaixo, vira para cima', () => {
+  test('without space below, flips up', () => {
     const p = calculaPosicao(
       { top: 700, bottom: 730, left: 50, width: 120 },
       { alto: 200, largo: 120 },
@@ -32,7 +32,7 @@ describe('calculaPosicao', () => {
     expect(p.top).toBe(494)
   })
 
-  test('não sai pela direita', () => {
+  test('does not overflow on the right', () => {
     const p = calculaPosicao(
       { top: 100, bottom: 130, left: 1150, width: 40 },
       { alto: 100, largo: 300 },
@@ -43,7 +43,7 @@ describe('calculaPosicao', () => {
 })
 
 describe('usePosicaoDoBalao', () => {
-  test('não mede nada durante o render', () => {
+  test('does not measure anything during render', () => {
     expect(renderToString(<Tela />)).toContain('sem')
   })
 })

@@ -22,7 +22,7 @@ function Tela() {
 const espera = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 describe('comecaIntervalo', () => {
-  test('repete e para na limpeza', async () => {
+  test('repeats and stops on cleanup', async () => {
     let vezes = 0
     const para = comecaIntervalo(() => vezes++, 10)
     await espera(35)
@@ -33,13 +33,13 @@ describe('comecaIntervalo', () => {
     expect(vezes).toBe(ate)
   })
 
-  test('imediato roda já na largada', () => {
+  test('immediate runs right at the start', () => {
     let vezes = 0
     comecaIntervalo(() => vezes++, 1000, true)()
     expect(vezes).toBe(1)
   })
 
-  test('sem tempo fica parado', async () => {
+  test('without a time it stays idle', async () => {
     let vezes = 0
     comecaIntervalo(() => vezes++, null, true)()
     await espera(15)
@@ -48,14 +48,14 @@ describe('comecaIntervalo', () => {
 })
 
 describe('comecaDepois', () => {
-  test('roda uma vez depois do tempo', async () => {
+  test('runs once after the time', async () => {
     let vezes = 0
     comecaDepois(() => vezes++, 10)
     await espera(30)
     expect(vezes).toBe(1)
   })
 
-  test('a limpeza cancela', async () => {
+  test('cleanup cancels', async () => {
     let vezes = 0
     comecaDepois(() => vezes++, 10)()
     comecaDepois(() => vezes++, null)()
@@ -65,14 +65,14 @@ describe('comecaDepois', () => {
 })
 
 describe('comecaAte', () => {
-  test('dispara na hora marcada, contada de agora', async () => {
+  test('fires at the set time, counted from now', async () => {
     let vezes = 0
     comecaAte(() => vezes++, 1000, 990)
     await espera(30)
     expect(vezes).toBe(1)
   })
 
-  test('hora que já passou dispara logo, e a limpeza cancela', async () => {
+  test('a time already past fires right away, and cleanup cancels', async () => {
     let vezes = 0
     comecaAte(() => vezes++, 1, 5000)
     comecaAte(() => vezes++, 5000, 0)()
@@ -83,7 +83,7 @@ describe('comecaAte', () => {
 })
 
 describe('useIntervalo, useDepois e useAte', () => {
-  test('não disparam durante o render', async () => {
+  test('do not fire during render', async () => {
     expect(renderToString(<Tela />)).toContain('ok')
     await espera(20)
     expect(disparos).toBe(0)

@@ -8,42 +8,42 @@ describe('LinhaSaude', () => {
     ['ok', 'All good'],
     ['atencao', 'Attention'],
     ['problema', 'Problem'],
-  ] as const)('estado %s tem rótulo falado e classe', (estado, texto) => {
-    const h = renderToString(<LinhaSaude titulo="Disco" estado={estado} />)
+  ] as const)('state %s has a spoken label and class', (estado, texto) => {
+    const h = renderToString(<LinhaSaude titulo="Disk" estado={estado} />)
     expect(h).toContain(`saude-${estado}`)
     expect(h).toContain(`aria-label="${texto}"`)
   })
 
-  test('mostra a ação ao lado e desabilita quando ocupada', () => {
+  test('shows the action beside it and disables when busy', () => {
     const h = renderToString(
       <LinhaSaude
-        titulo="Cópia"
+        titulo="Backup"
         estado="atencao"
-        acao={{ rotulo: 'Fazer cópia agora', aoClicar: () => {}, ocupado: true }}
+        acao={{ rotulo: 'Back up now', aoClicar: () => {}, ocupado: true }}
       />,
     )
-    expect(h).toContain('Fazer cópia agora')
+    expect(h).toContain('Back up now')
     expect(h).toContain('disabled')
     expect(h).toContain('aria-busy="true"')
   })
 })
 
 describe('CartaoSaude', () => {
-  test('pior estado manda no resumo', () => {
+  test('the worst state rules the summary', () => {
     expect(piorEstado(['ok', 'atencao', 'problema'])).toBe('problema')
     expect(piorEstado(['ok', 'atencao'])).toBe('atencao')
     expect(piorEstado([])).toBe('ok')
   })
 
-  test('resume quantos pontos pedem olhar', () => {
+  test('summarizes how many points need a look', () => {
     const h = renderToString(
-      <CartaoSaude titulo="Servidor" estados={['ok', 'atencao', 'problema']}>
+      <CartaoSaude titulo="Server" estados={['ok', 'atencao', 'problema']}>
         <LinhaSaude titulo="A" estado="ok" />
       </CartaoSaude>,
     )
     expect(h).toContain('2 things to check')
     const ok = renderToString(
-      <CartaoSaude titulo="Servidor" estados={['ok']}>
+      <CartaoSaude titulo="Server" estados={['ok']}>
         {null}
       </CartaoSaude>,
     )

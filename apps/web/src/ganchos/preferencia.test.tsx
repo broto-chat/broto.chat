@@ -18,11 +18,11 @@ function Mostra({ chave }: { chave: string }) {
 }
 
 describe('usePreferencia', () => {
-  test('lê o que ficou guardado neste navegador', () => {
+  test('reads what was stored in this browser', () => {
     guarda({ 'broto:agrupa': '"setor"' })
     expect(renderToString(<Mostra chave="agrupa" />)).toContain('setor')
   })
-  test('sem nada guardado ou guardado quebrado, fica o valor inicial', () => {
+  test('with nothing stored or a broken stored value, the initial value stays', () => {
     guarda({ 'broto:quebrado': '{' })
     expect(renderToString(<Mostra chave="nada" />)).toContain('atividade')
     expect(renderToString(<Mostra chave="quebrado" />)).toContain('atividade')

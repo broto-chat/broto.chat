@@ -1,6 +1,6 @@
 import { localeDaTela } from '@broto/tipos'
 import { useState } from 'react'
-import { api } from '../../../cliente/api'
+import { api, ErroApi } from '../../../cliente/api'
 import { vai } from '../../../cliente/rota'
 import { useEstado } from '../../../cliente/store'
 import { useT } from '../../../comum/i18n'
@@ -21,14 +21,19 @@ export function MedidorDoPlano() {
   const ws = useEstado((e) => e.ws) as string
   const [uso, setUso] = useState<UsoDoPlano | null>(null)
   const [falhou, setFalhou] = useState(false)
+  const [semRota, setSemRota] = useState(false)
   const [tentativa, setTentativa] = useState(0)
   useCarrega(() => {
     setFalhou(false)
     api
       .usoPlano(ws)
       .then(setUso)
-      .catch(() => setFalhou(true))
+      .catch((e) => {
+        if (e instanceof ErroApi && (e.status === 404 || e.status === 403)) setSemRota(true)
+        else setFalhou(true)
+      })
   }, [ws, tentativa])
+  if (semRota) return null
   if (falhou)
     return (
       <Falha nivel="h3" titulo={t('settings.plan.loadFailed')} aoTentar={() => setTentativa((n) => n + 1)} />

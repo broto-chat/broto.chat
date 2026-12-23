@@ -45,12 +45,12 @@ export function rotas(p: Pedido): Resposta | undefined {
         ]
       const a = exige(agendadas.find((x) => x.id === r3))
       if (m === 'DELETE') {
-        a.estado = 'cancelada'
+        a.estado = 'canceled'
         avisa({ tipo: 'agendada', agendada: a })
         return [200, { ...a, onde: '' }]
       }
       if (r4 === 'tentar-de-novo' && m === 'POST') {
-        a.estado = 'agendada'
+        a.estado = 'scheduled'
         a.motivo = null
         a.quando = Date.now() + 60_000
         avisa({ tipo: 'agendada', agendada: a })

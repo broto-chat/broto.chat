@@ -35,7 +35,7 @@ export async function atualizaPrograma(
     if (!existsSync(op.arquivo)) return 'ignorou'
     confirmaInicio(op.arquivo)
     const meu = sha(readFileSync(op.arquivo))
-    const r = await busca(`${base}/api/maquina/programa.json`, {
+    const r = await busca(`${base}/api/machine/program.json`, {
       signal: AbortSignal.timeout(10_000),
       redirect: 'error',
     })
@@ -46,7 +46,7 @@ export async function atualizaPrograma(
     if (typeof m.protocolo !== 'number' || m.protocolo < VERSAO_PROTOCOLO) return 'ignorou'
     const tentado = `${op.arquivo}.tentado`
     if (existsSync(tentado) && readFileSync(tentado, 'utf8').trim() === m.sha256) return 'ignorou'
-    const p = await busca(`${base}/api/maquina/programa.js`, {
+    const p = await busca(`${base}/api/machine/program.js`, {
       signal: AbortSignal.timeout(60_000),
       redirect: 'error',
     })

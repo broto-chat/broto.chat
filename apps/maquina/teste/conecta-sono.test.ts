@@ -46,10 +46,10 @@ async function cenario(pong: boolean) {
   return olas
 }
 
-test('relógio pulou e o servidor respondeu ao ping: a conexão fica (os comandos não caem)', async () => {
+test('clock jumped and the server answered the ping: the connection stays (commands do not drop)', async () => {
   expect(await cenario(true)).toBe(1)
 })
 
-test('relógio pulou e o servidor não respondeu: reconecta', async () => {
+test('clock jumped and the server did not answer: reconnects', async () => {
   expect(await cenario(false)).toBe(2)
 }, 15_000)

@@ -171,7 +171,7 @@ beforeAll(async () => {
     busca: google,
   })
   app = criaApp({ config: cfg, db: banco, cifra: await criaCifra('s'.repeat(32)), agendaGoogle })
-  const r = await app.app.request('http://localhost/api/conta/cadastro', {
+  const r = await app.app.request('http://localhost/api/account/signup', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ nome: 'Ana', email: 'ana@agenda.test', senha: 'senha-bem-longa-1' }),
@@ -190,17 +190,17 @@ const pede = (metodo: string, caminho: string, corpo?: unknown, extra: Record<st
     headers: { cookie, 'content-type': 'application/json', ...extra },
     ...(corpo === undefined ? {} : { body: JSON.stringify(corpo) }),
   })
-const situacao = async () => (await (await pede('GET', `/w/${ws}/agenda`)).json()) as SituacaoAgenda
+const situacao = async () => (await (await pede('GET', `/w/${ws}/calendar`)).json()) as SituacaoAgenda
 
 /** Liga a agenda como o navegador faria: pede o endereço, vai ao Google e volta com o código. */
 const liga = async (comCookieDoState = true) => {
-  const r = await pede('POST', `/w/${ws}/agenda/google/ligar`)
+  const r = await pede('POST', `/w/${ws}/calendar/google/connect`)
   const { url } = (await r.json()) as { url: string }
   const u = new URL(url)
   const presa = (r.headers.get('set-cookie') ?? '').split(';')[0] ?? ''
   const state = u.searchParams.get('state') ?? ''
   const volta = await app.app.request(
-    `http://localhost/api/agenda/google/volta?state=${state}&code=codigo-1`,
+    `http://localhost/api/calendar/google/callback?state=${state}&code=codigo-1`,
     {
       headers: { cookie: comCookieDoState ? `${cookie}; ${presa}` : cookie },
     },
@@ -250,7 +250,7 @@ describe('ligar a agenda e seguir as reuniões', () => {
 
   test('gravar a partir do evento leva o título, o link e os participantes', async () => {
     const r = (await (
-      await pede('POST', `/w/${ws}/reunioes`, { titulo: 'Reunião de 17/12, 09:00', eventoId: 'daily' })
+      await pede('POST', `/w/${ws}/meetings`, { titulo: 'Reunião de 17/12, 09:00', eventoId: 'daily' })
     ).json()) as Reuniao
     expect(r.titulo).toBe('Daily do produto')
     expect(r.evento).toEqual({
@@ -272,7 +272,7 @@ describe('ligar a agenda e seguir as reuniões', () => {
     googleRecusa = true
     await expect(outra.eventos({ refresh: 'velha', email: '' })).rejects.toThrow('Connect again')
     googleRecusa = false
-    expect((await pede('DELETE', `/w/${ws}/agenda/google`)).status).toBe(204)
+    expect((await pede('DELETE', `/w/${ws}/calendar/google`)).status).toBe(204)
     expect(pedidos.some((p) => p.url.startsWith('https://oauth2.googleapis.com/revoke'))).toBe(true)
     expect(await situacao()).toMatchObject({ conectada: false, eventos: [] })
     inicioDaDaily = Date.now()

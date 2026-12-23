@@ -53,8 +53,8 @@ export function rotas(p: Pedido): Resposta | undefined {
           },
         ]
       }
-      const ativos = new Set(['na_fila', 'rodando', 'esperando'])
-      const fim = new Set(['pronta', 'falhou', 'parada'])
+      const ativos = new Set(['queued', 'running', 'waiting'])
+      const fim = new Set(['ready', 'failed', 'stopped'])
       return [
         200,
         montaOperacao({

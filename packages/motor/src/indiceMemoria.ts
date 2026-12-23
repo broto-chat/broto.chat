@@ -33,23 +33,23 @@ export function consultaFts(texto: string): string {
 
 export class IndiceFts implements IndiceMemoria {
   constructor(private sql: Database) {
-    sql.exec(`CREATE VIRTUAL TABLE IF NOT EXISTS memorias_busca USING fts5(
-      id UNINDEXED, agente_id UNINDEXED, texto,
+    sql.exec(`CREATE VIRTUAL TABLE IF NOT EXISTS memories_search USING fts5(
+      id UNINDEXED, agent_id UNINDEXED, text,
       tokenize = 'unicode61 remove_diacritics 2'
     )`)
   }
 
   async grava(item: ItemIndice) {
     this.sql.transaction(() => {
-      this.sql.query('DELETE FROM memorias_busca WHERE id = ?').run(item.id)
+      this.sql.query('DELETE FROM memories_search WHERE id = ?').run(item.id)
       this.sql
-        .query('INSERT INTO memorias_busca (id, agente_id, texto) VALUES (?, ?, ?)')
+        .query('INSERT INTO memories_search (id, agent_id, text) VALUES (?, ?, ?)')
         .run(item.id, item.agenteId, item.texto)
     })()
   }
 
   async remove(id: string) {
-    this.sql.query('DELETE FROM memorias_busca WHERE id = ?').run(id)
+    this.sql.query('DELETE FROM memories_search WHERE id = ?').run(id)
   }
 
   async busca(agenteId: string, consulta: string, limite = 10): Promise<Achado[]> {
@@ -57,7 +57,7 @@ export class IndiceFts implements IndiceMemoria {
     if (!q) return []
     const linhas = this.sql
       .query(
-        'SELECT id, bm25(memorias_busca) AS custo FROM memorias_busca WHERE memorias_busca MATCH ? AND agente_id = ? ORDER BY custo LIMIT ?',
+        'SELECT id, bm25(memories_search) AS custo FROM memories_search WHERE memories_search MATCH ? AND agent_id = ? ORDER BY custo LIMIT ?',
       )
       .all(q, agenteId, limite) as { id: string; custo: number }[]
     return linhas.map((l) => ({ id: l.id, pontos: -l.custo }))

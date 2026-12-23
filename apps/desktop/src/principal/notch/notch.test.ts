@@ -650,7 +650,7 @@ describe('notch decision on the server (#557, #504)', () => {
     let recargas = 0
     const abertos: (string | null)[] = []
     const deps = {
-      decide: async (id: string, decisao: 'aprovada' | 'recusada', versao: string) => {
+      decide: async (id: string, decisao: 'approved' | 'declined', versao: string) => {
         chamadas.push({ id, decisao, versao })
         const r = respostas.shift() ?? 'feita'
         if (r instanceof Error) throw r
@@ -715,8 +715,8 @@ describe('notch decision on the server (#557, #504)', () => {
     expect(await levaAcaoDoNotch({ tipo: 'permitir', id: 'ok_1', versao: 'v1' }, t.deps)).toBe('feita')
     expect(await levaAcaoDoNotch({ tipo: 'recusar', id: 'ok_2', versao: 'v9' }, t.deps)).toBe('feita')
     expect(t.chamadas).toEqual([
-      { id: 'ok_1', decisao: 'aprovada', versao: 'v1' },
-      { id: 'ok_2', decisao: 'recusada', versao: 'v9' },
+      { id: 'ok_1', decisao: 'approved', versao: 'v1' },
+      { id: 'ok_2', decisao: 'declined', versao: 'v9' },
     ])
     expect(t.respondidas).toEqual([
       ['ok_1', 'feita'],

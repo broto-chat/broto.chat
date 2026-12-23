@@ -175,7 +175,7 @@ export const ferramentas: Ferramenta[] = [
       ctx.avisa({ tipo: 'mensagem', conversaId, mensagem: m })
       ctx.partes.push({ tipo: 'fala', conversaId, mensagemId: m.id, onde })
       const eventos = ctx.db.eventosDaExecucao(ctx.execucao.id)
-      const daPessoa = eventos.some((ev) => ev.tipo === 'mensagem' && ev.chave?.startsWith('mensagem:'))
+      const daPessoa = eventos.some((ev) => ev.tipo === 'message' && ev.chave?.startsWith('mensagem:'))
       const passo = (daPessoa ? 0 : Math.max(0, ...eventos.map((ev) => profundidadeDaChave(ev.chave)))) + 1
       const marcados: string[] = []
       if (para.startsWith('#') && ctx.recebe && passo <= MAX_CADEIA)
@@ -189,7 +189,7 @@ export const ferramentas: Ferramenta[] = [
           ctx.recebe({
             workspaceId: ws,
             agenteId: alvo.id,
-            tipo: 'mensagem',
+            tipo: 'message',
             chave: `fala:${m.id}:${alvo.id}:${passo}`,
             conversaId,
             pessoaId: ctx.execucao.pessoaId,

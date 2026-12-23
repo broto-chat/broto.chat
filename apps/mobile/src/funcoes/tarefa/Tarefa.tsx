@@ -60,7 +60,7 @@ export default function TarefaTela() {
     setComentario('')
     void faz((ws) => c.comentaTarefa(ws, t.id, texto))
   }
-  const revisao = t.estado === 'revisao'
+  const revisao = t.estado === 'review'
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -82,7 +82,7 @@ export default function TarefaTela() {
                 {estadoDaTarefa(t.estado).toUpperCase()}
               </Texto>
             </View>
-            {t.prioridade === 'alta' ? (
+            {t.prioridade === 'high' ? (
               <Texto estilo="legenda" peso="600" tom="risco">
                 {tr('task.highPriority')}
               </Texto>
@@ -116,11 +116,11 @@ export default function TarefaTela() {
             ocupado={ocupado}
             aoTocar={() => {
               const c = cliente()
-              if (c) void faz((ws) => c.mudaTarefa(ws, t.id, { estado: 'feita' }))
+              if (c) void faz((ws) => c.mudaTarefa(ws, t.id, { estado: 'done' }))
             }}
           />
         ) : null}
-        {t.estado === 'a_fazer' && t.agenteId ? (
+        {t.estado === 'todo' && t.agenteId ? (
           <Botao
             rotulo={tr('task.askStart', { name: agente?.nome ?? tr('task.theAgent') })}
             ocupado={ocupado}

@@ -26,8 +26,8 @@ afterEach(() => rmSync(raiz, { recursive: true, force: true }))
 
 const ler = (f: string) => readFileSync(join(pasta, f), 'utf8')
 
-describe('retratos da pasta do agente', () => {
-  test('cria, altera e apaga por comando de shell e volta ao retrato', () => {
+describe('snapshots of the agent folder', () => {
+  test('creates, changes and deletes through a shell command and restores the snapshot', () => {
     writeFileSync(join(pasta, 'a.txt'), 'um')
     writeFileSync(join(pasta, 'b.txt'), 'dois')
     const r = new Retratos(raiz)
@@ -46,7 +46,7 @@ describe('retratos da pasta do agente', () => {
     expect(existsSync(join(pasta, 'c.txt'))).toBe(false)
   })
 
-  test('voltar tira antes um retrato e dá para voltar o voltar', () => {
+  test('restoring takes a snapshot first so the restore can be undone', () => {
     writeFileSync(join(pasta, 'a.txt'), 'um')
     const r = new Retratos(raiz)
     const t = r.tirar('ana', pasta)
@@ -59,7 +59,7 @@ describe('retratos da pasta do agente', () => {
     expect(ler('a.txt')).toBe('dois')
   })
 
-  test('.navegador, node_modules e arquivos grandes ficam de fora', () => {
+  test('.navegador, node_modules and large files are left out', () => {
     mkdirSync(join(pasta, '.navegador'))
     mkdirSync(join(pasta, 'node_modules'))
     writeFileSync(join(pasta, '.navegador', 'x'), 'perfil')
@@ -79,7 +79,7 @@ describe('retratos da pasta do agente', () => {
     expect(existsSync(join(pasta, 'grande.bin'))).toBe(false)
   })
 
-  test('passar do teto da pasta segue sem retrato e diz por quê', () => {
+  test('exceeding the folder cap continues without a snapshot and says why', () => {
     writeFileSync(join(pasta, 'a.txt'), 'x'.repeat(100))
     const t = new Retratos(raiz, {
       retratosPorAgente: 20,
@@ -90,7 +90,7 @@ describe('retratos da pasta do agente', () => {
     if (!t.ok) expect(t.motivo).toContain('limit')
   })
 
-  test('repositório dentro da pasta não conta no teto: o retrato sai e o resto volta', () => {
+  test('a repository inside the folder does not count toward the cap: the snapshot is taken and the rest is restored', () => {
     const repo = join(pasta, 'trabalhos', 'ramo')
     mkdirSync(repo, { recursive: true })
     spawnSync(['git', 'init', '-q'], { cwd: repo })
@@ -105,7 +105,7 @@ describe('retratos da pasta do agente', () => {
     expect(readFileSync(join(repo, 'grande.txt'), 'utf8')).toHaveLength(500)
   })
 
-  test('guarda só os últimos N retratos', async () => {
+  test('keeps only the last N snapshots', async () => {
     const r = new Retratos(raiz, { retratosPorAgente: 2, maxBytesPorArquivo: 1e6, maxBytesDaPasta: 1e6 })
     const ids: string[] = []
     for (let i = 0; i < 4; i++) {
@@ -123,7 +123,7 @@ describe('retratos da pasta do agente', () => {
     ).toEqual(ids.slice(2).sort())
   })
 
-  test('não restaura com execução rodando nem com id inventado', () => {
+  test('does not restore while an execution is running or with a made-up id', () => {
     const r = new Retratos(raiz)
     const t = r.tirar('ana', pasta)
     if (!t.ok) throw new Error(t.motivo)
@@ -132,7 +132,7 @@ describe('retratos da pasta do agente', () => {
     expect(r.volta('ana', pasta, '0000000000000-abcdef', false).ok).toBe(false)
   })
 
-  test('restaurar nunca escreve fora da pasta, nem por link simbólico', () => {
+  test('restoring never writes outside the folder, not even through a symlink', () => {
     const fora = join(raiz, 'fora')
     mkdirSync(fora)
     mkdirSync(join(pasta, 'sub'))
@@ -152,7 +152,7 @@ describe('retratos da pasta do agente', () => {
     expect(existsSync(fora)).toBe(true)
   })
 
-  test('a pasta de retratos fica fora da pasta do agente e só o dono entra', () => {
+  test('the snapshots folder stays outside the agent folder and only the owner can enter', () => {
     writeFileSync(join(pasta, 'a.txt'), 'um')
     const r = new Retratos(raiz)
     r.tirar('ana', pasta)
@@ -163,7 +163,7 @@ describe('retratos da pasta do agente', () => {
     }
   })
 
-  test('apagar os retratos do agente some com tudo', () => {
+  test('deleting the agent snapshots removes everything', () => {
     writeFileSync(join(pasta, '.env'), 'SEGREDO=1')
     const r = new Retratos(raiz)
     r.tirar('ana', pasta)
@@ -172,7 +172,7 @@ describe('retratos da pasta do agente', () => {
     expect(existsSync(join(raiz, 'retratos', 'ana.git'))).toBe(false)
   })
 
-  test('link pendurado no lugar do arquivo não escreve fora da pasta', () => {
+  test('a dangling link in place of the file does not write outside the folder', () => {
     const fora = join(raiz, 'fora')
     mkdirSync(fora)
     writeFileSync(join(pasta, 'x'), 'bom')
@@ -188,7 +188,7 @@ describe('retratos da pasta do agente', () => {
     expect(ler('x')).toBe('bom')
   })
 
-  test('hardlink para arquivo de fora não sobrescreve o de fora', () => {
+  test('a hardlink to an outside file does not overwrite the outside file', () => {
     const fora = join(raiz, 'segredo.txt')
     writeFileSync(fora, 'segredo-de-fora')
     writeFileSync(join(pasta, 'x'), 'bom')
@@ -203,7 +203,7 @@ describe('retratos da pasta do agente', () => {
     expect(ler('x')).toBe('bom')
   })
 
-  test('link simbólico guardado no retrato não volta e é recusado', () => {
+  test('a symlink stored in the snapshot is not restored and is refused', () => {
     const fora = join(raiz, 'fora')
     mkdirSync(fora)
     writeFileSync(join(fora, 'alvo'), 'de-fora')
@@ -222,7 +222,7 @@ describe('retratos da pasta do agente', () => {
     expect(ler('a.txt')).toBe('um')
   })
 
-  test('arquivo que virou pasta volta a ser arquivo e o resto continua', () => {
+  test('a file that became a folder goes back to being a file and the rest carries on', () => {
     writeFileSync(join(pasta, 'x'), 'bom')
     writeFileSync(join(pasta, 'z'), 'z1')
     const r = new Retratos(raiz)

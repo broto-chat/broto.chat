@@ -39,20 +39,20 @@ export type ResultadoParada =
 export abstract class MotorControle extends MotorMemoria {
   para(execucaoId: Id) {
     const e = this.db.execucao(execucaoId)
-    if (!e || ['pronta', 'falhou', 'parada'].includes(e.estado)) return e
+    if (!e || ['ready', 'failed', 'stopped'].includes(e.estado)) return e
     this.emCurso.get(execucaoId)?.abort()
-    const parada = this.db.atualizaExecucao(execucaoId, { estado: 'parada' }) as Execucao
+    const parada = this.db.atualizaExecucao(execucaoId, { estado: 'stopped' }) as Execucao
     for (const ap of this.db.aprovacoesDaExecucao(execucaoId)) {
-      if (ap.estado === 'pendente') this.db.decide(ap.id, 'recusada', ap.agenteId)
+      if (ap.estado === 'pending') this.db.decide(ap.id, 'declined', ap.agenteId)
     }
     for (const d of this.db.delegacoesDaOrigem(execucaoId)) {
       if (!DELEGACAO_ABERTA.includes(d.estado)) continue
-      const x = this.db.atualizaDelegacao(d.id, { estado: 'cancelada', erro: 'whoever asked stopped' })
+      const x = this.db.atualizaDelegacao(d.id, { estado: 'canceled', erro: 'whoever asked stopped' })
       if (x) this.avisa(e.workspaceId, { tipo: 'delegacao', delegacao: x })
       if (d.execucaoId) this.para(d.execucaoId)
     }
-    this.fechaDelegacao(e, 'cancelada', 'a person stopped the work')
-    this.db.fechaEventos(e.id, 'falhou')
+    this.fechaDelegacao(e, 'canceled', 'a person stopped the work')
+    this.db.fechaEventos(e.id, 'failed')
     this.estado(e.workspaceId, e.agenteId, 'parado')
     this.avisa(e.workspaceId, { tipo: 'execucao', execucao: parada })
     return parada
@@ -60,7 +60,7 @@ export abstract class MotorControle extends MotorMemoria {
 
   situacaoDoTime(workspaceId: Id): SituacaoDoTime {
     const abertas = this.db.execucoes(workspaceId, {
-      estados: ['na_fila', 'rodando', 'esperando'],
+      estados: ['queued', 'running', 'waiting'],
       limite: 1000,
     })
     const agentes = [...new Set(abertas.map((e) => e.agenteId))]
@@ -79,11 +79,11 @@ export abstract class MotorControle extends MotorMemoria {
     const paradas: Id[] = []
     if (antes.abertas) this.parandoWs.add(workspaceId)
     for (const e of this.db.execucoes(workspaceId, {
-      estados: ['na_fila', 'rodando', 'esperando'],
+      estados: ['queued', 'running', 'waiting'],
       limite: 1000,
     })) {
       const r = this.para(e.id)
-      if (r?.estado === 'parada') paradas.push(e.id)
+      if (r?.estado === 'stopped') paradas.push(e.id)
     }
     if (paradas.length) {
       this.db.registra({
@@ -100,14 +100,14 @@ export abstract class MotorControle extends MotorMemoria {
 
   decide(
     aprovacaoId: Id,
-    estado: 'aprovada' | 'recusada',
+    estado: 'approved' | 'declined',
     pessoaId: Id,
     onde?: LugarDecisao,
     como: { metodo?: MetodoDecisao; segurouMs?: number; versao?: string } = {},
   ) {
     const antes = this.db.aprovacao(aprovacaoId)
     if (!antes) return null
-    if (antes.estado !== 'pendente') {
+    if (antes.estado !== 'pending') {
       this.ignoraDecisao(antes, estado, pessoaId, onde, como, 'ja_resolvida')
       return null
     }
@@ -115,11 +115,10 @@ export abstract class MotorControle extends MotorMemoria {
       this.ignoraDecisao(antes, estado, pessoaId, onde, como, 'versao_velha')
       return null
     }
-    if (estado === 'aprovada' && antes.irreversivel) {
+    if (estado === 'approved' && antes.irreversivel) {
       const segurou =
-        (como.metodo === 'segurar' || como.metodo === 'segurar_teclado') &&
-        (como.segurouMs ?? 0) >= SEGURAR_MIN_MS
-      if (!segurou && como.metodo !== 'dois_passos')
+        (como.metodo === 'hold' || como.metodo === 'hold_keyboard') && (como.segurouMs ?? 0) >= SEGURAR_MIN_MS
+      if (!segurou && como.metodo !== 'two_step')
         throw new ErroDecisao(tradutorNucleo(this.db.pessoa(pessoaId)?.idioma).t('controle.naoVolta'))
     }
     const ap = this.db.decide(aprovacaoId, estado, pessoaId, onde, como)
@@ -131,18 +130,18 @@ export abstract class MotorControle extends MotorMemoria {
     this.avisa(ap.workspaceId, { tipo: 'aprovacao', aprovacao: ap })
     this.db.registra({
       workspaceId: ap.workspaceId,
-      tipo: `aprovacao.${estado}`,
+      tipo: estado === 'approved' ? 'aprovacao.aprovada' : 'aprovacao.recusada',
       atorTipo: 'pessoa',
       atorId: pessoaId,
       resumo: tradutorNucleo(this.db.pessoa(pessoaId)?.idioma).t(
-        estado === 'aprovada' ? 'controle.aprovou' : 'controle.recusou',
+        estado === 'approved' ? 'controle.aprovou' : 'controle.recusou',
         { titulo: ap.titulo },
       ),
       dados: {
         aprovacaoId: ap.id,
         execucaoId: ap.execucaoId,
         versao: ap.versao ?? null,
-        metodo: como.metodo ?? 'toque',
+        metodo: como.metodo ?? 'tap',
         onde: onde ?? null,
         irreversivel: Boolean(ap.irreversivel),
         ...(como.segurouMs != null ? { segurouMs: como.segurouMs } : {}),
@@ -155,19 +154,19 @@ export abstract class MotorControle extends MotorMemoria {
 
   protected acordaSeJaParou(ap: Aprovacao) {
     const e = ap.execucaoId ? this.db.execucao(ap.execucaoId) : null
-    if (!e || !['pronta', 'falhou', 'parada'].includes(e.estado)) return
+    if (!e || !['ready', 'failed', 'stopped'].includes(e.estado)) return
     const agente = this.db.agente(ap.agenteId)
     if (!agente || agente.arquivado) return
     const quem = ap.decididaPor ? (this.db.pessoa(ap.decididaPor)?.nome ?? 'The person') : 'The person'
     const recado = ap.resposta && ap.resposta !== 'feito' ? ` Note: ${ap.resposta}` : ''
     const texto =
-      ap.estado === 'aprovada'
+      ap.estado === 'approved'
         ? `${quem} approved "${ap.titulo}" after you stopped waiting.${recado} Resume from where you stopped: check the current state (the screen, the page, what changed) and carry on with the work.`
         : `${quem} declined "${ap.titulo}" after you stopped waiting.${recado} Do not repeat the action; if something is still missing, say what you need.`
     this.recebe({
       workspaceId: ap.workspaceId,
       agenteId: agente.id,
-      tipo: 'mensagem',
+      tipo: 'message',
       chave: `decisao:${ap.id}`,
       conversaId: e.conversaId,
       threadId: e.threadId,
@@ -180,7 +179,7 @@ export abstract class MotorControle extends MotorMemoria {
 
   protected ignoraDecisao(
     ap: Aprovacao,
-    estado: 'aprovada' | 'recusada',
+    estado: 'approved' | 'declined',
     pessoaId: Id,
     onde: LugarDecisao | undefined,
     como: { metodo?: MetodoDecisao; versao?: string },
@@ -208,7 +207,7 @@ export abstract class MotorControle extends MotorMemoria {
         estado: ap.estado,
         versaoPedido: ap.versao ?? null,
         versaoDecisao: como.versao ?? null,
-        metodo: como.metodo ?? 'toque',
+        metodo: como.metodo ?? 'tap',
         onde: onde ?? null,
       },
     })
@@ -319,12 +318,12 @@ export abstract class MotorControle extends MotorMemoria {
   protected respostaDe(d: Delegacao, c: Chamada): Resultado {
     const nome = this.db.agente(d.paraAgenteId)?.nome ?? 'The other agent'
     const base = { chamadaId: c.id, nome: c.nome }
-    if (d.estado === 'concluida')
+    if (d.estado === 'completed')
       return { ...base, conteudo: `Reply from ${nome}:\n${d.resultado || '(replied without text)'}` }
     const porque =
-      d.estado === 'expirou'
+      d.estado === 'expired'
         ? `${nome} did not reply in time`
-        : d.estado === 'cancelada'
+        : d.estado === 'canceled'
           ? `the request to ${nome} was canceled (${d.erro ?? 'no reason'})`
           : `${nome} could not: ${d.erro ?? 'error without detail'}`
     return {
@@ -347,15 +346,15 @@ export abstract class MotorControle extends MotorMemoria {
 
   protected retomaSePronta(execucaoId: Id) {
     const o = this.db.execucao(execucaoId)
-    if (!o || o.estado !== 'esperando') return
-    if (this.db.aprovacoesDaExecucao(execucaoId).some((a) => a.estado === 'pendente')) return
+    if (!o || o.estado !== 'waiting') return
+    if (this.db.aprovacoesDaExecucao(execucaoId).some((a) => a.estado === 'pending')) return
     if (this.db.delegacoesDaOrigem(execucaoId).some((d) => d.espera && DELEGACAO_ABERTA.includes(d.estado)))
       return
     const volta = this.db.retomaExecucao(execucaoId)
     if (volta) this.enfileira(volta)
   }
 
-  protected marcaDelegacao(e: Execucao, estado: 'trabalhando' | 'precisa_info') {
+  protected marcaDelegacao(e: Execucao, estado: 'working' | 'needs_info') {
     if (!e.delegacaoId) return
     const d = this.db.delegacao(e.delegacaoId)
     if (!d || !DELEGACAO_ABERTA.includes(d.estado) || d.estado === estado) return
@@ -365,7 +364,7 @@ export abstract class MotorControle extends MotorMemoria {
 
   protected fechaDelegacao(
     e: Execucao,
-    estado: 'concluida' | 'falhou' | 'cancelada' | 'expirou',
+    estado: 'completed' | 'failed' | 'canceled' | 'expired',
     texto: string,
   ) {
     if (!e.delegacaoId) return
@@ -373,13 +372,13 @@ export abstract class MotorControle extends MotorMemoria {
     if (!d || !DELEGACAO_ABERTA.includes(d.estado)) return
     const x = this.db.atualizaDelegacao(
       d.id,
-      estado === 'concluida'
+      estado === 'completed'
         ? { estado, resultado: texto.slice(0, 8000) }
         : { estado, erro: texto.slice(0, 500) },
     )
     if (!x) return
     this.avisa(e.workspaceId, { tipo: 'delegacao', delegacao: x })
-    if (estado !== 'concluida')
+    if (estado !== 'completed')
       this.db.registra({
         workspaceId: e.workspaceId,
         tipo: `delegacao.${estado}`,
@@ -401,7 +400,7 @@ export abstract class MotorControle extends MotorMemoria {
   verificaPrazos(t = agora()) {
     for (const d of this.db.delegacoesVencidas(t)) {
       const min = Math.round((d.prazoEm - d.criadoEm) / 60_000)
-      const x = this.db.atualizaDelegacao(d.id, { estado: 'expirou', erro: `no reply in ${min} min` })
+      const x = this.db.atualizaDelegacao(d.id, { estado: 'expired', erro: `no reply in ${min} min` })
       if (x) this.avisa(d.workspaceId, { tipo: 'delegacao', delegacao: x })
       if (d.execucaoId) this.para(d.execucaoId)
       if (d.espera) this.retomaSePronta(d.origemExecucaoId)

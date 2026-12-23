@@ -1,7 +1,7 @@
 #!/bin/sh
 # Installs and starts a broto.chat machine on this computer or VPS.
 #
-#   curl -fsSL https://seu.broto.chat/api/maquina/instalar.sh | sh -s -- --token <token> [--tela] [--servico]
+#   curl -fsSL https://seu.broto.chat/api/machine/install.sh | sh -s -- --token <token> [--tela] [--servico]
 #
 #   --tela     installs the desktop and the browser (Linux with apt)
 #   --dev      installs Node (npm, pnpm, yarn), Python with venv and compilers (Linux with apt)
@@ -91,7 +91,7 @@ if [ "$DEV" = 1 ]; then
   fi
 fi
 
-curl -fsSL "$SERVIDOR/api/maquina/programa.js" -o "$PASTA/maquina.js"
+curl -fsSL "$SERVIDOR/api/machine/program.js" -o "$PASTA/maquina.js"
 
 if [ "$SERVICO" = 1 ] && command -v systemctl >/dev/null 2>&1 && [ "$(id -u)" = 0 ]; then
   umask 077

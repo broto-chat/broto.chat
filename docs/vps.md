@@ -29,6 +29,7 @@ Other options:
 | `--sem-tela` | does not install the agents' screen and browser (terminal and files only) |
 | `--inseguro` | opens `http://IP:port` to the internet, without HTTPS. For testing only: password and session travel in the open |
 | `--atualizar` | only swaps the program for the new version, keeping the data (see Update) |
+| `--canal C` | `estavel` (default) or `beta`. Beta also receives pre-releases (`v0.3.0-beta.1`). The channel is kept and the updater follows it; to switch later, run `--atualizar --canal C` |
 | `--sem-atualizar` | does not install the updater (no button or overnight update); updates only with `--atualizar` by hand |
 
 ### What the installer does

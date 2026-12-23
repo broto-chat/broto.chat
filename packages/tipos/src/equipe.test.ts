@@ -51,8 +51,8 @@ const setor: Setor = {
   criadoEm: 0,
 }
 
-describe('permissões', () => {
-  test('dono e admin têm todas; membro tem o cargo base somado aos cargos do time', () => {
+describe('permissions', () => {
+  test('owner and admin have all; a member has the base role added to the team roles', () => {
     expect(permissoesDe(membro({ cargo: 'dono' })).size).toBe(TODAS_PERMISSOES.length)
     expect(permissoesDe(membro({ cargo: 'admin' })).size).toBe(TODAS_PERMISSOES.length)
     expect(permissoesDe(membro()).has('custos.ver')).toBe(false)
@@ -61,13 +61,13 @@ describe('permissões', () => {
     expect(comCargo.has('conversas.enviar')).toBe(true)
   })
 
-  test('o cargo base "Todos" pode ser esvaziado e o membro fica sem nada', () => {
+  test('the base role "Everyone" can be emptied and the member is left with nothing', () => {
     expect(permissoesDe(membro({ todos: [] })).size).toBe(0)
   })
 })
 
-describe('exceções por canal', () => {
-  test('a da pessoa ganha da dos cargos, que ganha da de todos, que ganha do padrão', () => {
+describe('exceptions per channel', () => {
+  test('the person one beats the roles one, which beats the everyone one, which beats the default', () => {
     const c = membro({ cargos: ['vendas'] })
     const excecoes: ExcecaoCanal[] = [
       { alvo: 'todos', enviar: 'negar' },
@@ -80,7 +80,7 @@ describe('exceções por canal', () => {
     expect(podeNoCanal('enviar', 'p2', membro(), [])).toEqual({ pode: true, por: 'padrao' })
   })
 
-  test('entre cargos, permitir ganha de negar', () => {
+  test('between roles, allow beats deny', () => {
     const excecoes: ExcecaoCanal[] = [
       { alvo: 'cargo:membro', chamar: 'negar' },
       { alvo: 'cargo:vendas', chamar: 'permitir' },
@@ -88,7 +88,7 @@ describe('exceções por canal', () => {
     expect(podeNoCanal('chamar', 'p', membro({ cargos: ['vendas'] }), excecoes).pode).toBe(true)
   })
 
-  test('o dono sempre pode, mesmo negado pelo nome', () => {
+  test('the owner can always, even when denied by name', () => {
     const excecoes: ExcecaoCanal[] = [{ alvo: 'pessoa:d', gerenciar: 'negar' }]
     expect(podeNoCanal('gerenciar', 'd', membro({ cargo: 'dono' }), excecoes)).toEqual({
       pode: true,
@@ -97,14 +97,14 @@ describe('exceções por canal', () => {
   })
 })
 
-describe('quem cuida e quem decide', () => {
-  test('quem cuida: o responsável do agente, senão quem lidera o setor, senão ninguém', () => {
+describe('who takes care and who decides', () => {
+  test('who takes care: the agent owner, otherwise whoever leads the department, otherwise nobody', () => {
     expect(quemCuida({ responsavelId: 'r', setorId: 's1' }, [setor])).toBe('r')
     expect(quemCuida({ responsavelId: null, setorId: 's1' }, [setor])).toBe('lider')
     expect(quemCuida({ responsavelId: null, setorId: null }, [setor])).toBeNull()
   })
 
-  test('aprova: responsável, líder e substituto do setor ou quem tem a permissão; mais ninguém', () => {
+  test('approves: owner, leader and deputy of the department or whoever has the permission; nobody else', () => {
     const a = { responsavelId: 'r', setorId: 's1' }
     const sem = new Set<Permissao>()
     expect(podeAprovar('r', a, [setor], sem)).toBe(true)
@@ -114,12 +114,12 @@ describe('quem cuida e quem decide', () => {
     expect(podeAprovar('outro', a, [setor], new Set<Permissao>(['agentes.aprovar']))).toBe(true)
   })
 
-  test('o aviso do pedido de ok vai para os responsáveis, sem repetir; sem nenhum, para todos', () => {
+  test('the ok request notice goes to the owners, without repeating; with none, to everyone', () => {
     expect(destinoDoPedido({ responsavelId: 'lider', setorId: 's1' }, [setor])).toEqual(['lider', 'sub'])
     expect(destinoDoPedido({ responsavelId: null, setorId: null }, [setor])).toBeNull()
   })
 
-  test('gerencia o agente quem cuida dele ou quem pode editar agentes ou organizar a equipe', () => {
+  test('whoever takes care of the agent, or can edit agents or organize the team, manages it', () => {
     const a = { responsavelId: 'r' }
     expect(gerenciaAgente('r', a, new Set())).toBe(true)
     expect(gerenciaAgente('x', a, new Set())).toBe(false)
@@ -127,7 +127,7 @@ describe('quem cuida e quem decide', () => {
     expect(gerenciaAgente('x', a, new Set<Permissao>(['equipe.organizar']))).toBe(true)
   })
 
-  test('ninguém responde a si mesmo nem fecha um ciclo', () => {
+  test('nobody reports to themselves or closes a cycle', () => {
     const agentes = [
       { id: 'a', respondeA: null },
       { id: 'b', respondeA: 'a' },
@@ -138,10 +138,10 @@ describe('quem cuida e quem decide', () => {
   })
 })
 
-describe('quem fala com o agente', () => {
+describe('who talks to the agent', () => {
   const restrito = { todos: false, cargos: ['vendas'], pessoas: ['escolhida'] }
 
-  test('restrito: só quem cuida, as pessoas e os cargos escolhidos', () => {
+  test('restricted: only whoever takes care, the people and the chosen roles', () => {
     const a = { responsavelId: 'r', quemFala: restrito }
     expect(podeFalar('r', a, membro())).toBe(true)
     expect(podeFalar('escolhida', a, membro())).toBe(true)
@@ -150,16 +150,16 @@ describe('quem fala com o agente', () => {
     expect(podeFalar('x', a, membro({ cargo: 'admin' }))).toBe(true)
   })
 
-  test('sem a permissão de conversar com agentes, nem quem foi escolhido fala', () => {
+  test('without the permission to talk to agents, not even the chosen ones can speak', () => {
     const a = { responsavelId: 'r', quemFala: restrito }
     expect(podeFalar('escolhida', a, membro({ todos: [] }))).toBe(false)
   })
 })
 
-describe('limites por pessoa', () => {
+describe('limits per person', () => {
   const l = { ...LIMITES_PADRAO, padrao: 10, porCargo: { membro: 20, vendas: 50 }, porPessoa: { p: 5 } }
 
-  test('vem da pessoa, senão do cargo mais generoso, senão do padrão; o dono não tem limite', () => {
+  test('comes from the person, otherwise the most generous role, otherwise the default; the owner has no limit', () => {
     expect(limiteDe({ id: 'p', cargo: 'membro', cargos: [] }, l)).toEqual({ valor: 5, origem: 'pessoa' })
     expect(limiteDe({ id: 'q', cargo: 'membro', cargos: ['vendas'] }, l)).toEqual({
       valor: 50,
@@ -169,13 +169,13 @@ describe('limites por pessoa', () => {
     expect(limiteDe({ id: 'p', cargo: 'dono', cargos: [] }, l)).toEqual({ valor: null, origem: 'dono' })
   })
 
-  test('um cargo sem limite ganha dos que têm', () => {
+  test('a role with no limit beats the ones that have one', () => {
     const semLimite = { ...l, porCargo: { membro: 20, vendas: null } }
     expect(limiteDe({ id: 'q', cargo: 'membro', cargos: ['vendas'] }, semLimite).valor).toBeNull()
   })
 })
 
-test('uso por pessoa: pedidos de rotina contam para quem cuida do agente, agentes do mais usado ao menos', () => {
+test('usage per person: routine requests count for whoever takes care of the agent, agents from most to least used', () => {
   const uso = somaUsoPorPessoa(
     [
       { agenteId: 'a', pessoaId: 'p', tokensEntrada: 1, tokensSaida: 1 },

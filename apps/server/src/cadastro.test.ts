@@ -29,7 +29,7 @@ const sobe = async (env: Record<string, string>) => {
       body: JSON.stringify(corpo),
     })
   const cadastra = (email: string, convite?: string) =>
-    pede('/api/conta/cadastro', { nome: 'Pessoa Teste', email, senha: 'senha-bem-longa-1', convite })
+    pede('/api/account/signup', { nome: 'Pessoa Teste', email, senha: 'senha-bem-longa-1', convite })
   return { pede, cadastra }
 }
 
@@ -56,7 +56,7 @@ describe('cadastro fechado (endereço público)', () => {
     const { workspaces } = (await dona.json()) as { workspaces: { id: string }[] }
     expect((await s.cadastra('estranho@exemplo.com')).status).toBe(403)
     const cv = await s.pede(
-      `/api/w/${workspaces[0]?.id}/convites`,
+      `/api/w/${workspaces[0]?.id}/invites`,
       { email: 'amigo@exemplo.com', cargo: 'membro' },
       cookie,
     )

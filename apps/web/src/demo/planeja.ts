@@ -171,7 +171,7 @@ export function planeja(e: Execucao, a: Agente): Plano {
                 ]
               : []),
           ],
-          estado: 'aberta',
+          estado: 'open',
           decididaPor: null,
           decididaEm: null,
           erro: null,
@@ -228,7 +228,7 @@ export function planeja(e: Execucao, a: Agente): Plano {
               },
             },
           ],
-          estado: 'aberta',
+          estado: 'open',
           decididaPor: null,
           decididaEm: null,
           erro: null,
@@ -315,7 +315,7 @@ export function planeja(e: Execucao, a: Agente): Plano {
       .toLowerCase()
     const achadas = termo
       ? paginas
-          .filter((p) => p.estado === 'ativa')
+          .filter((p) => p.estado === 'active')
           .map((p) => ({ p, n: pontuaNota(p, termo) }))
           .filter((x) => x.n > 0)
           .sort((x, y) => y.n - x.n)
@@ -644,7 +644,7 @@ export function planeja(e: Execucao, a: Agente): Plano {
         const r = criaRotina({
           agenteId: a.id,
           nome: `Follow-up: ${resumoDe(pedido)}`,
-          quando: 'uma vez',
+          quando: 'once',
           instrucao: pedido,
           conversaId: ex.conversaId,
           proximaEm: em,
@@ -690,9 +690,9 @@ export function planeja(e: Execucao, a: Agente): Plano {
 function novidades(a: Agente) {
   const desde = agora() - DIA
   const nome = (id: string) => agente(id)?.nome ?? '?'
-  const pend = aprovacoes.filter((x) => x.estado === 'pendente')
-  const feitas = execucoes.filter((x) => x.criadoEm >= desde && x.estado === 'pronta' && x.agenteId !== a.id)
-  const rodando = execucoes.filter((x) => x.estado === 'rodando' && x.agenteId !== a.id)
+  const pend = aprovacoes.filter((x) => x.estado === 'pending')
+  const feitas = execucoes.filter((x) => x.criadoEm >= desde && x.estado === 'ready' && x.agenteId !== a.id)
+  const rodando = execucoes.filter((x) => x.estado === 'running' && x.agenteId !== a.id)
   const ents = entregas.filter((x) => x.criadoEm >= desde)
   const porAgente = new Map<string, number>()
   for (const x of feitas) porAgente.set(x.agenteId, (porAgente.get(x.agenteId) ?? 0) + 1)

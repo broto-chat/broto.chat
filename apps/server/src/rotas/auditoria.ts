@@ -1,4 +1,4 @@
-import { INICIADORES, INICIADORES_SEM_OLHAR, type IniciadorEvento } from '@broto/tipos'
+import { INICIADORES, INICIADORES_SEM_OLHAR, type IniciadorEvento, textoEmIngles } from '@broto/tipos'
 import type { Context } from 'hono'
 import { emJsonLines, enviaAuditoria, eventoExportado, periodoDaAuditoria } from '../auditoria-exporta'
 import type { Contexto } from '../http/contexto'
@@ -6,7 +6,7 @@ import { trErro } from '../http/idioma'
 import { ErroPedido, type Vars } from '../http/pedido'
 
 export function rotas({ w, cfg, db, visao, eventoNoEscopo, exige, buscaAuditoria }: Contexto) {
-  w.get('/auditoria', (c) => {
+  w.get('/audit', (c) => {
     exige(c, 'auditoria.ver')
     const q = (k: string) => c.req.query(k)
     const num = (k: string) => (q(k) ? Number(q(k)) || undefined : undefined)
@@ -14,9 +14,9 @@ export function rotas({ w, cfg, db, visao, eventoNoEscopo, exige, buscaAuditoria
     const noEscopo = eventoNoEscopo(c)
     const ini = q('iniciador')
     let iniciadores: IniciadorEvento[] | undefined
-    if (ini === 'sem_ninguem_olhando') iniciadores = [...INICIADORES_SEM_OLHAR]
+    if (ini === 'unattended' || ini === 'sem_ninguem_olhando') iniciadores = [...INICIADORES_SEM_OLHAR]
     else if (ini) {
-      const lista = ini.split(',')
+      const lista = ini.split(',').map((i) => textoEmIngles('events.initiator', i))
       if (!lista.every((i) => INICIADORES.includes(i as IniciadorEvento)))
         throw new ErroPedido(400, 'Invalid starter.')
       iniciadores = lista as IniciadorEvento[]
@@ -57,7 +57,7 @@ export function rotas({ w, cfg, db, visao, eventoNoEscopo, exige, buscaAuditoria
       dados: { destino, total, desde: c.req.query('desde') ?? null, ate: c.req.query('ate') ?? null },
     })
 
-  w.get('/auditoria/exportar', (c) => {
+  w.get('/audit/export', (c) => {
     exige(c, 'auditoria.ver')
     const { lista, cortado } = eventosParaExportar(c)
     registraExportacao(c, 'download', lista.length)
@@ -70,7 +70,7 @@ export function rotas({ w, cfg, db, visao, eventoNoEscopo, exige, buscaAuditoria
     })
   })
 
-  w.post('/auditoria/exportar/webhook', async (c) => {
+  w.post('/audit/export/webhook', async (c) => {
     exige(c, 'auditoria.ver')
     if (!cfg.AUDITORIA_WEBHOOK_URL) throw new ErroPedido(400, 'No audit webhook configured.')
     const { lista, cortado } = eventosParaExportar(c)

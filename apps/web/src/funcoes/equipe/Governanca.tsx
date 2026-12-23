@@ -267,9 +267,9 @@ function UsoPorPessoa({ irLimites }: { irLimites: () => void }) {
                     </strong>
                     <span className="uso-agora-titulo">{x.titulo}</span>
                     <span className="discreto pequeno">
-                      {x.estado === 'esperando'
+                      {x.estado === 'waiting'
                         ? t('team.usage.waitingOk')
-                        : x.estado === 'na_fila'
+                        : x.estado === 'queued'
                           ? t('team.usage.queued')
                           : t('team.usage.since', { time: duracao(x.desde) })}
                     </span>
@@ -301,7 +301,7 @@ function UsoPorPessoa({ irLimites }: { irLimites: () => void }) {
         {linhas.length === 0 && <p className="te-vazio">{t('team.usage.nobody')}</p>}
         {linhas.map(({ u, m }) => {
           if (!m) return null
-          const rodando = uso.agora.find((x) => x.pessoaId === m.id && x.estado === 'rodando')
+          const rodando = uso.agora.find((x) => x.pessoaId === m.id && x.estado === 'running')
           const ag = rodando ? painel.agentes.find((a) => a.id === rodando.agenteId) : null
           return (
             <div key={m.id} className="te-linha">

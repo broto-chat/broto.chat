@@ -13,7 +13,7 @@ import { Icone } from '../../../primitivas/Icone'
 import { fmt, tokens, type Vista, Voltar } from './comum'
 
 export function custoDoIndice(notas: PaginaWiki[], regras: RegrasCerebro) {
-  const ativas = notas.filter((n) => n.estado === 'ativa')
+  const ativas = notas.filter((n) => n.estado === 'active')
   let texto = ''
   for (const t of [...regras.tipos, TIPO_SOLTO]) {
     const ns = ativas.filter((n) => tipoDe(regras, n.tipo).id === t.id)
@@ -41,7 +41,7 @@ export function Saude({
 }) {
   const { t } = useT()
   const [aberto, setAberto] = useState<string | null>(null)
-  const ativas = notas.filter((n) => n.estado === 'ativa')
+  const ativas = notas.filter((n) => n.estado === 'active')
   const total = ativas.reduce((s, n) => s + tokensDe(n.corpo), 0)
   const indice = custoDoIndice(notas, regras)
   const lista = (ids: string[]) => notas.filter((n) => ids.includes(n.id))

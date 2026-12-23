@@ -46,7 +46,7 @@ function sessao() {
 
 async function cadastra(email: string) {
   const pede = sessao()
-  const r = await pede<{ workspaces: { id: string }[] }>('POST', '/api/conta/cadastro', {
+  const r = await pede<{ workspaces: { id: string }[] }>('POST', '/api/account/signup', {
     nome: 'Ana',
     email,
     senha: '12345678',
@@ -145,7 +145,7 @@ describe('trazer um time de outro gerenciador', () => {
   test('a prévia diz o que cada item vira e não grava nada', async () => {
     const { pede, ws } = await cadastra('previa@ex.com')
     const antes = banco.agentes(ws).length
-    const r = await pede<Previa>('POST', `/api/w/${ws}/time/previa`, { arquivo: bundle })
+    const r = await pede<Previa>('POST', `/api/w/${ws}/team/preview`, { arquivo: bundle })
     expect(r.status).toBe(200)
     expect(r.dados.de).toBe('bundle')
     const i = porChave(r.dados.itens)
@@ -160,7 +160,7 @@ describe('trazer um time de outro gerenciador', () => {
 
   test('importar cria tudo ligado entre si, com menções pelo nome e rotinas desligadas', async () => {
     const { pede, ws } = await cadastra('importa@ex.com')
-    const r = await pede<{ itens: ItemDoPlano[] }>('POST', `/api/w/${ws}/time/importar`, { arquivo: bundle })
+    const r = await pede<{ itens: ItemDoPlano[] }>('POST', `/api/w/${ws}/team/import`, { arquivo: bundle })
     expect(r.status).toBe(200)
     expect(r.dados.itens.filter((i) => i.acao === 'pular')).toEqual([])
     const paula = banco.agentePorNome(ws, 'Paula')
@@ -192,9 +192,9 @@ describe('trazer um time de outro gerenciador', () => {
 
   test('importar de novo não duplica: igual fica igual, o que mudou na origem é atualizado', async () => {
     const { pede, ws } = await cadastra('denovo@ex.com')
-    await pede('POST', `/api/w/${ws}/time/importar`, { arquivo: bundle })
+    await pede('POST', `/api/w/${ws}/team/import`, { arquivo: bundle })
     const n = banco.agentes(ws).length
-    const de2 = await pede<{ itens: ItemDoPlano[] }>('POST', `/api/w/${ws}/time/importar`, {
+    const de2 = await pede<{ itens: ItemDoPlano[] }>('POST', `/api/w/${ws}/team/import`, {
       arquivo: bundle,
     })
     expect(new Set(de2.dados.itens.map((i) => i.acao))).toEqual(new Set(['igual']))
@@ -204,7 +204,7 @@ describe('trazer um time de outro gerenciador', () => {
     banco.atualizaRotina(r1?.id as string, { ativa: true })
     const mudou = structuredClone(bundle)
     ;(mudou.agents[0] as { instructions: string }).instructions = 'Coordene o time todo.'
-    const de3 = await pede<{ itens: ItemDoPlano[] }>('POST', `/api/w/${ws}/time/importar`, { arquivo: mudou })
+    const de3 = await pede<{ itens: ItemDoPlano[] }>('POST', `/api/w/${ws}/team/import`, { arquivo: mudou })
     expect(porChave(de3.dados.itens)['agente:a1']?.acao).toBe('atualizar')
     expect(banco.agentePorNome(ws, 'Paula')?.instrucoes).toBe('Coordene o time todo.')
     expect(banco.rotina(r1?.id as string)?.ativa).toBe(true)
@@ -212,8 +212,8 @@ describe('trazer um time de outro gerenciador', () => {
 
   test('um agente com o mesmo nome que já existe aqui não é tocado: o importado ganha outro nome', async () => {
     const { pede, ws } = await cadastra('nome@ex.com')
-    await pede('POST', `/api/w/${ws}/agentes`, { nome: 'Paula', instrucoes: 'A minha Paula.' })
-    const r = await pede<{ itens: ItemDoPlano[] }>('POST', `/api/w/${ws}/time/importar`, { arquivo: bundle })
+    await pede('POST', `/api/w/${ws}/agents`, { nome: 'Paula', instrucoes: 'A minha Paula.' })
+    const r = await pede<{ itens: ItemDoPlano[] }>('POST', `/api/w/${ws}/team/import`, { arquivo: bundle })
     expect(porChave(r.dados.itens)['agente:a1']).toMatchObject({ acao: 'criar', renomeado: 'Paula 2' })
     expect(banco.agentePorNome(ws, 'Paula')?.instrucoes).toBe('A minha Paula.')
     expect(banco.agentePorNome(ws, 'Paula 2')).not.toBeNull()
@@ -221,7 +221,7 @@ describe('trazer um time de outro gerenciador', () => {
 
   test('escolher só alguns: rotina do agente que ficou de fora não vem', async () => {
     const { pede, ws } = await cadastra('escolha@ex.com')
-    const r = await pede<{ itens: ItemDoPlano[] }>('POST', `/api/w/${ws}/time/importar`, {
+    const r = await pede<{ itens: ItemDoPlano[] }>('POST', `/api/w/${ws}/team/import`, {
       arquivo: bundle,
       escolha: ['agente:a1', 'rotina:r1', 'rotina:r2', 'canal:c1'],
     })
@@ -252,7 +252,7 @@ describe('trazer um time de outro gerenciador', () => {
       ],
       deFora: [],
     }
-    const r = await pede('POST', `/api/w/${ws}/time/importar`, { arquivo: pacote })
+    const r = await pede('POST', `/api/w/${ws}/team/import`, { arquivo: pacote })
     expect(r.status).toBe(200)
     const regra = banco.paginas(ws).find((n) => n.titulo === 'Projeto time/app')
     expect(regra?.sempre).toBe(true)
@@ -281,16 +281,16 @@ describe('trazer um time de outro gerenciador', () => {
       memorias: [],
       deFora: [],
     }
-    const previa = await um.pede<{ itens: ItemDoPlano[] }>('POST', `/api/w/${um.ws}/time/previa`, {
+    const previa = await um.pede<{ itens: ItemDoPlano[] }>('POST', `/api/w/${um.ws}/team/preview`, {
       arquivo: pacote,
     })
     expect(previa.dados.itens[0]?.rotulo).toBe('/deploy (+1 arquivos)')
-    await um.pede('POST', `/api/w/${um.ws}/time/importar`, { arquivo: pacote })
-    const ex = await um.pede<PacoteDeTime>('GET', `/api/w/${um.ws}/time/exportar`)
+    await um.pede('POST', `/api/w/${um.ws}/team/import`, { arquivo: pacote })
+    const ex = await um.pede<PacoteDeTime>('GET', `/api/w/${um.ws}/team/export`)
     const deploy = ex.dados.habilidades.find((h) => h.markdown.includes('name: deploy'))
     expect(deploy?.anexos).toEqual([{ caminho: 'scripts/sobe.sh', conteudo: 'echo sobe' }])
     const outro = await cadastra('anexos-volta@ex.com')
-    await outro.pede('POST', `/api/w/${outro.ws}/time/importar`, { arquivo: ex.dados })
+    await outro.pede('POST', `/api/w/${outro.ws}/team/import`, { arquivo: ex.dados })
     const h = banco.habilidadePorNome(outro.ws, 'deploy')
     expect(new TabelaAnexos(banco).lista(h?.id ?? '')).toEqual([
       { caminho: 'scripts/sobe.sh', conteudo: 'echo sobe' },
@@ -320,7 +320,7 @@ describe('trazer um time de outro gerenciador', () => {
       memorias: [],
       deFora: [],
     }
-    const r = await pede('POST', `/api/w/${ws}/time/importar`, {
+    const r = await pede('POST', `/api/w/${ws}/team/import`, {
       arquivo: pacote,
       cerebro: { provedor: 'claude-code', modelo: 'padrão' },
     })
@@ -333,15 +333,15 @@ describe('trazer um time de outro gerenciador', () => {
 
   test('arquivo que não é time volta 400', async () => {
     const { pede, ws } = await cadastra('ruim@ex.com')
-    expect((await pede('POST', `/api/w/${ws}/time/previa`, { arquivo: { qualquer: 1 } })).status).toBe(400)
+    expect((await pede('POST', `/api/w/${ws}/team/preview`, { arquivo: { qualquer: 1 } })).status).toBe(400)
   })
 })
 
 describe('levar o time', () => {
   test('o time exportado volta igual noutro workspace e não leva segredo nem conversa', async () => {
     const um = await cadastra('ida@ex.com')
-    await um.pede('POST', `/api/w/${um.ws}/time/importar`, { arquivo: bundle })
-    const ex = await um.pede<PacoteDeTime>('GET', `/api/w/${um.ws}/time/exportar`)
+    await um.pede('POST', `/api/w/${um.ws}/team/import`, { arquivo: bundle })
+    const ex = await um.pede<PacoteDeTime>('GET', `/api/w/${um.ws}/team/export`)
     expect(ex.status).toBe(200)
     expect(ex.dados.formato).toBe('broto.time')
     expect(ex.dados.agentes.map((a) => a.nome).sort()).toEqual(
@@ -349,7 +349,7 @@ describe('levar o time', () => {
     )
     expect(JSON.stringify(ex.dados)).not.toMatch(/mensagens|cofre|senha/)
     const outro = await cadastra('volta@ex.com')
-    const r = await outro.pede<{ itens: ItemDoPlano[] }>('POST', `/api/w/${outro.ws}/time/importar`, {
+    const r = await outro.pede<{ itens: ItemDoPlano[] }>('POST', `/api/w/${outro.ws}/team/import`, {
       arquivo: ex.dados,
     })
     expect(r.status).toBe(200)

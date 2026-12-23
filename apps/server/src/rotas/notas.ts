@@ -13,7 +13,7 @@ export function rotas({ app, db }: Contexto) {
     return p
   }
 
-  app.get('/api/conta/notas-versao', (c) => {
+  app.get('/api/account/release-notes', (c) => {
     const p = eu(c)
     const vistas = db.notasVistas(p.id)
     const vista =
@@ -32,7 +32,7 @@ export function rotas({ app, db }: Contexto) {
     })
   })
 
-  app.post('/api/conta/notas-versao/visto', (c) => {
+  app.post('/api/account/release-notes/viewed', (c) => {
     db.marcaNotaVista(eu(c).id, VERSAO)
     return c.json({ ok: true })
   })

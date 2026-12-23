@@ -69,7 +69,7 @@ export async function anotaPushes(ctx: Contexto, comando: string) {
     if (p.usaAtual && atual && atual !== 'HEAD') ramos.add(atual)
     if (p.usaAtual && upstream.includes('/')) ramos.add(upstream.slice(upstream.indexOf('/') + 1))
     for (const ramo of ramos)
-      anotaAutor(ctx.db, 'empurrou', {
+      anotaAutor(ctx.db, 'pushed', {
         workspaceId: ctx.agente.workspaceId,
         repositorio,
         agenteId: ctx.agente.id,

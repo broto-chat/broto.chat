@@ -18,9 +18,9 @@ function painel(db: Banco, ws: Workspace): PainelZeladoria {
 }
 
 export function rotas({ w, db, exige }: Contexto) {
-  w.get('/zeladoria', (c) => c.json(painel(db, c.get('workspace'))))
+  w.get('/housekeeping', (c) => c.json(painel(db, c.get('workspace'))))
 
-  w.put('/zeladoria', async (c) => {
+  w.put('/housekeeping', async (c) => {
     exige(c, 'workspace.ajustes')
     const ws = c.get('workspace')
     const b = await corpo(c, z.object({ ligada: z.boolean() }))

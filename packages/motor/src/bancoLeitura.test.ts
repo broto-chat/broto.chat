@@ -21,8 +21,8 @@ const motivo = (sql: string) => {
   return c.ok ? 'ok' : c.motivo
 }
 
-describe('conferência do SQL', () => {
-  test('aceita leitura, com ou sem ; no fim, comentário e texto com ;', () => {
+describe('SQL check', () => {
+  test('accepts read, with or without ; at the end, comment and text with ;', () => {
     expect(motivo('SELECT 1;')).toBe('ok')
     expect(motivo("select * from t where nome = 'a;b' -- fim; aqui\n")).toBe('ok')
     expect(motivo('/* nota; */ WITH x AS (SELECT 1) SELECT * FROM x')).toBe('ok')
@@ -31,7 +31,7 @@ describe('conferência do SQL', () => {
     expect(motivo('select $$a;b$$, $tag$x;y$tag$')).toBe('ok')
   })
 
-  test('recusa escrita, duas instruções e funções com efeito', () => {
+  test('refuses write, two statements and functions with side effects', () => {
     expect(motivo('DELETE FROM t')).toContain('read-only queries only')
     expect(motivo('SELECT 1; DROP TABLE t')).toContain('one statement at a time')
     expect(motivo('SELECT 1; -- x\nUPDATE t SET a = 1')).toContain('one statement at a time')
@@ -43,7 +43,7 @@ describe('conferência do SQL', () => {
     expect(motivo('   ')).toContain('empty')
   })
 
-  test('recusa função proibida com nome entre aspas ou escape unicode', () => {
+  test('refuses a forbidden function with a quoted name or unicode escape', () => {
     for (const q of [
       'select "pg_read_file"(\'/etc/passwd\')',
       "select pg_catalog.\"set_config\"('a', 'b', false)",
@@ -54,7 +54,7 @@ describe('conferência do SQL', () => {
     expect(confereConsulta('select "pg_read_file" from t').ok).toBe(true)
   })
 
-  test('recusa função que roda consulta recebida como texto e pg_sleep, com variantes', () => {
+  test('refuses a function that runs a query received as text and pg_sleep, with variants', () => {
     for (const q of [
       "select query_to_xml('select pg_read_file(''/etc/passwd'')', true, false, '')",
       "select QUERY_TO_XML ('select 1', true, false, '')",
@@ -84,17 +84,17 @@ describe('conferência do SQL', () => {
       expect(confereConsulta(q).ok).toBe(true)
   })
 
-  test('soOCodigo esconde o conteúdo de textos e comentários', () => {
+  test('soOCodigo hides the content of strings and comments', () => {
     expect(soOCodigo('select \'drop; table\' /* ; */ from "a;b"')).toBe('select \'\'   from "x"')
   })
 
-  test('endereço: só postgres', () => {
+  test('address: postgres only', () => {
     expect(enderecoDoBanco('postgres://u:s@db.interno:5432/app').hostname).toBe('db.interno')
     expect(() => enderecoDoBanco('mysql://u:s@h/db')).toThrow('Postgres databases only')
     expect(() => enderecoDoBanco('não é endereço')).toThrow('is not a database address')
   })
 
-  test('formata com tab, NULL, data e corte', () => {
+  test('formats with tab, NULL, date and cut', () => {
     const t = formataLinhas(
       [
         { id: 1, nome: 'Ana\nSilva', em: new Date('2026-12-15T12:00:00Z'), extra: null },
@@ -151,7 +151,7 @@ describe.skipIf(!temPostgres)('contra um Postgres de verdade', () => {
     rmSync(dir, { recursive: true, force: true })
   })
 
-  test('lê, corta em 200 linhas e recusa escrita mesmo disfarçada', async () => {
+  test('reads, cuts at 200 lines and refuses write even when disguised', async () => {
     const r = await consultaSoLeitura(url, 'SELECT id, nome FROM pessoas ORDER BY id')
     expect(r.linhas.length).toBe(MAX_LINHAS)
     expect(r.cortadas).toBe(true)
@@ -170,7 +170,7 @@ describe.skipIf(!temPostgres)('contra um Postgres de verdade', () => {
     expect(ainda.linhas).toEqual([{ n: 0 }])
   })
 
-  test('tempo limite e erro sem a senha', async () => {
+  test('timeout and an error without the password', async () => {
     await expect(consultaSoLeitura(url, 'SELECT pg_sleep(3)', { segundos: 1 })).rejects.toThrow(
       /cancel|timeout/i,
     )

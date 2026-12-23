@@ -12,7 +12,7 @@ const conta = (o: Partial<ContaIa> = {}): ContaIa => ({
   email: 'ana@b.c',
   plano: 'max',
   ordem: 0,
-  estado: 'ativa',
+  estado: 'active',
   limiteAte: null,
   ultimos4: 'wxyz',
   criadoPor: null,
@@ -22,18 +22,18 @@ const conta = (o: Partial<ContaIa> = {}): ContaIa => ({
   ...o,
 })
 
-describe('IA e uso', () => {
-  test('selo diz o estado com texto; pronta não precisa de selo', () => {
+describe('AI and usage', () => {
+  test('badge says the state with text; ready needs no badge', () => {
     expect(renderToStaticMarkup(<SeloConta conta={conta()} />)).toBe('')
-    expect(renderToStaticMarkup(<SeloConta conta={conta({ estado: 'desativada' })} />)).toContain('Paused')
-    expect(renderToStaticMarkup(<SeloConta conta={conta({ estado: 'invalida' })} />)).toContain('refused')
+    expect(renderToStaticMarkup(<SeloConta conta={conta({ estado: 'disabled' })} />)).toContain('Paused')
+    expect(renderToStaticMarkup(<SeloConta conta={conta({ estado: 'invalid' })} />)).toContain('refused')
     expect(
       renderToStaticMarkup(
-        <SeloConta conta={conta({ estado: 'limite', limiteAte: Date.now() + 3_600_000 })} />,
+        <SeloConta conta={conta({ estado: 'limit', limiteAte: Date.now() + 3_600_000 })} />,
       ),
     ).toContain('Out of limit, back')
   })
-  test('a linha mostra tipo, plano e e-mail mascarado, nunca o fim da credencial', () => {
+  test('the row shows type, plan and masked email, never the end of the credential', () => {
     const d = detalheDaConta(conta())
     expect(d).toBe('Claude account · max · an•••@b.c')
     expect(detalheDaConta(conta({ provedor: 'anthropic', email: '' }))).not.toContain('wxyz')
@@ -44,7 +44,7 @@ describe('IA e uso', () => {
     ).toBe('OpenAI compatible · openrouter.ai')
     expect(mascaraEmail('sem-arroba')).toBe('')
   })
-  test('logos: os conhecidos desenham, o resto cai na inicial', () => {
+  test('logos: known ones draw, the rest fall back to the initial', () => {
     expect(temLogo('github')).toBe(true)
     expect(temLogo('claude-code')).toBe(true)
     expect(temLogo('app-que-nao-existe')).toBe(false)

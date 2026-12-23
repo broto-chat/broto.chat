@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { emailValido } from './confere'
 
-test('emailValido aceita e recusa o mesmo que a conferência de antes', () => {
+test('emailValido accepts and refuses the same as the earlier check', () => {
   const casos: [string, boolean][] = [
     ['ana@empresa.com', true],
     ['a@b.c', true],
@@ -23,7 +23,7 @@ test('emailValido aceita e recusa o mesmo que a conferência de antes', () => {
   for (const [email, valido] of casos) expect(emailValido(email)).toBe(valido)
 })
 
-test('emailValido não fica lento numa entrada longa', () => {
+test('emailValido does not slow down on a long input', () => {
   const t0 = performance.now()
   emailValido(`!@!${'.'.repeat(50_000)}!`)
   expect(performance.now() - t0).toBeLessThan(100)

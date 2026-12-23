@@ -2,6 +2,7 @@ import { nomeDeSlug, slugLivre } from '@broto/motor'
 import { confereSensivel, deMarkdown, paraMarkdown, saudeDo, type Workspace } from '@broto/tipos'
 import { z } from 'zod'
 import type { Contexto } from '../http/contexto'
+import { enumeraAceitandoAntigo } from '../http/esquemas'
 import { corpo, doWs, ErroPedido } from '../http/pedido'
 
 export function rotas({ w, db, avisa, exige, notasDoEscopo }: Contexto) {
@@ -20,7 +21,7 @@ export function rotas({ w, db, avisa, exige, notasDoEscopo }: Contexto) {
     resumo: z.string().trim().max(200).optional(),
     tags: z.array(z.string().trim().min(1).max(40)).max(20).optional(),
     setorId: z.string().nullable().optional(),
-    estado: z.enum(['ativa', 'arquivada']).optional(),
+    estado: enumeraAceitandoAntigo('pages.state', ['active', 'archived']).optional(),
   })
 
   const confereNota = (
@@ -36,14 +37,14 @@ export function rotas({ w, db, avisa, exige, notasDoEscopo }: Contexto) {
 
   w.get('/wiki', (c) => c.json(notasDoEscopo(c, db.paginas(c.get('workspace').id))))
 
-  w.get('/cerebro/busca', (c) => {
+  w.get('/brain/search', (c) => {
     const ws = c.get('workspace')
     const q = (c.req.query('q') ?? '').slice(0, 200)
     const tipo = c.req.query('tipo')
     const achadas = db.buscaCerebro(ws.id, q, {
       ...(tipo ? { tipo } : {}),
       limite: 30,
-      estados: ['ativa', 'sugerida'],
+      estados: ['active', 'suggested'],
     })
     const visiveis = new Set(
       notasDoEscopo(
@@ -56,21 +57,21 @@ export function rotas({ w, db, avisa, exige, notasDoEscopo }: Contexto) {
     )
   })
 
-  w.get('/cerebro/saude', (c) => {
+  w.get('/brain/health', (c) => {
     const ws = c.get('workspace')
     return c.json(saudeDo(db.paginas(ws.id), ws.ajustes.cerebro))
   })
 
-  w.post('/wiki/:id/revisao', async (c) => {
+  w.post('/wiki/:id/review', async (c) => {
     exige(c, 'memoria.revisar')
     const ws = c.get('workspace')
     const p = doWs(db.pagina(c.req.param('id')), ws)
     const b = await corpo(c, z.object({ acao: z.enum(['aceitar', 'descartar']) }))
     const quem = { editorTipo: 'pessoa' as const, editorId: c.get('pessoa').id }
     let nova: typeof p | null = p
-    if (p.estado === 'sugerida') {
+    if (p.estado === 'suggested') {
       if (b.acao === 'aceitar')
-        nova = db.atualizaPagina(p.id, { estado: 'ativa', revisadaEm: Date.now(), ...quem })
+        nova = db.atualizaPagina(p.id, { estado: 'active', revisadaEm: Date.now(), ...quem })
       else {
         db.apagaPagina(p.id)
         nova = null
@@ -99,7 +100,7 @@ export function rotas({ w, db, avisa, exige, notasDoEscopo }: Contexto) {
     return c.json(nova ?? { ok: true })
   })
 
-  w.post('/wiki/:id/confirmar', (c) => {
+  w.post('/wiki/:id/confirm', (c) => {
     exige(c, 'wiki.editar')
     const ws = c.get('workspace')
     const p = doWs(db.pagina(c.req.param('id')), ws)
@@ -112,19 +113,19 @@ export function rotas({ w, db, avisa, exige, notasDoEscopo }: Contexto) {
     return c.json(nova)
   })
 
-  w.get('/cerebro/exportar', (c) => {
+  w.get('/brain/export', (c) => {
     const ws = c.get('workspace')
     const r = ws.ajustes.cerebro
     return c.json({
       regras: r,
       arquivos: db
         .paginas(ws.id)
-        .filter((n) => n.estado !== 'sugerida')
+        .filter((n) => n.estado !== 'suggested')
         .map((n) => paraMarkdown(n, r)),
     })
   })
 
-  w.post('/cerebro/importar', async (c) => {
+  w.post('/brain/import', async (c) => {
     exige(c, 'wiki.editar')
     const ws = c.get('workspace')
     const p = c.get('pessoa')

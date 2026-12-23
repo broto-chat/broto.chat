@@ -1,0 +1,590 @@
+{
+  "about": "Name map for stored enumerated values (pt -> en), by table.column. Groups marked migrated have a migration in migracaoValores.ts; planned groups are the inventory for the next PRs. 'default' is the old column default, when the column has one. Values that are already English are not listed.",
+  "groups": {
+    "tasks": {
+      "status": "migrated",
+      "columns": {
+        "tasks.state": {
+          "default": "a_fazer",
+          "values": {
+            "a_fazer": "todo",
+            "fazendo": "doing",
+            "revisao": "review",
+            "feita": "done"
+          }
+        },
+        "tasks.priority": {
+          "default": "normal",
+          "values": {
+            "baixa": "low",
+            "alta": "high"
+          }
+        }
+      }
+    },
+    "routines": {
+      "status": "migrated",
+      "columns": {
+        "routines.trigger_type": {
+          "default": "agenda",
+          "values": {
+            "agenda": "schedule"
+          }
+        },
+        "routines.schedule": {
+          "values": {
+            "uma vez": "once"
+          }
+        }
+      }
+    },
+    "agents": {
+      "status": "planned",
+      "columns": {
+        "agents.state": {
+          "default": "parado",
+          "values": {
+            "parado": "idle",
+            "pensando": "thinking",
+            "trabalhando": "working",
+            "esperando": "waiting",
+            "respondeu": "replied",
+            "falhou": "failed",
+            "dormindo": "sleeping"
+          }
+        },
+        "agents.color": {
+          "default": "ouro",
+          "values": {
+            "ouro": "gold"
+          }
+        },
+        "agents.effort": {
+          "default": "medio",
+          "values": {
+            "baixo": "low",
+            "medio": "medium",
+            "alto": "high"
+          }
+        },
+        "agents.switch_policy": {
+          "default": "perguntar",
+          "values": {
+            "perguntar": "ask",
+            "automatico": "automatic",
+            "nunca": "never"
+          }
+        },
+        "agents.hat": {
+          "default": "nenhum",
+          "values": {
+            "nenhum": "none",
+            "natal": "christmas",
+            "bruxa": "witch"
+          }
+        },
+        "approvals.risk": {
+          "values": {
+            "baixo": "low",
+            "medio": "medium",
+            "alto": "high"
+          }
+        },
+        "connection_uses.level": {
+          "values": {
+            "ler": "read",
+            "escrever": "write"
+          }
+        }
+      }
+    },
+    "conversations": {
+      "status": "planned",
+      "columns": {
+        "conversations.type": {
+          "values": {
+            "canal": "channel",
+            "direta": "direct"
+          }
+        },
+        "participants.type": {
+          "values": {
+            "pessoa": "person",
+            "agente": "agent"
+          }
+        },
+        "messages.author_type": {
+          "values": {
+            "pessoa": "person",
+            "agente": "agent",
+            "sistema": "system",
+            "integracao": "integration"
+          }
+        },
+        "reactions.author_type": {
+          "values": {
+            "pessoa": "person",
+            "agente": "agent"
+          }
+        },
+        "pages.author_type": {
+          "values": {
+            "pessoa": "person",
+            "agente": "agent"
+          }
+        },
+        "pages.editor_type": {
+          "values": {
+            "pessoa": "person",
+            "agente": "agent"
+          }
+        },
+        "changes.author_type": {
+          "values": {
+            "pessoa": "person",
+            "agente": "agent"
+          }
+        },
+        "events.actor_type": {
+          "values": {
+            "pessoa": "person",
+            "agente": "agent",
+            "sistema": "system"
+          }
+        },
+        "memories.source": {
+          "values": {
+            "pessoa": "person",
+            "agente": "agent"
+          }
+        }
+      }
+    },
+    "roles": {
+      "status": "planned",
+      "columns": {
+        "members.role": {
+          "values": {
+            "dono": "owner",
+            "membro": "member"
+          }
+        },
+        "invites.role": {
+          "values": {
+            "dono": "owner",
+            "membro": "member"
+          }
+        }
+      }
+    },
+    "approvals": {
+      "status": "migrated",
+      "columns": {
+        "approvals.state": {
+          "default": "pendente",
+          "values": {
+            "pendente": "pending",
+            "aprovada": "approved",
+            "recusada": "declined",
+            "expirada": "expired"
+          }
+        },
+        "approvals.decided_where": {
+          "values": {
+            "conversa": "conversation",
+            "caixa": "inbox",
+            "celular": "phone"
+          }
+        },
+        "approvals.decided_method": {
+          "values": {
+            "toque": "tap",
+            "segurar": "hold",
+            "segurar_teclado": "hold_keyboard",
+            "dois_passos": "two_step"
+          }
+        },
+        "delegations.state": {
+          "values": {
+            "enviada": "sent",
+            "trabalhando": "working",
+            "precisa_info": "needs_info",
+            "concluida": "completed",
+            "falhou": "failed",
+            "expirou": "expired",
+            "cancelada": "canceled"
+          }
+        },
+        "proposals.state": {
+          "default": "aberta",
+          "values": {
+            "aberta": "open",
+            "aplicada": "applied",
+            "recusada": "declined",
+            "falhou": "failed"
+          }
+        }
+      },
+      "indexes": [
+        {
+          "name": "approvals_ws",
+          "before": "CREATE INDEX approvals_ws ON \"approvals\"(workspace_id, state)",
+          "after": "CREATE INDEX approvals_ws ON \"approvals\"(workspace_id, state)"
+        },
+        {
+          "name": "delegations_state",
+          "before": "CREATE INDEX delegations_state ON \"delegations\"(workspace_id, state)",
+          "after": "CREATE INDEX delegations_state ON \"delegations\"(workspace_id, state)"
+        },
+        {
+          "name": "proposals_ws",
+          "before": "CREATE INDEX proposals_ws ON \"proposals\"(workspace_id, state)",
+          "after": "CREATE INDEX proposals_ws ON \"proposals\"(workspace_id, state)"
+        }
+      ]
+    },
+    "runs": {
+      "status": "migrated",
+      "columns": {
+        "runs.state": {
+          "values": {
+            "na_fila": "queued",
+            "rodando": "running",
+            "esperando": "waiting",
+            "pronta": "ready",
+            "falhou": "failed",
+            "parada": "stopped"
+          }
+        },
+        "routines.last_state": {
+          "values": {
+            "na_fila": "queued",
+            "rodando": "running",
+            "esperando": "waiting",
+            "pronta": "ready",
+            "falhou": "failed",
+            "parada": "stopped"
+          }
+        },
+        "inbound_events.state": {
+          "default": "pendente",
+          "values": {
+            "pendente": "pending",
+            "processando": "processing",
+            "feito": "done",
+            "falhou": "failed",
+            "descartado": "discarded"
+          }
+        },
+        "inbound_events.type": {
+          "values": {
+            "mensagem": "message",
+            "rotina": "routine",
+            "tarefa": "task",
+            "continuar": "continue",
+            "refazer": "redo"
+          }
+        },
+        "effects.state": {
+          "values": {
+            "fazendo": "doing",
+            "feito": "done",
+            "falhou": "failed"
+          }
+        }
+      },
+      "indexes": [
+        {
+          "name": "runs_state",
+          "before": "CREATE INDEX runs_state ON \"runs\"(state)",
+          "after": "CREATE INDEX runs_state ON \"runs\"(state)"
+        },
+        {
+          "name": "inbound_events_pending",
+          "before": "CREATE INDEX inbound_events_pending ON \"inbound_events\"(state, ready_at)",
+          "after": "CREATE INDEX inbound_events_pending ON \"inbound_events\"(state, ready_at)"
+        }
+      ]
+    },
+    "events": {
+      "status": "migrated",
+      "columns": {
+        "events.initiator": {
+          "default": "nao_registrado",
+          "values": {
+            "pessoa": "person",
+            "rotina": "routine",
+            "passagem": "handoff",
+            "meta": "goal",
+            "memoria": "memory",
+            "sistema": "system",
+            "nao_registrado": "unrecorded"
+          }
+        }
+      },
+      "indexes": [
+        {
+          "name": "events_initiator",
+          "before": "CREATE INDEX events_initiator ON \"events\"(workspace_id, initiator, created_at)",
+          "after": "CREATE INDEX events_initiator ON \"events\"(workspace_id, initiator, created_at)"
+        }
+      ]
+    },
+    "connections": {
+      "status": "migrated",
+      "columns": {
+        "connections.state": {
+          "default": "nova",
+          "values": {
+            "nova": "new",
+            "ligada": "connected",
+            "precisa-entrar": "needs-login",
+            "erro": "error",
+            "desligada": "disconnected"
+          }
+        },
+        "connections.authentication": {
+          "values": {
+            "nenhuma": "none"
+          }
+        },
+        "machines.state": {
+          "default": "nova",
+          "values": {
+            "nova": "new",
+            "ligada": "connected",
+            "desligada": "disconnected",
+            "erro": "error"
+          }
+        },
+        "machines.type": {
+          "values": {
+            "servidor": "server",
+            "conectada": "connected",
+            "nuvem": "cloud"
+          }
+        },
+        "sessions.type": {
+          "default": "navegador",
+          "values": {
+            "navegador": "browser"
+          }
+        },
+        "ai_accounts.state": {
+          "default": "ativa",
+          "values": {
+            "ativa": "active",
+            "limite": "limit",
+            "invalida": "invalid",
+            "desativada": "disabled"
+          }
+        }
+      }
+    },
+    "knowledge": {
+      "status": "migrated",
+      "columns": {
+        "memories.state": {
+          "default": "ativa",
+          "values": {
+            "ativa": "active",
+            "sugerida": "suggested"
+          }
+        },
+        "pages.state": {
+          "default": "ativa",
+          "values": {
+            "ativa": "active",
+            "sugerida": "suggested",
+            "arquivada": "archived"
+          }
+        },
+        "skills.state": {
+          "default": "ativa",
+          "values": {
+            "proposta": "proposed",
+            "ativa": "active"
+          }
+        },
+        "watchers.state": {
+          "default": "ativa",
+          "values": {
+            "ativa": "active",
+            "disparou": "fired",
+            "vencida": "expired",
+            "cancelada": "canceled"
+          }
+        },
+        "watchers.type": {
+          "values": {
+            "processo": "process",
+            "gancho": "hook",
+            "pagina": "page"
+          }
+        },
+        "cards.state": {
+          "default": "aberto",
+          "values": {
+            "aberto": "open",
+            "resolvido": "resolved",
+            "expirado": "expired"
+          }
+        },
+        "scheduled_messages.state": {
+          "default": "agendada",
+          "values": {
+            "agendada": "scheduled",
+            "enviada": "sent",
+            "cancelada": "canceled",
+            "falhou": "failed"
+          }
+        }
+      },
+      "indexes": [
+        {
+          "name": "memories_agent",
+          "before": "CREATE INDEX memories_agent ON \"memories\"(agent_id, state)",
+          "after": "CREATE INDEX memories_agent ON \"memories\"(agent_id, state)"
+        },
+        {
+          "name": "scheduled_messages_send_at",
+          "before": "CREATE INDEX scheduled_messages_send_at ON \"scheduled_messages\" (state, send_at)",
+          "after": "CREATE INDEX scheduled_messages_send_at ON \"scheduled_messages\" (state, send_at)"
+        },
+        {
+          "name": "watchers_next",
+          "before": "CREATE INDEX watchers_next ON \"watchers\"(state, next_at)",
+          "after": "CREATE INDEX watchers_next ON \"watchers\"(state, next_at)"
+        }
+      ]
+    },
+    "meetings": {
+      "status": "migrated",
+      "columns": {
+        "meetings.state": {
+          "default": "gravando",
+          "values": {
+            "gravando": "recording",
+            "resumindo": "summarizing",
+            "pronta": "ready",
+            "falhou": "failed"
+          }
+        },
+        "meetings.model": {
+          "default": "geral",
+          "values": {
+            "geral": "general",
+            "um-a-um": "one-on-one",
+            "cliente": "client",
+            "entrevista": "interview",
+            "planejamento": "planning"
+          }
+        },
+        "meeting_audios.state": {
+          "default": "pendente",
+          "values": {
+            "pendente": "pending",
+            "feito": "done",
+            "vazio": "empty",
+            "falhou": "failed"
+          }
+        },
+        "models_by_series.model": {
+          "values": {
+            "geral": "general",
+            "um-a-um": "one-on-one",
+            "cliente": "client",
+            "entrevista": "interview",
+            "planejamento": "planning"
+          }
+        }
+      },
+      "indexes": [
+        {
+          "name": "meeting_audios_pending",
+          "before": "CREATE INDEX meeting_audios_pending ON \"meeting_audios\" (state) WHERE state = 'pendente'",
+          "after": "CREATE INDEX meeting_audios_pending ON \"meeting_audios\" (state) WHERE state = 'pending'"
+        }
+      ]
+    },
+    "housekeeping": {
+      "status": "migrated",
+      "columns": {
+        "housekeeping.state": {
+          "default": "aberto",
+          "values": {
+            "aberto": "open",
+            "cutucado": "nudged",
+            "perguntado": "asked",
+            "adiado": "snoozed",
+            "resolvido": "resolved"
+          }
+        },
+        "housekeeping.type": {
+          "values": {
+            "tarefa_parada": "stalled_task",
+            "tarefa_esquecida": "forgotten_task",
+            "copia_pendente": "pending_copy",
+            "disco_apertado": "tight_disk",
+            "cerebro": "brain",
+            "pasta_arquivada": "archived_folder"
+          }
+        },
+        "housekeeping.decision": {
+          "values": {
+            "continuar": "continue",
+            "descontinuar": "discontinue",
+            "depois": "later"
+          }
+        },
+        "pr_authorship.role": {
+          "values": {
+            "criou_ramo": "created_branch",
+            "abriu_pr": "opened_pr",
+            "conferiu": "checked",
+            "pediu_juntar": "asked_to_merge",
+            "empurrou": "pushed"
+          }
+        },
+        "pr_verification_requests.state": {
+          "values": {
+            "pedido": "requested",
+            "sem_candidato": "no_candidate",
+            "esgotado": "exhausted",
+            "sem_veredito": "no_verdict",
+            "respondido": "answered"
+          }
+        }
+      },
+      "indexes": [
+        {
+          "name": "housekeeping_open",
+          "before": "CREATE INDEX housekeeping_open ON \"housekeeping\" (workspace_id, state) WHERE state <> 'resolvido'",
+          "after": "CREATE INDEX housekeeping_open ON \"housekeeping\" (workspace_id, state) WHERE state <> 'resolved'"
+        }
+      ]
+    }
+  },
+  "notStoredInTheDatabase": {
+    "about": "Values that travel only in the API or inside stored JSON; the JSON PRs handle them.",
+    "messageParts": {
+      "tipo": {
+        "escolhas": "choices",
+        "enquete": "poll",
+        "resposta": "answer"
+      }
+    },
+    "appCategory": {
+      "código": "code"
+    },
+    "meetingModel": {
+      "padrão": "default"
+    },
+    "agentTokens": {
+      "uma vez": "once",
+      "[[silencio]]": "[[silence]]",
+      "aprova": "approve",
+      "reprova": "reject"
+    }
+  }
+}

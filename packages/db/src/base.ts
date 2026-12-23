@@ -1,7 +1,11 @@
 import { Database } from 'bun:sqlite'
 import { chmodSync, existsSync } from 'node:fs'
+import { ESQUEMA_EM_INGLES } from './esquemaEmIngles'
 import { hashDoGatilho, type Linha, s } from './linhas'
+import { MIGRACAO_NOMES_EM_INGLES } from './migracaoNomes'
 import { MIGRACOES } from './migracoes'
+
+export const VERSAO_DO_ESQUEMA_EM_INGLES = MIGRACOES.indexOf(MIGRACAO_NOMES_EM_INGLES) + 1
 
 export class BaseBanco {
   readonly sql: Database
@@ -19,7 +23,14 @@ export class BaseBanco {
   }
 
   private migra() {
-    const versao = (this.sql.query('PRAGMA user_version').get() as { user_version: number }).user_version
+    let versao = (this.sql.query('PRAGMA user_version').get() as { user_version: number }).user_version
+    if (versao === 0) {
+      this.sql.transaction(() => {
+        this.sql.exec(ESQUEMA_EM_INGLES)
+        this.sql.exec(`PRAGMA user_version = ${VERSAO_DO_ESQUEMA_EM_INGLES}`)
+      })()
+      versao = VERSAO_DO_ESQUEMA_EM_INGLES
+    }
     for (let i = versao; i < MIGRACOES.length; i++) {
       this.sql.transaction(() => {
         this.sql.exec(MIGRACOES[i] as string)
@@ -29,12 +40,12 @@ export class BaseBanco {
   }
 
   private guardaTokensDeGatilho() {
-    const velhos = this.todos('SELECT id, token FROM rotinas WHERE token IS NOT NULL')
+    const velhos = this.todos('SELECT id, token FROM routines WHERE token IS NOT NULL')
     if (velhos.length === 0) return
     this.sql.transaction(() => {
       for (const l of velhos)
         this.roda(
-          'UPDATE rotinas SET token_hash = ?, token = NULL WHERE id = ?',
+          'UPDATE routines SET token_hash = ?, token = NULL WHERE id = ?',
           hashDoGatilho(s(l.token)),
           s(l.id),
         )
@@ -70,13 +81,13 @@ export class BaseBanco {
     try {
       sql.exec('PRAGMA busy_timeout = 5000')
       const tem = sql
-        .query("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'servidor_estado'")
+        .query("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'server_state'")
         .get()
       if (!tem) return false
       sql
         .query(
-          `INSERT INTO servidor_estado (chave, valor, atualizado_em) VALUES (?, ?, ?)
-           ON CONFLICT (chave) DO UPDATE SET valor = excluded.valor, atualizado_em = excluded.atualizado_em`,
+          `INSERT INTO server_state (key, value, updated_at) VALUES (?, ?, ?)
+           ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
         )
         .run(chave, JSON.stringify(valor), em)
       return true

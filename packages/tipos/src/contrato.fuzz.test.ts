@@ -54,8 +54,8 @@ const valor = (c: Catraca, r: string, a: string) =>
 const entradas = (c: Catraca) =>
   Object.entries(c).flatMap(([r, pa]) => Object.entries(pa).map(([a, n]) => ({ r, a, n })))
 
-describe('fuzz da catraca do contrato', () => {
-  test('contaAchados soma cada ocorrência uma vez, na regra e no arquivo dela, em qualquer ordem', () => {
+describe('contract ratchet fuzz', () => {
+  test('countFindings sums each occurrence once, in the rule and in its file, in any order', () => {
     fc.assert(
       fc.property(regrasEAchados, ([ids, achados]) => {
         const c = contaAchados(ids.map(regra), achados)
@@ -73,7 +73,7 @@ describe('fuzz da catraca do contrato', () => {
     )
   })
 
-  test('comparar a catraca com ela mesma não acha mudança', () => {
+  test('comparing the ratchet with itself finds no change', () => {
     fc.assert(
       fc.property(catraca, (c) => {
         expect(comparaCatraca(c, c)).toEqual({ piorou: [], melhorou: [] })
@@ -81,7 +81,7 @@ describe('fuzz da catraca do contrato', () => {
     )
   })
 
-  test('o que piorou de A para B é o que melhorou de B para A', () => {
+  test('what got worse from A to B is what got better from B to A', () => {
     fc.assert(
       fc.property(catraca, catraca, (a, b) => {
         const ida = comparaCatraca(a, b)
@@ -92,7 +92,7 @@ describe('fuzz da catraca do contrato', () => {
     )
   })
 
-  test('cada mudança tem os números das duas catracas e nada mudado fica de fora', () => {
+  test('each change has the numbers of both ratchets and anything unchanged is left out', () => {
     fc.assert(
       fc.property(catraca, catraca, (a, b) => {
         const { piorou, melhorou } = comparaCatraca(a, b)
@@ -110,7 +110,7 @@ describe('fuzz da catraca do contrato', () => {
     )
   })
 
-  test('um caso novo em qualquer arquivo sempre aparece como piora', () => {
+  test('a new case in any file always shows up as worse', () => {
     fc.assert(
       fc.property(catraca, idDeRegra, arquivo, (guardada, r, f) => {
         const atual: Catraca = structuredClone(guardada)
@@ -132,7 +132,7 @@ describe('fuzz da catraca do contrato', () => {
     )
   })
 
-  test('descer a catraca nunca sobe, fica abaixo das duas e é idempotente', () => {
+  test('lowering the ratchet never raises it, stays below both and is idempotent', () => {
     fc.assert(
       fc.property(catraca, catraca, (guardada, atual) => {
         const ids = [...new Set([...Object.keys(guardada), ...Object.keys(atual)])]
@@ -150,7 +150,7 @@ describe('fuzz da catraca do contrato', () => {
     )
   })
 
-  test('a catraca inicial guarda os mesmos números, sai igual em qualquer ordem e volta igual do JSON', () => {
+  test('the initial ratchet keeps the same numbers, comes out equal in any order and returns equal from JSON', () => {
     fc.assert(
       fc.property(catraca, (c) => {
         const i = catracaInicial(c)
@@ -169,10 +169,10 @@ describe('fuzz da catraca do contrato', () => {
   })
 })
 
-describe('fuzz da leitura da saída das regras', () => {
+describe('fuzz of reading the rules output', () => {
   const caminho = fc.stringMatching(/^[a-z0-9_.-]{1,10}(\/[a-z0-9_.-]{1,10}){0,2}$/)
 
-  test('a saída do git grep volta como os achados que a geraram', () => {
+  test('the git grep output comes back as the findings that generated it', () => {
     const linha = fc.record({
       arquivo: caminho,
       linha: fc.integer({ min: 1, max: 99_999 }),
@@ -193,7 +193,7 @@ describe('fuzz da leitura da saída das regras', () => {
     )
   })
 
-  test('a regra de linhas acusa só o arquivo acima do limite, com o total', () => {
+  test('the lines rule flags only the file above the limit, with the total', () => {
     fc.assert(
       fc.property(
         fc.nat(500),

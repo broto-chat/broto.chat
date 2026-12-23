@@ -50,23 +50,23 @@ export function AgendadasDaConversa({
     (a) =>
       a.conversaId === conversaId &&
       a.threadId === threadId &&
-      (a.estado === 'agendada' || (a.estado === 'falhou' && Date.now() - a.quando < 86_400_000)),
+      (a.estado === 'scheduled' || (a.estado === 'failed' && Date.now() - a.quando < 86_400_000)),
   )
   if (!daqui.length) return null
   return (
     <ul className="agendadas" aria-label={t('chat.scheduled.label')}>
       {daqui.map((a) => (
         <li key={a.id} className={`agendada ${a.estado}`}>
-          <Icone nome={a.estado === 'falhou' ? 'aviso' : 'relogio'} tamanho={13} />
+          <Icone nome={a.estado === 'failed' ? 'aviso' : 'relogio'} tamanho={13} />
           <span className="agendada-quando">
-            {a.estado === 'falhou'
+            {a.estado === 'failed'
               ? t('chat.scheduled.failed', { motivo: a.motivo ?? t('chat.scheduled.error') })
               : t('chat.scheduled.goesOut', { quando: quandoSai(a.quando) })}
           </span>
           <span className="agendada-texto" title={a.texto}>
             {a.texto}
           </span>
-          {a.estado === 'falhou' && (
+          {a.estado === 'failed' && (
             <button
               type="button"
               className="botao botao-fantasma botao-p agendada-acao"

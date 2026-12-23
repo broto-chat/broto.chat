@@ -12,7 +12,7 @@ function Tela() {
 const espera = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 describe('comecaIntervalo', () => {
-  test('repete e para na limpeza', async () => {
+  test('repeats and stops on cleanup', async () => {
     let vezes = 0
     const para = comecaIntervalo(() => vezes++, 10)
     await espera(35)
@@ -23,13 +23,13 @@ describe('comecaIntervalo', () => {
     expect(vezes).toBe(ate)
   })
 
-  test('imediato roda já na largada', () => {
+  test('immediate runs right at the start', () => {
     let vezes = 0
     comecaIntervalo(() => vezes++, 1000, true)()
     expect(vezes).toBe(1)
   })
 
-  test('sem tempo fica parado, nem a largada roda', async () => {
+  test('without a time it stays idle, not even the start runs', async () => {
     let vezes = 0
     comecaIntervalo(() => vezes++, null, true)()
     await espera(15)
@@ -38,7 +38,7 @@ describe('comecaIntervalo', () => {
 })
 
 describe('comecaDepois', () => {
-  test('roda uma vez depois do tempo', async () => {
+  test('runs once after the time', async () => {
     let vezes = 0
     comecaDepois(() => vezes++, 10)
     await espera(30)

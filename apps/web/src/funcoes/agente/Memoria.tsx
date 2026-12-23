@@ -38,7 +38,7 @@ export function MemoriaAba({ agente }: { agente: Ag }) {
     }
   }
   const linha = (m: Memoria) => (
-    <li key={m.id} className={m.estado === 'sugerida' ? 'sugerida' : ''}>
+    <li key={m.id} className={m.estado === 'suggested' ? 'suggested' : ''}>
       <Icone nome={m.origem === 'agente' ? 'memoria' : 'lapis'} tamanho={15} />
       {editando?.id === m.id ? (
         <input
@@ -66,12 +66,12 @@ export function MemoriaAba({ agente }: { agente: Ag }) {
           </span>
         </span>
       )}
-      {m.estado === 'sugerida' && (
+      {m.estado === 'suggested' && (
         <Botao
           pequeno
           tipo="secundario"
           icone="ok"
-          onClick={() => api.mudaMemoria(ws, m.id, { estado: 'ativa' })}
+          onClick={() => api.mudaMemoria(ws, m.id, { estado: 'active' })}
         >
           {t('agent.memory.keep')}
         </Botao>

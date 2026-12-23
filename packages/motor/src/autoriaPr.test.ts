@@ -28,24 +28,24 @@ const veredito = (workspaceId: string, verificadorId: string, aprovado: boolean,
   prova: 'rodei os testes',
 })
 
-describe('autoria e vereditos no banco', () => {
-  test('quem prepara, abre ou confere como autor é autor; o veredito do autor não vale', () => {
+describe('authorship and verdicts in the database', () => {
+  test("whoever prepares, opens or checks as author is the author; the author's verdict does not count", () => {
     const db = new Banco()
     const { w } = semente(db)
-    anotaAutor(db, 'criou_ramo', {
+    anotaAutor(db, 'created_branch', {
       workspaceId: w.id,
       repositorio: 'Time/App',
       agenteId: 'teo',
       ramo: 'feat/x',
     })
-    anotaAutor(db, 'conferiu', {
+    anotaAutor(db, 'checked', {
       workspaceId: w.id,
       repositorio: 'time/app',
       agenteId: 'caio',
       ramo: 'feat/y',
       patchId: 'p1',
     })
-    anotaAutor(db, 'abriu_pr', { workspaceId: w.id, repositorio: 'time/app', agenteId: 'sem-lugar' })
+    anotaAutor(db, 'opened_pr', { workspaceId: w.id, repositorio: 'time/app', agenteId: 'sem-lugar' })
     expect([...autoresDoPr(db, 'time/app', ['feat/x'], null)]).toEqual(['teo'])
     expect(autoresDoPr(db, 'TIME/APP', ['outro'], 'p1').has('caio')).toBe(true)
     expect(autoresDoPr(db, 'time/app', [], null).size).toBe(0)
@@ -71,7 +71,7 @@ describe('autoria e vereditos no banco', () => {
     ).toMatchObject({ falta: 'nenhum' })
   })
 
-  test('o veredito dado em outro time não vale aqui', () => {
+  test('a verdict given on another team does not count here', () => {
     const db = new Banco()
     const { p, w } = semente(db)
     const outro = db.criaWorkspace('Outro', p.id)
@@ -95,13 +95,13 @@ describe('autoria e vereditos no banco', () => {
 })
 
 describe('depois de reiniciar', () => {
-  test('um motor novo lendo o mesmo banco vê a autoria e o veredito', () => {
+  test('a new engine reading the same database sees the authorship and the verdict', () => {
     const pasta = pastaTemporaria('broto-veredito-')
     const arquivo = join(pasta, 'broto.db')
     try {
       const antes = new Banco(arquivo)
       const { w } = semente(antes)
-      anotaAutor(antes, 'criou_ramo', {
+      anotaAutor(antes, 'created_branch', {
         workspaceId: w.id,
         repositorio: 'time/app',
         agenteId: 'teo',

@@ -5,7 +5,7 @@ import { ErroPedido } from '../http/pedido'
 import { lerDisco } from '../saude'
 
 export function rotas({ app, db, cfg }: Contexto, le: typeof lerDisco = lerDisco) {
-  app.get('/api/servidor/disco/livre', (c) => {
+  app.get('/api/server/disk/free', (c) => {
     const p = pessoaDoPedido(c, db)
     if (!p) throw new ErroPedido(401, 'Sign in to your account.')
     const primeiro = db.todosWorkspaces().sort((a, b) => a.criadoEm - b.criadoEm)[0]

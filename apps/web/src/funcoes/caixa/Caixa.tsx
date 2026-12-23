@@ -107,7 +107,7 @@ export function Inicio() {
   }
 
   const ordem = [...pede, ...novos, ...antes]
-  const ativas = Object.values(execucoes).filter((e) => e.estado === 'rodando' || e.estado === 'na_fila')
+  const ativas = Object.values(execucoes).filter((e) => e.estado === 'running' || e.estado === 'queued')
   const primeiro = conta?.pessoa?.nome.split(' ')[0]
   const h = new Date().getHours()
   const saudacao =
@@ -375,7 +375,7 @@ export function PreviaCaixa({
       <div className="caixa-previa-texto">
         <Texto texto={item.texto} />
       </div>
-      {ap && ap.estado === 'pendente' && <CartaoAprovacao aprovacao={ap} />}
+      {ap && ap.estado === 'pending' && <CartaoAprovacao aprovacao={ap} />}
       {a.tela === 'entrega' && (
         <a
           className="botao botao-secundario"
@@ -440,7 +440,7 @@ export function Aprovar({ id }: { id: string }) {
   const ap = useEstado((e) => e.painel?.aprovacoes.find((a) => a.id === id))
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState('')
-  const decide = async (d: 'aprovada' | 'recusada', como?: ComoAprovou) => {
+  const decide = async (d: 'approved' | 'declined', como?: ComoAprovou) => {
     setOcupado(true)
     setErro('')
     try {
@@ -458,9 +458,9 @@ export function Aprovar({ id }: { id: string }) {
         pequeno
         irreversivel={ap?.irreversivel}
         disabled={ocupado}
-        onAprova={(como) => decide('aprovada', como)}
+        onAprova={(como) => decide('approved', como)}
       />
-      <Botao pequeno tipo="fantasma" disabled={ocupado} onClick={() => decide('recusada')}>
+      <Botao pequeno tipo="fantasma" disabled={ocupado} onClick={() => decide('declined')}>
         {t('inbox.decline')}
       </Botao>
       {erro && (
@@ -569,7 +569,7 @@ function TrabalhandoAgora({ ativas }: { ativas: Execucao[] }) {
                 <span className="item-nome">{e.titulo}</span>
                 <span className="item-sub papel-texto-ao-vivo">
                   {a.nome} ·{' '}
-                  {e.estado === 'na_fila'
+                  {e.estado === 'queued'
                     ? t('inbox.now.queued')
                     : t('inbox.now.since', { tempo: duracao(e.criadoEm) })}
                   {e.passos.length ? ` · ${t('inbox.now.steps', { feitos, n: e.passos.length })}` : ''}

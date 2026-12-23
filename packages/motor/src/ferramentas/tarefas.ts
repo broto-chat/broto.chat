@@ -1,5 +1,13 @@
 import { extname } from 'node:path'
-import { type Agente, dataHoraNoFuso, dataNoFuso, type Id, leEstados, type Tarefa } from '@broto/tipos'
+import {
+  type Agente,
+  dataHoraNoFuso,
+  dataNoFuso,
+  type Id,
+  leEstados,
+  type Tarefa,
+  textoEmIngles,
+} from '@broto/tipos'
 import {
   type Contexto,
   entregaDoArquivo,
@@ -37,15 +45,15 @@ function quadroDe(ctx: Contexto, arquivadas = false) {
 }
 
 const ESTADOS_TAREFA: Record<string, string> = {
-  a_fazer: 'to do',
-  fazendo: 'doing',
-  revisao: 'review',
-  feita: 'done',
+  todo: 'to do',
+  doing: 'doing',
+  review: 'review',
+  done: 'done',
 }
 
-const ORDEM_ESTADO = ['fazendo', 'revisao', 'a_fazer', 'feita']
+const ORDEM_ESTADO = ['doing', 'review', 'todo', 'done']
 
-const ORDEM_PRIORIDADE = ['alta', 'normal', 'baixa']
+const ORDEM_PRIORIDADE = ['high', 'normal', 'low']
 
 export function linhaDoQuadro(t: Tarefa, dono: string, fuso: string) {
   const feitos = t.plano.filter((i) => i.feito).length
@@ -119,7 +127,7 @@ export const ferramentas: Ferramenta[] = [
       'Lists the tasks on the team board: number, state, title, owner, priority, due date and plan. Filter by state, by owner or by words. ' +
       'Use it before saying who handles what, before distributing work or before starting something that may already have an owner.',
     parametros: obj({
-      estado: str('a_fazer, fazendo, revisao or feita; optional'),
+      estado: str('todo, doing, review or done; optional'),
       dono: str('agent name, "me" or "nobody"; optional'),
       busca: str('words in the title or description; optional'),
       arquivadas: { type: 'boolean', description: 'include archived ones' },
@@ -129,8 +137,8 @@ export const ferramentas: Ferramenta[] = [
     async executa(ctx, a) {
       const fuso = fusoDe(ctx)
       const nomes = new Map(ctx.db.agentes(ctx.agente.workspaceId).map((x) => [x.id, x.nome]))
-      const estado = texto(a.estado).trim()
-      if (estado && !ESTADOS_TAREFA[estado]) throw new Error('estado is a_fazer, fazendo, revisao or feita')
+      const estado = textoEmIngles('tasks.state', texto(a.estado).trim())
+      if (estado && !ESTADOS_TAREFA[estado]) throw new Error('estado is todo, doing, review or done')
       const dono = texto(a.dono).trim().toLowerCase()
       const busca = texto(a.busca).trim().toLowerCase()
       const semDono = ['nobody', 'none', 'no owner', 'ninguém', 'ninguem', 'sem dono', 'nenhum'].includes(
@@ -226,14 +234,14 @@ export const ferramentas: Ferramenta[] = [
     nivel: 'escrever',
     categoria: 'tarefas',
     descricao:
-      'Changes a board task by number: the state (a_fazer, fazendo, revisao, feita), the owner (agent name, or "nobody"), the priority (baixa, normal, alta) ' +
+      'Changes a board task by number: the state (todo, doing, review, done), the owner (agent name, or "nobody"), the priority (low, normal, high) ' +
       "or archives it (takes it off the board; nothing is deleted). Give the reason: it becomes a comment on the task. It does not start anyone's work: for that, call the owner.",
     parametros: obj(
       {
         numero: { type: 'number', description: 'task number' },
-        estado: str('a_fazer, fazendo, revisao or feita; optional'),
+        estado: str('todo, doing, review or done; optional'),
         dono: str('agent name, or "nobody"; optional'),
-        prioridade: str('baixa, normal or alta; optional'),
+        prioridade: str('low, normal or high; optional'),
         arquivar: { type: 'boolean', description: 'take it off the board (it stays in the archived ones)' },
         motivo: str('why it changes, in one sentence'),
       },
@@ -248,9 +256,9 @@ export const ferramentas: Ferramenta[] = [
       if (!motivo) throw new Error('say the reason for the change')
       const muda: Partial<Pick<Tarefa, 'estado' | 'agenteId' | 'prioridade' | 'arquivada'>> = {}
       const feito: string[] = []
-      const estado = texto(a.estado).trim()
+      const estado = textoEmIngles('tasks.state', texto(a.estado).trim())
       if (estado) {
-        if (!ESTADOS_TAREFA[estado]) throw new Error('estado is a_fazer, fazendo, revisao or feita')
+        if (!ESTADOS_TAREFA[estado]) throw new Error('estado is todo, doing, review or done')
         if (estado !== t.estado) {
           muda.estado = estado as Tarefa['estado']
           feito.push(`state: ${ESTADOS_TAREFA[t.estado]} → ${ESTADOS_TAREFA[estado]}`)
@@ -270,9 +278,9 @@ export const ferramentas: Ferramenta[] = [
           feito.push(`owner: ${antes} → ${alvo?.nome ?? 'nobody'}`)
         }
       }
-      const prioridade = texto(a.prioridade).trim()
+      const prioridade = textoEmIngles('tasks.priority', texto(a.prioridade).trim())
       if (prioridade) {
-        if (!ORDEM_PRIORIDADE.includes(prioridade)) throw new Error('prioridade is baixa, normal or alta')
+        if (!ORDEM_PRIORIDADE.includes(prioridade)) throw new Error('prioridade is low, normal or high')
         if (prioridade !== t.prioridade) {
           muda.prioridade = prioridade as Tarefa['prioridade']
           feito.push(`priority: ${t.prioridade} → ${prioridade}`)

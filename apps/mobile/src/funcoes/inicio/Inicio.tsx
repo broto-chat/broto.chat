@@ -42,7 +42,7 @@ export default function Inicio() {
   const agentes = useEstado((e) => e.agentes)
   const time = useEstado((e) => e.nomeDoTime)
   const aoVivo = useEstado((e) => e.aoVivo)
-  const pedidos = useEstado((e) => e.aprovacoes.some((a) => a.estado === 'pendente' && !a.reservada))
+  const pedidos = useEstado((e) => e.aprovacoes.some((a) => a.estado === 'pending' && !a.reservada))
   const { y, aoRolar } = useRolagemDoTitulo()
   const [busca, setBusca] = useState('')
   const [relendo, setRelendo] = useState(false)

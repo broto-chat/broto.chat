@@ -48,13 +48,13 @@ test('somente local: padrão falso, valida provedor e reserva, duplica e deixa r
     return { status: r.status, dados }
   }
   const ws = (
-    await u('POST', '/api/conta/cadastro', {
+    await u('POST', '/api/account/signup', {
       nome: 'Loc',
       email: 'loc@local.test',
       senha: 'senha-bem-longa-1',
     })
   ).dados.workspaces[0].id
-  const base = `/api/w/${ws}/agentes`
+  const base = `/api/w/${ws}/agents`
 
   const comum = await u('POST', base, { nome: 'Comum', provedor: 'anthropic', modelo: 'x' })
   expect(comum.status).toBe(201)
@@ -94,11 +94,11 @@ test('somente local: padrão falso, valida provedor e reserva, duplica e deixa r
   expect(ok.status).toBe(200)
   expect(banco.eventos(ws, 50, { tipo: 'agente.alterado' }).length).toBeGreaterThan(0)
 
-  const copia = await u('POST', `${base}/${local.dados.agente.id}/duplicar`)
+  const copia = await u('POST', `${base}/${local.dados.agente.id}/duplicate`)
   expect(copia.dados.agente.somenteLocal).toBe(true)
 
   // lote: a mesma regra, sem atalho
-  const lote = await u('POST', `${base}/lote`, {
+  const lote = await u('POST', `${base}/batch`, {
     itens: [{ id: local.dados.agente.id, provedor: 'anthropic', modelo: 'x' }],
   })
   expect(lote.dados.feitos).toHaveLength(0)
@@ -125,13 +125,13 @@ test('reserva de modelo: padrão, limite de 3, repetida, somente local e duplica
     return { status: r.status, dados }
   }
   const ws = (
-    await u('POST', '/api/conta/cadastro', {
+    await u('POST', '/api/account/signup', {
       nome: 'Res',
       email: 'res@local.test',
       senha: 'senha-bem-longa-1',
     })
   ).dados.workspaces[0].id
-  const base = `/api/w/${ws}/agentes`
+  const base = `/api/w/${ws}/agents`
   const m = (modelo: string, provedor = 'ollama') => ({ provedor, modelo })
 
   const a = await u('POST', base, { nome: 'Rv', provedor: 'ollama', modelo: 'llama3' })
@@ -156,14 +156,14 @@ test('reserva de modelo: padrão, limite de 3, repetida, somente local e duplica
   await u('PATCH', `${base}/${id}`, { somenteLocal: true })
   expect((await u('PATCH', `${base}/${id}`, { modeloReserva: [m('x', 'openai')] })).status).toBe(400)
 
-  const dup = await u('POST', `${base}/${id}/duplicar`, {})
+  const dup = await u('POST', `${base}/${id}/duplicate`, {})
   expect(dup.dados.agente.modeloReserva).toHaveLength(2)
   expect(dup.dados.agente.politicaTroca).toBe('automatico')
 
   // conta da reserva: precisa ser do workspace e do mesmo provedor
   const meuCookie = cookie
   const outro = (
-    await u('POST', '/api/conta/cadastro', {
+    await u('POST', '/api/account/signup', {
       nome: 'Outro',
       email: 'outro@local.test',
       senha: 'senha-bem-longa-1',

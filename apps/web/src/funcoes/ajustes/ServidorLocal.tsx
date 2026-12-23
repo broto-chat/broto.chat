@@ -4,7 +4,7 @@ import { api } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
 import { useRelataVoltaDaAtualizacao } from '../../ganchos/ponte'
-import { Botao, Interruptor, quando } from '../../primitivas/base'
+import { Botao, Interruptor, quando, Segmentado } from '../../primitivas/base'
 import { Icone } from '../../primitivas/Icone'
 import { Linha } from '../../primitivas/Linha'
 import { type Ponte, VersaoInstalada } from './Computador'
@@ -111,6 +111,24 @@ export function OApp({ e, pc }: { e: EstadoComputador; pc: Ponte }) {
               rotulo={t('settings.localServer.auto.label')}
               ligado={e.atualizacao.automatica}
               muda={(v) => pc.muda({ atualizacao: { automatica: v } })}
+            />
+          </Linha>
+          <Linha
+            titulo={t('settings.localServer.channel.title')}
+            texto={
+              (e.atualizacao.canal ?? 'estavel') === 'beta'
+                ? t('settings.localServer.channel.beta')
+                : t('settings.localServer.channel.stable')
+            }
+          >
+            <Segmentado
+              rotulo={t('settings.localServer.channel.title')}
+              valor={e.atualizacao.canal ?? 'estavel'}
+              opcoes={[
+                { valor: 'estavel', texto: t('settings.localServer.channel.optStable') },
+                { valor: 'beta', texto: t('settings.localServer.channel.optBeta') },
+              ]}
+              muda={(v) => pc.muda({ atualizacao: { canal: v } })}
             />
           </Linha>
           {desfeita && (

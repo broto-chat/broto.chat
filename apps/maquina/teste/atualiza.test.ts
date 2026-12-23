@@ -15,9 +15,9 @@ function servidor(js: string, manifesto: Record<string, unknown> = {}) {
     port: 0,
     fetch(req) {
       const u = new URL(req.url).pathname
-      if (u === '/api/maquina/programa.json')
+      if (u === '/api/machine/program.json')
         return Response.json({ protocolo: VERSAO_PROTOCOLO, sha256: sha(js), ...manifesto })
-      if (u === '/api/maquina/programa.js') return new Response(js)
+      if (u === '/api/machine/program.js') return new Response(js)
       return new Response('x', { status: 404 })
     },
   })
@@ -28,7 +28,7 @@ const arquivo = (nome: string, conteudo: string) => {
   return a
 }
 
-test('máquina antiga baixa o programa novo, troca o arquivo e reinicia', async () => {
+test('an old machine downloads the new program, swaps the file and restarts', async () => {
   const s = servidor('novo()')
   const a = arquivo('a.js', 'velho()')
   let reiniciou = 0
@@ -44,7 +44,7 @@ test('máquina antiga baixa o programa novo, troca o arquivo e reinicia', async 
   expect(readFileSync(`${a}.anterior`, 'utf8')).toBe('velho()')
 })
 
-test('programa igual: não faz nada', async () => {
+test('same program: does nothing', async () => {
   const s = servidor('igual()')
   const a = arquivo('b.js', 'igual()')
   let reiniciou = 0
@@ -58,7 +58,7 @@ test('programa igual: não faz nada', async () => {
   expect(reiniciou).toBe(0)
 })
 
-test('hash que não bate: mantém o programa atual', async () => {
+test('hash that does not match: keeps the current program', async () => {
   const s = servidor('adulterado()', { sha256: sha('outro()') })
   const a = arquivo('c.js', 'velho()')
   let reiniciou = 0
@@ -74,7 +74,7 @@ test('hash que não bate: mantém o programa atual', async () => {
   expect(existsSync(`${a}.anterior`)).toBe(false)
 })
 
-test('protocolo mais velho que o da máquina: não volta atrás', async () => {
+test("protocol older than the machine's: does not roll back", async () => {
   const s = servidor('novo()', { protocolo: VERSAO_PROTOCOLO - 1 })
   const a = arquivo('d.js', 'velho()')
   const r = await atualizaPrograma({ servidor: `http://localhost:${s.port}`, arquivo: a, reinicia: () => {} })
@@ -83,7 +83,7 @@ test('protocolo mais velho que o da máquina: não volta atrás', async () => {
   expect(readFileSync(a, 'utf8')).toBe('velho()')
 })
 
-test('não entra em laço: o mesmo programa não é tentado duas vezes', async () => {
+test('does not loop: the same program is not tried twice', async () => {
   const s = servidor('novo()')
   const a = arquivo('e.js', 'velho()')
   const op = { servidor: `http://localhost:${s.port}`, arquivo: a, reinicia: () => {} }
@@ -93,7 +93,7 @@ test('não entra em laço: o mesmo programa não é tentado duas vezes', async (
   s.stop(true)
 })
 
-test('sem arquivo ou servidor fora do ar: ignora ou falha sem derrubar', async () => {
+test('no file or server down: ignores or fails without crashing', async () => {
   expect(
     await atualizaPrograma({
       servidor: 'http://localhost:1',
@@ -107,7 +107,7 @@ test('sem arquivo ou servidor fora do ar: ignora ou falha sem derrubar', async (
   )
 })
 
-test('servidor em http fora do loopback: não busca nada', async () => {
+test('http server outside loopback: fetches nothing', async () => {
   const a = arquivo('g.js', 'velho()')
   let chamou = 0
   const busca = (async () => {
@@ -127,7 +127,7 @@ test('servidor em http fora do loopback: não busca nada', async () => {
   expect(destinoSeguro('lixo')).toBe(false)
 })
 
-test('os dois downloads recusam redirecionamento', async () => {
+test('both downloads refuse redirects', async () => {
   const a = arquivo('h.js', 'velho()')
   const modos: unknown[] = []
   const busca = (async (u: string, init?: RequestInit) => {
@@ -139,7 +139,7 @@ test('os dois downloads recusam redirecionamento', async () => {
   expect(modos).toEqual(['error', 'error'])
 })
 
-test('troca guarda o anterior por cópia e deixa o programa em prova', async () => {
+test('swap keeps the previous one as a copy and leaves the program on probation', async () => {
   const s = servidor('novo()')
   const a = arquivo('f.js', 'velho()')
   await atualizaPrograma({ servidor: `http://localhost:${s.port}`, arquivo: a, reinicia: () => {} })
@@ -150,7 +150,7 @@ test('troca guarda o anterior por cópia e deixa o programa em prova', async () 
   expect(readFileSync(`${a}.prova`, 'utf8')).toBe('trocado')
 })
 
-test('programa novo que trava: na segunda subida em prova volta o anterior', () => {
+test('new program that hangs: on the second probation start the previous one is restored', () => {
   const a = arquivo('g.js', 'novo-ruim()')
   writeFileSync(`${a}.anterior`, 'velho()')
   writeFileSync(`${a}.prova`, 'trocado')
@@ -165,7 +165,7 @@ test('programa novo que trava: na segunda subida em prova volta o anterior', () 
   expect(restauraSeTravou(a)).toBe(false)
 })
 
-test('programa novo que ligou é confirmado e não é restaurado', () => {
+test('new program that started is confirmed and not restored', () => {
   const a = arquivo('h.js', 'novo-bom()')
   writeFileSync(`${a}.anterior`, 'velho()')
   writeFileSync(`${a}.prova`, 'iniciado')
@@ -174,7 +174,7 @@ test('programa novo que ligou é confirmado e não é restaurado', () => {
   expect(readFileSync(a, 'utf8')).toBe('novo-bom()')
 })
 
-test('sem .anterior não há o que restaurar e a prova some', () => {
+test('without .anterior there is nothing to restore and the probation clears', () => {
   const a = arquivo('i.js', 'x()')
   writeFileSync(`${a}.prova`, 'iniciado')
   expect(restauraSeTravou(a)).toBe(false)

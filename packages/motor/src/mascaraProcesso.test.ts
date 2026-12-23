@@ -8,7 +8,7 @@ import { mascaraDoProcesso } from './ferramentas/processos'
 const TOKEN = 'ghs_TokenDeMentiraDoTime1234567890'
 
 describe('mascaraDoProcesso', () => {
-  test('esconde o token cru, em base64 e dentro do cabeçalho Basic', async () => {
+  test('hides the raw token, in base64 and inside the Basic header', async () => {
     const dir = pastaTemporaria('broto-mascara-')
     try {
       const db = new Banco(join(dir, 'broto.db'))
@@ -28,7 +28,7 @@ describe('mascaraDoProcesso', () => {
     }
   })
 
-  test('sem conseguir buscar o token, devolve null e a saída fica retida', async () => {
+  test('unable to fetch the token, returns null and the output is withheld', async () => {
     const dir = pastaTemporaria('broto-mascara-')
     try {
       const db = new Banco(join(dir, 'broto.db'))

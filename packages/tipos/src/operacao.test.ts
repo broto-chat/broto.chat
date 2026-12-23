@@ -19,8 +19,8 @@ const ex = (id: string, agenteId: string, estado: Execucao['estado'], extra: Par
     ...extra,
   }) as Execucao
 
-describe('painel de operação', () => {
-  test('prioridade segue a fila do banco', () => {
+describe('operations panel', () => {
+  test('priority follows the database queue', () => {
     expect(prioridadeDe({ conversaId: 'c', tarefaId: null, rotinaId: null })).toBe('conversa')
     expect(prioridadeDe({ conversaId: 'c', tarefaId: null, rotinaId: null, segundoPlano: true })).toBe(
       'outro',
@@ -29,20 +29,20 @@ describe('painel de operação', () => {
     expect(prioridadeDe({ conversaId: null, tarefaId: null, rotinaId: 'r' })).toBe('outro')
   })
 
-  test('conta, ordena a fila e põe quem trabalha em cima', () => {
+  test('counts, sorts the queue and puts whoever is working on top', () => {
     const p = montaOperacao({
       capacidade: 16,
       agentes: [ag('a', 'Ana'), ag('b', 'Bia'), ag('c', 'Caio')],
       ativas: [
-        ex('r1', 'b', 'rodando'),
-        ex('f-rotina', 'a', 'na_fila', { rotinaId: 'r', criadoEm: 10 }),
-        ex('f-conversa', 'b', 'na_fila', { conversaId: 'c', criadoEm: 20 }),
-        ex('e1', 'c', 'esperando'),
+        ex('r1', 'b', 'running'),
+        ex('f-rotina', 'a', 'queued', { rotinaId: 'r', criadoEm: 10 }),
+        ex('f-conversa', 'b', 'queued', { conversaId: 'c', criadoEm: 20 }),
+        ex('e1', 'c', 'waiting'),
       ],
       terminadas: [
-        ex('ok1', 'a', 'pronta', { criadoEm: 0, atualizadoEm: 120_000 }),
-        ex('ok2', 'a', 'pronta', { criadoEm: 0, atualizadoEm: 240_000 }),
-        ex('x', 'a', 'falhou'),
+        ex('ok1', 'a', 'ready', { criadoEm: 0, atualizadoEm: 120_000 }),
+        ex('ok2', 'a', 'ready', { criadoEm: 0, atualizadoEm: 240_000 }),
+        ex('x', 'a', 'failed'),
       ],
       verificacoes: [
         { criadoEm: 5, dados: { repositorio: 'time/app', ok: true } },
@@ -72,7 +72,7 @@ describe('painel de operação', () => {
     ])
   })
 
-  test('as regras do contrato por projeto: a de agora, a do começo e a última de cada dia', () => {
+  test('the contract rules per project: the current one, the first and the last of each day', () => {
     const DIA = 86_400_000
     const p = montaOperacao({
       capacidade: 1,

@@ -15,20 +15,20 @@ const base = {
   risco: 'baixo',
   motivo: '',
   liberavel: false,
-  estado: 'aprovada',
+  estado: 'approved',
   decididaPor: null,
   decididaEm: 1,
   criadoEm: 0,
 } as never
 
 describe('CartaoAprovacao', () => {
-  test('mostra selo, título, rastro e o detalhe recolhido', () => {
+  test('shows badge, title, trail and the collapsed detail', () => {
     const h = renderToStaticMarkup(<VistaAprovacao ap={base} />)
     expect(h).toContain('Approved')
     expect(h).toContain('Enviar o e-mail')
     expect(h).toContain('See what was done')
   })
-  test('pedido do cofre nunca mostra o resumo nem os argumentos', () => {
+  test('vault request never shows the summary or the arguments', () => {
     const ap = {
       ...(base as object),
       ferramenta: 'cofre_pedir',
@@ -38,9 +38,9 @@ describe('CartaoAprovacao', () => {
     expect(h).not.toContain('SEGREDO')
     expect(h).not.toContain('See what')
   })
-  test('pendente não renderiza', () => {
+  test('pending does not render', () => {
     expect(
-      renderToStaticMarkup(<VistaAprovacao ap={{ ...(base as object), estado: 'pendente' } as never} />),
+      renderToStaticMarkup(<VistaAprovacao ap={{ ...(base as object), estado: 'pending' } as never} />),
     ).toBe('')
   })
 })

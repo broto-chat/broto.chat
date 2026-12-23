@@ -48,7 +48,7 @@ export function Leitura({
     (s) => !secoes.some((x) => x.titulo.toLowerCase() === s.titulo.toLowerCase()),
   )
   const diasDesde = Math.floor((Date.now() - nota.revisadaEm) / 86_400_000)
-  const vencida = nota.estado === 'ativa' && tipo.revisarDias !== null && diasDesde > tipo.revisarDias
+  const vencida = nota.estado === 'active' && tipo.revisarDias !== null && diasDesde > tipo.revisarDias
   const foraDoTeto = nota.sempre && regrasSempre(notas, nota.setorId).cortadas.some((n) => n.id === nota.id)
   const age = async (f: () => Promise<unknown>) => {
     setErro('')
@@ -72,7 +72,7 @@ export function Leitura({
         <div className="linha">
           <ChipTipo tipo={tipo} />
           {setor && <span className="pilula pequena">{setor.nome}</span>}
-          {nota.estado === 'arquivada' && <Etiqueta papel="neutro">{t('library.reading.archived')}</Etiqueta>}
+          {nota.estado === 'archived' && <Etiqueta papel="neutro">{t('library.reading.archived')}</Etiqueta>}
         </div>
         <div className="linha">
           <h2>{nota.titulo}</h2>
@@ -120,7 +120,7 @@ export function Leitura({
         </p>
       </header>
 
-      {nota.estado === 'sugerida' && (
+      {nota.estado === 'suggested' && (
         <Aviso icone="ia" papel="ia">
           <span>
             <b>{autor(nota.autorTipo, nota.autorId)?.nome ?? t('library.review.anAgent')}</b>{' '}
@@ -271,13 +271,13 @@ export function Leitura({
               onClick={() =>
                 age(() =>
                   api.mudaPagina(ws, nota.id, {
-                    estado: nota.estado === 'arquivada' ? 'ativa' : 'arquivada',
+                    estado: nota.estado === 'archived' ? 'active' : 'archived',
                   }),
                 )
               }
             >
               <Icone nome="pasta" tamanho={13} />{' '}
-              {nota.estado === 'arquivada' ? t('library.reading.restore') : t('library.reading.archive')}
+              {nota.estado === 'archived' ? t('library.reading.restore') : t('library.reading.archive')}
             </button>
             <button type="button" className="link-botao pequeno discreto" onClick={() => setApagar(true)}>
               <Icone nome="lixo" tamanho={13} /> {t('library.reading.delete')}

@@ -5,6 +5,7 @@ import { traduz } from './i18n'
 import { redige } from './logSeguro'
 import { type AcessosDoPacote, acessosDoPacote } from './subagenteDoClaudeCode'
 import { comTextos } from './textosLazy'
+import { valorEmIngles } from './valoresRenomeados'
 
 export const FORMATO_TIME = 'broto.time'
 
@@ -114,8 +115,7 @@ export const LIMITES_PACOTE = {
 }
 
 export type LeituraDoPacote =
-  | { ok: true; pacote: PacoteDeTime; de: 'broto' | 'bundle' }
-  | { ok: false; erro: string }
+  { ok: true; pacote: PacoteDeTime; de: 'broto' | 'bundle' } | { ok: false; erro: string }
 
 const obj = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -188,7 +188,7 @@ function normalizaArquivoDoBroto(b: Record<string, unknown>): PacoteDeTime {
         agente: txt(r.agente, 200),
         instrucao: txt(r.instrucao, 100_000),
         canal: typeof r.canal === 'string' ? r.canal : null,
-        quando: txt(r.quando, 200),
+        quando: valorEmIngles('routines.schedule', txt(r.quando, 200)) as string,
         em: typeof r.em === 'string' ? r.em : null,
         fuso: typeof r.fuso === 'string' ? r.fuso : null,
         ativa: r.ativa === true,
@@ -333,13 +333,13 @@ export function deBundle(b: Record<string, unknown>): PacoteDeTime {
         const dia = txt(t.rule.start, 10)
         const hora = txt(t.rule.time, 5) || '09:00'
         if (dia) {
-          quando = 'uma vez'
+          quando = 'once'
           em = `${dia}T${hora}`
         }
       } else quando = regraParaCron(t.rule)
       fuso = typeof t.rule.timezone === 'string' ? t.rule.timezone : null
     } else if (typeof t.at === 'string') {
-      quando = 'uma vez'
+      quando = 'once'
       em = t.at
     } else if (t.webhook === true) quando = 'webhook'
     if (!quando) {
@@ -417,13 +417,7 @@ export type TipoDoItem = 'habilidade' | 'agente' | 'canal' | 'rotina' | 'memoria
 export const ORDEM_DOS_TIPOS: TipoDoItem[] = ['habilidade', 'agente', 'canal', 'rotina', 'memoria']
 
 export type MotivoDoItem =
-  | 'existe'
-  | 'agente_fora'
-  | 'canal_fora'
-  | 'habilidade_invalida'
-  | 'agenda_invalida'
-  | 'repetido'
-  | 'falhou'
+  'existe' | 'agente_fora' | 'canal_fora' | 'habilidade_invalida' | 'agenda_invalida' | 'repetido' | 'falhou'
 
 export interface ItemDoPlano {
   tipo: TipoDoItem

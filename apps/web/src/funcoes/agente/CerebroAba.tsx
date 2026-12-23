@@ -28,7 +28,7 @@ export function CerebroAba({ agente }: { agente: Ag }) {
       .then((cs) => setContas(cs.filter((c) => !c.removidaEm)))
       .catch(() => {})
   }, [ws])
-  const contasDe = (p: Provedor) => contas.filter((c) => c.provedor === p && c.estado !== 'desativada')
+  const contasDe = (p: Provedor) => contas.filter((c) => c.provedor === p && c.estado !== 'disabled')
   const status = (p: Provedor) => {
     const n = contasDe(p).length
     if (n) return plural('agent.brain.status.accounts', n)

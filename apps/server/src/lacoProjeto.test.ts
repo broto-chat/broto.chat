@@ -23,7 +23,7 @@ describe('laço do projeto', () => {
       cifra: await criaCifra('l'.repeat(32)),
       buscaGithub: (async () => new Response('', { status: 500 })) as unknown as typeof fetch,
     })
-    const r = await app.app.request('http://localhost/api/conta/cadastro', {
+    const r = await app.app.request('http://localhost/api/account/signup', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ nome: 'Ana', email: 'ana@laco.test', senha: 'senha-bem-longa-1' }),
@@ -36,7 +36,7 @@ describe('laço do projeto', () => {
     rmSync(dir, { recursive: true, force: true })
   })
   const pede = (repo: string) =>
-    app.app.request(`http://localhost/api/w/${ws}/operacao/laco?repo=${encodeURIComponent(repo)}`, {
+    app.app.request(`http://localhost/api/w/${ws}/operation/loop?repo=${encodeURIComponent(repo)}`, {
       headers: { cookie },
     })
 

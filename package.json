@@ -32,12 +32,18 @@
     "release:build": "bun scripts/build-release.ts"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.10",
+    "@biomejs/biome": "2.6.11",
     "@types/bun": "1.4.5",
     "fast-check": "4.11.1",
     "typescript": "5.9.3"
   },
   "overrides": {
-    "plist": "5.2.2"
+    "plist": "5.2.2",
+    "domutils": "4.1.2"
+  },
+  "patchedDependencies": {
+    "@electron/packager@20.3.1": "patches/@electron%2Fpackager@20.3.1.patch",
+    "@electron/universal@3.0.6": "patches/@electron%2Funiversal@3.0.6.patch",
+    "@electron/osx-sign@2.7.2": "patches/@electron%2Fosx-sign@2.7.2.patch"
   }
 }

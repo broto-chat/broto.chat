@@ -141,12 +141,12 @@ export function Integracoes() {
       <details className="como-conectar">
         <summary>{t('settings.apps.integrations.howTo')}</summary>
         <p className="discreto pequeno">{t('settings.apps.integrations.howToHint')}</p>
-        <pre className="mono">{`curl -X POST ${endereco}/mensagens \\
+        <pre className="mono">{`curl -X POST ${endereco}/messages \\
   -H "Authorization: Bearer brti_…" \\
   -H "Content-Type: application/json" \\
   -d '{"canal": "${t('settings.apps.integrations.sampleChannel')}", "texto": "${t('settings.apps.integrations.sampleMessage')}"}'`}</pre>
         <p className="discreto pequeno">
-          <code>GET {endereco}/canais</code> {t('settings.apps.integrations.channelsEndpoint')}
+          <code>GET {endereco}/channels</code> {t('settings.apps.integrations.channelsEndpoint')}
         </p>
       </details>
 

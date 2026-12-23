@@ -212,7 +212,7 @@ const BASE: AppCatalogo[] = [
     categoria: 'docs',
     transporte: 'http',
     url: 'https://mcp.context7.com/mcp',
-    autenticacao: 'nenhuma',
+    autenticacao: 'none',
     guia: {
       indice: 'Current documentation of libraries and frameworks.',
       uso: 'First resolve the library name to the Context7 identifier; then ask for the documentation with a short topic (e.g. routing, authentication). Use before writing code with an API you are not sure about.',
@@ -617,7 +617,7 @@ const BASE: AppCatalogo[] = [
     categoria: 'código',
     transporte: 'http',
     url: 'https://mcp.deepwiki.com/mcp',
-    autenticacao: 'nenhuma',
+    autenticacao: 'none',
     guia: {
       indice: 'Generated documentation and questions about public GitHub repositories.',
       uso: 'Give the repository as owner/repo. Read the wiki structure before asking for a page, or ask a direct question. Public repositories only.',
@@ -677,7 +677,7 @@ const BASE: AppCatalogo[] = [
     categoria: 'design',
     transporte: 'http',
     url: 'https://mcp.excalidraw.com',
-    autenticacao: 'nenhuma',
+    autenticacao: 'none',
     guia: {
       indice: 'Hand-drawn diagrams in Excalidraw.',
       uso: 'Build with few boxes and arrows and short labels: a large diagram becomes unreadable. Return the link of the drawing for the person to open.',
@@ -692,7 +692,7 @@ const BASE: AppCatalogo[] = [
     categoria: 'design',
     transporte: 'http',
     url: 'https://mcp.draw.io/mcp',
-    autenticacao: 'nenhuma',
+    autenticacao: 'none',
     guia: {
       indice: 'Flow, architecture and sequence diagrams in draw.io.',
       uso: 'Build with few boxes and arrows and short labels: a large diagram becomes unreadable. Return the link of the diagram for the person to open.',
@@ -707,7 +707,7 @@ const BASE: AppCatalogo[] = [
     categoria: 'docs',
     transporte: 'http',
     url: 'https://learn.microsoft.com/api/mcp',
-    autenticacao: 'nenhuma',
+    autenticacao: 'none',
     guia: {
       indice: 'Official Microsoft documentation (Azure, .NET, Microsoft 365 and more).',
       uso: 'Search by topic and read the page before answering. Cite the link of the page used.',
@@ -722,7 +722,7 @@ const BASE: AppCatalogo[] = [
     categoria: 'docs',
     transporte: 'http',
     url: 'https://hf.co/mcp',
-    autenticacao: 'nenhuma',
+    autenticacao: 'none',
     guia: {
       indice: 'Hugging Face Hub models, datasets, Spaces and papers.',
       uso: 'Search by task or by name and read the model card (license, size) before recommending. Without an account, only what is public.',
@@ -738,7 +738,7 @@ const BASE: AppCatalogo[] = [
     transporte: 'stdio',
     url: 'npx',
     args: ['-y', '@playwright/mcp@latest'],
-    autenticacao: 'nenhuma',
+    autenticacao: 'none',
     guia: {
       indice: 'A browser on the machine that the agent controls: opens pages, clicks and fills in.',
       uso: 'Read the page through the accessibility snapshot before clicking, and click by its elements. Do not type passwords or payment data: stop and ask the person.',
@@ -754,7 +754,7 @@ const BASE: AppCatalogo[] = [
     transporte: 'stdio',
     url: 'npx',
     args: ['-y', '@modelcontextprotocol/server-filesystem', '~/Documentos'],
-    autenticacao: 'nenhuma',
+    autenticacao: 'none',
     guia: {
       indice: "A folder on the person's computer: read, write and move files.",
       uso: 'Only the allowed folder exists. List before reading and read before writing. Deleting or overwriting cannot be undone: say what will change first.',

@@ -26,8 +26,8 @@ export class Gestao extends BaseBanco {
   registraMudanca(d: Omit<Mudanca, 'id' | 'desfeitaEm' | 'desfeitaPor' | 'criadoEm'>): Mudanca {
     const id = novoId()
     this.roda(
-      `INSERT INTO mudancas (id, workspace_id, alvo_tipo, alvo_id, alvo_nome, acao, antes, depois, autor_tipo, autor_id,
-        em_nome_de, execucao_id, proposta_id, motivo, criado_em) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO changes (id, workspace_id, target_type, target_id, target_name, action, before_data, after_data, author_type, author_id,
+        on_behalf_of, run_id, proposal_id, reason, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       id,
       d.workspaceId,
       d.alvoTipo,
@@ -48,7 +48,7 @@ export class Gestao extends BaseBanco {
   }
 
   mudanca(id: Id): Mudanca | null {
-    const l = this.um('SELECT * FROM mudancas WHERE id = ?', id)
+    const l = this.um('SELECT * FROM changes WHERE id = ?', id)
     return l ? paraMudanca(l) : null
   }
 
@@ -56,23 +56,23 @@ export class Gestao extends BaseBanco {
     const onde = ['workspace_id = ?']
     const vals: unknown[] = [workspaceId]
     if (f.alvoId) {
-      onde.push('alvo_id = ?')
+      onde.push('target_id = ?')
       vals.push(f.alvoId)
     }
     if (f.alvoTipo) {
-      onde.push('alvo_tipo = ?')
+      onde.push('target_type = ?')
       vals.push(f.alvoTipo)
     }
     vals.push(Math.min(f.limite ?? 100, 500))
     return this.todos(
-      `SELECT * FROM mudancas WHERE ${onde.join(' AND ')} ORDER BY criado_em DESC LIMIT ?`,
+      `SELECT * FROM changes WHERE ${onde.join(' AND ')} ORDER BY created_at DESC LIMIT ?`,
       ...vals,
     ).map(paraMudanca)
   }
 
   marcaDesfeita(id: Id, pessoaId: Id | null) {
     this.roda(
-      'UPDATE mudancas SET desfeita_em = ?, desfeita_por = ? WHERE id = ? AND desfeita_em IS NULL',
+      'UPDATE changes SET undone_at = ?, undone_by = ? WHERE id = ? AND undone_at IS NULL',
       Date.now(),
       pessoaId,
       id,
@@ -87,7 +87,7 @@ export class Gestao extends BaseBanco {
   ) {
     const id = novoId()
     this.roda(
-      `INSERT INTO propostas (id, workspace_id, agente_id, execucao_id, conversa_id, titulo, porque, itens, criado_em)
+      `INSERT INTO proposals (id, workspace_id, agent_id, run_id, conversation_id, title, why, items, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       id,
       d.workspaceId,
@@ -103,7 +103,7 @@ export class Gestao extends BaseBanco {
   }
 
   proposta(id: Id): Proposta | null {
-    const l = this.um('SELECT * FROM propostas WHERE id = ?', id)
+    const l = this.um('SELECT * FROM proposals WHERE id = ?', id)
     return l ? paraProposta(l) : null
   }
 
@@ -111,12 +111,12 @@ export class Gestao extends BaseBanco {
     return (
       estado
         ? this.todos(
-            'SELECT * FROM propostas WHERE workspace_id = ? AND estado = ? ORDER BY criado_em DESC',
+            'SELECT * FROM proposals WHERE workspace_id = ? AND state = ? ORDER BY created_at DESC',
             workspaceId,
             estado,
           )
         : this.todos(
-            'SELECT * FROM propostas WHERE workspace_id = ? ORDER BY criado_em DESC LIMIT 100',
+            'SELECT * FROM proposals WHERE workspace_id = ? ORDER BY created_at DESC LIMIT 100',
             workspaceId,
           )
     ).map(paraProposta)
@@ -124,13 +124,13 @@ export class Gestao extends BaseBanco {
 
   decideProposta(
     id: Id,
-    estado: 'aplicada' | 'recusada' | 'falhou',
+    estado: 'applied' | 'declined' | 'failed',
     pessoaId: Id,
     erro: string | null = null,
   ) {
     return (
       this.roda(
-        "UPDATE propostas SET estado = ?, decidida_por = ?, decidida_em = ?, erro = ? WHERE id = ? AND estado = 'aberta'",
+        "UPDATE proposals SET state = ?, decided_by = ?, decided_at = ?, error = ? WHERE id = ? AND state = 'open'",
         estado,
         pessoaId,
         Date.now(),
@@ -143,8 +143,8 @@ export class Gestao extends BaseBanco {
   anotaUsoDeConexao(d: Omit<UsoDeConexao, 'id' | 'em'> & { workspaceId: Id; em?: number }) {
     const em = d.em ?? Date.now()
     this.roda(
-      `INSERT INTO conexao_usos (id, workspace_id, conexao_id, ferramenta, titulo, agente_id, execucao_id,
-        conversa_id, nivel, ok, erro, duracao_ms, em) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO connection_uses (id, workspace_id, connection_id, tool, title, agent_id, run_id,
+        conversation_id, level, ok, error, duration_ms, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       novoId(),
       d.workspaceId,
       d.conexaoId,
@@ -159,12 +159,12 @@ export class Gestao extends BaseBanco {
       Math.max(0, Math.round(d.duracaoMs)),
       em,
     )
-    this.roda('DELETE FROM conexao_usos WHERE conexao_id = ? AND em < ?', d.conexaoId, em - 90 * DIA_MS)
+    this.roda('DELETE FROM connection_uses WHERE connection_id = ? AND at < ?', d.conexaoId, em - 90 * DIA_MS)
   }
 
   usosDaConexao(conexaoId: Id, limite = 50): UsoDeConexao[] {
     return this.todos(
-      'SELECT * FROM conexao_usos WHERE conexao_id = ? ORDER BY em DESC LIMIT ?',
+      'SELECT * FROM connection_uses WHERE connection_id = ? ORDER BY at DESC LIMIT ?',
       conexaoId,
       Math.min(Math.max(1, limite), 200),
     ).map(paraUsoDeConexao)
@@ -173,14 +173,14 @@ export class Gestao extends BaseBanco {
   resumoDeUsos(workspaceId: Id, desde: number): Record<Id, ResumoDeUsos> {
     const saida: Record<Id, ResumoDeUsos> = {}
     for (const l of this.todos(
-      `SELECT conexao_id, MAX(em) AS ultimo, SUM(CASE WHEN em >= ? THEN 1 ELSE 0 END) AS usos,
-        SUM(CASE WHEN em >= ? AND ok = 0 THEN 1 ELSE 0 END) AS falhas
-        FROM conexao_usos WHERE workspace_id = ? GROUP BY conexao_id`,
+      `SELECT connection_id, MAX(at) AS ultimo, SUM(CASE WHEN at >= ? THEN 1 ELSE 0 END) AS uses,
+        SUM(CASE WHEN at >= ? AND ok = 0 THEN 1 ELSE 0 END) AS falhas
+        FROM connection_uses WHERE workspace_id = ? GROUP BY connection_id`,
       desde,
       desde,
       workspaceId,
     ))
-      saida[s(l.conexao_id)] = { ultimo: n(l.ultimo), usos: n(l.usos ?? 0), falhas: n(l.falhas ?? 0) }
+      saida[s(l.connection_id)] = { ultimo: n(l.ultimo), usos: n(l.uses ?? 0), falhas: n(l.falhas ?? 0) }
     return saida
   }
 
@@ -193,8 +193,8 @@ export class Gestao extends BaseBanco {
   }) {
     const agora = Date.now()
     this.roda(
-      `INSERT OR IGNORE INTO efeitos (id, workspace_id, execucao_id, chamada_id, ferramenta, argumentos, estado,
-        criado_em, atualizado_em) VALUES (?, ?, ?, ?, ?, ?, 'fazendo', ?, ?)`,
+      `INSERT OR IGNORE INTO effects (id, workspace_id, run_id, call_id, tool, arguments, state,
+        created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 'doing', ?, ?)`,
       novoId(),
       d.workspaceId,
       d.execucaoId,
@@ -208,19 +208,19 @@ export class Gestao extends BaseBanco {
   }
 
   efeito(execucaoId: Id, chamadaId: string): Efeito | null {
-    const l = this.um('SELECT * FROM efeitos WHERE execucao_id = ? AND chamada_id = ?', execucaoId, chamadaId)
+    const l = this.um('SELECT * FROM effects WHERE run_id = ? AND call_id = ?', execucaoId, chamadaId)
     return l ? paraEfeito(l) : null
   }
 
   efeitosDaExecucao(execucaoId: Id): Efeito[] {
-    return this.todos('SELECT * FROM efeitos WHERE execucao_id = ? ORDER BY criado_em', execucaoId).map(
+    return this.todos('SELECT * FROM effects WHERE run_id = ? ORDER BY created_at', execucaoId).map(
       paraEfeito,
     )
   }
 
-  fechaEfeito(id: Id, estado: 'feito' | 'falhou', resultado: string) {
+  fechaEfeito(id: Id, estado: 'done' | 'failed', resultado: string) {
     this.roda(
-      'UPDATE efeitos SET estado = ?, resultado = ?, atualizado_em = ? WHERE id = ?',
+      'UPDATE effects SET state = ?, result = ?, updated_at = ? WHERE id = ?',
       estado,
       resultado.slice(0, 20_000),
       Date.now(),
@@ -229,57 +229,56 @@ export class Gestao extends BaseBanco {
   }
 
   eventosDaExecucao(execucaoId: Id): EventoEntrada[] {
-    return this.todos(
-      'SELECT * FROM eventos_entrada WHERE execucao_id = ? ORDER BY criado_em',
-      execucaoId,
-    ).map(paraEventoEntrada)
+    return this.todos('SELECT * FROM inbound_events WHERE run_id = ? ORDER BY created_at', execucaoId).map(
+      paraEventoEntrada,
+    )
   }
 
   agentesComMemoria(minimo: number): Id[] {
     return this.todos(
-      `SELECT m.agente_id FROM memorias m JOIN agentes a ON a.id = m.agente_id
-       WHERE m.estado = 'ativa' AND a.arquivado = 0 GROUP BY m.agente_id HAVING count(*) >= ?`,
+      `SELECT m.agent_id FROM memories m JOIN agents a ON a.id = m.agent_id
+       WHERE m.state = 'active' AND a.archived = 0 GROUP BY m.agent_id HAVING count(*) >= ?`,
       minimo,
-    ).map((l) => s(l.agente_id))
+    ).map((l) => s(l.agent_id))
   }
 
   memoriaCuradaEm(agenteId: Id): number | null {
-    const l = this.um('SELECT memoria_curada_em FROM agentes WHERE id = ?', agenteId)
-    return l?.memoria_curada_em == null ? null : n(l.memoria_curada_em)
+    const l = this.um('SELECT memory_curated_at FROM agents WHERE id = ?', agenteId)
+    return l?.memory_curated_at == null ? null : n(l.memory_curated_at)
   }
 
   marcaMemoriaCurada(agenteId: Id, t = Date.now()) {
-    this.roda('UPDATE agentes SET memoria_curada_em = ? WHERE id = ?', t, agenteId)
+    this.roda('UPDATE agents SET memory_curated_at = ? WHERE id = ?', t, agenteId)
   }
 
   descartaEvento(id: Id) {
-    this.roda("UPDATE eventos_entrada SET estado = 'descartado' WHERE id = ? AND estado = 'pendente'", id)
+    this.roda("UPDATE inbound_events SET state = 'discarded' WHERE id = ? AND state = 'pending'", id)
   }
 
   eventosProntos(t = Date.now(), limite = 500): EventoEntrada[] {
     return this.todos(
-      "SELECT * FROM eventos_entrada WHERE estado = 'pendente' AND pronto_em <= ? ORDER BY criado_em LIMIT ?",
+      "SELECT * FROM inbound_events WHERE state = 'pending' AND ready_at <= ? ORDER BY created_at LIMIT ?",
       t,
       limite,
     ).map(paraEventoEntrada)
   }
 
   temEventosPendentes() {
-    return Boolean(this.um("SELECT 1 FROM eventos_entrada WHERE estado = 'pendente' LIMIT 1"))
+    return Boolean(this.um("SELECT 1 FROM inbound_events WHERE state = 'pending' LIMIT 1"))
   }
 
   ligaEventos(ids: Id[], execucaoId: Id): number {
     if (!ids.length) return 0
     return this.roda(
-      `UPDATE eventos_entrada SET estado = 'processando', execucao_id = ? WHERE estado = 'pendente' AND id IN (${ids.map(() => '?').join(',')})`,
+      `UPDATE inbound_events SET state = 'processing', run_id = ? WHERE state = 'pending' AND id IN (${ids.map(() => '?').join(',')})`,
       execucaoId,
       ...ids,
     ).changes
   }
 
-  fechaEventos(execucaoId: Id, estado: 'feito' | 'falhou') {
+  fechaEventos(execucaoId: Id, estado: 'done' | 'failed') {
     this.roda(
-      "UPDATE eventos_entrada SET estado = ? WHERE execucao_id = ? AND estado = 'processando'",
+      "UPDATE inbound_events SET state = ? WHERE run_id = ? AND state = 'processing'",
       estado,
       execucaoId,
     )
@@ -287,8 +286,8 @@ export class Gestao extends BaseBanco {
 
   eventosEntrada(workspaceId: Id, opcoes: { agenteId?: Id; limite?: number } = {}): EventoEntrada[] {
     return this.todos(
-      `SELECT * FROM eventos_entrada WHERE workspace_id = ? ${opcoes.agenteId ? 'AND agente_id = ?' : ''}
-       ORDER BY criado_em DESC LIMIT ?`,
+      `SELECT * FROM inbound_events WHERE workspace_id = ? ${opcoes.agenteId ? 'AND agent_id = ?' : ''}
+       ORDER BY created_at DESC LIMIT ?`,
       workspaceId,
       ...(opcoes.agenteId ? [opcoes.agenteId] : []),
       opcoes.limite ?? 100,
@@ -302,8 +301,8 @@ export class Gestao extends BaseBanco {
   ) {
     return (
       this.roda(
-        `UPDATE rotinas SET proxima_em = ?, ativa = coalesce(?, ativa), ultima_em = ?, ultimo_estado = 'na_fila'
-         WHERE id = ? AND proxima_em IS ?`,
+        `UPDATE routines SET next_at = ?, active = coalesce(?, active), last_at = ?, last_state = 'queued'
+         WHERE id = ? AND next_at IS ?`,
         d.proximaEm,
         d.ativa === undefined ? null : Number(d.ativa),
         d.ultimaEm,
@@ -315,13 +314,13 @@ export class Gestao extends BaseBanco {
 
   uso(workspaceId: Id, desde: number) {
     return this.todos(
-      `SELECT agente_id, count(*) AS execucoes, sum(tokens_entrada) AS entrada, sum(tokens_saida) AS saida
-       FROM execucoes WHERE workspace_id = ? AND criado_em >= ? GROUP BY agente_id`,
+      `SELECT agent_id, count(*) AS runs, sum(input_tokens) AS entrada, sum(output_tokens) AS saida
+       FROM runs WHERE workspace_id = ? AND created_at >= ? GROUP BY agent_id`,
       workspaceId,
       desde,
     ).map((l) => ({
-      agenteId: s(l.agente_id),
-      execucoes: n(l.execucoes),
+      agenteId: s(l.agent_id),
+      execucoes: n(l.runs),
       entrada: n(l.entrada),
       saida: n(l.saida),
     }))
@@ -329,18 +328,18 @@ export class Gestao extends BaseBanco {
 
   usoAgregado(workspaceId: Id, desde: number) {
     return this.todos(
-      `SELECT provedor, modelo, agente_id, conta_id, count(*) AS execucoes,
-        sum(tokens_entrada) AS entrada, sum(tokens_saida) AS saida
-       FROM execucoes WHERE workspace_id = ? AND criado_em >= ?
-       GROUP BY provedor, modelo, agente_id, conta_id ORDER BY execucoes DESC`,
+      `SELECT provider, model, agent_id, account_id, count(*) AS runs,
+        sum(input_tokens) AS entrada, sum(output_tokens) AS saida
+       FROM runs WHERE workspace_id = ? AND created_at >= ?
+       GROUP BY provider, model, agent_id, account_id ORDER BY runs DESC`,
       workspaceId,
       desde,
     ).map((l) => ({
-      provedor: ou(l.provedor) as Provedor | null,
-      modelo: ou(l.modelo) as string | null,
-      agenteId: s(l.agente_id),
-      contaId: ou(l.conta_id) as Id | null,
-      execucoes: n(l.execucoes),
+      provedor: ou(l.provider) as Provedor | null,
+      modelo: ou(l.model) as string | null,
+      agenteId: s(l.agent_id),
+      contaId: ou(l.account_id) as Id | null,
+      execucoes: n(l.runs),
       entrada: n(l.entrada),
       saida: n(l.saida),
     }))
@@ -348,15 +347,15 @@ export class Gestao extends BaseBanco {
 
   usoDiario(workspaceId: Id, desde: number) {
     return this.todos(
-      `SELECT date(criado_em / 1000, 'unixepoch', 'localtime') AS dia, agente_id, count(*) AS execucoes,
-        sum(tokens_entrada) AS entrada, sum(tokens_saida) AS saida
-       FROM execucoes WHERE workspace_id = ? AND criado_em >= ? GROUP BY dia, agente_id ORDER BY dia`,
+      `SELECT date(created_at / 1000, 'unixepoch', 'localtime') AS dia, agent_id, count(*) AS runs,
+        sum(input_tokens) AS entrada, sum(output_tokens) AS saida
+       FROM runs WHERE workspace_id = ? AND created_at >= ? GROUP BY dia, agent_id ORDER BY dia`,
       workspaceId,
       desde,
     ).map((l) => ({
       dia: s(l.dia),
-      agenteId: s(l.agente_id),
-      execucoes: n(l.execucoes),
+      agenteId: s(l.agent_id),
+      execucoes: n(l.runs),
       entrada: n(l.entrada),
       saida: n(l.saida),
     }))

@@ -135,7 +135,7 @@ export const convites: Convite[] = []
 export const sessoesDemo: Sessao[] = [
   {
     id: 's-este',
-    tipo: 'navegador',
+    tipo: 'browser',
     nome: 'This browser',
     criadoEm: agora() - 3 * DIA,
     usadoEm: agora(),
@@ -144,7 +144,7 @@ export const sessoesDemo: Sessao[] = [
   },
   {
     id: 's-celular',
-    tipo: 'navegador',
+    tipo: 'browser',
     nome: 'Safari on iOS',
     criadoEm: agora() - 9 * DIA,
     usadoEm: agora() - 20 * HORA,
@@ -226,7 +226,7 @@ export const contaDemo = (o: Partial<ContaIa> & Pick<ContaIa, 'id' | 'provedor' 
   email: '',
   plano: '',
   ordem: 0,
-  estado: 'ativa',
+  estado: 'active',
   limiteAte: null,
   ultimos4: '',
   criadoPor: null,
@@ -252,7 +252,7 @@ export const contasIa: ContaIa[] = [
     email: 'enrick@gmail.com',
     plano: 'pro',
     ordem: 1,
-    estado: 'limite',
+    estado: 'limit',
     limiteAte: Date.now() + 2 * 3_600_000,
   }),
   contaDemo({ id: 'ci-3', provedor: 'anthropic', apelido: 'Team API', ordem: 2 }),
@@ -361,7 +361,7 @@ export const pedidosDeExemplo: PedidoVerificacao[] = [
     patchId: 'pt-216',
     autorId: 'ag-teo',
     verificadorId: 'ag-bia',
-    estado: 'pedido',
+    estado: 'requested',
     criadoEm: agora() - 20 * 60_000,
     atualizadoEm: agora() - 20 * 60_000,
   },
@@ -374,7 +374,7 @@ export const pedidosDeExemplo: PedidoVerificacao[] = [
     patchId: 'pt-88',
     autorId: 'ag-rui',
     verificadorId: null,
-    estado: 'sem_candidato',
+    estado: 'no_candidate',
     criadoEm: agora() - 3 * HORA,
     atualizadoEm: agora() - 3 * HORA,
   },
@@ -392,14 +392,14 @@ const autor = (agenteId: string, repositorio: string, ramo: string, papel: Papel
 })
 
 export const autoriaDeExemplo: AutoriaPr[] = [
-  autor('ag-teo', 'time-broto/site', 'feat/annual-pricing', 'criou_ramo'),
-  autor('ag-teo', 'time-broto/site', 'feat/annual-pricing', 'abriu_pr'),
-  autor('ag-ana', 'time-broto/site', 'fix/footer', 'criou_ramo'),
-  autor('ag-ana', 'time-broto/site', 'fix/footer', 'conferiu'),
-  autor('ag-teo', 'time-broto/site', 'feat/blog', 'criou_ramo'),
-  autor('ag-teo', 'time-broto/site', 'feat/search', 'criou_ramo'),
-  autor('ag-teo', 'time-broto/site', 'feat/search', 'pediu_juntar'),
-  autor('ag-rui', 'time-broto/app', 'feat/notifications', 'criou_ramo'),
+  autor('ag-teo', 'time-broto/site', 'feat/annual-pricing', 'created_branch'),
+  autor('ag-teo', 'time-broto/site', 'feat/annual-pricing', 'opened_pr'),
+  autor('ag-ana', 'time-broto/site', 'fix/footer', 'created_branch'),
+  autor('ag-ana', 'time-broto/site', 'fix/footer', 'checked'),
+  autor('ag-teo', 'time-broto/site', 'feat/blog', 'created_branch'),
+  autor('ag-teo', 'time-broto/site', 'feat/search', 'created_branch'),
+  autor('ag-teo', 'time-broto/site', 'feat/search', 'asked_to_merge'),
+  autor('ag-rui', 'time-broto/app', 'feat/notifications', 'created_branch'),
 ]
 
 export const f = (nome: string, titulo: string, soLeitura: boolean, destrutiva = false): FerramentaApp => ({

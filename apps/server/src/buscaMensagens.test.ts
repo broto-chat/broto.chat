@@ -25,7 +25,7 @@ const pede = async (caminho: string) => {
 beforeAll(async () => {
   const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1', LIMITE_TENTATIVAS: '1000' })
   app = criaApp({ config: cfg, db: banco, cifra: await criaCifra('s'.repeat(32)) })
-  const r = await app.app.request('http://localhost/api/conta/cadastro', {
+  const r = await app.app.request('http://localhost/api/account/signup', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ nome: 'Ana', email: 'ana@busca.test', senha: 'senha-bem-longa-1' }),
@@ -71,20 +71,20 @@ test('acha por prefixo e sem acento, mais novas primeiro, só no que a pessoa v�
     texto: 'faturamento secreto',
   })
 
-  const r = await pede(`/api/w/${ws}/mensagens/busca?q=${encodeURIComponent('Migração fatur')}`)
+  const r = await pede(`/api/w/${ws}/messages/search?q=${encodeURIComponent('Migração fatur')}`)
   expect(r.status).toBe(200)
   expect(r.dados.map((x: { id: string }) => x.id)).toEqual([b.id, a.id])
   expect(r.dados[0].trecho).toContain('\u0002migracao\u0003')
 
-  const so = await pede(`/api/w/${ws}/mensagens/busca?q=faturamento&de=${seiva.id}`)
+  const so = await pede(`/api/w/${ws}/messages/search?q=faturamento&de=${seiva.id}`)
   expect(so.dados.map((x: { id: string }) => x.id)).toEqual([b.id])
 
   // editar a mensagem atualiza o índice
   banco.atualizaMensagem(a.id, { texto: 'Revise o contrato' })
-  const depois = await pede(`/api/w/${ws}/mensagens/busca?q=fatura`)
+  const depois = await pede(`/api/w/${ws}/messages/search?q=fatura`)
   expect(depois.dados.map((x: { id: string }) => x.id)).toEqual([b.id])
   expect(
-    (await pede(`/api/w/${ws}/mensagens/busca?q=contrato`)).dados.map((x: { id: string }) => x.id),
+    (await pede(`/api/w/${ws}/messages/search?q=contrato`)).dados.map((x: { id: string }) => x.id),
   ).toEqual([a.id])
-  expect((await pede(`/api/w/${ws}/mensagens/busca?q=a`)).dados).toEqual([])
+  expect((await pede(`/api/w/${ws}/messages/search?q=a`)).dados).toEqual([])
 })

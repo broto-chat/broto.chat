@@ -86,8 +86,8 @@ function cena(provedor: Provedor, acessos: Record<string, 'nenhum' | 'ler' | 'es
   return { db, p, w, motor, agente, conversa, tarefa, naTarefa, dataDir }
 }
 
-describe('tarefa que espera alguém não volta sozinha em laço', () => {
-  test('o agente disse que volta mais tarde: uma sessão só, tarefa em andamento e o retorno marcado', async () => {
+describe('a task waiting on someone does not loop back on its own', () => {
+  test('the agent said it will come back later: a single session, task in progress and the return scheduled', async () => {
     const prov = roteiro([
       chama('planejar', { itens: ['ler a api', 'abrir os PRs'] }),
       fala('Estou esperando o Enrick liberar o GitHub. Volto a olhar daqui a uma hora.'),
@@ -98,33 +98,33 @@ describe('tarefa que espera alguém não volta sozinha em laço', () => {
     await motor.ocioso()
     expect(db.execucoes(w.id)).toHaveLength(1)
     const fim = db.tarefa(t.id)
-    expect(fim?.estado).toBe('fazendo')
+    expect(fim?.estado).toBe('doing')
     expect(fim?.voltas).toBe(0)
     expect(db.rotinas(w.id).some((r) => r.nome.startsWith('Retorno:'))).toBe(true)
   })
 
-  test('sem plano e esperando alguém: fica em andamento, não vira "pronta para revisão"', async () => {
+  test('with no plan and waiting on someone: stays in progress, does not become "ready for review"', async () => {
     const prov = roteiro([fala('Preciso que o Enrick libere o terminal. Te aviso quando ele responder.')])
     const { db, w, motor, tarefa, naTarefa } = cena(prov)
     const t = tarefa()
     naTarefa(t.id)
     await motor.ocioso()
-    expect(db.tarefa(t.id)?.estado).toBe('fazendo')
+    expect(db.tarefa(t.id)?.estado).toBe('doing')
     // o retorno marcado pela promessa lembra o número da tarefa
     const retorno = db.rotinas(w.id).find((r) => r.nome.startsWith('Retorno:'))
     expect(retorno?.instrucao).toContain(`tarefa: ${t.numero}`)
   })
 
-  test('sem plano e sem esperar ninguém: vai para revisão, como antes', async () => {
+  test('with no plan and waiting on nobody: goes to review, as before', async () => {
     const prov = roteiro([fala('Feito, os PRs estão abertos.')])
     const { db, motor, tarefa, naTarefa } = cena(prov)
     const t = tarefa()
     naTarefa(t.id)
     await motor.ocioso()
-    expect(db.tarefa(t.id)?.estado).toBe('revisao')
+    expect(db.tarefa(t.id)?.estado).toBe('review')
   })
 
-  test('voltou sozinho e não avançou: para depois de uma volta, sem cair em revisão vazia', async () => {
+  test('came back on its own and did not advance: stops after one round, without landing in an empty review', async () => {
     const prov = roteiro([chama('planejar', { itens: ['a', 'b'] }), fala('Sigo travado no mesmo ponto.')])
     const { db, w, motor, tarefa, naTarefa } = cena(prov)
     const t = tarefa()
@@ -133,11 +133,11 @@ describe('tarefa que espera alguém não volta sozinha em laço', () => {
     // a primeira volta é de graça; a segunda sem avanço para o laço (antes eram oito)
     expect(db.execucoes(w.id)).toHaveLength(2)
     const fim = db.tarefa(t.id)
-    expect(fim?.estado).toBe('fazendo')
+    expect(fim?.estado).toBe('doing')
     expect(fim?.comentarios.at(-1)?.texto).toContain('não avancei')
   })
 
-  test('quem avança continua voltando sozinho até terminar', async () => {
+  test('whoever advances keeps coming back on their own until done', async () => {
     const prov = roteiro([
       chama('planejar', { itens: ['a', 'b'] }),
       chama('marcar_item', { numero: 1, verificacao: 'rodei o teste e passou 3 de 3' }),
@@ -150,12 +150,12 @@ describe('tarefa que espera alguém não volta sozinha em laço', () => {
     naTarefa(t.id)
     await motor.ocioso()
     expect(db.tarefa(t.id)?.plano.every((i) => i.feito)).toBe(true)
-    expect(db.tarefa(t.id)?.estado).toBe('revisao')
+    expect(db.tarefa(t.id)?.estado).toBe('review')
   })
 })
 
-describe('plano e prova pelo número da tarefa', () => {
-  test('fora da execução da tarefa, a prova vai para a tarefa que o agente disse', async () => {
+describe('plan and proof by task number', () => {
+  test('outside the task run, the proof goes to the task the agent said', async () => {
     const prov = roteiro([
       chama('anexar_prova', { tarefa: 1, titulo: 'os testes passaram', saida: '810 passaram' }),
       chama('registrar_progresso', { tarefa: 1, texto: 'PRs abertos, falta a QA' }),
@@ -177,7 +177,7 @@ describe('plano e prova pelo número da tarefa', () => {
     expect(fim?.progresso.at(-1)?.texto).toBe('PRs abertos, falta a QA')
   })
 
-  test('sem número e fora da tarefa, o erro diz como mandar', async () => {
+  test('without a number and outside the task, the error says how to send it', async () => {
     const prov = roteiro([chama('anexar_prova', { titulo: 'x', saida: 'y' }), fala('fim')])
     const { db, w, motor, agente, conversa } = cena(prov)
     motor.enfileira(
@@ -188,8 +188,8 @@ describe('plano e prova pelo número da tarefa', () => {
   })
 })
 
-describe('pedido para uma pessoa não expira', () => {
-  test('a ajuda na tela fica aberta além do prazo; uma aprovação de risco expira', () => {
+describe('a request to a person does not expire', () => {
+  test('on-screen help stays open past the deadline; a risk approval expires', () => {
     const { db, w, motor, agente, conversa } = cena(roteiro([]))
     const ws = db.workspace(w.id)
     if (ws)
@@ -222,13 +222,13 @@ describe('pedido para uma pessoa não expira', () => {
     })
     const cmd = db.criaAprovacao({ ...base, ferramenta: 'rodar_comando', chamadaId: 'c2', titulo: 'cmd' })
     motor.verificaPrazos(Date.now() + 60 * 60_000)
-    expect(db.aprovacao(tela.id)?.estado).toBe('pendente')
-    expect(db.aprovacao(cmd.id)?.estado).toBe('expirada')
+    expect(db.aprovacao(tela.id)?.estado).toBe('pending')
+    expect(db.aprovacao(cmd.id)?.estado).toBe('expired')
   })
 })
 
 describe('pedidos de ok', () => {
-  test('dizem o quê, e os seguidos da mesma execução entram na mesma mensagem', () => {
+  test('they say what, and consecutive ones from the same run go in the same message', () => {
     const { db, w, motor, agente, conversa } = cena(roteiro([]))
     const e = db.criaExecucao({
       workspaceId: w.id,
@@ -249,7 +249,7 @@ describe('pedidos de ok', () => {
     expect(db.mensagens(conversa.id).at(-1)?.texto).toBe('Preciso do seu ok: Rodar `ls`.')
   })
 
-  test('título hostil (milhares de espaços ou hífens) não trava o texto nem o nome do arquivo', () => {
+  test('a hostile title (thousands of spaces or hyphens) does not stall the text or the file name', () => {
     const t0 = performance.now()
     expect(textoDoPedido(1, `a${' \t'.repeat(50_000)}b${' '.repeat(50_000)}.`)).toStartWith(
       'I need your OK: a',
@@ -264,7 +264,7 @@ describe('pedidos de ok', () => {
     expect(performance.now() - t0).toBeLessThan(500)
   })
 
-  test('texto do pedido', () => {
+  test('request text', () => {
     expect(textoDoPedido(1, 'Rodar `ls`.')).toBe('I need your OK: Rodar `ls`.')
     expect(textoDoPedido(1, '')).toBe('I need your OK to continue.')
     expect(textoDoPedido(3, '')).toBe('I need your OK on 3 requests.')
@@ -274,8 +274,8 @@ describe('pedidos de ok', () => {
   })
 })
 
-describe('entregas chegam a quem lê a conversa', () => {
-  test('o zip que o colega entregou vai para recebidos/ e aparece no turno', async () => {
+describe('deliveries reach whoever reads the conversation', () => {
+  test('the zip the colleague delivered goes to received/ and shows up in the turn', async () => {
     const prov = roteiro([fala('vi o zip')])
     const { db, w, motor, agente, conversa, dataDir } = cena(prov)
     const colega = db.criaAgente(w.id, {
@@ -324,7 +324,7 @@ describe('entregas chegam a quem lê a conversa', () => {
     expect(JSON.stringify(prov.pedidos[0]?.turnos)).toContain(caminhoEntregaRecebida(parte))
   })
 
-  test('não copia de fora da pasta do autor', async () => {
+  test("does not copy from outside the author's folder", async () => {
     const prov = roteiro([fala('ok')])
     const { db, w, motor, agente, conversa, dataDir } = cena(prov)
     writeFileSync(join(dataDir, 'segredo.txt'), 'nada')
@@ -352,7 +352,7 @@ describe('entregas chegam a quem lê a conversa', () => {
     expect(existsSync(join(pastaDoAgente(dataDir, agente.id), caminhoEntregaRecebida(parte)))).toBe(false)
   })
 
-  test('a linha da conversa diz onde ficou a entrega', () => {
+  test('the conversation line says where the delivery landed', () => {
     const linha = linhaDeAnexos([
       { tipo: 'entrega', entregaId: 'abcdef123456', titulo: 'Gravação aba 1', formato: 'webm', resumo: '' },
     ])
@@ -360,8 +360,8 @@ describe('entregas chegam a quem lê a conversa', () => {
   })
 })
 
-describe('o agente sabe o que tem e o que falta', () => {
-  test('sem comandos, diz o acesso que falta e quem libera, em vez de "sumiu"', async () => {
+describe('the agent knows what it has and what is missing', () => {
+  test('without commands, says the missing access and who grants it, instead of "vanished"', async () => {
     const prov = roteiro([fala('ok')])
     const { db, w, motor, agente, conversa } = cena(prov, { comandos: 'nenhum' })
     motor.enfileira(
@@ -374,7 +374,7 @@ describe('o agente sabe o que tem e o que falta', () => {
     expect(sistema).not.toContain('Your commands run on the broto server')
   })
 
-  test('com comandos e sem máquina, ouve o que o servidor tem e que pode instalar sem pedir', async () => {
+  test('with commands and no machine, hears what the server has and what it can install without asking', async () => {
     const prov = roteiro([fala('ok')])
     const { db, w, motor, agente, conversa } = cena(prov)
     motor.enfileira(
@@ -388,14 +388,14 @@ describe('o agente sabe o que tem e o que falta', () => {
     expect(JSON.stringify(prov.pedidos[0]?.turnos)).toContain('in the timezone America/Sao_Paulo')
   })
 
-  test('o texto do servidor lista o que tem e o que falta', () => {
+  test('the server text lists what it has and what is missing', () => {
     const t = oQueOServidorTem((p) => p === 'git' || p === 'bun')
     expect(t).toMatch(/already has (git, bun|[\w, ]+)/)
   })
 })
 
-describe('terminal do agente', () => {
-  test('o que o agente instala na pasta dele entra no PATH, e o npm -g cai lá', () => {
+describe('agent terminal', () => {
+  test('what the agent installs in its folder goes into PATH, and npm -g lands there', () => {
     const env = ambienteLocal('/dados/agentes/a1', { PATH: '/usr/bin', SEGREDO: 'x' }, { GH_TOKEN: 't' })
     expect(env.PATH?.split(/[:;]/).slice(0, 4)).toEqual([
       join('/dados/agentes/a1', '.ferramentas', 'bin'),
@@ -408,7 +408,7 @@ describe('terminal do agente', () => {
     expect(env.SEGREDO).toBeUndefined()
   })
 
-  test('programa que falta vem com o jeito de instalar', () => {
+  test('a missing program comes with how to install it', () => {
     expect(dicaDeProgramaFaltando(127, 'sh: 1: gh: not found')).toContain('github.com/cli/cli/releases')
     expect(dicaDeProgramaFaltando(127, 'sh: line 1: node: command not found')).toContain('bun')
     expect(dicaDeProgramaFaltando(127, 'sh: pnpm: not found')).toContain('npm i -g')
@@ -418,7 +418,7 @@ describe('terminal do agente', () => {
 })
 
 describe('resultado de app MCP', () => {
-  test('o arquivo do GitHub vem inteiro, não só "baixou"', () => {
+  test('the GitHub file comes whole, not just "downloaded"', () => {
     const t = textoDoResultado({
       content: [
         { type: 'text', text: 'successfully downloaded text file (SHA: abc)' },
@@ -432,7 +432,7 @@ describe('resultado de app MCP', () => {
     expect(t).toContain('repo://x/page.tsx')
   })
 
-  test('recurso binário e link são descritos', () => {
+  test('a binary resource and a link are described', () => {
     const t = textoDoResultado({
       content: [
         { type: 'resource', resource: { uri: 'repo://x/logo.png', mimeType: 'image/png', blob: 'AAA' } },
@@ -444,8 +444,8 @@ describe('resultado de app MCP', () => {
   })
 })
 
-describe('time criado pela conversa', () => {
-  test('dev e QA nascem com terminal; PM não; o que veio pedido vence', () => {
+describe('team created through the conversation', () => {
+  test('dev and QA are born with a terminal; PM is not; what was requested wins', () => {
     const db = new Banco()
     const dona = db.criaPessoa('d@x.y', 'Dona', 'x')
     const w = db.criaWorkspace('MASP', dona.id)
@@ -469,7 +469,7 @@ describe('time criado pela conversa', () => {
     expect(db.agentePorNome(w.id, 'Tutu')?.acessos.comandos).toBe('nenhum')
   })
 
-  test('mudar acessos devolve o que ficou valendo, lido do banco', async () => {
+  test('changing access returns what ended up in force, read from the database', async () => {
     const prov = roteiro([
       chama('alterar_agente', {
         agente: 'Rui',
@@ -490,9 +490,9 @@ describe('time criado pela conversa', () => {
       }),
     )
     await motor.ocioso()
-    const [ap] = db.aprovacoes(w.id, 'pendente')
+    const [ap] = db.aprovacoes(w.id, 'pending')
     if (ap) {
-      motor.decide(ap.id, 'aprovada', p.id)
+      motor.decide(ap.id, 'approved', p.id)
       await motor.ocioso()
     }
     expect(JSON.stringify(prov.pedidos.at(-1)?.turnos)).toContain('Access of Rui now: comandos escrever')

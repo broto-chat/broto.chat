@@ -1,4 +1,5 @@
 {
+  "mascara-segredo-so-por-funcao": {},
   "env-so-no-config": {
     "apps/broto/src/main.ts": 12,
     "apps/desktop/scripts/empacota.ts": 6,
@@ -147,7 +148,7 @@
   },
   "alocacao-no-quadro": {},
   "arquivo-grande": {
-    "apps/desktop/src/principal/inicio/main.ts": 1146,
+    "apps/desktop/src/principal/inicio/main.ts": 1135,
     "packages/db/src/migracoes.ts": 1039,
     "packages/mascote/src/motor/reacoes.ts": 997
   },
@@ -156,6 +157,5 @@
   "texto-solto": {
     "apps/web/src/funcoes/ajustes/SegurancaSecao.tsx": 2,
     "apps/web/src/funcoes/ajustes/SsoSecao.tsx": 2
-  },
-  "mascara-segredo-so-por-funcao": {}
+  }
 }

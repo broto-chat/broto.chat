@@ -85,9 +85,9 @@ export function erroLegivel(erro: string): string {
 }
 
 const SEM_VERIFICADOR: Record<string, string> = {
-  sem_candidato: 'inbox.noVerifier.noCandidate',
-  esgotado: 'inbox.noVerifier.exhausted',
-  sem_veredito: 'inbox.noVerifier.noVerdict',
+  no_candidate: 'inbox.noVerifier.noCandidate',
+  exhausted: 'inbox.noVerifier.exhausted',
+  no_verdict: 'inbox.noVerifier.noVerdict',
 }
 
 export function montaCaixa(d: DadosCaixa): ItemCaixa[] {
@@ -112,7 +112,7 @@ export function montaCaixa(d: DadosCaixa): ItemCaixa[] {
   }
 
   for (const p of d.propostas ?? []) {
-    if (p.estado !== 'aberta' || !p.conversaId) continue
+    if (p.estado !== 'open' || !p.conversaId) continue
     itens.push({
       chave: `pr:${p.id}`,
       tipo: 'proposta',
@@ -127,7 +127,7 @@ export function montaCaixa(d: DadosCaixa): ItemCaixa[] {
   }
 
   for (const ap of d.aprovacoes) {
-    if (ap.estado !== 'pendente') continue
+    if (ap.estado !== 'pending') continue
     itens.push({
       chave: `ap:${ap.id}`,
       tipo: 'aprovacao',
@@ -143,7 +143,7 @@ export function montaCaixa(d: DadosCaixa): ItemCaixa[] {
   }
 
   for (const t of d.tarefas) {
-    if (t.estado !== 'revisao') continue
+    if (t.estado !== 'review') continue
     itens.push({
       chave: `rv:${t.id}:${t.atualizadoEm}`,
       tipo: 'revisao',
@@ -282,7 +282,7 @@ export function montaCaixa(d: DadosCaixa): ItemCaixa[] {
   }
 
   for (const e of d.execucoes) {
-    if (e.estado !== 'falhou' || e.atualizadoEm < d.desde) continue
+    if (e.estado !== 'failed' || e.atualizadoEm < d.desde) continue
     itens.push({
       chave: `fl:${e.id}`,
       tipo: 'falha',

@@ -183,7 +183,7 @@ export function catalogoDaPessoa(api: Api, nomeDaPessoa: string): CatalogoMcp {
   const workspace = async (ref: unknown) => {
     const conta = await pega<{ workspaces: { id: string; nome: string; ajustes?: { fuso?: string } }[] }>(
       'GET',
-      '/api/conta',
+      '/api/account',
     )
     const r = String(ref ?? '')
       .trim()
@@ -194,7 +194,7 @@ export function catalogoDaPessoa(api: Api, nomeDaPessoa: string): CatalogoMcp {
     return w
   }
   const agente = async (ws: string, ref: unknown) => {
-    const lista = await pega<AgenteApi[]>('GET', `/api/w/${ws}/agentes`)
+    const lista = await pega<AgenteApi[]>('GET', `/api/w/${ws}/agents`)
     const r = String(ref ?? '')
       .replace(/^@/, '')
       .trim()
@@ -244,7 +244,7 @@ export function catalogoDaPessoa(api: Api, nomeDaPessoa: string): CatalogoMcp {
       descricao: "Lists this person's workspaces in broto.chat.",
       parametros: obj({}),
       faz: async () => {
-        const c = await pega<{ workspaces: { id: string; nome: string }[] }>('GET', '/api/conta')
+        const c = await pega<{ workspaces: { id: string; nome: string }[] }>('GET', '/api/account')
         return c.workspaces.map((w) => `- ${w.nome} (${w.id})`).join('\n') || 'No workspaces.'
       },
     },
@@ -302,8 +302,8 @@ export function catalogoDaPessoa(api: Api, nomeDaPessoa: string): CatalogoMcp {
       faz: async (a) => {
         const w = await workspace(a.workspace)
         const ag = await agente(w.id, a.agente)
-        const conv = await pega<{ id: string }>('POST', `/api/w/${w.id}/agentes/${ag.id}/conversa`)
-        const minha = await pega<MensagemApi>('POST', `/api/w/${w.id}/conversas/${conv.id}/mensagens`, {
+        const conv = await pega<{ id: string }>('POST', `/api/w/${w.id}/agents/${ag.id}/conversation`)
+        const minha = await pega<MensagemApi>('POST', `/api/w/${w.id}/conversations/${conv.id}/messages`, {
           texto: String(a.mensagem ?? ''),
         })
         const limite = Date.now() + Math.min(600, Number(a.esperar_segundos) || 120) * 1000
@@ -313,13 +313,13 @@ export function catalogoDaPessoa(api: Api, nomeDaPessoa: string): CatalogoMcp {
         while (Date.now() < limite) {
           await new Promise((r) => setTimeout(r, 1500))
           const ms = (
-            await pega<MensagemApi[]>('GET', `/api/w/${w.id}/conversas/${conv.id}/mensagens`)
+            await pega<MensagemApi[]>('GET', `/api/w/${w.id}/conversations/${conv.id}/messages`)
           ).filter((m) => m.criadoEm >= minha.criadoEm && m.id !== minha.id && m.autorTipo !== 'pessoa')
           if (ms.length !== vistas) {
             vistas = ms.length
             ultimaMudanca = Date.now()
           }
-          const agora = (await pega<AgenteApi[]>('GET', `/api/w/${w.id}/agentes`)).find((x) => x.id === ag.id)
+          const agora = (await pega<AgenteApi[]>('GET', `/api/w/${w.id}/agents`)).find((x) => x.id === ag.id)
           const parado = !agora || ['parado', 'esperando', 'falhou', 'dormindo'].includes(agora.estado)
           if (ms.length && parado && Date.now() - ultimaMudanca > 2000)
             return ms.map((m) => descreve(m, nomes, w.ajustes?.fuso)).join('\n')
@@ -334,8 +334,8 @@ export function catalogoDaPessoa(api: Api, nomeDaPessoa: string): CatalogoMcp {
       faz: async (a) => {
         const w = await workspace(a.workspace)
         const ag = await agente(w.id, a.agente)
-        const conv = await pega<{ id: string }>('POST', `/api/w/${w.id}/agentes/${ag.id}/conversa`)
-        const ms = await pega<MensagemApi[]>('GET', `/api/w/${w.id}/conversas/${conv.id}/mensagens`)
+        const conv = await pega<{ id: string }>('POST', `/api/w/${w.id}/agents/${ag.id}/conversation`)
+        const ms = await pega<MensagemApi[]>('GET', `/api/w/${w.id}/conversations/${conv.id}/messages`)
         const nomes = await nomesDo(w.id)
         return (
           ms
@@ -359,8 +359,8 @@ export function catalogoDaPessoa(api: Api, nomeDaPessoa: string): CatalogoMcp {
       ),
       faz: async (a) => {
         const w = await workspace(a.workspace)
-        await pega('POST', `/api/w/${w.id}/aprovacoes/${String(a.aprovacao)}`, {
-          decisao: a.decisao === 'aprovar' ? 'aprovada' : 'recusada',
+        await pega('POST', `/api/w/${w.id}/approvals/${String(a.aprovacao)}`, {
+          decisao: a.decisao === 'aprovar' ? 'approved' : 'declined',
         })
         return a.decisao === 'aprovar' ? 'Aprovado. O agente segue.' : 'Recusado.'
       },
@@ -377,7 +377,7 @@ export function catalogoDaPessoa(api: Api, nomeDaPessoa: string): CatalogoMcp {
         const w = await workspace(a.workspace)
         const r = await pega<{ estado: string }>(
           'POST',
-          `/api/w/${w.id}/propostas/${String(a.proposta)}/${a.decisao === 'aplicar' ? 'aplicar' : 'recusar'}`,
+          `/api/w/${w.id}/proposals/${String(a.proposta)}/${a.decisao === 'aplicar' ? 'apply' : 'reject'}`,
         )
         return `Proposta ${r.estado}.`
       },
@@ -390,7 +390,7 @@ export function catalogoDaPessoa(api: Api, nomeDaPessoa: string): CatalogoMcp {
         const w = await workspace(a.workspace)
         const ms = await pega<
           { acao: string; alvoTipo: string; alvoNome: string; criadoEm: number; motivo: string }[]
-        >('GET', `/api/w/${w.id}/mudancas?limite=25`)
+        >('GET', `/api/w/${w.id}/changes?limite=25`)
         return (
           ms
             .map(

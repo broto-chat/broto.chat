@@ -8,9 +8,9 @@ const idDoAparelho = (endpoint: string) => createHash('sha256').update(endpoint)
 export class Push extends BaseBanco {
   guardaPush(pessoaId: Id, i: { endpoint: string; p256dh: string; auth: string; nome?: string }) {
     this.roda(
-      `INSERT INTO push_inscricoes (endpoint, pessoa_id, p256dh, auth, nome, criado_em) VALUES (?, ?, ?, ?, ?, ?)
-       ON CONFLICT (endpoint) DO UPDATE SET pessoa_id = excluded.pessoa_id, p256dh = excluded.p256dh, auth = excluded.auth,
-         nome = CASE WHEN excluded.nome <> '' THEN excluded.nome ELSE push_inscricoes.nome END`,
+      `INSERT INTO push_subscriptions (endpoint, person_id, p256dh, auth, name, created_at) VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT (endpoint) DO UPDATE SET person_id = excluded.person_id, p256dh = excluded.p256dh, auth = excluded.auth,
+         name = CASE WHEN excluded.name <> '' THEN excluded.name ELSE push_subscriptions.name END`,
       i.endpoint,
       pessoaId,
       i.p256dh,
@@ -22,48 +22,51 @@ export class Push extends BaseBanco {
 
   aparelhosPush(pessoaId: Id): { id: string; nome: string; app: boolean; criadoEm: number }[] {
     return this.todos(
-      'SELECT endpoint, nome, criado_em FROM push_inscricoes WHERE pessoa_id = ? ORDER BY criado_em',
+      'SELECT endpoint, name, created_at FROM push_subscriptions WHERE person_id = ? ORDER BY created_at',
       pessoaId,
     ).map((l) => ({
       id: idDoAparelho(s(l.endpoint)),
-      nome: s(l.nome),
+      nome: s(l.name),
       app: s(l.endpoint).startsWith('expo:'),
-      criadoEm: n(l.criado_em),
+      criadoEm: n(l.created_at),
     }))
   }
 
   apagaPushPorId(id: string, pessoaId: Id): boolean {
-    const l = this.todos('SELECT endpoint FROM push_inscricoes WHERE pessoa_id = ?', pessoaId).find(
+    const l = this.todos('SELECT endpoint FROM push_subscriptions WHERE person_id = ?', pessoaId).find(
       (x) => idDoAparelho(s(x.endpoint)) === id,
     )
     if (!l) return false
-    this.roda('DELETE FROM push_inscricoes WHERE endpoint = ? AND pessoa_id = ?', s(l.endpoint), pessoaId)
+    this.roda('DELETE FROM push_subscriptions WHERE endpoint = ? AND person_id = ?', s(l.endpoint), pessoaId)
     return true
   }
 
   pushDe(pessoaId: Id): { endpoint: string; p256dh: string; auth: string }[] {
-    return this.todos('SELECT endpoint, p256dh, auth FROM push_inscricoes WHERE pessoa_id = ?', pessoaId).map(
-      (l) => ({
-        endpoint: s(l.endpoint),
-        p256dh: s(l.p256dh),
-        auth: s(l.auth),
-      }),
-    )
+    return this.todos(
+      'SELECT endpoint, p256dh, auth FROM push_subscriptions WHERE person_id = ?',
+      pessoaId,
+    ).map((l) => ({
+      endpoint: s(l.endpoint),
+      p256dh: s(l.p256dh),
+      auth: s(l.auth),
+    }))
   }
 
   apagaPush(endpoint: string, pessoaId?: Id) {
     if (pessoaId)
-      this.roda('DELETE FROM push_inscricoes WHERE endpoint = ? AND pessoa_id = ?', endpoint, pessoaId)
-    else this.roda('DELETE FROM push_inscricoes WHERE endpoint = ?', endpoint)
+      this.roda('DELETE FROM push_subscriptions WHERE endpoint = ? AND person_id = ?', endpoint, pessoaId)
+    else this.roda('DELETE FROM push_subscriptions WHERE endpoint = ?', endpoint)
   }
 
   notasVistas(pessoaId: Id): string[] {
-    return this.todos('SELECT versao FROM notas_vistas WHERE pessoa_id = ?', pessoaId).map((r) => s(r.versao))
+    return this.todos('SELECT version FROM seen_release_notes WHERE person_id = ?', pessoaId).map((r) =>
+      s(r.version),
+    )
   }
 
   marcaNotaVista(pessoaId: Id, versao: string, em = Date.now()) {
     this.roda(
-      'INSERT INTO notas_vistas (pessoa_id, versao, visto_em) VALUES (?, ?, ?) ON CONFLICT DO NOTHING',
+      'INSERT INTO seen_release_notes (person_id, version, seen_at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING',
       pessoaId,
       versao,
       em,
@@ -71,26 +74,26 @@ export class Push extends BaseBanco {
   }
 
   trabalhando(): number {
-    return n(this.um("SELECT count(*) AS n FROM execucoes WHERE estado IN ('rodando', 'na_fila')")?.n)
+    return n(this.um("SELECT count(*) AS n FROM runs WHERE state IN ('running', 'queued')")?.n)
   }
 
   execucoesDesde(workspaceId: Id, desde: number) {
     return this.todos(
-      'SELECT agente_id, pessoa_id, estado, tokens_entrada, tokens_saida FROM execucoes WHERE workspace_id = ? AND criado_em >= ?',
+      'SELECT agent_id, person_id, state, input_tokens, output_tokens FROM runs WHERE workspace_id = ? AND created_at >= ?',
       workspaceId,
       desde,
     ).map((l) => ({
-      agenteId: s(l.agente_id),
-      pessoaId: ou<Id>(l.pessoa_id),
-      estado: s(l.estado) as EstadoExecucao,
-      tokensEntrada: n(l.tokens_entrada),
-      tokensSaida: n(l.tokens_saida),
+      agenteId: s(l.agent_id),
+      pessoaId: ou<Id>(l.person_id),
+      estado: s(l.state) as EstadoExecucao,
+      tokensEntrada: n(l.input_tokens),
+      tokensSaida: n(l.output_tokens),
     }))
   }
 
   adicionaMembro(workspaceId: Id, pessoaId: Id, cargo: Cargo) {
     this.roda(
-      'INSERT OR IGNORE INTO membros (workspace_id, pessoa_id, cargo, criado_em) VALUES (?, ?, ?, ?)',
+      'INSERT OR IGNORE INTO members (workspace_id, person_id, role, created_at) VALUES (?, ?, ?, ?)',
       workspaceId,
       pessoaId,
       cargo,
@@ -100,7 +103,7 @@ export class Push extends BaseBanco {
 
   mudaCargo(workspaceId: Id, pessoaId: Id, cargo: Cargo) {
     this.roda(
-      'UPDATE membros SET cargo = ? WHERE workspace_id = ? AND pessoa_id = ?',
+      'UPDATE members SET role = ? WHERE workspace_id = ? AND person_id = ?',
       cargo,
       workspaceId,
       pessoaId,
@@ -108,7 +111,7 @@ export class Push extends BaseBanco {
   }
 
   removeMembro(workspaceId: Id, pessoaId: Id) {
-    this.roda('DELETE FROM membros WHERE workspace_id = ? AND pessoa_id = ?', workspaceId, pessoaId)
+    this.roda('DELETE FROM members WHERE workspace_id = ? AND person_id = ?', workspaceId, pessoaId)
   }
 
   defineTokenScim(workspaceId: Id, hash: string | null) {
@@ -117,7 +120,7 @@ export class Push extends BaseBanco {
       return
     }
     this.roda(
-      'INSERT OR REPLACE INTO scim_tokens (workspace_id, hash, criado_em) VALUES (?, ?, ?)',
+      'INSERT OR REPLACE INTO scim_tokens (workspace_id, hash, created_at) VALUES (?, ?, ?)',
       workspaceId,
       hash,
       Date.now(),
@@ -126,20 +129,20 @@ export class Push extends BaseBanco {
 
   tokenScim(workspaceId: Id): { hash: string; criadoEm: number; usadoEm: number | null } | null {
     const l = this.um('SELECT * FROM scim_tokens WHERE workspace_id = ?', workspaceId)
-    return l ? { hash: s(l.hash), criadoEm: n(l.criado_em), usadoEm: ou<number>(l.usado_em) } : null
+    return l ? { hash: s(l.hash), criadoEm: n(l.created_at), usadoEm: ou<number>(l.used_at) } : null
   }
 
   usouTokenScim(workspaceId: Id) {
-    this.roda('UPDATE scim_tokens SET usado_em = ? WHERE workspace_id = ?', Date.now(), workspaceId)
+    this.roda('UPDATE scim_tokens SET used_at = ? WHERE workspace_id = ?', Date.now(), workspaceId)
   }
 
   apagaPessoa(id: Id) {
     this.sql.transaction(() => {
-      this.roda('DELETE FROM cartao_acoes WHERE pessoa_id = ?', id)
-      this.roda('DELETE FROM cartoes WHERE pessoa_id = ?', id)
-      this.roda('DELETE FROM gravacoes WHERE pessoa_id = ?', id)
-      this.roda('UPDATE conversa_escopo SET pessoa_id = NULL WHERE pessoa_id = ?', id)
-      this.roda('DELETE FROM pessoas WHERE id = ?', id)
+      this.roda('DELETE FROM card_actions WHERE person_id = ?', id)
+      this.roda('DELETE FROM cards WHERE person_id = ?', id)
+      this.roda('DELETE FROM recordings WHERE person_id = ?', id)
+      this.roda('UPDATE conversation_scope SET person_id = NULL WHERE person_id = ?', id)
+      this.roda('DELETE FROM people WHERE id = ?', id)
     })()
   }
 

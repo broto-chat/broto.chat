@@ -1,9 +1,6 @@
 export type ModoApp = 'local' | 'servidor' | 'nuvem'
 export type AlcanceApp =
-  | { tipo: 'local' }
-  | { tipo: 'tailscale' }
-  | { tipo: 'funnel' }
-  | { tipo: 'endereco'; endereco: string }
+  { tipo: 'local' } | { tipo: 'tailscale' } | { tipo: 'funnel' } | { tipo: 'endereco'; endereco: string }
 
 export interface EstadoComputador {
   plataforma: 'darwin' | 'win32' | 'linux'
@@ -27,6 +24,7 @@ export interface EstadoComputador {
   }
   atualizacao: {
     automatica: boolean
+    canal?: 'estavel' | 'beta'
     ultimaVerificacao: number | null
     disponivel: string | null
     recusadas?: string[]
@@ -72,7 +70,7 @@ export interface AjustesApp {
   notchTamanho?: TamanhoDoNotch
   appsSemChamada?: string[]
   copias?: { ligadas?: boolean; hora?: number }
-  atualizacao?: { automatica?: boolean; desfeitaAvisada?: boolean }
+  atualizacao?: { automatica?: boolean; canal?: 'estavel' | 'beta'; desfeitaAvisada?: boolean }
 }
 
 export interface ServidoresDoApp {

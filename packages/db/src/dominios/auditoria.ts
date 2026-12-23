@@ -11,8 +11,8 @@ export class Auditoria extends BaseBanco {
     iniciador: IniciadorEvento
     iniciadorId: Id | null
   } {
-    if (d.atorTipo === 'pessoa') return { iniciador: 'pessoa', iniciadorId: d.atorId }
-    if (d.tipo.startsWith('memoria.')) return { iniciador: 'memoria', iniciadorId: d.atorId }
+    if (d.atorTipo === 'pessoa') return { iniciador: 'person', iniciadorId: d.atorId }
+    if (d.tipo.startsWith('memoria.')) return { iniciador: 'memory', iniciadorId: d.atorId }
     const ws = d.workspaceId
     const xDado = typeof d.dados.execucaoId === 'string' ? this.execucao(d.dados.execucaoId) : null
     const x = xDado && xDado.workspaceId === ws ? xDado : null
@@ -26,23 +26,23 @@ export class Auditoria extends BaseBanco {
     }
     if (x) {
       const dl = delegacaoDoWs(x.delegacaoId)
-      if (dl) return { iniciador: 'passagem', iniciadorId: dl }
+      if (dl) return { iniciador: 'handoff', iniciadorId: dl }
       const rt = rotinaDoWs(x.rotinaId)
-      if (rt) return { iniciador: 'rotina', iniciadorId: rt }
-      if (x.pessoaId) return { iniciador: 'pessoa', iniciadorId: x.pessoaId }
+      if (rt) return { iniciador: 'routine', iniciadorId: rt }
+      if (x.pessoaId) return { iniciador: 'person', iniciadorId: x.pessoaId }
     }
     const dl = delegacaoDoWs(d.dados.delegacaoId)
-    if (dl) return { iniciador: 'passagem', iniciadorId: dl }
+    if (dl) return { iniciador: 'handoff', iniciadorId: dl }
     const rt = rotinaDoWs(d.dados.rotinaId)
-    if (rt) return { iniciador: 'rotina', iniciadorId: rt }
-    if (d.atorTipo === 'sistema') return { iniciador: 'sistema', iniciadorId: null }
-    return { iniciador: 'nao_registrado', iniciadorId: null }
+    if (rt) return { iniciador: 'routine', iniciadorId: rt }
+    if (d.atorTipo === 'sistema') return { iniciador: 'system', iniciadorId: null }
+    return { iniciador: 'unrecorded', iniciadorId: null }
   }
 
   registra(this: Banco, d: Omit<Evento, 'id' | 'criadoEm' | 'iniciador' | 'iniciadorId'>): Evento {
     const e: Evento = { ...d, ...this.iniciadorDe(d), id: novoId(), criadoEm: Date.now() }
     this.roda(
-      `INSERT INTO eventos (id, workspace_id, tipo, ator_tipo, ator_id, resumo, dados, criado_em, iniciador, iniciador_id)
+      `INSERT INTO events (id, workspace_id, type, actor_type, actor_id, summary, data, created_at, initiator, initiator_id)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       e.id,
       e.workspaceId,
@@ -73,31 +73,31 @@ export class Auditoria extends BaseBanco {
     const onde = ['workspace_id = ?']
     const vals: unknown[] = [workspaceId]
     if (f.desde) {
-      onde.push('criado_em >= ?')
+      onde.push('created_at >= ?')
       vals.push(f.desde)
     }
     if (f.ate) {
-      onde.push('criado_em < ?')
+      onde.push('created_at < ?')
       vals.push(f.ate)
     }
     if (f.atorId) {
-      onde.push('ator_id = ?')
+      onde.push('actor_id = ?')
       vals.push(f.atorId)
     }
     if (f.iniciadores?.length) {
-      onde.push(`iniciador IN (${f.iniciadores.map(() => '?').join(',')})`)
+      onde.push(`initiator IN (${f.iniciadores.map(() => '?').join(',')})`)
       vals.push(...f.iniciadores)
     }
     if (f.tipo) {
-      onde.push('tipo LIKE ?')
+      onde.push('type LIKE ?')
       vals.push(`${f.tipo}%`)
     }
     if (f.dado) {
-      onde.push(`json_extract(dados, '$.' || ?) = ?`)
+      onde.push(`json_extract(data, '$.' || ?) = ?`)
       vals.push(f.dado[0], f.dado[1])
     }
     return this.todos(
-      `SELECT * FROM eventos WHERE ${onde.join(' AND ')} ORDER BY criado_em DESC LIMIT ?`,
+      `SELECT * FROM events WHERE ${onde.join(' AND ')} ORDER BY created_at DESC LIMIT ?`,
       ...vals,
       limite,
     ).map(paraEvento)

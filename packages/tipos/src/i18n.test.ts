@@ -15,7 +15,7 @@ const ptBR = {
 }
 
 describe('i18n', () => {
-  test('idioma da tela cai em inglês quando não há tradução', () => {
+  test('screen language falls back to English when there is no translation', () => {
     expect(idiomaDaTela('pt-PT')).toBe('pt-BR')
     expect(idiomaDaTela('pt')).toBe('pt-BR')
     expect(idiomaDaTela('en-GB')).toBe('en')
@@ -23,16 +23,16 @@ describe('i18n', () => {
     expect(idiomaDaTela(undefined)).toBe('en')
   })
 
-  test('escolhe o primeiro idioma que a tela entende', () => {
+  test('picks the first language the screen understands', () => {
     expect(primeiroIdiomaDaTela(['fr-FR', 'pt-BR', 'en'])).toBe('pt-BR')
     expect(primeiroIdiomaDaTela(['fr'])).toBe('en')
   })
 
-  test('preenche parâmetros e deixa o que falta', () => {
+  test('fills parameters and leaves what is missing', () => {
     expect(preenche('Hi {a} {b}', { a: 'x' })).toBe('Hi x {b}')
   })
 
-  test('traduz, cai no inglês e flexiona o plural', () => {
+  test('translates, falls back to English and inflects the plural', () => {
     const pt = criaTradutor({ en, 'pt-BR': ptBR }, 'pt-BR')
     expect(pt.t('a.oi', { nome: 'Rita' })).toBe('Oi, Rita')
     expect(pt.t('a.so_en')).toBe('Only English')

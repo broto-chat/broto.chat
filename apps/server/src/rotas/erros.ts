@@ -6,7 +6,7 @@ import { Limitador, recusaComEspera } from '../limite'
 
 export function rotas({ w, log, erros }: Contexto) {
   const porContaErros = new Limitador(30, 60_000)
-  w.post('/erros', async (c) => {
+  w.post('/errors', async (c) => {
     const p = c.get('pessoa')
     const espera = porContaErros.espera(p.id)
     if (espera) return recusaComEspera(c, espera)
@@ -25,7 +25,7 @@ export function rotas({ w, log, erros }: Contexto) {
     return c.json({ ok: true })
   })
 
-  w.get('/erros/relatorio', (c) => {
+  w.get('/errors/report', (c) => {
     if (c.get('cargo') !== 'dono') throw new ErroPedido(403, 'Only an owner can download the error report.')
     c.header('content-disposition', 'attachment; filename="broto-relatorio-de-erros.json"')
     return c.json(erros.relatorio(VERSAO, c.get('workspace').id))

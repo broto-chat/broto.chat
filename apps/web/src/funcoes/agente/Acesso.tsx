@@ -73,8 +73,8 @@ export function AcessoAba({ agente }: { agente: Ag }) {
                       reads: c.ferramentas.filter((f) => f.soLeitura).length,
                       writes: c.ferramentas.filter((f) => !f.soLeitura).length,
                     })}
-                    {c.estado !== 'ligada'
-                      ? ` · ${c.estado === 'desligada' ? t('agent.access.appOff') : t('agent.access.appAttention')}`
+                    {c.estado !== 'connected'
+                      ? ` · ${c.estado === 'disconnected' ? t('agent.access.appOff') : t('agent.access.appAttention')}`
                       : ''}
                   </span>
                 </span>

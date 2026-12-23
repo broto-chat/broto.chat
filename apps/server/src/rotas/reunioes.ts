@@ -21,6 +21,7 @@ import { AgendaDesligada, AgendaGoogle, ehReuniao, type LigacaoGoogle } from '..
 import { apagaAudios, guardaAudio, leAudio } from '../audiosDeReuniao'
 import { Falha } from '../falha'
 import type { Contexto } from '../http/contexto'
+import { enumeraAceitandoAntigo } from '../http/esquemas'
 import { idiomaDaPessoa, tr, traduzNoIdioma, trErro } from '../http/idioma'
 import { corpo, ErroPedido, type Vars } from '../http/pedido'
 import {
@@ -78,10 +79,10 @@ export function rotas({
     }
   }
 
-  app.get('/api/agenda/google/volta', async (c) => {
+  app.get('/api/calendar/google/callback', async (c) => {
     const state = c.req.query('state') ?? ''
     const preso = state ? (getCookie(c, cookieAgenda(state)) ?? '') : ''
-    if (state) deleteCookie(c, cookieAgenda(state), { path: '/api/agenda' })
+    if (state) deleteCookie(c, cookieAgenda(state), { path: '/api/calendar' })
     const erro = (ws: string | null, m: string) =>
       c.redirect(ws ? `/w/${ws}/reunioes?agenda=erro&motivo=${encodeURIComponent(m)}` : '/')
     if (!state || preso !== state) return erro(null, tr(c, 'The connection expired.'))
@@ -151,7 +152,7 @@ export function rotas({
         if (nova) avisa(wsId, { tipo: 'reuniao', reuniao: nova })
       }
       if (!trechos.length && !r.notas.trim())
-        return muda({ estado: 'falhou', erro: trDono('Nothing was said or noted in this meeting.') })
+        return muda({ estado: 'failed', erro: trDono('Nothing was said or noted in this meeting.') })
       try {
         const texto = await pedeAoPrincipal(
           ws,
@@ -159,16 +160,16 @@ export function rotas({
           pedidoDeResumo(r, trechos, nome, db.dicionarioDaVoz(wsId)),
         )
         if (texto === null)
-          return muda({ estado: 'pronta', erro: null, resumo: resumoSemIa(r, trechos, nome) })
+          return muda({ estado: 'ready', erro: null, resumo: resumoSemIa(r, trechos, nome) })
         const { resumo, titulo } = separaTitulo(texto)
         if (!resumo) throw new Error('empty summary')
         const automatico = /^(Reunião de|Meeting on) \d{2}\/\d{2}/.test(r.titulo)
         db.guardaResumo(id, r.modelo, resumo)
         db.trocaAcoesDaReuniao(r, extraiAcoes(resumo))
-        muda({ estado: 'pronta', erro: null, resumo, ...(titulo && automatico ? { titulo } : {}) })
+        muda({ estado: 'ready', erro: null, resumo, ...(titulo && automatico ? { titulo } : {}) })
       } catch (e) {
         log.warn('meeting summary failed', { erro: String(e) })
-        muda({ estado: 'falhou', erro: trDono('The AI could not write the summary. Try again.') })
+        muda({ estado: 'failed', erro: trDono('The AI could not write the summary. Try again.') })
       }
     } finally {
       resumindoReuniao.delete(id)
@@ -181,7 +182,7 @@ export function rotas({
     return agenda.eventos(l).catch(() => [])
   }
 
-  w.get('/agenda', async (c) => {
+  w.get('/calendar', async (c) => {
     const ws = c.get('workspace')
     const pessoa = c.get('pessoa')
     const l = await ligacaoDe(ws.id, pessoa.id)
@@ -210,7 +211,7 @@ export function rotas({
     }
   })
 
-  w.post('/agenda/google/ligar', async (c) => {
+  w.post('/calendar/google/connect', async (c) => {
     if (!agenda.disponivel)
       throw new ErroPedido(409, 'This server does not have the Google app configured yet.')
     const { url, state } = await agenda.comeca(c.get('workspace').id, c.get('pessoa').id)
@@ -218,13 +219,13 @@ export function rotas({
       httpOnly: true,
       sameSite: 'Lax',
       secure: seguro,
-      path: '/api/agenda',
+      path: '/api/calendar',
       maxAge: 600,
     })
     return c.json({ url })
   })
 
-  w.delete('/agenda/google', async (c) => {
+  w.delete('/calendar/google', async (c) => {
     const ws = c.get('workspace')
     const pessoa = c.get('pessoa')
     const l = await ligacaoDe(ws.id, pessoa.id)
@@ -262,9 +263,9 @@ export function rotas({
     30_000,
   )
 
-  w.get('/reunioes', (c) => c.json(db.reunioesDa(c.get('workspace').id, c.get('pessoa').id)))
+  w.get('/meetings', (c) => c.json(db.reunioesDa(c.get('workspace').id, c.get('pessoa').id)))
 
-  w.get('/agenda/:id/antes', async (c) => {
+  w.get('/calendar/:id/before', async (c) => {
     const ws = c.get('workspace')
     const pessoa = c.get('pessoa')
     const id = c.req.param('id')
@@ -278,7 +279,7 @@ export function rotas({
     const desde = Date.now() - 90 * 86_400_000
     const anteriores = db
       .reunioesDa(ws.id, pessoa.id, 300)
-      .filter((r) => r.inicio >= desde && r.estado === 'pronta' && (r.resumo || r.notas.trim()))
+      .filter((r) => r.inicio >= desde && r.estado === 'ready' && (r.resumo || r.notas.trim()))
       .filter(
         (r) =>
           (ev.serie && r.serie === ev.serie) ||
@@ -304,7 +305,7 @@ export function rotas({
     return c.json(resumo)
   })
 
-  w.post('/reunioes', async (c) => {
+  w.post('/meetings', async (c) => {
     const b = await corpo(
       c,
       z.object({ titulo: z.string().trim().min(1).max(200), eventoId: z.string().max(1024).optional() }),
@@ -333,7 +334,7 @@ export function rotas({
     return c.json(r, 201)
   })
 
-  w.get('/reunioes/acoes', (c) => c.json(db.acoesAbertas(c.get('workspace').id, c.get('pessoa').id)))
+  w.get('/meetings/actions', (c) => c.json(db.acoesAbertas(c.get('workspace').id, c.get('pessoa').id)))
 
   const minhaAcao = (c: Context<{ Variables: Vars }>) => {
     const a = db.acao(c.req.param('id') ?? '')
@@ -342,7 +343,7 @@ export function rotas({
     return a
   }
 
-  w.patch('/reunioes/acoes/:id', async (c) => {
+  w.patch('/meetings/actions/:id', async (c) => {
     const a = minhaAcao(c)
     const b = await corpo(c, z.object({ feita: z.boolean() }))
     db.mudaAcao(a.id, { feita: b.feita })
@@ -354,7 +355,7 @@ export function rotas({
     return c.json({ ...a, feita: b.feita })
   })
 
-  w.post('/reunioes/acoes/:id/tarefa', (c) => {
+  w.post('/meetings/actions/:id/task', (c) => {
     const a = minhaAcao(c)
     const ws = c.get('workspace')
     if (a.tarefaId && db.tarefa(a.tarefaId)) return c.json(db.tarefa(a.tarefaId))
@@ -376,7 +377,7 @@ export function rotas({
     return c.json(t, 201)
   })
 
-  w.get('/reunioes/:id', (c) => {
+  w.get('/meetings/:id', (c) => {
     const r = minhaReuniao(c)
     return c.json({
       reuniao: r,
@@ -386,7 +387,7 @@ export function rotas({
     })
   })
 
-  w.post('/reunioes/:id/proposta', async (c) => {
+  w.post('/meetings/:id/proposal', async (c) => {
     const r = minhaReuniao(c)
     if (!r.resumo) throw new ErroPedido(409, 'This meeting does not have AI notes yet.')
     const b = await corpo(c, z.object({ pedido: z.string().trim().min(1).max(500) }))
@@ -416,7 +417,7 @@ export function rotas({
     }
   })
 
-  w.post('/reunioes/:id/corrige', async (c) => {
+  w.post('/meetings/:id/correct', async (c) => {
     const r = minhaReuniao(c)
     const b = await corpo(
       c,
@@ -439,7 +440,7 @@ export function rotas({
     return c.json({ reuniao: nova, trechos: db.trechosDa(r.id), trocas })
   })
 
-  w.patch('/reunioes/:id', async (c) => {
+  w.patch('/meetings/:id', async (c) => {
     const r = minhaReuniao(c)
     const b = await corpo(
       c,
@@ -455,7 +456,7 @@ export function rotas({
     return c.json(nova)
   })
 
-  w.delete('/reunioes/:id', (c) => {
+  w.delete('/meetings/:id', (c) => {
     const r = minhaReuniao(c)
     db.apagaReuniao(r.id)
     apagaAudios(cfg.DATA_DIR, r.id)
@@ -466,7 +467,7 @@ export function rotas({
   const registraTexto = (r: Reuniao, a: AudioDeReuniao, bruto: string) => {
     let texto = limpaTranscricao(bruto)
     if (!texto) {
-      db.mudaAudioDeReuniao(a.id, { estado: 'vazio' })
+      db.mudaAudioDeReuniao(a.id, { estado: 'empty' })
       return null
     }
     const daHora = { inicioMs: a.inicioMs, fimMs: a.fimMs }
@@ -474,7 +475,7 @@ export function rotas({
     if (a.quem === 'eu' && outros.length) {
       const semEco = tiraEco(texto, outros.map((t) => t.texto).join(' '))
       if (!semEco) {
-        db.mudaAudioDeReuniao(a.id, { estado: 'feito' })
+        db.mudaAudioDeReuniao(a.id, { estado: 'done' })
         return null
       }
       texto = semEco
@@ -517,7 +518,7 @@ export function rotas({
         }
       }
     }
-    db.mudaAudioDeReuniao(a.id, { estado: 'feito' })
+    db.mudaAudioDeReuniao(a.id, { estado: 'done' })
     avisa(r.workspaceId, { tipo: 'reuniao-trecho', reuniaoId: r.id, pessoaId: r.pessoaId, trecho })
     return trecho
   }
@@ -537,7 +538,7 @@ export function rotas({
     if (!ws || emTranscricao.has(a.id)) return 'pendente' as const
     const bytes = leAudio(cfg.DATA_DIR, r.id, a.id)
     if (!bytes) {
-      db.mudaAudioDeReuniao(a.id, { estado: 'falhou', erro: 'o arquivo sumiu' })
+      db.mudaAudioDeReuniao(a.id, { estado: 'failed', erro: 'o arquivo sumiu' })
       return null
     }
     emTranscricao.add(a.id)
@@ -551,7 +552,7 @@ export function rotas({
       db.mudaAudioDeReuniao(a.id, {
         tentativas,
         erro: String(e).slice(0, 300),
-        ...(tentativas >= TENTATIVAS_DO_TRECHO ? { estado: 'falhou' as const } : {}),
+        ...(tentativas >= TENTATIVAS_DO_TRECHO ? { estado: 'failed' as const } : {}),
       })
       return 'pendente' as const
     } finally {
@@ -561,7 +562,7 @@ export function rotas({
 
   const tentaPendentes = async (soDa?: Id) => {
     const pendentes = soDa
-      ? db.audiosDaReuniao(soDa).filter((a) => a.estado === 'pendente')
+      ? db.audiosDaReuniao(soDa).filter((a) => a.estado === 'pending')
       : db.audiosPendentes()
     for (const a of pendentes) {
       const r = db.reuniao(a.reuniaoId)
@@ -575,7 +576,7 @@ export function rotas({
     60_000,
   )
 
-  for (const r of db.reunioesEm('resumindo')) void resumeReuniao(r.workspaceId, r.id)
+  for (const r of db.reunioesEm('summarizing')) void resumeReuniao(r.workspaceId, r.id)
 
   const esqueceAudiosAntigos = () => {
     for (const id of db.reunioesComAudioAntigo(Date.now() - DIAS_DO_AUDIO_DA_REUNIAO * 86_400_000)) {
@@ -591,10 +592,10 @@ export function rotas({
     }
   }, 6 * 3_600_000)
 
-  w.post('/reunioes/:id/trechos', async (c) => {
+  w.post('/meetings/:id/excerpts', async (c) => {
     const r = minhaReuniao(c)
     const ws = c.get('workspace')
-    if (r.estado !== 'gravando') throw new ErroPedido(409, 'This meeting has already ended.')
+    if (r.estado !== 'recording') throw new ErroPedido(409, 'This meeting has already ended.')
     const q = z
       .object({
         quem: z.enum(['eu', 'outros']),
@@ -636,7 +637,7 @@ export function rotas({
         ...(motivo ? { motivo } : {}),
       })
     try {
-      const audios = db.audiosDaReuniao(r.id).filter((a) => a.estado !== 'pendente')
+      const audios = db.audiosDaReuniao(r.id).filter((a) => a.estado !== 'pending')
       const novos: Omit<TrechoReuniao, 'id'>[] = []
       for (const a of audios) {
         const bytes = leAudio(cfg.DATA_DIR, r.id, a.id)
@@ -668,9 +669,9 @@ export function rotas({
       retranscrevendo.delete(r.id)
     }
   }
-  w.post('/reunioes/:id/retranscreve', (c) => {
+  w.post('/meetings/:id/retranscribe', (c) => {
     const r = minhaReuniao(c)
-    if (r.estado === 'gravando') throw new ErroPedido(409, 'End the meeting before redoing the transcript.')
+    if (r.estado === 'recording') throw new ErroPedido(409, 'End the meeting before redoing the transcript.')
     const semMotor = motorPronto(c.get('workspace'))
     if (semMotor) throw new ErroPedido(409, semMotor)
     if (!db.audiosDaReuniao(r.id).length)
@@ -682,10 +683,10 @@ export function rotas({
     return c.json({ ok: true }, 202)
   })
 
-  w.post('/reunioes/:id/termina', (c) => {
+  w.post('/meetings/:id/finish', (c) => {
     const r = minhaReuniao(c)
-    if (r.estado !== 'gravando') return c.json(r)
-    const nova = db.mudaReuniao(r.id, { estado: 'resumindo', fim: Date.now(), erro: null }) as Reuniao
+    if (r.estado !== 'recording') return c.json(r)
+    const nova = db.mudaReuniao(r.id, { estado: 'summarizing', fim: Date.now(), erro: null }) as Reuniao
     avisa(r.workspaceId, { tipo: 'reuniao', reuniao: nova })
     void resumeReuniao(r.workspaceId, r.id)
     return c.json(nova)
@@ -716,32 +717,35 @@ export function rotas({
       throw new ErroPedido(502, 'The AI did not respond just now. Try again.')
     }
   }
-  w.post('/reunioes/:id/pergunta', (c) => {
+  w.post('/meetings/:id/ask', (c) => {
     const r = minhaReuniao(c)
     return responde(c, materialDaReuniao(r, db.trechosDa(r.id), c.get('pessoa').nome))
   })
-  w.post('/reunioes/pergunta', (c) =>
+  w.post('/meetings/ask', (c) =>
     responde(
       c,
       materialDeVarias(
-        db.reunioesDa(c.get('workspace').id, c.get('pessoa').id, 30).filter((r) => r.estado !== 'gravando'),
+        db.reunioesDa(c.get('workspace').id, c.get('pessoa').id, 30).filter((r) => r.estado !== 'recording'),
       ),
     ),
   )
 
-  w.post('/reunioes/:id/resume', async (c) => {
+  w.post('/meetings/:id/summarize', async (c) => {
     const r = minhaReuniao(c)
-    if (r.estado === 'gravando') throw new ErroPedido(409, 'End the meeting before the summary.')
+    if (r.estado === 'recording') throw new ErroPedido(409, 'End the meeting before the summary.')
     if (resumindoReuniao.has(r.id)) return c.json(r)
     const b = await corpo(
       c,
       z.object({
-        modelo: z.enum(MODELOS_REUNIAO.map((m) => m.id) as [ModeloReuniao, ...ModeloReuniao[]]).optional(),
+        modelo: enumeraAceitandoAntigo(
+          'meetings.model',
+          MODELOS_REUNIAO.map((m) => m.id) as [ModeloReuniao, ...ModeloReuniao[]],
+        ).optional(),
       }),
     ).catch(() => ({ modelo: undefined }))
     if (b.modelo && r.serie) db.guardaModeloDaSerie(r.workspaceId, r.pessoaId, r.serie, b.modelo)
     const nova = db.mudaReuniao(r.id, {
-      estado: 'resumindo',
+      estado: 'summarizing',
       erro: null,
       ...(b.modelo ? { modelo: b.modelo } : {}),
     }) as Reuniao

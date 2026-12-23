@@ -29,7 +29,7 @@ const sobe = async (publica = 'http://localhost:3000') => {
     cifra: await criaCifra('c'.repeat(32)),
   })
   apps.push(a)
-  const r = await a.app.request('/api/conta/cadastro', {
+  const r = await a.app.request('/api/account/signup', {
     method: 'POST',
     headers: { 'content-type': 'application/json', origin: publica },
     body: JSON.stringify({ nome: 'Pessoa Teste', email: 'p@exemplo.com', senha: 'senha-bem-longa-1' }),
@@ -117,11 +117,11 @@ describe('cartão nativo: servidor', () => {
     const s_ = await sobe()
     const s = s_
     const lin = s_.db.sql
-      .query("SELECT conversa_id FROM participantes WHERE tipo = 'agente' LIMIT 1")
+      .query("SELECT conversation_id FROM participants WHERE type = 'agente' LIMIT 1")
       .get() as {
-      conversa_id: string
+      conversation_id: string
     }
-    const conv = { id: lin.conversa_id }
+    const conv = { id: lin.conversation_id }
     const part = s_.db.participantes(conv.id)
     const agente = { id: part.find((x) => x.tipo === 'agente')?.id as string }
     const pessoaId = part.find((x) => x.tipo === 'pessoa')?.id as string
@@ -147,8 +147,8 @@ describe('cartão nativo: servidor', () => {
     if (!r.ok) throw new Error('esperava cartão')
     expect(r.mensagem.partes[0]).toMatchObject({ tipo: 'cartao', cartaoId: r.cartao.id })
     const abrir = r.cartao.cartao.acoes[0]?.acaoId
-    const a1 = await s.pede('POST', `/cartoes/${r.cartao.id}/acao`, { acaoId: abrir })
-    const a2 = await s.pede('POST', `/cartoes/${r.cartao.id}/acao`, { acaoId: abrir })
+    const a1 = await s.pede('POST', `/cards/${r.cartao.id}/action`, { acaoId: abrir })
+    const a2 = await s.pede('POST', `/cards/${r.cartao.id}/action`, { acaoId: abrir })
     expect(a1.dados).toMatchObject({ acao: 'abrir', abrir: 'https://exemplo.com/a', repetida: false })
     expect(a2.dados).toMatchObject({ abrir: 'https://exemplo.com/a', repetida: true })
     const ev = s.db.eventos(s.ws, 200).filter((e) => e.tipo.startsWith('cartao.'))
@@ -161,19 +161,19 @@ describe('cartão nativo: servidor', () => {
     const r = s.publica(tabela({ acoes }))
     if (!r.ok) throw new Error('esperava cartão')
     const [abrir, aprovar] = r.cartao.cartao.acoes
-    const x = await s.pede('POST', `/cartoes/${r.cartao.id}/acao`, { acaoId: aprovar?.acaoId })
+    const x = await s.pede('POST', `/cards/${r.cartao.id}/action`, { acaoId: aprovar?.acaoId })
     expect(x.dados).toMatchObject({ acao: 'aprovar', encaminhado: 'aprovacao' })
-    expect((await s.pede('POST', `/cartoes/${r.cartao.id}/acao`, { acaoId: abrir?.acaoId })).status).toBe(409)
-    expect((await s.pede('POST', `/cartoes/${r.cartao.id}/acao`, { acaoId: 'inventado' })).status).toBe(404)
-    expect((await s.pede('POST', '/cartoes/nao-existe/acao', { acaoId: 'x' })).status).toBe(404)
+    expect((await s.pede('POST', `/cards/${r.cartao.id}/action`, { acaoId: abrir?.acaoId })).status).toBe(409)
+    expect((await s.pede('POST', `/cards/${r.cartao.id}/action`, { acaoId: 'inventado' })).status).toBe(404)
+    expect((await s.pede('POST', '/cards/nao-existe/action', { acaoId: 'x' })).status).toBe(404)
   })
 
   test('cartão expirado recusa e inválido vira texto com aviso', async () => {
     const s = await prepara()
     const r = s.publica(tabela({ acoes }))
     if (!r.ok) throw new Error('esperava cartão')
-    s.db.sql.run('UPDATE cartoes SET expira_em = 1 WHERE id = ?', [r.cartao.id])
-    const t = await s.pede('POST', `/cartoes/${r.cartao.id}/acao`, {
+    s.db.sql.run('UPDATE cards SET expires_at = 1 WHERE id = ?', [r.cartao.id])
+    const t = await s.pede('POST', `/cards/${r.cartao.id}/action`, {
       acaoId: r.cartao.cartao.acoes[0]?.acaoId,
     })
     expect(t.status).toBe(409)
@@ -190,11 +190,11 @@ describe('cartão nativo: servidor', () => {
     const s = await prepara()
     const r = s.publica(tabela({ acoes }), 'outra-pessoa')
     if (!r.ok) throw new Error('esperava cartão')
-    const x = await s.pede('POST', `/cartoes/${r.cartao.id}/acao`, {
+    const x = await s.pede('POST', `/cards/${r.cartao.id}/action`, {
       acaoId: r.cartao.cartao.acoes[1]?.acaoId,
     })
     expect(x.status).toBe(404)
-    expect(s.db.cartao(r.cartao.id)?.estado).toBe('aberto')
+    expect(s.db.cartao(r.cartao.id)?.estado).toBe('open')
     expect(s.db.eventos(s.ws, 200).some((e) => e.tipo === 'cartao.acao')).toBe(false)
   })
 
@@ -203,10 +203,10 @@ describe('cartão nativo: servidor', () => {
     const b = await prepara()
     const r = a.publica(tabela({ acoes }))
     if (!r.ok) throw new Error('esperava cartão')
-    const x = await b.pede('POST', `/cartoes/${r.cartao.id}/acao`, {
+    const x = await b.pede('POST', `/cards/${r.cartao.id}/action`, {
       acaoId: r.cartao.cartao.acoes[0]?.acaoId,
     })
     expect(x.status).toBe(404)
-    expect((await b.pede('GET', `/cartoes/${r.cartao.id}`)).status).toBe(404)
+    expect((await b.pede('GET', `/cards/${r.cartao.id}`)).status).toBe(404)
   })
 })

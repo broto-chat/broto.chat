@@ -66,7 +66,7 @@ function prepara(falas: Record<string, string[]>) {
     motor.recebe({
       workspaceId: w.id,
       agenteId: para.id,
-      tipo: 'mensagem',
+      tipo: 'message',
       chave: `mensagem:${m.id}:${para.id}`,
       conversaId: canal.id,
       pessoaId: p.id,
@@ -83,9 +83,9 @@ function prepara(falas: Record<string, string[]>) {
 }
 
 describe('fluxos entre agentes', () => {
-  test('a resposta com @ acorda o colega, e a cadeia PM, dev e QA anda sozinha', async () => {
+  test('a reply with @ wakes the colleague, and the PM, dev and QA chain moves on its own', async () => {
     const f = prepara({
-      Max: ['Refinei a #1. @Rui pode começar pela branch nova.'],
+      Max: ['Refined #1. @Rui can start from the new branch.'],
       Rui: ['Abri o PR 12 da #1. @Lia, revisa por favor.'],
       Lia: ['Revisei o PR 12: aprovado.'],
     })
@@ -93,14 +93,14 @@ describe('fluxos entre agentes', () => {
     await f.motor.ocioso(10_000)
     expect(f.doCanal()).toEqual([
       'Enrick: @Max refina a tarefa 1 e distribui',
-      'Max: Refinei a #1. @Rui pode começar pela branch nova.',
+      'Max: Refined #1. @Rui can start from the new branch.',
       'Rui: Abri o PR 12 da #1. @Lia, revisa por favor.',
       'Lia: Revisei o PR 12: aprovado.',
     ])
   })
 
-  test('dois agentes se chamando sem fim param no limite da cadeia', async () => {
-    const f = prepara({ Max: ['@Rui e agora?'], Rui: ['@Max não sei, e você?'] })
+  test('two agents calling each other endlessly stop at the chain limit', async () => {
+    const f = prepara({ Max: ['@Rui what now?'], Rui: ['@Max I do not know, and you?'] })
     f.pessoaFala(f.max, '@Max fala com o Rui')
     await f.motor.ocioso(15_000)
     const doAgente = f.doCanal().filter((l) => !l.startsWith('Enrick'))
@@ -108,14 +108,14 @@ describe('fluxos entre agentes', () => {
     expect(f.db.eventos(f.w.id, 20, { tipo: 'agente.cadeia_longa' })).toHaveLength(1)
   }, 30_000)
 
-  test('acordado por colega, o agente não repete o mesmo status', async () => {
-    const status = 'A Tarefa #1 continua parada. O Rui ainda não começou e não respondeu.'
+  test('woken by a colleague, the agent does not repeat the same status', async () => {
+    const status = 'Task #1 is still stalled. Rui has not started and has not answered.'
     const f = prepara({ Max: [status, `${status.replace('continua parada', 'segue parada')}`] })
     for (const n of [1, 2]) {
       f.motor.recebe({
         workspaceId: f.w.id,
         agenteId: f.max.id,
-        tipo: 'mensagem',
+        tipo: 'message',
         chave: `marca:x${n}:${f.max.id}:1`,
         conversaId: f.canal.id,
         texto: 'Rui escreveu: preciso do seu ok',

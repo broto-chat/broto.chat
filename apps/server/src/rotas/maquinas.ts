@@ -1,6 +1,7 @@
 import type { Id, RespostaSaude } from '@broto/tipos'
 import { z } from 'zod'
 import type { Contexto } from '../http/contexto'
+import { enumeraAceitandoAntigo } from '../http/esquemas'
 import { corpo, doWs, ErroPedido } from '../http/pedido'
 import { hashToken, novoToken } from '../maquinas'
 import { cloudInitDaVps, nomeDeHost, type ProvedorNuvem } from '../nuvem'
@@ -18,7 +19,7 @@ export function rotas({
   exige,
 }: Contexto) {
   const comandoMaquina = (token: string) =>
-    `curl -fsSL ${cfg.PUBLIC_URL.replace(/\/$/, '')}/api/maquina/instalar.sh | sh -s -- --token ${token}`
+    `curl -fsSL ${cfg.PUBLIC_URL.replace(/\/$/, '')}/api/machine/install.sh | sh -s -- --token ${token}`
 
   const chaveDaNuvem = async (ws: Id, n: ProvedorNuvem) => {
     const it = db.itemCofrePorNome(ws, n.chave)
@@ -26,7 +27,7 @@ export function rotas({
     return v ? await cifra.decifra(v) : null
   }
 
-  w.get('/nuvens', (c) => {
+  w.get('/clouds', (c) => {
     const ws = c.get('workspace')
     return c.json({
       publico: !/^https?:\/\/(localhost|127\.|0\.0\.0\.0|\[::1\])/.test(cfg.PUBLIC_URL),
@@ -42,7 +43,7 @@ export function rotas({
   })
 
   const precosDaNuvem = new Map<string, { em: number; precos: Record<string, number> }>()
-  w.get('/nuvens/:id/precos', async (c) => {
+  w.get('/clouds/:id/prices', async (c) => {
     const ws = c.get('workspace')
     const n = nuvens.find((x) => x.id === c.req.param('id'))
     if (!n) throw new ErroPedido(404, 'Unknown provider.')
@@ -75,7 +76,7 @@ export function rotas({
         for (let j = 0; j < 30; j++) {
           await Bun.sleep(20_000)
           const agora = db.maquina(maquinaId)
-          if (agora?.estado !== 'nova') return
+          if (agora?.estado !== 'new') return
         }
         return falhouNaNuvem(
           ws,
@@ -92,29 +93,29 @@ export function rotas({
   }
   const falhouNaNuvem = (ws: Id, maquinaId: Id, erro: string) => {
     const m = db.maquina(maquinaId)
-    if (m?.estado !== 'nova') return
-    const nova = db.atualizaMaquina(m.id, { estado: 'erro', erro })
+    if (m?.estado !== 'new') return
+    const nova = db.atualizaMaquina(m.id, { estado: 'error', erro })
     if (nova) avisa(ws, { tipo: 'maquina', maquina: nova })
   }
 
-  w.get('/maquinas', (c) => c.json(db.maquinas(c.get('workspace').id)))
+  w.get('/machines', (c) => c.json(db.maquinas(c.get('workspace').id)))
 
-  w.post('/maquinas', async (c) => {
+  w.post('/machines', async (c) => {
     exige(c, 'maquinas.gerenciar')
     const ws = c.get('workspace')
     const b = await corpo(
       c,
       z.object({
         nome: z.string().trim().min(1).max(60),
-        tipo: z.enum(['servidor', 'docker', 'conectada', 'nuvem']),
+        tipo: enumeraAceitandoAntigo('machines.type', ['server', 'docker', 'connected', 'cloud']),
         provedor: z.enum(['digitalocean', 'hetzner']).optional(),
         regiao: z.string().max(20).optional(),
         tamanho: z.string().max(40).optional(),
       }),
     )
-    const nuvem = b.tipo === 'nuvem' ? nuvens.find((n) => n.id === b.provedor) : undefined
+    const nuvem = b.tipo === 'cloud' ? nuvens.find((n) => n.id === b.provedor) : undefined
     let chaveNuvem: string | null = null
-    if (b.tipo === 'nuvem') {
+    if (b.tipo === 'cloud') {
       if (!nuvem) throw new ErroPedido(400, 'Pick the cloud provider.')
       if (/^https?:\/\/(localhost|127\.|0\.0\.0\.0|\[::1\])/.test(cfg.PUBLIC_URL))
         throw new ErroPedido(
@@ -142,7 +143,7 @@ export function rotas({
         })
         if (nova) Object.assign(m, nova)
         void esperaIp(ws.id, m.id, nuvem, chaveNuvem, idExterno)
-      } else if (b.tipo === 'servidor') {
+      } else if (b.tipo === 'server') {
         db.guardaSegredo(ws.id, `maquina:${m.id}`, await cifra.cifra(token))
         maquinas.ligaNoServidor(m, token)
       } else if (b.tipo === 'docker') await maquinas.ligaNoDocker(m, token)
@@ -160,23 +161,23 @@ export function rotas({
     })
     avisa(ws.id, { tipo: 'maquina', maquina: m })
     return c.json(
-      { maquina: m, ...(b.tipo === 'conectada' ? { token, comando: comandoMaquina(token) } : {}) },
+      { maquina: m, ...(b.tipo === 'connected' ? { token, comando: comandoMaquina(token) } : {}) },
       201,
     )
   })
 
-  w.post('/maquinas/:id/token', async (c) => {
+  w.post('/machines/:id/token', async (c) => {
     exige(c, 'maquinas.gerenciar')
     const ws = c.get('workspace')
     const m = doWs(db.maquina(c.req.param('id')), ws)
-    if (m.tipo !== 'conectada') throw new ErroPedido(400, 'Only connected machines can rotate their token.')
+    if (m.tipo !== 'connected') throw new ErroPedido(400, 'Only connected machines can rotate their token.')
     const token = novoToken()
     maquinas.remove(m)
-    db.atualizaMaquina(m.id, { tokenHash: hashToken(token), estado: 'nova' })
+    db.atualizaMaquina(m.id, { tokenHash: hashToken(token), estado: 'new' })
     return c.json({ token, comando: comandoMaquina(token) })
   })
 
-  w.patch('/maquinas/:id', async (c) => {
+  w.patch('/machines/:id', async (c) => {
     exige(c, 'maquinas.gerenciar')
     const ws = c.get('workspace')
     const m = doWs(db.maquina(c.req.param('id')), ws)
@@ -195,7 +196,7 @@ export function rotas({
     return c.json(nova)
   })
 
-  w.delete('/maquinas/:id', async (c) => {
+  w.delete('/machines/:id', async (c) => {
     exige(c, 'maquinas.gerenciar')
     const ws = c.get('workspace')
     const m = doWs(db.maquina(c.req.param('id')), ws)
@@ -231,13 +232,13 @@ export function rotas({
     return c.json({ ok: true })
   })
 
-  w.get('/maquinas/:id/saude', async (c) => {
+  w.get('/machines/:id/health', async (c) => {
     const m = doWs(db.maquina(c.req.param('id')), c.get('workspace'))
     if (!maquinas.ligada(m.id)) throw new ErroPedido(409, 'The machine is off.')
     return c.json(await maquinas.pede<RespostaSaude>(m.id, { tipo: 'saude' }, 10_000))
   })
 
-  w.post('/maquinas/:id/reiniciar', async (c) => {
+  w.post('/machines/:id/restart', async (c) => {
     exige(c, 'maquinas.gerenciar')
     const ws = c.get('workspace')
     const m = doWs(db.maquina(c.req.param('id')), ws)
@@ -254,7 +255,7 @@ export function rotas({
     return c.json({ ok: true })
   })
 
-  w.get('/maquinas/:id/registro', (c) => {
+  w.get('/machines/:id/log', (c) => {
     const ws = c.get('workspace')
     const m = doWs(db.maquina(c.req.param('id')), ws)
     return c.json({
@@ -263,7 +264,7 @@ export function rotas({
     })
   })
 
-  w.get('/maquinas/:id/tela/:agente/foto', async (c) => {
+  w.get('/machines/:id/screen/:agente/photo', async (c) => {
     const ws = c.get('workspace')
     const m = doWs(db.maquina(c.req.param('id')), ws)
     const a = doWs(db.agente(c.req.param('agente')), ws)
@@ -277,7 +278,7 @@ export function rotas({
     })
   })
 
-  w.get('/maquinas/:id/tela/:agente/miniatura', async (c) => {
+  w.get('/machines/:id/screen/:agente/thumbnail', async (c) => {
     const ws = c.get('workspace')
     const m = doWs(db.maquina(c.req.param('id')), ws)
     const a = doWs(db.agente(c.req.param('agente')), ws)
@@ -291,7 +292,7 @@ export function rotas({
     })
   })
 
-  w.get('/maquinas/:id/tela/:agente', (c) => {
+  w.get('/machines/:id/screen/:agente', (c) => {
     const ws = c.get('workspace')
     const m = doWs(db.maquina(c.req.param('id')), ws)
     const a = doWs(db.agente(c.req.param('agente')), ws)
@@ -299,7 +300,7 @@ export function rotas({
     return c.json(maquinas.estadoTela(m.id, a.id))
   })
 
-  w.get('/maquinas/:id/tela/:agente/uso', async (c) => {
+  w.get('/machines/:id/screen/:agente/usage', async (c) => {
     const ws = c.get('workspace')
     const eu = c.get('pessoa')
     const m = doWs(db.maquina(c.req.param('id')), ws)

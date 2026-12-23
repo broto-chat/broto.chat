@@ -13,12 +13,12 @@ const PAPEL_DO_AGENTE: Record<EstadoAgente, keyof Cores> = {
 }
 
 const PAPEL_DA_EXECUCAO: Record<EstadoExecucao, keyof Cores> = {
-  na_fila: 'textoFraco',
-  rodando: 'aoVivo',
-  esperando: 'atencao',
-  pronta: 'pronto',
-  falhou: 'erro',
-  parada: 'textoFraco',
+  queued: 'textoFraco',
+  running: 'aoVivo',
+  waiting: 'atencao',
+  ready: 'pronto',
+  failed: 'erro',
+  stopped: 'textoFraco',
 }
 
 export const estadoDoAgente = (e: EstadoAgente) => ({

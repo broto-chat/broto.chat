@@ -12,12 +12,12 @@ const ESTADO_EXEC: Record<
   Execucao['estado'],
   { papel: 'ao-vivo' | 'atencao' | 'pronto' | 'erro' | 'neutro'; texto: Chave }
 > = {
-  na_fila: { papel: 'neutro', texto: 'agent.overview.state.queued' },
-  rodando: { papel: 'ao-vivo', texto: 'agent.overview.state.running' },
-  esperando: { papel: 'atencao', texto: 'agent.overview.state.waiting' },
-  pronta: { papel: 'neutro', texto: 'agent.overview.state.done' },
-  falhou: { papel: 'erro', texto: 'agent.overview.state.failed' },
-  parada: { papel: 'neutro', texto: 'agent.overview.state.stopped' },
+  queued: { papel: 'neutro', texto: 'agent.overview.state.queued' },
+  running: { papel: 'ao-vivo', texto: 'agent.overview.state.running' },
+  waiting: { papel: 'atencao', texto: 'agent.overview.state.waiting' },
+  ready: { papel: 'neutro', texto: 'agent.overview.state.done' },
+  failed: { papel: 'erro', texto: 'agent.overview.state.failed' },
+  stopped: { papel: 'neutro', texto: 'agent.overview.state.stopped' },
 }
 
 export function Visao({

@@ -85,20 +85,20 @@ describe('conferirDestino', () => {
     localhost: ['127.0.0.1', '::1'],
   })
 
-  test('libera host público', async () => {
+  test('allows a public host', async () => {
     expect(await conferirDestino('https://exemplo.com/a', resolver)).toEqual({
       ok: true,
       enderecos: ['93.184.216.34'],
     })
   })
 
-  test('bloqueia DNS que resolve para loopback, mesmo misturado com público', async () => {
+  test('blocks DNS that resolves to loopback, even mixed with public', async () => {
     expect((await conferirDestino('http://rebind.exemplo.com', resolver)).ok).toBe(false)
     expect((await conferirDestino('http://localhost:3000', resolver)).ok).toBe(false)
     expect((await conferirDestino('http://interno.exemplo.com', resolver)).ok).toBe(false)
   })
 
-  test('bloqueia IP literal, inclusive nas formas que a URL normaliza', async () => {
+  test('blocks a literal IP, including the forms the URL normalizes', async () => {
     for (const url of [
       'http://169.254.169.254/latest/meta-data',
       'http://2130706433/',
@@ -111,22 +111,22 @@ describe('conferirDestino', () => {
     }
   })
 
-  test('recusa protocolo que não é http', async () => {
+  test('refuses a protocol that is not http', async () => {
     expect((await conferirDestino('file:///etc/passwd', resolver)).ok).toBe(false)
     expect((await conferirDestino('gopher://exemplo.com', resolver)).ok).toBe(false)
   })
 
-  test('DNS que falha ou volta vazio é bloqueado', async () => {
+  test('DNS that fails or comes back empty is blocked', async () => {
     expect((await conferirDestino('http://nao-existe.exemplo.com', resolver)).ok).toBe(false)
     expect((await conferirDestino('http://x.com', async () => [])).ok).toBe(false)
   })
 
-  test('exceção explícita do workspace libera host e porta', async () => {
+  test('explicit workspace exception allows host and port', async () => {
     expect((await conferirDestino('http://localhost:11434/api', resolver, ['localhost:11434'])).ok).toBe(true)
     expect((await conferirDestino('http://localhost:3000/', resolver, ['localhost:11434'])).ok).toBe(false)
   })
 
-  test('redirecionamento: cada salto é conferido de novo', async () => {
+  test('redirect: each hop is checked again', async () => {
     const saltos = ['https://exemplo.com/r', 'http://169.254.169.254/']
     const resultados = await Promise.all(saltos.map((s) => conferirDestino(s, resolver)))
     expect(resultados.map((r) => r.ok)).toEqual([true, false])
@@ -155,7 +155,7 @@ describe('buscaSegura', () => {
     () =>
       new Response(null, { status, headers: { location: para } })
 
-  test('segue redirecionamento público e devolve a resposta final', async () => {
+  test('follows a public redirect and returns the final response', async () => {
     const { f, pedidos } = roteiro({
       'http://publico.exemplo/a': vai('/b'),
       'http://publico.exemplo/b': () => new Response('ok'),
@@ -166,7 +166,7 @@ describe('buscaSegura', () => {
     expect(pedidos.every((p) => p.init.redirect === 'manual')).toBe(true)
   })
 
-  test('redirecionamento para metadados da nuvem é recusado antes do pedido', async () => {
+  test('a redirect to cloud metadata is refused before the request', async () => {
     const { f, pedidos } = roteiro({
       'http://publico.exemplo/a': vai('http://169.254.169.254/latest/meta-data/'),
     })
@@ -176,7 +176,7 @@ describe('buscaSegura', () => {
     expect(pedidos).toHaveLength(1)
   })
 
-  test('nome que resolve para loopback é recusado sem pedido nenhum', async () => {
+  test('a name that resolves to loopback is refused with no request at all', async () => {
     const { f, pedidos } = roteiro({})
     await expect(buscaSegura('http://rebind.exemplo/', {}, { resolver, fetch: f })).rejects.toThrow(
       'internal network',
@@ -184,14 +184,14 @@ describe('buscaSegura', () => {
     expect(pedidos).toHaveLength(0)
   })
 
-  test('redirecionamento para nome que resolve para loopback também é recusado', async () => {
+  test('a redirect to a name that resolves to loopback is also refused', async () => {
     const { f } = roteiro({ 'http://publico.exemplo/a': vai('http://rebind.exemplo:8080/api') })
     await expect(buscaSegura('http://publico.exemplo/a', {}, { resolver, fetch: f })).rejects.toThrow(
       'internal network',
     )
   })
 
-  test('exceção explícita libera o host interno', async () => {
+  test('an explicit exception allows the internal host', async () => {
     const { f } = roteiro({ 'http://localhost:11434/api/tags': () => new Response('modelos') })
     const r = await buscaSegura(
       'http://localhost:11434/api/tags',
@@ -201,7 +201,7 @@ describe('buscaSegura', () => {
     expect(await r.text()).toBe('modelos')
   })
 
-  test('a porta do próprio servidor só abre com a porta escrita na exceção (#702)', async () => {
+  test("the server's own port only opens with the port written in the exception (#702)", async () => {
     const proprios = ['localhost:3000', '127.0.0.1:3000']
     const { f } = roteiro({
       'http://localhost:3000/api/w': () => new Response('API do broto'),
@@ -237,14 +237,14 @@ describe('buscaSegura', () => {
     expect(await explicita.text()).toBe('API do broto')
   })
 
-  test('para depois de 5 saltos', async () => {
+  test('stops after 5 hops', async () => {
     const { f } = roteiro({ 'http://publico.exemplo/laco': vai('/laco') })
     await expect(buscaSegura('http://publico.exemplo/laco', {}, { resolver, fetch: f })).rejects.toThrow(
       'Redirecionamentos demais',
     )
   })
 
-  test('303 vira GET sem corpo; credencial não segue para outra origem', async () => {
+  test('303 becomes a GET with no body; credential does not follow to another origin', async () => {
     const { f, pedidos } = roteiro({
       'http://publico.exemplo/a': vai('http://outro.exemplo/b', 303),
       'http://outro.exemplo/b': () => new Response('ok'),
@@ -266,7 +266,7 @@ describe('buscaSegura', () => {
     expect(h.get('content-type')).toBe('application/json')
   })
 
-  test('cookie e proxy-authorization também não seguem para outra origem; na mesma origem seguem', async () => {
+  test('cookie and proxy-authorization also do not follow to another origin; on the same origin they do', async () => {
     const { f, pedidos } = roteiro({
       'http://publico.exemplo/a': vai('/b'),
       'http://publico.exemplo/b': vai('http://outro.exemplo/c'),
@@ -287,7 +287,7 @@ describe('buscaSegura', () => {
     expect(outra.get('x-a')).toBe('1')
   })
 
-  test('301 e 302 de um POST viram GET sem corpo; 307 e 308 mantêm método e corpo', async () => {
+  test('301 and 302 of a POST become a GET with no body; 307 and 308 keep method and body', async () => {
     for (const [status, metodo, corpo] of [
       [301, 'GET', undefined],
       [302, 'GET', undefined],
@@ -345,7 +345,7 @@ describe('IP fixado contra DNS rebinding', () => {
     expect(new Headers(p.init.headers).get('host')).toBe('publico.exemplo')
   })
 
-  test('sem IP (exceção) ou com IP na URL o pedido segue como veio', () => {
+  test('with no IP (exception) or with an IP in the URL the request goes as it came', () => {
     const init = { method: 'POST' }
     expect(pedidoFixado('http://localhost:11434/', init)).toEqual({ url: 'http://localhost:11434/', init })
     expect(pedidoFixado('http://93.184.216.34/', init, '93.184.216.34')).toEqual({
@@ -354,7 +354,7 @@ describe('IP fixado contra DNS rebinding', () => {
     })
   })
 
-  test('buscaSegura entrega ao fetch os IPs da conferência de cada salto', async () => {
+  test("buscaSegura hands fetch the IPs from each hop's check", async () => {
     const vistos: string[][] = []
     const mapa: Record<string, string[]> = {
       'publico.exemplo': ['93.184.216.34'],
@@ -376,7 +376,7 @@ describe('IP fixado contra DNS rebinding', () => {
     expect(vistos).toEqual([['93.184.216.34'], ['93.184.216.35', '2606:2800:220:1::35']])
   })
 
-  describe('fetchFixado com vários IPs', () => {
+  describe('fetchFixado with several IPs', () => {
     const erroDeConexao = (code: string) => Object.assign(new Error(code), { code })
     let espiao: ReturnType<typeof spyOn<typeof globalThis, 'fetch'>> | undefined
     afterEach(() => espiao?.mockRestore())
@@ -393,13 +393,13 @@ describe('IP fixado contra DNS rebinding', () => {
       return pedidos
     }
 
-    test('tenta o IPv4 antes do IPv6', async () => {
+    test('tries IPv4 before IPv6', async () => {
       const pedidos = comRespostas(() => new Response('ok'))
       await fetchFixado('http://publico.exemplo/x', {}, ['2606:2800:220:1::1', '93.184.216.34'])
       expect(pedidos).toEqual(['http://93.184.216.34/x'])
     })
 
-    test('passa ao próximo IP só quando a conexão nem abriu', async () => {
+    test('moves to the next IP only when the connection did not even open', async () => {
       const pedidos = comRespostas((u) =>
         u.includes('93.184.216.34') ? erroDeConexao('ECONNREFUSED') : new Response('ok'),
       )
@@ -408,7 +408,7 @@ describe('IP fixado contra DNS rebinding', () => {
       expect(pedidos).toEqual(['http://93.184.216.34/x', 'http://[2606:2800:220:1::1]/x'])
     })
 
-    test('erro depois de a conexão abrir não repete o pedido em outro IP', async () => {
+    test('an error after the connection opened does not repeat the request on another IP', async () => {
       const pedidos = comRespostas(() => erroDeConexao('ECONNRESET'))
       await expect(
         fetchFixado('http://publico.exemplo/x', { method: 'POST' }, ['93.184.216.34', '93.184.216.35']),
@@ -416,7 +416,7 @@ describe('IP fixado contra DNS rebinding', () => {
       expect(pedidos).toEqual(['http://93.184.216.34/x'])
     })
 
-    test('todos os IPs recusam: o último erro sobe', async () => {
+    test('all IPs refuse: the last error bubbles up', async () => {
       const pedidos = comRespostas(() => erroDeConexao('ETIMEDOUT'))
       await expect(
         fetchFixado('http://publico.exemplo/x', {}, ['93.184.216.34', '93.184.216.35']),
@@ -425,7 +425,7 @@ describe('IP fixado contra DNS rebinding', () => {
     })
   })
 
-  test('fetchFixado conecta no IP dado sem resolver o nome de novo', async () => {
+  test('fetchFixado connects to the given IP without resolving the name again', async () => {
     const servidor = Bun.serve({
       port: 0,
       hostname: '127.0.0.1',
@@ -459,10 +459,10 @@ describe('ferramentas de rede', () => {
       },
     }) as unknown as Contexto
 
-  test('abrir_pagina e chamar_api não alcançam a rede interna com a lista vazia', async () => {
+  test('abrir_pagina and chamar_api do not reach the internal network with an empty list', async () => {
     const pedidos: string[] = []
     await expect(
-      ferramenta('abrir_pagina').executa(ctx(null, pedidos), { url: 'http://127.0.0.1:4310/api/conta' }),
+      ferramenta('abrir_pagina').executa(ctx(null, pedidos), { url: 'http://127.0.0.1:4310/api/account' }),
     ).rejects.toThrow('internal network')
     await expect(
       ferramenta('chamar_api').executa(ctx(null, pedidos), {
@@ -473,7 +473,7 @@ describe('ferramentas de rede', () => {
     expect(pedidos).toHaveLength(0)
   })
 
-  test('host interno escrito na lista de sites do agente vale como exceção', async () => {
+  test("an internal host written in the agent's site list counts as an exception", async () => {
     const pedidos: string[] = []
     const r = await ferramenta('abrir_pagina').executa(ctx(['http://localhost:11434'], pedidos), {
       url: 'http://localhost:11434/api/tags',
@@ -481,7 +481,7 @@ describe('ferramentas de rede', () => {
     expect(String(r)).toContain('dentro')
     expect(pedidos).toEqual(['http://localhost:11434/api/tags'])
   })
-  test('chamar_api recusa redirecionamento para IP interno ou metadados (#994)', async () => {
+  test('chamar_api refuses a redirect to an internal IP or metadata (#994)', async () => {
     for (const destino of ['http://169.254.169.254/latest/api/token', 'http://interno.exemplo/api']) {
       const pedidos: string[] = []
       const c = {
@@ -502,7 +502,7 @@ describe('ferramentas de rede', () => {
     }
   })
 
-  test('navegador_abrir não abre a rede interna, salvo exceção do agente (#994)', async () => {
+  test("navegador_abrir does not open the internal network, except for the agent's exception (#994)", async () => {
     const pedidos: string[] = []
     const maquina = {
       id: 'm1',

@@ -54,7 +54,7 @@ export function transcricaoEmTexto(trechos: TrechoReuniao[], nome: string): stri
   return linhas.join('\n')
 }
 
-export function sistemaDoResumo(modelo: ModeloReuniao = 'geral', idioma: Idioma = 'en'): string {
+export function sistemaDoResumo(modelo: ModeloReuniao = 'general', idioma: Idioma = 'en'): string {
   const m =
     MODELOS_REUNIAO.find((x) => x.id === modelo) ?? (MODELOS_REUNIAO[0] as (typeof MODELOS_REUNIAO)[number])
   return `You write the final notes of a meeting, in ${LINGUA[idioma]}, from the notes the person took and the transcript.

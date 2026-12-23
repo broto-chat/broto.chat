@@ -77,7 +77,7 @@ justification. **Never** use Mochi, the name, the sounds, the icons or the image
 | Languages | 14 languages (0122) | Portuguese |
 | Voice | transcribed voice messages (0100) | none |
 | Code | code sessions with a worktree per mission (0044, 0215) | none |
-| Export | import and export the workspace (0055) | system backup (`/api/sistema/copia`) |
+| Export | import and export the workspace (0055) | system backup (`/api/system/backup`) |
 
 ### 2.3 Where broto.chat is already ahead or tied
 

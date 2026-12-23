@@ -29,7 +29,7 @@ export function copias() {
 export async function copiaAgora(motivo: 'noite' | 'pedido' = 'pedido') {
   mkdirSync(pastaDasCopias(), { recursive: true })
   const destino = join(pastaDasCopias(), nomeDe())
-  await sistema('copia', { destino })
+  await sistema('backup', { destino })
   const outra = config().copias.outraPasta
   if (outra) {
     try {

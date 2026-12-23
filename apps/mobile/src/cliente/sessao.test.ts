@@ -64,8 +64,8 @@ afterEach(() => {
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: localOriginal })
 })
 
-describe('cofre do aparelho', () => {
-  test('no celular a sessão vai para o cofre do aparelho, nunca para o localStorage', async () => {
+describe('device vault', () => {
+  test('on the phone the session goes to the device vault, never to localStorage', async () => {
     await guarda(guardado)
     expect(JSON.parse(cofreDoAparelho.get(CHAVE) ?? '{}')).toEqual(guardado)
     expect(noLocal.size).toBe(0)
@@ -74,7 +74,7 @@ describe('cofre do aparelho', () => {
     expect(cofreDoAparelho.has(CHAVE)).toBe(false)
   })
 
-  test('sessão guardada incompleta ou estragada não vale', async () => {
+  test('a stored session that is incomplete or corrupted is not valid', async () => {
     cofreDoAparelho.set(CHAVE, JSON.stringify({ base: guardado.base, sessao: guardado.sessao }))
     expect(await leGuardado()).toBeNull()
     cofreDoAparelho.set(CHAVE, '{nao e json')
@@ -82,8 +82,8 @@ describe('cofre do aparelho', () => {
   })
 })
 
-describe('sessão ao abrir o app', () => {
-  test('sem rede, a sessão fica guardada e a tela sai do carregando', async () => {
+describe('session on opening the app', () => {
+  test('offline, the session stays stored and the screen leaves loading', async () => {
     cofreDoAparelho.set(CHAVE, JSON.stringify(guardado))
     usaServidor(() => {
       throw new TypeError('sem rede')
@@ -93,7 +93,7 @@ describe('sessão ao abrir o app', () => {
     expect(cofreDoAparelho.has(CHAVE)).toBe(true)
   })
 
-  test('sessão recusada pelo servidor (401) é apagada do cofre', async () => {
+  test('a session refused by the server (401) is erased from the vault', async () => {
     cofreDoAparelho.set(CHAVE, JSON.stringify(guardado))
     usaServidor(() => responde(401, { erro: 'Entre de novo.' }))
     await comeca()
@@ -102,21 +102,21 @@ describe('sessão ao abrir o app', () => {
     expect(leEstado().cliente).toBeNull()
   })
 
-  test('conta sem pessoa sai do celular e apaga a sessão', async () => {
+  test('an account without a person leaves the phone and erases the session', async () => {
     cofreDoAparelho.set(CHAVE, JSON.stringify(guardado))
-    usaServidor((u) => responde(200, u.endsWith('/api/conta') ? { pessoa: null, workspaces: [] } : {}))
+    usaServidor((u) => responde(200, u.endsWith('/api/account') ? { pessoa: null, workspaces: [] } : {}))
     await comeca()
     expect(cofreDoAparelho.has(CHAVE)).toBe(false)
     expect(leEstado().cliente).toBeNull()
   })
 
-  test('entrar pelo QR guarda a sessão recebida no cofre do aparelho', async () => {
+  test('signing in by QR stores the received session in the device vault', async () => {
     const pessoa = { id: 'p1', nome: 'Ana' }
     const workspace = { id: 'w1', nome: 'Time' }
     usaServidor((u) => {
-      if (u.endsWith('/parear-celular/entrar'))
+      if (u.endsWith('/pair-phone/sign-in'))
         return responde(200, { sessao: 'sessao-nova', pessoa, workspaces: [workspace] })
-      if (u.endsWith('/api/conta')) return responde(200, { pessoa, workspaces: [workspace] })
+      if (u.endsWith('/api/account')) return responde(200, { pessoa, workspaces: [workspace] })
       return responde(200, { workspace, agentes: [], conversas: [], aprovacoes: [] })
     })
     await entra({ base: guardado.base, bilhete: `pc_${'a'.repeat(43)}` })

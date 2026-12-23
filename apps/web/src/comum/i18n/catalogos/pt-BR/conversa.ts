@@ -296,7 +296,7 @@ export const conversa: Record<keyof typeof en, string> = {
   'chat.voice.stopped': 'Conversa por voz parada',
   'chat.voice.hold': 'Segure espaço para falar',
   'chat.voice.ready': 'Pode falar',
-  'chat.voice.downloadVoice': 'Para ouvir as respostas, baixe a voz falada em Ajustes › IA e uso › Voz.',
+  'chat.voice.downloadVoice': 'Para ouvir as respostas, baixe a voz falada em Ajustes › IA › Voz.',
   'chat.voice.talkTo': 'Conversar por voz com {nome}',
   'chat.voice.label': 'Conversa por voz',
   'chat.voice.toHandsFree': 'Passar para mãos livres',

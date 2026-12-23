@@ -16,7 +16,7 @@ const m = (id: string, autorId: string, em: number): Mensagem => ({
   criadoEm: em,
 })
 
-test('junta as mensagens seguidas do mesmo autor e marca os dias', () => {
+test('groups consecutive messages from the same author and marks the days', () => {
   const itens = agrupa(
     [
       m('a', 'sol', agora - DIA),
@@ -33,7 +33,7 @@ test('junta as mensagens seguidas do mesmo autor e marca os dias', () => {
   ).toEqual(['Yesterday', 'a^$', 'Today', 'b^$', 'c^', 'd$'])
 })
 
-test('rótulo do dia', () => {
+test('day label', () => {
   expect(rotuloDoDia(agora, agora)).toBe('Today')
   expect(rotuloDoDia(agora - 3 * DIA, agora)).toBe('Sunday')
   expect(rotuloDoDia(agora - 30 * DIA, agora)).toBe('11/16/2026')

@@ -177,7 +177,7 @@ export function rotas({
       motor.recebe({
         workspaceId: ws.id,
         agenteId: a.id,
-        tipo: 'mensagem',
+        tipo: 'message',
         chave: `mensagem:${m.id}:${a.id}`,
         conversaId: conv.id,
         threadId: b.threadId,
@@ -189,7 +189,7 @@ export function rotas({
     return m
   }
 
-  w.post('/conversas/:id/mensagens', async (c) => {
+  w.post('/conversations/:id/messages', async (c) => {
     const conv = conversaVisivel(c, c.req.param('id'))
     const b = await corpo(
       c,
@@ -226,7 +226,7 @@ export function rotas({
     }
   }
 
-  w.post('/conversas/:id/agendadas', async (c) => {
+  w.post('/conversations/:id/scheduled', async (c) => {
     const ws = c.get('workspace')
     const p = c.get('pessoa')
     const conv = conversaVisivel(c, c.req.param('id'))
@@ -245,7 +245,7 @@ export function rotas({
       throw new ErroPedido(400, 'Thread from another conversation.')
     if (conv.arquivada) throw new ErroPedido(409, 'This channel is archived. Unarchive it to write.')
     exigeNoCanal(c, conv, 'enviar')
-    if (db.agendadasDa(ws.id, p.id).filter((x) => x.estado === 'agendada').length >= MAX_AGENDADAS)
+    if (db.agendadasDa(ws.id, p.id).filter((x) => x.estado === 'scheduled').length >= MAX_AGENDADAS)
       throw new ErroPedido(409, 'You already have {max} scheduled messages. Cancel one first.', {
         max: MAX_AGENDADAS,
       })
@@ -261,18 +261,18 @@ export function rotas({
     return c.json(comConversa(a), 201)
   })
 
-  w.get('/agendadas', (c) =>
+  w.get('/scheduled', (c) =>
     c.json(db.agendadasDa(c.get('workspace').id, c.get('pessoa').id).map(comConversa)),
   )
 
-  w.delete('/agendadas/:id', (c) => {
+  w.delete('/scheduled/:id', (c) => {
     const ws = c.get('workspace')
     const a = db.agendada(c.req.param('id'))
     if (!a || a.workspaceId !== ws.id || a.pessoaId !== c.get('pessoa').id)
       throw new ErroPedido(404, 'Scheduled message not found.')
     if (
-      !db.mudaAgendada(a.id, 'agendada', { estado: 'cancelada' }) &&
-      !db.mudaAgendada(a.id, 'falhou', { estado: 'cancelada' })
+      !db.mudaAgendada(a.id, 'scheduled', { estado: 'canceled' }) &&
+      !db.mudaAgendada(a.id, 'failed', { estado: 'canceled' })
     )
       throw new ErroPedido(409, 'That message has already been sent or canceled.')
     const nova = db.agendada(a.id) as MensagemAgendada
@@ -280,12 +280,12 @@ export function rotas({
     return c.json(comConversa(nova))
   })
 
-  w.post('/agendadas/:id/tentar-de-novo', (c) => {
+  w.post('/scheduled/:id/retry', (c) => {
     const ws = c.get('workspace')
     const a = db.agendada(c.req.param('id'))
     if (!a || a.workspaceId !== ws.id || a.pessoaId !== c.get('pessoa').id)
       throw new ErroPedido(404, 'Scheduled message not found.')
-    if (!db.mudaAgendada(a.id, 'falhou', { estado: 'agendada', motivo: null, quando: Date.now() + 60_000 }))
+    if (!db.mudaAgendada(a.id, 'failed', { estado: 'scheduled', motivo: null, quando: Date.now() + 60_000 }))
       throw new ErroPedido(409, 'Only a message that was not sent can be retried.')
     const nova = db.agendada(a.id) as MensagemAgendada
     avisa(ws.id, { tipo: 'agendada', agendada: nova })
@@ -295,11 +295,11 @@ export function rotas({
   const enviaAgendadas = async () => {
     if (travaDeDisco.travado) return
     for (const a of db.agendadasVencidas(Date.now())) {
-      if (!db.mudaAgendada(a.id, 'agendada', { estado: 'enviada', enviadaEm: Date.now() })) continue
+      if (!db.mudaAgendada(a.id, 'scheduled', { estado: 'sent', enviadaEm: Date.now() })) continue
       const falha = (chave: string, parametros?: Campos) => {
         const motivo = traduzNoIdioma(idiomaDaPessoa(db.pessoa(a.pessoaId)), chave, parametros)
         if (!db.agendada(a.id)?.mensagemId)
-          db.mudaAgendada(a.id, 'enviada', { estado: 'falhou', motivo: motivo.slice(0, 300) })
+          db.mudaAgendada(a.id, 'sent', { estado: 'failed', motivo: motivo.slice(0, 300) })
         const atual = db.agendada(a.id)
         if (atual) avisa(a.workspaceId, { tipo: 'agendada', agendada: atual })
       }
@@ -320,7 +320,7 @@ export function rotas({
           texto: a.texto,
           threadId: a.threadId,
           anexos: [],
-          aoGravar: (mensagemId) => db.mudaAgendada(a.id, 'enviada', { mensagemId }),
+          aoGravar: (mensagemId) => db.mudaAgendada(a.id, 'sent', { mensagemId }),
         })
         const atual = db.agendada(a.id)
         if (atual) avisa(ws.id, { tipo: 'agendada', agendada: atual })

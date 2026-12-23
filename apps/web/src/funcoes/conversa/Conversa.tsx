@@ -208,13 +208,13 @@ export function Conversa({
   })
 
   const ativas = Object.values(execucoes).filter(
-    (e) => e.conversaId === id && !e.threadId && ['na_fila', 'rodando', 'esperando'].includes(e.estado),
+    (e) => e.conversaId === id && !e.threadId && ['queued', 'running', 'waiting'].includes(e.estado),
   )
   const pendentes = [
-    ...aprovacoes.filter((a) => a.estado === 'pendente' && a.conversaId === id),
+    ...aprovacoes.filter((a) => a.estado === 'pending' && a.conversaId === id),
     ...(conversa?.tipo === 'direta' && conversa.agenteId
       ? (painel?.aprovacoes ?? []).filter(
-          (a) => a.estado === 'pendente' && a.agenteId === conversa.agenteId && a.conversaId !== id,
+          (a) => a.estado === 'pending' && a.agenteId === conversa.agenteId && a.conversaId !== id,
         )
       : []),
   ].filter((a, i, l) => l.findIndex((x) => x.id === a.id) === i)
@@ -580,7 +580,7 @@ export function Conversa({
             <PerguntasDeOutroLugar agenteId={conversa.agenteId} conversaId={id} />
           )}
           <AguardandoRespostas
-            ativas={pendentes.length ? ativas.filter((e) => e.estado !== 'esperando') : ativas}
+            ativas={pendentes.length ? ativas.filter((e) => e.estado !== 'waiting') : ativas}
           />
           {!podeEnviar || !podeFalarAqui ? (
             <p className="campo-bloqueado">
@@ -603,9 +603,9 @@ export function Conversa({
                 para={nomeConversa}
                 agente={agente}
                 onDigitando={setDigitando}
-                trabalhando={ativas.some((e) => e.estado !== 'esperando' && !emPausa(e))}
+                trabalhando={ativas.some((e) => e.estado !== 'waiting' && !emPausa(e))}
                 parar={() => {
-                  for (const e of ativas) if (e.estado !== 'esperando' && !emPausa(e)) api.para(ws, e.id)
+                  for (const e of ativas) if (e.estado !== 'waiting' && !emPausa(e)) api.para(ws, e.id)
                 }}
                 anexa={(f) => api.anexa(ws, id, f)}
                 envia={async (texto, anexos, voz) => {

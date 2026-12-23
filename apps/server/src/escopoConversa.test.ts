@@ -16,7 +16,7 @@ let seiva = ''
 
 beforeAll(async () => {
   app = criaApp({ config: cfg, db: new Banco(), cifra: await criaCifra('x'.repeat(32)) })
-  const r = await pede('POST', '/api/conta/cadastro', { nome: 'Ana', email: 'ana@ex.com', senha: '12345678' })
+  const r = await pede('POST', '/api/account/signup', { nome: 'Ana', email: 'ana@ex.com', senha: '12345678' })
   ws = r.dados.workspaces[0].id
   const w = await pede('GET', `/api/w/${ws}`)
   const d = w.dados.conversas.find((c: { tipo: string }) => c.tipo === 'direta')
@@ -47,7 +47,7 @@ async function pede(
 }
 
 const web = (e: Json) => [...e.pode, ...e.naoPode].find((x: { grupo: string }) => x.grupo === 'web')
-const escopo = async () => (await pede('GET', `/api/w/${ws}/conversas/${dm}/escopo`)).dados[0].escopo
+const escopo = async () => (await pede('GET', `/api/w/${ws}/conversations/${dm}/scope`)).dados[0].escopo
 
 describe('escopo visível da Conversa (#294)', () => {
   test('mostra o escopo efetivo, com motivo em cada não pode', async () => {
@@ -65,7 +65,7 @@ describe('escopo visível da Conversa (#294)', () => {
   })
 
   test('reduz só nesta conversa, deixa rastro e não amplia', async () => {
-    const r = await pede('POST', `/api/w/${ws}/conversas/${dm}/escopo/reduzir`, {
+    const r = await pede('POST', `/api/w/${ws}/conversations/${dm}/scope/reduce`, {
       agenteId: seiva,
       grupo: 'web',
       acesso: 'nenhum',
@@ -80,10 +80,10 @@ describe('escopo visível da Conversa (#294)', () => {
     // o agente fora desta conversa continua igual
     const a = (await pede('GET', `/api/w/${ws}`)).dados.agentes.find((x: { id: string }) => x.id === seiva)
     expect(a.acessos.web ?? 'ler').toBe('ler')
-    const rastro = JSON.stringify((await pede('GET', `/api/w/${ws}/auditoria`)).dados)
+    const rastro = JSON.stringify((await pede('GET', `/api/w/${ws}/audit`)).dados)
     expect(rastro).toContain('conversa.escopo.reduzido')
     // ampliar por esta rota é recusado
-    const amplia = await pede('POST', `/api/w/${ws}/conversas/${dm}/escopo/reduzir`, {
+    const amplia = await pede('POST', `/api/w/${ws}/conversations/${dm}/scope/reduce`, {
       agenteId: seiva,
       grupo: 'web',
       acesso: 'ler',
@@ -92,13 +92,13 @@ describe('escopo visível da Conversa (#294)', () => {
   })
 
   test('desfazer volta o anterior uma vez só', async () => {
-    const d = await pede('POST', `/api/w/${ws}/conversas/${dm}/escopo/desfazer`, {
+    const d = await pede('POST', `/api/w/${ws}/conversations/${dm}/scope/undo`, {
       agenteId: seiva,
       grupo: 'web',
     })
     expect(d.status).toBe(200)
     expect(web(d.dados.escopo).acesso).toBe('ler')
-    const outra = await pede('POST', `/api/w/${ws}/conversas/${dm}/escopo/desfazer`, {
+    const outra = await pede('POST', `/api/w/${ws}/conversations/${dm}/scope/undo`, {
       agenteId: seiva,
       grupo: 'web',
     })
@@ -106,13 +106,13 @@ describe('escopo visível da Conversa (#294)', () => {
   })
 
   test('depois de 10 s não desfaz mais', async () => {
-    await pede('POST', `/api/w/${ws}/conversas/${dm}/escopo/reduzir`, {
+    await pede('POST', `/api/w/${ws}/conversations/${dm}/scope/reduce`, {
       agenteId: seiva,
       grupo: 'web',
       acesso: 'nenhum',
     })
     setSystemTime(new Date(Date.now() + 11_000))
-    const d = await pede('POST', `/api/w/${ws}/conversas/${dm}/escopo/desfazer`, {
+    const d = await pede('POST', `/api/w/${ws}/conversations/${dm}/scope/undo`, {
       agenteId: seiva,
       grupo: 'web',
     })
@@ -122,18 +122,18 @@ describe('escopo visível da Conversa (#294)', () => {
   })
 
   test('agente de fora e grupo desconhecido são recusados', async () => {
-    const fora = await pede('POST', `/api/w/${ws}/conversas/${dm}/escopo/reduzir`, {
+    const fora = await pede('POST', `/api/w/${ws}/conversations/${dm}/scope/reduce`, {
       agenteId: 'x-fora',
       grupo: 'web',
       acesso: 'nenhum',
     })
     expect(fora.status).toBe(404)
-    const grupo = await pede('POST', `/api/w/${ws}/conversas/${dm}/escopo/reduzir`, {
+    const grupo = await pede('POST', `/api/w/${ws}/conversations/${dm}/scope/reduce`, {
       agenteId: seiva,
       grupo: 'nada',
       acesso: 'nenhum',
     })
     expect(grupo.status).toBe(400)
-    expect((await pede('GET', `/api/w/${ws}/conversas/${dm}/escopo?agente=x-fora`)).status).toBe(404)
+    expect((await pede('GET', `/api/w/${ws}/conversations/${dm}/scope?agente=x-fora`)).status).toBe(404)
   })
 })

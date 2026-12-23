@@ -262,7 +262,7 @@ function ListaAgentes({ novoAgente }: { novoAgente: () => void }) {
                     canais={canaisDe(a.id)}
                     esperando={pendentes.has(a.id)}
                     titulo={
-                      Object.values(execucoes).find((e) => e.agenteId === a.id && e.estado === 'rodando')
+                      Object.values(execucoes).find((e) => e.agenteId === a.id && e.estado === 'running')
                         ?.titulo
                     }
                   />

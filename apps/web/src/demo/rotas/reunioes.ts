@@ -126,10 +126,10 @@ export function rotas(p: Pedido): Resposta | undefined {
             serie: null,
             inicio: agora(),
             fim: null,
-            estado: 'gravando',
+            estado: 'recording',
             notas: '',
             resumo: null,
-            modelo: 'geral',
+            modelo: 'general',
             erro: null,
             evento: null,
             criadaEm: agora(),
@@ -185,7 +185,7 @@ export function rotas(p: Pedido): Resposta | undefined {
         ]
       }
       if (r4 === 'trechos') {
-        if (r.estado !== 'gravando') throw new ErroPedido(409, 'This meeting has already ended.')
+        if (r.estado !== 'recording') throw new ErroPedido(409, 'This meeting has already ended.')
         const n = trechosDemo.filter((t) => t.reuniaoId === r.id).length
         const t: TrechoReuniao = {
           id: `t-${r.id}-${n}`,
@@ -206,7 +206,7 @@ export function rotas(p: Pedido): Resposta | undefined {
           avisa({ tipo: 'reuniao', reuniao: r })
           return [200, r]
         }
-        r.estado = 'pronta'
+        r.estado = 'ready'
         r.resumo = `${r.notas.trim() ? `### Your notes\n${r.notas.trim()}\n\n` : ''}_Demo summary: connect a provider in Settings › AI and usage to get the decisions and next steps._`
         avisa({ tipo: 'reuniao', reuniao: r })
         return [200, r]

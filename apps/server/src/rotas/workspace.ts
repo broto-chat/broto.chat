@@ -25,7 +25,7 @@ export function rotas({
   registraMudancaDaTela,
   exige,
 }: Contexto) {
-  w.get('/previa', async (c) => {
+  w.get('/preview', async (c) => {
     const url = c.req.query('url') ?? ''
     if (url.length > 2000) throw new ErroPedido(400, 'Address too long.')
     const previa = await previas.previa(url)
@@ -50,10 +50,10 @@ export function rotas({
       agentes: v.agentes,
       conversas: db.conversasDe(ws.id, p.id),
       aprovacoes: db
-        .aprovacoes(ws.id, 'pendente')
+        .aprovacoes(ws.id, 'pending')
         .filter((a) => v.ve(a.agenteId))
         .map(l.aprovacao),
-      propostas: db.propostas(ws.id, 'aberta').filter((x) => v.ve(x.agenteId)),
+      propostas: db.propostas(ws.id, 'open').filter((x) => v.ve(x.agenteId)),
       habilidades: doEscopo(c, db.habilidades(ws.id), (h) => h.agenteId),
       conexoes: db.conexoes(ws.id),
       integracoes: db.integracoes(ws.id).map((x) => ({ id: x.id, nome: x.nome })),
@@ -202,7 +202,7 @@ export function rotas({
     return c.json(ws)
   })
 
-  w.get('/exportar', (c) => {
+  w.get('/export', (c) => {
     exige(c, 'workspace.ajustes')
     const ws = c.get('workspace')
     const conversas = db.conversasDe(ws.id, c.get('pessoa').id)
@@ -230,7 +230,7 @@ export function rotas({
     if (c.get('cargo') !== 'dono') throw new ErroPedido(403, 'Only an owner can delete the workspace.')
     const b = await corpo(c, z.object({ confirma: z.string() }))
     if (b.confirma.trim() !== ws.nome) throw new ErroPedido(400, 'Type the workspace name to confirm.')
-    for (const e of db.execucoes(ws.id, { estados: ['na_fila', 'rodando', 'esperando'], limite: 500 }))
+    for (const e of db.execucoes(ws.id, { estados: ['queued', 'running', 'waiting'], limite: 500 }))
       motor.para(e.id)
     db.apagaWorkspace(ws.id)
     return c.json({ ok: true })

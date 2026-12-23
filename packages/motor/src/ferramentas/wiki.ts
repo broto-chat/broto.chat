@@ -87,10 +87,10 @@ export const ferramentas: Ferramenta[] = [
       const ws = ctx.db.workspace(ctx.agente.workspaceId)
       if (!ws) throw new Error('workspace is gone')
       const n = ctx.db.paginaPorSlug(ws.id, nomeDeSlug(texto(a.nota)))
-      if (!n || n.estado === 'arquivada' || !visivel(n, ctx.agente))
+      if (!n || n.estado === 'archived' || !visivel(n, ctx.agente))
         throw new Error(`note ${texto(a.nota)} does not exist`)
       const t = tipoDe(ws.ajustes.cerebro, n.tipo)
-      const cab = `# ${n.titulo} [${t.nome}]${n.estado === 'sugerida' ? ' (suggestion, not approved yet)' : ''}${n.resumo ? `\n${n.resumo}` : ''}`
+      const cab = `# ${n.titulo} [${t.nome}]${n.estado === 'suggested' ? ' (suggestion, not approved yet)' : ''}${n.resumo ? `\n${n.resumo}` : ''}`
       const orc = ws.ajustes.cerebro.orcamento
       const pedida = texto(a.secao).trim()
       if (pedida) {
@@ -163,7 +163,7 @@ export const ferramentas: Ferramenta[] = [
       let n: PaginaWiki | null
       if (existe) {
         n =
-          revisa && existe.estado === 'ativa'
+          revisa && existe.estado === 'active'
             ? ctx.db.atualizaPagina(existe.id, {
                 proposta: { titulo, resumo, corpo, motivo, agenteId: ctx.agente.id, em: Date.now() },
                 editorTipo: existe.editorTipo,
@@ -187,7 +187,7 @@ export const ferramentas: Ferramenta[] = [
           corpo,
           tipo: t.id,
           setorId: ctx.agente.setorId,
-          estado: revisa ? 'sugerida' : 'ativa',
+          estado: revisa ? 'suggested' : 'active',
           autorTipo: 'agente',
           autorId: ctx.agente.id,
         })

@@ -56,7 +56,7 @@ export const ferramentas: Ferramenta[] = [
           (a) =>
             `- ${a.nome}${a.id === ws.ajustes.principalId ? ' (main)' : ''}: ${a.funcao || 'no role'} · ${nomeSetor(a.setorId)} · ${a.provedor}/${a.modelo} · autonomy ${resumoPolitica(a.autonomia)} · ${a.pausado ? 'paused' : a.estado} · looked after by: ${nomePessoa(a.responsavelId)} · ${rotinas.filter((r) => r.agenteId === a.id).length} routines`,
         )
-      const abertas = ctx.db.propostas(ws.id, 'aberta')
+      const abertas = ctx.db.propostas(ws.id, 'open')
       return [
         `Workspace ${ws.nome}: autonomy ${nomeModo(ws.ajustes.autonomia.modo)} (ceiling ${nomeModo(ws.ajustes.autonomia.teto)}), visibility ${ws.ajustes.visibilidade}, language ${ws.ajustes.linguagem}, monthly cap ${ws.ajustes.tetoMensal ?? 'no cap'}, time zone ${ws.ajustes.fuso}.`,
         `Agents (${agentes.length}):\n${agentes.join('\n')}`,
@@ -100,7 +100,7 @@ export const ferramentas: Ferramenta[] = [
           ? `Routines:\n${rotinas.map((r) => `- ${r.nome} (${r.quando}${r.ativa ? '' : ', off'})`).join('\n')}`
           : 'No routines.',
         execs.length ? `Recent work:\n${execs.map((x) => `- ${x.titulo} (${x.estado})`).join('\n')}` : '',
-        `Memory: ${ctx.db.memorias(ag.id, 'ativa').length} memories`,
+        `Memory: ${ctx.db.memorias(ag.id, 'active').length} memories`,
       ]
         .filter(Boolean)
         .join('\n')
@@ -536,12 +536,12 @@ export const ferramentas: Ferramenta[] = [
           agenteId: alvo.id,
           conversaId,
         })
-        const x = ctx.db.atualizaTarefa(t.id, { estado: 'fazendo' })
+        const x = ctx.db.atualizaTarefa(t.id, { estado: 'doing' })
         if (x) ctx.avisa({ tipo: 'tarefa', tarefa: x })
         ctx.recebe({
           workspaceId: ctx.agente.workspaceId,
           agenteId: alvo.id,
-          tipo: 'tarefa',
+          tipo: 'task',
           chave: `tarefa:${t.id}`,
           tarefaId: t.id,
           conversaId,

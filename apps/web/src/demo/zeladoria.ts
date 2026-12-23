@@ -42,21 +42,21 @@ export function zeladoriaDeExemplo(
     achados: [
       achado(
         'z1',
-        'tarefa_esquecida',
-        'perguntado',
+        'forgotten_task',
+        'asked',
         'task #12 has been in review for 4 days and nobody looked at it',
         null,
         b,
       ),
       achado(
         'z2',
-        'tarefa_parada',
-        'cutucado',
+        'stalled_task',
+        'nudged',
         'task #9 has been in progress for 8 hours with no work running: the last job failed',
         agora + 16 * HORA,
         b,
       ),
-      achado('z3', 'cerebro', 'adiado', 'the team brain has 2 expired note(s)', agora + 9 * 24 * HORA, null),
+      achado('z3', 'brain', 'snoozed', 'the team brain has 2 expired note(s)', agora + 9 * 24 * HORA, null),
     ],
     pastas: [
       {

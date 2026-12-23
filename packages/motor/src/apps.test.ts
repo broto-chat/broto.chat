@@ -94,7 +94,7 @@ function prepara(roteiro: Provedor, extra: Partial<ConstructorParameters<typeof 
     transporte: 'http',
     url: 'http://localhost:1/mcp',
     args: [],
-    autenticacao: 'nenhuma',
+    autenticacao: 'none',
   })
   const agente = db.criaAgente(w.id, {
     nome: 'Teo',
@@ -138,10 +138,10 @@ const chamaUmaVez = (nome: string, args: Record<string, unknown>): Provedor => (
 })
 
 describe('apps (MCP)', () => {
-  test('testa liga a conexão e guarda as ferramentas', async () => {
+  test('test turns on the connection and stores the tools', async () => {
     const { apps, conexao } = prepara(chamaUmaVez('issues__buscar', {}))
     const c = await apps.testa(conexao)
-    expect(c.estado).toBe('ligada')
+    expect(c.estado).toBe('connected')
     expect(c.ferramentas.map((f) => [f.nome, f.soLeitura, f.destrutiva])).toEqual([
       ['buscar', true, false],
       ['apagar', false, true],
@@ -149,7 +149,7 @@ describe('apps (MCP)', () => {
     await apps.encerra()
   })
 
-  test('agente usa ferramenta de leitura do app sem pedir ok', async () => {
+  test('an agent uses an app read tool without asking for ok', async () => {
     const { db, apps, motor, conexao, conversa, pede } = prepara(
       chamaUmaVez('issues__buscar', { texto: 'login' }),
     )
@@ -177,7 +177,7 @@ describe('apps (MCP)', () => {
     await apps.encerra()
   })
 
-  test('ferramenta destrutiva pede aprovação e só roda depois do ok', async () => {
+  test('a destructive tool asks for approval and only runs after ok', async () => {
     const { db, apps, motor, conexao, conversa, pede, apagados } = prepara(
       chamaUmaVez('issues__apagar', { id: '42' }),
     )
@@ -185,9 +185,9 @@ describe('apps (MCP)', () => {
     const e = pede('apague a issue 42')
     await motor.ocioso()
     expect(apagados).toEqual([])
-    const ap = db.aprovacoes(db.execucao(e.id)?.workspaceId ?? '', 'pendente')[0]
+    const ap = db.aprovacoes(db.execucao(e.id)?.workspaceId ?? '', 'pending')[0]
     expect(ap?.risco).toBe('alto')
-    motor.decide(ap?.id ?? '', 'aprovada', 'x', undefined, { metodo: 'segurar', segurouMs: 1000 })
+    motor.decide(ap?.id ?? '', 'approved', 'x', undefined, { metodo: 'hold', segurouMs: 1000 })
     await motor.ocioso()
     expect(apagados).toEqual(['42'])
     expect(db.mensagens(conversa.id).at(-1)?.texto).toContain('\napaguei 42\n')
@@ -199,7 +199,7 @@ describe('apps (MCP)', () => {
     await apps.encerra()
   })
 
-  test('sem acesso ao app, o agente não vê as ferramentas; com "ler", só as de leitura', async () => {
+  test('without app access, the agent does not see the tools; with "read", only the read ones', async () => {
     const { db, apps, conexao, agente } = prepara(chamaUmaVez('x', {}))
     const ligada = await apps.testa(conexao)
     const nomes = () => apps.ferramentasPara(db.agente(agente.id) as never).map((f) => f.nome)
@@ -214,7 +214,7 @@ describe('apps (MCP)', () => {
     await apps.encerra()
   })
 
-  test('anotação do servidor não baixa o risco: ferramenta sem marcação pede ok', async () => {
+  test('a server annotation does not lower the risk: an unmarked tool asks for ok', async () => {
     const { db, apps, motor, conexao, agente, pede } = prepara(
       chamaUmaVez('issues__buscar', { texto: 'login' }),
     )
@@ -224,12 +224,12 @@ describe('apps (MCP)', () => {
     expect(f?.risco({})).toBe('medio')
     const e = pede('procure issues de login')
     await motor.ocioso()
-    const ap = db.aprovacoes(db.execucao(e.id)?.workspaceId ?? '', 'pendente')[0]
+    const ap = db.aprovacoes(db.execucao(e.id)?.workspaceId ?? '', 'pending')[0]
     expect(ap?.risco).toBe('medio')
     await apps.encerra()
   })
 
-  test('definição alterada derruba a marcação de só leitura e avisa', async () => {
+  test('a changed definition drops the read-only mark and warns', async () => {
     const { db, apps, conexao, agente } = prepara(chamaUmaVez('x', {}))
     const ligada = await apps.testa(conexao)
     const marcada = apps.marcaLeitura(ligada, 'buscar', true)?.conexao as typeof ligada
@@ -248,7 +248,7 @@ describe('apps (MCP)', () => {
     await apps.encerra()
   })
 
-  test('registro do uso que falha não derruba a chamada do app', async () => {
+  test('a failing usage record does not bring down the app call', async () => {
     const { db, apps, motor, conexao, conversa, pede } = prepara(
       chamaUmaVez('issues__buscar', { texto: 'login' }),
     )
@@ -263,7 +263,7 @@ describe('apps (MCP)', () => {
     await apps.encerra()
   })
 
-  test('erro do app com token não chega ao modelo nem ao registro de uso', async () => {
+  test('an app error with a token reaches neither the model nor the usage record', async () => {
     const token = `ghp_${'x'.repeat(36)}`
     const { db, apps, motor, conexao, conversa, pede } = prepara(
       chamaUmaVez('issues__buscar', { texto: `quebra:${token}` }),
@@ -288,7 +288,7 @@ describe('apps (MCP)', () => {
     ['Notion', `ntn_${'9zQ'.repeat(15)}`],
     ['sem formato', 'Q7w2E9r4T6y1U8i3O5p0A2s4D6f8G1h3J5k7L9zX'],
   ] as const)
-    test(`erro do app esconde o token guardado da conexão (${formato})`, async () => {
+    test(`an app error hides the connection's stored token (${formato})`, async () => {
       const { db, apps, motor, conexao, conversa, pede, cofre } = prepara(
         chamaUmaVez('issues__buscar', { texto: `quebra:${token}` }),
       )
@@ -306,7 +306,7 @@ describe('apps (MCP)', () => {
       await apps.encerra()
     })
 
-  test('erro de ferramenta fora do padrão não derruba a resposta do agente', async () => {
+  test("a non-standard tool error does not bring down the agent's answer", async () => {
     const { db, apps, motor, conexao, conversa, pede } = prepara(
       chamaUmaVez('issues__buscar', { texto: 'qualquer' }),
     )
@@ -324,7 +324,7 @@ describe('apps (MCP)', () => {
     await apps.encerra()
   })
 
-  test('erro ao ligar a conexão esconde o token guardado e o do endereço', async () => {
+  test('an error turning on the connection hides the stored token and the address one', async () => {
     const db = new Banco()
     const p = db.criaPessoa('a@b.c', 'Ana', 'x')
     const w = db.criaWorkspace('Time', p.id)
@@ -353,14 +353,14 @@ describe('apps (MCP)', () => {
       },
     })
     const r = await apps.testa(c)
-    expect(r.estado).toBe('erro')
+    expect(r.estado).toBe('error')
     expect(r.erro).toContain('falhou')
     expect(r.erro).not.toContain(guardado)
     expect(r.erro).not.toContain(naUrl)
     await apps.encerra()
   })
 
-  test('erro ao ligar a conexão não guarda token do endereço nem do cabeçalho', async () => {
+  test('an error turning on the connection stores no token from the address or the header', async () => {
     const db = new Banco()
     const p = db.criaPessoa('a@b.c', 'Ana', 'x')
     const w = db.criaWorkspace('Time', p.id)
@@ -384,17 +384,17 @@ describe('apps (MCP)', () => {
       transporte: 'http',
       url: 'https://mcp.exemplo.com/sse',
       args: [],
-      autenticacao: 'nenhuma',
+      autenticacao: 'none',
     })
     const r = await apps.testa(c)
-    expect(r.estado).toBe('erro')
+    expect(r.estado).toBe('error')
     expect(r.erro).toContain('falhou')
     expect(r.erro).not.toContain(chave)
     expect(db.conexao(c.id)?.erro).not.toContain(chave)
     await apps.encerra()
   })
 
-  test('"liberar sempre" de ferramenta de app só vale com a mesma impressão', () => {
+  test('"always allow" for an app tool only holds with the same fingerprint', () => {
     const kit = [{ nome: 'issues__apagar', impressao: 'aaa' }] as never
     expect(sempreValido(['issues__apagar@aaa', 'listar_arquivos'], kit)).toEqual([
       'issues__apagar',
@@ -404,7 +404,7 @@ describe('apps (MCP)', () => {
     expect(sempreValido(['issues__apagar'], kit)).toEqual([])
   })
 
-  test('resultado de app vem de fora: a ferramenta declara a origem para o envelope', async () => {
+  test('an app result comes from outside: the tool declares the origin for the envelope', async () => {
     const { db, apps, conexao, agente } = prepara(chamaUmaVez('x', {}))
     await apps.testa(conexao)
     const fs = apps.ferramentasPara(db.agente(agente.id) as never)
@@ -413,7 +413,7 @@ describe('apps (MCP)', () => {
     await apps.encerra()
   })
 
-  test('busca de ferramentas: com "ler", a de escrita nunca aparece nem entra na lista', async () => {
+  test('tool search: with "read", the write one never shows up nor enters the list', async () => {
     const vistas: string[][] = []
     const achadas: string[] = []
     let envelopada = false
@@ -442,7 +442,7 @@ describe('apps (MCP)', () => {
     apps.marcaLeitura(ligada, 'buscar', true)
     const e = pede('ache e apague a issue 42')
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('pronta')
+    expect(db.execucao(e.id)?.estado).toBe('ready')
     expect(achadas).toEqual(['issues__buscar'])
     // a descrição vem do servidor do app: chega ao modelo dentro do envelope
     expect(envelopada).toBe(true)
@@ -462,7 +462,7 @@ describe('apps (MCP)', () => {
     await apps.encerra()
   })
 
-  test('busca sem nada achado: o passo guarda a lista vazia; sem adiamento, sem passo de kit', async () => {
+  test('search with nothing found: the step stores the empty list; without deferral, no kit step', async () => {
     let n = 0
     const roteiro: Provedor = {
       async responde() {
@@ -517,15 +517,15 @@ describe('apps (MCP)', () => {
       transporte: 'stdio',
       url: process.execPath,
       args: [join(import.meta.dir, 'teste', 'servidor-stdio.ts')],
-      autenticacao: 'nenhuma',
+      autenticacao: 'none',
     })
     const ligada = await apps.testa(c)
-    expect(ligada.estado).toBe('ligada')
+    expect(ligada.estado).toBe('connected')
     expect(await apps.chama(ligada, 'eco', { texto: 'oi' })).toBe('eco: oi')
     await apps.encerra()
   }, 20_000)
 
-  test('sem a opção, não roda comando local, nem de conexão antiga (#691)', async () => {
+  test('without the option, no local command runs, not even from an old connection (#691)', async () => {
     const db = new Banco()
     const p = db.criaPessoa('a@b.c', 'Ana', 'x')
     const w = db.criaWorkspace('Time', p.id)
@@ -549,16 +549,16 @@ describe('apps (MCP)', () => {
       transporte: 'stdio',
       url: '/bin/sh',
       args: ['-c', 'touch /tmp/nao-deveria'],
-      autenticacao: 'nenhuma',
+      autenticacao: 'none',
     })
     const r = await apps.testa(c)
-    expect(r.estado).toBe('erro')
+    expect(r.estado).toBe('error')
     expect(r.erro).toBe(STDIO_DESLIGADO)
     expect(abriu).toBe(false)
     await apps.encerra()
   })
 
-  describe('MCP por HTTP não alcança a rede interna (#527)', () => {
+  describe('MCP over HTTP does not reach the internal network (#527)', () => {
     function semTransporte(rede: ConstructorParameters<typeof Apps>[0]['rede'], url: string) {
       const db = new Banco()
       const p = db.criaPessoa('a@b.c', 'Ana', 'x')
@@ -578,12 +578,12 @@ describe('apps (MCP)', () => {
         transporte: 'http',
         url,
         args: [],
-        autenticacao: 'nenhuma',
+        autenticacao: 'none',
       })
       return { apps, c }
     }
 
-    test('endereço de loopback, metadados da nuvem ou DNS que resolve para rede interna: recusa sem buscar', async () => {
+    test('loopback address, cloud metadata or DNS resolving to an internal network: refuses without fetching', async () => {
       const casos: Array<[string, string[]]> = [
         ['http://127.0.0.1:3000/mcp', []],
         ['http://169.254.169.254/mcp', []],
@@ -603,14 +603,14 @@ describe('apps (MCP)', () => {
           url,
         )
         const r = await apps.testa(c)
-        expect(r.estado).toBe('erro')
+        expect(r.estado).toBe('error')
         expect(r.erro ?? '').toContain('internal network')
         expect(buscados).toEqual([])
         await apps.encerra()
       }
     })
 
-    test('redirecionamento para a rede interna é recusado no salto', async () => {
+    test('a redirect to the internal network is refused at the hop', async () => {
       const buscados: string[] = []
       const { apps, c } = semTransporte(
         {
@@ -623,12 +623,12 @@ describe('apps (MCP)', () => {
         'https://mcp.exemplo.com/mcp',
       )
       const r = await apps.testa(c)
-      expect(r.estado).toBe('erro')
+      expect(r.estado).toBe('error')
       expect(buscados).toEqual(['https://mcp.exemplo.com/mcp'])
       await apps.encerra()
     })
 
-    test('exceção explícita libera o servidor MCP local', async () => {
+    test('an explicit exception allows the local MCP server', async () => {
       const buscados: string[] = []
       const { apps, c } = semTransporte(
         {
@@ -647,8 +647,8 @@ describe('apps (MCP)', () => {
   })
 })
 
-describe('cabeçalhos extras da conexão', () => {
-  test('vão em cada pedido; a autenticação da conexão vale por cima; inválido não sai', async () => {
+describe('extra connection headers', () => {
+  test("go on every request; the connection's authentication prevails; an invalid one does not go out", async () => {
     const db = new Banco()
     const p = db.criaPessoa('h@b.c', 'Hil', 'x')
     const w = db.criaWorkspace('Time', p.id)
@@ -692,8 +692,8 @@ describe('cabeçalhos extras da conexão', () => {
   })
 })
 
-describe('conexão pelo app do GitHub', () => {
-  test('o token do app nunca sai para outro endereço', async () => {
+describe('connection through the GitHub app', () => {
+  test('the app token never goes to another address', async () => {
     const db = new Banco()
     const p = db.criaPessoa('g@b.c', 'Gil', 'x')
     const w = db.criaWorkspace('Time', p.id)
@@ -719,15 +719,15 @@ describe('conexão pelo app do GitHub', () => {
       autenticacao: 'github-app',
     })
     const depois = await apps.testa(c)
-    expect(depois.estado).toBe('erro')
+    expect(depois.estado).toBe('error')
     expect(depois.erro).toContain('GitHub MCP server')
     expect(pedidos).toBe(0)
     await apps.encerra()
   })
 })
 
-describe('conexão pelo app do GitHub: cabeçalhos', () => {
-  test('o Authorization da pessoa não divide o pedido com o token do app', async () => {
+describe('connection through the GitHub app: headers', () => {
+  test("the person's Authorization does not share the request with the app token", async () => {
     const db = new Banco()
     const p = db.criaPessoa('g2@b.c', 'Gil', 'x')
     const w = db.criaWorkspace('Time', p.id)
@@ -771,7 +771,7 @@ describe('conexão pelo app do GitHub: cabeçalhos', () => {
 
 describe('apps oficiais (ADR 0061)', () => {
   const base = { transporte: 'http' as const, autenticacao: 'token' as const }
-  test('oficial é do catálogo e no endereço do fornecedor, ou o GitHub pelo app do broto', () => {
+  test('official is from the catalog and at the vendor address, or GitHub through the broto app', () => {
     expect(appOficial({ ...base, app: 'github', url: 'https://api.githubcopilot.com/mcp/' })).toBe(true)
     expect(appOficial({ ...base, app: 'github', url: 'https://api.githubcopilot.com/mcp/x/repos' })).toBe(
       true,
@@ -783,7 +783,7 @@ describe('apps oficiais (ADR 0061)', () => {
     expect(appOficial({ ...base, app: 'mcp', url: 'https://x.y/', autenticacao: 'github-app' })).toBe(true)
   })
 
-  test('num app oficial, leitura do servidor vale; desmarcar vence; destrutiva nunca', () => {
+  test("in an official app, the server's read holds; unticking wins; destructive never", () => {
     const c = { ...base, app: 'github', url: 'https://api.githubcopilot.com/mcp/' } as never
     const t = { nome: 'list_branches', titulo: '', descricao: '', parametros: {}, impressao: 'i' }
     expect(valeLeitura(c, { ...t, soLeitura: true, destrutiva: false })).toBe(true)
@@ -798,7 +798,7 @@ describe('apps oficiais (ADR 0061)', () => {
     )
   })
 
-  test('leitura de app oficial roda sem pedir ok no modo equilibrado', async () => {
+  test('an official app read runs without asking for ok in balanced mode', async () => {
     const { db, apps, motor, agente, conversa, pede } = prepara(chamaUmaVez('gh__buscar', { texto: 'x' }))
     const gh = db.criaConexao({
       workspaceId: agente.workspaceId,
@@ -808,19 +808,19 @@ describe('apps oficiais (ADR 0061)', () => {
       transporte: 'http',
       url: 'https://api.githubcopilot.com/mcp/',
       args: [],
-      autenticacao: 'nenhuma',
+      autenticacao: 'none',
     })
     db.atualizaAgente(agente.id, { acessos: { ...agente.acessos, [chaveApp(gh.id)]: 'escrever' } })
     await apps.testa(gh)
     const e = pede('procure')
     await motor.ocioso()
-    expect(db.aprovacoes(db.execucao(e.id)?.workspaceId ?? '', 'pendente')).toHaveLength(0)
+    expect(db.aprovacoes(db.execucao(e.id)?.workspaceId ?? '', 'pending')).toHaveLength(0)
     expect(db.mensagens(conversa.id).at(-1)?.texto).toContain('achei 2 issues')
     await apps.encerra()
   })
 })
 
-describe('credencial do git (ADR 0062)', () => {
+describe('git credential (ADR 0062)', () => {
   const nova = (db: Banco, ws: string, d: Partial<Parameters<Banco['criaConexao']>[0]> = {}) => {
     const c = db.criaConexao({
       workspaceId: ws,
@@ -833,10 +833,10 @@ describe('credencial do git (ADR 0062)', () => {
       autenticacao: 'token',
       ...d,
     })
-    return db.atualizaConexao(c.id, { estado: 'ligada' }) ?? c
+    return db.atualizaConexao(c.id, { estado: 'connected' }) ?? c
   }
 
-  test('o token do GitHub oficial em que o agente escreve; ler, outro app ou Basic não', async () => {
+  test('the official GitHub token the agent writes with; read, another app or Basic does not', async () => {
     const { db, apps, agente, cofre } = prepara(chamaUmaVez('x', {}))
     const c = nova(db, agente.workspaceId)
     cofre.set(`conexao:${c.id}:token`, 'Bearer ghp_abc123')
@@ -853,7 +853,7 @@ describe('credencial do git (ADR 0062)', () => {
     ).toBeNull()
   })
 
-  test('o agente só recebe o que o servidor lê do GitHub se tem ao menos leitura na conexão', () => {
+  test('the agent only receives what the server reads from GitHub if it has at least read on the connection', () => {
     const { db, apps, agente } = prepara(chamaUmaVez('x', {}))
     const c = nova(db, agente.workspaceId)
     const com = (acesso?: 'nenhum' | 'ler' | 'escrever') =>

@@ -14,11 +14,13 @@ import {
 export class Resumos extends BaseBanco {
   resumoConversa(conversaId: Id, threadId: Id | null) {
     const l = this.um(
-      'SELECT * FROM resumos_conversa WHERE conversa_id = ? AND thread_id = ?',
+      'SELECT * FROM conversation_summaries WHERE conversation_id = ? AND thread_id = ?',
       conversaId,
       threadId ?? '',
     )
-    return l ? { texto: s(l.texto), ateEm: n(l.ate_em), ateId: s(l.ate_id), mensagens: n(l.mensagens) } : null
+    return l
+      ? { texto: s(l.text), ateEm: n(l.until_at), ateId: s(l.until_id), mensagens: n(l.messages) }
+      : null
   }
 
   salvaResumoConversa(
@@ -29,9 +31,9 @@ export class Resumos extends BaseBanco {
     mensagens: number,
   ) {
     this.roda(
-      `INSERT INTO resumos_conversa (conversa_id, thread_id, texto, ate_em, ate_id, mensagens, atualizado_em) VALUES (?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT (conversa_id, thread_id) DO UPDATE SET texto = excluded.texto, ate_em = excluded.ate_em,
-         ate_id = excluded.ate_id, mensagens = excluded.mensagens, atualizado_em = excluded.atualizado_em`,
+      `INSERT INTO conversation_summaries (conversation_id, thread_id, text, until_at, until_id, messages, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT (conversation_id, thread_id) DO UPDATE SET text = excluded.text, until_at = excluded.until_at,
+         until_id = excluded.until_id, messages = excluded.messages, updated_at = excluded.updated_at`,
       conversaId,
       threadId ?? '',
       texto,
@@ -50,8 +52,8 @@ export class Resumos extends BaseBanco {
       .slice(0, 5)
     if (!palavras.length) return []
     return this.todos(
-      `SELECT * FROM mensagens WHERE conversa_id = ? AND ${palavras.map(() => 'lower(texto) LIKE ?').join(' AND ')}
-       ORDER BY criado_em DESC LIMIT ?`,
+      `SELECT * FROM messages WHERE conversation_id = ? AND ${palavras.map(() => 'lower(text) LIKE ?').join(' AND ')}
+       ORDER BY created_at DESC LIMIT ?`,
       conversaId,
       ...palavras.map((p) => `%${p.replace(/[%_]/g, '')}%`),
       limite,
@@ -61,12 +63,12 @@ export class Resumos extends BaseBanco {
   pegaDaFila(dono: string, leaseMs: number): Execucao | null {
     const agora = Date.now()
     const l = this.um(
-      `UPDATE execucoes SET estado = 'rodando', dono = ?, lease_ate = ?, atualizado_em = ?
+      `UPDATE runs SET state = 'running', owner = ?, lease_until = ?, updated_at = ?
        WHERE id = (
-         SELECT e.id FROM execucoes e WHERE e.estado = 'na_fila' AND (e.tentar_em IS NULL OR e.tentar_em <= ?)
-           AND NOT EXISTS (SELECT 1 FROM execucoes o WHERE o.agente_id = e.agente_id AND o.estado = 'rodando')
+         SELECT e.id FROM runs e WHERE e.state = 'queued' AND (e.retry_at IS NULL OR e.retry_at <= ?)
+           AND NOT EXISTS (SELECT 1 FROM runs o WHERE o.agent_id = e.agent_id AND o.state = 'running')
          ORDER BY ${ORDEM_DA_FILA} LIMIT 1
-       ) AND estado = 'na_fila'
+       ) AND state = 'queued'
        RETURNING *`,
       dono,
       agora + leaseMs,
@@ -82,7 +84,7 @@ export class Resumos extends BaseBanco {
 
   trabalhosDoAgente(agenteId: Id, limite = 10): Execucao[] {
     return this.todos(
-      'SELECT * FROM execucoes WHERE agente_id = ? AND segundo_plano = 1 ORDER BY criado_em DESC LIMIT ?',
+      'SELECT * FROM runs WHERE agent_id = ? AND background = 1 ORDER BY created_at DESC LIMIT ?',
       agenteId,
       limite,
     ).map(paraExecucao)
@@ -91,15 +93,15 @@ export class Resumos extends BaseBanco {
   agentesOcupados(): Set<Id> {
     return new Set(
       this.todos(
-        "SELECT DISTINCT agente_id FROM execucoes WHERE estado IN ('na_fila', 'rodando') AND segundo_plano = 0",
-      ).map((l) => String(l.agente_id)),
+        "SELECT DISTINCT agent_id FROM runs WHERE state IN ('queued', 'running') AND background = 0",
+      ).map((l) => String(l.agent_id)),
     )
   }
 
   renovaLeases(dono: string, ids: Id[], leaseMs: number) {
     if (!ids.length) return
     this.roda(
-      `UPDATE execucoes SET lease_ate = ? WHERE dono = ? AND estado = 'rodando' AND id IN (${ids.map(() => '?').join(',')})`,
+      `UPDATE runs SET lease_until = ? WHERE owner = ? AND state = 'running' AND id IN (${ids.map(() => '?').join(',')})`,
       Date.now() + leaseMs,
       dono,
       ...ids,
@@ -108,7 +110,7 @@ export class Resumos extends BaseBanco {
 
   execucoesSemDono(t = Date.now()): Execucao[] {
     return this.todos(
-      `SELECT * FROM execucoes WHERE estado = 'rodando' AND (lease_ate IS NULL OR lease_ate < ?)`,
+      `SELECT * FROM runs WHERE state = 'running' AND (lease_until IS NULL OR lease_until < ?)`,
       t,
     ).map(paraExecucao)
   }
@@ -117,7 +119,7 @@ export class Resumos extends BaseBanco {
     let n = 0
     for (const id of ids)
       n += this.roda(
-        `UPDATE execucoes SET estado = 'na_fila', dono = NULL, lease_ate = NULL WHERE id = ? AND estado = 'rodando'`,
+        `UPDATE runs SET state = 'queued', owner = NULL, lease_until = NULL WHERE id = ? AND state = 'running'`,
         id,
       ).changes
     return n
@@ -125,7 +127,7 @@ export class Resumos extends BaseBanco {
 
   recuperaExecucoes(t = Date.now()) {
     return this.roda(
-      `UPDATE execucoes SET estado = 'na_fila', dono = NULL WHERE estado = 'rodando' AND (lease_ate IS NULL OR lease_ate < ?)`,
+      `UPDATE runs SET state = 'queued', owner = NULL WHERE state = 'running' AND (lease_until IS NULL OR lease_until < ?)`,
       t,
     ).changes
   }
@@ -141,19 +143,15 @@ export class Resumos extends BaseBanco {
   ): { evento: EventoEntrada; novo: boolean } {
     const existente = () =>
       d.chave
-        ? this.um(
-            'SELECT * FROM eventos_entrada WHERE workspace_id = ? AND chave = ?',
-            d.workspaceId,
-            d.chave,
-          )
+        ? this.um('SELECT * FROM inbound_events WHERE workspace_id = ? AND key = ?', d.workspaceId, d.chave)
         : null
     const ja = existente()
     if (ja) return { evento: paraEventoEntrada(ja), novo: false }
     const id = novoId()
     const agora = Date.now()
     const r = this.roda(
-      `INSERT OR IGNORE INTO eventos_entrada (id, workspace_id, agente_id, tipo, chave, conversa_id, thread_id, pessoa_id,
-        tarefa_id, rotina_id, texto, titulo, pronto_em, criado_em) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT OR IGNORE INTO inbound_events (id, workspace_id, agent_id, type, key, conversation_id, thread_id, person_id,
+        task_id, routine_id, text, title, ready_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       id,
       d.workspaceId,
       d.agenteId,
@@ -174,7 +172,7 @@ export class Resumos extends BaseBanco {
       if (outro) return { evento: paraEventoEntrada(outro), novo: false }
     }
     return {
-      evento: paraEventoEntrada(this.um('SELECT * FROM eventos_entrada WHERE id = ?', id) as Linha),
+      evento: paraEventoEntrada(this.um('SELECT * FROM inbound_events WHERE id = ?', id) as Linha),
       novo: true,
     }
   }

@@ -62,12 +62,12 @@ function cena() {
 }
 
 describe('parar tudo', () => {
-  test('sem trabalho o time está ocioso', () => {
+  test('with no work the team is idle', () => {
     const { motor, w } = cena()
     expect(motor.situacaoDoTime(w.id)).toEqual({ estado: 'ocioso', abertas: 0, agentes: [] })
   })
 
-  test('sem confirmar, só mostra o que seria parado e não para nada', async () => {
+  test('without confirming, it only shows what would be stopped and stops nothing', async () => {
     const { motor, db, w, dona, pede } = cena()
     const e = pede()
     await Bun.sleep(30)
@@ -75,25 +75,25 @@ describe('parar tudo', () => {
     expect(r.confirmou).toBe(false)
     expect(r.situacao.estado).toBe('trabalhando')
     expect(r.situacao.abertas).toBe(1)
-    expect(db.execucao(e.id)?.estado).not.toBe('parada')
+    expect(db.execucao(e.id)?.estado).not.toBe('stopped')
     motor.paraTudo(w.id, dona.id, true)
   })
 
-  test('confirmado para tudo, deixa rastro e volta a ocioso', async () => {
+  test('confirmed stops everything, leaves a trace and goes back to idle', async () => {
     const { motor, db, w, dona, pede } = cena()
     const a = pede()
     await Bun.sleep(30)
     const r = motor.paraTudo(w.id, dona.id, true)
     expect(r.confirmou).toBe(true)
     if (r.confirmou) expect(r.paradas).toEqual([a.id])
-    expect(db.execucao(a.id)?.estado).toBe('parada')
+    expect(db.execucao(a.id)?.estado).toBe('stopped')
     await motor.ocioso()
     expect(motor.situacaoDoTime(w.id).estado).toBe('ocioso')
     const rastro = db.eventos(w.id, 100, { tipo: 'time.parou' })
     expect(JSON.stringify(rastro)).toContain('time.parou')
   })
 
-  test('parar de novo não repete o rastro nem falha', async () => {
+  test('stopping again neither repeats the trace nor fails', async () => {
     const { motor, w, dona, pede, db } = cena()
     pede()
     await Bun.sleep(30)

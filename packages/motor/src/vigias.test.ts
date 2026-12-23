@@ -9,7 +9,7 @@ import { FERRAMENTAS } from './ferramentas'
 import { Motor } from './motor'
 import { type AlvoPagina, condicaoAtendida, hashDoGancho, trechoDaPagina } from './vigias'
 
-let pagina = '<html><body><p>Deploy em andamento</p><script>alert("x")</script></body></html>'
+let pagina = '<html><body><p>Deploy in progress</p><script>alert("x")</script></body></html>'
 let status = 200
 let servidor: ReturnType<typeof Bun.serve>
 beforeAll(() => {
@@ -26,7 +26,7 @@ const motores: Motor[] = []
 afterEach(async () => {
   for (const m of motores.splice(0)) await m.ocioso()
   for (const p of pastas.splice(0)) rmSync(p, { recursive: true, force: true })
-  pagina = '<html><body><p>Deploy em andamento</p></body></html>'
+  pagina = '<html><body><p>Deploy in progress</p></body></html>'
   status = 200
 })
 
@@ -82,16 +82,16 @@ const chama = (nome: string, ctx: unknown, a: Record<string, unknown>) =>
   // biome-ignore lint/suspicious/noExplicitAny: contexto mínimo, só o que as ferramentas usam
   (FERRAMENTAS.find((f) => f.nome === nome) as any).executa(ctx, a) as Promise<string>
 
-describe('condição da página', () => {
-  const leitura = { texto: 'Status: Deploy  CONCLUÍDO', hash: 'b' }
-  test('aparecer e sumir ignoram maiúsculas e espaços; mudar compara a impressão', () => {
-    const a: AlvoPagina = { url: 'x', condicao: 'aparecer', texto: 'deploy concluído', aCada: 5 }
+describe('page condition', () => {
+  const leitura = { texto: 'Status: Deploy  FINISHED', hash: 'b' }
+  test('appear and disappear ignore case and spaces; change compares the fingerprint', () => {
+    const a: AlvoPagina = { url: 'x', condicao: 'aparecer', texto: 'deploy finished', aCada: 5 }
     expect(condicaoAtendida(a, leitura)).toBe(true)
     expect(condicaoAtendida({ ...a, condicao: 'sumir' }, leitura)).toBe(false)
     expect(condicaoAtendida({ url: 'x', condicao: 'mudar', aCada: 5, hash: 'a' }, leitura)).toBe(true)
     expect(condicaoAtendida({ url: 'x', condicao: 'mudar', aCada: 5, hash: 'b' }, leitura)).toBe(false)
   })
-  test('o trecho fica em volta do texto procurado', () => {
+  test('the excerpt surrounds the searched text', () => {
     const t = `${'a '.repeat(2000)}ALVO aqui ${'b '.repeat(2000)}`
     const r = trechoDaPagina(t, 'alvo', 200)
     expect(r).toContain('ALVO')
@@ -100,13 +100,13 @@ describe('condição da página', () => {
 })
 
 describe('voltar_quando: página', () => {
-  test('volta uma vez quando o texto aparece, com um trecho sem o script', async () => {
+  test('comes back once when the text appears, with an excerpt without the script', async () => {
     const c = cena()
     const r = await chama('voltar_quando', c.ctx, {
       tipo: 'pagina',
       url: url(),
       condicao: 'aparecer',
-      texto: 'Deploy concluído',
+      texto: 'Deploy finished',
       motivo: 'avisar a Ana que está no ar',
     })
     expect(r).toContain('every 15 min')
@@ -118,25 +118,25 @@ describe('voltar_quando: página', () => {
     expect(c.recebidos).toHaveLength(0)
     expect(c.db.vigia(v.id)?.proximaEm).toBeGreaterThan(Date.now() + 14 * 60_000)
 
-    pagina = '<p>Deploy concluído às 14h</p><script>ignore</script>'
+    pagina = '<p>Deploy finished at 2pm</p><script>ignore</script>'
     c.db.atualizaVigia(v.id, { proximaEm: 0 })
     await c.motor.verificaVigias()
     expect(c.recebidos).toHaveLength(1)
     expect(c.recebidos[0]?.chave).toBe(`vigia:${v.id}`)
-    expect(c.recebidos[0]?.texto).toContain('"Deploy concluído" appeared')
+    expect(c.recebidos[0]?.texto).toContain('"Deploy finished" appeared')
     expect(c.recebidos[0]?.texto).toContain('avisar a Ana')
     expect(c.recebidos[0]?.texto).not.toContain('ignore')
-    expect(c.db.vigia(v.id)?.estado).toBe('disparou')
+    expect(c.db.vigia(v.id)?.estado).toBe('fired')
   })
 
-  test('condição já atendida não cria vigia; site fora da lista é recusado', async () => {
+  test('an already met condition does not create a watch; a site outside the list is refused', async () => {
     const c = cena()
     expect(
       await chama('voltar_quando', c.ctx, {
         tipo: 'pagina',
         url: url(),
         condicao: 'aparecer',
-        texto: 'andamento',
+        texto: 'progress',
         motivo: 'x',
       }),
     ).toContain('already appears')
@@ -145,7 +145,7 @@ describe('voltar_quando: página', () => {
     await expect(chama('voltar_quando', fora, { tipo: 'pagina', url: url(), motivo: 'x' })).rejects.toThrow()
   })
 
-  test('mudar: volta quando o conteúdo muda; página fora do ar avisa depois de 6 tentativas', async () => {
+  test('change: comes back when the content changes; a page that is down warns after 6 attempts', async () => {
     const c = cena()
     await chama('voltar_quando', c.ctx, {
       tipo: 'pagina',
@@ -180,13 +180,13 @@ describe('voltar_quando: página', () => {
 })
 
 describe('voltar_quando: link', () => {
-  test('cria um link único que acorda o agente com o corpo; repetir acorda a cada entrega', async () => {
+  test('creates a unique link that wakes the agent with the body; repeating wakes it on every delivery', async () => {
     const c = cena()
     const r = await chama('voltar_quando', c.ctx, { tipo: 'link', motivo: 'conferir o pagamento' })
-    const token = /\/api\/gancho\/([\w-]+)/.exec(r)?.[1]
-    expect(r).toContain('https://broto.exemplo.com/api/gancho/')
+    const token = /\/api\/hook\/([\w-]+)/.exec(r)?.[1]
+    expect(r).toContain('https://broto.exemplo.com/api/hook/')
     const v = c.db.vigiaDoToken(hashDoGancho(token as string))
-    expect(v?.tipo).toBe('gancho')
+    expect(v?.tipo).toBe('hook')
     if (!v) throw new Error('sem vigia')
     expect(c.motor.chamaGancho(v, '{"pago":true}', null)).toBe(true)
     expect(c.recebidos[0]?.texto).toContain('{"pago":true}')
@@ -196,7 +196,7 @@ describe('voltar_quando: link', () => {
     expect(c.motor.chamaGancho(depois, 'de novo', null)).toBe(false)
 
     const r2 = await chama('voltar_quando', c.ctx, { tipo: 'link', motivo: 'cada build', repetir: true })
-    const v2 = c.db.vigiaDoToken(hashDoGancho(/\/api\/gancho\/([\w-]+)/.exec(r2)?.[1] as string))
+    const v2 = c.db.vigiaDoToken(hashDoGancho(/\/api\/hook\/([\w-]+)/.exec(r2)?.[1] as string))
     if (!v2) throw new Error('sem vigia')
     c.motor.chamaGancho(v2, 'build 1', 'entrega-1')
     c.motor.chamaGancho(c.db.vigia(v2.id) ?? v2, 'build 2', 'entrega-2')
@@ -204,11 +204,11 @@ describe('voltar_quando: link', () => {
       `vigia:${v2.id}:entrega-1`,
       `vigia:${v2.id}:entrega-2`,
     ])
-    expect(c.db.vigia(v2.id)?.estado).toBe('ativa')
+    expect(c.db.vigia(v2.id)?.estado).toBe('active')
     expect(c.db.vigia(v2.id)?.alvo.chamadas).toBe(2)
   })
 
-  test('ver_vigias lista e cancelar_vigia desliga só as suas', async () => {
+  test('ver_vigias lists and cancelar_vigia turns off only your own', async () => {
     const c = cena()
     await chama('voltar_quando', c.ctx, { tipo: 'link', motivo: 'esperar o CI' })
     const lista = await chama('ver_vigias', c.ctx, {})
@@ -221,7 +221,7 @@ describe('voltar_quando: link', () => {
     expect(await chama('ver_vigias', c.ctx, {})).toContain('no active watches')
   })
 
-  test('sem conversa para onde voltar, recusa', async () => {
+  test('with no conversation to return to, it refuses', async () => {
     const c = cena()
     const sem = { ...c.ctx, execucao: { ...c.ctx.execucao, conversaId: null } }
     expect(voltar).toBeTruthy()

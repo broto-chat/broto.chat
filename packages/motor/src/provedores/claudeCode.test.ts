@@ -34,11 +34,11 @@ const base = {
 }
 
 describe('provedor Claude Code', () => {
-  test('com ponte: só as ferramentas do broto são liberadas, sem pular permissões', async () => {
+  test("with a bridge: only broto's tools are released, without skipping permissions", async () => {
     const f = falso()
     const r = await claudeCode(f.bin).responde({
       ...base,
-      ponte: { url: 'http://x/api/mcp/ponte', token: 'brt_abc', semNativas: ['Bash', 'BashOutput'] },
+      ponte: { url: 'http://x/api/mcp/bridge', token: 'brt_abc', semNativas: ['Bash', 'BashOutput'] },
     })
     expect(r.texto).toBe('oi')
     expect(r.uso).toEqual({ entrada: 3, saida: 4 })
@@ -55,17 +55,17 @@ describe('provedor Claude Code', () => {
     expect(f.env()).toBe(String(30 * 60_000 + 30_000))
   })
 
-  test('os conectores, plugins e habilidades da conta ficam de fora, com ou sem ponte', async () => {
+  test("the account's connectors, plugins and skills stay out, with or without a bridge", async () => {
     const f = falso()
     await claudeCode(f.bin).responde(base)
     expect(f.args()).toContain('--strict-mcp-config')
     expect(f.args()).toContain('--disable-slash-commands')
-    await claudeCode(f.bin).responde({ ...base, ponte: { url: 'http://x/api/mcp/ponte', token: 'brt_abc' } })
+    await claudeCode(f.bin).responde({ ...base, ponte: { url: 'http://x/api/mcp/bridge', token: 'brt_abc' } })
     expect(f.args()).toContain('--strict-mcp-config')
     expect(f.args()).toContain('--disable-slash-commands')
   })
 
-  test('teto de contexto de 200K e o cache entra na conta da entrada', async () => {
+  test('200K context cap and the cache counts toward the input', async () => {
     const f = falso(
       '{"input_tokens":10,"output_tokens":5,"cache_creation_input_tokens":1000,"cache_read_input_tokens":90000}',
     )
@@ -82,7 +82,7 @@ describe('provedor Claude Code', () => {
     }
   })
 
-  test('sem ponte não passa MCP nem libera ferramenta nenhuma; modelo explícito vai junto', async () => {
+  test('without a bridge no MCP passes nor any tool is released; an explicit model goes along', async () => {
     const f = falso()
     await claudeCode(f.bin).responde({ ...base, modelo: 'sonnet' })
     const a = f.args()
@@ -93,7 +93,7 @@ describe('provedor Claude Code', () => {
     expect(a[a.indexOf('--model') + 1]).toBe('sonnet')
   })
 
-  test('saída que não é JSON vira o texto; código de saída diferente de zero vira erro', async () => {
+  test('output that is not JSON becomes the text; a nonzero exit code becomes an error', async () => {
     const bin = join(dir, 'ruim')
     writeFileSync(bin, '#!/bin/sh\necho "texto solto"\n')
     chmodSync(bin, 0o755)
@@ -104,7 +104,7 @@ describe('provedor Claude Code', () => {
     await expect(claudeCode(quebra).responde(base)).rejects.toThrow('could not finish')
   })
 
-  test('com a pasta da conta, o login de fora não passa e vale só a pasta', async () => {
+  test('with the account folder, the outside login does not pass and only the folder counts', async () => {
     const bin = join(dir, 'ambiente')
     const saida = join(dir, 'ambiente.txt')
     writeFileSync(
@@ -135,8 +135,8 @@ describe('provedor Claude Code', () => {
   })
 })
 
-describe('Claude Code com erro de conta', () => {
-  test('crédito acabado: erro tipado, sem o JSON do CLI na mensagem', async () => {
+describe('Claude Code with an account error', () => {
+  test("credit exhausted: typed error, without the CLI's JSON in the message", async () => {
     const bin = join(dir, 'semcredito')
     writeFileSync(
       bin,

@@ -51,6 +51,27 @@ as a companion that shows, without text, what each agent is doing.
 - **Library, Store and cost:** delivered files with pinned ones on top, ready-made agents and skills,
   and usage with estimated cost per agent and per day.
 
+## Agents that ship work you can trust
+
+broto.chat does not rely on the model getting it right. The work goes through the checks a senior
+team would demand, every time:
+
+- **Each agent works in its own copy** of the repository, so many agents share one codebase without
+  conflicts.
+- **A project contract** (`broto.json`) with rules and gates (lint, typecheck, tests) runs before an
+  agent says it is done and before every pull request; the agent fixes the cause instead of working
+  around it.
+- **Never worse than yesterday:** a ratchet lets old cases only go down, so a project adopts a rule
+  without breaking and no new case gets in.
+- **A fix becomes a rule:** when you correct an agent for good, it turns the correction into a rule
+  of the contract, and no agent repeats the mistake.
+- **A second agent checks the work** before it merges, rerunning the gates and reading the diff
+  without trusting the description.
+- **Prompts tested like code:** changes to how agents are instructed go through a blind evaluation
+  that reads what the agent did, not what it said.
+
+broto.chat itself is built this way. Details and proof in [docs/selling-points.md](docs/selling-points.md).
+
 ## Why trust it
 
 - **Tested on every pull request:** CI runs the tests, typecheck and lint, audits the
@@ -141,7 +162,7 @@ In **Settings › Machines** you choose where the agents work:
 - **Docker container:** `docker build -t broto-maquina apps/maquina` once; each machine becomes
   an isolated container.
 - **Another machine:** run the command that appears when you add it
-  (`curl -fsSL URL/api/maquina/instalar.sh | sh -s -- --token T`) on a laptop, the company
+  (`curl -fsSL URL/api/machine/install.sh | sh -s -- --token T`) on a laptop, the company
   server or another VPS; `--tela` installs the desktop and `--servico` keeps it on. The machine
   calls the server, so no port needs to be opened. `bun run broto conectar` does the
   same from the code.
@@ -195,7 +216,7 @@ The Broto and its animation engine live in [broto-chat-mascot](https://github.co
 ## Documents
 
 - **Use and install:** [Desktop app](apps/desktop/README.md) · [Phone app](docs/app-celular.md) · [VPS](docs/vps.md) · [Docker on a VPS](docs/docker-vps.md) · [Backup on the VPS](docs/copia-na-vps.md) · [Server configuration](docs/configuracao.md) · [Server limits](docs/limites-do-servidor.md) · [Team format](docs/formato-do-time.md)
-- **Product:** [Product and design](docs/produto.md) · [Brand, mascot and writing](docs/marca-e-escrita.md) · [Decisions (ADRs)](docs/adr/README.md) · [Research and competitors](docs/pesquisa/concorrentes.md)
+- **Product:** [Product and design](docs/produto.md) · [Brand, mascot and writing](docs/marca-e-escrita.md) · [Selling points](docs/selling-points.md) · [Decisions (ADRs)](docs/adr/README.md) · [Research and competitors](docs/pesquisa/concorrentes.md)
 - **Develop and operate:** [How to test](docs/como-testar.md) · [Database migrations](docs/migracoes.md) · [Observability](docs/observabilidade.md) · [Logs and secrets](docs/revisao-logs-e-segredos.md) · [Release a version](docs/lancar-versao.md) · [Verify a release](docs/verificar-lancamento.md) · [App rebuild](docs/rebuild-do-app.md)
 
 ## Not there yet

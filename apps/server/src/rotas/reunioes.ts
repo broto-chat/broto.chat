@@ -127,6 +127,7 @@ export function rotas({
     if (!agente || agente.provedor === 'demo') return null
     const r = await motor.provedor(agente).responde({
       sistema,
+      leve: true,
       turnos: [{ papel: 'usuario', texto }],
       ferramentas: [],
       modelo: agente.modelo,

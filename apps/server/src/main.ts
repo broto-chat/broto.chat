@@ -129,6 +129,7 @@ const zeladoria = new Zeladoria({
   julga: async (agente, sistema, texto) => {
     const r = await motor.provedor(agente).responde({
       sistema,
+      leve: true,
       turnos: [{ papel: 'usuario', texto }],
       ferramentas: [],
       modelo: agente.modelo,

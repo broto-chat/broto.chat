@@ -58,6 +58,7 @@ export abstract class MotorMemoria extends MotorContexto {
       try {
         const r = await this.provedor(agente).responde({
           sistema: SISTEMA_CURADORIA,
+          leve: true,
           turnos: [{ papel: 'usuario', texto: doAgente.map((m, i) => `${i + 1}. ${m.texto}`).join('\n') }],
           ferramentas: [],
           modelo: agente.modelo,

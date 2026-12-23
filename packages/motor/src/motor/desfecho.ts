@@ -49,6 +49,7 @@ export abstract class MotorDesfecho extends MotorControle {
         try {
           const r = await this.provedor(agente).responde({
             sistema: SISTEMA_RESUMO,
+            leve: true,
             turnos: [{ papel: 'usuario', texto: pedidoResumo(anterior?.texto ?? '', dobrar) }],
             ferramentas: [],
             modelo: agente.modelo,
@@ -87,6 +88,7 @@ export abstract class MotorDesfecho extends MotorControle {
       try {
         const r = await this.provedor(agente).responde({
           sistema: SISTEMA_VERIFICADOR,
+          leve: true,
           turnos: [
             {
               papel: 'usuario',
@@ -430,6 +432,7 @@ export abstract class MotorDesfecho extends MotorControle {
     if (agente.provedor !== 'demo') {
       const r = await this.provedor(agente).responde({
         sistema: SISTEMA_AVALIADOR,
+        leve: true,
         turnos: [{ papel: 'usuario', texto: pedidoAvaliacao({ ...t, resposta }) }],
         ferramentas: [],
         modelo: agente.modelo,

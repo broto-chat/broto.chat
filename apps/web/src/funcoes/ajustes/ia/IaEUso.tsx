@@ -17,6 +17,7 @@ import { Logo, temLogo } from '../../../primitivas/Logo'
 import { Menu } from '../../../primitivas/Menu'
 import { AdicionaConta } from '../AdicionaConta'
 import { Uso } from '../Ajustes'
+import { ClaudeSecao } from '../ClaudeSecao'
 import { ModelosLocais } from '../ModelosLocais'
 import { TopoAjustes } from '../TopoAjustes'
 import type { ProvedorDaLista } from './contagemDosProvedores'
@@ -87,7 +88,7 @@ export function IaSecao({ sub }: { sub?: string | undefined }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const podeUso = useEstado((e) => e.painel?.permissoes.includes('custos.ver'))
-  const aba = sub === 'uso' ? 'uso' : sub === 'voz' ? 'voz' : 'contas'
+  const aba = sub === 'uso' || sub === 'voz' || sub === 'claude' ? sub : 'contas'
   return (
     <>
       <TopoAjustes titulo={t('settings.ai.title')} texto={t('settings.ai.intro')} />
@@ -95,6 +96,7 @@ export function IaSecao({ sub }: { sub?: string | undefined }) {
         {(
           [
             ['contas', t('settings.ai.tab.accounts'), ''],
+            ['claude', t('settings.claude.title'), '/claude'],
             ['voz', t('settings.ai.tab.voice'), '/voz'],
             ...(podeUso ? [['uso', t('settings.ai.tab.usage'), '/uso']] : []),
           ] as [string, string, string][]
@@ -112,6 +114,8 @@ export function IaSecao({ sub }: { sub?: string | undefined }) {
       </nav>
       {aba === 'uso' ? (
         <Uso semTopo />
+      ) : aba === 'claude' ? (
+        <ClaudeSecao />
       ) : aba === 'voz' ? (
         <>
           <VozSecao />
@@ -206,6 +210,16 @@ function ContasDeIa() {
           <Falha nivel="h3" titulo={t('settings.ai.accounts.loadFailed')} aoTentar={carrega} />
         ) : !contas ? (
           <Esqueleto rotulo={t('settings.ai.accounts.loading')} linhas={3} alturaMinima={140} />
+        ) : !visiveis.length && !doCofre.length && !prov?.claudeCode.instalado ? (
+          <div className="vazio-contas">
+            <p className="item-nome">{t('settings.ai.accounts.empty')}</p>
+            <p className="discreto pequeno">{t('settings.ai.accounts.addHint')}</p>
+            {podeContas && (
+              <Botao tipo="principal" icone="mais" onClick={() => setAdicionando({})}>
+                {t('settings.ai.accounts.add')}
+              </Botao>
+            )}
+          </div>
         ) : (
           <ul className="lista-apps">
             {visiveis

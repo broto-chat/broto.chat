@@ -7164,6 +7164,21 @@ a.meta-chip:hover {
   margin: 0 0 6px;
   font-size: 18px;
 }
+.vazio-contas {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 20px 18px;
+  border: 1px dashed var(--linha);
+  border-radius: 12px;
+}
+.vazio-contas p {
+  margin: 0;
+}
+.vazio-contas .botao {
+  margin-top: 6px;
+}
 
 .busca-ajustes {
   width: 100%;
@@ -7177,9 +7192,9 @@ a.meta-chip:hover {
   font: inherit;
   font-size: 13px;
 }
-.busca-ajustes:focus {
-  outline: none;
+.busca-ajustes:focus-visible {
   border-color: var(--linha-campo);
+  border-radius: var(--raio-controle);
 }
 .barra-progresso {
   height: 4px;
@@ -7264,6 +7279,7 @@ a.meta-chip:hover {
 }
 .link-com-seta {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: 4px;
   white-space: nowrap;

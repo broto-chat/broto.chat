@@ -7,7 +7,7 @@ const tudo = () => true
 const titulos = (termo: string, pode = tudo) => buscaAjustes(termo, pode).map((a) => t(a.titulo))
 
 test('acha pelo título ou por outras palavras, sem acento e em qualquer ordem', () => {
-  expect(buscaAjustes('timezone', tudo).map((a) => a.caminho)).toEqual(['geral'])
+  expect(buscaAjustes('timezone', tudo).map((a) => a.caminho)).toEqual(['workspace'])
   expect(titulos('2FA')).toEqual(['Two-step verification'])
   expect(titulos('budget')).toEqual(['Monthly cap'])
   expect(titulos('cap monthly')).toEqual(['Monthly cap'])
@@ -28,13 +28,13 @@ test('só as seções que a pessoa pode abrir', () => {
 test('todo ajuste aponta para uma seção que existe', () => {
   const secoes = new Set([
     'conta',
+    'aparencia',
     'notificacoes',
-    'claude',
     'inicio',
-    'geral',
-    'agentes',
-    'autonomia',
+    'comportamento',
+    'comportamento/autonomia',
     'ia',
+    'ia/claude',
     'ia/voz',
     'ia/uso',
     'apps',

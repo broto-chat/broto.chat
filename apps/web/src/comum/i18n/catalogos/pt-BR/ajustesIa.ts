@@ -65,8 +65,9 @@ export const ajustesIa: Record<keyof typeof en, string> = {
   'settings.ai.accounts.thinks.one': '{nomes}{mais} pensa com ela',
   'settings.ai.accounts.thinks.other': '{nomes}{mais} pensam com ela',
   'settings.ai.accounts.andMore': 'e mais {n}',
-  'settings.ai.title': 'IA e uso',
-  'settings.ai.intro': 'Com que os agentes pensam, em que ordem, e quanto já usaram.',
+  'settings.ai.title': 'IA',
+  'settings.ai.intro':
+    'Provedores, contas e modelos deste computador. A voz, o uso e a conexão com o Claude também.',
   'settings.ai.tab.accounts': 'Contas de IA',
   'settings.ai.tab.voice': 'Voz',
   'settings.ai.tab.usage': 'Uso',
@@ -93,6 +94,7 @@ export const ajustesIa: Record<keyof typeof en, string> = {
   'settings.ai.accounts.keyHint': 'Vale enquanto não houver conta desse tipo aqui.',
   'settings.ai.accounts.deleteSecret': 'Apagar {nome}',
   'settings.ai.accounts.add': 'Adicionar conta',
+  'settings.ai.accounts.empty': 'Nenhuma conta ainda',
   'settings.ai.accounts.addHint':
     'Conta Claude, chave da Anthropic ou da OpenAI, endereço compatível ou modelo local',
   'settings.ai.order.title': 'Ordem de uso',

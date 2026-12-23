@@ -51,7 +51,7 @@ are good for clicking through the flow and taking screenshots; keep them outside
 
 ## 4. MCP connector
 
-In Settings › Connect to Claude, generate the token and run the command shown
+In Settings › AI › Connect to Claude, generate the token and run the command shown
 (`claude mcp add --transport http broto <url>`). From there a Claude talks to the agents
 (`conversar`), reads conversations, decides approvals and proposals and sees the change history. See
 [ADR 0025](adr/0025-conector-mcp-da-pessoa-e-ponte-do-claude-code.md).

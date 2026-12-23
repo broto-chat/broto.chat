@@ -80,7 +80,7 @@ export function VisaoGeral() {
       titulo: t('settings.overview.step.brand.title'),
       texto: t('settings.overview.step.brand.hint'),
       feito: Boolean(a.logo || a.simbolo),
-      onde: 'geral',
+      onde: 'workspace',
     },
   ]
   const feitos = passos.filter((p) => p.feito).length

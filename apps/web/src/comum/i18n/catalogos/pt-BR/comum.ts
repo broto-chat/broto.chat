@@ -74,8 +74,7 @@ export const comum: Record<keyof typeof en, string> = {
   'common.dictation.noSound': 'O microfone não mandou som. Confira se ele está ligado e liberado.',
   'common.dictation.noSpeech': 'Não deu para entender. Fale de novo, mais perto do microfone.',
   'common.dictation.downloading': 'O modelo de voz ainda está baixando ({pct}%).',
-  'common.dictation.noEngine':
-    'A voz ainda não vira texto aqui. Escolha um motor em Ajustes › IA e uso › Voz.',
+  'common.dictation.noEngine': 'A voz ainda não vira texto aqui. Escolha um motor em Ajustes › IA › Voz.',
   'common.dictation.noMic': 'Sem acesso ao microfone. Libere nas permissões do navegador.',
   'common.computer.folder': 'Pasta de {name}',
   'common.computer.back': 'Voltar',

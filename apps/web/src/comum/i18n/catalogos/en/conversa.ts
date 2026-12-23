@@ -294,8 +294,7 @@ export const conversa = {
   'chat.voice.stopped': 'Voice conversation stopped',
   'chat.voice.hold': 'Hold space to talk',
   'chat.voice.ready': 'Go ahead',
-  'chat.voice.downloadVoice':
-    'To hear the replies, download the spoken voice in Settings › AI and usage › Voice.',
+  'chat.voice.downloadVoice': 'To hear the replies, download the spoken voice in Settings › AI › Voice.',
   'chat.voice.talkTo': 'Talk to {nome} by voice',
   'chat.voice.label': 'Voice conversation',
   'chat.voice.toHandsFree': 'Switch to hands-free',

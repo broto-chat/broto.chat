@@ -59,7 +59,7 @@ export function PadroesDosAgentes() {
             <button
               type="button"
               className="link-botao link-com-seta"
-              onClick={() => vai(`/w/${ws.id}/ajustes/autonomia`)}
+              onClick={() => vai(`/w/${ws.id}/ajustes/comportamento/autonomia`)}
             >
               {plural('settings.agentDefaults.autonomy.rules', ws.ajustes.autonomia.regras.length, {
                 modo: nomeModo(ws.ajustes.autonomia.modo),

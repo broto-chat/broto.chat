@@ -56,7 +56,13 @@ export interface EventoEntrada {
 }
 
 export type EstadoDelegacao =
-  'sent' | 'working' | 'needs_info' | 'completed' | 'failed' | 'expired' | 'canceled'
+  | 'sent'
+  | 'working'
+  | 'needs_info'
+  | 'completed'
+  | 'failed'
+  | 'expired'
+  | 'canceled'
 
 export const DELEGACAO_ABERTA: EstadoDelegacao[] = ['sent', 'working', 'needs_info']
 

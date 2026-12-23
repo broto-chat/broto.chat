@@ -154,7 +154,8 @@ export type SaidaNotch =
 export type MotivoErroNotch = 'versao_desconhecida' | 'invalida' | 'longa'
 
 export type LeituraNotch<T> =
-  { ok: true; mensagem: T } | { ok: false; motivo: MotivoErroNotch; recebida?: number }
+  | { ok: true; mensagem: T }
+  | { ok: false; motivo: MotivoErroNotch; recebida?: number }
 
 const ID = /^[A-Za-z0-9_.:-]{1,128}$/
 const VERSAO = /^[A-Za-z0-9_-]{1,64}$/

@@ -7,7 +7,10 @@ import { app, safeStorage } from 'electron'
 export type Modo = 'local' | 'servidor' | 'nuvem'
 
 export type Alcance =
-  { tipo: 'local' } | { tipo: 'tailscale' } | { tipo: 'funnel' } | { tipo: 'endereco'; endereco: string }
+  | { tipo: 'local' }
+  | { tipo: 'tailscale' }
+  | { tipo: 'funnel' }
+  | { tipo: 'endereco'; endereco: string }
 
 export interface MaquinaDoApp {
   servidor: string

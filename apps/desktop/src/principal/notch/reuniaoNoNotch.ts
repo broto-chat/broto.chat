@@ -12,7 +12,9 @@ import {
 import { localeAtual, tr } from '../i18n'
 
 export type AcaoNaPagina =
-  { tipo: 'gravar'; eventoId?: string; titulo?: string } | { tipo: 'terminar' } | { tipo: 'abrir' }
+  | { tipo: 'gravar'; eventoId?: string; titulo?: string }
+  | { tipo: 'terminar' }
+  | { tipo: 'abrir' }
 
 export interface EstadoDaPagina {
   reuniao: ReuniaoNotch | null

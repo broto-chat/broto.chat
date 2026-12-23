@@ -115,7 +115,8 @@ export const LIMITES_PACOTE = {
 }
 
 export type LeituraDoPacote =
-  { ok: true; pacote: PacoteDeTime; de: 'broto' | 'bundle' } | { ok: false; erro: string }
+  | { ok: true; pacote: PacoteDeTime; de: 'broto' | 'bundle' }
+  | { ok: false; erro: string }
 
 const obj = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -417,7 +418,13 @@ export type TipoDoItem = 'habilidade' | 'agente' | 'canal' | 'rotina' | 'memoria
 export const ORDEM_DOS_TIPOS: TipoDoItem[] = ['habilidade', 'agente', 'canal', 'rotina', 'memoria']
 
 export type MotivoDoItem =
-  'existe' | 'agente_fora' | 'canal_fora' | 'habilidade_invalida' | 'agenda_invalida' | 'repetido' | 'falhou'
+  | 'existe'
+  | 'agente_fora'
+  | 'canal_fora'
+  | 'habilidade_invalida'
+  | 'agenda_invalida'
+  | 'repetido'
+  | 'falhou'
 
 export interface ItemDoPlano {
   tipo: TipoDoItem

@@ -69,7 +69,10 @@ export interface FuncaoDoMapa {
 }
 
 export type AlvoPiloto =
-  { papel: string; nome?: string } | { rotulo: string } | { acao: string } | { texto: string }
+  | { papel: string; nome?: string }
+  | { rotulo: string }
+  | { acao: string }
+  | { texto: string }
 
 export type PassoPiloto =
   | { clicar: AlvoPiloto }

@@ -1,4 +1,4 @@
-const INSTALADOR = 'curl -fsSL https://raw.githubusercontent.com/broto-chat/broto-chat/main/instalar.sh | sh'
+const INSTALADOR = 'curl -fsSL https://raw.githubusercontent.com/broto-chat/broto.chat/main/instalar.sh | sh'
 
 export type ModoInstalacao = 'dominio' | 'tailscale'
 

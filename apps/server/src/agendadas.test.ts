@@ -43,7 +43,7 @@ const pede = (metodo: string, caminho: string, corpo?: unknown) =>
     ...(corpo ? { body: JSON.stringify(corpo) } : {}),
   })
 
-test('agenda, lista, cancela e envia no horário como a pessoa', async () => {
+test('schedules, lists, cancels and sends on time as the person', async () => {
   const [seiva] = banco.agentes(ws)
   const ana = banco.pessoaPorEmail('ana@ag.test')
   if (!seiva || !ana) throw new Error('sem dados')
@@ -64,7 +64,7 @@ test('agenda, lista, cancela e envia no horário como a pessoa', async () => {
   ).toBe(400)
 
   const r = await pede('POST', `/conversations/${conv.id}/scheduled`, {
-    texto: 'Bom dia, Seiva: pode começar.',
+    texto: 'Good morning, Seiva: you can start.',
     quando: daqui(120_000),
   })
   expect(r.status).toBe(201)
@@ -89,14 +89,14 @@ test('agenda, lista, cancela e envia no horário como a pessoa', async () => {
   await Promise.all([app.enviaAgendadas(), app.enviaAgendadas()])
   const enviada = banco.agendada(a.id)
   expect(enviada?.estado).toBe('sent')
-  const ms = banco.mensagens(conv.id).filter((m) => m.texto === 'Bom dia, Seiva: pode começar.')
+  const ms = banco.mensagens(conv.id).filter((m) => m.texto === 'Good morning, Seiva: you can start.')
   expect(ms.length).toBe(1)
   expect(ms[0]?.autorTipo).toBe('pessoa')
   expect(ms[0]?.autorId).toBe(ana.id)
   expect(enviada?.mensagemId).toBe(ms[0]?.id ?? '')
 })
 
-test('canal arquivado na hora de enviar: falha com o motivo, não envia', async () => {
+test('channel archived at send time: fails with the reason, does not send', async () => {
   const ana = banco.pessoaPorEmail('ana@ag.test')
   if (!ana) throw new Error('sem dados')
   const canal = (await (await pede('POST', '/conversations', { nome: 'avisos' })).json()) as { id: string }
@@ -115,7 +115,7 @@ test('canal arquivado na hora de enviar: falha com o motivo, não envia', async 
   expect(banco.mensagens(canal.id).some((m) => m.texto === 'aviso')).toBe(false)
 })
 
-test('thread de outra conversa na hora de enviar: falha com o motivo, não envia', async () => {
+test('thread from another conversation at send time: fails with the reason, does not send', async () => {
   const [seiva] = banco.agentes(ws)
   const ana = banco.pessoaPorEmail('ana@ag.test')
   if (!seiva || !ana) throw new Error('sem dados')
@@ -143,7 +143,7 @@ test('thread de outra conversa na hora de enviar: falha com o motivo, não envia
   expect(banco.mensagens(conv.id).some((m) => m.texto === 'na thread errada')).toBe(false)
 })
 
-test('quem saiu do workspace antes do horário: falha, não envia', async () => {
+test('whoever left the workspace before the time: fails, does not send', async () => {
   const [seiva] = banco.agentes(ws)
   const ana = banco.pessoaPorEmail('ana@ag.test')
   if (!seiva || !ana) throw new Error('sem dados')
@@ -172,7 +172,7 @@ test('quem saiu do workspace antes do horário: falha, não envia', async () => 
   expect(banco.mensagens(conv.id).some((m) => m.texto === 'de quem saiu')).toBe(false)
 })
 
-test('a que não saiu volta para a fila com tentar de novo, e também pode ser cancelada', async () => {
+test('the one that did not leave goes back to the queue with retry, and can also be cancelled', async () => {
   const canal = (await (await pede('POST', '/conversations', { nome: 'retorno' })).json()) as { id: string }
   const criar = async () =>
     (await (

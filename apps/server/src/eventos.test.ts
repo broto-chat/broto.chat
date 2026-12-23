@@ -66,13 +66,13 @@ const navegador = () => {
   return Object.assign(pede, { ouve })
 }
 
-describe('/eventos só entrega o que a pessoa vê (#593)', () => {
+describe('/events only delivers what the person sees (#593)', () => {
   const ana = navegador()
   const bia = navegador()
   let ws = ''
   let biaId = ''
 
-  test('a mensagem de uma DM entre A e um agente não chega ao SSE de B', async () => {
+  test('the message of a DM between A and an agent does not reach the SSE of B', async () => {
     ws = (await ana('POST', '/api/account/signup', { nome: 'Ana', email: 'ana@acme.com', senha: '12345678' }))
       .dados.workspaces[0].id
     const cv = await ana('POST', `/api/w/${ws}/invites`, { email: 'bia@acme.com' })
@@ -114,7 +114,7 @@ describe('/eventos só entrega o que a pessoa vê (#593)', () => {
     expect(daAna).toContain('"tipo":"escopo"')
   })
 
-  test('execução e pedido de ok da DM de A chegam a B só com id, estado e agente (#662)', async () => {
+  test('run and approval request of the DM of A reach B only with id, state and agent (#662)', async () => {
     const estado = (await ana('GET', `/api/w/${ws}`)).dados
     const dm = estado.conversas.find((c: Json) => c.tipo !== 'canal')
     const agenteId: string = dm.agenteId ?? estado.agentes[0].id
@@ -181,7 +181,7 @@ describe('/eventos só entrega o que a pessoa vê (#593)', () => {
     expect((await ana('GET', `/api/w/${ws}/runs/${e.id}/detail`)).status).toBe(200)
   })
 
-  test('quem decide o pedido vê inteiro mesmo fora da conversa (#662)', async () => {
+  test('whoever decides the request sees it whole even outside the conversation (#662)', async () => {
     // uma DM da Bia com o agente: a Ana não participa, mas é dona e decide os pedidos
     const agenteId: string = (await ana('GET', `/api/w/${ws}`)).dados.agentes[0].id
     const dmBia = banco.criaConversa(ws, 'direta', 'bia', [
@@ -211,7 +211,7 @@ describe('/eventos só entrega o que a pessoa vê (#593)', () => {
     expect(JSON.stringify(execs)).not.toContain('DA-BIA')
   })
 
-  test('memórias e tela de agente fora do escopo dão 404; dono vê (#626)', async () => {
+  test('memories and agent screen outside the scope give 404; owner sees (#626)', async () => {
     // agente num setor da Ana; a Bia (restrita aos setores dela, sem nenhum) não vê
     const setor = await ana('POST', `/api/w/${ws}/departments`, { nome: 'Financeiro' })
     expect(setor.status).toBeLessThan(300)
@@ -252,7 +252,7 @@ describe('/eventos só entrega o que a pessoa vê (#593)', () => {
     await ana('PATCH', `/api/w/${ws}/members/${biaId}`, { escopo: null })
   })
 
-  test('reconectar com Last-Event-ID reenvia o que faltou pelo mesmo filtro; id estranho pede recarregue (#694)', async () => {
+  test('reconnecting with Last-Event-ID resends what was missed through the same filter; odd id asks to reload (#694)', async () => {
     const estado = (await ana('GET', `/api/w/${ws}`)).dados
     const dm = estado.conversas.find((c: Json) => c.tipo !== 'canal')
     const sse = await bia.ouve(ws)
@@ -284,7 +284,7 @@ describe('/eventos só entrega o que a pessoa vê (#593)', () => {
     expect(t2).not.toContain('canal-retoma')
   })
 
-  test('quem sai do time para de receber, mesmo com o SSE aberto', async () => {
+  test('whoever leaves the team stops receiving, even with the SSE open', async () => {
     const sseBia = await bia.ouve(ws)
     const sseAna = await ana.ouve(ws)
     await sseBia.le('pronto')
@@ -318,7 +318,7 @@ describe('avisoVisivel', () => {
     ({ tipo: 'mensagem', conversaId, mensagem: { conversaId } }) as unknown as Aviso
   const com = (tipo: string, chave: string, x: object) => ({ tipo, [chave]: x }) as unknown as Aviso
 
-  test('mensagem e conversa só para quem participa', () => {
+  test('message and conversation only for whoever takes part', () => {
     expect(avisoVisivel(msg('c-minha'), restrita, participa, semExecucao)).not.toBeNull()
     expect(avisoVisivel(msg('c-outra'), restrita, participa, semExecucao)).toBeNull()
     expect(
@@ -334,7 +334,7 @@ describe('avisoVisivel', () => {
     ).not.toBeNull()
   })
 
-  test('canal apagado vai a todos, sem nome nem descrição', () => {
+  test('deleted channel goes to everyone, without name or description', () => {
     const a = {
       tipo: 'conversa',
       removida: true,
@@ -354,7 +354,7 @@ describe('avisoVisivel', () => {
     ).toBeNull()
   })
 
-  test('escopo da conversa só para quem participa', () => {
+  test('conversation scope only for whoever takes part', () => {
     const esc = (conversaId: string) => ({ tipo: 'escopo', conversaId, agenteId: 'ag-meu' }) as Aviso
     expect(avisoVisivel(esc('c-minha'), restrita, participa, semExecucao)).not.toBeNull()
     expect(avisoVisivel(esc('c-outra'), restrita, participa, semExecucao)).toBeNull()
@@ -363,7 +363,7 @@ describe('avisoVisivel', () => {
     expect(avisoVisivel(deOutroAgente, restrita, participa, semExecucao)).toBeNull()
   })
 
-  test('o resto segue o escopo de agentes, como as rotas', () => {
+  test('the rest follows the agent scope, like the routes', () => {
     const casos: [Aviso, boolean][] = [
       [com('memoria', 'memoria', { agenteId: 'ag-outro' }), false],
       [com('memoria', 'memoria', { agenteId: 'ag-meu' }), true],
@@ -386,7 +386,7 @@ describe('avisoVisivel', () => {
       expect([a.tipo, avisoVisivel(a, restrita, participa, semExecucao) !== null]).toEqual([a.tipo, ok])
   })
 
-  test('execução e pedido de conversa alheia saem reservados; quem decide vê o pedido (#662)', () => {
+  test('run and request of another person conversation go out reserved; whoever decides sees the request (#662)', () => {
     const ex = {
       id: 'e1',
       agenteId: 'ag-meu',
@@ -449,7 +449,7 @@ describe('avisoVisivel', () => {
     ).not.toBeNull()
   })
 
-  test('mensagem agendada só de quem escreveu; reunião e seus avisos só de quem gravou', () => {
+  test('scheduled message only for who wrote it; meeting and its notices only for who recorded it', () => {
     const tudo: VisaoDoAviso = { ...restrita, tudo: true, ve: () => true, auditoria: true }
     const de = (pessoaId: string): Aviso[] => [
       com('agendada', 'agendada', { pessoaId, conversaId: 'c-minha' }),
@@ -464,7 +464,7 @@ describe('avisoVisivel', () => {
       expect([a.tipo, avisoVisivel(a, tudo, participa, semExecucao) !== null]).toEqual([a.tipo, false])
   })
 
-  test('setor apagado vai a todos só com o id; setor vivo só para quem o vê', () => {
+  test('deleted department goes to everyone with only the id; live department only to whoever sees it', () => {
     const setor = {
       id: 's2',
       workspaceId: 'w',
@@ -487,17 +487,17 @@ describe('avisoVisivel', () => {
     ).not.toBeNull()
   })
 
-  test('a trava de disco chega a todos', () => {
+  test('the disk lock reaches everyone', () => {
     const disco = { tipo: 'disco', travado: true, desde: 1, livre: 0, total: 1, destravaCom: 1 } as Aviso
     expect(avisoVisivel(disco, restrita, participa, semExecucao)).toBe(disco)
   })
 
-  test('tipo fora da lista não é entregue', () => {
+  test('type outside the list is not delivered', () => {
     const estranho = { tipo: 'broto-prefs', pessoaId: 'p1', prefs: {} } as unknown as Aviso
     expect(avisoVisivel(estranho, restrita, participa, semExecucao)).toBeNull()
   })
 
-  test('escopo tudo vê os agentes, mas não as conversas dos outros', () => {
+  test('scope all sees the agents, but not other people conversations', () => {
     const tudo: VisaoDoAviso = { ...restrita, tudo: true, ve: () => true, auditoria: true }
     expect(
       avisoVisivel(com('memoria', 'memoria', { agenteId: 'ag-outro' }), tudo, participa, semExecucao),

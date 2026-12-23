@@ -424,6 +424,7 @@ describe('a fix becomes a rule', () => {
       'console-solto',
       'todo-sem-dono',
       'sem-comentario',
+      'arquivo-grande',
       'sem-antigo',
     ])
     const catraca = JSON.parse(sh('cat broto.catraca.json', dir).saida)

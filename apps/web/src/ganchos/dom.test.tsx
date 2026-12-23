@@ -35,34 +35,34 @@ describe('ajustaAltura', () => {
   const caixa = (altura: number) =>
     ({ style: { height: '' }, scrollHeight: altura }) as unknown as HTMLElement
 
-  test('acompanha o conteúdo', () => {
+  test('follows the content', () => {
     const el = caixa(90)
     ajustaAltura(el)
     expect(el.style.height).toBe('90px')
   })
 
-  test('para no máximo', () => {
+  test('stops at the maximum', () => {
     const el = caixa(500)
     ajustaAltura(el, 240)
     expect(el.style.height).toBe('240px')
   })
 })
 
-describe('mídia sem navegador', () => {
-  test('não casa e assinar não quebra', () => {
+describe('media without a browser', () => {
+  test('does not match and subscribing does not break', () => {
     expect(casaMidia('(min-width: 1px)')).toBe(false)
     expect(() => assinaMidia('(min-width: 1px)', () => {})()).not.toThrow()
   })
 })
 
-describe('ganchos de DOM no render', () => {
-  test('devolvem o valor inicial sem tocar no DOM', () => {
+describe('DOM hooks on render', () => {
+  test('return the initial value without touching the DOM', () => {
     expect(renderToString(<Tela />)).toContain('false false')
   })
 })
 
 describe('listaDe e pertoDoFim', () => {
-  test('um ou vários alvos viram lista', () => {
+  test('one or many targets become a list', () => {
     expect(listaDe(null)).toEqual([])
     expect(listaDe([])).toEqual([])
     const um = { scrollIntoView: () => {} } as unknown as Element
@@ -70,7 +70,7 @@ describe('listaDe e pertoDoFim', () => {
     expect(listaDe([um, um])).toHaveLength(2)
   })
 
-  test('perto do fim é a folga que falta rolar', () => {
+  test('near the end is the slack left to scroll', () => {
     expect(pertoDoFim({ scrollHeight: 1000, scrollTop: 700, clientHeight: 200 }, 160)).toBe(true)
     expect(pertoDoFim({ scrollHeight: 1000, scrollTop: 100, clientHeight: 200 }, 160)).toBe(false)
   })

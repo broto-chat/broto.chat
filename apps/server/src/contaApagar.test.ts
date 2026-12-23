@@ -42,8 +42,8 @@ const navegador = () => {
   }
 }
 
-describe('apagar a própria conta (#635)', () => {
-  test('pede senha, trava dono único com time e apaga o resto', async () => {
+describe('delete your own account (#635)', () => {
+  test('asks for the password, locks the sole owner with a team and deletes the rest', async () => {
     const ana = navegador()
     const r = await ana('POST', '/api/account/signup', {
       nome: 'Ana',
@@ -77,7 +77,7 @@ describe('apagar a própria conta (#635)', () => {
     expect(banco.pessoa(pessoaId ?? '')).toBeNull()
   })
 
-  test('dono único e só no time apaga o workspace junto', async () => {
+  test('sole owner and only on the team deletes the workspace too', async () => {
     const leo = navegador()
     const r = await leo('POST', '/api/account/signup', {
       nome: 'Leo',
@@ -90,7 +90,7 @@ describe('apagar a própria conta (#635)', () => {
     expect(banco.workspace(ws)).toBeNull()
   })
 
-  test('com 2FA ligado, só a senha não apaga; com o código apaga', async () => {
+  test('with 2FA on, the password alone does not delete; with the code it does', async () => {
     const zeca = navegador()
     await zeca('POST', '/api/account/signup', { nome: 'Zeca', email: 'zeca@ex.com', senha: '12345678' })
     const i = await zeca('POST', '/api/account/two-factor/start')

@@ -12,7 +12,7 @@ import { comparaVersao } from './saude'
 
 export type { EstadoAtualizacao, ModoInstalacao }
 
-export const REPO = 'broto-chat/broto-chat'
+export const REPO = 'broto-chat/broto.chat'
 export const UNIDADE_ATUALIZADOR = '/etc/systemd/system/broto-chat-atualiza.path'
 export const COMANDO_VPS = `curl -fsSL https://raw.githubusercontent.com/${REPO}/main/instalar.sh | sudo sh -s -- --atualizar`
 export const COMANDO_DOCKER = 'git pull && docker compose up -d --build'

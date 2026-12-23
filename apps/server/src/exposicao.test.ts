@@ -37,7 +37,7 @@ const pede = (metodo: string, caminho: string, headers: Record<string, string> =
     ...(corpo === undefined ? {} : { body: JSON.stringify(corpo) }),
   })
 
-describe('sem credencial, nada de dentro do workspace', () => {
+describe('without a credential, nothing from inside the workspace', () => {
   for (const [metodo, caminho] of [
     ['GET', '/api/w/qualquer/agents'],
     ['GET', '/api/w/qualquer/events'],
@@ -49,54 +49,54 @@ describe('sem credencial, nada de dentro do workspace', () => {
       expect((await pede(metodo, caminho)).status).toBe(401)
     })
 
-  test('token pessoal inventado não abre nada', async () => {
+  test('made-up personal token opens nothing', async () => {
     const r = await pede('GET', '/api/w/qualquer/agents', { authorization: 'Bearer brt_naoexiste' })
     expect(r.status).toBe(401)
   })
 
-  test('cookie inventado não abre nada', async () => {
+  test('made-up cookie opens nothing', async () => {
     const r = await pede('GET', '/api/w/qualquer/agents', { cookie: 'broto_sessao=inventado' })
     expect(r.status).toBe(401)
   })
 })
 
-describe('rotas do app de computador (APP_TOKEN)', () => {
-  test('sem o cabeçalho: 404, como se não existissem', async () => {
+describe('computer app routes (APP_TOKEN)', () => {
+  test('without the header: 404, as if they did not exist', async () => {
     expect((await pede('GET', '/api/system/state')).status).toBe(404)
     expect((await pede('POST', '/api/system/backup', {}, { destino: '/tmp/x.db' })).status).toBe(404)
   })
 
-  test('com token errado (mesmo tamanho ou não): 404', async () => {
+  test('with the wrong token (same length or not): 404', async () => {
     for (const t of ['b'.repeat(40), 'curto', '']) {
       const r = await pede('GET', '/api/system/state', { 'x-broto-app': t })
       expect(r.status).toBe(404)
     }
   })
 
-  test('com o token certo: abre', async () => {
+  test('with the right token: opens', async () => {
     expect((await pede('GET', '/api/system/state', { 'x-broto-app': APP_TOKEN })).status).toBe(200)
   })
 
-  test('a cópia recusa destino relativo ou que não seja .db', async () => {
+  test('the backup refuses a relative destination or one that is not .db', async () => {
     const h = { 'x-broto-app': APP_TOKEN }
     expect((await pede('POST', '/api/system/backup', h, { destino: 'x.db' })).status).toBe(400)
     expect((await pede('POST', '/api/system/backup', h, { destino: '/etc/passwd' })).status).toBe(400)
   })
 })
 
-describe('segredos no endereço e nos cabeçalhos', () => {
-  test('gatilho com token desconhecido: 404', async () => {
+describe('secrets in the address and in the headers', () => {
+  test('trigger with an unknown token: 404', async () => {
     expect((await pede('POST', '/api/trigger/inventado', {}, { a: 1 })).status).toBe(404)
   })
 
-  test('conector da pessoa com token inventado não lista ferramentas', async () => {
+  test('person connector with a made-up token does not list tools', async () => {
     const corpo = { jsonrpc: '2.0', id: 1, method: 'tools/list' }
     const a = await pede('POST', '/api/mcp/person/brt_inventado', {}, corpo)
     const b = await pede('POST', '/api/mcp/person', { authorization: 'Bearer brt_inventado' }, corpo)
     for (const r of [a, b]) expect(await r.text()).not.toContain('"tools"')
   })
 
-  test('a ponte recusa token que não é de uma execução', async () => {
+  test('the bridge refuses a token that is not from a run', async () => {
     const r = await pede(
       'POST',
       '/api/mcp/bridge',
@@ -106,19 +106,19 @@ describe('segredos no endereço e nos cabeçalhos', () => {
     expect(await r.text()).not.toContain('"tools"')
   })
 
-  test('SCIM sem token ou com token errado: 401', async () => {
+  test('SCIM without a token or with the wrong token: 401', async () => {
     expect((await pede('GET', '/scim/v2/inventado/Users')).status).toBe(401)
     const r = await pede('GET', '/scim/v2/inventado/Users', { authorization: 'Bearer x' })
     expect(r.status).toBe(401)
   })
 
-  test('/.well-known/* é 404 em JSON (sem OAuth)', async () => {
+  test('/.well-known/* is a JSON 404 (no OAuth)', async () => {
     const r = await pede('GET', '/.well-known/oauth-authorization-server')
     expect(r.status).toBe(404)
     expect(r.headers.get('content-type')).toContain('json')
   })
 
-  test('o cookie de sessão sai Secure, HttpOnly e SameSite quando o endereço é https', async () => {
+  test('the session cookie goes out Secure, HttpOnly and SameSite when the address is https', async () => {
     const r = await pede(
       'POST',
       '/api/account/signup',
@@ -136,7 +136,7 @@ describe('segredos no endereço e nos cabeçalhos', () => {
     expect(sc).toContain('SameSite=Lax')
   })
 
-  test('login errado não diz se o e-mail existe', async () => {
+  test('wrong login does not say whether the email exists', async () => {
     const a = await pede('POST', '/api/account/sign-in', {}, { email: 'ana@exemplo.com', senha: 'errada' })
     const b = await pede(
       'POST',
@@ -149,8 +149,8 @@ describe('segredos no endereço e nos cabeçalhos', () => {
   })
 })
 
-describe('limite de tentativas (#36)', () => {
-  test('muitas senhas erradas seguidas → 429 com Retry-After', async () => {
+describe('attempt limit (#36)', () => {
+  test('many wrong passwords in a row → 429 with Retry-After', async () => {
     let r = await pede('POST', '/api/account/sign-in', {}, { email: 'alvo@exemplo.com', senha: 'errada' })
     for (let i = 0; i < 12 && r.status === 401; i++)
       r = await pede('POST', '/api/account/sign-in', {}, { email: 'alvo@exemplo.com', senha: 'errada' })
@@ -158,7 +158,7 @@ describe('limite de tentativas (#36)', () => {
     expect(Number(r.headers.get('retry-after'))).toBeGreaterThan(0)
   })
 
-  test('X-Forwarded-For forjado não escapa do limite sem TRUST_PROXY', async () => {
+  test('forged X-Forwarded-For does not escape the limit without TRUST_PROXY', async () => {
     const r = await pede(
       'POST',
       '/api/account/sign-in',
@@ -168,7 +168,7 @@ describe('limite de tentativas (#36)', () => {
     expect(r.status).toBe(429)
   })
 
-  test('tokens inventados em SCIM, gatilho, link de retorno e convite esgotam o limite por IP', async () => {
+  test('made-up tokens in SCIM, trigger, return link and invite exhaust the per-IP limit', async () => {
     const caminhos = ['/scim/v2/x/Users', '/api/trigger/x', '/api/hook/x', '/api/invite/x']
     let ultimo = 0
     for (let i = 0; i < 40; i++)
@@ -178,8 +178,8 @@ describe('limite de tentativas (#36)', () => {
   })
 })
 
-describe('cabeçalhos, corpo e Origin (#38)', () => {
-  test('respostas levam nosniff, frame-ancestors, X-Frame-Options e HSTS (https)', async () => {
+describe('headers, body and Origin (#38)', () => {
+  test('responses carry nosniff, frame-ancestors, X-Frame-Options and HSTS (https)', async () => {
     const r = await pede('GET', '/api/health')
     expect(r.headers.get('x-content-type-options')).toBe('nosniff')
     expect(r.headers.get('x-frame-options')).toBe('DENY')
@@ -187,7 +187,7 @@ describe('cabeçalhos, corpo e Origin (#38)', () => {
     expect(r.headers.get('strict-transport-security')).toContain('max-age=')
   })
 
-  test('sem https no endereço, nada de HSTS', async () => {
+  test('without https in the address, no HSTS', async () => {
     const d = pastaTemporaria('broto-sem-hsts-')
     const a = criaApp({
       config: config({
@@ -208,7 +208,7 @@ describe('cabeçalhos, corpo e Origin (#38)', () => {
     }
   })
 
-  test('corpo maior que 10 MB é recusado com 413', async () => {
+  test('body larger than 10 MB is refused with 413', async () => {
     const r = await app.app.request('/api/account/sign-in', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'content-length': String(11 * 1024 * 1024) },
@@ -218,7 +218,7 @@ describe('cabeçalhos, corpo e Origin (#38)', () => {
   })
 })
 
-describe('faixa "servidor sem HTTPS" (#460)', () => {
+describe('"server without HTTPS" banner (#460)', () => {
   const abre = async (publicUrl: string) => {
     const d = pastaTemporaria('broto-semhttps-')
     const a = criaApp({
@@ -243,13 +243,13 @@ describe('faixa "servidor sem HTTPS" (#460)', () => {
     }
   }
 
-  test('http com endereço não local: o dono recebe semHttps', async () => {
+  test('http with a non-local address: the owner gets semHttps', async () => {
     const x = await abre('http://broto.exemplo.com')
     expect((await x.conta()).semHttps).toBe(true)
     x.fecha()
   }, 30_000)
 
-  test('localhost e https: nada de faixa', async () => {
+  test('localhost and https: no banner', async () => {
     for (const u of ['http://localhost:7777', 'http://127.0.0.1:7777', 'https://broto.exemplo.com']) {
       const x = await abre(u)
       expect((await x.conta()).semHttps).toBeUndefined()
@@ -257,7 +257,7 @@ describe('faixa "servidor sem HTTPS" (#460)', () => {
     }
   }, 60_000)
 
-  test('quem não é dono não recebe', async () => {
+  test('whoever is not the owner does not get it', async () => {
     const d = pastaTemporaria('broto-semhttps-membro-')
     const a = criaApp({
       config: config({

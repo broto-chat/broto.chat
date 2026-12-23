@@ -5,8 +5,8 @@
   </picture>
 </h1>
 
-[![ci](https://github.com/broto-chat/broto-chat/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/broto-chat/broto-chat/actions/workflows/ci.yml)
-[![codeql](https://github.com/broto-chat/broto-chat/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/broto-chat/broto-chat/actions/workflows/codeql.yml)
+[![ci](https://github.com/broto-chat/broto.chat/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/broto-chat/broto.chat/actions/workflows/ci.yml)
+[![codeql](https://github.com/broto-chat/broto.chat/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/broto-chat/broto.chat/actions/workflows/codeql.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/broto-chat/broto.chat/badge)](https://scorecard.dev/viewer/?uri=github.com/broto-chat/broto.chat)
 
 Where your agents sprout. An AI agent manager that runs on your machine, with the **Broto**
@@ -61,6 +61,9 @@ team would demand, every time:
 - **A project contract** (`broto.json`) with rules and gates (lint, typecheck, tests) runs before an
   agent says it is done and before every pull request; the agent fixes the cause instead of working
   around it.
+- **Your project gets one too:** the first time an agent works in a repository without a
+  contract, it opens a separate pull request with one, with gates taken from the project's own
+  passing scripts and rule packs for its stack. Closing that pull request is a clear no.
 - **Never worse than yesterday:** a ratchet lets old cases only go down, so a project adopts a rule
   without breaking and no new case gets in.
 - **A fix becomes a rule:** when you correct an agent for good, it turns the correction into a rule
@@ -92,7 +95,7 @@ broto.chat itself is built this way. Details and proof in [docs/selling-points.m
 
 ## Download the app
 
-On the [releases page](https://github.com/broto-chat/broto-chat/releases/latest), each version
+On the [releases page](https://github.com/broto-chat/broto.chat/releases/latest), each version
 has the installer for each system and, in the notes, the steps:
 
 - **Mac:** `broto.chat-<version>-mac-arm64.dmg` (Apple Silicon) or `-mac-x64.dmg` (Intel). Open and
@@ -138,7 +141,7 @@ computer", lets the agents use this machine's screen, mouse and keyboard.
 On a new VPS (Linux with systemd), it downloads the already compiled server and sets it up as a service:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/broto-chat/broto-chat/main/instalar.sh | sh
+curl -fsSL https://raw.githubusercontent.com/broto-chat/broto.chat/main/instalar.sh | sh
 # with HTTPS for the team: ... | sh -s -- --dominio broto.suaempresa.com   (or --tailscale)
 ```
 

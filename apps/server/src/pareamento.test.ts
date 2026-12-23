@@ -41,12 +41,12 @@ async function monta(extra: Record<string, string> = {}) {
   return { app, db, cookie, emite, entra }
 }
 
-test('exige sessão para emitir o bilhete', async () => {
+test('requires a session to issue the ticket', async () => {
   const { app } = await monta()
   expect((await app.request('/api/account/pair-phone', { method: 'POST' })).status).toBe(401)
 })
 
-test('bilhete vale 2 min e uma vez, e a sessão do celular aparece e fecha em Conta', async () => {
+test('ticket is valid for 2 min and once, and the phone session shows up and closes in Account', async () => {
   const { app, cookie, emite, entra } = await monta()
   const b = await emite()
   expect(b.validadeS).toBe(120)
@@ -76,7 +76,7 @@ test('bilhete vale 2 min e uma vez, e a sessão do celular aparece e fecha em Co
   expect(depois.pessoa).toBeNull()
 })
 
-test('bilhete vencido depois de 2 min não entra', async () => {
+test('ticket expired after 2 min does not get in', async () => {
   const { emite, entra } = await monta()
   const b = await emite()
   const t = Date.now()
@@ -84,12 +84,12 @@ test('bilhete vencido depois de 2 min não entra', async () => {
   expect((await entra(b.bilhete)).status).toBe(401)
 })
 
-test('bilhete falso não entra', async () => {
+test('fake ticket does not get in', async () => {
   const { entra } = await monta()
   expect((await entra('pc_falso')).status).toBe(401)
 })
 
-test('bilhete é de uso único e cancelar derruba os da pessoa', () => {
+test("ticket is single use and cancelling drops the person's ones", () => {
   const b = new BilhetesDePareamento()
   const t = b.emite('p1')
   expect(b.gasta(t)).toBe('p1')
@@ -99,7 +99,7 @@ test('bilhete é de uso único e cancelar derruba os da pessoa', () => {
   expect(b.gasta(a)).toBeNull()
 })
 
-test('o QR usa o endereço público: o da tailnet com HTTPS quando o Tailscale está ativo', async () => {
+test('the QR uses the public address: the tailnet one with HTTPS when Tailscale is active', async () => {
   expect(enderecoDoPareamento('https://mac.tail1234.ts.net/', 'pc_x')).toBe(
     'https://mac.tail1234.ts.net/parear#bilhete=pc_x',
   )
@@ -110,7 +110,7 @@ test('o QR usa o endereço público: o da tailnet com HTTPS quando o Tailscale e
   expect((await emite2()).url.startsWith('http://localhost:3000/parear#')).toBe(true)
 })
 
-test('login só com JSON: corpo text/plain de outro site não gasta o bilhete (CSRF)', async () => {
+test('login only with JSON: text/plain body from another site does not spend the ticket (CSRF)', async () => {
   const { app, emite, entra } = await monta()
   const b = await emite()
   for (const tipo of ['text/plain', 'application/x-www-form-urlencoded', 'multipart/form-data']) {
@@ -132,7 +132,7 @@ test('login só com JSON: corpo text/plain de outro site não gasta o bilhete (C
   expect((await entra(b.bilhete)).status).toBe(200)
 })
 
-test('o login normal também exige JSON', async () => {
+test('the normal login also requires JSON', async () => {
   const { app } = await monta()
   const r = await app.request('/api/account/sign-in', {
     method: 'POST',
@@ -143,7 +143,7 @@ test('o login normal também exige JSON', async () => {
   expect(r.headers.get('set-cookie')).toBeNull()
 })
 
-test('trocar a senha, sair e mexer no 2FA cancelam o QR aberto', async () => {
+test('changing the password, signing out and touching 2FA cancel the open QR', async () => {
   const { app, cookie, emite, entra } = await monta()
   const a = await emite()
   const r = await app.request('/api/account/password', {
@@ -158,7 +158,7 @@ test('trocar a senha, sair e mexer no 2FA cancelam o QR aberto', async () => {
   expect((await entra(c.bilhete)).status).toBe(401)
 })
 
-test('ver o link mostra quem entra e o aparelho, sem gastar o bilhete nem abrir sessão (#1049)', async () => {
+test('viewing the link shows who gets in and the device, without spending the ticket or opening a session (#1049)', async () => {
   const { app, emite, entra } = await monta()
   const b = await emite()
   const ver = (bilhete: string, tipo = 'application/json') =>
@@ -190,7 +190,7 @@ test('ver o link mostra quem entra e o aparelho, sem gastar o bilhete nem abrir 
   expect((await ver(c2.bilhete)).status).toBe(401)
 })
 
-test('ver o link conta também os pedidos que dão certo e passa a recusar com 429 (#1050)', async () => {
+test('viewing the link also counts the requests that succeed and starts refusing with 429 (#1050)', async () => {
   const { app, emite } = await monta()
   const b = await emite()
   const ver = () =>
@@ -205,7 +205,7 @@ test('ver o link conta também os pedidos que dão certo e passa a recusar com 4
   expect((await ver()).headers.get('retry-after')).not.toBeNull()
 })
 
-test('o app de celular recebe a sessão no corpo, sem cookie, e a usa no cabeçalho', async () => {
+test('the phone app gets the session in the body, without a cookie, and uses it in the header', async () => {
   const { app, cookie, emite } = await monta()
   const b = await emite()
   const r = await app.request('/api/account/pair-phone/sign-in', {
@@ -236,7 +236,7 @@ test('o app de celular recebe a sessão no corpo, sem cookie, e a usa no cabeça
   expect(await eu({ cookie })).toBe('Ana')
 })
 
-test('o bilhete fica guardado só pelo hash, nunca pelo valor', () => {
+test('the ticket is stored only by hash, never by value', () => {
   const b = new BilhetesDePareamento()
   const t = b.emite('p1')
   const guardado = JSON.stringify([...(b as unknown as { porHash: Map<string, unknown> }).porHash])
@@ -245,14 +245,14 @@ test('o bilhete fica guardado só pelo hash, nunca pelo valor', () => {
   expect(b.espia(t)?.pessoaId).toBe('p1')
 })
 
-test('o bilhete vai no fragmento do endereço, que não chega a log de servidor nem de proxy', () => {
+test('the ticket goes in the address fragment, which does not reach server or proxy logs', () => {
   const u = new URL(enderecoDoPareamento('https://broto.test', 'pc_segredo'))
   expect(u.pathname).toBe('/parear')
   expect(u.search).toBe('')
   expect(u.hash).toBe('#bilhete=pc_segredo')
 })
 
-test('só o último QR da pessoa vale: gerar outro derruba o anterior', () => {
+test("only the person's latest QR is valid: generating another drops the previous one", () => {
   const b = new BilhetesDePareamento()
   const antigo = b.emite('p1')
   const deOutra = b.emite('p2')

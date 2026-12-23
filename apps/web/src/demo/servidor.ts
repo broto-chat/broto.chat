@@ -280,7 +280,7 @@ const atualizacaoDemo = {
     versao: '0.3.0',
     notas:
       "## What's new\n- Integrations: outside apps write in channels\n- Agents talk and ask with options\n- Claude accounts by login, with rotation",
-    endereco: 'https://github.com/broto-chat/broto-chat/releases',
+    endereco: 'https://github.com/broto-chat/broto.chat/releases',
     publicadaEm: null,
   },
   procurouEm: Date.now() - 40 * 60_000,

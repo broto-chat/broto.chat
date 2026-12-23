@@ -9,7 +9,7 @@ function Tela() {
 }
 
 describe('useAvisos', () => {
-  test('não assina durante o render', () => {
+  test('does not subscribe during render', () => {
     expect(renderToString(<Tela />)).toContain('ok')
     expect(vezes).toBe(0)
   })

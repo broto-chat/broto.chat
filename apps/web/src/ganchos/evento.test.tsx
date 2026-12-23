@@ -10,7 +10,7 @@ function Tela() {
 }
 
 describe('assina', () => {
-  test('ouve o evento e para de ouvir na limpeza', () => {
+  test('listens to the event and stops listening on cleanup', () => {
     const alvo = new EventTarget()
     let vezes = 0
     const para = assina(alvo, 'toque', () => vezes++)
@@ -20,24 +20,24 @@ describe('assina', () => {
     expect(vezes).toBe(1)
   })
 
-  test('sem alvo não faz nada', () => {
+  test('without a target does nothing', () => {
     expect(() => assina(null, 'toque', () => {})()).not.toThrow()
   })
 })
 
 describe('alvoDe', () => {
-  test('ref vazia não tem alvo', () => {
+  test('an empty ref has no target', () => {
     expect(alvoDe(createRef<EventTarget>())).toBeNull()
   })
 
-  test('ref com elemento devolve o elemento', () => {
+  test('a ref with an element returns the element', () => {
     const alvo = new EventTarget()
     expect(alvoDe({ current: alvo })).toBe(alvo)
   })
 })
 
 describe('useEvento', () => {
-  test('não toca no DOM durante o render', () => {
+  test('does not touch the DOM during render', () => {
     expect(renderToString(<Tela />)).toContain('ok')
   })
 })

@@ -13,7 +13,14 @@ import type {
   RespostaMiniatura,
   RespostaTela,
 } from '@broto/tipos'
-import { ambienteSeguro, caminhoAtual } from '@broto/tipos'
+import {
+  ambienteSeguro,
+  caiuSemAviso,
+  caminhoAtual,
+  motivoMaquinaFora,
+  type SituacaoMaquina,
+  situacaoDaMaquina,
+} from '@broto/tipos'
 import type { Server, ServerWebSocket, Subprocess } from 'bun'
 import { COOKIE } from './auth'
 import { Falha } from './falha'
@@ -80,7 +87,11 @@ export interface OpcoesMaquinas {
   podeAssumir?: (workspaceId: Id, pessoaId: Id, agenteId: Id) => boolean
   aoDevolver?: (d: { workspaceId: Id; maquinaId: Id; agenteId: Id; pessoaId: Id }) => void
   origemPermitida?: (origem: string, host: string | null) => boolean
+  esperaMs?: number
 }
+
+const BATIDA_MS = 30_000
+const GRAVA_SINAL_MS = 60_000
 
 export interface UsosMaquina {
   ultimo: { conversaId: string | null; agenteId: string; em: number; acoes: number } | null
@@ -93,11 +104,63 @@ export class CentralMaquinas {
   private assumidas = new Map<string, Id>()
   private filhas = new Map<Id, Subprocess>()
   private seq = 0
+  private vistas = new Map<Id, number>()
+  private sinalGravadoEm = new Map<Id, number>()
+  private esperando = new Map<Id, Set<() => void>>()
+  private batidas: Timer | undefined
 
   constructor(private o: OpcoesMaquinas) {}
 
   ligada(id: Id) {
     return this.ligadas.has(id)
+  }
+
+  situacao(maquinaId: Id): { situacao: SituacaoMaquina; vistaEm: number | null } {
+    const m = this.o.db.maquina(maquinaId)
+    const vistaEm = this.vistas.get(maquinaId) ?? m?.ultimoSinal ?? null
+    const conectada = this.ligadas.has(maquinaId)
+    return {
+      situacao: situacaoDaMaquina({ conectada, vistaEm, saiuSemAviso: m?.saiuSemAviso ?? false }, Date.now()),
+      vistaEm,
+    }
+  }
+
+  async espera(maquinaId: Id, sinal?: AbortSignal): Promise<void> {
+    if (this.situacao(maquinaId).situacao === 'ligada') return
+    if (sinal?.aborted) throw new Falha('the work was stopped while waiting for the machine')
+    const inicio = Date.now()
+    const fim = await new Promise<'voltou' | 'tempo' | 'parou'>((acaba) => {
+      const lista = this.esperando.get(maquinaId) ?? new Set<() => void>()
+      this.esperando.set(maquinaId, lista)
+      const termina = (como: 'voltou' | 'tempo' | 'parou') => {
+        clearTimeout(relogio)
+        lista.delete(pronto)
+        sinal?.removeEventListener('abort', parou)
+        acaba(como)
+      }
+      const relogio = setTimeout(() => termina('tempo'), this.o.esperaMs ?? 120_000)
+      const pronto = () => termina('voltou')
+      const parou = () => termina('parou')
+      lista.add(pronto)
+      sinal?.addEventListener('abort', parou, { once: true })
+      this.ligadas.get(maquinaId)?.ws.ping()
+    })
+    if (fim === 'voltou') return
+    if (fim === 'parou') throw new Falha('the work was stopped while waiting for the machine')
+    const { situacao, vistaEm } = this.situacao(maquinaId)
+    const m = this.o.db.maquina(maquinaId)
+    const fuso = (m && this.o.db.workspace(m.workspaceId)?.ajustes.fuso) || 'America/Sao_Paulo'
+    const agora = Date.now()
+    throw new Falha(motivoMaquinaFora({ situacao, vistaEm, esperouMs: agora - inicio, agora, fuso }))
+  }
+
+  private sinal(maquinaId: Id) {
+    const agora = Date.now()
+    this.vistas.set(maquinaId, agora)
+    for (const pronto of [...(this.esperando.get(maquinaId) ?? [])]) pronto()
+    if (agora - (this.sinalGravadoEm.get(maquinaId) ?? 0) < GRAVA_SINAL_MS) return
+    this.sinalGravadoEm.set(maquinaId, agora)
+    this.o.db.atualizaMaquina(maquinaId, { ultimoSinal: agora })
   }
 
   private registros = new Map<Id, OrdemRegistrada[]>()
@@ -268,6 +331,12 @@ export class CentralMaquinas {
         const antiga = this.ligadas.get(d.maquinaId)
         if (antiga) antiga.ws.close(4000, 'another connection from this machine')
         this.ligadas.set(d.maquinaId, { ws, pendentes: new Map() })
+        if (!this.batidas) {
+          this.batidas = setInterval(() => {
+            for (const l of this.ligadas.values()) l.ws.ping()
+          }, BATIDA_MS)
+          this.batidas.unref()
+        }
         return
       }
       const s = this.sessoes.get(d.sessao)
@@ -314,17 +383,29 @@ export class CentralMaquinas {
       if (outro) outro.send(msg)
       else if (d.tipo === 'tela-pessoa') s.daPessoaAntesDaMaquina.push(msg)
     },
-    close: (ws: ServerWebSocket<Dados>) => {
+    pong: (ws: ServerWebSocket<Dados>) => {
+      const d = ws.data
+      if (d.tipo === 'canal' && this.ligadas.get(d.maquinaId)?.ws === ws) this.sinal(d.maquinaId)
+    },
+    close: (ws: ServerWebSocket<Dados>, codigo?: number) => {
       const d = ws.data
       if (d.tipo === 'canal') {
         const l = this.ligadas.get(d.maquinaId)
         if (l?.ws !== ws) return
         this.ligadas.delete(d.maquinaId)
+        if (this.ligadas.size === 0) {
+          clearInterval(this.batidas)
+          this.batidas = undefined
+        }
         for (const p of l.pendentes.values()) {
           clearTimeout(p.relogio)
           p.falha(new Falha('the machine shut down in the middle of the work'))
         }
-        const m = this.o.db.atualizaMaquina(d.maquinaId, { estado: 'disconnected', ultimoSinal: Date.now() })
+        const m = this.o.db.atualizaMaquina(d.maquinaId, {
+          estado: 'disconnected',
+          ultimoSinal: this.vistas.get(d.maquinaId) ?? Date.now(),
+          saiuSemAviso: caiuSemAviso(codigo),
+        })
         if (m) {
           this.o.avisa(m.workspaceId, { tipo: 'maquina', maquina: m })
           this.o.db.registra({
@@ -386,11 +467,13 @@ export class CentralMaquinas {
     } catch {
       return
     }
+    if (this.ligadas.has(maquinaId)) this.sinal(maquinaId)
     if (m.t === 'ola') {
       const mq = this.o.db.atualizaMaquina(maquinaId, {
         estado: 'connected',
         sistema: m.sistema,
         ultimoSinal: Date.now(),
+        saiuSemAviso: false,
         erro: null,
       })
       if (mq) {

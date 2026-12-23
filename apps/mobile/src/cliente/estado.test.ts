@@ -43,8 +43,8 @@ const base: Estado = {
   aoVivo: true,
 }
 
-describe('avisos no estado do app', () => {
-  test('mensagem de agente entra na conversa, sobe a prévia e conta como não lida', () => {
+describe('notices in the app state', () => {
+  test('an agent message enters the conversation, raises the preview and counts as unread', () => {
     const e = aplicaAviso(
       base,
       { tipo: 'mensagem', conversaId: 'c1', mensagem: mensagem('m1', 'agente', 'a1') },
@@ -64,7 +64,7 @@ describe('avisos no estado do app', () => {
     expect(de_novo.mensagens.c1).toHaveLength(1)
   })
 
-  test('a minha mensagem e a da conversa aberta não contam como não lidas; thread fica de fora', () => {
+  test("my own message and the open conversation's do not count as unread; thread is left out", () => {
     const minha = aplicaAviso(
       base,
       { tipo: 'mensagem', conversaId: 'c1', mensagem: mensagem('m1', 'pessoa', 'eu') },
@@ -88,7 +88,7 @@ describe('avisos no estado do app', () => {
     expect(thread.mensagens.c1).toHaveLength(0)
   })
 
-  test('conversa arquivada ou removida sai da lista; nova entra', () => {
+  test('an archived or removed conversation leaves the list; a new one enters', () => {
     const fora = aplicaAviso(
       base,
       { tipo: 'conversa', conversa: { ...conversa('c1', 10), arquivada: true } },

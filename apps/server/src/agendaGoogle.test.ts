@@ -13,8 +13,8 @@ import { criaCifra } from './cifra'
 
 setDefaultTimeout(30_000)
 
-describe('evento do Google em evento do broto', () => {
-  test('acha o link da chamada, quem foi convidado e quem recusou', () => {
+describe('Google event into broto event', () => {
+  test('finds the call link, who was invited and who declined', () => {
     const meet = paraEvento({
       id: 'e1',
       summary: ' Daily ',
@@ -70,7 +70,7 @@ describe('evento do Google em evento do broto', () => {
   })
 })
 
-describe('o state da ligação', () => {
+describe('the connection state', () => {
   const tokenFalso = (async () =>
     Response.json({
       access_token: 'a',
@@ -81,14 +81,14 @@ describe('o state da ligação', () => {
   const agenda = () =>
     new AgendaGoogle({ clienteId: 'c', segredo: 's', publicUrl: 'http://x', busca: tokenFalso })
 
-  test('vale uma vez só: a segunda volta com o mesmo state é recusada', async () => {
+  test('valid only once: the second return with the same state is refused', async () => {
     const a = agenda()
     const { state } = await a.comeca('w1', 'p1')
     expect((await a.termina(state, 'codigo')).ligacao).toEqual({ refresh: 'r', email: 'ana@x.com' })
     await expect(a.termina(state, 'codigo')).rejects.toThrow('expired')
   })
 
-  test('perguntar de que workspace é não gasta o state', async () => {
+  test('asking which workspace it is does not spend the state', async () => {
     const a = agenda()
     const { state } = await a.comeca('w1', 'p1')
     expect(a.ondeVolta(state)).toBe('w1')
@@ -97,11 +97,11 @@ describe('o state da ligação', () => {
     expect(a.ondeVolta(state)).toBeNull()
   })
 
-  test('state desconhecido não liga nada', async () => {
+  test('unknown state connects nothing', async () => {
     await expect(agenda().termina('inventado', 'codigo')).rejects.toThrow('expired')
   })
 
-  test('sem a permissão de ler a agenda, não liga', async () => {
+  test('without permission to read the calendar, it does not connect', async () => {
     const semAgenda = (async () =>
       Response.json({ refresh_token: 'r', scope: 'openid email' })) as unknown as typeof fetch
     const a = new AgendaGoogle({ clienteId: 'c', segredo: 's', publicUrl: 'http://x', busca: semAgenda })
@@ -151,7 +151,7 @@ const google = (async (u: string, init?: RequestInit) => {
         },
         {
           id: 'almoco',
-          summary: 'Almoço',
+          summary: 'Lunch',
           start: { dateTime: new Date(inicioDaDaily).toISOString() },
           end: { dateTime: new Date(inicioDaDaily + 3_600_000).toISOString() },
         },
@@ -208,8 +208,8 @@ const liga = async (comCookieDoState = true) => {
   return { u, volta }
 }
 
-describe('ligar a agenda e seguir as reuniões', () => {
-  test('liga pelo Google com PKCE, só leitura, e guarda a chave cifrada', async () => {
+describe('connect the calendar and follow the meetings', () => {
+  test('connects through Google with PKCE, read only, and stores the key encrypted', async () => {
     expect(await situacao()).toMatchObject({ disponivel: true, conectada: false, eventos: [] })
     const { u, volta } = await liga()
     expect(u.origin + u.pathname).toBe('https://accounts.google.com/o/oauth2/v2/auth')
@@ -227,15 +227,15 @@ describe('ligar a agenda e seguir as reuniões', () => {
 
     const s = await situacao()
     expect(s).toMatchObject({ conectada: true, email: 'ana@empresa.com', erro: null })
-    expect(s.eventos.map((e) => e.titulo)).toEqual(['Daily do produto', 'Almoço'])
+    expect(s.eventos.map((e) => e.titulo)).toEqual(['Daily do produto', 'Lunch'])
   })
 
-  test('a volta com o state de outro navegador não liga nada', async () => {
+  test('the return with the state from another browser connects nothing', async () => {
     const { volta } = await liga(false)
     expect(volta.headers.get('location')).toBe('/')
   })
 
-  test('na hora da reunião avisa uma vez só, e não avisa o que não é reunião', async () => {
+  test('at meeting time it warns only once, and does not warn about what is not a meeting', async () => {
     const avisos: Aviso[] = []
     const para = app.central.ouve(ws, (a) => {
       avisos.push(a)
@@ -248,9 +248,9 @@ describe('ligar a agenda e seguir as reuniões', () => {
     expect(comecando[0]?.tipo === 'reuniao-comecando' && comecando[0].evento.titulo).toBe('Daily do produto')
   })
 
-  test('gravar a partir do evento leva o título, o link e os participantes', async () => {
+  test('recording from the event carries the title, the link and the participants', async () => {
     const r = (await (
-      await pede('POST', `/w/${ws}/meetings`, { titulo: 'Reunião de 17/12, 09:00', eventoId: 'daily' })
+      await pede('POST', `/w/${ws}/meetings`, { titulo: 'Meeting on 12/17, 09:00', eventoId: 'daily' })
     ).json()) as Reuniao
     expect(r.titulo).toBe('Daily do produto')
     expect(r.evento).toEqual({
@@ -267,7 +267,7 @@ describe('ligar a agenda e seguir as reuniões', () => {
     expect((await situacao()).eventos.find((e) => e.id === 'daily')?.reuniaoId).toBe(r.id)
   })
 
-  test('chave revogada no Google vira aviso para ligar de novo; desligar apaga a chave', async () => {
+  test('key revoked at Google becomes a notice to reconnect; disconnecting deletes the key', async () => {
     const outra = new AgendaGoogle({ clienteId: 'c', segredo: 's', publicUrl: 'http://x', busca: google })
     googleRecusa = true
     await expect(outra.eventos({ refresh: 'velha', email: '' })).rejects.toThrow('Connect again')

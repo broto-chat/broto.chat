@@ -29,7 +29,7 @@ afterAll(() => {
   rmSync(dir, { recursive: true, force: true })
 })
 
-test('somente local: padrão falso, valida provedor e reserva, duplica e deixa rastro', async () => {
+test('local only: default false, validates provider and fallback, duplicates and leaves a trail', async () => {
   let cookie = ''
   // biome-ignore lint/suspicious/noExplicitAny: respostas de teste
   const u = async (metodo: string, caminho: string, corpo?: unknown): Promise<any> => {
@@ -106,7 +106,7 @@ test('somente local: padrão falso, valida provedor e reserva, duplica e deixa r
   expect(banco.agente(local.dados.agente.id)?.provedor).toBe('ollama')
 })
 
-test('reserva de modelo: padrão, limite de 3, repetida, somente local e duplicar', async () => {
+test('model fallback: default, limit of 3, repeated, local only and duplicate', async () => {
   let cookie = ''
   // biome-ignore lint/suspicious/noExplicitAny: respostas de teste
   const u = async (metodo: string, caminho: string, corpo?: unknown): Promise<any> => {

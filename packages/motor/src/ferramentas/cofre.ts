@@ -90,16 +90,17 @@ export const ferramentas: Ferramenta[] = [
     async executa(ctx, a) {
       const it = itemDoCofre(ctx, texto(a.nome))
       const site = it.tipo === 'login' ? hostDoSite(it.site ?? '') : ''
-      if (it.tipo === 'login') {
-        if (!site)
-          throw new Error(`"${it.nome}" has no site in the vault; ask a person to add the login site`)
-        await confereSiteDoItem(ctx, it.nome, site)
-      }
       const alvo = texto(a.campo_da_pagina).trim()
       if (!alvo && (a.campo !== 'usuario' || it.tipo !== 'login'))
         throw new Error(
           'password and key only go in with campo_da_pagina (the label or selector of the password field); there is no blind typing',
         )
+      if (!alvo) await maquinaLivre(ctx, { semEsperar: true })
+      if (it.tipo === 'login') {
+        if (!site)
+          throw new Error(`"${it.nome}" has no site in the vault; ask a person to add the login site`)
+        await confereSiteDoItem(ctx, it.nome, site)
+      }
       const valor = a.campo === 'usuario' && it.tipo === 'login' ? it.usuario : await valorDoCofre(ctx, it.id)
       const qual = a.campo === 'usuario' ? 'the user' : 'the password'
       if (alvo) {
@@ -116,7 +117,7 @@ export const ferramentas: Ferramenta[] = [
         const resposta = `Put ${qual} of "${it.nome}" in the field "${alvo}"${a.enviar ? ' and submitted' : ''}.\n\n${esconde(descrevePagina(r.pagina, 2000))}`
         return tipo === 'senha' ? resposta : comFoto(ctx, resposta)
       }
-      const m = maquinaLivre(ctx)
+      const m = await maquinaLivre(ctx, { semEsperar: true })
       await m.central.pede(m.id, { tipo: 'teclado', agente: ctx.agente.id, ...conv(ctx), texto: valor })
       return foto(ctx, `Typed ${qual} of "${it.nome}".`)
     },

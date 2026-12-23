@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { medidaDe } from './escala'
 
-test('a escala segue o sistema', () => {
+test('the scale follows the system', () => {
   expect(medidaDe('corpo', 'ios')).toEqual({ fontSize: 17, lineHeight: 22, fontWeight: '400' })
   expect(medidaDe('corpo', 'android').fontSize).toBe(16)
   expect(medidaDe('tituloGrande', 'ios').fontSize).toBe(34)

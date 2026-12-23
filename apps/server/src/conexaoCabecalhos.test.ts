@@ -63,8 +63,8 @@ const segredo = async (id: string, tipo: string) => {
   return v ? cifra.decifra(v) : undefined
 }
 
-describe('cabeçalhos extras', () => {
-  test('o valor vai para o cofre; a conexão só mostra os nomes', async () => {
+describe('extra headers', () => {
+  test('the value goes to the vault; the connection only shows the names', async () => {
     const r = await pede('POST', `/api/w/${ws}/connections`, {
       app: 'mcp',
       nome: 'Gateway',
@@ -82,7 +82,7 @@ describe('cabeçalhos extras', () => {
     ])
   })
 
-  test('recusa cabeçalho do protocolo, repetido, com quebra de linha ou num comando local', async () => {
+  test('refuses protocol header, repeated, with line break or on a local command', async () => {
     const base = { app: 'mcp', nome: 'X', url: 'https://mcp.exemplo.invalid/mcp', autenticacao: 'nenhuma' }
     for (const cabecalhos of [
       [{ nome: 'Host', valor: 'a' }],
@@ -92,7 +92,7 @@ describe('cabeçalhos extras', () => {
         { nome: 'x-chave', valor: 'b' },
       ],
       [{ nome: 'X-Chave', valor: 'a\r\nX-Outro: b' }],
-      [{ nome: 'Nome com espaço', valor: 'a' }],
+      [{ nome: 'Name with space', valor: 'a' }],
       [{ nome: 'X-Vazio', valor: '' }],
     ]) {
       const r = await pede('POST', `/api/w/${ws}/connections`, { ...base, cabecalhos })
@@ -100,7 +100,7 @@ describe('cabeçalhos extras', () => {
     }
   })
 
-  test('mudar o endereço apaga os cabeçalhos guardados', async () => {
+  test('changing the address deletes the stored headers', async () => {
     const r = await pede('POST', `/api/w/${ws}/connections`, {
       app: 'mcp',
       nome: 'Muda',
@@ -118,8 +118,8 @@ describe('cabeçalhos extras', () => {
   })
 })
 
-describe('reconectar', () => {
-  test('troca o token e os cabeçalhos sem perder quem usa', async () => {
+describe('reconnect', () => {
+  test('swaps the token and the headers without losing who uses it', async () => {
     const r = await pede('POST', `/api/w/${ws}/connections`, {
       app: 'github',
       nome: 'GitHub da empresa',
@@ -139,7 +139,7 @@ describe('reconectar', () => {
     expect(depois.filter((a) => a.acessos[`app:${id}`]).length).toBe(comAcesso)
   })
 
-  test('token só vale para conexão por token; OAuth esquece a entrada de antes', async () => {
+  test('token only counts for token connection; OAuth forgets the earlier entry', async () => {
     const r = await pede('POST', `/api/w/${ws}/connections`, { app: 'notion' })
     const id = r.dados.conexao.id
     expect((await pede('POST', `/api/w/${ws}/connections/${id}/reconnect`, { token: 'x' })).status).toBe(400)
@@ -149,8 +149,8 @@ describe('reconectar', () => {
   })
 })
 
-describe('outra conta do mesmo app', () => {
-  test('duas conexões do GitHub com nomes e prefixos diferentes', async () => {
+describe('another account of the same app', () => {
+  test('two GitHub connections with different names and prefixes', async () => {
     const a = await pede('POST', `/api/w/${ws}/connections`, {
       app: 'github',
       nome: 'GitHub pessoal',
@@ -169,7 +169,7 @@ describe('outra conta do mesmo app', () => {
 })
 
 describe('Datadog', () => {
-  test('entra por token de acesso, num endereço regional, sem ligar todos os grupos', async () => {
+  test('gets in by access token, on a regional address, without turning on all the groups', async () => {
     const r = await pede('POST', `/api/w/${ws}/connections`, {
       app: 'datadog',
       modoToken: 'token',

@@ -585,6 +585,14 @@ describe('instalar.sh --canal', () => {
     expect(script).not.toContain('—')
   })
 
+  // a renamed repository answers the API with a 301: without -L the body has no tag (#973)
+  test('beta finds the version even when the API redirects', () => {
+    const bloco = script.match(/^if \[ -z "\$VERSAO" \] && \[ "\$CANAL" = beta \]; then\n[\s\S]*?\nfi$/m)?.[0]
+    const curl = `case " $* " in *" -fsSL "*) printf '%s' '[{"tag_name":"v0.3.0-beta.2"}]' ;; *) printf '%s' '{"message":"Moved Permanently"}' ;; esac`
+    const r = rodar(`${bloco}\necho "versao=$VERSAO"`, { curl }, 'VERSAO=""\nCANAL=beta\nREPO=a/b')
+    expect(r.saida).toContain('versao=0.3.0-beta.2')
+  })
+
   test('a GitHub tag becomes the version', () => {
     const json = '[{"tag_name": "v0.3.0-beta.2"},{"tag_name":"v0.2.9"}]'
     const r = Bun.spawnSync([

@@ -1,6 +1,8 @@
 export const casca = {
   'shell.close': 'Close',
-  'shell.app.serverDown': "Couldn't reach the server. Is it running?",
+  'shell.app.serverDown': "Couldn't reach the server.",
+  'shell.app.serverDownHint': 'Check that it is running.',
+  'shell.app.retry': 'Try again',
   'shell.app.inviteUsed':
     'This invite was already used or was canceled. Ask whoever invited you for a new one.',
   'shell.app.goHome': 'Go to broto.chat',

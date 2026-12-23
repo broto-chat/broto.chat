@@ -39,7 +39,7 @@ export function ComputadorSecao() {
         <p className="discreto">{t('settings.computer.noApp')}</p>
         <p>
           <a
-            href="https://github.com/broto-chat/broto-chat/releases/latest"
+            href="https://github.com/broto-chat/broto.chat/releases/latest"
             target="_blank"
             rel="noreferrer noopener"
           >

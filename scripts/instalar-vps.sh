@@ -2,7 +2,7 @@
 # Moved: the server installer is now the root instalar.sh, which downloads the already
 # built server (no Bun or git on the VPS). This one only translates the old options and calls the new one.
 #
-#   curl -fsSL https://raw.githubusercontent.com/broto-chat/broto-chat/main/instalar.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/broto-chat/broto.chat/main/instalar.sh | sh
 set -eu
 ARGS=""
 while [ $# -gt 0 ]; do
@@ -18,4 +18,4 @@ while [ $# -gt 0 ]; do
   esac
 done
 # shellcheck disable=SC2086
-curl -fsSL https://raw.githubusercontent.com/broto-chat/broto-chat/main/instalar.sh | sh -s -- $ARGS
+curl -fsSL https://raw.githubusercontent.com/broto-chat/broto.chat/main/instalar.sh | sh -s -- $ARGS

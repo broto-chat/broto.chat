@@ -33,8 +33,8 @@ function wav(amostras: number[], taxa = 16000, canais = 1) {
   return new Uint8Array(b.buffer)
 }
 
-describe('áudio em WAV', () => {
-  test('lê PCM de 16 bits e mistura os canais em um', () => {
+describe('WAV audio', () => {
+  test('reads 16-bit PCM and mixes the channels into one', () => {
     const mono = lePcm(wav([0, 16384, -32768]))
     expect(mono?.taxa).toBe(16000)
     expect([...(mono?.amostras ?? [])]).toEqual([0, 0.5, -1])
@@ -43,13 +43,13 @@ describe('áudio em WAV', () => {
     expect([...(estereo?.amostras ?? [])]).toEqual([0.25, -0.5])
   })
 
-  test('o que não é WAV PCM não passa', () => {
+  test('what is not PCM WAV does not pass', () => {
     expect(lePcm(new Uint8Array([1, 2, 3]))).toBeNull()
     expect(lePcm(new TextEncoder().encode(`OggS${'x'.repeat(60)}`))).toBeNull()
   })
 })
 
-test('só as plataformas com pacote nativo rodam modelos locais', () => {
+test('only platforms with a native package run local models', () => {
   expect(plataformaSherpa('darwin', 'arm64')).toBe('darwin-arm64')
   expect(plataformaSherpa('win32', 'x64')).toBe('win-x64')
   expect(plataformaSherpa('freebsd', 'x64')).toBeNull()
@@ -119,8 +119,8 @@ const espera = async (v: VozLocal) => {
   for (let i = 0; i < 100 && v.situacao('parakeet-tdt-v3').estado === 'baixando'; i++) await Bun.sleep(5)
 }
 
-describe('baixar o modelo', () => {
-  test('baixa o binário e os arquivos com versão fixa e fica pronto', async () => {
+describe('downloading the model', () => {
+  test('downloads the binary and the pinned-version files and gets ready', async () => {
     const { v, pedidos } = cria()
     expect(v.situacao('parakeet-tdt-v3')).toEqual({ estado: 'ausente' })
     v.baixa('parakeet-tdt-v3')
@@ -136,7 +136,7 @@ describe('baixar o modelo', () => {
     expect(pedidos).toHaveLength(5)
   })
 
-  test('a barra usa o tamanho de verdade do pacote, não a estimativa', async () => {
+  test('the bar uses the real size of the package, not the estimate', async () => {
     let solta = () => {}
     const segura = new Promise<void>((ok) => {
       solta = ok
@@ -160,7 +160,7 @@ describe('baixar o modelo', () => {
     expect(v.pronto('parakeet-tdt-v3')).toBe(true)
   })
 
-  test('arquivo que não confere com o hash é apagado e vira erro', async () => {
+  test('a file that does not match the hash is deleted and becomes an error', async () => {
     const { v, dir } = cria({ estraga: '/decoder' })
     v.baixa('parakeet-tdt-v3')
     await espera(v)
@@ -173,7 +173,7 @@ describe('baixar o modelo', () => {
     expect(readdirSync(pasta).sort()).toEqual(['encoder'])
   })
 
-  test('apagar tira os arquivos do disco', async () => {
+  test('deleting removes the files from disk', async () => {
     const { v, dir } = cria()
     v.baixa('parakeet-tdt-v3')
     await espera(v)
@@ -182,14 +182,14 @@ describe('baixar o modelo', () => {
     expect(v.situacao('parakeet-tdt-v3').estado).toBe('ausente')
   })
 
-  test('sem pacote nativo para esta máquina, não baixa', () => {
+  test('without a native package for this machine, it does not download', () => {
     const v = new VozLocal({ dataDir: tmpdir(), plataforma: null })
     expect(v.disponivel).toBe(false)
     expect(() => v.baixa('parakeet-tdt-v3')).toThrow('does not run local voice models')
   })
 })
 
-describe('transcrever', () => {
+describe('transcribing', () => {
   const addonFalso = () => {
     const chamadas = { carregou: 0, decodificou: 0, ao: [] as number[] }
     let emCurso = 0
@@ -213,12 +213,12 @@ describe('transcrever', () => {
   }
   const pcm = { amostras: new Float32Array(1600), taxa: 16000 }
 
-  test('sem o modelo baixado, recusa', async () => {
+  test('without the downloaded model, it refuses', async () => {
     const { v } = cria()
     await expect(v.transcreve('parakeet-tdt-v3', pcm)).rejects.toThrow('has not been downloaded yet')
   })
 
-  test('carrega uma vez, uma transcrição por vez, e limpa os espaços', async () => {
+  test('loads once, one transcription at a time, and cleans the spaces', async () => {
     const { addon, chamadas } = addonFalso()
     const { v, carregados, dir } = cria({ addon })
     v.baixa('parakeet-tdt-v3')
@@ -233,7 +233,7 @@ describe('transcrever', () => {
     ])
   })
 
-  test('parado, o modelo sai da memória e carrega de novo depois', async () => {
+  test('idle, the model leaves memory and loads again later', async () => {
     const { addon, chamadas } = addonFalso()
     const { v } = cria({ addon, ociosoMs: 10 })
     v.baixa('parakeet-tdt-v3')
@@ -244,7 +244,7 @@ describe('transcrever', () => {
     expect(chamadas.carregou).toBe(2)
   })
 
-  test('um binário que não carrega falha esta vez sem travar a fila', async () => {
+  test('a binary that does not load fails this time without jamming the queue', async () => {
     const { v } = cria()
     v.baixa('parakeet-tdt-v3')
     await espera(v)

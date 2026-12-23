@@ -4,7 +4,7 @@ import { renderToString } from 'react-dom/server'
 import { BarraUso, nivelDoUso } from './BarraUso'
 
 describe('nivelDoUso', () => {
-  test('separa livre, ok, perto e no teto', () => {
+  test('separates free, ok, near and at the cap', () => {
     expect(nivelDoUso(5, null)).toBe('livre')
     expect(nivelDoUso(5, 10)).toBe('ok')
     expect(nivelDoUso(8, 10)).toBe('perto')
@@ -16,8 +16,8 @@ describe('nivelDoUso', () => {
 })
 
 describe('BarraUso', () => {
-  test('é progressbar com valores e texto do estado', () => {
-    const h = renderToString(<BarraUso rotulo="Execuções do dia" usado={9} teto={10} />)
+  test('is a progressbar with values and state text', () => {
+    const h = renderToString(<BarraUso rotulo="Daily runs" usado={9} teto={10} />)
     expect(h).toContain('role="progressbar"')
     expect(h).toContain('aria-valuenow="90"')
     expect(h).toContain('aria-valuemax="100"')
@@ -26,37 +26,37 @@ describe('BarraUso', () => {
     expect(h).toContain('nivel-perto')
   })
 
-  test('no teto diz em texto, não só na cor', () => {
-    const h = renderToString(<BarraUso rotulo="Gasto do mês" usado={30} teto={20} />)
+  test('at the cap says it in text, not only in color', () => {
+    const h = renderToString(<BarraUso rotulo="Monthly spend" usado={30} teto={20} />)
     expect(h).toContain('Stopped at the cap')
     expect(h).toContain('aria-valuenow="100"')
   })
 
-  test('teto 0 é barra cheia e mantém o "de 0"', () => {
-    const h = renderToString(<BarraUso rotulo="Gasto do mês" usado={0} teto={0} />)
+  test('cap 0 is a full bar and keeps the "of 0"', () => {
+    const h = renderToString(<BarraUso rotulo="Monthly spend" usado={0} teto={0} />)
     expect(h).toContain('0 of 0')
     expect(h).toContain('Stopped at the cap')
     expect(h).toContain('aria-valuenow="100"')
     expect(h).toContain('width:100%')
   })
 
-  test('sem teto não desenha trilho', () => {
-    const h = renderToString(<BarraUso rotulo="Gasto do mês" usado={3} teto={null} />)
+  test('without a cap it draws no track', () => {
+    const h = renderToString(<BarraUso rotulo="Monthly spend" usado={3} teto={null} />)
     expect(h).not.toContain('progressbar')
     expect(h).toContain('No cap')
   })
 
-  test('erro é alerta com tentar de novo, sem puxar o foco', () => {
-    const h = renderToString(<BarraUso rotulo="Gasto do mês" erro aoTentar={() => {}} />)
+  test('error is an alert with try again, without pulling focus', () => {
+    const h = renderToString(<BarraUso rotulo="Monthly spend" erro aoTentar={() => {}} />)
     expect(h).toContain('role="alert"')
     expect(h).toContain('Try again')
     expect(h).not.toContain('falha-titulo')
   })
 
-  test('vazio, carregando e erro', () => {
-    expect(renderToString(<BarraUso rotulo="Gasto do mês" />)).toContain('Nothing used yet')
-    expect(renderToString(<BarraUso rotulo="Gasto do mês" carregando />)).toContain('aria-busy="true"')
-    expect(renderToString(<BarraUso rotulo="Gasto do mês" erro aoTentar={() => {}} />)).toContain(
+  test('empty, loading and error', () => {
+    expect(renderToString(<BarraUso rotulo="Monthly spend" />)).toContain('Nothing used yet')
+    expect(renderToString(<BarraUso rotulo="Monthly spend" carregando />)).toContain('aria-busy="true"')
+    expect(renderToString(<BarraUso rotulo="Monthly spend" erro aoTentar={() => {}} />)).toContain(
       'role="alert"',
     )
   })

@@ -12,17 +12,17 @@ mock.module('react-native', () => ({
   AppState: { currentState: 'active', addEventListener: () => ({ remove: () => {} }) },
   Animated: {
     Value: Valor,
-    timing: (_: Valor, c: { toValue: number }) => `vai ${c.toValue}`,
+    timing: (_: Valor, c: { toValue: number }) => `goes ${c.toValue}`,
     sequence: (xs: string[]) => xs.join(', '),
     loop: (s: string) => ({
-      start: () => passos.push(`começa ${s}`),
+      start: () => passos.push(`starts ${s}`),
       stop: () => passos.push('para'),
     }),
   },
 }))
 mock.module('react-native-reanimated', () => ({
   withSpring: (alvo: number) => `mola ${alvo}`,
-  withTiming: (alvo: number) => `transição ${alvo}`,
+  withTiming: (alvo: number) => `transition ${alvo}`,
 }))
 
 const { comecaPulso, useMolaAte, usePulso, useTransicaoAte } = await import('./animacao')
@@ -38,16 +38,16 @@ function Tela() {
 }
 
 describe('comecaPulso', () => {
-  test('vai e volta em laço e para na limpeza', () => {
+  test('goes back and forth in a loop and stops on cleanup', () => {
     passos.length = 0
     const para = comecaPulso(new Valor(0.5) as never, 0.5, 1, 700)
-    expect(passos).toEqual(['começa vai 1, vai 0.5'])
+    expect(passos).toEqual(['starts goes 1, goes 0.5'])
     para()
     expect(passos.at(-1)).toBe('para')
   })
 })
 
-describe('ganchos de animação', () => {
+describe('animation hooks', () => {
   test('nada anima durante o render', () => {
     passos.length = 0
     expect(renderToString(<Tela />)).toContain('ok')

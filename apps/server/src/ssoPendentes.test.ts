@@ -1,24 +1,24 @@
 import { describe, expect, test } from 'bun:test'
 import { Pendentes } from './sso'
 
-describe('Pendentes (state do SSO)', () => {
+describe('Pending (SSO state)', () => {
   const base = { workspaceId: 'w', verificador: 'v', nonce: 'n' }
 
-  test('usa uma vez só', () => {
+  test('used only once', () => {
     const p = new Pendentes()
     const state = p.guarda(base)
     expect(p.pega(state)?.nonce).toBe('n')
     expect(p.pega(state)).toBeNull()
   })
 
-  test('state desconhecido ou vazio não passa', () => {
+  test('unknown or empty state does not pass', () => {
     const p = new Pendentes()
     p.guarda(base)
     expect(p.pega('')).toBeNull()
     expect(p.pega('inventado')).toBeNull()
   })
 
-  test('state expirado não passa', () => {
+  test('expired state does not pass', () => {
     const p = new Pendentes()
     const state = p.guarda(base)
     const real = Date.now
@@ -30,7 +30,7 @@ describe('Pendentes (state do SSO)', () => {
     }
   })
 
-  test('states são diferentes entre si', () => {
+  test('states differ from each other', () => {
     const p = new Pendentes()
     expect(p.guarda(base)).not.toBe(p.guarda(base))
   })

@@ -64,7 +64,7 @@ const entrega = (ws: string, agenteId: string, execucaoId: string | null, titulo
   })
 }
 
-describe('entregas e parar execução respeitam escopo e conversa (#675)', () => {
+describe('deliveries and stopping a run respect scope and conversation (#675)', () => {
   const ana = navegador()
   const bia = navegador()
   let ws = ''
@@ -92,7 +92,7 @@ describe('entregas e parar execução respeitam escopo e conversa (#675)', () =>
     expect((await bia('GET', `/api/w/${ws}`)).dados.agentes.some((a: Json) => a.id === agenteId)).toBe(true)
   })
 
-  test('arquivo, fixar e listas: entrega da DM da Ana não chega à Bia', async () => {
+  test('file, pin and lists: Ana DM delivery does not reach Bia', async () => {
     const e = banco.criaExecucao({ workspaceId: ws, agenteId, conversaId: dmAnaId, pedido: 'p' })
     const doc = entrega(ws, agenteId, e.id, 'RELATORIO-DA-ANA')
     const solta = entrega(ws, agenteId, null, 'ENTREGA-DE-ROTINA')
@@ -117,7 +117,7 @@ describe('entregas e parar execução respeitam escopo e conversa (#675)', () =>
     expect(JSON.stringify((await ana('GET', `/api/w/${ws}/deliveries`)).dados)).toContain('RELATORIO-DA-ANA')
   })
 
-  test('quem decide os pedidos do agente baixa a entrega de uma DM alheia', async () => {
+  test('whoever decides the agent requests downloads the delivery of someone else DM', async () => {
     // DM da Bia com o agente; a Ana não participa, mas é dona e decide os pedidos
     const dmBia = banco.criaConversa(ws, 'direta', 'bia', [
       { tipo: 'pessoa', id: biaId },
@@ -129,7 +129,7 @@ describe('entregas e parar execução respeitam escopo e conversa (#675)', () =>
     expect((await bia('GET', `/api/w/${ws}/deliveries/${doc.id}/file`)).status).toBe(200)
   })
 
-  test('execução apagada: a entrega fica só para quem decide os pedidos', async () => {
+  test('deleted run: the delivery stays only for whoever decides the requests', async () => {
     // entrega não tem chave estrangeira para a execução; sem ela, não dá para saber a conversa
     const doc = entrega(ws, agenteId, 'execucao-que-sumiu', 'SEM-EXECUCAO')
     expect((await bia('GET', `/api/w/${ws}/deliveries/${doc.id}/file`)).status).toBe(404)
@@ -143,14 +143,14 @@ describe('entregas e parar execução respeitam escopo e conversa (#675)', () =>
     expect((await ana('GET', `/api/w/${ws}/deliveries/${doc.id}/file`)).status).toBe(200)
   })
 
-  test('parar execução da DM alheia dá 404; quem participa para', async () => {
+  test('stopping the run of someone else DM gives 404; whoever takes part stops it', async () => {
     const e = banco.criaExecucao({ workspaceId: ws, agenteId, conversaId: dmAnaId, pedido: 'p' })
     expect((await bia('POST', `/api/w/${ws}/runs/${e.id}/stop`)).status).toBe(404)
     expect(banco.execucao(e.id)?.estado).not.toBe('cancelada')
     expect((await ana('POST', `/api/w/${ws}/runs/${e.id}/stop`)).status).toBeLessThan(300)
   })
 
-  test('agente fora do escopo: arquivo, fixar e parar dão 404', async () => {
+  test('agent outside the scope: file, pin and stop give 404', async () => {
     const setor = await ana('POST', `/api/w/${ws}/departments`, { nome: 'Financeiro' })
     const novo = await ana('POST', `/api/w/${ws}/agents`, {
       nome: 'Fausto',
@@ -170,7 +170,7 @@ describe('entregas e parar execução respeitam escopo e conversa (#675)', () =>
   })
 })
 
-describe('entregaVisivel e o aviso de entrega no /eventos (#675)', () => {
+describe('entregaVisivel and the delivery notice in /events (#675)', () => {
   const v: VisaoDoAviso = {
     pessoaId: 'p',
     tudo: false,
@@ -189,7 +189,7 @@ describe('entregaVisivel e o aviso de entrega no /eventos (#675)', () => {
   const conversaDe = (id: string) => (id in execucoes ? execucoes[id] : undefined)
   const ent = (agenteId: string, execucaoId: string | null) => ({ agenteId, execucaoId })
 
-  test('execução apagada: só quem decide', () => {
+  test('deleted run: only whoever decides', () => {
     expect(entregaVisivel(ent('ag-meu', 'ex-apagada'), v, participa, conversaDe)).toBe(false)
     expect(
       entregaVisivel(ent('ag-meu', 'ex-apagada'), { ...v, decide: () => true }, participa, conversaDe),
@@ -197,7 +197,7 @@ describe('entregaVisivel e o aviso de entrega no /eventos (#675)', () => {
     expect(entregaVisivel(ent('ag-meu', 'ex-rotina'), v, participa, conversaDe)).toBe(true)
   })
 
-  test('regra', () => {
+  test('rule', () => {
     expect(entregaVisivel(ent('ag-meu', 'ex-minha'), v, participa, conversaDe)).toBe(true)
     expect(entregaVisivel(ent('ag-meu', null), v, participa, conversaDe)).toBe(true)
     expect(entregaVisivel(ent('ag-meu', 'ex-alheia'), v, participa, conversaDe)).toBe(false)
@@ -207,7 +207,7 @@ describe('entregaVisivel e o aviso de entrega no /eventos (#675)', () => {
     ).toBe(true)
   })
 
-  test('aviso de entrega de conversa alheia não passa', () => {
+  test('delivery notice of someone else conversation does not pass', () => {
     const aviso = (execucaoId: string | null): Aviso => ({
       tipo: 'entrega',
       entrega: {

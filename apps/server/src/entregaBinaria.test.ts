@@ -50,12 +50,12 @@ const entrega = (caminho: string, titulo: string, dados: Uint8Array | string) =>
   return app.app.request(`http://localhost/api/w/${ws}/deliveries/${e.id}/file`, { headers: { cookie } })
 }
 
-test('vídeo, zip, sem extensão e texto: cada um com o seu tipo e o nome com extensão', async () => {
+test('video, zip, no extension and text: each with its own type and the name with extension', async () => {
   const webm = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 0x9f, 0x42, 0x86, 0x81, 0x01])
-  const v = await entrega('provas/parte-1.webm', 'DEV-703: gravação do teste (parte 1)', webm)
+  const v = await entrega('provas/parte-1.webm', 'DEV-703: test recording (part 1)', webm)
   expect(v.headers.get('content-type')).toBe('video/webm')
   expect(v.headers.get('content-disposition')).toBe(
-    `inline; filename*=UTF-8''${encodeURIComponent('DEV-703 gravação do teste (parte 1).webm')}`,
+    `inline; filename*=UTF-8''${encodeURIComponent('DEV-703 test recording (part 1).webm')}`,
   )
   expect(new Uint8Array(await v.arrayBuffer())).toEqual(webm)
 

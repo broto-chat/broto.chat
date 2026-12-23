@@ -58,8 +58,8 @@ const falso = (async (url: string | URL | Request, init?: RequestInit) => {
   return json({ message: 'Not Found' }, 404)
 }) as typeof fetch
 
-describe('link do GitHub', () => {
-  test('repositório, pasta, arquivo e o link cru', () => {
+describe('GitHub link', () => {
+  test('repository, folder, file and the raw link', () => {
     expect(leLinkDoGithub('https://github.com/time/skills')).toEqual({
       dono: 'time',
       repo: 'skills',
@@ -78,7 +78,7 @@ describe('link do GitHub', () => {
     )
   })
 
-  test('recusa o que não é do GitHub ou foge do repositório', () => {
+  test('refuses what is not GitHub or leaves the repository', () => {
     expect(leLinkDoGithub('https://gitlab.com/time/skills')).toBeNull()
     expect(leLinkDoGithub('https://github.com.evil.com/time/skills')).toBeNull()
     expect(leLinkDoGithub('https://github.com/time')).toBeNull()
@@ -87,7 +87,7 @@ describe('link do GitHub', () => {
     expect(leLinkDoGithub('não é link')).toBeNull()
   })
 
-  test('acha os SKILL.md da pasta, lê cada um e separa o que falhou', async () => {
+  test('finds the SKILL.md files in the folder, reads each one and separates what failed', async () => {
     const a = await achaSkills({ dono: 'time', repo: 'skills', ref: '', caminho: 'skills' }, falso)
     expect(a.skills.map((s) => s.nome)).toEqual(['escrever-adr', 'revisar-pr'])
     expect(a.skills[1]?.anexos).toEqual([{ caminho: 'scripts/checa.sh', conteudo: 'gh pr diff "$1"' }])
@@ -100,20 +100,20 @@ describe('link do GitHub', () => {
     )
   })
 
-  test('um link para o arquivo traz só ele', async () => {
+  test('a link to the file brings only that file', async () => {
     const a = await achaSkills({ dono: 'time', repo: 'skills', ref: 'v2', caminho: 'unica/SKILL.md' }, falso)
     expect(a.skills.map((s) => s.nome)).toEqual(['unica'])
   })
 })
 
-describe('cota do GitHub', () => {
+describe('GitHub quota', () => {
   const tree = {
     tree: [1, 2, 3, 4].map((n) => ({ path: `.claude/agents/a${n}.md`, type: 'blob' })),
   }
   const link = { dono: 'time', repo: 'x', ref: 'main', caminho: '' }
   const todos = () => true
 
-  test('quando a cota acaba no meio, para de pedir e devolve o que leu', async () => {
+  test('when the quota runs out midway, it stops asking and returns what it read', async () => {
     const pedidosCru: string[] = []
     const busca = (async (url: string | URL | Request) => {
       const u = String(url)
@@ -128,7 +128,7 @@ describe('cota do GitHub', () => {
     expect(pedidosCru).toHaveLength(3)
   })
 
-  test('sem ler nada, o erro da cota sobe', async () => {
+  test('without reading anything, the quota error bubbles up', async () => {
     const busca = (async (url: string | URL | Request) =>
       String(url).includes('/git/trees/')
         ? new Response(JSON.stringify(tree))
@@ -137,8 +137,8 @@ describe('cota do GitHub', () => {
   })
 })
 
-describe('repositório privado', () => {
-  test('sem token não acha; com o token do time lê, e só pede o token quando precisa', async () => {
+describe('private repository', () => {
+  test('without a token it finds nothing; with the team token it reads, and only asks for the token when needed', async () => {
     const link = leLinkDoGithub('github.com/time/privado') as NonNullable<ReturnType<typeof leLinkDoGithub>>
     await expect(achaSkills(link, falso)).rejects.toThrow('connect the GitHub app to the team')
     let pediu = 0
@@ -162,7 +162,7 @@ describe('repositório privado', () => {
   })
 })
 
-describe('rotas', () => {
+describe('routes', () => {
   const dir = pastaTemporaria('broto-skills-github-')
   let app: ReturnType<typeof criaApp>
   let cifra: Awaited<ReturnType<typeof criaCifra>>
@@ -208,7 +208,7 @@ describe('rotas', () => {
     return { status: r.status, dados: (await r.json().catch(() => ({}))) as Resposta['dados'] }
   }
 
-  test('prévia marca o que já existe; importa só o escolhido e pula repetida', async () => {
+  test('preview marks what already exists; imports only the chosen ones and skips duplicates', async () => {
     const ws = (
       await chama('POST', '/api/account/signup', {
         nome: 'Dono',

@@ -3,7 +3,7 @@ import { Banco } from '@broto/db'
 import type { Maquina } from '@broto/tipos'
 import { CentralMaquinas } from './maquinas'
 
-describe('máquina "neste servidor" (#550)', () => {
+describe('machine "on this server" (#550)', () => {
   const central = new CentralMaquinas({
     db: new Banco(),
     avisa: () => {},
@@ -13,14 +13,14 @@ describe('máquina "neste servidor" (#550)', () => {
   const m = { id: 'maq-1' } as Maquina
   const token = 'token-secreto-da-maquina'
 
-  test('o token vai pelo ambiente, nunca nos argumentos', () => {
+  test('the token goes through the environment, never in the arguments', () => {
     const { cmd, env } = central.comandoNoServidor(m, token)
     expect(cmd.join(' ')).not.toContain(token)
     expect(cmd).not.toContain('--token')
     expect(env.BROTO_TOKEN).toBe(token)
   })
 
-  test('o ambiente do servidor não vaza segredo para a máquina (#716)', () => {
+  test('the server environment does not leak a secret to the machine (#716)', () => {
     const origem = {
       PATH: '/usr/bin',
       HOME: '/home/broto',
@@ -37,7 +37,7 @@ describe('máquina "neste servidor" (#550)', () => {
     expect(JSON.stringify(env)).not.toContain('sk-')
   })
 
-  test('o cliente docker acha o daemon, mas sem segredo do servidor', () => {
+  test('the docker client finds the daemon, but without a server secret', () => {
     const env = central.ambienteDoDocker(token, {
       PATH: '/usr/bin',
       DOCKER_HOST: 'unix:///run/docker.sock',
@@ -53,7 +53,7 @@ describe('máquina "neste servidor" (#550)', () => {
     })
   })
 
-  test('com o programa compilado também', () => {
+  test('with the compiled program too', () => {
     const outra = new CentralMaquinas({
       db: new Banco(),
       avisa: () => {},

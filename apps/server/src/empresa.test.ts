@@ -58,8 +58,8 @@ let ws = ''
 let caioId = ''
 let vendas = ''
 
-describe('escopo de visão', () => {
-  test('membro restrito não vê agentes, tarefas, notas nem auditoria de outro setor', async () => {
+describe('view scope', () => {
+  test('restricted member does not see agents, tasks, notes or audit of another department', async () => {
     ws = (
       await dona('POST', '/api/account/signup', { nome: 'Rita', email: 'rita@acme.com', senha: '12345678' })
     ).dados.workspaces[0].id
@@ -73,7 +73,7 @@ describe('escopo de visão', () => {
       })
     ).dados.pessoa.id
     vendas = (await dona('POST', `/api/w/${ws}/departments`, { nome: 'Vendas' })).dados.id
-    const financas = (await dona('POST', `/api/w/${ws}/departments`, { nome: 'Finanças' })).dados.id
+    const financas = (await dona('POST', `/api/w/${ws}/departments`, { nome: 'Finance' })).dados.id
     const max = (await dona('POST', `/api/w/${ws}/agents`, { nome: 'Max', setorId: vendas })).dados.agente
     const rui = (await dona('POST', `/api/w/${ws}/agents`, { nome: 'Rui', setorId: financas })).dados.agente
     // o principal (Seiva) fica de fora dos setores; quem é restrito vê ele sempre
@@ -82,13 +82,13 @@ describe('escopo de visão', () => {
     await dona('PATCH', `/api/w/${ws}/members/${caioId}`, { setores: [vendas], escopo: 'setores' })
     await dona('POST', `/api/w/${ws}/tasks`, { titulo: 'Proposta', agenteId: max.id })
     await dona('POST', `/api/w/${ws}/tasks`, { titulo: 'Fechamento', agenteId: rui.id })
-    await dona('POST', `/api/w/${ws}/wiki`, { titulo: 'Margem mínima', conteudo: 'x', setorId: financas })
+    await dona('POST', `/api/w/${ws}/wiki`, { titulo: 'Minimum margin', conteudo: 'x', setorId: financas })
     banco.registra({
       workspaceId: ws,
       tipo: 'agente.chamou',
       atorTipo: 'agente',
       atorId: rui.id,
-      resumo: 'Rui fechou o mês',
+      resumo: 'Rui closed the month',
       dados: {},
     })
 
@@ -98,12 +98,12 @@ describe('escopo de visão', () => {
     const tarefas = (await caio('GET', `/api/w/${ws}/tasks`)).dados.map((t: Json) => t.titulo)
     expect(tarefas).toEqual(['Proposta'])
     const wiki = (await caio('GET', `/api/w/${ws}/wiki`)).dados
-    expect(wiki.some((n: Json) => n.titulo === 'Margem mínima')).toBe(false)
+    expect(wiki.some((n: Json) => n.titulo === 'Minimum margin')).toBe(false)
     // quem vê tudo continua vendo tudo
     expect((await dona('GET', `/api/w/${ws}/tasks`)).dados).toHaveLength(2)
   })
 
-  test('lista de aprovações respeita o escopo: restrito só vê as de agente visível', async () => {
+  test('approvals list respects the scope: restricted only sees those of a visible agent', async () => {
     const lista = (await dona('GET', `/api/w/${ws}/agents`)).dados as Json[]
     const pede = (nome: string) => {
       const a = lista.find((x) => x.nome === nome)
@@ -135,7 +135,7 @@ describe('escopo de visão', () => {
     expect(todas.sort()).toEqual(['Pedido de Max', 'Pedido de Rui'])
   })
 
-  test('auditoria no escopo: o que a pessoa fez e o que envolve agente que ela vê', async () => {
+  test('audit in scope: what the person did and what involves an agent they see', async () => {
     // dá ao Caio a permissão de ver auditoria por um cargo do time
     const cargo = await dona('POST', `/api/w/${ws}/roles`, {
       nome: 'Auditor',
@@ -146,9 +146,9 @@ describe('escopo de visão', () => {
     const a = await caio('GET', `/api/w/${ws}/audit`)
     expect(a.status).toBe(200)
     const resumos = a.dados.map((e: Json) => e.resumo)
-    expect(resumos).not.toContain('Rui fechou o mês')
+    expect(resumos).not.toContain('Rui closed the month')
     expect((await dona('GET', `/api/w/${ws}/audit`)).dados.map((e: Json) => e.resumo)).toContain(
-      'Rui fechou o mês',
+      'Rui closed the month',
     )
   })
 })
@@ -164,7 +164,7 @@ describe('SCIM 2.0', () => {
     return { status: r.status, dados: r.status === 204 ? null : ((await r.json()) as Json) }
   }
 
-  test('sem token ou com SCIM desligado, nada passa', async () => {
+  test('without a token or with SCIM off, nothing passes', async () => {
     token = (await dona('POST', `/api/w/${ws}/scim/token`)).dados.token
     expect(token).toStartWith('scim_')
     expect((await scim('GET', '/Users')).status).toBe(401) // o SCIM ainda está desligado
@@ -174,7 +174,7 @@ describe('SCIM 2.0', () => {
     expect((await scim('GET', '/Users')).status).toBe(200)
   })
 
-  test('cria, acha por e-mail, põe no grupo e desativa (sai do time na hora)', async () => {
+  test('creates, finds by email, puts in the group and deactivates (leaves the team right away)', async () => {
     const novo = await scim('POST', '/Users', {
       schemas: ['urn:ietf:params:scim:schemas:core:2.0:User'],
       userName: 'ze@acme.com',
@@ -216,20 +216,20 @@ describe('SCIM 2.0', () => {
     expect(aud.some((r: string) => r.includes('deactivated by the provider'))).toBe(true)
   })
 
-  test('dono não é desativado por SCIM', async () => {
+  test('owner is not deactivated by SCIM', async () => {
     const rita = (await scim('GET', `/Users?filter=${encodeURIComponent('userName eq "rita@acme.com"')}`))
       .dados.Resources[0]
     const r = await scim('DELETE', `/Users/${rita.id}`)
     expect(r.status).toBe(409)
   })
 
-  test('revogar o token corta o acesso', async () => {
+  test('revoking the token cuts the access', async () => {
     await dona('DELETE', `/api/w/${ws}/scim/token`)
     expect((await scim('GET', '/Users')).status).toBe(401)
   })
 })
 
-describe('SSO por SAML 2.0', () => {
+describe('SSO by SAML 2.0', () => {
   const chaves = pastaTemporaria('broto-saml-')
   execFileSync('openssl', [
     'req',
@@ -300,14 +300,14 @@ describe('SSO por SAML 2.0', () => {
       body: new URLSearchParams({ SAMLResponse: corpo, RelayState: a?.relay ?? ws }).toString(),
     })
 
-  test('metadado do broto para configurar no provedor', async () => {
+  test('broto metadata to configure at the provider', async () => {
     const r = await app.app.request(`/api/sso/${ws}/saml/metadata`)
     const xml = await r.text()
     expect(xml).toContain(`entityID="http://broto.test/api/sso/${ws}/saml/metadata"`)
     expect(xml).toContain(`/api/sso/${ws}/saml/acs`)
   })
 
-  test('resposta assinada entra, vira membro e cai no setor do grupo', async () => {
+  test('signed response gets in, becomes a member and lands in the group department', async () => {
     const sso = (await dona('GET', `/api/w/${ws}`)).dados.workspace.ajustes.sso
     const aj = await dona('PATCH', `/api/w/${ws}`, {
       ajustes: {
@@ -341,7 +341,7 @@ describe('SSO por SAML 2.0', () => {
     expect(bia?.setores).toEqual([vendas])
   })
 
-  test('conta que já existia (com senha) não é tomada pelo SAML sem a pessoa ligar (#688)', async () => {
+  test('account that already existed (with password) is not taken by SAML unless the person links it (#688)', async () => {
     const a = await comeca()
     const r = await posta(resposta(a.id, 'caio@acme.com'), a)
     expect(decodeURIComponent(r.headers.get('location') ?? '')).toContain(
@@ -354,7 +354,7 @@ describe('SSO por SAML 2.0', () => {
     expect(bia.headers.get('location')).toBe(`http://broto.test/w/${ws}`)
   })
 
-  test('o Caio, logado, liga o SAML na conta e depois entra por ele (#688)', async () => {
+  test('Caio, logged in, links SAML to the account and then signs in through it (#688)', async () => {
     const cookieDoCaio = await (async () => {
       const r = await app.app.request('/api/account/sign-in', {
         method: 'POST',
@@ -394,7 +394,7 @@ describe('SSO por SAML 2.0', () => {
     expect(v.headers.get('set-cookie') ?? '').toContain('broto_sessao=')
   })
 
-  test('sem assinatura, de outro domínio ou repetida, não entra', async () => {
+  test('without a signature, from another domain or repeated, does not get in', async () => {
     const a = await comeca()
     const semAssinatura = await posta(resposta(a.id, 'leo@acme.com', false), a)
     expect(semAssinatura.headers.get('location')).toContain('/entrar?erro=')
@@ -407,7 +407,7 @@ describe('SSO por SAML 2.0', () => {
     expect(repetida.headers.get('location')).toContain('/entrar?erro=')
   })
 
-  test('resposta válida empurrada para outro navegador não entra (login CSRF, #708)', async () => {
+  test('valid response pushed to another browser does not get in (login CSRF, #708)', async () => {
     // o atacante começa o login no navegador dele e guarda a resposta do provedor
     const atacante = await comeca()
     const resp = resposta(atacante.id, 'bia@acme.com')

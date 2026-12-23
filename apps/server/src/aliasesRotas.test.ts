@@ -69,8 +69,8 @@ const chama = async (metodo: string, caminho: string, comCookie: boolean) => {
   return { r, status: r.status, corpo: await r.text() }
 }
 
-describe('caminhos em inglês e aliases em português', () => {
-  test('a tabela não tem caminho repetido nem alias que colida com um caminho novo', () => {
+describe('paths in English and aliases in Portuguese', () => {
+  test('the table has no repeated path nor alias that collides with a new path', () => {
     const novos = ROTAS_RENOMEADAS.map(([n]) => n)
     const antigos = ROTAS_RENOMEADAS.map(([, a]) => a)
     expect(new Set(novos).size).toBe(novos.length)
@@ -82,12 +82,12 @@ describe('caminhos em inglês e aliases em português', () => {
     }
   })
 
-  test('os parâmetros ficam na mesma ordem e com os mesmos nomes', () => {
+  test('the parameters stay in the same order and with the same names', () => {
     const nomes = (c: string) => c.split('/').filter((s) => s.startsWith(':'))
     for (const [n, a] of ROTAS_RENOMEADAS) expect(nomes(n)).toEqual(nomes(a))
   })
 
-  test('cada caminho novo existe no servidor', () => {
+  test('each new path exists on the server', () => {
     const registradas = new Set(app.app.routes.map((x) => x.path))
     const faltando = ROTAS_RENOMEADAS.map(([n]) => n).filter(
       (n) => !ROTAS_DE_WEBSOCKET.includes(n) && !registradas.has(n),
@@ -95,7 +95,7 @@ describe('caminhos em inglês e aliases em português', () => {
     expect(faltando).toEqual([])
   })
 
-  test('nenhum caminho antigo continua registrado como rota própria', () => {
+  test('no old path remains registered as its own route', () => {
     const registradas = new Set(app.app.routes.map((x) => x.path))
     expect(ROTAS_RENOMEADAS.map(([, a]) => a).filter((a) => registradas.has(a))).toEqual([])
   })
@@ -103,7 +103,7 @@ describe('caminhos em inglês e aliases em português', () => {
   describe.each(ROTAS_RENOMEADAS.filter(([n]) => !ROTAS_DE_WEBSOCKET.includes(n)))(
     '%s <- %s',
     (novo, antigo) => {
-      test('sem login: mesmo status e mesmo corpo em todos os métodos', async () => {
+      test('no login: same status and same body on every method', async () => {
         for (const metodo of METODOS) {
           const a = await chama(metodo, concreto(novo, ws), false)
           const b = await chama(metodo, concreto(antigo, ws), false)
@@ -111,7 +111,7 @@ describe('caminhos em inglês e aliases em português', () => {
         }
       })
 
-      test('com login: mesmo status em cada método e só o antigo avisa que é obsoleto', async () => {
+      test('with login: same status on each method and only the old one warns it is deprecated', async () => {
         const lerSo = SO_LEITURA_AUTENTICADA.some((p) => novo.startsWith(p))
         for (const metodo of lerSo ? (['GET'] as const) : METODOS) {
           const a = await chama(metodo, concreto(novo, ws), true)

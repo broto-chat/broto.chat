@@ -7,7 +7,7 @@ click, or by itself overnight.
 ## Install
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/broto-chat/broto-chat/main/instalar.sh | sh
+curl -fsSL https://raw.githubusercontent.com/broto-chat/broto.chat/main/instalar.sh | sh
 ```
 
 With no option at all, the server listens only on `127.0.0.1` and no port is opened. At the end the installer
@@ -83,7 +83,7 @@ To turn it off, use the switch in Settings › Server.
 ### From the terminal
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/broto-chat/broto-chat/main/instalar.sh | sudo sh -s -- --atualizar
+curl -fsSL https://raw.githubusercontent.com/broto-chat/broto.chat/main/instalar.sh | sudo sh -s -- --atualizar
 ```
 
 It is the same thing the button does. To go back to a specific version, add `--versao 0.2.0`.

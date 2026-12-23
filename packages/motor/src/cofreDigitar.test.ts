@@ -117,7 +117,7 @@ function prepara(
     for (const ap of db.aprovacoes(w.id, 'pending')) motor.decide(ap.id, 'approved', p.id)
     await motor.ocioso()
   }
-  return { motor, pede, vistos, ordens, aprovaTudo }
+  return { motor, pede, vistos, ordens, aprovaTudo, central }
 }
 
 const nomes = (p?: Pedido) => (p?.ferramentas ?? []).map((f) => f.nome)
@@ -173,6 +173,24 @@ describe('cofre_digitar', () => {
     pede('entre no homolog')
     await aprovaTudo()
     expect(ordens.find((o) => o.tipo === 'teclado')).toMatchObject({ texto: 'qa@x' })
+  })
+
+  test('without a page field and with the machine offline, fails right away instead of waiting for it', async () => {
+    const { pede, vistos, ordens, aprovaTudo, central } = prepara([
+      { id: 'c1', nome: 'cofre_digitar', argumentos: { nome: 'homolog', campo: 'usuario' } },
+    ])
+    const esperas: Id[] = []
+    Object.assign(central, {
+      ligada: () => false,
+      async espera(id: Id) {
+        esperas.push(id)
+      },
+    })
+    pede('entre no homolog')
+    await aprovaTudo()
+    expect(esperas).toEqual([])
+    expect(ordens.some((o) => o.tipo === 'teclado')).toBe(false)
+    expect(JSON.stringify(vistos.at(-1)?.turnos)).toContain('your machine is off right now')
   })
 
   test('a password and key without a page field do not generate blind typing', async () => {

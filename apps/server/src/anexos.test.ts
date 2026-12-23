@@ -14,8 +14,8 @@ import { nomeDeAnexo, tipoDeAnexo } from './http/arquivo'
 
 setDefaultTimeout(30_000)
 
-describe('nome e tipo do anexo', () => {
-  test('sem pasta nem controle, extensão preservada ao cortar', () => {
+describe('attachment name and type', () => {
+  test('no folder or control characters, extension kept when cutting', () => {
     expect(nomeDeAnexo('../../etc/passwd')).toBe('passwd')
     expect(nomeDeAnexo('C:\\fotos\\tela 1.png')).toBe('tela 1.png')
     expect(nomeDeAnexo('...oculto')).toBe('oculto')
@@ -25,7 +25,7 @@ describe('nome e tipo do anexo', () => {
     expect(longo.endsWith('.xlsx')).toBe(true)
     expect(nomeDeAnexo('   ')).toBe('')
   })
-  test('tipo do navegador quando é um tipo; senão, pela extensão', () => {
+  test('browser type when it is a type; otherwise by extension', () => {
     expect(tipoDeAnexo('image/png', 'x.bin')).toBe('image/png')
     expect(tipoDeAnexo('', 'Relatório.PDF')).toBe('application/pdf')
     expect(tipoDeAnexo('lixo', 'a.zzz')).toBe('application/octet-stream')
@@ -75,7 +75,7 @@ afterAll(() => {
   rmSync(dir, { recursive: true, force: true })
 })
 
-test('sobe, vai numa mensagem uma vez só, baixa com segurança e chega à pasta do agente', async () => {
+test('uploads, goes in a message only once, downloads safely and reaches the agent folder', async () => {
   const [seiva] = banco.agentes(ws)
   const ana = banco.pessoaPorEmail('ana@anexo.test')
   if (!seiva || !ana) throw new Error('sem dados')

@@ -1,5 +1,5 @@
 const INSTALA_MONTA_TESTA_OU_CLONA =
-  /\b(?:npm|pnpm|yarn|bun)\s+(?:i|install|ci|add)\b|\b(?:npm|pnpm|yarn|bun)\s+(?:run\s+)?(?:test|build|typecheck|lint|verificar|tsc|app:\w+|prova|explorar)\b|\bbun\s+test\b|\bnpx\s+(?:tsc|jest|vitest|playwright|next\s+build)\b|\b(?:jest|vitest|playwright\s+test|tsc\b(?!\s+--version)|cargo\s+(?:build|test)|gradle\w*\s|xcodebuild|docker\s+build)|\bgit\s+clone\b|\bempacota\b/
+  /\b(?:npm|pnpm|yarn|bun)\s+(?:i|install|ci|add)\b|\b(?:npm|pnpm|yarn|bun)\s+(?:run\s+)?(?:test|build|typecheck|lint|check|verificar|tsc|app:\w+|prova|explorar)\b|\bbun\s+test\b|\bnpx\s+(?:tsc|jest|vitest|playwright|next\s+build)\b|\b(?:jest|vitest|playwright\s+test|tsc\b(?!\s+--version)|cargo\s+(?:build|test|clippy)|go\s+(?:build|test|vet)\s|pytest\b|ruff\s+check\b|make\s+(?:test|lint)\b|gradle\w*\s|xcodebuild|docker\s+build)|\bgit\s+clone\b|\bempacota\b/
 
 export const ehPesado = (comando: string) => INSTALA_MONTA_TESTA_OU_CLONA.test(comando)
 

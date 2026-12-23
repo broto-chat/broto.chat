@@ -14,7 +14,7 @@ function Tela() {
 }
 
 describe('limpezaDe', () => {
-  test('só devolve limpeza quando recebe função', () => {
+  test('only returns cleanup when it receives a function', () => {
     let limpou = 0
     limpezaDe(() => limpou++)?.()
     expect(limpou).toBe(1)
@@ -22,8 +22,8 @@ describe('limpezaDe', () => {
   })
 })
 
-describe('ganchos de ciclo e sincronia', () => {
-  test('nada roda durante o render', () => {
+describe('lifecycle and sync hooks', () => {
+  test('nothing runs during render', () => {
     expect(renderToString(<Tela />)).toContain('ok')
     expect(vezes).toBe(0)
   })

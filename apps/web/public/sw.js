@@ -1,7 +1,7 @@
 // Shell-only service worker (issue #475): keeps the app's static files (JS, CSS, local fonts,
 // icons) so it opens fast and offers "install". Data NEVER goes through here: /api, real time
 // and any request that is not a same-origin GET go straight to the network.
-const VERSAO = 'casca-v3'
+const VERSAO = 'casca-v4'
 const CASCA = ['/', '/manifest.webmanifest', '/icones/icone-192.png', '/icones/icone-512.png']
 // only static files enter the cache. Those under assets/ have a hash in the name (never change): cache first.
 // Those without a hash (Broto and its hats, icons, manifest) change on every version: network first, and the
@@ -56,4 +56,51 @@ self.addEventListener('fetch', (e) => {
         .catch(() => caches.match(req)),
     )
   }
+})
+
+// Avisos (issue #1053): o servidor manda { titulo, texto, url, etiqueta }. O clique só abre
+// endereço do mesmo domínio; qualquer outro vai para a raiz.
+const urlDoAviso = (url) => {
+  try {
+    const u = new URL(typeof url === 'string' ? url : '/', self.location.origin)
+    if (u.origin !== self.location.origin) return '/'
+    const alvo = u.pathname + u.search + u.hash
+    return alvo.startsWith('//') ? '/' : alvo
+  } catch {
+    return '/'
+  }
+}
+
+self.addEventListener('push', (e) => {
+  let d = {}
+  try {
+    d = e.data ? e.data.json() : {}
+  } catch {
+    d = {}
+  }
+  const titulo = typeof d.titulo === 'string' && d.titulo ? d.titulo : 'broto.chat'
+  e.waitUntil(
+    self.registration.showNotification(titulo, {
+      body: typeof d.texto === 'string' ? d.texto : '',
+      icon: '/icones/icone-192.png',
+      badge: '/icones/icone-192.png',
+      tag: typeof d.etiqueta === 'string' ? d.etiqueta : undefined,
+      data: { url: urlDoAviso(d.url) },
+    }),
+  )
+})
+
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close()
+  const alvo = urlDoAviso(e.notification.data?.url)
+  e.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((abas) => {
+      const aba = abas[0]
+      if (aba) {
+        if (alvo !== '/' && 'navigate' in aba) return aba.navigate(alvo).then((a) => (a || aba).focus())
+        return aba.focus()
+      }
+      return self.clients.openWindow(alvo)
+    }),
+  )
 })

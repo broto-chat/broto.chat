@@ -44,8 +44,8 @@ const navegador = () => {
 const eu = navegador()
 let ws = ''
 
-describe('autonomia', () => {
-  test('workspace, setor e agente; só quem tem a permissão muda', async () => {
+describe('autonomy', () => {
+  test('workspace, department and agent; only whoever has the permission changes', async () => {
     const r = await eu('POST', '/api/account/signup', {
       nome: 'Rita',
       email: 'rita@au.com',
@@ -115,7 +115,7 @@ describe('autonomia', () => {
     expect(pode.status).toBe(200)
   })
 
-  test('pedidos entre agentes aparecem e podem ser cancelados', async () => {
+  test('requests between agents show up and can be cancelled', async () => {
     const l = await eu('GET', `/api/w/${ws}/delegations`)
     expect(l.status).toBe(200)
     expect(Array.isArray(l.dados)).toBe(true)

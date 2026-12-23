@@ -63,7 +63,7 @@ const querTudo = {
 }
 const para = () => enviados.map((e) => e.para).sort()
 
-test('e-mail de falha e de entrega só para quem vê o agente e a conversa (#698)', async () => {
+test('failure and delivery email only for whoever sees the agent and the conversation (#698)', async () => {
   const ana = navegador()
   const bia = navegador()
   const cad = await ana('POST', '/api/account/signup', {
@@ -114,7 +114,7 @@ test('e-mail de falha e de entrega só para quem vê o agente e a conversa (#698
     titulo: 't',
   })
   const falha = banco.atualizaExecucao(ex.id, { estado: 'failed', erro: 'ERRO-DA-DM' })
-  if (!falha) throw new Error('sem execução')
+  if (!falha) throw new Error('no run')
   enviados.length = 0
   app.avisa(ws, { tipo: 'execucao', execucao: falha })
   expect(para()).toEqual(['ana@acme.com'])
@@ -122,7 +122,7 @@ test('e-mail de falha e de entrega só para quem vê o agente e a conversa (#698
   // a mesma falha sem conversa (rotina) vai para as duas
   const ex2 = banco.criaExecucao({ workspaceId: ws, agenteId: max.id, pedido: 'p', titulo: 't' })
   const falha2 = banco.atualizaExecucao(ex2.id, { estado: 'failed', erro: 'x' })
-  if (!falha2) throw new Error('sem execução')
+  if (!falha2) throw new Error('no run')
   enviados.length = 0
   app.avisa(ws, { tipo: 'execucao', execucao: falha2 })
   expect(para()).toEqual(['ana@acme.com', 'bia@acme.com'])
@@ -131,7 +131,7 @@ test('e-mail de falha e de entrega só para quem vê o agente e a conversa (#698
   banco.mudaVisaoDoMembro(ws, biaId, { escopo: 'proprio' })
   const ex3 = banco.criaExecucao({ workspaceId: ws, agenteId: otto.id, pedido: 'p', titulo: 't' })
   const falha3 = banco.atualizaExecucao(ex3.id, { estado: 'failed', erro: 'ERRO-DO-SETOR' })
-  if (!falha3) throw new Error('sem execução')
+  if (!falha3) throw new Error('no run')
   enviados.length = 0
   app.avisa(ws, { tipo: 'execucao', execucao: falha3 })
   expect(para()).toEqual(['ana@acme.com'])

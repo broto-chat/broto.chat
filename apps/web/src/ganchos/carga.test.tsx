@@ -11,7 +11,7 @@ function Tela() {
 const espera = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 describe('comecaCarga', () => {
-  test('busca na hora e de novo a cada aviso', () => {
+  test('fetches right away and again on every notice', () => {
     let vezes = 0
     let avisa = () => {}
     const para = comecaCarga(() => vezes++, {
@@ -29,7 +29,7 @@ describe('comecaCarga', () => {
     expect(vezes).toBe(2)
   })
 
-  test('vivo vira falso depois da limpeza', () => {
+  test('alive becomes false after cleanup', () => {
     let vivo = () => true
     const para = comecaCarga((v) => {
       vivo = v
@@ -39,7 +39,7 @@ describe('comecaCarga', () => {
     expect(vivo()).toBe(false)
   })
 
-  test('com espera, só busca depois do tempo e a limpeza cancela', async () => {
+  test('with a delay, fetches only after the time and cleanup cancels', async () => {
     let vezes = 0
     const para = comecaCarga(() => vezes++, { espera: 15 })
     expect(vezes).toBe(0)
@@ -52,7 +52,7 @@ describe('comecaCarga', () => {
     expect(outra).toBe(0)
   })
 
-  test('aCada repete até a limpeza', async () => {
+  test('aCada repeats until cleanup', async () => {
     let vezes = 0
     const para = comecaCarga(() => vezes++, { aCada: 10 })
     await espera(35)
@@ -65,7 +65,7 @@ describe('comecaCarga', () => {
 })
 
 describe('useCarrega', () => {
-  test('não busca durante o render', () => {
+  test('does not fetch during render', () => {
     expect(renderToString(<Tela />)).toContain('ok')
     expect(buscas).toBe(0)
   })

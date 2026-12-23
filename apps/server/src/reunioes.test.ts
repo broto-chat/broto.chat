@@ -32,8 +32,8 @@ const trecho = (quem: 'eu' | 'outros', inicioMs: number, fimMs: number, texto: s
   texto,
 })
 
-describe('o texto da reunião', () => {
-  test('eco é o microfone repetindo o alto-falante na mesma hora', () => {
+describe('the meeting text', () => {
+  test('echo is the microphone repeating the speaker at the same time', () => {
     const outros = trecho(
       'outros',
       10_000,
@@ -53,7 +53,7 @@ describe('o texto da reunião', () => {
     )
   })
 
-  test('a transcrição junta falas seguidas e marca a hora', () => {
+  test('the transcript joins consecutive speech and marks the time', () => {
     const t = transcricaoEmTexto(
       [
         trecho('outros', 65_000, 68_000, 'E o orçamento?'),
@@ -66,7 +66,7 @@ describe('o texto da reunião', () => {
     expect(marcaDeTempo(3_725_000)).toBe('1:02:05')
   })
 
-  test('o título sugerido sai da última linha', () => {
+  test('the suggested title comes from the last line', () => {
     expect(separaTitulo('Abertura.\n\n### Decisões\n- X\n\nTítulo: Planejamento do Q1')).toEqual({
       resumo: 'Abertura.\n\n### Decisões\n- X',
       titulo: 'Planejamento do Q1',
@@ -75,7 +75,7 @@ describe('o texto da reunião', () => {
     expect(separaTitulo('Resumo\n**Título:** "Daily"').titulo).toBe('Daily')
   })
 
-  test('o pedido leva notas, participantes e transcrição', () => {
+  test('the request carries notes, participants and transcript', () => {
     const r = {
       titulo: 'Daily',
       inicio: 0,
@@ -170,8 +170,8 @@ const espera = async (id: string, estado: Reuniao['estado']) => {
   throw new Error(`a reunião não chegou a ${estado}`)
 }
 
-describe('uma reunião do começo ao resumo', () => {
-  test('grava os trechos, descarta o eco e resume no fim', async () => {
+describe('a meeting from the start to the summary', () => {
+  test('records the snippets, discards the echo and summarizes at the end', async () => {
     const r = (await (await pede('POST', '', { titulo: 'Reunião de 16/12, 14:30' })).json()) as Reuniao
     expect(r.estado).toBe('recording')
 
@@ -204,7 +204,7 @@ describe('uma reunião do começo ao resumo', () => {
     expect(pronta.fim).toBeGreaterThanOrEqual(pronta.inicio)
   })
 
-  test('o motor de voz fora do ar não perde o trecho: fica guardado e vira texto antes das notas', async () => {
+  test('the voice engine being down does not lose the snippet: it stays stored and becomes text before the notes', async () => {
     const r = (await (await pede('POST', '', { titulo: 'Reunião de 16/12, 15:00' })).json()) as Reuniao
     vozFora = 1
     ouvidos.length = 0
@@ -228,7 +228,7 @@ describe('uma reunião do começo ao resumo', () => {
     expect(existsSync(join(dir, 'reunioes', r.id))).toBe(false)
   })
 
-  test('refazer a transcrição usa o áudio guardado e troca os trechos', async () => {
+  test('redoing the transcript uses the stored audio and swaps the snippets', async () => {
     const r = (await (await pede('POST', '', { titulo: 'Reunião de 16/12, 16:00' })).json()) as Reuniao
     ouvidos.length = 0
     await fala(r.id, 'outros', 0, 3000, 'Fechamos em marco.')
@@ -246,7 +246,7 @@ describe('uma reunião do começo ao resumo', () => {
     ])
   })
 
-  test('com IA, o resumo vem do agente principal e o título automático é trocado', async () => {
+  test('with AI, the summary comes from the main agent and the automatic title is swapped', async () => {
     const principal = banco.workspace(ws)?.ajustes.principalId as string
     banco.atualizaAgente(principal, { provedor: 'anthropic', modelo: 'claude-x' })
     let pedido = ''
@@ -309,7 +309,7 @@ describe('uma reunião do começo ao resumo', () => {
     }
   })
 
-  test('o modelo muda o formato, e dá para perguntar sobre uma reunião ou sobre todas', async () => {
+  test('the model changes the format, and one can ask about one meeting or all', async () => {
     const principal = banco.workspace(ws)?.ajustes.principalId as string
     banco.atualizaAgente(principal, { provedor: 'anthropic', modelo: 'claude-x' })
     const pedidos: { sistema: string; texto: string }[] = []
@@ -360,7 +360,7 @@ describe('uma reunião do começo ao resumo', () => {
     expect(semIa.resposta).toContain('ligue um provedor')
   })
 
-  test('lista só as da pessoa, e apagar leva os trechos junto', async () => {
+  test('lists only the person own, and deleting takes the snippets along', async () => {
     const minhas = (await (await pede('GET', '')).json()) as Reuniao[]
     expect(minhas).toHaveLength(4)
     expect((await (await pede('GET', '', undefined, cookieBeto)).json()) as Reuniao[]).toHaveLength(0)
@@ -371,7 +371,7 @@ describe('uma reunião do começo ao resumo', () => {
   })
 })
 
-describe('as notas como dado', () => {
+describe('the notes as data', () => {
   const resumo = [
     'Abertura.',
     '### Próximos passos',
@@ -380,25 +380,25 @@ describe('as notas como dado', () => {
     '- tópico comum',
   ].join('\n')
 
-  test('os próximos passos viram ações com dono, prazo e feita', () => {
+  test('the next steps become actions with owner, due date and done', () => {
     expect(extraiAcoes(resumo)).toEqual([
       { texto: 'mandar a proposta', dono: 'Ana', prazo: 'sexta', feita: false },
       { texto: 'Revisar o contrato', dono: null, prazo: null, feita: true },
     ])
   })
 
-  test('marcar uma ação muda só a linha dela', () => {
+  test('marking an action changes only its line', () => {
     expect(marcaAcaoNoResumo(resumo, 'mandar a proposta', true)).toContain('- [x] Ana: mandar a proposta')
     expect(marcaAcaoNoResumo(resumo, 'Revisar o contrato', false)).toContain('- [ ] Revisar o contrato')
   })
 
-  test('corrigir um nome troca só a palavra inteira', () => {
+  test('fixing a name swaps only the whole word', () => {
     expect(corrigeNome('O Lodi e o lodinho falaram com LODI.', 'Lodi', 'Rodi')).toBe(
       'O Rodi e o lodinho falaram com Rodi.',
     )
   })
 
-  test('o resumo de antes vem do JSON, mesmo com texto em volta', () => {
+  test('the earlier summary comes from the JSON, even with text around it', () => {
     expect(leResumoAntes('Aqui: {"abertura":"Proposta pendente","pontos":["a","b","c","d"]}')).toEqual({
       abertura: 'Proposta pendente',
       pontos: ['a', 'b', 'c'],
@@ -406,7 +406,7 @@ describe('as notas como dado', () => {
     expect(leResumoAntes('sem json')).toBeNull()
   })
 
-  test('com notas de antes, o pedido separa o que foi escrito durante', () => {
+  test('with earlier notes, the request separates what was written during', () => {
     const r = {
       ...({} as Reuniao),
       titulo: 'Daily',

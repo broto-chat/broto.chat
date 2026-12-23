@@ -95,7 +95,7 @@ start the local server, call `window.brotoApp.computador` and check the database
 On a test VPS (never the team's), install an old version and watch the new one come in through the screen:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/broto-chat/broto-chat/main/instalar.sh | sh -s -- --versao 0.2.0
+curl -fsSL https://raw.githubusercontent.com/broto-chat/broto.chat/main/instalar.sh | sh -s -- --versao 0.2.0
 ```
 
 1. Sign in as owner. Within 6 hours the banner appears; to avoid waiting, use **Check now** in

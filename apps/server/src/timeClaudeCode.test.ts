@@ -73,7 +73,7 @@ const pede = (caminho: string, corpo: unknown) =>
     body: JSON.stringify(corpo),
   })
 
-test('lê só o que é do Claude Code, e o pacote passa pela prévia do time', async () => {
+test('reads only what is from Claude Code, and the package goes through the team preview', async () => {
   const r = await pede('/team/claude-code/github', { url: 'https://github.com/time/app' })
   expect(r.status).toBe(200)
   const { pacote } = (await r.json()) as {
@@ -97,7 +97,7 @@ test('lê só o que é do Claude Code, e o pacote passa pela prévia do time', a
   expect((await pede('/team/claude-code/github', { url: 'https://exemplo.com/x/y' })).status).toBe(400)
 })
 
-test('a prévia leva só o começo das instruções e do CLAUDE.md', async () => {
+test('the preview carries only the start of the instructions and CLAUDE.md', async () => {
   const r = await pede('/team/claude-code/github', { url: 'https://github.com/time/app' })
   const { pacote } = (await r.json()) as {
     pacote: { agentes: { instrucoes: string }[]; memorias: { texto: string }[] }
@@ -114,7 +114,7 @@ test('a prévia leva só o começo das instruções e do CLAUDE.md', async () =>
   expect(previa.pacote.agentes[0]?.instrucoes?.endsWith('…')).toBe(true)
 })
 
-test('cota do GitHub esgotada no meio: devolve o que leu e avisa', async () => {
+test('GitHub quota exhausted midway: returns what it read and warns', async () => {
   const r = await pede('/team/claude-code/github', { url: 'https://github.com/time/cota' })
   expect(r.status).toBe(200)
   const j = (await r.json()) as { pacote: { agentes: { nome: string }[] }; cota: boolean; lidos: number }
@@ -123,7 +123,7 @@ test('cota do GitHub esgotada no meio: devolve o que leu e avisa', async () => {
   expect(j.pacote.agentes.map((a) => a.nome)).toEqual(['Ana'])
 })
 
-test('cota esgotada antes de ler qualquer arquivo: erro claro', async () => {
+test('quota exhausted before reading any file: clear error', async () => {
   const r = await pede('/team/claude-code/github', {
     url: 'https://github.com/time/cota/blob/main/.claude/agents/b.md',
   })

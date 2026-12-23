@@ -4,13 +4,13 @@ import { join } from 'node:path'
 import { pastaTemporaria } from '@broto/tipos/temporaria'
 import { criaCifra, segredoMestre } from './cifra'
 
-describe('cifra', () => {
-  test('cifra e decifra de volta', async () => {
+describe('cipher', () => {
+  test('encrypts and decrypts back', async () => {
     const c = await criaCifra('s1')
     expect(await c.decifra(await c.cifra('sk-abc'))).toBe('sk-abc')
   })
 
-  test('o texto não aparece no valor cifrado e o iv muda a cada vez', async () => {
+  test('the text does not appear in the encrypted value and the iv changes each time', async () => {
     const c = await criaCifra('s1')
     const a = await c.cifra('sk-abc')
     const b = await c.cifra('sk-abc')
@@ -18,13 +18,13 @@ describe('cifra', () => {
     expect(a).not.toBe(b)
   })
 
-  test('outro segredo não decifra', async () => {
+  test('another secret does not decrypt', async () => {
     const a = await criaCifra('s1')
     const b = await criaCifra('s2')
     await expect(b.decifra(await a.cifra('x'))).rejects.toThrow()
   })
 
-  test('valor adulterado ou malformado falha', async () => {
+  test('tampered or malformed value fails', async () => {
     const c = await criaCifra('s1')
     const [iv, dados] = (await c.cifra('x')).split('.')
     const alterado = `${iv}.${dados?.startsWith('A') ? 'B' : 'A'}${dados?.slice(1)}`
@@ -32,7 +32,7 @@ describe('cifra', () => {
     await expect(c.decifra('semponto')).rejects.toThrow('malformed secret')
   })
 
-  test('segredo mestre gerado é persistido com modo 0600', () => {
+  test('generated master secret is persisted with mode 0600', () => {
     const dir = pastaTemporaria('broto-cifra-')
     const s = segredoMestre(dir)
     expect(s.length).toBeGreaterThanOrEqual(32)

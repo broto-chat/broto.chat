@@ -10,8 +10,8 @@ const p = (o: Partial<PedidoDeVida> = {}): PedidoDeVida => ({
   ...o,
 })
 
-describe('orçamento de Brotos vivos', () => {
-  test('fora da tela não vive; o que a pessoa toca, reage ou trabalha vem antes do maior', () => {
+describe('live Brotos budget', () => {
+  test('off-screen does not live; what the person touches, reacts or works comes before the largest', () => {
     const m = new Map<string, PedidoDeVida>([
       ['fora', p({ visivel: false, interativo: true })],
       ['grande', p({ tamanho: 52 })],
@@ -22,7 +22,7 @@ describe('orçamento de Brotos vivos', () => {
     expect([...escolheVivos(m, 3)]).toEqual(['toca', 'reage', 'trabalha'])
   })
 
-  test('empate fica com quem já estava vivo (sem trocar a cada aviso)', () => {
+  test('a tie goes to whoever was already alive (without swapping on every notice)', () => {
     const m = new Map([
       ['a', p()],
       ['b', p()],
@@ -30,7 +30,7 @@ describe('orçamento de Brotos vivos', () => {
     expect([...escolheVivos(m, 1, new Set(['b']))]).toEqual(['b'])
   })
 
-  test('avisa só quem ganhou ou perdeu a vez', () => {
+  test('notifies only whoever gained or lost the turn', () => {
     const o = criarOrcamento(1)
     const avisos: string[] = []
     const a = o.entra(p({ tamanho: 30 }), (v) => avisos.push(`a:${v}`))

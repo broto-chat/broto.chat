@@ -116,7 +116,7 @@ if (new URLSearchParams(location.search).has('app')) {
       {
         em: agora - 2 * 60_000,
         tipo: 'uso',
-        texto: 'opened https://github.com/broto-chat/broto-chat/pulls',
+        texto: 'opened https://github.com/broto-chat/broto.chat/pulls',
         agente: '',
       },
       { em: agora - 3 * 60_000, tipo: 'uso', texto: 'viewed the screen', agente: '' },

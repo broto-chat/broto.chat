@@ -136,7 +136,7 @@ The rules for Dependabot PRs are in [AGENTS.md](../AGENTS.md).
 - **CodeQL** on every PR, on `main` and every Monday. A high or critical alert blocks the PR.
 - **OpenSSF Scorecard** on `main` and every Monday: repository score on branch protection,
   pinned actions, permissions and dependencies. The result lives in Security › Code scanning and at
-  [scorecard.dev](https://scorecard.dev/viewer/?uri=github.com/broto-chat/broto-chat).
+  [scorecard.dev](https://scorecard.dev/viewer/?uri=github.com/broto-chat/broto.chat).
 
 ## Reporting flaws
 
@@ -153,7 +153,7 @@ with the version.
 ## Check that everything is on
 
 ```sh
-R=repos/broto-chat/broto-chat
+R=repos/broto-chat/broto.chat
 gh api $R/rules/branches/main --jq '.[].type'           # deletion, non_fast_forward, pull_request, required_status_checks, code_scanning
 gh api $R/rulesets --jq '.[].name'                      # the three rulesets
 gh api $R/actions/permissions                           # allowed_actions: selected, sha_pinning_required: true

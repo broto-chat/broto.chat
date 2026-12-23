@@ -32,19 +32,19 @@ const funcoes: Funcao[] = [
   },
 ]
 
-describe('rotas da casca', () => {
+describe('shell routes', () => {
   const rotas = rotasEmOrdem(funcoes)
 
-  test('a rota sem parâmetro vence a com parâmetro do mesmo tamanho', () => {
+  test('the route without a parameter beats the one with a parameter of the same length', () => {
     expect(achaRota(rotas, '/trabalho/agentes', casa)?.rota.padrao).toBe('/trabalho/agentes')
     expect(achaRota(rotas, '/trabalho/rotinas', casa)?.p).toEqual({ aba: 'rotinas' })
   })
 
-  test('o que nenhuma rota pega abre o início', () => {
+  test('whatever no route catches opens home', () => {
     expect(achaRota(rotas, '/nada/aqui/mesmo', casa)?.rota.padrao).toBe('/')
   })
 
-  test('a página vem da rota exata, senão do prefixo mais longo, senão é o início', () => {
+  test('the page comes from the exact route, else the longest prefix, else home', () => {
     expect(paginaDe(funcoes, '/trabalho/agentes')).toBe('equipe')
     expect(paginaDe(funcoes, '/trabalho/rotinas')).toBe('trabalho')
     expect(paginaDe(funcoes, '/equipe/mapa')).toBe('equipe')

@@ -53,8 +53,8 @@ const dona = navegador()
 const caio = navegador()
 let ws = ''
 
-describe('conta, convites e preferências', () => {
-  test('TOTP confere o código atual e o vizinho', () => {
+describe('account, invites and preferences', () => {
+  test('TOTP checks the current code and the neighbor', () => {
     const s = novoSegredoTotp()
     const t = 1_700_000_000_000
     expect(confereTotp(s, codigoTotp(s, t), t)).toBe(true)
@@ -62,7 +62,7 @@ describe('conta, convites e preferências', () => {
     expect(confereTotp(s, codigoTotp(s, t - 120_000), t)).toBe(false)
   })
 
-  test('TOTP recusa passo já usado e código fora do formato', () => {
+  test('TOTP refuses an already used step and a code outside the format', () => {
     const s = novoSegredoTotp()
     const t = 1_700_000_000_000
     const agora = Math.floor(t / 30_000)
@@ -73,14 +73,14 @@ describe('conta, convites e preferências', () => {
     expect(passoTotp(s, 'abcdef', t)).toBeNull()
   })
 
-  test('TOTP bate com o vetor da RFC 6238 (SHA-1)', () => {
+  test('TOTP matches the RFC 6238 vector (SHA-1)', () => {
     // segredo "12345678901234567890" em base32
     const s = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ'
     expect(codigoTotp(s, 59_000)).toBe('287082')
     expect(codigoTotp(s, 1_111_111_109_000)).toBe('081804')
   })
 
-  test('cadastro, perfil e idioma', async () => {
+  test('signup, profile and language', async () => {
     const r = await dona('POST', '/api/account/signup', {
       nome: 'Rita Lopes',
       email: 'rita@ex.com',
@@ -97,7 +97,7 @@ describe('conta, convites e preferências', () => {
     expect((await dona('PATCH', '/api/account', { foto: 'icone:<svg>:bleu' })).status).toBe(400)
   })
 
-  test('sessões listam o navegador e um token pessoal entra pela API', async () => {
+  test('sessions list the browser and a personal token gets in through the API', async () => {
     const s = await dona('GET', '/api/account/sessions')
     expect(s.dados[0].nome).toBe('Chrome no macOS')
     expect(s.dados[0].atual).toBe(true)
@@ -116,7 +116,7 @@ describe('conta, convites e preferências', () => {
     ).toBe(401)
   })
 
-  test('dois fatores: liga, pede o código ao entrar, desliga com senha e código', async () => {
+  test('two factors: turns on, asks for the code on sign-in, turns off with password and code', async () => {
     const i = await dona('POST', '/api/account/two-factor/start')
     expect(i.dados.link).toContain('otpauth://totp/')
     expect(
@@ -180,7 +180,7 @@ describe('conta, convites e preferências', () => {
     expect(off.dados.doisFatores).toBe(false)
   })
 
-  test('trocar a senha fecha as outras sessões', async () => {
+  test('changing the password closes the other sessions', async () => {
     const outro = navegador()
     await outro('POST', '/api/account/sign-in', { email: 'rita@ex.com', senha: '12345678' })
     expect((await outro('GET', '/api/account')).dados.pessoa).not.toBeNull()
@@ -192,7 +192,7 @@ describe('conta, convites e preferências', () => {
     expect((await dona('GET', '/api/account')).dados.pessoa).not.toBeNull()
   })
 
-  test('trocar a senha mantém tokens e diz quantos; apaga quando a pessoa pede', async () => {
+  test('changing the password keeps tokens and says how many; deletes when the person asks', async () => {
     await dona('POST', '/api/account/tokens', { nome: 'script' })
     const fica = await dona('POST', '/api/account/password', { atual: 'novasenha1', nova: 'novasenha2' })
     expect(fica.status).toBe(200)
@@ -207,7 +207,7 @@ describe('conta, convites e preferências', () => {
     expect(sai.dados.tokensMantidos).toBe(0)
   })
 
-  test('convite: link público, cadastro entra no time, papel e saída', async () => {
+  test('invite: public link, signup joins the team, role and leaving', async () => {
     const cv = await dona('POST', `/api/w/${ws}/invites`, { email: 'caio@ex.com', cargo: 'membro' })
     expect(cv.status).toBe(201)
     expect(cv.dados.enviado).toBe(false)
@@ -233,7 +233,7 @@ describe('conta, convites e preferências', () => {
     expect((await caio('GET', `/api/w/${ws}`)).status).toBe(404)
   })
 
-  test('preferências por pessoa', async () => {
+  test('preferences per person', async () => {
     const p = (await dona('GET', `/api/w/${ws}/preferences`)).dados
     expect(p.notificacoes.tipos.aprovacoes).toBe(true)
     p.conversas.fixadas = ['x1']
@@ -244,7 +244,7 @@ describe('conta, convites e preferências', () => {
     expect(de_novo.notificacoes.silencio.de).toBe('22:00')
   })
 
-  test('agente pausado não responde; duplicar copia o jeito', async () => {
+  test('paused agent does not reply; duplicating copies the way', async () => {
     const painel = (await dona('GET', `/api/w/${ws}`)).dados
     const seiva = painel.agentes[0]
     await dona('PATCH', `/api/w/${ws}/agents/${seiva.id}`, { pausado: true, sitesLiberados: ['github.com'] })
@@ -260,14 +260,14 @@ describe('conta, convites e preferências', () => {
     expect(d.dados.agente.pausado).toBe(false)
   })
 
-  test('versões das instruções vêm da auditoria', async () => {
+  test('instruction versions come from the audit', async () => {
     const seiva = (await dona('GET', `/api/w/${ws}`)).dados.agentes[0]
     await dona('PATCH', `/api/w/${ws}/agents/${seiva.id}`, { instrucoes: 'Seja breve.' })
     const v = (await dona('GET', `/api/w/${ws}/agents/${seiva.id}/versions`)).dados
     expect(v[0].instrucoes).toContain('Help with whatever is needed')
   })
 
-  test('tarefa com prazo, prioridade, comentário e arquivo', async () => {
+  test('task with due date, priority, comment and file', async () => {
     const t = (
       await dona('POST', `/api/w/${ws}/tasks`, {
         titulo: 'Fechar o beta',
@@ -283,7 +283,7 @@ describe('conta, convites e preferências', () => {
     expect((await dona('GET', `/api/w/${ws}/tasks`)).dados[0].arquivada).toBe(true)
   })
 
-  test('tarefa e rotina aceitam os valores antigos em português e respondem em inglês', async () => {
+  test('task and routine accept the old Portuguese values and reply in English', async () => {
     const seiva = (await dona('GET', `/api/w/${ws}`)).dados.agentes[0]
     const t = (await dona('POST', `/api/w/${ws}/tasks`, { titulo: 'Valores antigos', prioridade: 'alta' }))
       .dados
@@ -317,7 +317,7 @@ describe('conta, convites e preferências', () => {
     expect(nova.gatilho).toBe('schedule')
   })
 
-  test('cofre: validade, escopo sem sobrescrever e histórico', async () => {
+  test('vault: expiry, scope without overwriting and history', async () => {
     const seiva = (await dona('GET', `/api/w/${ws}`)).dados.agentes[0]
     const it = (
       await dona('POST', `/api/w/${ws}/vault`, {
@@ -335,7 +335,7 @@ describe('conta, convites e preferências', () => {
     expect(h.map((e: Json) => e.tipo)).toEqual(['cofre.alterado', 'cofre.criado'])
   })
 
-  test('teto do workspace e preços próprios', async () => {
+  test('workspace cap and own prices', async () => {
     const w = await dona('PATCH', `/api/w/${ws}`, {
       ajustes: { tetoMensal: 50, precos: { 'modelo-x': { entrada: 1, saida: 2 } } },
     })
@@ -343,7 +343,7 @@ describe('conta, convites e preferências', () => {
     expect(w.dados.ajustes.precos['modelo-x'].saida).toBe(2)
   })
 
-  test('auditoria filtra por pessoa e período', async () => {
+  test('audit filters by person and period', async () => {
     const eu = (await dona('GET', '/api/account')).dados.pessoa.id
     const tudo = (await dona('GET', `/api/w/${ws}/audit?ator=${eu}`)).dados
     expect(tudo.length).toBeGreaterThan(3)
@@ -351,7 +351,7 @@ describe('conta, convites e preferências', () => {
     expect((await dona('GET', `/api/w/${ws}/audit?desde=${Date.now() + 60_000}`)).dados).toEqual([])
   })
 
-  test('exportar e apagar o workspace', async () => {
+  test('export and delete the workspace', async () => {
     const x = await dona('GET', `/api/w/${ws}/export`)
     expect(x.dados.formato).toBe('broto.chat/1')
     expect(x.dados.cofre[0].valor).toBeUndefined()

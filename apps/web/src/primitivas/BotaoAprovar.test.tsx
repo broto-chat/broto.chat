@@ -4,22 +4,22 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { BotaoAprovar, textoDecidido } from './BotaoAprovar'
 import { hora } from './base'
 
-/** Só o rótulo visível (os outros ficam ocultos para manter a largura). */
+/** Only the visible label (the others stay hidden to keep the width). */
 const visivel = (h: string) => [...h.matchAll(/<span>([^<]+)<\/span>/g)].map((m) => m[1]).filter(Boolean)
 
 describe('BotaoAprovar', () => {
-  test('ação que volta: botão normal de Aprovar', () => {
+  test('reversible action: normal Approve button', () => {
     const h = renderToStaticMarkup(<BotaoAprovar onAprova={() => {}} />)
     expect(visivel(h)).toEqual(['Approve'])
     expect(h).not.toContain('Hold')
   })
-  test('ação que não volta: pede segurar e explica', () => {
+  test('irreversible action: asks to hold and explains', () => {
     const h = renderToStaticMarkup(<BotaoAprovar irreversivel onAprova={() => {}} />)
     expect(visivel(h)).toContain('Hold to approve')
     expect(h).toContain('This can&#x27;t be undone')
     expect(h).toContain('aria-describedby')
   })
-  test('enviando: preenchimento cheio, ocupado, sem perder o foco', () => {
+  test('sending: full fill, busy, without losing focus', () => {
     for (const irreversivel of [false, true]) {
       const h = renderToStaticMarkup(
         <BotaoAprovar irreversivel={irreversivel} estado="enviando" onAprova={() => {}} />,
@@ -32,12 +32,12 @@ describe('BotaoAprovar', () => {
     const h = renderToStaticMarkup(<BotaoAprovar irreversivel estado="enviando" onAprova={() => {}} />)
     expect(h).toContain('enviando')
   })
-  test('largura estável: os rótulos de todos os estados estão no botão', () => {
+  test('stable width: the labels of all states are in the button', () => {
     const h = renderToStaticMarkup(<BotaoAprovar irreversivel onAprova={() => {}} />)
     for (const r of ['Hold to approve', 'Hold…', 'Approving…']) expect(h).toContain(r)
     expect(h.match(/botao-rotulo-oculto/g)?.length).toBe(2)
   })
-  test('outro verbo vira gerúndio', () => {
+  test('another verb becomes a gerund', () => {
     const h = renderToStaticMarkup(
       <BotaoAprovar estado="enviando" onAprova={() => {}}>
         Allow
@@ -45,7 +45,7 @@ describe('BotaoAprovar', () => {
     )
     expect(visivel(h)).toContain('Allowing…')
   })
-  test('erro: frase fixa em alerta, botão ativo', () => {
+  test('error: fixed sentence in an alert, button active', () => {
     const h = renderToStaticMarkup(<BotaoAprovar irreversivel estado="erro" onAprova={() => {}} />)
     expect(h).toContain('role="alert"')
     expect(h).toContain('Couldn&#x27;t approve. Hold again to retry.')
@@ -54,11 +54,11 @@ describe('BotaoAprovar', () => {
     expect(id).toBeTruthy()
     expect(h).toMatch(new RegExp(`aria-describedby="[^"]*${id}`))
   })
-  test('erro na ação que volta: pede tocar de novo', () => {
+  test('error on a reversible action: asks to tap again', () => {
     const h = renderToStaticMarkup(<BotaoAprovar estado="erro" onAprova={() => {}} />)
     expect(h).toContain('Couldn&#x27;t approve. Tap again to retry.')
   })
-  test('já decidido: desabilitado, com quem decidiu', () => {
+  test('already decided: disabled, with who decided', () => {
     const h = renderToStaticMarkup(
       <BotaoAprovar irreversivel estado="decidido" decidiu={{ nome: 'Ana' }} onAprova={() => {}} />,
     )
@@ -70,7 +70,7 @@ describe('BotaoAprovar', () => {
     expect(h).not.toContain('Hold to')
     expect(h).not.toContain('<svg')
   })
-  test('já decidido: ícone segue o resultado', () => {
+  test('already decided: icon follows the result', () => {
     const ok = renderToStaticMarkup(
       <BotaoAprovar
         estado="decidido"
@@ -89,7 +89,7 @@ describe('BotaoAprovar', () => {
     expect(x).toContain('M6 6l12 12')
     expect(x).toContain('Refused by you')
   })
-  test('texto do já decidido', () => {
+  test('already-decided text', () => {
     expect(textoDecidido()).toBe('Already decided')
     expect(textoDecidido({ porVoce: true })).toBe('Approved by you')
     expect(textoDecidido({ porVoce: true, resultado: 'declined' })).toBe('Refused by you')
@@ -97,7 +97,7 @@ describe('BotaoAprovar', () => {
     const em = new Date(2026, 11, 11, 21, 40).getTime()
     expect(textoDecidido({ nome: 'Ana', em })).toBe(`Already decided by Ana, at ${hora(em)}`)
   })
-  test('sem estado: nada de erro nem trava', () => {
+  test('without state: no error and no lock', () => {
     const h = renderToStaticMarkup(<BotaoAprovar irreversivel onAprova={() => {}} />)
     expect(h).not.toContain('role="alert"')
     expect(h).not.toContain('disabled')

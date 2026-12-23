@@ -21,7 +21,7 @@ quebra'>
 </head><body>${'x'.repeat(1000)}</body></html>`
 
 describe('extraiPrevia', () => {
-  test('Open Graph primeiro, entidades decodificadas, sem imagem', () => {
+  test('Open Graph first, entities decoded, no image', () => {
     expect(extraiPrevia(PAGINA, 'https://www.masp.org/a')).toEqual({
       url: 'https://www.masp.org/a',
       site: 'MASP',
@@ -29,17 +29,17 @@ describe('extraiPrevia', () => {
       descricao: 'Descrição com quebra',
     })
   })
-  test('sem Open Graph usa <title> e o nome do host', () => {
+  test('without Open Graph it uses <title> and the host name', () => {
     expect(extraiPrevia('<head><title>Olá &#233;</title></head>', 'https://www.ex.com/')).toEqual({
       url: 'https://www.ex.com/',
       site: 'ex.com',
       titulo: 'Olá é',
     })
   })
-  test('sem título não há prévia', () => {
+  test('without a title there is no preview', () => {
     expect(extraiPrevia('<head></head><body><h1>x</h1></body>', 'https://ex.com')).toBeNull()
   })
-  test('ignora meta do corpo e corta texto longo', () => {
+  test('ignores meta in the body and cuts long text', () => {
     const p = extraiPrevia(
       `<head><title>${'a'.repeat(300)}</title></head><meta property="og:title" content="corpo">`,
       'https://e.x',
@@ -52,7 +52,7 @@ describe('extraiPrevia', () => {
 const resolver = async (h: string) => (h === 'interno.test' ? ['10.0.0.5'] : ['93.184.216.34'])
 
 describe('PreviasDeLink', () => {
-  test('busca uma vez, guarda, e recusa esquema, credencial e rede interna', async () => {
+  test('fetches once, stores, and refuses scheme, credential and internal network', async () => {
     let chamadas = 0
     const p = new PreviasDeLink({
       resolver,
@@ -72,7 +72,7 @@ describe('PreviasDeLink', () => {
     expect(await p.previa('https://interno.test/')).toBeNull()
     expect(chamadas).toBe(1)
   })
-  test('o que não é HTML não vira prévia, e a falha também fica guardada por um tempo', async () => {
+  test('what is not HTML does not become a preview, and the failure is also stored for a while', async () => {
     let agora = 0
     let chamadas = 0
     const p = new PreviasDeLink(
@@ -94,7 +94,7 @@ describe('PreviasDeLink', () => {
   })
 })
 
-describe('corpo da página', () => {
+describe('page body', () => {
   const corpoSemFim = (inicio: string, lidos: { bytes: number }) => {
     const pedaco = new TextEncoder().encode('x'.repeat(64 * 1024))
     let primeiro = true
@@ -113,14 +113,14 @@ describe('corpo da página', () => {
       fetch: async () => new Response(corpo, { headers: { 'content-type': 'text/html' } }),
     })
 
-  test('para no fim do <head>, mesmo que a página não acabe', async () => {
+  test('stops at the end of <head>, even if the page does not end', async () => {
     const lidos = { bytes: 0 }
     const p = previas(corpoSemFim('<html><head><title>Curta</title></head><body>', lidos))
     expect((await p.previa('https://ex.com/sem-fim'))?.titulo).toBe('Curta')
     expect(lidos.bytes).toBeLessThan(70 * 1024)
   })
 
-  test('sem </head>, lê no máximo 512 KB e não guarda a página inteira', async () => {
+  test('without </head>, reads at most 512 KB and does not store the whole page', async () => {
     const lidos = { bytes: 0 }
     const p = previas(corpoSemFim('<html><head><title>Enorme</title>', lidos))
     expect((await p.previa('https://ex.com/enorme'))?.titulo).toBe('Enorme')
@@ -153,7 +153,7 @@ describe('rota /previa', () => {
     rmSync(dir, { recursive: true, force: true })
   })
 
-  test('quem é do workspace recebe a prévia; quem não entrou, não', async () => {
+  test('workspace members get the preview; whoever did not join does not', async () => {
     const url = encodeURIComponent('https://masp.org/a')
     const r = await app.app.request(`http://localhost/api/w/${ws}/preview?url=${url}`, {
       headers: { cookie },

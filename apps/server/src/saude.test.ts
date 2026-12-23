@@ -22,13 +22,13 @@ const base: EntradaSaude = {
 const linha = (s: SaudeServidor, id: string) => s.linhas.find((l) => l.id === id)
 
 describe('montaSaude', () => {
-  test('tudo certo: tudo ok e sem ação', () => {
+  test('all good: all ok and no action', () => {
     const s = montaSaude(base)
     expect(s.estado).toBe('ok')
     expect(s.linhas.every((l) => l.acao === null)).toBe(true)
   })
 
-  test('HTTP em endereço público é problema; local e https são ok', () => {
+  test('HTTP on a public address is a problem; local and https are ok', () => {
     expect(linha(montaSaude({ ...base, publicUrl: 'http://broto.exemplo.com' }), 'https')).toMatchObject({
       estado: 'problema',
       acao: { id: 'https' },
@@ -36,7 +36,7 @@ describe('montaSaude', () => {
     expect(linha(montaSaude({ ...base, publicUrl: 'http://localhost:3000' }), 'https')?.estado).toBe('ok')
   })
 
-  test('cópia: nunca feita é atenção, velha é atenção e muito velha é problema', () => {
+  test('backup: never made is attention, old is attention and very old is a problem', () => {
     expect(linha(montaSaude({ ...base, copia: null }), 'copia')).toMatchObject({
       estado: 'atencao',
       acao: { id: 'copiar', rotulo: 'Back up now' },
@@ -45,7 +45,7 @@ describe('montaSaude', () => {
     expect(linha(montaSaude({ ...base, agora: base.agora + 9 * DIA }), 'copia')?.estado).toBe('problema')
   })
 
-  test('disco: pouco espaço vira atenção e depois problema', () => {
+  test('disk: little space becomes attention and then a problem', () => {
     const gb = 1024 ** 3
     expect(linha(montaSaude({ ...base, disco: { livre: 10 * gb, total: 100 * gb } }), 'disco')?.estado).toBe(
       'atencao',
@@ -56,7 +56,7 @@ describe('montaSaude', () => {
     expect(linha(montaSaude({ ...base, disco: null }), 'disco')?.estado).toBe('atencao')
   })
 
-  test('atualização que voltou é problema', () => {
+  test('an update that rolled back is a problem', () => {
     const s = montaSaude({
       ...base,
       versaoRegistrada: { atual: '0.1.0', anterior: '0.2.0', voltou: true, desde: 1 },
@@ -65,7 +65,7 @@ describe('montaSaude', () => {
     expect(s.estado).toBe('problema')
   })
 
-  test('máquinas: ligada na mesma versão ok; versão diferente e desligada atenção; erro problema', () => {
+  test('machines: connected on the same version ok; different version and off attention; error problem', () => {
     const m = (id: string, estado: 'connected' | 'disconnected' | 'error', versao = '0.2.0') => ({
       id,
       nome: id,
@@ -93,7 +93,7 @@ test('comparaVersao', () => {
   expect(comparaVersao('1.0.1', '1.0.0-beta')).toBe(1)
 })
 
-test('registraVersao guarda a anterior, marca retorno e não repete', () => {
+test('registraVersao keeps the previous one, marks the return and does not repeat', () => {
   const db = new Banco()
   expect(registraVersao(db, '0.2.0', 10)).toMatchObject({ anterior: null, voltou: false })
   expect(registraVersao(db, '0.2.0', 20).desde).toBe(10)
@@ -138,7 +138,7 @@ describe('rota /servidor/saude', () => {
     return { ...r, pede, cadastra }
   }
 
-  test('sem login 401; a dona vê as linhas; membro sem ajustes recebe 403', async () => {
+  test('no login 401; the owner sees the lines; member without settings gets 403', async () => {
     const s = await sobe()
     expect((await s.pede('/api/w/x/server/health')).status).toBe(401)
     const dona = await s.cadastra('dona@x.com')
@@ -159,7 +159,7 @@ describe('rota /servidor/saude', () => {
     s.encerra()
   }, 30_000)
 
-  test('problema (HTTP público) cai na caixa de entrada da dona e o health traz a máquina', async () => {
+  test('problem (public HTTP) lands in the owner inbox and health brings the machine', async () => {
     const s = await sobe({ PUBLIC_URL: 'http://broto.exemplo.com' })
     const dona = await s.cadastra('dona2@x.com')
     const cx = (await (await s.pede(`/api/w/${dona.ws}/inbox`, { cookie: dona.cookie })).json()) as {

@@ -25,12 +25,12 @@ const cadastra = async (email: string) =>
     ).headers.get('set-cookie') ?? ''
   ).split(';')[0] as string
 
-test('a versão em uso tem notas', () => {
+test('the version in use has notes', () => {
   expect(notasDaVersao(VERSAO).length).toBeGreaterThan(0)
   expect(notasDaVersao('9.9.9')).toEqual([])
 })
 
-test('notas da versão atual: sem login 401; depois de ver, só quem viu fica como visto', async () => {
+test('notes of the current version: no login 401; after seeing, only who saw is marked as seen', async () => {
   expect((await pede('/api/account/release-notes')).status).toBe(401)
   const ana = await cadastra('ana@x.com')
   const bia = await cadastra('bia@x.com')
@@ -58,7 +58,7 @@ const PASSOS = {
   '0.3.0': [{ tipo: 'servidor', texto: 'Atualize o servidor para a 0.3.0.' }],
 }
 
-test('quem pulou versões vê as notas de todas, da mais nova para a mais antiga', () => {
+test('whoever skipped versions sees the notes of all, newest to oldest', () => {
   expect(notasDesde('0.1.0', '0.3.0', NOTAS, PASSOS).versoes).toEqual([
     { versao: '0.3.0', notas: ['d'] },
     { versao: '0.2.1', notas: ['c'] },
@@ -66,22 +66,22 @@ test('quem pulou versões vê as notas de todas, da mais nova para a mais antiga
   ])
 })
 
-test('pessoa nova vê só a versão atual', () => {
+test('new person sees only the current version', () => {
   expect(notasDesde(null, '0.2.1', NOTAS, PASSOS).versoes).toEqual([{ versao: '0.2.1', notas: ['c'] }])
 })
 
-test('passos do mesmo tipo ficam só o da versão mais nova', () => {
+test('steps of the same type keep only the newest version one', () => {
   expect(notasDesde('0.1.0', '0.3.0', NOTAS, PASSOS).passos).toEqual([
     { tipo: 'servidor', texto: 'Atualize o servidor para a 0.3.0.' },
     { tipo: 'chave', texto: 'Cole de novo a chave SSH.', ir: 'ajustes/cofre' },
   ])
 })
 
-test('versão posterior à atual não entra', () => {
+test('version later than the current does not enter', () => {
   expect(notasDesde('0.2.0', '0.2.1', NOTAS, PASSOS).versoes.map((v) => v.versao)).toEqual(['0.2.1'])
 })
 
-test('a rota junta as versões que a pessoa não viu', async () => {
+test('the route gathers the versions the person has not seen', async () => {
   const cris = await cadastra('cris@x.com')
   const r = (await (await pede('/api/account/release-notes', cris)).json()) as {
     desde: string | null

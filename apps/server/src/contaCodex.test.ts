@@ -24,7 +24,7 @@ const pede = (caminho: string, cookie = '', metodo = 'GET', corpo?: unknown) =>
     ...(corpo ? { body: JSON.stringify(corpo) } : {}),
   })
 
-test('conta Codex por chave entra como as outras, e sem chave é recusada', async () => {
+test('Codex account by key gets in like the others, and without a key is refused', async () => {
   const cookie = (
     (
       await pede('/api/account/signup', '', 'POST', {

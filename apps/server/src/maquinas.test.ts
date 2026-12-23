@@ -73,8 +73,8 @@ afterAll(() => {
   rmSync(dir, { recursive: true, force: true })
 })
 
-describe('máquinas', () => {
-  test('uma máquina conectada liga com o token, roda comandos e some ao ser removida', async () => {
+describe('machines', () => {
+  test('a connected machine connects with the token, runs commands and disappears when removed', async () => {
     const r = await pede('POST', `/api/w/${ws}/machines`, { nome: 'Notebook', tipo: 'conectada' })
     expect(r.status).toBe(201)
     expect(r.dados.comando).toContain(r.dados.token)
@@ -93,7 +93,7 @@ describe('máquinas', () => {
     expect(e.saida).toContain(join(dir, 'm', 'agentes', 'a1'))
   })
 
-  test('ping da máquina tem pong: ela confere a conexão sem derrubar os comandos', async () => {
+  test('machine ping has a pong: it checks the connection without dropping the commands', async () => {
     const r = await pede('POST', `/api/w/${ws}/machines`, { nome: 'Ping', tipo: 'conectada' })
     const c = new WebSocket(
       `${base.replace('http', 'ws')}/api/machine/channel?token=${encodeURIComponent(r.dados.token)}`,
@@ -112,7 +112,7 @@ describe('máquinas', () => {
     c.close()
   })
 
-  test('saúde, registro das ordens e reiniciar', async () => {
+  test('health, order log and restart', async () => {
     const maq = (await pede('GET', `/api/w/${ws}/machines`)).dados[0]
     const s = await pede('GET', `/api/w/${ws}/machines/${maq.id}/health`)
     expect(s.status).toBe(200)
@@ -127,14 +127,14 @@ describe('máquinas', () => {
     expect(await ate(() => app.maquinas.ligada(maq.id))).toBe(true)
   })
 
-  test('token errado é recusado', async () => {
+  test('wrong token is refused', async () => {
     const m = conectaMaquina({ servidor: base, token: 'nada', raiz: join(dir, 'x') })
     await Bun.sleep(400)
     expect(app.maquinas.ligada('nada')).toBe(false)
     m.para()
   })
 
-  test('o agente roda comando na máquina com chave do cofre e a saída não mostra o valor', async () => {
+  test('the agent runs a command on the machine with a vault key and the output does not show the value', async () => {
     const lista = (await pede('GET', `/api/w/${ws}/machines`)).dados
     const maq = lista[0]
     const w = await pede('GET', `/api/w/${ws}`)
@@ -179,7 +179,7 @@ describe('máquinas', () => {
     expect(banco.itemCofrePorNome(ws, 'TOKEN_X')?.usadoEm).toBeGreaterThan(0)
   })
 
-  test('uso da tela: janela de 120 s, hora do servidor e título só de conversa que a pessoa vê', async () => {
+  test('screen use: 120 s window, server time and title only of a conversation the person sees', async () => {
     const maq = (await pede('GET', `/api/w/${ws}/machines`)).dados[0]
     const ag = banco.agentes(ws)[0]?.id ?? ''
     const pid = banco.membros(ws)[0]?.id ?? ''
@@ -204,7 +204,7 @@ describe('máquinas', () => {
     expect(JSON.stringify(r.dados)).not.toContain('segredo')
   })
 
-  test('assumir a tela pelo caminho da pessoa grava tela.assumida; só ver não grava', async () => {
+  test('taking over the screen through the person path records tela.assumida; just viewing does not', async () => {
     const id = (await pede('GET', `/api/w/${ws}/machines`)).dados[0].id
     const ag = banco.agentes(ws)[0]?.id ?? ''
     const abre = async (modo: string) => {
@@ -233,7 +233,7 @@ describe('máquinas', () => {
     expect(e?.dados).toMatchObject({ maquinaId: id, agenteId: ag })
   })
 
-  test('devolver a tela grava o momento e quem estava no controle; só ver não grava (#651)', async () => {
+  test('returning the screen records the moment and who was in control; just viewing does not (#651)', async () => {
     const id = (await pede('GET', `/api/w/${ws}/machines`)).dados[0].id
     const ag = banco.agentes(ws)[0]?.id ?? ''
     const abre = async (modo: string) => {
@@ -274,7 +274,7 @@ describe('máquinas', () => {
     expect(banco.devolucaoTela(ws, id, 'outro-agente')).toBeNull()
   })
 
-  test('o filtro de só ver deixa passar pedidos de tela e descarta teclado e mouse', () => {
+  test('the view-only filter lets screen requests through and drops keyboard and mouse', () => {
     const f = filtroSomenteVer()
     const inicio = Buffer.concat([Buffer.from('RFB 003.008\n'), Buffer.from([1]), Buffer.from([1])])
     const pedeTela = Buffer.from([3, 0, 0, 0, 0, 0, 5, 0, 3, 32])
@@ -389,7 +389,7 @@ describe('máquinas', () => {
     60_000,
   )
 
-  test('devolver a tela com um pedido de ajuda aberto responde o pedido e o agente segue (ADR 0059)', async () => {
+  test('returning the screen with an open help request answers the request and the agent goes on (ADR 0059)', async () => {
     const id = (await pede('GET', `/api/w/${ws}/machines`)).dados[0].id
     const ag = banco.agentes(ws)[0]?.id ?? ''
     // as sessões dos testes de antes terminam de fechar (cada devolução chamaria o aoDevolver)
@@ -426,7 +426,7 @@ describe('máquinas', () => {
     expect(banco.aprovacao(ap.id)?.resposta).toBe('feito')
   })
 
-  test('assumir a tela: só quem cuida do agente ou gerencia máquinas; assistir, qualquer membro (ADR 0059)', async () => {
+  test('taking over the screen: only whoever looks after the agent or manages machines; watching, any member (ADR 0059)', async () => {
     const id = (await pede('GET', `/api/w/${ws}/machines`)).dados[0].id
     const ag = banco.agentes(ws)[0]?.id ?? ''
     const bia = banco.criaPessoa('bia-maq@ex.com', 'Bia', await hashSenha('12345678'))
@@ -456,7 +456,7 @@ describe('máquinas', () => {
     expect(await tenta('assumir')).toBe(false)
   })
 
-  test('máquina do time: só deste workspace; apagada, os agentes ficam só com a pasta (ADR 0059)', async () => {
+  test('team machine: only this workspace; deleted, the agents keep only the folder (ADR 0059)', async () => {
     const id = (await pede('GET', `/api/w/${ws}/machines`)).dados[0].id
     const outro = banco.criaWorkspace('Outro', banco.criaPessoa('zeca@ex.com', 'Zeca', 'x').id)
     const alheia = banco.criaMaquina({ workspaceId: outro.id, nome: 'Dele', tipo: 'server' }, 'hx')
@@ -468,7 +468,7 @@ describe('máquinas', () => {
     expect(banco.workspace(ws)?.ajustes.maquinaPadraoId).toBe(id)
   })
 
-  test('remover a máquina desliga e solta os agentes', async () => {
+  test('removing the machine disconnects it and frees the agents', async () => {
     const id = (await pede('GET', `/api/w/${ws}/machines`)).dados[0].id
     expect((await pede('DELETE', `/api/w/${ws}/machines/${id}`)).status).toBe(200)
     expect(await ate(() => !app.maquinas.ligada(id))).toBe(true)

@@ -65,7 +65,7 @@ const bundle = {
       name: 'Paula',
       handle: 'paula',
       role: 'PM',
-      instructions: 'Coordene. PRs vão para @qa. Chave: token=abc12345678 fim.',
+      instructions: 'Coordinate. PRs go to @qa. Key: token=abc12345678 end.',
       model: 'auto',
       appearance: { color: 'teal' },
       skills: ['s1'],
@@ -124,7 +124,7 @@ const bundle = {
       agent: null,
       kind: 'fact',
       title: 'Concorrentes',
-      content: 'Lista de referências do produto.',
+      content: 'Product reference list.',
     },
     {
       key: 'n2',
@@ -141,8 +141,8 @@ const bundle = {
 type Previa = { itens: ItemDoPlano[]; deFora: unknown[]; de: string }
 const porChave = (itens: ItemDoPlano[]) => Object.fromEntries(itens.map((i) => [`${i.tipo}:${i.chave}`, i]))
 
-describe('trazer um time de outro gerenciador', () => {
-  test('a prévia diz o que cada item vira e não grava nada', async () => {
+describe('bringing a team from another manager', () => {
+  test('the preview says what each item becomes and records nothing', async () => {
     const { pede, ws } = await cadastra('previa@ex.com')
     const antes = banco.agentes(ws).length
     const r = await pede<Previa>('POST', `/api/w/${ws}/team/preview`, { arquivo: bundle })
@@ -158,14 +158,14 @@ describe('trazer um time de outro gerenciador', () => {
     expect(banco.agentes(ws).length).toBe(antes)
   })
 
-  test('importar cria tudo ligado entre si, com menções pelo nome e rotinas desligadas', async () => {
+  test('importing creates everything linked together, with mentions by name and routines off', async () => {
     const { pede, ws } = await cadastra('importa@ex.com')
     const r = await pede<{ itens: ItemDoPlano[] }>('POST', `/api/w/${ws}/team/import`, { arquivo: bundle })
     expect(r.status).toBe(200)
     expect(r.dados.itens.filter((i) => i.acao === 'pular')).toEqual([])
     const paula = banco.agentePorNome(ws, 'Paula')
     const quirino = banco.agentePorNome(ws, 'Quirino')
-    expect(paula?.instrucoes).toBe('Coordene. PRs vão para @Quirino. Chave: token=[oculto] fim.')
+    expect(paula?.instrucoes).toBe('Coordinate. PRs go to @Quirino. Key: token=[oculto] end.')
     expect(paula?.cor).toBe('turquoise')
     const h = banco.habilidadePorNome(ws, 'fluxo-de-pr')
     expect(h?.agenteId).toBe(paula?.id)
@@ -190,7 +190,7 @@ describe('trazer um time de outro gerenciador', () => {
     expect(banco.paginaPorSlug(ws, 'concorrentes')?.titulo).toBe('Concorrentes')
   })
 
-  test('importar de novo não duplica: igual fica igual, o que mudou na origem é atualizado', async () => {
+  test('importing again does not duplicate: equal stays equal, what changed at the source is updated', async () => {
     const { pede, ws } = await cadastra('denovo@ex.com')
     await pede('POST', `/api/w/${ws}/team/import`, { arquivo: bundle })
     const n = banco.agentes(ws).length
@@ -203,14 +203,14 @@ describe('trazer um time de outro gerenciador', () => {
     const r1 = banco.rotinas(ws).find((x) => x.nome === 'Bom dia')
     banco.atualizaRotina(r1?.id as string, { ativa: true })
     const mudou = structuredClone(bundle)
-    ;(mudou.agents[0] as { instructions: string }).instructions = 'Coordene o time todo.'
+    ;(mudou.agents[0] as { instructions: string }).instructions = 'Coordinate the whole team.'
     const de3 = await pede<{ itens: ItemDoPlano[] }>('POST', `/api/w/${ws}/team/import`, { arquivo: mudou })
     expect(porChave(de3.dados.itens)['agente:a1']?.acao).toBe('atualizar')
-    expect(banco.agentePorNome(ws, 'Paula')?.instrucoes).toBe('Coordene o time todo.')
+    expect(banco.agentePorNome(ws, 'Paula')?.instrucoes).toBe('Coordinate the whole team.')
     expect(banco.rotina(r1?.id as string)?.ativa).toBe(true)
   })
 
-  test('um agente com o mesmo nome que já existe aqui não é tocado: o importado ganha outro nome', async () => {
+  test('an agent with the same name that already exists here is not touched: the imported one gets another name', async () => {
     const { pede, ws } = await cadastra('nome@ex.com')
     await pede('POST', `/api/w/${ws}/agents`, { nome: 'Paula', instrucoes: 'A minha Paula.' })
     const r = await pede<{ itens: ItemDoPlano[] }>('POST', `/api/w/${ws}/team/import`, { arquivo: bundle })
@@ -219,7 +219,7 @@ describe('trazer um time de outro gerenciador', () => {
     expect(banco.agentePorNome(ws, 'Paula 2')).not.toBeNull()
   })
 
-  test('escolher só alguns: rotina do agente que ficou de fora não vem', async () => {
+  test('choosing only some: routine of the agent left out does not come', async () => {
     const { pede, ws } = await cadastra('escolha@ex.com')
     const r = await pede<{ itens: ItemDoPlano[] }>('POST', `/api/w/${ws}/team/import`, {
       arquivo: bundle,
@@ -231,7 +231,7 @@ describe('trazer um time de outro gerenciador', () => {
     expect(banco.agentePorNome(ws, 'Quirino')).toBeNull()
   })
 
-  test('o CLAUDE.md do time chega como regra sempre no contexto', async () => {
+  test('the team CLAUDE.md arrives as an always-in-context rule', async () => {
     const { pede, ws } = await cadastra('regras@ex.com')
     const pacote: PacoteDeTime = {
       formato: 'broto.time',
@@ -259,7 +259,7 @@ describe('trazer um time de outro gerenciador', () => {
     expect(regra?.corpo).toContain('Commit sem IA.')
   })
 
-  test('habilidade com anexos vai e volta com eles', async () => {
+  test('skill with attachments goes and comes back with them', async () => {
     const um = await cadastra('anexos@ex.com')
     const pacote: PacoteDeTime = {
       formato: 'broto.time',
@@ -297,7 +297,7 @@ describe('trazer um time de outro gerenciador', () => {
     ])
   })
 
-  test('subagente chega com os acessos e o modelo de lá', async () => {
+  test('subagent arrives with the accesses and the model from there', async () => {
     const { pede, ws } = await cadastra('subagente@ex.com')
     const pacote: PacoteDeTime = {
       formato: 'broto.time',
@@ -331,14 +331,14 @@ describe('trazer um time de outro gerenciador', () => {
     expect(revisor?.modelo).toBe('opus')
   })
 
-  test('arquivo que não é time volta 400', async () => {
+  test('file that is not a team returns 400', async () => {
     const { pede, ws } = await cadastra('ruim@ex.com')
     expect((await pede('POST', `/api/w/${ws}/team/preview`, { arquivo: { qualquer: 1 } })).status).toBe(400)
   })
 })
 
-describe('levar o time', () => {
-  test('o time exportado volta igual noutro workspace e não leva segredo nem conversa', async () => {
+describe('taking the team', () => {
+  test('the exported team comes back equal in another workspace and carries no secret or conversation', async () => {
     const um = await cadastra('ida@ex.com')
     await um.pede('POST', `/api/w/${um.ws}/team/import`, { arquivo: bundle })
     const ex = await um.pede<PacoteDeTime>('GET', `/api/w/${um.ws}/team/export`)
@@ -354,7 +354,7 @@ describe('levar o time', () => {
     })
     expect(r.status).toBe(200)
     expect(banco.agentePorNome(outro.ws, 'Paula')?.instrucoes).toBe(
-      'Coordene. PRs vão para @Quirino. Chave: token=[oculto] fim.',
+      'Coordinate. PRs go to @Quirino. Key: token=[oculto] end.',
     )
     expect(
       banco

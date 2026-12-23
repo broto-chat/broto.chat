@@ -1,5 +1,6 @@
 {
   "mascara-segredo-so-por-funcao": {},
+  "nome-antigo-do-repositorio": {},
   "env-so-no-config": {
     "apps/broto/src/main.ts": 12,
     "apps/desktop/scripts/empacota.ts": 6,

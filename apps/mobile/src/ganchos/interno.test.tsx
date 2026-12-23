@@ -10,7 +10,7 @@ function Tela() {
 }
 
 describe('limpezaDe', () => {
-  test('só devolve limpeza quando recebe função', () => {
+  test('only returns cleanup when it receives a function', () => {
     let limpou = 0
     limpezaDe(() => limpou++)?.()
     expect(limpou).toBe(1)

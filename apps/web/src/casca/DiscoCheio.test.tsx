@@ -2,8 +2,8 @@ import { describe, expect, test } from 'bun:test'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { CartaoDiscoCheio } from './DiscoCheio'
 
-describe('tela de disco cheio', () => {
-  test('diz quanto sobra, que nada se perdeu e com quanto volta', () => {
+describe('full disk screen', () => {
+  test('says how much is left, that nothing was lost and when it comes back', () => {
     const h = renderToStaticMarkup(
       <CartaoDiscoCheio
         disco={{ travado: true, livre: 1.5 * 1024 ** 3, destravaCom: 3 * 1024 ** 3 }}
@@ -17,7 +17,7 @@ describe('tela de disco cheio', () => {
     expect(h).toContain('Check again')
   })
 
-  test('sem a leitura do espaço, não inventa número', () => {
+  test('without the space reading, it does not invent a number', () => {
     const h = renderToStaticMarkup(
       <CartaoDiscoCheio disco={{ travado: true, livre: null }} conferir={() => {}} />,
     )

@@ -57,8 +57,8 @@ const pessoa = () => {
 
 const CHAVE = 'sk-ant-api03-SEGREDO-DE-TESTE-abcd1234'
 
-describe('segredos do workspace', () => {
-  test('DELETE só aceita nomes conhecidos; o resto do cofre fica intacto', async () => {
+describe('workspace secrets', () => {
+  test('DELETE only accepts known names; the rest of the vault stays intact', async () => {
     const u = pessoa()
     const id = (
       await u('POST', '/api/account/signup', {
@@ -92,7 +92,7 @@ describe('segredos do workspace', () => {
   })
 })
 
-describe('contas de IA', () => {
+describe('AI accounts', () => {
   const dona = pessoa()
   const outra = pessoa()
   let ws = ''
@@ -116,7 +116,7 @@ describe('contas de IA', () => {
     ).dados.workspaces[0].id
   })
 
-  test('adiciona, lista na ordem e nunca devolve a credencial', async () => {
+  test('adds, lists in order and never returns the credential', async () => {
     const logs = [spyOn(console, 'log'), spyOn(console, 'error'), spyOn(console, 'warn')]
     const a = await dona('POST', base(), {
       provedor: 'anthropic',
@@ -155,13 +155,13 @@ describe('contas de IA', () => {
     }
   })
 
-  test('erro de validação não ecoa a credencial', async () => {
+  test('validation error does not echo the credential', async () => {
     const r = await dona('POST', base(), { provedor: 'nao-existe', apelido: 'X', credencial: CHAVE })
     expect(r.status).toBe(400)
     expect(r.texto).not.toContain('SEGREDO-DE-TESTE')
   })
 
-  test('anthropic sem chave e apelido repetido são recusados', async () => {
+  test('anthropic without a key and repeated nickname are refused', async () => {
     expect((await dona('POST', base(), { provedor: 'anthropic', apelido: 'Sem chave' })).status).toBe(400)
     expect(
       (await dona('POST', base(), { provedor: 'anthropic', apelido: 'pessoal', credencial: 'x-1234' }))
@@ -169,7 +169,7 @@ describe('contas de IA', () => {
     ).toBe(409)
   })
 
-  test('renomeia e desativa', async () => {
+  test('renames and deactivates', async () => {
     const [a] = (await dona('GET', base())).dados
     const r = await dona('PATCH', `${base()}/${a.id}`, { apelido: 'Casa', estado: 'desativada' })
     expect(r.status).toBe(200)
@@ -180,7 +180,7 @@ describe('contas de IA', () => {
     expect((await dona('PATCH', `${base()}/${a.id}`, { estado: 'limite' })).status).toBe(400)
   })
 
-  test('reordena e recusa lista incompleta', async () => {
+  test('reorders and refuses an incomplete list', async () => {
     const [a, b] = (await dona('GET', base())).dados
     expect((await dona('PATCH', `${base()}/reorder`, { ids: [a.id] })).status).toBe(400)
     expect((await dona('PATCH', `${base()}/reorder`, { ids: [a.id, a.id] })).status).toBe(400)
@@ -189,7 +189,7 @@ describe('contas de IA', () => {
     expect(r.dados.map((x: Json) => x.apelido)).toEqual(['Trabalho', 'Casa'])
   })
 
-  test('remove, some da lista e volta; depois do prazo a credencial é apagada', async () => {
+  test('removes, disappears from the list and comes back; after the deadline the credential is deleted', async () => {
     const [b, a] = (await dona('GET', base())).dados
     expect((await dona('DELETE', `${base()}/${b.id}`)).status).toBe(200)
     expect((await dona('GET', base())).dados.map((x: Json) => x.id)).toEqual([a.id])
@@ -202,17 +202,17 @@ describe('contas de IA', () => {
     expect(velhas.map((x) => x.id)).toEqual([b.id])
   })
 
-  test('outro workspace não vê nem mexe nas contas', async () => {
+  test('another workspace neither sees nor touches the accounts', async () => {
     const [a] = (await dona('GET', base())).dados
     expect((await outra('GET', base())).status).toBeGreaterThanOrEqual(403)
     const dela = `/api/w/${wsOutra}/ai-accounts`
     expect((await outra('GET', dela)).dados).toEqual([])
-    expect((await outra('PATCH', `${dela}/${a.id}`, { apelido: 'invasão' })).status).toBe(404)
+    expect((await outra('PATCH', `${dela}/${a.id}`, { apelido: 'invasion' })).status).toBe(404)
     expect((await outra('DELETE', `${dela}/${a.id}`)).status).toBe(404)
     expect((await outra('POST', `${dela}/${a.id}/restore`)).status).toBe(404)
   })
 
-  test('chave curta não mostra os últimos 4', async () => {
+  test('short key does not show the last 4', async () => {
     const r = await dona('POST', base(), { provedor: 'openai', apelido: 'Curta', credencial: 'abc-1234' })
     expect(r.status).toBe(201)
     expect(r.dados.ultimos4).toBe('')
@@ -220,7 +220,7 @@ describe('contas de IA', () => {
     await dona('DELETE', `${base()}/${r.dados.id}`)
   })
 
-  test('conta inválida só volta a ativa trocando a credencial, que não aparece em lugar nenhum', async () => {
+  test('invalid account only becomes active again by swapping the credential, which appears nowhere', async () => {
     const [a] = (await dona('GET', base())).dados
     banco.atualizaContaIa(a.id, { estado: 'invalid' })
     const logs = [spyOn(console, 'log'), spyOn(console, 'error'), spyOn(console, 'warn')]
@@ -245,10 +245,10 @@ describe('contas de IA', () => {
     expect((await dona('PUT', `${base()}/${a.id}/credential`, {})).status).toBe(400)
   })
 
-  test('conta local: endereço obrigatório e válido, chave opcional, rastro, sem rede', async () => {
+  test('local account: address required and valid, optional key, trail, no network', async () => {
     const lista = `/api/w/${wsOutra}/ai-accounts`
     const cria = (corpo: Json) => outra('POST', lista, corpo)
-    expect((await cria({ provedor: 'ollama', apelido: 'Sem endereço' })).status).toBe(400)
+    expect((await cria({ provedor: 'ollama', apelido: 'No address' })).status).toBe(400)
     for (const ruim of [
       'localhost:11434',
       'ftp://x/v1',
@@ -289,7 +289,7 @@ describe('contas de IA', () => {
     expect(tipos).toContain('conta_ia.removida')
   })
 
-  test('conta local ativa vira o endereço do motor (sem rede)', async () => {
+  test('active local account becomes the engine address (no network)', async () => {
     const lista = `/api/w/${wsOutra}/ai-accounts`
     const c = await outra('POST', lista, {
       provedor: 'ollama',
@@ -318,7 +318,7 @@ describe('contas de IA', () => {
     await outra('DELETE', `${lista}/${c.dados.id}`)
   })
 
-  test('compatível com OpenAI: só https e sem runtime', async () => {
+  test('OpenAI-compatible: only https and no runtime', async () => {
     const ok = await dona('POST', base(), {
       provedor: 'openai',
       apelido: 'OpenRouter',
@@ -341,7 +341,7 @@ describe('contas de IA', () => {
     await dona('DELETE', `${base()}/${ok.dados.id}`)
   })
 
-  test('compatível com OpenAI: recusa IP interno e localhost (SSRF, #1017)', async () => {
+  test('OpenAI-compatible: refuses internal IP and localhost (SSRF, #1017)', async () => {
     for (const enderecoBase of [
       'https://127.0.0.1/v1',
       'https://10.0.0.5/v1',
@@ -365,7 +365,7 @@ describe('contas de IA', () => {
       ).toBe(400)
     const publico = await dona('POST', base(), {
       provedor: 'openai',
-      apelido: 'IP público',
+      apelido: 'Public IP',
       credencial: 'k',
       enderecoBase: 'https://8.8.8.8/v1',
     })
@@ -373,10 +373,10 @@ describe('contas de IA', () => {
     await dona('DELETE', `${base()}/${publico.dados.id}`)
   })
 
-  test('editar a conta não troca o endereço: PATCH ignora enderecoBase interno', async () => {
+  test('editing the account does not change the address: PATCH ignores internal enderecoBase', async () => {
     const c = await dona('POST', base(), {
       provedor: 'openai',
-      apelido: 'Edita endereço',
+      apelido: 'Edit address',
       credencial: 'k',
       enderecoBase: 'https://openrouter.ai/api/v1',
     })
@@ -388,7 +388,7 @@ describe('contas de IA', () => {
     await dona('DELETE', `${base()}/${c.dados.id}`)
   })
 
-  test('teto de contas em uso: 409 em português', async () => {
+  test('cap of accounts in use: 409 in Portuguese', async () => {
     let r = { status: 201 } as { status: number; dados?: Json }
     for (let i = 0; i < 6 && r.status === 201; i++)
       r = await dona('POST', base(), {
@@ -411,19 +411,19 @@ describe('contas de IA', () => {
     expect((await dona('POST', `${base()}/${alvo.id}/restore`)).status).toBe(409)
   })
 
-  test('sem login não abre', async () => {
+  test('no login it does not open', async () => {
     const anonimo = pessoa()
     expect((await anonimo('GET', base())).status).toBe(401)
   })
 
-  test('fica no rastro, sem a credencial', async () => {
+  test('stays in the trail, without the credential', async () => {
     const eventos = banco.eventos(ws, 100)
     expect(eventos.some((e) => e.tipo === 'conta_ia.criada')).toBe(true)
     expect(JSON.stringify(eventos)).not.toContain('SEGREDO-DE-TESTE')
   })
 })
 
-describe('runtimes locais (#254)', () => {
+describe('local runtimes (#254)', () => {
   const falso = (async (url: string | URL | Request, init?: RequestInit) => {
     const u = String(url)
     if (u.includes(':11434/v1/models')) return Response.json({ data: [{ id: 'llama3.1:8b' }] })
@@ -451,7 +451,7 @@ describe('runtimes locais (#254)', () => {
     return { a, dir2 }
   }
 
-  test('lista o que achou e testa a capacidade, só em 127.0.0.1', async () => {
+  test('lists what it found and tests the capability, only on 127.0.0.1', async () => {
     const { a, dir2 } = await comFalso()
     let cookie = ''
     const chama = async (m: string, p: string, corpo?: unknown) => {
@@ -490,7 +490,7 @@ describe('runtimes locais (#254)', () => {
   })
 })
 
-describe('contas antigas com endereço interno (#1019)', () => {
+describe('old accounts with an internal address (#1019)', () => {
   const u = pessoa()
   let ws = ''
   let wsId: string
@@ -516,7 +516,7 @@ describe('contas antigas com endereço interno (#1019)', () => {
       enderecoBase,
     })
 
-  test('na subida, conta com endereço interno para com motivo e deixa rastro; a pública segue ativa', () => {
+  test('on startup, an account with an internal address stops with a reason and leaves a trail; the public one stays active', () => {
     const interna = salva('Interna', 'https://10.0.0.5/v1')
     const metadados = salva('Metadados', 'https://169.254.169.254/v1')
     const publica = salva('Publica', 'https://openrouter.ai/api/v1')
@@ -532,7 +532,7 @@ describe('contas antigas com endereço interno (#1019)', () => {
     expect(banco.eventos(wsId, 50, { tipo: 'conta_ia.endereco_recusado' })).toHaveLength(2)
   })
 
-  test('a lista também confere, e reativar com o endereço recusado dá 409 com o motivo', async () => {
+  test('the list also checks, and reactivating with the refused address gives 409 with the reason', async () => {
     const c = salva('Local', 'https://192.168.0.9/v1')
     const lista = await u('GET', `/api/w/${wsId}/ai-accounts`)
     const v = lista.dados.find((x: Json) => x.id === c.id)
@@ -543,7 +543,7 @@ describe('contas antigas com endereço interno (#1019)', () => {
     expect(r.dados.erro ?? r.texto).toContain('rede interna')
   })
 
-  test('conta parada por outro motivo e conta local não são tocadas', async () => {
+  test('account stopped for another reason and local account are not touched', async () => {
     const outra = salva('Sem acesso', 'https://10.1.1.1/v1')
     banco.atualizaContaIa(outra.id, { estado: 'invalid', motivo: 'A chave foi recusada.' })
     const local = banco.criaContaIa({

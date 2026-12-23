@@ -35,8 +35,8 @@ function monta(extra = {}) {
   return { p, tocou, avanca }
 }
 
-describe('ponteiro no card', () => {
-  test('pausa de 600 ms toca o jeito; depois nada por 10 s', () => {
+describe('pointer on the card', () => {
+  test('a 600 ms pause plays the mood; then nothing for 10 s', () => {
     const m = monta()
     m.p.entra()
     m.avanca(500)
@@ -55,14 +55,14 @@ describe('ponteiro no card', () => {
     expect(m.tocou.length).toBe(2)
   })
 
-  test('chance 0 nunca reage', () => {
+  test('chance 0 never reacts', () => {
     const m = monta({ chance: 0, aleatorio: () => 0.5 })
     m.p.entra()
     m.avanca(2000)
     expect(m.tocou).toEqual([])
   })
 
-  test('mouse rápido: brinca (ou vigia, se desconfiado)', () => {
+  test('fast mouse: plays (or watches, if wary)', () => {
     const m = monta()
     m.p.mexe(0, 0)
     m.avanca(100)
@@ -75,7 +75,7 @@ describe('ponteiro no card', () => {
     expect(v.tocou).toEqual(['vigia-ponteiro'])
   })
 
-  test('rapido: false (lista): mouse rápido não reage, a pausa sim', () => {
+  test('rapido: false (list): a fast mouse does not react, the pause does', () => {
     const m = monta({ rapido: false })
     m.p.entra()
     m.p.mexe(0, 0)
@@ -86,7 +86,7 @@ describe('ponteiro no card', () => {
     expect(m.tocou).toEqual(['segue-ponteiro'])
   })
 
-  test('agente ocupado e mouse insistindo por 3 s: ignora, uma vez', () => {
+  test('busy agent and mouse insisting for 3 s: ignores, once', () => {
     const m = monta({ ocupado: () => true })
     m.p.entra()
     m.avanca(2900)

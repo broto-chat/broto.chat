@@ -23,6 +23,7 @@ import { TopoAjustes } from '../TopoAjustes'
 import type { ProvedorDaLista } from './contagemDosProvedores'
 import { detalheDaConta, SeloConta } from './contas'
 import { InstalaCodex } from './InstalaCodex'
+import { MedidorDoPlano } from './MedidorDoPlano'
 import { ResumoDosProvedores } from './ResumoDosProvedores'
 import { VersaoClaudeCode } from './VersaoClaudeCode'
 import { VozFalada } from './VozFalada'
@@ -113,7 +114,10 @@ export function IaSecao({ sub }: { sub?: string | undefined }) {
         ))}
       </nav>
       {aba === 'uso' ? (
-        <Uso semTopo />
+        <>
+          <MedidorDoPlano />
+          <Uso semTopo />
+        </>
       ) : aba === 'claude' ? (
         <ClaudeSecao />
       ) : aba === 'voz' ? (

@@ -24,6 +24,7 @@ import type {
   Setor,
   UsoDeConexao,
 } from '@broto/tipos'
+import type { UsoDoPlano } from '../../funcoes/ajustes/ia/planoDeUso'
 import {
   type Caixa,
   type DadosHabilidade,
@@ -62,6 +63,7 @@ export const apiAdministracao = {
           .join('&')}`,
       ),
     ),
+  usoPlano: (ws: string) => pede<UsoDoPlano>('GET', w(ws, '/uso/plano')),
   usoDiario: (ws: string, dias = 30) => pede<UsoDia[]>('GET', w(ws, `/usage/daily?dias=${dias}`)),
 
   mudancas: (ws: string, alvo?: string) =>

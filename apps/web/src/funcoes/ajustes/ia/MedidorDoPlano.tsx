@@ -1,0 +1,122 @@
+import { localeDaTela } from '@broto/tipos'
+import { useState } from 'react'
+import { api } from '../../../cliente/api'
+import { vai } from '../../../cliente/rota'
+import { useEstado } from '../../../cliente/store'
+import { useT } from '../../../comum/i18n'
+import { useCarrega } from '../../../ganchos/carga'
+import { Botao } from '../../../primitivas/base'
+import { Esqueleto, Falha } from '../../../primitivas/Estados'
+import {
+  horaDeVolta,
+  maiorPeriodo,
+  totalDeTokens,
+  type UsoDoPeriodo,
+  type UsoDoPlano,
+  visaoDoPlano,
+} from './planoDeUso'
+
+export function MedidorDoPlano() {
+  const { t } = useT()
+  const ws = useEstado((e) => e.ws) as string
+  const [uso, setUso] = useState<UsoDoPlano | null>(null)
+  const [falhou, setFalhou] = useState(false)
+  const [tentativa, setTentativa] = useState(0)
+  useCarrega(() => {
+    setFalhou(false)
+    api
+      .usoPlano(ws)
+      .then(setUso)
+      .catch(() => setFalhou(true))
+  }, [ws, tentativa])
+  if (falhou)
+    return (
+      <Falha nivel="h3" titulo={t('settings.plan.loadFailed')} aoTentar={() => setTentativa((n) => n + 1)} />
+    )
+  if (!uso) return <Esqueleto rotulo={t('settings.plan.loading')} linhas={2} />
+  return <PlanoDeUso uso={uso} />
+}
+
+export function PlanoDeUso({ uso }: { uso: UsoDoPlano }) {
+  const { t, plural } = useT()
+  const ws = useEstado((e) => e.ws) as string
+  const visao = visaoDoPlano(uso.conexao)
+  const conta = uso.conexao.estado === 'sem_plano' ? null : uso.conexao
+  const volta = conta ? horaDeVolta(conta.limiteAte) : null
+  const maior = maiorPeriodo(uso)
+  const numero = (n: number) => n.toLocaleString(localeDaTela())
+  const dolar = (v: number) =>
+    v.toLocaleString(localeDaTela(), { style: 'currency', currency: 'USD', minimumFractionDigits: 2 })
+  const periodos: [string, UsoDoPeriodo][] = [
+    [t('settings.plan.today'), uso.hoje],
+    [t('settings.plan.days7'), uso.seteDias],
+    [t('settings.plan.month'), uso.mes],
+  ]
+  return (
+    <section className="cartao medidor-plano" aria-labelledby="plano-titulo">
+      <header className="medidor-topo">
+        <h3 id="plano-titulo" className="pequeno">
+          {t('settings.plan.title')}
+        </h3>
+        {conta && <span className={`medidor-selo ${visao}`}>{t(`settings.plan.state.${conta.estado}`)}</span>}
+      </header>
+      {visao === 'vazio' && (
+        <div className="medidor-vazio">
+          <p>{t('settings.plan.empty.title')}</p>
+          <p className="discreto">{t('settings.plan.empty.text')}</p>
+          <Botao pequeno onClick={() => vai(`/w/${ws}/ajustes/ia`)}>
+            {t('settings.plan.empty.action')}
+          </Botao>
+        </div>
+      )}
+      {conta && (
+        <p className="discreto">
+          {t('settings.plan.account', { apelido: conta.conta.apelido, plano: conta.conta.plano })}
+        </p>
+      )}
+      {visao === 'limite' && (
+        <p role="status">
+          {volta ? t('settings.plan.limit.back', { hora: volta }) : t('settings.plan.limit.soon')}
+        </p>
+      )}
+      {visao === 'erro' && conta && (
+        <div role="alert" className="medidor-erro">
+          <p>
+            {conta.estado === 'precisa_entrar'
+              ? t('settings.plan.error.login')
+              : t('settings.plan.error.off')}
+          </p>
+          <Botao pequeno onClick={() => vai(`/w/${ws}/ajustes/ia`)}>
+            {t(conta.estado === 'precisa_entrar' ? 'settings.plan.error.enter' : 'settings.plan.error.see')}
+          </Botao>
+        </div>
+      )}
+      {visao !== 'vazio' && (
+        <>
+          <ul className="medidor-lista">
+            {periodos.map(([nome, p]) => (
+              <li key={nome}>
+                <span className="medidor-nome">{nome}</span>
+                <span
+                  className="medidor-barra"
+                  role="img"
+                  aria-label={t('settings.plan.bar', { periodo: nome, tokens: numero(totalDeTokens(p)) })}
+                >
+                  <span style={{ width: `${(totalDeTokens(p) / maior) * 100}%` }} />
+                </span>
+                <span className="medidor-valor">
+                  {numero(p.execucoes)} {plural('settings.plan.runs', p.execucoes)} ·{' '}
+                  {numero(totalDeTokens(p))} {t('settings.plan.tokens')}
+                </span>
+                <span className="medidor-equivalente">
+                  {p.equivalente === null ? t('settings.plan.noPrice') : dolar(p.equivalente)}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="discreto pequeno">{t('settings.plan.footnote')}</p>
+        </>
+      )}
+    </section>
+  )
+}

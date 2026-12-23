@@ -10,8 +10,8 @@ const rui = agente('rui', 'eng')
 const max = agente('max', 'prod')
 const seiva = agente('seiva', null)
 const agentes = [rui, max, seiva]
-const prod = setor('prod', 'Produto', 2)
-const eng = setor('eng', 'Engenharia', 1)
+const prod = setor('prod', 'Product', 2)
+const eng = setor('eng', 'Engineering', 1)
 const setores = [prod, eng]
 const itens = [
   { chave: 'rui', agente: rui },
@@ -27,56 +27,56 @@ const canais = new Map([
 const chaves = (gs: ReturnType<typeof agrupa>) => gs.map((g) => [g.nome, g.itens.map((i) => i.chave)])
 
 describe('setorDoCanal', () => {
-  test('todos os agentes do mesmo setor: o canal é desse setor', () => {
+  test('all agents in the same department: the channel belongs to that department', () => {
     expect(setorDoCanal(['rui'], agentes)).toBe('eng')
   })
-  test('agentes de setores diferentes, sem setor ou nenhum agente: todo o time', () => {
+  test('agents in different departments, without a department or no agent: whole team', () => {
     expect(setorDoCanal(['rui', 'max'], agentes)).toBeNull()
     expect(setorDoCanal(['seiva'], agentes)).toBeNull()
     expect(setorDoCanal([], agentes)).toBeNull()
   })
-  test('agente fora do escopo da pessoa não conta', () => {
+  test('an agent outside the person scope does not count', () => {
     expect(setorDoCanal(['rui', 'oculto'], agentes)).toBe('eng')
   })
 })
 
 describe('podeAgruparPorSetor', () => {
-  test('vê agentes de dois setores ou mais: pode', () => {
+  test('sees agents from two or more departments: can', () => {
     expect(podeAgruparPorSetor(setores, agentes)).toBe(true)
   })
-  test('escopo de um setor só (ou só os seus agentes): não pode', () => {
+  test('scope of a single department (or only its agents): cannot', () => {
     expect(podeAgruparPorSetor([eng], [rui])).toBe(false)
     expect(podeAgruparPorSetor(setores, [rui, seiva])).toBe(false)
   })
-  test('sem setores ou com setor vazio: não pode', () => {
+  test('no departments or with an empty department: cannot', () => {
     expect(podeAgruparPorSetor([], agentes)).toBe(false)
     expect(podeAgruparPorSetor(setores, [seiva])).toBe(false)
   })
 })
 
 describe('agrupa', () => {
-  test('por setor, na ordem dos setores, com o resto em Todo o time', () => {
+  test('by department, in department order, with the rest in Whole team', () => {
     expect(chaves(agrupa(itens, 'setor', { setores, canais }))).toEqual([
-      ['Engenharia', ['rui', 'review']],
-      ['Produto', ['max']],
+      ['Engineering', ['rui', 'review']],
+      ['Product', ['max']],
       ['Whole team', ['geral', 'seiva']],
     ])
   })
-  test('setor sem nada na lista não aparece', () => {
+  test('a department with nothing in the list does not show', () => {
     const gs = agrupa([{ chave: 'rui', agente: rui }], 'setor', { setores, canais })
-    expect(gs.map((g) => g.nome)).toEqual(['Engenharia'])
+    expect(gs.map((g) => g.nome)).toEqual(['Engineering'])
   })
-  test('agente de um setor que sumiu cai em Todo o time', () => {
+  test('an agent from a department that vanished falls into Whole team', () => {
     const gs = agrupa([{ chave: 'x', agente: agente('x', 'apagado') }], 'setor', { setores, canais })
     expect(gs.map((g) => g.nome)).toEqual(['Whole team'])
   })
-  test('por tipo: agentes e canais, cada um na ordem de atividade', () => {
+  test('by type: agents and channels, each in activity order', () => {
     expect(chaves(agrupa(itens, 'tipo', { setores, canais }))).toEqual([
       ['Agents', ['rui', 'max', 'seiva']],
       ['Channels', ['review', 'geral']],
     ])
   })
-  test('por atividade: a lista corrida, sem cabeçalho', () => {
+  test('by activity: the flat list, without a header', () => {
     expect(chaves(agrupa(itens, 'atividade', { setores, canais }))).toEqual([
       ['', ['rui', 'review', 'max', 'geral', 'seiva']],
     ])

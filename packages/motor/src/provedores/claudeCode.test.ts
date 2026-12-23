@@ -65,6 +65,14 @@ describe('provedor Claude Code', () => {
     expect(f.args()).toContain('--disable-slash-commands')
   })
 
+  test('the system text goes in the system prompt and the turn alone in the message, so runs share the cache', async () => {
+    const f = falso()
+    await claudeCode(f.bin).responde(base)
+    const a = f.args()
+    expect(a[a.indexOf('--append-system-prompt') + 1]).toBe('sistema')
+    expect(a[a.indexOf('-p') + 1]).toBe('olá')
+  })
+
   test('200K context cap and the cache counts toward the input', async () => {
     const f = falso(
       '{"input_tokens":10,"output_tokens":5,"cache_creation_input_tokens":1000,"cache_read_input_tokens":90000}',

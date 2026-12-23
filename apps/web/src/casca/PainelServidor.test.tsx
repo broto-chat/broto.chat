@@ -10,8 +10,8 @@ const info = (p: Partial<{ ok: boolean; app: string; versao: string; publico: st
   ...p,
 })
 
-describe('painel do servidor no login', () => {
-  test('online mostra versão, endereço da página e o público à parte', () => {
+describe('server panel on login', () => {
+  test('online shows version, page address and the public one separately', () => {
     const h = renderToStaticMarkup(
       <PainelServidorVista
         estado={{ tipo: 'ok', info: info({ publico: 'https://x.dev' }) }}
@@ -27,7 +27,7 @@ describe('painel do servidor no login', () => {
     expect(h).toContain('Browser')
   })
 
-  test('público igual ao endereço da página não repete', () => {
+  test('public equal to the page address is not repeated', () => {
     const h = renderToStaticMarkup(
       <PainelServidorVista
         estado={{ tipo: 'ok', info: info({ publico: 'https://x.dev/' }) }}
@@ -38,7 +38,7 @@ describe('painel do servidor no login', () => {
     expect(h).not.toContain('Public')
   })
 
-  test('público null mostra só o endereço da página', () => {
+  test('null public shows only the page address', () => {
     const h = renderToStaticMarkup(
       <PainelServidorVista estado={{ tipo: 'ok', info: info() }} endereco="localhost:3000" noApp={false} />,
     )
@@ -48,7 +48,7 @@ describe('painel do servidor no login', () => {
     expect(h).not.toContain('null')
   })
 
-  test('verificando, sem endereço, mostra Este computador', () => {
+  test('checking, without address, shows This computer', () => {
     const h = renderToStaticMarkup(<PainelServidorVista estado={{ tipo: 'carregando' }} endereco="" noApp />)
     expect(h).toContain('Checking…')
     expect(h).not.toContain('Online')
@@ -56,7 +56,7 @@ describe('painel do servidor no login', () => {
     expect(h).toContain('>This computer<')
   })
 
-  test('sem resposta e no app', () => {
+  test('no answer and in the app', () => {
     const h = renderToStaticMarkup(
       <PainelServidorVista estado={{ tipo: 'fora' }} endereco="localhost:3000" noApp />,
     )
@@ -65,7 +65,7 @@ describe('painel do servidor no login', () => {
     expect(h).toContain('This computer (app)')
   })
 
-  test('resposta sem app (proxy com HTML) não vira Online', () => {
+  test('answer without app (proxy with HTML) does not become Online', () => {
     const lixo = { ok: true } as unknown as ReturnType<typeof info>
     const h = renderToStaticMarkup(
       <PainelServidorVista estado={{ tipo: 'ok', info: lixo }} endereco="x.dev" noApp={false} />,
@@ -75,7 +75,7 @@ describe('painel do servidor no login', () => {
     expect(h).not.toContain('undefined')
   })
 
-  test('infoValida exige ok true e app', () => {
+  test('infoValida requires ok true and app', () => {
     expect(infoValida(info())).toBe(true)
     expect(infoValida(info({ ok: false }))).toBe(false)
     expect(infoValida({ ok: true })).toBe(false)
@@ -83,7 +83,7 @@ describe('painel do servidor no login', () => {
     expect(infoValida(null)).toBe(false)
   })
 
-  test('hostDe tira protocolo e barra', () => {
+  test('hostDe strips protocol and slash', () => {
     expect(hostDe('https://x.dev/')).toBe('x.dev')
     expect(hostDe('x.dev')).toBe('x.dev')
   })

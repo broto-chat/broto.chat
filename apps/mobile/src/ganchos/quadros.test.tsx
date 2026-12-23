@@ -22,8 +22,8 @@ function Tela() {
   return <p>ok</p>
 }
 
-describe('quadros do mascote', () => {
-  test('chama a cada quadro com o tempo em segundos e para na saída', async () => {
+describe('mascot frames', () => {
+  test('calls on every frame with the time in seconds and stops on exit', async () => {
     const tempos: number[] = []
     const sai = entraNosQuadros({ f: (t) => tempos.push(t), passo: 0, ultimo: 0 })
     await espera(30)

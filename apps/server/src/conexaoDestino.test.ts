@@ -28,7 +28,7 @@ const falso = () => {
     hostname: '127.0.0.1',
     fetch: (r) => {
       vistos.push(r.headers.get('authorization') ?? '')
-      return new Response('não', { status: 500 })
+      return new Response('no', { status: 500 })
     },
   })
   return { url: `http://127.0.0.1:${s.port}/mcp`, vistos, para: () => s.stop(true) }
@@ -84,8 +84,8 @@ const criaComToken = async () => {
   return r.dados.conexao.id as string
 }
 
-describe('trocar o endereço de uma conexão (#678)', () => {
-  test('outra origem sem token novo: o token antigo some e não chega ao destino novo', async () => {
+describe('changing the address of a connection (#678)', () => {
+  test('another origin without a new token: the old token goes away and does not reach the new destination', async () => {
     const id = await criaComToken()
     expect(a.vistos.some((h) => h.includes('segredo-do-dono'))).toBe(true)
     expect(banco.segredo(ws, `conexao:${id}:token`)).not.toBeNull()
@@ -105,7 +105,7 @@ describe('trocar o endereço de uma conexão (#678)', () => {
     expect(m?.depois).toEqual({ url: b.url, credenciais: 'apagadas' })
   }, 20_000)
 
-  test('outra origem com token novo: vai o token novo', async () => {
+  test('another origin with a new token: the new token goes', async () => {
     const id = await criaComToken()
     b.vistos.length = 0
     const r = await pede('PATCH', `/api/w/${ws}/connections/${id}`, { url: b.url, token: 'token-novo' })
@@ -114,13 +114,13 @@ describe('trocar o endereço de uma conexão (#678)', () => {
     expect(b.vistos.some((h) => h.includes('segredo-do-dono'))).toBe(false)
   }, 20_000)
 
-  test('mesma origem, outro caminho: o token fica', async () => {
+  test('same origin, another path: the token stays', async () => {
     const id = await criaComToken()
     await pede('PATCH', `/api/w/${ws}/connections/${id}`, { url: `${a.url}/v2` })
     expect(banco.segredo(ws, `conexao:${id}:token`)).not.toBeNull()
   }, 20_000)
 
-  test('http:// fora de localhost é recusado, como no cadastro', async () => {
+  test('http:// outside localhost is refused, as in signup', async () => {
     const id = await criaComToken()
     const r = await pede('PATCH', `/api/w/${ws}/connections/${id}`, { url: 'http://exemplo.com/mcp' })
     expect(r.status).toBe(400)
@@ -128,7 +128,7 @@ describe('trocar o endereço de uma conexão (#678)', () => {
     expect(banco.conexao(id)?.url).toBe(a.url)
   }, 20_000)
 
-  test('a auditoria não guarda segredo do endereço', async () => {
+  test('the audit does not store the address secret', async () => {
     const id = await criaComToken()
     const url = 'https://ana:senha-da-url@127.0.0.1:1/mcp?api_key=chave-da-url&modo=x'
     const r = await pede('PATCH', `/api/w/${ws}/connections/${id}`, { url })
@@ -142,7 +142,7 @@ describe('trocar o endereço de uma conexão (#678)', () => {
   }, 20_000)
 })
 
-describe('conexão de comando local (stdio)', () => {
+describe('local command connection (stdio)', () => {
   const criaStdio = async () => {
     const r = await pede('POST', `/api/w/${ws}/connections`, {
       app: 'mcp',
@@ -157,7 +157,7 @@ describe('conexão de comando local (stdio)', () => {
     return r.dados.conexao.id as string
   }
 
-  test('outros args: o token some e a conexão pede para entrar', async () => {
+  test('other args: the token goes away and the connection asks to sign in', async () => {
     const id = await criaStdio()
     const args = [
       '--token',
@@ -187,7 +187,7 @@ describe('conexão de comando local (stdio)', () => {
     expect(m?.depois.credenciais).toBe('apagadas')
   }, 20_000)
 
-  test('mesmo comando e mesmos args: o token fica', async () => {
+  test('same command and same args: the token stays', async () => {
     const id = await criaStdio()
     await pede('PATCH', `/api/w/${ws}/connections/${id}`, { args: ['--porta', '1'], nome: 'Local 2' })
     expect(banco.segredo(ws, `conexao:${id}:token`)).not.toBeNull()

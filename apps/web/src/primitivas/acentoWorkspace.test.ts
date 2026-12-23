@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 import { acentoDoTema } from '@broto/tokens'
 import { cssDoAcento } from './acentoWorkspace'
 
-test('sem cor não há CSS; com cor, os três seletores do tema', () => {
+test('without a color there is no CSS; with a color, the three theme selectors', () => {
   expect(cssDoAcento(null)).toBe('')
   const css = cssDoAcento('#7c5cff')
   expect(css).toContain(

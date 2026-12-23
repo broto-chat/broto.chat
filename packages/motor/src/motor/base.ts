@@ -68,6 +68,7 @@ export interface MaquinasDoMotor {
   ligada(maquinaId: Id): boolean
   pede<T = unknown>(maquinaId: Id, ordem: Ordem, ms?: number): Promise<T>
   assumidaPor(maquinaId: Id, agenteId: Id): Id | null
+  espera?(maquinaId: Id, sinal?: AbortSignal): Promise<void>
 }
 
 export abstract class MotorBase {

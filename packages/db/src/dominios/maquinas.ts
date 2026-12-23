@@ -59,7 +59,9 @@ export class Maquinas extends BaseBanco {
 
   atualizaMaquina(
     id: Id,
-    d: Partial<Pick<Maquina, 'nome' | 'estado' | 'sistema' | 'ultimoSinal' | 'erro' | 'nuvem'>> & {
+    d: Partial<
+      Pick<Maquina, 'nome' | 'estado' | 'sistema' | 'ultimoSinal' | 'saiuSemAviso' | 'erro' | 'nuvem'>
+    > & {
       tokenHash?: string
     },
   ): Maquina | null {
@@ -67,11 +69,12 @@ export class Maquinas extends BaseBanco {
     if (!m) return null
     const x = { ...m, ...Object.fromEntries(Object.entries(d).filter(([, v]) => v !== undefined)) }
     this.roda(
-      'UPDATE machines SET name = ?, state = ?, os = ?, last_signal = ?, error = ?, cloud = ? WHERE id = ?',
+      'UPDATE machines SET name = ?, state = ?, os = ?, last_signal = ?, left_without_notice = ?, error = ?, cloud = ? WHERE id = ?',
       x.nome,
       x.estado,
       x.sistema ? JSON.stringify(x.sistema) : null,
       x.ultimoSinal,
+      x.saiuSemAviso ? 1 : 0,
       x.erro,
       x.nuvem ? JSON.stringify(x.nuvem) : null,
       id,

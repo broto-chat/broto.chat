@@ -7,7 +7,7 @@ afterEach(() => {
   globalThis.fetch = fetchOriginal
 })
 
-/** troca o fetch por um falso que guarda o corpo enviado (sem rede) */
+/** swaps fetch for a fake that stores the sent body (no network) */
 function fetchFalso(status = 200, resposta: unknown = { id: 'ap1' }) {
   const corpos: unknown[] = []
   globalThis.fetch = (async (_url: string, init?: RequestInit) => {
@@ -18,7 +18,7 @@ function fetchFalso(status = 200, resposta: unknown = { id: 'ap1' }) {
 }
 
 describe('api.decide (#560)', () => {
-  test('manda a versão do pedido que a pessoa viu', async () => {
+  test('sends the version of the request the person saw', async () => {
     const corpos = fetchFalso()
     await api.decide('ws1', 'ap1', 'approved', false, { metodo: 'tap' }, 'abcdef0123456789')
     expect(corpos[0]).toEqual({
@@ -29,58 +29,58 @@ describe('api.decide (#560)', () => {
     })
   })
 
-  test('sem versão, o corpo fica como antes', async () => {
+  test('without a version, the body stays as before', async () => {
     const corpos = fetchFalso()
     await api.decide('ws1', 'ap1', 'declined')
     expect(corpos[0]).toEqual({ decisao: 'declined', sempre: false })
   })
 
-  test('pedido que mudou vira ErroApi 409 com o texto do servidor', async () => {
-    fetchFalso(409, { erro: 'Esse pedido mudou. Abra de novo para decidir.' })
+  test('a request that changed becomes ErroApi 409 with the server text', async () => {
+    fetchFalso(409, { erro: 'This request changed. Open it again to decide.' })
     const e = await api.decide('ws1', 'ap1', 'approved', false, undefined, '0000000000000000').catch((x) => x)
     expect(e).toBeInstanceOf(ErroApi)
     expect(e.status).toBe(409)
-    expect(e.message).toBe('Esse pedido mudou. Abra de novo para decidir.')
+    expect(e.message).toBe('This request changed. Open it again to decide.')
   })
 })
 
 describe('api.guardaSegredo (#560)', () => {
-  test('manda a versão do pedido junto com o valor', async () => {
+  test('sends the request version along with the value', async () => {
     const corpos = fetchFalso()
-    await api.guardaSegredo('ws1', 'ap1', 'segredo', 'ana', 'abcdef0123456789')
+    await api.guardaSegredo('ws1', 'ap1', 'secret', 'ana', 'abcdef0123456789')
     expect(corpos[0]).toEqual({
       decisao: 'approved',
-      valor: 'segredo',
+      valor: 'secret',
       usuario: 'ana',
       versao: 'abcdef0123456789',
     })
   })
 
-  test('sem versão, o corpo fica como antes', async () => {
+  test('without a version, the body stays as before', async () => {
     const corpos = fetchFalso()
-    await api.guardaSegredo('ws1', 'ap1', 'segredo')
-    expect(corpos[0]).toEqual({ decisao: 'approved', valor: 'segredo' })
+    await api.guardaSegredo('ws1', 'ap1', 'secret')
+    expect(corpos[0]).toEqual({ decisao: 'approved', valor: 'secret' })
   })
 })
 
-describe('erro ao decidir uma aprovação (#557)', () => {
-  test('409: recarrega o cartão e mostra o texto do servidor', () => {
+describe('error when deciding an approval (#557)', () => {
+  test('409: reloads the card and shows the server text', () => {
     let recarregou = 0
-    const msg = erroDaDecisao(new ErroApi(409, 'Esse pedido mudou.'), () => recarregou++)
-    expect(msg).toBe('Esse pedido mudou.')
+    const msg = erroDaDecisao(new ErroApi(409, 'This request changed.'), () => recarregou++)
+    expect(msg).toBe('This request changed.')
     expect(recarregou).toBe(1)
   })
 
-  test('outro erro: não recarrega e usa o texto padrão', () => {
+  test('other error: does not reload and uses the default text', () => {
     let recarregou = 0
     expect(erroDaDecisao(new ErroApi(500, 'x'), () => recarregou++)).toBe(
       "Couldn't record your decision. Try again.",
     )
-    expect(erroDaDecisao(new Error('rede'), () => recarregou++, 'rede')).toBe('rede')
+    expect(erroDaDecisao(new Error('network'), () => recarregou++, 'network')).toBe('network')
     expect(recarregou).toBe(0)
   })
 
-  test('as telas de aprovação usam o mesmo tratamento', async () => {
+  test('the approval screens use the same handling', async () => {
     const { readFileSync } = await import('node:fs')
     for (const f of ['../funcoes/conversa/Chat.tsx', '../comum/Cartoes.tsx', '../funcoes/caixa/Caixa.tsx']) {
       const src = readFileSync(new URL(f, import.meta.url), 'utf8')

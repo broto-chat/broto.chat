@@ -28,7 +28,7 @@ const vota = (id: string, opcoes: number[]) =>
 const enquete = (multipla = false, fechaEm = Date.now() + 3600_000): Parte => ({
   tipo: 'enquete',
   pergunta: 'Que dia?',
-  opcoes: ['Terça', 'Quinta', 'Sexta'],
+  opcoes: ['Tuesday', 'Thursday', 'Friday'],
   multipla,
   votos: {},
   fechaEm,
@@ -50,13 +50,13 @@ afterAll(() => {
   rmSync(dir, { recursive: true, force: true })
 })
 
-test('a ferramenta põe a enquete na resposta: 2 a 8 opções, prazo até 7 dias, só em conversa', async () => {
+test('the tool puts the poll in the reply: 2 to 8 options, deadline up to 7 days, only in a conversation', async () => {
   const f = FERRAMENTAS.find((x) => x.nome === 'abrir_enquete')
   if (!f) throw new Error('sem a ferramenta')
   const partes: Parte[] = []
   // biome-ignore lint/suspicious/noExplicitAny: contexto mínimo, só o que a ferramenta usa
   const ctx = { partes, execucao: { conversaId: 'c1', rotinaId: null } } as any
-  await f.executa(ctx, { pergunta: 'Que dia?', opcoes: ['Terça', 'Quinta'], horas: 9999 })
+  await f.executa(ctx, { pergunta: 'Que dia?', opcoes: ['Tuesday', 'Thursday'], horas: 9999 })
   const e = partes[0]
   expect(e?.tipo === 'enquete' && Math.round((e.fechaEm - Date.now()) / 3600_000)).toBe(168)
   await expect(f.executa(ctx, { pergunta: 'De novo', opcoes: ['a', 'b'] })).rejects.toThrow('already')
@@ -65,7 +65,7 @@ test('a ferramenta põe a enquete na resposta: 2 a 8 opções, prazo até 7 dias
   expect(await f.executa(rotina, { pergunta: 'x', opcoes: ['a', 'b'] })).toContain('only in a conversation')
 })
 
-test('votar, trocar e tirar o voto; com todos votando, fecha e o resultado vai ao agente', async () => {
+test('voting, changing and removing the vote; with everyone voting, it closes and the result goes to the agent', async () => {
   const [seiva] = banco.agentes(ws)
   const ana = banco.pessoaPorEmail('ana@enquete.test')
   if (!seiva || !ana) throw new Error('sem dados')
@@ -88,10 +88,10 @@ test('votar, trocar e tirar o voto; com todos votando, fecha e o resultado vai a
   expect((await vota(m.id, [0])).status).toBe(409)
   const ev = banco.eventosEntrada(ws, { agenteId: seiva.id }).find((x) => x.chave === `enquete:${m.id}`)
   expect(ev?.texto).toContain('The poll "Que dia?" closed with 1 vote')
-  expect(ev?.texto).toContain('- Quinta: 1 (Ana)')
+  expect(ev?.texto).toContain('- Thursday: 1 (Ana)')
 })
 
-test('enquete vencida fecha na subida do servidor', async () => {
+test('expired poll closes when the server starts', async () => {
   const [seiva] = banco.agentes(ws)
   const ana = banco.pessoaPorEmail('ana@enquete.test')
   if (!seiva || !ana) throw new Error('sem dados')

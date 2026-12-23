@@ -42,21 +42,21 @@ const ch = (conversa: string, thread: string | null = null, pessoa = 'ana', ws =
 const T0 = new Date(2026, 11, 12, 10, 0).getTime()
 
 describe('chaves', () => {
-  test('conta, workspace, conversa e thread separam os rascunhos', () => {
+  test('account, workspace, conversation and thread separate the drafts', () => {
     const a = armazem()
-    guarda(a, ch('c1'), 'topo', T0)
-    guarda(a, ch('c1', 't1'), 'na thread', T0)
-    guarda(a, ch('c1', null, 'beto'), 'do beto', T0)
-    guarda(a, ch('c1', null, 'ana', 'w2'), 'outro ws', T0)
-    expect(abre(a, ch('c1'), T0)?.texto).toBe('topo')
-    expect(abre(a, ch('c1', 't1'), T0)?.texto).toBe('na thread')
-    expect(abre(a, ch('c1', null, 'beto'), T0)?.texto).toBe('do beto')
-    expect(abre(a, ch('c1', null, 'ana', 'w2'), T0)?.texto).toBe('outro ws')
+    guarda(a, ch('c1'), 'top', T0)
+    guarda(a, ch('c1', 't1'), 'in thread', T0)
+    guarda(a, ch('c1', null, 'beto'), 'beto draft', T0)
+    guarda(a, ch('c1', null, 'ana', 'w2'), 'other ws', T0)
+    expect(abre(a, ch('c1'), T0)?.texto).toBe('top')
+    expect(abre(a, ch('c1', 't1'), T0)?.texto).toBe('in thread')
+    expect(abre(a, ch('c1', null, 'beto'), T0)?.texto).toBe('beto draft')
+    expect(abre(a, ch('c1', null, 'ana', 'w2'), T0)?.texto).toBe('other ws')
     expect(abre(a, ch('c2'), T0)).toBeNull()
     expect(chaveDe(ch('c1'))).not.toBe(chaveDe(ch('c1', 't1')))
   })
 
-  test('campo vazio apaga o rascunho', () => {
+  test('an empty field deletes the draft', () => {
     const a = armazem()
     guarda(a, ch('c1'), 'oi', T0)
     guarda(a, ch('c1'), '   ', T0)
@@ -64,33 +64,33 @@ describe('chaves', () => {
     expect(a.dados.has(CHAVE_ARMAZEM)).toBe(false)
   })
 
-  test('apagar some só com aquele', () => {
+  test('deleting removes only that one', () => {
     const a = armazem()
     guarda(a, ch('c1'), 'um', T0)
-    guarda(a, ch('c2'), 'dois', T0)
+    guarda(a, ch('c2'), 'two', T0)
     apaga(a, ch('c1'), T0)
     expect(abre(a, ch('c1'), T0)).toBeNull()
-    expect(abre(a, ch('c2'), T0)?.texto).toBe('dois')
+    expect(abre(a, ch('c2'), T0)?.texto).toBe('two')
   })
 
-  test('texto puro, com quebra de linha, e armazém quebrado vira vazio', () => {
+  test('plain text, with line breaks, and a broken store becomes empty', () => {
     const a = armazem()
-    guarda(a, ch('c1'), 'linha 1\nlinha 2', T0)
-    expect(abre(a, ch('c1'), T0)?.texto).toBe('linha 1\nlinha 2')
-    a.dados.set(CHAVE_ARMAZEM, '{quebrado')
+    guarda(a, ch('c1'), 'line 1\nline 2', T0)
+    expect(abre(a, ch('c1'), T0)?.texto).toBe('line 1\nline 2')
+    a.dados.set(CHAVE_ARMAZEM, '{broken')
     expect(leTodos(a, T0)).toEqual({})
   })
 })
 
-describe('expiração e limite', () => {
-  test('vence em 30 dias', () => {
+describe('expiry and limit', () => {
+  test('expires in 30 days', () => {
     const a = armazem()
-    guarda(a, ch('c1'), 'velho', T0)
-    expect(abre(a, ch('c1'), T0 + EXPIRA_MS)?.texto).toBe('velho')
+    guarda(a, ch('c1'), 'old', T0)
+    expect(abre(a, ch('c1'), T0 + EXPIRA_MS)?.texto).toBe('old')
     expect(abre(a, ch('c1'), T0 + EXPIRA_MS + 1)).toBeNull()
   })
 
-  test('guarda no máximo 100, descartando os mais velhos', () => {
+  test('keeps at most 100, discarding the oldest', () => {
     const a = armazem()
     for (let i = 0; i < MAXIMO + 5; i++) guarda(a, ch(`c${i}`), `t${i}`, T0 + i)
     expect(Object.keys(leTodos(a, T0 + 200))).toHaveLength(MAXIMO)
@@ -100,19 +100,19 @@ describe('expiração e limite', () => {
   })
 })
 
-describe('quando some', () => {
-  test('sair da conta apaga todos daquela conta, de qualquer workspace', () => {
+describe('when it goes away', () => {
+  test('signing out deletes all of that account, from any workspace', () => {
     const a = armazem()
     guarda(a, ch('c1'), 'a', T0)
     guarda(a, ch('c2', 't1', 'ana', 'w2'), 'b', T0)
-    guarda(a, ch('c1', null, 'beto'), 'do beto', T0)
+    guarda(a, ch('c1', null, 'beto'), 'beto draft', T0)
     apagaDaConta(a, 'ana', T0)
     expect(abre(a, ch('c1'), T0)).toBeNull()
     expect(abre(a, ch('c2', 't1', 'ana', 'w2'), T0)).toBeNull()
-    expect(abre(a, ch('c1', null, 'beto'), T0)?.texto).toBe('do beto')
+    expect(abre(a, ch('c1', null, 'beto'), T0)?.texto).toBe('beto draft')
   })
 
-  test('conversa apagada leva o rascunho dela e das threads', () => {
+  test('a deleted conversation takes its draft and the thread drafts', () => {
     const a = armazem()
     guarda(a, ch('c1'), 'a', T0)
     guarda(a, ch('c1', 't1'), 'b', T0)
@@ -123,38 +123,38 @@ describe('quando some', () => {
     expect(abre(a, ch('c2'), T0)?.texto).toBe('c')
   })
 
-  test('sem acesso: some o da conversa que saiu da lista', () => {
+  test('no access: the draft of the conversation that left the list goes away', () => {
     const a = armazem()
-    guarda(a, ch('c1'), 'fica', T0)
+    guarda(a, ch('c1'), 'stays', T0)
     guarda(a, ch('c2'), 'sai', T0)
-    guarda(a, ch('c3', null, 'ana', 'w2'), 'outro ws', T0)
+    guarda(a, ch('c3', null, 'ana', 'w2'), 'other ws', T0)
     podaSemAcesso(a, 'ana', 'w1', new Set(['c1']), T0)
-    expect(abre(a, ch('c1'), T0)?.texto).toBe('fica')
+    expect(abre(a, ch('c1'), T0)?.texto).toBe('stays')
     expect(abre(a, ch('c2'), T0)).toBeNull()
-    expect(abre(a, ch('c3', null, 'ana', 'w2'), T0)?.texto).toBe('outro ws')
+    expect(abre(a, ch('c3', null, 'ana', 'w2'), T0)?.texto).toBe('other ws')
   })
 })
 
-describe('troca de conversa', () => {
-  test('o texto fica em A e B abre com o rascunho dele, ou vazio', () => {
+describe('conversation switch', () => {
+  test('the text stays in A and B opens with its own draft, or empty', () => {
     const a = armazem()
-    guarda(a, ch('B'), 'rascunho de B', T0)
-    // digitando em A e trocando para B
-    expect(trocaDeConversa(a, ch('A'), 'meio escrito em A', ch('B'), T0)?.texto).toBe('rascunho de B')
-    // de B para C, sem rascunho: o campo fica vazio
-    expect(trocaDeConversa(a, ch('B'), 'rascunho de B', ch('C'), T0)).toBeNull()
-    // voltando para A, o texto está lá
-    expect(trocaDeConversa(a, ch('C'), '', ch('A'), T0)?.texto).toBe('meio escrito em A')
+    guarda(a, ch('B'), 'draft of B', T0)
+    // typing in A and switching to B
+    expect(trocaDeConversa(a, ch('A'), 'half written in A', ch('B'), T0)?.texto).toBe('draft of B')
+    // from B to C, without a draft: the field stays empty
+    expect(trocaDeConversa(a, ch('B'), 'draft of B', ch('C'), T0)).toBeNull()
+    // back to A, the text is there
+    expect(trocaDeConversa(a, ch('C'), '', ch('A'), T0)?.texto).toBe('half written in A')
   })
 
-  test('a thread troca como uma conversa', () => {
+  test('the thread switches like a conversation', () => {
     const a = armazem()
-    expect(trocaDeConversa(a, ch('A', 't1'), 'na t1', ch('A', 't2'), T0)).toBeNull()
-    expect(trocaDeConversa(a, ch('A', 't2'), '', ch('A', 't1'), T0)?.texto).toBe('na t1')
+    expect(trocaDeConversa(a, ch('A', 't1'), 'in t1', ch('A', 't2'), T0)).toBeNull()
+    expect(trocaDeConversa(a, ch('A', 't2'), '', ch('A', 't1'), T0)?.texto).toBe('in t1')
     expect(abre(a, ch('A'), T0)).toBeNull()
   })
 
-  test('apagar tudo em A antes de sair não deixa rascunho', () => {
+  test('clearing everything in A before leaving leaves no draft', () => {
     const a = armazem()
     guarda(a, ch('A'), 'oi', T0)
     trocaDeConversa(a, ch('A'), '', ch('B'), T0)
@@ -162,26 +162,26 @@ describe('troca de conversa', () => {
   })
 })
 
-describe('lista lateral', () => {
-  test('só o rascunho do topo, desta pessoa e deste workspace, numa linha', () => {
+describe('side list', () => {
+  test('only the top-level draft, of this person and this workspace, on one line', () => {
     const a = armazem()
-    guarda(a, ch('c1'), 'primeira\n  segunda', T0)
-    guarda(a, ch('c2', 't1'), 'só na thread', T0)
-    guarda(a, ch('c3', null, 'beto'), 'do beto', T0)
+    guarda(a, ch('c1'), 'first\n  second', T0)
+    guarda(a, ch('c2', 't1'), 'only in thread', T0)
+    guarda(a, ch('c3', null, 'beto'), 'beto draft', T0)
     const l = daLista(a, 'ana', 'w1', T0)
-    expect([...l]).toEqual([['c1', 'primeira segunda']])
+    expect([...l]).toEqual([['c1', 'first second']])
   })
 })
 
-describe('quando foi', () => {
+describe('when it was', () => {
   const em = (d: number, h: number, m = 0) => new Date(2026, 11, d, h, m).getTime()
-  test('menos de 1 h volta sem aviso', () => {
+  test('less than 1 h returns without a notice', () => {
     expect(quandoFoi(em(12, 9, 30), em(12, 10))).toBeNull()
   })
-  test('hoje, ontem, dia da semana e data', () => {
+  test('today, yesterday, weekday and date', () => {
     expect(quandoFoi(em(12, 8, 5), em(12, 10))).toBe('Draft from today, 08:05')
     expect(quandoFoi(em(11, 18, 40), em(12, 10))).toBe('Draft from yesterday, 18:40')
-    // 12/12/2026 é sábado; 9/12, quarta
+    // 12/12/2026 is a Saturday; 9/12, a Wednesday
     expect(quandoFoi(em(9, 18, 40), em(12, 10))).toBe('Draft from Wednesday, 18:40')
     expect(quandoFoi(em(3, 7, 0), em(12, 10))).toBe('Draft from Dec 3, 07:00')
   })

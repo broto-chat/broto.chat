@@ -41,11 +41,11 @@ function Tela() {
   )
   useGestosDoMascote({ registra: () => conta, marcaVivo: () => conta }, 'ag', chave, () => ({}))
   useReacaoPedida('pula', conta)
-  return <p>{fotos === null && d ? 'ok' : 'não'}</p>
+  return <p>{fotos === null && d ? 'ok' : 'no'}</p>
 }
 
-describe('ganchos nomeados', () => {
-  test('nada roda durante o render', () => {
+describe('named hooks', () => {
+  test('nothing runs during render', () => {
     expect(renderToString(<Tela />)).toContain('ok')
     expect(chamadas).toBe(0)
     expect(escondeu).toBe(0)

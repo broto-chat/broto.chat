@@ -16,7 +16,7 @@ async function sobe(extra: Record<string, string> = {}) {
   return { ...r, linhas }
 }
 
-test('token brt_, Bearer e campos sensíveis não aparecem no log', async () => {
+test('brt_ token, Bearer and sensitive fields do not show in the log', async () => {
   const { app, encerra, linhas } = await sobe()
   await app.request('/api/trigger/segredo-do-gatilho-123456', {
     method: 'POST',
@@ -40,7 +40,7 @@ test('token brt_, Bearer e campos sensíveis não aparecem no log', async () => 
   expect(ultima.senha).toBe('[oculto]')
 })
 
-test('cada pedido tem id e uma linha de log com nível', async () => {
+test('each request has an id and a log line with a level', async () => {
   const { app, encerra, linhas } = await sobe()
   const r = await app.request('/api/nada-aqui')
   encerra()
@@ -50,7 +50,7 @@ test('cada pedido tem id e uma linha de log com nível', async () => {
   expect(l).toMatchObject({ nivel: 'warn', msg: 'pedido', id, status: 404 })
 })
 
-test('métricas: fechadas sem token configurado, sem token certo, abertas com o certo', async () => {
+test('metrics: closed without a configured token, without the right token, open with the right one', async () => {
   const fechado = await sobe()
   expect(
     (await fechado.app.request('/api/metrics', { headers: { authorization: `Bearer ${METRICAS}` } })).status,
@@ -79,7 +79,7 @@ test('métricas: fechadas sem token configurado, sem token certo, abertas com o 
   expect(t).toContain('broto_ativo_segundos')
 })
 
-test('nível mínimo filtra o que não importa', () => {
+test('minimum level filters what does not matter', () => {
   const l: string[] = []
   const log = criaLog('warn', 'texto', (x) => l.push(x))
   log.info('a')
@@ -88,7 +88,7 @@ test('nível mínimo filtra o que não importa', () => {
   expect(l[0]).toContain('WARN b k=1')
 })
 
-test('caminhoSeguro esconde token de conector da pessoa, mesmo sem prefixo brt_', () => {
+test('caminhoSeguro hides the person connector token, even without the brt_ prefix', () => {
   expect(caminhoSeguro('/api/mcp/person/abc123semprefixo')).toBe('/api/mcp/person/[oculto]')
   expect(caminhoSeguro('/api/mcp/outroToken')).toBe('/api/mcp/[oculto]')
   expect(caminhoSeguro('/api/trigger/xyz789')).toBe('/api/trigger/[oculto]')
@@ -96,7 +96,7 @@ test('caminhoSeguro esconde token de conector da pessoa, mesmo sem prefixo brt_'
   expect(caminhoSeguro('/api/mcp/person')).toBe('/api/mcp/person')
 })
 
-test('log em texto escapa quebra de linha', () => {
+test('text log escapes line breaks', () => {
   const l: string[] = []
   const log = criaLog('info', 'texto', (x) => l.push(x))
   log.info('a\nWARN forjada', { k: 'x\r\ny' })

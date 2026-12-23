@@ -22,7 +22,7 @@ describe('comecaCarga', () => {
     expect(vivo()).toBe(false)
   })
 
-  test('resposta que chega depois da limpeza não é usada', async () => {
+  test('a response that arrives after cleanup is not used', async () => {
     let usada = false
     const para = comecaCarga((vivo) =>
       Promise.resolve().then(() => {

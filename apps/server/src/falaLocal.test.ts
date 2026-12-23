@@ -58,7 +58,7 @@ const espera = async (v: VozLocal) => {
   for (let i = 0; i < 100 && v.situacao(v.modeloFala).estado === 'baixando'; i++) await Bun.sleep(5)
 }
 
-test('a voz falada baixa do mesmo jeito que os modelos de transcrição', async () => {
+test('the spoken voice downloads the same way as the transcription models', async () => {
   const { v, pedidos } = cria({})
   expect(v.situacao('supertonic-3')).toEqual({ estado: 'ausente' })
   v.baixa('supertonic-3')
@@ -68,14 +68,14 @@ test('a voz falada baixa do mesmo jeito que os modelos de transcrição', async 
   expect(v.modelos).toEqual([])
 })
 
-test('falar antes de baixar recusa', async () => {
+test('speaking before downloading refuses', async () => {
   const { v } = cria({})
   await expect(v.fala('oi', { voz: 0, velocidade: 1, lingua: 'pt', passos: 5 })).rejects.toThrow(
     'has not been downloaded yet',
   )
 })
 
-test('fala com a voz, a velocidade e a língua pedidas, e carrega o modelo uma vez só', async () => {
+test('speaks with the requested voice, speed and language, and loads the model only once', async () => {
   const configs: unknown[] = []
   const pedidos: { sid: number; speed: number; generationConfig: { numSteps: number; extra: unknown } }[] = []
   const { v } = cria({
@@ -103,7 +103,7 @@ test('fala com a voz, a velocidade e a língua pedidas, e carrega o modelo uma v
   expect(pedidos[1]?.generationConfig.numSteps).toBe(8)
 })
 
-test('binário sem fala avisa em vez de quebrar', async () => {
+test('binary without speech warns instead of breaking', async () => {
   const { v } = cria({})
   v.baixa('supertonic-3')
   await espera(v)

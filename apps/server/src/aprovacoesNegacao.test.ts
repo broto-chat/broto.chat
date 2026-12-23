@@ -57,7 +57,7 @@ const geraPedido = async (texto: string) => {
   return pend.at(-1)
 }
 
-describe('aprovações: casos de negação', () => {
+describe('approvals: denial cases', () => {
   beforeAll(async () => {
     const r = await dona('POST', '/api/account/signup', {
       nome: 'Rita',
@@ -82,7 +82,7 @@ describe('aprovações: casos de negação', () => {
     outroWs = o.dados.workspaces[0].id
   })
 
-  test('membro sem permissão não decide o pedido de um agente que não cuida', async () => {
+  test('member without permission does not decide the request of an agent they do not look after', async () => {
     const ap = await geraPedido('@Seiva rode `echo negado-1`')
     expect(ap?.estado).toBe('pending')
     const r = await membro('POST', `/api/w/${ws}/approvals/${ap.id}`, { decisao: 'approved' })
@@ -95,7 +95,7 @@ describe('aprovações: casos de negação', () => {
     expect(de?.estado).toBe('pending')
   })
 
-  test('de fora do workspace: nem decide nem lê', async () => {
+  test('outside the workspace: neither decides nor reads', async () => {
     const ap = await geraPedido('@Seiva rode `echo negado-2`')
     const d = await fora('POST', `/api/w/${ws}/approvals/${ap.id}`, { decisao: 'approved' })
     expect([401, 403, 404]).toContain(d.status)
@@ -110,14 +110,14 @@ describe('aprovações: casos de negação', () => {
     expect(de?.estado).toBe('pending')
   })
 
-  test('sem sessão, 401', async () => {
+  test('no session, 401', async () => {
     const anonimo = navegador()
     const ap = (await dona('GET', `/api/w/${ws}/approvals?estado=pending`)).dados[0]
     const r = await anonimo('POST', `/api/w/${ws}/approvals/${ap.id}`, { decisao: 'approved' })
     expect(r.status).toBe(401)
   })
 
-  test('corpo inválido e aprovação inexistente', async () => {
+  test('invalid body and nonexistent approval', async () => {
     const ap = (await dona('GET', `/api/w/${ws}/approvals?estado=pending`)).dados[0]
     const ruim = await dona('POST', `/api/w/${ws}/approvals/${ap.id}`, { decisao: 'talvez' })
     expect(ruim.status).toBe(400)
@@ -125,7 +125,7 @@ describe('aprovações: casos de negação', () => {
     expect(nao.status).toBe(404)
   })
 
-  test('decidir duas vezes: a segunda é 409 e não muda o resultado', async () => {
+  test('deciding twice: the second is 409 and does not change the result', async () => {
     const ap = await geraPedido('@Seiva rode `echo negado-3`')
     const a = await dona('POST', `/api/w/${ws}/approvals/${ap.id}`, { decisao: 'declined' })
     expect(a.status).toBe(200)
@@ -135,7 +135,7 @@ describe('aprovações: casos de negação', () => {
     expect(lista.some((x: { id: string }) => x.id === ap.id)).toBe(true)
   })
 
-  test('decisão com versão velha é 409, não decide e fica no rastro (#533)', async () => {
+  test('decision with an old version is 409, does not decide and stays in the trail (#533)', async () => {
     const ap = await geraPedido('@Seiva rode `echo negado-versao`')
     expect(ap.versao).toMatch(/^[0-9a-f]{16}$/)
     const velha = await dona('POST', `/api/w/${ws}/approvals/${ap.id}`, {
@@ -155,7 +155,7 @@ describe('aprovações: casos de negação', () => {
     expect(certa.dados.estado).toBe('declined')
   })
 
-  test('decisão vinda do notch fica com onde notch na aprovação e no rastro (#655)', async () => {
+  test('decision coming from the notch keeps the notch place in the approval and in the trail (#655)', async () => {
     const ap = await geraPedido('@Seiva rode `echo do-notch`')
     const r = await dona('POST', `/api/w/${ws}/approvals/${ap.id}`, {
       decisao: 'declined',
@@ -175,7 +175,7 @@ describe('aprovações: casos de negação', () => {
     expect(ev?.dados).toMatchObject({ onde: 'notch', metodo: 'tap' })
   })
 
-  test('notch não aprova risco alto, ação que não volta, cofre nem comando: 403 (#655)', async () => {
+  test('notch does not approve high risk, an action that does not return, vault or command: 403 (#655)', async () => {
     const base = await geraPedido('@Seiva rode `echo base-notch`')
     // o pedido real é rodar_comando: aprovar pelo notch é 403
     const casos: Array<{ ferramenta: string; risco: 'baixo' | 'medio' | 'alto'; irreversivel?: boolean }> = [
@@ -224,7 +224,7 @@ describe('aprovações: casos de negação', () => {
     expect(rec.status).toBe(200)
   })
 
-  test('pedido baixo aprovado pelo notch grava onde notch e aparece na trilha (#655)', async () => {
+  test('low request approved by the notch records the notch place and shows in the trail (#655)', async () => {
     const base = await geraPedido('@Seiva rode `echo baixo-notch`')
     const ap = banco.criaAprovacao({
       workspaceId: ws,
@@ -258,7 +258,7 @@ describe('aprovações: casos de negação', () => {
     await dona('POST', `/api/w/${ws}/approvals/${base.id}`, { decisao: 'declined' })
   })
 
-  test('lugar desconhecido é 400 e o pedido segue pendente', async () => {
+  test('unknown place is 400 and the request stays pending', async () => {
     const ap = await geraPedido('@Seiva rode `echo lugar-errado`')
     const r = await dona('POST', `/api/w/${ws}/approvals/${ap.id}`, { decisao: 'approved', onde: 'relogio' })
     expect(r.status).toBe(400)
@@ -268,7 +268,7 @@ describe('aprovações: casos de negação', () => {
     expect(ainda?.estado).toBe('pending')
   })
 
-  test('pedido de cofre: aprovar sem valor é 400 e o pedido segue pendente', async () => {
+  test('vault request: approving without a value is 400 and the request stays pending', async () => {
     const w = await dona('GET', `/api/w/${ws}`)
     const dm = w.dados.conversas.find((c: { tipo: string }) => c.tipo === 'direta')
     await dona('POST', `/api/w/${ws}/conversations/${dm.id}/messages`, { texto: 'peça a chave CHAVE_NEG' })
@@ -298,7 +298,7 @@ describe('aprovações: casos de negação', () => {
     expect(guardados).toHaveLength(1)
   })
 
-  test('marcar só leitura exige a impressão atual da ferramenta (409 se velha)', async () => {
+  test('marking read only requires the current fingerprint of the tool (409 if old)', async () => {
     const cx = banco.criaConexao({
       workspaceId: ws,
       app: 'mcp',

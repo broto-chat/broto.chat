@@ -13,6 +13,7 @@
     "./desempenho": "./src/desempenho.ts",
     "./liberacao": "./src/liberacao.ts",
     "./processos": "./src/processos.ts",
+    "./rulePacks": "./src/rulePacks.ts",
     "./temporaria": "./src/temporaria.ts",
     "./versoes": "./src/versoes.ts"
   },

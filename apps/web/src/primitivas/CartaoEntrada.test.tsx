@@ -4,13 +4,13 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { CartaoEntrada, MEDIDAS_ENTRADA, TrioEntrada } from './CartaoEntrada'
 import { Jardim, sorteiaJardim, TOTAL_JARDIM } from './Jardim'
 
-const lê = (caminho: string) => readFileSync(new URL(caminho, import.meta.url), 'utf8')
-const inicioCss = lê('../../../desktop/recursos/inicio/inicio.css')
-const inicioJs = lê('../../../desktop/recursos/inicio/inicio.js')
-const entradaCss = lê('../entrada.css')
+const read = (caminho: string) => readFileSync(new URL(caminho, import.meta.url), 'utf8')
+const inicioCss = read('../../../desktop/recursos/inicio/inicio.css')
+const inicioJs = read('../../../desktop/recursos/inicio/inicio.js')
+const entradaCss = read('../entrada.css')
 
-describe('jardim das telas de entrada', () => {
-  test('o sorteio sai igual ao do app de computador (inicio.js)', () => {
+describe('entry screens garden', () => {
+  test('the draw matches the desktop app (inicio.js)', () => {
     const fonte = inicioJs.slice(inicioJs.indexOf('const CORES'), inicioJs.indexOf('// ---- screens'))
     const feitos: Record<string, string>[] = []
     const documento = {
@@ -39,7 +39,7 @@ describe('jardim das telas de entrada', () => {
     })
   })
 
-  test('o miolo fica livre para o cartão e o tamanho vai de 18 a 48', () => {
+  test('the middle stays free for the card and the size goes from 18 to 48', () => {
     for (const p of sorteiaJardim()) {
       expect(p.esquerda <= 32 || p.esquerda >= 68).toBe(true)
       expect(p.tamanho).toBeGreaterThanOrEqual(18)
@@ -47,15 +47,15 @@ describe('jardim das telas de entrada', () => {
     }
   })
 
-  test('são 22 Brotos escondidos dos leitores de tela', () => {
+  test('22 Brotos are hidden from screen readers', () => {
     const h = renderToStaticMarkup(<Jardim />)
     expect(h).toContain('aria-hidden="true"')
     expect(h.match(/<broto-pet/g)?.length).toBe(TOTAL_JARDIM)
   })
 })
 
-describe('cartão de entrada', () => {
-  test('as medidas-chave batem com as do inicio.css', () => {
+describe('entry card', () => {
+  test('the key measurements match inicio.css', () => {
     const cartao = inicioCss.slice(inicioCss.indexOf('\n.cartao {'), inicioCss.indexOf('@keyframes entra'))
     expect(cartao).toContain(`width: min(${MEDIDAS_ENTRADA.largura}px, 100%)`)
     expect(cartao).toContain(`border-radius: ${MEDIDAS_ENTRADA.raio}px`)
@@ -69,20 +69,20 @@ describe('cartão de entrada', () => {
     expect(nosso).toContain(`padding: ${MEDIDAS_ENTRADA.padding}`)
   })
 
-  test('as duas casas não trazem cor própria: só tokens', () => {
+  test('both places bring no color of their own: tokens only', () => {
     const semCor = (css: string) => css.replace(/rgba?\([^)]*\)|#000\b/g, '')
     expect(semCor(inicioCss)).not.toMatch(/#[0-9a-fA-F]{3,6}\b/)
     expect(semCor(entradaCss)).not.toMatch(/#[0-9a-fA-F]{3,6}\b/)
   })
 
-  test('com movimento reduzido: Brotos parados e cartão sem animação', () => {
+  test('with reduced motion: Brotos still and card without animation', () => {
     for (const css of [inicioCss, entradaCss]) {
       const bloco = css.slice(css.indexOf('prefers-reduced-motion: reduce'))
       expect(bloco).toContain('animation: none')
     }
   })
 
-  test('mostra o trio, o título e a linha de baixo', () => {
+  test('shows the trio, the title and the bottom line', () => {
     const h = renderToStaticMarkup(
       <CartaoEntrada cabecalho={<TrioEntrada />} passo="entrar" fora="Senhas no cofre.">
         <h1>Entrar no broto.chat</h1>

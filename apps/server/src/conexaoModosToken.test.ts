@@ -60,8 +60,8 @@ afterAll(async () => {
 
 const tokenGuardado = async (id: string) => cifra.decifra(banco.segredo(ws, `conexao:${id}:token`) as string)
 
-describe('Atlassian por token', () => {
-  test('token de API pessoal vira Basic com o e-mail', async () => {
+describe('Atlassian by token', () => {
+  test('personal API token becomes Basic with the email', async () => {
     const r = await pede('POST', `/api/w/${ws}/connections`, {
       app: 'atlassian',
       modoToken: 'pessoal',
@@ -76,7 +76,7 @@ describe('Atlassian por token', () => {
     expect(JSON.stringify(r.dados)).not.toContain('ATATT')
   })
 
-  test('chave de conta de serviço fica como está (vai como Bearer)', async () => {
+  test('service account key stays as is (goes as Bearer)', async () => {
     const r = await pede('POST', `/api/w/${ws}/connections`, {
       app: 'atlassian',
       nome: 'Jira (serviço)',
@@ -87,7 +87,7 @@ describe('Atlassian por token', () => {
     expect(await tokenGuardado(r.dados.conexao.id)).toBe('chave-de-servico')
   })
 
-  test('recusas: sem e-mail, e-mail inválido, modo desconhecido, e-mail sem modo, chave com espaço', async () => {
+  test('refusals: no email, invalid email, unknown mode, email without mode, key with space', async () => {
     const base = { app: 'atlassian', token: 't' }
     expect((await pede('POST', `/api/w/${ws}/connections`, { ...base, modoToken: 'pessoal' })).status).toBe(
       400,

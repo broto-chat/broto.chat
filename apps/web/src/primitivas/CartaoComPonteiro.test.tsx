@@ -4,8 +4,8 @@ import { join } from 'node:path'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { agenteOcupado, CartaoComPonteiro } from './CartaoComPonteiro'
 
-describe('cartão de agente com ponteiro', () => {
-  test('pensando ou trabalhando é ocupado; o resto não', () => {
+describe('agent card with pointer', () => {
+  test('thinking or working is busy; the rest is not', () => {
     expect(agenteOcupado('pensando')).toBe(true)
     expect(agenteOcupado('trabalhando')).toBe(true)
     expect(agenteOcupado('parado')).toBe(false)
@@ -13,7 +13,7 @@ describe('cartão de agente com ponteiro', () => {
     expect(agenteOcupado(undefined)).toBe(false)
   })
 
-  test('mantém a classe e o conteúdo do card', () => {
+  test('keeps the card class and content', () => {
     const h = renderToStaticMarkup(
       <CartaoComPonteiro agente={{ id: 'a1', estado: 'parado' }} className="te-linha marcada">
         <span>Bia</span>
@@ -22,7 +22,7 @@ describe('cartão de agente com ponteiro', () => {
     expect(h).toBe('<div class="te-linha marcada"><span>Bia</span></div>')
   })
 
-  test('ligado na lista da Equipe, no painel do agente e na abertura da conversa', () => {
+  test('wired into the Team list, the agent panel and the conversation opening', () => {
     const le = (f: string) => readFileSync(join(import.meta.dir, f), 'utf8')
     expect(le('../funcoes/equipe/Lista.tsx')).toMatch(
       /<CartaoComPonteiro\s+agente=\{a\}\s+rapido=\{false\}\s+className=\{`te-linha/,

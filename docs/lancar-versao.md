@@ -45,7 +45,7 @@ release comes out wrong, bump to the next version (version PR again, with the ne
 | Job | What comes out | When |
 |---|---|---|
 | `servidor-e-pc` | Server for VPS (x64 and arm64), Windows and Linux app (`.zip`), Windows installer (`-setup.exe`), `.deb`, SBOM. Starts the server from the package itself and checks `/api/health`. | Always |
-| `imagem` | Docker image `ghcr.io/broto-chat/broto-chat` (amd64 and arm64), with the version and `latest`. The `HEALTHCHECK` runs `bun scripts/healthcheck.ts` (the slim image has no curl): it fails if `/api/health` does not give 200 with the `publico` field or if the MCP bridge gives 404. Without credentials the bridge answers 401, as expected; only 404 means a missing route. | Always; only publishes on a tag |
+| `imagem` | Docker image `ghcr.io/broto-chat/broto.chat` (amd64 and arm64), with the version and `latest`. The `HEALTHCHECK` runs `bun scripts/healthcheck.ts` (the slim image has no curl): it fails if `/api/health` does not give 200 with the `publico` field or if the MCP bridge gives 404. Without credentials the bridge answers 401, as expected; only 404 means a missing route. | Always; only publishes on a tag |
 | `mac` | Mac app (`.zip` and `.dmg`, Apple Silicon and Intel), with the notch helper. With Apple secrets, signed and notarized (ADR 0043); without them, ad-hoc. | Always; may fail without blocking the rest |
 | `publica` | Creates the draft release with the files, the `SHA256SUMS`, each file's provenance attestation and the notes: first "Install" (`scripts/notasDeInstalacao.ts`), then the notes GitHub generates. | On a tag, after `servidor-e-pc` |
 | `publica-mac` | Puts the Mac files in the release, with attestation, and redoes the `SHA256SUMS`. | On a tag, if `mac` succeeded |
@@ -64,7 +64,7 @@ Smoke test without publishing: Actions tab › release › **Run workflow**.
 | `mac` stays on "Waiting" | It is waiting for approval in the `lancamento-mac` environment (step 4). |
 | The release stayed a draft | `publica-mac` failed midway. Check the log; to publish without the Mac, run `gh release edit <tag> --draft=false` after checking the draft's `SHA256SUMS`. |
 | A workflow does not even start ("not allowed to be used") | An action outside the repository's list. See "Adding a new action" in [seguranca-do-repositorio.md](seguranca-do-repositorio.md). |
-| `imagem` fails with `permission_denied: read_package` | The `broto-chat` package on GitHub does not give write access to this repository. On the package page › Package settings › Manage Actions access, add `broto-chat/broto-chat` with the Write role and run again. |
+| `imagem` fails with `permission_denied: read_package` | The `broto.chat` package on GitHub does not give write access to this repository. On the package page › Package settings › Manage Actions access, add `broto-chat/broto.chat` with the Write role and run again. |
 | `imagem` fails downloading BuildKit ("authentication required") | Docker Hub refused the anonymous download. Run the job again. The builder already pulls images through the `mirror.gcr.io` mirror, which avoids most of these refusals. |
 | `mac` sits in the queue without starting | GitHub's Mac machine queue. Wait or cancel and run again. If it does not go out, check in the organization's Settings › Actions that GitHub's machines are enabled. |
 | `mac` fails at "is Apple signing on?" | There is `MAC_TEAM_ID` without the Apple secrets: on a tag, the Mac does not go out ad-hoc by mistake. Put the secrets in the `lancamento-mac` environment or remove the variable. |
@@ -78,4 +78,4 @@ Smoke test without publishing: Actions tab › release › **Run workflow**.
   refusal and installs. The page reports the rollback to the workspace's server only once.
 - Installations from before 0.2.15 still look at the old repository and need a
   manual update, once: on Mac and Windows, by downloading the installer; on a VPS, with
-  `curl -fsSL https://raw.githubusercontent.com/broto-chat/broto-chat/main/instalar.sh | sudo sh -s -- --atualizar`.
+  `curl -fsSL https://raw.githubusercontent.com/broto-chat/broto.chat/main/instalar.sh | sudo sh -s -- --atualizar`.

@@ -31,6 +31,7 @@ export const esquema = z.object({
   BROTO_SECRET: z.string().min(32).optional(),
   BROTO_SECRET_NOVO: z.string().min(32).optional(),
   MAQUINA_BIN: z.string().optional(),
+  MAQUINA_ESPERA_S: z.coerce.number().int().min(0).max(1800).default(120),
   WEB_DIR: z.string().optional(),
   ANTHROPIC_API_KEY: z.string().optional(),
   OPENAI_API_KEY: z.string().optional(),

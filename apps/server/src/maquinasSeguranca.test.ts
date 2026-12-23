@@ -1,4 +1,4 @@
-import { describe, expect, spyOn, test } from 'bun:test'
+import { afterEach, describe, expect, spyOn, test } from 'bun:test'
 import { Banco } from '@broto/db'
 import type { Maquina, Ordem } from '@broto/tipos'
 import { CentralMaquinas, novoToken } from './maquinas'
@@ -11,12 +11,22 @@ const central = () =>
     dataDir: '/tmp/broto-teste',
   })
 
-const liga = (c: CentralMaquinas, maquinaId: string) =>
-  c.websocket.open({
+type Ws = Parameters<CentralMaquinas['websocket']['open']>[0]
+const abertas: (() => void)[] = []
+afterEach(() => {
+  for (const fecha of abertas.splice(0)) fecha()
+})
+
+const liga = (c: CentralMaquinas, maquinaId: string) => {
+  const ws = {
     data: { tipo: 'canal', maquinaId },
     send: () => 0,
     close: () => {},
-  } as unknown as Parameters<typeof c.websocket.open>[0])
+    ping: () => 0,
+  } as unknown as Ws
+  c.websocket.open(ws)
+  abertas.push(() => c.websocket.close(ws))
+}
 
 const manda = (c: CentralMaquinas, maquinaId: string, ordem: Ordem) =>
   c.pede(maquinaId, ordem, 5).catch(() => null)

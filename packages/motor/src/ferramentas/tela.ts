@@ -48,7 +48,7 @@ export const ferramentas: Ferramenta[] = [
     risco: () => 'baixo',
     titulo: (a) => `Click at ${Math.round(Number(a.x))}, ${Math.round(Number(a.y))}`,
     async executa(ctx, a) {
-      const m = maquinaLivre(ctx)
+      const m = await maquinaLivre(ctx)
       const acao = a.duplo ? 'duplo' : a.botao === 'direito' ? 'direito' : 'clicar'
       await m.central.pede(m.id, {
         tipo: 'mouse',
@@ -70,7 +70,7 @@ export const ferramentas: Ferramenta[] = [
     risco: () => 'baixo',
     titulo: (a) => `Type "${texto(a.texto).slice(0, 40)}"`,
     async executa(ctx, a) {
-      const m = maquinaLivre(ctx)
+      const m = await maquinaLivre(ctx)
       await m.central.pede(m.id, {
         tipo: 'teclado',
         agente: ctx.agente.id,
@@ -90,7 +90,7 @@ export const ferramentas: Ferramenta[] = [
     risco: () => 'baixo',
     titulo: (a) => `Press ${texto(a.teclas)}`,
     async executa(ctx, a) {
-      const m = maquinaLivre(ctx)
+      const m = await maquinaLivre(ctx)
       await m.central.pede(m.id, {
         tipo: 'teclado',
         agente: ctx.agente.id,
@@ -117,7 +117,7 @@ export const ferramentas: Ferramenta[] = [
     risco: () => 'baixo',
     titulo: (a) => `Scroll ${texto(a.direcao, 'baixo')}`,
     async executa(ctx, a) {
-      const m = maquinaLivre(ctx)
+      const m = await maquinaLivre(ctx)
       await m.central.pede(m.id, {
         tipo: 'mouse',
         agente: ctx.agente.id,
@@ -143,7 +143,7 @@ export const ferramentas: Ferramenta[] = [
         .replace(/^https?:\/\//, '')
         .slice(0, 60)} in the browser`,
     async executa(ctx, a) {
-      const m = maquinaLivre(ctx)
+      const m = await maquinaLivre(ctx)
       const url = texto(a.url)
       if (!/^https?:\/\//.test(url)) throw new Error('the address must start with http:// or https://')
       confereSite(ctx.agente, url)

@@ -17,7 +17,7 @@ const sh = (c: string, cwd = pasta) => {
   return { codigo: p.exitCode ?? 1, saida: `${p.stdout}${p.stderr}`, estouro: null }
 }
 
-function repo(nome: string, arquivos: Record<string, string>) {
+function repo(nome: string, arquivos: Record<string, string>, remoto = '') {
   const dir = join(pasta, nome)
   mkdirSync(dir, { recursive: true })
   for (const [k, v] of Object.entries(arquivos)) {
@@ -25,7 +25,7 @@ function repo(nome: string, arquivos: Record<string, string>) {
     writeFileSync(join(dir, k), v)
   }
   sh(
-    'git init -q -b main && git config user.email a@b.c && git config user.name a && git add -A && git commit -qm x',
+    `git init -q -b main && git config user.email a@b.c && git config user.name a && git add -A && git commit -qm x${remoto ? ` && git remote add origin ${remoto}` : ''}`,
     dir,
   )
   return dir
@@ -110,5 +110,23 @@ describe('the contract is born with the gates the project already has', () => {
     expect(JSON.parse(sh('cat broto.json', dir).saida).portoes.map((x: { nome: string }) => x.nome)).toEqual([
       'make-test',
     ])
+  })
+})
+
+describe('a repository without a contract gets one proposed, once', () => {
+  test('verificar_projeto brings it up once; after propose_contract, never again', async () => {
+    repo('sem-contrato', { 'src/a.ts': 'ok\n' }, 'git@github.com:Time/Sem.git')
+    const primeira = await usa('verificar_projeto', { pasta: 'sem-contrato', portoes: false })
+    expect(primeira).toContain('time/sem has no project contract')
+    expect(primeira).toContain('propose_contract')
+    expect(await usa('verificar_projeto', { pasta: 'sem-contrato', portoes: false })).not.toContain(
+      'no project contract',
+    )
+    expect(await usa('propose_contract', { pasta: 'sem-contrato' })).toContain(
+      'The project got a broto.json.',
+    )
+    expect(
+      db.eventos(w.id, 5, { tipo: 'contract.proposed', dado: ['repositorio', 'time/sem'] }),
+    ).toHaveLength(1)
   })
 })

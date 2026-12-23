@@ -16,6 +16,7 @@ export const funcao: Funcao = {
     'ajustes-comportamento',
     'ajustes-autonomia',
     'ajustes-ia',
+    'ajustes-ia-uso',
     'ajustes-ia-claude',
     'ajustes-ia-voz',
     'ajustes-apps',

@@ -88,7 +88,7 @@ export function planeja(e: Execucao, a: Agente): Plano {
         ferramenta: 'pedir_ajuda_na_tela',
         titulo: 'I need you on the screen: Sign in to the company account on the dashboard',
         resumo: '',
-        risco: 'baixo',
+        risco: 'low',
         argumentos: {
           o_que: 'Sign in to the company account on the dashboard',
           detalhe: 'The sign-in page is already open. If it asks for a code, it arrives on your phone.',
@@ -121,7 +121,7 @@ export function planeja(e: Execucao, a: Agente): Plano {
         ferramenta: 'cofre_pedir',
         titulo: `Request ${login ? 'the login' : 'the key'} "${nome}"`,
         resumo: '',
-        risco: 'medio',
+        risco: 'medium',
         argumentos: {
           tipo: login ? 'login' : 'chave',
           nome,
@@ -411,7 +411,7 @@ export function planeja(e: Execucao, a: Agente): Plano {
           ferramenta: `${gh.slug}__create_issue`,
           titulo: `${gh.nome}: Create issue`,
           resumo: `repo: broto-chat/broto.chat\ntitle: ${titulo}`,
-          risco: 'medio',
+          risco: 'medium',
           argumentos: { repo: 'broto-chat/broto.chat', title: titulo },
         },
         conclui: () => ({
@@ -439,7 +439,7 @@ export function planeja(e: Execucao, a: Agente): Plano {
           ferramenta: `${sl.slug}__slack_send_message`,
           titulo: `${sl.nome}: Send message`,
           resumo: `channel: #product\n${texto}`,
-          risco: 'medio',
+          risco: 'medium',
           argumentos: { channel: '#product', text: texto },
         },
         conclui: () => ({ texto: 'I sent it in #product on Slack. Two people already reacted with 👍.' }),
@@ -529,7 +529,7 @@ export function planeja(e: Execucao, a: Agente): Plano {
         ferramenta: 'rodar_comando',
         titulo: `Run ${comando}`,
         resumo: `${comando}\n(in the agent folder)`,
-        risco: 'alto',
+        risco: 'high',
         argumentos: { comando },
       },
       conclui: () => ({

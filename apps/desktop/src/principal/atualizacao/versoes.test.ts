@@ -8,6 +8,7 @@ import {
   recusa,
   recusasValendo,
   valeInstalar,
+  versaoSegura,
 } from './versoes'
 
 describe('maisNova', () => {
@@ -112,5 +113,15 @@ describe('ajustaAtualizacao', () => {
   })
   test('liga e desliga o automático', () => {
     expect(ajustaAtualizacao(base, { automatica: false }).automatica).toBe(false)
+  })
+})
+
+describe('versaoSegura', () => {
+  test('aceita semver e rejeita o que muda a linha de comando', () => {
+    expect(versaoSegura('0.3.0')).toBe('0.3.0')
+    expect(versaoSegura('0.3.0-beta.2')).toBe('0.3.0-beta.2')
+    for (const ruim of ['0.3.0 & calc', '../0.3.0', '0.3.0"', 'v0.3.0', '']) {
+      expect(() => versaoSegura(ruim)).toThrow()
+    }
   })
 })

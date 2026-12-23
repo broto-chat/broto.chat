@@ -6,6 +6,13 @@ export function maisNova(a: string, b: string) {
   return comparaSemver(a, b) > 0
 }
 
+const VERSAO_SEGURA = /^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$/
+
+export function versaoSegura(v: string) {
+  if (!VERSAO_SEGURA.test(v)) throw new Error('versão inválida')
+  return v
+}
+
 const limpa = (v: string) => v.replace(/^v/, '')
 const MAXIMO = 10
 

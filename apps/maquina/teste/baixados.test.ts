@@ -7,7 +7,7 @@ import { leBaixado, listaBaixados, MAX_BAIXADO, pastaBaixados, preparaDownloads 
 const raiz = pastaTemporaria('broto-baixados-')
 afterAll(() => rmSync(raiz, { recursive: true, force: true }))
 
-describe('downloads do navegador do agente (ADR 0060)', () => {
+describe('agent browser downloads (ADR 0060)', () => {
   const pasta = join(raiz, 'agente')
   const dir = pastaBaixados(pasta)
   mkdirSync(dir, { recursive: true })
@@ -19,21 +19,21 @@ describe('downloads do navegador do agente (ADR 0060)', () => {
   utimesSync(join(dir, 'antigo.csv'), new Date(2026, 0, 1), new Date(2026, 0, 1))
   writeFileSync(join(pasta, 'segredo.txt'), 'fora dos downloads')
 
-  test('lista só arquivos terminados, do mais novo ao mais velho', () => {
+  test('lists only finished files, newest to oldest', () => {
     expect(listaBaixados(pasta).map((a) => a.nome)).toEqual(['relatorio.xlsx', 'antigo.csv'])
   })
 
-  test('sem pasta de downloads, lista vazia', () => {
+  test('without a downloads folder, empty list', () => {
     expect(listaBaixados(join(raiz, 'outro'))).toEqual([])
   })
 
-  test('lê um arquivo pelo nome, em base64', () => {
+  test('reads a file by name, in base64', () => {
     const b = leBaixado(pasta, 'relatorio.xlsx')
     expect(Buffer.from(b.base64, 'base64').toString()).toBe('planilha')
     expect(b.tamanho).toBe(8)
   })
 
-  test('nada fora da pasta, escondido, pela metade, pasta ou grande demais', () => {
+  test('nothing outside the folder, hidden, partial, a folder or too large', () => {
     expect(() => leBaixado(pasta, '../segredo.txt')).toThrow('invalid file name')
     expect(() => leBaixado(pasta, '/etc/passwd')).toThrow('invalid file name')
     expect(() => leBaixado(pasta, '.escondido')).toThrow('invalid file name')
@@ -44,7 +44,7 @@ describe('downloads do navegador do agente (ADR 0060)', () => {
     expect(() => leBaixado(pasta, 'enorme.zip')).toThrow('the limit to deliver is 10 MB')
   })
 
-  test('o Chrome baixa direto na pasta, sem perguntar, e as outras preferências ficam', () => {
+  test('Chrome downloads straight into the folder without asking, and the other preferences stay', () => {
     const perfil = join(raiz, 'perfil')
     mkdirSync(join(perfil, 'Default'), { recursive: true })
     writeFileSync(join(perfil, 'Default', 'Preferences'), JSON.stringify({ outra: 1, download: { x: 2 } }))

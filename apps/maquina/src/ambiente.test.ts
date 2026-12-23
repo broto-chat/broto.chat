@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test'
 import { ambienteDoAgente, programasInstalados } from './ambiente'
 
 describe('ambienteDoAgente', () => {
-  test('na máquina do agente: HOME, npm -g e PATH na pasta dele, sem variáveis do processo', () => {
+  test('on the agent machine: HOME, npm -g and PATH in its folder, without process variables', () => {
     process.env.BROTO_TOKEN = 'segredo'
     const e = ambienteDoAgente({ pasta: '/dados/a1', computador: false, display: 3, extra: { CHAVE: 'x' } })
     expect(e.HOME).toBe('/dados/a1')
@@ -15,13 +15,13 @@ describe('ambienteDoAgente', () => {
     expect(e.BROTO_TOKEN).toBeUndefined()
     delete process.env.BROTO_TOKEN
   })
-  test('no computador da pessoa, HOME e PATH continuam os dela', () => {
+  test("on the person's computer, HOME and PATH stay theirs", () => {
     const e = ambienteDoAgente({ pasta: '/p', computador: true, display: null })
     expect(e.HOME).toBe(process.env.HOME as string)
     expect(e.NPM_CONFIG_PREFIX).toBeUndefined()
     expect(e.DISPLAY).toBeUndefined()
   })
-  test('sem LANG no processo, os comandos rodam em UTF-8, e um LANG que veio é mantido', () => {
+  test('without LANG in the process, commands run in UTF-8, and a LANG that was set is kept', () => {
     const antes = process.env.LANG
     delete process.env.LANG
     const sem = ambienteDoAgente({ pasta: '/p', computador: true, display: null })
@@ -33,7 +33,7 @@ describe('ambienteDoAgente', () => {
   })
 })
 
-test('programasInstalados acha pelo menos o bun e o git', () => {
+test('programasInstalados finds at least bun and git', () => {
   const p = programasInstalados()
   expect(p).toContain('bun')
   expect(p).toContain('git')

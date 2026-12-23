@@ -116,7 +116,8 @@ describe('fluxos entre agentes', () => {
       {
         provedor: 'claude-code',
         juiz: (ped) => {
-          const texto = ped.turnos.at(-1)?.texto ?? ''
+          const ultimo = ped.turnos.at(-1)
+          const texto = ultimo?.papel === 'usuario' ? ultimo.texto : ''
           vistos.push(texto)
           return texto.includes('review it') ? 'yes' : 'no'
         },

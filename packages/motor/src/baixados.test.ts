@@ -91,8 +91,8 @@ function prepara(chamadas: Chamada[], nomeNaMaquina = 'Relatório 07-12.xlsx') {
   return { db, w, motor, teo, conversa, pede, vistos, ordens, dataDir }
 }
 
-describe('downloads do navegador', () => {
-  test('lista e entrega na conversa, com o acesso só ao computador', async () => {
+describe('browser downloads', () => {
+  test('lists and delivers in the conversation, with access only to the computer', async () => {
     const { db, motor, teo, conversa, pede, vistos, dataDir } = prepara([
       { id: 'c1', nome: 'navegador_baixados', argumentos: {} },
       {
@@ -122,7 +122,7 @@ describe('downloads do navegador', () => {
     expect(final?.partes.some((x) => x.tipo === 'entrega')).toBe(true)
   })
 
-  test('nome perigoso vindo da máquina não sai da pasta do agente', async () => {
+  test("a dangerous name coming from the machine does not leave the agent's folder", async () => {
     const { db, motor, teo, pede, dataDir } = prepara(
       [{ id: 'c1', nome: 'entregar_baixado', argumentos: { nome: 'x' } }],
       '../../fora.xlsx',
@@ -134,7 +134,7 @@ describe('downloads do navegador', () => {
     expect(existsSync(join(dataDir, 'fora.xlsx'))).toBe(false)
   })
 
-  test('navegador_reiniciar fecha o navegador do agente na máquina', async () => {
+  test("navegador_reiniciar closes the agent's browser on the machine", async () => {
     const { motor, teo, pede, ordens } = prepara([{ id: 'c1', nome: 'navegador_reiniciar', argumentos: {} }])
     pede('o navegador travou, reinicie')
     await motor.ocioso()

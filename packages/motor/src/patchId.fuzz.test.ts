@@ -55,8 +55,8 @@ const escreve = (lista: Arquivo[]) =>
     .map((l) => `${l}\n`)
     .join('')
 
-describe('fuzz do patch-id', () => {
-  test('igual ao git patch-id --stable em diffs ao acaso', () => {
+describe('patch-id fuzz', () => {
+  test('same as git patch-id --stable on random diffs', () => {
     fc.assert(
       fc.property(arquivos, (lista) => {
         const diff = escreve(lista)
@@ -66,7 +66,7 @@ describe('fuzz do patch-id', () => {
     )
   })
 
-  test('não muda com a ordem dos arquivos, a posição dos trechos nem os ids do index', () => {
+  test('does not change with file order, hunk position or index ids', () => {
     fc.assert(
       fc.property(arquivos, fc.integer({ min: 1, max: 500 }), hexa, (lista, desvio, outro) => {
         const mexido = [...lista].reverse().map((a) => ({
@@ -79,7 +79,7 @@ describe('fuzz do patch-id', () => {
     )
   })
 
-  test('não muda com espaços dentro das linhas', () => {
+  test('does not change with spaces inside lines', () => {
     fc.assert(
       fc.property(arquivos, (lista) => {
         const espacado = lista.map((a) => ({
@@ -94,7 +94,7 @@ describe('fuzz do patch-id', () => {
     )
   })
 
-  test('uma linha a mais muda o patch-id', () => {
+  test('one extra line changes the patch-id', () => {
     fc.assert(
       fc.property(arquivos, conteudo, (lista, extra) => {
         const [primeiro, ...resto] = lista as [Arquivo, ...Arquivo[]]

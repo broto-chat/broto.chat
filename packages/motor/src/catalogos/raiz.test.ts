@@ -4,14 +4,14 @@ import { ptBR } from './pt-BR/raiz'
 
 const marcas = (texto: string) => (texto.match(/\{\w+\}/g) ?? []).sort().join(',')
 
-describe('catálogos da raiz do motor', () => {
+describe('engine root catalogs', () => {
   const chaves = Object.keys(en) as (keyof typeof en)[]
 
-  test('o português tem as mesmas chaves do inglês', () => {
+  test('pt-BR has the same keys as English', () => {
     expect(Object.keys(ptBR).sort()).toEqual([...chaves].sort())
   })
 
-  test('nenhum texto vazio e os mesmos parâmetros nos dois idiomas', () => {
+  test('no empty text and the same parameters in both languages', () => {
     for (const k of chaves) {
       expect(en[k].trim()).not.toBe('')
       expect(ptBR[k].trim()).not.toBe('')
@@ -19,7 +19,7 @@ describe('catálogos da raiz do motor', () => {
     }
   })
 
-  test('o inglês não usa travessão', () => {
+  test('English does not use an em dash', () => {
     for (const k of chaves) expect(en[k]).not.toMatch(/[—–]/)
   })
 })

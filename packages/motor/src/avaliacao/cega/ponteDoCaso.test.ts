@@ -19,8 +19,8 @@ const chama = (id: number, name: string, args: Record<string, unknown> = {}) => 
   params: { name, arguments: args },
 })
 
-describe('ponte das ferramentas do caso', () => {
-  test('lista as ferramentas, responde o que o caso manda e grava cada chamada', () => {
+describe('case tools bridge', () => {
+  test('lists the tools, answers what the case says and records each call', () => {
     const s = servidorDoCaso(ferramentas, respostas)
     expect(
       s.responde({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-03-26' } }),
@@ -55,7 +55,7 @@ describe('ponte das ferramentas do caso', () => {
     ).toEqual([true, true, true])
   })
 
-  test('responde lotes e ignora notificações dentro deles', () => {
+  test('answers batches and ignores notifications inside them', () => {
     const s = servidorDoCaso(ferramentas)
     const r = s.responde([
       { jsonrpc: '2.0', method: 'notifications/initialized' },
@@ -66,7 +66,7 @@ describe('ponte das ferramentas do caso', () => {
     ])
   })
 
-  test('o servidor local só atende com o token e fecha no fim', async () => {
+  test('the local server only answers with the token and closes at the end', async () => {
     let atende: ((p: Request) => Response | Promise<Response>) | undefined
     let parado = false
     const serve: Serve = (o) => {

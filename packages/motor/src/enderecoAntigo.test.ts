@@ -5,8 +5,8 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { Apps } from './apps'
 
-describe('endereço que liga todos os grupos de ferramentas', () => {
-  test('sai o toolsets=all, ficam os outros parâmetros e os grupos escolhidos', () => {
+describe('address that turns on all tool groups', () => {
+  test('toolsets=all is dropped, the other parameters and the chosen groups stay', () => {
     expect(semTodosOsGrupos('https://mcp.datadoghq.com/v1/mcp?toolsets=all')).toBe(
       'https://mcp.datadoghq.com/v1/mcp',
     )
@@ -20,7 +20,7 @@ describe('endereço que liga todos os grupos de ferramentas', () => {
     expect(semTodosOsGrupos('não é endereço')).toBe('não é endereço')
   })
 
-  test('na subida, a conexão antiga perde o toolsets=all, mantém o login e refaz a lista de ferramentas', async () => {
+  test('on upgrade, the old connection loses toolsets=all, keeps the login and rebuilds the tool list', async () => {
     const db = new Banco()
     const p = db.criaPessoa('a@b.c', 'Ana', 'x')
     const w = db.criaWorkspace('Time', p.id)

@@ -54,7 +54,7 @@ function cena(juntaMs = 0) {
 }
 
 describe('caixa de entrada', () => {
-  test('o mesmo evento com a mesma chave entra uma vez só', async () => {
+  test('the same event with the same key enters only once', async () => {
     const { db, w, motor, mensagem } = cena()
     const a = mensagem('oi', 'entrega-1')
     const b = mensagem('oi', 'entrega-1')
@@ -66,7 +66,7 @@ describe('caixa de entrada', () => {
     expect(db.eventosEntrada(w.id).map((e) => e.estado)).toEqual(['done'])
   })
 
-  test('mensagens seguidas viram uma execução só', async () => {
+  test('consecutive messages become a single run', async () => {
     const { db, w, motor, mensagem } = cena(60)
     mensagem('primeiro')
     mensagem('segundo')
@@ -80,7 +80,7 @@ describe('caixa de entrada', () => {
     expect(db.eventosEntrada(w.id).every((e) => e.estado === 'done' && e.execucaoId === es[0]?.id)).toBe(true)
   })
 
-  test('encerrar cancela o que estava esperando para juntar mensagens', async () => {
+  test('closing cancels what was waiting to merge messages', async () => {
     const { db, w, motor, mensagem } = cena(30)
     mensagem('oi')
     motor.encerra()
@@ -88,7 +88,7 @@ describe('caixa de entrada', () => {
     expect(db.execucoes(w.id)).toHaveLength(0)
   })
 
-  test('banco fechado antes da hora não derruba o timer de juntar mensagens', async () => {
+  test('a database closed too early does not bring down the message merge timer', async () => {
     const { db, mensagem } = cena(30)
     mensagem('oi')
     db.fecha()
@@ -103,7 +103,7 @@ describe('caixa de entrada', () => {
     expect(erros).toHaveLength(1)
   })
 
-  test('com o agente ocupado, o que chega espera a próxima execução', () => {
+  test('with the agent busy, what arrives waits for the next run', () => {
     const { db, w, agente, conversa, motor } = cena()
     db.criaExecucao({ workspaceId: w.id, agenteId: agente.id, conversaId: conversa.id, pedido: 'antes' })
     db.criaEvento({
@@ -117,7 +117,7 @@ describe('caixa de entrada', () => {
     expect(db.eventosEntrada(w.id)[0]?.estado).toBe('pending')
   })
 
-  test('execução de um servidor que morreu volta para a fila quando o lease vence', () => {
+  test('a run from a server that died goes back to the queue when the lease expires', () => {
     const { db, w, agente, conversa } = cena()
     const outro = motorEm(db, 'b')
     const e = db.criaExecucao({
@@ -136,7 +136,7 @@ describe('caixa de entrada', () => {
     expect(db.execucao(e.id)?.estado).toBe('queued')
   })
 
-  test('com dois servidores, a rotina dispara uma vez só', async () => {
+  test('with two servers, the routine fires only once', async () => {
     const { db, w, agente, motor } = cena()
     const outro = motorEm(db, 'b')
     const r = db.criaRotina({
@@ -160,7 +160,7 @@ describe('caixa de entrada', () => {
     expect(db.rotina(r.id)?.ultimoEstado).toBe('ready')
   })
 
-  test('webhook repetido com o mesmo id de entrega roda uma vez', async () => {
+  test('a repeated webhook with the same delivery id runs once', async () => {
     const { db, w, agente, motor } = cena()
     const r = db.criaRotina({
       workspaceId: w.id,

@@ -18,11 +18,11 @@ const rodarComoAMaquina: Rodar = async (comando) => {
 }
 
 describe('leArquivoInteiro', () => {
-  test('um broto.json maior que o corte da máquina chega inteiro e com acentos', async () => {
+  test('a broto.json larger than the machine cut arrives whole and with accents', async () => {
     const pasta = pastaTemporaria('le-inteiro-')
     const regras = Array.from({ length: 600 }, (_, i) => ({
       id: `regra-${i}`,
-      mensagem: 'não comente código ✓',
+      mensagem: 'do not comment code ✓',
     }))
     const texto = JSON.stringify({ versao: 1, regras }, null, 2)
     expect(texto.length).toBeGreaterThan(LIMITE_DA_MAQUINA * 2)
@@ -32,7 +32,7 @@ describe('leArquivoInteiro', () => {
     expect(lido.saida).toBe(texto)
   })
 
-  test('arquivo que não existe devolve código de erro e nada lido', async () => {
+  test('a file that does not exist returns an error code and nothing read', async () => {
     const pasta = pastaTemporaria('le-inteiro-')
     const lido = await leArquivoInteiro(rodarComoAMaquina, `cd '${pasta}' && `, 'broto.json')
     expect(lido.codigo).not.toBe(0)

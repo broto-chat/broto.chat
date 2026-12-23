@@ -28,8 +28,8 @@ function sshFalso(nome: string, corpo: string) {
   return sh
 }
 
-describe('túnel do banco', () => {
-  test('lê o túnel com ou sem as quebras de linha que o campo de senha tira', () => {
+describe('database tunnel', () => {
+  test('reads the tunnel with or without the line breaks the password field strips', () => {
     const t = leTunelSsh(VALOR)
     expect(t).toMatchObject({
       usuario: 'ec2-user',
@@ -43,7 +43,7 @@ describe('túnel do banco', () => {
     expect(leTunelSsh(`ssh://u@b\nhostkey: ${HOST_KEY}\n${CHAVE}`).porta).toBe(22)
   })
 
-  test('sem host key, sem chave ou com destino estranho, recusa sem mostrar a chave', () => {
+  test('without a host key, without a key or with a strange destination, refuses without showing the key', () => {
     expect(() => leTunelSsh(`ssh://u@b:22\n${CHAVE}`)).toThrow('hostkey')
     expect(() => leTunelSsh(`ssh://u@b:22\nhostkey: ${HOST_KEY}`)).toThrow('private key')
     expect(() => leTunelSsh(`http://u@b\nhostkey: ${HOST_KEY}\n${CHAVE}`)).toThrow('ssh://')
@@ -57,7 +57,7 @@ describe('túnel do banco', () => {
     }
   })
 
-  test('o endereço diz qual item é o túnel', () => {
+  test('the address says which item is the tunnel', () => {
     expect(enderecoComTunel('postgres://r:s@db.interno:5432/app?ssh=BASTION&sslmode=require')).toEqual({
       endereco: 'postgres://r:s@db.interno:5432/app?sslmode=require',
       item: 'BASTION',
@@ -65,7 +65,7 @@ describe('túnel do banco', () => {
     expect(enderecoComTunel('postgres://r:s@db:5432/app').item).toBeNull()
   })
 
-  test('o ssh confere a chave do bastion e só encaminha uma porta', () => {
+  test('ssh checks the bastion key and only forwards one port', () => {
     const t = leTunelSsh(VALOR)
     const args = argumentosDoSsh(t, { chave: '/tmp/k', conhecidos: '/tmp/c' }, 40000, {
       host: 'db',
@@ -77,7 +77,7 @@ describe('túnel do banco', () => {
     expect(linhaDeHostConhecido(t)).toBe(`[bastion.exemplo.com]:2222 ${HOST_KEY}\n`)
   })
 
-  test('abre o túnel só durante a consulta e apaga a chave depois', async () => {
+  test('opens the tunnel only during the query and deletes the key afterwards', async () => {
     const registro = join(pasta, 'args.json')
     const ssh = sshFalso(
       'ssh-ok',
@@ -109,7 +109,7 @@ await new Promise(() => {})`,
     expect(existsSync(visto.chave)).toBe(false)
   })
 
-  test('túnel que não abre devolve o motivo do ssh e não roda a consulta', async () => {
+  test('a tunnel that does not open returns the ssh reason and does not run the query', async () => {
     const ssh = sshFalso('ssh-falha', `console.error('Host key verification failed.')\nprocess.exit(255)`)
     let rodou = false
     await expect(

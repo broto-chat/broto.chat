@@ -43,12 +43,12 @@ function cenario(contas: { id: Id; falha?: ErroDeConta | Error }[]) {
 }
 
 describe('várias contas por provedor', () => {
-  test('sem conta nenhuma usa o login da máquina', async () => {
+  test('with no account at all uses the machine login', async () => {
     const { p } = cenario([])
     expect(((await p.responde(pedido)) as unknown as { texto: string }).texto).toBe('máquina')
   })
 
-  test('a primeira no limite é marcada e a próxima responde', async () => {
+  test('the first at the limit is flagged and the next one answers', async () => {
     const { p, marcadas, usadas, boas } = cenario([
       { id: 'c1', falha: new ErroDeConta('limite_esgotado', 'Claude', 'limite', 123) },
       { id: 'c2' },
@@ -59,7 +59,7 @@ describe('várias contas por provedor', () => {
     expect(boas).toEqual(['c2'])
   })
 
-  test('login expirado também troca de conta', async () => {
+  test('an expired login also switches account', async () => {
     const { p, marcadas } = cenario([
       { id: 'c1', falha: new ErroDeConta('login_expirado', 'Claude', 'saiu') },
       { id: 'c2' },
@@ -68,7 +68,7 @@ describe('várias contas por provedor', () => {
     expect(marcadas).toEqual([['c1', 'login_expirado']])
   })
 
-  test('todas indisponíveis: devolve o erro da última, sem cair para a máquina', async () => {
+  test('all unavailable: returns the last error, without falling back to the machine', async () => {
     const { p, marcadas } = cenario([
       { id: 'c1', falha: new ErroDeConta('limite_esgotado', 'Claude', 'limite') },
       { id: 'c2', falha: new ErroDeConta('credito_esgotado', 'Claude', 'crédito') },
@@ -77,7 +77,7 @@ describe('várias contas por provedor', () => {
     expect(marcadas.map(([id]) => id)).toEqual(['c1', 'c2'])
   })
 
-  test('erro que não é de conta não troca nem marca', async () => {
+  test('an error that is not an account error neither switches nor flags', async () => {
     const { p, marcadas } = cenario([{ id: 'c1', falha: new Error('rede caiu') }, { id: 'c2' }])
     await expect(p.responde(pedido)).rejects.toThrow('rede caiu')
     expect(marcadas).toEqual([])

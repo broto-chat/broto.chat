@@ -50,7 +50,7 @@ describe('event map', () => {
     const a = {
       tipo: 'mensagem',
       conversaId: 'c1',
-      mensagem: { id: 'm1', autorTipo: 'pessoa', threadId: null },
+      mensagem: { id: 'm1', autorTipo: 'person', threadId: null },
     } as Aviso
     ev.processa(a)
     ev.processa(a)
@@ -61,13 +61,13 @@ describe('event map', () => {
     ev.processa({
       tipo: 'mensagem',
       conversaId: 'c1',
-      mensagem: { id: 'm1', autorTipo: 'pessoa', threadId: null },
+      mensagem: { id: 'm1', autorTipo: 'person', threadId: null },
     } as Aviso)
     const b = monta()
     b.ev.processa({
       tipo: 'mensagem',
       conversaId: 'c1',
-      mensagem: { id: 'm2', autorTipo: 'agente', threadId: null },
+      mensagem: { id: 'm2', autorTipo: 'agent', threadId: null },
     } as Aviso)
     expect(vistas.length + b.vistas.length).toBe(0)
   })

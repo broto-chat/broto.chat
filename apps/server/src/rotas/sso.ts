@@ -68,7 +68,7 @@ function rotasSso<E extends Env>({ app, db, cifra, publico, seguro, avisa }: Opc
       db.registra({
         workspaceId: ws.id,
         tipo: 'pessoa.entrou',
-        atorTipo: 'pessoa',
+        atorTipo: 'person',
         atorId: pessoa.id,
         resumo: `${pessoa.nome} joined through ${quem.via}`,
         dados: { email: pessoa.email },
@@ -105,7 +105,7 @@ function rotasSso<E extends Env>({ app, db, cifra, publico, seguro, avisa }: Opc
     db.registra({
       workspaceId: ws.id,
       tipo: 'pessoa.sso_ligado',
-      atorTipo: 'pessoa',
+      atorTipo: 'person',
       atorId: p.id,
       resumo: `${p.nome} turned on SSO on the account`,
       dados: { email: p.email },
@@ -454,7 +454,7 @@ export function rotas({ w, cfg, db, cifra, relogios, txt, exige, app, seguro, av
       db.registra({
         workspaceId: x.workspaceId,
         tipo: 'sso.dominio',
-        atorTipo: 'sistema',
+        atorTipo: 'system',
         atorId: null,
         resumo: `The TXT record of ${x.dominio} is gone: the domain no longer counts for SSO`,
         dados: { dominio: x.dominio },
@@ -490,7 +490,7 @@ export function rotas({ w, cfg, db, cifra, relogios, txt, exige, app, seguro, av
     db.registra({
       workspaceId: ws.id,
       tipo: 'sso.dominio',
-      atorTipo: 'pessoa',
+      atorTipo: 'person',
       atorId: c.get('pessoa').id,
       resumo: `Proved the domain ${x.dominio} for SSO`,
       dados: { dominio: x.dominio },
@@ -507,7 +507,7 @@ export function rotas({ w, cfg, db, cifra, relogios, txt, exige, app, seguro, av
     db.registra({
       workspaceId: ws.id,
       tipo: 'sso.segredo',
-      atorTipo: 'pessoa',
+      atorTipo: 'person',
       atorId: c.get('pessoa').id,
       resumo: b.valor ? 'Saved the SSO secret' : 'Deleted the SSO secret',
       dados: {},

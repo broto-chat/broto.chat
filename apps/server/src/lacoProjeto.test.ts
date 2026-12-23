@@ -47,7 +47,7 @@ describe('project loop', () => {
   test('team project without GitHub linked says what to do', async () => {
     banco.registra({
       workspaceId: ws,
-      atorTipo: 'sistema',
+      atorTipo: 'system',
       atorId: null,
       tipo: 'contrato.verificado',
       resumo: 'contrato verificado',

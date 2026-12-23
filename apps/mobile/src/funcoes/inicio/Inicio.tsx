@@ -48,13 +48,13 @@ export default function Inicio() {
   const [relendo, setRelendo] = useState(false)
 
   const agenteDe = (c: Conversa) => (c.agenteId ? agentes.find((a) => a.id === c.agenteId) : undefined)
-  const nomeDe = (c: Conversa) => agenteDe(c)?.nome ?? (c.tipo === 'canal' ? `#${c.nome}` : c.nome)
+  const nomeDe = (c: Conversa) => agenteDe(c)?.nome ?? (c.tipo === 'channel' ? `#${c.nome}` : c.nome)
   const lista = useMemo(() => {
     const q = sem(busca.trim())
     const todas = emOrdem(conversas)
     if (!q) return todas
     const nome = (c: Conversa) =>
-      agentes.find((a) => a.id === c.agenteId)?.nome ?? (c.tipo === 'canal' ? `#${c.nome}` : c.nome)
+      agentes.find((a) => a.id === c.agenteId)?.nome ?? (c.tipo === 'channel' ? `#${c.nome}` : c.nome)
     return todas.filter((c) => sem(nome(c)).includes(q) || sem(c.previa?.texto ?? '').includes(q))
   }, [busca, conversas, agentes])
   const fixados = useMemo(
@@ -71,7 +71,7 @@ export default function Inicio() {
   if (!entrou) return <Redirect href="/entrar" />
 
   const abreAgente = (a: Agente) => {
-    const c = conversas.find((x) => x.tipo === 'direta' && x.agenteId === a.id)
+    const c = conversas.find((x) => x.tipo === 'direct' && x.agenteId === a.id)
     if (c) router.push({ pathname: '/conversa/[id]', params: { id: c.id } })
     else router.push({ pathname: '/agente/[id]', params: { id: a.id } })
   }
@@ -144,7 +144,7 @@ export default function Inicio() {
                         agente={a}
                         tamanho={70}
                         naoLidas={
-                          conversas.find((c) => c.tipo === 'direta' && c.agenteId === a.id)?.naoLidas ?? 0
+                          conversas.find((c) => c.tipo === 'direct' && c.agenteId === a.id)?.naoLidas ?? 0
                         }
                       />
                       <Texto

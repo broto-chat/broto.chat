@@ -110,7 +110,7 @@ describe('right hand', () => {
     expect(db.execucao(e.id)?.estado).toBe('ready')
     expect(db.agente(teo.id)?.modelo).toBe('claude-sonnet-5-5')
     const [m] = db.mudancas(w.id)
-    expect(m).toMatchObject({ alvoId: teo.id, autorTipo: 'agente', emNomeDe: dona.id, motivo: 'mais capaz' })
+    expect(m).toMatchObject({ alvoId: teo.id, autorTipo: 'agent', emNomeDe: dona.id, motivo: 'mais capaz' })
     expect(m?.antes).toEqual({ modelo: 'demo', provedor: 'demo' })
     // o cartão da mudança vai na resposta, com o id para desfazer
     const partes = db.mensagens(db.execucao(e.id)?.conversaId as string).flatMap((x) => x.partes)
@@ -191,7 +191,7 @@ describe('right hand', () => {
       modelo: 'llama3',
     })
     db.atualizaAgente(a.id, { somenteLocal: true })
-    const autor = { tipo: 'pessoa' as const, id: dona.id, emNomeDe: dona.id }
+    const autor = { tipo: 'person' as const, id: dona.id, emNomeDe: dona.id }
     expect(() =>
       aplicaItem(
         db,
@@ -216,7 +216,7 @@ describe('right hand', () => {
     expect(db.setores(w.id)).toHaveLength(0)
     const ws = db.workspace(w.id) as NonNullable<ReturnType<typeof db.workspace>>
     for (const item of p?.itens ?? [])
-      aplicaItem(db, ws, item, { tipo: 'pessoa', id: dona.id, emNomeDe: dona.id }, () => {})
+      aplicaItem(db, ws, item, { tipo: 'person', id: dona.id, emNomeDe: dona.id }, () => {})
     const setor = db.setores(w.id).find((s) => s.nome === 'Marketing')
     expect(setor).toBeTruthy()
     expect(db.agentePorNome(w.id, 'Max')?.setorId).toBe(setor?.id)
@@ -261,7 +261,7 @@ describe('right hand', () => {
 })
 
 describe('right hand: people, roles, departments, vault, apps and machines', () => {
-  const pessoa = (id: string) => ({ tipo: 'pessoa' as const, id, emNomeDe: id })
+  const pessoa = (id: string) => ({ tipo: 'person' as const, id, emNomeDe: id })
 
   test('nobody gives what they do not have, and the owner role does not pass through management', () => {
     const { db, w, dona } = cena(roteiro([]))
@@ -486,8 +486,8 @@ describe('right hand: channels', () => {
     const canal = db.canais(w.id).find((c) => c.nome === 'vendas-time')
     expect(canal?.descricao).toBe('Propostas e clientes')
     const membros = db.participantes(canal?.id as string)
-    expect(membros).toContainEqual({ tipo: 'pessoa', id: dona.id })
-    expect(membros).toContainEqual({ tipo: 'agente', id: teo.id })
+    expect(membros).toContainEqual({ tipo: 'person', id: dona.id })
+    expect(membros).toContainEqual({ tipo: 'agent', id: teo.id })
     const [m] = db.mudancas(w.id)
     expect(m).toMatchObject({ alvoTipo: 'canal', acao: 'criar', alvoNome: 'vendas-time' })
     expect(m?.depois.entram).toContain('@Teo')
@@ -498,31 +498,31 @@ describe('right hand: channels', () => {
   test('alterar canal muda nome, tema e membros e desfazer volta tudo', () => {
     const { db, w, dona, teo } = cena(roteiro([]))
     const ws = db.workspace(w.id) as NonNullable<ReturnType<typeof db.workspace>>
-    const c = db.criaConversa(w.id, 'canal', 'geral', [{ tipo: 'pessoa', id: dona.id }], {
+    const c = db.criaConversa(w.id, 'channel', 'geral', [{ tipo: 'person', id: dona.id }], {
       descricao: 'Tudo',
     })
-    const autor = { tipo: 'pessoa' as const, id: dona.id, emNomeDe: dona.id }
+    const autor = { tipo: 'person' as const, id: dona.id, emNomeDe: dona.id }
     const item = {
       tipo: 'alterar_canal' as const,
       conversaId: c.id,
       alvo: 'geral',
-      dados: { nome: 'avisos', descricao: 'Only notices', entram: [{ tipo: 'agente' as const, id: teo.id }] },
+      dados: { nome: 'avisos', descricao: 'Only notices', entram: [{ tipo: 'agent' as const, id: teo.id }] },
     }
     confereItem(db, ws, item, dona.id)
     const m = aplicaItem(db, ws, item, autor, () => {})
     expect(db.conversa(c.id)).toMatchObject({ nome: 'avisos', descricao: 'Only notices' })
-    expect(db.participantes(c.id)).toContainEqual({ tipo: 'agente', id: teo.id })
+    expect(db.participantes(c.id)).toContainEqual({ tipo: 'agent', id: teo.id })
     expect(m.antes).toMatchObject({ nome: 'geral', descricao: 'Tudo' })
     desfaz(db, m.id, dona.id, () => {})
     expect(db.conversa(c.id)).toMatchObject({ nome: 'geral', descricao: 'Tudo' })
-    expect(db.participantes(c.id)).not.toContainEqual({ tipo: 'agente', id: teo.id })
+    expect(db.participantes(c.id)).not.toContainEqual({ tipo: 'agent', id: teo.id })
   })
 
   test('a repeated name and someone without channel permission are blocked', () => {
     const { db, w, dona } = cena(roteiro([]))
     const ws = db.workspace(w.id) as NonNullable<ReturnType<typeof db.workspace>>
-    db.criaConversa(w.id, 'canal', 'geral', [{ tipo: 'pessoa', id: dona.id }])
-    const outro = db.criaConversa(w.id, 'canal', 'dev', [{ tipo: 'pessoa', id: dona.id }])
+    db.criaConversa(w.id, 'channel', 'geral', [{ tipo: 'person', id: dona.id }])
+    const outro = db.criaConversa(w.id, 'channel', 'dev', [{ tipo: 'person', id: dona.id }])
     expect(() => confereItem(db, ws, { tipo: 'criar_canal', dados: { nome: 'Geral' } }, dona.id)).toThrow(
       'already exists',
     )
@@ -549,7 +549,7 @@ describe('right hand: channels', () => {
     const atual = db.workspace(w.id)?.ajustes.autonomia
     if (atual)
       db.atualizaWorkspace(w.id, { ajustes: { autonomia: { ...atual, modo: 'autonomo', regras: [] } } })
-    const velho = db.criaConversa(w.id, 'canal', 'velho', [{ tipo: 'pessoa', id: dona.id }])
+    const velho = db.criaConversa(w.id, 'channel', 'velho', [{ tipo: 'person', id: dona.id }])
     pede('apague o canal velho')
     await motor.ocioso()
     expect(JSON.stringify(prov.pedidos[1]?.turnos.at(-1))).toContain('propor_mudancas')
@@ -561,7 +561,7 @@ describe('right hand: channels', () => {
       db,
       ws,
       p?.itens[0] as NonNullable<typeof p>['itens'][number],
-      { tipo: 'pessoa', id: dona.id, emNomeDe: dona.id },
+      { tipo: 'person', id: dona.id, emNomeDe: dona.id },
       () => {},
     )
     expect(db.conversa(velho.id)).toBeNull()
@@ -574,7 +574,7 @@ describe('agent created by the right hand', () => {
     const db = new Banco()
     const dona = db.criaPessoa('ana@a.com', 'Ana', 'x')
     const w = db.criaWorkspace('Time', dona.id)
-    const autor = { tipo: 'pessoa' as const, id: dona.id, emNomeDe: dona.id }
+    const autor = { tipo: 'person' as const, id: dona.id, emNomeDe: dona.id }
     const nomes = ['Max', 'Lia', 'Bento', 'Duda', 'Caio']
     for (const nome of nomes)
       aplicaItem(db, w, { tipo: 'criar_agente', dados: { nome, funcao: 'Vendas' } } as never, autor, () => {})

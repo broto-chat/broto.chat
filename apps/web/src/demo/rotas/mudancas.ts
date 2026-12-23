@@ -59,7 +59,7 @@ export function rotas(p: Pedido): Resposta | undefined {
           ...mu,
           id: novoId('mu'),
           acao: 'desfazer',
-          autorTipo: 'pessoa',
+          autorTipo: 'person',
           autorId: eu.id,
           antes: mu.depois,
           depois: mu.antes ?? { arquivado: true },
@@ -90,7 +90,7 @@ export function rotas(p: Pedido): Resposta | undefined {
       const pr = exige(propostasDemo.find((x) => x.id === r3))
       if (pr.estado !== 'open') throw new ErroPedido(409, 'This proposal has already been decided.')
       if (r4 === 'aplicar' && m === 'POST') {
-        for (const item of pr.itens) aplicaDemo(item, { tipo: 'pessoa', id: eu.id }, pr.id, pr.titulo)
+        for (const item of pr.itens) aplicaDemo(item, { tipo: 'person', id: eu.id }, pr.id, pr.titulo)
         Object.assign(pr, { estado: 'applied', decididaPor: eu.id, decididaEm: agora() })
       } else if (r4 === 'recusar' && m === 'POST') {
         Object.assign(pr, { estado: 'declined', decididaPor: eu.id, decididaEm: agora() })

@@ -164,7 +164,7 @@ export function rotas(p: Pedido): Resposta | undefined {
         registra(
           'maquina.reiniciada',
           `Restarted ${mq.nome}`,
-          { tipo: 'pessoa', id: eu.id },
+          { tipo: 'person', id: eu.id },
           { maquinaId: mq.id },
         )
         return [200, { ok: true }]

@@ -43,7 +43,7 @@ export async function conversaCom(a: Agente) {
   if (!ws || !painel) return
   try {
     const c =
-      painel.conversas.find((x) => x.tipo === 'direta' && x.agenteId === a.id) ??
+      painel.conversas.find((x) => x.tipo === 'direct' && x.agenteId === a.id) ??
       (await api.conversaCom(ws, a.id))
     vai(`/w/${ws}/c/${c.id}`)
   } catch (e) {

@@ -125,8 +125,8 @@ export function registra(
     tipo,
     atorTipo: ator.tipo,
     atorId: ator.id,
-    iniciador: ator.tipo === 'pessoa' ? 'person' : 'unrecorded',
-    iniciadorId: ator.tipo === 'pessoa' ? ator.id : null,
+    iniciador: ator.tipo === 'person' ? 'person' : 'unrecorded',
+    iniciadorId: ator.tipo === 'person' ? ator.id : null,
     resumo,
     dados,
     criadoEm: agora(),
@@ -222,14 +222,14 @@ export function criaConversa(
 }
 
 export function direta(a: Agente) {
-  const c = conversas.find((x) => x.tipo === 'direta' && x.agenteId === a.id)
+  const c = conversas.find((x) => x.tipo === 'direct' && x.agenteId === a.id)
   if (c) return c
   return criaConversa(
-    'direta',
+    'direct',
     a.nome,
     [
-      { tipo: 'pessoa', id: eu.id },
-      { tipo: 'agente', id: a.id },
+      { tipo: 'person', id: eu.id },
+      { tipo: 'agent', id: a.id },
     ],
     { agenteId: a.id, id: `cv-dm-${a.id}` },
   )
@@ -263,7 +263,7 @@ export function conversaParaLista(c: (typeof conversas)[number]): Conversa {
   return {
     ...resto,
     ultimaEm: topo.reduce((x, m) => Math.max(x, m.criadoEm), 0) || c.criadoEm,
-    naoLidas: topo.filter((m) => m.criadoEm > lidaEm && !(m.autorTipo === 'pessoa' && m.autorId === eu.id))
+    naoLidas: topo.filter((m) => m.criadoEm > lidaEm && !(m.autorTipo === 'person' && m.autorId === eu.id))
       .length,
     previa: (() => {
       const u = topo.reduce<Mensagem | null>((x, m) => (!x || m.criadoEm > x.criadoEm ? m : x), null)

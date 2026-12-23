@@ -16,7 +16,7 @@ export function rotas(p: Pedido): Resposta | undefined {
       if (m === 'PATCH') {
         if (typeof b.nome === 'string') ws.nome = b.nome
         if (b.ajustes) Object.assign(ws.ajustes, b.ajustes)
-        registra('workspace.alterado', 'Changed the workspace settings', { tipo: 'pessoa', id: eu.id })
+        registra('workspace.alterado', 'Changed the workspace settings', { tipo: 'person', id: eu.id })
         return [200, ws]
       }
       return [200, painel()]

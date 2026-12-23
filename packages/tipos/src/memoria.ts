@@ -6,7 +6,7 @@ export interface Memoria {
   workspaceId: Id
   agenteId: Id
   texto: string
-  origem: 'agente' | 'pessoa'
+  origem: 'agent' | 'person'
   estado: 'active' | 'suggested'
   criadoEm: number
 }
@@ -39,9 +39,9 @@ export interface PaginaWiki {
   estado: 'active' | 'suggested' | 'archived'
   revisadaEm: number
   proposta: PropostaNota | null
-  autorTipo: 'pessoa' | 'agente'
+  autorTipo: 'person' | 'agent'
   autorId: Id | null
-  editorTipo: 'pessoa' | 'agente'
+  editorTipo: 'person' | 'agent'
   editorId: Id | null
   fixada: boolean
   sempre: boolean

@@ -282,15 +282,15 @@ export function planeja(e: Execucao, a: Agente): Plano {
         const p = existe
           ? Object.assign(existe, {
               corpo,
-              editorTipo: 'agente' as const,
+              editorTipo: 'agent' as const,
               editorId: a.id,
               atualizadoEm: agora(),
               revisadaEm: agora(),
             })
-          : criaPagina(titulo, corpo, { tipo: 'agente', id: a.id }, { tipo: 'licao', resumo: titulo })
+          : criaPagina(titulo, corpo, { tipo: 'agent', id: a.id }, { tipo: 'licao', resumo: titulo })
         ordenaPaginas()
         avisa({ tipo: 'pagina', pagina: p })
-        registra('wiki.escrita', `${a.nome} wrote ${p.titulo} in the wiki`, { tipo: 'agente', id: a.id })
+        registra('wiki.escrita', `${a.nome} wrote ${p.titulo} in the wiki`, { tipo: 'agent', id: a.id })
         return {
           texto: existe
             ? `I updated **${p.titulo}** in the brain. The whole team (and the other agents) can already see it.`
@@ -354,7 +354,7 @@ export function planeja(e: Execucao, a: Agente): Plano {
     return {
       passos: ['Save to memory'],
       conclui: () => {
-        const m = criaMemoria(a, fato.charAt(0).toUpperCase() + fato.slice(1), 'agente')
+        const m = criaMemoria(a, fato.charAt(0).toUpperCase() + fato.slice(1), 'agent')
         avisa({ tipo: 'memoria', memoria: m })
         return {
           texto: 'Noted. I will remember this in future conversations.',
@@ -375,7 +375,7 @@ export function planeja(e: Execucao, a: Agente): Plano {
       passos: [`Save the skill /${nome}`],
       conclui: () => {
         const anterior = mensagens
-          .filter((m) => m.conversaId === e.conversaId && m.autorTipo === 'pessoa' && m.texto !== e.pedido)
+          .filter((m) => m.conversaId === e.conversaId && m.autorTipo === 'person' && m.texto !== e.pedido)
           .at(-1)
         const h = criaHabilidade({
           nome,

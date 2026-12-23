@@ -52,7 +52,7 @@ export function rotas({ w, cfg, db, avisa }: Contexto) {
     db.registra({
       workspaceId: ws.id,
       tipo: 'gravacao.criada',
-      atorTipo: 'pessoa',
+      atorTipo: 'person',
       atorId: c.get('pessoa').id,
       resumo: `Recorded a task (${passos.length} steps, ${passos.filter((p) => p.sensivel).length} sensitive)`,
       dados: { gravacaoId: g.id },
@@ -88,7 +88,7 @@ export function rotas({ w, cfg, db, avisa }: Contexto) {
     db.registra({
       workspaceId: ws.id,
       tipo: 'gravacao.aprovada',
-      atorTipo: 'pessoa',
+      atorTipo: 'person',
       atorId: c.get('pessoa').id,
       resumo: `Approved the recording as the proposed skill /${b.nome}`,
       dados: { habilidadeId: h?.id },
@@ -105,7 +105,7 @@ export function rotas({ w, cfg, db, avisa }: Contexto) {
     db.registra({
       workspaceId: ws.id,
       tipo: 'gravacao.descartada',
-      atorTipo: 'pessoa',
+      atorTipo: 'person',
       atorId: c.get('pessoa').id,
       resumo: 'Dismissed a recording',
       dados: { gravacaoId: g.id },

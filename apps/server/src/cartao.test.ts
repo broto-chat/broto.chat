@@ -117,14 +117,14 @@ describe('native card: server', () => {
     const s_ = await sobe()
     const s = s_
     const lin = s_.db.sql
-      .query("SELECT conversation_id FROM participants WHERE type = 'agente' LIMIT 1")
+      .query("SELECT conversation_id FROM participants WHERE type = 'agent' LIMIT 1")
       .get() as {
       conversation_id: string
     }
     const conv = { id: lin.conversation_id }
     const part = s_.db.participantes(conv.id)
-    const agente = { id: part.find((x) => x.tipo === 'agente')?.id as string }
-    const pessoaId = part.find((x) => x.tipo === 'pessoa')?.id as string
+    const agente = { id: part.find((x) => x.tipo === 'agent')?.id as string }
+    const pessoaId = part.find((x) => x.tipo === 'person')?.id as string
     const publica = (bruto: unknown, dono = pessoaId) =>
       publicaCartao(s.db, {
         workspaceId: s.ws,

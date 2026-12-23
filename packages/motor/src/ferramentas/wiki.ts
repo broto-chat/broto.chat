@@ -175,7 +175,7 @@ export const ferramentas: Ferramenta[] = [
                 resumo,
                 corpo,
                 tipo: t.id,
-                editorTipo: 'agente',
+                editorTipo: 'agent',
                 editorId: ctx.agente.id,
               })
       } else {
@@ -188,7 +188,7 @@ export const ferramentas: Ferramenta[] = [
           tipo: t.id,
           setorId: ctx.agente.setorId,
           estado: revisa ? 'suggested' : 'active',
-          autorTipo: 'agente',
+          autorTipo: 'agent',
           autorId: ctx.agente.id,
         })
       }
@@ -196,7 +196,7 @@ export const ferramentas: Ferramenta[] = [
       ctx.db.registra({
         workspaceId: ws.id,
         tipo: revisa ? 'cerebro.sugerido' : existe ? 'cerebro.alterado' : 'cerebro.criado',
-        atorTipo: 'agente',
+        atorTipo: 'agent',
         atorId: ctx.agente.id,
         resumo: `${revisa ? 'Suggested' : existe ? 'Updated' : 'Recorded'} "${titulo}" in the brain`,
         dados: { paginaId: n.id, motivo },

@@ -80,7 +80,7 @@ describe('brain', () => {
       resumo: 'Up to 10%',
       corpo: '## Regra\n\n10%',
       estado: 'suggested',
-      autorTipo: 'agente',
+      autorTipo: 'agent',
       autorId: null,
     })
     expect((await eu('POST', `/api/w/${ws}/wiki/${s.id}/review`, { acao: 'aceitar' })).dados.estado).toBe(
@@ -96,7 +96,7 @@ describe('brain', () => {
         agenteId: 'x',
         em: 1,
       },
-      editorTipo: 'pessoa',
+      editorTipo: 'person',
       editorId: null,
     })
     const ok = await eu('POST', `/api/w/${ws}/wiki/${n?.id}/review`, { acao: 'aceitar' })

@@ -37,7 +37,7 @@ export function Proposta({
     <div className="cerebro-proposta">
       <Aviso icone="lapis" papel="atencao">
         <span>
-          <b>{autor('agente', p.agenteId)?.nome ?? t('library.review.anAgent')}</b>{' '}
+          <b>{autor('agent', p.agenteId)?.nome ?? t('library.review.anAgent')}</b>{' '}
           {t('library.proposal.proposed', { when: quando(p.em) })}
           {p.motivo && <span className="discreto"> “{p.motivo}”</span>}
         </span>

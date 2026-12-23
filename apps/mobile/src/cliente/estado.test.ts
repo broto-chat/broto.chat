@@ -5,7 +5,7 @@ import { aplicaAviso, type Estado, emOrdem } from './estado'
 const conversa = (id: string, ultimaEm: number): Conversa => ({
   id,
   workspaceId: 'w',
-  tipo: 'direta',
+  tipo: 'direct',
   nome: id,
   descricao: '',
   agenteId: null,
@@ -47,7 +47,7 @@ describe('notices in the app state', () => {
   test('an agent message enters the conversation, raises the preview and counts as unread', () => {
     const e = aplicaAviso(
       base,
-      { tipo: 'mensagem', conversaId: 'c1', mensagem: mensagem('m1', 'agente', 'a1') },
+      { tipo: 'mensagem', conversaId: 'c1', mensagem: mensagem('m1', 'agent', 'a1') },
       'eu',
       null,
     )
@@ -57,7 +57,7 @@ describe('notices in the app state', () => {
     // o mesmo aviso de novo não duplica
     const de_novo = aplicaAviso(
       e,
-      { tipo: 'mensagem', conversaId: 'c1', mensagem: mensagem('m1', 'agente', 'a1') },
+      { tipo: 'mensagem', conversaId: 'c1', mensagem: mensagem('m1', 'agent', 'a1') },
       'eu',
       null,
     )
@@ -67,21 +67,21 @@ describe('notices in the app state', () => {
   test("my own message and the open conversation's do not count as unread; thread is left out", () => {
     const minha = aplicaAviso(
       base,
-      { tipo: 'mensagem', conversaId: 'c1', mensagem: mensagem('m1', 'pessoa', 'eu') },
+      { tipo: 'mensagem', conversaId: 'c1', mensagem: mensagem('m1', 'person', 'eu') },
       'eu',
       null,
     )
     expect(minha.conversas.find((c) => c.id === 'c1')?.naoLidas).toBe(0)
     const aberta = aplicaAviso(
       base,
-      { tipo: 'mensagem', conversaId: 'c1', mensagem: mensagem('m2', 'agente', 'a1') },
+      { tipo: 'mensagem', conversaId: 'c1', mensagem: mensagem('m2', 'agent', 'a1') },
       'eu',
       'c1',
     )
     expect(aberta.conversas.find((c) => c.id === 'c1')?.naoLidas).toBe(0)
     const thread = aplicaAviso(
       base,
-      { tipo: 'mensagem', conversaId: 'c1', mensagem: mensagem('m3', 'agente', 'a1', 'm1') },
+      { tipo: 'mensagem', conversaId: 'c1', mensagem: mensagem('m3', 'agent', 'a1', 'm1') },
       'eu',
       null,
     )

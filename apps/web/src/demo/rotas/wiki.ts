@@ -33,7 +33,7 @@ export function rotas(p: Pedido): Resposta | undefined {
           const p = criaPagina(
             titulo,
             String(b.corpo ?? ''),
-            { tipo: 'pessoa', id: eu.id },
+            { tipo: 'person', id: eu.id },
             {
               tipo: String(b.tipo ?? 'nota'),
               resumo: String(b.resumo ?? ''),
@@ -41,7 +41,7 @@ export function rotas(p: Pedido): Resposta | undefined {
               setorId: (b.setorId as string | null | undefined) ?? null,
             },
           )
-          registra('wiki.criada', `Saved ${p.titulo} to the Brain`, { tipo: 'pessoa', id: eu.id })
+          registra('wiki.criada', `Saved ${p.titulo} to the Brain`, { tipo: 'person', id: eu.id })
           avisa({ tipo: 'pagina', pagina: p })
           return [201, p]
         }
@@ -52,7 +52,7 @@ export function rotas(p: Pedido): Resposta | undefined {
         const aceita = b.acao === 'aceitar'
         if (p.estado === 'suggested') {
           if (aceita)
-            Object.assign(p, { estado: 'active', revisadaEm: agora(), editorTipo: 'pessoa', editorId: eu.id })
+            Object.assign(p, { estado: 'active', revisadaEm: agora(), editorTipo: 'person', editorId: eu.id })
           else paginas.splice(paginas.indexOf(p), 1)
         } else if (p.proposta) {
           if (aceita)
@@ -62,7 +62,7 @@ export function rotas(p: Pedido): Resposta | undefined {
               corpo: p.proposta.corpo,
               atualizadoEm: agora(),
               revisadaEm: agora(),
-              editorTipo: 'pessoa',
+              editorTipo: 'person',
               editorId: eu.id,
             })
           p.proposta = null
@@ -71,7 +71,7 @@ export function rotas(p: Pedido): Resposta | undefined {
           aceita ? 'cerebro.aceito' : 'cerebro.descartado',
           `${aceita ? 'Accepted' : 'Discarded'} the suggestion on "${p.titulo}"`,
           {
-            tipo: 'pessoa',
+            tipo: 'person',
             id: eu.id,
           },
         )
@@ -107,7 +107,7 @@ export function rotas(p: Pedido): Resposta | undefined {
           if (novo[k] !== undefined) Object.assign(p, { [k]: novo[k] })
         if (novo.corpo !== undefined || novo.titulo !== undefined || novo.resumo !== undefined)
           p.revisadaEm = agora()
-        p.editorTipo = 'pessoa'
+        p.editorTipo = 'person'
         p.editorId = eu.id
         p.atualizadoEm = agora()
         ordenaPaginas()
@@ -169,7 +169,7 @@ export function rotas(p: Pedido): Resposta | undefined {
             criaPagina(
               n.titulo,
               n.corpo,
-              { tipo: 'pessoa', id: eu.id },
+              { tipo: 'person', id: eu.id },
               { slug: slugLivre(n.slug), tipo: n.tipo, resumo: n.resumo, tags: n.tags },
             )
             criadas++
@@ -178,7 +178,7 @@ export function rotas(p: Pedido): Resposta | undefined {
         ordenaPaginas()
         for (const x of paginas) avisa({ tipo: 'pagina', pagina: x })
         registra('cerebro.importado', `Imported ${criadas + atualizadas} notes into the Brain`, {
-          tipo: 'pessoa',
+          tipo: 'person',
           id: eu.id,
         })
         return [200, { criadas, atualizadas, recusadas }]

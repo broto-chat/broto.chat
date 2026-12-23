@@ -348,7 +348,7 @@ export class CentralMaquinas {
           this.o.db.registra({
             workspaceId: s.workspaceId,
             tipo: 'tela.assumida',
-            atorTipo: 'pessoa',
+            atorTipo: 'person',
             atorId: s.pessoaId,
             resumo: "Took over an agent's screen",
             dados: { maquinaId: s.maquinaId, agenteId: s.agenteId },
@@ -411,7 +411,7 @@ export class CentralMaquinas {
           this.o.db.registra({
             workspaceId: m.workspaceId,
             tipo: 'maquina.desligou',
-            atorTipo: 'sistema',
+            atorTipo: 'system',
             atorId: null,
             resumo: `${m.nome} disconnected`,
             dados: { maquinaId: m.id },
@@ -443,7 +443,7 @@ export class CentralMaquinas {
       this.o.db.registra({
         workspaceId: s.workspaceId,
         tipo: 'tela.devolvida',
-        atorTipo: 'pessoa',
+        atorTipo: 'person',
         atorId: s.pessoaId,
         resumo: "Gave an agent's screen back",
         dados: { maquinaId: s.maquinaId, agenteId: s.agenteId },
@@ -481,7 +481,7 @@ export class CentralMaquinas {
         this.o.db.registra({
           workspaceId: mq.workspaceId,
           tipo: 'maquina.ligou',
-          atorTipo: 'sistema',
+          atorTipo: 'system',
           atorId: null,
           resumo: `${mq.nome} connected (${m.sistema.host}, version ${m.sistema.versao})`,
           dados: { maquinaId: mq.id },

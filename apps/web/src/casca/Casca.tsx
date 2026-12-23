@@ -149,7 +149,7 @@ export function Casca({ caminho }: { caminho: string }) {
       painel.agentes.find((a) => a.id === painel.workspace.ajustes.principalId) ?? painel.agentes[0]
     if (!principal) return novoAgente()
     const c =
-      painel.conversas.find((x) => x.tipo === 'direta' && x.agenteId === principal.id) ??
+      painel.conversas.find((x) => x.tipo === 'direct' && x.agenteId === principal.id) ??
       (await api.conversaCom(ws, principal.id))
     ir(`/c/${c.id}`)
   }
@@ -338,7 +338,7 @@ export function Casca({ caminho }: { caminho: string }) {
                 data-dica={`${a.nome} · ${pedeOk.has(a.id) ? t('shell.rail.waitingYou') : a.atividade || t('shell.rail.working')}`}
                 onClick={async () => {
                   const c =
-                    painel.conversas.find((x) => x.tipo === 'direta' && x.agenteId === a.id) ??
+                    painel.conversas.find((x) => x.tipo === 'direct' && x.agenteId === a.id) ??
                     (await api.conversaCom(ws, a.id))
                   ir(`/c/${c.id}`)
                 }}

@@ -64,7 +64,7 @@ export function aplicaAviso(e: Estado, a: Aviso, eu: string | null, aberta: stri
         lista && !m.threadId && !lista.some((x) => x.id === m.id)
           ? { ...e.mensagens, [a.conversaId]: [...lista, m] }
           : e.mensagens
-      const minha = m.autorTipo === 'pessoa' && m.autorId === eu
+      const minha = m.autorTipo === 'person' && m.autorId === eu
       const conversas = e.conversas.map((c) =>
         c.id === a.conversaId && !m.threadId
           ? {

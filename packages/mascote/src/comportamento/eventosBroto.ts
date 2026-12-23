@@ -81,7 +81,7 @@ export function criarEventos(deps: DepsEventos) {
       switch (a.tipo) {
         case 'mensagem': {
           const m = a.mensagem
-          if (m.autorTipo !== 'pessoa' || m.threadId || deps.aberta() === a.conversaId) break
+          if (m.autorTipo !== 'person' || m.threadId || deps.aberta() === a.conversaId) break
           reageUmaVez(`ms:${m.id}`, 'ok', deps.conversa(a.conversaId)?.agenteId, 'chegou-mensagem')
           break
         }

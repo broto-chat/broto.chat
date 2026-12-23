@@ -154,7 +154,7 @@ export function rotas({
     db.registra({
       workspaceId: ws.id,
       tipo: 'maquina.criada',
-      atorTipo: 'pessoa',
+      atorTipo: 'person',
       atorId: c.get('pessoa').id,
       resumo: `Created the machine ${m.nome}`,
       dados: { maquinaId: m.id, tipo: m.tipo },
@@ -247,7 +247,7 @@ export function rotas({
     db.registra({
       workspaceId: ws.id,
       tipo: 'maquina.reiniciada',
-      atorTipo: 'pessoa',
+      atorTipo: 'person',
       atorId: c.get('pessoa').id,
       resumo: `Restarted ${m.nome}`,
       dados: { maquinaId: m.id },
@@ -317,7 +317,7 @@ export function rotas({
       const pode =
         conv &&
         conv.workspaceId === ws.id &&
-        db.participantes(conv.id).some((x) => x.tipo === 'pessoa' && x.id === eu.id)
+        db.participantes(conv.id).some((x) => x.tipo === 'person' && x.id === eu.id)
       return {
         conversaId: pode ? u.conversaId : null,
         ...(pode && conv ? { conversaTitulo: conv.nome } : {}),

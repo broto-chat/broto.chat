@@ -11,7 +11,7 @@ function decide(ap: Aprovacao, decisao: 'approved' | 'declined', sempre: boolean
     decisao === 'approved' ? 'aprovacao.aprovada' : 'aprovacao.recusada',
     `${decisao === 'approved' ? 'Approved' : 'Declined'}: ${ap.titulo}`,
     {
-      tipo: 'pessoa',
+      tipo: 'person',
       id: eu.id,
     },
   )

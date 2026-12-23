@@ -393,7 +393,7 @@ export class AssinanteNotch {
 
   private mensagem(ws: Id, conversaId: Id | undefined, m: Mensagem | undefined, nova: boolean) {
     this.agendaCaixa(ws)
-    if (!nova || !m || !conversaId || (m.autorTipo !== 'agente' && m.autorTipo !== 'sistema')) return
+    if (!nova || !m || !conversaId || (m.autorTipo !== 'agent' && m.autorTipo !== 'system')) return
     const erro = (m.partes ?? []).find((p) => p.tipo === 'erro') as { texto?: string } | undefined
     const texto = linha(
       m.texto || (erro?.texto ? tr('notch.cannotReply', { texto: erro.texto }) : ''),
@@ -405,7 +405,7 @@ export class AssinanteNotch {
       this.encerraFala(undefined, texto)
       return
     }
-    if (m.autorTipo !== 'agente') return
+    if (m.autorTipo !== 'agent') return
     if (conversaId === this.conversaRapida && m.autorId === this.braco?.agenteId) this.conta('entrega', texto)
   }
 

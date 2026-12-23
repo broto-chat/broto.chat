@@ -72,7 +72,7 @@ function cena(provedor: Provedor) {
 const textos = (db: Banco, conversaId: string) =>
   db
     .mensagens(conversaId)
-    .filter((m) => m.autorTipo === 'agente')
+    .filter((m) => m.autorTipo === 'agent')
     .map((m) => m.texto)
 
 describe('a PM move o quadro', () => {

@@ -24,7 +24,7 @@ export interface GanchosGestao {
 }
 
 export interface Autor {
-  tipo: 'pessoa' | 'agente'
+  tipo: 'person' | 'agent'
   id: Id | null
   emNomeDe: Id | null
   execucaoId?: Id | null
@@ -46,12 +46,12 @@ export function permissoesDaPessoa(db: Banco, ws: Workspace, pessoaId: Id | null
 
 export function canalDoWs(db: Banco, ws: Workspace, id: Id): Conversa {
   const c = doWs(db.conversa(id), ws, 'canal')
-  if (c.tipo !== 'canal') throw new Error('channel not found')
+  if (c.tipo !== 'channel') throw new Error('channel not found')
   return c
 }
 
 export function quemEntra(db: Banco, p: Participante): string {
-  return p.tipo === 'agente' ? `@${db.agente(p.id)?.nome ?? '?'}` : (db.pessoa(p.id)?.nome ?? '?')
+  return p.tipo === 'agent' ? `@${db.agente(p.id)?.nome ?? '?'}` : (db.pessoa(p.id)?.nome ?? '?')
 }
 
 export const nomeDe = (db: Banco) => (id: Id) => db.agente(id)?.nome ?? 'unknown agent'
@@ -198,7 +198,7 @@ export function confereDados(db: Banco, ws: Workspace, item: ItemGestao) {
       if (nome && db.canais(ws.id).some((c) => c.nome.toLowerCase() === nome && c.id !== atual?.id))
         throw new Error(`the channel #${item.dados.nome} already exists`)
       for (const p of [...(item.dados.entram ?? []), ...(item.dados.saem ?? [])]) {
-        if (p.tipo === 'pessoa' ? !db.membro(ws.id, p.id) : db.agente(p.id)?.workspaceId !== ws.id)
+        if (p.tipo === 'person' ? !db.membro(ws.id, p.id) : db.agente(p.id)?.workspaceId !== ws.id)
           throw new Error('whoever joins or leaves the channel is not on the team')
       }
       return

@@ -57,7 +57,7 @@ function cena() {
 describe('engine crash and restart', () => {
   test('a run in the middle returns to the queue, warns in the conversation, leaves a trace and finishes', async () => {
     const { arquivo, a, p, w, agente, conversa } = cena()
-    a.db.criaMensagem({ conversaId: conversa.id, autorTipo: 'pessoa', autorId: p.id, texto: 'oi' })
+    a.db.criaMensagem({ conversaId: conversa.id, autorTipo: 'person', autorId: p.id, texto: 'oi' })
     const e = a.db.criaExecucao({
       workspaceId: w.id,
       agenteId: agente.id,
@@ -85,7 +85,7 @@ describe('engine crash and restart', () => {
     const { arquivo, a, p, w, agente, conversa } = cena()
     a.db.criaMensagem({
       conversaId: conversa.id,
-      autorTipo: 'pessoa',
+      autorTipo: 'person',
       autorId: p.id,
       texto: 'rode `echo ola`',
     })

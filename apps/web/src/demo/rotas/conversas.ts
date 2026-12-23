@@ -36,14 +36,14 @@ function enviaMensagem(conv: (typeof conversas)[number], texto: string, threadId
   const m = criaMensagem({
     conversaId: conv.id,
     threadId,
-    autorTipo: 'pessoa',
+    autorTipo: 'person',
     autorId: eu.id,
     texto: texto.trim(),
   })
   conv.lidaEm = agora()
   avisa({ tipo: 'mensagem', conversaId: conv.id, mensagem: m })
   const alvos = new Map<string, Agente>()
-  if (conv.tipo === 'direta' && conv.agenteId) {
+  if (conv.tipo === 'direct' && conv.agenteId) {
     const a = agente(conv.agenteId)
     if (a && !a.arquivado) alvos.set(a.id, a)
   }
@@ -51,7 +51,7 @@ function enviaMensagem(conv: (typeof conversas)[number], texto: string, threadId
     const a = n ? agentePorNome(n) : null
     if (a) {
       alvos.set(a.id, a)
-      adicionaParticipante(conv.id, { tipo: 'agente', id: a.id })
+      adicionaParticipante(conv.id, { tipo: 'agent', id: a.id })
     }
   }
   let pedido = texto
@@ -94,12 +94,12 @@ export function rotas(p: Pedido): Resposta | undefined {
             .replace(/\s+/g, '-')
           if (!nome) throw new ErroPedido(400, 'Give the channel a name.')
           const parts: Participante[] = [
-            ...pessoas.map((x) => ({ tipo: 'pessoa' as const, id: x.id })),
+            ...pessoas.map((x) => ({ tipo: 'person' as const, id: x.id })),
             ...((b.agentes as string[] | undefined) ?? [])
               .filter((id) => agente(id))
-              .map((id) => ({ tipo: 'agente' as const, id })),
+              .map((id) => ({ tipo: 'agent' as const, id })),
           ]
-          const c = criaConversa('canal', nome, parts, { descricao: String(b.descricao ?? '') })
+          const c = criaConversa('channel', nome, parts, { descricao: String(b.descricao ?? '') })
           const lista = conversaParaLista(c)
           avisa({ tipo: 'conversa', conversa: lista })
           return [201, lista]
@@ -114,11 +114,11 @@ export function rotas(p: Pedido): Resposta | undefined {
         const lista = mensagens
           .filter((x) => x.conversaId === conv.id)
           .sort((x, y) => x.criadoEm - y.criadoEm)
-        const pedido = [...lista].reverse().find((x) => x.autorTipo === 'pessoa')
+        const pedido = [...lista].reverse().find((x) => x.autorTipo === 'person')
         if (!pedido) throw new ErroPedido(400, 'There is no request to redo.')
         const quem =
           conv.agenteId ??
-          [...lista].reverse().find((x) => x.autorTipo === 'agente' && x.criadoEm > pedido.criadoEm)?.autorId
+          [...lista].reverse().find((x) => x.autorTipo === 'agent' && x.criadoEm > pedido.criadoEm)?.autorId
         const a = exige(quem ? agente(quem) : null, 'No agent to redo it.')
         const e = criaExecucao({
           agenteId: a.id,
@@ -133,9 +133,9 @@ export function rotas(p: Pedido): Resposta | undefined {
       }
       if (!r4) {
         if (m === 'DELETE') {
-          if (conv.tipo !== 'canal') throw new ErroPedido(400, 'Only channels can be deleted.')
+          if (conv.tipo !== 'channel') throw new ErroPedido(400, 'Only channels can be deleted.')
           conversas.splice(conversas.indexOf(conv), 1)
-          registra('conversa.apagada', `Deleted the channel #${conv.nome}`, { tipo: 'pessoa', id: eu.id })
+          registra('conversa.apagada', `Deleted the channel #${conv.nome}`, { tipo: 'person', id: eu.id })
           return [200, { ok: true }]
         }
         if (m === 'PATCH') {
@@ -144,7 +144,7 @@ export function rotas(p: Pedido): Resposta | undefined {
           if (Array.isArray(b.permissoes)) {
             conv.permissoes = b.permissoes as Conversa['permissoes']
             registra('conversa.permissoes', `Changed the permissions of #${conv.nome}`, {
-              tipo: 'pessoa',
+              tipo: 'person',
               id: eu.id,
             })
           }

@@ -18,7 +18,7 @@ export function rotas({ app, db, apps }: Contexto) {
       db.registra({
         workspaceId: ligada.workspaceId,
         tipo: 'conexao.ligada',
-        atorTipo: 'sistema',
+        atorTipo: 'system',
         atorId: null,
         resumo: `Connected ${ligada.nome}`,
         dados: { conexaoId: ligada.id },

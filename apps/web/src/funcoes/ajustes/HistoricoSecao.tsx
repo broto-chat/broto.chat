@@ -76,9 +76,9 @@ export function HistoricoSecao() {
       ) : (
         <ul className="historico-lista">
           {lista.map((m) => {
-            const ag = m.autorTipo === 'agente' ? agente(m.autorId) : undefined
-            const p = m.autorTipo === 'pessoa' ? pessoa(m.autorId) : undefined
-            const emNome = m.autorTipo === 'agente' ? pessoa(m.emNomeDe) : undefined
+            const ag = m.autorTipo === 'agent' ? agente(m.autorId) : undefined
+            const p = m.autorTipo === 'person' ? pessoa(m.autorId) : undefined
+            const emNome = m.autorTipo === 'agent' ? pessoa(m.emNomeDe) : undefined
             const abre = aberta === m.id
             const campos =
               m.acao === 'apagar'

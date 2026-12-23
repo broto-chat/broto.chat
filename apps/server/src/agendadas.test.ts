@@ -91,7 +91,7 @@ test('schedules, lists, cancels and sends on time as the person', async () => {
   expect(enviada?.estado).toBe('sent')
   const ms = banco.mensagens(conv.id).filter((m) => m.texto === 'Good morning, Seiva: you can start.')
   expect(ms.length).toBe(1)
-  expect(ms[0]?.autorTipo).toBe('pessoa')
+  expect(ms[0]?.autorTipo).toBe('person')
   expect(ms[0]?.autorId).toBe(ana.id)
   expect(enviada?.mensagemId).toBe(ms[0]?.id ?? '')
 })
@@ -124,7 +124,7 @@ test('thread from another conversation at send time: fails with the reason, does
   const raiz = banco.criaMensagem({
     conversaId: outra.id,
     threadId: null,
-    autorTipo: 'pessoa',
+    autorTipo: 'person',
     autorId: ana.id,
     texto: 'raiz de outra conversa',
   })

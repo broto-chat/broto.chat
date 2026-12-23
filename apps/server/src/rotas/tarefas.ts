@@ -51,7 +51,7 @@ export function rotas({ w, db, avisa, motor, doEscopo, exige }: Contexto) {
     const ws = c.get('workspace')
     const t = doWs(db.tarefa(c.req.param('id')), ws)
     const b = await corpo(c, z.object({ texto: z.string().trim().min(1).max(5000) }))
-    const nova = db.comentaTarefa(t.id, { autorTipo: 'pessoa', autorId: c.get('pessoa').id, texto: b.texto })
+    const nova = db.comentaTarefa(t.id, { autorTipo: 'person', autorId: c.get('pessoa').id, texto: b.texto })
     if (nova) avisa(ws.id, { tipo: 'tarefa', tarefa: nova })
     return c.json(nova, 201)
   })

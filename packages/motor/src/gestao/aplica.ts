@@ -267,11 +267,11 @@ function aplicaNoBanco(
     }
     case 'criar_canal': {
       const d = item.dados
-      const pessoas = d.entram?.some((p) => p.tipo === 'pessoa')
+      const pessoas = d.entram?.some((p) => p.tipo === 'person')
         ? []
-        : db.membros(ws.id).map((x) => ({ tipo: 'pessoa' as const, id: x.id }))
+        : db.membros(ws.id).map((x) => ({ tipo: 'person' as const, id: x.id }))
       const entram = [...pessoas, ...(d.entram ?? [])]
-      const conv = db.criaConversa(ws.id, 'canal', d.nome, entram, { descricao: d.descricao ?? '' })
+      const conv = db.criaConversa(ws.id, 'channel', d.nome, entram, { descricao: d.descricao ?? '' })
       avisa({ tipo: 'conversa', conversa: conv })
       return registra('canal', conv.id, conv.nome, 'criar', null, {
         nome: conv.nome,

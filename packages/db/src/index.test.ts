@@ -46,16 +46,16 @@ describe('conversations', () => {
     })
     const c = b.criaConversa(
       w.id,
-      'direta',
+      'direct',
       'Seiva',
       [
-        { tipo: 'pessoa', id: p.id },
-        { tipo: 'agente', id: a.id },
+        { tipo: 'person', id: p.id },
+        { tipo: 'agent', id: a.id },
       ],
       { agenteId: a.id },
     )
-    b.criaMensagem({ conversaId: c.id, autorTipo: 'pessoa', autorId: p.id, texto: 'oi' })
-    b.criaMensagem({ conversaId: c.id, autorTipo: 'agente', autorId: a.id, texto: 'olá' })
+    b.criaMensagem({ conversaId: c.id, autorTipo: 'person', autorId: p.id, texto: 'oi' })
+    b.criaMensagem({ conversaId: c.id, autorTipo: 'agent', autorId: a.id, texto: 'olá' })
     expect(b.conversasDe(w.id, p.id)[0]?.naoLidas).toBe(1)
     b.marcaLida(c.id, p.id)
     expect(b.conversasDe(w.id, p.id)[0]?.naoLidas).toBe(0)
@@ -64,12 +64,12 @@ describe('conversations', () => {
 
   test('threads stay out of the top level', () => {
     const { b, p, w } = prepara()
-    const c = b.criaConversa(w.id, 'canal', 'geral', [{ tipo: 'pessoa', id: p.id }])
-    const m = b.criaMensagem({ conversaId: c.id, autorTipo: 'pessoa', autorId: p.id, texto: 'pergunta' })
+    const c = b.criaConversa(w.id, 'channel', 'geral', [{ tipo: 'person', id: p.id }])
+    const m = b.criaMensagem({ conversaId: c.id, autorTipo: 'person', autorId: p.id, texto: 'pergunta' })
     b.criaMensagem({
       conversaId: c.id,
       threadId: m.id,
-      autorTipo: 'pessoa',
+      autorTipo: 'person',
       autorId: p.id,
       texto: 'resposta',
     })
@@ -154,7 +154,7 @@ test('wiki: creates, searches, updates and sorts pinned first', () => {
     slug: 'clientes',
     titulo: 'Clientes',
     corpo: 'Quem atende o Caio é a Seiva.',
-    autorTipo: 'pessoa',
+    autorTipo: 'person',
     autorId: p.id,
   })
   const b = db.criaPagina({
@@ -162,15 +162,15 @@ test('wiki: creates, searches, updates and sorts pinned first', () => {
     slug: 'estilo',
     titulo: 'Guia de estilo',
     corpo: 'Frases curtas.',
-    autorTipo: 'pessoa',
+    autorTipo: 'person',
     autorId: p.id,
   })
   expect(db.buscaPaginas(w.id, 'caio').map((x) => x.id)).toEqual([a.id])
   expect(db.paginaPorSlug(w.id, 'estilo')?.id).toBe(b.id)
-  db.atualizaPagina(a.id, { fixada: true, editorTipo: 'agente', editorId: null })
+  db.atualizaPagina(a.id, { fixada: true, editorTipo: 'agent', editorId: null })
   const lista = db.paginas(w.id)
   expect(lista[0]?.id).toBe(a.id)
-  expect(lista[0]?.editorTipo).toBe('agente')
+  expect(lista[0]?.editorTipo).toBe('agent')
 })
 
 test('migration 25 renames the main Lia to Seiva and leaves the others', () => {
@@ -209,22 +209,22 @@ describe('database file permission (#137)', () => {
 describe('inbox (ADR 0086)', () => {
   test('a question with options leaves when someone chooses or a person answers later', async () => {
     const { b, p, w } = prepara()
-    const c = b.criaConversa(w.id, 'canal', 'tarefas', [{ tipo: 'pessoa', id: p.id }])
+    const c = b.criaConversa(w.id, 'channel', 'tarefas', [{ tipo: 'person', id: p.id }])
     const opcoes = { tipo: 'escolhas' as const, pergunta: 'Qual?', opcoes: ['A', 'B'] }
     const q1 = b.criaMensagem({
       conversaId: c.id,
-      autorTipo: 'agente',
+      autorTipo: 'agent',
       autorId: 'a1',
       texto: 'q1',
       partes: [opcoes],
     })
     await Bun.sleep(2)
-    const t = b.criaMensagem({ conversaId: c.id, autorTipo: 'pessoa', autorId: p.id, texto: 'raiz' })
+    const t = b.criaMensagem({ conversaId: c.id, autorTipo: 'person', autorId: p.id, texto: 'raiz' })
     await Bun.sleep(2)
     const q2 = b.criaMensagem({
       conversaId: c.id,
       threadId: t.id,
-      autorTipo: 'agente',
+      autorTipo: 'agent',
       autorId: 'a1',
       texto: 'q2',
       partes: [opcoes],
@@ -236,18 +236,18 @@ describe('inbox (ADR 0086)', () => {
 
   test('replies in threads the person wrote in, without their own', async () => {
     const { b, p, w } = prepara()
-    const c = b.criaConversa(w.id, 'canal', 'geral', [{ tipo: 'pessoa', id: p.id }])
-    const raiz = b.criaMensagem({ conversaId: c.id, autorTipo: 'agente', autorId: 'a1', texto: 'raiz' })
-    const outra = b.criaMensagem({ conversaId: c.id, autorTipo: 'agente', autorId: 'a1', texto: 'outra' })
-    b.criaMensagem({ conversaId: c.id, threadId: raiz.id, autorTipo: 'pessoa', autorId: p.id, texto: 'eu' })
+    const c = b.criaConversa(w.id, 'channel', 'geral', [{ tipo: 'person', id: p.id }])
+    const raiz = b.criaMensagem({ conversaId: c.id, autorTipo: 'agent', autorId: 'a1', texto: 'raiz' })
+    const outra = b.criaMensagem({ conversaId: c.id, autorTipo: 'agent', autorId: 'a1', texto: 'outra' })
+    b.criaMensagem({ conversaId: c.id, threadId: raiz.id, autorTipo: 'person', autorId: p.id, texto: 'eu' })
     const r = b.criaMensagem({
       conversaId: c.id,
       threadId: raiz.id,
-      autorTipo: 'agente',
+      autorTipo: 'agent',
       autorId: 'a1',
       texto: 'r',
     })
-    b.criaMensagem({ conversaId: c.id, threadId: outra.id, autorTipo: 'agente', autorId: 'a1', texto: 'x' })
+    b.criaMensagem({ conversaId: c.id, threadId: outra.id, autorTipo: 'agent', autorId: 'a1', texto: 'x' })
     expect(b.respostasNasThreadsDa(w.id, p.id, 0).map((m) => m.id)).toEqual([r.id])
   })
 })
@@ -278,9 +278,9 @@ describe('priority queue', () => {
     const rotina = db.criaExecucao({ workspaceId: w.id, agenteId: ag('R').id, rotinaId: r.id, pedido: 'r' })
     const tarefa = db.criaExecucao({ workspaceId: w.id, agenteId: ag('T').id, tarefaId: t.id, pedido: 't' })
     const agP = ag('P')
-    const c = db.criaConversa(w.id, 'direta', 'P', [
-      { tipo: 'pessoa', id: p.id },
-      { tipo: 'agente', id: agP.id },
+    const c = db.criaConversa(w.id, 'direct', 'P', [
+      { tipo: 'person', id: p.id },
+      { tipo: 'agent', id: agP.id },
     ])
     const pessoa = db.criaExecucao({ workspaceId: w.id, agenteId: agP.id, conversaId: c.id, pedido: 'p' })
     expect([1, 2, 3].map(() => db.pegaDaFila('w', 60_000)?.id)).toEqual([pessoa.id, tarefa.id, rotina.id])

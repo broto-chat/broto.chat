@@ -88,7 +88,7 @@ export function rotas({ w, db, avisa, ganchosGestao, permissoes, visao, doEscopo
             db,
             atual,
             item,
-            { tipo: 'pessoa', id: pessoa.id, emNomeDe: pessoa.id, propostaId: p.id, motivo: p.titulo },
+            { tipo: 'person', id: pessoa.id, emNomeDe: pessoa.id, propostaId: p.id, motivo: p.titulo },
             (a) => avisos.push(a),
             adiados,
           )
@@ -113,7 +113,7 @@ export function rotas({ w, db, avisa, ganchosGestao, permissoes, visao, doEscopo
     db.registra({
       workspaceId: ws.id,
       tipo: 'gestao.proposta_recusada',
-      atorTipo: 'pessoa',
+      atorTipo: 'person',
       atorId: c.get('pessoa').id,
       resumo: `Declined the proposal: ${p.titulo}`,
       dados: { propostaId: p.id },

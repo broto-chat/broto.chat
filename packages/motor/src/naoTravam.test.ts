@@ -244,7 +244,7 @@ describe('pedidos de ok', () => {
     expect(ms[0]?.partes.filter((p) => p.tipo === 'aprovacao')).toHaveLength(2)
     expect(ms[0]?.texto).toBe('Preciso do seu ok em 2 pedidos. O último: Rodar `gh pr create`.')
     // alguém escreveu depois: o próximo pedido vira mensagem nova
-    db.criaMensagem({ conversaId: conversa.id, autorTipo: 'pessoa', autorId: null, texto: 'ok' })
+    db.criaMensagem({ conversaId: conversa.id, autorTipo: 'person', autorId: null, texto: 'ok' })
     posta?.(e, agente, 'ap3', 'Rodar `ls`')
     expect(db.mensagens(conversa.id).at(-1)?.texto).toBe('Preciso do seu ok: Rodar `ls`.')
   })
@@ -309,7 +309,7 @@ describe('deliveries reach whoever reads the conversation', () => {
     }
     db.criaMensagem({
       conversaId: conversa.id,
-      autorTipo: 'agente',
+      autorTipo: 'agent',
       autorId: colega.id,
       texto: 'segue',
       partes: [parte],
@@ -340,7 +340,7 @@ describe('deliveries reach whoever reads the conversation', () => {
     const parte: Parte = { tipo: 'entrega', entregaId: ent.id, titulo: 'fuga', formato: 'txt', resumo: '' }
     db.criaMensagem({
       conversaId: conversa.id,
-      autorTipo: 'agente',
+      autorTipo: 'agent',
       autorId: agente.id,
       texto: 'x',
       partes: [parte],
@@ -450,7 +450,7 @@ describe('team created through the conversation', () => {
     const dona = db.criaPessoa('d@x.y', 'Dona', 'x')
     const w = db.criaWorkspace('MASP', dona.id)
     const ws = db.workspace(w.id) as NonNullable<ReturnType<typeof db.workspace>>
-    const autor = { tipo: 'pessoa' as const, id: dona.id, emNomeDe: dona.id }
+    const autor = { tipo: 'person' as const, id: dona.id, emNomeDe: dona.id }
     const cria = (nome: string, funcao: string, acessos?: Record<string, 'nenhum' | 'ler' | 'escrever'>) =>
       aplicaItem(
         db,

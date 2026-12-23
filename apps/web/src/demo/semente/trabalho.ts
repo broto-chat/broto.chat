@@ -58,7 +58,7 @@ export function semeiaTrabalho({
     comentarios: [
       {
         id: 'cm1',
-        autorTipo: 'pessoa',
+        autorTipo: 'person',
         autorId: 'p-marina',
         texto: 'Use the tone from the sign-up page.',
         em: t0 - DIA,
@@ -262,7 +262,7 @@ export function semeiaTrabalho({
       id: novoId('ev'),
       workspaceId: ws.id,
       tipo,
-      atorTipo: 'workspaceId' in ator ? 'agente' : 'pessoa',
+      atorTipo: 'workspaceId' in ator ? 'agent' : 'person',
       atorId: ator.id,
       iniciador: 'workspaceId' in ator ? 'unrecorded' : 'person',
       iniciadorId: 'workspaceId' in ator ? null : ator.id,

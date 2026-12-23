@@ -488,7 +488,7 @@ function PedidoRapido() {
   const envia = async (texto = pedido) => {
     if (!texto.trim()) return
     const c =
-      painel.conversas.find((x) => x.tipo === 'direta' && x.agenteId === alvo.id) ??
+      painel.conversas.find((x) => x.tipo === 'direct' && x.agenteId === alvo.id) ??
       (await api.conversaCom(ws, alvo.id))
     await api.envia(ws, c.id, texto.trim())
     setPedido('')

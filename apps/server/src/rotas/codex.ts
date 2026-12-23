@@ -34,7 +34,7 @@ export function rotas({ w, cfg, db, avisa, exige }: Contexto) {
     db.registra({
       workspaceId: c.get('workspace').id,
       tipo,
-      atorTipo: 'pessoa',
+      atorTipo: 'person',
       atorId: c.get('pessoa').id,
       resumo,
       dados: { contaId },
@@ -131,7 +131,7 @@ export function rotas({ w, cfg, db, avisa, exige }: Contexto) {
     db.registra({
       workspaceId: c.get('workspace').id,
       tipo: 'codex.instalado',
-      atorTipo: 'pessoa',
+      atorTipo: 'person',
       atorId: c.get('pessoa').id,
       resumo: 'Installed Codex on this server',
       dados: {},

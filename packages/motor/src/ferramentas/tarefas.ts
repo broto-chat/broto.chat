@@ -111,7 +111,7 @@ export const ferramentas: Ferramenta[] = [
       const t = quadroDe(ctx, true).find((x) => x.numero === Number(a.numero))
       if (!t) throw new Error(`there is no task #${Number(a.numero)} that you can see`)
       const x = ctx.db.comentaTarefa(t.id, {
-        autorTipo: 'agente',
+        autorTipo: 'agent',
         autorId: ctx.agente.id,
         texto: texto(a.texto),
       })
@@ -190,8 +190,8 @@ export const ferramentas: Ferramenta[] = [
       if (!t) throw new Error(`there is no task #${Number(a.numero)} that you can see`)
       const fuso = fusoDe(ctx)
       const quem = (tipo: string, id: Id | null) =>
-        (id && (tipo === 'agente' ? ctx.db.agente(id)?.nome : ctx.db.pessoa(id)?.nome)) || '?'
-      const dono = t.agenteId ? quem('agente', t.agenteId) : 'nobody'
+        (id && (tipo === 'agent' ? ctx.db.agente(id)?.nome : ctx.db.pessoa(id)?.nome)) || '?'
+      const dono = t.agenteId ? quem('agent', t.agenteId) : 'nobody'
       const criou = t.criadaPor
         ? (ctx.db.pessoa(t.criadaPor)?.nome ?? ctx.db.agente(t.criadaPor)?.nome ?? '?')
         : '?'
@@ -293,7 +293,7 @@ export const ferramentas: Ferramenta[] = [
       if (!feito.length) return `Task #${t.numero} was already like that; nothing changed.`
       ctx.db.atualizaTarefa(t.id, muda)
       const x = ctx.db.comentaTarefa(t.id, {
-        autorTipo: 'agente',
+        autorTipo: 'agent',
         autorId: ctx.agente.id,
         texto: `${feito.join('; ')}. Reason: ${motivo.slice(0, 300)}`,
       })

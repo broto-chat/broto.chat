@@ -61,7 +61,7 @@ export function rotas(p: Pedido): Resposta | undefined {
             avisa({ tipo: 'agente', agente: a })
           }
         }
-        registra('setor.criado', `Created the sector ${s.nome}`, { tipo: 'pessoa', id: eu.id })
+        registra('setor.criado', `Created the sector ${s.nome}`, { tipo: 'person', id: eu.id })
         avisa({ tipo: 'setor', setor: s })
         return [201, s]
       }
@@ -78,7 +78,7 @@ export function rotas(p: Pedido): Resposta | undefined {
         Object.assign(s, b, nome ? { nome } : {})
         if (b.supervisorId !== undefined && b.supervisorId !== antes) aplicaSupervisorDemo(s, antes)
         registra('setor.alterado', `Changed ${Object.keys(b).join(', ')} of the sector ${s.nome}`, {
-          tipo: 'pessoa',
+          tipo: 'person',
           id: eu.id,
         })
         avisa({ tipo: 'setor', setor: s })
@@ -91,7 +91,7 @@ export function rotas(p: Pedido): Resposta | undefined {
             avisa({ tipo: 'agente', agente: a })
           }
         setores.splice(setores.indexOf(s), 1)
-        registra('setor.apagado', `Deleted the sector ${s.nome}`, { tipo: 'pessoa', id: eu.id })
+        registra('setor.apagado', `Deleted the sector ${s.nome}`, { tipo: 'person', id: eu.id })
         avisa({ tipo: 'setor', setor: s, removido: true })
         return [200, { ok: true }]
       }
@@ -117,21 +117,21 @@ export function rotas(p: Pedido): Resposta | undefined {
           criadoEm: agora(),
         }
         cargosTime.push(ct)
-        registra('cargo.criado', `Created the role ${ct.nome}`, { tipo: 'pessoa', id: eu.id })
+        registra('cargo.criado', `Created the role ${ct.nome}`, { tipo: 'person', id: eu.id })
         avisa({ tipo: 'cargoTime', cargo: ct })
         return [201, ct]
       }
       const ct = exige(cargosTime.find((x) => x.id === r3))
       if (m === 'PATCH') {
         Object.assign(ct, b)
-        registra('cargo.alterado', `Changed the role ${ct.nome}`, { tipo: 'pessoa', id: eu.id })
+        registra('cargo.alterado', `Changed the role ${ct.nome}`, { tipo: 'person', id: eu.id })
         avisa({ tipo: 'cargoTime', cargo: ct })
         return [200, ct]
       }
       if (m === 'DELETE') {
         cargosTime.splice(cargosTime.indexOf(ct), 1)
         for (const p of pessoas) p.cargos = p.cargos.filter((x) => x !== ct.id)
-        registra('cargo.apagado', `Deleted the role ${ct.nome}`, { tipo: 'pessoa', id: eu.id })
+        registra('cargo.apagado', `Deleted the role ${ct.nome}`, { tipo: 'person', id: eu.id })
         avisa({ tipo: 'cargoTime', cargo: ct, removido: true })
         avisa({ tipo: 'membros' })
         return [200, { ok: true }]
@@ -144,11 +144,11 @@ export function rotas(p: Pedido): Resposta | undefined {
         const a = exige(agente(String(b.agenteId)))
         const de = b.de ? exige(conversas.find((c) => c.id === b.de)) : null
         const para = b.para ? exige(conversas.find((c) => c.id === b.para)) : null
-        if (para) adicionaParticipante(para.id, { tipo: 'agente', id: a.id })
+        if (para) adicionaParticipante(para.id, { tipo: 'agent', id: a.id })
         if (de && de.id !== para?.id)
           participantes.set(
             de.id,
-            (participantes.get(de.id) ?? []).filter((x) => !(x.tipo === 'agente' && x.id === a.id)),
+            (participantes.get(de.id) ?? []).filter((x) => !(x.tipo === 'agent' && x.id === a.id)),
           )
         registra(
           'agente.canal',
@@ -157,18 +157,18 @@ export function rotas(p: Pedido): Resposta | undefined {
               ? `Moved ${a.nome} from #${de.nome} to #${para.nome}`
               : `Put ${a.nome} in #${para.nome}`
             : `Removed ${a.nome} from #${de?.nome ?? '?'}`,
-          { tipo: 'pessoa', id: eu.id },
+          { tipo: 'person', id: eu.id },
         )
         for (const x of [de, para]) if (x) avisa({ tipo: 'conversa', conversa: conversaParaLista(x) })
         return [200, { ok: true }]
       }
       if (r3 === 'mapa') {
         const canais = conversas
-          .filter((c) => c.tipo === 'canal')
+          .filter((c) => c.tipo === 'channel')
           .map((c) => ({
             id: c.id,
             nome: c.nome,
-            agentes: (participantes.get(c.id) ?? []).filter((x) => x.tipo === 'agente').map((x) => x.id),
+            agentes: (participantes.get(c.id) ?? []).filter((x) => x.tipo === 'agent').map((x) => x.id),
           }))
         const ajudas = new Map<string, { de: string; para: string; vezes: number }>()
         for (const e of eventos) {

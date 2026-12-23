@@ -334,7 +334,7 @@ export class PonteTelegram {
     if (!b) return
     if (a.tipo === 'mensagem') {
       const m = a.mensagem
-      if (m.autorTipo !== 'agente' || m.threadId || !m.texto.trim()) return
+      if (m.autorTipo !== 'agent' || m.threadId || !m.texto.trim()) return
       for (const c of this.d.db
         .chatsTelegram(ws)
         .filter((x) => x.conversaId === a.conversaId && x.agenteId === m.autorId))

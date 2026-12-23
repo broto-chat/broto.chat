@@ -210,7 +210,7 @@ describe('memory', () => {
     const prov = roteiro([fala('ok'), fala('ok')])
     const { db, motor, agente, pede } = cena(prov)
     const guarda = (texto: string) =>
-      db.criaMemoria({ workspaceId: agente.workspaceId, agenteId: agente.id, texto, origem: 'agente' })
+      db.criaMemoria({ workspaceId: agente.workspaceId, agenteId: agente.id, texto, origem: 'agent' })
     guarda('Deploy to staging always goes through the release branch, never main.')
     for (let i = 0; i < 40; i++) guarda(`Note number ${i} about the weekly meeting agenda and its timetable.`)
     pede('how do I deploy this branch to staging?')
@@ -242,7 +242,7 @@ describe('memory', () => {
         workspaceId: x.agente.workspaceId,
         agenteId: x.agente.id,
         texto: 'Prefers coffee without sugar',
-        origem: 'agente',
+        origem: 'agent',
       })
       x.pede('o que ela bebe?')
       await x.motor.ocioso()
@@ -502,13 +502,13 @@ describe('avaliador e curadoria', () => {
     ])
     const { db, w, motor, agente } = cena(prov)
     db.atualizaAgente(agente.id, { provedor: 'anthropic' })
-    const m = (texto: string, origem: 'agente' | 'pessoa' = 'agente') =>
+    const m = (texto: string, origem: 'agent' | 'person' = 'agent') =>
       db.criaMemoria({ workspaceId: w.id, agenteId: agente.id, texto, origem })
     m('Reports go out on Fridays')
     m('Reports go in PDF')
     m('O cliente prefere e-mail curto.')
     m('o cliente prefere e-mail curto')
-    m('Never talk about price without Ana', 'pessoa')
+    m('Never talk about price without Ana', 'person')
     const r = await motor.curaMemoria(agente.id, true)
     expect(r).toMatchObject({ antes: 5, depois: 3 })
     const textos = db.memorias(agente.id, 'active').map((x) => x.texto)

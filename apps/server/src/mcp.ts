@@ -211,7 +211,7 @@ export function catalogoDaPessoa(api: Api, nomeDaPessoa: string): CatalogoMcp {
   }
   const descreve = (m: MensagemApi, nomes: Map<string, string>, fuso = '') => {
     const quem =
-      m.autorTipo === 'pessoa'
+      m.autorTipo === 'person'
         ? (nomes.get(m.autorId ?? '') ?? 'pessoa')
         : (nomes.get(m.autorId ?? '') ?? m.autorTipo)
     const extras = m.partes
@@ -314,7 +314,7 @@ export function catalogoDaPessoa(api: Api, nomeDaPessoa: string): CatalogoMcp {
           await new Promise((r) => setTimeout(r, 1500))
           const ms = (
             await pega<MensagemApi[]>('GET', `/api/w/${w.id}/conversations/${conv.id}/messages`)
-          ).filter((m) => m.criadoEm >= minha.criadoEm && m.id !== minha.id && m.autorTipo !== 'pessoa')
+          ).filter((m) => m.criadoEm >= minha.criadoEm && m.id !== minha.id && m.autorTipo !== 'person')
           if (ms.length !== vistas) {
             vistas = ms.length
             ultimaMudanca = Date.now()

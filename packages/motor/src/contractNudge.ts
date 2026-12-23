@@ -35,7 +35,7 @@ export function contractNudge(db: Banco, quem: Who, repositorio: string, agora =
   db.registra({
     workspaceId: quem.workspaceId,
     tipo: SUGGESTED,
-    atorTipo: 'agente',
+    atorTipo: 'agent',
     atorId: quem.agenteId,
     resumo: `${quem.agenteNome} was told ${repositorio} has no project contract`,
     dados: { repositorio: repositorio.toLowerCase(), execucaoId: quem.execucaoId },
@@ -51,7 +51,7 @@ export function recordProposed(db: Banco, quem: Who, repositorio: string) {
   db.registra({
     workspaceId: quem.workspaceId,
     tipo: PROPOSED,
-    atorTipo: 'agente',
+    atorTipo: 'agent',
     atorId: quem.agenteId,
     resumo: `${quem.agenteNome} proposed the project contract of ${repositorio}`,
     dados: { repositorio: repositorio.toLowerCase(), execucaoId: quem.execucaoId },

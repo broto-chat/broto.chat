@@ -29,11 +29,11 @@ export function semeiaConversas({ ana, bia, max, rui, seiva, t0, teo }: ReturnTy
       ag.acessos[`app:${github.id}`] = ag === bia ? 'ler' : 'escrever'
   }
 
-  const todos: Participante[] = pessoas.map((p) => ({ tipo: 'pessoa', id: p.id }))
+  const todos: Participante[] = pessoas.map((p) => ({ tipo: 'person', id: p.id }))
   const geral = criaConversa(
-    'canal',
+    'channel',
     'general',
-    [...todos, ...[seiva, rui].map((a) => ({ tipo: 'agente' as const, id: a.id }))],
+    [...todos, ...[seiva, rui].map((a) => ({ tipo: 'agent' as const, id: a.id }))],
     {
       id: 'cv-geral',
       descricao: 'Everyone on the team',
@@ -41,15 +41,15 @@ export function semeiaConversas({ ana, bia, max, rui, seiva, t0, teo }: ReturnTy
     },
   )
   const produto = criaConversa(
-    'canal',
+    'channel',
     'product',
-    [...todos, ...[seiva, teo, ana, bia].map((a) => ({ tipo: 'agente' as const, id: a.id }))],
+    [...todos, ...[seiva, teo, ana, bia].map((a) => ({ tipo: 'agent' as const, id: a.id }))],
     { id: 'cv-produto', descricao: 'Product and design decisions', criadoEm: t0 - 30 * DIA },
   )
   const lancamento = criaConversa(
-    'canal',
+    'channel',
     'launch',
-    [...todos, { tipo: 'agente', id: max.id }, { tipo: 'agente', id: ana.id }],
+    [...todos, { tipo: 'agent', id: max.id }, { tipo: 'agent', id: ana.id }],
     {
       id: 'cv-lancamento',
       descricao: 'Beta launch plan',
@@ -66,7 +66,7 @@ export function semeiaConversas({ ana, bia, max, rui, seiva, t0, teo }: ReturnTy
   ) =>
     criaMensagem({
       conversaId,
-      autorTipo: 'workspaceId' in autor ? 'agente' : 'pessoa',
+      autorTipo: 'workspaceId' in autor ? 'agent' : 'person',
       autorId: autor.id,
       texto,
       criadoEm: t0 - atras,
@@ -169,7 +169,7 @@ export function semeiaConversas({ ana, bia, max, rui, seiva, t0, teo }: ReturnTy
       registra(
         'agente.chamou',
         `${de.nome} asked ${para.nome} for help`,
-        { tipo: 'agente', id: de.id },
+        { tipo: 'agent', id: de.id },
         { para: para.id },
       )
 

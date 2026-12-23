@@ -20,7 +20,7 @@ const chama = async (caminho: string) => {
   const r = await app.app.request(caminho, { headers: { cookie } })
   return { r, json: (await r.json()) as Json }
 }
-const evento = (tipo: string, atorTipo: 'pessoa' | 'agente' | 'sistema', atorId: string | null, dados = {}) =>
+const evento = (tipo: string, atorTipo: 'person' | 'agent' | 'system', atorId: string | null, dados = {}) =>
   banco.registra({ workspaceId: ws, tipo, atorTipo, atorId, resumo: tipo, dados })
 
 beforeAll(async () => {
@@ -55,16 +55,16 @@ describe('initiator in the trail (#317)', () => {
     const xp = banco.criaExecucao({ workspaceId: ws, agenteId, pedido: 'x', pessoaId })
     const xs = banco.criaExecucao({ workspaceId: ws, agenteId, pedido: 'x' })
 
-    expect(evento('a.pessoa', 'pessoa', pessoaId)).toMatchObject({
+    expect(evento('a.pessoa', 'person', pessoaId)).toMatchObject({
       iniciador: 'person',
       iniciadorId: pessoaId,
     })
-    expect(evento('a.sistema', 'sistema', null)).toMatchObject({ iniciador: 'system', iniciadorId: null })
-    expect(evento('a.rotina', 'agente', agenteId, { execucaoId: xr.id })).toMatchObject({
+    expect(evento('a.sistema', 'system', null)).toMatchObject({ iniciador: 'system', iniciadorId: null })
+    expect(evento('a.rotina', 'agent', agenteId, { execucaoId: xr.id })).toMatchObject({
       iniciador: 'routine',
       iniciadorId: rotina.id,
     })
-    expect(evento('a.conversa', 'agente', agenteId, { execucaoId: xp.id })).toMatchObject({
+    expect(evento('a.conversa', 'agent', agenteId, { execucaoId: xp.id })).toMatchObject({
       iniciador: 'person',
       iniciadorId: pessoaId,
     })
@@ -82,17 +82,17 @@ describe('initiator in the trail (#317)', () => {
       cadeia: [],
       prazoEm: Date.now() + 60000,
     })
-    expect(evento('delegacao.falhou', 'agente', agenteId, { delegacaoId: dl.id })).toMatchObject({
+    expect(evento('delegacao.falhou', 'agent', agenteId, { delegacaoId: dl.id })).toMatchObject({
       iniciador: 'handoff',
       iniciadorId: dl.id,
     })
-    expect(evento('memoria.organizada', 'agente', agenteId)).toMatchObject({
+    expect(evento('memoria.organizada', 'agent', agenteId)).toMatchObject({
       iniciador: 'memory',
       iniciadorId: agenteId,
     })
     // sem como saber, nunca afirma "pessoa"
-    expect(evento('a.solto', 'agente', agenteId, { execucaoId: xs.id }).iniciador).toBe('person')
-    expect(evento('a.solto2', 'agente', agenteId).iniciador).toBe('unrecorded')
+    expect(evento('a.solto', 'agent', agenteId, { execucaoId: xs.id }).iniciador).toBe('person')
+    expect(evento('a.solto2', 'agent', agenteId).iniciador).toBe('unrecorded')
   })
 
   test('invented id or from another workspace does not become an initiator', () => {
@@ -117,14 +117,14 @@ describe('initiator in the trail (#317)', () => {
       { delegacaoId: 'inventada' },
       { execucaoId: xOutra.id },
     ]) {
-      const e = evento('a.forjado2', 'agente', agenteId, dados)
+      const e = evento('a.forjado2', 'agent', agenteId, dados)
       expect(e.iniciador).toBe('unrecorded')
       expect(e.iniciadorId).toBeNull()
     }
   })
 
   test('the model does not set the initiator: what comes in data is ignored', () => {
-    const e = evento('a.forjado', 'agente', agenteId, { iniciador: 'person', iniciadorId: 'outro' })
+    const e = evento('a.forjado', 'agent', agenteId, { iniciador: 'person', iniciadorId: 'outro' })
     expect(e.iniciador).toBe('unrecorded')
     expect(e.iniciadorId).toBeNull()
   })

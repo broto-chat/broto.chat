@@ -39,7 +39,7 @@ export function rotas({ w, db, exige }: Contexto) {
     db.registra({
       workspaceId: ws.id,
       tipo: b.ligada ? 'zeladoria.ligada' : 'zeladoria.desligada',
-      atorTipo: 'pessoa',
+      atorTipo: 'person',
       atorId: c.get('pessoa').id,
       resumo: b.ligada ? 'Turned on the housekeeping' : 'Turned off the housekeeping',
       dados: { agenteId },

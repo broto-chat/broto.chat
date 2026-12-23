@@ -52,7 +52,7 @@ export const ferramentas: Ferramenta[] = [
       const achadas = ctx.db.buscaNaConversa(ctx.execucao.conversaId, texto(a.palavras))
       if (!achadas.length) return 'No message with these words in this conversation.'
       const nome = (tipo: string, id: Id | null) =>
-        (id && (tipo === 'agente' ? ctx.db.agente(id)?.nome : ctx.db.pessoa(id)?.nome)) || '?'
+        (id && (tipo === 'agent' ? ctx.db.agente(id)?.nome : ctx.db.pessoa(id)?.nome)) || '?'
       return achadas
         .map(
           (m) =>
@@ -152,7 +152,7 @@ export const ferramentas: Ferramenta[] = [
             .slice(0, 12)
           throw new Error(`there is no channel ${para}. Channels: ${nomes.join(', ') || 'none'}`)
         }
-        if (!ctx.db.participantes(canal.id).some((p) => p.tipo === 'agente' && p.id === ctx.agente.id))
+        if (!ctx.db.participantes(canal.id).some((p) => p.tipo === 'agent' && p.id === ctx.agente.id))
           throw new Error(`you are not in ${para}; ask a person to add you`)
         if (canal.id === ctx.execucao.conversaId) return 'This is this conversation: just answer here.'
         conversaId = canal.id
@@ -171,7 +171,7 @@ export const ferramentas: Ferramenta[] = [
         if (conversaId === ctx.execucao.conversaId) return 'This is this conversation: just answer here.'
         onde = pessoa.nome
       }
-      const m = ctx.db.criaMensagem({ conversaId, autorTipo: 'agente', autorId: ctx.agente.id, texto: msg })
+      const m = ctx.db.criaMensagem({ conversaId, autorTipo: 'agent', autorId: ctx.agente.id, texto: msg })
       ctx.avisa({ tipo: 'mensagem', conversaId, mensagem: m })
       ctx.partes.push({ tipo: 'fala', conversaId, mensagemId: m.id, onde })
       const eventos = ctx.db.eventosDaExecucao(ctx.execucao.id)
@@ -185,7 +185,7 @@ export const ferramentas: Ferramenta[] = [
         )) {
           const alvo = ctx.db.agente(id)
           if (!alvo || alvo.id === ctx.agente.id || marcados.includes(alvo.nome)) continue
-          ctx.db.adicionaParticipante(conversaId, { tipo: 'agente', id: alvo.id })
+          ctx.db.adicionaParticipante(conversaId, { tipo: 'agent', id: alvo.id })
           ctx.recebe({
             workspaceId: ws,
             agenteId: alvo.id,
@@ -228,7 +228,7 @@ export const ferramentas: Ferramenta[] = [
       const m = ctx.db.criaMensagem({
         conversaId: e.conversaId,
         threadId: e.threadId,
-        autorTipo: 'agente',
+        autorTipo: 'agent',
         autorId: ctx.agente.id,
         texto: linha,
         execucaoId: e.id,
@@ -294,11 +294,11 @@ export const ferramentas: Ferramenta[] = [
               ...(ctx.execucao.threadId ? { threadId: ctx.execucao.threadId } : {}),
               limite: 30,
             })
-            .filter((m) => m.autorTipo === 'pessoa')
+            .filter((m) => m.autorTipo === 'person')
             .at(-1)
       if (!alvo || alvo.conversaId !== conversaId)
         throw new Error('I did not find that message in this conversation')
-      const pos = ctx.db.alternaReacao(alvo.id, { tipo: 'agente', id: ctx.agente.id }, emoji)
+      const pos = ctx.db.alternaReacao(alvo.id, { tipo: 'agent', id: ctx.agente.id }, emoji)
       const nova = ctx.db.mensagem(alvo.id)
       if (nova) ctx.avisa({ tipo: 'mensagem-alterada', conversaId, mensagem: nova })
       return pos ? `Reacted ${emoji}.` : `Removed the reaction ${emoji}.`

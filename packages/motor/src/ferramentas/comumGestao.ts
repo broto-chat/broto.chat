@@ -96,10 +96,10 @@ function achaCanal(ctx: Contexto, ref: string) {
 
 function achaMembro(ctx: Contexto, ref: string): Participante {
   const r = ref.trim()
-  if (r.startsWith('@')) return { tipo: 'agente', id: achaAgente(ctx, r).id }
+  if (r.startsWith('@')) return { tipo: 'agent', id: achaAgente(ctx, r).id }
   const pessoa = ctx.db.membros(ctx.agente.workspaceId).find((x) => igual(x.email, r) || igual(x.nome, r))
-  if (pessoa) return { tipo: 'pessoa', id: pessoa.id }
-  return { tipo: 'agente', id: achaAgente(ctx, r).id }
+  if (pessoa) return { tipo: 'person', id: pessoa.id }
+  return { tipo: 'agent', id: achaAgente(ctx, r).id }
 }
 
 const achaMaquina = (ctx: Contexto, ref: string) =>
@@ -150,7 +150,7 @@ export function aplica(ctx: Contexto, item: ItemGestao, motivo: string): string 
     ctx.db,
     ws,
     item,
-    { tipo: 'agente', id: ctx.agente.id, emNomeDe: pessoa, execucaoId: ctx.execucao.id, motivo },
+    { tipo: 'agent', id: ctx.agente.id, emNomeDe: pessoa, execucaoId: ctx.execucao.id, motivo },
     ctx.avisa,
     ctx.ganchos ?? {},
   )
@@ -442,7 +442,7 @@ export function propoe(ctx: Contexto, titulo: string, porque: string, itens: Ite
   ctx.db.registra({
     workspaceId: p.workspaceId,
     tipo: 'gestao.proposta',
-    atorTipo: 'agente',
+    atorTipo: 'agent',
     atorId: ctx.agente.id,
     resumo: `${ctx.agente.nome} proposed: ${p.titulo} (${itens.length} ${itens.length === 1 ? 'change' : 'changes'})`,
     dados: { propostaId: p.id },

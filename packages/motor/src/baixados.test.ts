@@ -77,7 +77,7 @@ function prepara(chamadas: Chamada[], nomeNaMaquina = 'Relatório 07-12.xlsx') {
   })
   const conversa = motor.direta(w.id, p.id, teo)
   const pede = (texto: string) => {
-    db.criaMensagem({ conversaId: conversa.id, autorTipo: 'pessoa', autorId: p.id, texto })
+    db.criaMensagem({ conversaId: conversa.id, autorTipo: 'person', autorId: p.id, texto })
     const e = db.criaExecucao({
       workspaceId: w.id,
       agenteId: teo.id,

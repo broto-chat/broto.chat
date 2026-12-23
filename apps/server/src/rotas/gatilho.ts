@@ -19,7 +19,7 @@ export function rotas({ app, db, motor }: Contexto) {
     db.registra({
       workspaceId: r.workspaceId,
       tipo: 'rotina.gatilho',
-      atorTipo: 'sistema',
+      atorTipo: 'system',
       atorId: null,
       resumo: `Webhook triggered ${r.nome}`,
       dados: { rotinaId: r.id },

@@ -70,7 +70,7 @@ export function rotas({
     db.registra({
       workspaceId: ws.id,
       tipo: 'agente.criado',
-      atorTipo: 'pessoa',
+      atorTipo: 'person',
       atorId: c.get('pessoa').id,
       resumo: `Created the agent ${a.nome}`,
       dados: { agenteId: a.id },
@@ -157,7 +157,7 @@ export function rotas({
     db.registra({
       workspaceId: ws.id,
       tipo: 'agente.alterado',
-      atorTipo: 'pessoa',
+      atorTipo: 'person',
       atorId: c.get('pessoa').id,
       resumo: `Changed ${campos} of ${a.nome}`,
       dados: {
@@ -205,7 +205,7 @@ export function rotas({
     db.registra({
       workspaceId: ws.id,
       tipo: 'agente.criado',
-      atorTipo: 'pessoa',
+      atorTipo: 'person',
       atorId: c.get('pessoa').id,
       resumo: `Duplicated ${a.nome} as ${n}`,
       dados: { agenteId: novo.id, origem: a.id },
@@ -238,7 +238,7 @@ export function rotas({
     db.registra({
       workspaceId: ws.id,
       tipo: 'agente.arquivado',
-      atorTipo: 'pessoa',
+      atorTipo: 'person',
       atorId: c.get('pessoa').id,
       resumo: `Archived ${a.nome}`,
       dados: { agenteId: a.id },

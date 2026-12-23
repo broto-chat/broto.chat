@@ -12,15 +12,15 @@ usaIdiomaNosTestes('pt-BR')
 
 const agora = Date.now()
 const sol = { id: 'a1', nome: 'Sol' } as Agente
-const canal = { id: 'c1', tipo: 'canal', nome: 'tarefas', agenteId: null } as unknown as Conversa
+const canal = { id: 'c1', tipo: 'channel', nome: 'tarefas', agenteId: null } as unknown as Conversa
 const direta = {
   id: 'c2',
-  tipo: 'direta',
+  tipo: 'direct',
   nome: '',
   agenteId: 'a1',
   naoLidas: 2,
   ultimaEm: agora - 1000,
-  previa: { texto: 'Status das tarefas', autorTipo: 'agente', autorId: 'a1' },
+  previa: { texto: 'Status das tarefas', autorTipo: 'agent', autorId: 'a1' },
 } as unknown as Conversa
 
 const msg = (m: Partial<Mensagem>): Mensagem =>
@@ -28,7 +28,7 @@ const msg = (m: Partial<Mensagem>): Mensagem =>
     id: 'm',
     conversaId: 'c1',
     threadId: null,
-    autorTipo: 'agente',
+    autorTipo: 'agent',
     autorId: 'a1',
     texto: '',
     partes: [],
@@ -158,7 +158,7 @@ describe('buildInbox: conversations', () => {
           msg({ id: 'r1', threadId: 't1', texto: 'feito', criadoEm: agora - 3000 }),
           msg({ id: 'r2', threadId: 't1', texto: 'subiu o PR', criadoEm: agora - 2000 }),
           msg({ id: 'r3', threadId: 't2', texto: '@enrick olha isso', criadoEm: agora - 1000 }),
-          msg({ id: 'r4', threadId: 't1', autorTipo: 'pessoa', autorId: 'p1', texto: 'valeu' }),
+          msg({ id: 'r4', threadId: 't1', autorTipo: 'person', autorId: 'p1', texto: 'valeu' }),
         ],
       }),
     )
@@ -213,11 +213,11 @@ describe('buildInbox: key and window', () => {
         id: `p-${editorTipo}`,
         titulo: editorTipo,
         editorTipo,
-        editorId: editorTipo === 'agente' ? 'a1' : 'p2',
+        editorId: editorTipo === 'agent' ? 'a1' : 'p2',
         criadoEm: agora - 1000,
         atualizadoEm: agora - 1000,
       }) as unknown as PaginaWiki
-    const itens = montaCaixa(base({ paginas: [pagina('agente'), pagina('pessoa')] }))
-    expect(itens.filter((i) => i.tipo === 'wiki').map((i) => i.titulo)).toEqual(['agente'])
+    const itens = montaCaixa(base({ paginas: [pagina('agent'), pagina('person')] }))
+    expect(itens.filter((i) => i.tipo === 'wiki').map((i) => i.titulo)).toEqual(['agent'])
   })
 })

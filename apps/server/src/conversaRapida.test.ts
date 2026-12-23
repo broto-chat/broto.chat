@@ -58,7 +58,7 @@ describe('Notch quick chat (#783, ADR 0049)', () => {
 
     // a direta de sempre com a Seiva não vira a rápida
     const direta = (await pede('GET', `/api/w/${ws}`)).dados.conversas.find(
-      (c: { id: string; tipo: string }) => c.tipo === 'direta' && c.id !== a.dados.id,
+      (c: { id: string; tipo: string }) => c.tipo === 'direct' && c.id !== a.dados.id,
     )
     expect(direta.rapida).toBeUndefined()
 

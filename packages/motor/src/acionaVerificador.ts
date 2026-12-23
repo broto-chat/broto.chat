@@ -111,7 +111,7 @@ export function acionaVerificador(ctx: Contexto, pr: PrParaVerificar): string {
     db.registra({
       workspaceId: ws,
       tipo: 'verificador.pedido',
-      atorTipo: 'sistema',
+      atorTipo: 'system',
       atorId: null,
       resumo,
       dados: {

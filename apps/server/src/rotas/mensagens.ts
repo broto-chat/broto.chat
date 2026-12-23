@@ -75,7 +75,7 @@ export function rotas({
       .map(([, n]) => (n ? db.agentePorNome(ws.id, n) : null))
       .filter((a): a is Agente => !!a && !a.arquivado)
     if (chamados.length) exigeNoCanal(c, conv, 'chamar')
-    if (conv.tipo === 'direta' && conv.agenteId) {
+    if (conv.tipo === 'direct' && conv.agenteId) {
       const a = db.agente(conv.agenteId)
       if (a) exigeFalar(c, a)
     }
@@ -83,7 +83,7 @@ export function rotas({
     const m = db.criaMensagem({
       conversaId: conv.id,
       threadId: b.threadId,
-      autorTipo: 'pessoa',
+      autorTipo: 'person',
       autorId: p.id,
       texto,
       ...(anexos.length
@@ -113,7 +113,7 @@ export function rotas({
       db.registra({
         workspaceId: ws.id,
         tipo: 'conversa.mensagem_do_notch',
-        atorTipo: 'pessoa',
+        atorTipo: 'person',
         atorId: p.id,
         resumo: 'Wrote from the notch',
         dados: { conversaId: conv.id, mensagemId: m.id, onde: 'notch' },
@@ -130,7 +130,7 @@ export function rotas({
     }
 
     const alvos = new Map<Id, Agente>()
-    if (conv.tipo === 'direta' && conv.agenteId) {
+    if (conv.tipo === 'direct' && conv.agenteId) {
       const a = db.agente(conv.agenteId)
       if (a && !a.arquivado) alvos.set(a.id, a)
     }
@@ -138,14 +138,14 @@ export function rotas({
       const a = n ? db.agentePorNome(ws.id, n) : null
       if (a) {
         alvos.set(a.id, a)
-        db.adicionaParticipante(conv.id, { tipo: 'agente', id: a.id })
+        db.adicionaParticipante(conv.id, { tipo: 'agent', id: a.id })
       }
     }
-    if (conv.tipo === 'canal') {
+    if (conv.tipo === 'channel') {
       const modos = conv.respostas ?? {}
       const doCanal = db
         .participantes(conv.id)
-        .filter((x) => x.tipo === 'agente')
+        .filter((x) => x.tipo === 'agent')
         .map((x) => db.agente(x.id))
         .filter((a): a is Agente => !!a && !a.arquivado && a.workspaceId === ws.id && modos[a.id] !== 'nunca')
       for (const id of marcadosNoTexto(texto, doCanal)) {
@@ -218,7 +218,7 @@ export function rotas({
       ...a,
       onde: !conv
         ? 'conversa apagada'
-        : conv.tipo === 'canal'
+        : conv.tipo === 'channel'
           ? `#${conv.nome}`
           : agente
             ? agente.nome

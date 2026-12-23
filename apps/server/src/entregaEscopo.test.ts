@@ -85,7 +85,7 @@ describe('deliveries and stopping a run respect scope and conversation (#675)', 
       })
     ).dados.pessoa.id
     const estado = (await ana('GET', `/api/w/${ws}`)).dados
-    const dm = estado.conversas.find((c: Json) => c.tipo !== 'canal')
+    const dm = estado.conversas.find((c: Json) => c.tipo !== 'channel')
     dmAnaId = dm.id
     agenteId = dm.agenteId ?? estado.agentes[0].id
     // a Bia vê o agente: sem a regra da conversa, veria tudo
@@ -119,9 +119,9 @@ describe('deliveries and stopping a run respect scope and conversation (#675)', 
 
   test('whoever decides the agent requests downloads the delivery of someone else DM', async () => {
     // DM da Bia com o agente; a Ana não participa, mas é dona e decide os pedidos
-    const dmBia = banco.criaConversa(ws, 'direta', 'bia', [
-      { tipo: 'pessoa', id: biaId },
-      { tipo: 'agente', id: agenteId },
+    const dmBia = banco.criaConversa(ws, 'direct', 'bia', [
+      { tipo: 'person', id: biaId },
+      { tipo: 'agent', id: agenteId },
     ])
     const e = banco.criaExecucao({ workspaceId: ws, agenteId, conversaId: dmBia.id, pedido: 'p' })
     const doc = entrega(ws, agenteId, e.id, 'DA-BIA')

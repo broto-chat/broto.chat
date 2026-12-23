@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import type { Mensagem } from '@broto/tipos'
 import { anuncio, decideRolagem, marcou, primeiraNova, quemFalou, resumoChegadas, rotuloBotao } from './lugar'
 
-const msg = (id: string, autorId: string, texto = 'hi', autorTipo: Mensagem['autorTipo'] = 'agente') =>
+const msg = (id: string, autorId: string, texto = 'hi', autorTipo: Mensagem['autorTipo'] = 'agent') =>
   ({
     id,
     conversaId: 'c',
@@ -17,9 +17,9 @@ const msg = (id: string, autorId: string, texto = 'hi', autorTipo: Mensagem['aut
 
 describe('"New" line', () => {
   const lista = [
-    msg('1', 'eu', 'asks', 'pessoa'),
+    msg('1', 'eu', 'asks', 'person'),
     msg('2', 'davi'),
-    msg('3', 'eu', 'ok', 'pessoa'),
+    msg('3', 'eu', 'ok', 'person'),
     msg('4', 'paula'),
   ]
   test('sits before the first unseen, skipping mine', () => {

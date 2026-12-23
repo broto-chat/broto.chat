@@ -143,6 +143,15 @@ export const VALORES_RENOMEADOS = {
   'agents.effort': { baixo: 'low', medio: 'medium', alto: 'high' },
   'agents.switch_policy': { perguntar: 'ask', automatico: 'automatic', nunca: 'never' },
   'approvals.risk': { baixo: 'low', medio: 'medium', alto: 'high' },
+  'conversations.type': { canal: 'channel', direta: 'direct' },
+  'participants.type': { pessoa: 'person', agente: 'agent' },
+  'messages.author_type': { pessoa: 'person', agente: 'agent', sistema: 'system', integracao: 'integration' },
+  'reactions.author_type': { pessoa: 'person', agente: 'agent' },
+  'pages.author_type': { pessoa: 'person', agente: 'agent' },
+  'pages.editor_type': { pessoa: 'person', agente: 'agent' },
+  'changes.author_type': { pessoa: 'person', agente: 'agent' },
+  'events.actor_type': { pessoa: 'person', agente: 'agent', sistema: 'system' },
+  'memories.source': { pessoa: 'person', agente: 'agent' },
 } as const satisfies Record<string, Record<string, string>>
 
 export type CampoDeValor = keyof typeof VALORES_RENOMEADOS

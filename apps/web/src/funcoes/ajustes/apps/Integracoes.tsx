@@ -22,7 +22,7 @@ export function Integracoes() {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const conversas = useEstado((e) => e.painel?.conversas)
-  const canais = (conversas ?? []).filter((c) => c.tipo === 'canal' && !c.arquivada)
+  const canais = (conversas ?? []).filter((c) => c.tipo === 'channel' && !c.arquivada)
   const [lista, setLista] = useState<Integracao[] | null>(null)
   const [falhou, setFalhou] = useState(false)
   const [nova, setNova] = useState(false)

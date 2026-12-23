@@ -55,7 +55,7 @@ export function rotas(p: Pedido): Resposta | undefined {
         if (!texto) throw new ErroPedido(400, 'Write the comment.')
         t.comentarios = [
           ...t.comentarios,
-          { id: novoId('cm'), autorTipo: 'pessoa', autorId: eu.id, texto, em: agora() },
+          { id: novoId('cm'), autorTipo: 'person', autorId: eu.id, texto, em: agora() },
         ]
         t.atualizadoEm = agora()
         avisa({ tipo: 'tarefa', tarefa: t })

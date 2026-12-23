@@ -109,7 +109,7 @@ export function VozNaConversa({
   useAvisos((a) => {
     if (a.tipo !== 'mensagem' || a.conversaId !== conversaId) return
     const m = a.mensagem
-    if (m.threadId || m.autorTipo !== 'agente' || !m.texto) return
+    if (m.threadId || m.autorTipo !== 'agent' || !m.texto) return
     sessao.current?.recebeResposta(m.id, m.texto, m.criadoEm)
   }, estado !== null)
 

@@ -72,7 +72,7 @@ test('voting, changing and removing the vote; with everyone voting, it closes an
   const conv = banco.criaConversaRapida(ws, ana.id, seiva)
   const m = banco.criaMensagem({
     conversaId: conv.id,
-    autorTipo: 'agente',
+    autorTipo: 'agent',
     autorId: seiva.id,
     texto: 'Vamos marcar?',
     partes: [enquete()],
@@ -98,7 +98,7 @@ test('expired poll closes when the server starts', async () => {
   const conv = banco.criaConversaRapida(ws, ana.id, seiva)
   const m = banco.criaMensagem({
     conversaId: conv.id,
-    autorTipo: 'agente',
+    autorTipo: 'agent',
     autorId: seiva.id,
     texto: 'Votem',
     partes: [enquete(true, Date.now() - 1000)],

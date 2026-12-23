@@ -96,7 +96,7 @@ export function criaMaquinaDoTime({ db, cfg, cifra, log, maquinas, avisa }: Deps
       db.registra({
         workspaceId: wsId,
         tipo: 'maquina.criada',
-        atorTipo: 'sistema',
+        atorTipo: 'system',
         atorId: null,
         resumo: 'Turned on the machine Este servidor for the agents',
         dados: { maquinaId: nova.id, tipo: 'servidor' },

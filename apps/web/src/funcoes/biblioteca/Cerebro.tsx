@@ -71,7 +71,7 @@ export function Cerebro({ id }: { id: string | undefined }) {
     vai(`/w/${ws}/biblioteca/wiki${p ? `/${typeof p === 'string' ? p : p.id}` : ''}`)
   }
   const autor = (tipo: string, quem: string | null) =>
-    tipo === 'agente' ? painel.agentes.find((a) => a.id === quem) : painel.membros.find((m) => m.id === quem)
+    tipo === 'agent' ? painel.agentes.find((a) => a.id === quem) : painel.membros.find((m) => m.id === quem)
   const paraRevisar = saude.sugeridas.length + saude.propostas.length
   const problemas = saude.quebrados.length + saude.vencidas.length + saude.semResumo.length
 

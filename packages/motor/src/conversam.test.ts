@@ -63,11 +63,11 @@ function prepara(por: Record<string, Chamada[]>) {
     })
   const teo = novo('Teo')
   const bia = novo('Bia')
-  const canal = db.criaConversa(w.id, 'canal', 'produto', [])
-  db.adicionaParticipante(canal.id, { tipo: 'agente', id: teo.id })
+  const canal = db.criaConversa(w.id, 'channel', 'produto', [])
+  db.adicionaParticipante(canal.id, { tipo: 'agent', id: teo.id })
   const conversa = motor.direta(w.id, p.id, teo)
   const pede = (texto: string) => {
-    db.criaMensagem({ conversaId: conversa.id, autorTipo: 'pessoa', autorId: p.id, texto })
+    db.criaMensagem({ conversaId: conversa.id, autorTipo: 'person', autorId: p.id, texto })
     const e = db.criaExecucao({
       workspaceId: w.id,
       agenteId: teo.id,
@@ -95,9 +95,9 @@ describe('agentes conversam', () => {
     pede('avise o time no #produto')
     await motor.ocioso()
     const noCanal = db.mensagens(canal.id)
-    expect(noCanal.some((m) => m.autorTipo === 'agente' && m.texto.includes('deploy'))).toBe(true)
+    expect(noCanal.some((m) => m.autorTipo === 'agent' && m.texto.includes('deploy'))).toBe(true)
     // a Bia foi acordada no canal e respondeu lá
-    expect(noCanal.some((m) => m.autorTipo === 'agente' && m.autorId === bia.id)).toBe(true)
+    expect(noCanal.some((m) => m.autorTipo === 'agent' && m.autorId === bia.id)).toBe(true)
     const final = db.mensagens(conversa.id).at(-1)
     expect(final?.partes.some((x) => x.tipo === 'fala' && x.onde === '#produto')).toBe(true)
   })
@@ -107,7 +107,7 @@ describe('agentes conversam', () => {
       Teo: [chama('falar', { para: '#produto', texto: '@Bia pode olhar?' })],
       Bia: [chama('falar', { para: '#produto', texto: '@Teo I looked, and you?' })],
     })
-    db.adicionaParticipante(canal.id, { tipo: 'agente', id: teo.id })
+    db.adicionaParticipante(canal.id, { tipo: 'agent', id: teo.id })
     pede('avise a Bia')
     await motor.ocioso()
     const doTeo = db.execucoes(canal.workspaceId, { limite: 50 }).filter((e) => e.agenteId === teo.id)
@@ -119,7 +119,7 @@ describe('agentes conversam', () => {
     const { db, motor, conversa, pede, w } = prepara({
       Teo: [chama('falar', { para: '#vendas', texto: 'oi' }), chama('falar', { para: 'Zeca', texto: 'oi' })],
     })
-    db.criaConversa(w.id, 'canal', 'vendas', [])
+    db.criaConversa(w.id, 'channel', 'vendas', [])
     pede('fale com todo mundo')
     await motor.ocioso()
     const passos = db

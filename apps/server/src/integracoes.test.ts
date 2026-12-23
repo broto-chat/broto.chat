@@ -55,8 +55,8 @@ beforeAll(async () => {
   })
   cookie = r.cookie
   ws = r.dados.workspaces[0].id
-  produto = banco.criaConversa(ws, 'canal', 'produto', []).id
-  vendas = banco.criaConversa(ws, 'canal', 'vendas', []).id
+  produto = banco.criaConversa(ws, 'channel', 'produto', []).id
+  vendas = banco.criaConversa(ws, 'channel', 'vendas', []).id
 })
 afterAll(() => {
   app.encerra()
@@ -100,7 +100,7 @@ describe('integrations', () => {
     )
     expect(r.status).toBe(201)
     const m = banco.mensagens(produto).at(-1)
-    expect(m).toMatchObject({ autorTipo: 'integracao', autorId: id })
+    expect(m).toMatchObject({ autorTipo: 'integration', autorId: id })
     expect(banco.integracao(id)?.usadaEm).not.toBeNull()
     const seiva = banco.agentes(ws).find((a) => a.nome === 'Seiva')
     expect(seiva).toBeTruthy()

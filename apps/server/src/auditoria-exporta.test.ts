@@ -50,7 +50,7 @@ beforeAll(async () => {
   banco.registra({
     workspaceId: ws,
     tipo: 'teste.coisa',
-    atorTipo: 'sistema',
+    atorTipo: 'system',
     atorId: null,
     resumo: 'algo',
     dados: { nome: 'x', token: 'brt_abc', aninhado: { senha: 'hunter2', ok: 1 } },

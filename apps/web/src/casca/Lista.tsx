@@ -93,11 +93,11 @@ export function ListaLateral({
     for (const a of painel.aprovacoes) pend.set(a.agenteId, (pend.get(a.agenteId) ?? 0) + 1)
     const itens: Item[] = [
       ...painel.agentes.map((a) => {
-        const c = painel.conversas.find((x) => x.tipo === 'direta' && x.agenteId === a.id)
+        const c = painel.conversas.find((x) => x.tipo === 'direct' && x.agenteId === a.id)
         return { chave: a.id, agente: a, ...(c ? { conversa: c } : {}), em: c?.ultimaEm ?? a.criadoEm }
       }),
       ...painel.conversas
-        .filter((c) => c.tipo === 'canal')
+        .filter((c) => c.tipo === 'channel')
         .map((c) => ({ chave: c.id, conversa: c, em: c.ultimaEm ?? c.criadoEm })),
     ].sort((x, y) => y.em - x.em)
     return { pend, itens }
@@ -164,7 +164,7 @@ export function ListaLateral({
         : trabalho
           ? trabalho.passos.at(-1)?.texto.replace(/`/g, '') || t('shell.list.working')
           : c?.previa
-            ? `${c.previa.autorTipo === 'pessoa' && c.previa.autorId === eu ? `${t('shell.list.you')} ` : ''}${c.previa.texto}`
+            ? `${c.previa.autorTipo === 'person' && c.previa.autorId === eu ? `${t('shell.list.you')} ` : ''}${c.previa.texto}`
             : a
               ? a.funcao || t('shell.list.startChat')
               : c?.descricao || t('shell.list.channel')
@@ -295,7 +295,7 @@ export function ListaLateral({
               faz: () => alternaConversa('arquivadas', i.chave),
             },
             ...(a ? [{ rotulo: t('shell.list.profile'), icone: 'bot', faz: () => ir(`/a/${a.id}`) }] : []),
-            ...(c?.tipo === 'canal' && painel.cargo !== 'membro'
+            ...(c?.tipo === 'channel' && painel.cargo !== 'membro'
               ? [
                   {
                     rotulo: t('shell.list.rename'),

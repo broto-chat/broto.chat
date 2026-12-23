@@ -153,7 +153,7 @@ export class Zeladoria {
       this.d.db.registra({
         workspaceId: ws.id,
         tipo: 'zeladoria.pasta_apagada',
-        atorTipo: 'sistema',
+        atorTipo: 'system',
         atorId: null,
         resumo: `The housekeeping deleted the folder of ${r.apagadas.join(', ')}, as decided`,
         dados: { agentes: r.apagadas },
@@ -171,7 +171,7 @@ export class Zeladoria {
       this.d.db.registra({
         workspaceId: ws.id,
         tipo: 'zeladoria.limpeza',
-        atorTipo: 'sistema',
+        atorTipo: 'system',
         atorId: null,
         resumo: `The housekeeping cleaned ${limpou.join(', ')}`,
         dados: { removidas: r.removidas, guardadas: r.guardadas, ramos: r.ramos, clones: r.clones },
@@ -223,7 +223,7 @@ export class Zeladoria {
     this.d.db.registra({
       workspaceId: ws.id,
       tipo: 'zeladoria.zelador',
-      atorTipo: 'sistema',
+      atorTipo: 'system',
       atorId: null,
       resumo: `${nome} joined the team to look after the organization`,
       dados: { agenteId: zelador.id, em: this.agora },
@@ -313,7 +313,7 @@ export class Zeladoria {
     this.d.db.registra({
       workspaceId: ws.id,
       tipo: 'zeladoria.resumo',
-      atorTipo: 'agente',
+      atorTipo: 'agent',
       atorId: zelador.id,
       resumo: `${zelador.nome} sent the weekly summary`,
       dados: { pessoaId: pessoa, em: this.agora },
@@ -667,7 +667,7 @@ export function aplicaDecisao(
   d.db.registra({
     workspaceId: a.workspaceId,
     tipo: 'zeladoria.decisao',
-    atorTipo: 'agente',
+    atorTipo: 'agent',
     atorId: quem.agenteId,
     resumo: `${nomePessoa} decided ${decisao === 'later' ? 'to leave it for later' : decisao}: ${a.motivo.slice(0, 120)}`,
     dados: { achadoId: a.id, decisao, pessoaId: quem.pessoaId },
@@ -702,7 +702,7 @@ export function aplicaDecisao(
   if (tarefa) {
     d.db.atualizaTarefa(tarefa.id, { arquivada: true })
     d.db.comentaTarefa(tarefa.id, {
-      autorTipo: 'agente',
+      autorTipo: 'agent',
       autorId: quem.agenteId,
       texto: `Discontinued by decision of ${nomePessoa}. Its work copies are kept in a commit on the local branch and leave the folder.`,
     })

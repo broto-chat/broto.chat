@@ -19,7 +19,7 @@ beforeAll(async () => {
   const r = await pede('POST', '/api/account/signup', { nome: 'Ana', email: 'ana@ex.com', senha: '12345678' })
   ws = r.dados.workspaces[0].id
   const w = await pede('GET', `/api/w/${ws}`)
-  const d = w.dados.conversas.find((c: { tipo: string }) => c.tipo === 'direta')
+  const d = w.dados.conversas.find((c: { tipo: string }) => c.tipo === 'direct')
   dm = d.id
   seiva = d.agenteId
 })

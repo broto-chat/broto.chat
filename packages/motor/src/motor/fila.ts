@@ -40,7 +40,7 @@ export abstract class MotorFila extends MotorRoda {
             this.db.registra({
               workspaceId: p.workspaceId,
               tipo: 'freio.alerta',
-              atorTipo: 'sistema',
+              atorTipo: 'system',
               atorId: null,
               resumo: tradutorNucleo(this.idiomaDe(agente)).plural('fila.alertaResumo', n, {
                 titulo: p.titulo || p.texto.slice(0, 60),
@@ -58,7 +58,7 @@ export abstract class MotorFila extends MotorRoda {
               const m = this.db.criaMensagem({
                 conversaId: p.conversaId,
                 threadId: p.threadId,
-                autorTipo: 'agente',
+                autorTipo: 'agent',
                 autorId: agente.id,
                 texto: tradutorNucleo(this.idiomaDaVez(p.pessoaId, agente)).t('fila.teto.aviso'),
                 partes: [],
@@ -72,7 +72,7 @@ export abstract class MotorFila extends MotorRoda {
           this.db.registra({
             workspaceId: p.workspaceId,
             tipo: 'freio.teto',
-            atorTipo: 'sistema',
+            atorTipo: 'system',
             atorId: null,
             resumo: tradutorNucleo(this.idiomaDe(agente)).t('fila.teto.recusado', { nome: agente.nome }),
             dados: { agenteId: p.agenteId, eventos: lote.length },

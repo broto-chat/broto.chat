@@ -74,11 +74,9 @@ export function Autor({
   tamanho?: number
 }) {
   const { t } = useT()
-  const agente = useEstado((e) =>
-    tipo === 'agente' ? e.painel?.agentes.find((a) => a.id === id) : undefined,
-  )
+  const agente = useEstado((e) => (tipo === 'agent' ? e.painel?.agentes.find((a) => a.id === id) : undefined))
   const pessoa = useEstado((e) =>
-    tipo === 'pessoa' ? e.painel?.membros.find((m) => m.id === id) : undefined,
+    tipo === 'person' ? e.painel?.membros.find((m) => m.id === id) : undefined,
   )
   if (agente)
     return (
@@ -90,7 +88,7 @@ export function Autor({
         tamanho={tamanho}
       />
     )
-  if (tipo === 'integracao')
+  if (tipo === 'integration')
     return (
       <span
         className="avatar-pessoa avatar-app"
@@ -113,11 +111,11 @@ export function nomeDoAutor(
   membros: { id: string; nome: string }[],
   integracoes: { id: string; nome: string }[] = [],
 ) {
-  if (m.autorTipo === 'agente')
+  if (m.autorTipo === 'agent')
     return agentes.find((a) => a.id === m.autorId)?.nome ?? t('common.pieces.agent')
-  if (m.autorTipo === 'pessoa')
+  if (m.autorTipo === 'person')
     return membros.find((p) => p.id === m.autorId)?.nome ?? t('common.pieces.person')
-  if (m.autorTipo === 'integracao')
+  if (m.autorTipo === 'integration')
     return integracoes.find((p) => p.id === m.autorId)?.nome ?? t('common.pieces.app')
   return 'broto.chat'
 }

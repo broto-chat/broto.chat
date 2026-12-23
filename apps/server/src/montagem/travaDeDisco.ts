@@ -60,7 +60,7 @@ export function criaTravaDeDisco({
         db.registra({
           workspaceId: w.id,
           tipo: 'servidor.disco_travado',
-          atorTipo: 'sistema',
+          atorTipo: 'system',
           atorId: null,
           resumo: `Disk almost full (${emGb(livre)} free): agents stopped until space is freed`,
           dados: { livre, paradas: paradas.filter((e) => e.workspaceId === w.id).length },
@@ -77,7 +77,7 @@ export function criaTravaDeDisco({
         db.registra({
           workspaceId: w.id,
           tipo: 'servidor.disco_destravado',
-          atorTipo: 'sistema',
+          atorTipo: 'system',
           atorId: null,
           resumo: `Space is back (${emGb(livre)} free): agents resume from where they stopped`,
           dados: { livre },

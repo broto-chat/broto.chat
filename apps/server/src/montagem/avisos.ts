@@ -69,14 +69,14 @@ export function criaAvisosForaDoApp({ db, cfg, cifra, enviador, log, permissoes,
       if (conversaId)
         para = db
           .participantes(conversaId)
-          .filter((x) => x.tipo === 'pessoa')
+          .filter((x) => x.tipo === 'person')
           .map((x) => x.id)
       tipo = 'entregas'
       assunto = (t) => t('Ready: {title}', { title: a.entrega.titulo })
       caminho = `/w/${wsId}/biblioteca`
       texto = (t) =>
         `${t('{format} ready in the Library:', { format: a.entrega.formato.toUpperCase() })}\n${cfg.PUBLIC_URL}/w/${wsId}/biblioteca`
-    } else if (a.tipo === 'mensagem' && a.mensagem.autorTipo === 'agente') {
+    } else if (a.tipo === 'mensagem' && a.mensagem.autorTipo === 'agent') {
       const ag = db.agente(a.mensagem.autorId ?? '')
       const citado = db
         .membros(wsId)

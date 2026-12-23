@@ -63,10 +63,10 @@ function prepara(
       responsavelId: p.id,
     })
   const [max, rui, lia] = [ag('Max'), ag('Rui'), ag('Lia')]
-  const canal = db.criaConversa(w.id, 'canal', 'tarefas', [{ tipo: 'pessoa', id: p.id }])
-  for (const a of [max, rui, lia]) db.adicionaParticipante(canal.id, { tipo: 'agente', id: a.id })
+  const canal = db.criaConversa(w.id, 'channel', 'tarefas', [{ tipo: 'person', id: p.id }])
+  for (const a of [max, rui, lia]) db.adicionaParticipante(canal.id, { tipo: 'agent', id: a.id })
   const pessoaFala = (para: Agente, texto: string) => {
-    const m = db.criaMensagem({ conversaId: canal.id, autorTipo: 'pessoa', autorId: p.id, texto })
+    const m = db.criaMensagem({ conversaId: canal.id, autorTipo: 'person', autorId: p.id, texto })
     motor.recebe({
       workspaceId: w.id,
       agenteId: para.id,

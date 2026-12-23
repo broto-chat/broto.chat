@@ -92,7 +92,7 @@ export function rotas({
     db.registra({
       workspaceId: ws.id,
       tipo: 'setor.criado',
-      atorTipo: 'pessoa',
+      atorTipo: 'person',
       atorId: c.get('pessoa').id,
       resumo: `Created the department ${s.nome}`,
       dados: { setorId: s.id },
@@ -132,7 +132,7 @@ export function rotas({
     db.registra({
       workspaceId: ws.id,
       tipo: 'setor.alterado',
-      atorTipo: 'pessoa',
+      atorTipo: 'person',
       atorId: c.get('pessoa').id,
       resumo: `Changed ${Object.keys(b).join(', ')} of the department ${novo.nome}`,
       dados: { setorId: s.id, antes: s },
@@ -179,7 +179,7 @@ export function rotas({
     db.registra({
       workspaceId: ws.id,
       tipo: 'setor.apagado',
-      atorTipo: 'pessoa',
+      atorTipo: 'person',
       atorId: c.get('pessoa').id,
       resumo: `Deleted the department ${s.nome}`,
       dados: { setor: s, agentes: dele.map((a) => a.id) },
@@ -234,7 +234,7 @@ export function rotas({
       db.registra({
         workspaceId: ws.id,
         tipo: 'agente.lote',
-        atorTipo: 'pessoa',
+        atorTipo: 'person',
         atorId: c.get('pessoa').id,
         resumo: `Changed ${feitos.length === 1 ? feitos[0]?.nome : `${feitos.length} agents`} in bulk`,
         dados: {
@@ -288,7 +288,7 @@ export function rotas({
     db.registra({
       workspaceId: ws.id,
       tipo: 'cargo.criado',
-      atorTipo: 'pessoa',
+      atorTipo: 'person',
       atorId: c.get('pessoa').id,
       resumo: `Created the role ${ct.nome}`,
       dados: { cargoId: ct.id },
@@ -321,7 +321,7 @@ export function rotas({
     db.registra({
       workspaceId: ws.id,
       tipo: 'cargo.alterado',
-      atorTipo: 'pessoa',
+      atorTipo: 'person',
       atorId: c.get('pessoa').id,
       resumo: `Changed the role ${novo.nome}`,
       dados: { cargoId: ct.id, antes: ct },
@@ -350,7 +350,7 @@ export function rotas({
     db.registra({
       workspaceId: ws.id,
       tipo: 'cargo.apagado',
-      atorTipo: 'pessoa',
+      atorTipo: 'person',
       atorId: c.get('pessoa').id,
       resumo: `Deleted the role ${ct.nome}`,
       dados: { cargo: ct },
@@ -364,13 +364,13 @@ export function rotas({
     const ws = c.get('workspace')
     const canais = db
       .conversasDe(ws.id, c.get('pessoa').id)
-      .filter((x) => x.tipo === 'canal')
+      .filter((x) => x.tipo === 'channel')
       .map((x) => ({
         id: x.id,
         nome: x.nome,
         agentes: db
           .participantes(x.id)
-          .filter((p) => p.tipo === 'agente')
+          .filter((p) => p.tipo === 'agent')
           .map((p) => p.id),
       }))
     const ajudas = new Map<string, { de: Id; para: Id; vezes: number }>()
@@ -404,13 +404,13 @@ export function rotas({
     const para = b.para ? doWs(db.conversa(b.para), ws) : null
     if (para) {
       exigeNoCanal(c, para, 'chamar')
-      db.adicionaParticipante(para.id, { tipo: 'agente', id: a.id })
+      db.adicionaParticipante(para.id, { tipo: 'agent', id: a.id })
     }
-    if (de && de.id !== para?.id) db.removeParticipante(de.id, { tipo: 'agente', id: a.id })
+    if (de && de.id !== para?.id) db.removeParticipante(de.id, { tipo: 'agent', id: a.id })
     db.registra({
       workspaceId: ws.id,
       tipo: 'agente.canal',
-      atorTipo: 'pessoa',
+      atorTipo: 'person',
       atorId: c.get('pessoa').id,
       resumo: para
         ? de

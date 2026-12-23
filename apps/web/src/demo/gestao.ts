@@ -17,7 +17,7 @@ import {
 
 export function aplicaDemo(
   item: ItemGestao,
-  autor: { tipo: 'pessoa' | 'agente'; id: string },
+  autor: { tipo: 'person' | 'agent'; id: string },
   propostaId: string | null,
   motivo = '',
 ) {

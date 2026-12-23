@@ -116,7 +116,7 @@ export function criaContasIa({ db, cfg, chaves, loginsClaude, log, avisa }: Deps
     db.registra({
       workspaceId: conta.workspaceId,
       tipo: 'conta_ia.indisponivel',
-      atorTipo: 'sistema',
+      atorTipo: 'system',
       atorId: null,
       resumo: `The AI account ${conta.apelido} became ${nova?.estado === 'invalid' ? 'without access' : 'at the limit'}`,
       dados: { contaId, codigo },

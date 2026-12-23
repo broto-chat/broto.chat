@@ -11,7 +11,7 @@ export class Auditoria extends BaseBanco {
     iniciador: IniciadorEvento
     iniciadorId: Id | null
   } {
-    if (d.atorTipo === 'pessoa') return { iniciador: 'person', iniciadorId: d.atorId }
+    if (d.atorTipo === 'person') return { iniciador: 'person', iniciadorId: d.atorId }
     if (d.tipo.startsWith('memoria.')) return { iniciador: 'memory', iniciadorId: d.atorId }
     const ws = d.workspaceId
     const xDado = typeof d.dados.execucaoId === 'string' ? this.execucao(d.dados.execucaoId) : null
@@ -35,7 +35,7 @@ export class Auditoria extends BaseBanco {
     if (dl) return { iniciador: 'handoff', iniciadorId: dl }
     const rt = rotinaDoWs(d.dados.rotinaId)
     if (rt) return { iniciador: 'routine', iniciadorId: rt }
-    if (d.atorTipo === 'sistema') return { iniciador: 'system', iniciadorId: null }
+    if (d.atorTipo === 'system') return { iniciador: 'system', iniciadorId: null }
     return { iniciador: 'unrecorded', iniciadorId: null }
   }
 

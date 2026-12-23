@@ -21,7 +21,7 @@ export interface Evento {
   id: Id
   workspaceId: Id
   tipo: string
-  atorTipo: 'pessoa' | 'agente' | 'sistema'
+  atorTipo: 'person' | 'agent' | 'system'
   atorId: Id | null
   iniciador: IniciadorEvento
   iniciadorId: Id | null

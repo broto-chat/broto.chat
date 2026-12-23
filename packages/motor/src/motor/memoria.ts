@@ -42,10 +42,10 @@ export abstract class MotorMemoria extends MotorContexto {
         continue
       }
       const trocar =
-        (m.origem === 'pessoa' && v.origem !== 'pessoa') ||
+        (m.origem === 'person' && v.origem !== 'person') ||
         (m.origem === v.origem && m.texto.length > v.texto.length)
       const [fica, sai] = trocar ? [m, v] : [v, m]
-      if (sai.origem === 'pessoa') {
+      if (sai.origem === 'person') {
         vivas.push(m)
         continue
       }
@@ -53,7 +53,7 @@ export abstract class MotorMemoria extends MotorContexto {
       vivas[igual] = fica
       removidas++
     }
-    const doAgente = vivas.filter((m) => m.origem === 'agente')
+    const doAgente = vivas.filter((m) => m.origem === 'agent')
     if (agente.provedor !== 'demo' && doAgente.length >= 2) {
       try {
         const r = await this.provedor(agente).responde({
@@ -90,7 +90,7 @@ export abstract class MotorMemoria extends MotorContexto {
       this.db.registra({
         workspaceId: agente.workspaceId,
         tipo: 'memoria.organizada',
-        atorTipo: 'agente',
+        atorTipo: 'agent',
         atorId: agente.id,
         resumo: tradutorNucleo(this.idiomaDe(agente)).t('memoria.organizou', {
           nome: agente.nome,

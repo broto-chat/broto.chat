@@ -100,7 +100,7 @@ export function rotas({
       db.registra({
         workspaceId,
         tipo: 'agenda.ligada',
-        atorTipo: 'pessoa',
+        atorTipo: 'person',
         atorId: pessoaId,
         resumo: 'Connected Google Calendar to Meetings',
         dados: {},

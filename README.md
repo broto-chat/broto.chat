@@ -61,6 +61,9 @@ team would demand, every time:
 - **A project contract** (`broto.json`) with rules and gates (lint, typecheck, tests) runs before an
   agent says it is done and before every pull request; the agent fixes the cause instead of working
   around it.
+- **Your project gets one too:** the first time an agent works in a repository without a
+  contract, it opens a separate pull request with one, with gates taken from the project's own
+  passing scripts and rule packs for its stack. Closing that pull request is a clear no.
 - **Never worse than yesterday:** a ratchet lets old cases only go down, so a project adopts a rule
   without breaking and no new case gets in.
 - **A fix becomes a rule:** when you correct an agent for good, it turns the correction into a rule

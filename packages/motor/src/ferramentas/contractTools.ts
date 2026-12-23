@@ -235,4 +235,6 @@ const proporContrato: Ferramenta = {
   },
 }
 
-export const contractTools: Ferramenta[] = [adicionarRegra, proporContrato]
+export const ORDEM = 2
+
+export const ferramentas: Ferramenta[] = [adicionarRegra, proporContrato]

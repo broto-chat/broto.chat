@@ -18,7 +18,6 @@ import { anotaPushes } from '../pushDoAgente'
 import { lerRemoto } from '../remotoGithub'
 import * as verificador from '../verificarPr'
 import { type Contexto, type Ferramenta, guardaProva, LIMITE, obj, rodaNoAgente, str, texto } from './comum'
-import { contractTools } from './contractTools'
 
 export function dicaDeProgramaFaltando(codigo: number, saida: string) {
   if (codigo !== 127) return ''
@@ -323,7 +322,6 @@ export const ferramentas: Ferramenta[] = [
     },
   },
   verificador.ferramentaVerificarPr({ rodaNoAgente, guardaProva }),
-  ...contractTools,
   {
     nome: 'preparar_copia',
     grupo: 'comandos',

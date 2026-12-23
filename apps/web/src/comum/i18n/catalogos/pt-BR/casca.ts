@@ -2,7 +2,9 @@ import type { casca as en } from '../en/casca'
 
 export const casca: Record<keyof typeof en, string> = {
   'shell.close': 'Fechar',
-  'shell.app.serverDown': 'Não consegui falar com o servidor. Ele está rodando?',
+  'shell.app.serverDown': 'Não consegui falar com o servidor.',
+  'shell.app.serverDownHint': 'Confira se ele está rodando.',
+  'shell.app.retry': 'Tentar de novo',
   'shell.app.inviteUsed': 'Este convite já foi usado ou foi cancelado. Peça um novo a quem convidou você.',
   'shell.app.goHome': 'Ir para o broto.chat',
   'shell.shortcuts.title': 'Atalhos de teclado',

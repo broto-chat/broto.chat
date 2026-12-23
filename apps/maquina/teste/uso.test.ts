@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import { JANELA_USO_MS, RegistroDeUso } from '../src/uso'
 
-describe('uso da tela', () => {
-  test('registra conversa, agente e hora', () => {
+describe('screen usage', () => {
+  test('records conversation, agent and time', () => {
     let t = 1000
     const r = new RegistroDeUso(() => t)
     r.registra('ana', 'ana', 'c1')
@@ -13,7 +13,7 @@ describe('uso da tela', () => {
     expect(u.recentes).toHaveLength(1)
   })
 
-  test('várias conversas: a mais nova vem primeiro', () => {
+  test('several conversations: the newest comes first', () => {
     let t = 0
     const r = new RegistroDeUso(() => t)
     r.registra('ana', 'ana', 'c1')
@@ -23,7 +23,7 @@ describe('uso da tela', () => {
     expect(r.usos('ana').ultimo?.em).toBe(5)
   })
 
-  test('usos velhos saem da janela, mas o último fica', () => {
+  test('old usages leave the window, but the last one stays', () => {
     let t = 0
     const r = new RegistroDeUso(() => t)
     r.registra('ana', 'ana', 'c1')
@@ -33,7 +33,7 @@ describe('uso da tela', () => {
     expect(u.ultimo?.conversaId).toBe('c1')
   })
 
-  test('telas separadas e esquecer ao desligar', () => {
+  test('separate screens and forgetting on shutdown', () => {
     const r = new RegistroDeUso()
     r.registra('ana', 'ana', 'c1')
     expect(r.usos('bia').ultimo).toBeNull()
@@ -41,7 +41,7 @@ describe('uso da tela', () => {
     expect(r.usos('ana').ultimo).toBeNull()
   })
 
-  test('sem conversa não lança', () => {
+  test('without a conversation it does not throw', () => {
     const r = new RegistroDeUso()
     expect(() => r.registra('x', 'x', undefined)).not.toThrow()
     expect(r.usos('x').ultimo?.conversaId).toBeNull()

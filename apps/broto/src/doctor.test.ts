@@ -12,7 +12,7 @@ const falso = (rotas: Record<string, () => Response>) =>
 const saude = (extra = {}) =>
   Response.json({ ok: true, app: 'broto.chat', versao: '1.0.0', publico: 'http://x', ...extra })
 
-test('tudo certo', async () => {
+test('all good', async () => {
   const r = await diagnostico({
     versao: '1.0.0',
     dados: pasta(),
@@ -25,7 +25,7 @@ test('tudo certo', async () => {
   expect(r.every((c) => c.ok)).toBe(true)
 })
 
-test('servidor fora do ar e pasta ausente', async () => {
+test('server down and folder missing', async () => {
   const r = await diagnostico({
     versao: '1.0.0',
     dados: '/nao/existe/broto',
@@ -35,7 +35,7 @@ test('servidor fora do ar e pasta ausente', async () => {
   expect(r.filter((c) => !c.ok).length).toBe(2)
 })
 
-test('ponte 404, sem publico e versão diferente falham', async () => {
+test('bridge 404, no public and different version fail', async () => {
   const r = await diagnostico({
     versao: '2.0.0',
     dados: pasta(),

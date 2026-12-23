@@ -27,8 +27,8 @@ const visual = (h: string, nome = 'Lia') => ({
 const xf = (h: string, arq: string) =>
   readFileSync(join(h, '.config', 'xfce4', 'xfconf', 'xfce-perchannel-xml', arq), 'utf8')
 
-describe('área de trabalho do agente', () => {
-  test('barra em cima e doca com navegador, arquivos e terminal', () => {
+describe('agent desktop', () => {
+  test('top bar and dock with browser, files and terminal', () => {
     const h = home()
     preparaVisual(visual(h))
     const painel = xf(h, 'xfce4-panel.xml')
@@ -45,7 +45,7 @@ describe('área de trabalho do agente', () => {
     expect(existsSync(join(h, '.config', 'xfce4', 'panel', 'launcher-12', 'arquivos.desktop'))).toBe(true)
   })
 
-  test('sem composição de janelas e sem sincronia vertical: sobre VNC só gastariam CPU', () => {
+  test('no window compositing and no vertical sync: over VNC they would only burn CPU', () => {
     const h = home()
     preparaVisual(visual(h))
     const janelas = xf(h, 'xfwm4.xml')
@@ -53,7 +53,7 @@ describe('área de trabalho do agente', () => {
     expect(janelas).toContain('name="vblank_mode" type="string" value="off"')
   })
 
-  test('o que a pessoa mudar fica: só reescreve quando muda a versão do visual', () => {
+  test('what the person changes stays: only rewrites when the look version changes', () => {
     const h = home()
     preparaVisual(visual(h))
     const arq = join(h, '.config', 'xfce4', 'xfconf', 'xfce-perchannel-xml', 'xfwm4.xml')
@@ -62,13 +62,13 @@ describe('área de trabalho do agente', () => {
     expect(readFileSync(arq, 'utf8')).toBe('da pessoa')
   })
 
-  test('a página inicial é local e o nome do agente não vira HTML', () => {
+  test('the home page is local and the agent name does not become HTML', () => {
     const p = paginaInicial('<b>Lia</b>')
     expect(p).toContain("&lt;b&gt;Lia&lt;/b&gt;'s computer")
     expect(p).not.toMatch(/<script|<link|https?:\/\/[^'"]*\.(js|css)/)
   })
 
-  test('caminho com aspas, crase, cifrão ou barra não vira comando na linha Exec do atalho', () => {
+  test('a path with quotes, backtick, dollar sign or backslash does not become a command in the shortcut Exec line', () => {
     const h = join(home(), 'a"b`c$(d)\\e')
     preparaVisual(visual(h))
     const arquivos = readFileSync(
@@ -79,13 +79,13 @@ describe('área de trabalho do agente', () => {
     expect(arquivos).toContain('a\\"b\\`c\\$(d)\\\\e')
   })
 
-  test('atalho no formato do menu de aplicativos', () => {
+  test('shortcut in the application menu format', () => {
     expect(atalho({ nome: 'Terminal', exec: 'xfce4-terminal', icone: 'org.xfce.terminal' })).toContain(
       '[Desktop Entry]\nVersion=1.0\nType=Application\nName=Terminal',
     )
   })
 
-  test('os pacotes da tela incluem a área de trabalho completa', () => {
+  test('the screen packages include the full desktop', () => {
     expect(PACOTES_TELA).toContain('tigervnc-standalone-server')
     for (const p of ['xfwm4', 'xfce4-panel', 'xfdesktop4', 'thunar', 'xfce4-terminal', 'dbus-x11'])
       expect(PACOTES_AREA).toContain(p)

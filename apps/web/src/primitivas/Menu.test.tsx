@@ -2,33 +2,33 @@ import { describe, expect, test } from 'bun:test'
 import { ariaAtalho, indiceMenu, rotuloAtalho } from './Menu'
 
 describe('indiceMenu', () => {
-  test('setas dão a volta', () => {
+  test('arrows wrap around', () => {
     expect(indiceMenu('ArrowDown', 2, 3)).toBe(0)
     expect(indiceMenu('ArrowUp', 0, 3)).toBe(2)
   })
-  test('Home e End vão às pontas', () => {
+  test('Home and End go to the ends', () => {
     expect(indiceMenu('Home', 1, 4)).toBe(0)
     expect(indiceMenu('End', 1, 4)).toBe(3)
   })
-  test('sem itens ou outra tecla não anda', () => {
+  test('without items or another key it does not move', () => {
     expect(indiceMenu('End', 0, 0)).toBeNull()
     expect(indiceMenu('a', 0, 3)).toBeNull()
   })
 })
 
 describe('ariaAtalho', () => {
-  test('no Mac, símbolos viram nomes de tecla', () => {
+  test('on Mac, symbols become key names', () => {
     expect(ariaAtalho('⇧⌘N', true)).toBe('Shift+Meta+N')
     expect(ariaAtalho('⌘ k', true)).toBe('Meta+K')
   })
-  test('no Windows e no Linux, ⌘ vira Control', () => {
+  test('on Windows and Linux, ⌘ becomes Control', () => {
     expect(ariaAtalho('⇧⌘N', false)).toBe('Control+Shift+N')
     expect(ariaAtalho('⌘ k', false)).toBe('Control+K')
   })
 })
 
 describe('rotuloAtalho', () => {
-  test('no Mac, símbolos na ordem do Mac', () => {
+  test('on Mac, symbols in Mac order', () => {
     expect(rotuloAtalho('⇧⌘N', true)).toBe('⇧⌘N')
     expect(rotuloAtalho('⌘ ⇧ n', true)).toBe('⇧⌘N')
   })

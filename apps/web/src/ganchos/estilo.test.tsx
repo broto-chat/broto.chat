@@ -8,14 +8,14 @@ function Tela() {
 }
 
 describe('poeEstilo', () => {
-  test('sem css ou sem página, não faz nada e a limpeza não quebra', () => {
+  test('without css or without a page, does nothing and cleanup does not break', () => {
     expect(() => poeEstilo('acento', null)()).not.toThrow()
     expect(() => poeEstilo('acento', ':root {}')()).not.toThrow()
   })
 })
 
 describe('useEstiloNaPagina', () => {
-  test('não mexe na página durante o render', () => {
+  test('does not touch the page during render', () => {
     expect(renderToString(<Tela />)).toContain('ok')
   })
 })

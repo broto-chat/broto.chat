@@ -9,28 +9,28 @@ function Tela() {
 }
 
 describe('caminhoDaHash', () => {
-  test('hash com caminho vira rota do workspace', () => {
+  test('a hash with a path becomes a workspace route', () => {
     expect(caminhoDaHash('#/c/abc', 'w1')).toBe('/w/w1/c/abc')
     expect(caminhoDaHash('#/', 'w1')).toBe('/w/w1')
     expect(caminhoDaHash('#%2Fajustes', 'w1')).toBe('/w/w1/ajustes')
   })
 
-  test('hash sem barra não é rota', () => {
+  test('a hash without a slash is not a route', () => {
     expect(caminhoDaHash('#bilhete=1', 'w1')).toBeNull()
     expect(caminhoDaHash('', 'w1')).toBeNull()
   })
 })
 
 describe('leVolta', () => {
-  test('quem trata diz se o endereço fica limpo', () => {
+  test('the handler says whether the address stays clean', () => {
     const busca = new URLSearchParams('agenda=ligada')
     expect(leVolta(({ busca: b }) => b.has('agenda'), { busca, hash: '' })).toBe(true)
     expect(leVolta(({ hash }) => Boolean(hash), { busca, hash: '' })).toBe(false)
   })
 })
 
-describe('ganchos do endereço', () => {
-  test('não leem o endereço durante o render', () => {
+describe('address hooks', () => {
+  test('do not read the address during render', () => {
     expect(renderToString(<Tela />)).toContain('ok')
   })
 })

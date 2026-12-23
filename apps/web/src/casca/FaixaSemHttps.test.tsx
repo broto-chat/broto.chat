@@ -6,17 +6,17 @@ import { COMANDO_HTTPS, CorpoFaixaSemHttps, mostraFaixaSemHttps } from './FaixaS
 const conta = (cargo: 'dono' | 'membro', semHttps?: boolean) =>
   ({ pessoa: null, workspaces: [{ id: 'w', cargo }], semHttps }) as unknown as Conta
 
-describe('faixa sem HTTPS (#460)', () => {
-  test('mostra para o dono quando o servidor avisa', () => {
+describe('no-HTTPS banner (#460)', () => {
+  test('shows to the owner when the server warns', () => {
     expect(mostraFaixaSemHttps(conta('dono', true), 'w')).toBe(true)
   })
-  test('não mostra para quem não é dono, sem aviso ou em outro workspace', () => {
+  test('does not show to non-owners, without a warning or in another workspace', () => {
     expect(mostraFaixaSemHttps(conta('membro', true), 'w')).toBe(false)
     expect(mostraFaixaSemHttps(conta('dono'), 'w')).toBe(false)
     expect(mostraFaixaSemHttps(conta('dono', true), 'outro')).toBe(false)
     expect(mostraFaixaSemHttps(null, 'w')).toBe(false)
   })
-  test('o texto e o comando', () => {
+  test('the text and the command', () => {
     const h = renderToStaticMarkup(<CorpoFaixaSemHttps copiado={false} copia={() => {}} />)
     expect(h).toContain('This server has no HTTPS.')
     expect(h).toContain('Passwords and conversations travel in the open on the network.')

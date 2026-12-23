@@ -4,7 +4,7 @@ import { renderToString } from 'react-dom/server'
 import { Esqueleto, Falha } from './Estados'
 
 describe('Esqueleto', () => {
-  test('anuncia carregando e tem 3 linhas', () => {
+  test('announces loading and has 3 lines', () => {
     const h = renderToString(<Esqueleto />)
     expect(h).toContain('role="status"')
     expect(h).toContain('aria-busy="true"')
@@ -13,13 +13,13 @@ describe('Esqueleto', () => {
 })
 
 describe('Falha', () => {
-  test('é alerta e tem o botão de tentar de novo', () => {
+  test('is an alert and has the try again button', () => {
     const h = renderToString(<Falha aoTentar={() => {}} />)
     expect(h).toContain('role="alert"')
     expect(h).toContain('Try again')
   })
 
-  test('usa classes próprias e deixa o nível do título ser escolhido', () => {
+  test('uses its own classes and lets the title level be chosen', () => {
     const h = renderToString(<Falha aoTentar={() => {}} nivel="h3" />)
     expect(h).toContain('<h3 class="falha-titulo">')
     expect(h).toContain('class="falha-texto"')

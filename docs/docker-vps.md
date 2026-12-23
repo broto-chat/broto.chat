@@ -16,7 +16,7 @@ Three services: `app` (no port on the host), `caddy` (80 and 443, automatic cert
 
 ## Ready-made image
 
-Each release (`v*` tag) publishes `ghcr.io/broto-chat/broto-chat:<version>` and `:latest` (amd64 and arm64). Image signing comes with T8.
+Each release (`v*` tag) publishes `ghcr.io/broto-chat/broto.chat:<version>` and `:latest` (amd64 and arm64). Image signing comes with T8.
 
 ## Old volume created as root
 

@@ -25,8 +25,8 @@ Each file in the release and the Docker image have a GitHub attestation, signed 
 says which repository, workflow and commit it came from. With the [GitHub CLI](https://cli.github.com):
 
 ```sh
-gh attestation verify broto.chat-0.2.20-windows-x64-setup.exe --repo broto-chat/broto-chat
-gh attestation verify oci://ghcr.io/broto-chat/broto-chat:0.2.20 --repo broto-chat/broto-chat
+gh attestation verify broto.chat-0.2.37-windows-x64-setup.exe --repo broto-chat/broto.chat
+gh attestation verify oci://ghcr.io/broto-chat/broto.chat:0.2.37 --repo broto-chat/broto.chat
 ```
 
 It must print `Verification succeeded!`. A file without an attestation, or with an attestation from another
@@ -38,7 +38,7 @@ Windows, Linux and server files, and `broto-chat-mac.intoto.jsonl` the Mac ones.
 does not need the GitHub API:
 
 ```sh
-gh attestation verify broto.chat-0.2.20-windows-x64-setup.exe --repo broto-chat/broto-chat --bundle broto-chat.intoto.jsonl
+gh attestation verify broto.chat-0.2.37-windows-x64-setup.exe --repo broto-chat/broto.chat --bundle broto-chat.intoto.jsonl
 ```
 
 ## Check the SHA256SUMS signature
@@ -88,7 +88,7 @@ Nobody else gets the version by itself:
 
 ```sh
 echo '{"percentual": 0}' > liberacao.json
-gh release upload v0.2.40 liberacao.json --clobber --repo broto-chat/broto-chat
+gh release upload v0.2.40 liberacao.json --clobber --repo broto-chat/broto.chat
 ```
 
 Whoever already installed keeps it. To take it from whoever has it, publish a new version with the fix.
@@ -99,13 +99,13 @@ The same command with the new number, for example 10, then 50, then 100:
 
 ```sh
 echo '{"percentual": 50}' > liberacao.json
-gh release upload v0.2.40 liberacao.json --clobber --repo broto-chat/broto-chat
+gh release upload v0.2.40 liberacao.json --clobber --repo broto-chat/broto.chat
 ```
 
 Check what was published:
 
 ```sh
-gh release download v0.2.40 --pattern liberacao.json --output - --repo broto-chat/broto-chat
+gh release download v0.2.40 --pattern liberacao.json --output - --repo broto-chat/broto.chat
 ```
 
 The app rereads the file every 6 hours and installs the following night.

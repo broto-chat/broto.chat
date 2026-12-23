@@ -99,7 +99,7 @@ Section "broto.chat" principal
   WriteRegStr HKCU "${chave}" "DisplayIcon" "$INSTDIR\\broto.ico"
   WriteRegStr HKCU "${chave}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "${chave}" "UninstallString" '"$INSTDIR\\Desinstalar broto.chat.exe"'
-  WriteRegStr HKCU "${chave}" "URLInfoAbout" "https://github.com/broto-chat/broto-chat"
+  WriteRegStr HKCU "${chave}" "URLInfoAbout" "https://github.com/broto-chat/broto.chat"
   WriteRegDWORD HKCU "${chave}" "NoModify" 1
   WriteRegDWORD HKCU "${chave}" "NoRepair" 1
 SectionEnd
@@ -127,7 +127,7 @@ Section: utils
 Priority: optional
 Architecture: amd64
 Maintainer: broto.chat <noreply@broto.chat>
-Homepage: https://github.com/broto-chat/broto-chat
+Homepage: https://github.com/broto-chat/broto.chat
 Installed-Size: ${tamanhoKb}
 Depends: libgtk-3-0 | libgtk-3-0t64, libnss3, libxss1, libxtst6, libgbm1, libasound2 | libasound2t64, xdg-utils
 Recommends: libsecret-1-0, xdotool, imagemagick

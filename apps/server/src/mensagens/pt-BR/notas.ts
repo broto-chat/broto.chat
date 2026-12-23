@@ -95,8 +95,8 @@ export const notas: Record<string, string> = {
     'O notch chegou ao Windows: uma ilha flutuante no topo da tela.',
   "The agents' questions show up on Home, and background work can take up to 3 hours.":
     'As perguntas dos agentes aparecem no Início, e o trabalho em segundo plano pode levar até 3 horas.',
-  'broto.chat now lives at github.com/broto-chat/broto-chat: updates and installation come from there.':
-    'O broto.chat agora mora em github.com/broto-chat/broto-chat: atualizações e instalação vêm de lá.',
+  'broto.chat now lives at github.com/broto-chat/broto.chat: updates and installation come from there.':
+    'O broto.chat agora mora em github.com/broto-chat/broto.chat: atualizações e instalação vêm de lá.',
   'New icon: the Broto peeking, on Mac, Windows, Linux and the phone.':
     'Ícone novo: o Broto espiando, no Mac, no Windows, no Linux e no celular.',
   'Notch: opens when the mouse stops on it, not on every pass, and closes when the mouse leaves.':

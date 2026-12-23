@@ -4,7 +4,7 @@ import { comandoDeInstalacao, dominioValido, limpaDominio } from './instalacao'
 describe('guided installation', () => {
   test('correct domain builds the command with --dominio', () => {
     expect(comandoDeInstalacao('dominio', 'broto.suaempresa.com')).toBe(
-      'curl -fsSL https://raw.githubusercontent.com/broto-chat/broto-chat/main/instalar.sh | sh -s -- --dominio broto.suaempresa.com',
+      'curl -fsSL https://raw.githubusercontent.com/broto-chat/broto.chat/main/instalar.sh | sh -s -- --dominio broto.suaempresa.com',
     )
   })
 

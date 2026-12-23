@@ -410,12 +410,12 @@ export function planeja(e: Execucao, a: Agente): Plano {
         aprova: {
           ferramenta: `${gh.slug}__create_issue`,
           titulo: `${gh.nome}: Create issue`,
-          resumo: `repo: broto-chat/broto-chat\ntitle: ${titulo}`,
+          resumo: `repo: broto-chat/broto.chat\ntitle: ${titulo}`,
           risco: 'medio',
-          argumentos: { repo: 'broto-chat/broto-chat', title: titulo },
+          argumentos: { repo: 'broto-chat/broto.chat', title: titulo },
         },
         conclui: () => ({
-          texto: `I opened issue **#58 ${titulo}** in broto-chat/broto-chat and tagged it with the \`beta\` label.`,
+          texto: `I opened issue **#58 ${titulo}** in broto-chat/broto.chat and tagged it with the \`beta\` label.`,
         }),
       }
     }
@@ -423,7 +423,7 @@ export function planeja(e: Execucao, a: Agente): Plano {
       passos: [`${gh.nome}: Search issues`, `${gh.nome}: Read pull request`],
       conclui: () => ({
         texto:
-          'In **broto-chat/broto-chat** right now:\n\n- **#57** Composer disappears behind the keyboard on iPhone · closed yesterday by PR #61\n- **#55** Drag and drop on the board · PR #63 open, tests passing\n- **#52** Email invites · no owner\n\nPR #63 is ready for review. Want me to comment on it?',
+          'In **broto-chat/broto.chat** right now:\n\n- **#57** Composer disappears behind the keyboard on iPhone · closed yesterday by PR #61\n- **#55** Drag and drop on the board · PR #63 open, tests passing\n- **#52** Email invites · no owner\n\nPR #63 is ready for review. Want me to comment on it?',
       }),
     }
   }

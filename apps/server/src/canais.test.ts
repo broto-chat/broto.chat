@@ -38,8 +38,8 @@ const pede = async (
   return { status: r.status, dados: await r.json().catch(() => null) }
 }
 
-describe('canais: arquivar e modo de resposta (#196)', () => {
-  test('arquivar bloqueia mensagens e desarquivar volta', async () => {
+describe('channels: archive and reply mode (#196)', () => {
+  test('archiving blocks messages and unarchiving restores them', async () => {
     const r = await pede('POST', '/api/account/signup', {
       nome: 'Ana',
       email: 'ana@ex.com',
@@ -63,7 +63,7 @@ describe('canais: arquivar e modo de resposta (#196)', () => {
     expect(tipos).toContain('conversa.desarquivada')
   })
 
-  test('direta não arquiva; agente de fora é recusado', async () => {
+  test('direct does not archive; outside agent is refused', async () => {
     const w = await pede('GET', `/api/w/${ws}`)
     const dm = w.dados.conversas.find((c: { tipo: string }) => c.tipo === 'direta')
     expect((await pede('PATCH', `/api/w/${ws}/conversations/${dm.id}`, { arquivada: true })).status).toBe(400)
@@ -74,14 +74,14 @@ describe('canais: arquivar e modo de resposta (#196)', () => {
     expect(r.status).toBe(400)
   })
 
-  test("modo 'sempre' responde sem @ e 'nunca' ignora o @", async () => {
+  test('mode "sempre" replies without @ and "nunca" ignores the @', async () => {
     const w = await pede('GET', `/api/w/${ws}`)
     const seiva = w.dados.agentes[0]
     const geral = w.dados.conversas.find((c: { nome: string }) => c.nome === 'geral')
     const execucoes = async () =>
       (await app.motor.ocioso(), await pede('GET', `/api/w/${ws}/runs`)).dados.length
     const antes = await execucoes()
-    await pede('POST', `/api/w/${ws}/conversations/${geral.id}/messages`, { texto: 'sem chamar ninguém' })
+    await pede('POST', `/api/w/${ws}/conversations/${geral.id}/messages`, { texto: 'without calling anyone' })
     expect(await execucoes()).toBe(antes)
     const s = await pede('PATCH', `/api/w/${ws}/conversations/${geral.id}`, {
       respostas: { [seiva.id]: 'sempre' },
@@ -96,7 +96,7 @@ describe('canais: arquivar e modo de resposta (#196)', () => {
     expect(await execucoes()).toBe(meio)
   })
 
-  test("mensagem que chama alguém acorda só o chamado, mesmo com outros em 'sempre'", async () => {
+  test('message that calls someone wakes only the one called, even with others on "sempre"', async () => {
     const w = await pede('GET', `/api/w/${ws}`)
     const seiva = w.dados.agentes[0]
     const geral = w.dados.conversas.find((c: { nome: string }) => c.nome === 'geral')
@@ -134,14 +134,14 @@ describe('canais: arquivar e modo de resposta (#196)', () => {
     const depois = await quem()
     expect(depois.length).toBe(antes + 1)
     expect(depois).toContain(lia.id)
-    // sem chamar ninguém, os três em 'sempre' respondem
+    // without calling anyone, os três em 'sempre' respondem
     await pede('POST', `/api/w/${ws}/conversations/${geral.id}/messages`, { texto: 'bom dia, time' })
     expect((await quem()).length).toBe(antes + 4)
   })
 })
 
-describe('canais: nome repetido (#703)', () => {
-  test('recusa com 409 o nome igual, com maiúscula ou com #', async () => {
+describe('channels: repeated name (#703)', () => {
+  test('refuses with 409 the same name, with capital letter or with #', async () => {
     const r = await pede('POST', '/api/account/signup', {
       nome: 'Bia',
       email: 'bia-canais@ex.com',
@@ -162,7 +162,7 @@ describe('canais: nome repetido (#703)', () => {
     expect((await pede('POST', `/api/w/${w}/conversations`, { nome: '#' })).status).toBe(400)
   })
 
-  test('renomear para o nome de outro canal também é recusado', async () => {
+  test('renaming to another channel name is also refused', async () => {
     const r = await pede('POST', '/api/account/signup', {
       nome: 'Caio',
       email: 'caio-canais@ex.com',
@@ -178,8 +178,8 @@ describe('canais: nome repetido (#703)', () => {
   })
 })
 
-describe('canais: quem responde sem @', () => {
-  test('pelo nome no começo, na thread do agente e, com um agente só no canal, ele', async () => {
+describe('channels: who replies without @', () => {
+  test('by the name at the start, in the agent thread and, with a single agent in the channel, it', async () => {
     const r = await pede('POST', '/api/account/signup', {
       nome: 'Rafa',
       email: 'rafa-semarroba@ex.com',
@@ -195,7 +195,7 @@ describe('canais: quem responde sem @', () => {
       return (await pede('GET', `/api/w/${w}/runs`)).dados.length
     }
     const antes = await execucoes()
-    await pede('POST', `/api/w/${w}/conversations/${c.id}/messages`, { texto: 'alguém vê isso?' })
+    await pede('POST', `/api/w/${w}/conversations/${c.id}/messages`, { texto: 'does anyone see this?' })
     expect(await execucoes()).toBe(antes + 1)
     await pede('POST', `/api/w/${w}/conversations/${c.id}/messages`, { texto: `${seiva.nome}, e agora?` })
     expect(await execucoes()).toBe(antes + 2)

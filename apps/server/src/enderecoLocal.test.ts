@@ -4,20 +4,20 @@ import { ipPrivadoLiberado, recusaEnderecoLocal, recusaEnderecoNuvem } from './e
 const fechada = { redePrivada: false }
 const aberta = { redePrivada: true }
 
-describe('endereço de conta local (SSRF)', () => {
-  test('por padrão só vale esta máquina', () => {
+describe('local account address (SSRF)', () => {
+  test('by default only this machine counts', () => {
     for (const v of ['http://localhost:11434/v1', 'http://127.0.0.1:1234/v1', 'http://[::1]:8080/v1'])
       expect(recusaEnderecoLocal(v, fechada)).toBeNull()
     for (const v of ['http://10.0.0.5:11434/v1', 'http://192.168.1.2/v1', 'http://[fd00::1]/v1'])
       expect(recusaEnderecoLocal(v, fechada)).not.toBeNull()
   })
 
-  test('rede privada só com a opção do admin', () => {
+  test('private network only with the admin option', () => {
     for (const v of ['http://10.0.0.5:11434/v1', 'http://172.16.0.1/v1', 'http://192.168.1.2/v1'])
       expect(recusaEnderecoLocal(v, aberta)).toBeNull()
   })
 
-  test('link-local e metadados de nuvem nunca valem, nem com a rede privada liberada', () => {
+  test('link-local and cloud metadata never count, even with the private network allowed', () => {
     for (const v of [
       'http://169.254.169.254/latest',
       'http://0.0.0.0:11434/v1',
@@ -27,7 +27,7 @@ describe('endereço de conta local (SSRF)', () => {
       expect(recusaEnderecoLocal(v, aberta)).not.toBeNull()
   })
 
-  test('IPv4 mapeado em IPv6 vale pelo IPv4 de dentro', () => {
+  test('IPv4 mapped in IPv6 counts by the inner IPv4', () => {
     expect(recusaEnderecoLocal('http://[::ffff:127.0.0.1]/v1', fechada)).toBeNull()
     expect(recusaEnderecoLocal('http://[::ffff:169.254.169.254]/v1', aberta)).not.toBeNull()
     expect(recusaEnderecoLocal('http://[::ffff:a9fe:a9fe]/v1', aberta)).not.toBeNull()
@@ -35,28 +35,28 @@ describe('endereço de conta local (SSRF)', () => {
     expect(recusaEnderecoLocal('http://[::ffff:10.0.0.5]/v1', aberta)).toBeNull()
   })
 
-  test('nome de host fora localhost é recusado, mesmo com a rede privada liberada', () => {
+  test('host name other than localhost is refused, even with the private network allowed', () => {
     for (const v of ['http://example.com/v1', 'http://ollama.lan:11434/v1', 'http://qualquer.localhost/v1'])
       expect(recusaEnderecoLocal(v, aberta)).not.toBeNull()
   })
 
-  test('só http ou https, sem usuário e senha', () => {
+  test('only http or https, without user and password', () => {
     for (const v of ['ftp://localhost/v1', 'http://eu:senha@localhost/v1', 'localhost:11434', 'lixo'])
       expect(recusaEnderecoLocal(v, aberta)).not.toBeNull()
   })
 })
 
-describe('endereço de conta compatível com OpenAI (SSRF)', () => {
-  test('nome de host passa aqui e é conferido depois de resolver', () => {
+describe('OpenAI-compatible account address (SSRF)', () => {
+  test('host name passes here and is checked after resolving', () => {
     expect(recusaEnderecoNuvem('https://openrouter.ai/api/v1', fechada)).toBeNull()
   })
 
-  test('faixa reservada que não é privada comum também é interna', () => {
+  test('reserved range that is not ordinary private is also internal', () => {
     expect(recusaEnderecoNuvem('https://100.64.0.1/v1', aberta)).not.toBeNull()
     expect(recusaEnderecoNuvem('https://169.254.169.254/v1', aberta)).not.toBeNull()
   })
 
-  test('IP privado liberado é só o IP literal de rede privada', () => {
+  test('allowed private IP is only the literal private network IP', () => {
     expect(ipPrivadoLiberado('https://10.0.0.5/v1')).toBe('10.0.0.5')
     expect(ipPrivadoLiberado('https://127.0.0.1/v1')).toBeNull()
     expect(ipPrivadoLiberado('https://openrouter.ai/v1')).toBeNull()

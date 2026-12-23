@@ -36,7 +36,7 @@ const busca = (async (url: string) => {
 }) as unknown as typeof fetch
 
 describe('novidadeDe', () => {
-  test('só vale versão maior, com o pacote do servidor e a soma', () => {
+  test('only a higher version counts, with the server package and the checksum', () => {
     expect(novidadeDe(release(`v${NOVA}`), VERSAO, true)?.versao).toBe(NOVA)
     expect(novidadeDe(release(`v${VELHA}`), VERSAO, true)).toBeNull()
     expect(novidadeDe(release(`v${NOVA}`, { assets: [{ name: 'SHA256SUMS' }] }), VERSAO, true)).toBeNull()
@@ -45,7 +45,7 @@ describe('novidadeDe', () => {
     expect(novidadeDe(release(`v${NOVA}`, { draft: true }), VERSAO, true)).toBeNull()
   })
 
-  test('endereço de fora do repositório vira o da release', () => {
+  test('address outside the repository becomes the release one', () => {
     const n = novidadeDe(release(`v${NOVA}`, { html_url: 'https://mal.exemplo/x' }), VERSAO, true)
     expect(n?.endereco).toBe(`https://github.com/broto-chat/broto-chat/releases/tag/v${NOVA}`)
   })
@@ -71,21 +71,21 @@ describe('Atualizador', () => {
       existe: (c) => c === UNIDADE_ATUALIZADOR && comAtualizador,
     })
 
-  test('sem instalação conhecida, não procura', async () => {
+  test('without a known installation, it does not look', async () => {
     chamadas = []
     const e = await novo('nenhum').procura()
     expect(chamadas).toEqual([])
     expect(e.nova).toBeNull()
   })
 
-  test('docker mostra o comando e não tem botão', async () => {
+  test('docker shows the command and has no button', async () => {
     const e = await novo('docker').procura()
     expect(e.nova?.versao).toBe(NOVA)
     expect(e.podeAplicar).toBe(false)
     expect(e.comando).toBe(COMANDO_DOCKER)
   })
 
-  test('VPS sem o atualizador instalado mostra o comando', () => {
+  test('VPS without the updater installed shows the command', () => {
     comAtualizador = false
     const e = novo().estado()
     expect(e.podeAplicar).toBe(false)
@@ -94,7 +94,7 @@ describe('Atualizador', () => {
     comAtualizador = true
   })
 
-  test('o pedido é só um gatilho na pasta de dados', () => {
+  test('the request is only a trigger in the data folder', () => {
     const a = novo()
     const e = a.pede()
     expect(e.atualizandoDesde).toBe(agora)
@@ -103,20 +103,20 @@ describe('Atualizador', () => {
     expect(existsSync(`${a.pedido}.tmp`)).toBe(false)
   })
 
-  test('o resultado do atualizador fecha o pedido', () => {
+  test('the updater result closes the request', () => {
     const a = novo()
     rmSync(a.pedido, { force: true })
     agora += 60_000
     writeFileSync(
       a.arquivoResultado,
-      JSON.stringify({ ok: false, versao: NOVA, erro: 'não ligou', em: agora / 1000 }),
+      JSON.stringify({ ok: false, versao: NOVA, erro: 'did not start', em: agora / 1000 }),
     )
     const e = a.estado()
     expect(e.atualizandoDesde).toBeNull()
-    expect(e.resultado).toMatchObject({ ok: false, erro: 'não ligou' })
+    expect(e.resultado).toMatchObject({ ok: false, erro: 'did not start' })
   })
 
-  test('de madrugada não tenta de novo a versão que falhou; o botão tenta', async () => {
+  test('at dawn it does not retry the version that failed; the button does', async () => {
     const a = novo()
     agora += 21 * 3_600_000
     await a.tique()
@@ -125,7 +125,7 @@ describe('Atualizador', () => {
     rmSync(a.pedido, { force: true })
   })
 
-  test('de madrugada, sem agente trabalhando, pede sozinho a versão nova', async () => {
+  test('at dawn, with no agent working, it asks for the new version by itself', async () => {
     db.defineEstadoServidor('atualizacao', { pedidoEm: null, recusada: null, procurouEm: null })
     rmSync(join(dir, 'atualizar.resultado'), { force: true })
     const a = novo()
@@ -138,7 +138,7 @@ describe('Atualizador', () => {
     rmSync(a.pedido, { force: true })
   })
 
-  test('com a automática desligada, só avisa', async () => {
+  test('with automatic off, it only warns', async () => {
     db.defineEstadoServidor('atualizacao', { pedidoEm: null, recusada: null })
     const a = novo()
     a.mudaAutomatica(false)
@@ -147,7 +147,7 @@ describe('Atualizador', () => {
     expect(a.estado().nova?.versao).toBe(NOVA)
   })
 
-  test('erro do GitHub fica no estado, sem derrubar nada', async () => {
+  test('GitHub error stays in the state, without breaking anything', async () => {
     const a = new Atualizador({
       db: new Banco(),
       dataDir: dir,
@@ -162,7 +162,7 @@ describe('Atualizador', () => {
   })
 })
 
-describe('rotas', () => {
+describe('routes', () => {
   const dir = pastaTemporaria('broto-atualizacao-rotas-')
   const cfg = config({
     DATA_DIR: dir,
@@ -206,13 +206,13 @@ describe('rotas', () => {
     rmSync(dir, { recursive: true, force: true })
   })
 
-  test('sem conta: 401; dono de outro workspace (cadastro aberto): 403', async () => {
+  test('no account: 401; owner of another workspace (open signup): 403', async () => {
     expect((await pede('GET', '/api/server/update')).status).toBe(401)
     expect((await pede('GET', '/api/server/update', outro)).status).toBe(403)
     expect((await pede('POST', '/api/server/update/apply', outro)).status).toBe(403)
   })
 
-  test('a dona procura, vê a nova e pede; o gatilho aparece na pasta de dados', async () => {
+  test('the owner looks, sees the new one and asks; the trigger shows in the data folder', async () => {
     const p = await pede('POST', '/api/server/update/check', dona)
     expect(p.status).toBe(200)
     expect(p.dados).toMatchObject({ modo: 'vps', atual: VERSAO, podeAplicar: true, comando: null })
@@ -223,13 +223,13 @@ describe('rotas', () => {
     expect(existsSync(join(dir, 'atualizar.pedido'))).toBe(true)
   })
 
-  test('liga e desliga a automática', async () => {
+  test('turns the automatic one on and off', async () => {
     const r = await pede('PATCH', '/api/server/update', dona, { automatica: false })
     expect(r.dados.automatica).toBe(false)
     expect((await pede('PATCH', '/api/server/update', dona, { automatica: 'sim' })).status).toBe(400)
   })
 
-  test('sem versão nova, aplicar responde 409', async () => {
+  test('without a new version, apply answers 409', async () => {
     rmSync(join(dir, 'atualizar.pedido'), { force: true })
     resposta = release(`v${VELHA}`)
     await pede('POST', '/api/server/update/check', dona)

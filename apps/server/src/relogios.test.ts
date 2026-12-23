@@ -3,8 +3,8 @@ import { criaRelogios, encerraTudo } from './relogios'
 
 const espera = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
-describe('relógios do app', () => {
-  test('intervalo e espera rodam até parar', async () => {
+describe('app clocks', () => {
+  test('interval and wait run until stopped', async () => {
     const r = criaRelogios()
     let tiques = 0
     let depois = 0
@@ -15,7 +15,7 @@ describe('relógios do app', () => {
     expect(depois).toBe(1)
   })
 
-  test('parar cancela o que falta e nada novo começa depois', async () => {
+  test('stopping cancels what is left and nothing new starts afterwards', async () => {
     const r = criaRelogios()
     let vezes = 0
     r.aCada(() => vezes++, 5)
@@ -28,8 +28,8 @@ describe('relógios do app', () => {
   })
 })
 
-describe('encerrar o app', () => {
-  test('para os relógios antes e encerra cada parte, esperando as que demoram', async () => {
+describe('closing the app', () => {
+  test('stops the clocks first and closes each part, waiting for the slow ones', async () => {
     const r = criaRelogios()
     const ordem: string[] = []
     r.aCada(() => ordem.push('tique'), 5)

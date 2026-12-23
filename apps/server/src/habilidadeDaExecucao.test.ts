@@ -22,7 +22,7 @@ afterAll(() => {
 // biome-ignore lint/suspicious/noExplicitAny: respostas de teste, conferidas com expect
 type Json = any
 
-test('salvar execução como habilidade: entra como proposta, sem argumentos nem segredo (#996)', async () => {
+test('save run as a skill: enters as a proposal, without arguments or secret (#996)', async () => {
   let cookie = ''
   const pede = async (metodo: string, caminho: string, corpo?: unknown) => {
     const r = await app.app.request(caminho, {

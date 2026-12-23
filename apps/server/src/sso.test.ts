@@ -138,7 +138,7 @@ const prova = async (quem: ReturnType<typeof navegador>, w: string, dominio: str
 
 describe('SSO (OIDC)', () => {
   let setor = ''
-  test('entra pelo provedor, vira membro, grupos viram setor e senha deixa de valer', async () => {
+  test('signs in through the provider, becomes a member, groups become departments and password stops working', async () => {
     const r = await eu('POST', '/api/account/signup', {
       nome: 'Rita',
       email: 'rita@acme.com',
@@ -205,7 +205,7 @@ describe('SSO (OIDC)', () => {
     expect(senha.status).toBe(403)
   })
 
-  test('email_verified ausente, falso ou estranho não entra', async () => {
+  test('email_verified missing, false or odd does not get in', async () => {
     for (const ev of [undefined, false, 'false', 'sim', 1]) {
       const { ida, preso } = await comeca()
       proximo = {
@@ -220,7 +220,7 @@ describe('SSO (OIDC)', () => {
     }
   })
 
-  test("email_verified 'true' (texto) é aceito, como o Cognito manda", async () => {
+  test('email_verified "true" (text) is accepted, as Cognito sends it', async () => {
     const { ida, preso } = await comeca()
     proximo = {
       sub: 'u-txt',
@@ -232,7 +232,7 @@ describe('SSO (OIDC)', () => {
     expect(v.headers.get('location')).toContain(`/w/${ws}`)
   })
 
-  test('nonce trocado ou domínio de fora não entram', async () => {
+  test('swapped nonce or outside domain do not get in', async () => {
     const { ida, preso } = await comeca()
     proximo = { sub: 'u-x', email: 'x@acme.com', nonce: 'outro' }
     const v = await volta(ida.searchParams.get('state') ?? '', preso)
@@ -245,7 +245,7 @@ describe('SSO (OIDC)', () => {
   })
 })
 
-describe('SSO só entra em conta ligada a ele (#688)', () => {
+describe('SSO only gets into an account linked to it (#688)', () => {
   /** Mal cria o próprio workspace e liga SSO com o provedor dele. */
   const mal = navegador()
   let wsMal = ''
@@ -276,7 +276,7 @@ describe('SSO só entra em conta ligada a ele (#688)', () => {
     })
   }
 
-  test('dono de outro workspace com provedor próprio não entra na conta de quem já existe', async () => {
+  test('owner of another workspace with their own provider does not get into the account of someone who already exists', async () => {
     wsMal = (
       await mal('POST', '/api/account/signup', { nome: 'Mal', email: 'mal@fora.dev', senha: '12345678' })
     ).dados.workspaces[0].id
@@ -292,7 +292,7 @@ describe('SSO só entra em conta ligada a ele (#688)', () => {
     expect(v.headers.get('set-cookie') ?? '').not.toContain('broto_sessao=')
   })
 
-  test('mesmo com o domínio provado, conta que já existia não é tomada', async () => {
+  test('even with the domain proven, an account that already existed is not taken', async () => {
     // Lia tem conta com senha; o Mal controla o DNS de lia.dev e prova o domínio
     const lia = navegador()
     await lia('POST', '/api/account/signup', { nome: 'Lia', email: 'lia@lia.dev', senha: '12345678' })
@@ -308,7 +308,7 @@ describe('SSO só entra em conta ligada a ele (#688)', () => {
     expect(nova.headers.get('location')).toContain(`/w/${wsMal}`)
   })
 
-  test('a própria pessoa, logada, liga o SSO e depois entra por ele', async () => {
+  test('the person themselves, logged in, links SSO and then signs in through it', async () => {
     // Rita (dona, com senha) ainda não ligou: o SSO do próprio workspace não entra na conta dela
     const a = await comeca()
     proximo = { sub: 'u-rita', email: 'rita@acme.com', email_verified: true, nonce: a.nonce }
@@ -381,7 +381,7 @@ describe('SSO só entra em conta ligada a ele (#688)', () => {
     expect(v.headers.get('set-cookie') ?? '').not.toContain('broto_sessao=')
   })
 
-  test('workspace que não provou o domínio da conta não liga o SSO nela, nem com ela membro', async () => {
+  test('workspace that did not prove the account domain does not link SSO to it, even with them as a member', async () => {
     // Rita (acme.com) entra no workspace do Mal, que controla o provedor e afirma o e-mail dela
     const rita = banco.pessoaPorEmail('rita@acme.com')
     banco.adicionaMembro(wsMal, rita?.id ?? '', 'membro')
@@ -392,7 +392,7 @@ describe('SSO só entra em conta ligada a ele (#688)', () => {
     expect((await mal('POST', `/api/sso/${wsMal}/link`)).status).toBe(403)
   })
 
-  test('volta sem o cookie do navegador que começou não entra nem gasta o state (login CSRF)', async () => {
+  test('return without the cookie of the browser that started does not get in nor spend the state (login CSRF)', async () => {
     const a = await comeca()
     proximo = { sub: 'u-rita', email: 'rita@acme.com', email_verified: true, nonce: a.nonce }
     // o link de volta mandado a outra pessoa: sem cookie, ou com o cookie de outro login
@@ -407,7 +407,7 @@ describe('SSO só entra em conta ligada a ele (#688)', () => {
     expect(certo.headers.get('location')).toContain(`/w/${ws}`)
   })
 
-  test('domínio solto derruba a ligação; provado de novo, ela volta a valer', async () => {
+  test('loose domain drops the link; proven again, it is valid again', async () => {
     const sso = (await eu('GET', `/api/w/${ws}`)).dados.workspace.ajustes.sso
     const entraRita = async () => {
       const a = await comeca()
@@ -433,8 +433,8 @@ describe('SSO só entra em conta ligada a ele (#688)', () => {
   })
 })
 
-describe('SSO: ajustes da revisão do #689 (#712)', () => {
-  test('dois logins em abas paralelas não se cancelam', async () => {
+describe('SSO: adjustments from the #689 review (#712)', () => {
+  test('two logins in parallel tabs do not cancel each other', async () => {
     const a = await comeca()
     const b = await comeca(a.preso)
     expect(a.preso.split('=')[0]).not.toBe(b.preso.split('=')[0])
@@ -452,7 +452,7 @@ describe('SSO: ajustes da revisão do #689 (#712)', () => {
     expect((await volta(c.state, d.preso)).headers.get('location')).toContain('/entrar?erro=')
   })
 
-  test('o registro TXT que sumiu solta o domínio na segunda conferência; erro de rede não solta', async () => {
+  test('the TXT record that vanished frees the domain on the second check; network error does not free it', async () => {
     const lista = (await eu('GET', `/api/w/${ws}/sso/domains`)).dados as Json[]
     const x = lista.find((y) => y.dominio === 'acme.com')
     const estado = async () =>
@@ -475,7 +475,7 @@ describe('SSO: ajustes da revisão do #689 (#712)', () => {
     expect((await prova(eu, ws, 'acme.com')).dados.provado).toBe(true)
   })
 
-  test('dois workspaces provando o mesmo domínio ao mesmo tempo: um prova, o outro recebe 409', async () => {
+  test('two workspaces proving the same domain at once: one proves, the other gets 409', async () => {
     const dominio = 'ao-mesmo-tempo.dev'
     const liga = async (nome: string) => {
       const quem = navegador()

@@ -45,8 +45,8 @@ const navegador = () => {
 const eu = navegador()
 let ws = ''
 
-describe('cérebro', () => {
-  test('pessoa escreve nota com tipo; segredo não entra', async () => {
+describe('brain', () => {
+  test('person writes a note with a type; secret does not get in', async () => {
     const r = await eu('POST', '/api/account/signup', {
       nome: 'Rita',
       email: 'rita@cb.com',
@@ -69,7 +69,7 @@ describe('cérebro', () => {
     expect(busca[0].id).toBe(n.dados.id)
   })
 
-  test('sugestão de agente: aceitar vale, descartar some', async () => {
+  test('agent suggestion: accept counts, dismiss disappears', async () => {
     const w = banco.workspace(ws)
     if (!w) throw new Error('sem workspace')
     const s = banco.criaPagina({
@@ -77,7 +77,7 @@ describe('cérebro', () => {
       slug: 'desconto',
       titulo: 'Desconto',
       tipo: 'regra',
-      resumo: 'Até 10%',
+      resumo: 'Up to 10%',
       corpo: '## Regra\n\n10%',
       estado: 'suggested',
       autorTipo: 'agente',
@@ -89,7 +89,7 @@ describe('cérebro', () => {
     const n = banco.paginaPorSlug(ws, 'aprovacao-de-pedidos')
     banco.atualizaPagina(n?.id ?? '', {
       proposta: {
-        titulo: 'Aprovação',
+        titulo: 'Approval',
         resumo: 'novo',
         corpo: 'novo corpo',
         motivo: 'mudou',
@@ -106,7 +106,7 @@ describe('cérebro', () => {
     expect(saude.total).toBe(2)
   })
 
-  test('regras: aplicar o modelo de desenvolvimento e proibir uma palavra', async () => {
+  test('rules: apply the development model and forbid a word', async () => {
     const r = { ...aplicaModelo(REGRAS_CEREBRO_PADRAO, 'desenvolvimento'), nuncaGuardar: ['salário'] }
     expect((await eu('PATCH', `/api/w/${ws}`, { ajustes: { cerebro: r } })).status).toBe(200)
     const ruim = await eu('POST', `/api/w/${ws}/wiki`, { titulo: 'Salário do time', corpo: 'x' })
@@ -114,7 +114,7 @@ describe('cérebro', () => {
     expect(banco.workspace(ws)?.ajustes.cerebro.tipos.some((t) => t.id === 'adr')).toBe(true)
   })
 
-  test('exportar em Markdown e importar de volta (Obsidian)', async () => {
+  test('export to Markdown and import back (Obsidian)', async () => {
     const ex = (await eu('GET', `/api/w/${ws}/brain/export`)).dados
     expect(ex.arquivos.length).toBe(2)
     expect(ex.arquivos[0].conteudo).toStartWith('---\ntitle:')
@@ -130,7 +130,7 @@ describe('cérebro', () => {
     expect(banco.paginaPorSlug(ws, 'deploy')?.tipo).toBe('runbook')
   })
 
-  test('regra do time: a pessoa marca sempre e o markdown leva junto', async () => {
+  test('team rule: the person always marks and the markdown carries it along', async () => {
     const n = await eu('POST', `/api/w/${ws}/wiki`, {
       titulo: 'Commits',
       corpo: 'Formato tipo(escopo).',

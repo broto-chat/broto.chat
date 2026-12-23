@@ -44,7 +44,7 @@ afterAll(() => {
   rmSync(dir, { recursive: true, force: true })
 })
 
-test('a pessoa põe e tira a reação; emoji fora da lista é recusado; a lista volta com as mensagens', async () => {
+test('the person adds and removes the reaction; emoji outside the list is refused; the list returns with the messages', async () => {
   const [seiva] = banco.agentes(ws)
   const ana = banco.pessoaPorEmail('ana@reacoes.test')
   if (!seiva || !ana) throw new Error('sem dados')
@@ -70,7 +70,7 @@ test('a pessoa põe e tira a reação; emoji fora da lista é recusado; a lista 
   expect((await reage('nao-existe', '👍')).status).toBe(404)
 })
 
-test('o agente reage à última mensagem da pessoa e fica registrado que reagiu', async () => {
+test('the agent reacts to the person last message and it is recorded that it reacted', async () => {
   const f = FERRAMENTAS.find((x) => x.nome === 'reagir')
   if (!f) throw new Error('sem a ferramenta')
   const [seiva] = banco.agentes(ws)

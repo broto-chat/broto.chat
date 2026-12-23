@@ -23,7 +23,7 @@ const pede = (caminho: string, token?: string, corpo?: unknown) =>
     ...(corpo ? { body: JSON.stringify(corpo) } : {}),
   })
 
-test('as rotas do app de computador só abrem com o token dele', async () => {
+test('the computer app routes only open with its token', async () => {
   expect((await pede('state')).status).toBe(404)
   expect((await pede('state', 'b'.repeat(40))).status).toBe(404)
   const r = await pede('state', TOKEN)
@@ -31,7 +31,7 @@ test('as rotas do app de computador só abrem com o token dele', async () => {
   expect(await r.json()).toEqual({ trabalhando: 0 })
 })
 
-test('a cópia do banco vai para um arquivo .db num caminho absoluto', async () => {
+test('the database copy goes to a .db file at an absolute path', async () => {
   const destino = join(dir, 'copia.db')
   expect((await pede('backup', TOKEN, { destino: 'relativo.db' })).status).toBe(400)
   expect((await pede('backup', TOKEN, { destino: join(dir, 'x.txt') })).status).toBe(400)
@@ -42,6 +42,6 @@ test('a cópia do banco vai para um arquivo .db num caminho absoluto', async () 
   copia.fecha()
 })
 
-test('a saúde diz que é o broto.chat', async () => {
+test('health says it is broto.chat', async () => {
   expect(await (await app.request('/api/health')).json()).toMatchObject({ ok: true, app: 'broto.chat' })
 })

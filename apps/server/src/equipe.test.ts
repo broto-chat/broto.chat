@@ -50,8 +50,8 @@ let seiva: Json
 let bia: Json
 let teo: Json
 
-describe('equipe e governança', () => {
-  test('time com uma dona, um membro e três agentes', async () => {
+describe('team and governance', () => {
+  test('team with one owner, one member and three agents', async () => {
     const r = await dona('POST', '/api/account/signup', {
       nome: 'Rita',
       email: 'rita@eq.com',
@@ -77,7 +77,7 @@ describe('equipe e governança', () => {
     expect(painel.permissoes).not.toContain('equipe.organizar')
   })
 
-  test('setores: membro não cria; supervisor faz o setor responder a ele; apagar solta os agentes', async () => {
+  test('departments: member does not create; supervisor makes the department answer to them; deleting frees the agents', async () => {
     expect((await caio('POST', `/api/w/${ws}/departments`, { nome: 'Tecnologia' })).status).toBe(403)
     const s = await dona('POST', `/api/w/${ws}/departments`, {
       nome: 'Tecnologia',
@@ -104,13 +104,13 @@ describe('equipe e governança', () => {
     expect((await dona('GET', `/api/w/${ws}/agents`)).dados.every((a: Json) => a.setorId === null)).toBe(true)
   })
 
-  test('a quem responde não fecha ciclo', async () => {
+  test('who answers to does not close a cycle', async () => {
     expect((await dona('PATCH', `/api/w/${ws}/agents/${bia.id}`, { respondeA: seiva.id })).status).toBe(200)
     expect((await dona('PATCH', `/api/w/${ws}/agents/${seiva.id}`, { respondeA: bia.id })).status).toBe(409)
     expect((await dona('PATCH', `/api/w/${ws}/agents/${seiva.id}`, { respondeA: seiva.id })).status).toBe(409)
   })
 
-  test('em lote: muda o que pode e devolve quem ficou como estava', async () => {
+  test('in batch: changes what it can and returns who stayed as they were', async () => {
     const s = (await dona('POST', `/api/w/${ws}/departments`, { nome: 'Vendas' })).dados
     const r = await caio('POST', `/api/w/${ws}/agents/batch`, {
       itens: [
@@ -124,9 +124,9 @@ describe('equipe e governança', () => {
     expect((await caio('PATCH', `/api/w/${ws}/agents/${bia.id}`, { funcao: 'x' })).status).toBe(403)
   })
 
-  test('cargos do time somam permissões; ninguém dá o que não tem', async () => {
+  test('team roles add up permissions; nobody gives what they do not have', async () => {
     const ct = await dona('POST', `/api/w/${ws}/roles`, {
-      nome: 'Líder',
+      nome: 'Leader',
       permissoes: ['equipe.organizar', 'agentes.aprovar'],
     })
     expect(ct.status).toBe(201)
@@ -146,7 +146,7 @@ describe('equipe e governança', () => {
     await dona('PATCH', `/api/w/${ws}`, { ajustes: { permissoesTodos: PERMISSOES_TODOS_PADRAO } })
   })
 
-  test('exceções no canal: negar mensagens e chamar agentes', async () => {
+  test('channel exceptions: deny messages and call agents', async () => {
     const geral = (await dona('POST', `/api/w/${ws}/conversations`, { nome: 'sala' })).dados
     const neg = await dona('PATCH', `/api/w/${ws}/conversations/${geral.id}`, {
       permissoes: [{ alvo: `pessoa:${caioId}`, chamar: 'negar' }],
@@ -171,7 +171,7 @@ describe('equipe e governança', () => {
     await dona('PATCH', `/api/w/${ws}/conversations/${geral.id}`, { permissoes: [] })
   })
 
-  test('quem fala com o agente', async () => {
+  test('who talks to the agent', async () => {
     await dona('PATCH', `/api/w/${ws}/agents/${bia.id}`, {
       quemFala: { todos: false, cargos: [], pessoas: [] },
     })
@@ -182,7 +182,7 @@ describe('equipe e governança', () => {
     expect((await caio('POST', `/api/w/${ws}/agents/${bia.id}/conversation`)).status).toBe(200)
   })
 
-  test('limite por pessoa para o trabalho novo e avisa', () => {
+  test('per-person limit for new work and warns', () => {
     const w = banco.workspace(ws)
     if (!w) throw new Error('sem workspace')
     const caro = banco.criaAgente(ws, {
@@ -213,7 +213,7 @@ describe('equipe e governança', () => {
     expect(banco.eventos(ws, 50, { tipo: 'limite.pessoa' }).length).toBeGreaterThan(0)
   })
 
-  test('uso por pessoa: membro vê só a própria linha; dona vê todos', async () => {
+  test('usage per person: member sees only their own line; owner sees all', async () => {
     const meu = (await caio('GET', `/api/w/${ws}/team/usage`)).dados
     expect(meu.todos).toBe(false)
     expect(meu.pessoas.map((p: Json) => p.pessoaId)).toEqual([caioId])
@@ -225,7 +225,7 @@ describe('equipe e governança', () => {
     expect((await caio('GET', `/api/w/${ws}/audit`)).status).toBe(403)
   })
 
-  test('mapa: mover agente entre canais', async () => {
+  test('map: move an agent between channels', async () => {
     const painel = (await dona('GET', `/api/w/${ws}`)).dados
     const geral = painel.conversas.find((c: Json) => c.tipo === 'canal')
     const novo = (await dona('POST', `/api/w/${ws}/conversations`, { nome: 'pr-review' })).dados

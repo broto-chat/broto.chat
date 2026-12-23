@@ -63,13 +63,13 @@ afterAll(() => {
   rmSync(dir, { recursive: true, force: true })
 })
 
-describe('integrações', () => {
+describe('integrations', () => {
   let token = ''
   let id = ''
 
-  test('cria com os canais escolhidos; o token aparece uma vez e o banco guarda só o hash', async () => {
+  test('creates with the chosen channels; the token appears once and the database keeps only the hash', async () => {
     const r = await comoDona('POST', `/api/w/${ws}/integrations`, {
-      nome: 'Robô de suporte',
+      nome: 'Support bot',
       canais: [produto],
     })
     expect(r.status).toBe(201)
@@ -83,12 +83,12 @@ describe('integrações', () => {
     expect(JSON.stringify(banco.integracoes(ws))).not.toContain(token)
   })
 
-  test('canal de outro workspace é recusado', async () => {
+  test('channel from another workspace is refused', async () => {
     const r = await comoDona('POST', `/api/w/${ws}/integrations`, { nome: 'X', canais: ['nao-existe'] })
     expect(r.status).toBe(400)
   })
 
-  test('escreve no canal liberado, como ela mesma, e @Seiva acorda a Seiva', async () => {
+  test('writes to the allowed channel, as herself, and @Seiva wakes Seiva', async () => {
     const auth = { authorization: `Bearer ${token}` }
     const canais = await pede('GET', '/api/v1/channels', undefined, auth)
     expect(canais.dados).toEqual([{ id: produto, nome: 'produto' }])
@@ -107,7 +107,7 @@ describe('integrações', () => {
     expect(banco.participantes(produto).some((p) => p.id === seiva?.id)).toBe(true)
   })
 
-  test('canal não liberado, token errado e token revogado são recusados', async () => {
+  test('channel not allowed, wrong token and revoked token are refused', async () => {
     const auth = { authorization: `Bearer ${token}` }
     expect((await pede('POST', '/api/v1/messages', { canal: vendas, texto: 'oi' }, auth)).status).toBe(403)
     expect(
@@ -126,7 +126,7 @@ describe('integrações', () => {
     expect((await comoDona('GET', `/api/w/${ws}/integrations`)).dados).toEqual([])
   })
 
-  test('sem login não cria', async () => {
+  test('without login it does not create', async () => {
     expect((await pede('POST', `/api/w/${ws}/integrations`, { nome: 'Y', canais: [] })).status).toBe(401)
   })
 })

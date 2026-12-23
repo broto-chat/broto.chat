@@ -31,7 +31,7 @@ const pede = async (metodo: string, caminho: string, corpo?: unknown) => {
   return { status: r.status, dados: (await r.json().catch(() => ({}))) as Json }
 }
 
-test('o painel mostra achados abertos, medições e o que a zeladoria fez; desligar e religar volta o zelador', async () => {
+test('the panel shows open findings, measurements and what housekeeping did; turning off and on brings the housekeeper back', async () => {
   const ws = (
     await pede('POST', '/api/account/signup', { nome: 'Rita', email: 'r@z.com', senha: 'senha-bem-longa-1' })
   ).dados.workspaces[0].id
@@ -43,7 +43,7 @@ test('o painel mostra achados abertos, medições e o que a zeladoria fez; desli
     tarefaId: null,
     agenteId: null,
     pasta: null,
-    motivo: 'está em revisão há 4 dias',
+    motivo: 'has been in review for 4 days',
   })
   const resolvido = tabela.abre({
     workspaceId: ws,
@@ -59,7 +59,7 @@ test('o painel mostra achados abertos, medições e o que a zeladoria fez; desli
   const p = await pede('GET', `/api/w/${ws}/housekeeping`)
   expect(p.status).toBe(200)
   expect(p.dados.ligada).toBe(true)
-  expect(p.dados.achados.map((a: Json) => a.motivo)).toEqual(['está em revisão há 4 dias'])
+  expect(p.dados.achados.map((a: Json) => a.motivo)).toEqual(['has been in review for 4 days'])
 
   const zeca = db.criaAgente(ws, {
     nome: 'Zeca',

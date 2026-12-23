@@ -46,7 +46,7 @@ async function monta(extra: Record<string, string> = {}) {
   return { ...r, db, pede, bilhete }
 }
 
-test('entra no computador com bilhete, abre sessão curta e deixa rastro', async () => {
+test('signs in to the computer with a ticket, opens a short session and leaves a trail', async () => {
   const { pede, bilhete, db, encerra } = await monta()
   const b = await bilhete()
   const r = await pede('/api/account/sign-in-this-computer', { corpo: { bilhete: b } })
@@ -66,7 +66,7 @@ test('entra no computador com bilhete, abre sessão curta e deixa rastro', async
   encerra()
 })
 
-test('desligado por padrão: tudo dá 404', async () => {
+test('off by default: everything is 404', async () => {
   const { pede, encerra } = await monta({ ENTRAR_NESTE_COMPUTADOR: 'desligado' })
   expect(
     (await pede('/api/system/local-sign-in', { metodo: 'POST', headers: { 'x-broto-app': TOKEN } })).status,
@@ -76,7 +76,7 @@ test('desligado por padrão: tudo dá 404', async () => {
   encerra()
 })
 
-test('servidor aberto à rede ou atrás de proxy: nega mesmo com a flag ligada', async () => {
+test('server open to the network or behind a proxy: denies even with the flag on', async () => {
   for (const extra of [{ HOST: '0.0.0.0' }, { TRUST_PROXY: 'true' }] as Record<string, string>[]) {
     const { pede, encerra } = await monta(extra)
     expect(
@@ -86,7 +86,7 @@ test('servidor aberto à rede ou atrás de proxy: nega mesmo com a flag ligada',
   }
 })
 
-test('origem fora do loopback, proxy ou Host de fora: negado', async () => {
+test('origin outside loopback, proxy or outside Host: denied', async () => {
   const { pede, bilhete, encerra } = await monta()
   const b = await bilhete()
   const tenta = (o: object) => pede('/api/account/sign-in-this-computer', { corpo: { bilhete: b }, ...o })
@@ -101,7 +101,7 @@ test('origem fora do loopback, proxy ou Host de fora: negado', async () => {
   encerra()
 })
 
-test('bilhete vencido ou inventado: negado', async () => {
+test('expired or made-up ticket: denied', async () => {
   const { pede, bilhete, encerra } = await monta()
   const b = await bilhete()
   const real = Date.now
@@ -117,7 +117,7 @@ test('bilhete vencido ou inventado: negado', async () => {
   encerra()
 })
 
-test('2FA é pulado neste caminho e o rastro marca totpPulado', async () => {
+test('2FA is skipped on this path and the trail marks totpPulado', async () => {
   const { pede, bilhete, db, encerra } = await monta()
   const dono = db.pessoaMaisAntiga()
   db.atualizaPessoa(dono?.id ?? '', { totp: 'SEGREDO' })
@@ -129,7 +129,7 @@ test('2FA é pulado neste caminho e o rastro marca totpPulado', async () => {
   encerra()
 })
 
-test('a sessão não vale depois de sair', async () => {
+test('the session is no longer valid after leaving', async () => {
   const { pede, bilhete, encerra } = await monta()
   const r = await pede('/api/account/sign-in-this-computer', { corpo: { bilhete: await bilhete() } })
   const cookie = (r.headers.get('set-cookie') ?? '').split(';')[0] ?? ''
@@ -142,7 +142,7 @@ test('a sessão não vale depois de sair', async () => {
   encerra()
 })
 
-test('o bilhete fica guardado só pelo hash, nunca pelo valor', () => {
+test('the ticket is stored only by hash, never by value', () => {
   const b = new Bilhetes()
   const t = b.emite()
   const guardado = (b as unknown as { m: Map<string, number> }).m

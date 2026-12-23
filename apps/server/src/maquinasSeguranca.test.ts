@@ -16,6 +16,7 @@ const liga = (c: CentralMaquinas, maquinaId: string) =>
     data: { tipo: 'canal', maquinaId },
     send: () => 0,
     close: () => {},
+    ping: () => 0,
   } as unknown as Parameters<typeof c.websocket.open>[0])
 
 const manda = (c: CentralMaquinas, maquinaId: string, ordem: Ordem) =>

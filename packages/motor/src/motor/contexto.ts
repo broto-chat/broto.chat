@@ -23,6 +23,7 @@ import type { OpcoesRede } from '../destinoSeguro'
 import { ErroDeConta } from '../erroDeConta'
 import type { Provedor } from '../historico'
 import type { LinhaConversa } from '../memoria'
+import { memoriasQueCombinam } from '../memoriaQueCombina'
 import { anthropic } from '../provedores/anthropic'
 import { provedorDoCli, textoDoCli } from '../provedores/clis'
 import { demo } from '../provedores/demo'
@@ -409,6 +410,20 @@ export abstract class MotorContexto extends MotorBase {
     return `\nWhat you already know (your memory):\n${mostra.map((t) => `- ${t}`).join('\n')}${resto}\n${regra}`
   }
 
+  protected memoriaDaVez(agente: Agente, pedido: string) {
+    if ((agente.acessos.memoria ?? 'nenhum') === 'nenhum') return ''
+    const textos = this.db.memorias(agente.id, 'active').map((m) => m.texto)
+    const { fora } = indiceDaMemoria(textos)
+    if (!fora) return ''
+    const achadas = memoriasQueCombinam(textos.slice(0, fora), pedido, {
+      limite: MEMORIAS_DA_VEZ,
+      termosMinimos: 2,
+      tamanhoDoTermo: 4,
+    })
+    if (!achadas.length) return ''
+    return `\n\nFrom your older memories, related to this request:\n${achadas.map((t) => `- ${t.slice(0, 300)}`).join('\n')}`
+  }
+
   protected habilidadesDe(agente: Agente) {
     if ((agente.acessos.memoria ?? 'nenhum') === 'nenhum') return ''
     const hs = this.db
@@ -505,6 +520,7 @@ export abstract class MotorContexto extends MotorBase {
 }
 
 export const MEMORIA_INTEIRA_ATE = 2400
+export const MEMORIAS_DA_VEZ = 4
 
 export function indiceDaMemoria(textos: string[]) {
   let total = 0

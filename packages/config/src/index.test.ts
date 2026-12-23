@@ -1,17 +1,17 @@
 import { describe, expect, test } from 'bun:test'
 import { cadastroAberto, conexoesStdio, config, enderecoLocal, infoDoBuild, soEsteComputador } from './index'
 
-test('usa os padrões quando nada é informado', () => {
+test('uses the defaults when nothing is given', () => {
   const c = config({})
   expect(c.PORT).toBe(3000)
   expect(c.NODE_ENV).toBe('development')
 })
 
-test('recusa um segredo curto', () => {
-  expect(() => config({ BROTO_SECRET: 'curto' })).toThrow(/Configuração inválida/)
+test('refuses a short secret', () => {
+  expect(() => config({ BROTO_SECRET: 'curto' })).toThrow(/Invalid configuration/)
 })
 
-test('padrões seguros: nada de confiança, cadastro ou entrada sem senha por omissão', () => {
+test('safe defaults: no trust, sign-up or passwordless entry by default', () => {
   const c = config({})
   expect(c.TRUST_PROXY).toBe(false)
   expect(c.ENTRAR_NESTE_COMPUTADOR).toBe('desligado')
@@ -24,45 +24,43 @@ test('padrões seguros: nada de confiança, cadastro ou entrada sem senha por om
   expect(c.METRICAS_TOKEN).toBeUndefined()
 })
 
-test('TRUST_PROXY só liga com "true" explícito', () => {
+test('TRUST_PROXY only turns on with an explicit "true"', () => {
   expect(config({ TRUST_PROXY: 'true' }).TRUST_PROXY).toBe(true)
   expect(config({ TRUST_PROXY: 'false' }).TRUST_PROXY).toBe(false)
   expect(() => config({ TRUST_PROXY: '1' })).toThrow(/TRUST_PROXY/)
 })
 
-test('HOST escuta a rede toda por padrão e aceita loopback', () => {
+test('HOST listens on the whole network by default and accepts loopback', () => {
   expect(config({}).HOST).toBe('0.0.0.0')
   expect(soEsteComputador(config({}).HOST)).toBe(false)
   expect(soEsteComputador(config({ HOST: '127.0.0.1' }).HOST)).toBe(true)
 })
 
-test('segredos e tokens têm no mínimo 32 caracteres', () => {
+test('secrets and tokens have at least 32 characters', () => {
   const curto = 'a'.repeat(31)
   const bom = 'a'.repeat(32)
   for (const nome of ['BROTO_SECRET', 'BROTO_SECRET_NOVO', 'APP_TOKEN', 'METRICAS_TOKEN']) {
-    expect(() => config({ [nome]: curto })).toThrow(
-      new RegExp(`${nome}: precisa de pelo menos 32 caracteres`),
-    )
+    expect(() => config({ [nome]: curto })).toThrow(new RegExp(`${nome}: needs at least 32 characters`))
     expect(config({ [nome]: bom })[nome as 'BROTO_SECRET']).toBe(bom)
   }
 })
 
-test('CONEXOES_REDE_INTERNA vira lista de hosts em minúsculas, sem vazios', () => {
+test('CONEXOES_REDE_INTERNA becomes a lowercase host list, without empties', () => {
   expect(config({ CONEXOES_REDE_INTERNA: ' LocalHost:8765, ,10.0.0.7 ' }).CONEXOES_REDE_INTERNA).toEqual([
     'localhost:8765',
     '10.0.0.7',
   ])
 })
 
-describe('cadastro sem convite', () => {
-  test('sem opção: aberto só em endereço local', () => {
+describe('sign-up without invite', () => {
+  test('no option: open only on a local address', () => {
     expect(cadastroAberto(config({ PUBLIC_URL: 'http://localhost:3000' }))).toBe(true)
     expect(cadastroAberto(config({ PUBLIC_URL: 'http://192.168.0.5:3000' }))).toBe(true)
     expect(cadastroAberto(config({ PUBLIC_URL: 'https://mac.exemplo.ts.net' }))).toBe(false)
     expect(cadastroAberto(config({ PUBLIC_URL: 'https://chat.empresa.com' }))).toBe(false)
   })
 
-  test('a opção explícita vale nos dois sentidos', () => {
+  test('the explicit option works both ways', () => {
     expect(cadastroAberto(config({ CADASTRO_ABERTO: 'true', PUBLIC_URL: 'https://chat.empresa.com' }))).toBe(
       true,
     )
@@ -72,7 +70,7 @@ describe('cadastro sem convite', () => {
   })
 })
 
-test('erros saem em português, uma linha por variável, sem o valor', () => {
+test('errors come out in English, one line per variable, without the value', () => {
   let msg = ''
   try {
     config({
@@ -85,16 +83,16 @@ test('erros saem em português, uma linha por variável, sem o valor', () => {
   } catch (e) {
     msg = (e as Error).message
   }
-  expect(msg).toContain('- PORT: valor inválido, esperava um número')
-  expect(msg).toContain('- BROTO_SECRET: precisa de pelo menos 32 caracteres')
-  expect(msg).toContain('- PUBLIC_URL: precisa ser um endereço completo')
-  expect(msg).toContain('- TRUST_PROXY: use um destes valores: true, false')
-  expect(msg).toContain('- SMTP_URL: use smtp:// ou smtps://')
+  expect(msg).toContain('- PORT: invalid value, expected a number')
+  expect(msg).toContain('- BROTO_SECRET: needs at least 32 characters')
+  expect(msg).toContain('- PUBLIC_URL: must be a full address')
+  expect(msg).toContain('- TRUST_PROXY: use one of these values: true, false')
+  expect(msg).toContain('- SMTP_URL: use smtp:// or smtps://')
   expect(msg).not.toContain('senhasecreta')
 })
 
 describe('enderecoLocal', () => {
-  test('locais', () => {
+  test('local', () => {
     for (const u of [
       'http://localhost:3000',
       'http://127.0.0.1:3000',
@@ -105,7 +103,7 @@ describe('enderecoLocal', () => {
     ])
       expect(enderecoLocal(u)).toBe(true)
   })
-  test('nome de host que começa com número não é local', () => {
+  test('a host name that starts with a number is not local', () => {
     for (const u of [
       'https://10.empresa.com',
       'https://127.exemplo.com',
@@ -119,33 +117,33 @@ describe('enderecoLocal', () => {
   })
 })
 
-describe('conexões por comando local (#691)', () => {
+describe('connections by local command (#691)', () => {
   const com = (env: Record<string, string>) => conexoesStdio(config(env))
 
-  test('servidor exposto, sem opção: desligadas', () => {
+  test('exposed server, no option: off', () => {
     expect(com({})).toBe(false)
     expect(com({ HOST: '0.0.0.0', PUBLIC_URL: 'http://localhost:3000' })).toBe(false)
     expect(com({ HOST: '192.168.0.10', PUBLIC_URL: 'http://192.168.0.10:3000' })).toBe(false)
   })
 
-  test('loopback com endereço público de fora (túnel): desligadas', () => {
+  test('loopback with an outside public address (tunnel): off', () => {
     expect(com({ HOST: '127.0.0.1', PUBLIC_URL: 'https://mac.exemplo.ts.net' })).toBe(false)
     expect(com({ HOST: '127.0.0.1', PUBLIC_URL: 'http://192.168.0.10:3000' })).toBe(false)
   })
 
-  test('app de computador (loopback e endereço local): ligadas', () => {
+  test('desktop app (loopback and local address): on', () => {
     expect(com({ HOST: '127.0.0.1', PUBLIC_URL: 'http://127.0.0.1:4310' })).toBe(true)
     expect(com({ HOST: 'localhost', PUBLIC_URL: 'http://localhost:3000' })).toBe(true)
     expect(com({ HOST: '::1', PUBLIC_URL: 'http://[::1]:3000' })).toBe(true)
   })
 
-  test('a opção explícita vale nos dois sentidos', () => {
+  test('the explicit option works both ways', () => {
     expect(com({ CONEXOES_STDIO: 'ligado' })).toBe(true)
     expect(com({ CONEXOES_STDIO: 'desligado', HOST: '127.0.0.1' })).toBe(false)
     expect(() => config({ CONEXOES_STDIO: 'sim' })).toThrow(/CONEXOES_STDIO/)
   })
 
-  test('loopback é só este computador', () => {
+  test('loopback is just this computer', () => {
     expect(soEsteComputador('127.0.0.1')).toBe(true)
     expect(soEsteComputador('127.1.2.3')).toBe(true)
     expect(soEsteComputador('[::1]')).toBe(true)
@@ -156,28 +154,28 @@ describe('conexões por comando local (#691)', () => {
 })
 
 describe('infoDoBuild', () => {
-  test('usa o que a compilação embutiu e corta o commit em 7 caracteres', () => {
+  test('uses what the build embedded and cuts the commit to 7 characters', () => {
     expect(infoDoBuild({}, { commit: 'A1B2C3D4E5F6', data: '2026-12-14T10:00:00Z' })).toEqual({
       commit: 'a1b2c3d',
       data: '2026-12-14T10:00:00.000Z',
     })
   })
 
-  test('sem embutido, lê as variáveis da imagem', () => {
+  test('with nothing embedded, reads the image variables', () => {
     expect(
       infoDoBuild({ BROTO_BUILD_COMMIT: 'abcdef1234', BROTO_BUILD_DATA: '2026-12-14T10:00:00Z' }, undefined),
     ).toMatchObject({ commit: 'abcdef1' })
   })
 
-  test('sem nada, commit estranho ou data ruim: null', () => {
+  test('with nothing, a strange commit or a bad date: null', () => {
     expect(infoDoBuild({}, undefined)).toBeNull()
     expect(infoDoBuild({}, { commit: 'indefinido', data: '2026-12-14T10:00:00Z' })).toBeNull()
     expect(infoDoBuild({}, { commit: 'abcdef1', data: 'x' })).toBeNull()
   })
 })
 
-describe('trabalhos ao mesmo tempo', () => {
-  test('o configurado vale; sem ele, 2 por GB de 4 a 50', async () => {
+describe('jobs at the same time', () => {
+  test('the configured value wins; without it, 2 per GB from 4 to 50', async () => {
     const { execucoesSimultaneas } = await import('./index')
     const gb = 1024 ** 3
     expect(execucoesSimultaneas(12, 64 * gb)).toBe(12)

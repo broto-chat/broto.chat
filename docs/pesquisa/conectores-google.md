@@ -15,7 +15,7 @@ How does a broto.chat that runs on the person's computer or VPS connect Google's
 ## Today (read in the repository)
 
 - Apps come in through MCP (ADR 0007): HTTP or stdio, with open access, by token or by OAuth 2.1 with PKCE and automatic client registration. When the server has no automatic registration, the person pastes the client ID and secret.
-- Tokens, PKCE verifier and credentials stay encrypted in the `segredos` table. The OAuth return is `GET /api/oauth/retorno`, found by `state`, at the `PUBLIC_URL` address.
+- Tokens, PKCE verifier and credentials stay encrypted in the `secrets` table. The OAuth return is `GET /api/oauth/callback`, found by `state`, at the `PUBLIC_URL` address.
 - The app's tools become the agent's tools (`slug__tool`), with access per agent (`nenhum`, `ler`, `escrever`). What changes something in an app asks for ok by default.
 - The model never sees the token: the server puts the header on the call to MCP and the agent only receives the tool's result.
 - The catalog has no Google. There is no open issue about Gmail, Drive, Calendar or Google OAuth beyond this one.
@@ -37,7 +37,7 @@ The flow is the authorization code with PKCE, the same one we already use.
 1. The broto server generates the `state` and the PKCE pair (random verifier and the S256 challenge) and stores the verifier encrypted.
 2. The person's browser opens Google's consent screen with the connection's minimum scopes.
 3. Google returns to the return address with the code. The server exchanges the code plus the verifier for an access token (about 1 hour) and a refresh token.
-4. The refresh token goes encrypted into the vault (`segredos`). The server renews the access token by itself before it expires and puts the header on each call to Google's MCP. The agent never receives the token, not even in an error.
+4. The refresh token goes encrypted into the vault (`secrets`). The server renews the access token by itself before it expires and puts the header on each call to Google's MCP. The agent never receives the token, not even in an error.
 5. Disconnecting revokes the token at Google and deletes it from the vault.
 
 Return address, depending on the client type at Google:
@@ -52,7 +52,7 @@ Two cautions of the "desktop app" type. Google says that client's secret is not 
 
 ## Server and VPS
 
-- With the person's own project, there is no problem: they create a "web application" client with the return `https://<PUBLIC_URL>/api/oauth/retorno`, as we already do with other apps.
+- With the person's own project, there is no problem: they create a "web application" client with the return `https://<PUBLIC_URL>/api/oauth/callback`, as we already do with other apps.
 - With a shared official client, the problem shows up: we cannot register each VPS's domain at Google. Two ways out. (a) The desktop app does the login by loopback on the person's computer and sends the encrypted token to the VPS. (b) A return hosted by us, like the ADR 0040 bridge, only relays the code to the VPS; with PKCE, the code alone is worth nothing without the verifier, which never leaves the VPS.
 - A service account with delegation for the whole domain serves companies on Workspace, but needs the admin and goes through the same confirmation rules from Google. It stays for later.
 
@@ -136,7 +136,7 @@ They are for Paula to decide. None was created on GitHub.
 
 ### 1. Gmail, Drive and Calendar in the catalog through Google's official MCP servers
 
-Labels: área: servidor, área: web.
+Labels: area: server, area: web.
 
 Context: the app catalog (ADR 0007) has no Google. Google publishes official MCP servers for Gmail, Drive and Calendar, which ask for an OAuth client from the person's own project.
 
@@ -151,7 +151,7 @@ Acceptance criteria:
 
 ### 2. Google OAuth: renewal, revocation and scope per access level
 
-Labels: área: servidor, segurança.
+Labels: area: server, security.
 
 Context: app OAuth stores encrypted tokens, but Google has its own rules: a 1-hour access token, renewal that can be revoked and scopes that grow with new consent.
 
@@ -166,7 +166,7 @@ Acceptance criteria:
 
 ### 3. MCP client answers the server's confirmation request
 
-Labels: área: motor, área: web.
+Labels: area: engine, area: web.
 
 Context: Google's servers ask the person for confirmation before sensitive actions through MCP's form request. Without that support, the agent only reaches a limited path and gets an error on actions that ask for ok.
 
@@ -181,7 +181,7 @@ Acceptance criteria:
 
 ### 4. Google data out of long memory
 
-Labels: área: motor, segurança.
+Labels: area: engine, security.
 
 Context: Google's AI addendum forbids storing data taken from Workspace for long. Today memory, wiki and the team brain may store excerpts of any tool result.
 
@@ -194,7 +194,7 @@ Acceptance criteria:
 
 ### 5. Official broto.chat project in Google Cloud
 
-Labels: área: ci e lançamento, pesquisa, bloqueada.
+Labels: area: ci and release, research, blocked.
 
 Context: with the person's own project there is friction. An official verified project removes the friction, but costs a deadline, a site, a privacy policy and, for restricted scopes, a paid annual assessment.
 

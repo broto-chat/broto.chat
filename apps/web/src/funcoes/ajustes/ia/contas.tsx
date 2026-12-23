@@ -30,7 +30,7 @@ export function detalheDaConta(c: ContaIa): string {
 
 export function SeloConta({ conta }: { conta: ContaIa }) {
   const { t } = useT()
-  if (conta.estado === 'limite')
+  if (conta.estado === 'limit')
     return (
       <Etiqueta papel="atencao" icone="aviso">
         {conta.limiteAte
@@ -38,13 +38,12 @@ export function SeloConta({ conta }: { conta: ContaIa }) {
           : t('settings.ai.badge.limit')}
       </Etiqueta>
     )
-  if (conta.estado === 'invalida')
+  if (conta.estado === 'invalid')
     return (
       <Etiqueta papel="erro" icone="aviso">
         {t('settings.ai.badge.refused')}
       </Etiqueta>
     )
-  if (conta.estado === 'desativada')
-    return <Etiqueta papel="neutro">{t('settings.ai.badge.paused')}</Etiqueta>
+  if (conta.estado === 'disabled') return <Etiqueta papel="neutro">{t('settings.ai.badge.paused')}</Etiqueta>
   return null
 }

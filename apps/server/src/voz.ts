@@ -86,12 +86,11 @@ export function escolheMotorDeVoz(o: {
   }
   if (m.tipo === 'local') {
     const nome = MODELOS_VOZ_LOCAIS.find((x) => x.id === m.modelo)?.nome
-    return nome ? { tipo: 'local', modelo: m.modelo, descricao: `${nome}, neste servidor` } : null
+    return nome ? { tipo: 'local', modelo: m.modelo, descricao: `${nome}, on this server` } : null
   }
   if (m.tipo === 'conta') {
     const conta = o.contas.find((c) => c.id === m.contaId)
-    if (!conta || conta.removidaEm || conta.estado === 'desativada' || conta.provedor !== 'openai')
-      return null
+    if (!conta || conta.removidaEm || conta.estado === 'disabled' || conta.provedor !== 'openai') return null
     const url = (conta.enderecoBase || 'https://api.openai.com/v1').replace(/\/+$/, '')
     const chave = o.chaveDaConta(conta.id)
     if (!chave || !provedorVozDoEndereco(url)) return null

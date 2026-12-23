@@ -21,7 +21,7 @@ solve this with per-agent memory, saved skills, fallback models and triggers.
 - **Fallback brain** (`agentes.reserva`): if building the provider or the first call fails,
   the run switches once to the fallback and records the step.
 - **Main agent** (`ajustes.principalId`): gets in the system prompt a summary of the team's last
-  24 h (approvals, runs, deliverables). Lia is the main agent of every new workspace. _(Note: renamed to Seiva on 10/12/2026, see #41; the original text stays as it was decided.)_
+  24 h (approvals, runs, deliverables). Lia is the main agent of every new workspace. _(Note: renamed to Seiva on 2026-12-10, see #41; the original text stays as it was decided.)_
 - **Webhook trigger** (`rotinas.gatilho`, `rotinas.token`): `POST /api/gatilho/:token`, with no
   session, fires the routine with the body as data. The secret is 24 random bytes.
 - **Library**: deliverables get `fixada`; daily usage per agent at `/uso/diario`; estimated

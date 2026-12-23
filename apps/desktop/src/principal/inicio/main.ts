@@ -582,7 +582,7 @@ const avisa = () => janela?.webContents.send('broto:pc:mudou')
 trata('entrada-local-bilhete', async () => {
   if (!endereco()) return null
   try {
-    const r = await sistema<{ bilhete?: unknown }>('entrada-local', {})
+    const r = await sistema<{ bilhete?: unknown }>('local-sign-in', {})
     return typeof r.bilhete === 'string' && r.bilhete ? r.bilhete : null
   } catch {
     return null
@@ -887,7 +887,7 @@ function telasValidas(v: unknown): number[] | null {
 }
 
 function mandaTelas() {
-  for (const m of mensagensDasTelas(config(), idsDasTelas())) ponteNotch?.envia(m)
+  for (const m of mensagensDasTelas(config(), idsDasTelas(), localeAtual())) ponteNotch?.envia(m)
 }
 
 let workspaceDaJanela: string | null = null
@@ -1031,7 +1031,7 @@ ipcMain.on('broto:marca', (_e, n: unknown) => {
 async function trabalhando(): Promise<boolean> {
   if (config().modo !== 'local' || !rodando()) return emUso().length > 0
   try {
-    return (await sistema<{ trabalhando: number }>('estado')).trabalhando > 0
+    return (await sistema<{ trabalhando: number }>('state')).trabalhando > 0
   } catch {
     return false
   }

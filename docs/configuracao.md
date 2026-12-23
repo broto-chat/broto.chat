@@ -84,6 +84,6 @@ per variable, without repeating the value (which may be a password).
 | `CANAL` | `estavel` | Update channel (`estavel` or `beta`), shown on the Server screen. |
 | `LOG_NIVEL` | `info` | Minimum log level: `debug`, `info`, `warn` or `error`. |
 | `LOG_FORMATO` | `texto` | `json` (one line per event) or `texto`. See [observabilidade.md](observabilidade.md). |
-| `METRICAS_TOKEN` | empty | Token (minimum 32 characters) that opens `GET /api/metricas`. Without it, metrics stay closed. |
+| `METRICAS_TOKEN` | empty | Token (minimum 32 characters) that opens `GET /api/metrics`. Without it, metrics stay closed. |
 | `AUDITORIA_WEBHOOK_URL` | empty | Webhook that receives the exported audit (JSON Lines). Without it, only the download exists. Sending does not follow redirects and waits at most 10 s; a field with a secret-like name (password, token, key, cookie and the like), at any level, comes out as `[oculto]`. |
 | `NODE_ENV` | `development` | `development`, `test` or `production`. |

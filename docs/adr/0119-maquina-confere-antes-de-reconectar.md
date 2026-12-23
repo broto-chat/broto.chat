@@ -1,6 +1,6 @@
 # 0119. The machine checks the connection before reconnecting
 
-Date: 16/12/2026 · Status: accepted (adjusts the sleep watcher from #538)
+Date: 2026-12-16 · Status: accepted (adjusts the sleep watcher from #538)
 
 ## Context
 

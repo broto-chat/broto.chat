@@ -96,7 +96,7 @@ test('a ponte leva as do broto, a busca e o despachante, nunca as ferramentas do
   })
   motor.enfileira(e)
   await motor.ocioso()
-  expect(db.execucao(e.id)?.estado).toBe('pronta')
+  expect(db.execucao(e.id)?.estado).toBe('ready')
   expect(lista).toContain(BUSCAR_FERRAMENTAS)
   expect(lista).toContain(USAR_FERRAMENTA)
   expect(lista.some((n) => n.startsWith('git__'))).toBe(false)
@@ -116,7 +116,7 @@ test('busca pela ponte devolve o esquema e o uso do app; o despachante chama a d
   })
   motor.enfileira(e)
   await motor.ocioso()
-  expect(db.execucao(e.id)?.estado).toBe('pronta')
+  expect(db.execucao(e.id)?.estado).toBe('ready')
   expect(achado).toContain('git__listar_issue')
   expect(achado).toContain('esquema: {"type":"object"')
   expect(achado).toContain(`Chame com ${USAR_FERRAMENTA}`)
@@ -140,14 +140,14 @@ test('pelo despachante, a aprovação é a da ferramenta de verdade', async () =
     return 'ok'
   })
   motor.enfileira(e)
-  let ap = db.aprovacoes(w.id, 'pendente')[0]
+  let ap = db.aprovacoes(w.id, 'pending')[0]
   for (let i = 0; i < 200 && !ap; i++) {
     await Bun.sleep(10)
-    ap = db.aprovacoes(w.id, 'pendente')[0]
+    ap = db.aprovacoes(w.id, 'pending')[0]
   }
   expect(ap?.ferramenta).toBe('git__fechar_issue')
   expect(ap?.risco).toBe('alto')
-  motor.decide(ap?.id ?? '', 'recusada', p.id, 'conversa')
+  motor.decide(ap?.id ?? '', 'declined', p.id, 'conversation')
   await motor.ocioso()
   expect(resposta.erro).toBe(true)
   expect(resposta.texto).toContain('declined')

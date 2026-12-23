@@ -61,27 +61,27 @@ let vendas = ''
 describe('escopo de visão', () => {
   test('membro restrito não vê agentes, tarefas, notas nem auditoria de outro setor', async () => {
     ws = (
-      await dona('POST', '/api/conta/cadastro', { nome: 'Rita', email: 'rita@acme.com', senha: '12345678' })
+      await dona('POST', '/api/account/signup', { nome: 'Rita', email: 'rita@acme.com', senha: '12345678' })
     ).dados.workspaces[0].id
-    const cv = await dona('POST', `/api/w/${ws}/convites`, { email: 'caio@acme.com' })
+    const cv = await dona('POST', `/api/w/${ws}/invites`, { email: 'caio@acme.com' })
     caioId = (
-      await caio('POST', '/api/conta/cadastro', {
+      await caio('POST', '/api/account/signup', {
         nome: 'Caio',
         email: 'caio@acme.com',
         senha: '12345678',
         convite: cv.dados.link.split('/convite/')[1],
       })
     ).dados.pessoa.id
-    vendas = (await dona('POST', `/api/w/${ws}/setores`, { nome: 'Vendas' })).dados.id
-    const financas = (await dona('POST', `/api/w/${ws}/setores`, { nome: 'Finanças' })).dados.id
-    const max = (await dona('POST', `/api/w/${ws}/agentes`, { nome: 'Max', setorId: vendas })).dados.agente
-    const rui = (await dona('POST', `/api/w/${ws}/agentes`, { nome: 'Rui', setorId: financas })).dados.agente
+    vendas = (await dona('POST', `/api/w/${ws}/departments`, { nome: 'Vendas' })).dados.id
+    const financas = (await dona('POST', `/api/w/${ws}/departments`, { nome: 'Finanças' })).dados.id
+    const max = (await dona('POST', `/api/w/${ws}/agents`, { nome: 'Max', setorId: vendas })).dados.agente
+    const rui = (await dona('POST', `/api/w/${ws}/agents`, { nome: 'Rui', setorId: financas })).dados.agente
     // o principal (Seiva) fica de fora dos setores; quem é restrito vê ele sempre
-    await dona('PATCH', `/api/w/${ws}/agentes/${max.id}`, { setorId: vendas })
-    await dona('PATCH', `/api/w/${ws}/agentes/${rui.id}`, { setorId: financas })
-    await dona('PATCH', `/api/w/${ws}/membros/${caioId}`, { setores: [vendas], escopo: 'setores' })
-    await dona('POST', `/api/w/${ws}/tarefas`, { titulo: 'Proposta', agenteId: max.id })
-    await dona('POST', `/api/w/${ws}/tarefas`, { titulo: 'Fechamento', agenteId: rui.id })
+    await dona('PATCH', `/api/w/${ws}/agents/${max.id}`, { setorId: vendas })
+    await dona('PATCH', `/api/w/${ws}/agents/${rui.id}`, { setorId: financas })
+    await dona('PATCH', `/api/w/${ws}/members/${caioId}`, { setores: [vendas], escopo: 'setores' })
+    await dona('POST', `/api/w/${ws}/tasks`, { titulo: 'Proposta', agenteId: max.id })
+    await dona('POST', `/api/w/${ws}/tasks`, { titulo: 'Fechamento', agenteId: rui.id })
     await dona('POST', `/api/w/${ws}/wiki`, { titulo: 'Margem mínima', conteudo: 'x', setorId: financas })
     banco.registra({
       workspaceId: ws,
@@ -92,19 +92,19 @@ describe('escopo de visão', () => {
       dados: {},
     })
 
-    const agentes = (await caio('GET', `/api/w/${ws}/agentes`)).dados.map((a: Json) => a.nome)
+    const agentes = (await caio('GET', `/api/w/${ws}/agents`)).dados.map((a: Json) => a.nome)
     expect(agentes).toContain('Max')
     expect(agentes).not.toContain('Rui')
-    const tarefas = (await caio('GET', `/api/w/${ws}/tarefas`)).dados.map((t: Json) => t.titulo)
+    const tarefas = (await caio('GET', `/api/w/${ws}/tasks`)).dados.map((t: Json) => t.titulo)
     expect(tarefas).toEqual(['Proposta'])
     const wiki = (await caio('GET', `/api/w/${ws}/wiki`)).dados
     expect(wiki.some((n: Json) => n.titulo === 'Margem mínima')).toBe(false)
     // quem vê tudo continua vendo tudo
-    expect((await dona('GET', `/api/w/${ws}/tarefas`)).dados).toHaveLength(2)
+    expect((await dona('GET', `/api/w/${ws}/tasks`)).dados).toHaveLength(2)
   })
 
   test('lista de aprovações respeita o escopo: restrito só vê as de agente visível', async () => {
-    const lista = (await dona('GET', `/api/w/${ws}/agentes`)).dados as Json[]
+    const lista = (await dona('GET', `/api/w/${ws}/agents`)).dados as Json[]
     const pede = (nome: string) => {
       const a = lista.find((x) => x.nome === nome)
       const e = banco.criaExecucao({ workspaceId: ws, agenteId: a.id, pedido: 'x' })
@@ -125,11 +125,11 @@ describe('escopo de visão', () => {
     }
     pede('Max')
     pede('Rui')
-    const doCaio = (await caio('GET', `/api/w/${ws}/aprovacoes?estado=pendente`)).dados.map(
+    const doCaio = (await caio('GET', `/api/w/${ws}/approvals?estado=pendente`)).dados.map(
       (a: Json) => a.titulo,
     )
     expect(doCaio).toEqual(['Pedido de Max'])
-    const todas = (await dona('GET', `/api/w/${ws}/aprovacoes?estado=pendente`)).dados.map(
+    const todas = (await dona('GET', `/api/w/${ws}/approvals?estado=pendente`)).dados.map(
       (a: Json) => a.titulo,
     )
     expect(todas.sort()).toEqual(['Pedido de Max', 'Pedido de Rui'])
@@ -137,17 +137,17 @@ describe('escopo de visão', () => {
 
   test('auditoria no escopo: o que a pessoa fez e o que envolve agente que ela vê', async () => {
     // dá ao Caio a permissão de ver auditoria por um cargo do time
-    const cargo = await dona('POST', `/api/w/${ws}/cargos`, {
+    const cargo = await dona('POST', `/api/w/${ws}/roles`, {
       nome: 'Auditor',
       permissoes: ['auditoria.ver'],
     })
     expect(cargo.status).toBe(201)
-    await dona('PATCH', `/api/w/${ws}/membros/${caioId}`, { cargos: [cargo.dados.id] })
-    const a = await caio('GET', `/api/w/${ws}/auditoria`)
+    await dona('PATCH', `/api/w/${ws}/members/${caioId}`, { cargos: [cargo.dados.id] })
+    const a = await caio('GET', `/api/w/${ws}/audit`)
     expect(a.status).toBe(200)
     const resumos = a.dados.map((e: Json) => e.resumo)
     expect(resumos).not.toContain('Rui fechou o mês')
-    expect((await dona('GET', `/api/w/${ws}/auditoria`)).dados.map((e: Json) => e.resumo)).toContain(
+    expect((await dona('GET', `/api/w/${ws}/audit`)).dados.map((e: Json) => e.resumo)).toContain(
       'Rui fechou o mês',
     )
   })
@@ -212,7 +212,7 @@ describe('SCIM 2.0', () => {
     })
     expect(volta.dados.active).toBe(true)
     expect((await scim('DELETE', `/Users/${id}`)).status).toBe(204)
-    const aud = (await dona('GET', `/api/w/${ws}/auditoria`)).dados.map((e: Json) => e.resumo)
+    const aud = (await dona('GET', `/api/w/${ws}/audit`)).dados.map((e: Json) => e.resumo)
     expect(aud.some((r: string) => r.includes('deactivated by the provider'))).toBe(true)
   })
 
@@ -279,9 +279,9 @@ describe('SSO por SAML 2.0', () => {
 
   const comeca = async () => {
     // o começo é um só; com protocolo SAML ele manda para o início SAML
-    const r0 = await app.app.request(`/api/sso/${ws}/inicio`)
+    const r0 = await app.app.request(`/api/sso/${ws}/start`)
     const samlInicio = new URL(r0.headers.get('location') ?? '')
-    expect(samlInicio.pathname).toBe(`/api/sso/${ws}/saml/inicio`)
+    expect(samlInicio.pathname).toBe(`/api/sso/${ws}/saml/start`)
     const r = await app.app.request(samlInicio.pathname)
     const ida = new URL(r.headers.get('location') ?? '')
     const pedido = inflateRawSync(Buffer.from(ida.searchParams.get('SAMLRequest') ?? '', 'base64')).toString()
@@ -324,10 +324,10 @@ describe('SSO por SAML 2.0', () => {
     })
     expect(aj.status).toBe(200)
     // prova acme.com por DNS (#688)
-    const dom = ((await dona('GET', `/api/w/${ws}/sso/dominios`)).dados as Json[])[0]
+    const dom = ((await dona('GET', `/api/w/${ws}/sso/domains`)).dados as Json[])[0]
     dns.set(dom.registro, [[dom.valor]])
     expect(
-      (await dona('POST', `/api/w/${ws}/sso/dominios/provar`, { dominio: 'acme.com' })).dados.provado,
+      (await dona('POST', `/api/w/${ws}/sso/domains/verify`, { dominio: 'acme.com' })).dados.provado,
     ).toBe(true)
     const inicio = await comeca()
     const { ida, id } = inicio
@@ -356,7 +356,7 @@ describe('SSO por SAML 2.0', () => {
 
   test('o Caio, logado, liga o SAML na conta e depois entra por ele (#688)', async () => {
     const cookieDoCaio = await (async () => {
-      const r = await app.app.request('/api/conta/entrar', {
+      const r = await app.app.request('/api/account/sign-in', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ email: 'caio@acme.com', senha: '12345678' }),
@@ -366,7 +366,7 @@ describe('SSO por SAML 2.0', () => {
     // acme.com exige SSO? aqui não: então a senha ainda vale e abre a sessão
     const cookie = (cookieDoCaio ?? '').match(/broto_sessao=[^;]+/)?.[0] ?? ''
     expect(cookie).not.toBe('')
-    const r = await app.app.request(`/api/sso/${ws}/ligar`, {
+    const r = await app.app.request(`/api/sso/${ws}/link`, {
       method: 'POST',
       headers: { cookie, 'sec-fetch-site': 'same-origin' },
     })

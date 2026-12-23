@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-  Entitlements do app de Mac com o hardened runtime (ADR 0039). O Electron e os executáveis do
-  Bun (servidor e máquina) usam JIT. Com a assinatura ad-hoc não há Team ID, então a validação de
-  biblioteca precisa ficar desligada para o app carregar os próprios frameworks. O ajudante do
-  notch não recebe estes entitlements (scripts/assinaturaMac.ts).
+  Entitlements of the Mac app with the hardened runtime (ADR 0039). Electron and the Bun
+  executables (server and machine) use JIT. With the ad-hoc signature there is no Team ID, so
+  library validation has to stay off for the app to load its own frameworks. The notch helper
+  does not get these entitlements (scripts/assinaturaMac.ts).
 -->
 <plist version="1.0">
 <dict>
@@ -14,7 +14,7 @@
   <true/>
   <key>com.apple.security.cs.disable-library-validation</key>
   <true/>
-  <!-- o hardened runtime bloqueia o microfone e os Apple Events sem estes (ditado e uso dos apps) -->
+  <!-- the hardened runtime blocks the microphone and Apple Events without these (dictation and app use) -->
   <key>com.apple.security.device.audio-input</key>
   <true/>
   <key>com.apple.security.automation.apple-events</key>

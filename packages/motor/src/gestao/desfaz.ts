@@ -295,7 +295,7 @@ export function desfaz(
         if (!c) throw new Error('the app no longer exists')
         const atual = {
           ...('nome' in antes ? { nome: c.nome } : {}),
-          ...('ligada' in antes ? { ligada: c.estado !== 'desligada' } : {}),
+          ...('ligada' in antes ? { ligada: c.estado !== 'disconnected' } : {}),
         }
         const x = mudaConexao(db, c, antes as { nome?: string; ligada?: boolean }, ganchos)
         avisa({ tipo: 'conexao', conexao: x })

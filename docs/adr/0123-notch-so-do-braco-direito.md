@@ -1,6 +1,6 @@
 # 0123. The Mac notch belongs only to the right hand
 
-Date: 16/12/2026 · Status: accepted (changes ADR 0039 and ADR 0105; implements ADR 0049)
+Date: 2026-12-16 · Status: accepted (changes ADR 0039 and ADR 0105; implements ADR 0049)
 
 ## Context
 

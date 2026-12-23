@@ -125,10 +125,10 @@ function avisoDoNavegador(a: Aviso) {
   const t = p.notificacoes.tipos
   let titulo = ''
   let corpo = ''
-  if (a.tipo === 'aprovacao' && a.aprovacao.estado === 'pendente' && t.aprovacoes) {
+  if (a.tipo === 'aprovacao' && a.aprovacao.estado === 'pending' && t.aprovacoes) {
     titulo = traduz('client.notify.asksOk', { name: nome(a.aprovacao.agenteId) })
     corpo = a.aprovacao.titulo
-  } else if (a.tipo === 'execucao' && a.execucao.estado === 'falhou' && t.falhas) {
+  } else if (a.tipo === 'execucao' && a.execucao.estado === 'failed' && t.falhas) {
     titulo = traduz('client.notify.failed', { name: nome(a.execucao.agenteId) })
     corpo = a.execucao.titulo
   } else if (a.tipo === 'reuniao-comecando') {
@@ -157,7 +157,7 @@ function avisoDoNavegador(a: Aviso) {
 function aplica(a: Aviso) {
   reacoes(a)
   avisoDoNavegador(a)
-  if (MEXE_NA_CAIXA.has(a.tipo) && (a.tipo !== 'execucao' || a.execucao.estado === 'falhou')) recarregaCaixa()
+  if (MEXE_NA_CAIXA.has(a.tipo) && (a.tipo !== 'execucao' || a.execucao.estado === 'failed')) recarregaCaixa()
   switch (a.tipo) {
     case 'agente':
       mudaPainel((p) => ({
@@ -198,7 +198,7 @@ function aplica(a: Aviso) {
     case 'aprovacao':
       mudaPainel((p) => ({
         aprovacoes:
-          a.aprovacao.estado === 'pendente'
+          a.aprovacao.estado === 'pending'
             ? [a.aprovacao, ...p.aprovacoes.filter((x) => x.id !== a.aprovacao.id)]
             : p.aprovacoes.filter((x) => x.id !== a.aprovacao.id),
       }))
@@ -265,7 +265,7 @@ function aplica(a: Aviso) {
     case 'proposta':
       mudaPainel((p) => ({
         propostas:
-          a.proposta.estado === 'aberta'
+          a.proposta.estado === 'open'
             ? [a.proposta, ...(p.propostas ?? []).filter((x) => x.id !== a.proposta.id)]
             : (p.propostas ?? []).filter((x) => x.id !== a.proposta.id),
       }))
@@ -273,7 +273,7 @@ function aplica(a: Aviso) {
     case 'execucao':
       muda((e) => {
         const x = { ...e.execucoes }
-        if (['pronta', 'falhou', 'parada'].includes(a.execucao.estado)) delete x[a.execucao.id]
+        if (['ready', 'failed', 'stopped'].includes(a.execucao.estado)) delete x[a.execucao.id]
         else x[a.execucao.id] = a.execucao
         return { execucoes: x }
       })
@@ -296,7 +296,7 @@ export async function abreWorkspace(ws: string) {
   muda(() => ({ painel, prefs, execucoes: Object.fromEntries(ativas.map((x) => [x.id, x])) }))
   podaRascunhos(ws, painel)
   recarregaCaixa(true)
-  fonte = new EventSource(`/api/w/${ws}/eventos`)
+  fonte = new EventSource(`/api/w/${ws}/events`)
   fonte.addEventListener('aviso', (ev) => aplica(JSON.parse((ev as MessageEvent).data) as Aviso))
   fonte.addEventListener('pronto', () => {
     if (estado.conexao === 'caiu') recarrega()

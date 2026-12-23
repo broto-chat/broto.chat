@@ -81,7 +81,7 @@ export const ferramentas: Ferramenta[] = [
         workspaceId: ctx.agente.workspaceId,
         agenteId: ctx.agente.id,
         nome: `Return: ${texto(a.motivo).slice(0, 60)}`,
-        quando: 'uma vez',
+        quando: 'once',
         instrucao: `${texto(a.motivo)}${daTarefa(ctx.db, ctx.execucao.tarefaId)}`,
         conversaId: ctx.execucao.conversaId,
         proximaEm: quando,
@@ -137,7 +137,7 @@ export const ferramentas: Ferramenta[] = [
       const motivo = texto(a.motivo).trim().slice(0, 500)
       if (!motivo) throw new Error('say what to do when it happens')
       if (!ctx.execucao.conversaId) throw new Error('this work is not in a conversation to return to')
-      const ativas = ctx.db.vigiasDoAgente(ctx.agente.id, true).filter((v) => v.tipo !== 'processo')
+      const ativas = ctx.db.vigiasDoAgente(ctx.agente.id, true).filter((v) => v.tipo !== 'process')
       if (ativas.length >= MAX_VIGIAS)
         throw new Error(`you already have ${MAX_VIGIAS} active watches; cancel one with cancelar_vigia`)
       const horas = Math.max(1, Math.min(720, Number(a.prazo_horas) || 72))
@@ -156,14 +156,14 @@ export const ferramentas: Ferramenta[] = [
         const g = novoGancho()
         ctx.db.criaVigia({
           ...base,
-          tipo: 'gancho',
+          tipo: 'hook',
           alvo: { repetir: a.repetir === true, chamadas: 0 },
           proximaEm: base.expiraEm,
           tokenHash: g.hash,
         })
         return (
           `Return link (valid until ${prazo}${a.repetir === true ? ', wakes on every call' : ', wakes on the first call'}):\n` +
-          `${ctx.urlPublica.replace(/\/$/, '')}/api/gancho/${g.token}\n` +
+          `${ctx.urlPublica.replace(/\/$/, '')}/api/hook/${g.token}\n` +
           'Accepts GET or POST; the body (up to 16 KB) reaches you. Give the link to whoever will call it; it will not be shown again.'
         )
       }
@@ -182,7 +182,7 @@ export const ferramentas: Ferramenta[] = [
         return `"${procura}" ${condicao === 'aparecer' ? 'already appears' : 'already does not appear'} on the page now; I did not create the watch.`
       const v = ctx.db.criaVigia({
         ...base,
-        tipo: 'pagina',
+        tipo: 'page',
         alvo: { ...alvo },
         proximaEm: Date.now() + aCada * 60_000,
       })
@@ -203,9 +203,9 @@ export const ferramentas: Ferramenta[] = [
       return lista
         .map((v) => {
           const o =
-            v.tipo === 'pagina'
+            v.tipo === 'page'
               ? `page ${String(v.alvo.url)} ${descreveCondicao(v.alvo as unknown as AlvoPagina)}`
-              : v.tipo === 'gancho'
+              : v.tipo === 'hook'
                 ? `return link (${Number(v.alvo.chamadas) || 0} calls)`
                 : `process ${String(v.alvo.nome ?? v.alvo.processo)}`
           const ate = dataHoraNoFuso(v.expiraEm, fusoDe(ctx))
@@ -225,8 +225,8 @@ export const ferramentas: Ferramenta[] = [
     async executa(ctx, a) {
       const v = ctx.db.vigia(texto(a.id).trim())
       if (!v || v.agenteId !== ctx.agente.id) throw new Error('that watch does not exist')
-      if (v.estado !== 'ativa') return `That watch is already ${v.estado}.`
-      ctx.db.atualizaVigia(v.id, { estado: 'cancelada' })
+      if (v.estado !== 'active') return `That watch is already ${v.estado}.`
+      ctx.db.atualizaVigia(v.id, { estado: 'canceled' })
       return 'Cancelled.'
     },
   },
@@ -258,7 +258,7 @@ export const ferramentas: Ferramenta[] = [
       if (!titulo || !pedido) throw new Error('say the title and what to do')
       const ativos = ctx.db
         .trabalhosDoAgente(ctx.agente.id, 20)
-        .filter((x) => ['na_fila', 'rodando', 'esperando'].includes(x.estado))
+        .filter((x) => ['queued', 'running', 'waiting'].includes(x.estado))
       if (ativos.length >= MAX_TRABALHOS)
         throw new Error(
           `you already have ${ativos.length} background jobs running; wait for one to finish or stop one with parar_trabalho`,
@@ -321,7 +321,7 @@ export const ferramentas: Ferramenta[] = [
       const x = ctx.db.execucao(texto(a.id).trim())
       if (!x || x.agenteId !== ctx.agente.id || !x.segundoPlano) throw new Error('that job does not exist')
       if (x.id === ctx.execucao.id) throw new Error('to finish this job, just answer with the report')
-      if (['pronta', 'falhou', 'parada'].includes(x.estado))
+      if (['ready', 'failed', 'stopped'].includes(x.estado))
         return `That job has already finished (${x.estado}).`
       if (!ctx.paraTrabalho) throw new Error('cannot stop from here')
       ctx.paraTrabalho(x.id)

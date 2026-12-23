@@ -66,7 +66,7 @@ function prepara(falas: Record<string, string[]>) {
     motor.recebe({
       workspaceId: w.id,
       agenteId: para.id,
-      tipo: 'mensagem',
+      tipo: 'message',
       chave: `mensagem:${m.id}:${para.id}`,
       conversaId: canal.id,
       pessoaId: p.id,
@@ -115,7 +115,7 @@ describe('fluxos entre agentes', () => {
       f.motor.recebe({
         workspaceId: f.w.id,
         agenteId: f.max.id,
-        tipo: 'mensagem',
+        tipo: 'message',
         chave: `marca:x${n}:${f.max.id}:1`,
         conversaId: f.canal.id,
         texto: 'Rui escreveu: preciso do seu ok',

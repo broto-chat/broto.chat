@@ -1,6 +1,6 @@
 # 0126. The notch opens with a pause, follows the app's workspace and appears on every screen
 
-Date: 16/12/2026 · Status: accepted (fixes ADRs 0123 and 0124)
+Date: 2026-12-16 · Status: accepted (fixes ADRs 0123 and 0124)
 
 ## Context
 

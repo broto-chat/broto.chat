@@ -1,3 +1,4 @@
+import { mascaraValores } from '@broto/tipos'
 import { SQL } from 'bun'
 
 export const MAX_LINHAS = 200
@@ -124,7 +125,7 @@ const celula = (v: unknown): string => {
 }
 
 export function formataLinhas(linhas: Record<string, unknown>[], cortadas: boolean) {
-  if (linhas.length === 0) return 'Nenhuma linha.'
+  if (linhas.length === 0) return 'No rows.'
   const colunas = Object.keys(linhas[0] as Record<string, unknown>)
   const partes = [colunas.join('\t')]
   let tamanho = partes[0]?.length ?? 0
@@ -170,8 +171,8 @@ export async function consultaSoLeitura(endereco: string, consulta: string, o: O
   } catch (erro) {
     const senha = decodeURIComponent(u.password)
     let msg = (erro as Error).message ?? String(erro)
-    if (senha.length >= 3) msg = msg.split(senha).join('••••')
     msg = msg.split(endereco).join('<vault address>')
+    msg = mascaraValores([senha], 3)(msg)
     throw new Error(msg.slice(0, 600))
   } finally {
     o.sinal?.removeEventListener('abort', fecha)

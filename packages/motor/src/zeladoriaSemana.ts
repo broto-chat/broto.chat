@@ -1,4 +1,4 @@
-import { type AchadoZeladoria, type Evento, espacoLegivel, type Tarefa } from '@broto/tipos'
+import { type AchadoZeladoria, type Evento, espacoLegivel, type Tarefa, textoEmIngles } from '@broto/tipos'
 
 const DIA = 24 * 60 * 60_000
 
@@ -85,7 +85,7 @@ export function resumoDaSemana(
   let clones = 0
   let clonesKb = 0
   let pastas = 0
-  const decisoes = { continuar: 0, descontinuar: 0, depois: 0 }
+  const decisoes = { continue: 0, discontinue: 0, later: 0 }
   for (const e of eventos) {
     const d = (e.dados ?? {}) as Record<string, unknown>
     if (e.tipo === 'zeladoria.limpeza') {
@@ -96,8 +96,8 @@ export function resumoDaSemana(
       clonesKb += cs.reduce((t, c) => t + (typeof c.kb === 'number' ? c.kb : 0), 0)
     }
     if (e.tipo === 'zeladoria.pasta_apagada') pastas += lista(d.agentes)
-    if (e.tipo === 'zeladoria.decisao' && typeof d.decisao === 'string' && d.decisao in decisoes)
-      decisoes[d.decisao as keyof typeof decisoes]++
+    const decisao = typeof d.decisao === 'string' ? textoEmIngles('housekeeping.decision', d.decisao) : ''
+    if (e.tipo === 'zeladoria.decisao' && decisao in decisoes) decisoes[decisao as keyof typeof decisoes]++
   }
   const limpou = [
     copias ? `${copias} work copy(ies)` : '',
@@ -106,12 +106,12 @@ export function resumoDaSemana(
     pastas ? `the folder of ${pastas} archived agent(s)` : '',
   ].filter(Boolean)
   const decidiu = [
-    decisoes.continuar ? `${decisoes.continuar} to continue` : '',
-    decisoes.descontinuar ? `${decisoes.descontinuar} discontinued` : '',
-    decisoes.depois ? `${decisoes.depois} for later` : '',
+    decisoes.continue ? `${decisoes.continue} to continue` : '',
+    decisoes.discontinue ? `${decisoes.discontinue} discontinued` : '',
+    decisoes.later ? `${decisoes.later} for later` : '',
   ].filter(Boolean)
-  const esperando = abertos.filter((a) => a.estado === 'perguntado' || a.estado === 'aberto').length
-  const comAgentes = abertos.filter((a) => a.estado === 'cutucado').length
+  const esperando = abertos.filter((a) => a.estado === 'asked' || a.estado === 'open').length
+  const comAgentes = abertos.filter((a) => a.estado === 'nudged').length
   if (!limpou.length && !decidiu.length && !esperando && !comAgentes) return null
   return [
     'The organization week:',

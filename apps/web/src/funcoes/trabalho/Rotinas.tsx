@@ -50,7 +50,7 @@ export function Rotinas() {
           {r.aviso && <span className="item-sub aviso-rotina">{fraseDoAviso(r.aviso)}</span>}
         </span>
         <span className="rotina-selo">
-          {r.ultimoEstado === 'falhou' && (
+          {r.ultimoEstado === 'failed' && (
             <Etiqueta papel="erro" icone="aviso">
               {t('work.routines.failed')}
             </Etiqueta>
@@ -72,7 +72,7 @@ export function Rotinas() {
           </button>
         </span>
         <span className="rotina-interruptor">
-          {r.quando !== 'uma vez' && r.gatilho !== 'webhook' && (
+          {r.quando !== 'once' && r.gatilho !== 'webhook' && (
             <Interruptor
               rotulo={t('work.routines.on', { name: r.nome })}
               ligado={r.ativa}
@@ -154,7 +154,7 @@ function DetalheRotina({ rotina: r, fecha }: { rotina: RotinaD; fecha: () => voi
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const [nome, setNome] = useState(r.nome)
-  const [quandoR, setQuandoR] = useState(r.quando === 'uma vez' || r.gatilho !== 'agenda' ? '' : r.quando)
+  const [quandoR, setQuandoR] = useState(r.quando === 'once' || r.gatilho !== 'schedule' ? '' : r.quando)
   const [instrucao, setInstrucao] = useState(r.instrucao)
   const [vezes, setVezes] = useState<Execucao[] | null>(null)
   const [erro, setErro] = useState('')
@@ -210,9 +210,9 @@ function DetalheRotina({ rotina: r, fecha }: { rotina: RotinaD; fecha: () => voi
           {vezes.map((e) => (
             <li key={e.id}>
               <Icone
-                nome={e.estado === 'pronta' ? 'feito' : e.estado === 'falhou' ? 'falhou' : 'relogio'}
+                nome={e.estado === 'ready' ? 'done' : e.estado === 'failed' ? 'failed' : 'relogio'}
                 tamanho={14}
-                className={`papel-texto-${e.estado === 'falhou' ? 'erro' : e.estado === 'pronta' ? 'pronto' : 'neutro'}`}
+                className={`papel-texto-${e.estado === 'failed' ? 'erro' : e.estado === 'ready' ? 'pronto' : 'neutro'}`}
               />
               <span className="item-textos">
                 <span className="item-nome">
@@ -220,7 +220,7 @@ function DetalheRotina({ rotina: r, fecha }: { rotina: RotinaD; fecha: () => voi
                 </span>
                 <span className="item-sub">
                   {e.erro ??
-                    (e.estado === 'pronta'
+                    (e.estado === 'ready'
                       ? t(
                           e.passos.length === 1
                             ? 'work.routines.runSummary.one'
@@ -261,8 +261,8 @@ function SemanaRotinas({ rotinas, fuso }: { rotinas: RotinaD[]; fuso: string }) 
   const vezes: Vez[] = []
   for (const r of rotinas) {
     if (r.ultimaEm && r.ultimaEm >= ini) vezes.push({ r, em: r.ultimaEm, feita: true })
-    if (!r.ativa || r.gatilho !== 'agenda') continue
-    if (r.quando === 'uma vez') {
+    if (!r.ativa || r.gatilho !== 'schedule') continue
+    if (r.quando === 'once') {
       if (r.proximaEm && r.proximaEm < fim) vezes.push({ r, em: r.proximaEm, feita: false })
       continue
     }
@@ -298,7 +298,7 @@ function SemanaRotinas({ rotinas, fuso }: { rotinas: RotinaD[]; fuso: string }) 
             ) : (
               doDia.map((v) => {
                 const a = agentes.find((x) => x.id === v.r.agenteId)
-                const falhou = v.feita && v.r.ultimoEstado === 'falhou'
+                const falhou = v.feita && v.r.ultimoEstado === 'failed'
                 return (
                   <div
                     key={`${v.r.id}-${v.em}`}

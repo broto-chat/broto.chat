@@ -92,7 +92,7 @@ export async function assinaApp(app: string, { identidade, entitlements }: Opcoe
     ]
     await $`codesign --force --options runtime --sign ${identidade} ${extras} ${p.caminho}`.quiet()
   }
-  console.log(`  ${pecas.length} peças assinadas, de dentro para fora`)
+  console.log(`  ${pecas.length} pieces signed, inside out`)
   await $`codesign --verify --deep --strict --verbose=2 ${app}`
   if (!adhoc) await $`spctl --assess --type execute --verbose ${app}`
 }

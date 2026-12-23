@@ -1,6 +1,7 @@
 import { descreve, nomeDeHabilidade } from '@broto/motor'
 import {
   type AjustesSso,
+  type CampoDeValor,
   type CategoriaAcao,
   CHAPEUS_BROTO,
   CORES_BROTO,
@@ -10,9 +11,15 @@ import {
   type Permissao,
   type Rotina,
   SSO_PADRAO,
+  valorEmIngles,
 } from '@broto/tipos'
 import { z } from 'zod'
 import { ErroPedido } from './pedido'
+
+export const enumeraAceitandoAntigo = <const T extends readonly [string, ...string[]]>(
+  campo: CampoDeValor,
+  valores: T,
+) => z.preprocess((v) => valorEmIngles(campo, v), z.enum(valores))
 
 export const nome = z.string().trim().min(1).max(80)
 
@@ -25,8 +32,8 @@ export const comDescricao = <T extends { quando: string; gatilho?: string }>(r: 
       ? 'when the address is called'
       : r.gatilho === 'github'
         ? descreveQuandoGithub(r.quando)
-        : r.quando === 'uma vez'
-          ? 'uma vez'
+        : r.quando === 'once'
+          ? 'once'
           : descreve(r.quando),
 })
 

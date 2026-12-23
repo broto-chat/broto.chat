@@ -28,7 +28,7 @@ export function MaquinasSecao() {
 
   const cria = async (e: FormEvent) => {
     e.preventDefault()
-    if (!nova || nova === 'nuvem') return
+    if (!nova || nova === 'cloud') return
     setErro('')
     setOcupado(true)
     try {
@@ -84,7 +84,7 @@ export function MaquinasSecao() {
                   ...painel.maquinas.map((x) => ({
                     valor: x.id,
                     rotulo: x.nome,
-                    sub: x.estado === 'ligada' ? t('settings.machines.on') : t('settings.machines.off'),
+                    sub: x.estado === 'connected' ? t('settings.machines.on') : t('settings.machines.off'),
                   })),
                   {
                     valor: 'nenhuma',
@@ -127,9 +127,9 @@ export function MaquinasSecao() {
                       nome={
                         m.tipo === 'docker'
                           ? 'pilha'
-                          : m.tipo === 'conectada'
+                          : m.tipo === 'connected'
                             ? 'tomada'
-                            : m.tipo === 'nuvem'
+                            : m.tipo === 'cloud'
                               ? 'ia'
                               : 'computador'
                       }
@@ -178,7 +178,7 @@ export function MaquinasSecao() {
                   </div>
                   {pode && (
                     <span className="linha">
-                      {m.tipo === 'conectada' && m.estado !== 'ligada' && (
+                      {m.tipo === 'connected' && m.estado !== 'connected' && (
                         <Botao
                           pequeno
                           tipo="fantasma"
@@ -223,7 +223,7 @@ export function MaquinasSecao() {
                 onClick={() => {
                   setNova(tp.tipo)
                   setNome(
-                    tp.tipo === 'servidor'
+                    tp.tipo === 'server'
                       ? t('settings.machines.thisServer')
                       : tp.tipo === 'docker'
                         ? t('settings.machines.container')
@@ -242,13 +242,13 @@ export function MaquinasSecao() {
               </button>
             ))}
           </div>
-          {nova && nova !== 'nuvem' && (
+          {nova && nova !== 'cloud' && (
             <form className="linha nova-maquina" onSubmit={cria}>
               <input
                 value={nome}
                 onChange={(e) => setNome(e.target.value)}
                 placeholder={
-                  nova === 'conectada'
+                  nova === 'connected'
                     ? t('settings.machines.nameHint.connected')
                     : t('settings.machines.name')
                 }
@@ -256,11 +256,11 @@ export function MaquinasSecao() {
                 maxLength={60}
               />
               <Botao tipo="principal" type="submit" disabled={ocupado}>
-                {nova === 'conectada' ? t('settings.machines.generate') : t('settings.machines.connect')}
+                {nova === 'connected' ? t('settings.machines.generate') : t('settings.machines.connect')}
               </Botao>
             </form>
           )}
-          {nova === 'nuvem' && <NovaNaNuvem ws={ws} pronto={() => setNova(null)} />}
+          {nova === 'cloud' && <NovaNaNuvem ws={ws} pronto={() => setNova(null)} />}
           {erro && <p className="erro-texto">{erro}</p>}
         </section>
       )}

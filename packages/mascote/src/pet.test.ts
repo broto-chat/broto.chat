@@ -1,15 +1,15 @@
 import { describe, expect, test } from 'bun:test'
 import { Pet, reacaoDoToque, sementeDe } from './pet'
 
-describe('Broto vivo fora do navegador', () => {
-  test('semente: número passa, texto vira o mesmo hash do Web Component', () => {
+describe('Living Broto outside the browser', () => {
+  test('seed: a number passes, text becomes the same hash as the Web Component', () => {
     expect(sementeDe(42)).toBe(42)
     expect(sementeDe('')).toBe(0)
     expect(sementeDe('0mxpmoq68whc9qa')).toBe(sementeDe('0mxpmoq68whc9qa'))
     expect(sementeDe('a')).not.toBe(sementeDe('b'))
   })
 
-  test('toques seguidos: feliz, animado, piscadinha, gargalhada, bravo', () => {
+  test('successive taps: feliz, animado, piscadinha, gargalhada, bravo', () => {
     expect([1, 2, 3, 4, 5, 6, 9].map(reacaoDoToque)).toEqual([
       'heureux',
       'heureux',
@@ -26,7 +26,7 @@ describe('Broto vivo fora do navegador', () => {
     expect(p.toca(5).vezes).toBe(1)
   })
 
-  test('reação do catálogo, ação e expressão por um tempo; id desconhecido não toca', () => {
+  test('catalog reaction, action and expression for a while; unknown id does not play', () => {
     const p = new Pet({ estado: 'idle', expressao: 'curieux', semente: 'agente' })
     expect(p.reage('olha-horizonte', 1)).toBe(true)
     expect(p.reage('respondeu', 1)).toBe(true)
@@ -35,7 +35,7 @@ describe('Broto vivo fora do navegador', () => {
     expect(p.reage('nao-existe', 1)).toBe(false)
   })
 
-  test('carinho: o dedo indo e voltando deixa o Broto contente', () => {
+  test('petting: the finger going back and forth makes the Broto content', () => {
     const p = new Pet()
     expect(p.arrasta(0, 40, 0)).toBe(false)
     p.emCimaDe(true, 0)
@@ -46,7 +46,7 @@ describe('Broto vivo fora do navegador', () => {
     expect(p.amostra(1).corpo).not.toContain('NaN')
   })
 
-  test('todo quadro é desenhável: sem NaN, com e sem chapéu', () => {
+  test('every frame is drawable: no NaN, with and without a hat', () => {
     for (const acessorio of ['nenhum', 'natal', 'bruxa']) {
       const p = new Pet({ estado: 'trabalhando', expressao: 'heureux', acessorio, olhar: 'direita' })
       p.reage('heureux', 0.5)

@@ -79,7 +79,7 @@ export function oQueAMaquinaTem(m: Pick<Maquina, 'tipo' | 'sistema'> | null) {
         : sis.so.slice(0, 30)
   const partes = [
     `Your computer runs ${so}${programas.length ? ` and already has ${programas.join(', ')}` : ''}.`,
-    m.tipo === 'conectada'
+    m.tipo === 'connected'
       ? "It is a person's computer: install only what the work needs, inside your folder, and ask before touching the system."
       : 'You can install whatever the work needs: project dependencies (npm, pnpm, yarn, bun, pip in a venv: python3 -m venv .venv), ' +
         `global tools with npm i -g (they stay in your folder)${aptDo(programas)}. ` +
@@ -203,7 +203,7 @@ export abstract class MotorContexto extends MotorBase {
       if (!a) continue
       const l = linhas.get(a.id) ?? { gasto: 0, execucoes: 0 }
       l.gasto += custo(a.provedor, a.modelo, e.tokensEntrada, e.tokensSaida, ws.ajustes.precos) ?? 0
-      if (e.estado !== 'na_fila' && e.estado !== 'rodando') l.execucoes++
+      if (e.estado !== 'queued' && e.estado !== 'running') l.execucoes++
       linhas.set(a.id, l)
     }
     return this.db.agentes(ws.id).map((a) => ({
@@ -354,7 +354,9 @@ export abstract class MotorContexto extends MotorBase {
       .conexoes(ws.id)
       .some(
         (c) =>
-          c.estado === 'ligada' && (c.app === 'github' || c.autenticacao === 'github-app') && appOficial(c),
+          c.estado === 'connected' &&
+          (c.app === 'github' || c.autenticacao === 'github-app') &&
+          appOficial(c),
       )
     return ligado
       ? 'The GitHub connected to the team also works in the terminal: whoever writes in the GitHub app and runs commands clones, commits, pushes and opens PRs with git and gh, including in a private repository, without a key in the vault. Never ask for a GitHub key for that. ' +
@@ -396,7 +398,7 @@ export abstract class MotorContexto extends MotorBase {
 
   protected memoriaDe(agente: Agente) {
     if ((agente.acessos.memoria ?? 'nenhum') === 'nenhum') return ''
-    const ms = this.db.memorias(agente.id, 'ativa')
+    const ms = this.db.memorias(agente.id, 'active')
     const regra =
       'When the person asks you to remember something, or corrects you in a way that holds forever, use the memorizar tool.'
     if (!ms.length) return `\n${regra}`
@@ -427,7 +429,7 @@ export abstract class MotorContexto extends MotorBase {
     const r = ws.ajustes.cerebro
     const notas = this.db
       .paginas(agente.workspaceId)
-      .filter((n) => n.estado === 'ativa' && (!n.setorId || n.setorId === agente.setorId))
+      .filter((n) => n.estado === 'active' && (!n.setorId || n.setorId === agente.setorId))
     const linhas: string[] = []
     for (const t of r.tipos) {
       const deste = notas.filter((n) => n.tipo === t.id)
@@ -475,7 +477,7 @@ export abstract class MotorContexto extends MotorBase {
       .filter((x) => x.criadoEm >= desde && x.agenteId !== agente.id)
       .map((x) => `- ${nome(x.agenteId)}: ${x.titulo} (${x.estado})`)
     const aps = this.db
-      .aprovacoes(ws.id, 'pendente')
+      .aprovacoes(ws.id, 'pending')
       .map((a) => `- ${nome(a.agenteId)} is waiting for an OK: ${a.titulo}`)
     const ents = this.db
       .entregas(ws.id, 10)

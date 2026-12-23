@@ -6,7 +6,7 @@ import { ErroPedido } from '../http/pedido'
 export function rotas({ app, db, motor }: Contexto) {
   const chamaGancho = async (c: Context) => {
     const v = db.vigiaDoToken(hashDoToken(c.req.param('token') ?? ''))
-    if (v?.tipo !== 'gancho' || v.estado !== 'ativa' || v.expiraEm <= Date.now())
+    if (v?.tipo !== 'hook' || v.estado !== 'active' || v.expiraEm <= Date.now())
       throw new ErroPedido(404, 'Link not found or expired.')
     const corpo =
       c.req.method === 'GET' ? new URL(c.req.url).search.slice(1) : await c.req.text().catch(() => '')
@@ -28,6 +28,6 @@ export function rotas({ app, db, motor }: Contexto) {
     })
     return c.json({ ok: true }, 202)
   }
-  app.post('/api/gancho/:token', chamaGancho)
-  app.get('/api/gancho/:token', chamaGancho)
+  app.post('/api/hook/:token', chamaGancho)
+  app.get('/api/hook/:token', chamaGancho)
 }

@@ -13,7 +13,7 @@ import type {
   RespostaMiniatura,
   RespostaTela,
 } from '@broto/tipos'
-import { ambienteSeguro } from '@broto/tipos'
+import { ambienteSeguro, caminhoAtual } from '@broto/tipos'
 import type { Server, ServerWebSocket, Subprocess } from 'bun'
 import { COOKIE } from './auth'
 import { Falha } from './falha'
@@ -208,21 +208,22 @@ export class CentralMaquinas {
 
   upgrade(req: Request, server: Server<Dados>): boolean {
     const url = new URL(req.url)
-    if (url.pathname === '/api/maquina/canal') {
+    const caminho = caminhoAtual(url.pathname) ?? url.pathname
+    if (caminho === '/api/machine/channel') {
       const m = this.o.db.maquinaPorToken(hash(url.searchParams.get('token') ?? ''))
       if (!m) {
         return server.upgrade(req, { data: { tipo: 'canal', maquinaId: '' } })
       }
       return server.upgrade(req, { data: { tipo: 'canal', maquinaId: m.id } })
     }
-    if (url.pathname === '/api/maquina/tela') {
+    if (caminho === '/api/machine/screen') {
       const sessao = url.searchParams.get('sessao') ?? ''
       const s = this.sessoes.get(sessao)
       const m = this.o.db.maquinaPorToken(hash(url.searchParams.get('token') ?? ''))
       if (!s || !m || m.id !== s.maquinaId) return false
       return server.upgrade(req, { data: { tipo: 'tela-maquina', sessao } })
     }
-    const p = url.pathname.match(/^\/api\/w\/([^/]+)\/maquinas\/([^/]+)\/tela\/([^/]+)$/)
+    const p = caminho.match(/^\/api\/w\/([^/]+)\/machines\/([^/]+)\/screen\/([^/]+)$/)
     if (p) {
       const origem = req.headers.get('origin')
       if (origem && this.o.origemPermitida && !this.o.origemPermitida(origem, req.headers.get('host')))
@@ -323,7 +324,7 @@ export class CentralMaquinas {
           clearTimeout(p.relogio)
           p.falha(new Falha('the machine shut down in the middle of the work'))
         }
-        const m = this.o.db.atualizaMaquina(d.maquinaId, { estado: 'desligada', ultimoSinal: Date.now() })
+        const m = this.o.db.atualizaMaquina(d.maquinaId, { estado: 'disconnected', ultimoSinal: Date.now() })
         if (m) {
           this.o.avisa(m.workspaceId, { tipo: 'maquina', maquina: m })
           this.o.db.registra({
@@ -387,7 +388,7 @@ export class CentralMaquinas {
     }
     if (m.t === 'ola') {
       const mq = this.o.db.atualizaMaquina(maquinaId, {
-        estado: 'ligada',
+        estado: 'connected',
         sistema: m.sistema,
         ultimoSinal: Date.now(),
         erro: null,

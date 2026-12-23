@@ -5,19 +5,19 @@ import { aleatorioDe, MIN_OCIOSAS, sorteia, temperamento, trocaReacao } from './
 
 const catalogo = readFileSync(new URL('../../../../apps/web/public/broto-pet.js', import.meta.url), 'utf8')
 
-describe('temperamento', () => {
-  test('é puro e memorizado', () => {
+describe('temperament', () => {
+  test('is pure and memoized', () => {
     expect(temperamento('a1', 'heureux')).toBe(temperamento('a1', 'heureux'))
   })
 
-  test('ids distintos dão perfis distintos', () => {
+  test('distinct ids give distinct profiles', () => {
     const perfis = new Set(
       Array.from({ length: 20 }, (_, i) => JSON.stringify(temperamento(`agente-${i}`, 'neutre'))),
     )
     expect(perfis.size).toBeGreaterThan(15)
   })
 
-  test('todo perfil tem 3+ ociosas e ids do catálogo', () => {
+  test('every profile has 3+ idle ones and catalog ids', () => {
     for (const exp of EXPRESSOES_BROTO) {
       for (let i = 0; i < 30; i++) {
         const t = temperamento(`id-${i}`, exp)
@@ -36,7 +36,7 @@ describe('temperamento', () => {
     }
   })
 
-  test('intervalo e pontaria seguem o perfil da expressão, variando ±20%', () => {
+  test('interval and aim follow the expression profile, varying ±20%', () => {
     const sono = temperamento('s', 'somnolent')
     expect(sono.intervalo[0]).toBeGreaterThanOrEqual(18 * 0.8 - 0.1)
     expect(sono.intervalo[1]).toBeLessThanOrEqual(36 * 1.2 + 0.1)
@@ -46,7 +46,7 @@ describe('temperamento', () => {
     expect(temperamento('s', 'mefiant').trocaChance).toEqual({ concorda: 0.25 })
   })
 
-  test('trocaReacao aplica a troca, com chance quando houver', () => {
+  test('trocaReacao applies the swap, with chance when there is one', () => {
     const feliz = temperamento('t', 'heureux')
     expect(trocaReacao(feliz, 'concorda')).toBe('pulinho')
     expect(trocaReacao(feliz, 'ops')).toBe('ops')
@@ -55,7 +55,7 @@ describe('temperamento', () => {
     expect(trocaReacao(desconfiado, 'concorda', () => 0.9)).toBe('concorda')
   })
 
-  test('expressão desconhecida cai no neutro', () => {
+  test('unknown expression falls back to neutral', () => {
     expect(Object.keys(temperamento('x', 'qualquer').ociosas).length).toBeGreaterThanOrEqual(MIN_OCIOSAS)
   })
 })
@@ -63,7 +63,7 @@ describe('temperamento', () => {
 describe('sorteia', () => {
   const t = temperamento('s1', 'neutre')
 
-  test('nunca repete as duas últimas', () => {
+  test('never repeats the last two', () => {
     const rnd = aleatorioDe(7)
     let ultimas: string[] = []
     for (let i = 0; i < 500; i++) {
@@ -73,7 +73,7 @@ describe('sorteia', () => {
     }
   })
 
-  test('respeita os pesos', () => {
+  test('respects the weights', () => {
     const pesado = { ...temperamento('p', 'neutre'), ociosas: { a: 9, b: 1, c: 0.0001 } }
     const rnd = aleatorioDe(3)
     const cont: Record<string, number> = { a: 0, b: 0, c: 0 }

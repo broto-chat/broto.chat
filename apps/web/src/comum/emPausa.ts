@@ -2,9 +2,9 @@ import { type Execucao, partesDoQuando, quandoNoFuso } from '@broto/tipos'
 import { t } from './i18n'
 
 export const emPausa = (e: Execucao, agora = Date.now()) =>
-  e.estado === 'na_fila' && e.tentarEm !== null && e.tentarEm - agora > 60_000
+  e.estado === 'queued' && e.tentarEm !== null && e.tentarEm - agora > 60_000
 
-export const vaiComecar = (e: Execucao, agora = Date.now()) => e.estado === 'na_fila' && !emPausa(e, agora)
+export const vaiComecar = (e: Execucao, agora = Date.now()) => e.estado === 'queued' && !emPausa(e, agora)
 
 export function quandoVolta(e: Execucao, fuso: string, agora = Date.now()) {
   const quando = e.tentarEm ?? agora

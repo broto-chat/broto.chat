@@ -34,7 +34,7 @@ const pede = async (metodo: string, caminho: string, corpo?: unknown) => {
 beforeAll(async () => {
   const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1', LIMITE_TENTATIVAS: '1000' })
   app = criaApp({ config: cfg, db: banco, cifra: await criaCifra('s'.repeat(32)) })
-  const r = await pede('POST', '/api/conta/cadastro', {
+  const r = await pede('POST', '/api/account/signup', {
     nome: 'Ana',
     email: 'ana@escolhas.test',
     senha: 'senha-bem-longa-1',
@@ -77,8 +77,8 @@ test('um toque responde: a escolha vira mensagem da pessoa e o cartão fecha par
     partes: [{ tipo: 'escolhas', pergunta: 'Qual ambiente?', opcoes: ['Produção', 'Homologação'] }],
   })
 
-  expect((await pede('POST', `/api/w/${ws}/mensagens/${m.id}/escolha`, { opcao: 5 })).status).toBe(400)
-  const r = await pede('POST', `/api/w/${ws}/mensagens/${m.id}/escolha`, { opcao: 1 })
+  expect((await pede('POST', `/api/w/${ws}/messages/${m.id}/choice`, { opcao: 5 })).status).toBe(400)
+  const r = await pede('POST', `/api/w/${ws}/messages/${m.id}/choice`, { opcao: 1 })
   expect(r.status).toBe(200)
   expect(r.dados.resposta.texto).toBe('> Qual ambiente?\nHomologação')
   expect(r.dados.resposta.autorTipo).toBe('pessoa')
@@ -86,11 +86,11 @@ test('um toque responde: a escolha vira mensagem da pessoa e o cartão fecha par
   expect(cartao?.tipo === 'escolhas' && cartao.resposta?.opcao).toBe(1)
   expect(cartao?.tipo === 'escolhas' && cartao.resposta?.pessoaId).toBe(ana.id)
 
-  const de_novo = await pede('POST', `/api/w/${ws}/mensagens/${m.id}/escolha`, { opcao: 0 })
+  const de_novo = await pede('POST', `/api/w/${ws}/messages/${m.id}/choice`, { opcao: 0 })
   expect(de_novo.status).toBe(409)
   const dela = banco.mensagens(conv.id).filter((x) => x.autorTipo === 'pessoa')
   expect(dela).toHaveLength(1)
 
   const sem = banco.criaMensagem({ conversaId: conv.id, autorTipo: 'agente', autorId: seiva.id, texto: 'oi' })
-  expect((await pede('POST', `/api/w/${ws}/mensagens/${sem.id}/escolha`, { opcao: 0 })).status).toBe(404)
+  expect((await pede('POST', `/api/w/${ws}/messages/${sem.id}/choice`, { opcao: 0 })).status).toBe(404)
 })

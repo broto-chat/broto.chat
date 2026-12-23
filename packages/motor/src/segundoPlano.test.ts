@@ -46,7 +46,7 @@ function cena() {
     enfileira: (x: Execucao) => enfileiradas.push(x),
     paraTrabalho: (id: string) => {
       paradas.push(id)
-      db.atualizaExecucao(id, { estado: 'parada' })
+      db.atualizaExecucao(id, { estado: 'stopped' })
     },
   }
   return { db, w, p, agente, conversa, origem, ctx, enfileiradas, paradas }
@@ -58,7 +58,7 @@ const roda = (nome: string, ctx: unknown, a: Record<string, unknown>) =>
 describe('trabalhar_em_segundo_plano', () => {
   test('cria uma execução do mesmo agente na mesma conversa, que não ocupa o agente', async () => {
     const c = cena()
-    c.db.atualizaExecucao(c.origem.id, { estado: 'pronta' })
+    c.db.atualizaExecucao(c.origem.id, { estado: 'ready' })
     const r = await roda('trabalhar_em_segundo_plano', c.ctx, {
       titulo: 'revisar os erros de ontem',
       pedido: 'Leia os logs de ontem e diga o que mais falhou.',

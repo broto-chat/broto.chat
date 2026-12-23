@@ -7,7 +7,7 @@ import type { Contexto } from '../http/contexto'
 import { corpo, doWs, ErroPedido, type Vars } from '../http/pedido'
 
 export function rotas({ w, cfg, db, avisa, entregasPara }: Contexto) {
-  w.get('/entregas', (c) => c.json(db.entregas(c.get('workspace').id, 100).filter(entregasPara(c))))
+  w.get('/deliveries', (c) => c.json(db.entregas(c.get('workspace').id, 100).filter(entregasPara(c))))
 
   const entregaDoPedido = (c: Context<{ Variables: Vars }>) => {
     const e = doWs(db.entrega(c.req.param('id') ?? ''), c.get('workspace'))
@@ -15,7 +15,7 @@ export function rotas({ w, cfg, db, avisa, entregasPara }: Contexto) {
     return e
   }
 
-  w.post('/entregas/:id/fixar', async (c) => {
+  w.post('/deliveries/:id/pin', async (c) => {
     const ws = c.get('workspace')
     const e = entregaDoPedido(c)
     const b = await corpo(c, z.object({ fixada: z.boolean() }))
@@ -24,7 +24,7 @@ export function rotas({ w, cfg, db, avisa, entregasPara }: Contexto) {
     return c.json(nova)
   })
 
-  w.get('/entregas/:id/arquivo', async (c) => {
+  w.get('/deliveries/:id/file', async (c) => {
     const e = entregaDoPedido(c)
     const alvo = dentro(pastaDoAgente(cfg.DATA_DIR, e.agenteId), e.caminho)
     const conteudo = await readFile(alvo).catch(() => null)

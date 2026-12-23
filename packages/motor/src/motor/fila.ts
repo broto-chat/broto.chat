@@ -51,7 +51,7 @@ export abstract class MotorFila extends MotorRoda {
           }
         }
         if (!this.freios.podeIniciar(p.agenteId, t)) {
-          const dePessoa = p.tipo === 'mensagem' || p.tipo === 'continuar' || p.tipo === 'refazer'
+          const dePessoa = p.tipo === 'message' || p.tipo === 'continue' || p.tipo === 'redo'
           if (dePessoa) {
             usados.add(p.agenteId)
             if (p.conversaId && this.freios.deveAvisarTeto(p.agenteId, t)) {
@@ -106,8 +106,8 @@ export abstract class MotorFila extends MotorRoda {
   protected fechaEventos(execucaoId: Id) {
     const e = this.db.execucao(execucaoId)
     if (!e) return
-    if (e.estado === 'pronta') this.db.fechaEventos(e.id, 'feito')
-    else if (e.estado === 'falhou' || e.estado === 'parada') this.db.fechaEventos(e.id, 'falhou')
+    if (e.estado === 'ready') this.db.fechaEventos(e.id, 'done')
+    else if (e.estado === 'failed' || e.estado === 'stopped') this.db.fechaEventos(e.id, 'failed')
   }
 
   async ocioso(limiteMs = 5000) {
@@ -130,7 +130,7 @@ export abstract class MotorFila extends MotorRoda {
       const ctrl = new AbortController()
       this.emCurso.set(e.id, ctrl)
       this.avisa(e.workspaceId, { tipo: 'execucao', execucao: rodando })
-      this.marcaDelegacao(rodando, 'trabalhando')
+      this.marcaDelegacao(rodando, 'working')
       this.rodaComFreio(rodando, ctrl.signal)
         .catch((erro) => console.error(rotuloMotor(e.id), descreveErro(erro)))
         .finally(() => {

@@ -127,8 +127,8 @@ export abstract class MotorBase {
     const fim = Date.now() + 30 * 60_000
     while (Date.now() < fim && !sinal?.aborted) {
       const ap = this.db.aprovacao(aprovacaoId)
-      if (ap && ap.estado === 'expirada') return 'expirou'
-      if (ap && ap.estado !== 'pendente') return ap.estado
+      if (ap && ap.estado === 'expired') return 'expired'
+      if (ap && ap.estado !== 'pending') return ap.estado
       await new Promise((r) => setTimeout(r, 1000))
     }
     return 'expirou'
@@ -182,7 +182,7 @@ export abstract class MotorBase {
   }
 
   recebe(d: NovoEvento) {
-    const espera = d.tipo === 'mensagem' ? this.juntaMs : 0
+    const espera = d.tipo === 'message' ? this.juntaMs : 0
     const r = this.db.criaEvento({ ...d, prontoEm: d.prontoEm ?? agora() + espera })
     if (r.novo) {
       if (espera) this.depois(espera + 5, () => this.enfileira())

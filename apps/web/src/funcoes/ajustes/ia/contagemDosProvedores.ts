@@ -31,11 +31,11 @@ export function resumoDosProvedores(
   return ORDEM_DOS_PROVEDORES.map(({ id, nome: chaveDoNome }) => {
     const nome = chaveDoNome.startsWith('settings.') ? t(chaveDoNome as Chave) : chaveDoNome
     const deste = contas.filter((c) => c.provedor === id && !c.removidaEm)
-    const ativas = deste.filter((c) => c.estado === 'ativa' || c.estado === 'limite')
+    const ativas = deste.filter((c) => c.estado === 'active' || c.estado === 'limit')
     const usam = agentes.filter((a) => a.provedor === id).length
-    const atencao = deste.some((c) => c.estado === 'invalida')
+    const atencao = deste.some((c) => c.estado === 'invalid')
       ? 'invalida'
-      : ativas.length > 0 && ativas.every((c) => c.estado === 'limite')
+      : ativas.length > 0 && ativas.every((c) => c.estado === 'limit')
         ? 'limite'
         : null
     const porFora = (id === 'claude-code' && extra.claudeDetectado) || extra.chaves.includes(id)

@@ -1,6 +1,6 @@
 # 0122. Background work can take up to 3 hours per session
 
-Date: 16/12/2026 · Status: accepted (adjusts ADR 0084)
+Date: 2026-12-16 · Status: accepted (adjusts ADR 0084)
 
 ## Context
 

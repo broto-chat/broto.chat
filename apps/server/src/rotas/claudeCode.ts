@@ -6,9 +6,9 @@ export function rotas({ w, cfg, exige }: Contexto) {
   const versoes = new VersoesClaudeCode(cfg.CLAUDE_BIN)
   let atualizando = false
 
-  w.get('/claude-code/versao', async (c) => c.json(await versoes.estado()))
+  w.get('/claude-code/version', async (c) => c.json(await versoes.estado()))
 
-  w.post('/claude-code/atualiza', async (c) => {
+  w.post('/claude-code/update', async (c) => {
     exige(c, 'chaves.ia')
     if (atualizando) throw new ErroPedido(409, 'Claude Code is already updating.')
     atualizando = true

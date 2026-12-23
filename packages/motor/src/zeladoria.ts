@@ -14,7 +14,7 @@ export const ADIAMENTO_MS = 14 * DIA
 export const FOLGA_CONTINUAR_MS = 3 * DIA
 export const CUTUCADAS_POR_VOLTA = 2
 
-const VIVAS: EstadoExecucao[] = ['na_fila', 'rodando', 'esperando']
+const VIVAS: EstadoExecucao[] = ['queued', 'running', 'waiting']
 
 export const ROTEIRO_COPIAS = [
   'for r in compartilhada/repos/*/ compartilhada/repos/*/*/; do [ -d "$r.git" ] && git -C "$r" worktree prune 2>/dev/null; done',
@@ -89,7 +89,7 @@ export function destinoDaCopia(
   agora: number,
 ): DestinoCopia {
   if (exec && VIVAS.includes(exec.estado)) return 'manter'
-  if (tarefa && !tarefa.arquivada && tarefa.estado !== 'feita') return 'manter'
+  if (tarefa && !tarefa.arquivada && tarefa.estado !== 'done') return 'manter'
   const parada = exec ? agora - exec.atualizadoEm >= COPIA_ESPERA_MS : agora - c.commitEm >= COPIA_SOLTA_MS
   if (!parada) return 'manter'
   if (!c.git) return 'pendente'
@@ -101,10 +101,10 @@ export const comandoRemover = (pasta: string) =>
   `comum="$(git -C '${pasta}' rev-parse --path-format=absolute --git-common-dir)" && git -C "$comum/.." worktree remove "$PWD/${pasta}" && git -C "$comum/.." worktree prune`
 
 export const comandoGuardarERemover = (pasta: string) =>
-  `git -C '${pasta}' add -A && { git -C '${pasta}' diff --cached --quiet || git -C '${pasta}' -c user.name=broto -c user.email=zeladoria@broto.chat commit -q --no-verify -m 'wip: guardado pela zeladoria'; } && ${comandoRemover(pasta).replace('worktree remove', 'worktree remove --force')}`
+  `git -C '${pasta}' add -A && { git -C '${pasta}' diff --cached --quiet || git -C '${pasta}' -c user.name=broto -c user.email=zeladoria@broto.chat commit -q --no-verify -m 'wip: saved by housekeeping'; } && ${comandoRemover(pasta).replace('worktree remove', 'worktree remove --force')}`
 
 export interface TarefaComProblema {
-  tipo: Extract<TipoAchado, 'tarefa_parada' | 'tarefa_esquecida'>
+  tipo: Extract<TipoAchado, 'stalled_task' | 'forgotten_task'>
   motivo: string
 }
 
@@ -119,31 +119,31 @@ export function problemaDaTarefa(
   execucoes: Pick<Execucao, 'estado' | 'atualizadoEm' | 'erro'>[],
   agora: number,
 ): TarefaComProblema | null {
-  if (t.arquivada || t.estado === 'feita') return null
+  if (t.arquivada || t.estado === 'done') return null
   if (execucoes.some((e) => VIVAS.includes(e.estado))) return null
   const ultima = execucoes[0]
   const mexida = Math.max(t.atualizadoEm, ultima?.atualizadoEm ?? 0)
   const parada = agora - mexida
-  if (t.estado === 'revisao')
+  if (t.estado === 'review')
     return parada >= REVISAO_ESQUECIDA_MS
-      ? { tipo: 'tarefa_esquecida', motivo: `has been in review for ${tempo(parada)} and nobody looked` }
+      ? { tipo: 'forgotten_task', motivo: `has been in review for ${tempo(parada)} and nobody looked` }
       : null
   if (!t.agenteId) return null
-  if (t.estado === 'a_fazer')
+  if (t.estado === 'todo')
     return parada >= A_FAZER_ESQUECIDA_MS
-      ? { tipo: 'tarefa_esquecida', motivo: `has been assigned for ${tempo(parada)} and has not started` }
+      ? { tipo: 'forgotten_task', motivo: `has been assigned for ${tempo(parada)} and has not started` }
       : null
   if (parada < PARADA_APOS_MS) return null
   const abertos = t.plano.filter((i) => !i.feito).length
   const porque = !ultima
     ? 'no work ran on it'
-    : ultima.estado === 'falhou'
+    : ultima.estado === 'failed'
       ? `the last run failed${ultima.erro ? ` (${ultima.erro.slice(0, 120)})` : ''}`
-      : ultima.estado === 'parada'
+      : ultima.estado === 'stopped'
         ? 'the last run was stopped'
         : 'the last run ended without closing the task'
   return {
-    tipo: 'tarefa_parada',
+    tipo: 'stalled_task',
     motivo: `has been in progress for ${tempo(parada)} with no work running: ${porque}${
       abertos ? `, with ${abertos} open ${abertos === 1 ? 'item' : 'items'} in the plan` : ''
     }`,

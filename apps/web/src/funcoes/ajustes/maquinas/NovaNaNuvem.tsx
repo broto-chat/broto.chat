@@ -73,7 +73,7 @@ export function NovaNaNuvem({ ws, pronto }: { ws: string; pronto: () => void }) 
     try {
       await api.criaMaquina(ws, {
         nome: nome.trim() || t('settings.machines.cloud.defaultName', { nome: p.nome }),
-        tipo: 'nuvem',
+        tipo: 'cloud',
         provedor: p.id,
         regiao: regiao || p.regioes[0]?.id || '',
         tamanho: tamanho || p.tamanhos[0]?.id || '',

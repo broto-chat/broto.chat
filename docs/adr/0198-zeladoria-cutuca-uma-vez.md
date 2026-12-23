@@ -1,20 +1,20 @@
-# 0198. Zeladoria cutuca uma vez e depois pergunta
+# 0198. Housekeeping nudges once and then asks
 
-Data: 21/12/2026 · Estado: aceito (segue as ADRs 0169 e 0193)
+Date: 2026-12-21 · Status: accepted (follows ADRs 0169 and 0193)
 
-## Contexto
+## Context
 
-A zeladoria manda um recado ao dono de uma tarefa parada e, se nada mudar em um dia, leva a pergunta a uma pessoa (ADR 0169). No banco local, as mesmas tarefas foram cutucadas 14 vezes em três dias e meio, uma a cada seis horas, e a pergunta nunca chegou a ninguém. Foram de 20 a 30 cutucadas por dia, metade falhando, e cada uma que terminava custava perto de 480 mil tokens de entrada.
+Housekeeping sends a note to the owner of a stalled task and, if nothing changes in a day, takes the question to a person (ADR 0169). In the local database, the same tasks were nudged 14 times in three and a half days, once every six hours, and the question never reached anyone. That was 20 to 30 nudges per day, half failing, and each one that finished cost close to 480 thousand input tokens.
 
-A causa: a execução aberta pelo próprio recado faz a tarefa parecer viva. Sem problema à vista, o achado era resolvido; seis horas depois a tarefa parecia parada de novo, um achado novo nascia e o recado saía outra vez. O prazo de um dia nunca era alcançado.
+The cause: the run opened by the note itself makes the task look alive. With no problem in sight, the finding was resolved; six hours later the task looked stalled again, a new finding was born and the note went out again. The one day deadline was never reached.
 
-## Decisão
+## Decision
 
-- Um achado de tarefa parada já cutucado não se resolve só porque a tarefa voltou a mexer. Ele segue esperando enquanto a tarefa estiver em andamento e não arquivada.
-- Ele se resolve quando a tarefa sai de "fazendo" (feita, revisão, a fazer) ou é arquivada.
-- Passado o prazo, se a tarefa estiver parada de novo, a pergunta vai para a pessoa, como a ADR 0169 já previa.
+- A stalled task finding that was already nudged is not resolved just because the task moved again. It keeps waiting while the task is in progress and not archived.
+- It is resolved when the task leaves "doing" (done, review, to do) or is archived.
+- Once the deadline passes, if the task is stalled again, the question goes to the person, as ADR 0169 already foresaw.
 
-## Consequências
+## Consequences
 
-- Cada tarefa parada recebe um recado por vez e, se não andar, vira pergunta para uma pessoa, em vez de um recado a cada seis horas.
-- Um agente que retoma a tarefa e trabalha nela por mais de um dia sem fechar recebe a pergunta mesmo assim. É o que queremos: depois de um recado, quem decide é uma pessoa.
+- Each stalled task gets one note at a time and, if it does not move, becomes a question to a person, instead of a note every six hours.
+- An agent that resumes the task and works on it for more than a day without closing gets the question anyway. That is what we want: after a note, a person decides.

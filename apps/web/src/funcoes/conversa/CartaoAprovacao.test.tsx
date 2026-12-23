@@ -15,7 +15,7 @@ const base = {
   risco: 'baixo',
   motivo: '',
   liberavel: false,
-  estado: 'aprovada',
+  estado: 'approved',
   decididaPor: null,
   decididaEm: 1,
   criadoEm: 0,
@@ -40,7 +40,7 @@ describe('CartaoAprovacao', () => {
   })
   test('pendente não renderiza', () => {
     expect(
-      renderToStaticMarkup(<VistaAprovacao ap={{ ...(base as object), estado: 'pendente' } as never} />),
+      renderToStaticMarkup(<VistaAprovacao ap={{ ...(base as object), estado: 'pending' } as never} />),
     ).toBe('')
   })
 })

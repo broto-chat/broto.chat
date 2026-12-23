@@ -193,16 +193,16 @@ export function montaSaude(e: EntradaSaude, idioma: Idioma = 'en'): SaudeServido
     const mv = m.sistema?.versao
     const defasada = !!mv && comparaVersao(mv, e.versao) !== 0
     const estado: EstadoSaude =
-      m.estado === 'erro' ? 'problema' : m.estado !== 'ligada' || defasada ? 'atencao' : 'ok'
+      m.estado === 'error' ? 'problema' : m.estado !== 'connected' || defasada ? 'atencao' : 'ok'
     linhas.push({
       id: `maquina:${m.id}`,
       titulo: m.nome,
       detalhe:
-        m.estado === 'erro'
+        m.estado === 'error'
           ? m.erro
             ? t('With error: {error}', { error: m.erro })
             : t('With error')
-          : m.estado !== 'ligada'
+          : m.estado !== 'connected'
             ? t('Disconnected')
             : `${mv ? t('Connected, version {version}', { version: mv }) : t('Connected')}${defasada ? ` ${t('(different from the server)')}` : ''}`,
       estado,

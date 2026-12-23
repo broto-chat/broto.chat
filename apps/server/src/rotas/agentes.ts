@@ -22,7 +22,7 @@ export function rotas({
   exigeGerencia,
   exigeFalar,
 }: Contexto) {
-  w.get('/agentes', (c) =>
+  w.get('/agents', (c) =>
     c.json(doEscopo(c, db.agentes(c.get('workspace').id, c.req.query('arquivados') === '1'), (a) => a.id)),
   )
 
@@ -40,7 +40,7 @@ export function rotas({
     }
   }
 
-  w.post('/agentes', async (c) => {
+  w.post('/agents', async (c) => {
     const ws = c.get('workspace')
     exige(c, 'agentes.criar')
     const b = await corpo(c, esquemaAgente)
@@ -88,7 +88,7 @@ export function rotas({
     return c.json({ agente: a, conversaId: dm.id }, 201)
   })
 
-  w.get('/agentes/:id', (c) => {
+  w.get('/agents/:id', (c) => {
     const ws = c.get('workspace')
     const a = doWs(db.agente(c.req.param('id')), ws)
     if (!visao(c).ve(a.id)) throw new ErroPedido(404, 'Not found.')
@@ -101,7 +101,7 @@ export function rotas({
     })
   })
 
-  w.patch('/agentes/:id', async (c) => {
+  w.patch('/agents/:id', async (c) => {
     const ws = c.get('workspace')
     const antes = doWs(db.agente(c.req.param('id')), ws)
     const b = await corpo(
@@ -169,7 +169,7 @@ export function rotas({
     return c.json(a)
   })
 
-  w.post('/agentes/:id/duplicar', (c) => {
+  w.post('/agents/:id/duplicate', (c) => {
     const ws = c.get('workspace')
     exige(c, 'agentes.criar')
     const a = doWs(db.agente(c.req.param('id')), ws)
@@ -215,7 +215,7 @@ export function rotas({
     return c.json({ agente: pronto, conversaId: conversa.id }, 201)
   })
 
-  w.get('/agentes/:id/versoes', (c) => {
+  w.get('/agents/:id/versions', (c) => {
     const ws = c.get('workspace')
     const a = doWs(db.agente(c.req.param('id')), ws)
     const versoes = db
@@ -229,7 +229,7 @@ export function rotas({
     return c.json(versoes)
   })
 
-  w.post('/agentes/:id/arquivar', (c) => {
+  w.post('/agents/:id/archive', (c) => {
     const ws = c.get('workspace')
     exigeGerencia(c, db.agente(c.req.param('id')))
     const a = doWs(db.agente(c.req.param('id')), ws)
@@ -247,14 +247,14 @@ export function rotas({
     return c.json(novo)
   })
 
-  w.post('/agentes/:id/conversa', (c) => {
+  w.post('/agents/:id/conversation', (c) => {
     const ws = c.get('workspace')
     const a = doWs(db.agente(c.req.param('id')), ws)
     exigeFalar(c, a)
     return c.json(motor.direta(ws.id, c.get('pessoa').id, a))
   })
 
-  w.get('/agentes/:id/arquivos', async (c) => {
+  w.get('/agents/:id/files', async (c) => {
     const ws = c.get('workspace')
     const a = doWs(db.agente(c.req.param('id')), ws)
     const pasta = pastaDoAgente(cfg.DATA_DIR, a.id)
@@ -272,7 +272,7 @@ export function rotas({
     return c.json(lista.sort((x, y) => Number(y.pasta) - Number(x.pasta) || x.nome.localeCompare(y.nome)))
   })
 
-  w.get('/agentes/:id/arquivo', async (c) => {
+  w.get('/agents/:id/file', async (c) => {
     const ws = c.get('workspace')
     const a = doWs(db.agente(c.req.param('id')), ws)
     const alvo = dentro(pastaDoAgente(cfg.DATA_DIR, a.id), c.req.query('caminho') ?? '')

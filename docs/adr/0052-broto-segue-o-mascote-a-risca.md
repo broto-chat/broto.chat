@@ -30,7 +30,7 @@ what the mascot engine already does and left the Broto with two ways of moving.
 - **Notch:** the page only chooses where the Broto looks (`look`, with the mouse coming from Swift) and which
   catalog gesture to play (request, delivery and failure notice; opening the island; repeated clicks). The
   Swift helper still accepts the `prefs` message of protocol v1, but the app no longer sends it; removing it
-  from Swift waits until there is a Mac in CI. (Update 12/21/2026: the app went back to sending `prefs`
+  from Swift waits until there is a Mac in CI. (Update 2026-12-21: the app went back to sending `prefs`
   with ADR 0192, #831, now carrying `escala`, the notch size.)
 - **Parity checked:** `scripts/confere-mascote.ts` compares ids and the `broto-pet.js` hash with the
   mascot repository. Colors and expressions come from the mascot's `public/broto/tokens.json` and must be

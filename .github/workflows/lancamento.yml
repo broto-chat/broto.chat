@@ -48,7 +48,7 @@ jobs:
           dpkg-deb --info build/*.deb
           test -s build/*-windows-x64-setup.exe
       # post-upload checklist (#765): starts the x64 server from the tar.gz itself and checks /api/health
-      # (publico field) and /api/mcp/ponte (other than 404). If it fails, the release is not published.
+      # (publico field) and /api/mcp/bridge (other than 404). If it fails, the release is not published.
       - name: start the packaged server and check it
         run: |
           rm -rf "$RUNNER_TEMP/servidor-x64" && mkdir "$RUNNER_TEMP/servidor-x64"

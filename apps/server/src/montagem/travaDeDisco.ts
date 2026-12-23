@@ -34,7 +34,7 @@ export function criaTravaDeDisco({
     motor.processos.encerra()
     for (const w of db.todosWorkspaces())
       for (const m of db.maquinas(w.id)) {
-        if (m.tipo !== 'servidor' || !maquinas.ligada(m.id)) continue
+        if (m.tipo !== 'server' || !maquinas.ligada(m.id)) continue
         for (const a of db.agentes(w.id)) {
           const r = await maquinas
             .pede<{ processos?: { id: string; estado: string }[] }>(

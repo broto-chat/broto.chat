@@ -17,7 +17,7 @@ export const TIPOS: {
   emBreve?: boolean
 }[] = [
   {
-    tipo: 'servidor',
+    tipo: 'server',
     get titulo() {
       return t('common.machines.server.title')
     },
@@ -37,7 +37,7 @@ export const TIPOS: {
     icone: 'pilha',
   },
   {
-    tipo: 'conectada',
+    tipo: 'connected',
     get titulo() {
       return t('common.machines.connected.title')
     },
@@ -47,7 +47,7 @@ export const TIPOS: {
     icone: 'tomada',
   },
   {
-    tipo: 'nuvem',
+    tipo: 'cloud',
     get titulo() {
       return t('common.machines.cloud.title')
     },
@@ -59,16 +59,16 @@ export const TIPOS: {
 ]
 
 export const NOME_TIPO: Record<Maquina['tipo'], string> = {
-  get servidor() {
+  get server() {
     return t('common.machines.kind.server')
   },
   get docker() {
     return t('common.machines.kind.docker')
   },
-  get conectada() {
+  get connected() {
     return t('common.machines.kind.connected')
   },
-  get nuvem() {
+  get cloud() {
     return t('common.machines.kind.cloud')
   },
 }
@@ -76,21 +76,21 @@ export const NOME_TIPO: Record<Maquina['tipo'], string> = {
 export function EstadoMaquina({ m }: { m: Maquina }) {
   const { t } = useT()
   const papel =
-    m.estado === 'ligada'
+    m.estado === 'connected'
       ? 'pronto'
-      : m.estado === 'erro'
+      : m.estado === 'error'
         ? 'erro'
-        : m.estado === 'nova'
+        : m.estado === 'new'
           ? 'atencao'
           : 'neutro'
   const texto =
-    m.estado === 'ligada'
+    m.estado === 'connected'
       ? t('common.machines.on')
-      : m.estado === 'nova'
-        ? m.tipo === 'nuvem'
+      : m.estado === 'new'
+        ? m.tipo === 'cloud'
           ? t('common.machines.creating')
           : t('common.machines.waiting')
-        : m.estado === 'erro'
+        : m.estado === 'error'
           ? (m.erro ?? t('common.machines.error'))
           : `${t('common.machines.off')}${m.ultimoSinal ? ` ${quando(m.ultimoSinal)}` : ''}`
   return (

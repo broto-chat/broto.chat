@@ -1,6 +1,6 @@
 # 0141. Settings without traps: safe access by default, the read rule on screen, and the server backup from the UI
 
-Date: 17/12/2026 · Status: accepted
+Date: 2026-12-17 · Status: accepted
 
 ## Context
 

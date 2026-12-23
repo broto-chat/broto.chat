@@ -19,13 +19,13 @@ export function appsDoMac(build: string, versao: string): AppDoMac[] {
   }))
   const faltam = apps.filter((a) => !existsSync(a.app) || !existsSync(a.zip)).map((a) => a.arch)
   if (faltam.length > 0)
-    throw new Error(`falta o app ou o zip de Mac ${faltam.join(' e ')}: rode o empacota.ts das duas`)
+    throw new Error(`missing the app or zip for Mac ${faltam.join(' and ')}: run empacota.ts for both`)
   const esperados = new Set(apps.map((a) => a.zip))
   const sobrando = (existsSync(build) ? readdirSync(build) : [])
     .filter((nome) => /^broto\.chat-.*-mac-.*\.zip$/.test(nome))
     .map((nome) => join(build, nome))
     .filter((zip) => !esperados.has(zip))
-  if (sobrando.length > 0) throw new Error(`zip de Mac sem app para notarizar: ${sobrando.join(', ')}`)
+  if (sobrando.length > 0) throw new Error(`Mac zip with no app to notarize: ${sobrando.join(', ')}`)
   return apps
 }
 
@@ -34,17 +34,17 @@ export function resultadoDaNotarizacao(json: string): { id: string; aceito: bool
   try {
     r = JSON.parse(json)
   } catch {
-    throw new Error('o notarytool não respondeu em JSON')
+    throw new Error('notarytool did not respond with JSON')
   }
   const id = typeof r.id === 'string' ? r.id : ''
-  const status = typeof r.status === 'string' ? r.status : 'desconhecido'
+  const status = typeof r.status === 'string' ? r.status : 'unknown'
   return { id, aceito: status === 'Accepted', status }
 }
 
 async function notariza({ arch, app, zip }: AppDoMac, chave: string[]) {
-  console.log(`\n· ${arch}: enviando para a notarização da Apple`)
+  console.log(`\n· ${arch}: sending to Apple notarization`)
   if (!existsSync(join(app, 'Contents', 'Resources', AJUDANTE_NOTCH)))
-    throw new Error(`o app ${arch} saiu sem o ajudante do notch`)
+    throw new Error(`the ${arch} app shipped without the notch helper`)
 
   const saida = await $`xcrun notarytool submit ${zip} ${chave} --wait --timeout 1h --output-format json`
     .nothrow()
@@ -53,7 +53,7 @@ async function notariza({ arch, app, zip }: AppDoMac, chave: string[]) {
   console.log(`  ${arch}: ${r.status}${r.id ? ` (${r.id})` : ''}`)
   if (!r.aceito) {
     if (r.id) await $`xcrun notarytool log ${r.id} ${chave}`.nothrow()
-    throw new Error(`a Apple não notarizou o app ${arch} (${r.status})`)
+    throw new Error(`Apple did not notarize the ${arch} app (${r.status})`)
   }
 
   await $`xcrun stapler staple ${app}`
@@ -62,7 +62,7 @@ async function notariza({ arch, app, zip }: AppDoMac, chave: string[]) {
   await $`spctl --assess --type execute --verbose=2 ${app}`
   rmSync(zip, { force: true })
   await $`ditto -c -k --keepParent ${app} ${zip}`
-  console.log(`  ${arch}: notarizado, grampeado e zip refeito`)
+  console.log(`  ${arch}: notarized, stapled and zip rebuilt`)
 }
 
 export function chaveDaNotarizacao(): string[] | null {
@@ -73,7 +73,7 @@ export function chaveDaNotarizacao(): string[] | null {
 
 if (import.meta.main) {
   const chave = chaveDaNotarizacao()
-  if (!chave) throw new Error('faltam ASC_KEY_P8, ASC_KEY_ID ou ASC_ISSUER_ID para a notarização')
+  if (!chave) throw new Error('ASC_KEY_P8, ASC_KEY_ID or ASC_ISSUER_ID is missing for notarization')
   const raiz = join(import.meta.dir, '..')
   const versao = (await Bun.file(join(raiz, 'package.json')).json()).version as string
   const apps = appsDoMac(join(raiz, 'build'), versao)

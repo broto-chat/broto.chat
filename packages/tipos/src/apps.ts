@@ -11,8 +11,8 @@ export interface Conexao {
   transporte: 'http' | 'stdio'
   url: string
   args: string[]
-  autenticacao: 'nenhuma' | 'token' | 'oauth' | 'github-app'
-  estado: 'nova' | 'ligada' | 'precisa-entrar' | 'erro' | 'desligada'
+  autenticacao: 'none' | 'token' | 'oauth' | 'github-app'
+  estado: 'new' | 'connected' | 'needs-login' | 'error' | 'disconnected'
   erro: string | null
   ferramentas: FerramentaApp[]
   cabecalhos: string[]

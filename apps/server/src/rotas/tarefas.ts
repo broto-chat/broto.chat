@@ -1,11 +1,12 @@
 import { z } from 'zod'
 import type { Contexto } from '../http/contexto'
+import { enumeraAceitandoAntigo } from '../http/esquemas'
 import { corpo, doWs, ErroPedido } from '../http/pedido'
 
 export function rotas({ w, db, avisa, motor, doEscopo, exige }: Contexto) {
-  w.get('/tarefas', (c) => c.json(doEscopo(c, db.tarefas(c.get('workspace').id), (t) => t.agenteId)))
+  w.get('/tasks', (c) => c.json(doEscopo(c, db.tarefas(c.get('workspace').id), (t) => t.agenteId)))
 
-  w.post('/tarefas', async (c) => {
+  w.post('/tasks', async (c) => {
     const ws = c.get('workspace')
     exige(c, 'rotinas.criar')
     const b = await corpo(
@@ -15,7 +16,7 @@ export function rotas({ w, db, avisa, motor, doEscopo, exige }: Contexto) {
         descricao: z.string().max(10_000).default(''),
         agenteId: z.string().nullable().default(null),
         prazo: z.number().int().positive().nullable().default(null),
-        prioridade: z.enum(['baixa', 'normal', 'alta']).default('normal'),
+        prioridade: enumeraAceitandoAntigo('tasks.priority', ['low', 'normal', 'high']).default('normal'),
       }),
     )
     if (b.agenteId) doWs(db.agente(b.agenteId), ws)
@@ -24,7 +25,7 @@ export function rotas({ w, db, avisa, motor, doEscopo, exige }: Contexto) {
     return c.json(t, 201)
   })
 
-  w.patch('/tarefas/:id', async (c) => {
+  w.patch('/tasks/:id', async (c) => {
     const ws = c.get('workspace')
     const t = doWs(db.tarefa(c.req.param('id')), ws)
     const b = await corpo(
@@ -32,10 +33,10 @@ export function rotas({ w, db, avisa, motor, doEscopo, exige }: Contexto) {
       z.object({
         titulo: z.string().trim().min(1).max(200).optional(),
         descricao: z.string().max(10_000).optional(),
-        estado: z.enum(['a_fazer', 'fazendo', 'revisao', 'feita']).optional(),
+        estado: enumeraAceitandoAntigo('tasks.state', ['todo', 'doing', 'review', 'done']).optional(),
         agenteId: z.string().nullable().optional(),
         prazo: z.number().int().positive().nullable().optional(),
-        prioridade: z.enum(['baixa', 'normal', 'alta']).optional(),
+        prioridade: enumeraAceitandoAntigo('tasks.priority', ['low', 'normal', 'high']).optional(),
         arquivada: z.boolean().optional(),
         continuar: z.boolean().optional(),
       }),
@@ -46,7 +47,7 @@ export function rotas({ w, db, avisa, motor, doEscopo, exige }: Contexto) {
     return c.json(nova)
   })
 
-  w.post('/tarefas/:id/comentarios', async (c) => {
+  w.post('/tasks/:id/comments', async (c) => {
     const ws = c.get('workspace')
     const t = doWs(db.tarefa(c.req.param('id')), ws)
     const b = await corpo(c, z.object({ texto: z.string().trim().min(1).max(5000) }))
@@ -55,9 +56,9 @@ export function rotas({ w, db, avisa, motor, doEscopo, exige }: Contexto) {
     return c.json(nova, 201)
   })
 
-  w.post('/tarefas/arquivar-feitas', (c) => {
+  w.post('/tasks/archive-done', (c) => {
     const ws = c.get('workspace')
-    const feitas = db.tarefas(ws.id).filter((x) => x.estado === 'feita' && !x.arquivada)
+    const feitas = db.tarefas(ws.id).filter((x) => x.estado === 'done' && !x.arquivada)
     for (const t of doEscopo(c, feitas, (x) => x.agenteId)) {
       const x = db.atualizaTarefa(t.id, { arquivada: true })
       if (x) avisa(ws.id, { tipo: 'tarefa', tarefa: x })
@@ -65,13 +66,13 @@ export function rotas({ w, db, avisa, motor, doEscopo, exige }: Contexto) {
     return c.json({ ok: true })
   })
 
-  w.delete('/tarefas/:id', (c) => {
+  w.delete('/tasks/:id', (c) => {
     const t = doWs(db.tarefa(c.req.param('id')), c.get('workspace'))
     db.apagaTarefa(t.id)
     return c.json({ ok: true })
   })
 
-  w.post('/tarefas/:id/comecar', (c) => {
+  w.post('/tasks/:id/start', (c) => {
     const ws = c.get('workspace')
     const t = doWs(db.tarefa(c.req.param('id')), ws)
     if (!t.agenteId) throw new ErroPedido(400, 'Pick an agent for the task.')
@@ -86,7 +87,7 @@ export function rotas({ w, db, avisa, motor, doEscopo, exige }: Contexto) {
       pedido: `Tarefa #${t.numero}: ${t.titulo}${t.descricao ? `\n\n${t.descricao}` : ''}`,
       titulo: t.titulo,
     })
-    const nova = db.atualizaTarefa(t.id, { estado: 'fazendo', voltas: 0 })
+    const nova = db.atualizaTarefa(t.id, { estado: 'doing', voltas: 0 })
     if (nova) avisa(ws.id, { tipo: 'tarefa', tarefa: nova })
     motor.enfileira(e)
     return c.json(e, 201)

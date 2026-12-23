@@ -1,17 +1,17 @@
-// O que o ajudante lê do Mac (ADR 0039, passo 5): se a tela tem notch, a bateria, o modo de
-// economia de energia e o movimento reduzido. Só leitura local: sem rede, sem arquivo.
+// What the helper reads from the Mac (ADR 0039, step 5): whether the screen has a notch, the battery, the
+// low power mode and reduced motion. Local read only: no network, no file.
 
 import AppKit
 import Foundation
 import IOKit.ps
 import NotchPonte
 
-/// Alguma tela deste Mac tem notch (a área segura do topo é maior que zero).
+/// Some screen of this Mac has a notch (the top safe area is greater than zero).
 func temNotch() -> Bool {
   NSScreen.screens.contains { $0.safeAreaInsets.top > 0 }
 }
 
-/// Bateria e economia de energia agora.
+/// Battery and low power mode now.
 func energiaAgora() -> Energia {
   var e = Energia(economia: ProcessInfo.processInfo.isLowPowerModeEnabled)
   guard let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
@@ -29,13 +29,13 @@ func energiaAgora() -> Energia {
   return e
 }
 
-/// Movimento reduzido nos ajustes de acessibilidade.
+/// Reduced motion in the accessibility settings.
 func reduzMovimentoAgora() -> Bool {
   NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
 }
 
-/// Acompanha energia e movimento reduzido e avisa quando mudam. As notificações do sistema
-/// chegam na hora; a conferência de tempos em tempos cobre a carga da bateria caindo aos poucos.
+/// Follows power and reduced motion and notifies when they change. The system notifications
+/// arrive at once; checking from time to time covers the battery charge falling bit by bit.
 final class Sistema {
   private let fila: DispatchQueue
   private let aoMudar: (Energia, Bool) -> Void

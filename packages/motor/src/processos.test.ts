@@ -104,7 +104,7 @@ describe('processos em segundo plano', () => {
     })
     expect(String(r)).toContain('in the background')
     const [vigia] = c.db.vigiasDoAgente(c.agente.id, true)
-    expect(vigia?.tipo).toBe('processo')
+    expect(vigia?.tipo).toBe('process')
     expect(vigia?.conversaId).toBe(c.conversa.id)
     const id = String(vigia?.alvo.processo)
 
@@ -125,7 +125,7 @@ describe('processos em segundo plano', () => {
     expect(c.recebidos[0]?.chave).toBe(`vigia:${vigia?.id}`)
     expect(c.recebidos[0]?.texto).toContain('code 3')
     expect(c.recebidos[0]?.texto).toContain('feito')
-    expect(c.db.vigia(vigia?.id as string)?.estado).toBe('disparou')
+    expect(c.db.vigia(vigia?.id as string)?.estado).toBe('fired')
 
     // dispara uma vez só
     await c.motor.verificaVigias()
@@ -140,7 +140,7 @@ describe('processos em segundo plano', () => {
     const [vigia] = c.db.vigiasDoAgente(c.agente.id, true)
     const id = String(vigia?.alvo.processo)
     expect(String(await ferramenta('processo_parar').executa(ctx, { id }))).toContain('stopped')
-    expect(c.db.vigia(vigia?.id as string)?.estado).toBe('cancelada')
+    expect(c.db.vigia(vigia?.id as string)?.estado).toBe('canceled')
     await c.motor.verificaVigias()
     expect(c.recebidos).toHaveLength(0)
   })
@@ -153,14 +153,14 @@ describe('processos em segundo plano', () => {
       conversaId: c.conversa.id,
       threadId: null,
       pessoaId: c.p.id,
-      tipo: 'processo',
+      tipo: 'process',
       alvo: { processo: 'nao-existe' },
       motivo: 'x',
       proximaEm: 0,
       expiraEm: Date.now() - 1,
     })
     await c.motor.verificaVigias()
-    expect(c.db.vigia(v.id)?.estado).toBe('vencida')
+    expect(c.db.vigia(v.id)?.estado).toBe('expired')
     expect(c.recebidos).toHaveLength(0)
   })
 
@@ -221,7 +221,7 @@ describe('processos em segundo plano', () => {
       conversaId: c.conversa.id,
       threadId: null,
       pessoaId: c.p.id,
-      tipo: 'processo',
+      tipo: 'process',
       alvo: { processo: p.id, nome: p.nome, segredos: ['API_TOKEN'] },
       motivo: 'x',
       proximaEm: 0,
@@ -229,7 +229,7 @@ describe('processos em segundo plano', () => {
     })
     await espera(() => c.motor.processos.ve(c.agente.id, c.pasta, p.id).estado !== 'rodando')
     await c.motor.verificaVigias()
-    expect(c.db.vigia(v.id)?.estado).toBe('disparou')
+    expect(c.db.vigia(v.id)?.estado).toBe('fired')
     expect(c.recebidos[0]?.texto).not.toContain('vazou-isto')
     expect(c.recebidos[0]?.texto).toContain('withheld')
   })

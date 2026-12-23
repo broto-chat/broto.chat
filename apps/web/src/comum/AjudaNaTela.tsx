@@ -43,7 +43,7 @@ export function FormAjudaTela({ aprovacao }: { aprovacao: Aprovacao }) {
     setOcupado(true)
     setErro('')
     try {
-      await api.decide(ws, aprovacao.id, 'recusada', false, undefined, aprovacao.versao)
+      await api.decide(ws, aprovacao.id, 'declined', false, undefined, aprovacao.versao)
       setAberta(false)
     } catch (e) {
       setErro(erroDaDecisao(e, atualiza, (e as Error).message))
@@ -55,7 +55,7 @@ export function FormAjudaTela({ aprovacao }: { aprovacao: Aprovacao }) {
   return (
     <div className="form-ajuda-tela">
       {detalhe && <p className="discreto ajuda-tela-detalhe">{detalhe}</p>}
-      {!m || m.estado !== 'ligada' ? (
+      {!m || m.estado !== 'connected' ? (
         <p className="discreto pequeno">{t('common.helpScreen.off', { name: agente.nome })}</p>
       ) : null}
       <div className="linha">
@@ -63,7 +63,7 @@ export function FormAjudaTela({ aprovacao }: { aprovacao: Aprovacao }) {
           pequeno
           tipo="principal"
           icone="computador"
-          disabled={!m || m.estado !== 'ligada' || !podeAssumir || ocupado}
+          disabled={!m || m.estado !== 'connected' || !podeAssumir || ocupado}
           title={podeAssumir ? undefined : t('common.helpScreen.onlyOwner', { name: agente.nome })}
           onClick={() => setAberta(true)}
         >

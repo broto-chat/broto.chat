@@ -16,14 +16,14 @@ import { MotorPreparo } from './preparo'
 
 export abstract class MotorVigias extends MotorPreparo {
   disparaVigia(v: Vigia, texto: string, titulo: string) {
-    if (v.estado !== 'ativa') return false
-    this.db.atualizaVigia(v.id, { estado: 'disparou', disparouEm: agora() })
+    if (v.estado !== 'active') return false
+    this.db.atualizaVigia(v.id, { estado: 'fired', disparouEm: agora() })
     const agente = this.db.agente(v.agenteId)
     if (!agente || agente.arquivado) return false
     this.recebe({
       workspaceId: v.workspaceId,
       agenteId: v.agenteId,
-      tipo: 'mensagem',
+      tipo: 'message',
       chave: `vigia:${v.id}`,
       conversaId: v.conversaId,
       threadId: v.threadId,
@@ -41,11 +41,11 @@ export abstract class MotorVigias extends MotorPreparo {
       const t = agora()
       for (const v of this.db.vigiasVencidas(t)) {
         if (v.expiraEm <= t) {
-          this.db.atualizaVigia(v.id, { estado: 'vencida' })
+          this.db.atualizaVigia(v.id, { estado: 'expired' })
           continue
         }
-        if (v.tipo === 'processo') await this.confereProcesso(v)
-        else if (v.tipo === 'pagina') await this.conferePagina(v)
+        if (v.tipo === 'process') await this.confereProcesso(v)
+        else if (v.tipo === 'page') await this.conferePagina(v)
         else this.db.atualizaVigia(v.id, { proximaEm: v.expiraEm })
       }
     } finally {
@@ -54,7 +54,7 @@ export abstract class MotorVigias extends MotorPreparo {
   }
 
   chamaGancho(v: Vigia, corpo: string, entrega: string | null) {
-    if (v.estado !== 'ativa' || v.expiraEm <= agora()) return false
+    if (v.estado !== 'active' || v.expiraEm <= agora()) return false
     const repetir = v.alvo.repetir === true
     const chamadas = (Number(v.alvo.chamadas) || 0) + 1
     const texto =
@@ -67,7 +67,7 @@ export abstract class MotorVigias extends MotorPreparo {
     this.recebe({
       workspaceId: v.workspaceId,
       agenteId: v.agenteId,
-      tipo: 'mensagem',
+      tipo: 'message',
       chave: `vigia:${v.id}:${entrega ?? chamadas}`,
       conversaId: v.conversaId,
       threadId: v.threadId,
@@ -83,7 +83,7 @@ export abstract class MotorVigias extends MotorPreparo {
     const agente = this.db.agente(v.agenteId)
     const web = agente?.acessos.web ?? 'nenhum'
     if (!agente || agente.arquivado || web === 'nenhum') {
-      this.db.atualizaVigia(v.id, { estado: 'cancelada' })
+      this.db.atualizaVigia(v.id, { estado: 'canceled' })
       return
     }
     const proxima = agora() + Math.max(MIN_MINUTOS_PAGINA, alvo.aCada) * 60_000

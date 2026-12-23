@@ -50,13 +50,13 @@ export function useDelegacao(id: string) {
 }
 
 export const ESTADO_DELEGACAO: Record<EstadoDelegacao, { texto: Chave; papel: Papel }> = {
-  enviada: { texto: 'common.delegation.sent', papel: 'agendado' },
-  trabalhando: { texto: 'common.delegation.working', papel: 'ao-vivo' },
-  precisa_info: { texto: 'common.delegation.needsInfo', papel: 'atencao' },
-  concluida: { texto: 'common.delegation.answered', papel: 'pronto' },
-  falhou: { texto: 'common.delegation.failed', papel: 'erro' },
-  expirou: { texto: 'common.delegation.expired', papel: 'erro' },
-  cancelada: { texto: 'common.delegation.canceled', papel: 'neutro' },
+  sent: { texto: 'common.delegation.sent', papel: 'agendado' },
+  working: { texto: 'common.delegation.working', papel: 'ao-vivo' },
+  needs_info: { texto: 'common.delegation.needsInfo', papel: 'atencao' },
+  completed: { texto: 'common.delegation.answered', papel: 'pronto' },
+  failed: { texto: 'common.delegation.failed', papel: 'erro' },
+  expired: { texto: 'common.delegation.expired', papel: 'erro' },
+  canceled: { texto: 'common.delegation.canceled', papel: 'neutro' },
 }
 
 export function CartaoDelegacao({ delegacaoId }: { delegacaoId: string }) {

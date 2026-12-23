@@ -5,7 +5,7 @@ import { exige, type Pedido, type Resposta } from '../servidor'
 
 function usosDemo(c: Conexao): UsoDeConexao[] {
   const quem = agentes.filter((a) => (a.acessos[`app:${c.id}`] ?? 'nenhum') !== 'nenhum')
-  if (!quem.length || !c.ferramentas.length || c.estado !== 'ligada') return []
+  if (!quem.length || !c.ferramentas.length || c.estado !== 'connected') return []
   const n = conexoes.indexOf(c)
   return Array.from({ length: 6 + ((n * 5) % 9) }, (_, i) => {
     const t = c.ferramentas[i % c.ferramentas.length] as Conexao['ferramentas'][number]
@@ -106,9 +106,9 @@ export function rotas(p: Pedido): Resposta | undefined {
         return [200, { ok: true }]
       }
       if (typeof b.nome === 'string') c.nome = b.nome
-      if (b.ligada === false) c.estado = 'desligada'
+      if (b.ligada === false) c.estado = 'disconnected'
       if (b.ligada === true) {
-        c.estado = 'ligada'
+        c.estado = 'connected'
         c.erro = null
       }
       c.atualizadoEm = agora()

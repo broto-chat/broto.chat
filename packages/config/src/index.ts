@@ -45,7 +45,7 @@ export const esquema = z.object({
   CODEX_BIN: z.string().default('codex'),
   SMTP_URL: z
     .string()
-    .regex(/^smtps?:\/\//, 'use smtp:// ou smtps://')
+    .regex(/^smtps?:\/\//, 'use smtp:// or smtps://')
     .optional(),
   AUDITORIA_WEBHOOK_URL: z.url().optional(),
   SMTP_DE: z.string().default('broto.chat <naoresponda@broto.chat>'),
@@ -55,7 +55,7 @@ export const esquema = z.object({
     .transform((v) => v === 'true'),
   LOG_NIVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
   LOG_FORMATO: z.enum(['json', 'texto']).default('texto'),
-  METRICAS_TOKEN: z.string().min(32, 'precisa de pelo menos 32 caracteres').optional(),
+  METRICAS_TOKEN: z.string().min(32, 'needs at least 32 characters').optional(),
   LIMITE_TENTATIVAS: z.coerce.number().int().positive().default(10),
   LIMITE_JANELA_S: z.coerce.number().int().positive().default(900),
   MAX_CONTAS_IA: z.coerce.number().int().positive().default(50),
@@ -93,23 +93,23 @@ export type Config = z.infer<typeof esquema>
 function mensagem(i: z.core.$ZodIssue): string {
   switch (i.code) {
     case 'invalid_type':
-      return `valor inválido, esperava ${tipoPt(i.expected)}`
+      return `invalid value, expected ${tipoEn(i.expected)}`
     case 'too_small':
       return i.origin === 'string'
-        ? `precisa de pelo menos ${i.minimum} caracteres`
-        : `precisa ser maior ou igual a ${i.minimum}`
+        ? `needs at least ${i.minimum} characters`
+        : `must be greater than or equal to ${i.minimum}`
     case 'invalid_format':
-      if (i.format === 'url') return 'precisa ser um endereço completo (ex.: https://exemplo.com)'
-      return i.format === 'regex' ? i.message : 'formato inválido'
+      if (i.format === 'url') return 'must be a full address (e.g. https://example.com)'
+      return i.format === 'regex' ? i.message : 'invalid format'
     case 'invalid_value':
-      return `use um destes valores: ${i.values.map(String).join(', ')}`
+      return `use one of these values: ${i.values.map(String).join(', ')}`
     default:
       return i.message
   }
 }
 
-function tipoPt(t: string): string {
-  return t === 'number' ? 'um número' : t === 'int' ? 'um número inteiro' : 'texto'
+function tipoEn(t: string): string {
+  return t === 'number' ? 'a number' : t === 'int' ? 'an integer' : 'text'
 }
 
 export function descreveErros(erro: z.ZodError): string {
@@ -157,7 +157,7 @@ export function config(env: Record<string, string | undefined> = process.env): C
   if (cache && env === process.env) return cache
   const lido = esquema.safeParse(env)
   if (!lido.success) {
-    throw new Error(`Configuração inválida:\n${descreveErros(lido.error)}`)
+    throw new Error(`Invalid configuration:\n${descreveErros(lido.error)}`)
   }
   if (env === process.env) cache = lido.data
   return lido.data

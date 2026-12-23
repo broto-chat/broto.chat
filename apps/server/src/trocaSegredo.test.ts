@@ -44,15 +44,15 @@ describe('troca do segredo mestre', () => {
     const velho = await criaCifra(ANTIGO)
     const db = new Banco(join(dir, 'broto.db'))
     const seg = db.sql
-      .query('SELECT valor FROM segredos WHERE workspace_id = ? AND nome = ?')
+      .query('SELECT value FROM secrets WHERE workspace_id = ? AND name = ?')
       .get(wsId, 'OPENAI') as {
-      valor: string
+      value: string
     }
-    expect(await novo.decifra(seg.valor)).toBe('sk-token-1')
-    await expect(velho.decifra(seg.valor)).rejects.toThrow()
-    const cofre = db.sql.query('SELECT valor FROM cofre').get() as { valor: string }
-    expect(await novo.decifra(cofre.valor)).toBe('ghp_valor')
-    const pes = db.sql.query('SELECT totp FROM pessoas WHERE id = ?').get(pessoaId) as { totp: string }
+    expect(await novo.decifra(seg.value)).toBe('sk-token-1')
+    await expect(velho.decifra(seg.value)).rejects.toThrow()
+    const cofre = db.sql.query('SELECT value FROM vault').get() as { value: string }
+    expect(await novo.decifra(cofre.value)).toBe('ghp_valor')
+    const pes = db.sql.query('SELECT totp FROM people WHERE id = ?').get(pessoaId) as { totp: string }
     expect(await novo.decifra(pes.totp)).toBe('JBSWY3DPEHPK3PXP')
     db.fecha()
   })
@@ -64,8 +64,8 @@ describe('troca do segredo mestre', () => {
     expect(statSync(r.copia).mode & 0o777).toBe(0o600)
     const velho = await criaCifra(ANTIGO)
     const copia = new Banco(r.copia)
-    const seg = copia.sql.query("SELECT valor FROM segredos WHERE nome = 'OPENAI'").get() as { valor: string }
-    expect(await velho.decifra(seg.valor)).toBe('sk-token-1')
+    const seg = copia.sql.query("SELECT value FROM secrets WHERE name = 'OPENAI'").get() as { value: string }
+    expect(await velho.decifra(seg.value)).toBe('sk-token-1')
     copia.fecha()
   })
 
@@ -93,8 +93,8 @@ describe('troca do segredo mestre', () => {
     expect(statSync(join(dir, 'segredo.novo')).mode & 0o777).toBe(0o600)
     expect(readdirSync(dir).filter((f) => f.endsWith('.tmp'))).toEqual([])
     const db = new Banco(join(dir, 'broto.db'))
-    const seg = db.sql.query("SELECT valor FROM segredos WHERE nome = 'OPENAI'").get() as { valor: string }
-    expect(await (await criaCifra(NOVO)).decifra(seg.valor)).toBe('sk-token-1')
+    const seg = db.sql.query("SELECT value FROM secrets WHERE name = 'OPENAI'").get() as { value: string }
+    expect(await (await criaCifra(NOVO)).decifra(seg.value)).toBe('sk-token-1')
     db.fecha()
   })
 
@@ -116,8 +116,8 @@ describe('troca do segredo mestre', () => {
       trocaSegredo({ dataDir: dir, segredoAntigo: 'c'.repeat(40), segredoNovo: NOVO }),
     ).rejects.toThrow(/Nothing was changed/)
     const db = new Banco(join(dir, 'broto.db'))
-    const seg = db.sql.query("SELECT valor FROM segredos WHERE nome = 'OPENAI'").get() as { valor: string }
-    expect(await (await criaCifra(ANTIGO)).decifra(seg.valor)).toBe('sk-token-1')
+    const seg = db.sql.query("SELECT value FROM secrets WHERE name = 'OPENAI'").get() as { value: string }
+    expect(await (await criaCifra(ANTIGO)).decifra(seg.value)).toBe('sk-token-1')
     db.fecha()
     expect(antes.length).toBeGreaterThan(0)
     expect(existsSync(join(dir, 'segredo'))).toBe(false)
@@ -185,8 +185,8 @@ describe('troca do segredo mestre', () => {
       trocaSegredo({ dataDir: dir, segredoAntigo: ANTIGO, segredoNovo: NOVO, ambiente: amb }),
     ).rejects.toThrow()
     const db = new Banco(join(dir, 'broto.db'))
-    const seg = db.sql.query("SELECT valor FROM segredos WHERE nome = 'OPENAI'").get() as { valor: string }
-    expect(await (await criaCifra(ANTIGO)).decifra(seg.valor)).toBe('sk-token-1')
+    const seg = db.sql.query("SELECT value FROM secrets WHERE name = 'OPENAI'").get() as { value: string }
+    expect(await (await criaCifra(ANTIGO)).decifra(seg.value)).toBe('sk-token-1')
     db.fecha()
     expect(existsSync(join(dir, 'segredo.novo'))).toBe(false)
   })
@@ -203,8 +203,8 @@ describe('troca do segredo mestre', () => {
     expect(existsSync(join(dir, 'segredo.novo'))).toBe(false)
     expect(existsSync(join(dir, 'segredo'))).toBe(false)
     const db = new Banco(join(dir, 'broto.db'))
-    const seg = db.sql.query("SELECT valor FROM segredos WHERE nome = 'OPENAI'").get() as { valor: string }
-    expect(await (await criaCifra(ANTIGO)).decifra(seg.valor)).toBe('sk-token-1')
+    const seg = db.sql.query("SELECT value FROM secrets WHERE name = 'OPENAI'").get() as { value: string }
+    expect(await (await criaCifra(ANTIGO)).decifra(seg.value)).toBe('sk-token-1')
     db.fecha()
   })
 })

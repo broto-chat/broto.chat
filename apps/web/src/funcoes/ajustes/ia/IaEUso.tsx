@@ -17,6 +17,7 @@ import { Logo, temLogo } from '../../../primitivas/Logo'
 import { Menu } from '../../../primitivas/Menu'
 import { AdicionaConta } from '../AdicionaConta'
 import { Uso } from '../Ajustes'
+import { ClaudeSecao } from '../ClaudeSecao'
 import { ModelosLocais } from '../ModelosLocais'
 import { TopoAjustes } from '../TopoAjustes'
 import type { ProvedorDaLista } from './contagemDosProvedores'
@@ -60,7 +61,7 @@ const entraPorLogin = (c: ContaIa) => c.provedor === 'claude-code' || (c.provedo
 
 function quemPensa(conta: ContaIa, contas: ContaIa[], agentes: Agente[]): Agente[] {
   const primeira = contas.find(
-    (x) => x.provedor === conta.provedor && !x.removidaEm && (x.estado === 'ativa' || x.estado === 'limite'),
+    (x) => x.provedor === conta.provedor && !x.removidaEm && (x.estado === 'active' || x.estado === 'limit'),
   )
   return agentes.filter(
     (a) =>
@@ -87,7 +88,7 @@ export function IaSecao({ sub }: { sub?: string | undefined }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const podeUso = useEstado((e) => e.painel?.permissoes.includes('custos.ver'))
-  const aba = sub === 'uso' ? 'uso' : sub === 'voz' ? 'voz' : 'contas'
+  const aba = sub === 'uso' || sub === 'voz' || sub === 'claude' ? sub : 'contas'
   return (
     <>
       <TopoAjustes titulo={t('settings.ai.title')} texto={t('settings.ai.intro')} />
@@ -95,6 +96,7 @@ export function IaSecao({ sub }: { sub?: string | undefined }) {
         {(
           [
             ['contas', t('settings.ai.tab.accounts'), ''],
+            ['claude', t('settings.claude.title'), '/claude'],
             ['voz', t('settings.ai.tab.voice'), '/voz'],
             ...(podeUso ? [['uso', t('settings.ai.tab.usage'), '/uso']] : []),
           ] as [string, string, string][]
@@ -112,6 +114,8 @@ export function IaSecao({ sub }: { sub?: string | undefined }) {
       </nav>
       {aba === 'uso' ? (
         <Uso semTopo />
+      ) : aba === 'claude' ? (
+        <ClaudeSecao />
       ) : aba === 'voz' ? (
         <>
           <VozSecao />
@@ -206,6 +210,16 @@ function ContasDeIa() {
           <Falha nivel="h3" titulo={t('settings.ai.accounts.loadFailed')} aoTentar={carrega} />
         ) : !contas ? (
           <Esqueleto rotulo={t('settings.ai.accounts.loading')} linhas={3} alturaMinima={140} />
+        ) : !visiveis.length && !doCofre.length && !prov?.claudeCode.instalado ? (
+          <div className="vazio-contas">
+            <p className="item-nome">{t('settings.ai.accounts.empty')}</p>
+            <p className="discreto pequeno">{t('settings.ai.accounts.addHint')}</p>
+            {podeContas && (
+              <Botao tipo="principal" icone="mais" onClick={() => setAdicionando({})}>
+                {t('settings.ai.accounts.add')}
+              </Botao>
+            )}
+          </div>
         ) : (
           <ul className="lista-apps">
             {visiveis
@@ -247,9 +261,9 @@ function ContasDeIa() {
                         </span>
                       )}
                       <span className="item-sub">{detalheDaConta(c)}</span>
-                      {c.motivo && (c.estado === 'invalida' || c.estado === 'limite') ? (
+                      {c.motivo && (c.estado === 'invalid' || c.estado === 'limit') ? (
                         <span
-                          className={`item-sub ${c.estado === 'invalida' ? 'papel-texto-erro' : 'papel-texto-atencao'}`}
+                          className={`item-sub ${c.estado === 'invalid' ? 'papel-texto-erro' : 'papel-texto-atencao'}`}
                         >
                           {c.motivo}
                         </span>
@@ -262,7 +276,7 @@ function ContasDeIa() {
                         <Broto key={a.id} cor={a.cor} agenteId={a.id} expressao={a.expressao} tamanho={22} />
                       ))}
                     </span>
-                    {entraPorLogin(c) && c.estado === 'invalida' && podeContas && (
+                    {entraPorLogin(c) && c.estado === 'invalid' && podeContas && (
                       <Botao pequeno onClick={() => setAdicionando({ reentra: c })}>
                         {t('settings.ai.accounts.signinAgain')}
                       </Botao>
@@ -286,14 +300,14 @@ function ContasDeIa() {
                         },
                         {
                           rotulo:
-                            c.estado === 'desativada'
+                            c.estado === 'disabled'
                               ? t('settings.ai.accounts.resume')
                               : t('settings.ai.accounts.pause'),
-                          icone: c.estado === 'desativada' ? 'play' : 'pausa',
+                          icone: c.estado === 'disabled' ? 'play' : 'pausa',
                           faz: () =>
                             tenta(() =>
                               api.mudaContaIa(ws, c.id, {
-                                estado: c.estado === 'desativada' ? 'ativa' : 'desativada',
+                                estado: c.estado === 'disabled' ? 'active' : 'disabled',
                               }),
                             ),
                         },
@@ -393,9 +407,9 @@ function ContasDeIa() {
                     <span className="ordem-numero">{i + 1}</span>
                     <span className="item-textos">
                       <span className="item-nome">{c.apelido}</span>
-                      {c.estado !== 'ativa' && (
+                      {c.estado !== 'active' && (
                         <span className="item-sub">
-                          {c.estado === 'desativada'
+                          {c.estado === 'disabled'
                             ? t('settings.ai.order.pausedSkipped')
                             : t('settings.ai.order.skippedNow')}
                         </span>

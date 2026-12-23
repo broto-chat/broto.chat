@@ -197,7 +197,7 @@ describe('rotas', () => {
       existeArquivo: (c) => c === UNIDADE_ATUALIZADOR,
     })
     const cad = (nome: string, email: string) =>
-      pede('POST', '/api/conta/cadastro', '', { nome, email, senha: 'senha-bem-longa-1' })
+      pede('POST', '/api/account/signup', '', { nome, email, senha: 'senha-bem-longa-1' })
     dona = (await cad('Ana', 'ana@atz.test')).cookie
     outro = (await cad('Bia', 'bia@atz.test')).cookie
   })
@@ -207,32 +207,32 @@ describe('rotas', () => {
   })
 
   test('sem conta: 401; dono de outro workspace (cadastro aberto): 403', async () => {
-    expect((await pede('GET', '/api/servidor/atualizacao')).status).toBe(401)
-    expect((await pede('GET', '/api/servidor/atualizacao', outro)).status).toBe(403)
-    expect((await pede('POST', '/api/servidor/atualizacao/aplicar', outro)).status).toBe(403)
+    expect((await pede('GET', '/api/server/update')).status).toBe(401)
+    expect((await pede('GET', '/api/server/update', outro)).status).toBe(403)
+    expect((await pede('POST', '/api/server/update/apply', outro)).status).toBe(403)
   })
 
   test('a dona procura, vê a nova e pede; o gatilho aparece na pasta de dados', async () => {
-    const p = await pede('POST', '/api/servidor/atualizacao/procurar', dona)
+    const p = await pede('POST', '/api/server/update/check', dona)
     expect(p.status).toBe(200)
     expect(p.dados).toMatchObject({ modo: 'vps', atual: VERSAO, podeAplicar: true, comando: null })
     expect(p.dados.nova.versao).toBe(NOVA)
-    const a = await pede('POST', '/api/servidor/atualizacao/aplicar', dona)
+    const a = await pede('POST', '/api/server/update/apply', dona)
     expect(a.status).toBe(200)
     expect(a.dados.atualizandoDesde).toBeNumber()
     expect(existsSync(join(dir, 'atualizar.pedido'))).toBe(true)
   })
 
   test('liga e desliga a automática', async () => {
-    const r = await pede('PATCH', '/api/servidor/atualizacao', dona, { automatica: false })
+    const r = await pede('PATCH', '/api/server/update', dona, { automatica: false })
     expect(r.dados.automatica).toBe(false)
-    expect((await pede('PATCH', '/api/servidor/atualizacao', dona, { automatica: 'sim' })).status).toBe(400)
+    expect((await pede('PATCH', '/api/server/update', dona, { automatica: 'sim' })).status).toBe(400)
   })
 
   test('sem versão nova, aplicar responde 409', async () => {
     rmSync(join(dir, 'atualizar.pedido'), { force: true })
     resposta = release(`v${VELHA}`)
-    await pede('POST', '/api/servidor/atualizacao/procurar', dona)
-    expect((await pede('POST', '/api/servidor/atualizacao/aplicar', dona)).status).toBe(409)
+    await pede('POST', '/api/server/update/check', dona)
+    expect((await pede('POST', '/api/server/update/apply', dona)).status).toBe(409)
   })
 })

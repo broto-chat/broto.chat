@@ -1,11 +1,11 @@
 import type { Id } from './id'
 
 export type TipoAchado =
-  'tarefa_parada' | 'tarefa_esquecida' | 'copia_pendente' | 'disco_apertado' | 'cerebro' | 'pasta_arquivada'
+  'stalled_task' | 'forgotten_task' | 'pending_copy' | 'tight_disk' | 'brain' | 'archived_folder'
 
-export type EstadoAchado = 'aberto' | 'cutucado' | 'perguntado' | 'adiado' | 'resolvido'
+export type EstadoAchado = 'open' | 'nudged' | 'asked' | 'snoozed' | 'resolved'
 
-export type DecisaoZeladoria = 'continuar' | 'descontinuar' | 'depois'
+export type DecisaoZeladoria = 'continue' | 'discontinue' | 'later'
 
 export interface AchadoZeladoria {
   id: Id
@@ -25,9 +25,9 @@ export interface AchadoZeladoria {
 }
 
 export const OPCOES_ZELADORIA: { texto: string; decisao: DecisaoZeladoria }[] = [
-  { texto: 'Continuar', decisao: 'continuar' },
-  { texto: 'Descontinuar', decisao: 'descontinuar' },
-  { texto: 'Deixar para daqui a 2 semanas', decisao: 'depois' },
+  { texto: 'Continuar', decisao: 'continue' },
+  { texto: 'Descontinuar', decisao: 'discontinue' },
+  { texto: 'Deixar para daqui a 2 semanas', decisao: 'later' },
 ]
 
 export function decisaoDaResposta(resposta: string): DecisaoZeladoria | null {

@@ -46,11 +46,11 @@ export function useReuniaoNoApp() {
 
   useAvisos((a) => {
     if (!escrevendo || a.tipo !== 'reuniao' || a.reuniao.id !== escrevendo.id) return
-    if (a.reuniao.estado !== 'pronta' && a.reuniao.estado !== 'falhou') return
+    if (a.reuniao.estado !== 'ready' && a.reuniao.estado !== 'failed') return
     ponte()?.estado({
       reuniao: null,
       microfone: microfoneAberto(),
-      ...(a.reuniao.estado === 'pronta' ? { pronta: a.reuniao.titulo } : {}),
+      ...(a.reuniao.estado === 'ready' ? { pronta: a.reuniao.titulo } : {}),
     })
     setEscrevendo(null)
   }, escrevendo !== null)

@@ -11,19 +11,11 @@ import type { Habilidade, Memoria, PaginaWiki } from './memoria'
 import type { EventoAgenda, Reuniao, TrechoReuniao } from './reuniao'
 import type { Entrega, Rotina, Tarefa } from './tarefa'
 
-export const INICIADORES = [
-  'pessoa',
-  'rotina',
-  'passagem',
-  'meta',
-  'memoria',
-  'sistema',
-  'nao_registrado',
-] as const
+export const INICIADORES = ['person', 'routine', 'handoff', 'goal', 'memory', 'system', 'unrecorded'] as const
 
 export type IniciadorEvento = (typeof INICIADORES)[number]
 
-export const INICIADORES_SEM_OLHAR: readonly IniciadorEvento[] = ['rotina', 'passagem', 'meta', 'memoria']
+export const INICIADORES_SEM_OLHAR: readonly IniciadorEvento[] = ['routine', 'handoff', 'goal', 'memory']
 
 export interface Evento {
   id: Id

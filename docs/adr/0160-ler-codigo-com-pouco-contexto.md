@@ -1,26 +1,26 @@
-# 0160. Ler código com pouco contexto: buscar, achar e ler em trechos
+# 0160. Reading code with little context: search, find and read in slices
 
-Data: 17/12/2026 · Estado: aceito (a primeira etapa; as outras seguem em ADRs próprios)
+Date: 2026-12-17 · Status: accepted (the first stage; the others follow in their own ADRs)
 
-## Contexto
+## Context
 
-Cada passo de um agente reenvia o contexto inteiro, então o que uma ferramenta devolve pesa em todos os passos seguintes. No código, o agente tinha três jeitos de se achar: `listar_arquivos` (uma pasta por vez), `ler_arquivo` (o arquivo inteiro, cortado em 20 mil caracteres sem jeito de ler o resto) e `rodar_comando` com grep (saída cortada sem dica de como afinar). O Claude Code com máquina tem as ferramentas próprias de busca e leitura desligadas (ADR 0083), então dependia só disso.
+Each agent step resends the whole context, so what a tool returns weighs on all following steps. In code, the agent had three ways to find its way: `listar_arquivos` (one folder at a time), `ler_arquivo` (the whole file, cut at 20 thousand characters with no way to read the rest) and `rodar_comando` with grep (output cut with no hint on how to narrow it). Claude Code with a machine has its own search and read tools turned off (ADR 0083), so it depended only on these.
 
-Avaliamos montar um grafo ou um índice do projeto para o agente consultar. Os gerenciadores e agentes de código que estudamos (`docs/pesquisa/ler-codigo-com-pouco-contexto.md`) não fazem isso: buscam no conteúdo e leem por trecho, com limite e aviso de corte. Um índice custa para montar, envelhece a cada edição do agente e não ajuda quem não mexe em código.
+We evaluated building a graph or an index of the project for the agent to query. The code managers and agents we studied (`docs/pesquisa/ler-codigo-com-pouco-contexto.md`) do not do that: they search the content and read by slice, with a limit and a cut warning. An index costs to build, ages with every agent edit and does not help whoever does not touch code.
 
-## Decisão
+## Decision
 
-- **`buscar_no_codigo`**: procura um texto (ou expressão regular) nos arquivos, como o grep, e devolve o arquivo uma vez e cada achado como `linha: texto`, com até 5 linhas de contexto. Até 100 achados por padrão (no máximo 200), linha comprida mostrada só em volta do achado. Filtra pelo nome (`*.ts`, `src/**/*.tsx`).
-- **`achar_arquivos`**: acha arquivos pelo nome em todas as subpastas, com `*`, `**`, `{a,b}` e `[...]`. Até 200 caminhos.
-- **`ler_arquivo` em trechos**: `de_linha` e `linhas` (até 2.000). O arquivo que cabe no limite volta como antes; um trecho diz quais linhas são, de quantas, e a linha para continuar. O corte é sempre numa linha inteira.
-- **O que a busca não olha**: ocultos, `node_modules`, `dist`, `coverage`, `target`, `venv`, `__pycache__`, binários, arquivos acima de 1 MB e nomes com cara de chave ou senha (`.env`, `.pem`, `id_rsa`, `credentials`, `segredos`). Não segue links, então a pasta compartilhada só entra quando é a pasta pedida. Para no fim de 20 mil arquivos ou 10 s e diz isso.
-- **Padrão do modelo nunca trava o processo**: a expressão regular roda num worker à parte, parado depois de 2 s por arquivo (o motor de regex do Bun leva tempo sem fim em padrões como `a*a*a*a*c` e, nos exponenciais, desiste em silêncio dizendo que não achou). O glob não vira expressão regular: casa por segmento, em tempo proporcional ao padrão vezes o caminho, com até 64 alternativas de `{a,b}`.
-- **Todo corte diz como seguir**: afinar com pasta, nome ou padrão; a linha seguinte para ler.
-- **Um código só** (`@broto/tipos/codigo`), usado pela máquina e pela pasta no servidor. A máquina ganha as ordens `buscar` e `achar` e passa a recusar ordem de arquivo desconhecida. Uma máquina com programa antigo responde com erro, e o agente ouve para usar grep até ela se atualizar ao religar.
+- **`buscar_no_codigo`**: searches for a text (or regular expression) in the files, like grep, and returns the file once and each finding as `line: text`, with up to 5 lines of context. Up to 100 findings by default (at most 200), a long line shown only around the finding. Filters by name (`*.ts`, `src/**/*.tsx`).
+- **`achar_arquivos`**: finds files by name in all subfolders, with `*`, `**`, `{a,b}` and `[...]`. Up to 200 paths.
+- **`ler_arquivo` in slices**: `de_linha` and `linhas` (up to 2,000). A file that fits the limit comes back as before; a slice says which lines they are, out of how many, and the line to continue from. The cut is always at a whole line.
+- **What the search does not look at**: hidden files, `node_modules`, `dist`, `coverage`, `target`, `venv`, `__pycache__`, binaries, files above 1 MB and names that look like a key or password (`.env`, `.pem`, `id_rsa`, `credentials`, `segredos`). It does not follow links, so the shared folder only enters when it is the requested folder. It stops at the end of 20 thousand files or 10 s and says so.
+- **A model pattern never locks the process**: the regular expression runs in a separate worker, stopped after 2 s per file (Bun's regex engine takes endless time on patterns like `a*a*a*a*c` and, on exponential ones, gives up silently saying it found nothing). The glob does not become a regular expression: it matches by segment, in time proportional to the pattern times the path, with up to 64 `{a,b}` alternatives.
+- **Every cut says how to continue**: narrow with a folder, name or pattern; the next line to read.
+- **One code** (`@broto/tipos/codigo`), used by the machine and by the folder on the server. The machine gains the orders `buscar` and `achar` and now refuses an unknown file order. A machine with an old program answers with an error, and the agent hears to use grep until it updates on reconnect.
 
-## Consequências
+## Consequences
 
-- Achar um ponto no código custa uma busca de poucas linhas, não a leitura de arquivos inteiros.
-- O agente lê o resto de um arquivo grande pela ferramenta, sem cair no terminal.
-- A busca é em JavaScript, sem depender de ripgrep instalado na máquina; é mais lenta num repositório enorme, e o limite de arquivos e tempo segura o pior caso.
-- Próximos passos, cada um com o seu ADR: editar por trecho (hoje `escrever_arquivo` reescreve o arquivo todo), teto de contexto para o Claude Code local, ferramentas nativas sob demanda com um núcleo fixo, uma checagem no CI que impede o contexto fixo de crescer, e o agente salvar como resolveu algo trabalhoso.
+- Finding a spot in the code costs a search of a few lines, not reading whole files.
+- The agent reads the rest of a large file through the tool, without falling back to the terminal.
+- The search is in JavaScript, without depending on ripgrep installed on the machine; it is slower in a huge repository, and the file and time limit holds the worst case.
+- Next steps, each with its ADR: editing by slice (today `escrever_arquivo` rewrites the whole file), a context ceiling for local Claude Code, on-demand native tools with a fixed core, a CI check that keeps the fixed context from growing, and the agent saving how it solved something laborious.

@@ -102,7 +102,7 @@ export function rotas({
     })
   }
 
-  app.post('/api/conta/cadastro', async (c) => {
+  app.post('/api/account/signup', async (c) => {
     const b = await corpo(
       c,
       z.object({
@@ -147,7 +147,7 @@ export function rotas({
     return c.json({ pessoa: p, workspaces: db.workspacesDe(p.id) }, 201)
   })
 
-  app.post('/api/conta/entrar', async (c) => {
+  app.post('/api/account/sign-in', async (c) => {
     exigeJson(c)
     const b = await corpo(
       c,
@@ -189,7 +189,7 @@ export function rotas({
     return c.json({ pessoa, workspaces: db.workspacesDe(p.id) })
   })
 
-  app.patch('/api/conta', async (c) => {
+  app.patch('/api/account', async (c) => {
     const p = eu(c)
     const b = await corpo(
       c,
@@ -250,7 +250,7 @@ export function rotas({
   }
 
   const pareamentos = new BilhetesDePareamento()
-  app.post('/api/conta/senha', async (c) => {
+  app.post('/api/account/password', async (c) => {
     const p = eu(c)
     const b = await corpo(
       c,
@@ -271,7 +271,7 @@ export function rotas({
     return c.json({ ok: true, tokensApagados, tokensMantidos: db.contaTokens(p.id) })
   })
 
-  app.delete('/api/conta', async (c) => {
+  app.delete('/api/account', async (c) => {
     const p = eu(c)
     const b = await corpo(
       c,
@@ -318,18 +318,18 @@ export function rotas({
     return c.json({ ok: true })
   })
 
-  app.get('/api/conta/sessoes', (c) => {
+  app.get('/api/account/sessions', (c) => {
     const p = eu(c)
     return c.json(db.sessoesDe(p.id, hashDaSessao(c)))
   })
 
-  app.delete('/api/conta/sessoes/:id', (c) => {
+  app.delete('/api/account/sessions/:id', (c) => {
     const p = eu(c)
     if (!db.fechaSessaoPorId(p.id, c.req.param('id'))) throw new ErroPedido(404, 'Session not found.')
     return c.json({ ok: true })
   })
 
-  app.post('/api/conta/tokens', async (c) => {
+  app.post('/api/account/tokens', async (c) => {
     const p = eu(c)
     const b = await corpo(c, z.object({ nome: z.string().trim().min(1).max(80) }))
     const token = novoTokenPessoal()
@@ -337,13 +337,13 @@ export function rotas({
     return c.json({ token, urlInsegura: urlInsegura(cfg.PUBLIC_URL) }, 201)
   })
 
-  app.post('/api/conta/dois-fatores/iniciar', (c) => {
+  app.post('/api/account/two-factor/start', (c) => {
     const p = eu(c)
     const segredo = novoSegredoTotp()
     return c.json({ segredo, link: linkTotp(segredo, p.email) })
   })
 
-  app.post('/api/conta/dois-fatores/ligar', async (c) => {
+  app.post('/api/account/two-factor/enable', async (c) => {
     const p = eu(c)
     const b = await corpo(c, z.object({ segredo: z.string().min(16).max(64), codigo: z.string() }))
     if (db.credenciais(p.id)?.totp)
@@ -363,7 +363,7 @@ export function rotas({
     return c.json(db.pessoa(p.id))
   })
 
-  app.post('/api/conta/dois-fatores/desligar', async (c) => {
+  app.post('/api/account/two-factor/disable', async (c) => {
     const p = eu(c)
     const b = await corpo(c, z.object({ senha: z.string(), codigo: z.string().max(20).optional() }))
     const recusa = await confereDeNovo(c, p, b.senha, 'The password is incorrect.', b.codigo ?? '')
@@ -390,13 +390,13 @@ export function rotas({
 
   const bilhetes = new Bilhetes()
   const entradaLocalAberta = (c: Context) => entradaLocalLigada(cfg) && pedidoDoProprioComputador(c)
-  app.post('/api/sistema/entrada-local', (c) => {
+  app.post('/api/system/local-sign-in', (c) => {
     doApp(c)
     if (!entradaLocalAberta(c)) throw new ErroPedido(404, 'Not found.')
     return c.json({ bilhete: bilhetes.emite(), validadeS: VALIDADE_TICKET_MS / 1000 })
   })
-  app.get('/api/conta/entrar-neste-computador', (c) => c.json({ disponivel: entradaLocalAberta(c) }))
-  app.post('/api/conta/entrar-neste-computador', async (c) => {
+  app.get('/api/account/sign-in-this-computer', (c) => c.json({ disponivel: entradaLocalAberta(c) }))
+  app.post('/api/account/sign-in-this-computer', async (c) => {
     if (!entradaLocalAberta(c)) throw new ErroPedido(404, 'Not found.')
     const chaveIp = ipDe(c)
     const espera = porIp.espera(chaveIp)
@@ -424,7 +424,7 @@ export function rotas({
     return c.json({ pessoa: dono, workspaces: db.workspacesDe(dono.id) })
   })
 
-  app.post('/api/conta/parear-celular', (c) => {
+  app.post('/api/account/pair-phone', (c) => {
     const p = pessoaDoPedido(c, db)
     if (!p || !hashDaSessao(c)) throw new ErroPedido(401, 'Sign in to your account.')
     const bilhete = pareamentos.emite(p.id)
@@ -434,7 +434,7 @@ export function rotas({
       validadeS: VALIDADE_PAREAMENTO_MS / 1000,
     })
   })
-  app.post('/api/conta/parear-celular/ver', async (c) => {
+  app.post('/api/account/pair-phone/view', async (c) => {
     exigeJson(c)
     const chaveIp = ipDe(c)
     const espera = Math.max(porIp.espera(chaveIp), porVerPareamento.espera(chaveIp))
@@ -454,7 +454,7 @@ export function rotas({
       validadeDias: DURACAO_SESSAO_CELULAR_MS / 86_400_000,
     })
   })
-  app.post('/api/conta/parear-celular/entrar', async (c) => {
+  app.post('/api/account/pair-phone/sign-in', async (c) => {
     exigeJson(c)
     const chaveIp = ipDe(c)
     const espera = porIp.espera(chaveIp)
@@ -498,14 +498,14 @@ export function rotas({
     return c.json({ pessoa, workspaces: db.workspacesDe(pessoa.id), ...(sessao ? { sessao } : {}) })
   })
 
-  app.post('/api/conta/sair', (c) => {
+  app.post('/api/account/sign-out', (c) => {
     const quem = pessoaDoPedido(c, db)
     if (quem) pareamentos.cancelaDe(quem.id)
     fechaSessao(c, db)
     return c.json({ ok: true })
   })
 
-  app.get('/api/conta', (c) => {
+  app.get('/api/account', (c) => {
     const p = pessoaDoPedido(c, db)
     if (!p) return c.json({ pessoa: null, primeiroAcesso: db.contaPessoas() === 0 })
     const workspaces = db.workspacesDe(p.id)

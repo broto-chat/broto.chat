@@ -94,7 +94,7 @@ describe('rotas e disparo', () => {
       cifra: await criaCifra('g'.repeat(32)),
       buscaGithub: falso,
     })
-    const r = await app.app.request('http://localhost/api/conta/cadastro', {
+    const r = await app.app.request('http://localhost/api/account/signup', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ nome: 'Ana', email: 'ana@rgh.test', senha: 'senha-bem-longa-1' }),
@@ -118,13 +118,13 @@ describe('rotas e disparo', () => {
     if (!agente) throw new Error('sem agente')
     const base = { agenteId: agente.id, nome: 'Revisar PR', gatilho: 'github', instrucao: 'Revise o PR.' }
     expect(
-      (await pede('POST', '/rotinas', { ...base, evento: 'pr.inventado', repo: 'time/app' })).status,
+      (await pede('POST', '/routines', { ...base, evento: 'pr.inventado', repo: 'time/app' })).status,
     ).toBe(400)
-    expect((await pede('POST', '/rotinas', { ...base, evento: 'pr.aberto', repo: 'nao repo' })).status).toBe(
+    expect((await pede('POST', '/routines', { ...base, evento: 'pr.aberto', repo: 'nao repo' })).status).toBe(
       400,
     )
     const r = (await (
-      await pede('POST', '/rotinas', { ...base, evento: 'pr.aberto', repo: 'Time/App' })
+      await pede('POST', '/routines', { ...base, evento: 'pr.aberto', repo: 'Time/App' })
     ).json()) as {
       id: string
       quando: string
@@ -134,7 +134,7 @@ describe('rotas e disparo', () => {
     expect(r.quando).toBe('github:pr.aberto@time/app')
     expect(r.descricao).toBe('on PR opened in time/app')
     expect(r.proximaEm).toBeNull()
-    expect((await pede('PATCH', `/rotinas/${r.id}`, { quando: '0 9 * * *' })).status).toBe(400)
+    expect((await pede('PATCH', `/routines/${r.id}`, { quando: '0 9 * * *' })).status).toBe(400)
 
     // a primeira leitura marca; o PR novo entra; o mesmo PR de novo não entra de novo
     eventos = [pr('200', 10)]
@@ -158,7 +158,7 @@ describe('rotas e disparo', () => {
     const [agente] = banco.agentes(ws)
     if (!agente) throw new Error('sem agente')
     const r = (await (
-      await pede('POST', '/rotinas', {
+      await pede('POST', '/routines', {
         agenteId: agente.id,
         nome: 'Sem acesso',
         gatilho: 'github',
@@ -168,7 +168,7 @@ describe('rotas e disparo', () => {
       })
     ).json()) as { id: string }
     const aviso = async () =>
-      ((await (await pede('GET', '/rotinas')).json()) as { id: string; aviso?: string }[]).find(
+      ((await (await pede('GET', '/routines')).json()) as { id: string; aviso?: string }[]).find(
         (x) => x.id === r.id,
       )?.aviso ?? ''
     const fato = (n: number) => {
@@ -200,7 +200,7 @@ describe('rotas e disparo', () => {
       args: [],
       autenticacao: 'token',
     })
-    banco.atualizaConexao(c.id, { estado: 'ligada' })
+    banco.atualizaConexao(c.id, { estado: 'connected' })
     banco.atualizaAgente(agente.id, { acessos: { ...agente.acessos, [`app:${c.id}`]: 'ler' } })
     app.entregaGithub(ws, fato(51))
     expect(await rodou()).toBe(1)

@@ -462,7 +462,7 @@ describe('ferramentas de rede', () => {
   test('abrir_pagina e chamar_api não alcançam a rede interna com a lista vazia', async () => {
     const pedidos: string[] = []
     await expect(
-      ferramenta('abrir_pagina').executa(ctx(null, pedidos), { url: 'http://127.0.0.1:4310/api/conta' }),
+      ferramenta('abrir_pagina').executa(ctx(null, pedidos), { url: 'http://127.0.0.1:4310/api/account' }),
     ).rejects.toThrow('internal network')
     await expect(
       ferramenta('chamar_api').executa(ctx(null, pedidos), {

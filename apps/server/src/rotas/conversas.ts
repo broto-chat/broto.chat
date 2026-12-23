@@ -38,7 +38,7 @@ export function rotas({
       throw new ErroPedido(409, 'A #{channel} already exists.', { channel: alvo })
   }
 
-  w.post('/conversas', async (c) => {
+  w.post('/conversations', async (c) => {
     const ws = c.get('workspace')
     exige(c, 'canais.criar')
     const b = await corpo(
@@ -65,7 +65,7 @@ export function rotas({
     return c.json(conv, 201)
   })
 
-  w.post('/conversa-rapida', (c) => {
+  w.post('/quick-conversation', (c) => {
     const ws = c.get('workspace')
     const p = c.get('pessoa')
     const existente = db.conversaRapida(ws.id, p.id)
@@ -79,7 +79,7 @@ export function rotas({
     return c.json(nova, 201)
   })
 
-  w.get('/cartoes/:id', (c) => {
+  w.get('/cards/:id', (c) => {
     const ws = c.get('workspace')
     const k = db.cartao(c.req.param('id'))
     if (!k || k.workspaceId !== ws.id) throw new ErroPedido(404, 'Card not found.')
@@ -87,7 +87,7 @@ export function rotas({
     return c.json(k)
   })
 
-  w.post('/cartoes/:id/acao', async (c) => {
+  w.post('/cards/:id/action', async (c) => {
     const ws = c.get('workspace')
     const p = c.get('pessoa')
     const b = await corpo(c, z.object({ acaoId: z.string().min(1).max(100) }))
@@ -124,7 +124,7 @@ export function rotas({
     return c.json({ ...r.resultado, repetida: r.repetida })
   })
 
-  w.get('/conversas/:id', (c) => {
+  w.get('/conversations/:id', (c) => {
     const conv = conversaVisivel(c, c.req.param('id'))
     return c.json({ conversa: conv, participantes: db.participantes(conv.id) })
   })
@@ -143,7 +143,7 @@ export function rotas({
     return escopoDoMotor(a, ws.ajustes.principalId ?? null, db.reducoesConversa(conv.id, a.id))
   }
 
-  w.get('/conversas/:id/escopo', (c) => {
+  w.get('/conversations/:id/scope', (c) => {
     const conv = conversaVisivel(c, c.req.param('id'))
     const so = c.req.query('agente')
     const ids = so
@@ -165,7 +165,7 @@ export function rotas({
     )
   })
 
-  w.post('/conversas/:id/escopo/reduzir', async (c) => {
+  w.post('/conversations/:id/scope/reduce', async (c) => {
     const conv = conversaVisivel(c, c.req.param('id'))
     const b = await corpo(
       c,
@@ -197,7 +197,7 @@ export function rotas({
     return c.json({ escopo: escopoAgora(conv, a), desfazerAte: Date.now() + DESFAZER_ESCOPO_MS })
   })
 
-  w.post('/conversas/:id/escopo/desfazer', async (c) => {
+  w.post('/conversations/:id/scope/undo', async (c) => {
     const conv = conversaVisivel(c, c.req.param('id'))
     const b = await corpo(
       c,
@@ -221,7 +221,7 @@ export function rotas({
     return c.json({ escopo: escopoAgora(conv, a) })
   })
 
-  w.patch('/conversas/:id', async (c) => {
+  w.patch('/conversations/:id', async (c) => {
     const conv = conversaVisivel(c, c.req.param('id'))
     const b = await corpo(
       c,
@@ -305,7 +305,7 @@ export function rotas({
     return c.json(nova)
   })
 
-  w.delete('/conversas/:id', (c) => {
+  w.delete('/conversations/:id', (c) => {
     const ws = c.get('workspace')
     const conv = conversaVisivel(c, c.req.param('id'))
     if (conv.tipo !== 'canal') throw new ErroPedido(400, 'Only channels can be deleted.')
@@ -322,7 +322,7 @@ export function rotas({
     return c.json({ ok: true })
   })
 
-  w.get('/mensagens/busca', (c) => {
+  w.get('/messages/search', (c) => {
     const ws = c.get('workspace')
     const p = c.get('pessoa')
     const q = (c.req.query('q') ?? '').slice(0, 200)
@@ -345,7 +345,7 @@ export function rotas({
     )
   })
 
-  w.patch('/mensagens/:id', async (c) => {
+  w.patch('/messages/:id', async (c) => {
     const ws = c.get('workspace')
     const m = db.mensagem(c.req.param('id'))
     if (!m) throw new ErroPedido(404, 'Message not found.')
@@ -378,7 +378,7 @@ export function rotas({
     motor.recebe({
       workspaceId: conv.workspaceId,
       agenteId: agente.id,
-      tipo: 'mensagem',
+      tipo: 'message',
       chave: `enquete:${m.id}`,
       conversaId: m.conversaId,
       threadId: m.threadId,
@@ -398,7 +398,7 @@ Go ahead with what the group decided.`,
   conferePrazosDeEnquete()
   relogios.aCada(conferePrazosDeEnquete, 60_000)
 
-  w.post('/mensagens/:id/reacao', async (c) => {
+  w.post('/messages/:id/reaction', async (c) => {
     const p = c.get('pessoa')
     const m = db.mensagem(c.req.param('id'))
     if (!m) throw new ErroPedido(404, 'Message not found.')
@@ -412,7 +412,7 @@ Go ahead with what the group decided.`,
     return c.json(nova)
   })
 
-  w.post('/mensagens/:id/voto', async (c) => {
+  w.post('/messages/:id/vote', async (c) => {
     const p = c.get('pessoa')
     const m = db.mensagem(c.req.param('id'))
     if (!m) throw new ErroPedido(404, 'Message not found.')
@@ -437,7 +437,7 @@ Go ahead with what the group decided.`,
     return c.json(db.mensagem(m.id))
   })
 
-  w.post('/mensagens/:id/escolha', async (c) => {
+  w.post('/messages/:id/choice', async (c) => {
     const ws = c.get('workspace')
     const p = c.get('pessoa')
     const m = db.mensagem(c.req.param('id'))
@@ -462,7 +462,7 @@ Go ahead with what the group decided.`,
     const h = new Headers(c.req.raw.headers)
     h.set('content-type', 'application/json')
     h.delete('content-length')
-    const r = await app.request(`/api/w/${ws.id}/conversas/${conv.id}/mensagens`, {
+    const r = await app.request(`/api/w/${ws.id}/conversations/${conv.id}/messages`, {
       method: 'POST',
       headers: h,
       body: JSON.stringify({ texto, threadId: m.threadId }),
@@ -476,7 +476,7 @@ Go ahead with what the group decided.`,
     return c.json({ mensagem: nova, resposta: await r.json() })
   })
 
-  w.post('/conversas/:id/refazer', async (c) => {
+  w.post('/conversations/:id/redo', async (c) => {
     const ws = c.get('workspace')
     const conv = conversaVisivel(c, c.req.param('id'))
     const b = await corpo(c, z.object({ threadId: z.string().nullable().default(null) }))
@@ -503,7 +503,7 @@ Go ahead with what the group decided.`,
     return c.json(e, 201)
   })
 
-  w.post('/conversas/:id/participantes', async (c) => {
+  w.post('/conversations/:id/participants', async (c) => {
     const conv = conversaVisivel(c, c.req.param('id'))
     const b = await corpo(
       c,
@@ -515,7 +515,7 @@ Go ahead with what the group decided.`,
     return c.json(db.participantes(conv.id))
   })
 
-  w.get('/conversas/:id/mensagens', (c) => {
+  w.get('/conversations/:id/messages', (c) => {
     const conv = conversaVisivel(c, c.req.param('id'))
     const thread = c.req.query('thread')
     const antes = c.req.query('antes')
@@ -527,7 +527,7 @@ Go ahead with what the group decided.`,
     )
   })
 
-  w.get('/conversas/:id/exportar', (c) => {
+  w.get('/conversations/:id/export', (c) => {
     const ws = c.get('workspace')
     const conv = conversaVisivel(c, c.req.param('id'))
     const thread = c.req.query('thread') || null
@@ -598,13 +598,13 @@ Go ahead with what the group decided.`,
     })
   })
 
-  w.post('/conversas/:id/lida', (c) => {
+  w.post('/conversations/:id/read', (c) => {
     const conv = conversaVisivel(c, c.req.param('id'))
     db.marcaLida(conv.id, c.get('pessoa').id)
     return c.json({ ok: true })
   })
 
-  w.post('/conversas/:id/anexos', async (c) => {
+  w.post('/conversations/:id/attachments', async (c) => {
     const ws = c.get('workspace')
     const p = c.get('pessoa')
     const conv = conversaVisivel(c, c.req.param('id'))
@@ -632,7 +632,7 @@ Go ahead with what the group decided.`,
     return c.json(a)
   })
 
-  w.get('/anexos/:id', async (c) => {
+  w.get('/attachments/:id', async (c) => {
     const ws = c.get('workspace')
     const a = db.anexo(c.req.param('id'))
     if (!a || a.workspaceId !== ws.id) throw new ErroPedido(404, 'Attachment not found.')

@@ -47,7 +47,7 @@ export function RotinaSugerida({ conexao }: { conexao: Conexao }) {
       .catch(() => {})
   }, [ws, modelo, fechada])
 
-  if (!modelo || !painel || conexao.estado !== 'ligada' || existe || (fechada && !criada)) return null
+  if (!modelo || !painel || conexao.estado !== 'connected' || existe || (fechada && !criada)) return null
 
   const fecha = () => {
     marcaVista(conexao.id)

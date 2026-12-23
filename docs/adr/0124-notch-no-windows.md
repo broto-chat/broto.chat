@@ -1,6 +1,6 @@
 # 0124. The notch on Windows is an app window with the same page as the Mac
 
-Date: 16/12/2026 · Status: accepted (extends ADR 0123)
+Date: 2026-12-16 · Status: accepted (extends ADR 0123)
 
 ## Context
 
@@ -21,7 +21,7 @@ The right hand's notch (ADR 0123) existed only on the Mac, in a Swift helper. On
 - The helper's rules exist in two places (Swift and TypeScript). The same bridge examples and similar tests on both sides keep them equal.
 - Not yet seen on a real Windows: the window was opened in a headless Electron, on Linux, with the closed state, the open state answering a question and the notice.
 
-## Update: the text in step with the code (21/12/2026)
+## Update: the text in step with the code (2026-12-21)
 
 Later decisions changed parts of this one. What holds today on Windows:
 

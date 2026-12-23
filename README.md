@@ -82,7 +82,7 @@ has the installer for each system and, in the notes, the steps:
 
 The app is not yet signed by Apple or Microsoft, so the first launch asks for a
 confirmation; after that it opens straight away and updates itself. Details in
-[apps/desktop](apps/desktop/README.md#instalar).
+[apps/desktop](apps/desktop/README.md#install).
 
 ## Run from the code
 
@@ -141,7 +141,7 @@ In **Settings › Machines** you choose where the agents work:
 - **Docker container:** `docker build -t broto-maquina apps/maquina` once; each machine becomes
   an isolated container.
 - **Another machine:** run the command that appears when you add it
-  (`curl -fsSL URL/api/maquina/instalar.sh | sh -s -- --token T`) on a laptop, the company
+  (`curl -fsSL URL/api/machine/install.sh | sh -s -- --token T`) on a laptop, the company
   server or another VPS; `--tela` installs the desktop and `--servico` keeps it on. The machine
   calls the server, so no port needs to be opened. `bun run broto conectar` does the
   same from the code.

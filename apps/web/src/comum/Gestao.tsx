@@ -82,10 +82,10 @@ function usaNomeia(): Nomeia {
 
 const ESTADO: Record<Proposta['estado'], { texto: Chave; papel: 'atencao' | 'pronto' | 'neutro' | 'erro' }> =
   {
-    aberta: { texto: 'common.governance.open', papel: 'atencao' },
-    aplicada: { texto: 'common.governance.applied', papel: 'pronto' },
-    recusada: { texto: 'common.governance.refused', papel: 'neutro' },
-    falhou: { texto: 'common.governance.failed', papel: 'erro' },
+    open: { texto: 'common.governance.open', papel: 'atencao' },
+    applied: { texto: 'common.governance.applied', papel: 'pronto' },
+    declined: { texto: 'common.governance.refused', papel: 'neutro' },
+    failed: { texto: 'common.governance.failed', papel: 'erro' },
   }
 
 export function CartaoProposta({ id }: { id: string }) {
@@ -157,7 +157,7 @@ export function CartaoProposta({ id }: { id: string }) {
         })}
       </ol>
       {erro && <p className="erro-texto pequeno">{erro}</p>}
-      {p.estado === 'aberta' ? (
+      {p.estado === 'open' ? (
         <div className="linha proposta-acoes">
           <Botao
             pequeno

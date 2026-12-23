@@ -1,7 +1,7 @@
 /**
- * Cores do Broto e os tons derivados de cada uma. O corpo e de vidro: a cor
- * escolhida vira um degrade (luz em cima, profundidade embaixo), uma sombra e o
- * azul-marinho dos olhos.
+ * Broto colors and the tones derived from each one. The body is glass: the chosen
+ * color becomes a gradient (light on top, depth at the bottom), a shadow and the
+ * navy blue of the eyes.
  */
 import { misturaHex } from './base'
 
@@ -24,8 +24,8 @@ export interface BotColor {
   id: ColorId
   hex: string
   /**
-   * Tons quentes: olhos marrons e vidro que escurece para ambar. Sem isso o
-   * amarelo herda o fundo azul das outras cores e as bordas ficam esverdeadas.
+   * Warm tones: brown eyes and glass that darkens to amber. Without this the
+   * yellow inherits the blue background of the other colors and the edges turn greenish.
    */
   quente?: boolean
 }
@@ -47,10 +47,10 @@ export const COLORS: BotColor[] = [
 ]
 
 export const COLOR_BY_ID = new Map<string, BotColor>(COLORS.map((c) => [c.id, c]))
-/** O Broto e amarelo-ouro: amarelo, a flor tambem le como uma estrelinha. */
+/** The Broto is golden yellow: yellow, the flower also reads as a little star. */
 export const DEFAULT_COLOR: ColorId = 'ouro'
 
-/** Cores fixas das marcas, iguais em qualquer cor de corpo. */
+/** Fixed colors of the marks, the same in any body color. */
 export const LILAS = '#b39deb'
 export const AVISO = '#2f8fe8'
 export const ALERTA = '#f0805e'
@@ -65,7 +65,7 @@ export interface Tons {
   olhoBase: string
 }
 
-/** Olhos e sombras das cores quentes. */
+/** Eyes and shadows of the warm colors. */
 const OLHO_QUENTE = '#4a3320'
 const FUNDO_QUENTE = '#c9850f'
 const SOMBRA_QUENTE = '#8a5512'
@@ -83,7 +83,7 @@ export function tons(hex: string, quente = false): Tons {
   }
 }
 
-/** Uma so forma: a flor. Mantido como catalogo para a interface e os nomes de arquivo. */
+/** A single shape: the flower. Kept as a catalog for the interface and the file names. */
 export type ShapeId = 'flor'
 export const SHAPES: { id: ShapeId }[] = [{ id: 'flor' }]
 export const DEFAULT_SHAPE: ShapeId = 'flor'

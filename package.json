@@ -38,6 +38,7 @@
     "typescript": "5.9.3"
   },
   "overrides": {
-    "plist": "5.2.2"
+    "plist": "5.2.2",
+    "domutils": "4.1.2"
   }
 }

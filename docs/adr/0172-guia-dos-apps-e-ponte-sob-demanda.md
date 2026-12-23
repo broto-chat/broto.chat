@@ -1,115 +1,114 @@
-# 0172. Guia de cada app no catálogo e ferramentas de apps sob demanda na ponte do Claude Code
+# 0172. Guide for each app in the catalog and on-demand app tools in the Claude Code bridge
 
-- Status: aceito (guia e Datadog no #755; ponte sob demanda, teto por tamanho e erro legível no PR seguinte; aviso na tela de Apps e acesso padrão ainda abertos)
-- Data: 2026-12-17
-- Relacionados: 0007 (apps por MCP), 0025 e 0027 (ponte MCP do Claude Code), 0041 (ferramentas de
-  conectores sob demanda), 0047 (confiança em ferramentas de apps), 0061 (leituras de apps
-  oficiais), 0128 (conectores robustos)
-- Pesquisa: `docs/pesquisa/conectores-em-outros-agentes.md`
+- Status: accepted (guide and Datadog in #755; on-demand bridge, size cap and readable error in the next PR; warning on the Apps screen and default access still open)
+- Date: 2026-12-17
+- Related: 0007 (apps through MCP), 0025 and 0027 (Claude Code MCP bridge), 0041 (connector tools on
+  demand), 0047 (trust in app tools), 0061 (official app reads), 0128 (robust connectors)
+- Research: `docs/pesquisa/conectores-em-outros-agentes.md`
 
-## Contexto
+## Context
 
-Num servidor em produção, todo agente que usava o Claude Code parou de responder. O CLI saía com 1
-e `duration_api_ms: 0`, e a pessoa via só "não conseguiu terminar". O motivo estava no stdout:
+On a production server, every agent that used Claude Code stopped answering. The CLI exited with 1 and
+`duration_api_ms: 0`, and the person saw only "could not finish". The reason was in stdout:
 
 ```
 Prompt is too long · the request is ~1258408 tokens (limit 1000000)
 ```
 
-A conversa tinha uns 18 mil tokens. O resto eram definições de ferramentas: a conexão do Datadog
-trazia 562 ferramentas, cerca de 1,4 MB. Três coisas se somaram:
+The conversation had about 18 thousand tokens. The rest were tool definitions: the Datadog connection
+brought 562 tools, about 1.4 MB. Three things added up:
 
-1. **O próprio catálogo ligava tudo.** O endereço do Datadog vinha com `?toolsets=all` em todas as
-   regiões. Sem o parâmetro, o servidor liga só o grupo `core`.
-2. **A ponte do Claude Code não adia nada.** O motor só adia ferramentas de apps no laço próprio
-   (0041). Na ponte, o kit vai inteiro (`motor.ts`, "a lista da ponte segue inteira por enquanto
-   (#551)"), e o `claudeCode.ts` desliga a busca nativa (`ENABLE_TOOL_SEARCH: 'false'`) porque o
-   modelo deixava de ver as ferramentas do broto.
-3. **O erro some no caminho.** `classificaSaidaDeCli` guarda o JSON bruto do CLI como mensagem, e o
-   relatório de erros corta em 500 caracteres. O JSON começa com campos de uso de tokens, então o
-   corte cai antes do motivo.
+1. **The catalog itself turned everything on.** The Datadog address came with `?toolsets=all` in all
+   regions. Without the parameter, the server turns on only the `core` group.
+2. **The Claude Code bridge defers nothing.** The engine only defers app tools in its own loop (0041).
+   In the bridge, the whole kit goes (`motor.ts`, "the bridge list stays whole for now (#551)"), and
+   `claudeCode.ts` turns off native search (`ENABLE_TOOL_SEARCH: 'false'`) because the model stopped
+   seeing Broto's tools.
+3. **The error vanishes along the way.** `classificaSaidaDeCli` keeps the CLI's raw JSON as the
+   message, and the error report cuts at 500 characters. The JSON starts with token usage fields, so
+   the cut falls before the reason.
 
-Faltava também, para o modelo, um texto curto que dissesse o que cada app faz e como usá-lo. Hoje
-ele só vê o nome e a descrição de cada ferramenta, e quando elas estão adiadas não vê nada.
+The model also lacked a short text saying what each app does and how to use it. Today it sees only the
+name and description of each tool, and when they are deferred it sees nothing.
 
-## Decisão
+## Decision
 
-### O guia é o plugin do app
+### The guide is the app's plugin
 
-- Todo app do catálogo (`CATALOGO_APPS`) tem `guia: { indice, uso }`, obrigatório no tipo.
-  - `indice`: uma linha, até 100 caracteres, com o que o app cobre. Vai no prompt como índice, uma
-    linha por conexão, no estilo das skills: o modelo sabe que o app existe sem pagar pelas
-    definições.
-  - `uso`: até 500 caracteres, com como usar e os cuidados. Chega junto com as ferramentas que a
-    busca achar daquele app.
-- O guia é escrito por nós, a partir da documentação oficial do app. O texto `instructions` que o
-  servidor manda não entra para app do catálogo: ele pode falar de ferramentas que deixamos de fora.
-  Para app próprio (`mcp`), o índice é o nome da conexão e, se houver, as `instructions` do
-  servidor, cortadas e marcadas como texto de fora.
-- Teste em `packages/tipos/src/catalogoApps.test.ts`: todo app tem guia dentro dos limites, sem travessão,
-  com documentação https, e nenhum endereço do catálogo usa `toolsets=all`.
+- Every app in the catalog (`CATALOGO_APPS`) has `guia: { indice, uso }`, required in the type.
+  - `indice`: one line, up to 100 characters, with what the app covers. It goes in the prompt as an
+    index, one line per connection, in the style of skills: the model knows the app exists without
+    paying for the definitions.
+  - `uso`: up to 500 characters, with how to use it and the cautions. It arrives together with the
+    tools that the search finds for that app.
+- The guide is written by us, from the app's official documentation. The `instructions` text that the
+  server sends does not enter for a catalog app: it may talk about tools that we left out. For a
+  custom app (`mcp`), the index is the connection's name and, if any, the server's `instructions`,
+  trimmed and marked as outside text.
+- Test in `packages/tipos/src/catalogoApps.test.ts`: every app has a guide within the limits, with no
+  dash, with https documentation, and no catalog address uses `toolsets=all`.
 
-### O catálogo não liga grupos que ninguém pediu
+### The catalog does not turn on groups that nobody asked for
 
-- O Datadog sai com o endereço padrão (grupo `core`). Outros grupos entram pela pessoa, com
-  `?toolsets=` no endereço, só os que o time usa.
-- Vale para todo servidor com grupos de ferramentas (GitHub com `X-MCP-Toolsets`, por exemplo): o
-  catálogo começa pelo menor conjunto útil.
+- Datadog goes out with the default address (group `core`). Other groups come in through the person,
+  with `?toolsets=` in the address, only the ones the team uses.
+- It applies to every server with tool groups (GitHub with `X-MCP-Toolsets`, for example): the catalog
+  starts with the smallest useful set.
 
-### A ponte do Claude Code passa a adiar as ferramentas de apps
+### The Claude Code bridge now defers app tools
 
-Escolhida a B. A `chama` da ponte já procura a ferramenta no kit e aplica autonomia, aprovação e
-registro pela ferramenta de verdade, então o despachante só repassa o nome, sem regra nova de
-permissão. Também não depende da versão do Claude Code que está no servidor nem de uma marcação que
-outro cliente MCP ignoraria. A A fica como alternativa se a busca nativa provar ser melhor.
+B was chosen. The bridge's `chama` already looks up the tool in the kit and applies autonomy, approval
+and logging by the real tool, so the dispatcher only forwards the name, with no new permission rule.
+It also does not depend on the Claude Code version on the server or on a marking that another MCP
+client would ignore. A stays as an alternative if native search proves better.
 
-Duas formas que foram pesadas:
+Two shapes were weighed:
 
-- **A: busca nativa do Claude Code.** Ligar `ENABLE_TOOL_SEARCH` e marcar as ferramentas do broto
-  com `_meta: { "anthropic/alwaysLoad": true }` no `tools/list` da ponte. As do broto ficam sempre à
-  vista (o motivo de termos desligado a busca), e as de apps esperam atrás da busca do próprio CLI.
-  Menos código nosso. Precisa confirmar que a versão do CLI que vai na imagem respeita a marcação.
-- **B: despachante nosso.** A ponte expõe uma lista fixa: as ferramentas do broto,
-  `buscar_ferramentas` (o BM25 de 0041) e `usar_ferramenta(nome, argumentos)`. Funciona em qualquer
-  versão do CLI e em outros clientes MCP, e a lista não muda durante a execução (a ponte é HTTP sem
-  sessão, com `listChanged: false`).
+- **A: Claude Code's native search.** Turn on `ENABLE_TOOL_SEARCH` and mark Broto's tools with
+  `_meta: { "anthropic/alwaysLoad": true }` in the bridge's `tools/list`. Broto's stay always in view
+  (the reason we turned the search off), and the app ones wait behind the CLI's own search. Less code
+  of ours. Needs confirmation that the CLI version shipped in the image respects the marking.
+- **B: our own dispatcher.** The bridge exposes a fixed list: Broto's tools, `buscar_ferramentas` (the
+  BM25 from 0041) and `usar_ferramenta(nome, argumentos)`. It works on any CLI version and on other MCP
+  clients, and the list does not change during the run (the bridge is HTTP with no session, with
+  `listChanged: false`).
 
-Nas duas, o que não muda:
+In both, what does not change:
 
-- Risco e aprovação são os da ferramenta de verdade, nunca os do despachante ou da busca.
-- Só existe o que está no kit da execução, já filtrado pelo acesso do agente. Nome fora do kit é
-  recusado sem dizer mais nada.
-- Registro, passo na conversa e uso mostram o nome da ferramenta de verdade.
+- Risk and approval are those of the real tool, never those of the dispatcher or the search.
+- Only what is in the run's kit exists, already filtered by the agent's access. A name outside the kit
+  is refused without saying more.
+- The log, the conversation step and the usage show the real tool's name.
 
-Como ficou: quando o kit passa do limite (60 ferramentas ou 100 mil caracteres de definição), a
-ponte leva as ferramentas do broto, `buscar_ferramentas` e `usar_ferramenta`. Pela ponte, a busca
-devolve, de cada achada, o nome, a descrição, o esquema (até 1.500 caracteres) e o `guia.uso` do
-app. O prompt ganha a seção "Apps conectados", com uma linha por conexão (`guia.indice` e o total
-de ferramentas). O `ENABLE_TOOL_SEARCH` continua `false`.
+How it ended up: when the kit goes over the limit (60 tools or 100 thousand characters of definition),
+the bridge carries Broto's tools, `buscar_ferramentas` and `usar_ferramenta`. Through the bridge, the
+search returns, for each one found, the name, the description, the schema (up to 1,500 characters) and
+the app's `guia.uso`. The prompt gains the "Connected apps" section, with one line per connection
+(`guia.indice` and the total of tools). `ENABLE_TOOL_SEARCH` stays `false`.
 
-### Proteções em volta
+### Protections around it
 
-- **Teto por tamanho:** além da contagem, o kit adia as ferramentas de apps quando as definições
-  passam de 100 mil caracteres (`LIMITE_CARACTERES_PADRAO`), em qualquer provedor. Poucas
-  ferramentas com esquemas enormes também estouravam.
-- **Erro legível:** `classificaSaidaDeCli` guarda primeiro o texto do erro (`result`, `error`,
-  `errors`) e o JSON depois, e "Prompt is too long" vira o código `pedido_grande_demais`, que não
-  troca de conta nem tenta de novo (outra conta bateria no mesmo limite) e diz o que fazer.
-- **Aviso na tela de Apps:** conexão com mais de 80 ferramentas mostra o total e o tamanho, e sugere
-  tirar grupos.
-- **Acesso padrão:** um app novo não entra como "escrever" para todos os agentes sozinho.
+- **Size cap:** besides the count, the kit defers app tools when the definitions go over 100 thousand
+  characters (`LIMITE_CARACTERES_PADRAO`), on any provider. A few tools with huge schemas also
+  overflowed.
+- **Readable error:** `classificaSaidaDeCli` keeps the error text first (`result`, `error`, `errors`)
+  and the JSON afterwards, and "Prompt is too long" becomes the code `pedido_grande_demais`, which does
+  not switch account or retry (another account would hit the same limit) and says what to do.
+- **Warning on the Apps screen:** a connection with more than 80 tools shows the total and the size,
+  and suggests removing groups.
+- **Default access:** a new app does not enter as "write" for all agents by itself.
 
-## Consequências
+## Consequences
 
-- Uma conexão nova do Datadog cabe no contexto. Conexões que já existem continuam com
-  `toolsets=all` até alguém editar o endereço; o guia do Datadog e `docs/conectores.md` dizem como.
-- Um app novo no catálogo não compila sem guia, e o teste segura o tamanho do texto.
-- O índice custa uma linha por conexão no prompt, em vez de todas as definições.
-- Com a ponte sob demanda, um app grande custa a linha do índice e as ferramentas que a busca achar.
-  Para chamar uma ferramenta de app, o modelo gasta uma volta a mais na busca.
+- A new Datadog connection fits in the context. Connections that already exist keep `toolsets=all`
+  until someone edits the address; the Datadog guide and `docs/conectores.md` say how.
+- A new app in the catalog does not compile without a guide, and the test holds the text size.
+- The index costs one line per connection in the prompt, instead of all the definitions.
+- With the on-demand bridge, a large app costs the index line and the tools that the search finds. To
+  call an app tool, the model spends one extra turn on the search.
 
-## Critério de aceite da ponte
+## Acceptance criterion for the bridge
 
-Um agente Claude Code com acesso ao Datadog com todos os grupos e ao GitHub precisa responder
-normalmente, achar e chamar uma ferramenta do Datadog passando pela aprovação certa, e ter o
-`input_tokens` da primeira volta na casa das dezenas de milhares.
+A Claude Code agent with access to Datadog with all groups and to GitHub must answer normally, find
+and call a Datadog tool going through the right approval, and have the first turn's `input_tokens` in
+the tens of thousands.

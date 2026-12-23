@@ -169,9 +169,9 @@ export abstract class MotorDesfecho extends MotorControle {
     if (!eventos.length) return false
     return !eventos.some(
       (ev) =>
-        (ev.tipo === 'mensagem' &&
+        (ev.tipo === 'message' &&
           (!ev.chave || ev.chave.startsWith('mensagem:') || ev.chave.startsWith('decisao:'))) ||
-        ev.tipo === 'refazer',
+        ev.tipo === 'redo',
     )
   }
 
@@ -232,7 +232,7 @@ export abstract class MotorDesfecho extends MotorControle {
     const eventos = this.db.eventosDaExecucao(e.id)
     const daPessoa = eventos.some(
       (ev) =>
-        ev.tipo === 'mensagem' && (ev.chave?.startsWith('mensagem:') || ev.chave?.startsWith('decisao:')),
+        ev.tipo === 'message' && (ev.chave?.startsWith('mensagem:') || ev.chave?.startsWith('decisao:')),
     )
     const passo = (daPessoa ? 0 : Math.max(0, ...eventos.map((ev) => profundidadeDaChave(ev.chave)))) + 1
     if (passo > MAX_CADEIA) {
@@ -259,7 +259,7 @@ export abstract class MotorDesfecho extends MotorControle {
       this.recebe({
         workspaceId: e.workspaceId,
         agenteId: id,
-        tipo: 'mensagem',
+        tipo: 'message',
         chave: `marca:${m.id}:${id}:${passo}`,
         conversaId: conv.id,
         threadId: e.threadId,
@@ -279,7 +279,7 @@ export abstract class MotorDesfecho extends MotorControle {
       workspaceId: e.workspaceId,
       agenteId: agente.id,
       nome: tradutorNucleo(this.idiomaDe(agente)).t('desfecho.retornoNome', { trecho: trecho.slice(0, 60) }),
-      quando: 'uma vez',
+      quando: 'once',
       instrucao: `You had said: "${trecho}". Check how it is now and report what changed. If nothing has changed since your last message, answer only ${SILENCIO}: a repeated status helps nobody.${daTarefa(this.db, e.tarefaId)}`,
       conversaId: e.conversaId,
       proximaEm: agora() + minutos * 60_000,
@@ -317,20 +317,20 @@ export abstract class MotorDesfecho extends MotorControle {
     if (m) this.acordaMarcados(e, agente, m)
     if (!calado) this.cumprePromessa(e, agente, limpo)
     this.estado(e.workspaceId, agente.id, 'respondeu')
-    this.fechaDelegacao(e, 'concluida', texto)
+    this.fechaDelegacao(e, 'completed', texto)
     this.talvezResuma(e, agente).catch((erro) =>
       console.error(rotuloMotor(e.id, 'resumo'), descreveErro(erro)),
     )
     if (e.tarefaId) this.segueTarefa(e, agente, texto)
     if (e.rotinaId) {
-      const r = this.db.atualizaRotina(e.rotinaId, { ultimoEstado: 'pronta' })
+      const r = this.db.atualizaRotina(e.rotinaId, { ultimoEstado: 'ready' })
       if (r) this.avisa(e.workspaceId, { tipo: 'rotina', rotina: r })
     }
   }
 
   protected esperaAlguem(e: Execucao) {
     if (this.comVolta.has(e.id)) return true
-    if (this.db.aprovacoesDaExecucao(e.id).some((a) => a.estado === 'pendente')) return true
+    if (this.db.aprovacoesDaExecucao(e.id).some((a) => a.estado === 'pending')) return true
     return this.db.delegacoesDaOrigem(e.id).some((d) => DELEGACAO_ABERTA.includes(d.estado))
   }
 
@@ -340,7 +340,7 @@ export abstract class MotorDesfecho extends MotorControle {
     const abertos = t.plano.filter((i) => !i.feito)
     if (!abertos.length && t.plano.length >= 2) {
       this.avaliaTarefa(e, agente, resposta).catch((erro) => {
-        console.error(rotuloMotor(e.id, 'avaliação'), descreveErro(erro))
+        console.error(rotuloMotor(e.id, 'evaluation'), descreveErro(erro))
         this.paraRevisao(e.workspaceId, t.id)
       })
       return
@@ -348,11 +348,11 @@ export abstract class MotorDesfecho extends MotorControle {
     const emSegundoPlano = this.db
       .trabalhosDoAgente(agente.id, 20)
       .some(
-        (x) => x.id !== e.id && x.tarefaId === t.id && ['na_fila', 'rodando', 'esperando'].includes(x.estado),
+        (x) => x.id !== e.id && x.tarefaId === t.id && ['queued', 'running', 'waiting'].includes(x.estado),
       )
     if (emSegundoPlano && abertos.length) {
-      if (t.estado !== 'fazendo') {
-        const x = this.db.atualizaTarefa(t.id, { estado: 'fazendo' })
+      if (t.estado !== 'doing') {
+        const x = this.db.atualizaTarefa(t.id, { estado: 'doing' })
         if (x) this.avisa(e.workspaceId, { tipo: 'tarefa', tarefa: x })
       }
       return
@@ -362,7 +362,7 @@ export abstract class MotorDesfecho extends MotorControle {
     const parado = this.marcaDaVolta.get(t.id) === marca
     if ((abertos.length || !t.plano.length) && (espera || (parado && abertos.length))) {
       this.marcaDaVolta.delete(t.id)
-      const x = this.db.atualizaTarefa(t.id, { estado: 'fazendo' })
+      const x = this.db.atualizaTarefa(t.id, { estado: 'doing' })
       if (x) this.avisa(e.workspaceId, { tipo: 'tarefa', tarefa: x })
       if (parado && !espera) {
         const c = this.db.comentaTarefa(t.id, {
@@ -380,13 +380,13 @@ export abstract class MotorDesfecho extends MotorControle {
     }
     if (t.continuar && abertos.length && t.voltas < MAX_VOLTAS_TAREFA && !agente.pausado) {
       this.marcaDaVolta.set(t.id, marca)
-      const x = this.db.atualizaTarefa(t.id, { voltas: t.voltas + 1, estado: 'fazendo' })
+      const x = this.db.atualizaTarefa(t.id, { voltas: t.voltas + 1, estado: 'doing' })
       if (x) this.avisa(e.workspaceId, { tipo: 'tarefa', tarefa: x })
       const proximo = abertos[0] as ItemPlano
       this.recebe({
         workspaceId: e.workspaceId,
         agenteId: agente.id,
-        tipo: 'continuar',
+        tipo: 'continue',
         chave: `continuar:${t.id}:${t.voltas + 1}`,
         conversaId: e.conversaId,
         tarefaId: t.id,
@@ -400,7 +400,7 @@ export abstract class MotorDesfecho extends MotorControle {
   }
 
   protected paraRevisao(ws: Id, tarefaId: Id) {
-    const x = this.db.atualizaTarefa(tarefaId, { estado: 'revisao' })
+    const x = this.db.atualizaTarefa(tarefaId, { estado: 'review' })
     if (x) this.avisa(ws, { tipo: 'tarefa', tarefa: x })
   }
 
@@ -408,12 +408,12 @@ export abstract class MotorDesfecho extends MotorControle {
     const t = this.db.tarefa(tarefaId)
     const proximo = t?.plano.find((i) => !i.feito)
     if (!t || !proximo) return
-    const x = this.db.atualizaTarefa(t.id, { voltas: t.voltas + 1, estado: 'fazendo' })
+    const x = this.db.atualizaTarefa(t.id, { voltas: t.voltas + 1, estado: 'doing' })
     if (x) this.avisa(e.workspaceId, { tipo: 'tarefa', tarefa: x })
     this.recebe({
       workspaceId: e.workspaceId,
       agenteId: agente.id,
-      tipo: 'continuar',
+      tipo: 'continue',
       chave: `continuar:${t.id}:${t.voltas + 1}`,
       conversaId: e.conversaId,
       tarefaId: t.id,

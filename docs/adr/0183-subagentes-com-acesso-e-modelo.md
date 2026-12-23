@@ -1,32 +1,32 @@
-# 0183. Subagentes do Claude Code chegam com acesso e modelo
+# 0183. Claude Code subagents arrive with access and model
 
-- Status: aceito
-- Data: 2026-12-17
-- Relacionados: 0108 (trazer agentes do Claude Code), 0135 (agentes que não travam)
+- Status: accepted
+- Date: 2026-12-17
+- Related: 0108 (bring agents from Claude Code), 0135 (agents that do not get stuck)
 
-## Contexto
+## Context
 
-Na importação do Claude Code (0108), a lista `tools` e o `model` de cada subagente caíam em "não
-vem". Um revisor feito para só ler (`tools: Read, Grep`) chegava com os acessos padrão, e um dev com
-`Bash` chegava sem terminal. Cada agente tinha de ser ajustado à mão depois.
+In the Claude Code import (0108), the `tools` list and the `model` of each subagent fell under "does
+not come over". A reviewer made to only read (`tools: Read, Grep`) arrived with the default access,
+and a dev with `Bash` arrived without a terminal. Each agent had to be adjusted by hand afterwards.
 
-## Decisão
+## Decision
 
-1. **`tools` vira acesso** (`acessosDoSubagente`, puro): `Bash` liga o terminal; `Edit`, `Write` e
-   `MultiEdit` dão arquivos para escrever, e `Read`, `Grep` e `Glob` para ler; `WebFetch` e
-   `WebSearch` dão a internet para ler. O que não está na lista fica desligado. Sem `tools`, o
-   subagente herda tudo lá, e chega com terminal, arquivos e internet aqui.
-2. **Um pacote só mexe em terminal, arquivos e internet.** Os acessos de um `broto.time` passam por
-   `acessosDoPacote`, que ignora gestão, cofre e o resto: um arquivo importado nunca dá poder de
-   gestão nem de cofre. Os outros grupos seguem o padrão do workspace.
-3. **`model` vem quando dá.** Com o cérebro da importação no Claude Code, `opus`, `sonnet`, `haiku`
-   ou um id `claude-*` viram o modelo do agente; na Anthropic, o apelido vira o id do catálogo. Com
-   outro provedor, ou `inherit`, vale o modelo escolhido na prévia.
-4. **O que não tem equivalente continua dito.** Ferramentas `mcp__<app>__*` listam o app para
-   conectar em Apps, e ferramentas desconhecidas aparecem pelo nome. A prévia mostra, em cada
-   agente, os acessos e o modelo que chegam.
+1. **`tools` becomes access** (`acessosDoSubagente`, pure): `Bash` turns on the terminal; `Edit`,
+   `Write` and `MultiEdit` give files to write, and `Read`, `Grep` and `Glob` to read; `WebFetch` and
+   `WebSearch` give the internet to read. What is not in the list stays off. With no `tools`, the
+   subagent inherits everything there, and arrives here with terminal, files and internet.
+2. **A package only touches terminal, files and internet.** The access in a `broto.time` goes
+   through `acessosDoPacote`, which ignores management, the vault and the rest: an imported file
+   never grants management or vault power. The other groups follow the workspace default.
+3. **`model` comes when possible.** With the Claude Code import brain, `opus`, `sonnet`, `haiku` or
+   a `claude-*` id becomes the agent's model; on Anthropic, the nickname becomes the catalog id.
+   With another provider, or `inherit`, the model chosen in the preview applies.
+4. **What has no equivalent is still reported.** `mcp__<app>__*` tools list the app to connect in
+   Apps, and unknown tools appear by name. The preview shows, for each agent, the access and the
+   model that arrive.
 
-## Consequências
+## Consequences
 
-- Um time do Claude Code chega com cada agente podendo o que podia lá, sem ajuste manual.
-- Importar de novo atualiza esses três acessos se a origem mudou, por cima do que a pessoa ajustou aqui.
+- A Claude Code team arrives with each agent able to do what it could there, with no manual adjustment.
+- Importing again updates these three accesses if the source changed, over what the person adjusted here.

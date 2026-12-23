@@ -12,6 +12,8 @@ import {
   chaveApp,
   type FerramentaApp,
   type Id,
+  mascaraValores,
+  redige,
   semTodosOsGrupos,
   type UsoDeConexao,
   valeLeitura,
@@ -61,6 +63,30 @@ const segredoToken = (id: Id) => `conexao:${id}:token`
 const segredoOAuth = (id: Id) => `conexao:${id}:oauth`
 const segredoCliente = (id: Id) => `conexao:${id}:cliente`
 const segredoCabecalhos = (id: Id) => `conexao:${id}:cabecalhos`
+
+const semEsquema = (v: string) => v.trim().replace(/^\S+\s+/, '')
+
+function jsonOuNada<T>(bruto: string | undefined): T | undefined {
+  if (!bruto) return undefined
+  try {
+    return JSON.parse(bruto) as T
+  } catch {
+    return undefined
+  }
+}
+
+function segredosDoEndereco(url: string): string[] {
+  try {
+    const u = new URL(url)
+    return [
+      ...[...u.searchParams.values()],
+      ...u.pathname.split('/').filter((p) => p.length >= 16 && /\d/.test(p) && /[a-z]/i.test(p)),
+      u.password,
+    ].filter(Boolean)
+  } catch {
+    return []
+  }
+}
 
 const nomeFerramentaAceitaPelosProvedores = (slug: string, nome: string) =>
   `${slug}__${nome}`.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 64)
@@ -202,6 +228,7 @@ interface Aberta {
 export class Apps {
   private readonly abertas = new Map<Id, Aberta>()
   private readonly abrindo = new Map<Id, Promise<Client>>()
+  private readonly tokenDoAppEmUso = new Map<Id, string>()
 
   constructor(private readonly o: OpcoesApps) {}
 
@@ -211,6 +238,41 @@ export class Apps {
     const nova = this.o.db.atualizaConexao(c.id, d)
     if (nova) this.o.avisa(nova.workspaceId, { tipo: 'conexao', conexao: nova })
     return nova
+  }
+
+  private async segredosDe(c: Conexao): Promise<string[]> {
+    const le = (nome: string) => this.o.cofre.le(c.workspaceId, nome).catch(() => undefined)
+    const [token, cabecalhos, oauth] = await Promise.all([
+      le(segredoToken(c.id)),
+      le(segredoCabecalhos(c.id)),
+      le(segredoOAuth(c.id)),
+    ])
+    const valores = [...segredosDoEndereco(c.url)]
+    if (token) valores.push(token.trim(), semEsquema(token))
+    for (const h of jsonOuNada<CabecalhoConexao[]>(cabecalhos) ?? [])
+      if (typeof h?.valor === 'string') valores.push(h.valor.trim(), semEsquema(h.valor))
+    const t = jsonOuNada<DadosOAuth>(oauth)?.tokens
+    if (t?.access_token) valores.push(t.access_token)
+    if (t?.refresh_token) valores.push(t.refresh_token)
+    const g = this.tokenDoAppEmUso.get(c.id)
+    if (g) valores.push(g)
+    return valores
+  }
+
+  private async escondeDaConexao(c: Conexao, texto: string): Promise<string> {
+    return redige(mascaraValores(await this.segredosDe(c), 4)(texto))
+  }
+
+  private async erroSemSegredo(c: Conexao, erro: unknown): Promise<unknown> {
+    const original = erro instanceof Error ? erro.message : String(erro)
+    const limpo = await this.escondeDaConexao(c, original)
+    if (limpo === original) return erro
+    if (erro instanceof Error) {
+      erro.message = limpo
+      if (erro.stack) erro.stack = await this.escondeDaConexao(c, erro.stack)
+      return erro
+    }
+    return new Error(limpo)
   }
 
   private async transporte(c: Conexao): Promise<Transport> {
@@ -244,7 +306,9 @@ export class Apps {
       if (!this.o.tokenGithubApp) throw new Error('the GitHub app is not connected on this server')
       if (url.protocol !== 'https:' || url.hostname !== HOST_MCP_GITHUB)
         throw new Error('the GitHub app token only goes to the GitHub MCP server')
-      headers.Authorization = `Bearer ${await this.o.tokenGithubApp(c.workspaceId)}`
+      const g = await this.o.tokenGithubApp(c.workspaceId)
+      this.tokenDoAppEmUso.set(c.id, g)
+      headers.Authorization = `Bearer ${g}`
     }
     const opcoes = {
       requestInit: { headers },
@@ -266,14 +330,19 @@ export class Apps {
       const cliente = new Client({ name: 'broto.chat', version: '0.1.0' })
       try {
         await cliente.connect(await this.transporte(c), { timeout: 20_000 })
-      } catch (erro) {
+      } catch (bruto) {
         await cliente.close().catch(() => {})
+        const erro = await this.erroSemSegredo(c, bruto)
         if (erro instanceof UnauthorizedError) {
           this.muda(c, {
-            estado: 'precisa-entrar',
+            estado: 'needs-login',
             erro: 'Sign in to your account to turn this connection on.',
           })
-        } else this.muda(c, { estado: 'erro', erro: (erro as Error).message.slice(0, 300) })
+        } else
+          this.muda(c, {
+            estado: 'error',
+            erro: (erro instanceof Error ? erro.message : String(erro)).slice(0, 300),
+          })
         throw erro
       }
       const reabreEmMs = c.transporte === 'stdio' ? 3_600_000 : 600_000
@@ -302,7 +371,7 @@ export class Apps {
     for (const ws of this.o.db.todosWorkspaces())
       for (const c of this.o.db.conexoes(ws.id))
         if (c.transporte === 'http' && semTodosOsGrupos(c.url) !== c.url) {
-          if (c.estado === 'ligada') await this.testa(c)
+          if (c.estado === 'connected') await this.testa(c)
           else {
             const nova = this.o.db.atualizaConexao(c.id, { url: semTodosOsGrupos(c.url) })
             if (nova) this.o.avisa(ws.id, { tipo: 'conexao', conexao: nova })
@@ -348,7 +417,7 @@ export class Apps {
         }
         cursor = r.nextCursor
       } while (cursor && lista.length < 500)
-      const nova = this.muda(c, { estado: 'ligada', erro: null, ferramentas: lista }) ?? c
+      const nova = this.muda(c, { estado: 'connected', erro: null, ferramentas: lista }) ?? c
       if (mudou.length)
         this.o.avisa(c.workspaceId, {
           tipo: 'conexao',
@@ -389,7 +458,7 @@ export class Apps {
   indicePara(agente: Agente): string[] {
     const linhas: string[] = []
     for (const c of this.o.db.conexoes(agente.workspaceId)) {
-      if (c.estado !== 'ligada') continue
+      if (c.estado !== 'connected') continue
       if ((agente.acessos[chaveApp(c.id)] ?? 'nenhum') === 'nenhum') continue
       const guia = CATALOGO_APPS.find((x) => x.id === c.app)?.guia
       const n = c.ferramentas.length
@@ -408,7 +477,7 @@ export class Apps {
   ferramentasPara(agente: Agente): Ferramenta[] {
     const saida: Ferramenta[] = []
     for (const c of this.o.db.conexoes(agente.workspaceId)) {
-      if (c.estado !== 'ligada') continue
+      if (c.estado !== 'connected') continue
       const acesso = agente.acessos[chaveApp(c.id)] ?? 'nenhum'
       if (acesso === 'nenhum') continue
       for (const t of c.ferramentas) {
@@ -426,7 +495,7 @@ export class Apps {
           deFora: () => `app ${c.nome}`,
           executa: async (ctx, args) => {
             const atual = this.o.db.conexao(c.id)
-            if (!atual || atual.estado === 'desligada')
+            if (!atual || atual.estado === 'disconnected')
               throw new Error(`the connection ${c.nome} was turned off`)
             const inicio = Date.now()
             const anota = (erro: string | null) =>
@@ -443,7 +512,8 @@ export class Apps {
               const r = await this.chama(atual, t.nome, args)
               anota(null)
               return r
-            } catch (e) {
+            } catch (bruto) {
+              const e = await this.erroSemSegredo(atual, bruto)
               anota(e instanceof Error ? e.message : String(e))
               throw e
             }
@@ -466,7 +536,7 @@ export class Apps {
       .conexoes(agente.workspaceId)
       .some(
         (c) =>
-          c.estado === 'ligada' &&
+          c.estado === 'connected' &&
           appOficial(c) &&
           (c.app === 'github' || c.autenticacao === 'github-app') &&
           (agente.acessos[chaveApp(c.id)] ?? 'nenhum') !== 'nenhum',
@@ -479,7 +549,7 @@ export class Apps {
 
   private async tokenGithub(wsId: Id, vale: (conexaoId: Id) => boolean): Promise<string | null> {
     for (const c of this.o.db.conexoes(wsId)) {
-      if (c.estado !== 'ligada' || !appOficial(c)) continue
+      if (c.estado !== 'connected' || !appOficial(c)) continue
       if (c.app !== 'github' && c.autenticacao !== 'github-app') continue
       if (!vale(c.id)) continue
       try {

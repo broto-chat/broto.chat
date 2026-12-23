@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import { acentoDoTema, claro, contraste, coresDoWorkspace, escuro } from './index'
 
-describe('acento do workspace (ADR 0066)', () => {
-  test('sem cor, ou com o azul de sempre, o tema fica como está', () => {
+describe('workspace accent (ADR 0066)', () => {
+  test('with no color, or with the usual blue, the theme stays as it is', () => {
     expect(acentoDoTema(null, 'claro')).toEqual({ acento: claro.acento, sobreAcento: claro.sobreAcento })
     expect(acentoDoTema('#1F6FE5', 'escuro')).toEqual({
       acento: escuro.acento,
@@ -11,7 +11,7 @@ describe('acento do workspace (ADR 0066)', () => {
     expect(acentoDoTema('azul', 'escuro')).toEqual({ acento: escuro.acento, sobreAcento: escuro.sobreAcento })
   })
 
-  test('toda cor, sugerida ou não, sai legível nos dois temas', () => {
+  test('every color, suggested or not, comes out readable in both themes', () => {
     const cores = [
       ...coresDoWorkspace.map((c) => c.hex),
       '#ffff00',
@@ -30,7 +30,7 @@ describe('acento do workspace (ADR 0066)', () => {
       }
   })
 
-  test('mexe só no necessário: cor que já passa fica igual', () => {
+  test('touches only what is needed: a color that already passes stays the same', () => {
     expect(acentoDoTema('#4b5563', 'claro').acento).toBe('#4b5563')
     expect(acentoDoTema('#e8742a', 'escuro').acento).toBe('#e8742a')
   })

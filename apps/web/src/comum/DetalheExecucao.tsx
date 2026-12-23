@@ -10,18 +10,18 @@ import { type Chave, idiomaAtual, useT } from './i18n'
 import { etiquetasEmOrdem, ferramentasDoRodape, MAX_ETIQUETAS, textoDaBusca } from './tracoBusca'
 
 const ORIGEM: Record<EventoEntrada['tipo'], Chave> = {
-  mensagem: 'common.run.origin.message',
+  message: 'common.run.origin.message',
   webhook: 'common.run.origin.webhook',
-  rotina: 'common.run.origin.routine',
-  tarefa: 'common.run.origin.task',
-  continuar: 'common.run.origin.continued',
-  refazer: 'common.run.origin.redo',
+  routine: 'common.run.origin.routine',
+  task: 'common.run.origin.task',
+  continue: 'common.run.origin.continued',
+  redo: 'common.run.origin.redo',
 }
 
 const EFEITO: Record<Efeito['estado'], { texto: Chave; papel: 'pronto' | 'erro' | 'atencao' }> = {
-  feito: { texto: 'common.run.effect.done', papel: 'pronto' },
-  falhou: { texto: 'common.run.effect.failed', papel: 'erro' },
-  fazendo: { texto: 'common.run.effect.uncertain', papel: 'atencao' },
+  done: { texto: 'common.run.effect.done', papel: 'pronto' },
+  failed: { texto: 'common.run.effect.failed', papel: 'erro' },
+  doing: { texto: 'common.run.effect.uncertain', papel: 'atencao' },
 }
 
 export function DetalheExecucao({ id, fecha }: { id: string; fecha: () => void }) {
@@ -115,7 +115,7 @@ export function DetalheExecucao({ id, fecha }: { id: string; fecha: () => void }
                   </li>
                 ))}
               </ul>
-              {d.efeitos.some((ef) => ef.estado === 'fazendo') && (
+              {d.efeitos.some((ef) => ef.estado === 'doing') && (
                 <p className="papel-texto-atencao pequeno">{t('common.run.uncertainNote')}</p>
               )}
             </section>

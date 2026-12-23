@@ -50,7 +50,7 @@ export function criaAvisosForaDoApp({ db, cfg, cifra, enviador, log, permissoes,
     let so: Id | null = null
     let para: Id[] | null = null
     let caminho = `/w/${wsId}`
-    if (a.tipo === 'aprovacao' && a.aprovacao.estado === 'pendente') {
+    if (a.tipo === 'aprovacao' && a.aprovacao.estado === 'pending') {
       const ag = db.agente(a.aprovacao.agenteId)
       if (ag) para = destinoDoPedido(ag, db.setores(wsId))
       tipo = 'aprovacoes'
@@ -58,7 +58,7 @@ export function criaAvisosForaDoApp({ db, cfg, cifra, enviador, log, permissoes,
       assunto = (t) => t('{agent} is asking for your ok', { agent: ag?.nome ?? t('An agent') })
       texto = (t) =>
         `${a.aprovacao.titulo}\n\n${t('Open broto.chat to approve or decline:')}\n${cfg.PUBLIC_URL}/w/${wsId}`
-    } else if (a.tipo === 'execucao' && a.execucao.estado === 'falhou') {
+    } else if (a.tipo === 'execucao' && a.execucao.estado === 'failed') {
       const ag = db.agente(a.execucao.agenteId)
       tipo = 'falhas'
       assunto = (t) =>

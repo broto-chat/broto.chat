@@ -31,7 +31,7 @@ export function contasQueTranscrevem(contas: ContaIa[]): ContaIa[] {
     (c) =>
       c.provedor === 'openai' &&
       !c.removidaEm &&
-      c.estado !== 'desativada' &&
+      c.estado !== 'disabled' &&
       provedorVozDoEndereco(c.enderecoBase) !== null,
   )
 }

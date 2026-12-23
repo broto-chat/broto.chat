@@ -1,14 +1,14 @@
 import type { Id } from './id'
 import { registroTraduzido } from './registroTraduzido'
 
-export type PapelAutoria = 'criou_ramo' | 'abriu_pr' | 'conferiu' | 'pediu_juntar' | 'empurrou'
+export type PapelAutoria = 'created_branch' | 'opened_pr' | 'checked' | 'asked_to_merge' | 'pushed'
 
 export const NOMES_DA_AUTORIA: Record<PapelAutoria, string> = registroTraduzido({
-  criou_ramo: 'authorship.createdBranch',
-  abriu_pr: 'authorship.openedPr',
-  conferiu: 'authorship.checkedAsAuthor',
-  pediu_juntar: 'authorship.askedToMerge',
-  empurrou: 'authorship.pushed',
+  created_branch: 'authorship.createdBranch',
+  opened_pr: 'authorship.openedPr',
+  checked: 'authorship.checkedAsAuthor',
+  asked_to_merge: 'authorship.askedToMerge',
+  pushed: 'authorship.pushed',
 })
 
 export const VEREDITO_VALE_POR_MS = 6 * 3_600_000
@@ -42,7 +42,7 @@ export interface VereditoPr {
   valeAte: number
 }
 
-export type EstadoPedidoVerificacao = 'pedido' | 'sem_candidato' | 'esgotado' | 'sem_veredito' | 'respondido'
+export type EstadoPedidoVerificacao = 'requested' | 'no_candidate' | 'exhausted' | 'no_verdict' | 'answered'
 
 export interface PedidoVerificacao {
   id: Id

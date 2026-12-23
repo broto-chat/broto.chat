@@ -1,6 +1,6 @@
 # 0127. The logo with the name is the peeking Broto next to "broto.chat", with the dot shaped like a Broto
 
-Date: 16/12/2026 · Status: accepted (complements ADR 0125)
+Date: 2026-12-16 · Status: accepted (complements ADR 0125)
 
 ## Context
 

@@ -1,19 +1,25 @@
-# 0174. Versão do Claude Code em IA e uso
+# 0174. Claude Code version in AI and usage
 
-Data: 17/12/2026 · Estado: aceito
+Date: 2026-12-17 · Status: accepted
 
-## Contexto
+## Context
 
-O servidor só sabia se o `claude` existia (`Bun.which`). Agentes com Claude Code rodavam com a versão que estivesse instalada, e ninguém via quando ela ficava para trás.
+The server only knew whether `claude` existed (`Bun.which`). Agents using Claude Code ran with
+whatever version was installed, and nobody saw when it fell behind.
 
-## Decisão
+## Decision
 
-- **Versão instalada:** `claude --version` no servidor, guardada por 10 minutos.
-- **Versão mais nova:** a etiqueta `latest` de `@anthropic-ai/claude-code` no registro do npm, guardada por 6 horas. Com o registro fora do ar, vale a última conhecida; sem nenhuma, a tela só mostra a instalada.
-- **Atualizar:** `claude update`, pedido por quem tem `chaves.ia`, um por vez, com prazo de 3 minutos. As sessões que já estão rodando seguem com a versão antiga até terminarem.
-- Rotas em `rotas/claudeCode.ts`; a tela mostra a linha "Claude Code neste servidor" em IA e uso com o selo "Atualização disponível".
+- **Installed version:** `claude --version` on the server, cached for 10 minutes.
+- **Newest version:** the `latest` tag of `@anthropic-ai/claude-code` in the npm registry, cached for
+  6 hours. With the registry down, the last known one applies; with none, the screen shows only the
+  installed one.
+- **Update:** `claude update`, requested by someone with `chaves.ia`, one at a time, with a 3-minute
+  limit. Sessions already running keep the old version until they finish.
+- Routes in `rotas/claudeCode.ts`; the screen shows the "Claude Code on this server" line in AI and
+  usage with the "Update available" badge.
 
-## Consequências
+## Consequences
 
-- Uma consulta ao npm a cada 6 horas por servidor.
-- O broto ainda não guarda a própria cópia do `claude`: quem instalou fora do alcance do `claude update` vê o erro na tela.
+- One npm query every 6 hours per server.
+- Broto still does not keep its own copy of `claude`: whoever installed it out of reach of
+  `claude update` sees the error on screen.

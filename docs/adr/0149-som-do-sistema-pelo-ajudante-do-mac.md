@@ -1,6 +1,6 @@
 # 0149. System sound for meetings through the Mac helper, which rebuilds itself
 
-Date: 17/12/2026 · Status: accepted
+Date: 2026-12-17 · Status: accepted
 
 ## Context
 

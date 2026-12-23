@@ -106,7 +106,7 @@ describe('conferência do SQL', () => {
     expect(t).toContain('1\tAna Silva\t2026-12-15T12:00:00.000Z\tNULL')
     expect(t).toContain('{"a":1}')
     expect(t).toContain('2 rows (truncated')
-    expect(formataLinhas([], false)).toBe('Nenhuma linha.')
+    expect(formataLinhas([], false)).toBe('No rows.')
   })
 })
 

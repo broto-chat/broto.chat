@@ -236,8 +236,8 @@ export class Zeladoria {
     const tarefas = this.d.db.tarefas(ws.id)
     const existem = new Set(tarefas.map((t) => t.id))
     for (const a of this.achados.abertos(ws.id))
-      if (a.tarefaId && a.tipo !== 'copia_pendente' && !existem.has(a.tarefaId)) {
-        this.achados.muda(a.id, { estado: 'resolvido' })
+      if (a.tarefaId && a.tipo !== 'pending_copy' && !existem.has(a.tarefaId)) {
+        this.achados.muda(a.id, { estado: 'resolved' })
         r.resolvidos++
       }
     const cutucados = new Set<Id>()
@@ -246,14 +246,14 @@ export class Zeladoria {
       const problema = problemaDaTarefa(t, this.achados.execucoesDaTarefa(t.id), t0)
       const antes = this.achados.porChave(ws.id, chave)
       if (!problema) {
-        if (antes && antes.estado !== 'resolvido' && !this.segueEsperando(antes, t)) {
-          this.achados.muda(antes.id, { estado: 'resolvido' })
+        if (antes && antes.estado !== 'resolved' && !this.segueEsperando(antes, t)) {
+          this.achados.muda(antes.id, { estado: 'resolved' })
           r.resolvidos++
         }
         continue
       }
       const achado =
-        antes && antes.estado !== 'resolvido'
+        antes && antes.estado !== 'resolved'
           ? antes
           : this.achados.abre({
               workspaceId: ws.id,
@@ -266,7 +266,7 @@ export class Zeladoria {
             })
       const agente = t.agenteId ? this.d.db.agente(t.agenteId) : null
       const podeCutucar =
-        problema.tipo === 'tarefa_parada' && agente && !agente.pausado && !agente.arquivado ? agente : null
+        problema.tipo === 'stalled_task' && agente && !agente.pausado && !agente.arquivado ? agente : null
       if (
         podeCutucar &&
         this.vaiCutucar(achado, t0) &&
@@ -280,7 +280,7 @@ export class Zeladoria {
               this.d.recebe({
                 workspaceId: ws.id,
                 agenteId: podeCutucar.id,
-                tipo: 'tarefa',
+                tipo: 'task',
                 chave: `zeladoria:${achado.id}:${t0}`,
                 tarefaId: t.id,
                 conversaId: t.conversaId,
@@ -345,8 +345,8 @@ export class Zeladoria {
     const copias = leCopias(lista.saida)
     const vistas = new Set(copias.map((c) => `copia:${agente.id}:${c.pasta}`))
     for (const a of this.achados.abertos(ws.id))
-      if (a.tipo === 'copia_pendente' && a.agenteId === agente.id && !vistas.has(a.chave)) {
-        this.achados.muda(a.id, { estado: 'resolvido' })
+      if (a.tipo === 'pending_copy' && a.agenteId === agente.id && !vistas.has(a.chave)) {
+        this.achados.muda(a.id, { estado: 'resolved' })
         r.resolvidos++
       }
     const t0 = this.agora
@@ -357,43 +357,43 @@ export class Zeladoria {
       const antes = this.achados.porChave(ws.id, chave)
       const destino = destinoDaCopia(c, exec, tarefa, t0)
       const descontinuada =
-        (antes?.decisao === 'descontinuar' && antes.estado !== 'resolvido') ||
-        (tarefa ? this.achados.porChave(ws.id, `tarefa:${tarefa.id}`)?.decisao === 'descontinuar' : false)
+        (antes?.decisao === 'discontinue' && antes.estado !== 'resolved') ||
+        (tarefa ? this.achados.porChave(ws.id, `tarefa:${tarefa.id}`)?.decisao === 'discontinue' : false)
       if (destino !== 'manter' && descontinuada && c.git) {
         if (await this.limpa(agente, c, true)) {
           r.guardadas.push(c.pasta)
-          if (antes) this.achados.muda(antes.id, { estado: 'resolvido' })
+          if (antes) this.achados.muda(antes.id, { estado: 'resolved' })
         }
         continue
       }
       if (destino === 'guardar') {
         if (await this.limpa(agente, c, true)) {
           r.guardadas.push(c.pasta)
-          if (antes && antes.estado !== 'resolvido') this.achados.muda(antes.id, { estado: 'resolvido' })
+          if (antes && antes.estado !== 'resolved') this.achados.muda(antes.id, { estado: 'resolved' })
         }
         continue
       }
       if (destino === 'remover') {
         if (await this.limpa(agente, c, false)) {
           r.removidas.push(c.pasta)
-          if (antes && antes.estado !== 'resolvido') this.achados.muda(antes.id, { estado: 'resolvido' })
+          if (antes && antes.estado !== 'resolved') this.achados.muda(antes.id, { estado: 'resolved' })
         }
         continue
       }
       if (destino === 'manter') {
-        if (antes && antes.estado !== 'resolvido') {
-          this.achados.muda(antes.id, { estado: 'resolvido' })
+        if (antes && antes.estado !== 'resolved') {
+          this.achados.muda(antes.id, { estado: 'resolved' })
           r.resolvidos++
         }
         continue
       }
       const motivo = recadoCopia(c).split('\n')[0] as string
       const achado =
-        antes && antes.estado !== 'resolvido'
+        antes && antes.estado !== 'resolved'
           ? antes
           : this.achados.abre({
               workspaceId: ws.id,
-              tipo: 'copia_pendente',
+              tipo: 'pending_copy',
               chave,
               tarefaId: tarefa?.id ?? null,
               agenteId: agente.id,
@@ -407,7 +407,7 @@ export class Zeladoria {
                 this.d.recebe({
                   workspaceId: ws.id,
                   agenteId: agente.id,
-                  tipo: 'rotina',
+                  tipo: 'routine',
                   chave: `zeladoria:${achado.id}:${t0}`,
                   texto: recadoCopia(c),
                   titulo: `Housekeeping: ${c.pasta}`.slice(0, 80),
@@ -467,18 +467,18 @@ export class Zeladoria {
     r: ResumoZeladoria,
   ) {
     const t0 = this.agora
-    if (a.estado === 'cutucado' && (a.ate ?? 0) > t0) return
+    if (a.estado === 'nudged' && (a.ate ?? 0) > t0) return
     const pessoa = this.destinatario(ws, zelador)
     if (!zelador || !pessoa) return
     this.d.posta(this.d.direta(ws.id, pessoa, zelador).id, zelador, texto)
-    this.achados.muda(a.id, { estado: 'cutucado', ate: t0 + intervalo })
+    this.achados.muda(a.id, { estado: 'nudged', ate: t0 + intervalo })
     r.avisos++
   }
 
   private resolve(ws: Workspace, chave: string, r: ResumoZeladoria) {
     const a = this.achados.porChave(ws.id, chave)
-    if (!a || a.estado === 'resolvido') return
-    this.achados.muda(a.id, { estado: 'resolvido' })
+    if (!a || a.estado === 'resolved') return
+    this.achados.muda(a.id, { estado: 'resolved' })
     r.resolvidos++
   }
 
@@ -488,7 +488,7 @@ export class Zeladoria {
     d: Pick<AchadoZeladoria, 'tipo' | 'agenteId' | 'motivo'>,
   ) {
     const antes = this.achados.porChave(ws.id, chave)
-    if (antes && antes.estado !== 'resolvido') return antes
+    if (antes && antes.estado !== 'resolved') return antes
     return this.achados.abre({ workspaceId: ws.id, chave, tarefaId: null, pasta: null, ...d })
   }
 
@@ -519,7 +519,7 @@ export class Zeladoria {
       const compartilhada = Math.max(...medidas.map((m) => m.compartilhadaKb))
       const pct = Math.round((recente.livreKb / recente.totalKb) * 100)
       const motivo = `the disk of ${nome} has ${espacoLegivel(recente.livreKb)} free (${pct}%)`
-      const a = this.abreOuSegue(ws, chave, { tipo: 'disco_apertado', agenteId: null, motivo })
+      const a = this.abreOuSegue(ws, chave, { tipo: 'tight_disk', agenteId: null, motivo })
       this.aviso(
         ws,
         zelador,
@@ -544,7 +544,7 @@ export class Zeladoria {
     ].filter(Boolean)
     if (!partes.length) return this.resolve(ws, 'cerebro', r)
     const motivo = `the team brain has ${partes.join(', ')}`
-    const a = this.abreOuSegue(ws, 'cerebro', { tipo: 'cerebro', agenteId: null, motivo })
+    const a = this.abreOuSegue(ws, 'brain', { tipo: 'brain', agenteId: null, motivo })
     this.aviso(
       ws,
       zelador,
@@ -566,18 +566,18 @@ export class Zeladoria {
         continue
       }
       const antes = this.achados.porChave(ws.id, chave)
-      if (antes?.decisao === 'descontinuar' && antes.estado === 'perguntado') {
+      if (antes?.decisao === 'discontinue' && antes.estado === 'asked') {
         const feito = await this.d.roda(agente, COMANDO_APAGAR_PASTA).catch(() => null)
         if (feito?.codigo === 0) {
           this.achados.esqueceMedicao(agente.id)
-          this.achados.muda(antes.id, { estado: 'resolvido' })
+          this.achados.muda(antes.id, { estado: 'resolved' })
           r.apagadas.push(agente.nome)
         }
         continue
       }
       const dias = Math.round((t0 - agente.estadoDesde) / (24 * 60 * 60_000))
       const motivo = `${agente.nome} was archived ${dias} days ago and the folder still takes ${espacoLegivel(medida.pastaKb)}`
-      const a = this.abreOuSegue(ws, chave, { tipo: 'pasta_arquivada', agenteId: agente.id, motivo })
+      const a = this.abreOuSegue(ws, chave, { tipo: 'archived_folder', agenteId: agente.id, motivo })
       await this.avanca(a, motivo, zelador, r, {
         cutuca: null,
         pessoa: () => agente.responsavelId,
@@ -594,11 +594,11 @@ export class Zeladoria {
   }
 
   private segueEsperando(a: AchadoZeladoria, t: Pick<Tarefa, 'estado' | 'arquivada'>) {
-    return a.tipo === 'tarefa_parada' && a.estado === 'cutucado' && t.estado === 'fazendo' && !t.arquivada
+    return a.tipo === 'stalled_task' && a.estado === 'nudged' && t.estado === 'doing' && !t.arquivada
   }
 
   private vaiCutucar(a: AchadoZeladoria, t0: number) {
-    return a.estado === 'aberto' || (a.estado === 'adiado' && (a.ate ?? 0) <= t0)
+    return a.estado === 'open' || (a.estado === 'snoozed' && (a.ate ?? 0) <= t0)
   }
 
   private async avanca(
@@ -610,15 +610,15 @@ export class Zeladoria {
   ) {
     const t0 = this.agora
     let estado = a.estado
-    if (estado === 'adiado' || estado === 'cutucado') {
+    if (estado === 'snoozed' || estado === 'nudged') {
       if ((a.ate ?? 0) > t0) return
-      estado = a.estado === 'adiado' ? 'aberto' : 'perguntado'
-      if (estado === 'perguntado') return this.pergunta(a, motivo, zelador, como, r)
+      estado = a.estado === 'snoozed' ? 'open' : 'asked'
+      if (estado === 'asked') return this.pergunta(a, motivo, zelador, como, r)
     }
-    if (estado !== 'aberto') return
-    if (a.tipo !== 'tarefa_esquecida' && como.cutuca) {
+    if (estado !== 'open') return
+    if (a.tipo !== 'forgotten_task' && como.cutuca) {
       como.cutuca()
-      this.achados.muda(a.id, { estado: 'cutucado', motivo, ate: t0 + PRAZO_DO_AGENTE_MS })
+      this.achados.muda(a.id, { estado: 'nudged', motivo, ate: t0 + PRAZO_DO_AGENTE_MS })
       r.cutucados++
       return
     }
@@ -641,14 +641,14 @@ export class Zeladoria {
     this.d.recebe({
       workspaceId: a.workspaceId,
       agenteId: zelador.id,
-      tipo: 'rotina',
+      tipo: 'routine',
       chave: `zeladoria:${a.id}:pergunta:${this.agora}`,
       conversaId: conversa.id,
       pessoaId: pessoa,
       texto: pedidoAoZelador(a.id, texto, OPCOES_ZELADORIA),
       titulo: 'Housekeeping',
     })
-    this.achados.muda(a.id, { estado: 'perguntado', motivo, pergunta: texto, ate: null })
+    this.achados.muda(a.id, { estado: 'asked', motivo, pergunta: texto, ate: null })
     r.perguntados++
   }
 }
@@ -669,30 +669,30 @@ export function aplicaDecisao(
     tipo: 'zeladoria.decisao',
     atorTipo: 'agente',
     atorId: quem.agenteId,
-    resumo: `${nomePessoa} decided ${decisao === 'depois' ? 'to leave it for later' : decisao}: ${a.motivo.slice(0, 120)}`,
+    resumo: `${nomePessoa} decided ${decisao === 'later' ? 'to leave it for later' : decisao}: ${a.motivo.slice(0, 120)}`,
     dados: { achadoId: a.id, decisao, pessoaId: quem.pessoaId },
   })
-  if (decisao === 'depois') {
-    achados.muda(a.id, { estado: 'adiado', decisao, ate: t0 + ADIAMENTO_MS })
+  if (decisao === 'later') {
+    achados.muda(a.id, { estado: 'snoozed', decisao, ate: t0 + ADIAMENTO_MS })
     return 'Left for later: the housekeeping will not ask again for the next 2 weeks.'
   }
-  if (decisao === 'continuar' && a.tipo === 'pasta_arquivada') {
-    achados.muda(a.id, { estado: 'adiado', decisao, ate: t0 + MANTER_PASTA_MS })
+  if (decisao === 'continue' && a.tipo === 'archived_folder') {
+    achados.muda(a.id, { estado: 'snoozed', decisao, ate: t0 + MANTER_PASTA_MS })
     return 'The folder stays. The housekeeping will ask again in 90 days.'
   }
-  if (decisao === 'continuar') {
-    achados.muda(a.id, { estado: 'cutucado', decisao, ate: t0 + FOLGA_CONTINUAR_MS })
+  if (decisao === 'continue') {
+    achados.muda(a.id, { estado: 'nudged', decisao, ate: t0 + FOLGA_CONTINUAR_MS })
     if (agente && !agente.arquivado)
       d.recebe({
         workspaceId: a.workspaceId,
         agenteId: agente.id,
-        tipo: a.tipo === 'copia_pendente' ? 'rotina' : 'tarefa',
+        tipo: a.tipo === 'pending_copy' ? 'routine' : 'task',
         chave: `zeladoria:${a.id}:continuar:${t0}`,
-        tarefaId: a.tipo === 'copia_pendente' ? null : (tarefa?.id ?? null),
-        conversaId: a.tipo === 'copia_pendente' ? null : (tarefa?.conversaId ?? null),
+        tarefaId: a.tipo === 'pending_copy' ? null : (tarefa?.id ?? null),
+        conversaId: a.tipo === 'pending_copy' ? null : (tarefa?.conversaId ?? null),
         pessoaId: quem.pessoaId,
         texto:
-          a.tipo === 'copia_pendente'
+          a.tipo === 'pending_copy'
             ? `${nomePessoa} wants you to save the work of the copy ${a.pasta}: commit and push (or open the PR) and then remove the copy with remover_copia.`
             : `${nomePessoa} wants you to continue task #${tarefa?.numero ?? '?'} (${tarefa?.titulo ?? ''}). Resume where you left off and finish.`,
         titulo: (tarefa?.titulo ?? `Housekeeping: ${a.pasta ?? ''}`).slice(0, 80),
@@ -707,14 +707,14 @@ export function aplicaDecisao(
       texto: `Discontinued by decision of ${nomePessoa}. Its work copies are kept in a commit on the local branch and leave the folder.`,
     })
   }
-  if (a.tipo === 'pasta_arquivada') {
-    achados.muda(a.id, { estado: 'perguntado', decisao })
+  if (a.tipo === 'archived_folder') {
+    achados.muda(a.id, { estado: 'asked', decisao })
     return `The folder of ${agente?.nome ?? 'the agent'} will be deleted on the next housekeeping pass.`
   }
-  if (a.tipo === 'copia_pendente') {
-    achados.muda(a.id, { estado: 'perguntado', decisao })
+  if (a.tipo === 'pending_copy') {
+    achados.muda(a.id, { estado: 'asked', decisao })
     return `The copy ${a.pasta} will be kept in a commit on the local branch and removed on the next housekeeping pass.`
   }
-  achados.muda(a.id, { estado: 'resolvido', decisao })
+  achados.muda(a.id, { estado: 'resolved', decisao })
   return tarefa ? `Task #${tarefa.numero} discontinued and removed from the board.` : 'Discontinued.'
 }

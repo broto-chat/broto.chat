@@ -50,13 +50,13 @@ export function Trabalho({ aba }: { aba: string }) {
 }
 
 const COLUNAS: [EstadoTarefa, Chave][] = [
-  ['a_fazer', 'work.column.todo'],
-  ['fazendo', 'work.column.doing'],
-  ['revisao', 'work.column.review'],
-  ['feita', 'work.column.done'],
+  ['todo', 'work.column.todo'],
+  ['doing', 'work.column.doing'],
+  ['review', 'work.column.review'],
+  ['done', 'work.column.done'],
 ]
 
-const PESO: Record<Tarefa['prioridade'], number> = { alta: 0, normal: 1, baixa: 2 }
+const PESO: Record<Tarefa['prioridade'], number> = { high: 0, normal: 1, low: 2 }
 
 function Tarefas() {
   const { t } = useT()
@@ -185,7 +185,7 @@ function Tarefas() {
             >
               <h2>
                 {nome} <span className="discreto">{doEstado.length}</span>
-                {estado === 'feita' && doEstado.length > 0 && (
+                {estado === 'done' && doEstado.length > 0 && (
                   <button
                     type="button"
                     className="link-botao pequeno coluna-acao"
@@ -199,7 +199,7 @@ function Tarefas() {
               {doEstado.length === 0 && <p className="coluna-vazia">{t('work.task.dragHere')}</p>}
               {doEstado.map((tf) => {
                 const a = agentes.find((x) => x.id === tf.agenteId)
-                const p = tf.prazo && tf.estado !== 'feita' ? textoPrazo(tf.prazo) : null
+                const p = tf.prazo && tf.estado !== 'done' ? textoPrazo(tf.prazo) : null
                 return (
                   <article
                     key={tf.id}
@@ -229,7 +229,7 @@ function Tarefas() {
                         setDescricao(null)
                       }}
                     >
-                      {tf.prioridade === 'alta' && (
+                      {tf.prioridade === 'high' && (
                         <span className="marca-prioridade" title={t('work.task.highPriority')}>
                           <Icone nome="bandeira" tamanho={12} />
                         </span>
@@ -260,7 +260,7 @@ function Tarefas() {
                           />
                         </span>
                       )}
-                      {estado === 'a_fazer' && a && (
+                      {estado === 'todo' && a && (
                         <Botao
                           pequeno
                           tipo="fantasma"
@@ -351,18 +351,18 @@ function Tarefas() {
                               valor={tf.prioridade}
                               opcoes={[
                                 {
-                                  valor: 'alta',
+                                  valor: 'high',
                                   rotulo: t('work.task.high'),
                                   marca: <Icone nome="bandeira" tamanho={13} className="papel-texto-erro" />,
                                 },
                                 { valor: 'normal', rotulo: t('work.task.normal') },
-                                { valor: 'baixa', rotulo: t('work.task.low') },
+                                { valor: 'low', rotulo: t('work.task.low') },
                               ]}
                               muda={(v) => muda(tf, { prioridade: v })}
                             />
                           </label>
                         </div>
-                        {(tf.provas.length > 0 || tf.estado === 'revisao') && (
+                        {(tf.provas.length > 0 || tf.estado === 'review') && (
                           <div className="tarefa-plano">
                             <strong className="pequeno">
                               {t('work.task.proofs')}
@@ -450,7 +450,7 @@ function Tarefas() {
                             </Botao>
                           )}
                           <span className="espaco" />
-                          {tf.estado === 'feita' && (
+                          {tf.estado === 'done' && (
                             <Botao
                               pequeno
                               tipo="fantasma"

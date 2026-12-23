@@ -321,11 +321,11 @@ function ColunaCanal({
       </header>
       <div className="mapa-cartoes">
         {agentes.map((a) => {
-          const ex = Object.values(execucoes).find((e) => e.agenteId === a.id && e.estado === 'rodando')
+          const ex = Object.values(execucoes).find((e) => e.agenteId === a.id && e.estado === 'running')
           const esperando = painel.aprovacoes.some((x) => x.agenteId === a.id)
           const apagado = destaque && a.responsavelId !== destaque
           return (
-            // biome-ignore lint/a11y/noStaticElementInteractions: arrastar entre canais; pelo teclado, o perfil muda os canais
+            // biome-ignore lint/a11y/noStaticElementInteractions: drag between channels; by keyboard, the profile changes the channels
             <div
               key={a.id}
               data-agente={a.id}

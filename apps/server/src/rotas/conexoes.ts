@@ -11,6 +11,7 @@ import {
 } from '@broto/tipos'
 import { z } from 'zod'
 import type { Contexto } from '../http/contexto'
+import { enumeraAceitandoAntigo } from '../http/esquemas'
 import { corpo, doWs, ErroPedido } from '../http/pedido'
 
 export function rotas({
@@ -25,17 +26,19 @@ export function rotas({
   registraMudancaDaTela,
   exige,
 }: Contexto) {
-  w.get('/conexoes', (c) => c.json(db.conexoes(c.get('workspace').id)))
+  w.get('/connections', (c) => c.json(db.conexoes(c.get('workspace').id)))
 
-  w.get('/conexoes/usos', (c) => c.json(db.resumoDeUsos(c.get('workspace').id, Date.now() - 7 * 86_400_000)))
+  w.get('/connections/usages', (c) =>
+    c.json(db.resumoDeUsos(c.get('workspace').id, Date.now() - 7 * 86_400_000)),
+  )
 
-  w.get('/conexoes/:id/usos', (c) => {
+  w.get('/connections/:id/usages', (c) => {
     const conexao = doWs(db.conexao(c.req.param('id')), c.get('workspace'))
     const limite = Number(c.req.query('limite') ?? 50)
     return c.json(db.usosDaConexao(conexao.id, Number.isFinite(limite) ? limite : 50))
   })
 
-  w.get('/catalogo-apps', (c) => {
+  w.get('/app-catalog', (c) => {
     const stdio = conexoesStdio(cfg)
     return c.json({ stdio, apps: CATALOGO_APPS.filter((x) => stdio || x.transporte !== 'stdio') })
   })
@@ -115,7 +118,7 @@ export function rotas({
   const pedeConta = (erro: string | null) =>
     Boolean(erro && /\b40[13]\b|unauthori[sz]ed|forbidden|entre na sua conta|invalid_token/i.test(erro))
 
-  w.post('/conexoes', async (c) => {
+  w.post('/connections', async (c) => {
     exige(c, 'apps.conectar')
     const ws = c.get('workspace')
     const b = await corpo(
@@ -126,7 +129,13 @@ export function rotas({
         transporte: z.enum(['http', 'stdio']).optional(),
         url: z.string().trim().min(1).max(2000).optional(),
         args: z.array(z.string().max(500)).max(40).optional(),
-        autenticacao: z.enum(['nenhuma', 'token', 'oauth', 'github-app', 'automatico']).optional(),
+        autenticacao: enumeraAceitandoAntigo('connections.authentication', [
+          'none',
+          'token',
+          'oauth',
+          'github-app',
+          'automatico',
+        ]).optional(),
         cabecalhos: esquemaCabecalhos.optional(),
         token: z.string().trim().min(1).max(4000).optional(),
         email: z.string().trim().email().max(254).optional(),
@@ -151,9 +160,9 @@ export function rotas({
       if (modo.email) b.token = `Basic ${Buffer.from(`${b.email}:${b.token}`).toString('base64')}`
       else if (/\s/.test(b.token)) throw new ErroPedido(400, 'Paste only the key, with no spaces.')
     } else if (b.email) throw new ErroPedido(400, 'Email only applies to API token sign-in.')
-    const pedida = modo ? 'token' : (b.autenticacao ?? modelo?.autenticacao ?? 'nenhuma')
+    const pedida = modo ? 'token' : (b.autenticacao ?? modelo?.autenticacao ?? 'none')
     const automatico = pedida === 'automatico'
-    const autenticacao = automatico ? 'nenhuma' : pedida
+    const autenticacao = automatico ? 'none' : pedida
     if (autenticacao === 'token' && !b.token) throw new ErroPedido(400, "Paste this app's token.")
     if (b.cabecalhos?.length) {
       if (transporte !== 'http')
@@ -217,11 +226,11 @@ export function rotas({
     })
     avisa(ws.id, { tipo: 'conexao', conexao })
     let ligacao = await liga(conexao)
-    if (automatico && ligacao.conexao.estado !== 'ligada' && pedeConta(ligacao.conexao.erro)) {
-      const oauth = db.atualizaConexao(conexao.id, { autenticacao: 'oauth', estado: 'nova', erro: null })
+    if (automatico && ligacao.conexao.estado !== 'connected' && pedeConta(ligacao.conexao.erro)) {
+      const oauth = db.atualizaConexao(conexao.id, { autenticacao: 'oauth', estado: 'new', erro: null })
       if (oauth) ligacao = await liga(oauth)
     }
-    if (semNome && ligacao.conexao.estado === 'ligada') {
+    if (semNome && ligacao.conexao.estado === 'connected') {
       const doServidor = await apps.nomeDoServidor(ligacao.conexao)
       const renomeada = doServidor ? db.atualizaConexao(conexao.id, { nome: doServidor }) : null
       if (renomeada) {
@@ -232,7 +241,7 @@ export function rotas({
     return c.json(ligacao, 201)
   })
 
-  w.post('/conexoes/:id/reconectar', async (c) => {
+  w.post('/connections/:id/reconnect', async (c) => {
     exige(c, 'apps.conectar')
     const ws = c.get('workspace')
     let conexao = doWs(db.conexao(c.req.param('id')), ws)
@@ -266,7 +275,7 @@ export function rotas({
     if (conexao.autenticacao === 'oauth') {
       db.apagaSegredo(conexao.workspaceId, segredosDaConexao.oauth(conexao.id))
       conexao =
-        db.atualizaConexao(conexao.id, { estado: 'precisa-entrar', erro: null, oauthEstado: null }) ?? conexao
+        db.atualizaConexao(conexao.id, { estado: 'needs-login', erro: null, oauthEstado: null }) ?? conexao
     }
     registraMudancaDaTela(c, {
       alvoTipo: 'conexao',
@@ -285,7 +294,7 @@ export function rotas({
     return c.json(await liga(conexao))
   })
 
-  w.patch('/conexoes/:id', async (c) => {
+  w.patch('/connections/:id', async (c) => {
     exige(c, 'apps.conectar')
     const ws = c.get('workspace')
     const conexao = doWs(db.conexao(c.req.param('id')), ws)
@@ -318,17 +327,17 @@ export function rotas({
     await guardaCredenciais(conexao, b)
     await apps.fecha(conexao.id)
     const semCredencial =
-      destinoNovo && conexao.autenticacao !== 'nenhuma' && !(b.token && conexao.autenticacao === 'token')
+      destinoNovo && conexao.autenticacao !== 'none' && !(b.token && conexao.autenticacao === 'token')
     let nova = db.atualizaConexao(conexao.id, {
       ...(destinoNovo ? { cabecalhos: [] } : {}),
       ...(b.nome ? { nome: b.nome } : {}),
       ...(b.url ? { url: b.url } : {}),
       ...(b.args ? { args: b.args } : {}),
       ...(b.ligada === false
-        ? { estado: 'desligada' as const }
+        ? { estado: 'disconnected' as const }
         : semCredencial
           ? {
-              estado: 'precisa-entrar' as const,
+              estado: 'needs-login' as const,
               erro: 'The address changed. Connect again for this destination.',
               ...(conexao.autenticacao === 'oauth' ? { oauthEstado: null } : {}),
             }
@@ -357,7 +366,7 @@ export function rotas({
         acao: 'alterar',
         antes: {
           ...('nome' in muda ? { nome: conexao.nome } : {}),
-          ...('ligada' in muda ? { ligada: conexao.estado !== 'desligada' } : {}),
+          ...('ligada' in muda ? { ligada: conexao.estado !== 'disconnected' } : {}),
           ...(mudouUrl ? { url: urlSemSegredo(conexao.url) } : {}),
           ...(mudouArgs ? { args: argsSemSegredo(conexao.args) } : {}),
         },
@@ -367,7 +376,7 @@ export function rotas({
     return c.json(nova)
   })
 
-  w.put('/conexoes/:id/ferramentas/:nome/leitura', async (c) => {
+  w.put('/connections/:id/tools/:nome/read', async (c) => {
     exige(c, 'apps.conectar')
     const conexao = doWs(db.conexao(c.req.param('id')), c.get('workspace'))
     const b = await corpo(
@@ -395,12 +404,12 @@ export function rotas({
     return c.json(feita.conexao)
   })
 
-  w.post('/conexoes/:id/testar', async (c) => {
+  w.post('/connections/:id/test', async (c) => {
     const conexao = doWs(db.conexao(c.req.param('id')), c.get('workspace'))
     return c.json(await liga(conexao))
   })
 
-  w.delete('/conexoes/:id', async (c) => {
+  w.delete('/connections/:id', async (c) => {
     exige(c, 'apps.conectar')
     const ws = c.get('workspace')
     const conexao = doWs(db.conexao(c.req.param('id')), ws)

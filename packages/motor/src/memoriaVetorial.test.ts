@@ -22,12 +22,12 @@ describe('MemoriaVetorial', () => {
     { id: 'c', texto: 'Planeja viagem em março' },
   ]
 
-  test('acha por similaridade, sem palavra em comum', async () => {
+  test('finds by similarity, with no word in common', async () => {
     const mv = new MemoriaVetorial(falso())
     expect(await mv.busca(l, 'qual bebida ela prefere?')).toEqual(['a'])
   })
 
-  test('reaproveita vetores já calculados', async () => {
+  test('reuses vectors already computed', async () => {
     const chamadas: string[] = []
     const mv = new MemoriaVetorial(falso(chamadas))
     await mv.busca(l, 'bebida')
@@ -36,7 +36,7 @@ describe('MemoriaVetorial', () => {
     expect(chamadas.length - antes).toBe(1) // só a consulta
   })
 
-  test('falha do modelo devolve null (fallback textual)', async () => {
+  test('a model failure returns null (textual fallback)', async () => {
     const mv = new MemoriaVetorial({
       async vetoriza() {
         throw new Error('fetch failed')
@@ -47,7 +47,7 @@ describe('MemoriaVetorial', () => {
 })
 
 describe('EmbeddingsOllama', () => {
-  test('lê o vetor e erro de status vira exceção', async () => {
+  test('reads the vector and a status error becomes an exception', async () => {
     let url = ''
     const ok = new EmbeddingsOllama('http://localhost:11434/', 'm', 1000, (async (u: string) => {
       url = u
@@ -78,7 +78,7 @@ test('enderecoLocal', () => {
   for (const u of ['https://api.exemplo.com', 'http://8.8.8.8', 'lixo']) expect(enderecoLocal(u)).toBe(false)
 })
 
-test('não segue redirecionamento ao chamar o endereço local', async () => {
+test('does not follow a redirect when calling the local address', async () => {
   let init: RequestInit | undefined
   const e = new EmbeddingsOllama('http://localhost:11434', 'm', 1000, (async (_u: string, i: RequestInit) => {
     init = i

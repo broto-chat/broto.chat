@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { ehDaOpenAi } from './contexto'
 
-test('é da OpenAI só pelo host do endereço', () => {
+test('it is OpenAI only by the address host', () => {
   expect(ehDaOpenAi('https://api.openai.com/v1')).toBe(true)
   expect(ehDaOpenAi('https://openai.com')).toBe(true)
   expect(ehDaOpenAi('http://localhost:11434/v1')).toBe(false)

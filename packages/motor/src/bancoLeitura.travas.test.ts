@@ -76,8 +76,8 @@ beforeEach(() => {
   falhaCom = null
 })
 
-describe('travas da consulta só de leitura, num Postgres de mentira', () => {
-  test('a transação é READ ONLY e os tempos limite vêm antes de qualquer parte da consulta', async () => {
+describe('read-only query locks, on a fake Postgres', () => {
+  test('the transaction is READ ONLY and the timeouts come before any part of the query', async () => {
     const r = await consultaSoLeitura(endereco(), 'select n from t', { segundos: 3 })
     expect(r.linhas).toEqual([{ n: 1 }])
     expect(recebidas).toEqual([
@@ -98,12 +98,12 @@ describe('travas da consulta só de leitura, num Postgres de mentira', () => {
     expect(recebidas[1]).toBe('SET LOCAL statement_timeout = 1000')
   })
 
-  test('consulta recusada nem chega ao banco', async () => {
+  test('a refused query does not even reach the database', async () => {
     await expect(consultaSoLeitura(endereco(), 'DELETE FROM t')).rejects.toThrow('read-only queries only')
     expect(recebidas).toEqual([])
   })
 
-  test('o erro do banco volta sem a senha nem o endereço do cofre', async () => {
+  test('the database error comes back without the password or the vault address', async () => {
     const comSenha = endereco('segredo%40grande')
     falhaCom = `falhou em ${comSenha} com a senha segredo@grande`
     const msg = await consultaSoLeitura(comSenha, 'select 1').catch((e: Error) => e.message)

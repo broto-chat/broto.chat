@@ -63,13 +63,13 @@ function cena(provedor: Provedor) {
 const ate = async (f: () => boolean, ms = 3000) => {
   const fim = Date.now() + ms
   while (!f()) {
-    if (Date.now() > fim) throw new Error('não aconteceu a tempo')
+    if (Date.now() > fim) throw new Error('did not happen in time')
     await Bun.sleep(5)
   }
 }
 
-describe('trava do motor (disco quase cheio)', () => {
-  test('o que roda volta para a fila sem falhar, nada novo começa, e destravar retoma', async () => {
+describe('engine lock (disk almost full)', () => {
+  test('what is running goes back to the queue without failing, nothing new starts, and unlocking resumes', async () => {
     const prov = provedorPreso()
     const { db, w, motor, novo, pessoa } = cena(prov.p)
     const lia = novo('Lia')

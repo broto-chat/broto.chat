@@ -3,7 +3,7 @@ import { leCuradoria } from '../../curadoria'
 import { indexa, mede, relatorioTexto, semResposta } from './avaliacao'
 import { AGENTE, lembrancas, perguntas } from './conjunto'
 
-test('o conjunto tem pelo menos 40 casos, com fato trocado e sem resposta', () => {
+test('the set has at least 40 cases, with a swapped fact and with no answer', () => {
   expect(perguntas.length + lembrancas.length).toBeGreaterThanOrEqual(40)
   expect(perguntas.filter((p) => p.idVelho).length).toBeGreaterThanOrEqual(5)
   expect(semResposta().length).toBeGreaterThanOrEqual(5)
@@ -21,13 +21,13 @@ test('busca de texto: linha de base de acerto', async () => {
   expect(r.topo / r.total).toBeGreaterThanOrEqual(0.6)
 })
 
-test('busca híbrida (vetores falsos) não é pior que a de texto entre os 5 primeiros', async () => {
+test('hybrid search (fake vectors) is no worse than text among the top 5', async () => {
   const t = await mede('texto')
   const h = await mede('hibrido')
   expect(h.entreCinco).toBeGreaterThanOrEqual(t.entreCinco - 1)
 })
 
-test('fato trocado: a lembrança nova aparece entre as 5 primeiras', async () => {
+test('swapped fact: the new memory appears among the top 5', async () => {
   const indice = await indexa('texto')
   for (const p of perguntas.filter((x) => x.idVelho)) {
     const ids = (await indice.busca(AGENTE, p.consulta, 5)).map((a) => a.id)
@@ -35,7 +35,7 @@ test('fato trocado: a lembrança nova aparece entre as 5 primeiras', async () =>
   }
 })
 
-test('pergunta sem resposta: linha de base dos pontos (ainda não há corte, #676)', async () => {
+test('question with no answer: score baseline (there is no cutoff yet, #676)', async () => {
   const indice = await indexa('texto')
   const topo = async (consulta: string) => (await indice.busca(AGENTE, consulta, 1))[0]?.pontos ?? 0
   const sem = await Promise.all(semResposta().map((p) => topo(p.consulta)))
@@ -46,7 +46,7 @@ test('pergunta sem resposta: linha de base dos pontos (ainda não há corte, #67
   expect(media(sem)).toBeLessThan(media(com))
 })
 
-test('curadoria nunca remove o que a própria resposta juntou', () => {
+test('curation never removes what the answer itself merged', () => {
   const r = leCuradoria('{"juntar":[{"de":[1,2],"texto":"x"}],"remover":[2,3]}', 5)
   expect(r.remover).toEqual([3])
   expect(leCuradoria('{"remover":[9,0,"a"]}', 5).remover).toEqual([])

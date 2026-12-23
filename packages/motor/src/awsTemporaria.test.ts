@@ -11,7 +11,7 @@ const resposta = (expira: string) =>
   )
 
 describe('credencial AWS temporária', () => {
-  test('lê o item com ou sem quebras de linha, e ignora o que não é AWS', () => {
+  test('reads the item with or without line breaks, and ignores what is not AWS', () => {
     const c = { chave: CHAVE, segredo: SEGREDO, regiao: 'sa-east-1', papel: null }
     expect(leCredencialAws(VALOR)).toEqual(c)
     expect(leCredencialAws(VALOR.replace(/\n/g, ''))).toEqual(c)
@@ -24,7 +24,7 @@ describe('credencial AWS temporária', () => {
     expect(() => leCredencialAws(`${VALOR}\nrole_arn=arn:aws:iam::1:user/x`)).toThrow('role_arn')
   })
 
-  test('a assinatura confere com o vetor oficial da AWS (get-vanilla)', () => {
+  test('the signature matches the official AWS vector (get-vanilla)', () => {
     const h = assinaV4({
       metodo: 'GET',
       host: 'example.amazonaws.com',
@@ -42,7 +42,7 @@ describe('credencial AWS temporária', () => {
     )
   })
 
-  test('pede a sessão à STS da região e devolve só as variáveis temporárias', async () => {
+  test("asks the region's STS for the session and returns only the temporary variables", async () => {
     const pedidos: { url: string; corpo: string; auth: string }[] = []
     const busca = (async (url: string | URL | Request, init?: RequestInit) => {
       pedidos.push({
@@ -69,7 +69,7 @@ describe('credencial AWS temporária', () => {
     expect(JSON.stringify(s.env)).not.toContain(SEGREDO)
   })
 
-  test('guarda a sessão até faltar 5 minutos para vencer, e o erro diz o código da AWS', async () => {
+  test('stores the session until 5 minutes before expiry, and the error says the AWS code', async () => {
     let chamadas = 0
     const busca = (async () => {
       chamadas++

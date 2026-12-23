@@ -11,7 +11,7 @@ const rede = (respostas: (url: string) => Response) => ({
 })
 
 describe('lerLaco', () => {
-  test('lê o ramo principal, o contrato e os commits sem os de junção', async () => {
+  test('reads the main branch, the contract and the commits without merge ones', async () => {
     const pedidos: string[] = []
     const r = await lerLaco({
       repositorio: 'time/app',
@@ -38,7 +38,7 @@ describe('lerLaco', () => {
     expect(pedidos.some((p) => p.includes('sha=trunk'))).toBe(true)
   })
 
-  test('sem broto.json, segue sem contrato; repositório que não abre dá o motivo', async () => {
+  test('without broto.json, carries on with no contract; a repository that does not open gives the reason', async () => {
     const sem = await lerLaco({
       repositorio: 'time/app',
       token: 't',

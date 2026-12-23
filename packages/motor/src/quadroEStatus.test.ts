@@ -69,7 +69,7 @@ function cena(provedor: Provedor) {
 const resultados = (prov: { pedidos: Pedido[] }) => JSON.stringify(prov.pedidos.at(-1)?.turnos)
 
 describe('ler o quadro de tarefas', () => {
-  test('quem vê o quê: sem dono, as próprias e as do mesmo setor; o principal vê tudo', () => {
+  test('who sees what: without an owner, their own and those of the same department; the main one sees everything', () => {
     const setor = (id: string) => ({ lia: 'produto', bruno: 'engenharia', caio: null })[id]
     const paula = { id: 'paula', setorId: 'produto' }
     expect(tarefaVisivel({ agenteId: null }, paula, setor, null)).toBe(true)
@@ -82,7 +82,7 @@ describe('ler o quadro de tarefas', () => {
     expect(tarefaVisivel({ agenteId: 'lia' }, { id: 'x', setorId: null }, setor, null)).toBe(false)
   })
 
-  test('a PM lista o quadro com dono e estado, filtra e lê uma tarefa inteira', async () => {
+  test('the PM lists the board with owner and state, filters and reads a whole task', async () => {
     const prov = roteiro([
       chama('ver_quadro', {}),
       chama('ver_quadro', { dono: 'ninguém' }),
@@ -130,7 +130,7 @@ describe('ler o quadro de tarefas', () => {
     expect(lida).toContain('Created by Ana')
   })
 
-  test('agente de outro setor não lê a tarefa, nem comenta nela', async () => {
+  test('an agent from another department does not read the task, nor comment on it', async () => {
     const prov = roteiro([
       chama('ler_tarefa', { numero: 1 }),
       chama('comentar_tarefa', { numero: 1, texto: 'oi' }),
@@ -153,7 +153,7 @@ describe('ler o quadro de tarefas', () => {
     expect(db.tarefas(w.id)[0]?.comentarios).toHaveLength(0)
   })
 
-  test('com tarefas só em ler, o agente tem as ferramentas de ler o quadro e nenhuma de mudar', async () => {
+  test('with read-only tasks, the agent has the board read tools and none that change', async () => {
     const prov = roteiro([fala('ok')])
     const { db, w, motor, agente, conversa } = cena(prov)
     motor.enfileira(
@@ -168,8 +168,8 @@ describe('ler o quadro de tarefas', () => {
   })
 })
 
-describe('falar só quando muda', () => {
-  test('status sem novidade é reconhecido; o que traz um fato novo não', () => {
+describe('speak only when something changes', () => {
+  test('a status with nothing new is recognized; one that brings a new fact is not', () => {
     for (const t of [
       'Continua parado: o computador do Davi não responde.',
       'Sigo esperando o Enrick trocar a chave do GitHub.',
@@ -229,7 +229,7 @@ describe('falar só quando muda', () => {
     expect(db.eventos(w.id).some((ev) => ev.tipo === 'agente.calou')).toBe(true)
   })
 
-  test('quem foi chamado por uma pessoa sempre responde, mesmo sem novidade', async () => {
+  test('whoever was called by a person always answers, even with nothing new', async () => {
     const prov = roteiro([fala('Continua parado.'), fala('Continua parado, sem resposta do GitHub.')])
     const { db, w, p, motor, agente, conversa } = cena(prov)
     for (const texto of ['como está?', 'e agora?']) {

@@ -13,7 +13,7 @@ const agente = { id: 'seiva', acessos: { arquivos: 'escrever', comandos: 'nenhum
 const item = (e: ReturnType<typeof escopoConversa>, grupo: string) =>
   [...e.pode, ...e.naoPode].find((i) => i.grupo === grupo)
 
-test('sem reduções, vale o acesso do agente e o desligado aparece com motivo', () => {
+test('without reductions, the agent access holds and the disabled one shows with a reason', () => {
   const e = escopoConversa(agente, null, {})
   expect(e.restrito).toBe(false)
   expect(item(e, 'arquivos')).toMatchObject({ acesso: 'escrever', motivo: null })
@@ -22,26 +22,26 @@ test('sem reduções, vale o acesso do agente e o desligado aparece com motivo',
   expect(e.naoPode.find((i) => i.grupo === 'gestao')?.motivo).toBe('desligado-no-agente')
 })
 
-test('a conversa só reduz: pedir mais do que o agente tem não amplia', () => {
+test('the conversation only reduces: asking for more than the agent has does not widen', () => {
   const e = escopoConversa(agente, null, { web: 'escrever', comandos: 'escrever', arquivos: 'ler' })
   expect(item(e, 'web')?.acesso).toBe('ler')
   expect(item(e, 'comandos')?.acesso).toBe('nenhum')
   expect(item(e, 'arquivos')).toMatchObject({ acesso: 'ler', doAgente: 'escrever' })
 })
 
-test('tirar um grupo na conversa vira não pode com o motivo certo', () => {
+test('removing a group in the conversation becomes cannot with the right reason', () => {
   const e = escopoConversa(agente, null, { arquivos: 'nenhum' })
   expect(e.naoPode.find((i) => i.grupo === 'arquivos')?.motivo).toBe('tirado-na-conversa')
 })
 
-test('falha de leitura: tudo fica de fora, o mais restrito', () => {
+test('read failure: everything is left out, the most restrictive', () => {
   const e = escopoConversa(agente, null, null)
   expect(e.restrito).toBe(true)
   expect(e.pode).toEqual([])
   expect(e.naoPode.every((i) => i.acesso === 'nenhum' && i.motivo === 'escopo-ilegivel')).toBe(true)
 })
 
-test('reduzir e ampliar respeitam o teto do agente', () => {
+test('reducing and widening respect the agent cap', () => {
   expect(menorAcesso('escrever', 'ler')).toBe('ler')
   expect(podeReduzir('escrever', 'ler')).toBe(true)
   expect(podeReduzir('ler', 'ler')).toBe(false)
@@ -51,7 +51,7 @@ test('reduzir e ampliar respeitam o teto do agente', () => {
   expect(podeAmpliar('ler', 'ler', 'escrever')).toBe(false)
 })
 
-test('reduções do banco: grupo desconhecido sai, acesso inválido vira nenhum', () => {
+test('reductions from the database: an unknown group goes out, invalid access becomes none', () => {
   expect(reducoesValidas({ arquivos: 'ler', inventado: 'nenhum', web: 'tudo', comandos: 3 })).toEqual({
     arquivos: 'ler',
     web: 'nenhum',
@@ -61,7 +61,7 @@ test('reduções do banco: grupo desconhecido sai, acesso inválido vira nenhum'
   expect(reducoesValidas(['arquivos'])).toEqual({})
 })
 
-test('chaves embutidas do objeto não passam como acesso', () => {
+test('built-in keys of the object do not pass as access', () => {
   for (const x of ['toString', 'constructor', '__proto__', 'hasOwnProperty', 'valueOf'])
     expect(ehAcesso(x)).toBe(false)
   expect(ehAcesso('ler')).toBe(true)
@@ -71,7 +71,7 @@ test('chaves embutidas do objeto não passam como acesso', () => {
   expect(reducoesValidas(bruto)).toEqual({})
 })
 
-test('escopoConversa não confia no pedido: inválido vale nenhum', () => {
+test('conversationScope does not trust the request: invalid means none', () => {
   const sujo = { arquivos: 'toString', web: 'constructor' } as unknown as Record<string, 'ler'>
   const e = escopoConversa(agente, null, sujo)
   expect(e.pode.some((i) => !ehAcesso(i.acesso))).toBe(false)

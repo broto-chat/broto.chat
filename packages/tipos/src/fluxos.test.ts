@@ -13,26 +13,26 @@ const time = [
   { id: 'lia', nome: 'Lia' },
 ]
 
-describe('quem foi chamado', () => {
-  test('por @, pelo nome no começo e pelo nome com vírgula', () => {
-    expect(marcadosNoTexto('@rui pode começar a #1', time)).toEqual(['rui'])
+describe('who was called', () => {
+  test('by @, by the name at the start and by the name with a comma', () => {
+    expect(marcadosNoTexto('@rui can start #1', time)).toEqual(['rui'])
     expect(marcadosNoTexto('Max, refina essa tarefa', time)).toEqual(['max'])
     expect(marcadosNoTexto('oi lia tudo certo?', time)).toEqual(['lia'])
     expect(marcadosNoTexto('Tarefa pronta. Lia: revisa o PR', time)).toEqual(['lia'])
   })
 
-  test('falar de alguém no meio da frase não chama', () => {
-    expect(marcadosNoTexto('O Rui ainda não começou a tarefa', time)).toEqual([])
-    expect(marcadosNoTexto('eu lia o código ontem', time)).toEqual([])
+  test('mentioning someone mid-sentence does not call them', () => {
+    expect(marcadosNoTexto('Then Rui has not started the task yet', time)).toEqual([])
+    expect(marcadosNoTexto('I read the code yesterday', time)).toEqual([])
     expect(marcadosNoTexto('email@max.com', time)).toEqual([])
   })
 })
 
-describe('quem responde sem marca', () => {
+describe('who answers without a tag', () => {
   const ag = (id: string, em: number) => ({ autorTipo: 'agente' as const, autorId: id, criadoEm: em })
   const pessoa = (em: number) => ({ autorTipo: 'pessoa' as const, autorId: 'p', criadoEm: em })
 
-  test('na thread, o último agente da thread', () => {
+  test('in a thread, the last agent of the thread', () => {
     expect(
       quemRespondeSemMarca({
         agora: 100,
@@ -43,7 +43,7 @@ describe('quem responde sem marca', () => {
     ).toBe('rui')
   })
 
-  test('no canal, quem falou por último nas últimas horas; senão o único agente', () => {
+  test('in a channel, whoever spoke last in the last hours; otherwise the only agent', () => {
     const h = 3_600_000
     expect(
       quemRespondeSemMarca({
@@ -67,24 +67,24 @@ describe('quem responde sem marca', () => {
   })
 })
 
-describe('cadeia, repetição e promessa', () => {
-  test('profundidade sai da chave', () => {
+describe('chain, repetition and promise', () => {
+  test('depth comes from the key', () => {
     expect(profundidadeDaChave('marca:m1:rui:3')).toBe(3)
     expect(profundidadeDaChave('fala:m1:rui')).toBe(1)
     expect(profundidadeDaChave('mensagem:m1:rui')).toBe(0)
   })
 
-  test('status repetido é quase igual; status novo não', () => {
+  test('a repeated status is almost equal; a new status is not', () => {
     const a =
-      'A Tarefa #1 continua sem dev. O Enrick ainda não liberou o GitHub para o Rui, então a conferência da api segue parada.'
+      'Task #1 still has no dev. Enrick has not yet granted GitHub access to Rui, so the api check is still stopped.'
     const b =
-      'A Tarefa #1 ainda não tem dev. O Enrick ainda não respondeu o pedido de acesso ao GitHub para o Rui, e sem isso o Rui não consegue conferir a api.'
-    const c = 'O Rui começou a Tarefa #1: criou as duas branches e abriu o PR 301 para a develop.'
+      'Task #1 still has no dev. Enrick has not yet answered the GitHub access request for Rui, and without it Rui cannot check the api.'
+    const c = 'Rui started Task #1: created both branches and opened PR 301 into develop.'
     expect(quaseIgual(a, b, 0.35)).toBe(true)
     expect(quaseIgual(a, c, 0.35)).toBe(false)
   })
 
-  test('promessa de voltar vira minutos', () => {
+  test('a promise to come back becomes minutes', () => {
     expect(prometeuVoltar('Volto a olhar daqui a duas horas.')).toBe(120)
     expect(prometeuVoltar('Pedi ao Rui. Te conto assim que ele responder.')).toBe(30)
     expect(prometeuVoltar('Volto aqui daqui a 15 min')).toBe(15)
@@ -94,8 +94,8 @@ describe('cadeia, repetição e promessa', () => {
   })
 })
 
-describe('textos em inglês', () => {
-  test('saudação antes do nome e promessa de voltar', () => {
+describe('English texts', () => {
+  test('greeting before the name and promise to come back', () => {
     const time = [{ id: 'lia', nome: 'Lia' }]
     expect(marcadosNoTexto('hey lia all good?', time)).toEqual(['lia'])
     expect(prometeuVoltar("I'll check back in 5 minutes")).toBe(5)

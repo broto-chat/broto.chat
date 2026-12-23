@@ -70,8 +70,8 @@ const roda = (nome: string, ctx: unknown, a: Record<string, unknown>) =>
   // biome-ignore lint/suspicious/noExplicitAny: contexto mínimo, só o que as ferramentas usam
   (FERRAMENTAS.find((f) => f.nome === nome) as any).executa(ctx, a)
 
-describe('ferramentas de arquivo com máquina', () => {
-  test('listar, ler e escrever vão para a máquina', async () => {
+describe('file tools with a machine', () => {
+  test('list, read and write go to the machine', async () => {
     const c = cena()
     expect(await roda('listar_arquivos', c.ctx, {})).toBe('projeto/')
     expect(await roda('ler_arquivo', c.ctx, { caminho: 'projeto/README.md' })).toBe('# Projeto')
@@ -81,7 +81,7 @@ describe('ferramentas de arquivo com máquina', () => {
     expect(c.ordens.every((o) => o.tipo === 'arquivo' && o.agente === 'a1')).toBe(true)
   })
 
-  test('ler em trechos, buscar e achar vão para a máquina', async () => {
+  test('read in chunks, search and find go to the machine', async () => {
     const c = cena()
     c.naMaquina.set('longo.txt', Buffer.from(Array.from({ length: 50 }, (_, i) => `l${i + 1}`).join('\n')))
     expect(await roda('ler_arquivo', c.ctx, { caminho: 'longo.txt', de_linha: '10', linhas: 2 })).toBe(
@@ -103,7 +103,7 @@ describe('ferramentas de arquivo com máquina', () => {
     expect(c.ordens.at(-1)).toMatchObject({ acao: 'achar', caminho: 'projeto', padrao: '**/*.md' })
   })
 
-  test('editar troca um trecho na máquina e não mexe no resto', async () => {
+  test('edit swaps a chunk on the machine and leaves the rest alone', async () => {
     const c = cena()
     c.naMaquina.set('app.ts', Buffer.from('const a = 1\nconst b = 2\n'))
     expect(
@@ -118,7 +118,7 @@ describe('ferramentas de arquivo com máquina', () => {
     ).toBe('Edited app.ts: 2 replacements (lines 1, 2).')
   })
 
-  test('máquina com programa antigo: a busca diz o que fazer enquanto ele não se atualiza', async () => {
+  test('machine with an old program: the search says what to do until it updates', async () => {
     const c = cena(true, true)
     await expect(roda('buscar_no_codigo', c.ctx, { padrao: 'x' })).rejects.toThrow(
       'use rodar_comando with grep',
@@ -128,7 +128,7 @@ describe('ferramentas de arquivo com máquina', () => {
     )
   })
 
-  test('sem máquina, buscar e achar olham a pasta do servidor', async () => {
+  test('without a machine, search and find look at the server folder', async () => {
     const c = cena()
     const semMaquina = { ...c.ctx, maquina: undefined }
     mkdirSync(join(c.pasta, 'app', 'src'), { recursive: true })
@@ -143,7 +143,7 @@ describe('ferramentas de arquivo com máquina', () => {
     expect(c.ordens).toEqual([])
   })
 
-  test('o que não está na máquina é lido do servidor (anexo que não chegou lá)', async () => {
+  test('what is not on the machine is read from the server (an attachment that never got there)', async () => {
     const c = cena()
     mkdirSync(join(c.pasta, 'recebidos'), { recursive: true })
     writeFileSync(join(c.pasta, 'recebidos', 'pedido.txt'), 'do servidor')
@@ -151,7 +151,7 @@ describe('ferramentas de arquivo com máquina', () => {
     await expect(roda('ler_arquivo', c.ctx, { caminho: 'nao/existe' })).rejects.toThrow('ENOENT')
   })
 
-  test('entregar traz o arquivo da máquina para a pasta do servidor', async () => {
+  test('deliver brings the file from the machine to the server folder', async () => {
     const c = cena()
     c.naMaquina.set('saida/relatorio.csv', Buffer.from('a,b\n1,2'))
     await roda('entregar', c.ctx, { caminho: 'saida/relatorio.csv', titulo: 'Relatório' })
@@ -159,7 +159,7 @@ describe('ferramentas de arquivo com máquina', () => {
     expect(c.entregas[0]?.formato).toBe('csv')
   })
 
-  test('caminho de fora é recusado antes de ir à máquina; máquina desligada avisa', async () => {
+  test('an outside path is refused before going to the machine; a machine that is off warns', async () => {
     const c = cena()
     await expect(roda('ler_arquivo', c.ctx, { caminho: '../outro/x' })).rejects.toThrow(
       'outside the agent folder',
@@ -170,7 +170,7 @@ describe('ferramentas de arquivo com máquina', () => {
   })
 })
 
-test('pasta compartilhada no servidor: o mesmo lugar para os agentes do time', () => {
+test("shared folder on the server: the same place for the team's agents", () => {
   const r = pastaTemporaria('broto-comp-')
   pastas.push(r)
   const comum = join(r, 'compartilhadas', 'w1')

@@ -54,7 +54,7 @@ const base = {
 }
 
 describe('provedor Codex', () => {
-  test('o pedido vai pela entrada, a resposta vem do arquivo e o uso conta o cache a 10%', async () => {
+  test('the request goes through the input, the answer comes from the file and usage counts the cache at 10%', async () => {
     const f = falso()
     const r = await codex(f.bin).responde(base)
     expect(r.texto).toBe('resposta do codex')
@@ -67,7 +67,7 @@ describe('provedor Codex', () => {
     expect(a.at(-2)).toBe('-')
   })
 
-  test('com ponte: o broto entra como servidor MCP e o token vai pelo ambiente, nunca na linha de comando', async () => {
+  test('with a bridge: broto enters as an MCP server and the token goes through the environment, never the command line', async () => {
     const f = falso()
     await codex(f.bin).responde({
       ...base,
@@ -81,7 +81,7 @@ describe('provedor Codex', () => {
     expect(a).toContain('workspace-write')
   })
 
-  test('agente com máquina: o codex só lê aqui, e o resto vai pelas ferramentas do broto', () => {
+  test("an agent with a machine: codex only reads here, and the rest goes through broto's tools", () => {
     const a = argumentosDoCodex(
       'codex',
       { ...base, ponte: { url: 'u', token: 't', semNativas: ['Bash', 'Write'] } },
@@ -91,13 +91,13 @@ describe('provedor Codex', () => {
     expect(a).not.toContain('workspace-write')
   })
 
-  test('modelo e esforço escolhidos chegam ao codex', () => {
+  test('chosen model and effort reach codex', () => {
     const a = argumentosDoCodex('codex', { ...base, modelo: 'gpt-5-codex', esforco: 'alto' }, 'x')
     expect(a).toContain('gpt-5-codex')
     expect(a).toContain('model_reasoning_effort="high"')
   })
 
-  test('conta com pasta usa o login dela e tira o login de fora; conta com chave usa a chave', async () => {
+  test('an account with a folder uses its login and drops the outside login; an account with a key uses the key', async () => {
     const f = falso()
     process.env.OPENAI_API_KEY = 'chave-da-maquina'
     try {
@@ -110,7 +110,7 @@ describe('provedor Codex', () => {
     }
   })
 
-  test('sem login, o erro vira conta desconectada', async () => {
+  test('without a login, the error becomes a disconnected account', async () => {
     const f = falso({
       sai: 1,
       eventos: ['{"type":"error","message":"Not logged in. Run `codex login` or set CODEX_API_KEY."}'],
@@ -118,7 +118,7 @@ describe('provedor Codex', () => {
     await expect(codex(f.bin).responde(base)).rejects.toMatchObject({ codigo: 'conta_desconectada' })
   })
 
-  test('limite do plano vira limite esgotado', async () => {
+  test('plan limit becomes limit exhausted', async () => {
     const f = falso({
       sai: 1,
       eventos: [`{"type":"turn.failed","error":{"message":"You've hit your usage limit. Try again later."}}`],
@@ -127,7 +127,7 @@ describe('provedor Codex', () => {
   })
 })
 
-test('eventos quebrados ou de outro tipo não atrapalham a leitura', () => {
+test('broken events or of another type do not disturb the reading', () => {
   expect(
     leEventos(
       'lixo\n{"type":"turn.started"}\n{quebrado\n{"type":"turn.completed","usage":{"input_tokens":10,"output_tokens":2}}',

@@ -2,14 +2,14 @@ import { expect, test } from 'bun:test'
 import type { Agente } from '@broto/tipos'
 import { quemFaz, rotinaDoApp } from './rotinaDoApp'
 
-test('apps com rotina e sem', () => {
+test('apps with and without a routine', () => {
   expect(rotinaDoApp('github')?.nome).toBe('PRs waiting for review')
   expect(rotinaDoApp('stripe')?.instrucao('Stripe')).toContain('In Stripe')
   expect(rotinaDoApp('notion')).toBeNull()
   expect(rotinaDoApp('mcp')).toBeNull()
 })
 
-test('só agentes com acesso ao app, o principal por último', () => {
+test('only agents with access to the app, the main one last', () => {
   const a = (id: string, acesso: string | null, arquivado = false) =>
     ({ id, arquivado, acessos: acesso ? { 'app:c1': acesso } : {} }) as unknown as Agente
   const r = quemFaz(

@@ -17,12 +17,12 @@ janela.window ??= { addEventListener: () => {}, location: { pathname: '/', searc
 const { PlanoDeUso } = await import('./MedidorDoPlano')
 
 describe('PlanoDeUso', () => {
-  test('sem plano mostra o estado vazio com ação', () => {
+  test('no plan shows the empty state with an action', () => {
     const html = renderToStaticMarkup(<PlanoDeUso uso={uso({ estado: 'sem_plano' })} />)
     expect(html).toContain('medidor-vazio')
     expect(html).toContain('<button')
   })
-  test('conectado e no limite mostram a conta e o selo do estado', () => {
+  test('connected and at the limit show the account and the state badge', () => {
     const ok = renderToStaticMarkup(<PlanoDeUso uso={uso({ estado: 'conectado', conta, limiteAte: null })} />)
     expect(ok).toContain('Pessoal')
     expect(ok).not.toContain('medidor-vazio')
@@ -31,7 +31,7 @@ describe('PlanoDeUso', () => {
     )
     expect(lim).toContain('medidor-selo limite')
   })
-  test('conta que precisa entrar mostra o selo de erro', () => {
+  test('account that needs sign-in shows the error badge', () => {
     const html = renderToStaticMarkup(
       <PlanoDeUso uso={uso({ estado: 'precisa_entrar', conta, limiteAte: null })} />,
     )

@@ -2,16 +2,16 @@ import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-// O NovoAgente importa o store (window), então o teste lê o fonte, como no regiaoViva.test (#671)
+// NovoAgente imports the store (window), so the test reads the source, as in regiaoViva.test (#671)
 const fonte = readFileSync(join(import.meta.dir, 'NovoAgente.tsx'), 'utf8')
 
-describe('Novo agente sem nome (#715)', () => {
-  test('Criar agente só fica apagado enquanto cria', () => {
+describe('New agent without a name (#715)', () => {
+  test('Create agent is only dimmed while creating', () => {
     expect(fonte).toContain('disabled={ocupado}>')
     expect(fonte).not.toContain('disabled={ocupado || !nome.trim()}')
   })
 
-  test('enviar sem nome leva o foco ao campo Nome e não cria', () => {
+  test('submitting without a name moves focus to the Name field and does not create', () => {
     const cria = fonte.slice(fonte.indexOf('const cria = async'), fonte.indexOf('setOcupado(true)'))
     expect(cria).toContain('if (!nome.trim())')
     expect(cria).toContain('setFaltaNome(true)')
@@ -19,7 +19,7 @@ describe('Novo agente sem nome (#715)', () => {
     expect(cria).toContain('return')
   })
 
-  test('o campo fica inválido e ligado à mensagem, que aparece logo abaixo dele', () => {
+  test('the field becomes invalid and linked to the message, which appears right below it', () => {
     expect(fonte).toContain('aria-invalid={faltaNome || undefined}')
     expect(fonte).toContain("aria-describedby={faltaNome ? 'novo-nome-erro' : undefined}")
     expect(fonte).toMatch(
@@ -33,7 +33,7 @@ describe('Novo agente sem nome (#715)', () => {
     expect(msg).toBeLessThan(sugestoes)
   })
 
-  test('a dica solta embaixo do botão saiu e o nome digitado limpa o erro', () => {
+  test('the loose hint under the button is gone and typing a name clears the error', () => {
     expect(fonte.match(/newAgent\.name\.missing/g)?.length).toBe(1)
     expect(fonte).toContain('if (v.trim()) setFaltaNome(false)')
   })

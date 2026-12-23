@@ -54,8 +54,8 @@ function cena() {
   return { arquivo, a, p, w, agente, conversa }
 }
 
-describe('queda e reinício do motor', () => {
-  test('execução no meio volta à fila, avisa na conversa, deixa rastro e termina', async () => {
+describe('engine crash and restart', () => {
+  test('a run in the middle returns to the queue, warns in the conversation, leaves a trace and finishes', async () => {
     const { arquivo, a, p, w, agente, conversa } = cena()
     a.db.criaMensagem({ conversaId: conversa.id, autorTipo: 'pessoa', autorId: p.id, texto: 'oi' })
     const e = a.db.criaExecucao({
@@ -81,7 +81,7 @@ describe('queda e reinício do motor', () => {
     expect(b.db.eventos(w.id, 500).filter((r) => r.tipo === 'execucao.interrompida')).toHaveLength(1)
   })
 
-  test('aprovação pendente e mensagem na fila sobrevivem ao reinício', async () => {
+  test('a pending approval and a queued message survive the restart', async () => {
     const { arquivo, a, p, w, agente, conversa } = cena()
     a.db.criaMensagem({
       conversaId: conversa.id,

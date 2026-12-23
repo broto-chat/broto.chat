@@ -77,8 +77,8 @@ function cena(provedor: Provedor) {
   return { db, w, dona, seiva, teo, motor, conversa, pede }
 }
 
-describe('braço direito', () => {
-  test('só o agente principal tem as ferramentas de gestão (sem marcar nada)', async () => {
+describe('right hand', () => {
+  test('only the main agent has the management tools (without ticking anything)', async () => {
     const prov = roteiro([fala('ok')])
     const { teo, pede, motor } = cena(prov)
     pede('oi')
@@ -90,7 +90,7 @@ describe('braço direito', () => {
     expect(disponiveis(teo.acessos).some((f) => f.grupo === 'gestao')).toBe(false)
   })
 
-  test('no padrão, mudar outro agente pede ok; aprovado, aplica e entra no histórico', async () => {
+  test('by default, changing another agent asks for ok; approved, it applies and enters the history', async () => {
     const prov = roteiro([
       chama('alterar_agente', {
         agente: 'Teo',
@@ -122,10 +122,10 @@ describe('braço direito', () => {
     expect(db.mudancas(w.id)[0]?.acao).toBe('desfazer')
   })
 
-  test('nunca passa do que a pessoa pode: membro sem permissão não muda o agente de outra pessoa', async () => {
+  test("never goes beyond what the person can do: a member without permission does not change another person's agent", async () => {
     const prov = roteiro([
       chama('alterar_agente', { agente: 'Teo', mudancas: { pausado: true }, motivo: 'x' }),
-      fala('não deu'),
+      fala('it did not work'),
     ])
     const { db, w, teo, pede, motor } = cena(prov)
     const caio = db.criaPessoa('caio@a.com', 'Caio', 'x')
@@ -140,11 +140,11 @@ describe('braço direito', () => {
     expect(db.mudancas(w.id)).toHaveLength(0)
   })
 
-  test('propor junta várias mudanças sem aplicar nada; criar agente e rotina validam nomes e cron', async () => {
+  test('propose gathers several changes without applying anything; creating an agent and a routine validate names and cron', async () => {
     const prov = roteiro([
       chama('propor_mudancas', {
         titulo: 'Time de vendas',
-        porque: 'Hoje ninguém cuida de propostas.',
+        porque: 'Nobody handles proposals today.',
         itens: [
           {
             tipo: 'criar_agente',
@@ -179,7 +179,7 @@ describe('braço direito', () => {
     expect(db.propostas(w.id)).toHaveLength(1)
   })
 
-  test('agente somente local não troca para a nuvem pela gestão', () => {
+  test('a local-only agent does not switch to the cloud through management', () => {
     const { db, w, dona } = cena(roteiro([fala('ok')]))
     const ws = db.workspace(w.id) as NonNullable<ReturnType<typeof db.workspace>>
     const a = db.criaAgente(w.id, {
@@ -204,7 +204,7 @@ describe('braço direito', () => {
     expect(db.agente(a.id)?.provedor).toBe('ollama')
   })
 
-  test('propor_time monta setor e agentes numa proposta só; aplicar põe cada um no setor novo', async () => {
+  test('propor_time builds department and agents in a single proposal; applying puts each in the new department', async () => {
     const prov = roteiro([chama('propor_time', { modelo: 'marketing' }), fala('ok')])
     const { db, w, dona, pede, motor } = cena(prov)
     pede('monte um time de marketing')
@@ -223,7 +223,7 @@ describe('braço direito', () => {
     expect(db.agentePorNome(w.id, 'Rui')?.setorId).toBe(setor?.id)
   })
 
-  test('propor_time deixa de fora quem já existe e recusa modelo desconhecido', async () => {
+  test('propor_time leaves out who already exists and refuses an unknown model', async () => {
     const prov = roteiro([
       chama('propor_time', { modelo: 'circo' }),
       chama('propor_time', { modelo: 'desenvolvimento' }),
@@ -246,7 +246,7 @@ describe('braço direito', () => {
     expect(nomes).toEqual(['criar_setor', 'Bia'])
   })
 
-  test('mandar_fazer cria a tarefa já começada na caixa do outro agente', async () => {
+  test("mandar_fazer creates the task already started in the other agent's inbox", async () => {
     const prov = roteiro([
       chama('mandar_fazer', { agentes: ['Teo'], titulo: 'Revisar PR', pedido: 'olhe o PR 12' }),
       fala('mandei'),
@@ -260,10 +260,10 @@ describe('braço direito', () => {
   })
 })
 
-describe('braço direito: pessoas, cargos, setores, cofre, apps e máquinas', () => {
+describe('right hand: people, roles, departments, vault, apps and machines', () => {
   const pessoa = (id: string) => ({ tipo: 'pessoa' as const, id, emNomeDe: id })
 
-  test('ninguém dá o que não tem, e o papel de dono não passa pela gestão', () => {
+  test('nobody gives what they do not have, and the owner role does not pass through management', () => {
     const { db, w, dona } = cena(roteiro([]))
     const ws = db.workspace(w.id) as NonNullable<ReturnType<typeof db.workspace>>
     const rh = db.criaCargoTime(w.id, {
@@ -300,7 +300,7 @@ describe('braço direito: pessoas, cargos, setores, cofre, apps e máquinas', ()
     expect(() => remove(ana.id, caio.id)).not.toThrow()
   })
 
-  test('apagar cargo e setor e desfazer devolve os dois para quem tinha', () => {
+  test('deleting a role and a department and undoing returns both to whoever had them', () => {
     const { db, w, dona, teo } = cena(roteiro([]))
     const ws = db.workspace(w.id) as NonNullable<ReturnType<typeof db.workspace>>
     const ct = db.criaCargoTime(w.id, {
@@ -341,7 +341,7 @@ describe('braço direito: pessoas, cargos, setores, cofre, apps e máquinas', ()
     expect(db.agente(teo.id)?.setorId).toBe(novoSetor?.id)
   })
 
-  test('tirar alguém do time e desfazer devolve papel, cargos, setores e o que vê', () => {
+  test('removing someone from the team and undoing restores role, roles, departments and what they see', () => {
     const { db, w, dona } = cena(roteiro([]))
     const ws = db.workspace(w.id) as NonNullable<ReturnType<typeof db.workspace>>
     const ct = db.criaCargoTime(w.id, { nome: 'Vendas', cor: 'bleu', descricao: '', permissoes: [] })
@@ -368,7 +368,7 @@ describe('braço direito: pessoas, cargos, setores, cofre, apps e máquinas', ()
     })
   })
 
-  test('convite manda o e-mail pelo gancho e desfazer cancela o convite', () => {
+  test('invite sends the email through the hook and undoing cancels the invite', () => {
     const { db, w, dona } = cena(roteiro([]))
     const ws = db.workspace(w.id) as NonNullable<ReturnType<typeof db.workspace>>
     const mandados: string[] = []
@@ -382,7 +382,7 @@ describe('braço direito: pessoas, cargos, setores, cofre, apps e máquinas', ()
     expect(db.convites(w.id)).toHaveLength(0)
   })
 
-  test('cofre: o segredo nunca passa; quem usa muda e volta; apagar não volta', () => {
+  test('vault: the secret never passes; whoever uses it changes and returns; deleting does not return', () => {
     const { db, w, dona, teo } = cena(roteiro([]))
     const ws = db.workspace(w.id) as NonNullable<ReturnType<typeof db.workspace>>
     expect(() => limpaDadosCofre({ valor: 'abc' })).toThrow('can only be changed on screen')
@@ -420,17 +420,17 @@ describe('braço direito: pessoas, cargos, setores, cofre, apps e máquinas', ()
     expect(() => desfaz(db, ap.id, dona.id, () => {})).toThrow('does not come back')
   })
 
-  test('pelo agente: cria cargo direto; apagar um app sem volta só vai por proposta', async () => {
+  test('through the agent: creates a role directly; deleting an app with no way back only goes by proposal', async () => {
     const prov = roteiro([
       chama('gerir_cargos', {
         acao: 'criar',
         dados: { nome: 'Financeiro', permissoes: ['custos.ver'] },
         motivo: 'pediu',
       }),
-      chama('gerir_apps', { acao: 'apagar', app: 'GitHub', motivo: 'não usa' }),
+      chama('gerir_apps', { acao: 'apagar', app: 'GitHub', motivo: 'not used' }),
       chama('propor_mudancas', {
         titulo: 'Limpar apps',
-        porque: 'ninguém usa',
+        porque: 'nobody uses it',
         itens: [{ tipo: 'apagar_conexao', app: 'GitHub' }],
       }),
       chama('gerir_apps', { acao: 'desligar', app: 'GitHub', motivo: 'pausa' }),
@@ -462,8 +462,8 @@ describe('braço direito: pessoas, cargos, setores, cofre, apps e máquinas', ()
   })
 })
 
-describe('braço direito: canais', () => {
-  test('criar canal passa pela autonomia, entra todo mundo mais os agentes e desfaz', async () => {
+describe('right hand: channels', () => {
+  test('creating a channel goes through autonomy, everyone plus the agents join, and it undoes', async () => {
     const prov = roteiro([
       chama('gerir_canais', {
         acao: 'criar',
@@ -506,11 +506,11 @@ describe('braço direito: canais', () => {
       tipo: 'alterar_canal' as const,
       conversaId: c.id,
       alvo: 'geral',
-      dados: { nome: 'avisos', descricao: 'Só avisos', entram: [{ tipo: 'agente' as const, id: teo.id }] },
+      dados: { nome: 'avisos', descricao: 'Only notices', entram: [{ tipo: 'agente' as const, id: teo.id }] },
     }
     confereItem(db, ws, item, dona.id)
     const m = aplicaItem(db, ws, item, autor, () => {})
-    expect(db.conversa(c.id)).toMatchObject({ nome: 'avisos', descricao: 'Só avisos' })
+    expect(db.conversa(c.id)).toMatchObject({ nome: 'avisos', descricao: 'Only notices' })
     expect(db.participantes(c.id)).toContainEqual({ tipo: 'agente', id: teo.id })
     expect(m.antes).toMatchObject({ nome: 'geral', descricao: 'Tudo' })
     desfaz(db, m.id, dona.id, () => {})
@@ -518,7 +518,7 @@ describe('braço direito: canais', () => {
     expect(db.participantes(c.id)).not.toContainEqual({ tipo: 'agente', id: teo.id })
   })
 
-  test('nome repetido e quem não tem permissão no canal são barrados', () => {
+  test('a repeated name and someone without channel permission are blocked', () => {
     const { db, w, dona } = cena(roteiro([]))
     const ws = db.workspace(w.id) as NonNullable<ReturnType<typeof db.workspace>>
     db.criaConversa(w.id, 'canal', 'geral', [{ tipo: 'pessoa', id: dona.id }])
@@ -535,12 +535,12 @@ describe('braço direito: canais', () => {
     expect(() => confereItem(db, ws, apaga, caio.id)).not.toThrow()
   })
 
-  test('apagar canal nunca é direto: só por proposta, aplicada por uma pessoa, sem volta', async () => {
+  test('deleting a channel is never direct: only by proposal, applied by a person, with no way back', async () => {
     const prov = roteiro([
-      chama('gerir_canais', { acao: 'apagar', canal: 'velho', motivo: 'ninguém usa' }),
+      chama('gerir_canais', { acao: 'apagar', canal: 'velho', motivo: 'nobody uses it' }),
       chama('propor_mudancas', {
         titulo: 'Limpar canais',
-        porque: 'O #velho não é usado.',
+        porque: 'The #velho is not used.',
         itens: [{ tipo: 'apagar_canal', canal: 'velho' }],
       }),
       fala('proposto'),
@@ -569,8 +569,8 @@ describe('braço direito: canais', () => {
   })
 })
 
-describe('agente criado pelo braço direito', () => {
-  test('cada um ganha o seu Broto: cores diferentes, chapéu e rosto sorteados (não todos iguais)', () => {
+describe('agent created by the right hand', () => {
+  test('each one gets their own Broto: different colors, hat and face drawn at random (not all the same)', () => {
     const db = new Banco()
     const dona = db.criaPessoa('ana@a.com', 'Ana', 'x')
     const w = db.criaWorkspace('Time', dona.id)

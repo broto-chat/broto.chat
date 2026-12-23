@@ -42,8 +42,8 @@ const ctxDe = (execucao: string) => ({
 const usa = (nome: string, execucao: string, a: Record<string, unknown>) =>
   (ferramenta(nome) as NonNullable<ReturnType<typeof ferramenta>>).executa(ctxDe(execucao), a)
 
-describe('uma cópia por trabalho', () => {
-  test('dois trabalhos no mesmo repositório ganham pastas e ramos separados', async () => {
+describe('one copy per job', () => {
+  test('two jobs in the same repository get separate folders and branches', async () => {
     const r1 = String(await usa('preparar_copia', 'aaaaaaaa1', { repositorio: 'base', ramo: 'feat/um' }))
     const r2 = String(await usa('preparar_copia', 'bbbbbbbb2', { repositorio: 'base', ramo: 'feat/dois' }))
     expect(r1).toContain('trabalhos/aaaaaaaa-feat-um')
@@ -53,7 +53,7 @@ describe('uma cópia por trabalho', () => {
     expect(sh('git -C trabalhos/bbbbbbbb-feat-dois rev-parse --abbrev-ref HEAD').trim()).toBe('feat/dois')
   })
 
-  test('não remove cópia com trabalho não salvo; remove depois do push', async () => {
+  test('does not remove a copy with unsaved work; removes after the push', async () => {
     const pasta1 = 'trabalhos/aaaaaaaa-feat-um'
     expect(String(await usa('remover_copia', 'x', { pasta: pasta1 }))).toContain('unsaved work')
     sh(

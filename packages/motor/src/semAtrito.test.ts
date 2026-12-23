@@ -67,8 +67,8 @@ function cena(provedor: Provedor, extra: Partial<ConstructorParameters<typeof Mo
   return { db, p, w, motor, agente, conversa, dataDir }
 }
 
-describe('freio de carga da máquina', () => {
-  test('instalar, montar, testar e clonar são pesados; ler e servidor de dev não', () => {
+describe('machine load brake', () => {
+  test('installing, mounting, testing and cloning are heavy; reading and a dev server are not', () => {
     for (const c of [
       'bun install',
       'cd x && npm ci',
@@ -95,7 +95,7 @@ describe('freio de carga da máquina', () => {
       expect(ehPesado(c)).toBe(false)
   })
 
-  test('duas vagas por máquina; a terceira espera, e a vaga se solta ao liberar', () => {
+  test('two slots per machine; the third waits, and the slot is released on free', () => {
     const f = new FreioDeCarga(2)
     expect(f.tenta('mac', 'a', 'Dani', 'bun install')).toBe(true)
     expect(f.tenta('mac', 'b', 'Lia', 'bun test')).toBe(true)
@@ -107,7 +107,7 @@ describe('freio de carga da máquina', () => {
     expect(f.tenta('mac', 'd', 'Bruno', 'bun run build')).toBe(true)
   })
 
-  test('a reserva de um processo passa para o id dele e se solta quando ele termina', () => {
+  test("a process's reservation moves to its id and is released when it ends", () => {
     const f = new FreioDeCarga(1)
     expect(f.tenta('mac', 'reserva', 'Téo', 'bun test')).toBe(true)
     f.passaReservaParaProcesso('reserva', 'p123')
@@ -116,7 +116,7 @@ describe('freio de carga da máquina', () => {
     expect(f.tenta('mac', 'outro', 'Lia', 'bun test')).toBe(true)
   })
 
-  test('vaga presa por processo que sumiu se solta sozinha em 45 minutos', () => {
+  test('a slot held by a vanished process releases itself after 45 minutes', () => {
     const inicio = Date.parse('2026-12-16T12:00:00Z')
     try {
       setSystemTime(new Date(inicio))
@@ -131,7 +131,7 @@ describe('freio de carga da máquina', () => {
     }
   })
 
-  test('esperar a vaga desiste no prazo, sem rodar', async () => {
+  test('waiting for the slot gives up at the deadline, without running', async () => {
     const f = new FreioDeCarga(1)
     f.tenta('mac', 'a', 'Dani', 'bun install')
     expect(await f.espera('mac', 'b', 'Lia', 'bun test', { maxMs: 50, passoMs: 10 })).toBe(false)
@@ -139,7 +139,7 @@ describe('freio de carga da máquina', () => {
     expect(await f.espera('mac', 'b', 'Lia', 'bun test', { maxMs: 1000, passoMs: 10 })).toBe(true)
   })
 
-  test('disco quase cheio: o comando pesado nem começa e diz como liberar', async () => {
+  test('disk almost full: the heavy command does not even start and says how to free space', async () => {
     const roda = async (cmd: string) => {
       const p = Bun.spawn(['sh', '-c', cmd], { stdout: 'pipe', stderr: 'pipe' })
       const [saida, erro, codigo] = await Promise.all([
@@ -159,7 +159,7 @@ describe('freio de carga da máquina', () => {
     expect(folga.saida).toContain('rodou')
   })
 
-  test('com pipefail, uma instalação que falhou no meio de um pipe não volta "código 0"', async () => {
+  test('with pipefail, an install that failed midway through a pipe does not return "code 0"', async () => {
     const codigo = async (cmd: string) =>
       Bun.spawn(['bash', '-c', cmd], { stdout: 'ignore', stderr: 'ignore' }).exited
     expect(await codigo('false | cat')).toBe(0)
@@ -169,7 +169,7 @@ describe('freio de carga da máquina', () => {
 })
 
 describe('git stash comum', () => {
-  test('guardar e tirar da gaveta comum fica barrado; listar e aplicar por SHA, não', () => {
+  test('stashing and popping from the shared stash is blocked; listing and applying by SHA is not', () => {
     for (const c of [
       'git stash',
       'git stash push -m x',
@@ -184,17 +184,17 @@ describe('git stash comum', () => {
   })
 })
 
-describe('número de ADR', () => {
-  test('lê os números dos caminhos da main e dos PRs', () => {
+describe('ADR number', () => {
+  test('reads the numbers from main and PR paths', () => {
     const saida =
       'REPO https://github.com/o/r\ndocs/adr/0121-memoria.md\ndocs/adr/README.md\ndocs/adr/0122-notch.md\napps/x.ts\n0123-solto.md'
     expect(numerosDeAdr(saida)).toEqual([121, 122, 123])
   })
 
-  test('dois agentes reservando seguido recebem números diferentes', async () => {
+  test('two agents reserving back to back get different numbers', async () => {
     const prov = roteiro([
-      chama('reservar_adr', { pasta: 'repo', assunto: 'liberação aos poucos' }),
-      chama('reservar_adr', { pasta: 'repo', assunto: 'memória que aprende' }),
+      chama('reservar_adr', { pasta: 'repo', assunto: 'gradual rollout' }),
+      chama('reservar_adr', { pasta: 'repo', assunto: 'memory that learns' }),
       fala('reservei'),
     ])
     const { db, w, motor, agente, conversa, dataDir } = cena(prov)
@@ -227,7 +227,7 @@ describe('esperar em vez de falhar', () => {
     contaPara: () => ({ tipo: 'esgotadas', voltaEm }),
   })
 
-  test('conta de IA no limite: espera na fila sem chamar a IA, e quem pediu lê um aviso só', async () => {
+  test('AI account at the limit: waits in the queue without calling the AI, and whoever asked reads a single notice', async () => {
     const prov = roteiro([fala('voltei')])
     const volta = Date.now() + 3 * 3_600_000
     const { db, w, p, motor, agente, conversa } = cena(prov, { contas: contaNoLimite(volta) })
@@ -254,7 +254,7 @@ describe('esperar em vez de falhar', () => {
     expect(avisos).toHaveLength(1)
   })
 
-  test('retorno marcado com a conta no limite espera calado', async () => {
+  test('a return flagged with the account at the limit waits quietly', async () => {
     const prov = roteiro([fala('voltei')])
     const { db, w, motor, agente, conversa } = cena(prov, { contas: contaNoLimite(Date.now() + 3_600_000) })
     const r = db.criaRotina({
@@ -273,7 +273,7 @@ describe('esperar em vez de falhar', () => {
     expect(db.mensagens(conversa.id)).toHaveLength(0)
   })
 
-  test('máquina fora: o retorno espera ela voltar, calado; a pessoa que pergunta é respondida', async () => {
+  test('machine down: the return waits for it to come back, quietly; the person asking gets an answer', async () => {
     const prov = roteiro([fala('estou aqui')])
     let ligada = false
     const maquinas = {
@@ -318,7 +318,7 @@ describe('esperar em vez de falhar', () => {
     expect(db.execucao(retorno?.id ?? '')?.estado).toBe('ready')
   })
 
-  test('segundo plano demais no workspace: o próximo espera a vez', () => {
+  test('too much background work in the workspace: the next one waits its turn', () => {
     const { db, w, motor, agente, conversa } = cena(roteiro([]))
     const nova = () =>
       db.criaExecucao({
@@ -340,8 +340,8 @@ describe('esperar em vez de falhar', () => {
   })
 })
 
-describe('incidente do time', () => {
-  test('quem não é o principal avisa o principal uma vez; o principal fala com a pessoa', async () => {
+describe('team incident', () => {
+  test('whoever is not the lead notifies the lead once; the lead talks to the person', async () => {
     const prov = roteiro([fala('ok')])
     const { db, w, motor, agente, conversa } = cena(prov)
     const lodi = db.criaAgente(w.id, {

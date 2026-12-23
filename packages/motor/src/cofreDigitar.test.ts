@@ -123,21 +123,21 @@ function prepara(
 const nomes = (p?: Pedido) => (p?.ferramentas ?? []).map((f) => f.nome)
 
 describe('cofre_digitar', () => {
-  test('com o cofre em leitura, o agente tem como digitar o login que recebeu', async () => {
+  test('with the vault on read, the agent can type the login it received', async () => {
     const { motor, pede, vistos } = prepara([])
     pede('teste o login')
     await motor.ocioso()
     expect(nomes(vistos[0])).toEqual(expect.arrayContaining(['cofre_listar', 'cofre_pedir', 'cofre_digitar']))
   })
 
-  test('sem acesso ao cofre, nada de digitar', async () => {
+  test('without vault access, no typing', async () => {
     const { motor, pede, vistos } = prepara([], 'nenhum')
     pede('teste o login')
     await motor.ocioso()
     expect(nomes(vistos[0])).not.toContain('cofre_digitar')
   })
 
-  test('no campo da página: a senha vai para o navegador e nunca volta ao agente', async () => {
+  test('in the page field: the password goes to the browser and never returns to the agent', async () => {
     const { pede, vistos, ordens, aprovaTudo } = prepara([
       {
         id: 'c1',
@@ -166,7 +166,7 @@ describe('cofre_digitar', () => {
     expect(depois).not.toContain(SENHA)
   })
 
-  test('sem campo da página, digita onde o cursor está', async () => {
+  test('without a page field, types where the cursor is', async () => {
     const { pede, ordens, aprovaTudo } = prepara([
       { id: 'c1', nome: 'cofre_digitar', argumentos: { nome: 'homolog', campo: 'usuario' } },
     ])
@@ -175,7 +175,7 @@ describe('cofre_digitar', () => {
     expect(ordens.find((o) => o.tipo === 'teclado')).toMatchObject({ texto: 'qa@x' })
   })
 
-  test('senha e chave sem campo da página não geram digitação às cegas', async () => {
+  test('a password and key without a page field do not generate blind typing', async () => {
     const { pede, vistos, ordens, aprovaTudo } = prepara([
       { id: 'c1', nome: 'cofre_digitar', argumentos: { nome: 'homolog', campo: 'senha' } },
     ])
@@ -186,7 +186,7 @@ describe('cofre_digitar', () => {
     expect(JSON.stringify(vistos.at(-1)?.turnos)).not.toContain(SENHA)
   })
 
-  test('o login não é digitado em outra página: nada é preenchido', async () => {
+  test('the login is not typed on another page: nothing is filled', async () => {
     const { pede, vistos, ordens, aprovaTudo } = prepara(
       [
         {
@@ -205,7 +205,7 @@ describe('cofre_digitar', () => {
     expect(JSON.stringify(vistos.at(-1)?.turnos)).toContain('only works on homolog.x')
   })
 
-  test('o site do item vai na ordem, para a página conferir de novo', async () => {
+  test("the item's site goes in the order, for the page to check again", async () => {
     const { pede, ordens, aprovaTudo } = prepara([
       {
         id: 'c1',
@@ -219,7 +219,7 @@ describe('cofre_digitar', () => {
     expect(ordem).toMatchObject({ site: 'homolog.x' })
   })
 
-  test('sem campo da página, usuário digitado só no site do item', async () => {
+  test("without a page field, a user typed only on the item's site", async () => {
     const { pede, ordens, aprovaTudo } = prepara(
       [{ id: 'c1', nome: 'cofre_digitar', argumentos: { nome: 'homolog', campo: 'usuario' } }],
       'ler',
@@ -230,7 +230,7 @@ describe('cofre_digitar', () => {
     expect(ordens.some((o) => o.tipo === 'teclado')).toBe(false)
   })
 
-  test('depois de usar a senha, a leitura da página e a foto não a mostram (mostrar senha)', async () => {
+  test('after using the password, the page reading and the photo do not show it (show password)', async () => {
     const { pede, vistos, ordens, aprovaTudo } = prepara(
       [
         {
@@ -253,7 +253,7 @@ describe('cofre_digitar', () => {
     expect(ordens.filter((o) => o.tipo === 'tela')).toHaveLength(0)
   })
 
-  test('depois de usar a senha, o erro de outra ferramenta não a devolve ao agente', async () => {
+  test("after using the password, another tool's error does not return it to the agent", async () => {
     const { pede, vistos, aprovaTudo } = prepara(
       [
         {

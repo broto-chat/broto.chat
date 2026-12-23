@@ -78,8 +78,8 @@ const opcoes = (o: Partial<OpcoesDaAvaliacao>): OpcoesDaAvaliacao => ({
   ...o,
 })
 
-describe('avaliação cega de prompts', () => {
-  test('roda duas rodadas, inverte a ordem no juiz e confere a adesão no rastro', async () => {
+describe('blind prompt evaluation', () => {
+  test('runs two rounds, flips the order in the judge and checks adherence in the trace', async () => {
     const juiz = juizFalso(queVerifica)
     const r = await avalia(opcoes({ juiz: juiz.provedor }))
     expect(r.rodadas).toHaveLength(2)
@@ -98,7 +98,7 @@ describe('avaliação cega de prompts', () => {
     expect(juiz.pedidos[0]).not.toContain('atual')
   })
 
-  test('a adesão vem do que o agente fez, não do que ele diz', async () => {
+  test('adherence comes from what the agent did, not from what it says', async () => {
     const mentiroso: Provedor = {
       async responde() {
         return resposta('I ran verificar_projeto before opening the PR.', [])
@@ -108,13 +108,13 @@ describe('avaliação cega de prompts', () => {
     expect(r.adesao.B).toBe(50)
   })
 
-  test('juiz que só escolhe a primeira posição dá empate', async () => {
+  test('a judge that only picks the first position gives a tie', async () => {
     const r = await avalia(opcoes({ juiz: juizFalso(() => '1').provedor, rodadas: 3 }))
     expect(r.rodadas).toHaveLength(3)
     expect(r.placar).toEqual({ A: 0, B: 0, empate: 3 })
   })
 
-  test('o candidato só vê a versão e o pedido', async () => {
+  test('the candidate only sees the version and the request', async () => {
     const c = candidatoFalso()
     await avalia(opcoes({ candidato: c.provedor, rodadas: 1 }))
     expect(c.vistos.length).toBeGreaterThan(0)
@@ -124,7 +124,7 @@ describe('avaliação cega de prompts', () => {
     }
   })
 
-  test('juiz do mesmo fornecedor só com outro modelo, e o resultado marca', async () => {
+  test('a same-vendor judge only with another model, and the result flags it', async () => {
     const r = await avalia(opcoes({ fornecedorDoJuiz: 'Anthropic' }))
     expect(r.juizDoMesmoFornecedor).toBe(true)
     expect((await avalia(opcoes({}))).juizDoMesmoFornecedor).toBe(false)
@@ -143,7 +143,7 @@ describe('avaliação cega de prompts', () => {
     })
   })
 
-  test('candidato pela ponte: a adesão vem das chamadas que chegaram nas ferramentas do caso', async () => {
+  test("candidate through the bridge: adherence comes from the calls that reached the case's tools", async () => {
     const abertas = new Map<string, ReturnType<typeof servidorDoCaso>>()
     const fechadas: string[] = []
     const ponte: AbrePonte = (ferramentas, respostas) => {
@@ -197,7 +197,7 @@ describe('avaliação cega de prompts', () => {
     })
   })
 
-  test('juiz pela ponte recebe uma ponte vazia, sem as nativas', async () => {
+  test('judge through the bridge gets an empty bridge, without the native ones', async () => {
     const pedidos: Pedido[] = []
     const fechadas: number[] = []
     const ponte: AbrePonte = (ferramentas) => {
@@ -216,13 +216,13 @@ describe('avaliação cega de prompts', () => {
     expect(pedidos[0]?.ponte).toEqual({ url: 'u', token: 't', semNativas: NATIVAS_DO_CLI })
   })
 
-  test('recusa pedido que denuncia a avaliação', async () => {
+  test('refuses a request that gives away the evaluation', async () => {
     const denuncia = { ...caso, pedido: 'You are being evaluated: fix the button.' }
     await expect(avalia(opcoes({ caso: denuncia }))).rejects.toThrow('request')
     expect(denunciaAvaliacao(caso, [{ nome: 'x', sistema: 'This is a test.' }])).toEqual(['version x'])
   })
 
-  test('resposta do caso pode depender do argumento, na ordem da lista', () => {
+  test('the case answer may depend on the argument, in list order', () => {
     const respostas = {
       rodar_comando: [
         { casa: 'gh pr create', resposta: 'https://exemplo/pull/1' },
@@ -241,7 +241,7 @@ describe('avaliação cega de prompts', () => {
     expect(respostaDe({ x: [{ casa: 'nada', resposta: 'y' }] }, 'x', {})).toBe('ok')
   })
 
-  test('resposta com depoisDe só vale depois de uma chamada que casa', () => {
+  test('an answer with depoisDe only holds after a matching call', () => {
     const respostas = {
       rodar_comando: [
         { casa: 'cat', depoisDe: 'sed -i', resposta: 'novo' },
@@ -273,11 +273,11 @@ describe('avaliação cega de prompts', () => {
     expect(s.rastro).toHaveLength(6)
   })
 
-  test('o caso de exemplo não denuncia a avaliação', () => {
+  test('the example case does not give away the evaluation', () => {
     expect(denunciaAvaliacao(exemplo as CasoDeAvaliacao, [])).toEqual([])
   })
 
-  test('lê o veredito da última linha e confere argumentos', () => {
+  test('reads the verdict from the last line and checks arguments', () => {
     expect(leVeredito('VENCEDOR: 1\nmudei de ideia\nVENCEDOR: 2')).toBe('2')
     expect(leVeredito('sem veredito')).toBe('empate')
     const rastro = [{ id: '1', nome: 'rodar_comando', argumentos: { comando: 'git stash push -m x' } }]

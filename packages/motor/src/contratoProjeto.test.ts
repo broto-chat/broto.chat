@@ -59,8 +59,8 @@ const contrato = (portao: string) => ({
   ],
 })
 
-describe('leitura do comando e do remoto', () => {
-  test('acha a pasta do cd e o gh pr', () => {
+describe('reading the command and the remote', () => {
+  test('finds the cd folder and the gh pr', () => {
     expect(pastaDoComando('cd app && gh pr create --fill')).toBe('app')
     expect(pastaDoComando("cd 'meu app'; gh pr create")).toBe('meu app')
     expect(pastaDoComando('gh pr create')).toBe('.')
@@ -71,7 +71,7 @@ describe('leitura do comando e do remoto', () => {
     expect(abrePrPeloApp('github__list_pull_requests')).toBe(false)
   })
 
-  test('dono e repositório do remoto', () => {
+  test('owner and repository of the remote', () => {
     expect(repositorioDoRemoto('git@github.com:Time/App.git')).toBe('time/app')
     expect(repositorioDoRemoto('https://github.com/time/app')).toBe('time/app')
     expect(repositorioDoRemoto('https://gitlab.com/time/app')).toBeNull()
@@ -79,7 +79,7 @@ describe('leitura do comando e do remoto', () => {
 })
 
 describe('verificaProjeto', () => {
-  test('ambiente: o Node pedido entra no PATH dos portões e o agente lê como usar', async () => {
+  test("environment: the requested Node goes in the gates' PATH and the agent reads how to use it", async () => {
     const so = process.platform === 'darwin' ? 'darwin' : 'linux'
     const arq = process.arch === 'arm64' ? 'arm64' : 'x64'
     const bin = join(pasta, '.cache', 'broto', 'node', `node-v999.1.0-${so}-${arq}`, 'bin')
@@ -96,7 +96,7 @@ describe('verificaProjeto', () => {
     expect(textoDaVerificacao(v, 1)).toContain(`export PATH='${bin}':"$PATH"`)
   })
 
-  test('ambiente que não se prepara para antes dos portões', async () => {
+  test('environment that does not prepare comes before the gates', async () => {
     const dir = repo('ambiente-quebrado', {
       ...contrato('touch rodou'),
       ambiente: { preparar: [{ nome: 'jq', confere: 'false', instala: 'echo sem rede; exit 1' }] },
@@ -108,7 +108,7 @@ describe('verificaProjeto', () => {
     expect(sh('test -f rodou', dir).codigo).toBe(1)
   })
 
-  test('sem broto.json: passa, sem contrato', async () => {
+  test('without broto.json: passes, no contract', async () => {
     const dir = repo('sem', null, { 'a.txt': 'x' })
     const v = await verificaProjeto(rodar, dir, true)
     expect(v.contrato).toBeNull()
@@ -116,7 +116,7 @@ describe('verificaProjeto', () => {
     expect(textoDaVerificacao(v, 1)).toContain('has no broto.json')
   })
 
-  test('regra quebrada e portão que falha voltam com o que corrigir', async () => {
+  test('a broken rule and a failing gate come back with what to fix', async () => {
     const dir = repo('quebra', contrato('echo falhou && exit 1'), { 'src/a.ts': "const c = '#abcdef'\n" })
     const v = await verificaProjeto(rodar, dir, true)
     expect(v.ok).toBe(false)
@@ -129,7 +129,7 @@ describe('verificaProjeto', () => {
     expect(textoDaVerificacao(v, 3)).toContain('Stop here')
   })
 
-  test('caso antigo na catraca passa; arquivo novo fora da catraca não', async () => {
+  test('an old case in the ratchet passes; a new file outside the ratchet does not', async () => {
     const dir = repo('catraca', contrato('true'), {
       'src/a.ts': "'#abcdef'\n",
       'broto.catraca.json': JSON.stringify({ 'sem-cor': { 'src/a.ts': 1 } }),
@@ -141,7 +141,7 @@ describe('verificaProjeto', () => {
     expect(v.portoes).toEqual([])
   })
 
-  test('regra sem exemplos passa com aviso até o prazo e falha depois; exemplo que não se comporta barra', async () => {
+  test('a rule without examples passes with a warning until the deadline and fails after; an example that misbehaves blocks', async () => {
     const semExemplos = {
       ...contrato('true'),
       regras: [{ id: 'sem-cor', padrao: '#[0-9a-f]{6}', arquivos: ['src/*'], mensagem: 'Use token.' }],
@@ -186,7 +186,7 @@ describe('verificaProjeto', () => {
     expect(textoDaVerificacao(ruim, 1)).toContain('do not prove what they say')
   })
 
-  test('regra de tamanho: arquivo grande antigo não cresce e arquivo novo não passa do limite', async () => {
+  test('size rule: an old large file does not grow and a new file does not exceed the limit', async () => {
     const dir = repo(
       'tamanho',
       {
@@ -219,7 +219,7 @@ describe('verificaProjeto', () => {
     expect(v.relatorioRegras).toContain('4 lines (limit 3)')
   })
 
-  test('contrato inválido não passa', async () => {
+  test('an invalid contract does not pass', async () => {
     const dir = repo('invalido', { versao: 2 })
     const v = await verificaProjeto(rodar, dir, true)
     expect(v.ok).toBe(false)
@@ -227,8 +227,8 @@ describe('verificaProjeto', () => {
   })
 })
 
-describe('registro das verificações', () => {
-  test('conta as tentativas que falharam e zera quando passa', () => {
+describe('verification record', () => {
+  test('counts the attempts that failed and resets when it passes', () => {
     let t = 0
     const r = new RegistroVerificacoes(() => t)
     const v = {
@@ -258,8 +258,8 @@ describe('registro das verificações', () => {
   })
 })
 
-describe('conferência do autor pelo patch-id', () => {
-  test('passa no mesmo conteúdo e não em outro', () => {
+describe('author check by patch-id', () => {
+  test('passes on the same content and not on another', () => {
     const r = new RegistroVerificacoes(() => 0)
     r.anota('ag', 'e1', {
       raiz: '/r',
@@ -282,7 +282,7 @@ describe('conferência do autor pelo patch-id', () => {
   })
 })
 
-describe('o PR só sai com o contrato passando', () => {
+describe('the PR only goes out with the contract passing', () => {
   const db = new Banco()
   const p = db.criaPessoa('a@b.c', 'Ana', 'x')
   const w = db.criaWorkspace('Time', p.id)
@@ -306,7 +306,7 @@ describe('o PR só sai com o contrato passando', () => {
     comandos: { segundos: 30, maxSaidaKb: 64 },
   }
 
-  test('gh pr create num repositório com regra quebrada não roda o gh', async () => {
+  test('gh pr create in a repository with a broken rule does not run gh', async () => {
     repo('pr', contrato('true'), { 'src/a.ts': "'#abcdef'\n" })
     const r = String(
       await (ferramenta('rodar_comando') as NonNullable<ReturnType<typeof ferramenta>>).executa(ctx, {
@@ -317,7 +317,7 @@ describe('o PR só sai com o contrato passando', () => {
     expect(r).toContain('Regra sem-cor')
   })
 
-  test('com o contrato passando no commit, o portão libera', async () => {
+  test('with the contract passing on the commit, the gate releases', async () => {
     const dir = repo('pr-ok', contrato('true'), { 'src/a.ts': 'ok\n' })
     expect(
       await portaoAntesDoPr(ctx, 'rodar_comando', { comando: 'cd pr-ok && gh pr create --fill' }),
@@ -326,7 +326,7 @@ describe('o PR só sai com o contrato passando', () => {
     expect(verificacoes.passouNoCommit(agente.id, dir, sha)).toBe(true)
   })
 
-  test('pelo app: repositório com contrato e ramo sem verificação fica barrado', async () => {
+  test('through the app: a repository with a contract and a branch without verification is blocked', async () => {
     const b = await portaoAntesDoPr(ctx, 'github__create_pull_request', {
       owner: 'time',
       repo: 'app',
@@ -339,7 +339,7 @@ describe('o PR só sai com o contrato passando', () => {
     ).toBeNull()
   })
 
-  test('verificar_projeto devolve o relatório', async () => {
+  test('verificar_projeto returns the report', async () => {
     const r = String(
       await (ferramenta('verificar_projeto') as NonNullable<ReturnType<typeof ferramenta>>).executa(ctx, {
         pasta: 'pr-ok',
@@ -349,7 +349,7 @@ describe('o PR só sai com o contrato passando', () => {
   })
 })
 
-describe('correção vira regra', () => {
+describe('a fix becomes a rule', () => {
   const db = new Banco()
   const p = db.criaPessoa('r@b.c', 'Ana', 'x')
   const w = db.criaWorkspace('Time', p.id)
@@ -375,7 +375,7 @@ describe('correção vira regra', () => {
   const adiciona = (a: Record<string, unknown>) =>
     (ferramenta('adicionar_regra') as NonNullable<ReturnType<typeof ferramenta>>).executa(ctx, a)
 
-  test('sem contrato, o projeto ganha um; os casos de hoje entram na catraca e o novo barra', async () => {
+  test("without a contract, the project gets one; today's cases go into the ratchet and the new one blocks", async () => {
     const dir = repo('regra', null, {
       'src/a.ts': 'antigo(f)\nantigo(g)\n',
       'src/b.ts': 'ok\n',
@@ -399,7 +399,7 @@ describe('correção vira regra', () => {
     expect(v.relatorioRegras).toContain('Use o novo.')
   })
 
-  test('o contrato nasce com as regras de qualquer base, adotando o que já existe', async () => {
+  test('the contract is born with the rules of any base, adopting what already exists', async () => {
     const dir = repo('nasce', null, {
       'src/a.ts': 'const x = y as any\n// nota\nconsole.log(x)\n',
       'src/a.test.ts': 'const z = w as any\n',
@@ -436,7 +436,7 @@ describe('correção vira regra', () => {
     expect(v.piorou.map((m) => `${m.regra} ${m.arquivo}`)).toEqual(['sem-any src/b.ts'])
   })
 
-  test('regra sem exemplos ou com exemplo que não se comporta não grava nada', async () => {
+  test('a rule without examples or with an example that misbehaves writes nothing', async () => {
     const dir = repo('regra-sem-prova', contrato('true'), { 'src/a.ts': 'x\n' })
     const pede = (exemplos?: object) =>
       adiciona({
@@ -454,7 +454,7 @@ describe('correção vira regra', () => {
     expect(sh('git status --porcelain', dir).saida.trim()).toBe('')
   })
 
-  test('regra de linhas: o arquivo grande de hoje entra na catraca e não cresce', async () => {
+  test("lines rule: today's large file goes into the ratchet and does not grow", async () => {
     const grande = Array.from({ length: 30 }, (_, i) => `${i}`).join('\n')
     const dir = repo('linhas', contrato('true'), { 'src/a.ts': `${grande}\n`, 'src/b.ts': 'ok\n' })
     const pede = (exemplos: object, limite: unknown = 20) =>
@@ -494,7 +494,7 @@ describe('correção vira regra', () => {
     ])
   })
 
-  test('regra inválida não grava nada', async () => {
+  test('an invalid rule writes nothing', async () => {
     repo('regra-ruim', contrato('true'), { 'src/a.ts': 'x\n' })
     await expect(
       adiciona({ pasta: 'regra-ruim', id: 'Sem Hifen', padrao: 'x', arquivos: ['src/*'], mensagem: 'm' }),
@@ -513,7 +513,7 @@ interface RemotoFalso {
   diff?: string
 }
 
-describe('juntar sozinho só com o que o GitHub diz', () => {
+describe('merge on its own only with what GitHub says', () => {
   const db = new Banco()
   const p = db.criaPessoa('j@b.c', 'Ana', 'x')
   const w = db.criaWorkspace('Time', p.id)
@@ -554,7 +554,7 @@ describe('juntar sozinho só com o que o GitHub diz', () => {
         },
         base: { ref: r.base ?? 'main' },
         title: 'feat: muda a',
-        body: 'Só muda a.',
+        body: 'Only changes a.',
       })
     if (resto === '/pulls/1/files') return json(r.arquivos)
     if (resto === '/contents/broto.json') return r.contrato ? json(r.contrato) : json({}, 404)
@@ -627,8 +627,8 @@ describe('juntar sozinho só com o que o GitHub diz', () => {
       pasta: pastaRel,
       numero: 1,
       veredito,
-      motivo: veredito === 'aprova' ? 'faz o que diz' : 'muda o que não diz',
-      auditoria: 'src/a.ts muda o texto; a descrição diz o mesmo',
+      motivo: veredito === 'aprova' ? 'does what it says' : 'changes what it does not say',
+      auditoria: 'src/a.ts changes the text; the description says the same',
       prova: 'rodei os testes e passaram',
     })
   const copiaDaBia = (nome: string) => {
@@ -637,12 +637,12 @@ describe('juntar sozinho só com o que o GitHub diz', () => {
     return destino
   }
 
-  test('nível 0 no ramo principal: o agente não junta', async () => {
+  test('level 0 on the main branch: the agent does not merge', async () => {
     projeto('nivel0', 0, 12)
     expect(await junta('nivel0')).toContain('the person is who merges')
   })
 
-  test('nível 3 com laço provado: junta; e o contrato que passou vira prova da tarefa', async () => {
+  test('level 3 with a proven loop: merges; and the contract that passed becomes proof of the task', async () => {
     const dir = projeto('nivel3', 3, 12)
     contratoNoClone(dir, 3)
     await verifica('nivel3', 5)
@@ -655,7 +655,7 @@ describe('juntar sozinho só com o que o GitHub diz', () => {
     ).toHaveLength(6)
   })
 
-  test('nível 3 sem verificador independente: não junta e diz o que falta', async () => {
+  test('level 3 without an independent verifier: does not merge and says what is missing', async () => {
     const dir = projeto('sem-verificador', 3, 12)
     contratoNoClone(dir, 3)
     await verifica('sem-verificador', 5)
@@ -664,7 +664,7 @@ describe('juntar sozinho só com o que o GitHub diz', () => {
     expect(r).toContain('nobody on the team can verify')
   })
 
-  test('o autor não se autoverifica', async () => {
+  test('the author does not self-verify', async () => {
     const dir = projeto('auto', 2, 12)
     contratoNoClone(dir, 2)
     await verifica('auto', 5)
@@ -679,7 +679,7 @@ describe('juntar sozinho só com o que o GitHub diz', () => {
     expect(await junta('auto')).toContain('another agent must verify')
   })
 
-  test('rebase limpo mantém o veredito; mudar o conteúdo pede outro', async () => {
+  test('a clean rebase keeps the verdict; changing the content asks for another', async () => {
     const dir = projeto('rebase', 3, 12)
     contratoNoClone(dir, 3)
     writeFileSync(join(dir, 'src.txt'), 'um\n')
@@ -703,7 +703,7 @@ describe('juntar sozinho só com o que o GitHub diz', () => {
     expect(await junta('rebase')).toContain('another agent must verify')
   })
 
-  test('o veredito que reprova segura a junção', async () => {
+  test('a verdict that fails holds the merge', async () => {
     const dir = projeto('reprova', 3, 12)
     contratoNoClone(dir, 3)
     await verifica('reprova', 5)
@@ -711,7 +711,7 @@ describe('juntar sozinho só com o que o GitHub diz', () => {
     expect(await junta('reprova')).toContain('Bia rejected')
   })
 
-  test('a cópia do verificador tem de estar na ponta do PR', async () => {
+  test("the verifier's copy must be at the PR tip", async () => {
     const dir = projeto('ponta', 3, 12)
     contratoNoClone(dir, 3)
     const copia = copiaDaBia('ponta')
@@ -719,7 +719,7 @@ describe('juntar sozinho só com o que o GitHub diz', () => {
     expect(String(await verificaPr(ctxBia, copia))).toContain('Update the copy')
   })
 
-  test('nível 1: o veredito não muda nada, quem junta é a pessoa', async () => {
+  test('level 1: the verdict changes nothing, the person merges', async () => {
     const dir = projeto('nivel1', 1, 12)
     contratoNoClone(dir, 1)
     await verifica('nivel1', 5)
@@ -727,7 +727,7 @@ describe('juntar sozinho só com o que o GitHub diz', () => {
     expect(await junta('nivel1')).toContain('the person is who merges')
   })
 
-  test('contrato.verificado carrega quem verificou e em que papel', async () => {
+  test('contrato.verificado carries who verified and in what role', async () => {
     const dir = projeto('evento', 3, 12)
     contratoNoClone(dir, 3)
     await verifica('evento')
@@ -750,7 +750,7 @@ describe('juntar sozinho só com o que o GitHub diz', () => {
     expect(String(doVerificador?.patchId)).toMatch(/^[0-9a-f]{40}$/)
   })
 
-  test('forjar refs/remotes/origin/main ou trocar o origin não muda o nível lido', async () => {
+  test('forging refs/remotes/origin/main or swapping origin does not change the level read', async () => {
     const dir = projeto('forja', 0, 12)
     contratoNoClone(dir, 3)
     // o agente forja a ref do remoto com um contrato de nível 3
@@ -769,14 +769,14 @@ describe('juntar sozinho só com o que o GitHub diz', () => {
     expect(await junta('forja')).toContain('is not a GitHub repository')
   })
 
-  test('subir o nível só no ramo do agente não vale', async () => {
+  test("raising the level only on the agent's branch does not count", async () => {
     const dir = projeto('sobe', 0, 12)
     contratoNoClone(dir, 3)
     await verifica('sobe', 5)
     expect(await junta('sobe')).toContain('level 0')
   })
 
-  test('com muitas reversões no principal, não junta', async () => {
+  test('with many reverts on the main branch, it does not merge', async () => {
     const dir = projeto('reverte', 3, 0, {
       titulos: [
         ...Array.from({ length: 10 }, (_, i) => `feat: ${i}`),
@@ -797,7 +797,7 @@ describe('juntar sozinho só com o que o GitHub diz', () => {
     'provas/inicio.json',
     '.github/workflows/ci.yml',
   ])
-    test(`PR que altera ${arquivo} não tem junção automática`, async () => {
+    test(`a PR that changes ${arquivo} has no automatic merge`, async () => {
       const nome = `sens-${arquivo.replace(/\W/g, '')}`
       const dir = projeto(nome, 3, 12, { arquivos: [{ filename: 'src/a.ts' }, { filename: arquivo }] })
       contratoNoClone(dir, 3)
@@ -806,7 +806,7 @@ describe('juntar sozinho só com o que o GitHub diz', () => {
       expect(await juntaPeloApp(nome)).toContain('defines the project trust')
     })
 
-  test('renomear um arquivo de confiança também conta', async () => {
+  test('renaming a trusted file also counts', async () => {
     const dir = projeto('renomeia', 3, 12, {
       arquivos: [{ filename: 'docs/outro.json', previous_filename: 'docs/mapa-de-funcoes.json' }],
     })
@@ -815,7 +815,7 @@ describe('juntar sozinho só com o que o GitHub diz', () => {
     expect(await junta('renomeia')).toContain('defines the project trust')
   })
 
-  test('a conferência tem de ser do commit que o GitHub tem no PR', async () => {
+  test('the check must be for the commit GitHub has on the PR', async () => {
     const dir = projeto('outro-commit', 3, 12, {
       headSha: 'a'.repeat(40),
       diff: 'diff --git a/src/a.ts b/src/a.ts\n--- a/src/a.ts\n+++ b/src/a.ts\n@@ -1 +1 @@\n-a\n+outro\n',
@@ -825,14 +825,14 @@ describe('juntar sozinho só com o que o GitHub diz', () => {
     expect(await junta('outro-commit')).toContain('did not pass on the commit GitHub has')
   })
 
-  test('PR que não vai para o ramo principal não junta', async () => {
+  test('a PR that does not go to the main branch does not merge', async () => {
     const dir = projeto('base-outra', 3, 12, { base: 'release' })
     contratoNoClone(dir, 3)
     await verifica('base-outra', 5)
     expect(await junta('base-outra')).toContain('not to main')
   })
 
-  test('sem o GitHub ligado ao time, não junta', async () => {
+  test('without GitHub connected to the team, it does not merge', async () => {
     const dir = projeto('sem-token', 3, 12)
     contratoNoClone(dir, 3)
     await verifica('sem-token', 5)
@@ -844,7 +844,7 @@ describe('juntar sozinho só com o que o GitHub diz', () => {
     }
   })
 
-  test('o app não junta sem verificar_projeto do mesmo commit, em qualquer nível', async () => {
+  test('the app does not merge without verificar_projeto on the same commit, at any level', async () => {
     const dir = projeto('app-sem', 3, 12)
     contratoNoClone(dir, 3)
     expect(await juntaPeloApp('app-sem')).toContain('did not see verificar_projeto')
@@ -854,7 +854,7 @@ describe('juntar sozinho só com o que o GitHub diz', () => {
     expect(await juntaPeloApp('app-sem')).toContain('did not see verificar_projeto')
   })
 
-  test('o app junta repositório sem broto.json só depois de conferir', async () => {
+  test('the app merges a repository without broto.json only after checking', async () => {
     projeto('sem-contrato', null, 0)
     expect(await juntaPeloApp('sem-contrato')).toContain('did not see verificar_projeto')
     await verifica('sem-contrato')
@@ -862,8 +862,8 @@ describe('juntar sozinho só com o que o GitHub diz', () => {
   })
 })
 
-describe('número do PR no gh pr merge', () => {
-  test('lê o número ou o endereço', () => {
+describe('PR number in gh pr merge', () => {
+  test('reads the number or the address', () => {
     expect(numeroDoMerge('gh pr merge 12 --squash')).toBe(12)
     expect(numeroDoMerge('cd x && gh pr merge https://github.com/o/r/pull/7')).toBe(7)
     expect(numeroDoMerge('gh pr merge --squash')).toBeNull()

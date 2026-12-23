@@ -63,7 +63,7 @@ const pr = (patchId = 'p1', numero = 7) => ({
 })
 
 describe('quem verifica', () => {
-  test('escolhe quem pode rodar comandos e não é autor, com menos fila', () => {
+  test('picks who can run commands and is not the author, with the shortest queue', () => {
     const { db, dev, pode, caio } = time()
     const bia = dev('Bia', pode)
     const leo = dev('Leo', pode)
@@ -80,7 +80,7 @@ describe('quem verifica', () => {
     expect(escolheVerificador({ ...base, autores: new Set([caio.id, leo.id, bia.id]), fila })).toBeNull()
   })
 
-  test('com só o autor no time, ninguém é escolhido e a pessoa fica sabendo', () => {
+  test('with only the author on the team, nobody is chosen and the person is told', () => {
     const { db, p, w, ctx, enfileiradas, caio } = time()
     const r = acionaVerificador(ctx, pr())
     expect(r).toContain('They were already notified')
@@ -108,7 +108,7 @@ describe('quem verifica', () => {
 })
 
 describe('acionar o verificador', () => {
-  test('enfileira uma tarefa para quem não é autor, com as instruções', () => {
+  test('queues a task for someone who is not the author, with the instructions', () => {
     const { db, w, dev, pode, ctx, enfileiradas, caio } = time()
     const bia = dev('Bia', pode)
     const r = acionaVerificador(ctx, { ...pr(), autores: new Set([caio.id]) })
@@ -126,7 +126,7 @@ describe('acionar o verificador', () => {
     })
   })
 
-  test('o mesmo PR com o mesmo patch-id não gera dois pedidos', () => {
+  test('the same PR with the same patch-id does not generate two requests', () => {
     const { db, w, dev, pode, ctx, enfileiradas } = time()
     dev('Bia', pode)
     acionaVerificador(ctx, pr())
@@ -136,7 +136,7 @@ describe('acionar o verificador', () => {
     expect(db.pedidosDoPr(w.id, 'time/app', 7)).toHaveLength(1)
   })
 
-  test('o verificador que terminou sem veredito não ganha outro pedido: a pessoa é avisada', () => {
+  test('a verifier that finished without a verdict does not get another request: the person is notified', () => {
     const { db, w, dev, pode, ctx, enfileiradas } = time()
     dev('Bia', pode)
     acionaVerificador(ctx, pr())
@@ -146,7 +146,7 @@ describe('acionar o verificador', () => {
     expect(enfileiradas).toHaveLength(1)
   })
 
-  test(`depois de ${MAX_PEDIDOS_POR_PR} pedidos no mesmo PR, para e chama a pessoa`, () => {
+  test(`after ${MAX_PEDIDOS_POR_PR} requests on the same PR, it stops and calls the person`, () => {
     const { db, w, dev, pode, ctx, enfileiradas } = time()
     dev('Bia', pode)
     for (let i = 0; i < MAX_PEDIDOS_POR_PR; i++) acionaVerificador(ctx, pr(`p${i}`))
@@ -155,7 +155,7 @@ describe('acionar o verificador', () => {
     expect(db.pedidoVerificacao(w.id, 'time/app', 'outro')?.estado).toBe('exhausted')
   })
 
-  test('respeita o nível: abaixo de 2 não aciona', () => {
+  test('respects the level: below 2 it does not trigger', () => {
     const { db, w, caio } = time()
     const pedido = {
       db,
@@ -172,7 +172,7 @@ describe('acionar o verificador', () => {
     expect(falta?.aciona?.autores.has(caio.id)).toBe(true)
   })
 
-  test('o veredito volta para o autor uma vez só', () => {
+  test('the verdict goes back to the author only once', () => {
     const { dev, pode, ctx, ctxDe, enfileiradas, caio } = time()
     const bia = dev('Bia', pode)
     acionaVerificador(ctx, pr())

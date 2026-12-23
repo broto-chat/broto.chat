@@ -7,14 +7,14 @@ import { Motor } from './motor'
 const p = { tetoTrabalhos: 2, janelaTetoMs: 1000, janelaAlertaMs: 500 }
 
 describe('freios', () => {
-  test('mapa de alertas não cresce sem limite com 5000 títulos distintos', () => {
+  test('the alert map does not grow without limit with 5000 distinct titles', () => {
     const f = new Freios(p)
     for (let i = 0; i < 5000; i++) f.resumeAlerta('a', `titulo-${i}`, i)
     expect(f.alertasGuardados).toBeLessThanOrEqual(MAX_ALERTAS)
     expect(f.resumeAlerta('a', 'titulo-4999', 5000)).toBe(1)
   })
 
-  test('janelas vencidas são podadas', () => {
+  test('expired windows are pruned', () => {
     const f = new Freios(p)
     for (let i = 0; i < MAX_ALERTAS; i++) f.resumeAlerta('a', `t-${i}`, 0)
     f.resumeAlerta('a', 'novo', 10_000)
@@ -35,7 +35,7 @@ describe('freios', () => {
     for (let i = 0; i < 50; i++) expect(f.podeIniciar('a', i)).toBe(true)
   })
 
-  test('alerta repetido na janela vira resumo; depois da janela abre outra', () => {
+  test('a repeated alert in the window becomes a summary; after the window another opens', () => {
     const f = new Freios(p)
     expect(f.resumeAlerta('a', 'x', 0)).toBe(0)
     expect(f.resumeAlerta('a', 'x', 100)).toBe(1)
@@ -45,7 +45,7 @@ describe('freios', () => {
   })
 })
 
-describe('freios no motor', () => {
+describe('engine brakes', () => {
   const montar = (freios: object) => {
     const db = new Banco()
     const pes = db.criaPessoa('a@b.c', 'Ana', 'x')
@@ -77,7 +77,7 @@ describe('freios no motor', () => {
     for (const e of db.execucoes(w.id)) db.atualizaExecucao(e.id, { estado: 'ready' })
   }
 
-  test('alerta repetido vira resumo e não cria execução', () => {
+  test('a repeated alert becomes a summary and creates no run', () => {
     const { db, w, motor, evento } = montar({ tetoTrabalhos: 0 })
     evento('webhook', 'disco cheio')
     expect(motor.consomeEventos()).toBe(1)
@@ -89,7 +89,7 @@ describe('freios no motor', () => {
     expect(db.eventos(w.id).some((e) => e.tipo === 'freio.alerta')).toBe(true)
   })
 
-  test('teto de trabalhos recusa com rastro', () => {
+  test('job cap refuses with a trace', () => {
     const { db, w, motor, evento } = montar({ tetoTrabalhos: 1, janelaAlertaMs: 0 })
     evento('routine', 'a')
     expect(motor.consomeEventos()).toBe(1)
@@ -100,7 +100,7 @@ describe('freios no motor', () => {
     expect(db.eventos(w.id).some((e) => e.tipo === 'freio.teto')).toBe(true)
   })
 
-  test('mensagem de pessoa não é descartada pelo teto: fica na caixa e a conversa recebe um aviso só', () => {
+  test("a person's message is not dropped by the cap: it stays in the inbox and the conversation gets a single notice", () => {
     const { db, w, agente, pes, motor } = montar({ tetoTrabalhos: 1, janelaAlertaMs: 0 })
     const conversa = db.criaConversa(
       w.id,
@@ -132,7 +132,7 @@ describe('freios no motor', () => {
     expect(avisos).toHaveLength(1)
   })
 
-  test('rodar agora (tipo rotina) e alertas de rotinas diferentes não viram resumo', () => {
+  test('run now (routine type) and alerts from different routines do not become a summary', () => {
     const { db, w, motor, evento } = montar({ tetoTrabalhos: 0 })
     evento('routine', 'manual')
     expect(motor.consomeEventos()).toBe(1)

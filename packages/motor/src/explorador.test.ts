@@ -28,7 +28,7 @@ addEventListener('hashchange', desenha); desenha()
 </script></body></html>`
 
 describe('explorador', () => {
-  test('nunca clica no que apaga, paga, envia ou sai', () => {
+  test('never clicks what deletes, pays, sends or signs out', () => {
     for (const t of ['Apagar tudo', 'Excluir conta', 'Sair', 'Pagar agora', 'Enviar e-mail'])
       expect(NAO_CLICAR.test(t)).toBe(true)
     for (const t of [
@@ -44,7 +44,7 @@ describe('explorador', () => {
     for (const t of ['Abrir detalhe', 'Ver mais', 'Filtros']) expect(NAO_CLICAR.test(t)).toBe(false)
   })
 
-  test('os comandos do broto.json só rodam depois de aparecerem, iguais, no pedido', async () => {
+  test('broto.json commands only run after showing up, identical, in the request', async () => {
     const dir = join(pasta, 'app2')
     mkdirSync(dir, { recursive: true })
     writeFileSync(

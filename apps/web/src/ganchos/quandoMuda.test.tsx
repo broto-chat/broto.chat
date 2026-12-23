@@ -10,11 +10,11 @@ function Campo({ valor }: { valor: number }) {
 }
 
 describe('mudou', () => {
-  test('a primeira vez conta como mudança', () => {
+  test('the first time counts as a change', () => {
     expect(mudou(null, [1])).toBe(true)
   })
 
-  test('compara valor a valor, não a lista', () => {
+  test('compares value by value, not the list', () => {
     expect(mudou([1, 'a'], [1, 'a'])).toBe(false)
     expect(mudou([1, 'a'], [1, 'b'])).toBe(true)
     expect(mudou([1], [1, 2])).toBe(true)
@@ -23,7 +23,7 @@ describe('mudou', () => {
 })
 
 describe('useQuandoMuda', () => {
-  test('ajusta o estado no mesmo render, sem efeito', () => {
+  test('adjusts state in the same render, without an effect', () => {
     expect(renderToString(<Campo valor={7} />)).toContain('7')
   })
 })

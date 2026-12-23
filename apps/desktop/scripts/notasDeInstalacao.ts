@@ -26,7 +26,7 @@ ${mac}
 
 **Linux** (Debian, Ubuntu and derivatives): download \`${n.linux}\` and run \`sudo apt install ./${n.linux}\`. For the agents to use the screen: X11 session and \`sudo apt install xdotool imagemagick\`.
 
-**Server (VPS)**: \`curl -fsSL https://raw.githubusercontent.com/broto-chat/broto-chat/main/instalar.sh | sudo sh\`, or the image \`ghcr.io/broto-chat/broto-chat:${v}\`.
+**Server (VPS)**: \`curl -fsSL https://raw.githubusercontent.com/broto-chat/broto.chat/main/instalar.sh | sudo sh\`, or the image \`ghcr.io/broto-chat/broto.chat:${v}\`.
 
 The \`.zip\` files are the ones the app downloads by itself to update. To check a download: \`SHA256SUMS\` (how to check: docs/verificar-lancamento.md).
 

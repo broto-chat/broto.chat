@@ -53,7 +53,7 @@ describe('api', () => {
     expect(r.dados.build === null || /^[0-9a-f]{7}$/.test(r.dados.build.commit)).toBe(true)
   })
 
-  test('cadastro cria workspace, #geral e a Seiva', async () => {
+  test('signup creates a workspace, #geral and Seiva', async () => {
     const r = await pede('POST', '/api/account/signup', {
       nome: 'Ana Souza',
       email: 'ana@ex.com',
@@ -66,14 +66,14 @@ describe('api', () => {
     expect(w.dados.conversas.map((c: { nome: string }) => c.nome).sort()).toEqual(['Seiva', 'geral'])
   })
 
-  test('sem sessão, 401', async () => {
+  test('no session, 401', async () => {
     const guardado = cookie
     cookie = ''
     expect((await pede('GET', `/api/w/${ws}`)).status).toBe(401)
     cookie = guardado
   })
 
-  test('senha errada não entra', async () => {
+  test('wrong password does not get in', async () => {
     const guardado = cookie
     expect(
       (await pede('POST', '/api/account/sign-in', { email: 'ana@ex.com', senha: 'errada' })).status,
@@ -81,7 +81,7 @@ describe('api', () => {
     cookie = guardado
   })
 
-  test('mensagem na conversa direta faz o agente responder', async () => {
+  test('message in the direct conversation makes the agent reply', async () => {
     const w = await pede('GET', `/api/w/${ws}`)
     const dm = w.dados.conversas.find((c: { tipo: string }) => c.tipo === 'direta')
     await pede('POST', `/api/w/${ws}/conversations/${dm.id}/messages`, { texto: 'escreva um relatório' })
@@ -93,7 +93,7 @@ describe('api', () => {
     expect(arq.dados).toContain('Relatorio')
   })
 
-  test('@menção no canal chama o agente e aprovação continua', async () => {
+  test('@mention in the channel calls the agent and approval goes on', async () => {
     const w = await pede('GET', `/api/w/${ws}`)
     const seiva = w.dados.agentes[0]
     await pede('PATCH', `/api/w/${ws}/agents/${seiva.id}`, {
@@ -115,7 +115,7 @@ describe('api', () => {
     expect(agente.sempreAprovado).toContain('rodar_comando')
   })
 
-  test('o agente pede uma chave, a pessoa guarda no cartão e ele continua sem ver o valor', async () => {
+  test('the agent asks for a key, the person stores it on the card and it goes on without seeing the value', async () => {
     const w = await pede('GET', `/api/w/${ws}`)
     const dm = w.dados.conversas.find((c: { tipo: string }) => c.tipo === 'direta')
     await pede('POST', `/api/w/${ws}/conversations/${dm.id}/messages`, { texto: 'peça a chave STRIPE_KEY' })
@@ -139,7 +139,7 @@ describe('api', () => {
     expect(JSON.stringify(ms)).not.toContain('sk_123segredo')
   })
 
-  test('tarefa começa e vai para revisão', async () => {
+  test('task starts and goes to review', async () => {
     const w = await pede('GET', `/api/w/${ws}`)
     const t = (
       await pede('POST', `/api/w/${ws}/tasks`, {
@@ -153,7 +153,7 @@ describe('api', () => {
     expect(lista.find((x: { id: string }) => x.id === t.id).estado).toBe('review')
   })
 
-  test('rotina valida o cron', async () => {
+  test('routine validates the cron', async () => {
     const w = await pede('GET', `/api/w/${ws}`)
     const ruim = await pede('POST', `/api/w/${ws}/routines`, {
       agenteId: w.dados.agentes[0].id,
@@ -171,7 +171,7 @@ describe('api', () => {
     expect(boa.dados.descricao).toBe('Monday to Friday at 09:00')
   })
 
-  test('segredo fica cifrado no banco', async () => {
+  test('secret is stored encrypted in the database', async () => {
     expect((await pede('PUT', `/api/w/${ws}/secrets/ANTHROPIC_API_KEY`, { valor: 'sk-teste' })).status).toBe(
       200,
     )
@@ -179,13 +179,13 @@ describe('api', () => {
     expect(p.segredos.find((s: { nome: string }) => s.nome === 'ANTHROPIC_API_KEY').guardado).toBe(true)
   })
 
-  test('habilidades: criar, chamar com barra e apagar', async () => {
+  test('skills: create, call with slash and delete', async () => {
     const lista = await pede('GET', `/api/w/${ws}/skills`)
     expect(lista.dados.map((h: { nome: string }) => h.nome)).toContain('ata')
     const r = await pede('POST', `/api/w/${ws}/skills`, {
       nome: 'Resumo Diário!',
       titulo: 'Resumo diário',
-      instrucao: 'Três linhas.',
+      instrucao: 'Three lines.',
     })
     expect(r.status).toBe(201)
     expect(r.dados.nome).toBe('resumo-diario')
@@ -198,14 +198,14 @@ describe('api', () => {
     await pede('POST', `/api/w/${ws}/conversations/${dm.id}/messages`, { texto: '/resumo-diario de hoje' })
     await app.motor.ocioso()
     const ex = await pede('GET', `/api/w/${ws}/runs`)
-    expect(ex.dados[0].pedido).toContain('Três linhas.')
+    expect(ex.dados[0].pedido).toContain('Three lines.')
     expect(
       (await pede('GET', `/api/w/${ws}/skills`)).dados.find((h: { id: string }) => h.id === r.dados.id).usos,
     ).toBe(1)
     expect((await pede('DELETE', `/api/w/${ws}/skills/${r.dados.id}`)).status).toBe(200)
   })
 
-  test('memória: pessoa escreve, edita e apaga', async () => {
+  test('memory: person writes, edits and deletes', async () => {
     const painel = await pede('GET', `/api/w/${ws}`)
     const seiva = painel.dados.agentes[0]
     expect(painel.dados.workspace.ajustes.principalId).toBe(seiva.id)
@@ -219,7 +219,7 @@ describe('api', () => {
     expect((await pede('DELETE', `/api/w/${ws}/memories/${m.dados.id}`)).status).toBe(200)
   })
 
-  test('/api inexistente é 404 em JSON, no idioma do pedido', async () => {
+  test('nonexistent /api is a JSON 404, in the language of the request', async () => {
     const r = await app.app.request('/api/nao-existe')
     expect(r.status).toBe(404)
     expect(((await r.json()) as { erro: string }).erro).toBe('Not found.')
@@ -227,7 +227,7 @@ describe('api', () => {
     expect(((await pt.json()) as { erro: string }).erro).toBe('Não encontrado.')
   })
 
-  test('rotina por webhook dispara com o segredo do endereço', async () => {
+  test('routine by webhook fires with the secret from the address', async () => {
     const painel = await pede('GET', `/api/w/${ws}`)
     const seiva = painel.dados.agentes[0]
     const r = await pede('POST', `/api/w/${ws}/routines`, {
@@ -249,7 +249,7 @@ describe('api', () => {
     expect(ex.dados[0].pedido).toContain('pedido #42')
   })
 
-  test('nova URL do webhook invalida a antiga e a lista nunca devolve o segredo (#1089)', async () => {
+  test('new webhook URL invalidates the old one and the list never returns the secret (#1089)', async () => {
     const seiva = (await pede('GET', `/api/w/${ws}`)).dados.agentes[0]
     const r = await pede('POST', `/api/w/${ws}/routines`, {
       agenteId: seiva.id,
@@ -279,7 +279,7 @@ describe('api', () => {
     expect((await pede('POST', `/api/w/${ws}/routines/${agenda.dados.id}/new-url`)).status).toBe(400)
   })
 
-  test('link de retorno de uma vigia acorda o agente uma vez e depois some', async () => {
+  test('return link of a watch wakes the agent once and then disappears', async () => {
     const seiva = (await pede('GET', `/api/w/${ws}`)).dados.agentes[0]
     const g = novoGancho()
     const v = banco.criaVigia({
@@ -305,7 +305,7 @@ describe('api', () => {
     expect((await app.app.request(`/api/hook/${g.token}?x=1`)).status).toBe(404)
   })
 
-  test('biblioteca fixa entregas e uso diário', async () => {
+  test('library pins deliveries and daily usage', async () => {
     const e = await pede('GET', `/api/w/${ws}/deliveries`)
     if (e.dados[0]) {
       const f = await pede('POST', `/api/w/${ws}/deliveries/${e.dados[0].id}/pin`, { fixada: true })
@@ -316,7 +316,7 @@ describe('api', () => {
     expect(u.dados[0]?.dia).toMatch(/^\d{4}-\d{2}-\d{2}$/)
   })
 
-  test('conexões: MCP local liga, dá acesso aos agentes, desliga e sai', async () => {
+  test('connections: local MCP connects, gives agents access, disconnects and leaves', async () => {
     const servidor = join(import.meta.dir, '../../../packages/motor/src/teste/servidor-stdio.ts')
     const http = await pede('POST', `/api/w/${ws}/connections`, {
       app: 'mcp',
@@ -347,7 +347,7 @@ describe('api', () => {
     await app.apps.encerra()
   }, 20_000)
 
-  test('wiki: cria, renomeia sem conflito, fixa e apaga', async () => {
+  test('wiki: creates, renames without conflict, pins and deletes', async () => {
     const a = await pede('POST', `/api/w/${ws}/wiki`, { titulo: 'Guia de estilo', corpo: '# Oi' })
     expect(a.status).toBe(201)
     expect(a.dados.slug).toBe('guia-de-estilo')
@@ -363,7 +363,7 @@ describe('api', () => {
     expect((await pede('GET', `/api/w/${ws}/wiki/${a.dados.id}`)).status).toBe(404)
   })
 
-  test('caixa: menção e aprovação aparecem; vista e arquivada valem', async () => {
+  test('inbox: mention and approval show up; seen and archived count', async () => {
     const w = await pede('GET', `/api/w/${ws}`)
     const geral = w.dados.conversas.find((c: { nome: string }) => c.nome === 'geral')
     const seiva = w.dados.agentes[0]
@@ -385,7 +385,7 @@ describe('api', () => {
   })
 })
 
-test('com WEB_DIR, arquivo existente sai como está e qualquer outra rota recebe o index da SPA', async () => {
+test('with WEB_DIR, an existing file is served as is and any other route gets the SPA index', async () => {
   const d = pastaTemporaria('broto-spa-')
   const web = join(d, 'web')
   mkdirSync(join(web, 'assets'), { recursive: true })

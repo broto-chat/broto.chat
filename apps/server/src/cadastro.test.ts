@@ -34,7 +34,7 @@ const sobe = async (env: Record<string, string>) => {
 }
 
 describe('cadastroAberto (config)', () => {
-  test('padrão: aberto em endereço local, fechado em público; a variável manda', () => {
+  test('default: open on a local address, closed on a public one; the variable wins', () => {
     expect(cadastroAberto(config({ PUBLIC_URL: 'http://localhost:3000' }))).toBe(true)
     expect(cadastroAberto(config({ PUBLIC_URL: 'http://192.168.0.5:3000' }))).toBe(true)
     expect(cadastroAberto(config({ PUBLIC_URL: 'https://mac.tailnet.ts.net' }))).toBe(false)
@@ -47,8 +47,8 @@ describe('cadastroAberto (config)', () => {
   })
 })
 
-describe('cadastro fechado (endereço público)', () => {
-  test('primeiro acesso entra; depois, sem convite, 403; com convite, entra', async () => {
+describe('closed signup (public address)', () => {
+  test('first access gets in; afterwards, without an invite, 403; with an invite, gets in', async () => {
     const s = await sobe({ PUBLIC_URL: 'https://mac.tailnet.ts.net' })
     const dona = await s.cadastra('dona@exemplo.com')
     expect(dona.status).toBe(201)
@@ -65,13 +65,13 @@ describe('cadastro fechado (endereço público)', () => {
   })
 })
 
-describe('cadastro aberto (endereço local)', () => {
-  test('qualquer pessoa cria conta sem convite', async () => {
+describe('open signup (local address)', () => {
+  test('anyone creates an account without an invite', async () => {
     const s = await sobe({ PUBLIC_URL: 'http://localhost:3000' })
     expect((await s.cadastra('a@exemplo.com')).status).toBe(201)
     expect((await s.cadastra('b@exemplo.com')).status).toBe(201)
   })
-  test('CADASTRO_ABERTO=false fecha mesmo em endereço local', async () => {
+  test('CADASTRO_ABERTO=false closes even on a local address', async () => {
     const s = await sobe({ PUBLIC_URL: 'http://localhost:3000', CADASTRO_ABERTO: 'false' })
     expect((await s.cadastra('a@exemplo.com')).status).toBe(201)
     expect((await s.cadastra('b@exemplo.com')).status).toBe(403)

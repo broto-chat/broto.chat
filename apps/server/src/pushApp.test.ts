@@ -6,14 +6,14 @@ import type { AvisoPush } from './webpush'
 const T1 = 'ExponentPushToken[aaaaaaaaaaaaaaaaaaaaaa]'
 const T2 = 'ExponentPushToken[bbbbbbbbbbbbbbbbbbbbbb]'
 
-test('token do app: só o formato do Expo', () => {
+test('app token: only the Expo format', () => {
   expect(tokenDoAppValido(T1)).toBe(true)
   expect(tokenDoAppValido('ExpoPushToken[cccccccccccc]')).toBe(true)
   expect(tokenDoAppValido('https://fcm.googleapis.com/x')).toBe(false)
   expect(tokenDoAppValido('ExponentPushToken[a b]')).toBe(false)
 })
 
-test('entrega pelo Expo e devolve o aparelho que não existe mais', async () => {
+test('delivers through Expo and returns the device that no longer exists', async () => {
   const pedidos: { url: string; corpo: unknown }[] = []
   const busca = async (url: string, init: RequestInit) => {
     pedidos.push({ url, corpo: JSON.parse(String(init.body)) })
@@ -40,7 +40,7 @@ test('entrega pelo Expo e devolve o aparelho que não existe mais', async () => 
   ])
 })
 
-test('sem rede, ninguém é apagado', async () => {
+test('without network, nobody is deleted', async () => {
   const mortos = await enviaPushApp([`expo:${T1}`], { titulo: 'a', texto: 'b', url: '/' }, async () => {
     throw new Error('sem rede')
   })
@@ -63,7 +63,7 @@ const corpoEnviado = async (aviso: AvisoPush, idioma?: Idioma) => {
   return corpo
 }
 
-describe('o aviso do app nativo não leva nada do workspace ao serviço de push', () => {
+describe('the native app notice sends nothing from the workspace to the push service', () => {
   const casos: { tipo: string; aviso: AvisoPush; vazados: string[] }[] = [
     {
       tipo: 'pedido de ok',
@@ -112,7 +112,7 @@ describe('o aviso do app nativo não leva nada do workspace ao serviço de push'
     },
   ]
   for (const { tipo, aviso, vazados } of casos)
-    test(`${tipo}: só o texto genérico, o caminho e a etiqueta`, async () => {
+    test(`${tipo}: only the generic text, the path and the tag`, async () => {
       for (const idioma of ['en', 'pt-BR'] as const) {
         const corpo = await corpoEnviado(aviso, idioma)
         for (const v of vazados) expect(corpo).not.toContain(v)
@@ -128,7 +128,7 @@ describe('o aviso do app nativo não leva nada do workspace ao serviço de push'
       }
     })
 
-  test('o texto genérico existe em cada idioma e diz o tipo do aviso', () => {
+  test('the generic text exists in each language and tells the notice type', () => {
     const etiquetas = ['aprovacoes', 'falhas', 'mencoes', 'entregas', 'teste', undefined]
     const textos = etiquetas.map((e) => textoDoAvisoDoApp(e, 'en').texto)
     expect(new Set(textos).size).toBe(etiquetas.length)

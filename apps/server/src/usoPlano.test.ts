@@ -29,7 +29,7 @@ afterAll(() => {
   app.encerra()
   rmSync(dir, { recursive: true, force: true })
 })
-test('GET /usage/plan: sem plano, depois conectado, com uso só da conta de plano e sem dado sensível', async () => {
+test('GET /usage/plan: no plan, then connected, with usage only from the plan account and no sensitive data', async () => {
   let cookie = ''
   // biome-ignore lint/suspicious/noExplicitAny: respostas de teste
   const u = async (metodo: string, caminho: string, corpo?: unknown): Promise<any> => {

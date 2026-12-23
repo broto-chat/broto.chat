@@ -5,7 +5,7 @@
 # Only Caddy publishes ports (80 and 443). The app and the copy run without root, with no extra capabilities.
 services:
   app:
-    image: ghcr.io/broto-chat/broto-chat:${BROTO_VERSAO:-latest}
+    image: ghcr.io/broto-chat/broto.chat:${BROTO_VERSAO:-latest}
     env_file:
       - .env
     environment:
@@ -19,7 +19,7 @@ services:
     restart: unless-stopped
 
   copia:
-    image: ghcr.io/broto-chat/broto-chat:${BROTO_VERSAO:-latest}
+    image: ghcr.io/broto-chat/broto.chat:${BROTO_VERSAO:-latest}
     command: ["sh", "/app/scripts/copia-noturna.sh"]
     healthcheck:
       disable: true

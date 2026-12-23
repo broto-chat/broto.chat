@@ -78,8 +78,8 @@ async function sobe(email: string, dominio: string) {
 
 const filtro = (f: string) => `?filter=${encodeURIComponent(f)}`
 
-describe('SCIM: formato das respostas', () => {
-  test('tudo sai como application/scim+json, inclusive o erro', async () => {
+describe('SCIM: response format', () => {
+  test('everything goes out as application/scim+json, including the error', async () => {
     const s = await sobe('dona1@a.com', 'a.com')
     const ok = await s.scim('GET', '/ServiceProviderConfig')
     expect(ok.tipo).toContain('application/scim+json')
@@ -92,7 +92,7 @@ describe('SCIM: formato das respostas', () => {
     expect(erro.dados.status).toBe('404')
   })
 
-  test('o usuário traz userName, emails, active, meta.location e o schema core', async () => {
+  test('the user carries userName, emails, active, meta.location and the core schema', async () => {
     const s = await sobe('dona2@a.com', 'a.com')
     const r = await s.scim('POST', '/Users', {
       schemas: [USER],
@@ -109,8 +109,8 @@ describe('SCIM: formato das respostas', () => {
   })
 })
 
-describe('SCIM: criação e validação', () => {
-  test('sem e-mail válido: 400 invalidValue; corpo que não é JSON: 400 invalidSyntax', async () => {
+describe('SCIM: creation and validation', () => {
+  test('without a valid email: 400 invalidValue; body that is not JSON: 400 invalidSyntax', async () => {
     const s = await sobe('dona3@a.com', 'a.com')
     const a = await s.scim('POST', '/Users', { userName: 'sem-arroba' })
     expect(a.status).toBe(400)
@@ -124,14 +124,14 @@ describe('SCIM: criação e validação', () => {
     expect(((await r.json()) as Json).scimType).toBe('invalidSyntax')
   })
 
-  test('active=false na criação: a pessoa existe mas não entra no time', async () => {
+  test('active=false on creation: the person exists but does not join the team', async () => {
     const s = await sobe('dona4@a.com', 'a.com')
     const r = await s.scim('POST', '/Users', { userName: 'inativo@a.com', active: false })
     expect(r.status).toBe(201)
     expect(r.dados.active).toBe(false)
   })
 
-  test('a pessoa criada pelo provedor não tem senha que funcione', async () => {
+  test('the person created by the provider has no working password', async () => {
     const s = await sobe('dona5@a.com', 'a.com')
     await s.scim('POST', '/Users', { userName: 'semsenha@a.com' })
     const r = await app.app.request('/api/account/sign-in', {
@@ -142,15 +142,15 @@ describe('SCIM: criação e validação', () => {
     expect([400, 401, 403]).toContain(r.status)
   })
 
-  test('nome muito longo é cortado em 120 caracteres', async () => {
+  test('very long name is cut at 120 characters', async () => {
     const s = await sobe('dona6@a.com', 'a.com')
     const r = await s.scim('POST', '/Users', { userName: 'longo@a.com', displayName: 'x'.repeat(500) })
     expect(r.dados.displayName.length).toBe(120)
   })
 })
 
-describe('SCIM: busca e paginação', () => {
-  test('filtro que não seja "atributo eq valor" é 400 invalidFilter', async () => {
+describe('SCIM: search and pagination', () => {
+  test('filter that is not "attribute eq value" is 400 invalidFilter', async () => {
     const s = await sobe('dona7@a.com', 'a.com')
     for (const f of ['userName co "a"', 'active eq true', 'userName eq "a" and active eq "x"']) {
       const r = await s.scim('GET', `/Users${filtro(f)}`)
@@ -159,7 +159,7 @@ describe('SCIM: busca e paginação', () => {
     }
   })
 
-  test('startIndex e count paginam; count é limitado a 200', async () => {
+  test('startIndex and count paginate; count is capped at 200', async () => {
     const s = await sobe('dona8@a.com', 'a.com')
     for (let i = 0; i < 4; i++) await s.scim('POST', '/Users', { userName: `p${i}@a.com` })
     const todos = await s.scim('GET', '/Users')
@@ -176,7 +176,7 @@ describe('SCIM: busca e paginação', () => {
     expect(enorme.dados.Resources.length).toBeLessThanOrEqual(200)
   })
 
-  test('busca por e-mail ignora maiúsculas e não acha quem nunca passou por este workspace', async () => {
+  test('email search ignores case and does not find someone who never went through this workspace', async () => {
     const s = await sobe('dona9@a.com', 'a.com')
     await s.scim('POST', '/Users', { userName: 'bia@a.com' })
     const a = await s.scim('GET', `/Users${filtro('userName eq "BIA@a.com"')}`)
@@ -187,8 +187,8 @@ describe('SCIM: busca e paginação', () => {
   })
 })
 
-describe('SCIM: PUT, PATCH e DELETE', () => {
-  test('PUT com active=false tira do time e com active=true devolve', async () => {
+describe('SCIM: PUT, PATCH and DELETE', () => {
+  test('PUT with active=false removes from the team and with active=true brings back', async () => {
     const s = await sobe('dona11@a.com', 'a.com')
     const id = (await s.scim('POST', '/Users', { userName: 'cris@a.com' })).dados.id
     const fora = await s.scim('PUT', `/Users/${id}`, {
@@ -205,7 +205,7 @@ describe('SCIM: PUT, PATCH e DELETE', () => {
     expect(volta.dados.active).toBe(true)
   })
 
-  test('Okta manda value:{active:false}; Entra manda path active com texto; ambos desativam', async () => {
+  test('Okta sends value:{active:false}; Entra sends path active with text; both deactivate', async () => {
     const s = await sobe('dona12@a.com', 'a.com')
     const id = (await s.scim('POST', '/Users', { userName: 'duda@a.com' })).dados.id
     const okta = await s.scim('PATCH', `/Users/${id}`, {
@@ -224,7 +224,7 @@ describe('SCIM: PUT, PATCH e DELETE', () => {
     expect(entra.dados.active).toBe(false)
   })
 
-  test('PATCH sem o schema PatchOp é 400; operação desconhecida é ignorada sem quebrar', async () => {
+  test('PATCH without the PatchOp schema is 400; unknown operation is ignored without breaking', async () => {
     const s = await sobe('dona13@a.com', 'a.com')
     const id = (await s.scim('POST', '/Users', { userName: 'eli@a.com' })).dados.id
     const sem = await s.scim('PATCH', `/Users/${id}`, { Operations: [] })
@@ -240,7 +240,7 @@ describe('SCIM: PUT, PATCH e DELETE', () => {
     expect(r.dados.active).toBe(true)
   })
 
-  test('DELETE é idempotente na prática: o segundo já não acha o recurso ativo, mas não vaza erro 500', async () => {
+  test('DELETE is idempotent in practice: the second no longer finds the active resource, but does not leak a 500 error', async () => {
     const s = await sobe('dona14@a.com', 'a.com')
     const id = (await s.scim('POST', '/Users', { userName: 'fabi@a.com' })).dados.id
     expect((await s.scim('DELETE', `/Users/${id}`)).status).toBe(204)
@@ -248,8 +248,8 @@ describe('SCIM: PUT, PATCH e DELETE', () => {
   })
 })
 
-describe('SCIM: grupos (setores)', () => {
-  test('cria grupo, vira setor; recriar com o mesmo nome reaproveita o setor', async () => {
+describe('SCIM: groups (departments)', () => {
+  test('creates a group, becomes a department; recreating with the same name reuses the department', async () => {
     const s = await sobe('dona15@a.com', 'a.com')
     const g1 = await s.scim('POST', '/Groups', { displayName: 'Suporte' })
     expect(g1.status).toBe(201)
@@ -258,7 +258,7 @@ describe('SCIM: grupos (setores)', () => {
     expect((await s.scim('POST', '/Groups', {})).status).toBe(400)
   })
 
-  test('add, remove com filtro no caminho e replace de membros', async () => {
+  test('add, remove with filter in the path and replace of members', async () => {
     const s = await sobe('dona16@a.com', 'a.com')
     const a = (await s.scim('POST', '/Users', { userName: 'a1@a.com' })).dados.id
     const b = (await s.scim('POST', '/Users', { userName: 'b1@a.com' })).dados.id
@@ -270,11 +270,11 @@ describe('SCIM: grupos (setores)', () => {
     )
     expect(ids(await op([{ op: 'remove', path: `members[value eq "${a}"]` }]))).toEqual([b])
     expect(ids(await op([{ op: 'replace', path: 'members', value: [{ value: a }] }]))).toEqual([a])
-    const renomeado = await op([{ op: 'replace', path: 'displayName', value: 'Operações' }])
-    expect(renomeado.dados.displayName).toBe('Operações')
+    const renomeado = await op([{ op: 'replace', path: 'displayName', value: 'Operations' }])
+    expect(renomeado.dados.displayName).toBe('Operations')
   })
 
-  test('membro de outro workspace nunca entra no grupo', async () => {
+  test('member of another workspace never joins the group', async () => {
     const s = await sobe('dona17@a.com', 'a.com')
     const alheio = await sobe('dona18@b.com', 'b.com')
     const de = (await alheio.scim('POST', '/Users', { userName: 'fora@b.com' })).dados.id
@@ -286,7 +286,7 @@ describe('SCIM: grupos (setores)', () => {
     expect(r.dados.members).toEqual([])
   })
 
-  test('DELETE do grupo esvazia o setor mas ele continua existindo', async () => {
+  test('group DELETE empties the department but it keeps existing', async () => {
     const s = await sobe('dona19@a.com', 'a.com')
     const u = (await s.scim('POST', '/Users', { userName: 'g1@a.com' })).dados.id
     const g = (await s.scim('POST', '/Groups', { displayName: 'Fica', members: [{ value: u }] })).dados.id
@@ -297,8 +297,8 @@ describe('SCIM: grupos (setores)', () => {
   })
 })
 
-describe('SCIM: isolamento entre workspaces', () => {
-  test('o token de um workspace não abre outro, nem dá acesso a pessoa de outro', async () => {
+describe('SCIM: isolation between workspaces', () => {
+  test('a workspace token does not open another, nor give access to a person from another', async () => {
     const a = await sobe('dona20@a.com', 'a.com')
     const b = await sobe('dona21@b.com', 'b.com')
     const alvo = (await b.scim('POST', '/Users', { userName: 'alvo@b.com' })).dados.id
@@ -312,7 +312,7 @@ describe('SCIM: isolamento entre workspaces', () => {
     expect((await a.scim('PATCH', `/Users/${alvo}`, { schemas: [PATCH], Operations: [] })).status).toBe(404)
   })
 
-  test('o token vale só como Bearer: no endereço ou sem prefixo, não', async () => {
+  test('the token counts only as Bearer: in the address or without prefix, no', async () => {
     const s = await sobe('dona22@a.com', 'a.com')
     const r1 = await app.app.request(`/scim/v2/${s.ws}/Users?token=${s.token}`)
     expect(r1.status).toBe(401)
@@ -321,12 +321,12 @@ describe('SCIM: isolamento entre workspaces', () => {
   })
 })
 
-describe('SCIM: conta que já existe no servidor (#709)', () => {
-  test('sem domínio provado, POST /Users não puxa a conta de outro lugar e o filtro não a revela', async () => {
+describe('SCIM: account that already exists on the server (#709)', () => {
+  test('without a proven domain, POST /Users does not pull the account from elsewhere and the filter does not reveal it', async () => {
     const s = await sobe('dona-709@a.com', 'a.com')
     const vitima = conta('vitima-709@a.com')
     await vitima('POST', '/api/account/signup', {
-      nome: 'Vítima',
+      nome: 'Victim',
       email: 'vitima-709@a.com',
       senha: 'senha-bem-longa-1',
     })
@@ -341,7 +341,7 @@ describe('SCIM: conta que já existe no servidor (#709)', () => {
     expect(ok.status).toBe(201)
   })
 
-  test('domínio provado por outro workspace também não serve', async () => {
+  test('domain proven by another workspace does not work either', async () => {
     const outro = await sobe('dona-709b@b.com', 'b.com')
     banco.dominioSso(outro.ws, 'b.com', () => 'tok')
     banco.provaDominioSso(outro.ws, 'b.com')

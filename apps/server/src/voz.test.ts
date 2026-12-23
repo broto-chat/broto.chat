@@ -15,9 +15,9 @@ import { VozLocal } from './vozLocal'
 
 setDefaultTimeout(30_000)
 
-describe('qual motor transcreve', () => {
+describe('which engine transcribes', () => {
   const de = (v: Record<string, string>) => (n: string) => v[n]
-  test('o da voz vence; senão a conta OpenAI ou Groq; OpenRouter e nada não transcrevem', () => {
+  test('the voice one wins; otherwise the OpenAI or Groq account; OpenRouter and nothing do not transcribe', () => {
     expect(motorDeVoz(de({ VOZ_URL: 'http://whisper.local:8000/v1/', OPENAI_API_KEY: 'k' }))).toEqual({
       url: 'http://whisper.local:8000/v1',
       chave: '',
@@ -37,7 +37,7 @@ describe('qual motor transcreve', () => {
     expect(motorDeVoz(de({}))).toBeNull()
   })
 
-  test('manda o áudio, o modelo e os nomes do time; texto vazio é nada', async () => {
+  test('sends the audio, the model and the team names; empty text is nothing', async () => {
     let form: FormData | null = null
     let auth = ''
     const busca = (async (_u: string, init: RequestInit) => {
@@ -59,7 +59,7 @@ describe('qual motor transcreve', () => {
   })
 })
 
-describe('o motor escolhido em Ajustes', () => {
+describe('the engine chosen in Settings', () => {
   const conta = (o: Partial<ContaIa>): ContaIa => ({
     id: 'c1',
     workspaceId: 'w',
@@ -88,7 +88,7 @@ describe('o motor escolhido em Ajustes', () => {
       chaveDaConta: () => o.chaveDaConta ?? '',
     })
 
-  test('uma conta existente transcreve com a chave dela; OpenRouter, pausada ou sem chave, não', () => {
+  test('an existing account transcribes with its own key; OpenRouter, paused or without a key, no', () => {
     const m = { tipo: 'conta', contaId: 'c1', modelo: 'gpt-4o-mini-transcribe' } as const
     expect(escolhe(m, { contas: [conta({})], chaveDaConta: 'sk-1' })).toEqual({
       tipo: 'api',
@@ -107,7 +107,7 @@ describe('o motor escolhido em Ajustes', () => {
     expect(escolhe(m, { contas: [] })).toBeNull()
   })
 
-  test('chave só da voz: OpenAI e Groq pedem chave; um serviço do time pode não pedir', () => {
+  test('voice-only key: OpenAI and Groq ask for a key; a team service may not ask', () => {
     const groq = { tipo: 'chave', provedor: 'groq', modelo: 'whisper-large-v3-turbo' } as const
     expect(escolhe(groq)).toBeNull()
     expect(escolhe(groq, { segredos: { VOZ_API_KEY: 'gsk' } })).toMatchObject({
@@ -120,7 +120,7 @@ describe('o motor escolhido em Ajustes', () => {
     ).toMatchObject({ url: 'http://whisper:8000/v1', chave: '' })
   })
 
-  test('local e automático', () => {
+  test('local and automatic', () => {
     expect(escolhe({ tipo: 'local', modelo: 'parakeet-tdt-v3' })).toEqual({
       tipo: 'local',
       modelo: 'parakeet-tdt-v3',
@@ -183,7 +183,7 @@ beforeAll(async () => {
     chamadasVoz++
     return falha
       ? new Response('ocupado', { status: 503 })
-      : Response.json({ text: 'Marque a reunião para amanhã' })
+      : Response.json({ text: 'Schedule the meeting for tomorrow' })
   }) as unknown as typeof fetch
   app = criaApp({ config: cfg, db: banco, cifra: await criaCifra('s'.repeat(32)), buscaVoz, vozLocal })
   const r = await app.app.request('http://localhost/api/account/signup', {
@@ -219,7 +219,7 @@ const envia = (conv: string, corpo: unknown) =>
     body: JSON.stringify(corpo),
   })
 
-test('a voz vira o texto da mensagem; sem transcrição, vai só o áudio e o agente sabe', async () => {
+test('the voice becomes the message text; without a transcript, only the audio goes and the agent knows', async () => {
   const [seiva] = banco.agentes(ws)
   const ana = banco.pessoaPorEmail('ana@voz.test')
   if (!seiva || !ana) throw new Error('sem dados')
@@ -237,7 +237,7 @@ test('a voz vira o texto da mensagem; sem transcrição, vai só o áudio e o ag
   const r1 = await envia(conv.id, { texto: '', anexos: [a1], voz: { anexo: a1, duracaoMs: 4200 } })
   expect(r1.status).toBe(201)
   const m1 = (await r1.json()) as { texto: string; partes: unknown[] }
-  expect(m1.texto).toBe('Marque a reunião para amanhã')
+  expect(m1.texto).toBe('Schedule the meeting for tomorrow')
   expect(m1.partes[0]).toMatchObject({ tipo: 'anexo', id: a1, voz: { duracaoMs: 4200, transcrita: true } })
 
   falha = true
@@ -299,8 +299,8 @@ const dita = (audio: Uint8Array, tipo = 'audio/wav') =>
     body: audio,
   })
 
-describe('ditado e motor escolhido', () => {
-  test('chave nova da OpenAI: guarda cifrada, nunca volta, e o ditado usa', async () => {
+describe('dictation and chosen engine', () => {
+  test('new OpenAI key: stored encrypted, never comes back, and dictation uses it', async () => {
     falha = false
     const r = await voz('PUT', '', {
       motor: { tipo: 'chave', provedor: 'openai', modelo: 'gpt-4o-mini-transcribe' },
@@ -316,12 +316,12 @@ describe('ditado e motor escolhido', () => {
     })
     expect(JSON.stringify(s)).not.toContain('sk-voz')
     const d = await dita(wav())
-    expect(await d.json()).toEqual({ texto: 'Marque a reunião para amanhã' })
+    expect(await d.json()).toEqual({ texto: 'Schedule the meeting for tomorrow' })
     // só áudio: um formulário de outro site não chega aqui
     expect((await dita(wav(), 'text/plain')).status).toBe(415)
   })
 
-  test('modelo local: só transcreve depois de baixar, e lê o WAV do ditado', async () => {
+  test('local model: only transcribes after downloading, and reads the dictation WAV', async () => {
     const r = await voz('PUT', '', { motor: { tipo: 'local', modelo: 'parakeet-tdt-v3' } })
     expect(await r.json()).toMatchObject({ transcreve: false, usando: null, local: false })
     expect((await dita(wav())).status).toBe(409)
@@ -338,7 +338,7 @@ describe('ditado e motor escolhido', () => {
     expect((await voz('POST', '/local/nao-existe')).status).toBe(404)
   })
 
-  test('mensagem de voz que a tela já transcreveu não passa pelo motor de novo', async () => {
+  test('voice message the screen already transcribed does not go through the engine again', async () => {
     const [seiva] = banco.agentes(ws)
     const ana = banco.pessoaPorEmail('ana@voz.test')
     if (!seiva || !ana) throw new Error('sem dados')
@@ -356,7 +356,7 @@ describe('ditado e motor escolhido', () => {
     expect(chamadasVoz).toBe(antes)
   })
 
-  test('conta que não transcreve é recusada; sem motor, volta ao automático', async () => {
+  test('account that does not transcribe is refused; without an engine, goes back to automatic', async () => {
     expect(
       (await voz('PUT', '', { motor: { tipo: 'conta', contaId: 'nao-existe', modelo: 'whisper-1' } })).status,
     ).toBe(404)

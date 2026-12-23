@@ -10,7 +10,7 @@ import { criaCifra } from './cifra'
 import { BloqueioTotp, ipDoPedido, Limitador, limitaPorIp } from './limite'
 
 describe('Limitador', () => {
-  test('bloqueia após o máximo de falhas e libera quando a janela passa', () => {
+  test('blocks after the maximum of failures and frees when the window passes', () => {
     let t = 0
     const l = new Limitador(3, 1000, () => t)
     for (let i = 0; i < 3; i++) l.falhou('a')
@@ -19,7 +19,7 @@ describe('Limitador', () => {
     t = 1001
     expect(l.espera('a')).toBe(0)
   })
-  test('acertar zera', () => {
+  test('a success resets', () => {
     const l = new Limitador(1, 1000)
     l.falhou('a')
     l.acertou('a')
@@ -34,16 +34,16 @@ describe('ipDoPedido', () => {
   }
   const forjados = { 'x-forwarded-for': '6.6.6.6', 'x-real-ip': '5.5.5.5' }
 
-  test('sem confiar no proxy, ignora x-forwarded-for e x-real-ip e usa o IP da conexão', async () => {
+  test('without trusting the proxy, ignores x-forwarded-for and x-real-ip and uses the connection IP', async () => {
     expect(await ipVisto(false, forjados, { ip: '9.9.9.9' })).toBe('9.9.9.9')
     expect(await ipVisto(false, forjados)).toBe('local')
   })
 
-  test('confiando no proxy, usa o último item do x-forwarded-for', async () => {
+  test('trusting the proxy, uses the last item of x-forwarded-for', async () => {
     expect(await ipVisto(true, { 'x-forwarded-for': '6.6.6.6, 1.2.3.4' }, { ip: '9.9.9.9' })).toBe('1.2.3.4')
   })
 
-  test('confiando no proxy sem x-forwarded-for, usa x-real-ip e depois o IP da conexão', async () => {
+  test('trusting the proxy without x-forwarded-for, uses x-real-ip and then the connection IP', async () => {
     expect(await ipVisto(true, { 'x-real-ip': '5.5.5.5' }, { ip: '9.9.9.9' })).toBe('5.5.5.5')
     expect(await ipVisto(true, {}, { ip: '9.9.9.9' })).toBe('9.9.9.9')
   })
@@ -58,7 +58,7 @@ describe('limitaPorIp', () => {
     return async (status: number) => (await app.request(`/${status}`)).status
   }
 
-  test('conta 401, 403 e 404 como falha e bloqueia com 429', async () => {
+  test('counts 401, 403 and 404 as failure and blocks with 429', async () => {
     for (const status of [401, 403, 404]) {
       const pede = montaApp(false)
       expect(await pede(status)).toBe(status)
@@ -67,12 +67,12 @@ describe('limitaPorIp', () => {
     }
   })
 
-  test('não conta 200', async () => {
+  test('does not count 200', async () => {
     const pede = montaApp(false)
     for (let i = 0; i < 5; i++) expect(await pede(200)).toBe(200)
   })
 
-  test('com contaTudo, conta toda resposta', async () => {
+  test('with contaTudo, counts every response', async () => {
     const pede = montaApp(true)
     expect(await pede(200)).toBe(200)
     expect(await pede(200)).toBe(200)
@@ -81,7 +81,7 @@ describe('limitaPorIp', () => {
 })
 
 describe('BloqueioTotp', () => {
-  test('bloqueia a partir de 5 falhas e cresce', () => {
+  test('blocks from 5 failures and grows', () => {
     let t = 0
     const b = new BloqueioTotp(5, () => t)
     for (let i = 0; i < 4; i++) b.falhou('a')
@@ -95,7 +95,7 @@ describe('BloqueioTotp', () => {
   })
 })
 
-describe('login com TOTP e IP atrás de proxy', () => {
+describe('login with TOTP and IP behind a proxy', () => {
   const dir = pastaTemporaria('broto-limite-')
   const cfg = config({
     DATA_DIR: dir,
@@ -118,7 +118,7 @@ describe('login com TOTP e IP atrás de proxy', () => {
       body: JSON.stringify(corpo),
     })
 
-  test('código TOTP errado várias vezes bloqueia a conta (mesmo com o código certo depois)', async () => {
+  test('wrong TOTP code several times blocks the account (even with the right code afterwards)', async () => {
     const cad = await pede('/api/account/signup', {
       nome: 'Rita Teste',
       email: 'rita@exemplo.com',
@@ -149,7 +149,7 @@ describe('login com TOTP e IP atrás de proxy', () => {
     expect(Number(r.headers.get('retry-after'))).toBeGreaterThan(0)
   }, 30_000)
 
-  test('com TRUST_PROXY, cada IP real tem o próprio limite', async () => {
+  test('with TRUST_PROXY, each real IP has its own limit', async () => {
     const r = await pede('/api/invite/x', {}, { 'x-forwarded-for': '7.7.7.7' })
     expect(r.status).toBe(404)
   })

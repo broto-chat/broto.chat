@@ -51,13 +51,13 @@ const sobe = async (publica = 'http://localhost:3000') => {
 const tabela = (extra: Record<string, unknown> = {}) => ({
   tipo: 'tabela',
   titulo: 'Vendas',
-  colunas: ['Mês', 'Valor'],
+  colunas: ['Month', 'Valor'],
   linhas: [['maio', '10']],
   ...extra,
 })
 
-describe('cartão nativo: esquema (ADR 0032)', () => {
-  test('tipo fora do catálogo, limites e versão', () => {
+describe('native card: schema (ADR 0032)', () => {
+  test('type outside the catalog, limits and version', () => {
     expect(validaCartao({ tipo: 'html', titulo: 'x' }, 'calculado').ok).toBe(false)
     expect(validaCartao(tabela({ colunas: Array(9).fill('a') }), 'calculado').ok).toBe(false)
     expect(validaCartao(tabela({ linhas: Array(51).fill(['a', 'b']) }), 'calculado').ok).toBe(false)
@@ -71,7 +71,7 @@ describe('cartão nativo: esquema (ADR 0032)', () => {
     const acoes = Array(9).fill({ acao: 'ver_na_tela', rotulo: 'Ver', alvo: '/x' })
     expect(validaCartao(tabela({ acoes }), 'calculado').ok).toBe(false)
   })
-  test('célula cortada em 500, HTML e script ficam como texto, campo desconhecido some', () => {
+  test('cell cut at 500, HTML and script stay as text, unknown field disappears', () => {
     const r = validaCartao(
       tabela({ linhas: [['ab '.repeat(300), '<script>alert(1)</script>']], estilo: 'color:red' }),
       'calculado',
@@ -81,7 +81,7 @@ describe('cartão nativo: esquema (ADR 0032)', () => {
     expect(r.cartao.linhas[0]?.[1]).toBe('<script>alert(1)</script>')
     expect('estilo' in r.cartao).toBe(false)
   })
-  test('origem do modelo é ignorada e segredo é ocultado', () => {
+  test('model origin is ignored and secret is hidden', () => {
     const r = validaCartao(
       tabela({ origem: 'pessoa', linhas: [[`sk-${'x'.repeat(30)}`, '4111 1111 1111 1111']] }),
       'exemplo',
@@ -90,7 +90,7 @@ describe('cartão nativo: esquema (ADR 0032)', () => {
     expect(r.cartao.origem).toBe('exemplo')
     expect(r.cartao.linhas[0]).toEqual(['[oculto]', '[oculto]'])
   })
-  test('ações: só o conjunto fixo, endereço seguro, ids do servidor', () => {
+  test('actions: only the fixed set, safe address, server ids', () => {
     const ruins = [
       { acao: 'rodar', rotulo: 'x', alvo: 'rm -rf' },
       { acao: 'abrir', rotulo: 'x', alvo: 'javascript:alert(1)' },
@@ -112,7 +112,7 @@ describe('cartão nativo: esquema (ADR 0032)', () => {
   })
 })
 
-describe('cartão nativo: servidor', () => {
+describe('native card: server', () => {
   const prepara = async () => {
     const s_ = await sobe()
     const s = s_
@@ -141,10 +141,10 @@ describe('cartão nativo: servidor', () => {
     { acao: 'aprovar', rotulo: 'Aprovar', alvo: 'apr-1' },
   ]
 
-  test('publica, repete a ação sem efeito duplo e deixa rastro sem conteúdo', async () => {
+  test('publishes, repeats the action without double effect and leaves a trail without content', async () => {
     const s = await prepara()
     const r = s.publica(tabela({ acoes }))
-    if (!r.ok) throw new Error('esperava cartão')
+    if (!r.ok) throw new Error('expected card')
     expect(r.mensagem.partes[0]).toMatchObject({ tipo: 'cartao', cartaoId: r.cartao.id })
     const abrir = r.cartao.cartao.acoes[0]?.acaoId
     const a1 = await s.pede('POST', `/cards/${r.cartao.id}/action`, { acaoId: abrir })
@@ -156,10 +156,10 @@ describe('cartão nativo: servidor', () => {
     expect(JSON.stringify(ev)).not.toContain('Vendas')
   })
 
-  test('aprovar encaminha, resolve o cartão e recusa outras ações; id forjado e cartão inexistente dão 404', async () => {
+  test('approving forwards, resolves the card and refuses other actions; forged id and nonexistent card give 404', async () => {
     const s = await prepara()
     const r = s.publica(tabela({ acoes }))
-    if (!r.ok) throw new Error('esperava cartão')
+    if (!r.ok) throw new Error('expected card')
     const [abrir, aprovar] = r.cartao.cartao.acoes
     const x = await s.pede('POST', `/cards/${r.cartao.id}/action`, { acaoId: aprovar?.acaoId })
     expect(x.dados).toMatchObject({ acao: 'aprovar', encaminhado: 'aprovacao' })
@@ -168,10 +168,10 @@ describe('cartão nativo: servidor', () => {
     expect((await s.pede('POST', '/cards/nao-existe/action', { acaoId: 'x' })).status).toBe(404)
   })
 
-  test('cartão expirado recusa e inválido vira texto com aviso', async () => {
+  test('expired card refuses and invalid becomes text with a notice', async () => {
     const s = await prepara()
     const r = s.publica(tabela({ acoes }))
-    if (!r.ok) throw new Error('esperava cartão')
+    if (!r.ok) throw new Error('expected card')
     s.db.sql.run('UPDATE cards SET expires_at = 1 WHERE id = ?', [r.cartao.id])
     const t = await s.pede('POST', `/cards/${r.cartao.id}/action`, {
       acaoId: r.cartao.cartao.acoes[0]?.acaoId,
@@ -186,10 +186,10 @@ describe('cartão nativo: servidor', () => {
     expect(JSON.stringify(recusados)).not.toContain('Conteudo do cartao ruim')
   })
 
-  test('só a pessoa dona da conversa age no cartão; outra pessoa do workspace recebe 404', async () => {
+  test('only the person who owns the conversation acts on the card; another workspace person gets 404', async () => {
     const s = await prepara()
     const r = s.publica(tabela({ acoes }), 'outra-pessoa')
-    if (!r.ok) throw new Error('esperava cartão')
+    if (!r.ok) throw new Error('expected card')
     const x = await s.pede('POST', `/cards/${r.cartao.id}/action`, {
       acaoId: r.cartao.cartao.acoes[1]?.acaoId,
     })
@@ -198,11 +198,11 @@ describe('cartão nativo: servidor', () => {
     expect(s.db.eventos(s.ws, 200).some((e) => e.tipo === 'cartao.acao')).toBe(false)
   })
 
-  test('cartão de outro workspace é 404', async () => {
+  test('card from another workspace is 404', async () => {
     const a = await prepara()
     const b = await prepara()
     const r = a.publica(tabela({ acoes }))
-    if (!r.ok) throw new Error('esperava cartão')
+    if (!r.ok) throw new Error('expected card')
     const x = await b.pede('POST', `/cards/${r.cartao.id}/action`, {
       acaoId: r.cartao.cartao.acoes[0]?.acaoId,
     })

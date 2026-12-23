@@ -11,11 +11,11 @@ import {
   tamanhoDaPasta,
 } from './copiasDoServidor'
 
-test('o nome da cópia é o mesmo do timer da noite, em UTC', () => {
+test('the backup name is the same as the night timer, in UTC', () => {
   expect(nomeDaCopia(Date.UTC(2026, 11, 17, 3, 4, 5))).toBe('broto-2026-12-17_03-04-05.db')
 })
 
-test('lista só as cópias, da mais nova; apagar as antigas deixa as mais novas', () => {
+test('lists only the backups, newest first; deleting the old ones keeps the newest', () => {
   const dados = pastaTemporaria('broto-copias-')
   const pasta = pastaDasCopias(dados)
   mkdirSync(pasta)
@@ -35,7 +35,7 @@ test('lista só as cópias, da mais nova; apagar as antigas deixa as mais novas'
   expect(listaCopias(pasta)).toHaveLength(1)
 })
 
-test('a ocupação separa banco, cópias, arquivos e o resto', () => {
+test('usage separates database, backups, files and the rest', () => {
   const dados = pastaTemporaria('broto-ocupa-')
   writeFileSync(join(dados, 'broto.db'), 'b'.repeat(100))
   mkdirSync(join(dados, 'anexos', 'w1'), { recursive: true })
@@ -48,7 +48,7 @@ test('a ocupação separa banco, cópias, arquivos e o resto', () => {
   expect(o.completo).toBe(true)
 })
 
-test('o tamanho da pasta não segue atalho para fora dela', () => {
+test('folder size does not follow a shortcut outside it', () => {
   const fora = pastaTemporaria('broto-fora-')
   writeFileSync(join(fora, 'grande'), 'g'.repeat(1000))
   const dados = pastaTemporaria('broto-atalho-')
@@ -58,7 +58,7 @@ test('o tamanho da pasta não segue atalho para fora dela', () => {
   expect(tamanhoDaPasta(dados)).toEqual({ bytes: 10, completo: true })
 })
 
-test('pasta enorme: para no limite e diz que a conta não terminou', () => {
+test('huge folder: stops at the limit and says the count did not finish', () => {
   const dados = pastaTemporaria('broto-enorme-')
   for (let i = 0; i < 5; i++) writeFileSync(join(dados, `f${i}`), 'x')
   expect(tamanhoDaPasta(dados, 3)).toEqual({ bytes: 3, completo: false })

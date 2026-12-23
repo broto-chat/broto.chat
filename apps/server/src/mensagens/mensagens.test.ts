@@ -22,26 +22,26 @@ const usadas = () => {
 
 const campos = (texto: string) => [...texto.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort()
 
-describe('catálogo de mensagens do servidor', () => {
-  test('todo texto que chega à pessoa tem versão em pt-BR', () => {
+describe('server message catalog', () => {
+  test('every text that reaches the person has a pt-BR version', () => {
     const faltam = [...usadas()]
       .filter(([texto]) => !(texto in ptBR))
       .map(([texto, arquivo]) => `${arquivo}: ${texto}`)
     expect(faltam).toEqual([])
   })
 
-  test('toda nota de versão tem versão em pt-BR', () => {
+  test('every release note has a pt-BR version', () => {
     const notas = notasDesde('0.0.0', '99.0.0').versoes.flatMap((v) => v.notas)
     expect(notas.length).toBeGreaterThan(0)
     expect(notas.filter((n) => !(n in ptBR))).toEqual([])
   })
 
-  test('a versão em pt-BR usa os mesmos campos do texto em inglês', () => {
+  test('the pt-BR version uses the same fields as the English text', () => {
     const diferentes = Object.entries(ptBR).filter(([en, pt]) => campos(en).join() !== campos(pt).join())
     expect(diferentes).toEqual([])
   })
 
-  test('as chaves são em inglês', () => {
+  test('the keys are in English', () => {
     const acentuadas = Object.keys(ptBR).filter((k) => /[áàâãéêíóôõúçÁÉÍÓÚÇ]/.test(k))
     expect(acentuadas).toEqual([])
   })

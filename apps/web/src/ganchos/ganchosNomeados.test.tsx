@@ -53,8 +53,8 @@ function Tela() {
   )
 }
 
-describe('ganchos nomeados', () => {
-  test('rendem sem tocar em nada de fora do React', () => {
+describe('named hooks', () => {
+  test('render without touching anything outside React', () => {
     const h = renderToString(<Tela />)
     expect(h).toContain('ligando')
     expect(h).toContain('null')

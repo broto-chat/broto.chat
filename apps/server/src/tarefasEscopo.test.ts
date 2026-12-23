@@ -43,7 +43,7 @@ const navegador = () => {
   }
 }
 
-test('arquivar feitas só pega tarefas do escopo de quem pede (#700)', async () => {
+test('archive done only takes tasks in the scope of the requester (#700)', async () => {
   const ana = navegador()
   const bia = navegador()
   const ws: string = (

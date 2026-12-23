@@ -49,8 +49,8 @@ async function pede(
 const web = (e: Json) => [...e.pode, ...e.naoPode].find((x: { grupo: string }) => x.grupo === 'web')
 const escopo = async () => (await pede('GET', `/api/w/${ws}/conversations/${dm}/scope`)).dados[0].escopo
 
-describe('escopo visível da Conversa (#294)', () => {
-  test('mostra o escopo efetivo, com motivo em cada não pode', async () => {
+describe('visible scope of the Conversation (#294)', () => {
+  test('shows the effective scope, with a reason on each cannot', async () => {
     const e = await escopo()
     expect(e.restrito).toBe(false)
     expect(web(e).acesso).toBe('ler')
@@ -58,13 +58,13 @@ describe('escopo visível da Conversa (#294)', () => {
     expect(comandos.motivo).toBe('desligado-no-agente')
   })
 
-  test('mostra o mesmo acesso que a execução tem: sem máquina, sem tela', async () => {
+  test('shows the same access the run has: no machine, no screen', async () => {
     const e = await escopo()
     const tela = e.naoPode.find((x: { grupo: string }) => x.grupo === 'computador')
     expect(tela?.acesso).toBe('nenhum')
   })
 
-  test('reduz só nesta conversa, deixa rastro e não amplia', async () => {
+  test('narrows only in this conversation, leaves a trail and does not widen', async () => {
     const r = await pede('POST', `/api/w/${ws}/conversations/${dm}/scope/reduce`, {
       agenteId: seiva,
       grupo: 'web',
@@ -91,7 +91,7 @@ describe('escopo visível da Conversa (#294)', () => {
     expect(amplia.status).toBe(400)
   })
 
-  test('desfazer volta o anterior uma vez só', async () => {
+  test('undo goes back to the previous one only once', async () => {
     const d = await pede('POST', `/api/w/${ws}/conversations/${dm}/scope/undo`, {
       agenteId: seiva,
       grupo: 'web',
@@ -105,7 +105,7 @@ describe('escopo visível da Conversa (#294)', () => {
     expect(outra.status).toBe(409)
   })
 
-  test('depois de 10 s não desfaz mais', async () => {
+  test('after 10 s it no longer undoes', async () => {
     await pede('POST', `/api/w/${ws}/conversations/${dm}/scope/reduce`, {
       agenteId: seiva,
       grupo: 'web',
@@ -121,7 +121,7 @@ describe('escopo visível da Conversa (#294)', () => {
     expect(web(await escopo()).acesso).toBe('nenhum')
   })
 
-  test('agente de fora e grupo desconhecido são recusados', async () => {
+  test('outside agent and unknown group are refused', async () => {
     const fora = await pede('POST', `/api/w/${ws}/conversations/${dm}/scope/reduce`, {
       agenteId: 'x-fora',
       grupo: 'web',

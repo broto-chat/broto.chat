@@ -10,7 +10,7 @@ import { criaCifra } from './cifra'
 
 setDefaultTimeout(30_000)
 
-describe('laço do projeto', () => {
+describe('project loop', () => {
   const dir = pastaTemporaria('broto-laco-')
   const banco = new Banco()
   let app: ReturnType<typeof criaApp>
@@ -40,11 +40,11 @@ describe('laço do projeto', () => {
       headers: { cookie },
     })
 
-  test('projeto que o time nunca verificou não abre', async () => {
+  test('project the team never verified does not open', async () => {
     expect((await pede('outro/repo')).status).toBe(404)
   })
 
-  test('projeto do time sem GitHub ligado diz o que fazer', async () => {
+  test('team project without GitHub linked says what to do', async () => {
     banco.registra({
       workspaceId: ws,
       atorTipo: 'sistema',

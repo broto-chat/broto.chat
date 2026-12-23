@@ -46,7 +46,7 @@ afterAll(() => {
   rmSync(dir, { recursive: true, force: true })
 })
 
-test('a conversa e a thread em Markdown; de outro workspace, não', async () => {
+test('the conversation and the thread in Markdown; from another workspace, no', async () => {
   const { cookie, ws } = sessao['ana@exp.test'] as { cookie: string; ws: string }
   const [seiva] = banco.agentes(ws)
   const ana = banco.pessoaPorEmail('ana@exp.test')

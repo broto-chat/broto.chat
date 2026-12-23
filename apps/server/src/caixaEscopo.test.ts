@@ -43,7 +43,7 @@ const navegador = () => {
   }
 }
 
-test('caixa de B não mostra entrega, revisão nem wiki de agente e setor que B não vê (#677)', async () => {
+test('B inbox does not show delivery, review or wiki of an agent and department B does not see (#677)', async () => {
   const ana = navegador()
   const bia = navegador()
   const ws: string = (
@@ -116,7 +116,7 @@ test('caixa de B não mostra entrega, revisão nem wiki de agente e setor que B 
   expect(vista).not.toContain('SECRETA')
 })
 
-test('problema de saúde do servidor só entra na caixa de quem cuida dos ajustes', async () => {
+test('server health problem only lands in the inbox of whoever looks after settings', async () => {
   const ana = navegador()
   const carla = navegador()
   const ws: string = (await ana('POST', '/api/account/sign-in', { email: 'ana@acme.com', senha: '12345678' }))

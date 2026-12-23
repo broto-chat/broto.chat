@@ -22,7 +22,7 @@ const pacote = [{ name: 'broto-servidor-linux-x64.tar.gz' }, { name: 'SHA256SUMS
 const release = (tag: string, extra: object = {}) => ({
   tag_name: tag,
   body: 'Coisas novas',
-  html_url: `https://github.com/broto-chat/broto-chat/releases/tag/${tag}`,
+  html_url: `https://github.com/broto-chat/broto.chat/releases/tag/${tag}`,
   published_at: '2026-12-01T10:00:00Z',
   assets: pacote,
   ...extra,
@@ -47,7 +47,7 @@ describe('novidadeDe', () => {
 
   test('endereço de fora do repositório vira o da release', () => {
     const n = novidadeDe(release(`v${NOVA}`, { html_url: 'https://mal.exemplo/x' }), VERSAO, true)
-    expect(n?.endereco).toBe(`https://github.com/broto-chat/broto-chat/releases/tag/v${NOVA}`)
+    expect(n?.endereco).toBe(`https://github.com/broto-chat/broto.chat/releases/tag/v${NOVA}`)
   })
 })
 

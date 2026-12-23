@@ -1,7 +1,7 @@
 #!/bin/sh
 # Installs the broto.chat server on a Linux machine (a VPS, a team server) and keeps it always on.
 #
-#   curl -fsSL https://raw.githubusercontent.com/broto-chat/broto-chat/main/instalar.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/broto-chat/broto.chat/main/instalar.sh | sh
 #
 # Options (after "sh -s --"):
 #   --tailscale        only people on your Tailscale network can open it (no open ports, with HTTPS)
@@ -51,7 +51,7 @@ canal_valido() {
   esac
 }
 
-REPO="broto-chat/broto-chat"
+REPO="broto-chat/broto.chat"
 PORTA=47821
 VERSAO=""
 CANAL=""
@@ -161,7 +161,7 @@ case "$CANAL" in estavel | beta) ;; *) CANAL=estavel ;; esac
 
 # On beta, the version is the newest published release, stable or pre-release (drafts do not show).
 if [ -z "$VERSAO" ] && [ "$CANAL" = beta ]; then
-  VERSAO="$(curl -fsS --max-time 20 "https://api.github.com/repos/$REPO/releases?per_page=10" 2>/dev/null |
+  VERSAO="$(curl -fsSL --max-time 20 "https://api.github.com/repos/$REPO/releases?per_page=10" 2>/dev/null |
     grep -o '"tag_name": *"v[0-9][0-9.]*\(-[0-9A-Za-z.]*\)\{0,1\}"' | head -1 | sed 's/.*"v\([^"]*\)"$/\1/' || true)"
   [ -n "$VERSAO" ] || falha "could not find a version on the beta channel. Try again or use --versao."
   diz "beta channel: version $VERSAO"
@@ -276,7 +276,7 @@ resultado() {
   printf '{"ok":%s,"versao":"%s","erro":%s,"em":%s}\n' "$1" "$2" "$ERRO" "$(date +%s)" >"$TMP/atualizar.resultado"
   entrega atualizar.resultado
 }
-if ! curl -fsSL --max-time 120 https://raw.githubusercontent.com/broto-chat/broto-chat/main/instalar.sh -o "$TMP/instalar.sh"; then
+if ! curl -fsSL --max-time 120 https://raw.githubusercontent.com/broto-chat/broto.chat/main/instalar.sh -o "$TMP/instalar.sh"; then
   resultado false "" "could not download the installer"
   exit 0
 fi

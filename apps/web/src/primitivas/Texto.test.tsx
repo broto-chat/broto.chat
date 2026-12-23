@@ -41,9 +41,9 @@ describe('tabelas nas mensagens', () => {
 
 describe('links com texto', () => {
   test('[texto](endereço) vira link com o texto; endereço solto continua link', () => {
-    const h = html('Veja [o PR #512](https://github.com/broto-chat/broto-chat/pull/512) e https://broto.chat')
+    const h = html('Veja [o PR #512](https://github.com/broto-chat/broto.chat/pull/512) e https://broto.chat')
     expect(h).toContain(
-      '<a href="https://github.com/broto-chat/broto-chat/pull/512" target="_blank" rel="noreferrer"',
+      '<a href="https://github.com/broto-chat/broto.chat/pull/512" target="_blank" rel="noreferrer"',
     )
     expect(h).toContain('>o PR #512</a>')
     expect(h).toContain('>broto.chat</a>')

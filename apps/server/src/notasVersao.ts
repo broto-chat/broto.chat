@@ -80,7 +80,7 @@ const NOTAS: Record<string, string[]> = {
     "The agents' questions show up on Home, and background work can take up to 3 hours.",
   ],
   '0.2.15': [
-    'broto.chat now lives at github.com/broto-chat/broto-chat: updates and installation come from there.',
+    'broto.chat now lives at github.com/broto-chat/broto.chat: updates and installation come from there.',
     'New icon: the Broto peeking, on Mac, Windows, Linux and the phone.',
   ],
   '0.2.16': [

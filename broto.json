@@ -159,6 +159,16 @@
       }
     },
     {
+      "id": "nome-antigo-do-repositorio",
+      "padrao": "broto-chat/broto-chat([^-A-Za-z0-9_]|$)",
+      "arquivos": ["*", ":(exclude)docs/adr/*", ":(exclude)broto.json"],
+      "mensagem": "The repository is broto-chat/broto.chat. The old name only half redirects: the API answers 301 and the image registry does not redirect.",
+      "exemplos": {
+        "casa": ["REPO=broto-chat/broto-chat", "ghcr.io/broto-chat/broto-chat:latest"],
+        "naoCasa": ["broto-chat/broto.chat", "broto-chat/broto-chat-mascot"]
+      }
+    },
+    {
       "id": "timer-zero",
       "padrao": "setTimeout\\([^;]*,[[:space:]]*0[[:space:]]*\\)",
       "arquivos": ["apps/*.ts", "apps/*.tsx", "packages/*.ts"],

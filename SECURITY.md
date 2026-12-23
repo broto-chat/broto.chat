@@ -4,7 +4,7 @@
 
 Do not open a public issue for a security flaw. Use GitHub's private report:
 **Security › Report a vulnerability** in this repository
-(https://github.com/broto-chat/broto-chat/security/advisories/new).
+(https://github.com/broto-chat/broto.chat/security/advisories/new).
 
 Tell us what you saw, how to reproduce it and the impact. Do not include credentials or other
 people's information in the report.

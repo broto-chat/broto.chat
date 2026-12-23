@@ -5,8 +5,8 @@
   </picture>
 </h1>
 
-[![ci](https://github.com/broto-chat/broto-chat/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/broto-chat/broto-chat/actions/workflows/ci.yml)
-[![codeql](https://github.com/broto-chat/broto-chat/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/broto-chat/broto-chat/actions/workflows/codeql.yml)
+[![ci](https://github.com/broto-chat/broto.chat/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/broto-chat/broto.chat/actions/workflows/ci.yml)
+[![codeql](https://github.com/broto-chat/broto.chat/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/broto-chat/broto.chat/actions/workflows/codeql.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/broto-chat/broto.chat/badge)](https://scorecard.dev/viewer/?uri=github.com/broto-chat/broto.chat)
 
 Where your agents sprout. An AI agent manager that runs on your machine, with the **Broto**
@@ -71,7 +71,7 @@ as a companion that shows, without text, what each agent is doing.
 
 ## Download the app
 
-On the [releases page](https://github.com/broto-chat/broto-chat/releases/latest), each version
+On the [releases page](https://github.com/broto-chat/broto.chat/releases/latest), each version
 has the installer for each system and, in the notes, the steps:
 
 - **Mac:** `broto.chat-<version>-mac-arm64.dmg` (Apple Silicon) or `-mac-x64.dmg` (Intel). Open and
@@ -117,7 +117,7 @@ computer", lets the agents use this machine's screen, mouse and keyboard.
 On a new VPS (Linux with systemd), it downloads the already compiled server and sets it up as a service:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/broto-chat/broto-chat/main/instalar.sh | sh
+curl -fsSL https://raw.githubusercontent.com/broto-chat/broto.chat/main/instalar.sh | sh
 # with HTTPS for the team: ... | sh -s -- --dominio broto.suaempresa.com   (or --tailscale)
 ```
 

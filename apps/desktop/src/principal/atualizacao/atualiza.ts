@@ -26,7 +26,7 @@ import {
   versaoSegura,
 } from './versoes'
 
-export const REPO = 'broto-chat/broto-chat'
+export const REPO = 'broto-chat/broto.chat'
 const plataforma = process.platform === 'darwin' ? 'mac' : process.platform === 'win32' ? 'windows' : 'linux'
 const marca = () => join(app.getPath('userData'), 'atualizacao.json')
 const sorteio = () => join(app.getPath('userData'), 'sorteio-de-atualizacao.json')

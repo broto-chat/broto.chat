@@ -16,7 +16,10 @@ afterEach(() => {
   for (const p of pastas.splice(0)) rmSync(p, { recursive: true, force: true })
 })
 
-function prepara(falas: Record<string, string[]>) {
+function prepara(
+  falas: Record<string, string[]>,
+  o: { provedor?: Agente['provedor']; juiz?: (ped: Pedido) => string } = {},
+) {
   const dataDir = pastaTemporaria('broto-fluxos-')
   pastas.push(dataDir)
   const db = new Banco()
@@ -26,6 +29,7 @@ function prepara(falas: Record<string, string[]>) {
   const pedidos: Record<string, Pedido[]> = {}
   const provedor = (a: Agente): Provedor => ({
     async responde(ped: Pedido): Promise<Resposta> {
+      if (ped.leve && o.juiz) return { texto: o.juiz(ped), chamadas: [], uso: { entrada: 7, saida: 1 } }
       pedidos[a.nome] = [...(pedidos[a.nome] ?? []), ped]
       const i = vez.get(a.nome) ?? 0
       vez.set(a.nome, i + 1)
@@ -53,7 +57,7 @@ function prepara(falas: Record<string, string[]>) {
       funcao: 'Dev',
       cor: 'turquoise',
       instrucoes: '',
-      provedor: 'demo',
+      provedor: o.provedor ?? 'demo',
       modelo: 'demo',
       acessos: { conversas: 'escrever' },
       responsavelId: p.id,
@@ -97,6 +101,55 @@ describe('fluxos entre agentes', () => {
       'Rui: Abri o PR 12 da #1. @Lia, revisa por favor.',
       'Lia: Revisei o PR 12: aprovado.',
     ])
+  })
+
+  test('a colleague is woken only when the message has something for them', async () => {
+    const vistos: string[] = []
+    const f = prepara(
+      {
+        Max: [
+          'Started #1. When the PR opens I will call @Rui.',
+          '@Rui the PR 12 of #1 is open, review it please.',
+        ],
+        Rui: ['Reviewed PR 12: approved.'],
+      },
+      {
+        provedor: 'claude-code',
+        juiz: (ped) => {
+          const texto = ped.turnos.at(-1)?.texto ?? ''
+          vistos.push(texto)
+          return texto.includes('review it') ? 'yes' : 'no'
+        },
+      },
+    )
+    f.pessoaFala(f.max, '@Max start #1')
+    await f.motor.ocioso(10_000)
+    expect(f.doCanal()).toEqual([
+      'Enrick: @Max start #1',
+      'Max: Started #1. When the PR opens I will call @Rui.',
+    ])
+    expect(f.db.eventos(f.w.id, 5, { tipo: 'agente.nao_acordou' })).toHaveLength(1)
+    expect(vistos[0]).toContain('Teammate: Rui')
+    const daMax = f.db.execucoes(f.w.id, { limite: 5 }).find((x) => x.agenteId === f.max.id)
+    expect(daMax?.tokensEntrada).toBe(8)
+    f.pessoaFala(f.max, '@Max open the PR')
+    await f.motor.ocioso(10_000)
+    expect(f.doCanal().at(-1)).toBe('Rui: Reviewed PR 12: approved.')
+  })
+
+  test('when the judge fails, the colleague is woken as before', async () => {
+    const f = prepara(
+      { Max: ['Started #1. When the PR opens I will call @Rui.'], Rui: ['Here.'] },
+      {
+        provedor: 'claude-code',
+        juiz: () => {
+          throw new Error('no account')
+        },
+      },
+    )
+    f.pessoaFala(f.max, '@Max start #1')
+    await f.motor.ocioso(10_000)
+    expect(f.doCanal().at(-1)).toBe('Rui: Here.')
   })
 
   test('two agents calling each other endlessly stop at the chain limit', async () => {

@@ -38,6 +38,7 @@ export const en = {
   'adia.vezAutomaticos': 'Waiting for a turn: other automatic jobs are running',
   'desfecho.barrou': 'Verifier blocked {acao}: {motivo}',
   'desfecho.calouRepetir': '{nome} was about to repeat what was just said and kept quiet',
+  'desfecho.naoAcordou': "{alvo} was not woken: {nome}'s message had nothing for them",
   'desfecho.calouStatus': '{nome} was about to say again that nothing changed and kept quiet',
   'desfecho.cadeiaLonga':
     '{nome} called a colleague, but the chain already had {max} agents with no person in between',

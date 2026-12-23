@@ -26,6 +26,12 @@ import { acaoDe } from '../ferramentas'
 import { type Ferramenta, pastaDoAgente } from '../ferramentas/comum'
 import { daTarefa } from '../ferramentas/retorno'
 import type { Chamada, Resposta } from '../historico'
+import {
+  deveAcordar,
+  julgaAntesDeAcordar,
+  pedidoDoJuizDeAcordar,
+  SISTEMA_JUIZ_DE_ACORDAR,
+} from '../juizDeAcordar'
 import { DOBRA_A_PARTIR, depoisDo, JANELA, pedidoResumo, resumoExtrativo, SISTEMA_RESUMO } from '../memoria'
 import { ehStatusSemNovidade } from '../status'
 import { agora, resumoDe, rotuloMotor, SILENCIO, textoDoPedido } from './comum'
@@ -257,19 +263,63 @@ export abstract class MotorDesfecho extends MotorControle {
       const vezes = (this.pares.get(par) ?? []).filter((x) => t - x < 30 * 60_000)
       if (vezes.length >= 8) continue
       this.pares.set(par, [...vezes, t])
-      this.db.adicionaParticipante(conv.id, { tipo: 'agente', id })
-      this.recebe({
-        workspaceId: e.workspaceId,
-        agenteId: id,
-        tipo: 'message',
-        chave: `marca:${m.id}:${id}:${passo}`,
-        conversaId: conv.id,
-        threadId: e.threadId,
-        pessoaId: e.pessoaId,
-        texto: `${agente.nome} wrote in #${conv.nome}: ${m.texto}`,
-        titulo: m.texto.slice(0, 80),
-      })
+      const acorda = () => {
+        this.db.adicionaParticipante(conv.id, { tipo: 'agente', id })
+        this.recebe({
+          workspaceId: e.workspaceId,
+          agenteId: id,
+          tipo: 'message',
+          chave: `marca:${m.id}:${id}:${passo}`,
+          conversaId: conv.id,
+          threadId: e.threadId,
+          pessoaId: e.pessoaId,
+          texto: `${agente.nome} wrote in #${conv.nome}: ${m.texto}`,
+          titulo: m.texto.slice(0, 80),
+        })
+      }
+      const alvo = candidatos.find((a) => a.id === id)
+      if (!alvo || !julgaAntesDeAcordar(alvo)) {
+        acorda()
+        continue
+      }
+      const juizo = this.precisaAcordar(e, alvo, agente, m.texto).then(
+        (sim) => {
+          if (sim) acorda()
+          else
+            this.db.registra({
+              workspaceId: e.workspaceId,
+              tipo: 'agente.nao_acordou',
+              atorTipo: 'agente',
+              atorId: agente.id,
+              resumo: tradutorNucleo(this.idiomaDe(agente)).t('desfecho.naoAcordou', {
+                alvo: alvo.nome,
+                nome: agente.nome,
+              }),
+              dados: { execucaoId: e.id, conversaId: conv.id, mensagemId: m.id, agenteId: alvo.id },
+            })
+        },
+        (erro) => {
+          console.error(rotuloMotor(e.id, 'juiz de acordar'), descreveErro(erro))
+          acorda()
+        },
+      )
+      this.julgando.add(juizo)
+      juizo.finally(() => this.julgando.delete(juizo)).catch(() => {})
     }
+  }
+
+  protected async precisaAcordar(e: Execucao, alvo: Agente, autor: Agente, texto: string) {
+    const r = await this.provedor(alvo).responde({
+      sistema: SISTEMA_JUIZ_DE_ACORDAR,
+      leve: true,
+      turnos: [{ papel: 'usuario', texto: pedidoDoJuizDeAcordar(alvo, autor, texto) }],
+      ferramentas: [],
+      modelo: alvo.modelo,
+      esforco: 'baixo',
+      pasta: pastaDoAgente(this.o.dataDir, alvo.id),
+    })
+    this.db.atualizaExecucao(e.id, { tokens: r.uso })
+    return deveAcordar(r.texto)
   }
 
   protected cumprePromessa(e: Execucao, agente: Agente, texto: string) {

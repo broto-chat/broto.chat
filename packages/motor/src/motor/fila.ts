@@ -113,7 +113,13 @@ export abstract class MotorFila extends MotorRoda {
   async ocioso(limiteMs = 5000) {
     const fim = agora() + limiteMs
     while (agora() < fim) {
-      if (this.emCurso.size === 0 && !this.db.proximaNaFila() && !this.db.temEventosPendentes()) return
+      if (
+        this.emCurso.size === 0 &&
+        this.julgando.size === 0 &&
+        !this.db.proximaNaFila() &&
+        !this.db.temEventosPendentes()
+      )
+        return
       await Bun.sleep(10)
     }
     throw new Error('the engine did not become idle in time')

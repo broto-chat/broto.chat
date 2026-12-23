@@ -55,7 +55,7 @@ export function rotas(p: Pedido): Resposta | undefined {
             instrucao: String(b.instrucao ?? ''),
             conversaId: (b.conversaId as string | null) ?? null,
           })
-          const url = r.token ? `http://localhost:3000/api/gatilho/${r.token}` : null
+          const url = r.token ? `http://localhost:3000/api/trigger/${r.token}` : null
           avisa({ tipo: 'rotina', rotina: semSegredo(r) })
           return [201, { ...comDescricao(semSegredo(r)), url }]
         }
@@ -68,7 +68,7 @@ export function rotas(p: Pedido): Resposta | undefined {
         const token = Array.from(crypto.getRandomValues(new Uint8Array(18)), (x) =>
           (x % 36).toString(36),
         ).join('')
-        return [200, { ...comDescricao(semSegredo(r)), url: `http://localhost:3000/api/gatilho/${token}` }]
+        return [200, { ...comDescricao(semSegredo(r)), url: `http://localhost:3000/api/trigger/${token}` }]
       }
       if (r4 === 'rodar') {
         disparaRotina(r, true)
@@ -82,9 +82,9 @@ export function rotas(p: Pedido): Resposta | undefined {
         if (b.quando !== undefined && valida(String(b.quando)) !== null)
           throw new ErroPedido(400, 'invalid cron expression')
         Object.assign(r, b)
-        if ((b.quando || b.ativa) && r.quando !== 'uma vez' && r.gatilho === 'agenda')
+        if ((b.quando || b.ativa) && r.quando !== 'once' && r.gatilho === 'schedule')
           r.proximaEm = proxima(r.quando, agora(), ws.ajustes.fuso)
-        if (b.ativa === false) r.proximaEm = r.quando === 'uma vez' ? r.proximaEm : null
+        if (b.ativa === false) r.proximaEm = r.quando === 'once' ? r.proximaEm : null
         avisa({ tipo: 'rotina', rotina: semSegredo(r) })
         return [200, comDescricao(semSegredo(r))]
       }

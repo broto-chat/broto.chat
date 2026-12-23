@@ -11,8 +11,8 @@ export interface Conexao {
   transporte: 'http' | 'stdio'
   url: string
   args: string[]
-  autenticacao: 'nenhuma' | 'token' | 'oauth' | 'github-app'
-  estado: 'nova' | 'ligada' | 'precisa-entrar' | 'erro' | 'desligada'
+  autenticacao: 'none' | 'token' | 'oauth' | 'github-app'
+  estado: 'new' | 'connected' | 'needs-login' | 'error' | 'disconnected'
   erro: string | null
   ferramentas: FerramentaApp[]
   cabecalhos: string[]
@@ -54,14 +54,7 @@ export interface FerramentaApp {
 }
 
 export type CategoriaApp =
-  | 'trabalho'
-  | 'código'
-  | 'dados'
-  | 'vendas'
-  | 'pagamentos'
-  | 'design'
-  | 'docs'
-  | 'local'
+  'trabalho' | 'código' | 'dados' | 'vendas' | 'pagamentos' | 'design' | 'docs' | 'local'
 
 export const CATEGORIAS_APP: { id: CategoriaApp; nome: string }[] = [
   comTextos({ id: 'trabalho' as const }, { nome: 'apps.category.trabalho' }),

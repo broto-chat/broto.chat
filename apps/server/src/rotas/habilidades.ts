@@ -9,9 +9,9 @@ import { corpo, doWs, ErroPedido } from '../http/pedido'
 import { achaSkills, comTokenSePreciso, leLinkDoGithub } from '../skillsDoGithub'
 
 export function rotas({ w, db, avisa, buscaGithub, tokenGithub }: Contexto) {
-  w.get('/habilidades', (c) => c.json(db.habilidades(c.get('workspace').id, true)))
+  w.get('/skills', (c) => c.json(db.habilidades(c.get('workspace').id, true)))
 
-  w.post('/habilidades', async (c) => {
+  w.post('/skills', async (c) => {
     const ws = c.get('workspace')
     const b = await corpo(c, esquemaHabilidade)
     if (b.agenteId) doWs(db.agente(b.agenteId), ws)
@@ -22,7 +22,7 @@ export function rotas({ w, db, avisa, buscaGithub, tokenGithub }: Contexto) {
     return c.json(h, 201)
   })
 
-  w.patch('/habilidades/:id', async (c) => {
+  w.patch('/skills/:id', async (c) => {
     const ws = c.get('workspace')
     const h = doWs(db.habilidade(c.req.param('id')), ws)
     const b = await corpo(c, esquemaHabilidade.partial())
@@ -35,14 +35,14 @@ export function rotas({ w, db, avisa, buscaGithub, tokenGithub }: Contexto) {
     return c.json(nova)
   })
 
-  w.get('/habilidades/:id/skill', (c) => {
+  w.get('/skills/:id/skill', (c) => {
     const h = doWs(db.habilidade(c.req.param('id')), c.get('workspace'))
     c.header('content-type', 'text/markdown; charset=utf-8')
     c.header('content-disposition', `attachment; filename="${h.nome}.SKILL.md"`)
     return c.body(paraSkillMd(h))
   })
 
-  w.post('/habilidades/importar', async (c) => {
+  w.post('/skills/import', async (c) => {
     const ws = c.get('workspace')
     const b = await corpo(
       c,
@@ -86,7 +86,7 @@ export function rotas({ w, db, avisa, buscaGithub, tokenGithub }: Contexto) {
   }
   const esquemaLinkSkills = z.object({ url: z.string().trim().min(1).max(500) })
 
-  w.post('/habilidades/github/previa', async (c) => {
+  w.post('/skills/github/preview', async (c) => {
     const ws = c.get('workspace')
     const b = await corpo(c, esquemaLinkSkills)
     const a = await achaNoGithub(b.url, ws.id)
@@ -109,7 +109,7 @@ export function rotas({ w, db, avisa, buscaGithub, tokenGithub }: Contexto) {
     })
   })
 
-  w.post('/habilidades/github/importar', async (c) => {
+  w.post('/skills/github/import', async (c) => {
     const ws = c.get('workspace')
     const b = await corpo(
       c,
@@ -142,13 +142,13 @@ export function rotas({ w, db, avisa, buscaGithub, tokenGithub }: Contexto) {
         tipo: 'habilidade.importada',
         atorTipo: 'pessoa',
         atorId: c.get('pessoa').id,
-        resumo: `${criadas.length === 1 ? 'Habilidade importada' : `${criadas.length} habilidades importadas`} de ${a.fonte}`,
+        resumo: `${criadas.length === 1 ? 'Skill imported' : `${criadas.length} skills imported`} from ${a.fonte}`,
         dados: { fonte: a.fonte, nomes: criadas.map((h) => h.nome) },
       })
     return c.json({ criadas, puladas }, criadas.length ? 201 : 200)
   })
 
-  w.delete('/habilidades/:id', (c) => {
+  w.delete('/skills/:id', (c) => {
     const ws = c.get('workspace')
     const h = doWs(db.habilidade(c.req.param('id')), ws)
     db.apagaHabilidade(h.id)
@@ -156,10 +156,10 @@ export function rotas({ w, db, avisa, buscaGithub, tokenGithub }: Contexto) {
     return c.json({ ok: true })
   })
 
-  w.post('/habilidades/:id/ativar', (c) => {
+  w.post('/skills/:id/activate', (c) => {
     const ws = c.get('workspace')
     const h = doWs(db.habilidade(c.req.param('id')), ws)
-    if (h.estado !== 'proposta') throw new ErroPedido(409, 'This skill is already active.')
+    if (h.estado !== 'proposed') throw new ErroPedido(409, 'This skill is already active.')
     const nova = db.ativaHabilidade(h.id)
     db.registra({
       workspaceId: ws.id,

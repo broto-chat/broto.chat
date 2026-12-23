@@ -196,7 +196,7 @@ export function TimeSecao() {
       const quando =
         r.quando === 'webhook'
           ? t('settings.team.detail.webhook')
-          : r.quando === 'uma vez'
+          : r.quando === 'once'
             ? t('settings.team.detail.once')
             : descreve(r.quando)
       const dono = p.agentes.find((a) => a.chave === r.agente)?.nome

@@ -15,6 +15,12 @@ export const ajustesServidorLocal: Record<keyof typeof en, string> = {
   'settings.localServer.updates.title': 'Atualizações',
   'settings.localServer.updates.checked': 'Procurou {quando}.',
   'settings.localServer.updates.never': 'Ainda não procurou.',
+  'settings.localServer.channel.title': 'Canal de atualização',
+  'settings.localServer.channel.beta':
+    'Você recebe as versões beta antes de todo mundo. Elas podem ter erros.',
+  'settings.localServer.channel.stable': 'Só as versões estáveis. É o mais seguro.',
+  'settings.localServer.channel.optStable': 'Estável',
+  'settings.localServer.channel.optBeta': 'Beta',
   'settings.localServer.updates.now': 'Atualizar agora',
   'settings.localServer.updates.check': 'Procurar atualização',
   'settings.localServer.auto.title': 'Atualizar sozinho de madrugada',

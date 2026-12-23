@@ -215,7 +215,7 @@ export class PonteTelegram {
     void this.chama(token, 'sendChatAction', { chat_id: chatId, action: 'typing' }).catch(() => {})
     const r = await this.d.chamaApi(
       'POST',
-      `/api/w/${ws}/conversas/${chat.conversaId}/mensagens`,
+      `/api/w/${ws}/conversations/${chat.conversaId}/messages`,
       tokenPessoal,
       { texto },
     )
@@ -264,7 +264,7 @@ export class PonteTelegram {
     const tokenPessoal = novoTokenPessoal()
     const tokenHash = hashDoToken(tokenPessoal)
     this.d.db.criaSessao(tokenHash, c.pessoaId, 100 * 365 * 86_400_000, 'token', 'Telegram')
-    const r = await this.d.chamaApi('POST', `/api/w/${ws}/agentes/${agente.id}/conversa`, tokenPessoal)
+    const r = await this.d.chamaApi('POST', `/api/w/${ws}/agents/${agente.id}/conversation`, tokenPessoal)
     if (!r.ok) {
       this.d.db.apagaSessao(tokenHash)
       await this.envia(token, chatId, t('You cannot talk to {agent}.', { agent: agente.nome }))
@@ -304,19 +304,19 @@ export class PonteTelegram {
     const tokenPessoal = await this.d.cifra.decifra(chat.tokenCifrado).catch(() => '')
     let aviso = ''
     const t = (texto: string) => this.t(chat.pessoaId, undefined, texto)
-    if (!ap || ap.workspaceId !== ws || ap.estado !== 'pendente')
+    if (!ap || ap.workspaceId !== ws || ap.estado !== 'pending')
       aviso = t('This request has already been decided.')
     else if (!decideNoTelegram(ap)) aviso = t('This request can only be decided in broto.chat.')
     else {
-      const decisao = m[2] === 'a' ? 'aprovada' : 'recusada'
-      const r = await this.d.chamaApi('POST', `/api/w/${ws}/aprovacoes/${ap.id}`, tokenPessoal, {
+      const decisao = m[2] === 'a' ? 'approved' : 'declined'
+      const r = await this.d.chamaApi('POST', `/api/w/${ws}/approvals/${ap.id}`, tokenPessoal, {
         decisao,
         onde: 'telegram',
-        metodo: 'toque',
+        metodo: 'tap',
         ...(ap.versao ? { versao: ap.versao } : {}),
       })
       if (r.ok) {
-        aviso = decisao === 'aprovada' ? t('Approved.') : t('Declined.')
+        aviso = decisao === 'approved' ? t('Approved.') : t('Declined.')
         if (q.message)
           await this.chama(token, 'editMessageReplyMarkup', {
             chat_id: q.message.chat.id,
@@ -343,7 +343,7 @@ export class PonteTelegram {
         })().catch(() => {})
       return
     }
-    if (a.tipo === 'aprovacao' && a.aprovacao.estado === 'pendente' && a.aprovacao.conversaId) {
+    if (a.tipo === 'aprovacao' && a.aprovacao.estado === 'pending' && a.aprovacao.conversaId) {
       const ap = a.aprovacao
       const ag = this.d.db.agente(ap.agenteId)
       const link = `${this.d.publicUrl.replace(/\/$/, '')}/w/${ws}/c/${ap.conversaId}`

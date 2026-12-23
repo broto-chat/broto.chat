@@ -309,7 +309,7 @@ export function PaginaReuniao({ id }: { id: string }) {
     if (a.tipo === 'reuniao' && a.reuniao.id === id) {
       if (a.removida) return vai(`/w/${ws}/reunioes`)
       setR(a.reuniao)
-      if (a.reuniao.estado === 'pronta')
+      if (a.reuniao.estado === 'ready')
         api.reuniao(ws, id).then(
           (d) => {
             setAcoes(d.acoes ?? [])
@@ -349,7 +349,7 @@ export function PaginaReuniao({ id }: { id: string }) {
   if (!r) return <Esqueleto linhas={6} />
 
   const aqui = gravacao?.reuniaoId === r.id ? gravacao : null
-  const gravando = r.estado === 'gravando'
+  const gravando = r.estado === 'recording'
   const salvaTitulo = () => {
     const novo = titulo.trim()
     if (!novo || novo === r.titulo) return setTitulo(r.titulo)
@@ -409,7 +409,7 @@ export function PaginaReuniao({ id }: { id: string }) {
             <Menu
               rotulo={t('meetings.page.more')}
               itens={[
-                ...(r.estado !== 'gravando'
+                ...(r.estado !== 'recording'
                   ? [
                       {
                         rotulo: refazendo ? t('meetings.page.redoing') : t('meetings.page.redo'),
@@ -428,14 +428,14 @@ export function PaginaReuniao({ id }: { id: string }) {
                       },
                     ]
                   : []),
-                ...(r.estado !== 'gravando'
+                ...(r.estado !== 'recording'
                   ? [{ rotulo: t('meetings.page.fixName'), icone: 'lapis', faz: () => setCorrigindo(true) }]
                   : []),
                 {
                   rotulo: t('meetings.page.delete'),
                   icone: 'lixo',
                   perigo: true,
-                  separa: r.estado !== 'gravando',
+                  separa: r.estado !== 'recording',
                   faz: () => setApagando(true),
                 },
               ]}
@@ -525,7 +525,7 @@ export function PaginaReuniao({ id }: { id: string }) {
                 ]}
               />
               <span className="espaco" />
-              {vista === 'ia' && r.estado !== 'resumindo' && editando === null && (
+              {vista === 'ia' && r.estado !== 'summarizing' && editando === null && (
                 <>
                   <Menu
                     rotulo={t('meetings.page.template')}
@@ -556,7 +556,7 @@ export function PaginaReuniao({ id }: { id: string }) {
             </div>
             {vista === 'minhas' ? (
               <Notas ws={ws} r={r} gravando={false} />
-            ) : r.estado === 'resumindo' ? (
+            ) : r.estado === 'summarizing' ? (
               <div className="escrevendo" role="status">
                 <span className="girando pequeno" aria-hidden="true" />
                 {t('meetings.page.writing')}
@@ -589,7 +589,7 @@ export function PaginaReuniao({ id }: { id: string }) {
               </div>
             ) : (
               <>
-                {r.estado === 'falhou' && (
+                {r.estado === 'failed' && (
                   <div className="reuniao-parada">
                     <span>{r.erro ?? t('meetings.page.aiFailed')}</span>
                     <Botao pequeno onClick={() => void refaz()}>

@@ -1,12 +1,12 @@
-// Ajudante do notch do Mac (ADR 0039). Passo 3: o painel com o broto (WKWebView, sem rede).
-// Lê do stdin um JSON por linha, responde no stdout. Sai quando o app manda encerrar ou fecha o
-// stdin. Não abre rede, não lê arquivo, não guarda nada.
+// The Mac notch helper (ADR 0039). Step 3: the panel with the broto (WKWebView, no network).
+// Reads one JSON per line from stdin, replies on stdout. Exits when the app says to quit or closes
+// stdin. Opens no network, reads no file, keeps nothing.
 //
-// `broto-notch --tem-notch` só responde 1 (alguma tela tem notch) ou 0 e sai: o app usa isso
-// para decidir se o ajuste "Broto no notch" vem ligado (passo 5).
+// `broto-notch --tem-notch` only answers 1 (some screen has a notch) or 0 and exits: the app uses it
+// to decide whether the "Broto in the notch" setting comes on (step 5).
 //
-// A linha principal é do AppKit (painel, avisos de tela, movimento reduzido, economia de
-// energia); o stdin é lido numa linha à parte.
+// The main thread belongs to AppKit (panel, screen notices, reduced motion, low
+// power); stdin is read on a separate thread.
 
 import AppKit
 import Foundation
@@ -20,10 +20,10 @@ if CommandLine.arguments.dropFirst().first == "--tem-notch" {
 
 let ajudante = Ajudante()
 let saida = FileHandle.standardOutput
-// tudo que mexe no ajudante passa por esta fila: as linhas do app e as leituras do sistema
+// everything that touches the helper goes through this queue: the app's lines and the system reads
 let fila = DispatchQueue(label: "broto-notch")
 
-// sem o app do outro lado do pipe, o ajudante não tem para quem falar: encerra em silêncio
+// without the app on the other end of the pipe, the helper has nobody to talk to: it quits silently
 signal(SIGPIPE, SIG_IGN)
 
 func manda(_ linha: String) {
@@ -35,23 +35,23 @@ func manda(_ linha: String) {
 }
 
 let app = NSApplication.shared
-// sem ícone no Dock e sem menu: o ajudante não é um app que a pessoa abre
+// no Dock icon and no menu: the helper is not an app the person opens
 app.setActivationPolicy(.accessory)
-// Um painel por tela: por padrão em todas; o app pode escolher só algumas. A cena é a mesma, mas só
-// a tela em que o mouse parou mostra o notch aberto; as outras ficam fechadas (ou com o aviso).
+// One panel per screen: by default on all; the app may choose only some. The scene is the same, but only
+// the screen where the mouse stopped shows the open notch; the others stay closed (or with the notice).
 var notches: [Int: Notch] = [:]
-/// a tela do notch aberto (mexido só na fila do ajudante)
+/// the screen of the open notch (touched only on the helper's queue)
 var dono: Int?
 var telasEscolhidas: [Int]?
 var avisoAgendado = 0
 var fichaAberto = 0
 
-// economia de energia, bateria baixa e movimento reduzido param a animação (passo 5)
+// low power, low battery and reduced motion stop the animation (step 5)
 let sistema = Sistema(fila: fila) { energia, reduz in
   ajudante.mudaEnergia(energia)
   ajudante.mudaReduzMovimento(reduz)
 }
-// a cena que a página desenha: refeita a cada mudança do ajudante (roda na fila dele)
+// the scene the page draws: redone on each helper change (runs on its queue)
 func areaDe(_ v: Vista) -> AreaVista {
   switch v {
   case .recolhido: return .recolhido
@@ -59,10 +59,10 @@ func areaDe(_ v: Vista) -> AreaVista {
   case .aberto: return .aberto
   }
 }
-// Abrir pede o mouse parado sobre o notch por 0,3 s: passar por cima não abre. Um clique abre na
-// hora. Sair recolhe 0,6 s depois (voltar nesse tempo cancela), e aberto recolhe sozinho em 15 s.
-// Cada entrada ou saída vale uma ficha: o tempo velho não fecha o aberto novo. Com texto escrito no
-// campo, nada disso recolhe: só o × ou o Esc.
+// Opening needs the mouse still over the notch for 0.3 s: passing over does not open it. A click opens
+// at once. Leaving collapses 0.6 s later (coming back in that time cancels), and the open one collapses by itself in 15 s.
+// Each entry or exit counts as a token: the old timer does not close the new open one. With text written in the
+// field, none of this collapses it: only the × or Esc.
 func recolheSeLivre(_ ficha: Int, depois: Double) {
   fila.asyncAfter(deadline: .now() + depois) {
     guard ficha == fichaAberto else { return }
@@ -91,7 +91,7 @@ func mouse(_ tela: Int, _ dentro: Bool) {
     recolheSeLivre(ficha, depois: Ajudante.esperaDaSaida)
   }
 }
-// o que a pessoa fez na página: permitir, recusar ou abrir; o ajudante decide e manda ao app
+// what the person did on the page: allow, refuse or open; the helper decides and sends it to the app
 func age(_ tela: Int, _ pedido: PedidoDaPagina) {
   let a: AcaoPessoa
   switch pedido {
@@ -106,7 +106,7 @@ func age(_ tela: Int, _ pedido: PedidoDaPagina) {
   case .dispensar(let id): a = .dispensar(id)
   case .ignorar(let id): a = .ignorar(id)
   case .fechar:
-    // o × do cabeçalho: recolhe; o mouse só reabre ao sair da ilha e voltar
+    // the × in the header: collapses; the mouse only reopens on leaving the island and coming back
     fichaAberto += 1
     ajudante.mudaDigitando(false)
     ajudante.mudaAberto(false)
@@ -131,7 +131,7 @@ func age(_ tela: Int, _ pedido: PedidoDaPagina) {
   if let linha = ajudante.acao(a, origem: .clique) { manda(linha) }
 }
 
-/// Liga e desliga os painéis conforme as telas ligadas e a escolha do app. Na linha principal.
+/// Turns the panels on and off according to the connected screens and the app's choice. On the main thread.
 func refazTelas(_ escolhidas: [Int]?) {
   let ligadas = NSScreen.screens.compactMap { Notch.numero($0) }
   let querem = Set(ligadas.filter { escolhidas == nil || escolhidas!.contains($0) })
@@ -147,7 +147,7 @@ func refazTelas(_ escolhidas: [Int]?) {
   }
   fila.async { ajudante.aoMudar?() }
 }
-// telas que ligam ou desligam: refaz os painéis
+// screens that connect or disconnect: redo the panels
 _ = NotificationCenter.default.addObserver(
   forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
 ) { _ in refazTelas(telasEscolhidas) }
@@ -157,7 +157,7 @@ ajudante.aoMudar = {
   let escolhidas = ajudante.telas
   let teclado = ajudante.digitando
   let donoAgora = dono
-  // só duas cenas: a da tela do mouse e a das outras (montadas aqui, na fila do ajudante)
+  // only two scenes: the mouse screen's and the others' (built here, on the helper's queue)
   let vDono = ajudante.vistaAtual
   let vOutras: Vista =
     vDono == .aberto ? (ajudante.avisoAtivo || ajudante.convite != nil ? .aviso : .recolhido) : vDono
@@ -180,7 +180,7 @@ ajudante.aoMudar = {
       notch.aceitaTeclado(teclado && n == donoAgora)
     }
   }
-  // o aviso dura 3 s; reação mais nova adia, e o tempo velho não tira
+  // the notice lasts 3 s; a newer reaction postpones, and the old timer does not remove it
   if ajudante.avisoAtivo, ajudante.avisoSeq != avisoAgendado {
     avisoAgendado = ajudante.avisoSeq
     let seq = avisoAgendado
@@ -195,17 +195,17 @@ fila.sync {
   manda(ajudante.inicio())
 }
 sistema.comeca()
-// o microfone em uso por outro app pode ser uma chamada: o app decide se convida para gravar
+// the microphone in use by another app may be a call: the app decides whether to invite to record
 let microfone = Microfone(fila: fila) { emUso, apps in manda(escreve(.microfone(emUso: emUso, apps: apps))) }
 microfone.comeca()
 
-// o stdin é lido numa thread própria: a principal fica com o laço de eventos do AppKit
+// stdin is read on its own thread: the main one stays with the AppKit event loop
 let leitor = Thread {
   while let linha = readLine(strippingNewline: true) {
     let encerrado: Bool = fila.sync {
       let antes = Set(ajudante.pedidos.map(\.id))
       for resposta in ajudante.recebe(linha) { manda(resposta) }
-      // um toque leve no trackpad quando chega um pedido novo (só sente quem está com o dedo nele)
+      // a light tap on the trackpad when a new request arrives (only felt by whoever has a finger on it)
       if ajudante.pedidos.contains(where: { !antes.contains($0.id) }) {
         DispatchQueue.main.async {
           NSHapticFeedbackManager.defaultPerformer.perform(.generic, performanceTime: .now)

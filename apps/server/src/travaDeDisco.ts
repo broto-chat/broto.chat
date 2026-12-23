@@ -31,10 +31,10 @@ export function textoDaTrava(livre: number, idioma: Idioma = 'en') {
 export function passaTravado(metodo: string, caminho: string) {
   if (metodo === 'GET' || metodo === 'HEAD' || metodo === 'OPTIONS' || metodo === 'DELETE') return true
   return [
-    '/api/conta/entrar',
-    '/api/conta/sair',
-    '/api/conta/entrar-neste-computador',
-    '/api/servidor/disco/copias-antigas',
+    '/api/account/sign-in',
+    '/api/account/sign-out',
+    '/api/account/sign-in-this-computer',
+    '/api/server/disk/old-backups',
   ].includes(caminho)
 }
 

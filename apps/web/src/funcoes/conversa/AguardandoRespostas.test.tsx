@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { AguardandoRespostas } from './AguardandoRespostas'
 
 const ex = (o: Partial<Execucao>) =>
-  ({ id: 'e1', agenteId: 'g', estado: 'na_fila', tentarEm: null, passos: [], titulo: 'x', ...o }) as Execucao
+  ({ id: 'e1', agenteId: 'g', estado: 'queued', tentarEm: null, passos: [], titulo: 'x', ...o }) as Execucao
 
 describe('AguardandoRespostas', () => {
   test('esperando o limite voltar aparece em pausa, com a hora, e não trabalhando', () => {

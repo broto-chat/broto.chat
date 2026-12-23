@@ -1,34 +1,34 @@
-# Rebuild do app no computador
+# App rebuild on the computer
 
-Passo a passo (automatizado em `scripts/rebuild-mac.sh`) para trocar o app instalado por um commit novo da `main` sem deixar o servidor fora do ar.
+Walkthrough (automated in `scripts/rebuild-mac.sh`) to replace the installed app with a new `main` commit without taking the server down.
 
-## Antes da troca
+## Before the swap
 
-1. Confira o CI da `main` no commit que vai subir (ci e CodeQL verdes).
-2. Faça a cópia do banco e rode `integrity_check` nela.
-3. Guarde o app atual como rollback (`backup-app-pre-<commit>`).
+1. Check the CI of `main` at the commit you will ship (ci and CodeQL green).
+2. Make the database backup and run `integrity_check` on it.
+3. Keep the current app as a rollback (`backup-app-pre-<commit>`).
 
-## Troca
+## Swap
 
-1. Peça para o app antigo fechar.
-2. Se ele não fechar em alguns segundos (o pedido de fechar via `osascript` dá timeout), encerre o processo antigo com `pkill -9` antes de abrir o novo. O `scripts/rebuild-mac.sh` faz isso sozinho, guarda o banco e o app anterior, e sai com erro se o servidor não responder, ou não for o commit esperado, depois da troca. Com o app antigo vivo, o servidor novo não sobe. Se o script morrer por `kill -9`, a trava `rebuild.lock` fica na pasta de trabalho (`BROTO_REBUILD_DIR`, padrão `~/broto-rebuild`) e se remove à mão com `rmdir`. O backup do banco guarda segredos cifrados, por isso a pasta é só do dono (`chmod 700`).
-3. Instale o app novo e abra.
+1. Ask the old app to quit.
+2. If it does not quit within a few seconds (the quit request via `osascript` times out), end the old process with `pkill -9` before opening the new one. `scripts/rebuild-mac.sh` does this by itself, keeps the database and the previous app, and exits with an error if the server does not respond, or is not the expected commit, after the swap. With the old app alive, the new server does not come up. If the script dies from `kill -9`, the `rebuild.lock` lock stays in the work folder (`BROTO_REBUILD_DIR`, default `~/broto-rebuild`) and is removed by hand with `rmdir`. The database backup holds encrypted secrets, so the folder is owner-only (`chmod 700`).
+3. Install the new app and open it.
 
-## Depois da troca
+## After the swap
 
-1. `/api/health` responde 200, com o commit esperado em `build.commit` e o campo `publico`.
-2. `/api/mcp/ponte` responde diferente de 404 (401 ou 405 estão certos).
-3. Servidor e notch estão rodando.
-4. Anote se o macOS pediu liberação do Chaveiro. O esperado é não pedir nada novo. Olhe a tela durante a subida e escreva "sim" ou "não" na tabela; sem observação direta, escreva "não observado".
-5. Se o servidor não subiu, volte o app guardado como rollback e abra de novo.
+1. `/api/health` answers 200, with the expected commit in `build.commit` and the `publico` field.
+2. `/api/mcp/bridge` answers something other than 404 (401 or 405 are right).
+3. Server and notch are running.
+4. Note whether macOS asked for Keychain access. The expectation is that it asks for nothing new. Watch the screen during startup and write "yes" or "no" in the table; without direct observation, write "not observed".
+5. If the server did not come up, put back the app kept as rollback and open it again.
 
-## Registro de ocorrências
+## Occurrence log
 
-Quando o app antigo não fechar, anote aqui o comando usado para encerrar o processo e a saída dele.
+When the old app does not quit, note here the command used to end the process and its output.
 
-| Data | Commit | Comando e saída | Chaveiro pediu liberação? |
+| Date | Commit | Command and output | Did Keychain ask for access? |
 | --- | --- | --- | --- |
-| 15/12/2026 | b67995b | `pkill -9` no app antigo, depois abrir o novo | não observado |
-| 15/12/2026 | 6adb78c | osascript deu timeout (-1712), servidor e notch não subiram; `pkill -9` no app antigo e abrir de novo | não observado |
-| 15/12/2026 | 3ca7670 | script novo: osascript deu timeout (-1712), "app antigo nao fechou em 10s: pkill -9", servidor e notch novos subiram (health 200, ponte 405) | não observado |
-| 15/12/2026 | 684926c | script novo: osascript deu timeout (-1712), esperou 10s, `pkill -9`, servidor e notch novos subiram (health 200, ponte 405). Segunda ocorrência limpa seguida | não observado |
+| 2026-12-15 | b67995b | `pkill -9` on the old app, then open the new one | not observed |
+| 2026-12-15 | 6adb78c | osascript timed out (-1712), server and notch did not come up; `pkill -9` on the old app and open again | not observed |
+| 2026-12-15 | 3ca7670 | new script: osascript timed out (-1712), "old app did not close in 10s: pkill -9", new server and notch came up (health 200, bridge 405) | not observed |
+| 2026-12-15 | 684926c | new script: osascript timed out (-1712), waited 10s, `pkill -9`, new server and notch came up (health 200, bridge 405). Second clean occurrence in a row | not observed |

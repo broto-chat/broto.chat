@@ -203,10 +203,10 @@ function aplicaEquipeDemo(
     if (!cx) throw new ErroPedido(404, 'App not found.')
     const antes = {
       ...(item.dados.nome ? { nome: cx.nome } : {}),
-      ...(item.dados.ligada !== undefined ? { ligada: cx.estado !== 'desligada' } : {}),
+      ...(item.dados.ligada !== undefined ? { ligada: cx.estado !== 'disconnected' } : {}),
     }
     if (item.dados.nome) cx.nome = item.dados.nome
-    if (item.dados.ligada !== undefined) cx.estado = item.dados.ligada ? 'ligada' : 'desligada'
+    if (item.dados.ligada !== undefined) cx.estado = item.dados.ligada ? 'connected' : 'disconnected'
     avisa({ tipo: 'conexao', conexao: cx })
     return {
       ...base,

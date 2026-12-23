@@ -19,7 +19,7 @@ export function CartaoDoDisco({ ws }: { ws: string }) {
   const [semAcesso, setSemAcesso] = useState(false)
   const [dispensado, setDispensado] = usePreferencia('disco-quase-cheio-dispensado', false)
   const le = () =>
-    pede<LivreNoDisco | null>('GET', '/servidor/disco/livre')
+    pede<LivreNoDisco | null>('GET', '/server/disk/free')
       .then((d) => {
         setDisco(d)
         if (d?.nivel === 'ok' && dispensado) setDispensado(false)

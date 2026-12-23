@@ -270,7 +270,7 @@ export function paraServidor(): Promise<void> {
 }
 
 export async function sistema<T>(caminho: string, corpo?: unknown): Promise<T> {
-  const r = await fetch(`${endereco()}/api/sistema/${caminho}`, {
+  const r = await fetch(`${endereco()}/api/system/${caminho}`, {
     method: corpo ? 'POST' : 'GET',
     headers: { 'x-broto-app': tokenDoApp, ...(corpo ? { 'content-type': 'application/json' } : {}) },
     ...(corpo ? { body: JSON.stringify(corpo) } : {}),

@@ -1,5 +1,5 @@
 const RISO = /(?:^|[^\p{L}])(?:k{3,}|(?:ha|he){2,}|(?:rs){2,}|hehe+)(?![\p{L}])|😂|🤣/iu
-const ELOGIO = /obrigad|valeu|[oó]timo trabalho|👏/iu
+const ELOGIO = /obrigad|valeu|[oó]timo trabalho|thank|great job|nice work|👏/iu
 
 export const LIMITE_LONGA = 400
 export const REPETE_DIGITACAO_MS = 4000

@@ -6,37 +6,37 @@ import { json, n, ou, paraWorkspace, s } from '../linhas'
 export class Sso extends BaseBanco {
   contaSso(workspaceId: Id, pessoaId: Id) {
     const l = this.um(
-      'SELECT * FROM sso_contas WHERE workspace_id = ? AND pessoa_id = ?',
+      'SELECT * FROM sso_accounts WHERE workspace_id = ? AND person_id = ?',
       workspaceId,
       pessoaId,
     )
-    return l ? { origem: s(l.origem), sujeito: s(l.sujeito), dona: n(l.dona) === 1 } : null
+    return l ? { origem: s(l.source), sujeito: s(l.subject), dona: n(l.is_owner) === 1 } : null
   }
 
   pessoaDoSso(workspaceId: Id, origem: string, sujeito: string): Id | null {
     if (!origem || !sujeito) return null
     const l = this.um(
-      'SELECT pessoa_id FROM sso_contas WHERE workspace_id = ? AND origem = ? AND sujeito = ?',
+      'SELECT person_id FROM sso_accounts WHERE workspace_id = ? AND source = ? AND subject = ?',
       workspaceId,
       origem,
       sujeito,
     )
-    return l ? s(l.pessoa_id) : null
+    return l ? s(l.person_id) : null
   }
 
   ligaSso(workspaceId: Id, pessoaId: Id, d: { origem: string; sujeito: string; dona: boolean }) {
     this.sql.transaction(() => {
       this.roda(
-        "UPDATE sso_contas SET origem = '', sujeito = '' WHERE workspace_id = ? AND origem = ? AND sujeito = ? AND pessoa_id <> ?",
+        "UPDATE sso_accounts SET source = '', subject = '' WHERE workspace_id = ? AND source = ? AND subject = ? AND person_id <> ?",
         workspaceId,
         d.origem,
         d.sujeito,
         pessoaId,
       )
       this.roda(
-        `INSERT INTO sso_contas (workspace_id, pessoa_id, origem, sujeito, dona, criado_em) VALUES (?, ?, ?, ?, ?, ?)
-          ON CONFLICT (workspace_id, pessoa_id) DO UPDATE SET origem = excluded.origem,
-          sujeito = excluded.sujeito, dona = max(dona, excluded.dona)`,
+        `INSERT INTO sso_accounts (workspace_id, person_id, source, subject, is_owner, created_at) VALUES (?, ?, ?, ?, ?, ?)
+          ON CONFLICT (workspace_id, person_id) DO UPDATE SET source = excluded.source,
+          subject = excluded.subject, is_owner = max(is_owner, excluded.is_owner)`,
         workspaceId,
         pessoaId,
         d.origem,
@@ -49,12 +49,12 @@ export class Sso extends BaseBanco {
 
   dominioSso(workspaceId: Id, dominio: string, tokenNovo: () => string) {
     const d = dominio.trim().toLowerCase()
-    let l = this.um('SELECT * FROM sso_dominios WHERE workspace_id = ? AND dominio = ?', workspaceId, d)
+    let l = this.um('SELECT * FROM sso_domains WHERE workspace_id = ? AND domain = ?', workspaceId, d)
     if (!l) {
-      this.roda('INSERT INTO sso_dominios VALUES (?, ?, ?, NULL)', workspaceId, d, tokenNovo())
-      l = this.um('SELECT * FROM sso_dominios WHERE workspace_id = ? AND dominio = ?', workspaceId, d)
+      this.roda('INSERT INTO sso_domains VALUES (?, ?, ?, NULL)', workspaceId, d, tokenNovo())
+      l = this.um('SELECT * FROM sso_domains WHERE workspace_id = ? AND domain = ?', workspaceId, d)
     }
-    return { dominio: d, token: s(l?.token), provado: ou<number>(l?.provado_em) !== null }
+    return { dominio: d, token: s(l?.token), provado: ou<number>(l?.proven_at) !== null }
   }
 
   provaDominioSso(workspaceId: Id, dominio: string): boolean {
@@ -63,7 +63,7 @@ export class Sso extends BaseBanco {
     if (dono && dono !== workspaceId) return false
     try {
       this.roda(
-        'UPDATE sso_dominios SET provado_em = coalesce(provado_em, ?) WHERE workspace_id = ? AND dominio = ?',
+        'UPDATE sso_domains SET proven_at = coalesce(proven_at, ?) WHERE workspace_id = ? AND domain = ?',
         Date.now(),
         workspaceId,
         d,
@@ -75,14 +75,14 @@ export class Sso extends BaseBanco {
   }
 
   dominiosProvadosSso(): { workspaceId: Id; dominio: string; token: string }[] {
-    return this.todos(
-      'SELECT workspace_id, dominio, token FROM sso_dominios WHERE provado_em IS NOT NULL',
-    ).map((l) => ({ workspaceId: s(l.workspace_id), dominio: s(l.dominio), token: s(l.token) }))
+    return this.todos('SELECT workspace_id, domain, token FROM sso_domains WHERE proven_at IS NOT NULL').map(
+      (l) => ({ workspaceId: s(l.workspace_id), dominio: s(l.domain), token: s(l.token) }),
+    )
   }
 
   soltaProvaDominioSso(workspaceId: Id, dominio: string) {
     this.roda(
-      'UPDATE sso_dominios SET provado_em = NULL WHERE workspace_id = ? AND dominio = ?',
+      'UPDATE sso_domains SET proven_at = NULL WHERE workspace_id = ? AND domain = ?',
       workspaceId,
       dominio.trim().toLowerCase(),
     )
@@ -90,7 +90,7 @@ export class Sso extends BaseBanco {
 
   donoDoDominioSso(dominio: string): Id | null {
     const l = this.um(
-      'SELECT workspace_id FROM sso_dominios WHERE dominio = ? AND provado_em IS NOT NULL',
+      'SELECT workspace_id FROM sso_domains WHERE domain = ? AND proven_at IS NOT NULL',
       dominio.trim().toLowerCase(),
     )
     return l ? s(l.workspace_id) : null
@@ -98,26 +98,22 @@ export class Sso extends BaseBanco {
 
   soltaDominiosSso(workspaceId: Id, ficam: string[]) {
     const manter = new Set(ficam.map((x) => x.trim().toLowerCase()))
-    for (const l of this.todos('SELECT dominio FROM sso_dominios WHERE workspace_id = ?', workspaceId))
-      if (!manter.has(s(l.dominio)))
-        this.roda(
-          'DELETE FROM sso_dominios WHERE workspace_id = ? AND dominio = ?',
-          workspaceId,
-          s(l.dominio),
-        )
+    for (const l of this.todos('SELECT domain FROM sso_domains WHERE workspace_id = ?', workspaceId))
+      if (!manter.has(s(l.domain)))
+        this.roda('DELETE FROM sso_domains WHERE workspace_id = ? AND domain = ?', workspaceId, s(l.domain))
   }
 
   workspacesComSso(): Workspace[] {
-    return this.todos("SELECT * FROM workspaces WHERE json_extract(ajustes, '$.sso.ativo') = 1").map(
+    return this.todos("SELECT * FROM workspaces WHERE json_extract(settings, '$.sso.ativo') = 1").map(
       paraWorkspace,
     )
   }
 
   workspacesDe(pessoaId: Id): (Workspace & { cargo: Cargo })[] {
     return this.todos(
-      'SELECT w.*, m.cargo FROM workspaces w JOIN membros m ON m.workspace_id = w.id WHERE m.pessoa_id = ? ORDER BY w.criado_em',
+      'SELECT w.*, m.role FROM workspaces w JOIN members m ON m.workspace_id = w.id WHERE m.person_id = ? ORDER BY w.created_at',
       pessoaId,
-    ).map((l) => ({ ...paraWorkspace(l), cargo: s(l.cargo) as Cargo }))
+    ).map((l) => ({ ...paraWorkspace(l), cargo: s(l.role) as Cargo }))
   }
 
   todosWorkspaces(): Workspace[] {
@@ -126,11 +122,11 @@ export class Sso extends BaseBanco {
 
   cargo(workspaceId: Id, pessoaId: Id): Cargo | null {
     const l = this.um(
-      'SELECT cargo FROM membros WHERE workspace_id = ? AND pessoa_id = ?',
+      'SELECT role FROM members WHERE workspace_id = ? AND person_id = ?',
       workspaceId,
       pessoaId,
     )
-    return l ? (s(l.cargo) as Cargo) : null
+    return l ? (s(l.role) as Cargo) : null
   }
 
   atualizaWorkspace(this: Banco, id: Id, dados: { nome?: string; ajustes?: Partial<AjustesWorkspace> }) {
@@ -138,22 +134,22 @@ export class Sso extends BaseBanco {
     if (!w) return null
     const nome = dados.nome?.trim() || w.nome
     const ajustes = { ...w.ajustes, ...dados.ajustes }
-    this.roda('UPDATE workspaces SET nome = ?, ajustes = ? WHERE id = ?', nome, JSON.stringify(ajustes), id)
+    this.roda('UPDATE workspaces SET name = ?, settings = ? WHERE id = ?', nome, JSON.stringify(ajustes), id)
     return this.workspace(id)
   }
 
   membros(workspaceId: Id): MembroEquipe[] {
     return this.todos(
-      'SELECT p.id, p.nome, p.email, m.cargo, m.cargos, m.setores, m.escopo FROM membros m JOIN pessoas p ON p.id = m.pessoa_id WHERE m.workspace_id = ? ORDER BY p.nome',
+      'SELECT p.id, p.name, p.email, m.role, m.team_roles, m.departments, m.scope FROM members m JOIN people p ON p.id = m.person_id WHERE m.workspace_id = ? ORDER BY p.name',
       workspaceId,
     ).map((l) => ({
       id: s(l.id),
-      nome: s(l.nome),
+      nome: s(l.name),
       email: s(l.email),
-      cargo: s(l.cargo) as Cargo,
-      cargos: json<Id[]>(l.cargos, []),
-      setores: json<Id[]>(l.setores, []),
-      escopo: (ou(l.escopo) as Escopo | null) ?? null,
+      cargo: s(l.role) as Cargo,
+      cargos: json<Id[]>(l.team_roles, []),
+      setores: json<Id[]>(l.departments, []),
+      escopo: (ou(l.scope) as Escopo | null) ?? null,
     }))
   }
 
@@ -165,7 +161,7 @@ export class Sso extends BaseBanco {
     const m = this.membro(workspaceId, pessoaId)
     if (!m) return null
     this.roda(
-      'UPDATE membros SET setores = ?, escopo = ? WHERE workspace_id = ? AND pessoa_id = ?',
+      'UPDATE members SET departments = ?, scope = ? WHERE workspace_id = ? AND person_id = ?',
       JSON.stringify([...new Set(d.setores ?? m.setores)]),
       d.escopo === undefined ? m.escopo : d.escopo,
       workspaceId,
@@ -176,7 +172,7 @@ export class Sso extends BaseBanco {
 
   mudaCargosDoMembro(workspaceId: Id, pessoaId: Id, cargos: Id[]) {
     this.roda(
-      'UPDATE membros SET cargos = ? WHERE workspace_id = ? AND pessoa_id = ?',
+      'UPDATE members SET team_roles = ? WHERE workspace_id = ? AND person_id = ?',
       JSON.stringify([...new Set(cargos)]),
       workspaceId,
       pessoaId,

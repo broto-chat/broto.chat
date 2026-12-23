@@ -1,16 +1,16 @@
-// Boas-vindas do app: escolher onde o broto.chat roda. Fala com o app por window.brotoInicio.
+// App welcome: choose where broto.chat runs. Talks to the app through window.brotoInicio.
 const app = window.brotoInicio
 const $ = (s) => document.querySelector(s)
 const reduzido = matchMedia('(prefers-reduced-motion: reduce)').matches
-// movimento reduzido: o Broto grande não segue o mouse
+// reduced motion: the big Broto does not follow the mouse
 if (reduzido) $('#abertura broto-pet')?.removeAttribute('follow')
 
-// ---- o jardim: Brotos de várias cores boiando, os de longe menores e desfocados
+// ---- the garden: Brotos of several colors floating, the distant ones smaller and blurred
 
 const CORES = ['ouro', 'bleu', 'vert', 'violet', 'orange', 'rose', 'turquoise', 'ambre']
 const EXPRESSOES = ['heureux', 'curieux', 'neutre', 'attentif', 'timide', 'fier', 'somnolent']
 const sorteio = (() => {
-  // semente fixa: o jardim é o mesmo toda vez que abre
+  // fixed seed: the garden is the same every time it opens
   let s = 7
   return () => {
     s = (s * 16807) % 2147483647
@@ -26,7 +26,7 @@ for (let i = 0; i < 22; i++) {
   b.setAttribute('color', CORES[i % CORES.length])
   b.setAttribute('expression', EXPRESSOES[i % EXPRESSOES.length])
   b.setAttribute('frozen', String((i * 0.37) % 3))
-  // fora do miolo, onde fica o cartão
+  // outside the middle, where the card sits
   let x = sorteio() * 100
   if (x > 32 && x < 68) x = x < 50 ? x - 30 : x + 30
   b.style.left = `${x}%`
@@ -40,7 +40,7 @@ for (let i = 0; i < 22; i++) {
   jardim.append(b)
 }
 
-// ---- telas
+// ---- screens
 
 let info = { comando: '', erro: '', anterior: '' }
 function mostra(tela) {
@@ -57,7 +57,7 @@ const erro = (id, texto) => {
   e.hidden = !texto
 }
 
-// ---- neste computador
+// ---- this computer
 
 const ORDEM = ['pasta', 'servidor', 'pronto']
 app.progresso((p) => {
@@ -73,7 +73,7 @@ async function usaAqui() {
   $('#local-tenta').hidden = true
   const r = await app.usaAqui()
   if (!r.ok) {
-    erro('#erro-local', `Não deu para ligar aqui: ${r.erro}`)
+    erro('#erro-local', tx('couldNotStart', { erro: r.erro }))
     $('#local-tenta').hidden = false
     for (const li of document.querySelectorAll('#passos li.agora')) li.className = ''
   }
@@ -81,7 +81,7 @@ async function usaAqui() {
 $('#op-local').addEventListener('click', usaAqui)
 $('#local-tenta').addEventListener('click', usaAqui)
 
-// ---- num servidor
+// ---- on a server
 
 const campo = $('#endereco')
 campo.addEventListener('input', () => {
@@ -90,9 +90,9 @@ campo.addEventListener('input', () => {
 async function entra(endereco) {
   erro('#erro-servidor', '')
   $('#entra').disabled = true
-  $('#entra').textContent = 'Entrando…'
+  $('#entra').textContent = tx('entering')
   const r = await app.entra(endereco)
-  $('#entra').textContent = 'Entrar'
+  $('#entra').textContent = tx('enter')
   $('#entra').disabled = false
   if (!r.ok) erro('#erro-servidor', r.erro)
   return r
@@ -101,13 +101,19 @@ $('#form-servidor').addEventListener('submit', (e) => {
   e.preventDefault()
   if (campo.value.trim()) entra(campo.value)
 })
+const vazio = (texto) => {
+  const li = document.createElement('li')
+  li.className = 'vazio'
+  li.textContent = texto
+  return li
+}
 async function procura() {
   const ul = $('#lista-encontrados')
-  ul.innerHTML = '<li class="vazio">Procurando neste computador e na rede do Tailscale…</li>'
+  ul.replaceChildren(vazio(tx('searchingNetwork')))
   const achados = await app.procura()
-  ul.innerHTML = ''
+  ul.replaceChildren()
   if (!achados.length) {
-    ul.innerHTML = '<li class="vazio">Nenhum por perto. Digite o endereço acima.</li>'
+    ul.append(vazio(tx('nonNearby')))
     return
   }
   for (const a of achados) {
@@ -116,11 +122,11 @@ async function procura() {
     nome.className = 'nome'
     nome.innerHTML = '<strong></strong><small></small>'
     nome.querySelector('strong').textContent = a.nome
-    nome.querySelector('small').textContent = a.aqui ? 'O broto.chat está rodando aqui' : a.endereco
+    nome.querySelector('small').textContent = a.aqui ? tx('runningHere') : a.endereco
     const b = document.createElement('button')
     b.type = 'button'
     b.className = 'botao pequeno'
-    b.textContent = 'Usar'
+    b.textContent = tx('use')
     b.addEventListener('click', () => {
       campo.value = a.endereco
       entra(a.endereco)
@@ -133,9 +139,9 @@ $('#procura').addEventListener('click', procura)
 $('#op-servidor').addEventListener('click', () => mostra('servidor'))
 $('#ir-servidor').addEventListener('click', () => mostra('servidor'))
 
-// ---- nuvem
+// ---- cloud
 
-// enquanto a nuvem não abre, o cartão fica à vista mas desligado, com "em breve"
+// until the cloud opens, the card stays visible but disabled, with "coming soon"
 if (app.nuvemAberta)
   app
     .nuvemAberta()
@@ -144,8 +150,11 @@ if (app.nuvemAberta)
       const b = $('#op-nuvem')
       b.disabled = true
       b.classList.add('em-breve')
-      b.querySelector('strong').insertAdjacentHTML('beforeend', ' <em class="selo">em breve</em>')
-      b.querySelector('small').textContent = 'Ainda não abriu. Comece neste computador e leve o time depois.'
+      const selo = document.createElement('em')
+      selo.className = 'selo'
+      selo.textContent = tx('soon')
+      b.querySelector('strong').append(' ', selo)
+      b.querySelector('small').textContent = tx('cloudNotOpen')
     })
     .catch(() => {})
 
@@ -158,18 +167,18 @@ $('#op-nuvem').addEventListener('click', async () => {
   if (!r.ok) erro('#erro-boas', r.erro)
 })
 
-// ---- instalar num servidor
+// ---- install on a server
 
 for (const id of ['#ver-instalar', '#ver-instalar-2'])
   $(id).addEventListener('click', () => mostra('instalar'))
 const copiado = (b) => {
   const antes = b.textContent
-  b.textContent = 'Copiado'
+  b.textContent = tx('copied')
   setTimeout(() => {
     b.textContent = antes
   }, 1400)
 }
-// o jeito de chegar ao servidor decide o comando: sem domínio nem Tailscale, só um túnel SSH alcança
+// the way to reach the server decides the command: without a domain or Tailscale, only an SSH tunnel gets there
 let jeito = 'dominio'
 let pronto = { comando: '', instrucoes: '' }
 const atualizaComando = async () => {
@@ -181,7 +190,7 @@ const atualizaComando = async () => {
   $('#depois').textContent = r.depois ?? ''
   const falta = 'erro' in r
   pronto = falta ? { comando: '', instrucoes: '' } : { comando: r.comando, instrucoes: r.instrucoes }
-  $('#comando').textContent = falta ? 'Escreva o domínio acima para montar o comando.' : r.comando
+  $('#comando').textContent = falta ? tx('typeDomain') : r.comando
   $('#copia-comando').disabled = falta
   $('#copia-instrucoes').disabled = falta
   const mostraErro = falta && $('#dominio').value.trim() !== ''
@@ -221,7 +230,7 @@ $('#copia-instrucoes').addEventListener('click', (e) => {
   copiado(e.currentTarget)
 })
 
-// ---- não alcançou o de sempre
+// ---- did not reach the usual one
 
 $('#outro-lugar').addEventListener('click', () => mostra('boas'))
 $('#tenta-anterior').addEventListener('click', async (e) => {
@@ -231,7 +240,7 @@ $('#tenta-anterior').addEventListener('click', async (e) => {
   if (!r.ok) $('#erro-texto').textContent = r.erro
 })
 
-// ---- começo: a abertura e depois o cartão
+// ---- start: the intro and then the card
 ;(async () => {
   info = await app.info()
   montaJeitos(info.jeitos ?? [])

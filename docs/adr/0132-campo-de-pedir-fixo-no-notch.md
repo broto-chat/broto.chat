@@ -1,18 +1,18 @@
-# 0132. O campo de pedir fica sempre embaixo do notch aberto
+# 0132. The ask field always sits below the open notch
 
-Data: 16/12/2026 · Estado: aceito (corrige o ADR 0049 no lugar do campo)
+Date: 2026-12-16 · Status: accepted (corrects ADR 0049 on the field's placement)
 
-## Contexto
+## Context
 
-O campo para pedir algo à Seiva aparecia em dois lugares: no "Tudo em dia" da aba "pede você" e dentro do cartão da conversa. Pedidos de "Abrir no app" só saem da fila quando a pessoa os abre no app, então a fila quase nunca fica vazia e o campo da primeira aba quase nunca aparecia. Para pedir, a pessoa tinha de achar a aba da conversa.
+The field for asking Seiva something appeared in two places: in the "All caught up" state of the "needs you" tab and inside the conversation card. "Open in app" requests only leave the queue when the person opens them in the app, so the queue is almost never empty and the field on the first tab almost never showed. To ask something, the person had to find the conversation tab.
 
-## Decisão
+## Decision
 
-- **Um campo só, embaixo das duas abas,** visível sempre que o notch está aberto. O aviso do cofre continua embaixo dele (ADR 0049).
-- **O aberto tem a mesma altura nas duas abas:** a faixa, o cartão de 200 pt, o campo (70 pt) e a borda. É a altura que a conversa já tinha; a aba "pede você" cresce 70 pt e a troca de aba não muda mais o tamanho.
-- No Windows, sem faixa em cima, as abas e o fechar ficam à esquerda do campo.
+- **A single field, below both tabs,** visible whenever the notch is open. The vault notice stays below it (ADR 0049).
+- **The open state has the same height on both tabs:** the strip, the 200 pt card, the field (70 pt) and the border. It is the height the conversation already had; the "needs you" tab grows 70 pt and switching tabs no longer changes the size.
+- On Windows, with no strip on top, the tabs and the close button sit to the left of the field.
 
-## Consequências
+## Consequences
 
-- Pedir à Seiva não depende mais de a fila estar vazia nem de trocar de aba.
-- A conta de tamanho perde a aba: o ajudante em Swift e o do Windows deixam de saber qual aba está aberta para medir o notch.
+- Asking Seiva no longer depends on the queue being empty or on switching tabs.
+- The size calculation loses the tab: the Swift helper and the Windows one no longer need to know which tab is open to measure the notch.

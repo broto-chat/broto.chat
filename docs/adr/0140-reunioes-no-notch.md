@@ -1,34 +1,34 @@
-# 0140. As reuniões no notch: gravando, convite para gravar, chamada identificada e notas prontas
+# 0140. Meetings in the notch: recording, invitation to record, identified call and notes ready
 
-Data: 17/12/2026 · Estado: aceito (amplia os ADRs 0039, 0138 e 0139)
+Date: 2026-12-17 · Status: accepted (extends ADRs 0039, 0138 and 0139)
 
-## Contexto
+## Context
 
-As reuniões (ADR 0138) e a agenda (ADR 0139) viviam só na página do broto. Durante uma chamada, a pessoa está na janela da chamada, não no broto: o notch do Mac é onde ela olha sem sair do que está fazendo. Ferramentas como o Granola mostram ali que estão gravando, avisam a reunião da agenda e notam quando uma chamada começou.
+Meetings (ADR 0138) and the calendar (ADR 0139) lived only on the broto page. During a call, the person is in the call window, not in broto: the Mac notch is where they look without leaving what they are doing. Tools like Granola show there that they are recording, announce the calendar meeting and notice when a call has started.
 
-## Decisão
+## Decision
 
-1. **O notch mostra a reunião, quem grava é a página.** O microfone e o som da chamada continuam na página do broto (ADR 0138). A página conta ao app o estado (`broto:reuniao:estado`: gravando, terminando ou escrevendo as notas, o título, o tempo, o volume, se o som da chamada chega, as três últimas falas e se ela própria usa o microfone); o app confere no formato do protocolo e repassa ao ajudante. O áudio e o texto inteiro nunca vão ao notch.
-2. **Protocolo do notch, versão 1, com mensagens novas** nos dois lados (TypeScript e Swift, com os exemplos em `v1.json`): `reuniao` e `convite` (app → ajudante); `gravar`, `terminar`, `abrirReuniao`, `dispensar` e `microfone` (ajudante → app). Campo a mais ou fora do limite derruba a mensagem, como as outras.
-3. **As vistas:**
-   - recolhido gravando: o ponto vermelho e as barrinhas no lugar do braço direito, o tempo no lugar do "pede você"; escrevendo as notas, o ponto cinza e "notas…";
-   - o aberto ganha a aba **Reunião**: gravando, o título, o tempo, as ondas, as últimas falas (Você e Outros) e Abrir notas e Terminar; sem gravação, "Gravar reunião";
-   - **convite** (a reunião da agenda que vai começar, ou a chamada identificada): um aviso que fica até a pessoa decidir; ao passar o mouse, a aba Reunião com Entrar e gravar, Só gravar (ou Gravar) e Agora não;
-   - **notas prontas**: o aviso de 3 s do braço direito.
-4. **Reunião da agenda:** o aviso `reuniao-comecando` do servidor chega ao app pelo mesmo fluxo de eventos do notch e vira convite, que some 10 minutos depois do começo. Dispensado, não volta.
-5. **Chamada identificada:** o ajudante ouve, pelo CoreAudio, se o microfone padrão está em uso por algum app (sem abrir o microfone nem pedir permissão) e avisa o app. Ligado por 20 s, sem o broto gravando nem usando o microfone (ditado, mensagem de voz), vira o convite "Parece uma chamada". Desligou, o convite sai. Dispensado, o broto não pergunta de novo por 30 minutos.
-6. **Gravar pelo notch é um toque da pessoa:** o app roda a ação na página com `executeJavaScript(..., userGesture)`, porque o navegador só libera o som da chamada com um gesto. "Entrar e gravar" abre o link da chamada pelo app (só `https`). Sem janela, o app abre uma e espera a página ficar pronta.
-7. Fora do Mac, o ajudante em TypeScript (`notchAjudante.ts`) faz o mesmo com a mesma página; só não há a detecção de chamada.
+1. **The notch shows the meeting, the page does the recording.** The microphone and the call sound stay on the broto page (ADR 0138). The page tells the app the state (`broto:reuniao:estado`: recording, finishing or writing the notes, the title, the time, the volume, whether the call sound arrives, the last three lines and whether the page itself is using the microphone); the app checks it against the protocol format and passes it to the helper. The audio and the full text never go to the notch.
+2. **Notch protocol, version 1, with new messages** on both sides (TypeScript and Swift, with examples in `v1.json`): `reuniao` and `convite` (app → helper); `gravar`, `terminar`, `abrirReuniao`, `dispensar` and `microfone` (helper → app). An extra or out-of-limit field drops the message, like the others.
+3. **The views:**
+   - collapsed while recording: the red dot and the little bars in place of the right hand, the time in place of "needs you"; while writing the notes, the gray dot and "notes…";
+   - the open state gains the **Meeting** tab: while recording, the title, the time, the waves, the last lines (You and Others) and Open notes and Finish; with no recording, "Record meeting";
+   - **invitation** (the calendar meeting that is about to start, or the identified call): a notice that stays until the person decides; on hover, the Meeting tab with Join and record, Just record (or Record) and Not now;
+   - **notes ready**: the 3 s notice from the right hand.
+4. **Calendar meeting:** the server's `reuniao-comecando` notice reaches the app through the same event stream as the notch and becomes an invitation, which disappears 10 minutes after the start. Once dismissed, it does not come back.
+5. **Identified call:** the helper listens, through CoreAudio, to whether the default microphone is in use by some app (without opening the microphone or asking for permission) and tells the app. On for 20 s, with broto neither recording nor using the microphone (dictation, voice message), it becomes the "Looks like a call" invitation. When it turns off, the invitation goes away. Once dismissed, broto does not ask again for 30 minutes.
+6. **Recording from the notch is one tap from the person:** the app runs the action in the page with `executeJavaScript(..., userGesture)`, because the browser only releases the call sound with a gesture. "Join and record" opens the call link through the app (`https` only). With no window, the app opens one and waits for the page to be ready.
+7. Outside the Mac, the TypeScript helper (`notchAjudante.ts`) does the same with the same page; there is just no call detection.
 
-## Consequências
+## Consequences
 
-- O notch só segue a agenda com o notch ligado (o fluxo de eventos é dele); a faixa "vai começar" da página continua valendo sem ele.
-- A detecção de chamada não sabe qual app usa o microfone: um app de gravação de áudio por 20 s também convida. O "Agora não" silencia por meia hora.
-- A página manda o estado umas 8 vezes por segundo enquanto grava (o volume das barrinhas); é uma linha pequena por vez.
+- The notch only follows the calendar with the notch turned on (the event stream is its own); the page's "about to start" banner still works without it.
+- Call detection does not know which app uses the microphone: an audio recording app running for 20 s also triggers an invitation. "Not now" silences it for half an hour.
+- The page sends the state about 8 times per second while recording (the bars' volume); it is a small line each time.
 
-## Adendo (2026-12-19): ajustes do notch na página
+## Addendum (2026-12-19): notch settings on the page
 
-- Em Este computador, a pessoa escolhe em quais telas o notch aparece (sem escolha, em todas) e o
-  tamanho. O notch vem ligado por padrão quando o app traz o ajudante.
-- A pessoa pode pedir que o notch não convide para gravar por um app. A página só tira apps dessa
-  lista (voltar a perguntar), nunca põe: pôr é só pelo próprio convite.
+- In This computer, the person chooses which screens the notch appears on (with no choice, all of them) and
+  the size. The notch comes on by default when the app ships with the helper.
+- The person can ask the notch not to invite them to record for an app. The page only removes apps from that
+  list (ask again), never adds: adding happens only through the invitation itself.

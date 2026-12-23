@@ -17,6 +17,6 @@ export function montaNotchWeb(raiz: string, destino: string): string {
 
 if (import.meta.main) {
   const destino = process.argv[2]
-  if (!destino) throw new Error('uso: bun apps/desktop/scripts/notchWeb.ts <pasta>')
+  if (!destino) throw new Error('usage: bun apps/desktop/scripts/notchWeb.ts <folder>')
   console.log(montaNotchWeb(join(import.meta.dir, '..', '..', '..'), destino))
 }

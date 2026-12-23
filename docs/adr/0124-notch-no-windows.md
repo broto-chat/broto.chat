@@ -1,32 +1,32 @@
-# 0124. O notch no Windows é uma janela do app com a mesma página do Mac
+# 0124. The notch on Windows is an app window with the same page as the Mac
 
-Data: 16/12/2026 · Estado: aceito (estende o ADR 0123)
+Date: 2026-12-16 · Status: accepted (extends ADR 0123)
 
-## Contexto
+## Context
 
-O notch do braço direito (ADR 0123) existia só no Mac, num ajudante em Swift. No Windows não há notch nem Swift, e o desenho aprovado para lá é diferente: a ilha flutua no topo da tela, sem a faixa que no Mac guarda o lugar da câmera.
+The right hand's notch (ADR 0123) existed only on the Mac, in a Swift helper. On Windows there is no notch and no Swift, and the design approved for it is different: the island floats at the top of the screen, without the strip that on the Mac holds the camera's place.
 
-## Decisão
+## Decision
 
-- **Uma janela do Electron**, sem borda, transparente, sempre na frente e fora da barra de tarefas. Ela fica no topo da tela principal, centrada na área de trabalho, e abre a mesma página do Mac (`notch-web`). O pacote do Windows passa a levar essa pasta.
-- **O ajudante roda dentro do app** (`notchAjudante.ts`), com as mesmas regras do ajudante em Swift: vistas, aviso de 3 s, recolher depois de 0,6 s ou de 15 s, uma decisão por vez e a conversa só em memória. Ele fala a mesma ponte. Para a `PonteNotch`, a janela é só mais um processo, então a assinatura do servidor, as decisões e a conversa são as mesmas do Mac. Os testes dele leem os mesmos exemplos de `protocolo/v1.json`.
-- **Desenho:** fechado, uma pílula de 150 × 32 a 10 pt do topo. No aviso, 440 × 58. Aberto, 660 × 220 na aba "pede você" e 660 × 290 na conversa, com cantos redondos e sombra. Sem a faixa do notch, as abas e o fechar ficam embaixo do braço direito, dentro do cartão.
-- **Mouse e teclado:** fora da ilha, o clique atravessa a janela (`setIgnoreMouseEvents` com `forward`). A página avisa quando o mouse entra e sai. A janela não pega o foco; só o pega enquanto a pessoa está no campo de texto, e devolve ao sair.
-- **Sem rede:** a página só abre arquivos da própria pasta, numa sessão que não grava nada. Navegar e abrir janela são recusados. O preload só repassa o que a pessoa fez, e o processo principal confere cada mensagem.
-- **O ajuste "Broto no notch"** aparece no Windows e vem ligado. A pessoa pode desligar. No Linux, segue sem notch.
+- **An Electron window**, borderless, transparent, always on top and out of the taskbar. It sits at the top of the main screen, centered on the work area, and opens the same page as the Mac (`notch-web`). The Windows package now carries that folder.
+- **The helper runs inside the app** (`notchAjudante.ts`), with the same rules as the Swift helper: views, a 3 s notice, collapse after 0.6 s or 15 s, one decision at a time and the conversation only in memory. It speaks the same bridge. To the `PonteNotch`, the window is just one more process, so the server's subscription, the decisions and the conversation are the same as on the Mac. Its tests read the same examples from `protocolo/v1.json`.
+- **Design:** closed, a 150 × 32 pill at 10 pt from the top. On a notice, 440 × 58. Open, 660 × 220 on the "needs you" tab and 660 × 290 on the conversation, with rounded corners and a shadow. Without the notch strip, the tabs and the close button sit below the right hand, inside the card.
+- **Mouse and keyboard:** outside the island, clicks pass through the window (`setIgnoreMouseEvents` with `forward`). The page reports when the mouse enters and leaves. The window does not take focus; it only takes it while the person is in the text field, and gives it back on leaving.
+- **No network:** the page only opens files from its own folder, in a session that stores nothing. Navigating and opening windows are refused. The preload only relays what the person did, and the main process checks every message.
+- **The "Broto in the notch" setting** shows up on Windows and comes on. The person can turn it off. On Linux, there is still no notch.
 
-## Consequências
+## Consequences
 
-- Uma página para os dois sistemas; o que muda no Windows é a forma da ilha.
-- As regras do ajudante existem em dois lugares (Swift e TypeScript). Os mesmos exemplos da ponte e testes parecidos dos dois lados seguram a igualdade.
-- Ainda não visto num Windows de verdade: a janela foi aberta num Electron sem tela, no Linux, com o fechado, o aberto respondendo uma pergunta e o aviso.
+- One page for both systems; what changes on Windows is the shape of the island.
+- The helper's rules exist in two places (Swift and TypeScript). The same bridge examples and similar tests on both sides keep them equal.
+- Not yet seen on a real Windows: the window was opened in a headless Electron, on Linux, with the closed state, the open state answering a question and the notice.
 
-## Atualização: o texto em dia com o código (21/12/2026)
+## Update: the text in step with the code (2026-12-21)
 
-Decisões seguintes mudaram partes desta. O que vale hoje no Windows:
+Later decisions changed parts of this one. What holds today on Windows:
 
-- **Uma janela por tela, não só na principal.** Desde o ADR 0126 (#670), o notch aparece em todas as telas (ou nas escolhidas em "Telas do notch"), cada uma com a sua janela, centrada no topo da área de trabalho dela. Só a tela do mouse mostra o aberto.
-- **Abrir pede uma pausa** de 0,3 s com o mouse sobre a ilha (ADR 0126). Recolher continua em 0,6 s depois que o mouse sai, e só o texto escrito no campo segura o aberto.
-- **O aberto tem uma altura só**, 660 × 290 nas abas (ADR 0132, #686): o campo de pedir fica sempre embaixo, e as abas e o fechar ficam à esquerda dele, não embaixo do braço direito. Há também a aba das reuniões (ADR 0140).
-- **A largura do aberto segue o "Tamanho do notch"** (ADR 0192, #831): 90%, 100% ou 115% dos 660. A janela transparente tem 900 × 320 para caber a ilha maior. Fechado (150 × 32, a 10 do topo) e aviso (440 × 58) não mudam.
-- **O ajudante** mora em `apps/desktop/src/principal/notch/notchAjudante.ts`, com a janela em `notchJanela.ts`.
+- **One window per screen, not only the main one.** Since ADR 0126 (#670), the notch appears on every screen (or the ones chosen in "Notch screens"), each with its own window, centered at the top of its work area. Only the mouse's screen shows the open state.
+- **Opening takes a pause** of 0.3 s with the mouse over the island (ADR 0126). Collapsing stays at 0.6 s after the mouse leaves, and only text typed in the field holds the open state.
+- **The open state has a single height**, 660 × 290 on the tabs (ADR 0132, #686): the ask field is always at the bottom, and the tabs and the close button sit to the left of it, not below the right hand. There is also the meetings tab (ADR 0140).
+- **The open width follows the "Notch size"** (ADR 0192, #831): 90%, 100% or 115% of the 660. The transparent window is 900 × 320 to fit the larger island. Closed (150 × 32, at 10 from the top) and notice (440 × 58) do not change.
+- **The helper** lives in `apps/desktop/src/principal/notch/notchAjudante.ts`, with the window in `notchJanela.ts`.

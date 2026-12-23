@@ -362,7 +362,7 @@ function rotasScim<E extends Env>(d: {
       if (!nome) throw new ErroScim(400, 'displayName is required.', 'invalidValue')
       const s = db.setores(ws.id).find((x) => x.nome === nome) ?? db.criaSetor(ws.id, { nome, cor: 'bleu' })
       mudaMembros(ws.id, s.id, idsDe(b.members), true)
-      registra(ws.id, 'setor.criado', `grupo ${nome}`, { setorId: s.id })
+      registra(ws.id, 'setor.criado', `group ${nome}`, { setorId: s.id })
       return scim(c, grupo(ws.id, s), 201)
     }),
   )
@@ -466,7 +466,7 @@ export function rotas({ app, w, cfg, db, exige, avisa }: Contexto) {
       tipo: 'scim.token',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: 'Revogou o token SCIM',
+      resumo: 'Revoked the SCIM token',
       dados: {},
     })
     return c.json({ ok: true })

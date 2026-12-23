@@ -106,8 +106,8 @@ export function rotas(p: Pedido): Resposta | undefined {
       return [
         200,
         {
-          aprovacoes: aprovacoes.filter((a) => a.estado === 'pendente'),
-          ativas: execucoes.filter((e) => ['rodando', 'na_fila', 'esperando'].includes(e.estado)),
+          aprovacoes: aprovacoes.filter((a) => a.estado === 'pending'),
+          ativas: execucoes.filter((e) => ['running', 'queued', 'waiting'].includes(e.estado)),
           entregas: entregas.slice(0, 6),
           rotinas: rotinas
             .filter(

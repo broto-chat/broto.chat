@@ -1,120 +1,120 @@
-# Como testar o broto.chat
+# How to test broto.chat
 
-Antes de dar um trabalho como pronto: `bun test`, `bun run typecheck` e `bun run lint` passando, e
-o fluxo visto funcionando. Escolha o caminho mais barato que prova a mudança.
+Before calling a job done: `bun test`, `bun run typecheck` and `bun run lint` passing, and
+the flow seen working. Pick the cheapest path that proves the change.
 
-| Caminho | Quando usar | Custo |
+| Path | When to use | Cost |
 |---|---|---|
-| 1. Testes automáticos | sempre | baixo |
-| 2. Demonstração no navegador | mudança só de tela | baixo |
-| 3. Servidor de dev + navegador | fluxo com servidor, agentes, aprovações | médio |
-| 4. Conector MCP | testar agentes e gestão pela conversa, sem tela | baixo |
-| 5. Chrome da pessoa | conferir no app real de alguém do time | médio, precisa da pessoa |
-| 6. Controle do computador | app de computador, permissões do Mac, bandeja | alto, precisa da pessoa |
-| 7. Electron sem tela (Linux) | app de computador sem ninguém | médio |
+| 1. Automatic tests | always | low |
+| 2. Browser demo | screen-only change | low |
+| 3. Dev server + browser | flow with server, agents, approvals | medium |
+| 4. MCP connector | test agents and management through chat, no screen | low |
+| 5. The person's Chrome | check in a teammate's real app | medium, needs the person |
+| 6. Computer control | desktop app, Mac permissions, tray | high, needs the person |
+| 7. Headless Electron (Linux) | desktop app with nobody there | medium |
 
-## 1. Testes automáticos
+## 1. Automatic tests
 
 ```bash
 bun install
-bun test            # sem rede e sem banco externo; o provedor demo faz o papel do modelo
+bun test            # no network and no external database; the demo provider plays the model
 bun run typecheck
 bun run lint
-bun run ci:local    # as mesmas checagens do CI; --rapido pula a auditoria, que usa rede
+bun run ci:local    # the same checks as CI; --rapido skips the audit, which uses the network
 ```
 
-Regra nova, teste novo na mesma pasta (`*.test.ts`). As regras puras ficam em `packages/tipos` e
-se testam sem servidor.
+A new rule, a new test in the same folder (`*.test.ts`). Pure rules live in `packages/tipos` and
+are tested without a server.
 
-## 2. Demonstração (sem servidor)
+## 2. Demo (no server)
 
-`cd apps/web && bun run demo` gera o front com um servidor falso dentro do navegador
-(`apps/web/src/demo/`), com time, conversas e aprovações prontos. Sirva a pasta gerada com um
-servidor estático. Com `?app=1` no endereço a demo finge a ponte do app de computador e mostra
-Ajustes › Este computador; com `?saiu`, abre já fora da conta, na tela de entrar. O selo de
-demonstração fica no topo e tem um x, para nunca cobrir um botão. Para conferir telas por
-automação, `window.__vai('/w/broto/agentes')` navega sem clicar.
+`cd apps/web && bun run demo` generates the front end with a fake server inside the browser
+(`apps/web/src/demo/`), with a ready-made team, conversations and approvals. Serve the generated folder with a static
+server. With `?app=1` in the address the demo fakes the desktop app bridge and shows
+Settings › This computer; with `?saiu`, it opens already signed out, on the sign-in screen. The demo
+badge sits at the top and has an x, so it never covers a button. To check screens by
+automation, `window.__vai('/w/broto/agentes')` navigates without clicking.
 
-Sobre a mesma demonstração, num Chrome sem tela:
+On top of the same demo, in a headless Chrome:
 
-- `bun run prova --funcao canal --pilotar` segue os passos da função no mapa (como chegar, clicar,
-  digitar, conferir o efeito) e grava retratos e resultado em `prova/pilotagem/`.
-- `bun run prova --desempenho` mede abertura, digitação no #geral, memória e bundle, compara com
-  `broto.desempenho.json` e falha se piorou além da folga; `--descer` grava o que melhorou.
+- `bun run prova --funcao canal --pilotar` follows the function's steps in the map (how to get there, click,
+  type, check the effect) and records screenshots and the result in `prova/pilotagem/`.
+- `bun run prova --desempenho` measures opening, typing in #geral, memory and bundle, compares with
+  `broto.desempenho.json` and fails if it got worse beyond the margin; `--descer` records what improved.
 
-## 3. Servidor de dev
+## 3. Dev server
 
-`bun run dev` sobe o servidor em `:3000` e o front em `:5173`. Crie a conta na primeira tela: vem
-`#geral` e a Lia, em modo demonstração (sem chave) ou com modelo de verdade (`ANTHROPIC_API_KEY`
-ou Ollama). Os dados ficam em `.broto/`; apague a pasta para começar do zero. Scripts de
-Playwright servem para clicar o fluxo e tirar capturas; guarde-os fora do repositório.
+`bun run dev` brings up the server on `:3000` and the front end on `:5173`. Create the account on the first screen: it comes with
+`#geral` and Lia, in demo mode (no key) or with a real model (`ANTHROPIC_API_KEY`
+or Ollama). Data lives in `.broto/`; delete the folder to start from scratch. Playwright scripts
+are good for clicking through the flow and taking screenshots; keep them outside the repository.
 
-## 4. Conector MCP
+## 4. MCP connector
 
-Em Ajustes › Conectar ao Claude, gere o token e rode o comando mostrado
-(`claude mcp add --transport http broto <url>`). Daí um Claude conversa com os agentes
-(`conversar`), lê conversas, decide aprovações e propostas e vê o histórico de mudanças. Ver o
+In Settings › AI › Connect to Claude, generate the token and run the command shown
+(`claude mcp add --transport http broto <url>`). From there a Claude talks to the agents
+(`conversar`), reads conversations, decides approvals and proposals and sees the change history. See
 [ADR 0025](adr/0025-conector-mcp-da-pessoa-e-ponte-do-claude-code.md).
 
-Roteiro de exemplo: "peça à Lia dois devs de backend" e confira o nome de gente, o texto sem
-travessão, a proposta ou criação e o histórico com desfazer.
+Example script: "ask Lia for two backend devs" and check the person's name, the text without an
+em dash, the proposal or creation and the history with undo.
 
-O Claude na nuvem não alcança `localhost`: o endereço precisa ser público e com HTTPS (Tailscale
-funnel ou um domínio).
+Claude in the cloud cannot reach `localhost`: the address must be public and with HTTPS (Tailscale
+funnel or a domain).
 
-## 5. Chrome da pessoa (Claude in Chrome)
+## 5. The person's Chrome (Claude in Chrome)
 
-1. Carregue a skill de Chrome e as ferramentas numa chamada só; comece listando as abas.
-2. Abra uma aba nova no app (o app local prefere `http://localhost:47821`). A sessão é da pessoa:
-   **nunca digite senha**; se pedir login, peça que ela entre.
-3. Confira antes `/api/health`: tem de trazer `app: "broto.chat"` e o campo `publico`. Sem
-   `publico`, o app instalado é antigo.
-4. Leia a página pelo texto, clique pelo que está escrito e filtre o console pelo que interessa.
-   Não clique em nada que abra uma confirmação do navegador sem avisar.
-5. Feche as abas que abriu e relate o que viu, com captura.
+1. Load the Chrome skill and the tools in a single call; start by listing the tabs.
+2. Open a new tab in the app (the local app prefers `http://localhost:47821`). The session is the person's:
+   **never type a password**; if it asks for login, ask them to sign in.
+3. Check `/api/health` first: it must bring `app: "broto.chat"` and the `publico` field. Without
+   `publico`, the installed app is old.
+4. Read the page by its text, click by what is written and filter the console by what matters.
+   Do not click anything that opens a browser confirmation without warning.
+5. Close the tabs you opened and report what you saw, with a screenshot.
 
-## 6. Controle do computador
+## 6. Computer control
 
-Para o que existe fora do navegador: boas-vindas do app, pedidos de permissão do macOS (Gravação
-de tela, Acessibilidade), barra de menu e "Parar os agentes neste computador", atualização.
-Carregue a skill de controle do computador antes do primeiro passo. Permissões do sistema: olhe e
-peça que a pessoa clique; um agente nunca aprova permissão por ela.
+For what exists outside the browser: the app's welcome, macOS permission requests (Screen
+Recording, Accessibility), menu bar and "Stop the agents on this computer", update.
+Load the computer-control skill before the first step. System permissions: look and
+ask the person to click; an agent never approves a permission for them.
 
-## 7. Electron sem tela (Linux)
+## 7. Headless Electron (Linux)
 
 ```bash
-bun run app:linux                                   # gera o zip do app
+bun run app:linux                                   # builds the app zip
 xvfb-run -a ./broto.chat --remote-debugging-port=9222
 ```
 
-Com o Playwright em `connectOverCDP('http://127.0.0.1:9222')` dá para clicar as boas-vindas,
-ligar o servidor local, chamar `window.brotoApp.computador` e conferir a cópia do banco.
+With Playwright on `connectOverCDP('http://127.0.0.1:9222')` you can click through the welcome,
+start the local server, call `window.brotoApp.computador` and check the database backup.
 
-## 8. Atualização numa VPS
+## 8. Update on a VPS
 
-Numa VPS de teste (nunca na do time), instale uma versão antiga e veja a nova entrar pela tela:
+On a test VPS (never the team's), install an old version and watch the new one come in through the screen:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/broto-chat/broto-chat/main/instalar.sh | sh -s -- --versao 0.2.0
 ```
 
-1. Entre como dono. Em até 6 horas a faixa aparece; para não esperar, use **Procurar agora** em
-   Configurações › Servidor.
-2. **Atualizar agora**: a página mostra "Atualizando…" e recarrega na versão nova.
-3. Confira `sudo cat /var/lib/broto-chat/atualizar.log` e `journalctl -u broto-chat-atualiza -n 30`.
-4. Para testar a volta: pare o serviço no meio (`sudo systemctl stop broto-chat` logo depois do
-   clique). A anterior tem de voltar e a tela tem de dizer que não deu certo.
+1. Sign in as owner. Within 6 hours the banner appears; to avoid waiting, use **Check now** in
+   Settings › Server.
+2. **Update now**: the page shows "Updating…" and reloads on the new version.
+3. Check `sudo cat /var/lib/broto-chat/atualizar.log` and `journalctl -u broto-chat-atualiza -n 30`.
+4. To test the rollback: stop the service midway (`sudo systemctl stop broto-chat` right after the
+   click). The previous one must come back and the screen must say it did not work.
 
-Guia de quem instala: [vps.md](vps.md).
+Guide for whoever installs: [vps.md](vps.md).
 
-## Roteiro mínimo de regressão
+## Minimal regression script
 
-- [ ] Criar conta, conversar com a Lia, receber resposta.
-- [ ] Ação arriscada para e pede ok; aprovar retoma do ponto.
-- [ ] Pedir à Lia um agente: nome de gente, proposta ou criação, histórico com desfazer.
-- [ ] Rotina com horário dispara; rotina sem novidade não posta nada.
-- [ ] Cofre: pedir um segredo na conversa; o valor não aparece em lugar nenhum.
-- [ ] Pessoa com escopo "só os seus agentes" não vê agente de outro.
-- [ ] App: boas-vindas, neste computador, liberar o computador, o agente tira foto da tela.
-- [ ] Tema claro e escuro, e celular (abaixo de 64rem).
-- [ ] Servidor com versão nova: faixa para o dono, Atualizar agora, a página volta na versão nova.
+- [ ] Create an account, chat with Lia, get a reply.
+- [ ] A risky action stops and asks for ok; approving resumes from where it left off.
+- [ ] Ask Lia for an agent: a person's name, proposal or creation, history with undo.
+- [ ] A routine with a schedule fires; a routine with nothing new posts nothing.
+- [ ] Vault: ask for a secret in the conversation; the value does not appear anywhere.
+- [ ] A person with the "only their agents" scope does not see another's agent.
+- [ ] App: welcome, this computer, release the computer, the agent takes a screenshot.
+- [ ] Light and dark theme, and phone (below 64rem).
+- [ ] Server with a new version: banner for the owner, Update now, the page comes back on the new version.

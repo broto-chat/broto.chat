@@ -6,7 +6,7 @@ on:
   schedule:
     - cron: "0 9 * * 1"
 
-# Cancela a execução anterior da mesma branch quando chega um push novo.
+# Cancels the previous run of the same branch when a new push arrives.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -14,7 +14,7 @@ concurrency:
 permissions:
   contents: read
 
-# lint, typecheck e test rodam em paralelo; cada um falha sozinho e aparece separado no PR.
+# lint, typecheck and test run in parallel; each fails on its own and shows up separately in the PR.
 jobs:
   verifica:
     name: ${{ matrix.passo }}
@@ -39,8 +39,8 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run ${{ matrix.passo }}
 
-  # Dependências com vulnerabilidade alta ou crítica derrubam o PR.
-  # Roda também toda segunda, para pegar aviso novo em dependência parada.
+  # Dependencies with high or critical vulnerabilities fail the PR.
+  # Also runs every Monday, to catch new advisories in idle dependencies.
   auditoria:
     name: auditoria de dependências
     runs-on: ubuntu-latest
@@ -60,7 +60,7 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun audit --audit-level=high
 
-  # Migrações sobem da versão 1 até a última com dados de exemplo, voltam pela cópia e sobem de novo.
+  # Migrations go from version 1 to the latest with sample data, come back through the copy and go up again.
   migracoes:
     name: migrações ida e volta
     runs-on: ubuntu-latest
@@ -80,7 +80,7 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun test packages/db/src/migracoes.test.ts
 
-  # Quem pode importar quem entre apps e pacotes (regra no AGENTS.md).
+  # Who may import whom between apps and packages (rule in AGENTS.md).
   fronteiras:
     name: fronteiras entre pacotes
     runs-on: ubuntu-latest
@@ -94,7 +94,7 @@ jobs:
           bun-version: 1.4.5
       - run: bun scripts/fronteiras.ts
 
-  # Contrato do projeto (broto.json): regras com catraca. Correção feita a um agente vira regra aqui.
+  # Project contract (broto.json): rules with a ratchet. A correction given to an agent becomes a rule here.
   contrato:
     name: contrato do projeto
     runs-on: ubuntu-latest
@@ -108,8 +108,8 @@ jobs:
           bun-version: 1.4.5
       - run: bun scripts/verificar.ts
 
-  # Regras do PR: título e commits no formato tipo(escopo), o Claude como único coautor. Antes eram
-  # conferidas à mão por agentes, com falhas.
+  # PR rules: title and commits in the type(scope) format, Claude as the only co-author. They used to be
+  # checked by hand by agents, with failures.
   regras-do-pr:
     name: regras do PR
     if: github.event_name == 'pull_request'
@@ -126,8 +126,8 @@ jobs:
           bun-version: 1.4.5
       - run: bun scripts/regras-do-pr.ts
 
-  # Tamanho do bundle do web contra broto.desempenho.json. Não tem ruído, então derruba o PR que
-  # passa da folga sem subir a referência.
+  # Web bundle size against broto.desempenho.json. It has no noise, so it fails the PR that
+  # goes over the margin without raising the reference.
   bundle:
     name: tamanho do bundle
     runs-on: ubuntu-latest
@@ -147,7 +147,7 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run prova --bundle
 
-  # Licença de cada dependência instalada precisa ser compatível com a AGPL-3.0.
+  # The license of every installed dependency must be compatible with AGPL-3.0.
   licencas:
     name: licenças das dependências
     runs-on: ubuntu-latest
@@ -167,7 +167,7 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun scripts/licencas.ts
 
-  # Varredura de segredos nos arquivos versionados (chave privada, token, chave de IA).
+  # Secret scan over versioned files (private key, token, AI key).
   segredos:
     name: varredura de segredos
     runs-on: ubuntu-latest
@@ -181,10 +181,10 @@ jobs:
           bun-version: 1.4.5
       - run: bun scripts/varrer-segredos.ts
 
-  # Dependência nova ou atualizada num PR com vulnerabilidade moderada ou pior derruba o PR,
-  # antes mesmo de entrar no bun.lock da main.
+  # A new or updated dependency in a PR with a moderate or worse vulnerability fails the PR,
+  # even before it reaches bun.lock on main.
   revisao-dependencias:
-    name: revisão de dependências
+    name: dependency review
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -196,10 +196,10 @@ jobs:
         with:
           fail-on-severity: moderate
 
-  # Os próprios workflows: action sem SHA, permissão larga, credencial persistida, injeção de
-  # expressão num run e cache em pipeline de lançamento.
+  # The workflows themselves: action without SHA, broad permission, persisted credential, expression
+  # injection in a run and cache in a release pipeline.
   workflows:
-    name: workflows seguros
+    name: secure workflows
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

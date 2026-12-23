@@ -3,7 +3,7 @@ import type { Contexto } from '../http/contexto'
 import { corpo, ErroPedido } from '../http/pedido'
 
 export function rotas({ w, db, avisa, enviador, permissoes, registraMudancaDaTela, exige }: Contexto) {
-  w.get('/pessoas', (c) => {
+  w.get('/people', (c) => {
     const ws = c.get('workspace')
     return c.json({
       membros: db.membros(ws.id),
@@ -12,7 +12,7 @@ export function rotas({ w, db, avisa, enviador, permissoes, registraMudancaDaTel
     })
   })
 
-  w.patch('/membros/:id', async (c) => {
+  w.patch('/members/:id', async (c) => {
     const ws = c.get('workspace')
     const p = c.get('pessoa')
     const b = await corpo(
@@ -115,7 +115,7 @@ export function rotas({ w, db, avisa, enviador, permissoes, registraMudancaDaTel
     return c.json(db.membros(ws.id))
   })
 
-  w.delete('/membros/:id', (c) => {
+  w.delete('/members/:id', (c) => {
     const ws = c.get('workspace')
     const p = c.get('pessoa')
     const alvo = c.req.param('id')

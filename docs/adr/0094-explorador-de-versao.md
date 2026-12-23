@@ -1,43 +1,47 @@
-# 0094. Explorador de versão: um agente usa o app como uma pessoa e abre o que quebra
+# 0094. Version explorer: an agent uses the app like a person and opens what breaks
 
-- Status: aceito
-- Data: 2026-12-15
-- Relacionados: 0088 (mapa e provas), 0090 (provas na tarefa), 0092 (níveis de confiança)
+- Status: accepted
+- Date: 2026-12-15
+- Related: 0088 (map and proofs), 0090 (proofs on the task), 0092 (confidence levels)
 
-## Contexto
+## Context
 
-Teste automático confere o que alguém lembrou de escrever. O que escapa aparece quando uma pessoa
-usa o app: um clique que quebra, uma tela que dá erro no celular, o tema escuro esquecido. Com
-muitos agentes entregando todo dia, alguém precisa usar o app a cada versão, e esse alguém pode ser
-um agente, desde que o laço de correção já seja confiável.
+An automated test checks what someone remembered to write. What slips through shows up when a person
+uses the app: a click that breaks, a screen that errors on the phone, the forgotten dark theme. With
+many agents delivering every day, someone needs to use the app on every version, and that someone can
+be an agent, as long as the fix loop is already reliable.
 
-## Decisão
+## Decision
 
-1. **Um explorador só** (`packages/motor/src/explorador.ts`): abre cada função do mapa num Chrome sem
-   tela, tira os quatro prints e, com cliques, aperta o que dá para apertar na tela, uma coisa por
-   vez, recarregando entre um e outro. Junta exceções e erros do console de cada clique. Nunca clica
-   no que apaga, paga, envia, publica ou sai. Usa só o que o Bun e o Node 22 têm.
-2. **O mesmo código serve a todos**: `bun run prova` (com `--cliques N` para explorar) no
-   broto.chat, e a ferramenta `explorar_app` nos projetos dos clientes. O servidor monta o explorador
-   num arquivo JavaScript e leva para a pasta do agente, onde roda com `bun` ou `node`.
-3. **`explorar_app`** lê do `broto.json` o mapa e as provas: endereço, como montar e como subir o
-   app. Roda tudo, devolve as funções com erro por tela e, numa tarefa, anexa os prints com erro como
-   provas. A descrição manda apontar só para teste ou demonstração e, a cada problema: tarefa,
-   `preparar_copia`, corrigir a causa, `verificar_projeto` e `anexar_prova`.
-4. **Os modelos de agente trazem a estrutura**:
-   - o Dev trabalha em cópia própria, testa antes, verifica antes do PR, anexa prova e transforma
-     correção em regra;
-   - a QA explora cada versão e devolve tarefa sem prova.
+1. **A single explorer** (`packages/motor/src/explorador.ts`): opens each function of the map in a
+   headless Chrome, takes the four screenshots and, with clicks, presses what can be pressed on the
+   screen, one thing at a time, reloading between each. It collects exceptions and console errors
+   from each click. It never clicks what deletes, pays, sends, publishes or logs out. It uses only
+   what Bun and Node 22 have.
+2. **The same code serves everyone**: `bun run prova` (with `--cliques N` to explore) in broto.chat,
+   and the `explorar_app` tool in the clients' projects. The server bundles the explorer into a
+   JavaScript file and takes it to the agent's folder, where it runs with `bun` or `node`.
+3. **`explorar_app`** reads the map and the proofs from `broto.json`: address, how to build and how to
+   start the app. It runs everything, returns the functions with errors per screen and, in a task,
+   attaches the screenshots with errors as proofs. The description says to point only at test or demo
+   and, for each problem: task, `preparar_copia`, fix the cause, `verificar_projeto` and
+   `anexar_prova`.
+4. **The agent templates bring the structure**:
+   - the Dev works on its own copy, tests first, verifies before the PR, attaches proof and turns a
+     correction into a rule;
+   - the QA explores each version and sends back a task without proof.
 
-   Uma rotina com gatilho de versão nova (webhook do deploy ou do release) chamando a QA fecha o laço.
+   A routine triggered by a new version (deploy or release webhook) calling the QA closes the loop.
 
-## Consequências
+## Consequences
 
-- Explorar clica em coisas de verdade: em produção, mesmo sem os verbos perigosos, pode mudar dados.
-  Por isso o endereço vem do contrato, que aponta para teste ou demonstração.
-- No broto.chat, o explorador da noite passa a clicar em até 3 coisas por tela
+- Exploring clicks real things: in production, even without the dangerous verbs, it can change data.
+  That is why the address comes from the contract, which points to test or demo.
+- In broto.chat, the nightly explorer now clicks up to 3 things per screen
   (`bun run prova --todas --cliques 3`).
 
-## Nota: como o explorador roda
+## Note: how the explorer runs
 
-Os cliques acontecem uma vez por função, no computador e no tema claro; os outros prints não clicam. No CI do GitHub e como root o Chrome não abre com o sandbox do sistema, por isso existe a opção de abrir sem ele (e como root ela vale sozinha).
+Clicks happen once per function, on the desktop and in the light theme; the other screenshots do not
+click. On GitHub CI and as root, Chrome does not open with the system sandbox, so there is an option
+to open without it (and as root it applies on its own).

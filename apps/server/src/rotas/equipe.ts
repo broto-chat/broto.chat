@@ -64,7 +64,7 @@ export function rotas({
     }
   }
 
-  w.post('/setores', async (c) => {
+  w.post('/departments', async (c) => {
     const ws = c.get('workspace')
     exige(c, 'equipe.organizar')
     const b = await corpo(c, esquemaSetor.extend({ agentes: z.array(z.string()).max(500).default([]) }))
@@ -94,14 +94,14 @@ export function rotas({
       tipo: 'setor.criado',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: `Criou o setor ${s.nome}`,
+      resumo: `Created the department ${s.nome}`,
       dados: { setorId: s.id },
     })
     avisa(ws.id, { tipo: 'setor', setor: s })
     return c.json(s, 201)
   })
 
-  w.patch('/setores/:id', async (c) => {
+  w.patch('/departments/:id', async (c) => {
     const ws = c.get('workspace')
     const s = doWs(db.setor(c.req.param('id')), ws)
     exigeSetor(c, s)
@@ -141,7 +141,7 @@ export function rotas({
     return c.json(novo)
   })
 
-  w.post('/setores/ordem', async (c) => {
+  w.post('/departments/order', async (c) => {
     const ws = c.get('workspace')
     exige(c, 'equipe.organizar')
     const b = await corpo(c, z.object({ ids: z.array(z.string()).max(200) }))
@@ -154,7 +154,7 @@ export function rotas({
     return c.json(db.setores(ws.id))
   })
 
-  w.delete('/setores/:id', (c) => {
+  w.delete('/departments/:id', (c) => {
     const ws = c.get('workspace')
     const s = doWs(db.setor(c.req.param('id')), ws)
     exige(c, 'equipe.organizar')
@@ -181,14 +181,14 @@ export function rotas({
       tipo: 'setor.apagado',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: `Apagou o setor ${s.nome}`,
+      resumo: `Deleted the department ${s.nome}`,
       dados: { setor: s, agentes: dele.map((a) => a.id) },
     })
     avisa(ws.id, { tipo: 'setor', setor: s, removido: true })
     return c.json({ ok: true })
   })
 
-  w.post('/agentes/lote', async (c) => {
+  w.post('/agents/batch', async (c) => {
     const ws = c.get('workspace')
     const b = await corpo(
       c,
@@ -266,7 +266,7 @@ export function rotas({
     }
   }
 
-  w.post('/cargos', async (c) => {
+  w.post('/roles', async (c) => {
     const ws = c.get('workspace')
     exige(c, 'cargos.gerenciar')
     const b = await corpo(c, esquemaCargo)
@@ -290,14 +290,14 @@ export function rotas({
       tipo: 'cargo.criado',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: `Criou o cargo ${ct.nome}`,
+      resumo: `Created the role ${ct.nome}`,
       dados: { cargoId: ct.id },
     })
     avisa(ws.id, { tipo: 'cargoTime', cargo: ct })
     return c.json(ct, 201)
   })
 
-  w.patch('/cargos/:id', async (c) => {
+  w.patch('/roles/:id', async (c) => {
     const ws = c.get('workspace')
     const ct = doWs(db.cargoTime(c.req.param('id')), ws)
     exige(c, 'cargos.gerenciar')
@@ -330,7 +330,7 @@ export function rotas({
     return c.json(novo)
   })
 
-  w.delete('/cargos/:id', (c) => {
+  w.delete('/roles/:id', (c) => {
     const ws = c.get('workspace')
     const ct = doWs(db.cargoTime(c.req.param('id')), ws)
     exige(c, 'cargos.gerenciar')
@@ -352,7 +352,7 @@ export function rotas({
       tipo: 'cargo.apagado',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: `Apagou o cargo ${ct.nome}`,
+      resumo: `Deleted the role ${ct.nome}`,
       dados: { cargo: ct },
     })
     avisa(ws.id, { tipo: 'cargoTime', cargo: ct, removido: true })
@@ -360,7 +360,7 @@ export function rotas({
     return c.json({ ok: true })
   })
 
-  w.get('/equipe/mapa', (c) => {
+  w.get('/team/map', (c) => {
     const ws = c.get('workspace')
     const canais = db
       .conversasDe(ws.id, c.get('pessoa').id)
@@ -386,7 +386,7 @@ export function rotas({
     return c.json({ canais, ajudas: [...ajudas.values()] })
   })
 
-  w.post('/equipe/mapa/mover', async (c) => {
+  w.post('/team/map/move', async (c) => {
     const ws = c.get('workspace')
     const b = await corpo(
       c,
@@ -424,7 +424,7 @@ export function rotas({
     return c.json({ ok: true })
   })
 
-  w.get('/equipe/uso', (c) => {
+  w.get('/team/usage', (c) => {
     const ws = c.get('workspace')
     const p = c.get('pessoa')
     const dias = Number(c.req.query('dias') ?? 0)
@@ -452,7 +452,7 @@ export function rotas({
         }
       })
     const agora = db
-      .execucoes(ws.id, { estados: ['rodando', 'esperando', 'na_fila'], limite: 50 })
+      .execucoes(ws.id, { estados: ['running', 'waiting', 'queued'], limite: 50 })
       .filter((e) => todos || e.pessoaId === p.id)
       .map((e) => ({
         id: e.id,

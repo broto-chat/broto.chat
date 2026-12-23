@@ -1,28 +1,28 @@
-// O painel do notch (ADR 0039, passo 2): um NSPanel sem borda, que não rouba o foco, acima da
-// barra de menu. As contas de posição ficam em NotchTela; aqui só se lê o NSScreen e se aplica.
-// O conteúdo (o broto num WKWebView e os estados) entra no passo 3.
+// The notch panel (ADR 0039, step 2): a borderless NSPanel that does not steal focus, above the
+// menu bar. The position math lives in NotchTela; here the NSScreen is only read and applied.
+// The content (the broto in a WKWebView and the states) comes in step 3.
 
 import AppKit
 import NotchTela
 
-/// O painel não vira janela principal. Só vira chave quando a pessoa entra no campo de texto do
-/// braço direito: o painel não ativa o app, então o foco volta para onde estava assim
-/// que a pessoa sai do campo ou o notch recolhe.
+/// The panel does not become the main window. It only becomes key when the person enters the text field of the
+/// right arm: the panel does not activate the app, so focus goes back to where it was as soon
+/// as the person leaves the field or the notch collapses.
 final class PainelNotch: NSPanel {
   var aceitaTeclado = false
   override var canBecomeKey: Bool { aceitaTeclado }
   override var canBecomeMain: Bool { false }
 
-  /// Sem isto o AppKit empurra o painel para baixo da barra de menu.
+  /// Without this AppKit pushes the panel below the menu bar.
   override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
 }
 
-/// Preto do hardware: a ilha tem de sumir no notch, não é cor de marca. Vai apontar para o token
-/// `notch` (#000) quando ele existir em packages/tokens.
+/// Hardware black: the island has to vanish into the notch, it is not a brand color. It will point to the token
+/// `notch` (#000) when it exists in packages/tokens.
 let corDoNotch = NSColor.black
 
-/// Desenha a ilha recolhida: preta, como o notch. Os cantos de cima são retos (ela sai da borda da
-/// tela) e os de baixo, redondos, com ou sem notch de verdade.
+/// Draws the collapsed island: black, like the notch. The top corners are square (it comes out of the screen
+/// edge) and the bottom ones round, with or without a real notch.
 final class VistaIlha: NSView {
   var ilha: CGRect = .zero {
     didSet { if ilha != oldValue { needsDisplay = true } }
@@ -53,48 +53,48 @@ final class VistaIlha: NSView {
   }
 }
 
-/// Acima da barra de menu (e dos menus dela), como o notch.
+/// Above the menu bar (and its menus), like the notch.
 let nivelDoNotch = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.mainMenuWindow)) + 3)
 
-/// Liga o painel às telas: escolhe a tela, posiciona, some em tela cheia e deixa o clique
-/// atravessar fora da ilha. Tudo por aviso do sistema, sem relógio fixo: parado, não gasta nada.
+/// Links the panel to the screens: picks the screen, positions, hides in full screen and lets the click
+/// pass through outside the island. All by system notice, no fixed clock: idle, it spends nothing.
 final class Notch {
-  /// a largura do aberto, em relação à padrão (vem do app)
+  /// the open width, relative to the default (comes from the app)
   var escala: CGFloat = 1
   let painel: PainelNotch
   private let vista = VistaIlha()
-  /// A página do broto (WKWebView). Sem os arquivos dela, o painel cai na ilha preta de antes.
+  /// The broto page (WKWebView). Without its files, the panel falls back to the old black island.
   private var pagina: PaginaDoNotch?
   private(set) var posicaoAtual: Posicao?
   private var areaVista: AreaVista = .recolhido
   private var ultimaCena: String?
-  /// o mouse entrou na área do notch (abre) ou saiu dela (fecha); roda na linha principal
+  /// the mouse entered the notch area (opens) or left it (closes); runs on the main thread
   var aoMouse: ((Bool) -> Void)?
-  /// a pessoa clicou em algo da página
+  /// the person clicked something on the page
   var aoAgir: ((PedidoDaPagina) -> Void)?
   private var mouseDentro = false
-  /// UUID da tela escolhida pela pessoa (o ajuste vem no passo 5); nil: a de notch ou a da barra
+  /// UUID of the screen the person chose (the setting comes in step 5); nil: the notch one or the menu bar one
   var telaEscolhida: String? {
     didSet { if telaEscolhida != oldValue { atualiza() } }
   }
   private var observadores: [(NotificationCenter, NSObjectProtocol)] = []
   private var monitores: [Any] = []
   private var conferencia: DispatchWorkItem?
-  /// O aviso do sistema chega antes de a lista de janelas mudar (um app que sai da tela cheia ou
-  /// fecha ainda aparece nela por um instante). Por isso cada aviso confere de novo depois disso.
+  /// The system notice arrives before the window list changes (an app leaving full screen or
+  /// closing still shows up in it for a moment). That is why each notice rechecks after that.
   static let esperaDaLista: TimeInterval = 0.6
 
-  /// o número da tela no sistema em que este painel fica; nil: a de notch ou a da barra de menu
+  /// the screen number in the system where this panel sits; nil: the notch one or the menu bar one
   let numeroDaTela: Int?
 
   init(numero: Int? = nil) {
     numeroDaTela = numero
     painel = PainelNotch(
       contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-    // isFloatingPanel volta o nível para .floating: tem de vir antes do nível
+    // isFloatingPanel resets the level to .floating: it has to come before the level
     painel.isFloatingPanel = true
-    // acima da barra de menu, em todos os espaços, fora do Exposé e do ⌘Tab. Sem
-    // fullScreenAuxiliary: o painel não entra no espaço de um app em tela cheia (ADR 0039).
+    // above the menu bar, in all spaces, out of Exposé and ⌘Tab. Without
+    // fullScreenAuxiliary: the panel does not enter the space of a full screen app (ADR 0039).
     painel.level = nivelDoNotch
     painel.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
     painel.hidesOnDeactivate = false
@@ -106,7 +106,7 @@ final class Notch {
     painel.isReleasedWhenClosed = false
     painel.animationBehavior = .none
     painel.acceptsMouseMovedEvents = true
-    // por padrão o clique atravessa; só dentro da ilha o painel o recebe
+    // by default the click passes through; only inside the island does the panel receive it
     painel.ignoresMouseEvents = true
     vista.autoresizingMask = [.width, .height]
     painel.contentView = vista
@@ -118,7 +118,7 @@ final class Notch {
       vista.addSubview(p.vista)
       pagina = p
     } else {
-      FileHandle.standardError.write(Data("broto-notch: sem a pasta notch-web; só a ilha preta\n".utf8))
+      FileHandle.standardError.write(Data("broto-notch: notch-web folder missing; only the black island\n".utf8))
     }
 
     observa(NotificationCenter.default, NSApplication.didChangeScreenParametersNotification)
@@ -131,7 +131,7 @@ final class Notch {
     observa(ws, NSWorkspace.didTerminateApplicationNotification)
     observa(ws, NSWorkspace.didWakeNotification)
     observa(ws, NSWorkspace.screensDidWakeNotification)
-    // tela em repouso ou bloqueada: o Broto para de olhar e piscar
+    // screen asleep or locked: the Broto stops looking and blinking
     for (nome, repouso) in [
       (NSWorkspace.screensDidSleepNotification, true), (NSWorkspace.screensDidWakeNotification, false),
     ] {
@@ -179,7 +179,7 @@ final class Notch {
     observadores.append((centro, o))
   }
 
-  /// Uma só conferência pendente: avisos em rajada (troca de espaço) viram uma leitura.
+  /// A single pending check: bursts of notices (space switch) become one read.
   private func confereDepois() {
     conferencia?.cancel()
     let c = DispatchWorkItem { [weak self] in self?.atualiza() }
@@ -187,7 +187,7 @@ final class Notch {
     DispatchQueue.main.asyncAfter(deadline: .now() + Notch.esperaDaLista, execute: c)
   }
 
-  /// Refaz tudo: tela, posição e se aparece. Chamado ao abrir e a cada mudança de tela ou espaço.
+  /// Redoes everything: screen, position and whether it shows. Called on open and on each screen or space change.
   func atualiza() {
     let telas = NSScreen.screens
     let dados = telas.map(Notch.dados)
@@ -206,11 +206,11 @@ final class Notch {
     if p != posicaoAtual {
       posicaoAtual = p
       painel.setFrame(p.painel, display: false)
-      // com a página, é ela que desenha; sem ela, a ilha preta
+      // with the page, it draws; without it, the black island
       vista.ilha = pagina == nil ? p.ilha.offsetBy(dx: -p.painel.minX, dy: -p.painel.minY) : .zero
       empurra()
     }
-    // a tela da barra de menu é a origem das coordenadas CG
+    // the menu bar screen is the origin of the CG coordinates
     let alturaPrincipal = telas.first?.frame.height ?? 0
     let cheia = emTelaCheia(
       Notch.janelasVisiveis(), telaCG: quadroCG(dados[i].quadro, alturaPrincipal: alturaPrincipal),
@@ -223,21 +223,21 @@ final class Notch {
     acompanhaMouse()
   }
 
-  /// O campo de texto pede o teclado: o painel vira chave só enquanto a pessoa escreve.
+  /// The text field asks for the keyboard: the panel becomes key only while the person writes.
   func aceitaTeclado(_ sim: Bool) {
     guard sim != painel.aceitaTeclado else { return }
     painel.aceitaTeclado = sim
     if sim {
       painel.makeKey()
     } else if painel.isKeyWindow {
-      // sair e voltar à frente devolve o teclado ao app de antes; sem chave, ele não a pega de novo
+      // leaving and coming back to the front hands the keyboard back to the previous app; without key, it does not take it again
       _ = painel.makeFirstResponder(nil)
       painel.orderOut(nil)
       painel.orderFrontRegardless()
     }
   }
 
-  /// A cena nova do ajudante e a vista dela. Na linha principal.
+  /// The helper's new scene and its view. On the main thread.
   func aplica(cena: String, vista nova: AreaVista) {
     ultimaCena = cena
     areaVista = nova
@@ -245,13 +245,13 @@ final class Notch {
     acompanhaMouse()
   }
 
-  /// Manda a cena e a geometria da vista de agora para a página.
+  /// Sends the scene and the geometry of the current view to the page.
   private func empurra() {
     guard let p = posicaoAtual, let cena = ultimaCena else { return }
     pagina?.envia(cena: cena, geo: geoJSON(p, area: areaDaVista(p, areaVista, escala: escala)))
   }
 
-  /// no máximo 30 mouses por segundo vão para a página (os olhos do Broto, #788)
+  /// at most 30 mouse moves per second go to the page (the Broto's eyes, #788)
   private var mouseMandadoEm: TimeInterval = 0
   private func mandaMouse() {
     let t = ProcessInfo.processInfo.systemUptime
@@ -267,7 +267,7 @@ final class Notch {
     guard let p = posicaoAtual, painel.isVisible else { return }
     let dentro = areaDaVista(p, areaVista, escala: escala).contains(NSEvent.mouseLocation)
     if painel.ignoresMouseEvents == dentro { painel.ignoresMouseEvents = !dentro }
-    // aberto, vale a área aberta; recolhido ou aviso, entrar na área abre
+    // open, the open area counts; collapsed or notice, entering the area opens
     if dentro != mouseDentro {
       mouseDentro = dentro
       aoMouse?(dentro)
@@ -280,13 +280,13 @@ final class Notch {
       auxEsquerda: s.auxiliaryTopLeftArea, auxDireita: s.auxiliaryTopRightArea)
   }
 
-  /// UUID do monitor: o número da tela muda ao religar o cabo ou reiniciar; o UUID não.
-  /// O número da tela no sistema (o mesmo que o app de computador usa para cada tela).
+  /// monitor UUID: the screen number changes when the cable is replugged or on restart; the UUID does not.
+  /// The screen number in the system (the same the desktop app uses for each screen).
   static func numero(_ s: NSScreen) -> Int? {
     (s.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber).map { $0.intValue }
   }
 
-  /// Desliga o painel de vez: some da tela e para de ouvir o sistema.
+  /// Turns the panel off for good: it disappears from the screen and stops listening to the system.
   func encerra() {
     painel.orderOut(nil)
     painel.close()
@@ -299,7 +299,7 @@ final class Notch {
     return CFUUIDCreateString(nil, u) as String
   }
 
-  /// As janelas visíveis agora. Só camada, dono e quadro: nada que peça permissão de gravar a tela.
+  /// The windows visible now. Only layer, owner and frame: nothing that asks for screen recording permission.
   static func janelasVisiveis() -> [JanelaVisivel] {
     guard
       let lista = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)

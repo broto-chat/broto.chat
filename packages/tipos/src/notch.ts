@@ -1,3 +1,7 @@
+import type { Idioma } from './workspace'
+
+export const IDIOMAS_DO_NOTCH: readonly Idioma[] = ['en', 'pt-BR', 'es']
+
 export const VERSAO_NOTCH = 1
 
 export const LINHA_MAX_NOTCH = 64 * 1024
@@ -118,7 +122,14 @@ export type EntradaNotch =
   | ({ v: 1; tipo: 'braco' } & BracoNotch)
   | { v: 1; tipo: 'fala'; n: number; estado: EstadoFalaNotch; texto?: string }
   | { v: 1; tipo: 'telas'; ids: number[] | null }
-  | { v: 1; tipo: 'prefs'; olhosSeguem: boolean; reacoes: 'todas' | 'poucas' | 'nenhuma'; escala?: number }
+  | {
+      v: 1
+      tipo: 'prefs'
+      olhosSeguem: boolean
+      reacoes: 'todas' | 'poucas' | 'nenhuma'
+      escala?: number
+      idioma?: Idioma
+    }
   | { v: 1; tipo: 'esquecer' }
   | { v: 1; tipo: 'reuniao'; reuniao: ReuniaoNotch | null }
   | { v: 1; tipo: 'convite'; convite: ConviteNotch | null }
@@ -143,8 +154,7 @@ export type SaidaNotch =
 export type MotivoErroNotch = 'versao_desconhecida' | 'invalida' | 'longa'
 
 export type LeituraNotch<T> =
-  | { ok: true; mensagem: T }
-  | { ok: false; motivo: MotivoErroNotch; recebida?: number }
+  { ok: true; mensagem: T } | { ok: false; motivo: MotivoErroNotch; recebida?: number }
 
 const ID = /^[A-Za-z0-9_.:-]{1,128}$/
 const VERSAO = /^[A-Za-z0-9_-]{1,64}$/
@@ -343,11 +353,13 @@ export function leEntradaNotch(linha: string): LeituraNotch<EntradaNotch> {
         )
       case 'prefs':
         return (
-          soCampos(m, ['v', 'tipo', 'olhosSeguem', 'reacoes', 'escala']) &&
+          soCampos(m, ['v', 'tipo', 'olhosSeguem', 'reacoes', 'escala', 'idioma']) &&
           typeof m.olhosSeguem === 'boolean' &&
           typeof m.reacoes === 'string' &&
           ['todas', 'poucas', 'nenhuma'].includes(m.reacoes) &&
-          (m.escala === undefined || (typeof m.escala === 'number' && m.escala >= 0.8 && m.escala <= 1.3))
+          (m.escala === undefined || (typeof m.escala === 'number' && m.escala >= 0.8 && m.escala <= 1.3)) &&
+          (m.idioma === undefined ||
+            (typeof m.idioma === 'string' && (IDIOMAS_DO_NOTCH as readonly string[]).includes(m.idioma)))
         )
       case 'reuniao':
         return soCampos(m, ['v', 'tipo', 'reuniao']) && (m.reuniao === null || ehReuniao(m.reuniao))

@@ -9,14 +9,14 @@ import { leContrato } from './verificar'
 const RAIZ = join(import.meta.dir, '..')
 const contrato = leContrato(RAIZ)
 
-test('a catraca de desempenho do broto.chat é válida e aponta para o que existe no mapa', () => {
+test('the broto.chat performance ratchet is valid and points to what exists in the map', () => {
   const { catraca } = leCatracaDesempenho(RAIZ, contrato)
   expect(contrato.desempenho).toBe('broto.desempenho.json')
   expect(catraca.rodadas).toBeGreaterThanOrEqual(3)
   for (const m of Object.values(catraca.medidas)) expect(m.folga).toBeLessThanOrEqual(0.5)
 })
 
-test('toda função da prova de todo PR tem pilotagem no mapa', () => {
+test('every function in every PR proof has piloting in the map', () => {
   const v = validaMapa(JSON.parse(readFileSync(join(RAIZ, contrato.mapa ?? ''), 'utf8')))
   const mapa = v.ok ? v.mapa : { funcoes: [] }
   for (const id of contrato.provas?.funcoes ?? [])
@@ -26,7 +26,7 @@ test('toda função da prova de todo PR tem pilotagem no mapa', () => {
     })
 })
 
-test('o bundle soma js e css, com e sem gzip', () => {
+test('the bundle sums js and css, with and without gzip', () => {
   const pasta = pastaTemporaria('broto-bundle-')
   try {
     mkdirSync(join(pasta, 'sub'))
@@ -42,7 +42,7 @@ test('o bundle soma js e css, com e sem gzip', () => {
   }
 })
 
-test('o resumo das rodadas é a mediana, com o mínimo, o máximo e o espalhamento', () => {
+test('the round summary is the median, with the minimum, the maximum and the spread', () => {
   const r = resumeRodadas([
     { aberturaMs: 900.123, digitacaoMs: 14, digitacaoP90Ms: 20, memoriaJsBytes: 10 },
     { aberturaMs: 1000, digitacaoMs: 15, digitacaoP90Ms: 22, memoriaJsBytes: 12 },
@@ -53,7 +53,7 @@ test('o resumo das rodadas é a mediana, com o mínimo, o máximo e o espalhamen
   expect(r['memoria-js-bytes']).toEqual({ mediana: 11, min: 10, max: 12, espalhamento: 0.182 })
 })
 
-test('a prova do bundle monta, compara com a folga e desce a referência', () => {
+test('the bundle proof builds, compares with the margin and lowers the reference', () => {
   const raiz = pastaTemporaria('broto-prova-bundle-')
   try {
     const catraca = JSON.parse(readFileSync(join(RAIZ, 'broto.desempenho.json'), 'utf8'))

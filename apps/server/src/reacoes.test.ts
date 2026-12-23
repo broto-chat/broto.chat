@@ -19,7 +19,7 @@ let cookie = ''
 let ws = ''
 
 const reage = (id: string, emoji: string) =>
-  app.app.request(`http://localhost/api/w/${ws}/mensagens/${id}/reacao`, {
+  app.app.request(`http://localhost/api/w/${ws}/messages/${id}/reaction`, {
     method: 'POST',
     headers: { cookie, 'content-type': 'application/json' },
     body: JSON.stringify({ emoji }),
@@ -31,7 +31,7 @@ beforeAll(async () => {
     db: banco,
     cifra: await criaCifra('s'.repeat(32)),
   })
-  const r = await app.app.request('http://localhost/api/conta/cadastro', {
+  const r = await app.app.request('http://localhost/api/account/signup', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ nome: 'Ana', email: 'ana@reacoes.test', senha: 'senha-bem-longa-1' }),

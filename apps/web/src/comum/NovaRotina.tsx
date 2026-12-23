@@ -139,7 +139,7 @@ export function NovaRotina({ agenteId, fecha }: { agenteId?: string; fecha: () =
   const [agente, setAgente] = useState(agenteId ?? agentes[0]?.id ?? '')
   const [nome, setNome] = useState('')
   const [quando, setQuando] = useState('0 9 * * 1-5')
-  const [gatilho, setGatilho] = useState<'agenda' | 'webhook' | 'github'>('agenda')
+  const [gatilho, setGatilho] = useState<'schedule' | 'webhook' | 'github'>('schedule')
   const [evento, setEvento] = useState<string>(EVENTOS_ROTINA_GITHUB[0].id)
   const [repo, setRepo] = useState('')
   const [instrucao, setInstrucao] = useState('')
@@ -161,7 +161,7 @@ export function NovaRotina({ agenteId, fecha }: { agenteId?: string; fecha: () =
         nome,
         gatilho,
         instrucao,
-        ...(gatilho === 'agenda' ? { quando } : {}),
+        ...(gatilho === 'schedule' ? { quando } : {}),
         ...(gatilho === 'github' ? { evento, repo } : {}),
       })
       if (criada.url) setUrl(criada.url)
@@ -200,14 +200,14 @@ export function NovaRotina({ agenteId, fecha }: { agenteId?: string; fecha: () =
           rotulo={t('common.routine.whenRuns')}
           valor={gatilho}
           opcoes={[
-            { valor: 'agenda', texto: t('common.routine.atTime') },
+            { valor: 'schedule', texto: t('common.routine.atTime') },
             { valor: 'webhook', texto: t('common.routine.onCall') },
             { valor: 'github', texto: t('common.routine.onGithub') },
           ]}
           muda={setGatilho}
         />
       </div>
-      {gatilho === 'agenda' ? (
+      {gatilho === 'schedule' ? (
         <EditorHorario valor={quando} muda={setQuando} />
       ) : gatilho === 'github' ? (
         <>

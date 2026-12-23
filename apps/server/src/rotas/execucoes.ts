@@ -6,13 +6,13 @@ import { esquemaHabilidade } from '../http/esquemas'
 import { corpo, doWs, ErroPedido } from '../http/pedido'
 
 export function rotas({ w, db, avisa, motor, leitor, visao, doEscopo }: Contexto) {
-  w.get('/execucoes', (c) => {
+  w.get('/runs', (c) => {
     const estados = c.req.query('estados')?.split(',').filter(Boolean) as never
     const lista = db.execucoes(c.get('workspace').id, { ...(estados ? { estados } : {}), limite: 100 })
     return c.json(doEscopo(c, lista, (e) => e.agenteId).map(leitor(c).execucao))
   })
 
-  w.get('/execucoes/:id/detalhe', (c) => {
+  w.get('/runs/:id/detail', (c) => {
     const e = doWs(db.execucao(c.req.param('id')), c.get('workspace'))
     if (!visao(c).ve(e.agenteId)) throw new ErroPedido(404, 'Not found.')
     if (!leitor(c).trabalho(e)) throw new ErroPedido(404, 'Not found.')
@@ -25,7 +25,7 @@ export function rotas({ w, db, avisa, motor, leitor, visao, doEscopo }: Contexto
     })
   })
 
-  w.post('/execucoes/:id/habilidade', async (c) => {
+  w.post('/runs/:id/skill', async (c) => {
     const ws = c.get('workspace')
     const e = doWs(db.execucao(c.req.param('id')), ws)
     if (!visao(c).ve(e.agenteId) || !leitor(c).trabalho(e)) throw new ErroPedido(404, 'Not found.')
@@ -65,7 +65,7 @@ export function rotas({ w, db, avisa, motor, leitor, visao, doEscopo }: Contexto
     return c.json({ habilidade: h, passos: r.passos.length, origem: r.origem }, 201)
   })
 
-  w.post('/execucoes/:id/parar', (c) => {
+  w.post('/runs/:id/stop', (c) => {
     const e = doWs(db.execucao(c.req.param('id')), c.get('workspace'))
     if (!visao(c).ve(e.agenteId) || !leitor(c).trabalho(e)) throw new ErroPedido(404, 'Not found.')
     return c.json(motor.para(e.id))

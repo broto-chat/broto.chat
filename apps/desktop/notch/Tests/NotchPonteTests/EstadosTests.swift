@@ -14,7 +14,7 @@ private struct Sorteio: RandomNumberGenerator {
   }
 }
 
-private let reacao = "{\"v\":1,\"tipo\":\"reacao\",\"agente\":\"Lia\",\"reacao\":\"entrega\",\"texto\":\"Pronto\"}"
+private let reacao = "{\"v\":1,\"tipo\":\"reacao\",\"agente\":\"Lia\",\"reacao\":\"entrega\",\"texto\":\"Done\"}"
 private let braco = "{\"v\":1,\"tipo\":\"braco\",\"nome\":\"Seiva\",\"cor\":\"ouro\",\"trabalhando\":0}"
 private let gravando =
   "{\"v\":1,\"tipo\":\"reuniao\",\"reuniao\":{\"estado\":\"gravando\",\"titulo\":\"Daily\",\"decorrido\":1,\"nivel\":0,\"chamada\":false,\"falas\":[]}}"

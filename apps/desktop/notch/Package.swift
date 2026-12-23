@@ -1,11 +1,11 @@
 // swift-tools-version:5.9
-// Ajudantes do app de Mac: o notch (ADR 0039), que só desenha o notch, e o som do sistema das
-// reuniões. Os dois falam com o app por stdin/stdout.
+// Mac app helpers: the notch (ADR 0039), which only draws the notch, and the system sound of
+// meetings. Both talk to the app over stdin/stdout.
 import Foundation
 import PackageDescription
 
-// o broto-som é um executável solto: o Info.plist dele (a frase da permissão do áudio do sistema)
-// vai dentro do binário
+// broto-som is a standalone executable: its Info.plist (the system audio permission phrase)
+// goes inside the binary
 let plistDoSom = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
   .appendingPathComponent("Sources/broto-som/Info.plist").path
 
@@ -17,12 +17,12 @@ let package = Package(
     .executable(name: "broto-som", targets: ["broto-som"]),
   ],
   targets: [
-    // O protocolo da ponte e o estado do ajudante, sem AppKit: testável sem tela.
+    // The bridge protocol and the helper state, without AppKit: testable without a screen.
     .target(name: "NotchPonte"),
-    // Onde o notch fica em cada tela, só contas, sem AppKit: testável sem tela.
+    // Where the notch sits on each screen, just math, without AppKit: testable without a screen.
     .target(name: "NotchTela"),
     .executableTarget(name: "broto-notch", dependencies: ["NotchPonte", "NotchTela"]),
-    // As regras do som do sistema (quando refazer, fone ou não, a ponte), sem CoreAudio.
+    // The system sound rules (when to redo, headphones or not, the bridge), without CoreAudio.
     .target(name: "SomPonte"),
     .executableTarget(
       name: "broto-som",

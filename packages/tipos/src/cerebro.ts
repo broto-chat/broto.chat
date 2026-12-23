@@ -422,7 +422,7 @@ export interface SaudeCerebro {
 }
 
 export function saudeDo(notas: PaginaWiki[], regras: RegrasCerebro, agora = Date.now()): SaudeCerebro {
-  const ativas = notas.filter((n) => n.estado !== 'arquivada')
+  const ativas = notas.filter((n) => n.estado !== 'archived')
   const slugs = new Set(ativas.map((n) => n.slug))
   const entradas = new Map<string, number>()
   const quebrados: SaudeCerebro['quebrados'] = []
@@ -434,19 +434,19 @@ export function saudeDo(notas: PaginaWiki[], regras: RegrasCerebro, agora = Date
   }
   const vence = (n: PaginaWiki) => {
     const dias = tipoDe(regras, n.tipo).revisarDias
-    return dias !== null && n.estado === 'ativa' && agora - n.revisadaEm > dias * 86_400_000
+    return dias !== null && n.estado === 'active' && agora - n.revisadaEm > dias * 86_400_000
   }
   return {
     quebrados,
-    semResumo: ativas.filter((n) => n.estado === 'ativa' && !n.resumo.trim()).map((n) => n.id),
+    semResumo: ativas.filter((n) => n.estado === 'active' && !n.resumo.trim()).map((n) => n.id),
     vencidas: ativas.filter(vence).map((n) => n.id),
     orfas: ativas
-      .filter((n) => n.estado === 'ativa' && !n.fixada && !entradas.get(n.slug) && !linksDe(n.corpo).length)
+      .filter((n) => n.estado === 'active' && !n.fixada && !entradas.get(n.slug) && !linksDe(n.corpo).length)
       .map((n) => n.id),
-    sugeridas: ativas.filter((n) => n.estado === 'sugerida').map((n) => n.id),
+    sugeridas: ativas.filter((n) => n.estado === 'suggested').map((n) => n.id),
     propostas: ativas.filter((n) => n.proposta).map((n) => n.id),
     vazias: ativas
-      .filter((n) => n.estado === 'ativa' && secoesDe(n.corpo).every((x) => !x.texto))
+      .filter((n) => n.estado === 'active' && secoesDe(n.corpo).every((x) => !x.texto))
       .map((n) => n.id),
     total: ativas.length,
   }
@@ -461,7 +461,7 @@ export function paraMarkdown(n: PaginaWiki, regras: RegrasCerebro): { caminho: s
     '---',
     `title: ${yamlStr(n.titulo)}`,
     `type: ${n.tipo}`,
-    `status: ${n.estado === 'ativa' ? 'active' : n.estado === 'sugerida' ? 'draft' : 'deprecated'}`,
+    `status: ${n.estado === 'active' ? 'active' : n.estado === 'suggested' ? 'draft' : 'deprecated'}`,
     `summary: ${yamlStr(n.resumo)}`,
     `tags: [${n.tags.map(yamlStr).join(', ')}]`,
     `created: ${dia(n.criadoEm)}`,
@@ -537,7 +537,7 @@ export function regrasSempre(
   limite = LIMITE_SEMPRE,
 ): { entram: PaginaWiki[]; cortadas: PaginaWiki[] } {
   const vale = notas
-    .filter((n) => n.sempre && n.estado === 'ativa')
+    .filter((n) => n.sempre && n.estado === 'active')
     .filter((n) => setorId === undefined || !n.setorId || n.setorId === setorId)
     .sort((a, b) => Number(Boolean(a.setorId)) - Number(Boolean(b.setorId)) || a.criadoEm - b.criadoEm)
   const entram: PaginaWiki[] = []
@@ -558,6 +558,6 @@ export type MudancaDaNota = Partial<
     PaginaWiki,
     'titulo' | 'corpo' | 'slug' | 'fixada' | 'sempre' | 'tipo' | 'resumo' | 'tags' | 'setorId'
   > & {
-    estado: 'ativa' | 'arquivada'
+    estado: 'active' | 'archived'
   }
 >

@@ -7,14 +7,14 @@ import { controlDeb, nomesDosInstaladores, scriptNsis } from './instaladores'
 import { notasDeInstalacao } from './notasDeInstalacao'
 
 describe('instaladores', () => {
-  test('nomes que a release e as instruções usam', () => {
+  test('names the release and the instructions use', () => {
     const n = nomesDosInstaladores('0.2.17')
     expect(n.windows).toBe('broto.chat-0.2.17-windows-x64-setup.exe')
     expect(n.mac('arm64')).toBe('broto.chat-0.2.17-mac-arm64.dmg')
     expect(n.linux).toBe('broto.chat-0.2.17-linux-amd64.deb')
   })
 
-  test('Windows: só para a pessoa, app numa subpasta e desinstalador fora dela', () => {
+  test('Windows: per user, app in a subfolder and the uninstaller outside it', () => {
     const s = scriptNsis({
       versao: '0.2.17',
       pastaDoAppEmpacotado: '/b/pacote/broto.chat-win32-x64',
@@ -27,11 +27,11 @@ describe('instaladores', () => {
     expect(s).toContain('File /r "/b/pacote/broto.chat-win32-x64/*"')
     expect(s).toContain('WriteUninstaller "$INSTDIR\\Desinstalar broto.chat.exe"')
     expect(s).toContain('VIProductVersion "0.2.17.0"')
-    // os dados da pessoa ficam ao desinstalar
+    // the person's data stays on uninstall
     expect(s).not.toContain('APPDATA\\broto.chat')
   })
 
-  test('caminho com aspas ou $ não quebra o script', () => {
+  test('a path with quotes or $ does not break the script', () => {
     const s = scriptNsis({
       versao: '1.0.0',
       pastaDoAppEmpacotado: 'C:\\a"b$c',
@@ -41,7 +41,7 @@ describe('instaladores', () => {
     expect(s).toContain('File /r "C:\\a$\\"b$$c\\*"')
   })
 
-  test('Linux: pacote com a versão e as dependências do Electron', () => {
+  test('Linux: package with the version and the Electron dependencies', () => {
     const c = controlDeb('0.2.17', 300000)
     expect(c).toContain('Package: broto-chat')
     expect(c).toContain('Version: 0.2.17')
@@ -49,20 +49,20 @@ describe('instaladores', () => {
     expect(c).toMatch(/Depends: .*libnss3/)
   })
 
-  test('notas: arquivos certos e o passo do Mac só sem notarização', () => {
+  test('notes: right files and the Mac step only without notarization', () => {
     const sem = notasDeInstalacao('v0.2.17', false)
     expect(sem).toContain('broto.chat-0.2.17-mac-arm64.dmg')
     expect(sem).toContain('broto.chat-0.2.17-windows-x64-setup.exe')
     expect(sem).toContain('sudo apt install ./broto.chat-0.2.17-linux-amd64.deb')
-    expect(sem).toContain('Abrir Mesmo Assim')
+    expect(sem).toContain('Open Anyway')
     expect(sem).not.toContain('—')
     const com = notasDeInstalacao('v0.2.17', true)
-    expect(com).not.toContain('Abrir Mesmo Assim')
+    expect(com).not.toContain('Open Anyway')
   })
 })
 
-describe('a atualização só troca uma pasta que é da pessoa', () => {
-  test('pasta gravável pode; pasta que não existe não', () => {
+describe('the update only replaces a folder that belongs to the person', () => {
+  test('a writable folder can; a folder that does not exist cannot', () => {
     const d = pastaTemporaria('broto-troca-')
     expect(podeSeTrocar(d)).toBe(true)
     expect(podeSeTrocar(join(d, 'nao', 'existe'))).toBe(false)

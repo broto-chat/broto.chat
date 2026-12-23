@@ -144,8 +144,8 @@ export interface Maquina {
   id: Id
   workspaceId: Id
   nome: string
-  tipo: 'servidor' | 'docker' | 'conectada' | 'nuvem'
-  estado: 'nova' | 'ligada' | 'desligada' | 'erro'
+  tipo: 'server' | 'docker' | 'connected' | 'cloud'
+  estado: 'new' | 'connected' | 'disconnected' | 'error'
   sistema: {
     so: string
     host: string

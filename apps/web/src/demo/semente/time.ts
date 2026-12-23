@@ -150,8 +150,8 @@ export function semeiaTime() {
   seiva.autonomia = { modo: null, regras: [], temporario: { modo: 'autonomo', ate: fimDoDia.getTime() } }
   max.autonomia = { modo: null, regras: [{ alvo: 'cat:apagar', decisao: 'negar' }], temporario: null }
 
-  const doServidor = criaMaquinaDemo('This server', 'servidor', true, t0 - 20 * DIA)
-  const notebook = criaMaquinaDemo("Enrick's laptop", 'conectada', true, t0 - 9 * DIA)
+  const doServidor = criaMaquinaDemo('This server', 'server', true, t0 - 20 * DIA)
+  const notebook = criaMaquinaDemo("Enrick's laptop", 'connected', true, t0 - 9 * DIA)
   teo.maquinaId = notebook.id
   ana.maquinaId = doServidor.id
   seiva.maquinaId = doServidor.id

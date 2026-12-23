@@ -320,18 +320,18 @@ function ListaReunioes() {
                       onClick={() => vai(`/w/${ws}/reunioes/${r.id}`)}
                     >
                       <span className="reuniao-item-icone" aria-hidden="true">
-                        <Icone nome={r.estado === 'gravando' ? 'mic' : 'arquivo'} tamanho={15} />
+                        <Icone nome={r.estado === 'recording' ? 'mic' : 'arquivo'} tamanho={15} />
                       </span>
                       <span className="reuniao-item-texto">
                         <span className="reuniao-item-topo">
                           <strong>{r.titulo}</strong>
-                          {r.estado === 'gravando' && (
+                          {r.estado === 'recording' && (
                             <Etiqueta papel="ao-vivo">{t('meetings.state.recording')}</Etiqueta>
                           )}
-                          {r.estado === 'resumindo' && (
+                          {r.estado === 'summarizing' && (
                             <Etiqueta papel="ia">{t('meetings.state.writing')}</Etiqueta>
                           )}
-                          {r.estado === 'falhou' && (
+                          {r.estado === 'failed' && (
                             <Etiqueta papel="erro">{t('meetings.state.failed')}</Etiqueta>
                           )}
                         </span>

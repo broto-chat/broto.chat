@@ -71,3 +71,44 @@ export interface LivreNoDisco {
 export function nivelDoDisco(livre: number, total: number): NivelDoDisco {
   return livre < Math.min(total * 0.1, 5 * 1024 ** 3) ? 'quase' : 'ok'
 }
+
+export type CanalAtualizacao = 'estavel' | 'beta'
+
+export const CANAIS_ATUALIZACAO: readonly CanalAtualizacao[] = ['estavel', 'beta']
+
+export function canalValido(v: unknown): v is CanalAtualizacao {
+  return v === 'estavel' || v === 'beta'
+}
+
+export const ehPreLancamento = (v: string) => /^v?\d+\.\d+\.\d+-[0-9A-Za-z.]+$/.test(v)
+
+export function comparaSemver(a: string, b: string): number {
+  const corta = (v: string) => {
+    const [nucleo = '', ...resto] = v.replace(/^v/, '').split('-')
+    return { n: nucleo.split('.').map((x) => Number.parseInt(x, 10) || 0), pre: resto.join('-') }
+  }
+  const x = corta(a)
+  const y = corta(b)
+  for (let i = 0; i < 3; i++) {
+    const d = (x.n[i] ?? 0) - (y.n[i] ?? 0)
+    if (d !== 0) return d
+  }
+  if (x.pre === y.pre) return 0
+  if (!x.pre) return 1
+  if (!y.pre) return -1
+  const px = x.pre.split('.')
+  const py = y.pre.split('.')
+  for (let i = 0; i < Math.max(px.length, py.length); i++) {
+    const u = px[i]
+    const w = py[i]
+    if (u === undefined) return -1
+    if (w === undefined) return 1
+    const nu = /^\d+$/.test(u)
+    const nw = /^\d+$/.test(w)
+    if (nu && nw) {
+      if (Number(u) !== Number(w)) return Number(u) - Number(w)
+    } else if (nu !== nw) return nu ? -1 : 1
+    else if (u !== w) return u < w ? -1 : 1
+  }
+  return 0
+}

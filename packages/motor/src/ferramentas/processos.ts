@@ -1,10 +1,11 @@
 import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Banco } from '@broto/db'
-import type { Id } from '@broto/tipos'
+import { type Id, mascaraValores } from '@broto/tipos'
 import { aspas, validaContrato, validaMapa } from '@broto/tipos/contrato'
 import type { Processo, VistaProcesso } from '@broto/tipos/processos'
 import { ehPesado, freio, stashBarrado } from '../freio'
+import { leArquivoInteiro } from '../leArquivoInteiro'
 import {
   ambienteDoComando,
   ambienteLocal,
@@ -76,7 +77,7 @@ export async function mascaraDoProcesso(
   } catch {
     return null
   }
-  const esconde = (t: string) => ocultos.reduce((x, v) => (v.length >= 4 ? x.split(v).join('••••') : x), t)
+  const esconde = mascaraValores(ocultos)
   ocultosDoProcesso.set(p.id, esconde)
   return esconde
 }
@@ -141,7 +142,7 @@ export const ferramentas: Ferramenta[] = [
       const raizR = await rodaNoAgente(ctx, `cd ${aspas(pasta)} && git rev-parse --show-toplevel`)
       if (raizR.codigo !== 0) throw new Error(`${pasta} is not a git repository`)
       const raiz = raizR.saida.trim()
-      const lido = await rodaNoAgente(ctx, `cd ${aspas(raiz)} && cat broto.json`)
+      const lido = await leArquivoInteiro((c) => rodaNoAgente(ctx, c), `cd ${aspas(raiz)} && `, 'broto.json')
       const v = validaContrato(JSON.parse(lido.codigo === 0 && lido.saida.trim() ? lido.saida : 'null'))
       if (!v.ok) throw new Error('the repository needs a valid broto.json, with a map and proofs')
       const { mapa, provas } = v.contrato
@@ -328,7 +329,7 @@ export const ferramentas: Ferramenta[] = [
           conversaId: ctx.execucao.conversaId,
           threadId: ctx.execucao.threadId,
           pessoaId: ctx.execucao.pessoaId,
-          tipo: 'processo',
+          tipo: 'process',
           alvo: {
             processo: p.id,
             nome: p.nome,
@@ -407,8 +408,7 @@ export const ferramentas: Ferramenta[] = [
       })
       freio.libera(id)
       for (const v of ctx.db.vigiasDoAgente(ctx.agente.id))
-        if (v.tipo === 'processo' && v.alvo.processo === id)
-          ctx.db.atualizaVigia(v.id, { estado: 'cancelada' })
+        if (v.tipo === 'process' && v.alvo.processo === id) ctx.db.atualizaVigia(v.id, { estado: 'canceled' })
       return `${p.nome}: ${descreveProcesso(p)}.`
     },
   },

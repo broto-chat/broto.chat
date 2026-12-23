@@ -1,59 +1,59 @@
-# 0086. A caixa de entrada própria e os pedidos que esperam você
+# 0086. The inbox on its own page and the requests waiting on you
 
-- Status: aceito
-- Data: 2026-12-15
+- Status: accepted
+- Date: 2026-12-15
 
-## Contexto
+## Context
 
-A caixa de entrada morava dentro do Início e só trazia pedidos de ok, propostas, revisões,
-menções, falhas, entregas e páginas da wiki. Três coisas ficavam de fora:
+The inbox lived inside Home and only carried approval requests, proposals, reviews, mentions,
+failures, deliveries and wiki pages. Three things were left out:
 
-- **Perguntas com opções** e **enquetes** de agente esperavam a pessoa, mas só apareciam na
-  conversa onde foram feitas.
-- **Mensagens diretas** e **respostas nas threads** da pessoa não tinham lugar nenhum além da
-  lista de conversas.
-- Um agente parado esperando um ok mostrava o cadeado na lista, mas a conversa direta com ele
-  não mostrava o pedido quando ele tinha sido feito num canal, numa thread ou numa rotina sem
-  conversa. A pessoa abria o agente e não achava o que liberar.
+- **Questions with options** and **polls** from agents waited on the person, but only showed up in
+  the conversation where they were made.
+- **Direct messages** and **replies in threads** of the person had no place other than the
+  conversation list.
+- An agent stopped waiting for an approval showed the padlock in the list, but the direct
+  conversation with it did not show the request when it had been made in a channel, in a thread or
+  in a routine with no conversation. The person opened the agent and could not find what to approve.
 
-## Decisão
+## Decision
 
-1. **Página própria**, "Caixa" no trilho, em `/caixa`, com o contador do que espera você. O
-   Início continua com o pedido rápido e quem está trabalhando.
-2. **Esperando você fica sempre em cima**, com a ação ali mesmo: aprovar ou recusar, escolher a
-   opção de uma pergunta, votar numa enquete, revisar. Entram:
-   - pedidos de ok, propostas, revisões e problemas do servidor (como antes);
-   - **perguntas com opções** sem escolha, de qualquer conversa da pessoa, enquanto nenhuma pessoa
-     tiver escrito depois na mesma conversa e thread;
-   - **enquetes abertas** em que a pessoa ainda não votou.
-3. **O resto por dia** (hoje, ontem, nesta semana, antes), com o que ainda não foi visto marcado:
-   menções nos canais, **mensagens diretas não lidas** (uma linha por conversa) e **respostas nas
-   threads** em que a pessoa escreveu (uma linha por thread; quem a marcou fica só como menção).
-   Cada linha diz quem, onde e quando. Filtros: Tudo, Esperando você, Menções, Diretas, Threads,
-   Problemas.
-4. **Na conversa direta com um agente**, os pedidos de ok dele de qualquer lugar aparecem no
-   "Precisa de você" acima do campo, e as perguntas e enquetes dele de outro lugar aparecem com a
-   resposta ali mesmo e o link para onde foram feitas.
-5. O resumo de volta continua só com o trabalho: diretas e threads ficam fora dele.
+1. **Its own page**, "Inbox" in the rail, at `/caixa`, with the counter of what waits on you. Home
+   keeps the quick request and who is working.
+2. **Waiting on you always stays on top**, with the action right there: approve or refuse, pick a
+   question's option, vote in a poll, review. These are included:
+   - approval requests, proposals, reviews and server problems (as before);
+   - **questions with options** with no choice, from any conversation of the person, as long as no
+     person has written after it in the same conversation and thread;
+   - **open polls** the person has not voted in yet.
+3. **The rest by day** (today, yesterday, this week, earlier), with what has not been seen yet
+   marked: mentions in channels, **unread direct messages** (one line per conversation) and
+   **replies in threads** the person wrote in (one line per thread; whoever tagged them stays only
+   as a mention). Each line says who, where and when. Filters: All, Waiting on you, Mentions,
+   Direct, Threads, Problems.
+4. **In the direct conversation with an agent**, its approval requests from anywhere appear in
+   "Needs you" above the input, and its questions and polls from elsewhere appear with the answer
+   right there and the link to where they were made.
+5. The come-back summary stays work only: directs and threads stay out of it.
 
-## Consequências
+## Consequences
 
-- Quem vê um agente esperando acha o que liberar no próprio agente ou na Caixa, sem caçar a
-  conversa.
-- A caixa faz duas consultas a mais por carga (perguntas abertas e respostas em threads), com
-  janela de 14 dias e limite de linhas.
-- Pergunta respondida por escrito em vez de pelo cartão sai da caixa quando alguém escreve depois
-  dela na mesma conversa, mesmo que não seja uma resposta direta.
+- Whoever sees an agent waiting finds what to approve on the agent itself or in the Inbox, without
+  hunting for the conversation.
+- The inbox makes two extra queries per load (open questions and thread replies), with a 14-day
+  window and a row limit.
+- A question answered in writing instead of through the card leaves the inbox when someone writes
+  after it in the same conversation, even if it is not a direct answer.
 
-## Notas
+## Notes
 
-- A chave de cada item é estável: o mesmo fato gera a mesma chave, para o que foi lido ou
-  arquivado não voltar.
-- Só entra o que aconteceu dentro da janela, menos pedidos de ok, propostas e revisões
-  pendentes, que entram sempre. Item que espera você não some ao ler nem ao arquivar.
-- O agente que pergunta de novo na mesma conversa e thread substitui a pergunta anterior: a pessoa
-  responde a mais nova, não a mesma decisão duas vezes.
-- Problemas de saúde do servidor só aparecem para quem cuida dos ajustes do workspace.
-- A wiki só entra quando um agente mexe numa nota; o que as pessoas escrevem elas já sabem.
-- Erro guardado com a saída crua de um CLI (o JSON do Claude Code, por exemplo) aparece na caixa
-  como uma frase curta em português; o texto bruto nunca vai para a tela.
+- Each item's key is stable: the same fact generates the same key, so what was read or archived
+  does not come back.
+- Only what happened inside the window enters, except pending approval requests, proposals and
+  reviews, which always enter. An item that waits on you does not go away on reading or archiving.
+- An agent that asks again in the same conversation and thread replaces the previous question: the
+  person answers the newest one, not the same decision twice.
+- Server health problems only appear to whoever manages the workspace settings.
+- The wiki only enters when an agent edits a note; what people write they already know.
+- An error stored with a CLI's raw output (Claude Code's JSON, for example) appears in the inbox as
+  a short sentence in Portuguese; the raw text never goes on screen.

@@ -1,32 +1,32 @@
-# 0186. Credencial AWS de curta duração no cofre
+# 0186. Short-lived AWS credential in the vault
 
-- Status: aceito
-- Data: 2026-12-17
-- Relacionados: 0062 (GitHub nos comandos), 0096 (cofre na tela), 0184 (banco por túnel SSH)
+- Status: accepted
+- Date: 2026-12-17
+- Related: 0062 (GitHub in commands), 0096 (vault on screen), 0184 (database through SSH tunnel)
 
-## Contexto
+## Context
 
-Para investigar produção (logs do CloudWatch, filas, funções), um agente precisa de uma credencial
-da AWS nos comandos. Uma chave do cofre vira variável de ambiente como está. Uma chave da AWS de
-longa duração ali fica no ambiente de cada comando, e se vazar por um log ou um script vale até
-alguém trocá-la.
+To investigate production (CloudWatch logs, queues, functions), an agent needs an AWS credential in
+its commands. A vault key becomes an environment variable as it is. A long-lived AWS key there sits
+in the environment of every command, and if it leaks through a log or a script it stays valid until
+someone rotates it.
 
-## Decisão
+## Decision
 
-1. **O item diz que é AWS pelo conteúdo:** `aws_access_key_id=...`, `aws_secret_access_key=...`,
-   `region=...` (padrão `us-east-1`) e, opcional, `role_arn=...`, separados por quebra de linha,
-   espaço ou ponto e vírgula. O campo de senha do cofre tira as quebras, e o leitor aceita assim.
-2. **O comando recebe só a sessão.** Quando um comando pede esse item, o servidor chama a STS da
-   região (`GetSessionToken`, ou `AssumeRole` com `role_arn`, sessão `broto-<agente>`) por 15
-   minutos, com a assinatura SigV4 feita aqui (`node:crypto`, conferida com o vetor oficial
-   `get-vanilla`). O comando recebe `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`,
-   `AWS_SESSION_TOKEN`, `AWS_REGION` e `AWS_DEFAULT_REGION`. A chave longa nunca entra no ambiente.
-3. **A sessão é reaproveitada** em memória até faltarem 5 minutos para vencer. Os valores da
-   sessão são escondidos da saída como qualquer segredo do comando.
-4. **O erro diz o código da AWS** (`InvalidClientTokenId`, `AccessDenied`), nunca a chave.
+1. **The item says it is AWS by its content:** `aws_access_key_id=...`, `aws_secret_access_key=...`,
+   `region=...` (default `us-east-1`) and, optionally, `role_arn=...`, separated by line break,
+   space or semicolon. The vault password field strips the breaks, and the reader accepts that.
+2. **The command receives only the session.** When a command asks for this item, the server calls
+   the region's STS (`GetSessionToken`, or `AssumeRole` with `role_arn`, session `broto-<agente>`)
+   for 15 minutes, with the SigV4 signature made here (`node:crypto`, checked against the official
+   `get-vanilla` vector). The command receives `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`,
+   `AWS_SESSION_TOKEN`, `AWS_REGION` and `AWS_DEFAULT_REGION`. The long key never enters the environment.
+3. **The session is reused** in memory until 5 minutes before it expires. The session values are
+   hidden from the output like any command secret.
+4. **The error gives the AWS code** (`InvalidClientTokenId`, `AccessDenied`), never the key.
 
-## Consequências
+## Consequences
 
-- Uma credencial que vaza de um comando vence em até 15 minutos.
-- A permissão real continua sendo a do usuário ou do papel da AWS: o time deve dar só leitura.
-- Cada sessão nova custa uma chamada à STS. Sem acesso à STS, o comando com esse item falha com o motivo.
+- A credential that leaks from a command expires within 15 minutes.
+- The real permission remains that of the AWS user or role: the team should grant read-only.
+- Each new session costs one STS call. Without access to STS, the command with this item fails with the reason.

@@ -5,7 +5,7 @@ import type { Contexto } from '../http/contexto'
 import { corpo, doWs, ErroPedido } from '../http/pedido'
 
 export function rotas({ w, cfg, db, avisa, exige }: Contexto) {
-  w.get('/integracoes', (c) => {
+  w.get('/integrations', (c) => {
     exige(c, 'apps.conectar')
     return c.json(db.integracoes(c.get('workspace').id))
   })
@@ -22,7 +22,7 @@ export function rotas({ w, cfg, db, avisa, exige }: Contexto) {
     return [...new Set(ids)]
   }
 
-  w.post('/integracoes', async (c) => {
+  w.post('/integrations', async (c) => {
     exige(c, 'apps.conectar')
     const ws = c.get('workspace')
     const b = await corpo(c, esquemaIntegracao)
@@ -45,14 +45,14 @@ export function rotas({ w, cfg, db, avisa, exige }: Contexto) {
       tipo: 'integracao.criada',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: `Conectou o app ${i.nome}`,
+      resumo: `Connected the app ${i.nome}`,
       dados: { integracaoId: i.id, canais: i.canais },
     })
     avisa(ws.id, { tipo: 'integracoes', workspaceId: ws.id })
     return c.json({ integracao: i, token, endereco: `${cfg.PUBLIC_URL.replace(/\/$/, '')}/api/v1` }, 201)
   })
 
-  w.patch('/integracoes/:id', async (c) => {
+  w.patch('/integrations/:id', async (c) => {
     exige(c, 'apps.conectar')
     const ws = c.get('workspace')
     const i = doWs(db.integracao(c.req.param('id')), ws)
@@ -67,7 +67,7 @@ export function rotas({ w, cfg, db, avisa, exige }: Contexto) {
     return c.json(nova)
   })
 
-  w.delete('/integracoes/:id', (c) => {
+  w.delete('/integrations/:id', (c) => {
     exige(c, 'apps.conectar')
     const ws = c.get('workspace')
     const i = doWs(db.integracao(c.req.param('id')), ws)
@@ -77,7 +77,7 @@ export function rotas({ w, cfg, db, avisa, exige }: Contexto) {
       tipo: 'integracao.revogada',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: `Desconectou o app ${i.nome}`,
+      resumo: `Disconnected the app ${i.nome}`,
       dados: { integracaoId: i.id },
     })
     avisa(ws.id, { tipo: 'integracoes', workspaceId: ws.id })

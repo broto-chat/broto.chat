@@ -1,31 +1,33 @@
-# 0180. Ambiente do projeto no contrato
+# 0180. Project environment in the contract
 
-- Status: aceito
-- Data: 2026-12-17
-- Relacionados: 0087 (contrato do projeto), 0135 (instalar sem pedir), 0136 (ferramenta do time instalada uma vez)
+- Status: accepted
+- Date: 2026-12-17
+- Related: 0087 (project contract), 0135 (install without asking), 0136 (team tool installed once)
 
-## Contexto
+## Context
 
-Um projeto que exige Node 22 rodava os portões numa VPS com Node 20: o typecheck e os testes
-falhavam de um jeito que não dizia a causa. Ferramentas como `jq` eram instaladas à mão em cada
-máquina. O projeto não tinha onde dizer de que ambiente precisa, e cada máquina ficava como estava.
+A project that requires Node 22 ran the gates on a VPS with Node 20: typecheck and tests failed in a
+way that did not state the cause. Tools such as `jq` were installed by hand on each machine. The
+project had nowhere to say what environment it needs, and each machine stayed as it was.
 
-## Decisão
+## Decision
 
-1. **Seção `ambiente` no `broto.json`:** `node` (uma versão como `22`, `22.11` ou `22.11.0`) e
-   `preparar`, uma lista de até 20 passos com `nome`, `confere` (dá 0 quando já está pronto) e
-   `instala`. Os passos têm a mesma confiança dos portões: são comandos do próprio repositório.
-2. **O broto prepara antes dos portões.** Se o `node` do PATH não é da versão pedida, usa a do cache
-   (`$BROTO_CACHE`, senão `~/.cache/broto/node`) ou baixa a mais nova que casa do nodejs.org, confere
-   o sha256 com o `SHASUMS256.txt` publicado e abre no cache. Cada passo roda o `instala` só se o
-   `confere` falha, e confere de novo depois.
-3. **Os portões rodam com o PATH do ambiente.** Ambiente que não se prepara vira o portão `ambiente`
-   falhando, com o motivo, e os outros portões não rodam.
-4. **O agente lê como usar.** A verificação diz a linha `export PATH=...` para os comandos dele no
-   repositório.
+1. **`ambiente` section in `broto.json`:** `node` (a version like `22`, `22.11` or `22.11.0`) and
+   `preparar`, a list of up to 20 steps with `nome`, `confere` (returns 0 when already ready) and
+   `instala`. The steps have the same trust as the gates: they are commands from the repository
+   itself.
+2. **Broto prepares before the gates.** If the `node` on the PATH is not the requested version, it
+   uses the one in the cache (`$BROTO_CACHE`, otherwise `~/.cache/broto/node`) or downloads the newest
+   match from nodejs.org, checks the sha256 against the published `SHASUMS256.txt` and unpacks it into
+   the cache. Each step runs `instala` only if `confere` fails, and checks again afterwards.
+3. **The gates run with the environment's PATH.** An environment that cannot be prepared becomes the
+   `ambiente` gate failing, with the reason, and the other gates do not run.
+4. **The agent reads how to use it.** The verification states the `export PATH=...` line for its
+   commands in the repository.
 
-## Consequências
+## Consequences
 
-- O mesmo projeto roda os portões com o mesmo Node em qualquer VPS ou máquina, sem ninguém instalar.
-- O primeiro preparo baixa uns 30 MB de Node; os seguintes usam o cache.
-- Só Linux e macOS (x64 e arm64). No Windows o portão `ambiente` falha dizendo isso.
+- The same project runs the gates with the same Node on any VPS or machine, with nobody installing
+  anything.
+- The first preparation downloads about 30 MB of Node; later ones use the cache.
+- Linux and macOS only (x64 and arm64). On Windows the `ambiente` gate fails saying so.

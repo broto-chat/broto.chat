@@ -73,7 +73,7 @@ describe('limites de comando', () => {
     const ok = String(await roda('echo feito'))
     expect(ok).toContain('exit code 0')
     const longo = String(await roda('yes'))
-    expect(longo).toContain('a saída passou de 4 KB')
+    expect(longo).toContain('output exceeded 4 KB')
     const lento = String(await roda('sleep 30'))
     expect(lento).toContain('passou de 1 s')
     const eventos = db.eventos(w.id, 50, { tipo: 'comando.executado' })

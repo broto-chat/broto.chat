@@ -69,7 +69,7 @@ describe('provedor openai compatível', () => {
       },
     }
     await expect(openai('https://nuvem.exemplo/v1', 'k', { rede }).responde(pedido)).rejects.toThrow(
-      /rede interna/,
+      /internal network/,
     )
     expect(chamou).toBe(false)
   })
@@ -84,7 +84,7 @@ describe('provedor openai compatível', () => {
       },
     }
     await expect(openai('https://nuvem.exemplo/v1', 'k', { rede }).responde(pedido)).rejects.toThrow(
-      /rede interna/,
+      /internal network/,
     )
     expect(visto.length).toBe(1)
   })

@@ -15,7 +15,7 @@ export function AguardandoRespostas({ ativas }: { ativas: Execucao[] }) {
   const [aberto, setAberto] = useState(true)
   if (!ativas.length) return null
   const agora = Date.now()
-  const prontas = ativas.filter((e) => e.estado === 'esperando').length
+  const prontas = ativas.filter((e) => e.estado === 'waiting').length
   const pausadas = ativas.filter((e) => emPausa(e, agora)).length
   const tudoEmPausa = pausadas > 0 && pausadas + prontas === ativas.length
   return (
@@ -48,21 +48,21 @@ export function AguardandoRespostas({ ativas }: { ativas: Execucao[] }) {
               <span className="pilha-texto">
                 {pausa
                   ? t('chat.working.resumeFrom', { quando: quandoVolta(e, fuso, agora) })
-                  : e.estado === 'na_fila'
+                  : e.estado === 'queued'
                     ? t('chat.working.starting')
                     : (passo ?? e.titulo)}
               </span>
               <span className="espaco" />
-              <span className={e.estado === 'esperando' ? 'papel-texto-atencao' : 'discreto'}>
-                {e.estado === 'esperando'
+              <span className={e.estado === 'waiting' ? 'papel-texto-atencao' : 'discreto'}>
+                {e.estado === 'waiting'
                   ? t('chat.working.waitingForYou')
                   : pausa
                     ? t('chat.working.paused')
-                    : e.estado === 'na_fila'
+                    : e.estado === 'queued'
                       ? t('chat.working.queued')
                       : t('chat.working.working')}
               </span>
-              {e.estado !== 'esperando' && (
+              {e.estado !== 'waiting' && (
                 <button type="button" className="link-botao pequeno" onClick={() => api.para(ws, e.id)}>
                   {t('chat.working.stop')}
                 </button>

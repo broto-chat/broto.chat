@@ -45,7 +45,7 @@ describe('escala: vários workspaces ao mesmo tempo', () => {
     const t0 = performance.now()
     const rs = await Promise.all(
       donos.map((d, i) =>
-        d('POST', '/api/conta/cadastro', {
+        d('POST', '/api/account/signup', {
           nome: `Pessoa ${i}`,
           email: `p${i}@escala.com`,
           senha: '12345678',
@@ -84,7 +84,7 @@ describe('escala: vários workspaces ao mesmo tempo', () => {
         pedidos.push(dono('GET', `/api/w/${alheio}${r}`).then((x) => ({ rota: r, status: x.status })))
       }
       pedidos.push(
-        dono('POST', `/api/w/${alheio}/convites`, { email: 'x@escala.com' }).then((x) => ({
+        dono('POST', `/api/w/${alheio}/invites`, { email: 'x@escala.com' }).then((x) => ({
           rota: 'convites',
           status: x.status,
         })),
@@ -99,7 +99,7 @@ describe('escala: vários workspaces ao mesmo tempo', () => {
     const t0 = performance.now()
     const rodadas = 5
     const rs = await Promise.all(
-      Array.from({ length: rodadas }, () => donos.map((d, i) => d('GET', `/api/w/${ids[i]}/agentes`))).flat(),
+      Array.from({ length: rodadas }, () => donos.map((d, i) => d('GET', `/api/w/${ids[i]}/agents`))).flat(),
     )
     const ms = Math.round(performance.now() - t0)
     expect(rs.every((r) => r.status === 200)).toBe(true)
@@ -108,7 +108,7 @@ describe('escala: vários workspaces ao mesmo tempo', () => {
 
   test('sessão sem cookie não entra em nenhum workspace', async () => {
     const anonimo = navegador()
-    const rs = await Promise.all(ids.map((id) => anonimo('GET', `/api/w/${id}/agentes`)))
+    const rs = await Promise.all(ids.map((id) => anonimo('GET', `/api/w/${id}/agents`)))
     expect(rs.every((r) => r.status === 401 || r.status === 403)).toBe(true)
   })
 })

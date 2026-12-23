@@ -61,32 +61,32 @@ describe('segredos do workspace', () => {
   test('DELETE só aceita nomes conhecidos; o resto do cofre fica intacto', async () => {
     const u = pessoa()
     const id = (
-      await u('POST', '/api/conta/cadastro', {
+      await u('POST', '/api/account/signup', {
         nome: 'Seg',
         email: 'seg@contas.test',
         senha: 'senha-bem-longa-1',
       })
     ).dados.workspaces[0].id
     banco.guardaSegredo(id, 'conta-ia:abc', 'cifrado')
-    expect((await u('DELETE', `/api/w/${id}/segredos/conta-ia:abc`)).status).toBe(400)
+    expect((await u('DELETE', `/api/w/${id}/secrets/conta-ia:abc`)).status).toBe(400)
     expect(banco.segredo(id, 'conta-ia:abc')).toBe('cifrado')
     expect(banco.eventos(id, 50, { tipo: 'segredo.apagado' })).toHaveLength(0)
     banco.guardaSegredo(id, 'OPENAI_API_KEY', 'valor-secreto-xyz')
-    expect((await u('DELETE', `/api/w/${id}/segredos/OPENAI_API_KEY`)).status).toBe(200)
+    expect((await u('DELETE', `/api/w/${id}/secrets/OPENAI_API_KEY`)).status).toBe(200)
     const apagados = banco.eventos(id, 50, { tipo: 'segredo.apagado' })
     expect(apagados).toHaveLength(1)
-    expect(apagados[0]?.resumo).toBe('Apagou OPENAI_API_KEY')
+    expect(apagados[0]?.resumo).toBe('Deleted OPENAI_API_KEY')
     expect(JSON.stringify(apagados)).not.toContain('valor-secreto-xyz')
     const outro = pessoa()
     const idOutro = (
-      await outro('POST', '/api/conta/cadastro', {
+      await outro('POST', '/api/account/signup', {
         nome: 'O',
         email: 'o2@contas.test',
         senha: 'senha-bem-longa-1',
       })
     ).dados.workspaces[0].id
     banco.guardaSegredo(id, 'OPENAI_API_KEY', 'cifrado')
-    expect((await outro('DELETE', `/api/w/${id}/segredos/OPENAI_API_KEY`)).status).toBeGreaterThanOrEqual(403)
+    expect((await outro('DELETE', `/api/w/${id}/secrets/OPENAI_API_KEY`)).status).toBeGreaterThanOrEqual(403)
     expect(banco.segredo(id, 'OPENAI_API_KEY')).toBe('cifrado')
     expect(idOutro).not.toBe(id)
   })
@@ -97,18 +97,18 @@ describe('contas de IA', () => {
   const outra = pessoa()
   let ws = ''
   let wsOutra = ''
-  const base = () => `/api/w/${ws}/contas-ia`
+  const base = () => `/api/w/${ws}/ai-accounts`
 
   beforeAll(async () => {
     ws = (
-      await dona('POST', '/api/conta/cadastro', {
+      await dona('POST', '/api/account/signup', {
         nome: 'Dona',
         email: 'dona@contas.test',
         senha: 'senha-bem-longa-1',
       })
     ).dados.workspaces[0].id
     wsOutra = (
-      await outra('POST', '/api/conta/cadastro', {
+      await outra('POST', '/api/account/signup', {
         nome: 'Outra',
         email: 'outra@contas.test',
         senha: 'senha-bem-longa-1',
@@ -150,7 +150,7 @@ describe('contas de IA', () => {
     expect(guardado).toBeTruthy()
     expect(guardado).not.toContain('SEGREDO-DE-TESTE')
     // o resto da API de leitura também não vaza
-    for (const caminho of [`/api/w/${ws}`, `/api/w/${ws}/cofre`]) {
+    for (const caminho of [`/api/w/${ws}`, `/api/w/${ws}/vault`]) {
       expect((await dona('GET', caminho)).texto).not.toContain('SEGREDO-DE-TESTE')
     }
   })
@@ -174,7 +174,7 @@ describe('contas de IA', () => {
     const r = await dona('PATCH', `${base()}/${a.id}`, { apelido: 'Casa', estado: 'desativada' })
     expect(r.status).toBe(200)
     expect(r.dados.apelido).toBe('Casa')
-    expect(r.dados.estado).toBe('desativada')
+    expect(r.dados.estado).toBe('disabled')
     expect((await dona('PATCH', `${base()}/${a.id}`, { apelido: 'trabalho' })).status).toBe(409)
     // estado de limite e inválida só o servidor marca
     expect((await dona('PATCH', `${base()}/${a.id}`, { estado: 'limite' })).status).toBe(400)
@@ -182,9 +182,9 @@ describe('contas de IA', () => {
 
   test('reordena e recusa lista incompleta', async () => {
     const [a, b] = (await dona('GET', base())).dados
-    expect((await dona('PATCH', `${base()}/reordenar`, { ids: [a.id] })).status).toBe(400)
-    expect((await dona('PATCH', `${base()}/reordenar`, { ids: [a.id, a.id] })).status).toBe(400)
-    const r = await dona('PATCH', `${base()}/reordenar`, { ids: [b.id, a.id] })
+    expect((await dona('PATCH', `${base()}/reorder`, { ids: [a.id] })).status).toBe(400)
+    expect((await dona('PATCH', `${base()}/reorder`, { ids: [a.id, a.id] })).status).toBe(400)
+    const r = await dona('PATCH', `${base()}/reorder`, { ids: [b.id, a.id] })
     expect(r.status).toBe(200)
     expect(r.dados.map((x: Json) => x.apelido)).toEqual(['Trabalho', 'Casa'])
   })
@@ -193,7 +193,7 @@ describe('contas de IA', () => {
     const [b, a] = (await dona('GET', base())).dados
     expect((await dona('DELETE', `${base()}/${b.id}`)).status).toBe(200)
     expect((await dona('GET', base())).dados.map((x: Json) => x.id)).toEqual([a.id])
-    const volta = await dona('POST', `${base()}/${b.id}/restaurar`)
+    const volta = await dona('POST', `${base()}/${b.id}/restore`)
     expect(volta.status).toBe(200)
     expect((await dona('GET', base())).dados.map((x: Json) => x.id)).toEqual([a.id, b.id])
     // remove de novo e passa do prazo
@@ -205,11 +205,11 @@ describe('contas de IA', () => {
   test('outro workspace não vê nem mexe nas contas', async () => {
     const [a] = (await dona('GET', base())).dados
     expect((await outra('GET', base())).status).toBeGreaterThanOrEqual(403)
-    const dela = `/api/w/${wsOutra}/contas-ia`
+    const dela = `/api/w/${wsOutra}/ai-accounts`
     expect((await outra('GET', dela)).dados).toEqual([])
     expect((await outra('PATCH', `${dela}/${a.id}`, { apelido: 'invasão' })).status).toBe(404)
     expect((await outra('DELETE', `${dela}/${a.id}`)).status).toBe(404)
-    expect((await outra('POST', `${dela}/${a.id}/restaurar`)).status).toBe(404)
+    expect((await outra('POST', `${dela}/${a.id}/restore`)).status).toBe(404)
   })
 
   test('chave curta não mostra os últimos 4', async () => {
@@ -222,15 +222,15 @@ describe('contas de IA', () => {
 
   test('conta inválida só volta a ativa trocando a credencial, que não aparece em lugar nenhum', async () => {
     const [a] = (await dona('GET', base())).dados
-    banco.atualizaContaIa(a.id, { estado: 'invalida' })
+    banco.atualizaContaIa(a.id, { estado: 'invalid' })
     const logs = [spyOn(console, 'log'), spyOn(console, 'error'), spyOn(console, 'warn')]
     const sem = await dona('PATCH', `${base()}/${a.id}`, { estado: 'ativa' })
     expect(sem.status).toBe(409)
     const NOVA = 'sk-ant-api03-NOVA-CHAVE-DE-TESTE-wxyz'
     const antes = banco.segredo(ws, `conta-ia:${a.id}`)
-    const r = await dona('PUT', `${base()}/${a.id}/credencial`, { credencial: NOVA })
+    const r = await dona('PUT', `${base()}/${a.id}/credential`, { credencial: NOVA })
     expect(r.status).toBe(200)
-    expect(r.dados.estado).toBe('ativa')
+    expect(r.dados.estado).toBe('active')
     expect(r.dados.ultimos4).toBe('wxyz')
     expect(r.texto).not.toContain('NOVA-CHAVE')
     expect(banco.segredo(ws, `conta-ia:${a.id}`)).not.toBe(antes)
@@ -240,13 +240,13 @@ describe('contas de IA', () => {
       l.mockRestore()
     }
     expect(
-      (await outra('PUT', `/api/w/${wsOutra}/contas-ia/${a.id}/credencial`, { credencial: NOVA })).status,
+      (await outra('PUT', `/api/w/${wsOutra}/ai-accounts/${a.id}/credential`, { credencial: NOVA })).status,
     ).toBe(404)
-    expect((await dona('PUT', `${base()}/${a.id}/credencial`, {})).status).toBe(400)
+    expect((await dona('PUT', `${base()}/${a.id}/credential`, {})).status).toBe(400)
   })
 
   test('conta local: endereço obrigatório e válido, chave opcional, rastro, sem rede', async () => {
-    const lista = `/api/w/${wsOutra}/contas-ia`
+    const lista = `/api/w/${wsOutra}/ai-accounts`
     const cria = (corpo: Json) => outra('POST', lista, corpo)
     expect((await cria({ provedor: 'ollama', apelido: 'Sem endereço' })).status).toBe(400)
     for (const ruim of [
@@ -290,7 +290,7 @@ describe('contas de IA', () => {
   })
 
   test('conta local ativa vira o endereço do motor (sem rede)', async () => {
-    const lista = `/api/w/${wsOutra}/contas-ia`
+    const lista = `/api/w/${wsOutra}/ai-accounts`
     const c = await outra('POST', lista, {
       provedor: 'ollama',
       apelido: 'LM Studio',
@@ -408,7 +408,7 @@ describe('contas de IA', () => {
       apelido: 'Ocupa a vaga',
       enderecoBase: 'http://localhost:11434/v1',
     })
-    expect((await dona('POST', `${base()}/${alvo.id}/restaurar`)).status).toBe(409)
+    expect((await dona('POST', `${base()}/${alvo.id}/restore`)).status).toBe(409)
   })
 
   test('sem login não abre', async () => {
@@ -432,7 +432,7 @@ describe('runtimes locais (#254)', () => {
         choices: [
           {
             message: {
-              tool_calls: [{ function: { name: 'dizer_ola', arguments: '{"nome":"teste"}' } }],
+              tool_calls: [{ function: { name: 'say_hello', arguments: '{"nome":"teste"}' } }],
             },
           },
         ],
@@ -464,23 +464,23 @@ describe('runtimes locais (#254)', () => {
       if (sc) cookie = sc.split(';')[0] ?? ''
       return { status: r.status, dados: (await r.json().catch(() => null)) as Json }
     }
-    const cad = await chama('POST', '/api/conta/cadastro', {
+    const cad = await chama('POST', '/api/account/signup', {
       nome: 'Ana',
       email: 'ana@locais.test',
       senha: 'senha-bem-longa-1',
     })
     expect(cad.status).toBeLessThan(300)
     const slug = cad.dados.workspaces[0].id
-    const l = await chama('GET', `/api/w/${slug}/contas-ia/locais`)
+    const l = await chama('GET', `/api/w/${slug}/ai-accounts/local`)
     expect(l.status).toBe(200)
     expect(l.dados.runtimes).toHaveLength(1)
     expect(l.dados.runtimes[0].nome).toBe('Ollama')
-    const t = await chama('POST', `/api/w/${slug}/contas-ia/locais/testar`, {
+    const t = await chama('POST', `/api/w/${slug}/ai-accounts/local/test`, {
       base: 'http://127.0.0.1:11434/v1',
       modelo: 'llama3.1:8b',
     })
     expect(t.dados.capacidade).toBe('bom_com_ferramentas')
-    const fora = await chama('POST', `/api/w/${slug}/contas-ia/locais/testar`, {
+    const fora = await chama('POST', `/api/w/${slug}/ai-accounts/local/test`, {
       base: 'http://10.0.0.5:11434/v1',
       modelo: 'x',
     })
@@ -496,7 +496,7 @@ describe('contas antigas com endereço interno (#1019)', () => {
   let wsId: string
   beforeAll(async () => {
     ws = (
-      await u('POST', '/api/conta/cadastro', {
+      await u('POST', '/api/account/signup', {
         nome: 'Antiga',
         email: 'antiga@contas.test',
         senha: 'senha-bem-longa-1',
@@ -521,10 +521,10 @@ describe('contas antigas com endereço interno (#1019)', () => {
     const metadados = salva('Metadados', 'https://169.254.169.254/v1')
     const publica = salva('Publica', 'https://openrouter.ai/api/v1')
     app.confereContasIaAntigas()
-    expect(banco.contaIa(interna.id)?.estado).toBe('invalida')
+    expect(banco.contaIa(interna.id)?.estado).toBe('invalid')
     expect(banco.contaIa(interna.id)?.motivo).toContain('internal network')
-    expect(banco.contaIa(metadados.id)?.estado).toBe('invalida')
-    expect(banco.contaIa(publica.id)?.estado).toBe('ativa')
+    expect(banco.contaIa(metadados.id)?.estado).toBe('invalid')
+    expect(banco.contaIa(publica.id)?.estado).toBe('active')
     const rastro = banco.eventos(wsId, 50, { tipo: 'conta_ia.endereco_recusado' })
     expect(rastro).toHaveLength(2)
     // rodar de novo não duplica o rastro
@@ -534,18 +534,18 @@ describe('contas antigas com endereço interno (#1019)', () => {
 
   test('a lista também confere, e reativar com o endereço recusado dá 409 com o motivo', async () => {
     const c = salva('Local', 'https://192.168.0.9/v1')
-    const lista = await u('GET', `/api/w/${wsId}/contas-ia`)
+    const lista = await u('GET', `/api/w/${wsId}/ai-accounts`)
     const v = lista.dados.find((x: Json) => x.id === c.id)
-    expect(v.estado).toBe('invalida')
+    expect(v.estado).toBe('invalid')
     expect(v.motivo).toContain('internal network')
-    const r = await u('PATCH', `/api/w/${wsId}/contas-ia/${c.id}`, { estado: 'ativa' })
+    const r = await u('PATCH', `/api/w/${wsId}/ai-accounts/${c.id}`, { estado: 'ativa' })
     expect(r.status).toBe(409)
     expect(r.dados.erro ?? r.texto).toContain('rede interna')
   })
 
   test('conta parada por outro motivo e conta local não são tocadas', async () => {
     const outra = salva('Sem acesso', 'https://10.1.1.1/v1')
-    banco.atualizaContaIa(outra.id, { estado: 'invalida', motivo: 'A chave foi recusada.' })
+    banco.atualizaContaIa(outra.id, { estado: 'invalid', motivo: 'A chave foi recusada.' })
     const local = banco.criaContaIa({
       workspaceId: wsId,
       provedor: 'ollama',
@@ -558,6 +558,6 @@ describe('contas antigas com endereço interno (#1019)', () => {
     })
     app.confereContasIaAntigas()
     expect(banco.contaIa(outra.id)?.motivo).toBe('A chave foi recusada.')
-    expect(banco.contaIa(local.id)?.estado).toBe('ativa')
+    expect(banco.contaIa(local.id)?.estado).toBe('active')
   })
 })

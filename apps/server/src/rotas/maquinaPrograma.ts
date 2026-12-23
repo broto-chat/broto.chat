@@ -5,7 +5,7 @@ import type { Contexto } from '../http/contexto'
 
 export function rotas({ app, cfg, dirMaquina }: Contexto) {
   let programa: Promise<string> | null = null
-  app.get('/api/maquina/instalar.sh', async (c) => {
+  app.get('/api/machine/install.sh', async (c) => {
     const sh = await readFile(join(dirMaquina, 'instalar.sh'), 'utf8')
     c.header('content-type', 'text/x-shellscript; charset=utf-8')
     return c.body(sh.replaceAll('__SERVIDOR__', cfg.PUBLIC_URL.replace(/\/$/, '')))
@@ -26,12 +26,12 @@ export function rotas({ app, cfg, dirMaquina }: Contexto) {
       throw e
     })
   }
-  app.get('/api/maquina/programa.js', async (c) => {
+  app.get('/api/machine/program.js', async (c) => {
     const js = await programaPronto()
     c.header('content-type', 'text/javascript; charset=utf-8')
     return c.body(js)
   })
-  app.get('/api/maquina/programa.json', async (c) => {
+  app.get('/api/machine/program.json', async (c) => {
     const js = await programaPronto()
     return c.json({
       protocolo: VERSAO_PROTOCOLO,

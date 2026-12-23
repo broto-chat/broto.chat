@@ -1,32 +1,35 @@
-# 0101. Habilidades por link do GitHub
+# 0101. Skills from a GitHub link
 
-- Status: aceito
-- Data: 2026-12-15
-- Relacionados: 0031 (habilidades), 0099 (trazer e levar o time)
+- Status: accepted
+- Date: 2026-12-15
+- Related: 0031 (skills), 0099 (bringing and taking the team)
 
-## Contexto
+## Context
 
-Skills no formato SKILL.md circulam em repositórios do GitHub: um repositório com uma pasta por
-skill, ou um SKILL.md solto num projeto. Até aqui o broto só importava um arquivo por vez, baixado à
-mão. Quem chega com uma coleção de skills tinha de baixar e subir uma a uma.
+Skills in the SKILL.md format circulate in GitHub repositories: a repository with one folder per
+skill, or a loose SKILL.md in a project. Until now Broto only imported one file at a time,
+downloaded by hand. Anyone arriving with a collection of skills had to download and upload them one
+by one.
 
-## Decisão
+## Decision
 
-1. **Um link basta.** Em Biblioteca › Habilidades, "Do GitHub" aceita o link de um repositório, de
-   uma pasta (`/tree/ref/caminho`), de um arquivo (`/blob/...`) ou o endereço cru
-   (`raw.githubusercontent.com`). Sem ref, vale a branch principal do repositório.
-2. **Prévia antes de criar.** O servidor lista os SKILL.md achados (até 50 por link), lê cada um e
-   mostra nome, título e descrição. O que já existe no time vem marcado e não entra; o que não deu
-   para ler aparece com o motivo. A pessoa escolhe quais importar.
-3. **O servidor só fala com o GitHub.** As chamadas vão a `api.github.com` e
-   `raw.githubusercontent.com`, montadas a partir do dono e do repositório que passam por uma regra
-   estreita; o link não escolhe o host, não segue redirecionamento e não sai do repositório. Cada
-   SKILL.md tem até 60 KB. Só repositórios públicos, sem token.
-4. **Fica registrado de onde veio.** A importação entra no histórico com a fonte e os nomes.
+1. **One link is enough.** In Library › Skills, "From GitHub" accepts the link to a repository, a
+   folder (`/tree/ref/caminho`), a file (`/blob/...`) or the raw address
+   (`raw.githubusercontent.com`). With no ref, the repository's main branch is used.
+2. **Preview before creating.** The server lists the SKILL.md files it found (up to 50 per link),
+   reads each one and shows name, title and description. Whatever already exists in the team is
+   marked and left out; whatever could not be read appears with the reason. The person chooses which
+   ones to import.
+3. **The server only talks to GitHub.** Calls go to `api.github.com` and
+   `raw.githubusercontent.com`, built from the owner and repository that pass through a narrow rule;
+   the link does not choose the host, does not follow redirects and does not leave the repository.
+   Each SKILL.md is up to 60 KB. Public repositories only, no token.
+4. **The source is recorded.** The import goes into the history with the source and the names.
 
-## Consequências
+## Consequences
 
-- Sem token, o GitHub limita as consultas (a prévia gasta duas por link); quando isso acontece, a
-  mensagem pede para tentar depois. Um 403 ou 429 no meio da leitura encerra a importação com o que
-  já foi lido: o resto falharia igual e cada tentativa gastaria mais da cota de quem pediu.
-- Scripts e anexos de uma skill continuam de fora: o broto guarda o texto que o agente segue.
+- Without a token, GitHub rate-limits requests (the preview spends two per link); when that happens,
+  the message asks to try again later. A 403 or 429 in the middle of reading ends the import with
+  what was already read: the rest would fail the same way and each attempt would spend more of the
+  requester's quota.
+- A skill's scripts and attachments stay out: Broto keeps the text the agent follows.

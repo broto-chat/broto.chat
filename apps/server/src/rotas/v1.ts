@@ -21,12 +21,12 @@ export function rotas({ app, db, avisa, motor, ipDe, porTokenIp }: Contexto) {
   const canaisDa = (i: Integracao) =>
     db.canais(i.workspaceId).filter((x) => i.canais.includes(x.id) && !x.arquivada)
 
-  app.get('/api/v1/canais', (c) => {
+  app.get('/api/v1/channels', (c) => {
     const i = integracaoDe(c)
     return c.json(canaisDa(i).map((x) => ({ id: x.id, nome: x.nome })))
   })
 
-  app.post('/api/v1/mensagens', async (c) => {
+  app.post('/api/v1/messages', async (c) => {
     const i = integracaoDe(c)
     const espera = porIntegracao.espera(i.id)
     if (espera) return recusaComEspera(c, espera)
@@ -75,7 +75,7 @@ export function rotas({ app, db, avisa, motor, ipDe, porTokenIp }: Contexto) {
       motor.recebe({
         workspaceId: i.workspaceId,
         agenteId: a.id,
-        tipo: 'mensagem',
+        tipo: 'message',
         chave: `integracao:${m.id}:${a.id}`,
         conversaId: canal.id,
         ...(b.threadId ? { threadId: b.threadId } : {}),
@@ -87,7 +87,7 @@ export function rotas({ app, db, avisa, motor, ipDe, porTokenIp }: Contexto) {
       tipo: 'integracao.mensagem',
       atorTipo: 'sistema',
       atorId: null,
-      resumo: `${i.nome} escreveu em #${canal.nome}`,
+      resumo: `${i.nome} wrote in #${canal.nome}`,
       dados: { integracaoId: i.id, mensagemId: m.id, agentes: [...alvos.keys()] },
     })
     return c.json({ id: m.id, canal: { id: canal.id, nome: canal.nome } }, 201)

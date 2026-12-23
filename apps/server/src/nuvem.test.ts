@@ -64,7 +64,7 @@ beforeAll(async () => {
     PUBLIC_URL: 'https://broto.exemplo.com',
   })
   app = criaApp({ config: cfg, db: banco, cifra: await criaCifra('z'.repeat(32)), nuvens: criaNuvens(falso) })
-  const r = await pede('POST', '/api/conta/cadastro', {
+  const r = await pede('POST', '/api/account/signup', {
     nome: 'Rita',
     email: 'rita@ex.com',
     senha: '12345678',
@@ -80,42 +80,42 @@ afterAll(() => {
 
 describe('máquinas na nuvem', () => {
   test('o instalador sai com o endereço do servidor e o programa é um arquivo só', async () => {
-    const sh = await pede('GET', '/api/maquina/instalar.sh')
+    const sh = await pede('GET', '/api/machine/install.sh')
     expect(sh.dados).toContain('SERVIDOR="https://broto.exemplo.com"')
     expect(sh.dados).not.toContain('__SERVIDOR__')
-    const js = await pede('GET', '/api/maquina/programa.js')
+    const js = await pede('GET', '/api/machine/program.js')
     expect(js.status).toBe(200)
     expect(js.dados).toContain('broto-maquina')
     expect(js.dados).not.toContain('@broto/tipos')
-    const man = await pede('GET', '/api/maquina/programa.json')
+    const man = await pede('GET', '/api/machine/program.json')
     expect(man.status).toBe(200)
     expect(man.dados.sha256).toBe(new Bun.CryptoHasher('sha256').update(js.dados).digest('hex'))
     expect(man.dados.protocolo).toBeGreaterThan(0)
   })
 
   test('sem a chave no cofre, pede para guardar antes', async () => {
-    const r = await pede('POST', `/api/w/${ws}/maquinas`, {
+    const r = await pede('POST', `/api/w/${ws}/machines`, {
       nome: 'Nuvem',
-      tipo: 'nuvem',
+      tipo: 'cloud',
       provedor: 'digitalocean',
     })
     expect(r.status).toBe(400)
     expect(r.dados.erro).toContain('DIGITALOCEAN_TOKEN')
-    const n = await pede('GET', `/api/w/${ws}/nuvens`)
+    const n = await pede('GET', `/api/w/${ws}/clouds`)
     expect(n.dados.publico).toBe(true)
     expect(n.dados.provedores.find((p: Json) => p.id === 'digitalocean').temChave).toBe(false)
   })
 
   test('cria a VPS com o cloud-init que liga de volta, e apagar a máquina apaga a VPS', async () => {
-    await pede('POST', `/api/w/${ws}/cofre`, {
+    await pede('POST', `/api/w/${ws}/vault`, {
       tipo: 'chave',
       nome: 'DIGITALOCEAN_TOKEN',
       valor: 'dop_v1_teste',
       agentes: [],
     })
-    const r = await pede('POST', `/api/w/${ws}/maquinas`, {
+    const r = await pede('POST', `/api/w/${ws}/machines`, {
       nome: 'Máquina da Seiva',
-      tipo: 'nuvem',
+      tipo: 'cloud',
       provedor: 'digitalocean',
       regiao: 'nyc3',
     })
@@ -129,25 +129,25 @@ describe('máquinas na nuvem', () => {
     const cria = chamadas.find((c) => c.metodo === 'POST')
     expect(cria?.auth).toBe('Bearer dop_v1_teste')
     expect(cria?.corpo.name).toBe(nomeDeHost('Máquina da Seiva', r.dados.maquina.id))
-    expect(cria?.corpo.user_data).toContain('https://broto.exemplo.com/api/maquina/instalar.sh')
+    expect(cria?.corpo.user_data).toContain('https://broto.exemplo.com/api/machine/install.sh')
     expect(cria?.corpo.user_data).toContain('--tela --dev --servico')
-    const del = await pede('DELETE', `/api/w/${ws}/maquinas/${r.dados.maquina.id}`)
+    const del = await pede('DELETE', `/api/w/${ws}/machines/${r.dados.maquina.id}`)
     expect(del.status).toBe(200)
     expect(chamadas.some((c) => c.metodo === 'DELETE' && c.url.endsWith('/droplets/4242'))).toBe(true)
   })
 
   test('o preço de cada tamanho vem do provedor, só dos tamanhos que a tela oferece', async () => {
     // sem a chave no cofre, sem preço (e sem erro)
-    expect((await pede('GET', `/api/w/${ws}/nuvens/hetzner/precos`)).dados).toEqual({})
+    expect((await pede('GET', `/api/w/${ws}/clouds/hetzner/prices`)).dados).toEqual({})
     const [digital, hetzner] = criaNuvens(falso)
     expect(await digital?.precoMensalEmDolar('t')).toMatchObject({ 's-2vcpu-4gb': 24, 's-4vcpu-8gb': 48 })
     // na Hetzner o preço muda pela região: fica o menor
     expect((await hetzner?.precoMensalEmDolar('t'))?.cpx21).toBe(8.49)
-    expect((await pede('GET', `/api/w/${ws}/nuvens/digitalocean/precos`)).dados).toEqual({
+    expect((await pede('GET', `/api/w/${ws}/clouds/digitalocean/prices`)).dados).toEqual({
       's-2vcpu-4gb': 24,
       's-4vcpu-8gb': 48,
     })
-    expect((await pede('GET', `/api/w/${ws}/nuvens/outra/precos`)).status).toBe(404)
+    expect((await pede('GET', `/api/w/${ws}/clouds/outra/prices`)).status).toBe(404)
   })
 
   test('o nome da VPS só tem letras, números e hífen', () => {

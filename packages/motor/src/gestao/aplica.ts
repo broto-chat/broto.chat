@@ -340,7 +340,7 @@ function aplicaNoBanco(
       const c = db.conexao(item.conexaoId) as Conexao
       const antes = {
         ...('nome' in item.dados ? { nome: c.nome } : {}),
-        ...('ligada' in item.dados ? { ligada: c.estado !== 'desligada' } : {}),
+        ...('ligada' in item.dados ? { ligada: c.estado !== 'disconnected' } : {}),
       }
       const novo = mudaConexao(db, c, item.dados, ganchos)
       avisa({ tipo: 'conexao', conexao: novo })
@@ -400,8 +400,8 @@ export function mudaConexao(
 ): Conexao {
   const novo = db.atualizaConexao(c.id, {
     ...(d.nome ? { nome: d.nome } : {}),
-    ...(d.ligada === false ? { estado: 'desligada' as const } : {}),
-    ...(d.ligada === true && c.estado === 'desligada' ? { estado: 'nova' as const } : {}),
+    ...(d.ligada === false ? { estado: 'disconnected' as const } : {}),
+    ...(d.ligada === true && c.estado === 'disconnected' ? { estado: 'new' as const } : {}),
   }) as Conexao
   if (d.ligada !== undefined) ganchos.conexaoMudou?.(novo, d.ligada)
   return novo

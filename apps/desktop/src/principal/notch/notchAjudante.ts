@@ -6,6 +6,7 @@ import {
   type EstadoFalaNotch,
   type ExecucaoNotch,
   escreveNotch,
+  type Idioma,
   LIMITES_NOTCH,
   leEntradaNotch,
   type PedidoNotch,
@@ -129,6 +130,7 @@ export class AjudanteNotch {
   braco: BracoNotch | null = null
   olhosSeguem = true
   escala = 1
+  idioma: Idioma = 'en'
   nivelReacoes: 'todas' | 'poucas' | 'nenhuma' = 'todas'
   ultimaReacao: { agente: string; reacao: ReacaoNotch; texto: string } | null = null
   decidindo = new Set<string>()
@@ -223,6 +225,7 @@ export class AjudanteNotch {
         this.olhosSeguem = m.olhosSeguem
         this.nivelReacoes = m.reacoes
         this.escala = m.escala ?? 1
+        this.idioma = m.idioma ?? 'en'
         this.muda()
         return
       case 'braco': {
@@ -449,6 +452,7 @@ export class AjudanteNotch {
           : { tipo: 'cheio' },
       reduz: this.reduz,
       pedeVoce: this.pedeVoce,
+      idioma: this.idioma,
       prefs: { olhosSeguem: this.olhosSeguem, reacoes: this.nivelReacoes },
       time: this.time,
       pedidos: this.pedidos.map((p) => ({

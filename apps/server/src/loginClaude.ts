@@ -27,7 +27,7 @@ const FALHA_FICA_VISIVEL_MS = 5 * 60_000
 const EMAIL = /^[^\s@]+@[^\s@]+$/
 const ENDERECO_DA_ANTHROPIC = /https:\/\/(?:claude\.ai|claude\.com|console\.anthropic\.com)\/[^\s"'<>]+/
 
-// biome-ignore lint/suspicious/noControlCharactersInRegex: tira as cores (ESC [ ... ) da saída do terminal
+// biome-ignore lint/suspicious/noControlCharactersInRegex: strips the colors (ESC [ ... ) from the terminal output
 const tiraAnsi = (t: string) => t.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '')
 
 export const enderecoDeEntrada = (saida: string) => ENDERECO_DA_ANTHROPIC.exec(tiraAnsi(saida))?.[0] ?? ''
@@ -72,7 +72,7 @@ export function leStatus(codigo: number | null, saida: string): StatusClaude {
 
 export function codigoValido(codigo: string): string | null {
   const c = codigo.trim()
-  // biome-ignore lint/suspicious/noControlCharactersInRegex: recusar caractere de controle é o objetivo
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: refusing control characters is the goal
   if (!c || c.length > MAIOR_CODIGO || /[\s\x00-\x1f\x7f]/.test(c)) return null
   return c
 }

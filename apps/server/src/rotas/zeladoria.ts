@@ -18,9 +18,9 @@ function painel(db: Banco, ws: Workspace): PainelZeladoria {
 }
 
 export function rotas({ w, db, exige }: Contexto) {
-  w.get('/zeladoria', (c) => c.json(painel(db, c.get('workspace'))))
+  w.get('/housekeeping', (c) => c.json(painel(db, c.get('workspace'))))
 
-  w.put('/zeladoria', async (c) => {
+  w.put('/housekeeping', async (c) => {
     exige(c, 'workspace.ajustes')
     const ws = c.get('workspace')
     const b = await corpo(c, z.object({ ligada: z.boolean() }))
@@ -41,7 +41,7 @@ export function rotas({ w, db, exige }: Contexto) {
       tipo: b.ligada ? 'zeladoria.ligada' : 'zeladoria.desligada',
       atorTipo: 'pessoa',
       atorId: c.get('pessoa').id,
-      resumo: b.ligada ? 'Ligou a zeladoria' : 'Desligou a zeladoria',
+      resumo: b.ligada ? 'Turned on the housekeeping' : 'Turned off the housekeeping',
       dados: { agenteId },
     })
     return c.json(painel(db, novo))

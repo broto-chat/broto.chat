@@ -64,7 +64,7 @@ export function rotas(p: Pedido): Resposta | undefined {
         const x = execucoes.find((y) => y.id === d.execucaoId)
         if (x) para(x)
         if (DELEGACAO_ABERTA.includes(d.estado)) {
-          Object.assign(d, { estado: 'cancelada', erro: 'cancelled by a person', atualizadoEm: agora() })
+          Object.assign(d, { estado: 'canceled', erro: 'cancelled by a person', atualizadoEm: agora() })
           avisa({ tipo: 'delegacao', delegacao: d })
           esperasDelegacao.get(d.id)?.(d)
         }

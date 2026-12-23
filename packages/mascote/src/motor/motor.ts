@@ -1,14 +1,14 @@
 /**
- * O motor do Broto.
+ * The Broto engine.
  *
- * `amostra(t)` diz como o Broto esta no instante `t`. Ela so le o que foi
- * combinado antes (acao atual e anterior, expressao, mira do olhar) e o relogio
- * que recebe: nao guarda nada, nao le `Date.now()`. Por isso a mesma chamada
- * devolve sempre o mesmo quadro, e a pagina pode congelar, voltar e exportar.
+ * `amostra(t)` says how the Broto is at instant `t`. It reads only what was
+ * agreed beforehand (current and previous action, expression, gaze aim) and the clock
+ * it receives: it stores nothing, it does not read `Date.now()`. That is why the same call
+ * always returns the same frame, and the page can freeze, rewind and export.
  *
- * O unico estado que evolui por conta propria e a mira do olhar que segue o
- * ponteiro: ela persegue o alvo, e uma perseguicao depende do quadro anterior.
- * Fica isolada em `mira()`, chamada pelo renderizador antes de amostrar.
+ * The only state that evolves on its own is the gaze aim that follows the
+ * pointer: it chases the target, and a chase depends on the previous frame.
+ * It stays isolated in `mira()`, called by the renderer before sampling.
  */
 import { aplica, clamp, type Ponto, curvas, escala, gira, inversa, lerp, multiplica, R, translada, matrizSvg, type Matriz } from './base'
 import { ACESSORIO_BY_ID, DEFAULT_ACESSORIO, medidasDe, type AcessorioId } from './acessorios'
@@ -35,38 +35,38 @@ export interface Olhar {
   arfagem: number
 }
 
-/** Um quadro pronto para desenhar. Coordenadas no viewBox (±158). */
+/** A frame ready to draw. Coordinates in the viewBox (±158). */
 export interface Quadro {
   corpo: string
   alphaCorpo: number
-  /** giro 3D do corpo: x e y de -0.7 a 0.7, ox/oy o deslocamento em unidades */
+  /** 3D turn of the body: x and y from -0.7 to 0.7, ox/oy the offset in units */
   giro: { x: number; y: number; ox: number; oy: number }
   olhos: { d: string; matriz: string; m: Matriz }[]
-  /** centro das marcas: o corpo pulando leva as marcas junto */
+  /** center of the marks: the jumping body takes the marks along */
   ancora: { x: number; y: number }
   atras: Marca[]
   frente: Marca[]
-  /** sombra no chao: centro x e escala (encolhe quando o corpo sobe) */
+  /** shadow on the ground: center x and scale (shrinks when the body rises) */
   sombra: { x: number; s: number }
   /**
-   * chapeu no alto da flor, ja posto no lugar; `null` sem acessorio. A matriz poe
-   * o desenho do chapeu (a caixa dele em `CAIXA_CHAPEU`) no corpo; o giro e a arfagem dizem
-   * em que pose desenhar o chapeu 3D, e `vistas`, que fotos usar sem 3D. `base` e a
-   * base do chapeu no repere dele, coluna a coluna (`colunasBase` das medidas),
-   * para o giro e a arfagem atuais; `fundo`, a base no meio (deitado, a frente sobe).
+   * hat on top of the flower, already in place; `null` with no accessory. The matrix puts
+   * the hat drawing (its box in `CAIXA_CHAPEU`) on the body; the turn and the pitch say
+   * in what pose to draw the 3D hat, and `vistas`, which pictures to use without 3D. `base` is the
+   * base of the hat in its frame, column by column (`colunasBase` of the measures),
+   * for the current turn and pitch; `fundo`, the base in the middle (lying down, the front rises).
    */
   acessorio: {
     matriz: string
     m: Matriz
-    /** pose do chapeu 3D, em graus: giro da cabeca e arfagem (negativa olhando para cima) */
+    /** 3D hat pose, in degrees: head turn and pitch (negative looking up) */
     giro: number
     arfagem: number
     vistas: VistaChapeu[]
     fundo: number
     base: number[]
     /**
-     * a cabeca no repere do chapeu (y para baixo): centro e raios da elipse do corpo,
-     * e a silhueta de verdade dele (x e y seguidos)
+     * the head in the hat frame (y down): center and radii of the body's ellipse,
+     * and its real silhouette (x and y in sequence)
      */
     cabeca: { x: number; y: number; rx: number; ry: number; silhueta: number[] }
   } | null
@@ -85,17 +85,17 @@ interface Resolvida {
 }
 
 /**
- * Uma foto do chapeu a mostrar quando ele nao e desenhado ao vivo (guia, sem
- * WebGL): `i` e o indice em `ANGULOS_CHAPEU`, `a` a opacidade. Entre dois angulos,
- * o de baixo fica inteiro e o de cima aparece aos poucos: nada fica transparente
- * no meio da troca.
+ * A hat picture to show when it is not drawn live (guide, without
+ * WebGL): `i` is the index in `ANGULOS_CHAPEU`, `a` the opacity. Between two angles,
+ * the lower one stays whole and the upper one fades in gradually: nothing is transparent
+ * in the middle of the swap.
  */
 export interface VistaChapeu {
   i: number
   a: number
 }
 
-/** Posicao fracionaria de `v` numa lista crescente: indice de baixo e fracao ate o de cima. */
+/** Fractional position of `v` in an increasing list: lower index and fraction up to the upper one. */
 function entre(lista: number[], v: number): [number, number] {
   const passo = (lista[lista.length - 1]! - lista[0]!) / (lista.length - 1)
   const f = clamp((v - lista[0]!) / passo, 0, lista.length - 1)
@@ -103,10 +103,10 @@ function entre(lista: number[], v: number): [number, number] {
   return [i, f - i]
 }
 
-/** Giro da cabeca em graus, como o chapeu e fotografado e desenhado: 0,7 de giro e o ultimo angulo. */
+/** Head turn in degrees, as the hat is photographed and drawn: 0.7 of turn is the last angle. */
 const grausDoGiro = (g: number) => clamp(g / 0.7, -1, 1) * ANGULOS_CHAPEU[ANGULOS_CHAPEU.length - 1]!
 
-/** As fotos do chapeu para o giro `g` da cabeca (-0,7 a 0,7, o mesmo do corpo). */
+/** The hat pictures for head turn `g` (-0.7 to 0.7, the same as the body). */
 function vistasDoGiro(g: number): VistaChapeu[] {
   const [c, fc] = entre(ANGULOS_CHAPEU, grausDoGiro(g))
   if (fc > 0.98) return [{ i: c + 1, a: 1 }]
@@ -114,8 +114,8 @@ function vistasDoGiro(g: number): VistaChapeu[] {
 }
 
 /**
- * A base do chapeu coluna a coluna de x (as `colunasBase` das medidas) para o giro
- * e a arfagem atuais, entre as quatro fotos vizinhas. Coluna sem chapeu: -999.
+ * The hat base column by x column (the `colunasBase` of the measures) for the current turn
+ * and pitch, among the four neighboring pictures. Column with no hat: -999.
  */
 function baseDaVista(med: { colunasBase: number[]; basePorVista: number[] }, g: number, arf: number): number[] {
   const n = ANGULOS_CHAPEU.length
@@ -123,14 +123,14 @@ function baseDaVista(med: { colunasBase: number[]; basePorVista: number[] }, g: 
   const [c, fc] = entre(ANGULOS_CHAPEU, grausDoGiro(g))
   const [l, fl] = entre(ARFAGENS_CHAPEU, arf)
   const foto = (li: number, ci: number, x: number) => med.basePorVista[(li * n + ci) * k + x]!
-  // onde uma das fotos nao tem chapeu, vale a outra: a base nunca some no meio da troca
+  // where one of the pictures has no hat, the other applies: the base never vanishes mid-swap
   const mistura = (a: number, b: number, f: number) => (a <= -999 ? b : b <= -999 ? a : lerp(a, b, f))
   return med.colunasBase.map((_, x) =>
     mistura(mistura(foto(l, c, x), foto(l, c + 1, x), fc), mistura(foto(l + 1, c, x), foto(l + 1, c + 1, x), fc), fl)
   )
 }
 
-/** A base do chapeu na posicao `x` do repere dele (-999 onde nao ha chapeu). */
+/** The hat base at position `x` of its frame (-999 where there is no hat). */
 export function baseEm(colunas: number[], base: number[], x: number): number {
   const passo = colunas[1]! - colunas[0]!
   const f = (x - colunas[0]!) / passo
@@ -139,18 +139,18 @@ export function baseEm(colunas: number[], base: number[], x: number): number {
   const t = clamp(f - i, 0, 1)
   const a = base[i]!
   const b = base[i + 1]!
-  // perto da ponta, vale a coluna que tem chapeu (a mais baixa das duas, por garantia)
+  // near the tip, the column that has a hat applies (the lower of the two, to be safe)
   if (a <= -999 || b <= -999) return Math.max(a, b)
   return lerp(a, b, t)
 }
 
-/** Raio da cabeca para esconder o chapeu atras dela: o raio medio da flor (0,9 a 1,06). */
+/** Head radius to hide the hat behind it: the mean radius of the flower (0.9 to 1.06). */
 const RAIO_CABECA = 0.98
 
-/** Espaco minimo entre a base do chapeu e o alto dos olhos. */
+/** Minimum space between the hat base and the top of the eyes. */
 const FOLGA_OLHOS = 0.04 * R
 
-/** Os cantos da caixa de um olho no referencial do corpo (a capsula, ja projetada). */
+/** The corners of an eye's box in the body frame (the capsule, already projected). */
 function cantosDoOlho(f: FormaOlho, lado: -1 | 1, guinada: number, arfagem: number, abertura: number): Ponto[] {
   const m = matrizDoOlho(f, lado, guinada, arfagem, abertura)
   const w = (f.w * R) / 2
@@ -158,7 +158,7 @@ function cantosDoOlho(f: FormaOlho, lado: -1 | 1, guinada: number, arfagem: numb
   return [-w, w].flatMap((x) => [-h, h].map((y) => aplica(m, { x, y })))
 }
 
-/** Duracao da troca de expressao. */
+/** Duration of the expression swap. */
 const TROCA_EXPRESSAO = 0.35
 
 export class Motor {
@@ -169,18 +169,18 @@ export class Motor {
 
   private expr: Expressao
   private chapeu: AcessorioId = DEFAULT_ACESSORIO
-  /** reacao em curso: comeca em `desde` e acaba sozinha depois da duracao dela */
+  /** reaction in progress: starts at `desde` and ends by itself after its duration */
   private reacao: { def: ReacaoDef; desde: number } | null = null
   /**
-   * Defasagem da agenda de piscadas e sacadas, em segundos. A agenda tem semente
-   * fixa (exportacao reprodutivel); com defasagens diferentes, varios Brotos na
-   * mesma tela nao piscam nem olham para o mesmo lado ao mesmo tempo.
+   * Offset of the blink and saccade schedule, in seconds. The schedule has a fixed
+   * seed (reproducible export); with different offsets, several Brotos on the
+   * same screen do not blink or look the same way at the same time.
    */
   private defasagem = 0
   private exprAntes: Expressao | null = null
   private exprDesde = 0
 
-  /** mira do olhar que segue o ponteiro, e quanto ela pesa (0 a 1) */
+  /** gaze aim that follows the pointer, and how much it weighs (0 to 1) */
   private miraAtual: Olhar = { guinada: 0, arfagem: 0 }
   private peso = 0
   private ultimaMira: number | null = null
@@ -191,16 +191,16 @@ export class Motor {
   }
 
   /**
-   * Da a este Broto a sua propria agenda de piscadas e sacadas: a mesma `semente`
-   * da sempre a mesma agenda, sementes diferentes dao agendas diferentes. 0 e a
-   * agenda padrao.
+   * Gives this Broto its own blink and saccade schedule: the same `semente`
+   * always gives the same schedule, different seeds give different schedules. 0 is the
+   * default schedule.
    */
   setSemente(semente: number) {
-    // passo irracional: sementes vizinhas caem em pontos bem distantes da agenda
+    // irrational step: neighboring seeds land at well-separated points of the schedule
     this.defasagem = semente ? ((Math.abs(semente) * 97.31) % 600) + 13.7 : 0
   }
 
-  /** Troca o acessorio. Nao tem transicao: o chapeu aparece ou some de uma vez. */
+  /** Swaps the accessory. No transition: the hat appears or vanishes at once. */
   setAcessorio(id: string | null) {
     this.chapeu = ACESSORIO_BY_ID.has(id ?? '') ? (id as AcessorioId) : DEFAULT_ACESSORIO
   }
@@ -213,18 +213,18 @@ export class Motor {
     return this.atual
   }
 
-  /** Troca de acao no instante `t`, com transicao. */
+  /** Action swap at instant `t`, with transition. */
   setState(id: StateId, t: number) {
     if (id === this.atual) return
     const def = STATE_BY_ID.get(this.atual)!
-    // trocar no meio de uma transicao: parte do que estava na tela, congelado
+    // swapping in the middle of a transition: starts from what was on screen, frozen
     this.congelada = this.anterior && t - this.desde < def.morph ? this.resolve(t) : null
     this.anterior = { id: this.atual, desde: this.desde }
     this.atual = id
     this.desde = t
   }
 
-  /** Troca sem transicao nem historico (voltar a fita, por exemplo). */
+  /** Swap with no transition or history (rewinding the tape, for example). */
   reset(id: StateId, t: number) {
     this.atual = id
     this.desde = t
@@ -232,7 +232,7 @@ export class Motor {
     this.congelada = null
   }
 
-  /** Troca de expressao; `imediato` pula a transicao (desenho congelado). */
+  /** Expression swap; `imediato` skips the transition (frozen drawing). */
   setExpression(e: Expressao | null, t: number, imediato = false) {
     const nova = e ?? NEUTRA
     if (nova.id === this.expr.id) return
@@ -242,9 +242,9 @@ export class Motor {
   }
 
   /**
-   * Aponta o olhar para `alvo` (radianos) ou solta (`null`). Chamado a cada quadro
-   * pelo renderizador enquanto o olhar segue algo; a perseguicao e suave e
-   * independente da taxa de quadros.
+   * Points the gaze at `alvo` (radians) or releases it (`null`). Called every frame
+   * by the renderer while the gaze follows something; the chase is smooth and
+   * independent of the frame rate.
    */
   mira(alvo: Olhar | null, t: number, constante = PERSEGUE) {
     const dt = this.ultimaMira === null ? 0 : t - this.ultimaMira
@@ -279,7 +279,7 @@ export class Motor {
     }
   }
 
-  /** A pose composta no instante `t`: acao atual fundida com a anterior. */
+  /** The composed pose at instant `t`: current action blended with the previous one. */
   private resolve(t: number): Resolvida {
     const e = this.expressaoEm(t)
     const agora = this.resolveAcao(this.atual, t - this.desde, e)
@@ -305,10 +305,10 @@ export class Motor {
     }
   }
 
-  /** O quadro no instante `t`. */
+  /** The frame at instant `t`. */
   /**
-   * Toca a reacao `id` a partir de `t`, por cima da acao atual; uma nova reacao
-   * substitui a anterior. Devolve `false` se a reacao nao existe.
+   * Plays reaction `id` from `t`, on top of the current action; a new reaction
+   * replaces the previous one. Returns `false` if the reaction does not exist.
    */
   reage(id: string, t: number): boolean {
     const def = REACAO_BY_ID.get(id)
@@ -317,12 +317,12 @@ export class Motor {
     return true
   }
 
-  /** Interrompe a reacao em curso (sem transicao: use entre quadros parados). */
+  /** Interrupts the reaction in progress (no transition: use between still frames). */
   paraReacao() {
     this.reacao = null
   }
 
-  /** A reacao que toca em `t` e o peso dela agora, ou `null`. */
+  /** The reaction playing at `t` and its weight now, or `null`. */
   reacaoEm(t: number): { id: string; peso: number; segue: boolean } | null {
     if (!this.reacao) return null
     const peso = pesoDaReacao(this.reacao.def, t - this.reacao.desde)
@@ -330,9 +330,9 @@ export class Motor {
   }
 
   /**
-   * Mistura a reacao em curso por cima da pose resolvida. O corpo da reacao e um
-   * ajuste (soma ou multiplica), o olhar e a abertura sao alvos, os olhos sao
-   * ajustes de forma; tudo pesado pelo envelope da reacao.
+   * Blends the reaction in progress on top of the resolved pose. The reaction body is an
+   * adjustment (adds or multiplies), the gaze and the opening are targets, the eyes are
+   * shape adjustments; all weighted by the reaction envelope.
    */
   private comReacao(p: Resolvida, t: number): Resolvida {
     if (!this.reacao) return p
@@ -344,7 +344,7 @@ export class Motor {
     const corpo = { ...p.corpo }
     for (const [k, v] of Object.entries(r.corpo ?? {}) as [keyof PoseCorpo, number][]) {
       if (k === 'sx' || k === 'sy' || k === 'petala') corpo[k] = p.corpo[k] * lerp(1, v, w)
-      // giro pelo caminho mais curto: um rodopio de 360° nao se desfaz ao sair
+      // turn by the shortest path: a 360° spin does not undo itself on leaving
       else if (k === 'rot') corpo.rot = p.corpo.rot + w * (((((v + 180) % 360) + 360) % 360) - 180)
       else corpo[k] = p.corpo[k] + w * v
     }
@@ -367,7 +367,7 @@ export class Motor {
         ? [lerp(p.abertura[0], r.abertura[0], w), lerp(p.abertura[1], r.abertura[1], w)]
         : p.abertura,
       pisca: r.pisca === false ? p.pisca * (1 - w) : p.pisca,
-      // reacao roteirizada nao vagueia; a que segue o ponteiro passa a seguir
+      // a scripted reaction does not wander; the one that follows the pointer starts following
       vagueia: p.vagueia * (1 - w),
       segue: def.segue ? lerp(p.segue, 1, w) : p.segue * (1 - w),
       atras: [...p.atras, ...fade(r.atras ?? [])],
@@ -379,7 +379,7 @@ export class Motor {
     const p = this.comReacao(this.resolve(t), t)
     const segue = this.peso * p.segue
 
-    // olhar: o da acao, mais as sacadas ociosas, puxado para a mira do ponteiro
+    // gaze: the action's, plus the idle saccades, pulled toward the pointer aim
     const s = sacada(t + this.defasagem)
     const solto = 1 - segue
     let guinada = p.olhar.guinada + s.guinada * p.vagueia * solto
@@ -389,7 +389,7 @@ export class Motor {
     guinada = clamp(guinada, -GUINADA_MAX, GUINADA_MAX)
     arfagem = clamp(arfagem, -ARFAGEM_MAX, ARFAGEM_MAX)
 
-    // giro 3D do corpo, tirado do olhar ja suavizado: o corpo nunca pula
+    // 3D turn of the body, taken from the already smoothed gaze: the body never jumps
     const gx = clamp(Math.sin(guinada) * 1.1, -0.7, 0.7)
     const gy = clamp(Math.sin(arfagem) * 1.1, -0.7, 0.7)
     const ox = gx * 0.1 * R
@@ -400,7 +400,7 @@ export class Motor {
     const silhueta = contorno(c, achata, { x: ox, y: oy })
     const corpo = caminhoDoCorpo(silhueta)
 
-    // os olhos andam presos ao corpo: mesma posicao, giro e deformacao
+    // the eyes stay attached to the body: same position, turn and deformation
     const base: Matriz = multiplica(
       multiplica(translada(c.x * R + ox, c.y * R + oy), gira(c.rot)),
       escala(c.sx * (1 - achata), c.sy)
@@ -413,8 +413,8 @@ export class Motor {
       return { d: caminhoDoOlho(f, lado), matriz: matrizSvg(m), m }
     })
 
-    // os olhos no referencial do corpo, abertos como a acao pede: a piscada
-    // fica de fora, senao o chapeu subiria e desceria a cada piscada
+    // the eyes in the body frame, open as the action asks: the blink
+    // stays out, otherwise the hat would rise and fall at every blink
     const cantos = ([0, 1] as const).flatMap((i) =>
       cantosDoOlho(p.olhos[i]!, i === 0 ? -1 : 1, guinada, arfagem, p.abertura[i]!)
     )
@@ -433,10 +433,10 @@ export class Motor {
   }
 
   /**
-   * Leva o chapeu para o alto da flor. Ele herda a matriz do corpo (pulo, giro,
-   * esticar e achatar) e assenta no raio de verdade do topo, que muda quando as
-   * petalas giram ou viram disco. O giro 3D o inclina e o empurra um pouco para
-   * o lado do olhar, e so estreita: como os olhos, nunca cresce ao virar.
+   * Takes the hat to the top of the flower. It inherits the body matrix (jump, turn,
+   * stretch and squash) and sits on the real radius of the top, which changes when the
+   * petals turn or become a disc. The 3D turn tilts it and pushes it a little to
+   * the side of the gaze, and only narrows: like the eyes, it never grows when turning.
    */
   private poeChapeu(
     base: Matriz,
@@ -451,20 +451,20 @@ export class Motor {
     const med = medidasDe(this.chapeu)
     if (!def || !med || def.id === 'nenhum') return null
     const k = def.giro
-    // o encaixe proprio do chapeu, mais o giro da cabeca: as fotos ja mostram o
-    // chapeu virado, entao aqui so uma inclinacao leve e um passo para o lado
+    // the hat's own fit, plus the head turn: the pictures already show the
+    // turned hat, so here only a slight tilt and a step to the side
     const inclina = def.inclinacao + gx * 4 * k
     const hx = def.dx + gx * 0.06 * R * k
-    // olhando para cima o gorro deita para tras com a cabeca, em vez de subir: o
-    // desenho 3D faz a inclinacao, e o ponto de assento gira em volta do centro da
-    // cabeca, o que so o aproxima um pouco do centro
+    // looking up, the beanie lies back with the head, instead of rising: the
+    // 3D drawing does the tilt, and the seat point turns around the center of the
+    // head, which only brings it a little closer to the center
     const arf = clamp((arfagem * 180) / Math.PI, ARFAGENS_CHAPEU[0]!, ARFAGENS_CHAPEU[ARFAGENS_CHAPEU.length - 1]!) * k
     const assento = -raioDaFlor(-Math.PI / 2, c.petala, c.giroPetala) * R * def.assento
     let y = assento * Math.cos((arf * Math.PI) / 180) + gy * 0.06 * R
     const base_ = baseDaVista(med, gx * k, arf)
-    // ...e nunca desce sobre os olhos. No repere do chapeu (girado de `inclina`),
-    // cada canto de olho tem de ficar abaixo da base naquela coluna: isso da a
-    // altura maxima. Deitado, a frente da barra sobe e o chapeu quase nao precisa subir.
+    // ...and never comes down over the eyes. In the hat frame (turned by `inclina`),
+    // each eye corner must stay below the base in that column: this gives the
+    // maximum height. Lying down, the front of the band rises and the hat hardly needs to rise.
     const rad = (inclina * Math.PI) / 180
     const cos = Math.cos(rad)
     const sen = Math.sin(rad)
@@ -474,9 +474,9 @@ export class Motor {
     }
     const fundo = baseEm(med.colunasBase, base_, 0)
     const m = multiplica(base, multiplica(translada(hx, y), multiplica(gira(inclina), escala(def.escala))))
-    // a cabeca no repere do chapeu: quem desenha o chapeu em 3D esconde o que fica
-    // atras dela. Ela nao deita com o chapeu: o corpo do Broto e desenhado de frente.
-    // A silhueta e o contorno de verdade do corpo (pontos alternados, x e y seguidos)
+    // the head in the hat frame: whoever draws the 3D hat hides what is
+    // behind it. It does not lie down with the hat: the Broto body is drawn from the front.
+    // The silhouette is the real outline of the body (alternating points, x and y in sequence)
     const paraChapeu = inversa(m)
     const contornoNoChapeu = silhueta.filter((_, i) => i % 2 === 0).flatMap((q) => {
       const l = aplica(paraChapeu, q)

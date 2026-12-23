@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { Glob } from 'bun'
+import { notasDesde } from '../notasVersao'
 import { ptBR } from './index'
 
 const raiz = join(import.meta.dir, '..')
@@ -27,6 +28,12 @@ describe('catálogo de mensagens do servidor', () => {
       .filter(([texto]) => !(texto in ptBR))
       .map(([texto, arquivo]) => `${arquivo}: ${texto}`)
     expect(faltam).toEqual([])
+  })
+
+  test('toda nota de versão tem versão em pt-BR', () => {
+    const notas = notasDesde('0.0.0', '99.0.0').versoes.flatMap((v) => v.notas)
+    expect(notas.length).toBeGreaterThan(0)
+    expect(notas.filter((n) => !(n in ptBR))).toEqual([])
   })
 
   test('a versão em pt-BR usa os mesmos campos do texto em inglês', () => {

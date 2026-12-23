@@ -167,7 +167,7 @@ export function semeiaConhecimento({
     { tipo: 'agente', id: rui.id },
     {
       tipo: 'regra',
-      estado: 'sugerida',
+      estado: 'suggested',
       resumo: 'US$ 30 limit per agent per month',
       tags: ['costs'],
       setorId: operacoes.id,

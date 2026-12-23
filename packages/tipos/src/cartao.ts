@@ -156,7 +156,7 @@ export interface CartaoGravado {
   conversaId: string
   mensagemId: string | null
   pessoaId: string
-  estado: 'aberto' | 'resolvido' | 'expirado'
+  estado: 'open' | 'resolved' | 'expired'
   cartao: Cartao
   criadoEm: number
   expiraEm: number

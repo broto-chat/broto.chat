@@ -1,6 +1,6 @@
 name: scorecard
-# Nota de segurança da OpenSSF para o repositório (proteção de branch, actions presas, permissões,
-# revisão, dependências). O resultado aparece em Security › Code scanning e no selo do README.
+# OpenSSF security score for the repository (branch protection, pinned actions, permissions,
+# review, dependencies). The result shows up in Security › Code scanning and in the README badge.
 on:
   push:
     branches: [main]

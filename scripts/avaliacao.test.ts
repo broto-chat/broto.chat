@@ -2,18 +2,18 @@ import { describe, expect, test } from 'bun:test'
 import { config } from '../packages/config/src/index'
 import { provedorDe, resumo, separaModelo } from './avaliacao'
 
-describe('script da avaliação cega', () => {
-  test('lê fornecedor e modelo', () => {
+describe('blind evaluation script', () => {
+  test('reads provider and model', () => {
     expect(separaModelo('anthropic:modelo-x')).toEqual({
       fornecedor: 'anthropic',
       modelo: 'modelo-x',
     })
     expect(separaModelo('openai:gpt-5:mini')).toEqual({ fornecedor: 'openai', modelo: 'gpt-5:mini' })
-    expect(() => separaModelo('gpt-5')).toThrow('fornecedor:modelo')
+    expect(() => separaModelo('gpt-5')).toThrow('provider:model')
     expect(separaModelo('claude-code:modelo-y')).toEqual({ fornecedor: 'claude-code', modelo: 'modelo-y' })
   })
 
-  test('claude-code usa o login do plano: sem chave, só precisa achar o binário', () => {
+  test('claude-code uses the plan login: without a key, it only needs to find the binary', () => {
     const vazio = config({})
     const vistos: string[] = []
     const p = provedorDe('claude-code', vazio, (bin) => {
@@ -25,15 +25,15 @@ describe('script da avaliação cega', () => {
     expect(() => provedorDe('claude-code', vazio, () => null)).toThrow('CLAUDE_BIN')
   })
 
-  test('sem chave não roda, e só conhece os dois fornecedores', () => {
+  test('without a key it does not run, and it only knows the two providers', () => {
     const vazio = config({})
     expect(() => provedorDe('anthropic', vazio)).toThrow('ANTHROPIC_API_KEY')
     expect(() => provedorDe('openai', vazio)).toThrow('OPENAI_API_KEY')
-    expect(() => provedorDe('outro', vazio)).toThrow('fornecedor desconhecido')
+    expect(() => provedorDe('outro', vazio)).toThrow('unknown provider')
     expect(provedorDe('anthropic', config({ ANTHROPIC_API_KEY: 'x' })).responde).toBeFunction()
   })
 
-  test('o resumo diz placar e adesão', () => {
+  test('the summary states the score and adherence', () => {
     const texto = resumo({
       quando: '2026-12-21T12:00:00.000Z',
       caso: 'confere-antes-do-pr',
@@ -45,12 +45,12 @@ describe('script da avaliação cega', () => {
       placar: { A: 0, B: 2, empate: 0 },
       adesao: { A: 50, B: 100 },
     })
-    expect(texto).toContain('nova.md (B) venceu 2')
-    expect(texto).toContain('Adesão no rastro: A 50%, B 100%')
-    expect(texto).not.toContain('mesmo fornecedor')
+    expect(texto).toContain('nova.md (B) won 2')
+    expect(texto).toContain('Trace adherence: A 50%, B 100%')
+    expect(texto).not.toContain('same provider')
   })
 
-  test('o resumo avisa quando o juiz é do mesmo fornecedor', () => {
+  test('the summary warns when the judge is from the same provider', () => {
     const texto = resumo({
       quando: '2026-12-21T12:00:00.000Z',
       caso: 'confere-antes-do-pr',
@@ -62,7 +62,7 @@ describe('script da avaliação cega', () => {
       placar: { A: 0, B: 2, empate: 0 },
       adesao: { A: 50, B: 100 },
     })
-    expect(texto).toContain('juiz do mesmo fornecedor')
-    expect(texto).toContain('a adesão pesa mais que o placar')
+    expect(texto).toContain('judge from the same provider')
+    expect(texto).toContain('adherence weighs more than the score')
   })
 })

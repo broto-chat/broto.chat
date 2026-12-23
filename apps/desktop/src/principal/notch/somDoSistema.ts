@@ -1,5 +1,5 @@
 import type { ChildProcessWithoutNullStreams } from 'node:child_process'
-import { tr } from '../i18n'
+import { localeAtual, tr } from '../i18n'
 
 export type EstadoSom = 'ouvindo' | 'religando' | 'sem-permissao' | 'indisponivel'
 
@@ -82,7 +82,7 @@ export class SomDoSistema {
     })
     p.on('error', () => {})
     p.stdin.on('error', () => {})
-    p.stdin.write('{"tipo":"comeca"}\n')
+    p.stdin.write(`${JSON.stringify({ tipo: 'comeca', idioma: localeAtual() })}\n`)
     return true
   }
 

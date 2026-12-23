@@ -68,7 +68,7 @@ describe('o motor escolhido em Ajustes', () => {
     email: '',
     plano: '',
     ordem: 0,
-    estado: 'ativa',
+    estado: 'active',
     limiteAte: null,
     ultimos4: '',
     criadoPor: null,
@@ -102,7 +102,7 @@ describe('o motor escolhido em Ajustes', () => {
     expect(
       escolhe(m, { contas: [conta({ enderecoBase: 'https://openrouter.ai/api/v1' })], chaveDaConta: 'o' }),
     ).toBeNull()
-    expect(escolhe(m, { contas: [conta({ estado: 'desativada' })], chaveDaConta: 'k' })).toBeNull()
+    expect(escolhe(m, { contas: [conta({ estado: 'disabled' })], chaveDaConta: 'k' })).toBeNull()
     expect(escolhe(m, { contas: [conta({})] })).toBeNull()
     expect(escolhe(m, { contas: [] })).toBeNull()
   })
@@ -124,7 +124,7 @@ describe('o motor escolhido em Ajustes', () => {
     expect(escolhe({ tipo: 'local', modelo: 'parakeet-tdt-v3' })).toEqual({
       tipo: 'local',
       modelo: 'parakeet-tdt-v3',
-      descricao: 'Parakeet TDT v3, neste servidor',
+      descricao: 'Parakeet TDT v3, on this server',
     })
     expect(escolhe(null, { segredos: { OPENAI_API_KEY: 'k' } })).toMatchObject({
       tipo: 'api',
@@ -186,7 +186,7 @@ beforeAll(async () => {
       : Response.json({ text: 'Marque a reunião para amanhã' })
   }) as unknown as typeof fetch
   app = criaApp({ config: cfg, db: banco, cifra: await criaCifra('s'.repeat(32)), buscaVoz, vozLocal })
-  const r = await app.app.request('http://localhost/api/conta/cadastro', {
+  const r = await app.app.request('http://localhost/api/account/signup', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ nome: 'Ana', email: 'ana@voz.test', senha: 'senha-bem-longa-1' }),
@@ -200,7 +200,7 @@ afterAll(() => {
 })
 
 const sobe = async (conv: string) => {
-  const r = await app.app.request(`http://localhost/api/w/${ws}/conversas/${conv}/anexos`, {
+  const r = await app.app.request(`http://localhost/api/w/${ws}/conversations/${conv}/attachments`, {
     method: 'POST',
     headers: {
       cookie,
@@ -213,7 +213,7 @@ const sobe = async (conv: string) => {
   return ((await r.json()) as { id: string }).id
 }
 const envia = (conv: string, corpo: unknown) =>
-  app.app.request(`http://localhost/api/w/${ws}/conversas/${conv}/mensagens`, {
+  app.app.request(`http://localhost/api/w/${ws}/conversations/${conv}/messages`, {
     method: 'POST',
     headers: { cookie, 'content-type': 'application/json' },
     body: JSON.stringify(corpo),
@@ -225,7 +225,7 @@ test('a voz vira o texto da mensagem; sem transcrição, vai só o áudio e o ag
   if (!seiva || !ana) throw new Error('sem dados')
   const conv = banco.criaConversaRapida(ws, ana.id, seiva)
 
-  const vz = await app.app.request(`http://localhost/api/w/${ws}/voz`, { headers: { cookie } })
+  const vz = await app.app.request(`http://localhost/api/w/${ws}/voice`, { headers: { cookie } })
   expect(await vz.json()).toMatchObject({
     transcreve: true,
     motor: null,
@@ -248,7 +248,7 @@ test('a voz vira o texto da mensagem; sem transcrição, vai só o áudio e o ag
   expect(m2.partes[0]).toMatchObject({ voz: { duracaoMs: 1500, transcrita: false } })
 
   // voz que aponta para um anexo que não é áudio é recusada
-  const doc = await app.app.request(`http://localhost/api/w/${ws}/conversas/${conv.id}/anexos`, {
+  const doc = await app.app.request(`http://localhost/api/w/${ws}/conversations/${conv.id}/attachments`, {
     method: 'POST',
     headers: {
       cookie,
@@ -287,13 +287,13 @@ function wav() {
   return new Uint8Array(b.buffer)
 }
 const voz = (metodo: string, caminho = '', corpo?: unknown) =>
-  app.app.request(`http://localhost/api/w/${ws}/voz${caminho}`, {
+  app.app.request(`http://localhost/api/w/${ws}/voice${caminho}`, {
     method: metodo,
     headers: { cookie, 'content-type': 'application/json' },
     ...(corpo === undefined ? {} : { body: JSON.stringify(corpo) }),
   })
 const dita = (audio: Uint8Array, tipo = 'audio/wav') =>
-  app.app.request(`http://localhost/api/w/${ws}/voz/transcreve`, {
+  app.app.request(`http://localhost/api/w/${ws}/voice/transcribe`, {
     method: 'POST',
     headers: { cookie, 'content-type': tipo },
     body: audio,
@@ -328,7 +328,7 @@ describe('ditado e motor escolhido', () => {
     expect((await voz('POST', '/local/parakeet-tdt-v3')).status).toBe(202)
     for (let i = 0; i < 100 && !vozLocal.pronto('parakeet-tdt-v3'); i++) await Bun.sleep(5)
     const s = (await (await voz('GET')).json()) as SituacaoVoz
-    expect(s).toMatchObject({ transcreve: true, usando: 'Parakeet TDT v3, neste servidor', local: true })
+    expect(s).toMatchObject({ transcreve: true, usando: 'Parakeet TDT v3, on this server', local: true })
     expect(s.locais.find((x) => x.id === 'parakeet-tdt-v3')?.situacao).toEqual({ estado: 'pronto' })
     const antes = chamadasVoz
     expect(await (await dita(wav())).json()).toEqual({ texto: 'Teo, revisa o PR da tela de conta' })

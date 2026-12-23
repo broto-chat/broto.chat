@@ -67,15 +67,15 @@ describe('queda e reinício do motor', () => {
     // o processo "a" pegou o trabalho e caiu sem renovar o lease
     expect(a.db.pegaDaFila('a', 1000)?.id).toBe(e.id)
     const b = processo(arquivo, 'b')
-    expect(b.db.execucao(e.id)?.estado).toBe('rodando')
+    expect(b.db.execucao(e.id)?.estado).toBe('running')
     b.motor.bate(Date.now() + 5000)
-    expect(b.db.execucao(e.id)?.estado).toBe('na_fila')
+    expect(b.db.execucao(e.id)?.estado).toBe('queued')
     const aviso = b.db.mensagens(conversa.id).at(-1)
     expect(aviso?.texto).toContain('reiniciado')
     expect(aviso?.execucaoId).toBe(e.id)
     expect(b.db.eventos(w.id, 500).some((r) => r.tipo === 'execucao.interrompida')).toBe(true)
     await b.motor.ocioso()
-    expect(b.db.execucao(e.id)?.estado).toBe('pronta')
+    expect(b.db.execucao(e.id)?.estado).toBe('ready')
     // outra batida não interrompe de novo
     b.motor.bate(Date.now() + 9000)
     expect(b.db.eventos(w.id, 500).filter((r) => r.tipo === 'execucao.interrompida')).toHaveLength(1)
@@ -97,26 +97,26 @@ describe('queda e reinício do motor', () => {
     })
     a.motor.enfileira(e)
     await a.motor.ocioso()
-    expect(a.db.execucao(e.id)?.estado).toBe('esperando')
+    expect(a.db.execucao(e.id)?.estado).toBe('waiting')
     // chega mais uma mensagem enquanto espera: fica na caixa de entrada
     a.motor.recebe({
       workspaceId: w.id,
       agenteId: agente.id,
-      tipo: 'mensagem',
+      tipo: 'message',
       conversaId: conversa.id,
       texto: 'e depois?',
     })
     // reinício: outro processo, mesmo banco
     const b = processo(arquivo, 'b')
     b.motor.bate()
-    expect(b.db.execucao(e.id)?.estado).toBe('esperando')
-    const [ap] = b.db.aprovacoes(w.id, 'pendente')
+    expect(b.db.execucao(e.id)?.estado).toBe('waiting')
+    const [ap] = b.db.aprovacoes(w.id, 'pending')
     expect(ap?.ferramenta).toBe('rodar_comando')
-    expect(b.db.eventosEntrada(w.id).filter((v) => v.estado === 'pendente')).toHaveLength(1)
-    b.motor.decide(ap?.id ?? '', 'aprovada', p.id)
+    expect(b.db.eventosEntrada(w.id).filter((v) => v.estado === 'pending')).toHaveLength(1)
+    b.motor.decide(ap?.id ?? '', 'approved', p.id)
     await b.motor.ocioso()
-    expect(b.db.execucao(e.id)?.estado).toBe('pronta')
+    expect(b.db.execucao(e.id)?.estado).toBe('ready')
     expect(b.db.mensagens(conversa.id).some((m) => m.texto.includes('ola'))).toBe(true)
-    expect(b.db.eventosEntrada(w.id).some((v) => v.estado === 'pendente')).toBe(false)
+    expect(b.db.eventosEntrada(w.id).some((v) => v.estado === 'pending')).toBe(false)
   })
 })

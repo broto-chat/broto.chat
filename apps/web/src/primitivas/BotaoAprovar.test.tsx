@@ -74,14 +74,14 @@ describe('BotaoAprovar', () => {
     const ok = renderToStaticMarkup(
       <BotaoAprovar
         estado="decidido"
-        decidiu={{ porVoce: true, resultado: 'aprovada' }}
+        decidiu={{ porVoce: true, resultado: 'approved' }}
         onAprova={() => {}}
       />,
     )
     const x = renderToStaticMarkup(
       <BotaoAprovar
         estado="decidido"
-        decidiu={{ porVoce: true, resultado: 'recusada' }}
+        decidiu={{ porVoce: true, resultado: 'declined' }}
         onAprova={() => {}}
       />,
     )
@@ -92,7 +92,7 @@ describe('BotaoAprovar', () => {
   test('texto do já decidido', () => {
     expect(textoDecidido()).toBe('Already decided')
     expect(textoDecidido({ porVoce: true })).toBe('Approved by you')
-    expect(textoDecidido({ porVoce: true, resultado: 'recusada' })).toBe('Refused by you')
+    expect(textoDecidido({ porVoce: true, resultado: 'declined' })).toBe('Refused by you')
     expect(textoDecidido({ nome: 'Ana' })).toBe('Already decided by Ana')
     const em = new Date(2026, 11, 11, 21, 40).getTime()
     expect(textoDecidido({ nome: 'Ana', em })).toBe(`Already decided by Ana, at ${hora(em)}`)

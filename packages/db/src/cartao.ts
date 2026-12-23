@@ -1,7 +1,7 @@
 import { type CartaoGravado, type Id, type Mensagem, type OrigemDeCartao, validaCartao } from '@broto/tipos'
 import type { Banco } from './index'
 
-export const AVISO_CARTAO_RECUSADO = 'Não consegui montar o cartão. Segue só em texto.'
+export const AVISO_CARTAO_RECUSADO = 'I could not build the card. Continuing in text only.'
 
 export function publicaCartao(
   db: Banco,
@@ -23,7 +23,7 @@ export function publicaCartao(
       tipo: 'cartao.recusado',
       atorTipo: 'agente',
       atorId: d.agenteId,
-      resumo: `Cartão recusado: ${v.motivo}`,
+      resumo: `Card refused: ${v.motivo}`,
       dados: { conversaId: d.conversaId },
     })
     const mensagem = db.criaMensagem({
@@ -55,7 +55,7 @@ export function publicaCartao(
     tipo: 'cartao.criado',
     atorTipo: 'agente',
     atorId: d.agenteId,
-    resumo: `Mostrou um cartão (${v.cartao.tipo})`,
+    resumo: `Showed a card (${v.cartao.tipo})`,
     dados: { cartaoId: cartao.id, conversaId: d.conversaId },
   })
   return { ok: true, cartao: { ...cartao, mensagemId: mensagem.id }, mensagem }

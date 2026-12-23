@@ -21,6 +21,7 @@ import {
   validaContrato,
 } from '@broto/tipos/contrato'
 import { COMANDO_DAS_EXTENSOES, linguagensDoProjeto, regrasIniciais } from '@broto/tipos/contratoInicial'
+import { leArquivoInteiro } from './leArquivoInteiro'
 import { patchId } from './patchId'
 
 export type Rodar = (
@@ -127,7 +128,7 @@ export async function verificaProjeto(
   const git = await rodar(
     `${cd}git rev-parse --show-toplevel && git rev-parse HEAD && git rev-parse --abbrev-ref HEAD && (git remote get-url origin 2>/dev/null || echo)`,
   )
-  if (git.codigo !== 0) throw new Error(`${pasta} não é um repositório git`)
+  if (git.codigo !== 0) throw new Error(`${pasta} is not a git repository`)
   const [raiz = '', sha = '', ramo = '', remoto = ''] = git.saida.split('\n').map((l) => l.trim())
   const repositorio = repositorioDoRemoto(remoto)
   const diff = repositorio
@@ -153,13 +154,13 @@ export async function verificaProjeto(
     ok: true,
   }
   const naRaiz = `cd ${aspas(raiz)} && `
-  const lido = await rodar(`${naRaiz}cat ${ARQUIVO_CONTRATO} 2>/dev/null`)
+  const lido = await leArquivoInteiro(rodar, naRaiz, ARQUIVO_CONTRATO)
   if (lido.codigo !== 0 || !lido.saida.trim()) return base
   let bruto: unknown
   try {
     bruto = JSON.parse(lido.saida)
   } catch {
-    return { ...base, errosDoContrato: ['broto.json não é JSON válido'], ok: false }
+    return { ...base, errosDoContrato: ['broto.json is not valid JSON'], ok: false }
   }
   const v = validaContrato(bruto, { exigeExemplos: exemplosObrigatorios(agora) })
   if (!v.ok) return { ...base, errosDoContrato: v.erros, ok: false }
@@ -175,7 +176,7 @@ export async function verificaProjeto(
     : { saida: '' }
   const porProva = separaPorMarca(provas.saida, MARCA_DA_PROVA)
   const falhasDosExemplos = comExemplos.flatMap((r) => falhasDaProva(r, porProva.get(r.id) ?? ''))
-  const lidaCatraca = await rodar(`${naRaiz}cat ${aspas(contrato.catraca ?? CATRACA_PADRAO)} 2>/dev/null`)
+  const lidaCatraca = await leArquivoInteiro(rodar, naRaiz, aspas(contrato.catraca ?? CATRACA_PADRAO))
   let guardada: Catraca = {}
   try {
     if (lidaCatraca.codigo === 0 && lidaCatraca.saida.trim())
@@ -223,45 +224,43 @@ export async function verificaProjeto(
 }
 
 const textoDoAmbiente = (path: string[]) =>
-  `Este projeto pede o ambiente do broto.json, que o broto preparou. Nos seus comandos aqui, comece por: ${comPathDoAmbiente('', path).replace(/ && $/, '')}`
+  `This project asks for the broto.json environment, which broto prepared. In your commands here, start with: ${comPathDoAmbiente('', path).replace(/ && $/, '')}`
 
 const semExemplosTexto = (ids: string[]) =>
-  `Regra(s) sem exemplos: ${ids.join(', ')}. Acrescente a cada uma "exemplos" com "casa" (o que ela pega) e "naoCasa" (o que ela deixa passar): é como a regra prova que funciona. Até ${PRAZO_DOS_EXEMPLOS.split('-').reverse().join('/')} é aviso; depois, regra sem exemplos faz o contrato falhar.`
+  `Rule(s) without examples: ${ids.join(', ')}. Add to each one "exemplos" with "casa" (what it catches) and "naoCasa" (what it lets through): that is how the rule proves it works. Until ${PRAZO_DOS_EXEMPLOS.split('-').reverse().join('/')} it is a warning; after that, a rule without examples makes the contract fail.`
 
 export function textoDaVerificacao(v: Verificacao, tentativa: number): string {
   if (v.errosDoContrato.length)
-    return `O broto.json de ${v.raiz} está inválido:\n${v.errosDoContrato.map((e) => `- ${e}`).join('\n')}\nCorrija o contrato antes de seguir.`
+    return `The broto.json of ${v.raiz} is invalid:\n${v.errosDoContrato.map((e) => `- ${e}`).join('\n')}\nFix the contract before going on.`
   if (!v.contrato)
-    return `${v.raiz} não tem broto.json: não há portões para conferir. Rode os testes do projeto antes de abrir o PR.`
+    return `${v.raiz} has no broto.json: there are no gates to check. Run the project tests before opening the PR.`
   const partes: string[] = []
   if (v.ok) {
     partes.push(
-      `Contrato em dia em ${v.raiz} (${v.ramo}, ${v.sha.slice(0, 7)}): ${v.contrato.regras.length} regras` +
-        (v.portoes.length
-          ? ` e ${v.portoes.length} portões passaram.`
-          : '. Os portões não rodaram desta vez.'),
+      `Contract up to date in ${v.raiz} (${v.ramo}, ${v.sha.slice(0, 7)}): ${v.contrato.regras.length} rules` +
+        (v.portoes.length ? ` and ${v.portoes.length} gates passed.` : '. The gates did not run this time.'),
     )
     if (v.semExemplos.length) partes.push(semExemplosTexto(v.semExemplos))
     if (v.ambiente?.length) partes.push(textoDoAmbiente(v.ambiente))
     if (v.melhorou.length)
       partes.push(
-        `Você limpou casos antigos em ${v.melhorou.length} arquivo(s): desça a catraca no mesmo PR (bun run verificar --descer, ou atualize ${v.contrato.catraca ?? CATRACA_PADRAO}).`,
+        `You cleaned old cases in ${v.melhorou.length} file(s): lower the ratchet in the same PR (bun run verificar --descer, or update ${v.contrato.catraca ?? CATRACA_PADRAO}).`,
       )
     return partes.join('\n')
   }
   partes.push(
-    `O contrato de ${v.raiz} não passou (tentativa ${tentativa} de ${MAX_TENTATIVAS_ANTES_DE_CHAMAR_A_PESSOA}).`,
+    `The contract of ${v.raiz} did not pass (attempt ${tentativa} of ${MAX_TENTATIVAS_ANTES_DE_CHAMAR_A_PESSOA}).`,
   )
-  if (v.relatorioRegras) partes.push(`\nRegras quebradas:\n${v.relatorioRegras}`)
+  if (v.relatorioRegras) partes.push(`\nBroken rules:\n${v.relatorioRegras}`)
   if (v.falhasDosExemplos.length)
     partes.push(
-      `\nRegras que não provam o que dizem (acerte o padrão ou os exemplos no broto.json):\n${v.falhasDosExemplos.map((f) => `- ${f}`).join('\n')}`,
+      `\nRules that do not prove what they say (fix the pattern or the examples in broto.json):\n${v.falhasDosExemplos.map((f) => `- ${f}`).join('\n')}`,
     )
-  for (const p of v.portoes.filter((x) => !x.ok)) partes.push(`\nPortão ${p.nome} falhou:\n${p.saida}`)
+  for (const p of v.portoes.filter((x) => !x.ok)) partes.push(`\nGate ${p.nome} failed:\n${p.saida}`)
   partes.push(
     tentativa >= MAX_TENTATIVAS_ANTES_DE_CHAMAR_A_PESSOA
-      ? '\nJá foram as tentativas deste trabalho. Pare aqui: conte à pessoa o que falha, o que você tentou e pergunte como seguir. Não contorne a regra nem desligue o portão.'
-      : '\nCorrija a causa (não desligue a checagem nem contorne a regra) e rode verificar_projeto de novo antes de abrir o PR.',
+      ? '\nThe attempts for this job are used up. Stop here: tell the person what fails, what you tried and ask how to proceed. Do not work around the rule or turn off the gate.'
+      : '\nFix the cause (do not turn off the check or work around the rule) and run verificar_projeto again before opening the PR.',
   )
   return partes.join('\n')
 }

@@ -6,11 +6,11 @@ import { PREFIXO_APP, tokenDoAppValido } from '../pushApp'
 import { chavesVapid, cifraCorpo, endpointValido } from '../webpush'
 
 export function rotas({ app, db, cifra, eu, empurraPush }: Contexto) {
-  app.get('/api/push/chave', async (c) => {
+  app.get('/api/push/key', async (c) => {
     eu(c)
     return c.json({ chave: (await chavesVapid(db, cifra)).publica })
   })
-  app.post('/api/push/inscricoes', async (c) => {
+  app.post('/api/push/subscriptions', async (c) => {
     const p = eu(c)
     const b = await corpo(
       c,
@@ -47,14 +47,14 @@ export function rotas({ app, db, cifra, eu, empurraPush }: Contexto) {
     db.apagaPush(`${PREFIXO_APP}${b.token}`, p.id)
     return c.json({ ok: true })
   })
-  app.get('/api/push/inscricoes', (c) => c.json({ aparelhos: db.aparelhosPush(eu(c).id) }))
-  app.delete('/api/push/inscricoes/:id', (c) => {
+  app.get('/api/push/subscriptions', (c) => c.json({ aparelhos: db.aparelhosPush(eu(c).id) }))
+  app.delete('/api/push/subscriptions/:id', (c) => {
     if (!db.apagaPushPorId(c.req.param('id'), eu(c).id))
       return c.json({ erro: tr(c, 'That device is not on your list.') }, 404)
     return c.json({ ok: true })
   })
   const ultimoTestePush = new Map<string, number>()
-  app.post('/api/push/teste', async (c) => {
+  app.post('/api/push/test', async (c) => {
     const p = eu(c)
     const aparelhos = db.pushDe(p.id)
     if (!aparelhos.length) return c.json({ erro: tr(c, 'No device receives notifications yet.') }, 409)
@@ -73,7 +73,7 @@ export function rotas({ app, db, cifra, eu, empurraPush }: Contexto) {
     })
     return c.json({ ok: true, aparelhos: aparelhos.length, enviados })
   })
-  app.delete('/api/push/inscricoes', async (c) => {
+  app.delete('/api/push/subscriptions', async (c) => {
     const p = eu(c)
     const b = await corpo(c, z.object({ endpoint: z.string().max(2048) }))
     db.apagaPush(b.endpoint, p.id)

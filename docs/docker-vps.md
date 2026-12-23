@@ -1,23 +1,23 @@
-# broto.chat com Docker numa VPS
+# broto.chat with Docker on a VPS
 
-Para quem prefere contêiner ao `instalar.sh`. A imagem roda **sem root**: o processo é o usuário `bun` (uid 1000), dono só de `/dados`. O código em `/app` é do root e ele não escreve lá.
+For those who prefer a container over `instalar.sh`. The image runs **without root**: the process is the `bun` user (uid 1000), owner of `/dados` only. The code in `/app` belongs to root and it cannot write there.
 
-## Subir com HTTPS (Caddy) e cópia noturna
+## Bring it up with HTTPS (Caddy) and nightly backup
 
-1. Aponte um domínio para o IP da VPS (portas 80 e 443 abertas).
-2. Na pasta do projeto, crie o arquivo de ambiente `.env` com duas linhas:
+1. Point a domain at the VPS IP (ports 80 and 443 open).
+2. In the project folder, create the `.env` environment file with two lines:
    - `BROTO_DOMINIO=broto.exemplo.com`
-   - `BROTO_SECRET=` seguido de um segredo de pelo menos 32 caracteres (`head -c 48 /dev/urandom | base64 | tr -d '\n'`). Guarde uma cópia **fora do servidor**: sem ele a cópia do banco não abre o cofre (ver `docs/copia-na-vps.md`).
+   - `BROTO_SECRET=` followed by a secret of at least 32 characters (`head -c 48 /dev/urandom | base64 | tr -d '\n'`). Keep a copy **outside the server**: without it the database backup cannot open the vault (see `docs/copia-na-vps.md`).
 3. `docker compose -f docker-compose.exemplo.yml up -d`.
 
-Três serviços: `app` (sem porta no hospedeiro), `caddy` (80 e 443, certificado automático) e `copia` (toda noite às 03:30 UTC faz `VACUUM INTO` em `/dados/copias` e fica com as 14 mais novas; `COPIAS_MANTER` e `COPIA_HORA` ajustam). Fazer uma cópia agora: `docker compose -f docker-compose.exemplo.yml exec copia sh /app/scripts/copia-noturna.sh uma-vez`.
+Three services: `app` (no port on the host), `caddy` (80 and 443, automatic certificate) and `copia` (every night at 03:30 UTC it runs `VACUUM INTO` in `/dados/copias` and keeps the 14 newest; `COPIAS_MANTER` and `COPIA_HORA` adjust it). To make a backup now: `docker compose -f docker-compose.exemplo.yml exec copia sh /app/scripts/copia-noturna.sh uma-vez`.
 
-`BROTO_VERSAO` fixa a versão da imagem (padrão `latest`). Prefira fixar.
+`BROTO_VERSAO` pins the image version (default `latest`). Prefer pinning.
 
-## Imagem pronta
+## Ready-made image
 
-Cada lançamento (tag `v*`) publica `ghcr.io/broto-chat/broto-chat:<versão>` e `:latest` (amd64 e arm64). A assinatura da imagem entra com a T8.
+Each release (`v*` tag) publishes `ghcr.io/broto-chat/broto-chat:<version>` and `:latest` (amd64 and arm64). Image signing comes with T8.
 
-## Volume antigo criado como root
+## Old volume created as root
 
-Quem já tinha o volume `dados` de uma imagem antiga (root) corrige uma vez: `docker compose run --rm --user root --entrypoint chown app -R bun:bun /dados`.
+Anyone who already had the `dados` volume from an old image (root) fixes it once: `docker compose run --rm --user root --entrypoint chown app -R bun:bun /dados`.

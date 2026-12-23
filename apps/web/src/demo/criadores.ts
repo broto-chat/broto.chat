@@ -71,8 +71,8 @@ export function criaConexao(app: string, d: Partial<Conexao> = {}): Conexao {
     transporte: m?.transporte ?? 'http',
     url: m?.url ?? '',
     args: m?.args ?? [],
-    autenticacao: m?.autenticacao ?? 'nenhuma',
-    estado: 'ligada',
+    autenticacao: m?.autenticacao ?? 'none',
+    estado: 'connected',
     erro: null,
     ferramentas: FERRAMENTAS_DEMO[app] ?? FERRAMENTAS_DEMO.mcp ?? [],
     criadoEm: agora(),
@@ -86,7 +86,7 @@ export function criaConexao(app: string, d: Partial<Conexao> = {}): Conexao {
 
 export const conexaoDoApp = (a: Agente, app: string) =>
   conexoes.find(
-    (c) => c.app === app && c.estado === 'ligada' && (a.acessos[`app:${c.id}`] ?? 'nenhum') !== 'nenhum',
+    (c) => c.app === app && c.estado === 'connected' && (a.acessos[`app:${c.id}`] ?? 'nenhum') !== 'nenhum',
   )
 
 export class FonteDemo {
@@ -125,7 +125,7 @@ export function registra(
     tipo,
     atorTipo: ator.tipo,
     atorId: ator.id,
-    iniciador: ator.tipo === 'pessoa' ? 'pessoa' : 'nao_registrado',
+    iniciador: ator.tipo === 'pessoa' ? 'person' : 'unrecorded',
     iniciadorId: ator.tipo === 'pessoa' ? ator.id : null,
     resumo,
     dados,
@@ -286,7 +286,7 @@ export function criaExecucao(
     tarefaId: null,
     rotinaId: null,
     titulo: d.titulo ?? resumoDe(d.pedido),
-    estado: 'na_fila',
+    estado: 'queued',
     passos: [],
     tokensEntrada: 0,
     tokensSaida: 0,
@@ -320,7 +320,7 @@ export function criaTarefa(d: Partial<Tarefa> & { titulo: string }): Tarefa {
     workspaceId: ws.id,
     numero: tarefas.reduce((x, y) => Math.max(x, y.numero), 0) + 1,
     descricao: '',
-    estado: 'a_fazer',
+    estado: 'todo',
     agenteId: null,
     criadaPor: eu.id,
     conversaId: null,
@@ -350,12 +350,12 @@ export function criaRotina(
     conversaId: null,
     ativa: true,
     proximaEm:
-      d.proximaEm !== undefined || d.quando === 'uma vez' || d.gatilho === 'webhook'
+      d.proximaEm !== undefined || d.quando === 'once' || d.gatilho === 'webhook'
         ? (d.proximaEm ?? null)
         : proxima(d.quando, agora(), ws.ajustes.fuso),
     ultimaEm: null,
     ultimoEstado: null,
-    gatilho: 'agenda',
+    gatilho: 'schedule',
     token: null,
     temEndereco: d.gatilho === 'webhook',
     criadoEm: agora(),
@@ -372,7 +372,7 @@ export const comDescricao = (r: Rotina) => ({
       ? 'when the address is called'
       : r.gatilho === 'github'
         ? descreveQuandoGithub(r.quando)
-        : r.quando === 'uma vez'
+        : r.quando === 'once'
           ? 'once'
           : descreve(r.quando),
 })
@@ -384,7 +384,7 @@ export function criaMemoria(a: Agente, texto: string, origem: Memoria['origem'],
     agenteId: a.id,
     texto,
     origem,
-    estado: 'ativa',
+    estado: 'active',
     criadoEm,
   }
   memorias.push(m)
@@ -402,13 +402,13 @@ export function criaMaquinaDemo(
     workspaceId: ws.id,
     nome,
     tipo,
-    estado: ligada ? 'ligada' : 'nova',
+    estado: ligada ? 'connected' : 'new',
     sistema: ligada
       ? {
           so: 'Linux',
-          host: tipo === 'servidor' ? 'broto-servidor' : 'notebook-enrick',
-          cpus: tipo === 'servidor' ? 4 : 8,
-          memoriaMb: tipo === 'servidor' ? 8192 : 16384,
+          host: tipo === 'server' ? 'broto-servidor' : 'notebook-enrick',
+          cpus: tipo === 'server' ? 4 : 8,
+          memoriaMb: tipo === 'server' ? 8192 : 16384,
           tela: true,
           navegador: true,
           versao: '0.1.0',
@@ -487,7 +487,7 @@ export function criaPagina(
     resumo: '',
     tags: [],
     setorId: null,
-    estado: 'ativa',
+    estado: 'active',
     proposta: null,
     criadoEm: agora(),
     atualizadoEm: agora(),

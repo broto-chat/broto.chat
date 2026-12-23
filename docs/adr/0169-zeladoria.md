@@ -1,90 +1,92 @@
-# 0169. Zeladoria: o time se arruma sozinho e pergunta só o que é decisão de alguém
+# 0169. Housekeeping: the team tidies itself and asks only what is someone's decision
 
-- Status: aceito
-- Data: 2026-12-17
-- Relacionados: 0017 (caixa de entrada do agente), 0022 (braço direito), 0093 (uma cópia por trabalho), 0121 (pede você)
+- Status: accepted
+- Date: 2026-12-17
+- Related: 0017 (agent inbox), 0022 (right-hand agent), 0093 (one copy per job), 0121 (asks you)
 
-## Contexto
+## Context
 
-Com muitos agentes trabalhando, a bagunça cresce sem ninguém pedir. Cada trabalho que muda código
-cria uma cópia em `trabalhos/` (ADR 0093), e ela só sai se o agente lembrar de rodar
-`remover_copia`. Uma tarefa fica em "fazendo" depois que o trabalho falhou, foi parado ou acabou sem
-fechar, e ninguém percebe. Uma tarefa em revisão espera dias. Hoje alguém precisa notar e pedir ao
-braço direito que arrume: manutenção humana para algo que o sistema já sabe ver.
+With many agents working, the mess grows without anyone asking for it. Each job that changes code
+creates a copy in `trabalhos/` (ADR 0093), and it only goes away if the agent remembers to run
+`remover_copia`. A task stays in "doing" after the job failed, was stopped or ended without closing,
+and nobody notices. A task in review waits for days. Today someone has to notice and ask the
+right-hand agent to tidy up: human upkeep for something the system already knows how to see.
 
-Arrumar sozinho tem um limite: apagar trabalho não salvo ou encerrar uma tarefa é decisão do dono
-dela, não de uma varredura.
+Tidying alone has a limit: deleting unsaved work or closing a task is the owner's decision, not a
+sweep's.
 
-## Decisão
+## Decision
 
-**Uma varredura em código, sem modelo.** `Zeladoria` (`packages/motor/src/zeladoriaMotor.ts`) passa
-por cada workspace a cada 30 minutos, no relógio do servidor. Ela é barata e não depende do modelo
-para acontecer. As regras são funções puras em `packages/motor/src/zeladoria.ts`, com os prazos em
-constantes.
+**A sweep in code, with no model.** `Zeladoria` (`packages/motor/src/zeladoriaMotor.ts`) goes through
+each workspace every 30 minutes, on the server's clock. It is cheap and does not depend on the model
+to happen. The rules are pure functions in `packages/motor/src/zeladoria.ts`, with the deadlines in
+constants.
 
-**O que ela olha nesta primeira versão:**
+**What it looks at in this first version:**
 
-- **Tarefas.** Parada: em "fazendo", sem trabalho na fila, rodando ou esperando, há 6 horas, com o
-  porquê (o último trabalho falhou, foi parado, acabou sem fechar ou nunca rodou) e os itens abertos
-  do plano. Esquecida: em revisão há 3 dias, ou atribuída e sem começar há 14.
-- **Cópias de trabalho** dos agentes com terminal. Um roteiro de shell só de leitura lista cada pasta
-  de `trabalhos/` com arquivos sem commit, commits que nenhum ramo remoto tem e a hora do último
-  commit, e limpa os registros de worktree de pastas que já não existem. A cópia se liga ao trabalho
-  pelo começo do id da execução, que `preparar_copia` põe no nome. A máquina desligada ou com Windows
-  fica para a próxima passada.
+- **Tasks.** Stalled: in "doing", with no job queued, running or waiting, for 6 hours, with the reason
+  (the last job failed, was stopped, ended without closing or never ran) and the plan's open items.
+  Forgotten: in review for 3 days, or assigned and not started for 14.
+- **Work copies** of agents with a terminal. A read-only shell script lists each folder in
+  `trabalhos/` with uncommitted files, commits that no remote branch has and the time of the last
+  commit, and cleans the worktree records of folders that no longer exist. The copy is tied to the job
+  by the start of the run id, which `preparar_copia` puts in the name. A machine that is off, or on
+  Windows, is left for the next pass.
 
-**Três níveis de ação:**
+**Three levels of action:**
 
-1. **Faz sozinha o que não perde nada.** Uma cópia sem mudança e com tudo no remoto, de um trabalho
-   que acabou há um dia (ou sem trabalho conhecido e sem commit há 7 dias), e cuja tarefa não está
-   aberta, sai com `git worktree remove` sem `--force`: se algo mudou no meio, o git recusa. Cópia de
-   tarefa ainda aberta fica, porque a próxima sessão pode voltar a ela.
-2. **Manda um recado ao agente dono**, uma vez, com um dia de prazo: termine a tarefa ou diga num
-   comentário por que ela não faz mais sentido; salve a cópia com commit e push ou remova. Vai para a
-   caixa de entrada dele (ADR 0017), ligado à tarefa.
-3. **Pergunta a uma pessoa** depois do prazo, ou direto quando é uma tarefa esquecida: continuar,
-   descontinuar ou deixar para daqui a 2 semanas. A pessoa é quem criou a tarefa, ou quem cuida do
-   agente.
+1. **It does by itself what loses nothing.** A copy with no changes and everything on the remote, from
+   a job that ended a day ago (or with no known job and no commit for 7 days), and whose task is not
+   open, goes away with `git worktree remove` without `--force`: if something changed in the meantime,
+   git refuses. A copy of a still-open task stays, because the next session may come back to it.
+2. **It sends a note to the owner agent**, once, with a one-day deadline: finish the task or say in a
+   comment why it no longer makes sense; save the copy with commit and push, or remove it. It goes to
+   the agent's inbox (ADR 0017), linked to the task.
+3. **It asks a person** after the deadline, or directly when it is a forgotten task: continue,
+   discontinue or leave it for 2 weeks. The person is whoever created the task, or whoever looks after
+   the agent.
 
-**O zelador.** Quem pergunta é um agente com nome de gente, "Zeca", função "Zeladoria", criado na
-primeira passada com o cérebro do braço direito e cuidado pela mesma pessoa. Ele não lê, não navega e
-não lembra: só conversa e aplica a decisão. Ele pergunta com `perguntar` na conversa direta com a
-pessoa, então o cartão aparece no "Pede você" (ADR 0121), no celular e no notch como qualquer
-pergunta. Arquivar o zelador desliga a zeladoria e ela não o recria
-(`ajustes.zeladoria = { ligada: false }`).
+**The caretaker.** The one who asks is an agent with a human name, "Zeca", role "Housekeeping",
+created on the first pass with the right-hand agent's brain and looked after by the same person. It
+does not read, browse or remember: it only talks and applies the decision. It asks with `perguntar` in
+the direct conversation with the person, so the card shows up in "Asks you" (ADR 0121), on the phone
+and in the notch like any question. Archiving the caretaker turns housekeeping off and it does not
+recreate it (`ajustes.zeladoria = { ligada: false }`).
 
-**A decisão é aplicada em código, nunca pelo texto do modelo.** `decidir_zeladoria` está no grupo de
-acesso `zeladoria`, que não aparece na tela e só o zelador recebe ao nascer. Mesmo assim, ela confere
-que quem chama é o zelador do workspace. A ferramenta não recebe a decisão: ela procura, na mesma
-execução, o cartão do `perguntar` respondido com o texto exato guardado no achado e as três opções
-fixas, e lê o que a pessoa tocou. Pergunta com outro texto, opções trocadas ou resposta fora da lista
-não mudam nada. Isso também separa dois achados que a caixa juntou numa execução só.
+**The decision is applied in code, never by the model's text.** `decidir_zeladoria` is in the
+`zeladoria` access group, which does not show on screen and which only the caretaker receives at
+birth. Even so, it checks that the caller is the workspace's caretaker. The tool does not receive the
+decision: in the same run, it looks for the answered `perguntar` card with the exact text stored in
+the finding and the three fixed options, and reads what the person tapped. A question with other text,
+swapped options or an answer outside the list change nothing. This also separates two findings that
+the inbox merged into a single run.
 
-- **Continuar**: o agente dono recebe o pedido para retomar, e a zeladoria espera 3 dias antes de
-  olhar de novo.
-- **Descontinuar**: a tarefa sai do quadro com um comentário dizendo quem decidiu. Na passada
-  seguinte, as cópias dela viram um commit no ramo local (`wip: guardado pela zeladoria`, no clone
-  compartilhado) e a pasta sai. Nada se perde; só some a pasta.
-- **Depois**: o achado fica quieto por 2 semanas e volta a ser olhado.
+- **Continue**: the owner agent receives the request to resume, and housekeeping waits 3 days before
+  looking again.
+- **Discontinue**: the task leaves the board with a comment saying who decided. On the next pass, its
+  copies become a commit on the local branch (`wip: guardado pela zeladoria`, in the shared clone) and
+  the folder goes away. Nothing is lost; only the folder disappears.
+- **Later**: the finding stays quiet for 2 weeks and is looked at again.
 
-**Um achado por caso, com estado** (tabela `zeladoria`, em `packages/db/src/zeladoria.ts`): aberto,
-cutucado, perguntado, adiado ou resolvido, com a chave do alvo, o motivo, a pergunta e até quando
-fica quieto. É isso que impede insistir duas vezes e perguntar de novo o que já foi adiado. O caso
-que se resolve sozinho (a tarefa voltou a andar, o agente removeu a cópia) é marcado como resolvido
-na passada seguinte. Cada limpeza e cada decisão entram na auditoria (`zeladoria.limpeza`,
-`zeladoria.decisao`, `zeladoria.zelador`).
+**One finding per case, with a state** (table `zeladoria`, in `packages/db/src/zeladoria.ts`): open,
+nudged, asked, postponed or resolved, with the target's key, the reason, the question and until when
+it stays quiet. This is what prevents insisting twice and asking again about what was already
+postponed. A case that resolves itself (the task started moving again, the agent removed the copy) is
+marked resolved on the next pass. Each cleanup and each decision goes into the audit
+(`zeladoria.limpeza`, `zeladoria.decisao`, `zeladoria.zelador`).
 
-**Comandos de manutenção com o ambiente mínimo.** Sem máquina, o roteiro roda na pasta do agente com
-PATH do sistema, HOME na pasta e nada mais: nenhuma chave do servidor chega a ele.
+**Maintenance commands with a minimal environment.** Without a machine, the script runs in the agent's
+folder with the system PATH, HOME in the folder and nothing else: no server key reaches it.
 
-## Consequências
+## Consequences
 
-- Cópia esquecida e tarefa parada deixam de depender de alguém notar. O que é seguro some sozinho, e
-  o resto chega como um recado ao agente ou uma pergunta de um toque para a pessoa certa.
-- Todo workspace com braço direito ganha o Zeca na primeira passada. Quem não quiser arquiva o agente.
-- O modelo só roda quando há uma pergunta a fazer, então a varredura custa um roteiro de shell por
-  agente com terminal a cada meia hora.
-- Fica para os próximos PRs: o armazenamento (tamanho de `trabalhos/`, `compartilhada/`, anexos e
-  disco livre), a saúde do cérebro e os arquivos dos agentes; a tela "Trabalho › Organização" com o
-  que a zeladoria achou, fez e espera, e o desligar em Ajustes; o resumo semanal; e o julgamento por
-  modelo de uma tarefa substituída por outra.
+- A forgotten copy and a stalled task stop depending on someone noticing. What is safe disappears on
+  its own, and the rest arrives as a note to the agent or a one-tap question to the right person.
+- Every workspace with a right-hand agent gets Zeca on the first pass. Whoever does not want it
+  archives the agent.
+- The model only runs when there is a question to ask, so the sweep costs one shell script per agent
+  with a terminal every half hour.
+- Left for the next PRs: storage (size of `trabalhos/`, `compartilhada/`, attachments and free disk),
+  brain health and the agents' files; the "Work > Organization" screen with what housekeeping found,
+  did and awaits, and the off switch in Settings; the weekly summary; and model judgment of a task
+  replaced by another.

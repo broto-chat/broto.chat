@@ -1,42 +1,42 @@
-# 0083. Arquivos na máquina do agente e pasta compartilhada
+# 0083. Files on the agent's machine and shared folder
 
-- Status: aceito
-- Data: 2026-12-15
+- Status: accepted
+- Date: 2026-12-15
 
-## Contexto
+## Context
 
-Com uma máquina, os comandos do agente rodavam nela, mas `listar_arquivos`, `ler_arquivo`,
-`ver_imagem`, `escrever_arquivo` e `entregar` usavam a pasta dele no servidor. O agente escrevia
-um arquivo e o `npm test` seguinte não o via; clonava um projeto e não conseguia ler o README
-pela ferramenta. Os anexos da conversa também ficavam só no servidor.
+With a machine, the agent's commands ran on it, but `listar_arquivos`, `ler_arquivo`, `ver_imagem`,
+`escrever_arquivo` and `entregar` used its folder on the server. The agent wrote a file and the
+next `npm test` did not see it; it cloned a project and could not read the README through the tool.
+Conversation attachments also stayed only on the server.
 
-Além disso, cada agente clonava os mesmos repositórios e baixava os mesmos dados na própria pasta.
+Besides, each agent cloned the same repositories and downloaded the same data into its own folder.
 
-## Decisão
+## Decision
 
-1. **As ferramentas de arquivo trabalham onde o agente trabalha.** Com máquina, vão por uma ordem
-   nova do protocolo, `arquivo` (`listar`, `ler`, `escrever`, `existe`), com o conteúdo em
-   base64 até 10 MB e o mesmo limite de caminho dos dois lados (nunca fora da pasta do agente).
-   Sem máquina, nada muda.
-2. **Ler cai no servidor** quando o arquivo não está na máquina: um anexo que não chegou, um
-   arquivo de antes da máquina.
-3. **Anexos vão também para a máquina** antes do turno, em `recebidos/`, quando ela está ligada e
-   o arquivo tem até 10 MB. Já existindo lá, não vão de novo.
-4. **`entregar` traz o arquivo da máquina** para a pasta do agente no servidor, de onde a entrega
-   é baixada.
-5. **Pasta compartilhada**: `compartilhada/` na pasta de cada agente aponta para uma pasta comum,
-   uma por computador (`<raiz>/compartilhada` na máquina) ou, sem máquina, uma por time no
-   servidor (`<dados>/compartilhadas/<time>`). Um nome `compartilhada` que já existe na pasta do
-   agente fica como está. O prompt diz para procurar lá antes de clonar ou baixar algo grande,
-   pôr lá o que os outros vão usar e nunca pôr senhas, chaves, `.env` ou logins.
+1. **File tools work where the agent works.** With a machine, they go through a new protocol order,
+   `arquivo` (`listar`, `ler`, `escrever`, `existe`), with content in base64 up to 10 MB and the
+   same path limit on both sides (never outside the agent's folder). Without a machine, nothing
+   changes.
+2. **Reading falls back to the server** when the file is not on the machine: an attachment that did
+   not arrive, a file from before the machine.
+3. **Attachments also go to the machine** before the turn, into `recebidos/`, when it is on and the
+   file is up to 10 MB. If already there, they are not sent again.
+4. **`entregar` brings the file from the machine** to the agent's folder on the server, from where
+   the delivery is downloaded.
+5. **Shared folder**: `compartilhada/` in each agent's folder points to a common folder, one per
+   computer (`<raiz>/compartilhada` on the machine) or, without a machine, one per team on the
+   server (`<dados>/compartilhadas/<time>`). A `compartilhada` name that already exists in the
+   agent's folder stays as is. The prompt says to look there before cloning or downloading anything
+   large, to put there what others will use, and never to put passwords, keys, `.env` or logins.
 
-## Consequências
+## Consequences
 
-- Escrever, rodar e ler acontecem no mesmo lugar; o que o agente faz pelo terminal aparece para
-  as ferramentas de arquivo e vice-versa.
-- Arquivos acima de 10 MB não passam pelas ferramentas (o terminal continua lendo).
-- Na compartilhada, um agente lê e muda o trabalho dos outros, por escolha: é para isso que ela
-  existe. As pastas próprias continuam separadas pelas ferramentas; pelo terminal, numa mesma
-  máquina, já não eram.
-- Num sistema sem link simbólico (ou sem permissão para criá-lo), o agente segue sem a pasta
-  compartilhada.
+- Writing, running and reading happen in the same place; what the agent does through the terminal
+  shows up in the file tools and vice versa.
+- Files above 10 MB do not go through the tools (the terminal still reads them).
+- In the shared folder, an agent reads and changes the others' work, by choice: that is what it
+  exists for. The own folders remain separate for the tools; through the terminal, on the same
+  machine, they already were not.
+- On a system without symbolic links (or without permission to create one), the agent goes on
+  without the shared folder.

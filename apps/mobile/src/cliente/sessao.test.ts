@@ -104,7 +104,7 @@ describe('sessão ao abrir o app', () => {
 
   test('conta sem pessoa sai do celular e apaga a sessão', async () => {
     cofreDoAparelho.set(CHAVE, JSON.stringify(guardado))
-    usaServidor((u) => responde(200, u.endsWith('/api/conta') ? { pessoa: null, workspaces: [] } : {}))
+    usaServidor((u) => responde(200, u.endsWith('/api/account') ? { pessoa: null, workspaces: [] } : {}))
     await comeca()
     expect(cofreDoAparelho.has(CHAVE)).toBe(false)
     expect(leEstado().cliente).toBeNull()
@@ -114,9 +114,9 @@ describe('sessão ao abrir o app', () => {
     const pessoa = { id: 'p1', nome: 'Ana' }
     const workspace = { id: 'w1', nome: 'Time' }
     usaServidor((u) => {
-      if (u.endsWith('/parear-celular/entrar'))
+      if (u.endsWith('/pair-phone/sign-in'))
         return responde(200, { sessao: 'sessao-nova', pessoa, workspaces: [workspace] })
-      if (u.endsWith('/api/conta')) return responde(200, { pessoa, workspaces: [workspace] })
+      if (u.endsWith('/api/account')) return responde(200, { pessoa, workspaces: [workspace] })
       return responde(200, { workspace, agentes: [], conversas: [], aprovacoes: [] })
     })
     await entra({ base: guardado.base, bilhete: `pc_${'a'.repeat(43)}` })

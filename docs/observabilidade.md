@@ -1,59 +1,59 @@
-# Observabilidade do servidor
+# Server observability
 
-Para quem roda o broto.chat em servidor. Tudo local: nada sai da máquina.
+For those who run broto.chat on a server. All local: nothing leaves the machine.
 
 ## Logs
 
-Variáveis (só em `packages/config`):
+Variables (only in `packages/config`):
 
-- `LOG_FORMATO`: `texto` (padrão) ou `json`. Em servidor, use `json`: uma linha por evento.
-- `LOG_NIVEL`: `debug`, `info` (padrão), `warn` ou `error`.
+- `LOG_FORMATO`: `texto` (default) or `json`. On a server, use `json`: one line per event.
+- `LOG_NIVEL`: `debug`, `info` (default), `warn` or `error`.
 
-Cada pedido gera uma linha ao terminar, com `ts`, `nivel`, `msg: "pedido"`, `id`, `metodo`, `caminho`, `status` e `ms`. Resposta 5xx é `error`, 4xx é `warn`, o resto é `info`. `/api/health` e `/api/metricas` não entram no log.
+Each request produces a line when it ends, with `ts`, `nivel`, `msg: "pedido"`, `id`, `metodo`, `caminho`, `status` and `ms`. A 5xx response is `error`, 4xx is `warn`, the rest is `info`. `/api/health` and `/api/metrics` are not logged.
 
 ```json
 {"ts":"2026-12-11T16:00:00.000Z","nivel":"warn","msg":"pedido","id":"3f1c…","metodo":"GET","caminho":"/api/nada","status":404,"ms":2}
 ```
 
-O `id` também volta no cabeçalho `X-Request-Id`. Se o pedido já trouxer um `X-Request-Id` válido (8 a 64 letras, números, `.`, `_` ou `-`), ele é mantido; assim dá para seguir um pedido pelo proxy até aqui.
+The `id` also comes back in the `X-Request-Id` header. If the request already carries a valid `X-Request-Id` (8 to 64 letters, digits, `.`, `_` or `-`), it is kept; that way you can follow a request from the proxy to here.
 
-Sem segredo no log:
+No secrets in the log:
 
-- Campos chamados senha, token, secret, authorization, cookie ou api_key saem como `[oculto]`.
-- Texto que parece segredo (`brt_…`, `Bearer …`, `chave=valor`, endereço com usuário e senha, chaves de provedores) é trocado por `[oculto]`.
-- O caminho esconde o token de `/api/gatilho/`, `/api/convite/` e `/api/mcp/`. A query string nunca é registrada.
+- Fields named senha, token, secret, authorization, cookie or api_key come out as `[oculto]`.
+- Text that looks like a secret (`brt_…`, `Bearer …`, `key=value`, address with user and password, provider keys) is replaced by `[oculto]`.
+- The path hides the token of `/api/trigger/`, `/api/invite/` and `/api/mcp/`. The query string is never recorded.
 
-## Métricas
+## Metrics
 
-`GET /api/metricas`, em texto do Prometheus. Fica fechada até você definir `METRICAS_TOKEN` (mínimo 32 caracteres) e exige `Authorization: Bearer <token>`. Sem token ou com token errado: 401.
-
-```sh
-curl -H "Authorization: Bearer $METRICAS_TOKEN" http://localhost:3000/api/metricas
-```
-
-Séries:
-
-- `broto_pedidos_total{metodo,rota,status}`: pedidos por rota (o padrão, como `/api/w/:ws/...`, para os rótulos serem poucos; pedido que não casou com rota nenhuma conta como `outra`) e classe de status (`2xx`, `4xx`, `5xx`).
-- `broto_pedidos_duracao_ms_total{metodo,rota,status}`: soma da duração. Divida pelo total para a média.
-- `broto_ativo_segundos`: tempo desde que o servidor subiu.
-
-Os contadores ficam na memória e zeram quando o servidor reinicia.
-
-## Relatório de erros
-
-O servidor guarda na memória os erros recentes, separados por workspace: até 100 por workspace (o mais antigo sai primeiro, e um workspace não empurra os erros do outro) e até 500 workspaces (sai o que ficou parado há mais tempo), com os repetidos somados (`vezes`). Cada dono só vê os erros do próprio workspace. Nada sai sozinho: o relatório só existe quando o dono baixa.
-
-- Erro 5xx de uma rota de workspace (`/api/w/<workspace>/…`) entra como `origem: "servidor"`, com o método e a rota (o padrão, sem token). Erro 5xx fora de um workspace vai só para o log.
-- O app web conta um erro seu em `POST /api/w/<workspace>/erros` (precisa de sessão e de ser do workspace), com `tipo`, `mensagem`, `pilha` e `onde` (a tela). Entra como `origem: "web"`. Cada conta manda no máximo 30 por minuto; passou disso, recebe 429.
-- Promessa rejeitada sem tratamento vai para o log e o servidor segue. Ela não pertence a nenhum workspace, então não entra no relatório de ninguém.
-- Exceção síncrona fora de tudo vai para o log e derruba o servidor, como antes, porque o estado pode ter ficado quebrado. Quem cuida do serviço (systemd, Docker) sobe de novo.
-
-Antes de guardar, cada texto passa pela mesma limpeza do log e também troca e-mails por `[e-mail]`, o nome de usuário de caminhos (`/Users/…`, `/home/…`, `C:\Users\…`) por `[pessoa]` e o que estiver entre aspas por `[texto]` (fica só o que parece nome de código, como `'nome'`), para não levar conteúdo de mensagem.
-
-Para baixar, o dono do workspace abre:
+`GET /api/metrics`, in Prometheus text. It stays closed until you set `METRICAS_TOKEN` (minimum 32 characters) and requires `Authorization: Bearer <token>`. Without a token or with the wrong token: 401.
 
 ```sh
-curl -b "<cookie da sessão>" -o relatorio.json http://localhost:3000/api/w/<workspace>/erros/relatorio
+curl -H "Authorization: Bearer $METRICAS_TOKEN" http://localhost:3000/api/metrics
 ```
 
-O arquivo traz versão, sistema (`so`, `arquitetura`) e os erros do workspace, do mais recente ao mais antigo. Em cada erro, `ts` é a última vez que aconteceu, `primeiraVez` a primeira e `onde` a rota (o padrão) ou a tela. A pessoa decide se manda para alguém. Os erros zeram quando o servidor reinicia.
+Series:
+
+- `broto_pedidos_total{metodo,rota,status}`: requests per route (the pattern, like `/api/w/:ws/...`, so the labels stay few; a request that matched no route counts as `outra`) and status class (`2xx`, `4xx`, `5xx`).
+- `broto_pedidos_duracao_ms_total{metodo,rota,status}`: sum of the duration. Divide by the total for the average.
+- `broto_ativo_segundos`: time since the server came up.
+
+The counters live in memory and reset when the server restarts.
+
+## Error report
+
+The server keeps recent errors in memory, separated by workspace: up to 100 per workspace (the oldest goes first, and one workspace does not push out another's errors) and up to 500 workspaces (the one idle longest goes), with repeats summed (`vezes`). Each owner only sees the errors of their own workspace. Nothing leaves by itself: the report only exists when the owner downloads it.
+
+- A 5xx error from a workspace route (`/api/w/<workspace>/…`) enters as `origem: "servidor"`, with the method and the route (the pattern, without a token). A 5xx error outside a workspace goes only to the log.
+- The web app reports its own error at `POST /api/w/<workspace>/errors` (needs a session and belonging to the workspace), with `tipo`, `mensagem`, `pilha` and `onde` (the screen). It enters as `origem: "web"`. Each account sends at most 30 per minute; past that, it gets 429.
+- An unhandled rejected promise goes to the log and the server carries on. It belongs to no workspace, so it does not enter anyone's report.
+- A synchronous exception outside everything goes to the log and brings the server down, as before, because the state may have been left broken. Whatever looks after the service (systemd, Docker) brings it back up.
+
+Before storing, each text goes through the same cleaning as the log and also replaces emails with `[e-mail]`, the user name in paths (`/Users/…`, `/home/…`, `C:\Users\…`) with `[pessoa]` and whatever is between quotes with `[texto]` (only what looks like a code name stays, like `'nome'`), so it does not carry message content.
+
+To download, the workspace owner opens:
+
+```sh
+curl -b "<session cookie>" -o relatorio.json http://localhost:3000/api/w/<workspace>/errors/report
+```
+
+The file carries the version, system (`so`, `arquitetura`) and the workspace's errors, from newest to oldest. In each error, `ts` is the last time it happened, `primeiraVez` the first and `onde` the route (the pattern) or the screen. The person decides whether to send it to anyone. The errors reset when the server restarts.

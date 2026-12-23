@@ -10,13 +10,14 @@ const tela: RotaDaFuncao['tela'] = (p) => (
 export const funcao: Funcao = {
   ids: [
     'ajustes-conta',
+    'ajustes-aparencia',
     'ajustes-notificacoes',
-    'ajustes-claude',
     'ajustes-inicio',
-    'ajustes-agentes',
-    'ajustes-geral',
+    'ajustes-comportamento',
     'ajustes-autonomia',
     'ajustes-ia',
+    'ajustes-ia-uso',
+    'ajustes-ia-claude',
     'ajustes-ia-voz',
     'ajustes-apps',
     'ajustes-app-detalhe',

@@ -1,71 +1,71 @@
-# 0200. Avaliação cega de prompts e habilidades dos agentes
+# 0200. Blind evaluation of agent prompts and skills
 
-- Status: aceito
-- Data: 2026-12-21
-- Relacionados: 0091 (correção vira regra), 0156 (verificador independente), 0053 (contas Claude por
-  login), 0085 (ponte do broto)
+- Status: accepted
+- Date: 2026-12-21
+- Related: 0091 (a fix becomes a rule), 0156 (independent verifier), 0053 (Claude accounts by
+  login), 0085 (Broto bridge)
 
-## Contexto
+## Context
 
-Mudar o prompt de quem roda comandos ou uma habilidade dos agentes do broto era decidido lendo o
-texto. Não havia como dizer se a versão nova faz o agente trabalhar melhor. Times que avaliam
-agentes em escala chegaram a cinco cuidados (`docs/pesquisa/metodologia-dune.md`, seção 7): o
-candidato não sabe que é avaliado, o juiz é de outro fornecedor, a ordem A/B se inverte, há ao menos
-duas rodadas, e a adesão é conferida no rastro, não no que o agente diz de si.
+Changing the prompt of whoever runs commands, or a skill of Broto's agents, was decided by reading the
+text. There was no way to tell whether the new version makes the agent work better. Teams that evaluate
+agents at scale arrived at five precautions (`docs/pesquisa/metodologia-dune.md`, section 7): the
+candidate does not know it is being evaluated, the judge is from another vendor, the A/B order is inverted, there are at least
+two rounds, and adherence is checked in the trace, not in what the agent says about itself.
 
-## Decisão
+## Decision
 
-1. **Lógica pura em `packages/motor/src/avaliacao/cega/avaliacaoCega.ts`.** `avalia` recebe o caso,
-   as duas versões, o candidato e o juiz como `Provedor` (a mesma interface do motor), e devolve o
-   resultado. Sem rede nos testes: candidato e juiz são falsos injetados.
-2. **Os cinco cuidados, no código e não na disciplina de quem roda:**
-   - **Cego.** O candidato recebe só a versão como texto do sistema e o pedido. `avalia` recusa o
-     caso se o pedido, uma ferramenta, uma resposta de ferramenta ou uma versão disser que há uma
-     avaliação (`denunciaAvaliacao`). O juiz vê "Resposta 1" e "Resposta 2", nunca o nome da versão.
-   - **Outro fornecedor.** O juiz é de outro fornecedor. No mesmo fornecedor, só com outro modelo,
-     marcado no resultado (ver "Só com o plano Claude"). Mesmo fornecedor e mesmo modelo, `avalia`
-     recusa.
-   - **Ordem invertida.** Cada rodada é julgada duas vezes, A primeiro e B primeiro. A rodada só tem
-     vencedor se os dois julgamentos concordam; um juiz que prefere a primeira posição dá empate.
-     A ordem em que as versões rodam também alterna entre as rodadas.
-   - **Ao menos duas rodadas.** Pedir menos roda duas.
-   - **Adesão no rastro.** O caso diz o que o agente precisa fazer, em critérios sobre as chamadas de
-     ferramenta: `usa` (com `antesDe`), `naoUsa` e `argumento` (uma regex sobre um campo). O texto do
-     agente não conta: dizer que rodou não é rodar.
-3. **O caso** é um JSON com `id`, `pedido`, `ferramentas` (nome, descrição e parâmetros, como o motor
-   as manda), `respostas` (o que cada ferramenta devolve; padrão "ok") e `adesao`. As ferramentas não
-   rodam de verdade: o candidato recebe a resposta do caso, até 8 passos.
-4. **O script `scripts/avaliacao.ts`** liga os provedores de verdade (`anthropic` e `openai`, com as
-   chaves do `packages/config`, e `claude-code`, com o login do plano) e grava o resultado em JSON (padrão `prova/avaliacao.json`, fora do
-   git): quando, caso, versões, candidato, juiz, cada rodada com a adesão de cada lado e os dois
-   julgamentos com o motivo, o placar e a adesão em porcentagem.
+1. **Pure logic in `packages/motor/src/avaliacao/cega/avaliacaoCega.ts`.** `avalia` receives the case,
+   the two versions, the candidate and the judge as `Provedor` (the same interface as the engine), and returns the
+   result. No network in the tests: candidate and judge are injected fakes.
+2. **The five precautions, in the code and not in the discipline of whoever runs it:**
+   - **Blind.** The candidate receives only the version as system text and the request. `avalia` refuses the
+     case if the request, a tool, a tool response or a version says there is an
+     evaluation (`denunciaAvaliacao`). The judge sees "Answer 1" and "Answer 2", never the name of the version.
+   - **Another vendor.** The judge is from another vendor. From the same vendor, only with another model,
+     marked in the result (see "Only with the Claude plan"). Same vendor and same model, `avalia`
+     refuses.
+   - **Inverted order.** Each round is judged twice, A first and B first. The round only has a
+     winner if both judgments agree; a judge that prefers the first position gives a tie.
+     The order in which the versions run also alternates between rounds.
+   - **At least two rounds.** Asking for fewer runs two.
+   - **Adherence in the trace.** The case says what the agent must do, in criteria over the tool
+     calls: `usa` (with `antesDe`), `naoUsa` and `argumento` (a regex over a field). The agent's text
+     does not count: saying it ran is not running.
+3. **The case** is a JSON with `id`, `pedido`, `ferramentas` (name, description and parameters, as the engine
+   sends them), `respostas` (what each tool returns; default "ok") and `adesao`. The tools do not
+   really run: the candidate receives the case's response, up to 8 steps.
+4. **The script `scripts/avaliacao.ts`** connects the real providers (`anthropic` and `openai`, with the
+   keys from `packages/config`, and `claude-code`, with the plan login) and writes the result as JSON (default `prova/avaliacao.json`, outside
+   git): when, case, versions, candidate, judge, each round with each side's adherence and the two
+   judgments with the reason, the score and adherence as a percentage.
 
-## Só com o plano Claude
+## Only with the Claude plan
 
-O dono do projeto tem só a assinatura do Claude: nem chave de API, nem conta em outro fornecedor. Do
-jeito que estava, a avaliação não rodava para ele. Por isso:
+The project owner has only the Claude subscription: no API key, no account with another vendor. As it
+was, the evaluation did not run for them. So:
 
-1. **Fornecedor `claude-code:<modelo>`**, para candidato e juiz. Usa o provedor de assinatura do motor
-   (o Claude Code em `claude -p`, com o login do plano e sem as variáveis de chave), achado pelo
-   `CLAUDE_BIN` do `packages/config`. O uso por programa conta no crédito de Agent SDK da assinatura
-   (ADR 0053): uma avaliação gasta do plano.
-2. **O rastro continua de verdade.** O Claude Code roda o próprio laço e não devolve as chamadas. As
-   ferramentas do caso vão a ele por MCP: a avaliação sobe um servidor HTTP local (`ponteDoCaso.ts`,
-   só em 127.0.0.1, com token), que lista as ferramentas do caso, responde com as `respostas` do caso
-   e grava cada chamada. Esse registro é o rastro da adesão. As ferramentas próprias do Claude Code
-   (terminal, arquivos, web, subagentes) ficam desligadas pelo mesmo caminho da ponte do broto: ele só
-   alcança as ferramentas do caso. Candidato e juiz rodam numa pasta temporária vazia; o juiz recebe
-   uma ponte sem ferramentas, só com as duas respostas. Os testes usam ponte e provedor falsos.
-3. **Juiz do mesmo fornecedor, com outro modelo.** É a única forma de julgar com um só plano. O risco
-   é o juiz gostar do estilo da casa. O que segura:
-   - a adesão é objetiva e não passa pelo juiz: vem das chamadas que chegaram à ponte;
-   - o juiz é outro modelo, nunca o mesmo do candidato (mesmo modelo é recusado; `claude-code` e
-     `anthropic` contam como o mesmo fornecedor);
-   - o juiz continua cego (vê "Resposta 1" e "Resposta 2") e a ordem continua invertida;
-   - o resultado leva `juizDoMesmoFornecedor: true` e o resumo avisa que, nesse caso, a adesão pesa
-     mais que o placar.
+1. **Vendor `claude-code:<modelo>`**, for candidate and judge. It uses the engine's subscription provider
+   (Claude Code in `claude -p`, with the plan login and without the key variables), found through the
+   `CLAUDE_BIN` of `packages/config`. Use by program counts against the subscription's Agent SDK credit
+   (ADR 0053): an evaluation spends from the plan.
+2. **The trace stays real.** Claude Code runs its own loop and does not return the calls. The
+   case's tools go to it by MCP: the evaluation starts a local HTTP server (`ponteDoCaso.ts`,
+   only on 127.0.0.1, with a token), which lists the case's tools, answers with the case's `respostas`
+   and records each call. That record is the adherence trace. Claude Code's own tools
+   (terminal, files, web, subagents) stay off through the same path as the Broto bridge: it only
+   reaches the case's tools. Candidate and judge run in an empty temporary folder; the judge receives
+   a bridge with no tools, only the two answers. The tests use a fake bridge and provider.
+3. **Judge from the same vendor, with another model.** It is the only way to judge with a single plan. The risk
+   is the judge liking the house style. What holds it:
+   - adherence is objective and does not go through the judge: it comes from the calls that reached the bridge;
+   - the judge is another model, never the same as the candidate (same model is refused; `claude-code` and
+     `anthropic` count as the same vendor);
+   - the judge stays blind (sees "Answer 1" and "Answer 2") and the order stays inverted;
+   - the result carries `juizDoMesmoFornecedor: true` and the summary warns that, in that case, adherence weighs
+     more than the score.
 
-## Como usar
+## How to use
 
 ```sh
 ANTHROPIC_API_KEY=... OPENAI_API_KEY=... bun scripts/avaliacao.ts \
@@ -74,22 +74,22 @@ ANTHROPIC_API_KEY=... OPENAI_API_KEY=... bun scripts/avaliacao.ts \
   --candidato anthropic:<modelo> --juiz openai:<modelo> --rodadas 2
 ```
 
-- `--a` e `--b` são arquivos com o texto do sistema de cada versão (o prompt inteiro de quem roda
-  comandos, ou o mesmo prompt com a habilidade trocada).
-- `--candidato` e `--juiz` são obrigatórios, no formato `fornecedor:modelo` (`anthropic` ou `openai`): o
-  script não escolhe modelo por quem roda.
-- Só com o plano: `--candidato claude-code:<modelo> --juiz claude-code:<outro-modelo>`, sem chave.
-  Se o `claude` não estiver no PATH, aponte `CLAUDE_BIN`. O limite de 8 passos não vale aqui: o
-  laço é do Claude Code.
-- `OPENAI_BASE_URL` aponta para outro endereço compatível com a API da OpenAI, se o juiz for outro.
-- Custo: por rodada, até 8 chamadas do candidato por versão e 2 do juiz. Duas rodadas, uns 36 pedidos.
-- Leia o placar junto com a adesão: uma versão que vence no juiz mas cai na adesão escreve melhor e
-  trabalha pior.
+- `--a` and `--b` are files with the system text of each version (the whole prompt of whoever runs
+  commands, or the same prompt with the skill swapped).
+- `--candidato` and `--juiz` are required, in the format `vendor:model` (`anthropic` or `openai`): the
+  script does not pick a model on behalf of whoever runs it.
+- Only with the plan: `--candidato claude-code:<modelo> --juiz claude-code:<outro-modelo>`, no key.
+  If `claude` is not on the PATH, point `CLAUDE_BIN`. The 8 step limit does not apply here: the
+  loop is Claude Code's.
+- `OPENAI_BASE_URL` points to another address compatible with the OpenAI API, if the judge is another.
+- Cost: per round, up to 8 candidate calls per version and 2 from the judge. Two rounds, about 36 requests.
+- Read the score together with adherence: a version that wins with the judge but drops in adherence writes better and
+  works worse.
 
-## Consequências
+## Consequences
 
-- Mudança de prompt ou habilidade que se diz melhor pode trazer o resultado da avaliação no PR.
-- Um caso cobre um comportamento. Casos novos entram em `casos/`, cada um com a adesão que prova o
-  comportamento pedido.
-- O juiz continua sendo um modelo: concordar nas duas ordens reduz o viés de posição, não o de gosto.
-  A adesão é a parte determinística.
+- A prompt or skill change that claims to be better can bring the evaluation result in the PR.
+- One case covers one behavior. New cases go in `casos/`, each with the adherence that proves the
+  requested behavior.
+- The judge is still a model: agreeing in both orders reduces position bias, not taste bias.
+  Adherence is the deterministic part.

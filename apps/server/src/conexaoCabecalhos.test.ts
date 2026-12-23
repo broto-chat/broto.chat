@@ -45,7 +45,7 @@ beforeAll(async () => {
     db: banco,
     cifra,
   })
-  const r = await pede('POST', '/api/conta/cadastro', {
+  const r = await pede('POST', '/api/account/signup', {
     nome: 'Ana',
     email: 'ana@cabecalhos.test',
     senha: '12345678',
@@ -65,7 +65,7 @@ const segredo = async (id: string, tipo: string) => {
 
 describe('cabeçalhos extras', () => {
   test('o valor vai para o cofre; a conexão só mostra os nomes', async () => {
-    const r = await pede('POST', `/api/w/${ws}/conexoes`, {
+    const r = await pede('POST', `/api/w/${ws}/connections`, {
       app: 'mcp',
       nome: 'Gateway',
       url: 'https://mcp.exemplo.invalid/mcp',
@@ -75,7 +75,7 @@ describe('cabeçalhos extras', () => {
     expect(r.status).toBe(201)
     expect(r.dados.conexao.cabecalhos).toEqual(['X-API-Key'])
     expect(JSON.stringify(r.dados)).not.toContain('chave-secreta-123')
-    const lista = await pede('GET', `/api/w/${ws}/conexoes`)
+    const lista = await pede('GET', `/api/w/${ws}/connections`)
     expect(JSON.stringify(lista.dados)).not.toContain('chave-secreta-123')
     expect(JSON.parse((await segredo(r.dados.conexao.id, 'cabecalhos')) as string)).toEqual([
       { nome: 'X-API-Key', valor: 'chave-secreta-123' },
@@ -95,13 +95,13 @@ describe('cabeçalhos extras', () => {
       [{ nome: 'Nome com espaço', valor: 'a' }],
       [{ nome: 'X-Vazio', valor: '' }],
     ]) {
-      const r = await pede('POST', `/api/w/${ws}/conexoes`, { ...base, cabecalhos })
+      const r = await pede('POST', `/api/w/${ws}/connections`, { ...base, cabecalhos })
       expect(r.status).toBe(400)
     }
   })
 
   test('mudar o endereço apaga os cabeçalhos guardados', async () => {
-    const r = await pede('POST', `/api/w/${ws}/conexoes`, {
+    const r = await pede('POST', `/api/w/${ws}/connections`, {
       app: 'mcp',
       nome: 'Muda',
       url: 'https://mcp.exemplo.invalid/mcp',
@@ -109,7 +109,9 @@ describe('cabeçalhos extras', () => {
       cabecalhos: [{ nome: 'X-API-Key', valor: 'vale-so-aqui' }],
     })
     const id = r.dados.conexao.id
-    const m = await pede('PATCH', `/api/w/${ws}/conexoes/${id}`, { url: 'https://outro.exemplo.invalid/mcp' })
+    const m = await pede('PATCH', `/api/w/${ws}/connections/${id}`, {
+      url: 'https://outro.exemplo.invalid/mcp',
+    })
     expect(m.status).toBe(200)
     expect(m.dados.cabecalhos).toEqual([])
     expect(await segredo(id, 'cabecalhos')).toBeUndefined()
@@ -118,43 +120,43 @@ describe('cabeçalhos extras', () => {
 
 describe('reconectar', () => {
   test('troca o token e os cabeçalhos sem perder quem usa', async () => {
-    const r = await pede('POST', `/api/w/${ws}/conexoes`, {
+    const r = await pede('POST', `/api/w/${ws}/connections`, {
       app: 'github',
       nome: 'GitHub da empresa',
       token: 'ghp_antigo',
     })
     const id = r.dados.conexao.id
-    const agentes = (await pede('GET', `/api/w/${ws}/agentes`)).dados as Json[]
+    const agentes = (await pede('GET', `/api/w/${ws}/agents`)).dados as Json[]
     const comAcesso = agentes.filter((a) => a.acessos[`app:${id}`]).length
-    const n = await pede('POST', `/api/w/${ws}/conexoes/${id}/reconectar`, {
+    const n = await pede('POST', `/api/w/${ws}/connections/${id}/reconnect`, {
       token: 'ghp_novo',
       cabecalhos: [{ nome: 'X-GitHub-Api-Version', valor: '2022-11-28' }],
     })
     expect(n.status).toBe(200)
     expect(await segredo(id, 'token')).toBe('ghp_novo')
     expect(n.dados.conexao.cabecalhos).toEqual(['X-GitHub-Api-Version'])
-    const depois = (await pede('GET', `/api/w/${ws}/agentes`)).dados as Json[]
+    const depois = (await pede('GET', `/api/w/${ws}/agents`)).dados as Json[]
     expect(depois.filter((a) => a.acessos[`app:${id}`]).length).toBe(comAcesso)
   })
 
   test('token só vale para conexão por token; OAuth esquece a entrada de antes', async () => {
-    const r = await pede('POST', `/api/w/${ws}/conexoes`, { app: 'notion' })
+    const r = await pede('POST', `/api/w/${ws}/connections`, { app: 'notion' })
     const id = r.dados.conexao.id
-    expect((await pede('POST', `/api/w/${ws}/conexoes/${id}/reconectar`, { token: 'x' })).status).toBe(400)
+    expect((await pede('POST', `/api/w/${ws}/connections/${id}/reconnect`, { token: 'x' })).status).toBe(400)
     banco.guardaSegredo(ws, `conexao:${id}:oauth`, await cifra.cifra('{"tokens":{"access_token":"velho"}}'))
-    await pede('POST', `/api/w/${ws}/conexoes/${id}/reconectar`, {})
+    await pede('POST', `/api/w/${ws}/connections/${id}/reconnect`, {})
     expect((await segredo(id, 'oauth')) ?? '').not.toContain('velho')
   })
 })
 
 describe('outra conta do mesmo app', () => {
   test('duas conexões do GitHub com nomes e prefixos diferentes', async () => {
-    const a = await pede('POST', `/api/w/${ws}/conexoes`, {
+    const a = await pede('POST', `/api/w/${ws}/connections`, {
       app: 'github',
       nome: 'GitHub pessoal',
       token: 'ghp_a',
     })
-    const b = await pede('POST', `/api/w/${ws}/conexoes`, {
+    const b = await pede('POST', `/api/w/${ws}/connections`, {
       app: 'github',
       nome: 'GitHub do cliente',
       token: 'ghp_b',
@@ -168,7 +170,7 @@ describe('outra conta do mesmo app', () => {
 
 describe('Datadog', () => {
   test('entra por token de acesso, num endereço regional, sem ligar todos os grupos', async () => {
-    const r = await pede('POST', `/api/w/${ws}/conexoes`, {
+    const r = await pede('POST', `/api/w/${ws}/connections`, {
       app: 'datadog',
       modoToken: 'token',
       token: 'ddpat_123',

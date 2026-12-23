@@ -16,7 +16,15 @@ import { tr } from '../i18n'
 import { confereAssinatura } from '../seguranca/assinaturaApp'
 import { podeSeTrocar } from './trocaPasta'
 import { confereSoma } from './verifica'
-import { aceitaDeNovo, desfeitaDepoisDeTentar, recusa, recusasValendo, valeInstalar } from './versoes'
+import {
+  aceitaDeNovo,
+  desfeitaDepoisDeTentar,
+  escolheLancamento,
+  recusa,
+  recusasValendo,
+  valeInstalar,
+  versaoSegura,
+} from './versoes'
 
 export const REPO = 'broto-chat/broto-chat'
 const plataforma = process.platform === 'darwin' ? 'mac' : process.platform === 'win32' ? 'windows' : 'linux'
@@ -62,18 +70,28 @@ export function tentaDeNovo(versao: string) {
   registra({ tipo: 'atualizacao', texto: tr('update.log.canReinstall', { versao }) })
 }
 
+interface ReleaseGithub {
+  tag_name: string
+  body?: string
+  draft?: boolean
+  prerelease?: boolean
+  assets: { name: string; browser_download_url: string }[]
+}
+
 export async function procura({ manual = false } = {}): Promise<Lancamento | null> {
-  const r = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, {
+  const beta = config().atualizacao.canal === 'beta'
+  const r = await fetch(`https://api.github.com/repos/${REPO}/releases${beta ? '?per_page=10' : '/latest'}`, {
     headers: { accept: 'application/vnd.github+json', 'user-agent': 'broto.chat' },
     signal: AbortSignal.timeout(15_000),
   })
   salva({ atualizacao: { ...config().atualizacao, ultimaVerificacao: Date.now() } })
   if (r.status === 404) return null
   if (!r.ok) throw new Error(tr('update.githubStatus', { status: r.status }))
-  const j = (await r.json()) as {
-    tag_name: string
-    body?: string
-    assets: { name: string; browser_download_url: string }[]
+  const corpo = (await r.json()) as ReleaseGithub | ReleaseGithub[]
+  const j = escolheLancamento(Array.isArray(corpo) ? corpo : [corpo], config().atualizacao.canal)
+  if (!j) {
+    salva({ atualizacao: { ...config().atualizacao, disponivel: null } })
+    return null
   }
   const versao = j.tag_name.replace(/^v/, '')
   const nome = `broto.chat-${versao}-${plataforma}-${process.arch}.zip`
@@ -164,17 +182,18 @@ export async function instala(l: Lancamento, aoMudar: () => void = () => {}) {
   if (!app.isPackaged) throw new Error(tr('update.devMode'))
   if (!podeSeTrocar(ondeEstou()))
     throw new Error(tr('update.systemInstall', { versao: l.versao, repo: REPO }))
-  registra({ tipo: 'atualizacao', texto: tr('update.log.downloading', { versao: l.versao }) })
-  const tmp = join(tmpdir(), `broto-atualizacao-${l.versao}`)
+  const versao = versaoSegura(l.versao)
+  registra({ tipo: 'atualizacao', texto: tr('update.log.downloading', { versao }) })
+  const tmp = join(tmpdir(), `broto-atualizacao-${versao}`)
   rmSync(tmp, { recursive: true, force: true })
   mkdirSync(tmp, { recursive: true })
-  const bytes = await baixaComProgresso(l.zip, l.versao, aoMudar)
+  const bytes = await baixaComProgresso(l.zip, versao, aoMudar)
   const somas = l.somas ? await (await fetch(l.somas, { signal: AbortSignal.timeout(60_000) })).text() : null
   confereSoma(bytes, somas, l.zip.split('/').pop() ?? '')
   const zip = join(tmp, 'novo.zip')
   writeFileSync(zip, bytes)
   const aqui = ondeEstou()
-  const ao = join(dirname(aqui), `.broto-atualizacao-${l.versao}`)
+  const ao = join(dirname(aqui), `.broto-atualizacao-${versao}`)
   rmSync(ao, { recursive: true, force: true })
   await descompacta(zip, ao)
   const novo =
@@ -189,7 +208,7 @@ export async function instala(l: Lancamento, aoMudar: () => void = () => {}) {
       rmSync(ao, { recursive: true, force: true })
       registra({
         tipo: 'erro',
-        texto: tr('update.log.refused', { versao: l.versao, erro: (e as Error).message }),
+        texto: tr('update.log.refused', { versao, erro: (e as Error).message }),
       })
       throw e
     }
@@ -197,7 +216,7 @@ export async function instala(l: Lancamento, aoMudar: () => void = () => {}) {
   const anterior = `${aqui}.anterior`
   writeFileSync(
     marca(),
-    JSON.stringify({ de: app.getVersion(), para: l.versao, aqui, anterior, tentativas: 0, em: Date.now() }),
+    JSON.stringify({ de: app.getVersion(), para: versao, aqui, anterior, tentativas: 0, em: Date.now() }),
   )
   if (process.platform === 'win32') {
     const script = join(tmp, 'troca.cmd')
@@ -214,7 +233,7 @@ export async function instala(l: Lancamento, aoMudar: () => void = () => {}) {
       ].join('\r\n'),
     )
     spawn('cmd', ['/c', script], { detached: true, stdio: 'ignore', windowsHide: true }).unref()
-    registra({ tipo: 'atualizacao', texto: tr('update.log.installing', { versao: l.versao }) })
+    registra({ tipo: 'atualizacao', texto: tr('update.log.installing', { versao }) })
     app.exit(0)
     return
   }
@@ -222,7 +241,7 @@ export async function instala(l: Lancamento, aoMudar: () => void = () => {}) {
   renameSync(aqui, anterior)
   renameSync(novo, aqui)
   rmSync(ao, { recursive: true, force: true })
-  registra({ tipo: 'atualizacao', texto: tr('update.log.installed', { versao: l.versao }) })
+  registra({ tipo: 'atualizacao', texto: tr('update.log.installed', { versao }) })
   app.relaunch({
     execPath:
       process.platform === 'darwin' ? join(aqui, 'Contents', 'MacOS', 'broto.chat') : process.execPath,

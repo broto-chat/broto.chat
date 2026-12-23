@@ -40,7 +40,7 @@ async function le<T>(r: Response): Promise<T> {
 }
 
 export async function entraComBilhete(base: string, bilhete: string, aparelho: string): Promise<Entrada> {
-  const r = await fetch(`${base}/api/conta/parear-celular/entrar`, {
+  const r = await fetch(`${base}/api/account/pair-phone/sign-in`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ bilhete, app: true, aparelho }),
@@ -69,38 +69,38 @@ export function criaCliente(base: string, sessao: string, aoSair: () => void) {
   return {
     base,
     sessao,
-    conta: () => pede<{ pessoa: Pessoa | null; workspaces: Workspace[] }>('GET', '/conta'),
-    sair: () => pede('POST', '/conta/sair'),
+    conta: () => pede<{ pessoa: Pessoa | null; workspaces: Workspace[] }>('GET', '/account'),
+    sair: () => pede('POST', '/account/sign-out'),
     painel: (ws: string) => pede<Painel>('GET', w(ws)),
     mensagens: (ws: string, conversa: string) =>
-      pede<Mensagem[]>('GET', w(ws, `/conversas/${conversa}/mensagens`)),
+      pede<Mensagem[]>('GET', w(ws, `/conversations/${conversa}/messages`)),
     envia: (ws: string, conversa: string, texto: string) =>
-      pede<Mensagem>('POST', w(ws, `/conversas/${conversa}/mensagens`), { texto, threadId: null }),
-    lida: (ws: string, conversa: string) => pede('POST', w(ws, `/conversas/${conversa}/lida`)),
-    urlDosAvisos: (ws: string) => `${base}/api${w(ws, '/eventos')}`,
+      pede<Mensagem>('POST', w(ws, `/conversations/${conversa}/messages`), { texto, threadId: null }),
+    lida: (ws: string, conversa: string) => pede('POST', w(ws, `/conversations/${conversa}/read`)),
+    urlDosAvisos: (ws: string) => `${base}/api${w(ws, '/events')}`,
     agente: (ws: string, id: string) =>
-      pede<{ agente: Agente; execucoes: Execucao[] }>('GET', w(ws, `/agentes/${id}`)),
-    tarefas: (ws: string) => pede<Tarefa[]>('GET', w(ws, '/tarefas')),
+      pede<{ agente: Agente; execucoes: Execucao[] }>('GET', w(ws, `/agents/${id}`)),
+    tarefas: (ws: string) => pede<Tarefa[]>('GET', w(ws, '/tasks')),
     mudaTarefa: (ws: string, id: string, d: Partial<Pick<Tarefa, 'estado' | 'continuar'>>) =>
-      pede<Tarefa>('PATCH', w(ws, `/tarefas/${id}`), d),
+      pede<Tarefa>('PATCH', w(ws, `/tasks/${id}`), d),
     comentaTarefa: (ws: string, id: string, texto: string) =>
-      pede<Tarefa>('POST', w(ws, `/tarefas/${id}/comentarios`), { texto }),
-    comecaTarefa: (ws: string, id: string) => pede<Execucao>('POST', w(ws, `/tarefas/${id}/comecar`)),
+      pede<Tarefa>('POST', w(ws, `/tasks/${id}/comments`), { texto }),
+    comecaTarefa: (ws: string, id: string) => pede<Execucao>('POST', w(ws, `/tasks/${id}/start`)),
     urlDaTela: (ws: string, maquina: string, agente: string) =>
-      `${base}/api${w(ws, `/maquinas/${maquina}/tela/${agente}/foto`)}?t=${Date.now()}`,
+      `${base}/api${w(ws, `/machines/${maquina}/screen/${agente}/photo`)}?t=${Date.now()}`,
     registraAparelho: (token: string) => pede('POST', '/push/app', { token }),
     esqueceAparelho: (token: string) => pede('DELETE', '/push/app', { token }),
-    caixa: (ws: string) => pede<{ itens: ItemCaixa[]; vistaEm: number }>('GET', w(ws, '/caixa')),
+    caixa: (ws: string) => pede<{ itens: ItemCaixa[]; vistaEm: number }>('GET', w(ws, '/inbox')),
     decide: (
       ws: string,
       id: string,
-      decisao: 'aprovada' | 'recusada',
-      como: { metodo: 'toque' | 'segurar'; segurouMs?: number },
+      decisao: 'approved' | 'declined',
+      como: { metodo: 'tap' | 'hold'; segurouMs?: number },
       versao?: string,
     ) =>
-      pede<Aprovacao>('POST', w(ws, `/aprovacoes/${id}`), {
+      pede<Aprovacao>('POST', w(ws, `/approvals/${id}`), {
         decisao,
-        onde: 'celular',
+        onde: 'phone',
         ...como,
         ...(versao ? { versao } : {}),
       }),

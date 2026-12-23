@@ -107,7 +107,7 @@ export class PreviasDeLink {
     const r = await buscaSegura(
       url,
       {
-        headers: { accept: 'text/html,application/xhtml+xml', 'user-agent': 'broto.chat (previa de link)' },
+        headers: { accept: 'text/html,application/xhtml+xml', 'user-agent': 'broto.chat (link preview)' },
         signal: AbortSignal.timeout(5000),
       },
       this.rede,

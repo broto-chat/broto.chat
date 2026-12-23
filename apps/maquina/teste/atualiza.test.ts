@@ -15,9 +15,9 @@ function servidor(js: string, manifesto: Record<string, unknown> = {}) {
     port: 0,
     fetch(req) {
       const u = new URL(req.url).pathname
-      if (u === '/api/maquina/programa.json')
+      if (u === '/api/machine/program.json')
         return Response.json({ protocolo: VERSAO_PROTOCOLO, sha256: sha(js), ...manifesto })
-      if (u === '/api/maquina/programa.js') return new Response(js)
+      if (u === '/api/machine/program.js') return new Response(js)
       return new Response('x', { status: 404 })
     },
   })

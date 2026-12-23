@@ -25,7 +25,7 @@ export async function lePagina(url: string, rede: OpcoesRede, sinal?: AbortSigna
     { signal: sinal ? AbortSignal.any([sinal, tempo]) : tempo, headers: { 'user-agent': 'broto.chat' } },
     rede,
   )
-  if (r.status >= 400) throw new Error(`a página respondeu HTTP ${r.status}`)
+  if (r.status >= 400) throw new Error(`the page answered HTTP ${r.status}`)
   const corpo = (await r.text()).slice(0, 2_000_000)
   const texto = (r.headers.get('content-type') ?? '').includes('html') ? htmlParaTexto(corpo) : corpo
   return { texto, hash: createHash('sha256').update(normaliza(texto)).digest('hex') }

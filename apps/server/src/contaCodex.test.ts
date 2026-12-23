@@ -27,7 +27,7 @@ const pede = (caminho: string, cookie = '', metodo = 'GET', corpo?: unknown) =>
 test('conta Codex por chave entra como as outras, e sem chave é recusada', async () => {
   const cookie = (
     (
-      await pede('/api/conta/cadastro', '', 'POST', {
+      await pede('/api/account/signup', '', 'POST', {
         nome: 'Dona',
         email: 'dona@x.com',
         senha: 'senha-bem-longa-1',
@@ -40,19 +40,19 @@ test('conta Codex por chave entra como as outras, e sem chave é recusada', asyn
   }
   const ws = criado.id ?? criado.workspace?.id
   expect(ws).toBeTruthy()
-  const sem = await pede(`/api/w/${ws}/contas-ia`, cookie, 'POST', { provedor: 'codex', apelido: 'Codex' })
+  const sem = await pede(`/api/w/${ws}/ai-accounts`, cookie, 'POST', { provedor: 'codex', apelido: 'Codex' })
   expect(sem.status).toBe(400)
-  const r = await pede(`/api/w/${ws}/contas-ia`, cookie, 'POST', {
+  const r = await pede(`/api/w/${ws}/ai-accounts`, cookie, 'POST', {
     provedor: 'codex',
     apelido: 'Codex do time',
     credencial: 'sk-proj-1234567890abcdef',
   })
   expect(r.status).toBe(201)
   expect(await r.json()).toMatchObject({ provedor: 'codex', apelido: 'Codex do time', ultimos4: 'cdef' })
-  const prov = (await (await pede(`/api/w/${ws}/provedores`, cookie)).json()) as {
+  const prov = (await (await pede(`/api/w/${ws}/providers`, cookie)).json()) as {
     codex: { instalado: boolean }
   }
   expect(prov.codex.instalado).toBe(false)
-  const entrar = await pede(`/api/w/${ws}/contas-ia/codex/entrar`, cookie, 'POST', {})
+  const entrar = await pede(`/api/w/${ws}/ai-accounts/codex/sign-in`, cookie, 'POST', {})
   expect(entrar.status).toBe(409)
 }, 30_000)

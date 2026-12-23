@@ -1,6 +1,6 @@
 name: notch
-# Ajudante do notch do Mac em Swift (ADR 0039). Swift só compila no Mac, e minuto de macOS é
-# caro: roda só quando o ajudante ou a ponte mudam.
+# Mac notch helper in Swift (ADR 0039). Swift only compiles on the Mac, and macOS minutes are
+# expensive: runs only when the helper or the bridge change.
 on:
   push:
     branches: [main]
@@ -29,7 +29,7 @@ concurrency:
 
 jobs:
   ajudante:
-    name: ajudante (swift build, swift test e ponte)
+    name: helper (swift build, swift test and bridge)
     runs-on: macos-latest
     timeout-minutes: 20
     steps:
@@ -37,14 +37,14 @@ jobs:
         with:
           persist-credentials: false
       - run: swift --version
-      - name: compila
+      - name: build
         working-directory: apps/desktop/notch
         run: swift build
-      - name: testes do protocolo e do ajudante
+      - name: protocol and helper tests
         working-directory: apps/desktop/notch
         run: swift test
-      # o mesmo binário universal que o lançamento põe no app (ADR 0039, passo 6)
-      - name: binário universal (arm64 e x86_64)
+      # the same universal binary that the release puts in the app (ADR 0039, step 6)
+      - name: universal binary (arm64 and x86_64)
         working-directory: apps/desktop/notch
         run: |
           swift build -c release --arch arm64 --arch x86_64
@@ -54,11 +54,11 @@ jobs:
         with:
           bun-version: 1.4.5
       - run: bun install --frozen-lockfile
-      # com o binário compilado acima, os testes da ponte falam com o ajudante de verdade
-      - name: ponte com o ajudante compilado
+      # with the binary built above, the bridge tests talk to the real helper
+      - name: bridge with the built helper
         run: bun test apps/desktop/src/principal/notch/notch.test.ts
-      # a ordem de dentro para fora, e um codesign de verdade no ajudante com o hardened runtime
-      - name: assinatura de dentro para fora
+      # the inside-out order, and a real codesign on the helper with the hardened runtime
+      - name: inside-out signing
         run: |
           bun test apps/desktop/scripts/assinaturaMac.test.ts
           B="$(cd apps/desktop/notch && swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/broto-notch"

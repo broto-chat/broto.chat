@@ -2,7 +2,7 @@ import type { Contexto } from '../http/contexto'
 import { ErroPedido } from '../http/pedido'
 
 export function rotas({ app, db, motor }: Contexto) {
-  app.post('/api/gatilho/:token', async (c) => {
+  app.post('/api/trigger/:token', async (c) => {
     const r = db.rotinaPorToken(c.req.param('token'))
     if (!r?.ativa) throw new ErroPedido(404, 'Trigger not found.')
     const texto = (await c.req.text().catch(() => '')).slice(0, 8000)
@@ -21,7 +21,7 @@ export function rotas({ app, db, motor }: Contexto) {
       tipo: 'rotina.gatilho',
       atorTipo: 'sistema',
       atorId: null,
-      resumo: `Webhook disparou ${r.nome}`,
+      resumo: `Webhook triggered ${r.nome}`,
       dados: { rotinaId: r.id },
     })
     return c.json({ ok: true, eventoId: d.evento.id }, 202)

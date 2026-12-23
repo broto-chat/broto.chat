@@ -18,7 +18,7 @@ async function sobe(extra: Record<string, string> = {}) {
 
 test('token brt_, Bearer e campos sensíveis não aparecem no log', async () => {
   const { app, encerra, linhas } = await sobe()
-  await app.request('/api/gatilho/segredo-do-gatilho-123456', {
+  await app.request('/api/trigger/segredo-do-gatilho-123456', {
     method: 'POST',
     headers: { authorization: `Bearer ${TOKEN_PESSOAL}` },
   })
@@ -53,25 +53,25 @@ test('cada pedido tem id e uma linha de log com nível', async () => {
 test('métricas: fechadas sem token configurado, sem token certo, abertas com o certo', async () => {
   const fechado = await sobe()
   expect(
-    (await fechado.app.request('/api/metricas', { headers: { authorization: `Bearer ${METRICAS}` } })).status,
+    (await fechado.app.request('/api/metrics', { headers: { authorization: `Bearer ${METRICAS}` } })).status,
   ).toBe(401)
   fechado.encerra()
 
   const { app, encerra } = await sobe({ METRICAS_TOKEN: METRICAS })
-  expect((await app.request('/api/metricas')).status).toBe(401)
+  expect((await app.request('/api/metrics')).status).toBe(401)
   // token com caractere fora do ASCII: 401, nunca 500
   expect(
     (
-      await app.request('/api/metricas', {
+      await app.request('/api/metrics', {
         headers: { authorization: `Bearer ${'é'.repeat(METRICAS.length)}` },
       })
     ).status,
   ).toBe(401)
   expect(
-    (await app.request('/api/metricas', { headers: { authorization: `Bearer ${'x'.repeat(40)}` } })).status,
+    (await app.request('/api/metrics', { headers: { authorization: `Bearer ${'x'.repeat(40)}` } })).status,
   ).toBe(401)
   await app.request('/api/health')
-  const r = await app.request('/api/metricas', { headers: { authorization: `Bearer ${METRICAS}` } })
+  const r = await app.request('/api/metrics', { headers: { authorization: `Bearer ${METRICAS}` } })
   encerra()
   expect(r.status).toBe(200)
   const t = await r.text()
@@ -89,11 +89,11 @@ test('nível mínimo filtra o que não importa', () => {
 })
 
 test('caminhoSeguro esconde token de conector da pessoa, mesmo sem prefixo brt_', () => {
-  expect(caminhoSeguro('/api/mcp/pessoa/abc123semprefixo')).toBe('/api/mcp/pessoa/[oculto]')
+  expect(caminhoSeguro('/api/mcp/person/abc123semprefixo')).toBe('/api/mcp/person/[oculto]')
   expect(caminhoSeguro('/api/mcp/outroToken')).toBe('/api/mcp/[oculto]')
-  expect(caminhoSeguro('/api/gatilho/xyz789')).toBe('/api/gatilho/[oculto]')
-  expect(caminhoSeguro('/api/convite/xyz789')).toBe('/api/convite/[oculto]')
-  expect(caminhoSeguro('/api/mcp/pessoa')).toBe('/api/mcp/pessoa')
+  expect(caminhoSeguro('/api/trigger/xyz789')).toBe('/api/trigger/[oculto]')
+  expect(caminhoSeguro('/api/invite/xyz789')).toBe('/api/invite/[oculto]')
+  expect(caminhoSeguro('/api/mcp/person')).toBe('/api/mcp/person')
 })
 
 test('log em texto escapa quebra de linha', () => {

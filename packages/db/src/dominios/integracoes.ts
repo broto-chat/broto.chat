@@ -10,7 +10,7 @@ export class Integracoes extends BaseBanco {
   ): Integracao {
     const id = novoId()
     this.roda(
-      `INSERT INTO integracoes (id, workspace_id, nome, descricao, canais, token_hash, prefixo, criado_por, criado_em)
+      `INSERT INTO integrations (id, workspace_id, name, description, channels, token_hash, prefix, created_by, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       id,
       d.workspaceId,
@@ -26,19 +26,19 @@ export class Integracoes extends BaseBanco {
   }
 
   integracao(id: Id): Integracao | null {
-    const l = this.um('SELECT * FROM integracoes WHERE id = ?', id)
+    const l = this.um('SELECT * FROM integrations WHERE id = ?', id)
     return l ? paraIntegracao(l) : null
   }
 
   integracoes(workspaceId: Id): Integracao[] {
     return this.todos(
-      'SELECT * FROM integracoes WHERE workspace_id = ? AND revogada_em IS NULL ORDER BY criado_em',
+      'SELECT * FROM integrations WHERE workspace_id = ? AND revoked_at IS NULL ORDER BY created_at',
       workspaceId,
     ).map(paraIntegracao)
   }
 
   integracaoDoToken(tokenHash: string): Integracao | null {
-    const l = this.um('SELECT * FROM integracoes WHERE token_hash = ? AND revogada_em IS NULL', tokenHash)
+    const l = this.um('SELECT * FROM integrations WHERE token_hash = ? AND revoked_at IS NULL', tokenHash)
     return l ? paraIntegracao(l) : null
   }
 
@@ -50,7 +50,7 @@ export class Integracoes extends BaseBanco {
     if (!c) return null
     const x = { ...c, ...Object.fromEntries(Object.entries(d).filter(([, v]) => v !== undefined)) }
     this.roda(
-      'UPDATE integracoes SET nome = ?, descricao = ?, canais = ? WHERE id = ?',
+      'UPDATE integrations SET name = ?, description = ?, channels = ? WHERE id = ?',
       x.nome,
       x.descricao,
       JSON.stringify(x.canais),
@@ -60,16 +60,16 @@ export class Integracoes extends BaseBanco {
   }
 
   usouIntegracao(id: Id) {
-    this.roda('UPDATE integracoes SET usada_em = ? WHERE id = ?', Date.now(), id)
+    this.roda('UPDATE integrations SET used_at = ? WHERE id = ?', Date.now(), id)
   }
 
   revogaIntegracao(id: Id) {
-    this.roda('UPDATE integracoes SET revogada_em = ? WHERE id = ? AND revogada_em IS NULL', Date.now(), id)
+    this.roda('UPDATE integrations SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL', Date.now(), id)
   }
 
   contasIa(workspaceId: Id): ContaIa[] {
     return this.todos(
-      'SELECT * FROM contas_ia WHERE workspace_id = ? AND removida_em IS NULL ORDER BY ordem, criado_em',
+      'SELECT * FROM ai_accounts WHERE workspace_id = ? AND removed_at IS NULL ORDER BY sort_order, created_at',
       workspaceId,
     ).map(paraContaIa)
   }
@@ -85,11 +85,11 @@ export class Integracoes extends BaseBanco {
     const motivo =
       d.motivo !== undefined
         ? d.motivo
-        : x.estado === 'ativa' || x.estado === 'desativada'
+        : x.estado === 'active' || x.estado === 'disabled'
           ? null
           : (c.motivo ?? null)
     this.roda(
-      'UPDATE contas_ia SET apelido = ?, email = ?, plano = ?, estado = ?, limite_ate = ?, motivo = ?, atualizado_em = ? WHERE id = ?',
+      'UPDATE ai_accounts SET nickname = ?, email = ?, plan = ?, state = ?, limit_until = ?, reason = ?, updated_at = ? WHERE id = ?',
       x.apelido,
       x.email,
       x.plano,
@@ -104,7 +104,7 @@ export class Integracoes extends BaseBanco {
 
   trocaCredencialContaIa(this: Banco, id: Id, ultimos4: string): ContaIa | null {
     this.roda(
-      "UPDATE contas_ia SET ultimos4 = ?, estado = 'ativa', limite_ate = NULL, motivo = NULL, atualizado_em = ? WHERE id = ?",
+      "UPDATE ai_accounts SET last4 = ?, state = 'active', limit_until = NULL, reason = NULL, updated_at = ? WHERE id = ?",
       ultimos4,
       Date.now(),
       id,
@@ -121,13 +121,13 @@ export class Integracoes extends BaseBanco {
     )
       return false
     ids.forEach((id, i) => {
-      this.roda('UPDATE contas_ia SET ordem = ?, atualizado_em = ? WHERE id = ?', i, Date.now(), id)
+      this.roda('UPDATE ai_accounts SET sort_order = ?, updated_at = ? WHERE id = ?', i, Date.now(), id)
     })
     return true
   }
 
   removeContaIa(id: Id) {
-    this.roda('UPDATE contas_ia SET removida_em = ? WHERE id = ?', Date.now(), id)
+    this.roda('UPDATE ai_accounts SET removed_at = ? WHERE id = ?', Date.now(), id)
   }
 
   restauraContaIa(this: Banco, id: Id): ContaIa | null {
@@ -135,12 +135,12 @@ export class Integracoes extends BaseBanco {
     if (!c) return null
     const ordem = n(
       this.um(
-        'SELECT COALESCE(MAX(ordem), -1) + 1 AS o FROM contas_ia WHERE workspace_id = ? AND removida_em IS NULL',
+        'SELECT COALESCE(MAX(sort_order), -1) + 1 AS o FROM ai_accounts WHERE workspace_id = ? AND removed_at IS NULL',
         c.workspaceId,
       )?.o ?? 0,
     )
     this.roda(
-      'UPDATE contas_ia SET removida_em = NULL, ordem = ?, atualizado_em = ? WHERE id = ?',
+      'UPDATE ai_accounts SET removed_at = NULL, sort_order = ?, updated_at = ? WHERE id = ?',
       ordem,
       Date.now(),
       id,
@@ -150,16 +150,16 @@ export class Integracoes extends BaseBanco {
 
   purgaContasIaRemovidas(antesDe: number): ContaIa[] {
     const velhas = this.todos(
-      'SELECT * FROM contas_ia WHERE removida_em IS NOT NULL AND removida_em < ?',
+      'SELECT * FROM ai_accounts WHERE removed_at IS NOT NULL AND removed_at < ?',
       antesDe,
     ).map(paraContaIa)
-    for (const c of velhas) this.roda('DELETE FROM contas_ia WHERE id = ?', c.id)
+    for (const c of velhas) this.roda('DELETE FROM ai_accounts WHERE id = ?', c.id)
     return velhas
   }
 
   guardaSegredo(workspaceId: Id, nome: string, valorCifrado: string) {
     this.roda(
-      'INSERT INTO segredos VALUES (?, ?, ?, ?) ON CONFLICT (workspace_id, nome) DO UPDATE SET valor = excluded.valor, atualizado_em = excluded.atualizado_em',
+      'INSERT INTO secrets VALUES (?, ?, ?, ?) ON CONFLICT (workspace_id, name) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at',
       workspaceId,
       nome,
       valorCifrado,
@@ -168,15 +168,15 @@ export class Integracoes extends BaseBanco {
   }
 
   segredo(workspaceId: Id, nome: string): string | null {
-    const l = this.um('SELECT valor FROM segredos WHERE workspace_id = ? AND nome = ?', workspaceId, nome)
-    return l ? s(l.valor) : null
+    const l = this.um('SELECT value FROM secrets WHERE workspace_id = ? AND name = ?', workspaceId, nome)
+    return l ? s(l.value) : null
   }
 
   nomesDeSegredos(workspaceId: Id): string[] {
-    return this.todos('SELECT nome FROM segredos WHERE workspace_id = ?', workspaceId).map((l) => s(l.nome))
+    return this.todos('SELECT name FROM secrets WHERE workspace_id = ?', workspaceId).map((l) => s(l.name))
   }
 
   apagaSegredo(workspaceId: Id, nome: string) {
-    this.roda('DELETE FROM segredos WHERE workspace_id = ? AND nome = ?', workspaceId, nome)
+    this.roda('DELETE FROM secrets WHERE workspace_id = ? AND name = ?', workspaceId, nome)
   }
 }

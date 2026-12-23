@@ -1,4 +1,5 @@
 import {
+  caminhoLegado,
   custo,
   type Execucao,
   GRUPOS_FERRAMENTAS,
@@ -48,6 +49,7 @@ import {
 } from './estado'
 import { anda, enfileira, fechaDelegacaoDemo, salva, termina } from './execucao'
 import { AREAS } from './rotas/indice'
+import { rotas as rotasPush } from './rotas/push'
 import { semeiaConhecimento } from './semente/conhecimento'
 import { semeiaConversas } from './semente/conversas'
 import { semeiaProduto } from './semente/produto'
@@ -67,11 +69,11 @@ let logado = typeof location === 'undefined' || !new URLSearchParams(location.se
     serie: null,
     inicio,
     fim: inicio + 32 * 60_000,
-    estado: 'pronta',
+    estado: 'ready',
     notas: '- launch date\n- who writes the announcement',
     resumo:
       "Alignment on the date and tasks for the launch of the new version.\n\n### Date\n- Launch date: Thursday, 10am, after Wednesday's review.\n  - If the review slips, it moves to the following Monday.\n\n### Announcement\n- Who writes the announcement: Seiva, from the release notes.\n  - Short text on the blog and in the #general channel.\n\n### Decisions\n- The launch does not wait for the mobile app.\n\n### Next steps\n- [ ] Seiva: announcement draft (Wednesday)\n- [ ] Beto: final review of the release (Wednesday)\n- [ ] You: approve the text (Thursday, 9am)",
-    modelo: 'geral',
+    modelo: 'general',
     erro: null,
     evento: {
       id: 'demo-lancamento',
@@ -143,7 +145,7 @@ export function disparaRotina(r: Rotina, manual = false) {
     rotinaId: r.id,
   })
   r.ultimaEm = agora()
-  if (r.quando === 'uma vez') {
+  if (r.quando === 'once') {
     if (!manual) {
       r.ativa = false
       r.proximaEm = null
@@ -160,7 +162,7 @@ export function disparaRotina(r: Rotina, manual = false) {
     filas.set(
       a.id,
       (filas.get(a.id) ?? Promise.resolve()).then(async () => {
-        salva(e, { estado: 'rodando' })
+        salva(e, { estado: 'running' })
         defineEstado(a, 'pensando', r.nome)
         await espera(1200)
         if (!(await anda(e, a, ["Read Caio's messages in #general"]))) return
@@ -170,7 +172,7 @@ export function disparaRotina(r: Rotina, manual = false) {
           'I am back, as agreed: Caio has not answered about the contract yet. Want me to send him a reminder in #general?',
           [],
         )
-        r.ultimoEstado = 'pronta'
+        r.ultimoEstado = 'ready'
         avisa({ tipo: 'rotina', rotina: r })
       }),
     )
@@ -211,8 +213,8 @@ export function painel() {
     conversas: conversas
       .map(conversaParaLista)
       .sort((a, b) => a.tipo.localeCompare(b.tipo) || a.nome.localeCompare(b.nome)),
-    aprovacoes: aprovacoes.filter((a) => a.estado === 'pendente'),
-    propostas: propostasDemo.filter((x) => x.estado === 'aberta'),
+    aprovacoes: aprovacoes.filter((a) => a.estado === 'pending'),
+    propostas: propostasDemo.filter((x) => x.estado === 'open'),
     habilidades: [...habilidades].sort((a, b) => b.usos - a.usos || a.titulo.localeCompare(b.titulo)),
     conexoes,
     provedores: PROVEDORES,
@@ -255,13 +257,13 @@ export function conta() {
 }
 
 export function para(e: Execucao) {
-  if (['pronta', 'falhou', 'parada'].includes(e.estado)) return e
+  if (['ready', 'failed', 'stopped'].includes(e.estado)) return e
   paradas.add(e.id)
-  salva(e, { estado: 'parada' })
-  fechaDelegacaoDemo(e, 'cancelada', 'a person stopped the work')
+  salva(e, { estado: 'stopped' })
+  fechaDelegacaoDemo(e, 'canceled', 'a person stopped the work')
   for (const ap of aprovacoes) {
-    if (ap.execucaoId === e.id && ap.estado === 'pendente') {
-      Object.assign(ap, { estado: 'recusada', decididaEm: agora() })
+    if (ap.execucaoId === e.id && ap.estado === 'pending') {
+      Object.assign(ap, { estado: 'declined', decididaEm: agora() })
       avisa({ tipo: 'aprovacao', aprovacao: ap })
     }
   }
@@ -296,6 +298,10 @@ function trata(p: Pedido): [number, unknown] {
   const m = p.metodo
 
   if (r0 === 'health') return [200, { ok: true, versao: 'demo' }]
+  if (r0 === 'push') {
+    const r = rotasPush(p)
+    if (r) return r
+  }
   if (r0 === 'servidor' && r1 === 'atualizacao') {
     if (r2 === 'aplicar') throw new ErroPedido(409, 'In the demo there is no server to update.')
     if (m === 'PATCH') atualizacaoDemo.automatica = b.automatica === true
@@ -340,7 +346,7 @@ function trata(p: Pedido): [number, unknown] {
       for (let i = sessoesDemo.length - 1; i >= 0; i--) {
         const s = sessoesDemo[i]
         if (!s || s.atual) continue
-        if (s.tipo === 'navegador' || b.apagarTokens === true) {
+        if (s.tipo === 'browser' || b.apagarTokens === true) {
           if (s.tipo === 'token') tokensApagados++
           sessoesDemo.splice(i, 1)
         }
@@ -429,7 +435,7 @@ function trata(p: Pedido): [number, unknown] {
 
 export async function responde(metodo: string, url: string, corpoTxt: string | null): Promise<Response> {
   const u = new URL(url, 'http://demo')
-  const partes = u.pathname
+  const partes = (caminhoLegado(u.pathname) ?? u.pathname)
     .replace(/^\/api\/?/, '')
     .split('/')
     .filter(Boolean)

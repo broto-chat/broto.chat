@@ -1,6 +1,6 @@
 name: mascote
-# Acusa quando o app fica para trás do repositório do mascote (ids de cor, chapéu e expressão e o
-# broto-pet.js). Semanal e sob demanda; não bloqueia PR porque o mascote muda por fora deste repo.
+# Flags when the app falls behind the mascot repository (color, hat and expression ids and
+# broto-pet.js). Weekly and on demand; does not block PRs because the mascot changes outside this repo.
 on:
   schedule:
     - cron: '0 12 * * 1'
@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   confere:
-    name: app em sincronia com o mascote
+    name: app in sync with the mascot
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

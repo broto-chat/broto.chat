@@ -62,7 +62,7 @@ export function matrizQr(texto: string): boolean[][] {
     const bitsContagem = v < 10 ? 8 : 16
     if (4 + bitsContagem + dados.length * 8 <= palavrasDeDados(v) * 8) break
   }
-  if (v > VERSAO_MAXIMA) throw new Error('Texto grande demais para o QR.')
+  if (v > VERSAO_MAXIMA) throw new Error('Text too large for the QR.')
 
   const bits: number[] = []
   const poe = (valor: number, n: number) => {

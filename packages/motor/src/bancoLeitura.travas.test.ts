@@ -99,7 +99,7 @@ describe('travas da consulta só de leitura, num Postgres de mentira', () => {
   })
 
   test('consulta recusada nem chega ao banco', async () => {
-    await expect(consultaSoLeitura(endereco(), 'DELETE FROM t')).rejects.toThrow('só consultas de leitura')
+    await expect(consultaSoLeitura(endereco(), 'DELETE FROM t')).rejects.toThrow('read-only queries only')
     expect(recebidas).toEqual([])
   })
 
@@ -110,7 +110,7 @@ describe('travas da consulta só de leitura, num Postgres de mentira', () => {
     expect(msg).toContain('falhou em')
     expect(msg).not.toContain('segredo@grande')
     expect(msg).not.toContain('segredo%40grande')
-    expect(msg).toContain('<endereço do cofre>')
+    expect(msg).toContain('<vault address>')
     expect(msg).toContain('••••')
   })
 })

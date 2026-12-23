@@ -175,14 +175,14 @@ describe('montaCaixa: chave e janela', () => {
     id: 't1',
     numero: 7,
     titulo: 'Revisar contrato',
-    estado: 'revisao',
+    estado: 'review',
     agenteId: 'a1',
     provas: [],
     atualizadoEm: agora - 30 * 86_400_000,
   } as unknown as Tarefa
   const aprovacao = {
     id: 'ap1',
-    estado: 'pendente',
+    estado: 'pending',
     titulo: 'Mandar e-mail',
     resumo: 'para o cliente',
     agenteId: 'a1',

@@ -17,11 +17,11 @@ const contrato = leContrato(RAIZ)
 const v = validaMapa(JSON.parse(readFileSync(join(RAIZ, contrato.mapa ?? ''), 'utf8')))
 const idsDoMapa = v.ok ? v.mapa.funcoes.map((f) => f.id) : []
 
-test('a lista das funções está em dia: rode bun run funcoes', () => {
+test('the list of functions is up to date: run bun run funcoes', () => {
   expect(indiceGravado()).toBe(indiceEsperado())
 })
 
-test('a lista pega só as pastas com rota.tsx, em ordem, e o nome com hífen vira camelCase', () => {
+test('the list takes only folders with rota.tsx, in order, and a hyphenated name becomes camelCase', () => {
   expect(
     pastasComRota([
       { nome: 'trabalho', temRota: true },
@@ -32,7 +32,7 @@ test('a lista pega só as pastas com rota.tsx, em ordem, e o nome com hífen vir
   expect(indiceDasFuncoes(['novo-agente'])).toContain('export const FUNCOES: Funcao[] = [novoAgente]')
 })
 
-test('cada função do mapa é atendida por uma pasta de funcoes/, e só uma', () => {
+test('each function in the map is served by one folder in funcoes/, and only one', () => {
   const donos = new Map<string, string[]>()
   for (const pasta of pastasDasFuncoes()) {
     const rota = readFileSync(join(PASTA_DAS_FUNCOES, pasta, 'rota.tsx'), 'utf8')

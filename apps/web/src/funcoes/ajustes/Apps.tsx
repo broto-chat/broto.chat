@@ -22,31 +22,31 @@ import { Icone } from '../../primitivas/Icone'
 import { IconeApp } from '../../primitivas/IconeApp'
 
 export const ESTADO: Record<Conexao['estado'], { papel: Papel; texto: string }> = {
-  nova: {
+  new: {
     papel: 'neutro',
     get texto() {
       return traduz('settings.apps.state.new')
     },
   },
-  ligada: {
+  connected: {
     papel: 'pronto',
     get texto() {
       return traduz('settings.apps.state.on')
     },
   },
-  'precisa-entrar': {
+  'needs-login': {
     papel: 'atencao',
     get texto() {
       return traduz('settings.apps.state.signIn')
     },
   },
-  erro: {
+  error: {
     papel: 'erro',
     get texto() {
       return traduz('settings.apps.state.error')
     },
   },
-  desligada: {
+  disconnected: {
     papel: 'neutro',
     get texto() {
       return traduz('settings.apps.state.off')
@@ -60,7 +60,7 @@ interface LinhaCabecalho {
   valor: string
 }
 
-type ComoEntra = 'automatico' | 'nenhuma' | 'token' | 'oauth' | 'oauth-proprio' | `modo:${string}`
+type ComoEntra = 'automatico' | 'none' | 'token' | 'oauth' | 'oauth-proprio' | `modo:${string}`
 
 export function ConectarApp({
   app,
@@ -179,7 +179,7 @@ export function ConectarApp({
       const autenticacao: NovaConexao['autenticacao'] | undefined =
         como === 'oauth-proprio'
           ? 'oauth'
-          : como === 'automatico' || como === 'nenhuma' || como === 'token' || como === 'oauth'
+          : como === 'automatico' || como === 'none' || como === 'token' || como === 'oauth'
             ? como
             : undefined
       const d: NovaConexao = {
@@ -234,7 +234,7 @@ export function ConectarApp({
         : modelo.descricao
 
   return createPortal(
-    // biome-ignore lint/a11y/noStaticElementInteractions: clicar fora fecha; o teclado fecha com Esc
+    // biome-ignore lint/a11y/noStaticElementInteractions: clicking outside closes; the keyboard closes with Esc
     <div className="fundo-modal" onMouseDown={(e) => e.target === e.currentTarget && fecha()}>
       <dialog open className="modal modal-medio" aria-label={titulo}>
         <header className="modal-topo">
@@ -262,7 +262,7 @@ export function ConectarApp({
                     ]}
                     muda={(v) => {
                       setTransporte(v)
-                      if (v === 'stdio') setComo('nenhuma')
+                      if (v === 'stdio') setComo('none')
                       else setComo('automatico')
                     }}
                   />
@@ -592,7 +592,7 @@ function Resultado({ ligacao, fecha }: { ligacao: Ligacao; fecha: () => void }) 
   return (
     <>
       <div className="modal-corpo resultado-conexao">
-        {c.estado === 'ligada' ? (
+        {c.estado === 'connected' ? (
           <>
             <Broto cor="vert" estado="respondeu" tamanho={104} interativo />
             <h3>{t('settings.apps.result.on', { nome: c.nome })}</h3>
@@ -601,7 +601,7 @@ function Resultado({ ligacao, fecha }: { ligacao: Ligacao; fecha: () => void }) 
             </p>
             <ListaFerramentas conexao={c} />
           </>
-        ) : ligacao.entrar && c.estado !== 'erro' ? (
+        ) : ligacao.entrar && c.estado !== 'error' ? (
           <>
             <Broto cor="ouro" estado="esperando" tamanho={104} interativo />
             <h3>{t('settings.apps.result.signIn')}</h3>

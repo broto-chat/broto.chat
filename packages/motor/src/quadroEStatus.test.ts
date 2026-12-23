@@ -97,10 +97,10 @@ describe('ler o quadro de tarefas', () => {
       descricao: 'listar e ler pelo número, só leitura',
       agenteId: bruno.id,
       criadaPor: p.id,
-      prioridade: 'alta',
+      prioridade: 'high',
     })
     db.atualizaTarefa(t1.id, {
-      estado: 'fazendo',
+      estado: 'doing',
       plano: [
         { id: '1', texto: 'ferramenta de listar', feito: true, verificacao: 'teste passa' },
         { id: '2', texto: 'ferramenta de ler', feito: false, verificacao: '' },
@@ -115,7 +115,7 @@ describe('ler o quadro de tarefas', () => {
     )
     await motor.ocioso()
     const lista = JSON.stringify(prov.pedidos[1]?.turnos)
-    expect(lista).toContain('#1 [doing] Agente lê o quadro · owner: Bruno · priority alta · plan 1/2')
+    expect(lista).toContain('#1 [doing] Agente lê o quadro · owner: Bruno · priority high · plan 1/2')
     expect(lista).toContain('#2 [to do] Lista de espera · owner: nobody')
     // arquivada só aparece quando pedem
     expect(lista).not.toContain('Coisa antiga')
@@ -201,7 +201,7 @@ describe('falar só quando muda', () => {
       workspaceId: w.id,
       agenteId: agente.id,
       nome: 'Retorno',
-      quando: 'uma vez',
+      quando: 'once',
       instrucao: 'confira',
       conversaId: conversa.id,
       proximaEm: Date.now() + 3_600_000,
@@ -237,7 +237,7 @@ describe('falar só quando muda', () => {
       motor.recebe({
         workspaceId: w.id,
         agenteId: agente.id,
-        tipo: 'mensagem',
+        tipo: 'message',
         chave: `mensagem:${m.id}`,
         conversaId: conversa.id,
         pessoaId: p.id,

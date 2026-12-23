@@ -1,14 +1,14 @@
 #!/bin/sh
-# Assina o SHA256SUMS com minisign (ADR 0072). Uso: sh scripts/assina-somas.sh <pasta com o SHA256SUMS>
-# A chave secreta vem em MINISIGN_CHAVE_SECRETA (segredo do GitHub, chave gerada sem senha).
-# Sem a chave, avisa e sai sem erro: o lançamento segue só com o SHA256SUMS, como hoje.
+# Signs SHA256SUMS with minisign (ADR 0072). Usage: sh scripts/assina-somas.sh <folder with SHA256SUMS>
+# The secret key comes in MINISIGN_CHAVE_SECRETA (GitHub secret, key generated without a password).
+# Without the key, it warns and exits without error: the release goes on with SHA256SUMS only, as today.
 set -eu
-PASTA="${1:?uso: assina-somas.sh <pasta>}"
+PASTA="${1:?usage: assina-somas.sh <folder>}"
 if [ -z "${MINISIGN_CHAVE_SECRETA:-}" ]; then
-  echo "sem MINISIGN_CHAVE_SECRETA: o SHA256SUMS fica sem assinatura"
+  echo "no MINISIGN_CHAVE_SECRETA: SHA256SUMS stays unsigned"
   exit 0
 fi
-command -v minisign >/dev/null || { echo "minisign não está instalado" >&2; exit 1; }
+command -v minisign >/dev/null || { echo "minisign is not installed" >&2; exit 1; }
 umask 077
 CHAVE="$(mktemp)"
 trap 'rm -f "$CHAVE"' EXIT
@@ -16,4 +16,4 @@ printf '%s\n' "$MINISIGN_CHAVE_SECRETA" > "$CHAVE"
 rm -f "$PASTA/SHA256SUMS.minisig"
 minisign -S -s "$CHAVE" -m "$PASTA/SHA256SUMS" -x "$PASTA/SHA256SUMS.minisig" -t "broto.chat ${GITHUB_REF_NAME:-local}" < /dev/null
 test -s "$PASTA/SHA256SUMS.minisig"
-echo "assinado: $PASTA/SHA256SUMS.minisig"
+echo "signed: $PASTA/SHA256SUMS.minisig"

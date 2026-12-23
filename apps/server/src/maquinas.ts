@@ -15,6 +15,7 @@ import type {
 } from '@broto/tipos'
 import {
   ambienteSeguro,
+  caminhoAtual,
   caiuSemAviso,
   motivoMaquinaFora,
   type SituacaoMaquina,
@@ -267,21 +268,22 @@ export class CentralMaquinas {
 
   upgrade(req: Request, server: Server<Dados>): boolean {
     const url = new URL(req.url)
-    if (url.pathname === '/api/maquina/canal') {
+    const caminho = caminhoAtual(url.pathname) ?? url.pathname
+    if (caminho === '/api/machine/channel') {
       const m = this.o.db.maquinaPorToken(hash(url.searchParams.get('token') ?? ''))
       if (!m) {
         return server.upgrade(req, { data: { tipo: 'canal', maquinaId: '' } })
       }
       return server.upgrade(req, { data: { tipo: 'canal', maquinaId: m.id } })
     }
-    if (url.pathname === '/api/maquina/tela') {
+    if (caminho === '/api/machine/screen') {
       const sessao = url.searchParams.get('sessao') ?? ''
       const s = this.sessoes.get(sessao)
       const m = this.o.db.maquinaPorToken(hash(url.searchParams.get('token') ?? ''))
       if (!s || !m || m.id !== s.maquinaId) return false
       return server.upgrade(req, { data: { tipo: 'tela-maquina', sessao } })
     }
-    const p = url.pathname.match(/^\/api\/w\/([^/]+)\/maquinas\/([^/]+)\/tela\/([^/]+)$/)
+    const p = caminho.match(/^\/api\/w\/([^/]+)\/machines\/([^/]+)\/screen\/([^/]+)$/)
     if (p) {
       const origem = req.headers.get('origin')
       if (origem && this.o.origemPermitida && !this.o.origemPermitida(origem, req.headers.get('host')))
@@ -397,7 +399,7 @@ export class CentralMaquinas {
           p.falha(new Falha('the machine shut down in the middle of the work'))
         }
         const m = this.o.db.atualizaMaquina(d.maquinaId, {
-          estado: 'desligada',
+          estado: 'disconnected',
           ultimoSinal: this.vistas.get(d.maquinaId) ?? Date.now(),
           saiuSemAviso: caiuSemAviso(codigo),
         })
@@ -408,7 +410,7 @@ export class CentralMaquinas {
             tipo: 'maquina.desligou',
             atorTipo: 'sistema',
             atorId: null,
-            resumo: `${m.nome} desligou`,
+            resumo: `${m.nome} disconnected`,
             dados: { maquinaId: m.id },
           })
         }
@@ -465,7 +467,7 @@ export class CentralMaquinas {
     if (this.ligadas.has(maquinaId)) this.sinal(maquinaId)
     if (m.t === 'ola') {
       const mq = this.o.db.atualizaMaquina(maquinaId, {
-        estado: 'ligada',
+        estado: 'connected',
         sistema: m.sistema,
         ultimoSinal: Date.now(),
         saiuSemAviso: false,

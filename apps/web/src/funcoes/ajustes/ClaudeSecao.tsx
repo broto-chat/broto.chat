@@ -27,7 +27,7 @@ export function ClaudeSecao() {
     setErro('')
     try {
       const { token } = await api.criaToken(`Claude ${new Date().toLocaleDateString(localeDaTela())}`)
-      setEndereco(`${publico}/api/mcp/pessoa/${token}`)
+      setEndereco(`${publico}/api/mcp/person/${token}`)
     } catch (e) {
       setErro((e as Error).message)
     }
@@ -41,10 +41,7 @@ export function ClaudeSecao() {
   const comando = `claude mcp add --transport http broto ${endereco}`
   return (
     <>
-      <header className="ajustes-topo">
-        <h2>{t('settings.claude.title')}</h2>
-        <p className="discreto">{t('settings.claude.hint')}</p>
-      </header>
+      <p className="discreto">{t('settings.claude.hint')}</p>
       <section className="grupo-ajustes">
         <div className="lista-ajustes">
           {!endereco ? (

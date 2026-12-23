@@ -159,7 +159,7 @@ export function rotas(p: Pedido): Resposta | undefined {
             })),
         ]
       if (r4 === 'memoria' && r5 === 'organizar' && m === 'POST') {
-        const minhas = memorias.filter((x) => x.agenteId === a.id && x.estado === 'ativa')
+        const minhas = memorias.filter((x) => x.agenteId === a.id && x.estado === 'active')
         const antes = minhas.length
         const vistas: typeof minhas = []
         for (const x of minhas) {
@@ -167,7 +167,7 @@ export function rotas(p: Pedido): Resposta | undefined {
           if (igual && x.origem === 'agente') memorias.splice(memorias.indexOf(x), 1)
           else vistas.push(x)
         }
-        const depois = memorias.filter((x) => x.agenteId === a.id && x.estado === 'ativa').length
+        const depois = memorias.filter((x) => x.agenteId === a.id && x.estado === 'active').length
         return [200, { antes, depois, juntadas: 0, removidas: antes - depois }]
       }
       if (r4 === 'memorias') {

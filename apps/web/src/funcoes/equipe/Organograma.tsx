@@ -276,7 +276,7 @@ function CartaoAgente({
   const chefe = painel.agentes.find((x) => x.id === a.respondeA)
   const vivo = a.estado === 'trabalhando' || a.estado === 'pensando'
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: arrastar e soltar; pelo teclado, o botão Organizar faz o mesmo
+    // biome-ignore lint/a11y/noStaticElementInteractions: drag and drop; by keyboard, the Organize button does the same
     <div
       className={`org-no org-agente ${alvo.sobre ? 'alvo-drop' : ''} ${a.pausado ? 'pausado' : ''}`}
       draggable
@@ -379,7 +379,7 @@ function ColunaSetor({
   const sup = painel.agentes.find((a) => a.id === s?.supervisorId)
   return (
     <div className="org-coluna">
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: arrastar e soltar; pelo teclado, a página Setores faz o mesmo */}
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: drag and drop; by keyboard, the Sectors page does the same */}
       <div
         className={`org-no org-setor ${alvo.sobre ? 'alvo-drop' : ''} ${s ? '' : 'sem-setor'}`}
         draggable={!!s}

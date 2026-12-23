@@ -56,14 +56,14 @@ export function criaContasIa({ db, cfg, chaves, loginsClaude, log, avisa }: Deps
     const agora = Date.now()
     const contas = db
       .contasIa(ws)
-      .filter((x) => x.provedor === agente.provedor && !x.removidaEm && x.estado !== 'desativada')
+      .filter((x) => x.provedor === agente.provedor && !x.removidaEm && x.estado !== 'disabled')
     if (!contas.length) return { tipo: 'nenhuma' }
     const chaveDe = (id: Id) => chaves.get(`${ws}:conta-ia:${id}`) || ''
     const login = (x: ContaIa) => x.provedor === 'claude-code' || (x.provedor === 'codex' && !chaveDe(x.id))
     const livre = (x: ContaIa) =>
       !pular.has(x.id) &&
       (login(x) || !!chaveDe(x.id)) &&
-      (x.estado === 'ativa' || (x.estado === 'limite' && (x.limiteAte ?? 0) <= agora))
+      (x.estado === 'active' || (x.estado === 'limit' && (x.limiteAte ?? 0) <= agora))
     const escolhe = (x: ContaIa): EscolhaDeConta => ({
       tipo: 'conta',
       id: x.id,
@@ -108,25 +108,25 @@ export function criaContasIa({ db, cfg, chaves, loginsClaude, log, avisa }: Deps
     const nova =
       codigo === 'limite_esgotado' || codigo === 'credito_esgotado'
         ? db.atualizaContaIa(contaId, {
-            estado: 'limite',
+            estado: 'limit',
             limiteAte: voltaEm ?? Date.now() + (codigo === 'credito_esgotado' ? 6 : 1) * 3600_000,
             motivo: motivo ?? null,
           })
-        : db.atualizaContaIa(contaId, { estado: 'invalida', limiteAte: null, motivo: motivo ?? null })
+        : db.atualizaContaIa(contaId, { estado: 'invalid', limiteAte: null, motivo: motivo ?? null })
     db.registra({
       workspaceId: conta.workspaceId,
       tipo: 'conta_ia.indisponivel',
       atorTipo: 'sistema',
       atorId: null,
-      resumo: `The AI account ${conta.apelido} became ${nova?.estado === 'invalida' ? 'without access' : 'at the limit'}`,
+      resumo: `The AI account ${conta.apelido} became ${nova?.estado === 'invalid' ? 'without access' : 'at the limit'}`,
       dados: { contaId, codigo },
     })
     avisa(conta.workspaceId, { tipo: 'contas_ia', workspaceId: conta.workspaceId })
   }
   const contaOk = (contaId: Id) => {
     const conta = db.contaIa(contaId)
-    if (conta?.estado !== 'limite') return
-    db.atualizaContaIa(contaId, { estado: 'ativa', limiteAte: null })
+    if (conta?.estado !== 'limit') return
+    db.atualizaContaIa(contaId, { estado: 'active', limiteAte: null })
     avisa(conta.workspaceId, { tipo: 'contas_ia', workspaceId: conta.workspaceId })
   }
   const enderecoLocalDaConta = (ws: Id) => {
@@ -135,7 +135,7 @@ export function criaContasIa({ db, cfg, chaves, loginsClaude, log, avisa }: Deps
       .find(
         (x) =>
           x.provedor === 'ollama' &&
-          x.estado === 'ativa' &&
+          x.estado === 'active' &&
           x.enderecoBase &&
           !recusaEnderecoLocal(x.enderecoBase, { redePrivada: cfg.CONTAS_IA_REDE_PRIVADA }),
       )

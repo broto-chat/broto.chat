@@ -6,16 +6,16 @@ import { agenteOcupado, CartaoComPonteiro } from './CartaoComPonteiro'
 
 describe('agent card with pointer', () => {
   test('thinking or working is busy; the rest is not', () => {
-    expect(agenteOcupado('pensando')).toBe(true)
-    expect(agenteOcupado('trabalhando')).toBe(true)
-    expect(agenteOcupado('parado')).toBe(false)
-    expect(agenteOcupado('dormindo')).toBe(false)
+    expect(agenteOcupado('thinking')).toBe(true)
+    expect(agenteOcupado('working')).toBe(true)
+    expect(agenteOcupado('idle')).toBe(false)
+    expect(agenteOcupado('sleeping')).toBe(false)
     expect(agenteOcupado(undefined)).toBe(false)
   })
 
   test('keeps the card class and content', () => {
     const h = renderToStaticMarkup(
-      <CartaoComPonteiro agente={{ id: 'a1', estado: 'parado' }} className="te-linha marcada">
+      <CartaoComPonteiro agente={{ id: 'a1', estado: 'idle' }} className="te-linha marcada">
         <span>Bia</span>
       </CartaoComPonteiro>,
     )

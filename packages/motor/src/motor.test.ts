@@ -100,7 +100,7 @@ describe('motor', () => {
     pede('rode `echo um`')
     await motor.ocioso()
     const [ap] = db.aprovacoes(w.id, 'pending')
-    expect(ap?.motivo).toBe('Mode balanced of the workspace (risk alto)')
+    expect(ap?.motivo).toBe('Mode balanced of the workspace (risk high)')
     expect(ap?.liberavel).toBe(true)
 
     const st = db.criaSetor(w.id, { nome: 'Produto', cor: 'bleu' })

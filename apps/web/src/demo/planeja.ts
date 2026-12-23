@@ -573,7 +573,7 @@ export function planeja(e: Execucao, a: Agente): Plano {
         ferramenta: 'escrever_arquivo',
         titulo: `Write ${caminho}`,
         resumo: `${conteudo.slice(0, 160)}…`,
-        risco: 'baixo' as Risco,
+        risco: 'low' as Risco,
         argumentos: { caminho },
       },
       conclui: (ex) => {

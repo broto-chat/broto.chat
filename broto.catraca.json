@@ -1,6 +1,5 @@
 {
   "mascara-segredo-so-por-funcao": {},
-  "nome-antigo-do-repositorio": {},
   "env-so-no-config": {
     "apps/broto/src/main.ts": 12,
     "apps/desktop/scripts/empacota.ts": 6,
@@ -61,6 +60,7 @@
     "packages/motor/src/motor/comum.ts": 3,
     "packages/motor/src/motor/contexto.ts": 1
   },
+  "nome-antigo-do-repositorio": {},
   "timer-zero": {
     "apps/desktop/src/principal/notch/notchEventos.test.ts": 1
   },

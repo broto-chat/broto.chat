@@ -1,3 +1,4 @@
+import { CHAPEUS_BROTO } from './aparencia'
 import type { Idioma } from './workspace'
 
 export const IDIOMAS_DO_NOTCH: readonly Idioma[] = ['en', 'pt-BR', 'es']
@@ -50,6 +51,7 @@ export interface AgenteNotch {
   nome: string
   estado: EstadoBrotoNotch
   cor?: string
+  chapeu?: string
 }
 
 export type TipoPedidoNotch = 'aprovacao' | 'pergunta' | 'abrir'
@@ -63,11 +65,13 @@ export interface PedidoNotch {
   tipo?: TipoPedidoNotch
   opcoes?: string[]
   cor?: string
+  chapeu?: string
 }
 
 export interface BracoNotch {
   nome: string
   cor?: string
+  chapeu?: string
   trabalhando: number
 }
 
@@ -192,9 +196,9 @@ function soCampos(o: Obj, campos: string[]): boolean {
 function ehAgente(x: unknown): x is AgenteNotch {
   return (
     ehObj(x) &&
-    soCampos(x, ['id', 'nome', 'estado', 'cor']) &&
-    (x.cor === undefined ||
-      (typeof x.cor === 'string' && (CORES_AGENTE_NOTCH as readonly string[]).includes(x.cor))) &&
+    soCampos(x, ['id', 'nome', 'estado', 'cor', 'chapeu']) &&
+    ehCor(x.cor) &&
+    ehChapeu(x.chapeu) &&
     ehId(x.id) &&
     ehTexto(x.nome, LIMITES_NOTCH.nome) &&
     typeof x.estado === 'string' &&
@@ -205,17 +209,21 @@ function ehAgente(x: unknown): x is AgenteNotch {
 const ehCor = (x: unknown) =>
   x === undefined || (typeof x === 'string' && (CORES_AGENTE_NOTCH as readonly string[]).includes(x))
 
+const ehChapeu = (x: unknown) =>
+  x === undefined || (typeof x === 'string' && (CHAPEUS_BROTO as readonly string[]).includes(x))
+
 function ehPedido(x: unknown): x is PedidoNotch {
   if (
     !ehObj(x) ||
-    !soCampos(x, ['id', 'versao', 'agente', 'texto', 'risco', 'tipo', 'opcoes', 'cor']) ||
+    !soCampos(x, ['id', 'versao', 'agente', 'texto', 'risco', 'tipo', 'opcoes', 'cor', 'chapeu']) ||
     !ehId(x.id) ||
     !ehVersao(x.versao) ||
     !ehTexto(x.agente, LIMITES_NOTCH.nome) ||
     !ehTexto(x.texto, LIMITES_NOTCH.texto) ||
     typeof x.risco !== 'string' ||
     !RISCOS.includes(x.risco) ||
-    !ehCor(x.cor)
+    !ehCor(x.cor) ||
+    !ehChapeu(x.chapeu)
   )
     return false
   const tipo = x.tipo ?? 'aprovacao'
@@ -330,7 +338,8 @@ export function leEntradaNotch(linha: string): LeituraNotch<EntradaNotch> {
         )
       case 'braco':
         return (
-          soCampos(m, ['v', 'tipo', 'nome', 'cor', 'trabalhando']) &&
+          soCampos(m, ['v', 'tipo', 'nome', 'cor', 'chapeu', 'trabalhando']) &&
+          ehChapeu(m.chapeu) &&
           ehTexto(m.nome, LIMITES_NOTCH.nome) &&
           ehCor(m.cor) &&
           ehInteiro(m.trabalhando, 9999)

@@ -104,6 +104,9 @@ public enum TipoPedido: String, Equatable { case aprovacao, pergunta, abrir }
 public enum EstadoFala: String, Equatable { case enviando, respondeu, recusada, erro }
 public enum MotivoErro: String, Equatable { case versaoDesconhecida = "versao_desconhecida", invalida, longa }
 
+/// The mascot hats (`CHAPEUS_BROTO`, in packages/tipos).
+public let chapeusDoAgente: Set<String> = ["nenhum", "natal", "bruxa"]
+
 /// The Broto colors the notch knows (the ones in `CORES_BROTO`, in packages/tipos).
 public let coresDoAgente: Set<String> = ["ouro", "orange", "rose", "violet", "bleu", "turquoise", "vert", "ambre", "rouge", "brun", "gris", "creme", "encre"]
 
@@ -111,8 +114,9 @@ public struct Agente: Equatable {
   public let id: String
   public let nome: String
   public let estado: EstadoBroto
-  /// the agent's Broto color (one of the eight), when it comes
+  /// the agent's Broto color, when it comes
   public var cor: String? = nil
+  public var chapeu: String? = nil
 }
 
 public struct Pedido: Equatable {
@@ -129,12 +133,14 @@ public struct Pedido: Equatable {
   public var opcoes: [String] = []
   /// the Broto color of whoever asks
   public var cor: String? = nil
+  public var chapeu: String? = nil
 }
 
 /// The right arm: the only Broto in the notch.
 public struct Braco: Equatable {
   public let nome: String
   public var cor: String? = nil
+  public var chapeu: String? = nil
   /// how many of the team are working now
   public let trabalhando: Int
 }
@@ -328,16 +334,14 @@ private func convite(_ x: Any?) -> Convite? {
 }
 
 private func agente(_ x: Any) -> Agente? {
-  guard let o = x as? Obj, soCampos(o, ["id", "nome", "estado", "cor"]),
+  guard let o = x as? Obj, soCampos(o, ["id", "nome", "estado", "cor", "chapeu"]),
     let id = ehId(o["id"]), let nome = texto(o["nome"], max: LimitesNotch.nome),
     let e = o["estado"] as? String, let estado = EstadoBroto(rawValue: e)
   else { return nil }
-  var cor: String? = nil
-  if let c = o["cor"] {
-    guard let s = c as? String, coresDoAgente.contains(s) else { return nil }
-    cor = s
-  }
-  return Agente(id: id, nome: nome, estado: estado, cor: cor)
+  let c = cor(o)
+  let h = chapeu(o)
+  guard c.ok, h.ok else { return nil }
+  return Agente(id: id, nome: nome, estado: estado, cor: c.cor, chapeu: h.chapeu)
 }
 
 /// The color, when it comes: only one of the Broto ones.
@@ -347,15 +351,22 @@ private func cor(_ o: Obj) -> (ok: Bool, cor: String?) {
   return (true, s)
 }
 
+private func chapeu(_ o: Obj) -> (ok: Bool, chapeu: String?) {
+  guard let h = o["chapeu"] else { return (true, nil) }
+  guard let s = h as? String, chapeusDoAgente.contains(s) else { return (false, nil) }
+  return (true, s)
+}
+
 private func pedido(_ x: Any) -> Pedido? {
   guard let o = x as? Obj,
-    soCampos(o, ["id", "versao", "agente", "texto", "risco", "tipo", "opcoes", "cor"]),
+    soCampos(o, ["id", "versao", "agente", "texto", "risco", "tipo", "opcoes", "cor", "chapeu"]),
     let id = ehId(o["id"]), let versao = ehVersao(o["versao"]), let ag = texto(o["agente"], max: LimitesNotch.nome),
     let t = texto(o["texto"], max: LimitesNotch.texto),
     let r = o["risco"] as? String, let risco = Risco(rawValue: r)
   else { return nil }
   let c = cor(o)
-  guard c.ok else { return nil }
+  let h = chapeu(o)
+  guard c.ok, h.ok else { return nil }
   var tipo = TipoPedido.aprovacao
   if let tt = o["tipo"] {
     guard let s = tt as? String, let v = TipoPedido(rawValue: s) else { return nil }
@@ -370,7 +381,7 @@ private func pedido(_ x: Any) -> Pedido? {
   } else if o["opcoes"] != nil {
     return nil
   }
-  return Pedido(id: id, versao: versao, agente: ag, texto: t, risco: risco, tipo: tipo, opcoes: opcoes, cor: c.cor)
+  return Pedido(id: id, versao: versao, agente: ag, texto: t, risco: risco, tipo: tipo, opcoes: opcoes, cor: c.cor, chapeu: h.chapeu)
 }
 
 private func execucao(_ x: Any) -> Execucao? {
@@ -451,10 +462,11 @@ public func leEntrada(_ linha: String) -> Leitura<Entrada> {
     } else { m = nil }
   case "braco":
     let c = cor(o)
-    if soCampos(o, ["v", "tipo", "nome", "cor", "trabalhando"]), let nome = texto(o["nome"], max: LimitesNotch.nome),
+    let h = chapeu(o)
+    if soCampos(o, ["v", "tipo", "nome", "cor", "chapeu", "trabalhando"]), h.ok, let nome = texto(o["nome"], max: LimitesNotch.nome),
       c.ok, let n = inteiro(o["trabalhando"], max: 9999)
     {
-      m = .braco(Braco(nome: nome, cor: c.cor, trabalhando: n))
+      m = .braco(Braco(nome: nome, cor: c.cor, chapeu: h.chapeu, trabalhando: n))
     } else { m = nil }
   case "fala":
     if soCampos(o, ["v", "tipo", "n", "estado", "texto"]), let n = inteiro(o["n"], max: LimitesNotch.n), n > 0,

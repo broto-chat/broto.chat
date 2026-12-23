@@ -1,7 +1,6 @@
 import {
   type AgenteNotch,
   type Aprovacao,
-  CORES_AGENTE_NOTCH,
   type EntradaNotch,
   type EventoAgenda,
   type Execucao,
@@ -14,7 +13,13 @@ import {
   type ReacaoNotch,
 } from '@broto/tipos'
 import { localeAtual, tr } from '../i18n'
-import { corDoNotch, type FotoDoNotch, linha, pedidoDoNotch, type ServidorDoNotch } from './notchServidor'
+import {
+  aparenciaDoNotch,
+  type FotoDoNotch,
+  linha,
+  pedidoDoNotch,
+  type ServidorDoNotch,
+} from './notchServidor'
 
 export const JUNCAO_MS = 250
 export const ESPERAS_MS = [1000, 2000, 4000, 8000, 15_000, 30_000] as const
@@ -85,7 +90,7 @@ export class AssinanteNotch {
   private cancelaMorto: (() => void) | null = null
 
   private servidor: ServidorDoNotch | null = null
-  private agentes = new Map<Id, { nome: string; pausado: boolean; cor?: string; ws: Id }>()
+  private agentes = new Map<Id, { nome: string; pausado: boolean; cor?: string; chapeu?: string; ws: Id }>()
   private pedidos = new Map<Id, { ws: Id; p: PedidoNotch }>()
   private execucoes = new Map<Id, Execucao>()
   private daCaixa = new Map<Id, PedidoNotch[]>()
@@ -352,7 +357,7 @@ export class AssinanteNotch {
     this.agentes = new Map(
       f.agentes.map((a) => [
         a.id,
-        { nome: a.nome, pausado: Boolean(a.pausado), cor: a.cor, ws: a.workspaceId },
+        { nome: a.nome, pausado: Boolean(a.pausado), cor: a.cor, chapeu: a.chapeu, ws: a.workspaceId },
       ]),
     )
     const deQual = (id: Id) => this.servidor?.workspaceDe(id) ?? f.workspaces[0] ?? ''
@@ -381,7 +386,9 @@ export class AssinanteNotch {
 
   private async leCaixa(servidor: ServidorDoNotch, ws: Id) {
     const g = this.geracao
-    const nomes = new Map([...this.agentes].map(([id, a]) => [id, { nome: a.nome, cor: a.cor }]))
+    const nomes = new Map(
+      [...this.agentes].map(([id, a]) => [id, { nome: a.nome, cor: a.cor, chapeu: a.chapeu }]),
+    )
     const lista = await servidor.daCaixa(ws, nomes)
     if (!this.vale(g) || !lista) return
     const antes = new Set((this.daCaixa.get(ws) ?? []).map((p) => p.id))
@@ -418,9 +425,17 @@ export class AssinanteNotch {
     }
     switch (a.tipo) {
       case 'agente': {
-        const ag = a.agente as { id?: Id; nome?: string; pausado?: boolean; cor?: string } | undefined
+        const ag = a.agente as
+          | { id?: Id; nome?: string; pausado?: boolean; cor?: string; chapeu?: string }
+          | undefined
         if (!ag?.id || !ag.nome) return
-        this.agentes.set(ag.id, { nome: ag.nome, pausado: Boolean(ag.pausado), cor: ag.cor, ws })
+        this.agentes.set(ag.id, {
+          nome: ag.nome,
+          pausado: Boolean(ag.pausado),
+          cor: ag.cor,
+          chapeu: ag.chapeu,
+          ws,
+        })
         this.sujo.add('estado')
         break
       }
@@ -485,7 +500,7 @@ export class AssinanteNotch {
     const havia = this.pedidos.has(ap.id)
     const p =
       ap.estado === 'pending'
-        ? pedidoDoNotch(ap, this.nome(ap.agenteId), this.agentes.get(ap.agenteId)?.cor)
+        ? pedidoDoNotch(ap, this.nome(ap.agenteId), this.agentes.get(ap.agenteId))
         : null
     if (!p) {
       if (this.pedidos.delete(ap.id)) this.sujo.add('pedidos').add('estado')
@@ -554,12 +569,11 @@ export class AssinanteNotch {
     if (!b || !nome) return null
     const trabalhando = new Set<Id>()
     for (const e of this.execucoesDaqui()) if (e.estado !== 'waiting') trabalhando.add(e.agenteId)
-    const cor = corDoNotch(a?.cor)
     return {
       v: 1,
       tipo: 'braco',
       nome,
-      ...(cor ? { cor } : {}),
+      ...aparenciaDoNotch(a),
       trabalhando: Math.min(trabalhando.size, 9999),
     }
   }
@@ -631,8 +645,7 @@ export class AssinanteNotch {
       const nome = linha(a.nome, LIMITES_NOTCH.nome)
       if (!nome) continue
       const estado = trabalhando.has(id) ? 'trabalhando' : comPedido.has(id) ? 'esperando' : 'dormindo'
-      const cor = a.cor && (CORES_AGENTE_NOTCH as readonly string[]).includes(a.cor) ? a.cor : undefined
-      time.push(cor ? { id, nome, estado, cor } : { id, nome, estado })
+      time.push({ id, nome, estado, ...aparenciaDoNotch(a) })
     }
     time.sort((x, y) => peso[x.estado] - peso[y.estado] || x.nome.localeCompare(y.nome, localeAtual()))
     return {

@@ -1,4 +1,4 @@
-# 0206. Máquina fora do ar: ligada, dormindo ou fora, e a espera do trabalho
+# 0207. Máquina fora do ar: ligada, dormindo ou fora, e a espera do trabalho
 
 Data: 21/12/2026 · Estado: aceito
 

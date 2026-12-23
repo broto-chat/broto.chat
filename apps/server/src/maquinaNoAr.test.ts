@@ -17,7 +17,7 @@ function monta(esperaMs: number) {
   const db = new Banco()
   const dono = db.criaPessoa('dono@exemplo.com', 'Dono', 'x')
   const w = db.criaWorkspace('Time', dono.id)
-  const m = db.criaMaquina({ workspaceId: w.id, nome: 'Mesa', tipo: 'conectada' }, 'h')
+  const m = db.criaMaquina({ workspaceId: w.id, nome: 'Mesa', tipo: 'connected' }, 'h')
   const central = new CentralMaquinas({
     db,
     avisa: () => {},
@@ -53,7 +53,7 @@ test('ligada ao dar olá; caiu sem fechar, fica dormindo com a hora da última v
   const vista = central.situacao(m.id).vistaEm
   cai(c, 1006)
   const guardada = db.maquina(m.id)
-  expect(guardada?.estado).toBe('desligada')
+  expect(guardada?.estado).toBe('disconnected')
   expect(guardada?.saiuSemAviso).toBe(true)
   expect(guardada?.ultimoSinal).toBe(vista)
   expect(central.situacao(m.id).situacao).toBe('dormindo')
@@ -93,4 +93,23 @@ test('máquina ligada não espera nada', async () => {
   const inicio = Date.now()
   await central.espera(m.id)
   expect(Date.now() - inicio).toBeLessThan(50)
+})
+
+test('a pessoa interrompe a execução e a espera para na hora', async () => {
+  const { m, central, liga, cai } = monta(10_000)
+  cai(liga(), 1006)
+  const ctrl = new AbortController()
+  const inicio = Date.now()
+  const espera = central.espera(m.id, ctrl.signal)
+  setTimeout(() => ctrl.abort(), 20)
+  await expect(espera).rejects.toThrow('stopped while waiting for the machine')
+  expect(Date.now() - inicio).toBeLessThan(1_000)
+})
+
+test('execução já interrompida não espera a máquina', async () => {
+  const { m, central, liga, cai } = monta(10_000)
+  cai(liga(), 1006)
+  const ctrl = new AbortController()
+  ctrl.abort()
+  await expect(central.espera(m.id, ctrl.signal)).rejects.toThrow('stopped while waiting for the machine')
 })

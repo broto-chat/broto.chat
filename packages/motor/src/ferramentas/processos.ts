@@ -106,7 +106,7 @@ async function pedeProcesso<T>(
 ): Promise<T> {
   if (!ctx.maquina) return local()
   const m = ctx.maquina
-  await noAr(m)
+  await noAr(m, { sinal: ctx.sinal })
   return m.central.pede<T>(m.id, { tipo: 'processo', agente: ctx.agente.id, ...acao })
 }
 
@@ -279,7 +279,7 @@ export const ferramentas: Ferramenta[] = [
       try {
         if (ctx.maquina) {
           const m = ctx.maquina
-          await noAr(m)
+          await noAr(m, { sinal: ctx.sinal })
           p = await m.central.pede<Processo>(m.id, {
             tipo: 'processo',
             agente: ctx.agente.id,

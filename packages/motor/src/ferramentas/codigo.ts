@@ -42,7 +42,7 @@ async function pedeNaMaquina<T>(
 ) {
   const m = ctx.maquina
   if (!m) throw new Error('no machine')
-  await noAr(m)
+  await noAr(m, { sinal: ctx.sinal })
   dentro(ctx.pasta, ordem.caminho)
   return m.central
     .pede<T>(m.id, { tipo: 'arquivo', agente: ctx.agente.id, ...ordem } as Ordem, ESPERA_DA_MAQUINA_MS)

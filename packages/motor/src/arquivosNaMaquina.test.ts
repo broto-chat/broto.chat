@@ -205,4 +205,16 @@ describe('máquina fora do ar', () => {
     Object.assign(c.ctx.maquina.central, { espera: async () => {} })
     expect(await roda('listar_arquivos', c.ctx, {})).toBe('projeto/')
   })
+  test('a espera pela máquina recebe o sinal de interrupção da execução', async () => {
+    const c = cena(false)
+    const sinais: (AbortSignal | undefined)[] = []
+    Object.assign(c.ctx.maquina.central, {
+      async espera(_id: string, sinal?: AbortSignal) {
+        sinais.push(sinal)
+      },
+    })
+    const ctrl = new AbortController()
+    await roda('listar_arquivos', { ...c.ctx, sinal: ctrl.signal }, {})
+    expect(sinais).toEqual([ctrl.signal])
+  })
 })

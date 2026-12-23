@@ -15,8 +15,8 @@ import type {
 } from '@broto/tipos'
 import {
   ambienteSeguro,
-  caminhoAtual,
   caiuSemAviso,
+  caminhoAtual,
   motivoMaquinaFora,
   type SituacaoMaquina,
   situacaoDaMaquina,
@@ -125,25 +125,28 @@ export class CentralMaquinas {
     }
   }
 
-  async espera(maquinaId: Id): Promise<void> {
+  async espera(maquinaId: Id, sinal?: AbortSignal): Promise<void> {
     if (this.situacao(maquinaId).situacao === 'ligada') return
+    if (sinal?.aborted) throw new Falha('the work was stopped while waiting for the machine')
     const inicio = Date.now()
-    const voltou = await new Promise<boolean>((fim) => {
+    const fim = await new Promise<'voltou' | 'tempo' | 'parou'>((acaba) => {
       const lista = this.esperando.get(maquinaId) ?? new Set<() => void>()
       this.esperando.set(maquinaId, lista)
-      const relogio = setTimeout(() => {
-        lista.delete(pronto)
-        fim(false)
-      }, this.o.esperaMs ?? 120_000)
-      const pronto = () => {
+      const termina = (como: 'voltou' | 'tempo' | 'parou') => {
         clearTimeout(relogio)
         lista.delete(pronto)
-        fim(true)
+        sinal?.removeEventListener('abort', parou)
+        acaba(como)
       }
+      const relogio = setTimeout(() => termina('tempo'), this.o.esperaMs ?? 120_000)
+      const pronto = () => termina('voltou')
+      const parou = () => termina('parou')
       lista.add(pronto)
+      sinal?.addEventListener('abort', parou, { once: true })
       this.ligadas.get(maquinaId)?.ws.ping()
     })
-    if (voltou) return
+    if (fim === 'voltou') return
+    if (fim === 'parou') throw new Falha('the work was stopped while waiting for the machine')
     const { situacao, vistaEm } = this.situacao(maquinaId)
     const m = this.o.db.maquina(maquinaId)
     const fuso = (m && this.o.db.workspace(m.workspaceId)?.ajustes.fuso) || 'America/Sao_Paulo'

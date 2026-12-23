@@ -60,6 +60,7 @@ export const bibliotecas: Record<string, string> = {
   "this agent's machine is off": 'a máquina deste agente está desligada',
   'the machine did not respond in time': 'a máquina não respondeu a tempo',
   'the machine shut down in the middle of the work': 'a máquina desligou no meio do trabalho',
+  'the work was stopped while waiting for the machine': 'o trabalho parou enquanto esperava a máquina',
   'the broto-maquina image is missing: run "docker build -f apps/maquina/Dockerfile -t broto-maquina ." in the project folder':
     'falta a imagem broto-maquina: rode "docker build -f apps/maquina/Dockerfile -t broto-maquina ." na pasta do projeto',
   'Docker refused: {reason}': 'o Docker recusou: {reason}',

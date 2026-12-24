@@ -331,9 +331,8 @@ broto-pet {
   position: absolute;
   inset: 0;
   background: var(--notch-cartao);
-  border-radius: 20px;
+  border-radius: 12px;
   overflow: hidden;
-  box-shadow: inset 0 0 0 1px var(--apagado);
 }
 .cartao.comFila {
   right: 44px;
@@ -394,9 +393,9 @@ broto-pet {
   font-variant-numeric: tabular-nums;
 }
 .titulo {
-  font-size: 18px;
-  font-weight: 700;
-  line-height: 1.3;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -412,12 +411,13 @@ broto-pet {
   gap: 8px;
 }
 .pilula {
-  height: 36px;
-  padding: 0 16px;
-  border-radius: 999px;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 8px;
   border: 0;
   background: var(--pilula);
-  font-size: 14px;
+  font-size: 13px;
+  font-weight: 500;
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -440,6 +440,7 @@ broto-pet {
 .pilula.principal {
   background: var(--notch-texto);
   color: #000;
+  font-weight: 600;
 }
 .pilula:disabled {
   opacity: 0.45;

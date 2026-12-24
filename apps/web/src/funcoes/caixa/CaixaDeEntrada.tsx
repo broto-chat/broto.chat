@@ -16,6 +16,7 @@ import { agrupaFalhas, type ItemAgrupado } from './caixaAgrupa'
 import { aprovacaoDe, digitando, entraEmLote, frase, useCaixa } from './itens'
 import { Petalas } from './Petalas'
 import { Previa } from './Previa'
+import { shownItem } from './shownItem'
 import { curto, ha } from './tempo'
 
 const FILTROS_CAIXA: [string, Chave, (i: InboxItem) => boolean, boolean][] = [
@@ -76,7 +77,8 @@ export function CaixaDeEntrada() {
     itens: resto.filter((i) => (dias as readonly string[]).includes(grupoDoDia(i.em))),
   })).filter((x) => x.itens.length)
   const ordem = [...pede, ...grupos.flatMap((x) => x.itens)]
-  const aberto = largo ? (ordem.find((i) => i.chave === sel) ?? ordem[0] ?? null) : null
+  const aberto = largo ? shownItem(ordem, sel) : null
+  if (aberto && aberto.chave !== sel) setSel(aberto.chave)
 
   const escolhidos = ordem.filter((i) => marcadas.includes(i.chave))
   const aprovaveis = escolhidos.filter((i) => i.pendente)

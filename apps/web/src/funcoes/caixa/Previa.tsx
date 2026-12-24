@@ -1,4 +1,4 @@
-import type { InboxItem, Message } from '@broto/types'
+import type { Approval, InboxItem, Message } from '@broto/types'
 import { useRef, useState } from 'react'
 import { api } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
@@ -96,7 +96,7 @@ export function Previa({
               ) : ap.ferramenta === 'pedir_ajuda_na_tela' ? (
                 <FormAjudaTela aprovacao={ap} />
               ) : (
-                <Aprovar key={ap.id} id={ap.id} teclado sempre />
+                <Decision request={ap} />
               )}
             </>
           ) : (
@@ -146,6 +146,10 @@ export function Previa({
       </div>
     </section>
   )
+}
+
+export function Decision({ request }: { request: Pick<Approval, 'id'> }) {
+  return <Aprovar key={request.id} id={request.id} teclado sempre />
 }
 
 function DeOndeVeio({

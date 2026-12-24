@@ -1013,9 +1013,16 @@ describe('resilience', () => {
     })
     const e = x.pede('oi')
     await x.motor.ocioso()
-    expect(x.db.execucao(e.id)?.estado).toBe('failed')
+    expect(x.db.execucao(e.id)).toMatchObject({
+      estado: 'failed',
+      erroConta: { codigo: 'sem_conta', conta: 'Anthropic' },
+    })
     const msg = x.db.mensagens(x.conversa.id).at(-1)
-    expect(msg?.partes?.find((p) => p.tipo === 'erro')).toMatchObject({ tipo: 'erro', codigo: 'sem_conta' })
+    expect(msg?.partes?.find((p) => p.tipo === 'erro')).toMatchObject({
+      tipo: 'erro',
+      codigo: 'sem_conta',
+      conta: 'Anthropic',
+    })
   })
 
   test('restart before a read-only tool: runs again, without pretending the person refused', async () => {

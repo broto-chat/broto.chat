@@ -32,6 +32,7 @@ import { AguardandoRespostas } from './AguardandoRespostas'
 import { BaixarConversa } from './BaixarConversa'
 import { CampoRascunho } from './CampoRascunho'
 import { Bolha, PrecisaDeVoce, precisaSeparador, Separador } from './Chat'
+import { juntaErrosRepetidos } from './errosRepetidos'
 import { fundoDe } from './fundoConversa'
 import { LinhaNovas } from './LinhaNovas'
 import { linkDaMensagem, mensagemDoLink, semMensagem } from './linkMensagem'
@@ -331,6 +332,7 @@ export function Conversa({
   const comoFiz = painel.workspace.ajustes.comoFizAberto
   const semPedido = !mensagens.some((m) => m.autorTipo === 'pessoa')
   const pensando = agente && (agente.estado === 'pensando' || ativas.some((e) => vaiComecar(e)))
+  const naLinha = juntaErrosRepetidos(mensagens)
   const ultimaDoAgente = ativas.length
     ? undefined
     : [...mensagens].reverse().find((m) => m.autorTipo === 'agente')
@@ -508,8 +510,8 @@ export function Conversa({
                 <p className="discreto">{t('chat.empty.channelHint')}</p>
               </div>
             )}
-            {mensagens.map((m, i) => {
-              const ant = mensagens[i - 1]
+            {naLinha.map(({ m, vezes, ids }, i) => {
+              const ant = naLinha[i - 1]?.m
               const sep = precisaSeparador(m, ant)
               return (
                 <div
@@ -518,7 +520,7 @@ export function Conversa({
                   className={`linha-msg ${m.criadoEm > abertaEm ? `chega chega-${m.autorTipo}` : ''} ${achados.includes(m.id) ? 'achada' : ''} ${m.id === atual ? 'achada-atual' : ''} ${m.id === ligada ? 'msg-ligada' : ''}`}
                 >
                   {sep && <Separador em={m.criadoEm} />}
-                  {m.id === novasDesde && <LinhaNovas />}
+                  {novasDesde && ids.includes(novasDesde) && <LinhaNovas />}
                   <Bolha
                     m={m}
                     aprovacoes={aprovacoes}
@@ -528,6 +530,7 @@ export function Conversa({
                     abreThread={(t) => vai(`/w/${ws}/c/${id}/t/${t}`)}
                     edita={(mid, t) => api.editaMensagem(ws, mid, t)}
                     aoEditar={agente ? () => reage(agente.id, 'inclina-curioso') : undefined}
+                    vezes={vezes}
                     refaz={m.id === ultimaDoAgente?.id ? () => api.refaz(ws, id).catch(() => {}) : undefined}
                     viraRegra={
                       conversa.tipo === 'direta' && agente?.acessos.comandos === 'escrever'
@@ -693,14 +696,20 @@ function Thread({
         </button>
       </header>
       <div className="linha-tempo estreita">
-        {ms.map((m, i) => (
+        {juntaErrosRepetidos(ms).map(({ m, vezes }, i, linha) => (
           <Bolha
             key={m.id}
             m={m}
             aprovacoes={aprovacoes}
             canal={canal}
-            agrupada={junta(m, ms[i - 1])}
+            agrupada={junta(m, linha[i - 1]?.m)}
             comoFizAberto={comoFiz}
+            vezes={vezes}
+            refaz={
+              m.id === ms.at(-1)?.id && m.autorTipo === 'agente'
+                ? () => api.refaz(ws, conversaId, threadId).catch(() => {})
+                : undefined
+            }
           />
         ))}
       </div>

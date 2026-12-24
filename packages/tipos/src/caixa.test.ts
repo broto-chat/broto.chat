@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test'
 import type { Agente } from './agente'
 import { type DadosCaixa, montaCaixa } from './caixa'
 import type { Conversa, Mensagem } from './conversa'
-import type { Aprovacao } from './execucao'
+import type { Aprovacao, Execucao } from './execucao'
 import { usaIdiomaNosTestes } from './idiomaNosTestes'
 import type { PaginaWiki } from './memoria'
 import type { Tarefa } from './tarefa'
@@ -219,5 +219,40 @@ describe('buildInbox: key and window', () => {
       }) as unknown as PaginaWiki
     const itens = montaCaixa(base({ paginas: [pagina('agente'), pagina('pessoa')] }))
     expect(itens.filter((i) => i.tipo === 'wiki').map((i) => i.titulo)).toEqual(['agente'])
+  })
+})
+
+describe('inbox: failed runs', () => {
+  const falhou = (e: Partial<Execucao>) =>
+    montaCaixa(
+      base({
+        conversas: [],
+        execucoes: [
+          {
+            id: 'e1',
+            agenteId: 'a1',
+            titulo: 'Resumo',
+            estado: 'failed',
+            atualizadoEm: agora,
+            ...e,
+          } as Execucao,
+        ],
+      }),
+    )[0]
+  test('carries the account error and the technical detail', () => {
+    const erroConta = { codigo: 'login_expirado', conta: 'Claude Code' } as const
+    const i = falhou({ erro: 'O login venceu', erroConta })
+    expect(i).toMatchObject({ tipo: 'falha', erroConta, detalhe: 'O login venceu' })
+  })
+  test('an old item with raw output shows clean text and leaves the rest in the detail', () => {
+    const i = falhou({ erro: 'Codex saiu com 2: {"session_id":"x","result":"not logged in"}' })
+    expect(i?.texto).toMatch(/^Resumo: /)
+    expect(i?.texto).not.toMatch(/[{}]|session_id/)
+    expect(i?.detalhe).toContain('session_id')
+    expect(i?.erroConta).toBeUndefined()
+  })
+  test('a short readable error has no detail to open', () => {
+    expect(falhou({ erro: 'Deu ruim' })).toMatchObject({ texto: 'Resumo: Deu ruim' })
+    expect(falhou({ erro: 'Deu ruim' })?.detalhe).toBeUndefined()
   })
 })

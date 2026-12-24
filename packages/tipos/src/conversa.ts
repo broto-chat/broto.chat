@@ -50,6 +50,7 @@ export type Parte =
       tipo: 'erro'
       texto: string
       codigo?: string
+      conta?: string
       voltaEm?: number
     }
   | { tipo: 'memoria'; memoriaId: Id; texto: string }

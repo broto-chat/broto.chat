@@ -6726,12 +6726,52 @@ html[data-app="mac"] .app-topo :is(button, a, input, nav, [role="button"], .topo
   text-align: right;
 }
 .erro-conta {
-  flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  border-left: 2px solid var(--erro);
+  border-radius: 0 8px 8px 0;
+  background: var(--bolha);
 }
-.erro-conta-texto {
-  flex: 1 1 18rem;
+.erro-conta > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--erro);
+}
+.erro-conta-miolo {
+  flex: 1;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.erro-conta-titulo {
+  color: var(--texto);
+}
+.erro-conta-apoio {
+  color: var(--texto-suave);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.erro-conta-acao {
+  margin-top: 4px;
+}
+.caixa-detalhe {
+  margin-top: 4px;
+}
+.caixa-detalhe summary {
+  width: fit-content;
+  cursor: pointer;
+}
+.caixa-detalhe-texto {
+  margin: 4px 0 0;
+  max-height: 10rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--texto-suave);
+  font: 12px / 1.5 var(--fonte-codigo);
 }
 
 .computador-build {

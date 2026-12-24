@@ -1,5 +1,6 @@
 import type { Agente } from './agente'
 import type { Conversa, Mensagem } from './conversa'
+import type { ErroContaIa } from './erroConta'
 import type { Aprovacao, Execucao } from './execucao'
 import type { Proposta } from './gestao'
 import { traduz, traduzPlural } from './i18n'
@@ -43,6 +44,8 @@ export interface ItemCaixa {
     | { tipo: 'escolhas'; mensagemId: Id; opcoes: string[] }
     | { tipo: 'enquete'; mensagemId: Id; opcoes: string[]; multipla: boolean; fechaEm: number }
   onde?: string
+  erroConta?: ErroContaIa
+  detalhe?: string
 }
 
 export interface DadosCaixa {
@@ -82,6 +85,27 @@ export function erroLegivel(erro: string): string {
   if (/not logged in|\/login|invalid api key|authentication|unauthori[sz]ed|\b401\b|expired/i.test(erro))
     return traduz('inbox.error.login')
   return traduz('inbox.error.failed')
+}
+
+const ERRO_DE_CLI = /(saiu com|exited with) \d+\s*:/i
+const LINHA_CRUA = /^[{[}\]]|"\w+"\s*:|duration_api_ms|session_id|is_error|^at\s/i
+const CAMINHO_DE_ARQUIVO = /(?<![\w:/.])(?:~|[A-Z]:)?(?:[\\/][^\s\\/:'"()]+){2,}/g
+const MAX_ERRO_ANTIGO = 120
+
+export function erroAntigoLegivel(erro: string): string {
+  if (ERRO_DE_CLI.test(erro)) return erroLegivel(erro)
+  const linha = erro
+    .split('\n')
+    .map((l) => l.trim())
+    .find((l) => l && !LINHA_CRUA.test(l))
+  if (!linha) return traduz('aiError.old.noReason')
+  return cortaNumaLinha(redige(linha).replace(CAMINHO_DE_ARQUIVO, '…'), MAX_ERRO_ANTIGO)
+}
+
+function detalheDoErro(e: Execucao): string | undefined {
+  if (!e.erro) return undefined
+  const detalhe = redige(e.erro).slice(0, 600)
+  return e.erroConta || detalhe !== erroAntigoLegivel(e.erro) ? detalhe : undefined
 }
 
 const SEM_VERIFICADOR: Record<string, string> = {
@@ -283,11 +307,12 @@ export function montaCaixa(d: DadosCaixa): ItemCaixa[] {
 
   for (const e of d.execucoes) {
     if (e.estado !== 'failed' || e.atualizadoEm < d.desde) continue
+    const detalhe = detalheDoErro(e)
     itens.push({
       chave: `fl:${e.id}`,
       tipo: 'falha',
       titulo: traduz('inbox.failedToFinish', { name: agente(e.agenteId)?.nome ?? traduz('inbox.anAgent') }),
-      texto: cortaNumaLinha(`${e.titulo}${e.erro ? `: ${erroLegivel(e.erro)}` : ''}`),
+      texto: cortaNumaLinha(`${e.titulo}${e.erro ? `: ${erroAntigoLegivel(e.erro)}` : ''}`),
       em: e.atualizadoEm,
       agenteId: e.agenteId,
       autor: agente(e.agenteId)?.nome ?? traduz('inbox.agent'),
@@ -295,6 +320,8 @@ export function montaCaixa(d: DadosCaixa): ItemCaixa[] {
         ? { tela: 'conversa', conversaId: e.conversaId, threadId: e.threadId }
         : { tela: 'tarefa', tarefaId: e.tarefaId ?? '' },
       pendente: false,
+      ...(e.erroConta ? { erroConta: e.erroConta } : {}),
+      ...(detalhe ? { detalhe } : {}),
     })
   }
 

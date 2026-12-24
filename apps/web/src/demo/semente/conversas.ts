@@ -128,6 +128,15 @@ export function semeiaConversas({ ana, bia, max, rui, seiva, t0, teo }: ReturnTy
     })
     return e
   }
+  for (const [a, titulo, atras] of [
+    [seiva, 'Friday meeting summary', 13 * MIN],
+    [seiva, 'Friday meeting summary', 9 * MIN],
+    [rui, 'Weekly cost report', 21 * MIN],
+  ] as const)
+    Object.assign(historico(a, titulo, atras, 'failed'), {
+      erro: 'claude exited with code 1: OAuth token has expired. Please run /login',
+      erroConta: { codigo: 'login_expirado', conta: 'Claude Code' },
+    })
   const tarefasDia = [
     ['Morning summary', 'Meeting minutes', 'Organize the calendar', 'Reply to Caio', 'Beta plan'],
     ['Review composer PR', 'Fix engine test', 'Run the build', 'Routines screen', 'Update dependencies'],

@@ -165,7 +165,7 @@ export function Mensagem({
           if (p.tipo === 'pagina') return <CartaoPagina key={i} parte={p} />
           if (p.tipo === 'delegacao') return <CartaoDelegacao key={i} delegacaoId={p.delegacaoId} />
           if (p.tipo === 'fala') return <CartaoFala key={i} parte={p} />
-          if (p.tipo === 'erro') return <ErroConta key={i} texto={p.texto} codigo={p.codigo} />
+          if (p.tipo === 'erro') return <ErroConta key={i} parte={p} />
           return null
         })}
         {abreThread && m.respostas ? (

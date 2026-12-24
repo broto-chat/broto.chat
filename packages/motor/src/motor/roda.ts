@@ -34,7 +34,7 @@ import {
 import { tradutorNucleo } from '../catalogos/nucleo'
 import { envelope } from '../conteudoDeFora'
 import { abrePrPeloApp } from '../contratoProjeto'
-import { ErroDeConta, logaBruto, mensagemDoErro } from '../erroDeConta'
+import { ErroDeConta, erroContaDaExecucao, logaBruto, mensagemDoErro } from '../erroDeConta'
 import { aplicaReducoes } from '../escopo'
 import { acaoDe, camadasDe, disponiveis } from '../ferramentas'
 import { portaoAntesDoPr } from '../ferramentas/comandos'
@@ -761,7 +761,7 @@ export abstract class MotorRoda extends MotorRotinas {
         this.estado(ws.id, agente.id, 'trabalhando', tr.t('roda.tentandoDeNovo'))
         return
       }
-      const falha = salva({ estado: 'failed', erro: msg })
+      const falha = salva({ estado: 'failed', erro: msg, erroConta: erroContaDaExecucao(erro) })
       if (falha) this.fechaDelegacao(falha, 'failed', msg)
       const parteErro: Parte =
         erro instanceof ErroDeConta
@@ -769,6 +769,7 @@ export abstract class MotorRoda extends MotorRotinas {
               tipo: 'erro',
               texto: mensagemDoErro(erro.codigo, erro.provedor, erro.voltaEm, ws.ajustes.fuso, idioma),
               codigo: erro.codigo,
+              conta: erro.provedor,
               ...(erro.voltaEm ? { voltaEm: erro.voltaEm } : {}),
             }
           : { tipo: 'erro', texto: msg }

@@ -2,7 +2,7 @@ import type { ItemCaixa } from '@broto/tipos'
 import { useMemo, useRef, useState } from 'react'
 import { api } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
-import { muda, useEstado } from '../../cliente/store'
+import { muda, useEstado, usePode } from '../../cliente/store'
 import { DA_CAIXA } from '../../comum/contagemDaCaixa'
 import { type Chave, useT } from '../../comum/i18n'
 import { AcaoNaCaixa } from '../../comum/PerguntasDeOutroLugar'
@@ -11,7 +11,8 @@ import { Broto } from '../../primitivas/Broto'
 import { Botao, iniciais, quando, Vazio } from '../../primitivas/base'
 import { Icone } from '../../primitivas/Icone'
 import { Aprovar, ICONE, PreviaCaixa, TeclasCaixa } from './Caixa'
-import { agrupaFalhas, type ItemAgrupado } from './caixaAgrupa'
+import { agrupaFalhas, type ItemAgrupado, levaAContas } from './caixaAgrupa'
+import { DetalheDoErro } from './DetalheDoErro'
 
 const FILTROS_CAIXA: [string, Chave, (i: ItemCaixa) => boolean][] = [
   ['tudo', 'inbox.filter.all', () => true],
@@ -49,6 +50,8 @@ export function CaixaDeEntrada() {
   const { t, plural } = useT()
   const ws = useEstado((e) => e.ws) as string
   const caixa = useEstado((e) => e.caixa)
+  const podeContas = usePode('chaves.ia')
+  const fuso = useEstado((e) => e.painel?.workspace.ajustes.fuso)
   const agentes = useEstado((e) => e.painel?.agentes) ?? []
   const aprovacoes = useEstado((e) => e.painel?.aprovacoes) ?? []
   const [filtro, setFiltro] = useState('tudo')
@@ -70,8 +73,8 @@ export function CaixaDeEntrada() {
 
   const itens = useMemo(() => {
     const f = FILTROS_CAIXA.find(([k]) => k === filtro)?.[2] ?? (() => true)
-    return agrupaFalhas((caixa?.itens ?? []).filter(DA_CAIXA).filter(f))
-  }, [caixa, filtro])
+    return agrupaFalhas((caixa?.itens ?? []).filter(DA_CAIXA).filter(f), { podeContas, fuso })
+  }, [caixa, filtro, podeContas, fuso])
 
   if (!caixa) return <div className="pagina carregando" />
 
@@ -94,7 +97,7 @@ export function CaixaDeEntrada() {
     if (c) muda(() => ({ caixa: c }))
   }
   const abre = (i: ItemCaixa | ItemAgrupado) => {
-    if ('semConta' in i && i.semConta) return vai(`/w/${ws}/ajustes/ia`)
+    if (levaAContas(i)) return vai(`/w/${ws}/ajustes/ia`)
     const a = i.alvo
     if (a.tela === 'conversa') vai(`/w/${ws}/c/${a.conversaId}${a.threadId ? `/t/${a.threadId}` : ''}`)
     else if (a.tela === 'aprovar') {
@@ -138,14 +141,15 @@ export function CaixaDeEntrada() {
             </span>
             {i.texto && i.tipo !== 'enquete' && <span className="caixa-texto">{i.texto}</span>}
           </button>
+          {i.detalhe && <DetalheDoErro texto={i.detalhe} />}
           {i.acao && <AcaoNaCaixa acao={i.acao} />}
         </div>
         <span className="caixa-lado">
           {i.alvo.tela === 'aprovar' ? (
             <Aprovar id={i.alvo.aprovacaoId} />
-          ) : i.semConta ? (
+          ) : levaAContas(i) ? (
             <Botao pequeno tipo="secundario" onClick={() => abre(i)}>
-              {t('inbox.connectAi')}
+              {i.conta?.rotulo}
             </Botao>
           ) : i.acao ? (
             <Botao pequeno tipo="fantasma" onClick={() => abre(i)}>

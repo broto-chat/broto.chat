@@ -1,4 +1,4 @@
-import type { Delegacao, EstadoExecucao, Execucao, Id } from '@broto/tipos'
+import type { Delegacao, ErroContaIa, EstadoExecucao, Execucao, Id } from '@broto/tipos'
 import { BaseBanco } from '../base'
 import { json, novoId, ou, paraDelegacao, paraExecucao } from '../linhas'
 
@@ -67,20 +67,23 @@ export class Execucoes extends BaseBanco {
         | 'modelo'
       >
     > & {
+      erroConta?: ErroContaIa | null
       historico?: unknown[]
       tokens?: { entrada: number; saida: number }
     },
   ) {
     const e = this.execucao(id)
     if (!e) return null
+    const erroConta = d.erroConta === undefined ? e.erroConta : d.erroConta
     this.roda(
-      `UPDATE runs SET state = ?, steps = ?, title = ?, error = ?, delegation_id = ?, attempts = ?, retry_at = ?,
+      `UPDATE runs SET state = ?, steps = ?, title = ?, error = ?, account_error = ?, delegation_id = ?, attempts = ?, retry_at = ?,
         account_id = ?, provider = ?, model = ?, history = coalesce(?, history),
         input_tokens = input_tokens + ?, output_tokens = output_tokens + ?, updated_at = ? WHERE id = ?`,
       d.estado ?? e.estado,
       JSON.stringify(d.passos ?? e.passos),
       d.titulo ?? e.titulo,
       d.erro === undefined ? e.erro : d.erro,
+      erroConta ? JSON.stringify(erroConta) : null,
       d.delegacaoId === undefined ? e.delegacaoId : d.delegacaoId,
       d.tentativas ?? e.tentativas,
       d.tentarEm === undefined ? e.tentarEm : d.tentarEm,

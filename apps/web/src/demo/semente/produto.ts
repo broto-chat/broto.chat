@@ -321,6 +321,18 @@ export function semeiaProduto({
         { tipo: 'memoria', memoriaId: memoBeta.id, texto: memoBeta.texto },
       ],
     })
+  m(dLia.id, eu, 'Summarize the open contracts for the Friday meeting', 14 * MIN)
+  for (const atras of [13 * MIN, 9 * MIN])
+    m(dLia.id, seiva, '', atras, {
+      partes: [
+        {
+          tipo: 'erro',
+          texto: 'The Claude Code login expired.',
+          codigo: 'login_expirado',
+          conta: 'Claude Code',
+        },
+      ],
+    })
   dLia.lidaEm = t0 - 3 * HORA - MIN
 
   const dTeo = direta(teo)

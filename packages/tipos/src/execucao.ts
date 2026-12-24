@@ -1,3 +1,4 @@
+import type { ErroContaIa } from './erroConta'
 import type { Id } from './id'
 import type { Passo } from './passo'
 import type { Provedor } from './provedores'
@@ -20,6 +21,7 @@ export interface Execucao {
   tokensEntrada: number
   tokensSaida: number
   erro: string | null
+  erroConta?: ErroContaIa
   delegacaoId: Id | null
   tentativas: number
   tentarEm: number | null

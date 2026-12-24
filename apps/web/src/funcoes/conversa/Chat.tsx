@@ -229,6 +229,7 @@ export function Bolha({
   edita,
   aoEditar,
   refaz,
+  vezes,
   viraRegra,
   link,
 }: {
@@ -240,7 +241,8 @@ export function Bolha({
   abreThread?: ((id: string) => void) | undefined
   edita?: ((id: string, texto: string) => Promise<unknown>) | undefined
   aoEditar?: (() => void) | undefined
-  refaz?: (() => void) | undefined
+  refaz?: (() => unknown) | undefined
+  vezes?: number
   viraRegra?: ((texto: string) => void) | undefined
   link?: string | undefined
 }) {
@@ -283,7 +285,10 @@ export function Bolha({
     else if (p.tipo === 'fala') dentro.push(<CartaoFala key={i} parte={p} />)
     else if (p.tipo === 'mudanca') dentro.push(<CartaoMudanca key={i} parte={p} />)
     else if (p.tipo === 'proposta') dentro.push(<CartaoProposta key={i} id={p.propostaId} />)
-    else if (p.tipo === 'erro') dentro.push(<ErroConta key={i} texto={p.texto} codigo={p.codigo} compacto />)
+    else if (p.tipo === 'erro')
+      dentro.push(
+        <ErroConta key={i} parte={p} agente={agente?.nome} vezes={vezes} tentaDeNovo={refaz} compacto />,
+      )
     else if (p.tipo === 'escolhas') fora.push(<CartaoEscolhas key={i} mensagemId={m.id} parte={p} />)
     else if (p.tipo === 'enquete') fora.push(<CartaoEnquete key={i} mensagemId={m.id} parte={p} />)
     else if (p.tipo === 'anexo') dentro.push(<AnexoNaMensagem key={i} anexo={p} />)

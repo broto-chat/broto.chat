@@ -82,4 +82,5 @@ export const MIGRACOES_RECENTES = [
   "ALTER TABLE push_inscricoes ADD COLUMN nome TEXT NOT NULL DEFAULT '';",
   MIGRACAO_NOMES_EM_INGLES,
   ...GRUPOS_MIGRADOS.map((g) => migracaoDeValores(g, 'ida')),
+  'ALTER TABLE runs ADD COLUMN account_error TEXT;',
 ]

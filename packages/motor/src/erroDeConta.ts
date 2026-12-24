@@ -1,16 +1,15 @@
-import { descreveErro, type Idioma, redige } from '@broto/tipos'
+import {
+  type CodigoErroDaConta,
+  descreveErro,
+  type ErroContaIa,
+  ehCodigoErroConta,
+  type Idioma,
+  redige,
+} from '@broto/tipos'
 import { tradutorRaiz } from './catalogos/raiz'
 import { quandoNoIdioma } from './motor/comum'
 
-export type CodigoErroConta =
-  | 'sem_conta'
-  | 'conta_desconectada'
-  | 'login_expirado'
-  | 'credito_esgotado'
-  | 'limite_esgotado'
-  | 'falha_do_provedor'
-  | 'pedido_grande_demais'
-  | 'contexto_estourado'
+export type CodigoErroConta = CodigoErroDaConta | 'pedido_grande_demais' | 'contexto_estourado'
 
 export class ErroDeConta extends Error {
   readonly codigo: CodigoErroConta
@@ -26,6 +25,12 @@ export class ErroDeConta extends Error {
     if (voltaEm !== undefined) this.voltaEm = voltaEm
     Object.defineProperty(this, 'bruto', { value: bruto, enumerable: false })
   }
+}
+
+export function erroContaDaExecucao(erro: unknown): ErroContaIa | null {
+  if (!(erro instanceof ErroDeConta) || !ehCodigoErroConta(erro.codigo)) return null
+  const { codigo, provedor: conta, voltaEm } = erro
+  return { codigo, conta, ...(voltaEm ? { voltaEm } : {}) }
 }
 
 function quandoDaVolta(ms: number, fuso: string | undefined, idioma?: Idioma): string {

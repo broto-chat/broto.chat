@@ -15,6 +15,7 @@ import {
   type Delegacao,
   type Efeito,
   type Entrega,
+  type ErroContaIa,
   type EstadoAgente,
   type EstadoContaIa,
   type EstadoDelegacao,
@@ -24,6 +25,7 @@ import {
   type EventoEntrada,
   type ExcecaoCanal,
   type Execucao,
+  ehCodigoErroConta,
   type Habilidade,
   type Id,
   type Integracao,
@@ -252,6 +254,18 @@ export const paraAgendada = (l: Linha): MensagemAgendada => ({
   enviadaEm: l.sent_at === null || l.sent_at === undefined ? null : n(l.sent_at),
 })
 
+function erroContaDe(v: unknown): { erroConta?: ErroContaIa } {
+  const e = json<Partial<ErroContaIa> | null>(v, null)
+  if (!e || !ehCodigoErroConta(e.codigo)) return {}
+  return {
+    erroConta: {
+      codigo: e.codigo,
+      conta: typeof e.conta === 'string' ? e.conta : '',
+      ...(typeof e.voltaEm === 'number' ? { voltaEm: e.voltaEm } : {}),
+    },
+  }
+}
+
 export const paraExecucao = (l: Linha): Execucao => ({
   id: s(l.id),
   workspaceId: s(l.workspace_id),
@@ -268,6 +282,7 @@ export const paraExecucao = (l: Linha): Execucao => ({
   tokensEntrada: n(l.input_tokens),
   tokensSaida: n(l.output_tokens),
   erro: ou(l.error),
+  ...erroContaDe(l.account_error),
   delegacaoId: ou(l.delegation_id),
   tentativas: n(l.attempts),
   tentarEm: ou(l.retry_at),

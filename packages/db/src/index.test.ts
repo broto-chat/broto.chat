@@ -99,6 +99,28 @@ test('queue: an agent runs one execution at a time', () => {
   expect(b.execucao(e1.id)?.estado).toBe('queued')
 })
 
+test('a run keeps the account error until it is cleared, and ignores a code it does not know', () => {
+  const { b, w } = prepara()
+  const a = b.criaAgente(w.id, {
+    nome: 'Lia',
+    funcao: '',
+    cor: 'turquoise',
+    instrucoes: '',
+    provedor: 'demo',
+    modelo: 'demo',
+  })
+  const e = b.criaExecucao({ workspaceId: w.id, agenteId: a.id, pedido: 'x' })
+  expect(b.execucao(e.id)?.erroConta).toBeUndefined()
+  const erroConta = { codigo: 'limite_esgotado', conta: 'Claude Code', voltaEm: 123 } as const
+  b.atualizaExecucao(e.id, { estado: 'failed', erroConta })
+  b.atualizaExecucao(e.id, { titulo: 'outro' })
+  expect(b.execucao(e.id)?.erroConta).toEqual(erroConta)
+  b.atualizaExecucao(e.id, { erroConta: null })
+  expect(b.execucao(e.id)?.erroConta).toBeUndefined()
+  b.roda('UPDATE runs SET account_error = ? WHERE id = ?', '{"codigo":"outro","conta":"X"}', e.id)
+  expect(b.execucao(e.id)?.erroConta).toBeUndefined()
+})
+
 test('an approval is decided only once', () => {
   const { b, p, w } = prepara()
   const a = b.criaAgente(w.id, {

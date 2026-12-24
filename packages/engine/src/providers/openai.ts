@@ -1,8 +1,16 @@
-import type { WorkspaceLanguage } from '@broto/types'
+import { RETIRED_OPENAI_MODELS, type WorkspaceLanguage } from '@broto/types'
 import { classifyHttp } from '../accountError'
 import { coreTranslator } from '../catalogs/core'
 import type { Call, Provider, RequestRecord, ResponseRecord, Turn } from '../history'
 import { type NetworkOptions, safeSearch } from '../safeDestination'
+import {
+  hasReplay,
+  isFromOpenAi,
+  type ResponsesReply,
+  readJson,
+  readResponses,
+  responsesBody,
+} from './openaiResponses'
 
 export function openai(
   base: string,
@@ -12,18 +20,11 @@ export function openai(
   const { t } = coreTranslator(options.idioma)
   return {
     async responde(p: RequestRecord): Promise<ResponseRecord> {
-      const body: Record<string, unknown> = {
-        model: p.modelo,
-        messages: [{ role: 'system', content: p.sistema }, ...translate(p.turnos)],
-      }
-      if (p.ferramentas.length) {
-        body.tools = p.ferramentas.map((f) => ({
-          type: 'function',
-          function: { name: f.nome, description: f.descricao, parameters: f.parametros },
-        }))
-      }
-      const url = `${base.replace(/\/$/, '')}/chat/completions`
-      const send = () =>
+      const responses = !options.local && isFromOpenAi(base)
+      const replacement = responses ? RETIRED_OPENAI_MODELS[p.modelo] : undefined
+      if (replacement) throw new Error(t('openai.retiredModel', { model: p.modelo, replacement }))
+      const url = `${base.replace(/\/$/, '')}/${responses ? 'responses' : 'chat/completions'}`
+      const send = (body: Record<string, unknown>) =>
         (options.rede ? (u: string, i: RequestInit) => safeSearch(u, i, options.rede) : fetch)(url, {
           method: 'POST',
           headers: {
@@ -36,10 +37,14 @@ export function openai(
         })
       let r: Response
       try {
-        r = await send()
+        r = await send(responses ? responsesBody(p, true) : chatBody(p))
       } catch (e) {
         if (options.local && !p.sinal?.aborted) throw new Error(t('openai.withoutResponse', { base }))
         throw e
+      }
+      if (responses && r.status === 400 && hasReplay(p)) {
+        const text = await r.clone().text()
+        if (/encrypted|reasoning/i.test(text)) r = await send(responsesBody(p, false))
       }
       if (!r.ok) {
         const text = (await r.text()).slice(0, 2000)
@@ -56,36 +61,47 @@ export function openai(
         }
         throw new Error(`${base} responded ${r.status}: ${text.slice(0, 300)}`)
       }
-      const d = (await r.json()) as {
-        choices: {
-          message: {
-            content?: string | null
-            tool_calls?: { id: string; function: { name: string; arguments: string } }[]
-          }
-        }[]
-        usage?: { prompt_tokens: number; completion_tokens: number }
-      }
-      const m = d.choices[0]?.message
-      const calls: Call[] = (m?.tool_calls ?? []).map((c) => ({
-        id: c.id,
-        nome: c.function.name,
-        argumentos: readJson(c.function.arguments),
-      }))
-      return {
-        texto: (m?.content ?? '').trim(),
-        chamadas: calls,
-        uso: { entrada: d.usage?.prompt_tokens ?? 0, saida: d.usage?.completion_tokens ?? 0 },
-      }
+      if (responses) return readResponses((await r.json()) as ResponsesReply, p.modelo)
+      return readChat((await r.json()) as ChatReply)
     },
   }
 }
 
-function readJson(s: string): Record<string, unknown> {
-  try {
-    const v = JSON.parse(s)
-    return v && typeof v === 'object' ? v : {}
-  } catch {
-    return {}
+function chatBody(p: RequestRecord) {
+  const body: Record<string, unknown> = {
+    model: p.modelo,
+    messages: [{ role: 'system', content: p.sistema }, ...translate(p.turnos)],
+  }
+  if (p.ferramentas.length) {
+    body.tools = p.ferramentas.map((f) => ({
+      type: 'function',
+      function: { name: f.nome, description: f.descricao, parameters: f.parametros },
+    }))
+  }
+  return body
+}
+
+type ChatReply = {
+  choices: {
+    message: {
+      content?: string | null
+      tool_calls?: { id: string; function: { name: string; arguments: string } }[]
+    }
+  }[]
+  usage?: { prompt_tokens: number; completion_tokens: number }
+}
+
+function readChat(d: ChatReply): ResponseRecord {
+  const m = d.choices[0]?.message
+  const calls: Call[] = (m?.tool_calls ?? []).map((c) => ({
+    id: c.id,
+    nome: c.function.name,
+    argumentos: readJson(c.function.arguments),
+  }))
+  return {
+    texto: (m?.content ?? '').trim(),
+    chamadas: calls,
+    uso: { entrada: d.usage?.prompt_tokens ?? 0, saida: d.usage?.completion_tokens ?? 0 },
   }
 }
 

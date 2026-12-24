@@ -11,7 +11,7 @@ import { personLanguage, translateInLanguage } from '../http/language'
 import { privateReleasedIp } from '../localAddress'
 import type { CentralMachines } from '../machines'
 import type { Log } from '../observability'
-import type { createAiAccounts } from './aiAccounts'
+import { type createAiAccounts, environmentFor } from './aiAccounts'
 
 export interface DepsApps {
   db: Db
@@ -57,6 +57,7 @@ export interface DepsEngine {
   ganchos: GanchosGestao
   avisa: (ws: Id, a: Notice) => void
   registraErro: (wsId: Id, error: { tipo: string; mensagem: string }, where: string) => void
+  log: Log
   maquinaDoTime: (ws: Workspace) => Promise<Id | null>
 }
 
@@ -72,8 +73,9 @@ export function createEngine(d: DepsEngine) {
     chave: (ws, n) =>
       (n === 'OLLAMA_URL' && enderecoLocalDaConta(ws)) ||
       chaves.get(`${ws}:${n}`) ||
-      ambiente[n] ||
+      environmentFor(db, ambiente, ws)[n] ||
       undefined,
+    openaiKeyWithheld: (ws) => Boolean(ambiente.OPENAI_API_KEY) && !db.hasServerOwner(ws),
     contas: { contaPara, marcaConta, contaOk },
     ...engineProviders(cfg),
     paralelas: simultaneousRuns(cfg.EXECUCOES_SIMULTANEAS, totalmem()),
@@ -92,6 +94,7 @@ export function createEngine(d: DepsEngine) {
     maquinas: d.maquinas,
     maquinaPadrao: d.maquinaDoTime,
     registraErro: d.registraErro,
+    log: d.log,
     cofre: async (id) => {
       const v = db.vaultValue(id)
       return v ? await cifra.decifra(v) : null

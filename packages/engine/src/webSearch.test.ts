@@ -139,7 +139,10 @@ describe('ferramentas', () => {
       agente: { id: 'a1', workspaceId: 'w1' },
       execucao: { id: 'e-img' },
       avisa: () => {},
-      db: { createDelivery: (d: Record<string, unknown>) => ({ id: 'en1', ...d }) },
+      db: {
+        createDelivery: (d: Record<string, unknown>) => ({ id: 'en1', ...d }),
+        workspace: () => undefined,
+      },
       rede: {
         resolver: resolve,
         fetch: (async (u: string) =>

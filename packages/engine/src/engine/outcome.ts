@@ -29,7 +29,7 @@ import { actionOf } from '../tools'
 import { agentFolder, type Tool } from '../tools/common'
 import { ofTask } from '../tools/result'
 import { judgeWakeBefore, shouldWake, WAKE_JUDGE_SYSTEM, wakeJudgeRequest } from '../wakeJudge'
-import { engineLabel, hasSilence, now, requestText, SILENCE, summaryOf, withoutSilence } from './common'
+import { hasSilence, now, requestText, runFields, SILENCE, summaryOf, withoutSilence } from './common'
 import { ControlEngine } from './control'
 
 export abstract class OutcomeEngine extends ControlEngine {
@@ -105,7 +105,7 @@ export abstract class OutcomeEngine extends ControlEngine {
         spend(r.uso)
         v = readCheck(r.texto)
       } catch (error) {
-        console.error(engineLabel(e.id, 'verificador'), describeError(error))
+        this.log.error('step failed', { ...runFields(e, 'verificador'), erro: describeError(error) })
         return {
           permitir: false,
           falhou: true,
@@ -298,7 +298,7 @@ export abstract class OutcomeEngine extends ControlEngine {
             })
         },
         (error) => {
-          console.error(engineLabel(e.id, 'juiz de acordar'), describeError(error))
+          this.log.error('step failed', { ...runFields(e, 'juiz de acordar'), erro: describeError(error) })
           wake()
         },
       )
@@ -372,7 +372,7 @@ export abstract class OutcomeEngine extends ControlEngine {
     this.state(e.workspaceId, agent.id, 'replied')
     this.closeDelegation(e, 'completed', text)
     this.maybeSummarize(e, agent).catch((error) =>
-      console.error(engineLabel(e.id, 'resumo'), describeError(error)),
+      this.log.error('step failed', { ...runFields(e, 'resumo'), erro: describeError(error) }),
     )
     if (e.tarefaId) this.followTask(e, agent, text)
     if (e.rotinaId) {
@@ -393,7 +393,7 @@ export abstract class OutcomeEngine extends ControlEngine {
     const open = t.plano.filter((i) => !i.feito)
     if (!open.length && t.plano.length >= 2) {
       this.evaluateTask(e, agent, response).catch((error) => {
-        console.error(engineLabel(e.id, 'evaluation'), describeError(error))
+        this.log.error('step failed', { ...runFields(e, 'evaluation'), erro: describeError(error) })
         this.toReview(e.workspaceId, t.id)
       })
       return

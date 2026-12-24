@@ -1,5 +1,6 @@
 import { installedCodex } from '@broto/config'
 import { z } from 'zod'
+import { environmentFor } from '../composition/aiAccounts'
 import type { RouteContext } from '../http/context'
 import { body, RequestError } from '../http/request'
 import { SECRETS } from '../keys'
@@ -13,11 +14,12 @@ export function providersRoutes({ w, cfg, db, cifra, chaves, carregaChaves, ambi
       .then((r) => (r.ok ? (r.json() as Promise<{ models?: { name: string }[] }>) : null))
       .catch(() => null)
     const claude = Bun.which(cfg.CLAUDE_BIN)
+    const environment: Record<string, string | undefined> = environmentFor(db, ambiente, ws.id)
     return c.json({
       segredos: SECRETS.map((n) => ({
         nome: n,
         guardado: saved.includes(n),
-        noAmbiente: Boolean(ambiente[n]),
+        noAmbiente: Boolean(environment[n]),
       })),
       ollama: { url: ollamaUrl, ligado: Boolean(ollama), modelos: ollama?.models?.map((m) => m.name) ?? [] },
       claudeCode: { instalado: Boolean(claude) },

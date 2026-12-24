@@ -68,6 +68,19 @@ While the signature is ad-hoc (ADR 0020), `TeamIdentifier` prints `not set` and 
 that is expected. The app's automatic update runs the same checks before switching
 versions, and refuses an app from another team or without the signature the current one has.
 
+## A release without the Mac files is not published
+
+A tag is only published with the Mac files in it. If the Mac job fails, is cancelled, is skipped or gets
+no runner, or if the upload of its files fails, the run ends red, the release stays a draft and the
+previous version stays "latest".
+
+- To complete it, open the run in Actions and use **Re-run failed jobs**. The Mac job runs again (and asks
+  for approval again), its files go into the same draft and the release is published.
+- To publish without the Mac on purpose, check the draft's files and run
+  `gh release edit v0.2.40 --draft=false --repo broto-chat/broto.chat`. Installed Mac apps find no
+  update in such a release and report that they are up to date.
+- The Docker image is pushed by its own job: it can have the new version while the release is a draft.
+
 ## Roll out the app version gradually
 
 The desktop app only brings the version by itself where it has already been released (ADR 0194). Each installation

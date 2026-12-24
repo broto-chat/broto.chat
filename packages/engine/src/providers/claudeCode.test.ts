@@ -14,7 +14,7 @@ function fake(usage = '{"input_tokens":3,"output_tokens":4}') {
   const bin = join(dir, 'claude')
   writeFileSync(
     bin,
-    `#!/bin/sh\nprintf '%s\\n' "$@" > "${output}"\nprevious=""\nfor a in "$@"; do\n  if [ "$previous" = "--mcp-config" ]; then cp "$a" "${output}.mcp"; ls -l "$a" | cut -c1-10 > "${output}.mode"; ls -ld "$(dirname "$a")" | cut -c1-10 >> "${output}.mode"; fi\n  previous="$a"\ndone\nprintf '%s' "$MCP_TOOL_TIMEOUT" > "${output}.env"\nprintf '%s' "$CLAUDE_CODE_AUTO_COMPACT_WINDOW" > "${output}.teto"\necho '{"result":" oi ","usage":${usage}}'\n`,
+    `#!/bin/sh\nprintf '%s\\n' "$@" > "${output}"\nprevious=""\nfor a in "$@"; do\n  case "$previous" in --system-prompt-file|--append-system-prompt-file) cp "$a" "${output}.system"; ls -l "$a" | cut -c1-10 > "${output}.smode"; printf '%s' "$a" > "${output}.spath";; esac\n  if [ "$previous" = "--mcp-config" ]; then cp "$a" "${output}.mcp"; ls -l "$a" | cut -c1-10 > "${output}.mode"; ls -ld "$(dirname "$a")" | cut -c1-10 >> "${output}.mode"; fi\n  previous="$a"\ndone\ncat > "${output}.stdin"\nprintf '%s' "$MCP_TOOL_TIMEOUT" > "${output}.env"\nprintf '%s' "$CLAUDE_CODE_AUTO_COMPACT_WINDOW" > "${output}.teto"\necho '{"result":" oi ","usage":${usage}}'\n`,
   )
   chmodSync(bin, 0o755)
   return {
@@ -22,10 +22,16 @@ function fake(usage = '{"input_tokens":3,"output_tokens":4}') {
     args: () => readFileSync(output, 'utf8').split('\n'),
     env: () => readFileSync(`${output}.env`, 'utf8'),
     teto: () => readFileSync(`${output}.teto`, 'utf8'),
+    stdin: () => readFileSync(`${output}.stdin`, 'utf8'),
+    system: () => readFileSync(`${output}.system`, 'utf8'),
+    systemMode: () => readFileSync(`${output}.smode`, 'utf8').trim(),
+    systemPath: () => readFileSync(`${output}.spath`, 'utf8'),
     mcp: () => JSON.parse(readFileSync(`${output}.mcp`, 'utf8')),
     modes: () => readFileSync(`${output}.mode`, 'utf8').trim().split('\n'),
   }
 }
+
+const runFolders = () => readdirSync(tmpdir()).filter((x) => x.startsWith('broto-claude-'))
 
 const base = {
   sistema: 'sistema',
@@ -80,9 +86,9 @@ describe('provedor Claude Code', () => {
     const file = readFileSync(seen, 'utf8')
     expect(file).toEndWith('.json')
     expect(existsSync(file)).toBe(false)
-    const before = readdirSync(tmpdir()).filter((x) => x.startsWith('broto-mcp-')).length
+    const before = readdirSync(tmpdir()).filter((x) => x.startsWith('broto-claude-')).length
     await expect(claudeCode(join(dir, 'missing')).responde({ ...base, ponte })).rejects.toThrow()
-    expect(readdirSync(tmpdir()).filter((x) => x.startsWith('broto-mcp-')).length).toBe(before)
+    expect(readdirSync(tmpdir()).filter((x) => x.startsWith('broto-claude-')).length).toBe(before)
   })
 
   test("the account's connectors, plugins and skills stay out, with or without a bridge", async () => {
@@ -98,9 +104,30 @@ describe('provedor Claude Code', () => {
   test('the system text goes in the system prompt and the turn alone in the message, so runs share the cache', async () => {
     const f = fake()
     await claudeCode(f.bin).responde(base)
-    const a = f.args()
-    expect(a[a.indexOf('--append-system-prompt') + 1]).toBe('sistema')
-    expect(a[a.indexOf('--') + 1]).toBe('olá')
+    expect(f.args()).toContain('--append-system-prompt-file')
+    expect(f.system()).toBe('sistema')
+    expect(f.stdin()).toBe('olá')
+  })
+
+  test('neither the system text nor the turn goes in the arguments, and the file is gone after the run', async () => {
+    const f = fake()
+    const turnos = [{ papel: 'usuario' as const, texto: 'MARK-TURN' }]
+    const ponte = { url: 'http://x/api/mcp/bridge', token: 'brt_abc' }
+    for (const p of [{}, { leve: true }, { ponte }]) {
+      await claudeCode(f.bin).responde({ ...base, ...p, sistema: 'MARK-SYSTEM', turnos })
+      expect(f.args().join('\n')).not.toContain('MARK-')
+      expect(f.system()).toBe('MARK-SYSTEM')
+      expect(f.stdin()).toBe('MARK-TURN')
+      expect(f.systemMode()).toBe('-rw-------')
+      expect(existsSync(f.systemPath())).toBe(false)
+    }
+  })
+
+  test('the run folder does not stay behind when writing into it fails', async () => {
+    const before = runFolders()
+    const broken = { ...base, sistema: Symbol('unwritable') as unknown as string }
+    await expect(claudeCode(fake().bin).responde(broken)).rejects.toThrow()
+    expect(runFolders()).toEqual(before)
   })
 
   test('a turn that starts with a dash reaches Claude Code as the message, never as an option', async () => {
@@ -109,9 +136,8 @@ describe('provedor Claude Code', () => {
     const ponte = { url: 'http://x/api/mcp/bridge', token: 'brt_abc', semNativas: ['Bash'] }
     for (const p of [{}, { leve: true }, { ponte }]) {
       await claudeCode(f.bin).responde({ ...base, ...p, turnos })
-      const a = f.args().slice(0, -1)
-      expect(a.slice(-2)).toEqual(['--', '--dangerously-skip-permissions'])
-      expect(a.indexOf('--')).toBe(a.length - 2)
+      expect(f.args()).not.toContain('--dangerously-skip-permissions')
+      expect(f.stdin()).toBe('--dangerously-skip-permissions')
     }
   })
 
@@ -119,8 +145,9 @@ describe('provedor Claude Code', () => {
     const f = fake()
     await claudeCode(f.bin).responde({ ...base, leve: true, modelo: 'opus' })
     const a = f.args()
-    expect(a[a.indexOf('--system-prompt') + 1]).toBe('sistema')
-    expect(a).not.toContain('--append-system-prompt')
+    expect(a).toContain('--system-prompt-file')
+    expect(f.system()).toBe('sistema')
+    expect(a).not.toContain('--append-system-prompt-file')
     expect(a[a.indexOf('--tools') + 1]).toBe('')
     expect(a[a.indexOf('--setting-sources') + 1]).toBe('')
     expect(a).toContain('--no-session-persistence')
@@ -139,6 +166,15 @@ describe('provedor Claude Code', () => {
     expect(a[a.indexOf('--setting-sources') + 1]).toBe('')
     await claudeCode(f.bin).responde({ ...base, leve: true, mantemModelo: true, modelo: 'default' })
     expect(f.args()).not.toContain('--model')
+  })
+
+  test('a full run loads only the user settings, with or without a bridge', async () => {
+    const f = fake()
+    for (const p of [{}, { ponte: { url: 'http://x/api/mcp/bridge', token: 'brt_abc' } }]) {
+      await claudeCode(f.bin).responde({ ...base, ...p })
+      const a = f.args()
+      expect(a[a.indexOf('--setting-sources') + 1]).toBe('user')
+    }
   })
 
   test('200K context cap and the cache counts toward the input', async () => {

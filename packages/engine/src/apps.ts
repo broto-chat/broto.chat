@@ -235,7 +235,16 @@ export class Apps {
 
   constructor(private readonly o: AppsOptions) {}
 
-  private readonly busca: FetchLike = (url, init) => safeSearch(String(url), init ?? {}, this.o.rede)
+  private search(workspaceId: Id): FetchLike {
+    return (url, init) =>
+      safeSearch(String(url), init ?? {}, {
+        ...this.o.rede,
+        excecoes: [
+          ...(this.o.rede?.excecoes ?? []),
+          ...(this.o.db.workspace(workspaceId)?.ajustes.networkExceptions ?? []),
+        ],
+      })
+  }
 
   private change(c: Connection, d: Parameters<Db['updateConnection']>[1]) {
     const fresh = this.o.db.updateConnection(c.id, d)
@@ -315,7 +324,7 @@ export class Apps {
     }
     const options = {
       requestInit: { headers },
-      fetch: this.busca,
+      fetch: this.search(c.workspaceId),
       ...(c.autenticacao === 'oauth' ? { authProvider: new OAuthProvider(c, this.o, null) } : {}),
     }
     return url.pathname.endsWith('/sse')
@@ -606,7 +615,7 @@ export class Apps {
     const state = crypto.randomUUID()
     this.change(c, { oauthEstado: state })
     const provider = new OAuthProvider(c, this.o, state)
-    const r = await auth(provider, { serverUrl: c.url, fetchFn: this.busca })
+    const r = await auth(provider, { serverUrl: c.url, fetchFn: this.search(c.workspaceId) })
     if (r === 'AUTHORIZED') {
       this.change(c, { oauthEstado: null })
       await this.test(this.o.db.connection(c.id) ?? c)
@@ -620,7 +629,11 @@ export class Apps {
     const c = this.o.db.connectionByOAuthState(state)
     if (!c) throw new Error('sign-in expired or unknown: start again')
     const provider = new OAuthProvider(c, this.o, state)
-    const r = await auth(provider, { serverUrl: c.url, authorizationCode: code, fetchFn: this.busca })
+    const r = await auth(provider, {
+      serverUrl: c.url,
+      authorizationCode: code,
+      fetchFn: this.search(c.workspaceId),
+    })
     if (r !== 'AUTHORIZED') throw new Error('the server did not accept the sign-in')
     this.change(c, { oauthEstado: null })
     return this.test(this.o.db.connection(c.id) ?? c)

@@ -16,7 +16,7 @@ export const PROVIDERS: { id: Provider; nome: string; local: boolean; modelos: s
     modelos: ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5'],
   },
   withTexts(
-    { id: 'openai' as const, local: false, modelos: ['gpt-5', 'gpt-5-mini'] },
+    { id: 'openai' as const, local: false, modelos: ['gpt-6.2-sol', 'gpt-6.1-terra', 'gpt-6-luna'] },
     { nome: 'access.provider.openai' },
   ),
   withTexts({ id: 'demo' as const, local: true, modelos: ['demo'] }, { nome: 'access.provider.demo' }),
@@ -30,9 +30,19 @@ export const PRICES: Record<string, [number, number]> = {
   'claude-haiku-5-5': [0.1, 0.5],
   'gpt-5': [1.25, 10],
   'gpt-5-mini': [0.25, 2],
+  'gpt-6.2-sol': [2, 10],
+  'gpt-6.1-terra': [1, 5],
+  'gpt-6-luna': [0.1, 0.5],
 }
 
-export const PRICE_VERSION = '2026-12b'
+export const RETIRED_OPENAI_MODELS: Record<string, string> = {
+  'gpt-5': 'gpt-6.2-sol',
+  'gpt-5-2025-08-07': 'gpt-6.2-sol',
+  'gpt-5-mini': 'gpt-6.1-terra',
+  'gpt-5-mini-2025-08-07': 'gpt-6.1-terra',
+}
+
+export const PRICE_VERSION = '2026-12c'
 
 export function cost(
   provider: Provider,

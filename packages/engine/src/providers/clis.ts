@@ -1,9 +1,20 @@
 import { codexBin } from '@broto/config'
 import type { Agent, Id } from '@broto/types'
+import { AccountError } from '../accountError'
 import { type AccountOptions, providerWithAccounts } from '../accounts'
 import type { Provider } from '../history'
 import { claudeCode } from './claudeCode'
 import { codex } from './codex'
+
+const SERVER_AI_KEYS = [
+  'ANTHROPIC_API_KEY',
+  'ANTHROPIC_AUTH_TOKEN',
+  'CLAUDE_CODE_OAUTH_TOKEN',
+  'OPENAI_API_KEY',
+  'CODEX_API_KEY',
+  'CODEX_ACCESS_TOKEN',
+  'VOZ_API_KEY',
+]
 
 export function cliProvider(
   which: 'claude-code' | 'codex',
@@ -14,22 +25,31 @@ export function cliProvider(
     dataDir: string
     contas?: AccountOptions | undefined
   },
+  machineLogin: boolean,
   onUseAccount?: (accountId: Id) => void,
 ): Provider {
   const bin =
     which === 'codex' ? codexBin({ CODEX_BIN: o.codexBin ?? 'codex', DATA_DIR: o.dataDir }) : o.claudeBin
+  const withheld = machineLogin ? [] : SERVER_AI_KEYS
   const create = (c: { chave?: string; pasta?: string | undefined } = {}) =>
     which === 'codex'
-      ? codex(bin, { ...(c.pasta ? { pasta: c.pasta } : {}), ...(c.chave ? { chave: c.chave } : {}) })
-      : claudeCode(bin, c.pasta ? { pasta: c.pasta } : {})
-  if (!o.contas) return create()
-  return providerWithAccounts(
-    agent,
-    o.contas,
-    (c) => create(c),
-    () => create(),
-    onUseAccount,
-  )
+      ? codex(bin, {
+          withheld,
+          ...(c.pasta ? { pasta: c.pasta } : {}),
+          ...(c.chave ? { chave: c.chave } : {}),
+        })
+      : claudeCode(bin, { withheld, ...(c.pasta ? { pasta: c.pasta } : {}) })
+  const onMachine = (): Provider => {
+    if (machineLogin) return create()
+    const name = which === 'codex' ? 'Codex' : 'Claude'
+    return {
+      responde: async () => {
+        throw new AccountError('sem_conta', name, 'the server login belongs to the server owner')
+      },
+    }
+  }
+  if (!o.contas) return onMachine()
+  return providerWithAccounts(agent, o.contas, (c) => create(c), onMachine, onUseAccount)
 }
 
 export function cliText(agent: Agent, withMachine: boolean): string {

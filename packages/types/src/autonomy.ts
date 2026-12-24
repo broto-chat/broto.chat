@@ -234,9 +234,12 @@ const HELD_FROM_OUTSIDE: ActionCategory[] = [
 
 const SCHEDULES_LATER_RUN = ['agendar_retorno', 'voltar_quando']
 
+const carriesAddressOut = (a: Action) => a.categoria === 'internet' && a.ferramenta !== 'buscar_na_web'
+
 const heldFromOutside = (a: Action) =>
-  a.nivel === 'escrever' &&
-  (HELD_FROM_OUTSIDE.includes(a.categoria) || SCHEDULES_LATER_RUN.includes(a.ferramenta))
+  carriesAddressOut(a) ||
+  (a.nivel === 'escrever' &&
+    (HELD_FROM_OUTSIDE.includes(a.categoria) || SCHEDULES_LATER_RUN.includes(a.ferramenta)))
 
 export function decide(a: Action, c: AutonomyLayers, now = Date.now()): Verdict {
   if (a.pedePessoa)
@@ -285,7 +288,7 @@ export function decide(a: Action, c: AutonomyLayers, now = Date.now()): Verdict 
       origem: 'sempre',
       liberavel: false,
     }
-  if (c.agente.sempreAprovado.includes(a.ferramenta))
+  if (!isIrreversible(a) && c.agente.sempreAprovado.includes(a.ferramenta))
     return {
       decisao: 'permitir',
       motivo: translate('autonomy.reason.alwaysApproved'),

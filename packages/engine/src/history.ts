@@ -34,7 +34,7 @@ export function relieveImages(turns: Turn[]): Turn[] {
 
 export type Turn =
   | { papel: 'usuario'; texto: string }
-  | { papel: 'assistente'; texto: string; chamadas: Call[] }
+  | { papel: 'assistente'; texto: string; chamadas: Call[]; replay?: Replay | undefined }
   | { papel: 'ferramenta'; resultados: Result[] }
 
 export interface ToolDefinition {
@@ -44,9 +44,15 @@ export interface ToolDefinition {
   adiada?: boolean
 }
 
+export interface Replay {
+  model: string
+  items: unknown[]
+}
+
 export interface ResponseRecord {
   texto: string
   chamadas: Call[]
+  replay?: Replay
   uso: { entrada: number; saida: number }
 }
 

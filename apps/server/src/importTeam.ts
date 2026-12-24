@@ -203,7 +203,8 @@ function build(deps: DepsImport, ws: Workspace, personId: Id, request: ImportReq
   for (const c of p.canais) {
     if (!chosen('canal', c.chave)) continue
     const raw = c.nome.replace(/^#/, '').trim().toLowerCase().replace(/\s+/g, '-').slice(0, 80) || 'canal'
-    const name = raw === ALL_OTHER_APPS_CHANNEL ? 'geral' : raw
+    const portuguese = channelsHere.some((x) => x.nome === 'geral')
+    const name = raw === ALL_OTHER_APPS_CHANNEL && portuguese ? 'geral' : raw
     const base: TeamPlanItem = { tipo: 'canal', chave: c.chave, rotulo: `#${name}`, acao: 'criar' }
     if (repetido('canal', c.chave)) {
       output.push({ item: { ...base, acao: 'pular', motivo: 'repetido' }, dados: {} })

@@ -1002,6 +1002,12 @@ button.tm-no {
   .tm-topo .tm-btn {
     padding: 0 10px;
   }
+  .tm-topo .tm-novo span {
+    display: none;
+  }
+  .tm-abas button {
+    padding: 0 8px;
+  }
   .tm-coluna {
     padding: 16px 12px 88px;
   }

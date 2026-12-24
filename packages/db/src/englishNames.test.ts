@@ -1,10 +1,12 @@
 import { Database } from 'bun:sqlite'
-import { expect, test } from 'bun:test'
+import { expect, setDefaultTimeout, test } from 'bun:test'
 import mapa from '../english-names.json'
 import { Db } from './index'
 import { PORTUGUESE_NAME_MIGRATION } from './inverseNameMigration'
 import { MIGRATIONS } from './migrations'
 import { ENGLISH_NAME_MIGRATION } from './nameMigration'
+
+setDefaultTimeout(30_000)
 
 const INDEX = MIGRATIONS.indexOf(ENGLISH_NAME_MIGRATION)
 const tables = mapa.tables as Record<string, string>

@@ -197,7 +197,7 @@ export function ferramentaVerificarPr(d: DepsVerifyPr): Tool {
         tipo: 'contrato.verificado',
         atorTipo: 'agent',
         atorId: ctx.agente.id,
-        resumo: `${ctx.agente.nome} verificou o PR ${number} de ${repository}: ${approved ? 'aprovou' : 'reprovou'}`,
+        resumo: `${ctx.agente.nome} verified PR ${number} of ${repository}: ${approved ? 'approved' : 'rejected'}`,
         dados: {
           execucaoId: ctx.execucao.id,
           repositorio: repository,

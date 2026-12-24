@@ -2,6 +2,7 @@ import { proxima, valida } from '@broto/engine'
 import { githubWhen, readGithubWhen } from '@broto/types'
 import { z } from 'zod'
 import type { RouteContext } from '../http/context'
+import { requestLanguage } from '../http/language'
 import { body, ofWs, RequestError } from '../http/request'
 import { listAcceptingOld, triggerToken, withDescription, withoutSecret } from '../http/schemas'
 
@@ -37,7 +38,7 @@ export function routinesRoutes({
       doEscopo(c, db.routines(ws), (r) => r.agenteId).map((r) => {
         const f = r.gatilho === 'github' ? readGithubWhen(r.quando) : null
         const notice = f ? avisoRotinaGithub(r, f.repo) : ''
-        return { ...withDescription(r), ...(notice ? { aviso: notice } : {}) }
+        return { ...withDescription(r, requestLanguage(c)), ...(notice ? { aviso: notice } : {}) }
       }),
     )
   })
@@ -83,7 +84,7 @@ export function routinesRoutes({
     avisa(ws.id, { tipo: 'rotina', rotina: withoutSecret(r) })
     return c.json(
       {
-        ...withDescription(withoutSecret(r)),
+        ...withDescription(withoutSecret(r), requestLanguage(c)),
         url: r.token ? `${cfg.PUBLIC_URL}/api/trigger/${r.token}` : null,
       },
       201,
@@ -115,7 +116,7 @@ export function routinesRoutes({
       ...(recalcula ? { proximaEm: proxima(when, Date.now(), ws.ajustes.fuso) } : {}),
     })
     if (fresh) avisa(ws.id, { tipo: 'rotina', rotina: withoutSecret(fresh) })
-    return c.json(fresh && withDescription(withoutSecret(fresh)))
+    return c.json(fresh && withDescription(withoutSecret(fresh), requestLanguage(c)))
   })
 
   w.post('/routines/:id/trust', async (c) => {
@@ -140,7 +141,7 @@ export function routinesRoutes({
       dados: { rotinaId: r.id, agenteId: r.agenteId },
     })
     avisa(ws.id, { tipo: 'rotina', rotina: withoutSecret(fresh) })
-    return c.json(withDescription(withoutSecret(fresh)))
+    return c.json(withDescription(withoutSecret(fresh), requestLanguage(c)))
   })
 
   w.post('/routines/:id/new-url', (c) => {
@@ -151,7 +152,7 @@ export function routinesRoutes({
     if (!fresh) throw new RequestError(404, 'Not found.')
     avisa(ws.id, { tipo: 'rotina', rotina: withoutSecret(fresh) })
     return c.json({
-      ...withDescription(withoutSecret(fresh)),
+      ...withDescription(withoutSecret(fresh), requestLanguage(c)),
       url: `${cfg.PUBLIC_URL}/api/trigger/${fresh.token}`,
     })
   })

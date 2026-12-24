@@ -87,7 +87,7 @@ export function accountRoutes({
       autorId: seiva.id,
       texto: t(
         brain.provedor === 'demo'
-          ? "Hi, {name}! I'm Seiva. I can write documents, organize tasks, schedule follow-ups and call other agents. I'm in demo mode: connect an AI provider in Settings › Providers so I can really think."
+          ? "Hi, {name}! I'm Seiva. I can write documents, organize tasks, schedule follow-ups and call other agents. I'm in demo mode: connect an AI provider in Settings › AI and usage so I can really think."
           : "Hi, {name}! I'm Seiva. I can write documents, organize tasks, schedule follow-ups and call other agents. Where do we start?",
         { name: p.nome.split(' ')[0] ?? p.nome },
       ),

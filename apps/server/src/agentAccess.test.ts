@@ -74,4 +74,14 @@ test('only who changes the team settings grants management access to an agent', 
 
   expect((await ana('POST', `${mine}/duplicate`)).status).toBe(201)
   expect((await ana('POST', base, { ...fields, ...managing, nome: 'Rui' })).status).toBe(201)
+
+  const changesOfMine = async (): Promise<Json[]> =>
+    (await ana('GET', `/api/w/${ws}/changes?alvo=${own.dados.agente.id}`)).dados
+  await ana('PATCH', mine, { acessos: { gestao: 'nenhum' } })
+  const removal = (await changesOfMine()).find((m) => m.depois.acessos?.gestao === 'nenhum')
+  expect((await bia('POST', `/api/w/${ws}/changes/${removal.id}/undo`)).status).toBe(403)
+
+  await ana('PATCH', `/api/w/${ws}`, { ajustes: { principalId: own.dados.agente.id } })
+  expect((await bia('PATCH', mine, { acessos: {} })).status).toBe(403)
+  expect((await ana('PATCH', mine, { acessos: {} })).status).toBe(200)
 })

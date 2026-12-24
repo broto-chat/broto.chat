@@ -5,7 +5,7 @@ import {
   type Agent,
   automaticAppearance,
   automaticExpression,
-  effectiveAccess,
+  raisesManagement,
   type Workspace,
 } from '@broto/types'
 import { z } from 'zod'
@@ -51,8 +51,7 @@ export function agentsRoutes({
     }
   }
 
-  const grantsManagement = (next: Access | undefined, current: Access = 'nenhum') =>
-    !!next && next !== 'nenhum' && next !== current
+  const grantsManagement = (level: Access | undefined) => !!level && level !== 'nenhum'
 
   w.post('/agents', async (c) => {
     const ws = c.get('workspace')
@@ -133,8 +132,8 @@ export function agentsRoutes({
     const sent = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
     const changes = Object.fromEntries(Object.entries(b).filter(([k]) => k in sent)) as Partial<Agent>
     if (changes.autonomia) exige(c, 'autonomia.gerenciar')
-    const management = effectiveAccess(before, 'gestao', ws.ajustes.principalId)
-    if (grantsManagement(changes.acessos?.gestao, management)) exige(c, 'workspace.ajustes')
+    if (changes.acessos && raisesManagement(before, changes.acessos, ws.ajustes.principalId))
+      exige(c, 'workspace.ajustes')
     if (
       changes.nome &&
       changes.nome.toLowerCase() !== before.nome.toLowerCase() &&

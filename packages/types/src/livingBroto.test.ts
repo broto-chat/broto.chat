@@ -1,17 +1,17 @@
 import { describe, expect, test } from 'bun:test'
 import { BROTO_EXPRESSIONS } from './appearance'
 import {
-  SLEEP_AFTER_MS,
-  LIVING_STATES,
-  livingState,
-  stateExpression,
-  NOTCH_NOTICE_GESTURE,
+  brotoLabel,
+  entryGesture,
+  interrupts,
   LIVING_GESTURES,
   LIVING_STATE_NAME,
-  entryGesture,
+  LIVING_STATES,
+  livingState,
   mapGestures,
-  interrupts,
-  brotoLabel,
+  NOTCH_NOTICE_GESTURE,
+  SLEEP_AFTER_MS,
+  stateExpression,
   topState,
 } from './livingBroto'
 

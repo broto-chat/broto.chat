@@ -6,7 +6,7 @@ import { useT } from '../../common/i18n'
 import { useLoad } from '../../hooks/load'
 import { Button } from '../../primitives/base'
 import { Icon } from '../../primitives/Icon'
-import { SkillOriginLink, SkillRequestList, SkillText } from './SkillReading'
+import { SkillOriginLink, SkillReading } from './SkillReading'
 
 export function ToReview({
   activated,
@@ -117,14 +117,9 @@ function Reading({
   }
   return (
     <>
-      {review && (
-        <>
-          <SkillRequestList pede={review.pede} linhas={review.linhas} />
-          <SkillText {...review} />
-        </>
-      )}
+      {review && <SkillReading {...review} open />}
       {error && <p className="erro-texto">{error}</p>}
-      <div className="linha">
+      <div className="linha habilidade-decisao">
         <span className="espaco" />
         <Button tipo="fantasma" pequeno onClick={discard}>
           {t('library.skills.discard')}

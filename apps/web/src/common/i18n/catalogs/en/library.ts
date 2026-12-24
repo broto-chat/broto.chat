@@ -49,6 +49,7 @@ export const library = {
   'library.github.choose': 'Choose',
   'library.github.failures': 'Could not read: {list}.',
   'library.github.cut': '{n} more were left out: paste a folder link to bring in the others.',
+  'library.github.import.none': 'Import',
   'library.github.import.one': 'Import 1 skill',
   'library.github.import.other': 'Import {n} skills',
   'library.github.needsReview': 'Comes in under To review and only works after you turn it on.',

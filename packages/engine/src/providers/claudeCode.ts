@@ -21,7 +21,6 @@ function lightArguments(bin: string, p: RequestRecord, turn: string) {
   return [
     bin,
     '-p',
-    turn,
     '--system-prompt',
     p.sistema,
     '--tools',
@@ -35,6 +34,8 @@ function lightArguments(bin: string, p: RequestRecord, turn: string) {
     '--disable-slash-commands',
     '--model',
     lightModel(p.modelo),
+    '--',
+    turn,
   ]
 }
 
@@ -42,7 +43,6 @@ function completeArguments(bin: string, p: RequestRecord, turn: string) {
   const args = [
     bin,
     '-p',
-    turn,
     '--append-system-prompt',
     p.sistema,
     '--output-format',
@@ -64,6 +64,7 @@ function completeArguments(bin: string, p: RequestRecord, turn: string) {
     args.push('--mcp-config', JSON.stringify(mcp), '--allowedTools', 'mcp__broto')
     if (p.ponte.semNativas?.length) args.push('--disallowedTools', p.ponte.semNativas.join(','))
   }
+  args.push('--', turn)
   return args
 }
 

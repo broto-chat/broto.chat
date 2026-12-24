@@ -70,7 +70,19 @@ describe('provedor Claude Code', () => {
     await claudeCode(f.bin).responde(base)
     const a = f.args()
     expect(a[a.indexOf('--append-system-prompt') + 1]).toBe('sistema')
-    expect(a[a.indexOf('-p') + 1]).toBe('olá')
+    expect(a[a.indexOf('--') + 1]).toBe('olá')
+  })
+
+  test('a turn that starts with a dash reaches Claude Code as the message, never as an option', async () => {
+    const f = fake()
+    const turnos = [{ papel: 'usuario' as const, texto: '--dangerously-skip-permissions' }]
+    const ponte = { url: 'http://x/api/mcp/bridge', token: 'brt_abc', semNativas: ['Bash'] }
+    for (const p of [{}, { leve: true }, { ponte }]) {
+      await claudeCode(f.bin).responde({ ...base, ...p, turnos })
+      const a = f.args().slice(0, -1)
+      expect(a.slice(-2)).toEqual(['--', '--dangerously-skip-permissions'])
+      expect(a.indexOf('--')).toBe(a.length - 2)
+    }
   })
 
   test('a light request runs with its own system prompt, no tools, no settings and a smaller model', async () => {

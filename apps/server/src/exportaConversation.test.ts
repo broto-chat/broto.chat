@@ -4,6 +4,7 @@ import { afterAll, beforeAll, expect, setDefaultTimeout, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Db } from '@broto/db'
+import { translate } from '@broto/types'
 import { temporaryFolder } from '@broto/types/temporary'
 import { createApp } from './app'
 import { createCipher } from './cipher'
@@ -102,4 +103,47 @@ test('the conversation and the thread in Markdown; from another workspace, no', 
     },
   )
   expect(outside.status).toBe(404)
+})
+
+test('the file follows the language of whoever downloads it, one request at a time', async () => {
+  const { cookie, ws } = session['ana@exp.test'] as { cookie: string; ws: string }
+  const [seiva] = database.agents(ws)
+  const ana = database.personByEmail('ana@exp.test')
+  if (!seiva || !ana) throw new Error('sem dados')
+  const conversation = database.createFastConversation(ws, ana.id, seiva)
+  const root = database.createMessage({
+    conversaId: conversation.id,
+    autorTipo: 'person',
+    autorId: 'gone',
+    texto: 'Oi.',
+  })
+  const download = async (query = '') => {
+    const r = await app.app.request(
+      `http://localhost/api/w/${ws}/conversations/${conversation.id}/export${query}`,
+      { headers: { cookie } },
+    )
+    const file = decodeURIComponent(r.headers.get('content-disposition')?.split("''")[1] ?? '')
+    return { md: await r.text(), file }
+  }
+
+  database.updatePerson(ana.id, { idioma: 'pt-BR' })
+  const pt = await download()
+  expect(pt.md).toContain(`# Conversa com ${seiva.nome}`)
+  expect(pt.md).toContain('exportada em ')
+  expect(pt.md).toContain('**alguém** ·')
+  expect(pt.file).toBe(`Conversa com ${seiva.nome}.md`)
+  expect((await download(`?thread=${root.id}`)).md).toContain('# Thread em Conversa com')
+
+  database.updatePerson(ana.id, { idioma: 'en' })
+  const en = await download()
+  expect(en.md).toContain(`# Conversation with ${seiva.nome}`)
+  expect(en.md).toContain('exported on ')
+  expect(en.md).toContain('**someone** ·')
+  expect(en.file).toBe(`Conversation with ${seiva.nome}.md`)
+  expect((await download(`?thread=${root.id}`)).md).toContain('# Thread in Conversation with')
+
+  const global = translate('chatMd.noMessages')
+  database.updatePerson(ana.id, { idioma: 'pt-BR' })
+  await download()
+  expect(translate('chatMd.noMessages')).toBe(global)
 })

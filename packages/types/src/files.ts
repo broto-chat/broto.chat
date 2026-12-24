@@ -29,10 +29,11 @@ export const receivedDeliveryPath = (e: { entregaId: Id; titulo: string; formato
   return `recebidos/${e.entregaId.slice(-6)}-${name}${name.toLowerCase().endsWith(`.${format.toLowerCase()}`) ? '' : `.${format}`}`
 }
 
-export function readableSize(b: number) {
+export function readableSize(b: number, language: 'en' | 'pt-BR' = 'pt-BR') {
   if (b < 1024) return `${b} B`
   if (b < 1024 * 1024) return `${Math.round(b / 1024)} KB`
-  return `${(b / 1024 / 1024).toFixed(1).replace('.', ',')} MB`
+  const megabytes = (b / 1024 / 1024).toFixed(1)
+  return `${language === 'en' ? megabytes : megabytes.replace('.', ',')} MB`
 }
 
 export const BINARY_FORMATS = new Set([

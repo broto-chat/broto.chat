@@ -699,20 +699,3 @@
     color: var(--ao-vivo);
   }
 }
-@media (min-width: 47.5rem) and (max-width: 80rem) {
-  .conversa-tela {
-    position: relative;
-  }
-  .painel-direito {
-    position: absolute;
-    top: 8px;
-    right: 8px;
-    bottom: 8px;
-    z-index: 5;
-    max-width: calc(100% - 16px);
-    border: 1px solid var(--linha);
-    border-radius: 16px;
-    background: var(--fundo);
-    box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--fundo) 55%, transparent);
-  }
-}

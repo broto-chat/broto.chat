@@ -9,7 +9,7 @@ export type ConexaoDoPlano =
   | { estado: 'sem_plano' }
   | {
       estado: 'conectado' | 'limite' | 'precisa_entrar' | 'desativado'
-      conta: { id: string | null; apelido: string; plano: string }
+      conta: { id: string; apelido: string; plano: string }
       limiteAte: number | null
     }
 

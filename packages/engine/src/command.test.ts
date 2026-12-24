@@ -104,7 +104,7 @@ describe('limites de comando', () => {
       { saida: 'ok', codigo: 0, retrato: '1765650000000-a1b2c3' },
       { saida: 'ok', codigo: 0, retrato: '../../etc' },
     ]
-    const central = { ligada: () => true, pede: async () => responses.shift() }
+    const central = { ligada: () => true, wait: async () => {}, pede: async () => responses.shift() }
     const ctx = {
       db,
       agente: agent,

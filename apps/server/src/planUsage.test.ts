@@ -8,7 +8,6 @@ import { PRICE_VERSION } from '@broto/types'
 import { temporaryFolder } from '@broto/types/temporary'
 import { createApp } from './app'
 import { createCipher } from './cipher'
-import { LoginsClaude } from './loginClaude'
 
 setDefaultTimeout(30_000)
 
@@ -21,27 +20,10 @@ const cfg = config({
   LIMITE_TENTATIVAS: '1000',
 })
 const database = new Db()
-let serverLogin = false
-const loginsClaude = new LoginsClaude({
-  dataDir: dir,
-  bin: 'claude',
-  novoId: () => 'x',
-  executa: () => ({
-    escreve: () => {},
-    mata: () => {},
-    saida: () =>
-      JSON.stringify(
-        serverLogin
-          ? { loggedIn: true, authMethod: 'claude.ai', subscriptionType: 'max', email: 'dono@exemplo.com' }
-          : { loggedIn: false },
-      ),
-    fim: Promise.resolve(0),
-  }),
-})
 let app: ReturnType<typeof createApp>
 
 beforeAll(async () => {
-  app = createApp({ config: cfg, db: database, cifra: await createCipher('s'.repeat(32)), loginsClaude })
+  app = createApp({ config: cfg, db: database, cifra: await createCipher('s'.repeat(32)) })
 })
 afterAll(() => {
   app.encerra()
@@ -112,25 +94,6 @@ test('GET /usage/plan: no plan, then connected, with usage only from the plan ac
   expect(r.dados.seteDias.execucoes).toBe(1)
   expect(r.dados.mes.execucoes).toBe(1)
   expect(r.texto).not.toContain('segredo@exemplo.com')
-
-  database.updateAiAccount(plan.id, { estado: 'limit', limiteAte: Date.now() + 3_600_000 })
-  expect((await u('GET', `/api/w/${ws}/usage/plan`)).dados.conexao.estado).toBe('limite')
-
-  serverLogin = true
-  const e3 = database.createRun({ workspaceId: ws, agenteId: a.id, pedido: 'três' })
-  database.updateRun(e3.id, { tokens: { entrada: 300, saida: 40 } })
-  database.updateAiAccount(plan.id, { estado: 'disabled' })
-  const realNow = Date.now
-  Date.now = () => realNow() + 61_000
-  const server = await u('GET', `/api/w/${ws}/usage/plan`)
-  Date.now = realNow
-  expect(server.dados.conexao).toEqual({
-    estado: 'conectado',
-    conta: { id: null, apelido: '', plano: 'max' },
-    limiteAte: null,
-  })
-  expect(server.dados.hoje.entrada).toBe(1300)
-  expect(server.texto).not.toContain('dono@exemplo.com')
 
   database.updateAiAccount(plan.id, { estado: 'invalid' })
   expect((await u('GET', `/api/w/${ws}/usage/plan`)).dados.conexao.estado).toBe('precisa_entrar')

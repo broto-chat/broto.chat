@@ -24,11 +24,8 @@ export function usageRoutes(p: RequestRecord): ResponseRecord | undefined {
         200,
         {
           conexao: {
-            estado: state === 'servidor' ? 'conectado' : state,
-            conta:
-              state === 'servidor'
-                ? { id: null, apelido: '', plano: 'max' }
-                : { id: 'ci-plano', apelido: 'Claude pessoal', plano: 'Max' },
+            estado: state,
+            conta: { id: 'ci-plano', apelido: 'Claude pessoal', plano: 'Max' },
             limiteAte: state === 'limite' ? now() + 2 * 3600_000 : null,
           },
           ...usage,

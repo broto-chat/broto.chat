@@ -567,7 +567,7 @@ export class Housekeeping {
       health.quebrados.length ? plural('housekeeping.brain.broken', health.quebrados.length) : '',
       health.vazias.length ? plural('housekeeping.brain.empty', health.vazias.length) : '',
     ].filter(Boolean)
-    if (!parts.length) return this.resolve(ws, 'cerebro', r)
+    if (!parts.length) return this.resolve(ws, 'brain', r)
     const reason = t('housekeeping.brain.reason', { lista: parts.join(', ') })
     const a = this.openOrFollow(ws, 'brain', { tipo: 'brain', agenteId: null, motivo: reason })
     this.notice(

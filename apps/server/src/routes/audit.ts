@@ -1,8 +1,9 @@
 import { type EventLauncher, englishText, LAUNCHERS, LAUNCHERS_WITHOUT_LOOK } from '@broto/types'
 import type { Context } from 'hono'
 import { auditPeriod, exportedEvent, inJsonLines, sendAudit } from '../audit-export'
+import { eventsInLanguage } from '../auditLanguage'
 import type { RouteContext } from '../http/context'
-import { trError } from '../http/language'
+import { requestLanguage, trError } from '../http/language'
 import { RequestError, type Vars } from '../http/request'
 
 export function auditRoutes({ w, cfg, db, visao, eventoNoEscopo, exige, buscaAuditoria }: RouteContext) {
@@ -27,7 +28,7 @@ export function auditRoutes({ w, cfg, db, visao, eventoNoEscopo, exige, buscaAud
       ...(q('ator') ? { atorId: q('ator') } : {}),
       ...(launchers ? { iniciadores: launchers } : {}),
     })
-    return c.json(read.filter(inScope).slice(0, limit))
+    return c.json(eventsInLanguage(requestLanguage(c), read.filter(inScope).slice(0, limit)))
   })
 
   const EXPORT_LIMIT = 100_000

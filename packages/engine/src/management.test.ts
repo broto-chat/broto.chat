@@ -7,7 +7,7 @@ import { Engine } from './engine'
 import type { Call, Provider, RequestRecord, ResponseRecord } from './history'
 import { applyItem } from './management/apply'
 import { checkItem, type ManagementHooks } from './management/check'
-import { undo } from './management/undo'
+import { checkUndo, undo } from './management/undo'
 import { available } from './tools'
 
 const folders: string[] = []
@@ -619,5 +619,137 @@ describe('agent created by the right hand', () => {
       () => {},
     )
     expect(db.agent(teo.id)?.esforco).toBe('high')
+  })
+})
+
+describe('management saved with the old values', () => {
+  const setup = () => {
+    const base = scene(script([speech('ok')]))
+    const { db, w, dona, seiva } = base
+    const ws = db.workspace(w.id) as NonNullable<ReturnType<typeof db.workspace>>
+    const ana = db.createPerson('ana@a.com', 'Ana', 'x')
+    db.addMember(w.id, ana.id, 'admin')
+    const saved = (target: string, id: string, before: object, after: object) =>
+      db.registerChange({
+        workspaceId: w.id,
+        alvoTipo: target,
+        alvoId: id,
+        alvoNome: 'x',
+        acao: 'alterar',
+        antes: before,
+        depois: after,
+        autorTipo: 'person',
+        autorId: dona.id,
+        emNomeDe: dona.id,
+        execucaoId: null,
+        propostaId: null,
+        motivo: '',
+      } as never)
+    const proposed = (item: object) => {
+      const p = db.createProposal({
+        workspaceId: w.id,
+        agenteId: seiva.id,
+        execucaoId: null,
+        conversaId: null,
+        titulo: 'x',
+        porque: '',
+        itens: [item],
+      } as never)
+      return db.proposal(p.id)?.itens[0] as NonNullable<typeof p>['itens'][number]
+    }
+    const author = { tipo: 'person' as const, id: dona.id, emNomeDe: dona.id }
+    return { ...base, ws, ana, saved, proposed, author }
+  }
+
+  test('undoing a role change gives back the role people have today', () => {
+    const { db, w, dona, ana, saved } = setup()
+    const m = saved('pessoa', ana.id, { cargo: 'membro' }, { cargo: 'admin' })
+    const back = undo(db, m.id, dona.id, () => {})
+    expect(db.role(w.id, ana.id)).toBe('member')
+    expect(back).toMatchObject({ antes: { cargo: 'admin' }, depois: { cargo: 'member' } })
+  })
+
+  test('only an owner undoes a role change, whatever value it was saved with', () => {
+    const { db, w, ws, ana, saved } = setup()
+    for (const cargo of ['dono', 'owner', 'membro', 'member']) {
+      const m = saved('pessoa', ana.id, { cargo }, { cargo: 'admin' })
+      expect(() => checkUndo(db, ws, m, ana.id)).toThrow('only an owner')
+    }
+    expect(db.role(w.id, ana.id)).toBe('admin')
+  })
+
+  test('undoing the removal of a person brings them back with the role of today', () => {
+    const { db, w, dona, ana } = setup()
+    db.removeMember(w.id, ana.id)
+    const m = db.registerChange({
+      workspaceId: w.id,
+      alvoTipo: 'pessoa',
+      alvoId: ana.id,
+      alvoNome: 'Ana',
+      acao: 'apagar',
+      antes: { cargo: 'membro', cargos: [], setores: [], escopo: null },
+      depois: { removida: true },
+      autorTipo: 'person',
+      autorId: dona.id,
+      emNomeDe: dona.id,
+      execucaoId: null,
+      propostaId: null,
+      motivo: '',
+    })
+    undo(db, m.id, dona.id, () => {})
+    expect(db.role(w.id, ana.id)).toBe('member')
+  })
+
+  test('undoing an effort and an account switch change gives back valid values', () => {
+    const { db, dona, teo, saved } = setup()
+    db.updateAgent(teo.id, { esforco: 'low', politicaTroca: 'ask' })
+    const m = saved(
+      'agente',
+      teo.id,
+      { esforco: 'alto', politicaTroca: 'nunca' },
+      { esforco: 'baixo', politicaTroca: 'perguntar' },
+    )
+    undo(db, m.id, dona.id, () => {})
+    expect(db.agent(teo.id)).toMatchObject({ esforco: 'high', politicaTroca: 'never' })
+  })
+
+  test('a channel proposal puts the person and the agent in the channel', () => {
+    const { db, ws, dona, teo, ana, proposed, author } = setup()
+    const c = db.createConversation(ws.id, 'channel', 'geral', [{ tipo: 'person', id: dona.id }])
+    const enter = [
+      { tipo: 'pessoa', id: ana.id },
+      { tipo: 'agente', id: teo.id },
+    ]
+    const proposal = (dados: object) =>
+      proposed({ tipo: 'alterar_canal', conversaId: c.id, alvo: 'geral', dados })
+    const item = proposal({ entram: enter })
+    checkItem(db, ws, item, dona.id)
+    applyItem(db, ws, item, author, () => {})
+    expect(db.participants(c.id)).toContainEqual({ tipo: 'person', id: ana.id })
+    expect(db.participants(c.id)).toContainEqual({ tipo: 'agent', id: teo.id })
+
+    const leave = proposal({ saem: enter })
+    checkItem(db, ws, leave, dona.id)
+    applyItem(db, ws, leave, author, () => {})
+    expect(db.participants(c.id)).toEqual([{ tipo: 'person', id: dona.id }])
+  })
+
+  test('a proposal only carries admin or member', () => {
+    const { db, ws, dona, ana, proposed } = setup()
+    const change = (cargo: string) =>
+      checkItem(
+        db,
+        ws,
+        proposed({ tipo: 'alterar_pessoa', pessoaId: ana.id, alvo: 'Ana', dados: { cargo } }),
+        dona.id,
+      )
+    const invite = (cargo: string) =>
+      checkItem(db, ws, proposed({ tipo: 'convidar_pessoa', dados: { email: 'bia@a.com', cargo } }), dona.id)
+    for (const attempt of [change, invite]) {
+      expect(() => attempt('dono')).toThrow('admin or member')
+      expect(() => attempt('owner')).toThrow('admin or member')
+      expect(() => attempt('membro')).not.toThrow()
+      expect(() => attempt('admin')).not.toThrow()
+    }
   })
 })

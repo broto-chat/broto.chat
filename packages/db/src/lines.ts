@@ -22,6 +22,8 @@ import {
   type Delivery,
   type Department,
   type Effect,
+  englishChangeData,
+  englishManagementItem,
   englishPart,
   englishRole,
   englishText,
@@ -186,7 +188,7 @@ export const toAgent = (l: Line): Agent => ({
     modelo: englishText('agents.model', r.modelo),
   })),
   contaIaId: or(l.ai_account_id),
-  politicaTroca: (l.switch_policy as Agent['politicaTroca']) ?? 'perguntar',
+  politicaTroca: (l.switch_policy as Agent['politicaTroca']) ?? 'ask',
   limiteMensal: l.monthly_limit === null || l.monthly_limit === undefined ? null : Number(l.monthly_limit),
   limiteExecucoes: l.run_limit === null || l.run_limit === undefined ? null : Number(l.run_limit),
   sitesLiberados: json<string[] | null>(l.allowed_sites, null),
@@ -389,6 +391,9 @@ export const toApproval = (l: Line): Approval & { chamadaId: string } => ({
   criadoEm: n(l.created_at),
 })
 
+const changeData = (l: Line, data: unknown) =>
+  englishChangeData(s(l.target_type) as ManagementChange['alvoTipo'], json<Record<string, unknown>>(data, {}))
+
 export const toChange = (l: Line): ManagementChange => ({
   id: s(l.id),
   workspaceId: s(l.workspace_id),
@@ -396,8 +401,8 @@ export const toChange = (l: Line): ManagementChange => ({
   alvoId: s(l.target_id),
   alvoNome: s(l.target_name),
   acao: s(l.action) as ManagementChange['acao'],
-  antes: l.before_data == null ? null : json<Record<string, unknown>>(l.before_data, {}),
-  depois: json<Record<string, unknown>>(l.after_data, {}),
+  antes: l.before_data == null ? null : changeData(l, l.before_data),
+  depois: changeData(l, l.after_data),
   autorTipo: s(l.author_type) as ManagementChange['autorTipo'],
   autorId: or(l.author_id),
   emNomeDe: or(l.on_behalf_of),
@@ -417,7 +422,7 @@ export const toProposal = (l: Line): Proposal => ({
   conversaId: or(l.conversation_id),
   titulo: s(l.title),
   porque: s(l.why),
-  itens: json<ManagementItem[]>(l.items, []),
+  itens: json<ManagementItem[]>(l.items, []).map(englishManagementItem),
   estado: s(l.state) as Proposal['estado'],
   decididaPor: or(l.decided_by),
   decididaEm: l.decided_at == null ? null : n(l.decided_at),

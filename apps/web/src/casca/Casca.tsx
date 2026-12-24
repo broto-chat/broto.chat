@@ -10,12 +10,12 @@ import { useMandaParaOApp } from '../ganchos/ponte'
 import { usePreferencia } from '../ganchos/preferencia'
 import { useAcentoDoWorkspace } from '../primitivas/acentoWorkspace'
 import { iniciais } from '../primitivas/base'
-import { Icone } from '../primitivas/Icone'
+import { Icone, type NomeIcone } from '../primitivas/Icone'
 import { Atalhos } from './Atalhos'
 import { Busca } from './Busca'
 import { DiscoCheio } from './DiscoCheio'
 import { FaixaSemHttps } from './FaixaSemHttps'
-import { ListaLateral } from './Lista'
+import { type ItemDoMenuPrincipal, ListaLateral } from './Lista'
 import { achaRota, paginaDe, rotasEmOrdem } from './rotas'
 
 const ROTAS = rotasEmOrdem(FUNCOES)
@@ -108,7 +108,7 @@ export function Casca({ caminho }: { caminho: string }) {
 
   const pagina = paginaDe(FUNCOES, rota)
   const rodando = Object.values(execucoes).some((x) => x.estado === 'running' || x.estado === 'queued')
-  const paginas = [
+  const itensDoMenu: Omit<ItemDoMenuPrincipal, 'ativo'>[] = [
     { chave: 'inicio', icone: 'inicio', rotulo: t('shell.rail.home'), rota: '' },
     { chave: 'caixa', icone: 'caixa', rotulo: t('shell.rail.inbox'), rota: '/caixa', pede, vivo: caixaNova },
     { chave: 'trabalho', icone: 'tarefas', rotulo: t('shell.rail.work'), rota: '/trabalho' },
@@ -121,7 +121,8 @@ export function Casca({ caminho }: { caminho: string }) {
       rota: '/biblioteca',
       vivo: bibliotecaNova,
     },
-  ].map((p) => ({
+  ]
+  const paginas = itensDoMenu.map((p) => ({
     ...p,
     ativo: (p.chave === pagina || (p.chave === 'equipe' && pagina === 'agentes')) && !listaCelular,
   }))
@@ -248,7 +249,7 @@ function ItemTrilho({
   so,
   titulo,
 }: {
-  icone: string
+  icone: NomeIcone
   rotulo: string
   titulo?: string
   ativo: boolean

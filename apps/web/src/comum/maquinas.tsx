@@ -1,7 +1,7 @@
 import type { Agent, Machine, Workspace } from '@broto/types'
 import { useState } from 'react'
 import { quando } from '../primitivas/base'
-import { Icone } from '../primitivas/Icone'
+import { Icone, type NomeIcone } from '../primitivas/Icone'
 import { t, useT } from './i18n'
 
 export const maquinaDoAgente = (
@@ -13,7 +13,7 @@ export const TIPOS: {
   tipo: Machine['tipo']
   titulo: string
   texto: string
-  icone: string
+  icone: NomeIcone
   emBreve?: boolean
 }[] = [
   {

@@ -20,7 +20,7 @@ import { Botao, BotaoIcone, hora, Segmentado } from '../../primitivas/base'
 import { Esqueleto, Falha } from '../../primitivas/Estados'
 import { relogio } from '../../primitivas/gravador'
 import { Icone } from '../../primitivas/Icone'
-import { Menu } from '../../primitivas/Menu'
+import { type ItemMenu, Menu } from '../../primitivas/Menu'
 import { Confirma } from '../../primitivas/Modal'
 import {
   continuaReuniao,
@@ -389,7 +389,7 @@ export function PaginaReuniao({ id }: { id: string }) {
                       () => avisa(t('meetings.copyFailed'), { erro: true }),
                     ),
                 },
-                ...destinos.map((c, i) => ({
+                ...destinos.map((c, i): ItemMenu => ({
                   rotulo: t('meetings.page.sendTo', { name: `${c.tipo === 'channel' ? '#' : ''}${c.nome}` }),
                   icone: c.tipo === 'channel' ? 'hash' : 'conversa',
                   separa: i === 0,
@@ -413,7 +413,7 @@ export function PaginaReuniao({ id }: { id: string }) {
                   ? [
                       {
                         rotulo: refazendo ? t('meetings.page.redoing') : t('meetings.page.redo'),
-                        icone: 'reiniciar',
+                        icone: 'reiniciar' as const,
                         faz: () => {
                           if (refazendo) return
                           setRefazendo(true)
@@ -429,7 +429,13 @@ export function PaginaReuniao({ id }: { id: string }) {
                     ]
                   : []),
                 ...(r.estado !== 'recording'
-                  ? [{ rotulo: t('meetings.page.fixName'), icone: 'lapis', faz: () => setCorrigindo(true) }]
+                  ? [
+                      {
+                        rotulo: t('meetings.page.fixName'),
+                        icone: 'lapis' as const,
+                        faz: () => setCorrigindo(true),
+                      },
+                    ]
                   : []),
                 {
                   rotulo: t('meetings.page.delete'),

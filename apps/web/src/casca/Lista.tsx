@@ -8,7 +8,7 @@ import { type Chave, useT } from '../comum/i18n'
 import { FUNCOES } from '../funcoes/indice'
 import { usePreferencia } from '../ganchos/preferencia'
 import { Broto } from '../primitivas/Broto'
-import { Icone } from '../primitivas/Icone'
+import { Icone, type NomeIcone } from '../primitivas/Icone'
 import { IconePerfil, lePerfil, PERFIL_PADRAO } from '../primitivas/IconePerfil'
 import { Menu } from '../primitivas/Menu'
 import { ItemComPonteiro } from '../primitivas/ponteiro'
@@ -36,7 +36,7 @@ const FRASE_DO_PEDIDO: Record<Pedido, Chave> = {
 
 export interface ItemDoMenuPrincipal {
   chave: string
-  icone: string
+  icone: NomeIcone
   rotulo: string
   rota: string
   ativo: boolean
@@ -227,7 +227,7 @@ export function ListaLateral({
               ? [
                   {
                     rotulo: t('shell.list.markRead'),
-                    icone: 'ok',
+                    icone: 'ok' as const,
                     faz: async () => {
                       await api.lida(ws, c.id).catch(() => {})
                       recarrega()
@@ -240,17 +240,19 @@ export function ListaLateral({
               icone: 'arquivo',
               faz: () => alternaConversa('arquivadas', i.chave),
             },
-            ...(a ? [{ rotulo: t('shell.list.profile'), icone: 'bot', faz: () => ir(`/a/${a.id}`) }] : []),
+            ...(a
+              ? [{ rotulo: t('shell.list.profile'), icone: 'bot' as const, faz: () => ir(`/a/${a.id}`) }]
+              : []),
             ...(c?.tipo === 'channel' && painel.cargo !== 'member'
               ? [
                   {
                     rotulo: t('shell.list.rename'),
-                    icone: 'lapis',
+                    icone: 'lapis' as const,
                     faz: () => setRenomeia({ id: c.id, nome: c.nome }),
                   },
                   {
                     rotulo: t('shell.list.deleteChannel'),
-                    icone: 'lixo',
+                    icone: 'lixo' as const,
                     perigo: true,
                     faz: () => setApagar(c.id),
                   },

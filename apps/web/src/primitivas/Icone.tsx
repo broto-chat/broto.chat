@@ -1,4 +1,4 @@
-const P: Record<string, string> = {
+const P = {
   inicio: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
   conversa: 'M21 12a8 8 0 0 1-11.5 7.2L4 20l1-4.6A8 8 0 1 1 21 12z',
   trabalho: 'M4 4h16v16H4zM8 12l3 3 5-6',
@@ -88,14 +88,19 @@ const P: Record<string, string> = {
   notebook: 'M5 6h14v9H5zM3 18h18',
   ajustes2: 'M4 8h9M17 8h3M4 16h3M11 16h9M15 6v4M9 14v4',
   semana: 'M4 5h16v16H4zM4 10h16M9 3v4M15 3v4M8 14h2M12 14h2M16 14h0M8 17h2M12 17h2',
-}
+} satisfies Record<string, string>
+
+export type NomeIcone = keyof typeof P
+
+export const iconeOu = (nome: string, reserva: NomeIcone): NomeIcone =>
+  Object.hasOwn(P, nome) ? (nome as NomeIcone) : reserva
 
 export function Icone({
   nome,
   tamanho = 18,
   className,
 }: {
-  nome: keyof typeof P | string
+  nome: NomeIcone
   tamanho?: number
   className?: string
 }) {
@@ -112,7 +117,7 @@ export function Icone({
       strokeLinejoin="round"
       className={`icone ${className ?? ''}`}
     >
-      <path d={P[nome] ?? P.pontos} />
+      <path d={P[nome]} />
     </svg>
   )
 }

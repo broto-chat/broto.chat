@@ -1,11 +1,11 @@
 import { translate, translatePlural } from '@broto/types'
 import type { ReactNode } from 'react'
 import { Botao } from './base'
-import { Icone } from './Icone'
+import { Icone, type NomeIcone } from './Icone'
 
 export type EstadoSaude = 'ok' | 'atencao' | 'problema'
 
-export const ESTADO_SAUDE: Record<EstadoSaude, { texto: string; icone: string }> = {
+export const ESTADO_SAUDE: Record<EstadoSaude, { texto: string; icone: NomeIcone }> = {
   ok: {
     get texto() {
       return translate('ui.health.ok')

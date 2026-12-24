@@ -5,7 +5,7 @@ import { useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
 import { camadasDoAgente, decideCategoria, Efeito, heranca, Regras } from '../../primitivas/Autonomia'
 import { Botao, Segmentado } from '../../primitivas/base'
-import { Icone } from '../../primitivas/Icone'
+import { Icone, type NomeIcone } from '../../primitivas/Icone'
 import { IconeApp } from '../../primitivas/IconeApp'
 import { AutonomiaAgente } from './AutonomiaAgente'
 import { Salvar, useSalva } from './comum'
@@ -23,7 +23,7 @@ const CATEGORIA: Record<string, ActionCategory> = {
   apps: 'apps',
 }
 
-const ICONE: Record<string, string> = {
+const ICONE: Record<string, NomeIcone> = {
   arquivos: 'pasta',
   comandos: 'terminal',
   web: 'globo',

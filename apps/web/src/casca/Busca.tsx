@@ -10,7 +10,7 @@ import { useCarrega } from '../ganchos/carga'
 import { useFoco } from '../ganchos/dom'
 import { Broto } from '../primitivas/Broto'
 import { quando } from '../primitivas/base'
-import { Icone } from '../primitivas/Icone'
+import { Icone, type NomeIcone } from '../primitivas/Icone'
 import { filtrosDaBusca, pedacosDoTrecho, porNome } from './buscaFiltros'
 
 const GRUPOS: Record<string, Chave> = {
@@ -21,7 +21,7 @@ const GRUPOS: Record<string, Chave> = {
   biblioteca: 'shell.search.group.library',
 }
 
-const PAGINAS: [Chave, string, string, Chave][] = [
+const PAGINAS: [Chave, string, NomeIcone, Chave][] = [
   ['shell.search.page.home', '', 'inicio', 'shell.search.kind.page'],
   ['shell.search.page.agents', '/agentes', 'bot', 'shell.search.kind.page'],
   ['shell.search.page.tasks', '/trabalho/tarefas', 'trabalho', 'shell.search.kind.page'],

@@ -253,7 +253,13 @@ export function DetalheTarefa({
           className="tarefa-mais"
           itens={[
             ...(tf.estado === 'done'
-              ? [{ rotulo: t('work.task.archive'), icone: 'arquivo', faz: () => muda({ arquivada: true }) }]
+              ? [
+                  {
+                    rotulo: t('work.task.archive'),
+                    icone: 'arquivo' as const,
+                    faz: () => muda({ arquivada: true }),
+                  },
+                ]
               : []),
             { rotulo: t('work.task.delete'), icone: 'lixo', perigo: true, faz: () => apaga() },
           ]}

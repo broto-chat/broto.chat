@@ -3,7 +3,7 @@ import { useState } from 'react'
 import type { ItemResumo, ResumoDeVolta as Resumo } from '../../cliente/api'
 import { type Chave as ChaveI18n, t, useT } from '../../comum/i18n'
 import { quando } from '../../primitivas/base'
-import { Icone } from '../../primitivas/Icone'
+import { Icone, type NomeIcone } from '../../primitivas/Icone'
 
 const POR_GRUPO = 3
 
@@ -11,7 +11,7 @@ const GRUPOS = [
   { chave: 'esperando', rotulo: 'chat.away.waiting', icone: 'relogio' },
   { chave: 'falhou', rotulo: 'chat.away.failed', icone: 'falhou' },
   { chave: 'feito', rotulo: 'chat.away.done', icone: 'feito' },
-] as const satisfies readonly { chave: string; rotulo: ChaveI18n; icone: string }[]
+] as const satisfies readonly { chave: string; rotulo: ChaveI18n; icone: NomeIcone }[]
 
 type Chave = (typeof GRUPOS)[number]['chave']
 

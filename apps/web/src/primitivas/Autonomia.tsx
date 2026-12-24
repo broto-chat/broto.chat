@@ -18,7 +18,7 @@ import {
   type Workspace,
   type WorkspacePolicy,
 } from '@broto/types'
-import { Icone } from './Icone'
+import { Icone, type NomeIcone } from './Icone'
 
 const EXEMPLO: Record<ActionCategory, Pick<Action, 'risco' | 'nivel'>> = {
   dinheiro: { risco: 'high', nivel: 'escrever' },
@@ -61,7 +61,7 @@ const ROTULO: Record<ActionDecision, string> = {
     return translate('ui.autonomy.deny')
   },
 }
-const ICONE: Record<ActionDecision, string> = { permitir: 'ok', perguntar: 'cadeado', negar: 'x' }
+const ICONE: Record<ActionDecision, NomeIcone> = { permitir: 'ok', perguntar: 'cadeado', negar: 'x' }
 
 export function Efeito({ camadas, compacto }: { camadas: AutonomyLayers; compacto?: boolean }) {
   const linhas = CATEGORIES.map((c) => ({ c, v: decideCategoria(c.id, camadas) }))

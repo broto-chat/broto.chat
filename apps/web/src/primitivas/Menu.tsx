@@ -1,7 +1,7 @@
 import { translate } from '@broto/types'
 import { type ReactNode, useCallback, useRef, useState } from 'react'
 import { Balao, useBalao } from './Escolha'
-import { Icone } from './Icone'
+import { Icone, type NomeIcone } from './Icone'
 
 export function indiceMenu(tecla: string, atual: number, total: number): number | null {
   if (total <= 0) return null
@@ -48,7 +48,7 @@ export function ariaAtalho(atalho: string, mac = ehMac()): string {
 
 export interface ItemMenu {
   rotulo: string
-  icone?: string
+  icone?: NomeIcone
   perigo?: boolean
   desativado?: boolean
   separa?: boolean
@@ -68,7 +68,7 @@ export function Menu({
 }: {
   itens: ItemMenu[]
   rotulo: string
-  icone?: string
+  icone?: NomeIcone
   gatilho?: ReactNode
   className?: string
   classeBase?: string

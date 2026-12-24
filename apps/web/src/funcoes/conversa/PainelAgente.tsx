@@ -13,7 +13,7 @@ import { Broto, reage } from '../../primitivas/Broto'
 import { ESTADO_INFO, iniciais, quando } from '../../primitivas/base'
 import { CartaoComPonteiro } from '../../primitivas/CartaoComPonteiro'
 import { NOME_CARGO } from '../../primitivas/Gente'
-import { Icone } from '../../primitivas/Icone'
+import { Icone, type NomeIcone } from '../../primitivas/Icone'
 import { ComputadorAba as Computador } from './ComputadorAba'
 import { ComputadorDoAgente, MiniaturaTela } from './ComputadorDoAgente'
 import { PermissoesCanal, resumoPermissoes } from './PermissoesCanal'
@@ -26,7 +26,7 @@ function Linha({
   valor,
   onClick,
 }: {
-  icone: string
+  icone: NomeIcone
   rotulo: string
   valor: ReactNode
   onClick: () => void
@@ -181,7 +181,7 @@ export function PainelAgente({
                       >
                         {e.estado !== 'ready' && (
                           <Icone
-                            nome={e.estado === 'failed' ? 'failed' : 'relogio'}
+                            nome={e.estado === 'failed' ? 'falhou' : 'relogio'}
                             tamanho={15}
                             className={`papel-texto-${e.estado === 'failed' ? 'erro' : e.estado === 'waiting' ? 'atencao' : 'neutro'}`}
                           />

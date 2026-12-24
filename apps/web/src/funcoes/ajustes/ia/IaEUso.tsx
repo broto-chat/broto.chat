@@ -312,7 +312,7 @@ function ContasDeIa({
                           ? [
                               {
                                 rotulo: t('settings.ai.accounts.signinAgain'),
-                                icone: 'chave',
+                                icone: 'chave' as const,
                                 faz: () => setAdicionando({ reentra: c }),
                               },
                             ]

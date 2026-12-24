@@ -11,7 +11,7 @@ import { useCarrega } from '../../ganchos/carga'
 import { Broto } from '../../primitivas/Broto'
 import { Botao, Segmentado } from '../../primitivas/base'
 import { Escolha } from '../../primitivas/Escolha'
-import { Icone } from '../../primitivas/Icone'
+import { Icone, type NomeIcone } from '../../primitivas/Icone'
 import { codigoDoPerfil, EscolheIcone, lePerfil } from '../../primitivas/IconePerfil'
 import { Linha } from '../../primitivas/Linha'
 import { MarcaWorkspace } from '../../primitivas/MarcaWorkspace'
@@ -37,7 +37,9 @@ import { Auditoria, baixaCsv, curto, PrecosProprios, rotuloDia, TetoDoMes } from
 import { VersaoNoRodape } from './VersaoNoRodape'
 import { VisaoGeral } from './VisaoGeral'
 
-const GRUPOS: { titulo: Chave; itens: [string, Chave, string][] }[] = [
+type ItemDeGrupo = [string, Chave, NomeIcone]
+
+const GRUPOS: { titulo: Chave; itens: ItemDeGrupo[] }[] = [
   {
     titulo: 'settings.nav.you',
     itens: [
@@ -171,9 +173,13 @@ export function Ajustes({
           itens: [
             ['claude', 'settings.nav.claude', 'terminal'],
             ['onde', 'settings.nav.whereBrotoRuns', 'globo'],
-            ...(comServidor ? [['servidor', 'settings.nav.server', 'servidor']] : []),
-            ...(ponteDoApp() ? [['computador', 'settings.nav.thisComputer', 'notebook']] : []),
-          ] as [string, Chave, string][],
+            ...(comServidor
+              ? ([['servidor', 'settings.nav.server', 'servidor']] satisfies ItemDeGrupo[])
+              : []),
+            ...(ponteDoApp()
+              ? ([['computador', 'settings.nav.thisComputer', 'notebook']] satisfies ItemDeGrupo[])
+              : []),
+          ] as ItemDeGrupo[],
         },
       ]
         .map((g) => ({
@@ -188,7 +194,11 @@ export function Ajustes({
             ? [
                 {
                   titulo: achados.length ? t('settings.page.found') : t('settings.page.nothingFound'),
-                  itens: achados.map((a) => ({ chave: a.caminho, rotulo: t(a.titulo), icone: 'filtro' })),
+                  itens: achados.map((a) => ({
+                    chave: a.caminho,
+                    rotulo: t(a.titulo),
+                    icone: 'filtro' as const,
+                  })),
                 },
               ]
             : [],

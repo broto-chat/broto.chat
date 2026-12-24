@@ -1,6 +1,6 @@
 import { createContext, type ReactNode, useContext, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Icone } from './Icone'
+import { Icone, type NomeIcone } from './Icone'
 
 export function DicaTitulo({ texto }: { texto?: string }) {
   if (!texto) return null
@@ -14,7 +14,7 @@ export function DicaTitulo({ texto }: { texto?: string }) {
 export interface ItemNav {
   chave: string
   rotulo: string
-  icone?: string
+  icone?: NomeIcone
   marca?: ReactNode
   contador?: number
 }

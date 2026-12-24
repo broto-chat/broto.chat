@@ -5,7 +5,7 @@ import { useAvisoDeDigitacao } from '../ganchos/digitacao'
 import { useAlturaDoTexto } from '../ganchos/dom'
 import { Broto } from '../primitivas/Broto'
 import { horaMensagem, iniciais } from '../primitivas/base'
-import { Icone } from '../primitivas/Icone'
+import { Icone, type NomeIcone } from '../primitivas/Icone'
 import {
   CartaoAprovacao,
   CartaoEntrega,
@@ -38,7 +38,12 @@ export const RISCO: Record<Approval['risco'], string> = {
 export function Passos({ itens, aberto: inicial }: { itens: Step[]; aberto: boolean }) {
   const { plural } = useT()
   const [aberto, setAberto] = useState(inicial)
-  const icone = { feito: 'ok', rodando: 'relogio', falhou: 'x', esperando: 'cadeado' }
+  const icone: Record<Step['estado'], NomeIcone> = {
+    feito: 'ok',
+    rodando: 'relogio',
+    falhou: 'x',
+    esperando: 'cadeado',
+  }
   return (
     <div className="passos">
       <button

@@ -221,19 +221,19 @@ function CartaoSetor({
                 ? [
                     {
                       rotulo: t('team.dept.moveUp'),
-                      icone: 'cima',
+                      icone: 'cima' as const,
                       desativado: primeiro,
                       faz: () => ordena(-1),
                     },
                     {
                       rotulo: t('team.dept.moveDown'),
-                      icone: 'baixo',
+                      icone: 'baixo' as const,
                       desativado: ultimo,
                       faz: () => ordena(1),
                     },
                     {
                       rotulo: t('team.dept.delete'),
-                      icone: 'lixo',
+                      icone: 'lixo' as const,
                       perigo: true,
                       separa: true,
                       faz: () => setApaga(true),

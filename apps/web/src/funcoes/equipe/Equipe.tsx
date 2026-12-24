@@ -2,7 +2,7 @@ import { vai } from '../../cliente/rota'
 import { useEstado, usePode } from '../../cliente/store'
 import { type Chave, useT } from '../../comum/i18n'
 import { usePreferencia } from '../../ganchos/preferencia'
-import { Icone } from '../../primitivas/Icone'
+import { Icone, type NomeIcone } from '../../primitivas/Icone'
 import { Menu } from '../../primitivas/Menu'
 import { Agentes, type VistaAgentes } from './Agentes'
 import { Governanca } from './Governanca'
@@ -18,7 +18,7 @@ const ABAS: [string, Chave][] = [
   ['organograma', 'team.views.orgChart'],
 ]
 
-const MAIS: [string, Chave, string][] = [
+const MAIS: [string, Chave, NomeIcone][] = [
   ['mapa', 'team.views.map', 'hash'],
   ['pedidos', 'team.views.requests', 'conversa'],
   ['setores', 'team.views.departments', 'pilha'],

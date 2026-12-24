@@ -5,7 +5,7 @@ import { useEstado } from '../../cliente/store'
 import { type Chave, useT } from '../../comum/i18n'
 import { useCarrega } from '../../ganchos/carga'
 import { Botao, quando } from '../../primitivas/base'
-import { Icone } from '../../primitivas/Icone'
+import { Icone, type NomeIcone } from '../../primitivas/Icone'
 import { ponteDoApp } from './Computador'
 import { ParearCelularSecao } from './ParearCelularSecao'
 import { useAtualizacaoServidor } from './servidor/Atualizacao'
@@ -26,7 +26,7 @@ function Bloco({
   detalhe,
   children,
 }: {
-  icone: string
+  icone: NomeIcone
   titulo: string
   texto: string
   detalhe?: { rotulo: string; vai: () => void }

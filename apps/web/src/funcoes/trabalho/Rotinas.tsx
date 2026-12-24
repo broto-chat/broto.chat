@@ -301,7 +301,7 @@ function DetalheRotina({ rotina: r, fecha }: { rotina: RotinaD; fecha: () => voi
           {vezes.map((e) => (
             <li key={e.id}>
               <Icone
-                nome={e.estado === 'ready' ? 'done' : e.estado === 'failed' ? 'failed' : 'relogio'}
+                nome={e.estado === 'ready' ? 'feito' : e.estado === 'failed' ? 'falhou' : 'relogio'}
                 tamanho={14}
                 className={`papel-texto-${e.estado === 'failed' ? 'erro' : e.estado === 'ready' ? 'pronto' : 'neutro'}`}
               />

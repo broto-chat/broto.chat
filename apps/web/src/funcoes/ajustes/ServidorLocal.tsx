@@ -5,12 +5,12 @@ import { useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
 import { useRelataVoltaDaAtualizacao } from '../../ganchos/ponte'
 import { Botao, Interruptor, quando, Segmentado } from '../../primitivas/base'
-import { Icone } from '../../primitivas/Icone'
+import { Icone, type NomeIcone } from '../../primitivas/Icone'
 import { Linha } from '../../primitivas/Linha'
 import { type Ponte, VersaoInstalada } from './Computador'
 import { deveAvisar, relatoDaVolta } from './versaoDesfeita'
 
-const ICONE_ATIVIDADE: Record<string, string> = {
+const ICONE_ATIVIDADE: Record<string, NomeIcone> = {
   app: 'computador',
   uso: 'agente',
   servidor: 'terminal',

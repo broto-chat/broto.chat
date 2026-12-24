@@ -3,7 +3,7 @@ import { useEstado } from '../cliente/store'
 import { useT } from '../comum/i18n'
 import { saiDaConta } from '../comum/sair'
 import { useEvento } from '../ganchos/evento'
-import { Icone } from '../primitivas/Icone'
+import { Icone, type NomeIcone } from '../primitivas/Icone'
 
 export function MenuConta({
   fecha,
@@ -19,7 +19,7 @@ export function MenuConta({
   const painel = useEstado((e) => e.painel)
   const conta = useEstado((e) => e.conta)
   if (!painel || !conta?.pessoa) return null
-  const item = (icone: string, rotulo: string, f: () => void, classe = '') => (
+  const item = (icone: NomeIcone, rotulo: string, f: () => void, classe = '') => (
     <button
       type="button"
       className={classe}

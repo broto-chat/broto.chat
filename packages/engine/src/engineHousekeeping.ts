@@ -5,10 +5,10 @@ import {
   DEFAULT_HOUSEKEEPING,
   type FolderMeasurement,
   HOUSEKEEPING_GROUP,
-  HOUSEKEEPING_OPTIONS,
   type HousekeepingDecision,
   type HousekeepingFinding,
   healthOf,
+  housekeepingOptions,
   type Id,
   lowDisk,
   readableSpace,
@@ -241,7 +241,8 @@ export class Housekeeping {
     const nudged = new Set<Id>()
     for (const t of tasks) {
       const key = `tarefa:${t.id}`
-      const problem = taskProblem(t, this.achados.taskRuns(t.id), t0)
+      const language = this.languageFor(this.recipient(ws, housekeeper))
+      const problem = taskProblem(t, this.achados.taskRuns(t.id), t0, language)
       const before = this.achados.byKey(ws.id, key)
       if (!problem) {
         if (before && before.estado !== 'resolved' && !this.followWaiting(before, t)) {
@@ -301,11 +302,12 @@ export class Housekeeping {
       when(this.d.db.events(ws.id, 1, { tipo: 'zeladoria.resumo' })[0]) ??
       when(this.d.db.events(ws.id, 1, { tipo: 'zeladoria.zelador' })[0])
     if (!start || this.agora - start < SUMMARY_EVERY_MS) return
+    const person = this.recipient(ws, housekeeper)
     const text = weekSummary(
       this.d.db.events(ws.id, 500, { tipo: 'zeladoria.', desde: start }),
       this.achados.open(ws.id),
+      this.languageFor(person),
     )
-    const person = this.recipient(ws, housekeeper)
     if (!text || !housekeeper || !person) return
     this.d.posta(this.d.direta(ws.id, person, housekeeper).id, housekeeper, text)
     this.d.db.register({
@@ -319,10 +321,15 @@ export class Housekeeping {
   }
 
   private async taskQuestion(t: Task, tasks: Task[], reason: string, housekeeper: Agent | null) {
-    const base = `Task #${t.numero} (${t.titulo.slice(0, 80)}) ${reason}.`
+    const { t: text } = this.textsFor(this.recipient(this.d.db.workspace(t.workspaceId), housekeeper))
+    const base = text('housekeeping.question.base', {
+      number: t.numero,
+      title: t.titulo.slice(0, 80),
+      reason,
+    })
+    const plain = `${base} ${text('housekeeping.question.what')}`
     const candidate = candidatesForReplacement(t, tasks, this.agora)
-    if (!housekeeper || !this.d.julga || housekeeper.provedor === 'demo' || !candidate.length)
-      return `${base} What should I do with it?`
+    if (!housekeeper || !this.d.julga || housekeeper.provedor === 'demo' || !candidate.length) return plain
     const response = await this.d
       .julga(housekeeper, REPLACED_SYSTEM, judgmentRequest(t, candidate))
       .catch(() => '')
@@ -331,10 +338,17 @@ export class Housekeeping {
       candidate.map((c) => c.numero),
     )
     const other = j ? candidate.find((c) => c.numero === j.substituidaPor) : null
-    if (!j || !other) return `${base} What should I do with it?`
-    return `${base} It looks like #${other.numero} (${other.titulo.slice(0, 80)}) took its place${
-      j.porque ? `: ${j.porque.replace(/\.$/, '')}` : ''
-    }. If so, discontinuing removes this one from the board. What should I do with it?`
+    if (!j || !other) return plain
+    const replaced = text(
+      j.porque ? 'housekeeping.question.replacedBecause' : 'housekeeping.question.replaced',
+      { number: other.numero, title: other.titulo.slice(0, 80), why: j.porque.replace(/\.$/, '') },
+    )
+    return [
+      base,
+      replaced,
+      text('housekeeping.question.discontinue'),
+      text('housekeeping.question.what'),
+    ].join(' ')
   }
 
   private async housekeepCopies(
@@ -390,7 +404,8 @@ export class Housekeeping {
         }
         continue
       }
-      const reason = copyNote(c).split('\n')[0] as string
+      const { t: text } = this.textsFor(agent.responsavelId ?? housekeeper?.responsavelId ?? null)
+      const reason = text('housekeeping.copy.reason', { folder: c.pasta })
       const finding =
         before && before.estado !== 'resolved'
           ? before
@@ -413,13 +428,15 @@ export class Housekeeping {
                   tipo: 'routine',
                   chave: `zeladoria:${finding.id}:${t0}`,
                   texto: copyNote(c),
-                  titulo: `Housekeeping: ${c.pasta}`.slice(0, 80),
+                  titulo: `${text('housekeeping.role')}: ${c.pasta}`.slice(0, 80),
                 })
             : null,
         pessoa: () => agent.responsavelId ?? housekeeper?.responsavelId ?? null,
-        pergunta: `The copy ${c.pasta} of ${agent.nome} has unsaved work from a job that ended${
-          task ? ` (task #${task.numero})` : ''
-        }. Continuing asks ${agent.nome} to save it; discontinuing keeps everything in a commit on the local branch and removes the folder. What should I do?`,
+        pergunta: text(task ? 'housekeeping.copy.questionTask' : 'housekeeping.copy.question', {
+          folder: c.pasta,
+          name: agent.nome,
+          number: task?.numero ?? '',
+        }),
       })
     }
   }
@@ -455,13 +472,16 @@ export class Housekeeping {
     r.medidas++
   }
 
-  private textsFor(personId: Id | null) {
-    const person = personId ? this.d.db.person(personId) : null
-    return coreTranslator(screenLanguage(person?.idioma))
+  private languageFor(personId: Id | null) {
+    return screenLanguage(personId ? this.d.db.person(personId)?.idioma : null)
   }
 
-  private recipient(ws: Workspace, housekeeper: Agent | null, preferred: Id | null = null) {
-    if (!housekeeper) return null
+  private textsFor(personId: Id | null) {
+    return coreTranslator(this.languageFor(personId))
+  }
+
+  private recipient(ws: Workspace | null, housekeeper: Agent | null, preferred: Id | null = null) {
+    if (!housekeeper || !ws) return null
     const members = new Set(this.d.db.members(ws.id).map((m) => m.id))
     return [preferred, housekeeper.responsavelId].find((p): p is Id => Boolean(p && members.has(p))) ?? null
   }
@@ -601,12 +621,16 @@ export class Housekeeping {
         continue
       }
       const days = Math.round((t0 - agent.estadoDesde) / (24 * 60 * 60_000))
-      const reason = `${agent.nome} was archived ${days} days ago and the folder still takes ${readableSpace(measure.pastaKb)}`
+      const { t: text, plural } = this.textsFor(agent.responsavelId ?? housekeeper?.responsavelId ?? null)
+      const reason = plural('housekeeping.archived.reason', days, {
+        name: agent.nome,
+        size: readableSpace(measure.pastaKb),
+      })
       const a = this.openOrFollow(ws, key, { tipo: 'archived_folder', agenteId: agent.id, motivo: reason })
       await this.advance(a, reason, housekeeper, r, {
         cutuca: null,
         pessoa: () => agent.responsavelId,
-        pergunta: `${reason}. Continuing keeps the folder; discontinuing deletes its files, with no way back. What should I do?`,
+        pergunta: text('housekeeping.archived.question', { reason }),
       })
     }
   }
@@ -670,7 +694,7 @@ export class Housekeeping {
       chave: `zeladoria:${a.id}:pergunta:${this.agora}`,
       conversaId: conversation.id,
       pessoaId: person,
-      texto: requestOnHousekeeper(a.id, text, HOUSEKEEPING_OPTIONS),
+      texto: requestOnHousekeeper(a.id, text, housekeepingOptions(this.languageFor(person))),
       titulo: this.textsFor(person).t('housekeeping.role'),
     })
     this.achados.change(a.id, { estado: 'asked', motivo: reason, pergunta: text, ate: null })
@@ -729,7 +753,10 @@ export function applyDecision(
     d.db.commentTask(task.id, {
       autorTipo: 'agent',
       autorId: who.agenteId,
-      texto: `Discontinued by decision of ${personName}. Its work copies are kept in a commit on the local branch and leave the folder.`,
+      texto: coreTranslator(screenLanguage(who.pessoaId ? d.db.person(who.pessoaId)?.idioma : null)).t(
+        'housekeeping.discontinued',
+        { name: personName },
+      ),
     })
   }
   if (a.tipo === 'archived_folder') {

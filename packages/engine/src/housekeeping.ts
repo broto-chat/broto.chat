@@ -1,4 +1,5 @@
-import type { FindingType, Run, RunState, Task } from '@broto/types'
+import type { FindingType, Run, RunState, Task, WorkspaceLanguage } from '@broto/types'
+import { coreTranslator } from './catalogs/core'
 
 const HOUR = 60 * 60_000
 const DAY = 24 * HOUR
@@ -108,17 +109,20 @@ export interface TaskWithProblem {
   motivo: string
 }
 
-const time = (ms: number) => {
+const time = (ms: number, language: WorkspaceLanguage) => {
+  const { plural } = coreTranslator(language)
   const h = Math.round(ms / HOUR)
-  if (h < 48) return `${h} hour${h === 1 ? '' : 's'}`
-  return `${Math.round(ms / DAY)} days`
+  if (h < 48) return plural('housekeeping.time.hours', h)
+  return plural('housekeeping.time.days', Math.round(ms / DAY))
 }
 
 export function taskProblem(
   t: Pick<Task, 'estado' | 'arquivada' | 'agenteId' | 'atualizadoEm' | 'progresso' | 'plano'>,
   runs: Pick<Run, 'estado' | 'atualizadoEm' | 'erro'>[],
   now: number,
+  language: WorkspaceLanguage = 'en',
 ): TaskWithProblem | null {
+  const { t: text, plural } = coreTranslator(language)
   if (t.arquivada || t.estado === 'done') return null
   if (runs.some((e) => ALIVE.includes(e.estado))) return null
   const lastOne = runs[0]
@@ -126,26 +130,26 @@ export function taskProblem(
   const stop = now - touched
   if (t.estado === 'review')
     return stop >= FORGOTTEN_REVIEW_MS
-      ? { tipo: 'forgotten_task', motivo: `has been in review for ${time(stop)} and nobody looked` }
+      ? { tipo: 'forgotten_task', motivo: text('housekeeping.task.review', { time: time(stop, language) }) }
       : null
   if (!t.agenteId) return null
   if (t.estado === 'todo')
     return stop >= PENDING_FORGOTTEN_MS
-      ? { tipo: 'forgotten_task', motivo: `has been assigned for ${time(stop)} and has not started` }
+      ? { tipo: 'forgotten_task', motivo: text('housekeeping.task.pending', { time: time(stop, language) }) }
       : null
   if (stop < STOP_AFTER_MS) return null
   const open = t.plano.filter((i) => !i.feito).length
   const because = !lastOne
-    ? 'no work ran on it'
+    ? text('housekeeping.task.noRun')
     : lastOne.estado === 'failed'
-      ? `the last run failed${lastOne.erro ? ` (${lastOne.erro.slice(0, 120)})` : ''}`
+      ? `${text('housekeeping.task.failed')}${lastOne.erro ? ` (${lastOne.erro.slice(0, 120)})` : ''}`
       : lastOne.estado === 'stopped'
-        ? 'the last run was stopped'
-        : 'the last run ended without closing the task'
+        ? text('housekeeping.task.stopped')
+        : text('housekeeping.task.ended')
   return {
     tipo: 'stalled_task',
-    motivo: `has been in progress for ${time(stop)} with no work running: ${because}${
-      open ? `, with ${open} open ${open === 1 ? 'item' : 'items'} in the plan` : ''
+    motivo: `${text('housekeeping.task.stalled', { time: time(stop, language), because })}${
+      open ? `, ${plural('housekeeping.task.openItems', open)}` : ''
     }`,
   }
 }

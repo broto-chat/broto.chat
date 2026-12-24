@@ -1,7 +1,9 @@
 import type { HealthResponse, Id } from '@broto/types'
 import { z } from 'zod'
+import { eventsInLanguage } from '../auditLanguage'
 import { type CloudProvider, hostName, vpsCloudInit } from '../cloud'
 import type { RouteContext } from '../http/context'
+import { requestLanguage } from '../http/language'
 import { body, ofWs, RequestError } from '../http/request'
 import { listAcceptingOld } from '../http/schemas'
 import { hashToken, newToken } from '../machines'
@@ -259,7 +261,10 @@ export function machinesRoutes({
     const ws = c.get('workspace')
     const m = ofWs(db.machine(c.req.param('id')), ws)
     return c.json({
-      eventos: db.events(ws.id, 50, { tipo: 'maquina.', dado: ['maquinaId', m.id] }),
+      eventos: eventsInLanguage(
+        requestLanguage(c),
+        db.events(ws.id, 50, { tipo: 'maquina.', dado: ['maquinaId', m.id] }),
+      ),
       ordens: maquinas.record(m.id).slice(0, 100),
     })
   })

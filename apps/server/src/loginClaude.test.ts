@@ -238,7 +238,7 @@ describe('Claude accounts by login', () => {
     expect(r.dados.apelido).toBe('Claude 2')
     const audit = await owner('GET', `/api/w/${ws}/audit`)
     expect(audit.status).toBe(200)
-    expect(audit.texto).toContain('Connected the Claude account Claude 2')
+    expect(audit.texto).toContain('Conectou a conta Claude Claude 2')
     expect(audit.texto).not.toContain('bruna')
     await owner('DELETE', `${base()}/${r.dados.id}`)
   })

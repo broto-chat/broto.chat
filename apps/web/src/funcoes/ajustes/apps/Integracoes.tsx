@@ -3,19 +3,19 @@ import { useCallback, useState } from 'react'
 import { api } from '../../../cliente/api'
 import { useEstado } from '../../../cliente/store'
 import { useT } from '../../../comum/i18n'
-import { useCarrega } from '../../../ganchos/carga'
-import { avisa } from '../../../primitivas/Avisos'
+import { useLoad } from '../../../ganchos/load'
 import { Broto } from '../../../primitivas/Broto'
-import { Botao, BotaoIcone, Campo, quando } from '../../../primitivas/base'
-import { Esqueleto, Falha } from '../../../primitivas/Estados'
-import { Icone } from '../../../primitivas/Icone'
+import { Button, Field, IconButton, when } from '../../../primitivas/base'
+import { Icon } from '../../../primitivas/Icon'
 import { Menu } from '../../../primitivas/Menu'
 import { Modal } from '../../../primitivas/Modal'
+import { noticesNotify } from '../../../primitivas/Notices'
+import { Failure, Skeleton } from '../../../primitivas/States'
 import { TelegramSecao } from './Telegram'
 
 const copia = (texto: string, aviso: string) => {
   navigator.clipboard?.writeText(texto)
-  avisa(aviso)
+  noticesNotify(aviso)
 }
 
 export function Integracoes() {
@@ -35,8 +35,8 @@ export function Integracoes() {
       .then(setLista)
       .catch(() => setFalhou(true))
   }, [ws])
-  useCarrega(carrega, [carrega], { aviso: (a) => a.tipo === 'integracoes' })
-  useCarrega(
+  useLoad(carrega, [carrega], { aviso: (a) => a.tipo === 'integracoes' })
+  useLoad(
     () =>
       fetch('/api/health')
         .then((r) => r.json())
@@ -54,7 +54,7 @@ export function Integracoes() {
         <p className="campo-rotulo">{t('settings.apps.integrations.whereTheyCall')}</p>
         <div className="comando-copia">
           <code>{endereco}</code>
-          <BotaoIcone
+          <IconButton
             icone="copiar"
             rotulo={t('settings.apps.integrations.copyAddress')}
             onClick={() => copia(endereco, t('settings.apps.integrations.addressCopied'))}
@@ -63,32 +63,32 @@ export function Integracoes() {
       </section>
 
       {falhou ? (
-        <Falha nivel="h3" titulo={t('settings.apps.integrations.loadFailed')} aoTentar={carrega} />
+        <Failure nivel="h3" titulo={t('settings.apps.integrations.loadFailed')} aoTentar={carrega} />
       ) : !lista ? (
-        <Esqueleto rotulo={t('settings.apps.integrations.loading')} linhas={2} alturaMinima={100} />
+        <Skeleton rotulo={t('settings.apps.integrations.loading')} linhas={2} alturaMinima={100} />
       ) : lista.length === 0 ? (
         <div className="vazio-integracoes">
           <Broto cor="bleu" tamanho={72} estado="idle" />
           <h3>{t('settings.apps.integrations.emptyTitle')}</h3>
           <p className="discreto">{t('settings.apps.integrations.emptyHint')}</p>
-          <Botao tipo="principal" icone="mais" onClick={() => setNova(true)}>
+          <Button tipo="principal" icone="mais" onClick={() => setNova(true)}>
             {t('settings.apps.integrations.connectOne')}
-          </Botao>
+          </Button>
         </div>
       ) : (
         <section className="grupo-apps">
           <div className="linha">
             <h3>{t('settings.apps.integrations.external')}</h3>
             <span className="espaco" />
-            <Botao pequeno icone="mais" onClick={() => setNova(true)}>
+            <Button pequeno icone="mais" onClick={() => setNova(true)}>
               {t('settings.apps.integrations.connectOne')}
-            </Botao>
+            </Button>
           </div>
           <ul className="lista-apps">
             {lista.map((i) => (
               <li key={i.id} className="linha-conta">
                 <span className="icone-app" style={{ width: 34, height: 34 }} aria-hidden="true">
-                  <Icone nome="tomada" tamanho={17} />
+                  <Icon nome="tomada" tamanho={17} />
                 </span>
                 <span className="item-textos">
                   <span className="item-nome">{i.nome}</span>
@@ -106,7 +106,7 @@ export function Integracoes() {
                   <span className="item-sub">
                     {i.prefixo}… ·{' '}
                     {i.usadaEm
-                      ? t('settings.apps.integrations.usedAt', { quando: quando(i.usadaEm) })
+                      ? t('settings.apps.integrations.usedAt', { quando: when(i.usadaEm) })
                       : t('settings.apps.integrations.neverUsed')}
                   </span>
                 </span>
@@ -126,7 +126,7 @@ export function Integracoes() {
                       faz: async () => {
                         await api
                           .removeIntegracao(ws, i.id)
-                          .catch((e) => avisa((e as Error).message, { erro: true }))
+                          .catch((e) => noticesNotify((e as Error).message, { erro: true }))
                         carrega()
                       },
                     },
@@ -217,19 +217,19 @@ function JanelaIntegracao({
       largura="medio"
       rodape={
         token ? (
-          <Botao tipo="principal" onClick={fecha}>
+          <Button tipo="principal" onClick={fecha}>
             {t('settings.apps.integrations.modal.done')}
-          </Botao>
+          </Button>
         ) : (
           <>
-            <Botao tipo="fantasma" onClick={fecha}>
+            <Button tipo="fantasma" onClick={fecha}>
               {t('settings.apps.integrations.modal.cancel')}
-            </Botao>
-            <Botao tipo="principal" disabled={!nome.trim() || ocupado} onClick={salva}>
+            </Button>
+            <Button tipo="principal" disabled={!nome.trim() || ocupado} onClick={salva}>
               {editando
                 ? t('settings.apps.integrations.modal.save')
                 : t('settings.apps.integrations.modal.createToken')}
-            </Botao>
+            </Button>
           </>
         )
       }
@@ -239,7 +239,7 @@ function JanelaIntegracao({
           <p className="discreto">{t('settings.apps.integrations.modal.copyNow')}</p>
           <div className="comando-copia">
             <code>{token}</code>
-            <BotaoIcone
+            <IconButton
               icone="copiar"
               rotulo={t('settings.apps.integrations.modal.copyToken')}
               onClick={() => copia(token, t('settings.apps.integrations.modal.tokenCopied'))}
@@ -250,7 +250,7 @@ function JanelaIntegracao({
       ) : (
         <div className="pilha">
           {!editando && (
-            <Campo
+            <Field
               rotulo={t('settings.apps.integrations.modal.name')}
               dica={t('settings.apps.integrations.modal.nameHint')}
             >
@@ -260,7 +260,7 @@ function JanelaIntegracao({
                 onChange={(e) => setNome(e.target.value)}
                 placeholder={t('settings.apps.integrations.modal.namePlaceholder')}
               />
-            </Campo>
+            </Field>
           )}
           <div>
             <p className="campo-rotulo">{t('settings.apps.integrations.modal.channelsLabel')}</p>

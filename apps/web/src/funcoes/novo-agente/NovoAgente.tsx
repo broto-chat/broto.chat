@@ -18,12 +18,12 @@ import { useEstado } from '../../cliente/store'
 import { MODELS } from '../../comum/agentModels'
 import { type Key, useT } from '../../comum/i18n'
 import { modelName } from '../../comum/Model'
-import { useCarrega } from '../../ganchos/carga'
-import { Broto, reage } from '../../primitivas/Broto'
-import { Segmentado } from '../../primitivas/base'
-import { Escolha } from '../../primitivas/Escolha'
-import { opcoesSetores } from '../../primitivas/Gente'
-import { Icone } from '../../primitivas/Icone'
+import { useLoad } from '../../ganchos/load'
+import { Broto, react } from '../../primitivas/Broto'
+import { Segmented } from '../../primitivas/base'
+import { Choice } from '../../primitivas/Choice'
+import { Icon } from '../../primitivas/Icon'
+import { departmentOptions } from '../../primitivas/People'
 import { comoComeca } from './comoComeca'
 
 const PISTAS: [RegExp, Key, Key][] = [
@@ -85,7 +85,7 @@ export function NovoAgente({ modeloInicial }: { modeloInicial?: string | undefin
     setCor(s.cor)
     setChapeu(s.chapeu)
     setExpressao(s.expressao)
-    reage('previa-novo', 'swirl')
+    react('previa-novo', 'swirl')
   }
   const [detalhes, setDetalhes] = useState(false)
   const [importado, setImportado] = useState<Partial<Agent> | null>(null)
@@ -102,7 +102,7 @@ export function NovoAgente({ modeloInicial }: { modeloInicial?: string | undefin
   const [ocupado, setOcupado] = useState(false)
 
   const padrao = painel?.workspace.ajustes.cerebroPadrao
-  useCarrega(() => {
+  useLoad(() => {
     api.provedores(ws).then((p) => {
       setProv(p)
       const temAnthropic = p.segredos.some(
@@ -123,7 +123,7 @@ export function NovoAgente({ modeloInicial }: { modeloInicial?: string | undefin
     setFuncao(textoDe(m.funcao))
     setCor(m.cor)
     setInstrucoes(textoDe(m.instrucoes))
-    reage('previa-novo', 'swirl')
+    react('previa-novo', 'swirl')
   }
 
   const modelosDo = (p: Provider) =>
@@ -194,7 +194,7 @@ export function NovoAgente({ modeloInicial }: { modeloInicial?: string | undefin
         ...(d.sitesLiberados !== undefined ? { sitesLiberados: d.sitesLiberados } : {}),
         ...(d.limiteMensal !== undefined ? { limiteMensal: d.limiteMensal } : {}),
       })
-      reage('previa-novo', 'heureux')
+      react('previa-novo', 'heureux')
     } catch (x) {
       setErro(
         (x as Error).message === NAO_E_AGENTE
@@ -211,7 +211,7 @@ export function NovoAgente({ modeloInicial }: { modeloInicial?: string | undefin
         ? t('newAgent.provider.notInstalled')
         : undefined
   const opcoesModelo = [
-    { valor: '', rotulo: t('newAgent.best'), marca: <Icone nome="chip" tamanho={14} className="na-ia" /> },
+    { valor: '', rotulo: t('newAgent.best'), marca: <Icon nome="chip" tamanho={14} className="na-ia" /> },
     ...(painel?.provedores ?? []).flatMap((p) =>
       modelosDo(p.id).map((m) => {
         const sub = sobre(p.id)
@@ -232,7 +232,7 @@ export function NovoAgente({ modeloInicial }: { modeloInicial?: string | undefin
     >
       <header className="tm-topo">
         <button type="button" className="na-volta" onClick={() => go(`/w/${ws}/equipe`)}>
-          <Icone nome="esquerda" tamanho={14} />
+          <Icon nome="esquerda" tamanho={14} />
           {t('newAgent.back')}
         </button>
         <h1>{t('newAgent.title')}</h1>
@@ -247,7 +247,7 @@ export function NovoAgente({ modeloInicial }: { modeloInicial?: string | undefin
                 {t('newAgent.bringTeam')}
               </button>
               <label className="tm-btn mini na-importar">
-                <Icone nome="download" tamanho={14} />
+                <Icon nome="download" tamanho={14} />
                 {t('newAgent.importJson')}
                 <input
                   type="file"
@@ -305,19 +305,19 @@ export function NovoAgente({ modeloInicial }: { modeloInicial?: string | undefin
                       style={{ background: brotoColor[c as keyof typeof brotoColor] }}
                       onClick={() => {
                         setCor(c)
-                        reage('previa-novo', 'swirl')
+                        react('previa-novo', 'swirl')
                       }}
                     />
                   ))}
                 </fieldset>
                 <div>
-                  <Segmentado
+                  <Segmented
                     rotulo={t('newAgent.hat')}
                     valor={chapeu}
                     opcoes={BROTO_HATS.map((c) => ({ valor: c, texto: HAT_NAME[c] }))}
                     muda={(c) => {
                       setChapeu(c)
-                      reage('previa-novo', 'pulinho')
+                      react('previa-novo', 'pulinho')
                     }}
                   />
                 </div>
@@ -396,7 +396,7 @@ export function NovoAgente({ modeloInicial }: { modeloInicial?: string | undefin
               )}
               <div className="na-campo">
                 <span>{t('newAgent.model')}</span>
-                <Escolha
+                <Choice
                   rotulo={t('newAgent.model')}
                   cheia
                   valor={escolhida ? `${escolhida.provedor}|${escolhida.modelo}` : ''}
@@ -410,12 +410,12 @@ export function NovoAgente({ modeloInicial }: { modeloInicial?: string | undefin
               {(painel?.setores.length ?? 0) > 0 && (
                 <div className="na-campo">
                   <span>{t('newAgent.sector')}</span>
-                  <Escolha
+                  <Choice
                     rotulo={t('newAgent.sector')}
                     cheia
                     valor={setorId}
                     muda={setSetorId}
-                    opcoes={opcoesSetores(painel?.setores ?? [], [
+                    opcoes={departmentOptions(painel?.setores ?? [], [
                       { valor: '', rotulo: t('newAgent.noSector') },
                     ])}
                   />

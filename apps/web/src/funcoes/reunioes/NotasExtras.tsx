@@ -10,11 +10,11 @@ import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { go } from '../../cliente/route'
 import { useT } from '../../comum/i18n'
-import { useCarrega } from '../../ganchos/carga'
-import { avisa } from '../../primitivas/Avisos'
-import { Botao, Caixinha } from '../../primitivas/base'
-import { Icone } from '../../primitivas/Icone'
+import { useLoad } from '../../ganchos/load'
+import { Button, Checkbox } from '../../primitivas/base'
+import { Icon } from '../../primitivas/Icon'
 import { Modal } from '../../primitivas/Modal'
+import { noticesNotify } from '../../primitivas/Notices'
 import { diffLinhas } from './diffLinhas'
 
 export function AcaoNaLinha({
@@ -31,7 +31,7 @@ export function AcaoNaLinha({
   const { t } = useT()
   if (parte === 'depois') return <VirarTarefa ws={ws} a={a} aoMudar={aoMudar} />
   return (
-    <Caixinha
+    <Checkbox
       marcada={a.feita}
       rotulo={
         a.feita
@@ -41,7 +41,7 @@ export function AcaoNaLinha({
       muda={(feita) =>
         api.marcaAcaoReuniao(ws, a.id, feita).then(
           () => aoMudar({ ...a, feita }),
-          (x) => avisa((x as Error).message, { erro: true }),
+          (x) => noticesNotify((x as Error).message, { erro: true }),
         )
       }
     />
@@ -73,11 +73,11 @@ function VirarTarefa({
         api.acaoViraTarefa(ws, a.id).then(
           (tarefa) => {
             aoMudar({ ...a, tarefaId: tarefa.id })
-            avisa(t('meetings.actions.madeTask', { n: tarefa.numero }))
+            noticesNotify(t('meetings.actions.madeTask', { n: tarefa.numero }))
           },
           (x) => {
             setVirando(false)
-            avisa((x as Error).message, { erro: true })
+            noticesNotify((x as Error).message, { erro: true })
           },
         )
       }}
@@ -102,7 +102,7 @@ function LinhaDaAcao({
   return (
     <li className={a.feita ? 'feita' : ''}>
       <div className="acao-linha">
-        <Caixinha
+        <Checkbox
           marcada={a.feita}
           rotulo={
             a.feita
@@ -112,7 +112,7 @@ function LinhaDaAcao({
           muda={(feita) =>
             api.marcaAcaoReuniao(ws, a.id, feita).then(
               () => aoMudar({ ...a, feita }),
-              (x) => avisa((x as Error).message, { erro: true }),
+              (x) => noticesNotify((x as Error).message, { erro: true }),
             )
           }
         />
@@ -131,7 +131,7 @@ function LinhaDaAcao({
 export function AcoesAbertas({ ws }: { ws: string }) {
   const { t } = useT()
   const [acoes, setAcoes] = useState<(MeetingAction & { titulo: string })[] | null>(null)
-  useCarrega(() => api.acoesReunioes(ws).then(setAcoes, () => setAcoes(null)), [ws])
+  useLoad(() => api.acoesReunioes(ws).then(setAcoes, () => setAcoes(null)), [ws])
   const abertas = (acoes ?? []).filter((a) => !a.feita)
   if (!abertas.length) return null
   return (
@@ -185,16 +185,16 @@ export function MudarNotas({
       .propostaNotas(ws, r.id, p)
       .then(
         (x) => setProposta(x.texto),
-        (e) => avisa((e as Error).message, { erro: true }),
+        (e) => noticesNotify((e as Error).message, { erro: true }),
       )
       .finally(() => setPedindo(null))
   }
   return (
     <div className="mudar-notas">
       {PEDIDOS.map((p) => (
-        <Botao key={p.rotulo} pequeno disabled={Boolean(pedindo)} onClick={() => pede(p.pedido)}>
+        <Button key={p.rotulo} pequeno disabled={Boolean(pedindo)} onClick={() => pede(p.pedido)}>
           {t(p.rotulo)}
-        </Botao>
+        </Button>
       ))}
       <form
         onSubmit={(e) => {
@@ -223,10 +223,10 @@ export function MudarNotas({
           fecha={() => setProposta(null)}
           rodape={
             <>
-              <Botao tipo="fantasma" onClick={() => setProposta(null)}>
+              <Button tipo="fantasma" onClick={() => setProposta(null)}>
                 {t('meetings.change.discard')}
-              </Botao>
-              <Botao
+              </Button>
+              <Button
                 tipo="principal"
                 onClick={() => {
                   aoAplicar(proposta)
@@ -235,7 +235,7 @@ export function MudarNotas({
                 }}
               >
                 {t('meetings.change.apply')}
-              </Botao>
+              </Button>
             </>
           }
         >
@@ -275,7 +275,7 @@ export function CorrigirNome({
     api.corrigeNomeReuniao(ws, r.id, de, para).then(
       (d) => {
         aoCorrigir(d)
-        avisa(
+        noticesNotify(
           d.trocas
             ? t('meetings.fixName.replaced', {
                 lines: plural('meetings.fixName.lines', d.trocas),
@@ -287,7 +287,7 @@ export function CorrigirNome({
       },
       (e) => {
         setIndo(false)
-        avisa((e as Error).message, { erro: true })
+        noticesNotify((e as Error).message, { erro: true })
       },
     )
   }
@@ -297,9 +297,9 @@ export function CorrigirNome({
       texto={t('meetings.fixName.text')}
       fecha={fecha}
       rodape={
-        <Botao tipo="principal" disabled={!de.trim() || !para.trim() || indo} onClick={corrige}>
+        <Button tipo="principal" disabled={!de.trim() || !para.trim() || indo} onClick={corrige}>
           {indo ? t('meetings.fixName.replacing') : t('meetings.fixName.replace')}
-        </Botao>
+        </Button>
       }
     >
       <form
@@ -370,7 +370,7 @@ export function AntesDaReuniao({ ws, eventoId }: { ws: string; eventoId: string 
   return (
     <div className="antes-reuniao">
       <button type="button" className="link-botao" onClick={abre} aria-expanded={aberto}>
-        <Icone nome="estrela" tamanho={13} /> {t('meetings.before.title')}
+        <Icon nome="estrela" tamanho={13} /> {t('meetings.before.title')}
       </button>
       {aberto &&
         (r === undefined ? (

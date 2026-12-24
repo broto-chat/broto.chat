@@ -2,10 +2,10 @@ import { type FormEvent, useCallback, useState } from 'react'
 import { api, type Clouds } from '../../../cliente/api'
 import { go } from '../../../cliente/route'
 import { currentLanguage, useT } from '../../../comum/i18n'
-import { useCarrega } from '../../../ganchos/carga'
-import { Botao } from '../../../primitivas/base'
-import { Escolha } from '../../../primitivas/Escolha'
-import { Icone } from '../../../primitivas/Icone'
+import { useLoad } from '../../../ganchos/load'
+import { Button } from '../../../primitivas/base'
+import { Choice } from '../../../primitivas/Choice'
+import { Icon } from '../../../primitivas/Icon'
 
 export function NovaNaNuvem({ ws, pronto }: { ws: string; pronto: () => void }) {
   const { t } = useT()
@@ -29,11 +29,11 @@ export function NovaNaNuvem({ ws, pronto }: { ws: string; pronto: () => void }) 
         .catch((e) => setErro((e as Error).message)),
     [ws],
   )
-  useCarrega(() => {
+  useLoad(() => {
     carrega()
   }, [carrega])
   const comChave = nuvens?.provedores.find((x) => x.id === prov)?.temChave ?? false
-  useCarrega(() => {
+  useLoad(() => {
     setPrecos({})
     if (prov && comChave)
       api
@@ -122,7 +122,7 @@ export function NovaNaNuvem({ ws, pronto }: { ws: string; pronto: () => void }) 
       )}
       {p.temChave ? (
         <p className="discreto pequeno">
-          <Icone nome="cadeado" tamanho={12} />{' '}
+          <Icon nome="cadeado" tamanho={12} />{' '}
           {t('settings.machines.cloud.keyInVault', { nome: p.nome, chave: p.chave })}
         </p>
       ) : (
@@ -140,9 +140,9 @@ export function NovaNaNuvem({ ws, pronto }: { ws: string; pronto: () => void }) 
               onChange={(e) => setChave(e.target.value)}
               placeholder={p.id === 'digitalocean' ? 'dop_v1_…' : t('settings.machines.cloud.projectToken')}
             />
-            <Botao pequeno disabled={!chave.trim() || ocupado} onClick={guardaChave} icone="cadeado">
+            <Button pequeno disabled={!chave.trim() || ocupado} onClick={guardaChave} icone="cadeado">
               {t('settings.machines.cloud.save')}
-            </Botao>
+            </Button>
           </div>
         </div>
       )}
@@ -154,13 +154,13 @@ export function NovaNaNuvem({ ws, pronto }: { ws: string; pronto: () => void }) 
           aria-label={t('settings.machines.cloud.machineName')}
           maxLength={60}
         />
-        <Escolha
+        <Choice
           rotulo={t('settings.machines.cloud.region')}
           valor={regiao || p.regioes[0]?.id || ''}
           opcoes={p.regioes.map((r) => ({ valor: r.id, rotulo: r.nome }))}
           muda={setRegiao}
         />
-        <Escolha
+        <Choice
           rotulo={t('settings.machines.cloud.size')}
           valor={tamanho || p.tamanhos[0]?.id || ''}
           opcoes={p.tamanhos.map((tam) => ({
@@ -190,9 +190,9 @@ export function NovaNaNuvem({ ws, pronto }: { ws: string; pronto: () => void }) 
           )}
         </span>
         <span className="espaco" />
-        <Botao tipo="principal" type="submit" disabled={ocupado || !p.temChave || !nuvens.publico}>
+        <Button tipo="principal" type="submit" disabled={ocupado || !p.temChave || !nuvens.publico}>
           {ocupado ? t('settings.machines.cloud.creating') : t('settings.machines.cloud.create')}
-        </Botao>
+        </Button>
       </div>
       {erro && <p className="erro-texto">{erro}</p>}
     </form>

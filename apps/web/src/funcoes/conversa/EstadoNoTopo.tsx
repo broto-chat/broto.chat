@@ -3,7 +3,7 @@ import { useEstado } from '../../cliente/store'
 import { agentSituation, type Tom } from '../../comum/agentSituation'
 import { useT } from '../../comum/i18n'
 import { requestsByAgent } from '../../comum/requests'
-import { duracao } from '../../primitivas/base'
+import { duration } from '../../primitivas/base'
 
 export function CorpoDoEstado({ agente, tom }: { agente: Agent; tom: Tom }) {
   const { t } = useT()
@@ -11,7 +11,7 @@ export function CorpoDoEstado({ agente, tom }: { agente: Agent; tom: Tom }) {
   if (tom === 'ao-vivo')
     return (
       <span className="conversa-topo-estado vivo">
-        {t('agent.profile.workingFor', { time: duracao(agente.estadoDesde) })}
+        {t('agent.profile.workingFor', { time: duration(agente.estadoDesde) })}
       </span>
     )
   return null

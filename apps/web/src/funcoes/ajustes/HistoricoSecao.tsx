@@ -4,11 +4,11 @@ import { api } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
 import { changeSummary } from '../../comum/Management'
-import { useCarrega } from '../../ganchos/carga'
+import { useLoad } from '../../ganchos/load'
 import { Broto } from '../../primitivas/Broto'
-import { Botao, Etiqueta, iniciais, Vazio } from '../../primitivas/base'
-import { Escolha } from '../../primitivas/Escolha'
-import { Icone } from '../../primitivas/Icone'
+import { Button, Empty, initial, Label } from '../../primitivas/base'
+import { Choice } from '../../primitivas/Choice'
+import { Icon } from '../../primitivas/Icon'
 import { AbasDoHistorico } from './AbasDoHistorico'
 import { TopoAjustes } from './TopoAjustes'
 
@@ -41,7 +41,7 @@ export function HistoricoSecao() {
   const [filtro, setFiltro] = useState('')
   const [aberta, setAberta] = useState<string | null>(null)
   const [erro, setErro] = useState<{ id: string; texto: string } | null>(null)
-  useCarrega(
+  useLoad(
     () => {
       if (!ws) return
       api
@@ -66,7 +66,7 @@ export function HistoricoSecao() {
   return (
     <>
       <TopoAjustes titulo={t('settings.history.title')} texto={t('settings.history.hint')}>
-        <Escolha
+        <Choice
           rotulo={t('settings.history.filter')}
           tamanho="p"
           valor={filtro}
@@ -91,7 +91,7 @@ export function HistoricoSecao() {
       {!lista ? (
         <p className="discreto">{t('settings.history.loading')}</p>
       ) : lista.length === 0 ? (
-        <Vazio
+        <Empty
           titulo={t('settings.history.empty.title')}
           texto={t('settings.history.empty.hint')}
           estado="idle"
@@ -120,7 +120,7 @@ export function HistoricoSecao() {
                         {ag ? (
                           <Broto cor={ag.cor} agenteId={ag.id} expressao={ag.expressao} tamanho={22} />
                         ) : (
-                          <span className="avatar-pessoa pequeno">{iniciais(p?.nome ?? '?')}</span>
+                          <span className="avatar-pessoa pequeno">{initial(p?.nome ?? '?')}</span>
                         )}
                       </span>
                       <button
@@ -132,7 +132,7 @@ export function HistoricoSecao() {
                         <span>
                           <strong>{ag?.nome ?? p?.nome ?? t('settings.history.someone')}</strong>{' '}
                           {changeSummary(m).replace(/^./, (x) => x.toLowerCase())}
-                          {m.desfeitaEm && <Etiqueta papel="neutro">{t('settings.history.undone')}</Etiqueta>}
+                          {m.desfeitaEm && <Label papel="neutro">{t('settings.history.undone')}</Label>}
                         </span>
                         <span className="discreto pequeno">
                           {hora(m.criadoEm)}
@@ -142,9 +142,9 @@ export function HistoricoSecao() {
                         </span>
                       </button>
                       {!m.desfeitaEm && m.acao !== 'desfazer' && !semVolta && (
-                        <Botao pequeno tipo="fantasma" icone="desfazer" onClick={() => desfaz(m)}>
+                        <Button pequeno tipo="fantasma" icone="desfazer" onClick={() => desfaz(m)}>
                           {t('settings.history.undo')}
-                        </Botao>
+                        </Button>
                       )}
                     </div>
                     {erro?.id === m.id && <p className="erro-texto pequeno">{erro.texto}</p>}
@@ -155,11 +155,11 @@ export function HistoricoSecao() {
                             <dt>{FIELD_NAME[k] ?? k}</dt>
                             {m.antes && (
                               <dd className="antes">
-                                <Icone nome="menos" tamanho={11} /> <code>{readableValue(m.antes[k])}</code>
+                                <Icon nome="menos" tamanho={11} /> <code>{readableValue(m.antes[k])}</code>
                               </dd>
                             )}
                             <dd className="depois">
-                              <Icone nome="mais" tamanho={11} /> <code>{readableValue(m.depois[k])}</code>
+                              <Icon nome="mais" tamanho={11} /> <code>{readableValue(m.depois[k])}</code>
                             </dd>
                           </div>
                         ))}

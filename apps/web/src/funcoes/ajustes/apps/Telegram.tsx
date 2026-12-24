@@ -3,11 +3,11 @@ import { useCallback, useState } from 'react'
 import { api } from '../../../cliente/api'
 import { useEstado } from '../../../cliente/store'
 import { useT } from '../../../comum/i18n'
-import { useCarrega } from '../../../ganchos/carga'
-import { Botao, Campo, quando } from '../../../primitivas/base'
-import { Escolha } from '../../../primitivas/Escolha'
-import { Icone } from '../../../primitivas/Icone'
-import { opcaoAgente } from '../../../primitivas/opcoes'
+import { useLoad } from '../../../ganchos/load'
+import { Button, Field, when } from '../../../primitivas/base'
+import { Choice } from '../../../primitivas/Choice'
+import { Icon } from '../../../primitivas/Icon'
+import { agentOption } from '../../../primitivas/options'
 
 export function TelegramSecao() {
   const { t } = useT()
@@ -33,7 +33,7 @@ export function TelegramSecao() {
       .then(setEstado)
       .catch(() => setEstado(null))
   }, [ws])
-  useCarrega(carrega, [carrega], { aCada: 5000 })
+  useLoad(carrega, [carrega], { aCada: 5000 })
 
   const faz = async (f: () => Promise<unknown>) => {
     setErro('')
@@ -59,9 +59,9 @@ export function TelegramSecao() {
         {estado.bot && <span className="discreto pequeno">@{estado.bot.usuario}</span>}
         <span className="espaco" />
         {estado.bot && estado.podeConfigurar && (
-          <Botao pequeno tipo="fantasma" onClick={() => faz(() => api.tiraTelegram(ws))} disabled={ocupado}>
+          <Button pequeno tipo="fantasma" onClick={() => faz(() => api.tiraTelegram(ws))} disabled={ocupado}>
             {t('settings.apps.telegram.removeBot')}
-          </Botao>
+          </Button>
         )}
       </div>
       {!estado.bot ? (
@@ -78,7 +78,7 @@ export function TelegramSecao() {
           >
             <p className="discreto">{t('settings.apps.telegram.setup')}</p>
             <div className="linha">
-              <Campo rotulo={t('settings.apps.telegram.tokenLabel')}>
+              <Field rotulo={t('settings.apps.telegram.tokenLabel')}>
                 <input
                   type="password"
                   autoComplete="off"
@@ -86,10 +86,10 @@ export function TelegramSecao() {
                   onChange={(e) => setToken(e.currentTarget.value)}
                   placeholder={'123456789:AA…'}
                 />
-              </Campo>
-              <Botao tipo="principal" type="submit" disabled={!token.trim() || ocupado}>
+              </Field>
+              <Button tipo="principal" type="submit" disabled={!token.trim() || ocupado}>
                 {ocupado ? t('settings.apps.telegram.checking') : t('settings.apps.telegram.connectBot')}
-              </Botao>
+              </Button>
             </div>
           </form>
         ) : (
@@ -99,14 +99,14 @@ export function TelegramSecao() {
         <>
           <div className="linha telegram-ligar">
             <span className="discreto">{t('settings.apps.telegram.talkTo')}</span>
-            <Escolha
+            <Choice
               rotulo={t('settings.apps.telegram.agent')}
               valor={quem}
-              opcoes={ativos.map((a) => opcaoAgente(a))}
+              opcoes={ativos.map((a) => agentOption(a))}
               muda={setAgenteId}
               tamanho="p"
             />
-            <Botao
+            <Button
               pequeno
               icone="link"
               disabled={!quem || ocupado}
@@ -121,7 +121,7 @@ export function TelegramSecao() {
               }
             >
               {t('settings.apps.telegram.connectMine')}
-            </Botao>
+            </Button>
           </div>
           {link && (
             <p className="discreto pequeno">
@@ -137,7 +137,7 @@ export function TelegramSecao() {
               {estado.chats.map((c) => (
                 <li key={c.id} className="linha-conta">
                   <span className="icone-app" style={{ width: 34, height: 34 }} aria-hidden="true">
-                    <Icone nome="conversa" tamanho={17} />
+                    <Icon nome="conversa" tamanho={17} />
                   </span>
                   <span className="item-textos">
                     <span className="item-nome">
@@ -146,13 +146,13 @@ export function TelegramSecao() {
                     <span className="item-sub">
                       {t('settings.apps.telegram.chatInfo', {
                         agente: nomeDo(c.agenteId),
-                        quando: quando(c.criadoEm),
+                        quando: when(c.criadoEm),
                       })}
                     </span>
                   </span>
-                  <Botao pequeno tipo="fantasma" onClick={() => faz(() => api.desligaTelegram(ws, c.id))}>
+                  <Button pequeno tipo="fantasma" onClick={() => faz(() => api.desligaTelegram(ws, c.id))}>
                     {t('settings.apps.telegram.disconnect')}
-                  </Botao>
+                  </Button>
                 </li>
               ))}
             </ul>

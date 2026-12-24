@@ -2,9 +2,9 @@ import type { AiAccount } from '@broto/types'
 import { type FormEvent, useRef, useState } from 'react'
 import { api } from '../../cliente/api'
 import { type Key, useT } from '../../comum/i18n'
-import { useCancelaEntradaAoSair } from '../../ganchos/contas'
-import { Botao, Campo, Segmentado } from '../../primitivas/base'
-import { Icone } from '../../primitivas/Icone'
+import { useCancelInputOnExit } from '../../ganchos/accounts'
+import { Button, Field, Segmented } from '../../primitivas/base'
+import { Icon } from '../../primitivas/Icon'
 import { Logo } from '../../primitivas/Logo'
 import { Modal } from '../../primitivas/Modal'
 import { AdicionaContaCodex } from './AdicionaContaCodex'
@@ -92,7 +92,7 @@ export function AdicionaConta({
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState('')
   const aberta = useRef<string | null>(null)
-  useCancelaEntradaAoSair(ws, (w) => {
+  useCancelInputOnExit(ws, (w) => {
     if (aberta.current) void api.cancelaEntradaClaude(w, aberta.current).catch(() => {})
   })
 
@@ -192,7 +192,7 @@ export function AdicionaConta({
       rodape={
         <>
           {tipo && !reentra ? (
-            <Botao
+            <Button
               tipo="fantasma"
               onClick={() => {
                 setTipo(null)
@@ -200,16 +200,16 @@ export function AdicionaConta({
               }}
             >
               {t('settings.addAccount.back')}
-            </Botao>
+            </Button>
           ) : (
-            <Botao tipo="fantasma" onClick={fecha}>
+            <Button tipo="fantasma" onClick={fecha}>
               {t('settings.addAccount.cancel')}
-            </Botao>
+            </Button>
           )}
           {tipo && (
-            <Botao tipo="principal" type="submit" form="adiciona-conta" disabled={!podeEnviar || ocupado}>
+            <Button tipo="principal" type="submit" form="adiciona-conta" disabled={!podeEnviar || ocupado}>
               {ocupado ? t('settings.addAccount.checking') : t('settings.addAccount.connect')}
-            </Botao>
+            </Button>
           )}
         </>
       }
@@ -230,7 +230,7 @@ export function AdicionaConta({
                   <span className="item-nome">{t(tp.nome)}</span>
                   <span className="item-sub">{t(tp.texto)}</span>
                 </span>
-                <Icone nome="direita" tamanho={16} />
+                <Icon nome="direita" tamanho={16} />
               </button>
             </li>
           ))}
@@ -250,7 +250,7 @@ export function AdicionaConta({
             </p>
           )}
           {!reentra && (
-            <Campo rotulo={t('settings.addAccount.name')} dica={t('settings.addAccount.name.hint')}>
+            <Field rotulo={t('settings.addAccount.name')} dica={t('settings.addAccount.name.hint')}>
               <input
                 value={apelido}
                 maxLength={80}
@@ -261,16 +261,16 @@ export function AdicionaConta({
                     : t('settings.addAccount.name.placeholderKey')
                 }
               />
-            </Campo>
+            </Field>
           )}
           {claude ? (
             <>
               <ol className="passos-entrada">
                 <li>
                   <span>{t('settings.addAccount.claude.step1')}</span>
-                  <Botao pequeno icone="externo" onClick={abre} disabled={ocupado}>
+                  <Button pequeno icone="externo" onClick={abre} disabled={ocupado}>
                     {entrada ? t('settings.addAccount.openAgain') : t('settings.addAccount.openPage')}
-                  </Botao>
+                  </Button>
                   {entrada && (
                     <a
                       className="pequeno discreto quebra"
@@ -297,7 +297,7 @@ export function AdicionaConta({
                 </li>
               </ol>
               <p className="discreto pequeno">
-                <Icone nome="cadeado" tamanho={12} className="inline" /> {t('settings.addAccount.privacy')}
+                <Icon nome="cadeado" tamanho={12} className="inline" /> {t('settings.addAccount.privacy')}
               </p>
             </>
           ) : (
@@ -305,7 +305,7 @@ export function AdicionaConta({
               {tipo === 'local' && (
                 <div>
                   <p className="campo-rotulo">{t('settings.addAccount.runsOn')}</p>
-                  <Segmentado
+                  <Segmented
                     rotulo={t('settings.addAccount.runsOn')}
                     valor={runtime}
                     opcoes={[
@@ -317,7 +317,7 @@ export function AdicionaConta({
                 </div>
               )}
               {(tipo === 'compativel' || tipo === 'local') && (
-                <Campo
+                <Field
                   rotulo={t('settings.addAccount.address')}
                   dica={
                     tipo === 'local'
@@ -338,19 +338,19 @@ export function AdicionaConta({
                     }
                     required={tipo === 'compativel'}
                   />
-                </Campo>
+                </Field>
               )}
               {tipo === 'local' && (
-                <Campo rotulo={t('settings.addAccount.model')} dica={t('settings.addAccount.model.hint')}>
+                <Field rotulo={t('settings.addAccount.model')} dica={t('settings.addAccount.model.hint')}>
                   <input
                     value={modelo}
                     onChange={(e) => setModelo(e.target.value)}
                     className="mono"
                     placeholder={t('settings.example.localModel')}
                   />
-                </Campo>
+                </Field>
               )}
-              <Campo
+              <Field
                 rotulo={
                   tipo === 'local' ? t('settings.addAccount.keyOptional') : t('settings.addAccount.key')
                 }
@@ -372,7 +372,7 @@ export function AdicionaConta({
                   className="mono"
                   required={tipo !== 'local'}
                 />
-              </Campo>
+              </Field>
             </>
           )}
           {erro && (

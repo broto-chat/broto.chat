@@ -5,11 +5,11 @@ import { go } from '../../cliente/route'
 import { useEstado } from '../../cliente/store'
 import { exitFromAccount } from '../../comum/exit'
 import { useT } from '../../comum/i18n'
-import { useCarrega } from '../../ganchos/carga'
-import { useIntervalo } from '../../ganchos/tempo'
-import { Botao, Etiqueta, Interruptor, quando } from '../../primitivas/base'
-import { Icone } from '../../primitivas/Icone'
-import { Linha } from '../../primitivas/Linha'
+import { useLoad } from '../../ganchos/load'
+import { useInterval } from '../../ganchos/time'
+import { Button, Interruptor, Label, when } from '../../primitivas/base'
+import { Icon } from '../../primitivas/Icon'
+import { Line } from '../../primitivas/Line'
 import { atualizaPessoa } from './Conta'
 import {
   avisoTokens,
@@ -49,7 +49,7 @@ function useEspera() {
   const [ate, setAte] = useState(0)
   const [resta, setResta] = useState(0)
   const [livre, setLivre] = useState(false)
-  useIntervalo(
+  useInterval(
     () => {
       const s = Math.max(0, Math.ceil((ate - Date.now()) / 1000))
       setResta(s)
@@ -92,7 +92,7 @@ export function Senha({ aoTrocar, children }: { aoTrocar: () => void; children?:
   const [msg, setMsg] = useState<{ papel: string; texto: string } | null>(null)
   const refCodigo = useRef<HTMLInputElement>(null)
   const espera = useEspera()
-  useCarrega(() => {
+  useLoad(() => {
     if (!aberta) return
     api
       .sessoes()
@@ -111,9 +111,9 @@ export function Senha({ aoTrocar, children }: { aoTrocar: () => void; children?:
     <section className="grupo-ajustes">
       <h3>{t('settings.security.title')}</h3>
       <div className="lista-ajustes">
-        <Linha titulo={t('settings.security.password.title')} texto={t('settings.security.password.hint')}>
+        <Line titulo={t('settings.security.password.title')} texto={t('settings.security.password.hint')}>
           {!aberta && (
-            <Botao
+            <Button
               pequeno
               tipo="secundario"
               onClick={() => {
@@ -122,9 +122,9 @@ export function Senha({ aoTrocar, children }: { aoTrocar: () => void; children?:
               }}
             >
               {t('settings.security.change')}
-            </Botao>
+            </Button>
           )}
-        </Linha>
+        </Line>
         {aberta && (
           <form
             className="linha-ajuste form-senha"
@@ -173,7 +173,7 @@ export function Senha({ aoTrocar, children }: { aoTrocar: () => void; children?:
             {tokens > 0 && (
               <div className="aviso-tokens">
                 <p className="aviso-tokens-texto">
-                  <Icone nome="aviso" tamanho={14} />
+                  <Icon nome="aviso" tamanho={14} />
                   {avisoTokens(tokens)}
                 </p>
                 <label className="aviso-tokens-opcao">
@@ -182,14 +182,14 @@ export function Senha({ aoTrocar, children }: { aoTrocar: () => void; children?:
                 </label>
               </div>
             )}
-            <Botao pequeno tipo="principal" type="submit" disabled={!pronto || enviando || espera.resta > 0}>
+            <Button pequeno tipo="principal" type="submit" disabled={!pronto || enviando || espera.resta > 0}>
               {espera.resta > 0
                 ? t('settings.security.tryIn', { tempo: relogio(espera.resta) })
                 : t('settings.security.save')}
-            </Botao>
-            <Botao pequeno tipo="fantasma" onClick={fecha}>
+            </Button>
+            <Button pequeno tipo="fantasma" onClick={fecha}>
               {t('settings.security.cancel')}
-            </Botao>
+            </Button>
             <FimDaEspera livre={espera.livre} />
           </form>
         )}
@@ -226,18 +226,18 @@ export function DoisFatores() {
   }
   return (
     <>
-      <Linha
+      <Line
         titulo={t('settings.security.twoStep.title')}
         texto={ligado ? t('settings.security.twoStep.on') : t('settings.security.twoStep.off')}
       >
         {ligado
           ? !desligando && (
-              <Botao pequeno tipo="fantasma" onClick={() => setDesligando(true)}>
+              <Button pequeno tipo="fantasma" onClick={() => setDesligando(true)}>
                 {t('settings.security.turnOff')}
-              </Botao>
+              </Button>
             )
           : !novo && (
-              <Botao
+              <Button
                 pequeno
                 tipo="secundario"
                 icone="escudo"
@@ -247,9 +247,9 @@ export function DoisFatores() {
                 }}
               >
                 {t('settings.security.turnOn')}
-              </Botao>
+              </Button>
             )}
-      </Linha>
+      </Line>
       {novo && !ligado && (
         <form
           className="linha-ajuste dois-fatores"
@@ -277,12 +277,12 @@ export function DoisFatores() {
           </ol>
           <span className="linha">
             <CampoCodigo valor={codigo} muda={setCodigo} />
-            <Botao pequeno tipo="principal" type="submit" disabled={codigo.length !== 6}>
+            <Button pequeno tipo="principal" type="submit" disabled={codigo.length !== 6}>
               {t('settings.security.confirm')}
-            </Botao>
-            <Botao pequeno tipo="fantasma" onClick={() => setNovo(null)}>
+            </Button>
+            <Button pequeno tipo="fantasma" onClick={() => setNovo(null)}>
               {t('settings.security.cancel')}
-            </Botao>
+            </Button>
           </span>
         </form>
       )}
@@ -317,7 +317,7 @@ export function DoisFatores() {
             aria-label={t('settings.security.password.yours')}
           />
           <CampoCodigo ref={refCodigo} valor={codigoOff} muda={setCodigoOff} />
-          <Botao
+          <Button
             pequeno
             tipo="perigo"
             type="submit"
@@ -326,10 +326,10 @@ export function DoisFatores() {
             {espera.resta > 0
               ? t('settings.security.tryIn', { tempo: relogio(espera.resta) })
               : t('settings.security.turnOff')}
-          </Botao>
-          <Botao pequeno tipo="fantasma" onClick={fechaDesligar}>
+          </Button>
+          <Button pequeno tipo="fantasma" onClick={fechaDesligar}>
             {t('settings.security.cancel')}
-          </Botao>
+          </Button>
           <FimDaEspera livre={espera.livre} />
         </form>
       )}
@@ -356,12 +356,12 @@ export function Sessoes() {
       .sessoes()
       .then(setLista)
       .catch(() => setLista([]))
-  useCarrega(carrega, [])
+  useLoad(carrega, [])
   const navegadores = lista?.filter((s) => s.tipo === 'browser') ?? []
   const tokens = lista?.filter((s) => s.tipo === 'token') ?? []
   const linha = (s: Session) => (
     <div key={s.id} className="linha-ajuste">
-      <Icone nome={s.tipo === 'token' ? 'terminal' : 'computador'} tamanho={18} />
+      <Icon nome={s.tipo === 'token' ? 'terminal' : 'computador'} tamanho={18} />
       <div className="item-textos">
         <span className="item-nome">
           {s.nome ||
@@ -369,19 +369,19 @@ export function Sessoes() {
               ? t('settings.security.session.token')
               : t('settings.security.session.browser'))}
           {s.atual && (
-            <Etiqueta papel="pronto" icone="ok">
+            <Label papel="pronto" icone="ok">
               {t('settings.security.session.this')}
-            </Etiqueta>
+            </Label>
           )}
         </span>
         <span className="item-sub">
           {s.usadoEm
-            ? t('settings.security.session.used', { quando: quando(s.usadoEm), criado: quando(s.criadoEm) })
-            : t('settings.security.session.never', { criado: quando(s.criadoEm) })}
+            ? t('settings.security.session.used', { quando: when(s.usadoEm), criado: when(s.criadoEm) })
+            : t('settings.security.session.never', { criado: when(s.criadoEm) })}
         </span>
       </div>
       {!s.atual && (
-        <Botao
+        <Button
           pequeno
           tipo="fantasma"
           onClick={async () => {
@@ -390,7 +390,7 @@ export function Sessoes() {
           }}
         >
           {s.tipo === 'token' ? t('settings.security.session.delete') : t('settings.security.session.leave')}
-        </Botao>
+        </Button>
       )}
     </div>
   )
@@ -401,14 +401,14 @@ export function Sessoes() {
         <div className="lista-ajustes">
           {navegadores.map(linha)}
           <div className="linha-ajuste">
-            <Icone nome="grade" tamanho={18} />
+            <Icon nome="grade" tamanho={18} />
             <div className="item-textos">
               <span className="item-nome">{t('settings.pairPhone.title')}</span>
               <span className="item-sub">{t('settings.account.pairHint')}</span>
             </div>
-            <Botao pequeno onClick={() => go(`/w/${ws}/ajustes/onde`)}>
+            <Button pequeno onClick={() => go(`/w/${ws}/ajustes/onde`)}>
               {t('settings.pairPhone.show')}
-            </Botao>
+            </Button>
           </div>
           <button
             type="button"
@@ -449,9 +449,9 @@ export function Sessoes() {
               aria-label={t('settings.security.tokens.label')}
               maxLength={80}
             />
-            <Botao pequeno tipo="secundario" icone="mais" type="submit" disabled={!nomeToken.trim()}>
+            <Button pequeno tipo="secundario" icone="mais" type="submit" disabled={!nomeToken.trim()}>
               {t('settings.security.tokens.create')}
-            </Botao>
+            </Button>
           </form>
         </div>
         {token && (
@@ -464,7 +464,7 @@ export function Sessoes() {
               </div>
             )}
             <code>{token}</code>
-            <Botao
+            <Button
               pequeno
               tipo="secundario"
               icone={copiado ? 'ok' : 'copiar'}
@@ -476,7 +476,7 @@ export function Sessoes() {
               }}
             >
               {copiado ? t('settings.security.copied') : t('settings.security.copy')}
-            </Botao>
+            </Button>
           </output>
         )}
       </section>

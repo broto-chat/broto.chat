@@ -3,13 +3,13 @@ import { type KeyboardEvent, useId, useRef, useState } from 'react'
 import { ApiError, api } from '../cliente/api'
 import { go } from '../cliente/route'
 import { useCan, useEstado } from '../cliente/store'
-import { useCarrega } from '../ganchos/carga'
-import { avisa } from '../primitivas/Avisos'
+import { useLoad } from '../ganchos/load'
 import { Broto } from '../primitivas/Broto'
-import { Botao, Interruptor } from '../primitivas/base'
-import { Esqueleto, Falha } from '../primitivas/Estados'
-import { Icone } from '../primitivas/Icone'
+import { Button, Interruptor } from '../primitivas/base'
+import { Icon } from '../primitivas/Icon'
 import { Modal } from '../primitivas/Modal'
+import { noticesNotify } from '../primitivas/Notices'
+import { Failure, Skeleton } from '../primitivas/States'
 import { type Key, useT } from './i18n'
 import { mergeNames } from './team'
 import { entra, erroDoNome, type Linha, linhasDoModelo, temNome, timeCompleto } from './timeModelo'
@@ -61,9 +61,9 @@ export function ChipsDeTime() {
         <fieldset className="chips-time">
           <legend>{t('team.template.start')}</legend>
           {TEAM_MODELS.map((m) => (
-            <Botao key={m.id} pequeno onClick={() => setAberto(m.id)}>
+            <Button key={m.id} pequeno onClick={() => setAberto(m.id)}>
               {t(TEXTOS[m.id].curto)}
-            </Botao>
+            </Button>
           ))}
         </fieldset>
       )}
@@ -91,7 +91,7 @@ export function TimePorModelo({ inicial, fecha }: { inicial?: Id; fecha: () => v
   const setores = useEstado((e) => e.painel?.setores)
   const idAviso = useId()
 
-  useCarrega(
+  useLoad(
     (vivo) =>
       api
         .modelosDeTime(ws)
@@ -141,7 +141,7 @@ export function TimePorModelo({ inicial, fecha }: { inicial?: Id; fecha: () => v
       })
       fecha()
       go(`/w/${ws}/equipe/setores`)
-      avisa(t('team.template.created', { names: mergeNames(r.names) }))
+      noticesNotify(t('team.template.created', { names: mergeNames(r.names) }))
     } catch (e) {
       const motivo = e instanceof ApiError ? ` ${e.message}` : ''
       setErro(`${t('team.template.createFailed')}${motivo}`)
@@ -168,28 +168,28 @@ export function TimePorModelo({ inicial, fecha }: { inicial?: Id; fecha: () => v
           <span className="espaco" />
           {passo2 ? (
             <>
-              <Botao tipo="fantasma" disabled={criando} onClick={volta}>
+              <Button tipo="fantasma" disabled={criando} onClick={volta}>
                 {t('team.template.back')}
-              </Botao>
-              <Botao tipo="principal" disabled={!pronto || criando} onClick={cria}>
+              </Button>
+              <Button tipo="principal" disabled={!pronto || criando} onClick={cria}>
                 {criando ? t('team.template.creating') : t('team.template.create', { n: marcados.length })}
-              </Botao>
+              </Button>
             </>
           ) : (
             <>
-              <Botao tipo="fantasma" onClick={fecha}>
+              <Button tipo="fantasma" onClick={fecha}>
                 {t('team.template.cancel')}
-              </Botao>
-              <Botao tipo="principal" disabled={!modelo || !nomes} onClick={revisa}>
+              </Button>
+              <Button tipo="principal" disabled={!modelo || !nomes} onClick={revisa}>
                 {t('team.template.continue')}
-              </Botao>
+              </Button>
             </>
           )}
         </>
       }
     >
       {!nomes && falhou ? (
-        <Falha
+        <Failure
           nivel="h3"
           titulo={t('team.template.loadFailed')}
           texto=""
@@ -201,7 +201,7 @@ export function TimePorModelo({ inicial, fecha }: { inicial?: Id; fecha: () => v
       ) : !nomes ? (
         <div aria-busy="true" className="time-modelos">
           {TEAM_MODELS.map((m) => (
-            <Esqueleto key={m.id} rotulo={t('team.template.loading')} linhas={3} />
+            <Skeleton key={m.id} rotulo={t('team.template.loading')} linhas={3} />
           ))}
         </div>
       ) : passo2 && modelo && textos ? (
@@ -282,7 +282,7 @@ function Modelos({
         const completo = timeCompleto(m, nomes)
         const marcado = escolhido === m.id && !completo
         return (
-          <Botao
+          <Button
             key={m.id}
             role="radio"
             className="time-modelo"
@@ -295,7 +295,7 @@ function Modelos({
           >
             <span className="time-modelo-topo">
               <strong>{t(TEXTOS[m.id].titulo)}</strong>
-              {marcado && <Icone nome="ok" tamanho={16} />}
+              {marcado && <Icon nome="ok" tamanho={16} />}
             </span>
             <span className="time-modelo-frase">{t(TEXTOS[m.id].frase)}</span>
             <span className="time-modelo-gente">
@@ -311,7 +311,7 @@ function Modelos({
               })}
             </span>
             {completo && <span className="time-modelo-frase">{t('team.template.complete')}</span>}
-          </Botao>
+          </Button>
         )
       })}
     </div>

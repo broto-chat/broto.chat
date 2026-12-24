@@ -2,8 +2,8 @@ import type { Agent } from '@broto/types'
 import { useState } from 'react'
 import { toggleConversation, useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
-import { useEvento } from '../../ganchos/evento'
-import { Icone } from '../../primitivas/Icone'
+import { useEvent } from '../../ganchos/event'
+import { Icon } from '../../primitivas/Icon'
 import { BaixarConversa } from './BaixarConversa'
 import { SeletorFundo } from './SeletorFundo'
 import { VozNaConversa } from './voz/VozNaConversa'
@@ -28,7 +28,7 @@ export function MenuConversa({
   const [aberto, setAberto] = useState(false)
   const mudo = prefs?.conversas.silenciadas.includes(chave)
   const arquivada = prefs?.conversas.arquivadas.includes(chave)
-  useEvento('documento', 'keydown', (e) => e.key === 'Escape' && setAberto(false), { ligado: aberto })
+  useEvent('documento', 'keydown', (e) => e.key === 'Escape' && setAberto(false), { ligado: aberto })
   const faz = (f: () => void) => () => {
     f()
     setAberto(false)
@@ -43,7 +43,7 @@ export function MenuConversa({
         aria-expanded={aberto}
         onClick={() => setAberto((v) => !v)}
       >
-        <Icone nome="pontos" tamanho={17} />
+        <Icon nome="pontos" tamanho={17} />
       </button>
       {aberto && (
         <button

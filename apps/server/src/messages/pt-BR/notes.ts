@@ -241,4 +241,6 @@ export const notes: Record<string, string> = {
     'Com uma conta oficial da OpenAI, os modelos agora são gpt-6.2-sol, gpt-6.1-terra e gpt-6-luna. Um agente salvo com gpt-5 ou gpt-5-mini recebe um erro dizendo qual escolher.',
   "The agent's web tools and the browser on its computer now open an internal network address only when the server owner allows it in Settings › Behavior, even if it is on the agent's site list. Each exception is an exact host, with or without a port: for a development server, add localhost and its port (allowing 127.0.0.1 does not allow localhost).":
     'As ferramentas de web do agente e o navegador do computador dele agora só abrem um endereço da rede interna quando o dono do servidor libera em Configurações › Comportamento, mesmo que ele esteja na lista de sites do agente. Cada exceção vale para o host exato, com ou sem porta: para um servidor de desenvolvimento, libere localhost e a porta dele (liberar 127.0.0.1 não libera localhost).',
+  "The AI login and AI keys set up on the server now work only for the server owner's teams. Other teams need to connect their own AI account or save their own key.":
+    'O login e as chaves de IA configurados no servidor agora valem só para os times do dono do servidor. Os outros times precisam conectar a própria conta de IA ou salvar a própria chave.',
 }

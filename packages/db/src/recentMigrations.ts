@@ -85,6 +85,13 @@ export const BRAIN_FINDING_KEY_MIGRATION = `UPDATE housekeeping SET state = 'res
       AND workspace_id IN (SELECT workspace_id FROM housekeeping WHERE "key" = 'brain');
   UPDATE OR IGNORE housekeeping SET "key" = 'brain' WHERE "key" = 'cerebro';`
 
+export const RUN_DONE_MIGRATION = `CREATE TABLE run_done (
+    run_id TEXT NOT NULL REFERENCES runs(id) ON DELETE CASCADE,
+    "key" TEXT NOT NULL,
+    ref TEXT NOT NULL,
+    PRIMARY KEY (run_id, "key")
+  );`
+
 export const RECENT_MIGRATIONS = [
   HOUSEKEEPING_MIGRATION,
   FOLDER_MIGRATION,
@@ -114,4 +121,5 @@ export const RECENT_MIGRATIONS = [
   'ALTER TABLE skills ADD COLUMN source_repo TEXT; ALTER TABLE skills ADD COLUMN source_path TEXT; ALTER TABLE skills ADD COLUMN source_commit TEXT;',
   BRAIN_FINDING_KEY_MIGRATION,
   SERVER_OWNER_MIGRATION,
+  RUN_DONE_MIGRATION,
 ]

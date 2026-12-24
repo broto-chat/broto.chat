@@ -119,8 +119,9 @@ export function accountRoutes({
       openSession(c, db, p, seguro)
       return c.json({ pessoa: p, workspaces: db.workspacesOf(p.id) }, 201)
     }
-    const w = db.createWorkspace(b.workspace ?? `Time de ${b.nome.split(' ')[0]}`, p.id)
     const language = requestLanguage(c)
+    const teamName = translateInLanguage(language, "{name}'s team", { name: b.nome.split(' ')[0] as string })
+    const w = db.createWorkspace(b.workspace ?? teamName, p.id)
     if (c.req.header('accept-language')) Object.assign(p, db.updatePerson(p.id, { idioma: language }))
     await seed(w, p, language)
     db.register({

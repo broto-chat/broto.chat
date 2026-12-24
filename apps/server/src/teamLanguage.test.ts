@@ -91,3 +91,17 @@ describe('team language', () => {
     expect(texts().skills).toContain('Meu título')
   })
 })
+
+test('a team created without a name is named in the language of who signed up', async () => {
+  const nameOf = async (language: string, email: string) => {
+    const r = await app.app.request('/api/account/signup', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'accept-language': language },
+      body: JSON.stringify({ nome: 'Rita Lima', email, senha: '12345678' }),
+    })
+    return ((await r.json()) as { workspaces: Named[] }).workspaces[0]?.nome
+  }
+
+  expect(await nameOf('en-US', 'name-en@example.com')).toBe("Rita's team")
+  expect(await nameOf('pt-BR', 'name-pt@example.com')).toBe('Time de Rita')
+})

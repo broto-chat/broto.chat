@@ -41,15 +41,13 @@
     "apps/web/src/comum/ComQuem.tsx": 3,
     "apps/web/src/funcoes/ajustes/Cargos.tsx": 1,
     "apps/web/src/funcoes/ajustes/Computador.tsx": 5,
-    "apps/web/src/funcoes/equipe/Lista.tsx": 2,
+    "apps/web/src/funcoes/equipe/Lista.tsx": 1,
     "apps/web/src/funcoes/equipe/ListaPessoas.tsx": 2
   },
   "sem-travessao": {
     "apps/web/src/comum/Gestao.tsx": 1,
     "apps/web/src/funcoes/ajustes/Computador.tsx": 1,
     "apps/web/src/funcoes/equipe/Governanca.tsx": 3,
-    "apps/web/src/funcoes/equipe/Lista.tsx": 1,
-    "apps/web/src/funcoes/equipe/ListaPessoas.tsx": 3,
     "apps/web/src/funcoes/equipe/Pedidos.tsx": 2,
     "packages/engine/src/curation.ts": 2,
     "packages/engine/src/engine/common.ts": 3,

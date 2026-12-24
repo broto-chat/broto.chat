@@ -132,17 +132,25 @@ export function EditorHorario({ valor, muda }: { valor: string; muda: (c: string
   )
 }
 
-export function NovaRotina({ agenteId, fecha }: { agenteId?: string; fecha: () => void }) {
+export function NovaRotina({
+  agenteId,
+  inicial,
+  fecha,
+}: {
+  agenteId?: string
+  inicial?: { nome?: string; quando?: string; instrucao?: string } | undefined
+  fecha: () => void
+}) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const agentes = useEstado((e) => e.painel?.agentes) ?? []
   const [agente, setAgente] = useState(agenteId ?? agentes[0]?.id ?? '')
-  const [nome, setNome] = useState('')
-  const [quando, setQuando] = useState('0 9 * * 1-5')
+  const [nome, setNome] = useState(inicial?.nome ?? '')
+  const [quando, setQuando] = useState(inicial?.quando ?? '0 9 * * 1-5')
   const [gatilho, setGatilho] = useState<'schedule' | 'webhook' | 'github'>('schedule')
   const [evento, setEvento] = useState<string>(GITHUB_ROUTINE_EVENTS[0].id)
   const [repo, setRepo] = useState('')
-  const [instrucao, setInstrucao] = useState('')
+  const [instrucao, setInstrucao] = useState(inicial?.instrucao ?? '')
   const [erro, setErro] = useState('')
   const [erroRepo, setErroRepo] = useState('')
   const [url, setUrl] = useState<string | null>(null)

@@ -1,11 +1,11 @@
 import type { Agent as Ag } from '@broto/types'
 import { useState } from 'react'
-import { type Arquivo, api } from '../cliente/api'
-import { useEstado } from '../cliente/store'
-import { useCarrega } from '../ganchos/carga'
-import { Botao, Vazio } from '../primitivas/base'
-import { Icone } from '../primitivas/Icone'
-import { useT } from './i18n'
+import { type Arquivo, api } from '../../cliente/api'
+import { useEstado } from '../../cliente/store'
+import { useT } from '../../comum/i18n'
+import { useCarrega } from '../../ganchos/carga'
+import { Botao, Vazio } from '../../primitivas/base'
+import { Icone } from '../../primitivas/Icone'
 
 export function ComputadorAba({ agente }: { agente: Ag }) {
   const { t } = useT()

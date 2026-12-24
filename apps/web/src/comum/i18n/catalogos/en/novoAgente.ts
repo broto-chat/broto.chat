@@ -104,4 +104,14 @@ export const novoAgente = {
   'newAgent.create': 'Create agent',
   'newAgent.import.notAgent': 'That file is not an agent exported from broto.chat.',
   'newAgent.import.unreadable': 'Could not read that file.',
+  'newAgent.back': 'Team',
+  'newAgent.title': 'New agent',
+  'newAgent.from': 'Start from a ready one:',
+  'newAgent.importJson': 'Import .json',
+  'newAgent.shuffle': 'Shuffle',
+  'newAgent.best': 'Best available',
+  'newAgent.arrivesMode':
+    'Arrives in {modo} mode: asks your ok before anything risky. You can change it later in Access.',
+  'newAgent.seeCan': 'See what it can do',
+  'newAgent.cancel': 'Cancel',
 } as const

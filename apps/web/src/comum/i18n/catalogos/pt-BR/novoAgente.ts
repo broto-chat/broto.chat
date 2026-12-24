@@ -106,4 +106,14 @@ export const novoAgente: Record<keyof typeof en, string> = {
   'newAgent.create': 'Criar agente',
   'newAgent.import.notAgent': 'Esse arquivo não é um agente exportado do broto.chat.',
   'newAgent.import.unreadable': 'Não deu para ler esse arquivo.',
+  'newAgent.back': 'Equipe',
+  'newAgent.title': 'Novo agente',
+  'newAgent.from': 'Começar de um pronto:',
+  'newAgent.importJson': 'Importar .json',
+  'newAgent.shuffle': 'Sortear outro',
+  'newAgent.best': 'A melhor disponível',
+  'newAgent.arrivesMode':
+    'Chega no modo {modo}: pede seu ok antes do que tem risco. Dá para mudar depois em Acesso.',
+  'newAgent.seeCan': 'Ver o que já pode fazer',
+  'newAgent.cancel': 'Cancelar',
 }

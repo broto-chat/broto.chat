@@ -1,6 +1,5 @@
 import type { AiAccount, Id, Provider } from '@broto/types'
 import type { RouteContext } from './http/context'
-import { serverOwnersWorkspace } from './http/serverOwner'
 
 const OLLAMA_WAIT_MS = 600
 
@@ -30,7 +29,7 @@ export async function bestBrain(
     if (
       claude.length
         ? usable(claude)
-        : serverOwnersWorkspace(db, ws) && (await loginsClaude.serverStatus()).logado
+        : db.serverOwnersWorkspace(ws) && (await loginsClaude.serverStatus()).logado
     )
       return { provedor: 'claude-code', modelo: 'default' }
   }

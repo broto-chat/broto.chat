@@ -1,5 +1,6 @@
 import { codexBin } from '@broto/config'
 import type { Agent, Id } from '@broto/types'
+import { AccountError } from '../accountError'
 import { type AccountOptions, providerWithAccounts } from '../accounts'
 import type { Provider } from '../history'
 import { claudeCode } from './claudeCode'
@@ -14,6 +15,7 @@ export function cliProvider(
     dataDir: string
     contas?: AccountOptions | undefined
   },
+  machineLogin: () => boolean,
   onUseAccount?: (accountId: Id) => void,
 ): Provider {
   const bin =
@@ -22,14 +24,19 @@ export function cliProvider(
     which === 'codex'
       ? codex(bin, { ...(c.pasta ? { pasta: c.pasta } : {}), ...(c.chave ? { chave: c.chave } : {}) })
       : claudeCode(bin, c.pasta ? { pasta: c.pasta } : {})
-  if (!o.contas) return create()
-  return providerWithAccounts(
-    agent,
-    o.contas,
-    (c) => create(c),
-    () => create(),
-    onUseAccount,
-  )
+  const onMachine = (): Provider => ({
+    async responde(p) {
+      if (!machineLogin())
+        throw new AccountError(
+          'sem_conta',
+          which === 'codex' ? 'Codex' : 'Claude',
+          'the machine login is only for the server owner',
+        )
+      return create().responde(p)
+    },
+  })
+  if (!o.contas) return onMachine()
+  return providerWithAccounts(agent, o.contas, (c) => create(c), onMachine, onUseAccount)
 }
 
 export function cliText(agent: Agent, withMachine: boolean): string {

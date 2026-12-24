@@ -157,7 +157,13 @@ export abstract class ContextEngine extends BaseEngine {
         })
       case 'claude-code':
       case 'codex':
-        return cliProvider(agent.provedor, agent, this.o, onUseAccount)
+        return cliProvider(
+          agent.provedor,
+          agent,
+          this.o,
+          () => this.db.serverOwnersWorkspace(ws),
+          onUseAccount,
+        )
     }
   }
 

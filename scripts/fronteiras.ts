@@ -198,7 +198,7 @@ export const REGRAS_DE_PASTA: RegraDePasta[] = [
     de: 'apps/web/src/casca/',
     naoImporta: ['apps/web/src/funcoes/*/'],
     mensagem:
-      'The shell finds the functions through the generated list (funcoes/indice.ts, bun run funcoes). What a function puts in the shell goes in its rota.tsx (bands, background, useNaCasca); what the shell and a function use goes to comum/.',
+      'The shell finds the functions through the generated list (funcoes/index.ts, bun run funcoes). What a function puts in the shell goes in its route.tsx (bands, background, useNaCasca); what the shell and a function use goes to comum/.',
   },
   {
     id: 'funcao-nao-importa-funcao-no-celular',

@@ -17,7 +17,7 @@ import { Icon } from '../../primitivas/Icon'
 import { Approve } from './Inbox'
 import type { GroupedItem } from './inboxGroup'
 import { approvalOf, phrase } from './items'
-import { has } from './time'
+import { has } from './teamPackage'
 
 export function Preview({
   item,

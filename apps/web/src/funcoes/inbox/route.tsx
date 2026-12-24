@@ -1,8 +1,8 @@
-import type { Funcao } from '../funcao'
+import type { AppFunction } from '../appFunction'
 import { InboxStart } from './Inbox'
 import { InboxPanel } from './InboxPanel'
 
-export const funcao: Funcao = {
+export const appFunction: AppFunction = {
   ids: ['inicio', 'caixa'],
   paginas: [{ nome: 'caixa', exatas: ['/caixa'] }],
   rotas: [

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import type { Funcao } from '../funcoes/funcao'
+import type { AppFunction } from '../funcoes/appFunction'
 import { findRoute, orderRoutes, pageOf } from './routes'
 
 const screen = () => null
@@ -15,7 +15,7 @@ const matches = (defaultValue: string, path: string) => {
   }
   return p
 }
-const functions: Funcao[] = [
+const functions: AppFunction[] = [
   {
     ids: ['equipe-lista'],
     paginas: [{ nome: 'equipe', prefixos: ['/equipe'], exatas: ['/trabalho/agentes'] }],

@@ -3,7 +3,7 @@ import { go, matches, routeFromHash } from '../cliente/route'
 import { useEstado } from '../cliente/store'
 import { useT } from '../comum/i18n'
 import { newDeliveries, requestYou, unseen } from '../comum/inboxCount'
-import { FUNCOES } from '../funcoes/indice'
+import { FUNCTIONS } from '../funcoes/index'
 import { useRouteFromHash } from '../ganchos/address'
 import { useSendToApp } from '../ganchos/bridge'
 import { useEvent } from '../ganchos/event'
@@ -19,16 +19,16 @@ import { findRoute, orderRoutes, pageOf } from './routes'
 import { Search } from './Search'
 import { Shortcuts } from './Shortcuts'
 
-const ROUTES = orderRoutes(FUNCOES)
-const RANGES = FUNCOES.flatMap((f) => f.faixas ?? []).map((Range, i) => ({
+const ROUTES = orderRoutes(FUNCTIONS)
+const RANGES = FUNCTIONS.flatMap((f) => f.faixas ?? []).map((Range, i) => ({
   chave: `faixa-${i}`,
   Faixa: Range,
 }))
-const BACKGROUND = FUNCOES.flatMap((f) => f.fundo ?? []).map((Backdrop, i) => ({
+const BACKGROUND = FUNCTIONS.flatMap((f) => f.fundo ?? []).map((Backdrop, i) => ({
   chave: `fundo-${i}`,
   Fundo: Backdrop,
 }))
-const IN_SHELL = FUNCOES.flatMap((f) => (f.useNaCasca ? [f.useNaCasca] : []))
+const IN_SHELL = FUNCTIONS.flatMap((f) => (f.useNaCasca ? [f.useNaCasca] : []))
 
 const computerApp = () => (window as unknown as { brotoApp?: { marca(n: number): void } }).brotoApp
 
@@ -113,7 +113,7 @@ export function Shell({ caminho }: { caminho: string }) {
       : null
   })()
 
-  const page = pageOf(FUNCOES, route)
+  const page = pageOf(FUNCTIONS, route)
   const running = Object.values(runs).some((x) => x.estado === 'running' || x.estado === 'queued')
   const pages = [
     { chave: 'inicio', icone: 'inicio', rotulo: t('shell.rail.home'), rota: '' },

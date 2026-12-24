@@ -17,7 +17,7 @@ import { approvalOf, enterInBatch, phrase, typing, useInbox } from './items'
 import { LoadingInbox } from './LoadingInbox'
 import { Petals } from './Petals'
 import { Preview } from './Preview'
-import { has, timeShort } from './time'
+import { has, timeShort } from './teamPackage'
 
 const INBOX_FILTERS: [string, Key, (i: InboxItem) => boolean, boolean][] = [
   ['tudo', 'inbox.filter.all', () => true, true],

@@ -24,7 +24,7 @@ describe('agent card with pointer', () => {
 
   test('wired into the Team list, the agent panel and the conversation opening', () => {
     const read = (f: string) => readFileSync(join(import.meta.dir, f), 'utf8')
-    expect(read('../funcoes/equipe/Lista.tsx')).toMatch(
+    expect(read('../funcoes/team/List.tsx')).toMatch(
       /<CardWithPointer\s+agente=\{a\}\s+rapido=\{false\}\s+className=\{`te-linha/,
     )
     expect(read('../funcoes/conversation/AgentPanel.tsx')).toContain(

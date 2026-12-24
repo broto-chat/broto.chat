@@ -94,10 +94,10 @@ describe('boundaries between folders of an app', () => {
 
   test('a loose file in funcoes/ (the contract and the generated list) is not another function', () => {
     const rota = 'apps/web/src/funcoes/conversation/route.tsx'
-    const linha = "import type { Funcao } from '../funcao'"
-    const modulos = new Set(['apps/web/src/funcoes/funcao'])
+    const linha = "import type { AppFunction } from '../appFunction'"
+    const modulos = new Set(['apps/web/src/funcoes/appFunction'])
     expect(verificarPastas(rota, linha, REGRAS_DE_PASTA, modulos)).toEqual([])
-    expect(verificarPastas(rota, "import { x } from '../caixa'", REGRAS_DE_PASTA, modulos).length).toBe(1)
+    expect(verificarPastas(rota, "import { x } from '../inbox'", REGRAS_DE_PASTA, modulos).length).toBe(1)
   })
 
   test('a primitive does not import client or function; hook and client do not import screens', () => {
@@ -120,9 +120,9 @@ describe('boundaries between folders of an app', () => {
 
   test('the shell only finds the functions through the generated list', () => {
     const casca = 'apps/web/src/casca/Shell.tsx'
-    const modulos = new Set(['apps/web/src/funcoes/indice', 'apps/web/src/funcoes/conversation/Conversa'])
+    const modulos = new Set(['apps/web/src/funcoes/index', 'apps/web/src/funcoes/conversation/Conversation'])
     expect(
-      verificarPastas(casca, "import { FUNCOES } from '../funcoes/indice'", REGRAS_DE_PASTA, modulos),
+      verificarPastas(casca, "import { FUNCTIONS } from '../funcoes/index'", REGRAS_DE_PASTA, modulos),
     ).toEqual([])
     expect(
       verificarPastas(

@@ -1,12 +1,12 @@
 import { useInterval } from '../../ganchos/time'
-import type { Funcao, RotaDaFuncao } from '../funcao'
+import type { AppFunction, FunctionRoute } from '../appFunction'
 import { useAppMeeting } from './appMeeting'
 import { MeetingReminder, Meetings, StartingMeetingNotice } from './Meetings'
 import { resendSaved } from './recordMeeting'
 
-const screen: RotaDaFuncao['tela'] = (p) => <Meetings id={p.id} />
+const screen: FunctionRoute['tela'] = (p) => <Meetings id={p.id} />
 
-export const funcao: Funcao = {
+export const appFunction: AppFunction = {
   ids: ['reunioes', 'reuniao'],
   paginas: [{ nome: 'reunioes', prefixos: ['/reunioes'] }],
   rotas: [

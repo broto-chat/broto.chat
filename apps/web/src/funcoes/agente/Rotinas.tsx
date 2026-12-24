@@ -2,47 +2,102 @@ import type { Agent as Ag } from '@broto/types'
 import { useState } from 'react'
 import { api, type RotinaD } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
-import { useT } from '../../comum/i18n'
+import { type Chave, useT } from '../../comum/i18n'
 import { NovaRotina } from '../../comum/NovaRotina'
-import { Botao, quando } from '../../primitivas/base'
+import { Broto } from '../../primitivas/Broto'
+import { quando } from '../../primitivas/base'
 import { Icone } from '../../primitivas/Icone'
 
 export function RotinasDoAgente({ agente, rotinas }: { agente: Ag; rotinas: RotinaD[] }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
-  const [nova, setNova] = useState(false)
-  return (
-    <section className="cartao">
-      <div className="cartao-topo">
-        <h2>{t('agent.routines.title', { name: agente.nome })}</h2>
-        <Botao pequeno icone="mais" onClick={() => setNova(true)}>
-          {t('agent.routines.new')}
-        </Botao>
+  const [nova, setNova] = useState<{ nome?: string; quando?: string; instrucao?: string } | null>(null)
+  const sugestoes: { nome: Chave; quando: Chave; cron: string; texto: Chave }[] = [
+    {
+      nome: 'agent.routines.suggestion.morning',
+      quando: 'agent.routines.suggestion.morningWhen',
+      cron: '0 9 * * 1-5',
+      texto: 'agent.routines.suggestion.morningText',
+    },
+    {
+      nome: 'agent.routines.suggestion.night',
+      quando: 'agent.routines.suggestion.nightWhen',
+      cron: '0 22 * * *',
+      texto: 'agent.routines.suggestion.nightText',
+    },
+  ]
+  if (nova)
+    return (
+      <div className="pf-estreita">
+        <div className="pf-cartao">
+          <h2>{t('agent.routines.new')}</h2>
+          <NovaRotina agenteId={agente.id} inicial={nova} fecha={() => setNova(null)} />
+        </div>
       </div>
-      {nova && <NovaRotina agenteId={agente.id} fecha={() => setNova(false)} />}
-      {rotinas.length === 0 && !nova ? (
-        <p className="discreto">{t('agent.routines.empty', { name: agente.nome })}</p>
+    )
+  return (
+    <div className="pf-estreita rotinas">
+      {rotinas.length === 0 ? (
+        <>
+          <div className="pf-rotinas-vazio">
+            <Broto cor={agente.cor} agenteId={agente.id} expressao={agente.expressao} tamanho={40} />
+            <strong>{t('agent.routines.emptyTitle', { name: agente.nome })}</strong>
+            <p>{t('agent.routines.empty', { name: agente.nome })}</p>
+            <button type="button" className="tm-btn claro grande" onClick={() => setNova({})}>
+              {t('agent.routines.new')}
+            </button>
+          </div>
+          <section className="pf-secao">
+            <h2>{t('agent.routines.suggestions')}</h2>
+            <div className="pf-lista">
+              {sugestoes.map((s) => (
+                <div key={s.cron} className="pf-item">
+                  <Icone nome="relogio" tamanho={16} className="papel-texto-agendado" />
+                  <span className="pf-item-textos">
+                    <span>{t(s.nome)}</span>
+                    <small>{t(s.quando)}</small>
+                  </span>
+                  <button
+                    type="button"
+                    className="tm-btn mini"
+                    onClick={() => setNova({ nome: t(s.nome), quando: s.cron, instrucao: t(s.texto) })}
+                  >
+                    {t('agent.routines.use')}
+                  </button>
+                </div>
+              ))}
+            </div>
+          </section>
+        </>
       ) : (
-        <ul className="lista-execucoes">
-          {rotinas.map((r) => (
-            <li key={r.id}>
-              <Icone nome="relogio" tamanho={16} className="papel-texto-agendado" />
-              <span className="item-textos">
-                <span className="item-nome">{r.nome}</span>
-                <span className="item-sub">
-                  {r.descricao}
-                  {r.proximaEm && r.ativa
-                    ? ` · ${t('agent.routines.next', { when: quando(r.proximaEm) })}`
-                    : ''}
+        <section className="pf-secao">
+          <div className="pf-titulo">
+            <h2>{t('agent.routines.title', { name: agente.nome })}</h2>
+            <button type="button" className="tm-btn mini" onClick={() => setNova({})}>
+              {t('agent.routines.new')}
+            </button>
+          </div>
+          <div className="pf-lista">
+            {rotinas.map((r) => (
+              <div key={r.id} className="pf-item">
+                <Icone nome="relogio" tamanho={16} className="papel-texto-agendado" />
+                <span className="pf-item-textos">
+                  <span>{r.nome}</span>
+                  <small>
+                    {r.descricao}
+                    {r.proximaEm && r.ativa
+                      ? ` · ${t('agent.routines.next', { when: quando(r.proximaEm) })}`
+                      : ''}
+                  </small>
                 </span>
-              </span>
-              <Botao pequeno tipo="fantasma" icone="play" onClick={() => api.rodaRotina(ws, r.id)}>
-                {t('agent.routines.run')}
-              </Botao>
-            </li>
-          ))}
-        </ul>
+                <button type="button" className="tm-btn mini" onClick={() => api.rodaRotina(ws, r.id)}>
+                  {t('agent.routines.run')}
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
       )}
-    </section>
+    </div>
   )
 }

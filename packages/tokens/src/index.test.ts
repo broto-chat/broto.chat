@@ -132,6 +132,20 @@ test('in the light theme, agent names and attention text pass 4.5:1 on all backg
   expect(bad).toEqual([])
 })
 
+test('in the light theme, the attention badge passes 4.5:1 over its own tint', () => {
+  const tinted = (bg: string) =>
+    `#${[1, 3, 5]
+      .map((i) => {
+        const fg = Number.parseInt(lightMode.atencao.slice(i, i + 2), 16)
+        const under = Number.parseInt(bg.slice(i, i + 2), 16)
+        return Math.round(fg * 0.13 + under * 0.87)
+          .toString(16)
+          .padStart(2, '0')
+      })
+      .join('')}`
+  expect(backgrounds.filter((f) => contrast(lightMode.atencao, tinted(lightMode[f])) < 4.5)).toEqual([])
+})
+
 test('brotoColor and agentColor have the same keys as brotoColors', () => {
   expect(Object.keys(brotoColor).sort()).toEqual([...brotoColors].sort())
   expect(Object.keys(agentColor).sort()).toEqual([...brotoColors].sort())

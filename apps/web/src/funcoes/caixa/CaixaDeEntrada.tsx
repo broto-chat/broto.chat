@@ -1,11 +1,11 @@
 import type { InboxItem } from '@broto/types'
 import { useMemo, useState } from 'react'
-import { api, erroDaDecisao } from '../../cliente/api'
-import { vai } from '../../cliente/rota'
-import { recarrega, useEstado } from '../../cliente/store'
-import { DA_CAIXA } from '../../comum/contagemDaCaixa'
-import { type Chave, useT } from '../../comum/i18n'
-import { AcaoNaCaixa } from '../../comum/PerguntasDeOutroLugar'
+import { api, decisionError } from '../../cliente/api'
+import { go } from '../../cliente/route'
+import { reload, useEstado } from '../../cliente/store'
+import { type Key, useT } from '../../comum/i18n'
+import { IN_INBOX } from '../../comum/inboxCount'
+import { InboxAction } from '../../comum/OtherPlaceQuestions'
 import { useMidia } from '../../ganchos/dom'
 import { useEvento } from '../../ganchos/evento'
 import { Broto } from '../../primitivas/Broto'
@@ -19,7 +19,7 @@ import { Petalas } from './Petalas'
 import { Previa } from './Previa'
 import { curto, ha } from './tempo'
 
-const FILTROS_CAIXA: [string, Chave, (i: InboxItem) => boolean, boolean][] = [
+const FILTROS_CAIXA: [string, Key, (i: InboxItem) => boolean, boolean][] = [
   ['tudo', 'inbox.filter.all', () => true, true],
   ['voce', 'inbox.filter.waiting', (i) => i.pendente, true],
   ['mencoes', 'inbox.filter.mentions', (i) => i.tipo === 'mencao', true],
@@ -67,7 +67,7 @@ export function CaixaDeEntrada() {
 
   const itens = useMemo(() => {
     const f = FILTROS_CAIXA.find(([k]) => k === filtro)?.[2] ?? (() => true)
-    return agrupaFalhas((caixa?.itens ?? []).filter(DA_CAIXA).filter(f))
+    return agrupaFalhas((caixa?.itens ?? []).filter(IN_INBOX).filter(f))
   }, [caixa, filtro])
 
   const pede = itens.filter((i) => i.pendente)
@@ -102,7 +102,7 @@ export function CaixaDeEntrada() {
       }
       limpa()
     } catch (e) {
-      setErro(erroDaDecisao(e, () => recarrega().catch(() => {})))
+      setErro(decisionError(e, () => reload().catch(() => {})))
     } finally {
       setOcupado(false)
     }
@@ -134,7 +134,7 @@ export function CaixaDeEntrada() {
 
   if (!caixa) return <CaixaCarregando />
 
-  const todos = caixa.itens.filter(DA_CAIXA)
+  const todos = caixa.itens.filter(IN_INBOX)
   const esperando = todos.filter((i) => i.pendente).length
   const agenteDe = (i: InboxItem) => agentes.find((a) => a.id === i.agenteId)
 
@@ -221,7 +221,7 @@ export function CaixaDeEntrada() {
           <span className="cxa-pedido-titulo">{i.titulo}</span>
           {ap && ap.ferramenta !== 'perguntar' && <span className="cxa-pedido-sub">{i.texto}</span>}
         </button>
-        {i.acao && <AcaoNaCaixa acao={i.acao} />}
+        {i.acao && <InboxAction acao={i.acao} />}
         {ap && ap.ferramenta !== 'perguntar' && ap.ferramenta !== 'pedir_ajuda_na_tela' ? (
           <Aprovar id={ap.id} sempre />
         ) : i.acao ? null : (
@@ -320,7 +320,7 @@ export function CaixaDeEntrada() {
             <button
               type="button"
               className="cxa-botao neutro"
-              onClick={() => vai(`/w/${ws}/trabalho/operacao`)}
+              onClick={() => go(`/w/${ws}/trabalho/operacao`)}
             >
               {t('inbox.empty.see')}
             </button>

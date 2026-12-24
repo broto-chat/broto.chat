@@ -9,8 +9,8 @@ import {
 } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
-import { vai } from '../../cliente/rota'
-import { recarrega, useEstado } from '../../cliente/store'
+import { go } from '../../cliente/route'
+import { reload, useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
 import {
   camadasDoAgente,
@@ -39,7 +39,7 @@ export function AutonomiaSecao() {
     setErro('')
     try {
       await api.ajusta(ws.id, { ajustes: { autonomia: { ...pol, ...p } } })
-      await recarrega()
+      await reload()
     } catch (x) {
       setErro((x as Error).message)
     }
@@ -108,14 +108,14 @@ export function AutonomiaSecao() {
         ) : (
           <div className="aj-fora">
             {setoresFora.map((s) => (
-              <button key={s.id} type="button" onClick={() => vai(`/w/${ws.id}/equipe/setores`)}>
+              <button key={s.id} type="button" onClick={() => go(`/w/${ws.id}/equipe/setores`)}>
                 <strong>{s.nome}</strong>
                 <small>{t('settings.autonomy.strays.department')}</small>
                 <span className="pilula">{resumoDe(s.autonomia)}</span>
               </button>
             ))}
             {agentesFora.map((a) => (
-              <button key={a.id} type="button" onClick={() => vai(`/w/${ws.id}/a/${a.id}/acesso`)}>
+              <button key={a.id} type="button" onClick={() => go(`/w/${ws.id}/a/${a.id}/acesso`)}>
                 <Broto cor={a.cor} agenteId={a.id} expressao={a.expressao} tamanho={20} />
                 <strong>{a.nome}</strong>
                 <small>{a.funcao}</small>
@@ -232,7 +232,7 @@ export function AutonomiaSecao() {
                       <button
                         type="button"
                         className="link-agente"
-                        onClick={() => vai(`/w/${ws.id}/a/${a.id}/acesso`)}
+                        onClick={() => go(`/w/${ws.id}/a/${a.id}/acesso`)}
                       >
                         <Broto cor={a.cor} agenteId={a.id} expressao={a.expressao} tamanho={20} />
                         {a.nome}

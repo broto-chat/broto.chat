@@ -1,4 +1,4 @@
-import { idiomaAtual, t } from '../../comum/i18n'
+import { currentLanguage, t } from '../../comum/i18n'
 
 export function textoPrazo(prazo: number) {
   const hoje = new Date().setHours(0, 0, 0, 0)
@@ -12,7 +12,7 @@ export function textoPrazo(prazo: number) {
   if (dias === 1) return { texto: t('work.task.tomorrow'), papel: 'atencao' }
   return {
     texto: new Date(prazo)
-      .toLocaleDateString(idiomaAtual(), { weekday: 'short', day: 'numeric', month: 'short' })
+      .toLocaleDateString(currentLanguage(), { weekday: 'short', day: 'numeric', month: 'short' })
       .replace(/\./g, ''),
     papel: 'neutro',
   }

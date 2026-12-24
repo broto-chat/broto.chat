@@ -1,7 +1,7 @@
 import type { Connection } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../../cliente/api'
-import { vai } from '../../../cliente/rota'
+import { go } from '../../../cliente/route'
 import { useEstado } from '../../../cliente/store'
 import { useT } from '../../../comum/i18n'
 import { useCarrega } from '../../../ganchos/carga'
@@ -86,7 +86,7 @@ export function RotinaSugerida({ conexao }: { conexao: Connection }) {
           <strong>{modelo.nome}</strong>{' '}
           {t('settings.apps.suggested.created', { agente: criada.agente, quando: modelo.quandoTexto })}
         </p>
-        <Botao pequeno tipo="fantasma" onClick={() => vai(`/w/${ws}/trabalho/rotinas`)}>
+        <Botao pequeno tipo="fantasma" onClick={() => go(`/w/${ws}/trabalho/rotinas`)}>
           {t('settings.apps.suggested.seeRoutines')}
         </Botao>
       </section>

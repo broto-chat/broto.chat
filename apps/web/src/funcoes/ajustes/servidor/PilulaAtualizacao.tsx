@@ -1,6 +1,6 @@
 import type { ComputerState } from '@broto/types'
 import { useCallback, useState } from 'react'
-import { vai } from '../../../cliente/rota'
+import { go } from '../../../cliente/route'
 import { useEstado } from '../../../cliente/store'
 import { useT } from '../../../comum/i18n'
 import { useMudancasDoComputador } from '../../../ganchos/ponte'
@@ -117,7 +117,7 @@ export function PilulaAtualizacao() {
         <button
           type="button"
           className="pilula-atualizacao-botao"
-          onClick={() => ws && vai(`/w/${ws}/ajustes/servidor`)}
+          onClick={() => ws && go(`/w/${ws}/ajustes/servidor`)}
         >
           {t('settings.server.pill.seeHow')}
         </button>

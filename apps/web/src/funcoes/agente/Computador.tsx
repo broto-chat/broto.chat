@@ -1,11 +1,11 @@
 import type { Agent as Ag } from '@broto/types'
 import { useState } from 'react'
-import { type Arquivo, api } from '../../cliente/api'
+import { api, type FileEntry } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
-import { maquinaDoAgente } from '../../comum/maquinas'
-import { TelaAoVivo } from '../../comum/TelaAoVivo'
-import { aprovo } from '../../comum/time'
+import { LiveScreen } from '../../comum/LiveScreen'
+import { agentMachine } from '../../comum/machines'
+import { approve } from '../../comum/team'
 import { useCarrega } from '../../ganchos/carga'
 import { Escolha } from '../../primitivas/Escolha'
 import { Icone } from '../../primitivas/Icone'
@@ -21,12 +21,12 @@ export function Computador({ agente }: { agente: Ag }) {
   const [aviso, setAviso] = useState('')
   if (!painel) return null
   const ws = painel.workspace.id
-  const maquina = painel.maquinas.find((m) => m.id === maquinaDoAgente(agente, painel.workspace))
+  const maquina = painel.maquinas.find((m) => m.id === agentMachine(agente, painel.workspace))
   const padrao = painel.maquinas.find((m) => m.id === painel.workspace.ajustes.maquinaPadraoId)
   const ligada = maquina?.estado === 'connected'
   const temTela = ligada && Boolean(maquina?.sistema?.tela)
   const trabalhando = agente.estado === 'working' || agente.estado === 'thinking'
-  const possoAssumir = painel.permissoes.includes('maquinas.gerenciar') || aprovo(painel, eu, agente)
+  const possoAssumir = painel.permissoes.includes('maquinas.gerenciar') || approve(painel, eu, agente)
   const situacao = !maquina
     ? t('agent.computer.none', { name: agente.nome })
     : !ligada
@@ -54,7 +54,7 @@ export function Computador({ agente }: { agente: Ag }) {
           </div>
           <div className="pf-tela">
             {temTela && maquina && !aberta ? (
-              <TelaAoVivo
+              <LiveScreen
                 maquinaId={maquina.id}
                 agenteId={agente.id}
                 assumir={false}
@@ -115,7 +115,7 @@ function Pasta({ agente }: { agente: Ag }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const [pasta, setPasta] = useState('.')
-  const [itens, setItens] = useState<Arquivo[] | null>(null)
+  const [itens, setItens] = useState<FileEntry[] | null>(null)
   useCarrega(() => {
     setItens(null)
     api

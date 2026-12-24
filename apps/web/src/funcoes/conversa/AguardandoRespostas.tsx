@@ -2,8 +2,8 @@ import type { Agent, Run } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
-import { emPausa, quandoVolta } from '../../comum/emPausa'
 import { useT } from '../../comum/i18n'
+import { paused, rollbackWhen } from '../../comum/paused'
 import { Broto } from '../../primitivas/Broto'
 import { Icone } from '../../primitivas/Icone'
 
@@ -26,14 +26,14 @@ export function AguardandoRespostas({ ativas }: { ativas: Run[] }) {
   if (!ativas.length) return null
   const agora = Date.now()
   const linhas: Linha[] = ativas.map((run) => {
-    const pausa = Boolean(emPausa(run, agora))
+    const pausa = Boolean(paused(run, agora))
     return {
       run,
       agente: agentes.find((x) => x.id === run.agenteId),
       espera: run.estado === 'waiting',
       pausa,
       detalhe: pausa
-        ? t('chat.working.resumeFrom', { quando: quandoVolta(run, fuso, agora) })
+        ? t('chat.working.resumeFrom', { quando: rollbackWhen(run, fuso, agora) })
         : run.estado === 'queued'
           ? t('chat.working.starting')
           : (run.passos.at(-1)?.texto.replace(/`/g, '') ?? run.titulo),

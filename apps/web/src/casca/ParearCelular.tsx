@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react'
-import { api, ErroApi } from '../cliente/api'
-import { vai } from '../cliente/rota'
-import { muda } from '../cliente/store'
+import { ApiError, api } from '../cliente/api'
+import { go } from '../cliente/route'
+import { change } from '../cliente/store'
 import { t, useT } from '../comum/i18n'
-import { bilheteDoHash, perguntaDoPareamento } from '../comum/parear'
+import { hashTicket, pairingQuestion } from '../comum/pair'
 import { useCarrega } from '../ganchos/carga'
 import { useVoltaNoEndereco } from '../ganchos/endereco'
 import { Botao } from '../primitivas/base'
@@ -18,7 +18,7 @@ type Fase =
 
 export function ParearCelular() {
   const { t } = useT()
-  const [bilhete] = useState(() => bilheteDoHash(location.hash))
+  const [bilhete] = useState(() => hashTicket(location.hash))
   const [fase, setFase] = useState<Fase>(
     bilhete ? { tipo: 'olhando' } : { tipo: 'erro', texto: t('shell.pair.invalid') },
   )
@@ -41,14 +41,14 @@ export function ParearCelular() {
     api
       .entraParearCelular(bilhete)
       .then((conta) => {
-        muda(() => ({ conta }))
-        vai('/', true)
+        change(() => ({ conta }))
+        go('/', true)
       })
       .catch((x) => setFase({ tipo: 'erro', texto: textoDeErro(x) }))
   }
 
   const mostra = fase.tipo === 'pergunta' || fase.tipo === 'entrando' ? fase : null
-  const pergunta = mostra ? perguntaDoPareamento(mostra.nome, mostra.dispositivo) : null
+  const pergunta = mostra ? pairingQuestion(mostra.nome, mostra.dispositivo) : null
 
   return (
     <CartaoEntrada
@@ -84,7 +84,7 @@ export function ParearCelular() {
               type="button"
               className="entrada-botao"
               disabled={fase.tipo === 'entrando'}
-              onClick={() => vai('/', true)}
+              onClick={() => go('/', true)}
             >
               {t('shell.pair.cancel')}
             </Botao>
@@ -96,7 +96,7 @@ export function ParearCelular() {
             <p className="entrada-suave" role="alert">
               {fase.texto}
             </p>
-            <Botao tipo="principal" type="button" className="entrada-botao" onClick={() => vai('/', true)}>
+            <Botao tipo="principal" type="button" className="entrada-botao" onClick={() => go('/', true)}>
               {t('shell.pair.withPassword')}
             </Botao>
           </>
@@ -107,5 +107,5 @@ export function ParearCelular() {
 }
 
 function textoDeErro(x: unknown): string {
-  return x instanceof ErroApi && x.espera ? textoDaEspera(x.espera) : t('shell.pair.expired')
+  return x instanceof ApiError && x.espera ? textoDaEspera(x.espera) : t('shell.pair.expired')
 }

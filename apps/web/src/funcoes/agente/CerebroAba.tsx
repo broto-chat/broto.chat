@@ -1,10 +1,10 @@
 import type { Agent as Ag, AiAccount, Provider } from '@broto/types'
 import { useState } from 'react'
-import { api, type Provedores } from '../../cliente/api'
-import type { ProvedoresComCodex } from '../../cliente/codex'
-import { recarrega, useEstado } from '../../cliente/store'
+import { api, type Providers } from '../../cliente/api'
+import type { ProvidersWithCodex } from '../../cliente/codex'
+import { reload, useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
-import { nomeDoModelo } from '../../comum/Modelo'
+import { modelName } from '../../comum/Model'
 import { useCarrega } from '../../ganchos/carga'
 import { Segmentado } from '../../primitivas/base'
 import { Escolha } from '../../primitivas/Escolha'
@@ -15,7 +15,7 @@ export function CerebroAba({ agente }: { agente: Ag }) {
   const { t, plural } = useT()
   const ws = useEstado((e) => e.ws) as string
   const provedores = useEstado((e) => e.painel?.provedores)
-  const [prov, setProv] = useState<Provedores | null>(null)
+  const [prov, setProv] = useState<Providers | null>(null)
   const [contas, setContas] = useState<AiAccount[]>([])
   const { salva, estado } = useSalva(agente)
   useCarrega(() => {
@@ -42,7 +42,7 @@ export function CerebroAba({ agente }: { agente: Ag }) {
         ? t('agent.brain.status.installed')
         : t('agent.brain.status.notInstalled')
     if (p === 'codex')
-      return (prov as ProvedoresComCodex).codex?.instalado
+      return (prov as ProvidersWithCodex).codex?.instalado
         ? t('agent.brain.status.installed')
         : t('agent.brain.status.notInstalled')
     if (p === 'anthropic')
@@ -110,7 +110,7 @@ export function CerebroAba({ agente }: { agente: Ag }) {
                 valor={agente.modelo}
                 opcoes={[...new Set([agente.modelo, ...modelos(agente.provedor)])].map((m) => ({
                   valor: m,
-                  rotulo: nomeDoModelo(agente.provedor, m),
+                  rotulo: modelName(agente.provedor, m),
                   sub: m,
                 }))}
                 muda={(m) => salva({ modelo: m })}
@@ -174,7 +174,7 @@ export function CerebroAba({ agente }: { agente: Ag }) {
                   ...(provedores ?? []).flatMap((p) =>
                     modelos(p.id)
                       .filter((m) => !(p.id === agente.provedor && m === agente.modelo))
-                      .map((m) => ({ valor: `${p.id}|${m}`, rotulo: nomeDoModelo(p.id, m), grupo: p.nome })),
+                      .map((m) => ({ valor: `${p.id}|${m}`, rotulo: modelName(p.id, m), grupo: p.nome })),
                   ),
                 ]}
                 muda={(v) => {
@@ -247,7 +247,7 @@ function Principal({ agente }: { agente: Ag }) {
         <button
           type="button"
           className="tm-btn mini"
-          onClick={() => api.ajusta(ws.id, { ajustes: { principalId: agente.id } }).then(() => recarrega())}
+          onClick={() => api.ajusta(ws.id, { ajustes: { principalId: agente.id } }).then(() => reload())}
         >
           {t('agent.brain.main.make', { name: agente.nome })}
         </button>

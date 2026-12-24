@@ -3,9 +3,9 @@ import { useRef, useState } from 'react'
 import { api } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
-import { EstadoMaquina, maquinaDoAgente } from '../../comum/maquinas'
-import { TelaAoVivo } from '../../comum/TelaAoVivo'
-import { aprovo } from '../../comum/time'
+import { LiveScreen } from '../../comum/LiveScreen'
+import { agentMachine, MachineState } from '../../comum/machines'
+import { approve } from '../../comum/team'
 import { useVisivel } from '../../ganchos/dom'
 import { useMiniaturaDaTela } from '../../ganchos/telaRemota'
 import { Broto } from '../../primitivas/Broto'
@@ -18,7 +18,7 @@ export function ComputadorDoAgente({ agente }: { agente: Agent }) {
   const { t } = useT()
   const painel = useEstado((e) => e.painel)
   const conta = useEstado((e) => e.conta)
-  const maquinaId = useEstado((e) => maquinaDoAgente(agente, e.painel?.workspace))
+  const maquinaId = useEstado((e) => agentMachine(agente, e.painel?.workspace))
   const tela = useEstado((e) => (maquinaId ? e.telas[`${maquinaId}:${agente.id}`] : undefined))
   const [modo, setModo] = useState<'nada' | 'assistir' | 'assumir'>('assistir')
   const [aviso, setAviso] = useState('')
@@ -28,7 +28,7 @@ export function ComputadorDoAgente({ agente }: { agente: Agent }) {
   const m = painel.maquinas.find((x) => x.id === maquinaId)
   const outraPessoa = tela?.assumidaPor && tela.assumidaPor !== conta?.pessoa?.id
   const eu = conta?.pessoa?.id ?? ''
-  const possoAssumir = painel.permissoes.includes('maquinas.gerenciar') || aprovo(painel, eu, agente)
+  const possoAssumir = painel.permissoes.includes('maquinas.gerenciar') || approve(painel, eu, agente)
   const padrao = painel.maquinas.find((x) => x.id === painel.workspace.ajustes.maquinaPadraoId)
   const nomeDe = (id: string) => painel.membros.find((p) => p.id === id)?.nome ?? t('chat.computer.someone')
 
@@ -64,7 +64,7 @@ export function ComputadorDoAgente({ agente }: { agente: Agent }) {
       {m && (
         <>
           <div className="linha computador-topo">
-            <EstadoMaquina m={m} />
+            <MachineState m={m} />
             <span className="espaco" />
             {tela && tela.assistindo > 0 && (
               <span className="discreto pequeno">{t('chat.computer.watching', { n: tela.assistindo })}</span>
@@ -74,7 +74,7 @@ export function ComputadorDoAgente({ agente }: { agente: Agent }) {
             <>
               <UsoDaTela maquinaId={m.id} agenteId={agente.id} />
               {modo !== 'nada' && !(outraPessoa && modo === 'assumir') ? (
-                <TelaAoVivo
+                <LiveScreen
                   key={modo}
                   maquinaId={m.id}
                   agenteId={agente.id}
@@ -169,7 +169,7 @@ export function ComputadorDoAgente({ agente }: { agente: Agent }) {
                         <Icone nome="x" tamanho={16} />
                       </button>
                     </div>
-                    <TelaAoVivo
+                    <LiveScreen
                       key={`g${modo}`}
                       maquinaId={m.id}
                       agenteId={agente.id}
@@ -218,7 +218,7 @@ export function MiniaturaTela({ agente, abre }: { agente: Agent; abre: () => voi
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const m = useEstado((e) =>
-    e.painel?.maquinas.find((x) => x.id === maquinaDoAgente(agente, e.painel?.workspace)),
+    e.painel?.maquinas.find((x) => x.id === agentMachine(agente, e.painel?.workspace)),
   )
   const caixa = useRef<HTMLButtonElement>(null)
   const visivel = useVisivel(caixa)

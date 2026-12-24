@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { api } from '../cliente/api'
-import { casa, useCaminho, vai } from '../cliente/rota'
-import { muda, useEstado } from '../cliente/store'
+import { go, matches, usePath } from '../cliente/route'
+import { change, useEstado } from '../cliente/store'
 import { useT } from '../comum/i18n'
 import { useCarrega } from '../ganchos/carga'
 import { useWorkspaceDaRota } from '../ganchos/workspace'
@@ -30,13 +30,13 @@ export function App() {
 
 function Conteudo() {
   const { t } = useT()
-  const caminho = useCaminho()
+  const caminho = usePath()
   const conta = useEstado((e) => e.conta)
   const painel = useEstado((e) => e.painel)
   const [erro, setErro] = useState(false)
   const [tentativa, setTentativa] = useState(0)
   const [tentando, setTentando] = useState(false)
-  const token = casa('/convite/:token', caminho)?.token ?? null
+  const token = matches('/convite/:token', caminho)?.token ?? null
   const [convite, setConvite] = useState<ConviteDaRota>(null)
   const [tentativaConvite, setTentativaConvite] = useState(0)
   const conviteSemConexao = token !== null && convite === 'semConexao'
@@ -55,14 +55,14 @@ function Conteudo() {
         .conta()
         .then((c) => {
           setErro(false)
-          muda(() => ({ conta: c }))
+          change(() => ({ conta: c }))
         })
         .catch(() => setErro(true))
         .finally(() => setTentando(false)),
     [tentativa],
   )
 
-  const ws = casa('/w/:ws', caminho.split('/').slice(0, 3).join('/'))?.ws ?? null
+  const ws = matches('/w/:ws', caminho.split('/').slice(0, 3).join('/'))?.ws ?? null
 
   useWorkspaceDaRota(conta, ws, token, conviteAberto(convite))
 
@@ -89,7 +89,7 @@ function Conteudo() {
     return (
       <main className="tela-cheia">
         <p>{t('shell.app.inviteUsed')}</p>
-        <button type="button" className="link-botao" onClick={() => vai('/', true)}>
+        <button type="button" className="link-botao" onClick={() => go('/', true)}>
           {t('shell.app.goHome')}
         </button>
       </main>

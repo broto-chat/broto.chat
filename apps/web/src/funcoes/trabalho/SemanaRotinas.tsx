@@ -1,13 +1,13 @@
 import { next } from '@broto/types/cron'
 import { useState } from 'react'
-import type { RotinaD } from '../../cliente/api'
+import type { RoutineDetail } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
-import { idiomaAtual, useT } from '../../comum/i18n'
+import { currentLanguage, useT } from '../../comum/i18n'
 import { Broto } from '../../primitivas/Broto'
 import { hora, quando } from '../../primitivas/base'
 import { Icone } from '../../primitivas/Icone'
 
-type Vez = { r: RotinaD; em: number }
+type Vez = { r: RoutineDetail; em: number }
 
 const maisDias = (ts: number, n: number) => {
   const d = new Date(ts)
@@ -20,7 +20,7 @@ export function SemanaRotinas({
   fuso,
   verLista,
 }: {
-  rotinas: RotinaD[]
+  rotinas: RoutineDetail[]
   fuso: string
   verLista: () => void
 }) {
@@ -55,7 +55,7 @@ export function SemanaRotinas({
   }
   const falha = rotinas.find((r) => r.ultimoEstado === 'failed' && r.ultimaEm)
   const porEndereco = rotinas.filter((r) => r.gatilho !== 'schedule').map((r) => r.nome)
-  const intervalo = new Intl.DateTimeFormat(idiomaAtual(), { day: 'numeric', month: 'long' }).formatRange(
+  const intervalo = new Intl.DateTimeFormat(currentLanguage(), { day: 'numeric', month: 'long' }).formatRange(
     segunda,
     dias[6] as number,
   )
@@ -96,7 +96,7 @@ export function SemanaRotinas({
                 <span>
                   {ehHoje
                     ? t('work.routines.today')
-                    : data.toLocaleDateString(idiomaAtual(), { weekday: 'short' }).replace('.', '')}
+                    : data.toLocaleDateString(currentLanguage(), { weekday: 'short' }).replace('.', '')}
                 </span>
                 <strong>{data.getDate()}</strong>
               </header>

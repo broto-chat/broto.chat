@@ -4368,8 +4368,10 @@ kbd {
 }
 .linha-conta .item-nome {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  row-gap: 4px;
 }
 .icone-app.icone-mais {
   --cor-app: var(--texto-suave);

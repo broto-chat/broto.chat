@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, test } from 'bun:test'
-import { chmodSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { chmodSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import { temporaryFolder } from '@broto/types/temporary'
 import { claudeCode } from './claudeCode'
 
@@ -13,7 +13,7 @@ function fake(usage = '{"input_tokens":3,"output_tokens":4}') {
   const bin = join(dir, 'claude')
   writeFileSync(
     bin,
-    `#!/bin/sh\nprintf '%s\\n' "$@" > "${output}"\nprintf '%s' "$MCP_TOOL_TIMEOUT" > "${output}.env"\nprintf '%s' "$CLAUDE_CODE_AUTO_COMPACT_WINDOW" > "${output}.teto"\necho '{"result":" oi ","usage":${usage}}'\n`,
+    `#!/bin/sh\nprintf '%s\\n' "$@" > "${output}"\nprintf '%s' "$MCP_TOOL_TIMEOUT" > "${output}.env"\nprintf '%s' "$CLAUDE_CODE_AUTO_COMPACT_WINDOW" > "${output}.teto"\nprev=; for a in "$@"; do if [ "$prev" = --mcp-config ]; then cat "$a" > "${output}.mcp"; ls -l "$a" | cut -c1-10 > "${output}.mode"; fi; prev="$a"; done\necho '{"result":" oi ","usage":${usage}}'\n`,
   )
   chmodSync(bin, 0o755)
   return {
@@ -21,6 +21,8 @@ function fake(usage = '{"input_tokens":3,"output_tokens":4}') {
     args: () => readFileSync(output, 'utf8').split('\n'),
     env: () => readFileSync(`${output}.env`, 'utf8'),
     teto: () => readFileSync(`${output}.teto`, 'utf8'),
+    mcp: () => JSON.parse(readFileSync(`${output}.mcp`, 'utf8')),
+    mode: () => readFileSync(`${output}.mode`, 'utf8').trim(),
   }
 }
 
@@ -50,9 +52,31 @@ describe('provedor Claude Code', () => {
     expect(a).not.toContain('--dangerously-skip-permissions')
     expect(a[a.indexOf('--permission-mode') + 1]).toBe('acceptEdits')
     expect(a).not.toContain('--model')
-    const mcp = JSON.parse(a[a.indexOf('--mcp-config') + 1] ?? '')
-    expect(mcp.mcpServers.broto.headers.Authorization).toBe('Bearer brt_abc')
+    expect(f.mcp().mcpServers.broto.headers.Authorization).toBe('Bearer brt_abc')
     expect(f.env()).toBe(String(30 * 60_000 + 30_000))
+  })
+
+  test('the bridge token never goes on the command line: a file only the owner reads, gone after the run', async () => {
+    const f = fake()
+    const ponte = { url: 'http://x/api/mcp/bridge', token: 'brt_abc' }
+    await claudeCode(f.bin).responde({ ...base, ponte })
+    const a = f.args()
+    expect(a.join('\n')).not.toContain('brt_abc')
+    expect(f.mode()).toBe('-rw-------')
+    const file = a[a.indexOf('--mcp-config') + 1] ?? ''
+    expect(existsSync(file)).toBe(false)
+    expect(existsSync(dirname(file))).toBe(false)
+  })
+
+  test('the file with the bridge token is also removed when the run fails', async () => {
+    const bin = join(dir, 'fails')
+    const seen = join(dir, 'fails.args')
+    writeFileSync(bin, `#!/bin/sh\nprintf '%s\\n' "$@" > "${seen}"\nexit 3\n`)
+    chmodSync(bin, 0o755)
+    const ponte = { url: 'http://x/api/mcp/bridge', token: 'brt_abc' }
+    await expect(claudeCode(bin).responde({ ...base, ponte })).rejects.toThrow()
+    const a = readFileSync(seen, 'utf8').split('\n')
+    expect(existsSync(a[a.indexOf('--mcp-config') + 1] ?? '')).toBe(false)
   })
 
   test("the account's connectors, plugins and skills stay out, with or without a bridge", async () => {

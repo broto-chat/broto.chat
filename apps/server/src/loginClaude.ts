@@ -125,6 +125,8 @@ export const runForReal: Run = (args, env) => {
   }
 }
 
+const SERVER_STATUS_VALID_MS = 60_000
+
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 async function withDeadline<T>(p: Promise<T>, ms: number, onExpire: () => void): Promise<T | null> {
@@ -165,6 +167,28 @@ export class LoginsClaude {
     const code = await withDeadline(p.fim, WAIT_STATUS_AND_OUTPUT_MS, () => p.mata())
     if (code === null) return { logado: false, incerto: true }
     return readStatus(code, p.saida())
+  }
+
+  private server: { at: number; status: Promise<StatusClaude> } | null = null
+
+  /** Login do próprio servidor: o mesmo ambiente com que o motor roda o Claude Code sem conta. */
+  serverStatus(): Promise<StatusClaude> {
+    if (this.server && Date.now() - this.server.at < SERVER_STATUS_VALID_MS) return this.server.status
+    this.server = { at: Date.now(), status: this.askServerStatus() }
+    return this.server.status
+  }
+
+  private async askServerStatus(): Promise<StatusClaude> {
+    const env: Record<string, string> = {}
+    for (const [k, v] of Object.entries(process.env)) if (v !== undefined) env[k] = v
+    try {
+      const p = this.executa([this.o.bin, 'auth', 'status', '--json'], env)
+      const code = await withDeadline(p.fim, WAIT_STATUS_AND_OUTPUT_MS, () => p.mata())
+      return code === null ? { logado: false, incerto: true } : readStatus(code, p.saida())
+    } catch {
+      // Claude Code não instalado neste servidor.
+      return { logado: false }
+    }
   }
 
   async remove(folder: string) {

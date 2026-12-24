@@ -179,6 +179,8 @@ export const ajustesIa: Record<keyof typeof en, string> = {
   'settings.plan.days7': '7 dias',
   'settings.plan.month': 'Este mês',
   'settings.plan.account': 'Conta {apelido}, plano {plano}',
+  'settings.plan.server': 'Login do Claude Code deste servidor',
+  'settings.plan.server.plan': 'Login do Claude Code deste servidor, plano {plano}',
   'settings.plan.state.conectado': 'Conectado',
   'settings.plan.state.limite': 'No limite',
   'settings.plan.state.precisa_entrar': 'Precisa entrar',

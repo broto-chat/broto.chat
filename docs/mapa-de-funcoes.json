@@ -211,9 +211,7 @@
         "partida": "/equipe/lista",
         "passos": [
           {
-            "clicar": {
-              "texto": "Seiva"
-            }
+            "clicar": { "papel": "button", "nome": "Seiva main" }
           },
           {
             "clicar": {

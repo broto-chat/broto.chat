@@ -1502,7 +1502,6 @@ button.painel-linha {
   background: var(--superficie);
   border-color: color-mix(in srgb, var(--texto) 7%, transparent);
 }
-.painel-sub .coluna-larga,
 .painel-sub .coluna {
   width: 100%;
 }
@@ -2730,8 +2729,8 @@ button.painel-linha {
 }
 @container conteudo (max-width: 900px) {
   .grade-numeros.tres {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    }
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
 }
 .cartao .cartao-aprovacao {
   max-width: none;

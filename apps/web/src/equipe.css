@@ -405,27 +405,11 @@ button.chip-agente:hover {
 .te-linha > span {
   min-width: 0;
 }
-.te-marca {
-  display: flex;
-  justify-content: center;
-}
 .te-agente {
   display: flex;
   align-items: center;
   gap: 10px;
   min-width: 0;
-}
-.te-abre {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  padding: 4px 0;
-  text-align: left;
-  cursor: pointer;
 }
 .te-nomes {
   display: flex;
@@ -446,79 +430,18 @@ button.chip-agente:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.te-funcao {
-  color: var(--texto-suave);
-  font-size: 13px;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.te-resp,
-.te-canais,
-.te-cargos,
-.te-agora {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-  font-size: 13px;
-}
-.te-resp {
-  flex-wrap: nowrap;
-}
-.te-resp > span:last-child {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.te-agora {
-  flex-wrap: nowrap;
-}
 .te-agora-texto {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 13px;
 }
-.te-acoes {
-  display: flex;
-  justify-content: flex-end;
-}
 .te-num {
   font-variant-numeric: tabular-nums;
 }
-.te-grupo {
-  display: flex;
-  align-items: center;
-  padding: 0 14px;
-  min-height: 36px;
-  background: color-mix(in srgb, var(--texto) 3%, transparent);
-  border-top: 1px solid var(--linha);
-  border-bottom: 1px solid color-mix(in srgb, var(--linha) 70%, transparent);
-  font-size: 13px;
-}
-.te-cabeca + [role="rowgroup"] > .te-grupo:first-child {
-  border-top: 0;
-}
-.te-grupo > span {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.te-grupo-tipo {
-  font-size: 10.5px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--texto-fraco);
-}
-.te-vazio,
-.te-vazio-grupo {
+.te-vazio {
   padding: 18px 16px;
   color: var(--texto-suave);
-}
-.te-vazio-grupo {
-  padding: 10px 16px 12px 52px;
 }
 .barra-lote {
   position: sticky;
@@ -777,7 +700,6 @@ label.linha-marcavel:hover {
   font-size: 13px;
   text-align: right;
 }
-.organograma-barra,
 .setores-barra,
 .governanca-barra {
   display: flex;
@@ -785,25 +707,6 @@ label.linha-marcavel:hover {
   flex-wrap: wrap;
   gap: 10px 14px;
   margin-bottom: 16px;
-}
-.organograma-dica {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.organograma-area {
-  overflow: auto;
-  padding: 6px 2px 30px;
-}
-.org-logo {
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
-  background: var(--broto, var(--atencao));
-  color: #1b1405;
-  font-weight: 750;
-  display: inline-grid;
-  place-content: center;
 }
 .mapa-lead {
   max-width: 760px;
@@ -1537,10 +1440,6 @@ span.mapa-canal {
 .aviso-limite.no > .icone {
   color: var(--erro);
 }
-.te-abre:hover strong {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
 .te-linha.pausada .te-agente {
   opacity: 0.65;
 }
@@ -1566,9 +1465,6 @@ span.mapa-canal {
   .tabela-uso {
     --colunas: minmax(0, 1fr) 54px minmax(110px, auto);
   }
-  .te-agora {
-    justify-content: flex-end;
-  }
   .te-agora-texto {
     max-width: 120px;
   }
@@ -1579,9 +1475,6 @@ span.mapa-canal {
     bottom: calc(68px + env(safe-area-inset-bottom));
     width: auto;
     justify-content: center;
-  }
-  .organograma-barra p {
-    flex-basis: 100%;
   }
   .grade-setores {
     grid-template-columns: minmax(0, 1fr);

@@ -253,7 +253,12 @@ function Linha({
         </span>
         <button type="button" className="tm-abre" onClick={() => vai(`/w/${ws}/a/${a.id}`)}>
           {a.nome}
-          {painel.workspace.ajustes.principalId === a.id && <small>{t('team.gallery.main')}</small>}
+          {painel.workspace.ajustes.principalId === a.id && (
+            <>
+              {' '}
+              <small>{t('team.gallery.main')}</small>
+            </>
+          )}
         </button>
       </span>
       <span className="tm-corta tm-funcao">{a.funcao}</span>

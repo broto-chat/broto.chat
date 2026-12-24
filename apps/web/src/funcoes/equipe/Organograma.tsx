@@ -14,17 +14,7 @@ import { AvatarPessoa, NOME_CARGO } from '../../primitivas/Gente'
 import { Icone } from '../../primitivas/Icone'
 import { Modal } from '../../primitivas/Modal'
 import { useSituacoes } from './Agentes'
-
-type Arrasto = { tipo: 'agente' | 'setor'; id: string }
-const TIPO = 'application/x-broto-equipe'
-
-const pegaArrasto = (e: DragEvent): Arrasto | null => {
-  try {
-    return JSON.parse(e.dataTransfer.getData(TIPO)) as Arrasto
-  } catch {
-    return null
-  }
-}
+import { type Arrasto, agenteQueMuda, ehAgente, gravaArrasto, pegaArrasto, temArrasto } from './arrasto'
 
 function useAlvo(aceita: (a: Arrasto) => boolean, solta: (a: Arrasto) => void) {
   const [sobre, setSobre] = useState(false)
@@ -32,7 +22,7 @@ function useAlvo(aceita: (a: Arrasto) => boolean, solta: (a: Arrasto) => void) {
     sobre,
     props: {
       onDragOver: (e: DragEvent) => {
-        if (!e.dataTransfer.types.includes(TIPO)) return
+        if (!temArrasto(e.dataTransfer)) return
         e.preventDefault()
         e.dataTransfer.dropEffect = 'move'
         setSobre(true)
@@ -40,7 +30,7 @@ function useAlvo(aceita: (a: Arrasto) => boolean, solta: (a: Arrasto) => void) {
       onDragLeave: () => setSobre(false),
       onDrop: (e: DragEvent) => {
         setSobre(false)
-        const a = pegaArrasto(e)
+        const a = pegaArrasto(e.dataTransfer)
         if (!a || !aceita(a)) return
         e.preventDefault()
         e.stopPropagation()
@@ -193,17 +183,15 @@ function ColunaPessoa({
   const { t } = useT()
   const painel = useEstado((e) => e.painel)
   const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
-  const alvo = useAlvo(
-    (a) => a.tipo === 'agente',
-    (a) => {
-      const ag = painel?.agentes.find((x) => x.id === a.id)
-      if (!ag || !painel || ag.responsavelId === id) return
-      if (!gerencio(painel, eu, ag)) return avisa(t('team.org.onlyOwner', { name: ag.nome }), { erro: true })
-      mudaEmLote([ag], { responsavelId: id }, (n) =>
-        id ? t('team.org.nowLooksAfter', { who: nome ?? titulo, n }) : t('team.org.adminsNow', { n }),
-      )
-    },
-  )
+  const alvo = useAlvo(ehAgente, (a) => {
+    const muda = { responsavelId: id }
+    const ag = painel && agenteQueMuda(a, muda, painel.agentes)
+    if (!ag) return
+    if (!gerencio(painel, eu, ag)) return avisa(t('team.org.onlyOwner', { name: ag.nome }), { erro: true })
+    mudaEmLote([ag], muda, (n) =>
+      id ? t('team.org.nowLooksAfter', { who: nome ?? titulo, n }) : t('team.org.adminsNow', { n }),
+    )
+  })
   return (
     <div className="org-coluna">
       <div className={`org-no org-pessoa ${alvo.sobre ? 'alvo-drop' : ''}`} {...alvo.props}>
@@ -285,7 +273,7 @@ function CartaoAgente({
       className={`org-no org-agente ${alvo.sobre ? 'alvo-drop' : ''} ${a.pausado ? 'pausado' : ''}`}
       draggable
       onDragStart={(e) => {
-        e.dataTransfer.setData(TIPO, JSON.stringify({ tipo: 'agent', id: a.id }))
+        gravaArrasto(e.dataTransfer, { tipo: 'agent', id: a.id })
         e.dataTransfer.effectAllowed = 'move'
       }}
       {...alvo.props}
@@ -374,18 +362,16 @@ function ColunaSetor({
   const { t, plural } = useT()
   const painel = useEstado((e) => e.painel)
   const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
-  const alvo = useAlvo(
-    (a) => a.tipo === 'agente',
-    (a) => {
-      const ag = painel?.agentes.find((x) => x.id === a.id)
-      if (!ag || !painel || ag.setorId === (s?.id ?? null)) return
-      if (!gerencio(painel, eu, ag))
-        return avisa(t('team.org.onlyOwnerDepartment', { name: ag.nome }), { erro: true })
-      mudaEmLote([ag], { setorId: s?.id ?? null }, (n) =>
-        s ? t('team.org.wentTo', { n, department: s.nome }) : t('team.org.noDepartment', { n }),
-      )
-    },
-  )
+  const alvo = useAlvo(ehAgente, (a) => {
+    const muda = { setorId: s?.id ?? null }
+    const ag = painel && agenteQueMuda(a, muda, painel.agentes)
+    if (!ag) return
+    if (!gerencio(painel, eu, ag))
+      return avisa(t('team.org.onlyOwnerDepartment', { name: ag.nome }), { erro: true })
+    mudaEmLote([ag], muda, (n) =>
+      s ? t('team.org.wentTo', { n, department: s.nome }) : t('team.org.noDepartment', { n }),
+    )
+  })
   if (!painel) return null
   const nome = (id: string | null) => painel.membros.find((m) => m.id === id)?.nome
   const resp = [nome(s?.responsavelId ?? null), nome(s?.substitutoId ?? null)].filter(Boolean)
@@ -407,7 +393,7 @@ function ColunaSetor({
       draggable={!!s}
       onDragStart={(e) => {
         if (!s || e.target !== e.currentTarget) return
-        e.dataTransfer.setData(TIPO, JSON.stringify({ tipo: 'setor', id: s.id }))
+        gravaArrasto(e.dataTransfer, { tipo: 'setor', id: s.id })
       }}
       {...alvo.props}
     >

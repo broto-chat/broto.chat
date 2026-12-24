@@ -3,7 +3,7 @@
  * color becomes a gradient (light on top, depth at the bottom), a shadow and the
  * navy blue of the eyes.
  */
-import { misturaHex } from './base'
+import { mixHex } from './base'
 
 export type ColorId =
   | 'ouro'
@@ -51,11 +51,11 @@ export const COLOR_BY_ID = new Map<string, BotColor>(COLORS.map((c) => [c.id, c]
 export const DEFAULT_COLOR: ColorId = 'ouro'
 
 /** Fixed colors of the marks, the same in any body color. */
-export const LILAS = '#b39deb'
-export const AVISO = '#2f8fe8'
-export const ALERTA = '#f0805e'
+export const LILAC = '#b39deb'
+export const NOTICE = '#2f8fe8'
+export const ALERT = '#f0805e'
 
-export interface Tons {
+export interface Tones {
   corpo: string
   luz: string
   fundo: string
@@ -66,20 +66,20 @@ export interface Tons {
 }
 
 /** Eyes and shadows of the warm colors. */
-const OLHO_QUENTE = '#4a3320'
-const FUNDO_QUENTE = '#c9850f'
-const SOMBRA_QUENTE = '#8a5512'
+const HOT_EYE = '#4a3320'
+const HOT_BACKGROUND = '#c9850f'
+const HOT_SHADOW = '#8a5512'
 
-export function tons(hex: string, quente = false): Tons {
-  const olho = quente ? OLHO_QUENTE : hex === '#7db9ea' ? '#1f3d66' : misturaHex(hex, '#0b1530', 0.74)
+export function tones(hex: string, hot = false): Tones {
+  const eye = hot ? HOT_EYE : hex === '#7db9ea' ? '#1f3d66' : mixHex(hex, '#0b1530', 0.74)
   return {
     corpo: hex,
-    luz: misturaHex(hex, '#ffffff', quente ? 0.45 : 0.38),
-    fundo: misturaHex(hex, quente ? FUNDO_QUENTE : '#1c4f8f', quente ? 0.3 : 0.22),
-    sombra: misturaHex(hex, quente ? SOMBRA_QUENTE : '#123a73', 0.55),
-    olho,
-    olhoTopo: misturaHex(olho, '#ffffff', 0.12),
-    olhoBase: misturaHex(olho, '#000000', 0.12)
+    luz: mixHex(hex, '#ffffff', hot ? 0.45 : 0.38),
+    fundo: mixHex(hex, hot ? HOT_BACKGROUND : '#1c4f8f', hot ? 0.3 : 0.22),
+    sombra: mixHex(hex, hot ? HOT_SHADOW : '#123a73', 0.55),
+    olho: eye,
+    olhoTopo: mixHex(eye, '#ffffff', 0.12),
+    olhoBase: mixHex(eye, '#000000', 0.12)
   }
 }
 
@@ -92,4 +92,4 @@ export const SHAPE_BY_ID = {
   has: (id: string) => id === 'flor'
 }
 
-export { misturaHex as mixHex }
+export { mixHex as mixHex }

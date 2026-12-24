@@ -1,5 +1,5 @@
 import { chmodSync, mkdirSync, renameSync, rmSync } from 'node:fs'
-import { ambienteDoProcesso } from '@broto/config'
+import { processEnvironment } from '@broto/config'
 import type { Id } from '@broto/tipos'
 import { Falha } from './falha'
 import { type Executa, executaDeVerdade, pastaDaConta } from './loginClaude'
@@ -17,7 +17,7 @@ const tiraAnsi = (t: string) => t.replace(ANSI, '')
 const dorme = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 export function ambienteDoCodex(pasta: string): Record<string, string> {
-  const e = ambienteDoProcesso(LOGIN_DE_FORA, { CODEX_HOME: pasta, NO_COLOR: '1', BROWSER: 'none' })
+  const e = processEnvironment(LOGIN_DE_FORA, { CODEX_HOME: pasta, NO_COLOR: '1', BROWSER: 'none' })
   return Object.fromEntries(Object.entries(e).filter((x): x is [string, string] => x[1] !== undefined))
 }
 

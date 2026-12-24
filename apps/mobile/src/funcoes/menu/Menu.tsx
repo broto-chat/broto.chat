@@ -1,4 +1,4 @@
-import { escuro } from '@broto/tokens'
+import { dark } from '@broto/tokens'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { router } from 'expo-router'
 import type { ComponentProps } from 'react'
@@ -66,8 +66,8 @@ export default function Menu() {
         {rotulo}
       </Texto>
       {conta ? (
-        <View style={[estilos.conta, { backgroundColor: ambar ? escuro.atencao : cores.elevada }]}>
-          <Texto estilo="legenda" peso="700" numerico style={{ color: ambar ? escuro.fundo : cores.texto }}>
+        <View style={[estilos.conta, { backgroundColor: ambar ? dark.atencao : cores.elevada }]}>
+          <Texto estilo="legenda" peso="700" numerico style={{ color: ambar ? dark.fundo : cores.texto }}>
             {conta}
           </Texto>
         </View>
@@ -78,7 +78,7 @@ export default function Menu() {
 
   return (
     <View style={StyleSheet.absoluteFill}>
-      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: escuro.moldura }, veu]}>
+      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: dark.moldura }, veu]}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('menu.close')}

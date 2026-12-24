@@ -1,6 +1,6 @@
-import { criarDigitacao, enviaComGesto } from '@broto/mascote/comportamento'
+import { createTyping, sendWithGesture } from '@broto/mascote/comportamento'
 import type { Message } from '@broto/tipos'
-import { coresDeNome } from '@broto/tokens'
+import { nameColors } from '@broto/tokens'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useMemo, useRef, useState } from 'react'
@@ -91,7 +91,7 @@ export default function ConversaTela() {
   dormindo.current = agente?.estado === 'sleeping'
   const digitacao = useDigitacao(
     () =>
-      criarDigitacao({
+      createTyping({
         reage: (r) => {
           if (!agenteId) return
           if (dormindo.current) acorda(agenteId)
@@ -115,7 +115,7 @@ export default function ConversaTela() {
     setErro('')
     digitacao.para()
     try {
-      await enviaComGesto(
+      await sendWithGesture(
         corpo,
         async (x) => {
           const m = await cliente.envia(workspaceId, id, x)
@@ -236,7 +236,7 @@ export default function ConversaTela() {
           const ag = m.autorTipo === 'agent' ? agentes.find((a) => a.id === m.autorId) : undefined
           const { passos, entregas } = resumoDasPartes(m)
           const corDoNome = ag
-            ? (coresDeNome[tema][ag.cor as keyof (typeof coresDeNome)['escuro']] ?? cores.textoSuave)
+            ? (nameColors[tema][ag.cor as keyof (typeof nameColors)['escuro']] ?? cores.textoSuave)
             : cores.textoSuave
           const entrada = nova
             ? minha

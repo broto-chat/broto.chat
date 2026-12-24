@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { join } from 'node:path'
-import { type Config, VERSAO } from '@broto/config'
+import { type Config, VERSION } from '@broto/config'
 import type { Db } from '@broto/db'
 import type { Apps, GanchosGestao, Motor } from '@broto/motor'
 import { describeError, type Id, type Notice, type Workspace } from '@broto/tipos'
@@ -76,7 +76,7 @@ export function criaApp(d: Dependencias) {
   const { config: cfg, db, cifra } = d
   const central = new Central()
   const relogios = criaRelogios()
-  registraVersao(db, VERSAO)
+  registraVersao(db, VERSION)
   const log = d.log ?? criaLog(cfg.LOG_NIVEL, cfg.LOG_FORMATO)
   const metricas = new Metricas()
   const erros = d.erros ?? new RegistroErros()
@@ -254,7 +254,7 @@ export function criaApp(d: Dependencias) {
   const atualizador = new Atualizador({
     db,
     dataDir: cfg.DATA_DIR,
-    versao: VERSAO,
+    versao: VERSION,
     canal: cfg.CANAL,
     modo: cfg.BROTO_INSTALACAO ?? 'nenhum',
     busca: d.buscaAtualizacao ?? fetch,

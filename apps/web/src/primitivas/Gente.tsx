@@ -1,6 +1,6 @@
 import type { Agent, Department, Role, TeamRole } from '@broto/tipos'
 import { screenLocale, translate } from '@broto/tipos'
-import { corAgente } from '@broto/tokens'
+import { agentColor } from '@broto/tokens'
 import { Broto } from './Broto'
 import { iniciais } from './base'
 import type { Opcao } from './Escolha'
@@ -69,7 +69,7 @@ export function MarcaSetor({
       style={{
         width: tamanho,
         height: tamanho,
-        background: setor ? (corAgente[setor.cor] ?? corAgente.violet) : undefined,
+        background: setor ? (agentColor[setor.cor] ?? agentColor.violet) : undefined,
       }}
       aria-hidden
     />

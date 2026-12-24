@@ -1,4 +1,4 @@
-import { escuro } from '@broto/tokens'
+import { dark } from '@broto/tokens'
 import type { ExpoConfig } from 'expo/config'
 
 const config: ExpoConfig = {
@@ -21,7 +21,7 @@ const config: ExpoConfig = {
     adaptiveIcon: {
       foregroundImage: './assets/icone-frente.png',
       backgroundImage: './assets/icone-fundo.png',
-      backgroundColor: escuro.moldura,
+      backgroundColor: dark.moldura,
     },
     permissions: ['android.permission.CAMERA'],
   },
@@ -35,7 +35,7 @@ const config: ExpoConfig = {
     ],
     [
       'expo-splash-screen',
-      { image: './assets/abertura.png', imageWidth: 160, backgroundColor: escuro.moldura },
+      { image: './assets/abertura.png', imageWidth: 160, backgroundColor: dark.moldura },
     ],
   ],
   experiments: { typedRoutes: true },

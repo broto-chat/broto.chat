@@ -1,5 +1,5 @@
 import type { Agent } from '@broto/tipos'
-import { corAgente } from '@broto/tokens'
+import { agentColor } from '@broto/tokens'
 import { useState } from 'react'
 import { api, type Membro, type UsoEquipe } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
@@ -194,7 +194,11 @@ export function ListaPessoas() {
                 {m.cargos.map((id) => {
                   const c = painel.cargosTime.find((x) => x.id === id)
                   return c ? (
-                    <span key={id} className="chip-cargo" style={{ '--cor-chip': corAgente[c.cor] } as never}>
+                    <span
+                      key={id}
+                      className="chip-cargo"
+                      style={{ '--cor-chip': agentColor[c.cor] } as never}
+                    >
                       <MarcaSetor setor={c} tamanho={7} /> {c.nome}
                     </span>
                   ) : null

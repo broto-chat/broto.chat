@@ -1,4 +1,4 @@
-import { VERSAO } from '@broto/config'
+import { VERSION } from '@broto/config'
 import { lerLaco } from '@broto/motor'
 import {
   buildInbox,
@@ -81,7 +81,7 @@ export function rotas({
   const saudeDe = (c: Context<{ Variables: Vars }>, ws: Workspace) =>
     montaSaude(
       {
-        versao: VERSAO,
+        versao: VERSION,
         canal: cfg.CANAL,
         publicUrl: cfg.PUBLIC_URL,
         versaoRegistrada: db.serverState<EstadoVersao>('versao')?.valor ?? null,

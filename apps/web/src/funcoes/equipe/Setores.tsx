@@ -1,5 +1,5 @@
 import { type Agent, type AutonomyPolicy, type Department, modeName, policySummary } from '@broto/tipos'
-import { corAgente } from '@broto/tokens'
+import { agentColor } from '@broto/tokens'
 import { type DragEvent, useState } from 'react'
 import { api, type RotinaD } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
@@ -200,7 +200,7 @@ function CartaoSetor({
     <article
       className={`cartao-setor ${solta.sobre ? 'alvo-drop' : ''}`}
       {...solta.props}
-      style={{ '--cor-setor': corAgente[s.cor] ?? corAgente.violet } as never}
+      style={{ '--cor-setor': agentColor[s.cor] ?? agentColor.violet } as never}
     >
       <header className="cartao-setor-topo">
         <span className="setor-icone">

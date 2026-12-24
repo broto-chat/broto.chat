@@ -1,5 +1,5 @@
 import { afterAll, expect, test } from 'bun:test'
-import { config, VERSAO } from '@broto/config'
+import { config, VERSION } from '@broto/config'
 import { Db } from '@broto/db'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
@@ -26,7 +26,7 @@ const cadastra = async (email: string) =>
   ).split(';')[0] as string
 
 test('the version in use has notes', () => {
-  expect(notasDaVersao(VERSAO).length).toBeGreaterThan(0)
+  expect(notasDaVersao(VERSION).length).toBeGreaterThan(0)
   expect(notasDaVersao('9.9.9')).toEqual([])
 })
 
@@ -39,7 +39,7 @@ test('notes of the current version: no login 401; after seeing, only who saw is 
     notas: string[]
     visto: boolean
   }
-  expect(antes).toMatchObject({ versao: VERSAO, visto: false })
+  expect(antes).toMatchObject({ versao: VERSION, visto: false })
   expect(antes.notas.length).toBeGreaterThan(0)
   expect((await pede('/api/account/release-notes/viewed', ana, 'POST')).status).toBe(200)
   expect((await pede('/api/account/release-notes/viewed', ana, 'POST')).status).toBe(200) // repetir não quebra
@@ -89,6 +89,6 @@ test('the route gathers the versions the person has not seen', async () => {
     passos: unknown[]
   }
   expect(r.desde).toBeNull()
-  expect(r.versoes.map((v) => v.versao)).toEqual([VERSAO])
+  expect(r.versoes.map((v) => v.versao)).toEqual([VERSION])
   expect(Array.isArray(r.passos)).toBe(true)
 }, 30_000)

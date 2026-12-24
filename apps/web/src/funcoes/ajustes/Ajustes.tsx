@@ -1,5 +1,5 @@
 import { cost, type Permission, screenLocale, symbolOfId, WORKSPACE_SHAPES } from '@broto/tipos'
-import { acentoDoTema, coresDoWorkspace } from '@broto/tokens'
+import { themeAccent, workspaceColors } from '@broto/tokens'
 import { type CSSProperties, useMemo, useState } from 'react'
 import { api, type UsoDia } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
@@ -232,10 +232,10 @@ function EscolhaCor({
   muda: (cor: string | null) => void
 }) {
   const { t } = useT()
-  const atual = valor ?? coresDoWorkspace[0].hex
+  const atual = valor ?? workspaceColors[0].hex
   return (
     <div className="escolha-cor" role="radiogroup" aria-label={t('settings.identity.colorLabel')}>
-      {coresDoWorkspace.map((c, i) => {
+      {workspaceColors.map((c, i) => {
         const marcada = atual === c.hex
         return (
           // biome-ignore lint/a11y/useSemanticElements: our own color swatch; the native radio does not show the color
@@ -260,7 +260,7 @@ function EscolhaCor({
 }
 
 const tinta = (hex: string) => {
-  const t = acentoDoTema(hex, temaAtual())
+  const t = themeAccent(hex, temaAtual())
   return { '--cor': t.acento, '--sobre-cor': t.sobreAcento } as CSSProperties
 }
 

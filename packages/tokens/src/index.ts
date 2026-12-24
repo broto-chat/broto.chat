@@ -1,4 +1,4 @@
-export const escuro = {
+export const dark = {
   moldura: '#0e0e0e',
   fundo: '#1a1a1a',
   superficie: '#222222',
@@ -22,7 +22,7 @@ export const escuro = {
   agendado: '#4cc3d9',
 } as const
 
-export const claro = {
+export const lightMode = {
   moldura: '#ececec',
   fundo: '#ffffff',
   superficie: '#f5f5f5',
@@ -48,7 +48,7 @@ export const claro = {
 
 export const broto = '#f2c94c'
 
-export const coresDeNome = {
+export const nameColors = {
   escuro: {
     ouro: '#f2c94c',
     orange: '#ff8a3d',
@@ -81,7 +81,7 @@ export const coresDeNome = {
   },
 } as const
 
-export const corBroto = {
+export const brotoColor = {
   ouro: '#f2c94c',
   bleu: '#7db9ea',
   vert: '#7fd4b4',
@@ -97,7 +97,7 @@ export const corBroto = {
   encre: '#3a4a66',
 } as const
 
-export const corAgente: Readonly<Record<string, string>> = {
+export const agentColor: Readonly<Record<string, string>> = {
   ouro: '#f2c94c',
   orange: '#f0894b',
   rose: '#ee7fa6',
@@ -121,7 +121,7 @@ export const notch = {
   icone: '#5f646d',
 } as const
 
-export const coresDoBroto = [
+export const brotoColors = [
   'ouro',
   'bleu',
   'vert',
@@ -137,12 +137,12 @@ export const coresDoBroto = [
   'encre',
 ] as const
 
-export const fontes = {
+export const fonts = {
   texto: "'Inter', system-ui, sans-serif",
   codigo: "'JetBrains Mono', ui-monospace, monospace",
 } as const
 
-export const raios = {
+export const radii = {
   chip: '6px',
   controle: '8px',
   cartao: '12px',
@@ -150,9 +150,9 @@ export const raios = {
   pilula: '999px',
 } as const
 
-export const espacos = [0, 4, 8, 12, 16, 24, 32, 48] as const
+export const spaces = [0, 4, 8, 12, 16, 24, 32, 48] as const
 
-export const duracoes = {
+export const durations = {
   rapido: '120ms',
   normal: '180ms',
   lento: '240ms',
@@ -161,19 +161,19 @@ export const duracoes = {
   espera: '400ms',
 } as const
 
-export const curvas = {
+export const curves = {
   sai: 'cubic-bezier(0.22, 1, 0.36, 1)',
   idaEVolta: 'cubic-bezier(0.76, 0, 0.24, 1)',
   mola: 'cubic-bezier(0.32, 1.22, 0.42, 1)',
   volta: 'cubic-bezier(0.45, 0, 0.2, 1)',
 } as const
 
-export type Papel = keyof typeof escuro
-export type CorDoBroto = (typeof coresDoBroto)[number]
+export type Role = keyof typeof dark
+export type BrotoColor = (typeof brotoColors)[number]
 
-export const variavel = (nome: string) => `--${nome.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`
+export const variable = (name: string) => `--${name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`
 
-export const coresDoWorkspace = [
+export const workspaceColors = [
   { id: 'azul', nome: 'Azul', hex: '#1f6fe5' },
   { id: 'violeta', nome: 'Violeta', hex: '#7c5cff' },
   { id: 'verde', nome: 'Verde', hex: '#1f9d6b' },
@@ -184,7 +184,7 @@ export const coresDoWorkspace = [
   { id: 'grafite', nome: 'Grafite', hex: '#4b5563' },
 ] as const
 
-const canal = (c: number) => {
+const channel = (c: number) => {
   const s = c / 255
   return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
 }
@@ -192,16 +192,16 @@ const rgb = (hex: string): [number, number, number] => {
   const n = Number.parseInt(hex.slice(1), 16)
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
 }
-const luminancia = (hex: string) => {
+const luminance = (hex: string) => {
   const [r, g, b] = rgb(hex)
-  return 0.2126 * canal(r) + 0.7152 * canal(g) + 0.0722 * canal(b)
+  return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
 }
-export function contraste(a: string, b: string) {
-  const [x, y] = [luminancia(a), luminancia(b)].sort((p, q) => q - p) as [number, number]
+export function contrast(a: string, b: string) {
+  const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p) as [number, number]
   return (x + 0.05) / (y + 0.05)
 }
 
-function paraHsl(hex: string): [number, number, number] {
+function toHsl(hex: string): [number, number, number] {
   const [r, g, b] = rgb(hex).map((v) => v / 255) as [number, number, number]
   const max = Math.max(r, g, b)
   const min = Math.min(r, g, b)
@@ -212,7 +212,7 @@ function paraHsl(hex: string): [number, number, number] {
   const h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4
   return [h / 6, s, l]
 }
-function deHsl(h: number, s: number, l: number): string {
+function fromHsl(h: number, s: number, l: number): string {
   const f = (n: number) => {
     const k = (n + h * 12) % 12
     const a = s * Math.min(l, 1 - l)
@@ -221,30 +221,30 @@ function deHsl(h: number, s: number, l: number): string {
   return `#${[f(0), f(8), f(4)].map((v) => v.toString(16).padStart(2, '0')).join('')}`
 }
 
-export function acentoDoTema(hex: string | null | undefined, tema: 'claro' | 'escuro') {
-  const base = tema === 'claro' ? claro : escuro
-  if (!hex || !/^#[0-9a-f]{6}$/i.test(hex) || hex.toLowerCase() === coresDoWorkspace[0].hex)
+export function themeAccent(hex: string | null | undefined, theme: 'claro' | 'escuro') {
+  const base = theme === 'claro' ? lightMode : dark
+  if (!hex || !/^#[0-9a-f]{6}$/i.test(hex) || hex.toLowerCase() === workspaceColors[0].hex)
     return { acento: base.acento as string, sobreAcento: base.sobreAcento as string }
-  const [h, s, l0] = paraHsl(hex.toLowerCase())
-  const passa = (c: string) => contraste(c, base.fundo) >= 4.5 && contraste(c, base.superficie) >= 4.5
-  const sobre = (c: string) => ['#ffffff', '#141414'].find((t) => contraste(c, t) >= 4.5) ?? null
-  const passo = tema === 'claro' ? -0.01 : 0.01
-  let melhor: string | null = null
-  for (let l = l0; l >= 0 && l <= 1; l += passo) {
-    const c = deHsl(h, s, l)
-    if (passa(c) && sobre(c)) {
-      melhor = c
+  const [h, s, l0] = toHsl(hex.toLowerCase())
+  const pass = (c: string) => contrast(c, base.fundo) >= 4.5 && contrast(c, base.superficie) >= 4.5
+  const about = (c: string) => ['#ffffff', '#141414'].find((t) => contrast(c, t) >= 4.5) ?? null
+  const step = theme === 'claro' ? -0.01 : 0.01
+  let best: string | null = null
+  for (let l = l0; l >= 0 && l <= 1; l += step) {
+    const c = fromHsl(h, s, l)
+    if (pass(c) && about(c)) {
+      best = c
       break
     }
   }
-  if (!melhor)
-    for (let l = l0; l >= 0 && l <= 1; l -= passo) {
-      const c = deHsl(h, s, l)
-      if (passa(c) && sobre(c)) {
-        melhor = c
+  if (!best)
+    for (let l = l0; l >= 0 && l <= 1; l -= step) {
+      const c = fromHsl(h, s, l)
+      if (pass(c) && about(c)) {
+        best = c
         break
       }
     }
-  if (!melhor) return { acento: base.acento as string, sobreAcento: base.sobreAcento as string }
-  return { acento: melhor, sobreAcento: sobre(melhor) as string }
+  if (!best) return { acento: base.acento as string, sobreAcento: base.sobreAcento as string }
+  return { acento: best, sobreAcento: about(best) as string }
 }

@@ -1,4 +1,4 @@
-import { binDoCodex } from '@broto/config'
+import { codexBin } from '@broto/config'
 import { descobreRuntimes, testaCapacidade } from '@broto/motor'
 import type { AiAccount, Id } from '@broto/tipos'
 import type { Context } from 'hono'
@@ -29,7 +29,7 @@ export function rotas({
   exige,
 }: Contexto) {
   const PROVEDORES_CONTA = ['anthropic', 'openai', 'ollama', 'claude-code', 'codex'] as const
-  const loginsCodex = () => loginsCodexDe({ bin: binDoCodex(cfg), dataDir: cfg.DATA_DIR })
+  const loginsCodex = () => loginsCodexDe({ bin: codexBin(cfg), dataDir: cfg.DATA_DIR })
   const nomeSegredoConta = (id: Id) => `conta-ia:${id}`
   const VOLTA_CONTA_MS = 10 * 60_000
   const purgaContas = () => {

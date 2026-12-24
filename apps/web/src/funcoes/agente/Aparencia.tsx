@@ -1,5 +1,5 @@
 import { type Agent as Ag, BROTO_COLORS, BROTO_HATS, HAT_NAME } from '@broto/tipos'
-import { corBroto } from '@broto/tokens'
+import { brotoColor } from '@broto/tokens'
 import { useCallback, useRef } from 'react'
 import type { BrotoPetElement } from '../../broto.d'
 import { type Chave, useT } from '../../comum/i18n'
@@ -89,7 +89,7 @@ export function Aparencia({ agente }: { agente: Ag }) {
                 >
                   <span
                     className="escolha-broto-cor"
-                    style={{ background: corBroto[c as keyof typeof corBroto] }}
+                    style={{ background: brotoColor[c as keyof typeof brotoColor] }}
                     aria-hidden="true"
                   />
                   <span>{c}</span>

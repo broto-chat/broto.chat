@@ -1,5 +1,12 @@
 import { describe, expect, test } from 'bun:test'
-import { cadastroAberto, conexoesStdio, config, enderecoLocal, infoDoBuild, soEsteComputador } from './index'
+import {
+  buildInfo,
+  config,
+  localAddress,
+  openRegistration,
+  stdioConnections,
+  thisOnlyComputer,
+} from './index'
 
 test('uses the defaults when nothing is given', () => {
   const c = config({})
@@ -32,16 +39,16 @@ test('TRUST_PROXY only turns on with an explicit "true"', () => {
 
 test('HOST listens on the whole network by default and accepts loopback', () => {
   expect(config({}).HOST).toBe('0.0.0.0')
-  expect(soEsteComputador(config({}).HOST)).toBe(false)
-  expect(soEsteComputador(config({ HOST: '127.0.0.1' }).HOST)).toBe(true)
+  expect(thisOnlyComputer(config({}).HOST)).toBe(false)
+  expect(thisOnlyComputer(config({ HOST: '127.0.0.1' }).HOST)).toBe(true)
 })
 
 test('secrets and tokens have at least 32 characters', () => {
-  const curto = 'a'.repeat(31)
-  const bom = 'a'.repeat(32)
-  for (const nome of ['BROTO_SECRET', 'BROTO_SECRET_NOVO', 'APP_TOKEN', 'METRICAS_TOKEN']) {
-    expect(() => config({ [nome]: curto })).toThrow(new RegExp(`${nome}: needs at least 32 characters`))
-    expect(config({ [nome]: bom })[nome as 'BROTO_SECRET']).toBe(bom)
+  const short = 'a'.repeat(31)
+  const good = 'a'.repeat(32)
+  for (const name of ['BROTO_SECRET', 'BROTO_SECRET_NOVO', 'APP_TOKEN', 'METRICAS_TOKEN']) {
+    expect(() => config({ [name]: short })).toThrow(new RegExp(`${name}: needs at least 32 characters`))
+    expect(config({ [name]: good })[name as 'BROTO_SECRET']).toBe(good)
   }
 })
 
@@ -54,17 +61,17 @@ test('CONEXOES_REDE_INTERNA becomes a lowercase host list, without empties', () 
 
 describe('sign-up without invite', () => {
   test('no option: open only on a local address', () => {
-    expect(cadastroAberto(config({ PUBLIC_URL: 'http://localhost:3000' }))).toBe(true)
-    expect(cadastroAberto(config({ PUBLIC_URL: 'http://192.168.0.5:3000' }))).toBe(true)
-    expect(cadastroAberto(config({ PUBLIC_URL: 'https://mac.exemplo.ts.net' }))).toBe(false)
-    expect(cadastroAberto(config({ PUBLIC_URL: 'https://chat.empresa.com' }))).toBe(false)
+    expect(openRegistration(config({ PUBLIC_URL: 'http://localhost:3000' }))).toBe(true)
+    expect(openRegistration(config({ PUBLIC_URL: 'http://192.168.0.5:3000' }))).toBe(true)
+    expect(openRegistration(config({ PUBLIC_URL: 'https://mac.exemplo.ts.net' }))).toBe(false)
+    expect(openRegistration(config({ PUBLIC_URL: 'https://chat.empresa.com' }))).toBe(false)
   })
 
   test('the explicit option works both ways', () => {
-    expect(cadastroAberto(config({ CADASTRO_ABERTO: 'true', PUBLIC_URL: 'https://chat.empresa.com' }))).toBe(
-      true,
-    )
-    expect(cadastroAberto(config({ CADASTRO_ABERTO: 'false', PUBLIC_URL: 'http://localhost:3000' }))).toBe(
+    expect(
+      openRegistration(config({ CADASTRO_ABERTO: 'true', PUBLIC_URL: 'https://chat.empresa.com' })),
+    ).toBe(true)
+    expect(openRegistration(config({ CADASTRO_ABERTO: 'false', PUBLIC_URL: 'http://localhost:3000' }))).toBe(
       false,
     )
   })
@@ -101,7 +108,7 @@ describe('enderecoLocal', () => {
       'http://172.20.1.1',
       'http://mac.local',
     ])
-      expect(enderecoLocal(u)).toBe(true)
+      expect(localAddress(u)).toBe(true)
   })
   test('a host name that starts with a number is not local', () => {
     for (const u of [
@@ -113,49 +120,49 @@ describe('enderecoLocal', () => {
       'http://10.0.0.999',
       'http://172.32.0.1',
     ])
-      expect(enderecoLocal(u)).toBe(false)
+      expect(localAddress(u)).toBe(false)
   })
 })
 
 describe('connections by local command (#691)', () => {
-  const com = (env: Record<string, string>) => conexoesStdio(config(env))
+  const using = (env: Record<string, string>) => stdioConnections(config(env))
 
   test('exposed server, no option: off', () => {
-    expect(com({})).toBe(false)
-    expect(com({ HOST: '0.0.0.0', PUBLIC_URL: 'http://localhost:3000' })).toBe(false)
-    expect(com({ HOST: '192.168.0.10', PUBLIC_URL: 'http://192.168.0.10:3000' })).toBe(false)
+    expect(using({})).toBe(false)
+    expect(using({ HOST: '0.0.0.0', PUBLIC_URL: 'http://localhost:3000' })).toBe(false)
+    expect(using({ HOST: '192.168.0.10', PUBLIC_URL: 'http://192.168.0.10:3000' })).toBe(false)
   })
 
   test('loopback with an outside public address (tunnel): off', () => {
-    expect(com({ HOST: '127.0.0.1', PUBLIC_URL: 'https://mac.exemplo.ts.net' })).toBe(false)
-    expect(com({ HOST: '127.0.0.1', PUBLIC_URL: 'http://192.168.0.10:3000' })).toBe(false)
+    expect(using({ HOST: '127.0.0.1', PUBLIC_URL: 'https://mac.exemplo.ts.net' })).toBe(false)
+    expect(using({ HOST: '127.0.0.1', PUBLIC_URL: 'http://192.168.0.10:3000' })).toBe(false)
   })
 
   test('desktop app (loopback and local address): on', () => {
-    expect(com({ HOST: '127.0.0.1', PUBLIC_URL: 'http://127.0.0.1:4310' })).toBe(true)
-    expect(com({ HOST: 'localhost', PUBLIC_URL: 'http://localhost:3000' })).toBe(true)
-    expect(com({ HOST: '::1', PUBLIC_URL: 'http://[::1]:3000' })).toBe(true)
+    expect(using({ HOST: '127.0.0.1', PUBLIC_URL: 'http://127.0.0.1:4310' })).toBe(true)
+    expect(using({ HOST: 'localhost', PUBLIC_URL: 'http://localhost:3000' })).toBe(true)
+    expect(using({ HOST: '::1', PUBLIC_URL: 'http://[::1]:3000' })).toBe(true)
   })
 
   test('the explicit option works both ways', () => {
-    expect(com({ CONEXOES_STDIO: 'ligado' })).toBe(true)
-    expect(com({ CONEXOES_STDIO: 'desligado', HOST: '127.0.0.1' })).toBe(false)
+    expect(using({ CONEXOES_STDIO: 'ligado' })).toBe(true)
+    expect(using({ CONEXOES_STDIO: 'desligado', HOST: '127.0.0.1' })).toBe(false)
     expect(() => config({ CONEXOES_STDIO: 'sim' })).toThrow(/CONEXOES_STDIO/)
   })
 
   test('loopback is just this computer', () => {
-    expect(soEsteComputador('127.0.0.1')).toBe(true)
-    expect(soEsteComputador('127.1.2.3')).toBe(true)
-    expect(soEsteComputador('[::1]')).toBe(true)
-    expect(soEsteComputador('127.0.0.1.exemplo.com')).toBe(false)
-    expect(soEsteComputador('10.0.0.1')).toBe(false)
-    expect(soEsteComputador('0.0.0.0')).toBe(false)
+    expect(thisOnlyComputer('127.0.0.1')).toBe(true)
+    expect(thisOnlyComputer('127.1.2.3')).toBe(true)
+    expect(thisOnlyComputer('[::1]')).toBe(true)
+    expect(thisOnlyComputer('127.0.0.1.exemplo.com')).toBe(false)
+    expect(thisOnlyComputer('10.0.0.1')).toBe(false)
+    expect(thisOnlyComputer('0.0.0.0')).toBe(false)
   })
 })
 
 describe('infoDoBuild', () => {
   test('uses what the build embedded and cuts the commit to 7 characters', () => {
-    expect(infoDoBuild({}, { commit: 'A1B2C3D4E5F6', data: '2026-12-14T10:00:00Z' })).toEqual({
+    expect(buildInfo({}, { commit: 'A1B2C3D4E5F6', data: '2026-12-14T10:00:00Z' })).toEqual({
       commit: 'a1b2c3d',
       data: '2026-12-14T10:00:00.000Z',
     })
@@ -163,20 +170,20 @@ describe('infoDoBuild', () => {
 
   test('with nothing embedded, reads the image variables', () => {
     expect(
-      infoDoBuild({ BROTO_BUILD_COMMIT: 'abcdef1234', BROTO_BUILD_DATA: '2026-12-14T10:00:00Z' }, undefined),
+      buildInfo({ BROTO_BUILD_COMMIT: 'abcdef1234', BROTO_BUILD_DATA: '2026-12-14T10:00:00Z' }, undefined),
     ).toMatchObject({ commit: 'abcdef1' })
   })
 
   test('with nothing, a strange commit or a bad date: null', () => {
-    expect(infoDoBuild({}, undefined)).toBeNull()
-    expect(infoDoBuild({}, { commit: 'indefinido', data: '2026-12-14T10:00:00Z' })).toBeNull()
-    expect(infoDoBuild({}, { commit: 'abcdef1', data: 'x' })).toBeNull()
+    expect(buildInfo({}, undefined)).toBeNull()
+    expect(buildInfo({}, { commit: 'indefinido', data: '2026-12-14T10:00:00Z' })).toBeNull()
+    expect(buildInfo({}, { commit: 'abcdef1', data: 'x' })).toBeNull()
   })
 })
 
 describe('jobs at the same time', () => {
   test('the configured value wins; without it, 2 per GB from 4 to 50', async () => {
-    const { execucoesSimultaneas } = await import('./index')
+    const { simultaneousRuns: execucoesSimultaneas } = await import('./index')
     const gb = 1024 ** 3
     expect(execucoesSimultaneas(12, 64 * gb)).toBe(12)
     expect(execucoesSimultaneas(undefined, 1 * gb)).toBe(4)

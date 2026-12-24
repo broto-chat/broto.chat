@@ -1,7 +1,7 @@
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { ambienteDoProcesso } from '@broto/config'
+import { processEnvironment } from '@broto/config'
 import { classificaSaidaDeCli } from '../erroDeConta'
 import type { Pedido, Provedor, Resposta } from '../historico'
 
@@ -86,7 +86,7 @@ export function ambienteDoCodex(p: Pedido, o: ContaDoCodex): Record<string, stri
   if (p.ponte) por[VAR_DA_PONTE] = p.ponte.token
   if (o.pasta) por.CODEX_HOME = o.pasta
   if (o.chave) por.CODEX_API_KEY = o.chave
-  return ambienteDoProcesso(o.pasta || o.chave ? LOGIN_DE_FORA : [], por)
+  return processEnvironment(o.pasta || o.chave ? LOGIN_DE_FORA : [], por)
 }
 
 export function codex(bin: string, o: ContaDoCodex = {}): Provedor {

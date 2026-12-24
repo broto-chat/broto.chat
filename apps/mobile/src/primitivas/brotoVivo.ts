@@ -1,16 +1,16 @@
-import { criarAgendador, criarReator, type OpcoesReage, temperamento } from '@broto/mascote/comportamento'
+import { createReactor, createScheduler, type ReactOptions, temperament } from '@broto/mascote/comportamento'
 import { useSyncExternalStore } from 'react'
 
-const reator = criarReator()
-export const agendador = criarAgendador()
+const reator = createReactor()
+export const agendador = createScheduler()
 
-export function reage(agenteId: string, reacao: string, opcoes?: OpcoesReage) {
+export function reage(agenteId: string, reacao: string, opcoes?: ReactOptions) {
   return reator.reage(agenteId, reacao, opcoes)
 }
 
 export const registraBroto = reator.registra
 export const ultimoEvento = reator.ultimoEvento
-export { temperamento }
+export { temperament as temperamento }
 
 const brotosNaTela = new Map<object, string>()
 export function marcaVivo(chave: object, agenteId: string) {

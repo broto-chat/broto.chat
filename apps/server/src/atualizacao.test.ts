@@ -6,7 +6,7 @@
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test'
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { config, VERSAO } from '@broto/config'
+import { config, VERSION } from '@broto/config'
 import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
@@ -15,7 +15,7 @@ import { criaCifra } from './cifra'
 
 setDefaultTimeout(30_000)
 
-const [ma, mi, pa] = VERSAO.split('-')[0]?.split('.').map(Number) ?? [0, 0, 0]
+const [ma, mi, pa] = VERSION.split('-')[0]?.split('.').map(Number) ?? [0, 0, 0]
 const NOVA = `${ma}.${(mi ?? 0) + 1}.0`
 const VELHA = `${ma}.${mi}.${pa}`
 const pacote = [{ name: 'broto-servidor-linux-x64.tar.gz' }, { name: 'SHA256SUMS' }]
@@ -37,16 +37,16 @@ const busca = (async (url: string) => {
 
 describe('novidadeDe', () => {
   test('only a higher version counts, with the server package and the checksum', () => {
-    expect(novidadeDe(release(`v${NOVA}`), VERSAO, true)?.versao).toBe(NOVA)
-    expect(novidadeDe(release(`v${VELHA}`), VERSAO, true)).toBeNull()
-    expect(novidadeDe(release(`v${NOVA}`, { assets: [{ name: 'SHA256SUMS' }] }), VERSAO, true)).toBeNull()
-    expect(novidadeDe(release(`v${NOVA}`, { assets: [] }), VERSAO, false)?.versao).toBe(NOVA)
-    expect(novidadeDe(release('nova; rm -rf /'), VERSAO, true)).toBeNull()
-    expect(novidadeDe(release(`v${NOVA}`, { draft: true }), VERSAO, true)).toBeNull()
+    expect(novidadeDe(release(`v${NOVA}`), VERSION, true)?.versao).toBe(NOVA)
+    expect(novidadeDe(release(`v${VELHA}`), VERSION, true)).toBeNull()
+    expect(novidadeDe(release(`v${NOVA}`, { assets: [{ name: 'SHA256SUMS' }] }), VERSION, true)).toBeNull()
+    expect(novidadeDe(release(`v${NOVA}`, { assets: [] }), VERSION, false)?.versao).toBe(NOVA)
+    expect(novidadeDe(release('nova; rm -rf /'), VERSION, true)).toBeNull()
+    expect(novidadeDe(release(`v${NOVA}`, { draft: true }), VERSION, true)).toBeNull()
   })
 
   test('address outside the repository becomes the release one', () => {
-    const n = novidadeDe(release(`v${NOVA}`, { html_url: 'https://mal.exemplo/x' }), VERSAO, true)
+    const n = novidadeDe(release(`v${NOVA}`, { html_url: 'https://mal.exemplo/x' }), VERSION, true)
     expect(n?.endereco).toBe(`https://github.com/broto-chat/broto.chat/releases/tag/v${NOVA}`)
   })
 })
@@ -62,7 +62,7 @@ describe('Atualizador', () => {
     new Atualizador({
       db,
       dataDir: dir,
-      versao: VERSAO,
+      versao: VERSION,
       canal: 'estavel',
       modo,
       busca,
@@ -151,7 +151,7 @@ describe('Atualizador', () => {
     const a = new Atualizador({
       db: new Db(),
       dataDir: dir,
-      versao: VERSAO,
+      versao: VERSION,
       canal: 'estavel',
       modo: 'vps',
       busca: (async () => new Response('x', { status: 503 })) as unknown as typeof fetch,
@@ -215,7 +215,7 @@ describe('routes', () => {
   test('the owner looks, sees the new one and asks; the trigger shows in the data folder', async () => {
     const p = await pede('POST', '/api/server/update/check', dona)
     expect(p.status).toBe(200)
-    expect(p.dados).toMatchObject({ modo: 'vps', atual: VERSAO, podeAplicar: true, comando: null })
+    expect(p.dados).toMatchObject({ modo: 'vps', atual: VERSION, podeAplicar: true, comando: null })
     expect(p.dados.nova.versao).toBe(NOVA)
     const a = await pede('POST', '/api/server/update/apply', dona)
     expect(a.status).toBe(200)

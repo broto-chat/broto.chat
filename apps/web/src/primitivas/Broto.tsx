@@ -1,4 +1,4 @@
-import { criarAgendador, criarReator, type OpcoesReage, temperamento } from '@broto/mascote/comportamento'
+import { createReactor, createScheduler, type ReactOptions, temperament } from '@broto/mascote/comportamento'
 import { type AgentState, BROTO_EXPRESSIONS, BROTO_HATS, BROTO_STATE, EXPRESSION_NAME } from '@broto/tipos'
 import { createContext, useContext, useRef, useState, useSyncExternalStore } from 'react'
 import type { BrotoPetElement } from '../broto.d'
@@ -18,11 +18,11 @@ export const ChapeuDoAgente = createContext<(agenteId: string | undefined) => st
   () => undefined,
 )
 
-const reator = criarReator()
+const reator = createReactor()
 const orcamento = criarOrcamento()
-const agendador = criarAgendador()
+const agendador = createScheduler()
 
-export function reage(agenteId: string, reacao: string, opcoes?: OpcoesReage) {
+export function reage(agenteId: string, reacao: string, opcoes?: ReactOptions) {
   return reator.reage(agenteId, reacao, opcoes)
 }
 
@@ -204,7 +204,7 @@ export function Broto({
       }
       return ref.current?.reage?.(r)
     },
-    temperamento: () => temperamento(id, dados.current.expressao),
+    temperamento: () => temperament(id, dados.current.expressao),
   }))
   const comGestos = agenteId && tamanho >= 24 && !congela ? agenteId : null
   useGestosDoMascote(
@@ -214,7 +214,7 @@ export function Broto({
       ? () => ({
           vivo: { agenteId: comGestos, el: caixa.current },
           alvo: {
-            temperamento: () => temperamento(comGestos, dados.current.expressao),
+            temperamento: () => temperament(comGestos, dados.current.expressao),
             estado: () => ({
               congelado: dados.current.congela,
               foraDaTela: foraDaTela.current,

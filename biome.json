@@ -47,7 +47,7 @@
       "!**/public/chapeu3d.js",
       "!**/public/chapeus",
       "!**/dist",
-      "!**/packages/mascote/src/motor"
+      "!**/packages/mascote/src/engine"
     ]
   },
   "overrides": [

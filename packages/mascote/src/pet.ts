@@ -1,12 +1,12 @@
-import { ACESSORIO_BY_ID } from './motor/acessorios'
-import { STATE_BY_ID, type StateId } from './motor/acoes'
-import { EXPRESSION_BY_ID } from './motor/expressoes'
-import { Motor, type Olhar, type Quadro } from './motor/motor'
-import { REACAO_BY_ID } from './motor/reacoes'
-import { alvoDoPonteiro, olharParado } from './olhar'
-import { amostraDoMotor } from './quadro.quente'
+import { engineSample } from './board.hot'
+import { BY_ACCESSORY_ID } from './engine/accessories'
+import { STATE_BY_ID, type StateId } from './engine/actions'
+import { type Board, Engine, type Look } from './engine/engine'
+import { EXPRESSION_BY_ID } from './engine/expressions'
+import { BY_REACTION_ID } from './engine/reactions'
+import { pointerTarget, stoppedLook } from './look'
 
-const DURACAO_DA_ACAO_S: Partial<Record<StateId, number>> = {
+const ACTION_DURATION_S: Partial<Record<StateId, number>> = {
   piscadinha: 1.4,
   notificacao: 1.8,
   alerta: 1.8,
@@ -14,7 +14,7 @@ const DURACAO_DA_ACAO_S: Partial<Record<StateId, number>> = {
   swirl: 1.6,
 }
 
-export function sementeDe(v: string | number | null | undefined): number {
+export function seedOf(v: string | number | null | undefined): number {
   if (v === null || v === undefined || v === '') return 0
   const n = Number(v)
   if (Number.isFinite(n)) return n
@@ -24,11 +24,11 @@ export function sementeDe(v: string | number | null | undefined): number {
   return (h >>> 0) % 100000 || 1
 }
 
-const JANELA_DO_CARINHO_S = 1.6
-const LADOS_ANDADOS_PARA_CARINHO = 4
-const JANELA_DOS_TOQUES_SEGUIDOS_S = 2.5
+const AFFECTION_WINDOW_S = 1.6
+const WALKED_SIDES_FOR_AFFECTION = 4
+const CONSECUTIVE_TOUCH_WINDOW_S = 2.5
 
-export interface OpcoesPet {
+export interface PetOptions {
   estado?: string
   expressao?: string
   acessorio?: string
@@ -36,107 +36,110 @@ export interface OpcoesPet {
   olhar?: string
 }
 
-export function reacaoDoToque(vezes: number): string {
-  return vezes >= 9
+export function touchReaction(times: number): string {
+  return times >= 9
     ? 'colere'
-    : vezes >= 6
+    : times >= 6
       ? 'hilare'
-      : vezes === 4
+      : times === 4
         ? 'piscadinha'
-        : vezes >= 3
+        : times >= 3
           ? 'excite'
           : 'heureux'
 }
 
 export class Pet {
-  private motor: Motor
+  private motor: Engine
   private pedido: StateId = 'idle'
   private base = 'neutre'
   private emCima = false
-  private olhar: Olhar | null = null
-  private olharDoDedo: Olhar | null = null
+  private olhar: Look | null = null
+  private olharDoDedo: Look | null = null
   private carinho = { dist: 0, desde: 0, x: Number.NaN }
   private trocaTemporaria: { estado?: StateId; expressao?: string; ate: number } | null = null
   private toques: number[] = []
   private forcaDoPuloPendente = 0
 
-  constructor(o: OpcoesPet = {}) {
-    this.motor = new Motor('idle', null)
-    this.configura(o, 0)
+  constructor(o: PetOptions = {}) {
+    this.motor = new Engine('idle', null)
+    this.configure(o, 0)
   }
 
-  configura(o: OpcoesPet, t: number) {
+  configure(o: PetOptions, t: number) {
     if (o.estado !== undefined)
       this.pedido = STATE_BY_ID.has(o.estado as StateId) ? (o.estado as StateId) : 'idle'
     if (o.expressao !== undefined) this.base = EXPRESSION_BY_ID.has(o.expressao) ? o.expressao : 'neutre'
     if (o.acessorio !== undefined) {
-      const id = ACESSORIO_BY_ID.has(o.acessorio) ? o.acessorio : 'nenhum'
-      if (id !== this.motor.acessorio) this.motor.setAcessorio(id)
+      const id = BY_ACCESSORY_ID.has(o.acessorio) ? o.acessorio : 'nenhum'
+      if (id !== this.motor.acessorio) this.motor.setAccessory(id)
     }
-    if (o.semente !== undefined) this.motor.setSemente(sementeDe(o.semente))
-    if (o.olhar !== undefined) this.olhar = olharParado(o.olhar)
-    this.aplica(t)
+    if (o.semente !== undefined) this.motor.setSeed(seedOf(o.semente))
+    if (o.olhar !== undefined) this.olhar = stoppedLook(o.olhar)
+    this.apply(t)
   }
 
-  emCimaDe(sim: boolean, t: number) {
-    this.emCima = sim
-    if (!sim) this.olharDoDedo = null
+  inUpOf(yes: boolean, t: number) {
+    this.emCima = yes
+    if (!yes) this.olharDoDedo = null
     this.carinho = { dist: 0, desde: t, x: Number.NaN }
-    this.aplica(t)
+    this.apply(t)
   }
 
-  aponta(nx: number, ny: number) {
-    this.olharDoDedo = alvoDoPonteiro(nx, ny)
+  point(nx: number, ny: number) {
+    this.olharDoDedo = pointerTarget(nx, ny)
   }
 
-  arrasta(x: number, lado: number, t: number): boolean {
+  drag(x: number, side: number, t: number): boolean {
     if (!this.emCima) return false
-    if (t - this.carinho.desde > JANELA_DO_CARINHO_S) this.carinho = { dist: 0, desde: t, x }
+    if (t - this.carinho.desde > AFFECTION_WINDOW_S) this.carinho = { dist: 0, desde: t, x }
     this.carinho.dist += Number.isNaN(this.carinho.x) ? 0 : Math.abs(x - this.carinho.x)
     this.carinho.x = x
-    if (this.carinho.dist <= Math.max(lado, 1) * LADOS_ANDADOS_PARA_CARINHO || this.motor.reacaoEm(t))
+    if (this.carinho.dist <= Math.max(side, 1) * WALKED_SIDES_FOR_AFFECTION || this.motor.reactionIn(t))
       return false
     this.carinho = { dist: 0, desde: t, x }
-    this.reage('heureux', t, 2)
+    this.react('heureux', t, 2)
     return true
   }
 
-  reage(id: string, t: number, segundos?: number): boolean {
-    if (REACAO_BY_ID.has(id)) return this.motor.reage(id, t)
-    const ehAcao = STATE_BY_ID.has(id as StateId)
-    if (!ehAcao && !EXPRESSION_BY_ID.has(id)) return false
-    const dur = segundos ?? (ehAcao ? (DURACAO_DA_ACAO_S[id as StateId] ?? 1.8) : 1.6)
-    this.trocaTemporaria = { ...(ehAcao ? { estado: id as StateId } : { expressao: id }), ate: t + dur }
-    this.forcaDoPuloPendente = ehAcao ? 1 : 0.7
-    this.aplica(t)
+  react(id: string, t: number, seconds?: number): boolean {
+    if (BY_REACTION_ID.has(id)) return this.motor.react(id, t)
+    const isAction = STATE_BY_ID.has(id as StateId)
+    if (!isAction && !EXPRESSION_BY_ID.has(id)) return false
+    const duration = seconds ?? (isAction ? (ACTION_DURATION_S[id as StateId] ?? 1.8) : 1.6)
+    this.trocaTemporaria = {
+      ...(isAction ? { estado: id as StateId } : { expressao: id }),
+      ate: t + duration,
+    }
+    this.forcaDoPuloPendente = isAction ? 1 : 0.7
+    this.apply(t)
     return true
   }
 
-  toca(t: number): { vezes: number; reacao: string } {
-    this.toques = [...this.toques.filter((x) => t - x < JANELA_DOS_TOQUES_SEGUIDOS_S), t]
-    const vezes = this.toques.length
-    const reacao = reacaoDoToque(vezes)
-    this.reage(reacao, t)
-    return { vezes, reacao }
+  touch(t: number): { vezes: number; reacao: string } {
+    this.toques = [...this.toques.filter((x) => t - x < CONSECUTIVE_TOUCH_WINDOW_S), t]
+    const times = this.toques.length
+    const reaction = touchReaction(times)
+    this.react(reaction, t)
+    return { vezes: times, reacao: reaction }
   }
 
-  pulo(): number {
+  hop(): number {
     const p = this.forcaDoPuloPendente
     this.forcaDoPuloPendente = 0
     return p
   }
 
-  private aplica(t: number) {
+  private apply(t: number) {
     if (this.trocaTemporaria && this.trocaTemporaria.ate <= t) this.trocaTemporaria = null
-    const estado = this.trocaTemporaria?.estado ?? this.pedido
-    if (this.motor.state !== estado) this.motor.setState(estado, t)
-    const expressao =
+    const state = this.trocaTemporaria?.estado ?? this.pedido
+    if (this.motor.state !== state) this.motor.setState(state, t)
+    const expression =
       this.trocaTemporaria?.expressao ?? (this.emCima && this.base === 'neutre' ? 'attentif' : this.base)
-    this.motor.setExpression(EXPRESSION_BY_ID.get(expressao) ?? null, t)
+    this.motor.setExpression(EXPRESSION_BY_ID.get(expression) ?? null, t)
   }
 
-  amostra(t: number): Quadro {
-    if (this.trocaTemporaria && this.trocaTemporaria.ate <= t) this.aplica(t)
-    return amostraDoMotor(this.motor, this.olharDoDedo ?? this.olhar, t)
+  sample(t: number): Board {
+    if (this.trocaTemporaria && this.trocaTemporaria.ate <= t) this.apply(t)
+    return engineSample(this.motor, this.olharDoDedo ?? this.olhar, t)
   }
 }

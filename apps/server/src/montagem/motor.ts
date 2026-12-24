@@ -1,5 +1,5 @@
 import { totalmem } from 'node:os'
-import { type Config, conexoesStdio, execucoesSimultaneas, provedoresDoMotor } from '@broto/config'
+import { type Config, engineProviders, simultaneousRuns, stdioConnections } from '@broto/config'
 import type { Db } from '@broto/db'
 import { Apps, type GanchosGestao, Motor } from '@broto/motor'
 import { type Connection, describeError, type Id, type Notice, type Workspace } from '@broto/tipos'
@@ -25,7 +25,7 @@ export function criaApps({ db, cfg, cifra, central, tokenGithubApp }: DepsApps) 
   return new Apps({
     db,
     publicUrl: cfg.PUBLIC_URL,
-    stdio: conexoesStdio(cfg),
+    stdio: stdioConnections(cfg),
     avisa: (ws, a) => central.avisa(ws, a),
     rede: {
       excecoes: [
@@ -75,8 +75,8 @@ export function criaMotor(d: DepsMotor) {
       ambiente[n] ||
       undefined,
     contas: { contaPara, marcaConta, contaOk },
-    ...provedoresDoMotor(cfg),
-    paralelas: execucoesSimultaneas(cfg.EXECUCOES_SIMULTANEAS, totalmem()),
+    ...engineProviders(cfg),
+    paralelas: simultaneousRuns(cfg.EXECUCOES_SIMULTANEAS, totalmem()),
     repeticao: {
       repeticoes: cfg.PROVEDOR_REPETICOES,
       recuoMs: cfg.PROVEDOR_RECUO_MS,

@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
-import { cadastroAberto, config } from '@broto/config'
+import { config, openRegistration } from '@broto/config'
 import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
@@ -33,15 +33,15 @@ const sobe = async (env: Record<string, string>) => {
   return { pede, cadastra }
 }
 
-describe('cadastroAberto (config)', () => {
+describe('openRegistration (config)', () => {
   test('default: open on a local address, closed on a public one; the variable wins', () => {
-    expect(cadastroAberto(config({ PUBLIC_URL: 'http://localhost:3000' }))).toBe(true)
-    expect(cadastroAberto(config({ PUBLIC_URL: 'http://192.168.0.5:3000' }))).toBe(true)
-    expect(cadastroAberto(config({ PUBLIC_URL: 'https://mac.tailnet.ts.net' }))).toBe(false)
+    expect(openRegistration(config({ PUBLIC_URL: 'http://localhost:3000' }))).toBe(true)
+    expect(openRegistration(config({ PUBLIC_URL: 'http://192.168.0.5:3000' }))).toBe(true)
+    expect(openRegistration(config({ PUBLIC_URL: 'https://mac.tailnet.ts.net' }))).toBe(false)
     expect(
-      cadastroAberto(config({ PUBLIC_URL: 'https://mac.tailnet.ts.net', CADASTRO_ABERTO: 'true' })),
+      openRegistration(config({ PUBLIC_URL: 'https://mac.tailnet.ts.net', CADASTRO_ABERTO: 'true' })),
     ).toBe(true)
-    expect(cadastroAberto(config({ PUBLIC_URL: 'http://localhost:3000', CADASTRO_ABERTO: 'false' }))).toBe(
+    expect(openRegistration(config({ PUBLIC_URL: 'http://localhost:3000', CADASTRO_ABERTO: 'false' }))).toBe(
       false,
     )
   })

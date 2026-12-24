@@ -1,4 +1,4 @@
-import { binDoCodex, codexInstalado } from '@broto/config'
+import { codexBin, installedCodex } from '@broto/config'
 import type { AiAccount } from '@broto/tipos'
 import type { Context } from 'hono'
 import { z } from 'zod'
@@ -10,10 +10,10 @@ import { loginsCodexDe } from '../loginCodex'
 import { registroDoNpm, VersoesClaudeCode } from '../versaoClaudeCode'
 
 export function rotas({ w, cfg, db, avisa, exige }: Contexto) {
-  const logins = () => loginsCodexDe({ bin: binDoCodex(cfg), dataDir: cfg.DATA_DIR })
+  const logins = () => loginsCodexDe({ bin: codexBin(cfg), dataDir: cfg.DATA_DIR })
   const versoesPorBin = new Map<string, VersoesClaudeCode>()
   const versoes = () => {
-    const bin = binDoCodex(cfg)
+    const bin = codexBin(cfg)
     let v = versoesPorBin.get(bin)
     if (!v) {
       v = new VersoesClaudeCode(bin, undefined, undefined, undefined, registroDoNpm('@openai/codex'))
@@ -116,12 +116,12 @@ export function rotas({ w, cfg, db, avisa, exige }: Contexto) {
   })
 
   w.get('/codex/installation', (c) =>
-    c.json({ instalado: codexInstalado(cfg), instalando, tamanhoMb: TAMANHO_DO_CODEX_MB }),
+    c.json({ instalado: installedCodex(cfg), instalando, tamanhoMb: TAMANHO_DO_CODEX_MB }),
   )
 
   w.post('/codex/install', async (c) => {
     exige(c, 'chaves.ia')
-    if (codexInstalado(cfg))
+    if (installedCodex(cfg))
       return c.json({ instalado: true, instalando: false, tamanhoMb: TAMANHO_DO_CODEX_MB })
     if (instalando) throw new ErroPedido(409, 'Codex is already installing.')
     instalando = true
@@ -140,7 +140,7 @@ export function rotas({ w, cfg, db, avisa, exige }: Contexto) {
       resumo: 'Installed Codex on this server',
       dados: {},
     })
-    return c.json({ instalado: codexInstalado(cfg), instalando: false, tamanhoMb: TAMANHO_DO_CODEX_MB })
+    return c.json({ instalado: installedCodex(cfg), instalando: false, tamanhoMb: TAMANHO_DO_CODEX_MB })
   })
 
   w.get('/codex/version', async (c) => c.json(await versoes().estado()))

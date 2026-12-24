@@ -10,7 +10,7 @@ import {
   suggestNames,
   workspacePolicyOf,
 } from '@broto/tipos'
-import { corBroto } from '@broto/tokens'
+import { brotoColor } from '@broto/tokens'
 import { type FormEvent, useRef, useState } from 'react'
 import { api, type Provedores } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
@@ -434,7 +434,7 @@ export function NovoAgente({ modeloInicial }: { modeloInicial?: string | undefin
                     >
                       <span
                         className="ponto-cor"
-                        style={{ background: corBroto[c as keyof typeof corBroto] }}
+                        style={{ background: brotoColor[c as keyof typeof brotoColor] }}
                       />
                     </button>
                   ))}

@@ -49,6 +49,7 @@ export interface ComputerState {
     maquinaId: string
     ligada: boolean
     conectada: boolean
+    recusada?: boolean
   }[]
   emUso: { workspaceId: string; agente: string; acao: string; em: number }[]
   ferramentas: { nome: string; caminho: string | null }[]

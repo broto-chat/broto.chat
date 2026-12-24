@@ -229,6 +229,7 @@ export const openSystemSettings = (id: string) =>
     : undefined
 
 const connectors = new Map<string, ChildProcess>()
+const refusals = new Set<string>()
 const lastUsage = new Map<string, { agente: string; acao: string; em: number }>()
 const key = (m: Pick<AppMachine, 'servidor' | 'workspaceId'>) => `${m.servidor}|${m.workspaceId}`
 const computerRoot = () => join(app.getPath('userData'), 'computador')
@@ -281,6 +282,7 @@ export async function enableConnector(m: AppMachine) {
     if (connectors.get(key(m)) !== p) return
     connectors.delete(key(m))
     const { refused, restartInMs } = afterExit(code)
+    if (refused) refusals.add(key(m))
     register(
       refused
         ? { tipo: 'erro', texto: tr('machine.log.refused', { nome: m.workspaceNome }) }
@@ -302,10 +304,18 @@ export function disableConnector(m: Pick<AppMachine, 'servidor' | 'workspaceId'>
   const p = connectors.get(key(m))
   connectors.delete(key(m))
   lastUsage.delete(key(m))
+  refusals.delete(key(m))
   p?.kill()
 }
 
-export const enabledConnector = (m: AppMachine) => connectors.has(key(m))
+export const machinesHere = (server: string) =>
+  config()
+    .maquinas.filter((m) => m.servidor === server)
+    .map(({ token: _, ...m }) => ({
+      ...m,
+      conectada: connectors.has(key(m)),
+      recusada: refusals.has(key(m)),
+    }))
 
 export async function enableSavedMachines() {
   await clearOrphans()

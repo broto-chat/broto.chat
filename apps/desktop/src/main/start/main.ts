@@ -31,12 +31,12 @@ import {
 } from 'electron'
 import {
   awake,
-  enabledConnector,
   enableSavedMachines,
   endConnectors,
   forgetMachine,
   inUsage,
   knownTools,
+  machinesHere,
   onChange,
   openSystemSettings,
   permissions,
@@ -48,6 +48,7 @@ import {
   toAll,
   updateTools,
 } from '../computer/computer'
+import { needsYou } from '../computer/reconnect'
 import { cipher, config, copyHour, save } from '../config/config'
 import { knownServers, normalize, remember } from '../config/servers'
 import { currentLocale, setLanguage, tr, translatePlural } from '../i18n'
@@ -602,6 +603,7 @@ async function state(): Promise<ComputerState> {
   const ts = await tailscaleState()
   const permissionSet = permissions()
   const using = c.maquinas.some((m) => m.ligada)
+  const machines = machinesHere(origin())
   return {
     plataforma: process.platform as ComputerState['plataforma'],
     versao: app.getVersion(),
@@ -619,9 +621,7 @@ async function state(): Promise<ComputerState> {
           }
         : null,
     permissoes: permissionSet,
-    pendencias: using
-      ? permissionSet.filter((p) => p.estado === 'nao' && !['disco', 'microfone'].includes(p.id)).length
-      : 0,
+    pendencias: needsYou(permissionSet, using, machines),
     alcance: c.alcance,
     tailscale: { ...ts, download: DOWNLOAD_TAILSCALE },
     abreAoLigar: openOnEnable(),
@@ -638,9 +638,7 @@ async function state(): Promise<ComputerState> {
       tamanho: c.notchTamanho ?? 'padrao',
       semChamada: c.appsSemChamada ?? [],
     },
-    maquinas: c.maquinas
-      .filter((m) => m.servidor === origin())
-      .map(({ token: _, ...m }) => ({ ...m, conectada: enabledConnector({ ...m, token: '' }) })),
+    maquinas: machines,
     emUso: inUsage(),
     ferramentas: knownTools(),
     pastas: appFolders(c.modo === 'local'),

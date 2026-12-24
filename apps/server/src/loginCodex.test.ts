@@ -7,7 +7,7 @@ import { codexEnvironment, LoginsCodex, readAddressAndCode, readStatusCodex } fr
 const dir = temporaryFolder('broto-login-codex-')
 afterAll(() => rmSync(dir, { recursive: true, force: true }))
 
-const SAIDA_DE_VERDADE = [
+const REAL_OUTPUT = [
   '',
   'Welcome to Codex [v\x1b[90m0.179.0\x1b[0m]',
   "\x1b[90mOpenAI's command-line coding agent\x1b[0m",
@@ -22,7 +22,7 @@ const SAIDA_DE_VERDADE = [
 ].join('\n')
 
 test('reads the address and the code from the output of codex login --device-auth', () => {
-  expect(readAddressAndCode(SAIDA_DE_VERDADE)).toEqual({
+  expect(readAddressAndCode(REAL_OUTPUT)).toEqual({
     url: 'https://auth.openai.com/codex/device',
     codigo: 'ABCD-12345',
   })
@@ -55,18 +55,18 @@ test('the account environment uses its folder and drops the outside login', () =
   }
 })
 
-function falso(o: { fimDoLogin?: number; status?: string; statusCodigo?: number } = {}) {
-  const chamadas: string[][] = []
-  let terminaLogin: (n: number) => void = () => {}
-  const executa: Run = (args) => {
-    chamadas.push(args)
+function fake(o: { fimDoLogin?: number; status?: string; statusCodigo?: number } = {}) {
+  const calls: string[][] = []
+  let finishLogin: (n: number) => void = () => {}
+  const execute: Run = (args) => {
+    calls.push(args)
     if (args[1] === 'login' && args[2] === '--device-auth') {
       return {
         escreve: () => {},
-        mata: () => terminaLogin(143),
-        saida: () => SAIDA_DE_VERDADE,
+        mata: () => finishLogin(143),
+        saida: () => REAL_OUTPUT,
         fim: new Promise<number>((ok) => {
-          terminaLogin = ok
+          finishLogin = ok
         }),
       }
     }
@@ -77,13 +77,13 @@ function falso(o: { fimDoLogin?: number; status?: string; statusCodigo?: number 
       fim: Promise.resolve(o.statusCodigo ?? 0),
     }
   }
-  return { executa, chamadas, terminaLogin: (n: number) => terminaLogin(n) }
+  return { executa: execute, chamadas: calls, terminaLogin: (n: number) => finishLogin(n) }
 }
 
-const espera = () => new Promise((ok) => setTimeout(ok, 20))
+const wait = () => new Promise((ok) => setTimeout(ok, 20))
 
 test('new sign-in: shows the code, is ready when codex finishes and the folder becomes the account one', async () => {
-  const f = falso()
+  const f = fake()
   let n = 0
   const l = new LoginsCodex({ bin: 'codex', dataDir: dir, novoId: () => `e${++n}`, executa: f.executa })
   const e = await l.start('ws1', 'p1', null)
@@ -94,28 +94,28 @@ test('new sign-in: shows the code, is ready when codex finishes and the folder b
   })
   expect(f.chamadas[0]).toEqual(['codex', 'login', '--device-auth'])
   f.terminaLogin(0)
-  await espera()
+  await wait()
   expect(l.input(e.id)?.estado).toBe('pronta')
-  const pasta = l.pinFolder(e.id, 'conta1')
-  expect(pasta.endsWith('contas-ia/conta1')).toBe(true)
-  expect(existsSync(pasta)).toBe(true)
+  const folder = l.pinFolder(e.id, 'conta1')
+  expect(folder.endsWith('contas-ia/conta1')).toBe(true)
+  expect(existsSync(folder)).toBe(true)
 })
 
 test('login that ends with an error becomes a failure and the temporary folder disappears', async () => {
-  const f = falso()
+  const f = fake()
   const l = new LoginsCodex({ bin: 'codex', dataDir: dir, novoId: () => 'e9', executa: f.executa })
   const e = await l.start('ws1', 'p1', null)
   f.terminaLogin(1)
-  await espera()
+  await wait()
   expect(l.input(e.id)).toMatchObject({ estado: 'falhou' })
   expect(existsSync(e.pasta)).toBe(false)
 })
 
 test('codex that says it did not sign in becomes a failure even exiting with 0', async () => {
-  const f = falso({ status: 'Not logged in', statusCodigo: 1 })
+  const f = fake({ status: 'Not logged in', statusCodigo: 1 })
   const l = new LoginsCodex({ bin: 'codex', dataDir: dir, novoId: () => 'e10', executa: f.executa })
   const e = await l.start('ws1', 'p1', null)
   f.terminaLogin(0)
-  await espera()
+  await wait()
   expect(l.input(e.id)?.erro).toBe('Codex did not confirm the sign-in. Start again.')
 })

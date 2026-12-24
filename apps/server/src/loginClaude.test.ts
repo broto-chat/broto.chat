@@ -96,46 +96,46 @@ describe('loose rules', () => {
 })
 
 /** Um `claude` falso: aceita o código `bom#...`, guarda o login por pasta e responde o status. */
-function claudeFalso() {
+function fakeClaude() {
   const logados = new Map<string, string>()
-  const chamadas: string[][] = []
-  const executa: Run = (args, env) => {
-    chamadas.push(args)
-    const pasta = env.CLAUDE_CONFIG_DIR ?? ''
-    let saida = ''
-    let termina: (n: number) => void = () => {}
-    const fim = new Promise<number>((r) => {
-      termina = r
+  const calls: string[][] = []
+  const execute: Run = (args, env) => {
+    calls.push(args)
+    const folder = env.CLAUDE_CONFIG_DIR ?? ''
+    let output = ''
+    let finish: (n: number) => void = () => {}
+    const end = new Promise<number>((r) => {
+      finish = r
     })
-    const acao = args.slice(1, 3).join(' ')
-    if (acao === 'auth login') {
+    const action = args.slice(1, 3).join(' ')
+    if (action === 'auth login') {
       setTimeout(() => {
-        saida = `Abra no navegador:\n\x1b[1mhttps://claude.ai/oauth/authorize?code=true&state=abc\x1b[0m\nPaste code here if prompted > `
+        output = `Abra no navegador:\n\x1b[1mhttps://claude.ai/oauth/authorize?code=true&state=abc\x1b[0m\nPaste code here if prompted > `
       }, 20)
-    } else if (acao === 'auth status') {
-      const email = logados.get(pasta)
-      saida = JSON.stringify(
+    } else if (action === 'auth status') {
+      const email = logados.get(folder)
+      output = JSON.stringify(
         email
           ? { loggedIn: true, authMethod: 'claude.ai', email, subscriptionType: 'max' }
           : { loggedIn: false },
       )
-      setTimeout(() => termina(email ? 0 : 1), 5)
-    } else if (acao === 'auth logout') {
-      logados.delete(pasta)
-      setTimeout(() => termina(0), 5)
+      setTimeout(() => finish(email ? 0 : 1), 5)
+    } else if (action === 'auth logout') {
+      logados.delete(folder)
+      setTimeout(() => finish(0), 5)
     }
     return {
       escreve: (t) => {
-        const codigo = t.trim()
-        if (codigo.startsWith('bom#')) logados.set(pasta, codigo.slice(4))
-        setTimeout(() => termina(codigo.startsWith('bom#') ? 0 : 1), 5)
+        const code = t.trim()
+        if (code.startsWith('bom#')) logados.set(folder, code.slice(4))
+        setTimeout(() => finish(code.startsWith('bom#') ? 0 : 1), 5)
       },
-      mata: () => termina(143),
-      saida: () => saida,
-      fim,
+      mata: () => finish(143),
+      saida: () => output,
+      fim: end,
     }
   }
-  return { executa, logados, chamadas }
+  return { executa: execute, logados, chamadas: calls }
 }
 
 // biome-ignore lint/suspicious/noExplicitAny: respostas de teste, conferidas com expect
@@ -150,36 +150,36 @@ describe('Claude accounts by login', () => {
     CADASTRO_ABERTO: 'true',
     LIMITE_TENTATIVAS: '1000',
   })
-  const falso = claudeFalso()
+  const fake = fakeClaude()
   let n = 0
   const logins = new LoginsClaude({
     dataDir: dir,
     bin: 'claude',
-    executa: falso.executa,
+    executa: fake.executa,
     novoId: () => `e${++n}`,
   })
   let app: ReturnType<typeof createApp>
   let ws = ''
 
-  const pessoa = () => {
+  const person = () => {
     let cookie = ''
-    return async (metodo: string, caminho: string, corpo?: unknown) => {
-      const r = await app.app.request(caminho, {
-        method: metodo,
+    return async (method: string, path: string, body?: unknown) => {
+      const r = await app.app.request(path, {
+        method: method,
         headers: { 'content-type': 'application/json', cookie },
-        ...(corpo ? { body: JSON.stringify(corpo) } : {}),
+        ...(body ? { body: JSON.stringify(body) } : {}),
       })
       const sc = r.headers.get('set-cookie')
       if (sc) cookie = sc.split(';')[0] ?? ''
-      const texto = await r.text()
-      let dados: Json = null
+      const text = await r.text()
+      let data: Json = null
       try {
-        dados = JSON.parse(texto)
+        data = JSON.parse(text)
       } catch {}
-      return { status: r.status, dados, texto }
+      return { status: r.status, dados: data, texto: text }
     }
   }
-  const dona = pessoa()
+  const owner = person()
   const base = () => `/api/w/${ws}/ai-accounts`
 
   beforeAll(async () => {
@@ -190,7 +190,7 @@ describe('Claude accounts by login', () => {
       loginsClaude: logins,
     })
     ws = (
-      await dona('POST', '/api/account/signup', {
+      await owner('POST', '/api/account/signup', {
         nome: 'Dona',
         email: 'dona@login.test',
         senha: 'senha-bem-longa-1',
@@ -203,15 +203,15 @@ describe('Claude accounts by login', () => {
   })
 
   test('a Claude account is not created without login', async () => {
-    const r = await dona('POST', base(), { provedor: 'claude-code', apelido: 'Sem login' })
+    const r = await owner('POST', base(), { provedor: 'claude-code', apelido: 'Sem login' })
     expect(r.status).toBe(400)
   })
 
   test('signs in through the Anthropic address, pastes the code and becomes an account with email and plan', async () => {
-    const e = await dona('POST', `${base()}/claude/sign-in`, {})
+    const e = await owner('POST', `${base()}/claude/sign-in`, {})
     expect(e.status).toBe(201)
     expect(e.dados.url).toBe('https://claude.ai/oauth/authorize?code=true&state=abc')
-    const r = await dona('POST', `${base()}/claude/logins/${e.dados.id}/code`, { codigo: 'bom#ana@x.co' })
+    const r = await owner('POST', `${base()}/claude/logins/${e.dados.id}/code`, { codigo: 'bom#ana@x.co' })
     expect(r.status).toBe(201)
     expect(r.dados).toMatchObject({
       provedor: 'claude-code',
@@ -220,86 +220,88 @@ describe('Claude accounts by login', () => {
       estado: 'active',
     })
     expect(r.dados.apelido).toBe('Claude ana')
-    const pasta = join(dir, 'contas-ia', r.dados.id)
-    expect(existsSync(pasta)).toBe(true)
-    expect(statSync(pasta).mode & 0o777).toBe(0o700)
-    expect((await logins.status(pasta)).logado).toBe(true)
+    const folder = join(dir, 'contas-ia', r.dados.id)
+    expect(existsSync(folder)).toBe(true)
+    expect(statSync(folder).mode & 0o777).toBe(0o700)
+    expect((await logins.status(folder)).logado).toBe(true)
     expect(JSON.stringify(r.dados)).not.toContain('bom#')
     // a entrada acabou: o mesmo código não serve de novo
-    expect((await dona('GET', `${base()}/claude/logins/${e.dados.id}`)).status).toBe(404)
+    expect((await owner('GET', `${base()}/claude/logins/${e.dados.id}`)).status).toBe(404)
   })
 
   test('the same Claude account twice is refused and the new folder disappears', async () => {
-    const pastas = readdirSync(join(dir, 'contas-ia')).length
-    const e = await dona('POST', `${base()}/claude/sign-in`, {})
-    const r = await dona('POST', `${base()}/claude/logins/${e.dados.id}/code`, { codigo: 'bom#ANA@x.co' })
+    const folders = readdirSync(join(dir, 'contas-ia')).length
+    const e = await owner('POST', `${base()}/claude/sign-in`, {})
+    const r = await owner('POST', `${base()}/claude/logins/${e.dados.id}/code`, { codigo: 'bom#ANA@x.co' })
     expect(r.status).toBe(409)
-    expect(readdirSync(join(dir, 'contas-ia')).length).toBe(pastas)
+    expect(readdirSync(join(dir, 'contas-ia')).length).toBe(folders)
   })
 
   test('code refused by Anthropic: failure, no account and no folder', async () => {
-    const antes = (await dona('GET', base())).dados.length
-    const pastas = readdirSync(join(dir, 'contas-ia')).length
-    const e = await dona('POST', `${base()}/claude/sign-in`, {})
-    const r = await dona('POST', `${base()}/claude/logins/${e.dados.id}/code`, { codigo: 'ruim' })
+    const before = (await owner('GET', base())).dados.length
+    const folders = readdirSync(join(dir, 'contas-ia')).length
+    const e = await owner('POST', `${base()}/claude/sign-in`, {})
+    const r = await owner('POST', `${base()}/claude/logins/${e.dados.id}/code`, { codigo: 'ruim' })
     expect(r.status).toBe(400)
-    expect((await dona('GET', base())).dados.length).toBe(antes)
-    expect(readdirSync(join(dir, 'contas-ia')).length).toBe(pastas)
+    expect((await owner('GET', base())).dados.length).toBe(before)
+    expect(readdirSync(join(dir, 'contas-ia')).length).toBe(folders)
   })
 
   test('code with a space or line break does not even reach claude', async () => {
-    const e = await dona('POST', `${base()}/claude/sign-in`, {})
-    const r = await dona('POST', `${base()}/claude/logins/${e.dados.id}/code`, { codigo: 'bom#a\nb' })
+    const e = await owner('POST', `${base()}/claude/sign-in`, {})
+    const r = await owner('POST', `${base()}/claude/logins/${e.dados.id}/code`, { codigo: 'bom#a\nb' })
     expect(r.status).toBe(400)
     // a entrada continua esperando o código certo
-    expect((await dona('GET', `${base()}/claude/logins/${e.dados.id}`)).dados.estado).toBe('esperando-codigo')
-    await dona('DELETE', `${base()}/claude/logins/${e.dados.id}`)
+    expect((await owner('GET', `${base()}/claude/logins/${e.dados.id}`)).dados.estado).toBe(
+      'esperando-codigo',
+    )
+    await owner('DELETE', `${base()}/claude/logins/${e.dados.id}`)
   })
 
   test('another person neither sees nor continues the sign-in', async () => {
-    const outra = pessoa()
-    await outra('POST', '/api/account/signup', {
+    const other = person()
+    await other('POST', '/api/account/signup', {
       nome: 'Outra',
       email: 'outra@login.test',
       senha: 'senha-bem-longa-1',
     })
-    const e = await dona('POST', `${base()}/claude/sign-in`, {})
-    expect((await outra('GET', `${base()}/claude/logins/${e.dados.id}`)).status).toBe(404)
-    await dona('DELETE', `${base()}/claude/logins/${e.dados.id}`)
+    const e = await owner('POST', `${base()}/claude/sign-in`, {})
+    expect((await other('GET', `${base()}/claude/logins/${e.dados.id}`)).status).toBe(404)
+    await owner('DELETE', `${base()}/claude/logins/${e.dados.id}`)
   })
 
   test('login that dropped becomes invalid; signing in again makes it active in the same folder', async () => {
-    const conta = (await dona('GET', base())).dados.find((x: Json) => x.email === 'ana@x.co')
-    const pasta = join(dir, 'contas-ia', conta.id)
-    falso.logados.delete(pasta)
-    expect((await logins.status(pasta)).logado).toBe(false)
-    const e = await dona('POST', `${base()}/claude/sign-in`, { contaId: conta.id })
-    const r = await dona('POST', `${base()}/claude/logins/${e.dados.id}/code`, { codigo: 'bom#ana@x.co' })
+    const account = (await owner('GET', base())).dados.find((x: Json) => x.email === 'ana@x.co')
+    const folder = join(dir, 'contas-ia', account.id)
+    fake.logados.delete(folder)
+    expect((await logins.status(folder)).logado).toBe(false)
+    const e = await owner('POST', `${base()}/claude/sign-in`, { contaId: account.id })
+    const r = await owner('POST', `${base()}/claude/logins/${e.dados.id}/code`, { codigo: 'bom#ana@x.co' })
     expect(r.status).toBe(200)
-    expect(r.dados).toMatchObject({ id: conta.id, estado: 'active' })
-    expect(falso.logados.get(pasta)).toBe('ana@x.co')
+    expect(r.dados).toMatchObject({ id: account.id, estado: 'active' })
+    expect(fake.logados.get(folder)).toBe('ana@x.co')
   })
 
   test('the reason stays on the account while it is refused and disappears when it comes back', async () => {
-    const conta = (await dona('GET', base())).dados.find((x: Json) => x.email === 'ana@x.co')
+    const account = (await owner('GET', base())).dados.find((x: Json) => x.email === 'ana@x.co')
     // a conferência marca recusada com o motivo do `claude`; entrar de novo limpa
-    falso.logados.delete(join(dir, 'contas-ia', conta.id))
-    const e = await dona('POST', `${base()}/claude/sign-in`, { contaId: conta.id })
-    const r = await dona('POST', `${base()}/claude/logins/${e.dados.id}/code`, { codigo: 'bom#ana@x.co' })
+    fake.logados.delete(join(dir, 'contas-ia', account.id))
+    const e = await owner('POST', `${base()}/claude/sign-in`, { contaId: account.id })
+    const r = await owner('POST', `${base()}/claude/logins/${e.dados.id}/code`, { codigo: 'bom#ana@x.co' })
     expect(r.dados.estado).toBe('active')
     expect(r.dados.motivo ?? null).toBeNull()
   })
 
   test('at most four sign-ins at the same time', async () => {
     const ids: string[] = []
-    let ultima = 0
+    let lastOne = 0
     for (let i = 0; i < 5; i++) {
-      const r = await dona('POST', `${base()}/claude/sign-in`, {})
-      ultima = r.status
+      const r = await owner('POST', `${base()}/claude/sign-in`, {})
+      lastOne = r.status
       if (r.status === 201) ids.push(r.dados.id)
     }
     expect(ids.length).toBe(4)
-    expect(ultima).toBe(409)
-    for (const id of ids) await dona('DELETE', `${base()}/claude/logins/${id}`)
+    expect(lastOne).toBe(409)
+    for (const id of ids) await owner('DELETE', `${base()}/claude/logins/${id}`)
   })
 })

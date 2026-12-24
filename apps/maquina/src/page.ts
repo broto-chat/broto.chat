@@ -119,20 +119,19 @@ export function launchBrowser(
     guarded.set(targetId, known)
     return known
   }
-  const intercepted = new Set<string>()
+  const intercepted = new Map<string, string>()
+  const forget = (session: string) => {
+    for (const [targetId, filtering] of intercepted)
+      if (filtering === session) intercepted.delete(targetId)
+  }
   const guard = (m: ResponseRecord, allowed: Allows) => {
     const p = m.params
+    if (m.method === 'Target.detachedFromTarget' && p?.sessionId) forget(p.sessionId)
     if (m.method === 'Target.attachedToTarget' && p?.sessionId && p.targetInfo) {
       const session = p.sessionId
       const { targetId, type } = p.targetInfo
-      if (intercepted.has(targetId)) {
-        if (p.waitingForDebugger)
-          sessionOf(targetId)
-            .promise.then(() => send('Runtime.runIfWaitingForDebugger', {}, session))
-            .catch(() => {})
-        return
-      }
-      intercepted.add(targetId)
+      if (intercepted.has(targetId) && !p.waitingForDebugger) return
+      intercepted.set(targetId, session)
       const resume = () => {
         sessionOf(targetId).resolve(session)
         send('Runtime.runIfWaitingForDebugger', {}, session).catch(() => {})

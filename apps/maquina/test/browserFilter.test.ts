@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { temporaryFolder } from '@broto/types/temporary'
 import { launchBrowser } from '../src/page'
 
-function fakeBrowser(filterFails = true) {
+function fakeBrowser(filterFails = true, replaced = false) {
   const folder = temporaryFolder('broto-browser-')
   const log = join(folder, 'calls.log')
   const bin = join(folder, 'browser')
@@ -27,8 +27,11 @@ fs.createReadStream(null, { fd: 3 }).on('data', (d) => {
     }
     send({ id: m.id, result: m.method === 'Target.createTarget' ? { targetId: 't1' } : {} })
     if (m.method === 'Target.createTarget')
-      for (const sessionId of ['s1', 's2'])
+      for (const sessionId of ['s1', 's2']) {
         send({ method: 'Target.attachedToTarget', params: { sessionId, waitingForDebugger: true, targetInfo: { targetId: 't1', type: 'page' } } })
+        if (${replaced} && sessionId === 's1')
+          send({ method: 'Target.detachedFromTarget', params: { sessionId, targetId: 't1' } })
+      }
   }
 })
 `,
@@ -49,6 +52,22 @@ test('a tab whose network filter does not start is closed, never resumed', async
     browser.kill()
   }
 })
+
+for (const replaced of [false, true])
+  test(`a target attached again is filtered before it resumes, earlier session gone: ${replaced}`, async () => {
+    const fake = fakeBrowser(false, replaced)
+    const browser = launchBrowser(fake.bin, [], undefined, async () => true)
+    try {
+      await browser.abre('https://public.exemplo/')
+      await Bun.sleep(300)
+      const calls = fake.calls()
+      const enabled = calls.indexOf('Fetch.enable s2')
+      expect(enabled).toBeGreaterThan(-1)
+      expect(calls.indexOf('Runtime.runIfWaitingForDebugger s2')).toBeGreaterThan(enabled)
+    } finally {
+      browser.kill()
+    }
+  })
 
 test('a target attached twice has both sessions resumed', async () => {
   const fake = fakeBrowser(false)

@@ -10,7 +10,9 @@ import { Escolha } from '../../primitivas/Escolha'
 import { dinheiro } from '../../primitivas/Gente'
 import { Icone } from '../../primitivas/Icone'
 import { opcaoAgente } from '../../primitivas/opcoes'
+import { AbasDoHistorico } from './AbasDoHistorico'
 import { AvatarPessoa } from './Conta'
+import { TopoAjustes } from './TopoAjustes'
 
 export function baixaCsv(nome: string, linhas: (string | number)[][]) {
   const txt = linhas
@@ -261,8 +263,7 @@ export function Auditoria() {
       : painel?.membros.find((m) => m.id === e.atorId)?.nome
   return (
     <>
-      <header className="ajustes-topo">
-        <h2>{t('settings.audit.title')}</h2>
+      <TopoAjustes titulo={t('settings.history.title')} texto={t('settings.history.hint')}>
         <Botao
           pequeno
           tipo="fantasma"
@@ -282,7 +283,8 @@ export function Auditoria() {
         >
           CSV
         </Botao>
-      </header>
+      </TopoAjustes>
+      <AbasDoHistorico atual="auditoria" />
       <div className="linha filtros-linha margem-baixo">
         <Escolha
           rotulo={t('settings.audit.period')}

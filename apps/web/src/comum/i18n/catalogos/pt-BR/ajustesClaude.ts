@@ -2,8 +2,6 @@ import type { ajustesClaude as en } from '../en/ajustesClaude'
 
 export const ajustesClaude: Record<keyof typeof en, string> = {
   'settings.claude.title': 'Conectar ao Claude',
-  'settings.claude.hint':
-    'O Claude entra no broto.chat como você: conversa com os seus agentes, lê as conversas e decide aprovações e propostas. Ele só pode o que você pode.',
   'settings.claude.address.title': 'Endereço do conector',
   'settings.claude.address.hint': 'Um endereço só seu, com uma chave dentro. Trate como uma senha.',
   'settings.claude.address.generate': 'Gerar o endereço',
@@ -27,4 +25,5 @@ export const ajustesClaude: Record<keyof typeof en, string> = {
   'settings.claude.where.askExample': '"veja como está o meu time no broto.chat e teste a Seiva"',
   'settings.claude.revoke':
     'Para cortar o acesso, apague o token "Claude" em Sua conta › Tokens para o CLI e scripts. As conversas que ele mandar aparecem como suas.',
+  'settings.claude.intro': 'O Claude entra no broto.chat como você e só pode o que você pode.',
 }

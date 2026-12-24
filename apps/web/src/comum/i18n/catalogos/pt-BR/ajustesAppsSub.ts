@@ -2,8 +2,7 @@ import type { ajustesAppsSub as en } from '../en/ajustesAppsSub'
 
 export const ajustesAppsSub: Record<keyof typeof en, string> = {
   'settings.apps.title': 'Apps',
-  'settings.apps.intro':
-    'As ferramentas de cada app viram ferramentas dos agentes. O que só lê roda direto; o que muda algo pede o seu ok.',
+  'settings.apps.intro': 'O que só lê roda direto. O que muda algo pede o seu ok.',
   'settings.apps.tab.integrations': 'Integrações',
   'settings.apps.tab.access': 'Agentes e acesso',
   'settings.apps.onYourComputer': 'no seu computador',
@@ -11,8 +10,6 @@ export const ajustesAppsSub: Record<keyof typeof en, string> = {
   'settings.apps.signinFailed': 'A entrada não deu certo: {erro}',
   'settings.apps.backWorking': '{nome} voltou a funcionar.',
   'settings.apps.stillDown': '{nome} ainda não responde.',
-  'settings.apps.store.count': '{n} apps para conectar',
-  'settings.apps.store.open': 'Abrir a loja de apps',
   'settings.apps.setup.title': 'Para configurar',
   'settings.apps.setup.failed': 'Não ligou. Tente de novo.',
   'settings.apps.setup.needsSignin': 'Falta entrar na sua conta para terminar',
@@ -199,4 +196,8 @@ export const ajustesAppsSub: Record<keyof typeof en, string> = {
   'settings.apps.integrations.modal.namePlaceholder': 'Robô de suporte',
   'settings.apps.integrations.modal.channelsLabel': 'Canais em que pode escrever',
   'settings.apps.integrations.modal.createChannel': 'Crie um canal antes.',
+  'settings.apps.connectOne': 'Conectar um app',
+  'settings.apps.suggestions': 'Para conectar',
+  'settings.apps.seeAll': 'Ver os {n} apps',
+  'settings.apps.connect': 'Conectar',
 }

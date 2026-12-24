@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
 import { fechaWorkspace, muda, mudaPrefs, useEstado } from '../../cliente/store'
+import { FUNDOS, type Fundo, useFundos } from '../../comum/fundoConversa'
 import { type Chave, useT } from '../../comum/i18n'
 import { useCarrega } from '../../ganchos/carga'
 import { Botao, Etiqueta, Interruptor, iniciais, Segmentado } from '../../primitivas/base'
@@ -16,6 +17,7 @@ import {
   PERFIL_PADRAO,
 } from '../../primitivas/IconePerfil'
 import { Linha } from '../../primitivas/Linha'
+import { rotuloAtalho } from '../../primitivas/Menu'
 import { salvaTema, type Tema, temaSalvo } from '../../primitivas/tema'
 import { AvisosNavegador } from './AvisosNavegador'
 import { CARGOS } from './PessoasSecao'
@@ -69,28 +71,28 @@ export async function fotoPequena(f: File, lado = 160, tipo: 'image/jpeg' | 'ima
 export const atualizaPessoa = (p: Awaited<ReturnType<typeof api.mudaConta>>) =>
   muda((e) => ({ conta: e.conta ? { ...e.conta, pessoa: p } : e.conta }))
 
-export function IrParaOCelular() {
-  const { t } = useT()
-  const ws = useEstado((e) => e.ws)
-  return (
-    <p className="discreto pequeno">
-      {t('settings.account.toPhone')}
-      <button type="button" className="link-botao" onClick={() => vai(`/w/${ws}/ajustes/onde`)}>
-        {t('settings.account.toPhoneLink')}
-      </button>
-    </p>
-  )
-}
-
 export function AparenciaSecao() {
   const { t } = useT()
+  const ws = useEstado((e) => e.ws) as string
+  const pessoa = useEstado((e) => e.conta?.pessoa)
   const [tema, setTema] = useState<Tema>(temaSalvo())
+  const [fundos, guardaFundos] = useFundos(ws)
+  const [erro, setErro] = useState('')
+  if (!pessoa) return null
+  const salva = async (d: Parameters<typeof api.mudaConta>[0]) => {
+    setErro('')
+    try {
+      atualizaPessoa(await api.mudaConta(d))
+    } catch (x) {
+      setErro((x as Error).message)
+    }
+  }
   return (
     <>
-      <header className="ajustes-topo">
-        <h2>{t('settings.appearance.title')}</h2>
-      </header>
+      <TopoAjustes titulo={t('settings.appearance.title')} texto={t('settings.appearance.intro')} />
+      {erro && <p className="erro-texto">{erro}</p>}
       <section className="grupo-ajustes">
+        <h3>{t('settings.appearance.section')}</h3>
         <div className="lista-ajustes">
           <Linha titulo={t('settings.theme.title')} texto={t('settings.theme.hint')}>
             <Segmentado<Tema>
@@ -107,101 +109,27 @@ export function AparenciaSecao() {
               }}
             />
           </Linha>
+          <Linha titulo={t('settings.background.title')} texto={t('settings.background.hint')}>
+            <fieldset className="fundos-ajustes" aria-label={t('settings.background.title')}>
+              {FUNDOS.map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  aria-pressed={fundos.todas === f.id}
+                  className={fundos.todas === f.id ? 'marcada' : ''}
+                  onClick={() => guardaFundos({ ...fundos, todas: f.id })}
+                >
+                  <span className="fundo-conversa amostra" data-fundo={f.id} />
+                  <span>{t(NOME_DO_FUNDO[f.id])}</span>
+                </button>
+              ))}
+            </fieldset>
+          </Linha>
         </div>
       </section>
-    </>
-  )
-}
-
-export function ContaSecao() {
-  const { t } = useT()
-  const pessoa = useEstado((e) => e.conta?.pessoa)
-  const [nome, setNome] = useState(pessoa?.nome ?? '')
-  const [erro, setErro] = useState('')
-  const [versaoSessoes, setVersaoSessoes] = useState(0)
-  const [escolhendo, setEscolhendo] = useState(false)
-  if (!pessoa) return null
-  const salva = async (d: Parameters<typeof api.mudaConta>[0]) => {
-    setErro('')
-    try {
-      atualizaPessoa(await api.mudaConta(d))
-    } catch (x) {
-      setErro((x as Error).message)
-    }
-  }
-  return (
-    <>
-      <header className="ajustes-topo">
-        <h2>{t('settings.account.title')}</h2>
-      </header>
-      {erro && <p className="erro-texto">{erro}</p>}
       <section className="grupo-ajustes">
-        <h3>{t('settings.account.profile')}</h3>
+        <h3>{t('settings.appearance.conversation')}</h3>
         <div className="lista-ajustes">
-          <Linha titulo={t('settings.account.photo.title')} texto={t('settings.account.photo.hint')}>
-            <span className="linha">
-              <AvatarPessoa
-                nome={pessoa.nome}
-                foto={pessoa.foto ?? codigoDoPerfil(PERFIL_PADRAO)}
-                tamanho={40}
-              />
-              <Botao pequeno onClick={() => setEscolhendo(true)}>
-                {t('settings.account.icon')}
-              </Botao>
-              <label className="botao botao-secundario botao-p arquivo-escolhe">
-                {t('settings.account.photo')}
-                <input
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  onChange={async (e) => {
-                    const f = e.target.files?.[0]
-                    e.target.value = ''
-                    if (f) salva({ foto: await fotoPequena(f) })
-                  }}
-                />
-              </label>
-              {pessoa.foto && (
-                <Botao pequeno tipo="fantasma" onClick={() => salva({ foto: null })}>
-                  {t('settings.account.remove')}
-                </Botao>
-              )}
-            </span>
-          </Linha>
-          {escolhendo && (
-            <EscolheIcone
-              titulo={t('settings.account.iconTitle')}
-              atual={lePerfil(pessoa.foto) ?? PERFIL_PADRAO}
-              fecha={() => setEscolhendo(false)}
-              salva={(p) => {
-                setEscolhendo(false)
-                salva({ foto: codigoDoPerfil(p) })
-              }}
-            />
-          )}
-          <Linha titulo={t('settings.account.name')}>
-            <form
-              className="linha"
-              onSubmit={(e) => {
-                e.preventDefault()
-                if (nome.trim()) salva({ nome: nome.trim() })
-              }}
-            >
-              <input
-                value={nome}
-                onChange={(e) => setNome(e.target.value)}
-                aria-label={t('settings.account.nameLabel')}
-                maxLength={80}
-              />
-              {nome.trim() !== pessoa.nome && (
-                <Botao pequeno type="submit">
-                  {t('settings.account.save')}
-                </Botao>
-              )}
-            </form>
-          </Linha>
-          <Linha titulo={t('settings.account.email.title')} texto={t('settings.account.email.hint')}>
-            <span className="discreto">{pessoa.email}</span>
-          </Linha>
           <Linha titulo={t('settings.language.title')} texto={t('settings.language.hint')}>
             <Escolha<WorkspaceLanguage>
               rotulo={t('settings.language.title')}
@@ -215,11 +143,144 @@ export function ContaSecao() {
           </Linha>
         </div>
       </section>
-      <Senha aoTrocar={() => setVersaoSessoes((v) => v + 1)} />
-      <DoisFatores />
+      <section className="grupo-ajustes">
+        <h3>{t('settings.appearance.shortcuts')}</h3>
+        <div className="lista-ajustes">
+          <button
+            type="button"
+            className="linha-ajuste linha-acao"
+            onClick={() => window.dispatchEvent(new CustomEvent('broto:atalhos'))}
+          >
+            <span className="item-textos">
+              <span className="item-nome">{t('settings.appearance.keyboard')}</span>
+            </span>
+            <kbd>{rotuloAtalho('⌘/')}</kbd>
+            <Icone nome="direita" tamanho={14} />
+          </button>
+        </div>
+      </section>
+    </>
+  )
+}
+
+export function ContaSecao() {
+  const { t } = useT()
+  const pessoa = useEstado((e) => e.conta?.pessoa)
+  const [nome, setNome] = useState(pessoa?.nome ?? '')
+  const [erro, setErro] = useState('')
+  const [versaoSessoes, setVersaoSessoes] = useState(0)
+  const [escolhendo, setEscolhendo] = useState(false)
+  const [editando, setEditando] = useState(false)
+  if (!pessoa) return null
+  const salva = async (d: Parameters<typeof api.mudaConta>[0]) => {
+    setErro('')
+    try {
+      atualizaPessoa(await api.mudaConta(d))
+    } catch (x) {
+      setErro((x as Error).message)
+    }
+  }
+  return (
+    <>
+      <TopoAjustes titulo={t('settings.account.title')} texto={t('settings.account.intro')} />
+      {erro && <p className="erro-texto">{erro}</p>}
+      <section className="grupo-ajustes">
+        <h3>{t('settings.account.profile')}</h3>
+        <div className="lista-ajustes">
+          <div className="linha-ajuste cartao-perfil">
+            <AvatarPessoa nome={pessoa.nome} foto={pessoa.foto} tamanho={40} />
+            <div className="item-textos">
+              <span className="item-nome">{pessoa.nome}</span>
+              <span className="item-sub">{pessoa.email}</span>
+            </div>
+            <Botao pequeno aria-expanded={editando} onClick={() => setEditando((v) => !v)}>
+              {editando ? t('settings.account.done') : t('settings.account.edit')}
+            </Botao>
+          </div>
+          {editando && (
+            <>
+              <Linha titulo={t('settings.account.photo.title')} texto={t('settings.account.photo.hint')}>
+                <span className="linha">
+                  <AvatarPessoa
+                    nome={pessoa.nome}
+                    foto={pessoa.foto ?? codigoDoPerfil(PERFIL_PADRAO)}
+                    tamanho={40}
+                  />
+                  <Botao pequeno onClick={() => setEscolhendo(true)}>
+                    {t('settings.account.icon')}
+                  </Botao>
+                  <label className="botao botao-secundario botao-p arquivo-escolhe">
+                    {t('settings.account.photo')}
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      onChange={async (e) => {
+                        const f = e.target.files?.[0]
+                        e.target.value = ''
+                        if (f) salva({ foto: await fotoPequena(f) })
+                      }}
+                    />
+                  </label>
+                  {pessoa.foto && (
+                    <Botao pequeno tipo="fantasma" onClick={() => salva({ foto: null })}>
+                      {t('settings.account.remove')}
+                    </Botao>
+                  )}
+                </span>
+              </Linha>
+              {escolhendo && (
+                <EscolheIcone
+                  titulo={t('settings.account.iconTitle')}
+                  atual={lePerfil(pessoa.foto) ?? PERFIL_PADRAO}
+                  fecha={() => setEscolhendo(false)}
+                  salva={(p) => {
+                    setEscolhendo(false)
+                    salva({ foto: codigoDoPerfil(p) })
+                  }}
+                />
+              )}
+              <Linha titulo={t('settings.account.name')}>
+                <form
+                  className="linha"
+                  onSubmit={(e) => {
+                    e.preventDefault()
+                    if (nome.trim()) salva({ nome: nome.trim() })
+                  }}
+                >
+                  <input
+                    value={nome}
+                    onChange={(e) => setNome(e.target.value)}
+                    aria-label={t('settings.account.nameLabel')}
+                    maxLength={80}
+                  />
+                  {nome.trim() !== pessoa.nome && (
+                    <Botao pequeno type="submit">
+                      {t('settings.account.save')}
+                    </Botao>
+                  )}
+                </form>
+              </Linha>
+              <Linha titulo={t('settings.account.email.title')} texto={t('settings.account.email.hint')}>
+                <span className="discreto">{pessoa.email}</span>
+              </Linha>
+            </>
+          )}
+        </div>
+      </section>
+      <Senha aoTrocar={() => setVersaoSessoes((v) => v + 1)}>
+        <DoisFatores />
+      </Senha>
       <Sessoes key={versaoSessoes} />
     </>
   )
+}
+
+const NOME_DO_FUNDO: Record<Fundo, Chave> = {
+  nenhum: 'chat.background.none',
+  pontos: 'chat.background.dots',
+  brotos: 'chat.background.sprouts',
+  ceu: 'chat.background.sky',
+  cor: 'chat.background.color',
 }
 
 const TIPOS_AVISO: [keyof Preferences['notificacoes']['tipos'], Chave, Chave][] = [

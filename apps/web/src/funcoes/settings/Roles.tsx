@@ -195,7 +195,13 @@ function RoleDetail({ id, voltar }: { id: Sel; voltar: () => void }) {
             ['agentes', t('settings.roles.tab.agents')],
           ] as const
         ).map(([k, label]) => (
-          <button key={k} type="button" className={tab === k ? 'sel' : ''} onClick={() => setTab(k)}>
+          <button
+            key={k}
+            type="button"
+            className={tab === k ? 'sel' : ''}
+            aria-current={tab === k ? 'true' : undefined}
+            onClick={() => setTab(k)}
+          >
             {label}
           </button>
         ))}

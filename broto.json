@@ -461,7 +461,7 @@
           "apps/mobile/src/util.ts"
         ],
         "naoCasa": [
-          "apps/web/src/funcoes/caixa/Caixa.tsx",
+          "apps/web/src/funcoes/inbox/Inbox.tsx",
           "apps/web/src/primitivas/Botao.tsx",
           "apps/web/src/main.tsx",
           "apps/web/src/style.css",

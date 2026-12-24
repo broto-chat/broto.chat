@@ -82,16 +82,18 @@ describe('boundaries between folders of an app', () => {
   const pegos = (arquivo: string, linha: string) => verificarPastas(arquivo, linha).map((v) => v.regra)
 
   test('a function does not import another one, but imports what is in its own folder', () => {
-    const conversa = 'apps/web/src/funcoes/conversa/Conversa.tsx'
+    const conversa = 'apps/web/src/funcoes/conversation/Conversation.tsx'
     expect(pegos(conversa, "import { Caixa } from '../caixa/Caixa'")).toEqual(['funcao-nao-importa-funcao'])
     expect(pegos(conversa, "import { Caixa } from '../caixa'")).toEqual(['funcao-nao-importa-funcao'])
     expect(pegos(conversa, "import { linha } from './linha'")).toEqual([])
     expect(pegos(conversa, "import { api } from '../../cliente/api'")).toEqual([])
-    expect(pegos('apps/web/src/funcoes/conversa/partes/Topo.tsx', "import { x } from '../linha'")).toEqual([])
+    expect(
+      pegos('apps/web/src/funcoes/conversation/partes/Topo.tsx', "import { x } from '../linha'"),
+    ).toEqual([])
   })
 
   test('a loose file in funcoes/ (the contract and the generated list) is not another function', () => {
-    const rota = 'apps/web/src/funcoes/conversa/rota.tsx'
+    const rota = 'apps/web/src/funcoes/conversation/route.tsx'
     const linha = "import type { Funcao } from '../funcao'"
     const modulos = new Set(['apps/web/src/funcoes/funcao'])
     expect(verificarPastas(rota, linha, REGRAS_DE_PASTA, modulos)).toEqual([])
@@ -118,7 +120,7 @@ describe('boundaries between folders of an app', () => {
 
   test('the shell only finds the functions through the generated list', () => {
     const casca = 'apps/web/src/casca/Shell.tsx'
-    const modulos = new Set(['apps/web/src/funcoes/indice', 'apps/web/src/funcoes/conversa/Conversa'])
+    const modulos = new Set(['apps/web/src/funcoes/indice', 'apps/web/src/funcoes/conversation/Conversa'])
     expect(
       verificarPastas(casca, "import { FUNCOES } from '../funcoes/indice'", REGRAS_DE_PASTA, modulos),
     ).toEqual([])
@@ -151,7 +153,7 @@ describe('boundaries between folders of an app', () => {
     expect(pegos('apps/mobile/src/casca/Raiz.tsx', "import Caixa from '@/funcoes/caixa/Caixa'")).toEqual([
       'casca-nao-importa-funcao-no-celular',
     ])
-    expect(pegos('apps/web/src/funcoes/caixa/Caixa.tsx', "import { x } from '@/funcoes/conversa/x'")).toEqual(
+    expect(pegos('apps/web/src/funcoes/inbox/Inbox.tsx', "import { x } from '@/funcoes/conversa/x'")).toEqual(
       [],
     )
   })

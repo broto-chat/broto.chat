@@ -1,4 +1,6 @@
-import type { Access, BrotoColor, ManagementItem } from '@broto/types'
+import type { BrotoColor } from './appearance'
+import { clearAgentData, type ManagementItem } from './management'
+import type { Access } from './tools'
 
 export interface ModelMember {
   nome: string
@@ -114,6 +116,40 @@ export function modelItems(
         ...(x.acessos ? { acessos: x.acessos } : {}),
       },
     })
+  }
+  return items
+}
+
+export interface MemberChoice {
+  modelo: string
+  nome: string
+  funcao?: string
+}
+
+export function teamItems(
+  m: TeamModel,
+  department: { nome: string; exists: boolean },
+  choices: MemberChoice[],
+): ManagementItem[] {
+  if (!choices.length) throw new Error('pick at least one person')
+  const used = new Set<string>()
+  const items: ManagementItem[] = department.exists
+    ? []
+    : [{ tipo: 'criar_setor', dados: { nome: department.nome, cor: m.setor.cor } }]
+  for (const c of choices) {
+    const x = m.membros.find((y) => y.nome === c.modelo)
+    if (!x) throw new Error(`${c.modelo} is not part of this template`)
+    const dados = clearAgentData({
+      nome: c.nome,
+      funcao: c.funcao?.trim() || x.funcao,
+      cor: x.cor,
+      instrucoes: x.instrucoes,
+      ...(x.acessos ? { acessos: x.acessos } : {}),
+    })
+    const nome = dados.nome ?? ''
+    if (used.has(nome.toLowerCase())) throw new Error(`two people are named ${nome}`)
+    used.add(nome.toLowerCase())
+    items.push({ tipo: 'criar_agente', dados: { ...dados, nome, setorNome: department.nome } })
   }
   return items
 }

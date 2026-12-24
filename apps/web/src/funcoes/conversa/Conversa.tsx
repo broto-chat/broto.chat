@@ -20,6 +20,7 @@ import { ModelAgent } from '../../comum/Model'
 import { OtherPlaceQuestions } from '../../comum/OtherPlaceQuestions'
 import { paused, willStart } from '../../comum/paused'
 import { authorName } from '../../comum/pieces'
+import { ChipsDeTime } from '../../comum/TimePorModelo'
 import { myContext } from '../../comum/team'
 import { useAvisos } from '../../ganchos/avisos'
 import { useCarrega } from '../../ganchos/carga'
@@ -78,6 +79,7 @@ export function Conversa({
   const { t, plural } = useT()
   const ws = useEstado((e) => e.ws) as string
   const painel = useEstado((e) => e.painel)
+  const principalId = painel?.workspace.ajustes.principalId
   const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
   const execucoes = useEstado((e) => e.execucoes)
   const [conversa, setConversa] = useState<Conv | null>(null)
@@ -632,6 +634,7 @@ export function Conversa({
           ) : (
             <>
               <AgendadasDaConversa ws={ws} conversaId={id} threadId={null} />
+              {conversa.tipo === 'direct' && conversa.agenteId === principalId && <ChipsDeTime />}
               <CampoRascunho
                 chave={{ pessoa: eu, ws, conversa: id, thread: null }}
                 anuncia={avisa}

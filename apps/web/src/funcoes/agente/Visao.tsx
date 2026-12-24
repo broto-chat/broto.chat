@@ -8,6 +8,7 @@ import { DetalheExecucao } from '../../comum/DetalheExecucao'
 import { type Chave, useT } from '../../comum/i18n'
 import { nomeDoModelo } from '../../comum/Modelo'
 import { maquinaDoAgente } from '../../comum/maquinas'
+import { Texto } from '../../comum/Texto'
 import { useCarrega } from '../../ganchos/carga'
 import { useMiniaturaDaTela } from '../../ganchos/telaRemota'
 import { Broto } from '../../primitivas/Broto'
@@ -15,7 +16,6 @@ import { quando } from '../../primitivas/base'
 import { AvatarPessoa } from '../../primitivas/Gente'
 import { Icone } from '../../primitivas/Icone'
 import { Modal } from '../../primitivas/Modal'
-import { Texto } from '../../comum/Texto'
 
 const SELO: Partial<Record<Run['estado'], { papel: string; texto: Chave }>> = {
   queued: { papel: 'quieto', texto: 'agent.overview.state.queued' },

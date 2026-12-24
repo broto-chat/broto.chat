@@ -34,8 +34,8 @@
   "movimento-so-por-token": {
     "apps/web/src/entrada.css": 2,
     "apps/web/src/equipe.css": 6,
-    "apps/web/src/estilo.css": 17,
-    "apps/web/src/molde.css": 44
+    "apps/web/src/estilo.css": 16,
+    "apps/web/src/molde.css": 40
   },
   "controle-nativo": {
     "apps/web/src/comum/ComQuem.tsx": 3,

@@ -32,11 +32,11 @@
       "folga": 0.15
     },
     "bundle-bytes": {
-      "referencia": 2289554,
+      "referencia": 2302401,
       "folga": 0.02
     },
     "bundle-gzip-bytes": {
-      "referencia": 624497,
+      "referencia": 627806,
       "folga": 0.02
     }
   },

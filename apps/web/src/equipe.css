@@ -1531,71 +1531,71 @@ span.mapa-canal {
 }
 @media (forced-colors: active) {
   .app-cartao,
-    .bolha,
-    .balao,
-    .menu,
-    .menu-mais,
-    .modal,
-    .busca,
-    .sugestoes,
-    .sugestoes-campo,
-    .dica-flutuante,
-    .aviso-tela,
-    .barra-lote,
-    .entrada-cartao,
-    .tela-grande,
-    .tela-demo-janela {
-      outline: 1px solid CanvasText;
-      outline-offset: -1px;
-    }
+  .bolha,
+  .balao,
+  .menu,
+  .menu-mais,
+  .modal,
+  .busca,
+  .sugestoes,
+  .sugestoes-campo,
+  .dica-flutuante,
+  .aviso-tela,
+  .barra-lote,
+  .entrada-cartao,
+  .tela-grande,
+  .tela-demo-janela {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
   .segmentado button.sel,
-    .abas-pagina button.sel,
-    .tipo-maquina.sel,
-    .modo.sel,
-    .preset.sel,
-    .bolinha-cor.sel,
-    .calendario-dia.hoje,
-    .linha-msg.achada .bolha {
-      outline: 2px solid Highlight;
-      outline-offset: -2px;
-    }
+  .abas-pagina button.sel,
+  .tipo-maquina.sel,
+  .modo.sel,
+  .preset.sel,
+  .bolinha-cor.sel,
+  .calendario-dia.hoje,
+  .linha-msg.achada .bolha {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
   .busca-conversa:focus-within,
-    .campo-pilula:focus-within,
-    .escolha.aberta,
-    .escolha:focus-visible,
-    .calendario-grade:focus-visible,
-    .caixa-item.sel .caixa-textos:focus-visible,
-    .menu-item:focus-visible {
-      outline: 2px solid Highlight;
-      outline-offset: 1px;
-    }
+  .campo-pilula:focus-within,
+  .escolha.aberta,
+  .escolha:focus-visible,
+  .calendario-grade:focus-visible,
+  .caixa-item.sel .caixa-textos:focus-visible,
+  .menu-item:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 1px;
+  }
   .campo-busca:focus-within,
-    .busca-conversa:focus-within,
-    .campo-pilula:focus-within,
-    .escolha.aberta,
-    .escolha:focus-visible,
-    .calendario-grade:focus-visible,
-    .menu-item:focus-visible {
-      outline: 2px solid Highlight;
-      outline-offset: 1px;
-    }
+  .busca-conversa:focus-within,
+  .campo-pilula:focus-within,
+  .escolha.aberta,
+  .escolha:focus-visible,
+  .calendario-grade:focus-visible,
+  .menu-item:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 1px;
+  }
   .busca-campo:focus-within {
-      outline: 2px solid Highlight;
-      outline-offset: 1px;
-    }
+    outline: 2px solid Highlight;
+    outline-offset: 1px;
+  }
   .campo-pilula textarea:focus,
-    .busca-conversa input:focus,
-    .busca-campo input:focus {
-      outline: none;
-    }
+  .busca-conversa input:focus,
+  .busca-campo input:focus {
+    outline: none;
+  }
   .campo-busca input:focus,
-    .campo-pilula textarea:focus,
-    .busca-conversa input:focus,
-    .busca-campo input:focus {
-      outline: none;
-    }
+  .campo-pilula textarea:focus,
+  .busca-conversa input:focus,
+  .busca-campo input:focus {
+    outline: none;
+  }
   .linha-msg.achada-atual .bolha {
-      outline: 3px solid Highlight;
-      outline-offset: -3px;
-    }
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
+  }
 }

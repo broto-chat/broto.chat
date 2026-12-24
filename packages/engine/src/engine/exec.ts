@@ -547,7 +547,7 @@ export abstract class EngineRun extends RoutineEngine {
           r = await requestWithRepetition()
         }
         if (signal?.aborted) return
-        history.push({ papel: 'assistente', texto: r.texto, chamadas: r.chamadas })
+        history.push({ papel: 'assistente', texto: r.texto, chamadas: r.chamadas, replay: r.replay })
         save({ tokens: r.uso })
 
         if (!r.chamadas.length) {

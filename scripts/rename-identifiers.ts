@@ -6,6 +6,13 @@ import ts from 'typescript'
 const RAIZ = join(import.meta.dir, '..')
 const GLOSSARIO = join(import.meta.dir, 'glossario-pt-en.json')
 
+const FILTRO = process.env.SO_ARQUIVOS ? new RegExp(process.env.SO_ARQUIVOS) : undefined
+
+const noFiltro = (rel: string): boolean => FILTRO === undefined || FILTRO.test(rel)
+
+const raizDe = (nome: string): string =>
+  existsSync(join(RAIZ, 'packages', nome, 'tsconfig.json')) ? `packages/${nome}` : `apps/${nome}`
+
 interface Glossario {
   palavras: Record<string, string>
   contextuais: Record<string, string>
@@ -514,6 +521,7 @@ const coletaDeclaracoes = (
     ignorados.set(motivo, l)
   }
   for (const arq of arquivos) {
+    if (!noFiltro(relative(RAIZ, arq))) continue
     if (arq.endsWith('.d.ts')) continue
     const sf = ts.createSourceFile(arq, readFileSync(arq, 'utf8'), ts.ScriptTarget.ES2023, true)
     const adiciona = (id: ts.Identifier, tipo: Tipo, global: boolean, classePai?: string) => {
@@ -771,7 +779,7 @@ const calculaPropostas = (
   const simbolos: Simbolo[] = []
   const topos = new Map<string, Set<string>>()
   for (const pacote of pacotes) {
-    const proj = projetos.find((p) => p.nome === `packages/${pacote}`)
+    const proj = projetos.find((p) => p.nome === raizDe(pacote))
     if (!proj) throw new Error(`pacote desconhecido: ${pacote}`)
     topos.set(pacote, nomesDoTopo(proj.arquivos))
     for (const s of coletaDeclaracoes(pacote, proj.arquivos, g, ignorados, literais, qualificados))
@@ -795,7 +803,7 @@ const calculaPropostas = (
     const candidatos = propostas.filter((p) => {
       if (p.motivoRecusa) return false
       const dono = p.simbolo.pacote
-      if (!p.simbolo.global) return proj.nome === `packages/${dono}`
+      if (!p.simbolo.global) return proj.nome === raizDe(dono)
       return conjunto.has(p.simbolo.arquivo) || vocabulario.has(p.simbolo.antigo)
     })
     if (candidatos.length === 0) continue
@@ -1317,7 +1325,7 @@ const resolveEspecificador = (
 const caminhosDeTexto = (rel: string) => rel.split(sep).join('/')
 
 const planejaMovimentos = (pacote: string, g: Glossario) => {
-  const raizPacote = `packages/${pacote}`
+  const raizPacote = raizDe(pacote)
   const arquivos = git(['ls-files', raizPacote]).split('\n').filter(Boolean)
   const mapaArquivos = new Map<string, string>()
   const mapaDirs = new Map<string, string>()
@@ -1326,6 +1334,7 @@ const planejaMovimentos = (pacote: string, g: Glossario) => {
     const base = partes.slice(0, 2)
     const resto = partes.slice(2)
     if (resto.length === 0) continue
+    if (!noFiltro(rel)) continue
     const novas: string[] = []
     resto.forEach((p, i) => {
       const ehDir = i < resto.length - 1
@@ -1463,7 +1472,7 @@ const aplicaMovimentos = (pacote: string, g: Glossario, simulado: boolean) => {
 }
 
 const atualizaExports = (pacote: string, g: Glossario, mapa: Map<string, string>): [string, string][] => {
-  const caminho = join(RAIZ, `packages/${pacote}/package.json`)
+  const caminho = join(RAIZ, `${raizDe(pacote)}/package.json`)
   const pkg = JSON.parse(readFileSync(caminho, 'utf8')) as { exports?: Record<string, string> }
   const trocas: [string, string][] = []
   if (!pkg.exports) return trocas
@@ -1478,8 +1487,8 @@ const atualizaExports = (pacote: string, g: Glossario, mapa: Map<string, string>
         trocas.push([sub, traduzido])
       }
     }
-    const movido = mapa.get(`packages/${pacote}/${valor.replace(/^\.\//, '')}`)
-    novos[novaChave] = movido ? `./${movido.slice(`packages/${pacote}/`.length)}` : valor
+    const movido = mapa.get(`${raizDe(pacote)}/${valor.replace(/^\.\//, '')}`)
+    novos[novaChave] = movido ? `./${movido.slice(`${raizDe(pacote)}/`.length)}` : valor
   }
   pkg.exports = novos
   writeFileSync(caminho, `${JSON.stringify(pkg, null, 2)}\n`)
@@ -1492,7 +1501,7 @@ if (import.meta.main) {
     const dic = dicionario()
     const contagem = new Map<string, number>()
     const g = carregaGlossario()
-    const projetos = montaProjetos().filter((p) => resto.some((x) => p.nome === `packages/${x}`))
+    const projetos = montaProjetos().filter((p) => resto.some((x) => p.nome === raizDe(x)))
     for (const projeto of projetos) {
       const ign = new Map<string, string[]>()
       const brutos = coletaDeclaracoesTodas(projeto.arquivos)

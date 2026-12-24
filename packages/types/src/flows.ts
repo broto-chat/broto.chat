@@ -71,7 +71,8 @@ export function equalAlmost(a: string, b: string, limit = 0.5): boolean {
 const ABILITY =
   /(?<!\p{L})(posso|consigo|d[aá] (pra|para)|se (voc[eê] )?(quiser|pedir|precisar|preferir)|i can|i'?m able to|if you (want|like|ask|need))(?!\p{L})/u
 const INABILITY = /(?<!\p{L})(n[aã]o (posso|consigo|d[aá])|i can(no|')t)(?!\p{L})/u
-const ANY_EVENT = /(aviso|conto|retorno) (quando|assim que) (um|uma|algum|alguma)(?!\p{L})/u
+const ANY_EVENT = /(aviso|conto|retorno) (quando|assim que) (um|uma|algum|alguma)(?!\p{L}| d[oa]s )/u
+const COMMITMENT = /(volto a (olhar|conferir|ver|checar)|vou conferir de novo|(confiro|olho) de novo)/u
 const DELAY = /(daqui|volto (aqui|nisso)|(?<!\p{L})in \d+ ?(min|h))/u
 const LIST_ITEM = /^\s*([-*•]|\d+[.)])\s/u
 
@@ -81,12 +82,12 @@ function sentencesWithContext(text: string): [string, string][] {
     const item = LIST_ITEM.test(line)
     const context = item ? intro : ''
     if (!item) intro = line
-    return line.split(/(?<=[.!?;])\s+/).map((s): [string, string] => [s, context])
+    return line.split(/(?<=[.!?;:])\s+/).map((s): [string, string] => [s, context])
   })
 }
 
 function describesAbility(sentence: string, intro: string): boolean {
-  if (DELAY.test(sentence)) return false
+  if (DELAY.test(sentence) || COMMITMENT.test(sentence)) return false
   if (ANY_EVENT.test(sentence)) return true
   const around = `${intro} ${sentence}`
   return ABILITY.test(around) && !INABILITY.test(around)

@@ -111,6 +111,17 @@ describe('describing abilities is not a promise', () => {
       30,
     )
   })
+
+  test('an event or a condition nearby does not drop a real promise', () => {
+    for (const text of [
+      'Te aviso quando uma das duas execuções terminar.',
+      'Retorno assim que um dos builds acabar.',
+      'O deploy está rodando. Se quiser acompanhe pelo painel, e eu volto a conferir quando terminar.',
+      'Vou conferir de novo quando a CI fechar, se precisar eu ajusto.',
+      'Vou rodar os testes e, se você quiser, já abro o PR: te aviso quando terminar.',
+    ])
+      expect(promisedReturn(text)).toBe(30)
+  })
 })
 
 describe('English texts', () => {

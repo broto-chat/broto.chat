@@ -32,7 +32,7 @@ export const ajustesTime = {
   'settings.team.detail.memoryOf': 'of {nome}',
   'settings.team.detail.anAgent': 'an agent',
   'settings.team.detail.teamBrain': 'goes to the team brain',
-  'settings.team.title': 'Import and export',
+  'settings.team.title': 'Bring and take the team',
   'settings.team.hint':
     'Bring the agents you already have in another app, with the instructions, skills, channels, routines and memories. Or take the team from here in an open file.',
   'settings.team.bring': 'Bring from another app',

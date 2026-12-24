@@ -249,4 +249,6 @@ export const casca: Record<keyof typeof en, string> = {
   'shell.noHttps.body': 'Senhas e conversas passam abertas na rede.',
   'shell.noHttps.copied': 'Copiado',
   'shell.noHttps.copy': 'Copiar',
+  'shell.signIn.showPassword': 'Mostrar a senha',
+  'shell.signIn.ssoHint': 'Aparece quando o seu e-mail é de um domínio com SSO.',
 }

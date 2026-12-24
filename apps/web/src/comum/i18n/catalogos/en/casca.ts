@@ -249,4 +249,6 @@ export const casca = {
   'shell.noHttps.body': 'Passwords and conversations travel in the open on the network.',
   'shell.noHttps.copied': 'Copied',
   'shell.noHttps.copy': 'Copy',
+  'shell.signIn.showPassword': 'Show password',
+  'shell.signIn.ssoHint': 'Appears when your email is from a domain with SSO.',
 } as const

@@ -33,4 +33,5 @@ export const ajustesMaquinas = {
   'settings.machines.nameLabel': 'Machine name',
   'settings.machines.generate': 'Generate command',
   'settings.machines.connect': 'Connect',
+  'settings.machines.addOne': 'Add machine',
 } as const

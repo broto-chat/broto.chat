@@ -19,7 +19,7 @@ import { AdicionaConta } from '../AdicionaConta'
 import { Uso } from '../Ajustes'
 import { ClaudeSecao } from '../ClaudeSecao'
 import { ModelosLocais } from '../ModelosLocais'
-import { TopoAjustes } from '../TopoAjustes'
+import { AbasAjustes, TopoAjustes } from '../TopoAjustes'
 import type { ProvedorDaLista } from './contagemDosProvedores'
 import { detalheDaConta, SeloConta } from './contas'
 import { InstalaCodex } from './InstalaCodex'
@@ -90,37 +90,47 @@ export function IaSecao({ sub }: { sub?: string | undefined }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const podeUso = useEstado((e) => e.painel?.permissoes.includes('custos.ver'))
-  const aba = sub === 'uso' || sub === 'voz' || sub === 'claude' ? sub : 'contas'
+  const podeContas = useEstado((e) => e.painel?.permissoes.includes('chaves.ia'))
+  const [adicionando, setAdicionando] = useState<{ reentra?: AiAccount } | null>(null)
+  const aba =
+    sub === 'uso' || sub === 'voz' || sub === 'claude' || sub === 'agentes' ? sub : ('contas' as const)
+  if (aba === 'claude')
+    return (
+      <>
+        <TopoAjustes titulo={t('settings.claude.title')} texto={t('settings.claude.intro')} />
+        <ClaudeSecao />
+      </>
+    )
   return (
     <>
-      <TopoAjustes titulo={t('settings.ai.title')} texto={t('settings.ai.intro')} />
-      <nav className="abas-pagina" aria-label={t('settings.ai.title')}>
-        {(
-          [
-            ['contas', t('settings.ai.tab.accounts'), ''],
-            ['claude', t('settings.claude.title'), '/claude'],
-            ['voz', t('settings.ai.tab.voice'), '/voz'],
-            ...(podeUso ? [['uso', t('settings.ai.tab.usage'), '/uso']] : []),
-          ] as [string, string, string][]
-        ).map(([k, nome, r]) => (
-          <button
-            key={k}
-            type="button"
-            className={aba === k ? 'sel' : ''}
-            aria-current={aba === k ? 'page' : undefined}
-            onClick={() => vai(`/w/${ws}/ajustes/ia${r}`)}
+      <TopoAjustes titulo={t('settings.ai.title')} texto={t('settings.ai.intro')}>
+        {podeContas && (
+          <Botao
+            tipo="principal"
+            onClick={() => {
+              if (aba !== 'contas') vai(`/w/${ws}/ajustes/ia`)
+              setAdicionando({})
+            }}
           >
-            {nome}
-          </button>
-        ))}
-      </nav>
+            {t('settings.ai.accounts.add')}
+          </Botao>
+        )}
+      </TopoAjustes>
+      <AbasAjustes
+        rotulo={t('settings.ai.title')}
+        atual={aba}
+        abas={[
+          { chave: 'contas', nome: t('settings.ai.tab.accounts'), rota: 'ia' },
+          { chave: 'agentes', nome: t('settings.ai.tab.agents'), rota: 'ia/agentes' },
+          { chave: 'voz', nome: t('settings.ai.tab.voice'), rota: 'ia/voz' },
+          ...(podeUso ? [{ chave: 'uso', nome: t('settings.ai.tab.usage'), rota: 'ia/uso' }] : []),
+        ]}
+      />
       {aba === 'uso' ? (
         <>
           <MedidorDoPlano />
           <Uso semTopo />
         </>
-      ) : aba === 'claude' ? (
-        <ClaudeSecao />
       ) : aba === 'voz' ? (
         <>
           <VozSecao />
@@ -128,13 +138,21 @@ export function IaSecao({ sub }: { sub?: string | undefined }) {
           <DicionarioDaVoz />
         </>
       ) : (
-        <ContasDeIa />
+        <ContasDeIa aba={aba} adicionando={adicionando} setAdicionando={setAdicionando} />
       )}
     </>
   )
 }
 
-function ContasDeIa() {
+function ContasDeIa({
+  aba,
+  adicionando,
+  setAdicionando,
+}: {
+  aba: 'contas' | 'agentes'
+  adicionando: { reentra?: AiAccount } | null
+  setAdicionando: (v: { reentra?: AiAccount } | null) => void
+}) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const agentes = useEstado((e) => e.painel?.agentes) ?? []
@@ -142,7 +160,6 @@ function ContasDeIa() {
   const [contas, setContas] = useState<AiAccount[] | null>(null)
   const [prov, setProv] = useState<Provedores | null>(null)
   const [falhou, setFalhou] = useState(false)
-  const [adicionando, setAdicionando] = useState<{ reentra?: AiAccount } | null>(null)
   const [renomeando, setRenomeando] = useState<{ id: string; nome: string } | null>(null)
   const [filtro, setFiltro] = useState<ProvedorDaLista | null>(null)
 
@@ -194,6 +211,8 @@ function ContasDeIa() {
   const grupos = (['claude-code', 'codex', 'anthropic', 'openai'] as Provider[])
     .map((p) => ({ p, contas: visiveis.filter((c) => c.provedor === p) }))
     .filter((g) => g.contas.length > 1)
+
+  if (aba === 'agentes') return <QuemPensa contas={visiveis} provedores={prov} />
 
   return (
     <>
@@ -440,7 +459,6 @@ function ContasDeIa() {
         </section>
       )}
 
-      <QuemPensa contas={visiveis} provedores={prov} />
       <ModelosLocais />
 
       {adicionando && (
@@ -582,6 +600,12 @@ function QuemPensa({ contas, provedores: p }: { contas: AiAccount[]; provedores:
               muda={(m) => mudaPadrao(padrao.provedor, m)}
             />
           )}
+        </li>
+        <li className="quem-pensa-colunas" aria-hidden="true">
+          <span>{t('settings.ai.who.colAgent')}</span>
+          <span>{t('settings.ai.who.colAccount')}</span>
+          <span>{t('settings.ai.who.colModel')}</span>
+          <span>{t('settings.ai.who.colEffort')}</span>
         </li>
         {painel.agentes.map((a) => (
           <li key={a.id} className="linha-conta">

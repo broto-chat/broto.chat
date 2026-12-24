@@ -9,11 +9,11 @@ import {
   validWorkspaceSymbol,
 } from '@broto/types'
 import { z } from 'zod'
-import { isServerOwner } from '../auth'
 import type { RouteContext } from '../http/context'
 import { requestLanguage } from '../http/language'
 import { body, ofWs, RequestError } from '../http/request'
 import { publicSso, ssoSchema, wsPolicySchema } from '../http/schemas'
+import { ownsServer } from '../http/serverOwner'
 
 export function workspaceRoutes({
   w,
@@ -193,7 +193,7 @@ export function workspaceRoutes({
     const exceptionsAfter = b.ajustes?.networkExceptions
     const added = exceptionsAfter?.filter((e) => !exceptionsBefore.includes(e)) ?? []
     const removed = exceptionsAfter ? exceptionsBefore.filter((e) => !exceptionsAfter.includes(e)) : []
-    if (added.length && !isServerOwner(db, c.get('pessoa').id))
+    if (added.length && !ownsServer(db, c.get('pessoa').id))
       throw new RequestError(403, "Only this server's owner can open the internal network.")
     const ws = db.updateWorkspace(before.id, b)
     if (b.ajustes?.sso && ws) db.dropSsoDomains(ws.id, ws.ajustes.sso.dominios)

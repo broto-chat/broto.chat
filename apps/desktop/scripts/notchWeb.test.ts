@@ -2,15 +2,15 @@ import { expect, test } from 'bun:test'
 import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { temporaryFolder } from '@broto/types/temporary'
-import { montaNotchWeb } from './notchWeb'
+import { buildNotchWeb } from './notchWeb'
 
-const raiz = join(import.meta.dir, '..', '..', '..')
+const root = join(import.meta.dir, '..', '..', '..')
 
 test('the notch folder carries the page, the tokens and broto-pet.js, all local', () => {
-  const pasta = temporaryFolder('notch-web-')
+  const folder = temporaryFolder('notch-web-')
   try {
-    montaNotchWeb(raiz, join(pasta, 'notch-web'))
-    const f = readdirSync(join(pasta, 'notch-web'))
+    buildNotchWeb(root, join(folder, 'notch-web'))
+    const f = readdirSync(join(folder, 'notch-web'))
     for (const nome of [
       'notch.html',
       'notch.css',
@@ -21,17 +21,17 @@ test('the notch folder carries the page, the tokens and broto-pet.js, all local'
       'chapeus',
     ])
       expect(f).toContain(nome)
-    expect(existsSync(join(pasta, 'notch-web', 'notch.html'))).toBe(true)
+    expect(existsSync(join(folder, 'notch-web', 'notch.html'))).toBe(true)
     // only the mascot draws: no animation or catalog of its own
     expect(f).not.toContain('vivo.js')
     expect(f).not.toContain('reacoes.js')
   } finally {
-    rmSync(pasta, { recursive: true, force: true })
+    rmSync(folder, { recursive: true, force: true })
   }
 })
 
 test('the notch page opens no network, stores nothing, and never puts outside text in as HTML', () => {
-  const web = join(raiz, 'apps', 'desktop', 'notch', 'web')
+  const web = join(root, 'apps', 'desktop', 'notch', 'web')
   const html = readFileSync(join(web, 'notch.html'), 'utf8')
   const js = readFileSync(join(web, 'notch.js'), 'utf8')
   const css = readFileSync(join(web, 'notch.css'), 'utf8')
@@ -59,7 +59,7 @@ test('the notch page opens no network, stores nothing, and never puts outside te
 })
 
 test('the notch Broto only picks looks and gestures from the mascot catalog', () => {
-  const js = readFileSync(join(raiz, 'apps', 'desktop', 'notch', 'web', 'notch.js'), 'utf8')
+  const js = readFileSync(join(root, 'apps', 'desktop', 'notch', 'web', 'notch.js'), 'utf8')
   // no animation of its own: no animate(), no transform on the Broto, no blink of ours
   expect(js).not.toMatch(/\.animate\(|scaleY|PISCA_/)
   for (const g of ['percebe-alerta', 'orgulhoso', 'murcha', 'varre-sala', 'espera-resposta', 'bravo'])

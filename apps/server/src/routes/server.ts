@@ -2,34 +2,29 @@ import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Context } from 'hono'
 import { z } from 'zod'
-import { isServerOwner, requestPerson } from '../auth'
 import { registerCopy } from '../health'
 import type { RouteContext } from '../http/context'
 import { body, RequestError } from '../http/request'
+import { requireServerOwner } from '../http/serverOwner'
 import { copyFolder, copyName, deleteOldCopies, occupancy } from '../serverCopies'
 
 export function serverRoutes({ app, cfg, db, log, disco, atualizador }: RouteContext) {
-  const requireServerOwner = (c: Context) => {
-    const p = requestPerson(c, db)
-    if (!p) throw new RequestError(401, 'Sign in to your account.')
-    if (!isServerOwner(db, p.id)) throw new RequestError(403, "Only this server's owner can update it.")
-    return p
-  }
+  const owner = (c: Context) => requireServerOwner(c, db, "Only this server's owner can update it.")
   app.get('/api/server/update', (c) => {
-    requireServerOwner(c)
+    owner(c)
     return c.json(atualizador.state())
   })
   app.post('/api/server/update/check', async (c) => {
-    requireServerOwner(c)
+    owner(c)
     return c.json(await atualizador.lookup())
   })
   app.patch('/api/server/update', async (c) => {
-    requireServerOwner(c)
+    owner(c)
     const b = await body(c, z.object({ automatica: z.boolean() }))
     return c.json(atualizador.changeAutomatic(b.automatica))
   })
   app.post('/api/server/backup', (c) => {
-    requireServerOwner(c)
+    owner(c)
     const folder = copyFolder(cfg.DATA_DIR)
     mkdirSync(folder, { recursive: true, mode: 0o700 })
     const destination = join(folder, copyName())
@@ -38,15 +33,15 @@ export function serverRoutes({ app, cfg, db, log, disco, atualizador }: RouteCon
     return c.json({ destino: destination })
   })
   app.get('/api/server/disk', (c) => {
-    requireServerOwner(c)
+    owner(c)
     return c.json({ ...occupancy(cfg.DATA_DIR), disco: disco?.(cfg.DATA_DIR) ?? null })
   })
   app.post('/api/server/disk/old-backups', (c) => {
-    requireServerOwner(c)
+    owner(c)
     return c.json(deleteOldCopies(copyFolder(cfg.DATA_DIR), 2))
   })
   app.post('/api/server/update/apply', (c) => {
-    const p = requireServerOwner(c)
+    const p = owner(c)
     try {
       const e = atualizador.request()
       log.info('server update requested', { pessoaId: p.id, versao: e.nova?.versao })

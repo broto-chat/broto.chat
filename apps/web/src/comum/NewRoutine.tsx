@@ -253,6 +253,7 @@ export function NewRoutine({
       ) : (
         <p className="discreto pequeno">{t('common.routine.webhookNote')}</p>
       )}
+      {trigger !== 'schedule' && <p className="discreto pequeno">{t('common.routine.outsideNote')}</p>}
       <Field rotulo={t('common.routine.whatToDo')}>
         <textarea
           value={instruction}

@@ -9,6 +9,7 @@ import { Broto } from '../../primitivas/Broto'
 import { when } from '../../primitivas/base'
 import { Icon } from '../../primitivas/Icon'
 import { PageActions } from '../../primitivas/Page'
+import { gruposDaOperacao } from './gruposDaOperacao'
 import { LacoProjeto } from './LacoProjeto'
 import { PrsVerificados } from './PrsVerificados'
 import { RegrasDoContrato } from './RegrasDoContrato'
@@ -41,9 +42,7 @@ export function Operacao() {
   if (!p) return null
   const ocupacao = Math.min(100, Math.round((p.rodando / Math.max(1, p.capacidade)) * 100))
   const nome = (id: string) => p.agentes.find((a) => a.id === id)?.nome ?? t('work.task.agent')
-  const rodando = p.agentes.filter((a) => a.trabalho?.estado === 'running')
-  const esperando = p.agentes.filter((a) => a.trabalho?.estado === 'waiting')
-  const livres = p.agentes.filter((a) => !a.trabalho && !a.naFila)
+  const { rodando, esperando, livres } = gruposDaOperacao(p.agentes)
   const ativas = [...rodando, ...esperando].flatMap((a) => (a.trabalho ? [a.trabalho.id] : []))
   const todas = [...ativas, ...p.fila.map((f) => f.id)]
   const broto = (id: string, tamanho: number) => {

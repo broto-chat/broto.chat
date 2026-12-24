@@ -1,10 +1,10 @@
 import type { Session } from '@broto/types'
 import { useRef, useState } from 'react'
 import { api } from '../../cliente/api'
-import { vai } from '../../cliente/rota'
+import { go } from '../../cliente/route'
 import { useEstado } from '../../cliente/store'
+import { exitFromAccount } from '../../comum/exit'
 import { useT } from '../../comum/i18n'
-import { saiDaConta } from '../../comum/sair'
 import { useCarrega } from '../../ganchos/carga'
 import { useIntervalo } from '../../ganchos/tempo'
 import { Botao, Etiqueta, Interruptor, quando } from '../../primitivas/base'
@@ -406,14 +406,14 @@ export function Sessoes() {
               <span className="item-nome">{t('settings.pairPhone.title')}</span>
               <span className="item-sub">{t('settings.account.pairHint')}</span>
             </div>
-            <Botao pequeno onClick={() => vai(`/w/${ws}/ajustes/onde`)}>
+            <Botao pequeno onClick={() => go(`/w/${ws}/ajustes/onde`)}>
               {t('settings.pairPhone.show')}
             </Botao>
           </div>
           <button
             type="button"
             className="linha-ajuste linha-acao sair-navegador"
-            onClick={() => saiDaConta(pessoaId)}
+            onClick={() => exitFromAccount(pessoaId)}
           >
             {t('settings.account.signOutHere')}
           </button>

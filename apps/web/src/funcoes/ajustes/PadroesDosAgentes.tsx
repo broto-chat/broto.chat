@@ -1,6 +1,6 @@
 import { modeName } from '@broto/types'
 import { useState } from 'react'
-import { vai } from '../../cliente/rota'
+import { go } from '../../cliente/route'
 import { useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
 import { Botao, Interruptor, Segmentado } from '../../primitivas/base'
@@ -59,7 +59,7 @@ export function PadroesDosAgentes() {
             <button
               type="button"
               className="link-botao link-com-seta"
-              onClick={() => vai(`/w/${ws.id}/ajustes/comportamento/autonomia`)}
+              onClick={() => go(`/w/${ws.id}/ajustes/comportamento/autonomia`)}
             >
               {plural('settings.agentDefaults.autonomy.rules', ws.ajustes.autonomia.regras.length, {
                 modo: modeName(ws.ajustes.autonomia.modo),
@@ -141,11 +141,11 @@ function NetworkExceptions({
               type="button"
               className="link-botao"
               disabled={disabled}
-              aria-label={t('settings.agentDefaults.network.remove', { endereco: entry })}
+              aria-label={t('settings.agentDefaults.network.remove', { address: entry })}
               onClick={() =>
                 change(
                   list.filter((x) => x !== entry),
-                  t('settings.agentDefaults.network.removed', { endereco: entry }),
+                  t('settings.agentDefaults.network.removed', { address: entry }),
                 )
               }
             >
@@ -159,7 +159,7 @@ function NetworkExceptions({
             e.preventDefault()
             const entry = value.trim()
             if (!entry) return
-            await change([...list, entry], t('settings.agentDefaults.network.added', { endereco: entry }))
+            await change([...list, entry], t('settings.agentDefaults.network.added', { address: entry }))
             setValue('')
           }}
         >

@@ -388,7 +388,7 @@ export async function onAir(
   m: { id: Id; central: EngineMachines },
   { sinal, semEsperar = false }: { sinal?: AbortSignal; semEsperar?: boolean } = {},
 ) {
-  if (m.central.espera && !semEsperar) return m.central.espera(m.id, sinal)
+  if (!semEsperar) return m.central.wait(m.id, sinal)
   if (!m.central.ligada(m.id)) throw new Error('your machine is off right now')
 }
 

@@ -225,9 +225,10 @@
   const MIC = ['M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z', 'M5 11a7 7 0 0 0 14 0', 'M12 18v3']
   const ENVIA = ['M12 19V5M6 11l6-6 6 6']
 
-  function broto(cor, tam, papel) {
+  function broto(cor, tam, papel, chapeu) {
     const b = document.createElement('broto-pet')
     b.setAttribute('color', cor || 'ouro')
+    if (chapeu) b.setAttribute('acessorio', chapeu)
     b.setAttribute('size', String(tam))
     b.setAttribute('state', 'idle')
     b.setAttribute('semente', `notch-${papel}`)
@@ -480,6 +481,7 @@
     cartaoPede.dataset.tipo = p ? p.tipo || 'aprovacao' : 'vazio'
     if (p) {
       attr(petQuem, 'color', p.cor || 'gris')
+      attr(petQuem, 'acessorio', p.chapeu)
       texto(nomeQuem, p.agente)
       texto(tipoQuem, tx(ROTULO_TIPO[p.tipo || 'aprovacao']))
       texto(posicao, lista.length > 1 ? tx('position', { i: lista.indexOf(p) + 1, n: lista.length }) : '')
@@ -499,7 +501,7 @@
     } else assinaturaPedido = ''
     // the queue: a small Broto per request, in the color of who is asking; the current one lit
     const visiveis = lista.slice(0, 7)
-    const chaves = visiveis.map((x) => x.id).join('|')
+    const chaves = visiveis.map((x) => `${x.id}:${x.cor}:${x.chapeu}`).join('|')
     if (fila.dataset.chaves !== chaves) {
       fila.dataset.chaves = chaves
       fila.replaceChildren(
@@ -508,7 +510,7 @@
           b.type = 'button'
           b.dataset.id = x.id
           b.setAttribute('aria-label', `${x.agente}: ${x.texto}`)
-          b.appendChild(broto(x.cor || 'gris', 26, `fila-${x.agente}`))
+          b.appendChild(broto(x.cor || 'gris', 26, `fila-${x.agente}`, x.chapeu))
           b.onclick = () => {
             atualId = x.id
             desenha()
@@ -851,6 +853,7 @@
     const tipo = p ? p.tipo || 'aprovacao' : ''
     const atento = aberta && !naConversa && !naReuniao && !!p
     attr(petSeiva, 'color', cena.braco?.cor || 'ouro')
+    attr(petSeiva, 'acessorio', cena.braco?.chapeu)
     attr(petSeiva, 'state', feliz ? 'respondeu' : 'idle')
     attr(petSeiva, 'expression', feliz ? 'heureux' : atento ? 'attentif' : 'neutre')
     botaoSeiva.setAttribute('aria-label', aberta ? nome : tx('openNotch', { nome }))

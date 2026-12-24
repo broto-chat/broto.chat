@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import { type Agendada, api } from '../../cliente/api'
-import { idiomaAtual, t, useT } from '../../comum/i18n'
+import { api, type Scheduled } from '../../cliente/api'
+import { currentLanguage, t, useT } from '../../comum/i18n'
 import { useCarrega } from '../../ganchos/carga'
 import { Icone } from '../../primitivas/Icone'
 
 const quandoSai = (ts: number) => {
   const dia = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
-  const hora = new Intl.DateTimeFormat(idiomaAtual(), { hour: '2-digit', minute: '2-digit' }).format(
+  const hora = new Intl.DateTimeFormat(currentLanguage(), { hour: '2-digit', minute: '2-digit' }).format(
     new Date(ts),
   )
   const dias = Math.round((dia(new Date(ts)) - dia(new Date())) / 86_400_000)
@@ -16,7 +16,7 @@ const quandoSai = (ts: number) => {
 }
 
 const quandoSaiLongo = (ts: number) =>
-  new Intl.DateTimeFormat(idiomaAtual(), {
+  new Intl.DateTimeFormat(currentLanguage(), {
     weekday: 'short',
     day: '2-digit',
     month: '2-digit',
@@ -34,7 +34,7 @@ export function AgendadasDaConversa({
   threadId: string | null
 }) {
   const { t } = useT()
-  const [lista, setLista] = useState<Agendada[]>([])
+  const [lista, setLista] = useState<Scheduled[]>([])
   useCarrega(
     (vivo) =>
       api

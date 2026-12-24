@@ -1,10 +1,10 @@
 import { LANGUAGES, type Preferences, type WorkspaceLanguage } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
-import { vai } from '../../cliente/rota'
-import { fechaWorkspace, muda, mudaPrefs, useEstado } from '../../cliente/store'
-import { FUNDOS, type Fundo, useFundos } from '../../comum/fundoConversa'
-import { type Chave, useT } from '../../comum/i18n'
+import { go } from '../../cliente/route'
+import { change, changePreferences, closeWorkspace, useEstado } from '../../cliente/store'
+import { BACKGROUNDS, type Backdrop, useBackgrounds } from '../../comum/conversationBackground'
+import { type Key, useT } from '../../comum/i18n'
 import { useCarrega } from '../../ganchos/carga'
 import { Botao, Etiqueta, Interruptor, iniciais, Segmentado } from '../../primitivas/base'
 import { Escolha, HoraEscolha } from '../../primitivas/Escolha'
@@ -69,14 +69,14 @@ export async function fotoPequena(f: File, lado = 160, tipo: 'image/jpeg' | 'ima
 }
 
 export const atualizaPessoa = (p: Awaited<ReturnType<typeof api.mudaConta>>) =>
-  muda((e) => ({ conta: e.conta ? { ...e.conta, pessoa: p } : e.conta }))
+  change((e) => ({ conta: e.conta ? { ...e.conta, pessoa: p } : e.conta }))
 
 export function AparenciaSecao() {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const pessoa = useEstado((e) => e.conta?.pessoa)
   const [tema, setTema] = useState<Tema>(temaSalvo())
-  const [fundos, guardaFundos] = useFundos(ws)
+  const [fundos, guardaFundos] = useBackgrounds(ws)
   const [erro, setErro] = useState('')
   if (!pessoa) return null
   const salva = async (d: Parameters<typeof api.mudaConta>[0]) => {
@@ -111,7 +111,7 @@ export function AparenciaSecao() {
           </Linha>
           <Linha titulo={t('settings.background.title')} texto={t('settings.background.hint')}>
             <fieldset className="fundos-ajustes" aria-label={t('settings.background.title')}>
-              {FUNDOS.map((f) => (
+              {BACKGROUNDS.map((f) => (
                 <button
                   key={f.id}
                   type="button"
@@ -275,7 +275,7 @@ export function ContaSecao() {
   )
 }
 
-const NOME_DO_FUNDO: Record<Fundo, Chave> = {
+const NOME_DO_FUNDO: Record<Backdrop, Key> = {
   nenhum: 'chat.background.none',
   pontos: 'chat.background.dots',
   brotos: 'chat.background.sprouts',
@@ -283,7 +283,7 @@ const NOME_DO_FUNDO: Record<Fundo, Chave> = {
   cor: 'chat.background.color',
 }
 
-const TIPOS_AVISO: [keyof Preferences['notificacoes']['tipos'], Chave, Chave][] = [
+const TIPOS_AVISO: [keyof Preferences['notificacoes']['tipos'], Key, Key][] = [
   ['aprovacoes', 'settings.notifications.type.approvals', 'settings.notifications.type.approvalsHint'],
   ['mencoes', 'settings.notifications.type.mentions', 'settings.notifications.type.mentionsHint'],
   ['falhas', 'settings.notifications.type.failures', 'settings.notifications.type.failuresHint'],
@@ -306,7 +306,7 @@ export function NotificacoesSecao() {
   if (!prefs) return null
   const n = prefs.notificacoes
   const mudaN = (f: (x: Preferences['notificacoes']) => Preferences['notificacoes']) =>
-    mudaPrefs((p) => ({ ...p, notificacoes: f(p.notificacoes) }))
+    changePreferences((p) => ({ ...p, notificacoes: f(p.notificacoes) }))
   return (
     <>
       <TopoAjustes titulo={t('settings.notifications.title')} texto={t('settings.notifications.intro')} />
@@ -419,7 +419,7 @@ export function WorkspaceSecao() {
                   {t('settings.data.open')}
                 </Etiqueta>
               ) : (
-                <Botao pequeno tipo="secundario" onClick={() => vai(`/w/${w.id}`)}>
+                <Botao pequeno tipo="secundario" onClick={() => go(`/w/${w.id}`)}>
                   {t('settings.data.openAction')}
                 </Botao>
               )}
@@ -434,8 +434,8 @@ export function WorkspaceSecao() {
                 try {
                   const w = await api.criaWorkspace(nome.trim())
                   const c = await api.conta()
-                  muda(() => ({ conta: c }))
-                  vai(`/w/${w.id}`)
+                  change(() => ({ conta: c }))
+                  go(`/w/${w.id}`)
                 } catch (x) {
                   setErro((x as Error).message)
                 }
@@ -519,10 +519,10 @@ export function WorkspaceSecao() {
                   setErro('')
                   try {
                     await api.apagaWorkspace(ws.id, confirma)
-                    fechaWorkspace()
+                    closeWorkspace()
                     const c = await api.conta()
-                    muda(() => ({ conta: c }))
-                    vai('/', true)
+                    change(() => ({ conta: c }))
+                    go('/', true)
                   } catch (x) {
                     setErro((x as Error).message)
                   }

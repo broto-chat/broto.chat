@@ -2,7 +2,7 @@ import type { Task, TaskState } from '@broto/types'
 import { type FormEvent, useState } from 'react'
 import { api } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
-import { type Chave, useT } from '../../comum/i18n'
+import { type Key, useT } from '../../comum/i18n'
 import { useAvisos } from '../../ganchos/avisos'
 import { useCarrega } from '../../ganchos/carga'
 import { usePreferencia } from '../../ganchos/preferencia'
@@ -15,7 +15,7 @@ import { AcoesDaPagina } from '../../primitivas/Pagina'
 import { DetalheTarefa } from './DetalheTarefa'
 import { textoPrazo } from './prazoDaTarefa'
 
-export const COLUNAS: [TaskState, Chave][] = [
+export const COLUNAS: [TaskState, Key][] = [
   ['todo', 'work.column.todo'],
   ['doing', 'work.column.doing'],
   ['review', 'work.column.review'],

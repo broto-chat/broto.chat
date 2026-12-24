@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { api, type UsoTela } from '../../cliente/api'
+import { api, type ScreenUsage } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
 import { useCarrega } from '../../ganchos/carga'
@@ -9,7 +9,7 @@ export function UsoDaTela({ maquinaId, agenteId }: { maquinaId: string; agenteId
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const agentes = useEstado((e) => e.painel?.agentes)
-  const [uso, setUso] = useState<UsoTela | null>(null)
+  const [uso, setUso] = useState<ScreenUsage | null>(null)
 
   useCarrega(
     (vivo) =>

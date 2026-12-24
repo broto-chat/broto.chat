@@ -463,6 +463,7 @@ export class AjudanteNotch {
         tipo: p.tipo ?? 'aprovacao',
         ...(p.opcoes ? { opcoes: p.opcoes } : {}),
         ...(p.cor ? { cor: p.cor } : {}),
+        ...(p.chapeu ? { chapeu: p.chapeu } : {}),
         podePermitir: p.risco !== 'alto' && (p.tipo ?? 'aprovacao') === 'aprovacao',
         podeDecidir: this.podeDecidir(p.id),
       })),

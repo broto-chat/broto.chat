@@ -293,6 +293,7 @@ describe('esperar em vez de falhar', () => {
       ligada: () => enabled,
       pede: async <T>() => ({}) as T,
       assumidaPor: () => null,
+      wait: async () => {},
     }
     const { db, w, p, motor, agente, conversa } = scene(provider, { maquinas: machines })
     const mac = db.createMachine({ workspaceId: w.id, nome: 'Este servidor', tipo: 'server' }, 'h')

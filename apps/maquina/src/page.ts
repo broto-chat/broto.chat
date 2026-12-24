@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process'
 import type { EventEmitter } from 'node:events'
 import { t } from './i18n'
 
-export type AcaoPagina =
+export type PageAction =
   | { acao: 'ler' }
   | { acao: 'clicar'; alvo: string }
   | {
@@ -14,7 +14,7 @@ export type AcaoPagina =
       site?: string
     }
 
-export interface Pagina {
+export interface Page {
   url: string
   titulo: string
   texto: string
@@ -22,107 +22,107 @@ export interface Pagina {
   campos: { tipo: string; nome: string; rotulo: string; valor?: string }[]
 }
 
-export interface Navegador {
+export interface Browser {
   aberto: boolean
   abre(url: string): Promise<void>
-  avalia<T>(expressao: string, ms?: number): Promise<T>
-  naAba<T>(metodo: string, params?: object, ms?: number): Promise<T>
+  avalia<T>(expression: string, ms?: number): Promise<T>
+  naAba<T>(method: string, params?: object, ms?: number): Promise<T>
   kill(): void
 }
 
-type Resposta = { id?: number; result?: unknown; error?: { message: string } }
+type ResponseRecord = { id?: number; result?: unknown; error?: { message: string } }
 
 export const ARGS_DEPURACAO = ['--remote-debugging-pipe']
 
-export function lancaNavegador(
+export function launchBrowser(
   bin: string,
   args: string[],
   env?: Record<string, string | undefined>,
-): Navegador {
+): Browser {
   if (args.some((a) => a.startsWith('--remote-debugging-port') || a.startsWith('--remote-debugging-address')))
     throw new Error(t('browser.debugPort'))
   const proc = spawn(bin, [...ARGS_DEPURACAO, ...args], {
     stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'],
     ...(env ? { env: env as NodeJS.ProcessEnv } : {}),
   })
-  const entra = proc.stdio[3] as NodeJS.WritableStream
-  const sai = proc.stdio[4] as NodeJS.ReadableStream
-  let aberto = true
-  let ultima = ''
+  const enter = proc.stdio[3] as NodeJS.WritableStream
+  const exit = proc.stdio[4] as NodeJS.ReadableStream
+  let open = true
+  let lastOne = ''
   let n = 0
-  let resto = ''
-  const espera = new Map<number, (r: Resposta) => void>()
-  const fecha = () => {
-    aberto = false
-    for (const f of espera.values()) f({ error: { message: t('browser.closed') } })
-    espera.clear()
+  let rest = ''
+  const wait = new Map<number, (r: ResponseRecord) => void>()
+  const close = () => {
+    open = false
+    for (const f of wait.values()) f({ error: { message: t('browser.closed') } })
+    wait.clear()
   }
   const ev = proc as unknown as EventEmitter
-  ev.once('exit', fecha)
-  ev.once('error', fecha)
-  entra.on('error', () => {})
-  sai.on('data', (d: Buffer) => {
-    resto += d.toString('utf8')
-    let i = resto.indexOf('\0')
+  ev.once('exit', close)
+  ev.once('error', close)
+  enter.on('error', () => {})
+  exit.on('data', (d: Buffer) => {
+    rest += d.toString('utf8')
+    let i = rest.indexOf('\0')
     while (i >= 0) {
-      const linha = resto.slice(0, i)
-      resto = resto.slice(i + 1)
+      const line = rest.slice(0, i)
+      rest = rest.slice(i + 1)
       try {
-        const m = JSON.parse(linha) as Resposta
-        if (m.id !== undefined) espera.get(m.id)?.(m)
-        if (m.id !== undefined) espera.delete(m.id)
+        const m = JSON.parse(line) as ResponseRecord
+        if (m.id !== undefined) wait.get(m.id)?.(m)
+        if (m.id !== undefined) wait.delete(m.id)
       } catch {}
-      i = resto.indexOf('\0')
+      i = rest.indexOf('\0')
     }
   })
-  const manda = <T>(method: string, params: object = {}, sessionId?: string, ms = 10_000) =>
-    new Promise<T>((ok, falha) => {
-      if (!aberto) return falha(new Error(t('browser.notOpenShort')))
+  const send = <T>(method: string, params: object = {}, sessionId?: string, ms = 10_000) =>
+    new Promise<T>((ok, failure) => {
+      if (!open) return failure(new Error(t('browser.notOpenShort')))
       const id = ++n
-      const prazo = setTimeout(() => {
-        espera.delete(id)
-        falha(new Error(t('page.timeout')))
+      const deadline = setTimeout(() => {
+        wait.delete(id)
+        failure(new Error(t('page.timeout')))
       }, ms)
-      espera.set(id, (r) => {
-        clearTimeout(prazo)
-        if (r.error) falha(new Error(r.error.message))
+      wait.set(id, (r) => {
+        clearTimeout(deadline)
+        if (r.error) failure(new Error(r.error.message))
         else ok(r.result as T)
       })
-      entra.write(`${JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) })}\0`)
+      enter.write(`${JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) })}\0`)
     })
-  const naAba = async <T>(metodo: string, params: object = {}, ms = 10_000): Promise<T> => {
-    const { targetInfos } = await manda<{ targetInfos: { targetId: string; type: string }[] }>(
+  const inTab = async <T>(method: string, params: object = {}, ms = 10_000): Promise<T> => {
+    const { targetInfos } = await send<{ targetInfos: { targetId: string; type: string }[] }>(
       'Target.getTargets',
     )
-    const paginas = targetInfos.filter((t) => t.type === 'page')
-    const aba = paginas.find((t) => t.targetId === ultima) ?? paginas.at(-1)
-    if (!aba) throw new Error(t('browser.noTab'))
-    const { sessionId } = await manda<{ sessionId: string }>('Target.attachToTarget', {
-      targetId: aba.targetId,
+    const pages = targetInfos.filter((t) => t.type === 'page')
+    const tab = pages.find((t) => t.targetId === lastOne) ?? pages.at(-1)
+    if (!tab) throw new Error(t('browser.noTab'))
+    const { sessionId } = await send<{ sessionId: string }>('Target.attachToTarget', {
+      targetId: tab.targetId,
       flatten: true,
     })
     try {
-      return await manda<T>(metodo, params, sessionId, ms)
+      return await send<T>(method, params, sessionId, ms)
     } finally {
-      manda('Target.detachFromTarget', { sessionId }).catch(() => {})
+      send('Target.detachFromTarget', { sessionId }).catch(() => {})
     }
   }
   return {
     get aberto() {
-      return aberto
+      return open
     },
     async abre(url) {
-      const r = await manda<{ targetId: string }>('Target.createTarget', { url })
-      ultima = r.targetId
+      const r = await send<{ targetId: string }>('Target.createTarget', { url })
+      lastOne = r.targetId
     },
-    naAba,
-    async avalia<T>(expressao: string, ms = 10_000) {
-      const r = await naAba<{
+    naAba: inTab,
+    async avalia<T>(expression: string, ms = 10_000) {
+      const r = await inTab<{
         result?: { value?: unknown }
         exceptionDetails?: { text?: string; exception?: { description?: string } }
       }>(
         'Runtime.evaluate',
-        { expression: expressao, returnByValue: true, awaitPromise: true, userGesture: true },
+        { expression: expression, returnByValue: true, awaitPromise: true, userGesture: true },
         ms,
       )
       if (r.exceptionDetails)
@@ -137,7 +137,7 @@ export function lancaNavegador(
   }
 }
 
-const JS_ACHA = `
+const JS_FIND = `
 const visivel = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 }
 const rotulo = (el) => (el.getAttribute('aria-label') || (el.labels && el.labels[0] && el.labels[0].innerText)
   || el.placeholder || el.innerText || (['button', 'submit', 'reset'].includes(el.type) ? el.value : '') || el.name || el.title || '').trim().replace(/\\s+/g, ' ')
@@ -149,8 +149,8 @@ const acha = (alvo, seletor) => {
 }
 `
 
-export const JS_LER = `(() => {
-${JS_ACHA}
+export const JS_READ = `(() => {
+${JS_FIND}
   return {
     url: location.href,
     titulo: document.title,
@@ -163,73 +163,73 @@ ${JS_ACHA}
   }
 })()`
 
-export const jsClicar = (alvo: string) => `(() => {
-${JS_ACHA}
-  const el = acha(${JSON.stringify(alvo)}, 'a, button, [role=button], [role=link], [role=tab], [role=menuitem], input[type=submit], input[type=button], input[type=checkbox], input[type=radio], label, summary')
-  if (!el) throw new Error(${JSON.stringify(t('page.clickableNotFound'))} + ${JSON.stringify(JSON.stringify(alvo))})
+export const jsClick = (target: string) => `(() => {
+${JS_FIND}
+  const el = acha(${JSON.stringify(target)}, 'a, button, [role=button], [role=link], [role=tab], [role=menuitem], input[type=submit], input[type=button], input[type=checkbox], input[type=radio], label, summary')
+  if (!el) throw new Error(${JSON.stringify(t('page.clickableNotFound'))} + ${JSON.stringify(JSON.stringify(target))})
   el.scrollIntoView({ block: 'center' })
   el.click()
   return rotulo(el).slice(0, 80) || el.tagName.toLowerCase()
 })()`
 
 export const jsPreencher = (
-  alvo: string,
-  texto: string,
-  enviar: boolean,
-  tipo?: 'senha' | 'usuario',
+  target: string,
+  text: string,
+  send: boolean,
+  type?: 'senha' | 'usuario',
   site?: string,
 ) => `(() => {
-${JS_ACHA}
+${JS_FIND}
   const site = ${JSON.stringify(site ?? '')}
   if (site && !(location.hostname === site || location.hostname.endsWith('.' + site)))
     throw new Error(${JSON.stringify(t('page.vaultSite'))})
-  const el = acha(${JSON.stringify(alvo)}, 'input:not([type=hidden]), textarea, select, [contenteditable=true]')
-  if (!el) throw new Error(${JSON.stringify(t('page.fieldNotFound'))} + ${JSON.stringify(JSON.stringify(alvo))})
+  const el = acha(${JSON.stringify(target)}, 'input:not([type=hidden]), textarea, select, [contenteditable=true]')
+  if (!el) throw new Error(${JSON.stringify(t('page.fieldNotFound'))} + ${JSON.stringify(JSON.stringify(target))})
   const ehSenha = el instanceof HTMLInputElement && el.type === 'password'
-  if (${JSON.stringify(tipo ?? '')} && (!(el instanceof HTMLInputElement) || el.isContentEditable))
+  if (${JSON.stringify(type ?? '')} && (!(el instanceof HTMLInputElement) || el.isContentEditable))
     throw new Error(${JSON.stringify(t('page.vaultFieldKind'))})
-  if (${JSON.stringify(tipo ?? '')} === 'senha' && !ehSenha) throw new Error(${JSON.stringify(t('page.passwordOnly'))})
-  if (${JSON.stringify(tipo ?? '')} === 'usuario' && ehSenha) throw new Error(${JSON.stringify(t('page.userNotInPassword'))})
+  if (${JSON.stringify(type ?? '')} === 'senha' && !ehSenha) throw new Error(${JSON.stringify(t('page.passwordOnly'))})
+  if (${JSON.stringify(type ?? '')} === 'usuario' && ehSenha) throw new Error(${JSON.stringify(t('page.userNotInPassword'))})
   el.scrollIntoView({ block: 'center' })
   el.focus()
-  if (el.isContentEditable) el.innerText = ${JSON.stringify(texto)}
+  if (el.isContentEditable) el.innerText = ${JSON.stringify(text)}
   else {
     const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype
       : el instanceof HTMLSelectElement ? HTMLSelectElement.prototype : HTMLInputElement.prototype
-    Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, ${JSON.stringify(texto)})
+    Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, ${JSON.stringify(text)})
   }
   el.dispatchEvent(new Event('input', { bubbles: true }))
   el.dispatchEvent(new Event('change', { bubbles: true }))
-  if (${enviar ? 'true' : 'false'}) {
+  if (${send ? 'true' : 'false'}) {
     if (el.form && el.form.requestSubmit) el.form.requestSubmit()
     else el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
   }
   return rotulo(el).slice(0, 80) || el.name || el.tagName.toLowerCase()
 })()`
 
-export async function naPagina(nav: Navegador, a: AcaoPagina): Promise<{ feito: string; pagina: Pagina }> {
-  let feito = ''
-  if (a.acao === 'clicar') feito = `Cliquei em "${await nav.avalia<string>(jsClicar(a.alvo))}".`
+export async function inPage(nav: Browser, a: PageAction): Promise<{ feito: string; pagina: Page }> {
+  let done = ''
+  if (a.acao === 'clicar') done = `Cliquei em "${await nav.avalia<string>(jsClick(a.alvo))}".`
   if (a.acao === 'preencher') {
-    const campo = await nav.avalia<string>(jsPreencher(a.alvo, a.texto, Boolean(a.enviar), a.campo, a.site))
-    feito = `Preenchi "${campo}"${a.enviar ? ' e enviei' : ''}.`
+    const field = await nav.avalia<string>(jsPreencher(a.alvo, a.texto, Boolean(a.enviar), a.campo, a.site))
+    done = `Preenchi "${field}"${a.enviar ? ' e enviei' : ''}.`
   }
   if (a.acao !== 'ler') await Bun.sleep(900)
-  let pagina: Pagina
+  let page: Page
   try {
-    pagina = await nav.avalia<Pagina>(JS_LER)
+    page = await nav.avalia<Page>(JS_READ)
   } catch {
     await Bun.sleep(1200)
-    pagina = await nav.avalia<Pagina>(JS_LER)
+    page = await nav.avalia<Page>(JS_READ)
   }
-  return { feito, pagina }
+  return { feito: done, pagina: page }
 }
 
-export function argsSemTela(perfil: string, url: string, largura: number, altura: number, root = false) {
+export function argsWithoutScreen(profile: string, url: string, width: number, height: number, root = false) {
   return [
     '--headless=new',
-    `--user-data-dir=${perfil}`,
-    `--window-size=${largura},${altura}`,
+    `--user-data-dir=${profile}`,
+    `--window-size=${width},${height}`,
     '--no-first-run',
     '--no-default-browser-check',
     '--password-store=basic',
@@ -241,7 +241,7 @@ export function argsSemTela(perfil: string, url: string, largura: number, altura
   ]
 }
 
-export interface MouseNaPagina {
+export interface PageMouse {
   acao: string
   x?: number | undefined
   y?: number | undefined
@@ -250,14 +250,14 @@ export interface MouseNaPagina {
   quantidade?: number | undefined
 }
 
-type Comando = { metodo: string; params: Record<string, unknown> }
+type Command = { metodo: string; params: Record<string, unknown> }
 
-export function eventosDoMouse(o: MouseNaPagina): Comando[] {
+export function mouseEvents(o: PageMouse): Command[] {
   const x = Math.round(o.x ?? 0)
   const y = Math.round(o.y ?? 0)
-  const ev = (type: string, extra: Record<string, unknown> = {}, em = { x, y }): Comando => ({
+  const ev = (type: string, extra: Record<string, unknown> = {}, at = { x, y }): Command => ({
     metodo: 'Input.dispatchMouseEvent',
-    params: { type, x: em.x, y: em.y, ...extra },
+    params: { type, x: at.x, y: at.y, ...extra },
   })
   const clique = (button: string, clickCount: number) => [
     ev('mousePressed', { button, clickCount, buttons: button === 'left' ? 1 : 2 }),
@@ -268,31 +268,28 @@ export function eventosDoMouse(o: MouseNaPagina): Comando[] {
   if (o.acao === 'duplo') return [ev('mouseMoved'), ...clique('left', 1), ...clique('left', 2)]
   if (o.acao === 'direito') return [ev('mouseMoved'), ...clique('right', 1)]
   if (o.acao === 'arrastar' && o.ate) {
-    const fim = { x: Math.round(o.ate.x), y: Math.round(o.ate.y) }
+    const end = { x: Math.round(o.ate.x), y: Math.round(o.ate.y) }
     return [
       ev('mouseMoved'),
       ev('mousePressed', { button: 'left', clickCount: 1, buttons: 1 }),
-      ev('mouseMoved', { button: 'left', buttons: 1 }, fim),
-      ev('mouseReleased', { button: 'left', clickCount: 1 }, fim),
+      ev('mouseMoved', { button: 'left', buttons: 1 }, end),
+      ev('mouseReleased', { button: 'left', clickCount: 1 }, end),
     ]
   }
   if (o.acao === 'rolar') {
-    const passo = 100 * Math.min(30, Math.max(1, o.quantidade ?? 5))
+    const step = 100 * Math.min(30, Math.max(1, o.quantidade ?? 5))
     const d = o.direcao ?? 'baixo'
     return [
       ev('mouseWheel', {
-        deltaX: d === 'direita' ? passo : d === 'esquerda' ? -passo : 0,
-        deltaY: d === 'baixo' ? passo : d === 'cima' ? -passo : 0,
+        deltaX: d === 'direita' ? step : d === 'esquerda' ? -step : 0,
+        deltaY: d === 'baixo' ? step : d === 'cima' ? -step : 0,
       }),
     ]
   }
   throw new Error(t('mouse.unknown', { acao: o.acao }))
 }
 
-const TECLAS_COM_NOME_DO_XDOTOOL: Record<
-  string,
-  { key: string; code: string; keyCode: number; texto?: string }
-> = {
+const XDOTOOL_NAMED_KEYS: Record<string, { key: string; code: string; keyCode: number; texto?: string }> = {
   return: { key: 'Enter', code: 'Enter', keyCode: 13, texto: '\r' },
   enter: { key: 'Enter', code: 'Enter', keyCode: 13, texto: '\r' },
   tab: { key: 'Tab', code: 'Tab', keyCode: 9 },
@@ -320,34 +317,34 @@ const MODIFICADORES: Record<string, number> = {
   shift: 8,
 }
 
-export function eventosDoTeclado(teclas: string): Comando[] {
-  const saida: Comando[] = []
-  for (const combo of teclas.split(/\s+/).filter(Boolean)) {
-    const partes = combo.split('+')
-    const nome = (partes.pop() ?? '').toLowerCase()
+export function keyboardEvents(keys: string): Command[] {
+  const output: Command[] = []
+  for (const combo of keys.split(/\s+/).filter(Boolean)) {
+    const parts = combo.split('+')
+    const name = (parts.pop() ?? '').toLowerCase()
     let modifiers = 0
-    for (const m of partes) {
+    for (const m of parts) {
       const v = MODIFICADORES[m.toLowerCase()]
       if (v === undefined) throw new Error(t('key.unknown', { combo }))
       modifiers |= v
     }
-    const tecla =
-      TECLAS_COM_NOME_DO_XDOTOOL[nome] ??
-      (/^[a-z0-9]$/.test(nome)
+    const key =
+      XDOTOOL_NAMED_KEYS[name] ??
+      (/^[a-z0-9]$/.test(name)
         ? {
-            key: nome,
-            code: /\d/.test(nome) ? `Digit${nome}` : `Key${nome.toUpperCase()}`,
-            keyCode: nome.toUpperCase().charCodeAt(0),
-            texto: nome,
+            key: name,
+            code: /\d/.test(name) ? `Digit${name}` : `Key${name.toUpperCase()}`,
+            keyCode: name.toUpperCase().charCodeAt(0),
+            texto: name,
           }
         : undefined)
-    if (!tecla) throw new Error(t('key.unknown', { combo }))
-    const comum = { key: tecla.key, code: tecla.code, windowsVirtualKeyCode: tecla.keyCode, modifiers }
-    const texto = tecla.texto && !(modifiers & ~8) ? { text: tecla.texto } : {}
-    saida.push(
-      { metodo: 'Input.dispatchKeyEvent', params: { type: 'keyDown', ...comum, ...texto } },
-      { metodo: 'Input.dispatchKeyEvent', params: { type: 'keyUp', ...comum } },
+    if (!key) throw new Error(t('key.unknown', { combo }))
+    const common = { key: key.key, code: key.code, windowsVirtualKeyCode: key.keyCode, modifiers }
+    const text = key.texto && !(modifiers & ~8) ? { text: key.texto } : {}
+    output.push(
+      { metodo: 'Input.dispatchKeyEvent', params: { type: 'keyDown', ...common, ...text } },
+      { metodo: 'Input.dispatchKeyEvent', params: { type: 'keyUp', ...common } },
     )
   }
-  return saida
+  return output
 }

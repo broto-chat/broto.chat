@@ -2,27 +2,27 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSy
 import { basename, join } from 'node:path'
 import { t } from './i18n'
 
-export const MAX_BAIXADO = 10 * 1024 * 1024
+export const MAX_DOWNLOADED = 10 * 1024 * 1024
 
-export const pastaBaixados = (pastaAgente: string) => join(pastaAgente, 'Downloads')
+export const downloadedFolder = (agentFolder: string) => join(agentFolder, 'Downloads')
 
-const pelaMetade = (nome: string) => /\.(crdownload|part|download|tmp)$/i.test(nome)
+const halfway = (name: string) => /\.(crdownload|part|download|tmp)$/i.test(name)
 
-export interface Baixado {
+export interface Downloaded {
   nome: string
   tamanho: number
   em: number
 }
 
-export function listaBaixados(pastaAgente: string): Baixado[] {
-  const dir = pastaBaixados(pastaAgente)
+export function downloadedList(agentFolder: string): Downloaded[] {
+  const dir = downloadedFolder(agentFolder)
   if (!existsSync(dir)) return []
   return readdirSync(dir)
-    .filter((n) => !n.startsWith('.') && !pelaMetade(n))
-    .flatMap((nome) => {
+    .filter((n) => !n.startsWith('.') && !halfway(n))
+    .flatMap((name) => {
       try {
-        const s = statSync(join(dir, nome))
-        return s.isFile() ? [{ nome, tamanho: s.size, em: Math.round(s.mtimeMs) }] : []
+        const s = statSync(join(dir, name))
+        return s.isFile() ? [{ nome: name, tamanho: s.size, em: Math.round(s.mtimeMs) }] : []
       } catch {
         return []
       }
@@ -31,44 +31,44 @@ export function listaBaixados(pastaAgente: string): Baixado[] {
     .slice(0, 50)
 }
 
-export function leBaixado(pastaAgente: string, nome: string): Baixado & { base64: string } {
-  if (!nome || basename(nome) !== nome || nome.startsWith('.') || nome.includes('\0'))
+export function readDownloaded(agentFolder: string, name: string): Downloaded & { base64: string } {
+  if (!name || basename(name) !== name || name.startsWith('.') || name.includes('\0'))
     throw new Error(t('downloads.invalidName'))
-  if (pelaMetade(nome)) throw new Error(t('downloads.unfinished'))
-  const caminho = join(pastaBaixados(pastaAgente), nome)
+  if (halfway(name)) throw new Error(t('downloads.unfinished'))
+  const path = join(downloadedFolder(agentFolder), name)
   let s: ReturnType<typeof statSync>
   try {
-    s = statSync(caminho)
+    s = statSync(path)
   } catch {
-    throw new Error(t('downloads.notFound', { nome }))
+    throw new Error(t('downloads.notFound', { nome: name }))
   }
-  if (!s.isFile()) throw new Error(t('downloads.notAFile', { nome }))
-  if (s.size > MAX_BAIXADO)
-    throw new Error(t('downloads.tooBig', { nome, mb: Math.round(s.size / 1024 / 1024) }))
+  if (!s.isFile()) throw new Error(t('downloads.notAFile', { nome: name }))
+  if (s.size > MAX_DOWNLOADED)
+    throw new Error(t('downloads.tooBig', { nome: name, mb: Math.round(s.size / 1024 / 1024) }))
   return {
-    nome,
+    nome: name,
     tamanho: s.size,
     em: Math.round(s.mtimeMs),
-    base64: readFileSync(caminho).toString('base64'),
+    base64: readFileSync(path).toString('base64'),
   }
 }
 
-export function preparaDownloads(perfil: string, pastaAgente: string) {
-  const dir = pastaBaixados(pastaAgente)
+export function prepareDownloads(profile: string, agentFolder: string) {
+  const dir = downloadedFolder(agentFolder)
   mkdirSync(dir, { recursive: true })
-  const pasta = join(perfil, 'Default')
-  mkdirSync(pasta, { recursive: true })
-  const arq = join(pasta, 'Preferences')
-  let prefs: Record<string, unknown> = {}
+  const folder = join(profile, 'Default')
+  mkdirSync(folder, { recursive: true })
+  const file = join(folder, 'Preferences')
+  let preferences: Record<string, unknown> = {}
   try {
-    prefs = JSON.parse(readFileSync(arq, 'utf8')) as Record<string, unknown>
+    preferences = JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>
   } catch {}
-  const download = (prefs.download as Record<string, unknown> | undefined) ?? {}
-  prefs.download = {
+  const download = (preferences.download as Record<string, unknown> | undefined) ?? {}
+  preferences.download = {
     ...download,
     default_directory: dir,
     prompt_for_download: false,
     directory_upgrade: true,
   }
-  writeFileSync(arq, JSON.stringify(prefs))
+  writeFileSync(file, JSON.stringify(preferences))
 }

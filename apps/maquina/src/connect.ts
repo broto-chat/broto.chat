@@ -3,39 +3,39 @@ import { cpus, freemem, hostname, loadavg, platform, release, totalmem, uptime }
 import { type OfMachine, type OfServer, type Order, PROTOCOL_VERSION } from '@broto/types'
 import { runWithLimits } from '@broto/types/command'
 import { ProcessManager } from '@broto/types/processes'
-import { ambienteDoAgente, programasInstalados } from './environment'
-import { arquivo } from './files'
-import { atualizaPrograma } from './update'
-import { leBaixado, listaBaixados } from './downloaded'
-import { Computador, recursosDoComputador } from './computer'
+import { Computer, computerResources } from './computer'
+import { downloadedList, readDownloaded } from './downloaded'
+import { agentEnvironment, installedPrograms } from './environment'
+import { file } from './files'
 import { t } from './i18n'
-import { Retratos } from './portraits'
-import { Andamento, confereConexao, vigiaSono } from './sleep'
-import { filtroSomenteVer, recursos, Telas } from './screen'
-import { RegistroDeUso } from './usage'
+import { Portraits } from './portraits'
+import { resources, Screens, viewOnlyFilter } from './screen'
+import { Andamento, checkConnection, sleepWatcher } from './sleep'
+import { updateProgram } from './update'
+import { UsageRecord } from './usage'
 
-export interface OpcoesMaquina {
+export interface MachineOptions {
   servidor: string
   token: string
   raiz: string
   log?: (msg: string) => void
   relogioDoSono?: { agora: () => number; agenda: (f: () => void, ms: number) => { para: () => void } }
   computador?: boolean
-  usa?: (agente: string, acao: string) => void
+  usa?: (agent: string, action: string) => void
   atualiza?: { arquivo: string; reinicia: () => void }
 }
 
-const LIMITE_SAIDA = 20_000
-const INTERVALO_ENTRE_RETRATOS_MS = 30_000
-const ESPERA_PARA_A_RESPOSTA_SAIR_MS = 50
-const CODIGO_TOKEN_RECUSADO = 4001
+const OUTPUT_LIMIT = 20_000
+const INTERVAL_BETWEEN_PORTRAITS_MS = 30_000
+const RESPONSE_EXIT_WAIT_MS = 50
+const REJECTED_TOKEN_CODE = 4001
 const ws = (http: string) => http.replace(/^http/, 'ws').replace(/\/$/, '')
 
-async function rodaComandoNaPasta(
+async function runCommandInFolder(
   o: Extract<Order, { tipo: 'exec' }>,
-  pasta: string,
+  folder: string,
   display: number | null,
-  computador: boolean,
+  computer: boolean,
 ) {
   const cmd =
     process.platform === 'win32'
@@ -44,40 +44,41 @@ async function rodaComandoNaPasta(
   const r = await runWithLimits(
     cmd,
     {
-      cwd: pasta,
-      env: ambienteDoAgente({ pasta, computador, display, extra: o.env }),
+      cwd: folder,
+      env: agentEnvironment({ pasta: folder, computador: computer, display, extra: o.env }),
     },
     {
       segundos: Math.min(600, o.segundos ?? 120),
       maxSaidaKb: Math.min(10_240, Math.max(1, o.maxSaidaKb ?? 256)),
     },
   )
-  const tudo = r.saida.replace('\n[stderr]\n', '\n')
+  const everything = r.saida.replace('\n[stderr]\n', '\n')
   return {
-    saida: tudo.length > LIMITE_SAIDA ? `${tudo.slice(0, LIMITE_SAIDA)}\n… (cortado)` : tudo,
+    saida:
+      everything.length > OUTPUT_LIMIT ? `${everything.slice(0, OUTPUT_LIMIT)}\n… (cortado)` : everything,
     codigo: r.codigo,
     ...(r.estouro ? { estouro: r.estouro } : {}),
   }
 }
 
-export function conectaMaquina(op: OpcoesMaquina) {
+export function connectMachine(op: MachineOptions) {
   const log = op.log ?? (() => {})
-  const computador = Boolean(op.computador)
-  const telas = computador ? new Computador(op.raiz, op.usa) : new Telas(op.raiz)
-  const usos = new RegistroDeUso()
-  const processos = new ProcessManager()
-  const retratos = new Retratos(op.raiz)
-  const ultimoRetrato = new Map<string, number>()
-  const semRetrato = new Map<string, string>()
-  const rodando = new Map<string, number>()
+  const computer = Boolean(op.computador)
+  const screens = computer ? new Computer(op.raiz, op.usa) : new Screens(op.raiz)
+  const usages = new UsageRecord()
+  const processes = new ProcessManager()
+  const portraits = new Portraits(op.raiz)
+  const lastPortrait = new Map<string, number>()
+  const withoutPortrait = new Map<string, string>()
+  const running = new Map<string, number>()
   const andamento = new Andamento()
   const streams = new Map<string, { vnc: import('node:net').Socket; canal: WebSocket }>()
   let socket: WebSocket | null = null
-  let parado = false
-  let espera = 500
-  let tentativa: ReturnType<typeof setTimeout> | undefined
+  let stopped = false
+  let wait = 500
+  let attempt: ReturnType<typeof setTimeout> | undefined
 
-  const manda = (m: OfMachine) => socket?.readyState === WebSocket.OPEN && socket.send(JSON.stringify(m))
+  const send = (m: OfMachine) => socket?.readyState === WebSocket.OPEN && socket.send(JSON.stringify(m))
 
   const obedece = async (o: Order): Promise<unknown> => {
     if (
@@ -87,121 +88,122 @@ export function conectaMaquina(op: OpcoesMaquina) {
       o.tipo === 'navegador' ||
       o.tipo === 'pagina'
     )
-      usos.registra(o.agente, o.agente, o.conversa)
+      usages.register(o.agente, o.agente, o.conversa)
     switch (o.tipo) {
       case 'uso-tela':
-        return usos.usos(o.agente)
+        return usages.usages(o.agente)
       case 'baixados':
       case 'baixado':
-        if (computador) throw new Error(t('conn.downloadsOwner'))
+        if (computer) throw new Error(t('conn.downloadsOwner'))
         return o.tipo === 'baixados'
-          ? { arquivos: listaBaixados(telas.pasta(o.agente)) }
-          : leBaixado(telas.pasta(o.agente), o.nome)
+          ? { arquivos: downloadedList(screens.pasta(o.agente)) }
+          : readDownloaded(screens.pasta(o.agente), o.nome)
       case 'exec':
         op.usa?.(o.agente, `comando: ${o.comando.slice(0, 80)}`)
         {
-          const pasta = telas.pasta(o.agente)
-          rodando.set(o.agente, (rodando.get(o.agente) ?? 0) + 1)
+          const folder = screens.pasta(o.agente)
+          running.set(o.agente, (running.get(o.agente) ?? 0) + 1)
           try {
-            const agora = Date.now()
-            let retrato: string | undefined
-            if (agora - (ultimoRetrato.get(o.agente) ?? 0) > INTERVALO_ENTRE_RETRATOS_MS) {
-              ultimoRetrato.set(o.agente, agora)
+            const now = Date.now()
+            let portrait: string | undefined
+            if (now - (lastPortrait.get(o.agente) ?? 0) > INTERVAL_BETWEEN_PORTRAITS_MS) {
+              lastPortrait.set(o.agente, now)
               try {
-                const foto = retratos.tirar(o.agente, pasta)
-                if (foto.ok) {
-                  retrato = foto.id
-                  semRetrato.delete(o.agente)
+                const photo = portraits.take(o.agente, folder)
+                if (photo.ok) {
+                  portrait = photo.id
+                  withoutPortrait.delete(o.agente)
                 } else {
-                  const motivo = foto.motivo.replace(/ \(\d+ MB\)$/, '')
-                  if (semRetrato.get(o.agente) !== motivo)
-                    log(t('snapshot.logNone', { agente: o.agente, motivo: foto.motivo }))
-                  semRetrato.set(o.agente, motivo)
+                  const reason = photo.motivo.replace(/ \(\d+ MB\)$/, '')
+                  if (withoutPortrait.get(o.agente) !== reason)
+                    log(t('snapshot.logNone', { agente: o.agente, motivo: photo.motivo }))
+                  withoutPortrait.set(o.agente, reason)
                 }
               } catch {
-                if (semRetrato.get(o.agente) !== 'falha') log(t('snapshot.logFailed', { agente: o.agente }))
-                semRetrato.set(o.agente, 'falha')
+                if (withoutPortrait.get(o.agente) !== 'falha')
+                  log(t('snapshot.logFailed', { agente: o.agente }))
+                withoutPortrait.set(o.agente, 'falha')
               }
             }
-            const r = await rodaComandoNaPasta(o, pasta, telas.display(o.agente), computador)
-            return retrato ? { ...r, retrato } : r
+            const r = await runCommandInFolder(o, folder, screens.display(o.agente), computer)
+            return portrait ? { ...r, retrato: portrait } : r
           } finally {
-            const n = (rodando.get(o.agente) ?? 1) - 1
-            if (n <= 0) rodando.delete(o.agente)
-            else rodando.set(o.agente, n)
+            const n = (running.get(o.agente) ?? 1) - 1
+            if (n <= 0) running.delete(o.agente)
+            else running.set(o.agente, n)
           }
         }
       case 'arquivo': {
         const { tipo: _, agente, ...ordem } = o
-        return arquivo(telas.pasta(agente), ordem)
+        return file(screens.pasta(agente), ordem)
       }
       case 'processo': {
-        const pasta = telas.pasta(o.agente)
-        if (o.acao === 'listar') return { processos: processos.list(o.agente, pasta) }
-        if (o.acao === 'ver') return processos.sees(o.agente, pasta, o.id, o.linhas)
-        if (o.acao === 'parar') return processos.target(o.agente, pasta, o.id)
+        const folder = screens.pasta(o.agente)
+        if (o.acao === 'listar') return { processos: processes.list(o.agente, folder) }
+        if (o.acao === 'ver') return processes.sees(o.agente, folder, o.id, o.linhas)
+        if (o.acao === 'parar') return processes.target(o.agente, folder, o.id)
         op.usa?.(o.agente, `processo: ${o.comando.slice(0, 80)}`)
-        const display = telas.display(o.agente)
-        return processos.start({
+        const display = screens.display(o.agente)
+        return processes.start({
           agente: o.agente,
-          pasta,
+          pasta: folder,
           comando: o.comando,
           ...(o.nome ? { nome: o.nome } : {}),
           ...(o.segredos ? { segredos: o.segredos } : {}),
           ...(o.github ? { github: true } : {}),
-          env: ambienteDoAgente({ pasta, computador, display, extra: o.env }),
+          env: agentEnvironment({ pasta: folder, computador: computer, display, extra: o.env }),
         })
       }
       case 'retratos': {
-        const pasta = telas.pasta(o.agente)
-        if (o.acao === 'listar') return { retratos: retratos.lista(o.agente, pasta) }
+        const folder = screens.pasta(o.agente)
+        if (o.acao === 'listar') return { retratos: portraits.list(o.agente, folder) }
         if (o.acao === 'apagar') {
-          retratos.apaga(o.agente)
-          ultimoRetrato.delete(o.agente)
+          portraits.remove(o.agente)
+          lastPortrait.delete(o.agente)
           return { ok: true }
         }
         if (o.acao === 'mudancas') {
-          const m = retratos.mudancas(o.agente, pasta, o.id)
+          const m = portraits.changes(o.agente, folder, o.id)
           return m ?? { erro: t('snapshot.missing') }
         }
-        ultimoRetrato.delete(o.agente)
-        return retratos.volta(o.agente, pasta, o.id, (rodando.get(o.agente) ?? 0) > 0)
+        lastPortrait.delete(o.agente)
+        return portraits.rollback(o.agente, folder, o.id, (running.get(o.agente) ?? 0) > 0)
       }
       case 'tela':
-        return telas.foto(o.agente)
+        return screens.foto(o.agente)
       case 'miniatura':
-        return telas.miniatura(o.agente, Math.min(960, Math.max(160, o.largura ?? 480)))
+        return screens.miniatura(o.agente, Math.min(960, Math.max(160, o.largura ?? 480)))
       case 'mouse':
-        return telas.mouse(o.agente, o)
+        return screens.mouse(o.agente, o)
       case 'teclado':
-        return telas.teclado(o.agente, o)
+        return screens.teclado(o.agente, o)
       case 'navegador':
-        return telas.navegador(o.agente, o.url)
+        return screens.navegador(o.agente, o.url)
       case 'navegador-fecha':
-        return telas.fechaNavegador(o.agente)
+        return screens.fechaNavegador(o.agente)
       case 'pagina': {
         const { tipo: _, agente, ...acao } = o
-        return telas.pagina(agente, acao)
+        return screens.pagina(agente, acao)
       }
       case 'desliga-tela':
-        usos.esquece(o.agente)
-        telas.desliga(o.agente)
+        usages.forget(o.agente)
+        screens.desliga(o.agente)
         return { ok: true }
       case 'saude': {
-        const disco = await statfs(op.raiz).catch(() => null)
+        const disk = await statfs(op.raiz).catch(() => null)
         const gb = (n: number) => Math.round((n / 1024 ** 3) * 10) / 10
         return {
           carga: Math.round(((loadavg()[0] ?? 0) / Math.max(1, cpus().length)) * 100) / 100,
           memoriaUsadaMb: Math.round((totalmem() - freemem()) / 1024 / 1024),
           memoriaMb: Math.round(totalmem() / 1024 / 1024),
-          disco: disco
+          disco: disk
             ? {
-                usadoGb: gb((disco.blocks - disco.bfree) * disco.bsize),
-                totalGb: gb(disco.blocks * disco.bsize),
+                usadoGb: gb((disk.blocks - disk.bfree) * disk.bsize),
+                totalGb: gb(disk.blocks * disk.bsize),
               }
             : null,
           ligadaHa: Math.round(uptime()),
-          telas: telas.abertas(),
+          telas: screens.abertas(),
         }
       }
       case 'reinicia':
@@ -212,59 +214,59 @@ export function conectaMaquina(op: OpcoesMaquina) {
             st.canal.close()
           }
           streams.clear()
-          telas.desligaTudo()
+          screens.desligaTudo()
           socket?.close()
-        }, ESPERA_PARA_A_RESPOSTA_SAIR_MS)
+        }, RESPONSE_EXIT_WAIT_MS)
         return { ok: true }
     }
   }
 
-  const abreTela = async (sessao: string, agente: string, somenteVer: boolean) => {
+  const openScreen = async (session: string, agent: string, onlySee: boolean) => {
     try {
-      const vnc = await telas.abreVnc(agente)
-      const canal = new WebSocket(
-        `${ws(op.servidor)}/api/machine/screen?sessao=${encodeURIComponent(sessao)}&token=${encodeURIComponent(op.token)}`,
+      const vnc = await screens.abreVnc(agent)
+      const channel = new WebSocket(
+        `${ws(op.servidor)}/api/machine/screen?sessao=${encodeURIComponent(session)}&token=${encodeURIComponent(op.token)}`,
       )
-      canal.binaryType = 'arraybuffer'
-      const filtro = somenteVer ? filtroSomenteVer() : null
-      const fecha = () => {
+      channel.binaryType = 'arraybuffer'
+      const filter = onlySee ? viewOnlyFilter() : null
+      const close = () => {
         vnc.destroy()
-        if (canal.readyState <= WebSocket.OPEN) canal.close()
-        if (streams.delete(sessao)) manda({ t: 'tela-fechou', sessao })
+        if (channel.readyState <= WebSocket.OPEN) channel.close()
+        if (streams.delete(session)) send({ t: 'tela-fechou', sessao: session })
       }
-      const fila: Buffer[] = []
+      const queue: Buffer[] = []
       vnc.on('data', (d: Buffer) => {
-        if (canal.readyState === WebSocket.OPEN) canal.send(d)
-        else fila.push(d)
+        if (channel.readyState === WebSocket.OPEN) channel.send(d)
+        else queue.push(d)
       })
-      canal.onopen = () => {
-        for (const d of fila.splice(0)) canal.send(d)
+      channel.onopen = () => {
+        for (const d of queue.splice(0)) channel.send(d)
       }
-      canal.onmessage = (e) => {
+      channel.onmessage = (e) => {
         const d = Buffer.from(e.data as ArrayBuffer)
-        const passa = filtro ? filtro(d) : d
-        if (passa.length) vnc.write(passa)
+        const pass = filter ? filter(d) : d
+        if (pass.length) vnc.write(pass)
       }
-      canal.onclose = fecha
-      vnc.on('close', fecha)
-      vnc.on('error', fecha)
-      streams.set(sessao, { vnc, canal })
+      channel.onclose = close
+      vnc.on('close', close)
+      vnc.on('error', close)
+      streams.set(session, { vnc, canal: channel })
     } catch (e) {
-      log(t('conn.screenLog', { agente, mensagem: (e as Error).message }))
-      manda({ t: 'tela-fechou', sessao })
+      log(t('conn.screenLog', { agente: agent, mensagem: (e as Error).message }))
+      send({ t: 'tela-fechou', sessao: session })
     }
   }
 
-  const liga = () => {
-    if (parado) return
-    clearTimeout(tentativa)
+  const enable = () => {
+    if (stopped) return
+    clearTimeout(attempt)
     const s = new WebSocket(`${ws(op.servidor)}/api/machine/channel?token=${encodeURIComponent(op.token)}`)
     socket = s
-    const conexao = andamento.novaConexao()
+    const connection = andamento.newConnection()
     s.onopen = () => {
-      espera = 500
-      const r = computador ? recursosDoComputador() : recursos()
-      manda({
+      wait = 500
+      const r = computer ? computerResources() : resources()
+      send({
         t: 'ola',
         versao: PROTOCOL_VERSION,
         sistema: {
@@ -275,12 +277,12 @@ export function conectaMaquina(op: OpcoesMaquina) {
           tela: r.tela,
           navegador: Boolean(r.navegador),
           versao: '0.1.0',
-          programas: programasInstalados(),
+          programas: installedPrograms(),
         },
       })
       log(t('conn.connected', { servidor: op.servidor }))
       const at = op.atualiza
-      if (at) void atualizaPrograma({ servidor: op.servidor, ...at, log })
+      if (at) void updateProgram({ servidor: op.servidor, ...at, log })
     }
     s.onmessage = async (e) => {
       let m: OfServer
@@ -290,106 +292,107 @@ export function conectaMaquina(op: OpcoesMaquina) {
         return
       }
       if (m.t === 'pede') {
-        if (m.nomeAgente && 'agente' in m.ordem) telas.nomeia(m.ordem.agente, m.nomeAgente)
-        andamento.comeca(conexao, m.id, m.ordem.tipo)
-        let resposta: OfMachine
+        if (m.nomeAgente && 'agente' in m.ordem) screens.nomeia(m.ordem.agente, m.nomeAgente)
+        andamento.start(connection, m.id, m.ordem.tipo)
+        let response: OfMachine
         try {
-          resposta = { t: 'resposta', id: m.id, ok: true, dados: await obedece(m.ordem) }
-        } catch (erro) {
-          resposta = { t: 'resposta', id: m.id, ok: false, erro: (erro as Error).message }
+          response = { t: 'resposta', id: m.id, ok: true, dados: await obedece(m.ordem) }
+        } catch (error) {
+          response = { t: 'resposta', id: m.id, ok: false, erro: (error as Error).message }
         }
-        if (andamento.termina(conexao, m.id) && socket === s) manda(resposta)
-      } else if (m.t === 'abre-tela') abreTela(m.sessao, m.agente, m.somenteVer)
+        if (andamento.finish(connection, m.id) && socket === s) send(response)
+      } else if (m.t === 'abre-tela') openScreen(m.sessao, m.agente, m.somenteVer)
       else if (m.t === 'fecha-tela') {
         const st = streams.get(m.sessao)
         st?.vnc.destroy()
         st?.canal.close()
         streams.delete(m.sessao)
       } else if (m.t === 'pong') {
-        if (esperandoPong && m.n === esperandoPong.n) esperandoPong.ok()
+        if (waitingPong && m.n === waitingPong.n) waitingPong.ok()
       } else if (m.t === 'tchau') {
         log(t('conn.shutdown', { motivo: m.motivo }))
-        para()
+        target()
       }
     }
     s.onclose = (e) => {
-      const eraAtual = socket === s
-      if (eraAtual) socket = null
-      for (const o of andamento.interrompidas(conexao)) log(t('conn.interrupted', { tipo: o.tipo, id: o.id }))
-      if (parado) return
-      if (!eraAtual) return
-      if (e.code === CODIGO_TOKEN_RECUSADO) {
+      const currentEra = socket === s
+      if (currentEra) socket = null
+      for (const o of andamento.interrupted(connection))
+        log(t('conn.interrupted', { tipo: o.tipo, id: o.id }))
+      if (stopped) return
+      if (!currentEra) return
+      if (e.code === REJECTED_TOKEN_CODE) {
         log(t('conn.tokenRefused'))
-        parado = true
+        stopped = true
         return
       }
-      tentativa = setTimeout(liga, espera)
-      espera = Math.min(espera * 2, 15_000)
+      attempt = setTimeout(enable, wait)
+      wait = Math.min(wait * 2, 15_000)
     }
     s.onerror = () => {}
   }
 
-  let esperandoPong: { n: number; ok: () => void } | null = null
+  let waitingPong: { n: number; ok: () => void } | null = null
   let ping = 0
-  const reconectaAgora = () => {
-    espera = 500
-    const velha = socket
+  const reconnectNow = () => {
+    wait = 500
+    const old = socket
     socket = null
-    velha?.close(4002, 'acordou')
-    liga()
+    old?.close(4002, 'acordou')
+    enable()
   }
-  const sono = vigiaSono({
+  const sleep = sleepWatcher({
     ...(op.relogioDoSono ?? {}),
     acordou: (ms) => {
-      if (parado) return
+      if (stopped) return
       const s = socket
-      void confereConexao({
+      void checkConnection({
         n: ++ping,
         manda: (n) => {
           if (!s || s.readyState !== WebSocket.OPEN) return false
           s.send(JSON.stringify({ t: 'ping', n }))
           return true
         },
-        esperaPong: (n, limite) =>
+        esperaPong: (n, limit) =>
           new Promise((ok) => {
             const t = setTimeout(() => {
-              if (esperandoPong?.n === n) esperandoPong = null
+              if (waitingPong?.n === n) waitingPong = null
               ok(false)
-            }, limite)
-            esperandoPong = {
+            }, limit)
+            waitingPong = {
               n,
               ok: () => {
                 clearTimeout(t)
-                esperandoPong = null
+                waitingPong = null
                 ok(true)
               },
             }
           }),
       }).then((viva) => {
-        if (parado || socket !== s) return
+        if (stopped || socket !== s) return
         if (viva) {
           log(t('conn.clockJumped', { s: Math.round(ms / 1000) }))
           return
         }
         log(t('conn.wokeUp', { s: Math.round(ms / 1000) }))
-        reconectaAgora()
+        reconnectNow()
       })
     },
   })
 
-  const para = () => {
-    parado = true
-    sono.para()
-    clearTimeout(tentativa)
+  const target = () => {
+    stopped = true
+    sleep.para()
+    clearTimeout(attempt)
     for (const st of streams.values()) {
       st.vnc.destroy()
       st.canal.close()
     }
     streams.clear()
     socket?.close()
-    telas.desligaTudo()
+    screens.desligaTudo()
   }
 
-  liga()
-  return { para, telas }
+  enable()
+  return { para: target, telas: screens }
 }

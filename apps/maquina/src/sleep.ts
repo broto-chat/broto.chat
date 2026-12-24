@@ -1,7 +1,7 @@
 export const BATIDA_MS = 5_000
-export const FOLGA_SONO_MS = 20_000
+export const SLEEP_SLACK_MS = 20_000
 
-export interface OpcoesVigia {
+export interface WatcherOptions {
   acordou: (dormiuMs: number) => void
   agora?: () => number
   batidaMs?: number
@@ -9,40 +9,40 @@ export interface OpcoesVigia {
   agenda?: (f: () => void, ms: number) => { para: () => void }
 }
 
-const agendaSemSegurarOProcesso = (f: () => void, ms: number) => {
+const scheduleWithoutHoldingProcess = (f: () => void, ms: number) => {
   const t = setInterval(f, ms)
   ;(t as { unref?: () => void }).unref?.()
   return { para: () => clearInterval(t) }
 }
 
-export function vigiaSono(o: OpcoesVigia) {
-  const agora = o.agora ?? Date.now
+export function sleepWatcher(o: WatcherOptions) {
+  const now = o.agora ?? Date.now
   const batida = o.batidaMs ?? BATIDA_MS
-  const folga = o.folgaMs ?? FOLGA_SONO_MS
-  let ultima = agora()
-  const confere = () => {
-    const t = agora()
-    const passou = t - ultima
-    ultima = t
-    if (passou > batida + folga) o.acordou(passou - batida)
+  const slack = o.folgaMs ?? SLEEP_SLACK_MS
+  let lastOne = now()
+  const check = () => {
+    const t = now()
+    const passed = t - lastOne
+    lastOne = t
+    if (passed > batida + slack) o.acordou(passed - batida)
   }
-  const relogio = (o.agenda ?? agendaSemSegurarOProcesso)(confere, batida)
-  return { para: relogio.para, confere }
+  const clock = (o.agenda ?? scheduleWithoutHoldingProcess)(check, batida)
+  return { para: clock.para, confere: check }
 }
 
-export const ESPERA_PONG_MS = 5_000
+export const WAIT_PONG_MS = 5_000
 
-export function confereConexao(o: {
+export function checkConnection(o: {
   manda: (n: number) => boolean
   esperaPong: (n: number, ms: number) => Promise<boolean>
   n: number
   ms?: number
 }): Promise<boolean> {
   if (!o.manda(o.n)) return Promise.resolve(false)
-  return o.esperaPong(o.n, o.ms ?? ESPERA_PONG_MS)
+  return o.esperaPong(o.n, o.ms ?? WAIT_PONG_MS)
 }
 
-export interface OrdemEmAndamento {
+export interface OrderInProgress {
   id: string
   tipo: string
   conexao: number
@@ -50,12 +50,12 @@ export interface OrdemEmAndamento {
 }
 
 export class Andamento {
-  private ordens = new Map<string, OrdemEmAndamento>()
+  private ordens = new Map<string, OrderInProgress>()
   private conexao = 0
 
   constructor(private agora: () => number = Date.now) {}
 
-  novaConexao() {
+  newConnection() {
     this.conexao += 1
     return this.conexao
   }
@@ -64,27 +64,27 @@ export class Andamento {
     return this.conexao
   }
 
-  comeca(conexao: number, id: string, tipo: string) {
-    const o = { id, tipo, conexao, desde: this.agora() }
-    this.ordens.set(chaveDaOrdem(conexao, id), o)
+  start(connection: number, id: string, type: string) {
+    const o = { id, tipo: type, conexao: connection, desde: this.agora() }
+    this.ordens.set(orderKey(connection, id), o)
     return o
   }
 
-  termina(conexao: number, id: string) {
-    const k = chaveDaOrdem(conexao, id)
+  finish(connection: number, id: string) {
+    const k = orderKey(connection, id)
     const o = this.ordens.get(k)
     this.ordens.delete(k)
-    return Boolean(o && conexao === this.conexao)
+    return Boolean(o && connection === this.conexao)
   }
 
-  interrompidas(conexao: number) {
-    const fora: OrdemEmAndamento[] = []
+  interrupted(connection: number) {
+    const outside: OrderInProgress[] = []
     for (const [k, o] of this.ordens) {
-      if (o.conexao !== conexao) continue
-      fora.push(o)
+      if (o.conexao !== connection) continue
+      outside.push(o)
       this.ordens.delete(k)
     }
-    return fora
+    return outside
   }
 
   get total() {
@@ -92,4 +92,4 @@ export class Andamento {
   }
 }
 
-const chaveDaOrdem = (conexao: number, id: string) => `${conexao}:${id}`
+const orderKey = (connection: number, id: string) => `${connection}:${id}`

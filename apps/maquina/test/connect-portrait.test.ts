@@ -1,14 +1,14 @@
 import { afterAll, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { temporaryFolder } from '@broto/types/temporary'
-import { conectaMaquina } from '../src/connect'
+import { connectMachine } from '../src/connect'
 
-const raiz = temporaryFolder('maquina-retrato-')
-afterAll(() => rmSync(raiz, { recursive: true, force: true }))
+const root = temporaryFolder('maquina-retrato-')
+afterAll(() => rmSync(root, { recursive: true, force: true }))
 
 test('a command in the agent folder returns with the snapshot id, at most one every 30 s', async () => {
-  const respostas: Record<string, { ok: boolean; dados?: { retrato?: string; saida: string } }> = {}
-  let aviso: (() => void) | null = null
+  const responses: Record<string, { ok: boolean; dados?: { retrato?: string; saida: string } }> = {}
+  let notice: (() => void) | null = null
   const server = Bun.serve({
     port: 0,
     fetch(req, s) {
@@ -27,21 +27,21 @@ test('a command in the agent folder returns with the snapshot id, at most one ev
               }),
             )
         } else if (m.t === 'resposta') {
-          respostas[m.id] = m
-          if (respostas.a && respostas.b) aviso?.()
+          responses[m.id] = m
+          if (responses.a && responses.b) notice?.()
         }
       },
     },
   })
-  const pronto = new Promise<void>((r) => {
-    aviso = r
+  const ready = new Promise<void>((r) => {
+    notice = r
   })
-  const m = conectaMaquina({ servidor: `http://localhost:${server.port}`, token: 't', raiz })
-  await Promise.race([pronto, Bun.sleep(15_000)])
+  const m = connectMachine({ servidor: `http://localhost:${server.port}`, token: 't', raiz: root })
+  await Promise.race([ready, Bun.sleep(15_000)])
   m.para()
   server.stop(true)
-  expect(respostas.a?.ok).toBe(true)
-  expect(respostas.a?.dados?.retrato).toMatch(/^[0-9]{13}-[0-9a-f]{6}$/)
-  expect(respostas.b?.ok).toBe(true)
-  expect(respostas.b?.dados?.retrato).toBeUndefined()
+  expect(responses.a?.ok).toBe(true)
+  expect(responses.a?.dados?.retrato).toMatch(/^[0-9]{13}-[0-9a-f]{6}$/)
+  expect(responses.b?.ok).toBe(true)
+  expect(responses.b?.dados?.retrato).toBeUndefined()
 })

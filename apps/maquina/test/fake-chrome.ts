@@ -1,11 +1,11 @@
 import { createReadStream, writeSync } from 'node:fs'
 
-let resto = ''
+let rest = ''
 createReadStream('', { fd: 3, autoClose: false }).on('data', (d) => {
-  resto += d.toString()
-  const partes = resto.split('\0')
-  resto = partes.pop() ?? ''
-  for (const p of partes) {
+  rest += d.toString()
+  const parts = rest.split('\0')
+  rest = parts.pop() ?? ''
+  for (const p of parts) {
     const m = JSON.parse(p)
     let result: object = {}
     if (m.method === 'Target.getTargets') result = { targetInfos: [{ targetId: 'T1', type: 'page' }] }

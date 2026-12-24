@@ -6,10 +6,10 @@ import { parseArgs } from 'node:util'
 import { screenLanguage } from '@broto/types'
 import { spawn, spawnSync } from 'bun'
 import raiz from '../../../package.json'
-import { PACOTES_AREA, PACOTES_TELA } from '../../maquina/src/workArea'
-import { conectaMaquina } from '../../maquina/src/connect'
-import { defineIdioma as defineIdiomaMaquina } from '../../maquina/src/i18n'
-import { recursos, tem } from '../../maquina/src/screen'
+import { connectMachine } from '../../maquina/src/connect'
+import { setLanguage as defineIdiomaMaquina } from '../../maquina/src/i18n'
+import { resources, tem } from '../../maquina/src/screen'
+import { AREA_PACKAGES, SCREEN_PACKAGES } from '../../maquina/src/workArea'
 import { diagnostico } from './doctor'
 import { defineIdioma, t } from './i18n'
 
@@ -117,7 +117,7 @@ function verificar() {
   const v = Bun.version.split('.').map(Number)
   if ((v[0] ?? 0) > 1 || ((v[0] ?? 0) === 1 && (v[1] ?? 0) >= 2)) ok(`Bun ${Bun.version}`)
   else falta(t('check.bunOld', { versao: Bun.version }))
-  const r = recursos()
+  const r = resources()
   if (!linux) {
     falta(t('check.noScreenOs'))
   } else {
@@ -151,11 +151,11 @@ function preparar() {
     return
   }
   const sudo = process.getuid?.() === 0 ? [] : ['sudo']
-  const pacotes = [...PACOTES_TELA, ...PACOTES_AREA]
+  const pacotes = [...SCREEN_PACKAGES, ...AREA_PACKAGES]
   console.log(
     t('prepare.willInstall', {
       pacotes: pacotes.join(' '),
-      navegador: recursos().navegador ? '' : t('prepare.andBrowser'),
+      navegador: resources().navegador ? '' : t('prepare.andBrowser'),
     }),
   )
   const roda = (cmd: string[]) => {
@@ -168,7 +168,7 @@ function preparar() {
   }
   roda(['apt-get', 'update', '-qq'])
   roda(['apt-get', 'install', '-y', '-qq', '--no-install-recommends', ...pacotes])
-  if (!recursos().navegador) {
+  if (!resources().navegador) {
     const arq = spawnSync(['dpkg', '--print-architecture']).stdout.toString().trim()
     if (arq === 'amd64') {
       const deb = '/tmp/broto-chrome.deb'
@@ -193,7 +193,7 @@ function conectar() {
     console.error(t('connect.usage'))
     process.exit(1)
   }
-  const m = conectaMaquina({
+  const m = connectMachine({
     servidor,
     token,
     raiz: process.env.BROTO_RAIZ ?? join(homedir(), '.broto-maquina'),

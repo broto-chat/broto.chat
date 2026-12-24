@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawnSync } from 'bun'
 import { t } from './i18n'
-import { type AcaoPagina, lancaNavegador, type Navegador, naPagina } from './page'
+import { type Browser, inPage, launchBrowser, type PageAction } from './page'
 
 type Mouse = {
   acao: string
@@ -15,30 +15,34 @@ type Mouse = {
   quantidade?: number | undefined
 }
 
-const so = process.platform
+const only = process.platform
 
-export const tem = (prog: string) =>
-  so === 'win32'
+export const computerHas = (prog: string) =>
+  only === 'win32'
     ? spawnSync(['where', prog]).exitCode === 0
     : spawnSync(['sh', '-c', `command -v ${prog}`]).exitCode === 0
 
-export function recursosDoComputador() {
-  const navegador = acharNavegador()
-  if (so === 'darwin') return { tela: true, navegador, janelas: 'macOS' }
-  if (so === 'win32') return { tela: true, navegador, janelas: 'Windows' }
+export function computerResources() {
+  const browser = findBrowser()
+  if (only === 'darwin') return { tela: true, navegador: browser, janelas: 'macOS' }
+  if (only === 'win32') return { tela: true, navegador: browser, janelas: 'Windows' }
   const x11 = Boolean(process.env.DISPLAY) && process.env.XDG_SESSION_TYPE !== 'wayland'
-  return { tela: x11 && tem('xdotool') && tem('import'), navegador, janelas: x11 ? 'X11' : null }
+  return {
+    tela: x11 && computerHas('xdotool') && computerHas('import'),
+    navegador: browser,
+    janelas: x11 ? 'X11' : null,
+  }
 }
 
-export function acharNavegador(): string | null {
-  const opcoes =
-    so === 'darwin'
+export function findBrowser(): string | null {
+  const options =
+    only === 'darwin'
       ? [
           '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
           '/Applications/Chromium.app/Contents/MacOS/Chromium',
           '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
         ]
-      : so === 'win32'
+      : only === 'win32'
         ? [
             `${process.env.PROGRAMFILES}\\Google\\Chrome\\Application\\chrome.exe`,
             `${process.env['PROGRAMFILES(X86)']}\\Google\\Chrome\\Application\\chrome.exe`,
@@ -46,25 +50,25 @@ export function acharNavegador(): string | null {
             `${process.env['PROGRAMFILES(X86)']}\\Microsoft\\Edge\\Application\\msedge.exe`,
           ]
         : []
-  const achado = opcoes.find((c) => c && existsSync(c))
-  if (achado) return achado
-  if (so === 'linux')
-    return ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser'].find(tem) ?? null
+  const finding = options.find((c) => c && existsSync(c))
+  if (finding) return finding
+  if (only === 'linux')
+    return ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser'].find(computerHas) ?? null
   return null
 }
 
-const roda = (cmd: string[], entrada?: string) => {
-  const p = spawnSync(cmd, { ...(entrada !== undefined ? { stdin: Buffer.from(entrada) } : {}) })
+const exec = (cmd: string[], input?: string) => {
+  const p = spawnSync(cmd, { ...(input !== undefined ? { stdin: Buffer.from(input) } : {}) })
   if (p.exitCode !== 0)
     throw new Error(p.stderr.toString().trim().slice(0, 300) || t('command.failed', { cmd: String(cmd[0]) }))
   return p.stdout.toString()
 }
 
-const jxa = (script: string) => roda(['osascript', '-l', 'JavaScript', '-e', script])
+const jxa = (script: string) => exec(['osascript', '-l', 'JavaScript', '-e', script])
 
-const macPermissao = () => t('mac.accessibility')
+const macPermission = () => t('mac.accessibility')
 
-const TECLA_MAC: Record<string, number> = {
+const MAC_KEY: Record<string, number> = {
   return: 36,
   enter: 36,
   tab: 48,
@@ -160,46 +164,46 @@ const mac = {
     return { largura: l || 1440, altura: a || 900 }
   },
   foto() {
-    const arq = join(tmpdir(), `broto-tela-${process.pid}.png`)
-    rmSync(arq, { force: true })
-    roda(['screencapture', '-x', '-C', '-t', 'png', arq])
-    if (!existsSync(arq)) throw new Error(t('mac.screenRecording'))
+    const file = join(tmpdir(), `broto-tela-${process.pid}.png`)
+    rmSync(file, { force: true })
+    exec(['screencapture', '-x', '-C', '-t', 'png', file])
+    if (!existsSync(file)) throw new Error(t('mac.screenRecording'))
     const tam = mac.tamanho()
-    spawnSync(['sips', '-z', String(tam.altura), String(tam.largura), arq])
-    const png = readFileSync(arq).toString('base64')
-    rmSync(arq, { force: true })
+    spawnSync(['sips', '-z', String(tam.altura), String(tam.largura), file])
+    const png = readFileSync(file).toString('base64')
+    rmSync(file, { force: true })
     return { png, ...tam }
   },
-  eventos(linhas: string[]) {
+  eventos(lines: string[]) {
     try {
       jxa(`ObjC.import('CoreGraphics'); ObjC.import('stdlib');
         function m(t, x, y, b, n) { var e = $.CGEventCreateMouseEvent(null, t, $.CGPointMake(x, y), b);
           if (n) $.CGEventSetIntegerValueField(e, 1, n); $.CGEventPost(0, e); $.usleep(20000) }
         function k(c, f, baixo) { var e = $.CGEventCreateKeyboardEvent(null, c, baixo);
           if (f) $.CGEventSetFlags(e, f); $.CGEventPost(0, e); $.usleep(8000) }
-        ${linhas.join(';\n')}`)
+        ${lines.join(';\n')}`)
     } catch (e) {
       throw new Error(
-        /not allowed|-1719|assistive/i.test((e as Error).message) ? macPermissao() : (e as Error).message,
+        /not allowed|-1719|assistive/i.test((e as Error).message) ? macPermission() : (e as Error).message,
       )
     }
   },
   mouse(o: Mouse) {
     const p = (x?: number, y?: number) => `${Math.round(x ?? 0)}, ${Math.round(y ?? 0)}`
-    const onde = o.x !== undefined && o.y !== undefined ? p(o.x, o.y) : null
-    const aqui = onde ?? 'pos().x, pos().y'
+    const where = o.x !== undefined && o.y !== undefined ? p(o.x, o.y) : null
+    const here = where ?? 'pos().x, pos().y'
     const pos = 'function pos() { var e = $.CGEventCreate(null); return $.CGEventGetLocation(e) }'
     const l: string[] = [pos]
-    if (o.acao === 'mover') l.push(`m(5, ${aqui}, 0)`)
-    else if (o.acao === 'clicar') l.push(`m(5, ${aqui}, 0)`, `m(1, ${aqui}, 0, 1)`, `m(2, ${aqui}, 0, 1)`)
+    if (o.acao === 'mover') l.push(`m(5, ${here}, 0)`)
+    else if (o.acao === 'clicar') l.push(`m(5, ${here}, 0)`, `m(1, ${here}, 0, 1)`, `m(2, ${here}, 0, 1)`)
     else if (o.acao === 'duplo')
-      l.push(`m(1, ${aqui}, 0, 1)`, `m(2, ${aqui}, 0, 1)`, `m(1, ${aqui}, 0, 2)`, `m(2, ${aqui}, 0, 2)`)
-    else if (o.acao === 'direito') l.push(`m(3, ${aqui}, 1, 1)`, `m(4, ${aqui}, 1, 1)`)
+      l.push(`m(1, ${here}, 0, 1)`, `m(2, ${here}, 0, 1)`, `m(1, ${here}, 0, 2)`, `m(2, ${here}, 0, 2)`)
+    else if (o.acao === 'direito') l.push(`m(3, ${here}, 1, 1)`, `m(4, ${here}, 1, 1)`)
     else if (o.acao === 'arrastar' && o.ate)
-      l.push(`m(1, ${aqui}, 0, 1)`, `m(6, ${p(o.ate.x, o.ate.y)}, 0)`, `m(2, ${p(o.ate.x, o.ate.y)}, 0, 1)`)
+      l.push(`m(1, ${here}, 0, 1)`, `m(6, ${p(o.ate.x, o.ate.y)}, 0)`, `m(2, ${p(o.ate.x, o.ate.y)}, 0, 1)`)
     else if (o.acao === 'rolar') {
       const c = { cima: 126, baixo: 125, esquerda: 123, direita: 124 }[o.direcao ?? 'baixo'] ?? 125
-      if (onde) l.push(`m(5, ${aqui}, 0)`)
+      if (where) l.push(`m(5, ${here}, 0)`)
       for (let i = 0; i < Math.min(30, Math.max(1, o.quantidade ?? 5)); i++)
         l.push(`k(${c}, 0, true)`, `k(${c}, 0, false)`)
     } else throw new Error(t('mouse.unknown', { acao: o.acao }))
@@ -208,30 +212,30 @@ const mac = {
   teclas(combos: string[]) {
     const l: string[] = []
     for (const combo of combos) {
-      const partes = combo.toLowerCase().split('+')
-      const tecla = partes.pop() as string
-      const flags = partes.reduce((f, m) => f | (MOD_MAC[m] ?? 0), 0)
-      const cod = TECLA_MAC[tecla]
-      if (cod === undefined) throw new Error(t('key.unknownMac', { tecla }))
-      l.push(`k(${cod}, ${flags}, true)`, `k(${cod}, ${flags}, false)`)
+      const parts = combo.toLowerCase().split('+')
+      const key = parts.pop() as string
+      const flags = parts.reduce((f, m) => f | (MOD_MAC[m] ?? 0), 0)
+      const code = MAC_KEY[key]
+      if (code === undefined) throw new Error(t('key.unknownMac', { tecla: key }))
+      l.push(`k(${code}, ${flags}, true)`, `k(${code}, ${flags}, false)`)
     }
     mac.eventos(l)
   },
   texto(t: string) {
-    const antes = spawnSync(['pbpaste']).stdout.toString()
-    roda(['pbcopy'], t)
+    const before = spawnSync(['pbpaste']).stdout.toString()
+    exec(['pbcopy'], t)
     mac.teclas(['cmd+v'])
     Bun.sleepSync(150)
-    roda(['pbcopy'], antes)
+    exec(['pbcopy'], before)
   },
 }
 
 const ps = (script: string) =>
-  roda(['powershell', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script])
+  exec(['powershell', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script])
 
 const USER32 = `Add-Type -Namespace B -Name U -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetProcessDPIAware(); [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y); [DllImport("user32.dll")] public static extern void mouse_event(int f, int x, int y, int d, int e);'; [B.U]::SetProcessDPIAware() | Out-Null;`
 
-const TECLA_WIN: Record<string, string> = {
+const WIN_KEY: Record<string, string> = {
   return: '{ENTER}',
   enter: '{ENTER}',
   tab: '{TAB}',
@@ -262,27 +266,27 @@ const TECLA_WIN: Record<string, string> = {
   f12: '{F12}',
 }
 const MOD_WIN: Record<string, string> = { ctrl: '^', control: '^', shift: '+', alt: '%' }
-const escapaSendKeys = (t: string) => t.replace(/[+^%~(){}[\]]/g, (c) => `{${c}}`)
-const aspasPs = (t: string) => `'${t.replaceAll("'", "''")}'`
+const escapeSendKeys = (t: string) => t.replace(/[+^%~(){}[\]]/g, (c) => `{${c}}`)
+const psQuotes = (t: string) => `'${t.replaceAll("'", "''")}'`
 
 const win = {
   foto() {
-    const saida = ps(`${USER32} Add-Type -AssemblyName System.Windows.Forms,System.Drawing;
+    const output = ps(`${USER32} Add-Type -AssemblyName System.Windows.Forms,System.Drawing;
       $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height;
       $g = [System.Drawing.Graphics]::FromImage($i); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size);
       $m = New-Object System.IO.MemoryStream; $i.Save($m, [System.Drawing.Imaging.ImageFormat]::Png);
       "$($b.Width)x$($b.Height)"; [Convert]::ToBase64String($m.ToArray())`)
-    const [tam, png] = saida.trim().split(/\r?\n/)
-    const [largura, altura] = (tam ?? '').split('x').map(Number)
-    return { png: png ?? '', largura: largura ?? 0, altura: altura ?? 0 }
+    const [tam, png] = output.trim().split(/\r?\n/)
+    const [width, height] = (tam ?? '').split('x').map(Number)
+    return { png: png ?? '', largura: width ?? 0, altura: height ?? 0 }
   },
   mouse(o: Mouse) {
-    const vai =
+    const go =
       o.x !== undefined && o.y !== undefined
         ? `[B.U]::SetCursorPos(${Math.round(o.x)}, ${Math.round(o.y)}) | Out-Null;`
         : ''
     const ev = (f: number, d = 0) => `[B.U]::mouse_event(${f}, 0, 0, ${d}, 0);`
-    let s = vai
+    let s = go
     if (o.acao === 'mover') s += ''
     else if (o.acao === 'clicar') s += ev(2) + ev(4)
     else if (o.acao === 'duplo') s += ev(2) + ev(4) + ev(2) + ev(4)
@@ -291,53 +295,53 @@ const win = {
       s += `${ev(2)} Start-Sleep -Milliseconds 80; [B.U]::SetCursorPos(${Math.round(o.ate.x)}, ${Math.round(o.ate.y)}) | Out-Null; Start-Sleep -Milliseconds 80; ${ev(4)}`
     else if (o.acao === 'rolar') {
       const n = Math.min(30, Math.max(1, o.quantidade ?? 5))
-      const lado = o.direcao === 'esquerda' || o.direcao === 'direita'
-      const sinal = o.direcao === 'cima' || o.direcao === 'direita' ? 1 : -1
-      s += ev(lado ? 0x1000 : 0x800, sinal * 120 * n)
+      const side = o.direcao === 'esquerda' || o.direcao === 'direita'
+      const signal = o.direcao === 'cima' || o.direcao === 'direita' ? 1 : -1
+      s += ev(side ? 0x1000 : 0x800, signal * 120 * n)
     } else throw new Error(t('mouse.unknown', { acao: o.acao }))
     ps(`${USER32} ${s}`)
   },
   teclas(combos: string[]) {
-    const codigo = combos
+    const code = combos
       .map((combo) => {
-        const partes = combo.toLowerCase().split('+')
-        const tecla = partes.pop() as string
-        if (partes.some((m) => m === 'super' || m === 'cmd' || m === 'win'))
+        const parts = combo.toLowerCase().split('+')
+        const key = parts.pop() as string
+        if (parts.some((m) => m === 'super' || m === 'cmd' || m === 'win'))
           throw new Error(t('key.windowsUnsupported'))
-        return partes.map((m) => MOD_WIN[m] ?? '').join('') + (TECLA_WIN[tecla] ?? escapaSendKeys(tecla))
+        return parts.map((m) => MOD_WIN[m] ?? '').join('') + (WIN_KEY[key] ?? escapeSendKeys(key))
       })
       .join('')
     ps(
-      `Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.SendKeys]::SendWait(${aspasPs(codigo)})`,
+      `Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.SendKeys]::SendWait(${psQuotes(code)})`,
     )
   },
   texto(t: string) {
     ps(
-      `Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.SendKeys]::SendWait(${aspasPs(escapaSendKeys(t))})`,
+      `Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.SendKeys]::SendWait(${psQuotes(escapeSendKeys(t))})`,
     )
   },
 }
 
-const xdo = (args: string[]) => roda(['xdotool', ...args])
+const xdo = (args: string[]) => exec(['xdotool', ...args])
 const linux = {
   foto() {
     const p = spawnSync(['import', '-window', 'root', 'png:-'])
     if (p.exitCode !== 0) throw new Error(t('screen.failed', { detalhe: p.stderr.toString().slice(0, 200) }))
-    const [largura, altura] = roda(['xdotool', 'getdisplaygeometry']).trim().split(/\s+/).map(Number)
-    return { png: Buffer.from(p.stdout).toString('base64'), largura: largura ?? 0, altura: altura ?? 0 }
+    const [width, height] = exec(['xdotool', 'getdisplaygeometry']).trim().split(/\s+/).map(Number)
+    return { png: Buffer.from(p.stdout).toString('base64'), largura: width ?? 0, altura: height ?? 0 }
   },
   mouse(o: Mouse) {
-    const vai = (x?: number, y?: number) =>
+    const go = (x?: number, y?: number) =>
       x !== undefined && y !== undefined
         ? ['mousemove', '--sync', String(Math.round(x)), String(Math.round(y))]
         : []
-    const v = vai(o.x, o.y)
+    const v = go(o.x, o.y)
     if (o.acao === 'mover') xdo(v)
     else if (o.acao === 'clicar') xdo([...v, 'click', '1'])
     else if (o.acao === 'duplo') xdo([...v, 'click', '--repeat', '2', '1'])
     else if (o.acao === 'direito') xdo([...v, 'click', '3'])
     else if (o.acao === 'arrastar' && o.ate)
-      xdo([...v, 'mousedown', '1', ...vai(o.ate.x, o.ate.y), 'mouseup', '1'])
+      xdo([...v, 'mousedown', '1', ...go(o.ate.x, o.ate.y), 'mouseup', '1'])
     else if (o.acao === 'rolar') {
       const b = { cima: '4', baixo: '5', esquerda: '6', direita: '7' }[o.direcao ?? 'baixo'] ?? '5'
       xdo([...v, 'click', '--repeat', String(Math.min(30, Math.max(1, o.quantidade ?? 5))), b])
@@ -351,105 +355,105 @@ const linux = {
   },
 }
 
-const driver = so === 'darwin' ? mac : so === 'win32' ? win : linux
+const driver = only === 'darwin' ? mac : only === 'win32' ? win : linux
 
-export class Computador {
-  private navegadores = new Map<string, Navegador>()
+export class Computer {
+  private navegadores = new Map<string, Browser>()
   private filaDoMouseETeclado: Promise<unknown> = Promise.resolve()
 
   constructor(
     private raiz: string,
-    private avisaQuemUsa: (agente: string, acao: string) => void = () => {},
+    private avisaQuemUsa: (agent: string, action: string) => void = () => {},
   ) {}
 
-  private vez<T>(agente: string, acao: string, f: () => T | Promise<T>): Promise<T> {
+  private time<T>(agent: string, action: string, f: () => T | Promise<T>): Promise<T> {
     const r = this.filaDoMouseETeclado.then(() => {
-      this.avisaQuemUsa(agente, acao)
+      this.avisaQuemUsa(agent, action)
       return f()
     })
     this.filaDoMouseETeclado = r.catch(() => {})
     return r
   }
 
-  pasta(agente: string) {
-    const p = join(this.raiz, 'agentes', agente.replace(/[^a-zA-Z0-9_-]/g, ''))
+  pasta(agent: string) {
+    const p = join(this.raiz, 'agentes', agent.replace(/[^a-zA-Z0-9_-]/g, ''))
     mkdirSync(p, { recursive: true })
     return p
   }
 
-  display(_agente: string): number | null {
+  display(_agent: string): number | null {
     return null
   }
 
-  foto(agente: string) {
-    return this.vez(agente, 'viu a tela', () => driver.foto())
+  foto(agent: string) {
+    return this.time(agent, 'viu a tela', () => driver.foto())
   }
 
-  miniatura(_agente: string, _largura?: number): Promise<null> {
+  miniatura(_agent: string, _width?: number): Promise<null> {
     return Promise.resolve(null)
   }
 
-  nomeia(_agente: string, _nome: string) {}
+  nomeia(_agent: string, _name: string) {}
 
-  mouse(agente: string, o: Mouse) {
-    return this.vez(agente, `mouse: ${o.acao}`, () => {
+  mouse(agent: string, o: Mouse) {
+    return this.time(agent, `mouse: ${o.acao}`, () => {
       driver.mouse(o)
       return { ok: true }
     })
   }
 
-  teclado(agente: string, o: { texto?: string | undefined; teclas?: string | undefined }) {
-    return this.vez(agente, 'teclado', () => {
+  teclado(agent: string, o: { texto?: string | undefined; teclas?: string | undefined }) {
+    return this.time(agent, 'teclado', () => {
       if (o.texto) driver.texto(o.texto)
       if (o.teclas) driver.teclas(o.teclas.split(/\s+/).filter(Boolean))
       return { ok: true }
     })
   }
 
-  navegador(agente: string, url: string) {
-    return this.vez(agente, `abriu ${url}`, async () => {
-      const bin = acharNavegador()
+  navegador(agent: string, url: string) {
+    return this.time(agent, `abriu ${url}`, async () => {
+      const bin = findBrowser()
       if (!bin) throw new Error(t('browser.noChrome'))
-      const perfil = join(this.pasta(agente), '.navegador')
-      const args = [`--user-data-dir=${perfil}`, '--no-first-run', '--no-default-browser-check', url]
-      const aberto = this.navegadores.get(agente)
-      if (aberto?.aberto) {
+      const profile = join(this.pasta(agent), '.navegador')
+      const args = [`--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', url]
+      const open = this.navegadores.get(agent)
+      if (open?.aberto) {
         try {
-          await aberto.abre(url)
+          await open.abre(url)
           return { ok: true }
         } catch {
-          aberto.kill()
+          open.kill()
           await Bun.sleep(500)
         }
       }
-      this.navegadores.set(agente, lancaNavegador(bin, args))
+      this.navegadores.set(agent, launchBrowser(bin, args))
       await Bun.sleep(1500)
       return { ok: true }
     })
   }
 
-  fechaNavegador(agente: string) {
-    return this.vez(agente, 'fechou o navegador', async () => {
-      this.navegadores.get(agente)?.kill()
-      this.navegadores.delete(agente)
+  fechaNavegador(agent: string) {
+    return this.time(agent, 'fechou o navegador', async () => {
+      this.navegadores.get(agent)?.kill()
+      this.navegadores.delete(agent)
       await Bun.sleep(500)
       return { ok: true }
     })
   }
 
-  pagina(agente: string, a: AcaoPagina) {
-    const nav = this.navegadores.get(agente)
+  pagina(agent: string, a: PageAction) {
+    const nav = this.navegadores.get(agent)
     if (!nav?.aberto) throw new Error(t('browser.notOpen'))
-    return this.vez(agente, t('page.action', { acao: a.acao }), () => naPagina(nav, a))
+    return this.time(agent, t('page.action', { acao: a.acao }), () => inPage(nav, a))
   }
 
-  async abreVnc(_agente: string): Promise<Socket> {
+  async abreVnc(_agent: string): Promise<Socket> {
     throw new Error(t('screen.noLive'))
   }
 
-  desliga(agente: string) {
-    this.navegadores.get(agente)?.kill()
-    this.navegadores.delete(agente)
+  desliga(agent: string) {
+    this.navegadores.get(agent)?.kill()
+    this.navegadores.delete(agent)
   }
 
   abertas() {

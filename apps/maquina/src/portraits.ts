@@ -12,41 +12,41 @@ import { dirname, join, relative, resolve, sep } from 'node:path'
 import { spawnSync } from 'bun'
 import { t } from './i18n'
 
-export type LimitesRetrato = {
+export type PortraitLimits = {
   retratosPorAgente: number
   maxBytesPorArquivo: number
   maxBytesDaPasta: number
 }
 
-export const LIMITES_PADRAO: LimitesRetrato = {
+export const DEFAULT_LIMITS: PortraitLimits = {
   retratosPorAgente: 20,
   maxBytesPorArquivo: 20 * 1024 * 1024,
   maxBytesDaPasta: 500 * 1024 * 1024,
 }
 
-const FORA = new Set(['.navegador', 'node_modules'])
+const OUTSIDE = new Set(['.navegador', 'node_modules'])
 
-export type Retrato = { id: string; criado: number }
-export type ResultadoRetrato = { ok: true; id: string; foraGrandes: string[] } | { ok: false; motivo: string }
-export type Mudancas = { criados: string[]; alterados: string[]; apagados: string[] }
-export type ResultadoVolta =
+export type Portrait = { id: string; criado: number }
+export type PortraitResult = { ok: true; id: string; foraGrandes: string[] } | { ok: false; motivo: string }
+export type Changes = { criados: string[]; alterados: string[]; apagados: string[] }
+export type RollbackResult =
   | { ok: true; antes: string | null; restaurados: string[]; removidos: string[]; recusados: string[] }
   | { ok: false; erro: string }
 
 const ID = /^[0-9]{13}-[0-9a-f]{6}$/
 
-export class Retratos {
+export class Portraits {
   constructor(
     private raiz: string,
-    private limites: LimitesRetrato = LIMITES_PADRAO,
+    private limites: PortraitLimits = DEFAULT_LIMITS,
   ) {}
 
-  private repo(agente: string) {
-    return join(this.raiz, 'retratos', `${agente.replace(/[^a-zA-Z0-9_-]/g, '')}.git`)
+  private repo(agent: string) {
+    return join(this.raiz, 'retratos', `${agent.replace(/[^a-zA-Z0-9_-]/g, '')}.git`)
   }
 
-  private git(agente: string, pasta: string, args: string[], input?: string) {
-    const repo = this.repo(agente)
+  private git(agent: string, folder: string, args: string[], input?: string) {
+    const repo = this.repo(agent)
     const r = spawnSync(
       [
         'git',
@@ -65,13 +65,13 @@ export class Retratos {
         ...args,
       ],
       {
-        cwd: pasta,
+        cwd: folder,
         stdin: input === undefined ? undefined : Buffer.from(input),
         env: {
           PATH: process.env.PATH ?? '',
           HOME: this.raiz,
           GIT_DIR: repo,
-          GIT_WORK_TREE: pasta,
+          GIT_WORK_TREE: folder,
           GIT_INDEX_FILE: join(repo, 'indice'),
           GIT_AUTHOR_NAME: 'retrato',
           GIT_AUTHOR_EMAIL: 'retrato@local',
@@ -84,8 +84,8 @@ export class Retratos {
     return { ok: r.exitCode === 0, out: r.stdout.toString(), err: r.stderr.toString() }
   }
 
-  private prepara(agente: string) {
-    const repo = this.repo(agente)
+  private prepare(agent: string) {
+    const repo = this.repo(agent)
     mkdirSync(dirname(repo), { recursive: true, mode: 0o700 })
     chmodSync(dirname(repo), 0o700)
     if (!existsSync(join(repo, 'HEAD'))) {
@@ -96,69 +96,69 @@ export class Retratos {
     return true
   }
 
-  private varre(pasta: string) {
+  private varre(folder: string) {
     let total = 0
-    const grandes: string[] = []
+    const large: string[] = []
     const repos: string[] = []
     const anda = (dir: string) => {
       for (const e of readdirSync(dir, { withFileTypes: true })) {
-        if (FORA.has(e.name) && dir === pasta) continue
+        if (OUTSIDE.has(e.name) && dir === folder) continue
         if (e.name === 'node_modules' || e.name === '.git') continue
         const p = join(dir, e.name)
         if (e.isDirectory()) {
-          if (existsSync(join(p, '.git'))) repos.push(relative(pasta, p).split(sep).join('/'))
+          if (existsSync(join(p, '.git'))) repos.push(relative(folder, p).split(sep).join('/'))
           else anda(p)
         } else if (e.isFile()) {
           const t = lstatSync(p).size
-          if (t > this.limites.maxBytesPorArquivo) grandes.push(relative(pasta, p).split(sep).join('/'))
+          if (t > this.limites.maxBytesPorArquivo) large.push(relative(folder, p).split(sep).join('/'))
           else total += t
         }
       }
     }
-    anda(pasta)
-    return { total, grandes, repos }
+    anda(folder)
+    return { total, grandes: large, repos }
   }
 
-  private regrasDeFora(agente: string, grandes: string[]) {
+  private outsideRules(agent: string, large: string[]) {
     const esc = (s: string) => `/${s.replace(/([\\*?[\]!#])/g, '\\$1')}`
-    const linhas = ['.navegador/', 'node_modules/', ...grandes.map(esc)]
-    mkdirSync(join(this.repo(agente), 'info'), { recursive: true })
-    writeFileSync(join(this.repo(agente), 'info', 'exclude'), `${linhas.join('\n')}\n`)
+    const lines = ['.navegador/', 'node_modules/', ...large.map(esc)]
+    mkdirSync(join(this.repo(agent), 'info'), { recursive: true })
+    writeFileSync(join(this.repo(agent), 'info', 'exclude'), `${lines.join('\n')}\n`)
   }
 
-  private gravaArvoreAtual(agente: string, pasta: string, grandes: string[]) {
-    this.regrasDeFora(agente, grandes)
-    const a = this.git(agente, pasta, ['add', '-A', '.'])
+  private recordCurrentTree(agent: string, folder: string, large: string[]) {
+    this.outsideRules(agent, large)
+    const a = this.git(agent, folder, ['add', '-A', '.'])
     if (!a.ok) return null
-    const w = this.git(agente, pasta, ['write-tree'])
+    const w = this.git(agent, folder, ['write-tree'])
     return w.ok ? w.out.trim() : null
   }
 
-  tirar(agente: string, pasta: string): ResultadoRetrato {
+  take(agent: string, folder: string): PortraitResult {
     try {
-      if (!this.prepara(agente)) return { ok: false, motivo: t('snapshot.git') }
-      const { total, grandes, repos } = this.varre(pasta)
+      if (!this.prepare(agent)) return { ok: false, motivo: t('snapshot.git') }
+      const { total, grandes, repos } = this.varre(folder)
       if (total > this.limites.maxBytesDaPasta) {
         return { ok: false, motivo: t('snapshot.tooBig', { mb: Math.round(total / 1048576) }) }
       }
-      const arv = this.gravaArvoreAtual(agente, pasta, [...grandes, ...repos])
+      const arv = this.recordCurrentTree(agent, folder, [...grandes, ...repos])
       if (!arv) return { ok: false, motivo: t('snapshot.readFailed') }
-      const c = this.git(agente, pasta, ['commit-tree', arv, '-m', 'retrato'])
+      const c = this.git(agent, folder, ['commit-tree', arv, '-m', 'retrato'])
       if (!c.ok) return { ok: false, motivo: t('snapshot.saveFailed') }
       const id = `${Date.now()}-${Math.random().toString(16).slice(2, 8).padEnd(6, '0')}`
-      if (!this.git(agente, pasta, ['update-ref', `refs/retratos/${id}`, c.out.trim()]).ok) {
+      if (!this.git(agent, folder, ['update-ref', `refs/retratos/${id}`, c.out.trim()]).ok) {
         return { ok: false, motivo: t('snapshot.saveFailed') }
       }
-      this.poda(agente, pasta)
+      this.prune(agent, folder)
       return { ok: true, id, foraGrandes: grandes }
     } catch (e) {
       return { ok: false, motivo: e instanceof Error ? e.message : t('snapshot.error') }
     }
   }
 
-  lista(agente: string, pasta: string): Retrato[] {
-    if (!existsSync(join(this.repo(agente), 'HEAD'))) return []
-    const r = this.git(agente, pasta, ['for-each-ref', '--format=%(refname:short)', 'refs/retratos'])
+  list(agent: string, folder: string): Portrait[] {
+    if (!existsSync(join(this.repo(agent), 'HEAD'))) return []
+    const r = this.git(agent, folder, ['for-each-ref', '--format=%(refname:short)', 'refs/retratos'])
     return r.out
       .split('\n')
       .map((l) => l.trim().replace(/^retratos\//, ''))
@@ -168,41 +168,41 @@ export class Retratos {
       .map((id) => ({ id, criado: Number(id.slice(0, 13)) }))
   }
 
-  private poda(agente: string, pasta: string) {
-    const velhos = this.lista(agente, pasta).slice(this.limites.retratosPorAgente)
-    if (velhos.length === 0) return
-    for (const v of velhos) this.git(agente, pasta, ['update-ref', '-d', `refs/retratos/${v.id}`])
-    this.git(agente, pasta, ['gc', '--prune=now', '-q'])
+  private prune(agent: string, folder: string) {
+    const old = this.list(agent, folder).slice(this.limites.retratosPorAgente)
+    if (old.length === 0) return
+    for (const v of old) this.git(agent, folder, ['update-ref', '-d', `refs/retratos/${v.id}`])
+    this.git(agent, folder, ['gc', '--prune=now', '-q'])
   }
 
-  private diff(agente: string, pasta: string, id: string) {
-    if (!ID.test(id) || !this.lista(agente, pasta).some((r) => r.id === id)) return null
-    const { grandes, repos } = this.varre(pasta)
-    const atual = this.gravaArvoreAtual(agente, pasta, [...grandes, ...repos])
-    if (!atual) return null
-    const d = this.git(agente, pasta, [
+  private diff(agent: string, folder: string, id: string) {
+    if (!ID.test(id) || !this.list(agent, folder).some((r) => r.id === id)) return null
+    const { grandes, repos } = this.varre(folder)
+    const current = this.recordCurrentTree(agent, folder, [...grandes, ...repos])
+    if (!current) return null
+    const d = this.git(agent, folder, [
       'diff-tree',
       '-r',
       '--no-renames',
       '-z',
       '--raw',
       `refs/retratos/${id}`,
-      atual,
+      current,
     ])
     if (!d.ok) return null
-    const partes = d.out.split('\0').filter(Boolean)
-    const itens: { s: string; caminho: string }[] = []
-    for (let i = 0; i + 1 < partes.length; i += 2) {
-      itens.push({ s: (partes[i] ?? '').trim().split(/\s+/).pop()?.[0] ?? '', caminho: partes[i + 1] ?? '' })
+    const parts = d.out.split('\0').filter(Boolean)
+    const items: { s: string; caminho: string }[] = []
+    for (let i = 0; i + 1 < parts.length; i += 2) {
+      items.push({ s: (parts[i] ?? '').trim().split(/\s+/).pop()?.[0] ?? '', caminho: parts[i + 1] ?? '' })
     }
-    return itens
+    return items
   }
 
-  mudancas(agente: string, pasta: string, id: string): Mudancas | null {
-    const itens = this.diff(agente, pasta, id)
-    if (!itens) return null
-    const m: Mudancas = { criados: [], alterados: [], apagados: [] }
-    for (const i of itens) {
+  changes(agent: string, folder: string, id: string): Changes | null {
+    const items = this.diff(agent, folder, id)
+    if (!items) return null
+    const m: Changes = { criados: [], alterados: [], apagados: [] }
+    for (const i of items) {
       if (i.s === 'A') m.criados.push(i.caminho)
       else if (i.s === 'D') m.apagados.push(i.caminho)
       else m.alterados.push(i.caminho)
@@ -210,72 +210,72 @@ export class Retratos {
     return m
   }
 
-  volta(agente: string, pasta: string, id: string, emExecucao: boolean): ResultadoVolta {
-    if (emExecucao) return { ok: false, erro: t('snapshot.running') }
-    const itens = this.diff(agente, pasta, id)
-    if (!itens) return { ok: false, erro: t('snapshot.missing') }
-    const antes = this.tirar(agente, pasta)
-    const base = realpathSync(pasta)
+  rollback(agent: string, folder: string, id: string, inRun: boolean): RollbackResult {
+    if (inRun) return { ok: false, erro: t('snapshot.running') }
+    const items = this.diff(agent, folder, id)
+    if (!items) return { ok: false, erro: t('snapshot.missing') }
+    const before = this.take(agent, folder)
+    const base = realpathSync(folder)
     const restaurados: string[] = []
     const removidos: string[] = []
-    const recusados: string[] = []
-    for (const i of itens) {
-      const alvo = this.alvoSeguro(base, i.caminho)
-      if (!alvo) {
-        recusados.push(i.caminho)
+    const rejected: string[] = []
+    for (const i of items) {
+      const target = this.safeTarget(base, i.caminho)
+      if (!target) {
+        rejected.push(i.caminho)
         continue
       }
       if (i.s === 'A') {
-        rmSync(alvo, { force: true, recursive: true })
+        rmSync(target, { force: true, recursive: true })
         removidos.push(i.caminho)
         continue
       }
-      const modo = this.git(agente, pasta, ['ls-tree', `refs/retratos/${id}`, '--', i.caminho]).out.split(
+      const mode = this.git(agent, folder, ['ls-tree', `refs/retratos/${id}`, '--', i.caminho]).out.split(
         ' ',
       )[0]
-      if (modo === '120000' || modo === '160000') {
-        recusados.push(i.caminho)
+      if (mode === '120000' || mode === '160000') {
+        rejected.push(i.caminho)
         continue
       }
       const blob = spawnSync(['git', 'cat-file', 'blob', `refs/retratos/${id}:${i.caminho}`], {
-        env: { GIT_DIR: this.repo(agente), PATH: process.env.PATH ?? '' },
+        env: { GIT_DIR: this.repo(agent), PATH: process.env.PATH ?? '' },
       })
       if (blob.exitCode !== 0) {
-        recusados.push(i.caminho)
+        rejected.push(i.caminho)
         continue
       }
       try {
-        mkdirSync(dirname(alvo), { recursive: true })
-        let atual: ReturnType<typeof lstatSync> | null = null
+        mkdirSync(dirname(target), { recursive: true })
+        let current: ReturnType<typeof lstatSync> | null = null
         try {
-          atual = lstatSync(alvo)
+          current = lstatSync(target)
         } catch {}
-        if (atual?.isDirectory()) rmSync(alvo, { recursive: true, force: true })
-        else if (atual) rmSync(alvo, { force: true })
-        writeFileSync(alvo, blob.stdout, { mode: modo === '100755' ? 0o755 : 0o644, flag: 'wx' })
+        if (current?.isDirectory()) rmSync(target, { recursive: true, force: true })
+        else if (current) rmSync(target, { force: true })
+        writeFileSync(target, blob.stdout, { mode: mode === '100755' ? 0o755 : 0o644, flag: 'wx' })
       } catch {
-        recusados.push(i.caminho)
+        rejected.push(i.caminho)
         continue
       }
       restaurados.push(i.caminho)
     }
-    return { ok: true, antes: antes.ok ? antes.id : null, restaurados, removidos, recusados }
+    return { ok: true, antes: before.ok ? before.id : null, restaurados, removidos, recusados: rejected }
   }
 
-  private alvoSeguro(base: string, caminho: string): string | null {
-    if (!caminho || caminho.startsWith('/') || caminho.split('/').includes('..')) return null
-    const alvo = resolve(base, caminho)
-    if (alvo !== base && !alvo.startsWith(base + sep)) return null
-    let atual = base
-    for (const parte of relative(base, dirname(alvo)).split(sep).filter(Boolean)) {
-      atual = join(atual, parte)
-      if (!existsSync(atual)) break
-      if (lstatSync(atual).isSymbolicLink() || !lstatSync(atual).isDirectory()) return null
+  private safeTarget(base: string, path: string): string | null {
+    if (!path || path.startsWith('/') || path.split('/').includes('..')) return null
+    const target = resolve(base, path)
+    if (target !== base && !target.startsWith(base + sep)) return null
+    let current = base
+    for (const part of relative(base, dirname(target)).split(sep).filter(Boolean)) {
+      current = join(current, part)
+      if (!existsSync(current)) break
+      if (lstatSync(current).isSymbolicLink() || !lstatSync(current).isDirectory()) return null
     }
-    return alvo
+    return target
   }
 
-  apaga(agente: string) {
-    rmSync(this.repo(agente), { recursive: true, force: true })
+  remove(agent: string) {
+    rmSync(this.repo(agent), { recursive: true, force: true })
   }
 }

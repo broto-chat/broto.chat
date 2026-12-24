@@ -1,49 +1,49 @@
-export interface UsoDeTela {
+export interface ScreenUsageSummary {
   conversaId: string | null
   agenteId: string
   em: number
   acoes: number
 }
 
-export interface UsosDaTela {
-  ultimo: UsoDeTela | null
-  recentes: UsoDeTela[]
+export interface ScreenUsages {
+  ultimo: ScreenUsageSummary | null
+  recentes: ScreenUsageSummary[]
 }
 
-export const JANELA_USO_MS = 120_000
-const MAX_USOS = 20
+export const USAGE_WINDOW_MS = 120_000
+const MAX_USAGES = 20
 
-export class RegistroDeUso {
-  private porTela = new Map<string, UsoDeTela[]>()
+export class UsageRecord {
+  private porTela = new Map<string, ScreenUsageSummary[]>()
   constructor(private agora: () => number = Date.now) {}
 
-  registra(tela: string, agenteId: string, conversaId?: string | null) {
+  register(screen: string, agentId: string, conversationId?: string | null) {
     const t = this.agora()
-    const lista = this.ultimoMaisOsDaJanela(tela, t)
-    const conversa = conversaId ?? null
-    const ja = lista.find((u) => u.conversaId === conversa && u.agenteId === agenteId)
-    if (ja) {
-      ja.em = t
-      ja.acoes++
-    } else lista.push({ conversaId: conversa, agenteId, em: t, acoes: 1 })
-    lista.sort((a, b) => b.em - a.em)
-    lista.splice(MAX_USOS)
-    this.porTela.set(tela, lista)
+    const list = this.lastPlusWindowOnes(screen, t)
+    const conversation = conversationId ?? null
+    const already = list.find((u) => u.conversaId === conversation && u.agenteId === agentId)
+    if (already) {
+      already.em = t
+      already.acoes++
+    } else list.push({ conversaId: conversation, agenteId: agentId, em: t, acoes: 1 })
+    list.sort((a, b) => b.em - a.em)
+    list.splice(MAX_USAGES)
+    this.porTela.set(screen, list)
   }
 
-  usos(tela: string): UsosDaTela {
+  usages(screen: string): ScreenUsages {
     const t = this.agora()
-    const todos = this.porTela.get(tela) ?? []
-    const recentes = todos.filter((u) => t - u.em <= JANELA_USO_MS).map((u) => ({ ...u }))
-    return { ultimo: todos[0] ? { ...todos[0] } : null, recentes }
+    const all = this.porTela.get(screen) ?? []
+    const recent = all.filter((u) => t - u.em <= USAGE_WINDOW_MS).map((u) => ({ ...u }))
+    return { ultimo: all[0] ? { ...all[0] } : null, recentes: recent }
   }
 
-  esquece(tela: string) {
-    this.porTela.delete(tela)
+  forget(screen: string) {
+    this.porTela.delete(screen)
   }
 
-  private ultimoMaisOsDaJanela(tela: string, t: number) {
-    const lista = this.porTela.get(tela) ?? []
-    return lista.filter((u, i) => i === 0 || t - u.em <= JANELA_USO_MS)
+  private lastPlusWindowOnes(screen: string, t: number) {
+    const list = this.porTela.get(screen) ?? []
+    return list.filter((u, i) => i === 0 || t - u.em <= USAGE_WINDOW_MS)
   }
 }

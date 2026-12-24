@@ -1,84 +1,94 @@
-import type { Agente, Conversa, Setor } from '@broto/tipos'
-import { type Chave, t } from '../comum/i18n'
-
-export type Agrupamento = 'setor' | 'tipo' | 'atividade'
-
-export const AGRUPAMENTOS: readonly (readonly [Agrupamento, Chave])[] = [
-  ['setor', 'shell.list.groupBy.sector'],
-  ['tipo', 'shell.list.groupBy.kind'],
-  ['atividade', 'shell.list.groupBy.activity'],
-]
+import type { Agent, Conversation, Department, InboxItem } from '@broto/types'
+import { t } from '../comum/i18n'
 
 export interface ItemDaLista {
   chave: string
-  agente?: Agente
-  conversa?: Conversa
+  agente?: Agent
+  conversa?: Conversation
 }
 
 export interface Grupo<T> {
   chave: string
   nome: string
-  cor: string | null
+  marca: 'precisa' | 'trabalhando' | null
+  recolhe: boolean
   itens: T[]
 }
 
-export function setorDoCanal(agentesDoCanal: readonly string[], agentes: readonly Agente[]): string | null {
-  const setores = new Set(
-    agentesDoCanal.flatMap((id) => {
-      const a = agentes.find((x) => x.id === id)
-      return a ? [a.setorId] : []
-    }),
-  )
-  if (setores.size !== 1) return null
-  return [...setores][0] ?? null
+export type Pedido = 'aprovacao' | 'proposta' | 'pergunta' | 'revisao' | 'falha'
+
+const ORDEM_DOS_PEDIDOS: readonly Pedido[] = ['aprovacao', 'pergunta', 'proposta', 'revisao', 'falha']
+
+export function pedidosPorAgente(
+  itens: readonly InboxItem[] | undefined,
+  aprovacoes: readonly { agenteId: string }[],
+): Map<string, Pedido> {
+  const pedidos = new Map<string, Pedido>()
+  const marca = (agente: string, tipo: Pedido) => {
+    const antes = pedidos.get(agente)
+    if (!antes || ORDEM_DOS_PEDIDOS.indexOf(tipo) < ORDEM_DOS_PEDIDOS.indexOf(antes))
+      pedidos.set(agente, tipo)
+  }
+  for (const a of aprovacoes) marca(a.agenteId, 'aprovacao')
+  for (const i of itens ?? [])
+    if (i.pendente && i.agenteId && (ORDEM_DOS_PEDIDOS as readonly string[]).includes(i.tipo))
+      marca(i.agenteId, i.tipo as Pedido)
+  return pedidos
 }
 
-export function podeAgruparPorSetor(setores: readonly Setor[], agentes: readonly Agente[]): boolean {
-  const ids = new Set(setores.map((s) => s.id))
-  return new Set(agentes.flatMap((a) => (a.setorId && ids.has(a.setorId) ? [a.setorId] : []))).size >= 2
-}
-
-export function agrupa<T extends ItemDaLista>(
+export function agrupaLateral<T extends ItemDaLista>(
   itens: readonly T[],
-  modo: Agrupamento,
-  { setores, canais }: { setores: readonly Setor[]; canais: ReadonlyMap<string, string | null> },
+  {
+    setores,
+    pedidos,
+    ocupados,
+    fixadas,
+  }: {
+    setores: readonly Department[]
+    pedidos: ReadonlyMap<string, unknown>
+    ocupados: ReadonlySet<string>
+    fixadas: readonly string[]
+  },
 ): Grupo<T>[] {
-  if (modo === 'atividade')
-    return itens.length ? [{ chave: 'tudo', nome: '', cor: null, itens: [...itens] }] : []
-  const grupos: Grupo<T>[] =
-    modo === 'tipo'
-      ? [
-          { chave: 'agentes', nome: t('shell.list.agents'), cor: null, itens: itens.filter((i) => i.agente) },
-          {
-            chave: 'canais',
-            nome: t('shell.list.channels'),
-            cor: null,
-            itens: itens.filter((i) => !i.agente),
-          },
-        ]
-      : [
-          ...[...setores]
-            .sort((x, y) => x.ordem - y.ordem)
-            .map((s) => ({
-              chave: s.id,
-              nome: s.nome,
-              cor: s.cor,
-              itens: itens.filter((i) => setorDoItem(i, canais) === s.id),
-            })),
-          {
-            chave: 'time',
-            nome: t('shell.list.wholeTeam'),
-            cor: null,
-            itens: itens.filter((i) => {
-              const s = setorDoItem(i, canais)
-              return !s || !setores.some((x) => x.id === s)
-            }),
-          },
-        ]
+  const agentes = itens.filter((i) => i.agente && !fixadas.includes(i.chave))
+  const precisam = agentes.filter((i) => pedidos.has(i.chave))
+  const trabalhando = agentes.filter((i) => !pedidos.has(i.chave) && ocupados.has(i.chave))
+  const resto = agentes.filter((i) => !pedidos.has(i.chave) && !ocupados.has(i.chave))
+  const porSetor = [...setores]
+    .sort((x, y) => x.ordem - y.ordem)
+    .map((s) => ({
+      chave: s.id,
+      nome: s.nome,
+      marca: null,
+      recolhe: true,
+      itens: resto.filter((i) => i.agente?.setorId === s.id),
+    }))
+  const semSetor = resto.filter((i) => !setores.some((s) => s.id === i.agente?.setorId))
+  const grupos: Grupo<T>[] = [
+    {
+      chave: 'fixadas',
+      nome: t('shell.list.pinned'),
+      marca: null,
+      recolhe: false,
+      itens: fixadas.flatMap((c) => itens.filter((i) => i.chave === c)),
+    },
+    { chave: 'precisa', nome: t('shell.list.needsYou'), marca: 'precisa', recolhe: false, itens: precisam },
+    {
+      chave: 'trabalhando',
+      nome: t('shell.list.workingGroup'),
+      marca: 'trabalhando',
+      recolhe: false,
+      itens: trabalhando,
+    },
+    ...porSetor,
+    { chave: 'agentes', nome: t('shell.list.agents'), marca: null, recolhe: true, itens: semSetor },
+    {
+      chave: 'canais',
+      nome: t('shell.list.channels'),
+      marca: null,
+      recolhe: false,
+      itens: itens.filter((i) => !i.agente && !fixadas.includes(i.chave)),
+    },
+  ]
   return grupos.filter((g) => g.itens.length > 0)
-}
-
-function setorDoItem(i: ItemDaLista, canais: ReadonlyMap<string, string | null>) {
-  if (i.agente) return i.agente.setorId
-  return i.conversa ? (canais.get(i.conversa.id) ?? null) : null
 }

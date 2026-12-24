@@ -3,9 +3,9 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { CHAPEUS_BROTO, CORES_BROTO, EXPRESSOES_BROTO } from '../packages/tipos/src/aparencia'
-import { gestosDoMapa } from '../packages/tipos/src/brotoVivo'
-import { CORES_AGENTE_NOTCH } from '../packages/tipos/src/notch'
+import { BROTO_COLORS, BROTO_EXPRESSIONS, BROTO_HATS } from '../packages/types/src/appearance'
+import { mapGestures } from '../packages/types/src/livingBroto'
+import { NOTCH_AGENT_COLORS } from '../packages/types/src/notch'
 import { difMotor } from './traz-mascote'
 
 export interface IdsMascote {
@@ -28,7 +28,7 @@ export function lerIdsMascote(pasta: string): IdsMascote {
   return {
     cores: tokens.cores.map((c) => c.id),
     expressoes: tokens.expressoes.map((e) => e.id),
-    chapeus: lista(/type AcessorioId =([^\n]+)/),
+    chapeus: lista(/type AccessoryId =([^\n]+)/),
     gestos: [...catalogo.matchAll(/^ {4}id: '([^']+)'/gm)].map((m) => m[1] as string),
   }
 }
@@ -49,11 +49,11 @@ function difSubconjunto(nome: string, app: readonly string[], mascote: readonly 
 
 export function comparaIds(m: IdsMascote): string[] {
   return [
-    ...dif('colors (CORES_BROTO)', CORES_BROTO, m.cores),
-    ...dif('notch colors (CORES_AGENTE_NOTCH)', CORES_AGENTE_NOTCH, m.cores),
-    ...difSubconjunto('hats (CHAPEUS_BROTO)', CHAPEUS_BROTO, m.chapeus),
-    ...dif('expressions (EXPRESSOES_BROTO)', EXPRESSOES_BROTO, m.expressoes),
-    ...difSubconjunto('living Broto gestures (GESTOS_VIVO)', gestosDoMapa(), m.gestos),
+    ...dif('colors (BROTO_COLORS)', BROTO_COLORS, m.cores),
+    ...dif('notch colors (NOTCH_AGENT_COLORS)', NOTCH_AGENT_COLORS, m.cores),
+    ...difSubconjunto('hats (BROTO_HATS)', BROTO_HATS, m.chapeus),
+    ...dif('expressions (BROTO_EXPRESSIONS)', BROTO_EXPRESSIONS, m.expressoes),
+    ...difSubconjunto('living Broto gestures (LIVING_GESTURES)', mapGestures(), m.gestos),
   ]
 }
 

@@ -1,4 +1,4 @@
-import { traduz } from '@broto/tipos'
+import { translate } from '@broto/types'
 import { Animated, StyleSheet, View } from 'react-native'
 import { usePulso } from '../ganchos/animacao'
 import { AVATAR_LISTA, ESPACO, LADO, LINHA_LISTA } from './ritmo'
@@ -8,7 +8,7 @@ export function EsqueletoDeLista({ linhas = 6 }: { linhas?: number }) {
   const cores = useCores()
   const pulso = usePulso(0.5, 1, 700)
   return (
-    <Animated.View style={{ opacity: pulso }} accessibilityLabel={traduz('common.loading')}>
+    <Animated.View style={{ opacity: pulso }} accessibilityLabel={translate('common.loading')}>
       {Array.from({ length: linhas }, (_, i) => (
         <View key={i} style={estilos.linha}>
           <View style={[estilos.avatar, { backgroundColor: cores.elevada }]} />

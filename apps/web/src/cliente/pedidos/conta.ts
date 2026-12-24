@@ -1,18 +1,18 @@
 import type {
-  Cargo,
-  ClaudeCodeDoGithub,
-  Convite,
-  Escopo,
-  EstadoAtualizacao,
-  ItemDoPlano,
-  Pessoa,
-  Preferencias,
-  Provedor,
-  SaudeServidor,
-  Sessao,
+  GithubClaudeCode,
+  InboxHealthServer,
+  Invite,
+  Person,
+  Preferences,
+  Provider,
+  Role,
+  Scope,
+  Session,
+  TeamPlanItem,
+  UpdateState,
   Workspace,
-} from '@broto/tipos'
-import { traduz } from '@broto/tipos'
+} from '@broto/types'
+import { translate } from '@broto/types'
 import {
   api,
   type Conta,
@@ -30,17 +30,16 @@ export const apiConta = {
   infoServidor: () =>
     pede<{ ok: boolean; app: string; versao: string; publico: string | null }>('GET', '/health'),
   conta: () => pede<Conta>('GET', '/account'),
-  atualizacao: () => pede<EstadoAtualizacao>('GET', '/server/update'),
-  procuraAtualizacao: () => pede<EstadoAtualizacao>('POST', '/server/update/check'),
-  aplicaAtualizacao: () => pede<EstadoAtualizacao>('POST', '/server/update/apply'),
-  saudeServidor: (ws: string) => pede<SaudeServidor>('GET', w(ws, '/server/health')),
+  atualizacao: () => pede<UpdateState>('GET', '/server/update'),
+  procuraAtualizacao: () => pede<UpdateState>('POST', '/server/update/check'),
+  aplicaAtualizacao: () => pede<UpdateState>('POST', '/server/update/apply'),
+  saudeServidor: (ws: string) => pede<InboxHealthServer>('GET', w(ws, '/server/health')),
   copiaServidor: () => pede<{ destino: string }>('POST', '/server/backup'),
   discoServidor: () => pede<OcupacaoServidor>('GET', '/server/disk'),
   apagaCopiasAntigas: () => pede<{ apagadas: number; bytes: number }>('POST', '/server/disk/old-backups'),
-  notasVersao: () => pede<import('@broto/tipos/versoes').NotasDaVersao>('GET', '/conta/notas-versao'),
+  notasVersao: () => pede<import('@broto/types/versions').VersionNotes>('GET', '/conta/notas-versao'),
   vistoNotasVersao: () => pede<{ ok: boolean }>('POST', '/account/release-notes/viewed'),
-  mudaAtualizacao: (automatica: boolean) =>
-    pede<EstadoAtualizacao>('PATCH', '/server/update', { automatica }),
+  mudaAtualizacao: (automatica: boolean) => pede<UpdateState>('PATCH', '/server/update', { automatica }),
   relataErro: (ws: string, d: { tipo: string; mensagem: string; onde?: string }) =>
     pede<{ ok: boolean }>('POST', w(ws, '/errors'), d),
   cadastro: (d: { nome: string; email: string; senha: string; workspace?: string; convite?: string }) =>
@@ -55,8 +54,8 @@ export const apiConta = {
   entradaLocalDisponivel: () => pede<{ disponivel: boolean }>('GET', '/account/sign-in-this-computer'),
   entraNesteComputador: (bilhete: string) =>
     pede<Conta>('POST', '/account/sign-in-this-computer', { bilhete }),
-  mudaConta: (d: { nome?: string; foto?: string | null; idioma?: Pessoa['idioma'] }) =>
-    pede<Pessoa>('PATCH', '/account', d),
+  mudaConta: (d: { nome?: string; foto?: string | null; idioma?: Person['idioma'] }) =>
+    pede<Person>('PATCH', '/account', d),
   mudaSenha: (atual: string, nova: string, extra: { codigo?: string; apagarTokens?: boolean } = {}) =>
     pede<SenhaTrocada>('POST', '/account/password', { atual, nova, ...extra }),
   emiteParearCelular: () =>
@@ -77,31 +76,31 @@ export const apiConta = {
   tiraPush: (id: string) => pede<{ ok: boolean }>('DELETE', `/push/subscriptions/${id}`),
   desligaPush: (endpoint: string) => pede<{ ok: boolean }>('DELETE', '/push/subscriptions', { endpoint }),
   testaPush: () => pede<{ ok: boolean; aparelhos: number; enviados: number }>('POST', '/push/test'),
-  sessoes: () => pede<Sessao[]>('GET', '/account/sessions'),
+  sessoes: () => pede<Session[]>('GET', '/account/sessions'),
   fechaSessao: (id: string) => pede('DELETE', `/account/sessions/${id}`),
   criaToken: (nome: string) =>
     pede<{ token: string; urlInsegura?: boolean }>('POST', '/account/tokens', { nome }),
   iniciaDoisFatores: () => pede<{ segredo: string; link: string }>('POST', '/account/two-factor/start'),
   ligaDoisFatores: (segredo: string, codigo: string) =>
-    pede<Pessoa>('POST', '/account/two-factor/enable', { segredo, codigo }),
+    pede<Person>('POST', '/account/two-factor/enable', { segredo, codigo }),
   desligaDoisFatores: (senha: string, codigo: string) =>
-    pede<Pessoa>('POST', '/account/two-factor/disable', { senha, codigo }),
+    pede<Person>('POST', '/account/two-factor/disable', { senha, codigo }),
   criaWorkspace: (nome: string) => pede<Workspace>('POST', '/workspaces', { nome }),
   convite: (token: string) =>
-    pede<{ workspace: string; email: string; cargo: Cargo }>('GET', `/invite/${token}`),
+    pede<{ workspace: string; email: string; cargo: Role }>('GET', `/invite/${token}`),
   aceitaConvite: (token: string) =>
     pede<{ workspaceId: string; workspaces: WsComCargo[] }>('POST', `/invite/${token}/accept`),
 
   pessoas: (ws: string) =>
-    pede<{ membros: Membro[]; convites: Convite[]; email: boolean }>('GET', w(ws, '/people')),
-  convida: (ws: string, email: string, cargo: 'admin' | 'membro') =>
-    pede<{ convite: Convite; link: string; enviado: boolean }>('POST', w(ws, '/invites'), { email, cargo }),
+    pede<{ membros: Membro[]; convites: Invite[]; email: boolean }>('GET', w(ws, '/people')),
+  convida: (ws: string, email: string, cargo: 'admin' | 'member') =>
+    pede<{ convite: Invite; link: string; enviado: boolean }>('POST', w(ws, '/invites'), { email, cargo }),
   cancelaConvite: (ws: string, id: string) => pede('DELETE', w(ws, `/invites/${id}`)),
-  mudaCargo: (ws: string, pessoa: string, cargo: Cargo) =>
+  mudaCargo: (ws: string, pessoa: string, cargo: Role) =>
     pede<Membro[]>('PATCH', w(ws, `/members/${pessoa}`), { cargo }),
   mudaCargosDe: (ws: string, pessoa: string, cargos: string[]) =>
     pede<Membro[]>('PATCH', w(ws, `/members/${pessoa}`), { cargos }),
-  mudaVisao: (ws: string, pessoa: string, d: { setores?: string[]; escopo?: Escopo | null }) =>
+  mudaVisao: (ws: string, pessoa: string, d: { setores?: string[]; escopo?: Scope | null }) =>
     pede<Membro[]>('PATCH', w(ws, `/members/${pessoa}`), d),
   sso: (ws: string) =>
     pede<{ segredoGuardado: boolean; volta: string; entrar: string }>('GET', w(ws, '/sso')),
@@ -119,14 +118,14 @@ export const apiConta = {
       `/sso/discover?email=${encodeURIComponent(email)}`,
     ),
   tiraDoTime: (ws: string, pessoa: string) => pede('DELETE', w(ws, `/members/${pessoa}`)),
-  preferencias: (ws: string) => pede<Preferencias>('GET', w(ws, '/preferences')),
-  salvaPreferencias: (ws: string, p: Preferencias) => pede<Preferencias>('PUT', w(ws, '/preferences'), p),
+  preferencias: (ws: string) => pede<Preferences>('GET', w(ws, '/preferences')),
+  salvaPreferencias: (ws: string, p: Preferences) => pede<Preferences>('PUT', w(ws, '/preferences'), p),
   urlExportar: (ws: string) => `/api${w(ws, '/export')}`,
   urlExportaConversa: (ws: string, conversaId: string, threadId?: string) =>
     `/api${w(ws, `/conversations/${conversaId}/export`)}${threadId ? `?thread=${encodeURIComponent(threadId)}` : ''}`,
   baixaConversa: async (ws: string, conversaId: string, threadId?: string) => {
     const r = await fetch(api.urlExportaConversa(ws, conversaId, threadId), { credentials: 'same-origin' })
-    if (!r.ok) throw new ErroApi(r.status, traduz('client.downloadFailed'))
+    if (!r.ok) throw new ErroApi(r.status, translate('client.downloadFailed'))
     const nome = /filename\*=UTF-8''([^;]+)/.exec(r.headers.get('content-disposition') ?? '')?.[1]
     const url = URL.createObjectURL(await r.blob())
     const a = document.createElement('a')
@@ -139,14 +138,14 @@ export const apiConta = {
   previaTime: (ws: string, arquivo: unknown, escolha?: string[]) =>
     pede<PreviaTime>('POST', w(ws, '/team/preview'), { arquivo, ...(escolha ? { escolha } : {}) }),
   claudeCodeDoGithub: (ws: string, url: string) =>
-    pede<ClaudeCodeDoGithub>('POST', w(ws, '/team/claude-code/github'), { url }),
+    pede<GithubClaudeCode>('POST', w(ws, '/team/claude-code/github'), { url }),
   importaTime: (
     ws: string,
     arquivo: unknown,
     escolha: string[],
-    cerebro?: { provedor: Provedor; modelo: string },
+    cerebro?: { provedor: Provider; modelo: string },
   ) =>
-    pede<{ itens: ItemDoPlano[]; contagem: Record<string, number> }>('POST', w(ws, '/team/import'), {
+    pede<{ itens: TeamPlanItem[]; contagem: Record<string, number> }>('POST', w(ws, '/team/import'), {
       arquivo,
       escolha,
       ...(cerebro ? { cerebro } : {}),

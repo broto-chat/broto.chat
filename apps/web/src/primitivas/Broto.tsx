@@ -1,14 +1,14 @@
-import { criarAgendador, criarReator, type OpcoesReage, temperamento } from '@broto/mascote/comportamento'
+import { createReactor, createScheduler, type ReactOptions, temperament } from '@broto/mascot/comportamento'
 import {
-  CHAPEUS_BROTO,
-  DORME_APOS_MS,
-  ESTADO_BROTO,
-  type EstadoAgente,
-  estadoVivo,
-  expressaoDoEstado,
-  gestoDeEntrada,
-  rotuloDoBroto,
-} from '@broto/tipos'
+  type AgentState,
+  BROTO_HATS,
+  BROTO_STATE,
+  brotoLabel,
+  entryGesture,
+  livingState,
+  SLEEP_AFTER_MS,
+  stateExpression,
+} from '@broto/types'
 import { createContext, useContext, useRef, useState, useSyncExternalStore } from 'react'
 import type { BrotoPetElement } from '../broto.d'
 import { useVisivel } from '../ganchos/dom'
@@ -27,11 +27,11 @@ export const ChapeuDoAgente = createContext<(agenteId: string | undefined) => st
   () => undefined,
 )
 
-const reator = criarReator()
+const reator = createReactor()
 const orcamento = criarOrcamento()
-const agendador = criarAgendador()
+const agendador = createScheduler()
 
-export function reage(agenteId: string, reacao: string, opcoes?: OpcoesReage) {
+export function reage(agenteId: string, reacao: string, opcoes?: ReactOptions) {
   return reator.reage(agenteId, reacao, opcoes)
 }
 
@@ -127,7 +127,7 @@ function atividade() {
   clearTimeout(relogioOcioso)
   clearTimeout(relogioSono)
   relogioOcioso = setTimeout(() => muda(true), OCIOSO_MS)
-  relogioSono = setTimeout(() => mudaSono(true), DORME_APOS_MS)
+  relogioSono = setTimeout(() => mudaSono(true), SLEEP_AFTER_MS)
 }
 
 function assina(f: () => void) {
@@ -168,7 +168,7 @@ function useSono() {
 
 export function Broto({
   cor = 'ouro',
-  estado: estadoDoAgente = 'parado',
+  estado: estadoDoAgente = 'idle',
   tamanho = 28,
   seguir = false,
   expressao,
@@ -181,7 +181,7 @@ export function Broto({
   aoMontar,
 }: {
   cor?: string
-  estado?: EstadoAgente
+  estado?: AgentState
   tamanho?: number
   seguir?: boolean
   expressao?: string | undefined
@@ -196,19 +196,19 @@ export function Broto({
   const ref = useRef<BrotoPetElement>(null)
   const chapeuDoAgente = useContext(ChapeuDoAgente)(agenteId)
   const idChapeu = chapeu ?? chapeuDoAgente ?? 'nenhum'
-  const acessorio = (CHAPEUS_BROTO as readonly string[]).includes(idChapeu) ? idChapeu : 'nenhum'
+  const acessorio = (BROTO_HATS as readonly string[]).includes(idChapeu) ? idChapeu : 'nenhum'
   const caixa = useRef<HTMLSpanElement>(null)
   const acordado = useAcordado(agenteId)
   const sono = useSono()
-  const base = acordado && estadoDoAgente === 'dormindo' ? 'parado' : estadoDoAgente
-  const vivo = estadoVivo({
+  const base = acordado && estadoDoAgente === 'sleeping' ? 'idle' : estadoDoAgente
+  const vivo = livingState({
     estado: base,
-    paradoHaMs: sono && agenteId && !interativo ? DORME_APOS_MS : 0,
+    paradoHaMs: sono && agenteId && !interativo ? SLEEP_AFTER_MS : 0,
   })
-  const doSono = vivo === 'dormindo' && base === 'parado'
-  const estado: EstadoAgente = doSono ? 'dormindo' : base
-  const expressaoFinal = agenteId && vivo !== 'ocioso' ? expressaoDoEstado(vivo) : expressao
-  const ocioso = useOcioso() && (base === 'parado' || doSono) && !interativo
+  const doSono = vivo === 'sleeping' && base === 'idle'
+  const estado: AgentState = doSono ? 'sleeping' : base
+  const expressaoFinal = agenteId && vivo !== 'idle' ? stateExpression(vivo) : expressao
+  const ocioso = useOcioso() && (base === 'idle' || doSono) && !interativo
   const foraDaTela = useRef(false)
   const visivel = useVisivel(caixa, true, (v) => {
     foraDaTela.current = !v
@@ -217,7 +217,7 @@ export function Broto({
   const [reagindo, setReagindo] = useState(0)
   const pendente = useRef<string | null>(null)
   const congela = ocioso || !temVez
-  const ocupado = estado === 'pensando' || estado === 'trabalhando'
+  const ocupado = estado === 'thinking' || estado === 'working'
   const pedido = { visivel: visivel && !ocioso, interativo, reagindo: reagindo > 0, ocupado, tamanho }
   useVagaDoMascote(orcamento, pedido, setTemVez)
   useDepois(() => setReagindo(0), reagindo ? 3000 : null, [reagindo])
@@ -244,7 +244,7 @@ export function Broto({
       }
       return ref.current?.reage?.(r)
     },
-    temperamento: () => temperamento(id, dados.current.expressao),
+    temperamento: () => temperament(id, dados.current.expressao),
   }))
   const comGestos = agenteId && tamanho >= 24 && !congela ? agenteId : null
   useGestosDoMascote(
@@ -254,25 +254,19 @@ export function Broto({
       ? () => ({
           vivo: { agenteId: comGestos, el: caixa.current },
           alvo: {
-            temperamento: () => temperamento(comGestos, dados.current.expressao),
+            temperamento: () => temperament(comGestos, dados.current.expressao),
             estado: () => ({
               congelado: dados.current.congela,
               foraDaTela: foraDaTela.current,
               tamanho: dados.current.tamanho,
-              ocupado: dados.current.estado === 'pensando' || dados.current.estado === 'trabalhando',
-              dormindo: dados.current.estado === 'dormindo',
-              esperando: dados.current.estado === 'esperando',
+              ocupado: dados.current.estado === 'thinking' || dados.current.estado === 'working',
+              dormindo: dados.current.estado === 'sleeping',
+              esperando: dados.current.estado === 'waiting',
               reacaoEventoEm: reator.ultimoEvento(comGestos),
             }),
             gesto: (id: string) => {
               const e = dados.current.estado
-              if (
-                e === 'parado' ||
-                e === 'esperando' ||
-                e === 'pensando' ||
-                e === 'trabalhando' ||
-                e === 'dormindo'
-              )
+              if (e === 'idle' || e === 'waiting' || e === 'thinking' || e === 'working' || e === 'sleeping')
                 reage(comGestos, id, { prioridade: 'ocioso', so: caixa.current })
             },
           },
@@ -315,7 +309,7 @@ export function Broto({
     (r) => ref.current?.reage?.(r),
   )
   useReacaoPedida(
-    agenteId && vivo === 'dormindo' ? (gestoDeEntrada('dormindo') ?? undefined) : undefined,
+    agenteId && vivo === 'sleeping' ? (entryGesture('sleeping') ?? undefined) : undefined,
     () => !dados.current.congela,
     (r) => ref.current?.reage?.(r),
   )
@@ -324,14 +318,14 @@ export function Broto({
       ref={caixa}
       className={`broto ${interativo ? 'broto-interativo' : ''}`}
       style={{ width: tamanho, height: tamanho }}
-      {...(nome ? { role: 'img', 'aria-label': rotuloDoBroto(nome, vivo) } : { 'aria-hidden': true })}
+      {...(nome ? { role: 'img', 'aria-label': brotoLabel(nome, vivo) } : { 'aria-hidden': true })}
     >
       <broto-pet
         key={congela ? 'congelado' : 'vivo'}
         ref={ref}
         frozen={congela ? 0 : undefined}
         color={cor}
-        state={ESTADO_BROTO[estado] ?? 'idle'}
+        state={BROTO_STATE[estado] ?? 'idle'}
         size={tamanho}
         follow={seguir || undefined}
         {...(acessorio !== 'nenhum' ? { acessorio } : {})}

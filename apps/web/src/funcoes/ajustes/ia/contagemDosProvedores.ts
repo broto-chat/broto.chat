@@ -1,7 +1,7 @@
-import type { Agente, ContaIa, Provedor } from '@broto/tipos'
+import type { Agent, AiAccount, Provider } from '@broto/types'
 import { type Chave, t } from '../../../comum/i18n'
 
-export type ProvedorDaLista = Exclude<Provedor, 'demo'>
+export type ProvedorDaLista = Exclude<Provider, 'demo'>
 
 export const ORDEM_DOS_PROVEDORES: { id: ProvedorDaLista; nome: string | Chave }[] = [
   { id: 'claude-code', nome: 'Claude' },
@@ -24,8 +24,8 @@ export interface ResumoDoProvedor {
 const quantos = (n: number, um: Chave, varios: Chave) => t(n === 1 ? um : varios, { n })
 
 export function resumoDosProvedores(
-  contas: ContaIa[],
-  agentes: Agente[],
+  contas: AiAccount[],
+  agentes: Agent[],
   extra: { claudeDetectado: boolean; chaves: ProvedorDaLista[] },
 ): ResumoDoProvedor[] {
   return ORDEM_DOS_PROVEDORES.map(({ id, nome: chaveDoNome }) => {

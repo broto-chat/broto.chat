@@ -1,23 +1,16 @@
 import { useState } from 'react'
-import { api } from '../cliente/api'
-import { rascunhos } from '../cliente/rascunhoNoAparelho'
 import { casa, rotaPeloHash, vai } from '../cliente/rota'
-import { fechaWorkspace, muda, useEstado } from '../cliente/store'
+import { useEstado } from '../cliente/store'
 import { entregasNovas, naoVistos, pedeVoce } from '../comum/contagemDaCaixa'
 import { useT } from '../comum/i18n'
-import { ModeloAgente } from '../comum/Modelo'
 import { FUNCOES } from '../funcoes/indice'
-import { useMidia } from '../ganchos/dom'
 import { useRotaPelaHash } from '../ganchos/endereco'
 import { useEvento } from '../ganchos/evento'
 import { useMandaParaOApp } from '../ganchos/ponte'
 import { usePreferencia } from '../ganchos/preferencia'
-import { useQuandoMuda } from '../ganchos/quandoMuda'
 import { useAcentoDoWorkspace } from '../primitivas/acentoWorkspace'
-import { Broto } from '../primitivas/Broto'
 import { iniciais } from '../primitivas/base'
 import { Icone } from '../primitivas/Icone'
-import { IconePerfil, lePerfil, PERFIL_PADRAO } from '../primitivas/IconePerfil'
 import { Atalhos } from './Atalhos'
 import { Busca } from './Busca'
 import { DiscoCheio } from './DiscoCheio'
@@ -45,12 +38,7 @@ export function Casca({ caminho }: { caminho: string }) {
   const ws0 = painel?.workspace.id ?? ''
   useAcentoDoWorkspace(painel?.workspace.ajustes.cor)
   const [compacta, setCompacta] = usePreferencia('lista-compacta', false)
-  const [largo] = useState(() => typeof matchMedia !== 'function' || matchMedia('(min-width: 64rem)').matches)
-  const [painelAberto, setPainelAberto] = usePreferencia(
-    largo ? 'painel-agente' : 'painel-agente-celular',
-    largo,
-  )
-  const [abas, setAbas] = usePreferencia<string[]>(`abas:${ws0}`, [])
+  const [painelAberto, setPainelAberto] = usePreferencia('painel-detalhes', false)
   useMandaParaOApp(pede, (n) => appDoComputador()?.marca(n))
   useEvento('janela', 'broto:ir', (e) => vai(`/w/${ws0}/${(e as CustomEvent<string>).detail}`), {
     ligado: Boolean(ws0),
@@ -61,15 +49,10 @@ export function Casca({ caminho }: { caminho: string }) {
   const [listaCelular, setListaCelular] = useState(false)
   const [menuConta, setMenuConta] = useState(false)
   const [maisAberto, setMaisAberto] = useState(false)
-  const media = useMidia('(min-width: 64rem) and (max-width: 1340px)')
 
   const base = `/w/${ws0}`
   const rota = caminho.slice(base.length) || '/'
   const conversaAberta = (casa('/c/:id', rota) ?? casa('/c/:id/t/:thread', rota))?.id ?? null
-
-  useQuandoMuda([conversaAberta], () => {
-    if (conversaAberta && !abas.includes(conversaAberta)) setAbas((a) => [...a, conversaAberta].slice(-8))
-  })
 
   useEvento('janela', 'keydown', (e) => {
     const mod = e.metaKey || e.ctrlKey
@@ -113,179 +96,48 @@ export function Casca({ caminho }: { caminho: string }) {
       return null
     }
     const achada = achaRota(ROTAS, rota, casa)
-    return achada ? achada.rota.tela(achada.p, { painelAberto, novoAgente: () => novoAgente() }) : null
+    return achada
+      ? achada.rota.tela(achada.p, {
+          painelAberto,
+          alternaPainel: () => setPainelAberto((v) => !v),
+          novoAgente: () => novoAgente(),
+        })
+      : null
   })()
 
   const pagina = paginaDe(FUNCOES, rota)
-  const comLista = pagina !== 'ajustes' && pagina !== 'equipe'
-
-  const pendentes = pede
   const rodando = Object.values(execucoes).some((x) => x.estado === 'running' || x.estado === 'queued')
-  const hora = new Date().getHours()
-  const estadoTime = pendentes
-    ? 'esperando'
-    : rodando
-      ? 'trabalhando'
-      : hora >= 23 || hora < 6
-        ? 'dormindo'
-        : 'parado'
-
-  const pedeOk = new Set(painel.aprovacoes.map((x) => x.agenteId))
-  const ocupados = painel.agentes
-    .filter(
-      (a) =>
-        pedeOk.has(a.id) || a.estado === 'trabalhando' || a.estado === 'pensando' || a.estado === 'esperando',
-    )
-    .slice(0, 5)
-
-  const conversaAtual = conversaAberta ? painel.conversas.find((c) => c.id === conversaAberta) : undefined
-  const agenteAtual = conversaAtual?.agenteId
-    ? painel.agentes.find((a) => a.id === conversaAtual.agenteId)
-    : undefined
-
-  const abreConversas = async () => {
-    const ultima = abas.at(-1)
-    if (ultima && painel.conversas.some((c) => c.id === ultima)) return ir(`/c/${ultima}`)
-    const principal =
-      painel.agentes.find((a) => a.id === painel.workspace.ajustes.principalId) ?? painel.agentes[0]
-    if (!principal) return novoAgente()
-    const c =
-      painel.conversas.find((x) => x.tipo === 'direta' && x.agenteId === principal.id) ??
-      (await api.conversaCom(ws, principal.id))
-    ir(`/c/${c.id}`)
-  }
-
-  const fechaAba = (id: string) => {
-    const resto = abas.filter((x) => x !== id)
-    setAbas(resto)
-    if (id === conversaAberta) {
-      const outra = resto.at(-1)
-      ir(outra ? `/c/${outra}` : '')
-    }
-  }
+  const paginas = [
+    { chave: 'inicio', icone: 'inicio', rotulo: t('shell.rail.home'), rota: '' },
+    { chave: 'caixa', icone: 'caixa', rotulo: t('shell.rail.inbox'), rota: '/caixa', pede, vivo: caixaNova },
+    { chave: 'trabalho', icone: 'tarefas', rotulo: t('shell.rail.work'), rota: '/trabalho' },
+    { chave: 'reunioes', icone: 'mic', rotulo: t('meetings.title'), rota: '/reunioes' },
+    { chave: 'equipe', icone: 'pessoas', rotulo: t('shell.rail.team'), rota: '/equipe' },
+    {
+      chave: 'biblioteca',
+      icone: 'biblioteca',
+      rotulo: t('shell.rail.library'),
+      rota: '/biblioteca',
+      vivo: bibliotecaNova,
+    },
+  ].map((p) => ({
+    ...p,
+    ativo: (p.chave === pagina || (p.chave === 'equipe' && pagina === 'agentes')) && !listaCelular,
+  }))
 
   return (
     <div
-      className={`app pagina-${pagina} ${comLista ? 'com-lista' : ''} ${listaCelular ? 'lista-celular' : ''}`}
+      className={`app pagina-${pagina} ${compacta ? 'compacta' : ''} ${listaCelular ? 'lista-celular' : ''}`}
     >
-      <header className="app-topo">
-        <button
-          type="button"
-          className="topo-botao so-largo"
-          aria-label={compacta ? t('shell.top.showList') : t('shell.top.hideList')}
-          title={compacta ? t('shell.top.showListKey') : t('shell.top.hideListKey')}
-          onClick={() => setCompacta((v) => !v)}
-          disabled={!comLista}
-        >
-          <Icone nome="lateral" tamanho={17} />
-        </button>
-        <button
-          type="button"
-          className="topo-botao so-largo"
-          aria-label={t('shell.top.back')}
-          title={t('shell.top.back')}
-          onClick={() => history.back()}
-        >
-          <Icone nome="esquerda" tamanho={16} />
-        </button>
-        <button
-          type="button"
-          className="topo-botao so-largo"
-          aria-label={t('shell.top.forward')}
-          title={t('shell.top.forward')}
-          onClick={() => history.forward()}
-        >
-          <Icone nome="direita" tamanho={16} />
-        </button>
-        <nav className="abas-topo" aria-label={t('shell.top.tabs')}>
-          {abas
-            .map((id) => painel.conversas.find((c) => c.id === id))
-            .filter((c) => c !== undefined)
-            .map((c) => {
-              const a = c.agenteId ? painel.agentes.find((x) => x.id === c.agenteId) : undefined
-              const sel = c.id === conversaAberta
-              return (
-                <div key={c.id} className={`aba-topo ${sel ? 'sel' : ''}`}>
-                  <button type="button" className="aba-topo-abre" onClick={() => ir(`/c/${c.id}`)}>
-                    {a ? (
-                      <Broto
-                        cor={a.cor}
-                        agenteId={a.id}
-                        estado={a.estado}
-                        expressao={a.expressao}
-                        tamanho={18}
-                      />
-                    ) : (
-                      <Icone nome="hash" tamanho={14} />
-                    )}
-                    <span className="aba-topo-nome">{a?.nome ?? c.nome}</span>
-                    {(a?.funcao || (!a && c.descricao)) && (
-                      <span className="aba-topo-sub">· {a ? a.funcao : c.descricao}</span>
-                    )}
-                    {(c.naoLidas ?? 0) > 0 && !sel && <span className="ponto-novo" />}
-                  </button>
-                  <button
-                    type="button"
-                    className="aba-topo-fecha"
-                    aria-label={t('shell.top.closeTab', { name: a?.nome ?? c.nome })}
-                    onClick={() => fechaAba(c.id)}
-                  >
-                    <Icone nome="x" tamanho={12} />
-                  </button>
-                </div>
-              )
-            })}
-          <button
-            type="button"
-            className="topo-botao"
-            aria-label={t('shell.top.openChat')}
-            title={t('shell.top.openChatKey')}
-            onClick={() => setBusca(true)}
-          >
-            <Icone nome="mais" tamanho={16} />
-          </button>
-        </nav>
-        <span className="espaco" />
-        {pagina !== 'conversa' && (
-          <button type="button" className="busca-topo so-largo" onClick={() => setBusca(true)}>
-            <Icone nome="busca" tamanho={14} />
-            {t('shell.top.searchOrAsk')}
-            <kbd>⌘K</kbd>
-          </button>
-        )}
-        {agenteAtual && <ModeloAgente agente={agenteAtual} />}
-        {pagina === 'conversa' && (
-          <button
-            type="button"
-            className={`topo-botao ${painelAberto ? 'ativo' : ''}`}
-            aria-label={painelAberto ? t('shell.top.closePanel') : t('shell.top.openPanel')}
-            aria-pressed={painelAberto}
-            title={painelAberto ? t('shell.top.closePanelKey') : t('shell.top.openPanelKey')}
-            onClick={() => setPainelAberto((v) => !v)}
-          >
-            <Icone nome="painel" tamanho={17} />
-          </button>
-        )}
-      </header>
-
-      <nav className="app-trilho" aria-label={t('shell.rail.pages')}>
+      <nav className="app-trilho so-celular" aria-label={t('shell.rail.pages')}>
         <ItemTrilho
           icone="conversa"
           rotulo={t('shell.rail.chats')}
           ativo={pagina === 'conversa' || listaCelular}
           onClick={() => {
-            if (!largoAgora()) {
-              setMaisAberto(false)
-              setListaCelular((v) => !v)
-            } else abreConversas()
+            setMaisAberto(false)
+            setListaCelular((v) => !v)
           }}
-        />
-        <ItemTrilho
-          icone="inicio"
-          rotulo={t('shell.rail.home')}
-          titulo={t('shell.rail.homeTitle')}
-          ativo={pagina === 'inicio' && !listaCelular}
-          onClick={() => ir('')}
         />
         <ItemTrilho
           icone="caixa"
@@ -304,91 +156,9 @@ export function Casca({ caminho }: { caminho: string }) {
           vivo={rodando}
           onClick={() => ir('/trabalho')}
         />
-        <ItemTrilho
-          icone="mic"
-          rotulo={t('meetings.title')}
-          titulo={t('shell.rail.meetingsTitle')}
-          ativo={pagina === 'reunioes' && !listaCelular}
-          onClick={() => ir('/reunioes')}
-          so="largo"
-        />
-        <ItemTrilho
-          icone="pessoas"
-          rotulo={t('shell.rail.team')}
-          titulo={t('shell.rail.teamTitle')}
-          ativo={(pagina === 'agentes' || pagina === 'equipe') && !listaCelular}
-          onClick={() => ir('/equipe')}
-        />
-        <ItemTrilho
-          icone="biblioteca"
-          rotulo={t('shell.rail.library')}
-          titulo={t('shell.rail.libraryTitle')}
-          ativo={pagina === 'biblioteca'}
-          vivo={bibliotecaNova}
-          onClick={() => ir('/biblioteca')}
-          so="largo"
-        />
-        {ocupados.length > 0 && (
-          <div className="trilho-agentes so-largo">
-            {ocupados.map((a) => (
-              <button
-                key={a.id}
-                type="button"
-                className={`trilho-agente trilho-item-sem-fundo ${pedeOk.has(a.id) ? 'esperando' : ''}`}
-                aria-label={`${a.nome}: ${pedeOk.has(a.id) ? t('shell.rail.waitingYou') : a.atividade || t('shell.rail.working')}`}
-                data-dica={`${a.nome} · ${pedeOk.has(a.id) ? t('shell.rail.waitingYou') : a.atividade || t('shell.rail.working')}`}
-                onClick={async () => {
-                  const c =
-                    painel.conversas.find((x) => x.tipo === 'direta' && x.agenteId === a.id) ??
-                    (await api.conversaCom(ws, a.id))
-                  ir(`/c/${c.id}`)
-                }}
-              >
-                <Broto cor={a.cor} agenteId={a.id} estado={a.estado} expressao={a.expressao} tamanho={26} />
-              </button>
-            ))}
-          </div>
-        )}
-        <span className="trilho-espaco" />
-        <ItemTrilho
-          icone="ajustes"
-          rotulo={t('shell.rail.settings')}
-          titulo={t('shell.rail.settingsTitle')}
-          ativo={pagina === 'ajustes'}
-          onClick={() => ir('/ajustes')}
-          so="largo"
-        />
-        <div className="trilho-conta so-largo">
-          <button
-            type="button"
-            className="trilho-time"
-            aria-label={t('shell.rail.teamAndAccount', { name: painel.workspace.nome })}
-            aria-expanded={menuConta}
-            data-dica={painel.workspace.nome}
-            onClick={() => setMenuConta((v) => !v)}
-          >
-            <MeuAvatar foto={conta?.pessoa?.foto ?? null} />
-          </button>
-          {estadoTime === 'esperando' && <span className="trilho-vivo trilho-conta-pede" />}
-          {menuConta && (
-            <MenuConta
-              fecha={() => setMenuConta(false)}
-              ir={ir}
-              estado={estadoTime}
-              resumo={
-                pede
-                  ? plural('shell.rail.waitingCount', pede)
-                  : rodando
-                    ? t('shell.rail.teamWorking')
-                    : t('shell.rail.allCaughtUp')
-              }
-              atalhos={() => setAtalhos(true)}
-            />
-          )}
-        </div>
         <button
           type="button"
-          className={`trilho-item so-celular ${maisAberto ? 'ativo' : ''}`}
+          className={`trilho-item ${maisAberto ? 'ativo' : ''}`}
           aria-label={t('shell.rail.morePages')}
           aria-expanded={maisAberto}
           onClick={() => setMaisAberto((v) => !v)}
@@ -408,6 +178,8 @@ export function Casca({ caminho }: { caminho: string }) {
           <nav className="menu-mais" aria-label={t('shell.rail.morePages')}>
             {(
               [
+                ['inicio', t('shell.rail.home'), ''],
+                ['pessoas', t('shell.rail.team'), '/equipe'],
                 ['mic', t('meetings.title'), '/reunioes'],
                 ['biblioteca', t('shell.rail.library'), '/biblioteca'],
                 ['ajustes', t('shell.rail.settings'), '/ajustes'],
@@ -415,7 +187,7 @@ export function Casca({ caminho }: { caminho: string }) {
               ] as const
             ).map(([icone, rotulo, rota]) => (
               <button
-                key={rota}
+                key={icone + rota}
                 type="button"
                 onClick={() => {
                   setMaisAberto(false)
@@ -434,16 +206,18 @@ export function Casca({ caminho }: { caminho: string }) {
         </div>
       )}
 
+      <ListaLateral
+        compacta={compacta}
+        conversaAberta={conversaAberta}
+        paginas={paginas}
+        ir={ir}
+        buscar={() => setBusca(true)}
+        novoAgente={() => novoAgente()}
+        alternaCompacta={() => setCompacta((v) => !v)}
+        atalhos={() => setAtalhos(true)}
+      />
+
       <div className="app-cartao">
-        {comLista && (
-          <ListaLateral
-            compacta={compacta || (media && pagina === 'conversa' && painelAberto)}
-            conversaAberta={conversaAberta}
-            ir={ir}
-            buscar={() => setBusca(true)}
-            novoAgente={() => novoAgente()}
-          />
-        )}
         <main className="app-conteudo">
           <FaixaSemHttps />
           {FAIXAS.map(({ chave, Faixa }) => (
@@ -460,78 +234,6 @@ export function Casca({ caminho }: { caminho: string }) {
       {busca && <Busca fecha={() => setBusca(false)} />}
       {atalhos && <Atalhos fecha={() => setAtalhos(false)} />}
     </div>
-  )
-}
-
-const largoAgora = () => typeof matchMedia !== 'function' || matchMedia('(min-width: 64rem)').matches
-
-function MeuAvatar({ foto }: { foto: string | null }) {
-  if (foto && !lePerfil(foto))
-    return <img className="avatar-pessoa foto" src={foto} alt="" width={40} height={40} />
-  return <IconePerfil {...(lePerfil(foto) ?? PERFIL_PADRAO)} tamanho={40} />
-}
-
-function MenuConta({
-  fecha,
-  ir,
-  estado,
-  resumo,
-  atalhos,
-}: {
-  fecha: () => void
-  ir: (c: string) => void
-  estado: 'esperando' | 'trabalhando' | 'dormindo' | 'parado'
-  resumo: string
-  atalhos: () => void
-}) {
-  const { t } = useT()
-  const painel = useEstado((e) => e.painel)
-  const conta = useEstado((e) => e.conta)
-  if (!painel || !conta?.pessoa) return null
-  const item = (icone: string, rotulo: string, f: () => void, classe = '') => (
-    <button
-      type="button"
-      className={classe}
-      onClick={() => {
-        fecha()
-        f()
-      }}
-    >
-      <Icone nome={icone} tamanho={15} /> {rotulo}
-    </button>
-  )
-  return (
-    <>
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: clicking outside closes; Esc too */}
-      <div className="fundo-transparente" onClick={fecha} onKeyDown={(e) => e.key === 'Escape' && fecha()} />
-      <div className="menu menu-conta">
-        <p className="menu-cabeca">
-          <strong>{painel.workspace.nome}</strong>
-          <span>
-            {conta.pessoa.nome} · {conta.pessoa.email}
-          </span>
-        </p>
-        <p className="menu-estado">
-          <Broto cor="ouro" estado={estado} tamanho={22} />
-          {resumo}
-        </p>
-        <hr />
-        {item('pessoas', t('shell.account.yours'), () => ir('/ajustes/conta'))}
-        {item('ajuda', t('shell.account.help'), atalhos)}
-        {item(
-          'sair',
-          t('shell.account.signOut'),
-          async () => {
-            await api.sair()
-            rascunhos.apagaDaConta(conta.pessoa?.id ?? '')
-            fechaWorkspace()
-            muda(() => ({ conta: { pessoa: null } }))
-            vai('/', true)
-          },
-          'perigo',
-        )}
-      </div>
-    </>
   )
 }
 

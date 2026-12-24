@@ -1,4 +1,4 @@
-import type { EstadoAtualizacao } from '@broto/tipos'
+import type { UpdateState } from '@broto/types'
 import { t } from '../../../comum/i18n'
 
 export type Faixa =
@@ -8,7 +8,7 @@ export type Faixa =
 
 export function faixaDe(
   app: { disponivel: string | null } | null,
-  servidor: EstadoAtualizacao | null,
+  servidor: UpdateState | null,
   depois: string | null,
 ): Faixa {
   if (app?.disponivel && app.disponivel !== depois) return { de: 'app', versao: app.disponivel }
@@ -19,7 +19,7 @@ export function faixaDe(
   return { de: 'servidor', versao: servidor.nova.versao, botao: servidor.podeAplicar, atualizando: false }
 }
 
-export function situacao(e: EstadoAtualizacao): string {
+export function situacao(e: UpdateState): string {
   if (e.atualizandoDesde)
     return t('settings.server.status.updating', {
       versao: e.nova?.versao ?? t('settings.server.status.newVersionFallback'),

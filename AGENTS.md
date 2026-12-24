@@ -40,11 +40,11 @@ Each app or package only imports what is on its row. CI checks it with `bun scri
 
 | Who | May import |
 | --- | --- |
-| `packages/tipos`, `packages/tokens` | nothing from the repository |
-| `packages/mascote` | tipos (the copied mascot engine and the Broto behavior) |
+| `packages/types`, `packages/tokens` | nothing from the repository |
+| `packages/mascot` | tipos (the copied mascot engine and the Broto behavior) |
 | `packages/config` | tipos |
 | `packages/db` | tipos, config |
-| `packages/motor` | tipos, config, db |
+| `packages/engine` | tipos, config, db |
 | `apps/server` | tipos, config, db, motor, tokens |
 | `apps/web` | tipos, tokens, mascote (never server, db, motor or config) |
 | `apps/mobile` | tipos, tokens, mascote (the phone app talks to the server only through the API) |

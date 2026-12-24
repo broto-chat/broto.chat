@@ -1,73 +1,73 @@
 import { chmodSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
-import { pastaDoAgente, rodaNaPastaDoAgente, Zeladoria } from '@broto/motor'
-import { descreveErro, redige } from '@broto/tipos'
-import { criaApp } from './app'
-import { criaCifra, segredoMestre } from './cifra'
-import { RegistroErros } from './observabilidade'
-import { lerDisco } from './saude'
-import { ErroTroca, geraSegredo, trocaSegredo } from './trocaSegredo'
+import { Db } from '@broto/db'
+import { pastaDoAgente, rodaNaPastaDoAgente, Zeladoria } from '@broto/engine'
+import { describeError, redact } from '@broto/types'
+import { createApp } from './app'
+import { createCipher, masterSecret } from './cipher'
+import { readDisk } from './health'
+import { ErrorLog } from './observability'
+import { generateSecret, RotationError, rotateSecret } from './rotateSecret'
 
 const c = config()
 
 if (process.argv[2] === 'copia') {
-  const destino = process.argv[3]
-  if (!destino) {
+  const destination = process.argv[3]
+  if (!destination) {
     console.error('uso: broto-servidor copia <arquivo.db>')
     process.exit(2)
   }
   try {
-    Banco.copiaDe(join(c.DATA_DIR, 'broto.db'), destino)
+    Db.copyOf(join(c.DATA_DIR, 'broto.db'), destination)
   } catch (e) {
-    console.error(`backup failed: ${redige(e instanceof Error ? e.message : String(e))}`)
+    console.error(`backup failed: ${redact(e instanceof Error ? e.message : String(e))}`)
     process.exit(1)
   }
   try {
-    Banco.defineEstadoNoArquivo(join(c.DATA_DIR, 'broto.db'), 'copia', { em: Date.now(), destino })
+    Db.setStateInFile(join(c.DATA_DIR, 'broto.db'), 'copia', { em: Date.now(), destino: destination })
   } catch (e) {
     console.error(
-      `backup ready, but it could not be recorded: ${redige(e instanceof Error ? e.message : String(e))}`,
+      `backup ready, but it could not be recorded: ${redact(e instanceof Error ? e.message : String(e))}`,
     )
   }
-  console.log(`backup ready at ${destino}`)
+  console.log(`backup ready at ${destination}`)
   process.exit(0)
 }
 
 if (process.argv[2] === 'segredo-trocar') {
   const i = process.argv.indexOf('--ambiente')
-  const ambiente = i > -1 ? process.argv[i + 1] : undefined
-  const portaAmb =
-    ambiente && existsSync(ambiente)
-      ? /^\s*(?:export\s+)?PORT\s*=\s*["']?(\d+)/m.exec(readFileSync(ambiente, 'utf8'))?.[1]
+  const environment = i > -1 ? process.argv[i + 1] : undefined
+  const envPort =
+    environment && existsSync(environment)
+      ? /^\s*(?:export\s+)?PORT\s*=\s*["']?(\d+)/m.exec(readFileSync(environment, 'utf8'))?.[1]
       : undefined
-  const porta = portaAmb ?? c.PORT
-  const aberto = await fetch(`http://127.0.0.1:${porta}/api/health`, { signal: AbortSignal.timeout(1500) })
+  const port = envPort ?? c.PORT
+  const open = await fetch(`http://127.0.0.1:${port}/api/health`, { signal: AbortSignal.timeout(1500) })
     .then(() => true)
     .catch(() => false)
-  if (aberto) {
-    console.error(`The server is running on port ${porta}. Stop it before swapping the secret.`)
+  if (open) {
+    console.error(`The server is running on port ${port}. Stop it before swapping the secret.`)
     process.exit(1)
   }
-  if (c.BROTO_SECRET && !ambiente) {
+  if (c.BROTO_SECRET && !environment) {
     console.error(
       'The current secret comes from the environment (BROTO_SECRET). Say which file to rewrite: segredo-trocar --ambiente /etc/broto-chat.env',
     )
     process.exit(2)
   }
-  const arq = join(c.DATA_DIR, 'segredo')
-  const antigo = c.BROTO_SECRET ?? (existsSync(arq) ? readFileSync(arq, 'utf8').trim() : undefined)
-  if (!antigo) {
+  const file = join(c.DATA_DIR, 'segredo')
+  const old = c.BROTO_SECRET ?? (existsSync(file) ? readFileSync(file, 'utf8').trim() : undefined)
+  if (!old) {
     console.error('Could not find the current secret (BROTO_SECRET or DATA_DIR/segredo). Nothing to swap.')
     process.exit(1)
   }
   try {
-    const r = await trocaSegredo({
+    const r = await rotateSecret({
       dataDir: c.DATA_DIR,
-      segredoAntigo: antigo,
-      segredoNovo: c.BROTO_SECRET_NOVO ?? geraSegredo(),
-      ...(ambiente ? { ambiente } : {}),
+      segredoAntigo: old,
+      segredoNovo: c.BROTO_SECRET_NOVO ?? generateSecret(),
+      ...(environment ? { ambiente: environment } : {}),
     })
     console.log(`Backup before the swap: ${r.copia}`)
     console.log(
@@ -81,7 +81,7 @@ if (process.argv[2] === 'segredo-trocar') {
       'After checking, delete the pre-swap backup and the old nightly backups (they still open with the old secret) and discard the old secret.',
     )
   } catch (e) {
-    console.error(e instanceof ErroTroca ? e.message : 'The swap failed and nothing was changed.')
+    console.error(e instanceof RotationError ? e.message : 'The swap failed and nothing was changed.')
     process.exit(1)
   }
   process.exit(0)
@@ -89,61 +89,67 @@ if (process.argv[2] === 'segredo-trocar') {
 
 mkdirSync(c.DATA_DIR, { recursive: true, mode: 0o700 })
 chmodSync(c.DATA_DIR, 0o700)
-const db = new Banco(join(c.DATA_DIR, 'broto.db'))
-const cifra = await criaCifra(segredoMestre(c.DATA_DIR, c.BROTO_SECRET))
-const erros = new RegistroErros()
+const db = new Db(join(c.DATA_DIR, 'broto.db'))
+const cipher = await createCipher(masterSecret(c.DATA_DIR, c.BROTO_SECRET))
+const errors = new ErrorLog()
 const {
   app,
-  encerra: encerraApp,
+  encerra: endApp,
   motor,
   maquinas,
   religaMaquinas,
   confereContasIaAntigas,
   telegram,
   avisa,
-} = criaApp({
+} = createApp({
   config: c,
   db,
-  cifra,
-  erros,
-  disco: lerDisco,
+  cifra: cipher,
+  erros: errors,
+  disco: readDisk,
 })
 process.on('uncaughtException', (e) => {
-  console.error('unhandled error, shutting down:', descreveErro(e))
+  console.error('unhandled error, shutting down:', describeError(e))
   process.exit(1)
 })
 process.on('unhandledRejection', (e) => {
-  erros.registra('servidor', e, 'promessa')
-  console.error('unhandled promise rejection:', descreveErro(e))
+  errors.register('servidor', e, 'promessa')
+  console.error('unhandled promise rejection:', describeError(e))
 })
-motor.inicia(c.AGENDADOR_MS)
-const zeladoria = new Zeladoria({
+motor.start(c.AGENDADOR_MS)
+const housekeeping = new Zeladoria({
   db,
-  recebe: (d) => motor.recebe(d),
-  direta: (workspaceId, pessoaId, agente) => motor.direta(workspaceId, pessoaId, agente),
+  recebe: (d) => motor.receive(d),
+  direta: (workspaceId, personId, agent) => motor.direct(workspaceId, personId, agent),
   roda: rodaNaPastaDoAgente({ db, dataDir: c.DATA_DIR, maquinas }),
-  posta: (conversaId, agente, texto) => {
-    const mensagem = db.criaMensagem({ conversaId, autorTipo: 'agente', autorId: agente.id, texto })
-    avisa(agente.workspaceId, { tipo: 'mensagem', conversaId, mensagem })
+  posta: (conversationId, agent, text) => {
+    const message = db.createMessage({
+      conversaId: conversationId,
+      autorTipo: 'agent',
+      autorId: agent.id,
+      texto: text,
+    })
+    avisa(agent.workspaceId, { tipo: 'mensagem', conversaId: conversationId, mensagem: message })
   },
-  julga: async (agente, sistema, texto) => {
-    const r = await motor.provedor(agente).responde({
-      sistema,
-      turnos: [{ papel: 'usuario', texto }],
+  julga: async (agent, system, text) => {
+    const r = await motor.provider(agent).responde({
+      sistema: system,
+      leve: true,
+      turnos: [{ papel: 'usuario', texto: text }],
       ferramentas: [],
-      modelo: agente.modelo,
-      esforco: 'baixo',
-      pasta: pastaDoAgente(c.DATA_DIR, agente.id),
+      modelo: agent.modelo,
+      esforco: 'low',
+      pasta: pastaDoAgente(c.DATA_DIR, agent.id),
     })
     return r.texto
   },
 })
-const relogioDaZeladoria = setInterval(
-  () => zeladoria.volta().catch((e) => console.error('zeladoria:', descreveErro(e))),
+const housekeepingClock = setInterval(
+  () => housekeeping.rollback().catch((e) => console.error('zeladoria:', describeError(e))),
   c.AGENDADOR_MS,
 )
 
-const servidor = Bun.serve({
+const server = Bun.serve({
   port: c.PORT,
   hostname: c.HOST,
   idleTimeout: 0,
@@ -156,16 +162,16 @@ const servidor = Bun.serve({
 try {
   confereContasIaAntigas()
 } catch (e) {
-  console.error('AI accounts with an old address:', descreveErro(e))
+  console.error('AI accounts with an old address:', describeError(e))
 }
-religaMaquinas().catch((e) => console.error('machines on this server:', descreveErro(e)))
-telegram.religa().catch((e) => console.error('Telegram bots:', descreveErro(e)))
-console.log(`broto.chat at http://localhost:${servidor.port} · data in ${c.DATA_DIR}`)
+religaMaquinas().catch((e) => console.error('machines on this server:', describeError(e)))
+telegram.reconnect().catch((e) => console.error('Telegram bots:', describeError(e)))
+console.log(`broto.chat at http://localhost:${server.port} · data in ${c.DATA_DIR}`)
 
 const encerra = async () => {
-  clearInterval(relogioDaZeladoria)
-  await encerraApp()
-  db.fecha()
+  clearInterval(housekeepingClock)
+  await endApp()
+  db.close()
   process.exit(0)
 }
 process.on('SIGINT', encerra)

@@ -1,4 +1,4 @@
-import { MODELOS_CEREBRO, type PaginaWiki, type RegrasCerebro, type TipoNota } from '@broto/tipos'
+import { BRAIN_MODELS, type BrainRules, type NoteType, type WikiPage } from '@broto/types'
 import { useRef, useState } from 'react'
 import { api } from '../../../cliente/api'
 import { pode, recarrega, useEstado } from '../../../cliente/store'
@@ -17,9 +17,9 @@ export function Regras({
   notas,
   abre,
 }: {
-  regras: RegrasCerebro
-  notas: PaginaWiki[]
-  abre: (p: PaginaWiki | Vista | null) => void
+  regras: BrainRules
+  notas: WikiPage[]
+  abre: (p: WikiPage | Vista | null) => void
 }) {
   const { t } = useT()
   const prazos = [
@@ -37,7 +37,7 @@ export function Regras({
   const arquivos = useRef<HTMLInputElement>(null)
   const pasta = useRef<HTMLInputElement>(null)
 
-  const salva = async (d: Partial<RegrasCerebro>) => {
+  const salva = async (d: Partial<BrainRules>) => {
     setErro('')
     try {
       await api.ajusta(ws, { ajustes: { cerebro: { ...regras, ...d } } })
@@ -46,10 +46,10 @@ export function Regras({
       setErro((x as Error).message)
     }
   }
-  const mudaTipo = (id: string, d: Partial<TipoNota>) =>
+  const mudaTipo = (id: string, d: Partial<NoteType>) =>
     salva({ tipos: regras.tipos.map((tp) => (tp.id === id ? { ...tp, ...d } : tp)) })
   const aplica = (modelo: string) => {
-    const m = MODELOS_CEREBRO[modelo]
+    const m = BRAIN_MODELS[modelo]
     if (!m) return
     const novos = m.tipos.filter((tp) => !regras.tipos.some((x) => x.id === tp.id))
     salva({ tipos: [...regras.tipos, ...novos], modelos: [...new Set([...regras.modelos, modelo])] })
@@ -132,7 +132,7 @@ export function Regras({
 
       <h3>{t('library.rules.templates')}</h3>
       <div className="cerebro-modelos">
-        {Object.entries(MODELOS_CEREBRO).map(([k, m]) => {
+        {Object.entries(BRAIN_MODELS).map(([k, m]) => {
           const ja = regras.modelos.includes(k)
           return (
             <div key={k} className={`cerebro-modelo-cartao ${ja ? 'ja' : ''}`}>

@@ -1,33 +1,33 @@
 import {
-  type AppNoMicrofone,
-  type ConviteNotch,
-  type EntradaNotch,
-  type EventoAgenda,
-  escreveNotch,
-  LIMITES_NOTCH,
-  leEntradaNotch,
-  type ReuniaoNotch,
-  type SaidaNotch,
-} from '@broto/tipos'
+  type EventSchedule,
+  type MicrophoneApp,
+  NOTCH_LIMITS,
+  type NotchInput,
+  type NotchInvite,
+  type NotchMeeting,
+  type NotchOutput,
+  readNotchInput,
+  writeNotch,
+} from '@broto/types'
 import { localeAtual, tr } from '../i18n'
 
 export type AcaoNaPagina =
   { tipo: 'gravar'; eventoId?: string; titulo?: string } | { tipo: 'terminar' } | { tipo: 'abrir' }
 
 export interface EstadoDaPagina {
-  reuniao: ReuniaoNotch | null
+  reuniao: NotchMeeting | null
   microfone: boolean
   pronta?: string
 }
 
 export interface DepsReuniaoNotch {
-  envia: (m: EntradaNotch) => void
+  envia: (m: NotchInput) => void
   pagina: (a: AcaoNaPagina) => void
   abreLink: (url: string) => void
   abreJanela: () => void
   registra: (texto: string) => void
   ignorados?: () => string[]
-  ignora?: (app: AppNoMicrofone) => void
+  ignora?: (app: MicrophoneApp) => void
   agora?: () => number
   espera?: (ms: number, fn: () => void) => () => void
 }
@@ -59,7 +59,7 @@ export const NAO_SAO_CHAMADA = [
   'raycast',
   'audacity',
 ]
-const naoEChamada = (a: AppNoMicrofone) => {
+const naoEChamada = (a: MicrophoneApp) => {
   const x = `${a.id} ${a.nome}`.toLowerCase()
   return NAO_SAO_CHAMADA.some((p) => x.includes(p))
 }
@@ -80,20 +80,20 @@ const hora = (t: number) =>
   new Date(t).toLocaleTimeString(localeAtual(), { hour: '2-digit', minute: '2-digit' })
 
 export class ReuniaoNoNotch {
-  private convite: { c: ConviteNotch; evento: EventoAgenda | null } | null = null
+  private convite: { c: NotchInvite; evento: EventSchedule | null } | null = null
   private gravando = false
   private microfoneDaPagina = false
   private microfoneEmUso = false
-  private appsNoMic: AppNoMicrofone[] = []
+  private appsNoMic: MicrophoneApp[] = []
   private sabeApps = false
   private silencioAte = 0
   private readonly silencioDoApp = new Map<string, number>()
-  private appDoConvite: AppNoMicrofone | null = null
+  private appDoConvite: MicrophoneApp | null = null
   private appsDaGravacao = new Set<string>()
   private naoPerguntaFim = false
   private cancelaFim: (() => void) | null = null
   private cancelaParada: (() => void) | null = null
-  private readonly eventos = new Map<string, EventoAgenda>()
+  private readonly eventos = new Map<string, EventSchedule>()
   private readonly dispensados = new Set<string>()
   private cancelaChamada: (() => void) | null = null
   private cancelaConvite: (() => void) | null = null
@@ -118,15 +118,15 @@ export class ReuniaoNoNotch {
     const r = e.reuniao
       ? {
           ...e.reuniao,
-          titulo: curto(e.reuniao.titulo, LIMITES_NOTCH.nome) || tr('meeting.title'),
+          titulo: curto(e.reuniao.titulo, NOTCH_LIMITS.nome) || tr('meeting.title'),
           falas: e.reuniao.falas
-            .slice(-LIMITES_NOTCH.falasReuniao)
-            .map((f) => ({ eu: f.eu, texto: curto(f.texto, LIMITES_NOTCH.texto) }))
+            .slice(-NOTCH_LIMITS.falasReuniao)
+            .map((f) => ({ eu: f.eu, texto: curto(f.texto, NOTCH_LIMITS.texto) }))
             .filter((f) => f.texto),
         }
       : null
-    const m: EntradaNotch = { v: 1, tipo: 'reuniao', reuniao: r }
-    if (!leEntradaNotch(escreveNotch(m).trim()).ok) {
+    const m: NotchInput = { v: 1, tipo: 'reuniao', reuniao: r }
+    if (!readNotchInput(writeNotch(m).trim()).ok) {
       this.d.registra(tr('notch.log.meetingFormat'))
       return
     }
@@ -154,11 +154,11 @@ export class ReuniaoNoNotch {
         tipo: 'reacao',
         agente: 'broto',
         reacao: 'entrega',
-        texto: curto(`Notas prontas: ${e.pronta}`, LIMITES_NOTCH.texto),
+        texto: curto(`Notas prontas: ${e.pronta}`, NOTCH_LIMITS.texto),
       })
   }
 
-  eventoComecando(e: EventoAgenda) {
+  eventoComecando(e: EventSchedule) {
     this.eventos.set(`${e.id}:${e.inicio}`, e)
     for (const [k, ev] of this.eventos) if (ev.fim < this.agora() - EVENTO_PERTO_MS) this.eventos.delete(k)
     if (this.gravando || this.dispensados.has(`${e.id}:${e.inicio}`)) return
@@ -169,10 +169,10 @@ export class ReuniaoNoNotch {
       {
         id,
         motivo: 'agenda',
-        titulo: curto(e.titulo, LIMITES_NOTCH.nome) || tr('meeting.title'),
+        titulo: curto(e.titulo, NOTCH_LIMITS.nome) || tr('meeting.title'),
         detalhe: curto(
           `${e.inicio > this.agora() ? tr('meeting.startsAt', { hora: hora(e.inicio) }) : tr('meeting.started')}${pessoas}`,
-          LIMITES_NOTCH.nome,
+          NOTCH_LIMITS.nome,
         ),
         link: Boolean(e.link),
       },
@@ -181,7 +181,7 @@ export class ReuniaoNoNotch {
     )
   }
 
-  saida(m: SaidaNotch) {
+  saida(m: NotchOutput) {
     switch (m.tipo) {
       case 'gravar': {
         if (this.gravando) return
@@ -228,7 +228,7 @@ export class ReuniaoNoNotch {
     }
   }
 
-  private microfone(emUso: boolean, apps?: AppNoMicrofone[]) {
+  private microfone(emUso: boolean, apps?: MicrophoneApp[]) {
     this.microfoneEmUso = emUso
     if (apps !== undefined) this.sabeApps = true
     const ignorados = new Set(this.d.ignorados?.() ?? [])
@@ -262,9 +262,9 @@ export class ReuniaoNoNotch {
         {
           id: `chamada-${this.agora()}`,
           motivo: 'chamada',
-          titulo: curto(titulo, LIMITES_NOTCH.nome),
+          titulo: curto(titulo, NOTCH_LIMITS.nome),
           link: false,
-          ...(app ? { app: curto(app.nome, LIMITES_NOTCH.nome) } : {}),
+          ...(app ? { app: curto(app.nome, NOTCH_LIMITS.nome) } : {}),
         },
         evento,
         null,
@@ -273,9 +273,9 @@ export class ReuniaoNoNotch {
     })
   }
 
-  private eventoPerto(): EventoAgenda | null {
+  private eventoPerto(): EventSchedule | null {
     const agora = this.agora()
-    let melhor: EventoAgenda | null = null
+    let melhor: EventSchedule | null = null
     for (const e of this.eventos.values())
       if (
         Math.abs(e.inicio - agora) <= EVENTO_PERTO_MS &&
@@ -319,7 +319,7 @@ export class ReuniaoNoNotch {
     })
   }
 
-  private poeConvite(c: ConviteNotch, evento: EventoAgenda | null, duraMs: number | null) {
+  private poeConvite(c: NotchInvite, evento: EventSchedule | null, duraMs: number | null) {
     this.cancelaConvite?.()
     this.convite = { c, evento }
     this.d.envia({ v: 1, tipo: 'convite', convite: c })

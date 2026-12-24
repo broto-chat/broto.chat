@@ -1,10 +1,10 @@
-import type { EstadoComputador, TamanhoDoNotch as Tamanho } from '@broto/tipos'
+import type { ComputerState, NotchSize as Tamanho } from '@broto/types'
 import { useT } from '../../comum/i18n'
 import { Interruptor, Segmentado } from '../../primitivas/base'
 import { Linha } from '../../primitivas/Linha'
 import type { Ponte } from './Computador'
 
-type Notch = NonNullable<EstadoComputador['notch']>
+type Notch = NonNullable<ComputerState['notch']>
 
 export function TamanhoDoNotch({ notch, pc }: { notch: Notch; pc: Ponte }) {
   const { t } = useT()

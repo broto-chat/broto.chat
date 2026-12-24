@@ -1,26 +1,17 @@
-import type {
-  Aprovacao,
-  ContaIa,
-  Delegacao,
-  Entrega,
-  Execucao,
-  Integracao,
-  Rotina,
-  Tarefa,
-} from '@broto/tipos'
+import type { AiAccount, Approval, Delegation, Delivery, Integration, Routine, Run, Task } from '@broto/types'
 import { type EstadoGithubApp, pede, type RotinaD, w } from '../api'
 
 export const apiTrabalho = {
   execucoes: (ws: string, estados?: string) =>
-    pede<Execucao[]>('GET', w(ws, `/runs${estados ? `?estados=${estados}` : ''}`)),
-  para: (ws: string, id: string) => pede<Execucao>('POST', w(ws, `/runs/${id}/stop`)),
+    pede<Run[]>('GET', w(ws, `/runs${estados ? `?estados=${estados}` : ''}`)),
+  para: (ws: string, id: string) => pede<Run>('POST', w(ws, `/runs/${id}/stop`)),
   delegacoes: (ws: string, abertas = false) =>
-    pede<Delegacao[]>('GET', w(ws, `/delegations${abertas ? '?abertas=1' : ''}`)),
-  cancelaDelegacao: (ws: string, id: string) => pede<Delegacao>('POST', w(ws, `/delegations/${id}/cancel`)),
+    pede<Delegation[]>('GET', w(ws, `/delegations${abertas ? '?abertas=1' : ''}`)),
+  cancelaDelegacao: (ws: string, id: string) => pede<Delegation>('POST', w(ws, `/delegations/${id}/cancel`)),
   aprovacoes: (ws: string, estado?: string) =>
-    pede<Aprovacao[]>('GET', w(ws, `/approvals${estado ? `?estado=${estado}` : ''}`)),
+    pede<Approval[]>('GET', w(ws, `/approvals${estado ? `?estado=${estado}` : ''}`)),
   responde: (ws: string, id: string, resposta: string, versao?: string) =>
-    pede<Aprovacao>('POST', w(ws, `/approvals/${id}`), {
+    pede<Approval>('POST', w(ws, `/approvals/${id}`), {
       decisao: 'approved',
       resposta,
       ...(versao ? { versao } : {}),
@@ -34,7 +25,7 @@ export const apiTrabalho = {
     versao?: string,
     trabalho = false,
   ) =>
-    pede<Aprovacao>('POST', w(ws, `/approvals/${id}`), {
+    pede<Approval>('POST', w(ws, `/approvals/${id}`), {
       decisao,
       sempre,
       ...(trabalho ? { trabalho } : {}),
@@ -42,14 +33,14 @@ export const apiTrabalho = {
       ...(versao ? { versao } : {}),
     }),
   guardaSegredo: (ws: string, id: string, valor: string, usuario?: string, versao?: string) =>
-    pede<Aprovacao>('POST', w(ws, `/approvals/${id}`), {
+    pede<Approval>('POST', w(ws, `/approvals/${id}`), {
       decisao: 'approved',
       valor,
       ...(usuario ? { usuario } : {}),
       ...(versao ? { versao } : {}),
     }),
 
-  tarefas: (ws: string) => pede<Tarefa[]>('GET', w(ws, '/tasks')),
+  tarefas: (ws: string) => pede<Task[]>('GET', w(ws, '/tasks')),
   criaTarefa: (
     ws: string,
     d: {
@@ -57,15 +48,15 @@ export const apiTrabalho = {
       descricao?: string
       agenteId?: string | null
       prazo?: number | null
-      prioridade?: Tarefa['prioridade']
+      prioridade?: Task['prioridade']
     },
-  ) => pede<Tarefa>('POST', w(ws, '/tasks'), d),
+  ) => pede<Task>('POST', w(ws, '/tasks'), d),
   comentaTarefa: (ws: string, id: string, texto: string) =>
-    pede<Tarefa>('POST', w(ws, `/tasks/${id}/comments`), { texto }),
+    pede<Task>('POST', w(ws, `/tasks/${id}/comments`), { texto }),
   arquivaFeitas: (ws: string) => pede('POST', w(ws, '/tasks/archive-done')),
-  mudaTarefa: (ws: string, id: string, d: Partial<Tarefa>) => pede<Tarefa>('PATCH', w(ws, `/tasks/${id}`), d),
+  mudaTarefa: (ws: string, id: string, d: Partial<Task>) => pede<Task>('PATCH', w(ws, `/tasks/${id}`), d),
   apagaTarefa: (ws: string, id: string) => pede('DELETE', w(ws, `/tasks/${id}`)),
-  comecaTarefa: (ws: string, id: string) => pede<Execucao>('POST', w(ws, `/tasks/${id}/start`)),
+  comecaTarefa: (ws: string, id: string) => pede<Run>('POST', w(ws, `/tasks/${id}/start`)),
 
   rotinas: (ws: string) => pede<RotinaD[]>('GET', w(ws, '/routines')),
   criaRotina: (
@@ -83,13 +74,13 @@ export const apiTrabalho = {
   ) => pede<RotinaD & { url?: string | null }>('POST', w(ws, '/routines'), d),
   novaUrlRotina: (ws: string, id: string) =>
     pede<RotinaD & { url: string }>('POST', w(ws, `/routines/${id}/new-url`)),
-  mudaRotina: (ws: string, id: string, d: Partial<Rotina>) =>
+  mudaRotina: (ws: string, id: string, d: Partial<Routine>) =>
     pede<RotinaD>('PATCH', w(ws, `/routines/${id}`), d),
   rodaRotina: (ws: string, id: string) => pede('POST', w(ws, `/routines/${id}/run`)),
-  execucoesDaRotina: (ws: string, id: string) => pede<Execucao[]>('GET', w(ws, `/routines/${id}/runs`)),
+  execucoesDaRotina: (ws: string, id: string) => pede<Run[]>('GET', w(ws, `/routines/${id}/runs`)),
   apagaRotina: (ws: string, id: string) => pede('DELETE', w(ws, `/routines/${id}`)),
 
-  entregas: (ws: string) => pede<Entrega[]>('GET', w(ws, '/deliveries')),
+  entregas: (ws: string) => pede<Delivery[]>('GET', w(ws, '/deliveries')),
   urlEntrega: (ws: string, id: string) => `/api${w(ws, `/deliveries/${id}/file`)}`,
 
   modelosLocais: (ws: string) =>
@@ -99,15 +90,15 @@ export const apiTrabalho = {
       base,
       modelo,
     }).then((r) => r.capacidade),
-  contasIa: (ws: string) => pede<ContaIa[]>('GET', w(ws, '/ai-accounts')),
+  contasIa: (ws: string) => pede<AiAccount[]>('GET', w(ws, '/ai-accounts')),
   mudaContaIa: (
     ws: string,
     id: string,
     d: { apelido?: string; email?: string; plano?: string; estado?: 'active' | 'disabled' },
-  ) => pede<ContaIa>('PATCH', w(ws, `/ai-accounts/${id}`), d),
+  ) => pede<AiAccount>('PATCH', w(ws, `/ai-accounts/${id}`), d),
   removeContaIa: (ws: string, id: string) =>
     pede<{ ok: true; voltaAte: number }>('DELETE', w(ws, `/ai-accounts/${id}`)),
-  restauraContaIa: (ws: string, id: string) => pede<ContaIa>('POST', w(ws, `/ai-accounts/${id}/restore`)),
+  restauraContaIa: (ws: string, id: string) => pede<AiAccount>('POST', w(ws, `/ai-accounts/${id}/restore`)),
   criaContaIa: (
     ws: string,
     d: {
@@ -118,7 +109,7 @@ export const apiTrabalho = {
       runtime?: 'ollama' | 'lmstudio' | 'outro'
       modelo?: string
     },
-  ) => pede<ContaIa>('POST', w(ws, '/ai-accounts'), d),
+  ) => pede<AiAccount>('POST', w(ws, '/ai-accounts'), d),
   reordenaContasIa: (ws: string, ids: string[]) =>
     pede<unknown>('PATCH', w(ws, '/ai-accounts/reorder'), { ids }),
   entraClaude: (ws: string, contaId?: string) =>
@@ -128,7 +119,7 @@ export const apiTrabalho = {
       contaId ? { contaId } : {},
     ),
   codigoClaude: (ws: string, entrada: string, codigo: string, apelido?: string) =>
-    pede<ContaIa>('POST', w(ws, `/ai-accounts/claude/logins/${entrada}/code`), {
+    pede<AiAccount>('POST', w(ws, `/ai-accounts/claude/logins/${entrada}/code`), {
       codigo,
       ...(apelido ? { apelido } : {}),
     }),
@@ -145,10 +136,10 @@ export const apiTrabalho = {
   githubInstalar: (ws: string) => pede<{ acao: string }>('POST', w(ws, '/github-app/install')),
   githubTestar: (ws: string) => pede<{ repositorios: string[] }>('POST', w(ws, '/github-app/test')),
   githubDesconecta: (ws: string) => pede<unknown>('DELETE', w(ws, '/github-app')),
-  integracoes: (ws: string) => pede<Integracao[]>('GET', w(ws, '/integrations')),
+  integracoes: (ws: string) => pede<Integration[]>('GET', w(ws, '/integrations')),
   criaIntegracao: (ws: string, d: { nome: string; descricao?: string; canais: string[] }) =>
-    pede<{ integracao: Integracao; token: string; endereco: string }>('POST', w(ws, '/integrations'), d),
+    pede<{ integracao: Integration; token: string; endereco: string }>('POST', w(ws, '/integrations'), d),
   mudaIntegracao: (ws: string, id: string, d: { nome?: string; canais?: string[] }) =>
-    pede<Integracao>('PATCH', w(ws, `/integrations/${id}`), d),
+    pede<Integration>('PATCH', w(ws, `/integrations/${id}`), d),
   removeIntegracao: (ws: string, id: string) => pede<unknown>('DELETE', w(ws, `/integrations/${id}`)),
 }

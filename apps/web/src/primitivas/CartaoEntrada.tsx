@@ -25,7 +25,7 @@ export function TrioEntrada({
       <Broto
         cor="bleu"
         tamanho={40}
-        estado={ocupado ? 'pensando' : 'parado'}
+        estado={ocupado ? 'thinking' : 'idle'}
         seguir={seguir ?? false}
         interativo
         agenteId="entrar"
@@ -41,18 +41,20 @@ export function CartaoEntrada({
   cabecalho,
   passo,
   fora,
+  semJardim,
   children,
 }: {
   cabecalho: ReactNode
   passo: string
   fora?: ReactNode
+  semJardim?: boolean
   children: ReactNode
 }) {
   return (
     <div className="entrada">
       <div className="entrada-ceu" aria-hidden="true" />
       <div className="entrada-grama" aria-hidden="true" />
-      <Jardim />
+      {!semJardim && <Jardim />}
       <main className="entrada-cena">
         <div className="entrada-coluna">
           <section className="entrada-cartao" key={passo}>

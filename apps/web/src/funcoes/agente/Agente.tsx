@@ -1,4 +1,4 @@
-import type { Execucao } from '@broto/tipos'
+import type { Run } from '@broto/types'
 import { useState } from 'react'
 import { api, type RotinaD } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
@@ -36,7 +36,7 @@ export function Agente({ id, aba }: { id: string; aba: string }) {
   const ws = useEstado((e) => e.ws) as string
   const painel = useEstado((e) => e.painel)
   const agente = painel?.agentes.find((a) => a.id === id)
-  const [execucoes, setExecucoes] = useState<Execucao[]>([])
+  const [execucoes, setExecucoes] = useState<Run[]>([])
   useDepois(() => reage(id, 'varre-sala', { prioridade: 'ocioso' }), 600, [id])
   const [rotinas, setRotinas] = useState<RotinaD[]>([])
   const [uso, setUso] = useState({ execucoes: 0, entrada: 0, saida: 0 })
@@ -98,7 +98,7 @@ export function Agente({ id, aba }: { id: string; aba: string }) {
             ) : (
               <span className={`papel-texto-${info.papel}`}>{info.texto}</span>
             )}
-            {!agente.pausado && agente.estado !== 'parado' && agente.estado !== 'dormindo' && (
+            {!agente.pausado && agente.estado !== 'idle' && agente.estado !== 'sleeping' && (
               <span className="discreto">
                 {' '}
                 {t('agent.profile.since', { time: duracao(agente.estadoDesde) })}

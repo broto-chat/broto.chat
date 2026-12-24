@@ -1,4 +1,4 @@
-import { type Aprovacao, contaEnquete, type Parte } from '@broto/tipos'
+import { type Approval, countPoll, type Part } from '@broto/types'
 import { type CSSProperties, useState } from 'react'
 import { api, erroDaDecisao } from '../cliente/api'
 import { vai } from '../cliente/rota'
@@ -13,7 +13,7 @@ import { DesfazerMudanca } from './Gestao'
 import { useT } from './i18n'
 import { atualiza, RISCO } from './pecas'
 
-export function FormSegredo({ aprovacao, compacto }: { aprovacao: Aprovacao; compacto?: boolean }) {
+export function FormSegredo({ aprovacao, compacto }: { aprovacao: Approval; compacto?: boolean }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const args = aprovacao.argumentos as { tipo?: string; nome?: string; site?: string; motivo?: string }
@@ -99,7 +99,7 @@ export function CartaoEnquete({
   parte,
 }: {
   mensagemId: string
-  parte: Extract<Parte, { tipo: 'enquete' }>
+  parte: Extract<Part, { tipo: 'poll' }>
 }) {
   const { t, plural } = useT()
   const ws = useEstado((e) => e.ws) as string
@@ -108,7 +108,7 @@ export function CartaoEnquete({
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState('')
   const aberta = !parte.fechada && parte.fechaEm > Date.now()
-  const { porOpcao, votantes } = contaEnquete(parte)
+  const { porOpcao, votantes } = countPoll(parte)
   const meus = parte.votos[eu] ?? []
   const maior = Math.max(1, ...porOpcao.map((x) => x.length))
   const nome = (id: string) =>
@@ -173,7 +173,7 @@ export function CartaoEscolhas({
   parte,
 }: {
   mensagemId: string
-  parte: Extract<Parte, { tipo: 'escolhas' }>
+  parte: Extract<Part, { tipo: 'choices' }>
 }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
@@ -245,7 +245,7 @@ export function CartaoEscolhas({
   )
 }
 
-export function FormPergunta({ aprovacao }: { aprovacao: Aprovacao }) {
+export function FormPergunta({ aprovacao }: { aprovacao: Approval }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const args = aprovacao.argumentos as { opcoes?: unknown; outra?: unknown }
@@ -314,7 +314,7 @@ export function FormPergunta({ aprovacao }: { aprovacao: Aprovacao }) {
   )
 }
 
-export function CartaoFala({ parte }: { parte: Extract<Parte, { tipo: 'fala' }> }) {
+export function CartaoFala({ parte }: { parte: Extract<Part, { tipo: 'speech' }> }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   return (
@@ -336,7 +336,7 @@ export function CartaoAprovacao({
   compacto,
   abrir,
 }: {
-  aprovacao: Aprovacao
+  aprovacao: Approval
   compacto?: boolean
   abrir?: (() => void) | undefined
 }) {
@@ -458,7 +458,7 @@ export function CartaoAprovacao({
   )
 }
 
-export function CartaoEntrega({ parte }: { parte: Extract<Parte, { tipo: 'entrega' }> }) {
+export function CartaoEntrega({ parte }: { parte: Extract<Part, { tipo: 'delivery' }> }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   return (
@@ -483,7 +483,7 @@ export function CartaoEntrega({ parte }: { parte: Extract<Parte, { tipo: 'entreg
   )
 }
 
-export function CartaoMemoria({ parte }: { parte: Extract<Parte, { tipo: 'memoria' }> }) {
+export function CartaoMemoria({ parte }: { parte: Extract<Part, { tipo: 'memory' }> }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const [esquecida, setEsquecida] = useState(false)
@@ -512,7 +512,7 @@ export function CartaoMemoria({ parte }: { parte: Extract<Parte, { tipo: 'memori
   )
 }
 
-export function CartaoPagina({ parte }: { parte: Extract<Parte, { tipo: 'pagina' }> }) {
+export function CartaoPagina({ parte }: { parte: Extract<Part, { tipo: 'page' }> }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   return (
@@ -533,7 +533,7 @@ export function CartaoPagina({ parte }: { parte: Extract<Parte, { tipo: 'pagina'
   )
 }
 
-export function CartaoMudanca({ parte }: { parte: Extract<Parte, { tipo: 'mudanca' }> }) {
+export function CartaoMudanca({ parte }: { parte: Extract<Part, { tipo: 'change' }> }) {
   const { t } = useT()
   const [desfeita, setDesfeita] = useState(Boolean(parte.desfeita))
   return (

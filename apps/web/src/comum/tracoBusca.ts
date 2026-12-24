@@ -1,7 +1,7 @@
-import type { Passo } from '@broto/tipos'
+import type { Step } from '@broto/types'
 import { idiomaAtual, plural, t } from './i18n'
 
-type Busca = NonNullable<Passo['busca']>
+type Busca = NonNullable<Step['busca']>
 type Liberada = Busca['liberadas'][number]
 
 export const MAX_ETIQUETAS = 6
@@ -33,7 +33,7 @@ export function etiquetasEmOrdem(liberadas: Liberada[]): Liberada[] {
   )
 }
 
-export function ferramentasDoRodape(passos: Passo[]): string | null {
+export function ferramentasDoRodape(passos: Step[]): string | null {
   const kit = passos.find((p) => p.kit)?.kit
   if (!kit) return null
   const liberadas = new Set(passos.flatMap((p) => p.busca?.liberadas.map((f) => f.nome) ?? []))

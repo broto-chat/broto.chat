@@ -2,15 +2,15 @@ import { afterEach, describe, expect, test } from 'bun:test'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
-  type EntradaNotch,
-  escreveNotch,
-  LINHA_MAX_NOTCH,
-  leEntradaNotch,
-  leSaidaNotch,
-  type MotivoErroNotch,
-  pareceSegredo,
-  type ResultadoDecisaoNotch,
-} from '@broto/tipos'
+  looksLikeSecret,
+  NOTCH_MAX_LINE,
+  type NotchDecisionResult,
+  type NotchErrorReason,
+  type NotchInput,
+  readNotchInput,
+  readNotchOutput,
+  writeNotch,
+} from '@broto/types'
 import {
   type AcaoNotch,
   LeitorDeLinhas,
@@ -26,7 +26,7 @@ const pastaNotch = join(import.meta.dir, '..', '..', '..', 'notch')
 
 interface Invalida {
   linha: string
-  motivo: MotivoErroNotch
+  motivo: NotchErrorReason
   recebida?: number
 }
 interface Lado {
@@ -43,12 +43,12 @@ const exemplos = JSON.parse(readFileSync(join(pastaNotch, 'protocolo', 'v1.json'
 describe('the "looks like a secret" rule, with the v1.json examples', () => {
   for (const partes of exemplos.segredos.parecem) {
     test(`blocks the example that starts with ${partes[0]}`, () => {
-      expect(pareceSegredo(`help me with this ${partes.join('')} please`)).toBe(true)
+      expect(looksLikeSecret(`help me with this ${partes.join('')} please`)).toBe(true)
     })
   }
   for (const frase of exemplos.segredos.naoParecem) {
     test(`lets through: ${frase}`, () => {
-      expect(pareceSegredo(frase)).toBe(false)
+      expect(looksLikeSecret(frase)).toBe(false)
     })
   }
 })
@@ -59,8 +59,8 @@ describe('notch protocol (examples shared with Swift)', () => {
   })
 
   for (const [lado, le] of [
-    ['entrada', leEntradaNotch],
-    ['saida', leSaidaNotch],
+    ['entrada', readNotchInput],
+    ['saida', readNotchOutput],
   ] as const) {
     for (const linha of exemplos[lado].validas) {
       test(`${lado} accepts ${linha}`, () => {
@@ -68,7 +68,7 @@ describe('notch protocol (examples shared with Swift)', () => {
         expect(r.ok).toBe(true)
         // writing it again gives the same message, with v first
         if (r.ok) {
-          const escrita = escreveNotch(r.mensagem)
+          const escrita = writeNotch(r.mensagem)
           expect(escrita.startsWith('{"v":1,"tipo":')).toBe(true)
           expect(escrita.endsWith('\n')).toBe(true)
           expect(JSON.parse(escrita)).toEqual(JSON.parse(linha))
@@ -88,16 +88,16 @@ describe('notch protocol (examples shared with Swift)', () => {
   }
 
   test('a line that is too long is refused before reading', () => {
-    const texto = 'a'.repeat(LINHA_MAX_NOTCH)
-    const r = leEntradaNotch(`{"v":1,"tipo":"reacao","agente":"Lia","reacao":"entrega","texto":"${texto}"}`)
+    const texto = 'a'.repeat(NOTCH_MAX_LINE)
+    const r = readNotchInput(`{"v":1,"tipo":"reacao","agente":"Lia","reacao":"entrega","texto":"${texto}"}`)
     expect(r).toEqual({ ok: false, motivo: 'longa' })
   })
 
   test('text at the limit passes; one more does not', () => {
     const linha = (n: number) =>
       `{"v":1,"tipo":"reacao","agente":"Lia","reacao":"entrega","texto":"${'é'.repeat(n)}"}`
-    expect(leEntradaNotch(linha(280)).ok).toBe(true)
-    expect(leEntradaNotch(linha(281)).ok).toBe(false)
+    expect(readNotchInput(linha(280)).ok).toBe(true)
+    expect(readNotchInput(linha(281)).ok).toBe(false)
   })
 })
 
@@ -202,7 +202,7 @@ function montaPonte(opcoes: { abreFalha?: boolean } = {}) {
 }
 
 const PRONTO = '{"v":1,"tipo":"pronto","versoes":[1]}\n'
-const PEDIDOS: EntradaNotch = {
+const PEDIDOS: NotchInput = {
   v: 1,
   tipo: 'pedidos',
   lista: [
@@ -257,7 +257,7 @@ describe('notch bridge', () => {
     t.ultimo().fala(PRONTO)
     // the agent changed the request while the person was looking at the notch
     const nova = { ...PEDIDOS.lista[0], versao: 'v2aaaaaaaaaaaaaa', texto: 'Send the email to everyone?' }
-    t.ponte.envia({ v: 1, tipo: 'pedidos', lista: [nova, PEDIDOS.lista[1]] } as EntradaNotch)
+    t.ponte.envia({ v: 1, tipo: 'pedidos', lista: [nova, PEDIDOS.lista[1]] } as NotchInput)
     const antes = t.ultimo().escritas.length
     t.ultimo().fala('{"v":1,"tipo":"permitir","id":"ok_1","versao":"v1aaaaaaaaaaaaaa"}\n')
     t.ultimo().fala('{"v":1,"tipo":"recusar","id":"ok_1","versao":"v1aaaaaaaaaaaaaa"}\n')
@@ -641,9 +641,9 @@ describe('"Broto in the notch" setting (step 5)', () => {
 })
 
 describe('notch decision on the server (#557, #504)', () => {
-  const monta = (respostas: (ResultadoDecisaoNotch | Error)[]) => {
+  const monta = (respostas: (NotchDecisionResult | Error)[]) => {
     const chamadas: { id: string; decisao: string; versao: string }[] = []
-    const respondidas: [string, ResultadoDecisaoNotch][] = []
+    const respondidas: [string, NotchDecisionResult][] = []
     const respostasDadas: [string, number][] = []
     const falas: [number, string][] = []
     const registros: string[] = []
@@ -665,7 +665,7 @@ describe('notch decision on the server (#557, #504)', () => {
       fala: async (n: number, texto: string) => {
         falas.push([n, texto])
       },
-      resultado: (id: string, r: ResultadoDecisaoNotch) => respondidas.push([id, r]),
+      resultado: (id: string, r: NotchDecisionResult) => respondidas.push([id, r]),
       recarrega: async () => {
         recargas++
       },

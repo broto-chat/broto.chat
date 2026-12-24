@@ -1,10 +1,10 @@
 import { expect, test } from 'bun:test'
-import type { Agente, ContaIa } from '@broto/tipos'
+import type { Agent, AiAccount } from '@broto/types'
 import { resumoDosProvedores } from './contagemDosProvedores'
 
-const conta = (provedor: ContaIa['provedor'], estado: ContaIa['estado'] = 'active') =>
-  ({ id: `${provedor}-${estado}`, provedor, estado, removidaEm: null }) as unknown as ContaIa
-const agente = (provedor: Agente['provedor']) => ({ id: provedor, provedor }) as unknown as Agente
+const conta = (provedor: AiAccount['provedor'], estado: AiAccount['estado'] = 'active') =>
+  ({ id: `${provedor}-${estado}`, provedor, estado, removidaEm: null }) as unknown as AiAccount
+const agente = (provedor: Agent['provedor']) => ({ id: provedor, provedor }) as unknown as Agent
 
 test('each provider says how many accounts it has, how many agents use it and what needs attention', () => {
   const r = resumoDosProvedores(

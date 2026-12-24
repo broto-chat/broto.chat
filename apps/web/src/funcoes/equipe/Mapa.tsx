@@ -1,4 +1,4 @@
-import type { Agente } from '@broto/tipos'
+import type { Agent } from '@broto/types'
 import { type DragEvent, useCallback, useRef, useState } from 'react'
 import { api, type MapaEquipe, type RotinaD } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
@@ -193,7 +193,7 @@ export function Mapa() {
             nome={c.nome}
             agentes={c.agentes
               .map((id) => painel.agentes.find((a) => a.id === id))
-              .filter((a): a is Agente => !!a)}
+              .filter((a): a is Agent => !!a)}
             destaque={destaque}
             move={move}
             rotinas={rotinas}
@@ -292,7 +292,7 @@ function ColunaCanal({
 }: {
   id: string | null
   nome: string
-  agentes: Agente[]
+  agentes: Agent[]
   rotinas: RotinaD[]
   destaque: string | null
   move: (a: string, de: string | null, para: string | null) => void
@@ -342,7 +342,7 @@ function ColunaCanal({
                   agenteId={a.id}
                   nome={a.nome}
                   expressao={a.expressao}
-                  estado={a.pausado ? 'dormindo' : a.estado}
+                  estado={a.pausado ? 'sleeping' : a.estado}
                   tamanho={30}
                 />
                 <span className="mapa-cartao-textos">

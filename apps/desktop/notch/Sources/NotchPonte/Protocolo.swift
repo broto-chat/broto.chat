@@ -1,5 +1,5 @@
 // Bridge protocol with the app (ADR 0039): one JSON per line, with the version first,
-// `{"v":1,"tipo":...}`. The same protocol exists in TypeScript (packages/tipos/src/notch.ts); both
+// `{"v":1,"tipo":...}`. The same protocol exists in TypeScript (packages/types/src/notch.ts); both
 // sides read the protocol examples from protocolo/v1.json in the tests.
 
 import Foundation
@@ -104,7 +104,7 @@ public enum TipoPedido: String, Equatable { case aprovacao, pergunta, abrir }
 public enum EstadoFala: String, Equatable { case enviando, respondeu, recusada, erro }
 public enum MotivoErro: String, Equatable { case versaoDesconhecida = "versao_desconhecida", invalida, longa }
 
-/// The Broto colors the notch knows (the ones in `CORES_BROTO`, in packages/tipos).
+/// The Broto colors the notch knows (the ones in `CORES_BROTO`, in packages/types).
 public let coresDoAgente: Set<String> = ["ouro", "orange", "rose", "violet", "bleu", "turquoise", "vert", "ambre", "rouge", "brun", "gris", "creme", "encre"]
 
 public struct Agente: Equatable {

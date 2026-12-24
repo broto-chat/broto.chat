@@ -1,4 +1,4 @@
-import { type PaginaWiki, saudeDo, TIPO_SOLTO, type TipoNota, tipoDe } from '@broto/tipos'
+import { healthOf, LOOSE_TYPE, type NoteType, typeOf, type WikiPage } from '@broto/types'
 import { useMemo, useState } from 'react'
 import { api } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
@@ -21,10 +21,10 @@ export function Cerebro({ id }: { id: string | undefined }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const painel = useEstado((e) => e.painel)
-  const [notas, setNotas] = useState<PaginaWiki[] | null>(null)
+  const [notas, setNotas] = useState<WikiPage[] | null>(null)
   const [busca, setBusca] = useState('')
   const [achados, setAchados] = useState<{ id: string; trecho: string }[] | null>(null)
-  const [editando, setEditando] = useState<PaginaWiki | 'nova' | null>(null)
+  const [editando, setEditando] = useState<WikiPage | 'nova' | null>(null)
   const [fechados, setFechados] = useState<Set<string>>(new Set())
   const [arquivadas, setArquivadas] = useState(false)
 
@@ -59,25 +59,25 @@ export function Cerebro({ id }: { id: string | undefined }) {
   )
 
   const regras = painel?.workspace.ajustes.cerebro
-  const saude = useMemo(() => (notas && regras ? saudeDo(notas, regras) : null), [notas, regras])
+  const saude = useMemo(() => (notas && regras ? healthOf(notas, regras) : null), [notas, regras])
 
   if (!notas || !painel || !regras || !saude) return <p className="discreto">{t('library.brain.loading')}</p>
 
   const vista = VISTAS.includes(id as Vista) ? (id as Vista) : null
   const visiveis = notas.filter((n) => arquivadas || n.estado !== 'archived')
   const aberta = vista ? null : ((id ? notas.find((p) => p.id === id || p.slug === id) : visiveis[0]) ?? null)
-  const abre = (p: PaginaWiki | Vista | null) => {
+  const abre = (p: WikiPage | Vista | null) => {
     setEditando(null)
     vai(`/w/${ws}/biblioteca/wiki${p ? `/${typeof p === 'string' ? p : p.id}` : ''}`)
   }
   const autor = (tipo: string, quem: string | null) =>
-    tipo === 'agente' ? painel.agentes.find((a) => a.id === quem) : painel.membros.find((m) => m.id === quem)
+    tipo === 'agent' ? painel.agentes.find((a) => a.id === quem) : painel.membros.find((m) => m.id === quem)
   const paraRevisar = saude.sugeridas.length + saude.propostas.length
   const problemas = saude.quebrados.length + saude.vencidas.length + saude.semResumo.length
 
   if (notas.length === 0 && !editando && !vista)
     return (
-      <Vazio titulo={t('library.brain.empty.title')} texto={t('library.brain.empty.text')} estado="parado">
+      <Vazio titulo={t('library.brain.empty.title')} texto={t('library.brain.empty.text')} estado="idle">
         <div className="linha">
           <Botao tipo="principal" icone="mais" onClick={() => setEditando('nova')}>
             {t('library.brain.firstNote')}
@@ -89,9 +89,9 @@ export function Cerebro({ id }: { id: string | undefined }) {
       </Vazio>
     )
 
-  const grupos: { tipo: TipoNota; notas: PaginaWiki[] }[] = []
-  for (const tp of [...regras.tipos, TIPO_SOLTO]) {
-    const ns = visiveis.filter((n) => tipoDe(regras, n.tipo).id === tp.id)
+  const grupos: { tipo: NoteType; notas: WikiPage[] }[] = []
+  for (const tp of [...regras.tipos, LOOSE_TYPE]) {
+    const ns = visiveis.filter((n) => typeOf(regras, n.tipo).id === tp.id)
     if (ns.length) grupos.push({ tipo: tp, notas: ns })
   }
 
@@ -145,7 +145,7 @@ export function Cerebro({ id }: { id: string | undefined }) {
             {achados.map((r) => {
               const n = notas.find((x) => x.id === r.id)
               if (!n) return null
-              const tp = tipoDe(regras, n.tipo)
+              const tp = typeOf(regras, n.tipo)
               return (
                 <li key={r.id}>
                   <button

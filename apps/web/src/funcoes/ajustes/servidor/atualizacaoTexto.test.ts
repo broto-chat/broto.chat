@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test'
-import type { EstadoAtualizacao } from '@broto/tipos'
+import type { UpdateState } from '@broto/types'
 import { faixaDe, notasCurtas, porcentoDe, situacao } from './atualizacaoTexto'
 
-const base: EstadoAtualizacao = {
+const base: UpdateState = {
   modo: 'vps',
   atual: '0.2.0',
   nova: { versao: '0.3.0', notas: '', endereco: 'https://github.com/x', publicadaEm: null },

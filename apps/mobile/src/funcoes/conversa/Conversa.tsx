@@ -1,6 +1,6 @@
-import { criarDigitacao, enviaComGesto } from '@broto/mascote/comportamento'
-import type { Mensagem } from '@broto/tipos'
-import { coresDeNome } from '@broto/tokens'
+import { createTyping, sendWithGesture } from '@broto/mascot/comportamento'
+import { nameColors } from '@broto/tokens'
+import type { Message } from '@broto/types'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useMemo, useRef, useState } from 'react'
@@ -33,7 +33,7 @@ import { Vazio } from '@/primitivas/Vazio'
 import { Vidro } from '@/primitivas/Vidro'
 import { agrupa } from './agrupa'
 
-const SEM_MENSAGENS: Mensagem[] = []
+const SEM_MENSAGENS: Message[] = []
 const CANTO = 22
 
 const hora = (t: number) => {
@@ -41,9 +41,9 @@ const hora = (t: number) => {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 }
 
-function resumoDasPartes(m: Mensagem) {
-  const passos = m.partes.flatMap((p) => (p.tipo === 'passos' ? p.itens : []))
-  const entregas = m.partes.flatMap((p) => (p.tipo === 'entrega' ? [p.titulo] : []))
+function resumoDasPartes(m: Message) {
+  const passos = m.partes.flatMap((p) => (p.tipo === 'steps' ? p.itens : []))
+  const entregas = m.partes.flatMap((p) => (p.tipo === 'delivery' ? [p.titulo] : []))
   return { passos: passos.length, entregas }
 }
 
@@ -65,7 +65,7 @@ export default function ConversaTela() {
     vistasAoAbrir.current = new Set(mensagens.map((m) => m.id))
   const agente = conversa?.agenteId ? agentes.find((a) => a.id === conversa.agenteId) : undefined
   const titulo =
-    agente?.nome ?? (conversa ? (conversa.tipo === 'canal' ? `#${conversa.nome}` : conversa.nome) : '')
+    agente?.nome ?? (conversa ? (conversa.tipo === 'channel' ? `#${conversa.nome}` : conversa.nome) : '')
   const itens = useMemo(() => agrupa(mensagens).reverse(), [mensagens])
   const estado = agente ? estadoDoAgente(agente.estado) : null
 
@@ -88,10 +88,10 @@ export default function ConversaTela() {
 
   const agenteId = agente?.id
   const dormindo = useRef(false)
-  dormindo.current = agente?.estado === 'dormindo'
+  dormindo.current = agente?.estado === 'sleeping'
   const digitacao = useDigitacao(
     () =>
-      criarDigitacao({
+      createTyping({
         reage: (r) => {
           if (!agenteId) return
           if (dormindo.current) acorda(agenteId)
@@ -115,7 +115,7 @@ export default function ConversaTela() {
     setErro('')
     digitacao.para()
     try {
-      await enviaComGesto(
+      await sendWithGesture(
         corpo,
         async (x) => {
           const m = await cliente.envia(workspaceId, id, x)
@@ -178,7 +178,7 @@ export default function ConversaTela() {
               {estado ? (
                 <Animated.View key={`${agente?.estado}${agente?.atividade}`} entering={FadeIn.duration(200)}>
                   <Texto estilo="legenda" tom={estado.papel} numberOfLines={1}>
-                    {agente?.atividade && agente.estado !== 'parado' ? agente.atividade : estado.texto}
+                    {agente?.atividade && agente.estado !== 'idle' ? agente.atividade : estado.texto}
                   </Texto>
                 </Animated.View>
               ) : null}
@@ -225,18 +225,18 @@ export default function ConversaTela() {
               </View>
             )
           const m = i.m
-          if (m.autorTipo === 'sistema')
+          if (m.autorTipo === 'system')
             return (
               <Texto estilo="nota" tom="textoFraco" style={estilos.sistema}>
                 {m.texto}
               </Texto>
             )
           const nova = vistasAoAbrir.current !== null && !vistasAoAbrir.current.has(m.id)
-          const minha = m.autorTipo === 'pessoa' && m.autorId === eu
-          const ag = m.autorTipo === 'agente' ? agentes.find((a) => a.id === m.autorId) : undefined
+          const minha = m.autorTipo === 'person' && m.autorId === eu
+          const ag = m.autorTipo === 'agent' ? agentes.find((a) => a.id === m.autorId) : undefined
           const { passos, entregas } = resumoDasPartes(m)
           const corDoNome = ag
-            ? (coresDeNome[tema][ag.cor as keyof (typeof coresDeNome)['escuro']] ?? cores.textoSuave)
+            ? (nameColors[tema][ag.cor as keyof (typeof nameColors)['escuro']] ?? cores.textoSuave)
             : cores.textoSuave
           const entrada = nova
             ? minha
@@ -255,7 +255,7 @@ export default function ConversaTela() {
               ]}
             >
               <View style={[estilos.coluna, minha && { alignItems: 'flex-end' }]}>
-                {!minha && i.primeira && conversa?.tipo === 'canal' && ag ? (
+                {!minha && i.primeira && conversa?.tipo === 'channel' && ag ? (
                   <View style={estilos.quem}>
                     <BrotoDoAgente agente={ag} tamanho={20} />
                     <Texto estilo="nota" peso="600" style={{ color: corDoNome }}>

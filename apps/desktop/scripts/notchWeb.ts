@@ -1,6 +1,6 @@
 import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { GESTO_DO_AVISO_NOTCH, GESTOS_VIVO } from '@broto/tipos'
+import { LIVING_GESTURES, NOTCH_NOTICE_GESTURE } from '@broto/types'
 
 export const PASTA_NOTCH_WEB = 'notch-web'
 
@@ -18,7 +18,7 @@ export function montaNotchWeb(raiz: string, destino: string): string {
 }
 
 export const gestosDoNotch = () =>
-  `globalThis.BROTO_GESTOS = ${JSON.stringify({ aviso: GESTO_DO_AVISO_NOTCH, espera: GESTOS_VIVO.pedido.enquanto })}\n`
+  `globalThis.BROTO_GESTOS = ${JSON.stringify({ aviso: NOTCH_NOTICE_GESTURE, espera: LIVING_GESTURES.request.enquanto })}\n`
 
 if (import.meta.main) {
   const destino = process.argv[2]

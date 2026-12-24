@@ -1,4 +1,4 @@
-import type { EstadoTarefa, Tarefa } from '@broto/tipos'
+import type { Task, TaskState } from '@broto/types'
 import { router, useFocusEffect } from 'expo-router'
 import { useCallback, useState } from 'react'
 import { Pressable, RefreshControl, SectionList, StyleSheet, View } from 'react-native'
@@ -16,7 +16,7 @@ import { BarraDoTitulo, TituloGrande, useRolagemDoTitulo } from '@/primitivas/Ti
 import { useCores } from '@/primitivas/tema'
 import { Vazio } from '@/primitivas/Vazio'
 
-const ORDEM: EstadoTarefa[] = ['review', 'doing', 'todo', 'done']
+const ORDEM: TaskState[] = ['review', 'doing', 'todo', 'done']
 
 export async function releTarefas() {
   const { cliente, workspaceId } = leEstado()
@@ -49,7 +49,7 @@ export default function Tarefas() {
       .slice(0, estado === 'done' ? 10 : 100),
   })).filter((s) => s.data.length)
 
-  const linha = (t: Tarefa) => {
+  const linha = (t: Task) => {
     const agente = agentes.find((a) => a.id === t.agenteId)
     const feitos = t.plano.filter((i) => i.feito).length
     return (

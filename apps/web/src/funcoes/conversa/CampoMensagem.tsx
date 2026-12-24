@@ -1,5 +1,5 @@
-import { criarDigitacao, enviaComGesto } from '@broto/mascote/comportamento'
-import { type Agente, tamanhoLegivel } from '@broto/tipos'
+import { createTyping, sendWithGesture } from '@broto/mascot/comportamento'
+import { type Agent, readableSize } from '@broto/types'
 import { Fragment, type KeyboardEvent, useRef, useState } from 'react'
 import { useEstado } from '../../cliente/store'
 import { ouve, useDitadoNoCampo } from '../../comum/BotaoDitar'
@@ -109,7 +109,7 @@ export function CampoMensagem({
   ) => Promise<void>
   agenda?: ((t: string, quando: number) => Promise<void>) | undefined
   anexa?: ((f: File) => Promise<{ id: string }>) | undefined
-  agente?: Agente | null | undefined
+  agente?: Agent | null | undefined
   placeholder?: string | undefined
   onDigitando?: ((sim: boolean) => void) | undefined
   trabalhando?: boolean | undefined
@@ -195,10 +195,10 @@ export function CampoMensagem({
   const agenteId = agente?.id
   const expressao = agente?.expressao
   const dormindo = useRef(false)
-  dormindo.current = agente?.estado === 'dormindo'
+  dormindo.current = agente?.estado === 'sleeping'
   const digitacao = useDigitacao(
     () =>
-      criarDigitacao({
+      createTyping({
         reage: (r) => {
           if (!agenteId) return
           if (dormindo.current) acorda(agenteId)
@@ -235,7 +235,7 @@ export function CampoMensagem({
     setErro('')
     digitacao.para()
     try {
-      await enviaComGesto(
+      await sendWithGesture(
         t,
         (x) => envia(x, prontos),
         (r) => {
@@ -331,7 +331,7 @@ export function CampoMensagem({
                   ? t('chat.compose.uploading')
                   : p.estado === 'erro'
                     ? p.erro
-                    : tamanhoLegivel(p.tamanho)}
+                    : readableSize(p.tamanho)}
               </span>
               <button
                 type="button"

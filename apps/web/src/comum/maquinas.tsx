@@ -1,16 +1,16 @@
-import type { Agente, Maquina, Workspace } from '@broto/tipos'
+import type { Agent, Machine, Workspace } from '@broto/types'
 import { useState } from 'react'
 import { quando } from '../primitivas/base'
 import { Icone } from '../primitivas/Icone'
 import { t, useT } from './i18n'
 
 export const maquinaDoAgente = (
-  agente: Pick<Agente, 'maquinaId'>,
+  agente: Pick<Agent, 'maquinaId'>,
   workspace: Pick<Workspace, 'ajustes'> | undefined,
 ): string | null => agente.maquinaId ?? workspace?.ajustes.maquinaPadraoId ?? null
 
 export const TIPOS: {
-  tipo: Maquina['tipo']
+  tipo: Machine['tipo']
   titulo: string
   texto: string
   icone: string
@@ -58,7 +58,7 @@ export const TIPOS: {
   },
 ]
 
-export const NOME_TIPO: Record<Maquina['tipo'], string> = {
+export const NOME_TIPO: Record<Machine['tipo'], string> = {
   get server() {
     return t('common.machines.kind.server')
   },
@@ -73,7 +73,7 @@ export const NOME_TIPO: Record<Maquina['tipo'], string> = {
   },
 }
 
-export function EstadoMaquina({ m }: { m: Maquina }) {
+export function EstadoMaquina({ m }: { m: Machine }) {
   const { t } = useT()
   const papel =
     m.estado === 'connected'

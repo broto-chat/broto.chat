@@ -1,4 +1,4 @@
-import type { EventoAgenda, PerguntaReuniao, Reuniao, SituacaoAgenda } from '@broto/tipos'
+import type { EventSchedule, Meeting, MeetingQuestion, SituationSchedule } from '@broto/types'
 import { type ReactNode, useRef, useState } from 'react'
 import { api } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
@@ -44,7 +44,7 @@ export const minutos = (ms: number) => {
   return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`
 }
 
-const previa = (r: Reuniao) =>
+const previa = (r: Meeting) =>
   (r.resumo ?? r.notas)
     .split('\n')
     .map((l) =>
@@ -100,7 +100,7 @@ export function Ondas({ nivel }: { nivel: number }) {
 
 function useGravar(ws: string) {
   const [abrindo, setAbrindo] = useState(false)
-  const grava = async (evento?: EventoAgenda) => {
+  const grava = async (evento?: EventSchedule) => {
     setAbrindo(true)
     try {
       const r = await comecaReuniao(ws, evento?.titulo ?? tituloDeAgora(), evento?.id)
@@ -114,7 +114,7 @@ function useGravar(ws: string) {
   return { abrindo, grava }
 }
 
-const entraEGrava = (e: EventoAgenda, grava: (e: EventoAgenda) => Promise<void>) => {
+const entraEGrava = (e: EventSchedule, grava: (e: EventSchedule) => Promise<void>) => {
   void grava(e)
   if (e.link) window.open(e.link, '_blank', 'noopener')
 }
@@ -141,7 +141,7 @@ export function BarraPergunta({
   antes?: ReactNode
 }) {
   const { t } = useT()
-  const [conversa, setConversa] = useState<(PerguntaReuniao & { chave: number })[]>([])
+  const [conversa, setConversa] = useState<(MeetingQuestion & { chave: number })[]>([])
   const contador = useRef(0)
   const [esperando, setEsperando] = useState<string | null>(null)
   const [texto, setTexto] = useState('')
@@ -248,7 +248,7 @@ function ListaReunioes() {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const gravacao = useGravacaoReuniao()
-  const [lista, setLista] = useState<Reuniao[] | null>(null)
+  const [lista, setLista] = useState<Meeting[] | null>(null)
   const [falhou, setFalhou] = useState(false)
   const { abrindo, grava } = useGravar(ws)
 
@@ -265,7 +265,7 @@ function ListaReunioes() {
     { aviso: (a) => a.tipo === 'reuniao' },
   )
 
-  const grupos: [string, Reuniao[]][] = []
+  const grupos: [string, Meeting[]][] = []
   for (const r of lista ?? []) {
     const d = dia(r.inicio)
     const g = grupos.find(([x]) => x === d)
@@ -369,10 +369,10 @@ function Agenda({
 }: {
   ws: string
   gravando: boolean
-  grava: (e?: EventoAgenda) => Promise<void>
+  grava: (e?: EventSchedule) => Promise<void>
 }) {
   const { t } = useT()
-  const [a, setA] = useState<SituacaoAgenda | null>(null)
+  const [a, setA] = useState<SituationSchedule | null>(null)
   const [ligando, setLigando] = useState(false)
   useCarrega(
     () =>
@@ -546,7 +546,7 @@ export function AvisoReuniaoComecando() {
   const { t, plural } = useT()
   const ws = useEstado((e) => e.ws)
   const gravacao = useGravacaoReuniao()
-  const [evento, setEvento] = useState<EventoAgenda | null>(null)
+  const [evento, setEvento] = useState<EventSchedule | null>(null)
   const { abrindo, grava } = useGravar(ws ?? '')
   useAvisos((a) => {
     if (a.tipo === 'reuniao-comecando') setEvento(a.evento)

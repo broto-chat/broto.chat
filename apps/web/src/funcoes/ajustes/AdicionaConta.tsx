@@ -1,4 +1,4 @@
-import type { ContaIa } from '@broto/tipos'
+import type { AiAccount } from '@broto/types'
 import { type FormEvent, useRef, useState } from 'react'
 import { api } from '../../cliente/api'
 import { type Chave, useT } from '../../comum/i18n'
@@ -75,8 +75,8 @@ export function AdicionaConta({
 }: {
   ws: string
   fecha: () => void
-  pronta: (c: ContaIa) => void
-  reentra?: ContaIa
+  pronta: (c: AiAccount) => void
+  reentra?: AiAccount
 }) {
   const { t } = useT()
   const [tipo, setTipo] = useState<Tipo | null>(
@@ -116,7 +116,7 @@ export function AdicionaConta({
     setErro('')
     setOcupado(true)
     try {
-      let conta: ContaIa
+      let conta: AiAccount
       if (tipo === 'claude') {
         if (!entrada) return
         conta = await api.codigoClaude(ws, entrada.id, codigo.trim(), apelido.trim() || undefined)

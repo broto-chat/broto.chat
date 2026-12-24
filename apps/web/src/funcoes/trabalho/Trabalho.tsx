@@ -1,4 +1,4 @@
-import type { EstadoTarefa, Tarefa } from '@broto/tipos'
+import type { Task, TaskState } from '@broto/types'
 import { type FormEvent, useState } from 'react'
 import { api } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
@@ -49,27 +49,27 @@ export function Trabalho({ aba }: { aba: string }) {
   )
 }
 
-const COLUNAS: [EstadoTarefa, Chave][] = [
+const COLUNAS: [TaskState, Chave][] = [
   ['todo', 'work.column.todo'],
   ['doing', 'work.column.doing'],
   ['review', 'work.column.review'],
   ['done', 'work.column.done'],
 ]
 
-const PESO: Record<Tarefa['prioridade'], number> = { high: 0, normal: 1, low: 2 }
+const PESO: Record<Task['prioridade'], number> = { high: 0, normal: 1, low: 2 }
 
 function Tarefas() {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const agentes = useEstado((e) => e.painel?.agentes) ?? []
   const membros = useEstado((e) => e.painel?.membros) ?? []
-  const [tarefas, setTarefas] = useState<Tarefa[]>([])
+  const [tarefas, setTarefas] = useState<Task[]>([])
   const [titulo, setTitulo] = useState('')
   const [agenteId, setAgenteId] = useState('')
   const [filtro, setFiltro] = useState('')
   const [aberta, setAberta] = useState<string | null>(null)
   const [arrastando, setArrastando] = useState<string | null>(null)
-  const [sobre, setSobre] = useState<EstadoTarefa | null>(null)
+  const [sobre, setSobre] = useState<TaskState | null>(null)
   const [comentario, setComentario] = useState('')
   const [descricao, setDescricao] = useState<{ id: string; texto: string } | null>(null)
   useCarrega(
@@ -97,16 +97,16 @@ function Tarefas() {
     await api.criaTarefa(ws, { titulo, agenteId: agenteId || null })
     setTitulo('')
   }
-  const move = (tf: Tarefa, estado: EstadoTarefa) => {
+  const move = (tf: Task, estado: TaskState) => {
     setTarefas((l) => l.map((x) => (x.id === tf.id ? { ...x, estado } : x)))
     return api.mudaTarefa(ws, tf.id, { estado })
   }
-  const muda = (tf: Tarefa, d: Partial<Tarefa>) => {
+  const muda = (tf: Task, d: Partial<Task>) => {
     setTarefas((l) => l.map((x) => (x.id === tf.id ? { ...x, ...d } : x)))
     return api.mudaTarefa(ws, tf.id, d)
   }
-  const autor = (c: Tarefa['comentarios'][number]) =>
-    c.autorTipo === 'agente'
+  const autor = (c: Task['comentarios'][number]) =>
+    c.autorTipo === 'agent'
       ? (agentes.find((a) => a.id === c.autorId)?.nome ?? t('work.task.agent'))
       : (membros.find((m) => m.id === c.autorId)?.nome ?? t('work.task.someone'))
   const visiveis = tarefas.filter(
@@ -322,7 +322,7 @@ function Tarefas() {
                           </label>
                           <label>
                             <span>{t('work.task.stage')}</span>
-                            <Escolha<EstadoTarefa>
+                            <Escolha<TaskState>
                               rotulo={t('work.task.stage')}
                               tamanho="p"
                               cheia
@@ -344,7 +344,7 @@ function Tarefas() {
                           </label>
                           <label>
                             <span>{t('work.task.priority')}</span>
-                            <Escolha<Tarefa['prioridade']>
+                            <Escolha<Task['prioridade']>
                               rotulo={t('work.task.priority')}
                               tamanho="p"
                               cheia

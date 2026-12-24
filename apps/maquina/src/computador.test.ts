@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { join } from 'node:path'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/types/temporary'
 import { Computador } from './computador'
 
 const pastas: string[] = []
@@ -10,7 +10,7 @@ afterEach(() => {
 })
 
 const raiz = () => {
-  const p = pastaTemporaria('broto-computador-')
+  const p = temporaryFolder('broto-computador-')
   pastas.push(p)
   return p
 }

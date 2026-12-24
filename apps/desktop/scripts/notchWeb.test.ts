@@ -1,14 +1,14 @@
 import { expect, test } from 'bun:test'
 import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
-import { GESTO_DO_AVISO_NOTCH } from '@broto/tipos'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { NOTCH_NOTICE_GESTURE } from '@broto/types'
+import { temporaryFolder } from '@broto/types/temporary'
 import { gestosDoNotch, montaNotchWeb } from './notchWeb'
 
 const raiz = join(import.meta.dir, '..', '..', '..')
 
 test('the notch folder carries the page, the tokens and broto-pet.js, all local', () => {
-  const pasta = pastaTemporaria('notch-web-')
+  const pasta = temporaryFolder('notch-web-')
   try {
     montaNotchWeb(raiz, join(pasta, 'notch-web'))
     const f = readdirSync(join(pasta, 'notch-web'))
@@ -71,12 +71,12 @@ test('the notch plays the gestures of the app map, with no table of its own', ()
   const web = join(raiz, 'apps', 'desktop', 'notch', 'web')
   const js = readFileSync(join(web, 'notch.js'), 'utf8')
   const html = readFileSync(join(web, 'notch.html'), 'utf8')
-  for (const id of Object.values(GESTO_DO_AVISO_NOTCH)) expect(js).not.toContain(`'${id}'`)
+  for (const id of Object.values(NOTCH_NOTICE_GESTURE)) expect(js).not.toContain(`'${id}'`)
   expect(html.indexOf('gestos.js')).toBeGreaterThan(-1)
   expect(html.indexOf('gestos.js')).toBeLessThan(html.indexOf('notch.js'))
   const alvo: { BROTO_GESTOS?: { aviso: Record<string, string>; espera: string } } = {}
   new Function('globalThis', gestosDoNotch())(alvo)
-  expect(alvo.BROTO_GESTOS?.aviso).toEqual(GESTO_DO_AVISO_NOTCH)
+  expect(alvo.BROTO_GESTOS?.aviso).toEqual(NOTCH_NOTICE_GESTURE)
   expect(alvo.BROTO_GESTOS?.espera).toBe('espera-resposta')
   expect(js).not.toContain("'espera-resposta'")
 })

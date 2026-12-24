@@ -77,7 +77,7 @@ if [ "$DEV" = 1 ]; then
         *) ARQ="" ;;
       esac
       if [ -n "$ARQ" ]; then
-        VERSAO_NODE="$(curl -fsSL https://nodejs.org/dist/latest-v22.x/SHASUMS256.txt | sed -n "s/.*node-\(v22[0-9.]*\)-linux-$ARQ.tar.xz/\1/p" | head -n1)"
+        NODE_VERSION="$(curl -fsSL https://nodejs.org/dist/latest-v22.x/SHASUMS256.txt | sed -n "s/.*node-\(v22[0-9.]*\)-linux-$ARQ.tar.xz/\1/p" | head -n1)"
         curl -fsSL -o /tmp/broto-node.tar.xz "https://nodejs.org/dist/$VERSAO_NODE/node-$VERSAO_NODE-linux-$ARQ.tar.xz"
         curl -fsSL "https://nodejs.org/dist/$VERSAO_NODE/SHASUMS256.txt" | grep "node-$VERSAO_NODE-linux-$ARQ.tar.xz" \
           | sed 's#node-.*#/tmp/broto-node.tar.xz#' | sha256sum -c -

@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process'
 import { join } from 'node:path'
-import { ambienteSeguro } from '@broto/tipos'
+import { safeEnvironment } from '@broto/types'
 
 export function ambienteDoAgente(o: {
   pasta: string
@@ -8,7 +8,7 @@ export function ambienteDoAgente(o: {
   display: number | null
   extra?: Record<string, string> | undefined
 }): Record<string, string> {
-  const base = ambienteSeguro(process.env) as Record<string, string>
+  const base = safeEnvironment(process.env) as Record<string, string>
   const proprio: Record<string, string> = {}
   if (!o.computador) {
     const globais = join(o.pasta, '.npm-global')

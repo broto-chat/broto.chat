@@ -1,4 +1,4 @@
-import type { Agente } from '@broto/tipos'
+import type { Agent } from '@broto/types'
 import { useRef, useState } from 'react'
 import { api } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
@@ -14,7 +14,7 @@ import { Escolha } from '../../primitivas/Escolha'
 import { Icone } from '../../primitivas/Icone'
 import { UsoDaTela } from './UsoDaTela'
 
-export function ComputadorDoAgente({ agente }: { agente: Agente }) {
+export function ComputadorDoAgente({ agente }: { agente: Agent }) {
   const { t } = useT()
   const painel = useEstado((e) => e.painel)
   const conta = useEstado((e) => e.conta)
@@ -39,7 +39,7 @@ export function ComputadorDoAgente({ agente }: { agente: Agente }) {
         <Escolha
           rotulo={t('chat.computer.machine')}
           cheia
-          desativado={painel.cargo === 'membro'}
+          desativado={painel.cargo === 'member'}
           valor={agente.maquinaId ?? ''}
           opcoes={[
             {
@@ -214,7 +214,7 @@ async function temConteudo(img: HTMLImageElement) {
   return max - min > 6
 }
 
-export function MiniaturaTela({ agente, abre }: { agente: Agente; abre: () => void }) {
+export function MiniaturaTela({ agente, abre }: { agente: Agent; abre: () => void }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const m = useEstado((e) =>
@@ -223,7 +223,7 @@ export function MiniaturaTela({ agente, abre }: { agente: Agente; abre: () => vo
   const caixa = useRef<HTMLButtonElement>(null)
   const visivel = useVisivel(caixa)
   const trabalhando =
-    agente.estado === 'trabalhando' || agente.estado === 'pensando' || agente.estado === 'esperando'
+    agente.estado === 'working' || agente.estado === 'thinking' || agente.estado === 'waiting'
   const ligada = Boolean(m && m.estado === 'connected' && m.sistema?.tela)
   const maquinaId = m?.id
 

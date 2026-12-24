@@ -1,4 +1,4 @@
-import { custo, type Evento, localeDaTela, temPreco } from '@broto/tipos'
+import { type BrotoEvent, cost, hasPrice, screenLocale } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { recarrega, useEstado } from '../../cliente/store'
@@ -45,7 +45,7 @@ export function TetoDoMes() {
         setGasto(
           u.reduce((s, x) => {
             const a = painel?.agentes.find((y) => y.id === x.agenteId)
-            return s + (a ? (custo(a.provedor, a.modelo, x.entrada, x.saida, ws.ajustes.precos) ?? 0) : 0)
+            return s + (a ? (cost(a.provedor, a.modelo, x.entrada, x.saida, ws.ajustes.precos) ?? 0) : 0)
           }, 0),
         ),
       )
@@ -53,7 +53,7 @@ export function TetoDoMes() {
   }, [ws, painel?.agentes])
   if (!painel || !ws) return null
   const teto = ws.ajustes.tetoMensal
-  const pode = painel.cargo !== 'membro'
+  const pode = painel.cargo !== 'member'
   const n = Number(valor.replace(',', '.'))
   const valido = valor === '' || (Number.isFinite(n) && n > 0)
   const mudou = valor === '' ? teto !== null : n !== teto
@@ -114,10 +114,10 @@ export function PrecosProprios() {
   const ws = painel.workspace
   const precos = ws.ajustes.precos
   const modelos = [
-    ...new Set(painel.agentes.filter((a) => !temPreco(a.provedor, a.modelo)).map((a) => a.modelo)),
+    ...new Set(painel.agentes.filter((a) => !hasPrice(a.provedor, a.modelo)).map((a) => a.modelo)),
   ]
   if (!modelos.length) return null
-  const pode = painel.cargo !== 'membro'
+  const pode = painel.cargo !== 'member'
   return (
     <section className="grupo-ajustes">
       <h3>{t('settings.prices.title')}</h3>
@@ -181,7 +181,7 @@ export function PrecosProprios() {
 
 export const curto = (n: number) =>
   n >= 1_000_000
-    ? `${(n / 1_000_000).toLocaleString(localeDaTela(), { maximumFractionDigits: 1 })} mi`
+    ? `${(n / 1_000_000).toLocaleString(screenLocale(), { maximumFractionDigits: 1 })} mi`
     : n >= 1000
       ? `${Math.round(n / 1000)} mil`
       : String(n)
@@ -190,7 +190,7 @@ export const rotuloDia = (d?: string) => {
   if (!d) return ''
   const [a, m, dia] = d.split('-').map(Number)
   return new Date(a ?? 0, (m ?? 1) - 1, dia ?? 1)
-    .toLocaleDateString(localeDaTela(), { day: 'numeric', month: 'short' })
+    .toLocaleDateString(screenLocale(), { day: 'numeric', month: 'short' })
     .replace(' de ', ' ')
     .replace('.', '')
 }
@@ -230,7 +230,7 @@ export function Auditoria() {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const painel = useEstado((e) => e.painel)
-  const [eventos, setEventos] = useState<Evento[]>([])
+  const [eventos, setEventos] = useState<BrotoEvent[]>([])
   const [grupo, setGrupo] = useState('tudo')
   const [periodo, setPeriodo] = useState('30')
   const [ator, setAtor] = useState('')
@@ -243,8 +243,8 @@ export function Auditoria() {
   }, [ws, periodo, ator])
   const g = GRUPOS_AUDITORIA.find((x) => x.chave === grupo)
   const lista = eventos.filter((e) => !g?.prefixos.length || g.prefixos.some((p) => e.tipo.startsWith(p)))
-  const autor = (e: Evento) => {
-    if (e.atorTipo === 'agente') {
+  const autor = (e: BrotoEvent) => {
+    if (e.atorTipo === 'agent') {
       const a = painel?.agentes.find((x) => x.id === e.atorId)
       return a ? (
         <Broto cor={a.cor} agenteId={a.id} estado={a.estado} expressao={a.expressao} tamanho={28} />
@@ -255,8 +255,8 @@ export function Auditoria() {
     const m = painel?.membros.find((x) => x.id === e.atorId)
     return m ? <AvatarPessoa nome={m.nome} tamanho={28} /> : <span className="avatar-pessoa pequeno">·</span>
   }
-  const nome = (e: Evento) =>
-    e.atorTipo === 'agente'
+  const nome = (e: BrotoEvent) =>
+    e.atorTipo === 'agent'
       ? painel?.agentes.find((a) => a.id === e.atorId)?.nome
       : painel?.membros.find((m) => m.id === e.atorId)?.nome
   return (

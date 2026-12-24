@@ -1,5 +1,5 @@
 import { type Agent, appKey, type Connection } from '@broto/types'
-import { type Chave, t } from '../../../comum/i18n'
+import { type Key, t } from '../../../comum/i18n'
 
 export interface RotinaDoApp {
   nome: string
@@ -9,10 +9,10 @@ export interface RotinaDoApp {
 }
 
 interface ModeloDeRotina {
-  nome: Chave
+  nome: Key
   quando: string
-  quandoTexto: Chave
-  instrucao: Chave
+  quandoTexto: Key
+  instrucao: Key
 }
 
 const tarefas: ModeloDeRotina = {

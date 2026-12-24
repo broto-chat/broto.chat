@@ -69,7 +69,7 @@ export interface EngineMachines {
   ligada(machineId: Id): boolean
   pede<T = unknown>(machineId: Id, order: Order, ms?: number): Promise<T>
   assumidaPor(machineId: Id, agentId: Id): Id | null
-  espera?(machineId: Id, signal?: AbortSignal): Promise<void>
+  wait(machineId: Id, signal?: AbortSignal): Promise<void>
 }
 
 export abstract class BaseEngine {

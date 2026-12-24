@@ -3,11 +3,11 @@ import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
-import { Texto } from '../../comum/Texto'
-import { useCarrega } from '../../ganchos/carga'
+import { Texto } from '../../comum/TextBlock'
+import { useLoad } from '../../ganchos/load'
 import { Broto } from '../../primitivas/Broto'
-import { quando } from '../../primitivas/base'
-import { Icone } from '../../primitivas/Icone'
+import { when } from '../../primitivas/base'
+import { Icon } from '../../primitivas/Icon'
 
 const LIMITE = 20_000
 const DE_TEXTO = ['md', 'txt', 'csv', 'tsv', 'ts', 'tsx', 'js', 'py', 'json', 'sh', 'sql', 'css', 'html']
@@ -19,7 +19,7 @@ export function PreviaArquivo({ entrega: e, fecha }: { entrega: Delivery; fecha:
   const a = useEstado((s) => s.painel?.agentes.find((x) => x.id === e.agenteId))
   const [texto, setTexto] = useState<string | null>(null)
   const temTexto = DE_TEXTO.includes(e.formato)
-  useCarrega(
+  useLoad(
     (vivo) => {
       if (!temTexto) return
       api
@@ -38,7 +38,7 @@ export function PreviaArquivo({ entrega: e, fecha }: { entrega: Delivery; fecha:
           <span>
             {a && <Broto cor={a.cor} agenteId={a.id} expressao={a.expressao} tamanho={18} />}
             {a ? `${a.nome} · ` : ''}
-            {quando(e.criadoEm)} · {e.formato.toUpperCase()}
+            {when(e.criadoEm)} · {e.formato.toUpperCase()}
           </span>
         </div>
         <button
@@ -47,7 +47,7 @@ export function PreviaArquivo({ entrega: e, fecha }: { entrega: Delivery; fecha:
           aria-label={t('library.files.closePreview')}
           onClick={fecha}
         >
-          <Icone nome="x" tamanho={17} />
+          <Icon nome="x" tamanho={17} />
         </button>
       </header>
       <div className="arquivo-previa-acoes">
@@ -55,7 +55,7 @@ export function PreviaArquivo({ entrega: e, fecha }: { entrega: Delivery; fecha:
           {t('library.files.open')}
         </a>
         <a className="secoes-botao" href={url} download>
-          <Icone nome="download" tamanho={15} />
+          <Icon nome="download" tamanho={15} />
           {t('library.files.downloadTitle')}
         </a>
       </div>

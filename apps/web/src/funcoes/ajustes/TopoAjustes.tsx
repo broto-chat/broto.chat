@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { vai } from '../../cliente/rota'
+import { go } from '../../cliente/route'
 import { useEstado } from '../../cliente/store'
 
 export function TopoAjustes({
@@ -39,7 +39,7 @@ export function AbasAjustes({
           type="button"
           className={atual === a.chave ? 'sel' : ''}
           aria-current={atual === a.chave ? 'page' : undefined}
-          onClick={() => vai(`/w/${ws}/ajustes/${a.rota}`)}
+          onClick={() => go(`/w/${ws}/ajustes/${a.rota}`)}
         >
           {a.nome}
           {a.contador ? <span>{a.contador}</span> : null}

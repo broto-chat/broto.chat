@@ -2,8 +2,8 @@ import { type Agent as Ag, MODES, modeOf, modeOrder } from '@broto/types'
 import { useState } from 'react'
 import { useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
-import { heranca, Temporario } from '../../primitivas/Autonomia'
-import { Icone } from '../../primitivas/Icone'
+import { inheritance, Temporary } from '../../primitivas/Autonomy'
+import { Icon } from '../../primitivas/Icon'
 import { Salvar, useSalva } from './comum'
 
 export function AutonomiaAgente({ agente }: { agente: Ag }) {
@@ -14,7 +14,7 @@ export function AutonomiaAgente({ agente }: { agente: Ag }) {
   if (!painel) return null
   const ws = painel.workspace
   const setor = painel.setores.find((s) => s.id === agente.setorId) ?? null
-  const cima = heranca(ws.ajustes.autonomia, setor)
+  const cima = inheritance(ws.ajustes.autonomia, setor)
   const pode = painel.permissoes.includes('autonomia.gerenciar')
   const pol = agente.autonomia
   const teto = ws.ajustes.autonomia.teto
@@ -54,7 +54,7 @@ export function AutonomiaAgente({ agente }: { agente: Ag }) {
               aria-expanded={liberando}
               onClick={() => setLiberando((v) => !v)}
             >
-              <Icone nome="relogio" tamanho={15} />
+              <Icon nome="relogio" tamanho={15} />
               {t('agent.autonomy.forAWhile')}
             </button>
           )}
@@ -70,9 +70,7 @@ export function AutonomiaAgente({ agente }: { agente: Ag }) {
           )}
           {!pode && ` ${t('agent.autonomy.cannot')}`}
         </p>
-        {(temporario || liberando) && (
-          <Temporario politica={pol} teto={teto} desativado={!pode} muda={muda} />
-        )}
+        {(temporario || liberando) && <Temporary politica={pol} teto={teto} desativado={!pode} muda={muda} />}
       </div>
     </section>
   )

@@ -1,21 +1,21 @@
 import { themeAccent, workspaceColors } from '@broto/tokens'
 import { cost, type Permission, screenLocale, symbolOfId, WORKSPACE_SHAPES } from '@broto/types'
 import { type CSSProperties, useMemo, useState } from 'react'
-import { api, type UsoDia } from '../../cliente/api'
-import { vai } from '../../cliente/rota'
+import { api, type DayUsage } from '../../cliente/api'
+import { go } from '../../cliente/route'
 import { useEstado } from '../../cliente/store'
-import { type Chave, useT } from '../../comum/i18n'
-import { nomeDoModelo } from '../../comum/Modelo'
-import { PERMISSAO_DA_SECAO } from '../../comum/permissoesDasSecoes'
-import { useCarrega } from '../../ganchos/carga'
+import { type Key, useT } from '../../comum/i18n'
+import { modelName } from '../../comum/Model'
+import { SECTION_PERMISSION } from '../../comum/sectionPermissions'
+import { useLoad } from '../../ganchos/load'
 import { Broto } from '../../primitivas/Broto'
-import { Botao, Segmentado } from '../../primitivas/base'
-import { Escolha } from '../../primitivas/Escolha'
-import { Icone } from '../../primitivas/Icone'
-import { codigoDoPerfil, EscolheIcone, lePerfil } from '../../primitivas/IconePerfil'
-import { Linha } from '../../primitivas/Linha'
-import { MarcaWorkspace } from '../../primitivas/MarcaWorkspace'
-import { PaginaComNav } from '../../primitivas/Pagina'
+import { Button, Segmented } from '../../primitivas/base'
+import { Choice } from '../../primitivas/Choice'
+import { Icon } from '../../primitivas/Icon'
+import { Line } from '../../primitivas/Line'
+import { PageWithNav } from '../../primitivas/Page'
+import { ChooseIcon, profileCode, readProfile } from '../../primitivas/ProfileIcon'
+import { WorkspaceMark } from '../../primitivas/WorkspaceMark'
 import { AutonomiaSecao } from './AutonomiaSecao'
 import { useAjustaWorkspace } from './ajustaWorkspace'
 import { AppsSecao } from './apps/Hub'
@@ -37,7 +37,7 @@ import { Auditoria, baixaCsv, curto, PrecosProprios, rotuloDia, TetoDoMes } from
 import { VersaoNoRodape } from './VersaoNoRodape'
 import { VisaoGeral } from './VisaoGeral'
 
-const GRUPOS: { titulo: Chave; itens: [string, Chave, string][] }[] = [
+const GRUPOS: { titulo: Key; itens: [string, Key, string][] }[] = [
   {
     titulo: 'settings.nav.you',
     itens: [
@@ -70,7 +70,7 @@ const GRUPOS: { titulo: Chave; itens: [string, Chave, string][] }[] = [
   },
 ]
 
-const PRECISA = PERMISSAO_DA_SECAO
+const PRECISA = SECTION_PERMISSION
 
 const ANTIGAS: Record<string, [string, string?]> = {
   geral: ['workspace'],
@@ -128,18 +128,18 @@ export function Ajustes({
             ? 'historico'
             : secao
   return (
-    <PaginaComNav
+    <PageWithNav
       titulo={t('settings.page.title')}
       antes={
-        <button type="button" className="ajustes-volta" onClick={() => vai(`/w/${ws}`)}>
-          <Icone nome="esquerda" tamanho={15} />
+        <button type="button" className="ajustes-volta" onClick={() => go(`/w/${ws}`)}>
+          <Icon nome="esquerda" tamanho={15} />
           {t('settings.page.backToTeam')}
         </button>
       }
       rodape={<VersaoNoRodape />}
       topo={
         <label className="busca-ajustes-caixa">
-          <Icone nome="busca" tamanho={15} />
+          <Icon nome="busca" tamanho={15} />
           <input
             className="busca-ajustes"
             type="search"
@@ -148,7 +148,7 @@ export function Ajustes({
             onKeyDown={(e) => {
               if (e.key === 'Escape') setTermo('')
               if (e.key === 'Enter' && achados[0]) {
-                vai(`/w/${ws}/ajustes/${achados[0].caminho}`)
+                go(`/w/${ws}/ajustes/${achados[0].caminho}`)
                 setTermo('')
               }
             }}
@@ -161,19 +161,19 @@ export function Ajustes({
       raiz={raiz}
       ir={(k) => {
         setTermo('')
-        vai(`/w/${ws}/ajustes/${k}`)
+        go(`/w/${ws}/ajustes/${k}`)
       }}
-      voltar={() => vai(`/w/${ws}/ajustes`)}
+      voltar={() => go(`/w/${ws}/ajustes`)}
       grupos={[
         ...GRUPOS,
         {
-          titulo: 'settings.nav.advanced' as Chave,
+          titulo: 'settings.nav.advanced' as Key,
           itens: [
             ['claude', 'settings.nav.claude', 'terminal'],
             ['onde', 'settings.nav.whereBrotoRuns', 'globo'],
             ...(comServidor ? [['servidor', 'settings.nav.server', 'servidor']] : []),
             ...(ponteDoApp() ? [['computador', 'settings.nav.thisComputer', 'notebook']] : []),
-          ] as [string, Chave, string][],
+          ] as [string, Key, string][],
         },
       ]
         .map((g) => ({
@@ -226,11 +226,11 @@ export function Ajustes({
           </>
         )}
       </div>
-    </PaginaComNav>
+    </PageWithNav>
   )
 }
 
-const NOME_FUSO: Record<string, Chave> = {
+const NOME_FUSO: Record<string, Key> = {
   'America/Sao_Paulo': 'settings.tz.saoPaulo',
   'America/Maceio': 'settings.tz.maceio',
   'America/Manaus': 'settings.tz.manaus',
@@ -272,7 +272,7 @@ function EscolhaCor({
             style={tinta(c.hex)}
             onClick={() => !marcada && muda(i === 0 ? null : c.hex)}
           >
-            {marcada && <Icone nome="ok" tamanho={13} />}
+            {marcada && <Icon nome="ok" tamanho={13} />}
           </button>
         )
       })}
@@ -318,7 +318,7 @@ function Geral() {
       <section className="grupo-ajustes">
         <h3>{t('settings.identity.section')}</h3>
         <div className="lista-ajustes">
-          <Linha titulo={t('settings.identity.name.title')} texto={t('settings.identity.name.hint')}>
+          <Line titulo={t('settings.identity.name.title')} texto={t('settings.identity.name.hint')}>
             <form
               className="linha"
               onSubmit={(e) => {
@@ -333,15 +333,15 @@ function Geral() {
                 aria-label={t('settings.identity.name.title')}
               />
               {nome !== ws.nome && (
-                <Botao pequeno type="submit">
+                <Button pequeno type="submit">
                   {t('settings.identity.save')}
-                </Botao>
+                </Button>
               )}
             </form>
-          </Linha>
-          <Linha titulo={t('settings.identity.logo.title')} texto={t('settings.identity.logo.hint')}>
+          </Line>
+          <Line titulo={t('settings.identity.logo.title')} texto={t('settings.identity.logo.hint')}>
             <span className="linha">
-              <MarcaWorkspace id={ws.id} simbolo={ws.ajustes.simbolo} logo={ws.ajustes.logo} tamanho={40} />
+              <WorkspaceMark id={ws.id} simbolo={ws.ajustes.simbolo} logo={ws.ajustes.logo} tamanho={40} />
               {pode && (
                 <label className="botao botao-secundario botao-p arquivo-escolhe">
                   {ws.ajustes.logo ? t('settings.identity.logo.replace') : t('settings.identity.logo.upload')}
@@ -364,7 +364,7 @@ function Geral() {
                 </label>
               )}
               {pode && ws.ajustes.logo && (
-                <Botao
+                <Button
                   pequeno
                   tipo="fantasma"
                   onClick={() =>
@@ -374,38 +374,38 @@ function Geral() {
                   }
                 >
                   {t('settings.identity.logo.remove')}
-                </Botao>
+                </Button>
               )}
             </span>
-          </Linha>
-          <Linha
+          </Line>
+          <Line
             titulo={t('settings.identity.symbol.title')}
             texto={ws.ajustes.logo ? t('settings.identity.symbol.kept') : t('settings.identity.symbol.shown')}
           >
             <span className="linha">
-              <MarcaWorkspace id={ws.id} simbolo={ws.ajustes.simbolo} tamanho={40} />
+              <WorkspaceMark id={ws.id} simbolo={ws.ajustes.simbolo} tamanho={40} />
               {pode && (
-                <Botao pequeno onClick={() => setEscolhendoSimbolo(true)}>
+                <Button pequeno onClick={() => setEscolhendoSimbolo(true)}>
                   {t('settings.identity.symbol.replace')}
-                </Botao>
+                </Button>
               )}
             </span>
-          </Linha>
+          </Line>
           {escolhendoSimbolo && (
-            <EscolheIcone
+            <ChooseIcon
               titulo={t('settings.identity.symbol.pick')}
-              atual={lePerfil(ws.ajustes.simbolo) ?? symbolOfId(ws.id)}
+              atual={readProfile(ws.ajustes.simbolo) ?? symbolOfId(ws.id)}
               formas={WORKSPACE_SHAPES}
               fecha={() => setEscolhendoSimbolo(false)}
               salva={(i) => {
                 setEscolhendoSimbolo(false)
-                ajusta({ ajustes: { simbolo: codigoDoPerfil(i) } }, t('settings.identity.symbol.changed'), {
+                ajusta({ ajustes: { simbolo: profileCode(i) } }, t('settings.identity.symbol.changed'), {
                   ajustes: { simbolo: ws.ajustes.simbolo ?? null },
                 })
               }}
             />
           )}
-          <Linha titulo={t('settings.identity.color.title')} texto={t('settings.identity.color.hint')}>
+          <Line titulo={t('settings.identity.color.title')} texto={t('settings.identity.color.hint')}>
             <EscolhaCor
               valor={ws.ajustes.cor ?? null}
               desativado={!pode}
@@ -415,9 +415,9 @@ function Geral() {
                 })
               }
             />
-          </Linha>
-          <Linha titulo={t('settings.identity.tz.title')} texto={t('settings.identity.tz.hint')}>
-            <Escolha
+          </Line>
+          <Line titulo={t('settings.identity.tz.title')} texto={t('settings.identity.tz.hint')}>
+            <Choice
               rotulo={t('settings.identity.tz.title')}
               desativado={!pode}
               valor={ws.ajustes.fuso}
@@ -439,7 +439,7 @@ function Geral() {
                 })
               }
             />
-          </Linha>
+          </Line>
         </div>
       </section>
     </>
@@ -454,8 +454,8 @@ export function Uso({ semTopo = false }: { semTopo?: boolean } = {}) {
   const precos = painel?.workspace.ajustes.precos ?? {}
   const [dias, setDias] = useState(7)
   const [uso, setUso] = useState<Awaited<ReturnType<typeof api.uso>>>([])
-  const [diario, setDiario] = useState<UsoDia[]>([])
-  useCarrega(() => {
+  const [diario, setDiario] = useState<DayUsage[]>([])
+  useLoad(() => {
     api
       .uso(ws, dias)
       .then(setUso)
@@ -510,7 +510,7 @@ export function Uso({ semTopo = false }: { semTopo?: boolean } = {}) {
       <header className={semTopo ? 'uso-controles' : 'ajustes-topo'}>
         {semTopo ? <span className="espaco" /> : <h2>{t('settings.usage.title')}</h2>}
         <span className="linha">
-          <Segmentado
+          <Segmented
             rotulo={t('settings.usage.period')}
             valor={String(dias)}
             opcoes={[
@@ -520,7 +520,7 @@ export function Uso({ semTopo = false }: { semTopo?: boolean } = {}) {
             ]}
             muda={(v) => setDias(Number(v))}
           />
-          <Botao
+          <Button
             pequeno
             tipo="fantasma"
             icone="download"
@@ -543,7 +543,7 @@ export function Uso({ semTopo = false }: { semTopo?: boolean } = {}) {
             }
           >
             CSV
-          </Botao>
+          </Button>
         </span>
       </header>
       <TetoDoMes />
@@ -626,7 +626,7 @@ export function Uso({ semTopo = false }: { semTopo?: boolean } = {}) {
                   )}
                   <span className="item-textos">
                     <span className="item-nome">{a?.nome ?? t('settings.usage.archived')}</span>
-                    <span className="item-sub">{a ? nomeDoModelo(a.provedor, a.modelo) : ''}</span>
+                    <span className="item-sub">{a ? modelName(a.provedor, a.modelo) : ''}</span>
                   </span>
                 </div>
                 <div className="barra-uso" aria-hidden="true">

@@ -2,12 +2,12 @@ import { brotoColor } from '@broto/tokens'
 import { type Agent as Ag, BROTO_COLORS, BROTO_HATS, type BrotoHat, HAT_NAME } from '@broto/types'
 import { useCallback, useRef } from 'react'
 import type { BrotoPetElement } from '../../broto.d'
-import { type Chave, useT } from '../../comum/i18n'
+import { type Key, useT } from '../../comum/i18n'
 import { Broto } from '../../primitivas/Broto'
-import { Segmentado } from '../../primitivas/base'
+import { Segmented } from '../../primitivas/base'
 import { Salvar, useSalva } from './comum'
 
-const GESTOS: { id: string; texto: Chave }[] = [
+const GESTOS: { id: string; texto: Key }[] = [
   { id: 'pulinho', texto: 'agent.appearance.gesture.hop' },
   { id: 'ri', texto: 'agent.appearance.gesture.laugh' },
   { id: 'comemora', texto: 'agent.appearance.gesture.celebrate' },
@@ -57,7 +57,7 @@ export function Aparencia({ agente }: { agente: Ag }) {
         <section className="pf-cartao">
           <h2>{t('agent.appearance.hat')}</h2>
           <div>
-            <Segmentado
+            <Segmented
               rotulo={t('agent.appearance.hat')}
               valor={agente.chapeu as BrotoHat}
               opcoes={BROTO_HATS.map((c) => ({ valor: c, texto: HAT_NAME[c] }))}

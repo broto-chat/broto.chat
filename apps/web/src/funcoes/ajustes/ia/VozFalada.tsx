@@ -1,16 +1,16 @@
 import { LOCAL_SPEECH_MODEL, SPEECH_VOICES, type VoiceSituation, voiceModelSize } from '@broto/types'
 import { useCallback, useState } from 'react'
 import { api } from '../../../cliente/api'
-import { fala } from '../../../cliente/fala'
+import { speech } from '../../../cliente/speech'
 import { useEstado } from '../../../cliente/store'
-import { idiomaAtual, useT } from '../../../comum/i18n'
-import { useCarrega } from '../../../ganchos/carga'
-import { usePreferenciaDeFala, VELOCIDADES } from '../../../ganchos/preferenciaDeFala'
-import { useIntervalo } from '../../../ganchos/tempo'
-import { avisa } from '../../../primitivas/Avisos'
-import { Botao, Etiqueta, Segmentado } from '../../../primitivas/base'
-import { Escolha } from '../../../primitivas/Escolha'
-import { Icone } from '../../../primitivas/Icone'
+import { currentLanguage, useT } from '../../../comum/i18n'
+import { useLoad } from '../../../ganchos/load'
+import { SPEEDS, useSpeechPreference } from '../../../ganchos/speechPreference'
+import { useInterval } from '../../../ganchos/time'
+import { Button, Label, Segmented } from '../../../primitivas/base'
+import { Choice } from '../../../primitivas/Choice'
+import { Icon } from '../../../primitivas/Icon'
+import { noticesNotify } from '../../../primitivas/Notices'
 
 const megas = (bytes: number) => `${Math.round(bytes / 1_000_000)} MB`
 
@@ -20,7 +20,7 @@ export function VozFalada() {
   const pode = useEstado((e) => e.painel?.permissoes.includes('chaves.ia')) ?? false
   const [situacao, setSituacao] = useState<VoiceSituation | null>(null)
   const [tocando, setTocando] = useState(false)
-  const pref = usePreferenciaDeFala()
+  const pref = useSpeechPreference()
   const carrega = useCallback(
     () =>
       api
@@ -29,22 +29,22 @@ export function VozFalada() {
         .catch(() => {}),
     [ws],
   )
-  useCarrega(carrega, [carrega])
+  useLoad(carrega, [carrega])
   const estado = situacao?.fala ?? { estado: 'ausente' as const }
-  useIntervalo(carrega, estado.estado === 'baixando' ? 1000 : null)
+  useInterval(carrega, estado.estado === 'baixando' ? 1000 : null)
   if (!situacao?.localDisponivel) return null
 
   const tenta = async (f: () => Promise<VoiceSituation>) => {
     try {
       setSituacao(await f())
     } catch (e) {
-      avisa((e as Error).message, { erro: true })
+      noticesNotify((e as Error).message, { erro: true })
     }
   }
   const ouve = async () => {
     setTocando(true)
     try {
-      const audio = await fala.audio(ws, {
+      const audio = await speech.audio(ws, {
         texto: t('settings.ai.speech.sample'),
         voz: pref.voz,
         velocidade: Number(pref.velocidade),
@@ -55,7 +55,7 @@ export function VozFalada() {
       await el.play()
     } catch (e) {
       setTocando(false)
-      avisa((e as Error).message, { erro: true })
+      noticesNotify((e as Error).message, { erro: true })
     }
   }
 
@@ -68,9 +68,9 @@ export function VozFalada() {
       <div className="pilha">
         {estado.estado === 'pronto' ? (
           <p>
-            <Etiqueta papel="pronto" icone="ok">
+            <Label papel="pronto" icone="ok">
               {t('settings.ai.speech.ready')}
-            </Etiqueta>
+            </Label>
           </p>
         ) : estado.estado === 'baixando' ? (
           <p className="discreto pequeno" role="status">
@@ -81,9 +81,9 @@ export function VozFalada() {
           <>
             {estado.estado === 'erro' && <p className="erro-texto pequeno">{estado.motivo}</p>}
             {pode ? (
-              <Botao tipo="principal" pequeno icone="download" onClick={() => tenta(() => fala.baixa(ws))}>
+              <Button tipo="principal" pequeno icone="download" onClick={() => tenta(() => speech.baixa(ws))}>
                 {estado.estado === 'erro' ? t('settings.ai.speech.retry') : t('settings.ai.speech.download')}
-              </Botao>
+              </Button>
             ) : (
               <p className="discreto pequeno">{t('settings.ai.speech.askAdmin')}</p>
             )}
@@ -91,7 +91,7 @@ export function VozFalada() {
         )}
         {estado.estado === 'pronto' && (
           <>
-            <Escolha
+            <Choice
               rotulo={t('settings.ai.speech.voice')}
               valor={String(pref.voz)}
               opcoes={Array.from({ length: SPEECH_VOICES }, (_, i) => ({
@@ -100,24 +100,24 @@ export function VozFalada() {
               }))}
               muda={(v) => pref.setVoz(Number(v))}
             />
-            <Segmentado
+            <Segmented
               rotulo={t('settings.ai.speech.speed')}
               valor={pref.velocidade}
-              opcoes={VELOCIDADES.map((v) => ({
+              opcoes={SPEEDS.map((v) => ({
                 valor: v,
-                texto: `${Number(v).toLocaleString(idiomaAtual())}×`,
+                texto: `${Number(v).toLocaleString(currentLanguage())}×`,
               }))}
               muda={pref.setVelocidade}
             />
             <span className="linha">
-              <Botao pequeno disabled={tocando} onClick={ouve}>
-                <Icone nome="som" tamanho={14} />{' '}
+              <Button pequeno disabled={tocando} onClick={ouve}>
+                <Icon nome="som" tamanho={14} />{' '}
                 {tocando ? t('settings.ai.speech.speaking') : t('settings.ai.speech.listen')}
-              </Botao>
+              </Button>
               {pode && (
-                <Botao pequeno tipo="fantasma" onClick={() => tenta(() => fala.apaga(ws))}>
+                <Button pequeno tipo="fantasma" onClick={() => tenta(() => speech.apaga(ws))}>
                   {t('settings.ai.speech.delete')}
-                </Botao>
+                </Button>
               )}
             </span>
           </>

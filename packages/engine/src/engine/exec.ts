@@ -115,7 +115,10 @@ export abstract class EngineRun extends RoutineEngine {
       pasta: folder,
       avisa: (a) => this.notify(ws.id, a),
       partes: parts,
-      enfileira: (x) => this.enqueue(x),
+      enfileira: (x) => {
+        if (e.outsideOrigin) db.markOutsideOrigin(x.id)
+        this.enqueue(x)
+      },
       ...(agent.maquinaId && this.o.maquinas
         ? { maquina: { id: agent.maquinaId, central: this.o.maquinas } }
         : {}),
@@ -133,7 +136,7 @@ export abstract class EngineRun extends RoutineEngine {
     ctx.buscaSimilar = this.similarSearch(agent, ws.id)
     ctx.delega = (p) => this.delegate(e, agent, ctx.chamadaId ?? '', p, parts)
     ctx.recebe = (d) => {
-      this.receive(d)
+      this.receive({ ...d, outsideOrigin: e.outsideOrigin })
     }
     ctx.direta = (personId, target) => this.direct(ws.id, personId, target).id
     const save = (d: Parameters<Db['updateRun']>[1]) => {
@@ -411,7 +414,8 @@ export abstract class EngineRun extends RoutineEngine {
       this.state(ws.id, agent.id, 'thinking', e.titulo)
 
       const inMachine = Boolean(agent.maquinaId && this.o.maquinas)
-      const cliNative = (f: Tool) => !inMachine && f.grupo === 'arquivos'
+      const withoutCliFiles = inMachine || Boolean(e.outsideOrigin)
+      const cliNative = (f: Tool) => !withoutCliFiles && f.grupo === 'arquivos'
       if ((brain.provedor === 'claude-code' || brain.provedor === 'codex') && this.o.enderecoPonte) {
         tokenBridge = randomBytes(24).toString('base64url')
         bridgeByThe = true
@@ -423,10 +427,10 @@ export abstract class EngineRun extends RoutineEngine {
             const f = find(name)
             if (!f || cliNative(f)) return { texto: `You do not have the tool ${name}.`, erro: true }
             const c: Call = { id: `ponte-${randomBytes(6).toString('hex')}`, nome: name, argumentos: args }
-            const v = decide(
-              actionOf(f, args),
-              layersOf(agent, ws, agent.setorId ? db.department(agent.setorId) : null, kit),
-            )
+            const v = decide(actionOf(f, args), {
+              ...layersOf(agent, ws, agent.setorId ? db.department(agent.setorId) : null, kit),
+              outsideOrigin: e.outsideOrigin,
+            })
             if (v.decisao === 'negar')
               return {
                 texto: `Blocked by the autonomy policy (${v.motivo}). Do not try again or work around it; tell the person what was left missing.`,
@@ -488,7 +492,7 @@ export abstract class EngineRun extends RoutineEngine {
           ? {
               url: `${this.o.enderecoPonte()}/api/mcp/bridge`,
               token: tokenBridge,
-              semNativas: inMachine ? [...CLI_TERMINAL, ...CLI_FILES] : CLI_TERMINAL,
+              semNativas: withoutCliFiles ? [...CLI_TERMINAL, ...CLI_FILES] : CLI_TERMINAL,
             }
           : undefined
 
@@ -549,7 +553,10 @@ export abstract class EngineRun extends RoutineEngine {
         const results: Result[] = []
         const pending: { c: Call; v: Verdict }[] = []
         const waiting: Id[] = []
-        const layers = layersOf(agent, ws, agent.setorId ? db.department(agent.setorId) : null, kit)
+        const layers = {
+          ...layersOf(agent, ws, agent.setorId ? db.department(agent.setorId) : null, kit),
+          outsideOrigin: e.outsideOrigin,
+        }
         for (const c of r.chamadas) {
           const f = find(c.nome)
           const v = f ? decide(actionOf(f, c.argumentos), layers) : null

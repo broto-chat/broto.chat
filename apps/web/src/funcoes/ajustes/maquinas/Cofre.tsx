@@ -3,12 +3,12 @@ import { type FormEvent, useState } from 'react'
 import { api } from '../../../cliente/api'
 import { useEstado } from '../../../cliente/store'
 import { useT } from '../../../comum/i18n'
-import { useAvisos } from '../../../ganchos/avisos'
-import { useCarrega } from '../../../ganchos/carga'
+import { useLoad } from '../../../ganchos/load'
+import { useNotices } from '../../../ganchos/notices'
 import { Broto } from '../../../primitivas/Broto'
-import { Botao, Etiqueta, quando } from '../../../primitivas/base'
-import { DataEscolha } from '../../../primitivas/Escolha'
-import { Icone } from '../../../primitivas/Icone'
+import { Button, Label, when } from '../../../primitivas/base'
+import { DateChoice } from '../../../primitivas/Choice'
+import { Icon } from '../../../primitivas/Icon'
 import { Menu } from '../../../primitivas/Menu'
 import { TopoAjustes } from '../TopoAjustes'
 
@@ -27,14 +27,14 @@ export function CofreSecao() {
   const [aberto, setAberto] = useState<string | null>(null)
   const [erro, setErro] = useState('')
   const ws = painel?.workspace.id ?? ''
-  useCarrega(() => {
+  useLoad(() => {
     if (!ws) return
     api
       .cofre(ws)
       .then(setItens)
       .catch(() => setItens([]))
   }, [ws])
-  useAvisos((a) => {
+  useNotices((a) => {
     if (a.tipo !== 'cofre') return
     setItens((l) => {
       const sem = (l ?? []).filter((x) => x.id !== a.item.id)
@@ -90,7 +90,7 @@ export function CofreSecao() {
             gatilho={
               <>
                 {t('settings.vault.save')}
-                <Icone nome="baixo" tamanho={14} />
+                <Icon nome="baixo" tamanho={14} />
               </>
             }
             itens={[
@@ -119,7 +119,7 @@ export function CofreSecao() {
                     onClick={() => setAberto(aberto === it.id ? null : it.id)}
                   >
                     <span className="maquina-icone">
-                      <Icone nome={it.tipo === 'login' ? 'cadeado' : 'chave'} tamanho={17} />
+                      <Icon nome={it.tipo === 'login' ? 'cadeado' : 'chave'} tamanho={17} />
                     </span>
                     <div className="item-textos">
                       <span className="item-nome">
@@ -131,22 +131,22 @@ export function CofreSecao() {
                           : it.descricao || t('settings.vault.keyFallback')}{' '}
                         · {nomeAgentes(it.agentes)}
                         {it.usadoEm
-                          ? ` · ${t('settings.vault.usedAt', { quando: quando(it.usadoEm) })}`
+                          ? ` · ${t('settings.vault.usedAt', { quando: when(it.usadoEm) })}`
                           : ` · ${t('settings.vault.neverUsed')}`}
                       </span>
                     </div>
                     {vencido ? (
-                      <Etiqueta papel="erro" icone="aviso">
+                      <Label papel="erro" icone="aviso">
                         {t('settings.vault.expired')}
-                      </Etiqueta>
+                      </Label>
                     ) : vencePerto && it.expiraEm ? (
-                      <Etiqueta papel="atencao">
-                        {t('settings.vault.expires', { quando: quando(it.expiraEm) })}
-                      </Etiqueta>
+                      <Label papel="atencao">
+                        {t('settings.vault.expires', { quando: when(it.expiraEm) })}
+                      </Label>
                     ) : (
                       <span className="valor-escondido">{'••••••••'}</span>
                     )}
-                    <Icone nome={aberto === it.id ? 'cima' : 'baixo'} tamanho={14} />
+                    <Icon nome={aberto === it.id ? 'cima' : 'baixo'} tamanho={14} />
                   </button>
                   {aberto === it.id && <DetalheCofre item={it} pode={pode} />}
                 </div>
@@ -228,7 +228,7 @@ export function CofreSecao() {
             )}
             <div className="campo-painel campo-vence">
               <span>{t('settings.vault.expiresOptional')}</span>
-              <DataEscolha
+              <DateChoice
                 rotulo={t('settings.vault.expiresOn')}
                 vazio={t('settings.vault.neverExpires')}
                 valor={vence}
@@ -267,12 +267,12 @@ export function CofreSecao() {
             {erro && <p className="erro-texto">{erro}</p>}
             <div className="linha">
               <span className="espaco" />
-              <Botao tipo="fantasma" onClick={limpa}>
+              <Button tipo="fantasma" onClick={limpa}>
                 {t('settings.vault.cancel')}
-              </Botao>
-              <Botao tipo="principal" type="submit">
+              </Button>
+              <Button tipo="principal" type="submit">
                 {t('settings.vault.save')}
-              </Botao>
+              </Button>
             </div>
           </form>
         </section>
@@ -290,7 +290,7 @@ function DetalheCofre({ item: it, pode }: { item: VaultItem; pode: boolean }) {
   const [historico, setHistorico] = useState<BrotoEvent[] | null>(null)
   const [apagar, setApagar] = useState(false)
   const [erro, setErro] = useState('')
-  useCarrega(() => {
+  useLoad(() => {
     api
       .historicoCofre(ws, it.id)
       .then(setHistorico)
@@ -365,13 +365,13 @@ function DetalheCofre({ item: it, pode }: { item: VaultItem; pode: boolean }) {
               }
               aria-label={t('settings.vault.newValueOf', { nome: it.nome })}
             />
-            <Botao pequeno type="submit" disabled={!novo}>
+            <Button pequeno type="submit" disabled={!novo}>
               {t('settings.vault.change')}
-            </Botao>
+            </Button>
           </form>
           <span className="linha pequeno">
             {t('settings.vault.expiresOn')}
-            <DataEscolha
+            <DateChoice
               rotulo={t('settings.vault.expiryDate')}
               vazio={t('settings.vault.neverExpires')}
               tamanho="p"
@@ -391,11 +391,11 @@ function DetalheCofre({ item: it, pode }: { item: VaultItem; pode: boolean }) {
         <ul className="historico-rotina">
           {historico.slice(0, 12).map((e) => (
             <li key={e.id}>
-              <Icone nome={e.tipo === 'cofre.usado' ? 'chave' : 'historico'} tamanho={14} />
+              <Icon nome={e.tipo === 'cofre.usado' ? 'chave' : 'historico'} tamanho={14} />
               <span className="item-textos">
                 <span className="item-nome">{e.resumo}</span>
                 <span className="item-sub">
-                  {quem(e)} · {quando(e.criadoEm)}
+                  {quem(e)} · {when(e.criadoEm)}
                 </span>
               </span>
             </li>
@@ -405,7 +405,7 @@ function DetalheCofre({ item: it, pode }: { item: VaultItem; pode: boolean }) {
       {pode && (
         <div className="linha">
           <span className="espaco" />
-          <Botao
+          <Button
             pequeno
             tipo={apagar ? 'perigo' : 'fantasma'}
             icone="lixo"
@@ -419,7 +419,7 @@ function DetalheCofre({ item: it, pode }: { item: VaultItem; pode: boolean }) {
             }}
           >
             {apagar ? t('settings.vault.removeConfirm') : t('settings.vault.remove')}
-          </Botao>
+          </Button>
         </div>
       )}
     </div>

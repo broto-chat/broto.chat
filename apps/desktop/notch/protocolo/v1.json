@@ -5,6 +5,9 @@
     "validas": [
       "{\"v\":1,\"tipo\":\"estado\",\"time\":[{\"id\":\"ag_1\",\"nome\":\"Lia\",\"estado\":\"trabalhando\"},{\"id\":\"ag_2\",\"nome\":\"Tutu\",\"estado\":\"dormindo\"}],\"pedeVoce\":2}",
       "{\"v\":1,\"tipo\":\"estado\",\"time\":[{\"id\":\"ag_1\",\"nome\":\"Lia\",\"estado\":\"trabalhando\",\"cor\":\"violet\"}],\"pedeVoce\":1}",
+      "{\"v\":1,\"tipo\":\"estado\",\"time\":[{\"id\":\"ag_1\",\"nome\":\"Lia\",\"estado\":\"trabalhando\",\"cor\":\"violet\",\"chapeu\":\"bruxa\"}],\"pedeVoce\":0}",
+      "{\"v\":1,\"tipo\":\"pedidos\",\"lista\":[{\"id\":\"ok_1\",\"versao\":\"abcdef0123456789\",\"agente\":\"Lia\",\"texto\":\"Send the e-mail?\",\"risco\":\"baixo\",\"chapeu\":\"natal\"}]}",
+      "{\"v\":1,\"tipo\":\"braco\",\"nome\":\"Seiva\",\"cor\":\"ouro\",\"chapeu\":\"natal\",\"trabalhando\":1}",
       "{\"v\":1,\"tipo\":\"estado\",\"time\":[],\"pedeVoce\":0}",
       "{\"v\":1,\"tipo\":\"pedidos\",\"lista\":[{\"id\":\"ok_1\",\"versao\":\"abcdef0123456789\",\"agente\":\"Lia\",\"texto\":\"Mandar o e-mail para a Ana?\",\"risco\":\"baixo\"},{\"id\":\"ok_2\",\"versao\":\"0123456789abcdef\",\"agente\":\"Max\",\"texto\":\"Apagar a pasta antiga\",\"risco\":\"alto\"}]}",
       "{\"v\":1,\"tipo\":\"pedidos\",\"lista\":[]}",
@@ -40,6 +43,18 @@
       "{\"v\":1,\"tipo\":\"convite\",\"convite\":null}"
     ],
     "invalidas": [
+      {
+        "linha": "{\"v\":1,\"tipo\":\"estado\",\"time\":[{\"id\":\"ag_1\",\"nome\":\"Lia\",\"estado\":\"dormindo\",\"chapeu\":\"cartola\"}],\"pedeVoce\":0}",
+        "motivo": "invalida"
+      },
+      {
+        "linha": "{\"v\":1,\"tipo\":\"pedidos\",\"lista\":[{\"id\":\"ok_1\",\"versao\":\"abcdef0123456789\",\"agente\":\"Lia\",\"texto\":\"x\",\"risco\":\"baixo\",\"chapeu\":1}]}",
+        "motivo": "invalida"
+      },
+      {
+        "linha": "{\"v\":1,\"tipo\":\"braco\",\"nome\":\"Seiva\",\"chapeu\":\"cartola\",\"trabalhando\":0}",
+        "motivo": "invalida"
+      },
       {
         "linha": "{\"v\":1,\"tipo\":\"prefs\",\"olhosSeguem\":true,\"reacoes\":\"todas\",\"escala\":3}",
         "motivo": "invalida"

@@ -3,10 +3,10 @@ import { screenLocale } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
-import { type Chave, useT } from '../../comum/i18n'
-import { useCarrega } from '../../ganchos/carga'
-import { quando } from '../../primitivas/base'
-import { Icone } from '../../primitivas/Icone'
+import { type Key, useT } from '../../comum/i18n'
+import { useLoad } from '../../ganchos/load'
+import { when } from '../../primitivas/base'
+import { Icon } from '../../primitivas/Icon'
 import { Salvar, useSalva } from './comum'
 
 export function Instrucoes({ agente }: { agente: Ag }) {
@@ -16,7 +16,7 @@ export function Instrucoes({ agente }: { agente: Ag }) {
   const [funcao, setFuncao] = useState(agente.funcao)
   const { salva, estado } = useSalva(agente)
   const mudou = texto !== agente.instrucoes || nome !== agente.nome || funcao !== agente.funcao
-  const atalhos: [Chave, Chave][] = [
+  const atalhos: [Key, Key][] = [
     ['agent.instructions.todo', 'agent.instructions.todoInsert'],
     ['agent.instructions.avoid', 'agent.instructions.avoidInsert'],
     ['agent.instructions.help', 'agent.instructions.helpInsert'],
@@ -38,7 +38,7 @@ export function Instrucoes({ agente }: { agente: Ag }) {
               </button>
             ) : (
               <span className="pf-fraco pf-salvo">
-                <Icone nome="ok" tamanho={13} />
+                <Icon nome="ok" tamanho={13} />
                 {t('agent.save.saved')}
               </span>
             )}
@@ -93,7 +93,7 @@ function Versoes({ agente, usa }: { agente: Ag; usa: (texto: string) => void }) 
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const [lista, setLista] = useState<{ em: number; por: string; instrucoes: string }[] | null>(null)
-  useCarrega(() => {
+  useLoad(() => {
     api
       .versoes(ws, agente.id)
       .then(setLista)
@@ -107,7 +107,7 @@ function Versoes({ agente, usa }: { agente: Ag; usa: (texto: string) => void }) 
         {lista.slice(0, 8).map((v) => (
           <div key={v.em} className="pf-item">
             <span className="pf-item-textos">
-              <span>{quando(v.em)}</span>
+              <span>{when(v.em)}</span>
               <small className="tm-corta">{t('agent.instructions.before', { who: v.por })}</small>
             </span>
             <button

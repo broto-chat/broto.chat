@@ -1,18 +1,18 @@
 import type { Agent } from '@broto/types'
 import { useState } from 'react'
-import { api, type Membro, type UsoEquipe } from '../../cliente/api'
-import { vai } from '../../cliente/rota'
+import { api, type Member, type TeamUsage } from '../../cliente/api'
+import { go } from '../../cliente/route'
 import { useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
-import { juntaNomes } from '../../comum/time'
-import { useCarrega } from '../../ganchos/carga'
-import { avisa, avisaErro } from '../../primitivas/Avisos'
+import { mergeNames } from '../../comum/team'
+import { useLoad } from '../../ganchos/load'
 import { Broto } from '../../primitivas/Broto'
-import { Escolha } from '../../primitivas/Escolha'
-import { EscolheCor } from '../../primitivas/EscolheCor'
-import { AvatarPessoa, dinheiro, MarcaSetor, NOME_CARGO } from '../../primitivas/Gente'
+import { Choice } from '../../primitivas/Choice'
+import { ChooseColor } from '../../primitivas/ChooseColor'
 import { Menu } from '../../primitivas/Menu'
 import { Modal } from '../../primitivas/Modal'
+import { noticesNotify, notifyError } from '../../primitivas/Notices'
+import { AvatarPerson, DepartmentMark, dinheiro, ROLE_NAME } from '../../primitivas/People'
 
 export function NovoSetor({ agentes: iniciais = [], fecha }: { agentes?: Agent[]; fecha: () => void }) {
   const { t } = useT()
@@ -37,11 +37,11 @@ export function NovoSetor({ agentes: iniciais = [], fecha }: { agentes?: Agent[]
         responsavelId: resp || null,
         agentes: [...sel],
       })
-      avisa(
+      noticesNotify(
         sel.size
           ? t('team.newDept.createdWith', {
               name: s.nome,
-              names: juntaNomes(painel.agentes.filter((a) => sel.has(a.id)).map((a) => a.nome)),
+              names: mergeNames(painel.agentes.filter((a) => sel.has(a.id)).map((a) => a.nome)),
             })
           : t('team.newDept.created', { name: s.nome }),
         { desfazer: () => api.apagaSetor(ws, s.id).then(() => {}) },
@@ -88,11 +88,11 @@ export function NovoSetor({ agentes: iniciais = [], fecha }: { agentes?: Agent[]
         </label>
         <div className="campo">
           <span className="campo-rotulo">{t('team.newDept.color')}</span>
-          <EscolheCor cor={cor} muda={setCor} />
+          <ChooseColor cor={cor} muda={setCor} />
         </div>
         <div className="campo">
           <span className="campo-rotulo">{t('team.newDept.owner')}</span>
-          <Escolha
+          <Choice
             rotulo={t('team.newDept.ownerLabel')}
             valor={resp}
             muda={setResp}
@@ -102,8 +102,8 @@ export function NovoSetor({ agentes: iniciais = [], fecha }: { agentes?: Agent[]
               ...painel.membros.map((m) => ({
                 valor: m.id,
                 rotulo: m.id === eu ? t('team.org.youSuffix', { name: m.nome }) : m.nome,
-                sub: NOME_CARGO[m.cargo],
-                marca: <AvatarPessoa nome={m.nome} tamanho={18} />,
+                sub: ROLE_NAME[m.cargo],
+                marca: <AvatarPerson nome={m.nome} tamanho={18} />,
               })),
             ]}
           />
@@ -154,9 +154,9 @@ export function ListaPessoas() {
   const painel = useEstado((e) => e.painel)
   const ws = useEstado((e) => e.ws) as string
   const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
-  const [uso, setUso] = useState<UsoEquipe | null>(null)
-  const [editando, setEditando] = useState<Membro | null>(null)
-  useCarrega(() => {
+  const [uso, setUso] = useState<TeamUsage | null>(null)
+  const [editando, setEditando] = useState<Member | null>(null)
+  useLoad(() => {
     api
       .usoEquipe(ws)
       .then(setUso)
@@ -175,7 +175,7 @@ export function ListaPessoas() {
             })}
           </span>
           <span className="tm-folga" />
-          <button type="button" className="tm-link" onClick={() => vai(`/w/${ws}/ajustes/pessoas`)}>
+          <button type="button" className="tm-link" onClick={() => go(`/w/${ws}/ajustes/pessoas`)}>
             {t('team.people.settings')}
           </button>
         </div>
@@ -194,14 +194,14 @@ export function ListaPessoas() {
             return (
               <div key={m.id} className="tm-pessoa">
                 <span className="tm-pessoa-quem">
-                  <AvatarPessoa nome={m.nome} tamanho={32} voce={m.id === eu} />
+                  <AvatarPerson nome={m.nome} tamanho={32} voce={m.id === eu} />
                   <span>
                     <strong>{m.id === eu ? t('team.org.youSuffix', { name: m.nome }) : m.nome}</strong>
                     <small>{m.email}</small>
                   </span>
                 </span>
                 <span className="tm-cargos">
-                  <span className="tm-chip">{NOME_CARGO[m.cargo]}</span>
+                  <span className="tm-chip">{ROLE_NAME[m.cargo]}</span>
                   {m.cargos.map((id) => {
                     const c = painel.cargosTime.find((x) => x.id === id)
                     return c ? (
@@ -253,7 +253,7 @@ export function ListaPessoas() {
                       {
                         rotulo: t('team.people.seeUsage'),
                         icone: 'grafico',
-                        faz: () => vai(`/w/${ws}/equipe/governanca`),
+                        faz: () => go(`/w/${ws}/equipe/governanca`),
                       },
                       ...(cuida.length
                         ? [
@@ -262,7 +262,7 @@ export function ListaPessoas() {
                                 name: m.nome.split(' ')[0] ?? m.nome,
                               }),
                               icone: 'grade',
-                              faz: () => vai(`/w/${ws}/equipe/organograma`),
+                              faz: () => go(`/w/${ws}/equipe/organograma`),
                             },
                           ]
                         : []),
@@ -308,7 +308,7 @@ export function BarraUso({ gasto, limite }: { gasto: number; limite: number | nu
   )
 }
 
-export function CargosDaPessoa({ membro, fecha }: { membro: Membro; fecha: () => void }) {
+export function CargosDaPessoa({ membro, fecha }: { membro: Member; fecha: () => void }) {
   const { t, plural } = useT()
   const painel = useEstado((e) => e.painel)
   const ws = useEstado((e) => e.ws) as string
@@ -319,18 +319,18 @@ export function CargosDaPessoa({ membro, fecha }: { membro: Membro; fecha: () =>
     try {
       const antes = membro.cargos
       await api.mudaCargosDe(ws, membro.id, [...sel])
-      avisa(t('team.roles.updated', { name: membro.nome }), {
+      noticesNotify(t('team.roles.updated', { name: membro.nome }), {
         desfazer: () => api.mudaCargosDe(ws, membro.id, antes).then(() => {}),
       })
       fecha()
     } catch (e) {
-      avisaErro(e)
+      notifyError(e)
     }
   }
   return (
     <Modal
       titulo={t('team.roles.title', { name: membro.nome })}
-      texto={t('team.roles.text', { role: NOME_CARGO[membro.cargo] })}
+      texto={t('team.roles.text', { role: ROLE_NAME[membro.cargo] })}
       fecha={fecha}
       rodape={
         <>
@@ -347,7 +347,7 @@ export function CargosDaPessoa({ membro, fecha }: { membro: Membro; fecha: () =>
       {painel.cargosTime.length === 0 ? (
         <p className="discreto">
           {t('team.roles.none')}{' '}
-          <button type="button" className="link-botao" onClick={() => vai(`/w/${ws}/ajustes/cargos`)}>
+          <button type="button" className="link-botao" onClick={() => go(`/w/${ws}/ajustes/cargos`)}>
             {t('team.roles.settingsLink')}
           </button>
           .
@@ -372,7 +372,7 @@ export function CargosDaPessoa({ membro, fecha }: { membro: Membro; fecha: () =>
                     })
                   }
                 />
-                <MarcaSetor setor={c} />
+                <DepartmentMark setor={c} />
                 <span className="linha-marcavel-textos">
                   <strong>{c.nome}</strong>
                   <span className="discreto pequeno">

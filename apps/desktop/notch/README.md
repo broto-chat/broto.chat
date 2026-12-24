@@ -119,9 +119,10 @@ bun test apps/desktop/src/principal/notch/notch.test.ts   # from the root: the b
 ## The Broto in the panel (step 3)
 
 The panel has a `WKWebView` that opens only files from the `notch-web` folder, next to the binary
-(in the app, `Contents/Resources/notch-web`): the page (`web/`), the tokens and `broto-pet.js` with
-the 3D hat. No network: the CSP starts at `default-src 'none'` and navigation outside the folder is
-cancelled.
+(in the app, `Contents/Resources/notch-web`): the page (`web/`), the tokens, `broto-pet.js` and the
+hats. The folder is served on the page's own scheme (`broto-notch:`), because `fetch` does not read
+`file:` there; the 3D hat drawer is not served, so hats use the mascot's flat views. No network: the
+CSP starts at `default-src 'none'` and navigation outside the folder is cancelled.
 
 - **Scene:** `cenaJSON` (in `NotchPonte`) gathers the helper state in one line of JSON; the page
   only draws. A high-risk request comes without Allow, only "Open in the app".

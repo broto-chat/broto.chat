@@ -1,18 +1,18 @@
 import type { Agent as Ag } from '@broto/types'
 import { useState } from 'react'
-import { api, type RotinaD } from '../../cliente/api'
+import { api, type RoutineDetail } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
-import { type Chave, useT } from '../../comum/i18n'
-import { NovaRotina } from '../../comum/NovaRotina'
+import { type Key, useT } from '../../comum/i18n'
+import { NewRoutine } from '../../comum/NewRoutine'
 import { Broto } from '../../primitivas/Broto'
-import { quando } from '../../primitivas/base'
-import { Icone } from '../../primitivas/Icone'
+import { when } from '../../primitivas/base'
+import { Icon } from '../../primitivas/Icon'
 
-export function RotinasDoAgente({ agente, rotinas }: { agente: Ag; rotinas: RotinaD[] }) {
+export function RotinasDoAgente({ agente, rotinas }: { agente: Ag; rotinas: RoutineDetail[] }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const [nova, setNova] = useState<{ nome?: string; quando?: string; instrucao?: string } | null>(null)
-  const sugestoes: { nome: Chave; quando: Chave; cron: string; texto: Chave }[] = [
+  const sugestoes: { nome: Key; quando: Key; cron: string; texto: Key }[] = [
     {
       nome: 'agent.routines.suggestion.morning',
       quando: 'agent.routines.suggestion.morningWhen',
@@ -31,7 +31,7 @@ export function RotinasDoAgente({ agente, rotinas }: { agente: Ag; rotinas: Roti
       <div className="pf-estreita">
         <div className="pf-cartao">
           <h2>{t('agent.routines.new')}</h2>
-          <NovaRotina agenteId={agente.id} inicial={nova} fecha={() => setNova(null)} />
+          <NewRoutine agenteId={agente.id} inicial={nova} fecha={() => setNova(null)} />
         </div>
       </div>
     )
@@ -52,7 +52,7 @@ export function RotinasDoAgente({ agente, rotinas }: { agente: Ag; rotinas: Roti
             <div className="pf-lista">
               {sugestoes.map((s) => (
                 <div key={s.cron} className="pf-item">
-                  <Icone nome="relogio" tamanho={16} className="papel-texto-agendado" />
+                  <Icon nome="relogio" tamanho={16} className="papel-texto-agendado" />
                   <span className="pf-item-textos">
                     <span>{t(s.nome)}</span>
                     <small>{t(s.quando)}</small>
@@ -80,13 +80,13 @@ export function RotinasDoAgente({ agente, rotinas }: { agente: Ag; rotinas: Roti
           <div className="pf-lista">
             {rotinas.map((r) => (
               <div key={r.id} className="pf-item">
-                <Icone nome="relogio" tamanho={16} className="papel-texto-agendado" />
+                <Icon nome="relogio" tamanho={16} className="papel-texto-agendado" />
                 <span className="pf-item-textos">
                   <span>{r.nome}</span>
                   <small>
                     {r.descricao}
                     {r.proximaEm && r.ativa
-                      ? ` · ${t('agent.routines.next', { when: quando(r.proximaEm) })}`
+                      ? ` · ${t('agent.routines.next', { when: when(r.proximaEm) })}`
                       : ''}
                   </small>
                 </span>

@@ -1,36 +1,36 @@
-import { api, type Conta } from '../cliente/api'
-import type { ConviteAberto } from '../cliente/respostas'
-import { vai } from '../cliente/rota'
-import { abreWorkspace, fechaWorkspace, muda } from '../cliente/store'
-import { useSincroniza } from './interno'
+import { type Account, api } from '../cliente/api'
+import type { OpenInvite } from '../cliente/responses'
+import { go } from '../cliente/route'
+import { change, closeWorkspace, openWorkspace } from '../cliente/store'
+import { useSync } from './internal'
 
-export function useWorkspaceDaRota(
-  conta: Conta | null,
+export function useRouteWorkspace(
+  account: Account | null,
   ws: string | null,
   token: string | null,
-  convite: ConviteAberto | null | 'invalido',
+  invite: OpenInvite | undefined,
 ) {
-  useSincroniza(() => {
-    if (!conta?.pessoa) return
+  useSync(() => {
+    if (!account?.pessoa) return
     if (token) {
-      if (!convite || convite === 'invalido') return
+      if (!invite) return
       api
         .aceitaConvite(token)
         .then((r) => {
-          muda(() => ({ conta: { ...conta, workspaces: r.workspaces } }))
-          vai(`/w/${r.workspaceId}`, true)
+          change(() => ({ conta: { ...account, workspaces: r.workspaces } }))
+          go(`/w/${r.workspaceId}`, true)
         })
-        .catch(() => vai('/', true))
+        .catch(() => go('/', true))
       return
     }
     if (!ws) {
-      const primeiro = conta.workspaces?.[0]
-      if (primeiro) vai(`/w/${primeiro.id}`, true)
+      const first = account.workspaces?.[0]
+      if (first) go(`/w/${first.id}`, true)
       return
     }
-    abreWorkspace(ws).catch(() => {
-      fechaWorkspace()
-      vai('/', true)
+    openWorkspace(ws).catch(() => {
+      closeWorkspace()
+      go('/', true)
     })
-  }, [conta, ws, token, convite])
+  }, [account, ws, token, invite])
 }

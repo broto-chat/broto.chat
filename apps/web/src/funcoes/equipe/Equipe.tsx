@@ -1,8 +1,8 @@
-import { vai } from '../../cliente/rota'
-import { useEstado, usePode } from '../../cliente/store'
-import { type Chave, useT } from '../../comum/i18n'
-import { usePreferencia } from '../../ganchos/preferencia'
-import { Icone } from '../../primitivas/Icone'
+import { go } from '../../cliente/route'
+import { useCan, useEstado } from '../../cliente/store'
+import { type Key, useT } from '../../comum/i18n'
+import { usePreference } from '../../ganchos/preference'
+import { Icon } from '../../primitivas/Icon'
 import { Menu } from '../../primitivas/Menu'
 import { Agentes, type VistaAgentes } from './Agentes'
 import { Governanca } from './Governanca'
@@ -12,13 +12,13 @@ import { Organograma } from './Organograma'
 import { Pedidos } from './Pedidos'
 import { Setores } from './Setores'
 
-const ABAS: [string, Chave][] = [
+const ABAS: [string, Key][] = [
   ['agentes', 'team.tabs.agents'],
   ['pessoas', 'team.tabs.people'],
   ['organograma', 'team.views.orgChart'],
 ]
 
-const MAIS: [string, Chave, string][] = [
+const MAIS: [string, Key, string][] = [
   ['mapa', 'team.views.map', 'hash'],
   ['pedidos', 'team.views.requests', 'conversa'],
   ['setores', 'team.views.departments', 'pilha'],
@@ -29,14 +29,14 @@ export function Equipe({ vista, novoAgente }: { vista: string; novoAgente: () =>
   const { t } = useT()
   const painel = useEstado((e) => e.painel)
   const ws = useEstado((e) => e.ws) as string
-  const criaAgente = usePode('agentes.criar')
-  const [preferida, setPreferida] = usePreferencia<VistaAgentes>('equipe-vista', 'galeria')
+  const criaAgente = useCan('agentes.criar')
+  const [preferida, setPreferida] = usePreference<VistaAgentes>('equipe-vista', 'galeria')
   if (!painel) return null
   const doAgente = vista === 'lista' || vista === 'galeria' ? vista : null
   const outra = [...ABAS.slice(1), ...MAIS].some((v) => v[0] === vista) ? vista : null
   const atual = outra ?? 'agentes'
   const vazia = painel.agentes.length === 0
-  const ir = (v: string) => vai(`/w/${ws}/equipe${v === 'agentes' ? '' : `/${v}`}`)
+  const ir = (v: string) => go(`/w/${ws}/equipe${v === 'agentes' ? '' : `/${v}`}`)
   return (
     <div className={`tm-pagina tm-vista-${atual}`}>
       <header className="tm-topo">
@@ -60,7 +60,7 @@ export function Equipe({ vista, novoAgente }: { vista: string; novoAgente: () =>
               className={MAIS.some((v) => v[0] === atual) ? 'sel' : ''}
               gatilho={
                 <>
-                  {t('team.tabs.more')} <Icone nome="baixo" tamanho={12} />
+                  {t('team.tabs.more')} <Icon nome="baixo" tamanho={12} />
                 </>
               }
               itens={MAIS.map(([k, rotulo, icone]) => ({ rotulo: t(rotulo), icone, faz: () => ir(k) }))}
@@ -75,7 +75,7 @@ export function Equipe({ vista, novoAgente }: { vista: string; novoAgente: () =>
         <span className="tm-folga" />
         {criaAgente && (
           <button type="button" className={`tm-btn ${vazia ? '' : 'claro'}`} onClick={novoAgente}>
-            {!vazia && <Icone nome="mais" tamanho={15} />}
+            {!vazia && <Icon nome="mais" tamanho={15} />}
             {t('team.new')}
           </button>
         )}

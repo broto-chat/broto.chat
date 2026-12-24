@@ -1,6 +1,6 @@
 import type { AiAccount } from '@broto/types'
 import { t, useT } from '../../../comum/i18n'
-import { Etiqueta, quando } from '../../../primitivas/base'
+import { Label, when } from '../../../primitivas/base'
 
 export function mascaraEmail(email: string | null | undefined): string {
   if (!email) return ''
@@ -32,18 +32,18 @@ export function SeloConta({ conta }: { conta: AiAccount }) {
   const { t } = useT()
   if (conta.estado === 'limit')
     return (
-      <Etiqueta papel="atencao" icone="aviso">
+      <Label papel="atencao" icone="aviso">
         {conta.limiteAte
-          ? t('settings.ai.badge.limitUntil', { quando: quando(conta.limiteAte) })
+          ? t('settings.ai.badge.limitUntil', { quando: when(conta.limiteAte) })
           : t('settings.ai.badge.limit')}
-      </Etiqueta>
+      </Label>
     )
   if (conta.estado === 'invalid')
     return (
-      <Etiqueta papel="erro" icone="aviso">
+      <Label papel="erro" icone="aviso">
         {t('settings.ai.badge.refused')}
-      </Etiqueta>
+      </Label>
     )
-  if (conta.estado === 'disabled') return <Etiqueta papel="neutro">{t('settings.ai.badge.paused')}</Etiqueta>
+  if (conta.estado === 'disabled') return <Label papel="neutro">{t('settings.ai.badge.paused')}</Label>
   return null
 }

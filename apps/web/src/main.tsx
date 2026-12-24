@@ -1,33 +1,34 @@
 import '@broto/tokens/tokens.css'
-import './estilo.css'
-import './molde.css'
-import './equipe.css'
-import './entrada.css'
+import './style.css'
+import './frame.css'
+import './shared.css'
+import './entry.css'
 import './shell.css'
 import './conversation.css'
-import './caixa.css'
-import './secoes.css'
-import './trabalho.css'
-import './biblioteca.css'
+import './inbox.css'
+import './sections.css'
+import './work.css'
+import './library.css'
 import './settings.css'
 import './team.css'
+import './working.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './casca/App'
-import { ligaErrosAoServidor } from './casca/errosDoApp'
-import { ligaIdiomaAoStore } from './casca/idiomaNoStore'
-import { ligaMascoteAoStore } from './casca/mascoteNoStore'
-import { aplicaTema, temaSalvo } from './primitivas/tema'
+import { sendErrorsToServer } from './casca/appErrors'
+import { enableLanguageOnStore } from './casca/storeLanguage'
+import { enableMascotOnStore } from './casca/storeMascot'
+import { applyTheme, savedTheme } from './primitivas/theme'
 
-aplicaTema(temaSalvo())
-ligaMascoteAoStore()
-ligaIdiomaAoStore()
-ligaErrosAoServidor()
+applyTheme(savedTheme())
+enableMascotOnStore()
+enableLanguageOnStore()
+sendErrorsToServer()
 
-const raiz = document.getElementById('raiz')
-if (!raiz) throw new Error('element #raiz not found')
+const root = document.getElementById('raiz')
+if (!root) throw new Error('element #raiz not found')
 
-createRoot(raiz).render(
+createRoot(root).render(
   <StrictMode>
     <App />
   </StrictMode>,

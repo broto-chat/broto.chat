@@ -268,6 +268,7 @@ export abstract class OutcomeEngine extends ControlEngine {
           pessoaId: e.pessoaId,
           texto: `${agent.nome} wrote in #${conversation.nome}: ${m.texto}`,
           titulo: m.texto.slice(0, 80),
+          outsideOrigin: e.outsideOrigin,
         })
       }
       const target = candidates.find((a) => a.id === id)
@@ -317,7 +318,7 @@ export abstract class OutcomeEngine extends ControlEngine {
 
   protected fulfillPromise(e: Run, agent: Agent, text: string) {
     const minutes = promisedReturn(text)
-    if (minutes === null || this.comVolta.has(e.id) || !e.conversaId) return
+    if (minutes === null || this.comVolta.has(e.id) || !e.conversaId || e.outsideOrigin) return
     if (this.db.originDelegations(e.id).some((d) => OPEN_DELEGATION.includes(d.estado))) return
     const snippet = text.replace(/\s+/g, ' ').slice(0, 300)
     const r = this.db.createRoutine({
@@ -440,6 +441,7 @@ export abstract class OutcomeEngine extends ControlEngine {
         pessoaId: e.pessoaId,
         texto: `Task #${t.numero}: ${t.titulo}\n\nContinue from where you stopped. Next item: ${next.id}. ${next.texto}`,
         titulo: t.titulo,
+        outsideOrigin: e.outsideOrigin,
       })
       return
     }
@@ -467,6 +469,7 @@ export abstract class OutcomeEngine extends ControlEngine {
       pessoaId: e.pessoaId,
       texto: `Task #${t.numero}: ${t.titulo}\n\n${extra}Continue from where you stopped. Next item: ${next.id}. ${next.texto}`,
       titulo: t.titulo,
+      outsideOrigin: e.outsideOrigin,
     })
   }
 

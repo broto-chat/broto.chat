@@ -1,15 +1,15 @@
 import type { Approval, InboxItem } from '@broto/types'
 import { useRef } from 'react'
 import { api } from '../../cliente/api'
-import { vai } from '../../cliente/rota'
-import { muda, useEstado } from '../../cliente/store'
-import type { Chave } from '../../comum/i18n'
+import { go } from '../../cliente/route'
+import { change, useEstado } from '../../cliente/store'
+import type { Key } from '../../comum/i18n'
 import { t } from '../../comum/i18n'
-import { useDepois } from '../../ganchos/tempo'
-import { avisa, avisaErro } from '../../primitivas/Avisos'
+import { useAfter } from '../../ganchos/time'
+import { noticesNotify, notifyError } from '../../primitivas/Notices'
 import type { ItemAgrupado } from './caixaAgrupa'
 
-export const FRASE: Record<InboxItem['tipo'], Chave> = {
+export const FRASE: Record<InboxItem['tipo'], Key> = {
   aprovacao: 'inbox.kind.approval',
   proposta: 'inbox.kind.proposal',
   pergunta: 'inbox.kind.question',
@@ -49,42 +49,42 @@ export function useCaixa() {
   const vistaAoAbrir = useRef<number | null>(null)
   if (caixa && vistaAoAbrir.current === null) vistaAoAbrir.current = caixa.vistaEm
 
-  useDepois(
+  useAfter(
     () =>
       api
         .caixaVista(ws)
-        .then((c) => muda(() => ({ caixa: c })))
+        .then((c) => change(() => ({ caixa: c })))
         .catch(() => {}),
     caixa ? 1500 : null,
     [ws],
   )
 
   const desarquiva = async (chaves: string[]) => {
-    const c = await api.caixaDesarquiva(ws, chaves).catch(avisaErro)
-    if (c) muda(() => ({ caixa: c }))
+    const c = await api.caixaDesarquiva(ws, chaves).catch(notifyError)
+    if (c) change(() => ({ caixa: c }))
   }
   const arquiva = async (chaves: string[]) => {
     if (!chaves.length) return
-    muda((e) =>
+    change((e) =>
       e.caixa ? { caixa: { ...e.caixa, itens: e.caixa.itens.filter((i) => !chaves.includes(i.chave)) } } : {},
     )
     const c = await api.caixaArquiva(ws, chaves).catch(() => null)
     if (!c) return
-    muda(() => ({ caixa: c }))
-    avisa(t('inbox.archived'), { desfazer: () => desarquiva(chaves) })
+    change(() => ({ caixa: c }))
+    noticesNotify(t('inbox.archived'), { desfazer: () => desarquiva(chaves) })
   }
   const abre = (i: InboxItem | ItemAgrupado) => {
-    if ('semConta' in i && i.semConta) return vai(`/w/${ws}/ajustes/ia`)
+    if ('semConta' in i && i.semConta) return go(`/w/${ws}/ajustes/ia`)
     const a = i.alvo
-    if (a.tela === 'conversa') vai(`/w/${ws}/c/${a.conversaId}${a.threadId ? `/t/${a.threadId}` : ''}`)
+    if (a.tela === 'conversa') go(`/w/${ws}/c/${a.conversaId}${a.threadId ? `/t/${a.threadId}` : ''}`)
     else if (a.tela === 'aprovar') {
       const ap = aprovacaoDe(i, aprovacoes)
-      vai(`/w/${ws}${ap?.conversaId ? `/c/${ap.conversaId}` : ''}`)
-    } else if (a.tela === 'tarefa') vai(`/w/${ws}/trabalho`)
-    else if (a.tela === 'entrega') vai(`/w/${ws}/biblioteca/arquivos`)
-    else if (a.tela === 'servidor') vai(`/w/${ws}/ajustes/servidor`)
-    else if (a.tela === 'operacao') vai(`/w/${ws}/trabalho/operacao`)
-    else vai(`/w/${ws}/biblioteca/wiki/${a.paginaId}`)
+      go(`/w/${ws}${ap?.conversaId ? `/c/${ap.conversaId}` : ''}`)
+    } else if (a.tela === 'tarefa') go(`/w/${ws}/trabalho`)
+    else if (a.tela === 'entrega') go(`/w/${ws}/biblioteca/arquivos`)
+    else if (a.tela === 'servidor') go(`/w/${ws}/ajustes/servidor`)
+    else if (a.tela === 'operacao') go(`/w/${ws}/trabalho/operacao`)
+    else go(`/w/${ws}/biblioteca/wiki/${a.paginaId}`)
   }
 
   return { ws, caixa, aprovacoes, vista: vistaAoAbrir.current ?? 0, arquiva, abre }

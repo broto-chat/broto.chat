@@ -12,21 +12,21 @@ import {
   workspacePolicyOf,
 } from '@broto/types'
 import { type FormEvent, useRef, useState } from 'react'
-import { api, type Provedores } from '../../cliente/api'
-import { vai } from '../../cliente/rota'
+import { api, type Providers } from '../../cliente/api'
+import { go } from '../../cliente/route'
 import { useEstado } from '../../cliente/store'
-import { type Chave, useT } from '../../comum/i18n'
-import { nomeDoModelo } from '../../comum/Modelo'
-import { MODELOS } from '../../comum/modelosDeAgente'
-import { useCarrega } from '../../ganchos/carga'
-import { Broto, reage } from '../../primitivas/Broto'
-import { Segmentado } from '../../primitivas/base'
-import { Escolha } from '../../primitivas/Escolha'
-import { opcoesSetores } from '../../primitivas/Gente'
-import { Icone } from '../../primitivas/Icone'
+import { MODELS } from '../../comum/agentModels'
+import { type Key, useT } from '../../comum/i18n'
+import { modelName } from '../../comum/Model'
+import { useLoad } from '../../ganchos/load'
+import { Broto, react } from '../../primitivas/Broto'
+import { Segmented } from '../../primitivas/base'
+import { Choice } from '../../primitivas/Choice'
+import { Icon } from '../../primitivas/Icon'
+import { departmentOptions } from '../../primitivas/People'
 import { comoComeca } from './comoComeca'
 
-const PISTAS: [RegExp, Chave, Chave][] = [
+const PISTAS: [RegExp, Key, Key][] = [
   [/pesquis|research|analis/i, 'newAgent.hint.research.role', 'newAgent.hint.research.text'],
   [/dev|c[oó]dig|program|engenh/i, 'newAgent.hint.dev.role', 'newAgent.hint.dev.text'],
   [/vend|sales|comercial/i, 'newAgent.hint.sales.role', 'newAgent.hint.sales.text'],
@@ -50,7 +50,7 @@ const NAO_E_AGENTE = 'nao-e-agente'
 
 export function NovoAgente({ modeloInicial }: { modeloInicial?: string | undefined }) {
   const { t } = useT()
-  const textoDe = (chave: Chave | null) => (chave ? t(chave) : '')
+  const textoDe = (chave: Key | null) => (chave ? t(chave) : '')
   const ws = useEstado((e) => e.ws) as string
   const painel = useEstado((e) => e.painel)
   const usados = new Set(painel?.agentes.map((a) => a.nome.toLowerCase()))
@@ -63,7 +63,7 @@ export function NovoAgente({ modeloInicial }: { modeloInicial?: string | undefin
       expressao: a.expressao,
     }))
   const [sorteio] = useState(() => drawBroto(doTime()))
-  const inicial = modeloInicial ? MODELOS.find((m) => m.id === modeloInicial) : undefined
+  const inicial = modeloInicial ? MODELS.find((m) => m.id === modeloInicial) : undefined
   const [modelo, setModelo] = useState(inicial?.id ?? 'zero')
   const [pista, setPista] = useState('')
   const campoNome = useRef<HTMLInputElement>(null)
@@ -85,7 +85,7 @@ export function NovoAgente({ modeloInicial }: { modeloInicial?: string | undefin
     setCor(s.cor)
     setChapeu(s.chapeu)
     setExpressao(s.expressao)
-    reage('previa-novo', 'swirl')
+    react('previa-novo', 'swirl')
   }
   const [detalhes, setDetalhes] = useState(false)
   const [importado, setImportado] = useState<Partial<Agent> | null>(null)
@@ -97,12 +97,12 @@ export function NovoAgente({ modeloInicial }: { modeloInicial?: string | undefin
   })
   const [escolhida, setEscolhida] = useState<{ provedor: Provider; modelo: string } | null>(null)
   const { provedor, modelo: modeloIa } = escolhida ?? auto
-  const [prov, setProv] = useState<Provedores | null>(null)
+  const [prov, setProv] = useState<Providers | null>(null)
   const [erro, setErro] = useState('')
   const [ocupado, setOcupado] = useState(false)
 
   const padrao = painel?.workspace.ajustes.cerebroPadrao
-  useCarrega(() => {
+  useLoad(() => {
     api.provedores(ws).then((p) => {
       setProv(p)
       const temAnthropic = p.segredos.some(
@@ -116,14 +116,14 @@ export function NovoAgente({ modeloInicial }: { modeloInicial?: string | undefin
   }, [ws])
 
   const escolhe = (id: string) => {
-    const m = MODELOS.find((x) => x.id === id)
+    const m = MODELS.find((x) => x.id === id)
     if (!m) return
     setModelo(id)
     setNome(m.nome ? (usados.has(m.nome.toLowerCase()) ? '' : m.nome) : nomeSorteado)
     setFuncao(textoDe(m.funcao))
     setCor(m.cor)
     setInstrucoes(textoDe(m.instrucoes))
-    reage('previa-novo', 'swirl')
+    react('previa-novo', 'swirl')
   }
 
   const modelosDo = (p: Provider) =>
@@ -135,7 +135,7 @@ export function NovoAgente({ modeloInicial }: { modeloInicial?: string | undefin
 
   const como = comoComeca(
     painel?.grupos ?? [],
-    importado?.acessos ?? MODELOS.find((x) => x.id === modelo)?.acessos,
+    importado?.acessos ?? MODELS.find((x) => x.id === modelo)?.acessos,
   )
   const modoNome = modeName(workspacePolicyOf(painel?.workspace.ajustes.autonomia).modo).toLowerCase()
 
@@ -149,7 +149,7 @@ export function NovoAgente({ modeloInicial }: { modeloInicial?: string | undefin
     }
     setOcupado(true)
     try {
-      const m = MODELOS.find((x) => x.id === modelo)
+      const m = MODELS.find((x) => x.id === modelo)
       const r = await api.criaAgente(ws, {
         ...importado,
         nome,
@@ -165,7 +165,7 @@ export function NovoAgente({ modeloInicial }: { modeloInicial?: string | undefin
           ? { acessos: { ...Object.fromEntries(painel.grupos.map((g) => [g.id, g.padrao])), ...m.acessos } }
           : {}),
       })
-      vai(`/w/${ws}/c/${r.conversaId}`)
+      go(`/w/${ws}/c/${r.conversaId}`)
     } catch (x) {
       setErro((x as Error).message)
     } finally {
@@ -194,7 +194,7 @@ export function NovoAgente({ modeloInicial }: { modeloInicial?: string | undefin
         ...(d.sitesLiberados !== undefined ? { sitesLiberados: d.sitesLiberados } : {}),
         ...(d.limiteMensal !== undefined ? { limiteMensal: d.limiteMensal } : {}),
       })
-      reage('previa-novo', 'heureux')
+      react('previa-novo', 'heureux')
     } catch (x) {
       setErro(
         (x as Error).message === NAO_E_AGENTE
@@ -211,13 +211,13 @@ export function NovoAgente({ modeloInicial }: { modeloInicial?: string | undefin
         ? t('newAgent.provider.notInstalled')
         : undefined
   const opcoesModelo = [
-    { valor: '', rotulo: t('newAgent.best'), marca: <Icone nome="chip" tamanho={14} className="na-ia" /> },
+    { valor: '', rotulo: t('newAgent.best'), marca: <Icon nome="chip" tamanho={14} className="na-ia" /> },
     ...(painel?.provedores ?? []).flatMap((p) =>
       modelosDo(p.id).map((m) => {
         const sub = sobre(p.id)
         return {
           valor: `${p.id}|${m}`,
-          rotulo: nomeDoModelo(p.id, m),
+          rotulo: modelName(p.id, m),
           grupo: p.nome,
           ...(sub ? { sub } : {}),
         }
@@ -231,8 +231,8 @@ export function NovoAgente({ modeloInicial }: { modeloInicial?: string | undefin
       style={{ '--cor-agente': brotoColor[cor as keyof typeof brotoColor] } as never}
     >
       <header className="tm-topo">
-        <button type="button" className="na-volta" onClick={() => vai(`/w/${ws}/equipe`)}>
-          <Icone nome="esquerda" tamanho={14} />
+        <button type="button" className="na-volta" onClick={() => go(`/w/${ws}/equipe`)}>
+          <Icon nome="esquerda" tamanho={14} />
           {t('newAgent.back')}
         </button>
         <h1>{t('newAgent.title')}</h1>
@@ -243,11 +243,11 @@ export function NovoAgente({ modeloInicial }: { modeloInicial?: string | undefin
             <div className="na-prontos-topo">
               <span>{t('newAgent.from')}</span>
               <span className="tm-folga" />
-              <button type="button" className="tm-link" onClick={() => vai(`/w/${ws}/ajustes/time`)}>
+              <button type="button" className="tm-link" onClick={() => go(`/w/${ws}/ajustes/time`)}>
                 {t('newAgent.bringTeam')}
               </button>
               <label className="tm-btn mini na-importar">
-                <Icone nome="download" tamanho={14} />
+                <Icon nome="download" tamanho={14} />
                 {t('newAgent.importJson')}
                 <input
                   type="file"
@@ -261,7 +261,7 @@ export function NovoAgente({ modeloInicial }: { modeloInicial?: string | undefin
               </label>
             </div>
             <div className="na-chips">
-              {MODELOS.filter((m) => m.id !== 'zero').map((m) => (
+              {MODELS.filter((m) => m.id !== 'zero').map((m) => (
                 <button
                   key={m.id}
                   type="button"
@@ -305,19 +305,19 @@ export function NovoAgente({ modeloInicial }: { modeloInicial?: string | undefin
                       style={{ background: brotoColor[c as keyof typeof brotoColor] }}
                       onClick={() => {
                         setCor(c)
-                        reage('previa-novo', 'swirl')
+                        react('previa-novo', 'swirl')
                       }}
                     />
                   ))}
                 </fieldset>
                 <div>
-                  <Segmentado
+                  <Segmented
                     rotulo={t('newAgent.hat')}
                     valor={chapeu}
                     opcoes={BROTO_HATS.map((c) => ({ valor: c, texto: HAT_NAME[c] }))}
                     muda={(c) => {
                       setChapeu(c)
-                      reage('previa-novo', 'pulinho')
+                      react('previa-novo', 'pulinho')
                     }}
                   />
                 </div>
@@ -396,7 +396,7 @@ export function NovoAgente({ modeloInicial }: { modeloInicial?: string | undefin
               )}
               <div className="na-campo">
                 <span>{t('newAgent.model')}</span>
-                <Escolha
+                <Choice
                   rotulo={t('newAgent.model')}
                   cheia
                   valor={escolhida ? `${escolhida.provedor}|${escolhida.modelo}` : ''}
@@ -410,12 +410,12 @@ export function NovoAgente({ modeloInicial }: { modeloInicial?: string | undefin
               {(painel?.setores.length ?? 0) > 0 && (
                 <div className="na-campo">
                   <span>{t('newAgent.sector')}</span>
-                  <Escolha
+                  <Choice
                     rotulo={t('newAgent.sector')}
                     cheia
                     valor={setorId}
                     muda={setSetorId}
-                    opcoes={opcoesSetores(painel?.setores ?? [], [
+                    opcoes={departmentOptions(painel?.setores ?? [], [
                       { valor: '', rotulo: t('newAgent.noSector') },
                     ])}
                   />
@@ -459,7 +459,7 @@ export function NovoAgente({ modeloInicial }: { modeloInicial?: string | undefin
                 </p>
               )}
               <div className="na-acoes">
-                <button type="button" className="tm-btn quieto" onClick={() => vai(`/w/${ws}/equipe`)}>
+                <button type="button" className="tm-btn quieto" onClick={() => go(`/w/${ws}/equipe`)}>
                   {t('newAgent.cancel')}
                 </button>
                 <button type="submit" className="tm-btn claro" disabled={ocupado}>

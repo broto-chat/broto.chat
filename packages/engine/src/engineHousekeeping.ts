@@ -514,7 +514,8 @@ export class Housekeeping {
         this.resolve(ws, key, r)
         continue
       }
-      const name = disk === 'servidor' ? 'this server' : (this.d.db.machine(disk)?.nome ?? 'a machine')
+      const machine = disk === 'servidor' ? null : (this.d.db.machine(disk)?.nome ?? null)
+      const name = disk === 'servidor' ? 'this server' : (machine ?? 'a machine')
       const { t } = this.textsFor(this.recipient(ws, housekeeper))
       const larger = [...measures]
         .sort((x, y) => y.pastaKb - x.pastaKb)
@@ -536,7 +537,14 @@ export class Housekeeping {
         housekeeper,
         a,
         [
-          t('housekeeping.disk.free', { disco: name, livre: readableSpace(recent.livreKb), pct }),
+          t(
+            disk === 'servidor'
+              ? 'housekeeping.disk.freeServer'
+              : machine
+                ? 'housekeeping.disk.free'
+                : 'housekeeping.disk.freeUnnamed',
+            { disco: machine ?? '', livre: readableSpace(recent.livreKb), pct },
+          ),
           t('housekeeping.disk.larger', {
             lista: [
               ...larger,
@@ -560,7 +568,7 @@ export class Housekeeping {
       health.vazias.length ? plural('housekeeping.brain.empty', health.vazias.length) : '',
     ].filter(Boolean)
     if (!parts.length) return this.resolve(ws, 'cerebro', r)
-    const reason = `the team brain has ${parts.join(', ')}`
+    const reason = t('housekeeping.brain.reason', { lista: parts.join(', ') })
     const a = this.openOrFollow(ws, 'brain', { tipo: 'brain', agenteId: null, motivo: reason })
     this.notice(
       ws,

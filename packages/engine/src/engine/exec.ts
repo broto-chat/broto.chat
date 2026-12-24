@@ -29,7 +29,7 @@ import { envelope } from '../outsideContent'
 import { openPrAppByThe } from '../projectContract'
 import { DEFAULT_POLICY, withRepetition } from '../repeat'
 import { applyReductions } from '../scope'
-import { blockReturnedScreen } from '../screenReturned'
+import { acceptReread, blockReturnedScreen, REREAD, rereadNote, withReread } from '../screenReturned'
 import { modelReceivedScreen } from '../screenSeen'
 import {
   DEFAULT_LIMIT,
@@ -430,14 +430,17 @@ export abstract class EngineRun extends RoutineEngine {
         bridgeByThe = true
         const ofBridge = demandUnderBridge({
           execucaoId: e.id,
-          kit: kit.filter((f) => !cliNative(f)),
+          kit: kit
+            .filter((f) => !cliNative(f))
+            .map((f) => (f.actsOnScreen ? { ...f, parametros: withReread(f.parametros) } : f)),
           adiados: postponed,
           chama: async (name, args) => {
             const f = find(name)
             if (!f || cliNative(f)) return { texto: `You do not have the tool ${name}.`, erro: true }
-            const c: Call = { id: `ponte-${randomBytes(6).toString('hex')}`, nome: name, argumentos: args }
+            const { [REREAD]: reread, ...own } = args
+            const c: Call = { id: `ponte-${randomBytes(6).toString('hex')}`, nome: name, argumentos: own }
             const v = decide(
-              actionOf(f, args),
+              actionOf(f, own),
               layersOf(agent, ws, agent.setorId ? db.department(agent.setorId) : null, kit),
             )
             if (v.decisao === 'negar')
@@ -452,21 +455,21 @@ export abstract class EngineRun extends RoutineEngine {
                 agenteId: agent.id,
                 conversaId: e.conversaId,
                 ferramenta: name,
-                argumentos: args,
+                argumentos: own,
                 chamadaId: c.id,
-                titulo: f.titulo(args),
+                titulo: f.titulo(own),
                 resumo: summaryOf(c, language),
-                risco: f.risco(args),
+                risco: f.risco(own),
                 motivo: v.motivo,
                 liberavel: v.liberavel,
-                irreversivel: isIrreversible(actionOf(f, args)),
+                irreversivel: isIrreversible(actionOf(f, own)),
               })
               if (f.impressao) this.impressaoDoPedido.set(app.id, f.impressao)
               this.notify(ws.id, { tipo: 'aprovacao', aprovacao: app })
-              this.postRequest(e, agent, app.id, f.titulo(args))
-              this.state(ws.id, agent.id, 'waiting', f.titulo(args))
+              this.postRequest(e, agent, app.id, f.titulo(own))
+              this.state(ws.id, agent.id, 'waiting', f.titulo(own))
               const decision = await this.waitDecision(app.id, signal)
-              this.state(ws.id, agent.id, 'working', f.titulo(args))
+              this.state(ws.id, agent.id, 'working', f.titulo(own))
               if (decision !== 'approved')
                 return {
                   texto:
@@ -485,11 +488,12 @@ export abstract class EngineRun extends RoutineEngine {
                   erro: true,
                 }
             }
-            modelReceivedScreen(e.id)
+            if (f.actsOnScreen) acceptReread(ctx, reread)
+            const startedAt = Date.now()
             const r = await execute(c)
             if (r.aguarda) return { texto: 'Request sent. The reply arrives later, in this conversation.' }
             return {
-              texto: r.conteudo,
+              texto: r.conteudo + rereadNote(ctx, startedAt),
               ...(r.imagem ? { imagem: r.imagem } : {}),
               ...(r.erro ? { erro: true } : {}),
             }

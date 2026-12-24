@@ -3,6 +3,7 @@ import { rmSync } from 'node:fs'
 import { Db } from '@broto/db'
 import type { Agent, Id, Order } from '@broto/types'
 import { temporaryFolder } from '@broto/types/temporary'
+import type { RunBridge } from './demandUnderBridge'
 import { Engine } from './engine'
 import type { EngineMachines } from './engine/base'
 import type { Call, Provider, RequestRecord, ResponseRecord, Turn } from './history'
@@ -12,7 +13,7 @@ afterEach(() => {
   for (const p of folders.splice(0)) rmSync(p, { recursive: true, force: true })
 })
 
-type Script = () => Promise<Call[]> | Call[]
+type Script = (bridge?: RunBridge) => Promise<Call[]> | Call[]
 
 let n = 0
 const call = (nome: string, argumentos: Record<string, unknown> = {}): Call => ({
@@ -23,7 +24,7 @@ const call = (nome: string, argumentos: Record<string, unknown> = {}): Call => (
 const read = () => call('navegador_ler')
 const click = () => call('navegador_clicar', { alvo: 'Send' })
 
-function prepare() {
+function prepare(brain: 'demo' | 'claude-code' = 'demo') {
   const dataDir = temporaryFolder('broto-screen-returned-')
   folders.push(dataDir)
   const db = new Db()
@@ -35,7 +36,8 @@ function prepare() {
   const provider: Provider = {
     async responde(request: RequestRecord): Promise<ResponseRecord> {
       seen.push(structuredClone({ ...request, sinal: undefined, ponte: undefined }))
-      const chamadas = (await script.shift()?.()) ?? []
+      const bridge = request.ponte ? engine.bridge(request.ponte.token) : null
+      const chamadas = (await script.shift()?.(bridge ?? undefined)) ?? []
       return { texto: chamadas.length ? '' : 'done', chamadas, uso: { entrada: 1, saida: 1 } }
     },
   }
@@ -63,6 +65,7 @@ function prepare() {
     claudeBin: 'claude',
     provedorDe: (_a: Agent) => provider,
     maquinas: central,
+    enderecoPonte: () => 'http://localhost:1',
     maquinaPadrao: () => machine.id,
     cofre: async () => 'S3cret-value',
   })
@@ -72,7 +75,7 @@ function prepare() {
       funcao: 'Dev',
       cor: 'turquoise',
       instrucoes: '',
-      provedor: 'demo',
+      provedor: brain,
       modelo: 'demo',
       acessos: { conversas: 'escrever', computador: 'escrever', cofre: 'ler' },
       responsavelId: p.id,
@@ -246,5 +249,67 @@ describe('screen handed back', () => {
     )
     expect(done('clicar')).toBe(0)
     expect(results()[1]?.conteudo).toContain('took over your screen')
+  })
+})
+
+describe('screen handed back, through the tool bridge', () => {
+  const clickArgs = { alvo: 'Send' }
+  const codeIn = (answer: { texto: string }) => answer.texto.match(/releitura: "([0-9a-f]+)"/)?.[1]
+
+  test('a read and a click planned together leave the click out', async () => {
+    const { run, handBack, done } = prepare('claude-code')
+    let code: string | undefined
+    let blockedClicks = -1
+    await run(async (bridge) => {
+      await bridge?.chama('navegador_ler', {})
+      await handBack()
+      const read = await bridge?.chama('navegador_ler', {})
+      const blocked = await bridge?.chama('navegador_clicar', clickArgs)
+      blockedClicks = done('clicar')
+      code = blocked && codeIn(blocked)
+      expect(read && codeIn(read)).toBe(code)
+      await bridge?.chama('navegador_clicar', { ...clickArgs, releitura: code })
+      await bridge?.chama('navegador_clicar', clickArgs)
+      return []
+    })
+    expect(code).toBeDefined()
+    expect(blockedClicks).toBe(0)
+    expect(done('clicar')).toBe(2)
+  })
+
+  test('two clicks planned together are both left out', async () => {
+    const { run, handBack, done } = prepare('claude-code')
+    const answers: string[] = []
+    await run(async (bridge) => {
+      await handBack()
+      for (let i = 0; i < 2; i++)
+        answers.push((await bridge?.chama('navegador_clicar', clickArgs))?.texto ?? '')
+      return []
+    })
+    expect(done('clicar')).toBe(0)
+    for (const answer of answers) expect(answer).toMatch(NOTICE)
+  })
+
+  test('opening and restarting the browser wait for a new look', async () => {
+    const { run, handBack, orders } = prepare('claude-code')
+    await run(async (bridge) => {
+      await handBack()
+      await bridge?.chama('navegador_abrir', { url: 'https://93.184.216.34' })
+      await bridge?.chama('navegador_reiniciar', {})
+      return []
+    })
+    expect(orders.filter((o) => o.tipo === 'navegador' || o.tipo === 'navegador-fecha')).toHaveLength(0)
+  })
+
+  test('a code from before a second return is refused', async () => {
+    const { run, handBack, done } = prepare('claude-code')
+    await run(async (bridge) => {
+      await handBack()
+      const first = await bridge?.chama('navegador_ler', {})
+      await handBack()
+      await bridge?.chama('navegador_clicar', { ...clickArgs, releitura: first && codeIn(first) })
+      return []
+    })
+    expect(done('clicar')).toBe(0)
   })
 })

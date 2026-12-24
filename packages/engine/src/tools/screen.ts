@@ -138,6 +138,7 @@ export const screenTools: Tool[] = [
     nome: 'navegador_abrir',
     grupo: 'computador',
     nivel: 'escrever',
+    actsOnScreen: true,
     descricao:
       'Opens an address in your browser (on your screen, with the logins you already made in it) and returns the screen. Use it for sites that need a login or clicks; to just read a public page, abrir_pagina is faster.',
     parametros: obj({ url: str('full address, with https://') }, ['url']),

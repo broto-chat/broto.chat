@@ -116,6 +116,8 @@ export const en = {
   'demo.instrucoesAgente': 'You are {nome} and you take care of {funcao}.',
   'demo.padrao':
     'I am a demo agent: I have no AI connected, but I can write files, run commands (with your OK), create tasks and schedule follow-ups. Switch the provider in my profile to really talk.',
+  'openai.retiredModel':
+    "OpenAI shut down the model {model}. Choose {replacement} in this agent's brain settings.",
   'openai.withoutResponse':
     'The local model did not respond at {base}. Check whether Ollama or LM Studio is open.',
   'openai.naoBaixado':

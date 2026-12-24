@@ -4,6 +4,7 @@ import { api } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
 import { useEstado } from '../../cliente/store'
 import { type Chave, idiomaAtual, t, useT } from '../../comum/i18n'
+import { Texto } from '../../comum/Texto'
 import { useAvisos } from '../../ganchos/avisos'
 import { useCarrega } from '../../ganchos/carga'
 import { useRolaAte } from '../../ganchos/dom'
@@ -14,7 +15,6 @@ import { Botao, BotaoIcone, Etiqueta, hora, Vazio } from '../../primitivas/base'
 import { Esqueleto, Falha } from '../../primitivas/Estados'
 import { relogio } from '../../primitivas/gravador'
 import { Icone } from '../../primitivas/Icone'
-import { Texto } from '../../primitivas/Texto'
 import {
   comecaReuniao,
   noAppDoComputador,

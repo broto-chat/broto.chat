@@ -4039,6 +4039,10 @@ kbd {
   gap: 8px;
   row-gap: 4px;
 }
+.linha-conta .item-nome .etiqueta {
+  max-width: 100%;
+  white-space: normal;
+}
 .icone-app.icone-mais {
   --cor-app: var(--texto-suave);
   width: 34px;

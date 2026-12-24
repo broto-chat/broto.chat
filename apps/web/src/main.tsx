@@ -15,6 +15,7 @@ import './working.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './casca/App'
+import { ligaErrosAoServidor } from './casca/errosDoApp'
 import { enableLanguageOnStore } from './casca/storeLanguage'
 import { enableMascotOnStore } from './casca/storeMascot'
 import { applyTheme, savedTheme } from './primitivas/theme'
@@ -22,6 +23,7 @@ import { applyTheme, savedTheme } from './primitivas/theme'
 applyTheme(savedTheme())
 enableMascotOnStore()
 enableLanguageOnStore()
+ligaErrosAoServidor()
 
 const root = document.getElementById('raiz')
 if (!root) throw new Error('element #raiz not found')

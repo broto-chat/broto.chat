@@ -24,7 +24,7 @@ import { type GroupedItem, groupFailures } from './inboxGroup'
 import { approvalOf, phrase, typing, useInbox } from './items'
 import { SEEN_NOW, seenNow } from './now'
 import { Petals } from './Petals'
-import { has, timeShort } from './time'
+import { has, timeShort } from './teamPackage'
 
 const DAY = 86_400_000
 

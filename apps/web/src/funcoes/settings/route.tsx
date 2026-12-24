@@ -1,13 +1,13 @@
-import type { Funcao, RotaDaFuncao } from '../funcao'
+import type { AppFunction, FunctionRoute } from '../appFunction'
 import { Settings } from './Settings'
 import { News } from './server/News'
 import { UpdatePill } from './server/UpdatePill'
 
-const screen: RotaDaFuncao['tela'] = (p) => (
+const screen: FunctionRoute['tela'] = (p) => (
   <Settings secao={p.secao ?? 'inicio'} raiz={!p.secao} sub={p.sub} id={p.id} />
 )
 
-export const funcao: Funcao = {
+export const appFunction: AppFunction = {
   ids: [
     'ajustes-conta',
     'ajustes-aparencia',

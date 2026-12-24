@@ -1,9 +1,9 @@
-import type { Funcao, RotaDaFuncao } from '../funcao'
+import type { AppFunction, FunctionRoute } from '../appFunction'
 import { NewAgent } from './NewAgent'
 
-const screen: RotaDaFuncao['tela'] = (p) => <NewAgent key={p.modelo ?? ''} modeloInicial={p.modelo} />
+const screen: FunctionRoute['tela'] = (p) => <NewAgent key={p.modelo ?? ''} modeloInicial={p.modelo} />
 
-export const funcao: Funcao = {
+export const appFunction: AppFunction = {
   ids: ['novo-agente'],
   paginas: [{ nome: 'novo', prefixos: ['/novo'] }],
   rotas: [

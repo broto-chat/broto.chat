@@ -1,10 +1,10 @@
-import type { Funcao, Parametros, RotaDaFuncao } from '../funcoes/funcao'
+import type { AppFunction, FunctionRoute, RouteParams } from '../funcoes/appFunction'
 
 export type Match = (defaultValue: string, path: string) => Record<string, string> | null
 
 const parameters = (defaultValue: string) => defaultValue.split('/').filter((s) => s.startsWith(':')).length
 
-export function orderRoutes(functions: Funcao[]): RotaDaFuncao[] {
+export function orderRoutes(functions: AppFunction[]): FunctionRoute[] {
   return functions
     .flatMap((f) => f.rotas)
     .map((r, i) => ({ r, i }))
@@ -13,10 +13,10 @@ export function orderRoutes(functions: Funcao[]): RotaDaFuncao[] {
 }
 
 export function findRoute(
-  routes: RotaDaFuncao[],
+  routes: FunctionRoute[],
   route: string,
   matches: Match,
-): { rota: RotaDaFuncao; p: Parametros } | undefined {
+): { rota: FunctionRoute; p: RouteParams } | undefined {
   for (const r of routes) {
     const p = matches(r.padrao, route)
     if (p) return { rota: r, p }
@@ -25,7 +25,7 @@ export function findRoute(
   return start ? { rota: start, p: {} } : undefined
 }
 
-export function pageOf(functions: Funcao[], route: string): string {
+export function pageOf(functions: AppFunction[], route: string): string {
   const pages = functions.flatMap((f) => f.paginas)
   const exact = pages.find((p) => p.exatas?.includes(route))
   if (exact) return exact.nome

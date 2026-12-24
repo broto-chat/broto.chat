@@ -5,7 +5,7 @@ import { useListDrafts } from '../cliente/deviceDraft'
 import { reload, toggleConversation, useEstado } from '../cliente/store'
 import { type Key, useT } from '../comum/i18n'
 import { paused, rollbackWhen } from '../comum/paused'
-import { FUNCOES } from '../funcoes/indice'
+import { FUNCTIONS } from '../funcoes/index'
 import { usePreference } from '../ganchos/preference'
 import { Broto } from '../primitivas/Broto'
 import { Icon } from '../primitivas/Icon'
@@ -44,7 +44,7 @@ export interface MainMenuItem {
   vivo?: boolean
 }
 
-const FOOTER = FUNCOES.flatMap((f) => f.rodapeDaLista ?? []).map((Footer, i) => ({
+const FOOTER = FUNCTIONS.flatMap((f) => f.rodapeDaLista ?? []).map((Footer, i) => ({
   chave: `rodape-${i}`,
   Rodape: Footer,
 }))

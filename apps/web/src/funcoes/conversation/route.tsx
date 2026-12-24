@@ -1,7 +1,7 @@
-import type { Funcao, Parametros, RotaDaFuncao } from '../funcao'
+import type { AppFunction, FunctionRoute, RouteParams } from '../appFunction'
 import { Conversation } from './Conversation'
 
-const screen: RotaDaFuncao['tela'] = (p: Parametros, shell) => (
+const screen: FunctionRoute['tela'] = (p: RouteParams, shell) => (
   <Conversation
     key={p.id}
     id={p.id as string}
@@ -11,7 +11,7 @@ const screen: RotaDaFuncao['tela'] = (p: Parametros, shell) => (
   />
 )
 
-export const funcao: Funcao = {
+export const appFunction: AppFunction = {
   ids: ['conversa-direta', 'canal'],
   paginas: [{ nome: 'conversa', prefixos: ['/c/'] }],
   rotas: [

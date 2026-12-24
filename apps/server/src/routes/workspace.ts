@@ -1,5 +1,6 @@
 import {
   ALL_PERMISSIONS,
+  inLanguage,
   networkException,
   type Permission,
   PROVIDER_IDS,
@@ -10,6 +11,7 @@ import {
 import { z } from 'zod'
 import { isServerOwner } from '../auth'
 import type { RouteContext } from '../http/context'
+import { requestLanguage } from '../http/language'
 import { body, ofWs, RequestError } from '../http/request'
 import { publicSso, ssoSchema, wsPolicySchema } from '../http/schemas'
 
@@ -60,8 +62,10 @@ export function workspaceRoutes({
       conexoes: db.connections(ws.id),
       integracoes: db.integrations(ws.id).map((x) => ({ id: x.id, nome: x.nome })),
       maquinas: db.machines(ws.id),
-      provedores: PROVIDERS,
-      grupos: TOOL_GROUPS,
+      ...inLanguage(requestLanguage(c), () => ({
+        provedores: PROVIDERS.map((x) => ({ ...x })),
+        grupos: TOOL_GROUPS.map((x) => ({ ...x })),
+      })),
     })
   })
 

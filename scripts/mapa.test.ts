@@ -27,10 +27,10 @@ test('every route in the map opens a function screen', () => {
     d.isDirectory(),
   )
   const padroes = pastas.flatMap((d) => {
-    const c = ['route.tsx', 'rota.tsx']
-      .map((f) => join(RAIZ, 'apps/web/src/funcoes', d.name, f))
-      .find((f) => existsSync(f))
-    return c ? [...readFileSync(c, 'utf8').matchAll(/padrao: '(\/[^']*)'/g)].map((m) => m[1] as string) : []
+    const c = join(RAIZ, 'apps/web/src/funcoes', d.name, 'route.tsx')
+    return existsSync(c)
+      ? [...readFileSync(c, 'utf8').matchAll(/padrao: '(\/[^']*)'/g)].map((m) => m[1] as string)
+      : []
   })
   for (const r of rotas) expect({ r, abre: padroes.some((p) => casa(p, r)) }).toEqual({ r, abre: true })
 })

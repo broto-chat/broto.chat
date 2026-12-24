@@ -1,4 +1,4 @@
-import { type Agent, type AiAccount, type Effort, PROVIDERS, type Provider } from '@broto/types'
+import { type Agent, type AiAccount, type Effort, PROVIDERS, type Provider, screenLocale } from '@broto/types'
 import { useCallback, useRef, useState } from 'react'
 import { api, type Providers } from '../../../cliente/api'
 import type { ProvidersWithCodex } from '../../../cliente/codex'
@@ -29,6 +29,7 @@ import { setaParaFocar } from './focoDaOrdem'
 import { InstalaCodex } from './InstalaCodex'
 import { MedidorDoPlano } from './MedidorDoPlano'
 import { ResumoDosProvedores } from './ResumoDosProvedores'
+import { usageByAccount } from './usageByAccount'
 import { VersaoClaudeCode } from './VersaoClaudeCode'
 import { VozFalada } from './VozFalada'
 import { DicionarioDaVoz, VozSecao } from './VozSecao'
@@ -89,6 +90,14 @@ const nomes = (t: ReturnType<typeof useT>['t'], as: Agent[]) =>
           .join(', '),
         mais: as.length > 3 ? ` ${t('settings.ai.accounts.andMore', { n: as.length - 3 })}` : '',
       })
+
+function accountUsage(t: ReturnType<typeof useT>['t'], u: { execucoes: number; tokens: number } | undefined) {
+  if (!u) return t('settings.ai.accounts.noUsage')
+  return t(u.execucoes === 1 ? 'settings.ai.accounts.usage.one' : 'settings.ai.accounts.usage.other', {
+    n: u.execucoes.toLocaleString(screenLocale()),
+    tokens: u.tokens.toLocaleString(screenLocale()),
+  })
+}
 
 export function IaSecao({ sub }: { sub?: string | undefined }) {
   const { t } = useT()
@@ -163,6 +172,8 @@ function ContasDeIa({
   const podeContas = useEstado((e) => e.painel?.permissoes.includes('chaves.ia'))
   const [contas, setContas] = useState<AiAccount[] | null>(null)
   const [prov, setProv] = useState<Providers | null>(null)
+  const podeUso = useEstado((e) => e.painel?.permissoes.includes('custos.ver'))
+  const [uso, setUso] = useState<ReturnType<typeof usageByAccount> | null>(null)
   const [falhou, setFalhou] = useState(false)
   const [renomeando, setRenomeando] = useState<{ id: string; nome: string } | null>(null)
   const [filtro, setFiltro] = useState<ProvedorDaLista | null>(null)
@@ -176,11 +187,16 @@ function ContasDeIa({
       .then(setProv)
       .catch(() => {})
     if (!podeContas) return setContas([])
+    if (podeUso)
+      api
+        .usoAgregado(ws)
+        .then((u) => setUso(usageByAccount(u.linhas)))
+        .catch(() => setUso(null))
     api
       .contasIa(ws)
       .then(setContas)
       .catch(() => setFalhou(true))
-  }, [ws, podeContas])
+  }, [ws, podeContas, podeUso])
   useCarrega(carrega, [carrega], { aviso: (a) => a.tipo === 'contas_ia' })
 
   const tenta = async (f: () => Promise<unknown>) => {
@@ -303,6 +319,7 @@ function ContasDeIa({
                       ) : (
                         <span className="item-sub">{nomes(t, quem)}</span>
                       )}
+                      {uso && <span className="item-sub uso-da-conta">{accountUsage(t, uso.get(c.id))}</span>}
                     </span>
                     <span className="pilha-brotos" aria-hidden="true">
                       {quem.slice(0, 3).map((a) => (

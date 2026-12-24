@@ -146,7 +146,7 @@ collide the most:
 | `packages/engine/src/tools.ts` | 3,509 | 37 |
 | `apps/web/src/api.ts` | 978 | 35 |
 | `packages/db/src/index.ts` | 4,631 | 28 |
-| `apps/web/src/demo/servidor.ts` | 5,772 | 25 |
+| `apps/web/src/demo/server.ts` | 5,772 | 25 |
 
 With 50 agents in parallel (ADR 0093), each of these is a merge conflict and wasted context. The
 path:

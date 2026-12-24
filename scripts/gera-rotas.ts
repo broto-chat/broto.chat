@@ -3,8 +3,8 @@ import { join } from 'node:path'
 
 export const PASTA_DAS_ROTAS = join(import.meta.dir, '..', 'apps', 'server', 'src', 'routes')
 export const INDICE_DAS_ROTAS = join(PASTA_DAS_ROTAS, 'index.ts')
-export const PASTA_DA_DEMO = join(import.meta.dir, '..', 'apps', 'web', 'src', 'demo', 'rotas')
-export const INDICE_DA_DEMO = join(PASTA_DA_DEMO, 'indice.ts')
+export const PASTA_DA_DEMO = join(import.meta.dir, '..', 'apps', 'web', 'src', 'demo', 'routes')
+export const INDICE_DA_DEMO = join(PASTA_DA_DEMO, 'index.ts')
 
 export function areasDaPasta(arquivos: string[]) {
   return arquivos
@@ -45,7 +45,7 @@ export const indiceEsperado = () =>
 export const indiceGravado = () => readFileSync(INDICE_DAS_ROTAS, 'utf8')
 
 export const indiceEsperadoDaDemo = () =>
-  indiceDasRotas(areasDaPasta(readdirSync(PASTA_DA_DEMO)), '../servidor')
+  indiceDasRotas(areasDaPasta(readdirSync(PASTA_DA_DEMO)), '../server', (a) => `${a}Routes`)
 
 export const indiceGravadoDaDemo = () => readFileSync(INDICE_DA_DEMO, 'utf8')
 

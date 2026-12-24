@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, test } from 'bun:test'
-import { chmodSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { temporaryFolder } from '@broto/types/temporary'
 import { claudeCode } from './claudeCode'
@@ -13,12 +13,14 @@ function fake(usage = '{"input_tokens":3,"output_tokens":4}') {
   const bin = join(dir, 'claude')
   writeFileSync(
     bin,
-    `#!/bin/sh\nprintf '%s\\n' "$@" > "${output}"\nprintf '%s' "$MCP_TOOL_TIMEOUT" > "${output}.env"\nprintf '%s' "$CLAUDE_CODE_AUTO_COMPACT_WINDOW" > "${output}.teto"\necho '{"result":" oi ","usage":${usage}}'\n`,
+    `#!/bin/sh\nprintf '%s\\n' "$@" > "${output}"\nprevious=""\nfor a in "$@"; do if [ "$previous" = "--mcp-config" ]; then cp -p "$a" "${output}.mcp"; fi; previous="$a"; done\nprintf '%s' "$MCP_TOOL_TIMEOUT" > "${output}.env"\nprintf '%s' "$CLAUDE_CODE_AUTO_COMPACT_WINDOW" > "${output}.teto"\necho '{"result":" oi ","usage":${usage}}'\n`,
   )
   chmodSync(bin, 0o755)
   return {
     bin,
     args: () => readFileSync(output, 'utf8').split('\n'),
+    mcp: () => JSON.parse(readFileSync(`${output}.mcp`, 'utf8')),
+    mcpMode: () => statSync(`${output}.mcp`).mode & 0o777,
     env: () => readFileSync(`${output}.env`, 'utf8'),
     teto: () => readFileSync(`${output}.teto`, 'utf8'),
   }
@@ -50,9 +52,17 @@ describe('provedor Claude Code', () => {
     expect(a).not.toContain('--dangerously-skip-permissions')
     expect(a[a.indexOf('--permission-mode') + 1]).toBe('acceptEdits')
     expect(a).not.toContain('--model')
-    const mcp = JSON.parse(a[a.indexOf('--mcp-config') + 1] ?? '')
-    expect(mcp.mcpServers.broto.headers.Authorization).toBe('Bearer brt_abc')
+    expect(f.mcp().mcpServers.broto.headers.Authorization).toBe('Bearer brt_abc')
     expect(f.env()).toBe(String(30 * 60_000 + 30_000))
+  })
+
+  test('the bridge token never goes in the arguments: it goes in a private file removed after the run', async () => {
+    const f = fake()
+    await claudeCode(f.bin).responde({ ...base, ponte: { url: 'http://x/api/mcp/bridge', token: 'brt_abc' } })
+    const a = f.args()
+    expect(a.join('\n')).not.toContain('brt_abc')
+    expect(f.mcpMode()).toBe(0o600)
+    expect(existsSync(a[a.indexOf('--mcp-config') + 1] ?? '')).toBe(false)
   })
 
   test("the account's connectors, plugins and skills stay out, with or without a bridge", async () => {

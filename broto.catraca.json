@@ -28,14 +28,14 @@
     "apps/web/src/estilo.css": 9,
     "apps/web/src/funcoes/ajustes/AdicionaConta.tsx": 5,
     "apps/web/src/funcoes/ajustes/ia/IaEUso.tsx": 6,
-    "apps/web/src/molde.css": 26,
+    "apps/web/src/molde.css": 24,
     "apps/web/src/primitivas/IconeApp.tsx": 1
   },
   "movimento-so-por-token": {
     "apps/web/src/entrada.css": 2,
     "apps/web/src/equipe.css": 6,
-    "apps/web/src/estilo.css": 24,
-    "apps/web/src/molde.css": 51
+    "apps/web/src/estilo.css": 17,
+    "apps/web/src/molde.css": 44
   },
   "controle-nativo": {
     "apps/web/src/comum/ComQuem.tsx": 3,
@@ -47,7 +47,6 @@
   "sem-travessao": {
     "apps/web/src/comum/Gestao.tsx": 1,
     "apps/web/src/funcoes/ajustes/Computador.tsx": 1,
-    "apps/web/src/funcoes/biblioteca/Biblioteca.tsx": 1,
     "apps/web/src/funcoes/equipe/Governanca.tsx": 3,
     "apps/web/src/funcoes/equipe/Lista.tsx": 1,
     "apps/web/src/funcoes/equipe/ListaPessoas.tsx": 3,

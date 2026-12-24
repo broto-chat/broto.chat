@@ -235,6 +235,16 @@ export function inboxRoutes({
     return c.json(inboxOf(c))
   })
 
+  w.post('/inbox/unarchive', async (c) => {
+    const ws = c.get('workspace')
+    const p = c.get('pessoa')
+    const b = await body(c, z.object({ chaves: z.array(z.string().max(200)).max(200) }))
+    const back = new Set(b.chaves)
+    const current = db.inboxState(ws.id, p.id).arquivadas
+    db.changeInbox(ws.id, p.id, { arquivadas: current.filter((k) => !back.has(k)) })
+    return c.json(inboxOf(c))
+  })
+
   const deviceOf = z.string().regex(/^[\w-]{8,64}$/)
   const emailsMask = (t: string) =>
     t.replace(/([^\s@<>()]{1})[^\s@<>()]*@([^\s@<>()]+)/g, (_m, a: string, d: string) => `${a}***@${d}`)

@@ -8,6 +8,7 @@ import { useCarrega } from '../ganchos/carga'
 import { reage } from '../primitivas/Broto'
 import { Botao, Campo } from '../primitivas/base'
 import { CartaoEntrada, TrioEntrada } from '../primitivas/CartaoEntrada'
+import { Icone } from '../primitivas/Icone'
 import { EntrarNesteComputador } from './EntrarNesteComputador'
 import { EsqueciSenha } from './EsqueciSenha'
 import { PainelServidor } from './PainelServidor'
@@ -29,6 +30,7 @@ export function Entrar({
   const [codigo, setCodigo] = useState('')
   const [pedeCodigo, setPedeCodigo] = useState(false)
   const [senha, setSenha] = useState('')
+  const [mostraSenha, setMostraSenha] = useState(false)
   const [workspace, setWorkspace] = useState('')
   const [erro, setErro] = useState(() => {
     try {
@@ -123,13 +125,24 @@ export function Entrar({
 
   return (
     <CartaoEntrada
+      simples
       passo={modo}
       cabecalho={
-        <TrioEntrada expressao={expressao} olhar={olhar} ocupado={ocupado} seguir={!foco && !reduzido} />
+        <TrioEntrada
+          grande
+          expressao={expressao}
+          olhar={olhar}
+          ocupado={ocupado}
+          seguir={!foco && !reduzido}
+        />
       }
-      fora={t('shell.signIn.tagline')}
+      fora={
+        <>
+          <PainelServidor />
+          {!convite && <TrocaServidor />}
+        </>
+      }
     >
-      {!convite && <TrocaServidor />}
       <form className="entrada-form" onSubmit={envia}>
         {convite && <p className="entrada-sobretitulo">{t('shell.signIn.invite')}</p>}
         <h1>{titulo}</h1>
@@ -162,39 +175,41 @@ export function Entrar({
             {...ondeFoco('texto')}
           />
         </Campo>
-        {modo === 'entrar' &&
-          sso.map((w) => (
-            <Botao
-              key={w.id}
-              tipo={soSso ? 'principal' : 'secundario'}
-              icone="cadeado"
-              onClick={() => entraSso(w.id)}
-            >
-              {t('shell.signIn.sso', { name: w.nome })}
-            </Botao>
-          ))}
         {!soSso && (
-          <Campo
-            rotulo={t('shell.signIn.password')}
-            {...(modo === 'cadastro' ? { dica: t('shell.signIn.passwordHint') } : {})}
-          >
-            <input
-              type="password"
-              value={senha}
-              onChange={(e) => setSenha(e.target.value)}
-              required
-              minLength={modo === 'cadastro' ? 8 : 1}
-              autoComplete={modo === 'entrar' ? 'current-password' : 'new-password'}
-              {...ondeFoco('senha')}
-            />
-          </Campo>
-        )}
-        {modo === 'entrar' && !soSso && (
-          <p className="entrada-esqueci">
-            <button type="button" className="link-botao" onClick={() => setModo('esqueci')}>
-              {t('shell.signIn.forgot')}
-            </button>
-          </p>
+          <div className="campo">
+            <span className="entrada-rotulos">
+              <label className="campo-rotulo" htmlFor="entrada-senha">
+                {t('shell.signIn.password')}
+              </label>
+              {modo === 'entrar' && (
+                <button type="button" className="link-botao" onClick={() => setModo('esqueci')}>
+                  {t('shell.signIn.forgot')}
+                </button>
+              )}
+            </span>
+            <span className="entrada-senha">
+              <input
+                id="entrada-senha"
+                type={mostraSenha ? 'text' : 'password'}
+                value={senha}
+                onChange={(e) => setSenha(e.target.value)}
+                required
+                minLength={modo === 'cadastro' ? 8 : 1}
+                autoComplete={modo === 'entrar' ? 'current-password' : 'new-password'}
+                {...ondeFoco('senha')}
+              />
+              <button
+                type="button"
+                className="botao-icone"
+                aria-label={t('shell.signIn.showPassword')}
+                aria-pressed={mostraSenha}
+                onClick={() => setMostraSenha((v) => !v)}
+              >
+                <Icone nome="olho" tamanho={17} />
+              </button>
+            </span>
+            {modo === 'cadastro' && <span className="campo-dica">{t('shell.signIn.passwordHint')}</span>}
+          </div>
         )}
         {pedeCodigo && modo === 'entrar' && (
           <Campo rotulo={t('shell.signIn.code')} dica={t('shell.signIn.codeHint')}>
@@ -230,6 +245,20 @@ export function Entrar({
             {modo === 'entrar' ? t('shell.signIn.submit') : t('shell.signIn.createAndEnter')}
           </Botao>
         )}
+        {modo === 'entrar' &&
+          sso.map((w) => (
+            <Botao
+              key={w.id}
+              tipo={soSso ? 'principal' : 'secundario'}
+              icone="cadeado"
+              onClick={() => entraSso(w.id)}
+            >
+              {t('shell.signIn.sso', { name: w.nome })}
+            </Botao>
+          ))}
+        {modo === 'entrar' && sso.length > 0 && (
+          <p className="entrada-dica-sso">{t('shell.signIn.ssoHint')}</p>
+        )}
         {modo === 'entrar' && !convite && (
           <EntrarNesteComputador
             aoEntrar={(conta) => {
@@ -248,7 +277,6 @@ export function Entrar({
             {modo === 'entrar' ? t('shell.signIn.createOne') : t('shell.signIn.submit')}
           </button>
         </p>
-        <PainelServidor />
       </form>
     </CartaoEntrada>
   )

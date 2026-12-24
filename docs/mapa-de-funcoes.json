@@ -23,12 +23,7 @@
         "efeito": {
           "oQue": "The team summary opens, with what needs you on top.",
           "rota": "/",
-          "ver": [
-            {
-              "papel": "button",
-              "nome": "Needs you"
-            }
-          ]
+          "ver": [{ "texto": "Needs you" }]
         }
       }
     },
@@ -395,9 +390,9 @@
     },
     {
       "id": "ajustes-aparencia",
-      "nome": "Appearance",
+      "nome": "Preferences",
       "rota": "/ajustes/aparencia",
-      "oQue": "Light, dark or the system theme, only for you."
+      "oQue": "Theme, conversation background, language and keyboard shortcuts, only for you."
     },
     {
       "id": "ajustes-notificacoes",
@@ -420,12 +415,12 @@
     {
       "id": "ajustes-autonomia",
       "nome": "Autonomy",
-      "rota": "/ajustes/comportamento/autonomia",
+      "rota": "/ajustes/autonomia",
       "oQue": "What the agents do on their own and what asks for ok."
     },
     {
       "id": "ajustes-ia",
-      "nome": "AI",
+      "nome": "AI and usage",
       "rota": "/ajustes/ia",
       "oQue": "Providers, AI accounts, order of use and the models of this computer."
     },
@@ -438,8 +433,14 @@
     {
       "id": "ajustes-ia-claude",
       "nome": "AI: Connect to Claude",
-      "rota": "/ajustes/ia/claude",
+      "rota": "/ajustes/claude",
       "oQue": "Use broto from inside Claude."
+    },
+    {
+      "id": "ajustes-ia-agentes",
+      "nome": "AI: agents",
+      "rota": "/ajustes/ia/agentes",
+      "oQue": "Which account, model and effort each agent thinks with."
     },
     {
       "id": "ajustes-ia-voz",
@@ -479,7 +480,7 @@
     },
     {
       "id": "ajustes-pessoas",
-      "nome": "People",
+      "nome": "People and roles",
       "rota": "/ajustes/pessoas",
       "oQue": "Who is on the team and each one's role."
     },
@@ -496,8 +497,14 @@
       "oQue": "Sign in with the company account."
     },
     {
+      "id": "ajustes-convites",
+      "nome": "Invites",
+      "rota": "/ajustes/pessoas/convites",
+      "oQue": "Invite people and follow the open invites."
+    },
+    {
       "id": "ajustes-historico",
-      "nome": "Change history",
+      "nome": "History",
       "rota": "/ajustes/historico",
       "oQue": "What changed on the team, and undo."
     },

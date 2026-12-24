@@ -65,10 +65,9 @@ export const ajustesIa: Record<keyof typeof en, string> = {
   'settings.ai.accounts.thinks.one': '{nomes}{mais} pensa com ela',
   'settings.ai.accounts.thinks.other': '{nomes}{mais} pensam com ela',
   'settings.ai.accounts.andMore': 'e mais {n}',
-  'settings.ai.title': 'IA',
-  'settings.ai.intro':
-    'Provedores, contas e modelos deste computador. A voz, o uso e a conexão com o Claude também.',
-  'settings.ai.tab.accounts': 'Contas de IA',
+  'settings.ai.title': 'IA e uso',
+  'settings.ai.intro': 'Com que os agentes pensam e quanto já usaram.',
+  'settings.ai.tab.accounts': 'Contas',
   'settings.ai.tab.voice': 'Voz',
   'settings.ai.tab.usage': 'Uso',
   'settings.ai.accounts.removed': 'Conta {apelido} removida',
@@ -111,7 +110,11 @@ export const ajustesIa: Record<keyof typeof en, string> = {
   'settings.ai.who.effortLow': 'Esforço baixo',
   'settings.ai.who.effortMedium': 'Esforço médio',
   'settings.ai.who.effortHigh': 'Esforço alto',
-  'settings.ai.who.title': 'Quem pensa',
+  'settings.ai.who.title': 'Quem pensa com o quê',
+  'settings.ai.who.colAgent': 'Agente',
+  'settings.ai.who.colAccount': 'Conta',
+  'settings.ai.who.colModel': 'Modelo',
+  'settings.ai.who.colEffort': 'Esforço',
   'settings.ai.who.hint':
     'A IA de cada agente. Pela ordem, ele passa para a próxima conta quando uma fica sem limite.',
   'settings.ai.who.newAgents': 'Agentes novos',
@@ -200,4 +203,5 @@ export const ajustesIa: Record<keyof typeof en, string> = {
   'settings.plan.tokens': 'tokens',
   'settings.plan.noPrice': 'sem preço',
   'settings.plan.footnote': 'Em dólar, o quanto custaria pela API. Soma todas as contas Claude do workspace.',
+  'settings.ai.tab.agents': 'Agentes',
 }

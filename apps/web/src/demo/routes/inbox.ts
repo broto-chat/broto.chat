@@ -60,6 +60,10 @@ export function inboxRoutes(p: RequestRecord): ResponseRecord | undefined {
       if (r3 === 'vista' && m === 'POST') stateInbox.vistaEm = now()
       if (r3 === 'arquiva' && m === 'POST')
         stateInbox.arquivadas = [...new Set([...stateInbox.arquivadas, ...((b.chaves as string[]) ?? [])])]
+      if (r3 === 'desarquiva' && m === 'POST') {
+        const back = new Set((b.chaves as string[]) ?? [])
+        stateInbox.arquivadas = stateInbox.arquivadas.filter((key) => !back.has(key))
+      }
       const since = now() - 14 * DAY
       const items = buildInbox({
         pessoa: eu,

@@ -1,6 +1,9 @@
 import type { conversa as en } from '../en/conversa'
 
 export const conversa: Record<keyof typeof en, string> = {
+  'chat.file.delivered': 'Arquivo entregue',
+  'chat.paused.notice': '{nome} está em pausa: não responde nem roda rotinas.',
+  'chat.paused.resume': 'Voltar a ligar',
   'chat.header.inChannel.one': '{n} no canal',
   'chat.header.inChannel.other': '{n} no canal',
   'chat.header.more': 'Mais',
@@ -18,6 +21,7 @@ export const conversa: Record<keyof typeof en, string> = {
   'chat.download.empty': 'Nada para baixar ainda',
   'chat.download.failed': 'Não deu para baixar. Tente de novo.',
   'chat.download.conversation': 'Baixar a conversa em Markdown',
+  'chat.download.markdown': 'Baixar em Markdown',
   'chat.download.thread': 'Baixar a thread em Markdown',
   'chat.background.title': 'Fundo da conversa',
   'chat.background.heading': 'Fundo',
@@ -90,6 +94,7 @@ export const conversa: Record<keyof typeof en, string> = {
   'chat.panel.seeAll': 'Ver tudo',
   'chat.panel.howWorks': 'Como {nome} funciona',
   'chat.header.screen': 'Tela',
+  'chat.header.closeMenu': 'Fechar menu',
   'chat.panel.back': 'Voltar',
   'chat.panel.close': 'Fechar detalhes',
   'chat.panel.agent': 'Agente',
@@ -218,6 +223,10 @@ export const conversa: Record<keyof typeof en, string> = {
   'chat.compose.close': 'Fechar',
   'chat.compose.tooBig': 'maior que 10 MB',
   'chat.compose.tooShort': 'Áudio curto demais. Grave de novo.',
+  'chat.compose.pick': 'escolher',
+  'chat.compose.call': 'chamar',
+  'chat.compose.use': 'usar',
+  'chat.compose.dismiss': 'fechar',
   'chat.compose.suggestions': 'Sugestões',
   'chat.compose.attached': 'Arquivos anexados',
   'chat.compose.uploading': 'enviando…',

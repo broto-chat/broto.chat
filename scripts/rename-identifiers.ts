@@ -380,12 +380,24 @@ export const traduzNome = (
   g: Glossario,
   literal = false,
   arquivo?: string,
+  semFixo = false,
 ): string | undefined => {
-  const fixo =
-    (arquivo ? procura(g.identificadores, `${arquivo}#${nome}`) : undefined) ??
-    procura(g.identificadores, nome)
+  const fixo = semFixo
+    ? undefined
+    : ((arquivo ? procura(g.identificadores, `${arquivo}#${nome}`) : undefined) ??
+      procura(g.identificadores, nome))
   if (fixo !== undefined) return fixo === nome ? undefined : fixo
   if (g.manter.includes(nome)) return undefined
+  const prefixado = nome.match(/^(use|set)([A-Z].*)$/)
+  if (prefixado) {
+    const cabeca = prefixado[2] as string
+    const minusculo = (cabeca[0] ?? '').toLowerCase() + cabeca.slice(1)
+    const dado =
+      (arquivo ? procura(g.identificadores, `${arquivo}#${minusculo}`) : undefined) ??
+      procura(g.identificadores, minusculo)
+    const resto = dado === undefined ? traduzNome(cabeca, g, literal, arquivo, true) : capitaliza(dado)
+    return resto ? `${prefixado[1]}${resto}` : undefined
+  }
   const prefixo = nome.match(/^[_$]+/)?.[0] ?? ''
   const corpo = nome.slice(prefixo.length)
   const constante = /^[A-Z][A-Z0-9_]+$/.test(corpo)

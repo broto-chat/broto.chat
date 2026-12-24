@@ -1,4 +1,4 @@
-import type { InboxItem, Message } from '@broto/types'
+import type { Approval, InboxItem, Message } from '@broto/types'
 import { useRef, useState } from 'react'
 import { api } from '../../client/api'
 import { useEstado } from '../../client/store'
@@ -102,7 +102,7 @@ export function Preview({
               ) : approval.ferramenta === 'pedir_ajuda_na_tela' ? (
                 <FormScreenHelp aprovacao={approval} />
               ) : (
-                <Approve id={approval.id} teclado sempre />
+                <Decision request={approval} />
               )}
             </>
           ) : (
@@ -152,6 +152,10 @@ export function Preview({
       </div>
     </section>
   )
+}
+
+export function Decision({ request }: { request: Pick<Approval, 'id'> }) {
+  return <Approve key={request.id} id={request.id} teclado sempre />
 }
 
 function WhereFrom({

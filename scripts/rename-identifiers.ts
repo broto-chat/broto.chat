@@ -17,7 +17,10 @@ interface Glossario {
   pastasFixas: string[]
 }
 
-export const carregaGlossario = (): Glossario => JSON.parse(readFileSync(GLOSSARIO, 'utf8')) as Glossario
+export const procura = (tabela: Record<string, string>, chave: string): string | undefined =>
+  Object.hasOwn(tabela, chave) ? tabela[chave] : undefined
+
+const carregaGlossario = (): Glossario => JSON.parse(readFileSync(GLOSSARIO, 'utf8')) as Glossario
 
 const IGNORADAS = new Set(['node_modules', 'dist', '.git', '.expo', 'build', 'out', '.vite', 'coverage'])
 
@@ -167,11 +170,11 @@ export const traduzToken = (token: string, g: Glossario): Traducao | undefined =
 const traduzTokenSimples = (token: string, g: Glossario): Traducao | undefined => {
   const minusculo = token.toLowerCase()
   if (g.manter.includes(minusculo)) return undefined
-  const direto = g.palavras[minusculo]
+  const direto = procura(g.palavras, minusculo)
   const acha = (): Traducao | undefined => {
     for (const [padrao, troca] of SINGULARES) {
       if (!padrao.test(minusculo)) continue
-      const valor = g.palavras[minusculo.replace(padrao, troca)]
+      const valor = procura(g.palavras, minusculo.replace(padrao, troca))
       if (valor === undefined) continue
       const e = leEntrada(valor)
       if (e.classe === 'n') return { classe: 'n', texto: pluraliza(e.texto), singular: e.texto }
@@ -368,7 +371,9 @@ export const traduzNome = (
   literal = false,
   arquivo?: string,
 ): string | undefined => {
-  const fixo = (arquivo ? g.identificadores[`${arquivo}#${nome}`] : undefined) ?? g.identificadores[nome]
+  const fixo =
+    (arquivo ? procura(g.identificadores, `${arquivo}#${nome}`) : undefined) ??
+    procura(g.identificadores, nome)
   if (fixo !== undefined) return fixo === nome ? undefined : fixo
   if (g.manter.includes(nome)) return undefined
   const prefixo = nome.match(/^[_$]+/)?.[0] ?? ''
@@ -396,7 +401,7 @@ export const traduzNome = (
   })
   if (!palavras.some((p) => p.traduzida)) return undefined
   tokens.forEach((t, i) => {
-    const en = g.contextuais[t.toLowerCase()]
+    const en = procura(g.contextuais, t.toLowerCase())
     if (en !== undefined) palavras[i] = { texto: en, classe: 'n', traduzida: true }
   })
   let ordem: Palavra[] = palavras
@@ -421,7 +426,7 @@ export const traduzNome = (
     return capitaliza(t)
   })
   let resultado = prefixo + (constante ? montado.join('_') : montado.join(''))
-  const reservada = RESERVADAS[resultado]
+  const reservada = Object.hasOwn(RESERVADAS, resultado) ? RESERVADAS[resultado] : undefined
   if (reservada !== undefined) resultado = reservada
   return resultado === nome || /^\d/.test(resultado.replace(/^[_$]+/, '')) ? undefined : resultado
 }
@@ -1163,7 +1168,7 @@ const camelParaKebab = (s: string, g: Glossario) =>
     .join('-')
 
 const traduzParte = (parte: string, g: Glossario): string => {
-  const fixo = g.arquivos[parte]
+  const fixo = procura(g.arquivos, parte)
   if (fixo !== undefined) return fixo
   if (parte.includes('-')) {
     const camel = kebabParaCamel(parte)
@@ -1175,7 +1180,7 @@ const traduzParte = (parte: string, g: Glossario): string => {
 
 export const traduzSegmento = (nome: string, g: Glossario, ehDir: boolean): string => {
   if (g.pastasFixas.includes(nome)) return nome
-  const fixo = g.arquivos[nome]
+  const fixo = procura(g.arquivos, nome)
   if (fixo !== undefined) return fixo
   if (ehDir) return traduzParte(nome, g)
   const partes = nome.split('.')

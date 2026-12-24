@@ -26,8 +26,8 @@ import type {
   TeamRole,
   TOOL_GROUPS,
   Workspace,
-} from '@broto/tipos'
-import { translate } from '@broto/tipos'
+} from '@broto/types'
+import { translate } from '@broto/types'
 import { apiAdministracao } from './pedidos/administracao'
 import { apiConta } from './pedidos/conta'
 import { apiConversas } from './pedidos/conversas'

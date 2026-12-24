@@ -11,8 +11,8 @@ import {
   readPackage,
   type TeamPlanItem,
   TYPE_ORDER,
-} from '@broto/tipos'
-import { explain } from '@broto/tipos/cron'
+} from '@broto/types'
+import { explain } from '@broto/types/cron'
 import { type DragEvent, useMemo, useState } from 'react'
 import { api, type PreviaTime } from '../../cliente/api'
 import { vai } from '../../cliente/rota'

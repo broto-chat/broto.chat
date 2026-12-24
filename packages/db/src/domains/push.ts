@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import type { Id, Role, RunState } from '@broto/tipos'
+import type { Id, Role, RunState } from '@broto/types'
 import { BaseDatabase } from '../base'
 import { n, or, s } from '../lines'
 

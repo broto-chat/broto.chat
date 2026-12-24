@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-export const PASTA_DAS_FERRAMENTAS = join(import.meta.dir, '..', 'packages', 'motor', 'src', 'tools')
+export const PASTA_DAS_FERRAMENTAS = join(import.meta.dir, '..', 'packages', 'engine', 'src', 'tools')
 export const INDICE_DAS_FERRAMENTAS = join(PASTA_DAS_FERRAMENTAS, 'index.ts')
 
 const FORA_DA_LISTA = new Set(['index.ts'])

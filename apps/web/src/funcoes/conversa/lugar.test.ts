@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import type { Message } from '@broto/tipos'
+import type { Message } from '@broto/types'
 import { anuncio, decideRolagem, marcou, primeiraNova, quemFalou, resumoChegadas, rotuloBotao } from './lugar'
 
 const msg = (id: string, autorId: string, texto = 'hi', autorTipo: Message['autorTipo'] = 'agent') =>

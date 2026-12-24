@@ -1,4 +1,4 @@
-import { type Agent as Ag, modeName } from '@broto/tipos'
+import { type Agent as Ag, modeName } from '@broto/types'
 import { useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
 import { camadasDoAgente, Efeito, EscolheModo, heranca, Regras, Temporario } from '../../primitivas/Autonomia'

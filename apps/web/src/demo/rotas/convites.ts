@@ -1,4 +1,4 @@
-import type { Invite } from '@broto/tipos'
+import type { Invite } from '@broto/types'
 import { registra } from '../criadores'
 import { agora, convites, ErroPedido, eu, novoId, pessoas, ws } from '../estado'
 import type { Pedido, Resposta } from '../servidor'

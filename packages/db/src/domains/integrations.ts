@@ -1,4 +1,4 @@
-import type { AiAccount, Id, Integration } from '@broto/tipos'
+import type { AiAccount, Id, Integration } from '@broto/types'
 import { BaseDatabase } from '../base'
 import type { Db } from '../index'
 import { n, newId, s, toAiAccount, toIntegration } from '../lines'

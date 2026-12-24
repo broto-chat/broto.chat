@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, test } from 'bun:test'
 import { mkdirSync, rmSync, symlinkSync } from 'node:fs'
 import { join } from 'node:path'
-import { temporaryFolder } from '@broto/tipos/temporary'
+import { temporaryFolder } from '@broto/types/temporary'
 import { pastaPermitida } from './caminhos'
 
 const raiz = temporaryFolder('broto-caminhos-')

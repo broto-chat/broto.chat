@@ -1,3 +1,4 @@
+import { brotoColor } from '@broto/tokens'
 import {
   type Approval,
   brokenSummary,
@@ -6,8 +7,7 @@ import {
   REACTION_EMOJIS,
   readableSize,
   type Step,
-} from '@broto/tipos'
-import { brotoColor } from '@broto/tokens'
+} from '@broto/types'
 import { type ReactNode, useState } from 'react'
 import { api, erroDaDecisao } from '../../cliente/api'
 import { recarrega, useEstado } from '../../cliente/store'

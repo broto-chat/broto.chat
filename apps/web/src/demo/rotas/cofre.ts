@@ -1,4 +1,4 @@
-import type { VaultItem } from '@broto/tipos'
+import type { VaultItem } from '@broto/types'
 import { criaItemCofreDemo, registra } from '../criadores'
 import { agora, avisa, cofre, ErroPedido, eu, eventos } from '../estado'
 import { exige, type Pedido, type Resposta } from '../servidor'

@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test'
-import type { Person } from '@broto/tipos'
+import type { Person } from '@broto/types'
 import { muda } from '@/cliente/estado'
 import { idiomaAtual, t, tp } from './index'
 

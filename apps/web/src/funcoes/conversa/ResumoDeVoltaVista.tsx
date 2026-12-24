@@ -1,4 +1,4 @@
-import type { InboxItem } from '@broto/tipos'
+import type { InboxItem } from '@broto/types'
 import { useState } from 'react'
 import type { ItemResumo, ResumoDeVolta as Resumo } from '../../cliente/api'
 import { type Chave as ChaveI18n, t, useT } from '../../comum/i18n'

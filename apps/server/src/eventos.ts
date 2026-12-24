@@ -1,4 +1,4 @@
-import type { Id, Notice } from '@broto/tipos'
+import type { Id, Notice } from '@broto/types'
 
 type Ouvinte = (a: Notice, id: string) => void
 

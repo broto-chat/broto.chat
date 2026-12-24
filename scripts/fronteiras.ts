@@ -1,26 +1,26 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, normalize } from 'node:path'
-import { type ContractChange, compareRatchet, type Ratchet } from '../packages/tipos/src/contract'
+import { type ContractChange, compareRatchet, type Ratchet } from '../packages/types/src/contract'
 
 export const PERMITIDO: Record<string, string[]> = {
-  'packages/tipos': [],
+  'packages/types': [],
   'packages/tokens': [],
-  'packages/config': ['packages/tipos'],
-  'packages/db': ['packages/tipos', 'packages/config'],
-  'packages/motor': ['packages/tipos', 'packages/config', 'packages/db'],
-  'apps/server': ['packages/tipos', 'packages/config', 'packages/db', 'packages/motor', 'packages/tokens'],
-  'apps/web': ['packages/tipos', 'packages/tokens', 'packages/mascote'],
-  'apps/mobile': ['packages/tipos', 'packages/tokens', 'packages/mascote'],
-  'packages/mascote': ['packages/tipos'],
-  'apps/desktop': ['packages/tipos', 'packages/config'],
-  'apps/maquina': ['packages/tipos', 'packages/config'],
-  'apps/broto': ['apps/maquina', 'packages/tipos', 'packages/config'],
+  'packages/config': ['packages/types'],
+  'packages/db': ['packages/types', 'packages/config'],
+  'packages/engine': ['packages/types', 'packages/config', 'packages/db'],
+  'apps/server': ['packages/types', 'packages/config', 'packages/db', 'packages/engine', 'packages/tokens'],
+  'apps/web': ['packages/types', 'packages/tokens', 'packages/mascot'],
+  'apps/mobile': ['packages/types', 'packages/tokens', 'packages/mascot'],
+  'packages/mascot': ['packages/types'],
+  'apps/desktop': ['packages/types', 'packages/config'],
+  'apps/maquina': ['packages/types', 'packages/config'],
+  'apps/broto': ['apps/maquina', 'packages/types', 'packages/config'],
 }
 
 export const SO_IMPORTA: { arquivos: RegExp; pode: string[]; quem: string }[] = [
   {
     arquivos: /^apps\/desktop\/src\/preload\/[^/]+\.ts$/,
-    pode: ['electron', '@broto/tipos'],
+    pode: ['electron', '@broto/types'],
     quem: 'desktop app preload',
   },
 ]
@@ -68,15 +68,15 @@ const casaPastaOuArquivo = (alvo: string, para: string) =>
   para.endsWith('/') ? alvo.startsWith(para) : alvo === para
 
 const NOMES: Record<string, string> = {
-  '@broto/tipos': 'packages/tipos',
+  '@broto/types': 'packages/types',
   '@broto/tokens': 'packages/tokens',
   '@broto/config': 'packages/config',
   '@broto/db': 'packages/db',
-  '@broto/motor': 'packages/motor',
+  '@broto/engine': 'packages/engine',
   '@broto/server': 'apps/server',
   '@broto/web': 'apps/web',
   '@broto/mobile': 'apps/mobile',
-  '@broto/mascote': 'packages/mascote',
+  '@broto/mascot': 'packages/mascot',
   '@broto/desktop': 'apps/desktop',
   '@broto/maquina': 'apps/maquina',
   '@broto/cli': 'apps/broto',
@@ -277,12 +277,12 @@ export const REGRAS_DE_PASTA: RegraDePasta[] = [
     id: 'principal-nao-importa-preload',
     de: 'apps/desktop/src/principal/',
     naoImporta: ['apps/desktop/src/preload/'],
-    mensagem: 'The main process and the preload only talk over IPC and only share types, from @broto/tipos.',
+    mensagem: 'The main process and the preload only talk over IPC and only share types, from @broto/types.',
   },
   {
     id: 'dominio-nao-importa-index',
-    de: 'packages/tipos/src/',
-    naoImporta: ['packages/tipos/src/index'],
+    de: 'packages/types/src/',
+    naoImporta: ['packages/types/src/index'],
     mensagem:
       'A types domain file imports the file of the other domain, never index.ts, which only re-exports. Is the type missing from its own file? Take it out of index.ts.',
   },

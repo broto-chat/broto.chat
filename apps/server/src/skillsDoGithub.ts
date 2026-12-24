@@ -5,7 +5,7 @@ import {
   ofSkillMd,
   type ReadSkill,
   type SkillAttachment,
-} from '@broto/tipos'
+} from '@broto/types'
 import { Falha } from './falha'
 
 const API = 'https://api.github.com'

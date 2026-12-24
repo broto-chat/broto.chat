@@ -1,5 +1,5 @@
-import type { VoiceSituation } from '@broto/tipos'
-import { translate } from '@broto/tipos'
+import type { VoiceSituation } from '@broto/types'
+import { translate } from '@broto/types'
 import { ErroApi, pede } from './api'
 
 export interface PedidoDeFala {

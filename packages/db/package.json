@@ -12,6 +12,6 @@
     "typecheck": "tsc -p ."
   },
   "dependencies": {
-    "@broto/tipos": "workspace:*"
+    "@broto/types": "workspace:*"
   }
 }

@@ -1,4 +1,4 @@
-import { FIELD_NAME, type ManagementChange, readableValue } from '@broto/tipos'
+import { FIELD_NAME, type ManagementChange, readableValue } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'

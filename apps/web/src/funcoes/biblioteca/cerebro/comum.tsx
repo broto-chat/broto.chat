@@ -1,5 +1,5 @@
-import { type NoteType, screenLocale, type WikiPage } from '@broto/tipos'
 import { agentColor } from '@broto/tokens'
+import { type NoteType, screenLocale, type WikiPage } from '@broto/types'
 import type { ReactNode } from 'react'
 import { type Chave, t, useT } from '../../../comum/i18n'
 import { Icone } from '../../../primitivas/Icone'

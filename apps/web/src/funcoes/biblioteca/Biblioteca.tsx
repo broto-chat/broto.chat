@@ -1,4 +1,4 @@
-import { type Delivery, forSkillMd, READY_SKILLS, type Skill } from '@broto/tipos'
+import { type Delivery, forSkillMd, READY_SKILLS, type Skill } from '@broto/types'
 import { type FormEvent, useMemo, useState } from 'react'
 import { api } from '../../cliente/api'
 import { vai } from '../../cliente/rota'

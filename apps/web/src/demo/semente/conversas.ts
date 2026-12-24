@@ -1,4 +1,4 @@
-import type { Agent, Part, Participant, Run } from '@broto/tipos'
+import type { Agent, Part, Participant, Run } from '@broto/types'
 import {
   criaConexao,
   criaConversa,

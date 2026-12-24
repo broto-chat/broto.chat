@@ -1,6 +1,6 @@
 import type { Db } from '@broto/db'
-import type { Id } from '@broto/tipos'
-import { leEventoGithub } from '@broto/tipos'
+import type { Id } from '@broto/types'
+import { leEventoGithub } from '@broto/types'
 import type { Context } from 'hono'
 import type { Cifra } from '../cifra'
 import {

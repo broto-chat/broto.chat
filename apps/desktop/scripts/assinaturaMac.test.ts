@@ -1,7 +1,7 @@
 import { afterAll, expect, test } from 'bun:test'
 import { mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
-import { temporaryFolder } from '@broto/tipos/temporary'
+import { temporaryFolder } from '@broto/types/temporary'
 import {
   AJUDANTE_NOTCH,
   entitlementsPara,

@@ -1,4 +1,4 @@
-import type { Id, InputEventRecord, Run } from '@broto/tipos'
+import type { Id, InputEventRecord, Run } from '@broto/types'
 import { BaseDatabase } from '../base'
 import { type Line, n, newId, QUEUE_ORDER, s, toInputEvent, toMessage, toRun } from '../lines'
 

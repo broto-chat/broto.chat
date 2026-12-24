@@ -1,4 +1,4 @@
-import { translate } from '@broto/tipos'
+import { translate } from '@broto/types'
 import { Animated, StyleSheet, View } from 'react-native'
 import { usePulso } from '../ganchos/animacao'
 import { AVATAR_LISTA, ESPACO, LADO, LINHA_LISTA } from './ritmo'

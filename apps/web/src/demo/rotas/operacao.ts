@@ -1,4 +1,4 @@
-import { buildLoop, buildOperation, buildPanelPrs } from '@broto/tipos'
+import { buildLoop, buildOperation, buildPanelPrs } from '@broto/types'
 import {
   agentes,
   agora,

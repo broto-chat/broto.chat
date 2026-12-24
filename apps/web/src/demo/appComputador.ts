@@ -1,4 +1,4 @@
-import type { AppBridge, ComputerState } from '@broto/tipos'
+import type { AppBridge, ComputerState } from '@broto/types'
 
 if (new URLSearchParams(location.search).has('app')) {
   const agora = Date.now()

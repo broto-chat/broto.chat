@@ -1,4 +1,4 @@
-import type { Step } from '@broto/tipos'
+import type { Step } from '@broto/types'
 import { idiomaAtual, plural, t } from './i18n'
 
 type Busca = NonNullable<Step['busca']>

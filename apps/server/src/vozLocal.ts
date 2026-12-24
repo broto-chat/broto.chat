@@ -12,7 +12,7 @@ import {
   type LocalVoiceCatalog,
   type LocalVoiceModel,
   type VoiceModelState,
-} from '@broto/tipos'
+} from '@broto/types'
 import { Falha } from './falha'
 
 type ModeloLocal = LocalVoiceModel | LocalSpeechModel

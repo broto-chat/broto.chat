@@ -5,7 +5,7 @@ import {
   PROVIDERS,
   TOOL_GROUPS,
   validWorkspaceSymbol,
-} from '@broto/tipos'
+} from '@broto/types'
 import { z } from 'zod'
 import type { Contexto } from '../http/contexto'
 import { esquemaPoliticaWs, esquemaSso, ssoPublico } from '../http/esquemas'

@@ -1,4 +1,4 @@
-import type { ComputerState } from '@broto/tipos'
+import type { ComputerState } from '@broto/types'
 import { useCallback, useState } from 'react'
 import { vai } from '../../../cliente/rota'
 import { useEstado } from '../../../cliente/store'

@@ -1,4 +1,4 @@
-import type { ClaudeCodeVersion } from '@broto/tipos/versions'
+import type { ClaudeCodeVersion } from '@broto/types/versions'
 import { comparaVersao } from './saude'
 
 export const registroDoNpm = (pacote: string) => `https://registry.npmjs.org/-/package/${pacote}/dist-tags`

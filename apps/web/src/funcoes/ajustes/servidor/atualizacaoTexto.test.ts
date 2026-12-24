@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import type { UpdateState } from '@broto/tipos'
+import type { UpdateState } from '@broto/types'
 import { faixaDe, notasCurtas, porcentoDe, situacao } from './atualizacaoTexto'
 
 const base: UpdateState = {

@@ -7,7 +7,7 @@ import {
   readIcon,
   type SmoothIcon,
   translate,
-} from '@broto/tipos'
+} from '@broto/types'
 import { type CSSProperties, type ReactNode, useState } from 'react'
 import { Botao } from './base'
 import { Modal } from './Modal'

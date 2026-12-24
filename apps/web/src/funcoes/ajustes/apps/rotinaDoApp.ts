@@ -1,4 +1,4 @@
-import { type Agent, appKey, type Connection } from '@broto/tipos'
+import { type Agent, appKey, type Connection } from '@broto/types'
 import { type Chave, t } from '../../../comum/i18n'
 
 export interface RotinaDoApp {

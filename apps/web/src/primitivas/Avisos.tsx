@@ -1,4 +1,4 @@
-import { translate } from '@broto/tipos'
+import { translate } from '@broto/types'
 import { useSyncExternalStore } from 'react'
 import { useEvento } from '../ganchos/evento'
 import { Icone } from './Icone'

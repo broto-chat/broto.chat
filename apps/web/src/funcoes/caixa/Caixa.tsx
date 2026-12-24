@@ -1,4 +1,4 @@
-import type { InboxItem, Run } from '@broto/tipos'
+import type { InboxItem, Run } from '@broto/types'
 import { useMemo, useRef, useState } from 'react'
 import { api, erroDaDecisao } from '../../cliente/api'
 import { vai } from '../../cliente/rota'

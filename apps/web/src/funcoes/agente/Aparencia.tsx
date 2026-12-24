@@ -1,5 +1,5 @@
-import { type Agent as Ag, BROTO_COLORS, BROTO_HATS, HAT_NAME } from '@broto/tipos'
 import { brotoColor } from '@broto/tokens'
+import { type Agent as Ag, BROTO_COLORS, BROTO_HATS, HAT_NAME } from '@broto/types'
 import { useCallback, useRef } from 'react'
 import type { BrotoPetElement } from '../../broto.d'
 import { type Chave, useT } from '../../comum/i18n'

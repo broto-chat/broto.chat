@@ -1,4 +1,4 @@
-import { APPS_CATALOG, type Connection, officialApp, validReading } from '@broto/tipos'
+import { APPS_CATALOG, type Connection, officialApp, validReading } from '@broto/types'
 import { type FormEvent, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { api, type Ligacao, type NovaConexao } from '../../cliente/api'

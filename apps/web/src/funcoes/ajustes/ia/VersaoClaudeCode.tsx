@@ -1,4 +1,4 @@
-import type { ClaudeCodeVersion as Versao } from '@broto/tipos/versions'
+import type { ClaudeCodeVersion as Versao } from '@broto/types/versions'
 import { type ReactNode, useState } from 'react'
 import { claudeCode } from '../../../cliente/claudeCode'
 import { codex } from '../../../cliente/codex'

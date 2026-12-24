@@ -1,4 +1,4 @@
-import { translate } from '@broto/tipos'
+import { translate } from '@broto/types'
 
 const dois = (n: number) => String(n).padStart(2, '0')
 

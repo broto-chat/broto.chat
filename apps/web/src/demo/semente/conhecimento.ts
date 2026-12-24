@@ -1,4 +1,4 @@
-import { applyModel, DEFAULT_BRAIN_RULES, READY_SKILLS } from '@broto/tipos'
+import { applyModel, DEFAULT_BRAIN_RULES, READY_SKILLS } from '@broto/types'
 import { criaHabilidade, criaMemoria, criaPagina } from '../criadores'
 import { DIA, eu, HORA, MIN, ws } from '../estado'
 import type { semeiaTime } from './time'

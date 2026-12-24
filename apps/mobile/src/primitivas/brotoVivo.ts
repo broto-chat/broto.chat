@@ -1,4 +1,4 @@
-import { createReactor, createScheduler, type ReactOptions, temperament } from '@broto/mascote/comportamento'
+import { createReactor, createScheduler, type ReactOptions, temperament } from '@broto/mascot/comportamento'
 import { useSyncExternalStore } from 'react'
 
 const reator = createReactor()

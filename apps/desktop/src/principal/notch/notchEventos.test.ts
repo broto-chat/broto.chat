@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { type NotchInput, readNotchInput, writeNotch } from '@broto/tipos'
+import { type NotchInput, readNotchInput, writeNotch } from '@broto/types'
 import {
   AssinanteNotch,
   AVISO_MIN_MS,

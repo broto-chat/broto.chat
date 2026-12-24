@@ -21,8 +21,8 @@ import {
   type Task,
   type VaultItem,
   type WikiPage,
-} from '@broto/tipos'
-import { explain, next } from '@broto/tipos/cron'
+} from '@broto/types'
+import { explain, next } from '@broto/types/cron'
 import {
   agentes,
   agora,

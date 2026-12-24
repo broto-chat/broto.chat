@@ -1,4 +1,4 @@
-import { type Agent, createCycle, type Department } from '@broto/tipos'
+import { type Agent, createCycle, type Department } from '@broto/types'
 import { type DragEvent, type ReactNode, useState } from 'react'
 import { api } from '../../cliente/api'
 import { vai } from '../../cliente/rota'

@@ -1,6 +1,6 @@
-import type { Agent, Department, Role, TeamRole } from '@broto/tipos'
-import { screenLocale, translate } from '@broto/tipos'
 import { agentColor } from '@broto/tokens'
+import type { Agent, Department, Role, TeamRole } from '@broto/types'
+import { screenLocale, translate } from '@broto/types'
 import { Broto } from './Broto'
 import { iniciais } from './base'
 import type { Opcao } from './Escolha'

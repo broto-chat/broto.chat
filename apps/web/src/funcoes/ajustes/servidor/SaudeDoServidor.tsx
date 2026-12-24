@@ -1,4 +1,4 @@
-import type { InboxHealthServer } from '@broto/tipos'
+import type { InboxHealthServer } from '@broto/types'
 import { useState } from 'react'
 import { api, type OcupacaoServidor } from '../../../cliente/api'
 import { vai } from '../../../cliente/rota'

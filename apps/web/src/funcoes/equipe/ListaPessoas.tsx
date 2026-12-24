@@ -1,5 +1,5 @@
-import type { Agent } from '@broto/tipos'
 import { agentColor } from '@broto/tokens'
+import type { Agent } from '@broto/types'
 import { useState } from 'react'
 import { api, type Membro, type UsoEquipe } from '../../cliente/api'
 import { vai } from '../../cliente/rota'

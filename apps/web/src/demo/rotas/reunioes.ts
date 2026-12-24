@@ -1,4 +1,4 @@
-import type { EventSchedule, Meeting, MeetingAction, MeetingSnippet, SituationSchedule } from '@broto/tipos'
+import type { EventSchedule, Meeting, MeetingAction, MeetingSnippet, SituationSchedule } from '@broto/types'
 import { agora, avisa, DIA, ErroPedido, eu, reunioesDemo, trechosDemo, ws } from '../estado'
 import { exige, type Pedido, type Resposta } from '../servidor'
 

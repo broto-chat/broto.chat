@@ -1,4 +1,4 @@
-import type { Agent, Conversation } from '@broto/tipos'
+import type { Agent, Conversation } from '@broto/types'
 import { type CSSProperties, useMemo, useState } from 'react'
 import { api, type MapaEquipe } from '../cliente/api'
 import { useRascunhosDaLista } from '../cliente/rascunhoNoAparelho'

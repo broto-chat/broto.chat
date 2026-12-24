@@ -1,4 +1,4 @@
-import { type EventLauncher, englishText, LAUNCHERS, LAUNCHERS_WITHOUT_LOOK } from '@broto/tipos'
+import { type EventLauncher, englishText, LAUNCHERS, LAUNCHERS_WITHOUT_LOOK } from '@broto/types'
 import type { Context } from 'hono'
 import { emJsonLines, enviaAuditoria, eventoExportado, periodoDaAuditoria } from '../auditoria-exporta'
 import type { Contexto } from '../http/contexto'

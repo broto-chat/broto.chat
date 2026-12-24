@@ -1,5 +1,5 @@
-import { cost, type Permission, screenLocale, symbolOfId, WORKSPACE_SHAPES } from '@broto/tipos'
 import { themeAccent, workspaceColors } from '@broto/tokens'
+import { cost, type Permission, screenLocale, symbolOfId, WORKSPACE_SHAPES } from '@broto/types'
 import { type CSSProperties, useMemo, useState } from 'react'
 import { api, type UsoDia } from '../../cliente/api'
 import { vai } from '../../cliente/rota'

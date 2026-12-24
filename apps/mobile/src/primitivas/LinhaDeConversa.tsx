@@ -1,4 +1,4 @@
-import type { Agent } from '@broto/tipos'
+import type { Agent } from '@broto/types'
 import type { ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 import Animated, { FadeInDown } from 'react-native-reanimated'

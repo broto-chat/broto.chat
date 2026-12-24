@@ -1,4 +1,4 @@
-import type { Agent, BrotoEvent, VaultItem } from '@broto/tipos'
+import type { Agent, BrotoEvent, VaultItem } from '@broto/types'
 import { type FormEvent, useState } from 'react'
 import { api } from '../../../cliente/api'
 import { useEstado } from '../../../cliente/store'

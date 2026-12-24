@@ -23,7 +23,7 @@ import type {
   UsageSummary,
   VaultItem,
   WikiPage,
-} from '@broto/tipos'
+} from '@broto/types'
 import {
   type Caixa,
   type DadosHabilidade,

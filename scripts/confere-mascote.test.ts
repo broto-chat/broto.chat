@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { BROTO_COLORS, BROTO_EXPRESSIONS, BROTO_HATS } from '../packages/tipos/src/appearance'
+import { BROTO_COLORS, BROTO_EXPRESSIONS, BROTO_HATS } from '../packages/types/src/appearance'
 import { comparaIds } from './confere-mascote'
 
 const igual = {

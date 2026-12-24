@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import type { Agent, Conversation, Department } from '@broto/tipos'
+import type { Agent, Conversation, Department } from '@broto/types'
 import { agrupa, podeAgruparPorSetor, setorDoCanal } from './listaAgrupa'
 
 const agente = (id: string, setorId: string | null) => ({ id, setorId }) as Agent

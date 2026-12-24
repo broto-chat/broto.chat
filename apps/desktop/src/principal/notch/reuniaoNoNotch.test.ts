@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import type { EventSchedule, NotchInput } from '@broto/tipos'
+import type { EventSchedule, NotchInput } from '@broto/types'
 import {
   type AcaoNaPagina,
   CHAMADA_APOS_MS,

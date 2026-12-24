@@ -9,7 +9,7 @@ import {
   requestDestination,
   timezoneHour,
   type Workspace,
-} from '@broto/tipos'
+} from '@broto/types'
 import { entregaVisivel } from '../avisoVisivel'
 import type { Cifra } from '../cifra'
 import type { Enviador } from '../email'

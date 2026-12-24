@@ -1,4 +1,4 @@
-import type { UpdateState } from '@broto/tipos'
+import type { UpdateState } from '@broto/types'
 import { t } from '../../../comum/i18n'
 
 export type Faixa =

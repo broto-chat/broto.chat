@@ -1,5 +1,5 @@
 import { createHash, randomUUID, timingSafeEqual } from 'node:crypto'
-import { redact } from '@broto/tipos'
+import { redact } from '@broto/types'
 import type { MiddlewareHandler } from 'hono'
 
 export type Nivel = 'debug' | 'info' | 'warn' | 'error'

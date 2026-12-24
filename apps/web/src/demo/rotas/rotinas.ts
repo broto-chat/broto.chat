@@ -1,5 +1,5 @@
-import { githubWhen, type Routine } from '@broto/tipos'
-import { next, validate } from '@broto/tipos/cron'
+import { githubWhen, type Routine } from '@broto/types'
+import { next, validate } from '@broto/types/cron'
 import { agente, comDescricao, criaRotina } from '../criadores'
 import { agora, avisa, ErroPedido, execucoes, rotinas, ws } from '../estado'
 import { disparaRotina, exige, type Pedido, type Resposta } from '../servidor'

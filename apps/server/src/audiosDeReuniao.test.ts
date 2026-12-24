@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
-import { temporaryFolder } from '@broto/tipos/temporary'
+import { temporaryFolder } from '@broto/types/temporary'
 import { apagaAudios, guardaAudio, leAudio } from './audiosDeReuniao'
 
 test('stores, reads and deletes the audio of a meeting; id that would leave the folder is refused', () => {

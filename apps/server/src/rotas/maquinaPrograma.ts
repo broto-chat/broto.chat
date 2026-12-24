@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { PROTOCOL_VERSION } from '@broto/tipos'
+import { PROTOCOL_VERSION } from '@broto/types'
 import type { Contexto } from '../http/contexto'
 
 export function rotas({ app, cfg, dirMaquina }: Contexto) {

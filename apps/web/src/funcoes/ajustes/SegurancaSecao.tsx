@@ -1,4 +1,4 @@
-import type { Session } from '@broto/tipos'
+import type { Session } from '@broto/types'
 import { useRef, useState } from 'react'
 import { api } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'

@@ -1,4 +1,4 @@
-import type { Delegation, Id, Run, RunState } from '@broto/tipos'
+import type { Delegation, Id, Run, RunState } from '@broto/types'
 import { BaseDatabase } from '../base'
 import { json, newId, or, toDelegation, toRun } from '../lines'
 

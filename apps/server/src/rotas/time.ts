@@ -6,7 +6,7 @@ import {
   PROVIDER_IDS,
   readPackage,
   snippetPackage,
-} from '@broto/tipos'
+} from '@broto/types'
 import { z } from 'zod'
 import { exportaTime } from '../exportaTime'
 import type { Contexto } from '../http/contexto'

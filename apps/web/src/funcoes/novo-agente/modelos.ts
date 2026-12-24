@@ -1,4 +1,4 @@
-import type { Access, BrotoColor } from '@broto/tipos'
+import type { Access, BrotoColor } from '@broto/types'
 import type { Chave } from '../../comum/i18n'
 
 export interface ModeloDeAgente {

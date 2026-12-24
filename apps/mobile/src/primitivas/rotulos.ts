@@ -1,5 +1,5 @@
-import type { AgentState, RunState, TaskState } from '@broto/tipos'
-import { translate } from '@broto/tipos'
+import type { AgentState, RunState, TaskState } from '@broto/types'
+import { translate } from '@broto/types'
 import type { Cores } from './tema'
 
 const PAPEL_DO_AGENTE: Record<AgentState, keyof Cores> = {

@@ -7,7 +7,7 @@ import {
   type AppCategory,
   type Connection,
   type UsageSummary,
-} from '@broto/tipos'
+} from '@broto/types'
 import { useState } from 'react'
 import { api, type EstadoGithubApp } from '../../../cliente/api'
 import { vai } from '../../../cliente/rota'

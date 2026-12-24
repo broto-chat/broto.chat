@@ -1,4 +1,4 @@
-import { translate } from '@broto/tipos'
+import { translate } from '@broto/types'
 import { type RefObject, useRef, useState } from 'react'
 import { useSincroniza } from './interno'
 

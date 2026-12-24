@@ -7,7 +7,7 @@ import {
   tokensOf,
   typeOf,
   type WikiPage,
-} from '@broto/tipos'
+} from '@broto/types'
 import { type MouseEvent, useState } from 'react'
 import { api } from '../../../cliente/api'
 import { useEstado } from '../../../cliente/store'

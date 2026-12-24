@@ -1,5 +1,5 @@
-import type { Approval, Notice, Permission, Preferences, Run, ScreenState } from '@broto/tipos'
-import { translate } from '@broto/tipos'
+import type { Approval, Notice, Permission, Preferences, Run, ScreenState } from '@broto/types'
+import { translate } from '@broto/types'
 import { useSyncExternalStore } from 'react'
 import { api, type Caixa, type Conta, type Painel } from './api'
 import { rascunhos } from './rascunhoNoAparelho'

@@ -1,7 +1,7 @@
 import { agora, ws } from '../estado'
 import { exige, type Pedido, type Resposta } from '../servidor'
 
-const integracoesDemo: import('@broto/tipos').Integration[] = [
+const integracoesDemo: import('@broto/types').Integration[] = [
   {
     id: 'int-1',
     workspaceId: 'w-demo',

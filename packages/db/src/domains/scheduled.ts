@@ -1,4 +1,4 @@
-import type { Id, Message, Part, Reaction, ScheduledMessage } from '@broto/tipos'
+import type { Id, Message, Part, Reaction, ScheduledMessage } from '@broto/types'
 import { BaseDatabase } from '../base'
 import { json, n, newId, s, toMessage, toScheduled } from '../lines'
 

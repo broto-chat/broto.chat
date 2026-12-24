@@ -167,7 +167,7 @@ export function config(env: Record<string, string | undefined> = process.env): C
 export {
   MINIMUM_VERSION_APP as VERSAO_MINIMA_APP,
   MINIMUM_VERSION_SERVER as VERSAO_MINIMA_SERVIDOR,
-} from '@broto/tipos/versions'
+} from '@broto/types/versions'
 
 export function simultaneousRuns(configured: number | undefined, bytesMemory: number): number {
   if (configured) return configured

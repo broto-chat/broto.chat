@@ -1,5 +1,5 @@
 import type { Db } from '@broto/db'
-import type { Workspace } from '@broto/tipos'
+import type { Workspace } from '@broto/types'
 import { dominioDe } from './sso'
 
 export const SEGREDO_SSO = 'sso:segredo'

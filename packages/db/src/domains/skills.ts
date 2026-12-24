@@ -1,4 +1,4 @@
-import type { Id, Memory, Skill } from '@broto/tipos'
+import type { Id, Memory, Skill } from '@broto/types'
 import { BaseDatabase } from '../base'
 import { newId, toMemory, toSkill } from '../lines'
 

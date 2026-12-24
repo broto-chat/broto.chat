@@ -1,6 +1,6 @@
-import { createTyping, sendWithGesture } from '@broto/mascote/comportamento'
-import type { Message } from '@broto/tipos'
+import { createTyping, sendWithGesture } from '@broto/mascot/comportamento'
 import { nameColors } from '@broto/tokens'
+import type { Message } from '@broto/types'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useMemo, useRef, useState } from 'react'

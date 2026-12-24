@@ -1,4 +1,4 @@
-import { type Agent, type AiAccount, type Effort, PROVIDERS, type Provider } from '@broto/tipos'
+import { type Agent, type AiAccount, type Effort, PROVIDERS, type Provider } from '@broto/types'
 import { useCallback, useState } from 'react'
 import { api, type Provedores } from '../../../cliente/api'
 import type { ProvedoresComCodex } from '../../../cliente/codex'

@@ -1,5 +1,5 @@
 import type { Db } from '@broto/db'
-import { type Approval, type ChatTelegram, type Id, type Notice, screenFirstLanguage } from '@broto/tipos'
+import { type Approval, type ChatTelegram, type Id, type Notice, screenFirstLanguage } from '@broto/types'
 import { hashDoToken, novoTokenPessoal } from './auth'
 import type { Campos } from './falha'
 import { idiomaDaPessoa, traduzNoIdioma } from './http/idioma'

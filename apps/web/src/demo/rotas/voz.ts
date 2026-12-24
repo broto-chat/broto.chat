@@ -1,4 +1,4 @@
-import type { VoiceSituation } from '@broto/tipos'
+import type { VoiceSituation } from '@broto/types'
 import type { Pedido, Resposta } from '../servidor'
 
 const vozDemo: Omit<VoiceSituation, 'transcreve' | 'usando' | 'local'> = {

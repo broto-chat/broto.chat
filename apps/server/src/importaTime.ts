@@ -1,6 +1,6 @@
 import type { Db } from '@broto/db'
 import { AttachmentTable } from '@broto/db/skillAttachments'
-import { nomeDeHabilidade, proxima, valida } from '@broto/motor'
+import { nomeDeHabilidade, proxima, valida } from '@broto/engine'
 import {
   type Agent,
   appearanceValidate,
@@ -23,7 +23,7 @@ import {
   type TeamPlanItem,
   type Workspace,
   withoutSecret,
-} from '@broto/tipos'
+} from '@broto/types'
 
 export interface DepsImportacao {
   db: Db

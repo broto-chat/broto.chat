@@ -1,5 +1,5 @@
-import { proxima, valida } from '@broto/motor'
-import { githubWhen, readGithubWhen } from '@broto/tipos'
+import { proxima, valida } from '@broto/engine'
+import { githubWhen, readGithubWhen } from '@broto/types'
 import { z } from 'zod'
 import type { Contexto } from '../http/contexto'
 import { comDescricao, enumeraAceitandoAntigo, semSegredo, tokenDeGatilho } from '../http/esquemas'

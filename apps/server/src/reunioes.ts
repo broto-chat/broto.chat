@@ -4,7 +4,7 @@ import {
   type MeetingModel,
   type MeetingSnippet,
   type WorkspaceLanguage,
-} from '@broto/tipos'
+} from '@broto/types'
 import { tiraEco } from './transcricaoDaReuniao'
 
 const LINGUA: Record<WorkspaceLanguage, string> = {

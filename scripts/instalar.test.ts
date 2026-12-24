@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { chmodSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { temporaryFolder } from '../packages/tipos/src/temporary'
+import { temporaryFolder } from '../packages/types/src/temporary'
 
 const script = readFileSync(new URL('../instalar.sh', import.meta.url), 'utf8')
 

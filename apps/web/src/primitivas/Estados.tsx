@@ -1,4 +1,4 @@
-import { translate } from '@broto/tipos'
+import { translate } from '@broto/types'
 import { useRef } from 'react'
 import { useFoco } from '../ganchos/dom'
 import { Botao } from './base'

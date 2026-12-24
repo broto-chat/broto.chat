@@ -5,7 +5,7 @@ import {
   monthStart,
   type TeamRole,
   usageSumByPerson,
-} from '@broto/tipos'
+} from '@broto/types'
 import { adicionaParticipante, agente, conversaParaLista, criaSetorDemo, registra } from '../criadores'
 import {
   agentes,

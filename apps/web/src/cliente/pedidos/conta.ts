@@ -11,8 +11,8 @@ import type {
   TeamPlanItem,
   UpdateState,
   Workspace,
-} from '@broto/tipos'
-import { translate } from '@broto/tipos'
+} from '@broto/types'
+import { translate } from '@broto/types'
 import {
   api,
   type Conta,
@@ -37,7 +37,7 @@ export const apiConta = {
   copiaServidor: () => pede<{ destino: string }>('POST', '/server/backup'),
   discoServidor: () => pede<OcupacaoServidor>('GET', '/server/disk'),
   apagaCopiasAntigas: () => pede<{ apagadas: number; bytes: number }>('POST', '/server/disk/old-backups'),
-  notasVersao: () => pede<import('@broto/tipos/versions').VersionNotes>('GET', '/conta/notas-versao'),
+  notasVersao: () => pede<import('@broto/types/versions').VersionNotes>('GET', '/conta/notas-versao'),
   vistoNotasVersao: () => pede<{ ok: boolean }>('POST', '/account/release-notes/viewed'),
   mudaAtualizacao: (automatica: boolean) => pede<UpdateState>('PATCH', '/server/update', { automatica }),
   relataErro: (ws: string, d: { tipo: string; mensagem: string; onde?: string }) =>

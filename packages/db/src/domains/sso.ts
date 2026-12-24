@@ -1,4 +1,4 @@
-import type { Id, Role, Scope, TeamMember, Workspace, WorkspaceSettings } from '@broto/tipos'
+import type { Id, Role, Scope, TeamMember, Workspace, WorkspaceSettings } from '@broto/types'
 import { BaseDatabase } from '../base'
 import type { Db } from '../index'
 import { json, n, or, s, toWorkspace } from '../lines'

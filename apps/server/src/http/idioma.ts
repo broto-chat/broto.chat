@@ -4,7 +4,7 @@ import {
   type Person,
   screenFirstLanguage,
   type WorkspaceLanguage,
-} from '@broto/tipos'
+} from '@broto/types'
 import { z } from 'zod'
 import { type Campos, Falha } from '../falha'
 import { ptBR } from '../mensagens'

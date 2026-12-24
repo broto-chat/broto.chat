@@ -1,4 +1,4 @@
-import { type Agent, type AgentState, DEFAULT_ACCESSES, type Id } from '@broto/tipos'
+import { type Agent, type AgentState, DEFAULT_ACCESSES, type Id } from '@broto/types'
 import { BaseDatabase } from '../base'
 import { newId, toAgent } from '../lines'
 

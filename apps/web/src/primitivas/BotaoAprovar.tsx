@@ -1,4 +1,4 @@
-import { HOLD_MIN_MS, screenLocale, translate } from '@broto/tipos'
+import { HOLD_MIN_MS, screenLocale, translate } from '@broto/types'
 import { type KeyboardEvent, useId, useRef, useState } from 'react'
 import { useEspera } from '../ganchos/espera'
 import { useQuandoMuda } from '../ganchos/quandoMuda'

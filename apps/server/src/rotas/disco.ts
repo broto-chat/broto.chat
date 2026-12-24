@@ -1,4 +1,4 @@
-import { diskLevel } from '@broto/tipos/versions'
+import { diskLevel } from '@broto/types/versions'
 import { pessoaDoPedido } from '../auth'
 import type { Contexto } from '../http/contexto'
 import { ErroPedido } from '../http/pedido'

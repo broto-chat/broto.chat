@@ -2,17 +2,17 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, dirname } from 'node:path'
 import { parseArgs } from 'node:util'
 import { config } from '../packages/config/src/index'
-import { openLocalBridge } from '../packages/motor/src/evaluation/cega/caseBridge'
+import { openLocalBridge } from '../packages/engine/src/evaluation/cega/caseBridge'
 import {
   type EvaluationCase,
   type EvaluationResult,
   evaluate,
-} from '../packages/motor/src/evaluation/cega/cegaEvaluation'
-import type { Provider } from '../packages/motor/src/history'
-import { anthropic } from '../packages/motor/src/providers/anthropic'
-import { claudeCode } from '../packages/motor/src/providers/claudeCode'
-import { openai } from '../packages/motor/src/providers/openai'
-import { temporaryFolder } from '../packages/tipos/src/temporary'
+} from '../packages/engine/src/evaluation/cega/cegaEvaluation'
+import type { Provider } from '../packages/engine/src/history'
+import { anthropic } from '../packages/engine/src/providers/anthropic'
+import { claudeCode } from '../packages/engine/src/providers/claudeCode'
+import { openai } from '../packages/engine/src/providers/openai'
+import { temporaryFolder } from '../packages/types/src/temporary'
 
 const AJUDA = `Blind evaluation of two versions of a prompt or skill.
 

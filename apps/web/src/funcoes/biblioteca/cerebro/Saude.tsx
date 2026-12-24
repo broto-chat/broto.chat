@@ -6,7 +6,7 @@ import {
   tokensOf,
   typeOf,
   type WikiPage,
-} from '@broto/tipos'
+} from '@broto/types'
 import { useState } from 'react'
 import { useT } from '../../../comum/i18n'
 import { Icone } from '../../../primitivas/Icone'

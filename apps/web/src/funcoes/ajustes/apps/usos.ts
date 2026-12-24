@@ -1,4 +1,4 @@
-import type { UsageSummary } from '@broto/tipos'
+import type { UsageSummary } from '@broto/types'
 import { idiomaAtual, t } from '../../../comum/i18n'
 
 export function linhaDeUso(r: UsageSummary | undefined, quando: (t: number) => string): string {

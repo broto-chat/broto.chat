@@ -1,7 +1,7 @@
 import { existsSync, lstatSync, mkdirSync, symlinkSync } from 'node:fs'
 import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { dirname, join, relative, resolve } from 'node:path'
-import { findFiles, type SearchOptions, searchInCode } from '@broto/tipos/code'
+import { findFiles, type SearchOptions, searchInCode } from '@broto/types/code'
 import { t } from './i18n'
 
 export const MAX_ARQUIVO = 10 * 1024 * 1024

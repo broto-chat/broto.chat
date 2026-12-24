@@ -1,4 +1,4 @@
-import { type BrainHealth, type BrainRules, typeOf, type WikiPage } from '@broto/tipos'
+import { type BrainHealth, type BrainRules, typeOf, type WikiPage } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../../cliente/api'
 import { useEstado } from '../../../cliente/store'

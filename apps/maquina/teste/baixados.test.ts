@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, test } from 'bun:test'
 import { mkdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { temporaryFolder } from '@broto/tipos/temporary'
+import { temporaryFolder } from '@broto/types/temporary'
 import { leBaixado, listaBaixados, MAX_BAIXADO, pastaBaixados, preparaDownloads } from '../src/baixados'
 
 const raiz = temporaryFolder('broto-baixados-')

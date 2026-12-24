@@ -1,5 +1,5 @@
-import { GITHUB_ROUTINE_EVENTS, validRepo } from '@broto/tipos'
-import { explain, validate } from '@broto/tipos/cron'
+import { GITHUB_ROUTINE_EVENTS, validRepo } from '@broto/types'
+import { explain, validate } from '@broto/types/cron'
 import { type FormEvent, useState } from 'react'
 import { api } from '../cliente/api'
 import { useEstado } from '../cliente/store'

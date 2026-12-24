@@ -1,5 +1,5 @@
 import type { Db } from '@broto/db'
-import { type Agent, cost, createCycle, type Id, limitOf, monthStart, type Workspace } from '@broto/tipos'
+import { type Agent, cost, createCycle, type Id, limitOf, monthStart, type Workspace } from '@broto/types'
 import { doWs, ErroPedido } from '../http/pedido'
 
 export function criaUso(db: Db) {

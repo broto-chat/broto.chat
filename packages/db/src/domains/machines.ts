@@ -1,4 +1,4 @@
-import type { Id, Machine, ScreenReturn } from '@broto/tipos'
+import type { Id, Machine, ScreenReturn } from '@broto/types'
 import { BaseDatabase } from '../base'
 import { newId, toMachine } from '../lines'
 

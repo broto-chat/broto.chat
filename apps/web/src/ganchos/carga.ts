@@ -1,4 +1,4 @@
-import type { Notice } from '@broto/tipos'
+import type { Notice } from '@broto/types'
 import { useEffect, useEffectEvent } from 'react'
 import { ouveAvisos } from '../cliente/store'
 

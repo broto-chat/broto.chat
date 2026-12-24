@@ -6,7 +6,7 @@ import {
   type PermissionContext,
   permissionsOf,
   whoHandles,
-} from '@broto/tipos'
+} from '@broto/types'
 import type { Painel } from '../cliente/api'
 import { api } from '../cliente/api'
 import { vai } from '../cliente/rota'

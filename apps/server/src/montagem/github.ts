@@ -1,5 +1,5 @@
 import type { Db } from '@broto/db'
-import type { Apps, Motor } from '@broto/motor'
+import type { Apps, Motor } from '@broto/engine'
 import {
   APPS_CATALOG,
   appKey,
@@ -10,7 +10,7 @@ import {
   type Notice,
   type Routine,
   readGithubWhen,
-} from '@broto/tipos'
+} from '@broto/types'
 import { LimiteHora, MAX_DISPAROS_HORA } from '../limiteGithub'
 import type { Relogios } from '../relogios'
 import type { TravaDeDisco } from '../travaDeDisco'

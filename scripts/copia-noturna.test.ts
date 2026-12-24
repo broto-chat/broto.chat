@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 import { chmodSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { temporaryFolder } from '../packages/tipos/src/temporary'
+import { temporaryFolder } from '../packages/types/src/temporary'
 
 // the copy script lives inside instalar.sh (the installer runs via curl | sh); here it is
 // extracted and actually run with a fake "server" that only creates the file.

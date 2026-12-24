@@ -1,4 +1,4 @@
-import type { Id, SkillAttachment } from '@broto/tipos'
+import type { Id, SkillAttachment } from '@broto/types'
 import type { Db } from './index'
 
 export const ATTACHMENT_MIGRATION = `

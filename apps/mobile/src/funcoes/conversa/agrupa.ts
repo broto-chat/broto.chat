@@ -1,4 +1,4 @@
-import type { Message } from '@broto/tipos'
+import type { Message } from '@broto/types'
 import { type Chave, t } from '@/comum/i18n'
 
 export type ItemDaConversa =

@@ -10,7 +10,7 @@ import {
   readNotchInput,
   readNotchOutput,
   writeNotch,
-} from '@broto/tipos'
+} from '@broto/types'
 import {
   type AcaoNotch,
   LeitorDeLinhas,

@@ -1,4 +1,4 @@
-import { DICTATION_LIMIT_MS } from '@broto/tipos'
+import { DICTATION_LIMIT_MS } from '@broto/types'
 import { type RefObject, useRef } from 'react'
 import { api } from '../cliente/api'
 import { avisa } from '../primitivas/Avisos'

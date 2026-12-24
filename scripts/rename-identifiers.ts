@@ -64,7 +64,7 @@ export const montaProjetos = (): Projeto[] => {
       })
     }
   }
-  const base = leOpcoes(join(RAIZ, 'packages/tipos/tsconfig.json'))
+  const base = leOpcoes(join(RAIZ, 'packages/types/tsconfig.json'))
   projetos.push({
     nome: 'scripts',
     dir: RAIZ,

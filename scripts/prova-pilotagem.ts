@@ -1,7 +1,7 @@
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { drive, type PilotingResult } from '../packages/motor/src/pilot'
-import type { ContractProofs, MapFunction } from '../packages/tipos/src/contract'
+import { drive, type PilotingResult } from '../packages/engine/src/pilot'
+import type { ContractProofs, MapFunction } from '../packages/types/src/contract'
 
 export async function provaDePilotagem(o: {
   raiz: string

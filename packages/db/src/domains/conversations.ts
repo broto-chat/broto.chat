@@ -10,7 +10,7 @@ import {
   type ResponseMode,
   validReductions,
   type Watcher,
-} from '@broto/tipos'
+} from '@broto/types'
 import { BaseDatabase } from '../base'
 import { n, newId, or, s, toConversation, toMessage, toWatcher } from '../lines'
 

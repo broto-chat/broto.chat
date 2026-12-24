@@ -23,7 +23,7 @@ bun run lint
 bun run ci:local    # the same checks as CI; --rapido skips the audit, which uses the network
 ```
 
-A new rule, a new test in the same folder (`*.test.ts`). Pure rules live in `packages/tipos` and
+A new rule, a new test in the same folder (`*.test.ts`). Pure rules live in `packages/types` and
 are tested without a server.
 
 ## 2. Demo (no server)

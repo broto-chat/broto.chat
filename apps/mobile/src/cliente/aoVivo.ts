@@ -1,4 +1,4 @@
-import type { Notice } from '@broto/tipos'
+import type { Notice } from '@broto/types'
 import EventSource from 'react-native-sse'
 
 type Eventos = 'aviso' | 'recarregue' | 'pronto' | 'ping'

@@ -1,4 +1,4 @@
-import { translate } from '@broto/tipos'
+import { translate } from '@broto/types'
 import { type ReactNode, useRef, useState } from 'react'
 import { useEvento } from '../ganchos/evento'
 import { useFocoDaJanela } from '../ganchos/janela'

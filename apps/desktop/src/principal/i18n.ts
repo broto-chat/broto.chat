@@ -1,4 +1,4 @@
-import { type Catalog, createTranslator, type Parameters, screenLanguage } from '@broto/tipos'
+import { type Catalog, createTranslator, type Parameters, screenLanguage } from '@broto/types'
 import { en, ptBR } from './i18nCatalogos'
 
 type Chave = keyof typeof en

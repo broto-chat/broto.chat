@@ -1,4 +1,4 @@
-import type { Task, TaskState } from '@broto/tipos'
+import type { Task, TaskState } from '@broto/types'
 import { router, useFocusEffect } from 'expo-router'
 import { useCallback, useState } from 'react'
 import { Pressable, RefreshControl, SectionList, StyleSheet, View } from 'react-native'

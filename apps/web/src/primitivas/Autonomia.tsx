@@ -17,7 +17,7 @@ import {
   translate,
   type Workspace,
   type WorkspacePolicy,
-} from '@broto/tipos'
+} from '@broto/types'
 import { Icone } from './Icone'
 
 const EXEMPLO: Record<ActionCategory, Pick<Action, 'risco' | 'nivel'>> = {

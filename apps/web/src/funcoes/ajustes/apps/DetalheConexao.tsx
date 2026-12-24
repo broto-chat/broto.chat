@@ -1,4 +1,4 @@
-import type { Access } from '@broto/tipos'
+import type { Access } from '@broto/types'
 import { type FormEvent, useState } from 'react'
 import { api } from '../../../cliente/api'
 import { vai } from '../../../cliente/rota'

@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
-import { dentro, pastaDoAgente } from '@broto/motor'
-import { type Agent, automaticAppearance, automaticExpression, type Workspace } from '@broto/tipos'
+import { dentro, pastaDoAgente } from '@broto/engine'
+import { type Agent, automaticAppearance, automaticExpression, type Workspace } from '@broto/types'
 import { z } from 'zod'
 import { cabecalhosDeArquivo } from '../http/arquivo'
 import type { Contexto } from '../http/contexto'

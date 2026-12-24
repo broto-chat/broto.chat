@@ -1,4 +1,4 @@
-import { createEvents } from '@broto/mascote/comportamento'
+import { createEvents } from '@broto/mascot/comportamento'
 import { leEstado } from '../cliente/estado'
 import { ligaReacoes } from '../cliente/sessao'
 import { espiadinha, reage } from '../primitivas/brotoVivo'

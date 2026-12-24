@@ -1,4 +1,4 @@
-import { dateTimeInTimezone, timezoneHour } from '@broto/tipos'
+import { dateTimeInTimezone, timezoneHour } from '@broto/types'
 import type { Context } from 'hono'
 
 export interface FerramentaMcp {

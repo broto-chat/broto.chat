@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import type { Agent, AiAccount } from '@broto/tipos'
+import type { Agent, AiAccount } from '@broto/types'
 import { resumoDosProvedores } from './contagemDosProvedores'
 
 const conta = (provedor: AiAccount['provedor'], estado: AiAccount['estado'] = 'active') =>

@@ -1,4 +1,4 @@
-import type { Agent } from '@broto/tipos'
+import type { Agent } from '@broto/types'
 import { Broto } from './Broto'
 import type { Opcao } from './Escolha'
 

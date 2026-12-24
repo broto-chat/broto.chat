@@ -1,4 +1,4 @@
-import type { Agent, AiAccount, Provider } from '@broto/tipos'
+import type { Agent, AiAccount, Provider } from '@broto/types'
 import { type Chave, t } from '../../../comum/i18n'
 
 export type ProvedorDaLista = Exclude<Provider, 'demo'>

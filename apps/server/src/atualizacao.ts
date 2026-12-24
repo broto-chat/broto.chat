@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Db } from '@broto/db'
-import type { InstallationMode, ServerNews as Novidade, UpdateResult, UpdateState } from '@broto/tipos'
+import type { InstallationMode, ServerNews as Novidade, UpdateResult, UpdateState } from '@broto/types'
 import { Falha } from './falha'
 import { comparaVersao } from './saude'
 

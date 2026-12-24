@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import type { InboxItem } from '@broto/tipos'
+import type { InboxItem } from '@broto/types'
 import { agrupaFalhas, ehSemConta } from './caixaAgrupa'
 
 const falha = (chave: string, texto: string, em: number, titulo = 'Falhou'): InboxItem => ({

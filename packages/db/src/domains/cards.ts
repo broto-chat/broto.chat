@@ -1,4 +1,4 @@
-import { type Card, type CardActionResult, EXPIRE_CARD_MS, type Id, type RecordedCard } from '@broto/tipos'
+import { type Card, type CardActionResult, EXPIRE_CARD_MS, type Id, type RecordedCard } from '@broto/types'
 import { BaseDatabase } from '../base'
 import { type Line, n, newId, or, s } from '../lines'
 

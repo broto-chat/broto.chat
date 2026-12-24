@@ -1,4 +1,4 @@
-import type { Permission } from '@broto/tipos'
+import type { Permission } from '@broto/types'
 
 export const PERMISSAO_DA_SECAO: Record<string, Permission> = {
   uso: 'custos.ver',

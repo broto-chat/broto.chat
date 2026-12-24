@@ -3,8 +3,8 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { BROTO_COLORS, BROTO_EXPRESSIONS, BROTO_HATS } from '../packages/tipos/src/appearance'
-import { NOTCH_AGENT_COLORS } from '../packages/tipos/src/notch'
+import { BROTO_COLORS, BROTO_EXPRESSIONS, BROTO_HATS } from '../packages/types/src/appearance'
+import { NOTCH_AGENT_COLORS } from '../packages/types/src/notch'
 import { difMotor } from './traz-mascote'
 
 export interface IdsMascote {

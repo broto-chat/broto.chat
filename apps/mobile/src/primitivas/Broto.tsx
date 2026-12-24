@@ -15,8 +15,8 @@ import {
   type Tons,
   tons,
   VB,
-} from '@broto/mascote'
-import { type Agent, type AgentState, BROTO_HATS, BROTO_STATE } from '@broto/tipos'
+} from '@broto/mascot'
+import { type Agent, type AgentState, BROTO_HATS, BROTO_STATE } from '@broto/types'
 import { createContext, useContext, useId, useMemo, useRef, useState } from 'react'
 import { type GestureResponderEvent, Pressable } from 'react-native'
 import Animated, {

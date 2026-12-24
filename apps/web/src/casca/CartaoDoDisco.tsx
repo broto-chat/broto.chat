@@ -1,4 +1,4 @@
-import type { DiskFree } from '@broto/tipos/versions'
+import type { DiskFree } from '@broto/types/versions'
 import { useState } from 'react'
 import { pede } from '../cliente/api'
 import { vai } from '../cliente/rota'

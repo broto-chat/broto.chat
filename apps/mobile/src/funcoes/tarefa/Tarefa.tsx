@@ -1,4 +1,4 @@
-import type { Task } from '@broto/tipos'
+import type { Task } from '@broto/types'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { Stack, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'

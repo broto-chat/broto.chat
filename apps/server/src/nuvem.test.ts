@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Db } from '@broto/db'
-import { temporaryFolder } from '@broto/tipos/temporary'
+import { temporaryFolder } from '@broto/types/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
 import { criaNuvens, nomeDeHost } from './nuvem'
@@ -86,7 +86,7 @@ describe('cloud machines', () => {
     const js = await pede('GET', '/api/machine/program.js')
     expect(js.status).toBe(200)
     expect(js.dados).toContain('broto-maquina')
-    expect(js.dados).not.toContain('@broto/tipos')
+    expect(js.dados).not.toContain('@broto/types')
     const man = await pede('GET', '/api/machine/program.json')
     expect(man.status).toBe(200)
     expect(man.dados.sha256).toBe(new Bun.CryptoHasher('sha256').update(js.dados).digest('hex'))

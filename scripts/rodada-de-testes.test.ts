@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 import { existsSync, mkdirSync, readdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { temporaryFolder } from '../packages/tipos/src/temporary'
+import { temporaryFolder } from '../packages/types/src/temporary'
 import { abreRodada, PREFIXO_DA_RODADA, rodadasMortas } from './rodada-de-testes'
 
 test('a test temporary folder is born inside the run folder', () => {

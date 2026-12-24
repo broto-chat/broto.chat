@@ -1,5 +1,5 @@
-import type { Agent as Ag } from '@broto/tipos'
-import { screenLocale } from '@broto/tipos'
+import type { Agent as Ag } from '@broto/types'
+import { screenLocale } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'

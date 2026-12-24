@@ -1,4 +1,4 @@
-import { buscaSegura, type OpcoesRede } from '@broto/motor'
+import { buscaSegura, type OpcoesRede } from '@broto/engine'
 
 export interface PreviaLink {
   url: string

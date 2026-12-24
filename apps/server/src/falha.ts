@@ -1,4 +1,4 @@
-import { fill, type Parameters } from '@broto/tipos'
+import { fill, type Parameters } from '@broto/types'
 
 export type Campos = Record<string, string | number | Error>
 

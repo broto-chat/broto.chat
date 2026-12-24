@@ -1,5 +1,5 @@
 import { isIP } from 'node:net'
-import { enderecoPrivado } from '@broto/motor'
+import { enderecoPrivado } from '@broto/engine'
 
 export type RegraEndereco = { redePrivada: boolean }
 

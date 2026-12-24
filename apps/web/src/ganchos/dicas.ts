@@ -1,4 +1,4 @@
-import { translate } from '@broto/tipos'
+import { translate } from '@broto/types'
 import { useAoMontar } from './interno'
 
 export function instalaDicas() {

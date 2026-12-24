@@ -1,4 +1,4 @@
-import { createTranslator, type WorkspaceLanguage } from '@broto/tipos'
+import { createTranslator, type WorkspaceLanguage } from '@broto/types'
 import { en, ptBR } from './catalogos'
 
 type Chave = keyof typeof en

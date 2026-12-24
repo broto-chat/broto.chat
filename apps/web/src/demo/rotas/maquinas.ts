@@ -1,4 +1,4 @@
-import type { Machine, Order, ScreenState } from '@broto/tipos'
+import type { Machine, Order, ScreenState } from '@broto/types'
 import { agente, criaMaquinaDemo, registra } from '../criadores'
 import {
   agentes,

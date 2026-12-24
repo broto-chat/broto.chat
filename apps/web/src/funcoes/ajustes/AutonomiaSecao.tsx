@@ -1,4 +1,4 @@
-import { CATEGORIES, effectiveMode, MODES, modeName, PRESETS, type WorkspacePolicy } from '@broto/tipos'
+import { CATEGORIES, effectiveMode, MODES, modeName, PRESETS, type WorkspacePolicy } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { vai } from '../../cliente/rota'

@@ -1,4 +1,4 @@
-import { BRAIN_MODELS, type BrainRules, type NoteType, type WikiPage } from '@broto/tipos'
+import { BRAIN_MODELS, type BrainRules, type NoteType, type WikiPage } from '@broto/types'
 import { useRef, useState } from 'react'
 import { api } from '../../../cliente/api'
 import { pode, recarrega, useEstado } from '../../../cliente/store'

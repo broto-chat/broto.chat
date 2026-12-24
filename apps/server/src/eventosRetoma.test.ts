@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import type { Notice } from '@broto/tipos'
+import type { Notice } from '@broto/types'
 import { Central, MAX_AVISOS, MAX_IDADE_MS } from './eventos'
 
 const av = (n: number) => ({ tipo: 'escopo', conversaId: `c${n}`, agenteId: 'a' }) as unknown as Notice

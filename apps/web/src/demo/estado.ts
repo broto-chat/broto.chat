@@ -35,7 +35,7 @@ import {
   type VaultItem,
   type WikiPage,
   type Workspace,
-} from '@broto/tipos'
+} from '@broto/types'
 
 export const MIN = 60_000
 

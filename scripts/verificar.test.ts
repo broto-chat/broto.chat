@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { join } from 'node:path'
-import { compareRatchet, countFindings } from '../packages/tipos/src/contract'
+import { compareRatchet, countFindings } from '../packages/types/src/contract'
 import { leCatraca, leContrato, provaRegras, rodaRegras } from './verificar'
 
 const RAIZ = join(import.meta.dir, '..')

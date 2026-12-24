@@ -1,5 +1,5 @@
 import { codexBin, installedCodex } from '@broto/config'
-import type { AiAccount } from '@broto/tipos'
+import type { AiAccount } from '@broto/types'
 import type { Context } from 'hono'
 import { z } from 'zod'
 import { instalaCodex, TAMANHO_DO_CODEX_MB } from '../ferramentaCodex'

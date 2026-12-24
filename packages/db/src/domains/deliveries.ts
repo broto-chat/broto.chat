@@ -1,4 +1,4 @@
-import type { Attachment, ChatTelegram, Connection, Delivery, Id } from '@broto/tipos'
+import type { Attachment, ChatTelegram, Connection, Delivery, Id } from '@broto/types'
 import { BaseDatabase } from '../base'
 import { n, newId, or, s, toConnection, toDelivery } from '../lines'
 

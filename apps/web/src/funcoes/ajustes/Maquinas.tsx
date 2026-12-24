@@ -1,4 +1,4 @@
-import type { Machine } from '@broto/tipos'
+import type { Machine } from '@broto/types'
 import { type FormEvent, useState } from 'react'
 import { api } from '../../cliente/api'
 import { recarrega, useEstado } from '../../cliente/store'

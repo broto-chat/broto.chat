@@ -1,4 +1,4 @@
-import type { Agent as Ag } from '@broto/tipos'
+import type { Agent as Ag } from '@broto/types'
 import { useState } from 'react'
 import { api, type RotinaD } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'

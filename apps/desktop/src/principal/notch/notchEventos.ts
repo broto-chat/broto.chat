@@ -12,7 +12,7 @@ import {
   type NotchRequest,
   type NotchRun,
   type Run,
-} from '@broto/tipos'
+} from '@broto/types'
 import { localeAtual, tr } from '../i18n'
 import { corDoNotch, type FotoDoNotch, linha, pedidoDoNotch, type ServidorDoNotch } from './notchServidor'
 

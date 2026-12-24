@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { temporaryFolder } from '../../../packages/tipos/src/temporary'
+import { temporaryFolder } from '../../../packages/types/src/temporary'
 import { diagnostico } from './doctor'
 
 const pasta = () => temporaryFolder('broto-doctor-')

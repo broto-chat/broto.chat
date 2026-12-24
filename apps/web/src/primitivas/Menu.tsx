@@ -1,4 +1,4 @@
-import { translate } from '@broto/tipos'
+import { translate } from '@broto/types'
 import { type ReactNode, useCallback, useRef, useState } from 'react'
 import { Balao, useBalao } from './Escolha'
 import { Icone } from './Icone'

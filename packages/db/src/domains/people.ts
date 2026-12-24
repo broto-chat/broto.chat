@@ -10,7 +10,7 @@ import {
   type Session,
   type Workspace,
   type WorkspaceLanguage,
-} from '@broto/tipos'
+} from '@broto/types'
 import { BaseDatabase } from '../base'
 import type { Db } from '../index'
 import { json, type Line, n, newId, or, s, toWorkspace } from '../lines'

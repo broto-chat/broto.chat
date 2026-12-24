@@ -1,4 +1,4 @@
-import { cost, type Id, PRICE_VERSION } from '@broto/tipos'
+import { cost, type Id, PRICE_VERSION } from '@broto/types'
 import type { Contexto } from '../http/contexto'
 import { conexaoDoPlano, contaDoPlano, somaPeriodo, type UsoDoPlano } from '../usoPlano'
 

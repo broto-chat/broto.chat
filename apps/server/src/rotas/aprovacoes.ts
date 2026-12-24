@@ -1,5 +1,5 @@
-import { ErroDecisao } from '@broto/motor'
-import { type Approval, approveOnlyInApp, canApprove, englishText, OPEN_DELEGATION } from '@broto/tipos'
+import { ErroDecisao } from '@broto/engine'
+import { type Approval, approveOnlyInApp, canApprove, englishText, OPEN_DELEGATION } from '@broto/types'
 import { z } from 'zod'
 import type { Contexto } from '../http/contexto'
 import { enumeraAceitandoAntigo } from '../http/esquemas'

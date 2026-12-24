@@ -1,4 +1,4 @@
-import type { WikiPage } from '@broto/tipos'
+import type { WikiPage } from '@broto/types'
 import { useMemo, useRef, useState } from 'react'
 import { type AchadoMensagem, api } from '../cliente/api'
 import { vai } from '../cliente/rota'

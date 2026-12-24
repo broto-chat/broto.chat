@@ -5,7 +5,7 @@ import {
   type Recording,
   type Skill,
   type WikiPage,
-} from '@broto/tipos'
+} from '@broto/types'
 import { BaseDatabase } from '../base'
 import type { Db } from '../index'
 import { n, newId, s, toPage } from '../lines'

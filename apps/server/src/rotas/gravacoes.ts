@@ -1,4 +1,4 @@
-import { filterSteps, redact, STEP_TYPES, stepInstruction } from '@broto/tipos'
+import { filterSteps, redact, STEP_TYPES, stepInstruction } from '@broto/types'
 import type { Context } from 'hono'
 import { z } from 'zod'
 import { laco } from '../enderecoLocal'

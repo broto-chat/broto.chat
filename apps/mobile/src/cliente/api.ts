@@ -8,8 +8,8 @@ import type {
   Run,
   Task,
   Workspace,
-} from '@broto/tipos'
-import { translate } from '@broto/tipos'
+} from '@broto/types'
+import { translate } from '@broto/types'
 
 export class ErroDaApi extends Error {
   constructor(

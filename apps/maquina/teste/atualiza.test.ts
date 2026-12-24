@@ -2,8 +2,8 @@ import { afterAll, expect, test } from 'bun:test'
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { PROTOCOL_VERSION } from '@broto/tipos'
-import { temporaryFolder } from '@broto/tipos/temporary'
+import { PROTOCOL_VERSION } from '@broto/types'
+import { temporaryFolder } from '@broto/types/temporary'
 import { atualizaPrograma, confirmaInicio, destinoSeguro, restauraSeTravou } from '../src/atualiza'
 
 const dir = temporaryFolder('maquina-atualiza-')

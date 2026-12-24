@@ -1,5 +1,5 @@
 import { stdioConnections } from '@broto/config'
-import { nomeDeHabilidade, STDIO_DESLIGADO, segredosDaConexao } from '@broto/motor'
+import { nomeDeHabilidade, STDIO_DESLIGADO, segredosDaConexao } from '@broto/engine'
 import {
   APPS_CATALOG,
   appKey,
@@ -8,7 +8,7 @@ import {
   type ConnectionHeader,
   invalidHeader,
   urlWithoutSecret,
-} from '@broto/tipos'
+} from '@broto/types'
 import { z } from 'zod'
 import type { Contexto } from '../http/contexto'
 import { enumeraAceitandoAntigo } from '../http/esquemas'

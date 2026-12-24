@@ -1,4 +1,4 @@
-import { translate, translatePlural } from '@broto/tipos'
+import { translate, translatePlural } from '@broto/types'
 import type { ReactNode } from 'react'
 import { Botao } from './base'
 import { Icone } from './Icone'

@@ -1,5 +1,5 @@
-import type { AgentState } from '@broto/tipos'
-import { screenLocale, translate } from '@broto/tipos'
+import type { AgentState } from '@broto/types'
+import { screenLocale, translate } from '@broto/types'
 import { type ButtonHTMLAttributes, type CSSProperties, type ReactNode, useId } from 'react'
 import { flushSync } from 'react-dom'
 import { Broto } from './Broto'

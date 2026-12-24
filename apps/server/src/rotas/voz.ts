@@ -4,7 +4,7 @@ import {
   SPEECH_VOICES,
   type VoiceModelState,
   type VoiceSituation,
-} from '@broto/tipos'
+} from '@broto/types'
 import { z } from 'zod'
 import type { Contexto } from '../http/contexto'
 import { tr } from '../http/idioma'

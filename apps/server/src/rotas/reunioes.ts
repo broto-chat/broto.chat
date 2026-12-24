@@ -1,4 +1,4 @@
-import { pastaDoAgente } from '@broto/motor'
+import { pastaDoAgente } from '@broto/engine'
 import {
   type EventSchedule,
   type Id,
@@ -13,7 +13,7 @@ import {
   SNIPPET_ATTEMPTS,
   type SummaryBefore,
   type Workspace,
-} from '@broto/tipos'
+} from '@broto/types'
 import type { Context } from 'hono'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 import { z } from 'zod'

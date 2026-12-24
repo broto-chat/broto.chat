@@ -18,7 +18,7 @@ import {
   ruleArgv,
   ruleReport,
   validateContract,
-} from '../packages/tipos/src/contract'
+} from '../packages/types/src/contract'
 
 export interface ResultadoPortao {
   nome: string

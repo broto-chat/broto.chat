@@ -1,6 +1,6 @@
 import { chmodSync, mkdirSync, renameSync, rmSync } from 'node:fs'
 import { processEnvironment } from '@broto/config'
-import type { Id } from '@broto/tipos'
+import type { Id } from '@broto/types'
 import { Falha } from './falha'
 import { type Executa, executaDeVerdade, pastaDaConta } from './loginClaude'
 

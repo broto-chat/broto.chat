@@ -4,7 +4,7 @@ import {
   registerTranslator,
   screenLanguage,
   type WorkspaceLanguage,
-} from '@broto/tipos'
+} from '@broto/types'
 import { leEstado } from '@/cliente/estado'
 import { type Chave, en } from './en'
 import { ptBR } from './pt-BR'

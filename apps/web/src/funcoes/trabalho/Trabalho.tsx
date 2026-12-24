@@ -1,4 +1,4 @@
-import type { Task, TaskState } from '@broto/tipos'
+import type { Task, TaskState } from '@broto/types'
 import { type FormEvent, useState } from 'react'
 import { api } from '../../cliente/api'
 import { vai } from '../../cliente/rota'

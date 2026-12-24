@@ -1,4 +1,4 @@
-import type { Access } from '@broto/tipos'
+import type { Access } from '@broto/types'
 import { type Chave, t } from '../../comum/i18n'
 
 const FRASES: Record<string, { ler?: Chave; escrever: Chave }> = {

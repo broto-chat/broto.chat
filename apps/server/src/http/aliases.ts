@@ -1,4 +1,4 @@
-import { currentPath } from '@broto/tipos'
+import { currentPath } from '@broto/types'
 import type { Roteador } from './contexto'
 
 export function registraAliasesDeRotas(app: Roteador) {

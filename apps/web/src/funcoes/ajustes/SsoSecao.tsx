@@ -1,5 +1,5 @@
-import type { SsoSettings } from '@broto/tipos'
-import { screenLocale } from '@broto/tipos'
+import type { SsoSettings } from '@broto/types'
+import { screenLocale } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { recarrega, useEstado } from '../../cliente/store'

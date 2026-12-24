@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { symbolOfId } from '@broto/tipos'
+import { symbolOfId } from '@broto/types'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MarcaWorkspace } from './MarcaWorkspace'
 

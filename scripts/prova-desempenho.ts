@@ -2,8 +2,8 @@ import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { cpus, platform, totalmem } from 'node:os'
 import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
-import { measurePerformance, type PerformanceRound } from '../packages/motor/src/pilot'
-import { DEFAULT_PERFORMANCE, type ProjectContract } from '../packages/tipos/src/contract'
+import { measurePerformance, type PerformanceRound } from '../packages/engine/src/pilot'
+import { DEFAULT_PERFORMANCE, type ProjectContract } from '../packages/types/src/contract'
 import {
   comparePerformance,
   environmentRatchet,
@@ -16,7 +16,7 @@ import {
   round,
   validatePerformanceRatchet,
   variation,
-} from '../packages/tipos/src/performance'
+} from '../packages/types/src/performance'
 
 export function leCatracaDesempenho(raiz: string, contrato: ProjectContract) {
   const caminho = join(raiz, contrato.desempenho ?? DEFAULT_PERFORMANCE)

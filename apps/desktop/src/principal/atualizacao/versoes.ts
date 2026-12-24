@@ -1,5 +1,5 @@
-import type { AppSettings } from '@broto/tipos'
-import { compareSemver, type UpdateChannel, validChannel } from '@broto/tipos/versions'
+import type { AppSettings } from '@broto/types'
+import { compareSemver, type UpdateChannel, validChannel } from '@broto/types/versions'
 import type { ConfigApp } from '../config/config'
 
 export function maisNova(a: string, b: string) {

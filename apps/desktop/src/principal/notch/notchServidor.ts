@@ -1,11 +1,11 @@
-import type { Agent, Approval, Conversation, Id, InboxItem, Risk, Run } from '@broto/tipos'
+import type { Agent, Approval, Conversation, Id, InboxItem, Risk, Run } from '@broto/types'
 import {
   NOTCH_AGENT_COLORS,
   NOTCH_LIMITS,
   type NotchDecisionResult,
   type NotchRequest,
   type NotchRisk,
-} from '@broto/tipos'
+} from '@broto/types'
 
 const RISCO_DO_NOTCH: Record<Risk, NotchRisk> = { low: 'baixo', medium: 'medio', high: 'alto' }
 

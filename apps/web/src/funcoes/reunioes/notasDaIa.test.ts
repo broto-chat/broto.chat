@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import type { MeetingSnippet } from '@broto/tipos'
+import type { MeetingSnippet } from '@broto/types'
 import { blocosDasNotas, falaDoMomento } from './notasDaIa'
 
 const fala = (id: string, texto: string): MeetingSnippet => ({

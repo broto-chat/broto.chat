@@ -1,4 +1,4 @@
-import type { InboxItem } from '@broto/tipos'
+import type { InboxItem } from '@broto/types'
 import { t } from '../../comum/i18n'
 
 export type ItemAgrupado = InboxItem & { chaves: string[]; vezes: number; semConta: boolean }

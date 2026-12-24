@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { Db } from '@broto/db'
-import type { Machine } from '@broto/tipos'
+import type { Machine } from '@broto/types'
 import { CentralMaquinas } from './maquinas'
 
 describe('machine "on this server" (#550)', () => {

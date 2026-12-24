@@ -1,4 +1,4 @@
-import type { Agent, AiAccount } from '@broto/tipos'
+import type { Agent, AiAccount } from '@broto/types'
 import type { ReactNode } from 'react'
 import { useT } from '../../../comum/i18n'
 import { Etiqueta } from '../../../primitivas/base'

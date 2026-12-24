@@ -1,4 +1,4 @@
-import { type Access, type Agent as Ag, effectiveAccess } from '@broto/tipos'
+import { type Access, type Agent as Ag, effectiveAccess } from '@broto/types'
 import { useState } from 'react'
 import { vai } from '../../cliente/rota'
 import { useEstado } from '../../cliente/store'

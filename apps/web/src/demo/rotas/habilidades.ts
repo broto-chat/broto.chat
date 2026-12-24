@@ -1,4 +1,4 @@
-import { ofSkillMd } from '@broto/tipos'
+import { ofSkillMd } from '@broto/types'
 import { criaHabilidade, nomeDeHabilidade } from '../criadores'
 import { agora, avisa, ErroPedido, habilidades } from '../estado'
 import { exige, type Pedido, type Resposta } from '../servidor'

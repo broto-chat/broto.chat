@@ -1,4 +1,4 @@
-import type { Agent, Conversation, Message, Participant, ScheduledMessage } from '@broto/tipos'
+import type { Agent, Conversation, Message, Participant, ScheduledMessage } from '@broto/types'
 import {
   adicionaParticipante,
   agente,

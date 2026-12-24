@@ -1,4 +1,4 @@
-import type { AiAccount } from '@broto/tipos'
+import type { AiAccount } from '@broto/types'
 import { type FormEvent, useRef, useState } from 'react'
 import { codex, type EntradaCodex } from '../../cliente/codex'
 import { useT } from '../../comum/i18n'

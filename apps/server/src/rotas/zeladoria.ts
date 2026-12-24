@@ -1,6 +1,6 @@
 import type { Db } from '@broto/db'
 import { HousekeepingTable } from '@broto/db/housekeeping'
-import { DEFAULT_HOUSEKEEPING, type HousekeepingPanel, type Workspace } from '@broto/tipos'
+import { DEFAULT_HOUSEKEEPING, type HousekeepingPanel, type Workspace } from '@broto/types'
 import { z } from 'zod'
 import type { Contexto } from '../http/contexto'
 import { corpo } from '../http/pedido'

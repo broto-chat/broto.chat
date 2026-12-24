@@ -5,7 +5,7 @@ import {
   type LocalVoiceModel,
   VOICE_PROVIDERS,
   type VoiceEngine,
-} from '@broto/tipos'
+} from '@broto/types'
 import { Falha } from './falha'
 
 export interface MotorDeVoz {

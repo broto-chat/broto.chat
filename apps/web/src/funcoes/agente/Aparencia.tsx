@@ -3,10 +3,10 @@ import { type Agent as Ag, BROTO_COLORS, BROTO_HATS, HAT_NAME } from '@broto/typ
 import { useCallback, useRef } from 'react'
 import type { BrotoPetElement } from '../../broto.d'
 import { type Chave, useT } from '../../comum/i18n'
+import { NOME_COR_BROTO } from '../../comum/nomeDaCor'
 import { Broto } from '../../primitivas/Broto'
 import { Botao } from '../../primitivas/base'
 import { Linha } from '../../primitivas/Linha'
-import { NOME_COR_BROTO } from '../../primitivas/nomeDaCor'
 import { Salvar, useSalva } from './comum'
 
 const GESTOS: { id: string; texto: Chave }[] = [

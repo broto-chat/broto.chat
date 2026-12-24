@@ -9,37 +9,38 @@ import {
 } from '@broto/types'
 import { ruleRequest } from '@broto/types/contract'
 import { type CSSProperties, useMemo, useRef, useState } from 'react'
-import { api, ErroApi } from '../../cliente/api'
-import { rascunhos } from '../../cliente/rascunhoNoAparelho'
-import { vai } from '../../cliente/rota'
-import { muda, ouveAvisos, pega, useEstado } from '../../cliente/store'
-import { emPausa, vaiComecar } from '../../comum/emPausa'
+import { ApiError, api } from '../../cliente/api'
+import { drafts } from '../../cliente/deviceDraft'
+import { go } from '../../cliente/route'
+import { change, current, listenNotices, useEstado } from '../../cliente/store'
+import { AgentScreen, useMachineWithScreen } from '../../comum/AgentScreen'
+import { backgroundOf, useBackgrounds } from '../../comum/conversationBackground'
 import { useT } from '../../comum/i18n'
-import { ModeloAgente } from '../../comum/Modelo'
-import { PerguntasDeOutroLugar } from '../../comum/PerguntasDeOutroLugar'
-import { nomeDoAutor } from '../../comum/pecas'
-import { meuContexto } from '../../comum/time'
-import { useAvisos } from '../../ganchos/avisos'
-import { useCarrega } from '../../ganchos/carga'
-import { useAoAbrirConversa, useRolagemDaConversa } from '../../ganchos/conversa'
-import { useRolaAte } from '../../ganchos/dom'
-import { useEvento } from '../../ganchos/evento'
-import { useDepois, useRelogio } from '../../ganchos/tempo'
-import { Broto, reage } from '../../primitivas/Broto'
-import { CartaoComPonteiro } from '../../primitivas/CartaoComPonteiro'
-import { Icone } from '../../primitivas/Icone'
+import { ModelAgent } from '../../comum/Model'
+import { OtherPlaceQuestions } from '../../comum/OtherPlaceQuestions'
+import { paused, willStart } from '../../comum/paused'
+import { authorName } from '../../comum/pieces'
+import { ChipsDeTime } from '../../comum/TimePorModelo'
+import { myContext } from '../../comum/team'
+import { useConversationScroll, useOnOpenConversation } from '../../ganchos/conversation'
+import { useScrollUntil } from '../../ganchos/dom'
+import { useEvent } from '../../ganchos/event'
+import { useLoad } from '../../ganchos/load'
+import { useNotices } from '../../ganchos/notices'
+import { useAfter, useClock } from '../../ganchos/time'
+import { Broto, react } from '../../primitivas/Broto'
+import { CardWithPointer } from '../../primitivas/CardWithPointer'
+import { Icon } from '../../primitivas/Icon'
 import { AgendadasDaConversa } from './AgendadasDaConversa'
 import { AguardandoRespostas } from './AguardandoRespostas'
 import { BaixarConversa } from './BaixarConversa'
 import { CampoRascunho } from './CampoRascunho'
 import { AvatarAutor, Bolha, PrecisaDeVoce, precisaSeparador, Separador } from './Chat'
-import { fundoDe } from './fundoConversa'
 import { LinhaNovas } from './LinhaNovas'
 import { linkDaMensagem, mensagemDoLink, semMensagem } from './linkMensagem'
 import { anuncio, decideRolagem, marcou, minha, primeiraNova, resumoChegadas, rotuloBotao } from './lugar'
 import { PainelAgente, PainelCanal } from './PainelAgente'
 import { ResumoDeVolta } from './ResumoDeVolta'
-import { SeletorFundo, useFundos } from './SeletorFundo'
 import { VozNaConversa } from './voz/VozNaConversa'
 
 const memoriaDeRota = import.meta.env.VITE_ROTA === 'memoria'
@@ -54,11 +55,14 @@ const junta = (m: Msg, ant: Msg | undefined) =>
   )
 
 const nomeDe = (m: Msg) => {
-  const p = pega().painel
-  return p ? nomeDoAutor(m, p.agentes, p.membros, p.integracoes) : ''
+  const p = current().painel
+  return p ? authorName(m, p.agentes, p.membros, p.integracoes) : ''
 }
-const nomePessoa = () => pega().conta?.pessoa?.nome ?? ''
+const nomePessoa = () => current().conta?.pessoa?.nome ?? ''
 
+import { EstadoNoTopo } from './EstadoNoTopo'
+import { FaixaPausado } from './FaixaPausado'
+import { MenuConversa } from './MenuConversa'
 import { VazioConversa } from './VazioConversa'
 
 export function Conversa({
@@ -75,6 +79,7 @@ export function Conversa({
   const { t, plural } = useT()
   const ws = useEstado((e) => e.ws) as string
   const painel = useEstado((e) => e.painel)
+  const principalId = painel?.workspace.ajustes.principalId
   const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
   const execucoes = useEstado((e) => e.execucoes)
   const [conversa, setConversa] = useState<Conv | null>(null)
@@ -83,22 +88,21 @@ export function Conversa({
   const [aprovacoes, setAprovacoes] = useState<Approval[]>([])
   const [digitando, setDigitando] = useState(false)
   const [verTela, setVerTela] = useState(false)
+  const [fullScreen, setFullScreen] = useState(false)
   const [erro, setErro] = useState('')
   const [busca, setBusca] = useState<string | null>(null)
   const [achado, setAchado] = useState(0)
-  const [mais, setMais] = useState(false)
-  useEvento('documento', 'keydown', (e) => e.key === 'Escape' && setMais(false), { ligado: mais })
   const rolagem = useRef<HTMLElement>(null)
   const [ligada, setLigada] = useState<string | null>(null)
   const [abertaEm] = useState(() => Date.now())
-  useDepois(() => setLigada(null), ligada ? 2600 : null, [ligada])
+  useAfter(() => setLigada(null), ligada ? 2600 : null, [ligada])
   const colado = useRef(true)
   const [novasDesde, setNovasDesde] = useState<string | null>(null)
   const [chegaram, setChegaram] = useState<Msg[]>([])
   const [longe, setLonge] = useState(false)
   const [lendoResposta, setLendoResposta] = useState(false)
   const [anunciado, setAnunciado] = useState('')
-  const relogioAviso = useRelogio()
+  const relogioAviso = useClock()
   const avisa = (texto: string) => {
     setAnunciado('')
     relogioAviso.agenda(() => setAnunciado(texto), 50)
@@ -112,11 +116,11 @@ export function Conversa({
     timer: ReturnType<typeof setTimeout> | null
   }>({ n: 0, quem: null, ultimo: 0, timer: null })
 
-  useAoAbrirConversa(ws, id, () => {
-    muda(() => ({ aberta: id }))
+  useOnOpenConversation(ws, id, () => {
+    change(() => ({ aberta: id }))
     let vivo = true
-    const euAgora = pega().conta?.pessoa?.id ?? ''
-    const naoLidas = pega().painel?.conversas.find((c) => c.id === id)?.naoLidas ?? 0
+    const euAgora = current().conta?.pessoa?.id ?? ''
+    const naoLidas = current().painel?.conversas.find((c) => c.id === id)?.naoLidas ?? 0
     abriu.current = false
     abertaNoInicio.current = null
     colado.current = true
@@ -150,12 +154,12 @@ export function Conversa({
         setAprovacoes(aps)
       })
       .catch((e) => {
-        const semAcesso = e instanceof ErroApi && (e.status === 403 || e.status === 404)
-        if (semAcesso) rascunhos.apagaDaConversa(ws, id)
+        const semAcesso = e instanceof ApiError && (e.status === 403 || e.status === 404)
+        if (semAcesso) drafts.apagaDaConversa(ws, id)
         setErro(e.message)
       })
     api.lida(ws, id).catch(() => {})
-    muda((e) =>
+    change((e) =>
       e.painel
         ? {
             painel: {
@@ -165,7 +169,7 @@ export function Conversa({
           }
         : {},
     )
-    const para = ouveAvisos((a) => {
+    const para = listenNotices((a) => {
       if (a.tipo === 'mensagem' && a.conversaId === id) {
         if (a.mensagem.threadId) {
           setMensagens(
@@ -210,7 +214,7 @@ export function Conversa({
       f.timer = null
       f.n = 0
       f.quem = null
-      muda(() => ({ aberta: null }))
+      change(() => ({ aberta: null }))
     }
   })
 
@@ -226,7 +230,7 @@ export function Conversa({
       : []),
   ].filter((a, i, l) => l.findIndex((x) => x.id === a.id) === i)
 
-  useRolagemDaConversa(() => {
+  useConversationScroll(() => {
     const r = rolagem.current
     if (!r || !mensagens) return
     if (!abriu.current) {
@@ -288,8 +292,9 @@ export function Conversa({
     () => (conversa?.agenteId ? (painel?.agentes.find((a) => a.id === conversa.agenteId) ?? null) : null),
     [conversa, painel],
   )
+  const machineWithScreen = useMachineWithScreen(agente)
 
-  useEvento('janela', 'keydown', (e) => {
+  useEvent('janela', 'keydown', (e) => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'f') {
       e.preventDefault()
       setBusca((b) => b ?? '')
@@ -311,7 +316,7 @@ export function Conversa({
   const atual = achados.length
     ? achados[((achado % achados.length) + achados.length) % achados.length]
     : undefined
-  useRolaAte(
+  useScrollUntil(
     () => {
       if (!atual) return null
       colado.current = false
@@ -320,14 +325,14 @@ export function Conversa({
     [atual],
     { block: 'center' },
   )
-  const [fundos] = useFundos(ws)
+  const [fundos] = useBackgrounds(ws)
   if (erro) return <p className="pagina erro-texto">{erro}</p>
   if (!conversa || !mensagens || !painel) return <div className="carregando" aria-busy="true" />
 
   const canal = conversa.tipo === 'channel'
   const variasVozes =
     canal || new Set(mensagens.filter((x) => x.autorTipo === 'agent').map((x) => x.autorId)).size > 1
-  const ctx = meuContexto(painel, eu)
+  const ctx = myContext(painel, eu)
   const podeCanal = (acao: 'enviar' | 'chamar') =>
     !canal || canInChannel(acao, eu, ctx, conversa.permissoes ?? []).pode
   const podeEnviar = podeCanal('enviar')
@@ -337,7 +342,7 @@ export function Conversa({
   const corDoFundo = !canal && agente ? (agentColor[agente.cor] ?? 'var(--acento)') : 'var(--acento)'
   const comoFiz = painel.workspace.ajustes.comoFizAberto
   const semPedido = !mensagens.some((m) => m.autorTipo === 'person')
-  const pensando = agente && (agente.estado === 'thinking' || ativas.some((e) => vaiComecar(e)))
+  const pensando = agente && (agente.estado === 'thinking' || ativas.some((e) => willStart(e)))
   const ultimaDoAgente = ativas.length
     ? undefined
     : [...mensagens].reverse().find((m) => m.autorTipo === 'agent')
@@ -355,7 +360,7 @@ export function Conversa({
             aria-label={t('shell.top.back')}
             onClick={() => history.back()}
           >
-            <Icone nome="esquerda" tamanho={18} />
+            <Icon nome="esquerda" tamanho={18} />
           </button>
           {agente ? (
             <Broto
@@ -370,10 +375,13 @@ export function Conversa({
               #
             </span>
           )}
-          <h1 aria-label={nomeConversa}>{agente && !canal ? agente.nome : conversa.nome}</h1>
-          {(agente?.funcao || (canal && conversa.descricao)) && (
-            <span className="conversa-topo-funcao">{agente ? agente.funcao : conversa.descricao}</span>
-          )}
+          <div className="conversa-topo-nome">
+            <h1 aria-label={nomeConversa}>{agente && !canal ? agente.nome : conversa.nome}</h1>
+            {(agente?.funcao || (canal && conversa.descricao)) && (
+              <span className="conversa-topo-funcao">{agente ? agente.funcao : conversa.descricao}</span>
+            )}
+            {agente && !canal && <EstadoNoTopo agente={agente} />}
+          </div>
           <span className="espaco" />
           {canal && participantes.length > 0 && (
             <span className="conversa-topo-gente">
@@ -390,11 +398,12 @@ export function Conversa({
               type="button"
               className="conversa-topo-detalhes"
               onClick={() => {
+                if (machineWithScreen) return setFullScreen(true)
                 setVerTela(true)
                 if (!painelAberto) alternaPainel()
               }}
             >
-              <Icone nome="computador" tamanho={16} />
+              <Icon nome="computador" tamanho={16} />
               <span>{t('chat.header.screen')}</span>
             </button>
           )}
@@ -406,42 +415,16 @@ export function Conversa({
             aria-expanded={busca !== null}
             onClick={() => setBusca((v) => (v === null ? '' : null))}
           >
-            <Icone nome="busca" tamanho={17} />
+            <Icon nome="busca" tamanho={17} />
           </button>
-          <div className="conversa-topo-mais">
-            <button
-              type="button"
-              className="conversa-topo-botao"
-              aria-label={t('chat.header.more')}
-              title={t('chat.header.more')}
-              aria-expanded={mais}
-              onClick={() => setMais((v) => !v)}
-            >
-              <Icone nome="pontos" tamanho={17} />
-            </button>
-            {mais && (
-              <button
-                type="button"
-                className="fundo-transparente"
-                aria-label={t('chat.search.close')}
-                tabIndex={-1}
-                onClick={() => setMais(false)}
-              />
-            )}
-            <div className="menu conversa-menu" hidden={!mais}>
-              <BaixarConversa
-                ws={ws}
-                conversaId={id}
-                threadId={null}
-                vazia={mensagens.length === 0}
-                className="busca-conversa-abre exporta-conversa"
-                rotulo={t('chat.download.conversation')}
-                tamanho={15}
-              />
-              <SeletorFundo ws={ws} conversaId={id} cor={corDoFundo} />
-              {agente && <VozNaConversa ws={ws} conversaId={id} agente={agente} />}
-            </div>
-          </div>
+          <MenuConversa
+            ws={ws}
+            conversaId={id}
+            chave={conversa.agenteId ?? id}
+            agente={agente ?? undefined}
+            vazia={mensagens.length === 0}
+            busca={() => setBusca((v) => v ?? '')}
+          />
           <button
             type="button"
             className="conversa-topo-detalhes"
@@ -452,10 +435,12 @@ export function Conversa({
               alternaPainel()
             }}
           >
-            <Icone nome="painel" tamanho={16} />
+            <Icon nome="painel" tamanho={16} />
             <span>{t('chat.header.details')}</span>
           </button>
         </header>
+        {agente?.pausado && <FaixaPausado agente={agente} />}
+        {fullScreen && agente && <AgentScreen agent={agente} close={() => setFullScreen(false)} />}
         {busca !== null && (
           <form
             className="busca-conversa"
@@ -464,7 +449,7 @@ export function Conversa({
               setAchado((n) => n + 1)
             }}
           >
-            <Icone nome="busca" tamanho={15} />
+            <Icon nome="busca" tamanho={15} />
             <input
               autoFocus
               value={busca}
@@ -496,7 +481,7 @@ export function Conversa({
               disabled={!achados.length}
               onClick={() => setAchado((n) => n - 1)}
             >
-              <Icone nome="cima" tamanho={15} />
+              <Icon nome="cima" tamanho={15} />
             </button>
             <button
               type="button"
@@ -505,7 +490,7 @@ export function Conversa({
               disabled={!achados.length}
               onClick={() => setAchado((n) => n + 1)}
             >
-              <Icone nome="baixo" tamanho={15} />
+              <Icon nome="baixo" tamanho={15} />
             </button>
             <button
               type="button"
@@ -513,13 +498,13 @@ export function Conversa({
               aria-label={t('chat.search.close')}
               onClick={() => setBusca(null)}
             >
-              <Icone nome="x" tamanho={15} />
+              <Icon nome="x" tamanho={15} />
             </button>
           </form>
         )}
         <div
           className="lugar-area fundo-conversa"
-          data-fundo={fundoDe(fundos, id)}
+          data-fundo={backgroundOf(fundos, id)}
           style={{ '--fundo-cor': corDoFundo } as CSSProperties}
         >
           <section
@@ -554,7 +539,7 @@ export function Conversa({
             {canal && mensagens.length === 0 && (
               <div className="vazio-agente">
                 <span className="canal-icone enorme">
-                  <Icone nome="hash" tamanho={34} />
+                  <Icon nome="hash" tamanho={34} />
                 </span>
                 <h2>
                   <span className="vazio-cinza">#{conversa.nome}</span>
@@ -581,9 +566,9 @@ export function Conversa({
                     canal={variasVozes}
                     agrupada={!sep && junta(m, ant)}
                     comoFizAberto={comoFiz}
-                    abreThread={(t) => vai(`/w/${ws}/c/${id}/t/${t}`)}
+                    abreThread={(t) => go(`/w/${ws}/c/${id}/t/${t}`)}
                     edita={(mid, t) => api.editaMensagem(ws, mid, t)}
-                    aoEditar={agente ? () => reage(agente.id, 'inclina-curioso') : undefined}
+                    aoEditar={agente ? () => react(agente.id, 'inclina-curioso') : undefined}
                     refaz={m.id === ultimaDoAgente?.id ? () => api.refaz(ws, id).catch(() => {}) : undefined}
                     viraRegra={
                       conversa.tipo === 'direct' && agente?.acessos.comandos === 'escrever'
@@ -617,7 +602,7 @@ export function Conversa({
               title={t('chat.jump.title')}
               onClick={vaiAoFim}
             >
-              <Icone nome="baixo" tamanho={14} />
+              <Icon nome="baixo" tamanho={14} />
               {rotulo.texto && <span className="ir-fim-conta">{rotulo.texto}</span>}
               {!lendoResposta && chegadas.n > 0 && (
                 <span className="ir-fim-quem">
@@ -633,14 +618,14 @@ export function Conversa({
           <ResumoDeVolta />
           <PrecisaDeVoce aprovacoes={pendentes} />
           {conversa.tipo === 'direct' && conversa.agenteId && (
-            <PerguntasDeOutroLugar agenteId={conversa.agenteId} conversaId={id} />
+            <OtherPlaceQuestions agenteId={conversa.agenteId} conversaId={id} />
           )}
           <AguardandoRespostas
             ativas={pendentes.length ? ativas.filter((e) => e.estado !== 'waiting') : ativas}
           />
           {!podeEnviar || !podeFalarAqui ? (
             <p className="campo-bloqueado">
-              <Icone nome="cadeado" tamanho={14} />
+              <Icon nome="cadeado" tamanho={14} />
               {!podeEnviar
                 ? t('chat.blocked.cannotSend', { nome: conversa.nome })
                 : t('chat.blocked.cannotTalk', { nome: agente?.nome ?? t('chat.blocked.thisAgent') })}{' '}
@@ -649,6 +634,7 @@ export function Conversa({
           ) : (
             <>
               <AgendadasDaConversa ws={ws} conversaId={id} threadId={null} />
+              {conversa.tipo === 'direct' && conversa.agenteId === principalId && <ChipsDeTime />}
               <CampoRascunho
                 chave={{ pessoa: eu, ws, conversa: id, thread: null }}
                 anuncia={avisa}
@@ -659,9 +645,9 @@ export function Conversa({
                 para={nomeConversa}
                 agente={agente}
                 onDigitando={setDigitando}
-                trabalhando={ativas.some((e) => e.estado !== 'waiting' && !emPausa(e))}
+                trabalhando={ativas.some((e) => e.estado !== 'waiting' && !paused(e))}
                 parar={() => {
-                  for (const e of ativas) if (e.estado !== 'waiting' && !emPausa(e)) api.para(ws, e.id)
+                  for (const e of ativas) if (e.estado !== 'waiting' && !paused(e)) api.para(ws, e.id)
                 }}
                 anexa={(f) => api.anexa(ws, id, f)}
                 envia={async (texto, anexos, voz) => {
@@ -681,7 +667,7 @@ export function Conversa({
               />
             </>
           )}
-          {agente && <ModeloAgente agente={agente} />}
+          {agente && <ModelAgent agente={agente} />}
         </div>
       </section>
 
@@ -692,7 +678,7 @@ export function Conversa({
           anuncia={avisa}
           aprovacoes={aprovacoes}
           canal={variasVozes}
-          fecha={() => vai(`/w/${ws}/c/${id}`)}
+          fecha={() => go(`/w/${ws}/c/${id}`)}
         />
       ) : painelAberto ? (
         agente ? (
@@ -733,8 +719,8 @@ function Thread({
   const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
   const comoFiz = useEstado((e) => e.painel?.workspace.ajustes.comoFizAberto ?? false)
   const [ms, setMs] = useState<Msg[]>([])
-  useCarrega(() => api.mensagens(ws, conversaId, threadId).then(setMs), [ws, conversaId, threadId])
-  useAvisos((a) => {
+  useLoad(() => api.mensagens(ws, conversaId, threadId).then(setMs), [ws, conversaId, threadId])
+  useNotices((a) => {
     if (a.tipo === 'mensagem' && a.mensagem.threadId === threadId)
       setMs((l) => (l.some((m) => m.id === a.mensagem.id) ? l : [...l, a.mensagem]))
   })
@@ -754,7 +740,7 @@ function Thread({
           tamanho={16}
         />
         <button type="button" className="topo-botao" aria-label={t('chat.thread.close')} onClick={fecha}>
-          <Icone nome="x" tamanho={16} />
+          <Icon nome="x" tamanho={16} />
         </button>
       </header>
       <div className="linha-tempo estreita">

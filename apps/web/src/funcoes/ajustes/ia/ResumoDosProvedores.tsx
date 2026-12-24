@@ -1,8 +1,8 @@
 import type { Agent, AiAccount } from '@broto/types'
 import type { ReactNode } from 'react'
 import { useT } from '../../../comum/i18n'
-import { Etiqueta } from '../../../primitivas/base'
-import { Icone } from '../../../primitivas/Icone'
+import { Label } from '../../../primitivas/base'
+import { Icon } from '../../../primitivas/Icon'
 import { type ProvedorDaLista, resumoDosProvedores } from './contagemDosProvedores'
 
 export function ResumoDosProvedores({
@@ -39,19 +39,19 @@ export function ResumoDosProvedores({
           <span className="item-nome">
             {p.nome}{' '}
             {p.atencao === 'invalida' && (
-              <Etiqueta papel="erro" icone="aviso">
+              <Label papel="erro" icone="aviso">
                 {t('settings.ai.summary.signinAgain')}
-              </Etiqueta>
+              </Label>
             )}
             {p.atencao === 'limite' && (
-              <Etiqueta papel="atencao" icone="aviso">
+              <Label papel="atencao" icone="aviso">
                 {t('settings.ai.summary.atLimit')}
-              </Etiqueta>
+              </Label>
             )}
           </span>
           <span className="item-sub">{p.texto}</span>
         </span>
-        <Icone nome={filtro === p.id ? 'x' : 'direita'} tamanho={16} />
+        <Icon nome={filtro === p.id ? 'x' : 'direita'} tamanho={16} />
       </button>
     </li>
   )

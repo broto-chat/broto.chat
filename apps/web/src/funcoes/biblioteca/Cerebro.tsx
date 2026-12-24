@@ -1,16 +1,16 @@
 import { healthOf, LOOSE_TYPE, type NoteType, typeOf, type WikiPage } from '@broto/types'
 import { useMemo, useState } from 'react'
 import { api } from '../../cliente/api'
-import { vai } from '../../cliente/rota'
+import { go } from '../../cliente/route'
 import { useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
-import { useAvisos } from '../../ganchos/avisos'
-import { useCarrega } from '../../ganchos/carga'
+import { useLoad } from '../../ganchos/load'
+import { useNotices } from '../../ganchos/notices'
 import { Broto } from '../../primitivas/Broto'
-import { Botao, Etiqueta, Vazio } from '../../primitivas/base'
-import { Icone } from '../../primitivas/Icone'
-
-import { Atalho, limpa, ordena, Ponto, VISTAS, type Vista } from './cerebro/comum'
+import { Button, Empty, Segmented } from '../../primitivas/base'
+import { Icon } from '../../primitivas/Icon'
+import { PageActions } from '../../primitivas/Page'
+import { limpa, ordena, VISTAS, type Vista } from './cerebro/comum'
 import { Editor } from './cerebro/Editor'
 import { Leitura } from './cerebro/Leitura'
 import { Regras } from './cerebro/Regras'
@@ -25,10 +25,10 @@ export function Cerebro({ id }: { id: string | undefined }) {
   const [busca, setBusca] = useState('')
   const [achados, setAchados] = useState<{ id: string; trecho: string }[] | null>(null)
   const [editando, setEditando] = useState<WikiPage | 'nova' | null>(null)
-  const [fechados, setFechados] = useState<Set<string>>(new Set())
+  const [todosGrupos, setTodosGrupos] = useState(false)
   const [arquivadas, setArquivadas] = useState(false)
 
-  useCarrega(
+  useLoad(
     () =>
       api
         .wiki(ws)
@@ -36,7 +36,7 @@ export function Cerebro({ id }: { id: string | undefined }) {
         .catch(() => setNotas([])),
     [ws],
   )
-  useAvisos((a) => {
+  useNotices((a) => {
     if (a.tipo !== 'pagina') return
     setNotas((ps) => {
       if (!ps) return ps
@@ -46,7 +46,7 @@ export function Cerebro({ id }: { id: string | undefined }) {
   })
 
   const q = busca.trim()
-  useCarrega(
+  useLoad(
     () => {
       if (!q) return setAchados(null)
       api
@@ -68,7 +68,7 @@ export function Cerebro({ id }: { id: string | undefined }) {
   const aberta = vista ? null : ((id ? notas.find((p) => p.id === id || p.slug === id) : visiveis[0]) ?? null)
   const abre = (p: WikiPage | Vista | null) => {
     setEditando(null)
-    vai(`/w/${ws}/biblioteca/wiki${p ? `/${typeof p === 'string' ? p : p.id}` : ''}`)
+    go(`/w/${ws}/biblioteca/wiki${p ? `/${typeof p === 'string' ? p : p.id}` : ''}`)
   }
   const autor = (tipo: string, quem: string | null) =>
     tipo === 'agent' ? painel.agentes.find((a) => a.id === quem) : painel.membros.find((m) => m.id === quem)
@@ -77,16 +77,16 @@ export function Cerebro({ id }: { id: string | undefined }) {
 
   if (notas.length === 0 && !editando && !vista)
     return (
-      <Vazio titulo={t('library.brain.empty.title')} texto={t('library.brain.empty.text')} estado="idle">
+      <Empty titulo={t('library.brain.empty.title')} texto={t('library.brain.empty.text')} estado="idle">
         <div className="linha">
-          <Botao tipo="principal" icone="mais" onClick={() => setEditando('nova')}>
+          <Button tipo="principal" icone="mais" onClick={() => setEditando('nova')}>
             {t('library.brain.firstNote')}
-          </Botao>
-          <Botao tipo="secundario" icone="regras" onClick={() => abre('_regras')}>
+          </Button>
+          <Button tipo="secundario" icone="regras" onClick={() => abre('_regras')}>
             {t('library.brain.pickTemplates')}
-          </Botao>
+          </Button>
         </div>
-      </Vazio>
+      </Empty>
     )
 
   const grupos: { tipo: NoteType; notas: WikiPage[] }[] = []
@@ -95,10 +95,37 @@ export function Cerebro({ id }: { id: string | undefined }) {
     if (ns.length) grupos.push({ tipo: tp, notas: ns })
   }
 
+  const LIMITE_DE_GRUPOS = 4
+  const escondidos = todosGrupos ? [] : grupos.slice(LIMITE_DE_GRUPOS)
+  const mostrados = todosGrupos ? grupos : grupos.slice(0, LIMITE_DE_GRUPOS)
+  const nEscondidos = escondidos.reduce((n, g) => n + g.notas.length, 0)
+  const item = (p: WikiPage, sub?: string) => (
+    <li key={p.id}>
+      <button
+        type="button"
+        className={`cerebro-nota ${aberta?.id === p.id ? 'sel' : ''} ${p.estado === 'archived' ? 'apagada' : ''}`}
+        aria-current={aberta?.id === p.id ? 'page' : undefined}
+        onClick={() => abre(p)}
+      >
+        <span>{p.titulo}</span>
+        {p.estado === 'suggested' && <small>{t('library.brain.suggested')}</small>}
+        {p.proposta && <small>{t('library.brain.change')}</small>}
+        {p.fixada && <Icon nome="fixar" tamanho={12} />}
+        {sub && <em>{sub}</em>}
+      </button>
+    </li>
+  )
+
   return (
     <div className={`wiki cerebro ${id || editando || vista ? 'com-pagina' : ''}`}>
-      <aside className="wiki-indice">
-        <div className="linha">
+      <PageActions>
+        <button type="button" className="secoes-botao principal" onClick={() => setEditando('nova')}>
+          {t('library.brain.newNote')}
+        </button>
+      </PageActions>
+      <nav className="wiki-indice" aria-label={t('library.tab.brain')}>
+        <label className="biblioteca-busca">
+          <Icon nome="busca" tamanho={14} />
           <input
             type="search"
             value={busca}
@@ -106,130 +133,69 @@ export function Cerebro({ id }: { id: string | undefined }) {
             placeholder={t('library.brain.search')}
             aria-label={t('library.brain.search')}
           />
-          <button
-            type="button"
-            className="botao-icone"
-            aria-label={t('library.brain.newNote')}
-            title={t('library.brain.newNote')}
-            onClick={() => setEditando('nova')}
-          >
-            <Icone nome="mais" tamanho={16} />
-          </button>
-        </div>
-        <nav className="cerebro-atalhos" aria-label={t('library.brain.care')}>
-          <Atalho
-            icone="caixa"
-            texto={t('library.brain.toReview')}
-            conta={paraRevisar}
-            sel={vista === '_revisar'}
-            destaque
-            onClick={() => abre('_revisar')}
-          />
-          <Atalho
-            icone="escudo"
-            texto={t('library.brain.health')}
-            conta={problemas}
-            sel={vista === '_saude'}
-            onClick={() => abre('_saude')}
-          />
-          <Atalho
-            icone="regras"
-            texto={t('library.brain.rules')}
-            sel={vista === '_regras'}
-            onClick={() => abre('_regras')}
-          />
-        </nav>
+        </label>
+        <button
+          type="button"
+          className={`cerebro-revisar ${vista === '_revisar' ? 'sel' : ''}`}
+          onClick={() => abre('_revisar')}
+        >
+          <Icon nome="olho" tamanho={15} />
+          <span>{t('library.brain.toReview')}</span>
+          {paraRevisar > 0 && <strong>{paraRevisar}</strong>}
+        </button>
 
         {achados ? (
           <ul>
             {achados.map((r) => {
               const n = notas.find((x) => x.id === r.id)
-              if (!n) return null
-              const tp = typeOf(regras, n.tipo)
-              return (
-                <li key={r.id}>
-                  <button
-                    type="button"
-                    className={`wiki-item ${aberta?.id === n.id ? 'sel' : ''}`}
-                    onClick={() => abre(n)}
-                  >
-                    <span className="wiki-item-titulo">
-                      <Ponto cor={tp.cor} /> {n.titulo}
-                    </span>
-                    <span className="item-sub cerebro-trecho">{limpa(r.trecho) || n.resumo}</span>
-                  </button>
-                </li>
-              )
+              return n ? item(n, limpa(r.trecho) || n.resumo) : null
             })}
-            {achados.length === 0 && <li className="discreto pequeno">{t('library.brain.noResults')}</li>}
+            {achados.length === 0 && <li className="cerebro-nada">{t('library.brain.noResults')}</li>}
           </ul>
         ) : (
           <div className="cerebro-grupos">
-            {grupos.map(({ tipo, notas: ns }) => {
-              const fechado = fechados.has(tipo.id)
-              return (
-                <section key={tipo.id}>
-                  <button
-                    type="button"
-                    className="cerebro-grupo"
-                    aria-expanded={!fechado}
-                    title={tipo.descricao}
-                    onClick={() =>
-                      setFechados((s) => {
-                        const n = new Set(s)
-                        if (n.has(tipo.id)) n.delete(tipo.id)
-                        else n.add(tipo.id)
-                        return n
-                      })
-                    }
-                  >
-                    <Icone nome={fechado ? 'direita' : 'baixo'} tamanho={11} />
-                    <Ponto cor={tipo.cor} />
-                    <span>{tipo.nome}</span>
-                    <span className="espaco" />
-                    <span className="discreto">{ns.length}</span>
-                  </button>
-                  {!fechado && (
-                    <ul>
-                      {ns.map((p) => (
-                        <li key={p.id}>
-                          <button
-                            type="button"
-                            className={`wiki-item ${aberta?.id === p.id ? 'sel' : ''} ${p.estado !== 'active' ? 'apagado' : ''}`}
-                            onClick={() => abre(p)}
-                          >
-                            <span className="wiki-item-titulo">
-                              {p.fixada && <Icone nome="fixar" tamanho={12} />}
-                              {p.sempre && <Icone nome="regras" tamanho={12} />}
-                              {p.titulo}
-                              {p.estado === 'suggested' && (
-                                <Etiqueta papel="ia">{t('library.brain.suggested')}</Etiqueta>
-                              )}
-                              {p.proposta && <Etiqueta papel="atencao">{t('library.brain.change')}</Etiqueta>}
-                            </span>
-                            {p.resumo && <span className="item-sub">{p.resumo}</span>}
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </section>
-              )
-            })}
+            {mostrados.map(({ tipo, notas: ns }) => (
+              <section key={tipo.id}>
+                <h2 title={tipo.descricao}>{tipo.nome}</h2>
+                <ul>{ns.map((p) => item(p))}</ul>
+              </section>
+            ))}
+            {nEscondidos > 0 && (
+              <button type="button" className="cerebro-mais" onClick={() => setTodosGrupos(true)}>
+                {nEscondidos === 1
+                  ? t('library.brain.moreNotes.one', { n: nEscondidos })
+                  : t('library.brain.moreNotes.other', { n: nEscondidos })}
+                <Icon nome="baixo" tamanho={13} />
+              </button>
+            )}
             {notas.some((n) => n.estado === 'archived') && (
-              <button
-                type="button"
-                className="link-botao pequeno discreto"
-                onClick={() => setArquivadas((v) => !v)}
-              >
+              <button type="button" className="cerebro-mais" onClick={() => setArquivadas((v) => !v)}>
                 {arquivadas ? t('library.brain.hideArchived') : t('library.brain.showArchived')}
               </button>
             )}
           </div>
         )}
-      </aside>
+        <button type="button" className="cerebro-cuidar" onClick={() => abre('_saude')}>
+          <Icon nome="ajustes" tamanho={14} />
+          <span>{t('library.brain.healthRules')}</span>
+          {problemas > 0 && <small>{problemas}</small>}
+        </button>
+      </nav>
 
       <article className="wiki-pagina">
+        {(vista === '_saude' || vista === '_regras') && !editando && (
+          <div className="cerebro-vistas">
+            <Segmented
+              rotulo={t('library.brain.views')}
+              valor={vista}
+              muda={abre}
+              opcoes={[
+                { valor: '_saude', texto: t('library.brain.health') },
+                { valor: '_regras', texto: t('library.brain.rules') },
+              ]}
+            />
+          </div>
+        )}
         {editando ? (
           <Editor
             nota={editando === 'nova' ? null : editando}

@@ -1,0 +1,484 @@
+.entrada {
+  --ent-ouro: 14%;
+  --ent-verde: 12%;
+  --ent-azul: 6%;
+  --ent-grama: 7%;
+  --ent-jardim: 1;
+  --ent-sombra: 0 30px 80px -20px rgb(0 0 0 / 0.7);
+  --ent-campo: var(--moldura);
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  background: var(--moldura);
+  color: var(--texto);
+  overflow: hidden;
+}
+[data-tema="claro"] .entrada {
+  --ent-ouro: 10%;
+  --ent-verde: 8%;
+  --ent-azul: 4%;
+  --ent-grama: 6%;
+  --ent-jardim: 0.7;
+  --ent-sombra: 0 30px 80px -24px rgb(0 0 0 / 0.28);
+  --ent-campo: var(--fundo);
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-tema]) .entrada {
+    --ent-ouro: 10%;
+    --ent-verde: 8%;
+    --ent-azul: 4%;
+    --ent-grama: 6%;
+    --ent-jardim: 0.7;
+    --ent-sombra: 0 30px 80px -24px rgb(0 0 0 / 0.28);
+    --ent-campo: var(--fundo);
+  }
+}
+
+.entrada-ceu {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      60vmax 40vmax at 18% -8%,
+      color-mix(in srgb, var(--atencao) var(--ent-ouro), transparent),
+      transparent 60%
+    ),
+    radial-gradient(
+      70vmax 45vmax at 85% 112%,
+      color-mix(in srgb, var(--pronto) var(--ent-verde), transparent),
+      transparent 62%
+    ),
+    radial-gradient(
+      40vmax 30vmax at 50% 55%,
+      color-mix(in srgb, var(--ao-vivo) var(--ent-azul), transparent),
+      transparent 70%
+    );
+}
+.entrada-grama {
+  position: fixed;
+  inset: auto 0 0 0;
+  height: 34vh;
+  pointer-events: none;
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--texto) var(--ent-grama), transparent) 1px,
+    transparent 1.4px
+  );
+  background-size: 14px 14px;
+  -webkit-mask-image: linear-gradient(to top, #000, transparent);
+  mask-image: linear-gradient(to top, #000, transparent);
+}
+
+.entrada .jardim {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+.jardim-broto {
+  position: absolute;
+  line-height: 0;
+  opacity: calc(var(--o, 0.55) * var(--ent-jardim, 1));
+  filter: blur(var(--b, 0px));
+  animation: boia var(--t, 14s) ease-in-out var(--d, 0s) infinite alternate;
+}
+@keyframes boia {
+  from {
+    transform: translate3d(0, 0, 0) rotate(-4deg);
+  }
+  to {
+    transform: translate3d(var(--x, 12px), var(--y, -26px), 0) rotate(4deg);
+  }
+}
+
+.entrada-cena {
+  position: relative;
+  z-index: 2;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 56px 20px 32px;
+  overflow: auto;
+}
+.entrada-coluna {
+  width: min(460px, 100%);
+}
+.entrada-cartao {
+  width: min(460px, 100%);
+  background: color-mix(in srgb, var(--fundo) 94%, transparent);
+  border: 1px solid var(--linha);
+  border-radius: 20px;
+  padding: 26px 26px 22px;
+  box-shadow: var(--ent-sombra);
+  backdrop-filter: blur(18px);
+  animation: entra 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+  font: 14px / 1.45 var(--fonte-texto);
+}
+@keyframes entra {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
+  }
+}
+.entrada-nota {
+  margin: 14px 0 0;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--texto-fraco);
+}
+
+.entrada .trio {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 44px;
+  margin-bottom: 14px;
+}
+.entrada h1 {
+  margin: 0 0 6px;
+  font-size: 24px;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  font-weight: 650;
+}
+.entrada-suave {
+  color: var(--texto-suave);
+  margin: 0 0 4px;
+}
+.entrada-sobretitulo {
+  margin: 0 0 4px;
+  font-size: 12px;
+  color: var(--texto-fraco);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.entrada-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.entrada-form .entrada-suave {
+  margin-bottom: 2px;
+}
+.entrada-form h1 + .entrada-suave {
+  margin-top: -14px;
+}
+.entrada-form .campo-rotulo {
+  font-size: 12.5px;
+  font-weight: 400;
+}
+.entrada-form input {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--ent-campo);
+}
+.entrada-form .campo-dica {
+  color: var(--texto-fraco);
+}
+.entrada-form .botao {
+  width: 100%;
+  justify-content: center;
+  padding: 10px 14px;
+  border-radius: 10px;
+}
+.entrada-botao {
+  margin-top: 2px;
+}
+.entrada-ou {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--texto-fraco);
+  font-size: 12px;
+}
+.entrada-ou::before,
+.entrada-ou::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--linha);
+}
+.entrada-rodape {
+  margin: 0;
+  color: var(--texto-suave);
+  font-size: 13px;
+}
+.entrada-rodape .link-botao {
+  color: var(--texto);
+  font-size: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.entrada-form .painel-servidor-resumo {
+  margin-top: 2px;
+}
+.entrada-form .painel-servidor {
+  margin-top: 4px;
+  background: var(--elevada);
+  border-radius: 12px;
+}
+.entrada-form :focus-visible {
+  outline: 2px solid var(--broto);
+  outline-offset: 2px;
+}
+[data-tema="claro"] .entrada-form :focus-visible {
+  outline-color: var(--acento);
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-tema]) .entrada-form :focus-visible {
+    outline-color: var(--acento);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jardim-broto,
+  .entrada-cartao {
+    animation: none;
+  }
+  .jardim-broto {
+    transform: rotate(0);
+  }
+}
+
+.troca-servidor {
+  margin: 0 0 16px;
+  border: 1px solid var(--linha);
+  border-radius: 14px;
+  background: var(--ent-campo);
+}
+.troca-servidor-atual {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 12px;
+  border: 0;
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  border-radius: 14px;
+}
+.troca-servidor-atual:focus-visible,
+.troca-servidor-opcao:focus-visible {
+  outline: 2px solid var(--acento);
+  outline-offset: 2px;
+}
+.troca-servidor-nome {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.troca-servidor-trocar {
+  color: var(--texto-suave);
+  font-size: 12.5px;
+}
+.troca-servidor-painel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 8px 10px;
+  border-top: 1px solid var(--linha);
+}
+.troca-servidor-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.troca-servidor-opcao {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.troca-servidor-opcao:hover:not(:disabled),
+.troca-servidor-opcao.atual {
+  background: var(--superficie);
+}
+.troca-servidor-opcao:disabled {
+  cursor: default;
+}
+.troca-servidor-texto {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+}
+.troca-servidor-texto strong {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.troca-servidor-texto span {
+  color: var(--texto-suave);
+  font-size: 12.5px;
+}
+.troca-servidor-novo {
+  display: flex;
+  gap: 8px;
+  padding: 0 4px;
+}
+.troca-servidor-novo input {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 10px;
+  border: 1px solid var(--linha);
+  border-radius: 10px;
+  background: var(--fundo);
+  color: var(--texto);
+  font: inherit;
+  font-size: 13px;
+}
+.troca-servidor .erro-texto {
+  margin: 0;
+  padding: 0 4px;
+}
+
+@media (forced-colors: active) {
+  .entrada,
+  .entrada-ceu,
+  .entrada-grama {
+    background: Canvas;
+  }
+  .entrada-cartao {
+    border-color: CanvasText;
+  }
+}
+
+.entrada-simples {
+  --ent-campo: var(--fundo);
+}
+.entrada-simples .entrada-ceu {
+  background: none;
+}
+.entrada-simples .entrada-grama {
+  inset: 0;
+  height: auto;
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--texto) 4%, transparent) 9px,
+    transparent 10px
+  );
+  background-size: 56px 56px;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.entrada-simples .entrada-cena {
+  padding: 24px 16px;
+}
+.entrada-simples .entrada-coluna {
+  width: min(400px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.entrada-simples .entrada-cartao {
+  width: 100%;
+  padding: 32px;
+  border-radius: var(--raio-painel);
+  background: var(--fundo);
+  box-shadow: none;
+  backdrop-filter: none;
+  font-size: 13px;
+}
+.entrada-simples .trio {
+  justify-content: center;
+  height: 72px;
+  margin-bottom: 14px;
+  gap: 0;
+}
+.entrada-simples .trio > :first-child {
+  margin-right: -10px;
+}
+.entrada-simples .trio > :nth-child(2) {
+  position: relative;
+  z-index: 1;
+}
+.entrada-simples .trio > :last-child {
+  margin-left: -10px;
+}
+.entrada-simples h1,
+.entrada-simples .entrada-suave,
+.entrada-simples .entrada-rodape {
+  text-align: center;
+}
+.entrada-simples h1 {
+  font-weight: 600;
+}
+.entrada-simples .entrada-form h1 + .entrada-suave {
+  margin-bottom: 6px;
+}
+.entrada-simples .entrada-form input {
+  height: 40px;
+  border-radius: var(--raio-controle);
+  font-size: 13px;
+}
+.entrada-simples .entrada-form .botao {
+  height: 40px;
+  border-radius: var(--raio-controle);
+  font-size: 13px;
+}
+.entrada-simples .entrada-form .botao-secundario {
+  background: var(--elevada);
+}
+.entrada-simples .campo-rotulo {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--texto-suave);
+}
+.entrada-rotulos {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.entrada-rotulos .link-botao {
+  font-size: 12px;
+}
+.entrada-senha {
+  position: relative;
+  display: flex;
+}
+.entrada-senha input {
+  flex: 1;
+  min-width: 0;
+  padding-right: 44px;
+}
+.entrada-senha .botao-icone {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+}
+.entrada-dica-sso {
+  margin: -8px 0 0;
+  text-align: center;
+  font-size: 12px;
+  color: var(--texto-fraco);
+}
+.entrada-simples .entrada-nota {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 12px;
+}
+.entrada-simples .entrada-nota .troca-servidor {
+  width: 100%;
+  margin: 0;
+}

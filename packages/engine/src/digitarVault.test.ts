@@ -43,6 +43,7 @@ function prepare(
   const central: EngineMachines = {
     ligada: () => true,
     assumidaPor: () => null,
+    wait: async () => {},
     async pede<T>(_m: Id, o: Order) {
       orders.push(o)
       if (o.tipo === 'pagina')
@@ -187,7 +188,7 @@ describe('cofre_digitar', () => {
     const waits: Id[] = []
     Object.assign(central, {
       ligada: () => false,
-      async espera(id: Id) {
+      async wait(id: Id) {
         waits.push(id)
       },
     })

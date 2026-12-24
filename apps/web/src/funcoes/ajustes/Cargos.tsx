@@ -1,15 +1,16 @@
 import { PERMISSION_GROUPS, type Permission, type TeamRole } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
-import { recarrega, useEstado } from '../../cliente/store'
+import { reload, useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
-import { avisa, avisaErro } from '../../primitivas/Avisos'
 import { Broto } from '../../primitivas/Broto'
-import { Botao, Interruptor } from '../../primitivas/base'
-import { EscolheCor } from '../../primitivas/EscolheCor'
-import { AvatarPessoa, MarcaSetor } from '../../primitivas/Gente'
-import { Icone } from '../../primitivas/Icone'
-import { Confirma, Modal } from '../../primitivas/Modal'
+import { Button, Interruptor } from '../../primitivas/base'
+import { ChooseColor } from '../../primitivas/ChooseColor'
+import { Icon } from '../../primitivas/Icon'
+import { Confirm, Modal } from '../../primitivas/Modal'
+import { noticesNotify, notifyError } from '../../primitivas/Notices'
+import { AvatarPerson, DepartmentMark } from '../../primitivas/People'
+import { AbasDePessoas } from './AbasDePessoas'
 import { TopoAjustes } from './TopoAjustes'
 
 type Sel = 'todos' | 'owner' | 'admin' | string
@@ -54,15 +55,16 @@ export function CargosSecao() {
   const atual = itens.find((i) => i.id === sel) ?? itens[0]
   return (
     <>
-      <TopoAjustes titulo={t('settings.roles.title')} texto={t('settings.roles.hint')}>
+      <TopoAjustes titulo={t('settings.nav.people')} texto={t('settings.people.intro')}>
         {gerencia && (
-          <Botao icone="mais" pequeno onClick={() => setNovo(true)}>
+          <Button tipo="principal" onClick={() => setNovo(true)}>
             {t('settings.roles.new')}
-          </Botao>
+          </Button>
         )}
       </TopoAjustes>
+      <AbasDePessoas atual="cargos" />
       <p className="nota-cargos discreto pequeno">
-        <Icone nome="bot" tamanho={13} /> {t('settings.roles.peopleNote')}
+        <Icon nome="bot" tamanho={13} /> {t('settings.roles.peopleNote')}
       </p>
       <div className="cargos">
         <nav className="cargos-lista" aria-label={t('settings.roles.title')}>
@@ -74,7 +76,7 @@ export function CargosSecao() {
               aria-current={atual?.id === i.id ? 'true' : undefined}
               onClick={() => setSel(i.id)}
             >
-              <MarcaSetor setor={{ cor: i.cor }} />
+              <DepartmentMark setor={{ cor: i.cor }} />
               <span>
                 <strong>{i.nome}</strong>
                 <span className="discreto pequeno">{i.sub}</span>
@@ -126,11 +128,11 @@ function DetalheCargo({ id, voltar }: { id: Sel; voltar: () => void }) {
         const antes = base
         const nova = liga ? [...base, p] : base.filter((x) => x !== p)
         await api.ajusta(ws, { ajustes: { permissoesTodos: nova } })
-        await recarrega()
-        avisa(liga ? t('settings.roles.gainedAll') : t('settings.roles.lostAll'), {
+        await reload()
+        noticesNotify(liga ? t('settings.roles.gainedAll') : t('settings.roles.lostAll'), {
           desfazer: async () => {
             await api.ajusta(ws, { ajustes: { permissoesTodos: antes } })
-            await recarrega()
+            await reload()
           },
         })
       } else if (proprio) {
@@ -138,12 +140,12 @@ function DetalheCargo({ id, voltar }: { id: Sel; voltar: () => void }) {
         await api.mudaCargoTime(ws, proprio.id, {
           permissoes: liga ? [...antes, p] : antes.filter((x) => x !== p),
         })
-        avisa(t(liga ? 'settings.roles.gained' : 'settings.roles.lost', { nome: proprio.nome }), {
+        noticesNotify(t(liga ? 'settings.roles.gained' : 'settings.roles.lost', { nome: proprio.nome }), {
           desfazer: () => api.mudaCargoTime(ws, proprio.id, { permissoes: antes }).then(() => {}),
         })
       }
     } catch (e) {
-      avisaErro(e)
+      notifyError(e)
     }
   }
 
@@ -154,7 +156,7 @@ function DetalheCargo({ id, voltar }: { id: Sel; voltar: () => void }) {
   return (
     <section className="cargo-detalhe">
       <header className="cargo-detalhe-topo">
-        <MarcaSetor
+        <DepartmentMark
           setor={{ cor: proprio?.cor ?? (id === 'owner' ? 'ouro' : id === 'admin' ? 'bleu' : 'vert') }}
           tamanho={14}
         />
@@ -173,19 +175,19 @@ function DetalheCargo({ id, voltar }: { id: Sel; voltar: () => void }) {
         {proprio && gerencia && (
           <>
             <button type="button" className="botao botao-fantasma botao-p" onClick={() => setEdita(true)}>
-              <Icone nome="lapis" tamanho={14} /> {t('settings.roles.edit')}
+              <Icon nome="lapis" tamanho={14} /> {t('settings.roles.edit')}
             </button>
             <button
               type="button"
               className="botao botao-fantasma botao-p perigo"
               onClick={() => setApaga(true)}
             >
-              <Icone nome="lixo" tamanho={14} /> {t('settings.roles.delete')}
+              <Icon nome="lixo" tamanho={14} /> {t('settings.roles.delete')}
             </button>
           </>
         )}
       </header>
-      <nav className="abas-lista" aria-label={t('settings.roles.sectionsOf', { nome })}>
+      <nav className="abas-pagina" aria-label={t('settings.roles.sectionsOf', { nome })}>
         {(
           [
             ['permissoes', t('settings.roles.tab.permissions')],
@@ -232,7 +234,7 @@ function DetalheCargo({ id, voltar }: { id: Sel; voltar: () => void }) {
 
       {edita && proprio && <EditaCargo cargo={proprio} fecha={() => setEdita(false)} />}
       {apaga && proprio && (
-        <Confirma
+        <Confirm
           titulo={t('settings.roles.deleteTitle', { nome: proprio.nome })}
           texto={plural('settings.roles.deleteText', pessoas.length)}
           acao={t('settings.roles.deleteAction')}
@@ -240,10 +242,10 @@ function DetalheCargo({ id, voltar }: { id: Sel; voltar: () => void }) {
           confirma={async () => {
             try {
               await api.apagaCargoTime(ws, proprio.id)
-              avisa(t('settings.roles.deleted', { nome: proprio.nome }))
+              noticesNotify(t('settings.roles.deleted', { nome: proprio.nome }))
               voltar()
             } catch (e) {
-              avisaErro(e)
+              notifyError(e)
             }
           }}
         />
@@ -266,7 +268,7 @@ function PessoasDoCargo({ id }: { id: Sel }) {
       <div className="lista-marcavel">
         {lista.map((m) => (
           <div key={m.id} className="linha-marcavel">
-            <AvatarPessoa nome={m.nome} tamanho={24} voce={m.id === eu} />
+            <AvatarPerson nome={m.nome} tamanho={24} voce={m.id === eu} />
             <span className="linha-marcavel-textos">
               <strong>{m.id === eu ? t('settings.roles.you', { nome: m.nome }) : m.nome}</strong>
               <span className="discreto pequeno">{m.email}</span>
@@ -287,14 +289,14 @@ function PessoasDoCargo({ id }: { id: Sel }) {
         m.id,
         liga ? [...m.cargos, proprio.id] : m.cargos.filter((x) => x !== proprio.id),
       )
-      avisa(
+      noticesNotify(
         t(liga ? 'settings.roles.nowIs' : 'settings.roles.noLonger', { nome: m.nome, cargo: proprio.nome }),
         {
           desfazer: () => api.mudaCargosDe(ws, m.id, antes).then(() => {}),
         },
       )
     } catch (e) {
-      avisaErro(e)
+      notifyError(e)
     }
   }
   return (
@@ -308,7 +310,7 @@ function PessoasDoCargo({ id }: { id: Sel }) {
             checked={m.cargos.includes(proprio.id)}
             onChange={(e) => alterna(m.id, e.target.checked)}
           />
-          <AvatarPessoa nome={m.nome} tamanho={24} voce={m.id === eu} />
+          <AvatarPerson nome={m.nome} tamanho={24} voce={m.id === eu} />
           <span className="linha-marcavel-textos">
             <strong>{m.id === eu ? t('settings.roles.you', { nome: m.nome }) : m.nome}</strong>
             <span className="discreto pequeno">
@@ -340,11 +342,11 @@ function AgentesDoCargo({ id }: { id: Sel }) {
     const cargos = liga ? [...a.quemFala.cargos, chave] : a.quemFala.cargos.filter((x) => x !== chave)
     try {
       await api.mudaAgente(ws, a.id, { quemFala: { ...a.quemFala, todos: false, cargos } })
-      avisa(t('settings.roles.speakChanged', { nome: a.nome }), {
+      noticesNotify(t('settings.roles.speakChanged', { nome: a.nome }), {
         desfazer: () => api.mudaAgente(ws, a.id, { quemFala: antes }).then(() => {}),
       })
     } catch (e) {
-      avisaErro(e)
+      notifyError(e)
     }
   }
   return (
@@ -386,7 +388,7 @@ function NovoCargo({ fecha, criado }: { fecha: () => void; criado: (c: TeamRole)
   const cria = async () => {
     try {
       const c = await api.criaCargoTime(ws, { nome: nome.trim(), descricao, cor })
-      avisa(t('settings.roles.created', { nome: c.nome }))
+      noticesNotify(t('settings.roles.created', { nome: c.nome }))
       criado(c)
     } catch (e) {
       setErro((e as Error).message)
@@ -438,7 +440,7 @@ function NovoCargo({ fecha, criado }: { fecha: () => void; criado: (c: TeamRole)
         </label>
         <div className="campo">
           <span className="campo-rotulo">{t('settings.roles.field.color')}</span>
-          <EscolheCor cor={cor} muda={setCor} />
+          <ChooseColor cor={cor} muda={setCor} />
         </div>
       </form>
     </Modal>
@@ -494,7 +496,7 @@ function EditaCargo({ cargo, fecha }: { cargo: TeamRole; fecha: () => void }) {
         </label>
         <div className="campo">
           <span className="campo-rotulo">{t('settings.roles.field.color')}</span>
-          <EscolheCor cor={cor} muda={setCor} />
+          <ChooseColor cor={cor} muda={setCor} />
         </div>
       </form>
     </Modal>

@@ -1,0 +1,849 @@
+.biblioteca-busca {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-controle);
+  background: var(--fundo);
+  color: var(--texto-fraco);
+}
+.secoes-acoes .biblioteca-busca {
+  width: 260px;
+  max-width: 100%;
+}
+.biblioteca-busca input {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--texto);
+  font-size: 13px;
+}
+.biblioteca-busca:focus-within {
+  border-color: var(--texto-suave);
+}
+
+.arquivos {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.arquivos-lista {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+.arquivos-lista > * {
+  flex: none;
+}
+.arquivos-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 12px 16px 4px 24px;
+}
+.arquivos-tipos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin: 0;
+  padding: 2px;
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-controle);
+  min-width: 0;
+}
+.arquivos-tipos button {
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--raio-chip);
+  background: transparent;
+  color: var(--texto-suave);
+  font-size: 13px;
+  cursor: pointer;
+}
+.arquivos-tipos button > span {
+  color: var(--texto-fraco);
+  font-weight: 400;
+}
+.arquivos-tipos button.sel {
+  background: var(--elevada);
+  color: var(--texto);
+  font-weight: 600;
+}
+.arquivos-filtros .escolha {
+  width: auto;
+  min-height: 32px;
+  height: 32px;
+  background: var(--fundo);
+  border: 1px solid var(--linha);
+  font-size: 13px;
+}
+.arquivos-lista h2 {
+  margin: 0;
+  padding: 12px 24px 6px;
+  font-size: 12px;
+  line-height: 15px;
+  font-weight: 500;
+  color: var(--texto-fraco);
+}
+.arquivos-lista ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.arquivo {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 57px;
+  padding: 0 16px 0 24px;
+  border-bottom: 1px solid var(--linha);
+}
+.arquivos-lista ul:last-of-type .arquivo:last-child {
+  border-bottom: 0;
+}
+.arquivo:hover,
+.arquivo.sel {
+  background: var(--superficie);
+}
+.arquivo-abre {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--texto);
+  text-align: left;
+  cursor: pointer;
+}
+.arquivo-tipo {
+  flex: none;
+  width: 40px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--raio-chip);
+  font-family: var(--fonte-codigo);
+  font-size: 11px;
+  font-weight: 500;
+  background: var(--elevada);
+  color: var(--texto-suave);
+}
+.arquivo-tipo.tipo-documento {
+  background: color-mix(in srgb, var(--ao-vivo) 15%, var(--fundo));
+  color: var(--ao-vivo);
+}
+.arquivo-tipo.tipo-planilha {
+  background: color-mix(in srgb, var(--pronto) 13%, var(--fundo));
+  color: var(--pronto);
+}
+.arquivo-tipo.tipo-codigo {
+  background: color-mix(in srgb, var(--ia) 14%, var(--fundo));
+  color: var(--ia);
+}
+.arquivo-textos {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.arquivo-textos > span {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.arquivo.sel .arquivo-textos > span {
+  font-weight: 600;
+}
+.arquivo-textos small,
+.arquivo-previa header span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--texto-fraco);
+}
+.arquivo.sel small {
+  color: var(--texto-suave);
+}
+.arquivo > .secoes-icone {
+  opacity: 0;
+}
+.arquivo:hover > .secoes-icone,
+.arquivo.sel > .secoes-icone,
+.arquivo > .secoes-icone:focus-visible,
+.arquivo > .secoes-icone[aria-pressed="true"],
+.arquivo:has([aria-pressed="true"]) > .secoes-icone {
+  opacity: 1;
+}
+.arquivo > .secoes-icone[aria-pressed="true"] {
+  background: transparent;
+  color: var(--texto);
+}
+.arquivos-nada {
+  margin: 0;
+  padding: 16px 24px;
+  color: var(--texto-fraco);
+}
+.arquivo-previa {
+  flex: 0 1 420px;
+  min-width: 320px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 24px;
+  border-left: 1px solid var(--linha);
+  background: var(--fundo);
+}
+.arquivo-previa > * {
+  flex: none;
+}
+.arquivo-previa header {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.arquivo-previa header > div {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.arquivo-previa h2 {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.35;
+  font-weight: 600;
+}
+.arquivo-previa-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.arquivo-previa article {
+  min-width: 0;
+  overflow-x: auto;
+  padding: 16px;
+  border-radius: var(--raio-cartao);
+  background: var(--superficie);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.arquivo-previa pre {
+  margin: 0;
+  font-family: var(--fonte-codigo);
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.arquivo-previa img {
+  max-width: 100%;
+  border-radius: var(--raio-cartao);
+}
+.arquivo-previa table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.arquivo-previa th,
+.arquivo-previa td {
+  padding: 8px 8px 8px 0;
+  border-bottom: 1px solid var(--linha);
+  text-align: left;
+}
+.arquivo-previa th {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--texto-fraco);
+}
+
+.habilidades {
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+.habilidades-time,
+.habilidades-prontas {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.habilidades-time > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--texto-fraco);
+}
+.habilidades h2 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--texto);
+}
+.habilidades ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.habilidades-time ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: 12px;
+}
+.habilidade {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--raio-cartao);
+  background: var(--superficie);
+}
+.habilidade:hover,
+.habilidade:focus-within {
+  background: var(--elevada);
+}
+.habilidade-topo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.habilidade-topo > div {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.habilidade h3,
+.habilidade code {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.habilidade h3 {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+}
+.habilidade code {
+  font-family: var(--fonte-codigo);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--texto-fraco);
+}
+.habilidade-caixa {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--raio-controle);
+  background: var(--elevada);
+  color: var(--texto-suave);
+}
+.habilidade:hover .habilidade-caixa {
+  background: var(--superficie);
+  color: var(--texto);
+}
+.habilidade > p {
+  flex: 1;
+  min-height: 38px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--texto-suave);
+}
+.habilidade-rodape {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+}
+.habilidade-rodape > span {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--texto-fraco);
+}
+.habilidade-usar {
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--raio-controle);
+  background: var(--principal);
+  color: var(--sobre-principal);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.habilidade .habilidade-usar,
+.habilidade .habilidade-mais {
+  opacity: 0;
+}
+.habilidade:hover :is(.habilidade-usar, .habilidade-mais),
+.habilidade:focus-within :is(.habilidade-usar, .habilidade-mais) {
+  opacity: 1;
+}
+.habilidades-time li:has(> .habilidade-ensinar) {
+  display: flex;
+}
+.habilidade-ensinar {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  padding: 16px;
+  border: 1px dashed var(--linha-campo);
+  border-radius: var(--raio-cartao);
+  background: transparent;
+  color: var(--texto);
+  text-align: left;
+  cursor: pointer;
+}
+.habilidade-ensinar strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 18px;
+}
+.habilidade-ensinar span {
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--texto-suave);
+}
+.habilidades-prontas ul {
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-cartao);
+}
+.habilidades-prontas li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 12px 8px 16px;
+}
+.habilidades-prontas li + li {
+  border-top: 1px solid var(--linha);
+}
+.habilidades-prontas li > div {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 16px;
+}
+.habilidades-prontas h3 {
+  flex: 0 0 180px;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+}
+.habilidades-prontas span {
+  flex: 1 1 240px;
+  min-width: 0;
+  color: var(--texto-fraco);
+}
+@media (hover: none) {
+  .habilidade .habilidade-usar,
+  .habilidade .habilidade-mais,
+  .arquivo > .secoes-icone {
+    opacity: 1;
+  }
+}
+
+.wiki.cerebro {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  margin: 0;
+}
+.cerebro .wiki-indice {
+  flex: 0 0 300px;
+  position: static;
+  max-height: none;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 12px;
+  border-right: 1px solid var(--linha);
+}
+.cerebro .wiki-indice > * {
+  flex: none;
+}
+.cerebro .wiki-indice ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cerebro-revisar,
+.cerebro-nota,
+.cerebro-mais,
+.cerebro-cuidar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--raio-controle);
+  background: transparent;
+  color: var(--texto);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.cerebro-revisar {
+  gap: 10px;
+  font-weight: 600;
+}
+.cerebro-revisar > span,
+.cerebro-cuidar > span {
+  flex: 1;
+}
+.cerebro-revisar strong {
+  font-size: 12px;
+}
+.cerebro-revisar:hover,
+.cerebro-nota:hover,
+.cerebro-mais:hover,
+.cerebro-cuidar:hover,
+.cerebro-revisar.sel,
+.cerebro-nota.sel {
+  background: var(--superficie);
+}
+.cerebro-nota.sel {
+  font-weight: 500;
+}
+.cerebro-nota > span {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cerebro-nota:has(em) {
+  flex-wrap: wrap;
+  height: auto;
+  padding-block: 6px;
+  row-gap: 2px;
+}
+.cerebro-nota em {
+  flex: 0 0 100%;
+  font-style: normal;
+  font-size: 12px;
+  color: var(--texto-fraco);
+}
+.cerebro-nota small,
+.cerebro-cuidar small {
+  flex: none;
+  padding: 1px 7px;
+  border-radius: var(--raio-chip);
+  background: var(--elevada);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--texto-suave);
+}
+.cerebro-nota.apagada {
+  color: var(--texto-fraco);
+}
+.cerebro .cerebro-grupos {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cerebro-grupos h2 {
+  display: flex;
+  align-items: center;
+  height: 26px;
+  margin: 0;
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--texto-fraco);
+}
+.cerebro-mais {
+  gap: 6px;
+  color: var(--texto-fraco);
+}
+.cerebro .wiki-indice > .cerebro-cuidar {
+  margin-top: auto;
+  font-size: 12px;
+  color: var(--texto-fraco);
+}
+.cerebro-nada {
+  padding: 4px 10px;
+  color: var(--texto-fraco);
+}
+.cerebro .wiki-pagina {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 28px 32px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.cerebro .wiki-pagina > * {
+  flex: none;
+  width: 100%;
+  max-width: 616px;
+  margin-inline: auto;
+}
+.cerebro-vistas {
+  display: flex;
+}
+.leitura-topo {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.leitura-selos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.leitura-selos > span:not(.leitura-botoes) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border-radius: var(--raio-chip);
+  background: var(--elevada);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--texto-suave);
+}
+.leitura-botoes {
+  margin-left: auto;
+  display: flex;
+  gap: 4px;
+}
+.leitura-topo h2 {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.25;
+  font-weight: 600;
+}
+.leitura-resumo {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--texto-suave);
+}
+.leitura-resumo.falta,
+.leitura-faltam {
+  color: var(--texto-fraco);
+}
+.leitura-faltam {
+  margin: 0;
+  font-size: 12px;
+}
+.leitura-quem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 12px;
+  color: var(--texto-fraco);
+}
+.leitura-apagar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.leitura-proposta {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px 14px;
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-cartao);
+  background: var(--superficie);
+}
+.leitura-proposta p {
+  margin: 0;
+}
+.leitura-proposta > p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--texto-suave);
+}
+.leitura-proposta > p strong {
+  color: var(--texto);
+}
+.leitura-proposta > div:not(.leitura-proposta-acoes) {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.leitura-proposta h3 {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.35;
+  font-weight: 600;
+}
+.leitura-proposta > div > p {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--texto-suave);
+}
+.leitura-proposta-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.leitura-proposta-acoes .liso {
+  margin-left: auto;
+}
+.cerebro .wiki-corpo .texto {
+  font-size: 15px;
+  line-height: 24px;
+}
+.cerebro .wiki-corpo .titulo-md {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--texto-suave);
+}
+.cerebro .wiki-corpo ol {
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: passo;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cerebro .wiki-corpo ol > li {
+  position: relative;
+  padding-left: 36px;
+  counter-increment: passo;
+}
+.cerebro .wiki-corpo ol > li::before {
+  content: counter(passo);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--elevada);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--texto-suave);
+}
+.leitura-ligacoes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 20px;
+  border-top: 1px solid var(--linha);
+}
+.leitura-ligacoes > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.leitura-ligacoes span {
+  font-size: 12px;
+  color: var(--texto-fraco);
+}
+.leitura-ligacoes button,
+.leitura-ligacoes em {
+  padding: 4px 10px;
+  border: 0;
+  border-radius: var(--raio-chip);
+  background: var(--elevada);
+  color: var(--texto);
+  font-size: 12px;
+  font-style: normal;
+  cursor: pointer;
+}
+.leitura-ligacoes em {
+  color: var(--texto-fraco);
+  cursor: default;
+}
+
+@media (max-width: 63.99rem) {
+  .secoes-acoes .biblioteca-busca {
+    width: 100%;
+  }
+  .secoes-acoes:has(.biblioteca-busca) {
+    width: 100%;
+  }
+  .arquivo-previa {
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    min-width: 0;
+  }
+  .habilidades {
+    padding: 16px;
+  }
+  .cerebro .wiki-indice {
+    flex: 1 1 auto;
+    border-right: 0;
+  }
+  .wiki.cerebro.com-pagina .wiki-indice {
+    display: none;
+  }
+  .wiki.cerebro:not(.com-pagina) .wiki-pagina {
+    display: none;
+  }
+  .cerebro .wiki-pagina {
+    padding: 16px;
+  }
+}

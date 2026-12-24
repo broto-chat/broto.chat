@@ -3,12 +3,13 @@ import { type FormEvent, useState } from 'react'
 import { api } from '../../../cliente/api'
 import { useEstado } from '../../../cliente/store'
 import { useT } from '../../../comum/i18n'
-import { useAvisos } from '../../../ganchos/avisos'
-import { useCarrega } from '../../../ganchos/carga'
+import { useLoad } from '../../../ganchos/load'
+import { useNotices } from '../../../ganchos/notices'
 import { Broto } from '../../../primitivas/Broto'
-import { Botao, Etiqueta, quando } from '../../../primitivas/base'
-import { DataEscolha } from '../../../primitivas/Escolha'
-import { Icone } from '../../../primitivas/Icone'
+import { Button, Label, when } from '../../../primitivas/base'
+import { DateChoice } from '../../../primitivas/Choice'
+import { Icon } from '../../../primitivas/Icon'
+import { Menu } from '../../../primitivas/Menu'
 import { TopoAjustes } from '../TopoAjustes'
 
 export function CofreSecao() {
@@ -26,14 +27,14 @@ export function CofreSecao() {
   const [aberto, setAberto] = useState<string | null>(null)
   const [erro, setErro] = useState('')
   const ws = painel?.workspace.id ?? ''
-  useCarrega(() => {
+  useLoad(() => {
     if (!ws) return
     api
       .cofre(ws)
       .then(setItens)
       .catch(() => setItens([]))
   }, [ws])
-  useAvisos((a) => {
+  useNotices((a) => {
     if (a.tipo !== 'cofre') return
     setItens((l) => {
       const sem = (l ?? []).filter((x) => x.id !== a.item.id)
@@ -81,7 +82,24 @@ export function CofreSecao() {
 
   return (
     <>
-      <TopoAjustes titulo={t('settings.vault.title')} texto={t('settings.vault.intro')} />
+      <TopoAjustes titulo={t('settings.vault.title')} texto={t('settings.vault.intro')}>
+        {pode && (
+          <Menu
+            rotulo={t('settings.vault.save')}
+            classeBase="botao botao-principal botao-p"
+            gatilho={
+              <>
+                {t('settings.vault.save')}
+                <Icon nome="baixo" tamanho={14} />
+              </>
+            }
+            itens={[
+              { rotulo: t('settings.vault.saveLogin'), icone: 'cadeado', faz: () => setTipo('login') },
+              { rotulo: t('settings.vault.saveKey'), icone: 'chave', faz: () => setTipo('chave') },
+            ]}
+          />
+        )}
+      </TopoAjustes>
       <section className="grupo-ajustes">
         {itens === null ? (
           <p className="discreto">{t('settings.vault.opening')}</p>
@@ -101,7 +119,7 @@ export function CofreSecao() {
                     onClick={() => setAberto(aberto === it.id ? null : it.id)}
                   >
                     <span className="maquina-icone">
-                      <Icone nome={it.tipo === 'login' ? 'cadeado' : 'chave'} tamanho={17} />
+                      <Icon nome={it.tipo === 'login' ? 'cadeado' : 'chave'} tamanho={17} />
                     </span>
                     <div className="item-textos">
                       <span className="item-nome">
@@ -113,22 +131,22 @@ export function CofreSecao() {
                           : it.descricao || t('settings.vault.keyFallback')}{' '}
                         · {nomeAgentes(it.agentes)}
                         {it.usadoEm
-                          ? ` · ${t('settings.vault.usedAt', { quando: quando(it.usadoEm) })}`
+                          ? ` · ${t('settings.vault.usedAt', { quando: when(it.usadoEm) })}`
                           : ` · ${t('settings.vault.neverUsed')}`}
                       </span>
                     </div>
                     {vencido ? (
-                      <Etiqueta papel="erro" icone="aviso">
+                      <Label papel="erro" icone="aviso">
                         {t('settings.vault.expired')}
-                      </Etiqueta>
+                      </Label>
                     ) : vencePerto && it.expiraEm ? (
-                      <Etiqueta papel="atencao">
-                        {t('settings.vault.expires', { quando: quando(it.expiraEm) })}
-                      </Etiqueta>
+                      <Label papel="atencao">
+                        {t('settings.vault.expires', { quando: when(it.expiraEm) })}
+                      </Label>
                     ) : (
                       <span className="valor-escondido">{'••••••••'}</span>
                     )}
-                    <Icone nome={aberto === it.id ? 'cima' : 'baixo'} tamanho={14} />
+                    <Icon nome={aberto === it.id ? 'cima' : 'baixo'} tamanho={14} />
                   </button>
                   {aberto === it.id && <DetalheCofre item={it} pode={pode} />}
                 </div>
@@ -137,139 +155,126 @@ export function CofreSecao() {
           </div>
         )}
       </section>
-      {pode && (
+      {pode && tipo !== null && (
         <section className="grupo-ajustes">
-          {tipo === null ? (
-            <div className="linha">
-              <Botao icone="cadeado" onClick={() => setTipo('login')}>
-                {t('settings.vault.saveLogin')}
-              </Botao>
-              <Botao icone="chave" onClick={() => setTipo('chave')}>
-                {t('settings.vault.saveKey')}
-              </Botao>
-            </div>
-          ) : (
-            <form className="cartao form-cofre" onSubmit={salva}>
-              <strong>{tipo === 'login' ? t('settings.vault.newLogin') : t('settings.vault.newKey')}</strong>
-              <div className="grade-2">
-                <label className="campo-painel">
-                  <span>
-                    {tipo === 'login' ? t('settings.vault.name') : t('settings.vault.variableName')}
-                  </span>
-                  <input
-                    value={nome}
-                    onChange={(e) =>
-                      setNome(
-                        tipo === 'chave'
-                          ? e.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, '_')
-                          : e.target.value,
-                      )
-                    }
-                    placeholder={tipo === 'login' ? t('settings.vault.namePlaceholder') : 'GITHUB_TOKEN'}
-                    required
-                  />
-                </label>
-                {tipo === 'login' ? (
-                  <label className="campo-painel">
-                    <span>{t('settings.vault.site')}</span>
-                    <input
-                      value={site}
-                      onChange={(e) => setSite(e.target.value)}
-                      placeholder={'https://github.com'}
-                      required
-                    />
-                  </label>
-                ) : (
-                  <label className="campo-painel">
-                    <span>{t('settings.vault.purpose')}</span>
-                    <input
-                      value={descricao}
-                      onChange={(e) => setDescricao(e.target.value)}
-                      placeholder={t('settings.vault.purposePlaceholder')}
-                    />
-                  </label>
-                )}
-                {tipo === 'login' && (
-                  <label className="campo-painel">
-                    <span>{t('settings.vault.user')}</span>
-                    <input
-                      value={usuario}
-                      onChange={(e) => setUsuario(e.target.value)}
-                      autoComplete="off"
-                      required
-                    />
-                  </label>
-                )}
-                <label className="campo-painel">
-                  <span>{tipo === 'login' ? t('settings.vault.password') : t('settings.vault.value')}</span>
-                  <input
-                    type="password"
-                    value={valor}
-                    onChange={(e) => setValor(e.target.value)}
-                    autoComplete="new-password"
-                    required
-                  />
-                </label>
-              </div>
-              {tipo === 'chave' && /^postgres(ql)?:\/\//i.test(valor.trim()) && (
-                <p className="discreto pequeno">{t('settings.vault.hintPostgres')}</p>
-              )}
-              {tipo === 'chave' && /aws_access_key_id\s*=/i.test(valor) && (
-                <p className="discreto pequeno">{t('settings.vault.hintAws')}</p>
-              )}
-              {tipo === 'chave' && /^ssh:\/\//i.test(valor.trim()) && (
-                <p className="discreto pequeno">{t('settings.vault.hintSsh')}</p>
-              )}
-              <div className="campo-painel campo-vence">
-                <span>{t('settings.vault.expiresOptional')}</span>
-                <DataEscolha
-                  rotulo={t('settings.vault.expiresOn')}
-                  vazio={t('settings.vault.neverExpires')}
-                  valor={vence}
-                  muda={setVence}
+          <form className="cartao form-cofre" onSubmit={salva}>
+            <strong>{tipo === 'login' ? t('settings.vault.newLogin') : t('settings.vault.newKey')}</strong>
+            <div className="grade-2">
+              <label className="campo-painel">
+                <span>{tipo === 'login' ? t('settings.vault.name') : t('settings.vault.variableName')}</span>
+                <input
+                  value={nome}
+                  onChange={(e) =>
+                    setNome(
+                      tipo === 'chave'
+                        ? e.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, '_')
+                        : e.target.value,
+                    )
+                  }
+                  placeholder={tipo === 'login' ? t('settings.vault.namePlaceholder') : 'GITHUB_TOKEN'}
+                  required
                 />
-              </div>
-              <div className="quem-usa">
-                <span className="discreto pequeno">{t('settings.vault.whoCanUse')}</span>
-                <button
-                  type="button"
-                  className={`pilula ${quem === null ? 'sel' : ''}`}
-                  onClick={() => setQuem(null)}
-                >
-                  {t('settings.vault.everyone')}
-                </button>
-                {painel.agentes.map((a: Agent) => {
-                  const sel = quem?.includes(a.id) ?? false
-                  return (
-                    <button
-                      key={a.id}
-                      type="button"
-                      className={`pilula ${sel ? 'sel' : ''}`}
-                      onClick={() =>
-                        setQuem((q) => {
-                          const atual = q ?? []
-                          return sel ? atual.filter((x) => x !== a.id) : [...atual, a.id]
-                        })
-                      }
-                    >
-                      <Broto cor={a.cor} agenteId={a.id} expressao={a.expressao} tamanho={16} /> {a.nome}
-                    </button>
-                  )
-                })}
-              </div>
-              {quem?.length === 0 && <p className="discreto pequeno">{t('settings.vault.nobody')}</p>}
-              {erro && <p className="erro-texto">{erro}</p>}
-              <div className="linha">
-                <span className="espaco" />
-                <Botao tipo="fantasma" onClick={limpa}>
-                  {t('settings.vault.cancel')}
-                </Botao>
-                <Botao tipo="principal" type="submit">
-                  {t('settings.vault.save')}
-                </Botao>
-              </div>
-            </form>
-          )}
+              </label>
+              {tipo === 'login' ? (
+                <label className="campo-painel">
+                  <span>{t('settings.vault.site')}</span>
+                  <input
+                    value={site}
+                    onChange={(e) => setSite(e.target.value)}
+                    placeholder={'https://github.com'}
+                    required
+                  />
+                </label>
+              ) : (
+                <label className="campo-painel">
+                  <span>{t('settings.vault.purpose')}</span>
+                  <input
+                    value={descricao}
+                    onChange={(e) => setDescricao(e.target.value)}
+                    placeholder={t('settings.vault.purposePlaceholder')}
+                  />
+                </label>
+              )}
+              {tipo === 'login' && (
+                <label className="campo-painel">
+                  <span>{t('settings.vault.user')}</span>
+                  <input
+                    value={usuario}
+                    onChange={(e) => setUsuario(e.target.value)}
+                    autoComplete="off"
+                    required
+                  />
+                </label>
+              )}
+              <label className="campo-painel">
+                <span>{tipo === 'login' ? t('settings.vault.password') : t('settings.vault.value')}</span>
+                <input
+                  type="password"
+                  value={valor}
+                  onChange={(e) => setValor(e.target.value)}
+                  autoComplete="new-password"
+                  required
+                />
+              </label>
+            </div>
+            {tipo === 'chave' && /^postgres(ql)?:\/\//i.test(valor.trim()) && (
+              <p className="discreto pequeno">{t('settings.vault.hintPostgres')}</p>
+            )}
+            {tipo === 'chave' && /aws_access_key_id\s*=/i.test(valor) && (
+              <p className="discreto pequeno">{t('settings.vault.hintAws')}</p>
+            )}
+            {tipo === 'chave' && /^ssh:\/\//i.test(valor.trim()) && (
+              <p className="discreto pequeno">{t('settings.vault.hintSsh')}</p>
+            )}
+            <div className="campo-painel campo-vence">
+              <span>{t('settings.vault.expiresOptional')}</span>
+              <DateChoice
+                rotulo={t('settings.vault.expiresOn')}
+                vazio={t('settings.vault.neverExpires')}
+                valor={vence}
+                muda={setVence}
+              />
+            </div>
+            <div className="quem-usa">
+              <span className="discreto pequeno">{t('settings.vault.whoCanUse')}</span>
+              <button
+                type="button"
+                className={`pilula ${quem === null ? 'sel' : ''}`}
+                onClick={() => setQuem(null)}
+              >
+                {t('settings.vault.everyone')}
+              </button>
+              {painel.agentes.map((a: Agent) => {
+                const sel = quem?.includes(a.id) ?? false
+                return (
+                  <button
+                    key={a.id}
+                    type="button"
+                    className={`pilula ${sel ? 'sel' : ''}`}
+                    onClick={() =>
+                      setQuem((q) => {
+                        const atual = q ?? []
+                        return sel ? atual.filter((x) => x !== a.id) : [...atual, a.id]
+                      })
+                    }
+                  >
+                    <Broto cor={a.cor} agenteId={a.id} expressao={a.expressao} tamanho={16} /> {a.nome}
+                  </button>
+                )
+              })}
+            </div>
+            {quem?.length === 0 && <p className="discreto pequeno">{t('settings.vault.nobody')}</p>}
+            {erro && <p className="erro-texto">{erro}</p>}
+            <div className="linha">
+              <span className="espaco" />
+              <Button tipo="fantasma" onClick={limpa}>
+                {t('settings.vault.cancel')}
+              </Button>
+              <Button tipo="principal" type="submit">
+                {t('settings.vault.save')}
+              </Button>
+            </div>
+          </form>
         </section>
       )}
     </>
@@ -285,7 +290,7 @@ function DetalheCofre({ item: it, pode }: { item: VaultItem; pode: boolean }) {
   const [historico, setHistorico] = useState<BrotoEvent[] | null>(null)
   const [apagar, setApagar] = useState(false)
   const [erro, setErro] = useState('')
-  useCarrega(() => {
+  useLoad(() => {
     api
       .historicoCofre(ws, it.id)
       .then(setHistorico)
@@ -360,13 +365,13 @@ function DetalheCofre({ item: it, pode }: { item: VaultItem; pode: boolean }) {
               }
               aria-label={t('settings.vault.newValueOf', { nome: it.nome })}
             />
-            <Botao pequeno type="submit" disabled={!novo}>
+            <Button pequeno type="submit" disabled={!novo}>
               {t('settings.vault.change')}
-            </Botao>
+            </Button>
           </form>
           <span className="linha pequeno">
             {t('settings.vault.expiresOn')}
-            <DataEscolha
+            <DateChoice
               rotulo={t('settings.vault.expiryDate')}
               vazio={t('settings.vault.neverExpires')}
               tamanho="p"
@@ -386,11 +391,11 @@ function DetalheCofre({ item: it, pode }: { item: VaultItem; pode: boolean }) {
         <ul className="historico-rotina">
           {historico.slice(0, 12).map((e) => (
             <li key={e.id}>
-              <Icone nome={e.tipo === 'cofre.usado' ? 'chave' : 'historico'} tamanho={14} />
+              <Icon nome={e.tipo === 'cofre.usado' ? 'chave' : 'historico'} tamanho={14} />
               <span className="item-textos">
                 <span className="item-nome">{e.resumo}</span>
                 <span className="item-sub">
-                  {quem(e)} · {quando(e.criadoEm)}
+                  {quem(e)} · {when(e.criadoEm)}
                 </span>
               </span>
             </li>
@@ -400,7 +405,7 @@ function DetalheCofre({ item: it, pode }: { item: VaultItem; pode: boolean }) {
       {pode && (
         <div className="linha">
           <span className="espaco" />
-          <Botao
+          <Button
             pequeno
             tipo={apagar ? 'perigo' : 'fantasma'}
             icone="lixo"
@@ -414,7 +419,7 @@ function DetalheCofre({ item: it, pode }: { item: VaultItem; pode: boolean }) {
             }}
           >
             {apagar ? t('settings.vault.removeConfirm') : t('settings.vault.remove')}
-          </Botao>
+          </Button>
         </div>
       )}
     </div>

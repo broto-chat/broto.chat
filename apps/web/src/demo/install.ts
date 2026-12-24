@@ -1,5 +1,5 @@
 import { api } from '../cliente/api'
-import { vai } from '../cliente/rota'
+import { go } from '../cliente/route'
 import { agentFile, DemoSource, deliveryFile } from './criadores'
 import { isBrotoHat, withoutHat } from './hats'
 import { reply } from './server'
@@ -17,6 +17,7 @@ window.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
 ;(window as unknown as { EventSource: unknown }).EventSource = DemoSource
 
 api.urlEntrega = (_ws, id) => `#arquivo:entrega:${encodeURIComponent(id)}`
+api.textoEntrega = async (_ws, id) => deliveryFile(id)?.conteudo ?? ''
 api.urlArquivo = (_ws, agentId, path) =>
   `#arquivo:agente:${encodeURIComponent(agentId)}:${encodeURIComponent(path)}`
 
@@ -187,4 +188,4 @@ function showDemoBadge() {
 }
 window.addEventListener('load', showDemoBadge)
 
-;(window as unknown as { __vai: typeof vai }).__vai = vai
+;(window as unknown as { __vai: typeof go }).__vai = go

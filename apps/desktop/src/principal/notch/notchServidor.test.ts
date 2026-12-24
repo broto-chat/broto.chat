@@ -163,3 +163,12 @@ describe('notch server (#504)', () => {
     expect(t.s.pendentes()).rejects.toThrow()
   })
 })
+
+test('the request carries the hat and color of who asks, and no hat when there is none', () => {
+  expect(pedidoDoNotch(ap(), 'Lia', { cor: 'violet', chapeu: 'bruxa' })).toMatchObject({
+    cor: 'violet',
+    chapeu: 'bruxa',
+  })
+  for (const chapeu of ['nenhum', 'cartola', ''])
+    expect(pedidoDoNotch(ap(), 'Lia', { chapeu })).not.toHaveProperty('chapeu')
+})

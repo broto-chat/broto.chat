@@ -2,10 +2,10 @@ import { screenLocale } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { useT } from '../../comum/i18n'
-import { useCarrega } from '../../ganchos/carga'
-import { Botao } from '../../primitivas/base'
-import { Icone } from '../../primitivas/Icone'
-import { Linha } from '../../primitivas/Linha'
+import { useLoad } from '../../ganchos/load'
+import { Button } from '../../primitivas/base'
+import { Icon } from '../../primitivas/Icon'
+import { Line } from '../../primitivas/Line'
 import { ponteDoApp } from './Computador'
 
 const soAqui = (url: string) =>
@@ -17,7 +17,7 @@ export function ClaudeSecao() {
   const [endereco, setEndereco] = useState('')
   const [copiado, setCopiado] = useState('')
   const [erro, setErro] = useState('')
-  useCarrega(() => {
+  useLoad(() => {
     fetch('/api/health')
       .then((r) => r.json())
       .then((j: { publico?: string }) => j.publico && setPublico(j.publico.replace(/\/$/, '')))
@@ -41,23 +41,22 @@ export function ClaudeSecao() {
   const comando = `claude mcp add --transport http broto ${endereco}`
   return (
     <>
-      <p className="discreto">{t('settings.claude.hint')}</p>
       <section className="grupo-ajustes">
         <div className="lista-ajustes">
           {!endereco ? (
-            <Linha titulo={t('settings.claude.address.title')} texto={t('settings.claude.address.hint')}>
-              <Botao tipo="principal" pequeno onClick={gera}>
+            <Line titulo={t('settings.claude.address.title')} texto={t('settings.claude.address.hint')}>
+              <Button tipo="principal" pequeno onClick={gera}>
                 {t('settings.claude.address.generate')}
-              </Botao>
-            </Linha>
+              </Button>
+            </Line>
           ) : (
             <div className="linha-ajuste coluna">
               <span className="item-nome">{t('settings.claude.address.title')}</span>
               <div className="comando-copia">
                 <code>{endereco}</code>
-                <Botao pequeno icone="copiar" onClick={() => copia(endereco, 'endereco')}>
+                <Button pequeno icone="copiar" onClick={() => copia(endereco, 'endereco')}>
                   {copiado === 'endereco' ? t('settings.claude.copied') : t('settings.claude.copy')}
-                </Botao>
+                </Button>
               </div>
               <span className="item-sub">{t('settings.claude.address.once')}</span>
             </div>
@@ -67,7 +66,7 @@ export function ClaudeSecao() {
       </section>
       {local && (
         <p className="aviso-claude">
-          <Icone nome="aviso" tamanho={14} /> {t('settings.claude.localOnly', { publico })}{' '}
+          <Icon nome="aviso" tamanho={14} /> {t('settings.claude.localOnly', { publico })}{' '}
           {ponteDoApp() ? t('settings.claude.localFixApp') : t('settings.claude.localFixWeb')}{' '}
           {t('settings.claude.localCli')}
         </p>
@@ -83,9 +82,9 @@ export function ClaudeSecao() {
             {endereco ? (
               <div className="comando-copia">
                 <code>{comando}</code>
-                <Botao pequeno icone="copiar" onClick={() => copia(comando, 'comando')}>
+                <Button pequeno icone="copiar" onClick={() => copia(comando, 'comando')}>
                   {copiado === 'comando' ? t('settings.claude.copied') : t('settings.claude.copy')}
-                </Botao>
+                </Button>
               </div>
             ) : (
               <span className="discreto"> {t('settings.claude.where.cliWait')}</span>

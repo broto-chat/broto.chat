@@ -1,13 +1,14 @@
 import type { Machine } from '@broto/types'
 import { type FormEvent, useState } from 'react'
 import { api } from '../../cliente/api'
-import { recarrega, useEstado } from '../../cliente/store'
+import { reload, useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
-import { Comando, EstadoMaquina, maquinaDoAgente, NOME_TIPO, TIPOS } from '../../comum/maquinas'
+import { agentMachine, Command, MachineState, TYPE_NAME, TYPES } from '../../comum/machines'
 import { Broto } from '../../primitivas/Broto'
-import { Botao } from '../../primitivas/base'
-import { Escolha } from '../../primitivas/Escolha'
-import { Icone } from '../../primitivas/Icone'
+import { Button } from '../../primitivas/base'
+import { Choice } from '../../primitivas/Choice'
+import { Icon } from '../../primitivas/Icon'
+import { Menu } from '../../primitivas/Menu'
 import { DetalheMaquina } from './maquinas/DetalheMaquina'
 import { NovaNaNuvem } from './maquinas/NovaNaNuvem'
 import { TopoAjustes } from './TopoAjustes'
@@ -33,7 +34,7 @@ export function MaquinasSecao() {
     setOcupado(true)
     try {
       const r = await api.criaMaquina(ws, {
-        nome: nome || TIPOS.find((x) => x.tipo === nova)?.titulo || t('settings.machines.defaultName'),
+        nome: nome || TYPES.find((x) => x.tipo === nova)?.titulo || t('settings.machines.defaultName'),
         tipo: nova,
       })
       if (r.comando) setComando({ maquinaId: r.maquina.id, comando: r.comando })
@@ -46,9 +47,38 @@ export function MaquinasSecao() {
     }
   }
 
+  const escolheTipo = (tipo: Machine['tipo']) => {
+    setNova(tipo)
+    setNome(
+      tipo === 'server'
+        ? t('settings.machines.thisServer')
+        : tipo === 'docker'
+          ? t('settings.machines.container')
+          : '',
+    )
+  }
+
   return (
     <>
-      <TopoAjustes titulo={t('settings.machines.title')} texto={t('settings.machines.hint')} />
+      <TopoAjustes titulo={t('settings.machines.title')} texto={t('settings.machines.hint')}>
+        {pode && (
+          <Menu
+            rotulo={t('settings.machines.addOne')}
+            classeBase="botao botao-principal botao-p"
+            gatilho={
+              <>
+                {t('settings.machines.addOne')}
+                <Icon nome="baixo" tamanho={14} />
+              </>
+            }
+            itens={TYPES.filter((tp) => !tp.emBreve).map((tp) => ({
+              rotulo: tp.titulo,
+              icone: tp.icone,
+              faz: () => escolheTipo(tp.tipo),
+            }))}
+          />
+        )}
+      </TopoAjustes>
 
       {comando && (
         <section className="cartao aviso-comando">
@@ -60,10 +90,10 @@ export function MaquinasSecao() {
             <code>--servico</code>
             {t('settings.machines.run.after')}
           </p>
-          <Comando comando={comando.comando} />
-          <Botao pequeno tipo="fantasma" onClick={() => setComando(null)}>
+          <Command comando={comando.comando} />
+          <Button pequeno tipo="fantasma" onClick={() => setComando(null)}>
             {t('settings.machines.done')}
-          </Botao>
+          </Button>
         </section>
       )}
 
@@ -76,7 +106,7 @@ export function MaquinasSecao() {
                 <span className="item-nome">{t('settings.machines.agents.default')}</span>
                 <span className="item-sub">{t('settings.machines.agents.hint')}</span>
               </div>
-              <Escolha
+              <Choice
                 rotulo={t('settings.machines.agents.title')}
                 desativado={!painel.permissoes.includes('maquinas.gerenciar')}
                 valor={painel.workspace.ajustes.maquinaPadraoId ?? 'nenhuma'}
@@ -96,7 +126,7 @@ export function MaquinasSecao() {
                   setErroPadrao('')
                   try {
                     await api.ajusta(ws, { ajustes: { maquinaPadraoId: v === 'nenhuma' ? null : v } })
-                    await recarrega()
+                    await reload()
                   } catch (x) {
                     setErroPadrao((x as Error).message)
                   }
@@ -119,11 +149,11 @@ export function MaquinasSecao() {
         ) : (
           <div className="lista-ajustes">
             {painel.maquinas.map((m) => {
-              const usam = painel.agentes.filter((a) => maquinaDoAgente(a, painel.workspace) === m.id)
+              const usam = painel.agentes.filter((a) => agentMachine(a, painel.workspace) === m.id)
               return (
                 <div key={m.id} className={`linha-ajuste maquina-linha ${aberta === m.id ? 'aberta' : ''}`}>
                   <span className="maquina-icone">
-                    <Icone
+                    <Icon
                       nome={
                         m.tipo === 'docker'
                           ? 'pilha'
@@ -138,10 +168,10 @@ export function MaquinasSecao() {
                   </span>
                   <div className="item-textos">
                     <span className="item-nome">
-                      {m.nome} <span className="discreto pequeno">· {NOME_TIPO[m.tipo]}</span>
+                      {m.nome} <span className="discreto pequeno">· {TYPE_NAME[m.tipo]}</span>
                     </span>
                     <span className="item-sub">
-                      <EstadoMaquina m={m} />
+                      <MachineState m={m} />
                       {m.nuvem && (
                         <>
                           {' '}
@@ -179,7 +209,7 @@ export function MaquinasSecao() {
                   {pode && (
                     <span className="linha">
                       {m.tipo === 'connected' && m.estado !== 'connected' && (
-                        <Botao
+                        <Button
                           pequeno
                           tipo="fantasma"
                           onClick={async () => {
@@ -188,7 +218,7 @@ export function MaquinasSecao() {
                           }}
                         >
                           {t('settings.machines.newCommand')}
-                        </Botao>
+                        </Button>
                       )}
                     </span>
                   )}
@@ -200,7 +230,7 @@ export function MaquinasSecao() {
                     title={t('settings.machines.detailsHint')}
                     onClick={() => setAberta(aberta === m.id ? null : m.id)}
                   >
-                    <Icone nome={aberta === m.id ? 'cima' : 'baixo'} tamanho={15} />
+                    <Icon nome={aberta === m.id ? 'cima' : 'baixo'} tamanho={15} />
                   </button>
                   {aberta === m.id && <DetalheMaquina maquina={m} pode={pode} />}
                 </div>
@@ -214,25 +244,16 @@ export function MaquinasSecao() {
         <section className="grupo-ajustes">
           <h3>{t('settings.machines.add')}</h3>
           <div className="tipos-maquina">
-            {TIPOS.map((tp) => (
+            {TYPES.map((tp) => (
               <button
                 key={tp.tipo}
                 type="button"
                 className={`tipo-maquina ${nova === tp.tipo ? 'sel' : ''}`}
                 disabled={tp.emBreve}
-                onClick={() => {
-                  setNova(tp.tipo)
-                  setNome(
-                    tp.tipo === 'server'
-                      ? t('settings.machines.thisServer')
-                      : tp.tipo === 'docker'
-                        ? t('settings.machines.container')
-                        : '',
-                  )
-                }}
+                onClick={() => escolheTipo(tp.tipo)}
               >
                 <span className="maquina-icone">
-                  <Icone nome={tp.icone} tamanho={18} />
+                  <Icon nome={tp.icone} tamanho={18} />
                 </span>
                 <strong>
                   {tp.titulo}{' '}
@@ -255,9 +276,9 @@ export function MaquinasSecao() {
                 aria-label={t('settings.machines.nameLabel')}
                 maxLength={60}
               />
-              <Botao tipo="principal" type="submit" disabled={ocupado}>
+              <Button tipo="principal" type="submit" disabled={ocupado}>
                 {nova === 'connected' ? t('settings.machines.generate') : t('settings.machines.connect')}
-              </Botao>
+              </Button>
             </form>
           )}
           {nova === 'cloud' && <NovaNaNuvem ws={ws} pronto={() => setNova(null)} />}

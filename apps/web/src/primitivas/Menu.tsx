@@ -1,52 +1,52 @@
 import { translate } from '@broto/types'
 import { type ReactNode, useCallback, useRef, useState } from 'react'
-import { Balao, useBalao } from './Escolha'
-import { Icone } from './Icone'
+import { Bubble, useBubble } from './Choice'
+import { Icon } from './Icon'
 
-export function indiceMenu(tecla: string, atual: number, total: number): number | null {
+export function menuIndex(key: string, current: number, total: number): number | null {
   if (total <= 0) return null
-  if (tecla === 'Home') return 0
-  if (tecla === 'End') return total - 1
-  if (tecla === 'ArrowDown') return (atual + 1) % total
-  if (tecla === 'ArrowUp') return (atual - 1 + total) % total
+  if (key === 'Home') return 0
+  if (key === 'End') return total - 1
+  if (key === 'ArrowDown') return (current + 1) % total
+  if (key === 'ArrowUp') return (current - 1 + total) % total
   return null
 }
 
-const TECLAS: Record<string, string> = { '⌘': 'Meta', '⇧': 'Shift', '⌥': 'Alt', '⌃': 'Control' }
-const TECLAS_PC: Record<string, string> = { '⌘': 'Control', '⇧': 'Shift', '⌥': 'Alt', '⌃': 'Control' }
-const NOMES_PC: Record<string, string> = { '⌘': 'Ctrl', '⇧': 'Shift', '⌥': 'Alt', '⌃': 'Ctrl' }
-const ORDEM_MAC = ['⌃', '⌥', '⇧', '⌘']
-const ORDEM_PC = ['⌘', '⌃', '⌥', '⇧']
+const KEYS: Record<string, string> = { '⌘': 'Meta', '⇧': 'Shift', '⌥': 'Alt', '⌃': 'Control' }
+const PC_KEYS: Record<string, string> = { '⌘': 'Control', '⇧': 'Shift', '⌥': 'Alt', '⌃': 'Control' }
+const PC_NAMES: Record<string, string> = { '⌘': 'Ctrl', '⇧': 'Shift', '⌥': 'Alt', '⌃': 'Ctrl' }
+const MAC_ORDER = ['⌃', '⌥', '⇧', '⌘']
+const PC_ORDER = ['⌘', '⌃', '⌥', '⇧']
 
-export function ehMac(): boolean {
+export function isMac(): boolean {
   if (typeof navigator === 'undefined') return true
   const nav = navigator as Navigator & { userAgentData?: { platform?: string } }
   return /mac/i.test(nav.userAgentData?.platform || nav.platform || nav.userAgent || '')
 }
 
-function teclas(atalho: string, ordem: string[]): string[] {
-  const t = [...atalho.replace(/\s+/g, '')]
-  const mods = ordem.filter((m) => t.includes(m))
-  const resto = t.filter((c) => !(c in TECLAS)).map((c) => c.toUpperCase())
-  return [...new Set(mods), ...resto]
+function keys(shortcut: string, order: string[]): string[] {
+  const t = [...shortcut.replace(/\s+/g, '')]
+  const mods = order.filter((m) => t.includes(m))
+  const rest = t.filter((c) => !(c in KEYS)).map((c) => c.toUpperCase())
+  return [...new Set(mods), ...rest]
 }
 
-export function rotuloAtalho(atalho: string, mac = ehMac()): string {
-  if (mac) return teclas(atalho, ORDEM_MAC).join('')
-  const nomes = teclas(atalho, ORDEM_PC).map((c) => NOMES_PC[c] ?? c)
-  return [...new Set(nomes)].join('+')
+export function shortcutLabel(shortcut: string, mac = isMac()): string {
+  if (mac) return keys(shortcut, MAC_ORDER).join('')
+  const names = keys(shortcut, PC_ORDER).map((c) => PC_NAMES[c] ?? c)
+  return [...new Set(names)].join('+')
 }
 
-export function ariaAtalho(atalho: string, mac = ehMac()): string {
+export function ariaShortcut(shortcut: string, mac = isMac()): string {
   if (mac)
-    return teclas(atalho, ORDEM_MAC)
-      .map((c) => TECLAS[c] ?? c)
+    return keys(shortcut, MAC_ORDER)
+      .map((c) => KEYS[c] ?? c)
       .join('+')
-  const nomes = teclas(atalho, ORDEM_PC).map((c) => TECLAS_PC[c] ?? c)
-  return [...new Set(nomes)].join('+')
+  const names = keys(shortcut, PC_ORDER).map((c) => PC_KEYS[c] ?? c)
+  return [...new Set(names)].join('+')
 }
 
-export interface ItemMenu {
+export interface MenuItem {
   rotulo: string
   icone?: string
   perigo?: boolean
@@ -63,73 +63,73 @@ export function Menu({
   gatilho,
   className = '',
   classeBase,
-  aberto: abertoFora,
+  aberto: openOutside,
   aoMudar,
 }: {
-  itens: ItemMenu[]
+  itens: MenuItem[]
   rotulo: string
   icone?: string
   gatilho?: ReactNode
   className?: string
   classeBase?: string
   aberto?: boolean
-  aoMudar?: (aberto: boolean) => void
+  aoMudar?: (open: boolean) => void
 }) {
-  const [abertoDentro, setAbertoDentro] = useState(false)
-  const aberto = abertoFora ?? abertoDentro
-  const setAberto = (v: boolean | ((x: boolean) => boolean)) => {
-    const novo = typeof v === 'function' ? v(aberto) : v
-    setAbertoDentro(novo)
-    aoMudar?.(novo)
+  const [openInside, setOpenInside] = useState(false)
+  const open = openOutside ?? openInside
+  const setOpen = (v: boolean | ((x: boolean) => boolean)) => {
+    const fresh = typeof v === 'function' ? v(open) : v
+    setOpenInside(fresh)
+    aoMudar?.(fresh)
   }
-  const botao = useRef<HTMLButtonElement>(null)
-  const fecha = useCallback(() => {
-    setAbertoDentro(false)
+  const button = useRef<HTMLButtonElement>(null)
+  const close = useCallback(() => {
+    setOpenInside(false)
     aoMudar?.(false)
   }, [aoMudar])
-  const { balao, pos } = useBalao(aberto, fecha, botao)
-  const validos = itens.filter((i) => !i.desativado)
+  const { balao, pos } = useBubble(open, close, button)
+  const valid = itens.filter((i) => !i.desativado)
   if (!itens.length) return null
-  const foca = (tecla: string) => {
+  const foca = (key: string) => {
     const bts = [...(balao.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? [])]
     const i = bts.indexOf(document.activeElement as HTMLButtonElement)
-    const alvo = indiceMenu(tecla, i, bts.length)
-    if (alvo !== null) bts[alvo]?.focus()
+    const target = menuIndex(key, i, bts.length)
+    if (target !== null) bts[target]?.focus()
   }
   return (
     <>
       <button
-        ref={botao}
+        ref={button}
         type="button"
         className={`${classeBase ?? (gatilho ? 'botao botao-fantasma botao-p' : 'botao-icone')} ${className}`}
         aria-label={rotulo}
         aria-haspopup="menu"
-        aria-expanded={aberto}
+        aria-expanded={open}
         data-dica={gatilho ? undefined : rotulo}
         onClick={(e) => {
           e.stopPropagation()
-          setAberto((v) => !v)
+          setOpen((v) => !v)
           requestAnimationFrame(() =>
             balao.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus(),
           )
         }}
       >
-        {gatilho ?? <Icone nome={icone} tamanho={16} />}
+        {gatilho ?? <Icon nome={icone} tamanho={16} />}
       </button>
-      <Balao aberto={aberto} pos={pos} balao={balao} rotulo={rotulo} className="balao-menu">
+      <Bubble aberto={open} pos={pos} balao={balao} rotulo={rotulo} className="balao-menu">
         <div
           role="menu"
           tabIndex={-1}
           onKeyDown={(e) => {
             if (e.key === 'Tab') {
-              fecha()
-              botao.current?.focus()
+              close()
+              button.current?.focus()
               return
             }
             if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) foca(e.key)
             else if (e.key === 'Escape') {
-              fecha()
-              botao.current?.focus()
+              close()
+              button.current?.focus()
             } else return
             e.preventDefault()
           }}
@@ -140,24 +140,24 @@ export function Menu({
               <button
                 type="button"
                 role="menuitem"
-                aria-keyshortcuts={i.atalho ? ariaAtalho(i.atalho) : undefined}
+                aria-keyshortcuts={i.atalho ? ariaShortcut(i.atalho) : undefined}
                 className={`menu-item ${i.perigo ? 'perigo' : ''}`}
                 disabled={i.desativado}
                 onClick={(e) => {
                   e.stopPropagation()
-                  fecha()
+                  close()
                   i.faz()
                 }}
               >
-                {i.icone && <Icone nome={i.icone} tamanho={15} />}
+                {i.icone && <Icon nome={i.icone} tamanho={15} />}
                 {i.rotulo}
-                {i.atalho && <kbd className="menu-kbd">{rotuloAtalho(i.atalho)}</kbd>}
+                {i.atalho && <kbd className="menu-kbd">{shortcutLabel(i.atalho)}</kbd>}
               </button>
             </div>
           ))}
-          {!validos.length && <p className="discreto pequeno menu-vazio">{translate('ui.menu.empty')}</p>}
+          {!valid.length && <p className="discreto pequeno menu-vazio">{translate('ui.menu.empty')}</p>}
         </div>
-      </Balao>
+      </Bubble>
     </>
   )
 }

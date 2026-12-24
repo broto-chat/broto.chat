@@ -3,10 +3,10 @@ import { useState } from 'react'
 import { api } from '../../../cliente/api'
 import { useEstado } from '../../../cliente/store'
 import { useT } from '../../../comum/i18n'
-import { useCarrega } from '../../../ganchos/carga'
+import { useLoad } from '../../../ganchos/load'
 import { Broto } from '../../../primitivas/Broto'
-import { Botao, quando } from '../../../primitivas/base'
-import { Icone } from '../../../primitivas/Icone'
+import { Button, when } from '../../../primitivas/base'
+import { Icon } from '../../../primitivas/Icon'
 
 function Medidor({ rotulo, parte, texto }: { rotulo: string; parte: number; texto: string }) {
   const p = Math.max(0, Math.min(100, parte * 100))
@@ -37,7 +37,7 @@ export function DetalheMaquina({ maquina: m, pode }: { maquina: Machine; pode: b
   const [msg, setMsg] = useState('')
   const [remover, setRemover] = useState(false)
   const ligada = m.estado === 'connected'
-  useCarrega(
+  useLoad(
     (vivo) => {
       if (ligada)
         api
@@ -106,12 +106,12 @@ export function DetalheMaquina({ maquina: m, pode }: { maquina: Machine; pode: b
                 {a ? (
                   <Broto cor={a.cor} agenteId={a.id} expressao={a.expressao} tamanho={20} />
                 ) : (
-                  <Icone nome="computador" tamanho={14} />
+                  <Icon nome="computador" tamanho={14} />
                 )}
                 <span className="item-textos">
                   <span className="item-nome">{o.resumo}</span>
                   <span className={`item-sub ${o.ok ? '' : 'papel-texto-erro'}`}>
-                    {a?.nome ?? t('settings.machines.log.system')} · {quando(o.em)} ·{' '}
+                    {a?.nome ?? t('settings.machines.log.system')} · {when(o.em)} ·{' '}
                     {o.ms < 1000 ? `${o.ms} ms` : `${(o.ms / 1000).toFixed(1)} s`}
                     {o.ok ? '' : ` · ${o.erro ?? t('settings.machines.log.failed')}`}
                   </span>
@@ -127,7 +127,7 @@ export function DetalheMaquina({ maquina: m, pode }: { maquina: Machine; pode: b
           <ul className="historico-rotina">
             {registro.eventos.slice(0, 10).map((e) => (
               <li key={e.id}>
-                <Icone
+                <Icon
                   nome={
                     e.tipo === 'maquina.desligou'
                       ? 'falhou'
@@ -139,7 +139,7 @@ export function DetalheMaquina({ maquina: m, pode }: { maquina: Machine; pode: b
                 />
                 <span className="item-textos">
                   <span className="item-nome">{e.resumo}</span>
-                  <span className="item-sub">{quando(e.criadoEm)}</span>
+                  <span className="item-sub">{when(e.criadoEm)}</span>
                 </span>
               </li>
             ))}
@@ -150,7 +150,7 @@ export function DetalheMaquina({ maquina: m, pode }: { maquina: Machine; pode: b
       {pode && (
         <div className="linha">
           {ligada && (
-            <Botao
+            <Button
               pequeno
               tipo="secundario"
               icone="reiniciar"
@@ -161,10 +161,10 @@ export function DetalheMaquina({ maquina: m, pode }: { maquina: Machine; pode: b
               }}
             >
               {t('settings.machines.restart')}
-            </Botao>
+            </Button>
           )}
           <span className="espaco" />
-          <Botao
+          <Button
             pequeno
             tipo={remover ? 'perigo' : 'fantasma'}
             icone="lixo"
@@ -178,7 +178,7 @@ export function DetalheMaquina({ maquina: m, pode }: { maquina: Machine; pode: b
             }}
           >
             {remover ? t('settings.machines.removeConfirm') : t('settings.machines.remove')}
-          </Botao>
+          </Button>
         </div>
       )}
     </div>

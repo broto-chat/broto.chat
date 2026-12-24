@@ -13,11 +13,11 @@ import { useRef, useState } from 'react'
 import { api } from '../../../cliente/api'
 import { useEstado } from '../../../cliente/store'
 import { useT } from '../../../comum/i18n'
-import { Botao, Campo, quando } from '../../../primitivas/base'
-import { Escolha } from '../../../primitivas/Escolha'
-import { Icone } from '../../../primitivas/Icone'
-import { Texto } from '../../../primitivas/Texto'
-import { type Autor, Aviso, ESCRITA, Ponto, tokens } from './comum'
+import { Texto } from '../../../comum/TextBlock'
+import { Button, Field, when } from '../../../primitivas/base'
+import { Choice } from '../../../primitivas/Choice'
+import { Icon } from '../../../primitivas/Icon'
+import { type Autor, ESCRITA, Ponto, tokens } from './comum'
 
 export function Proposta({
   nota,
@@ -33,26 +33,38 @@ export function Proposta({
   const [ver, setVer] = useState(false)
   const p = nota.proposta
   if (!p) return null
+  const quem = autor('agent', p.agenteId)?.nome ?? t('library.review.anAgent')
   return (
-    <div className="cerebro-proposta">
-      <Aviso icone="lapis" papel="atencao">
-        <span>
-          <b>{autor('agent', p.agenteId)?.nome ?? t('library.review.anAgent')}</b>{' '}
-          {t('library.proposal.proposed', { when: quando(p.em) })}
-          {p.motivo && <span className="discreto"> “{p.motivo}”</span>}
-        </span>
-        <Botao pequeno tipo="fantasma" onClick={() => setVer((v) => !v)}>
-          {ver ? t('library.proposal.hide') : t('library.proposal.see')}
-        </Botao>
-        <Botao pequeno tipo="principal" onClick={() => age(() => api.revisaNota(ws, nota.id, 'aceitar'))}>
+    <section className="leitura-proposta" aria-label={t('library.reading.forReview')}>
+      <p>
+        <strong>{t('library.reading.forReview')}</strong>
+        <span>{t('library.reading.changeWhen', { when: when(p.em) })}</span>
+      </p>
+      <div>
+        <h3>{t('library.reading.proposes', { name: quem })}</h3>
+        {p.motivo && <p>{p.motivo}</p>}
+      </div>
+      <div className="leitura-proposta-acoes">
+        <button
+          type="button"
+          className="secoes-botao principal"
+          onClick={() => age(() => api.revisaNota(ws, nota.id, 'aceitar'))}
+        >
           {t('library.review.accept')}
-        </Botao>
-        <Botao pequeno tipo="fantasma" onClick={() => age(() => api.revisaNota(ws, nota.id, 'descartar'))}>
+        </button>
+        <button type="button" className="secoes-botao" aria-expanded={ver} onClick={() => setVer((v) => !v)}>
+          {ver ? t('library.proposal.hide') : t('library.proposal.see')}
+        </button>
+        <button
+          type="button"
+          className="secoes-botao liso"
+          onClick={() => age(() => api.revisaNota(ws, nota.id, 'descartar'))}
+        >
           {t('library.review.discard')}
-        </Botao>
-      </Aviso>
+        </button>
+      </div>
       {ver && <Diferenca antes={`${nota.resumo}\n\n${nota.corpo}`} depois={`${p.resumo}\n\n${p.corpo}`} />}
-    </div>
+    </section>
   )
 }
 
@@ -204,20 +216,20 @@ export function Editor({
         maxLength={120}
       />
       <div className="cerebro-campos">
-        <Campo rotulo={t('library.editor.type')} dica={t(ESCRITA[tipo.escrita])}>
-          <Escolha
+        <Field rotulo={t('library.editor.type')} dica={t(ESCRITA[tipo.escrita])}>
+          <Choice
             valor={tipoId}
             opcoes={opcoesTipo}
             muda={trocaTipo}
             rotulo={t('library.editor.noteType')}
             cheia
           />
-        </Campo>
-        <Campo
+        </Field>
+        <Field
           rotulo={t('library.editor.whoSees')}
           dica={setorId ? t('library.editor.sectorOnly') : t('library.editor.allAgentsRead')}
         >
-          <Escolha
+          <Choice
             valor={setorId}
             opcoes={[
               { valor: '', rotulo: t('library.editor.wholeTeam') },
@@ -227,9 +239,9 @@ export function Editor({
             rotulo={t('library.editor.sector')}
             cheia
           />
-        </Campo>
+        </Field>
       </div>
-      <Campo
+      <Field
         rotulo={t('library.editor.summary')}
         dica={t('library.editor.summaryHint', { n: resumo.length })}
       >
@@ -239,14 +251,14 @@ export function Editor({
           maxLength={160}
           placeholder={t('library.editor.summaryPlaceholder')}
         />
-      </Campo>
-      <Campo rotulo={t('library.editor.tags')} dica={t('library.editor.tagsHint')}>
+      </Field>
+      <Field rotulo={t('library.editor.tags')} dica={t('library.editor.tagsHint')}>
         <input
           value={tags}
           onChange={(e) => setTags(e.target.value)}
           placeholder={t('library.editor.tagsPlaceholder')}
         />
-      </Campo>
+      </Field>
 
       <div className="abas abas-p">
         <button type="button" className={previa ? '' : 'sel'} onClick={() => setPrevia(false)}>
@@ -286,7 +298,7 @@ export function Editor({
                 return (
                   <li key={s.titulo} className={tem ? 'feita' : ''}>
                     <button type="button" disabled={tem} onClick={() => insere(s.titulo)}>
-                      <Icone nome={tem ? 'ok' : 'mais'} tamanho={12} />
+                      <Icon nome={tem ? 'ok' : 'mais'} tamanho={12} />
                       {s.titulo}
                     </button>
                     <span>{s.dica}</span>
@@ -322,17 +334,17 @@ export function Editor({
           {t('library.editor.footer', { tokens: tokens(tokensOf(corpo)) })}
         </span>
         <span className="espaco" />
-        <Botao tipo="fantasma" pequeno onClick={() => fecha()}>
+        <Button tipo="fantasma" pequeno onClick={() => fecha()}>
           {t('library.editor.cancel')}
-        </Botao>
-        <Botao
+        </Button>
+        <Button
           tipo="principal"
           pequeno
           type="submit"
           disabled={salvando || !titulo.trim() || sensivel.length > 0}
         >
           {nota ? t('library.editor.save') : t('library.editor.saveToBrain')}
-        </Botao>
+        </Button>
       </div>
     </form>
   )

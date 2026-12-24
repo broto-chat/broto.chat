@@ -1,24 +1,24 @@
 import type { Agent as Ag, AiAccount, Provider } from '@broto/types'
 import { useState } from 'react'
-import { api, type Provedores } from '../../cliente/api'
-import type { ProvedoresComCodex } from '../../cliente/codex'
-import { recarrega, useEstado } from '../../cliente/store'
+import { api, type Providers } from '../../cliente/api'
+import type { ProvidersWithCodex } from '../../cliente/codex'
+import { reload, useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
-import { nomeDoModelo } from '../../comum/Modelo'
-import { useCarrega } from '../../ganchos/carga'
-import { Botao, Etiqueta, Segmentado } from '../../primitivas/base'
-import { Escolha } from '../../primitivas/Escolha'
-import { Icone } from '../../primitivas/Icone'
+import { modelName } from '../../comum/Model'
+import { useLoad } from '../../ganchos/load'
+import { Segmented } from '../../primitivas/base'
+import { Choice } from '../../primitivas/Choice'
+import { Icon } from '../../primitivas/Icon'
 import { Salvar, useSalva } from './comum'
 
 export function CerebroAba({ agente }: { agente: Ag }) {
   const { t, plural } = useT()
   const ws = useEstado((e) => e.ws) as string
   const provedores = useEstado((e) => e.painel?.provedores)
-  const [prov, setProv] = useState<Provedores | null>(null)
+  const [prov, setProv] = useState<Providers | null>(null)
   const [contas, setContas] = useState<AiAccount[]>([])
   const { salva, estado } = useSalva(agente)
-  useCarrega(() => {
+  useLoad(() => {
     api
       .provedores(ws)
       .then(setProv)
@@ -42,7 +42,7 @@ export function CerebroAba({ agente }: { agente: Ag }) {
         ? t('agent.brain.status.installed')
         : t('agent.brain.status.notInstalled')
     if (p === 'codex')
-      return (prov as ProvedoresComCodex).codex?.instalado
+      return (prov as ProvidersWithCodex).codex?.instalado
         ? t('agent.brain.status.installed')
         : t('agent.brain.status.notInstalled')
     if (p === 'anthropic')
@@ -60,107 +60,132 @@ export function CerebroAba({ agente }: { agente: Ag }) {
       ? prov.ollama.modelos
       : (provedores?.find((x) => x.id === p)?.modelos ?? [])
   return (
-    <div className="perfil-grade">
-      <section className="cartao coluna-larga">
-        <div className="cartao-topo">
-          <h2>{t('agent.brain.thinksFor', { name: agente.nome })}</h2>
-          <Salvar {...estado} />
-        </div>
-        <ul className="lista-provedores">
-          {provedores?.map((p) => (
-            <li key={p.id}>
+    <div className="pf-grade">
+      <div className="pf-lado estreito provedores">
+        <section className="pf-secao">
+          <div className="pf-titulo">
+            <h2>{t('agent.brain.thinksFor', { name: agente.nome })}</h2>
+            <Salvar {...estado} />
+          </div>
+          <div className="pf-lista">
+            {provedores?.map((p) => (
               <button
+                key={p.id}
                 type="button"
                 aria-pressed={agente.provedor === p.id}
-                className={agente.provedor === p.id ? 'sel' : ''}
+                className="pf-item provedor"
                 onClick={() =>
                   salva({ provedor: p.id, modelo: modelos(p.id)[0] ?? p.modelos[0] ?? '', contaIaId: null })
                 }
               >
-                <Icone nome={p.local ? 'computador' : 'ia'} tamanho={18} />
-                <span className="item-textos">
-                  <span className="item-nome">
-                    {p.nome} {p.local && <Etiqueta papel="pronto">{t('agent.brain.local')}</Etiqueta>}
-                  </span>
-                  <span className="item-sub">{status(p.id)}</span>
+                <span className="pf-letra" aria-hidden="true">
+                  {p.nome.slice(0, 1)}
+                </span>
+                <span className="pf-item-textos">
+                  <span>{p.nome}</span>
+                  <small>
+                    {[p.local && !p.nome.includes('(') ? t('agent.brain.local') : '', status(p.id)]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </small>
+                </span>
+                <span className="pf-marca" aria-hidden="true">
+                  {agente.provedor === p.id && <Icon nome="ok" tamanho={12} />}
                 </span>
               </button>
-            </li>
-          ))}
-        </ul>
-      </section>
-      <div className="coluna">
-        <section className="cartao">
-          <h2>{t('agent.brain.model')}</h2>
-          <Escolha
-            rotulo={t('agent.brain.model')}
-            cheia
-            valor={agente.modelo}
-            opcoes={[...new Set([agente.modelo, ...modelos(agente.provedor)])].map((m) => ({
-              valor: m,
-              rotulo: nomeDoModelo(agente.provedor, m),
-              sub: m,
-            }))}
-            muda={(m) => salva({ modelo: m })}
-          />
-          <p className="campo-rotulo">{t('agent.brain.effort')}</p>
-          <Segmentado
-            rotulo={t('agent.brain.effort')}
-            valor={agente.esforco}
-            opcoes={[
-              { valor: 'low', texto: t('agent.brain.effort.low') },
-              { valor: 'medium', texto: t('agent.brain.effort.medium') },
-              { valor: 'high', texto: t('agent.brain.effort.high') },
-            ]}
-            muda={(v) => salva({ esforco: v })}
-          />
+            ))}
+          </div>
         </section>
-        {contasDe(agente.provedor).length > 0 && (
-          <section className="cartao">
-            <h2>{t('agent.brain.account.title')}</h2>
-            <p className="discreto">{t('agent.brain.account.hint', { name: agente.nome })}</p>
-            <Escolha
-              rotulo={t('agent.brain.account.title')}
-              cheia
-              valor={agente.contaIaId ?? ''}
-              opcoes={[
-                {
-                  valor: '',
-                  rotulo: t('agent.brain.account.auto'),
-                  sub: t('agent.brain.account.autoSub'),
-                },
-                ...contasDe(agente.provedor).map((c) => ({
-                  valor: c.id,
-                  rotulo: c.apelido,
-                  ...(c.plano ? { sub: c.plano } : {}),
-                })),
-              ]}
-              muda={(id) => salva({ contaIaId: id || null })}
-            />
-          </section>
-        )}
-        <section className="cartao">
-          <h2>{t('agent.brain.backup.title')}</h2>
-          <p className="discreto">{t('agent.brain.backup.hint', { name: agente.nome })}</p>
-          <Escolha
-            rotulo={t('agent.brain.backup.title')}
-            cheia
-            valor={agente.reserva ? `${agente.reserva.provedor}|${agente.reserva.modelo}` : ''}
-            opcoes={[
-              { valor: '', rotulo: t('agent.brain.backup.none') },
-              ...(provedores ?? []).flatMap((p) =>
-                modelos(p.id)
-                  .filter((m) => !(p.id === agente.provedor && m === agente.modelo))
-                  .map((m) => ({ valor: `${p.id}|${m}`, rotulo: nomeDoModelo(p.id, m), grupo: p.nome })),
-              ),
-            ]}
-            muda={(v) => {
-              const [p, m] = v.split('|')
-              salva({ reserva: p && m ? { provedor: p as Provider, modelo: m } : null })
-            }}
-          />
+      </div>
+      <div className="pf-principal">
+        <section className="pf-secao">
+          <h2>{t('agent.brain.settings')}</h2>
+          <div className="pf-lista">
+            <div className="pf-ajuste">
+              <span className="pf-item-textos">
+                <span>{t('agent.brain.model')}</span>
+              </span>
+              <Choice
+                rotulo={t('agent.brain.model')}
+                valor={agente.modelo}
+                opcoes={[...new Set([agente.modelo, ...modelos(agente.provedor)])].map((m) => ({
+                  valor: m,
+                  rotulo: modelName(agente.provedor, m),
+                  sub: m,
+                }))}
+                muda={(m) => salva({ modelo: m })}
+              />
+            </div>
+            <div className="pf-ajuste">
+              <span className="pf-item-textos">
+                <span>{t('agent.brain.effort')}</span>
+                <small>{t('agent.brain.effortHint')}</small>
+              </span>
+              <Segmented
+                rotulo={t('agent.brain.effort')}
+                valor={agente.esforco}
+                opcoes={[
+                  { valor: 'low', texto: t('agent.brain.effort.low') },
+                  { valor: 'medium', texto: t('agent.brain.effort.medium') },
+                  { valor: 'high', texto: t('agent.brain.effort.high') },
+                ]}
+                muda={(v) => salva({ esforco: v })}
+              />
+            </div>
+            {contasDe(agente.provedor).length > 0 && (
+              <div className="pf-ajuste">
+                <span className="pf-item-textos">
+                  <span>{t('agent.brain.account.title')}</span>
+                  <small>{t('agent.brain.account.short')}</small>
+                </span>
+                <Choice
+                  rotulo={t('agent.brain.account.title')}
+                  valor={agente.contaIaId ?? ''}
+                  opcoes={[
+                    {
+                      valor: '',
+                      rotulo: t('agent.brain.account.auto'),
+                      sub: t('agent.brain.account.autoSub'),
+                    },
+                    ...contasDe(agente.provedor).map((c) => ({
+                      valor: c.id,
+                      rotulo: c.apelido,
+                      ...(c.plano ? { sub: c.plano } : {}),
+                    })),
+                  ]}
+                  muda={(id) => salva({ contaIaId: id || null })}
+                />
+              </div>
+            )}
+            <div className="pf-ajuste">
+              <span className="pf-item-textos">
+                <span>{t('agent.brain.backup.title')}</span>
+                <small>
+                  {t('agent.brain.backup.short', {
+                    provider: provedores?.find((p) => p.id === agente.provedor)?.nome ?? agente.provedor,
+                  })}
+                </small>
+              </span>
+              <Choice
+                rotulo={t('agent.brain.backup.title')}
+                valor={agente.reserva ? `${agente.reserva.provedor}|${agente.reserva.modelo}` : ''}
+                opcoes={[
+                  { valor: '', rotulo: t('agent.brain.backup.none') },
+                  ...(provedores ?? []).flatMap((p) =>
+                    modelos(p.id)
+                      .filter((m) => !(p.id === agente.provedor && m === agente.modelo))
+                      .map((m) => ({ valor: `${p.id}|${m}`, rotulo: modelName(p.id, m), grupo: p.nome })),
+                  ),
+                ]}
+                muda={(v) => {
+                  const [p, m] = v.split('|')
+                  salva({ reserva: p && m ? { provedor: p as Provider, modelo: m } : null })
+                }}
+              />
+            </div>
+            <LimiteDeGasto agente={agente} />
+          </div>
         </section>
-        <LimiteDeGasto agente={agente} />
         <Principal agente={agente} />
       </div>
     </div>
@@ -175,36 +200,34 @@ function LimiteDeGasto({ agente }: { agente: Ag }) {
   const valido = valor === '' || (Number.isFinite(n) && n > 0)
   const mudou = valor === '' ? agente.limiteMensal !== null : n !== agente.limiteMensal
   return (
-    <section className="cartao">
-      <div className="cartao-topo">
-        <h2>{t('agent.brain.limit.title')}</h2>
-        <Salvar {...estado} />
-      </div>
-      <p className="discreto">{t('agent.brain.limit.hint', { name: agente.nome })}</p>
-      <form
-        className="linha"
-        onSubmit={(e) => {
-          e.preventDefault()
-          if (valido) salva({ limiteMensal: valor === '' ? null : n })
-        }}
-      >
-        <span className="prefixo-campo">{t('agent.brain.limit.currency')}</span>
-        <input
-          inputMode="decimal"
-          value={valor}
-          onChange={(e) => setValor(e.target.value)}
-          placeholder={t('agent.brain.limit.placeholder')}
-          className="campo-curto"
-          aria-label={t('agent.brain.limit.label')}
-          aria-invalid={!valido}
-        />
-        {mudou && (
-          <Botao pequeno type="submit" disabled={!valido}>
-            {t('agent.common.save')}
-          </Botao>
-        )}
-      </form>
-    </section>
+    <form
+      className="pf-ajuste"
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (valido) salva({ limiteMensal: valor === '' ? null : n })
+      }}
+    >
+      <span className="pf-item-textos">
+        <span>{t('agent.brain.limit.title')}</span>
+        <small>{t('agent.brain.limit.short', { name: agente.nome })}</small>
+      </span>
+      <Salvar {...estado} />
+      {mudou && (
+        <button type="submit" className="tm-btn mini" disabled={!valido}>
+          {t('agent.common.save')}
+        </button>
+      )}
+      <span className="pf-fraco">{t('agent.brain.limit.currency')}</span>
+      <input
+        inputMode="decimal"
+        value={valor}
+        onChange={(e) => setValor(e.target.value)}
+        placeholder={t('agent.brain.limit.placeholder')}
+        className="pf-limite"
+        aria-label={t('agent.brain.limit.label')}
+        aria-invalid={!valido}
+      />
+    </form>
   )
 }
 
@@ -216,27 +239,19 @@ function Principal({ agente }: { agente: Ag }) {
   const eh = ws.ajustes.principalId === agente.id
   const atual = painel.agentes.find((a) => a.id === ws.ajustes.principalId)
   return (
-    <section className="cartao">
-      <h2>
-        <Icone nome="estrela" tamanho={15} className="inline" /> {t('agent.brain.main.title')}
-      </h2>
-      <p className="discreto">
-        {eh
-          ? t('agent.brain.main.is', { name: agente.nome })
-          : atual
-            ? t('agent.brain.main.current', { name: atual.nome })
-            : t('agent.brain.main.none')}
-      </p>
+    <div className="pf-principal-agente">
+      <strong>{t('agent.brain.main.title')}</strong>
+      <span>{atual ? t('agent.brain.main.today', { name: atual.nome }) : t('agent.brain.main.none')}</span>
+      <span className="tm-folga" />
       {!eh && (
-        <Botao
-          pequeno
-          tipo="secundario"
-          icone="estrela"
-          onClick={() => api.ajusta(ws.id, { ajustes: { principalId: agente.id } }).then(() => recarrega())}
+        <button
+          type="button"
+          className="tm-btn mini"
+          onClick={() => api.ajusta(ws.id, { ajustes: { principalId: agente.id } }).then(() => reload())}
         >
           {t('agent.brain.main.make', { name: agente.nome })}
-        </Botao>
+        </button>
       )}
-    </section>
+    </div>
   )
 }

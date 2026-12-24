@@ -1,12 +1,12 @@
 import { BRAIN_MODELS, type BrainRules, type NoteType, type WikiPage } from '@broto/types'
 import { useRef, useState } from 'react'
 import { api } from '../../../cliente/api'
-import { pode, recarrega, useEstado } from '../../../cliente/store'
+import { can, reload, useEstado } from '../../../cliente/store'
 import { useT } from '../../../comum/i18n'
-import { baixa } from '../../../primitivas/baixar'
-import { Botao, Etiqueta, Interruptor, Segmentado } from '../../../primitivas/base'
-import { Escolha } from '../../../primitivas/Escolha'
-import { Icone } from '../../../primitivas/Icone'
+import { Button, Interruptor, Label, Segmented } from '../../../primitivas/base'
+import { Choice } from '../../../primitivas/Choice'
+import { download } from '../../../primitivas/download'
+import { Icon } from '../../../primitivas/Icon'
 import { zipa } from '../zip'
 import { Ponto, type Vista, Voltar } from './comum'
 
@@ -28,8 +28,8 @@ export function Regras({
     { valor: '365', rotulo: t('library.rules.due.yearly') },
   ]
   const ws = useEstado((e) => e.ws) as string
-  const podeMudar = pode('workspace.ajustes')
-  const podeImportar = pode('wiki.editar')
+  const podeMudar = can('workspace.ajustes')
+  const podeImportar = can('wiki.editar')
   const [erro, setErro] = useState('')
   const [aviso, setAviso] = useState('')
   const [proibidas, setProibidas] = useState(regras.nuncaGuardar.join('\n'))
@@ -41,7 +41,7 @@ export function Regras({
     setErro('')
     try {
       await api.ajusta(ws, { ajustes: { cerebro: { ...regras, ...d } } })
-      await recarrega()
+      await reload()
     } catch (x) {
       setErro((x as Error).message)
     }
@@ -86,7 +86,7 @@ export function Regras({
     try {
       const { regras: r, arquivos: fs } = await api.exportaCerebro(ws)
       const blob = zipa([...fs, { caminho: 'regras-do-cerebro.json', conteudo: JSON.stringify(r, null, 2) }])
-      await baixa(`cerebro-${ws}.zip`, blob)
+      await download(`cerebro-${ws}.zip`, blob)
     } catch (x) {
       setErro((x as Error).message)
     }
@@ -140,13 +140,13 @@ export function Regras({
                 <b>{m.nome}</b>
                 <span className="espaco" />
                 {ja ? (
-                  <Etiqueta papel="pronto" icone="ok">
+                  <Label papel="pronto" icone="ok">
                     {t('library.rules.applied')}
-                  </Etiqueta>
+                  </Label>
                 ) : (
-                  <Botao pequeno tipo="secundario" disabled={!podeMudar} onClick={() => aplica(k)}>
+                  <Button pequeno tipo="secundario" disabled={!podeMudar} onClick={() => aplica(k)}>
                     {t('library.rules.apply')}
-                  </Botao>
+                  </Button>
                 )}
               </div>
               <p className="discreto pequeno">{m.descricao}</p>
@@ -188,7 +188,7 @@ export function Regras({
               </span>
             </div>
             <div className="cerebro-tipo-controles">
-              <Segmentado
+              <Segmented
                 rotulo={t('library.rules.whoWrites', { name: tp.nome })}
                 valor={tp.escrita}
                 muda={(v) => podeMudar && mudaTipo(tp.id, { escrita: v })}
@@ -198,7 +198,7 @@ export function Regras({
                   { valor: 'pessoas', texto: t('library.rules.onlyPeople') },
                 ]}
               />
-              <Escolha
+              <Choice
                 valor={tp.revisarDias === null ? 'nunca' : String(tp.revisarDias)}
                 opcoes={prazos}
                 muda={(v) => mudaTipo(tp.id, { revisarDias: v === 'nunca' ? null : Number(v) })}
@@ -216,7 +216,7 @@ export function Regras({
                 disabled={!podeMudar}
                 onClick={() => salva({ tipos: regras.tipos.filter((x) => x.id !== tp.id) })}
               >
-                <Icone nome="x" tamanho={14} />
+                <Icon nome="x" tamanho={14} />
               </button>
             </div>
           </li>
@@ -236,9 +236,9 @@ export function Regras({
             placeholder={t('library.rules.newType')}
             maxLength={40}
           />
-          <Botao pequeno tipo="secundario" type="submit" disabled={!novo.trim()}>
+          <Button pequeno tipo="secundario" type="submit" disabled={!novo.trim()}>
             {t('library.rules.createType')}
-          </Botao>
+          </Button>
         </form>
       )}
 
@@ -277,7 +277,7 @@ export function Regras({
             <span className="discreto pequeno">{t('library.rules.readSizeHint')}</span>
           </span>
           <span className="espaco" />
-          <Segmentado
+          <Segmented
             rotulo={t('library.rules.readSizeLabel')}
             valor={String(regras.orcamento)}
             muda={(v) => podeMudar && salva({ orcamento: Number(v) })}
@@ -316,13 +316,13 @@ export function Regras({
       <h3>{t('library.rules.transfer')}</h3>
       <p className="discreto pequeno">{t('library.rules.transferHint')}</p>
       <div className="linha">
-        <Botao pequeno tipo="secundario" icone="download" onClick={exporta}>
+        <Button pequeno tipo="secundario" icone="download" onClick={exporta}>
           {t('library.rules.export')}
-        </Botao>
-        <Botao pequeno tipo="secundario" disabled={!podeImportar} onClick={() => arquivos.current?.click()}>
+        </Button>
+        <Button pequeno tipo="secundario" disabled={!podeImportar} onClick={() => arquivos.current?.click()}>
           {t('library.rules.importFiles')}
-        </Botao>
-        <Botao
+        </Button>
+        <Button
           pequeno
           tipo="fantasma"
           icone="pasta"
@@ -330,7 +330,7 @@ export function Regras({
           onClick={() => pasta.current?.click()}
         >
           {t('library.rules.importFolder')}
-        </Botao>
+        </Button>
         <input
           ref={arquivos}
           type="file"

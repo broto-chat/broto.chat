@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { api } from '../../../cliente/api'
 import { useT } from '../../../comum/i18n'
-import { useCarrega } from '../../../ganchos/carga'
-import { Botao } from '../../../primitivas/base'
-import { Icone } from '../../../primitivas/Icone'
+import { useLoad } from '../../../ganchos/load'
+import { Button } from '../../../primitivas/base'
+import { Icon } from '../../../primitivas/Icon'
 import { Modal } from '../../../primitivas/Modal'
 
 type Notas = Awaited<ReturnType<typeof api.notasVersao>>
@@ -11,7 +11,7 @@ type Notas = Awaited<ReturnType<typeof api.notasVersao>>
 export function Novidades() {
   const { t } = useT()
   const [n, setN] = useState<Notas | null>(null)
-  useCarrega(
+  useLoad(
     (vivo) =>
       api
         .notasVersao()
@@ -35,16 +35,16 @@ export function Novidades() {
       rodape={
         <>
           <span className="espaco" />
-          <Botao tipo="principal" onClick={entendi}>
+          <Button tipo="principal" onClick={entendi}>
             {t('settings.server.news.gotIt')}
-          </Botao>
+          </Button>
         </>
       }
     >
       {n.passos.length > 0 && (
         <section className="novidades-passos" aria-label={t('settings.server.news.afterUpdate')}>
           <h3>
-            <Icone nome="aviso" tamanho={14} />
+            <Icon nome="aviso" tamanho={14} />
             {t('settings.server.news.afterUpdate')}
           </h3>
           <ul>
@@ -52,7 +52,7 @@ export function Novidades() {
               <li key={p.tipo}>
                 <span>{p.texto}</span>
                 {p.ir && (
-                  <Botao
+                  <Button
                     tipo="fantasma"
                     pequeno
                     onClick={() => {
@@ -61,7 +61,7 @@ export function Novidades() {
                     }}
                   >
                     {t('settings.server.news.open')}
-                  </Botao>
+                  </Button>
                 )}
               </li>
             ))}

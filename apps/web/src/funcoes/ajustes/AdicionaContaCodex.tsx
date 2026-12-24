@@ -1,11 +1,11 @@
 import type { AiAccount } from '@broto/types'
 import { type FormEvent, useRef, useState } from 'react'
-import { codex, type EntradaCodex } from '../../cliente/codex'
+import { type CodexLogin, codex } from '../../cliente/codex'
 import { useT } from '../../comum/i18n'
-import { useCancelaEntradaAoSair } from '../../ganchos/contas'
-import { useIntervalo } from '../../ganchos/tempo'
-import { Botao, Campo, Segmentado } from '../../primitivas/base'
-import { Icone } from '../../primitivas/Icone'
+import { useCancelInputOnExit } from '../../ganchos/accounts'
+import { useInterval } from '../../ganchos/time'
+import { Button, Field, Segmented } from '../../primitivas/base'
+import { Icon } from '../../primitivas/Icon'
 import { Modal } from '../../primitivas/Modal'
 
 type Modo = 'chatgpt' | 'chave'
@@ -27,15 +27,15 @@ export function AdicionaContaCodex({
   const [modo, setModo] = useState<Modo>('chatgpt')
   const [apelido, setApelido] = useState('')
   const [chave, setChave] = useState('')
-  const [entrada, setEntrada] = useState<EntradaCodex | null>(null)
+  const [entrada, setEntrada] = useState<CodexLogin | null>(null)
   const [erro, setErro] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const [copiado, setCopiado] = useState(false)
   const aberta = useRef<string | null>(null)
-  useCancelaEntradaAoSair(ws, (w) => {
+  useCancelInputOnExit(ws, (w) => {
     if (aberta.current) void codex.cancela(w, aberta.current).catch(() => {})
   })
-  useIntervalo(
+  useInterval(
     () =>
       entrada &&
       codex
@@ -101,18 +101,18 @@ export function AdicionaContaCodex({
       largura="medio"
       rodape={
         <>
-          <Botao tipo="fantasma" onClick={volta ?? fecha}>
+          <Button tipo="fantasma" onClick={volta ?? fecha}>
             {volta ? t('settings.codex.back') : t('settings.codex.cancel')}
-          </Botao>
-          <Botao tipo="principal" type="submit" form="adiciona-codex" disabled={!podeEnviar || ocupado}>
+          </Button>
+          <Button tipo="principal" type="submit" form="adiciona-codex" disabled={!podeEnviar || ocupado}>
             {ocupado ? t('settings.codex.checking') : t('settings.codex.connect')}
-          </Botao>
+          </Button>
         </>
       }
     >
       <form id="adiciona-codex" className="pilha" onSubmit={envia}>
         {!reentra && (
-          <Segmentado
+          <Segmented
             rotulo={t('settings.codex.how')}
             valor={modo}
             opcoes={[
@@ -126,17 +126,17 @@ export function AdicionaContaCodex({
           />
         )}
         {!reentra && (
-          <Campo rotulo={t('settings.codex.name')} dica={t('settings.codex.name.hint')}>
+          <Field rotulo={t('settings.codex.name')} dica={t('settings.codex.name.hint')}>
             <input
               value={apelido}
               maxLength={80}
               onChange={(e) => setApelido(e.target.value)}
               placeholder={t('settings.codex.name.placeholder')}
             />
-          </Campo>
+          </Field>
         )}
         {modo === 'chave' ? (
-          <Campo rotulo={t('settings.codex.mode.key')} dica={t('settings.codex.key.hint')}>
+          <Field rotulo={t('settings.codex.mode.key')} dica={t('settings.codex.key.hint')}>
             <input
               type="password"
               value={chave}
@@ -144,23 +144,23 @@ export function AdicionaContaCodex({
               onChange={(e) => setChave(e.target.value)}
               placeholder={t('settings.codex.key.placeholder')}
             />
-          </Campo>
+          </Field>
         ) : (
           <ol className="passos-entrada">
             <li>
               <span>{t('settings.codex.step1')}</span>
-              <Botao pequeno onClick={pegaCodigo} disabled={ocupado || entrou}>
+              <Button pequeno onClick={pegaCodigo} disabled={ocupado || entrou}>
                 {entrada ? t('settings.codex.getAnother') : t('settings.codex.getCode')}
-              </Botao>
+              </Button>
             </li>
             {entrada && (
               <li>
                 <span>{t('settings.codex.step2')}</span>
                 <span className="codigo-entrada">
                   <strong>{entrada.codigo}</strong>
-                  <Botao pequeno tipo="fantasma" onClick={copia}>
+                  <Button pequeno tipo="fantasma" onClick={copia}>
                     {copiado ? t('settings.codex.copied') : t('settings.codex.copy')}
-                  </Botao>
+                  </Button>
                   <a href={entrada.url} target="_blank" rel="noopener noreferrer" className="link-botao">
                     {t('settings.codex.openPage')}
                   </a>
@@ -171,7 +171,7 @@ export function AdicionaContaCodex({
               <li role="status">
                 {entrou ? (
                   <span>
-                    <Icone nome="ok" tamanho={14} /> {t('settings.codex.signedIn')}
+                    <Icon nome="ok" tamanho={14} /> {t('settings.codex.signedIn')}
                   </span>
                 ) : (
                   <span className="discreto">
@@ -183,7 +183,7 @@ export function AdicionaContaCodex({
           </ol>
         )}
         <p className="discreto pequeno">
-          <Icone nome="cadeado" tamanho={12} /> {t('settings.codex.privacy')}
+          <Icon nome="cadeado" tamanho={12} /> {t('settings.codex.privacy')}
         </p>
         {erro && (
           <p className="erro-texto pequeno" role="alert">

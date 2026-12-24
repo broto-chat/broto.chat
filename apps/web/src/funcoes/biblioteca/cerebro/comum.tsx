@@ -1,8 +1,8 @@
 import { agentColor } from '@broto/tokens'
 import { type NoteType, screenLocale, type WikiPage } from '@broto/types'
 import type { ReactNode } from 'react'
-import { type Chave, t, useT } from '../../../comum/i18n'
-import { Icone } from '../../../primitivas/Icone'
+import { type Key, t, useT } from '../../../comum/i18n'
+import { Icon } from '../../../primitivas/Icon'
 
 export const ordena = (x: WikiPage, y: WikiPage) =>
   Number(y.fixada) - Number(x.fixada) || y.atualizadoEm - x.atualizadoEm
@@ -20,36 +20,11 @@ export function Ponto({ cor }: { cor: string }) {
   return <span className="cerebro-ponto" style={{ background: agentColor[cor] ?? agentColor.ouro }} />
 }
 
-export function Atalho({
-  icone,
-  texto,
-  conta,
-  sel,
-  destaque,
-  onClick,
-}: {
-  icone: string
-  texto: string
-  conta?: number
-  sel: boolean
-  destaque?: boolean
-  onClick: () => void
-}) {
-  return (
-    <button type="button" className={`cerebro-atalho ${sel ? 'sel' : ''}`} onClick={onClick}>
-      <Icone nome={icone} tamanho={14} />
-      <span>{texto}</span>
-      <span className="espaco" />
-      {!!conta && <span className={`cerebro-conta ${destaque ? 'forte' : ''}`}>{conta}</span>}
-    </button>
-  )
-}
-
 export function Voltar({ abre }: { abre: (p: null) => void }) {
   const { t } = useT()
   return (
     <button type="button" className="link-botao so-celular" onClick={() => abre(null)}>
-      <Icone nome="esquerda" tamanho={14} /> {t('library.tab.brain')}
+      <Icon nome="esquerda" tamanho={14} /> {t('library.tab.brain')}
     </button>
   )
 }
@@ -60,13 +35,13 @@ export function ChipTipo({ tipo }: { tipo: NoteType }) {
       className="cerebro-chip"
       style={{ '--cor': agentColor[tipo.cor] ?? agentColor.ouro } as React.CSSProperties}
     >
-      <Icone nome={tipo.icone} tamanho={12} />
+      <Icon nome={tipo.icone} tamanho={12} />
       {tipo.nome}
     </span>
   )
 }
 
-export const ESCRITA: Record<NoteType['escrita'], Chave> = {
+export const ESCRITA: Record<NoteType['escrita'], Key> = {
   livre: 'library.brain.write.free',
   revisao: 'library.brain.write.review',
   pessoas: 'library.brain.write.people',
@@ -77,7 +52,7 @@ export type Autor = (tipo: string, quem: string | null) => { nome: string } | un
 export function Aviso({ icone, papel, children }: { icone: string; papel: string; children: ReactNode }) {
   return (
     <div className={`cerebro-aviso papel-${papel}`}>
-      <Icone nome={icone} tamanho={15} />
+      <Icon nome={icone} tamanho={15} />
       {children}
     </div>
   )

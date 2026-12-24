@@ -155,6 +155,7 @@
 }
 .precisa-fora .escolha-numero {
   display: grid;
+  background: transparent;
   place-items: center;
   width: 20px;
   height: 20px;
@@ -420,4 +421,298 @@
   background: var(--superficie);
   color: var(--texto);
   font-size: 13px;
+}
+
+.conversa-menu {
+  position: absolute;
+  z-index: 60;
+  top: calc(100% + 4px);
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  width: 240px;
+  padding: 6px;
+}
+.conversa-menu.fechado > :not(:has(.barra-voz)):not(.barra-voz) {
+  display: none;
+}
+.conversa-menu .barra-voz {
+  position: fixed;
+  top: 64px;
+}
+.conversa-menu hr {
+  margin: 6px 4px;
+  border: 0;
+  border-top: 1px solid var(--linha);
+}
+.seletor-fundo {
+  position: relative;
+}
+.conversa-menu .conversa-menu-linha {
+  position: static;
+  width: 100%;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--raio-controle);
+  background: transparent;
+  color: var(--texto);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.conversa-menu-linha > span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.conversa-menu-linha small,
+.conversa-menu-linha kbd {
+  font: inherit;
+  font-size: 12px;
+  color: var(--texto-fraco);
+}
+.conversa-menu .conversa-menu-linha:hover:not(:disabled),
+.conversa-menu .conversa-menu-linha[aria-expanded="true"] {
+  background: var(--superficie);
+}
+.conversa-menu .conversa-menu-linha:disabled {
+  opacity: 0.45;
+}
+.conversa-menu .painel-fundo {
+  width: 248px;
+  gap: 0;
+  padding: 6px;
+  border-radius: var(--raio-cartao);
+  background: var(--elevada);
+}
+.conversa-menu .painel-fundo .discreto {
+  padding: 6px 10px 2px;
+}
+
+.sugestoes-campo {
+  width: min(296px, calc(100% - 16px));
+  left: 0;
+}
+.sugestoes-campo button {
+  height: 42px;
+}
+.sugestoes-campo button.sel,
+.sugestoes-campo button:hover {
+  background: var(--superficie);
+}
+.sugestoes-campo .sugestao-funcao {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--texto-suave);
+}
+.sugestoes-campo .sugestao-enter {
+  font: inherit;
+  color: var(--texto-fraco);
+}
+.sugestoes-dica {
+  display: flex;
+  gap: 12px;
+  margin: 0;
+  padding: 6px 10px 4px;
+  font-size: 11px;
+  color: var(--texto-fraco);
+}
+
+.menu-modelo {
+  width: 298px;
+}
+.menu-modelo button.sel {
+  width: 100%;
+  background: var(--superficie);
+}
+.menu-modelo button.sel > .icone {
+  margin-left: auto;
+  color: var(--texto);
+}
+.menu-modelo > .menu-grupo:has(.segmentos) {
+  position: sticky;
+  bottom: -6px;
+  margin: 0 -6px -6px;
+  padding: 4px 6px 6px;
+  background: var(--elevada);
+}
+
+.faixa-pausado {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 45px;
+  padding: 6px 12px 6px 24px;
+  border-bottom: 1px solid var(--linha);
+  background: var(--superficie);
+  font-size: 13px;
+}
+.faixa-pausado > span {
+  flex: 1;
+}
+
+.texto .bloco-codigo {
+  margin: 6px 0;
+  overflow: hidden;
+  border-radius: var(--raio-controle);
+  background: var(--superficie);
+}
+.bloco-codigo-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 28px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--linha);
+  font-size: 12px;
+  color: var(--texto-fraco);
+}
+.bloco-codigo-topo button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--texto-suave);
+  font: inherit;
+  cursor: pointer;
+}
+.texto .bloco-codigo pre.codigo {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.texto .tabela-md {
+  border: 0;
+  border-radius: var(--raio-controle);
+  background: var(--superficie);
+}
+.texto .tabela-md th {
+  font-weight: 500;
+  color: var(--texto-suave);
+  background: transparent;
+}
+.texto .tabela-md th,
+.texto .tabela-md td {
+  border-left: 0;
+  border-right: 0;
+  font-size: 13px;
+}
+
+.cartao-arquivo {
+  border: 0;
+  border-radius: var(--raio-cartao);
+  background: var(--superficie);
+  max-width: 100%;
+  width: 100%;
+}
+.arquivo-icone {
+  width: auto;
+  min-width: 34px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: var(--raio-chip);
+  background: var(--elevada);
+  color: var(--texto-suave);
+  font-family: var(--fonte-codigo);
+  font-size: 10px;
+}
+.cartao-arquivo .link-botao {
+  font-size: 13px;
+}
+
+.cartao-aprovacao.approved,
+.cartao-aprovacao.declined,
+.cartao-aprovacao.expired {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "selo titulo acao"
+    "selo rastro acao";
+  align-items: center;
+  column-gap: 12px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: var(--raio-cartao);
+  background: var(--superficie);
+}
+.cartao-aprovacao:not(.pending) .cartao-aprovacao-topo {
+  grid-area: selo;
+}
+.cartao-aprovacao:not(.pending) .cartao-aprovacao-topo > .discreto {
+  display: none;
+}
+.cartao-aprovacao:not(.pending) .cartao-aprovacao-selo {
+  padding: 2px 8px;
+  border-radius: var(--raio-chip);
+  background: var(--elevada);
+  font-size: 12px;
+}
+.cartao-aprovacao:not(.pending) .cartao-aprovacao-titulo {
+  grid-area: titulo;
+  font-size: 13px;
+}
+.cartao-aprovacao:not(.pending) .cartao-aprovacao-rastro {
+  grid-area: rastro;
+  font-size: 12px;
+}
+.cartao-aprovacao:not(.pending) .cartao-aprovacao-detalhe {
+  grid-area: acao;
+  font-size: 12px;
+}
+.cartao-aprovacao:not(.pending) .cartao-aprovacao-detalhe[open] {
+  grid-area: auto;
+  grid-column: 1 / -1;
+}
+.conversa-topo-nome {
+  display: contents;
+}
+.conversa-topo-estado {
+  display: none;
+}
+@media (max-width: 47.5rem) {
+  .conversa-topo-nome {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .conversa-topo-estado {
+    display: block;
+    font-size: 12px;
+    line-height: 15px;
+  }
+  .conversa-topo-estado.pede {
+    color: var(--atencao);
+  }
+  .conversa-topo-estado.vivo {
+    color: var(--ao-vivo);
+  }
+}
+@media (min-width: 47.5rem) and (max-width: 80rem) {
+  .conversa-tela {
+    position: relative;
+  }
+  .painel-direito {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    bottom: 8px;
+    z-index: 5;
+    max-width: calc(100% - 16px);
+    border: 1px solid var(--linha);
+    border-radius: 16px;
+    background: var(--fundo);
+    box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--fundo) 55%, transparent);
+  }
 }

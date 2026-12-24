@@ -208,7 +208,7 @@ export function aiAccountsRoutes({
         account.id,
       )
     } else {
-      const base = b.apelido || (email ? `Claude ${email.split('@')[0]}` : 'Claude')
+      const base = b.apelido || 'Claude'
       let nickname = base
       for (
         let i = 2;

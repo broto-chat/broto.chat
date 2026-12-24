@@ -148,7 +148,7 @@ export function planeja(e: Run, a: Agent): Plan {
           execucaoId: e.id,
           conversaId: e.conversaId,
           titulo: 'Organize finance access',
-          porque: `Nobody but you sees the spending. A Finance role fixes that; I invite ${email} and give the lead role to Júseiva, who already approves the sales work.`,
+          porque: `Nobody but you sees the spending. A Finance role fixes that; I invite ${email} and give the lead role to Júlia, who already approves the sales work.`,
           itens: [
             {
               tipo: 'criar_cargo',
@@ -181,7 +181,7 @@ export function planeja(e: Run, a: Agent): Plan {
         notify({ tipo: 'proposta', proposta: pr })
         return {
           texto:
-            'I put together a proposal: a Finance role, the invitation and more access for Júseiva. Nothing changes until you apply it, and everything stays in the history so you can undo it.',
+            'I put together a proposal: a Finance role, the invitation and more access for Júlia. Nothing changes until you apply it, and everything stays in the history so you can undo it.',
           partes: [{ tipo: 'proposal', propostaId: pr.id }],
         }
       },

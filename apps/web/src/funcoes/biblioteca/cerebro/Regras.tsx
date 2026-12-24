@@ -1,7 +1,7 @@
 import { BRAIN_MODELS, type BrainRules, type NoteType, type WikiPage } from '@broto/types'
 import { useRef, useState } from 'react'
 import { api } from '../../../cliente/api'
-import { pode, recarrega, useEstado } from '../../../cliente/store'
+import { can, reload, useEstado } from '../../../cliente/store'
 import { useT } from '../../../comum/i18n'
 import { baixa } from '../../../primitivas/baixar'
 import { Botao, Etiqueta, Interruptor, Segmentado } from '../../../primitivas/base'
@@ -28,8 +28,8 @@ export function Regras({
     { valor: '365', rotulo: t('library.rules.due.yearly') },
   ]
   const ws = useEstado((e) => e.ws) as string
-  const podeMudar = pode('workspace.ajustes')
-  const podeImportar = pode('wiki.editar')
+  const podeMudar = can('workspace.ajustes')
+  const podeImportar = can('wiki.editar')
   const [erro, setErro] = useState('')
   const [aviso, setAviso] = useState('')
   const [proibidas, setProibidas] = useState(regras.nuncaGuardar.join('\n'))
@@ -41,7 +41,7 @@ export function Regras({
     setErro('')
     try {
       await api.ajusta(ws, { ajustes: { cerebro: { ...regras, ...d } } })
-      await recarrega()
+      await reload()
     } catch (x) {
       setErro((x as Error).message)
     }

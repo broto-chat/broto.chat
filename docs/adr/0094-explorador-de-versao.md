@@ -44,4 +44,6 @@ be an agent, as long as the fix loop is already reliable.
 
 Clicks happen once per function, on the desktop and in the light theme; the other screenshots do not
 click. On GitHub CI and as root, Chrome does not open with the system sandbox, so there is an option
-to open without it (and as root it applies on its own).
+to open without it (and as root it applies on its own). The conversation with Chrome goes over
+`--remote-debugging-pipe`, never over a port: the debugging port asks for no credential, and another
+user of the computer would read the open page.

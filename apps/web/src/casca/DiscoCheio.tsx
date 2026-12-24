@@ -1,13 +1,13 @@
 import { useState } from 'react'
-import { type EstadoDisco, EVENTO_DISCO_CHEIO } from '../cliente/api'
-import { idiomaAtual, useT } from '../comum/i18n'
+import { type DiskState, FULL_DISK_EVENT } from '../cliente/api'
+import { currentLanguage, useT } from '../comum/i18n'
 import { useAvisos } from '../ganchos/avisos'
 import { useCarrega } from '../ganchos/carga'
 import { useEvento } from '../ganchos/evento'
 import { useIntervalo } from '../ganchos/tempo'
 
 const emGb = (b: number) =>
-  `${(b / 1024 ** 3).toLocaleString(idiomaAtual(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} GB`
+  `${(b / 1024 ** 3).toLocaleString(currentLanguage(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} GB`
 
 async function confere(): Promise<boolean | null> {
   try {
@@ -20,7 +20,7 @@ async function confere(): Promise<boolean | null> {
 }
 
 export function DiscoCheio() {
-  const [disco, setDisco] = useState<EstadoDisco | null>(null)
+  const [disco, setDisco] = useState<DiskState | null>(null)
 
   useCarrega(
     () =>
@@ -29,7 +29,7 @@ export function DiscoCheio() {
       }),
     [],
   )
-  useEvento('janela', EVENTO_DISCO_CHEIO, (ev) => setDisco((ev as CustomEvent<EstadoDisco>).detail))
+  useEvento('janela', FULL_DISK_EVENT, (ev) => setDisco((ev as CustomEvent<DiskState>).detail))
   useAvisos((a) => {
     if (a.tipo === 'disco') setDisco(a.travado ? a : null)
   })
@@ -55,7 +55,7 @@ export function DiscoCheio() {
   )
 }
 
-export function CartaoDiscoCheio({ disco, conferir }: { disco: EstadoDisco; conferir: () => void }) {
+export function CartaoDiscoCheio({ disco, conferir }: { disco: DiskState; conferir: () => void }) {
   const { t } = useT()
   return (
     <div className="disco-cheio" role="alertdialog" aria-modal="true" aria-labelledby="disco-cheio-titulo">

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { vai } from '../../cliente/rota'
+import { go } from '../../cliente/route'
 import { useEstado } from '../../cliente/store'
 import { useAvisos } from '../../ganchos/avisos'
 import { useAcoesNaJanela, useMandaParaOApp } from '../../ganchos/ponte'
@@ -84,7 +84,7 @@ export function useReuniaoNoApp() {
           gravar: async (o?: { eventoId?: string; titulo?: string }) => {
             try {
               const r = await comecaReuniao(ws, o?.titulo || tituloDeAgora(), o?.eventoId)
-              vai(`/w/${ws}/reunioes/${r.id}`)
+              go(`/w/${ws}/reunioes/${r.id}`)
             } catch (e) {
               avisa((e as Error).message, { erro: true })
             }
@@ -92,7 +92,7 @@ export function useReuniaoNoApp() {
           terminar: () => terminaReuniao(),
           abrir: () => {
             const id = antes.current?.reuniaoId ?? escrevendo?.id
-            vai(id ? `/w/${ws}/reunioes/${id}` : `/w/${ws}/reunioes`)
+            go(id ? `/w/${ws}/reunioes/${id}` : `/w/${ws}/reunioes`)
           },
         }
       : null,

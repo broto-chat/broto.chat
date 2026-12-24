@@ -1,7 +1,7 @@
 import type { ComputerState, UpdateState } from '@broto/types'
 import { useCallback, useState, useSyncExternalStore } from 'react'
-import { api, ErroApi } from '../../../cliente/api'
-import { vai } from '../../../cliente/rota'
+import { ApiError, api } from '../../../cliente/api'
+import { go } from '../../../cliente/route'
 import { useEstado } from '../../../cliente/store'
 import { useT } from '../../../comum/i18n'
 import { useMudancasDoComputador } from '../../../ganchos/ponte'
@@ -31,7 +31,7 @@ const carrega = () =>
     .atualizacao()
     .then(publica)
     .catch((e) => {
-      if (e instanceof ErroApi && (e.status === 401 || e.status === 403)) publica(null)
+      if (e instanceof ApiError && (e.status === 401 || e.status === 403)) publica(null)
     })
 
 let esperando = false

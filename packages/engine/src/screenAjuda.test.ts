@@ -39,6 +39,7 @@ function prepare(calls: Call[], teamWithMachine = true) {
   const central: EngineMachines = {
     ligada: () => true,
     assumidaPor: () => assumed,
+    wait: async () => {},
     async pede<T>(_m: Id, o: Order) {
       orders.push(o)
       return { png: 'iVBORw0KGgo=', largura: 1280, altura: 800 } as T

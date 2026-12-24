@@ -1,8 +1,8 @@
 import type { Agent } from '@broto/types'
 import { useEstado } from '../../cliente/store'
+import { agentSituation, type Tom } from '../../comum/agentSituation'
 import { useT } from '../../comum/i18n'
-import { pedidosPorAgente } from '../../comum/pedidos'
-import { situacaoDoAgente, type Tom } from '../../comum/situacaoDoAgente'
+import { requestsByAgent } from '../../comum/requests'
 import { duracao } from '../../primitivas/base'
 
 export function CorpoDoEstado({ agente, tom }: { agente: Agent; tom: Tom }) {
@@ -20,6 +20,6 @@ export function CorpoDoEstado({ agente, tom }: { agente: Agent; tom: Tom }) {
 export function EstadoNoTopo({ agente }: { agente: Agent }) {
   const itens = useEstado((e) => e.caixa?.itens)
   const aprovacoes = useEstado((e) => e.painel?.aprovacoes)
-  const pedido = pedidosPorAgente(itens, aprovacoes ?? []).get(agente.id)
-  return <CorpoDoEstado agente={agente} tom={situacaoDoAgente(agente, pedido).tom} />
+  const pedido = requestsByAgent(itens, aprovacoes ?? []).get(agente.id)
+  return <CorpoDoEstado agente={agente} tom={agentSituation(agente, pedido).tom} />
 }

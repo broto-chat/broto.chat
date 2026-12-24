@@ -1,9 +1,9 @@
 import type { OperationPanel, QueuePriority } from '@broto/types'
 import { type ReactNode, useRef, useState } from 'react'
 import { api } from '../../cliente/api'
-import { vai } from '../../cliente/rota'
+import { go } from '../../cliente/route'
 import { useEstado } from '../../cliente/store'
-import { type Chave, useT } from '../../comum/i18n'
+import { type Key, useT } from '../../comum/i18n'
 import { useCarrega } from '../../ganchos/carga'
 import { Broto } from '../../primitivas/Broto'
 import { quando } from '../../primitivas/base'
@@ -13,7 +13,7 @@ import { LacoProjeto } from './LacoProjeto'
 import { PrsVerificados } from './PrsVerificados'
 import { RegrasDoContrato } from './RegrasDoContrato'
 
-const PRIORIDADE: Record<QueuePriority, Chave> = {
+const PRIORIDADE: Record<QueuePriority, Key> = {
   conversa: 'work.operation.priority.chat',
   tarefa: 'work.operation.priority.task',
   outro: 'work.operation.priority.other',
@@ -144,7 +144,7 @@ export function Operacao() {
                       {a.trabalho && ` · ${quando(a.trabalho.desde)}`}
                     </span>
                   </div>
-                  <button type="button" className="secoes-botao mini" onClick={() => vai(`/w/${ws}/caixa`)}>
+                  <button type="button" className="secoes-botao mini" onClick={() => go(`/w/${ws}/caixa`)}>
                     {t('work.operation.answer')}
                   </button>
                 </li>
@@ -186,7 +186,7 @@ export function Operacao() {
                 key={a.id}
                 type="button"
                 className={a.estado === 'sleeping' ? 'dorme' : ''}
-                onClick={() => vai(`/w/${ws}/a/${a.id}/visao`)}
+                onClick={() => go(`/w/${ws}/a/${a.id}/visao`)}
               >
                 {broto(a.id, 22)}
                 <span>{a.nome}</span>

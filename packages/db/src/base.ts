@@ -2,6 +2,7 @@ import { Database } from 'bun:sqlite'
 import { chmodSync, existsSync } from 'node:fs'
 import { ENGLISH_SCHEMA } from './englishSchema'
 import { type Line, s, triggerHash } from './lines'
+import { repairMigrationOrder } from './migrationRepair'
 import { MIGRATIONS } from './migrations'
 import { ENGLISH_NAME_MIGRATION } from './nameMigration'
 
@@ -31,6 +32,7 @@ export class BaseDatabase {
       })()
       version = ENGLISH_SCHEMA_VERSION
     }
+    version = repairMigrationOrder(this.sql, version)
     for (let i = version; i < MIGRATIONS.length; i++) {
       this.sql.transaction(() => {
         this.sql.exec(MIGRATIONS[i] as string)

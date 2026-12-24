@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { api } from '../../cliente/api'
-import { type Chave, idiomaAtual, useT } from '../../comum/i18n'
+import { currentLanguage, type Key, useT } from '../../comum/i18n'
 import { useCarrega } from '../../ganchos/carga'
 import { useFoco } from '../../ganchos/dom'
 import { useDepois } from '../../ganchos/tempo'
@@ -18,7 +18,7 @@ import {
   temSuporte,
 } from './regrasDosAvisos'
 
-const SELO: Record<EstadoDoCartao, { papel: Papel; texto: Chave }> = {
+const SELO: Record<EstadoDoCartao, { papel: Papel; texto: Key }> = {
   carregando: { papel: 'neutro', texto: 'settings.notifications.push.badge.loading' },
   'sem-suporte': { papel: 'neutro', texto: 'settings.notifications.push.badge.unsupported' },
   desligado: { papel: 'neutro', texto: 'settings.notifications.push.badge.off' },
@@ -26,7 +26,7 @@ const SELO: Record<EstadoDoCartao, { papel: Papel; texto: Chave }> = {
   ligado: { papel: 'pronto', texto: 'settings.notifications.push.badge.on' },
 }
 
-const DESCRICAO: Record<Exclude<EstadoDoCartao, 'carregando'>, Chave> = {
+const DESCRICAO: Record<Exclude<EstadoDoCartao, 'carregando'>, Key> = {
   'sem-suporte': 'settings.notifications.push.desc.unsupported',
   desligado: 'settings.notifications.push.desc.off',
   bloqueado: 'settings.notifications.push.desc.blocked',
@@ -58,7 +58,7 @@ export function AvisosNavegador() {
   const [versao, setVersao] = useState(0)
   const [aguardando, setAguardando] = useState(false)
   const [erroLigar, setErroLigar] = useState(false)
-  const [teste, setTeste] = useState<Chave | null>(null)
+  const [teste, setTeste] = useState<Key | null>(null)
   const [confirma, setConfirma] = useState<string | null>(null)
   const lista$ = useRef<HTMLUListElement>(null)
   const voltaPara = useRef<string | null>(null)
@@ -238,7 +238,9 @@ export function AvisosNavegador() {
                       )}
                     </span>
                     <span className="item-sub">
-                      {t('settings.notifications.push.since', { data: ligadoEm(a.criadoEm, idiomaAtual()) })}
+                      {t('settings.notifications.push.since', {
+                        data: ligadoEm(a.criadoEm, currentLanguage()),
+                      })}
                     </span>
                   </div>
                   {confirma === a.id ? (

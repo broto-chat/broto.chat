@@ -1,6 +1,6 @@
 import { type Access, type ActionCategory, type Agent as Ag, effectiveAccess } from '@broto/types'
 import { type ReactNode, useState } from 'react'
-import { vai } from '../../cliente/rota'
+import { go } from '../../cliente/route'
 import { useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
 import { camadasDoAgente, decideCategoria, Efeito, heranca, Regras } from '../../primitivas/Autonomia'
@@ -139,7 +139,7 @@ export function AcessoAba({ agente }: { agente: Ag }) {
           <button
             type="button"
             className="tm-link pf-pequeno"
-            onClick={() => vai(`/w/${agente.workspaceId}/ajustes/apps`)}
+            onClick={() => go(`/w/${agente.workspaceId}/ajustes/apps`)}
           >
             {t('agent.access.connectApp')}
           </button>

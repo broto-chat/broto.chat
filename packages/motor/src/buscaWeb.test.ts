@@ -54,7 +54,7 @@ describe('buscaNaWeb', () => {
         resolver,
         fetch: (async (u: string) => {
           pedidos.push(u)
-          if (new URL(u).hostname.endsWith('brave.com')) return new Response('limite', { status: 429 })
+          if (u.includes('brave.com')) return new Response('limite', { status: 429 })
           return Response.json({
             results: [
               { title: 'Um', url: 'https://um.com', content: 'primeiro' },

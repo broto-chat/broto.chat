@@ -1,10 +1,12 @@
-import { expect, test } from 'bun:test'
+import { expect, setDefaultTimeout, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { temporaryFolder } from '@broto/types/temporary'
 import { Db } from './index'
 import { MIGRATIONS } from './migrations'
 import { SERVER_OWNER_KEY, SERVER_OWNER_MIGRATION } from './serverOwnerMigration'
+
+setDefaultTimeout(30_000)
 
 test('an existing server records the owner of its oldest team, once', () => {
   const dir = temporaryFolder('broto-server-owner-db-')

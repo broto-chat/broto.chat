@@ -219,7 +219,7 @@ describe('Claude accounts by login', () => {
       plano: 'max',
       estado: 'active',
     })
-    expect(r.dados.apelido).toBe('Claude ana')
+    expect(r.dados.apelido).toBe('Claude')
     const folder = join(dir, 'contas-ia', r.dados.id)
     expect(existsSync(folder)).toBe(true)
     expect(statSync(folder).mode & 0o777).toBe(0o700)
@@ -227,6 +227,20 @@ describe('Claude accounts by login', () => {
     expect(JSON.stringify(r.dados)).not.toContain('bom#')
     // a entrada acabou: o mesmo código não serve de novo
     expect((await owner('GET', `${base()}/claude/logins/${e.dados.id}`)).status).toBe(404)
+  })
+
+  test('the default name of a Claude account never takes anything from the email', async () => {
+    const e = await owner('POST', `${base()}/claude/sign-in`, {})
+    const r = await owner('POST', `${base()}/claude/logins/${e.dados.id}/code`, {
+      codigo: 'bom#bruna.souza@x.co',
+    })
+    expect(r.status).toBe(201)
+    expect(r.dados.apelido).toBe('Claude 2')
+    const audit = await owner('GET', `/api/w/${ws}/audit`)
+    expect(audit.status).toBe(200)
+    expect(audit.texto).toContain('Connected the Claude account Claude 2')
+    expect(audit.texto).not.toContain('bruna')
+    await owner('DELETE', `${base()}/${r.dados.id}`)
   })
 
   test('the same Claude account twice is refused and the new folder disappears', async () => {

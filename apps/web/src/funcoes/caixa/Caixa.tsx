@@ -10,6 +10,7 @@ import { DA_CAIXA } from '../../comum/contagemDaCaixa'
 import { idiomaAtual, useT } from '../../comum/i18n'
 import { useCarrega } from '../../ganchos/carga'
 import { useEvento } from '../../ganchos/evento'
+import { useQuandoMuda } from '../../ganchos/quandoMuda'
 import { BotaoAprovar, type ComoAprovou } from '../../primitivas/BotaoAprovar'
 import { Broto } from '../../primitivas/Broto'
 import { duracao, hora, iniciais } from '../../primitivas/base'
@@ -21,6 +22,7 @@ import { AGORA_A_VISTA, agoraAVista } from './agora'
 import { agrupaFalhas, type ItemAgrupado } from './caixaAgrupa'
 import { aprovacaoDe, digitando, frase, useCaixa } from './itens'
 import { Petalas } from './Petalas'
+import { createShortcut } from './shortcut'
 import { curto, ha } from './tempo'
 
 const DIA = 86_400_000
@@ -229,16 +231,18 @@ export function Aprovar({ id, teclado, sempre }: { id: string; teclado?: boolean
     }
   }
   const cofre = ap?.ferramenta === 'cofre_pedir'
+  const [shortcut] = useState(() => createShortcut())
+  const target = teclado && ap && !cofre ? `${ap.id}:${ap.versao}` : null
+  useQuandoMuda([target], () => shortcut.aim(target))
   useEvento(
     'janela',
     'keydown',
     (e) => {
       if (digitando(e) || ocupado || !ap) return
-      const tecla = e.key.toLowerCase()
-      if (tecla === 'a' && !ap.irreversivel) decide('approved', { metodo: 'tap' })
-      else if (tecla === 'r') decide('declined')
+      const decision = shortcut.decision(e, Boolean(ap.irreversivel))
+      if (decision) decide(decision, decision === 'approved' ? { metodo: 'tap' } : undefined)
     },
-    { ligado: Boolean(teclado) && !cofre },
+    { ligado: target !== null },
   )
   if (ap && cofre) return <FormSegredo aprovacao={ap} compacto />
   const recusar = (

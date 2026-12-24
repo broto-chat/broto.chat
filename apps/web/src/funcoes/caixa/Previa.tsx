@@ -96,7 +96,7 @@ export function Previa({
               ) : ap.ferramenta === 'pedir_ajuda_na_tela' ? (
                 <FormAjudaTela aprovacao={ap} />
               ) : (
-                <Aprovar id={ap.id} teclado sempre />
+                <Aprovar key={ap.id} id={ap.id} teclado sempre />
               )}
             </>
           ) : (

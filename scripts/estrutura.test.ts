@@ -15,9 +15,9 @@ test('boundaries: what is allowed, the package itself, package.json and exceptio
   expect(verificar('packages/engine/src/a.ts', "import type { T } from '@broto/types/agente'")).toEqual([])
   expect(verificar('apps/web/src/a/b.tsx', "import { y } from '../c'")).toEqual([])
   expect(verificar('apps/broto/src/main.ts', "import raiz from '../../../package.json'")).toEqual([])
-  expect(verificar('apps/web/src/casca/T.tsx', "import { valida } from '@broto/types/cron'")).toEqual([])
+  expect(verificar('apps/web/src/shell/T.tsx', "import { valida } from '@broto/types/cron'")).toEqual([])
   expect(
-    verificar('apps/web/src/casca/T.tsx', "import { valida } from '../../../../packages/engine/src/cron'"),
+    verificar('apps/web/src/shell/T.tsx', "import { valida } from '../../../../packages/engine/src/cron'"),
   ).toHaveLength(1)
   expect(verificar('apps/web/src/a.ts', 'const s = \'from "@broto/db" in a text\'')).toHaveLength(0)
   expect(destinoDe('apps/web/src/a.ts', 'react')).toBeUndefined()

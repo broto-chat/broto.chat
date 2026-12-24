@@ -37,13 +37,13 @@ export function usageRoutes(p: RequestRecord): ResponseRecord | undefined {
     }
     case 'uso': {
       if (r3 === 'agregado') {
-        const linhas = aiAccounts.slice(0, 1).map((c) => ({
+        const lines = aiAccounts.slice(0, 1).map((c) => ({
           conta: { id: c.id, apelido: c.apelido },
           execucoes: 48,
           entrada: 210400,
           saida: 41800,
         }))
-        return [200, { linhas }]
+        return [200, { linhas: lines }]
       }
       if (r3 === 'diario') {
         const days = Math.min(90, Number(p.busca.get('dias') ?? 30) || 30)

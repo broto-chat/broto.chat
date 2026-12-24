@@ -82,52 +82,55 @@ describe('boundaries between folders of an app', () => {
   const pegos = (arquivo: string, linha: string) => verificarPastas(arquivo, linha).map((v) => v.regra)
 
   test('a function does not import another one, but imports what is in its own folder', () => {
-    const conversa = 'apps/web/src/funcoes/conversation/Conversation.tsx'
+    const conversa = 'apps/web/src/functions/conversation/Conversation.tsx'
     expect(pegos(conversa, "import { Caixa } from '../caixa/Caixa'")).toEqual(['funcao-nao-importa-funcao'])
     expect(pegos(conversa, "import { Caixa } from '../caixa'")).toEqual(['funcao-nao-importa-funcao'])
     expect(pegos(conversa, "import { linha } from './linha'")).toEqual([])
-    expect(pegos(conversa, "import { api } from '../../cliente/api'")).toEqual([])
+    expect(pegos(conversa, "import { api } from '../../client/api'")).toEqual([])
     expect(
-      pegos('apps/web/src/funcoes/conversation/partes/Topo.tsx', "import { x } from '../linha'"),
+      pegos('apps/web/src/functions/conversation/partes/Topo.tsx', "import { x } from '../linha'"),
     ).toEqual([])
   })
 
   test('a loose file in funcoes/ (the contract and the generated list) is not another function', () => {
-    const rota = 'apps/web/src/funcoes/conversation/route.tsx'
+    const rota = 'apps/web/src/functions/conversation/route.tsx'
     const linha = "import type { AppFunction } from '../appFunction'"
-    const modulos = new Set(['apps/web/src/funcoes/appFunction'])
+    const modulos = new Set(['apps/web/src/functions/appFunction'])
     expect(verificarPastas(rota, linha, REGRAS_DE_PASTA, modulos)).toEqual([])
     expect(verificarPastas(rota, "import { x } from '../inbox'", REGRAS_DE_PASTA, modulos).length).toBe(1)
   })
 
   test('a primitive does not import client or function; hook and client do not import screens', () => {
-    const botao = 'apps/web/src/primitivas/Botao.tsx'
-    expect(pegos(botao, "import { api } from '../cliente/api'")).toEqual([
+    const botao = 'apps/web/src/primitives/Botao.tsx'
+    expect(pegos(botao, "import { api } from '../client/api'")).toEqual([
       'primitiva-nao-importa-cliente-nem-funcao',
     ])
-    expect(pegos(botao, "import { Caixa } from '../funcoes/caixa/Caixa'")).toEqual([
+    expect(pegos(botao, "import { Caixa } from '../functions/inbox/Inbox'")).toEqual([
       'primitiva-nao-importa-cliente-nem-funcao',
     ])
     expect(pegos(botao, "import { Icone } from './Icone'")).toEqual([])
-    expect(pegos('apps/web/src/cliente/store.ts', "import { Botao } from '../primitivas/Botao'")).toEqual([
+    expect(pegos('apps/web/src/client/store.ts', "import { Botao } from '../primitives/Botao'")).toEqual([
       'cliente-nao-importa-tela',
     ])
-    expect(pegos('apps/web/src/ganchos/useCarrega.ts', "import { api } from '../cliente/api'")).toEqual([])
+    expect(pegos('apps/web/src/hooks/useCarrega.ts', "import { api } from '../client/api'")).toEqual([])
     expect(
-      pegos('apps/web/src/ganchos/useCarrega.ts', "import { Lista } from '../funcoes/caixa/Lista'"),
+      pegos('apps/web/src/hooks/useCarrega.ts', "import { Lista } from '../functions/inbox/List'"),
     ).toEqual(['gancho-nao-importa-tela'])
   })
 
   test('the shell only finds the functions through the generated list', () => {
-    const casca = 'apps/web/src/casca/Shell.tsx'
-    const modulos = new Set(['apps/web/src/funcoes/index', 'apps/web/src/funcoes/conversation/Conversation'])
+    const casca = 'apps/web/src/shell/Shell.tsx'
+    const modulos = new Set([
+      'apps/web/src/functions/index',
+      'apps/web/src/functions/conversation/Conversation',
+    ])
     expect(
-      verificarPastas(casca, "import { FUNCTIONS } from '../funcoes/index'", REGRAS_DE_PASTA, modulos),
+      verificarPastas(casca, "import { FUNCTIONS } from '../functions/index'", REGRAS_DE_PASTA, modulos),
     ).toEqual([])
     expect(
       verificarPastas(
         casca,
-        "import { Conversa } from '../funcoes/conversa/Conversa'",
+        "import { Conversa } from '../functions/conversation/Conversation'",
         REGRAS_DE_PASTA,
         modulos,
       ).map((v) => v.regra),
@@ -153,9 +156,9 @@ describe('boundaries between folders of an app', () => {
     expect(pegos('apps/mobile/src/casca/Raiz.tsx', "import Caixa from '@/funcoes/caixa/Caixa'")).toEqual([
       'casca-nao-importa-funcao-no-celular',
     ])
-    expect(pegos('apps/web/src/funcoes/inbox/Inbox.tsx', "import { x } from '@/funcoes/conversa/x'")).toEqual(
-      [],
-    )
+    expect(
+      pegos('apps/web/src/functions/inbox/Inbox.tsx', "import { x } from '@/functions/conversation/x'"),
+    ).toEqual([])
   })
 
   test('a mobile route only re-exports the function or the shell', () => {
@@ -186,7 +189,7 @@ describe('boundaries between folders of an app', () => {
 
   test('tests are left out, and a package import is not a folder rule', () => {
     expect(pegos('packages/types/src/voz.test.ts', "import { x } from './index'")).toEqual([])
-    expect(pegos('apps/web/src/primitivas/Botao.tsx', "import type { Agente } from '@broto/types'")).toEqual(
+    expect(pegos('apps/web/src/primitives/Botao.tsx', "import type { Agente } from '@broto/types'")).toEqual(
       [],
     )
   })
@@ -194,26 +197,26 @@ describe('boundaries between folders of an app', () => {
   test('the ratchet counts per file and only goes down', () => {
     const violacoes = [
       ...verificarPastas(
-        'apps/web/src/primitivas/A.tsx',
-        "import { a } from '../cliente/api'\nimport { s } from '../cliente/store'",
+        'apps/web/src/primitives/A.tsx',
+        "import { a } from '../client/api'\nimport { s } from '../client/store'",
       ),
-      ...verificarPastas('apps/web/src/primitivas/B.tsx', "import { a } from '../cliente/api'"),
+      ...verificarPastas('apps/web/src/primitives/B.tsx', "import { a } from '../client/api'"),
     ]
     const atual = contaPastas(REGRAS_DE_PASTA, violacoes)
     expect(atual['primitiva-nao-importa-cliente-nem-funcao']).toEqual({
-      'apps/web/src/primitivas/A.tsx': 2,
-      'apps/web/src/primitivas/B.tsx': 1,
+      'apps/web/src/primitives/A.tsx': 2,
+      'apps/web/src/primitives/B.tsx': 1,
     })
     const guardada = {
       'primitiva-nao-importa-cliente-nem-funcao': {
-        'apps/web/src/primitivas/A.tsx': 3,
-        'apps/web/src/primitivas/C.tsx': 1,
+        'apps/web/src/primitives/A.tsx': 3,
+        'apps/web/src/primitives/C.tsx': 1,
       },
     }
     expect(
       desceCatracaDePastas(guardada, atual, REGRAS_DE_PASTA)['primitiva-nao-importa-cliente-nem-funcao'],
     ).toEqual({
-      'apps/web/src/primitivas/A.tsx': 2,
+      'apps/web/src/primitives/A.tsx': 2,
     })
   })
 })
